@@ -9,33 +9,33 @@ import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeSketch as Sketch } from "../core/AutoMovieArchetypeSketch";
-import { AutoMovieArchetypeSleeve as Sleeve } from "./AutoMovieArchetypeSleeve";
+import { AutoMovieArchetypeSketch } from "../core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSleeve } from "./AutoMovieArchetypeSleeve";
 
 test("fits a labelled plate stack to two independently made limited sleeves", () => {
   const fit = { fitSpec: "training", clearance: [0.0002, 0.0006] } as const;
-  const plate = Sleeve.plate({
+  const plate = AutoMovieArchetypeSleeve.plate({
     ...fit, sleeveDiameter: 0.04, boreDiameter: 0.0408, thickness: 0.026, outerDiameter: 0.3,
     material: "aluminium", color: "#224466", kg: 4, weight: { type: "measured", kg: 5 },
-    drawing: { ...Sketch.revolve([
+    drawing: { ...AutoMovieArchetypeSketch.revolve([
       { x: 0.0204, y: 0 }, { x: 0.15, y: 0 }, { x: 0.15, y: 0.024 },
       { x: 0.148, y: 0.026 }, { x: 0.0204, y: 0.026 },
     ]), closed: true },
   });
   const keyed = { ...plate, ports: { bore: plate.ports.base!, next: plate.ports.next! } };
-  const sleeve = (outer = plate) => Sleeve.create({
+  const sleeve = (outer = plate) => AutoMovieArchetypeSleeve.create({
     ...fit, diameter: 0.04, collarWidth: 0.03, length: 0.36, kg: 3,
     spinRange: [-45, 90], material: "iron", color: "#785624",
     plates: [{ key: "inner", part: keyed, port: "bore" }, { key: "outer", part: outer }],
-    drawing: Sketch.revolve([
+    drawing: AutoMovieArchetypeSketch.revolve([
       { x: 0, y: 0 }, { x: 0.02, y: 0 }, { x: 0.02, y: 0.358 },
       { x: 0.018, y: 0.36 }, { x: 0, y: 0.36 },
     ]),
   });
-  const bar = Sleeve.bar({
+  const bar = AutoMovieArchetypeSleeve.bar({
     between: 1.2, shaftDiameter: 0.03, grip: 0.8, hand: 0.14, shaftKg: 10,
     leftSleeve: sleeve(), rightSleeve: sleeve(), material: "composite", color: "#327144",
-    drawing: Sketch.revolve([
+    drawing: AutoMovieArchetypeSketch.revolve([
       { x: 0, y: 0 }, { x: 0.014, y: 0 }, { x: 0.015, y: 0.002 },
       { x: 0.015, y: 1.2 }, { x: 0, y: 1.2 },
     ]),
@@ -83,7 +83,7 @@ test("fits a labelled plate stack to two independently made limited sleeves", ()
     }
     loaded.refuses({ spin: -46 }, { spin: 91 });
   });
-  const wide = Sleeve.plate({
+  const wide = AutoMovieArchetypeSleeve.plate({
     ...fit, boreDiameter: 0.042, outerDiameter: 0.3, thickness: 0.026, kg: 5,
   });
   refusePart(sleeve(wide), /clearance/iu);

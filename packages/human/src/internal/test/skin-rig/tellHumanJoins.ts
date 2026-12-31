@@ -5,7 +5,7 @@
  * `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts src/internal/test/skin-rig/tellHumanJoins.ts averageWoman averageMan`
  * from packages/human. Each line follows the skin of a part from its joined end outwards in one direction.
  */
-import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
@@ -56,7 +56,7 @@ function tell({ part, into, width: { share, of }, last }: IJoin, sketches: IHuma
   const distance: (point: AutoMovieVector3Tuple) => number = AutoMovieGeometryLoftAssembly.prepareDistance(sketches[into]!);
   const rows: readonly (readonly AutoMovieVector3Tuple[])[] = last ? [...own.rows].reverse() : own.rows;
   const middle = (row: readonly AutoMovieVector3Tuple[]): AutoMovieVector3Tuple =>
-    V.scale(row.reduce((sum, point) => V.add(sum, point), [0, 0, 0] as AutoMovieVector3Tuple), 1 / row.length);
+    AutoMovieGeometrySolidVector.scale(row.reduce((sum, point) => AutoMovieGeometrySolidVector.add(sum, point), [0, 0, 0] as AutoMovieVector3Tuple), 1 / row.length);
   const tip: AutoMovieVector3Tuple | undefined = last ? own.end : own.start;
   const lines: string[] = Array.from({ length: LINES }, (_, i) => {
     const column: number = Math.round(i * rows[0]!.length / LINES);
@@ -66,11 +66,11 @@ function tell({ part, into, width: { share, of }, last }: IJoin, sketches: IHuma
       gaps.push(distance(point));
       if (gaps.length > 2 && gaps.at(-1)! > FAR * blend) break;
     }
-    const [x, , z]: AutoMovieVector3Tuple = V.sub(line[gaps.length - 1]!, middle(rows[gaps.length - 1]!));
+    const [x, , z]: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(line[gaps.length - 1]!, middle(rows[gaps.length - 1]!));
     let [near, flat, leaves]: [number, number, string] = [0, 0, "never leaves"];
     for (let k: number = 1; k < gaps.length; ++k) {
       const [from, to]: [number, number] = [gaps[k - 1]!, gaps[k]!];
-      const way: number = V.distance(line[k]!, line[k - 1]!);
+      const way: number = AutoMovieGeometrySolidVector.distance(line[k]!, line[k - 1]!);
       const rise: number = (to - from) / way;
       for (let p: number = 0; p < PIECES; ++p) {
         if (Math.abs(from + (p + 0.5) / PIECES * (to - from)) >= blend) continue;

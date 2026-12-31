@@ -6,12 +6,12 @@ import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertD
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeLantern as Lantern } from "./AutoMovieArchetypeLantern";
+import { AutoMovieArchetypeLantern } from "./AutoMovieArchetypeLantern";
 
 // The bail of 3 mm wire stands at both sides of the fount of 5 1/4 in, up to 16 in. The flat
 // sectors of the fount leave at most 1.1 mm.
 test("stands the lantern on its fount, lifts its globe and turns its bail", () =>
-  assertObjectPart(Lantern.part(), {
+  assertObjectPart(AutoMovieArchetypeLantern.part(), {
     kg: 2 * 0.45359237,
     size: [0.13335 + 0.003, 0.4064, 0.13335],
     tolerance: 1.2e-3,
@@ -19,7 +19,7 @@ test("stands the lantern on its fount, lifts its globe and turns its bail", () =
   }));
 
 test("lays the bail of the lantern back until its wire is on the floor", () =>
-  readObjects({ lantern: Lantern.part() }, ({ site, port }) => {
+  readObjects({ lantern: AutoMovieArchetypeLantern.part() }, ({ site, port }) => {
     // It turns about the top of the fount at 90 mm, and its bar stands 314.9 mm over that.
     const reach: number = 0.4064 - 0.0015 - 0.09;
     assertTriple(site("lantern", "grip").at, [0, 0.09 + reach, 0], "bail raised");
@@ -35,13 +35,13 @@ test("lays the bail of the lantern back until its wire is on the floor", () =>
   }));
 
 test("draws the bail and the fount of the lantern", () =>
-  assertDrawnSizes((drawn) => Lantern.part(drawn), {
+  assertDrawnSizes((drawn) => AutoMovieArchetypeLantern.part(drawn), {
     bail: { band: trialBand(0.36, 0.45), read: ({ extent }) => extent.max.y },
     fount: { band: trialBand(0.07, 0.11), read: ({ site }) => site("light")[1] },
   }));
 
 test("weighs a lantern of the published sizes by its matter", () =>
-  readObjects({ same: Lantern.part({ lift: 0.015 }) }, ({ weigh }) => {
+  readObjects({ same: AutoMovieArchetypeLantern.part({ lift: 0.015 }) }, ({ weigh }) => {
     const { mass } = weigh("same");
     assert.ok(Math.abs(mass - 0.90718474) <= 0.03, `${mass} kg`);
   }));
@@ -52,8 +52,8 @@ test("rounds the hook over a custom globe and weighs the glass wall", () => {
     crown: 0.062, tube: 0.012, wire: 0.004, bail: 0.37,
   };
   readObjects({
-    thin: Lantern.part({ ...frame, wall: 0.001 }),
-    thick: Lantern.part({ ...frame, wall: 0.002 }),
+    thin: AutoMovieArchetypeLantern.part({ ...frame, wall: 0.001 }),
+    thick: AutoMovieArchetypeLantern.part({ ...frame, wall: 0.002 }),
   }, ({ site, weigh }) => {
     assertTriple(site("thin", "hook").at, [0, 0.368, 0], "wire axis");
     assertTriple(site("thin", "hook", { bail: 90 }).at, [0, 0.085, -0.283], "folded");

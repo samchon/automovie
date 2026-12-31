@@ -3,6 +3,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { HUMAN_MEDIAN_CORNER } from "./HUMAN_MEDIAN_CORNER";
 import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
 import { HUMAN_WALL_CORNER } from "./HUMAN_WALL_CORNER";
+import type { IHumanLimbAngles } from "./IHumanLimbAngles";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 import type { IHumanMound } from "./IHumanMound";
@@ -509,7 +510,7 @@ export function shapeHumanLimb(
       const section = [
         place, cachedBreadth, cachedDepth, cachedBehind, ...cachedOverFront, ...cachedOverBehind, cachedTaper,
         cachedSquare, cachedSquareAhead, cachedClose, cachedCloseFront, cachedWall, cachedCorner, wall ? 1 : 0, hip ? 1 : 0,
-        ...(moundActive ? [mound!.place, mound!.direction, mound!.height, mound!.half, mound!.fold, mound!.upper] : []),
+        ...(moundActive ? [mound!.place, mound!.direction, mound!.height, mound!.half, mound!.fold, mound!.upper, mound!.fullness ?? -1] : []),
       ];
       if (previous?.section && previous.terms === terms && section.length === previous.section.length &&
         section.every((value, i) => Object.is(value, previous.section![i]))) return previous;
@@ -630,6 +631,7 @@ export namespace shapeHumanLimb {
   export function prepareLifts(
     swellings: IHumanLimbForm["swellings"],
     heights: Readonly<Record<string, number>>,
+    angles?: IHumanLimbAngles,
   ): ILifts {
     const marks: IMark[] = [];
     const ribs: ILift[] = [];
@@ -647,6 +649,11 @@ export namespace shapeHumanLimb {
       if (reflection !== undefined)
         ribs.push([{ ...swelling, direction: reflection }, height]);
     }
+    // The tape changes heights and rib deductions. Only the angular
+    // bells survive a refit on the very same ordered marks.
+    const shared = angles?.swellings === swellings ? angles : undefined;
+    const columns = shared?.columns ?? [];
+    if (shared?.axesAt) return { marks, ribs, count, columns, axesAt: shared.axesAt };
     // Subtract before wrapping. Rear bearings -90 and 270 can give
     // different low bits when the mark's direction is fractional.
     const axesAt = [-90, 0, 90, 180, 270].map((angle) => {
@@ -658,7 +665,8 @@ export namespace shapeHumanLimb {
       }
       return row;
     });
-    return { marks, ribs, count, columns: [], axesAt };
+    if (shared) shared.axesAt = axesAt;
+    return { marks, ribs, count, columns, axesAt };
   }
 
   /** Individual lifts in drawing order. Adding a subtotal would round a different sum. */

@@ -1,6 +1,6 @@
 import type { IAutoMovieResolvedClearance } from "@automovie/interface";
 
-import type { AutoMovieKinematicsClearanceMeasuring as Measuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 
 /**
  * Keep the original unit readings in declaration order. On an ordinary
@@ -9,11 +9,11 @@ import type { AutoMovieKinematicsClearanceMeasuring as Measuring } from "../../s
  * space between its reported breaches.
  */
 export function preparePairHistory<Key>(
-  measured: readonly Measuring.IMeasured[],
+  measured: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[],
   nameOf: (clearance: IAutoMovieResolvedClearance) => Key,
-): (key: Key, start: number, end: number) => Iterable<Measuring.IMeasured> {
+): (key: Key, start: number, end: number) => Iterable<AutoMovieKinematicsClearanceMeasuring.IMeasured> {
   const byPair = new Map<Key, IHistory>();
-  const index = (entry: Measuring.IMeasured): void => {
+  const index = (entry: AutoMovieKinematicsClearanceMeasuring.IMeasured): void => {
     const { clearance } = entry;
     const key = nameOf(clearance);
     let bucket = byPair.get(key);
@@ -26,8 +26,8 @@ export function preparePairHistory<Key>(
     const { interval } = clearance;
     // A point at a cut can still block a neighbouring reading. Keep
     // the original walk for points, bad brackets and interleaved rows.
-    if (!domain || !(domain.start <= interval.start && interval.start < interval.end &&
-        interval.end <= domain.end) ||
+    if (!domain || interval.start < domain.start || interval.start >= interval.end ||
+        interval.end > domain.end ||
         (prior && (domain.start < prior.start || domain.end < prior.end)))
       bucket.ordered = false;
     bucket.rows.push(entry);
@@ -36,7 +36,7 @@ export function preparePairHistory<Key>(
     if (entry.parts) entry.parts.forEach(index);
     else index(entry);
   }
-  return function* (key: Key, start: number, end: number): IterableIterator<Measuring.IMeasured> {
+  return function* (key: Key, start: number, end: number): IterableIterator<AutoMovieKinematicsClearanceMeasuring.IMeasured> {
     const history = byPair.get(key);
     if (!history) return;
     const { rows, ordered } = history;
@@ -59,6 +59,6 @@ export function preparePairHistory<Key>(
 }
 
 interface IHistory {
-  readonly rows: Measuring.IMeasured[];
+  readonly rows: AutoMovieKinematicsClearanceMeasuring.IMeasured[];
   ordered: boolean;
 }

@@ -1,6 +1,6 @@
 # Parameters and laws
 
-Expose traits and measurements that vary between people. Add a parameter when people with the same existing measurements still differ in that trait. Otherwise scale the shared form.
+Add a parameter when people with the same existing measurements still differ in that trait. Otherwise scale the shared form.
 
 For each input, define its interface type, schema, range, inference when missing, law and independent check.
 
@@ -19,29 +19,9 @@ Specify landmarks, path, side, posture and breathing or contraction state. Use m
 
 ## Fitting a section
 
-When breadth and depth scale freely together, keep absolute relief heights fixed. To find the change in girth, project the relative motion of the endpoints onto each taut tape segment, including those spanning hollows. Check the resulting girth with a fresh tape measurement. Fall back to fitting by measured girth if the hull degenerates or the derivative gives no improvement.
-
-When a landmark such as the bust apex moves during fitting, evaluate the error at its new position.
-
-Within one skin construction, share a spline between the two side profiles only when every lateral offset is zero. Keep the front and back depth curves distinct. Compare all sampled points and winding with independent evaluations.
-
-For one bearing, prepare only the requested side's depth, corner and outline. For a wall, include the front depth to round its corner, even for a rear bearing. For a full tape, prepare both sides. Keep the station's center fixed when another query reads the center elsewhere.
-
-For the trials of one fit, prepare each mark's bearing, reflected bearing if paired, inverse angular width and axial extents once. Size the working arrays by the number of peaks, counting each reflection separately.
-
-Separate each mark's axial height at a station from its angular Gaussian. Prepare the Gaussian over whole degrees only on the first full tape that needs that peak. Keep it within the fit. Record the runs of whole degrees in its support, splitting at zero degrees when it wraps. Include samples exactly four widths from the peak on either side even when their values are zero.
-
-Count overlaps from the start and end of each run. Use one prefix sum to locate each degree's contributions. Visit peaks in reverse and fill each interval backwards with the weighted terms so addition follows drawing order, each reflection immediately after its original.
-
-When a tape supplies the contributions for the same fit, station, marks and heights, use them in order without expanding the axial marks. Include the terms at zero degrees when fitting a wall.
-
-When transporting a limb frame from a tabulated direction, rotate by the remaining angle. For a plane search, evaluate the signed distance first. Complete the axes from the same rotation when contact needs them.
-
-For a shoulder ray, evaluate the gap at the origin. On both section curves, look for the next corner strictly beyond the origin. Advance past all tied corners together. Search the facing side first. Use its first crossing as an upper bound for the opposite side. Stop searching that side only after excluding any earlier crossing. On each linear span through the bound, check that the gap is positive at both ends. Compare with a full search of both sides.
-
-For head surface lookup, keep the initial slopes unchanged across targets. Apply Broyden's rank-one correction to both tangent directions only for improving steps large enough to resolve the displacement. Recheck the local tangent at convergence.
-
-At the jaw, share the measured side anchor across rows and evaluate its displacement for each fit. Share the neck's side width only at the same height. Behind the mandibular ramus, share a neck point only where both blends sample the same section and bearing. Keep both blend weights and the order of rounding.
+- When scaling breadth and depth together, keep absolute relief heights fixed and verify the resulting girth with a fresh taut-tape measurement. Fall back to fitting by measured girth if the hull degenerates or the derivative fails to improve.
+- When a landmark moves during fitting, evaluate its error at the new position.
+- Keep front and back depth curves distinct and keep per-fit working tables scoped to one fit.
 
 ## Laws
 

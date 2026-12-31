@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import type { ISplinePoint } from "./ISplinePoint";
 import type { IWayPart } from "./IWayPart";
@@ -242,7 +242,7 @@ function assembleClampedHermite(
     const v1: readonly number[] = knotValues[k + 1]!;
     const s1: readonly number[] = knotSlopes[k + 1]!;
     for (let c: number = 0; c < width; ++c)
-      Cubic.writeCubicPiece(
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
         coefficients,
         4 * (width * k + c),
         len,

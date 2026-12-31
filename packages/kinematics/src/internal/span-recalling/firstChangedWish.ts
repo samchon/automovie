@@ -49,7 +49,7 @@ export function firstChangedWish(
     for (let number = common; number < longer.length; ++number) {
       const { statement, from, to, moments, cuts } = longer[number]!;
       if (statement.type !== "goal" || statement.when.type !== "moment" ||
-        from < 0 || from !== to || !Number.isFinite(seconds[from]) || cuts.length ||
+        from < 0 || from !== to || (seconds[from] ?? Infinity) === Infinity || cuts.length ||
         dependencies.statements[number]!.statements.length) return -Infinity;
       let first = seconds[from] ?? -Infinity;
       for (const moment of moments) first = Math.min(first, seconds[moment] ?? -Infinity);
@@ -147,7 +147,7 @@ function sameBounds(shorter: IReplay.IGround, longer: IReplay.IGround): boolean 
     if (statement.type !== "goal" || statement.approach?.from !== undefined ||
       bound.from !== 0 || bound.to !== from || bound.least !== staging.tolerance.time ||
       bound.most !== Infinity || bound.prefers !== null || bound.limit !== null ||
-      !(seconds[from]! - seconds[0]! >= bound.least)) return false;
+      seconds[from]! - seconds[0]! < bound.least) return false;
     ++index;
   }
   return index === durations.length;

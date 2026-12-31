@@ -1,3 +1,6 @@
+import { decomposeFiniteBinary64 } from "../binary64/binary64Operations/decomposeFiniteBinary64";
+import { scaleByPowerOfTwo } from "../binary64/scaleByPowerOfTwo";
+import { isOrdinaryCrossingExtent } from "./isOrdinaryCrossingExtent";
 import { planarTrianglesOverlapScalars } from "./planarTrianglesOverlapScalars";
 import { triangleHoldsPlane } from "./triangleHoldsPlane";
 
@@ -14,6 +17,9 @@ import { triangleHoldsPlane } from "./triangleHoldsPlane";
  * triangle is uncertain about its long side. Triangles that share a point after
  * such an error have boxes at most twice the rounding apart on every axis.
  *
+ * A pair whose volumes could underflow or overflow is compared at a size near
+ * one instead, scaled by a power of two.
+ *
  * @param rounding Largest error of one coordinate in metres, from
  *   `placedCoordinateRounding`.
  */
@@ -29,6 +35,7 @@ export function coplanarTrianglesOverlap(
   const s1: number[] = second[1]!;
   const s2: number[] = second[2]!;
   const pad: number = 2 * rounding;
+  let extent: number = 0;
   for (let axis: number = 0; axis < 3; ++axis) {
     const a: number = f0[axis]!;
     const b: number = f1[axis]!;
@@ -41,6 +48,21 @@ export function coplanarTrianglesOverlap(
     const min2: number = p < q ? (p < r ? p : r) : q < r ? q : r;
     const max2: number = p > q ? (p > r ? p : r) : q > r ? q : r;
     if (min1 - max2 > pad || min2 - max1 > pad) return false;
+    extent = Math.max(extent, (max1 > max2 ? max1 : max2) - (min1 < min2 ? min1 : min2));
+  }
+  if (extent > 0 && !isOrdinaryCrossingExtent(extent)) {
+    // The difference of two opposite coordinates can overflow. The largest
+    // reduction then brings every coordinate to two or less.
+    const shift: number = extent === Infinity
+      ? -1023
+      : -decomposeFiniteBinary64(extent).exponent - 52;
+    const resize = (corners: number[][]): number[][] =>
+      corners.map((corner: number[]): number[] =>
+        corner.map((value: number): number => scaleByPowerOfTwo(value, shift)),
+      );
+    return coplanarTrianglesOverlap(
+      resize(first), resize(second), scaleByPowerOfTwo(rounding, shift),
+    );
   }
   if (
     !triangleHoldsPlane(first, second, rounding) ||

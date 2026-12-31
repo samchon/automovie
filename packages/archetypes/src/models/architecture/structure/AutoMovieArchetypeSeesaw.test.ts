@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { PLAYGROUND_INPUTS } from "../../../executable/cases/internal/PLAYGROUND_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
@@ -126,7 +126,7 @@ describe("AutoMovieArchetypeSeesaw", (): void => {
       [{ gripOffset: 0.05 }, /post|grip|offset/i, "Each hand holds the bar on its own side of the post."],
     ] as const) {
       const params = { ...seesaw, ...change };
-      const result = compiler.model.compile(AutoMovieArchetypeSeesaw.create(params));
+      const result = archetypeFamilyCompiler.model.compile(AutoMovieArchetypeSeesaw.create(params));
       assert.ok(!result.success && result.value, constraint);
       assert.ok(result.errors.some((error) => error.reason.includes(constraint)), JSON.stringify(result.errors));
       refusePart(AutoMovieArchetypeSeesaw.part(params), reason);

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSpacecraft as Spacecraft } from "../../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
+import { AutoMovieArchetypeSpacecraft } from "../../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
 import { PART_FRAMES } from "../PART_FRAMES";
 import { product } from "../mechanism/product";
 import { CLEAR_PANE } from "../mechanism/CLEAR_PANE";
@@ -23,15 +23,15 @@ import { tilted } from "../mechanism/tilted";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 
-type Dimension = Spacecraft.DrawnDimension | "noseRun" | "taper" | "cheek" | "angle";
+type Dimension = AutoMovieArchetypeSpacecraft.DrawnDimension | "noseRun" | "taper" | "cheek" | "angle";
 
 /** Declare a fictional spacecraft with a hollow cabin, a rear hatch and a crew station. */
 export function declareSpacecraftPart(
-  params: Spacecraft.IPartParams = {},
+  params: AutoMovieArchetypeSpacecraft.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { walkway = true, engines = false, build: stated, drawings, ...sizes } = params;
-  const { walkwayLength, ...hull } = Spacecraft.BANDS;
-  const build: Spacecraft.IBuild = { ...Spacecraft.BUILD, ...stated };
+  const { walkwayLength, ...hull } = AutoMovieArchetypeSpacecraft.BANDS;
+  const build: AutoMovieArchetypeSpacecraft.IBuild = { ...AutoMovieArchetypeSpacecraft.BUILD, ...stated };
   return declareDrawnPart<Dimension>(
     {
       family: "spacecraft",
@@ -67,9 +67,9 @@ const SIDES = [
 
 function craft(
   size: Readonly<Record<Dimension, PartMeasure>>,
-  build: Spacecraft.IBuild,
+  build: AutoMovieArchetypeSpacecraft.IBuild,
   options: Readonly<{ walkway: boolean; engines: boolean }>,
-  drawings: Spacecraft.IPartParams["drawings"],
+  drawings: AutoMovieArchetypeSpacecraft.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const { skin, nose: snout, hatch, handrail, grip, seat, console: desk, controls, engine } = build;
   const { length, cabinHeight, hatchWidth, hatchHeight, walkwayLength } = size;

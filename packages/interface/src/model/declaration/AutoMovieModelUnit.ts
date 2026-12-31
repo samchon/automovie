@@ -4,13 +4,14 @@
  * metre, `kg/m` a line's mass per metre, `N` a force and `J` an energy, such as
  * the one that breaks a pane. The empty string marks a count or a ratio.
  *
- * A model is still, so no unit carries time. Speeds and durations belong to
- * motion.
+ * Stream laws can name a duration in seconds or a speed in metres per second.
  */
 export type AutoMovieModelUnit =
   | "m"
   | "m2"
   | "m3"
+  | "s"
+  | "m/s"
   | "kg"
   | "kg/m3"
   | "kg/m2"

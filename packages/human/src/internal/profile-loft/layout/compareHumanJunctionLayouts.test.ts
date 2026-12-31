@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { HumanJunctionBuildVariant } from "../../test/layout/HumanJunctionBuildVariant";
+import type { IHumanJunctionTrialResult } from "../../test/layout/IHumanJunctionTrialResult";
+import { buildHumanJunctionFixtures } from "../../test/layout/buildHumanJunctionFixtures";
+import { evaluateHumanJunctionTrial } from "../../test/layout/evaluateHumanJunctionTrial";
 import { inspectHumanStageMesh } from "../../test/stage-witness/inspectHumanStageMesh";
 import { inspectHumanStageSection } from "../../test/stage-witness/inspectHumanStageSection";
 import { buildHumanSurface } from "../buildHumanSurface";
-import { buildHumanJunctionFixtures } from "./buildHumanJunctionFixtures";
-import { evaluateHumanJunctionTrial } from "./evaluateHumanJunctionTrial";
-import type { HumanJunctionBuildVariant } from "./HumanJunctionBuildVariant";
-import type { IHumanJunctionTrialResult } from "./IHumanJunctionTrialResult";
 
 /** Measure maximum physical drift (mm) across vertices inside an unchanged axis-aligned box. */
 function maxDriftInsideBoxMm(

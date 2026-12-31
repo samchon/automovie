@@ -4,21 +4,21 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeHairClip as HairClip } from "./AutoMovieArchetypeHairClip";
+import { AutoMovieArchetypeHairClip } from "./AutoMovieArchetypeHairClip";
 
-test.each(HairClip.CHOICES.kind)(
+test.each(AutoMovieArchetypeHairClip.CHOICES.kind)(
   "stands a %s on y = 0 at its reference mass",
   (kind) => {
-    const part = HairClip.part({ kind } as HairClip.IPartParams);
+    const part = AutoMovieArchetypeHairClip.part({ kind } as AutoMovieArchetypeHairClip.IPartParams);
     assertObjectPart(part, {
-      kg: HairClip.REFERENCE[kind].mass,
+      kg: AutoMovieArchetypeHairClip.REFERENCE[kind].mass,
       tolerance: 2e-3,
     });
   },
 );
 
 test("sets the tips of a headband on the ground at the stated closing angle", () => {
-  const band = HairClip.part({
+  const band = AutoMovieArchetypeHairClip.part({
     kind: "headband", width: 0.116, height: 0.088, thickness: 0.004, build: { closing: 30 },
   });
   readObjects({ band }, ({ site }) => {
@@ -30,7 +30,7 @@ test("sets the tips of a headband on the ground at the stated closing angle", ()
 });
 
 test("opens both claw clip jaws symmetrically via geared jawAngle", () => {
-  const clip = HairClip.part({ kind: "clawClip" });
+  const clip = AutoMovieArchetypeHairClip.part({ kind: "clawClip" });
   assert.deepEqual(Object.keys(clip.sites!).sort(), ["leftGrip", "rightGrip", "wear"]);
   return readObjects({ clip }, ({ site }) => {
     const leftRest = site("clip", "leftGrip").at;
@@ -45,11 +45,11 @@ test("opens both claw clip jaws symmetrically via geared jawAngle", () => {
 
 test("spaces the clip wings about the barrel and finishes the crimped pin at its tip", () =>
   readObjects({
-    clip: HairClip.part({
+    clip: AutoMovieArchetypeHairClip.part({
       kind: "clawClip", width: 0.06, height: 0.05, depth: 0.08, thickness: 0.004,
       ring: 0.03, wingSpread: 0.018, wingWidth: 0.042, build: { barrel: 1.5 },
     }),
-    pin: HairClip.part({ kind: "bobbyPin", length: 0.065, thickness: 0.002, width: 0.008, crimp: 0.002 }),
+    pin: AutoMovieArchetypeHairClip.part({ kind: "bobbyPin", length: 0.065, thickness: 0.002, width: 0.008, crimp: 0.002 }),
   }, ({ site }) => {
     assertTriple(site("clip", "leftGrip").at, [0.0105, 0.041, 0], "left wing");
     assertTriple(site("clip", "rightGrip").at, [-0.0105, 0.041, 0], "right wing");

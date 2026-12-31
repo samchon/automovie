@@ -1,18 +1,18 @@
 import {
-  AutoMovieGeometryPlanarIntersectionOperations as Crossings,
-  AutoMovieGeometryConvexHullOperations as Hulls,
-  AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryPrimitiveMeshingOperations as Meshing,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryPlanarIntersectionOperations,
+  AutoMovieGeometryConvexHullOperations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPrimitiveMeshingOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieRigSolidCylinder,
   IAutoMovieRigSolidGround,
   IAutoMovieRigSurface,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { ISitePlace } from "./ISitePlace";
@@ -23,11 +23,11 @@ import { turnUpTo } from "./turnUpTo";
 const RIM: number = 8;
 
 /** Corners of each side of a box, by the signs of its axes. */
-const SIDES: readonly (readonly Vector[])[] = ([["x", "y", "z"], ["y", "z", "x"], ["z", "x", "y"]] as const).flatMap(
+const SIDES: readonly (readonly IAutoMovieVector3[])[] = ([["x", "y", "z"], ["y", "z", "x"], ["z", "x", "y"]] as const).flatMap(
   ([out, one, two]) =>
     [-1, 1].map((sign) =>
       ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(
-        ([a, b]): Vector => ({
+        ([a, b]): IAutoMovieVector3 => ({
           x: 0,
           y: 0,
           z: 0,
@@ -54,19 +54,19 @@ const SIDES: readonly (readonly Vector[])[] = ([["x", "y", "z"], ["y", "z", "x"]
 export function listSurfaceShapes(
   { at, site, solid }: ISitePlace,
   plane: IAutoMovieRigidTransform,
-  around: readonly Vector[],
+  around: readonly IAutoMovieVector3[],
   tolerance: number,
-): readonly (readonly Vector[])[] {
-  const enter: (place: Vector) => Vector = Rigid.prepareLocalPoint(plane);
+): readonly (readonly IAutoMovieVector3[])[] {
+  const enter: (place: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieGeometryRigidTransform.prepareLocalPoint(plane);
   const from = (
     frame: IAutoMovieRigidTransform,
-    shapes: readonly (readonly Vector[])[],
+    shapes: readonly (readonly IAutoMovieVector3[])[],
     lower: number = 0,
-  ): readonly (readonly Vector[])[] => {
-    const leave: (place: Vector) => Vector = Rigid.preparePoint(frame);
+  ): readonly (readonly IAutoMovieVector3[])[] => {
+    const leave: (place: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieGeometryRigidTransform.preparePoint(frame);
     return shapes.map((shape) =>
       shape.map((corner) => {
-        const { x, y, z }: Vector = enter(leave(corner));
+        const { x, y, z }: IAutoMovieVector3 = enter(leave(corner));
         return { x, y: y - lower, z };
       }),
     );
@@ -92,7 +92,7 @@ export function listSurfaceShapes(
     face,
   ) => face.map(enter));
 
-  const frame: IAutoMovieRigidTransform = Rigid.prepareCompose(solid.at)(
+  const frame: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareCompose(solid.at)(
     shape.transform,
   );
   if (shape.kind === "sphere")
@@ -100,7 +100,7 @@ export function listSurfaceShapes(
   if (shape.kind === "capsule")
     return from(frame, [[{ x: 0, y: -shape.halfLength, z: 0 }, { x: 0, y: shape.halfLength, z: 0 }]], shape.radius);
   if (shape.kind === "box") {
-    const { x, y, z }: Vector = shape.halfExtents;
+    const { x, y, z }: IAutoMovieVector3 = shape.halfExtents;
     return from(
       frame,
       SIDES.map((side) =>
@@ -113,11 +113,11 @@ export function listSurfaceShapes(
     );
   }
   if (shape.kind === "hull")
-    return from(frame, (shape.hull ?? Hulls.buildPhysicalHullFaces(shape.points, false)).faces.map((
+    return from(frame, (shape.hull ?? AutoMovieGeometryConvexHullOperations.buildPhysicalHullFaces(shape.points, false)).faces.map((
     { loop },
   ) => loop));
   if (shape.kind === "cylinder")
-    return [lowerCylinder(shape, enter(frame.position), Rigid.prepareLocalDirection(plane)(Rigid.prepareDirection(frame)({ x: 0, y: 1, z: 0 })), tolerance)];
+    return [lowerCylinder(shape, enter(frame.position), AutoMovieGeometryRigidTransform.prepareLocalDirection(plane)(AutoMovieGeometryRigidTransform.prepareDirection(frame)({ x: 0, y: 1, z: 0 })), tolerance)];
   const { positions, indices } = shape;
   return from(
     frame,
@@ -137,18 +137,18 @@ export function listSurfaceShapes(
 /** The lowest places of a cylinder: an edge, or the rim of the end on which it stands. */
 function lowerCylinder(
   { radius, halfLength }: IAutoMovieRigSolidCylinder,
-  middle: Vector,
-  axis: Vector,
+  middle: IAutoMovieVector3,
+  axis: IAutoMovieVector3,
   tolerance: number,
-): readonly Vector[] {
+): readonly IAutoMovieVector3[] {
   const lean: number = Math.sqrt(axis.x * axis.x + axis.z * axis.z);
   if (2 * radius * lean > tolerance) {
-    const down: Vector = V.scale(
+    const down: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
       { x: axis.y * axis.x, y: axis.y * axis.y - 1, z: axis.y * axis.z },
       radius / lean,
     );
     return [-halfLength, halfLength].map((along) =>
-      V.add(V.addScaled(middle, axis, along), down),
+      AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.addScaled(middle, axis, along), down),
     );
   }
   // A corner of the rim lies on the circle, and its edges leave it by less than the tolerance.
@@ -157,19 +157,19 @@ function lowerCylinder(
     Math.ceil((2 * Math.PI) / Math.sqrt((8 * tolerance) / radius)),
   );
   const turn = turnUpTo(axis);
-  const lowest: Vector = V.addScaled(
+  const lowest: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
     middle,
     axis,
     axis.y > 0 ? -halfLength : halfLength,
   );
   return Array.from({ length: count }, (_, index) => {
     const angle: number = (2 * Math.PI * index) / count;
-    return V.add(
+    return AutoMovieGeometryVector3.add(
       lowest,
-      Q.rotateVector(turn, {
-        x: radius * Math3.cos(angle),
+      AutoMovieGeometryQuaternion.rotateVector(turn, {
+        x: radius * AutoMovieGeometryMath.cos(angle),
         y: 0,
-        z: radius * Math3.sin(angle),
+        z: radius * AutoMovieGeometryMath.sin(angle),
       }),
     );
   });
@@ -183,9 +183,9 @@ function lowerCylinder(
  */
 function drawGround(
   { ground: { rule, boundary, holes } }: IAutoMovieRigSolidGround,
-  around: readonly Vector[],
+  around: readonly IAutoMovieVector3[],
   tolerance: number,
-): readonly (readonly Vector[])[] {
+): readonly (readonly IAutoMovieVector3[])[] {
   const [left, right]: readonly [number, number] = [
     Math.min(...around.map(({ x }) => x)) - tolerance,
     Math.max(...around.map(({ x }) => x)) + tolerance,
@@ -196,7 +196,7 @@ function drawGround(
   ];
   const lay = (
     ring: readonly { readonly x: number; readonly z: number }[],
-  ): Vector[] => ring.map(({ x, z }) => ({ x, y: 0, z }));
+  ): IAutoMovieVector3[] => ring.map(({ x, z }) => ({ x, y: 0, z }));
   const open: boolean = holes.every((hole) =>
     hole.every(({ x }) => x < left) || hole.every(({ x }) => x > right) || hole.every((
       { z },
@@ -204,7 +204,7 @@ function drawGround(
       { z },
     ) => z > far));
   const part = open && cutConvex(boundary).length === 1
-    ? Crossings.intersectConvexPolygons(
+    ? AutoMovieGeometryPlanarIntersectionOperations.intersectConvexPolygons(
         boundary.map(({ x, z }) => [x, z] as const),
         [
           [left, near],
@@ -215,7 +215,7 @@ function drawGround(
       )
     : null;
   if (part?.success && part.value.length < 3) return [];
-  const { value: drawn } = Meshing.tessellateSurface({
+  const { value: drawn } = AutoMovieGeometryPrimitiveMeshingOperations.tessellateSurface({
     id: "ground",
     kind: "ground",
     height: rule,

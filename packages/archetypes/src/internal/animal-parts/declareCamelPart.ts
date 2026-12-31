@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { CAMEL_COLORS } from "../quadruped-anatomy/CAMEL_COLORS";
 import { CAMEL_HUMPS } from "../quadruped-anatomy/CAMEL_HUMPS";
@@ -41,11 +41,11 @@ export function declareCamelPart(
                   ({ radius, behind, rise = 0, color }, k): [string, IStandingBodies.Solid] => [
                     k === 0 ? "hump" : `hump${k + 1}`,
                     {
-                      shape: { type: "sphere", radius: M.times(radius, withers) },
+                      shape: { type: "sphere", radius: MEASURE.times(radius, withers) },
                       at: [
                         0,
-                        M.plus(figure.back, M.times(rise, withers)),
-                        M.times(M.times(-1, behind), figure.barrel.trunk),
+                        MEASURE.plus(figure.back, MEASURE.times(rise, withers)),
+                        MEASURE.times(MEASURE.times(-1, behind), figure.barrel.trunk),
                       ],
                       material: "skin",
                       color: color ?? params.colors?.coat ?? CAMEL_COLORS.coat,

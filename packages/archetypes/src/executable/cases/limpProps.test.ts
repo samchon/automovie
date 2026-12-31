@@ -30,7 +30,7 @@ import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { TEXTILE_INPUTS } from "./internal/TEXTILE_INPUTS";
 import { WEARABLE_INPUTS } from "./internal/WEARABLE_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 import { publishedParts } from "./internal/publishedParts";
 
 /** Authored values: no cloth was measured. */
@@ -330,12 +330,12 @@ for (const [name, { create, parts, along, held, heldBy, carries }] of Object.ent
   test(`${name} hangs limp from its rigid parts only when its cloth is measured`, (): void => {
     const read = (sheet: Sheet) => {
       const publication = requireArchetypeFixture(
-        compiler.model.compile(create(sheet)),
+        archetypeFamilyCompiler.model.compile(create(sheet)),
       );
       return {
         publication,
         yields: requireArchetypeFixture(
-          compiler.model.product(publication, { type: "yields" }),
+          archetypeFamilyCompiler.model.product(publication, { type: "yields" }),
         ),
       };
     };
@@ -346,7 +346,7 @@ for (const [name, { create, parts, along, held, heldBy, carries }] of Object.ent
       yields,
       Object.fromEntries(
         parts.flatMap((part) =>
-          publishedParts({ compiler, publication }, part).map((id) => [
+          publishedParts({ compiler: archetypeFamilyCompiler, publication }, part).map((id) => [
             id,
             {
               type: "sheet",

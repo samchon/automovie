@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDrawing,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
@@ -44,7 +44,7 @@ export function drawSocketBayonet(
     rows: readonly { y: Angle; outer: Angle }[],
     sector: (radius: Angle) => readonly [Angle, Angle],
     segments: number,
-  ) => Sketch.loft<Dimension>(rows.map(({ y, outer }) => {
+  ) => AutoMovieArchetypeSketch.loft<Dimension>(rows.map(({ y, outer }) => {
     const arc = (radius: Angle, inside: boolean) => {
       const [start, end] = sector(radius);
       return {
@@ -57,7 +57,7 @@ export function drawSocketBayonet(
         end: { corner: true },
       };
     };
-    return Sketch.section<Dimension>(y, [arc(outer, false), arc(bore, true)]);
+    return AutoMovieArchetypeSketch.section<Dimension>(y, [arc(outer, false), arc(bore, true)]);
   }));
   // The three rectangular support cells are centred halfway up the socket.
   const whole = (x: Angle, z: Angle, angle: number) => wallForm(
@@ -83,7 +83,7 @@ export function drawSocketBayonet(
     { part: "socket-lower", form: whole(0, times(-1, middle), 90) },
     {
       part: "socket-upper",
-      form: Sketch.group<Dimension>([
+      form: AutoMovieArchetypeSketch.group<Dimension>([
         {
           form: wallForm(upper, [{ y: times(-1, slotEnd), outer: plus(bore, wall) }, ring(1, 0)],
             () => [-135, -45], 6),
@@ -94,7 +94,7 @@ export function drawSocketBayonet(
     },
     {
       part: "blade",
-      form: Sketch.sweep<Dimension>({
+      form: AutoMovieArchetypeSketch.sweep<Dimension>({
         correspondence: "parameter",
         spine: {
           points: [

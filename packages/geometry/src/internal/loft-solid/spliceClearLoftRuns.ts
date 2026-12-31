@@ -114,7 +114,7 @@ export function spliceClearLoftRuns(input: {
       const v: number = face[k]!;
       if (v >= count || owners[v] !== run.owner) return false;
       const st: number = charts[2 * v]!;
-      if (!(st > minClearSt && st < maxClearSt)) return false;
+      if (st <= minClearSt || st >= maxClearSt) return false;
     }
     return true;
   };
@@ -375,7 +375,7 @@ export function spliceClearLoftRuns(input: {
       const st: number = charts[2 * upperCycle[k]!]!;
       if (st < minUpperSt) minUpperSt = st;
     }
-    if (!(maxLowerSt < minUpperSt)) return null;
+    if (maxLowerSt >= minUpperSt) return null;
 
     // Materialize candidate rings across `[minCoreStart .. maxCoreEnd]` and choose the
     // tightest certified `[effCoreStart .. effCoreEnd]` whose lower and upper collars both
@@ -384,11 +384,11 @@ export function spliceClearLoftRuns(input: {
     const wide: number = run.wide;
     const ringSt = (r: number): number => solid.charts[2 * (run.first + r * wide)]!;
     let minCoreStart: number = run.rStart + 1;
-    while (minCoreStart <= run.rEnd - 1 && !(ringSt(minCoreStart) > maxLowerSt)) {
+    while (minCoreStart <= run.rEnd - 1 && ringSt(minCoreStart) <= maxLowerSt) {
       ++minCoreStart;
     }
     let maxCoreEnd: number = run.rEnd - 1;
-    while (maxCoreEnd >= minCoreStart && !(ringSt(maxCoreEnd) < minUpperSt)) {
+    while (maxCoreEnd >= minCoreStart && ringSt(maxCoreEnd) >= minUpperSt) {
       --maxCoreEnd;
     }
     if (minCoreStart > maxCoreEnd) return null;
@@ -651,7 +651,7 @@ function isOutwardTri(
   const cx: number = uy * vz - uz * vy;
   const cy: number = uz * vx - ux * vz;
   const cz: number = ux * vy - uy * vx;
-  if (!(cx * cx + cy * cy + cz * cz > 0)) return false;
+  if (cx * cx + cy * cy + cz * cz === 0) return false;
   return (
     cx * (normals[oa]! + normals[ob]! + normals[oc]!) +
       cy * (normals[oa + 1]! + normals[ob + 1]! + normals[oc + 1]!) +

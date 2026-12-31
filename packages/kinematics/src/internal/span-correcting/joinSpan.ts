@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPart,
@@ -124,7 +124,7 @@ export function joinSpan(
       const value = new Float64Array(1);
       return unknown.coordinates.every((axis) => {
         const curve = part.coordinates[axis];
-        if (curve) Cubic.readStagedCurve(curve, second, side, value, null, 0);
+        if (curve) AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, value, null, 0);
         else value[0] = part.still[axis]!;
         return value[0] === left.values[axis] && value[0] === right.values[axis];
       });

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigContents,
@@ -150,8 +150,8 @@ describe("sparse marks, binary-search contents weighing, and midpoint-first fitR
     const seconds: number[] = Array.from({ length: n + 1 }, (_, i) => i / n);
     const rows: Float64Array[] = seconds.map((t) =>
       Float64Array.of(
-        Math3.sin(6 * Math.PI * t),
-        6 * Math.PI * Math3.cos(6 * Math.PI * t),
+        AutoMovieGeometryMath.sin(6 * Math.PI * t),
+        6 * Math.PI * AutoMovieGeometryMath.cos(6 * Math.PI * t),
       ),
     );
     let nearCalls: number = 0;
@@ -181,8 +181,8 @@ describe("sparse marks, binary-search contents weighing, and midpoint-first fitR
 
   test("readJoint recovers hinge and ball coordinates with orthonormal closed complement (R16)", (): void => {
     const angle: number = 0.7;
-    const c: number = Math3.cos(angle);
-    const s: number = Math3.sin(angle);
+    const c: number = AutoMovieGeometryMath.cos(angle);
+    const s: number = AutoMovieGeometryMath.sin(angle);
     const jointFrame: Float64Array = new Float64Array(FRAME);
     jointFrame[3] = 1;
     jointFrame[7] = 1;

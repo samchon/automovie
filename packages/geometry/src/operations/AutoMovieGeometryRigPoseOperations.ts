@@ -8,6 +8,7 @@
 export type { INumberedRig } from "../internal/rig-pose/INumberedRig";
 export type { IPosedRig } from "../internal/rig-pose/IPosedRig";
 export type { IPreparedRigPoser } from "../internal/rig-pose/IPreparedRigPoser";
+export type { IRigDependency } from "../internal/rig-pose/IRigDependency";
 export type { IRigFollowers } from "../internal/rig-pose/IRigFollowers";
 export type { IRigPoseFault } from "../internal/rig-pose/IRigPoseFault";
 export type { IRigPoseInspection } from "../internal/rig-pose/IRigPoseInspection";
@@ -27,6 +28,7 @@ export { pickRows } from "../internal/rig-pose/pickRows";
 export { placeLinks } from "../internal/rig-pose/placeLinks";
 export { prepareJointValues } from "../internal/rig-pose/prepareJointValues";
 export { prepareRigFollowing } from "../internal/rig-pose/prepareRigFollowing";
+export { prepareRigFollowingDemand } from "../internal/rig-pose/prepareRigFollowingDemand";
 export { prepareRigNumbers } from "../internal/rig-pose/prepareRigNumbers";
 export { prepareRigPoser } from "../internal/rig-pose/prepareRigPoser";
 export { prepareSharedWeights } from "../internal/rig-pose/prepareSharedWeights";

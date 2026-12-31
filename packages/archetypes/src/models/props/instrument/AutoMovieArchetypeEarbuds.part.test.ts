@@ -5,20 +5,20 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as Part } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeEarbuds as Earbuds } from "./AutoMovieArchetypeEarbuds";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeEarbuds } from "./AutoMovieArchetypeEarbuds";
 
 // The head of 17 mm and the tip that stands 5 mm out of it. The flat sectors of the rounds leave
 // at most 0.13 mm of them.
 test.each(["left", "right"] as const)("stands the %s earbud on its stem", (side) =>
-  assertObjectPart(Earbuds.part({ kind: "earbud", side }), {
+  assertObjectPart(AutoMovieArchetypeEarbuds.part({ kind: "earbud", side }), {
     kg: 0.005,
     size: [0.022, 0.0373, 0.017],
     tolerance: 3e-4,
   }));
 
 test("stands the earbud case shut and opens its lid to both limits", () =>
-  assertObjectPart(Earbuds.part({ kind: "chargingCase" }), {
+  assertObjectPart(AutoMovieArchetypeEarbuds.part({ kind: "chargingCase" }), {
     kg: 0.045,
     size: [0.068, 0.045, 0.025],
   }));
@@ -26,8 +26,8 @@ test("stands the earbud case shut and opens its lid to both limits", () =>
 test("turns the tip of each earbud inward and its touch face outward", () =>
   readObjects(
     {
-      left: Earbuds.part({ kind: "earbud" }),
-      right: Earbuds.part({ kind: "earbud", side: "right" }),
+      left: AutoMovieArchetypeEarbuds.part({ kind: "earbud" }),
+      right: AutoMovieArchetypeEarbuds.part({ kind: "earbud", side: "right" }),
     },
     ({ site }) => {
       for (const [id, medial] of [["left", -1], ["right", 1]] as const) {
@@ -42,7 +42,7 @@ test("turns the tip of each earbud inward and its touch face outward", () =>
   ));
 
 test("a deeper case lifts the thumb rest through the chosen angle without lifting the pockets", () => {
-  const box = Earbuds.part({
+  const box = AutoMovieArchetypeEarbuds.part({
     kind: "chargingCase", caseHeight: 0.05, caseDepth: 0.03, lidHeight: 0.016, lidAngle: 90,
     build: { wall: 0.125 },
   });
@@ -53,29 +53,29 @@ test("a deeper case lifts the thumb rest through the chosen angle without liftin
     assertTriple(site("box", "leftMouth", open).at, [0.017, 0.034, 0], "pocket");
   });
   readPart(box, (part) => part.refuses({ lid: 91 }));
-  readPart(Earbuds.part({ kind: "earbud" }), (bud) => bud.omits("lid"));
+  readPart(AutoMovieArchetypeEarbuds.part({ kind: "earbud" }), (bud) => bud.omits("lid"));
 });
 
 test("holds both earbuds in the pockets of the case under its lid", () => {
-  const loaded = Part.assemble({
+  const loaded = AutoMovieArchetypePart.assemble({
     base: "case",
     uses: {
-      case: Part.use(Earbuds.part({ kind: "chargingCase" })),
-      left: Part.use(Earbuds.part({ kind: "earbud", side: "left" })),
-      right: Part.use(Earbuds.part({ kind: "earbud", side: "right" })),
+      case: AutoMovieArchetypePart.use(AutoMovieArchetypeEarbuds.part({ kind: "chargingCase" })),
+      left: AutoMovieArchetypePart.use(AutoMovieArchetypeEarbuds.part({ kind: "earbud", side: "left" })),
+      right: AutoMovieArchetypePart.use(AutoMovieArchetypeEarbuds.part({ kind: "earbud", side: "right" })),
     },
     joins: {
-      left: Part.fixed(Part.ref("case", "leftPocket"), Part.ref("left", "base")),
-      right: Part.fixed(Part.ref("case", "rightPocket"), Part.ref("right", "base")),
+      left: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("case", "leftPocket"), AutoMovieArchetypePart.ref("left", "base")),
+      right: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("case", "rightPocket"), AutoMovieArchetypePart.ref("right", "base")),
     },
-    controls: { lid: Part.ref("case", "lid") },
-    ports: { base: Part.ref("case", "base") },
+    controls: { lid: AutoMovieArchetypePart.ref("case", "lid") },
+    ports: { base: AutoMovieArchetypePart.ref("case", "base") },
     sites: {
-      lidPush: Part.ref("case", "lidPush"),
-      leftMouth: Part.ref("case", "leftMouth"),
-      rightMouth: Part.ref("case", "rightMouth"),
-      leftTouch: Part.ref("left", "touchPush"),
-      rightTouch: Part.ref("right", "touchPush"),
+      lidPush: AutoMovieArchetypePart.ref("case", "lidPush"),
+      leftMouth: AutoMovieArchetypePart.ref("case", "leftMouth"),
+      rightMouth: AutoMovieArchetypePart.ref("case", "rightMouth"),
+      leftTouch: AutoMovieArchetypePart.ref("left", "touchPush"),
+      rightTouch: AutoMovieArchetypePart.ref("right", "touchPush"),
     },
   });
   readObjects({ loaded }, ({ site, weigh, extent }) => {

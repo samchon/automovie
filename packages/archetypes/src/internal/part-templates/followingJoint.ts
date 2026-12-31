@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly, IAutoMovieRigCoupling } from "@automovie/interface";
 
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "./IStandingBodies";
 
 /** A coupling whose numbers may be expressions of an enclosing draw. */
@@ -35,7 +35,7 @@ export function followingJoint(
     id: `${leader}/${follower}`,
     terms: [
       { coordinate: { of: follower }, factor: 1 },
-      { coordinate: { of: leader }, factor: M.times(-1, ratio) },
+      { coordinate: { of: leader }, factor: MEASURE.times(-1, ratio) },
     ],
     range: { least: 0, most: 0 },
   };

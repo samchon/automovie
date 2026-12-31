@@ -130,7 +130,7 @@ export function overForms(
     tell("missed", "over", `The strap is up to ${drift} m from its tightest way.`, drift);
   const depth: number = Math.max(...strings.map((one) => one.depth));
   if (depth > 0)
-    tell("missed", "over", `The strap has no room between the parts and lies ${depth} m too near to one.`, depth);
+    tell("missed", "over", `The strap has no room between the parts and lies up to ${depth} m too near to one.`, depth);
 
   const loop: boolean = strings.length === 1 && closed;
   const points: IAutoMovieVector3[] = strings.flatMap((one, i) =>
@@ -159,7 +159,7 @@ export function overForms(
       gap,
     );
     if (edge > tolerance)
-      tell("missed", "width", `The parts are hollow across the strap, and its edges lie ${edge} m too near to them.`, edge);
+      tell("missed", "width", `The parts are hollow across the strap, and its edges lie up to ${edge} m too near to them.`, edge);
   }
   return bars;
 }

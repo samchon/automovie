@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 
 /**
  * How far a skin lies under the common one after a share of the way over which it leaves it, in millimetres.
@@ -8,7 +8,7 @@ import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
  * A steeper end counts as a crossing, which it rounds, and so shallow a crossing shows as a rim.
  */
 export function lapHumanSkin(share: number): number {
-  return DEPTH * U.smoothstepBetween(0, 1, share);
+  return DEPTH * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, share);
 }
 
 /** A part counts as buried from half of the finer part's cell on, which is 0.18 to 0.33 mm on the lids and the lips. */

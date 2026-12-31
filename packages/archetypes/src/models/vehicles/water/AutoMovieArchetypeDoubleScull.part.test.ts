@@ -4,7 +4,7 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeDoubleScull as DoubleScull } from "./AutoMovieArchetypeDoubleScull";
+import { AutoMovieArchetypeDoubleScull } from "./AutoMovieArchetypeDoubleScull";
 
 const TILT: number = (37 * Math.PI) / 180;
 
@@ -21,7 +21,7 @@ const SCULLS = [
 ] as const;
 
 test("seats two rowers of a double scull facing aft with their feet up the plates", (): void =>
-  readPart(DoubleScull.part(), (scull) => {
+  readPart(AutoMovieArchetypeDoubleScull.part(), (scull) => {
     assert.equal(scull.sites().length, 2 * 7);
     for (const [station, at] of STATIONS) {
       scull.stands(`${station}Seat`, [0, 0.16, at - 0.12], [0, 1, 0]);
@@ -40,7 +40,7 @@ test("seats two rowers of a double scull facing aft with their feet up the plate
   }));
 
 test("rests the left handle of a double scull over the right one", (): void =>
-  readPart(DoubleScull.part(), (scull) => {
+  readPart(AutoMovieArchetypeDoubleScull.part(), (scull) => {
     for (const [station, at] of STATIONS)
       for (const [side, sign, lock, slope] of SCULLS) {
         const level: number = Math.sqrt(1 - slope ** 2);
@@ -59,7 +59,7 @@ test("rests the left handle of a double scull over the right one", (): void =>
   }));
 
 test("slides each seat of a double scull toward the bow by itself", (): void =>
-  readPart(DoubleScull.part(), (scull) => {
+  readPart(AutoMovieArchetypeDoubleScull.part(), (scull) => {
     for (const [station, other] of [["bow", "stroke"], ["stroke", "bow"]] as const) {
       scull.shifts(`${station}Seat`, { [`${station}Slide`]: 0.48 }, [0, 0, 0.48]);
       scull.shifts(`${other}Seat`, { [`${station}Slide`]: 0.48 }, [0, 0, 0]);
@@ -69,7 +69,7 @@ test("slides each seat of a double scull toward the bow by itself", (): void =>
   }));
 
 test("sweeps, dips and feathers each scull by itself", (): void =>
-  readPart(DoubleScull.part(), (scull) => {
+  readPart(AutoMovieArchetypeDoubleScull.part(), (scull) => {
     for (const [side, sign, , slope] of SCULLS) {
       const rest: number = Math.asin(slope);
       const tip = `stroke${side}Tip`;
@@ -108,8 +108,8 @@ test("sweeps, dips and feathers each scull by itself", (): void =>
   }));
 
 test("weighs a double scull as its shell and four sculls", (): void => {
-  const weighs = (params: DoubleScull.IPartParams, expected: number): void =>
-    readPart(DoubleScull.part(params), (scull) => {
+  const weighs = (params: AutoMovieArchetypeDoubleScull.IPartParams, expected: number): void =>
+    readPart(AutoMovieArchetypeDoubleScull.part(params), (scull) => {
       const { mass } = scull.weigh();
       assert.ok(Math.abs(mass - expected) <= 1e-6, `${mass} instead of ${expected}`);
     });
@@ -117,5 +117,5 @@ test("weighs a double scull as its shell and four sculls", (): void => {
   weighs({ hullMass: 30, oarMass: 2 }, 38);
   // The whole that an author states leaves the shell the rest.
   weighs({ mass: 40 }, 40);
-  refusePart(DoubleScull.part({ mass: 5 }), /positive/);
+  refusePart(AutoMovieArchetypeDoubleScull.part({ mass: 5 }), /positive/);
 });

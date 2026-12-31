@@ -6,6 +6,7 @@ import {
 import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedCamera,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { IPlacement } from "./IPlacement";
@@ -16,9 +17,11 @@ import { fitSingle } from "./fitSingle";
 
 export function placeCamera(
   input: IPlacement,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieResolvedCamera | null {
-  if (input.type === "single") return fitSingle(input, input.gate);
-  if (input.type === "pair") return fitPair(input);
+  work?.debit("attempts");
+  if (input.type === "single") return fitSingle(input, input.gate, work);
+  if (input.type === "pair") return fitPair(input, work);
   const { parent, origin, aim, group } = input;
   const frame: IAutoMovieResolvedCamera = parent
     ? {
@@ -46,6 +49,6 @@ export function placeCamera(
     : normalized.rotation;
   if (!rotation) return null;
   return group
-    ? fitGroup(rotation, group.projection, group.points)
+    ? fitGroup(rotation, group.projection, group.points, work)
     : { position: frame.position, rotation };
 }

@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJumpRopeHandle } from "../../models/gym/AutoMovieArchetypeJumpRopeHandle";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
@@ -22,8 +22,8 @@ export function declareJumpRopeHandlePart({
   material = "composite",
   color = TRAINING_COLORS.jumpRope.handles,
 }: AutoMovieArchetypeJumpRopeHandle.IPartParams = {}): IAutoMoviePartAssembly {
-  const half: IStandingBodies.Measure = M.times(0.5, length);
-  const radius: IStandingBodies.Measure = M.times(0.5, diameter);
+  const half: IStandingBodies.Measure = MEASURE.times(0.5, length);
+  const radius: IStandingBodies.Measure = MEASURE.times(0.5, diameter);
   return declareStandingBodies({
     base: "handle",
     bodies: {
@@ -31,7 +31,7 @@ export function declareJumpRopeHandlePart({
         solids: {
           barrel: {
             shape: roundRod(length, radius),
-            at: [0, 0, M.times(-1, half)],
+            at: [0, 0, MEASURE.times(-1, half)],
             turn: PART_FRAMES.Y_TO_POS_Z,
             material,
             color,

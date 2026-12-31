@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -25,7 +25,7 @@ export function magazineRoundForm<D extends string>(
     scaled<D>(difference<D>(1, closed), radius),
   );
   const { along, closed } = ogive;
-  return Sketch.revolve<D>([
+  return AutoMovieArchetypeSketch.revolve<D>([
     { x: 0, y: 0 },
     { x: scaled<D>(0.92, radius), y: 0 },
     { x: radius, y: scaled<D>(0.08, radius) },

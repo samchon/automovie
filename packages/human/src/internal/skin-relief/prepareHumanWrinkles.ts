@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 
 import { HUMAN_WRINKLE_ZONE } from "./HUMAN_WRINKLE_ZONE";
@@ -81,9 +81,9 @@ export function prepareHumanWrinkles(
       const reach: number = signed * c.bulgeSide >= 0 ? lateral : medial;
       best = Math.max(
         best,
-        U.smoothstepBetween(reach, reach * 0.35, absDist) *
-          U.smoothstepBetween(-3, 4, along) *
-          U.smoothstepBetween(c.length + 4, c.length - 4, along),
+        AutoMovieGeometryUnitStepOperations.smoothstepBetween(reach, reach * 0.35, absDist) *
+          AutoMovieGeometryUnitStepOperations.smoothstepBetween(-3, 4, along) *
+          AutoMovieGeometryUnitStepOperations.smoothstepBetween(c.length + 4, c.length - 4, along),
       );
     }
     return best;
@@ -97,7 +97,7 @@ export function prepareHumanWrinkles(
       case HUMAN_WRINKLE_ZONE.foreheadLeft:
         // The halves touch at the midline and fade a little towards it.
         return (x >= 0) === (zone === HUMAN_WRINKLE_ZONE.foreheadRight)
-          ? forehead(face, x, y) * (0.65 + 0.35 * U.smoothstepBetween(0, 6, Math.abs(x)))
+          ? forehead(face, x, y) * (0.65 + 0.35 * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 6, Math.abs(x)))
           : 0;
       case HUMAN_WRINKLE_ZONE.glabella:
         return ellipse(x, y - face.noseRoot[1] - 22, 23, 15, 0.5);
@@ -118,7 +118,7 @@ export function prepareHumanWrinkles(
       case HUMAN_WRINKLE_ZONE.lipLines:
         return (
           ellipse(x, y - (face.upperLipBorder + face.lowerLipBorder) * 0.5 - 4, 17.5, 25, 0.35) *
-          U.smoothstepBetween(face.noseBase + 1, face.noseBase - 3, y)
+          AutoMovieGeometryUnitStepOperations.smoothstepBetween(face.noseBase + 1, face.noseBase - 3, y)
         );
       default:
         return ellipse(x - face.chin[0], y - face.chin[1], 17, 12, 0.5);
@@ -126,7 +126,7 @@ export function prepareHumanWrinkles(
   }
 
   return (across: number, up: number, facing: number): number => {
-    const front: number = U.smoothstepBetween(-0.25, 0.1, facing);
+    const front: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(-0.25, 0.1, facing);
     if (front <= 0) return 0;
     const list = segments(across, up);
     if (list === undefined) return 0;
@@ -272,17 +272,17 @@ function section(
   along: number,
   shown: number,
 ): number {
-  let envelope: number = U.smoothstepBetween(0, 0.5, shown);
+  let envelope: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 0.5, shown);
   let width: number = c.width;
   if (c.along.length > 1) {
     envelope *=
-      U.smoothstepBetween(0, Math.max(c.taper[0], 0.01), along) *
-      U.smoothstepBetween(c.length, c.length - Math.max(c.taper[1], 0.01), along) *
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, Math.max(c.taper[0], 0.01), along) *
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(c.length, c.length - Math.max(c.taper[1], 0.01), along) *
       (1 - c.wander +
         c.wander * (0.35 +
         1.3 * noiseHumanWrinkle(along / 7, c.seed)));
     if (c.breaks > 0)
-      envelope *= U.smoothstepBetween(
+      envelope *= AutoMovieGeometryUnitStepOperations.smoothstepBetween(
         c.breaks - 0.25, c.breaks + 0.25, noiseHumanWrinkle(along / 9 + 17.3, c.seed ^ 0x2f),
       );
     width *= 0.8 + 0.45 * noiseHumanWrinkle(along / 9 + 5.1, c.seed ^ 0x6b);
@@ -306,7 +306,7 @@ function ellipse(
   feather: number,
 ): number {
   return 1 -
-    U.smoothstepBetween(1 - feather, 1, AutoMovieGeometryMath.hypot(x / rx, y / ry));
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(1 - feather, 1, AutoMovieGeometryMath.hypot(x / rx, y / ry));
 }
 
 /** The skin above the brow, lifted in the middle where the glabella takes over. */
@@ -318,9 +318,9 @@ function forehead(face: IHumanFaceLandmarks, x: number, y: number): number {
     face.noseRoot[1] + 14 + 14 * fadeHumanRelief((x * x) / (20 * 20)),
   );
   return (
-    U.smoothstepBetween(bottom, bottom + 5, y) *
-    U.smoothstepBetween(face.foreheadTop + 2, face.foreheadTop - 7, y) *
-    U.smoothstepBetween(76, 50, Math.abs(x)) *
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(bottom, bottom + 5, y) *
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(face.foreheadTop + 2, face.foreheadTop - 7, y) *
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(76, 50, Math.abs(x)) *
     ellipse(x, y - face.foreheadTop + 28, 80, 44, 0.45)
   );
 }
@@ -332,16 +332,16 @@ function crow(face: IHumanFaceLandmarks, x: number, y: number): number {
   const r: number = AutoMovieGeometryMath.hypot(dx, dy);
   const angle: number = (AutoMovieGeometryMath.atan2(dy, dx) * 180) / Math.PI;
   const fan: number =
-    U.smoothstepBetween(30, 24, r) *
-    U.smoothstepBetween(-62, -48, angle) *
-    U.smoothstepBetween(50, 38, angle) *
-    U.smoothstepBetween(1.5, 4, r + Math.max(0, dx));
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(30, 24, r) *
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(-62, -48, angle) *
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(50, 38, angle) *
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(1.5, 4, r + Math.max(0, dx));
   const ex: number = x - face.eye[0];
   const ey: number = y - face.eye[1];
   const under: number =
     ellipse(ex - 2, ey + 4, 21, 12, 0.4) *
-    U.smoothstepBetween(-2.5, -6.5, ey) *
-    U.smoothstepBetween(-13, -8, ex);
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(-2.5, -6.5, ey) *
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(-13, -8, ex);
   return Math.max(fan, under) *
     (1 -
       ellipse(ex, ey, face.eyeRadius[0] + 1.5, face.eyeRadius[1] + 1.5, 0.3));

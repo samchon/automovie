@@ -6,23 +6,23 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { turnParent } from "../../../internal/test/part-changes/turnParent";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeBroom as Broom } from "./AutoMovieArchetypeBroom";
-import { AutoMovieArchetypeCraftTool as CraftTool } from "./AutoMovieArchetypeCraftTool";
-import { AutoMovieArchetypeFishingRod as FishingRod } from "./AutoMovieArchetypeFishingRod";
-import { AutoMovieArchetypeFoldingKnife as FoldingKnife } from "./AutoMovieArchetypeFoldingKnife";
-import { AutoMovieArchetypeForestAxe as ForestAxe } from "./AutoMovieArchetypeForestAxe";
-import { AutoMovieArchetypeGardenTool as GardenTool } from "./AutoMovieArchetypeGardenTool";
-import { AutoMovieArchetypeHammer as Hammer } from "./AutoMovieArchetypeHammer";
-import { AutoMovieArchetypeHandSaw as HandSaw } from "./AutoMovieArchetypeHandSaw";
-import { AutoMovieArchetypeMop as Mop } from "./AutoMovieArchetypeMop";
-import { AutoMovieArchetypeRake as Rake } from "./AutoMovieArchetypeRake";
-import { AutoMovieArchetypeScrewdriver as Screwdriver } from "./AutoMovieArchetypeScrewdriver";
-import { AutoMovieArchetypeShavingRazor as ShavingRazor } from "./AutoMovieArchetypeShavingRazor";
-import { AutoMovieArchetypeShovel as Shovel } from "./AutoMovieArchetypeShovel";
-import { AutoMovieArchetypeSpinningRod as SpinningRod } from "./AutoMovieArchetypeSpinningRod";
-import { AutoMovieArchetypeTableKnife as TableKnife } from "./AutoMovieArchetypeTableKnife";
-import { AutoMovieArchetypeWoodworkingTool as WoodworkingTool } from "./AutoMovieArchetypeWoodworkingTool";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBroom } from "./AutoMovieArchetypeBroom";
+import { AutoMovieArchetypeCraftTool } from "./AutoMovieArchetypeCraftTool";
+import { AutoMovieArchetypeFishingRod } from "./AutoMovieArchetypeFishingRod";
+import { AutoMovieArchetypeFoldingKnife } from "./AutoMovieArchetypeFoldingKnife";
+import { AutoMovieArchetypeForestAxe } from "./AutoMovieArchetypeForestAxe";
+import { AutoMovieArchetypeGardenTool } from "./AutoMovieArchetypeGardenTool";
+import { AutoMovieArchetypeHammer } from "./AutoMovieArchetypeHammer";
+import { AutoMovieArchetypeHandSaw } from "./AutoMovieArchetypeHandSaw";
+import { AutoMovieArchetypeMop } from "./AutoMovieArchetypeMop";
+import { AutoMovieArchetypeRake } from "./AutoMovieArchetypeRake";
+import { AutoMovieArchetypeScrewdriver } from "./AutoMovieArchetypeScrewdriver";
+import { AutoMovieArchetypeShavingRazor } from "./AutoMovieArchetypeShavingRazor";
+import { AutoMovieArchetypeShovel } from "./AutoMovieArchetypeShovel";
+import { AutoMovieArchetypeSpinningRod } from "./AutoMovieArchetypeSpinningRod";
+import { AutoMovieArchetypeTableKnife } from "./AutoMovieArchetypeTableKnife";
+import { AutoMovieArchetypeWoodworkingTool } from "./AutoMovieArchetypeWoodworkingTool";
 
 type Triple = readonly [number, number, number];
 
@@ -33,7 +33,7 @@ const BACK: Triple = [0, 0, -1];
 /** A bar of 100 mm on its `base`, with each named place 10 mm nearer to the base than the last. */
 const bar = (sites: readonly string[], kg: number): IAutoMoviePart => {
   const xyzw = [0, 0, 0, 1] as const;
-  return A.leaf({
+  return AutoMovieArchetypePart.leaf({
     element: {
       material: "wood",
       weight: { type: "measured", kg },
@@ -57,45 +57,45 @@ const TOOLS: readonly (readonly [
   way: Triple,
   sites?: readonly string[],
 ])[] = [
-  ["broom", (handle) => Broom.part({ handle, headHeight: 0.1 }), [0, 0.1, 0], UP,
+  ["broom", (handle) => AutoMovieArchetypeBroom.part({ handle, headHeight: 0.1 }), [0, 0.1, 0], UP,
     ["grip", "upperGrip", "lowerGrip"]],
   // The cross of 0.8 shaft diameters lies one diameter over the pad.
-  ["mop", (handle) => Mop.part({ handle, headHeight: 0.04, shaftDiameter: 0.03 }), [0, 0.082, 0], UP,
+  ["mop", (handle) => AutoMovieArchetypeMop.part({ handle, headHeight: 0.04, shaftDiameter: 0.03 }), [0, 0.082, 0], UP,
     ["grip", "upperGrip", "lowerGrip"]],
-  ["forest axe", (handle) => ForestAxe.part({ handle, edge: 0.1 }), [0, 0.1, 0], UP],
-  ["rake", (handle) => Rake.part({ handle, headSize: 0.04 }), [0, 0.04, 0], UP],
-  ["hoe", (handle) => Rake.part({ kind: "hoe", handle, bladeHeight: 0.12 }), [0, 0.12, 0], UP],
-  ["shovel", (handle) => Shovel.part({ handle, bladeHeight: 0.3 }), [0, 0.3, 0], UP,
+  ["forest axe", (handle) => AutoMovieArchetypeForestAxe.part({ handle, edge: 0.1 }), [0, 0.1, 0], UP],
+  ["rake", (handle) => AutoMovieArchetypeRake.part({ handle, headSize: 0.04 }), [0, 0.04, 0], UP],
+  ["hoe", (handle) => AutoMovieArchetypeRake.part({ kind: "hoe", handle, bladeHeight: 0.12 }), [0, 0.12, 0], UP],
+  ["shovel", (handle) => AutoMovieArchetypeShovel.part({ handle, bladeHeight: 0.3 }), [0, 0.3, 0], UP,
     ["grip", "supportGrip"]],
-  ["fishing rod", (handle) => FishingRod.part({ handle, gripLength: 0.2 }), [0, 0.2, 0], DOWN],
-  ["spinning rod", (handle) => SpinningRod.part({ handle, gripLength: 0.2 }), [0, 0.2, 0], DOWN],
-  ["hammer", (handle) => Hammer.part({ handle, length: 0.35, headHeight: 0.04 }), [0, 0.31, 0], DOWN],
-  ["screwdriver", (handle) => Screwdriver.part({ handle, length: 0.25, blade: 0.08 }), [0, 0.17, 0], DOWN],
-  ["table knife", (handle) => TableKnife.part({ handle, length: 0.23, blade: 0.11 }), [0, 0.12, 0], DOWN],
-  ["hand saw", (handle) => HandSaw.part({ handle, length: 0.5, blade: 0.4 }), [0, 0.1, 0], DOWN],
-  ["chisel", (handle) => WoodworkingTool.part({ kind: "chisel", handle, handleLength: 0.14 }), [0, 0.14, 0], DOWN,
+  ["fishing rod", (handle) => AutoMovieArchetypeFishingRod.part({ handle, gripLength: 0.2 }), [0, 0.2, 0], DOWN],
+  ["spinning rod", (handle) => AutoMovieArchetypeSpinningRod.part({ handle, gripLength: 0.2 }), [0, 0.2, 0], DOWN],
+  ["hammer", (handle) => AutoMovieArchetypeHammer.part({ handle, length: 0.35, headHeight: 0.04 }), [0, 0.31, 0], DOWN],
+  ["screwdriver", (handle) => AutoMovieArchetypeScrewdriver.part({ handle, length: 0.25, blade: 0.08 }), [0, 0.17, 0], DOWN],
+  ["table knife", (handle) => AutoMovieArchetypeTableKnife.part({ handle, length: 0.23, blade: 0.11 }), [0, 0.12, 0], DOWN],
+  ["hand saw", (handle) => AutoMovieArchetypeHandSaw.part({ handle, length: 0.5, blade: 0.4 }), [0, 0.1, 0], DOWN],
+  ["chisel", (handle) => AutoMovieArchetypeWoodworkingTool.part({ kind: "chisel", handle, handleLength: 0.14 }), [0, 0.14, 0], DOWN,
     ["grip", "strikeButt"]],
-  ["hand trowel", (handle) => GardenTool.part({ kind: "handTrowel", handle, handleLength: 0.13, handleDiameter: 0.03 }),
+  ["hand trowel", (handle) => AutoMovieArchetypeGardenTool.part({ kind: "handTrowel", handle, handleLength: 0.13, handleDiameter: 0.03 }),
     [0, 0.015, 0.13], BACK],
   // The cartridge is 15 mm long and the handle lies on its own radius.
-  ["razor", (handle) => ShavingRazor.part({ handle, length: 0.14, width: 0.016 }), [0, 0.008, 0.125], BACK],
-  ["folding knife", (scales) => FoldingKnife.part({ scales, handle: 0.115, setback: 0.01, blade: 0.09 }),
+  ["razor", (handle) => AutoMovieArchetypeShavingRazor.part({ handle, length: 0.14, width: 0.016 }), [0, 0.008, 0.125], BACK],
+  ["folding knife", (scales) => AutoMovieArchetypeFoldingKnife.part({ scales, handle: 0.115, setback: 0.01, blade: 0.09 }),
     [0, 0, 0.105], BACK],
-  ["paintbrush", (handle) => CraftTool.part({ handle, tipLength: 0.03, ferrule: 0.02 }), [0, 0, 0.25], BACK],
-  ["sewing needle", (handle) => CraftTool.part({ kind: "needle", handle }), [0, 0, 0.034], BACK,
+  ["paintbrush", (handle) => AutoMovieArchetypeCraftTool.part({ handle, tipLength: 0.03, ferrule: 0.02 }), [0, 0, 0.25], BACK],
+  ["sewing needle", (handle) => AutoMovieArchetypeCraftTool.part({ kind: "needle", handle }), [0, 0, 0.034], BACK,
     ["grip", "eye"]],
 ];
 
 test("seats the same replacement handhold under each hammer and screwdriver head", () => {
   const handle = bar(["grip"], 0.08);
   for (const peen of ["ball", "plain", "claw"] as const)
-    readObjects({ hammer: Hammer.part({ peen, headMass: 0.45, length: 0.4, handle, headHeight: 0.03 }) },
+    readObjects({ hammer: AutoMovieArchetypeHammer.part({ peen, headMass: 0.45, length: 0.4, handle, headHeight: 0.03 }) },
       ({ site }) => {
         assertTriple(site("hammer", "grip").at, [0, 0.31, 0], peen);
         assertTriple(site("hammer", "face").at, [0, 0.385, 0.055], peen);
       });
   for (const tip of ["slot", "cross"] as const)
-    readObjects({ driver: Screwdriver.part({ tip, handle, length: 0.25, blade: 0.08 }) },
+    readObjects({ driver: AutoMovieArchetypeScrewdriver.part({ tip, handle, length: 0.25, blade: 0.08 }) },
       ({ site }) => {
         assertTriple(site("driver", "grip").at, [0, 0.11, 0], tip);
         assertTriple(site("driver", "face").at, [0, 0.25, 0], tip);
@@ -104,8 +104,8 @@ test("seats the same replacement handhold under each hammer and screwdriver head
 
 test("leaves replacement grips seated as the two rod blanks bend and the reel winds", () => {
   const handle = bar(["grip"], 0.08);
-  const rod = FishingRod.part({ handle, gripLength: 0.2, bend: 20 });
-  const reel = SpinningRod.part({ handle, gripLength: 0.2, guides: 4, bow: 10 });
+  const rod = AutoMovieArchetypeFishingRod.part({ handle, gripLength: 0.2, bend: 20 });
+  const reel = AutoMovieArchetypeSpinningRod.part({ handle, gripLength: 0.2, guides: 4, bow: 10 });
   readObjects({ rod, reel }, ({ site }) => {
     for (const bend of [-20, 0, 12, 20]) {
       assertTriple(site("rod", "grip", { bend }).at, [0, 0.14, 0], "rod grip");

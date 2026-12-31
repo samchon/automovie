@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type {
@@ -476,6 +476,62 @@ describe("free-flight optimization guards (R11, W29, W48)", (): void => {
     assert.equal(walkFlight(given, state, 0, 1).stopped?.second, 1);
   });
 
+  test("a cubic support can graze between clear endpoints or cross twice", (): void => {
+    const place = makeLine("place", [0, 0, 0]);
+    place.coefficients[7] = -1;
+    const given = prepareFlightCase(createFindingReport("cubic"), {
+      body: makeBall(0.125, 1), gravity: ZERO,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      outside: null, solids: [makePlate({ x: 0, y: -1, z: 0 }, { x: 5, y: 1, z: 5 }, place)],
+    }, 0, 1);
+    // Gap (t - 1/2)² (t + 1) + offset. At t = 3/8 the product is 11/512.
+    for (const offset of [1e-6, -11 / 512, -1e-11]) {
+      const way = prepareArc({
+        state: Float64Array.of(0, 0.375 + offset, 0, 0, 0, 0, 1, 0.5, -0.75, 0, 0, 0, 0),
+        start: 0, end: 1, pull: [0, 0, 0], twist: [0, 0, 0],
+      });
+      const gaps: number[] = [];
+      const hit = findMeeting(given, way, 0, 0, 1, null, false, undefined, (gap) => gaps.push(gap));
+      if (offset > 0) {
+        assert.equal(hit, null);
+        assert.equal(gaps.length, 1);
+        assert.ok(gaps[0]! > 0 && gaps[0]! <= offset);
+      } else if (offset === -1e-11) {
+        assert.ok(hit && hit.second < 0.5);
+        assert.ok(Math.abs((hit.second - 0.5) ** 2 * (hit.second + 1) + offset) <= 1e-13);
+      } else assert.ok(hit && Math.abs(hit.second - 3 / 8) < 1e-7);
+    }
+  });
+
+  test("a grazing parabola retains its interior minimum above a rising box", (): void => {
+    for (const rise of [0, 1]) {
+      const place = makeLine("place", [0, 0, 0]);
+      place.coefficients[6] = rise / 2;
+      const given = prepareFlightCase(createFindingReport("grazing"), {
+        body: makeBall(0.125, 1), gravity: ZERO,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        outside: null, solids: [makePlate({ x: 0, y: -1, z: 0 }, { x: 5, y: 1, z: 5 }, place)],
+      }, 0, 1);
+      // The exact gap is (t - 0.5)² + offset, in either frame.
+      for (const offset of [1e-6, 0, -0.001]) {
+        const way = prepareArc({
+          state: Float64Array.of(0, 0.375 + offset, 0, 0, 0, 0, 1, 0.5, -1, 0, 0, 0, 0),
+          start: 0, end: 1, pull: [0, 2 + rise, 0], twist: [0, 0, 0],
+        });
+        const gaps: number[] = [];
+        const hit = findMeeting(given, way, 0, 0, 1, null, false, undefined, (gap) => gaps.push(gap));
+        if (offset > 0) {
+          assert.equal(hit, null);
+          assert.equal(gaps.length, 1);
+          assert.ok(gaps[0]! > 0 && gaps[0]! <= offset);
+        } else if (offset < 0)
+          assert.ok(hit && Math.abs(hit.second - (0.5 - Math.sqrt(-offset))) < 1e-7);
+        else if (hit) assert.ok(Math.abs(hit.second - 0.5) <= 1e-6);
+        else assert.ok(Math.min(...gaps) <= 0);
+      }
+    }
+  });
+
   test("a grazing ball meets a thin edge at the first root for each sampling phase", (): void => {
     for (const radius of [0.1, 0.2])
       for (const phase of [0.4, 0.5, 0.6]) {
@@ -827,7 +883,19 @@ describe("free-flight optimization guards (R11, W29, W48)", (): void => {
     assert.equal(close.flown.stopped?.solid, 1);
     assert.ok(Math.abs(close.flown.end - 0.07) < 1e-9);
     assert.ok(distant.reads <= plain.reads, JSON.stringify([distant.reads, plain.reads]));
-    assert.deepEqual(distant.flown, plain.flown);
+    /** All that a flight tells, with its movements as what they give at both ends and in the middle. */
+    const tell = ({ ways, free, ...rest }: ReturnType<typeof walkFlight>) => {
+      const read = ({ start, end, knots, step, pull, read: write }: (typeof ways)[number]) => ({
+        start, end, knots, step, pull,
+        states: [start, (start + end) / 2, end].map((second) => {
+          const out = new Float64Array(13);
+          write(second, out);
+          return out;
+        }),
+      });
+      return { ...rest, ways: ways.map(read), free: free.map(read) };
+    };
+    assert.deepEqual(tell(distant.flown), tell(plain.flown));
   });
 
   test.each([8, 16])("all %i passing resistances set the first stop in either order", (count): void => {
@@ -957,7 +1025,7 @@ describe("free-flight optimization guards (R11, W29, W48)", (): void => {
     const endRollPos = new Float64Array(3);
     const endRollVel = new Float64Array(3);
     assert.ok(roll.res.value.pieces.place !== null);
-    Cubic.readStagedCurve(roll.res.value.pieces.place, 0.5, "left", endRollPos, endRollVel, 0);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(roll.res.value.pieces.place, 0.5, "left", endRollPos, endRollVel, 0);
     assert.ok(Math.abs(endRollPos[0]! - (roll.startPos.x + sRoll * roll.cosT)) < 1e-6);
     assert.ok(Math.abs(endRollPos[1]! - (roll.startPos.y - sRoll * roll.sinT)) < 1e-6);
     assert.ok(Math.abs(endRollVel[0]! - aRoll * 0.5 * roll.cosT) < 1e-6);
@@ -975,7 +1043,7 @@ describe("free-flight optimization guards (R11, W29, W48)", (): void => {
     const sSlide: number = 0.5 * aSlide * 0.25;
     const endSlidePos = new Float64Array(3);
     assert.ok(slide.res.value.pieces.place !== null);
-    Cubic.readStagedCurve(slide.res.value.pieces.place, 0.5, "left", endSlidePos);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(slide.res.value.pieces.place, 0.5, "left", endSlidePos);
     assert.ok(Math.abs(endSlidePos[0]! - (slide.startPos.x + sSlide * slide.cosT)) < 1e-6);
     assert.ok(Math.abs(endSlidePos[1]! - (slide.startPos.y - sSlide * slide.sinT)) < 1e-6);
   });

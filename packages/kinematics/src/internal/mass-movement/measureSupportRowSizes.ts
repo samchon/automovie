@@ -1,8 +1,8 @@
-import type { AutoMovieGeometrySparseQuadratic as Quadratic } from "@automovie/geometry";
+import type { AutoMovieGeometrySparseQuadratic } from "@automovie/geometry";
 
 /** Scale each row by its largest coefficient before summing its squared entries. */
 export function measureSupportRowSizes(
-  { rows, columns, start, index, value }: Quadratic.IMatrix,
+  { rows, columns, start, index, value }: AutoMovieGeometrySparseQuadratic.IMatrix,
 ): { readonly most: Float64Array; readonly length: Float64Array } {
   const most = new Float64Array(rows);
   const end = start[columns]!;

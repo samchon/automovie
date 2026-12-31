@@ -58,7 +58,7 @@ export function playWay(props: {
     ? staging.durations.find(({ to, least, most }) => to === resolved.to && least === 0 && most === 0)
     : undefined;
   const end = named && seconds[named.from];
-  const plan = end !== undefined && Number.isFinite(end) && end > interval.end
+  const plan = end !== undefined && end < Infinity && end > interval.end
     ? { start: interval.start, end }
     : interval;
   const duration: number = plan.end - plan.start;
@@ -525,7 +525,7 @@ function solveMonotoneCubic(
   let lo: number = low;
   let hi: number = high;
   let u: number = low + ((high - low) * (target - first)) / (last - first);
-  if (!(u > lo && u < hi)) u = (lo + hi) / 2;
+  if (u <= lo || u >= hi) u = (lo + hi) / 2;
   for (let iter: number = 0; iter < PASS_NEWTON_STEPS; ++iter) {
     const val: number = c0 + u * (c1 + u * (c2 + u * c3)) - target;
     if (val === 0) return u;

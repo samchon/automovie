@@ -1,0 +1,7 @@
+# src/templates/props/household/AutoMovieArchetypeUmbrella.ts#AutoMovieArchetypeUmbrella.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/umbrella/declareUmbrellaPart.ts#declareUmbrellaPart`. The public file imports only `@automovie/interface`, its own helper and the umbrella-runner type; the helper imports only interface types, public `AutoMovieArchetypeBar`, `AutoMovieArchetypeContact`, `AutoMovieArchetypeCoupling`, `AutoMovieArchetypeDraw`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart` and `AutoMovieArchetypeTurned`, and public umbrella types. It maps authored model, build, sizes and colors into turned handle, shaft, cap, ferrule, runner and bar ribs, mounts them through frame ports, declares the `runner` slide and per-rib hinges, and forwards public grip, canopy and controls. Symbolic `Measure` expressions state rib length, drops, stroke and follower ratio; Geometry builds all solids and solves the joints, while the compiler resolves the model choice, applies the rib-count limit and reports invalid inputs. Written cases `src/templates/props/household/AutoMovieArchetypeUmbrella.test.ts#stands the classic umbrella with open=false at its length and mass` and its rows, and `#umbrella grip lies on the handle and the runner follows the build` cover sizes, mass, sites, controls and rib faults and are unexecuted here.
+
+- satisfied: true

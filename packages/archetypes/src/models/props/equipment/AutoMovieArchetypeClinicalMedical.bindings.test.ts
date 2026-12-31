@@ -7,10 +7,10 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { comparePartProducts } from "../../../internal/test/part-changes/comparePartProducts";
 import { nameInput } from "../../../internal/test/part-changes/nameInput";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeClinicalMedical as Clinical } from "./AutoMovieArchetypeClinicalMedical";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeClinicalMedical } from "./AutoMovieArchetypeClinicalMedical";
 
-type Size = Clinical.PartMeasure;
+type Size = AutoMovieArchetypeClinicalMedical.PartMeasure;
 
 /** These members retain their physical surface when the parent requests high detail. */
 const retained = {
@@ -23,12 +23,12 @@ const retained = {
 };
 
 for (const [kind, size, make, state] of [
-  ["stethoscope", 0.51, (stemLength: Size) => Clinical.part({ stemLength }), {}],
-  ["syringe", 0.04, (stroke: Size) => Clinical.part({ kind: "syringe", stroke }), { plunger: 0.02 }],
-  ["needleCap", 0.04, (capLength: Size) => Clinical.part({ kind: "needleCap", capLength }), {}],
-  ["thermometer", 0.001, (travel: Size) => Clinical.part({ kind: "medicalThermometer", travel }), { button: 0.0005 }],
-  ["bandage", 0.05, (diameter: Size) => Clinical.part({ kind: "bandageRoll", diameter }), { unwound: 0.5 }],
-  ["stretcher", 0.58, (width: Size) => Clinical.part({ kind: "stretcher", width, sag: 0.04 }), { load: 0.5 }],
+  ["stethoscope", 0.51, (stemLength: Size) => AutoMovieArchetypeClinicalMedical.part({ stemLength }), {}],
+  ["syringe", 0.04, (stroke: Size) => AutoMovieArchetypeClinicalMedical.part({ kind: "syringe", stroke }), { plunger: 0.02 }],
+  ["needleCap", 0.04, (capLength: Size) => AutoMovieArchetypeClinicalMedical.part({ kind: "needleCap", capLength }), {}],
+  ["thermometer", 0.001, (travel: Size) => AutoMovieArchetypeClinicalMedical.part({ kind: "medicalThermometer", travel }), { button: 0.0005 }],
+  ["bandage", 0.05, (diameter: Size) => AutoMovieArchetypeClinicalMedical.part({ kind: "bandageRoll", diameter }), { unwound: 0.5 }],
+  ["stretcher", 0.58, (width: Size) => AutoMovieArchetypeClinicalMedical.part({ kind: "stretcher", width, sag: 0.04 }), { load: 0.5 }],
 ] as const)
   test(`preserves the ${kind} when a parent names its size or requests high detail`, () => {
     const compiler = new AutoMovieCompiler({ brands: types });
@@ -43,7 +43,7 @@ for (const [kind, size, make, state] of [
       const { dimensions: _draw, ...changes } = comparePartProducts(literal, named);
       for (const [field, differences] of Object.entries(changes))
         assert.deepEqual(differences, [], field);
-      const high = readPartProducts(compiler, A.use(make(size), { detail: "high" }), state);
+      const high = readPartProducts(compiler, AutoMovieArchetypePart.use(make(size), { detail: "high" }), state);
       assert.deepEqual(literal.warnings, []);
       assert.deepEqual(high.warnings, retained[kind].map((member) => ({
         kind: "missing",
@@ -83,7 +83,7 @@ for (const [name, fit] of [
   test(`keeps the same cap when only the syringe's ${name} changes`, () => {
     const compiler = new AutoMovieCompiler({ brands: types });
     try {
-      const read = (input: Clinical.IPartParams) => readPartProducts(compiler, Clinical.part(input));
+      const read = (input: AutoMovieArchetypeClinicalMedical.IPartParams) => readPartProducts(compiler, AutoMovieArchetypeClinicalMedical.part(input));
       const stock = read({ kind: "needleCap" });
       const other = read({ kind: "needleCap", ...fit });
       const longer = read({ kind: "needleCap", capLength: 0.04, ...fit });
@@ -107,11 +107,11 @@ for (const [name, fit] of [
 test("cuts the mounted yoke and thermometer case to their own bevels without moving the controls", () => {
   const compiler = new AutoMovieCompiler({ brands: types });
   try {
-    const { yoke } = Clinical.BUILDS.stethoscope;
+    const { yoke } = AutoMovieArchetypeClinicalMedical.BUILDS.stethoscope;
     for (const [stock, changed] of [
-      [Clinical.part(), Clinical.part({ build: { yoke: { ...yoke, bevel: 0.1 } } })],
-      [Clinical.part({ kind: "medicalThermometer" }),
-        Clinical.part({ kind: "medicalThermometer", build: { bevel: 0.08 } })],
+      [AutoMovieArchetypeClinicalMedical.part(), AutoMovieArchetypeClinicalMedical.part({ build: { yoke: { ...yoke, bevel: 0.1 } } })],
+      [AutoMovieArchetypeClinicalMedical.part({ kind: "medicalThermometer" }),
+        AutoMovieArchetypeClinicalMedical.part({ kind: "medicalThermometer", build: { bevel: 0.08 } })],
     ] as const) {
       const before = readPartProducts(compiler, stock);
       const after = readPartProducts(compiler, changed);
@@ -130,8 +130,8 @@ test("publishes the mounted ear and stretcher pairs in both directions", () => {
   const compiler = new AutoMovieCompiler({ brands: types });
   try {
     for (const [instrument, pairs] of [
-      [Clinical.part(), [["leftEarpiece", "rightEarpiece"]]],
-      [Clinical.part({ kind: "stretcher" }), [
+      [AutoMovieArchetypeClinicalMedical.part(), [["leftEarpiece", "rightEarpiece"]]],
+      [AutoMovieArchetypeClinicalMedical.part({ kind: "stretcher" }), [
         ["leftHeadGrip", "rightHeadGrip"], ["leftFootGrip", "rightFootGrip"],
       ]],
     ] as const) {

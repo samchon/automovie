@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { polygonBounds } from "../planar-outline/polygonBounds";
 import { glyphNeighbours } from "./glyphNeighbours";
 
 test.each([8, 16])("one coordinate read per corner bounds %i separated contours", (count) => {
@@ -12,4 +13,12 @@ test.each([8, 16])("one coordinate read per corner bounds %i separated contours"
     })));
   assert.deepEqual(glyphNeighbours(rings), rings.map(() => []));
   assert.equal(reads, 4 * count);
+  // Bounding both contours of each pair anew takes 4 N (N - 1) reads.
+  reads = 0;
+  for (let i = 0; i < count; ++i)
+    for (let j = 0; j < i; ++j) {
+      polygonBounds(rings[i]!);
+      polygonBounds(rings[j]!);
+    }
+  assert.ok(reads > 4 * count);
 });

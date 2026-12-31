@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 
@@ -8,7 +8,7 @@ import type { ICubicBounds } from "./ICubicBounds";
 import type { IJointStretch } from "./IJointStretch";
 import { firstTableRow } from "./firstTableRow";
 
-const { cubicHullBounds } = Cubic;
+const { cubicHullBounds } = AutoMovieGeometryCubicPieceOperations;
 const { overflowsBinary64 } = AutoMovieGeometryMath;
 
 /**

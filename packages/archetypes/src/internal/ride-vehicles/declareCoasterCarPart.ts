@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCoasterCar } from "../../models/vehicles/land/AutoMovieArchetypeCoasterCar";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -80,12 +80,12 @@ export function declareCoasterCarPart(
       ? { type: "allocated", share }
       : { type: "drawing" };
 
-  const installFrame = A.frame({
+  const installFrame = AutoMovieArchetypePart.frame({
     base: partPort([0, 0, 0], "base"),
     chassisMount: partPort([0, chassisCenterY, 0], "support"),
   }, { running: { frame: { xyz: [0, 0, 0], xyzw: PART_FRAMES.IDENTITY }, surface: { type: "point" } } });
 
-  const chassisLeaf: IAutoMoviePartLeaf = A.leaf({
+  const chassisLeaf: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: {
         type: "box",
@@ -107,7 +107,7 @@ export function declareCoasterCarPart(
     },
   });
 
-  const floorLeaf: IAutoMoviePartLeaf = A.leaf({
+  const floorLeaf: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width, height: build.floor, depth: length },
       material: "composite",
@@ -145,7 +145,7 @@ export function declareCoasterCarPart(
       ? params.seat
       : buildDefaultSeat(seatWidth, seatHeight, seatDepth, backHeight, build.back, colors.upholstery, weightOf);
 
-  const frontPanelLeaf: IAutoMoviePartLeaf = A.leaf({
+  const frontPanelLeaf: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: {
         type: "box",
@@ -162,7 +162,7 @@ export function declareCoasterCarPart(
     },
   });
 
-  const sidePanelLeaf: IAutoMoviePartLeaf = A.leaf({
+  const sidePanelLeaf: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: {
         type: "box",
@@ -185,7 +185,7 @@ export function declareCoasterCarPart(
   const rimInner: PartMeasure = sum(build.bar, scaled(0.72, section));
   const hubOuter: PartMeasure = sum(build.bar, scaled(0.34, section));
   const treadEdge: PartMeasure = scaled(0.97, wheelRadius);
-  const defaultWheelLeaf: IAutoMoviePartLeaf = A.leaf({
+  const defaultWheelLeaf: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: {
         type: "tube",
@@ -233,7 +233,7 @@ export function declareCoasterCarPart(
     wheelName: string,
     jointName: string,
   ): IAutoMovieModelDeclaration.IBind<IAutoMoviePartBand, string> => ({
-    at: A.ref(wheelName, "tread"),
+    at: AutoMovieArchetypePart.ref(wheelName, "tread"),
     axis: { joint: jointName },
     coaxialGap: 0,
     coaxialAngle: 0,
@@ -244,7 +244,7 @@ export function declareCoasterCarPart(
 
   const stockSeat = params.seat === undefined;
   const uses: Record<string, IAutoMoviePartUse> = {
-    install: A.use(installFrame, {
+    install: AutoMovieArchetypePart.use(installFrame, {
       draw: {
         family: "coasterWheelRoom",
         units: {
@@ -258,11 +258,11 @@ export function declareCoasterCarPart(
         ...coasterCarRoom(build, stockSeat),
       },
     }),
-    chassis: A.use(chassisLeaf),
-    floor: A.use(floorLeaf),
+    chassis: AutoMovieArchetypePart.use(chassisLeaf),
+    floor: AutoMovieArchetypePart.use(floorLeaf),
     seat: fitting(seatPart, { mount: "mount", ports: { mount: {} }, sites: { seat: {} } }),
-    frontPanel: A.use(frontPanelLeaf),
-    sidePanel: A.use(sidePanelLeaf),
+    frontPanel: AutoMovieArchetypePart.use(frontPanelLeaf),
+    sidePanel: AutoMovieArchetypePart.use(sidePanelLeaf),
     wheelFrontLeft: wheelUse,
     wheelFrontRight: wheelUse,
     wheelRearLeft: wheelUse,
@@ -270,50 +270,50 @@ export function declareCoasterCarPart(
   };
 
   const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {
-    chassisMount: A.fixed(
-      A.ref("install", "chassisMount"),
-      A.ref("chassis", "mount"),
+    chassisMount: AutoMovieArchetypePart.fixed(
+      AutoMovieArchetypePart.ref("install", "chassisMount"),
+      AutoMovieArchetypePart.ref("chassis", "mount"),
     ),
-    floorMount: A.fixed(
-      A.ref("chassis", "floorMount"),
-      A.ref("floor", "mount"),
+    floorMount: AutoMovieArchetypePart.fixed(
+      AutoMovieArchetypePart.ref("chassis", "floorMount"),
+      AutoMovieArchetypePart.ref("floor", "mount"),
     ),
-    seatMount: A.fixed(
-      A.ref("floor", "seatMount"),
-      A.ref("seat", "mount"),
+    seatMount: AutoMovieArchetypePart.fixed(
+      AutoMovieArchetypePart.ref("floor", "seatMount"),
+      AutoMovieArchetypePart.ref("seat", "mount"),
     ),
-    frontMount: A.fixed(
-      A.ref("floor", "frontMount"),
-      A.ref("frontPanel", "mount"),
+    frontMount: AutoMovieArchetypePart.fixed(
+      AutoMovieArchetypePart.ref("floor", "frontMount"),
+      AutoMovieArchetypePart.ref("frontPanel", "mount"),
     ),
-    sideMount: A.fixed(
-      A.ref("floor", "sideMount"),
-      A.ref("sidePanel", "mount"),
+    sideMount: AutoMovieArchetypePart.fixed(
+      AutoMovieArchetypePart.ref("floor", "sideMount"),
+      AutoMovieArchetypePart.ref("sidePanel", "mount"),
     ),
-    frontLeftSpin: A.hinge(
-      A.ref("chassis", "frontLeftAxle"),
-      A.ref("wheelFrontLeft", "hub"),
+    frontLeftSpin: AutoMovieArchetypePart.hinge(
+      AutoMovieArchetypePart.ref("chassis", "frontLeftAxle"),
+      AutoMovieArchetypePart.ref("wheelFrontLeft", "hub"),
       "endless",
     ),
-    frontRightSpin: A.hinge(
-      A.ref("chassis", "frontRightAxle"),
-      A.ref("wheelFrontRight", "hub"),
+    frontRightSpin: AutoMovieArchetypePart.hinge(
+      AutoMovieArchetypePart.ref("chassis", "frontRightAxle"),
+      AutoMovieArchetypePart.ref("wheelFrontRight", "hub"),
       "endless",
     ),
-    rearLeftSpin: A.hinge(
-      A.ref("chassis", "rearLeftAxle"),
-      A.ref("wheelRearLeft", "hub"),
+    rearLeftSpin: AutoMovieArchetypePart.hinge(
+      AutoMovieArchetypePart.ref("chassis", "rearLeftAxle"),
+      AutoMovieArchetypePart.ref("wheelRearLeft", "hub"),
       "endless",
     ),
-    rearRightSpin: A.hinge(
-      A.ref("chassis", "rearRightAxle"),
-      A.ref("wheelRearRight", "hub"),
+    rearRightSpin: AutoMovieArchetypePart.hinge(
+      AutoMovieArchetypePart.ref("chassis", "rearRightAxle"),
+      AutoMovieArchetypePart.ref("wheelRearRight", "hub"),
       "endless",
     ),
   };
 
   // Each fixed axle runs from the right hub centre to the left one.
-  const axle = A.use(A.leaf({
+  const axle = AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "cylinder", radius: build.bar, height: axleTrack },
       material: "steel",
@@ -325,7 +325,7 @@ export function declareCoasterCarPart(
   for (const end of ["front", "rear"]) {
     const name = end + "Axle";
     uses[name] = axle;
-    joins[name] = A.fixed(A.ref("chassis", end + "RightAxle"), A.ref(name, "end"));
+    joins[name] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("chassis", end + "RightAxle"), AutoMovieArchetypePart.ref(name, "end"));
   }
 
   const controls: Record<
@@ -339,9 +339,9 @@ export function declareCoasterCarPart(
   };
 
   const sites: Record<string, IAutoMoviePartRef> = {
-    running: A.ref("install", "running"),
-    seat: A.ref("seat", "seat"),
-    boarding: A.ref("floor", "boarding"),
+    running: AutoMovieArchetypePart.ref("install", "running"),
+    seat: AutoMovieArchetypePart.ref("seat", "seat"),
+    boarding: AutoMovieArchetypePart.ref("floor", "boarding"),
   };
 
   const bands: NonNullable<IAutoMoviePartAssembly["bands"]> = {
@@ -365,23 +365,23 @@ export function declareCoasterCarPart(
     uses["restraintBar"] = fitting(lapBarPart, {
       mount: "pivot", ports: { pivot: {} }, sites: { grip: {} },
     });
-    joins["restraint"] = A.hinge(
-      A.ref("floor", "lapPivot"),
-      A.ref("restraintBar", "pivot"),
+    joins["restraint"] = AutoMovieArchetypePart.hinge(
+      AutoMovieArchetypePart.ref("floor", "lapPivot"),
+      AutoMovieArchetypePart.ref("restraintBar", "pivot"),
       [0, build.lap.turn],
     );
     controls["restraint"] = { joint: "restraint" };
     controls["restraintRelease"] = { channel: "restraintRelease" };
-    sites["restraintBar"] = A.ref("restraintBar", "grip");
+    sites["restraintBar"] = AutoMovieArchetypePart.ref("restraintBar", "grip");
   }
 
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "install",
     uses,
     joins,
     ports: {
-      base: A.ref("install", "base"),
-      floorCenter: A.ref("floor", "mount"),
+      base: AutoMovieArchetypePart.ref("install", "base"),
+      floorCenter: AutoMovieArchetypePart.ref("floor", "mount"),
     },
     sites,
     controls,
@@ -420,7 +420,7 @@ function fitting(
   part: AutoMovieArchetypeCoasterCar.IRidePartSlot,
   required: IAutoMoviePartSlot.IDemand,
 ): IAutoMoviePartUse {
-  const use = "part" in part ? part : A.use(part);
+  const use = "part" in part ? part : AutoMovieArchetypePart.use(part);
   const demand = use.slot?.demand;
   return {
     ...use,
@@ -445,7 +445,7 @@ function buildDefaultSeat(
   color: string,
   weightOf: (share: number) => IAutoMoviePartLeaf["element"]["weight"],
 ): IAutoMoviePartAssembly {
-  const cushion: IAutoMoviePartLeaf = A.leaf({
+  const cushion: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: {
         type: "box",
@@ -469,7 +469,7 @@ function buildDefaultSeat(
       },
     },
   });
-  const back: IAutoMoviePartLeaf = A.leaf({
+  const back: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: {
         type: "box",
@@ -485,17 +485,17 @@ function buildDefaultSeat(
       mount: partPort([0, scaled(-0.5, backHeight), 0], "base"),
     },
   });
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "cushion",
     uses: {
-      cushion: A.use(cushion),
-      back: A.use(back),
+      cushion: AutoMovieArchetypePart.use(cushion),
+      back: AutoMovieArchetypePart.use(back),
     },
     joins: {
-      backJoin: A.fixed(A.ref("cushion", "backMount"), A.ref("back", "mount")),
+      backJoin: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("cushion", "backMount"), AutoMovieArchetypePart.ref("back", "mount")),
     },
-    ports: { mount: A.ref("cushion", "mount") },
-    sites: { seat: A.ref("cushion", "seat") },
+    ports: { mount: AutoMovieArchetypePart.ref("cushion", "mount") },
+    sites: { seat: AutoMovieArchetypePart.ref("cushion", "seat") },
   });
 }
 

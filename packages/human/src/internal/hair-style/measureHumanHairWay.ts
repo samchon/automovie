@@ -1,6 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
-import { HUMAN_HAIR_WAYS as WAYS } from "./HUMAN_HAIR_WAYS";
+import { HUMAN_HAIR_WAYS } from "./HUMAN_HAIR_WAYS";
 import type { IHumanHairLead } from "./IHumanHairLead";
 
 /**
@@ -19,7 +19,7 @@ export function measureHumanHairWay(
   const { ways }: typeof lead = lead;
   let square: number = Infinity;
   let along: number = 0;
-  for (let k: number = 1; k < WAYS; ++k) {
+  for (let k: number = 1; k < HUMAN_HAIR_WAYS; ++k) {
     const a: number = 4 * k - 4;
     let dot: number = 0;
     let size: number = 0;
@@ -36,7 +36,7 @@ export function measureHumanHairWay(
     const gap: number = x * x + y * y + z * z;
     if (gap >= square) continue;
     square = gap;
-    along = (k - 1 + t) / (WAYS - 1);
+    along = (k - 1 + t) / (HUMAN_HAIR_WAYS - 1);
   }
   return { distance: Math.sqrt(square), along };
 }

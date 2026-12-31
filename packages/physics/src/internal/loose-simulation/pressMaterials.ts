@@ -17,7 +17,7 @@ export function pressMaterials(
   const told: IFinding[] = [];
   // Dividing the load by the contact area can overflow.
   const measured = force > 0 && area > 0 ? force / area : 0;
-  const exceeded = !Number.isFinite(force) || measured === Infinity;
+  const exceeded = force === Infinity || measured === Infinity;
   const load = force >= 0 && !exceeded ? force : 0;
   if (force < 0 || exceeded)
     told.push(createFinding(

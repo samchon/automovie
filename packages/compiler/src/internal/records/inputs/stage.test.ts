@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryPicture,
-  AutoMovieGeometryPlainContentOperations as Plain,
+  AutoMovieGeometryPlainContentOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
@@ -51,10 +51,10 @@ test("digestPositions encodes empty positions lazily once on cold demand and zer
     entries: [],
   };
   const expectedEmpty: string = AutoMovieGeometryPicture.digestAutoMovieBytes(
-    Plain.encodePlainContent([]).bytes,
+    AutoMovieGeometryPlainContentOperations.encodePlainContent([]).bytes,
   );
   const expectedLocated: string = AutoMovieGeometryPicture.digestAutoMovieBytes(
-    Plain.encodePlainContent([[[], location]]).bytes,
+    AutoMovieGeometryPlainContentOperations.encodePlainContent([[[], location]]).bytes,
   );
   // Bundled files can share a warmed module digester across a worker. Exercise a fresh
   // instance of the same implementation alongside actual unlocated `root.positions` reads.
@@ -146,7 +146,7 @@ test("digestPositions encodes empty positions lazily once on cold demand and zer
     assert.equal(
       movedRoot.positions,
       AutoMovieGeometryPicture.digestAutoMovieBytes(
-        Plain.encodePlainContent([[[], movedLocation]]).bytes,
+        AutoMovieGeometryPlainContentOperations.encodePlainContent([[[], movedLocation]]).bytes,
       ),
     );
   } finally {

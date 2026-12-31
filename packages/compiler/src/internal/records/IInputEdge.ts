@@ -10,4 +10,7 @@ export interface IInputEdge extends IRead {
 
   /** Identity of the field, independent of its payload and digest. */
   field: object | undefined;
+
+  /** Resolved once from the immutable kind registry for this session. */
+  durability?: 0 | 1 | 2;
 }

@@ -1,18 +1,24 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryImplicitSkinning,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshInspectionOperations,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type {
   IAutoMovieMesh,
+  IAutoMovieMeshContact,
   IAutoMovieMeshMorphTarget,
   IAutoMovieSkinRig,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { pairHumanSides } from "../skin-rig/pairHumanSides";
 import { createHumanHingeRig } from "../test/skin-rig/createHumanHingeRig";
 import { HUMAN_CONTACT_WORK } from "./HUMAN_CONTACT_WORK";
+import type { IHumanContactMiss } from "./IHumanContactMiss";
 import type { IHumanWorkDivision } from "./IHumanWorkDivision";
 import { prepareHumanImplicitContact } from "./prepareHumanImplicitContact";
 
@@ -119,7 +125,7 @@ function runContact(
   world: IBilateralFixture,
   reverse: boolean,
   partners?: Int32Array,
-): { targets: IAutoMovieMeshMorphTarget[]; steps: number[]; fieldCalls: number } {
+): { contact: IAutoMovieMeshContact | null; targets: IAutoMovieMeshMorphTarget[]; steps: number[]; fieldCalls: number } {
   const steps: number[] = [];
   let fieldCalls: number = 0;
   const divide: IHumanWorkDivision = (kind, shared) => {
@@ -136,7 +142,7 @@ function runContact(
       return out;
     };
   };
-  const { targets } = prepareHumanImplicitContact({
+  const { contact, targets } = prepareHumanImplicitContact({
     mesh: world.mesh,
     rig: world.rig,
     coordinates: new Float64Array(world.mesh.positions.length),
@@ -146,7 +152,7 @@ function runContact(
     ...(partners === undefined ? {} : { partners }),
     divide,
   });
-  return { targets, steps, fieldCalls };
+  return { contact, targets, steps, fieldCalls };
 }
 
 test("reversed batch execution reproduces the synchronous bake bitwise", (): void => {
@@ -202,6 +208,41 @@ test("both sides of a symmetric arm come out alike by the same calculation", ():
   }
 });
 
+test("unresolved hinge intervals survive reflection with a stationary and a moving knot", () => {
+  const { mesh, rig, halfCount } = bilateralArm();
+  const partners = pairHumanSides(mesh.positions, mesh.indices!);
+  const gap = 0.00125;
+  // Supply independent knot errors at the Geometry boundary. Only the
+  // middle knot moves a vertex and can therefore make a morph target.
+  const bake = vi.spyOn(AutoMovieGeometryImplicitSkinning, "bakeInBetweensBatch").mockImplementation((specs) => {
+    assert.equal(specs.length, 1);
+    return specs.map(({ from, to }) => [
+      { angle: from, vertices: new Int32Array(), shifts: new Float64Array(), missed: gap },
+      { angle: (from + to) / 2, vertices: Int32Array.of(0), shifts: Float64Array.of(0, 0, gap), missed: Infinity },
+      { angle: to, vertices: new Int32Array(), shifts: new Float64Array() },
+    ]);
+  });
+  try {
+    const { targets, missed } = prepareHumanImplicitContact({
+      mesh, rig, partners, coordinates: new Float64Array(mesh.positions.length),
+      owners: ["arm"], lining: new Set(), accuracy: HUMAN_SKIN_ACCURACY,
+    });
+    assert.equal(bake.mock.calls.length, 1);
+    assert.equal(targets.length, 2);
+    assert.deepEqual(targets.map((t) => t.indices![0]).sort((a, b) => a - b), [0, halfCount]);
+    assert.equal(missed?.length, 4);
+    for (const bone of ["leftLowerArm", "rightLowerArm"]) {
+      const spans: readonly IHumanContactMiss[] = missed!.filter((row) => row.bone === bone);
+      assert.deepEqual(spans.map(({ from, to, distance }) => [from, to, distance]), [
+        [0, LIMIT / 2, gap], [LIMIT / 2, LIMIT, Infinity],
+      ]);
+      assert.ok(spans.every(({ tolerance }) => tolerance === 5 * HUMAN_SKIN_ACCURACY / 2));
+    }
+  } finally {
+    bake.mockRestore();
+  }
+});
+
 test("symmetric partners halve contact sample and field work while preserving asymmetric bakes", (): void => {
   const world: IBilateralFixture = bilateralArm();
   const partners: Int32Array = pairHumanSides(world.mesh.positions, world.mesh.indices!);
@@ -245,6 +286,43 @@ test("symmetric partners halve contact sample and field work while preserving as
   ]);
   const asymmetric = runContact({ ...world, rig: asymmetricRig }, false, partners);
   assert.equal(asymmetric.steps[0], 10);
+});
+
+test("a reflected forearm refits its own surface after a unilateral breadth edit", () => {
+  const world = bilateralArm();
+  const { mesh } = world;
+  const paired = runContact(world, false, pairHumanSides(mesh.positions, mesh.indices!)).contact;
+  assert.ok(paired);
+  const right = paired.carriers.indexOf("rightLowerArm");
+  const left = paired.carriers.indexOf("leftLowerArm");
+  const fit = paired.regions[right]!.fit;
+  const other = paired.regions[left]!.fit;
+  assert.ok(fit?.segment && other?.segment);
+  assert.notEqual(fit.joined, other.joined);
+  assert.deepEqual(fit.joined, [true, false]);
+  assert.deepEqual(fit.segment, [0, LENGTH, -GAP, 0, 2 * LENGTH, -GAP]);
+  assert.deepEqual(other.segment, [0, LENGTH, GAP, 0, 2 * LENGTH, GAP]);
+
+  // Widen the cross sections on the right, keeping the bone and both ends fixed.
+  const vertices: number[] = [];
+  const positions = Array.from(mesh.positions);
+  for (const [v, region] of paired.vertexRegions.entries()) {
+    if (region !== right) continue;
+    vertices.push(v);
+    positions[3 * v] = 2 * positions[3 * v]!;
+  }
+  const edited = runContact({ ...world, mesh: { ...mesh, positions } }, false).contact;
+  assert.ok(edited);
+  const normals = AutoMovieGeometryMeshInspectionOperations.computeAngleWeightedVertexNormals({
+    vertices: Float64Array.from(positions), triangles: Uint32Array.from(mesh.indices!),
+  }).normals;
+  const fresh = edited.regions[edited.carriers.indexOf("rightLowerArm")]!;
+  const refitted = AutoMovieGeometryImplicitSkinning.fitRegion(
+    positions, normals, vertices, fit.segment, fit.joined, fit.samples, fit.cut,
+  );
+  assert.notDeepEqual(fresh.centres, paired.regions[right]!.centres);
+  assert.deepEqual(refitted, fresh);
+  assert.deepEqual(edited.regions[edited.carriers.indexOf("leftLowerArm")], paired.regions[left]);
 });
 
 test("rotated right-handed limb rest frames and unrelated unmatched vertices still reflect symmetric hinges", (): void => {

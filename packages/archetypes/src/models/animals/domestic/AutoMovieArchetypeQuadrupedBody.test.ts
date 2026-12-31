@@ -4,7 +4,7 @@ import { test } from "vitest";
 import { HORSE_BODY } from "../../../internal/quadruped-anatomy/HORSE_BODY";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPart } from "../../../internal/test/archetypes/readPart";
-import { AutoMovieArchetypeQuadrupedBody as Body } from "./AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
 test("a bare body's shoulder spacing and muzzle follow its own proportions", () => {
   const withersHeight = 1.6;
@@ -15,7 +15,7 @@ test("a bare body's shoulder spacing and muzzle follow its own proportions", () 
       track: { shoulders },
       head: { ...HORSE_BODY.head, nose: { drop, ahead } },
     };
-    readPart(Body.part({ body, withersHeight, girth: 1.9, massKg: 540 }), (animal) => {
+    readPart(AutoMovieArchetypeQuadrupedBody.part({ body, withersHeight, girth: 1.9, massKg: 540 }), (animal) => {
       const left = animal.port("leftForeHumerus").at;
       const right = animal.port("rightForeHumerus").at;
       assert.ok(Math.abs(left[0] - shoulders * withersHeight) < 1e-9);

@@ -18,7 +18,7 @@ import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappli
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { circled } from "./circled";
@@ -184,7 +184,7 @@ function onStand(name: string, belted: 0 | 1): IStagedCase {
       ...phrases(1.2, change, belted),
       propAct.brings("the first phrase", STAGE_START, [stands(belted === 0 ? 6 : 0, 1.2)], 2.5), propAct.brings("the second phrase", at("the first phrase/end"), [stands(belted === 0 ? 0 : 6, change)], 2.5),
       propAct.keeps("stands again", at("the second phrase/end"), stands(0, 0.8)),
-      seen.past(top, worldAt({ x: 0, y: height, z }), AXES.back, `the ${belted === 0 ? "first" : "second"} phrase/brought`, { least: 0.13, most: 0.17 }),
+      bodySeen.past(top, worldAt({ x: 0, y: height, z }), AXES.back, `the ${belted === 0 ? "first" : "second"} phrase/brought`, { least: 0.13, most: 0.17 }),
     ],
   });
 }

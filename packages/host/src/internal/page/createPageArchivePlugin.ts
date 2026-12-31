@@ -1,8 +1,10 @@
 import {
   AutoMovieCompiler,
+  type IAutoMovieCompilerJobRequest,
   type IAutoMovieCompilerStorage,
 } from "@automovie/compiler";
 import { AutoMovieGeometrySha256DigestPattern } from "@automovie/geometry";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
 import {
@@ -20,6 +22,7 @@ import * as path from "node:path";
 import { finished, pipeline } from "node:stream/promises";
 import { types } from "node:util";
 
+import { MEMORY_BUDGET_BYTES } from "../budget/MEMORY_BUDGET_BYTES";
 import { createProductionSdkReader } from "../production/imports/createProductionSdkReader";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
 import type { IProductionLayout } from "../production/layout/IProductionLayout";
@@ -106,7 +109,12 @@ export function createPageArchivePlugin(
       running.delete(result);
     }
   }
-  const objects = createCompilerStorage(resolvedRoot, trimmer, signal);
+  // Keep a single storage identity for joining jobs. Reads and conditional
+  // writes inherit the dispatcher's trial even after the HTTP caller leaves.
+  const trials = options?.beginTrial
+    ? new AsyncLocalStorage<IAutoMovieCompilerJobRequest.ITrial>()
+    : undefined;
+  const objects = createCompilerStorage(resolvedRoot, trimmer, signal, trials);
   const storage: IAutoMovieCompilerStorage = {
     read: (address) => own(() => objects.read(address)),
     readBounded: (address, options) => own(() => objects.readBounded!(address, options)),
@@ -296,6 +304,7 @@ export function createPageArchivePlugin(
     for (const result of await Promise.allSettled(active.values()))
       if (result.status === "rejected") failures.push(result.reason);
     await Promise.allSettled(running);
+    finish(() => trials?.disable());
     const results = await Promise.allSettled([
       // The last trim must still see the archives this server holds.
       trimmer.close().finally(() => holds.release()),
@@ -483,7 +492,16 @@ export function createPageArchivePlugin(
     try {
       signal.throwIfAborted();
       if (res.destroyed) return;
-      await prepareBody(req, res, resolved, producer, length);
+      const trial = resolved ? options?.beginTrial?.() : undefined;
+      if (!trials || !trial) return await prepareBody(req, res, resolved, producer, length);
+      const drop = trial.reserve(length, "admission");
+      try {
+        await trials.run(trial, prepareBody, req, res, resolved, producer, length);
+      } finally {
+        drop();
+        // Node reports the process high water in KiB, including prior requests.
+        trial.sample("rss", process.resourceUsage().maxRSS * 1024);
+      }
     } finally {
       release();
     }
@@ -496,7 +514,15 @@ export function createPageArchivePlugin(
     producer: string,
     length: number,
   ): Promise<void> {
-    const text: string | null = await readBody(req, length);
+    const trial = trials?.getStore();
+    const release = trial?.reserve(length);
+    let text: string | null;
+    try {
+      trial?.debit("traversed", length);
+      text = await readBody(req, length);
+    } finally {
+      release?.();
+    }
     signal.throwIfAborted();
     let body: unknown;
     try {
@@ -524,7 +550,15 @@ export function createPageArchivePlugin(
         Object.keys(record).some((key: string): boolean => !RESOLVED_FIELDS.has(key))
       )
         return refuse(res, 400, "Expected a resolved preparation with its identity.");
-      const session: AutoMovieCompiler = compiler ??= new AutoMovieCompiler({ brands: types });
+      compiler ??= new AutoMovieCompiler({
+        brands: types,
+        // Transfer admission bounds HTTP writers. The compiler separately
+        // charges private verification copies until settlement, even after
+        // disconnect. Two overlapping copies need room for both in this cap.
+        jobs: { maximumBytes: MEMORY_BUDGET_BYTES },
+        ...(trials && { trial: () => trials.getStore() }),
+      });
+      const session: AutoMovieCompiler = compiler;
       const replace: boolean = record.replace === true;
       // The claimed identity is checked by the child. A request with new
       // content and an old claim must reach that check, even on a store hit.
@@ -540,6 +574,7 @@ export function createPageArchivePlugin(
           identity: jobIdentity,
           sdkIdentity: program,
           maximumBytes: PAGE_ARCHIVE_BYTES,
+          ...(trial && { trial }),
           replace,
           storage,
           verify: (bytes: Uint8Array): Promise<string | null> =>
@@ -547,6 +582,7 @@ export function createPageArchivePlugin(
           run: (cancellation: AbortSignal) => own(async () => {
             const archive = await runResolvedArchive(bundle, producer, preparation, {
               output: layout.cache(randomUUID()),
+              ...(trial && { trial }),
               ...(bundle.success
                 ? { scriptFile: await prepareScriptFile(program, bundle.script) }
                 : {}),
@@ -577,6 +613,7 @@ export function createPageArchivePlugin(
           return result;
         }),
         async (result) => {
+          if (res.destroyed) return;
           if (!result.success) {
             res.statusCode = result.errors[0]?.kind === "result" ? 422 : 500;
             res.setHeader("Content-Type", "application/json");
@@ -588,6 +625,7 @@ export function createPageArchivePlugin(
           res.setHeader("X-AutoMovie-Identity", input);
           return send(res, result.value.bytes);
         },
+        trial,
       );
     }
     const identity: unknown = record.identity;

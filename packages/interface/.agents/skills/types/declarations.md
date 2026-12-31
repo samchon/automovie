@@ -6,4 +6,4 @@ Add force or material inputs only for effects or checks the declaration requires
 
 Keep solver steps, optimization choices, callbacks, stores and engine workarounds out of authored declarations.
 
-Reuse an existing declaration when it expresses the intent. If the engine lacks the law, keep that intent and report the [unsupported request](../findings/causes.md) as a typed finding. For a new field, update its owning engine and the public consumers of its result together. [Trace the change](../domains/verification.md) through both.
+Reuse an existing declaration when it expresses the intent; if the engine lacks the law, keep that intent and report the [unsupported request](../findings/causes.md) as a typed finding. [Trace any new or changed field](../domains/verification.md) through its owning engine and consumers.

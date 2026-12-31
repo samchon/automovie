@@ -4,10 +4,10 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeKayakPaddle as KayakPaddle } from "./AutoMovieArchetypeKayakPaddle";
+import { AutoMovieArchetypeKayakPaddle } from "./AutoMovieArchetypeKayakPaddle";
 
 test("lays both halves of a kayak paddle in one line", (): void =>
-  readPart(KayakPaddle.part(), (paddle) => {
+  readPart(AutoMovieArchetypeKayakPaddle.part(), (paddle) => {
     assert.deepEqual(paddle.sites(), [
       "leftGrip",
       "leftShaftGrip",
@@ -25,7 +25,7 @@ test("lays both halves of a kayak paddle in one line", (): void =>
   }));
 
 test("feathers the right half of a kayak paddle alone", (): void =>
-  readPart(KayakPaddle.part(), (paddle) => {
+  readPart(AutoMovieArchetypeKayakPaddle.part(), (paddle) => {
     const rest = paddle.port("rightTip").along;
     assertTriple(rest, [0, 0, 1], "blades in one plane");
     for (const [turn, along] of [[-90, -1], [90, 1]] as const) {
@@ -41,11 +41,11 @@ test("feathers the right half of a kayak paddle alone", (): void =>
 
 test("makes a kayak paddle of any length in its band", (): void => {
   for (const length of [2.2, 2.6])
-    readPart(KayakPaddle.part({ length }), (paddle) => {
+    readPart(AutoMovieArchetypeKayakPaddle.part({ length }), (paddle) => {
       paddle.stands("leftTip", [0.5 * length, 0, 0]);
       paddle.stands("leftGrip", [0.27, 0, 0]);
     });
 });
 
 test("refuses a kayak paddle that is no longer than its blades", (): void =>
-  refusePart(KayakPaddle.part({ length: 0.98 }), /height|length|zero|positive/i));
+  refusePart(AutoMovieArchetypeKayakPaddle.part({ length: 0.98 }), /height|length|zero|positive/i));

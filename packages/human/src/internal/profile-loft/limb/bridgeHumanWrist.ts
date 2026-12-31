@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometrySolidVector as V,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 
@@ -30,15 +30,16 @@ export function bridgeHumanWrist(
   places: number[],
   stylion: number | undefined,
   notes: IAutoMovieConstructionDiagnostic[],
+  accuracyMm?: number,
 ): void {
   if (!stations) return;
   const last: Point[] = rows.at(-1)!;
-  const offsets: Point[] = palm.map((point, k) => V.sub(point, arm.at(stations[k]!, turns[k]!)));
+  const offsets: Point[] = palm.map((point, k) => AutoMovieGeometrySolidVector.sub(point, arm.at(stations[k]!, turns[k]!)));
   const at = (share: number, k: number): Point => {
     if (share === 0) return last[k]!;
     if (share === 1) return palm[k]!;
     const place: number = end + share * (stations[k]! - end);
-    return V.add(arm.at(place, turns[k]!), V.scale(offsets[k]!, U.smoothstep(share)));
+    return AutoMovieGeometrySolidVector.add(arm.at(place, turns[k]!), AutoMovieGeometrySolidVector.scale(offsets[k]!, AutoMovieGeometryUnitStepOperations.smoothstep(share)));
   };
   const guards: Point[][] = [];
   const shares = placeHumanSketches({ reach: arm.reach, at }, turns.map((_, k) => k), step, [0, 1],
@@ -54,7 +55,7 @@ export function bridgeHumanWrist(
       let length = 0;
       let witness = 0;
       for (let k = 0; k < last.length; ++k) {
-        const distance = V.distance(last[k]!, palm[k]!);
+        const distance = AutoMovieGeometrySolidVector.distance(last[k]!, palm[k]!);
         if (distance > length) {
           length = distance;
           witness = k;
@@ -71,7 +72,7 @@ export function bridgeHumanWrist(
   // A tilted first palm row can straddle the radial tape. Continue
   // the same plane solve through the exposed forearm up to that row.
   if (stylion !== undefined && end < stylion && stations.some((place) => place >= stylion))
-    fitHumanWristSections(arm, stylion, 1, shares, guards, at, notes, "forearm");
+    fitHumanWristSections(arm, stylion, 1, shares, guards, at, notes, "forearm", accuracyMm);
   for (let i = 1; i + 1 < shares.length; ++i) {
     rows.push(guards[i]!);
     places.push(end + shares[i]! * (first - end));

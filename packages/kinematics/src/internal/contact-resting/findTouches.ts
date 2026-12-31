@@ -340,7 +340,7 @@ export function findTouches(timed: ITimed, props: {
     if (!laws.has("stick")) return [];
     return goalStrikes().flatMap((strike): readonly IMet[] => {
       const { from } = staging.statements[strike.statement]!;
-      if (!(seconds[from]! > begin)) return [];
+      if (seconds[from]! <= begin) return [];
       const moment = staging.moments[from] && momentNames().keyOf(from);
       const { a, b, second, holds, isTurned } = strike;
       if (

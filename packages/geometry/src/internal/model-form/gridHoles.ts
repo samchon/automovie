@@ -13,7 +13,7 @@ export function gridHoles({
   if (!Number.isSafeInteger(rings) || rings < 0 ||
       !Number.isSafeInteger(segments) || segments < 3)
     throw new RangeError("A hole grid needs whole counts of zero or more rings and at least three sides");
-  if (!(pitch > 0 && radius > 0) || !Number.isFinite(pitch) || !Number.isFinite(radius))
+  if (pitch <= 0 || radius <= 0 || pitch === Infinity || radius === Infinity)
     throw new RangeError("A hole grid needs a positive finite pitch and radius");
   // The inscribed diamond bounds both the loop and its exact integer arithmetic.
   const capacity = Math.floor(CREATE_CONSTRUCTION_PROFILE_GRID_CELLS / segments);
@@ -31,7 +31,8 @@ export function gridHoles({
     const last = reach(i);
     for (let j = -last; j <= last; ++j) {
       const y = center.y + j * pitch;
-      if (!Number.isFinite(Math.abs(x) + radius) || !Number.isFinite(Math.abs(y) + radius))
+      // The farthest rim point of a large lattice can overflow.
+      if (Math.abs(x) + radius === Infinity || Math.abs(y) + radius === Infinity)
         throw new RangeError("A hole grid must have finite coordinates");
       holes.push(rim.map((p) => ({ x: x + p.x, y: y + p.y })));
     }

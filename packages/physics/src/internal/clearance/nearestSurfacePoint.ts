@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryBinary64Operations as Binary,
+  AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryMath,
-  AutoMovieGeometryTriangleGeometryOperations as Triangle,
+  AutoMovieGeometryTriangleGeometryOperations,
 } from "@automovie/geometry";
 
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
@@ -36,7 +36,7 @@ export function nearestSurfacePoint(
   let least = limit + rounding;
   let lower = limit === Infinity ? Number.MAX_VALUE : limit - rounding;
   if (within < Infinity && outside(0) > least) return Infinity;
-  let winner: Triangle.IExactTriangleWitness | undefined;
+  let winner: AutoMovieGeometryTriangleGeometryOperations.IExactTriangleWitness | undefined;
   let distanceSquared = Infinity;
   let project = false;
   let nearest: number = -1;
@@ -63,10 +63,10 @@ export function nearestSurfacePoint(
         const ax = tree[triangle]!, ay = tree[triangle + 1]!, az = tree[triangle + 2]!;
         const bx = tree[triangle + 3]!, by = tree[triangle + 4]!, bz = tree[triangle + 5]!;
         const cx = tree[triangle + 6]!, cy = tree[triangle + 7]!, cz = tree[triangle + 8]!;
-        const square = Triangle.closestPointOnTriangle(
+        const square = AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
           x, y, z, ax, ay, az, bx, by, bz, cx, cy, cz, weights,
         );
-        const error = Triangle.surfaceProjectionError(
+        const error = AutoMovieGeometryTriangleGeometryOperations.surfaceProjectionError(
           x - ax, y - ay, z - az, bx - ax, by - ay, bz - az, cx - ax, cy - ay, cz - az, weights,
         );
         if (square - error > least) continue;
@@ -77,10 +77,11 @@ export function nearestSurfacePoint(
         } else {
           // A tiny residual on a wide face can lose every useful bit.
           // Compare original projections before tightening the search.
-          const grids = work.surfaceProjection ??= { values: [], trial: [], retained: [] };
+          work.surfaceProjection ??= { values: [], trial: [], retained: [] };
+          const grids = work.surfaceProjection;
           const candidate = resolve(triangle, grids.trial);
           if (nearest < 0) {
-            if (within < Infinity && !Triangle.withinSurfaceRadius(candidate, within, false)) continue;
+            if (within < Infinity && !AutoMovieGeometryTriangleGeometryOperations.withinSurfaceRadius(candidate, within, false)) continue;
           } else {
             winner ??= resolve(nearest, grids.retained);
             const left = candidate.residual * winner.denominator;
@@ -91,7 +92,7 @@ export function nearestSurfacePoint(
           grids.retained = grids.trial;
           grids.trial = spare;
           winner = candidate;
-          const rounded = Binary.roundDyadicQuotient(
+          const rounded = AutoMovieGeometryBinary64Operations.roundDyadicQuotient(
             { significand: candidate.residual, exponent: 0 },
             { significand: candidate.denominator, exponent: 0 },
           );
@@ -106,7 +107,7 @@ export function nearestSurfacePoint(
         a = weights[0]!;
         b = weights[1]!;
         c = weights[2]!;
-        project = Triangle.needsExactSurfaceWeights(square, error, a, b, c);
+        project = AutoMovieGeometryTriangleGeometryOperations.needsExactSurfaceWeights(square, error, a, b, c);
       }
       continue;
     }
@@ -152,9 +153,10 @@ export function nearestSurfacePoint(
   }
   let distance: number;
   if (project || winner || (deeperThan >= 0 && Math.sqrt(Math.max(0, lower)) <= deeperThan)) {
-    const grids = work.surfaceProjection ??= { values: [], trial: [], retained: [] };
+    work.surfaceProjection ??= { values: [], trial: [], retained: [] };
+    const grids = work.surfaceProjection;
     winner ??= resolve(at, grids.retained);
-    distance = Triangle.writeTriangleProjection(winner, grids.retained, weights);
+    distance = AutoMovieGeometryTriangleGeometryOperations.writeTriangleProjection(winner, grids.retained, weights);
   } else distance = Math.sqrt(distanceSquared);
   if (distance <= deeperThan) return Infinity;
   out[0] = weights[0]!;
@@ -189,8 +191,8 @@ export function nearestSurfacePoint(
   out[5] = nz / length;
   return distance;
 
-  function resolve(at: number, grid: bigint[]): Triangle.IExactTriangleWitness {
-    return Triangle.exactTriangleWitness(tree, at, at + 3, at + 6, x, y, z, work.surfaceProjection!.values, grid);
+  function resolve(at: number, grid: bigint[]): AutoMovieGeometryTriangleGeometryOperations.IExactTriangleWitness {
+    return AutoMovieGeometryTriangleGeometryOperations.exactTriangleWitness(tree, at, at + 3, at + 6, x, y, z, work.surfaceProjection!.values, grid);
   }
 
   /** Lower bound after one difference and a square per axis, then two sums. */

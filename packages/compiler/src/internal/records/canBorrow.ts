@@ -11,7 +11,8 @@ export function canBorrow(
   place: IPlace,
   changed?: (edge: IInputEdge) => void,
 ): boolean {
-  const forests = request.borrowed ??= new Map();
+  request.borrowed ??= new Map();
+  const forests = request.borrowed;
   let tested = forests.get(place.forest);
   if (!tested) forests.set(place.forest, (tested = new Map()));
   return recordHolds(record, place.forest, tested, request, { request, place }, changed);

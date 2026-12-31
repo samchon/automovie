@@ -5,10 +5,10 @@ import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDe
 import { assertPartPlay } from "../../../internal/test/archetypes/assertPartPlay";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeTurnstile as Turnstile } from "./AutoMovieArchetypeTurnstile";
+import { AutoMovieArchetypeTurnstile } from "./AutoMovieArchetypeTurnstile";
 
 test("brings the next arm of a tripod level after a third of a turn", (): void =>
-  readPart(Turnstile.part({ kind: "tripod" }), (gate) => {
+  readPart(AutoMovieArchetypeTurnstile.part({ kind: "tripod" }), (gate) => {
     assert.ok(Math.abs(gate.weigh().mass - 60) <= 1e-9);
     gate.stands("cardReader", [-0.385, 1.03, -0.265], [0, 1, 0]);
     gate.stands("passageCorridor", [0, 0, 0], [0, 1, 0]);
@@ -23,12 +23,12 @@ test("brings the next arm of a tripod level after a third of a turn", (): void =
   }));
 
 test("closes the far side of a tripod with a second cabinet where one is stated", (): void =>
-  readPart(Turnstile.part({ kind: "tripod", farCabinet: true }), (gate) =>
+  readPart(AutoMovieArchetypeTurnstile.part({ kind: "tripod", farCabinet: true }), (gate) =>
     gate.spans([-0.495, 0, -0.45], [0.495, 1.03, 0.45]),
   ));
 
 test("opens both leaves of a flap gate away from the person who enters", (): void =>
-  readPart(Turnstile.part({ kind: "flap" }), (gate) => {
+  readPart(AutoMovieArchetypeTurnstile.part({ kind: "flap" }), (gate) => {
     gate.spans([-0.575, 0, -0.65], [0.575, 1.08, 0.65]);
     assert.ok(Math.abs(gate.weigh().mass - 120) <= 1e-9);
     // A leaf of 297 mm turns about a post 307 mm from the middle.
@@ -41,12 +41,12 @@ test("opens both leaves of a flap gate away from the person who enters", (): voi
   }));
 
 test("holds the arm of a tripod and the leaves of a flap gate until a card lets them go", () => {
-  assertPartPlay.catchAtRest(Turnstile.part({ kind: "tripod" }), "barrierArm", 120, "release");
-  assertPartPlay.catchAtRest(Turnstile.part({ kind: "flap" }), "leftPaddleLeaf", 45, "release");
+  assertPartPlay.catchAtRest(AutoMovieArchetypeTurnstile.part({ kind: "tripod" }), "barrierArm", 120, "release");
+  assertPartPlay.catchAtRest(AutoMovieArchetypeTurnstile.part({ kind: "flap" }), "leftPaddleLeaf", 45, "release");
 });
 
 test("honours custom turnstile sizes, mass, build.swing and drawing overrides", (): void => {
-  const tripodCustom = Turnstile.part({
+  const tripodCustom = AutoMovieArchetypeTurnstile.part({
     kind: "tripod",
     passageWidth: 0.6,
     cabinetWidth: 0.24,
@@ -65,7 +65,7 @@ test("honours custom turnstile sizes, mass, build.swing and drawing overrides", 
   });
   assertPartDetail(tripodCustom, { ports: ["armBar", "cardReader"], label: "turnstile-tripod" });
 
-  const flapCustom = Turnstile.part({
+  const flapCustom = AutoMovieArchetypeTurnstile.part({
     kind: "flap",
     mass: 135,
     build: { swing: 75 },
@@ -82,4 +82,4 @@ test("honours custom turnstile sizes, mass, build.swing and drawing overrides", 
 });
 
 test("refuses a gate whose rounded ends are longer than its cabinet", (): void =>
-  refusePart(Turnstile.part({ kind: "tripod", endRadius: 0.5 }), /positive/));
+  refusePart(AutoMovieArchetypeTurnstile.part({ kind: "tripod", endRadius: 0.5 }), /positive/));

@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMeshRayQueryOperations,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
@@ -70,11 +70,11 @@ export function humanFootSite(
     const heel: Point = foot.frame.point(survey.heel);
     const tip: Point = distal.frame.point(distal.item.toward);
     const axis: Point = { x: tip.x - heel.x, y: 0, z: tip.z - heel.z };
-    const length: number = V.length(axis);
+    const length: number = AutoMovieGeometryVector3.length(axis);
     // Detects degenerate or overflowing horizontal heel-to-hallux axis.
     if (length <= 0 || length === Infinity)
       throw new Error("The heel and hallux must define a horizontal axis.");
-    const forward: Point = V.scale(axis, 1 / length);
+    const forward: Point = AutoMovieGeometryVector3.scale(axis, 1 / length);
     const instep: boolean = kind === "instep";
     const normal: Point = { x: 0, y: instep ? 1 : -1, z: 0 };
     const ankle: Point = foot.frame.point(foot.item.center);
@@ -85,7 +85,7 @@ export function humanFootSite(
       const midfoot = read(`${side}Midfoot`);
       const roots = (["Hallux", "Toe2", "Toe3", "Toe4", "Toe5"] as const)
         .map((digit) => read(`${side}${digit}Proximal`));
-      if (V.distance(ankle, subtalar.frame.point(subtalar.item.center)) !== 0 ||
+      if (AutoMovieGeometryVector3.distance(ankle, subtalar.frame.point(subtalar.item.center)) !== 0 ||
           !positive(survey.heelBreadth) || !positive(survey.ballBreadth))
         throw new Error("The ankle pivots or measured foot breadths are inconsistent.");
       function bone(
@@ -129,12 +129,12 @@ export function humanFootSite(
         rings: [...rear.rings, ...front.rings.slice(1)],
       });
       const pivot = roots[0]!.frame.point(roots[0]!.item.center);
-      const middle = V.prepareLerp(ankle, pivot)(0.5);
+      const middle = AutoMovieGeometryVector3.prepareLerp(ankle, pivot)(0.5);
       const hit = AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster(mesh, "linear")
         .allHits([middle.x, heel.y, middle.z], [0, 1, 0], Infinity).at(-1);
       if (!hit || hit.distance <= 0)
         throw new Error("No dorsal surface above the measured sole.");
-      point = V.subtract({ ...middle, y: heel.y + hit.distance }, ankle);
+      point = AutoMovieGeometryVector3.subtract({ ...middle, y: heel.y + hit.distance }, ankle);
     } else if (toe) {
       const root = read(`${side}HalluxProximal`);
       const origin: Point = root.frame.point(root.item.center);
@@ -164,7 +164,7 @@ export function humanFootSite(
       if (!end || !positive(end.depth)) throw new Error("Missing distal ring.");
       // The toe can clear the floor even when the heel and ball are planted.
       const bottom: Point = end.points.reduce((a, b) => a.y < b.y ? a : b);
-      point = V.subtract(bottom, origin);
+      point = AutoMovieGeometryVector3.subtract(bottom, origin);
     } else {
       let station: Point;
       if (kind === "heel") {
@@ -175,18 +175,18 @@ export function humanFootSite(
         if (!positive(survey.ballBreadth))
           throw new Error("Missing metatarsal breadth.");
         station = foot.frame.point(survey.ballMiddle);
-        const offset = V.dot(V.subtract(station, heel), forward);
+        const offset = AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(station, heel), forward);
         if (offset <= 0 || offset >= length)
           throw new Error("Ball outside the measured sole.");
       } else {
         if (!positive(survey.heelBreadth))
           throw new Error("Missing heel breadth.");
-        station = V.prepareLerp(foot.frame.point(survey.heelMiddle), tip)(0.5);
+        station = AutoMovieGeometryVector3.prepareLerp(foot.frame.point(survey.heelMiddle), tip)(0.5);
       }
-      point = V.subtract({ ...station, y: heel.y }, ankle);
+      point = AutoMovieGeometryVector3.subtract({ ...station, y: heel.y }, ankle);
     }
     // Detects arithmetic overflow in local foot frame coordinates.
-    if (V.length(point) === Infinity || V.length(forward) === Infinity)
+    if (AutoMovieGeometryVector3.length(point) === Infinity || AutoMovieGeometryVector3.length(forward) === Infinity)
       throw new Error("Invalid local foot frame.");
     return {
       success: true,

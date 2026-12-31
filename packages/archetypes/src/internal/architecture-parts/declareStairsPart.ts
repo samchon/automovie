@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { countLimit } from "../authored-measures/countLimit";
@@ -28,8 +28,8 @@ type Dimension = AutoMovieArchetypeStairs.Dimension | "pitch" | "railVerticalDia
 
 /**
  * Declare a straight flight of stairs rising along `+Z` with numbered nosings
- * (`step1..stepN`), level top `landing`, and optional sloped handrails (`leftRail`,
- * `rightRail`, `leftHandrail`, `rightHandrail`).
+ * (`step1..stepN`), level top `landing`, and optional sloped handrails (`leftHandrail`,
+ * `rightHandrail`).
  *
  * A refused number of steps builds none and has no nosing. The landing then stands one riser
  * high with its rails.
@@ -107,8 +107,8 @@ export function declareStairsPart(
     (q) => {
       const { steps, riser, tread, slant, width, landing, mass } = q;
       // A refused count reads as none here, and the landing then stands one riser high alone.
-      const blocks = M.most(0, M.less(steps, 1));
-      const risers = M.plus(blocks, 1);
+      const blocks = MEASURE.most(0, MEASURE.less(steps, 1));
+      const risers = MEASURE.plus(blocks, 1);
       const landingDrawing = dressOf(FIXTURE_DETAILS.stairs, "landing");
       const postDrawing = dressOf(FIXTURE_DETAILS.stairs, "post-low");
       const railDrawing = dressOf(FIXTURE_DETAILS.stairs, "rail-left");
@@ -119,7 +119,7 @@ export function declareStairsPart(
 
       // Each step reaches down to the floor, so it is as many risers high as its number.
       const number = { dimension: "stepNumber" } as const;
-      const topY = M.times(number, riser);
+      const topY = MEASURE.times(number, riser);
       const step = declareStandingBodies({
         base: "step",
         bodies: {
@@ -127,7 +127,7 @@ export function declareStairsPart(
             solids: {
               block: {
                 shape: { type: "box", width, height: topY, depth: tread },
-                at: [0, M.times(0.5, topY), M.times(0.5, tread)],
+                at: [0, MEASURE.times(0.5, topY), MEASURE.times(0.5, tread)],
                 material: "wood",
                 color: colors.steps,
                 share: number,
@@ -148,42 +148,42 @@ export function declareStairsPart(
       });
       const nosings = { step: { use: "edges", name: "step", each: "copy" as const } };
 
-      const fullRise = M.times(risers, riser);
-      const lastFrontZ = M.times(blocks, tread);
-      const landingCenterZ = M.plus(lastFrontZ, M.times(0.5, landing));
+      const fullRise = MEASURE.times(risers, riser);
+      const lastFrontZ = MEASURE.times(blocks, tread);
+      const landingCenterZ = MEASURE.plus(lastFrontZ, MEASURE.times(0.5, landing));
 
       solids["landing"] = {
         shape: { type: "box", width, height: fullRise, depth: landing },
-        at: [0, M.times(0.5, fullRise), landingCenterZ],
+        at: [0, MEASURE.times(0.5, fullRise), landingCenterZ],
         material: "wood",
         color: colors.steps,
-        share: M.times(2, risers),
+        share: MEASURE.times(2, risers),
         drawing: landingDrawing,
       };
       sites["landing"] = padSite([width, landing], [0, fullRise, landingCenterZ]);
 
       if (hasRails) {
-        const radius = M.times(0.5, q.railDiameter);
-        const railDrop = M.times(0.5, q.railVerticalDiameter);
-        const lowZ = M.times(-1, tread);
-        const lowY = M.less(q.railHeight, railDrop);
+        const radius = MEASURE.times(0.5, q.railDiameter);
+        const railDrop = MEASURE.times(0.5, q.railVerticalDiameter);
+        const lowZ = MEASURE.times(-1, tread);
+        const lowY = MEASURE.less(q.railHeight, railDrop);
         const highZ = lastFrontZ;
-        const highY = M.plus(fullRise, lowY);
-        const endZ = M.plus(highZ, build.extension);
+        const highY = MEASURE.plus(fullRise, lowY);
+        const endZ = MEASURE.plus(highZ, build.extension);
         // The level rail may overhang the landing. Its post stands on the near half.
-        const postZ = M.least(endZ, landingCenterZ);
-        const slopedLength = M.times(risers, slant);
-        const midZ = M.times(0.5, M.plus(lowZ, highZ));
-        const midY = M.times(0.5, M.plus(lowY, highY));
+        const postZ = MEASURE.least(endZ, landingCenterZ);
+        const slopedLength = MEASURE.times(risers, slant);
+        const midZ = MEASURE.times(0.5, MEASURE.plus(lowZ, highZ));
+        const midY = MEASURE.times(0.5, MEASURE.plus(lowY, highY));
 
         for (const { side, sign } of [
           { side: "left", sign: 1 as const },
           { side: "right", sign: -1 as const },
         ] as const) {
           if (rail !== "both" && rail !== side) continue;
-          const x = M.times(
+          const x = MEASURE.times(
             sign,
-            M.less(M.less(M.times(0.5, width), build.clearance), radius),
+            MEASURE.less(MEASURE.less(MEASURE.times(0.5, width), build.clearance), radius),
           );
           const bars = [
             ["rail", [x, lowY, lowZ], [x, highY, highZ], railDrawing],
@@ -208,19 +208,18 @@ export function declareStairsPart(
           const railSite: IStandingBodies.ISite = {
             ...gripSite(slopedLength, radius, [x, midY, midZ]),
             turn: {
-              out: [0, tread, M.times(-1, riser)],
+              out: [0, tread, MEASURE.times(-1, riser)],
               along: [0, riser, tread],
             },
           };
-          sites[`${side}Rail`] = railSite;
           sites[`${side}Handrail`] = railSite;
         }
       }
 
       return declareStandingBodies({
         base: "flight",
-        ...(rail === "both" ? { rig: { symmetries: sidesAlike([["leftRail", "rightRail"], ["leftHandrail", "rightHandrail"]]) } } : {}),
-        totalKg: M.times(risers, mass),
+        ...(rail === "both" ? { rig: { symmetries: sidesAlike([["leftHandrail", "rightHandrail"]]) } } : {}),
+        totalKg: MEASURE.times(risers, mass),
         bodies: {
           flight: {
             solids,

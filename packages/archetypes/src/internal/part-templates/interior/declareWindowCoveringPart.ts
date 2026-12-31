@@ -4,7 +4,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeWindowCovering as Covering } from "../../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
+import { AutoMovieArchetypeWindowCovering } from "../../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
 import { MOST_COPIES } from "../../authored-measures/MOST_COPIES";
 import { CURTAIN_BUILD } from "../../window-covering/CURTAIN_BUILD";
 import { placedPort } from "../placedPort";
@@ -20,7 +20,7 @@ import { boxSolid } from "../mechanism/boxSolid";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { edgeContact } from "../mechanism/edgeContact";
 import { facing } from "../mechanism/facing";
-import { AutoMovieArchetypeDrive as Drive } from "../../../templates/AutoMovieArchetypeDrive";
+import { AutoMovieArchetypeDrive } from "../../../templates/AutoMovieArchetypeDrive";
 import { gripContact } from "../mechanism/gripContact";
 import { heft } from "../mechanism/heft";
 import { memberGroup } from "../mechanism/memberGroup";
@@ -34,7 +34,7 @@ import { tubeSolid } from "../mechanism/tubeSolid";
 import { wireArc } from "../mechanism/wireArc";
 
 /** Declare the rod of a curtain, one side's cloth or a venetian blind, each toward `+Z`. */
-export function declareWindowCoveringPart(params: Covering.IPartParams): IAutoMoviePartAssembly {
+export function declareWindowCoveringPart(params: AutoMovieArchetypeWindowCovering.IPartParams): IAutoMoviePartAssembly {
   switch (params.kind) {
     case "curtain":
       return curtain(params);
@@ -60,17 +60,17 @@ const spaced = (value: number) => ({
  * A rod with rings that share the way of the leading ones evenly, down to none for the last, and
  * a stiff hem on each leading ring.
  */
-function curtain(params: Covering.ICurtainPartParams): IAutoMoviePartAssembly {
+function curtain(params: AutoMovieArchetypeWindowCovering.ICurtainPartParams): IAutoMoviePartAssembly {
   const {
     kind: _kind,
-    mass = Covering.REFERENCE.curtain.mass,
+    mass = AutoMovieArchetypeWindowCovering.REFERENCE.curtain.mass,
     spacings: asked = CURTAIN_BUILD.spacings,
     fittings,
     drawings,
     ...stated
   } = params;
   const { ring, tube, finial, bracket } = { ...CURTAIN_BUILD.fittings, ...fittings };
-  const size = sized<Covering.CurtainDimension>(Covering.REFERENCE.curtain, stated);
+  const size = sized<AutoMovieArchetypeWindowCovering.CurtainDimension>(AutoMovieArchetypeWindowCovering.REFERENCE.curtain, stated);
   const { drop, mountHeight, wallGap, hemWidth, hemThickness } = size;
   const { rodDiameter, drawTravel, wandLength } = size;
   const half: PartMeasure = times(0.5, size.width);
@@ -87,7 +87,7 @@ function curtain(params: Covering.ICurtainPartParams): IAutoMoviePartAssembly {
   const held: Record<string, IPartSolid> = {};
   const members: Record<string, IPartMember> = {};
   const couplings: IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, string>[] = [
-    Drive.follow({ id: "trackRightFollows", leader: "track", follower: "trackRight" }),
+    AutoMovieArchetypeDrive.follow({ id: "trackRightFollows", leader: "track", follower: "trackRight" }),
   ];
   const pairs: [string, string][] = [
     ["track", "trackRight"],
@@ -176,7 +176,7 @@ function curtain(params: Covering.ICurtainPartParams): IAutoMoviePartAssembly {
         sites: { [`${side}Hook{ring}`]: pointContact([at[0], hook, 0], facing("-y")) },
       };
       if (!fixed)
-        ties.push(Drive.follow({ id: `${name}Follows`, leader: "track", follower: name }, share));
+        ties.push(AutoMovieArchetypeDrive.follow({ id: `${name}Follows`, leader: "track", follower: name }, share));
     }
     return memberGroup({
       members: { body: {}, ...row },
@@ -215,7 +215,7 @@ function curtain(params: Covering.ICurtainPartParams): IAutoMoviePartAssembly {
 }
 
 /** A cloth that hangs flat below the middle of its heading. */
-function curtainPanel(params: Covering.ICurtainPanelPartParams): IAutoMoviePartAssembly {
+function curtainPanel(params: AutoMovieArchetypeWindowCovering.ICurtainPanelPartParams): IAutoMoviePartAssembly {
   const {
     kind: _kind,
     spacings: asked = CURTAIN_BUILD.spacings,
@@ -223,8 +223,8 @@ function curtainPanel(params: Covering.ICurtainPanelPartParams): IAutoMoviePartA
     drawings,
     ...stated
   } = params;
-  const { width, length, thickness, arealMass } = sized<Covering.CurtainPanelDimension>(
-    Covering.REFERENCE.curtainPanel,
+  const { width, length, thickness, arealMass } = sized<AutoMovieArchetypeWindowCovering.CurtainPanelDimension>(
+    AutoMovieArchetypeWindowCovering.REFERENCE.curtainPanel,
     stated,
   );
   const halfLength: PartMeasure = times(0.5, length);
@@ -295,20 +295,20 @@ function curtainPanel(params: Covering.ICurtainPanelPartParams): IAutoMoviePartA
  * Four live ladder cords span the head rail and bottom bar, and one live lift cord runs from the
  * cord lock to the moving tassel.
  */
-function blinds(params: Covering.IBlindsPartParams): IAutoMoviePartAssembly {
+function blinds(params: AutoMovieArchetypeWindowCovering.IBlindsPartParams): IAutoMoviePartAssembly {
   const {
     kind: _kind,
-    mass = Covering.REFERENCE.blinds.mass,
-    slatCount: asked = Covering.REFERENCE.blinds.slatCount,
-    stackPitch = Covering.REFERENCE.blinds.stackPitch,
+    mass = AutoMovieArchetypeWindowCovering.REFERENCE.blinds.mass,
+    slatCount: asked = AutoMovieArchetypeWindowCovering.REFERENCE.blinds.slatCount,
+    stackPitch = AutoMovieArchetypeWindowCovering.REFERENCE.blinds.stackPitch,
     build,
     drawings,
     ...stated
   } = params;
   const slatCount: PartMeasure = { dimension: "{slat.count}" };
-  const { ladder, ladderCord, fitting, inset, tassel } = { ...Covering.BLINDS_BUILD, ...build };
-  const size = sized<Exclude<Covering.BlindsDimension, "slatCount" | "stackPitch">>(
-    Covering.REFERENCE.blinds,
+  const { ladder, ladderCord, fitting, inset, tassel } = { ...AutoMovieArchetypeWindowCovering.BLINDS_BUILD, ...build };
+  const size = sized<Exclude<AutoMovieArchetypeWindowCovering.BlindsDimension, "slatCount" | "stackPitch">>(
+    AutoMovieArchetypeWindowCovering.REFERENCE.blinds,
     stated,
   );
   const { width, mountHeight, headHeight, headDepth, slatDepth, bottomHeight } = size;
@@ -352,7 +352,7 @@ function blinds(params: Covering.IBlindsPartParams): IAutoMoviePartAssembly {
           solids: { slat: board(y, size.slatThickness, 0.06) },
         },
       },
-      couplings: [Drive.follow({ id: `${slat}Follows`, leader: "slatTilt", follower: slat }), {
+      couplings: [AutoMovieArchetypeDrive.follow({ id: `${slat}Follows`, leader: "slatTilt", follower: slat }), {
         type: "pickup", id: `${lifted}Pickup`,
         leader: { of: below }, follower: { of: lifted },
         point: { part: below, contact: "root" },
@@ -404,7 +404,7 @@ function blinds(params: Covering.IBlindsPartParams): IAutoMoviePartAssembly {
       ),
     },
   };
-  couplings.push(Drive.follow({ id: "cordPullFollows", leader: "lift", follower: "cordPull" }));
+  couplings.push(AutoMovieArchetypeDrive.follow({ id: "cordPullFollows", leader: "lift", follower: "cordPull" }));
 
   const lines: Record<string, IPartLine> = {
     liftCord: {

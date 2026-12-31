@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieClipPoint,
   IAutoMovieVector3,
@@ -111,8 +111,8 @@ export function prepareTipFinder(
         other: IAutoMovieVector3,
         own: IAutoMovieVector3,
         base: IAutoMovieVector3,
-      ): boolean => V.distance(other, own) <=
-        CLIP_DEGENERATE * (V.distance(other, base) + V.distance(own, base));
+      ): boolean => AutoMovieGeometryVector3.distance(other, own) <=
+        CLIP_DEGENERATE * (AutoMovieGeometryVector3.distance(other, base) + AutoMovieGeometryVector3.distance(own, base));
       if (!follows(source, from)) continue;
       if (
         !tips.some((other) => same(other.source, tip.source, origin) && same(other.target, tip.target, pivot))

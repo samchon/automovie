@@ -1,6 +1,6 @@
 import type { IAutoMovieConstructionParallelAxis } from "@automovie/interface";
 
-import { AutoMovieGeometryViewOutline } from "../../../geometry/surface/AutoMovieGeometryViewOutline";
+import { scaleOrigin } from "./scaleOrigin";
 
 /**
  * Copy one source declaration without converting its metres.
@@ -13,11 +13,7 @@ export function copy(
 ): IAutoMovieConstructionParallelAxis {
   return {
     type: "parallel",
-    origin: {
-      x: AutoMovieGeometryViewOutline.scale(declaration.origin.x, 1, 1),
-      y: AutoMovieGeometryViewOutline.scale(declaration.origin.y, 1, 1),
-      z: AutoMovieGeometryViewOutline.scale(declaration.origin.z, 1, 1),
-    },
+    origin: scaleOrigin(declaration.origin, 1),
     u: { ...declaration.u },
     v: { ...declaration.v },
   };

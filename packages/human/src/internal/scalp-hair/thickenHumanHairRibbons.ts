@@ -49,6 +49,10 @@ export function thickenHumanHairRibbons(mesh: IAutoMovieMesh): IAutoMovieMesh {
 function repeat(source: ArrayLike<number>): number[] {
   const n: number = source.length;
   const out: number[] = new Array<number>(2 * n);
-  for (let i: number = 0; i < n; ++i) out[i] = out[n + i] = source[i]!;
+  for (let i: number = 0; i < n; ++i) {
+    const value = source[i]!;
+    out[i] = value;
+    out[n + i] = value;
+  }
   return out;
 }

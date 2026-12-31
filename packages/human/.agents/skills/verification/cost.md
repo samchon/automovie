@@ -1,6 +1,6 @@
 # Cost
 
-Use [operation counts and profiling limits](../../../../../.agents/skills/optimization/measurement.md) for each stage. Run no local benchmark, profile or wall-clock measurement without an explicit user order. Apply the timing instructions below only in authorized verification.
+Use [operation counts and profiling limits](../../../../../.agents/skills/optimization/measurement.md) for each stage, applying the timing rules below only when wall-clock measurement is explicitly authorized.
 
 Time [realistic construction](../construction/preparation.md) from the person's parameters through the complete neutral mesh. Include inference, required calibration, sketches, lofts, unions, differences, connector fitting, trimming and final positions, indices and normals. Keep this work alone within the slider budget of 100 ms. Aim for less than 50 ms.
 
@@ -8,7 +8,7 @@ Report the first cold call separately from independent full calls on repeat, edi
 
 Report motion rig assembly, binding, contacts, hair, textures, clothing, encoding, rendering and presentation separately when in scope. For interactive use, distinguish loading a prebuilt figure from constructing one. Measure input through the first visible frame showing that edit. Report result availability and canvas copy separately. Never use either as proof of visibility.
 
-Compare stages at fixed detail and accuracy. Reject any stage slowdown confirmed beyond run-to-run variation. Report unmeasured timings as unverified.
+Compare stages at fixed detail and accuracy and do not accept a confirmed stage slowdown.
 
 ## Capture host
 

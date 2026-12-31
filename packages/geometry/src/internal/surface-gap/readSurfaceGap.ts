@@ -8,6 +8,7 @@ import { projectSphereCore } from "../shape-separation/projectSphereCore";
 import { roundSeparationGrid } from "../shape-separation/roundSeparationGrid";
 import { separateCores } from "../shape-separation/separateCores";
 import { sphereSeparationGrid } from "../shape-separation/sphereSeparationGrid";
+import { component } from "../vectors/vector3/component";
 import type { ISurfaceGap } from "./ISurfaceGap";
 import type { ISurfaceGapBody } from "./ISurfaceGapBody";
 import type { ISurfaceGapWorkspace } from "./ISurfaceGapWorkspace";
@@ -16,6 +17,7 @@ import { fillSurfaceGapTriangle } from "./fillSurfaceGapTriangle";
 import { findNearestSurfaces } from "./findNearestSurfaces";
 import { gatherNearestSurfaces } from "./gatherNearestSurfaces";
 import { holdsSurface } from "./holdsSurface";
+import { isSinglePart } from "./isSinglePart";
 import { partSurfaces } from "./partSurfaces";
 import { relatePlaced } from "./relatePlaced";
 
@@ -45,9 +47,10 @@ export function readSurfaceGap(
   const a = first.local ?? first, b = second.local ?? second;
   place(placeA, first.frame, 0);
   place(placeB, second.frame, 7);
+  work.several = false;
   // A single open triangle is itself convex. Its signed support already
   // gives the shortest exit, including at exact tangency.
-  if (single(a) && single(b)) {
+  if (isSinglePart(a) && isSinglePart(b)) {
     if (!separateCores(core(a, 0), work.placed, 0, core(b, 1), work.placed, 7, within, work.separation, out))
       return false;
     out.least = true;
@@ -161,7 +164,7 @@ export function readSurfaceGap(
     point.set(error);
     try {
       for (let k = 0; k < 3; ++k) {
-        const step = shift * (k === 0 ? staged.normal.x : k === 1 ? staged.normal.y : staged.normal.z);
+        const step = shift * component(staged.normal, k);
         const start = carried[at + k]!;
         placed[at + k] = start + step;
         error[k] = point[k]! + residual(start, step, placed[at + k]!);
@@ -182,10 +185,6 @@ export function readSurfaceGap(
   function ball(body: ISurfaceGapBody): boolean {
     const core = body.cores?.[0];
     return body.cores?.length === 1 && core?.count === 1 && core.disc === null;
-  }
-
-  function single(body: ISurfaceGapBody): boolean {
-    return body.cores ? body.cores.length === 1 : body.holds === "nothing" && body.corners.length === 9;
   }
 
   function core(body: ISurfaceGapBody, side: number): ISeparationCore {

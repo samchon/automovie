@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { FRICTION_EDGES } from "./FRICTION_EDGES";
 import type { IBearingQuestion } from "./IBearingQuestion";
@@ -30,11 +30,11 @@ const PYRAMID_INRADIUS: number = AutoMovieGeometryMath.cos(
  */
 export function certifyTwoPointSupport(
   question: IBearingQuestion,
-  about: Vector,
+  about: IAutoMovieVector3,
   length: number,
 ): boolean {
   const { contacts, force, twist, near } = question;
-  const size: number = V.length(force);
+  const size: number = AutoMovieGeometryVector3.length(force);
   const fyAbs: number = Math.abs(force.y);
   if (size <= 0 || fyAbs === 0 || length <= 0) return false;
 
@@ -62,8 +62,8 @@ export function certifyTwoPointSupport(
   const dSq: number = dx * dx + dy * dy + dz * dz;
   if (dSq === 0) return false;
 
-  const along: Vector = V.scale(force, 1 / size);
-  const targetM: Vector = V.scale(along, twist);
+  const along: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(force, 1 / size);
+  const targetM: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(along, twist);
   const r2x: number = c2.point.x - about.x;
   const r2y: number = c2.point.y - about.y;
   const r2z: number = c2.point.z - about.z;
@@ -199,8 +199,8 @@ export function certifyTwoPointSupport(
   const sumMy: number = (r1z * f1x - r1x * f1z) + (r2z * f2x - r2x * f2z);
   const sumMz: number = (r1x * f1y - r1y * f1x) + (r2x * f2y - r2y * f2x);
 
-  const forceErr: number = V.distance({ x: sumFx, y: sumFy, z: sumFz }, force);
-  const momentErr: number = V.distance(
+  const forceErr: number = AutoMovieGeometryVector3.distance({ x: sumFx, y: sumFy, z: sumFz }, force);
+  const momentErr: number = AutoMovieGeometryVector3.distance(
     { x: sumMx, y: sumMy, z: sumMz },
     targetM,
   );
@@ -238,8 +238,8 @@ function verifyCorner(
 }
 
 interface IPointSpec {
-  readonly point: Vector;
-  readonly normal: Vector | null;
+  readonly point: IAutoMovieVector3;
+  readonly normal: IAutoMovieVector3 | null;
   readonly friction: number | null;
   readonly pull: number | null;
 }

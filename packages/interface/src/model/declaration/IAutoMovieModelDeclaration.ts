@@ -427,7 +427,7 @@ export namespace IAutoMovieModelDeclaration {
           ? Value | Exclude<IAutoMovieModelDeclaration.IExpression<Dimension>, number>
           : Value
         : Value extends IAutoMovieRigSymmetry.IValue
-          ? BoundFields<Value, Dimension> & {
+          ? IBoundFields<Value, Dimension> & {
               /**
                * Unitless condition read before the coordinate and its map.
                * One or omission includes the value. Zero skips it.
@@ -435,10 +435,11 @@ export namespace IAutoMovieModelDeclaration {
               readonly enabled?: IExpression<Dimension>;
             }
           : Value extends object
-            ? BoundFields<Value, Dimension>
+            ? IBoundFields<Value, Dimension>
             : Value;
 
-  type BoundFields<Value, Dimension extends string> = {
+  /** An object whose fields accept draw bindings for numeric values. */
+  export type IBoundFields<Value, Dimension extends string> = {
     readonly [K in keyof Value]: IBind<Value[K], Dimension>;
   };
 
@@ -547,7 +548,11 @@ export namespace IAutoMovieModelDeclaration {
    * A literal in these operations takes the other operand's unit. A literal
    * factor is dimensionless beside a measure with a unit; beside a plain ratio
    * it may be a rate, such as 180 degrees for each half turn. Two lengths multiply to an area in `m2`, and
-   * an area and a length to a volume in `m3`. Division reverses both. A power `^`
+   * an area and a length to a volume in `m3`. Division reverses both.
+   * When a ratio is required, a bare literal on either side of division
+   * takes the other operand's unit. Otherwise a literal scales a measure
+   * or divides by it with the usual reciprocal unit. Named quantities
+   * always retain their declared units. A power `^`
    * takes a plain number as its exponent and multiplies the exponents of the unit by it.
    * The comparison `>` takes operands of the same dimension and gives a plain number,
    * 1 when the left is strictly greater than the right and 0 otherwise.

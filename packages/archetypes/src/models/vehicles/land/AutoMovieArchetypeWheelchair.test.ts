@@ -5,21 +5,21 @@ import { openPartFixture } from "../../../internal/test/archetypes/openPartFixtu
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeWheelchair as Wheelchair } from "./AutoMovieArchetypeWheelchair";
+import { AutoMovieArchetypeWheelchair } from "./AutoMovieArchetypeWheelchair";
 
 describe("AutoMovieArchetypeWheelchair", (): void => {
   test("keys the sheet's ranges by the names of its models and reports a nonpositive footrest reach", (): void => {
     for (const kind of ["selfPropelled", "transport"] as const) {
-      const ranges = Wheelchair.RANGES[kind];
+      const ranges = AutoMovieArchetypeWheelchair.RANGES[kind];
       assert.deepEqual(
         Object.keys(ranges),
-        Object.keys(Wheelchair.MODELS[kind]),
+        Object.keys(AutoMovieArchetypeWheelchair.MODELS[kind]),
       );
       const drop = ranges["ergo3-410-7"]!.footDrop!;
       assert.ok(Math.abs(drop.minimum - 0.385) <= 1e-12, kind);
       assert.ok(Math.abs(drop.maximum - 0.46) <= 1e-12, kind);
       refusePart(
-        Wheelchair.part({ kind, model: "ergo3-410-7", footDrop: -1 }),
+        AutoMovieArchetypeWheelchair.part({ kind, model: "ergo3-410-7", footDrop: -1 }),
         /positive|clear|footDrop/i,
       );
     }
@@ -27,17 +27,17 @@ describe("AutoMovieArchetypeWheelchair", (): void => {
 
   test("keeps a six-inch caster model on its transport sheet", () => {
     const model = "ergo3-410-6";
-    readPart(Wheelchair.part({ kind: "transport", model }), (chair) => {
+    readPart(AutoMovieArchetypeWheelchair.part({ kind: "transport", model }), (chair) => {
       assert.ok(Math.abs(chair.weigh().mass - 12.1) <= 1e-9);
       assert.equal(chair.sites().includes("leftRimGrip"), false);
     });
-    refusePart(Wheelchair.part({ kind: "selfPropelled", model }), /model|ergo3-410-6/);
+    refusePart(AutoMovieArchetypeWheelchair.part({ kind: "selfPropelled", model }), /model|ergo3-410-6/);
   });
 
   test("turns its two rear wheels about one axle and gives the self-propelled one handrims", (): void => {
     const fixture = openPartFixture({
-      selfPropelled: Wheelchair.part({ kind: "selfPropelled" }),
-      transport: Wheelchair.part({ kind: "transport" }),
+      selfPropelled: AutoMovieArchetypeWheelchair.part({ kind: "selfPropelled" }),
+      transport: AutoMovieArchetypeWheelchair.part({ kind: "transport" }),
     });
     try {
       const selfAffordances = requireArchetypeFixture(
@@ -60,8 +60,8 @@ describe("AutoMovieArchetypeWheelchair", (): void => {
 
   test("leaves the handrims and the colors to its author", (): void => {
     const fixture = openPartFixture({
-      noRims: Wheelchair.part({ kind: "selfPropelled", handrims: false }),
-      painted: Wheelchair.part({ kind: "selfPropelled", colors: { frame: "#aa0000" } }),
+      noRims: AutoMovieArchetypeWheelchair.part({ kind: "selfPropelled", handrims: false }),
+      painted: AutoMovieArchetypeWheelchair.part({ kind: "selfPropelled", colors: { frame: "#aa0000" } }),
     });
     try {
       assert.ok(!fixture.sites("noRims").includes("leftRimGrip"));
@@ -84,7 +84,7 @@ describe("AutoMovieArchetypeWheelchair", (): void => {
   });
 
   test("its axles turn freely, except the wheels a lock can hold", (): void => {
-    readPart(Wheelchair.part({ kind: "selfPropelled", wheelLocks: false }), (free) => {
+    readPart(AutoMovieArchetypeWheelchair.part({ kind: "selfPropelled", wheelLocks: false }), (free) => {
       free.port("base", {
         leftSpin: 45,
         rightSpin: 45,
@@ -92,7 +92,7 @@ describe("AutoMovieArchetypeWheelchair", (): void => {
         rightCasterSpin: 45,
       });
     });
-    readPart(Wheelchair.part({ kind: "selfPropelled", wheelLocks: true }), (locked) => {
+    readPart(AutoMovieArchetypeWheelchair.part({ kind: "selfPropelled", wheelLocks: true }), (locked) => {
       locked.locks({ leftWheelLock: 30 }, { leftWheelLock: 30, leftSpin: 15 });
       locked.locks({ rightWheelLock: 30 }, { rightWheelLock: 30, rightSpin: 15 });
       locked.port("base", {

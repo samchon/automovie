@@ -1,9 +1,9 @@
-import type { AutoMovieArchetypeHoodie as Hoodie } from "../../models/garment/AutoMovieArchetypeHoodie";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeHoodie } from "../../models/garment/AutoMovieArchetypeHoodie";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentDifference } from "../garment-pattern/garmentDifference";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
-import { sewRuns } from "../garment-pattern/sewRuns";
 import { neckReach } from "../garment-shirt/neckReach";
 import { HUEY_HOOD } from "./HUEY_HOOD";
 import { hoodHalf } from "./hoodHalf";
@@ -16,11 +16,11 @@ const SIDES = ["left", "right"] as const;
  * together from the nape over the crown. Over a front without a zipper it is sewn up
  * below the rim, and a zipper closes it there.
  */
-export function hoodieHood(params: Hoodie.IParams): IGarmentPart {
+export function hoodieHood(params: AutoMovieArchetypeHoodie.IParams): IGarmentPart {
   const closed: boolean = params.stations === undefined;
   const neck: readonly string[] = ["placket", "front", "back"];
   const up: boolean = params.hoodUp;
-  const hood: Hoodie.IHood = { ...HUEY_HOOD, ...params.hood };
+  const hood: AutoMovieArchetypeHoodie.IHood = { ...HUEY_HOOD, ...params.hood };
   const strings = params.strings && hoodString(params.strings, up);
   return {
     figures: [
@@ -66,19 +66,38 @@ export function hoodieHood(params: Hoodie.IParams): IGarmentPart {
       ...(strings?.seams ?? []),
       // A base walks against the neckline: on the left from the centre front to
       // the nape, on the right the other way.
-      ...SIDES.map((side) => ({
+      ...SIDES.flatMap((side) => AutoMovieArchetypeGarment.join({
         id: `${side}.hood`,
-        a: [{ panel: `${side}.hood`, edge: "bottom", from: 0, to: 1 }],
-        b: (side === "left" ? neck : [...neck].reverse()).map((name) => ({
-          panel: `${side}.${name}`,
-          edge: "neck",
-          from: 1,
-          to: 0,
-        })),
-      })),
-      sewRuns("hood", "left.hood", "right.hood", ["back", "crown"]),
+        a: {
+          spans: [{ panel: `${side}.hood`, edge: "bottom", from: 0, to: 1 }],
+          runs: [{ piece: `${side}.hood`, run: "bottom" }],
+        },
+        b: {
+          spans: (side === "left" ? [...neck].reverse() : neck).map((name) => ({
+            panel: `${side}.${name}`,
+            edge: "neck",
+            from: 0,
+            to: 1,
+          })),
+          runs: (side === "left" ? [...neck].reverse() : neck).map((name) => ({
+            piece: `${side}.${name}`,
+            run: "neck",
+          })),
+        },
+      }).seams!),
+      ...AutoMovieArchetypeGarment.sew({
+        id: "hood",
+        a: "left.hood",
+        b: "right.hood",
+        runs: ["back", "crown"],
+      }).seams!,
       ...(closed
-        ? [sewRuns("chin", "left.hood", "right.hood", ["closure"])]
+        ? AutoMovieArchetypeGarment.sew({
+            id: "chin",
+            a: "left.hood",
+            b: "right.hood",
+            runs: ["closure"],
+          }).seams!
         : []),
     ],
     closures: closed

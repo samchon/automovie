@@ -7,10 +7,10 @@ import { assertPieceColors } from "../../../internal/test/archetypes/assertPiece
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypePuttingGreen as PuttingGreen } from "./AutoMovieArchetypePuttingGreen";
+import { AutoMovieArchetypePuttingGreen } from "./AutoMovieArchetypePuttingGreen";
 
 test("sinks the bottom of an authored cup beneath a square green", () => {
-  const part = PuttingGreen.part({
+  const part = AutoMovieArchetypePuttingGreen.part({
     side: 4.5, hole: { diameter: 0.12, depth: 0.13, floor: 0.012 }, massKg: 760,
     colors: { cup: "#124563", turf: "#224564" },
   });

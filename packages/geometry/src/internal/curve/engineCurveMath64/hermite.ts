@@ -4,7 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { MINIMUM_NORMAL_BINARY64 } from "../../binary64/MINIMUM_NORMAL_BINARY64";
+import { clone } from "./clone";
 import { cubicFromHandles } from "./cubicFromHandles";
+import { shortHermiteHandle } from "./shortHermiteHandle";
 
 /**
  * Convert endpoint values and derivatives to cubic Bernstein coefficients.
@@ -13,19 +15,20 @@ import { cubicFromHandles } from "./cubicFromHandles";
  * parameter.
  */
 export function hermite(
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
-  da: AutoMovieVector3Tuple,
-  db: AutoMovieVector3Tuple,
+  a: Readonly<AutoMovieVector3Tuple>,
+  b: Readonly<AutoMovieVector3Tuple>,
+  da: Readonly<AutoMovieVector3Tuple>,
+  db: Readonly<AutoMovieVector3Tuple>,
   dy: number,
 ): IAutoMovieCurveMath64.Span {
   const factor: number = dy / 3;
   // Dividing a subnormal width first can erase a representable handle.
-  if (Math.abs(factor) < MINIMUM_NORMAL_BINARY64) {
-    function offset(rate: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-      return [(dy * rate[0]) / 3, (dy * rate[1]) / 3, (dy * rate[2]) / 3];
-    }
-    return cubicFromHandles(a, b, offset(da), offset(db), 1);
-  }
+  if (Math.abs(factor) < MINIMUM_NORMAL_BINARY64)
+    return [
+      clone(a),
+      shortHermiteHandle(a, da, dy),
+      shortHermiteHandle(b, db, -dy),
+      clone(b),
+    ];
   return cubicFromHandles(a, b, da, db, factor);
 }

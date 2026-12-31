@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { assertNear } from "../archetypes/assertNear";
 import { prepareStationery } from "../archetypes/prepareStationery";
 import { requireArchetypeFixture } from "../archetypes/requireArchetypeFixture";
@@ -14,7 +14,7 @@ export function prepareMobilityAid<Color extends string>(
   members: Readonly<Record<Color, readonly string[]>>,
 ) {
   const fixture = prepareStationery(declaration);
-  const scene = requireArchetypeFixture(compiler.model.product(fixture.publication, { type: "scene" }));
+  const scene = requireArchetypeFixture(archetypeFamilyCompiler.model.product(fixture.publication, { type: "scene" }));
   assert.deepEqual(new Set(scene.materials.map(({ baseColor }) => baseColor.hex)), new Set(Object.values(colors)));
   const paint = new Map(scene.materials.map(({ id, baseColor }) => [id, baseColor.hex]));
   for (const role in members)

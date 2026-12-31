@@ -31,7 +31,7 @@ export function reachBesideTriangle(
   weights: Float64Array,
 ): number | null {
   const near: number = measureToCrossingTriangle(holder, triangle, from, weights);
-  if (!(near <= within)) return null;
+  if (near > within) return null;
   const far: number = measureToCrossingTriangle(holder, triangle, to, weights);
   if (far <= within) return 1;
   // The chord of a convex function lies above it.
@@ -47,7 +47,7 @@ export function reachBesideTriangle(
       from[0] + share * way[0], from[1] + share * way[1], from[2] + share * way[2],
     ];
     const distance = measureToCrossingTriangle(holder, triangle, place, weights);
-    if (!(distance <= within)) return;
+    if (distance > within) return;
     // Bound the roundoff of the interpolation used to test this proposal.
     function error(i: number): number {
       return Math.max(

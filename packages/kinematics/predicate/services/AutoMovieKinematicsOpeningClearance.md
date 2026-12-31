@@ -30,6 +30,8 @@ In earlier testing, the nine public opening cases and four `provePairs.test.ts` 
 
 Each reader owns its Physics preparation functions and an extent per immutable solid list. Changing the traveler or interval changes the answer. Restoring the request reproduces the ordered result. A fresh reader gives the same result with two new bounds requests. `prepareOpeningClearance.ts` keeps the current path only, scoped to one reader. The motion identity, ordered body indices and exact time range determine the sequence of holder and jump cuts. A different path replaces it. On either side of the handover, `writtenCurves` now reads the door placement once. Eight or sixteen gap edits and restorations add no reads. A fresh reader adds one per side in reverse request order. Both complete answers agree, including the interruption at 0.75 seconds only for the wider gap. A failed preparation retains no findings or clearance verdict. The failure and undo control below verifies current locations.
 
+The extents lay in a `WeakMap` until now. They lie in a plain map of the reader, which ends with its playback or route. The key is the same solid list, so a reader prepares each extent once as before, and the verdict rests on the source. `%i opening requests share extents and keep crossings separate by traveler and time` and `%i moving door requests reuse supplied bounds through edits and undo` have not run since. These runs, independent review and CI are open.
+
 - satisfied: true
 
 # src/services/AutoMovieKinematicsOpeningClearance.ts#AutoMovieKinematicsOpeningClearance.IProps.bounds
@@ -55,6 +57,8 @@ Compiler supplies an optional lookup for previously prepared solid bounds from `
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
 A map local to the prepared reader retains extents by solid list. The box controls restore the original request after a traveler change and compare the complete result with a fresh reader. Changing only the moving door adds one lookup and evaluation. Restoring it adds none. A fresh reader in the opposite order adds three and returns identical complete results. No extent preparation occurs during playback.
+
+The counts come from the `WeakMap` that this map replaced. Both have the same key and are filled at the same place, so the verdict rests on the source. A run on it, independent review and CI are open.
 
 - satisfied: true
 

@@ -3,12 +3,12 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import {
   MOTION_KEY_ONE,
   MOTION_KEY_ZERO,
-  addMotionKeyFractions as add,
-  compareMotionKeyFractions as compare,
-  multiplyMotionKeyFractions as multiply,
-  roundMotionKeyFraction as round,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as fraction,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
   type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import type { ITraveller } from "./ITraveller";
@@ -48,7 +48,7 @@ export function pointGap(
     if (axis[0]!.numerator !== 0n || axis[2]!.numerator !== 0n) return null;
     const x = placedCentre(a, first.rotation, own.source.transform.position, time);
     const y = placedCentre(b, second.rotation, box.transform.position, time);
-    const [offset] = pointOffset(local(x.map((v, i) => subtract(v, y[i]!))), box);
+    const [offset] = pointOffset(local(x.map((v, i) => subtractMotionKeyFractions(v, y[i]!))), box);
     const gap = cylinderGap(offset, own.source.radius, own.source.halfLength, 0, margin);
     // Inside, the projection need not give the shortest separating shift.
     return gap[0] > 0 ? gap : null;
@@ -61,17 +61,17 @@ export function pointGap(
   if (shape.kind !== "sphere" && shape.kind !== "box" && shape.kind !== "capsule" && shape.kind !== "cylinder") return null;
   const left: readonly IMotionKeyFraction[] = placedCentre(a, first.rotation, own.source.transform.position, time);
   const right: readonly IMotionKeyFraction[] = placedCentre(b, second.rotation, shape.transform.position, time);
-  const delta: readonly IMotionKeyFraction[] = left.map((value, i) => subtract(value, right[i]!));
+  const delta: readonly IMotionKeyFraction[] = left.map((value, i) => subtractMotionKeyFractions(value, right[i]!));
   const local: readonly IMotionKeyFraction[] = shape.kind === "sphere" ? delta :
     rotateFractions(shape.transform.rotation, rotateFractions(second.rotation, delta, true), true);
   if (shape.kind === "cylinder")
     return cylinderGap(local, shape.radius, shape.halfLength, own.source.radius, margin);
   const [offset, inside] = pointOffset(local, shape);
-  const radii: IMotionKeyFraction = add(fraction(own.source.radius),
-    shape.kind === "box" ? MOTION_KEY_ZERO : fraction(shape.radius));
-  if (inside.numerator < 0n) return [round(subtract(inside, radii)), -1];
+  const radii: IMotionKeyFraction = addMotionKeyFractions(toMotionKeyFraction(own.source.radius),
+    shape.kind === "box" ? MOTION_KEY_ZERO : toMotionKeyFraction(shape.radius));
+  if (inside.numerator < 0n) return [roundMotionKeyFraction(subtractMotionKeyFractions(inside, radii)), -1];
   let square: IMotionKeyFraction = MOTION_KEY_ZERO;
-  for (const value of offset) square = add(square, multiply(value, value));
-  const limit: IMotionKeyFraction = add(radii, fraction(margin));
-  return [roundedSphereGap(square, radii), compare(square, multiply(limit, limit))];
+  for (const value of offset) square = addMotionKeyFractions(square, multiplyMotionKeyFractions(value, value));
+  const limit: IMotionKeyFraction = addMotionKeyFractions(radii, toMotionKeyFraction(margin));
+  return [roundedSphereGap(square, radii), compareMotionKeyFractions(square, multiplyMotionKeyFractions(limit, limit))];
 }

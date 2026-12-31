@@ -61,8 +61,8 @@ function straight({ statement, from, to }: IAutoMovieResolvedStatement): boolean
       (course.round ?? 0) !== 0 ||
       !(pace.type === "keyed" ||
         (pace.type === "eased" && (pace.peak ?? 0.5) === 0.5 && (pace.passes ?? 1) === 1))) return false;
-  for (const { at, place, velocity, corner, incoming, shift } of course.points)
-    if (at || corner || incoming || shift || ![place.x, place.y, place.z].every(Number.isFinite) ||
+  for (const { at, velocity, corner, incoming, shift } of course.points)
+    if (at || corner || incoming || shift ||
       (velocity && (velocity.x !== 0 || velocity.y !== 0 || velocity.z !== 0))) return false;
   const a = course.points[0]!.place;
   const b = course.points[1]!.place;
@@ -70,40 +70,6 @@ function straight({ statement, from, to }: IAutoMovieResolvedStatement): boolean
   const dy = b.y - a.y;
   const dz = b.z - a.z;
   const squared = dx * dx + dy * dy + dz * dz;
-  return squared > 0 && Number.isFinite(squared);
-}
-
-/** Both ends must have fixed seconds that no later retiming can move. */
-export function canOmitWays(
-  skipped: ReadonlySet<number>,
-  { schedule, staging }: AutoMovieKinematicsStepPlaying.ITimed,
-): boolean {
-  if (schedule.missed.length) return false;
-  const fixed = new Set<number>([0]);
-  for (const [index, moment] of staging.moments.entries())
-    if (moment.second !== null && moment.shift === 0 &&
-      Object.is(moment.second, schedule.seconds[index])) fixed.add(index);
-  const neighbors: number[][] = [];
-  for (const { from, to, least, most } of staging.durations) {
-    if (least !== most || !Number.isFinite(least) ||
-      schedule.seconds[to]! - schedule.seconds[from]! !== least) continue;
-    (neighbors[from] ??= []).push(to);
-    (neighbors[to] ??= []).push(from);
-  }
-  for (const index of fixed)
-    for (const other of neighbors[index] ?? []) fixed.add(other);
-  for (const index of skipped) {
-    const { from, to, statement } = staging.statements[index]!;
-    if (!fixed.has(from) || !fixed.has(to) || statement.type !== "path" ||
-      statement.course.type !== "points") return false;
-    const duration = schedule.seconds[to]! - schedule.seconds[from]!;
-    if (!Number.isFinite(duration) || duration <= staging.staging.tolerance.time) return false;
-    // A short keyed interval may need a split, with a finding of its own.
-    const cube = duration * duration * duration;
-    if (!Number.isFinite(cube) || !Number.isFinite(1 / cube)) return false;
-    for (const { place } of statement.course.points)
-      if (![place.x, place.y, place.z].every((value) =>
-        Number.isFinite(6 * value / cube))) return false;
-  }
-  return true;
+  // An open place or an overflowing distance stays with the path owner.
+  return squared > 0 && squared < Infinity;
 }

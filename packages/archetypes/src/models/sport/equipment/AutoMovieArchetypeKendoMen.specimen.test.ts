@@ -6,8 +6,8 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeKendoMen as KendoMen } from "./AutoMovieArchetypeKendoMen";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeKendoMen } from "./AutoMovieArchetypeKendoMen";
 
 test("The men protects the throat below the grille and raises both shoulders", () => {
   const compiler = new AutoMovieCompiler();
@@ -16,7 +16,7 @@ test("The men protects the throat below the grille and raises both shoulders", (
       area: 0.01, rows: [{ force: 75, depth: 0.003 }, { force: 150, depth: 0.006 }],
       greatest: 0.008,
     };
-    const part = KendoMen.part({
+    const part = AutoMovieArchetypeKendoMen.part({
       width: 0.26, height: 0.32, depth: 0.28, padThickness: 0.018, crownHeight: 0.13,
       grilleHeight: 0.12, grilleBulge: 0.04, barDiameter: 0.006, bars: 12,
       throatWidth: 0.11, throatSwing: 43, shoulderLength: 0.22, shoulderDepth: 0.12,
@@ -74,15 +74,15 @@ test("The men protects the throat below the grille and raises both shoulders", (
       reader.port("tsuki", { liftRight: 65 });
       reader.refuses({ liftRight: -31 }, { liftRight: 66 });
     });
-    const minimum = readPartProducts(compiler, KendoMen.part({ bars: 2 }));
+    const minimum = readPartProducts(compiler, AutoMovieArchetypeKendoMen.part({ bars: 2 }));
     assert.deepEqual(minimum.errors, []);
     const grille = Object.keys(minimum.solids!).filter((id) => /grille\d/.test(id));
     assert.equal(grille.length, 2);
     for (const bar of ["grille0", "grille1"]) assert.ok(grille.some((id) => id.includes(bar)), bar);
     assert.equal(Object.keys(minimum.solids!).filter((id) => id.includes("middleBar")).length, 1);
     for (const bars of [1, 2.5]) {
-      const broken = KendoMen.part({ bars });
-      const result = compiler.model.compile(A.model("invalid", A.use(broken)));
+      const broken = AutoMovieArchetypeKendoMen.part({ bars });
+      const result = compiler.model.compile(AutoMovieArchetypePart.model("invalid", AutoMovieArchetypePart.use(broken)));
       assert.ok(!result.success);
       assert.ok(result.errors.some(({ kind, segments, value }) =>
         kind === "range" && segments.at(-1) === "bars" && value === bars,

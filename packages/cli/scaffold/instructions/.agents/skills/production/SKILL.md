@@ -15,4 +15,4 @@ description: Plans commissioned work, checks its outputs and assembles films.
 | [Citations](citations.md) | Declare and check which files cite which |
 | [Production checks](checks.md) | Register and run required checks |
 | [Assembly and handoff](assembly.md) | Assemble, render, caption and hand off a film |
-| [Repairs and reorganization](reorganization.md) | Assign a repair, update AutoMovie or reorganize a production |
+| [Reorganization](reorganization.md) | Update AutoMovie or reorganize a production |

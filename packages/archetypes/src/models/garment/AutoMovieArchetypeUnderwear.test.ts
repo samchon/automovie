@@ -1,8 +1,8 @@
 import { AutoMovieCompilerModel } from "@automovie/compiler";
 import {
-  AutoMovieGeometryGarmentPlacement as Placement,
-  AutoMovieGeometryLoftAssembly as Loft, AutoMovieGeometryMath, AutoMovieGeometryPlanarGeometry as Planar,
-  AutoMovieGeometryPlanarHull as Hull,
+  AutoMovieGeometryGarmentPlacement,
+  AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometryPlanarGeometry,
+  AutoMovieGeometryPlanarHull,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -15,6 +15,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieHumanUnderwear,
   IAutoMovieVector2,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -24,9 +25,9 @@ import { assertGarmentFields } from "../../internal/test/archetypes/assertGarmen
 import { assertGarmentTranslation } from "../../internal/test/archetypes/assertGarmentTranslation";
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
 import { measureGarmentGirth } from "../../internal/test/archetypes/measureGarmentGirth";
-import { AutoMovieArchetypeDressing as D } from "./AutoMovieArchetypeDressing";
-import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
-import { AutoMovieArchetypePatch as Patch } from "./AutoMovieArchetypePatch";
+import { AutoMovieArchetypeDressing } from "./AutoMovieArchetypeDressing";
+import { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypePatch } from "./AutoMovieArchetypePatch";
 import { AutoMovieArchetypePattern } from "./AutoMovieArchetypePattern";
 import { AutoMovieArchetypeUnderwear } from "./AutoMovieArchetypeUnderwear";
 
@@ -68,7 +69,7 @@ function taped(girth: number, share: number, y: number, more?: Parameters<typeof
 /** A closed loft that runs straight from each section to the next, with `detail` as the metres of its cells. */
 function limb(
   name: string, sections: readonly AutoMovieVector3Tuple[][], start: AutoMovieVector3Tuple, end: AutoMovieVector3Tuple, detail = 0.02,
-): Loft.IPart {
+): AutoMovieGeometryLoftAssembly.IPart {
   const rows = sections.flatMap((to, i) => Array.from({ length: i && 6 }, (_, k) => to.map((point, j): AutoMovieVector3Tuple => {
     const from = sections[i - 1]![j]!;
     const at = (axis: 0 | 1 | 2): number => from[axis] + (k + 1) / 6 * (point[axis] - from[axis]);
@@ -93,7 +94,7 @@ function limb(
  */
 function measured(share: number, arms = false): IAutoMovieDressingSurface {
   const { waist, hips, seat, upperLeg, chest, neck, shoulderToShoulder, shoulderSlopeFront, ...down } = MEASURES;
-  const base: number = PARAMS.support.at.y;
+  const base: number = WAIST.y;
   const [low, thigh]: number[] = [base - down.waistToSeat, base - down.waistToUpperLeg];
   const [middle, hip] = [taped(waist, share, base), taped(hips, share, base - down.waistToHips)];
   const collar = taped(neck, 1, LEVELS.high, { front: 0.072, back: 0.02 });
@@ -112,7 +113,7 @@ function measured(share: number, arms = false): IAutoMovieDressingSurface {
   const wide: number = taped(1, 1.18, 0)[0]![0];
   const around: number = (seat - 4 * 0.01) / (1 + 4 * wide);
   const x: number = around * wide + 0.01;
-  const { positions, indices } = Loft.mesh({ type: "union", radius: 0.005, children: [
+  const { positions, indices } = AutoMovieGeometryLoftAssembly.mesh({ type: "union", radius: 0.005, children: [
     limb("trunk", trunk, [0, crotch, 0], [0, 1.6, 0]),
     ...[x, -x].map((x) => limb("leg", [
       ...[0.42, thigh!].map((y) => taped(upperLeg, 1.18, y, { x })),
@@ -166,7 +167,7 @@ function above(a: number, b: number): number {
 }
 
 /** Metres along the middle of the skin from the crotch up to a level, before or behind. */
-function crossSeam(skin: IAutoMovieDressingSurface, ahead: 1 | -1, level: number = PARAMS.support.at.y): number {
+function crossSeam(skin: IAutoMovieDressingSurface, ahead: 1 | -1, level: number = WAIST.y): number {
   return cutsAt(skin, "x", 0).reduce((sum, [[y, z], [v, w]]) =>
     sum + AutoMovieGeometryMath.hypot(v - y, w - z) * above(ahead * z, ahead * w) * above(level - y, level - v), 0);
 }
@@ -234,10 +235,13 @@ const MEASURES = {
   crossSeamFront: 0.35,
 };
 
+/** The middle of the waist, on which every set here is placed. */
+const WAIST: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+
 const PARAMS: AutoMovieArchetypeUnderwear.IParams = {
   measures: { ...MEASURES, waistToUnderbust: "block" },
   support: {
-    at: { x: 0, y: 1, z: 0 },
+    at: WAIST,
     fabric: FABRIC,
     clearance: 0.002,
     stretch: 0.5,
@@ -271,15 +275,15 @@ const BOTH: IAutoMovieHumanUnderwear = {
 };
 
 /** A small patch in front, by default on the column. */
-function gauze(at = { x: 0, y: 1.3, z: 0.136 }): D.ILayer {
-  const patch = Patch.draft(undefined, {
+function gauze(at = { x: 0, y: 1.3, z: 0.136 }): AutoMovieArchetypeDressing.ILayer {
+  const patch = AutoMovieArchetypePatch.draft(undefined, {
     density: FABRIC.density, cut: {
       id: "gauze", grain: { x: 0, y: 1 }, allowance: 0,
       shape: { type: "strip", width: 0.04, length: 0.08 },
       placement: { translation: { x: 0, y: 0, z: 0 } },
     },
   });
-  return D.layer({
+  return AutoMovieArchetypeDressing.layer({
     ...PARAMS.support, id: "dressing", garment: patch, color: "#ffffff",
     at, clearance: 0.001,
   });
@@ -320,10 +324,10 @@ function turns(loop: readonly IAutoMovieVector2[], x: number = 0): number | null
   let count = 0;
   for (const [i, a] of loop.entries()) {
     const b = loop[(i + 1) % loop.length]!;
-    if (Planar.pointOnSegment(center, a, b)) return null;
+    if (AutoMovieGeometryPlanarGeometry.pointOnSegment(center, a, b)) return null;
     // Count a vertex on the positive ray only at the lower end of an edge.
-    if (a.y <= 0 && b.y > 0 && Planar.planarSide(a, b, center) > 0) ++count;
-    if (b.y <= 0 && a.y > 0 && Planar.planarSide(a, b, center) < 0) --count;
+    if (a.y <= 0 && b.y > 0 && AutoMovieGeometryPlanarGeometry.planarSide(a, b, center) > 0) ++count;
+    if (b.y <= 0 && a.y > 0 && AutoMovieGeometryPlanarGeometry.planarSide(a, b, center) < 0) --count;
   }
   return count;
 }
@@ -396,7 +400,7 @@ function neckSection(cut: IAutoMovieGarmentCut, positions?: ArrayLike<number>) {
     assert.equal(placement.turn.x ?? 0, 0);
     assert.equal(placement.turn.z, 0);
     for (const row of [a, b])
-      heights.push(PARAMS.support.at.y + placement.translation.y + flat[row]!.y - placement.pivot.y);
+      heights.push(WAIST.y + placement.translation.y + flat[row]!.y - placement.pivot.y);
     rest += AutoMovieGeometryMath.hypot(flat[a]!.x - flat[b]!.x, flat[a]!.y - flat[b]!.y);
     if (!positions) continue;
     worn.push(positions[3 * a + 1]!);
@@ -425,9 +429,9 @@ function neckOnStand(layer: IAutoMovieModelProducts.ILayer) {
     const b = ring[(i + 1) % ring.length]!;
     girth += AutoMovieGeometryMath.hypot(a.x - b.x, a.y - b.y);
     for (const [j, p] of plan.entries())
-      if (Planar.segmentsMeet(a, b, p, plan[(j + 1) % plan.length]!)) ++hits;
+      if (AutoMovieGeometryPlanarGeometry.segmentsMeet(a, b, p, plan[(j + 1) % plan.length]!)) ++hits;
   }
-  return { ...section, girth, hits, inside: plan.filter((p) => Planar.placeInRing(p, ring) >= 0).length };
+  return { ...section, girth, hits, inside: plan.filter((p) => AutoMovieGeometryPlanarGeometry.placeInRing(p, ring) >= 0).length };
 }
 
 /**
@@ -450,7 +454,7 @@ function checkDressing(share: number, choice: "split" | "lower" | "bra" | "patch
   const set = AutoMovieArchetypeUnderwear.draft(undefined, params, {
     ...BOTH, top: choice === "lower" ? "none" : BOTH.top, bottom: split ? BOTH.bottom : "none",
   });
-  const stack = D.draft(undefined, {
+  const stack = AutoMovieArchetypeDressing.draft(undefined, {
     id: "sports", wearer: skin, coverage: set.coverage,
     layers: patch ? [gauze({ x: 0, y: LEVELS.bust, z: front + 0.001 }), set.layers] : set.layers,
   });
@@ -519,7 +523,7 @@ function fitUnderwear(
   IAutoMovieModelProducts["fit"] | null
 > {
   return archetypeFamilyCompiler.model.product(
-    D.draft(undefined, {
+    AutoMovieArchetypeDressing.draft(undefined, {
       id: "sports",
       wearer: skin,
       ...AutoMovieArchetypeUnderwear.draft(undefined, params, choice),
@@ -597,7 +601,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     const parts = uses.map(({ id, cut }) => AutoMovieArchetypeUnderwear.block("boxerBriefs", {
       ...WORN, measures, cut: { boxerBriefs: cut },
     }, { id }));
-    const result = cutGarment(G.draft(undefined, {
+    const result = cutGarment(AutoMovieArchetypeGarment.draft(undefined, {
       id: "kit", density: SPORTS_JERSEY.density, spacing: 0.015, parts,
     }));
     assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
@@ -617,9 +621,9 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
       assert.ok(Math.abs(solution[`${id}.seatDrop`]! - 0.94 * (0.20626 - 0.10023)) < 1e-10);
       for (const side of ["left", "right"]) {
         const sign = side === "left" ? 1 : -1;
-        const front = result.value.placements[`${id}.${side}.front`]!;
-        const back = result.value.placements[`${id}.${side}.back`]!;
-        const flank = result.value.placements[`${id}.${side}.side`]!;
+        const front: IAutoMovieGarmentCut.IPlacement = result.value.placements[`${id}.${side}.front`]!;
+        const back: IAutoMovieGarmentCut.IPlacement = result.value.placements[`${id}.${side}.back`]!;
+        const flank: IAutoMovieGarmentCut.IPlacement = result.value.placements[`${id}.${side}.side`]!;
         const inset = result.value.placements[`${id}.${side}.inset`]!;
         assert.equal(front.translation.x, sign * 0.005);
         assert.equal(back.translation.x, front.translation.x);
@@ -651,12 +655,12 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
       const original = block(params);
       const changed = block(params, 0);
       assert.deepEqual(changed, original);
-      const result = cutGarment(G.draft(undefined, { id: "plain", density: FABRIC.density, parts: [changed] }));
+      const result = cutGarment(AutoMovieArchetypeGarment.draft(undefined, { id: "plain", density: FABRIC.density, parts: [changed] }));
       assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
       assert.equal(result.value.topology!.rims.length, 3);
     }
     const measured = block({ ...WORN, measures: { ...WORN.measures, waistToSeatSide: 0.256 } }, 0);
-    const invalid = cutGarment(G.draft(undefined, { id: "low", density: FABRIC.density, parts: [measured] }));
+    const invalid = cutGarment(AutoMovieArchetypeGarment.draft(undefined, { id: "low", density: FABRIC.density, parts: [measured] }));
     assert.ok(!invalid.success && invalid.errors.some((e) => e.path === "$.cut.boxerBriefs.crossSeam" && e.value === 0));
   });
 
@@ -675,19 +679,19 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
   test("joins either lower cut to a bra through four stretch panels without an open waist", () => {
     const top = AutoMovieArchetypeUnderwear.block("bra", PARAMS, { id: "bra", attachedWaist: true });
     const order = ["frontLeft", "backLeft", "backRight", "frontRight"] as const;
-    const trunk = order.map((id) => G.strip({
+    const trunk = order.map((id) => AutoMovieArchetypeGarment.strip({
       id, width: 0.19, length: 0.25, allowance: PARAMS.allowance,
     }));
     for (const garment of ["briefs", "boxerBriefs"] as const) {
       const lower = AutoMovieArchetypeUnderwear.block(garment, PARAMS, { id: "lower", attachedWaist: true });
-      const cut = cutGarment(G.draft(undefined, {
+      const cut = cutGarment(AutoMovieArchetypeGarment.draft(undefined, {
         id: garment, density: FABRIC.density, spacing: PARAMS.spacing,
         parts: [
           top, lower, ...trunk,
           ...order.flatMap((q, i) => [
-            G.join({ id: `band.${q}`, a: top.ports[`band.${q}`]!, b: trunk[i]!.ports.top!, ease: "spread" }),
-            G.join({ id: `waist.${q}`, a: trunk[i]!.ports.bottom!, b: lower.ports[`waist.${q}`]!, ease: "spread" }),
-            G.join({ id: q, a: trunk[i]!.ports.right!, b: trunk[(i + 1) % order.length]!.ports.left! }),
+            AutoMovieArchetypeGarment.join({ id: `band.${q}`, a: top.ports[`band.${q}`]!, b: trunk[i]!.ports.top!, ease: "spread" }),
+            AutoMovieArchetypeGarment.join({ id: `waist.${q}`, a: trunk[i]!.ports.bottom!, b: lower.ports[`waist.${q}`]!, ease: "spread" }),
+            AutoMovieArchetypeGarment.join({ id: q, a: trunk[i]!.ports.right!, b: trunk[(i + 1) % order.length]!.ports.left! }),
           ]),
         ],
       }));
@@ -800,7 +804,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
       if (!improved) break;
     }
     const factor = 1 + lower!.stretch;
-    const height = PARAMS.support.at.y + holds[0]!.level!;
+    const height = WAIST.y + holds[0]!.level!;
     const drop = factor * Math.max(...reach);
     assert.ok(height - drop > 0.4 && height + drop < 1.6, JSON.stringify({ height, drop }));
     // The oriented boundaries of a sheet missing the axis sum to zero turns.
@@ -890,7 +894,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
       assert.equal(turn.x ?? 0, 0);
       return {
         x: translation.x + (turn.y === 0 ? 1 : -1) * (flat[draw]!.x - pivot.x),
-        y: PARAMS.support.at.y + holds[0]!.level! + translation.y + flat[draw]!.y - pivot.y,
+        y: WAIST.y + holds[0]!.level! + translation.y + flat[draw]!.y - pivot.y,
         z: translation.z,
       };
     };
@@ -935,7 +939,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     // The waist goes round the column, so one leg has to as well. Even stretched to its limit it is shorter than
     // the diamond inside the column, which is shorter than any loop round it.
     assert.ok(cut.value.solution.thigh! * (1 + lower!.stretch) < 4 * AutoMovieGeometryMath.hypot(halfWidth, 0.135));
-    const stack = D.draft(undefined, {
+    const stack = AutoMovieArchetypeDressing.draft(undefined, {
       id: "sports", wearer: skin, coverage: set.coverage, layers: [layer, set.layers],
     });
     const result = archetypeFamilyCompiler.model.product(stack, { type: "layers" });
@@ -991,7 +995,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
         return points.reduce((length, point, i) => i === 0 ? length
           : length + AutoMovieGeometryMath.hypot(point.x - points[i - 1]!.x, point.y - points[i - 1]!.y), sum);
       }, 0);
-      const level: number = PARAMS.support.at.y + holds[0]!.level!;
+      const level: number = WAIST.y + holds[0]!.level!;
       const body: number = crossSeam(skin, 1, level) + crossSeam(skin, -1, level);
       assert.equal(cloth * (1 + lower!.stretch) >= body, fit === "close", JSON.stringify({ fit, cloth, body }));
     }
@@ -999,7 +1003,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
 
   test.each([0.7, 0.8])("checks the separate thigh passages at a depth share of %s", (share) => {
     const skin = measured(share);
-    const stack = D.draft(undefined, { id: "stand", wearer: skin, layers: [] });
+    const stack = AutoMovieArchetypeDressing.draft(undefined, { id: "stand", wearer: skin, layers: [] });
     const [lower] = AutoMovieArchetypeUnderwear.draft(undefined, PARAMS, BOTH).layers;
     const cut = cutGarment(lower!.garment);
     assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
@@ -1024,7 +1028,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     const agrees = (name: string, read: number, stated: number): void =>
       assert.ok(Math.abs(read - stated) < 0.005, JSON.stringify({ name, read, stated }));
     // A tape is taut. It passes over a hollow, and round the seat it goes from one leg to the other.
-    const taut: (points: readonly (readonly [number, number])[]) => number = Hull.preparePerimeter(0, 1);
+    const taut: (points: readonly (readonly [number, number])[]) => number = AutoMovieGeometryPlanarHull.preparePerimeter(0, 1);
     const round = (level: number, of: (x: number) => boolean = () => true): number =>
       taut(cutsAt(skin, "y", level).flat().filter(([x]) => of(x)));
     const { waist, hips, bust, neck, left } = skin.sections!;
@@ -1034,7 +1038,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     agrees("neck", round(neck!.y), measures.neck);
     agrees("left", round(left!.y, (x) => x > 0), measures.upperLeg);
     agrees("right", round(left!.y, (x) => x < 0), measures.upperLeg);
-    agrees("seat", round(PARAMS.support.at.y - measures.waistToSeat), measures.seat);
+    agrees("seat", round(WAIST.y - measures.waistToSeat), measures.seat);
     const tip: number = skin.joints["leftUpperArm"]!.x;
     let wide: number = 0;
     for (let i = 0; i < skin.positions.length; i += 3) if (skin.positions[i + 1]! > LEVELS.bust) wide = Math.max(wide, skin.positions[i]!);
@@ -1048,8 +1052,8 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     const down = (ahead: 1 | -1, level: number): number => beside.reduce((sum, [[y, z], [v, w]]) =>
       sum + AutoMovieGeometryMath.hypot(v - y, w - z) * above(ahead * z, ahead * w) * above(y - level, v - level), 0);
     agrees("hpsToBust", down(1, LEVELS.bust), measures.hpsToBust);
-    agrees("hpsToWaistFront", down(1, PARAMS.support.at.y), measures.hpsToWaistFront);
-    agrees("hpsToWaistBack", down(-1, PARAMS.support.at.y), measures.hpsToWaistBack);
+    agrees("hpsToWaistFront", down(1, WAIST.y), measures.hpsToWaistFront);
+    agrees("hpsToWaistBack", down(-1, WAIST.y), measures.hpsToWaistBack);
   });
 
   test.each([0.7, 0.8])("fits the patched sports set on separate legs at a depth share of %s", (share) => {
@@ -1083,7 +1087,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
       const { rest, maximum, placed } = neckSection(cut.value);
       const { neck, hpsToWaistBack, shoulderToShoulder } = MEASURES;
       // It begins below the high point of the shoulder on the pattern.
-      assert.ok(placed[0]! > 0.75 && placed[1]! < PARAMS.support.at.y + hpsToWaistBack);
+      assert.ok(placed[0]! > 0.75 && placed[1]! < WAIST.y + hpsToWaistBack);
       assert.ok(rest > neck, String(rest));
       // A loop round both shoulders goes at least there and back between their tips.
       assert.ok(maximum < 2 * shoulderToShoulder, String(maximum));
@@ -1261,7 +1265,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
       assert.ok(horizontal * 0.97 * 0.98 < solution.chestWidth!);
       // Check the laid vertices, including the band and both mirrored quarters,
       // before the first clearance moves them away from a circular torso.
-      const placed = Placement.placeGarment(topology, placements, WORN.support.at, { x: 1, y: 0, z: 0 });
+      const placed = AutoMovieGeometryGarmentPlacement.placeGarment(topology, placements, WAIST, { x: 1, y: 0, z: 0 });
       for (const [i, panel] of topology.panels.entries()) {
         const sign = panel.includes(".front") ? 1 : -1;
         assert.ok(sign * placed[3 * i + 2]! > chest / (2 * Math.PI) + WORN.support.clearance, panel);
@@ -1360,8 +1364,8 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
         assert.equal(top, "bra");
         for (const side of ["left", "right"])
           for (const [face, angle] of [["front", 0], ["back", 180]] as const) {
-            const body = cut.value.placements[`${side}.${face}`]!;
-            const band = cut.value.placements[`${side}.${face}.band`]!;
+            const body: IAutoMovieGarmentCut.IPlacement = cut.value.placements[`${side}.${face}`]!;
+            const band: IAutoMovieGarmentCut.IPlacement = cut.value.placements[`${side}.${face}.band`]!;
             assert.equal(body.around, "trunk");
             assert.equal(band.around, "trunk");
             assert.equal(body.turn.y, angle);
@@ -1404,7 +1408,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     // the stitch spacing stay the same, so the tight turn costs more stretch.
     const scale = 0.28;
     const stand = measured(0.7);
-    const waist = { x: 0, y: scale * WORN.support.at.y, z: 0 };
+    const waist = { x: 0, y: scale * WAIST.y, z: 0 };
     const set = AutoMovieArchetypeUnderwear.draft(undefined, {
       ...WORN, spacing: 0.015, cut: AutoMovieArchetypeUnderwear.SPORTS_CUT,
       measures: {
@@ -1418,7 +1422,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
       },
       support: { ...WORN.support, at: waist, fabric: SPORTS_JERSEY },
     }, { ...BOTH, top: "none" });
-    const stack = D.draft(undefined, {
+    const stack = AutoMovieArchetypeDressing.draft(undefined, {
       id: "sports", layers: set.layers, deviation: SPORTS_JERSEY.thickness / 4,
       wearer: {
         type: "surface", indices: stand.indices, joints: {}, sections: { waist },

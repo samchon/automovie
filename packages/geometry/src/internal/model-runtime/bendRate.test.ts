@@ -155,6 +155,54 @@ test("finds the first root inside a narrow double-root peak, resolves tangency a
   assert.throws(() => bendRate(witness, weights, axis, 0, peakWay + 1e-6), /too short/u);
 });
 
+test("a chain of uneven links and hinges between two held ends bends to the first place that is far enough", (): void => {
+  const sizes: readonly number[] = [0.5, 1, 0.25, 0.75];
+  const weights: readonly number[] = [0, 1, 2, 0.5];
+  const total: number = 3.5;
+  const chain = [0, 0.5, 1.5, 1.75, 2.5].map((x) => ({ x, y: 0, z: 0 }));
+  /** The farthest that a joint of the bent chain stands off the straight line between its ends. */
+  const aside = (rate: number): number => {
+    const places: [x: number, y: number][] = [[0, 0]];
+    let angle: number = 0;
+    for (const [i, size] of sizes.entries()) {
+      angle += (weights[i]! * rate * Math.PI) / 180;
+      const [x, y] = places.at(-1)!;
+      places.push([x + size * Math.cos(angle), y + size * Math.sin(angle)]);
+    }
+    const [ex, ey] = places.at(-1)!;
+    return Math.max(...places.map(([x, y]) => Math.abs(x * ey - y * ex))) / Math.hypot(ex, ey);
+  };
+  for (const way of [0.1, 0.4, 0.7]) {
+    let exact: number = 0;
+    while (aside(exact) < way) exact += 1e-3;
+    const rate: number = bendRate(chain, weights, axis, "both", way);
+    assert.ok(
+      passesBendPolicy(Math.abs(aside(rate) - way), way, Math.abs(rate - exact) * total),
+      `${way} m: ${rate} instead of ${exact}`,
+    );
+  }
+});
+
+test("a peak between two steps is found, and one just out of reach is refused past the place where the ends meet", (): void => {
+  // Three unit links whose last two hinges turn by the rate form a trapezoid of the height
+  // sin(rate). Its ends meet at 120 degrees. The first weight only turns the whole chain.
+  const chain = [0, 1, 2, 3].map((x) => ({ x, y: 0, z: 0 }));
+  const weights: readonly number[] = [0.1, 1, 1];
+  const total: number = 2.1;
+  // Steps of 5 degrees of turn in all read 88.1 and 90.5 degrees, both below this height.
+  const way: number = 1 - 1e-5;
+  const step: number = 5 / total;
+  const before: number = Math.floor(90 / step) * step;
+  for (const read of [before, before + step]) assert.ok(Math.sin((read * Math.PI) / 180) < way);
+  const exact: number = (Math.asin(way) * 180) / Math.PI;
+  const rate: number = bendRate(chain, weights, axis, "both", way);
+  assert.ok(
+    passesBendPolicy(Math.abs(Math.sin((rate * Math.PI) / 180) - way), way, Math.abs(rate - exact) * total),
+    `${rate} instead of ${exact}`,
+  );
+  assert.throws(() => bendRate(chain, weights, axis, "both", 1 + 1e-4), /too short/u);
+});
+
 test("refuses coincident ends, a rigid chain and an unreachable travel", (): void => {
   assert.throws(() => bendRate([links[0]!, links[1]!, links[0]!], [0, 1], axis, "both", 1), /apart/u);
   assert.throws(() => bendRate(links, [0, 0], axis, 0, 1), /one link/u);

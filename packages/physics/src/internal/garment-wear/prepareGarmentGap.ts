@@ -90,7 +90,8 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
     while (first < positions.length && outside(first)) first += 3;
     if (first >= positions.length || !readTopology().closed) return [];
     const stored = connectivity();
-    const groups = stored.components ??= componentsOf(cloth);
+    stored.components ??= componentsOf(cloth);
+    const groups = stored.components;
     const components = crossings.length ? uncrossedComponents(cloth, crossings, groups) : groups;
     if (!components.length) return [];
     nearest ??= prepareGarmentDistance(
@@ -392,7 +393,8 @@ function reach(
   const seen: Set<number> = new Set(ends);
   if (!seen.size) return;
   const cached = connectivity();
-  const joined = cached.joined ??= neighbours(indices!);
+  cached.joined ??= neighbours(indices!);
+  const joined = cached.joined;
   const surface = knownSurface ?? buildSurface(other);
   let border: ReturnType<typeof prepareMeshGapSurface> | null;
   if (knownBorder !== undefined) {

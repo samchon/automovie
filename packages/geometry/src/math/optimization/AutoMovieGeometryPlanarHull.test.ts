@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieGeometryMath } from "../algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryPlanarHull as PlanarHull } from "./AutoMovieGeometryPlanarHull";
+import { AutoMovieGeometryPlanarHull } from "./AutoMovieGeometryPlanarHull";
 
 describe("AutoMovieGeometryPlanarHull", (): void => {
   test("preserves a determinant-one corner on the fast star walk and the sorted chain", () => {
-    const hull = PlanarHull.prepareVertices("x", "y");
+    const hull = AutoMovieGeometryPlanarHull.prepareVertices("x", "y");
     const xz = AutoMovieGeometryMath.prepareConvexHull2D();
     const m = 536870912;
     const h = 2 * m - 3;
@@ -30,7 +30,7 @@ describe("AutoMovieGeometryPlanarHull", (): void => {
   });
 
   test("counts coordinate reads on convex, star, sorted and interior-heavy hulls", () => {
-    const hull = PlanarHull.prepareVertices("x", "y");
+    const hull = AutoMovieGeometryPlanarHull.prepareVertices("x", "y");
     for (const n of [128, 256]) {
       const convex = Array.from({ length: n }, (_, x) => ({ x, y: x * x }));
       const star = [{ x: -4, y: -4 }, { x: 4, y: -4 }, { x: 4, y: 4 },
@@ -55,7 +55,7 @@ describe("AutoMovieGeometryPlanarHull", (): void => {
   });
 
   test("keeps small boundary lengths after a long edge and handles overflow", () => {
-    const length = PlanarHull.prepareBoundaryLength("x", "y");
+    const length = AutoMovieGeometryPlanarHull.prepareBoundaryLength("x", "y");
     const width = 9007199254740992;
     const side = Array.from({ length: 17 }, (_, y) => ({ x: width, y }));
     const ring = [{ x: 0, y: 0 }, ...side, { x: 0, y: 16 }];
@@ -65,9 +65,9 @@ describe("AutoMovieGeometryPlanarHull", (): void => {
   });
 
   test("prepareVertices, preparePerimeter and prepareBoundaryLength hold across keys, shapes and scales", (): void => {
-    const readXY = PlanarHull.prepareVertices("x", "y");
-    const perimeterXY = PlanarHull.preparePerimeter("x", "y");
-    const lengthXY = PlanarHull.prepareBoundaryLength("x", "y");
+    const readXY = AutoMovieGeometryPlanarHull.prepareVertices("x", "y");
+    const perimeterXY = AutoMovieGeometryPlanarHull.preparePerimeter("x", "y");
+    const lengthXY = AutoMovieGeometryPlanarHull.prepareBoundaryLength("x", "y");
 
     for (const scale of [1e-3, 1, 1e3]) {
       const p0 = { x: 0, y: 0, tag: "a" };
@@ -90,9 +90,9 @@ describe("AutoMovieGeometryPlanarHull", (): void => {
       assert.ok(Math.abs(perimeterXY(segment) - 10 * scale) <= 1e-11 * scale);
     }
 
-    const readTuple = PlanarHull.prepareVertices(0, 1);
-    const perimeterTuple = PlanarHull.preparePerimeter(0, 1);
-    const lengthTuple = PlanarHull.prepareBoundaryLength(0, 1);
+    const readTuple = AutoMovieGeometryPlanarHull.prepareVertices(0, 1);
+    const perimeterTuple = AutoMovieGeometryPlanarHull.preparePerimeter(0, 1);
+    const lengthTuple = AutoMovieGeometryPlanarHull.prepareBoundaryLength(0, 1);
     const tri: readonly (readonly [number, number])[] = [
       [0, 0],
       [3, 0],

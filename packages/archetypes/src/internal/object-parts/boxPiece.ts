@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { IObjectPart } from "./IObjectPart";
 
 /**
@@ -29,7 +29,7 @@ export function boxPiece(
       ? { drawing: { type: "bevel", width, height, depth, inset: bevel } }
       : {}),
     ...(slab !== undefined
-      ? { drawing: Sketch.padded<string>({ width, height, depth, ...slab }) }
+      ? { drawing: AutoMovieArchetypeSketch.padded<string>({ width, height, depth, ...slab }) }
       : {}),
   };
 }

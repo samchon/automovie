@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 
 import type { IHumanHairAtlas } from "./IHumanHairAtlas";
 
@@ -19,7 +19,7 @@ export function drawHumanHairStroke(): Pick<IHumanHairAtlas, "size" | "shade" | 
     const fade: number = Math.min(1, 4 * v, 4 * (1 - v));
     for (let column: number = 0; column < SIZE; ++column) {
       const at: number = 4 * (SIZE * row + column);
-      const edge: number = U.smoothstepBetween(
+      const edge: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(
         0.42,
         1,
         Math.abs(2 * (column + 0.5) / SIZE - 1),

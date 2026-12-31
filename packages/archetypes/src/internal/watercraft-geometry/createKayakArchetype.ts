@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
@@ -143,13 +143,13 @@ export function createKayakArchetype(
     },
     ...sides.map(([side, sign]) => ({
       part: `deck-${side}`,
-      form: Sketch.loft<Dimension>(
+      form: AutoMovieArchetypeSketch.loft<Dimension>(
         stations.map(([z, half, , open], station) => {
           const outer: Expr = scaled(scaled<never>(scaled<never>(sign, section.rim), section.inner), half);
           const edge: Expr = scaled(sign, open);
           const under: Expr = difference(rim, wall);
           const ridge: Expr = sum(rim, RIDGE[station]!);
-          return Sketch.section<Dimension>(z, ([
+          return AutoMovieArchetypeSketch.section<Dimension>(z, ([
             [rim, outer], [ridge, edge], [difference(ridge, wall), edge], [under, outer],
           ] as const).map((point) => ({ point, corner: true })));
         }),

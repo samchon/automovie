@@ -62,6 +62,17 @@ function wallSupport(node: IBvhNode, x: number, y: number, z: number, shift: num
   return upperSum(upperSum(xy, term(z, node.minZ, node.maxZ)), shift);
 }
 
+/**
+ * Share of a size that a node keeps free, above what the bounds of its solids may differ by.
+ *
+ * A solid's own bounds in the wall keep 1024 epsilons of the greatest of its coordinates there
+ * and lie less than 300 from the exact ones. Such a coordinate is at most the shift of the wall
+ * and the square root of three times the size of the solid in the world. The shift so needs
+ * 1324 epsilons and the size 2300, and the matrix of the turn errs by less than 100 more. A
+ * node that is left out then holds no solid that its own bounds would keep.
+ */
+const NODE_ROOM: number = 4096 * Number.EPSILON;
+
 /** Keep the space solids that can meet the passage in XY, in declaration order. */
 export function prepareOpeningBlockers(
   solids: readonly IAutoMoviePhysicalShape[],
@@ -76,13 +87,12 @@ export function prepareOpeningBlockers(
     const bounds = preparePhysicalShapeBounds(snapshot, true);
     const pad: number = radialPad(snapshot);
     const world = bounds(IDENTITY_RIGID);
-    // A direct query composes the rotations before measuring the shape.
-    // As in preparePhysicalShapeBounds, allow for the two unit turns,
-    // their composition and the extent sums, including gradual underflow.
+    // A direct query composes the rotations before measuring the shape, and may
+    // lose more than one step to gradual underflow.
     const { position } = snapshot.transform;
     const size: number = Math.max(Math.abs(position.x), Math.abs(position.y), Math.abs(position.z),
       -world.min.x, world.max.x, -world.min.y, world.max.y, -world.min.z, world.max.z);
-    const margin: number = upperSum(pad, 1024 * (Number.EPSILON * size + Number.MIN_VALUE));
+    const margin: number = upperSum(pad, NODE_ROOM * size + 4096 * Number.MIN_VALUE);
     const minX: number = -upperSum(-world.min.x, margin);
     const minY: number = -upperSum(-world.min.y, margin);
     const minZ: number = -upperSum(-world.min.z, margin);
@@ -149,24 +159,22 @@ export function prepareOpeningBlockers(
 
     const tx: number = toWall.position.x;
     const ty: number = toWall.position.y;
-    // Direct bounds add the translation and then the shape extent and pad.
-    const padX: number = 4 * Number.EPSILON * Math.abs(tx);
-    const padY: number = 4 * Number.EPSILON * Math.abs(ty);
-    const positiveX: number = upperSum(tx, padX);
-    const negativeX: number = upperSum(-tx, padX);
-    const positiveY: number = upperSum(ty, padY);
-    const negativeY: number = upperSum(-ty, padY);
+    // The bounds of a solid keep room for every coordinate of the shift, the depth included.
+    const room: number = NODE_ROOM * Math.max(Math.abs(tx), Math.abs(ty), Math.abs(toWall.position.z));
+    const positiveX: number = upperSum(tx, room);
+    const negativeX: number = upperSum(-tx, room);
+    const positiveY: number = upperSum(ty, room);
+    const negativeY: number = upperSum(-ty, room);
 
     const matched: number[] = [];
     const stack: number[] = [0];
     while (stack.length > 0) {
       const node: IBvhNode = nodes[stack.pop()!]!;
-      if (node.finite) {
-        if (wallSupport(node, r00, r01, r02, positiveX) <= left ||
-          wallSupport(node, -r00, -r01, -r02, negativeX) <= -right ||
-          wallSupport(node, r10, r11, r12, positiveY) <= bottom ||
-          wallSupport(node, -r10, -r11, -r12, negativeY) <= -top) continue;
-      }
+      if (node.finite && (
+        wallSupport(node, r00, r01, r02, positiveX) <= left ||
+        wallSupport(node, -r00, -r01, -r02, negativeX) <= -right ||
+        wallSupport(node, r10, r11, r12, positiveY) <= bottom ||
+        wallSupport(node, -r10, -r11, -r12, negativeY) <= -top)) continue;
       if (node.count > 0) {
         const end: number = node.start + node.count;
         for (let i: number = node.start; i < end; ++i) {

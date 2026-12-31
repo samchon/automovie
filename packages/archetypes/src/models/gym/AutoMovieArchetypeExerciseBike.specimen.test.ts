@@ -5,12 +5,12 @@ import { test } from "vitest";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeExerciseBike as ExerciseBike } from "./AutoMovieArchetypeExerciseBike";
+import { AutoMovieArchetypeExerciseBike } from "./AutoMovieArchetypeExerciseBike";
 
 test("The saddle and foot contacts sit above a base carrying two flywheel stays", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = ExerciseBike.part({
+    const part = AutoMovieArchetypeExerciseBike.part({
       length: 1.26, width: 0.62, baseHeight: 0.075, bracket: 0.33, reach: 0.48,
       saddleDepth: 0.28, saddleWidth: 0.19, pedalWidth: 0.1, pedalDepth: 0.085,
       flywheel: { diameter: 0.42, thickness: 0.07, ahead: 0.44, ratio: 3.5, mass: 12, stay: 0.016 },

@@ -1,11 +1,11 @@
 import type { IAutoMovieGarmentLimit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 
 /** What the shares of a body block must keep, each named by its public field. */
 export function shirtBlockLimits(
-  block: Shirt.IBlock,
+  block: AutoMovieArchetypeShirt.IBlock,
   sleeveless: boolean,
 ): readonly IAutoMovieGarmentLimit[] {
   const { cap } = block;

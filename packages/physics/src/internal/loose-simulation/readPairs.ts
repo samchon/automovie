@@ -1,6 +1,8 @@
 import type { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
 import { lowerSum } from "../clearance/lowerSum";
-import { readGapResidual, readShiftedGap, shiftGapProjection } from "../clearance/readGapResidual";
+import { readGapResidual } from "../clearance/readGapResidual";
+import { readShiftedGap } from "../clearance/readShiftedGap";
+import { shiftGapProjection } from "../clearance/shiftGapProjection";
 import { upperSum } from "../clearance/upperSum";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILoosePair } from "./ILoosePair";
@@ -54,7 +56,7 @@ export function readPairs(
     const shift = clearance - radius;
     const correction = (clearance - shift) - radius;
     const { distance, pointA, pointB, normal, exact } = hit;
-    const projection = hit.projection && Number.isFinite(shift)
+    const projection = hit.projection && shift < Infinity
       ? shiftGapProjection(hit.projection, shift, correction)
       : undefined;
     const shifted = projection && readShiftedGap(projection, 0);
@@ -71,13 +73,18 @@ export function readPairs(
         z: (pointB.z - normal.z * shift) - normal.z * correction,
       },
     };
-    if (!projection || !Number.isFinite(reading.distance)) return reading;
+    // A distance that overflowed leaves no residual.
+    const isBounded: boolean = reading.distance > -Infinity && reading.distance < Infinity;
+    if (!projection || !isBounded) return reading;
     let residual: AutoMoviePhysicsClearanceReading.IReading["residual"];
     return Object.defineProperties(reading, {
       projection: { value: projection },
       residual: {
         enumerable: true,
-        get: () => residual ??= readGapResidual(projection, reading.distance),
+        get: () => {
+          residual ??= readGapResidual(projection, reading.distance);
+          return residual;
+        },
       },
     });
   });

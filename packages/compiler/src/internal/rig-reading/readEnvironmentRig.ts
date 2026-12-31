@@ -13,6 +13,7 @@ import type { IPartModelQueries } from "../session/part-model/IPartModelQueries"
 import { buildEnvironmentRidingPlaces } from "../session/part-model/buildEnvironmentRidingPlaces";
 import { hasSpaceRide } from "../session/part-model/hasSpaceRide";
 import type { IDeclarationKey } from "./IDeclarationKey";
+import type { IGroundPlacement } from "./IGroundPlacement";
 import type { IMadeRig } from "./IMadeRig";
 import { queryFindings } from "./queryFindings";
 import { rigAnswer } from "./rigAnswer";
@@ -26,11 +27,16 @@ export function readEnvironmentRig(
     Partial<Pick<IAutoMovieCompilerRequest, "run">>,
   key: IDeclarationKey<"environment">,
   openPartModelQueries?: () => IPartModelQueries,
-): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> {
+): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> & {
+  readonly placements: readonly IGroundPlacement[];
+} {
   // Each question that names an environment compiles it, so both are asked of one that is compiled.
   const compiled = environment.compile(key);
   const world = compiled.value && environment.collisionWorld(compiled.value);
   const anchors = compiled.value && environment.anchors(compiled.value);
+  const sources: Parameters<typeof queryFindings>[0][number][] = [compiled];
+  if (world) sources.push(world);
+  if (anchors) sources.push(anchors);
   let ridingPlaces: readonly AutoMovieKinematicsRigMaking.IRidingPlace[] = [];
   if (
     compiled.value !== null &&
@@ -54,16 +60,13 @@ export function readEnvironmentRig(
       }
       return openPartModelQueries().space(context, { space, replaced: [] });
     });
+    sources.push(spaceResult);
     if (spaceResult.value !== null) {
       ridingPlaces = buildEnvironmentRidingPlaces(spaceResult.value);
     }
   }
-  const { errors, warnings } = queryFindings([
-    compiled,
-    ...(world === null ? [] : [world]),
-    ...(anchors === null ? [] : [anchors]),
-  ]);
-  return rigAnswer(
+  const { errors, warnings } = queryFindings(sources);
+  const answer = rigAnswer(
     AutoMovieKinematicsRigMaking.environment(
       key.id,
       world?.value ?? { key: "", anchored: [], movable: [] },
@@ -74,4 +77,11 @@ export function readEnvironmentRig(
     errors,
     warnings,
   );
+  // Keep the placement beside the rig. Moving a prop need not change the
+  // static links, and the next staging must still see its new rest frame.
+  return {
+    ...answer,
+    placements: compiled.value?.placements.map(({ path, iterations, frame }) =>
+      ({ path, iterations, frame })) ?? [],
+  };
 }

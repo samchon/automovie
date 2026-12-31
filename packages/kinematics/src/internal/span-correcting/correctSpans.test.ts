@@ -11,7 +11,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { AutoMovieKinematicsBaseChecking as Checking } from "../../services/AutoMovieKinematicsBaseChecking";
+import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsStagingPlaying } from "../../services/AutoMovieKinematicsStagingPlaying";
 import { standCurve } from "../curve-writing/standCurve";
 import { sampleStatement } from "../least-work/sampleStatement";
@@ -60,7 +60,7 @@ test.each(["first missing", "missing", "met", "never measured"] as const)(
     const pin = timed.staging.statements.findIndex(({ statement }) => statement.id === "pin");
     const interval = { start: 0, end: 1 };
     const reads = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
-    const miss: Checking.IMiss = {
+    const miss: AutoMovieKinematicsBaseChecking.IMiss = {
       of: { type: "statement", statement: timed.staging.statements[pin]!.address },
       statement: pin, interval, bodies: Int32Array.of(0), worst: 0.5,
       remains: { value: 2 * TRIAL_SETTING.tolerance.distance, unit: "m" },
@@ -68,12 +68,12 @@ test.each(["first missing", "missing", "met", "never measured"] as const)(
     };
     // Control only the checker's answers. The correction, pose solve,
     // interpolation, scoring and choice of movement run as in playback.
-    const trials: { pieces: Checking.IProps["pieces"]; checked: Checking.IChecked }[] = [];
+    const trials: { pieces: AutoMovieKinematicsBaseChecking.IProps["pieces"]; checked: AutoMovieKinematicsBaseChecking.IChecked }[] = [];
     const checkBase: typeof timed.passes.checkBase = (_, { pieces }) => {
       const measured = trials.length < (last === "first missing" ? 1 : 2) && last !== "never measured";
       const violations = measured ? [miss] : [];
       const untested = measured || last === "met" ? [] : [{ of: miss.of, interval, missing: "No reading." }];
-      const checked: Checking.IChecked = {
+      const checked: AutoMovieKinematicsBaseChecking.IChecked = {
         violations, untested, answers: { requirements: [{ violations, untested }], supports: [], clearances: [] },
         spans: measured ? [{
           interval, violated: interval, worst: 0.5, violations: Int32Array.of(0),
@@ -115,7 +115,7 @@ test("work across support corrections leaves independent frame answers alone", (
       goalOnPlace("stay", atMoment("middle"), onBody("second", "tip"), { x: 2, y: 0, z: 1 }),
     ],
   });
-  const history: { props: Checking.IProps; checked: Checking.IChecked }[] = [];
+  const history: { props: AutoMovieKinematicsBaseChecking.IProps; checked: AutoMovieKinematicsBaseChecking.IChecked }[] = [];
   const visits: number[] = [];
   const goals = ["reach", "stay"].map((name) => {
     const number = timed.staging.statements.findIndex(({ address }) => address.path.at(-1) === name);
@@ -123,7 +123,7 @@ test("work across support corrections leaves independent frame answers alone", (
     return { name, number, key: `${number}//` };
   });
   // Even a look that forgot to ask a goal would have no violations or missing readings.
-  const atMiddle = ({ answers }: Checking.IChecked, key: string): Checking.IAnswer => {
+  const atMiddle = ({ answers }: AutoMovieKinematicsBaseChecking.IChecked, key: string): AutoMovieKinematicsBaseChecking.IAnswer => {
     const found = answers.requirements.filter(({ asked }) =>
       asked?.name === key || asked?.name.startsWith(`${key}#`));
     assert.deepEqual(found.map(({ asked }) => asked?.name), [key]);
@@ -298,7 +298,7 @@ test("a step finds behind a look at another clock, load, partition or detached l
     ],
   });
   const timed = stage(1);
-  const checks: Checking.IProps[] = [];
+  const checks: AutoMovieKinematicsBaseChecking.IProps[] = [];
   const checkBase: typeof timed.passes.checkBase = (unit, props) => {
     checks.push(props);
     const answer = timed.passes.checkBase(unit, props);

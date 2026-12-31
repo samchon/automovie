@@ -3,17 +3,17 @@ import type { IAutoMoviePartLeaf } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { expectTypeOf, test } from "vitest";
 
-import { AutoMovieArchetypePart as A, AutoMovieArchetypeSkin as Skin } from "../index";
+import { AutoMovieArchetypePart, AutoMovieArchetypeSkin } from "../index";
 import { assertTriple } from "../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";
 
 test("a drawn skin follows both boards and offers no contact", () => {
-  const shape = Skin.declare({
+  const shape = AutoMovieArchetypeSkin.declare({
     outcome: "drawn",
     web: {
       lines: ["front", "back"].map((board) => [
-        { at: A.ref(board, "left") }, { at: A.ref(board, "right") },
+        { at: AutoMovieArchetypePart.ref(board, "left") }, { at: AutoMovieArchetypePart.ref(board, "right") },
       ]),
     },
   });
@@ -34,8 +34,8 @@ const specimen = {
   along: "y", source: "Test specimen",
 } as const;
 
-test("a held sheet only stretches along yarns with stated stiffness", () => {
-  type Stretched = Extract<Skin.Input, { outcome: "stretched" }>;
+test("skin sheet only stretches along yarns with stated stiffness when held", () => {
+  type Stretched = Extract<AutoMovieArchetypeSkin.Input, { outcome: "stretched" }>;
   expectTypeOf<{ bending: number; warp: number }>().not.toMatchTypeOf<Stretched["fabric"]>();
   expectTypeOf<{ bending: number; weft: number }>().not.toMatchTypeOf<Stretched["fabric"]>();
   const input = specimen;
@@ -43,7 +43,7 @@ test("a held sheet only stretches along yarns with stated stiffness", () => {
     { outcome: "hanging", fabric: { bending: 0.001 } },
     { outcome: "stretched", fabric: { bending: 0.001, warp: 10, weft: 20 } },
   ] as const) {
-    const result = Skin.declare({ ...input, ...mode });
+    const result = AutoMovieArchetypeSkin.declare({ ...input, ...mode });
     assert.equal(result.contact, "sheet");
     assert.deepEqual(result.leaf.yields, { type: "sheet", along: "y", source: input.source, fabric: mode.fabric });
     const fixture = openPartFixture({ panel: hang(result.leaf) });
@@ -66,15 +66,15 @@ test("a held sheet only stretches along yarns with stated stiffness", () => {
 const hook = { accepts: "support", frame: { xyz: [0.3, 0.5, 0], xyzw: [0, 0, 0, 1] } } as const;
 
 function hang(leaf: IAutoMoviePartLeaf) {
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "rail",
-    uses: { rail: A.use(A.frame({ hook })), towel: A.use(leaf) },
-    joins: { hang: A.fixed(A.ref("rail", "hook"), A.ref("towel", "held")) },
+    uses: { rail: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ hook })), towel: AutoMovieArchetypePart.use(leaf) },
+    joins: { hang: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("rail", "hook"), AutoMovieArchetypePart.ref("towel", "held")) },
   });
 }
 
-test("a hanging sheet keeps its fixed support without adding stretch", () => {
-  const sheet = Skin.declare({ ...specimen, outcome: "hanging", fabric: { bending: 0.001, damping: 0.02 } });
+test("skin sheet hangs from its fixed support without adding stretch", () => {
+  const sheet = AutoMovieArchetypeSkin.declare({ ...specimen, outcome: "hanging", fabric: { bending: 0.001, damping: 0.02 } });
   assert.equal(sheet.contact, "sheet");
   const towel = hang(sheet.leaf);
   const fixture = openPartFixture({ towel, loose: sheet.leaf });
@@ -105,13 +105,13 @@ test("a hanging sheet keeps its fixed support without adding stretch", () => {
   }
 });
 
-test("a stretched sheet reports each invalid yarn stiffness on its own axis", () => {
+test("skin sheet reports each invalid stretched yarn stiffness on its own axis", () => {
   for (const axis of ["warp", "weft"] as const) {
-    const sheet = Skin.declare({
+    const sheet = AutoMovieArchetypeSkin.declare({
       ...specimen, outcome: "stretched", fabric: { bending: 0.001, warp: 10, weft: 20, [axis]: 0 },
     });
     assert.equal(sheet.contact, "sheet");
-    const result = AutoMovieGeometryModel.assemblePart({ id: "cloth", root: A.use(hang(sheet.leaf)) });
+    const result = AutoMovieGeometryModel.assemblePart({ id: "cloth", root: AutoMovieArchetypePart.use(hang(sheet.leaf)) });
     assert.ok(!result.success);
     assert.deepEqual(result.errors.map(({ kind, segments, value }) => [kind, segments.slice(-3), value]),
       [["range", ["yields", "fabric", axis], 0]]);

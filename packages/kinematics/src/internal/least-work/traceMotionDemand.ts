@@ -1,6 +1,7 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedCoordinate,
+  IAutoMovieResolvedFrame,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedStatement,
   IAutoMovieRigMass,
@@ -8,16 +9,22 @@ import type {
 
 import type { AutoMovieKinematicsMotionDemand } from "../../services/AutoMovieKinematicsMotionDemand";
 import { declaredMasses } from "../mass-movement/declaredMasses";
+import * as forceBodiesModule from "../motion-measuring/forceBodies";
 import { numberOwners } from "../movement-plan/numberOwners";
-import { solidGroups } from "../movement-plan/solidGroups";
+import { solidLifetimes } from "../movement-plan/solidLifetimes";
 import { unknownNumbers } from "../solve-order/unknownNumbers";
+import type { planLegOperations } from "../staging-playing/planLegOperations";
+import { listAtoms } from "../staging-reading/listAtoms";
 import { listUnknowns } from "../staging-reading/listUnknowns";
 import type { IMomentSpan } from "./IMomentSpan";
 import type { IStatementDemand } from "./IStatementDemand";
 import { addMomentSpan } from "./addMomentSpan";
+import { decisionTies } from "./decisionTies";
+import { forceBodies } from "./forceBodies";
 import { frameUnknowns } from "./frameUnknowns";
 import { momentBounds } from "./momentBounds";
 import { movingBodies } from "./movingBodies";
+import { requiredStatement } from "./requiredStatement";
 import { restedCoordinates } from "./restedCoordinates";
 import { statementDemand } from "./statementDemand";
 import { wholeBody } from "./wholeBody";
@@ -33,11 +40,20 @@ import { wholeBody } from "./wholeBody";
  * The balance of a body that something bears reads its whole mass, with all that it
  * carries. So it needs every joint but those whose turning could not be told in the centre.
  *
+ * What follows its own mechanics can hit every solid and push every body that is not fixed. Nobody
+ * knows which before it has run, so one such body joins all solids that may coexist with it.
+ *
+ * @param separated Groups of bodies whose solids exist together. Absent, all solids are one group.
+ * @param falling Bodies with solids that follow their own mechanics. Absent, the clock has not told them.
+ *
  * @reference [LLVM](https://github.com/llvm/llvm-project): root-driven liveness marking for dead-work elimination.
  */
 export function traceMotionDemand(
   { staging, reads, outputs }: AutoMovieKinematicsMotionDemand.IProps,
   separated?: readonly (readonly number[])[],
+  falling?: ReadonlySet<number>,
+  plan?: ReturnType<typeof planLegOperations>,
+  decisions?: AutoMovieKinematicsMotionDemand.IDemand,
 ): AutoMovieKinematicsMotionDemand.IDemand {
   const { bodies, statements, moments, durations, choices } = staging;
   if (outputs === null)
@@ -47,17 +63,18 @@ export function traceMotionDemand(
       unread: new Int32Array(0),
     };
 
-  if (!outputs.length && !choices.some(({ when }) => when.some((one) => one !== null)) &&
+  const changing = plan?.decisionTies() ?? decisionTies(bodies);
+  if (!decisions && !outputs.length && !changing.length && !choices.some(({ when }) => when.some((one) => one !== null)) &&
     !staging.staging.report?.some((one) => typeof one !== "string" && one.type === "contact-sampling") &&
-    !statements.some(({ statement, sets }) => statement.type === "condition" ||
-      (statement.type === "goal" && statement.required === true) ||
-      (statement.type === "meeting" && !sets.length)))
+    !statements.some((row) => requiredStatement(row) ||
+      (row.statement.type === "meeting" && !row.sets.length)))
     return { unknowns: [], statements: new Int32Array(0), unread: Int32Array.from(statements.keys()) };
 
   const { roots } = reads;
   const count: number = roots[bodies.length]!;
   const bound: (from: number, to: number) => number = momentBounds(staging);
-  const demands: readonly IStatementDemand[] = statements.map(
+  const current = plan?.staging === staging && plan.reads === reads ? plan : undefined;
+  const demands: readonly IStatementDemand[] = current?.expand() ?? statements.map(
     (one: IAutoMovieResolvedStatement, number: number) =>
       statementDemand(staging, one, reads.statements[number]!),
   );
@@ -71,18 +88,24 @@ export function traceMotionDemand(
     at[from]!.push(index);
     if (from !== to) at[to]!.push(index);
   });
-  const instants: ReadonlyMap<number, number> = new Map(
-    statements.flatMap(
-      ({ statement, from }, number: number): [number, number][] =>
-        statement.type === "instant" ? [[from, number]] : [],
-    ),
-  );
+  const instants = new Map<number, number[]>();
   /** Relations of each body, with the bodies that they may let it carry. */
-  const carries: readonly { readonly relation: number; readonly others: readonly number[] }[][] = bodies.map(
+  const carries: readonly {
+    readonly relation: number;
+    readonly participants: ReadonlySet<number>;
+    readonly others: readonly number[];
+  }[][] = bodies.map(
     () => [],
   );
   const manners: Map<number, number[]> = new Map();
+  const derivedRelations: number[] = [];
+  let references: Map<number, number[]> | undefined;
   for (const [number, one] of statements.entries()) {
+    if (one.statement.type === "instant") {
+      const same = instants.get(one.from);
+      if (same) same.push(number);
+      else instants.set(one.from, [number]);
+    }
     for (
       const unknown of
       new Set(demands[number]!.writes.flatMap((unknown) => unknownNumbers(roots, unknown)))
@@ -96,12 +119,15 @@ export function traceMotionDemand(
         else list.push(number);
       }
     if (one.statement.type !== "relation") continue;
+    if (one.frames[0]?.type === "derived" || one.frames[1]?.type === "derived")
+      derivedRelations.push(number);
     const own: ReadonlySet<number> = new Set(
       one.frames.slice(0, 2).flatMap(movingBodies),
     );
     for (const body of own)
       carries[body]!.push({
         relation: number,
+        participants: own,
         others: [...own].filter((other: number): boolean => other !== body && !bodies[other]!.fixed && reads.statements[number]!.may.some((
           may,
         ) => may.body === other && may.root)),
@@ -174,13 +200,19 @@ export function traceMotionDemand(
     addNumbers(numbers, span);
   }
   // What is judged counts even where nobody sees it.
-  for (const [number, { statement }] of statements.entries())
-    if (
-      statement.type === "condition" ||
-      (statement.type === "goal" &&
-      statement.required === true)
-    )
-      see(number);
+  // Settling the clock preserves ordinals and appends new contacts. Feed
+  // pre-settlement reads through those writers before selecting any work.
+  if (decisions) {
+    for (const { unknown, from, to } of decisions.unknowns) need([unknown], { from, to });
+    decisions.statements.forEach(see);
+  }
+  for (const unknown of changing) {
+    const { from, to } = bodies[unknown.body]!;
+    need([unknown], { from, to });
+  }
+  if (current) current.required.forEach(see);
+  else for (const [number, row] of statements.entries())
+    if (requiredStatement(row)) see(number);
   for (const part of staging.staging.report ?? [])
     if (
       typeof part !== "string" &&
@@ -191,11 +223,17 @@ export function traceMotionDemand(
   for (const { moment, when } of choices)
     for (const one of when) {
       if (one === null) continue;
-      const at: IMomentSpan = { from: moment, to: moment };
-      need(
-        one.frames.flatMap((frame) => frameUnknowns(staging, frame)),
-        at,
-      );
+      // The open choice's own second can be infinite. Its condition names
+      // the already scheduled moment on which the decision depends.
+      const known = one.from >= 0 ? one.from : plan?.choices.get(moment) ?? moment;
+      const at: IMomentSpan = { from: known, to: known };
+      use(known);
+      one.moments.forEach(use);
+      one.cuts.forEach(use);
+      for (const frame of one.frames) {
+        need(frameUnknowns(staging, frame), at);
+        readFrameSources(frame, at);
+      }
       need(
         one.coordinates.map(
           ({ body, coordinates }): IUnknown => ({
@@ -215,6 +253,8 @@ export function traceMotionDemand(
         at,
       );
       one.statements.forEach(see);
+      readTravel(one, at.to);
+      readLoads(one, [], at);
     }
 
   const ties: { row: Int32Array; spans: IMomentSpan[] }[][] = Array.from(
@@ -248,8 +288,10 @@ export function traceMotionDemand(
     const body: number = owners[next.unknown]!;
     meetBody(body);
     const { start, from } = bodies[body]!;
-    if (next.unknown === roots[body] && start !== null)
+    if (next.unknown === roots[body] && start !== null) {
       need(frameUnknowns(staging, start.in), { from, to: from });
+      readFrameSources(start.in, { from, to: from });
+    }
   }
 
   // Even a free passage decides the law when both sides are already read.
@@ -319,37 +361,129 @@ export function traceMotionDemand(
   }
 
   function readStatement(number: number): void {
-    const { from, to, cuts, moments: named } = statements[number]!;
+    const one = statements[number]!;
+    const { from, to, cuts, moments: named } = one;
     [from, to, ...cuts, ...named].forEach(use);
-    const { reads: read, span, kept, statements: others, loose, weighed } = demands[number]!;
+    const { reads: read, span, kept, statements: others, loose } = demands[number]!;
     [...others, ...(manners.get(number) ?? [])].forEach(see);
-    for (const one of kept)
-      need(one.reads, { from: one.moment, to: one.moment });
+    for (const value of kept)
+      need(value.reads, { from: value.moment, to: value.moment });
     if (span === null) return;
     need(read, span);
     for (const body of loose) needLoose(body, span);
-    // A set is read on while it grows, so what a carried body carries is reached too.
-    const group: Set<number> = new Set([
-      ...weighed,
-      ...reads.statements[number]!.carried,
-    ]);
+    const inputs = reads.statements[number]!;
+    // The link incidence table contains only declared masses. An inferred
+    // mass can also depend on a joint carrying a solid without a mass row.
+    for (const body of inputs.masses)
+      if (bodies[body]!.rig.mass === null) need([wholeBody(staging, body)], span);
+    for (const frame of one.frames)
+      if (frame.type === "derived") readFrameSources(frame, span);
+    readTravel(one, span.to);
+    readLoads(one, inputs.carried, span);
+  }
+
+  /** Travel accumulates the complete relative path from its own named origin. */
+  function readTravel(one: IAutoMovieResolvedStatement, to: number): void {
+    if (one.frames.length < 2 || !one.moments.length) return;
+    const { type } = one.statement;
+    if (type !== "goal" && type !== "condition" && type !== "lock" &&
+        type !== "addition" && type !== "instant") return;
+    const paths = new Map<object, IAutoMovieResolvedFrame[]>();
+    for (const atom of listAtoms(one)) {
+      if (atom.owner["type"] !== "travel") continue;
+      if (atom.type === "frame") {
+        const frames = paths.get(atom.owner);
+        if (frames) frames.push(atom.frame);
+        else paths.set(atom.owner, [atom.frame]);
+      } else if (atom.type === "moment" && atom.moment >= 0 && bound(to, atom.moment) <= 0) {
+        const span = { from: atom.moment, to };
+        for (const frame of paths.get(atom.owner) ?? []) {
+          need(frameUnknowns(staging, frame), span);
+          readFrameSources(frame, span);
+        }
+      }
+    }
+  }
+
+  function readFrameSources(frame: IAutoMovieResolvedFrame, span: IMomentSpan): void {
+    if (frame.type === "fixed") return;
+    if (frame.type === "loose") {
+      needLoose(frame.body, span);
+      return;
+    }
+    // The comparison treats base and held frames as constants. Their
+    // producers still need the original path and its sample clock.
+    if (frame.rule.type === "held" && frame.moment >= 0) {
+      use(frame.moment);
+      span = { from: frame.moment, to: frame.moment };
+    } else if (frame.rule.type === "delayed" && frame.rule.seconds > 0)
+      span = { from: 0, to: span.to };
+    if (frame.rule.type === "base" || frame.rule.type === "held" || frame.rule.type === "delayed")
+      need(frameUnknowns(staging, frame), span);
+    for (const child of frame.of) readFrameSources(child, span);
+  }
+
+  /** A held or delayed frame can prevent a force reading even though it carries no body. */
+  function readDerivedRelations(body: number): void {
+    if (!derivedRelations.length) return;
+    if (!references) {
+      references = new Map();
+      for (const relation of derivedRelations) {
+        const [a, b] = statements[relation]!.frames;
+        if (!a || !b) continue;
+        for (const owner of new Set(forceBodiesModule.forceBodies({ a, b }))) {
+          const rows = references.get(owner);
+          if (rows) rows.push(relation);
+          else references.set(owner, [relation]);
+        }
+      }
+    }
+    references.get(body)?.forEach(see);
+  }
+
+  function readLoads(
+    one: IAutoMovieResolvedStatement,
+    carried: readonly number[] | Int32Array,
+    span: IMomentSpan,
+  ): void {
+    const forces = forceBodies(staging, one);
+    if (!forces && !carried.length && !one.sets.some((set) => set.carried)) return;
+    const group = new Set<number>(carried);
+    // Event and choice conditions have no ordinary comparison row.
+    for (const set of one.sets)
+      if (set.carried) for (const { body } of set.parts) group.add(body);
+    if (forces) {
+      // Effort can solve reactions across the whole contact system. Power
+      // reads the incident loads alone. Neither direction follows pose lead.
+      for (const body of forces.effort) {
+        readDerivedRelations(body);
+        group.add(body);
+        for (const { participants } of carries[body]!)
+          for (const other of participants)
+            if (!bodies[other]!.fixed) forces.effort.add(other);
+      }
+      for (const body of forces.power) {
+        if (forces.effort.has(body)) continue;
+        readDerivedRelations(body);
+        group.add(body);
+        for (const { participants } of carries[body]!)
+          for (const other of participants)
+            if (!bodies[other]!.fixed) group.add(other);
+      }
+      for (const body of forces.weighed) group.add(body);
+    }
     for (const body of group)
-      for (const { others: borne } of carries[body]!)
-      for (
-      const other of
-      borne
-    )
-      group.add(other);
-    need(
-      [...group].map((body: number): IUnknown => wholeBody(staging, body)),
-      span,
-    );
+      for (const { relation, others } of carries[body]!) {
+        if (!forces && !others.length) continue;
+        see(relation);
+        for (const other of others) group.add(other);
+      }
+    for (const body of group) need([wholeBody(staging, body)], span);
   }
 
   /** A second that the author fixed waits for nothing, and all others for what they are tied to. */
   function readMoment(moment: number): void {
-    const instant: number | undefined = instants.get(moment);
-    if (instant !== undefined) see(instant);
+    instants.get(moment)?.forEach(see);
     const { between, second } = moments[moment]!;
     if (between !== null) [between.from, between.to].forEach(use);
     if (moment === 0 || second !== null) return;
@@ -364,25 +498,40 @@ export function traceMotionDemand(
       if (prefers.type === "way") {
         need(frameUnknowns(staging, prefers.frame), { from, to });
         need(frameUnknowns(staging, prefers.in), { from, to });
+        readFrameSources(prefers.frame, { from, to });
+        readFrameSources(prefers.in, { from, to });
         continue;
       }
       need(frameUnknowns(staging, prefers.frame), { from, to: from });
       need(frameUnknowns(staging, prefers.to), { from: to, to });
+      readFrameSources(prefers.frame, { from, to: from });
+      readFrameSources(prefers.to, { from: to, to });
     }
   }
 
   function meetBody(body: number): void {
     if (met.has(body)) return;
     met.add(body);
-    const { fixed, rig, from, to } = bodies[body]!;
+    const { fixed, rig, from, to, pickup, simulates, fittings } = bodies[body]!;
     [from, to].forEach(use);
-    // The shared clearance can change either path. Before the paths are laid
-    // every other body with solids can be the obstacle, including a fixed one.
-    if (staging.staging.clearance !== null) {
+    if (pickup !== undefined) use(pickup);
+    for (const fitting of fittings ?? []) {
+      use(fitting.from);
+      use(fitting.to);
+    }
+    // Release changes the subsequent free motion of the sheet.
+    if (simulates?.length || fittings?.length) needLoose(body, { from, to });
+    // Clearance can change either path. Without clearance only a group
+    // containing a released or free body needs the possible collision partners.
+    const clearance = staging.staging.clearance !== null;
+    if (clearance || (falling?.size && hasSolids(body) &&
+      (!fixed || falling.has(body) || rig.coordinates.some(({ link, least, most }) => link >= 0 && least !== most)))) {
       if (!obstacles) {
         obstacles = new Map();
-        for (const group of separated ?? solidGroups(staging))
+        for (const group of separated ?? solidLifetimes(staging)) {
+          if (!clearance && !group.some((member) => falling!.has(member))) continue;
           for (const member of group) obstacles.set(member, group);
+        }
       }
       for (const other of obstacles.get(body) ?? []) {
         obstacles.delete(other);
@@ -398,6 +547,10 @@ export function traceMotionDemand(
       const { span } = demands[relation]!;
       if (span !== null) need(others.filter(weighs).map(heavyOf), span);
     }
+  }
+
+  function hasSolids(body: number): boolean {
+    return bodies[body]!.rig.rig.links.some(({ solids }) => solids.length > 0);
   }
 
   /** Whether a mass is known of a body, or can be assumed from its solids. One that never moves needs none. */

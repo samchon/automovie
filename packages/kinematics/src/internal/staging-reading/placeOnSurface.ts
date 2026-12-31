@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryPlanarGeometry as Planar,
-  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryPlanarGeometry,
+  AutoMovieGeometryRigReadingOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieRigSite,
@@ -20,24 +20,24 @@ import { placeOnRound } from "./placeOnRound";
  * @returns `null` with the fault in the report.
  */
 export function placeOnSurface(
-  layout: Reading.IRigLayout,
-  report: Reading.IReadingReport,
-  segments: Reading.ReadingPath,
+  layout: AutoMovieGeometryRigReadingOperations.IRigLayout,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   site: IAutoMovieRigSite,
   { along, across = 0 }: IAutoMovieSurfacePlace,
 ): IAutoMovieRigidTransform | null {
   const { surface } = site;
-  if (along === 0 && across === 0) return Reading.IDENTITY;
+  if (along === 0 && across === 0) return AutoMovieGeometryRigReadingOperations.IDENTITY;
   if (surface.type === "line")
     return placeOnLine(report, [...segments, "along"], surface, along);
   if (surface.type === "patch") {
     if (
-      Planar.placeInRing({ x: along, y: across }, surface.outline.map((
+      AutoMovieGeometryPlanarGeometry.placeInRing({ x: along, y: across }, surface.outline.map((
       { x, z },
     ) => ({ x, y: z }))) >= 0
     )
-      return { position: { x: along, y: 0, z: across }, rotation: Reading.IDENTITY.rotation };
-    Reading.addFinding(report, {
+      return { position: { x: along, y: 0, z: across }, rotation: AutoMovieGeometryRigReadingOperations.IDENTITY.rotation };
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "range",
       segments,
       value: [along, across],
@@ -63,7 +63,7 @@ export function placeOnSurface(
     if (solid.kind === "cylinder" || solid.kind === "capsule")
       return placeOnRound(report, segments, site.on.frame, solid, along, across);
   }
-  Reading.addFinding(report, {
+  AutoMovieGeometryRigReadingOperations.addFinding(report, {
     kind: "unsupported",
     segments,
     value: [along, across],

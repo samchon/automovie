@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -33,9 +33,9 @@ test("the exposed pectoral fold follows an inclined support without a reversing 
     // inner quarter so a corner shifted to the next bearing still fails.
     for (let k = factor; k < 12 * factor; k += factor) {
       const here = row[k]!;
-      const before = V.sub(here, row[k - factor]!);
-      const after = V.sub(row[k + factor]!, here);
-      assert.ok(V.dot(before, after) > 0, String([factor, k, before, after]));
+      const before = AutoMovieGeometrySolidVector.sub(here, row[k - factor]!);
+      const after = AutoMovieGeometrySolidVector.sub(row[k + factor]!, here);
+      assert.ok(AutoMovieGeometrySolidVector.dot(before, after) > 0, String([factor, k, before, after]));
     }
     assert.equal(row[12 * factor]![2], 65);
   }
@@ -61,7 +61,7 @@ test("the pectoral transition ends between bearings on a half-step section", () 
   for (const factor of [1, 2]) {
     const { trunk, rows, joints, body, half } = createHumanTestShoulder(factor);
     const skin = tautHumanShoulder(readHumanShoulderWall(trunk)!, rows, joints, body, half)!;
-    const offset = rows.map((row) => row.map((p, k) => V.scale(V.add(p, row[(k + 1) % row.length]!), 0.5)));
+    const offset = rows.map((row) => row.map((p, k) => AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(p, row[(k + 1) % row.length]!), 0.5)));
     const drawn = seatHumanShoulder(offset, {
       ...skin, seam: () => 20, weight: () => 1, taut: (_, sign) => sign > 0 ? 65 : 0,
     }, [], joints, body, half);
@@ -98,11 +98,11 @@ test("moving a bearing across a falling support adds no axial peak or turned tri
     for (let j = i - 2; j <= i + 2; ++j) for (let c = 0; c < rows[j]!.length; ++c)
       for (const side of [-1, 1]) for (const step of [-1, 1]) {
         const n: number = rows[j]!.length;
-        const face = (grid: typeof rows): Point => V.cross(
-          V.sub(grid[j + step]![c]!, grid[j]![c]!),
-          V.sub(grid[j]![(c + side + n) % n]!, grid[j]![c]!),
+        const face = (grid: typeof rows): Point => AutoMovieGeometrySolidVector.cross(
+          AutoMovieGeometrySolidVector.sub(grid[j + step]![c]!, grid[j]![c]!),
+          AutoMovieGeometrySolidVector.sub(grid[j]![(c + side + n) % n]!, grid[j]![c]!),
         );
-        assert.ok(V.dot(face(shifted), face(drawn)) > 0, String([factor, j, c, step, side]));
+        assert.ok(AutoMovieGeometrySolidVector.dot(face(shifted), face(drawn)) > 0, String([factor, j, c, step, side]));
       }
   }
 });
@@ -140,7 +140,7 @@ test("the same physical twist keeps equal bearings continuous across a support t
       const turned = rows.map((row, j) => row.map(([, y], l): Point => {
         const turn: number = j < i ? 0 : j <= i + 1 ? 1 : 2;
         const angle: number = Math.PI * (l / factor + phase + turn) / 24;
-        return [120 - half * M.cos(angle), y, half * M.sin(angle)];
+        return [120 - half * AutoMovieGeometryMath.cos(angle), y, half * AutoMovieGeometryMath.sin(angle)];
       }));
       const drawn = seatHumanShoulder(turned, {
         ...skin, seam: () => 20, weight: () => 1, taut: ([, y]) => 65 + slope * (y - 120),
@@ -162,10 +162,10 @@ test("both shoulder diagonals retain their area reserve continuously across a re
   const i: number = 8;
   const k: number = 8;
   const point: Point = rows[i]![k]!;
-  const edge: Point = V.sub(rows[i]![k + 1]!, point);
+  const edge: Point = AutoMovieGeometrySolidVector.sub(rows[i]![k + 1]!, point);
   // At this lift the moved section edge is perpendicular to the
   // original. The two vertical edges give the same signed area ratio.
-  const limit: number = V.dot(edge, edge) / edge[2];
+  const limit: number = AutoMovieGeometrySolidVector.dot(edge, edge) / edge[2];
   for (const fraction of [0.9 - 1e-6, 0.9 + 1e-6, 1 - 1e-6, 1 + 1e-6]) {
     const peak: Point = [point[0], point[1], point[2] + fraction * limit];
     const draw = (source: typeof rows) => seatHumanShoulder(source, {
@@ -175,9 +175,9 @@ test("both shoulder diagonals retain their area reserve continuously across a re
     const kept: Point = drawn[i]![k]!;
     assert.ok(Math.abs(kept[2] - point[2] - Math.min(fraction, 0.9) * limit) < 1e-10);
     for (const j of [i - 1, i + 1]) for (const c of [k, k + 1]) {
-      const normal = (p: Point): Point => V.cross(V.sub(rows[j]![c]!, p), V.sub(rows[i]![k + 1]!, p));
+      const normal = (p: Point): Point => AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(rows[j]![c]!, p), AutoMovieGeometrySolidVector.sub(rows[i]![k + 1]!, p));
       const original: Point = normal(point);
-      const signed = (p: Point): number => V.dot(original, normal(p)) / V.dot(original, original);
+      const signed = (p: Point): number => AutoMovieGeometrySolidVector.dot(original, normal(p)) / AutoMovieGeometrySolidVector.dot(original, original);
       assert.equal(signed(peak) > 0, fraction < 1);
       assert.ok(signed(kept) >= 0.1 - 1e-12);
     }
@@ -275,7 +275,7 @@ test("both diagonals touching the oblique tape stay fixed under shoulder support
   for (let i = 1; i < rows.length; ++i) for (let k = 0; k < rows[i]!.length; ++k) {
     const l = (k + 1) % rows[i]!.length;
     const corners = [[i - 1, k], [i - 1, l], [i, k], [i, l]] as const;
-    const heights = corners.map(([j, c]) => V.dot(V.sub(rows[j]![c]!, point), normal));
+    const heights = corners.map(([j, c]) => AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(rows[j]![c]!, point), normal));
     if (Math.min(...heights) > 0 || Math.max(...heights) < 0) continue;
     ++crossings;
     for (const [j, c] of corners) assert.deepEqual(drawn[j]![c], rows[j]![c]);

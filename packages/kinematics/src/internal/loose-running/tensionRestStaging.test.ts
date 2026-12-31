@@ -1,9 +1,9 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryEnvironment,
-  AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryQuaternion as Quat,
-  AutoMovieGeometryTolerance as Tolerance,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryTolerance,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -68,7 +68,7 @@ function solveSnelsonTensegrity(
   const twist = Math.PI / 6;
   const ringPoint = (index: number, offset: number, y: number): IAutoMovieVector3 => {
     const phi = baseAngle + offset + (2 * Math.PI * index) / 3;
-    return { x: cx + radius * Math3.cos(phi), y, z: cz + radius * Math3.sin(phi) };
+    return { x: cx + radius * AutoMovieGeometryMath.cos(phi), y, z: cz + radius * AutoMovieGeometryMath.sin(phi) };
   };
   return {
     bottom: [ringPoint(0, 0, 0), ringPoint(1, 0, 0), ringPoint(2, 0, 0)],
@@ -186,11 +186,11 @@ describe("F21 author-level Kinematics tension rest staging", (): void => {
       const startCz = startRadius / 2;
       const initialBottom: IAutoMovieVector3[] = [0, 1, 2].map((k) => {
         const phi = baseAngle + (2 * Math.PI * k) / 3;
-        return { x: startCx + startRadius * Math3.cos(phi), y: 0, z: startCz + startRadius * Math3.sin(phi) };
+        return { x: startCx + startRadius * AutoMovieGeometryMath.cos(phi), y: 0, z: startCz + startRadius * AutoMovieGeometryMath.sin(phi) };
       });
       const rawTop: IAutoMovieVector3[] = [0, 1, 2].map((k) => {
         const phi = baseAngle + startTwist + (2 * Math.PI * k) / 3;
-        return { x: startCx + startRadius * Math3.cos(phi), y: startHeight, z: startCz + startRadius * Math3.sin(phi) };
+        return { x: startCx + startRadius * AutoMovieGeometryMath.cos(phi), y: startHeight, z: startCz + startRadius * AutoMovieGeometryMath.sin(phi) };
       });
       const initialTop: IAutoMovieVector3[] = [ZERO, ZERO, ZERO];
       const rodCords: IAutoMovieRigLooseCord[] = [];
@@ -371,20 +371,20 @@ describe("F21 author-level Kinematics tension rest staging", (): void => {
     // Starting perturbed layout must fail the 0.5% shortest-holding-length policy.
     const initialPassesAll = [0, 1, 2].every(
       (k) =>
-        Tolerance.withinPosition(settled.initialBottom[k]!, ref.bottom[k]!, shortestHolding) &&
-        Tolerance.withinPosition(settled.initialTop[k]!, ref.top[k]!, shortestHolding),
+        AutoMovieGeometryTolerance.withinPosition(settled.initialBottom[k]!, ref.bottom[k]!, shortestHolding) &&
+        AutoMovieGeometryTolerance.withinPosition(settled.initialTop[k]!, ref.top[k]!, shortestHolding),
     );
     assert.equal(initialPassesAll, false, "perturbed starting layout must start far outside 0.5% equilibrium");
 
     // Settled author-level staging must place every node within 0.5% of shortest holding length.
     for (let k = 0; k < 3; ++k) {
       assert.equal(
-        Tolerance.withinPosition(settled.bottom[k]!, ref.bottom[k]!, shortestHolding),
+        AutoMovieGeometryTolerance.withinPosition(settled.bottom[k]!, ref.bottom[k]!, shortestHolding),
         true,
         `bottom[${k}] exceeded 0.5% of shortest holding length ${shortestHolding}`,
       );
       assert.equal(
-        Tolerance.withinPosition(settled.top[k]!, ref.top[k]!, shortestHolding),
+        AutoMovieGeometryTolerance.withinPosition(settled.top[k]!, ref.top[k]!, shortestHolding),
         true,
         `top[${k}] exceeded 0.5% of shortest holding length ${shortestHolding}`,
       );
@@ -394,8 +394,8 @@ describe("F21 author-level Kinematics tension rest staging", (): void => {
     const tighter = runToy(0.85);
     const tighterMatchesOriginal = [0, 1, 2].every(
       (k) =>
-        Tolerance.withinPosition(tighter.bottom[k]!, ref.bottom[k]!, shortestHolding) &&
-        Tolerance.withinPosition(tighter.top[k]!, ref.top[k]!, shortestHolding),
+        AutoMovieGeometryTolerance.withinPosition(tighter.bottom[k]!, ref.bottom[k]!, shortestHolding) &&
+        AutoMovieGeometryTolerance.withinPosition(tighter.top[k]!, ref.top[k]!, shortestHolding),
     );
     assert.equal(tighterMatchesOriginal, false, "wrong rest-length control must diverge beyond 0.5%");
   });
@@ -532,7 +532,7 @@ describe("F21 author-level Kinematics tension rest staging", (): void => {
     assert.ok(Math.abs(uniform.ref.leftSupportPull - 5099) < 30, `expected T ~ 5099 N, got ${uniform.ref.leftSupportPull}`);
     for (let i = 0; i <= segments; ++i) {
       assert.equal(
-        Tolerance.withinPosition(uniform.spine[i]!, uniform.ref.nodes[i]!, minSegLen),
+        AutoMovieGeometryTolerance.withinPosition(uniform.spine[i]!, uniform.ref.nodes[i]!, minSegLen),
         true,
         `uniform bridge node[${i}] exceeded 0.5% of segment length ${minSegLen}`,
       );
@@ -543,13 +543,13 @@ describe("F21 author-level Kinematics tension rest staging", (): void => {
     const walked = runBridge(new Map([[6, 800], [13, 800]]));
     for (let i = 0; i <= segments; ++i) {
       assert.equal(
-        Tolerance.withinPosition(walked.spine[i]!, walked.ref.nodes[i]!, minSegLen),
+        AutoMovieGeometryTolerance.withinPosition(walked.spine[i]!, walked.ref.nodes[i]!, minSegLen),
         true,
         `two-walker bridge node[${i}] exceeded 0.5% of segment length ${minSegLen}`,
       );
     }
     assert.equal(
-      Tolerance.withinPosition(walked.spine[6]!, uniform.spine[6]!, minSegLen),
+      AutoMovieGeometryTolerance.withinPosition(walked.spine[6]!, uniform.spine[6]!, minSegLen),
       false,
       "two-walker loaded deck must diverge from unloaded deck",
     );
@@ -664,11 +664,11 @@ describe("F21 author-level Kinematics tension rest staging", (): void => {
     const startCz = startRadius / 2;
     const initialBottom: IAutoMovieVector3[] = [0, 1, 2].map((k) => {
       const phi = baseAngle + (2 * Math.PI * k) / 3;
-      return { x: startCx + startRadius * Math3.cos(phi), y: 0, z: startCz + startRadius * Math3.sin(phi) };
+      return { x: startCx + startRadius * AutoMovieGeometryMath.cos(phi), y: 0, z: startCz + startRadius * AutoMovieGeometryMath.sin(phi) };
     });
     const rawTop: IAutoMovieVector3[] = [0, 1, 2].map((k) => {
       const phi = baseAngle + startTwist + (2 * Math.PI * k) / 3;
-      return { x: startCx + startRadius * Math3.cos(phi), y: startHeight, z: startCz + startRadius * Math3.sin(phi) };
+      return { x: startCx + startRadius * AutoMovieGeometryMath.cos(phi), y: startHeight, z: startCz + startRadius * AutoMovieGeometryMath.sin(phi) };
     });
 
     const anchorRig: IAutoMovieRig = {
@@ -819,22 +819,22 @@ describe("F21 author-level Kinematics tension rest staging", (): void => {
         const piece = result.value.pieces.find(({ body }) => body === k + 1)!;
         const posBuf = new Float64Array(3);
         const rotBuf = new Float64Array(4);
-        Cubic.readStagedCurve(piece.place!, 0, "right", posBuf);
-        Cubic.readStagedCurve(piece.attitude!, 0, "right", rotBuf);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(piece.place!, 0, "right", posBuf);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(piece.attitude!, 0, "right", rotBuf);
         const qNorm = Math.hypot(rotBuf[0]!, rotBuf[1]!, rotBuf[2]!, rotBuf[3]!);
         const q: IAutoMovieQuaternion = { x: rotBuf[0]! / qNorm, y: rotBuf[1]! / qNorm, z: rotBuf[2]! / qNorm, w: rotBuf[3]! / qNorm };
-        const halfVec = Quat.rotateVector(q, { x: 0, y: halfRod, z: 0 });
+        const halfVec = AutoMovieGeometryQuaternion.rotateVector(q, { x: 0, y: halfRod, z: 0 });
         settledBottom.push({ x: posBuf[0]! - halfVec.x, y: posBuf[1]! - halfVec.y, z: posBuf[2]! - halfVec.z });
         settledTop[(k + 1) % 3] = { x: posBuf[0]! + halfVec.x, y: posBuf[1]! + halfVec.y, z: posBuf[2]! + halfVec.z };
       }
       for (let k = 0; k < 3; ++k) {
         assert.equal(
-          Tolerance.withinPosition(settledBottom[k]!, ref.bottom[k]!, shortestHolding),
+          AutoMovieGeometryTolerance.withinPosition(settledBottom[k]!, ref.bottom[k]!, shortestHolding),
           true,
           `free-rod bottom[${k}] exceeded 0.5% of shortest holding length ${shortestHolding}`,
         );
         assert.equal(
-          Tolerance.withinPosition(settledTop[k]!, ref.top[k]!, shortestHolding),
+          AutoMovieGeometryTolerance.withinPosition(settledTop[k]!, ref.top[k]!, shortestHolding),
           true,
           `free-rod top[${k}] exceeded 0.5% of shortest holding length ${shortestHolding}`,
         );

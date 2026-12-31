@@ -56,6 +56,52 @@ test("unchanged and changed poses share neighbours but start with independent fo
   assert.deepEqual(counts, counts.map((reads) => reads.map(() => reads[0])));
 });
 
+/**
+ * A strip of 8 free cells whose far end is raised, as a beam without load between its ends (Timoshenko, Strength of
+ * Materials I): with a clamp its middle stands at 5/16 of the rise, and where it turns freely at 1/2 of it.
+ *
+ * A clamp of `B / h`, half as stiff as the bend of half a cell, would turn by `3 rise h / (2 L²)` and raise the middle by a
+ * further 3/16 of that over the length `L = 8 h`.
+ */
+test.each([
+  { name: "a column held beside the edge clamps the strip", held: [0, 1, 9], ties: [], middle: 5 / 16 },
+  { name: "a column sewn beside the edge leaves it free to turn", held: [1, 9], ties: [[0, 1]], middle: 1 / 2 },
+])("$name", ({ held, ties, middle }): void => {
+  const [columns, rows, cell]: [number, number, number] = [10, 5, 0.01];
+  const length = 8 * cell;
+  const rise = length / 1000;
+  const spread = (column: number): number[] => Array.from({ length: rows }, (_, row) => columns * row + column);
+  const points = Array.from({ length: columns * rows }, (_, i) =>
+    ({ x: cell * (i % columns), y: cell * Math.floor(i / columns) }));
+  const indices = points.flatMap((_, i) => i % columns === columns - 1 || i >= columns * (rows - 1)
+    ? []
+    : [i, i + 1, i + columns + 1, i, i + columns + 1, i + columns]);
+  const sides = Uint32Array.from(indices.flatMap((p, k) => [p, indices[k - k % 3 + (k + 1) % 3]!]));
+  const rest = Float64Array.from(points.flatMap(({ x, y }) => [x, y, 0]));
+  const sheet = prepareCarriedSheet({
+    indices, flat: indices.map((p) => points[p]!), held: held.flatMap(spread),
+    ties: ties.flatMap(([a, b]) => spread(a!).map((point, row) => [point, spread(b!)[row]!] as const)),
+    // Stiff enough to settle in few steps, and still far softer than the threads over this rise.
+    fabric: { ...fabric, damping: 0, bending: fabric.warp * length * length / 100 },
+  }, rest, sides);
+  assert.deepEqual(sheet.errors, []);
+  const pose = rest.slice();
+  for (const point of spread(columns - 1)) pose[3 * point + 2] = rise;
+  const move = sheet.begin(pose.slice(), Array.from({ length: indices.length / 3 }, () => null));
+  let moved = Infinity;
+  for (let call = 0; call < 200 && moved > rise / 1e6; ++call) {
+    const before = pose.slice();
+    move(pose, []);
+    moved = pose.reduce((most, value, k) => Math.max(most, Math.abs(value - before[k]!)), 0);
+  }
+  assert.ok(moved <= rise / 1e6, String(moved));
+  const half = ((3 / 16) * (3 / 2)) / 8 / 2;
+  for (const point of spread(5)) {
+    const stands = pose[3 * point + 2]! / rise;
+    assert.ok(Math.abs(stands - middle) < half, `${stands} instead of ${middle}`);
+  }
+});
+
 test("rescaling a strip preserves its sheet work and recovery", () => {
   for (const count of [8, 16]) {
     const steps: number[] = [];

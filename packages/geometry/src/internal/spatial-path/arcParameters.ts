@@ -65,7 +65,7 @@ export function arcParameters(
     Math.ceil(Math.sqrt(bend / limit8)),
   );
   // An array has at most 2^32 - 1 entries.
-  if (!(uniformSteps < 0xffff_ffff)) return null;
+  if (uniformSteps >= 0xffff_ffff) return null;
   const slopeMag: number = vecNorm(s1x, s1y, s1z);
   if (uniformSteps <= 2 || slopeMag <= 1e-12 * bend) {
     return Array.from({ length: uniformSteps + 1 }, (_, i) => i / uniformSteps);

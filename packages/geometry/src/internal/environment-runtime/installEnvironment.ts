@@ -69,6 +69,7 @@ import { planLinkRoute } from "./planLinkRoute";
 import { poseModelPaths } from "./poseModelPaths";
 import { prepareLinkRouteGraph } from "./prepareLinkRouteGraph";
 import { prepareWaterQuery } from "./prepareWaterQuery";
+import type { prepareWaterWaves } from "./prepareWaterWaves";
 import { publishPoseLayout } from "./publishPoseLayout";
 import { readEnvironmentSource } from "./readEnvironmentSource";
 import type { readEnvironmentSpace } from "./readEnvironmentSpace";
@@ -90,6 +91,7 @@ export function installEnvironment(
   resolveSpace?: readEnvironmentSpace.Resolve,
   resolvePartUse?: environmentInput.ResolvePartUse,
   kinds?: ReadonlyMap<string, IEnvironmentKind<unknown>>,
+  prepareWaves?: prepareWaterWaves.Law,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerEnvironment {
   type Key = IAutoMovieCompilerEnvironment.IKey;
   type Told = IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">;
@@ -330,6 +332,19 @@ export function installEnvironment(
     const value: IEnvironmentState = sights.length > 0 ? { ...state, sights } : state;
     return errors.length ? { success: false, value, errors, ...heard } : { success: true, value, ...heard };
   }
+  /**
+   * The index of the solids of one layout. An edit finds the version before under the identity of the
+   * environment. A place has no identity, since poses that alternate would then replace each other.
+   */
+  const solids = registry.register<{ readonly asked: IAsked; readonly state: IEnvironmentState }, IPlace["solids"],
+    AutoMovieEnvironmentFindingKind>({
+    name: "environment.solids",
+    key: ({ asked }) => asked.key,
+    identity: ({ asked: { input } }) => JSON.stringify([input.source.id, input.scope]),
+    opaque: true,
+    execute: (_, { input: { state } }, before) =>
+      ({ success: true, value: collisionIndex.retained(() => state.collisions, before?.base()) }),
+  });
   const place = registry.register<IAsked, IPlace, AutoMovieEnvironmentFindingKind, IPlace | null>(
     {
       name: "environment.place",
@@ -339,7 +354,8 @@ export function installEnvironment(
       execute(context, key) {
         const laid = layout(context, key);
         if (laid.value === null) return unanswered(laid);
-        return { ...laid, value: preparePlace(laid.value, key.input.input) };
+        const indexed = solids(context, { input: { asked: key.input, state: laid.value } });
+        return { ...laid, value: preparePlace(laid.value, key.input.input, indexed.value ?? undefined) };
       },
     },
   );
@@ -389,7 +405,9 @@ export function installEnvironment(
       for (const entry of member.source.entries) {
         if (entry.type !== "connect") continue;
         for (const side of entry.content.fit ?? (["from", "to"] as const)) {
-          const fixture = pathValue(state.fixtures, [...prefix, ...entry.content[side]]);
+          // The layout has told of a missing end already.
+          const end = entry.content[side];
+          const fixture = end && pathValue(state.fixtures, [...prefix, ...end]);
           if (!fixture || !installed.has(fixture.id)) continue;
           const id: string = stationPathKey([state.layout.id, ...prefix, entry.id, side]);
           openingAt.set(id, fixture.id);
@@ -452,10 +470,8 @@ export function installEnvironment(
       const pose = input.postures?.get(id)?.sample.state;
       const values = Object.fromEntries(opening.controls.flatMap(({ name, writable, target, axisId }) => {
         if (!writable || !pose || !Object.hasOwn(pose, target)) return [];
-        const axis: number = axisId === undefined ? 0 :
-          opening.compiled.joints.find((joint) => joint.id === target)?.axes.findIndex(
-            (item) => item.channel === axisId,
-          ) ?? -1;
+        // A posture row lists the coordinates of a ball in the order of its product axes.
+        const axis: number = axisId === undefined ? 0 : ["x", "y", "twist"].indexOf(axisId);
         const value = pose[target]?.[axis];
         return value === undefined ? [] : [[name, value] as const];
       }));
@@ -519,7 +535,7 @@ export function installEnvironment(
     const graph: IAutoMovieEnvironmentRouteGraph = {
       portals,
       get links() {
-        return links ??= ends.size ? state.links.map((link) => {
+        links ??= ends.size ? state.links.map((link) => {
           const from = ends.get(link.from);
           const to = ends.get(link.to);
           if (!from && !to) return link;
@@ -529,6 +545,16 @@ export function installEnvironment(
           sections[last] = narrow(sections[last]!, to);
           return { ...link, sections };
         }) : state.links;
+        return links;
+
+
+
+
+
+
+
+
+
       },
     };
     let prepared: ReturnType<typeof prepareLinkRouteGraph> | undefined;
@@ -540,14 +566,21 @@ export function installEnvironment(
       get findings() {
         return errors.length || warnings.length ? copyPlainContent(findings) : findings;
       },
-      prepare: () => prepared ??= prepareLinkRouteGraph(graph),
+      prepare: () => {
+        prepared ??= prepareLinkRouteGraph(graph);
+        return prepared;
+      },
       isAvailable: (link: Link): boolean =>
         closed.get(link.connectorId) !== link.fixtureId &&
         link.sections[0]?.width !== 0 && link.sections.at(-1)?.width !== 0,
     };
   }
 
-  function preparePlace(state: IEnvironmentState, input: IEnvironmentInput): IPlace {
+  function preparePlace(
+    state: IEnvironmentState,
+    input: IEnvironmentInput,
+    solids: IPlace["solids"] = collisionIndex.retained(() => state.collisions),
+  ): IPlace {
     let preparedMoves: ReturnType<typeof mechanismMoves> | undefined;
     let targets: ReturnType<typeof environmentStates> | undefined;
     // The retained layout owns the index. Reverse seeks on posed snapshots use the original layout.
@@ -597,7 +630,10 @@ export function installEnvironment(
       | undefined;
     let preparedWater: ReturnType<typeof prepareWaterQuery> | null | undefined;
     let bound: ReturnType<typeof bindRoutes> | undefined;
-    const routes = (): ReturnType<typeof bindRoutes> => bound ??= bindRoutes(state, input);
+    const routes = (): ReturnType<typeof bindRoutes> => {
+      bound ??= bindRoutes(state, input);
+      return bound;
+    };
     let roomFacesReader: ReturnType<typeof prepareRoomFaces> | undefined;
     let groundsByEntry: Map<string, IEnvironmentState.IGround[]> | undefined;
     const grounds: Map<string, ReturnType<IPlace["groundOf"]>> = new Map();
@@ -640,7 +676,7 @@ export function installEnvironment(
       readRoomFaces: (spaceId) => (roomFacesReader ??= prepareRoomFaces(state))(spaceId),
       moves: bindMoves(() => stateTargets().select),
       prepareMoves: () => bindMoves(() => stateTargets().prepare()),
-      solids: collisionIndex.retained(() => state.collisions),
+      solids,
       spaceOf,
       patchesOf: (spaceId) => getPatchesBySpace().get(spaceId) ?? [],
       portalsOf: (spaceId) => getPortalsBySpace().get(spaceId) ?? [],
@@ -703,7 +739,7 @@ export function installEnvironment(
         if (preparedWater === undefined) {
           const waters = state.waters;
           preparedWater = waters?.length
-            ? prepareWaterQuery({ waters, regions: state.regions })
+            ? prepareWaterQuery({ waters, regions: state.regions, ...(prepareWaves && { prepareWaves }) })
             : null;
         }
         return preparedWater ?? undefined;
@@ -928,6 +964,8 @@ export function installEnvironment(
           resolveSite ??
           ((ref): IAutoMovieVector3 | null =>
             anchorOf([...ref.thing, ref.site])?.frame.position ?? null);
+        // One fault of a water is told once, however many links cross that water.
+        const wet = new Set<EnvironmentFault>();
         const planned = planLinkRoute(
           {
             graph,
@@ -936,13 +974,20 @@ export function installEnvironment(
             to,
             body,
             resolveSite: lookupSite,
-            fluidDepth: fluidDepth ?? ((section, link) => waterQueryOf()?.fluidDepth(section, link) ?? null),
+            fluidDepth: fluidDepth ?? ((section, link) =>
+              waterQueryOf()?.fluidDepth(section, link, 0, (fault) => { wet.add(fault); }) ?? null),
             ...(onLinkOpened ? { onLinkOpened } : {}),
           },
           prepare(),
         );
+        // A link whose depth stays unknown is refused by the plan itself.
+        const warnings: Told[] = Array.from(wet, (fault): Told =>
+          ({ ...environmentFinding("environment.route", fault), severity: "warning" }));
+        const told: Result<null> = { success: true, value: null, ...(warnings.length && { warnings }) };
         return beside<planLinkRoute.IRoute, Told | planLinkRoute.IError>(
-          resolved, beside<planLinkRoute.IRoute, Told | planLinkRoute.IError>(findings, planned),
+          resolved, beside<planLinkRoute.IRoute, Told | planLinkRoute.IError>(
+            findings, beside<planLinkRoute.IRoute, Told | planLinkRoute.IError>(told, planned),
+          ),
         );
       },
       route({ environment, at = 0, states = [], ...asked }) {
@@ -1113,7 +1158,6 @@ export function installEnvironment(
       if (current.value === null) return unanswered(current);
       const original = current.value.original ?? current.value;
       const selected = environmentAttempt("environment.pose", (tell) => {
-        if (!Number.isFinite(at)) throw new EnvironmentFault(["at"], "Expected a finite scene second.");
         return (prepared?.moves ?? original.moves)(states, at, tell, prepared?.paths);
       });
       const errors: Told[] = selected.success ? [] : [...selected.errors];
@@ -1381,8 +1425,10 @@ export function installEnvironment(
       for (const [i, part] of parts.entries()) {
         const read = reads[i]!;
         const drawn = read.value?.type === "solids" ? read.value.solids : [];
+        const anchored: boolean = anchoredParts.includes(part);
+        const surface = Object.hasOwn(surfaces, part) ? surfaces[part] ?? material : material;
         for (const [index, shape] of drawn.entries())
-          shapes.push(environmentShape(id, part, index, frame, shape, anchoredParts.includes(part), surfaces[part] ?? material, substances));
+          shapes.push(environmentShape(id, part, index, frame, shape, anchored, surface, substances));
       }
       const solids = result(shapes);
       if (!grounds.length) return solids;

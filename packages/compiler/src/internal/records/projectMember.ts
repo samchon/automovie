@@ -1,13 +1,16 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 
 import type { IFrame } from "./IFrame";
 import type { IInputEdge } from "./IInputEdge";
 import type { IRequest } from "./IRequest";
+import { cloneProjection } from "./cloneProjection";
 import { digestMember } from "./digestMember";
+import { digestSelection } from "./digestSelection";
 import type { IField } from "./inputs/IField";
 import type { IMember } from "./inputs/IMember";
 import type { ISelector } from "./inputs/ISelector";
 import { selectChild } from "./inputs/selectChild";
+import { pathKey } from "./pathKey";
 
 /** Give a declaration to a computation so that every field it reads is written down. */
 export function projectMember(
@@ -38,6 +41,7 @@ export function projectMember(
     selector: string | number | ISelector,
   ): object | undefined {
     check();
+    request.store.activeTrial?.debit("dependencies");
     // The caller can reuse a selector object, change its id or attach
     // request handles. Selection and all future reads use the same id.
     const step = typeof selector === "object" ? { id: selector.id } : selector;
@@ -71,8 +75,25 @@ export function projectMember(
     const projection = {
       get value(): unknown {
         check();
+        request.store.activeTrial?.debit("dependencies");
+        const readTrace = request.store.traces.at(-1);
+        const tracing = readTrace !== undefined && readTrace.depth === request.store.recordDepth;
+        let seenDigest: string | undefined;
+        if (tracing) {
+          if (next.length === 1 && field !== undefined) seenDigest = field.digest;
+          else {
+            request.digests ??= new WeakMap();
+            seenDigest = digestSelection(request, node, next, item);
+          }
+          if (frame.forest.admissions.size && frame.forest.admissions.has(root)) readTrace.complete = false;
+          readTrace.inputs.add(
+            `v|${collection.length}:${collection}|${node.id.length}:${node.id}|${pathKey(next)}|${seenDigest}`,
+          );
+        }
         if (frame.edges && inputKey !== undefined && frame.inputs.get(inputKey) !== "value") {
-          const read: IInputEdge = valueEdge(collection, node.id, next, root, frame.inner, field, item);
+          const read: IInputEdge = seenDigest === undefined
+            ? valueEdge(collection, node.id, next, root, frame.inner, field, item)
+            : edgeOf(next, "value", seenDigest, field);
           frame.inputs.set(inputKey, "value");
           // A value also proves presence. Reads in between keep their order.
           if (edge !== undefined && frame.edges.at(-1) === edge)
@@ -80,19 +101,9 @@ export function projectMember(
           else frame.edges.push(read);
           edge = undefined;
         }
-        const readTrace = request.store.traces[request.store.traces.length - 1];
-        if (readTrace !== undefined && readTrace.depth === request.store.recordDepth) {
-          const seenDigest: string =
-            next.length === 1 && field !== undefined
-              ? field.digest
-              : Plain.digestPlainContent(item);
-          if (frame.forest.admissions.size && frame.forest.admissions.has(root)) readTrace.complete = false;
-          readTrace.inputs.add(
-            `v|${collection.length}:${collection}|${node.id.length}:${node.id}|${pathKey(next)}|${seenDigest}`,
-          );
-        }
         if (item === null || typeof item !== "object") return item;
-        if (!node.immutable?.has(item)) return structuredClone(item);
+        if (!node.immutable?.has(item))
+          return request.store.activeTrial ? cloneProjection(request.store, item) : structuredClone(item);
         // A solver can select individual rows from a field. Borrow the snapshot's
         // existing index instead of walking every field to mark its descendants.
         // Keep direct projections across switches without searching all roots.
@@ -121,6 +132,7 @@ export function projectMember(
   const member = {
     get id(): string {
       check();
+      request.store.activeTrial?.debit("dependencies");
       // The projection can predate a nested trace that reads only its id.
       const trace = request.store.traces.at(-1);
       if (trace && trace.depth === request.store.recordDepth) {
@@ -133,6 +145,7 @@ export function projectMember(
     child,
     digest(): string {
       check();
+      request.store.activeTrial?.debit("dependencies");
       const seen: string = digestMember(node);
       if (frame.edges) {
         const inputKey: string = `${frame.inputScope}|m|${collection.length}:${collection}|${node.id}`;
@@ -177,7 +190,7 @@ function valueEdge(
     type: "input", collection, id, path, mode: "value", root, inner, field: token,
     get digest(): string {
       if (digest === undefined) {
-        digest = field?.digest ?? Plain.digestPlainContent(item);
+        digest = field?.digest ?? AutoMovieGeometryPlainContentOperations.digestPlainContent(item);
         field = undefined;
         item = undefined;
       }
@@ -186,21 +199,3 @@ function valueEdge(
   };
 }
 
-/** Unambiguous length-delimited typed key for an input read path at every depth. */
-function pathKey(path: IInputEdge["path"]): string {
-  if (path.length === 1) {
-    const step = path[0]!;
-    if (typeof step === "object") return `#${step.id.length}:${step.id}`;
-    if (typeof step === "number") return `n:${step}`;
-    return `s:${step.length}:${step}`;
-  }
-  let out: string = "";
-  for (let i: number = 0; i < path.length; ++i) {
-    const step = path[i]!;
-    if (i > 0) out += "/";
-    if (typeof step === "object") out += `#${step.id.length}:${step.id}`;
-    else if (typeof step === "number") out += `n:${step}`;
-    else out += `s:${step.length}:${step}`;
-  }
-  return out;
-}

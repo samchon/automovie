@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -47,16 +47,16 @@ export function measurePoseRate(
   const weights: readonly number[] = weighClipNeighbours(neighbours);
   const travel = native ? undefined : neighbours.reduce<IAutoMovieVector3>(
     (sum, { index: there, from }, order) => {
-      const moved: IAutoMovieVector3 = V.subtract(
+      const moved: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
         vectorAt(poses[there]!.root, 0),
         vectorAt(poses[from]!.root, 0),
       );
       // Over the seam the way goes on from the attitude that the pass has reached.
-      return V.addScaled(
+      return AutoMovieGeometryVector3.addScaled(
         sum,
         from === index
           ? moved
-          : Q.rotateVector(Q.multiply(turn(index), Q.inverse(turn(from))), moved),
+          : AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.multiply(turn(index), AutoMovieGeometryQuaternion.inverse(turn(from))), moved),
         weights[order]!,
       );
     },

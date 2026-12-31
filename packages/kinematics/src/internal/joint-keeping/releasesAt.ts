@@ -18,7 +18,7 @@ export function releasesAt(
   body: number,
   { start, end }: IAutoMovieMotionInterval,
 ): readonly AutoMovieResolvedNumbers<IAutoMovieStagingChangeRelease>[] {
-  if (!(start < end)) return [];
+  if (start >= end) return [];
   const { staging, schedule: { seconds } } = timed;
   const own = jointRows(timed).releases.get(body);
   if (!own) return [];

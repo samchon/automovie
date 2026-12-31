@@ -6,6 +6,7 @@ import { MODEL_FINISH_FIELD } from "../model-fields/MODEL_FINISH_FIELD";
 import { MODEL_PLACE } from "../model-fields/MODEL_PLACE";
 import { MODEL_SHAPE_FIELD } from "../model-fields/MODEL_SHAPE_FIELD";
 import { MODEL_SURFACE_FIELD } from "../model-fields/MODEL_SURFACE_FIELD";
+import { MODEL_YIELD_FIELD } from "../model-fields/MODEL_YIELD_FIELD";
 import { readModelField } from "../model-fields/readModelField";
 import { evaluatePartExpression } from "./evaluatePartExpression";
 import { setOwnProperty } from "./setOwnProperty";
@@ -62,13 +63,14 @@ export function bindPartPayload<T>(
     }
     const record: Readonly<Record<string, unknown>> = node as Readonly<Record<string, unknown>>;
     if (isExpressionObject(record)) {
+      scope.measures ??= new Map();
       return evaluatePartExpression(
         record as unknown as IAutoMovieModelDeclaration.IExpression<string>,
         values,
         units,
         path?.at(-2) === "repeat" && path.at(-1) === "count" ? "" :
           field?.number ?? undefined,
-        scope.measures ??= new Map(),
+        scope.measures,
       );
     }
     // Keep compiler references and raw mesh geometry buffers opaque.
@@ -108,9 +110,13 @@ export function bindPartPayload<T>(
 /** Shape and contact declarations share their units with the model reader. */
 const PART_FIELDS: IModelField.Fields = {
   shape: MODEL_SHAPE_FIELD,
+  accuracy: MODEL_YIELD_FIELD.types.sheet.accuracy,
   rows: { list: { fields: { sites: { entries: { list: MODEL_PLACE.metres } } } } },
   surface: MODEL_SURFACE_FIELD,
   xyz: { list: MODEL_PLACE.metres },
+  edgeRun: {
+    fields: { from: { list: MODEL_PLACE.metres }, to: { list: MODEL_PLACE.metres } },
+  },
   interval: { list: MODEL_PLACE.metres, fields: { fractions: { list: MODEL_PLACE.ratio } } },
   fit: {
     fields: { radius: MODEL_PLACE.metres, clearance: { list: MODEL_PLACE.metres } },
@@ -124,6 +130,7 @@ const PART_FIELDS: IModelField.Fields = {
   project: {
     fields: {
       normalOffset: MODEL_PLACE.metres,
+      fraction: MODEL_PLACE.ratio,
       offset: { list: MODEL_PLACE.metres },
       edge: MODEL_PLACE.ratio,
       at: MODEL_PLACE.ratio,

@@ -7,12 +7,12 @@ import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeHammock as Hammock } from "./AutoMovieArchetypeHammock";
+import { AutoMovieArchetypeHammock } from "./AutoMovieArchetypeHammock";
 
-const ref = Hammock.REFERENCE;
+const ref = AutoMovieArchetypeHammock.REFERENCE;
 
 test("stands the hammock between its posts and swings on hanger", () => {
-  const part = Hammock.part();
+  const part = AutoMovieArchetypeHammock.part();
   assertObjectPart(part, {
     kg: ref.mass,
     size: [ref.span + ref.postDiameter, ref.anchorHeight, ref.bedWidth],
@@ -23,9 +23,9 @@ test("stands the hammock between its posts and swings on hanger", () => {
 });
 
 test("swings the hammock bed about its anchor line and exposes load when laden", () => {
-  const laden = Hammock.part({ laden: ref.sag + 0.12 });
+  const laden = AutoMovieArchetypeHammock.part({ laden: ref.sag + 0.12 });
   assert.deepEqual(Object.keys(laden.controls ?? {}).sort(), ["hanger", "load"]);
-  readObjects({ hammock: Hammock.part() }, ({ site }) => {
+  readObjects({ hammock: AutoMovieArchetypeHammock.part() }, ({ site }) => {
     const restY: number = ref.barHeight - ref.sag + 0.5 * ref.bedThickness;
     const drop: number = ref.anchorHeight - restY;
     assertTriple(site("hammock", "top").at, [0, restY, 0], "bed at rest");
@@ -41,7 +41,7 @@ test("swings the hammock bed about its anchor line and exposes load when laden",
 test.each([[3.5, 2.1], [3.8, 2.1], [3.8, 2.3]] as const)(
   "joins both ends of a %d m frame to a %d m bed",
   (span, bedLength) => {
-    readPartPieces(Hammock.part({ span, bedLength }), (extent) => {
+    readPartPieces(AutoMovieArchetypeHammock.part({ span, bedLength }), (extent) => {
       for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
         const centre = (piece: string) => {
           const { low, high } = extent(side + piece).x;
@@ -56,7 +56,7 @@ test.each([[3.5, 2.1], [3.8, 2.1], [3.8, 2.3]] as const)(
 );
 
 test("the outer rope ends on the narrower spread while the bed swings to either stop", () => {
-  const bed = Hammock.part({ bedWidth: 1.4, swing: 18, build: { ropes: [-0.8, 0, 0.8] } });
+  const bed = AutoMovieArchetypeHammock.part({ bedWidth: 1.4, swing: 18, build: { ropes: [-0.8, 0, 0.8] } });
   readPartPieces(bed, (extent) => {
     for (const side of ["left", "right"]) {
       for (const [rope, centre] of [["Rope1", -0.28], ["Rope2", 0], ["Rope3", 0.28]] as const) {

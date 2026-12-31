@@ -1,6 +1,6 @@
 ---
 name: mission
-description: Defines Film’s responsibilities, dependencies and limits on computation.
+description: Defines Film's responsibilities, dependencies and limits on computation.
 ---
 
 # Film mission

@@ -15,7 +15,10 @@ export interface IHollowedMatter {
   readonly surfaces: readonly IHollowedMatter.ISurface[];
   /** Declared mouth openings cut into the enclosing ground or solid matter, each with one open loop. */
   readonly mouths: readonly IHollowedMatter.IMouth[];
-  /** Minimum rock/matter wall thickness measured between every nearby pair of hollowing regions. */
+  /**
+   * Least matter between every two hollowing regions, in declared order. The first read
+   * measures the pairs that no required minimum had to measure before.
+   */
   readonly separations: readonly IHollowedMatter.ISeparation[];
   /** Count of unexpected open boundary edges outside declared mouths (0 on valid hollowed solids). */
   readonly unexpectedOpenEdges: number;

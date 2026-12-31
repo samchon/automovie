@@ -3,7 +3,7 @@ import type { IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automo
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { AXES } from "./AXES";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { limbs } from "./limbs";
@@ -66,7 +66,7 @@ export namespace wayCase {
   export function comes({ person, ends, to, by }: IGoes): readonly IAutoMovieStagingStatement[] {
     const hips = onPart(person);
     const far = (length: number) => (by === "scene" ? length : limbs.leg(length, person));
-    return ([[AXES.left, to.x], [AXES.up, to.y], [AXES.ahead, to.z]] as const).map(([along, length]) => seen.moved(hips, STAGE_START.id, ends, { least: far(length - WITHIN), most: far(length + WITHIN) }, along));
+    return ([[AXES.left, to.x], [AXES.up, to.y], [AXES.ahead, to.z]] as const).map(([along, length]) => bodySeen.moved(hips, STAGE_START.id, ends, { least: far(length - WITHIN), most: far(length + WITHIN) }, along));
   }
 }
 

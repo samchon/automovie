@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
@@ -192,7 +192,7 @@ function bladeOf(
   thickness: Measure,
   curve: Measure,
 ): IObjectPart.IPiece["drawing"] {
-  const row = (side: 1 | -1): Sketch.ISection["outline"] =>
+  const row = (side: 1 | -1): AutoMovieArchetypeSketch.ISection["outline"] =>
     CURVE.map(([across, up]) => ({
       point: [
         scaled<string>(across, width),
@@ -200,10 +200,10 @@ function bladeOf(
       ],
       corner: true,
     }));
-  const outline: Sketch.ISection["outline"] = [...[...row(1)].reverse(), ...row(-1)];
-  return Sketch.loft<string>([
-    Sketch.section<string>(scaled<string>(-0.5, length), outline),
-    Sketch.section<string>(scaled<string>(0.5, length), outline),
+  const outline: AutoMovieArchetypeSketch.ISection["outline"] = [...[...row(1)].reverse(), ...row(-1)];
+  return AutoMovieArchetypeSketch.loft<string>([
+    AutoMovieArchetypeSketch.section<string>(scaled<string>(-0.5, length), outline),
+    AutoMovieArchetypeSketch.section<string>(scaled<string>(0.5, length), outline),
   ]);
 }
 

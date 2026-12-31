@@ -1,20 +1,23 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
 import { vectorAt } from "../frame-reading/vectorAt";
+import type { IFrameRates } from "../least-work/IFrameRates";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipKeys } from "./IClipKeys";
 import type { IClipLink } from "./IClipLink";
 import type { IClipTouch } from "./IClipTouch";
 import { constantClipTrack } from "./constantClipTrack";
 import { prepareMovingHold } from "./prepareMovingHold";
+import { orderClipLeaders } from "./orderClipLeaders";
 import { prepareStandingHold } from "./prepareStandingHold";
+import { prepareStandingRates } from "./prepareStandingRates";
 import type { readCarrierTravel } from "./readCarrierTravel";
 import { seeRigTouch } from "./seeRigTouch";
 
@@ -24,8 +27,9 @@ type Emit = (pose: Pose, seconds: number, radius?: Radius) => void;
 
 /**
  * Integrate a hold between adjacent samples. A translated rigid site
- * follows the root Hermite cubic exactly. A moving support also supplies
- * derivative bounds. Report a sampled estimate when neither is available.
+ * follows the root Hermite cubic exactly. A moving support supplies
+ * derivative bounds, and a jointed rig those of its cubics. Report a
+ * sampled estimate where nothing bounds the site.
  *
  * @reference [Simpson's rule](https://dlmf.nist.gov/3.5.ii) for integration through degree three.
  */
@@ -38,7 +42,7 @@ export function prepareHoldSamples(
   scale: number,
   uncertain?: (contact: number) => void,
   carrier?: ReturnType<typeof readCarrierTravel>,
-  leaders?: Parameters<typeof prepareStandingHold>[3],
+  leaders = orderClipLeaders(rig),
 ): (contact: number, index: number, a: Pose, b: Pose, emit: Emit, axes?: number) => void {
   let moving: ReturnType<typeof prepareMovingHold> | undefined;
   // Endpoint agreement cannot exclude a whole turn between the keys.
@@ -47,6 +51,7 @@ export function prepareHoldSamples(
     used && [rotation, size].some((track) =>
       track && track.interpolation !== "step" && !constantClipTrack(track)));
   let standing: ReturnType<typeof prepareStandingHold> | undefined;
+  let boundSite: ReturnType<typeof prepareStandingRates> | undefined;
   return (contact, index, a, b, emit, axes = 3) => {
     const touch = touches[contact]!;
     const { stands } = touch.entry;
@@ -60,10 +65,10 @@ export function prepareHoldSamples(
     const r = rates[index + 1]!;
     if (stands && rigid && !jump && left.root.every((v, i) => i < 3 || v === right.root[i]) &&
         l.turning.every((v) => v === 0) && r.turning.every((v) => v === 0) &&
-        left.values.every((v, i) => rig.coordinates[i]!.axis === null ||
+        left.values.every((v, i) => (rig.coordinates[i]!.link < 0 && !rig.couplings.length) ||
           (v === right.values[i] && l.values[i] === 0 && r.values[i] === 0))) {
-      const back = Q.inverse(stands.rotation);
-      const velocity = (v: Float64Array) => V.scale(Q.rotateVector(back, vectorAt(v, 0)), duration);
+      const back = AutoMovieGeometryQuaternion.inverse(stands.rotation);
+      const velocity = (v: Float64Array) => AutoMovieGeometryVector3.scale(AutoMovieGeometryQuaternion.rotateVector(back, vectorAt(v, 0)), duration);
       translated(a, b, velocity(carrier.read(start, 1)), velocity(carrier.read(end, -1)),
         duration, emit, axes, tolerance.distance, () => uncertain?.(contact));
       return;
@@ -72,35 +77,46 @@ export function prepareHoldSamples(
     const support = stands ? undefined : moving!(touch, start);
     const second = (u: number) => u === 1 ? end : start + u * duration;
     if (support && jump) b = support.at(end, true);
-    if (!support) uncertain?.(contact);
+    if (stands && !jump) boundSite ??= prepareStandingRates(rig, frames, { poses, rates }, leaders);
+    const site: IFrameRates | null = stands && !jump ? boundSite!(touch, index) : null;
+    const hasBound: boolean = support !== undefined || site !== null;
+    if (!hasBound) uncertain?.(contact);
     if (!support && jump) {
       // No continuous pose interpolation is valid through an articulated cut.
       emit(a, duration);
       return;
     }
-    const site = stands ? { ...touch, link: 0 } : undefined;
+    const swept = stands ? { ...touch, link: 0 } : undefined;
     const read = (u: number): Pose => {
-      if (site) {
+      if (swept) {
         standing ??= prepareStandingHold(rig, touches, { poses, rates }, leaders);
-        return seeRigTouch(site, frames[index]!, standing(touch.link, index, duration, u), scale);
+        return seeRigTouch(swept, frames[index]!, standing(touch.link, index, duration, u), scale);
       }
       return support!.at(second(u), false);
     };
     const bent = (p: Pose, middle: Pose, q: Pose) =>
-      V.distance(V.scale(V.add(p.position, q.position), 0.5), middle.position) > tolerance.distance / 2 ||
-      M.degrees(Q.angle(Q.prepareSlerp(p.rotation, q.rotation)(0.5), middle.rotation)) > tolerance.angle / 2;
+      AutoMovieGeometryVector3.distance(AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(p.position, q.position), 0.5), middle.position) > tolerance.distance / 2 ||
+      AutoMovieGeometryMath.degrees(AutoMovieGeometryQuaternion.angle(AutoMovieGeometryQuaternion.prepareSlerp(p.rotation, q.rotation)(0.5), middle.rotation)) > tolerance.angle / 2;
     // At fraction u the chord error is u(1-u) times the width times
     // the difference between the average velocities on the two sides.
     // One quarter of the tolerance leaves room for both Simpson's mean
     // and the omitted radial maximum, since distance is convex on a chord.
+    // A standing site has its rates instead: a chord over the part `w` of the gap misses by at most
+    // `w / 2` times the first or `w^2 / 8` times the second one.
     const bounded = (lo: number, hi: number, width: number): boolean => {
+      if (site) {
+        const chord = (rates: Float64Array): number =>
+          Math.min(((hi - lo) / 2) * rates[1]!, rates[2] === 0 ? 0 : ((hi - lo) * (hi - lo) / 8) * rates[2]!);
+        return chord(site.place) <= tolerance.distance / 4 &&
+          chord(site.turn) <= 2 * AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(Math.min(180, tolerance.angle)) / 8);
+      }
       if (!support) return false;
       const { piece, factor } = support;
       if (!piece || piece.end < end) return false;
       const bounds = piece.read(second(lo), second(hi));
       if (!bounds) return false;
       const spread = (axis: number) => bounds[axis]![1] - bounds[axis]![0];
-      return width * factor * M.hypot(spread(1), spread(2), spread(3)) <= tolerance.distance;
+      return width * factor * AutoMovieGeometryMath.hypot(spread(1), spread(2), spread(3)) <= tolerance.distance;
     };
     // Limit the work of a single ill-conditioned interval. Exhaustion is
     // reported, never interpreted as evidence that a path is flat.
@@ -108,9 +124,11 @@ export function prepareHoldSamples(
     const integrate = (lo: number, hi: number, p: Pose, mid: Pose, q: Pose): void => {
       const width = (hi - lo) * duration;
       const centre = (lo + hi) / 2;
-      const proved = bounded(lo, hi, width);
-      const curved = (!proved && !!support) || bent(p, mid, q);
-      if (curved || !support) {
+      // For a standing site share the two half-panel midpoints with the
+      // peak search. Its rate bound is the same on both halves.
+      const proved = site ? bounded(lo, centre, width / 2) : bounded(lo, hi, width);
+      const curved = (!proved && hasBound) || bent(p, mid, q);
+      if (curved || !hasBound || site) {
         if (remaining > 0 && second(centre) > second(lo) && second(centre) < second(hi)) {
           const first = read((lo + centre) / 2);
           const last = read((centre + hi) / 2);
@@ -118,6 +136,14 @@ export function prepareHoldSamples(
             --remaining;
             integrate(lo, centre, p, first, mid);
             integrate(centre, hi, mid, last, q);
+            return;
+          }
+          if (site) {
+            emit(first, width / 3);
+            emit(last, width / 3);
+            emit(p, width / 12);
+            emit(mid, width / 6);
+            emit(q, width / 12);
             return;
           }
           emit(first, 0);
@@ -140,13 +166,13 @@ function translated(
   const rows = new Float64Array(12);
   const extrema = new Set<number>();
   for (const [i, axis] of (["x", "y", "z"] as const).entries()) {
-    Cubic.writeCubicPiece(rows, 4 * i, 1, a.position[axis], left[axis], b.position[axis], right[axis]);
+    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(rows, 4 * i, 1, a.position[axis], left[axis], b.position[axis], right[axis]);
     if ((axis === "x" && !(axes & 1)) || (axis === "z" && !(axes & 2))) continue;
-    const { leastAt, greatestAt } = Cubic.cubicRange(rows, 4 * i, 0, 1);
+    const { leastAt, greatestAt } = AutoMovieGeometryCubicPieceOperations.cubicRange(rows, 4 * i, 0, 1);
     for (const t of [leastAt, greatestAt]) if (t > 0 && t < 1) extrema.add(t);
   }
   const site = (t: number): Pose => ({
-    position: V.create(Cubic.cubicValue(rows, 0, t), Cubic.cubicValue(rows, 4, t), Cubic.cubicValue(rows, 8, t)),
+    position: AutoMovieGeometryVector3.create(AutoMovieGeometryCubicPieceOperations.cubicValue(rows, 0, t), AutoMovieGeometryCubicPieceOperations.cubicValue(rows, 4, t), AutoMovieGeometryCubicPieceOperations.cubicValue(rows, 8, t)),
     rotation: a.rotation,
   });
   // In one dimension the coordinate extrema suffice. Otherwise the
@@ -184,9 +210,11 @@ function radialMaximum(
   const visit = (ax: number, az: number, bx: number, bz: number, cx: number, cz: number,
     dx: number, dz: number, error: number): void => {
     // Both endpoints are already witnesses.
-    const upper = Math.max(M.hypot(bx, bz), M.hypot(cx, cz));
+    const upper = Math.max(AutoMovieGeometryMath.hypot(bx, bz), AutoMovieGeometryMath.hypot(cx, cz));
     if (upper + error <= known + distance && error <= distance) return;
-    if (!remaining || error > distance || !(upper < Infinity)) {
+    // Control points past the largest number have no bound to split.
+    const canSplit: boolean = remaining > 0 && error <= distance && upper < Infinity;
+    if (!canSplit) {
       uncertain();
       return;
     }
@@ -203,7 +231,7 @@ function radialMaximum(
     const iz = (fz + gz) / 2;
     const mx = (hx + ix) / 2;
     const mz = (hz + iz) / 2;
-    known = Math.max(known, M.hypot(mx, mz));
+    known = Math.max(known, AutoMovieGeometryMath.hypot(mx, mz));
     visit(ax, az, ex, ez, hx, hz, mx, mz, error + unit);
     visit(mx, mz, ix, iz, gx, gz, dx, dz, error + unit);
   };

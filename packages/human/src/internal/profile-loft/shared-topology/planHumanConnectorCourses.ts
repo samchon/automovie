@@ -1,6 +1,7 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
+import type { IHumanJoinStrip } from "./IHumanJoinStrip";
 
 type Cell = readonly [number, number, number, number];
 
@@ -33,14 +34,24 @@ export function planHumanConnectorCourses(
   rails: ReadonlyMap<number, string>,
   partners: Int32Array | undefined,
   accuracyMm: number,
+  transitions?: ReadonlyMap<number, IHumanJoinStrip>,
 ): ICourses[] {
   const key = (a: number, b: number): number => Math.min(a, b) * count + Math.max(a, b);
   const edges: Map<number, number[]> = new Map();
   const plans: ICourses[] = [];
   const byEdge: Map<number, ICourses> = new Map();
   const reserved: Set<number> = new Set();
+  // A change of resolution owns the full ordered annulus, including
+  // the few quads where the original walk happened to advance both rims.
+  for (const [start, strip] of transitions ?? []) {
+    const end: number = start + strip.first.length + strip.second.length;
+    for (let face: number = start; face < end; ++face) reserved.add(face);
+  }
+  const reference: number = 1000 * HUMAN_SKIN_ACCURACY;
+  const transferable = (sites: readonly (readonly number[])[]): boolean =>
+    accuracyMm < reference || sites.every((line) => fitted.has(line));
   for (const { sites } of bands.values()) {
-    if (!sites.every((line) => fitted.has(line))) continue;
+    if (!transferable(sites)) continue;
     for (const line of sites)
       for (let j: number = 1; j < line.length; ++j)
         edges.set(key(line[j - 1]!, line[j]!), []);
@@ -50,14 +61,22 @@ export function planHumanConnectorCourses(
     for (let k: number = 0; k < 4; ++k)
       edges.get(key(cell[k]!, cell[(k + 1) % 4]!))?.push(face);
 
-  const reference = 1000 * HUMAN_SKIN_ACCURACY;
-  const depth = Math.max(2, Math.min(6, 2 + Math.ceil(Math.log2(reference / accuracyMm) / 2)));
-  const courses = 2 ** depth;
+  // Start from the complete reference grid, including its original
+  // non-dyadic stations. Each refinement bisects every previous span.
+  let error: number = reference;
+  let factor: number = 1;
+  while (factor < 16 && error > accuracyMm) {
+    factor *= 2;
+    error /= 4;
+  }
   for (const name of Array.from(bands.keys()).sort()) {
     const band = bands.get(name)!;
     const { sites } = band;
     const segments: number = sites[0]!.length - 1;
-    if (segments < 1 || !sites.every((line) => fitted.has(line) && line.length === segments + 1)) continue;
+    if (segments < 1 || !transferable(sites) || !sites.every((line) => line.length === segments + 1)) continue;
+    const base: number = sites.every((line) => fitted.has(line)) ? Math.ceil(4 / segments) : 1;
+    const intervals: number = segments * base * factor;
+    if (intervals === segments) continue;
     const faces: number[] = [];
     const strip: Set<number> = new Set();
     for (const ids of sites) {
@@ -77,19 +96,19 @@ export function planHumanConnectorCourses(
         const left = edges.get(key(a[j - 1]!, a[j]!))!;
         const right = edges.get(key(b[j - 1]!, b[j]!))!;
         const face: number | undefined = left.find((f) => right.includes(f));
-        if (face !== undefined && !reserved.has(face)) faces.push(face);
+        if (face === undefined || reserved.has(face)) continue;
+        const cell: Cell = cells.get(face)!;
+        const at: number = cell.indexOf(a[j - 1]!);
+        if (at >= 0 && cell[(at + 2) % 4] === b[j]) faces.push(face);
       }
     }
     if (new Set(faces).size !== segments * sites.length) continue;
     for (const face of faces) reserved.add(face);
-    // Match the six dyadic levels used for the patch bounds. The
-    // original courses remain exact multiples of the refined spacing.
-    const intervals: number = segments * Math.ceil(courses / segments);
     const plan: ICourses = { band, faces, intervals };
     plans.push(plan);
     for (const e of strip) byEdge.set(e, plan);
   }
-  if (!partners) return plans.filter(({ intervals, band }) => intervals + 1 > band.sites[0]!.length);
+  if (!partners) return plans;
   const paired: ICourses[] = [];
   for (const plan of plans) {
     const { band } = plan;

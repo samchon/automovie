@@ -7,7 +7,7 @@ import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartD
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeShield } from "./AutoMovieArchetypeShield";
 
@@ -74,11 +74,11 @@ for (const kind of KINDS)
 test("declares pure part variants", () => {
   const session: AutoMovieCompiler = new AutoMovieCompiler();
   const changes = (root: IAutoMoviePartUse): boolean =>
-    requireArchetypeFixture(session.update(A.model("shield-part", root)));
+    requireArchetypeFixture(session.update(AutoMovieArchetypePart.model("shield-part", root)));
   const make = (params?: AutoMovieArchetypeShield.IPartParams): IAutoMoviePartUse =>
-    A.use(AutoMovieArchetypeShield.part(params));
+    AutoMovieArchetypePart.use(AutoMovieArchetypeShield.part(params));
   try {
-    requireArchetypeFixture(session.add(A.model("shield-part", make())));
+    requireArchetypeFixture(session.add(AutoMovieArchetypePart.model("shield-part", make())));
     assert.equal(changes(make()), false);
     for (const next of [
       () => make({ kind: "buckler", edge: "plain" }),

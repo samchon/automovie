@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { readHumanJoint } from "../profile-loft/readHumanJoint";
@@ -21,9 +21,9 @@ function between(
   );
   const normal: AutoMovieVector3Tuple = level
     ? [0, 1, 0]
-    : V.unit(V.sub(to!, from!))!;
+    : AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(to!, from!))!;
   const planeAt = (share: number): IHumanMeasurePlane => ({
-    point: V.combine([
+    point: AutoMovieGeometrySolidVector.combine([
       [1 - share, from!],
       [share, to!],
     ]),
@@ -53,8 +53,8 @@ export const HUMAN_MEASURE_RANGES = {
     const [shoulder, elbow, wrist]: readonly AutoMovieVector3Tuple[] = ["UpperArm", "LowerArm", "Hand"].map((
       name,
     ) => readHumanJoint(stance.joints, (stance.side ?? "left") + name));
-    const [upper, lower]: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [V.sub(elbow!, shoulder!), V.sub(wrist!, elbow!)];
-    const bend: number = reach * V.norm(V.cross(V.unit(upper)!, V.unit(lower)!)) / V.norm(lower);
+    const [upper, lower]: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [AutoMovieGeometrySolidVector.sub(elbow!, shoulder!), AutoMovieGeometrySolidVector.sub(wrist!, elbow!)];
+    const bend: number = reach * AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.unit(upper)!, AutoMovieGeometrySolidVector.unit(lower)!)) / AutoMovieGeometrySolidVector.norm(lower);
     return { between: between(stance, ["LowerArm", "Hand"], [Math.max(0.05, bend), 0.5], false), read: "girth", at: "greatest" };
   },
   /** The greatest level breadth of the heel behind and under the ankle bones (ANSUR II #60). */

@@ -20,5 +20,7 @@ export function formationClipPosition(
   radius: number = 0,
 ): number {
   const raw: number = phase + cadence.advance + radius * cadence.turn;
-  return raw - Math.floor(raw);
+  const share: number = raw - Math.floor(raw);
+  // A position just below a whole cycle can round to the start of the next one.
+  return share === 1 ? 0 : share;
 }

@@ -1,4 +1,4 @@
-import { createRowRig as build } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieRig } from "@automovie/interface";
 
 /**
@@ -12,5 +12,5 @@ export function createRowRig(
   hinges: readonly string[],
   limits: { readonly speed?: number; readonly acceleration?: number } = {},
 ): IAutoMovieRig {
-  return build(id, hinges, limits);
+  return testInputs.createRowRig(id, hinges, limits);
 }

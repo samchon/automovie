@@ -28,7 +28,7 @@ export function brakeCurve(props: {
   readonly range?: readonly [least: number, most: number];
 }): IAutoMovieStagedCurve | null {
   const { curve, second, until, range } = props;
-  if (!(until > second)) return null;
+  if (until <= second) return null;
   const { kind, width } = curve;
   // Synchronous non-reentrant scratch buffers avoid transient Float64Array allocations per call.
   const values: Float64Array = SCRATCH_VALUES[width] ?? new Float64Array(width);
@@ -55,7 +55,7 @@ export function brakeCurve(props: {
     room,
     sharpest > 0 ? speed / sharpest : props.soon - second,
   );
-  if (!(second + lasting > second)) return null;
+  if (second + lasting <= second) return null;
   const coefficients: Float64Array = new Float64Array(4 * width);
   for (let c: number = 0; c < width; ++c)
     AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 4 * c, lasting, from[c]!, rates[c]!, from[c]! + (rates[c]! * lasting) / 2, 0);

@@ -43,7 +43,8 @@ export function relaxAcyclicMoments(
       const to: number = edge.to;
       const current: number = candidate[to]!;
       const second: number = base + edge.least;
-      if (!Number.isFinite(second)) return false;
+      // A moment without a floor and an overflowing sum both read as an infinity.
+      if (Math.abs(second) === Infinity) return false;
       if (second === 0 && current === 0 && !Object.is(second, current))
         return false;
       if (second > current) {
@@ -61,12 +62,12 @@ export function relaxAcyclicMoments(
   // Verify every edge holds strictly on the finished candidate before committing.
   for (let from: number = 0; from < count; ++from) {
     const base: number = candidate[from]!;
-    if (!Number.isFinite(base)) return false;
+    if (Math.abs(base) === Infinity) return false;
     const out: readonly IMomentEdge[] = leaving[from]!;
     for (let i: number = 0; i < out.length; ++i) {
       const edge: IMomentEdge = out[i]!;
       const bound: number = base + edge.least;
-      if (!Number.isFinite(bound) || bound > candidate[edge.to]!) return false;
+      if (Math.abs(bound) === Infinity || bound > candidate[edge.to]!) return false;
     }
   }
   early.set(candidate);

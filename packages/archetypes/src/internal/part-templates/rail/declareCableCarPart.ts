@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeCableCar as CableCar } from "../../../models/vehicles/rail/AutoMovieArchetypeCableCar";
+import { AutoMovieArchetypeCableCar } from "../../../models/vehicles/rail/AutoMovieArchetypeCableCar";
 import { CABLE_CAR_ENDS } from "../../cable-car/CABLE_CAR_ENDS";
 import { sidesAlike } from "../../contact-surfaces/sidesAlike";
 import { product } from "../mechanism/product";
@@ -30,10 +30,10 @@ const BOARD: number = 0.015;
  * Declare a cabin that swings along the cable on the hanger under its grip, with two benches that
  * face each other and a door of two leaves on its `+X` side.
  */
-export function declareCableCarPart(params: CableCar.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareCableCarPart(params: AutoMovieArchetypeCableCar.IPartParams = {}): IAutoMoviePartAssembly {
   const { build, drawings, ...stated } = params;
-  const { swing, grip } = { ...CableCar.BUILD, ...build };
-  const size = sized<CableCar.Dimension>(CableCar.REFERENCE, stated);
+  const { swing, grip } = { ...AutoMovieArchetypeCableCar.BUILD, ...build };
+  const size = sized<AutoMovieArchetypeCableCar.Dimension>(AutoMovieArchetypeCableCar.REFERENCE, stated);
   const { hangerDiameter, cabinLength, cabinWidth, wall, sill, doorWidth, seatHeight } = size;
   const { seatDepth } = size;
   const roof: PartMeasure = times(-1, size.hangerLength);

@@ -47,8 +47,8 @@ export function preparePhysicalShapeSurface(
       let bestFrom: IAutoMovieVector3 | undefined;
       let bestAlong: IAutoMovieVector3 | undefined;
       for (const item of spans) {
-        const { from: origin, along, grid } = item.frame(from, inward);
-        let hit: IPhysicalShapeRaySpan | undefined = item.span(origin, along, 0, false, grid);
+        const { from: origin, along, line } = item.frame(from, inward);
+        let hit: IPhysicalShapeRaySpan | undefined = item.span(origin, along, 0, false, line);
         if (!hit || hit.enter > 0) continue;
         if (winner && best) {
           // An outward hit is farther when its inward entry is earlier.
@@ -75,10 +75,19 @@ export function preparePhysicalShapeSurface(
         ? rayCrossing(from, inward, best.entry, Infinity, true)
         : { distance: Math.max(0, -best.enter), point: addScaled(from, inward, best.enter) };
       if (!crossing) return undefined;
+      const { shape, rotation } = winner;
+      const span: IPhysicalShapeRaySpan = best;
+      let normal: IAutoMovieVector3 | undefined;
+      // A reader of the distance alone places no point and turns no normal.
       return {
-        shape: winner.shape,
-        ...crossing,
-        normal: rotateVector(winner.rotation, best.normal),
+        shape,
+        distance: crossing.distance,
+        get point(): IAutoMovieVector3 {
+          return crossing.point;
+        },
+        get normal(): IAutoMovieVector3 {
+          return (normal ??= rotateVector(rotation, span.normal));
+        },
       };
     },
   };

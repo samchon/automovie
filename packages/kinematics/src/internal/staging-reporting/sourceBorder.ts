@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieRigJointBall,
@@ -38,7 +38,7 @@ export function sourceBorder(
   const body: IAutoMovieStagedBody = motion.bodies[number]!;
   const swing: readonly [number, number] = [first, first + 1];
   const shareAt = (x: number, y: number): number => {
-    const { angle, most } = Room.borderAround(ball, x, y, 0)!;
+    const { angle, most } = AutoMovieGeometryRigRoomOperations.borderAround(ball, x, y, 0)!;
     return angle.most / (most.least + allowance);
   };
   return {

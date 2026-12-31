@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
@@ -18,14 +18,14 @@ import { isInForce } from "./isInForce";
 export function admitManner(
   reading: IReading,
   entry: IReadingEntry,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   what: string,
   manners: readonly IReadingEntry[],
 ): IReadingEntry | null {
   const [manner] = manners;
   if (manner === undefined) return null;
   if (manners.length > 1) {
-    Reading.addFinding(reading.report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(reading.report, {
       told: true,
       kind: "ambiguous",
       segments,
@@ -67,13 +67,21 @@ admitManner.confirm = function confirm(
   }
 };
 
+/** Tell what stays open for an occurrence that is left out, because no bounds will ever confirm it. */
+admitManner.leave = function leave(reading: IReading, entry: IReadingEntry): void {
+  const candidates: ReadonlySet<IReadingEntry> | undefined = reading.pendingManners?.get(entry);
+  if (candidates === undefined) return;
+  reading.pendingManners!.delete(entry);
+  for (const manner of candidates) reportTime(reading, entry, manner, null);
+};
+
 function reportTime(
   reading: IReading,
   entry: IReadingEntry,
   manner: IReadingEntry,
   confirmed: boolean | null,
 ): void {
-  Reading.addFinding(reading.report, {
+  AutoMovieGeometryRigReadingOperations.addFinding(reading.report, {
     warning: confirmed === true,
     told: !confirmed,
     kind: confirmed === false ? "conflict" : "ambiguous",

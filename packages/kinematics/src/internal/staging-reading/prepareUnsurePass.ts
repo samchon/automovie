@@ -16,7 +16,8 @@ export function prepareUnsurePass(
       if (!child) at.next.set(id, (child = { next: new Map() }));
       at = child;
     }
-    let prefix: IPass = at.passes ??= { next: new Map() };
+    at.passes ??= { next: new Map() };
+    let prefix: IPass = at.passes;
     for (const pass of address.passes) {
       let child = prefix.next.get(pass);
       if (!child) prefix.next.set(pass, (child = { next: new Map() }));

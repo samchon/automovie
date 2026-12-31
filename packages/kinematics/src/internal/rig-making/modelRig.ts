@@ -20,6 +20,7 @@ import { layStated } from "./layStated";
 import { limpHolds } from "./limpHolds";
 import { linkParts } from "./linkParts";
 import { modelCords } from "./modelCords";
+import { modelLeaves } from "./modelLeaves";
 import { modelLinks } from "./modelLinks";
 import { modelLosses } from "./modelLosses";
 import { modelMaterials } from "./modelMaterials";
@@ -49,7 +50,7 @@ export function modelRig(
     whole,
     coupledJoints(whole),
   );
-  const report: IRigFinding[] = [...assumedBorders(tree.joints)];
+  const report: IRigFinding[] = [];
   const contacts: readonly IAutoMovieRigSite[] = modelSites(
     whole,
     tree,
@@ -76,8 +77,10 @@ export function modelRig(
   );
   // From here on a link has only the parts that are rigid with it.
   const source: IModelSource = withoutParts(whole, tree, limp);
-  const bare: readonly IAutoMovieRigLink[] = AutoMoviePhysicsFluidDrag.normalizeLinks(
-    {
+  const bare: readonly IAutoMovieRigLink[] = modelLeaves(
+    source,
+    tree,
+    AutoMoviePhysicsFluidDrag.normalizeLinks({
       drag: source.drag,
       report: (finding) => report.push(finding),
       links: modelLinks(
@@ -86,7 +89,8 @@ export function modelRig(
         source === whole ? riding : linkParts(source, tree),
       ),
       frames: tree.frames,
-    },
+    }),
+    report,
   );
   report.push(...limpHolds(whole, limp), ...modelLosses(whole, bare));
   const wheels = modelWheels(source, tree, bare, report);
@@ -116,6 +120,8 @@ export function modelRig(
       report,
     ),
   );
+  // The declaration can state a range that the joint itself has not.
+  report.push(...assumedBorders(rig.joints ?? []));
   // A contact sharing its name with a link receives its own site id.
   const placed: IAutoMovieStagingResult<IMadeRig, IMadeRig> = placeEnds(rig.restPairs ? {
     ...rig,

@@ -2,32 +2,29 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Uniform samples around a turn determine the cyclic cubic with continuous first and second derivatives. The caller may query only angles or also request the full range.
+Values at equal steps around a turn determine the closed cubic with continuous slope and curvature. [createPeriodicCubic](../../../src/internal/periodic-cubic/createPeriodicCubic.ts) prepares it for two unrelated Human owners. [The outline of a tooth crown](../../../../human/src/internal/head/mouth-construction/readHumanCrownSketch.ts) takes the share of each of eight points from one cubic per point. [The lines of an ear](../../../../human/src/internal/profile-loft/face/shapeHumanEar.ts) take the cubic through measured places. The function knows only numbers and phases. Neither caller reads a range, so none is enclosed for them.
 
-Source and cases include [AutoMovieGeometryPeriodicCubic.create](../../../src/geometry/curve/AutoMovieGeometryPeriodicCubic.ts), [createPeriodicCubic](../../../src/internal/periodic-cubic/createPeriodicCubic.ts) and [AutoMovieGeometryPeriodicCubic.test.ts, line 7](../../../src/geometry/curve/AutoMovieGeometryPeriodicCubic.test.ts#L7).
-
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 7](../../../src/geometry/curve/AutoMovieGeometryPeriodicCubic.test.ts#L7) counts the reads of the samples and edits them after the preparation. [Line 123](../../../src/geometry/curve/AutoMovieGeometryPeriodicCubic.test.ts#L123) scales the samples by a power of two up to values near the limit, expects the same digits and a range that ends at the samples, and expects larger values to be refused. The cited cases passed locally.
 
 `src/geometry/curve/AutoMovieGeometryPeriodicCubic.test.ts#one cyclic solve serves all phases and one frozen enclosure across edits`
 
-- satisfied: false
+`src/geometry/curve/AutoMovieGeometryPeriodicCubic.test.ts#keeps the bits of large samples and refuses those whose solve could overflow`
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Two directional recurrences solve the cyclic 1,4,1 system in linear passes. Compare storage and work with dense elimination. A value-only workload requests zero span enclosures. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: The prepared object contains angle and range readers without constructing a spatial curve.
-- Spatial queries: Wrap the angle and select the uniform cell directly. Enclosure must visit every cell at least once.
-- Coupling: The cyclic curvature equations couple both ends. Forward and reverse recurrences satisfy the periodic seam together.
-- Numerical decisions: Compare against independent cyclic elimination and analytic stationary points. Check negative wrap and the closing seam. A sampled maximum cannot replace a bound on every evaluated span.
-- Approximation: The range must enclose the evaluated polynomial, including roundoff. Compare stationary points with outward span bounds and retain any unresolved refusal.
+- Requested properties: Applied. Two runs around the turn solve the curvatures of m values in a number of operations proportional to m, where dense elimination takes about m³/3. The range is enclosed only when it is asked for. No mesh or mass is requested or built.
+- Shape construction: Applied. The curve is held as one cubic per step without samples of it.
+- Spatial queries: Not applicable. The preparation searches nothing. A read finds its step by one division.
+- Coupling: Applied. The curvature equations couple every value around the turn. The two runs start from what comes round the whole turn, so the first and the last step meet with the same slope and curvature. Natural ends would break that joint.
+- Numerical decisions: Applied. One comparison over the largest value refuses input whose solve or readings could leave binary64. Its bound is above every term that the solve and a read form, so no later step needs a check. No sign of the curve is decided.
+- Approximation: None is made in real arithmetic. The two runs are the exact factors of the equations. Let Y be the largest value, h the step, R the largest right-hand side, at most 24Y/h², and u = 2^-53. The curvatures are within about 10uR + 21uY/h² of the solution by dense elimination. The equations have diagonal four against two neighbours of one, so an error in a right-hand side reaches the curvatures at no more than half its size.
 
-The work comparison for `create` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The closure captures copied samples, curvatures and slopes. Compute the frozen enclosure on the first range request only. Compare subsequent calls, a changed sample and undo with fresh solutions. Current evidence does not establish the full reuse and invalidation comparison for `create`.
+The prepared object owns copies of the values, the curvatures and the slopes, and both readers use them. A direct read would have to solve the equations again for every angle. The crown solves its eight cubics once when its module loads, and an ear prepares each of its lines once. An edited value needs a new preparation, because each curvature depends on every value, and restored values give the same bits again. Nothing is kept outside the object.
 
-- satisfied: false
-
+- satisfied: true

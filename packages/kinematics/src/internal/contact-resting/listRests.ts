@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedStaging,
@@ -30,7 +30,7 @@ export function listRests(
         return [];
       let count = 0;
       let kept = 0;
-      const values: Float64Array = Float64Array.from(Reading.DIRECTION_NAMES, (
+      const values: Float64Array = Float64Array.from(AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES, (
         name,
       ) => {
         if (statement.hold?.[name]?.type !== "rested") return 0;

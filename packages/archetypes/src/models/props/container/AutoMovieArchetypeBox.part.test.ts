@@ -5,12 +5,12 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as Part } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeBox as Box } from "./AutoMovieArchetypeBox";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBox } from "./AutoMovieArchetypeBox";
 
 test("folds each flap of the shut carton out over its own wall", () => {
-  assertObjectPart(Box.part(), { kg: 0.6, size: [0.43, 0.33, 0.36] });
-  readObjects({ box: Box.part() }, ({ site }) => {
+  assertObjectPart(AutoMovieArchetypeBox.part(), { kg: 0.6, size: [0.43, 0.33, 0.36] });
+  readObjects({ box: AutoMovieArchetypeBox.part() }, ({ site }) => {
     // Shut, the front and back flaps meet on the two side flaps; open, they hang outside.
     for (const [flap, shut, open] of [
       ["frontFlap", [0, 0.328, 0], [0, 0.324, 0.36]],
@@ -27,7 +27,7 @@ test("folds each flap of the shut carton out over its own wall", () => {
 });
 
 test("carries a carton by its bars or by another handle", () => {
-  const strap: IAutoMoviePartLeaf = Part.leaf({
+  const strap: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 0.2, height: 0.004, depth: 0.04 },
       material: "fabric",
@@ -38,9 +38,9 @@ test("carries a carton by its bars or by another handle", () => {
       grip: { frame: { xyz: [0, 0.002, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
     },
   });
-  assertObjectPart(Box.part({ sideHandles: true, kg: 0.9 }), { kg: 0.9 });
+  assertObjectPart(AutoMovieArchetypeBox.part({ sideHandles: true, kg: 0.9 }), { kg: 0.9 });
   readObjects(
-    { bars: Box.part({ sideHandles: true }), straps: Box.part({ sideHandles: true, leftHandle: strap }) },
+    { bars: AutoMovieArchetypeBox.part({ sideHandles: true }), straps: AutoMovieArchetypeBox.part({ sideHandles: true, leftHandle: strap }) },
     ({ site }) => {
       assertTriple(site("bars", "leftGrip").at, [0.215 + 0.065, 0.165, 0], "left bar");
       assertTriple(site("bars", "rightGrip").at, [-0.215 - 0.065, 0.165, 0], "right bar");
@@ -52,12 +52,12 @@ test("carries a carton by its bars or by another handle", () => {
 
 test("weighs another carton by its board and refuses one without room", () => {
   const own = { width: 0.3, height: 0.2, depth: 0.2, board: 0.005, minorReach: 0.08 } as const;
-  readObjects({ box: Box.part(own) }, ({ weigh }) => {
+  readObjects({ box: AutoMovieArchetypeBox.part(own) }, ({ weigh }) => {
     // Cardboard of 700 kg/m3: the floor, four walls, two flaps of 10 cm and two of 8 cm.
     const walls: number = 0.3 * 0.2 * 0.19 - 0.29 * 0.19 * 0.185;
     const flaps: number = 0.005 * (2 * 0.3 * 0.1 + 2 * 0.2 * 0.08);
     const { mass } = weigh("box");
     assert.ok(Math.abs(mass - 700 * (walls + flaps)) <= 1e-6, `${mass} kg`);
   });
-  assert.throws(() => readObjects({ box: Box.part({ ...own, board: 0.16 }) }, ({ weigh }) => weigh("box")));
+  assert.throws(() => readObjects({ box: AutoMovieArchetypeBox.part({ ...own, board: 0.16 }) }, ({ weigh }) => weigh("box")));
 });

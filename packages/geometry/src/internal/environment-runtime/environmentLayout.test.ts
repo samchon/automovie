@@ -23,6 +23,7 @@ import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { digestTestContent } from "../test/model/digestTestContent";
 import { saloonSpace } from "../test/part-model/saloonSpace";
+import { createWaveLaw } from "../test/water/createWaveLaw";
 import { plantingPoints } from "./plantingPoints";
 import { environmentFrame } from "./environmentFrame";
 import { environmentFinding } from "./environmentFinding";
@@ -1790,20 +1791,27 @@ test("checks open connected region water levels without preparing wave spectra",
   assert.equal(state.waters?.length, 2);
   // Water level mismatch across open connected regions is reported without eagerly preparing wave spectra.
   assert.ok(faults.some((f) => f.message.includes("water levels differing by 0.5 m")), JSON.stringify(faults.map((f) => f.message)));
-  assert.equal(
-    faults.some((f) => f.message.includes("wave field cannot be prepared")),
-    false,
-    JSON.stringify(faults.map((f) => f.message)),
-  );
-  // Preparing water queries on demand prepares each water body once and reports the invalid wave field.
+  const ofWaves = (told: readonly EnvironmentFault[]) =>
+    told.filter(({ segments }) => segments.at(-1) === "waves").map(({ segments, message }) => [segments, message]);
+  assert.deepEqual(ofWaves(faults), []);
+  // The query compares the levels at once, and asks for the waves of a water when that is read.
   let wavePreps: number = 0;
   const waterQuery = AutoMovieGeometryEnvironment.prepareWaterQuery({
     waters: state.waters!,
     regions: state.regions,
     openPortals: [{ fromSpaceId: "canal/lockA", toSpaceId: "canal/lockB" }],
+    prepareWaves: createWaveLaw([
+      { direction: { x: 1, y: 0, z: 0 }, length: 7, amplitude: 0.25, steepness: 0 },
+    ]),
     onWavesPrepared: () => { ++wavePreps; },
   });
-  assert.equal(wavePreps, 2);
-  assert.ok(waterQuery.faults.some((f) => f.message.includes("wave field cannot be prepared")));
+  assert.equal(wavePreps, 0);
+  assert.deepEqual(ofWaves(waterQuery.faults), []);
   assert.ok(waterQuery.faults.some((f) => f.message.includes("water levels differing by 0.5 m")));
+  // The refused sea leaves its lock at rest. The other one has a crest 7 m from the origin.
+  for (let i = 0; i < 2; ++i)
+    assert.deepEqual([2, 7].map((x) => waterQuery.surfaceAt(x, 2)?.level), [1, 1.75]);
+  assert.equal(wavePreps, 2);
+  const refused = state.waters!.find(({ id }) => id.endsWith("wA"))!;
+  assert.deepEqual(ofWaves(waterQuery.faults), [[[...refused.path, "waves"], "These waves have no surface."]]);
 });

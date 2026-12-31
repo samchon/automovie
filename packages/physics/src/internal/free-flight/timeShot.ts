@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as Vector } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
@@ -18,32 +18,32 @@ import type { IFlightTime } from "./IFlightTime";
  */
 export function timeShot(
   report: IFindingReport,
-  { way, pass, lift, gravity, wishes, statement, tolerance }: IQuestion,
+  { way, pass, lift, gravity, vertical, wishes, statement, tolerance }: IQuestion,
 ): IShot {
-  const weight: number = Vector.length(gravity);
+  const weight: number = AutoMovieGeometryVector3.length(gravity);
   const up: IAutoMovieVector3 = weight === 0
     ? { x: 0, y: 0, z: 0 }
-    : Vector.scale(gravity, -1 / weight);
-  const flat = (one: IAutoMovieVector3): IAutoMovieVector3 => Vector.addScaled(
+    : AutoMovieGeometryVector3.scale(gravity, -1 / weight);
+  const flat = (one: IAutoMovieVector3): IAutoMovieVector3 => AutoMovieGeometryVector3.addScaled(
     one,
     up,
-    -Vector.dot(one, up),
+    -AutoMovieGeometryVector3.dot(one, up),
   );
-  const far: number = Vector.length(way);
-  const climb: number = Vector.dot(way, up);
+  const far: number = AutoMovieGeometryVector3.length(way);
+  const climb: number = AutoMovieGeometryVector3.dot(way, up);
   const level: IAutoMovieVector3 = flat(way);
   /** The speed with which it leaves for a time. */
   const leave = (seconds: number): IAutoMovieVector3 => (seconds > 0
-    ? Vector.addScaled(Vector.scale(way, 1 / seconds), gravity, -seconds / 2)
+    ? AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.scale(way, 1 / seconds), gravity, -seconds / 2)
     : { x: 0, y: 0, z: 0 });
 
   /** Whether it goes straight up and down, and at which share of its time it is beside the place on its way. */
   const plumb: boolean = weight > 0 &&
-    Vector.length(level) <= tolerance &&
-    Vector.length(flat(pass ?? way)) <= tolerance;
-  const long: number = Vector.dot(level, level);
+    AutoMovieGeometryVector3.length(level) <= tolerance &&
+    AutoMovieGeometryVector3.length(flat(pass ?? way)) <= tolerance;
+  const long: number = AutoMovieGeometryVector3.dot(level, level);
   const share: number = pass && !plumb && long > 0
-    ? Math.min(1, Math.max(0, Vector.dot(flat(pass), level) / long))
+    ? Math.min(1, Math.max(0, AutoMovieGeometryVector3.dot(flat(pass), level) / long))
     : 0;
   let projected: number | null = null;
   const only = (seconds: number): IShot => answer({
@@ -53,8 +53,8 @@ export function timeShot(
     several: false,
   });
   const answer = (time: IFlightTime): IShot => {
-    const rise: number = Vector.dot(leave(time.prefers), up);
-    const top: number = pass ? Vector.dot(pass, up) : 0;
+    const rise: number = AutoMovieGeometryVector3.dot(leave(time.prefers), up);
+    const top: number = pass ? AutoMovieGeometryVector3.dot(pass, up) : 0;
     return {
       ...time,
       projected: projected === null ? null : [projected, share * projected],
@@ -70,28 +70,29 @@ export function timeShot(
     if (weight === 0) return null;
     if (wish.type === "height") {
       const above: number = wish.above + lift;
-      return above > 0 && above >= climb - tolerance
-        ? Math.sqrt((2 * above) / weight) + Math.sqrt((2 * Math.max(0, above - climb)) / weight)
+      const high: number = AutoMovieGeometryVector3.dot(way, vertical.up);
+      return vertical.weight > 0 && above > 0 && above >= high - tolerance
+        ? Math.sqrt((2 * above) / vertical.weight) + Math.sqrt((2 * Math.max(0, above - high)) / vertical.weight)
         : null;
     }
     if (wish.type === "direction") {
-      const across = (one: IAutoMovieVector3): IAutoMovieVector3 => Vector.addScaled(
+      const across = (one: IAutoMovieVector3): IAutoMovieVector3 => AutoMovieGeometryVector3.addScaled(
         one,
         wish.direction,
-        -Vector.dot(one, wish.direction),
+        -AutoMovieGeometryVector3.dot(one, wish.direction),
       );
       const pull: IAutoMovieVector3 = across(gravity);
-      const square: number = Vector.dot(pull, pull);
+      const square: number = AutoMovieGeometryVector3.dot(pull, pull);
       const seconds: number = Math.sqrt(
         Math.max(
           0,
-          square === 0 ? 0 : (2 * Vector.dot(across(way), pull)) / square,
+          square === 0 ? 0 : (2 * AutoMovieGeometryVector3.dot(across(way), pull)) / square,
         ),
       );
       return seconds > 0 && holds(wish, seconds) ? seconds : null;
     }
     if (wish.type !== "place" || !pass) return null;
-    const top: number = Vector.dot(pass, up);
+    const top: number = AutoMovieGeometryVector3.dot(pass, up);
     if (plumb)
       return top > Math.max(0, climb)
         ? Math.sqrt((2 * top) / weight) + Math.sqrt((2 * (top - climb)) / weight)
@@ -111,28 +112,29 @@ export function timeShot(
   function holds(wish: Exact, seconds: number): boolean {
     if (seconds <= 0) return false;
     const speed: IAutoMovieVector3 = leave(seconds);
-    const rise: number = Vector.dot(speed, up);
-    if (wish.type === "height")
-      return Math.abs((rise * Math.abs(rise)) / (2 * weight) - wish.above - lift) <=
-        tolerance;
+    if (wish.type === "height") {
+      const rises: number = AutoMovieGeometryVector3.dot(speed, vertical.up);
+      return vertical.weight > 0 && Math.abs((rises * Math.abs(rises)) / (2 * vertical.weight) - wish.above - lift) <= tolerance;
+    }
+    const rise: number = AutoMovieGeometryVector3.dot(speed, up);
     if (wish.type === "direction") {
-      const along: number = Vector.dot(speed, wish.direction);
+      const along: number = AutoMovieGeometryVector3.dot(speed, wish.direction);
       return along > 0 &&
-        Vector.length(Vector.addScaled(speed, wish.direction, -along)) * seconds <= tolerance;
+        AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.addScaled(speed, wish.direction, -along)) * seconds <= tolerance;
     }
     if (wish.type !== "place" || !pass) return true;
-    const top: number = Vector.dot(pass, up);
+    const top: number = AutoMovieGeometryVector3.dot(pass, up);
     if (plumb)
       return (Math.max(0, rise) * rise) / (2 * weight) >= top - tolerance &&
         top >= Math.min(0, climb) - tolerance;
     const part: number = weight > 0
       ? share
       : far > 0
-        ? Math.min(1, Math.max(0, Vector.dot(pass, way) / (far * far)))
+        ? Math.min(1, Math.max(0, AutoMovieGeometryVector3.dot(pass, way) / (far * far)))
         : 0;
-    return Vector.distance(
-      Vector.addScaled(
-        Vector.scale(way, part),
+    return AutoMovieGeometryVector3.distance(
+      AutoMovieGeometryVector3.addScaled(
+        AutoMovieGeometryVector3.scale(way, part),
         up,
         (weight * seconds * seconds * part * (1 - part)) / 2,
       ),
@@ -164,7 +166,7 @@ export function timeShot(
       "conflict",
       [statement, ...names, seconds],
       lost.map(name).join(" and "),
-      `The flight to the place of statement ${statement} lasts ${seconds} seconds and leaves with ${Vector.length(leave(seconds))} metres per second, which is not what statement ${names.join(" and ")} asks for. Statement ${names.join(" and ")} is left out.`,
+      `The flight to the place of statement ${statement} lasts ${seconds} seconds and leaves with ${AutoMovieGeometryVector3.length(leave(seconds))} metres per second, which is not what statement ${names.join(" and ")} asks for. Statement ${names.join(" and ")} is left out.`,
       "Drop one of the statements, or move one of the places.",
       names,
     );
@@ -177,7 +179,7 @@ export function timeShot(
   if (leads) {
     projected = null;
     const seconds: number = leads.seconds!;
-    const speed: number = Vector.length(leave(seconds));
+    const speed: number = AutoMovieGeometryVector3.length(leave(seconds));
     const same: number = tolerance / seconds;
     if (speed >= slow - same && speed <= fast + same) {
       drop(
@@ -248,7 +250,7 @@ export function timeShot(
       return { least, most: Infinity, prefers, several: false };
     }
     const slowest: number = Math.sqrt((2 * far) / weight);
-    const least: number = Vector.length(leave(slowest));
+    const least: number = AutoMovieGeometryVector3.length(leave(slowest));
     if (least > fast + tolerance / slowest) {
       report.tell(
         "conflict",
@@ -268,7 +270,7 @@ export function timeShot(
     /** Both times at which it leaves with a speed. */
     const bound = (speed: number): readonly [number, number] => {
       if (speed === Infinity) return [0, Infinity];
-      const middle: number = speed * speed + Vector.dot(way, gravity);
+      const middle: number = speed * speed + AutoMovieGeometryVector3.dot(way, gravity);
       const late: number = Math.sqrt(
         2 * (middle + Math.sqrt(Math.max(0, middle * middle - weight * weight * far * far))),
       ) / weight;
@@ -310,6 +312,9 @@ interface IQuestion {
   readonly lift: number;
 
   readonly gravity: IAutoMovieVector3;
+
+  /** Height follows the original vertical, even under a sideways field. */
+  readonly vertical: { readonly up: IAutoMovieVector3; readonly weight: number };
 
   /** What is stated beside the last place, in the order of the text. */
   readonly wishes: readonly AutoMoviePhysicsFlight.IWish[];

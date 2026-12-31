@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanJoinSections } from "./IHumanJoinSections";
@@ -19,13 +19,14 @@ export function readHumanJoinWall(
   point: AutoMovieVector3Tuple,
   cavity?: string,
 ) {
-  const delta = cavity === undefined ? V.sub(point, centre) : V.sub(centre, point);
-  const direction: AutoMovieVector3Tuple | null = V.unit(delta);
+  const delta = cavity === undefined ? AutoMovieGeometrySolidVector.sub(point, centre) : AutoMovieGeometrySolidVector.sub(centre, point);
+  const direction: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(delta);
   if (!direction) return undefined;
-  const reach = V.norm(delta);
+  const reach = AutoMovieGeometrySolidVector.norm(delta);
   const projection = projectHumanSection(sections.field.project, centre, direction, reach, sections.accuracyMm);
-  const index = cavity === undefined ? projection.boundaries.findIndex(({ t }) => t >= 0)
-    : projection.boundaries.findLastIndex(({ t }) => t <= 0);
+  let index: number = projection.boundaries.length - 1;
+  if (cavity === undefined) index = projection.boundaries.findIndex(({ t }) => t >= 0);
+  else while (index >= 0 && projection.boundaries[index]!.t > 0) --index;
   const wall = projection.boundaries[index];
   if (!wall?.exit || (cavity === undefined ? wall.cut : !wall.cut || wall.part !== cavity)) return undefined;
   const hit = resolveHumanSectionWall(sections, projection, index, centre, direction, reach);

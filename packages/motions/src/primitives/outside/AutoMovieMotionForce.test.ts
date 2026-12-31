@@ -4,8 +4,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../internal/statement/ORIGIN";
+import { sum } from "../../internal/statement/sum";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
+import { compileActs } from "../../internal/test/staging/compileActs";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
@@ -364,6 +366,53 @@ test("an inextensible line arrests a falling box when it first becomes taut", ()
     assertNear(played.pose("box", sample)(null).position.y, y, "fall distance", 0.001);
     assertNear(state.velocities[1]!, speed, "vertical speed", 0.001);
   }
+});
+
+test("a box that hangs from a line swings off with the momentum of a jolt and keeps its energy", () => {
+  const hook: IAutoMovieVector3 = { ...at, y: at.y + 1 };
+  const played = playActs({
+    seconds: 1.5, bodies: [box(2)],
+    statements: [
+      AutoMovieMotionForce.pull({ id: "line", from: STAGE_START, a: worldAt(hook), b: onPart("box", "middle"), length: 1, stretch: null, lasts: null }),
+      AutoMovieMotionForce.jolt({ id: "hits", from: { ...STAGE_START, offset: 0.5 }, at: onPart("box", "middle"), in: world, impulse: { ...ORIGIN, x: 2 } }),
+    ],
+  });
+  const read = (second: number, side: "left" | "right") => {
+    const sample = played.reader.read({ second, side, rates: true });
+    const state = sample.bodies[0];
+    assert.ok(state?.type === "present" && state.velocities);
+    const [x, y, z] = state.velocities;
+    return { place: played.pose("box", sample)(null).position, x: x!, square: x! * x! + y! * y! + z! * z! };
+  };
+  // The line is taut from the begin, so the box hangs still until 2 N s give its 2 kg a speed of 1 m/s across the line.
+  assertNear(distanceOf(read(0.5, "left").place, at), 0, "it hangs still");
+  assertNear(read(0.5, "left").x, 0, "speed before the jolt", 0.001);
+  assertNear(read(0.5, "right").x, 1, "speed after the jolt", 0.001);
+  for (const second of [0.6, 0.7, 0.8, 0.9, 1, 1.25, 1.5]) {
+    const { place, square } = read(second, "right");
+    assertNear(distanceOf(place, hook), 1, `length of the line at ${second}`);
+    // What it gains in height it loses in speed: v^2 / 2 + g h stays the 0.5 J/kg of the jolt.
+    assertNear(place.y - at.y + square / (2 * 9.81), 1 / (2 * 9.81), `energy as a height at ${second}`, 0.002);
+  }
+  // A pendulum of 1 m turns back after a quarter of its period of 2 s, 1 / (2 g) = 51 mm up and so 0.315 m aside.
+  assert.ok(read(0.9, "right").place.x > 0.28, "it swings the way of the jolt");
+  assertNear(read(1, "right").place.y - at.y, 1 / (2 * 9.81), "height at which it turns back", 0.002);
+});
+
+test.each([["literal", 0], ["derived", sum(0.25, -0.25)]] as const)("a fluid that is there for a %s duration of zero is refused by name, and one with a time is not", (_, lasts) => {
+  const compiled = (time: AutoMovieMotionForce.IImmerse["lasts"]) => compileActs({
+    seconds: 1, bodies: [box(8)],
+    statements: [AutoMovieMotionForce.immerse({
+      id: "floats", from: { ...STAGE_START, offset: 0.25 }, lasts: time,
+      fluid: { on: { bodies: ["box"] }, surface: worldAt({ ...ORIGIN, y: 8 }), bounded: true, density: 1000, viscosity: 0.001, flow: ORIGIN },
+    })],
+  });
+  // An influence acts over a time, so an author who states none is told and nothing takes its place.
+  const none = compiled(lasts);
+  assert.ok(!none.success);
+  assert.ok(none.errors.some(({ path, reason }) => (path + reason).includes("floats")), JSON.stringify(none.errors));
+  const some = compiled(sum(0.5, -0.25));
+  assert.ok(some.success, JSON.stringify(some.success ? [] : some.errors));
 });
 
 test("a named water body moves a box as the same surface, current and waves stated directly", () => {

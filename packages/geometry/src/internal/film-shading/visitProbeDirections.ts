@@ -21,7 +21,8 @@ export function visitProbeDirections(
     for (let i: number = 0; i <= j; ++i) {
       const x: number = (2 * i - size) / size;
       const angle: number = atan2Binary64(x * y, Math.sqrt(x * x + y * y + 1));
-      areas[j * stride + i] = areas[i * stride + j] = angle;
+      areas[i * stride + j] = angle;
+      areas[j * stride + i] = angle;
     }
   }
 
@@ -40,9 +41,12 @@ export function visitProbeDirections(
       const p: number = j * stride + i;
       const solid: number =
         areas[p]! - areas[p + stride]! - areas[p + 1]! + areas[p + stride + 1]!;
-      areas[p] = areas[i * stride + j] = solid;
-      inverse[j * half + i] = inverse[i * half + j] =
-        1 / Math.sqrt(1 + s * s + t * t);
+      areas[i * stride + j] = solid;
+      areas[p] = solid;
+      const reciprocal = 1 / Math.sqrt(1 + s * s + t * t);
+      inverse[i * half + j] = reciprocal;
+      inverse[j * half + i] = reciprocal;
+
     }
   }
 

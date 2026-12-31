@@ -11,61 +11,61 @@ import { test } from "vitest";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeMixer as M } from "./AutoMovieArchetypeMixer";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeMixer } from "./AutoMovieArchetypeMixer";
 
 test("carries lift without rotating the outlet", () => {
   const compiler = new AutoMovieCompiler();
   const changes = (id: string, root: IAutoMoviePartUse): boolean =>
-    requireArchetypeFixture(compiler.update(A.model(id, root)));
+    requireArchetypeFixture(compiler.update(AutoMovieArchetypePart.model(id, root)));
 
   try {
     // 1. Dry mixer (no stream channel) vs wet mixer (optional pouring channel + stream output).
-    const dryMixer: IAutoMoviePartAssembly = M.compose();
-    const wetMixer: IAutoMoviePartAssembly = M.compose({
+    const dryMixer: IAutoMoviePartAssembly = AutoMovieArchetypeMixer.compose();
+    const wetMixer: IAutoMoviePartAssembly = AutoMovieArchetypeMixer.compose({
       stream: { flow: 0.00015, speed: 1.2, falls: 0.18 },
     });
-    const mixerModel: IAutoMoviePartModel = A.model(
+    const mixerModel: IAutoMoviePartModel = AutoMovieArchetypePart.model(
       "basin-mixer",
-      A.use(dryMixer),
+      AutoMovieArchetypePart.use(dryMixer),
     );
     requireArchetypeFixture(compiler.add(mixerModel));
-    assert.equal(changes("basin-mixer", A.use(dryMixer)), false);
+    assert.equal(changes("basin-mixer", AutoMovieArchetypePart.use(dryMixer)), false);
 
     // 2. Mount the same mixer definition onto two sibling decks of contrasting widths without resampling either.
-    const washbasinDeck: IAutoMoviePartAssembly = M.deck({
+    const washbasinDeck: IAutoMoviePartAssembly = AutoMovieArchetypeMixer.deck({
       width: 0.55,
       depth: 0.45,
       mixer: dryMixer,
     });
-    const kitchenDeck: IAutoMoviePartAssembly = M.deck({
+    const kitchenDeck: IAutoMoviePartAssembly = AutoMovieArchetypeMixer.deck({
       width: 0.9,
       depth: 0.55,
       mixer: wetMixer,
       hasStream: true,
     });
-    const counterBay: IAutoMoviePartAssembly = A.assemble({
+    const counterBay: IAutoMoviePartAssembly = AutoMovieArchetypePart.assemble({
       base: "washbasin",
       uses: {
-        washbasin: A.use(washbasinDeck, { seed: 11 }),
-        kitchen: A.use(kitchenDeck, { seed: 29 }),
+        washbasin: AutoMovieArchetypePart.use(washbasinDeck, { seed: 11 }),
+        kitchen: AutoMovieArchetypePart.use(kitchenDeck, { seed: 29 }),
       },
       joins: {},
       controls: {
-        basinTap: A.ref("washbasin", "tap"),
-        basinLift: A.ref("washbasin", "lift"),
-        kitchenTap: A.ref("kitchen", "tap"),
-        kitchenLift: A.ref("kitchen", "lift"),
-        kitchenPour: A.ref("kitchen", "pouring"),
+        basinTap: AutoMovieArchetypePart.ref("washbasin", "tap"),
+        basinLift: AutoMovieArchetypePart.ref("washbasin", "lift"),
+        kitchenTap: AutoMovieArchetypePart.ref("kitchen", "tap"),
+        kitchenLift: AutoMovieArchetypePart.ref("kitchen", "lift"),
+        kitchenPour: AutoMovieArchetypePart.ref("kitchen", "pouring"),
       },
     });
 
     for (const next of [
-      () => A.use(wetMixer),
-      () => A.use(M.compose({ leverTurn: 60, leverLift: 25 })),
-      () => A.use(washbasinDeck),
-      () => A.use(kitchenDeck),
-      () => A.use(counterBay),
+      () => AutoMovieArchetypePart.use(wetMixer),
+      () => AutoMovieArchetypePart.use(AutoMovieArchetypeMixer.compose({ leverTurn: 60, leverLift: 25 })),
+      () => AutoMovieArchetypePart.use(washbasinDeck),
+      () => AutoMovieArchetypePart.use(kitchenDeck),
+      () => AutoMovieArchetypePart.use(counterBay),
     ]) {
       assert.equal(changes("basin-mixer", next()), true);
       assert.equal(changes("basin-mixer", next()), false);
@@ -76,7 +76,7 @@ test("carries lift without rotating the outlet", () => {
 });
 
 test("turns and lifts the lever of a mixer over a still mouth", (): void =>
-  readPart(M.compose(), (mixer) => {
+  readPart(AutoMovieArchetypeMixer.compose(), (mixer) => {
     assert.ok(Math.abs(mixer.weigh().mass - 1.5) <= 1e-9);
     mixer.stands("mouth", [0, 0.11, 0.14], [0, -1, 0]);
     // The free half of a lever 110 mm long that starts 24 mm behind the axis.
@@ -107,24 +107,24 @@ test("changes one deck without its sibling", (): void => {
   });
   for (const width of [0.9, 1.2])
     readPart(
-      A.assemble({
+      AutoMovieArchetypePart.assemble({
         base: "bay",
         uses: {
-          bay: A.use(
-            A.frame({
+          bay: AutoMovieArchetypePart.use(
+            AutoMovieArchetypePart.frame({
               base: place(0, "base"),
               near: place(0, "support"),
               far: place(1.5, "support"),
             }),
           ),
-          washbasin: A.use(M.deck({ width: 0.55, depth: 0.45 })),
-          kitchen: A.use(M.deck({ width, depth: 0.55 })),
+          washbasin: AutoMovieArchetypePart.use(AutoMovieArchetypeMixer.deck({ width: 0.55, depth: 0.45 })),
+          kitchen: AutoMovieArchetypePart.use(AutoMovieArchetypeMixer.deck({ width, depth: 0.55 })),
         },
         joins: {
-          washbasin: A.fixed(A.ref("bay", "near"), A.ref("washbasin", "base")),
-          kitchen: A.fixed(A.ref("bay", "far"), A.ref("kitchen", "base")),
+          washbasin: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("bay", "near"), AutoMovieArchetypePart.ref("washbasin", "base")),
+          kitchen: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("bay", "far"), AutoMovieArchetypePart.ref("kitchen", "base")),
         },
-        ports: { base: A.ref("bay", "base"), mouth: A.ref("washbasin", "mouth") },
+        ports: { base: AutoMovieArchetypePart.ref("bay", "base"), mouth: AutoMovieArchetypePart.ref("washbasin", "mouth") },
       }),
       (bay) => {
         // The mouth is 0.11 m over the slab of 0.04 m, on whose foot the deck stands.
@@ -137,11 +137,11 @@ test("changes one deck without its sibling", (): void => {
 });
 
 test("binds a replacement mixer to a changed slab and reports the missing connection", () => {
-  const mixer = M.compose({
+  const mixer = AutoMovieArchetypeMixer.compose({
     leverTurn: 54, leverLift: 20, spoutReach: 0.19, outletHeight: 0.13,
     stream: { flow: 0.00009, speed: 1.1, falls: 0.3 },
   });
-  const deck = M.deck({
+  const deck = AutoMovieArchetypeMixer.deck({
     mixer, depth: 0.56, thickness: 0.08, mixerInset: 0.07, hasStream: true,
   });
   readPart(deck, (part) => {
@@ -151,6 +151,6 @@ test("binds a replacement mixer to a changed slab and reports the missing connec
     part.refuses({ tap: 54.01 }, { lift: 20.01 }, { pouring: 1.01 });
   });
   const { mount: _mount, ...ports } = mixer.ports!;
-  refusePart(M.deck({ mixer: { ...mixer, ports } }), /mount/);
-  refusePart(M.deck({ mixer: M.compose(), hasStream: true }), /pouring/);
+  refusePart(AutoMovieArchetypeMixer.deck({ mixer: { ...mixer, ports } }), /mount/);
+  refusePart(AutoMovieArchetypeMixer.deck({ mixer: AutoMovieArchetypeMixer.compose(), hasStream: true }), /pouring/);
 });

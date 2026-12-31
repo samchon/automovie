@@ -28,12 +28,37 @@ export namespace AutoMovieArchetypeLight {
   export function create(
     params: AutoMovieArchetypeLight.IParams,
     seed?: number,
-  ): IAutoMovieModelDeclaration<
-    AutoMovieArchetypeLight.Affordance,
-    AutoMovieArchetypeLight.Dimension
-  > {
+  ): AutoMovieArchetypeLight.IDeclaration {
     return createLightArchetype(PRODUCERS, params, seed);
   }
+
+  /**
+   * A declaration of one selected light kind.
+   *
+   * Each kind keeps its own dimension set and affordance names, so the result is the
+   * union of the six concrete producer declarations.
+   */
+  export type IDeclaration =
+    | IAutoMovieModelDeclaration<
+        AutoMovieArchetypeCandle.Affordance,
+        AutoMovieArchetypeCandle.Dimension
+      >
+    | IAutoMovieModelDeclaration<
+        AutoMovieArchetypeFireTorch.Affordance,
+        AutoMovieArchetypeFireTorch.Dimension
+      >
+    | IAutoMovieModelDeclaration<
+        AutoMovieArchetypePendantLamp.Affordance,
+        AutoMovieArchetypePendantLamp.Dimension
+      >
+    | IAutoMovieModelDeclaration<
+        AutoMovieArchetypeStandingLamp.Affordance,
+        AutoMovieArchetypeStandingLamp.Dimension
+      >
+    | IAutoMovieModelDeclaration<
+        AutoMovieArchetypeLantern.Affordance,
+        AutoMovieArchetypeLantern.Dimension
+      >;
 
   /** Signatures of the named constructors selected by the six kinds. */
   export interface IProducers {

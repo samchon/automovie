@@ -113,7 +113,11 @@ export function markAffordances(props: IAutoMovieMarkAffordances.IProps): IAutoM
 /** Length of an arrow as a share of the diagonal of the model's box. */
 const ARROW_SHARE: number = 0.2;
 
-/** Compute arrow length without spurious overflow on wide finite boxes or NaN propagation. */
+/**
+ * Length of the arrows of a box, also where its diagonal exceeds binary64.
+ *
+ * An axis whose corners stand the wrong way round adds nothing, so an empty box gives 0.
+ */
 function arrowLength(bounds: IAutoMovieMarkAffordances.IProps["bounds"]): number {
   const minX: number = bounds.min.x;
   const minY: number = bounds.min.y;
@@ -121,17 +125,6 @@ function arrowLength(bounds: IAutoMovieMarkAffordances.IProps["bounds"]): number
   const maxX: number = bounds.max.x;
   const maxY: number = bounds.max.y;
   const maxZ: number = bounds.max.z;
-  // An empty box has its corners the wrong way round and gives no length.
-  if (
-    !(Math.abs(minX) < Infinity) ||
-    !(Math.abs(minY) < Infinity) ||
-    !(Math.abs(minZ) < Infinity) ||
-    !(Math.abs(maxX) < Infinity) ||
-    !(Math.abs(maxY) < Infinity) ||
-    !(Math.abs(maxZ) < Infinity)
-  ) {
-    return 0;
-  }
   const dx: number = Math.max(0, maxX - minX);
   const dy: number = Math.max(0, maxY - minY);
   const dz: number = Math.max(0, maxZ - minZ);
@@ -146,5 +139,6 @@ function arrowLength(bounds: IAutoMovieMarkAffordances.IProps["bounds"]): number
   } else {
     raw = ARROW_SHARE * hypotBinary64(dx, dy, dz);
   }
-  return raw >= 0 && raw < Infinity ? raw : 0;
+  // A box without end has no share to draw.
+  return raw < Infinity ? raw : 0;
 }

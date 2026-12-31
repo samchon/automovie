@@ -64,7 +64,8 @@ Lists body IDs present in a prior `IAutoMovieStagedState` (non-partial, `present
 - Direct calculation: reviewed and applied. Linear plain loop over `state.bodies` with zero solving or simulation.
 - Solving: reviewed and not applicable. Zero solves or simulations run.
 - Decomposition: reviewed and applied. Shared helper reused by `readDeclaration` and exported for callers.
-- Bounds: reviewed and not applicable. Exact structural comparison.
+- Bounds: reviewed and applied. [Rig comparison](../../src/internal/staging-opening/sameRigStructure.ts) uses [the iterative comparison](../../src/internal/span-recalling/sameInput.ts) in rig mode. The archive orders record fields by name. Equal field counts after omitting source locations and membership of each own enumerable field suffice to match the names, even in another order. Values still compare exactly, including signed zero and the order of arrays, typed arrays, maps and sets. Matching fields at the same index need no extra lookup. Solver inputs retain their ordered comparison.
+  The [clock case](../../src/internal/staging-opening/adoptState.test.ts) accepts reordered record fields, rejects a changed rig id or reversed links and accepts the original again. The [restored handoff](../../../compiler/src/services/AutoMovieCompilerStagingCompilation.test.ts) checks the holder, rates, events, findings and continuation against an independent compilation after the archive has reordered fields.
 - Simplification: reviewed and applied. `src/internal/staging-opening/goingOn.ts` replaced `flatMap` wrapper allocations with a plain loop allocating `goesOn` lazily on the first match.
 - Approximation: reviewed and not applicable. Exact structural matching.
 

@@ -4,8 +4,8 @@ import { test } from "vitest";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { turnedAbout } from "../../../internal/test/archetypes/turnedAbout";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypePram as Pram } from "./AutoMovieArchetypePram";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePram } from "./AutoMovieArchetypePram";
 
 /** The published sizes in metres: 36.6, 23.6 and 41.3 in over wheels of 8.5 and 12 in. */
 const [LENGTH, WIDTH, HANDLE, FRONT, REAR] = [0.92964, 0.59944, 1.04902, 0.10795, 0.1524];
@@ -17,7 +17,7 @@ const HALF: number = 0.5 * (LENGTH - 0.3 - FRONT - 0.015);
 const TRACK: number = 0.5 * (WIDTH - 0.03);
 
 test("carries a bassinet on four wheels at its published size", (): void =>
-  readPart(Pram.part(), (pram) => {
+  readPart(AutoMovieArchetypePram.part(), (pram) => {
     assert.deepEqual(pram.sites(), ["axleStep", "bassinet", "grip"]);
     pram.spans([-0.5 * WIDTH, 0, -HALF - 0.315], [0.5 * WIDTH, HANDLE + 0.015, HALF + FRONT]);
     pram.stands("grip", [0, HANDLE, -HALF - 0.3], [0, 1, 0]);
@@ -30,7 +30,7 @@ test("carries a bassinet on four wheels at its published size", (): void =>
   }));
 
 test("rolls each wheel of a pram and trails the front ones behind their pins", (): void =>
-  readPart(Pram.part(), (pram) => {
+  readPart(AutoMovieArchetypePram.part(), (pram) => {
     for (const [side, sign] of [["Left", 1], ["Right", -1]] as const) {
       for (const [end, radius, at] of [["front", FRONT, HALF], ["back", REAR, -HALF]] as const) {
         const spin = `${end}${side}Spin`;
@@ -48,13 +48,13 @@ test("rolls each wheel of a pram and trails the front ones behind their pins", (
   }));
 
 test("stands an old pram's front wheels on one axle", (): void =>
-  readPart(Pram.part({ frontWheels: "fixed" }), (pram) => {
+  readPart(AutoMovieArchetypePram.part({ frontWheels: "fixed" }), (pram) => {
     pram.stands("frontLeftSpinMark", [TRACK, FRONT, HALF + FRONT]);
     pram.omits("frontLeftSwivel", "frontRightSwivel");
   }));
 
 test("folds a pram's hood forward to the end of its bed", (): void =>
-  readPart(Pram.part({ hood: { radius: 0.3, cover: 120 } }), (pram) => {
+  readPart(AutoMovieArchetypePram.part({ hood: { radius: 0.3, cover: 120 } }), (pram) => {
     // The lip lies inside the two gores before it, each by twice the cloth of 4 mm.
     const place = (degrees: number): readonly [number, number, number] => {
       const angle: number = (degrees * Math.PI) / 180;
@@ -73,7 +73,7 @@ test("folds a pram's hood forward to the end of its bed", (): void =>
 
 test("holds a pram's rear wheels by the pressed pedal of its brake", (): void =>
   readPart(
-    Pram.part({ brake: { travel: 20, pedalLength: 0.09, pedalWidth: 0.1 } }),
+    AutoMovieArchetypePram.part({ brake: { travel: 20, pedalLength: 0.09, pedalWidth: 0.1 } }),
     (pram) => {
       const pedal = [0, REAR + 0.006, -HALF - 0.06] as const;
       assert.deepEqual(pram.sites(), ["axleStep", "bassinet", "brakePedal", "grip"]);
@@ -92,7 +92,7 @@ test("holds a pram's rear wheels by the pressed pedal of its brake", (): void =>
 
 test("makes a pram to its author's own sizes", (): void =>
   readPart(
-    A.use(Pram.part({ handleHeight: { dimension: "handle" }, wheelWidth: 0.04, mass: 9 }), {
+    AutoMovieArchetypePart.use(AutoMovieArchetypePram.part({ handleHeight: { dimension: "handle" }, wheelWidth: 0.04, mass: 9 }), {
       draw: { family: "pram", units: { handle: "m" }, fixed: { handle: 0.95 } },
     }),
     (pram) => {
@@ -103,4 +103,4 @@ test("makes a pram to its author's own sizes", (): void =>
   ));
 
 test("refuses a pram whose push bar leaves no length for the bed", (): void =>
-  refusePart(Pram.part({ reach: 0.9 }), /positive/));
+  refusePart(AutoMovieArchetypePram.part({ reach: 0.9 }), /positive/));

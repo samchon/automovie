@@ -1,4 +1,4 @@
-import { AutoMovieGeometryGarmentPlacement as Placement, AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryGarmentPlacement, AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieGarmentCut, IAutoMovieGarmentTopology } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -14,7 +14,7 @@ const pattern: IAutoMovieGarmentCut["pattern"] = {
   panels: [{ id: "cuff", grain: { x: 0, y: 1 }, edges: [{ id: "rim", points: flat.slice(0, 2), allowance: 0, opening: "mouth" }] }],
 };
 /** A part that lies level along `+X`, two metres up. */
-const limb: Placement.IGarmentRing = Placement.prepareGarmentRing({
+const limb: AutoMovieGeometryGarmentPlacement.IGarmentRing = AutoMovieGeometryGarmentPlacement.prepareGarmentRing({
   points: [{ x: 0.6, y: 2.1, z: 0 }, { x: 0.6, y: 1.9, z: 0.1 }, { x: 0.6, y: 1.9, z: -0.1 }],
   line: [{ x: 0.5, y: 2, z: 0 }, { x: 0.7, y: 2, z: 0 }], front: { x: 0, y: 1, z: 0 },
 })!;
@@ -24,7 +24,7 @@ test("an opening round a part is held across its line, and its band on the side 
     const cut = { pattern, holds: [{ opening: "mouth", around: "limb", level: 0.05, depth: 0.01 }] };
     const places: Float64Array = Float64Array.from(flat.flatMap(({ x, y }) => [0.55 + way * y, 2.1, x]));
     let frames: number = 0;
-    const counted: Placement.IGarmentRing = {
+    const counted: AutoMovieGeometryGarmentPlacement.IGarmentRing = {
       ...limb,
       frame(level) { ++frames; return limb.frame(level); },
     };

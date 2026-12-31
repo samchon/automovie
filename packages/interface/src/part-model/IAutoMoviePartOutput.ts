@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMovieModelOutput } from "../model/IAutoMovieModelOutput";
 import type { IAutoMovieModelOutputFill } from "../model/IAutoMovieModelOutputFill";
+import type { IAutoMovieModelOutputStream } from "../model/IAutoMovieModelOutputStream";
 import type { IAutoMoviePartOutputLook } from "./IAutoMoviePartOutputLook";
 
 /**
@@ -24,7 +25,8 @@ export interface IAutoMoviePartOutput
    * depth above the bottom of each room in the assembly's rest frame.
    */
   readonly to:
-    | Exclude<IAutoMovieModelOutput["to"], IAutoMovieModelOutputFill>
+    | Exclude<IAutoMovieModelOutput["to"], IAutoMovieModelOutputFill | IAutoMovieModelOutputStream>
+    | IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutputStream, string>
     | IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutputFill | IAutoMovieModelOutputFill.IByDepth, string>
     | IAutoMoviePartOutputLook;
 

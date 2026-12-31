@@ -1,6 +1,6 @@
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import type { ITackForm } from "./ITackForm";
 
@@ -31,7 +31,7 @@ export function placeTackBeside(
           part: "trunk",
           align: { x: sign > 0 ? "max" : "min" },
           axes: "model",
-          offset: { x: M.times(sign, out) },
+          offset: { x: MEASURE.times(sign, out) },
           facing: { out: toward, along: { x: 0, y: 1, z: 0 } },
         },
       },

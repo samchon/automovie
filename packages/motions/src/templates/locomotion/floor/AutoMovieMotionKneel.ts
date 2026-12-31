@@ -38,6 +38,9 @@ export namespace AutoMovieMotionKneel {
   /** Seconds of the shifts of weight in an unhurried kneel, to spread into `seconds`. */
   export const SHIFTS = { load: 0.3, follows: 0.2, rest: 0.4 } as const satisfies Pick<kneelWays.IKneel["seconds"], "load" | "follows" | "rest">;
 
+  /** Step back, passing heights and weight between the feet of an unhurried kneel. Chosen, not measured. */
+  export const FORM: Readonly<Record<keyof kneelWays.IForm, number>> = kneelWays.FORM;
+
   /** A crouch. */
   export interface ICrouch extends IWho, kneelWays.ICrouch {}
 
@@ -64,10 +67,10 @@ export namespace AutoMovieMotionKneel {
    *   On rising, the return step runs from `up` through `returns` to `home` before `rest`.
    */
   export function kneel(
-    { side, on, leans, braced, seconds, rises, ...who }: IKneel,
+    { side, on, leans, form, braced, seconds, rises, ...who }: IKneel,
   ): IAutoMovieStagingGroup {
     return goes(who, braced, ({ kneel: way }) =>
-      way({ side, on, leans, braced, seconds, rises }),
+      way({ side, on, leans, form, braced, seconds, rises }),
     );
   }
 

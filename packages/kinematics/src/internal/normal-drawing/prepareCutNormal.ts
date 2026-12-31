@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as GeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 /**
  * Prepare a standard normal draw cut to `[least, most]`.
@@ -77,7 +77,7 @@ function upperTail(x: number): number {
   const abs: number = Math.abs(x);
   const share: number = shareBehind(
     abs,
-    HEIGHT * GeometryMath.exp((-abs * abs) / 2),
+    HEIGHT * AutoMovieGeometryMath.exp((-abs * abs) / 2),
   );
   return x >= 0 ? share : 1 - share;
 }
@@ -103,12 +103,12 @@ function invertTail(tail: number): number {
       ((((((A1 * r + A2) * r + A3) * r + A4) * r + A5) * r + A6) * q) /
       (((((B1 * r + B2) * r + B3) * r + B4) * r + B5) * r + 1);
   } else {
-    const q: number = Math.sqrt(-2 * GeometryMath.log(tail));
+    const q: number = Math.sqrt(-2 * AutoMovieGeometryMath.log(tail));
     place =
       -(((((C1 * q + C2) * q + C3) * q + C4) * q + C5) * q + C6) /
       ((((D1 * q + D2) * q + D3) * q + D4) * q + 1);
   }
-  const height: number = HEIGHT * GeometryMath.exp((-place * place) / 2);
+  const height: number = HEIGHT * AutoMovieGeometryMath.exp((-place * place) / 2);
   if (height > 0) {
     const delta: number = (shareBehind(place, height) - tail) / height;
     const denom: number = 1 - 0.5 * place * delta;

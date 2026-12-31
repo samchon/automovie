@@ -68,6 +68,54 @@ describe("generateSupportCurve64", () => {
       assert.ok(Math.abs(Math.hypot(...middle) - 10) <= deviation);
     }
   });
+  test("divides exactly one turn among any number of spans", () => {
+    for (const spans of [3, 6, 7, 10, 49])
+      assert.equal(
+        generateSupportCurve64({ ...ring, spans }).curve.phaseIntervals.reduce((sum, width) => sum + width, 0),
+        1,
+      );
+  });
+  test("refuses a distance below the rounding of the controls, which grows with the origin", () => {
+    const far = (x: number): IAutoMovieGenerateSupportCurve64.IProps["frame"] => ({
+      origin: [x, 0, 0], n: [0, 1, 0], u: [1, 0, 0], v: [0, 0, 1],
+    });
+    // A coordinate near 1e9 is stored to 1.2e-7, and one near 10 to 1.8e-15.
+    for (const [x, deviation] of [[0, 1e-15], [1e9, 1e-7]] as const)
+      assert.throws(
+        () => generateSupportCurve64({ ...ring, frame: far(x), spans: { deviation } }),
+        /deviation lies below the rounding of its controls/,
+      );
+    assert.ok(generateSupportCurve64({ ...ring, frame: far(0), spans: { deviation: 1e-7 } }).approximationErrorEstimate <= 1e-7);
+  });
+  test("keeps a distance a little above that rounding along the whole curve", () => {
+    // About two hundred spacings of the largest coordinate, 1.2e-7 at 1e9 and 1.8e-15 at 10.
+    for (const [x, deviation] of [[1e9, 2.5e-5], [0, 4e-13]] as const) {
+      const fit = generateSupportCurve64({
+        ...ring, frame: { origin: [x, 0, 0], n: [0, 1, 0], u: [1, 0, 0], v: [0, 0, 1] }, spans: { deviation },
+      });
+      assert.ok(fit.approximationErrorEstimate <= deviation);
+      for (const span of fit.curve.spans)
+        for (const t of [0, 0.2, 0.5, 0.8]) {
+          const weights: number[] = [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3];
+          // Subtracting the centre first rounds nothing.
+          const [along, across] = [0, 2].map((axis) =>
+            span.reduce((sum, point, k) => sum + weights[k]! * (point[axis]! - (axis === 0 ? x : 0)), 0));
+          const miss: number = Math.abs(Math.hypot(along!, across!) - 10);
+          assert.ok(miss <= deviation, `${miss} of ${deviation}`);
+        }
+    }
+  });
+  test("refuses a control that the frame carries out of binary64", () => {
+    assert.throws(
+      () =>
+        generateSupportCurve64({
+          ...ring,
+          harmonics: [{ cosine: 1e307, sine: 0 }],
+          frame: { origin: [Number.MAX_VALUE, 0, 0], n: [0, 1, 0], u: [1, 0, 0], v: [0, 0, 1] },
+        }),
+      /controls must remain finite/,
+    );
+  });
   test("takes any number of harmonics", () => {
     const harmonics = Array.from({ length: 41 }, (_, n) => ({ cosine: n === 0 ? 10 : 0, sine: 0 }));
     // Radius 10 - (40^2 - 1) * 0.006 cos(40 theta) stays above 0.406.

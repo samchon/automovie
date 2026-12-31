@@ -7,9 +7,10 @@ import type {
 import { buildPhysicalHullFaces } from "../../convex-hull/physical-hull/buildPhysicalHullFaces";
 import { ZERO } from "../../vectors/vector3/ZERO";
 import type { IPhysicalShapeRaySpan } from "./IPhysicalShapeRaySpan";
+import type { IRayLine } from "./IRayLine";
 import { prepareAffineSpan } from "./prepareAffineSpan";
+import { prepareCylinderSpan } from "./prepareCylinderSpan";
 import { spanCapsule } from "./spanCapsule";
-import { spanEndpointCylinder } from "./spanEndpointCylinder";
 import { spanPlanes } from "./spanPlanes";
 import { spanSphere } from "./spanSphere";
 
@@ -22,7 +23,7 @@ export function preparePhysicalShapeSpan(
   along: IAutoMovieVector3,
   reach?: number,
   refine?: boolean,
-  line?: readonly bigint[],
+  line?: IRayLine,
 ) => IPhysicalShapeRaySpan | undefined {
   if (shape.kind === "sphere") {
     const { radius } = shape;
@@ -42,9 +43,7 @@ export function preparePhysicalShapeSpan(
     const a = { x: 0, y: -halfLength, z: 0 };
     const b = { x: 0, y: halfLength, z: 0 };
     const axis = { x: 0, y: 1, z: 0 };
-    return (from, along, reach = Infinity) => spanEndpointCylinder(
-      from, along, a, b, axis, radius, reach,
-    );
+    return prepareCylinderSpan(a, b, axis, radius);
   }
   if (shape.kind === "box") {
     const { x, y, z } = shape.halfExtents;

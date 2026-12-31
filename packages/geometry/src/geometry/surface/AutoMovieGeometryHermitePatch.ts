@@ -16,8 +16,16 @@ export namespace AutoMovieGeometryHermitePatch {
   /**
    * Evaluate every patch on its shared boundary curves and transverse derivatives.
    *
-   * @returns Watertight triangle mesh, per-vertex owners/charts/physical IDs,
-   *   cross-seam angle diagnostics, and deterministic evaluation counts.
+   * Ends of curves within a billionth of the network's extent are one physical
+   * vertex. The four sides of a patch must meet at its corners within the same
+   * distance.
+   *
+   * @returns Triangle mesh watertight over its physical vertices, per-vertex
+   *   owners/charts/physical IDs, cross-seam angle diagnostics, and
+   *   deterministic evaluation counts.
+   * @throws RangeError for a curve of fewer than two samples, unequal tangent
+   *   counts, an unknown curve, opposite sides of unequal sample counts, sides
+   *   that do not meet or coordinates beyond the representable range.
    */
   export function evaluate(input: IInput): IMesh {
     return evaluateHermitePatchNetwork(input);

@@ -2,6 +2,7 @@ import type { IAutoMovieMotionInterval } from "@automovie/interface";
 import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
 import { statementInterval } from "../least-work/statementInterval";
+import { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { IMeasureContext } from "./IMeasureContext";
 import { frameParts } from "./frameParts";
 import { nameStatement } from "./nameStatement";
@@ -14,10 +15,12 @@ import { viewPieces } from "./viewPieces";
  * Put together what every measure of one motion reads.
  *
  * @param laid The motion before its corrections, or `null` when nobody knows it.
+ * @param weigh Weighs the links of each rig for whoever asks beside these measures.
  */
 export function createContext(
   { staging, schedule, motion, tracks = [] }: Pick<IMeasureContext, "staging" | "schedule" | "motion"> & Partial<Pick<IMeasureContext, "tracks">>,
   laid: IMeasureContext["laid"],
+  weigh: NonNullable<IMeasureContext["weigh"]> = prepareWeights(),
 ): IMeasureContext {
   const influences: IMeasureContext["influences"][number][] = [];
   for (const one of staging.statements) {
@@ -43,7 +46,8 @@ export function createContext(
   const statementAt = prepareStatementNumbers(staging);
   return {
     staging,
-    selectBodies: prepareFrameReaders(motion, laid),
+    weigh,
+    selectBodies: prepareFrameReaders(motion, laid, weigh),
     prepareSolids: (props, temporary) => {
       prepare ??= AutoMoviePhysicsClearancePreparing.prepareSelections();
       return prepare(props, temporary);

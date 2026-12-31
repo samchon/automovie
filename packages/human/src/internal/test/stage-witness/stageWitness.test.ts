@@ -162,10 +162,11 @@ function sketchCylinder(
   radiusMm: number,
   halfHeightMm: number,
   shiftMm: AutoMovieVector3Tuple = [0, 0, 0],
+  segments: number = 24,
 ): IHumanSkinSketch {
   const rows: AutoMovieVector3Tuple[][] = [-1, -0.5, 0, 0.5, 1].map((w) =>
-    Array.from({ length: 24 }, (_, i): AutoMovieVector3Tuple => {
-      const a: number = (2 * Math.PI * i) / 24;
+    Array.from({ length: segments }, (_, i): AutoMovieVector3Tuple => {
+      const a: number = (2 * Math.PI * i) / segments;
       // Skin [x=fz, y=uy, z=-lx] -> sketch [lx=-z, uy=y, fz=x].
       return [
         shiftMm[0] - radiusMm * AutoMovieGeometryMath.sin(a),
@@ -212,7 +213,7 @@ test("injecting a missing digit, reversed face, lost opening, shifted ring and e
   });
   const cleanMesh = mergeMeshes(baseBody, leftDigit);
   const cleanSketches: Readonly<Record<string, IHumanSkinSketch>> = {
-    trunk: sketchCylinder(40, 80),
+    trunk: sketchCylinder(40, 80, [0, 0, 0], 32),
     index: sketchCylinder(8, 20, [90, 0, 0]), // +90 mm left -> -0.09 m right (skin Z)
     cavity: sketchCylinder(15, 20, [0, 70, 0]),
   };
@@ -255,6 +256,18 @@ test("injecting a missing digit, reversed face, lost opening, shifted ring and e
     profileSampleCounts: [16, 32],
     stageDriftTolerance: 0.0005,
   };
+
+  // A 24-gon is not the same section as the 32-sided mesh. Every
+  // other coarse ray reaches a chord midpoint. The first fine ray
+  // beside a corner lies pi/48 from that chord's normal.
+  const coarse = 2 * radius * (1 - Math.cos(Math.PI / 24)) / (Math.PI / 8) ** 2;
+  const fine = 2 * radius * (1 - Math.cos(Math.PI / 24) / Math.cos(Math.PI / 48)) / (Math.PI / 16) ** 2;
+  const faceted = compareHumanStages({
+    sampledRing: { ...cleanSketches, trunk: sketchCylinder(40, 80) },
+  }, spec, { cavities: new Set(["cavity"]) });
+  assert.equal(faceted.earliestFailure?.kind, "extraShelf");
+  assert.ok(fine - coarse > spec.sections![0]!.spacingStabilityTolerance!);
+  assert.ok(Math.abs(faceted.earliestFailure.measured! - (fine - coarse)) < 1e-12);
 
   // 1. Clean baseline across stages passes with zero findings.
   const baseline = compareHumanStages(
@@ -362,7 +375,7 @@ test("injecting a missing digit, reversed face, lost opening, shifted ring and e
   // 6. Shifted ring injected at sampledRing is located at sampledRing.
   const shiftedSketches: Readonly<Record<string, IHumanSkinSketch>> = {
     ...cleanSketches,
-    trunk: sketchCylinder(40, 80, [0, 0, 4]), // +4 mm forward shift
+    trunk: sketchCylinder(40, 80, [0, 0, 4], 32), // +4 mm forward shift
   };
   const shifted = compareHumanStages(
     {
@@ -504,6 +517,19 @@ test("physical witnesses follow referenced rows through chart splits, compaction
   assert.equal(check(compacted).earliestFailure?.measured, 0.25);
 });
 
+test("a separated chart copy reports its drift and exposes an overlap at the displaced point", () => {
+  const report = inspectHumanStageMesh("posedSkin", {
+    positions: [0, 0, 0, 4, 0, 0, 0, 4, 0, 1, 1, 0, 2, 1, 0, 1, 2, 0],
+    indices: [0, 1, 2, 3, 4, 5],
+    physicalVertices: [90, 1, 2, 90, 3, 4],
+  }, { expectClosed: false });
+  const drift = report.findings.find(({ kind }) => kind === "stageDrift");
+  assert.ok(drift);
+  assert.match(drift.detail, /physical row 90/);
+  assert.equal(drift.measured, Math.SQRT2);
+  assert.equal(report.selfIntersections, 1);
+});
+
 test("unreferenced and duplicate chart points cannot supply a missing cavity sample", () => {
   const mesh = buildSyntheticClosedTube({
     radius: 0.04, halfHeight: 0.08, rings: 4, segments: 8,
@@ -545,6 +571,52 @@ test("a physical join must traverse every edge of a subdivided rim in order", ()
   assert.equal(inspect([0, 2, 3])[0]?.kind, "rimOrder");
   assert.equal(inspect([0, 1, 3, 1, 2, 3])[0]?.kind, "rimOrder");
   assert.equal(inspect([])[0]?.kind, "missingRow");
+});
+
+test("a shared rail, folded face and distant point stay distinguishable through a turn and return", () => {
+  // A patch of three triangles. Two display copies of the diagonal
+  // belong to one physical edge. The last point lies outside the edit.
+  for (const turn of [0, 26, 30, 45, 0]) {
+    const angle = turn * Math.PI / 180;
+    const c = Math.cos(angle), s = Math.sin(angle);
+    const place = (x: number, y: number): AutoMovieVector3Tuple => [c * x, y, -s * x];
+    const positions = [
+      ...place(0, 0), ...place(1, 0), ...place(0, 1), ...place(1, 1), ...place(2, 1),
+      ...place(1, 0), ...place(0, 1),
+    ];
+    const indices = [0, 1, 2, 6, 5, 3, 3, 5, 4];
+    const inspect = () => inspectHumanStageMesh("sealedTrimmed", {
+      positions, indices, physicalVertices: [0, 1, 2, 3, 40, 1, 2], boundaries: { join: [1, 2] },
+    }, {
+      expectClosed: false,
+      boundaries: [{ name: "join", side: "midline", closed: false, shared: true }],
+      expectedOutward: () => [s, 0, c],
+      outside: { feature: "join", points: new Map([[40, place(2, 1)]]), tolerance: 0 },
+    });
+    const clear = inspect();
+    assert.deepEqual(clear.findings, []);
+    assert.equal(clear.selfIntersections, 0);
+    assert.deepEqual(clear.outside, { row: 40, distance: 0 });
+
+    indices.splice(3, 2, 5, 6);
+    const reverse = inspect().findings.find(({ kind }) => kind === "rimOrder");
+    assert.equal(reverse?.feature, "join");
+    assert.match(reverse!.detail, /sample 0 .*faces 0, 1/u);
+    indices.splice(3, 2, 6, 5);
+
+    positions.splice(9, 3, ...place(0.25, 0.25));
+    const folded = inspect();
+    assert.match(folded.findings.find(({ kind }) => kind === "reversedFace")!.detail, /face 1\./u);
+    assert.ok(!folded.findings.some(({ kind }) => kind === "rimOrder" || kind === "stageDrift"));
+    positions.splice(9, 3, ...place(1, 1));
+
+    positions[13] = 1.125;
+    const moved = inspect();
+    assert.deepEqual(moved.outside, { row: 40, distance: 0.125 });
+    assert.deepEqual(moved.findings.map(({ kind }) => kind), ["stageDrift"]);
+    positions[13] = 1;
+    assert.deepEqual(inspect(), clear);
+  }
 });
 
 test("a repeated triangle, a collapsed triangle and detached sheets fail independently", () => {

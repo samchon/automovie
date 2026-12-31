@@ -11,6 +11,7 @@ import { answerWith } from "../staged-answers/answerWith";
 import { settleTolerance } from "../staged-answers/settleTolerance";
 import type { ICornerTurn } from "./ICornerTurn";
 import type { IUpright } from "./IUpright";
+import type { IWayMetres } from "./IWayMetres";
 import type { IWayPart } from "./IWayPart";
 import type { IWayShape } from "./IWayShape";
 import { findCorners } from "./findCorners";
@@ -24,6 +25,7 @@ import { measureWay } from "./measureWay";
 import { openCorners } from "./openCorners";
 import { refuseWay } from "./refuseWay";
 import { remapPart } from "./remapPart";
+import { settleDeck } from "./settleDeck";
 import { tellWay } from "./tellWay";
 import { turnAlong } from "./turnAlong";
 
@@ -71,12 +73,16 @@ export function layWay(
       fix: "Lengthen the shortest interval or reduce the change over it.",
     }, ["course"]);
   const even: boolean = course.type === "points" && seconds !== null;
-  const shape: Shape = heights
+  // A deck without a rest gives no ground and is told. Without any ground the way keeps its own rise.
+  const grounds: AutoMovieKinematicsPathLaying.IHeights["grounds"] = heights
+    ? [...heights.grounds, ...(heights.decks ?? []).flatMap((deck) => settleDeck(deck, tolerance.distance, findings))]
+    : [];
+  const shape: Shape = heights && grounds.length > 0
     ? {
         ...laid.value,
         place: followHeights(
           laid.value.place,
-          heights,
+          { grounds, span: heights.span },
           laid.value.corners,
           findings,
           tolerance.distance,
@@ -113,14 +119,14 @@ export function layWay(
     shape.backward,
     tolerance.angle,
   );
-  const opened: IWayShape = turns.length === 0
+  const opened: Shape = turns.length === 0
     ? shape
     : openCorners(shape, turns);
   const turned = turnAlong(
     curveOf(opened.place),
     attitude,
     start.at.rotation,
-    { backward: opened.backward, up: shape.up ?? null },
+    { backward: opened.backward, up: opened.up ?? null },
     tolerance.angle,
     findings,
   );
@@ -253,9 +259,23 @@ export function layWay(
 
   function complete(
     { place, passes, corners, farthest }: Omit<IWayShape, "backward">, turning: IAutoMovieStagedCurve | null, timed: boolean,
-  ): IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid, AutoMovieKinematicsPathLaying.ILaid> {
+  ): IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid, AutoMovieKinematicsPathLaying.ILaid | null> {
     const curve: IAutoMovieStagedCurve = curveOf(place);
-    const metres: Float64Array = measureWay(curve, tolerance.distance);
+    const { metres, difference }: IWayMetres = measureWay(curve, tolerance.distance);
+    if (difference === Infinity)
+      return refuseWay(PRODUCER, {
+        kind: "undecided", value: null, expected: "A way of finite length",
+        reason: "The length of the way is greater than the largest number, so no pace can follow it.",
+        fix: "State places that lie nearer together.",
+      }, ["course"]);
+    if (difference > tolerance.distance)
+      findings.push(tellWay({
+        kind: "undecided",
+        value: difference,
+        expected: `A length within ${tolerance.distance} m`,
+        reason: `The length of ${metres.at(-1)!} m is only certain within ${difference} m, because numbers of this size are rounded more coarsely than the tolerance.`,
+        fix: "Allow a greater distance, or state a shorter way.",
+      }, ["course"]));
     return answerWith(
       {
         place: curve,

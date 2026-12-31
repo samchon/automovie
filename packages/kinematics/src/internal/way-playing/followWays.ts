@@ -29,12 +29,14 @@ import { rootSections } from "../root-carrying/rootSections";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { ILedWay } from "./ILedWay";
 import type { IPlayedWay } from "./IPlayedWay";
+import { boundWay } from "./boundWay";
 
 /**
  * Follow each declared way through the world with the frame in which it is stated.
  *
  * A way in a frame that rests stays its own cubic. One in a frame that moves is read from the
- * movement and written within the tolerance of the staging. A way whose frame moves as it did is taken over.
+ * movement and written within the tolerance of the staging, between two readings too where `boundWay` has a bound. A
+ * way whose frame moves as it did is taken over.
  *
  * @param pieces The movement that is checked, for the frames that move.
  * @param last An earlier movement of the same staging at the same seconds with its ways, or `null`.
@@ -124,9 +126,11 @@ function placeWay(
 function moveWay(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
-  { way, interval, place, attitude, bends }: IPlayedWay,
+  played: IPlayedWay,
 ): IAutoMovieStagingResult<IPlaced> {
+  const { way, interval, place, attitude, bends } = played;
   const { staging, schedule } = timed;
+  const bounds: ReturnType<typeof boundWay> = boundWay(timed, pieces, played);
   const read = (
     second: number,
     side: AutoMovieCompilerSide,
@@ -179,9 +183,10 @@ function moveWay(
       pieces,
       [way.in],
       interval,
-      [...bends, ...lateBends(borders, [way.in])],
+      [...bends, ...lateBends(borders, [way.in]), ...bounds?.knots ?? []],
     ),
     read,
+    ...(bounds === null ? {} : { bound: bounds.bound }),
     tolerance: staging.staging.tolerance,
     name: "The frame of a way",
     tell: tellAt(

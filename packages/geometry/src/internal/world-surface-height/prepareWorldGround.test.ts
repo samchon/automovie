@@ -47,6 +47,25 @@ test("ground lookups retain original surface identities after an array edit", ()
   assert.equal(AutoMovieGeometryWorld.prepareGroundSurface(surfaces)(point), retained(point));
 });
 
+test("ground index answers as a scan through all surfaces far from the origin", () => {
+  for (const base of [2 ** 40, -(2 ** 40)]) {
+    const surfaces = Array.from({ length: 24 }, (_, i) => tile(base + 4 * i, i % 5));
+    const index = AutoMovieGeometryWorld.prepareGroundSurfaceIndex(surfaces);
+    const alone = surfaces.map((surface) => AutoMovieGeometryWorld.prepareGroundSurfaceIndex([surface]));
+    const found = new Set<number>();
+    for (let step: number = -8; step <= 200; ++step) {
+      const point = { x: base + step / 2, z: 1 };
+      let expected: number = -1;
+      for (const [i, read] of alone.entries())
+        if (read(point) === 0 && (expected < 0 || i % 5 > expected % 5)) expected = i;
+      assert.equal(index(point), expected, `${step}`);
+      found.add(expected);
+    }
+    // Every tile is met, and so is the outside.
+    assert.equal(found.size, 25);
+  }
+});
+
 test("ground index prunes distant polygons and resolves height ties by original order", () => {
   for (const n of [24, 48]) {
     const surfaces = Array.from({ length: n }, (_, i) => tile(4 * (i + 1), 2));

@@ -11,7 +11,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieRenderEffect } from "../../scene/assembly/AutoMovieRenderEffect";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
-import { mistEffect as mist } from "../test/mistEffect";
+import { mistEffect } from "../test/mistEffect";
 import { buildInstancedEffect } from "./buildInstancedEffect";
 
 type IPhysics = Pick<IAutoMovieCompilerMotion["physics"], "effect">;
@@ -46,7 +46,7 @@ function answering(withWarnings: boolean = false): IPhysics {
 
 describe("buildInstancedEffect", (): void => {
   test("the preparation warning outlives the warning of one sample", (): void => {
-    const drawn = buildInstancedEffect(answering(true), mist());
+    const drawn = buildInstancedEffect(answering(true), mistEffect());
     try {
       drawn.update(CAMERA, 0);
       assert.deepEqual(readDrawFaults(drawn.object).map(({ code, category }) => [code, category]),
@@ -61,7 +61,7 @@ describe("buildInstancedEffect", (): void => {
   test("the public drawer uses the admitted budget and the number that can be emitted", (): void => {
     for (const burst of [32, 64]) {
       for (const [requested, cap] of [[-1, 1], [0, 1], [1.6, 2], [3, 3], [128, 128]] as const) {
-        const effect = mist();
+        const effect = mistEffect();
         effect.recipe.emission.burst = burst;
         effect.recipe.budget.maxParticles = requested;
         const drawn = AutoMovieRenderEffect.buildInstancedEffect(effect);
@@ -88,7 +88,7 @@ describe("buildInstancedEffect", (): void => {
 
   test("shows nothing of an effect that cannot be prepared, and says why", (): void => {
     const physics = { effect: () => ({ success: false, value: null, errors: [{ reason: "The zone is empty." }] }) } as unknown as IPhysics;
-    const { object, stats, update, dispose } = buildInstancedEffect(physics, mist());
+    const { object, stats, update, dispose } = buildInstancedEffect(physics, mistEffect());
     update(CAMERA, 0);
     assert.deepEqual([object.visible, object.count, stats.cap], [false, 0, 0]);
     const [fault, ...others] = readDrawFaults(object);
@@ -98,7 +98,7 @@ describe("buildInstancedEffect", (): void => {
   });
 
   test("hides an effect only for the seconds that cannot be sampled", (): void => {
-    const { object, stats, update, dispose } = buildInstancedEffect(answering(), mist());
+    const { object, stats, update, dispose } = buildInstancedEffect(answering(), mistEffect());
     for (const [second, shown] of [[0, true], [1, false], [0.5, true]] as const) {
       update(CAMERA, second);
       assert.deepEqual([object.visible, stats.active, stats.particles], [shown, shown, shown ? 1 : 0]);
@@ -110,7 +110,7 @@ describe("buildInstancedEffect", (): void => {
   });
 
   test("draws the particles of an unreadable profile by the default one", (): void => {
-    const [own, plain] = [mist([]), mist()].map((effect) => buildInstancedEffect(answering(), effect));
+    const [own, plain] = [mistEffect([]), mistEffect()].map((effect) => buildInstancedEffect(answering(), effect));
     assert.deepEqual(readDrawFaults(own!.object).map(({ code }) => code), ["particle-profile"]);
     assert.deepEqual(readDrawFaults(plain!.object), []);
     const [a, b] = [own!, plain!].map(({ object }) => (object.material as THREE.Material).customProgramCacheKey());
@@ -120,7 +120,7 @@ describe("buildInstancedEffect", (): void => {
   });
 
   test("draws a streak of a stated shape and material inside its bounds", (): void => {
-    const effect: IAutoMovieCompiledEffect = mist();
+    const effect: IAutoMovieCompiledEffect = mistEffect();
     Object.assign(effect.recipe.particle, {
       material: "steel", turn: { type: "flight", stretch: 0.2 },
       shape: { positions: [-0.5, -0.5, 0, 0.5, -0.5, 0, 0, 0.5, 0], normals: null, uvs: null, skin: null, indices: null },
@@ -166,7 +166,7 @@ describe("buildInstancedEffect", (): void => {
         value: { maxParticles: 10, capacity: 10, read, batch: (requests) => requests.map(read) },
       }),
     };
-    const { object, update, dispose } = buildInstancedEffect(physics, mist());
+    const { object, update, dispose } = buildInstancedEffect(physics, mistEffect());
     const opacity = object.geometry.getAttribute("automovieOpacity") as THREE.InstancedBufferAttribute;
     try {
       // Simulate first upload consuming the full capacity buffer.

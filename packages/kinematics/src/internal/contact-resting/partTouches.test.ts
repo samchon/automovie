@@ -2,7 +2,7 @@ import type { IAutoMovieResolvedFrameFixed } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieKinematicsTouchFinding as Touch } from "../../services/AutoMovieKinematicsTouchFinding";
+import { AutoMovieKinematicsTouchFinding } from "../../services/AutoMovieKinematicsTouchFinding";
 import { addressKey } from "../staging-reading/addressKey";
 import { playStated } from "../test/playStated";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
@@ -40,7 +40,7 @@ test.each([8, 16])("checking %i previous contacts reads each laid relation at mo
     let reads = 0;
     let writes = 0;
     let addresses = 0;
-    const found = Touch.find({
+    const found = AutoMovieKinematicsTouchFinding.find({
       ...timed, staging: laid.staging, requests: [],
       touches: laid.touches.map((one) => ({ ...one, get a() { ++reads; return one.a; } })).reverse(),
     }, {

@@ -21,11 +21,15 @@ const PRODUCER: string = "AutoMoviePhysicsClearanceReading.read";
  * Each distinct unreadable pair or exhausted surface refinement is reported once
  * with its location and uncertainty without re-measuring valid pairs, while unknown
  * pairs count as far so simulation can continue.
+ *
+ * @param indices Original pair numbers when only the misses of a prepared batch need reading.
  */
 export function readGaps(
-  one: Pick<ILooseCase, "report"> & Partial<Pick<ILooseCase, "links" | "clearance">>,
+  one: Pick<ILooseCase, "report" | "work"> & Partial<Pick<ILooseCase, "links" | "clearance">>,
   props: AutoMoviePhysicsClearanceReading.IProps,
+  indices?: readonly number[],
 ): readonly AutoMoviePhysicsClearanceReading.IReading[] {
+  if (props.pairs.length) one.work?.debit("operations", props.pairs.length);
   if (one.clearance && one.links === props.bodies) {
     const exhaustedWarnings: {
       readonly index: number;
@@ -63,7 +67,7 @@ export function readGaps(
         warnings: [{
           ...clearanceFinding(PRODUCER, {
             kind: "undecided",
-            segments: ["pairs", index],
+            segments: ["pairs", indices?.[index] ?? index],
             value: uncertainty,
             expected: "Surface clearance refinement converged within the touch band",
             reason: `Pair (${a}, ${b}) exhausted its surface-distance refinement budget with an uncertainty gap of ${uncertainty.toPrecision(4)} m.`,
@@ -92,7 +96,7 @@ export function readGaps(
       for (const index of badIndices) {
         const pair = props.pairs[index]!;
         if (one.report.once(`gaps/invalid/${pair.type}/${pair.a}/${pair.b}`))
-          unseenBad.push({ index, pair });
+          unseenBad.push({ index: indices?.[index] ?? index, pair });
       }
       if (unseenBad.length > 0) {
         // Validate ONLY the invalid subset so valid pairs are never re-measured.

@@ -27,7 +27,8 @@ import { pairRows } from "./pairRows";
 import { readState } from "./readState";
 import { stateProblem } from "./stateProblem";
 
-function makeRigWithPositions(id: string, xs: readonly number[], across: number = 0.1): IAutoMovieRig {
+function makeRigWithPositions(id: string, xs: readonly number[], across: number | readonly number[] = 0.1): IAutoMovieRig {
+  const acrossOf = (index: number): number => typeof across === "number" ? across : across[index]!;
   const first = createBlockRig({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
   return {
     ...first,
@@ -39,7 +40,7 @@ function makeRigWithPositions(id: string, xs: readonly number[], across: number 
           kind: "box" as const,
           id: `box-${idx}`,
           material: "surface",
-          halfExtents: { x: 0.1, y: across, z: across },
+          halfExtents: { x: 0.1, y: acrossOf(idx), z: acrossOf(idx) },
           transform: { position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
         },
       ],
@@ -64,8 +65,8 @@ function buildScenario(props: {
   readonly most: number;
   readonly pairType?: "apart" | "inside";
   readonly dropBodyB?: boolean;
-  /** Half of the height and the depth of what `b` is made of. */
-  readonly across?: number;
+  /** Half of the height and the depth of what `b` is made of, for all of it or for each link. */
+  readonly across?: number | readonly number[];
 }) {
   const rigA = makeRigWithPositions("a", props.xsA);
   const rigB = makeRigWithPositions("b", props.xsB, props.across);
@@ -661,13 +662,64 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
     assert.equal(asked.length, 1);
     // The bound, the slack and a tenth of the tolerance, because nothing moves there.
     if (most === Infinity) assert.ok(Math.abs(asked[0]! - 0.103) < 1e-12, String(asked[0]));
-    else assert.equal(asked[0], null);
+    // The nearest wall is no farther than the balls around it and the block reach, so nothing beyond that can be it.
+    else assert.ok(Math.abs(asked[0]! - (0.25 + Math.sqrt(0.03) + Math.sqrt(50.01))) < 1e-7, String(asked[0]));
     assert.deepEqual(rows.map(({ row }) => row.pair), far.length > 0 ? [0] : [0, 1]);
     const near = problem.props.near;
     assert.deepEqual(
       answerPose(problem, readState(problem, near, undefined, true), "settled"),
       answerPose(problem, readState(problem, near, undefined, false), "settled"),
     );
+  });
+
+  test.each([4, 8])("a bound on both sides gives no row to %d wide walls that cannot be the nearest", (count): void => {
+    // The block at 0.25 m is at most 0.25 m and both radii away. The ball of each wall holds it, so only their faces are far.
+    const farthest: number = 0.25 + 2 * Math.sqrt(0.03);
+    const walls = Array.from({ length: count }, (_, index) => 2 + index);
+    const { problem, scene } = buildScenario({
+      xsA: [0], xsB: [0.25, ...walls], least: 0.01, most: 0.02, across: [0.1, ...walls.map((x) => x + 5)],
+    });
+    const pruned: IPoseState.IPrunedPair[] = [];
+    const findings: StagedFinding[] = [];
+    const { rows, near: asked } = watchRows(problem, scene, findings, pruned);
+    assert.deepEqual(findings, []);
+    assert.equal(asked.length, 1);
+    assert.ok(Math.abs(asked[0]! - farthest) < 1e-7, String(asked[0]));
+    assert.deepEqual(rows.map(({ row }) => row.pair), [0]);
+    assert.deepEqual(pruned.map(({ pair }) => pair), walls.map((_, index) => index + 1));
+    // The control derives every pair, and both give the same row for the nearest one and the same answers.
+    const full = pairRows(problem, scene, []);
+    assert.equal(full.length, count + 1);
+    assert.deepEqual(full[0], rows[0]);
+    const near = problem.props.near;
+    assert.deepEqual(
+      answerPose(problem, readState(problem, near, undefined, true), "settled"),
+      answerPose(problem, readState(problem, near, undefined, false), "settled"),
+    );
+  });
+
+  test("a wide wall that could still be the nearest one, or that breaks the least value, keeps its row", (): void => {
+    for (const [name, xsB, least] of [
+      ["within the reach of the nearest pair", [0.25, 0.7], 0.01],
+      ["below the least value", [0.25, 2], 2.5],
+    ] as const) {
+      const { problem, scene } = buildScenario({ xsA: [0], xsB, least, most: Math.max(0.02, least), across: [0.1, 5] });
+      const pruned: IPoseState.IPrunedPair[] = [];
+      const { rows } = watchRows(problem, scene, [], pruned);
+      assert.deepEqual([rows.map(({ row }) => row.pair), pruned], [[0, 1], []], name);
+      assert.deepEqual(rows, pairRows(problem, scene, []), name);
+    }
+  });
+
+  test("a kept pair takes the reading of a bounded one beside a wall that was only proven far", (): void => {
+    const { problem, scene } = buildScenario({ xsA: [0], xsB: [0.2, 2], least: 0.01, most: 0.02, across: [0.1, 5] });
+    const base = problem.props.solids!;
+    const kept = { ...base.pairs[0]!, pair: { ...base.pairs[0]!.pair }, statement: null, rank: 200 };
+    const query = { ...problem, props: { ...problem.props, solids: { ...base, pairs: [...base.pairs, kept] } } };
+    const { rows, measured } = watchRows(query, scene, [], []);
+    assert.deepEqual(rows.map(({ row }) => row.pair), [0, 2]);
+    assert.equal(rows[1]!.row.value, rows[0]!.row.value);
+    assert.deepEqual(measured, [0, 1]);
   });
 
   test("search-time pruning handles one-sided bounds, retains ties/violations/inside/missing, and pre-filters distant kept pairs", (): void => {

@@ -11,8 +11,8 @@ import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart"
 import { partYields } from "../../../internal/test/parts/partYields";
 import { portSites } from "../../../internal/test/parts/portSites";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeClinicalMedical as Clinical } from "./AutoMovieArchetypeClinicalMedical";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeClinicalMedical } from "./AutoMovieArchetypeClinicalMedical";
 
 const defaults = {
   stethoscope: { kind: "stethoscope" },
@@ -21,21 +21,21 @@ const defaults = {
   medicalThermometer: { kind: "medicalThermometer" },
   bandageRoll: { kind: "bandageRoll" },
   stretcher: { kind: "stretcher" },
-} satisfies { [K in Clinical.Kind]: { kind: K } };
+} satisfies { [K in AutoMovieArchetypeClinicalMedical.Kind]: { kind: K } };
 
-test.each(Clinical.CHOICES.kind)(
+test.each(AutoMovieArchetypeClinicalMedical.CHOICES.kind)(
   "stands a %s on height zero at its reference mass with working controls",
   (kind) => {
-    const part = Clinical.part(defaults[kind]);
+    const part = AutoMovieArchetypeClinicalMedical.part(defaults[kind]);
     assertObjectPart(part, {
-      kg: Clinical.REFERENCE[kind].mass,
+      kg: AutoMovieArchetypeClinicalMedical.REFERENCE[kind].mass,
       tolerance: 2e-3,
     });
   },
 );
 
 test("lowers a bandage core by the lost radius without an independent settling drive", () => {
-  const roll = Clinical.part({
+  const roll = AutoMovieArchetypeClinicalMedical.part({
     kind: "bandageRoll", diameter: 0.1, coreDiameter: 0.02, tailThickness: 0.002,
   });
   readObjects({ roll }, ({ site }) => {
@@ -50,7 +50,7 @@ test("lowers a bandage core by the lost radius without an independent settling d
 });
 
 test("declares the patient contact on the canvas at both ends of its load range", () => {
-  const stretcher = Clinical.part({ kind: "stretcher", thickness: 0.008, sag: 0.04 });
+  const stretcher = AutoMovieArchetypeClinicalMedical.part({ kind: "stretcher", thickness: 0.008, sag: 0.04 });
   const canvas = stretcher.uses.canvas!.part;
   assert.ok(canvas.type === "leaf");
   assert.equal(stretcher.sites?.top?.use, "canvas");
@@ -68,11 +68,11 @@ test("declares the patient contact on the canvas at both ends of its load range"
 });
 
 test("supports limp stethoscope tube, syringe plunger travel, thermometer button, and sagging stretcher", () => {
-  const limpSteth = Clinical.part({
+  const limpSteth = AutoMovieArchetypeClinicalMedical.part({
     kind: "stethoscope",
     tube: { stretch: 1e4, bend: 1e-2, twist: 1e-2, damping: 0.1, source: "rubber tube" },
   });
-  assertObjectPart(limpSteth, { kg: Clinical.REFERENCE.stethoscope.mass, tolerance: 2e-3 });
+  assertObjectPart(limpSteth, { kg: AutoMovieArchetypeClinicalMedical.REFERENCE.stethoscope.mass, tolerance: 2e-3 });
   const cords = Object.values(partYields(limpSteth, "stem"));
   assert.equal(cords.length, 1);
   const cord = cords[0]!;
@@ -85,8 +85,8 @@ test("supports limp stethoscope tube, syringe plunger travel, thermometer button
     ["chestGrip", "chestpiece", "leftEarpiece", "neckDrape", "rightEarpiece", "tubeRoot"],
   );
 
-  const sagStretcher = Clinical.part({ kind: "stretcher", sag: 0.04 });
-  assertObjectPart(sagStretcher, { kg: Clinical.REFERENCE.stretcher.mass, tolerance: 2e-3 });
+  const sagStretcher = AutoMovieArchetypeClinicalMedical.part({ kind: "stretcher", sag: 0.04 });
+  assertObjectPart(sagStretcher, { kg: AutoMovieArchetypeClinicalMedical.REFERENCE.stretcher.mass, tolerance: 2e-3 });
   assert.deepEqual(
     Object.keys(sagStretcher.sites!).sort(),
     ["leftFootGrip", "leftHeadGrip", "rightFootGrip", "rightHeadGrip", "top"],
@@ -94,27 +94,27 @@ test("supports limp stethoscope tube, syringe plunger travel, thermometer button
 
   return readObjects(
     {
-      syringe: Clinical.part({ kind: "syringe" }),
-      thermometer: Clinical.part({ kind: "medicalThermometer" }),
+      syringe: AutoMovieArchetypeClinicalMedical.part({ kind: "syringe" }),
+      thermometer: AutoMovieArchetypeClinicalMedical.part({ kind: "medicalThermometer" }),
     },
     ({ site }) => {
       const restPlunger = site("syringe", "plungerPad").at;
       const drawnPlunger = site("syringe", "plungerPad", {
-        plunger: Clinical.REFERENCE.syringe.stroke,
+        plunger: AutoMovieArchetypeClinicalMedical.REFERENCE.syringe.stroke,
       }).at;
       assertTriple(
         drawnPlunger,
-        [restPlunger[0] - Clinical.REFERENCE.syringe.stroke, restPlunger[1], restPlunger[2]],
+        [restPlunger[0] - AutoMovieArchetypeClinicalMedical.REFERENCE.syringe.stroke, restPlunger[1], restPlunger[2]],
         "plunger drawn back along -X",
       );
 
       const restBtn = site("thermometer", "buttonPad").at;
       const pressedBtn = site("thermometer", "buttonPad", {
-        button: Clinical.REFERENCE.medicalThermometer.travel,
+        button: AutoMovieArchetypeClinicalMedical.REFERENCE.medicalThermometer.travel,
       }).at;
       assertTriple(
         pressedBtn,
-        [restBtn[0], restBtn[1] - Clinical.REFERENCE.medicalThermometer.travel, restBtn[2]],
+        [restBtn[0], restBtn[1] - AutoMovieArchetypeClinicalMedical.REFERENCE.medicalThermometer.travel, restBtn[2]],
         "thermometer button pressed",
       );
     },
@@ -123,26 +123,26 @@ test("supports limp stethoscope tube, syringe plunger travel, thermometer button
 
 test("rejects a loaded stretcher beneath the ground even when its feet are drawn", () => {
   for (const footHeight of [0.08, { operator: "+" as const, left: 0.04, right: 0.04 }])
-    refusePart(Clinical.part({ kind: "stretcher", footHeight, sag: 0.2 }), /loaded canvas stays off the ground/);
-  readPart(Clinical.part({ kind: "stretcher", footHeight: 0.18, sag: 0.2 }), (reader) =>
+    refusePart(AutoMovieArchetypeClinicalMedical.part({ kind: "stretcher", footHeight, sag: 0.2 }), /loaded canvas stays off the ground/);
+  readPart(AutoMovieArchetypeClinicalMedical.part({ kind: "stretcher", footHeight: 0.18, sag: 0.2 }), (reader) =>
     assert.ok(reader.weigh().mass > 0));
 });
 
 test("forwards the bandage area against an independent mounting joint named unwound", () => {
-  const roll = Clinical.part({
+  const roll = AutoMovieArchetypeClinicalMedical.part({
     kind: "bandageRoll", diameter: 0.045, coreDiameter: 0.01, tailThickness: 0.0008,
   });
-  const station = A.assemble({
+  const station = AutoMovieArchetypePart.assemble({
     base: "deck",
     uses: {
-      deck: A.use(A.frame({
+      deck: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
         seat: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "support" },
       })),
-      kit: A.use(roll),
+      kit: AutoMovieArchetypePart.use(roll),
     },
-    joins: { unwound: A.slide(A.ref("deck", "seat"), A.ref("kit", "base"), [0, 0.2]) },
-    controls: { lift: { joint: "unwound" }, paidOut: A.ref("kit", "unwound") },
-    sites: { centre: A.ref("kit", "rollCore"), end: A.ref("kit", "tailEnd") },
+    joins: { unwound: AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("deck", "seat"), AutoMovieArchetypePart.ref("kit", "base"), [0, 0.2]) },
+    controls: { lift: { joint: "unwound" }, paidOut: AutoMovieArchetypePart.ref("kit", "unwound") },
+    sites: { centre: AutoMovieArchetypePart.ref("kit", "rollCore"), end: AutoMovieArchetypePart.ref("kit", "tailEnd") },
   });
   readObjects({ station }, ({ site }) => {
     for (const lift of [0, 0.1])
@@ -161,8 +161,8 @@ test("binds measured cloth to the bandage edge and both stretcher poles", () => 
   for (const [params, member, pins] of [
     [defaults.bandageRoll, "tail", 2],
     [defaults.stretcher, "canvas", 4],
-  ] satisfies [Clinical.IPartParams, string, number][]) {
-    const part = Clinical.part({ ...params, sheet });
+  ] satisfies [AutoMovieArchetypeClinicalMedical.IPartParams, string, number][]) {
+    const part = AutoMovieArchetypeClinicalMedical.part({ ...params, sheet });
     const cloth = Object.values(partYields(part, member));
     assert.ok(cloth.length > 0);
     for (const value of cloth) {
@@ -175,30 +175,30 @@ test("binds measured cloth to the bandage edge and both stretcher poles", () => 
         ? ["tail:base", "tail:left"]
         : ["canvas:base", "canvas:left", "canvas:opposite", "canvas:right"]);
     }
-    assert.deepEqual(Object.keys(partYields(Clinical.part(params))), []);
+    assert.deepEqual(Object.keys(partYields(AutoMovieArchetypeClinicalMedical.part(params))), []);
   }
 });
 
 test("rejects prescribed sag on a canvas already governed by measured cloth", () => {
-  const input = { kind: "stretcher", sheet: { fabric: { bending: 0.00003, shear: 36 }, source: "cloth" } } satisfies Clinical.IPartParams;
+  const input = { kind: "stretcher", sheet: { fabric: { bending: 0.00003, shear: 36 }, source: "cloth" } } satisfies AutoMovieArchetypeClinicalMedical.IPartParams;
   Object.assign(input, { sag: 0.04 });
-  refusePart(Clinical.part(input), new RegExp(OTHER_KIND_REASON));
+  refusePart(AutoMovieArchetypeClinicalMedical.part(input), new RegExp(OTHER_KIND_REASON));
 });
 
 test("checks mounted instrument fits even with dimensions bound by the parent", () => {
-  refusePart(Clinical.part({ kind: "stethoscope", earSpread: 0.01 }), /ear tips stand apart/);
-  refusePart(Clinical.part({ kind: "syringe", needleDiameter: 0.006 }), /needle is thinner/);
-  refusePart(Clinical.part({ kind: "syringe", stroke: 0.069 }), /seal stays inside/);
-  refusePart(Clinical.part({
+  refusePart(AutoMovieArchetypeClinicalMedical.part({ kind: "stethoscope", earSpread: 0.01 }), /ear tips stand apart/);
+  refusePart(AutoMovieArchetypeClinicalMedical.part({ kind: "syringe", needleDiameter: 0.006 }), /needle is thinner/);
+  refusePart(AutoMovieArchetypeClinicalMedical.part({ kind: "syringe", stroke: 0.069 }), /seal stays inside/);
+  refusePart(AutoMovieArchetypeClinicalMedical.part({
     kind: "needleCap", needleLength: { operator: "+", left: 0.02, right: 0.02 }, capLength: 0.02,
   }), /cap covers the needle/);
-  refusePart(Clinical.part({ kind: "medicalThermometer", buttonSize: 0.014 }), /key fits the case/);
-  refusePart(Clinical.part({ kind: "bandageRoll", tailLength: 0.03 }), /tail reaches out/);
-  refusePart(Clinical.part({ kind: "stretcher", stroke: 0.05 }), new RegExp(OTHER_KIND_REASON));
+  refusePart(AutoMovieArchetypeClinicalMedical.part({ kind: "medicalThermometer", buttonSize: 0.014 }), /key fits the case/);
+  refusePart(AutoMovieArchetypeClinicalMedical.part({ kind: "bandageRoll", tailLength: 0.03 }), /tail reaches out/);
+  refusePart(AutoMovieArchetypeClinicalMedical.part({ kind: "stretcher", stroke: 0.05 }), new RegExp(OTHER_KIND_REASON));
 });
 
 test("places both ear tips, the tube and the chestpiece from measured lengths and diameters", () => {
-  const scope = Clinical.part({
+  const scope = AutoMovieArchetypeClinicalMedical.part({
     kind: "stethoscope", chestDiameter: 0.035, chestThickness: 0.022, tubeDiameter: 0.009,
     stemLength: 0.6, armLength: 0.22, earSpread: 0.12, earDiameter: 0.012, kg: 0.18,
   });
@@ -214,11 +214,11 @@ test("places both ear tips, the tube and the chestpiece from measured lengths an
 });
 
 test("fits a cap over a measured syringe and moves the thumb pad through the whole stroke", () => {
-  const syringe = Clinical.part({
+  const syringe = AutoMovieArchetypeClinicalMedical.part({
     kind: "syringe", barrelLength: 0.06, barrelDiameter: 0.01, flangeDiameter: 0.02,
     needleLength: 0.013, needleDiameter: 0.0004, stroke: 0.045,
   });
-  const cap = Clinical.part({ kind: "needleCap", barrelDiameter: 0.01, needleLength: 0.013, capLength: 0.02 });
+  const cap = AutoMovieArchetypeClinicalMedical.part({ kind: "needleCap", barrelDiameter: 0.01, needleLength: 0.013, capLength: 0.02 });
   readObjects({ syringe, cap }, ({ site }) => {
     assertTriple(site("cap", "seat").at, [-0.01, 0.00225, 0], "cap");
     assertTriple(site("syringe", "flange").at, [-0.03075, 0.01, 0], "flange");
@@ -234,7 +234,7 @@ test("fits a cap over a measured syringe and moves the thumb pad through the who
 });
 
 test("presses the key on a measured thermometer while the probe and display stand still", () => {
-  const meter = Clinical.part({
+  const meter = AutoMovieArchetypeClinicalMedical.part({
     kind: "medicalThermometer", length: 0.13, width: 0.02, thickness: 0.012,
     probeLength: 0.02, probeDiameter: 0.004, buttonSize: 0.009, travel: 0.001,
   });
@@ -249,11 +249,11 @@ test("presses the key on a measured thermometer while the probe and display stan
 });
 
 test("carries a measured canvas between four grips and leaves the measured bandage end free", () => {
-  const bed = Clinical.part({
+  const bed = AutoMovieArchetypeClinicalMedical.part({
     kind: "stretcher", length: 2, width: 0.58, poleDiameter: 0.032,
     handleLength: 0.15, thickness: 0.005, footHeight: 0.1,
   });
-  const roll = Clinical.part({
+  const roll = AutoMovieArchetypeClinicalMedical.part({
     kind: "bandageRoll", diameter: 0.045, coreDiameter: 0.01,
     width: 0.05, tailLength: 0.05, tailThickness: 0.0008,
   });
@@ -291,20 +291,20 @@ test.each(["clinicalMedical-syringe-rack", "clinicalMedical-syringe-rack-detail-
 );
 
 test("keeps the syringe stroke on its own axis when the receiving carriage turns and translates", () => {
-  const fixture = (seat: string) => A.assemble({
+  const fixture = (seat: string) => AutoMovieArchetypePart.assemble({
     base: "frame",
     uses: {
-      frame: A.use(A.frame({
+      frame: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
         rail: {
           frame: { xyz: [0, 0, 0], xyzw: [0, 0, Math.SQRT1_2, Math.SQRT1_2] },
           accepts: "support",
         },
       })),
-      pump: A.use(Clinical.part({ kind: "syringe" })),
+      pump: AutoMovieArchetypePart.use(AutoMovieArchetypeClinicalMedical.part({ kind: "syringe" })),
     },
-    joins: { carriage: A.slide(A.ref("frame", "rail"), A.ref("pump", seat), [0, 0.1]) },
-    controls: { shift: { joint: "carriage" }, draw: A.ref("pump", "plunger") },
-    sites: { pad: A.ref("pump", "plungerPad"), tip: A.ref("pump", "needleTip") },
+    joins: { carriage: AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("frame", "rail"), AutoMovieArchetypePart.ref("pump", seat), [0, 0.1]) },
+    controls: { shift: { joint: "carriage" }, draw: AutoMovieArchetypePart.ref("pump", "plunger") },
+    sites: { pad: AutoMovieArchetypePart.ref("pump", "plungerPad"), tip: AutoMovieArchetypePart.ref("pump", "needleTip") },
   });
   readObjects({ jig: fixture("base") }, ({ site }) => {
     for (const shift of [0, 0.05, 0.1])
@@ -318,17 +318,17 @@ test("keeps the syringe stroke on its own axis when the receiving carriage turns
 });
 
 test("uses each clinical build at the working surface of its mounted instrument", () => {
-  const { chest } = Clinical.BUILDS.stethoscope;
+  const { chest } = AutoMovieArchetypeClinicalMedical.BUILDS.stethoscope;
   readObjects({
-    scope: Clinical.part({
+    scope: AutoMovieArchetypeClinicalMedical.part({
       kind: "stethoscope",
       build: { chest: { ...chest, heights: { ...chest.heights, waist: [0.4, 0.6] } } },
     }),
-    syringe: Clinical.part({ kind: "syringe", build: { hub: { width: 0.35, length: 0.75 } } }),
-    cap: Clinical.part({ kind: "needleCap", build: { width: 0.55, bore: 0.42 } }),
-    meter: Clinical.part({ kind: "medicalThermometer", build: { key: -0.35 } }),
-    dressing: Clinical.part({ kind: "bandageRoll", build: { under: 0.25 } }),
-    cot: Clinical.part({ kind: "stretcher", build: { gripLength: 0.6 } }),
+    syringe: AutoMovieArchetypeClinicalMedical.part({ kind: "syringe", build: { hub: { width: 0.35, length: 0.75 } } }),
+    cap: AutoMovieArchetypeClinicalMedical.part({ kind: "needleCap", build: { width: 0.55, bore: 0.42 } }),
+    meter: AutoMovieArchetypeClinicalMedical.part({ kind: "medicalThermometer", build: { key: -0.35 } }),
+    dressing: AutoMovieArchetypeClinicalMedical.part({ kind: "bandageRoll", build: { under: 0.25 } }),
+    cot: AutoMovieArchetypeClinicalMedical.part({ kind: "stretcher", build: { gripLength: 0.6 } }),
   }, ({ site }) => {
     assertNear(site("scope", "chestGrip").at[1], 0.01, "chest waist");
     assertNear(site("syringe", "needleTip").at[0], 0.0744, "lengthened hub");
@@ -341,9 +341,9 @@ test("uses each clinical build at the working surface of its mounted instrument"
 
 test("orients mounted clinical spans along the tube, finger flange and both poles", () =>
   readObjects({
-    scope: Clinical.part(),
-    syringe: Clinical.part({ kind: "syringe" }),
-    cot: Clinical.part({ kind: "stretcher", sag: 0.04 }),
+    scope: AutoMovieArchetypeClinicalMedical.part(),
+    syringe: AutoMovieArchetypeClinicalMedical.part({ kind: "syringe" }),
+    cot: AutoMovieArchetypeClinicalMedical.part({ kind: "stretcher", sag: 0.04 }),
   }, ({ site }) => {
     for (const [instrument, name, pose] of [
       ["scope", "neckDrape", {}],
@@ -360,7 +360,7 @@ test("orients mounted clinical spans along the tube, finger flange and both pole
   }));
 
 test("passes both stated bandage radii and the retained layer to the winding relation", () => {
-  const roll = Clinical.part({
+  const roll = AutoMovieArchetypeClinicalMedical.part({
     kind: "bandageRoll", diameter: { dimension: "widthOfRoll" }, coreDiameter: 0.018,
   });
   const coupling = roll.rig?.couplings?.find(({ id }) => id === "settling");
@@ -380,22 +380,22 @@ test("passes both stated bandage radii and the retained layer to the winding rel
 });
 
 test("seats and withdraws a needle cap on the syringe while its plunger moves independently", () => {
-  const kit = A.assemble({
+  const kit = AutoMovieArchetypePart.assemble({
     base: "syringe",
     uses: {
-      syringe: A.use(portSites(Clinical.part({ kind: "syringe" }))),
-      cap: A.use(portSites(Clinical.part({ kind: "needleCap" }))),
+      syringe: AutoMovieArchetypePart.use(portSites(AutoMovieArchetypeClinicalMedical.part({ kind: "syringe" }))),
+      cap: AutoMovieArchetypePart.use(portSites(AutoMovieArchetypeClinicalMedical.part({ kind: "needleCap" }))),
     },
     joins: {
-      withdrawal: A.slide(A.ref("syringe", "site:capSeat"), A.ref("cap", "site:seat"), [0, 0.04]),
+      withdrawal: AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("syringe", "site:capSeat"), AutoMovieArchetypePart.ref("cap", "site:seat"), [0, 0.04]),
     },
-    controls: { lift: { joint: "withdrawal" }, draw: A.ref("syringe", "plunger") },
+    controls: { lift: { joint: "withdrawal" }, draw: AutoMovieArchetypePart.ref("syringe", "plunger") },
     ports: {
-      hub: A.ref("syringe", "site:capSeat"),
-      point: A.ref("syringe", "site:needleTip"),
-      mouth: A.ref("cap", "site:seat"),
-      fingers: A.ref("cap", "site:grip"),
-      pad: A.ref("syringe", "site:plungerPad"),
+      hub: AutoMovieArchetypePart.ref("syringe", "site:capSeat"),
+      point: AutoMovieArchetypePart.ref("syringe", "site:needleTip"),
+      mouth: AutoMovieArchetypePart.ref("cap", "site:seat"),
+      fingers: AutoMovieArchetypePart.ref("cap", "site:grip"),
+      pad: AutoMovieArchetypePart.ref("syringe", "site:plungerPad"),
     },
   });
   readPart(kit, (reader) => {

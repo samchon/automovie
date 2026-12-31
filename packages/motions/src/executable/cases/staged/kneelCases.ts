@@ -61,7 +61,7 @@ interface IKnelt extends Pick<kneelWays.IKneel, "side" | "on">, Partial<Pick<kne
 /** @param wears What comes as the body settles, and stays. */
 function kneel(name: string, way: IKnelt, wears?: playRows.IShown, build = AutoMovieMotionKneel.kneel): IStagedCase {
   const act: IAutoMovieStagingGroup = build({
-    leans: 0, braced: true, rises: false, ...way, seconds: { ...AutoMovieMotionKneel.SHIFTS, ...way.seconds }, ...WHO, location: here(),
+    leans: 0, form: AutoMovieMotionKneel.FORM, braced: true, rises: false, ...way, seconds: { ...AutoMovieMotionKneel.SHIFTS, ...way.seconds }, ...WHO, location: here(),
   });
   const second = secondsOf(act);
   return companyCase(name, {

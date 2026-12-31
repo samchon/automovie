@@ -51,6 +51,7 @@ import { wrongSide } from "./wrongSide";
  */
 export function drawModel(
   input: Draw, measured?: IAutoMovieCompilerModelProvider.ICarrier["measured"],
+  figureSource: "axis" | "option" = "option",
 ): IAutoMovieResult<
   IModelDraw, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, IModelDraw | null
 > {
@@ -70,6 +71,11 @@ export function drawModel(
   const visiting: Set<string> = new Set();
   /** Sizes without a value whose cause is told. What reads one tells nothing more. */
   const blocked: Set<string> = new Set();
+  let blockedRead: Error | undefined;
+  function unavailableDimension(): never {
+    blockedRead ??= new Error("A required dimension was left out.");
+    throw blockedRead;
+  }
   /** Bands that no row leaves a value in. Those rows are told by the band. */
   const strained: Set<string> = new Set();
   const dependencies: Map<string, Set<string>> = new Map();
@@ -154,7 +160,7 @@ export function drawModel(
         continue;
       }
       values.set(key, value);
-      figures.set(key, name);
+      figures.set(key, figureSource === "axis" ? axis : name);
     }
     for (const [key, band] of Object.entries(option.bands ?? {}))
       if (band) raw.set(key, band);
@@ -275,7 +281,8 @@ export function drawModel(
     values.set(name, broken || missedWholeLimit ? 0 : fixed);
     if (limit && !broken && !missedWholeLimit) limits.set(name, limit);
     if (figure !== undefined && figure !== fixed) {
-      const model: string = figures.get(name)!;
+      const source: string = figures.get(name)!;
+      const model: string = figureSource === "axis" ? options.get(source)! : source;
       figures.delete(name);
       warn(
         name,
@@ -425,7 +432,7 @@ export function drawModel(
     try {
       measure(name);
     } catch (error) {
-      if (error !== blocked) {
+      if (!blockedRead || error !== blockedRead) {
         if (!(error instanceof RangeError)) throw error;
         tell(["laws", name], error.message);
       }
@@ -449,7 +456,7 @@ export function drawModel(
     const bound = (key: string | number | null): number | null => {
       if (typeof key !== "string") return key;
       const seen: ReadonlySet<string> = reachableFrom(key);
-      if (blocked.has(key) && !values.has(key)) throw blocked;
+      if (blocked.has(key) && !values.has(key)) unavailableDimension();
       if (seen.has(name) || draw.units[key] !== limit.unit || !values.has(key))
         throw new RangeError(`Invalid dependent bound ${key}`);
       return values.get(key)!;
@@ -495,7 +502,7 @@ export function drawModel(
         }
       }
     } catch (error) {
-      if (error === blocked) continue;
+      if (blockedRead && error === blockedRead) continue;
       if (!(error instanceof RangeError)) throw error;
       tell(["limits", name], error.message);
     }
@@ -618,7 +625,7 @@ export function drawModel(
       const err: number | undefined = measureErrors.get(name);
       return err !== undefined ? { value, unit, error: err } : { value, unit };
     }
-    if (blocked.has(name)) throw blocked;
+    if (blocked.has(name)) unavailableDimension();
     const law: Law | undefined = laws.get(name);
     if (!law) throw new RangeError(`Unavailable input ${name}`);
     if (visiting.has(name)) throw new RangeError(`Cyclic dimension ${name}`);
@@ -670,7 +677,7 @@ export function drawModel(
     return "source" in law
       ? modelLaw(law, resolve)
       : !("type" in law)
-        ? modelArithmetic(law, read)
+        ? modelArithmetic(law, read, undefined, undefined, draw.units[name])
         : law.type !== "solve"
           ? modelMeasure(law, resolve)
           : modelSolve(

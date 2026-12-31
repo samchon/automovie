@@ -2,14 +2,12 @@
 
 ## No hidden calculation
 
-Apply the [public API composition check](models.md#no-hidden-calculation) to each [relation](../construction/composition.md#write-a-template) and its nested declarations. Identify the ports, sites, controls, keys or coordinates it binds. Vary each choice through a public caller and check its effect in the composition.
+Adjudicate this clause strictly from actual source and all private helpers, tracing every parameter, slot, choice, variant, control, joint, coupling, site, garment piece, closure, layer, table, callback and fallback to the emitted declaration without requiring tests, runtime runs or visual checks.
 
-For a driven pair, vary the leader and check the follower's declared direction, range and offset. Exercise one-way travel, locking and release when declared.
+Verify that templates and their helpers in `src/internal/templates/` compose only shared `@automovie/interface` declarations, public primitives and other public templates without cycles, never calling another builder's private implementation.
 
-For a loop, trace the two branches to the joined links or sites. Verify the held directions of translation and rotation throughout the permitted motion.
+Identify where the template names parts, defines slots, wires symbolic relations and exposes public ports, sites, controls and bands, and name the compiler or engine owner responsible for evaluating geometry, placement, fit, mass, motion, drape and clearance.
 
-For a skin, distinguish a drawn web with no contact from a yielding sheet. Check which supports hold it and which fabric directions permit stretch.
+Verify that authored inputs, slot bindings and references pass unchanged to the compiler without local domain calculations, solved placements, fit or clearance checks, local random draws, tolerances, hidden repairs or stores.
 
-For a [replaceable part](../construction/slots.md), follow demands and name mappings to the supplied interface. Verify mount alignment and size checks in the receiving frame. Confirm the supplied size, mass and sites replace the outgoing values.
-
-Omit an optional member and check that its dependents disappear. Supply an incompatible part and verify the finding at the slot. Preserve the supplied part and independent siblings without resizing, dropping or substituting them.
+Verify declaration-level efficiency: omit inactive choices, empty optional slots and unused detail declarations without redundant authoring expansion, stating repeated structure and symmetry once.

@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryEnvironment,
 } from "@automovie/geometry";
 import type { IAutoMovieEnvironmentRouteGraph, IAutoMovieStagedCurve } from "@automovie/interface";
@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMoviePhysicsFluidWaves } from "../fluid/AutoMoviePhysicsFluidWaves";
+import { prepareInfluences } from "../internal/influence/prepareInfluences";
 import { readFlowPoints } from "../internal/influence/readFlowPoints";
 import { AutoMoviePhysicsInfluenceMeasuring } from "./AutoMoviePhysicsInfluenceMeasuring";
 import { AutoMoviePhysicsInfluencePreparing } from "./AutoMoviePhysicsInfluencePreparing";
@@ -29,6 +30,15 @@ describe("Forces along a known movement", (): void => {
     });
     assert.ok(measured.success);
     return measured.value;
+  };
+
+  type WaveLaw = NonNullable<Parameters<typeof AutoMovieGeometryEnvironment.prepareWaterQuery>[0]["prepareWaves"]>;
+  /** The waves as Geometry asks for them, under standard gravity and about the level that Geometry places. */
+  const prepareWaves: WaveLaw = (waves) => {
+    const prepared = AutoMoviePhysicsFluidWaves.prepare({ ...waves, level: 0 }, 9.80665);
+    if (!prepared.success) return { ...prepared, value: null };
+    const { ground, spectrum } = prepared.value;
+    return { ...prepared, value: { height: (second) => ground(second).height, spectrum } };
   };
 
   test("laws share body bounds and the seven poses of a cubic without sharing their grips", (): void => {
@@ -100,16 +110,16 @@ describe("Forces along a known movement", (): void => {
       for (let k: number = 0; k < 500; ++k) {
         const second = (k + 0.5) / 250;
         const [value, rate, actual, written] = [new Float64Array(3), new Float64Array(3), new Float64Array(6), new Float64Array(3)];
-        Cubic.readStagedCurve(fall.place, second, "right", value, rate);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(fall.place, second, "right", value, rate);
         reader.value.read(second, Float64Array.of(...value, 0, 0, 0, 1, ...rate, 0, 0, 0), actual);
-        Cubic.readStagedCurve(force, second, "right", written);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(force, second, "right", written);
         const error = Math.sqrt(written.reduce((sum, one, axis) => sum + (one - actual[axis]) ** 2, 0));
         assert.ok(error <= tolerance * 4 * 9.80665, `${error} at ${second}`);
       }
       // The first touch: the middle of the ball is one radius above the water.
       assert.equal(entered.length, 1);
       const height = new Float64Array(3);
-      Cubic.readStagedCurve(fall.place, entered[0].second, "right", height);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(fall.place, entered[0].second, "right", height);
       assert.ok(Math.abs(height[1] - 0.1) < 1e-12);
       // Its rig states nothing about a stream, so its push is named as assumed.
       assert.equal(assumed[0].error, 1);
@@ -135,7 +145,7 @@ describe("Forces along a known movement", (): void => {
     assert.equal(parted.length, 1);
     assert.ok(Math.abs(parted[0].second - 1.5) < 1e-9);
     assert.deepEqual(applied.map(({ body }) => body), [0, 4]);
-    const [one, two] = applied.map(({ force }) => { const out = new Float64Array(3); Cubic.readStagedCurve(force, 1.25, "right", out); return out[0]; });
+    const [one, two] = applied.map(({ force }) => { const out = new Float64Array(3); AutoMovieGeometryCubicPieceOperations.readStagedCurve(force, 1.25, "right", out); return out[0]; });
     assert.ok(Math.abs(one - 25) < 0.02 && Math.abs(one + two) < 1e-9);
   });
 
@@ -175,7 +185,7 @@ describe("Forces along a known movement", (): void => {
       return measured.value;
     };
     const pull = new Float64Array(3);
-    Cubic.readStagedCurve(ask(null).applied[0].force, 0.8, "right", pull);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(ask(null).applied[0].force, 0.8, "right", pull);
     assert.ok(Math.abs(pull[0] + 1) < 0.0001 * 4 * 9.80665);
     const { parted } = ask(0.5);
     assert.equal(parted.length, 1);
@@ -198,7 +208,7 @@ describe("Forces along a known movement", (): void => {
     assert.deepEqual(field.told.warnings ?? [], []);
     const pull = new Float64Array(3);
     for (const [second, expected] of [[1, 0.05 / 0.001], [0, 0.05 / Math.sqrt(1.0025) ** 3]] as const) {
-      Cubic.readStagedCurve(field.applied[0].force, second, "right", pull);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(field.applied[0].force, second, "right", pull);
       assert.ok(Math.abs(-pull[1] - expected) < 0.01, `${pull[1]} at ${second}`);
     }
     // Its mass is that of the same volume of water, and the force itself does not depend on it.
@@ -533,13 +543,13 @@ describe("Forces along a known movement", (): void => {
         },
       ],
       levelOverrides: new Map([["canal", (t: number) => 0.5 * t]]),
+      prepareWaves,
       onWavesPrepared: () => {
         ++preparedWaterWaves;
       },
     });
-    assert.equal(sharedWater.wavesPreparedCount, 1);
-    assert.equal(preparedWaterWaves, 1);
-    assert.deepEqual(sharedWater.faults, []);
+    // Nobody has read the water yet, so its waves are not prepared.
+    assert.equal(sharedWater.wavesPreparedCount, 0);
 
     const gStd: number = 9.80665;
     const waveSurface = AutoMoviePhysicsFluidWaves.prepare(sharedWaves, gStd);
@@ -590,7 +600,8 @@ describe("Forces along a known movement", (): void => {
     const wetRight = sharedWater.localWetLineY("canal", 1, 0, heeledFrame, 1.8);
     assert.ok(wetLeft !== null && wetRight !== null && wetLeft > wetRight);
     assert.ok(Math.abs(outSharedFull[0]!) < 1e-12 && Math.abs(outSharedFull[2]!) < 1e-12);
-    assert.equal(sharedWater.wavesPreparedCount, 1);
+    assert.deepEqual([sharedWater.wavesPreparedCount, preparedWaterWaves], [1, 1]);
+    assert.deepEqual(sharedWater.faults, []);
   });
 
   test("never admits a wet segment above its limit on a packed sea or displaced wave", () => {
@@ -619,7 +630,7 @@ describe("Forces along a known movement", (): void => {
           levelAnchor: { x: 1, y: 1, z: 0 }, restLevel: 1, bedDepth: 2,
           regionSpaceId: null, unbounded: false,
           bounds: { min: { x: 0.9, y: -1, z: -1 }, max: { x: 1.1, y: 1, z: 1 } },
-        }] });
+        }], prepareWaves });
         for (const second of [0, 0.625]) {
           // A single wet interior witness suffices to rule out passage. A
           // sampled peak is never used to certify the rest of the segment.
@@ -728,7 +739,7 @@ describe("Forces along a known movement", (): void => {
         levelAnchor: { x: 10, y: 3, z: 4 }, restLevel: 3, bedDepth: 2,
         regionSpaceId: null, unbounded: false,
         bounds: { min: { x: 9, y: 1, z: 0 }, max: { x: 11, y: 3, z: 4 } },
-      }] });
+      }], prepareWaves });
       const sample = query.surfaceAt(10, worldZ, 0, { waterId: "east/water/bay" });
       assert.ok(sample && Math.abs(sample.flow.z + 1) < 1e-12);
       levels.push(sample.level);
@@ -768,8 +779,7 @@ describe("Forces along a known movement", (): void => {
 
   test("propagates successful wind-limiting sea warnings from prepareWaveFrame into measured warnings", (): void => {
     const ball = { kind: "sphere", id: "float", material: "wood", radius: 0.1, transform: { position: zero, rotation: still } } as const;
-    const askSea = (choppiness: number) =>
-      AutoMoviePhysicsInfluenceMeasuring.measure({
+    const sea = (choppiness: number): AutoMoviePhysicsInfluenceMeasuring.IProps => ({
         bodies: [{ body: 0, links: [{ mass: 2, centre: zero, solids: [ball], flow: { drag: 0.5, settles: 0.5 }, moves: null }] }],
         roots: [{ place: curve("place", [0, 0, 0]), attitude }],
         laws: [{
@@ -795,18 +805,51 @@ describe("Forces along a known movement", (): void => {
         interval,
         tolerance: 0.001,
       });
-    const limited = askSea(1);
+    const limited = AutoMoviePhysicsInfluenceMeasuring.measure(sea(1));
+    const calm = AutoMoviePhysicsInfluenceMeasuring.measure(sea(0.01));
+    const findings: string = JSON.stringify([limited.warnings, calm.warnings]);
     assert.equal(limited.success, true);
-    assert.equal(limited.warnings?.length, 1);
+    assert.equal(limited.warnings?.length, 1, findings);
     assert.equal(limited.warnings![0]!.severity, "warning");
     assert.ok(
       limited.warnings![0]!.reason.includes("Statement 7") &&
         limited.warnings![0]!.reason.includes("fold over"),
     );
     // Positive nonzero choppiness below the wind-limiting cap produces zero warnings.
-    const calm = askSea(0.01);
     assert.equal(calm.success, true);
-    assert.equal(calm.warnings?.length ?? 0, 0);
+    assert.equal(calm.warnings?.length ?? 0, 0, findings);
+    // Compare to direct readings of the law between cubic nodes. Neither
+    // the fit nor the entry search supplies these readings.
+    for (const [number, result] of [limited, calm].entries()) {
+      const props = sea(number === 0 ? 1 : 0.01);
+      const { law } = prepareInfluences("sea", props, [], 0, undefined, undefined,
+        (error) => { throw error; }).influences[0]!;
+      const links = [Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0)];
+      const { force, moment } = result.value.applied[0]!;
+      const fit = new Float64Array(3);
+      const load = new Float64Array(6);
+      const tolerance: number = props.tolerance * 2 * 9.80665;
+      let above: boolean = law.entry!.read(0, links) > 0;
+      let entered: boolean = false;
+      for (let k: number = 0; k < 257; ++k) {
+        const second: number = (2 * k + 1) / 257;
+        load.fill(0);
+        law.act(second, links, load);
+        const height: number = law.entry!.read(second, links);
+        if (above && height < 0) entered = true;
+        above = height > 0;
+        for (const [group, curve] of [force, moment].entries()) {
+          AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, "right", fit);
+          let square: number = 0;
+          for (let axis: number = 0; axis < 3; ++axis) {
+            const error: number = fit[axis]! - load[3 * group + axis]!;
+            square += error * error;
+          }
+          assert.ok(Math.sqrt(square) <= tolerance * (group === 0 ? 1 : ball.radius), `group ${group} at ${second}`);
+        }
+      }
+      assert.equal(result.value.entered.length > 0, entered);
+    }
   });
 
   test("skips carrier copies on wave-free flow points and skips link placement when no influence acts (IF2, IF5)", (): void => {

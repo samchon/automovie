@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { nclose } from "@automovie/config";
+
+import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
+import { countLeastUnits } from "../test/engine/countLeastUnits";
 import { certifyReducedMesh } from "./certifyReducedMesh";
 import { prepareReductionSource } from "./prepareReductionSource";
 
@@ -30,6 +35,36 @@ function buildDisjointTriangles(
   );
   return { positions, sortedIndices, alternatingIndices, vertices: sortedIndices };
 }
+
+test("encloses the distances of slivers and subnormal faces within one step", (): void => {
+  // The source face lies in a plane. The other one leans by 45 degrees on the same
+  // edge, so its corner stands `width` over the first, and the first corner lies
+  // width / sqrt(2) from the second.
+  for (const [span, width] of [
+    [1, powerOfTwo(-60)],
+    // An area below the least normal number.
+    [1, powerOfTwo(-1022) / 1024],
+    // Every coordinate below the least normal number.
+    [powerOfTwo(-1022) / 1024, powerOfTwo(-1022) / 8192],
+  ] as const) {
+    const positions: number[] = [
+      0, 0, 0, span, 0, 0, span / 2, width, 0, span / 2, width, width,
+    ];
+    const certify = (error: number) =>
+      certifyReducedMesh(positions, [0, 1, 2], [0, 1, 3], [0, 1, 2], error, new Uint8Array(4), 0, "sliver");
+    const cert = certify(width);
+    assert.equal(cert.reason, "certified");
+    assert.equal(cert.reverseError, width);
+    const twice = (value: number): bigint => 2n * countLeastUnits(value) * countLeastUnits(value);
+    const square: bigint = countLeastUnits(width) * countLeastUnits(width);
+    assert.ok(twice(cert.forwardError) >= square);
+    assert.ok(twice(adjacentFloat64(cert.forwardError, false)) < square);
+    assert.ok(nclose(cert.maxNormalAngleDegrees, 45, 1e-12));
+    // One step less refuses the leaning corner alone.
+    assert.equal(certify(adjacentFloat64(width, false)).reason, "reverse_uncertified");
+    assert.equal(certify(adjacentFloat64(cert.forwardError, false)).reason, "forward_uncertified");
+  }
+});
 
 describe("certifyReducedMesh BVH build and traversal counts", (): void => {
   test("skips BVH construction completely when face hints certify every triangle", (): void => {

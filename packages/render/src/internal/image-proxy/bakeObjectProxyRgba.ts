@@ -16,8 +16,9 @@ const RECIPROCAL_PI: number = 1 / Math.PI;
  * - Fails closed (returns `null`) if zero pixels are covered, if any visible
  *   vertex projects outside the `2 * R` billboard quad, if any mesh carries
  *   unsupported vertex colors or textured/metallic/specular/non-stock
- *   materials, or if the scene contains IBL/point/spot/shadowed lights that
- *   this software rasterizer does not evaluate.
+ *   materials, if a face gives more light than a byte holds, or if the scene
+ *   contains IBL/point/spot/shadowed lights that this software rasterizer does
+ *   not evaluate.
  */
 export function bakeObjectProxyRgba(
   original: THREE.Object3D,
@@ -254,9 +255,14 @@ export function bakeObjectProxyRgba(
         litG = color.g * RECIPROCAL_PI * irrG + emissiveG;
         litB = color.b * RECIPROCAL_PI * irrB + emissiveB;
       }
-      const r: number = Math.max(0, Math.min(255, Math.round(litR * 255)));
-      const g: number = Math.max(0, Math.min(255, Math.round(litG * 255)));
-      const b: number = Math.max(0, Math.min(255, Math.round(litB * 255)));
+      const r: number = Math.max(0, Math.round(litR * 255));
+      const g: number = Math.max(0, Math.round(litG * 255));
+      const b: number = Math.max(0, Math.round(litB * 255));
+      // A byte cannot hold light above one, which the display's curve still tells apart.
+      if (Math.max(r, g, b) > 255) {
+        unsupported = true;
+        return;
+      }
 
       if (!projectVertex(v0, p0) || !projectVertex(v1, p1) || !projectVertex(v2, p2))
         continue;

@@ -5,7 +5,7 @@ import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/int
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieGeometrySpatialPath as Path } from "./AutoMovieGeometrySpatialPath";
+import { AutoMovieGeometrySpatialPath } from "./AutoMovieGeometrySpatialPath";
 import type { IAutoMovieGeometryPath } from "./IAutoMovieGeometryPath";
 
 const a: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -14,7 +14,7 @@ const c: IAutoMovieVector3 = { x: 3, y: 0, z: 1 };
 const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 test("straight spans use metres and outgoing tangents at corners", () => {
-  const path: IAutoMovieGeometryPath | null = Path.prepare({
+  const path: IAutoMovieGeometryPath | null = AutoMovieGeometrySpatialPath.prepare({
     points: [a, b, c], join: "straight", tilt: [90, 0, 0],
   });
   assert.ok(path && nclose(path.length, 4, 0));
@@ -23,9 +23,9 @@ test("straight spans use metres and outgoing tangents at corners", () => {
   assert.ok(nclose(path.at(2).position.x, 1, 1e-6));
   assert.deepEqual(path.at(5).position, c);
   assert.deepEqual(path.at(-1).position, a);
-  assert.equal(Path.prepare({ points: [a, a] }), null);
-  assert.equal(Path.prepare({ points: [a, up], up }), null);
-  assert.equal(Path.prepare({ points: [a, b], tilt: [0] }), null);
+  assert.equal(AutoMovieGeometrySpatialPath.prepare({ points: [a, a] }), null);
+  assert.equal(AutoMovieGeometrySpatialPath.prepare({ points: [a, up], up }), null);
+  assert.equal(AutoMovieGeometrySpatialPath.prepare({ points: [a, b], tilt: [0] }), null);
 });
 
 test("a path that turns back on itself keeps its upper side, smooth or straight, open or closed", () => {
@@ -36,28 +36,28 @@ test("a path that turns back on itself keeps its upper side, smooth or straight,
     assert.ok(V.distance(Q.rotateVector(rotation, b), { x: 0, y: 0, z: along }) <= 1e-9);
   };
   for (const join of ["smooth", "straight"] as const) {
-    const there = Path.prepare({ points: [a, { x: 0, y: 0, z: 2 }, b], join })!;
+    const there = AutoMovieGeometrySpatialPath.prepare({ points: [a, { x: 0, y: 0, z: 2 }, b], join })!;
     assert.ok(nclose(there.length, 3, 1e-9));
     read(there, 0, 0, 1);
     read(there, 2, 2, -1);
     read(there, 3, 1, -1);
-    const shuttle = Path.prepare({ points: [a, { x: 0, y: 0, z: 2 }], join, closed: true })!;
+    const shuttle = AutoMovieGeometrySpatialPath.prepare({ points: [a, { x: 0, y: 0, z: 2 }], join, closed: true })!;
     assert.ok(nclose(shuttle.length, 4, 1e-9));
     read(shuttle, 0, 0, 1);
     read(shuttle, 2, 2, -1);
     read(shuttle, 4, 0, 1);
   }
   // The way runs along X here, about which a half turn would lay it upside down.
-  const across = Path.prepare({ points: [a, { x: 2, y: 0, z: 0 }, a], join: "straight" })!;
+  const across = AutoMovieGeometrySpatialPath.prepare({ points: [a, { x: 2, y: 0, z: 0 }, a], join: "straight" })!;
   assert.ok(V.distance(Q.rotateVector(across.at(3).rotation, up), up) <= 1e-9);
 });
 
 test("a point stated twice adds no way and may change the tilt at its place", () => {
-  const once = Path.prepare({ points: [a, b, c], closed: true })!;
-  const twice = Path.prepare({ points: [a, b, b, c, a], closed: true })!;
+  const once = AutoMovieGeometrySpatialPath.prepare({ points: [a, b, c], closed: true })!;
+  const twice = AutoMovieGeometrySpatialPath.prepare({ points: [a, b, b, c, a], closed: true })!;
   assert.equal(twice.length, once.length);
   for (const share of [0, 0.3, 0.8]) assert.deepEqual(twice.at(share * twice.length), once.at(share * once.length));
-  const banked = Path.prepare({
+  const banked = AutoMovieGeometrySpatialPath.prepare({
     points: [a, b, b, { x: 0, y: 0, z: 2 }], tilt: [0, 0, 90, 90], join: "straight",
   })!;
   assert.ok(nclose(Q.rotateVector(banked.at(0.5).rotation, up).y, 1, 1e-6));
@@ -68,22 +68,22 @@ test("a path without a declared guide begins in any direction", () => {
   for (const end of [
     up, V.scale(up, -1), { x: 1e-9, y: 1, z: 0 }, { x: 0, y: 1, z: -1e-9 }, { x: 0.4, y: 1, z: 0.3 }, b, c,
   ]) {
-    const path: IAutoMovieGeometryPath | null = Path.prepare({ points: [a, end] });
+    const path: IAutoMovieGeometryPath | null = AutoMovieGeometrySpatialPath.prepare({ points: [a, end] });
     assert.ok(path);
     const { rotation } = path.at(0);
     assert.ok(V.distance(Q.rotateVector(rotation, b), V.normalize(end)) <= 1e-12);
     assert.ok(nclose(Q.dot(rotation, rotation), 1, 1e-6));
   }
   // A lift that starts straight up and one that leans by a hair turn alike.
-  const straight = Path.prepare({ points: [a, up] })!.at(0).rotation;
-  const leaning = Path.prepare({ points: [a, { x: 1e-9, y: 1, z: -1e-9 }] })!.at(0).rotation;
+  const straight = AutoMovieGeometrySpatialPath.prepare({ points: [a, up] })!.at(0).rotation;
+  const leaning = AutoMovieGeometrySpatialPath.prepare({ points: [a, { x: 1e-9, y: 1, z: -1e-9 }] })!.at(0).rotation;
   assert.ok(Math.abs(Math.abs(Q.dot(straight, leaning)) - 1) <= 1e-12);
 });
 
 // TinySpline bb3b02cd test/c/rmf.c:14-72 checks orthogonality and position.
 // Include non-coplanar points to exercise closed transport as well.
 test("a closed smooth path has no jump at its seam or dependence on read order", () => {
-  const path: IAutoMovieGeometryPath | null = Path.prepare({
+  const path: IAutoMovieGeometryPath | null = AutoMovieGeometrySpatialPath.prepare({
     points: [a, b, c, { x: 1, y: 2, z: 0 }], closed: true,
   });
   assert.ok(path);
@@ -103,14 +103,14 @@ test("the chords of a span follow its curve within a millimetre, and a straight 
     const linear: IAutoMovieVector3 = { x: 40, y: 0, z: 0 };
     return { a: zero, b: V.add(V.add(linear, quadratic), cubic), linear, quadratic, cubic, tilt: 0, endTilt: 0 };
   }
-  assert.deepEqual(Path.arcParameters(span(zero, zero)), [0, 1]);
+  assert.deepEqual(AutoMovieGeometrySpatialPath.arcParameters(span(zero, zero)), [0, 1]);
   for (const [quadratic, cubic] of [
     [{ x: 0, y: 0, z: 30 }, zero], [zero, { x: 0, y: 20, z: 0 }], [{ x: 0, y: 0, z: 30 }, { x: 0, y: 0, z: -20 }],
   ] as const) {
     const course = span(quadratic, cubic);
     const at = (t: number): IAutoMovieVector3 =>
       V.scale(V.add(course.linear, V.scale(V.add(quadratic, V.scale(cubic, t)), t)), t);
-    const knots: readonly number[] = Path.arcParameters(course)!;
+    const knots: readonly number[] = AutoMovieGeometrySpatialPath.arcParameters(course)!;
     // Endpoint second derivatives bound these cubics by 60, 120 and
     // 60 metres respectively. Uniform n chords need ceil(sqrt(bend / 0.008)).
     const bend: number = cubic.y === 20 ? 120 : 60;
@@ -142,7 +142,7 @@ test("the chords of a span follow its curve within a millimetre, and a straight 
     );
     const revQuad: IAutoMovieVector3 = V.add(quadratic, V.scale(cubic, 3));
     const revCubic: IAutoMovieVector3 = V.scale(cubic, -1);
-    const revKnots: readonly number[] = Path.arcParameters({
+    const revKnots: readonly number[] = AutoMovieGeometrySpatialPath.arcParameters({
       a: course.b,
       b: course.a,
       linear: revLinear,
@@ -162,12 +162,12 @@ test("the chords of a span follow its curve within a millimetre, and a straight 
 
   // Scale safety: tiny 1e-200 and huge 1e200 curvatures must not underflow/overflow into 1 chord.
   const tinySpan = span({ x: 0, y: 1e-200, z: 0 }, zero);
-  const tinyKnots: readonly number[] = Path.arcParameters(tinySpan, 1e-203)!;
+  const tinyKnots: readonly number[] = AutoMovieGeometrySpatialPath.arcParameters(tinySpan, 1e-203)!;
   assert.equal(tinyKnots.length - 1, 16, `expected 16 chords on 1e-200 span, got ${tinyKnots.length - 1}`);
   const tinyStep: number = tinyKnots[1]! - tinyKnots[0]!;
   assert.ok(0.25 * tinyStep * tinyStep * 1e-200 <= 1e-203 * (1 + 1e-9));
   const hugeSpan = span({ x: 0, y: 1e200, z: 0 }, zero);
-  const hugeKnots: readonly number[] = Path.arcParameters(hugeSpan, 1e197)!;
+  const hugeKnots: readonly number[] = AutoMovieGeometrySpatialPath.arcParameters(hugeSpan, 1e197)!;
   assert.equal(hugeKnots.length - 1, 16, `expected 16 chords on 1e200 span, got ${hugeKnots.length - 1}`);
 
   // Policy unit experiment: explicit 0.5% local-extent chord tolerance cuts chord count sharply
@@ -177,8 +177,8 @@ test("the chords of a span follow its curve within a millimetre, and a straight 
   const policyDev: number = 0.005 * spanExtent;
   const atCubic = (t: number): IAutoMovieVector3 =>
     V.scale(V.add(cubicSpan.linear, V.scale(V.scale({ x: 0, y: 20, z: 0 }, t), t)), t);
-  const policyKnots: readonly number[] = Path.arcParameters(cubicSpan, policyDev)!;
-  const fineKnots: readonly number[] = Path.arcParameters(cubicSpan, 1e-3)!;
+  const policyKnots: readonly number[] = AutoMovieGeometrySpatialPath.arcParameters(cubicSpan, policyDev)!;
+  const fineKnots: readonly number[] = AutoMovieGeometrySpatialPath.arcParameters(cubicSpan, 1e-3)!;
   let worstErr: number = 0;
   for (let i: number = 1; i < policyKnots.length; ++i) {
     const low: number = policyKnots[i - 1]!;
@@ -202,7 +202,7 @@ test("the chords of a span follow its curve within a millimetre, and a straight 
 
 test("a reflection-symmetric closed 3D banked loop keeps zero holonomy twist on its level boarding span", () => {
   // Exact 3D climbing and banked track geometry of environment-ride (symmetric across z = 6).
-  const ride = Path.prepare({
+  const ride = AutoMovieGeometrySpatialPath.prepare({
     points: [
       { x: 0, y: 1, z: 0 },
       { x: 0, y: 1, z: 12 },

@@ -1,11 +1,11 @@
-import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
-import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
+import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
+import { readCaptureRecordFields } from "../capture-journal/readCaptureRecordFields";
 
 /**
  * Check a witness point in world metres.
  */
 export function isPoint(value: unknown): boolean {
-  const fields: IFields | null = fieldsOf(value);
+  const fields: ICaptureRecordFields | null = readCaptureRecordFields(value);
   return (
     fields !== null &&
     typeof fields.x === "number" &&

@@ -62,7 +62,7 @@ export function writePlacements(
       place: write("place"),
       attitude: write("attitude"),
     };
-    if (!((numbers[holder] ?? -1) >= 0)) return { type: "free", ...root };
+    if ((numbers[holder] ?? -1) < 0) return { type: "free", ...root };
     const leader: ReturnType<typeof leadingLink> = leadingLink(
       staging,
       holder,

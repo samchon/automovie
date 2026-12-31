@@ -27,6 +27,9 @@ export interface IPlayback {
   /** A held frame selects just the startup and held pieces during preparation. */
   readonly selectedPieces?: boolean;
 
+  /** A continuation reads the evaluated local slots after playing its one moment. */
+  readonly singleMoment?: boolean;
+
   /** No held component can override a cubic before this second. */
   readonly firstTerminal: number;
 

@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import { lowerSum } from "../clearance/lowerSum";
 import { upperHypot3 } from "../clearance/upperHypot3";
 import { upperProduct } from "../clearance/upperProduct";
@@ -11,14 +13,13 @@ import type { ILoosePair } from "./ILoosePair";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import { boundLooseLinks } from "./boundLooseLinks";
-import { buildBoxTree } from "./buildBoxTree";
 import { findBoxes } from "./findBoxes";
+import { fitBoxTree } from "./fitBoxTree";
 import { followGaps } from "./followGaps";
 import { placeLooseLinks } from "./placeLooseLinks";
 import { readMeetGaps } from "./readMeetGaps";
 import { readPairs } from "./readPairs";
 import { readSpeed } from "./readSpeed";
-import { refitBoxTree } from "./refitBoxTree";
 
 /** Share by which the boxes are wider than they have to be, so that no rounding leaves a pair out. */
 const WIDER: number = 1 / 1_048_576;
@@ -29,6 +30,9 @@ const WIDER: number = 1 / 1_048_576;
  * Uses an O(S + P + R) centroid-shifted triangle-inequality upper bound on
  * relative speeds across points, rigid bodies, and solids, and refits a
  * persistent solid AABB tree across substeps.
+ *
+ * The speeds at the begin do not tell what a force or a push gives within the step. {@link prepareNearing} bounds behind
+ * it how far everything went, and the step is made anew with a wider list where that is more than what was looked at.
  *
  * @param frames The link of each solid at the begin of the step.
  */
@@ -46,6 +50,9 @@ export function listNearPairs(
 
     /** The root of each rigid body at the begin, from {@link writeRoots}. Absent, they are written here. */
     readonly roots?: readonly Float64Array[];
+
+    /** Metres within which they are looked for at least, where more than the speeds at the begin tells how far they go. */
+    readonly least?: number;
   },
 ): INears {
   const { rigids, solids, links, distance, props: { gravity } } = one;
@@ -77,11 +84,10 @@ export function listNearPairs(
       }
     }
     if (count > 0) {
-      // Any reference point works for the triangle inequality. If the sum
-      // overflowed, use a finite reference instead of propagating NaN.
-      cx = Number.isFinite(cx) ? cx / count : 0;
-      cy = Number.isFinite(cy) ? cy / count : 0;
-      cz = Number.isFinite(cz) ? cz / count : 0;
+      // Any reference point works for the triangle inequality, so 0 serves where the sum overflowed.
+      cx = AutoMovieGeometryMath.overflowsBinary64(cx) ? 0 : cx / count;
+      cy = AutoMovieGeometryMath.overflowsBinary64(cy) ? 0 : cy / count;
+      cz = AutoMovieGeometryMath.overflowsBinary64(cz) ? 0 : cz / count;
     }
     const center: readonly [number, number, number] = [cx, cy, cz];
 
@@ -186,7 +192,7 @@ export function listNearPairs(
 
   const acceleration = upperHypot3(gravity.x, gravity.y, gravity.z);
   const travel = upperProduct(length, upperSum(2 * fast, upperProduct(length, acceleration)));
-  const near = upperSum(travel, distance);
+  const near = Math.max(upperSum(travel, distance), options?.least ?? 0);
   if (pairs.length + meets.length === 0 || !links)
     return { pairs: [], meets: [], near, poses: null };
   const poses: Float64Array = placeLooseLinks(
@@ -196,53 +202,60 @@ export function listNearPairs(
     second,
     options?.roots,
   );
-  const boxes: Float64Array = boundLooseLinks(
-    one,
-    places,
-    states,
-    second,
-    poses,
-  );
-  const wide: Float64Array = new Float64Array(boxes.length);
-  const pad = upperProduct(near, 1 + WIDER);
-  for (let k: number = 0; k < boxes.length; k += 6) {
-    if (boxes[k]! > boxes[k + 3]!) {
-      wide.fill(Infinity, k, k + 3);
-      wide.fill(-Infinity, k + 3, k + 6);
-      continue;
+  let close: readonly ILoosePair[];
+  let nearMeets: typeof meets;
+  const releaseBoxes = one.work?.reserve(6 * (solids.length + one.masses.length + one.lengths.length) * Float64Array.BYTES_PER_ELEMENT);
+  let releaseWide: (() => void) | undefined;
+  try {
+    const boxes: Float64Array = boundLooseLinks(
+      one,
+      places,
+      states,
+      second,
+      poses,
+    );
+    releaseWide = one.work?.reserve(boxes.byteLength);
+    const wide: Float64Array = new Float64Array(boxes.length);
+    const pad = upperProduct(near, 1 + WIDER);
+    for (let k: number = 0; k < boxes.length; k += 6) {
+      if (boxes[k]! > boxes[k + 3]!) {
+        wide.fill(Infinity, k, k + 3);
+        wide.fill(-Infinity, k + 3, k + 6);
+        continue;
+      }
+      for (let axis = k; axis < k + 3; ++axis) {
+        wide[axis] = lowerSum(boxes[axis]!, -pad);
+        wide[axis + 3] = upperSum(boxes[axis + 3]!, pad);
+      }
     }
-    for (let axis = k; axis < k + 3; ++axis) {
-      wide[axis] = lowerSum(boxes[axis]!, -pad);
-      wide[axis + 3] = upperSum(boxes[axis + 3]!, pad);
+    const around: Float64Array = boxes.subarray(0, 6 * solids.length);
+    const tree: IBoxTree = fitBoxTree(solidTreeCache ?? { tree: null }, around);
+    const found: Map<number, ReadonlySet<number>> = new Map();
+    /** Whether a box is near that of a solid. All solids near one box are looked up once. */
+    function isNear(box: number, solid: number): boolean {
+      let own: ReadonlySet<number> | undefined = found.get(box);
+      if (own === undefined) {
+        own = new Set(findBoxes(tree, around, wide, box));
+        found.set(box, own);
+      }
+      return own.has(solid);
+    }
+    one.work?.debit("operations", pairs.length + meets.length);
+    close = pairs.filter(({ item, solid }) =>
+      isNear(solids.length + item, solid),
+    );
+    nearMeets = meets.filter(({ a, b }) => isNear(a, b));
+  } finally {
+    try {
+      releaseWide?.();
+    } finally {
+      releaseBoxes?.();
     }
   }
-  const around: Float64Array = boxes.subarray(0, 6 * solids.length);
-  let tree: IBoxTree;
-  if (solidTreeCache?.tree) {
-    tree = solidTreeCache.tree;
-    refitBoxTree(tree, around);
-  } else {
-    tree = buildBoxTree(around);
-    if (solidTreeCache) solidTreeCache.tree = tree;
-  }
-  const found: Map<number, ReadonlySet<number>> = new Map();
-  /** Whether a box is near that of a solid. All solids near one box are looked up once. */
-  function isNear(box: number, solid: number): boolean {
-    let own: ReadonlySet<number> | undefined = found.get(box);
-    if (own === undefined) {
-      own = new Set(findBoxes(tree, around, wide, box));
-      found.set(box, own);
-    }
-    return own.has(solid);
-  }
-  const close: readonly ILoosePair[] = pairs.filter(({ item, solid }) =>
-    isNear(solids.length + item, solid),
-  );
-  const nearMeets = meets.filter(({ a, b }) => isNear(a, b));
   const read = readPairs(one, close, places, states, second, near, poses);
   return {
     pairs: close.flatMap((pair, index) => (read[index]!.near < near
-      ? [{ pair, gap: read[index]!.distance }]
+      ? [{ pair, gap: read[index]!.near }]
       : [])),
     meets: searched
       ? followGaps(one, searched, nearMeets, poses, near)
@@ -254,7 +267,7 @@ export function listNearPairs(
 
 /** What may meet in a step. */
 interface INears {
-  /** Points and pieces of cords with their distance to a solid at the begin. */
+  /** Points and pieces of cords with a lower distance bound for the passage check. */
   readonly pairs: readonly { readonly pair: ILoosePair; readonly gap: number }[];
 
   /** Solids of rigid bodies with others. */

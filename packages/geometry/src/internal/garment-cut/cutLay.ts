@@ -20,7 +20,7 @@ import { cutNearest } from "./cutNearest";
 import { cutPairs } from "./cutPairs";
 import { cutRun } from "./cutRun";
 import { cutSide } from "./cutSide";
-import { cutStation } from "./cutStation";
+import { prepareCutStation } from "./prepareCutStation";
 
 /**
  * Match the runs of an overlay to the line below them.
@@ -118,14 +118,11 @@ export function cutLay(
       const order: number[] = [...stations.keys()].sort(
         (s: number, t: number): number => s - t,
       );
+      const at: (distance: number) => IAutoMovieVector2 = prepareCutStation(edge.points);
       return {
         stations: order.map((t) => stations.get(t)!),
         points: order.map((t): IAutoMovieVector2 => {
-          const point: IAutoMovieVector2 = t === 0
-            ? edge.points[0]!
-            : t === 1
-              ? edge.points[edge.points.length - 1]!
-              : cutStation(edge.points, t * length);
+          const point: IAutoMovieVector2 = at(t * length);
           const { gap, run, share, place } = cutNearest(
             { edges: cutEdges(panel) },
             point,

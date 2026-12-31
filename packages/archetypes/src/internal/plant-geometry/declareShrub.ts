@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
 import { difference } from "../authored-measures/difference";
 import { sum } from "../authored-measures/sum";
@@ -137,8 +137,8 @@ export function declareShrub(
   // The stem's own Y follows the sloping strut from the foot to the crown.
   const length: Expr = { dimension: "stemLength" };
   // Estimated root flare and taper, in shares of the stem radius.
-  const ring = (at: number, radius: number): Sketch.ISection<Dimension> =>
-    Sketch.section(scaled(at, length), [
+  const ring = (at: number, radius: number): AutoMovieArchetypeSketch.ISection<Dimension> =>
+    AutoMovieArchetypeSketch.section(scaled(at, length), [
       { point: [scaled(radius, thickness), 0] },
       { point: [0, scaled(radius, thickness)] },
       { point: [scaled(scaled<never>(-1, radius), thickness), 0] },
@@ -149,7 +149,7 @@ export function declareShrub(
     drawings: [
       {
         part: "stem",
-        form: Sketch.loft([
+        form: AutoMovieArchetypeSketch.loft([
           ring(-0.5, 1.35),
           ring(-0.42, 1),
           ring(-0.2, 0.85),

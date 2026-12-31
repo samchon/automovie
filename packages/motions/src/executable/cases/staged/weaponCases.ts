@@ -14,7 +14,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { companyCase } from "./companyCase";
 import { goesAlong } from "./goesAlong";
@@ -48,8 +48,8 @@ function figureEight(): IStagedCase {
         pass({ x: -0.25, y: 1.14, z: 0.4 }, { x: -0.55, y: -0.45, z: 0.7 }, 0.22), pass({ x: -0.28, y: 1.28, z: 0.35 }, { x: -0.5, y: 0.55, z: 0.67 }, 0.25),
       ]),
       propAct.home(at("swings/end"), "right", 0.35),
-      ...["arrival1", "arrival4"].map((moment) => seen.past(point, hilt, AXES.ahead, `swings/${moment}`, { least: 0.6 })),
-      ...["arrival2", "arrival3"].map((moment) => seen.past(point, hilt, AXES.left, `swings/${moment}`, { least: 0.2 })), seen.past(point, hilt, AXES.left, "swings/arrival5", { most: -0.2 }),
+      ...["arrival1", "arrival4"].map((moment) => bodySeen.past(point, hilt, AXES.ahead, `swings/${moment}`, { least: 0.6 })),
+      ...["arrival2", "arrival3"].map((moment) => bodySeen.past(point, hilt, AXES.left, `swings/${moment}`, { least: 0.2 })), bodySeen.past(point, hilt, AXES.left, "swings/arrival5", { most: -0.2 }),
     ],
   });
 }
@@ -60,7 +60,7 @@ function shown(): IStagedCase {
     seconds: 2.6, things: () => [sword()],
     does: () => [
       ...inRightHand(null), propAct.brings("shows", BEGIN, [propAct.comes(HILT, bodyWish.aimed("a", { x: -0.2, y: 1.4, z: 0.35 }, AXES.up), 0.6, propAct.nearly(8))], 0.8), propAct.home(at("shows/end"), "right", 0.6),
-      seen.past(onPart("sword", "tip"), HILT, AXES.up, "shows/brought", { least: 0.6 }), seen.past("rightPalm", "hips", AXES.up, "shows/brought", { least: limbs.arm(0.518) }),
+      bodySeen.past(onPart("sword", "tip"), HILT, AXES.up, "shows/brought", { least: 0.6 }), bodySeen.past("rightPalm", "hips", AXES.up, "shows/brought", { least: limbs.arm(0.518) }),
     ],
   });
 }
@@ -86,7 +86,7 @@ function dropped(): IStagedCase {
       ...inHand.grips("right", "sword", "grip", GRIP, {}, opens), propAct.shapes("right opens", opens, "right", FINGERS.flat, 0.15, null),
       propAct.brings("holds it out", STAGE_START, [propAct.comes(HILT, bodyWish.aimed("a", out, AXES.ahead, AXES.left), 0.3, propAct.nearly(12))], opens), propAct.home(at("holds it out/end"), "right", 0.6),
       way, { ...after("lies", STAGE_START, 1.8), location: here() },
-      seen.past(HILT, GROUND_TOP, AXES.up, "lies", { least: 0, most: 0.12 }), seen.past(onPart("sword", "tip"), GROUND_TOP, AXES.up, "lies", { least: -0.005, most: 0.12 }),
+      bodySeen.past(HILT, GROUND_TOP, AXES.up, "lies", { least: 0, most: 0.12 }), bodySeen.past(onPart("sword", "tip"), GROUND_TOP, AXES.up, "lies", { least: -0.005, most: 0.12 }),
     ],
   });
 }
@@ -99,7 +99,7 @@ function carried(): IStagedCase {
     does: () => [
       ...inRightHand(null), standsUntil("a", BEGIN), goesAlong({ id: "walks", from: BEGIN, ...walk, carries: ["sword"] }),
       propAct.keeps("carries", STAGE_START, propAct.comes(HILT, shifted(onPart("a"), { x: -0.27, y: 0.12, z: 0.25 }, bodyWish.turnTo({ x: 0, y: 0.85, z: 0.53 })), 0.3, propAct.nearly(12))),
-      seen.past(onPart("sword", "tip"), HILT, AXES.up, ["walks/off1", "walks/land5"], { least: 0.45 }), seen.moved(HILT, "walks/off1", "walks/end", { least: 1.9, most: 2.1 }, AXES.ahead),
+      bodySeen.past(onPart("sword", "tip"), HILT, AXES.up, ["walks/off1", "walks/land5"], { least: 0.45 }), bodySeen.moved(HILT, "walks/off1", "walks/end", { least: 1.9, most: 2.1 }, AXES.ahead),
     ],
   });
 }

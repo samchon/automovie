@@ -1,12 +1,10 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { findRowByPlace } from "../shared-topology/findRowByPlace";
-import {
-  type IHumanJoinSite,
-  humanJoinSite,
-  humanSkinGenerator,
-} from "./intersectHumanSkinStrip";
+import type { IHumanJoinSite } from "./IHumanJoinSite";
+import { humanJoinSite } from "./humanJoinSite";
+import { humanSkinGenerator } from "./humanSkinGenerator";
 
 /** Follow the groove only where its near wall cuts into the scapha. */
 export function traceHumanHelixGroove(
@@ -24,10 +22,10 @@ export function traceHumanHelixGroove(
     if (turn < turns[0]! || turn > turns.at(-1)!) return undefined;
     const station = findRowByPlace(turns, turn);
     const point = floor(station);
-    const axis = V.sub(roof(station), point);
+    const axis = AutoMovieGeometrySolidVector.sub(roof(station), point);
     const surface = humanSkinGenerator(ear, column)(13.5);
-    const distance = V.dot(V.sub(surface, point), axis);
-    if (distance <= 0 || distance >= V.dot(axis, axis)) return undefined;
+    const distance = AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(surface, point), axis);
+    if (distance <= 0 || distance >= AutoMovieGeometrySolidVector.dot(axis, axis)) return undefined;
     return humanJoinSite(groove, point, station, 0, right);
   });
 }

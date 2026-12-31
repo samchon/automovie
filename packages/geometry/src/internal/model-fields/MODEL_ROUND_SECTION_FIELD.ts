@@ -8,6 +8,7 @@ import type { ModelField } from "./ModelField";
 export const MODEL_ROUND_SECTION_FIELD: ModelField.IRecord<IAutoMovieModelRoundSection> = {
   fields: {
     y: MODEL_PLACE.metres,
+    middle: { list: MODEL_PLACE.metres },
     radius: {
       number: "m",
       fields: { x: MODEL_PLACE.metres, z: MODEL_PLACE.metres },

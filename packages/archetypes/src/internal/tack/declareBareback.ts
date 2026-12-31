@@ -1,4 +1,4 @@
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
 import { sitting } from "../contact-surfaces/sitting";
 import type { ITackForm } from "./ITackForm";
@@ -16,7 +16,7 @@ export function declareBareback(
     sites: [
       sitting({
         id: "seat",
-        at: placeTackBack({ z: M.times(0.5, seatSize) }),
+        at: placeTackBack({ z: MEASURE.times(0.5, seatSize) }),
         depth: seatSize,
         width: seatWidth,
       }),

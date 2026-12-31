@@ -9,25 +9,25 @@ import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart"
 import { assertRoundMass } from "../../../internal/test/parts/assertRoundMass";
 import { turnParent } from "../../../internal/test/part-changes/turnParent";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeBroom as Broom } from "./AutoMovieArchetypeBroom";
-import { AutoMovieArchetypeCraftTool as CraftTool } from "./AutoMovieArchetypeCraftTool";
-import { AutoMovieArchetypeFishingRod as FishingRod } from "./AutoMovieArchetypeFishingRod";
-import { AutoMovieArchetypeFoldingKnife as FoldingKnife } from "./AutoMovieArchetypeFoldingKnife";
-import { AutoMovieArchetypeForestAxe as ForestAxe } from "./AutoMovieArchetypeForestAxe";
-import { AutoMovieArchetypeGardenTool as GardenTool } from "./AutoMovieArchetypeGardenTool";
-import { AutoMovieArchetypeHammer as Hammer } from "./AutoMovieArchetypeHammer";
-import { AutoMovieArchetypeHandSaw as HandSaw } from "./AutoMovieArchetypeHandSaw";
-import { AutoMovieArchetypeMop as Mop } from "./AutoMovieArchetypeMop";
-import { AutoMovieArchetypeRake as Rake } from "./AutoMovieArchetypeRake";
-import { AutoMovieArchetypeScissors as Scissors } from "./AutoMovieArchetypeScissors";
-import { AutoMovieArchetypeScrewdriver as Screwdriver } from "./AutoMovieArchetypeScrewdriver";
-import { AutoMovieArchetypeShavingRazor as ShavingRazor } from "./AutoMovieArchetypeShavingRazor";
-import { AutoMovieArchetypeShear as Shear } from "./AutoMovieArchetypeShear";
-import { AutoMovieArchetypeShovel as Shovel } from "./AutoMovieArchetypeShovel";
-import { AutoMovieArchetypeSpinningRod as SpinningRod } from "./AutoMovieArchetypeSpinningRod";
-import { AutoMovieArchetypeTableKnife as TableKnife } from "./AutoMovieArchetypeTableKnife";
-import { AutoMovieArchetypeWoodStock as WoodStock } from "./AutoMovieArchetypeWoodStock";
-import { AutoMovieArchetypeWoodworkingTool as WoodworkingTool } from "./AutoMovieArchetypeWoodworkingTool";
+import { AutoMovieArchetypeBroom } from "./AutoMovieArchetypeBroom";
+import { AutoMovieArchetypeCraftTool } from "./AutoMovieArchetypeCraftTool";
+import { AutoMovieArchetypeFishingRod } from "./AutoMovieArchetypeFishingRod";
+import { AutoMovieArchetypeFoldingKnife } from "./AutoMovieArchetypeFoldingKnife";
+import { AutoMovieArchetypeForestAxe } from "./AutoMovieArchetypeForestAxe";
+import { AutoMovieArchetypeGardenTool } from "./AutoMovieArchetypeGardenTool";
+import { AutoMovieArchetypeHammer } from "./AutoMovieArchetypeHammer";
+import { AutoMovieArchetypeHandSaw } from "./AutoMovieArchetypeHandSaw";
+import { AutoMovieArchetypeMop } from "./AutoMovieArchetypeMop";
+import { AutoMovieArchetypeRake } from "./AutoMovieArchetypeRake";
+import { AutoMovieArchetypeScissors } from "./AutoMovieArchetypeScissors";
+import { AutoMovieArchetypeScrewdriver } from "./AutoMovieArchetypeScrewdriver";
+import { AutoMovieArchetypeShavingRazor } from "./AutoMovieArchetypeShavingRazor";
+import { AutoMovieArchetypeShear } from "./AutoMovieArchetypeShear";
+import { AutoMovieArchetypeShovel } from "./AutoMovieArchetypeShovel";
+import { AutoMovieArchetypeSpinningRod } from "./AutoMovieArchetypeSpinningRod";
+import { AutoMovieArchetypeTableKnife } from "./AutoMovieArchetypeTableKnife";
+import { AutoMovieArchetypeWoodStock } from "./AutoMovieArchetypeWoodStock";
+import { AutoMovieArchetypeWoodworkingTool } from "./AutoMovieArchetypeWoodworkingTool";
 
 type Point = readonly [x: number, y: number, z: number];
 
@@ -46,13 +46,13 @@ test("isolates pad height from shaft diameter and turns the rake face with the s
   for (const [headHeight, shaftDiameter, socket] of [
     [0.05, 0.03, 0.092], [0.04, 0.04, 0.096],
   ] as const)
-    readPartPieces(Mop.part({ headHeight, shaftDiameter }), (extent) => {
+    readPartPieces(AutoMovieArchetypeMop.part({ headHeight, shaftDiameter }), (extent) => {
       const shaft = extent("shaft");
       assertNear(shaft.y.low, socket, "shaft socket");
       assertNear(shaft.x.size, shaftDiameter, "shaft gauge");
     });
   for (const tineGap of [1, 2]) {
-    const rake = Rake.part({ width: 0.39, tines: 5, tineGap, headSize: 0.04, reach: 0.1, thickness: 0.01 });
+    const rake = AutoMovieArchetypeRake.part({ width: 0.39, tines: 5, tineGap, headSize: 0.04, reach: 0.1, thickness: 0.01 });
     const raised = turnParent(rake, { xyz: [1, 2, 3], xyzw: [0.5, 0.5, 0.5, 0.5] });
     readObjects({ raised }, ({ site }) =>
       assertTriple(site("raised", "face").at, [1.12, 2, 3.005], "working edge"));
@@ -60,7 +60,7 @@ test("isolates pad height from shaft diameter and turns the rake face with the s
 });
 
 test("tilts a longer cartridge on the same pivot at and between both stops", () => {
-  const razor = ShavingRazor.part({
+  const razor = AutoMovieArchetypeShavingRazor.part({
     length: 0.14, headHeight: 0.02, headLength: 0.018, bladeRise: 0.0005, pivot: 30,
   });
   readObjects({ razor }, ({ site }) => {
@@ -79,9 +79,9 @@ test("tilts a longer cartridge on the same pivot at and between both stops", () 
 
 test("holds a broom and a mop at the heights that their author states", () => {
   const hands = { length: 1.5, upperGripHeight: 1.3, lowerGripHeight: 0.7, kg: 0.9 } as const;
-  const mop = Mop.part({ ...hands, width: 0.4, headHeight: 0.04, headDepth: 0.15, shaftDiameter: 0.03 });
+  const mop = AutoMovieArchetypeMop.part({ ...hands, width: 0.4, headHeight: 0.04, headDepth: 0.15, shaftDiameter: 0.03 });
   assertObjectPart(mop, { kg: 0.9, size: [0.4, 1.5, 0.15] });
-  readObjects({ broom: Broom.part(hands), mop }, ({ site, weigh }) => {
+  readObjects({ broom: AutoMovieArchetypeBroom.part(hands), mop }, ({ site, weigh }) => {
     for (const id of ["broom", "mop"]) {
       assertTriple(site(id, "upperGrip").at, [0, 1.3, 0], `${id}'s upper hand`);
       assertTriple(site(id, "lowerGrip").at, [0, 0.7, 0], `${id}'s lower hand`);
@@ -91,7 +91,7 @@ test("holds a broom and a mop at the heights that their author states", () => {
 });
 
 test("tapers no blank that its author gives one diameter on a longer grip", () => {
-  const rod = FishingRod.part({
+  const rod = AutoMovieArchetypeFishingRod.part({
     length: 2, gripLength: 0.2, shaftDiameter: 0.04, blankDiameter: 0.008, kg: 0.2,
   });
   assertObjectPart(rod, { kg: 0.2, size: [0.04, 2, 0.04] });
@@ -105,7 +105,7 @@ test("tapers no blank that its author gives one diameter on a longer grip", () =
 });
 
 test("bows the handle of a forest axe behind a longer poll and longer cheeks", () => {
-  const axe = ForestAxe.part({
+  const axe = AutoMovieArchetypeForestAxe.part({
     bow: 0.03, pollInset: 0.03, headLength: 0.17, headThickness: 0.024, bitThickness: 0.002,
     cheekLength: 0.05,
   });
@@ -126,9 +126,9 @@ test("bows the handle of a forest axe behind a longer poll and longer cheeks", (
 test("weighs a forest axe by its own head and by the density of its handle", () =>
   readObjects(
     {
-      light: ForestAxe.part({ headMass: 0.7 }),
-      heavy: ForestAxe.part({ headMass: 0.95 }),
-      dense: ForestAxe.part({ headMass: 0.7, handleDensity: 900 }),
+      light: AutoMovieArchetypeForestAxe.part({ headMass: 0.7 }),
+      heavy: AutoMovieArchetypeForestAxe.part({ headMass: 0.95 }),
+      dense: AutoMovieArchetypeForestAxe.part({ headMass: 0.7, handleDensity: 900 }),
     },
     ({ weigh }) => {
       const { mass } = weigh("light");
@@ -138,7 +138,7 @@ test("weighs a forest axe by its own head and by the density of its handle", () 
   ));
 
 test("holds a ball hammer over the stated length and joins the ball by the stated neck", () => {
-  const hammer = Hammer.part({ peen: "ball", gripLength: 0.2, neckDiameter: 0.012, peenLength: 0.04 });
+  const hammer = AutoMovieArchetypeHammer.part({ peen: "ball", gripLength: 0.2, neckDiameter: 0.012, peenLength: 0.04 });
   readObjects({ hammer }, ({ site }) =>
     assertTriple(site("hammer", "grip").at, [0, 0.1, 0], "a longer hold at the butt"),
   );
@@ -150,7 +150,7 @@ test("holds a ball hammer over the stated length and joins the ball by the state
 });
 
 test("keeps the saw back opposite its working face at either detail", () => {
-  const saw = HandSaw.part({ length: 0.5, blade: 0.4, bladeWidth: 0.08, teeth: 20, toothDepth: 0.01 });
+  const saw = AutoMovieArchetypeHandSaw.part({ length: 0.5, blade: 0.4, bladeWidth: 0.08, teeth: 20, toothDepth: 0.01 });
   readObjects({ saw }, ({ site }) => {
     assertTriple(site("saw", "face").at, [0, 0.3, 0.04], "tooth line");
     assertTriple(site("saw", "face").out, [0, 0, 1], "forward cut");
@@ -165,7 +165,7 @@ test("keeps the saw back opposite its working face at either detail", () => {
 
 test("cuts the stated teeth and spreads the cheeks of a hand saw as stated", () =>
   readPartPieces(
-    HandSaw.part({
+    AutoMovieArchetypeHandSaw.part({
       length: 0.5, blade: 0.4, bladeWidth: 0.08, gripDiameter: 0.035, gripLength: 0.12,
       teeth: 20, toothDepth: 0.01, cheekDiameter: 0.016, cheekSpacing: 0.06,
     }),
@@ -200,7 +200,7 @@ test("cuts the stated teeth and spreads the cheeks of a hand saw as stated", () 
   ));
 
 test("spreads the stated tines over the width of a rake", () =>
-  readPartPieces(Rake.part({ width: 0.39, tines: 5, tineGap: 2 }), (extent) => {
+  readPartPieces(AutoMovieArchetypeRake.part({ width: 0.39, tines: 5, tineGap: 2 }), (extent) => {
     // Five tines and four gaps of two tines fill thirteen tines' width.
     for (const index of [0, 1, 2, 3, 4]) {
       const { x } = extent(`tine${index}`);
@@ -209,7 +209,7 @@ test("spreads the stated tines over the width of a rake", () =>
   }));
 
 test("grinds the point of a screwdriver to its stated sizes", () => {
-  const driver = Screwdriver.part({
+  const driver = AutoMovieArchetypeScrewdriver.part({
     tip: "slot", length: 0.25, blade: 0.08, shankDiameter: 0.006, gripLength: 0.08,
     tipLength: 0.012, tipThickness: 0.002, tipEdge: 0.001, tipWidth: 0.009,
   });
@@ -227,7 +227,7 @@ test("grinds the point of a screwdriver to its stated sizes", () => {
 
 test("lays the stated blades evenly in the cartridge of a razor", () =>
   readPartPieces(
-    ShavingRazor.part({
+    AutoMovieArchetypeShavingRazor.part({
       length: 0.14, headWidth: 0.042, headHeight: 0.02, headLength: 0.018, blades: 4,
       bladeRise: 0.0005, build: { bladeLength: 0.9, bladeDepth: 0.06, bladeField: 0.8 },
     }),
@@ -242,7 +242,7 @@ test("lays the stated blades evenly in the cartridge of a razor", () =>
   ));
 
 test("joins the fork of a shovel at its stated sizes from the shaft to the bar", () => {
-  const shovel = Shovel.part({
+  const shovel = AutoMovieArchetypeShovel.part({
     length: 1.2, gripHeight: 0.13, crossbar: 0.14, forkHeight: 0.03, armThickness: 0.02,
     armDepth: 0.022, barDiameter: 0.03, bladeHeight: 0.32, sheet: 0.003, step: 0.02, dish: 0.03,
     kg: 2.5,
@@ -271,7 +271,7 @@ test("joins the fork of a shovel at its stated sizes from the shaft to the bar",
 });
 
 test("strings the line of a spinning rod through evenly spaced guides on a whole blank", () => {
-  const rod = SpinningRod.part({
+  const rod = AutoMovieArchetypeSpinningRod.part({
     length: 1.8, gripLength: 0.15, gripDiameter: 0.03, blankDiameter: 0.014, tipDiameter: 0.004,
     reelRise: 0.04, reelHeight: 0.04, spoolLength: 0.03, guides: 3, guide: 0.014, guideWire: 0.002,
     crank: 0.05, handleReach: 0.06, knobLength: 0.03, knobDiameter: 0.02, kg: 0.5,
@@ -305,7 +305,7 @@ test("strings the line of a spinning rod through evenly spaced guides on a whole
 
 test("rounds the end of a table knife over the width of its blade at four widths", () => {
   for (const width of [0.016, 0.018, 0.022, 0.026]) {
-    const knife = TableKnife.part({
+    const knife = AutoMovieArchetypeTableKnife.part({
       length: 0.23, blade: 0.11, bladeWidth: width, bladeThickness: 0.002, gripLength: 0.09,
     });
     readObjects({ knife }, ({ site }) =>
@@ -335,7 +335,7 @@ test("rounds the end of a table knife over the width of its blade at four widths
 test("stands a sawhorse on four feet at its stated spread and span", () => {
   // Legs of 650 mm and 750 mm rise 600 mm to the middle of the beam.
   for (const [spread, rungRise, half, height] of [[0.5, 0.13, 0.2, 0.12], [0.9, 0.25, 0.3, 0.2]] as const) {
-    const horse = WoodStock.part({
+    const horse = AutoMovieArchetypeWoodStock.part({
       kind: "sawhorse", height: 0.63, length: 1, width: 0.12, beamDepth: 0.06, legDiameter: 0.04,
       spread, legSpan: 0.5, rungRise, rungDiameter: 0.03, kg: 6,
     });
@@ -367,7 +367,7 @@ test("stands a sawhorse on four feet at its stated spread and span", () => {
 });
 
 test("folds the sheet of a sanding block up its ends and narrows its back", () => {
-  const block = WoodworkingTool.part({
+  const block = AutoMovieArchetypeWoodworkingTool.part({
     kind: "sandingBlock", blockLength: 0.2, blockWidth: 0.08, blockHeight: 0.05, topInset: 0.006,
     sheetThickness: 0.001, sheetRise: 0.02, kg: 0.3,
   });
@@ -381,7 +381,7 @@ test("folds the sheet of a sanding block up its ends and narrows its back", () =
 });
 
 test("closes the corners of a longer tape case and stops its lock after the stated travel", () => {
-  const tape = WoodworkingTool.part({
+  const tape = AutoMovieArchetypeWoodworkingTool.part({
     kind: "measuringTape", caseLength: 0.09, caseHeight: 0.08, cornerLength: 0.01,
     cornerHeight: 0.0085, buttonRise: 0.007, lockTravel: 0.004, kg: 0.35,
   });
@@ -401,7 +401,7 @@ test("closes the corners of a longer tape case and stops its lock after the stat
 });
 
 test("scoops with a trowel of its author's sizes", () => {
-  const trowel = GardenTool.part({
+  const trowel = AutoMovieArchetypeGardenTool.part({
     kind: "handTrowel", handleLength: 0.13, handleDiameter: 0.03, neckLength: 0.05,
     neckDiameter: 0.012, bladeLength: 0.18, bladeWidth: 0.08, bladeDepth: 0.03, bladeThickness: 0.002,
     kg: 0.2,
@@ -425,7 +425,7 @@ test("scoops with a trowel of its author's sizes", () => {
 
 test("rises each leaf of a seedling outward from its own side of the stem", () =>
   readPartPieces(
-    GardenTool.part({
+    AutoMovieArchetypeGardenTool.part({
       kind: "seedlingPlug", rootHeight: 0.07, stemHeight: 0.1, stemDiameter: 0.006, leafLength: 0.06,
       leafWidth: 0.03,
     }),
@@ -454,10 +454,10 @@ test("rises each leaf of a seedling outward from its own side of the stem", () =
 
 test("turns the opening of a scissors' thumb ring with its half and takes an author's rings", () => {
   const own = { length: 0.2, blade: 0.09, ring: 0.024, bow: 0.005, opening: 40 } as const;
-  const ring = Shear.ringHandle({ ringBore: 0.03, rimWidth: 0.006 });
-  const plain = Scissors.part({ ...own, bowHeight: 0.008, screw: 0.007, kg: 0.1 });
+  const ring = AutoMovieArchetypeShear.ringHandle({ ringBore: 0.03, rimWidth: 0.006 });
+  const plain = AutoMovieArchetypeScissors.part({ ...own, bowHeight: 0.008, screw: 0.007, kg: 0.1 });
   readObjects(
-    { plain, mounted: Scissors.part({ ...own, fingerHandle: ring, thumbHandle: ring }) },
+    { plain, mounted: AutoMovieArchetypeScissors.part({ ...own, fingerHandle: ring, thumbHandle: ring }) },
     ({ site, weigh }) => {
       assertNear(weigh("plain").mass, 0.1, "mass");
       for (const pivot of [0, 20, 40]) {
@@ -476,7 +476,7 @@ test("turns the opening of a scissors' thumb ring with its half and takes an aut
       assertTriple(site("mounted", "thumbRing").at, [-0.017, 0.001, -0.076 - 0.021], "thumb's ring");
     },
   );
-  const left = Scissors.part({ ...own, handedness: "left", fingerHandle: ring, thumbHandle: ring });
+  const left = AutoMovieArchetypeScissors.part({ ...own, handedness: "left", fingerHandle: ring, thumbHandle: ring });
   readObjects({ left }, ({ site }) => {
     for (const pivot of [0, 20, 40]) {
       const angle = pivot * Math.PI / 180;
@@ -496,7 +496,7 @@ test("turns the opening of a scissors' thumb ring with its half and takes an aut
 });
 
 test("fits the slot, the pin and the blade's own outline of a folding knife", () => {
-  const knife = FoldingKnife.part({
+  const knife = AutoMovieArchetypeFoldingKnife.part({
     blade: 0.09, handle: 0.115, setback: 0.01, thickness: 0.016, slot: 0.004, pinRadius: 0.003,
     spacerHeight: 0.004, bladeWidth: 0.016, shape: { tip: 0.5, blunt: 0.05 }, kg: 0.12,
   });
@@ -519,13 +519,13 @@ test("fits the slot, the pin and the blade's own outline of a folding knife", ()
 });
 
 test("swells a brush to its belly and opens the eye of a needle at its stated width", () => {
-  readPartPieces(CraftTool.part({ belly: 0.006, bellyHeight: 0.01 }), (_, points) => {
+  readPartPieces(AutoMovieArchetypeCraftTool.part({ belly: 0.006, bellyHeight: 0.01 }), (_, points) => {
     const hairs = points("hairs");
     for (const [z, radius] of [[0.278, 0.004], [0.288, 0.006], [0.3, 0.0015]] as const)
       assertTriple([widest(at(hairs, 2, z), 0), 0, 0], [radius, 0, 0], `tuft at ${z}`);
   });
   readPartPieces(
-    CraftTool.part({ kind: "needle", radius: 0.0005, eye: 0.002, eyeWidth: 0.0006, flat: 0.0012 }),
+    AutoMovieArchetypeCraftTool.part({ kind: "needle", radius: 0.0005, eye: 0.002, eyeWidth: 0.0006, flat: 0.0012 }),
     (extent) => {
       const left = extent("eyeLeft");
       const right = extent("eyeRight");
@@ -535,7 +535,7 @@ test("swells a brush to its belly and opens the eye of a needle at its stated wi
       assertTriple([extent("eyeButt").z.high, extent("eyeHead").z.low, 0], [0.0005, 0.0025, 0], "eye");
     },
   );
-  readObjects({ brush: CraftTool.part({ give: 0.011 }) }, ({ site }) => {
+  readObjects({ brush: AutoMovieArchetypeCraftTool.part({ give: 0.011 }) }, ({ site }) => {
     for (const lean of [-15, 0, 15]) {
       const angle = lean * Math.PI / 180;
       assertTriple(site("brush", "tip", { lean }).at,
@@ -543,5 +543,5 @@ test("swells a brush to its belly and opens the eye of a needle at its stated wi
     }
   });
   // Hairs of 22 mm cannot bring their end 30 mm aside.
-  refusePart(CraftTool.part({ give: 0.03 }), /asin/);
+  refusePart(AutoMovieArchetypeCraftTool.part({ give: 0.03 }), /asin/);
 });

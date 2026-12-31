@@ -11,7 +11,6 @@ import { freezeCurveBoundary } from "./freezeCurveBoundary";
 export function publishCurveParentBoundary(
   edges: Map<string, IAutoMovieCurveBoundaryEdge64>,
   published: Map<string, AutoMovieGeometryCurveParentContext.IPublication>,
-  revision: string,
   region: string,
   bone: string,
   boundary: IAutoMovieCurveBoundary64,
@@ -27,13 +26,8 @@ export function publishCurveParentBoundary(
     published.has(boundary.id)
   )
     throw new Error("Wrong or repeated parent boundary owner");
-  const value: IAutoMovieCurveBoundary64 = freezeCurveBoundary(boundary);
   const operator: AutoMovieGeometryCurveParentContext.IPublication =
-    Object.freeze({
-      edge,
-      contextRevision: revision,
-      value,
-    });
+    Object.freeze({ edge, value: freezeCurveBoundary(boundary) });
   published.set(boundary.id, operator);
   return operator;
 }

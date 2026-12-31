@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform, AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform, AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 import type { IAutoMovieFrameOffset, IAutoMovieNumberLength } from "@automovie/interface";
 import { AutoMovieKinematicsRigAdmission, AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
 import assert from "node:assert/strict";
@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, test } from "vitest";
 import { placePerson } from "../test/staging/placePerson";
 import { rotatedBy } from "../test/staging/rotatedBy";
 import { useStageCompiler } from "../test/staging/useStageCompiler";
-import { FINGERS as SHAPES } from "../whole-body/FINGERS";
+import * as fingersModule from "../whole-body/FINGERS";
 import { grip } from "./grip";
 
 const FINGERS = ["Index", "Middle", "Ring", "Little"] as const;
@@ -52,7 +52,7 @@ function distancesOf(
       const link = linkOf(`${hand.side}${name}`);
       const cores = declared.get(rig.links[link]!.id)!.solids.map((solid) => {
         assert.ok(solid.kind !== "mesh" && solid.kind !== "terrain");
-        return Separation.prepareSeparationCore(solid);
+        return AutoMovieGeometrySeparationOperations.prepareSeparationCore(solid);
       });
       return { name, link, cores };
     };
@@ -70,12 +70,12 @@ function distancesOf(
   return (fingers) => {
     const bends = new Map(hands.flatMap((hand) => grip.bends(hand, fingers)).map(({ coordinate: { of, axis }, value }) => [`${of} ${axis}`, value as number]));
     const frames = sweep(Float64Array.from(rig.coordinates, ({ of, axis, rest: open }) => bends.get(`${of} ${axis}`) ?? open));
-    const out = Separation.createSeparation();
+    const out = AutoMovieGeometrySeparationOperations.createSeparation();
     type Segment = Pick<(typeof sides)[number]["segments"][number], "link" | "cores">;
     const apart = (a: Segment, b: Segment): number => {
-      const work = Separation.createSeparationWorkspace([...a.cores, ...b.cores]);
+      const work = AutoMovieGeometrySeparationOperations.createSeparationWorkspace([...a.cores, ...b.cores]);
       return Math.min(...a.cores.flatMap((one) => b.cores.map((other) => {
-        assert.ok(Separation.separateCores(one, frames, 7 * a.link, other, frames, 7 * b.link, Infinity, work, out));
+        assert.ok(AutoMovieGeometrySeparationOperations.separateCores(one, frames, 7 * a.link, other, frames, 7 * b.link, Infinity, work, out));
         return out.distance;
       })));
     };
@@ -91,7 +91,7 @@ function distancesOf(
       const site = rig.rig.sites!.find(({ id }) => id === (palm as { readonly frame?: string }).frame)!;
       assert.ok(site.on.type === "link");
       const placed = AutoMovieGeometryRigidTransform.prepareCompose(site.on.frame);
-      const bar = Separation.prepareSeparationCore({
+      const bar = AutoMovieGeometrySeparationOperations.prepareSeparationCore({
         kind: "cylinder", id: "bar", material: "steel", radius, halfLength: 0.1,
         transform: placed({
           position: { x: length(shift?.x), y: length(shift?.y), z: length(shift?.z) },
@@ -142,7 +142,7 @@ describe("A bar in a hand", (): void => {
     ] as const)("lies at the roots of the fingers, where the shape $shape closes every digit on it", ({ shape, radii }): void => {
       assert.ok(read !== undefined);
       const missed: string[] = [];
-      const distances = read(SHAPES[shape]);
+      const distances = read(fingersModule.FINGERS[shape]);
       for (const radius of radii) for (const [name, apart] of distances(radius))
         if (apart < -0.002 || (!name.endsWith(BESIDE) && apart > 0.015)) missed.push(`${radius} ${name} ${apart}`);
       assert.deepEqual(missed, []);

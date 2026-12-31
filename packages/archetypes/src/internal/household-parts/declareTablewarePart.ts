@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeTableware } from "../../models/props/household/AutoMovieArchetypeTableware";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -295,15 +295,15 @@ function cutPlate(
     right: 1 | -1,
     front: 1 | -1,
     cutX: boolean,
-  ): Sketch.ISection["outline"][number] => ({
+  ): AutoMovieArchetypeSketch.ISection["outline"][number] => ({
     point: [
       scaled<string>(right, cutX ? difference<string>(x, cut) : x),
       scaled<string>(front, cutX ? z : difference<string>(z, cut)),
     ],
     corner: true,
   });
-  const section = (y: Measure): Sketch.ISection =>
-    Sketch.section<string>(y, [
+  const section = (y: Measure): AutoMovieArchetypeSketch.ISection =>
+    AutoMovieArchetypeSketch.section<string>(y, [
       corner(1, -1, false),
       corner(1, 1, false),
       corner(1, 1, true),
@@ -313,7 +313,7 @@ function cutPlate(
       corner(-1, -1, true),
       corner(1, -1, true),
     ]);
-  return Sketch.loft<string>([
+  return AutoMovieArchetypeSketch.loft<string>([
     section(scaled<string>(-0.5, height)),
     section(scaled<string>(0.5, height)),
   ]);

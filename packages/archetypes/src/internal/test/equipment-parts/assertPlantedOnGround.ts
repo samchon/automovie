@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
 import { partPort } from "../../part-templates/partPort";
 import { assertTriple } from "../archetypes/assertTriple";
 import { openPartFixture } from "../archetypes/openPartFixture";
@@ -20,7 +20,7 @@ const LIFT: number = 0.3;
  */
 export function assertPlantedOnGround(part: IAutoMoviePartAssembly): void {
   const { compiler, close } = openPartFixture({
-    ground: A.leaf({
+    ground: AutoMovieArchetypePart.leaf({
       element: {
         shape: { type: "box", width: 6, height: 0.1, depth: 6 },
         material: "concrete",
@@ -45,7 +45,7 @@ export function assertPlantedOnGround(part: IAutoMoviePartAssembly): void {
               name: "ground",
               // The middle of the slab, whose upper face is the ground.
               frame: { xyz: [0, -0.05, 0], xyzw: [0, 0, 0, 1] },
-              use: A.use(reference("ground")),
+              use: AutoMovieArchetypePart.use(reference("ground")),
             },
           ],
         },

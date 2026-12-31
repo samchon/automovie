@@ -112,7 +112,7 @@ test("one knee bears through the varied rest while the other foot stays planted"
     cut: ["load", "out", "rightKnee"],
     act: (who, { hold }, stop) => [AutoMovieMotionKneel.kneel({
       ...stop, id: actOf(who), from: STAGE_START, body: who, ground: underFeet(who, STAGE_START), still: 0.3,
-      side: "right", on: "one", leans: 0, braced: false, rises: true,
+      side: "right", on: "one", leans: 0, form: AutoMovieMotionKneel.FORM, braced: false, rises: true,
       seconds: { ...AutoMovieMotionKneel.SHIFTS, step: 0.4, lower: 0.5, settle: 0.3, hold },
     })],
     holds: (played, who) => {

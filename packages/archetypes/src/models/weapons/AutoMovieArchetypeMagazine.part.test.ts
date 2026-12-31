@@ -5,7 +5,7 @@ import { MATTER_DENSITIES } from "../../internal/object-parts/MATTER_DENSITIES";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeMagazine as Magazine } from "./AutoMovieArchetypeMagazine";
+import { AutoMovieArchetypeMagazine } from "./AutoMovieArchetypeMagazine";
 
 const INCH = 0.0254;
 const OUNCE = 0.45359237 / 16;
@@ -15,12 +15,12 @@ const RIFLE = [0.87 * INCH, 7.5 * INCH, 2.6 * INCH] as const;
 // Strike Industries' and Magpul's sizes. The rifle's is weighed at 5 oz and at 146 g, and 17 and 30
 // rounds weigh 237 and 357 g.
 test.each([
-  ["empty pistol", Magazine.part(), 1.4 * OUNCE, PISTOL],
-  ["full pistol", Magazine.part({ loaded: true }), 1.4 * OUNCE + 0.237, PISTOL],
-  ["empty rifle", Magazine.part({ kind: "rifle" }), (5 * OUNCE + 0.146) / 2, RIFLE],
+  ["empty pistol", AutoMovieArchetypeMagazine.part(), 1.4 * OUNCE, PISTOL],
+  ["full pistol", AutoMovieArchetypeMagazine.part({ loaded: true }), 1.4 * OUNCE + 0.237, PISTOL],
+  ["empty rifle", AutoMovieArchetypeMagazine.part({ kind: "rifle" }), (5 * OUNCE + 0.146) / 2, RIFLE],
   [
     "full rifle",
-    Magazine.part({ kind: "rifle", loaded: true }),
+    AutoMovieArchetypeMagazine.part({ kind: "rifle", loaded: true }),
     (5 * OUNCE + 0.146) / 2 + 0.357,
     RIFLE,
   ],
@@ -33,9 +33,9 @@ test.each([
 test("presses the follower down along the bend of the box", () =>
   readObjects(
     {
-      pistol: Magazine.part(),
-      full: Magazine.part({ loaded: true }),
-      rifle: Magazine.part({ kind: "rifle" }),
+      pistol: AutoMovieArchetypeMagazine.part(),
+      full: AutoMovieArchetypeMagazine.part({ loaded: true }),
+      rifle: AutoMovieArchetypeMagazine.part({ kind: "rifle" }),
     },
     ({ site, weigh }) => {
       // The follower lies 3 mm under the lips, which are 1.5 mm thick.
@@ -60,9 +60,9 @@ test("presses the follower down along the bend of the box", () =>
 test("weighs a changed magazine by its matter and a stated one as stated", () =>
   readObjects(
     {
-      stated: Magazine.part({ length: 0.15, kg: 0.09, loaded: true, rounds: 0.3 }),
-      own: Magazine.part({ lipLength: 0.02 }),
-      longer: Magazine.part({ lipLength: 0.025 }),
+      stated: AutoMovieArchetypeMagazine.part({ length: 0.15, kg: 0.09, loaded: true, rounds: 0.3 }),
+      own: AutoMovieArchetypeMagazine.part({ lipLength: 0.02 }),
+      longer: AutoMovieArchetypeMagazine.part({ lipLength: 0.025 }),
     },
     ({ weigh }) => {
       assert.ok(Math.abs(weigh("stated").mass - 0.39) <= 1e-9);

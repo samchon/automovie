@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
-import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 
 /** A crown must cover both extreme dimensions and the specimen drawn at seed 2. */
 describe("a shrub", (): void => {
@@ -13,7 +13,7 @@ describe("a shrub", (): void => {
   ];
   for (const [name, params, seed] of inputs)
     test(`stands when ${name}`, (): void => {
-      const built = compiler.model.compile(
+      const built = archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypeShrub.create({ ...params }, seed),
       );
       assert.ok(

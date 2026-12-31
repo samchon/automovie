@@ -1,11 +1,9 @@
-import {
-  AutoMovieGeometryBinary64Operations,
-  AutoMovieGeometryQuaternion,
-} from "@automovie/geometry";
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePart } from "./IClearancePart";
+import { upperSum } from "./upperSum";
 
 /**
  * Prove separation on a world axis when both link origins travel straight.
@@ -14,6 +12,9 @@ import type { IClearancePart } from "./IClearancePart";
  * corner in any attitude stay within the sum of its absolute coordinates
  * of the origin. Add its radius. Taking the greatest of each component
  * separately encloses the whole hull, at the cost of a looser bound.
+ *
+ * The position of a solid and its corners are added outward here. Their
+ * stored sum was rounded, so a far position could hide a part of the solid.
  *
  * The two ends suffice for the signed difference of two affine paths.
  * Check the proposed excess and the distance that will be reported with
@@ -83,39 +84,31 @@ export function boundAxisGap(
   }
 
   function extent(part: IClearancePart): [number, number, number, number] {
-    const own = part.solids[0];
-    if (part.solids.length === 1 && own?.type === "convex" && own.solid.kind === "box") {
-      const { halfExtents: { x: hx, y: hy, z: hz }, transform: { position, rotation } } = own.solid;
-      if (hx >= 0 && hy >= 0 && hz >= 0) {
-        if (rotation.x === 0 && rotation.y === 0 && rotation.z === 0) {
-          const ex: number = Math.abs(position.x) + hx;
-          const ey: number = Math.abs(position.y) + hy;
-          const ez: number = Math.abs(position.z) + hz;
-          return [
-            position.x === 0 ? ex : ex + 4 * (Number.EPSILON * ex + Number.MIN_VALUE),
-            position.y === 0 ? ey : ey + 4 * (Number.EPSILON * ey + Number.MIN_VALUE),
-            position.z === 0 ? ez : ez + 4 * (Number.EPSILON * ez + Number.MIN_VALUE),
-            0,
-          ];
-        }
-        const u0 = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: hx, y: 0, z: 0 });
-        const u1 = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: hy, z: 0 });
-        const u2 = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: hz });
-        const ex: number = Math.abs(position.x) + Math.abs(u0.x) + Math.abs(u1.x) + Math.abs(u2.x);
-        const ey: number = Math.abs(position.y) + Math.abs(u0.y) + Math.abs(u1.y) + Math.abs(u2.y);
-        const ez: number = Math.abs(position.z) + Math.abs(u0.z) + Math.abs(u1.z) + Math.abs(u2.z);
-        return [
-          ex + 32 * (Number.EPSILON * ex + Number.MIN_VALUE),
-          ey + 32 * (Number.EPSILON * ey + Number.MIN_VALUE),
-          ez + 32 * (Number.EPSILON * ez + Number.MIN_VALUE),
-          0,
-        ];
-      }
-    }
     const hull = part.hull!;
     const size: [number, number, number, number] = [0, 0, 0, 0];
-    for (let i = 0; i < hull.length; ++i)
-      size[i % 4] = Math.max(size[i % 4]!, Math.abs(hull[i]!));
+    let begin = 0;
+    for (const one of part.solids) {
+      const offsets = one.type === "convex" ? one.corners.corners ?? one.corners.offsets : undefined;
+      if (one.type !== "convex" || offsets === undefined) {
+        // The box around a surface was already rounded outward.
+        const end = begin + 4 * (one.type === "convex" ? one.corners.count : 8);
+        for (; begin < end; ++begin)
+          size[begin % 4] = Math.max(size[begin % 4]!, Math.abs(hull[begin]!));
+        continue;
+      }
+      const { count, radius, turnError = 0, origin, centre } = one.corners;
+      const place = origin ?? centre;
+      for (let i = 0; i < offsets.length; ++i) {
+        const axis = i % 3;
+        size[axis] = Math.max(
+          size[axis]!,
+          upperSum(place[axis]!, offsets[i]!),
+          upperSum(-place[axis]!, -offsets[i]!),
+        );
+      }
+      size[3] = Math.max(size[3], upperSum(radius, turnError));
+      begin += 4 * count;
+    }
     return size;
   }
 }

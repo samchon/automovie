@@ -14,12 +14,12 @@ import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixtur
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { tallyPartColors } from "../../../internal/test/archetypes/tallyPartColors";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeExerciseBall as ExerciseBall } from "../../gym/AutoMovieArchetypeExerciseBall";
-import { AutoMovieArchetypeRhythmicBall as RhythmicBall } from "../../gym/AutoMovieArchetypeRhythmicBall";
-import { AutoMovieArchetypeBall as Ball } from "./AutoMovieArchetypeBall";
-import { AutoMovieArchetypeShot as Shot } from "./AutoMovieArchetypeShot";
-import { AutoMovieArchetypeWaterPoloBall as WaterPoloBall } from "./AutoMovieArchetypeWaterPoloBall";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeExerciseBall } from "../../gym/AutoMovieArchetypeExerciseBall";
+import { AutoMovieArchetypeRhythmicBall } from "../../gym/AutoMovieArchetypeRhythmicBall";
+import { AutoMovieArchetypeBall } from "./AutoMovieArchetypeBall";
+import { AutoMovieArchetypeShot } from "./AutoMovieArchetypeShot";
+import { AutoMovieArchetypeWaterPoloBall } from "./AutoMovieArchetypeWaterPoloBall";
 
 const near = (
   actual: number,
@@ -46,7 +46,7 @@ const withParts = (
 
 test("rests each ball of a sport on the floor at the size of its rule", () => {
   // Diameter and mass in the middle of each rule, or at the one end that it states.
-  const balls: Readonly<Record<Ball.Kind, readonly [across: number, kg: number]>> = {
+  const balls: Readonly<Record<AutoMovieArchetypeBall.Kind, readonly [across: number, kg: number]>> = {
     football: [0.69 / Math.PI, 0.43],
     futsal: [0.63 / Math.PI, 0.42],
     basketball: [0.76 / Math.PI, 0.6],
@@ -72,7 +72,7 @@ test("rests each ball of a sport on the floor at the size of its rule", () => {
     lacrosse: [0.2 / Math.PI, 0.14529],
     puck: [0.076, 0.163],
   };
-  const lengths: Readonly<Partial<Record<Ball.Kind, number>>> = {
+  const lengths: Readonly<Partial<Record<AutoMovieArchetypeBall.Kind, number>>> = {
     rugby: 0.29,
     // 11 1/8 in.
     americanFootball: 0.282575,
@@ -80,12 +80,12 @@ test("rests each ball of a sport on the floor at the size of its rule", () => {
   };
   withParts(
     Object.fromEntries(
-      Object.keys(balls).map((kind) => [kind, Ball.part({ kind: kind as Ball.Kind })]),
+      Object.keys(balls).map((kind) => [kind, AutoMovieArchetypeBall.part({ kind: kind as AutoMovieArchetypeBall.Kind })]),
     ),
     (fixture) => {
       for (const [kind, [across, kg]] of Object.entries(balls)) {
         const height: number = kind === "puck" ? 0.025 : across;
-        const long: number = lengths[kind as Ball.Kind] ?? across;
+        const long: number = lengths[kind as AutoMovieArchetypeBall.Kind] ?? across;
         const { min, max } = fixture.extent(kind);
         near(min.y, 0, `${kind} on the floor`);
         near(max.y, height, `${kind} height`);
@@ -109,10 +109,10 @@ test("rests each ball of a sport on the floor at the size of its rule", () => {
 test("makes a ball of no sport from its author's sizes", () => {
   withParts(
     {
-      beach: Ball.part({ diameter: 0.4, massKg: 0.1, material: "plastic" }),
-      egg: Ball.part({ shape: "oval", diameter: 0.1, length: 0.3, massKg: 0.2 }),
-      disc: Ball.part({ shape: "disc", diameter: 0.27, length: 0.02, massKg: 0.175 }),
-      round: Ball.part({ kind: "football", circumference: 0.5 }),
+      beach: AutoMovieArchetypeBall.part({ diameter: 0.4, massKg: 0.1, material: "plastic" }),
+      egg: AutoMovieArchetypeBall.part({ shape: "oval", diameter: 0.1, length: 0.3, massKg: 0.2 }),
+      disc: AutoMovieArchetypeBall.part({ shape: "disc", diameter: 0.27, length: 0.02, massKg: 0.175 }),
+      round: AutoMovieArchetypeBall.part({ kind: "football", circumference: 0.5 }),
     },
     (fixture) => {
       near(fixture.extent("beach").max.y, 0.4, "beach ball");
@@ -130,13 +130,13 @@ test("makes a ball of no sport from its author's sizes", () => {
 test("stands both hands and a sitter on a ball to train with", () => {
   withParts(
     {
-      men: WaterPoloBall.part(),
-      women: WaterPoloBall.part({ game: "women" }),
-      rhythmic: RhythmicBall.part(),
-      exercise: ExerciseBall.part(),
-      medicine: ExerciseBall.part({ fill: "solid", diameter: 0.28, massKg: 6, material: "rubber" }),
-      shot: Shot.part(),
-      small: Shot.part({ kind: "women" }),
+      men: AutoMovieArchetypeWaterPoloBall.part(),
+      women: AutoMovieArchetypeWaterPoloBall.part({ game: "women" }),
+      rhythmic: AutoMovieArchetypeRhythmicBall.part(),
+      exercise: AutoMovieArchetypeExerciseBall.part(),
+      medicine: AutoMovieArchetypeExerciseBall.part({ fill: "solid", diameter: 0.28, massKg: 6, material: "rubber" }),
+      shot: AutoMovieArchetypeShot.part(),
+      small: AutoMovieArchetypeShot.part({ kind: "women" }),
     },
     (fixture) => {
       const measured: Readonly<Record<string, readonly [across: number, kg: number]>> = {
@@ -172,13 +172,13 @@ test("stands both hands and a sitter on a ball to train with", () => {
 test("turns a hollow ball like its shell and a full one like a full one", () => {
   withParts(
     {
-      football: Ball.part({ kind: "football" }),
-      golf: Ball.part({ kind: "golf" }),
-      squash: Ball.part({ kind: "squash" }),
-      rugby: Ball.part({ kind: "rugby" }),
-      exercise: ExerciseBall.part(),
-      medicine: ExerciseBall.part({ fill: "solid", diameter: 0.28, massKg: 6 }),
-      stated: Ball.part({ diameter: 0.2, massKg: 0.5, wall: 0.02 }),
+      football: AutoMovieArchetypeBall.part({ kind: "football" }),
+      golf: AutoMovieArchetypeBall.part({ kind: "golf" }),
+      squash: AutoMovieArchetypeBall.part({ kind: "squash" }),
+      rugby: AutoMovieArchetypeBall.part({ kind: "rugby" }),
+      exercise: AutoMovieArchetypeExerciseBall.part(),
+      medicine: AutoMovieArchetypeExerciseBall.part({ fill: "solid", diameter: 0.28, massKg: 6 }),
+      stated: AutoMovieArchetypeBall.part({ diameter: 0.2, massKg: 0.5, wall: 0.02 }),
     },
     (fixture) => {
       const moments = (id: string): readonly number[] => {
@@ -223,11 +223,11 @@ test("turns a hollow ball like its shell and a full one like a full one", () => 
 test("bounces a ball by the share of its fall that its rule gives back", () => {
   withParts(
     {
-      basketball: Ball.part({ kind: "basketball" }),
-      tennis: Ball.part({ kind: "tennis" }),
-      cricket: Ball.part({ kind: "cricket" }),
-      flat: Ball.part({ kind: "basketball", restitution: 0.2, rolling: 0.004 }),
-      golf: Ball.part({ kind: "golf" }),
+      basketball: AutoMovieArchetypeBall.part({ kind: "basketball" }),
+      tennis: AutoMovieArchetypeBall.part({ kind: "tennis" }),
+      cricket: AutoMovieArchetypeBall.part({ kind: "cricket" }),
+      flat: AutoMovieArchetypeBall.part({ kind: "basketball", restitution: 0.2, rolling: 0.004 }),
+      golf: AutoMovieArchetypeBall.part({ kind: "golf" }),
     },
     (fixture) => {
       const answers = (id: string) =>
@@ -284,13 +284,13 @@ test("bounces a ball by the share of its fall that its rule gives back", () => {
 test("draws each ball in its own color or its author's", () => {
   withParts(
     {
-      basketball: Ball.part({ kind: "basketball" }),
-      puck: Ball.part({ kind: "puck" }),
-      painted: Ball.part({ kind: "tennis", color: "#0a141e" }),
-      shot: Shot.part({ color: "#0a141f" }),
-      polo: WaterPoloBall.part({ color: "#0a1420" }),
-      rhythmic: RhythmicBall.part({ color: "#0a1421" }),
-      exercise: ExerciseBall.part({ color: "#0a1422" }),
+      basketball: AutoMovieArchetypeBall.part({ kind: "basketball" }),
+      puck: AutoMovieArchetypeBall.part({ kind: "puck" }),
+      painted: AutoMovieArchetypeBall.part({ kind: "tennis", color: "#0a141e" }),
+      shot: AutoMovieArchetypeShot.part({ color: "#0a141f" }),
+      polo: AutoMovieArchetypeWaterPoloBall.part({ color: "#0a1420" }),
+      rhythmic: AutoMovieArchetypeRhythmicBall.part({ color: "#0a1421" }),
+      exercise: AutoMovieArchetypeExerciseBall.part({ color: "#0a1422" }),
     },
     (fixture) => {
       for (const [id, color] of Object.entries({
@@ -322,17 +322,17 @@ const round = (fixture: IPartFixture, id: string): number =>
 const weight = (fixture: IPartFixture, id: string): number => fixture.weigh(id).mass;
 
 const DRAWN: Readonly<Record<string, IDrawn>> = Object.fromEntries([
-  ...Ball.CHOICES.kind.flatMap((kind) =>
-    Object.entries(Ball.BANDS[kind])
+  ...AutoMovieArchetypeBall.CHOICES.kind.flatMap((kind) =>
+    Object.entries(AutoMovieArchetypeBall.BANDS[kind])
       .filter((entry): entry is [string, IAutoMovieModelBand] => isBand(entry[1]))
       .map(([size, band]): [string, IDrawn] => [
         `${kind} ${size}`,
         {
-          part: Ball.part({
+          part: AutoMovieArchetypeBall.part({
             kind,
             [size === "mass" ? "massKg" : size]: quantity("size"),
           }),
-          plain: Ball.part({ kind }),
+          plain: AutoMovieArchetypeBall.part({ kind }),
           band,
           read: size === "mass"
             ? weight
@@ -347,27 +347,27 @@ const DRAWN: Readonly<Record<string, IDrawn>> = Object.fromEntries([
   ...(["men", "women"] as const).map((kind): [string, IDrawn] => [
     `${kind}'s shot`,
     {
-      part: Shot.part({ kind, diameter: quantity("size") }),
-      plain: Shot.part({ kind }),
-      band: Shot.BANDS[kind].diameter!,
+      part: AutoMovieArchetypeShot.part({ kind, diameter: quantity("size") }),
+      plain: AutoMovieArchetypeShot.part({ kind }),
+      band: AutoMovieArchetypeShot.BANDS[kind].diameter!,
       read: across,
     },
   ]),
   ...(["men", "women"] as const).map((game): [string, IDrawn] => [
     `${game}'s water polo ball`,
     {
-      part: WaterPoloBall.part({ game, circumference: quantity("size") }),
-      plain: WaterPoloBall.part({ game }),
-      band: (game === "men" ? WaterPoloBall.BANDS : WaterPoloBall.WOMEN_BANDS).circumference!,
+      part: AutoMovieArchetypeWaterPoloBall.part({ game, circumference: quantity("size") }),
+      plain: AutoMovieArchetypeWaterPoloBall.part({ game }),
+      band: (game === "men" ? AutoMovieArchetypeWaterPoloBall.BANDS : AutoMovieArchetypeWaterPoloBall.WOMEN_BANDS).circumference!,
       read: round,
     },
   ]),
   [
     "rhythmic ball",
     {
-      part: RhythmicBall.part({ diameter: quantity("size") }),
-      plain: RhythmicBall.part(),
-      band: RhythmicBall.BANDS.diameter,
+      part: AutoMovieArchetypeRhythmicBall.part({ diameter: quantity("size") }),
+      plain: AutoMovieArchetypeRhythmicBall.part(),
+      band: AutoMovieArchetypeRhythmicBall.BANDS.diameter,
       read: across,
     },
   ],
@@ -384,7 +384,7 @@ test("draws each size of a rule from its middle to both of its ends", () => {
     { part, band }: IDrawn,
     options: Partial<IAutoMoviePartUse> = {},
   ): IAutoMoviePartUse =>
-    A.use(part, {
+    AutoMovieArchetypePart.use(part, {
       draw: {
         family: "ball",
         units: { size: band.unit },
@@ -398,7 +398,7 @@ test("draws each size of a rule from its middle to both of its ends", () => {
     Object.fromEntries(
       Object.entries(DRAWN).flatMap(([name, drawn]) => [
         [name, use(drawn)],
-        [`${name}/plain`, A.use(drawn.plain)],
+        [`${name}/plain`, AutoMovieArchetypePart.use(drawn.plain)],
         [`${name}/least`, use(drawn, { values: { size: drawn.band.minimum } })],
         [`${name}/most`, use(drawn, { values: { size: drawn.band.maximum } })],
       ]),
@@ -415,20 +415,20 @@ test("draws each size of a rule from its middle to both of its ends", () => {
 });
 
 const DETAILED: Readonly<Record<string, IAutoMoviePartAssembly>> = {
-  ...Object.fromEntries(Ball.CHOICES.kind.map((kind) => [kind, Ball.part({ kind })])),
-  waterPolo: WaterPoloBall.part(),
-  rhythmic: RhythmicBall.part(),
-  air: ExerciseBall.part(),
-  solid: ExerciseBall.part({ fill: "solid" }),
-  shot: Shot.part(),
+  ...Object.fromEntries(AutoMovieArchetypeBall.CHOICES.kind.map((kind) => [kind, AutoMovieArchetypeBall.part({ kind })])),
+  waterPolo: AutoMovieArchetypeWaterPoloBall.part(),
+  rhythmic: AutoMovieArchetypeRhythmicBall.part(),
+  air: AutoMovieArchetypeExerciseBall.part(),
+  solid: AutoMovieArchetypeExerciseBall.part({ fill: "solid" }),
+  shot: AutoMovieArchetypeShot.part(),
 };
 
 test("keeps the weight, the places and the size of a ball in high detail", () => {
   withParts(
     Object.fromEntries(
       Object.entries(DETAILED).flatMap(([name, part]) => [
-        [name, A.use(part)],
-        [`${name}/high`, A.use(part, { detail: "high" })],
+        [name, AutoMovieArchetypePart.use(part)],
+        [`${name}/high`, AutoMovieArchetypePart.use(part, { detail: "high" })],
       ]),
     ),
     (fixture) => {
@@ -453,7 +453,7 @@ test("keeps the weight, the places and the size of a ball in high detail", () =>
 
 test("leaves the other ball where it lies when one is changed", () => {
   withParts(
-    { one: Ball.part({ kind: "football" }), other: Ball.part({ kind: "basketball" }) },
+    { one: AutoMovieArchetypeBall.part({ kind: "football" }), other: AutoMovieArchetypeBall.part({ kind: "basketball" }) },
     (fixture) => {
       const read = (id: string) => ({
         mass: fixture.weigh(id),
@@ -461,7 +461,7 @@ test("leaves the other ball where it lies when one is changed", () => {
       });
       const other = read("other");
       const taken = fixture.compiler.parts.update(
-        A.model("one", A.use(Ball.part({ kind: "golf" }))),
+        AutoMovieArchetypePart.model("one", AutoMovieArchetypePart.use(AutoMovieArchetypeBall.part({ kind: "golf" }))),
       );
       assert.ok(taken.success);
       near(read("one").mass.mass, 0.04593, "changed ball");

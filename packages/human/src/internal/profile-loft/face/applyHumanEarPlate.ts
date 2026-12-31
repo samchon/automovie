@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieHumanEarPlate } from "@automovie/interface";
 
 import type { IHumanEar } from "./IHumanEar";
@@ -17,14 +17,14 @@ export function applyHumanEarPlate(
   const [end, rise, out] = ear.edge(0.25);
   const span: number = end - back;
   const width: number = plate.rootWidth / (ear.edge(0.5)[1] - ear.edge(0)[1]);
-  const sweep: number = M.radians(plate.sweep);
-  const droop: number = M.radians(plate.droop);
-  const horizontal: number = plate.length * M.cos(droop);
-  const reach: number = horizontal * M.cos(sweep);
-  const lift: number = -plate.length * M.sin(droop) -
+  const sweep: number = AutoMovieGeometryMath.radians(plate.sweep);
+  const droop: number = AutoMovieGeometryMath.radians(plate.droop);
+  const horizontal: number = plate.length * AutoMovieGeometryMath.cos(droop);
+  const reach: number = horizontal * AutoMovieGeometryMath.cos(sweep);
+  const lift: number = -plate.length * AutoMovieGeometryMath.sin(droop) -
     (rise -
     up) * width * plate.taper;
-  const offset: number = horizontal * M.sin(sweep) - out;
+  const offset: number = horizontal * AutoMovieGeometryMath.sin(sweep) - out;
   const place: IHumanEar["place"] = ([x, y, z]) => {
     if (x <= back) return ear.flat([x, y * width, z]);
     const along: number = x - back;

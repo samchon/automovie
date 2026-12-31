@@ -1,18 +1,19 @@
 import type {
   IAutoMovieEnvironmentWalkable,
+  IAutoMovieHeightRule,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
 import { planBounds } from "./planBounds";
+import { prepareBorderGround } from "./prepareBorderGround";
 import { sampleSeamAgreement } from "./sampleSeamAgreement";
-import { shareGroundRules } from "./shareGroundRules";
 
 // RecastNavigation 9f4ce64458dfae86e1239c525ddc219c4e9e06f1
 // Detour/Source/DetourNavMesh.cpp:304-356,391-426 and Recast/Source/RecastMesh.cpp:522-539.
@@ -34,7 +35,13 @@ export function walkableGroups(
   const eps = placeWeldDistance(
     patches.flatMap(({ support }) => support.boundary),
   );
-  const groundOf = shareGroundRules();
+  // All patches of a terrain lie on one rule, so one reader serves them.
+  const grounds = new Map<IAutoMovieHeightRule, prepareBorderGround.IReader>();
+  const groundOf = (rule: IAutoMovieHeightRule): prepareBorderGround.IReader => {
+    let ground = grounds.get(rule);
+    if (!ground) grounds.set(rule, (ground = prepareBorderGround(rule)));
+    return ground;
+  };
   // Group finish patches once by entryId with precomputed 2D plan bounds so floor overlay
   // matching is O(F + Finishes) with AABB pre-rejection instead of O(F * P).
   const finishesByEntry = new Map<
@@ -55,7 +62,7 @@ export function walkableGroups(
     // A corner that is stated twice bounds nothing.
     const edges = boundary.flatMap((p, i) => {
       const q = boundary[(i + 1) % boundary.length]!;
-      const length = hypotBinary64(q.x - p.x, q.z - p.z);
+      const length = horizontalDistance(p, q);
       return length <= 0 ? [] : [{ p, q, length, dx: (q.x - p.x) / length, dz: (q.z - p.z) / length,
         cuts: [] as { lo: number; hi: number }[] }];
     });
@@ -102,16 +109,17 @@ export function walkableGroups(
       const hi = Math.min(length, u);
       if (hi - lo <= eps) continue;
       const points = [at(first, lo), at(first, hi)];
-      const seamCheck = sampleSeamAgreement({
+      // Two pieces of one ground have one height at each place.
+      if (a.ground !== b.ground && !sampleSeamAgreement({
         start: points[0]!,
         end: points[1]!,
         ruleA: a.patch.rule,
         ruleB: b.patch.rule,
-        heightA: (x, z) => a.ground.height(x, z),
-        heightB: (x, z) => b.ground.height(x, z),
+        heightA: a.ground.height,
+        heightB: b.ground.height,
+        grounds: [a.ground, b.ground],
         eps,
-      });
-      if (!seamCheck.agrees)
+      }).agrees)
         continue;
       first.cuts.push({ lo, hi });
       second.cuts.push({ lo: u - hi, hi: u - lo });
@@ -239,6 +247,6 @@ export function walkableGroups(
     return measurePlanarArea(ring.map((p) => ({ x: p.x, y: p.z })));
   }
   function same(a: V, b: V): boolean {
-    return hypotBinary64(a.x - b.x, a.z - b.z) <= eps;
+    return horizontalDistance(a, b) <= eps;
   }
 }

@@ -83,6 +83,7 @@ export type * from "./IAutoMovieModelPoseSample";
 export type * from "./IAutoMovieModelProducts";
 export type * from "./IAutoMovieModelPublication";
 export type * from "./IAutoMovieModelReader";
+export type * from "./IAutoMoviePreparedModelReader";
 export type * from "./IAutoMovieModelReposeRequest";
 export type * from "./IAutoMovieModelReposeSample";
 export type * from "./IAutoMovieModelSiteExtentRequest";

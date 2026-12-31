@@ -1,3 +1,4 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
@@ -13,17 +14,22 @@ import {
 
 import { distinctFindings } from "../finding-placing/distinctFindings";
 import { findingsOf } from "../finding-placing/findingsOf";
+import { boundFrames } from "../frame-moving/boundFrames";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { BOUND_ROUNDING } from "../staged-motion/BOUND_ROUNDING";
+import { isWhole } from "../staged-motion/isWhole";
 import type { IFramePlayer } from "./IFramePlayer";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMeasureRange } from "./IMeasureRange";
 import type { IMeasureSource } from "./IMeasureSource";
 import type { ISetLink } from "./ISetLink";
+import { areStill } from "./areStill";
 import { boundDifference } from "./boundDifference";
 import { carriedBodies } from "./carriedBodies";
 import { carryingTimes } from "./carryingTimes";
 import { cutFrames } from "./cutFrames";
+import { linkChain } from "./linkChain";
 import { nearestPairs } from "./nearestPairs";
 import { openMeasure } from "./openMeasure";
 import { prepareFramePlayer } from "./prepareFramePlayer";
@@ -37,7 +43,8 @@ const EXACT_OFFSETS = [[0, 0]] as const;
 /**
  * The least distance between two groups of solids, or how far one stays inside the other.
  *
- * It is read at single seconds, so its answer over a time is one by samples. A link that shall be
+ * Readings supply the distances. Bounds on translation and sphere centre travel
+ * can also certify a trace between those readings. A link that shall be
  * inside several others is as far inside as in the best of them, which is a lower bound where they
  * hold it only together.
  *
@@ -209,6 +216,49 @@ export function sourceSolids(
       gather(pairingAt(second, "right"), { start, end });
     }
   } else gather(first, interval);
+  // A translation by d changes a signed gap by at most |d|. Taking the
+  // least or greatest of many gaps preserves their largest speed limit.
+  // The nearest pair may change, so no higher derivative follows.
+  const translations = new Map<IPairing, ReturnType<typeof boundFrames>>();
+  const speedOf = (pairing: IPairing, start: number, end: number): number | null => {
+    let frames: ReturnType<typeof boundFrames> | undefined = translations.get(pairing);
+    if (frames === undefined) {
+      if (staging.bodies.some(({ rig }) => isWhole(rig))) return null;
+      // cutFrames omits the common carrier of links on one body. Bound
+      // their translations below that carrier, in the same axes as the cuts.
+      const base = pairing.frames[0]!;
+      let within: IAutoMovieResolvedFrameFixed | null = null;
+      if (pairing.frames.every(({ body }) => body === base.body)) {
+        const { rig } = motion.bodies[base.body]!;
+        let common = linkChain(rig, base.link);
+        for (const { link } of pairing.frames) {
+          const chain = linkChain(rig, link);
+          common = common.filter((index) => chain.includes(index));
+        }
+        within = { ...base, link: common[0]! };
+      }
+      frames = boundFrames(context, context.pieces, pairing.frames, within);
+      translations.set(pairing, frames);
+    }
+    const speeds: Float64Array = new Float64Array(pairing.frames.length);
+    for (let index: number = 0; index < speeds.length; ++index) {
+      const place = frames.bound(index, "place", start, end);
+      if (place === null) return null;
+      speeds[index] = place[1]!;
+      // A sphere turns about its centre without changing the occupied set.
+      // Only an offset from the link origin contributes to the travel.
+      const arm = pairing.arms[index]!;
+      if (arm === 0) continue;
+      const spin = frames.bound(index, "attitude", start, end)?.[1];
+      if (spin === 0) continue;
+      if (spin === undefined || !Number.isFinite(arm)) return null;
+      speeds[index] = (speeds[index]! + spin * arm) * (1 + BOUND_ROUNDING);
+    }
+    let speed: number = 0;
+    for (const pair of pairing.pairs)
+      speed = Math.max(speed, speeds[pair.a]! + speeds[pair.b]!);
+    return Number.isFinite(speed) ? speed : null;
+  };
   return {
     unit: "m",
     cuts: [
@@ -218,6 +268,16 @@ export function sourceSolids(
     read: (second, side) => measure(second, side, false),
     enclose,
     findings: () => distinctFindings(collected),
+    proof: {
+      knots: [],
+      rates: (start, end) => {
+        const pairing = a.carried || b.carried ? pairingAt(start, "right") : first;
+        if ("type" in pairing) return null;
+        if (areStill(context, pairing.frames, { start, end })) return new Float64Array(5);
+        const speed: number | null = speedOf(pairing, start, end);
+        return speed === null ? null : Float64Array.of(0, speed, Infinity, Infinity, Infinity);
+      },
+    },
   };
 }
 
@@ -227,6 +287,8 @@ interface IPairing {
   readonly choose: ReturnType<typeof nearestPairs> | null;
   readonly pairs: readonly AutoMoviePhysicsClearanceProof.IPair[];
   readonly frames: readonly IAutoMovieResolvedFrameFixed[];
+  /** Farthest sphere centre per link, or infinity where a rotation changes a shape. */
+  readonly arms: Float64Array;
   readonly player: IFramePlayer;
 
   /** For containment only, the alternative enclosing links for each inner link. */
@@ -294,6 +356,8 @@ function pairLinks(
       : null,
     pairs,
     frames,
+    arms: Float64Array.from(all, ({ solids }) => solids.reduce((arm, solid) =>
+      solid.kind === "sphere" ? Math.max(arm, AutoMovieGeometryVector3.length(solid.transform.position)) : Infinity, 0)),
     player: prepareFramePlayer(context, frames),
     groups,
   };

@@ -97,7 +97,8 @@ test("keeps a bent passage unchanged when its section starts on another corner",
     } });
     assert.deepEqual(result.faults, []);
     const removed = 108 - volume(result, "mine/rock/facade");
-    assert.ok(Math.abs(removed - 2.8) < 1e-8, String(removed));
+    // Half a square metre along the centroid, which runs 1/3 inside the turn of 3 m and 4 m.
+    assert.ok(Math.abs(removed - 19 / 6) < 1e-8, String(removed));
   }
 });
 

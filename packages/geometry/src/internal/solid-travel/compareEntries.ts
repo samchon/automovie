@@ -1,11 +1,11 @@
 import {
   MOTION_KEY_ZERO,
-  addMotionKeyFractions as add,
-  compareMotionKeyFractions as compare,
-  multiplyMotionKeyFractions as multiply,
-  scaleMotionKeyFraction as scale,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as fraction,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  scaleMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
   type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import type { ITravelEntry } from "./ITravelEntry";
@@ -20,17 +20,17 @@ export function compareEntries(a: ITravelEntry, b: ITravelEntry): number | null 
   if (b.high === a.low && b.low < b.high && !b.unresolved && b.time === b.high) return 1;
   if ((a.low !== a.high && !a.centre) || (b.low !== b.high && !b.centre))
     return null;
-  const delta: IMotionKeyFraction = subtract(a.centre ?? fraction(a.low), b.centre ?? fraction(b.low));
+  const delta: IMotionKeyFraction = subtractMotionKeyFractions(a.centre ?? toMotionKeyFraction(a.low), b.centre ?? toMotionKeyFraction(b.low));
   const left: IMotionKeyFraction = a.square ?? MOTION_KEY_ZERO;
   const right: IMotionKeyFraction = b.square ?? MOTION_KEY_ZERO;
-  if (delta.numerator === 0n) return compare(right, left);
+  if (delta.numerator === 0n) return compareMotionKeyFractions(right, left);
   if (delta.numerator < 0n) {
     const reversed: number | null = compareEntries(b, a);
     return reversed === null ? null : -reversed;
   }
   // Compare d + sqrt(right) with sqrt(left). Both sides are positive or zero.
-  const d2: IMotionKeyFraction = multiply(delta, delta);
-  const rest: IMotionKeyFraction = subtract(left, add(d2, right));
+  const d2: IMotionKeyFraction = multiplyMotionKeyFractions(delta, delta);
+  const rest: IMotionKeyFraction = subtractMotionKeyFractions(left, addMotionKeyFractions(d2, right));
   if (rest.numerator < 0n) return 1;
-  return compare(scale(multiply(d2, right), 4n), multiply(rest, rest));
+  return compareMotionKeyFractions(scaleMotionKeyFraction(multiplyMotionKeyFractions(d2, right), 4n), multiplyMotionKeyFractions(rest, rest));
 }

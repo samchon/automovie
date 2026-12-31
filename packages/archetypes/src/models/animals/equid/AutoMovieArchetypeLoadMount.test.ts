@@ -8,13 +8,13 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeLoadMount } from "./AutoMovieArchetypeLoadMount";
 
 test("keeps paired loads independently bound", () => {
   const session: AutoMovieCompiler = new AutoMovieCompiler();
   const changes = (root: IAutoMoviePartUse): boolean =>
-    requireArchetypeFixture(session.update(A.model("equid-load-mount", root)));
+    requireArchetypeFixture(session.update(AutoMovieArchetypePart.model("equid-load-mount", root)));
 
   const leftPack = AutoMovieArchetypeLoadMount.loadBox({
     length: 0.45,
@@ -43,7 +43,7 @@ test("keeps paired loads independently bound", () => {
       >
     >,
   ): IAutoMoviePartUse =>
-    A.use(
+    AutoMovieArchetypePart.use(
       AutoMovieArchetypeLoadMount.part({
         halfSpan: options.halfSpan ?? 0.28,
         padLength: 0.55,
@@ -56,7 +56,7 @@ test("keeps paired loads independently bound", () => {
   try {
     requireArchetypeFixture(
       session.add(
-        A.model(
+        AutoMovieArchetypePart.model(
           "equid-load-mount",
           baseMount({ leftLoad: leftPack, rightLoad: rightPack }),
         ),
@@ -75,8 +75,8 @@ test("keeps paired loads independently bound", () => {
       () => baseMount({ leftLoad: leftPack, rightLoad: heavierRight, halfSpan: 0.34 }),
       () =>
         baseMount({
-          leftLoad: A.use(leftPack, { seed: 7 }),
-          rightLoad: A.use(rightPack, { seed: 11 }),
+          leftLoad: AutoMovieArchetypePart.use(leftPack, { seed: 7 }),
+          rightLoad: AutoMovieArchetypePart.use(rightPack, { seed: 11 }),
         }),
     ]) {
       assert.equal(changes(next()), true);

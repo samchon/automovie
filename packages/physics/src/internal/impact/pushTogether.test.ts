@@ -122,6 +122,53 @@ test("an anisotropic disk carries the same friction and normal load across impul
   }
 });
 
+test("nearly redundant supports release their opposed tangential loads at the friction limit", (): void => {
+  // Two contacts on landing. The first tangential directions have nearly the same mobility,
+  // but their incoming speeds differ. Both cannot stick with the available normal impulses.
+  const inverse = Float64Array.of(
+    0.2026222072025397, -0.20933618840603285, -0.155267200357691, -0.02120878616990314, -0.2093298277388836, -0.15401103902369415,
+    -0.20933618840603285, 0.42688262871659083, -0.030988774670488793, 0.1804657529392359, 0.42683429059322303, 0.028435255660040043,
+    -0.155267200357691, -0.030988774670488793, 0.8709984157807343, -0.15258868069109985, -0.03088757892539371, 0.703528865542699,
+    -0.02120878616990314, 0.1804657529392359, -0.15258868069109985, 0.17159003742985068, 0.18046033269538694, -0.15376753871646354,
+    -0.2093298277388836, 0.42683429059322303, -0.03088757892539371, 0.18046033269538694, 0.4267860671199252, 0.028347495503189775,
+    -0.15401103902369415, 0.028435255660040043, 0.703528865542699, -0.15376753871646354, 0.028347495503189775, 0.8486287725606121,
+  );
+  const aims: IImpactAim[] = [0, 3].map((row) => ({
+    contact: prepareContact(row, Float64Array.from({ length: 9 }, (_, i) =>
+      inverse[6 * (row + Math.floor(i / 3)) + row + i % 3]!), 0, { friction: 0.8, restitution: 0, stated: false }),
+    aim: 0,
+    fixed: null,
+  }));
+  for (const scale of [1, 1 / 1024, 1024]) {
+    const speeds = Float64Array.of(
+      -0.05977035360435285, 0.007977652321095527, -0.0038306083508228006,
+      -0.05232583775465503, 0.008066360072957315, -0.010241473423695913,
+    ).map((one) => scale * one);
+    const residual: IImpactResidual = { max: 0 };
+    const result = pushTogether({ rows: [], inverse, speeds, scales: speeds.map(Math.abs) }, aims, residual);
+    assert.equal(residual.max, 0, JSON.stringify(residual));
+    // Check the actual returned impulses directly against normal velocity and maximum dissipation.
+    const velocity = speeds.map((one, i) =>
+      result.pushes.reduce((sum, push, j) => sum + inverse[6 * i + j]! * push, one) / scale);
+    let sliding: number = 0;
+    for (const row of [0, 3]) {
+      const radius: number = 0.8 * result.pushes[row]! / scale;
+      assert.ok(radius > 0 && Math.abs(velocity[row]!) <= STILL);
+      const x: number = result.pushes[row + 1]! / scale;
+      const y: number = result.pushes[row + 2]! / scale;
+      assert.ok(Math.hypot(x, y) <= radius + Number.EPSILON);
+      const u: number = velocity[row + 1]!;
+      const v: number = velocity[row + 2]!;
+      const slip: number = Math.hypot(u, v);
+      if (slip > STILL) {
+        ++sliding;
+        assert.ok(Math.hypot(x * slip + radius * u, y * slip + radius * v) <= STILL);
+      }
+    }
+    assert.equal(sliding, 1);
+  }
+});
+
 test("coplanar redundant feet with slight incompatible tangential slip reach cone equilibrium", (): void => {
   // Four coplanar feet on a 20 kg rigid body (rank-6 12x12 Delassus matrix)
   // whose stiff-joint shanks arrive with tiny non-rigid speed mismatch across feet.

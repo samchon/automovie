@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector3, IAutoMovieWorkObserver } from "@automovie/interface";
 
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
@@ -20,11 +20,19 @@ import type { ILoosePush } from "./ILoosePush";
 import type { ILooseRigid } from "./ILooseRigid";
 import type { ILooseShift } from "./ILooseShift";
 import type { ILooseSolid } from "./ILooseSolid";
+import type { ILooseTrees } from "./ILooseTrees";
 import type { ILooseUnlink } from "./ILooseUnlink";
+import type { ILooseWorkspace } from "./ILooseWorkspace";
 import type { IPreparedPoses } from "./IPreparedPoses";
 
 /** Everything of a request that does not change while it is stepped. */
 export interface ILooseCase extends IPreparedPoses {
+  /** Observer of this solve only. Never put it in a prepared reader or continuation. */
+  readonly work?: IAutoMovieWorkObserver;
+
+  /** Shared numeric storage retained through the final request reads. */
+  readonly storage?: ILooseWorkspace;
+
   /** What is wrong with the answer, gathered while it is found. */
   readonly report: IFindingReport;
 
@@ -132,6 +140,9 @@ export interface ILooseCase extends IPreparedPoses {
 
   /** Triangle contact geometry and scratch, shared across spans of this request. */
   readonly facets?: () => Pick<ILooseMeshSpan, "solids" | "work">;
+
+  /** Search trees and orders that all spans of this request share. Other meshes and cords come with their own. */
+  readonly trees?: ILooseTrees;
 
   /** Holds with an end on something that is moved here: those of the request, then those of rigs. */
   readonly holds: readonly ILooseHold[];

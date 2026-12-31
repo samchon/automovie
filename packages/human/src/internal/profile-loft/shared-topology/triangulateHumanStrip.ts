@@ -14,7 +14,43 @@ export function triangulateHumanStrip(
   outward: (a: number, b: number, c: number) => boolean,
   permitted: (a: number, b: number) => boolean,
   squared: (a: number, b: number) => number,
+  allows?: (i: number, j: number) => boolean,
 ): number[] | undefined {
+  const direct = walk(strip, outward, permitted, squared, allows);
+  if (!direct || direct.indices) return direct?.indices;
+  // The unconstrained minimum wound around one ring at a single
+  // vertex of the other. Partition simple walks by their initial run
+  // along the seam. The opposite seam must begin strictly beyond it.
+  let best: number = Infinity;
+  let result: number[] | undefined;
+  for (const sign of [1, -1]) {
+    const length: number = sign > 0 ? strip.first.length : strip.second.length;
+    const far: number = sign > 0 ? strip.second.length : strip.first.length;
+    for (let run = 1; run < length; ++run) {
+      const path = walk(strip, outward, permitted, squared, (i, j) => {
+        if (allows && !allows(i, j)) return false;
+        const along: number = sign > 0 ? i : j;
+        const across: number = sign > 0 ? j : i;
+        if (across === 0) return along <= run;
+        if (across === far) return along > run;
+        return along >= run;
+      });
+      if (path?.indices && path.cost < best) {
+        best = path.cost;
+        result = path.indices;
+      }
+    }
+  }
+  return result;
+}
+
+function walk(
+  strip: IHumanJoinStrip,
+  outward: (a: number, b: number, c: number) => boolean,
+  permitted: (a: number, b: number) => boolean,
+  squared: (a: number, b: number) => number,
+  allows?: (i: number, j: number) => boolean,
+): { cost: number; indices?: number[] } | undefined {
   const { first, second } = strip;
   const m: number = first.length;
   const n: number = second.length;
@@ -30,7 +66,8 @@ export function triangulateHumanStrip(
       const k: number = i * width + j;
       const previous: number = cost[j]!;
       cost[j] = Infinity;
-      if ((i === m && j === 0) || (i === 0 && j === n) || !permitted(a, b)) continue;
+      if ((i === m && j === 0) || (i === 0 && j === n) ||
+          (allows && !allows(i, j)) || !permitted(a, b)) continue;
       if (i > 0 && previous < Infinity && outward(first[i - 1]!, a, b)) {
         from[k] = 1;
         cost[j] = previous;
@@ -53,7 +90,7 @@ export function triangulateHumanStrip(
     const b: number = second[j % n]!;
     if (i === m) seamA.add(j);
     if (j === n) seamB.add(i);
-    if ((!i && seamA.has(j)) || (!j && seamB.has(i))) return undefined;
+    if ((!i && seamA.has(j)) || (!j && seamB.has(i))) return { cost: cost[n]! };
     const index: number = 3 * (i + j - 1);
     const step: number = from[i * width + j]!;
     if (step === 1) {
@@ -66,5 +103,5 @@ export function triangulateHumanStrip(
       result[index + 2] = second[--j]!;
     }
   }
-  return result;
+  return { cost: cost[n]!, indices: result };
 }

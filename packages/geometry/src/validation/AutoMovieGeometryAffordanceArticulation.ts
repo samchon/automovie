@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { ARTICULATION_KINDS } from "../internal/affordance-admission/ARTICULATION_KINDS";
-import { surfaceCarrier as surfaceCarrierImplementation } from "../internal/affordance-admission/surfaceCarrier";
+import * as surfaceCarrierModule from "../internal/affordance-admission/surfaceCarrier";
 
 /**
  * The kinds of joints, and the part that carries an articulated surface.
@@ -41,6 +41,6 @@ export namespace AutoMovieGeometryAffordanceArticulation {
     affordances: readonly IAutoMovieModelPlace[] | null | undefined,
     parts: readonly IAutoMovieModelPart[] | undefined,
   ): IAutoMovieModelPart | undefined {
-    return surfaceCarrierImplementation(surface, affordances, parts);
+    return surfaceCarrierModule.surfaceCarrier(surface, affordances, parts);
   }
 }

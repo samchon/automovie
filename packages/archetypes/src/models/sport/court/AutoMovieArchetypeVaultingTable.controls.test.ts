@@ -7,10 +7,10 @@ import { assertPieceColors } from "../../../internal/test/archetypes/assertPiece
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeVaultingTable as VaultingTable } from "./AutoMovieArchetypeVaultingTable";
+import { AutoMovieArchetypeVaultingTable } from "./AutoMovieArchetypeVaultingTable";
 
 test("reserves only the flat landing surface behind the lowered nose", () => {
-  const part = VaultingTable.part({
+  const part = AutoMovieArchetypeVaultingTable.part({
     height: 1.3, length: 1.4, width: 0.92, baseThickness: 0.07, columnDiameter: 0.14,
     topThickness: 0.29, noseLength: 0.36, noseDrop: 0.14, massKg: 86,
     colors: { frame: "#124563", top: "#224564" },

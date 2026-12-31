@@ -4,12 +4,40 @@ import { describe, test } from "vitest";
 import type { IStructuredRank } from "./IStructuredRank";
 import { checkRanks } from "./checkRanks";
 import { enterRow } from "./enterRow";
+import { leastDistance } from "./leastDistance";
 import { loadStructuredRanks } from "./loadStructuredRanks";
 import { materializeRow } from "./materializeRow";
 import { partitionRankComponents } from "./partitionRankComponents";
 import { settleRows } from "./settleRows";
 import { solveRanks } from "./solveRanks";
 import { solveStructuredRanks } from "./solveStructuredRanks";
+
+test("charges the unsettled row interval and skips settled implicit entries", () => {
+  let operations = 0;
+  let bytes = 0;
+  const state = loadStructuredRanks({
+    size: 5,
+    weights: new Float64Array(5).fill(1),
+    rounds: 10,
+    ranks: [
+      { kind: "room", lower: new Float64Array(5).fill(-1), upper: new Float64Array(5).fill(1), lines: [] },
+      { kind: "rows", rows: [Float64Array.of(0, 1, 0, -1, 0)], lower: Float64Array.of(-1), upper: Float64Array.of(1), weights: null },
+    ],
+    work: {
+      debit(resource, count = 1) {
+        if (resource === "operations") operations += count;
+        if (resource === "traversed") bytes += count;
+      },
+      reserve: () => () => {},
+    },
+  }, true);
+  state.settled = 2;
+  operations = bytes = 0;
+  assert.equal(leastDistance(state, 6), "met");
+  // One iteration, three vector squares, three implicit entries and columns 2 through 3 of the dense row.
+  assert.equal(operations, 1 + 3 + 3 + 2);
+  assert.equal(bytes, 3 * 8 + (3 + 2) * 16);
+});
 
 test("what the softness may leave of a row counts in the unit of that row", (): void => {
   for (const length of [1e-3, 1, 1e6, 1e12])

@@ -3,7 +3,7 @@ import type { AutoMovieBodySide, IAutoMovieFrameOffset } from "@automovie/interf
 import { facing } from "../../../internal/statement/facing";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { signCase } from "./signCase";
 import { shifted } from "../../../internal/statement/shifted";
 import { onPart } from "../../../internal/statement/onPart";
@@ -55,7 +55,7 @@ function holds(): readonly IStagedCase[] {
   return [
     // Each palm lies on the other arm, so the forearms cross over the chest.
     signCase("self-hug", "hugSelf", {
-      also: [seen.past("leftForearm", "sternum", AXES.ahead, ["gesture/shown", "gesture/leaves"], { least: 0 })],
+      also: [bodySeen.past("leftForearm", "sternum", AXES.ahead, ["gesture/shown", "gesture/leaves"], { least: 0 })],
     }),
     signCase("self-cover-ears", "coverEars"),
   ];
@@ -77,7 +77,7 @@ function neckRoll(): IStagedCase {
 /** The arms go over the head and stay there, or a fist goes up as often as asked. */
 function raises(): readonly IStagedCase[] {
   const over = (side: AutoMovieBodySide, moment: string) =>
-    seen.past(`${side}Palm`, "crown", AXES.up, moment, { least: 0 });
+    bodySeen.past(`${side}Palm`, "crown", AXES.up, moment, { least: 0 });
   const pumped = (up: number): handCase.IHand => ({ fingers: FINGERS.fist, at: { ...limbs.reach(0.38, up, 0.42), fingers: { x: 0, y: 1, z: 0.15 }, palm: { x: -0.3, y: 0, z: -1 } } });
   return [
     handCase("self-stretch", {
@@ -92,7 +92,7 @@ function raises(): readonly IStagedCase[] {
     // The fist rises from beside the chest to the height of the face at every pump.
     handCase("self-fist-pump", {
       back: 0.35, strokes: [{ arrives: 0.45, hands: { right: pumped(0.63) } }, ...[0, 1].flatMap((): readonly handCase.IStroke[] => [{ arrives: 0.25, hands: { right: pumped(0.17) } }, { arrives: 0.25, hands: { right: pumped(0.63) } }]), { arrives: 0.25, hands: { right: pumped(0.17) } }],
-      also: [0, 2, 4].map((stroke) => seen.past("rightPalm", "sternum", AXES.up, `gesture/stroke${stroke}`, { least: limbs.arm(0.259) })),
+      also: [0, 2, 4].map((stroke) => bodySeen.past("rightPalm", "sternum", AXES.up, `gesture/stroke${stroke}`, { least: limbs.arm(0.259) })),
     }),
   ];
 }

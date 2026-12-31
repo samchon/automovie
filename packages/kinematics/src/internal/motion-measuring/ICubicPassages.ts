@@ -1,9 +1,9 @@
-import type { AutoMovieGeometryExactPolynomialsOperations as Polynomial } from "@automovie/geometry";
+import type { AutoMovieGeometryExactPolynomialsOperations } from "@automovie/geometry";
 
 /** A difference to a bound on one smooth piece, before projection onto the motion clock. */
 export interface ICubicPassages {
-  readonly type: Polynomial.ICubicRoots["type"];
-  readonly roots: Polynomial.IGridRoots;
+  readonly type: AutoMovieGeometryExactPolynomialsOperations.ICubicRoots["type"];
+  readonly roots: AutoMovieGeometryExactPolynomialsOperations.IGridRoots;
   /** Stationary offsets in local seconds. Threshold changes leave these unchanged. */
-  readonly turns: () => readonly Polynomial.IGridRoot[];
+  readonly turns: () => readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[];
 }

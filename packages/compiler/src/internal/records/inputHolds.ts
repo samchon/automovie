@@ -1,9 +1,8 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
-
 import type { IInputEdge } from "./IInputEdge";
 import type { IRead } from "./IRead";
 import { digestIds } from "./digestIds";
 import { digestMember } from "./digestMember";
+import { digestSelection } from "./digestSelection";
 import type { ICollection } from "./inputs/ICollection";
 import type { IField } from "./inputs/IField";
 import type { IForest } from "./inputs/IForest";
@@ -51,21 +50,9 @@ export function inputHolds(
     read.mode === "presence"
       ? field && "present"
       : rest.length
-        ? nestedDigest()
+        ? digestSelection(request, node, read.path, item)
         : field?.digest;
   if (found !== read.digest) return false;
   if (remember && field !== undefined && "field" in read) read.field = identity;
   return true;
-
-  function nestedDigest(): string {
-    if (!request.digests) return Plain.digestPlainContent(item);
-    let values = request.digests.get(node!);
-    if (!values) request.digests.set(node!, (values = new Map()));
-    const key = JSON.stringify(read.path);
-    const previous = values.get(key);
-    if (previous !== undefined) return previous;
-    const digest = Plain.digestPlainContent(item);
-    values.set(key, digest);
-    return digest;
-  }
 }

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -25,8 +25,8 @@ test("two solved seconds stay so far apart that what a solve leaves open passes 
   for (const [coordinate, limit] of [[0, 6000], [1, 1500]] as const) {
     const apart: number = read(9.81, false, coordinate);
     const piece = new Float64Array(4);
-    Cubic.writeCubicPiece(piece, 0, apart, 0, 0, MET * TRIAL_SETTING.tolerance.angle, 0);
-    assert.ok(Math.abs(Cubic.cubicAcceleration(piece, 0, 0) - limit) <= 1e-9 * limit);
+    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(piece, 0, apart, 0, 0, MET * TRIAL_SETTING.tolerance.angle, 0);
+    assert.ok(Math.abs(AutoMovieGeometryCubicPieceOperations.cubicAcceleration(piece, 0, 0) - limit) <= 1e-9 * limit);
   }
   // The coordinate that may change its rate least decides, and one without a limit asks for nothing.
   assert.equal(read(9.81, false, 0, 1, 2), read(9.81, false, 1));

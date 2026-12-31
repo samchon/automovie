@@ -7,4 +7,5 @@ export type HumanStageWitnessStage =
   | "outerSkin"
   | "sealedTrimmed"
   | "packedRest"
-  | "recoveredArchive";
+  | "recoveredArchive"
+  | "posedSkin";

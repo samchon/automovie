@@ -1,5 +1,5 @@
 import type { IQuadrupedFigure } from "../animal-parts/IQuadrupedFigure";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { measureBarrelBend } from "./measureBarrelBend";
@@ -37,8 +37,8 @@ export function declareBarrelBand(
   const { axis, deep, wide } = figure.barrel;
   const { beside, radius, upright, level } = measureBarrelBend(figure);
   const looks = { material, weight: { type: "drawing" } } as const;
-  const outer: Measure = M.plus(radius, thickness);
-  const middle: Measure = M.plus(radius, M.times(0.5, thickness));
+  const outer: Measure = MEASURE.plus(radius, thickness);
+  const middle: Measure = MEASURE.plus(radius, MEASURE.times(0.5, thickness));
   const groups: Band[] = [];
   const add = (key: string, solid: IStandingBodies.IWeighed, enabled?: Band["enabled"]): void => {
     groups.push({
@@ -59,7 +59,7 @@ export function declareBarrelBand(
       shape: {
         type: "tube",
         stations: [-0.5, 0.5].map((end) => ({
-          y: M.times(end, width),
+          y: MEASURE.times(end, width),
           outer,
           inner: radius,
         })),
@@ -83,26 +83,26 @@ export function declareBarrelBand(
       ...looks,
     }, enabled);
   };
-  const start = typeof course === "object" ? M.less(90, course.aboveFlank) : 90;
+  const start = typeof course === "object" ? MEASURE.less(90, course.aboveFlank) : 90;
   for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
-    const x: Measure = M.times(sign, beside);
+    const x: Measure = MEASURE.times(sign, beside);
     const arc = (least: Measure, most: Measure): readonly [Measure, Measure] =>
       sign > 0
-        ? [M.less(least, 90), M.less(most, 90)]
-        : [M.less(270, most), M.less(270, least)];
+        ? [MEASURE.less(least, 90), MEASURE.less(most, 90)]
+        : [MEASURE.less(270, most), MEASURE.less(270, least)];
     if (course === "back") {
-      bent(`${side}Upper`, arc(0, 90), x, M.plus(axis, upright));
+      bent(`${side}Upper`, arc(0, 90), x, MEASURE.plus(axis, upright));
     } else {
       if (course !== "belly")
-        bent(`${side}Upper`, arc(start, 90), x, M.plus(axis, upright),
+        bent(`${side}Upper`, arc(start, 90), x, MEASURE.plus(axis, upright),
           { operator: ">", left: course.aboveFlank, right: 0 });
-      bent(`${side}Lower`, arc(M.most(start, 90), 180), x, M.less(axis, upright));
-      flat(`${side}Flank`, [thickness, M.times(2, upright)], [M.times(sign, middle), axis], deep);
+      bent(`${side}Lower`, arc(MEASURE.most(start, 90), 180), x, MEASURE.less(axis, upright));
+      flat(`${side}Flank`, [thickness, MEASURE.times(2, upright)], [MEASURE.times(sign, middle), axis], deep);
     }
   }
   if (course === "back")
-    flat("back", [M.times(2, level), thickness], [0, M.plus(axis, middle)], wide);
+    flat("back", [MEASURE.times(2, level), thickness], [0, MEASURE.plus(axis, middle)], wide);
   else
-    flat("belly", [M.times(2, level), thickness], [0, M.less(axis, middle)], wide);
+    flat("belly", [MEASURE.times(2, level), thickness], [0, MEASURE.less(axis, middle)], wide);
   return groups;
 }

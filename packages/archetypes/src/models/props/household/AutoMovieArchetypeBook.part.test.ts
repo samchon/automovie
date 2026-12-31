@@ -4,13 +4,13 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeBook as Book } from "./AutoMovieArchetypeBook";
+import { AutoMovieArchetypeBook } from "./AutoMovieArchetypeBook";
 
 test("lays a closed book on its back and opens each of its hinges", () =>
-  assertObjectPart(Book.part(), { kg: 0.25, size: [0.133, 0.024, 0.206] }));
+  assertObjectPart(AutoMovieArchetypeBook.part(), { kg: 0.25, size: [0.133, 0.024, 0.206] }));
 
 test("turns the front half, the cover and one leaf of a book about its spine", () =>
-  readObjects({ book: Book.part() }, ({ site }) => {
+  readObjects({ book: AutoMovieArchetypeBook.part() }, ({ site }) => {
     const spine: number = -0.0665;
     // Laid open, the front half lies upside down beside the back one, as high as that is.
     const edge = site("book", "edge", { hinge: 180 });
@@ -38,7 +38,7 @@ test("turns the front half, the cover and one leaf of a book about its spine", (
 
 test("weighs an author's own book by its size and keeps its pages between thicker covers", () =>
   readObjects(
-    { tome: Book.part({ width: 0.2, length: 0.3, thickness: 0.05, cover: 0.003, leaf: 0.0002 }) },
+    { tome: AutoMovieArchetypeBook.part({ width: 0.2, length: 0.3, thickness: 0.05, cover: 0.003, leaf: 0.0002 }) },
     ({ site, weigh, extent }) => {
       const { mass } = weigh("tome");
       assert.ok(Math.abs(mass - 380 * 0.2 * 0.3 * 0.05) <= 1e-9, `${mass} kg`);

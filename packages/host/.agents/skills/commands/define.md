@@ -1,25 +1,23 @@
 # Define a command
 
-Declare each production command once in the [command table](../../../src/internal/command/HOST_COMMANDS.ts). Leave launch to the CLI and accept its original argument vector.
+Keep every command, flag and path general across productions. Never add one for a single production or name a production, action, body or kind of object in the call path.
 
-Update help, scaffold scripts and affected production callers with each command change. Update [installed guidance](../../../../cli/.agents/skills/guidance/placement.md) only when the user requests instruction changes. Otherwise report the needed revision. [Verify the command](verify.md) across productions. If one production fails, fix the general command or its dependency.
+Declare each production command once in the [command table](../../../src/internal/command/HOST_COMMANDS.ts). Leave launch to the CLI and accept its original argument vector. Change host and launcher error formatters together.
+
+Update help, scaffold scripts and affected production callers with each command change, and check [installed guidance placement](../../../../cli/.agents/skills/guidance/placement.md) when instruction updates are authorized. [Verify the command](verify.md) across productions.
 
 ## Inputs
 
-- Use only the supplied roots, requests, environments and installations. Isolate command state across calls.
-- Read configuration as the production's tools do. Apply page requirements through Vite's API without changing the production's configuration.
+- Use only the supplied roots, requests, environments and installations. Keep no module state across calls.
+- Respect [production configuration](../../../../cli/.agents/skills/scaffold/ownership.md).
 - Declare tools and sibling packages needed only by specific commands as optional peers. Require them only when those commands run.
-- State the source, unit and behavior at the limit for each timeout, byte limit and tolerance.
-- Report missing inputs at their source. Preserve all available results and findings.
+- State the source, unit and behavior at the limit for each constant, timeout, byte limit and tolerance.
+- Report missing inputs at their source.
 
 ## Responsibilities
 
-Manage browsers, encoders, files and artifact transfers in Host. Leave drawing to Render.
+- Supply [identity inputs](../reuse/identity.md) to the compiler. Leave query planning, admission, cache identity and reuse to the SDK and take and delivery admission to Film.
+- Import the compiler SDK only from `@automovie/compiler`. Route film calculations through it without importing `@automovie/film` directly.
+- Leave verdicts, durations, staged sample decoding, frame-grid windows, world-frame conventions and cache key descriptions to their owners.
 
-Supply [identity inputs](../reuse/identity.md) to the compiler. Leave query planning, admission, identity and reuse to the SDK. Leave take and delivery admission to Film.
-
-Import the compiler SDK only from `@automovie/compiler`. Use it for film calculations without importing `@automovie/film` directly.
-
-Leave verdicts, durations, staged sample decoding, frame-grid windows, world-frame conventions and cache key descriptions to their owners.
-
-For an authorized [SDK repair](../../../../compiler/.agents/skills/mission/ownership.md#missing-capabilities), implement the general calculation at its owner. Return the result and findings through each affected command and verify them there. If repair is outside scope, report the blocker to its owner and keep the affected command unverified.
+Resolve missing calculations through the [SDK handoff](../../../../compiler/.agents/skills/mission/ownership.md#missing-capabilities), returning and verifying results and findings through each affected command.

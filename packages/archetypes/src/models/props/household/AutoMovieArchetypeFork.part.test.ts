@@ -6,11 +6,11 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { assertRoundMass } from "../../../internal/test/parts/assertRoundMass";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeFork as Fork } from "./AutoMovieArchetypeFork";
+import { AutoMovieArchetypeFork } from "./AutoMovieArchetypeFork";
 
 test("stands a fork on its butt with its tines up", () => {
-  assertObjectPart(Fork.part(), { kg: 0.045, size: [0.025, 0.19, undefined] });
-  readObjects({ fork: Fork.part() }, ({ site }) => {
+  assertObjectPart(AutoMovieArchetypeFork.part(), { kg: 0.045, size: [0.025, 0.19, undefined] });
+  readObjects({ fork: AutoMovieArchetypeFork.part() }, ({ site }) => {
     const { at, out, along } = site("fork", "face");
     assertTriple(at, [0, 0.19, 0], "ends of the tines");
     assertTriple(out, [0, 1, 0], "along the fork");
@@ -23,7 +23,7 @@ test("stands a fork on its butt with its tines up", () => {
 test("weighs a fork by its own number of tines", () =>
   readObjects(
     {
-      three: Fork.part({
+      three: AutoMovieArchetypeFork.part({
         length: 0.2,
         blade: 0.05,
         bladeWidth: 0.03,
@@ -42,7 +42,7 @@ test("weighs a fork by its own number of tines", () =>
 test.each([[0.09, 0.002, 1], [0.1, 0.002, 1], [0.1, 0.003, 1], [0.1, 0.003, 2]] as const)(
   "a %d m grip leaves the three tines in %d m sheet with gap ratio %d",
   (gripLength, sheet, tineGap) => {
-    const fork = Fork.part({
+    const fork = AutoMovieArchetypeFork.part({
       length: 0.2, blade: 0.05, bladeWidth: 0.035, tines: 3, tineLength: 0.03,
       gripDiameter: 0.01, gripLength, sheet, tineGap,
     });

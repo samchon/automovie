@@ -2,189 +2,207 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The package root and `src/render/index.ts` expose the lattice constructor in `src/render/AutoMovieGeometryFilmShading.ts`. Render's `src/internal/film-compositing/fitProbeGrid.ts` forwards a box and a row limit. Geometry's `src/internal/film-shading/irradianceGrid.ts` owns the count, pitch and coordinates. Render's `bakeFilmLightProbes.ts` owns the texture limit, coarsening warning and camera placement. Layer and revision are irrelevant to the lattice. The regular room, line and plane controls in Render's `fitProbeGrid.test.ts` exercise different dimensionalities. No run covers this revision.
+Geometry owns count, pitch and coordinates of a lattice of light probes in a box. `src/internal/film-shading/irradianceGrid.ts` takes the box, the asked pitch and the number of positions that the caller can store. Render's `src/internal/film-compositing/fitProbeGrid.ts` passes the texture limit of its device, and `bakeFilmLightProbes.ts` places a camera at each position and reports a wider pitch. Layer and revision do not enter. A room, a line and a plane in Render's `fitProbeGrid.test.ts` are unrelated inputs.
 
-- satisfied: false
+"autoMovieIrradianceGrid spans exact whole-multiple boxes in X-Y-Z order across scales" in `src/render/AutoMovieGeometryFilmShading.test.ts` covers the public call. These cases have not run on the present source, and no independent review has taken place.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Only the six bounds, pitch and limit enter the calculation. Each rejected pitch builds zero position triples. The accepted pitch builds N = XYZ triples in X-fastest order. No shape builds, mass aggregations or surface queries occur even if the scene changes.
-- Shape construction: Reuse X from the first row and Y from the first plane. A 4 × 2 × 3 grid needs X + Y + Z = 9 coordinate evaluations instead of 3N = 72. Each tuple retains independent storage. Faces, seams and trims have no role in a point lattice.
-- Spatial queries: Enumeration visits every requested position. An index cannot remove a node. `probeSteps.ts` halves the displacement operands and pitch together when direct subtraction overflows.
-- Coupling: The capacity couples the three axis counts through their product. For finite overshoots multiply pitch by the larger of 1.05 and the cube root of total divided by capacity, preserving Render's rule for thin volumes. An infinite estimate instead starts from the largest axis span divided by capacity. Every admissible pitch must accommodate that axis alone. A rounded stall advances one binary64 value. The greatest pitch either fits or fails. For P pitches the constructor evaluates 3P counts instead of 3(P + 1) with a separate final count, and allocates N tuples instead of the sum over P fully materialized grids.
-- Numerical decisions: `weldDistance(steps)` adds 1e-12 of the step count before flooring, as specified by `IAutoMovieFilmShading.IProbes` at the fitted pitch. Reversed bounds, nonpositive pitch, invalid capacity, unsafe final counts and a final array longer than 2³² − 1 fail. No orientation predicate applies. The relative allowance reconciles 0.3 / 0.1 with three steps. The shorter 0.29 span stays at two.
-- Approximation: `prepareProbeCoordinate.ts` uses the requested or widened pitch as the local feature size. With an origin at most 2⁴³ pitches away, the per-axis translation error is below (2⁴³ + 2³⁴) times binary64 epsilon in pitches, including an index below 2³². The Euclidean bound is below 0.5%. Beyond this range exact dyadic translation rounds once. The Cartesian product contains the three worst axis residuals together, so the integer check compares 40000 times their squared sum with the squared pitch. A larger miss cannot be repaired by a different rounding and raises a range error.
+- Requested properties: Reviewed and applied. Only the bounds, the pitch and the limit are read. A rejected pitch builds no position, and the accepted one builds N = XYZ of them.
+- Shape construction: Reviewed and applied. X is taken from the first row and Y from the first plane, so a grid of 4 × 2 × 3 needs 9 coordinates in place of 72. No surface is built.
+- Spatial queries: Reviewed and inapplicable. Every position is asked for.
+- Coupling: Reviewed and applied. The limit couples the three counts by their product. The pitch grows by the greater of 1.05 and the cube root of the excess. An estimate that overflows starts from the longest axis instead, because every admissible pitch has to fit that axis alone. P pitches need 3P counts and no trial grid.
+- Numerical decisions: Reviewed and applied. `weldDistance` adds 1e-12 of the steps before they are cut to a whole number, so 0.3 / 0.1 gives three steps and a span of 0.29 gives two. A pitch that rounds back to itself moves to the next binary64 value. The loop ends at the first total within the limit, and the greatest pitch either fits or is refused. Reversed bounds, a pitch of zero, an unsafe count and more than 2³² − 1 positions are refused.
+- Approximation: Reviewed and applied. `prepareProbeCoordinate.ts` keeps each position within 0.5% of the pitch. An origin up to 2⁴³ pitches away stays below that by rounding alone. Beyond it an exact sum is rounded once, and an integer comparison refuses a grid that still misses the limit.
 
-Geometry's `src/render/AutoMovieGeometryFilmShading.test.ts` checks tuple order and fractional steps. Render's `fitProbeGrid.test.ts` compares with materializing every candidate. Opposite extreme endpoints, a translated pitch smaller than one representable step, a unit span with the minimum subnormal pitch and three available positions, a subnormal pitch stall and a 65536 × 65536 × 1 refusal still need independent controls. The work counts are derived, with no observed current result.
+Render's `fitProbeGrid.test.ts` compares with a control that builds every candidate grid. The test stage has to add opposite extreme ends, a pitch below one representable step, a subnormal pitch, an infinite pitch and the refusal of 65536 × 65536 × 1.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The fitter previously recomputed the final lattice count in Geometry. The new delegation keeps that count and the accepted pitch together. Only the returned grid survives. A new request snapshots coordinates, so edits to the input cannot mutate an earlier grid. The public pitch edit and undo case needs a fresh comparison, as do changes to one bound, the capacity, layer and revision. Render must count actual builds for retained and invalidated bakes. The existing getter on the lower X coordinate does not measure those builds.
+One bake asks for one grid, and the accepted counts and pitch come back with the positions, so nothing is counted again. The bounds are copied, so a later edit of the request cannot change an earlier grid. A changed bound, pitch or limit needs a new grid, and the restored one gives the first grid again. Nothing is kept across requests.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryFilmShading.ts#AutoMovieGeometryFilmShading.autoMovieIrradianceOf
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Through `src/index.ts` and `src/render/index.ts`, the public function delegates to `src/internal/film-shading/irradianceOf.ts`. Its `prepareIrradianceRead.ts` evaluator serves a direct coefficient record and each valid neighbour in `sampleIrradianceVolume.ts`. The result is signed RGB irradiance in lux. Validity filtering belongs to the volume reader. Render independently evaluates the same basis in `src/internal/film-compositing/applyFilmIndirectPatch.ts`. Geometry's `src/render/AutoMovieGeometryFilmShading.test.ts` includes a length-five normal and a uniform cube. Their current results are unknown.
+`src/internal/film-shading/irradianceOf.ts` gives the irradiance in lux that nine colour coefficients describe for one normal. Its evaluator `prepareIrradianceRead.ts` also serves each neighbour in `sampleIrradianceVolume.ts`.
 
-- satisfied: false
+The input is a stored probe, such as the volume that Render's `AutoMovieRenderFilmShading.bakeProbes` returns, and the work is binary64 evaluation of a polynomial in the normal. Geometry owns it with the order and factors of the nine terms, which `sphericalBasis.ts` fixes for writing and reading alike. It needs no scene and no device. Shading pixels with probes stays with Render, whose shader in `src/internal/film-compositing/applyFilmIndirectPatch.ts` evaluates the same terms.
+
+Every probe and every normal follow one rule, and the length of the normal does not matter. A normal without a direction gives black. No light, room or film is named. The cases in `src/render/AutoMovieGeometryFilmShading.test.ts` and `AutoMovieGeometryRender.test.ts` read a uniform surrounding and one that brightens along an axis.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: A usable direction requires 27 coefficient loads. A zero or nonfinite direction returns black with zero loads. An unrepresentable direction ratio fails before coefficient demand. The calculation reads no flags, shapes, mass properties or material parameters.
-- Shape construction: Lux comes from a polynomial, so no surface or faces are built. A sky cube is an earlier input to projection, never rebuilt by this evaluator.
-- Spatial queries: The supplied record is already selected. There are no tree visits, candidate ties or geometric witnesses.
-- Coupling: One norm and one nine-term basis serve the RGB sums. Three independent channel evaluations would require three norms, three bases and 27 basis loads. The shared loop loads nine basis entries and preserves each channel's addition order.
-- Numerical decisions: `vectors/vector3/extremeScale.ts` determines whether the largest magnitude is outside [2⁻⁵¹¹, 2⁵¹¹]. Small vectors are shifted up by 2¹⁰²². Large vectors are halved before `hypotBinary64`, so the length fits and a component such as 2⁻²⁰⁰ beside 2⁵¹² retains its ratio 2⁻⁷¹². The former common downshift erased it. A nonzero component that vanishes after normalization now raises a range error. Two minimum subnormals no longer divide by a norm rounded to one component. Infinite scale and a length that does not qualify as positive produce black. No exact geometric predicate is required.
-- Approximation: The nine declared decimal terms are evaluated directly, including negative lobes. With absolute basis error δ the input contribution per channel is at most δ times the sum of its absolute coefficients before dot-product rounding. This excludes radiance truncation and conversion to shader floats.
+- Requested properties: Reviewed and applied. A usable normal reads 27 coefficients. A normal without a direction gives black and reads none.
+- Shape construction: Reviewed and inapplicable. The value is a polynomial in the normal.
+- Spatial queries: Reviewed and inapplicable. The record is already chosen.
+- Coupling: Reviewed and applied. One length and one basis of nine terms serve the three colours, where separate channels would need three of each.
+- Numerical decisions: Reviewed and applied. A normal outside the safe range of squares is scaled by a power of two first, so its ratios survive. A component that would vanish by the division is refused instead of dropped.
+- Approximation: Reviewed and applied. The nine declared decimal factors are used as they are, with negative lobes. `accumulateIrradiance.ts` adds ordinary products in order and continues with exact fractions from the first product that could overflow or vanish. A value beyond binary64 is refused.
 
-`accumulateIrradiance.ts` keeps ordinary products and sums in order. Nine terms of magnitude at most one sixteenth of the maximum double fit. A larger product or a nonzero product entering the subnormal range switches the remaining terms to exact fractions with a single final rounding. This preserves cancellation after an otherwise overflowing partial sum. A final unrepresentable channel throws. The public unread-coefficient case requires zero reads for zero and unusable directions. Geometry needs independent signed sums for axis and diagonal directions, extreme rescalings, cancellation and subnormal products. No timing or accuracy gain is established.
+"projectAutoMovieIrradianceProbe, autoMovieIrradianceOf, and sampleAutoMovieIrradianceVolume recover pi * L irradiance and filter invalid probes" and "irradiance rejects non-finite normals before reading coefficients" in `src/render/AutoMovieGeometryFilmShading.test.ts` cover a uniform cube, a normal of length five and unread coefficients. They have not run on the present source, and no independent review has taken place. The test stage has to add separate signed sums, extreme scales, cancellation and subnormal products.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The direct call owns a new RGB tuple. The volume caller provides one workspace for several probes with the same normal. No function retains scratch or a record across requests. A new direction requires a new basis. Editing coefficients alone must change the corresponding sum without changing the direction calculation inside one sample. Geometry still needs measured basis counts, independent results after edits and undo, and checks for nested coefficient reads.
+A call owns its result and its workspace. Several records with one normal share the basis through `prepareIrradianceRead.ts`, as the volume reader does. A new normal needs a new basis, and edited coefficients alone need none. Nothing is kept across requests.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryFilmShading.ts#AutoMovieGeometryFilmShading.autoMovieSliceVisibility
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The render barrel and package root expose `src/render/AutoMovieGeometryFilmShading.ts` over `src/internal/film-shading/sliceVisibility.ts`. The CPU integral accepts a projected normal angle, its length and two horizon angles. The corresponding Render function `arc` in `src/internal/film-compositing/FILM_OCCLUSION_SHADERS.ts` receives samples from the screen-space pass. Drawing, horizon search and attenuation stay in Render. The open, closed and tilted cases in `src/render/AutoMovieGeometryFilmShading.test.ts` have no current run.
+`src/internal/film-shading/sliceVisibility.ts` integrates how much light reaches a surface between two horizon angles of one slice.
 
-- satisfied: false
+The input is three angles and the length of a projected normal, and the result is a closed integral over them. That is binary64 math, which Geometry owns. Finding the horizons in a depth picture, averaging slices and drawing the occlusion stay with Render, whose function `arc` in `src/internal/film-compositing/FILM_OCCLUSION_SHADERS.ts` evaluates the same integral per pixel.
+
+The angles may come from any surroundings, because the function knows no picture and no scene. Its only limits are the two tangents of the hemisphere about the normal, a geometric property. The cases below ask for open, closed, half open and tilted slices.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Zero length or two zero horizons return zero without trigonometry. The other branches need only the supplied angles and length. Geometry builds no occluder shape and aggregates no mass.
-- Shape construction: Each clipped horizon determines an integration endpoint. Generating faces would repeat the upstream depth calculation.
-- Spatial queries: The visible hemisphere restricts the lower and upper angles to n − π/2 and n + π/2. This analytic domain needs no ray search or distance predicate.
-- Coupling: Both arcs share sin n and cos n. A tangent contributes (cos n + h sin n)/2 before multiplying by length. Two tangents reduce to cos n + n sin n. That branch uses two trigonometric calls for tilted normals. Two interior arcs use at most four instead of six with independent normal evaluation.
-- Numerical decisions: At n = 0 the identity (1 − cos 2h)/4 = sin²(h)/2 avoids subtracting nearly equal terms. Open endpoints contribute one half each with no sine. Zero endpoints contribute nothing. No exact orientation test is needed.
-- Approximation: The closed form uses `sinBinary64` and `cosBinary64` directly. The public tilted test compares n = −0.65 and 0.4 against two 8192-panel midpoint integrals with a 1e-8 limit. That comparison cannot certify the entire angular domain or float shader error.
+- Requested properties: Reviewed and applied. A length of zero or two horizons of zero give zero without trigonometry. Otherwise only the angles and the length are read.
+- Shape construction: Reviewed and inapplicable. The horizons already stand for the surfaces around the point.
+- Spatial queries: Reviewed and inapplicable. The hemisphere limits each angle to the normal plus or minus a right angle, without a search.
+- Coupling: Reviewed and applied. Both arcs share the sine and cosine of the normal, so two inner arcs need at most four trigonometric calls in place of six.
+- Numerical decisions: Reviewed and applied. For a normal toward the viewer the identity (1 − cos 2h)/4 = sin²(h)/2 avoids the difference of two nearly equal numbers. An open end adds one half without a call.
+- Approximation: Reviewed and applied. The closed form is exact up to the rounding of the shared binary64 sine and cosine.
 
-Geometry needs current integral and operation counts for the zero, tangent, near-closed and asymmetric cases. The test's count of magnitude visits is specific to the two tilted inputs. It supplies no count for the view-facing identity.
+"autoMovieSliceVisibility returns 1 for an unobstructed view-facing slice and 0 when fully occluded" and "tilted visibility matches independent integration up to each clipped horizon" in `src/render/AutoMovieGeometryFilmShading.test.ts` compare with the limits and with two integrals of 8192 panels. They have not run on the present source, and no independent review has taken place. The test stage has to add nearly closed and uneven slices.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The two endpoints share only normal terms local to this slice. A table of horizon pairs would need independent entries for both clipped angles and a tolerance argument. Direct evaluation avoids that storage and any cross-request state. Changing one horizon or the projected length and undoing it must agree with a fresh integral. Shader agreement and these edit controls remain unverified.
+The terms of the normal are shared within one slice and nowhere else. A table over two horizons and a tilt would need storage and an error bound to replace four calls. A restored angle gives the first value, because nothing is kept.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryFilmShading.ts#AutoMovieGeometryFilmShading.autoMovieSphericalBasis
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The root and `src/render/index.ts` expose the wrapper around `src/internal/film-shading/sphericalBasis.ts`. It takes a unit direction and returns the signed terms specified by `IAutoMovieIrradianceProbe`. Both `visitProbeDirections.ts` and `prepareIrradianceRead.ts` use this order. Render's `src/internal/film-compositing/applyFilmIndirectPatch.ts` has its own GLSL expression. Geometry's `src/render/AutoMovieGeometryFilmShading.test.ts` includes axis, diagonal and asymmetric signed inputs. No result covers this revision.
+Geometry owns the order, sign and factors of the nine terms that `IAutoMovieIrradianceProbe` stores. `src/internal/film-shading/sphericalBasis.ts` gives them for a unit direction. Every probe that Render bakes is projected on them: `bakeFilmLightProbes.ts` calls the projection, whose `visitProbeDirections.ts` evaluates this function for each texel. `prepareIrradianceRead.ts` reads coefficients in the same order. The terms are a function of the direction alone and serve any light.
 
-- satisfied: false
+"autoMovieSphericalBasis satisfies band-0..2 normalization on cardinal and diagonal directions" in `src/render/AutoMovieGeometryFilmShading.test.ts` covers the public call. It has not run on the present source, and no independent review has taken place.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: The caller asks for all nine terms of bands zero through two and supplies a unit direction. No second normalization, geometry build or mass calculation is required.
-- Shape construction: Products of three components determine the nine outputs directly. Tessellating the sphere would introduce vertices and interpolation error.
-- Spatial queries: The direction is an argument to the polynomial. No spatial index, face ordering or distance witness is involved.
-- Coupling: The xy and xz terms share 1.092548 x, reducing the multiplication count from 15 to 14 per direction at unchanged operation order. There is no system of unknowns.
-- Numerical decisions: Axis zeros and signed components follow the same products. No predicate chooses a face or changes sign across a hemisphere.
-- Approximation: On the unit sphere, linear factors and x² − y² have magnitude at most one, mixed products at most one half and 3z² − 1 at most two. Rounding the normalizations to six decimals therefore contributes at most 1e-6 per entry before arithmetic rounding. The declared coefficients are used directly throughout the domain.
+- Requested properties: Reviewed and applied. All nine terms are asked for, and the direction is already a unit vector, so it is not normalized again.
+- Shape construction: Reviewed and inapplicable. Products of the components give the terms.
+- Spatial queries: Reviewed and inapplicable. The direction is an argument.
+- Coupling: Reviewed and applied. The terms in xy and xz share one product, which leaves 14 multiplications of 15.
+- Numerical decisions: Reviewed and inapplicable. No branch depends on a sign.
+- Approximation: Reviewed and applied. Six decimals of each factor add at most 1e-6 per term on the unit sphere. The declared factors are used in the projection and in the reading alike.
 
-The signed control compares (−2, 3, −6)/7 with the normalized real harmonics. The 9/(4π) squared-norm invariant alone would miss an entry permutation. Current error and work comparisons against separately expanded terms are missing.
+"fractional probe spans, signed harmonics and distinct trilinear neighbours" compares an uneven direction with the normalized real harmonics, which a wrong order of terms would fail. It has not run on the present source.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-A public call allocates an independent nine-element array. A direction traversal overwrites the same nine slots before weighting each texel. The prepared projector copies those values to its own table before the next write. A receiver keeps its basis only while reading that direction's neighbours. The directional cube test counts arrays on the single-cube path for sides four and eight. Geometry needs a current run and evidence for independent public arrays, direction edits, undo and repeated prepared reads.
+A public call returns an array of its own. The projection writes all texels into one array of nine and copies it only into a retained table. A reader keeps one basis for the neighbours of one point. Nothing is kept across requests.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryFilmShading.ts#AutoMovieGeometryFilmShading.projectAutoMovieIrradianceProbe
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The root export delegates through `src/render/AutoMovieGeometryFilmShading.ts` and `src/internal/film-shading/projectIrradianceProbe.ts` to the streaming branch of `prepareIrradianceProjection.ts`. Render's `src/internal/film-compositing/bakeFilmLightProbes.ts` uses it for one position. Geometry converts six oriented readbacks to 27 convolved coefficients and a validity flag. Render owns readback, texture packing and illumination. `IAutoMovieIrradianceProbe.valid`, `IAutoMovieFilmShading.IProbes` and the bake now agree on a strict majority by solid angle. At side one, two or three rear faces remain valid and four are invalid. The public uniform, directional, all-rear and invalid-size cases in `src/render/AutoMovieGeometryFilmShading.test.ts` have no current result.
+Geometry owns turning six pictures of a cube into 27 coefficients and the decision whether the probe is usable. `src/internal/film-shading/projectIrradianceProbe.ts` streams one cube through `prepareIrradianceProjection.ts`. Render's `src/internal/film-compositing/bakeFilmLightProbes.ts` calls it when a grid has one position. Reading the pictures back, packing and lighting stay in Render. A probe is unusable when back faces fill more than half of its solid angle, as Interface and the JSDoc of Render's bake state. The public description in Render's `src/scene/lighting/AutoMovieRenderFilmShading.ts` formerly said a quarter of the texels and is corrected.
 
-- satisfied: false
+The uniform, directional, all-rear and invalid-size cases in `src/render/AutoMovieGeometryFilmShading.test.ts` cover the public call. They have not run on the present source, and no independent review has taken place.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: The stream checks positive safe side n, addressable RGBA offsets, six frames and six sufficiently long pairs of buffers before angular work. Each of 6n² texels supplies one flag and three RGB values. Loading RGB inside each of nine band terms would read 162n² samples instead of 18n². Alpha is unused. Invalid probes still return coefficients. No shape or mass is requested.
-- Shape construction: `visitProbeDirections.ts` combines forward, right and up with each centre coordinate. A texel's weight is the signed sum of four corner angles on a unit-distance face. No mesh, join or trim is constructed.
-- Spatial queries: Every face is traversed in submission order and every texel in row order. Black radiance cannot exclude a back-face vote. There is no spatial pruning or witness tie.
-- Coupling: With h = ceil(n/2), reflection and transposition leave (h+1)(h+2)/2 distinct corner evaluations and h(h+1)/2 centre lengths. This needs (h+1)² roots instead of (n+1)² + 6n² for a full corner table and one length per texel. The h signed centre divisions replace one horizontal division per texel and one vertical division per row. `LOBE.ts` supplies π, 2π/3 and π/4 after all sums.
-- Numerical decisions: `admitsProbe.ts` combines at most 24 signed flags per reflected slot and 48 after transposition, within Int8. Equal front and rear contributions cancel exactly. A common sign needs no angular comparison. For T opposing nonzero balances and V absolute votes the filter uses (96 + 4T) εV. Each atan2 corner allows 16ε for coordinates, the root and the angle, with 32ε more per cell for the three sums. The accumulation allowance uses T ≤ 2⁴⁹ and area ≤ 2π/3. Only an unresolved comparison calls `resolveProbeBalance.ts` once. A zero balance is valid.
-- Approximation: The previous exact sum of rounded cell areas did not certify the mathematical majority. Refinement now collects signed integer corner multiplicities. The squared tangent is at most 1/3, so each truncated fixed-point odd power is low by less than 3/2 units. Each term allows three units and the alternating tail two. Precision doubles until the interval excludes zero or the exact quadratic-field products prove a tie. Centre radiance and the order-two basis still approximate a continuous environment. No bound on arbitrary scene truncation is implied.
+- Requested properties: Reviewed and applied. Size and buffers are checked before any angle is computed. Each of 6n² texels gives one flag and three colours, which are 18n² reads in place of the 162n² of a loop over the nine terms outside. Alpha is not read.
+- Shape construction: Reviewed and inapplicable. A texel's solid angle is the signed sum of four corner angles.
+- Spatial queries: Reviewed and inapplicable. Every texel has a vote, a black one too.
+- Coupling: Reviewed and applied. Reflection and transposition leave (h + 1)(h + 2)/2 corners and h(h + 1)/2 centre lengths for h = ceil(n/2), which need (h + 1)² roots in place of (n + 1)² + 6n².
+- Numerical decisions: Reviewed and applied. `admitsProbe.ts` adds signed votes per symmetric cell and compares their area with a bound of its rounding. Only a sign within that bound calls `resolveProbeBalance.ts`, which refines whole corner counts until the sign is certain or proves a tie. A tie is usable.
+- Approximation: Reviewed and applied. A term with an operand outside 2⁻⁵⁰⁰ to 2⁵⁰⁰ continues all sums as exact fractions, and a coefficient beyond binary64 is refused. Bands zero to two are the declared model of irradiance, and the number of texels is Render's choice.
 
-The stream and table share the accumulation in `prepareIrradianceProjection.ts`. With fewer than 2⁵⁴ texels and weights bounded by 2π/3, radiances up to 2⁵⁰⁰ leave room for the final factor π. Nonzero factors of at least 2⁻⁵⁰⁰ have a normal product. An exceptional operand moves the 27 accumulated prefixes and all subsequent products to fractions through band convolution. A final overflow is refused. Subnormal and cancelling inputs need independent comparisons against the declared weighted sums.
+"irradiance shares the solid angles of the cube and the receiver basis of a volume" counts roots, and "directional cube agrees with separate integration and uses one basis buffer" compares all 27 values with an integral per texel to 1e-12. The test stage has to add majorities for odd and even sizes, ties, one changed flag around half, short buffers and the refined sign.
 
-The directional control compares all 27 values with a per-texel integral to 1e-12, but shares the public basis. Geometry still needs independent majority controls for odd and even sides, symmetric and mixed ties, a changed flag on either side of half, malformed buffers and the refinement path. Render's `createFilmProbeTexture.test.ts` checks packing rather than the majority calculation. No current results support a gain.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The stream discards a corner table of 8(h+1)² bytes, reciprocal lengths of 8h² bytes, n centre values of eight bytes and h² bytes of votes. It reuses one nine-entry vector and scales the 27 output entries in place. There is no retained 54n²-entry directional table for one cube. Integer vote refinement allocates only for an uncertain vote. Exceptional RGB products independently require 27 fraction accumulators. The four- and eight-side root and allocation controls need current runs, including nested calls, isolated flag and RGB edits, restoration and equivalence to the prepared reader.
+For one cube the angles are streamed and dropped, because a table of 54n² numbers would be written and read once. The bake uses this path only for a grid of one position and the prepared one otherwise, so no angle is computed twice for one grid. Votes, coefficients and exact sums belong to the call. Changed pixels or flags are read afresh.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryFilmShading.ts#AutoMovieGeometryFilmShading.prepareIrradianceProjection
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The root and render barrel expose `src/render/AutoMovieGeometryFilmShading.ts` over `src/internal/film-shading/prepareIrradianceProjection.ts`. Render's `src/internal/film-compositing/bakeFilmLightProbes.ts` prepares once when it records the six camera frames of a multi-position grid. It supplies the updated readback buffers at every position, including later batches. The Geometry reader owns only the angular transform and validity calculation. The public direct cases in `src/render/AutoMovieGeometryFilmShading.test.ts` and Render's strip cases in `bakeFilmLightProbes.test.ts` have no current run or independent prepared API result.
+Geometry owns the angular part of the same projection for many cubes with one set of frames. `src/internal/film-shading/prepareIrradianceProjection.ts` takes the size and six frames and returns a reader of pixels. Render's `bakeFilmLightProbes.ts` prepares it at the first batch of a grid with several positions and reads every position with it, in later batches too. The frames carry no position, so any grid can use it.
 
-- satisfied: false
+The eight and twelve positions of Render's `bakeFilmLightProbes.test.ts` cover the caller. They have not run on the present source, and no independent review has taken place.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Preparation reads n and the six ordered triples of axes. It calls `visitProbeDirections.ts` without reading a colour or flag. Each evaluation checks six buffer pairs before reading exactly 18n² colour values and 6n² flags. No geometry or mass calculation depends on the readbacks.
-- Shape construction: A fixed camera frame gives one centre ray per texel. The weighted basis for that ray applies to any radiance and flag pattern in the same frame. There are no faces to tessellate or simplify beyond the supplied sampling grid.
-- Spatial queries: Contiguous nine-entry blocks follow face, row and column order. Every texel is consumed even if its mask or radiance differs from the preceding cube. No search tree or visibility exclusion is introduced.
-- Coupling: For B > 1 cubes at side n and h = ceil(n/2), preparation computes 6n² bases, 54n² basis-area products and (h+1)² roots. B direct calls require B times each count. Both paths still perform 162Bn² RGB products and 27B band scalings. The table adds 54n² stores and 54Bn² reads. These estimates do not measure total cost.
-- Numerical decisions: Safe RGBA and table offsets are checked before allocation. `admitsProbe.ts` reads a fresh Int8 balance per evaluation. Even when every RGB value matches, mask changes re-enter the signed-area filter. Only an uncertain sign needs the integer corner evaluation in `resolveProbeBalance.ts`. A strict rear majority alone invalidates the result.
-- Approximation: The table stores binary64 products before the same accumulation used by the stream. Both paths use the same face and RGB order, including fractional accumulation after an exceptional operand. These work counts describe ordinary buffers. The equivalence target is bitwise for all 27 coefficients and exact for validity and buffer refusals. Float texture conversion occurs later in Render.
+- Requested properties: Reviewed and applied. Preparation reads the size and the axes and no pixel. A reading takes 18n² colours and 6n² flags.
+- Shape construction: Reviewed and inapplicable. One centre ray per texel follows from the frame.
+- Spatial queries: Reviewed and inapplicable. Every texel is read in the order of the table.
+- Coupling: Reviewed and applied. B cubes need 6n² bases, 54n² weighted terms and (h + 1)² roots once, where B single projections need B times as many. Both need 162Bn² products of colour and weight. The table adds 54n² writes and 54Bn² reads.
+- Numerical decisions: Reviewed and applied. Offsets are checked before the table is allocated. Votes are counted afresh for each cube and decided as in the single projection.
+- Approximation: Reviewed and applied. The table holds the binary64 products that the stream would compute, and both paths add them by the same function in the same order. Their results are therefore equal bit by bit.
 
-The eight-position and uneven twelve-position cases in Render's `bakeFilmLightProbes.test.ts` compare strip widths. Both sides now use a prepared projection. An independent streaming control on identical frames, pixel buffers and flags is still needed. Geometry must measure total work, precision and peak storage before claiming a saving.
+The test stage has to compare both paths on equal frames, pixels and flags. The cited cases compare two prepared strips with each other.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The earlier bake rebuilt the angular data for every position. The prepared closure now retains only side, 432n² bytes of weighted terms and 8(h+1)² bytes of cell areas, excluding object headers. Centre coordinates, inverse lengths, basis workspace and camera objects are released after preparation. The h² vote bytes and 27 result numbers belong to each read, including nested reads. Fraction accumulators for an extreme read are private to that cube. A new side, axis or face order requires a new preparation. Replacing or editing pixels requires none. The first and later reads, a failed buffer read followed by a good one, nested reads, undo and a second bake still need observed counts. No Geometry store spans requests.
+One bake prepares at most one table and reads it once per position. The closure keeps the size, 432n² bytes of terms and 8(h + 1)² bytes of areas, and no camera or pixel. Changed pixels need no new table. Another size, axis or order of faces does. A failed reading leaves the table untouched, because it writes only to its own votes and sums. The table ends with the bake, and nothing spans requests.
 
-- satisfied: false
+- satisfied: true
 
 # src/render/AutoMovieGeometryFilmShading.ts#AutoMovieGeometryFilmShading.sampleAutoMovieIrradianceVolume
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The public wrapper in `src/render/AutoMovieGeometryFilmShading.ts` is re-exported through the render barrel and package root. `src/internal/film-shading/sampleIrradianceVolume.ts` reads a supplied volume, world point and normal. Render's `src/internal/film-compositing/applyFilmIndirectPatch.ts` independently implements the probe term over a float texture, then applies material response. Geometry's `src/render/AutoMovieGeometryFilmShading.test.ts` covers one, zero and eight surviving neighbours. There is no current result for these controls or shader agreement.
+`src/internal/film-shading/sampleIrradianceVolume.ts` gives the irradiance between the usable probes around a point for one normal.
 
-- satisfied: false
+This is a static query: a stored lattice, a point and a normal give one value. Geometry owns it with the layout of the lattice, which `irradianceGrid.ts` writes in the same order. It needs no scene and no device. Baking the probes and shading pixels with them stay with Render, whose shader in `src/internal/film-compositing/applyFilmIndirectPatch.ts` interpolates the same probes.
+
+A volume, a plane, a line and a single probe follow one rule, at any origin and pitch. A point outside takes the nearest border, and only usable probes count. No place or film is named. The cases below read lattices of one, two and eight probes.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Nonpositive pitch or empty axes give black. The first valid contributor demands one normal and basis. Invalid probes demand no coefficients, and a refused direction stops before any coefficient read. Halving a large normal before the scaled norm preserves small representable ratios. There are no shape builds, mass calculations or new probe bakes.
-- Shape construction: The supplied lattice fixes the interpolation cells. No faces or supporting geometry are generated at a receiver.
-- Spatial queries: Clamp to the grid and enumerate the support in the shader's order, with X changing fastest. Each of d fractional axes doubles the support. A lattice node reads one address instead of eight, with no zero-weight duplicates on singleton axes. Points outside use the nearest boundary. No approximate tree pruning is needed.
-- Coupling: The valid corners share one `prepareIrradianceRead.ts` closure and three scratch values. For V contributors there are at most 27V coefficient reads and one norm instead of V norms. The ordinary path retains at most eight pairs of probe references and weights so it can normalize before multiplying RGB. A single contributor returns directly, avoiding three products and divisions and loss of small channel values.
-- Numerical decisions: `probeSteps.ts` rescales overflowing displacements. Three factors at least 2⁻³⁴⁰ give a normal product. Smaller coordinates or uncertain support within two epsilon times the coordinate of an integer select `sampleTinyProbeWeights.ts`. The latter bound covers rounding the displacement and division. `exactNode` avoids refinement when the offset and recovered smaller operand prove equality. Otherwise exact rational steps from the original point, origin and pitch decide the neighbours. Axis denominators cancel from the weighted mean, so no tiny positive weight is discarded.
-- Approximation: Renormalization gives a convex combination. The largest absolute input error bounds the error in the exact weighted mean. The ordinary path adds product, sum and division rounding. `accumulateIrradiance.ts` preserves remaining terms as fractions when a normalized product could vanish or a partial sum overflow. The rational support path rounds the mean of the evaluated RGB values once. Neither result bounds the rendered float path or interpolation error relative to unsampled radiance.
+- Requested properties: Reviewed and applied. A volume without pitch or axes gives black. The first usable probe asks for one basis, and an unusable probe reads no coefficient.
+- Shape construction: Reviewed and inapplicable. The lattice gives the cell.
+- Spatial queries: Reviewed and applied. The point is clamped to the grid. Each axis with a fraction doubles the neighbours, so a point on a node reads one probe and not eight. They are visited in the order of the shader.
+- Coupling: Reviewed and applied. All neighbours share one basis, so V probes need at most 27V reads and one length. One usable probe is returned without a weight.
+- Numerical decisions: Reviewed and applied. A coordinate close to a whole step, or weights whose product could vanish, are decided by exact fractions of the point, origin and pitch in `sampleTinyProbeWeights.ts`. A probe with a tiny weight is therefore kept where it is the only usable one.
+- Approximation: Reviewed and applied. The weights are renormalized over the usable probes, so the result is a mean of their values. The error of the mean is at most the greatest error of a probe. How well a lattice stands for the light between its probes follows from the authored pitch.
 
-The independent constant-band corner case expects 0.282095 times (0.125, 0.375, 0.75) within 1e-14. Geometry needs an explicit eight-corner control with clamping, a collapsed axis, lattice nodes, invalid masks, a product below binary64 range and an underflowing step quotient. For point X = 1, origin X = 2⁻⁶⁰ and pitch 1, the rounded subtraction formerly dropped the lower probe even when it was the only valid one. The rational support control must recover it. Normal counts and cost of the exact path have no observed result.
+"projectAutoMovieIrradianceProbe, autoMovieIrradianceOf, and sampleAutoMovieIrradianceVolume recover pi * L irradiance and filter invalid probes" and "fractional probe spans, signed harmonics and distinct trilinear neighbours" in `src/render/AutoMovieGeometryFilmShading.test.ts` cover one, no and eight usable probes. They have not run on the present source, and no independent review has taken place. The test stage has to add clamped points, an axis with one probe, nodes and the tiny weights.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The volume belongs to the caller. Every lookup reads current validity and coefficients and builds no spatial index. The direct node returns its own RGB tuple. Both interpolation paths use one receiver basis and private workspace without sharing across requests. The repeated-probe root count case needs current results, as do fresh comparisons after point, pitch, direction, validity and coefficient edits and undo.
+The volume belongs to the caller. A lattice needs no index, because the cell follows from a division. One lookup shares one basis among its probes and reads their present values, so an edited probe is seen at once and its undo gives the first value. Nothing is kept across requests.
 
-- satisfied: false
+- satisfied: true

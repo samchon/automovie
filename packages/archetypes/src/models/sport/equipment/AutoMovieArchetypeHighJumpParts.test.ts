@@ -7,8 +7,8 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { tallyPartColors } from "../../../internal/test/archetypes/tallyPartColors";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeHighJump as HighJump } from "./AutoMovieArchetypeHighJump";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeHighJump } from "./AutoMovieArchetypeHighJump";
 
 const near = (
   actual: number,
@@ -22,7 +22,7 @@ const near = (
   );
 
 test("lays a high jump's bar on two supports, its top at the height jumped", () => {
-  readPart(HighJump.part({ height: 1.5 }), (jump) => {
+  readPart(AutoMovieArchetypeHighJump.part({ height: 1.5 }), (jump) => {
     // Uprights 4.04 m apart and 50 mm thick on feet of 0.4 m by 0.8 m, 0.1 m over the bar.
     jump.spans([-2.245, 0, -0.4], [2.245, 1.6, 0.4]);
     // Half of a bar 30 mm thick under its top.
@@ -37,7 +37,7 @@ test("lays a high jump's bar on two supports, its top at the height jumped", () 
 });
 
 test("holds a vaulter's bar on pegs beyond a box sunk in the runway", () => {
-  readPart(HighJump.part({ kind: "poleVault", height: 4 }), (vault) => {
+  readPart(AutoMovieArchetypeHighJump.part({ kind: "poleVault", height: 4 }), (vault) => {
     // The bar 0.4 m past the zero line.
     vault.stands("bar", [0, 3.985, 0.4], [0, 1, 0]);
     // A floor 1 m long down to 0.2 m, in a box that opens 1.08 m before the line.
@@ -46,9 +46,9 @@ test("holds a vaulter's bar on pegs beyond a box sunk in the runway", () => {
     near(vault.weigh().centre[0], 0, "even");
   });
   const fixture = openPartFixture({
-    vault: HighJump.part({ kind: "poleVault", crossbar: false }),
-    jump: HighJump.part({ crossbar: false }),
-    boxed: HighJump.part({ box: true, crossbar: false }),
+    vault: AutoMovieArchetypeHighJump.part({ kind: "poleVault", crossbar: false }),
+    jump: AutoMovieArchetypeHighJump.part({ crossbar: false }),
+    boxed: AutoMovieArchetypeHighJump.part({ box: true, crossbar: false }),
   });
   try {
     // The plates of the box are 20 mm thick and reach under the foot of its stop board.
@@ -68,56 +68,56 @@ test("holds a vaulter's bar on pegs beyond a box sunk in the runway", () => {
 test("slopes the floor of a vaulting box down to the depth that its author states", () => {
   // Floors of 0.5 m and 1.3 m that fall 0.3 m and 0.5 m run 0.4 m and 1.2 m along the runway.
   for (const [boxFloor, boxDepth, run] of [[0.5, 0.3, 0.4], [1.3, 0.5, 1.2]] as const)
-    readPart(HighJump.part({
+    readPart(AutoMovieArchetypeHighJump.part({
       kind: "poleVault", boxFloor, boxDepth, boxLength: run + 0.1,
     }), (vault) => vault.stands("box", [0, -boxDepth, -0.1], [0, 1, 0]));
 });
 
 test("declares a crossbar of its own that lies on the flats of its ends", () => {
-  readPart(HighJump.crossbarPart(), (bar) => {
+  readPart(AutoMovieArchetypeHighJump.crossbarPart(), (bar) => {
     // 4 m long; 30 mm thick, and ends of half a round of 32.5 mm on their flat face.
     bar.spans([-2, -0.015, -0.01625], [2, 0.01625, 0.01625]);
     bar.stands("bar", [0, 0, 0], [0, 1, 0]);
     near(bar.weigh().mass, 2, "mass");
   });
-  readPart(HighJump.crossbarPart({ kind: "poleVault", barKg: 1.8 }), (bar) => {
+  readPart(AutoMovieArchetypeHighJump.crossbarPart({ kind: "poleVault", barKg: 1.8 }), (bar) => {
     near(bar.weigh().mass, 1.8, "its own weight");
     near(bar.weigh().centre[0], 0, "even");
   });
 });
 
 test("draws the sizes of a vertical jump from the rules", () => {
-  const { length, diameter } = HighJump.BANDS.highJump;
-  const { setback, span, boxLength, boxDepth } = HighJump.BANDS.poleVault;
+  const { length, diameter } = AutoMovieArchetypeHighJump.BANDS.highJump;
+  const { setback, span, boxLength, boxDepth } = AutoMovieArchetypeHighJump.BANDS.poleVault;
   assertDrawnSizes({
     length: {
-      make: (long) => HighJump.crossbarPart({ length: long }),
+      make: (long) => AutoMovieArchetypeHighJump.crossbarPart({ length: long }),
       band: length!,
       read: (fixture, id) => 2 * fixture.extent(id).max.x,
     },
     diameter: {
-      make: (thick) => HighJump.crossbarPart({ diameter: thick }),
+      make: (thick) => AutoMovieArchetypeHighJump.crossbarPart({ diameter: thick }),
       band: diameter!,
       read: (fixture, id) => -2 * fixture.extent(id).min.y,
     },
     setback: {
-      make: (beyond) => HighJump.part({ kind: "poleVault", setback: beyond }),
+      make: (beyond) => AutoMovieArchetypeHighJump.part({ kind: "poleVault", setback: beyond }),
       band: setback!,
       read: (fixture, id) => fixture.port(id, "bar").at[2],
     },
     span: {
       // Uprights that carry supports stand the span apart, outside them 50 mm and 175 mm of foot.
-      make: (apart) => HighJump.part({ kind: "poleVault", holds: "supports", span: apart }),
+      make: (apart) => AutoMovieArchetypeHighJump.part({ kind: "poleVault", holds: "supports", span: apart }),
       band: span!,
       read: (fixture, id) => 2 * (fixture.extent(id).max.x - 0.225),
     },
     boxLength: {
-      make: (long) => HighJump.part({ kind: "poleVault", boxLength: long }),
+      make: (long) => AutoMovieArchetypeHighJump.part({ kind: "poleVault", boxLength: long }),
       band: boxLength!,
       read: (fixture, id) => -fixture.extent(id).min.z,
     },
     boxDepth: {
-      make: (deep) => HighJump.part({ kind: "poleVault", boxDepth: deep }),
+      make: (deep) => AutoMovieArchetypeHighJump.part({ kind: "poleVault", boxDepth: deep }),
       band: boxDepth!,
       read: (fixture, id) => -fixture.port(id, "box").at[1],
     },
@@ -127,8 +127,8 @@ test("draws the sizes of a vertical jump from the rules", () => {
 test("paints a vertical jump piece by piece and takes a keyed edit", () => {
   const own: string = "#0a141e";
   const fixture = openPartFixture({
-    jump: HighJump.part({ colors: { bar: own } }),
-    vault: HighJump.part({ kind: "poleVault" }),
+    jump: AutoMovieArchetypeHighJump.part({ colors: { bar: own } }),
+    vault: AutoMovieArchetypeHighJump.part({ kind: "poleVault" }),
   });
   try {
     assert.deepEqual(tallyPartColors(fixture, "jump"), {
@@ -140,7 +140,7 @@ test("paints a vertical jump piece by piece and takes a keyed edit", () => {
       "#d8d2c4": 10, "#e8c547": 1, "#2c2f33": 2, "#4a4d52": 4,
     });
     const taken = fixture.compiler.parts.update(
-      A.model("jump", A.use(HighJump.part({ height: 2.45 }))),
+      AutoMovieArchetypePart.model("jump", AutoMovieArchetypePart.use(AutoMovieArchetypeHighJump.part({ height: 2.45 }))),
     );
     assert.ok(taken.success);
     near(fixture.port("jump", "bar").at[1], 2.435, "raised");
@@ -151,7 +151,7 @@ test("paints a vertical jump piece by piece and takes a keyed edit", () => {
 
 test("keeps the weight, the places and the size of a vertical jump in high detail", () =>
   assertHighDetailKeeps({
-    jump: HighJump.part(),
-    vault: HighJump.part({ kind: "poleVault" }),
-    bar: HighJump.crossbarPart(),
+    jump: AutoMovieArchetypeHighJump.part(),
+    vault: AutoMovieArchetypeHighJump.part({ kind: "poleVault" }),
+    bar: AutoMovieArchetypeHighJump.crossbarPart(),
   }));

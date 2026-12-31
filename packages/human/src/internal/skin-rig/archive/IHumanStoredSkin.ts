@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanStoredMesh } from "./IHumanStoredMesh";
+import type { storeHumanSurfaceNet } from "./storeHumanSurfaceNet";
 
 /**
  * The model shares its meshes with the skin. Parts reference them in preparation
@@ -23,6 +24,7 @@ export interface IHumanStoredSkin extends Omit<
   | "eyeMeshes"
   | "mouthMeshes"
 > {
+  surfacePaths?: ReturnType<typeof storeHumanSurfaceNet>;
   bodyMesh: IHumanStoredMesh;
   eyeMeshes: (Omit<IAutoMovieHumanPreparedSkinEye, "mesh"> & {
     mesh: IHumanStoredMesh;

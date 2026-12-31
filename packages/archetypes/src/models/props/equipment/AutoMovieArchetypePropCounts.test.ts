@@ -6,18 +6,18 @@ import { test } from "vitest";
 import { publishedParts } from "../../../executable/cases/internal/publishedParts";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { buildPart } from "../../../internal/test/archetypes/buildPart";
-import { AutoMovieArchetypeChessPiece as Piece } from "./AutoMovieArchetypeChessPiece";
-import { AutoMovieArchetypeHandFan as Fan } from "./AutoMovieArchetypeHandFan";
-import { AutoMovieArchetypeKeyRing as Ring } from "./AutoMovieArchetypeKeyRing";
-import { AutoMovieArchetypeLaceUpShoe as Shoe } from "./AutoMovieArchetypeLaceUpShoe";
-import { AutoMovieArchetypeLure as Lure } from "./AutoMovieArchetypeLure";
-import { AutoMovieArchetypePaper as Paper } from "./AutoMovieArchetypePaper";
-import { AutoMovieArchetypeSelfieStick as Stick } from "./AutoMovieArchetypeSelfieStick";
-import { AutoMovieArchetypeToothbrush as Brush } from "./AutoMovieArchetypeToothbrush";
+import { AutoMovieArchetypeChessPiece } from "./AutoMovieArchetypeChessPiece";
+import { AutoMovieArchetypeHandFan } from "./AutoMovieArchetypeHandFan";
+import { AutoMovieArchetypeKeyRing } from "./AutoMovieArchetypeKeyRing";
+import { AutoMovieArchetypeLaceUpShoe } from "./AutoMovieArchetypeLaceUpShoe";
+import { AutoMovieArchetypeLure } from "./AutoMovieArchetypeLure";
+import { AutoMovieArchetypePaper } from "./AutoMovieArchetypePaper";
+import { AutoMovieArchetypeSelfieStick } from "./AutoMovieArchetypeSelfieStick";
+import { AutoMovieArchetypeToothbrush } from "./AutoMovieArchetypeToothbrush";
 
 const kg = 0.05;
-const queen = Piece.HEADS.queen;
-const rook = Piece.HEADS.rook;
+const queen = AutoMovieArchetypeChessPiece.HEADS.queen;
+const rook = AutoMovieArchetypeChessPiece.HEADS.rook;
 assert.ok(queen.type === "turned" && queen.points);
 assert.ok(rook.type === "tower");
 const points = queen.points;
@@ -32,33 +32,33 @@ const parts: readonly {
   copies: number;
 }[] = [
   {
-    input: "ribs", least: 2, make: (ribs) => Fan.part({ ribs, kg }),
+    input: "ribs", least: 2, make: (ribs) => AutoMovieArchetypeHandFan.part({ ribs, kg }),
     group: /rib\d/, keep: /rivet/, copies: 3,
   },
   {
-    input: "panels", least: 2, make: (panels) => Paper.part({ format: "foldedMap", panels, kg }),
+    input: "panels", least: 2, make: (panels) => AutoMovieArchetypePaper.part({ format: "foldedMap", panels, kg }),
     group: /panel\d/, keep: /map/, copies: 2,
   },
   {
-    input: "points", least: 1, make: (count) => Lure.part({ build: { points: count }, kg }),
+    input: "points", least: 1, make: (count) => AutoMovieArchetypeLure.part({ build: { points: count }, kg }),
     group: /HookPoint-/, keep: /frontHook/, copies: 6,
   },
   {
-    input: "rows", least: 1, make: (rows) => Brush.part({ build: { rows }, tufts: 2, kg }),
+    input: "rows", least: 1, make: (rows) => AutoMovieArchetypeToothbrush.part({ build: { rows }, tufts: 2, kg }),
     group: /tuft\d/, keep: /handle/, copies: 6,
   },
   {
-    input: "tufts", least: 1, make: (tufts) => Brush.part({ build: { rows: 2 }, tufts, kg }),
+    input: "tufts", least: 1, make: (tufts) => AutoMovieArchetypeToothbrush.part({ build: { rows: 2 }, tufts, kg }),
     group: /tuft\d/, keep: /handle/, copies: 6,
   },
   {
     input: "points", least: 0,
-    make: (count) => Piece.part({ kind: "queen", head: { ...queen, points: { ...points, count } }, kg }),
+    make: (count) => AutoMovieArchetypeChessPiece.part({ kind: "queen", head: { ...queen, points: { ...points, count } }, kg }),
     group: /point-/, keep: /head/, copies: 3,
   },
   {
     input: "merlons", least: 0,
-    make: (count) => Piece.part({ kind: "rook", head: { ...rook, merlons: { ...merlons, count } }, kg }),
+    make: (count) => AutoMovieArchetypeChessPiece.part({ kind: "rook", head: { ...rook, merlons: { ...merlons, count } }, kg }),
     group: /merlon-/, keep: /head/, copies: 3,
   },
 ];
@@ -121,21 +121,21 @@ function rejected<Site extends string, Dimension extends string>(
   });
 }
 
-rejected("ribs", (ribs) => Fan.create({ ...Fan.REFERENCE.folding, kind: "folding", ribs }), ["rivet"]);
-rejected("panels", (panels) => Paper.create({
-  ...Paper.REFERENCE.foldedMap, format: "foldedMap", panels, width: 0.11, length: 0.25,
+rejected("ribs", (ribs) => AutoMovieArchetypeHandFan.create({ ...AutoMovieArchetypeHandFan.REFERENCE.folding, kind: "folding", ribs }), ["rivet"]);
+rejected("panels", (panels) => AutoMovieArchetypePaper.create({
+  ...AutoMovieArchetypePaper.REFERENCE.foldedMap, format: "foldedMap", panels, width: 0.11, length: 0.25,
 }), ["map"]);
-rejected("points", (count) => Lure.create({ ...Lure.REFERENCE, build: { points: count } }),
+rejected("points", (count) => AutoMovieArchetypeLure.create({ ...AutoMovieArchetypeLure.REFERENCE, build: { points: count } }),
   ["body", "lip", "frontHook", "rearHook"]);
-rejected("rows", (rows) => Brush.create({ ...Brush.REFERENCE, build: { rows } }), ["handle", "head"]);
-rejected("keyCount", (keyCount) => Ring.create({ ...Ring.REFERENCE, keyCount }), ["ring"]);
+rejected("rows", (rows) => AutoMovieArchetypeToothbrush.create({ ...AutoMovieArchetypeToothbrush.REFERENCE, build: { rows } }), ["handle", "head"]);
+rejected("keyCount", (keyCount) => AutoMovieArchetypeKeyRing.create({ ...AutoMovieArchetypeKeyRing.REFERENCE, keyCount }), ["ring"]);
 
 // The uncounted controls on these objects still work without any tubes or eyelets.
 for (const fixture of [
   {
     input: "rows",
-    create: (rows: number) => Shoe.create({ ...Shoe.REFERENCE, rows }),
-    part: (rows: number) => Shoe.part({ rows, kg }),
+    create: (rows: number) => AutoMovieArchetypeLaceUpShoe.create({ ...AutoMovieArchetypeLaceUpShoe.REFERENCE, rows }),
+    part: (rows: number) => AutoMovieArchetypeLaceUpShoe.part({ rows, kg }),
     members: /-eyelet-|lace-rail/,
     accepted: 3,
     pieces: 14,
@@ -145,8 +145,8 @@ for (const fixture of [
   },
   {
     input: "tubes",
-    create: (tubes: number) => Stick.create({ ...Stick.REFERENCE, tubes }),
-    part: (tubes: number) => Stick.part({ tubes, kg }),
+    create: (tubes: number) => AutoMovieArchetypeSelfieStick.create({ ...AutoMovieArchetypeSelfieStick.REFERENCE, tubes }),
+    part: (tubes: number) => AutoMovieArchetypeSelfieStick.part({ tubes, kg }),
     members: /section\d|shaft/,
     accepted: 7,
     pieces: 7,

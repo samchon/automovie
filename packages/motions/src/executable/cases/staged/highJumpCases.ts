@@ -17,7 +17,7 @@ import { AXES } from "./AXES";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { limbs } from "./limbs";
 import { partModel } from "./partModel";
@@ -110,12 +110,12 @@ function flops(name: string, { bar, rises, falls }: IFlop): IStagedCase {
           lies("headBack", 0.04, "seats", -0.55, "lands"), ...SIDES.map((side) => lies(`${side}Heel`, 0.03, "rests", -2, "seats")),
         ],
       }),
-      seen.past("hips", level, AXES.up, "jumps/clears", { least: limbs.leg(0.1) }),
-      ...SIDES.map((side) => seen.past(`${side}Sole`, GROUND_TOP, AXES.up, "jumps/clears", { least: limbs.leg(0.3) })),
+      bodySeen.past("hips", level, AXES.up, "jumps/clears", { least: limbs.leg(0.1) }),
+      ...SIDES.map((side) => bodySeen.past(`${side}Sole`, GROUND_TOP, AXES.up, "jumps/clears", { least: limbs.leg(0.3) })),
       // The back comes down first, with the breast up and the heels in the air.
       ...["clears", "lands"].map((when) => promised(`the breast looks up as it ${when}`, here(), at(`jumps/${when}`), { type: "angle", a: { type: "world" }, axisA: AXES.up, b: onPart("a"), axisB: AXES.ahead }, { most: 60 })),
-      ...SIDES.map((side) => seen.past(`${side}Heel`, mat, AXES.up, "jumps/lands", { least: limbs.leg(0.2) })),
-      seen.past("hips", level, AXES.ahead, "jumps/rests", { least: limbs.leg(0.5) }),
+      ...SIDES.map((side) => bodySeen.past(`${side}Heel`, mat, AXES.up, "jumps/lands", { least: limbs.leg(0.2) })),
+      bodySeen.past("hips", level, AXES.ahead, "jumps/rests", { least: limbs.leg(0.5) }),
     ],
   });
 }

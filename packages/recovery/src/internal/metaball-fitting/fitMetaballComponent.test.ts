@@ -1,11 +1,11 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryMetaball, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMetaball, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
-  AutoMovieVector3Tuple as Point,
+  AutoMovieVector3Tuple,
   IAutoMovieMesh,
   IAutoMovieMetaball,
 } from "@automovie/interface";
-import type { IAutoMovieRecoveryMetaball as Artifact } from "../contracts";
+import type { IAutoMovieRecoveryMetaball } from "../contracts";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -19,12 +19,12 @@ import { metaballTriples } from "./metaballTriples";
 import { prepareMetaballSurface } from "./prepareMetaballSurface";
 
 describe("fitMetaballComponent", (): void => {
-  const policy: Artifact.IPolicy = {
+  const policy: IAutoMovieRecoveryMetaball.IPolicy = {
     exactCoordinateAliases: false, sourceOrientationSign: 1, toleranceMm: 4,
     maxElements: 4, maxIterations: 200, maxSamples: 128,
   };
   function prepare(pair: boolean, scale: number): IMetaballSurface {
-    const { vertices, triangles }: Artifact.IComponent = createMetaballSource(50, 0, pair).components[0]!;
+    const { vertices, triangles }: IAutoMovieRecoveryMetaball.IComponent = createMetaballSource(50, 0, pair).components[0]!;
     return prepareMetaballSurface(vertices, triangles, false, 1, scale);
   }
   function never(): boolean { return false; }
@@ -33,13 +33,13 @@ describe("fitMetaballComponent", (): void => {
     const box: IMetaballSurface = createMetaballBox([2, 2, 2]);
     const { centroid, normal } = box.faces[0]!;
     let queries: number = 0;
-    const part: Artifact.IPart = fitMetaballComponent("body", {
+    const part: IAutoMovieRecoveryMetaball.IPart = fitMetaballComponent("body", {
       ...box,
-      nearest(center: Point): Point {
+      nearest(center: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
         if (++queries > 64) return box.nearest(center);
         // A wall that recedes by 0.2 mm each query still cuts the ball.
-        const radius: number = V.distance(center, centroid);
-        return V.sub(centroid, V.scale(normal, 2 * radius - 0.0002));
+        const radius: number = AutoMovieGeometrySolidVector.distance(center, centroid);
+        return AutoMovieGeometrySolidVector.sub(centroid, AutoMovieGeometrySolidVector.scale(normal, 2 * radius - 0.0002));
       },
     }, { ...policy, toleranceMm: 0.01 }, (): boolean => true);
     assert.equal(part.termination, "cancelled");
@@ -64,16 +64,16 @@ describe("fitMetaballComponent", (): void => {
     const surface: IMetaballSurface = prepareMetaballSurface(
       metaballTriples(mesh.positions, 1), metaballTriples(mesh.indices, 1), false, 1, 1,
     );
-    const part: Artifact.IPart = fitMetaballComponent("body", surface, {
+    const part: IAutoMovieRecoveryMetaball.IPart = fitMetaballComponent("body", surface, {
       ...policy, toleranceMm: 0.2, maxElements: 3, maxIterations: 1000, maxSamples: 1024,
     }, never);
     assert.equal(part.termination, "tolerance");
     assert.equal(part.field!.balls.length, 3);
     for (const { id, center, radius, strength } of truth) {
       const found: IAutoMovieMetaball.IBall = part.field!.balls.reduce((a, b) =>
-        V.distance(a.center, center) <= V.distance(b.center, center) ? a : b);
+        AutoMovieGeometrySolidVector.distance(a.center, center) <= AutoMovieGeometrySolidVector.distance(b.center, center) ? a : b);
       const size: number = radius * metaballSizeRatio(strength);
-      assert.ok(V.distance(found.center, center) <= 0.01 * size, `${id}: ${found.center}`);
+      assert.ok(AutoMovieGeometrySolidVector.distance(found.center, center) <= 0.01 * size, `${id}: ${found.center}`);
       assert.ok(
         nclose(found.radius * metaballSizeRatio(found.strength) / size, 1, 0.01) &&
           nclose(found.strength / strength, 1, 0.05),
@@ -95,7 +95,7 @@ describe("fitMetaballComponent", (): void => {
     const surface: IMetaballSurface = prepareMetaballSurface(
       metaballTriples(mesh!.positions, 1), metaballTriples(mesh!.indices!, 1), false, 1, 1,
     );
-    const part: Artifact.IPart = fitMetaballComponent("body", surface, {
+    const part: IAutoMovieRecoveryMetaball.IPart = fitMetaballComponent("body", surface, {
       ...policy, toleranceMm: 1, maxElements: 12, maxIterations: 2000, maxSamples: 512,
     }, never);
     assert.equal(part.termination, "tolerance");
@@ -107,8 +107,8 @@ describe("fitMetaballComponent", (): void => {
   test("scales with the surface", (): void => {
     // A power of two keeps every rounding of the smaller fit.
     const factor: number = 1024;
-    const small: Artifact.IPart = fitMetaballComponent("body", prepare(true, 0.001), policy, never);
-    const large: Artifact.IPart = fitMetaballComponent("body", prepare(true, 0.001 * factor), {
+    const small: IAutoMovieRecoveryMetaball.IPart = fitMetaballComponent("body", prepare(true, 0.001), policy, never);
+    const large: IAutoMovieRecoveryMetaball.IPart = fitMetaballComponent("body", prepare(true, 0.001 * factor), {
       ...policy, toleranceMm: policy.toleranceMm * factor,
     }, never);
     assert.equal(large.termination, small.termination);
@@ -116,34 +116,34 @@ describe("fitMetaballComponent", (): void => {
     assert.ok(small.field!.balls.length > 1);
     for (const [index, ball] of small.field!.balls.entries()) {
       const other: IAutoMovieMetaball.IBall = large.field!.balls[index]!;
-      assert.ok(V.distance(V.scale(ball.center, factor), other.center) <= 1e-6 * other.radius);
+      assert.ok(AutoMovieGeometrySolidVector.distance(AutoMovieGeometrySolidVector.scale(ball.center, factor), other.center) <= 1e-6 * other.radius);
       assert.ok(nclose(other.radius / ball.radius / factor, 1, 1e-6));
       assert.ok(nclose(other.strength / ball.strength, 1, 1e-6));
     }
   });
 
   test("starts from the largest inscribed ball and keeps it on a cancellation", (): void => {
-    const part: Artifact.IPart = fitMetaballComponent("body", prepare(false, 0.001), policy, (): boolean => true);
+    const part: IAutoMovieRecoveryMetaball.IPart = fitMetaballComponent("body", prepare(false, 0.001), policy, (): boolean => true);
     assert.deepEqual([part.termination, part.iterations, part.field!.balls.length], ["cancelled", 0, 1]);
     const { center, radius, strength }: IAutoMovieMetaball.IBall = part.field!.balls[0]!;
     // The refined octahedron contains the ball of 94.28 % of its radius, and
     // the surface may reach into the ball by the tolerance of 4 mm.
     const size: number = radius * metaballSizeRatio(strength);
     assert.ok(size >= 0.047 && size <= 0.054, `${size}`);
-    const origin: Point = [0, 0, 0];
-    assert.ok(V.distance(center, origin) <= 0.007, `${center}`);
+    const origin: AutoMovieVector3Tuple = [0, 0, 0];
+    assert.ok(AutoMovieGeometrySolidVector.distance(center, origin) <= 0.007, `${center}`);
   });
 
   test("keeps a stated hardness and names the limit that ended the fit", (): void => {
     const surface: IMetaballSurface = prepare(true, 0.001);
-    const stated: Artifact.IPart = fitMetaballComponent("body", surface, { ...policy, hardness: 8 }, never);
+    const stated: IAutoMovieRecoveryMetaball.IPart = fitMetaballComponent("body", surface, { ...policy, hardness: 8 }, never);
     assert.ok(stated.field!.balls.length > 1);
     assert.ok(stated.field!.balls.every(({ strength }): boolean => strength === 8));
     for (const [limits, termination] of [
       [{ maxElements: 1 }, "element-limit"],
       [{ maxIterations: 1 }, "iteration-limit"],
     ] as const) {
-      const part: Artifact.IPart = fitMetaballComponent("body", surface, { ...policy, ...limits }, never);
+      const part: IAutoMovieRecoveryMetaball.IPart = fitMetaballComponent("body", surface, { ...policy, ...limits }, never);
       assert.equal(part.termination, termination);
       assert.deepEqual(part.diagnostics, [termination]);
       assert.ok(part.coverage < 1 && part.field!.balls.length === 1);

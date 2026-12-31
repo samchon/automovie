@@ -24,7 +24,7 @@ import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { danceWay } from "./danceWay";
 import { gripOf } from "./gripOf";
@@ -73,11 +73,11 @@ function painted(): IStagedCase {
   const dips = (n: number, from: IAutoMovieInstantReference): readonly IAutoMovieStagingStatement[] => [
     propAct.leads(`to paint${n}`, from, tip, [[into(face, 0.012, 0.03, 0.03), 0.6], [into(face, 0.012, 0.03), 0.2]], POINTING),
     propAct.rounds({ id: `dip${n}`, from: at(`to paint${n}/end`), end: tip, places: propAct.circle(shifted(face, { z: 0.03 }), 0.012, (place) => into(place, 0, 0)), count: 1, seconds: 0.8, hold: POINTING }),
-    looks(`sees paint${n}`, from, face, 1.5), looks(`sees canvas${n}`, at(`dip${n}/end`), canvas, 1.6), seen.apart(tip, into(face, 0, 0.03), `dip${n}/end`, { most: 0.014 }),
+    looks(`sees paint${n}`, from, face, 1.5), looks(`sees canvas${n}`, at(`dip${n}/end`), canvas, 1.6), bodySeen.apart(tip, into(face, 0, 0.03), `dip${n}/end`, { most: 0.014 }),
   ];
   const strokes = (id: string, n: number, stops: Parameters<typeof propAct.leads>[3]): IAutoMovieStagingGroup => propAct.leads(id, at(`dip${n}/end`), tip, stops, POINTING);
   const dab = (x: number, z: number, off: number): readonly [IAutoMovieFrameReference, number] => [into(canvas, x, z, off), 0.2];
-  const off = (when: string, least: number) => seen.past(tip, canvas, AXES.back, when, { least, most: least + 0.02 });
+  const off = (when: string, least: number) => bodySeen.past(tip, canvas, AXES.back, when, { least, most: least + 0.02 });
   return companyCase("craft-paint-at-easel", {
     seconds: 14.2, persons: [{ id: "a", moves: true }],
     things: () => [
@@ -99,7 +99,7 @@ function painted(): IStagedCase {
         ],
       }),
       looks("appraises", at("backs/back"), canvas, 1.6), AutoMovieMotionPosture.show({ id: "tilts", location: here(), from: at("backs/back"), bends: [{ coordinate: { body: "a", of: "head", axis: "abduction" }, value: 8, spread: 3 }], arrives: 0.5, lasts: 1.2 }),
-      ...SIDES.map((side) => seen.moved(`${side}Sole`, "backs/begin", "backs/stood", { most: limbs.leg(0.021) })), seen.past("leftEar", "rightEar", AXES.down, "tilts/arrival", { least: limbs.leg(0.011) }),
+      ...SIDES.map((side) => bodySeen.moved(`${side}Sole`, "backs/begin", "backs/stood", { most: limbs.leg(0.021) })), bodySeen.past("leftEar", "rightEar", AXES.down, "tilts/arrival", { least: limbs.leg(0.011) }),
     ],
   });
 }
@@ -143,11 +143,11 @@ function thrown(): IStagedCase {
     ...SIDES.flatMap((side) => {
       const way = AXES[side];
       return [
-        ...["centres", "shapes"].map((act) => seen.past(`${side}Palm`, middle, way, `${side} ${act}/arrival0`, { least: OUT - 0.005, most: OUT + 0.008 })), seen.past(`${side}ThumbPad`, middle, way, `${side} opens/arrival0`, { least: 0.01, most: 0.02 }),
-        seen.moved(`${side}MiddlePad`, `${side} pulls/arrival0`, `${side} pulls/end`, { least: limbs.arm(0.113), most: limbs.arm(0.129) }, AXES.up),
+        ...["centres", "shapes"].map((act) => bodySeen.past(`${side}Palm`, middle, way, `${side} ${act}/arrival0`, { least: OUT - 0.005, most: OUT + 0.008 })), bodySeen.past(`${side}ThumbPad`, middle, way, `${side} opens/arrival0`, { least: 0.01, most: 0.02 }),
+        bodySeen.moved(`${side}MiddlePad`, `${side} pulls/arrival0`, `${side} pulls/end`, { least: limbs.arm(0.113), most: limbs.arm(0.129) }, AXES.up),
       ];
     }),
-    seen.moved(raised, "rises/key1", "rises/end", { least: 0.069 }, AXES.up),
+    bodySeen.moved(raised, "rises/key1", "rises/end", { least: 0.069 }, AXES.up),
   ], undefined, () => [placeModel({ declaration: partModel("wheel", AutoMovieArchetypePotteryWheel.part()), at: { x: 0, y: 0, z: AXIS }, fixed: true })]));
 }
 
@@ -187,8 +187,8 @@ function smeared(): IStagedCase {
       onDisc(), first, second, propAct.home(at("mark2/end")), looks("sees the clay", STAGE_START, onPart("clay", "rimTop"), null),
       propAct.drives({ id: "turns", from: BEGIN, join: propAct.worked(gripOf(rim())), joint: ["stand", "turn"], arrives: 0.5, values: [[0, 1.4], [35, 0.6]], lasts: at("mark2/end") }), propAct.home(at("turns/end"), "left"),
       // The disc turns between the marks and stands while the thumb is on the clay.
-      seen.moved(edge, "mark1/arrival1", "mark1/arrival3", { most: 0.002 }), seen.moved(edge, "turns/value0", "turns/value1", { least: 0.095 }, AXES.back), seen.moved(edge, "mark2/arrival1", "mark2/arrival3", { most: 0.002 }),
-      ...(["mark1", "mark2"] as const).map((mark, index) => seen.past(thumb, worldAt({ x: 0, y: STAND.height + (index === 0 ? 0.09 : 0.075), z: 0.45 - RADIUS }), AXES.ahead, `${mark}/arrival2`, { least: -0.003, most: 0.003 })),
+      bodySeen.moved(edge, "mark1/arrival1", "mark1/arrival3", { most: 0.002 }), bodySeen.moved(edge, "turns/value0", "turns/value1", { least: 0.095 }, AXES.back), bodySeen.moved(edge, "mark2/arrival1", "mark2/arrival3", { most: 0.002 }),
+      ...(["mark1", "mark2"] as const).map((mark, index) => bodySeen.past(thumb, worldAt({ x: 0, y: STAND.height + (index === 0 ? 0.09 : 0.075), z: 0.45 - RADIUS }), AXES.ahead, `${mark}/arrival2`, { least: -0.003, most: 0.003 })),
     ],
   });
 }
@@ -201,7 +201,7 @@ function carved(): IStagedCase {
     does: () => [
       onDisc(), inHand.pinched("loop", { site: "grip" }), marks("mark1", BEGIN, tip, 0.09, worldAt, POINTING), propAct.home(at("mark1/end")), looks("sees the clay", STAGE_START, onPart("clay", "rimTop"), null),
       ...propAct.steadies("steadies", "left", BEGIN, propAct.worked(gripOf(rim())), 0.5, "mark1/end"), jointKept("stand", "turn", 0),
-      seen.moved(tip, "mark1/arrival1", "mark1/arrival3", { least: 2 * HALF - 0.002 }, AXES.left), seen.past(tip, worldAt({ x: 0, y: 0, z: 0.45 - CHORD }), AXES.back, "mark1/arrival4", { least: 0.035 }),
+      bodySeen.moved(tip, "mark1/arrival1", "mark1/arrival3", { least: 2 * HALF - 0.002 }, AXES.left), bodySeen.past(tip, worldAt({ x: 0, y: 0, z: 0.45 - CHORD }), AXES.back, "mark1/arrival4", { least: 0.035 }),
     ],
   });
 }
@@ -232,8 +232,8 @@ function sawn(): IStagedCase {
       propAct.home(at("saws/end"), "right", 0.9), ...propAct.steadies("steadies", "left", BEGIN, { a: onPart("plank", "grip"), b: facing(onPart("a", "leftPalm")), hold: tilted(25) }, 0.9, "saws/end"), looks("sees the line", STAGE_START, onPart("plank", "cutLine"), done),
       danceWay.steps({ opening: { left: null, right: "off back" }, endFacing: 0, steps: [{ name: "back", until: "off home", at: 1.1, side: "right", foot: { z: -0.3 }, rises: -0.054 }, { name: "home", until: null, at: done + 0.6, side: "right", foot: {} }], lift: 0.043 }),
       // The teeth stay in the plane of the cut and go the whole stroke, and no part of the thumb comes near them.
-      seen.past(teeth, onPart("plank", "cutLine"), AXES.left, ["comes/end", "saws/end"], { least: -0.003, most: 0.003 }), seen.past("leftThumbTip", teeth, AXES.left, ["comes/end", "saws/end"], { least: 0.12 }),
-      seen.past("head", "hips", AXES.ahead, "comes/end", { least: limbs.leg(0.216) }), seen.moved("rightSole", "dances/begin", "dances/stood", { most: limbs.leg(0.021) }),
+      bodySeen.past(teeth, onPart("plank", "cutLine"), AXES.left, ["comes/end", "saws/end"], { least: -0.003, most: 0.003 }), bodySeen.past("leftThumbTip", teeth, AXES.left, ["comes/end", "saws/end"], { least: 0.12 }),
+      bodySeen.past("head", "hips", AXES.ahead, "comes/end", { least: limbs.leg(0.216) }), bodySeen.moved("rightSole", "dances/begin", "dances/stood", { most: limbs.leg(0.021) }),
     ],
   });
 }
@@ -253,7 +253,7 @@ function sanded(): IStagedCase {
       propAct.rounds({ id: "sands", from: at("comes/end"), end: grit, places: [[on(0.2), 0.5], [on(-0.02), 1]], count, seconds: cycle }), propAct.home(at("sands/end"), "right", 0.7), looks("sees the work", STAGE_START, wood, done),
       ...propAct.steadies("steadies", "left", BEGIN, { a: shifted(surface, { x: 0.33 }), b: facing(onPart("a", "leftPalm")), hold: tilted(20) }, 0.8, "sands/end", null),
       propAct.slides({ id: "sweeps", from: at("sands/end"), on: surface, end: onPart("a", "leftPalm"), arrives: 0.8, points: [[0.02, 0], [0.36, 0, 0.7]] }), propAct.home(at("sweeps/end"), "left", 0.6),
-      seen.past(grit, onPart("plank", "top"), AXES.up, ["comes/end", "sands/end"], { least: -0.002, most: 0.002 }), seen.moved("leftPalm", "sweeps/contact", "sweeps/end", { least: limbs.arm(0.569) }, AXES.left),
+      bodySeen.past(grit, onPart("plank", "top"), AXES.up, ["comes/end", "sands/end"], { least: -0.002, most: 0.002 }), bodySeen.moved("leftPalm", "sweeps/contact", "sweeps/end", { least: limbs.arm(0.569) }, AXES.left),
     ],
   });
 }
@@ -274,7 +274,7 @@ function measured(): IStagedCase {
       propAct.presses("locks", at("draws/key1"), onPart("a", "rightThumbPad"), [[onPart("tape", "bladeLockPush"), 0.25, 1]], { clear: 0.01, hold: propAct.nearly(60) }),
       ...propAct.steadies("steadies", "left", at(STAGE_START.id, 0.8), { a: outAt({ x: ends + 0.001, y: workBench.TOP + PLANK.thickness + 0.006, z: 0.5 }, AXES.right, AXES.ahead), b: onPart("a", "leftIndexPad"), hold: tilted(60) }, 0.5, "draws/end"),
       looks("sees the tape", STAGE_START, held, 4.8), propAct.home(at("hooks/end"), "right", 0.7),
-      seen.moved(held, "draws/key0", "draws/key1", { least: length - 0.005 }, AXES.right), seen.moved(held, "draws/key1", "draws/key2", { most: 0.005 }), seen.moved(held, "draws/key2", "draws/key3", { least: length - 0.005 }, AXES.left),
+      bodySeen.moved(held, "draws/key0", "draws/key1", { least: length - 0.005 }, AXES.right), bodySeen.moved(held, "draws/key1", "draws/key2", { most: 0.005 }), bodySeen.moved(held, "draws/key2", "draws/key3", { least: length - 0.005 }, AXES.left),
     ],
   });
 }

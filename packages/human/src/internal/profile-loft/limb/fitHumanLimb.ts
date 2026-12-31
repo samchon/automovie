@@ -1,9 +1,10 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryIllinois, AutoMovieGeometryMath } from "@automovie/geometry";
 
 import { HUMAN_MEDIAN_CORNER } from "./HUMAN_MEDIAN_CORNER";
 import { HUMAN_SQUARE_LIMITS } from "./HUMAN_SQUARE_LIMITS";
 import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
 import type { HumanGirthMiss } from "./HumanGirthMiss";
+import type { IHumanLimbAngles } from "./IHumanLimbAngles";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbMeasures } from "./IHumanLimbMeasures";
 import type { IHumanLimbRest } from "./IHumanLimbRest";
@@ -72,6 +73,8 @@ const HOLLOW: number = 10;
 const ROUNDS: number = 60;
 /** Shares of the way of a least tape at which it is read, beside its own level. */
 const TIGHTEST: readonly number[] = [0.25, 0.5, 0.75, 1];
+/** Bracket minima more closely near the cubital fold. Fractions back from the elbow. */
+const ABOVE_ELBOW: readonly number[] = [1, 0.75, 0.5, 0.25, 0.125, 0.0625, 0.03125, 0];
 /** Degrees beside an axis at which the farthest point of a section is looked for. Between two of them a round of 90 mm hides 0.03 mm at most. */
 const ASIDE: readonly number[] = Array.from(
   { length: 31 },
@@ -114,6 +117,7 @@ const CHEST: readonly [string, string] = ["chestBreadth", "chestDepth"];
  */
 export function fitHumanLimb(
   form: IHumanLimbForm, { girths, owns = {}, swellings, sections = {}, chest, breast }: IHumanLimbMeasures, miss?: HumanGirthMiss, earlier?: IHumanLimbRest,
+  angles?: IHumanLimbAngles,
 ): IHumanLimbSkin {
   const ribs: number = chest && breast && form.breast
     ? form.stations.findIndex(({ section }) => section === "chest")
@@ -159,6 +163,7 @@ export function fitHumanLimb(
   const lifts: shapeHumanLimb.ILifts = shapeHumanLimb.prepareLifts(
     form.swellings,
     swellings,
+    angles,
   );
   // The shortest tape goes round an ellipse of the breadth and the depth, the muscles beside it and the two foremost points. Where the
   // person's is shorter still, no chest has all of them, and a search for one comes to rest far from each.
@@ -247,8 +252,12 @@ export function fitHumanLimb(
   };
   // The lower the point hangs, the longer its way up to where the breast has run out of the chest wall, at the level of the notch.
   const notch: number | undefined = form.stations.find(({ level }) => level === "suprasternale")?.place;
-  const base: IHumanLimbForm["breast"] = breast && form.breast &&
-    { ...form.breast, upper: Math.max(form.breast.upper, (notch ?? 0) - form.breast.place) };
+  const support = breast && form.breast && {
+    ...form.breast, upper: Math.max(form.breast.upper, (notch ?? 0) - form.breast.place),
+    ...(breast.fullness !== undefined && { fullness: breast.fullness }),
+    ...(breast.sag !== undefined && { sag: breast.sag }),
+  };
+  let fittedHalf: number | undefined;
   let chests: number = 0;
   let best: { readonly state: IState; readonly misses: readonly IMiss[]; readonly rank: rankHumanLimbFit.IRank; readonly mound?: IHumanMound } | undefined;
   let trials: number = 0;
@@ -409,23 +418,84 @@ export function fitHumanLimb(
         drawn: taped, breadth, depth, radial: corner?.radial, side: stations[i]!.side,
         wall: corner && open.wall ? readings.get(place)?.wall : undefined,
       });
+      // Keep the elbow tape at the olecranon. The ankle's sliding minimum
+      // would enlarge this tape if the flexor hollow above it ran too deep.
+      // Once the end fits, constrain the incoming slope of both side lines.
+      const proximal: IHumanLimbForm.IStation | undefined = stations[i - 1];
+      if (calipers?.[0] === "elbowSkinBreadth" && proximal?.girth.proximalElbowGirth !== undefined &&
+        Math.abs(error) <= TOLERANCE) {
+        const span: number = place - proximal.place;
+        let correction: number = 0;
+        const constrain = (at: number, length: number): void => {
+          const shortfall: number = girths[i]! - length;
+          if (shortfall <= TOLERANCE || at <= proximal.place || at >= place) return;
+          misses.push(weigh("minimum girth above the elbow", at, girths[i]!, length, TOLERANCE));
+          // The endpoint slope contributes -span * back * (1-back)^2
+          // to each half breadth. Use the waist's perimeter derivative.
+          const back: number = (place - at) / span;
+          const weight: number = span * back * (1 - back) * (1 - back);
+          correction = Math.max(correction, shortfall / (Math.PI * weight));
+        };
+        const guards: number[] = ABOVE_ELBOW.map((back) => back === 1 ? proximal.place : place - back * span);
+        const lengths: number[] = guards.map((at) => {
+          if (at === place) return taped;
+          const length: number = tape(sampleSection(cut, at));
+          constrain(at, length);
+          return length;
+        });
+        // A short trough can lie between two adequate readings. Refine
+        // each bracket and the final approach to the fixed elbow tape.
+        // Keep moving trial sections out of the cache of fixed guards.
+        const resolution: number = span * TOLERANCE / girths[i]!;
+        for (let j = 1; j + 1 < guards.length; ++j) {
+          const valley: boolean = lengths[j]! <= lengths[j - 1]! && lengths[j]! <= lengths[j + 1]!;
+          if (!valley && j + 2 !== guards.length) continue;
+          const low: number = guards[valley ? j - 1 : j]!;
+          const high: number = guards[j + 1]!;
+          const least = AutoMovieGeometryMath.bracketedMinimum((at) => {
+            const known: number = guards.indexOf(at);
+            return known < 0 ? tape(cut.sample(at).radii) : lengths[known]!;
+          }, low, high, resolution, ROUNDS);
+          constrain(least.at, least.value);
+        }
+        if (correction > 0) {
+          const lean: number = (stations[i]!.lean ?? 0) - correction;
+          next.stations[i] = { ...next.stations[i]!, lean };
+        }
+      }
     });
     /** How far the chest still goes to where its sizes rest, against a calliper. */
     let moved: number = 0;
     let direct: IHumanLimbRest["balance"];
     let mound: IHumanMound | undefined;
-    if (breast && base) {
+    if (breast && support) {
+      const base: typeof support = fittedHalf === undefined ? support : { ...support, half: fittedHalf };
       const { place } = base;
       const section = sampleSection(cut, place);
-      const filled: ReturnType<typeof fillHumanBust> = fillHumanBust(
-        cut,
-        section,
-        base,
-        breast,
-        state.height,
-        tape,
-      );
+      const filled: ReturnType<typeof fillHumanBust> = breast.projection === undefined
+        ? fillHumanBust(cut, section, base, breast, state.height, tape)
+        : fillHumanBust.project(cut, section, base, breast, breast.projection, new Float64Array(section.length));
       mound = filled.mound;
+      if (breast.baseWidth !== undefined) {
+        // Measure on this trial's bare ribs. A new half angle changes
+        // both the apex direction and the fitted cage on the next trial.
+        const { direction } = mound;
+        const chord = (angle: number): number => {
+          if (angle === 0) return 0;
+          const inner = Math.min(angle, Math.max(angle / 2, 90 - direction));
+          const a = cut.radius(place, direction - angle);
+          const b = cut.radius(place, direction + inner);
+          const sine = AutoMovieGeometryMath.sin((angle + inner) * Math.PI / 360);
+          return Math.sqrt((a - b) * (a - b) + 4 * a * b * sine * sine);
+        };
+        const width = breast.baseWidth;
+        const measured = chord(base.half);
+        misses.push(weigh("breastBaseWidth", place, width, measured, CALLIPER));
+        if (Math.abs(measured - width) > CALLIPER / 10) {
+          const angle = AutoMovieGeometryIllinois.root((one) => chord(one) - width, 0, 90, CALLIPER / 10, 40);
+          fittedHalf = angle === null ? 90 : angle > 0 ? angle : base.half;
+        }
+      }
       const { mound: { height }, full: drawn } = filled;
       next.height = height;
       // The chest rests where its sizes come nearest to what was asked, whether they meet it or not.
@@ -647,7 +717,9 @@ export function fitHumanLimb(
           HUMAN_SQUARE_LIMITS[0] * SQUARED,
           HUMAN_SQUARE_LIMITS[1] * SQUARED,
         ];
-        const bounds = [[0, SQUARED], axis, axis, corners, corners] as const;
+        const projectionBounds: readonly [number, number] = breast.projection === undefined
+          ? [0, SQUARED] : [height / scale, height / scale];
+        const bounds = [projectionBounds, axis, axis, corners, corners] as const;
         const settle = (sizes: readonly number[], rounds: number): readonly number[] =>
           settleHumanSizes(missesOf, sizes, bounds, rounds, undefined, differentiate);
         // Ribs that are too deep already fill the tape, so no breast stands out and the slopes do not tell the way back. From shallow
@@ -679,7 +751,7 @@ export function fitHumanLimb(
           direct = previous;
         } else {
           let to: readonly number[];
-          if (begun || round) to = settle(from, TOGETHER);
+          if (begun || round || breast.projection !== undefined) to = settle(from, TOGETHER);
           else {
             // At zero height a deep cage has no slope into the shallow
             // basin. Start that competing fit on its actual tape.
@@ -819,7 +891,7 @@ export function fitHumanLimb(
   // twice as far off there, is given up for the form's own. A chest that no ribs meet is as far off as before and stands.
   const missed: number = Math.max(0, ...best!.misses.map(({ off, yields }) => (yields ? off : 0)));
   if (from && ribs >= 0 && !short && missed > Math.max(HOLLOW, 2 * from.missed)) {
-    const own: IHumanLimbSkin = fitHumanLimb(form, { girths, owns, swellings, sections, chest, breast }, miss);
+    const own: IHumanLimbSkin = fitHumanLimb(form, { girths, owns, swellings, sections, chest, breast }, miss, undefined, angles);
     return { ...own, rest: { ...own.rest!, rounds: own.rest!.rounds + trials, trials: own.rest!.trials + chests } };
   }
   const { radii, stations }: IState = best!.state;
@@ -827,14 +899,14 @@ export function fitHumanLimb(
     const { measure, place, asked, drawn, yields } of
     findings(best!.misses)
   ) {
-    const i: number = ribs >= 0 && place === base?.place
+    const i: number = ribs >= 0 && place === support?.place
       ? ribs
       : stations.findIndex((station) => station.place === place);
     const station: IHumanLimbForm.IStation | undefined = stations[i];
     const corners: string = station
       ? ` Corners ${station.square}, ${station.squareAhead ?? station.square}.`
       : "";
-    const mode: string = place === base?.place
+    const mode: string = place === support?.place
       ? short
         ? "short tape"
         : ribs >= 0
@@ -844,7 +916,7 @@ export function fitHumanLimb(
         ? "fixed corners"
         : "active";
     // Other measure names in a finding would make it appear to report those misses too.
-    const section = place === base?.place && best!.mound
+    const section = place === support?.place && best!.mound
       ? ` Projection ${best!.mound.height} mm.` + (i === ribs && ribs >= 0 ? ` Rib radius ${radii[i]} mm.` : "")
       : "";
     miss(measure, place, asked, drawn,
@@ -861,7 +933,10 @@ export function fitHumanLimb(
       bare ??= shapeHumanLimb(fitted, radii, swellings, undefined, lifts);
       return spanHumanSkin(bareHumanRibs(bare.sample(place).radii, place, lifts.ribs), 0);
     },
-    rest: { ...best!.state, rounds: trials, trials: chests, missed, ...(balance && { balance }) },
+    rest: {
+      ...best!.state, rounds: trials, trials: chests, missed, ...(balance && { balance }),
+      ...(angles && { worst: best!.misses.reduce((worst, { off }) => Math.max(worst, off), 0) }),
+    },
   };
 }
 
@@ -1139,9 +1214,12 @@ function sampleStationDirect(
     const horizontal = response.radius * response.horizontal / breadth;
     const vertical = response.radius * (1 - response.horizontal) / (front ? depth : behind);
     const move = (front ? shift : back) * vertical;
-    columns[1]![i] = columns[1]![j] = scale * (horizontal + move);
-    columns[2]![i] = columns[2]![j] = scale * ((front || followsDepth ? vertical : 0) + move);
-    columns[front ? 4 : 3]![i] = columns[front ? 4 : 3]![j] = corner / SQUARED;
+    columns[1]![j] = scale * (horizontal + move);
+    columns[1]![i] = columns[1]![j]!;
+    columns[2]![j] = scale * ((front || followsDepth ? vertical : 0) + move);
+    columns[2]![i] = columns[2]![j]!;
+    columns[front ? 4 : 3]![j] = corner / SQUARED;
+    columns[front ? 4 : 3]![i] = columns[front ? 4 : 3]![j]!;
   };
   for (let d: number = 0; d <= 90; ++d) {
     const { cos, sin } = HUMAN_TAPE_DIRECTIONS[d]!;

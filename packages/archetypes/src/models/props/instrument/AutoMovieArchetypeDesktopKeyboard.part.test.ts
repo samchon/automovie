@@ -10,13 +10,13 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { portSites } from "../../../internal/test/parts/portSites";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeDesktopKeyboard as Keyboard } from "./AutoMovieArchetypeDesktopKeyboard";
+import { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKeyboard";
 
 /** Middle of the main block behind the typing edge, a margin of 10 mm and 2.5 key pitches, metres. */
 const ROW: number = 0.05745 - 0.01 - 2.5 * 0.01905;
 
 test("presses one key of a desktop keyboard beside its neighbours", () =>
-  readObjects({ keyboard: Keyboard.part() }, ({ extent, site, weigh }) => {
+  readObjects({ keyboard: AutoMovieArchetypeDesktopKeyboard.part() }, ({ extent, site, weigh }) => {
     // Apple's specification 112037.
     const { min, max } = extent("keyboard");
     assertTriple(
@@ -44,8 +44,8 @@ test("presses one key of a desktop keyboard beside its neighbours", () =>
 
 test("closes the board of a full-size keyboard round every block of keys", () => {
   const [width, depth, height] = [0.45, 0.14, 0.02] as const;
-  const blocks = Object.values(Keyboard.BLOCKS).flat();
-  readObjects({ keyboard: Keyboard.part({ width, depth, height, blocks }) }, ({ site, weigh }) => {
+  const blocks = Object.values(AutoMovieArchetypeDesktopKeyboard.BLOCKS).flat();
+  readObjects({ keyboard: AutoMovieArchetypeDesktopKeyboard.part({ width, depth, height, blocks }) }, ({ site, weigh }) => {
     // The blocks cover 75, 13, 3, 6, 4 and 20 square pitches of the board.
     const pitch: number = 0.01905 * 0.01905;
     const caps: number = blocks
@@ -70,7 +70,7 @@ test("closes the board of a full-size keyboard round every block of keys", () =>
 });
 
 test("keeps equal keys of two keyboards apart", () => {
-  const part = Keyboard.part({ blocks: Keyboard.BLOCKS.arrows });
+  const part = AutoMovieArchetypeDesktopKeyboard.part({ blocks: AutoMovieArchetypeDesktopKeyboard.BLOCKS.arrows });
   const names = (prefix: string) => ({ [`${prefix}Up`]: "arrowUp" });
   const pair = declareObjectPart({
     pieces: {},
@@ -97,7 +97,7 @@ test("keeps equal keys of two keyboards apart", () => {
 });
 
 test("compiles desktop keyboard in both low and high detail with equal mass and sites", () => {
-  const part = portSites(Keyboard.part({ blocks: Keyboard.BLOCKS.arrows }));
+  const part = portSites(AutoMovieArchetypeDesktopKeyboard.part({ blocks: AutoMovieArchetypeDesktopKeyboard.BLOCKS.arrows }));
   const fixture = openPartFixture({
     low: { part, detail: "low" },
     high: { part, detail: "high" },
@@ -131,9 +131,9 @@ test("a stepped keyboard keeps its margins, character targets and independent st
   const size = { width: 0.12, depth: 0.09, height: 0.02, build: { pitch: 0.02 } };
   const blocks = [{ left: 7, rows }];
   const layout = { ...size, margin: 0.01, blocks };
-  const model = prepareArchetype(Keyboard.create({ ...layout, sizes: "specimen", mass: 0.4 }));
-  const keys = Keyboard.part(layout);
-  const moved = Keyboard.part({ ...size, margin: 0.015, blocks: [{ left: -2, rows: [...rows].reverse() }] });
+  const model = prepareArchetype(AutoMovieArchetypeDesktopKeyboard.create({ ...layout, sizes: "specimen", mass: 0.4 }));
+  const keys = AutoMovieArchetypeDesktopKeyboard.part(layout);
+  const moved = AutoMovieArchetypeDesktopKeyboard.part({ ...size, margin: 0.015, blocks: [{ left: -2, rows: [...rows].reverse() }] });
   readObjects({ keys, moved }, ({ site, weigh, compiler }) => {
     const faces = requireArchetypeFixture(compiler.model.product(
       { type: "reference", target: "part-model", id: "keys" }, { type: "affordances" },
@@ -163,9 +163,9 @@ test("a stepped keyboard keeps its margins, character targets and independent st
 });
 
 test("the Touch ID model changes the recorded mass while the margin moves only the keys", () => {
-  const numeric = Keyboard.part({ model: "numericKeypad" });
-  const touch = Keyboard.part({ model: "touchId" });
-  const inset = Keyboard.part({ model: "touchId", margin: 0.012 });
+  const numeric = AutoMovieArchetypeDesktopKeyboard.part({ model: "numericKeypad" });
+  const touch = AutoMovieArchetypeDesktopKeyboard.part({ model: "touchId" });
+  const inset = AutoMovieArchetypeDesktopKeyboard.part({ model: "touchId", margin: 0.012 });
   readObjects({ numeric, touch, inset }, ({ weigh, extent, site }) => {
     assertNear(weigh("numeric").mass, 0.39, "numeric keypad");
     assertNear(weigh("touch").mass, 0.369, "Touch ID");

@@ -1,4 +1,4 @@
-import { createBarrierStaging as shared } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieStaging } from "@automovie/interface";
 
 /**
@@ -6,4 +6,4 @@ import type { IAutoMovieStaging } from "@automovie/interface";
  * barrier turns about one hinge from 0 degrees at 0 s to `angle` at 2 s, and stays
  * there until `end`.
  */
-export const createBarrierStaging: (options?: { readonly angle?: number; readonly end?: number }) => IAutoMovieStaging = shared;
+export const createBarrierStaging: (options?: { readonly angle?: number; readonly end?: number }) => IAutoMovieStaging = testInputs.createBarrierStaging;

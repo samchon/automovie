@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTableTennisTable } from "../../models/sport/court/AutoMovieArchetypeTableTennisTable";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { squareNet } from "../contact-surfaces/squareNet";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -43,15 +43,15 @@ export function declareTableTennisTablePart(
   const colors = { ...RACQUET_COLORS.tableTennisTable, ...input.colors };
   const dress = (piece: string) => dressOf(RACQUET_DRESSES.tableTennisTable, piece);
 
-  const halfW: Measure = M.times(0.5, width);
-  const halfL: Measure = M.times(0.5, length);
-  const outer: Measure = M.plus(halfW, overhang);
-  const reach: Measure = M.less(outer, M.times(2, post));
-  const hem: Measure = M.less(net, netBand);
-  const underside: Measure = M.less(height, top);
-  const clampLen: Measure = M.less(M.plus(clamp, overhang), M.times(2, post));
-  const postBottomY: Measure = M.less(underside, clampThickness);
-  const postLen: Measure = M.less(M.plus(height, net), postBottomY);
+  const halfW: Measure = MEASURE.times(0.5, width);
+  const halfL: Measure = MEASURE.times(0.5, length);
+  const outer: Measure = MEASURE.plus(halfW, overhang);
+  const reach: Measure = MEASURE.less(outer, MEASURE.times(2, post));
+  const hem: Measure = MEASURE.less(net, netBand);
+  const underside: Measure = MEASURE.less(height, top);
+  const clampLen: Measure = MEASURE.less(MEASURE.plus(clamp, overhang), MEASURE.times(2, post));
+  const postBottomY: Measure = MEASURE.less(underside, clampThickness);
+  const postLen: Measure = MEASURE.less(MEASURE.plus(height, net), postBottomY);
 
   const solids: Record<string, IStandingBodies.Solid> = {
     top: {
@@ -59,7 +59,7 @@ export function declareTableTennisTablePart(
       color: colors.top,
       weight: { type: "allocated" },
       shape: { type: "box", width, height: top, depth: length },
-      at: [0, M.less(height, M.times(0.5, top)), 0],
+      at: [0, MEASURE.less(height, MEASURE.times(0.5, top)), 0],
       drawing: dress("top"),
     },
     net: {
@@ -67,8 +67,8 @@ export function declareTableTennisTablePart(
       color: colors.net,
       opacity: 0,
       weight: { type: "allocated", density: netDensity },
-      shape: { type: "box", width: M.times(2, reach), height: hem, depth: netThickness },
-      at: [0, M.plus(height, M.times(0.5, hem)), 0],
+      shape: { type: "box", width: MEASURE.times(2, reach), height: hem, depth: netThickness },
+      at: [0, MEASURE.plus(height, MEASURE.times(0.5, hem)), 0],
     },
     netMesh: {
       material: "fabric",
@@ -76,10 +76,10 @@ export function declareTableTennisTablePart(
       weight: { type: "drawing" },
       shape: squareNet<string>({
         corners: [
-          { x: M.times(-1, reach), y: 0 },
+          { x: MEASURE.times(-1, reach), y: 0 },
           { x: reach, y: 0 },
           { x: reach, y: hem },
-          { x: M.times(-1, reach), y: hem },
+          { x: MEASURE.times(-1, reach), y: hem },
         ],
         pitch: netMesh,
         twine,
@@ -90,13 +90,13 @@ export function declareTableTennisTablePart(
       material: "fabric",
       color: colors.band,
       weight: { type: "allocated", density: netDensity },
-      shape: { type: "box", width: M.times(2, reach), height: netBand, depth: netThickness },
-      at: [0, M.plus(height, hem, M.times(0.5, netBand)), 0],
+      shape: { type: "box", width: MEASURE.times(2, reach), height: netBand, depth: netThickness },
+      at: [0, MEASURE.plus(height, hem, MEASURE.times(0.5, netBand)), 0],
     },
   };
 
   for (const [name, side] of [["left", 1], ["right", -1]] as const) {
-    const px: Measure = M.times(side, M.less(outer, post));
+    const px: Measure = MEASURE.times(side, MEASURE.less(outer, post));
     solids[`post-${name}`] = {
       material: "steel",
       color: colors.stand,
@@ -105,15 +105,15 @@ export function declareTableTennisTablePart(
       at: [px, postBottomY, 0],
       drawing: dress(`post-${name}`),
     };
-    const clampInnerX: Measure = M.less(halfW, clamp);
+    const clampInnerX: Measure = MEASURE.less(halfW, clamp);
     solids[`clamp-${name}`] = {
       material: "steel",
       color: colors.stand,
       weight: { type: "allocated" },
       shape: { type: "box", width: clampLen, height: clampThickness, depth: clampWidth },
       at: [
-        M.times(side, M.plus(clampInnerX, M.times(0.5, clampLen))),
-        M.less(underside, M.times(0.5, clampThickness)),
+        MEASURE.times(side, MEASURE.plus(clampInnerX, MEASURE.times(0.5, clampLen))),
+        MEASURE.less(underside, MEASURE.times(0.5, clampThickness)),
         0,
       ],
       drawing: dress(`clamp-${name}`),
@@ -132,9 +132,9 @@ export function declareTableTennisTablePart(
       weight: { type: "allocated" },
       shape: { type: "box", width: leg, height: underside, depth: leg },
       at: [
-        M.times(sx, M.less(halfW, inset)),
-        M.times(0.5, underside),
-        M.times(sz, M.less(halfL, inset)),
+        MEASURE.times(sx, MEASURE.less(halfW, inset)),
+        MEASURE.times(0.5, underside),
+        MEASURE.times(sz, MEASURE.less(halfL, inset)),
       ],
       drawing: dress(name),
     };
@@ -151,11 +151,11 @@ export function declareTableTennisTablePart(
             surface: { type: "rectangle", width, depth: length },
           },
           net: {
-            at: [0, M.plus(height, net), 0],
+            at: [0, MEASURE.plus(height, net), 0],
             surface: { type: "point" },
           },
           end: {
-            at: [0, height, M.times(-1, halfL)],
+            at: [0, height, MEASURE.times(-1, halfL)],
             surface: { type: "point" },
           },
           far: {

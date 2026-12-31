@@ -17,6 +17,7 @@ import { tautHumanShoulder } from "./tautHumanShoulder";
  */
 export function joinHumanShoulders(
   trunk: IHumanTrunk, arms: readonly joinHumanShoulders.IArm[], body: seatHumanShoulder.IBody,
+  accuracyMm?: number,
 ): { readonly trunk: shoulderHumanTrunk.IDrawn; readonly arms: readonly IHumanSkinSketch["rows"][] } {
   const apart = { trunk, arms: arms.map(({ rows }) => rows) };
   const { axillaHeight, acromialHeight } = body;
@@ -40,7 +41,7 @@ export function joinHumanShoulders(
     arms: arms.map(({ rows, joints, half, notes }, i) => {
       const skin = skins[i];
       return skin && rows.length
-        ? seatHumanShoulder(rows, skin, i && wide.right ? wide.right : wide.columns, joints, body, half!, notes)
+        ? seatHumanShoulder(rows, skin, i && wide.right ? wide.right : wide.columns, joints, body, half!, notes, accuracyMm)
         : rows;
     }),
   };

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryBinary64Operations as Binary } from "@automovie/geometry";
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 import type { IAutoMovieTrack } from "@automovie/interface";
 
 /** A normalized rotation also stays fixed when all its Bézier controls
@@ -22,7 +22,7 @@ export function constantClipTrack(track: IAutoMovieTrack): boolean {
     if (pivot < 0) return true;
     for (let j = 0; j < width; ++j) {
       if (j === pivot) continue;
-      if (Binary.binary64SumProductsSign([
+      if (AutoMovieGeometryBinary64Operations.binary64SumProductsSign([
         [values[key + j]!, values[at + pivot]!], [-values[at + j]!, values[key + pivot]!],
       ]) !== 0) return false;
     }

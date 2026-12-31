@@ -14,7 +14,7 @@ Clean or reduce an asset only when a measured defect or cost warrants it.
 3. Verify meters, right-handed axes, +Y up and +Z front. Apply only conversions the exporter missed, in one step. Place the origin at the base or, for hinged or mounted parts, the pivot.
 4. Load with Three.js's glTF loader and wrap with `AutoMovieRenderImportedModel.create` from `@automovie/render`.
 5. Register collision and measurement proxies and place contact sites on them explicitly.
-6. Drive moving parts (doors, wheels) by node path, [separating](parts.md#parts) fused parts first.
+6. Drive moving parts by node path, [separating](parts.md#parts) fused parts first.
 
 Before adopting a rigged body, check its skin follows a staged action. See [rigging](rigging.md) for new skins.
 
@@ -52,7 +52,7 @@ Use physics layers and GLB extras only as references. Declare the action's joint
 
 | What varies | Do |
 | --- | --- |
-| An installed generator parameter (such as body build) | Use that generator |
+| An installed generator parameter | Use that generator |
 | Whole or part size or placement | Transform it |
 | Rigged body proportions | Change bone lengths under [rigging](rigging.md) |
 | Smooth bulk or bend | Deform with a coarse lattice |

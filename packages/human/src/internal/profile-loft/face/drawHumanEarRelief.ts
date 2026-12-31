@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -13,7 +13,7 @@ import type { traceHumanEar } from "./traceHumanEar";
 type Ray = ReturnType<typeof traceHumanEar>;
 const CIRCLE = Array.from({ length: 20 }, (_, i) => {
   const angle = Math.PI * i / 10;
-  return [M.sin(angle), -M.cos(angle)] as const;
+  return [AutoMovieGeometryMath.sin(angle), -AutoMovieGeometryMath.cos(angle)] as const;
 });
 
 /**
@@ -24,6 +24,7 @@ const CIRCLE = Array.from({ length: 20 }, (_, i) => {
 export function drawHumanEarRelief(
   ear: IHumanEar, turns: readonly number[], traced: readonly Ray[], detail: number,
   { tail, root: attachment }: IHumanEarForm, middle: number, round: number,
+  missingFloor?: (detail: string) => void,
 ): Readonly<Record<"helix" | "helixGroove" | "conchaBack" | "earCanal", IHumanSkinSketch>> {
   const { middle: [back, up, floor], wide, helix, place } = ear;
   // The roll begins over the lobule and dives back into the attached
@@ -38,8 +39,8 @@ export function drawHumanEarRelief(
   const arc = traced.flatMap(({ edge, across: axis, root, section }, i) => {
     const turn = turns[i]!;
     if (turn < tail.turn || turn > stop) return [];
-    const free = (1 - root) * U.smoothstepBetween(tail.turn, tail.turn + tail.ease / 2, turn) *
-      U.smoothstepBetween(stop, stop - attachment.ease, turn);
+    const free = (1 - root) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(tail.turn, tail.turn + tail.ease / 2, turn) *
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(stop, stop - attachment.ease, turn);
     const radius = helix * (0.28 + 0.26 * free);
     const [x, y, z] = section[21]!;
     // At the root the edge itself can lie on the other side of the
@@ -83,12 +84,17 @@ export function drawHumanEarRelief(
     // the back shell. Lift the cutter where the free cartilage ends.
     const available = Math.max(0, Math.min(requested, room - round));
     const clearance = skin === Infinity ? 0 : Math.max(0, skin - 2 * round);
-    const exposed = free * U.smoothstepBetween(0, round, available) *
-      U.smoothstepBetween(0, round, clearance);
-    const width = helix / 2 + exposed * (available - helix / 2);
-    const depth = Math.min(width / 2, clearance / 3);
-    const top = Math.max(edge[2], section[10]![2], centre[2] + radius, trough[2]) + helix;
+    const exposed = free * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, round, available) *
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, round, clearance);
+    const depth = Math.min(available / 2, clearance / 3);
+    const crest = Math.max(edge[2], section[10]![2], centre[2] + radius, trough[2]);
+    const top = crest + helix;
     const base = top + exposed * (trough[2] - depth - top);
+    // Hold both walls inside the measured furrow until even the
+    // bottom of the cutter clears the crest. Only then widen the
+    // closing sections in air, so a fading cut cannot nick the roll.
+    const lifted = AutoMovieGeometryUnitStepOperations.smoothstepBetween(crest, top, base);
+    const width = available + lifted * (helix / 2 - available);
     const height = top + helix - base;
     // Sketch the cartilage and the cut together in millimetres.
     // Only the upper half of the cutter stretches to clear the ear.
@@ -132,7 +138,7 @@ export function drawHumanEarRelief(
   const outline: AutoMovieVector2Tuple[] = traced.map(({ rim }) => {
     const x = rim[0] - back;
     const y = rim[1] - up;
-    const reach = M.hypot(x, y);
+    const reach = AutoMovieGeometryMath.hypot(x, y);
     if (reach === 0) return [x, y];
     const wall = helix * (0.5 + 1.5 * Math.max(0, x / reach));
     const scale = 1 + wall / reach;
@@ -153,15 +159,32 @@ export function drawHumanEarRelief(
   let room = Infinity;
   // The closest point on a long chord can lie between the sampled
   // rays, especially when an authored outline moves the intertragic notch.
-  let prior = traced.at(-1)!.base;
-  for (const { base } of traced) {
-    const x = prior[0] - back, y = prior[1] - up;
-    const dx = base[0] - prior[0], dy = base[1] - prior[1];
+  const limit = (from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple): number => {
+    const x = from[0] - back, y = from[1] - up;
+    const dx = to[0] - from[0], dy = to[1] - from[1];
     const square = dx * dx + dy * dy;
-    const t = square > 0 ? M.clamp(-(x * dx + y * dy) / square, 0, 1) : 0;
-    room = Math.min(room, M.hypot(x + t * dx, y + t * dy));
-    prior = base;
+    const t = square > 0 ? AutoMovieGeometryMath.clamp(-(x * dx + y * dy) / square, 0, 1) : 0;
+    room = Math.min(room, AutoMovieGeometryMath.hypot(x + t * dx, y + t * dy));
+    // Distance alone is positive even when an edit moves the whole
+    // floor past the centre. Count directed crossings of its rear ray.
+    const across = x * dy - y * dx;
+    if (y <= 0 && to[1] > up && across > 0) return 1;
+    if (y > 0 && to[1] <= up && across < 0) return -1;
+    return 0;
+  };
+  // The crus displaces the foot and the fillet can turn back inside
+  // its original outline. The last retained floor course must enclose
+  // the bore as well as the unrounded wall.
+  let prior: Ray = traced.at(-1)!;
+  let footTurns = 0;
+  let floorTurns = 0;
+  for (const ray of traced) {
+    footTurns += limit(prior.base, ray.base);
+    floorTurns += limit(prior.section[7]!, ray.section[7]!);
+    prior = ray;
   }
+  if (footTurns !== 1 || floorTurns !== 1 || !(room > 0))
+    missingFloor?.(`The foot and rounded floor wind ${footTurns} and ${floorTurns} times about the canal centre, with ${room} mm to the nearest chord.`);
   const radius = Math.min(0.1 * wide, 0.45 * room);
   const x = back - 0.42 * radius;
   const y = up - 0.6 * radius;
@@ -169,20 +192,24 @@ export function drawHumanEarRelief(
   // forward. Keep the deep pole within the conchal backing.
   const canal = (depth: number, [across, rise]: AutoMovieVector2Tuple) => place([
     x + radius * depth + across, y + rise,
-    floor + depth * wide + (middle - floor) * U.smoothstepBetween(-0.22, 0, depth),
+    floor + depth * wide + (middle - floor) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(-0.22, 0, depth),
   ]);
-  const bore: AutoMovieVector2Tuple[] = CIRCLE.map(([a, b]) => [0.82 * radius * a, radius * b]);
+  const minor: number = 0.82 * radius;
+  const bore: AutoMovieVector2Tuple[] = CIRCLE.map(([a, b]) => [minor * a, radius * b]);
+  const courses = [
+    [-0.21, 0.4], [-0.18, 0.75], [-0.1, 0.91], [0, 1], [0.13, 1.03], [0.34, 1],
+  ] as const;
   return {
     helix: roll,
     helixGroove,
     conchaBack,
     earCanal: {
-      detail: detail / 2,
+      // Keep two cells across the last regular section before the
+      // deep pole, even when the fitted wall constrains the radius.
+      detail: minor > 0 ? Math.min(detail / 2, minor * courses[0][1]) : detail / 2,
       start: canal(-0.22, [0, 0]),
       end: canal(0.48, [0, 0]),
-      rows: ([
-        [-0.21, 0.4], [-0.18, 0.75], [-0.1, 0.91], [0, 1], [0.13, 1.03], [0.34, 1],
-      ] as const).map(([depth, scale]) => bore.map(([a, b]) => canal(depth, [scale * a, scale * b]))),
+      rows: courses.map(([depth, scale]) => bore.map(([a, b]) => canal(depth, [scale * a, scale * b]))),
     },
   };
 }

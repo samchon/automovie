@@ -7,6 +7,7 @@ import { drawnForm } from "../model-form/drawnForm";
 import { modelForms } from "../model-form/modelForms";
 import { identity } from "../rigid-transforms/transform/identity";
 import { oneSidedArea } from "./oneSidedArea";
+import { prepareScatterElement } from "./prepareScatterElement";
 import { scatteredForm } from "./scatteredForm";
 
 const soil = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
@@ -26,6 +27,26 @@ function scatter(shape: IAutoMovieModelShape, rule: IAutoMovieModelShapePattern.
 }
 
 const petal: IAutoMovieModelShape = { type: "sheet", outline: [{ x: -0.1, y: 0 }, { x: 0.1, y: 0 }, { x: 0, y: 0.5 }] };
+
+test("a bent and shaded element shares its rest corners across varied copies", () => {
+  const source = forms(petal);
+  const prepared = prepareScatterElement(source);
+  const corners = prepared.corners;
+  assert.equal(prepared.height, 0.5);
+  const place: IAutoMovieModelShapePattern.IRosette = {
+    type: "rosette", at: { part: null }, count: 4, divergence: 90,
+    radius: { inner: 1, outer: 1 }, pitch: { inner: 30, outer: 30 },
+  };
+  const rule: IAutoMovieModelShapePattern.IScatter = {
+    type: "scatter", seed: 3, place, vary: { bend: 40, tone: 0.5 }, shade: { cell: 1 },
+  };
+  for (const id of ["first", "next", "first"]) {
+    const kept = scatteredForm(id, rule, source, () => assert.fail("Local axis"), identity, undefined, () => prepared);
+    assert.equal(kept.geometry.type, "mesh");
+    assert.deepEqual(kept.geometry.mesh, scatter(petal, rule, id));
+    assert.equal(prepared.corners, corners);
+  }
+});
 
 test("a horizontal triangle keeps its normals and refuses a bend without height", () => {
   const triangle = drawnForm({

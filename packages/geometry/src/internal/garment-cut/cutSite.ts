@@ -12,7 +12,7 @@ import { cutCoordinates } from "./cutCoordinates";
 import { cutEdges } from "./cutEdges";
 import { cutLength } from "./cutLength";
 import { cutLine } from "./cutLine";
-import { cutStation } from "./cutStation";
+import { prepareCutStation } from "./prepareCutStation";
 
 /** Draw a site's line on its final panel, with its cloth to the left as in a stitch loop. */
 export function cutSite(
@@ -120,10 +120,7 @@ export function cutSite(
       passed += cutLength([edge.points[i - 1]!, edge.points[i]!]);
       if (passed > start && passed < end) inner.push(edge.points[i]!);
     }
-    return [
-      cutStation(edge.points, start),
-      ...inner,
-      cutStation(edge.points, end),
-    ];
+    const along: (distance: number) => IAutoMovieVector2 = prepareCutStation(edge.points);
+    return [along(start), ...inner, along(end)];
   }
 }

@@ -8,7 +8,8 @@ import type { IEnvironmentState } from "./IEnvironmentState";
 export function canShareChildLayout(input: IEnvironmentInput, state: IEnvironmentState): boolean {
   if (input.source.couplings?.length ||
     input.source.lightSets?.length || state.props.length || state.grounds.length ||
-    state.sweeps.leaves.length) return false;
+    state.sweeps.leaves.length || state.mechanism.joints.length || state.mechanism.laws.length ||
+    state.mechanism.slides.length || state.mechanism.ways.length) return false;
   return input.source.entries.every(({ content }) => {
     if (content.type === "object")
       return !content.space && !content.grounds?.length && !content.ways?.length;

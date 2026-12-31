@@ -28,7 +28,7 @@ import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { archeryTarget } from "./archeryTarget";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { companyCase } from "./companyCase";
 import { graspOf } from "./graspOf";
@@ -72,7 +72,7 @@ function takesArrow(): IStagedCase {
         free: { end: point, target: facing(shifted(slot, { y: TUBE + 0.03 })), arrives: 0.5, stance: UNSTATED },
         carry: propAct.comes(onPart("arrow", "nock"), bodyWish.aimed("a", { x: -0.1, y: 1.15, z: 0.35 }, TO_ARCHER), 0.7, propAct.nearly(15)),
       }),
-      seen.past(point, onPart("quiver", "mount"), AXES.up, "draws/drawn", { least: 0.02 }), seen.apart(onPart("arrow", "nock"), "rightPalm", "draws/end", { most: 0.14 }), seen.apart(GRIP, "leftPalm", "draws/end", { most: 0.03 }),
+      bodySeen.past(point, onPart("quiver", "mount"), AXES.up, "draws/drawn", { least: 0.02 }), bodySeen.apart(onPart("arrow", "nock"), "rightPalm", "draws/end", { most: 0.14 }), bodySeen.apart(GRIP, "leftPalm", "draws/end", { most: 0.03 }),
     ],
   });
 }
@@ -81,7 +81,7 @@ function takesArrow(): IStagedCase {
 function nocked(): IStagedCase {
   return companyCase("archery-nock", {
     seconds: 2.4, persons: ARCHER, things: equipment,
-    does: () => [...keepsBow(null), jointKept("bow", "string", 0), ...nocks(null), propAct.shapes("right opens", at("nocks/contact"), "right", FINGERS.eased, at("nocks/leaves"), null), seen.apart(onPart("arrow", "nock"), STRING, "nocks/end", { most: 0.005 })],
+    does: () => [...keepsBow(null), jointKept("bow", "string", 0), ...nocks(null), propAct.shapes("right opens", at("nocks/contact"), "right", FINGERS.eased, at("nocks/leaves"), null), bodySeen.apart(onPart("arrow", "nock"), STRING, "nocks/end", { most: 0.005 })],
   });
 }
 
@@ -109,8 +109,8 @@ function loosed(): IStagedCase {
       }),
       jointKept("bow", "string", 0, { from: left }), metBy(["arrow"], ["target"], { type: "stick" }),
       propAct.shapes("right holds", STAGE_START, "right", FINGERS.pinched, 0.2, at("looses/break")), propAct.shapes("right opens", at("looses/break"), "right", FINGERS.eased, 0.08, null),
-      ...fullDraw("rightJaw", 0.5), { ...after("soon", left, 0.15), location: here() }, seen.moved(onPart("arrow", "nock"), "looses/launch", "soon", { least: 5.5 }, AXES.ahead),
-      seen.moved(PADS, "looses/launch", "looses/end", { most: limbs.metre(-0.04) }, AXES.ahead), seen.apart(GRIP, "leftPalm", "looses/end", { most: 0.03 }),
+      ...fullDraw("rightJaw", 0.5), { ...after("soon", left, 0.15), location: here() }, bodySeen.moved(onPart("arrow", "nock"), "looses/launch", "soon", { least: 5.5 }, AXES.ahead),
+      bodySeen.moved(PADS, "looses/launch", "looses/end", { most: limbs.metre(-0.04) }, AXES.ahead), bodySeen.apart(GRIP, "leftPalm", "looses/end", { most: 0.03 }),
     ],
   });
 }
@@ -170,8 +170,8 @@ function onArrow(hold: IAutoMovieMotionJoin["hold"] = gripOf.FIRM): IAutoMovieMo
 function fullDraw(anchor: string, metres: number): readonly IAutoMovieStagingStatement[] {
   const when = "draws/drawn";
   return [
-    seen.apart(PADS, STRING, when, { most: 0.005 }), seen.apart(PADS, anchor, when, { most: 0.06 }), seen.past(GRIP, STRING, AXES.ahead, when, { least: metres }),
-    seen.past(GRIP, STRING, AXES.up, when, { least: -0.03, most: 0.03 }), seen.past(GRIP, STRING, AXES.left, when, { least: -0.03, most: 0.03 }),
+    bodySeen.apart(PADS, STRING, when, { most: 0.005 }), bodySeen.apart(PADS, anchor, when, { most: 0.06 }), bodySeen.past(GRIP, STRING, AXES.ahead, when, { least: metres }),
+    bodySeen.past(GRIP, STRING, AXES.up, when, { least: -0.03, most: 0.03 }), bodySeen.past(GRIP, STRING, AXES.left, when, { least: -0.03, most: 0.03 }),
   ];
 }
 

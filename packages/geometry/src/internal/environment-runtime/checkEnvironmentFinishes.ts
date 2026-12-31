@@ -34,7 +34,7 @@ export function checkEnvironmentFinishes(
     if (!finish) return;
     if (
       finish.metallic !== undefined &&
-      !(finish.metallic >= 0 && finish.metallic <= 1)
+      (finish.metallic < 0 || finish.metallic > 1)
     ) {
       findings.push(
         familyFinding(
@@ -49,7 +49,7 @@ export function checkEnvironmentFinishes(
     }
     if (
       finish.roughness !== undefined &&
-      !(finish.roughness >= 0 && finish.roughness <= 1)
+      (finish.roughness < 0 || finish.roughness > 1)
     ) {
       findings.push(
         familyFinding(
@@ -68,7 +68,7 @@ export function checkEnvironmentFinishes(
       finish.material.appearance !== undefined
     ) {
       const { metallic, roughness } = finish.material.appearance;
-      if (metallic !== undefined && !(metallic >= 0 && metallic <= 1)) {
+      if (metallic !== undefined && (metallic < 0 || metallic > 1)) {
         findings.push(
           familyFinding(
             "environment.finish",
@@ -80,7 +80,7 @@ export function checkEnvironmentFinishes(
           ),
         );
       }
-      if (roughness !== undefined && !(roughness >= 0 && roughness <= 1)) {
+      if (roughness !== undefined && (roughness < 0 || roughness > 1)) {
         findings.push(
           familyFinding(
             "environment.finish",

@@ -31,7 +31,7 @@ export function sampleLoftCharts(
     const station: number = charts[k]!;
     const raw = charts[k + 1]!;
     const turn = raw === 1 ? 0 : raw;
-    if (!(station >= (tips ? -1 : 0) && station <= n && turn >= 0 && turn <= 1))
+    if (station < (tips ? -1 : 0) || station > n || turn < 0 || turn > 1)
       throw new RangeError("The station or turn lies outside the loft.");
     if (tips && (station === -1 || station === n)) {
       positions.set(tips[station === -1 ? 0 : 1], 3 * (k / 2));

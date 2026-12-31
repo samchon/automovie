@@ -1,12 +1,12 @@
-import type { IAutoMovieRecoveryMetaball as Artifact } from "../contracts";
+import type { IAutoMovieRecoveryMetaball } from "../contracts";
 
 import { metaballTriples } from "./metaballTriples";
 
 /** Assign fresh triangle ordinals after each edit or resolution change, in the given unit. */
 export function registerMetaballMesh(
-  part: Artifact.ISurface,
+  part: IAutoMovieRecoveryMetaball.ISurface,
   metresPerUnit: number,
-): Artifact.IComponent {
+): IAutoMovieRecoveryMetaball.IComponent {
   if (!part.mesh?.indices?.length)
     throw new RangeError("No indexed surface for " + part.id);
   return {

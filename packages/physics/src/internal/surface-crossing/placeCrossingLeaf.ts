@@ -33,7 +33,8 @@ export function placeCrossingLeaf(
   const b5: number = box[5]!;
   if (leaf === null)
     return insertDynamicAabbLeaf(tree, b0, b1, b2, b3, b4, b5, part);
-  const tight = tree.tight ??= { minX: 0, minY: 0, minZ: 0, maxX: 0, maxY: 0, maxZ: 0 };
+  tree.tight ??= { minX: 0, minY: 0, minZ: 0, maxX: 0, maxY: 0, maxZ: 0 };
+  const tight = tree.tight;
   tight.minX = b0;
   tight.minY = b1;
   tight.minZ = b2;

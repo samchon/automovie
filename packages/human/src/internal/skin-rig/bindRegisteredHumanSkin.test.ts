@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 
 import { vclose } from "@automovie/config";
 import {
-  AutoMovieGeometryModelValidationOperations as Validation,
+  AutoMovieGeometryModelValidationOperations,
   AutoMovieGeometryPlainContentOperations,
-  AutoMovieGeometryRigidTransform as R,
+  AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -22,7 +22,7 @@ import type {
 } from "@automovie/interface";
 import { beforeAll, describe, test } from "vitest";
 
-import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { humanBindFindings } from "../model/humanBindFindings";
 import { humanSkinIdentity } from "../model/humanSkinIdentity";
 import { prepareHumanSkinSurface } from "../model/prepareHumanSkinSurface";
@@ -92,16 +92,16 @@ test("a rotated T station carries the same point through a limb and its twist he
   const forward: IAutoMovieRigidTransform = {
     position: origin, rotation: { x: -0.5, y: 0.5, z: -0.5, w: 0.5 },
   };
-  const arm: IAutoMovieVector3 = R.preparePoint(entries[0]!.inverseBind)(point);
-  const helper: IAutoMovieVector3 = R.preparePoint(entries[1]!.inverseBind)(point);
+  const arm: IAutoMovieVector3 = AutoMovieGeometryRigidTransform.preparePoint(entries[0]!.inverseBind)(point);
+  const helper: IAutoMovieVector3 = AutoMovieGeometryRigidTransform.preparePoint(entries[1]!.inverseBind)(point);
   // Double precision quaternion round trips on metre-scale coordinates.
-  assert.ok(vclose(R.preparePoint(forward)(arm), point, 1e-12));
+  assert.ok(vclose(AutoMovieGeometryRigidTransform.preparePoint(forward)(arm), point, 1e-12));
   const target: IAutoMovieVector3 = { x: 6.75, y: 8.125, z: 9.5 };
-  assert.ok(vclose(R.preparePoint({ position: rest.translation, rotation: rest.rotation })(arm), target, 1e-12));
+  assert.ok(vclose(AutoMovieGeometryRigidTransform.preparePoint({ position: rest.translation, rotation: rest.rotation })(arm), target, 1e-12));
   const helperT: IAutoMovieRigidTransform = {
     position: { x: 7, y: 8, z: 9.5 }, rotation: { x: 0.5, y: -0.5, z: 0.5, w: 0.5 },
   };
-  assert.ok(vclose(R.preparePoint(helperT)(helper), target, 1e-12));
+  assert.ok(vclose(AutoMovieGeometryRigidTransform.preparePoint(helperT)(helper), target, 1e-12));
   assert.throws(() => registeredHumanSkinRig(skeleton, [], "arm"), /leftUpperArm/u);
 });
 
@@ -126,7 +126,7 @@ test("each toe is a pivot of its own beside the bone that moves them all", (): v
     // The way passes the joints of the toe and ends at its measured tip, which is no joint.
     assert.equal(path.length, bone.includes("Hallux") ? 3 : 4);
     assert.deepEqual(stations[at + path.length - 1]!.joints, []);
-    const local: IAutoMovieVector3 = R.preparePoint(rig.bindings.get(bone)!.inverseBind)(path[0]!);
+    const local: IAutoMovieVector3 = AutoMovieGeometryRigidTransform.preparePoint(rig.bindings.get(bone)!.inverseBind)(path[0]!);
     assert.ok(vclose(local, { x: 0, y: 0, z: 0 }, 1e-12));
   }
 });
@@ -381,7 +381,7 @@ test("Restore the six binding checks lost during neutral surface setup", (): voi
 
 // Her sides are no reflections of each other, so both halves of her skin are drawn and meet in the middle.
 describe("a registered woman with unequal sides, with material coordinates and no self-contact", () => {
-  const counts: Skin.ISubStageProfile[] = [];
+  const counts: AutoMovieHumanPreparedSkin.ISubStageProfile[] = [];
   const drawings: Parameters<typeof drawHumanArms>[0][] = [];
   const survey: IAutoMovieModelProducts.ISkinPreparation = createRegisteredHumanSurvey(HUMAN_TEST_PEOPLE.unequalWoman);
   let identity: string;
@@ -420,8 +420,8 @@ describe("a registered woman with unequal sides, with material coordinates and n
   }, 120_000);
 
   beforeAll((): void => {
-    bytes = Skin.encode(bound.prepared, identity, HUMAN_SKIN_ARCHIVE_LIMIT);
-    restored = Skin.decode(bytes, identity, bytes.length);
+    bytes = AutoMovieHumanPreparedSkin.encode(bound.prepared, identity, HUMAN_SKIN_ARCHIVE_LIMIT);
+    restored = AutoMovieHumanPreparedSkin.decode(bytes, identity, bytes.length);
   }, 120_000);
 
   test("the surface takes both shoulders from the native bind at the declared accuracy", (): void => {
@@ -473,7 +473,7 @@ describe("a registered woman with unequal sides, with material coordinates and n
   });
 
   test("the skin and its rig make a valid model, whose edges have two triangles each", (): void => {
-    const report: ReturnType<typeof Validation.validateModel> = Validation.validateModel({ model: bound.prepared.model });
+    const report: ReturnType<typeof AutoMovieGeometryModelValidationOperations.validateModel> = AutoMovieGeometryModelValidationOperations.validateModel({ model: bound.prepared.model });
     assert.deepEqual(report.success ? [] : report.errors.map(({ path, reason }) => `${path}: ${reason}`), []);
   });
 
@@ -488,7 +488,7 @@ describe("a registered woman with unequal sides, with material coordinates and n
     assertSameData(restored.mouthMeshes, prepared.mouthMeshes, "mouthMeshes");
     assert.deepEqual(restored.constructionDiagnostics, prepared.constructionDiagnostics);
     assert.deepEqual(restored.pieceDiagnostics, prepared.pieceDiagnostics);
-    assertSameData(Skin.encode(restored, identity, bytes.length), bytes, "archive");
+    assertSameData(AutoMovieHumanPreparedSkin.encode(restored, identity, bytes.length), bytes, "archive");
     const registered: IAutoMovieMeshSkin = skin.bodyMesh.skin!;
     const drawing: IAutoMovieMeshSkin = restored.bodyMesh.skin!;
     assert.deepEqual(skin.meshes[0]!.corrections, restored.bodyMesh.targets!.map(({ name }) => name));
@@ -554,8 +554,8 @@ describe("a registered woman with unequal sides, with material coordinates and n
 
   test("appearance changes consume the bound surface and restore its colour without another binding", (): void => {
     const before: number = counts.length;
-    const apply = (prepared: IAutoMovieHumanPreparedSkin, melanin: number): Skin.IDressedModel =>
-      Skin.dress(prepared, {
+    const apply = (prepared: IAutoMovieHumanPreparedSkin, melanin: number): AutoMovieHumanPreparedSkin.IDressedModel =>
+      AutoMovieHumanPreparedSkin.dress(prepared, {
         pigmentation: { melanin, eumelaninShare: 0.7, haemoglobin: 0.02, iris: "green" },
       }, 256);
     const first = apply(bound.prepared, 0.1);

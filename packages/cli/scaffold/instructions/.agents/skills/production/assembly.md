@@ -24,17 +24,17 @@ Leave the production untouched during rendering. Finish edits before resuming wi
 
 Declare all required contacts in staging and require a passing [motion audit](checks.md#motion-audit) before rendering. Never count undeclared contacts as audited. Include these contacts.
 
-- each support contact of a performer or vehicle (foot, hoof, wheel, seat)
+- each support contact of a performer or vehicle
 - each attachment between an object and its carrier
 - each prop handover, with both holders
 
 For each tracked placement, including tracks spanning a cut, return `continuity` checks from `AutoMovieRenderInspection.selectPlacedChecks` in the film's `inspectionChecks`, each with `required: true`. Set displacement and rotation limits separately from required placement.
 
-For continuous steps within a shot, set `maxSpeed` in metres per shot-local second to constrain displacement and `maxAngularSpeed` in radians per shot-local second to constrain rotation. Omit a limit only if that motion is unrestricted. For extra allowance per step, set both `tolerance.distance` in metres and `tolerance.angle` in radians. Use zero for an unused allowance. Never rely on these checks across cuts or declared breaks.
+For continuous steps within a shot, set `maxSpeed` in meters per shot-local second to constrain displacement and `maxAngularSpeed` in radians per shot-local second to constrain rotation. Omit a limit only if that motion is unrestricted. For extra allowance per step, set both `tolerance.distance` in meters and `tolerance.angle` in radians. Use zero for an unused allowance. Never rely on these checks across cuts or declared breaks.
 
 For a required match across a hard cut, set `IAutoMovieSequenceShot.continuity` on the incoming play. Use consecutive plays of the same scene with the same rig and no intervening transition. Preserve intentional breaks. For each check, name the staged body in `node`, choose the `component` and set the maximum change in `tolerance`.
 
-- For `translation` use metres. For `rotation` use radians. Specify `link` to check one link or omit it to check all links.
+- For `translation` use meters. For `rotation` use radians. Specify `link` to check one link or omit it to check all links.
 - For `weights`, omit `link`. Set one tolerance for the greatest change across all the body's channels, each measured in its own units. Never repeat the check to select individual channels.
 
 ### Black, still and silent stretches
@@ -43,7 +43,7 @@ Check each stretch flagged in `render-report.json`'s `findings` against the deco
 
 ### Other deliveries
 
-Declare alternate outputs (web size, silent cut, editing intermediate) under `automovie.deliveries` in `package.json` with `base` (`film` or `layer`) and overrides. Render with `--delivery <name>`.
+Declare alternate outputs under `automovie.deliveries` in `package.json` with `base` (`film` or `layer`) and overrides. Render with `--delivery <name>`.
 
 - Set `audio` to `film` or `none` (`layer` accepts only `none`).
 - Use a shipped `format` (`h264`, `hevc-pq`, `prores-hq`, `av1`) or `IAutoMovieDeliveryFormat`. Omit `format` on `layer`.

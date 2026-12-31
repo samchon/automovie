@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
@@ -39,7 +39,7 @@ function toeAt(left: number, root: number): IHumanLimbTube {
   return {
     reach: { from: 0, root: 0, to: 3, depth: 0 }, girdle: RADIUS,
     frame: (place) => ({ origin: [left, 0, root + LENGTH * place], side: [1, 0, 0], front: [0, 1, 0], along: [0, 0, 1] }),
-    bearing: ([x, y]: AutoMovieVector3Tuple): ReturnType<IHumanLimbTube["bearing"]> => ({ direction: AutoMovieGeometryMath.atan2(y, x - left) * 180 / Math.PI, out: V.unit([x - left, y, 0]) ?? [1, 0, 0] }),
+    bearing: ([x, y]: AutoMovieVector3Tuple): ReturnType<IHumanLimbTube["bearing"]> => ({ direction: AutoMovieGeometryMath.atan2(y, x - left) * 180 / Math.PI, out: AutoMovieGeometrySolidVector.unit([x - left, y, 0]) ?? [1, 0, 0] }),
     at: (place, direction) => {
       const turn: number = direction * Math.PI / 180;
       return [left + RADIUS * AutoMovieGeometryMath.cos(turn), RADIUS * AutoMovieGeometryMath.sin(turn), root + LENGTH * place];
@@ -240,7 +240,7 @@ test("the back and the sole of a toe keep their skin", (): void => {
   const plain: IHumanLimbTube = toeAt(0, 0);
   const [toe] = partHumanToes([plain, toeAt(2 * RADIUS, 0)]);
   for (const place of [WEB, FREE]) for (const direction of [90, 180, 270])
-    assert.ok(V.norm(V.sub(toe!.at(place, direction), plain.at(place, direction))) < 1e-3);
+    assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(toe!.at(place, direction), plain.at(place, direction))) < 1e-3);
 });
 
 test("a toe alone keeps its skin", (): void => {

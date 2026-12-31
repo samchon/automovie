@@ -1,4 +1,4 @@
-import { createBarLink as shared } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieRigLink, IAutoMovieVector3 } from "@automovie/interface";
 
 import { turnBy } from "./turnBy";
@@ -22,5 +22,5 @@ export function createBarLink(props: {
   /** Radius of gyration about the centre, share of the bar. */
   readonly gyration: number;
 }): IAutoMovieRigLink {
-  return shared(turnBy, props);
+  return testInputs.createBarLink(turnBy, props);
 }

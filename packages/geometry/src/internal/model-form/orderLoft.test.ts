@@ -4,7 +4,8 @@ import { test } from "vitest";
 
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 import { modelDrawingMesh } from "./modelDrawingMesh";
-import { orderDrawingLoop, orderLoft } from "./orderLoft";
+import { orderDrawingLoop } from "./orderDrawingLoop";
+import { orderLoft } from "./orderLoft";
 
 // The first tied key survives even when a disabled key precedes it.
 const order = {

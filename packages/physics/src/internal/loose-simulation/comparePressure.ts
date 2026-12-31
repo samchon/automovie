@@ -1,4 +1,4 @@
-import { AutoMovieGeometryBinary64Operations as Binary } from "@automovie/geometry";
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 
 /** Compare loads per unit area without rounding either quotient at a knot. */
 export function comparePressure(
@@ -11,5 +11,5 @@ export function comparePressure(
   const left = a * areaB;
   const right = b * areaA;
   if (left !== right) return left - right;
-  return Binary.binary64SumProductsSign([[a, areaB], [-b, areaA]])!;
+  return AutoMovieGeometryBinary64Operations.binary64SumProductsSign([[a, areaB], [-b, areaA]])!;
 }

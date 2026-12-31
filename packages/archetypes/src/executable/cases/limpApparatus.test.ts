@@ -22,7 +22,7 @@ import { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMovieAr
 import { AutoMovieArchetypeLariat } from "../../models/sport/equipment/AutoMovieArchetypeLariat";
 import { GYM_INPUTS } from "./internal/GYM_INPUTS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 
 /** Authored values: no rope was measured. */
 const MATTER: IAutoMovieModelLine.IMatter = {
@@ -37,8 +37,8 @@ const CLOTH = {
 
 /** The sites that hold each limp part of a model. */
 function held(declaration: IAutoMovieModelDeclaration): Record<string, readonly string[]> {
-  const publication = requireArchetypeFixture(compiler.model.compile(declaration));
-  const yields = requireArchetypeFixture(compiler.model.product(publication, { type: "yields" }));
+  const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(declaration));
+  const yields = requireArchetypeFixture(archetypeFamilyCompiler.model.product(publication, { type: "yields" }));
   return Object.fromEntries(
     Object.entries(yields).map(([part, give]) => [part, "held" in give ? give.held : []]),
   );
@@ -96,8 +96,8 @@ test("a band pulls back with its measured force at twice its length", (): void =
   const { loop, tube } = GYM_INPUTS.resistanceBand;
   /** Newtons with which each free end draws back, by how far it is drawn. */
   const pulls = (declaration: IAutoMovieModelDeclaration, drawn: number): Record<string, number> => {
-    const publication = requireArchetypeFixture(compiler.model.compile(declaration));
-    const rig = requireArchetypeFixture(compiler.model.product(publication, { type: "statedRig" }));
+    const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(declaration));
+    const rig = requireArchetypeFixture(archetypeFamilyCompiler.model.product(publication, { type: "statedRig" }));
     return Object.fromEntries((rig?.coordinates ?? []).map(
       ({ coordinate, stiffness }) => [coordinate.of, stiffness! * drawn],
     ));
@@ -150,7 +150,7 @@ test("a trampoline uses the requested number of springs on each hem", () => {
   const bed = prepareArchetype(AutoMovieArchetypeTrampoline.create({
     ...GYM_INPUTS.trampoline, springs,
   }, 1));
-  const lines = requireArchetypeFixture(compiler.model.product(bed.publication, { type: "lines" }));
+  const lines = requireArchetypeFixture(archetypeFamilyCompiler.model.product(bed.publication, { type: "lines" }));
   assert.equal(lines.length, 16);
   for (const [edge, count] of [["left", 5], ["right", 5], ["front", 3], ["back", 3]] as const) {
     for (let i = 1; i <= count; ++i) {
@@ -184,13 +184,13 @@ test("a measured squeeze follows only the pad or the suspended bag", () => {
     greatest: 0.02, source: "Authored for this test.",
   } as const;
   const bench = prepareArchetype(AutoMovieArchetypeBench.create({ ...GYM_INPUTS.bench, squeeze }, 1));
-  assert.deepEqual(requireArchetypeFixture(compiler.model.product(bench.publication, { type: "yields" })), {
+  assert.deepEqual(requireArchetypeFixture(archetypeFamilyCompiler.model.product(bench.publication, { type: "yields" })), {
     pad: squeeze,
   });
   const bag = prepareArchetype(AutoMovieArchetypeHeavyBag.create({
     ...GYM_INPUTS.heavyBag, squeeze, chain: { strands: 3, length: 0.5, diameter: 0.01, mass: 2.4 },
   }, 1));
-  assert.deepEqual(requireArchetypeFixture(compiler.model.product(bag.publication, { type: "yields" })), {
+  assert.deepEqual(requireArchetypeFixture(archetypeFamilyCompiler.model.product(bag.publication, { type: "yields" })), {
     bag: squeeze,
   });
   assertNear(bag.model.properties!.mass, 45, "bag including its three chains");
@@ -211,7 +211,7 @@ test("parallel bars publish the rail's impact sound and keep the hand spacing", 
   for (const rail of ["wood", "metal"] as const) {
     const input = GYM_INPUTS.parallel.parallelBars;
     const bars = prepareArchetype(AutoMovieArchetypeParallelBars.create({ ...input, rail }, 1));
-    assert.equal(requireArchetypeFixture(compiler.model.product(bars.publication, { type: "acoustic" })), rail);
+    assert.equal(requireArchetypeFixture(archetypeFamilyCompiler.model.product(bars.publication, { type: "acoustic" })), rail);
     assertNear(Math.abs(bars.site("leftGrip").x - bars.site("rightGrip").x), input.spacing, "grip spacing");
   }
 });
@@ -222,14 +222,14 @@ test("a supplied ball form carries its own impact and rolling response", () => {
     restitution: 0.7, rolling: 0.008,
   }));
   assertNear(ball.affordance("grip").aperture!, 0.21, "grip across the sphere");
-  assert.equal(requireArchetypeFixture(compiler.model.product(ball.publication, { type: "restitution" })), 0.7);
-  const contact = requireArchetypeFixture(compiler.model.product(ball.publication, { type: "outcome" }));
+  assert.equal(requireArchetypeFixture(archetypeFamilyCompiler.model.product(ball.publication, { type: "restitution" })), 0.7);
+  const contact = requireArchetypeFixture(archetypeFamilyCompiler.model.product(ball.publication, { type: "outcome" }));
   assert.equal(contact?.rolling, 0.008);
 });
 
 test("Springboard reports the original springs count before expanding its members", () => {
   for (const springs of [0, 2.5, 0x1_0000_0000]) {
-    const result = compiler.model.compile(
+    const result = archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeSpringboard.create({ ...GYM_INPUTS.springboard, springs }, 1),
     );
     assert.ok(!result.success);
@@ -240,7 +240,7 @@ test("Springboard reports the original springs count before expanding its member
 
 test("Trampoline reports the original sideSprings count before expanding its members", () => {
   for (const sideSprings of [0, 2.5, 0x1_0000_0000]) {
-    const result = compiler.model.compile(
+    const result = archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeTrampoline.create({ ...GYM_INPUTS.trampoline, springs: { side: sideSprings, end: 3 } }, 1),
     );
     assert.ok(!result.success);

@@ -1,8 +1,9 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
-import { humanSkinGenerator, type intersectHumanSkinStrip } from "../face/intersectHumanSkinStrip";
+import { humanSkinGenerator } from "../face/humanSkinGenerator";
+import type { intersectHumanSkinStrip } from "../face/intersectHumanSkinStrip";
 import type { IHumanJoinSections } from "./IHumanJoinSections";
 import { mixPoint } from "./mixPoint";
 import { readHumanJoinWall } from "./readHumanJoinWall";
@@ -28,14 +29,14 @@ export function placeHumanPinnaRim(
     const after = at(i);
     const hit = skull(before, after);
     if (hit) {
-      const distance = V.distance(hit.point, guide);
+      const distance = AutoMovieGeometrySolidVector.distance(hit.point, guide);
       if (distance <= width) return guide;
       const candidate = mixPoint(hit.point, guide, width / distance);
       const wall = readHumanJoinWall(sections, [0, candidate[1], candidate[2]], candidate);
       if (!wall || wall.part !== "head") return guide;
       // A second wall on the temple must not displace the guide
       // farther than the contact itself.
-      return V.distance(wall.point, guide) < distance ? wall.point : guide;
+      return AutoMovieGeometrySolidVector.distance(wall.point, guide) < distance ? wall.point : guide;
     }
     before = after;
   }

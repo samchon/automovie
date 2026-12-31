@@ -14,7 +14,7 @@ import { RADIO_COLORS } from "../../../internal/handheld-electronics/RADIO_COLOR
 import { RADIO_MODELS } from "../../../internal/handheld-electronics/RADIO_MODELS";
 import { createRadioArchetype } from "../../../internal/handheld-electronics/createRadioArchetype";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
 
 /**
@@ -117,14 +117,16 @@ export namespace AutoMovieArchetypeRadio {
    */
   export type Affordance =
     | "channel"
+    | "channelGrip"
     | "grip"
     | "speaker"
     | "talk"
     | "talkPush"
-    | "volume";
+    | "volume"
+    | "volumeGrip";
 
   /** A maker's radio or one of the author's own sizes. */
-  export type IParams = Detail.IOptions & (IPublishedParams | ISpecimenParams);
+  export type IParams = AutoMovieArchetypeDetail.IOptions & (IPublishedParams | ISpecimenParams);
 
   /** Optional scene ID and one CP200d battery configuration. */
   export interface IPublishedParams extends ICommonParams {

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlanarGeometry as Planar } from "@automovie/geometry";
+import { AutoMovieGeometryPlanarGeometry } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanSkinContour } from "../../garment-wearer/IHumanSkinContour";
@@ -22,7 +22,7 @@ export function findHumanNeckSection(
   const outlines = cut(center, PLANE.up);
   const levels = outlines.filter((contour) => {
     const tape = findHumanSkinTape([contour], center, PLANE);
-    return tape && Planar.placeInRing({ x: 0, y: 0 }, tape.hull) > 0;
+    return tape && AutoMovieGeometryPlanarGeometry.placeInRing({ x: 0, y: 0 }, tape.hull) > 0;
   });
   if (!levels.length) {
     const nearest = findHumanSkinTape(outlines, center, PLANE);

@@ -1,5 +1,6 @@
 import type { AutoMovieCompilerSide } from "@automovie/interface";
 
+import { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { IContactMotion } from "./IContactMotion";
 import type { IMovingContact } from "./IMovingContact";
 import { prepareContactTransport } from "./prepareContactTransport";
@@ -12,11 +13,12 @@ export function prepareContactMotions(
   unavailable: (motion: IContactMotion, second: number, side: AutoMovieCompilerSide) => void,
 ): (contact: IMovingContact) => IMovingContact {
   const bound = new Map<IContactMotion, IContactMotion>();
+  const weigh = prepareWeights();
   function bind(motion: IContactMotion | null): IContactMotion | null {
     if (!motion?.transport) return motion;
     const prior = bound.get(motion);
     if (prior) return prior;
-    const read = prepareContactTransport(motion.transport, motion.interval);
+    const read = prepareContactTransport(motion.transport, motion.interval, { ...motion.transport, weigh });
     const prepared: IContactMotion.Read = (second, side) => {
       const sample = read(second, side);
       if (!sample) unavailable(motion, second, side);

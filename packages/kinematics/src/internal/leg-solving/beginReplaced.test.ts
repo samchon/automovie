@@ -53,7 +53,7 @@ function replace(
   old: IAutoMovieRig,
   begins: readonly { readonly id: string; readonly rig: IAutoMovieRig; readonly at?: string }[],
   moves: Partial<IAutoMovieResolvedPieces> = {},
-): { readonly begun: IReplaced; readonly told: readonly IPasses.IFinding[] } {
+): { readonly begun: IReplaced; readonly told: readonly IPasses.IFinding[]; readonly weighed: readonly number[] } {
   const timed = timeStaging({
     ...TRIAL_SETTING, id: "breaks", end: atMoment("end"),
     bodies: [placeBody("old", old), ...begins.map(({ id, rig }): IAutoMovieStagingBody => ({ id, rig }))],
@@ -64,15 +64,26 @@ function replace(
   });
   const count: number = timed.staging.bodies[0]!.rig.coordinates.length;
   const told: IPasses.IFinding[] = [];
+  const weighed: number[] = [];
   const begun: IReplaced = beginReplaced(
-    { ...timed, passes: { ...timed.passes, tell: (finding) => told.push(finding) } },
+    { ...timed, passes: {
+      ...timed.passes, tell: (finding) => told.push(finding),
+      sweepTree(request) {
+        if (request.want.mass) {
+          assert.equal(request.want.mass, "actionInertia");
+          if (request.pose.body !== 0) assert.equal(request.want.velocities, true);
+          weighed.push(request.pose.body);
+        }
+        return timed.passes.sweepTree(request);
+      },
+    } },
     [{
       body: 0, interval: LIFE, holder: -1, place: lineCurve("place", 0, 1, [0, 1, 0], [1, 1, 0]), attitude: standCurve("attitude", [0, 0, 0, 1], LIFE),
       coordinates: Array.from({ length: count }, () => null), still: new Float64Array(count), ...moves,
     }],
     timed.staging.statements.findIndex(({ statement }) => statement.type === "replace"),
   );
-  return { begun, told };
+  return { begun, told, weighed };
 }
 function sampleAt({ state }: IReplaced, index: number): IAutoMovieStagedSamplePresent {
   const { sample } = state.bodies[index]!;
@@ -84,7 +95,8 @@ describe("Bodies that take the place of another one", (): void => {
   const { distance, angle } = TRIAL_SETTING.tolerance;
 
   test("each piece goes on with the speed that its place had", (): void => {
-    const { begun, told } = replace(BAR, [{ id: "front", rig: CUBE, at: "front" }, { id: "back", rig: CUBE, at: "back" }], { attitude: turning() });
+    const { begun, told, weighed } = replace(BAR, [{ id: "front", rig: CUBE, at: "front" }, { id: "back", rig: CUBE, at: "back" }], { attitude: turning() });
+    assert.deepEqual(weighed, [1, 2, 0]);
     assert.deepEqual(told, []);
     assert.deepEqual([Array.from(begun.bodies), begun.state.bodies.map(({ id, held }) => [id, held])], [[-1, 0, 1], [["front", null], ["back", null]]]);
     [0.1, -0.1].forEach((z, index) => {
@@ -109,7 +121,8 @@ describe("Bodies that take the place of another one", (): void => {
     const arm: IAutoMovieRig = createReachRig("arm", ["y", "x"], 1, 0);
     // The second hinge has another name in the new form, so it begins at rest.
     const worn: IAutoMovieRig = { ...arm, id: "worn", joints: arm.joints!.map((joint) => (joint.id === "h1" ? { ...joint, id: "knee" } : joint)) };
-    const { begun, told } = replace(arm, [{ id: "worn", rig: worn }], { coordinates: [lineCurve("scalar", 0, 1, [0], [30]), null], still: Float64Array.of(0, 45) });
+    const { begun, told, weighed } = replace(arm, [{ id: "worn", rig: worn }], { coordinates: [lineCurve("scalar", 0, 1, [0], [30]), null], still: Float64Array.of(0, 45) });
+    assert.deepEqual(weighed, []);
     const { values, rates } = sampleAt(begun, 0);
     near(values[0]!, 30, angle, "the value");
     near(rates![0]!, 30, angle, "the rate");

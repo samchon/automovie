@@ -5,10 +5,10 @@ import { test } from "vitest";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertPieceColors } from "../../internal/test/archetypes/assertPieceColors";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeRhythmicBall as RhythmicBall } from "./AutoMovieArchetypeRhythmicBall";
+import { AutoMovieArchetypeRhythmicBall } from "./AutoMovieArchetypeRhythmicBall";
 
 test("moves mass inward with a thicker shell and allows only the palm roll", () => {
-  const part = RhythmicBall.part({
+  const part = AutoMovieArchetypeRhythmicBall.part({
     color: "#124563",
     diameter: 0.2, massKg: 0.43, wall: 0.008, rolling: 0.006,
   });
@@ -22,7 +22,7 @@ test("moves mass inward with a thicker shell and allows only the palm roll", () 
     assertNear(product.weight!.mass, 0.43, "total mass");
     assert.deepEqual(product.rig?.materials, [{ id: "rubber", rolling: 0.006 }]);
     assert.deepEqual(product.sites!.find(({ id }) => id === "grip")?.holds, { turnX: { type: "open" } });
-    const thin = readPartProducts(compiler, RhythmicBall.part({
+    const thin = readPartProducts(compiler, AutoMovieArchetypeRhythmicBall.part({
       diameter: 0.2, massKg: 0.43, wall: 0.002, rolling: 0.006,
     }));
     assert.deepEqual(thin.errors, []);

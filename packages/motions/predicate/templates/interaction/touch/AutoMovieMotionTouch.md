@@ -2,46 +2,40 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`AutoMovieMotionTouch.ts` declares `contact` and `leaves` once. `touching` selects `Contact.rest` with optional `Posture.layOver`, `Contact.slide` with the facing frame, a `Reach.bring` miss, or a `Reach.repeat` tap. Taps use their own repeat clock from `begin`. Their shapes and returns use the repeat end, while the other ends use `leaves`. `comesLast` bounds the finish by `leaves`, every return arrival and the ends of taps without returns. The stance bears through that finish outside the cut.
+The authored type of each end selects its primitive: a resting hand is `AutoMovieMotionContact.rest`, with `AutoMovieMotionPosture.layOver` for small strokes, a stroking one `AutoMovieMotionContact.slide`, a tapping one `AutoMovieMotionReach.repeat`, and one that misses `AutoMovieMotionReach.bring`. Hand shapes are `AutoMovieMotionPosture.show`.
 
-`AutoMovieMotionTouch.test.ts` observes strokes, taps, a miss, a slide, a shape, returns, `rests` without strokes, a tap with return and a place out of reach. `AutoMovieMotionTouch.manner.test.ts` checks contact and return through `checkVaried` (both seeds, fresh replay, two table rows).
+An end is left at the common `leaves`, and a tapping end when its taps are over. Its shape and its return name the same moment. `end` is bounded to come after all of them.
 
-The three ends reach `contact`, `leaves` and `end` in order. `assertActJoins` compares reported rates with motion on each side. The stroke reverses over two and a half periods. The tap intervals run from 0.24 to 0.36 s in each 0.6 s pass. Both Touch files previously passed all 13 cases.
+Pressure, direction and place are inputs. The function does not look for the skin of the other body.
 
-The existing stroke and tap results predate the revised `Contact.slide` and `Reach.repeat` frame bindings. Motions needs the moving surface and tip compared throughout the slide, then the pass contacts and release of a tapping end compared separately from the other ends at cancellation.
+In `src/templates/interaction/touch/AutoMovieMotionTouch.test.ts`, "one end strokes its place, one taps and one misses, and the act ends with the last that is back" fails if a type selects another primitive or `end` precedes a return, "a held thing is drawn over a surface, touches it all the way, and its grip lasts on" fails if the stroke loses its surface, and "touch reports the unreachable resting contact" fails if a missed place is hidden.
 
-The same traversal emits each end’s action, shape, return and matching finish bound. For a slide it reads the moving site once before applying `facing`. Compare the site’s final path relative to the surface using the touching feature’s rest span for the 0.5% position and size limits and 0.5° for full orientation. Judge a deliberate miss against its offset target. The tap count and order of releases remain exact.
-
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/touch/AutoMovieMotionTouch.ts#AutoMovieMotionTouch.highFive
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`AutoMovieMotionTouch.ts` sends each pair to `Contact.rest` and each offer through `brought` to `Reach.bring`, all from `begin` to the same `contact`. Offers target the instant only. The joins keep their authored relative speeds and continue until `leaves`, which `follows` places an exact numeric dwell after contact. `returned` starts the returns there. The stance bearings outlast a cut of the joined pairs, offers and return goals.
+Palms meet by `AutoMovieMotionContact.rest`, and further ends, such as the raised place of a hand, come by `AutoMovieMotionReach.bring`. Both arrive at `contact`.
 
-`AutoMovieMotionTouch.test.ts` observes one and several pairs, filled and empty `offers` and `returns` and partners out of reach. `AutoMovieMotionTouch.manner.test.ts` checks meeting and return through `checkVaried`.
+One instant times both partners, so nobody waits for a measured approach. The palms stay for the authored dwell until `leaves`, and the returns count from there.
 
-The tips meet and part from rest in the offered case. The clap case measures their relative normal speed from the played positions. It goes from -0.4 m/s to zero at contact and from zero to 0.6 m/s at release. Both Touch files previously passed all 13 cases.
+A place in `offers` states only where that end is at the contact. The compiler decides which partner gives way.
 
-The offers use point goals and the touching pairs use intervals. Motions must check the relative normal speed and both partners’ rates across a moving interruption while the stated stance remains. The earlier clap result predates the current contact and stance assembly.
+In `src/templates/interaction/touch/AutoMovieMotionTouch.test.ts`, "two ends meet at their place, stay for their time and part" fails if the palms part before the dwell is over, "highFive covers empty offers/returns, several pairs, stated stance" fails if a pair misses the common contact, and "highFive reports the unreachable partner contact" fails if a missed palm is hidden.
 
-Use each partner’s palm span or the touched rim diameter as the fixed reference. Compare each site in the opposing frame with position and dimension error at most 0.5% of that reference and a full rotation error at most 0.5°. Check the offered point, the ensuing contact interval and both authored speeds separately.
-
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/touch/AutoMovieMotionTouch.ts#AutoMovieMotionTouch.blownKiss
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`AutoMovieMotionTouch.ts` aliases `contact` and `leaves` to `Contact.rest` and its end. `Reach.bring` sends the hand from that end with the authored stay. Optional `Posture.show` opens the fingers from the same instant. `sent` names the send arrival and `end` follows the end of its stay or the arrival of a return begun there. The pose participates in the touch and `borne` keeps the support declarations outside the cut.
+The fingers lie on the lips by `AutoMovieMotionContact.rest`, the hand goes out by `AutoMovieMotionReach.bring`, the palm opens by `AutoMovieMotionPosture.show`, and a last `bring` takes the hand back.
 
-`AutoMovieMotionTouch.test.ts` observes `opens` and `returns` set and null. `AutoMovieMotionTouch.manner.test.ts` checks touch, send and return through `checkVaried`.
+Sending and opening both begin at the end of the touch, which they name. The hand stays out for the authored time. Without a return the act ends then.
 
-The arm stops at the touch, the departure, the end of the send, the start of the return and the home position. `assertActJoins` checks the event order and both one-sided rates at contact, release, send and return. Both Touch files previously passed all 13 cases.
+The moments of the act are names of these calls. The function states no face, because the lips are a separate act of the author.
 
-The cited run predates the finite `Reach.bring` goal change. Motions needs a send with a deferred zero stay and one with a positive stay, both with the opening starting at touch release. A cut in the send must retain the planned return clock and release only the interrupted contacts.
+In `src/templates/interaction/touch/AutoMovieMotionTouch.test.ts`, "a touch is sent on, shown there and taken back" fails if sending, opening or return leaves its order, and "blownKiss covers opens: null, returns: null, and stated stance" fails if an omitted part is still stated or moves the end.
 
-Measure the palm relative to the lips at touch, then relative to the send target and return frame. Allow 0.5% of the undeformed hand span for position and size error and 0.5° for the shortest rotation including twist. Check the opening onset and the boundary between send and return separately.
-
-- satisfied: false
+- satisfied: true

@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryTriangleGeometryOperations,
-  AutoMovieGeometrySeparationOperations as Separation,
+  AutoMovieGeometrySeparationOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
@@ -26,10 +26,12 @@ import { writeFacetAxes } from "./writeFacetAxes";
  * @param work Its `found` receives the separation, from the solid to the surface, and its
  *   `searchError` how far rounding may move the distance.
  * @param cut Retain signed bounds and witnesses of the deepest open-face cut.
+ * @param resolve Resolve each competing face for separation or containment.
+ *   Omit for an interval search.
  * @returns The distance (its lower bound for a signed cut), or `Infinity` when none is nearer than `within`.
  */
 export function searchSurface(
-  core: Separation.ISeparationCore,
+  core: AutoMovieGeometrySeparationOperations.ISeparationCore,
   atA: number,
   tree: IIndexedCorners,
   atB: number,
@@ -41,6 +43,7 @@ export function searchSurface(
   witness?: ISurfaceWitness,
   cut?: IClearanceReadout,
   origin?: Float64Array,
+  resolve?: "apart" | "inside",
 ): number {
   const { surfaceSeparation: separation, found, point, surfaceStack: stack } = work;
   const corners: number = SURFACE_TREE_HEADER + 8 * tree[0]!;
@@ -159,17 +162,18 @@ export function searchSurface(
   let winner: number = -1;
   // Each accepted face may lie nearer than it was read, also one that a later face replaced.
   const { searchError } = work;
-  searchError.under = searchError.over = 0;
+  searchError.under = 0;
+  searchError.over = 0;
   if (frontier) {
     if (frontier.root !== null) visit(frontier.branches, frontier.root);
     // Through-cuts need the original first intersecting leaf and its witnesses.
     if (least <= touch || (touch === -Infinity && least <= 0))
-      return searchSurface(core, atA, tree, atB, places, within, touch, work, undefined, undefined, cut, origin);
+      return searchSurface(core, atA, tree, atB, places, within, touch, work, undefined, undefined, cut, origin, resolve);
   } else if (between(0) < within) descend(0);
   // Require a real narrowphase result within the bound before trusting any
   // omissions. A numerically inconclusive search replays the original traversal.
   if (upper < within && least > upper)
-    return searchSurface(core, atA, tree, atB, places, within, touch, work, undefined, undefined, cut, origin);
+    return searchSurface(core, atA, tree, atB, places, within, touch, work, undefined, undefined, cut, origin, resolve);
   if (prior && winner >= 0 && least > touch) {
     prior.triangle = corners + 9 * winner;
     project((cut ?? found).pointA, core.vertices, 0, prior.weights, 0);
@@ -183,13 +187,54 @@ export function searchSurface(
   turnDirection(places, atB, -1, normal.x, normal.y, normal.z, point);
   work.supportingFace = false;
   const base = corners + 9 * winner;
+  const inside = resolve === "inside";
   for (let axis = 0; axis < 3; ++axis) {
     if (Math.abs(point[axis]!) !== 1 || point[(axis + 1) % 3] !== 0 || point[(axis + 2) % 3] !== 0) continue;
-    const plane = tree[SURFACE_TREE_HEADER + axis + (point[axis]! < 0 ? 3 : 0)];
+    const high = inside ? point[axis]! > 0 : point[axis]! < 0;
+    const plane = tree[SURFACE_TREE_HEADER + axis + (high ? 3 : 0)]!;
     work.supportingFace = tree[base + axis] === plane && tree[base + axis + 3] === plane &&
-      tree[base + axis + 6] === plane;
+      tree[base + axis + 6] === plane &&
+      (!inside || (cut.far <= 0 && onlyPlane(axis, plane)));
   }
   return cut.near;
+
+  // For a containment cut an outer plane bounds how far the solid
+  // protrudes. It also gives the distance back inside if no other wall
+  // enters the solid's box. Every protruding point can then project
+  // straight back to the plane without leaving the box.
+  function onlyPlane(axis: number, plane: number): boolean {
+    if (tree.source || coreRadius !== 0) return false;
+    let top = 0;
+    stack[top++] = 0;
+    while (top > 0) {
+      const node = stack[--top]!;
+      const from = SURFACE_TREE_HEADER + 8 * node;
+      if (tree[from + axis] === plane && tree[from + axis + 3] === plane) continue;
+      if (tree[from]! > high0 || tree[from + 3]! < low0 ||
+        tree[from + 1]! > high1 || tree[from + 4]! < low1 ||
+        tree[from + 2]! > high2 || tree[from + 5]! < low2) continue;
+      const first = tree[from + 6]!;
+      const count = tree[from + 7]!;
+      if (!count) {
+        stack[top++] = first;
+        stack[top++] = node + 1;
+        continue;
+      }
+      for (let i = first; i < first + count; ++i) {
+        const at = corners + 9 * i;
+        if (tree[at + axis] === plane && tree[at + axis + 3] === plane &&
+          tree[at + axis + 6] === plane) continue;
+        if (Math.max(tree[at]!, tree[at + 3]!, tree[at + 6]!) < low0 ||
+          Math.min(tree[at]!, tree[at + 3]!, tree[at + 6]!) > high0 ||
+          Math.max(tree[at + 1]!, tree[at + 4]!, tree[at + 7]!) < low1 ||
+          Math.min(tree[at + 1]!, tree[at + 4]!, tree[at + 7]!) > high1 ||
+          Math.max(tree[at + 2]!, tree[at + 5]!, tree[at + 8]!) < low2 ||
+          Math.min(tree[at + 2]!, tree[at + 5]!, tree[at + 8]!) > high2) continue;
+        return false;
+      }
+    }
+    return true;
+  }
 
   function project(
     point: IAutoMovieVector3,
@@ -449,7 +494,7 @@ export function searchSurface(
       }
       const triangle = readSurfaceTriangle(work, tree, corners, triIndex);
       if (
-        Separation.separateCores(
+        AutoMovieGeometrySeparationOperations.separateCores(
           core,
           places,
           atA,
@@ -459,6 +504,8 @@ export function searchSurface(
           bestLimit,
           separation,
           found,
+          false,
+          resolve !== undefined,
         )
       ) {
         searchError.under = Math.max(searchError.under, separation.under);
@@ -467,7 +514,7 @@ export function searchSurface(
           const far = separation.certified ? separation.sphere.far : found.distance;
           const gap = separation.exact;
           if (winner >= 0 && far === least && gap && work.trialGap &&
-            Separation.compareSeparationGaps(gap, work.trialGap) >= 0) continue;
+            AutoMovieGeometrySeparationOperations.compareSeparationGaps(gap, work.trialGap) >= 0) continue;
           // The next trial can overwrite both Geometry scratch buffers.
           // Prune it by the upper endpoint, never the rounded witness.
           cut.near = near;

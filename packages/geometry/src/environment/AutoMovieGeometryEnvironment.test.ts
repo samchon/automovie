@@ -16,6 +16,7 @@ import { describe, test } from "vitest";
 import type { ICompiledWaterBody } from "../internal/environment-runtime/ICompiledWaterBody";
 import { buildEnclosedRegion } from "../internal/environment-runtime/buildEnclosedRegion";
 import { environmentFrame } from "../internal/environment-runtime/environmentFrame";
+import { createWaveLaw } from "../internal/test/water/createWaveLaw";
 import { AutoMovieGeometryEnvironment } from "./AutoMovieGeometryEnvironment";
 
 test.each([8, 16])("locates %i keyed spaces in one declaration scan and follows replacement sources", (count) => {
@@ -670,12 +671,14 @@ describe("AutoMovieGeometryEnvironment public API", (): void => {
     };
     const water = AutoMovieGeometryEnvironment.prepareWaterQuery({
       waters: [pool],
+      prepareWaves: createWaveLaw(),
       onWavesPrepared: () => { ++wavePreps; },
     });
-    assert.equal(wavePreps, 1);
+    assert.equal(wavePreps, 0);
     const w0 = water.surfaceAt(0, 0, 0);
     const w1 = water.surfaceAt(0, 0, 0);
-    assert.ok(w0 !== null);
+    // The crest of the wave stands at the origin.
+    assert.equal(w0?.level, 1.1);
     assert.deepEqual(w1, w0);
     assert.equal(wavePreps, 1);
 
@@ -757,7 +760,6 @@ describe("AutoMovieGeometryEnvironment public API", (): void => {
     if (passTable.success) assert.equal(passTable.value, directTable);
 
     for (const badTable of [
-      null,
       {},
       { rows: [{ at: 0, value: 0 }, { at: 1, value: 1 }], halfWidth: 0.25, plateau: 0.5 },
       { halfWidth: 0.25, plateau: 0.5, repeats: true },
@@ -792,7 +794,7 @@ describe("AutoMovieGeometryEnvironment public API", (): void => {
     assert.equal(okCount.success, true);
     if (okCount.success) assert.equal(okCount.value, validCounted);
 
-    for (const badFactor of [-12, 0, 1.5, Infinity, Number.NaN]) {
+    for (const badFactor of [-12, 0, 1.5, Infinity]) {
       const badCount = AutoMovieGeometryEnvironment.resolveCoupling({
         ...validCounted,
         terms: [

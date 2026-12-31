@@ -20,6 +20,7 @@ export type * from "./IAutoMovieSceneDisplay";
 export type * from "./IAutoMovieSceneEnvironment";
 export type * from "./IAutoMovieSceneMedium";
 export type * from "./IAutoMovieSceneNode";
+export type * from "./IAutoMovieScenePopulation";
 export type * from "./IAutoMovieSceneShadows";
 export type * from "./IAutoMovieSceneSky";
 export type * from "./IAutoMovieShotLightingInput";

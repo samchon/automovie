@@ -61,7 +61,10 @@ export function measureClearances(
     let read: ReturnType<typeof prepareEarlier> | undefined;
     return {
       last,
-      reader: () => read ??= prepareEarlier({ last, pieces, schedule, staging }),
+      reader: () => {
+        read ??= prepareEarlier({ last, pieces, schedule, staging });
+        return read;
+      },
     };
   });
   const solidCache = new Map<
@@ -259,7 +262,7 @@ export function measureClearances(
       const least: number = law.type === "inside" || distance === null
         ? 0
         : distance(a.body, a.link, b.body, b.link);
-      if (!(least > 0 && least > law.gap)) {
+      if (least <= 0 || least <= law.gap) {
         asked.push(pair);
         continue;
       }

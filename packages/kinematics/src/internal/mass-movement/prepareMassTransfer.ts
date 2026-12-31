@@ -1,8 +1,8 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedMass,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IWrench } from "../motion-measuring/IWrench";
@@ -10,7 +10,7 @@ import type { appliedTerms } from "./appliedTerms";
 import type { prepareMassBearers } from "./prepareMassBearers";
 import { readVectorCurve } from "./readVectorCurve";
 
-const NONE: Vector = { x: 0, y: 0, z: 0 };
+const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /**
  * Read what the carried groups lay on one bearer about a moving centre.
@@ -24,7 +24,7 @@ export function prepareMassTransfer(
   at: (group: number, second: number, side: AutoMovieCompilerSide) => IAutoMovieResolvedMass,
   first = graph(begin, "right"),
   selected?: readonly appliedTerms.ITransfer[],
-): (second: number, side: AutoMovieCompilerSide, centre: Vector) => IWrench {
+): (second: number, side: AutoMovieCompilerSide, centre: IAutoMovieVector3) => IWrench {
   // Each cut of any course starts a distinct graph object. Equal endpoints
   // on their inward sides certify both the shares and the carried records.
   // A cut inside the span still needs the graph at the requested side.
@@ -34,7 +34,7 @@ export function prepareMassTransfer(
       }))
     : null;
   return (second, side, centre) => {
-    let [force, moment]: [Vector, Vector] = [NONE, NONE];
+    let [force, moment]: [IAutoMovieVector3, IAutoMovieVector3] = [NONE, NONE];
     // The two inward probes say nothing about an adjacent interval.
     if (records && (second > begin || (second === begin && side === "right")) &&
         (second < end || (second === end && side === "left"))) {
@@ -47,15 +47,15 @@ export function prepareMassTransfer(
 
     function add(record: IAutoMovieResolvedMass, share: number): void {
       if (!record.load) return;
-      const push: Vector = readVectorCurve(record.load.force, second, side);
-      const arm: Vector = V.subtract(
+      const push: IAutoMovieVector3 = readVectorCurve(record.load.force, second, side);
+      const arm: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
         readVectorCurve(record.centre, second, side),
         centre,
       );
-      force = V.addScaled(force, push, share);
-      moment = V.addScaled(
+      force = AutoMovieGeometryVector3.addScaled(force, push, share);
+      moment = AutoMovieGeometryVector3.addScaled(
         moment,
-        V.add(readVectorCurve(record.load.moment, second, side), V.cross(arm, push)),
+        AutoMovieGeometryVector3.add(readVectorCurve(record.load.moment, second, side), AutoMovieGeometryVector3.cross(arm, push)),
         share,
       );
     }

@@ -1,12 +1,12 @@
 import type { IAutoMovieExportRequest, IAutoMovieExportSource } from "@automovie/interface";
 import { channel } from "node:diagnostics_channel";
 
-import { exportSource as base } from "./exportSource";
+import * as exportSourceModule from "./exportSource";
 
 /** Defer an external image load until after pinning a generation. */
 export const exportSource: IAutoMovieExportSource = {
   acquire(request: IAutoMovieExportRequest): IAutoMovieExportSource.IGeneration | null {
-    const generation: IAutoMovieExportSource.IGeneration | null = base.acquire(request);
+    const generation: IAutoMovieExportSource.IGeneration | null = exportSourceModule.exportSource.acquire(request);
     if (!generation) return null;
     const model: IAutoMovieExportSource.IGeneration["models"][number] = generation.models[0]!;
     model.materials.push({

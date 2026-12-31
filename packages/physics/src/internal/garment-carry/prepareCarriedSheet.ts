@@ -9,8 +9,10 @@ import type {
 import { createFindingReport } from "../findings/createFindingReport";
 import { readGarmentStack } from "../garment-wear/readGarmentStack";
 import type { ISheetRelaxing } from "../loose-simulation/ISheetRelaxing";
+import { clampSheet } from "../loose-simulation/clampSheet";
 import { createMesh } from "../loose-simulation/createMesh";
 import { labelPieces } from "../loose-simulation/labelPieces";
+import { listHeldCells } from "../loose-simulation/listHeldCells";
 import { measurePair } from "../loose-simulation/measurePair";
 import { prepareSheet } from "../loose-simulation/prepareSheet";
 import { prepareSheetLayout } from "../loose-simulation/prepareSheetLayout";
@@ -25,7 +27,8 @@ import { measureGarmentStretch } from "./measureGarmentStretch";
  * velocity, contact force or factorization from an earlier pose.
  *
  * Held points have prescribed positions. The remaining places share the
- * same membrane, curvature and Coulomb equations as a sheet at rest.
+ * same membrane, curvature and Coulomb equations as a sheet at rest, and
+ * a triangle held by all corners clamps what lies beside it as it does there.
  */
 export function prepareCarriedSheet(
   { fabric, panels, thickness, flat, thread, indices, held, ties }: Pick<
@@ -52,10 +55,15 @@ export function prepareCarriedSheet(
   const mesh = createMesh(declared);
   const { count } = mesh;
   const report = createFindingReport("prepareCarrying");
-  const sheet = prepareSheet(report, {
+  const free = prepareSheet(report, {
     index: 0, part: { body: 0, link: null, loose: 0 }, first: 0,
     count, declared, materials: [], mesh, rest, radius: fabric.thickness / 2,
   }, declared);
+  // A stitch takes hold of a place alone, so a triangle that is only sewn on stays a free one.
+  const places = new Array<boolean>(count).fill(false);
+  for (const point of held) places[point] = true;
+  const clamps = listHeldCells(free, places);
+  const sheet = clamps ? clampSheet(free, clamps) : free;
   const errors = report.findings.flatMap(({ reason, value, expected, fix }) =>
     AutoMovieGeometryResultOperations.refuseGeometry("mesh", reason, { path: "cloth", value, expected, fix }).errors,
   );
@@ -101,7 +109,8 @@ export function prepareCarriedSheet(
     group.folds.push(i);
   }
   for (const [i, [p]] of ties.entries()) groups.get(roots[p]!)!.links.push(i);
-  const pieces = [...groups.values()].filter(({ faces }) => faces.length).map(({ points, faces, folds, links }) => {
+  // A piece without mass resists nothing, so no equation moves it.
+  const pieces = [...groups.values()].filter(({ faces }) => faces.some((f) => weights[f]! > 0)).map(({ points, faces, folds, links }) => {
     const whole = points.length === count;
     const shape = whole ? sheet : {
       areas: Float64Array.from(faces, (f) => sheet.areas[f]!),

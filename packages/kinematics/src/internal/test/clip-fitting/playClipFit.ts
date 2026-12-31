@@ -1,8 +1,8 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieClipFit,
@@ -81,8 +81,8 @@ export function playClipFit(fit: IAutoMovieClipFit, rig: IAutoMovieResolvedRig):
   for (const key of way.attitude.keys) {
     const limits = key.incoming ? [key.incoming, key] : [key];
     for (const { rotation, rate } of limits) {
-      last = Q.dot(last, rotation) < 0 ? { x: -rotation.x, y: -rotation.y, z: -rotation.z, w: -rotation.w } : rotation;
-      const speed: IAutoMovieQuaternion = Q.multiply({ ...V.scale(vector(rate!), M.radians(0.5)), w: 0 }, last);
+      last = AutoMovieGeometryQuaternion.dot(last, rotation) < 0 ? { x: -rotation.x, y: -rotation.y, z: -rotation.z, w: -rotation.w } : rotation;
+      const speed: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply({ ...AutoMovieGeometryVector3.scale(vector(rate!), AutoMovieGeometryMath.radians(0.5)), w: 0 }, last);
       turns.push({ time: offset(key.at), row: [...numbers(last), last.w], rate: [...numbers(speed), speed.w] });
     }
   }
@@ -95,7 +95,7 @@ export function playClipFit(fit: IAutoMovieClipFit, rig: IAutoMovieResolvedRig):
       rig, want: {},
       pose: {
         body: 0, values, velocity: null, rates: null,
-        root: { position: { x: x!, y: y!, z: z! }, rotation: Q.normalize({ x: qx!, y: qy!, z: qz!, w: qw! }) },
+        root: { position: { x: x!, y: y!, z: z! }, rotation: AutoMovieGeometryQuaternion.normalize({ x: qx!, y: qy!, z: qz!, w: qw! }) },
       },
     }));
     const frame = (link: number): IAutoMovieRigidTransform => {
@@ -107,7 +107,7 @@ export function playClipFit(fit: IAutoMovieClipFit, rig: IAutoMovieResolvedRig):
       if (site?.on.type !== "link") return frame(links.get(id) ?? -1);
       const { id: carrier, frame: inside } = site.on;
       const { position, rotation } = frame(links.get(carrier) ?? -1);
-      return { position: V.add(position, Q.rotateVector(rotation, inside.position)), rotation: Q.multiply(rotation, inside.rotation) };
+      return { position: AutoMovieGeometryVector3.add(position, AutoMovieGeometryQuaternion.rotateVector(rotation, inside.position)), rotation: AutoMovieGeometryQuaternion.multiply(rotation, inside.rotation) };
     };
   };
 }
@@ -155,7 +155,7 @@ function join(keys: readonly IRow[], second: number): readonly number[] {
   const piece: Float64Array = new Float64Array(4);
   const span = to.time - from.time;
   return from.row.map((value, index) => {
-    Cubic.writeCubicPiece(piece, 0, 1, value, from.rate[index]! * span, to.row[index]!, to.rate[index]! * span);
-    return Cubic.cubicValue(piece, 0, (second - from.time) / span);
+    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(piece, 0, 1, value, from.rate[index]! * span, to.row[index]!, to.rate[index]! * span);
+    return AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 0, (second - from.time) / span);
   });
 }

@@ -42,12 +42,12 @@ export function fightCourse(
   const spreads = spreadsOf(body);
   const rear: AutoMovieBodySide = otherOf(lead);
   const base: IAutoMovieFrameReference = AutoMovieMotionFrame.held(AutoMovieMotionFrame.on(body), stood);
-  const middle: sized.IShare = sized.times(stance.length, 0.5);
+  const middle: sized.INumber = sized.times(stance.length, 0.5);
   /** The hips over a place, or where the feet have them when none is stated, facing degrees to the left without wrapping. */
   const facingAt = (
-    ahead: sized.IShare | null,
-    y: sized.IShare | null,
-    degrees: sized.IShare,
+    ahead: sized.INumber | null,
+    y: sized.INumber | null,
+    degrees: sized.INumber,
   ): IAutoMovieMotionPlacing => ({
     frame: AutoMovieMotionFrame.on(body),
     in: AutoMovieMotionFrame.beside(
@@ -65,8 +65,8 @@ export function fightCourse(
   /** A beat turns from the heading of the one before to its own without wrapping, so more than half a circle keeps its sense. */
   const turns = (
     from: string,
-    before: sized.IShare,
-    degrees: sized.IShare,
+    before: sized.INumber,
+    degrees: sized.INumber,
   ): Pick<AutoMovieMotionPassage.ICourse.IBeat, "turns"> => ({
     turns: {
       from,
@@ -85,7 +85,7 @@ export function fightCourse(
     a: ground,
     b: AutoMovieMotionFrame.on(body, `${side}ToePads`),
     hold: {
-      ...keptFrom(from === "begin" ? stood : PASSAGE.at(from)),
+      ...AutoMovieMotionFrame.kept(from === "begin" ? stood : PASSAGE.at(from)),
       turnX: OPEN,
       turnY: OPEN,
     },
@@ -120,7 +120,7 @@ export function fightCourse(
     contacts: [...steps, heel, placed(lead, legs({ z: stance.length }), { from: "guard", to: null, sets: null }), pivots(rear, "begin", null)],
   };
   const { kicks, switches = false, winds, drives, faces, push, sinks, lowers, settles, hopTimes, kickTimes } = blow;
-  const [guarded, sunk, low]: readonly [sized.IShare, sized.IShare, sized.IShare] = [
+  const [guarded, sunk, low]: readonly [sized.INumber, sized.INumber, sized.INumber] = [
     sized.times(stance.hipsDrop, -1),
     sized.times(sinks, -1),
     sized.times(lowers, -1),
@@ -194,36 +194,40 @@ export namespace fightCourse {
     readonly lead: AutoMovieBodySide;
 
     /** Authored stance timing and offsets. */
-    readonly stance: IStance;
+    readonly stance: IStance<sized.INumber>;
 
-    /** How the body goes with a blow. `null` or absent, it only takes the stance and keeps it. */
-    readonly blow?: IStruck | null;
+    /**
+     * How the body goes with a blow. `null` or absent, it only takes the stance and keeps it.
+     * Several beats read `length`, `hipsDrop`, `sinks`, `lowers` and each heading of the hips, so a
+     * drawn one carries a name.
+     */
+    readonly blow?: IStruck<sized.INumber> | null;
   }
 
   /** Authored stance step timings and leg-share offsets. */
-  export interface IStance {
+  export interface IStance<Quantity extends sized.INumber = number> {
     readonly still: AutoMovieMotionWhen;
     readonly loads: AutoMovieMotionWhen;
     readonly passes: AutoMovieMotionWhen;
     readonly guard: AutoMovieMotionWhen;
-    readonly length: number;
-    readonly passLift: number;
-    readonly hipsDrop: number;
+    readonly length: Quantity;
+    readonly passLift: Quantity;
+    readonly hipsDrop: Quantity;
   }
 
   /** How the body goes with a blow, its degrees counted to the left. */
-  export interface IStruck extends Pick<IBlow, "drives" | "switches" | "push" | "sinks"> {
-    /** Degrees by which the hips are turned at the turning point and at the contact. */
-    readonly faces: readonly [winds: sized.IShare, drives: sized.IShare];
+  export interface IStruck<Quantity extends sized.INumber = number> extends Pick<IBlow<Quantity>, "drives" | "switches" | "push" | "sinks"> {
+    /** Degrees by which the hips are turned at the turning point and at the contact. The compiler counts the whole turns between two of them. */
+    readonly faces: readonly [winds: Quantity, drives: Quantity];
 
     /** The foot that strikes. `null`, both feet stay on the ground. */
-    readonly kicks: IKick | null;
+    readonly kicks: IKick<Quantity> | null;
 
     /** When the blow turns. */
     readonly winds: AutoMovieMotionWhen;
 
     /** Legs by which the hips are down through a change of the feet and where a blow lands that is no kick. */
-    readonly lowers: number;
+    readonly lowers: Quantity;
 
     /** When the body settles after a punch or knee. */
     readonly settles: AutoMovieMotionWhen;
@@ -232,17 +236,17 @@ export namespace fightCourse {
     readonly hopTimes: { readonly hops: AutoMovieMotionWhen; readonly swapped: AutoMovieMotionWhen };
 
     /** Kick beat timings and draw lift. */
-    readonly kickTimes: { readonly bears: AutoMovieMotionWhen; readonly draws: AutoMovieMotionWhen; readonly lands: AutoMovieMotionWhen; readonly stands: AutoMovieMotionWhen; readonly drawLift: number };
+    readonly kickTimes: { readonly bears: AutoMovieMotionWhen; readonly draws: AutoMovieMotionWhen; readonly lands: AutoMovieMotionWhen; readonly stands: AutoMovieMotionWhen; readonly drawLift: Quantity };
   }
 
   /** A foot that leaves the ground, and degrees by which the hips face meanwhile. */
-  export interface IKick {
+  export interface IKick<Quantity extends sized.INumber = number> {
     readonly foot: AutoMovieBodySide;
 
     /** As the foot has left the ground. */
-    readonly bears: sized.IShare;
+    readonly bears: Quantity;
 
     /** As the foot is drawn back. `null` leaves them open. */
-    readonly draws: sized.IShare | null;
+    readonly draws: Quantity | null;
   }
 }

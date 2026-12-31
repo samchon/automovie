@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRig,
   IAutoMovieRigLink,
@@ -298,7 +298,7 @@ test("moveMasses keeps a mass-led root continuous into a trailing simulated free
   const statedA = played.movement.stated.find(({ body }) => body === 1)!;
   const readAt = (side: "left" | "right"): Float64Array => {
     const value = new Float64Array(3);
-    Cubic.readStagedCurve(statedA.place!, 0.7, side, value, new Float64Array(3));
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(statedA.place!, 0.7, side, value, new Float64Array(3));
     return value;
   };
   const left = readAt("left");

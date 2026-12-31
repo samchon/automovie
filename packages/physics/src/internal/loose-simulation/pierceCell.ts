@@ -1,5 +1,5 @@
 import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple as Place } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 const { cross, dot, sub } = AutoMovieGeometrySolidVector;
 
@@ -12,22 +12,22 @@ const { cross, dot, sub } = AutoMovieGeometrySolidVector;
 export function pierceCell(
   places: Float64Array,
   corners: readonly number[],
-  [from, to]: readonly [Place, Place],
+  [from, to]: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple],
 ): { readonly weights: readonly [number, number, number]; readonly share: number } {
-  const [a, b, c]: readonly Place[] = corners.map(
-    (corner): Place => [
+  const [a, b, c]: readonly AutoMovieVector3Tuple[] = corners.map(
+    (corner): AutoMovieVector3Tuple => [
       places[3 * corner],
       places[3 * corner + 1],
       places[3 * corner + 2],
     ],
   );
-  const [way, u, v, off]: readonly Place[] = [
+  const [way, u, v, off]: readonly AutoMovieVector3Tuple[] = [
     sub(to, from),
     sub(b, a),
     sub(c, a),
     sub(from, a),
   ];
-  const [across, other]: readonly Place[] = [cross(way, v), cross(off, u)];
+  const [across, other]: readonly AutoMovieVector3Tuple[] = [cross(way, v), cross(off, u)];
   const whole: number = dot(u, across);
   const [second, third]: [number, number] = [
     dot(off, across) / whole,

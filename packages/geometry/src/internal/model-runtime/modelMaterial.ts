@@ -16,7 +16,7 @@ import type { ModelIssues } from "./ModelIssues";
  * that does not exist is told, and the part keeps the look of its own fields.
  */
 export function modelMaterial(
-  element: IAutoMovieModelElement & { readonly metallic?: number },
+  element: Omit<IAutoMovieModelElement, "shape"> & { readonly metallic?: number },
   materials: IAutoMovieMaterial[],
   { materialIds: ids, imageIds: images, stated }: {
     readonly materialIds: Set<string>; readonly imageIds: ReadonlySet<string>; readonly stated: ReadonlySet<string>;

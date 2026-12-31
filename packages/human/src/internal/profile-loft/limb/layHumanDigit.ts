@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -17,15 +17,15 @@ export function layHumanDigit(
   );
   const { along: first, front: level } = frameHumanLimb(bones, back)(0);
   const angle: number = roll * Math.PI / 180;
-  const front: AutoMovieVector3Tuple = V.combine([
+  const front: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
     [AutoMovieGeometryMath.cos(angle), level],
-    [AutoMovieGeometryMath.sin(angle), V.cross(first, level)],
+    [AutoMovieGeometryMath.sin(angle), AutoMovieGeometrySolidVector.cross(first, level)],
   ]);
   const { along, side, front: up } = frameHumanLimb(bones, front)(
     bones.length - 1,
   );
-  const bone: number = V.norm(V.sub(bones.at(-1)!, bones.at(-2)!));
-  const end: AutoMovieVector3Tuple = V.combine([
+  const bone: number = AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(bones.at(-1)!, bones.at(-2)!));
+  const end: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
     [1, bones.at(-1)!],
     [bone * tip.along, along],
     [bone * tip.side, side],

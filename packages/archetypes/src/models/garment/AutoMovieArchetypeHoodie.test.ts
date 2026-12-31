@@ -1,11 +1,11 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryMath as GeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
 import { strayFromCubic } from "../../internal/test/archetypes/strayFromCubic";
-import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
 import { AutoMovieArchetypeHoodie } from "./AutoMovieArchetypeHoodie";
 import type { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
 
@@ -68,7 +68,7 @@ describe("AutoMovieArchetypeHoodie", (): void => {
       const upper = AutoMovieArchetypeHoodie.block({
         ...params, pocket: undefined, strings: { length: 0.2, width: 0.01 }, hemBand: 0.04,
       }, { id: "warm" });
-      const cut = cutGarment(G.draft(undefined, { id: "shell", density: TORSO.density, parts: [upper] }));
+      const cut = cutGarment(AutoMovieArchetypeGarment.draft(undefined, { id: "shell", density: TORSO.density, parts: [upper] }));
       assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
       const { sites, topology, overlays, pattern } = cut.value;
       assert.equal(overlays.length, 0);
@@ -77,7 +77,7 @@ describe("AutoMovieArchetypeHoodie", (): void => {
       const openings = new Set(topology!.rims.flatMap(({ names }) => names));
       assert.ok(openings.has("warm.hood") && openings.has("warm.hem"));
       assert.equal(openings.has("warm.left.placket"), params === ZIP_UP);
-      for (const quarter of G.QUARTERS) {
+      for (const quarter of AutoMovieArchetypeGarment.QUARTERS) {
         const port = upper.ports[`hem.${quarter}`]!;
         const width = port.runs.reduce((sum, run) => {
           const panel = pattern.panels.find(({ id }) => id === run.piece)!;
@@ -96,14 +96,14 @@ describe("AutoMovieArchetypeHoodie", (): void => {
 
   it("sews the pullover to four panels without losing either pocket mouth", (): void => {
     const top = AutoMovieArchetypeHoodie.block(PULLOVER, { id: "hooded", attachedWaist: true });
-    const panels = G.QUARTERS.flatMap((quarter) => {
-      const strip = G.strip({
+    const panels = AutoMovieArchetypeGarment.QUARTERS.flatMap((quarter) => {
+      const strip = AutoMovieArchetypeGarment.strip({
         id: quarter, width: 0.27, length: 0.15, allowance: 0.01,
         free: { left: "slit", right: "slit", bottom: "hem" },
       });
-      return [strip, G.join({ id: quarter, a: top.ports[`waist.${quarter}`]!, b: strip.ports.top! })];
+      return [strip, AutoMovieArchetypeGarment.join({ id: quarter, a: top.ports[`waist.${quarter}`]!, b: strip.ports.top! })];
     });
-    const cut = cutGarment(G.draft(undefined, { id: "long", density: TORSO.density, parts: [top, ...panels] }));
+    const cut = cutGarment(AutoMovieArchetypeGarment.draft(undefined, { id: "long", density: TORSO.density, parts: [top, ...panels] }));
     assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
     const { sites, topology } = cut.value;
     assert.ok(sites.every(({ id }) => id !== "hooded.wear"));
@@ -213,7 +213,7 @@ describe("AutoMovieArchetypeHoodie", (): void => {
       assert.ok(result.success, result.success ? "" : JSON.stringify(result));
       const { points } = result.value.pattern.panels.find(({ id }) => id === "left.hood")!.edges.find(({ id }) => id === "closure")!;
       const [a, b] = [points[0]!, points.at(-1)!];
-      return GeometryMath.hypot(b.x - a.x, b.y - a.y);
+      return AutoMovieGeometryMath.hypot(b.x - a.x, b.y - a.y);
     };
     assert.ok(Math.abs(closure() - TORSO.head * AutoMovieArchetypeHoodie.HOOD.closure) < 1e-9);
     assert.ok(Math.abs(closure({ closure: 0.12 }) - TORSO.head * 0.12) < 1e-9);
@@ -230,11 +230,11 @@ describe("AutoMovieArchetypeHoodie", (): void => {
       const { edges } = result.value.pattern.panels.find(({ id }) => id === "left.hood")!;
       const run = (id: string) => edges.find((edge) => edge.id === id)!.points;
       const head = (share: number): number => TORSO.head * share;
-      const turn: number = GeometryMath.radians(hood.angle);
-      const [cos, sin] = [GeometryMath.cos(turn), GeometryMath.sin(turn)];
+      const turn: number = AutoMovieGeometryMath.radians(hood.angle);
+      const [cos, sin] = [AutoMovieGeometryMath.cos(turn), AutoMovieGeometryMath.sin(turn)];
       // The hood's base takes the unknown length of the neck, along the stated angle.
       const nape = run("bottom").at(-1)!;
-      const base: number = GeometryMath.hypot(nape.x, nape.y);
+      const base: number = AutoMovieGeometryMath.hypot(nape.x, nape.y);
       assert.ok(nclose(nape.y, base * sin, 1e-12));
       const chin = { x: -head(hood.closure) * sin, y: head(hood.closure) * cos };
       const brow = { x: head(hood.cutback), y: head(hood.height) };
@@ -249,7 +249,7 @@ describe("AutoMovieArchetypeHoodie", (): void => {
         const points = run(id);
         assert.equal(points.length, TORSO.segments + 1);
         for (const [end, stated] of [[points[0]!, control[0]], [points.at(-1)!, control[3]]] as const)
-          assert.ok(GeometryMath.hypot(end.x - stated.x, end.y - stated.y) < 1e-9, id);
+          assert.ok(AutoMovieGeometryMath.hypot(end.x - stated.x, end.y - stated.y) < 1e-9, id);
         assert.ok(strayFromCubic(control, points) < 1e-7, id);
       }
     }

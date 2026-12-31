@@ -198,6 +198,43 @@ describe("bindEdit", (): void => {
     assert.equal(target.value.entryDependencies, undefined);
   });
 
+  test("a picture reads the asset records of the sequence, and the clock alone does not", (): void => {
+    const ledger = { production: "film", assets: [] };
+    const { request } = sceneInputs(1, 1, 1, [], undefined, { ledger });
+    const fields: string[] = [];
+    interface IContext {
+      member: (...given: unknown[]) => { field: (name: string) => unknown } | undefined;
+    }
+    const watched = {
+      ...request,
+      run: (site: unknown, read: (context: IContext) => unknown) =>
+        (request.run as unknown as (site: unknown, read: (context: IContext) => unknown) => unknown)(site, (context) =>
+          read({
+            ...context,
+            member(...given) {
+              const member = context.member(...given);
+              return member && {
+                field(name: string) {
+                  fields.push(name);
+                  return member.field(name);
+                },
+              };
+            },
+          })),
+    } as unknown as IAutoMovieCompilerRequest;
+    const clock = bindEdit(watched, "film", { mode: "clock" });
+    assert.ok(clock.success);
+    assert.ok(fields.includes("rate"));
+    assert.ok(!fields.includes("ledger"));
+    assert.equal(clock.value.sequence.ledger, undefined);
+    const full = bindEdit(watched, "film");
+    assert.ok(full.success);
+    assert.ok(fields.includes("ledger"));
+    // An empty list says that no file is recorded, which differs from no ledger.
+    assert.deepEqual(full.value.sequence.ledger, ledger);
+    assert.deepEqual(clock.value.edit.display, full.value.edit.display);
+  });
+
   test.each([8, 16])("retains one ordered continuation dependency per play for %i scenes", (count) => {
     function collect(change: string | null) {
       const { request, asked } = sceneInputs(count, 1);

@@ -17,6 +17,7 @@ import type {
 
 import type { IFittedBefore } from "../curve-writing/IFittedBefore";
 import type { IRootCurves } from "../curve-writing/IRootCurves";
+import { boundFrameCurves } from "../curve-writing/boundFrameCurves";
 import { cutCurve } from "../curve-writing/cutCurve";
 import { moveCurve } from "../curve-writing/moveCurve";
 import { readFrameCurves } from "../curve-writing/readFrameCurves";
@@ -26,7 +27,9 @@ import { carryMotion } from "../frame-moving/carryMotion";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { isStanding } from "../frame-moving/isStanding";
 import { standingFrame } from "../frame-moving/standingFrame";
+import { shiftRates } from "../least-work/shiftRates";
 import type { ITimed } from "../leg-solving/ITimed";
+import type { RateBound } from "../mass-movement/RateBound";
 import type { IPlayedWay } from "../way-playing/IPlayedWay";
 import type { ILaidRoot } from "./ILaidRoot";
 import type { IRootSection } from "./IRootSection";
@@ -119,6 +122,13 @@ export function rootOnWay(props: {
   return fitRoot({
     ...props,
     within: way.way.in,
+    stated: (part) => {
+      const led: RateBound = boundFrameCurves(way.place, way.attitude, part);
+      return led === null || led === "shorter" || way.attitude === null
+        ? led
+        : shiftRates(led, Float64Array.of(AutoMovieGeometryVector3.length(beside), 0, 0, 0, 0));
+    },
+    ...(way.attitude === null ? { arm: AutoMovieGeometryVector3.length(point.position) } : {}),
     bends: way.bends,
     terminal: [way.place, way.attitude].some((curve) =>
       curve?.terminal !== undefined && curve.times.at(-1) === interval.end),

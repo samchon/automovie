@@ -24,7 +24,8 @@ export function divideLoftIntervals({ detail, rows, sequence, point, stations, a
   /** The curve along the loft through point `j` of the sketches. */
   readonly along: (j: number) => ICubicKnots;
   /** Knots of each sketch at its own chords, or null where it is a single place. */
-  readonly round: readonly ({ readonly lengths: readonly number[]; readonly cubic: ICubicKnots } | null)[];
+  /** Solved outlines, shared with the facet bounds and grid samples. */
+  readonly round: readonly ({ readonly own: readonly number[]; readonly starts: Float64Array } | null)[];
   /** Optional proved constant offset mapping unturned row `r` to sequence ordinal `r + rowOffset`. */
   readonly rowOffset?: number;
 }): { readonly stations: number[]; readonly phases: number[] } {
@@ -50,22 +51,8 @@ export function divideLoftIntervals({ detail, rows, sequence, point, stations, a
     }
     return out;
   };
-  const rowScratch: Float64Array = new Float64Array(3 * m);
-  const roundBends: (AutoMovieVector3Tuple[] | null)[] = rows.map((row, r) => {
-    const cubic: ICubicKnots | undefined = round[r]?.cubic;
-    if (!cubic) return null;
-    if (cubic.solve !== undefined) {
-      for (let j: number = 0; j < m; ++j) {
-        const pt: AutoMovieVector3Tuple = row[j]!;
-        const o: number = 3 * j;
-        rowScratch[o] = pt[0];
-        rowScratch[o + 1] = pt[1];
-        rowScratch[o + 2] = pt[2];
-      }
-      return packedToTuples(cubic.solve(rowScratch, 3).starts, m);
-    }
-    return cubic.starts.map((weights) => bendOf(weights, (j) => row[j]!));
-  });
+  const roundBends: (AutoMovieVector3Tuple[] | null)[] = round.map((curve) =>
+    curve ? packedToTuples(curve.starts, m) : null);
   // Index the first unturned sequence ordinal for each row once in O(size) unless the producer proved a constant offset.
   let unturnedRowOrdinal: Int32Array | null = null;
   if (rowOffset === undefined) {
@@ -185,7 +172,7 @@ export function divideLoftIntervals({ detail, rows, sequence, point, stations, a
       let least = 1;
       const next = (j + 1) % m;
       const parts = countLoftParts(detail, rows.map((row, r) => {
-        const lengths = round[r]?.lengths;
+        const lengths = round[r]?.own;
         const length = lengths ? lengths[j + 1]! - lengths[j]! : 0;
         const bends = roundBends[r];
         if (bends) least = Math.max(least, countLoftTurns(

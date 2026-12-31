@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanTissuePlace } from "./IHumanTissuePlace";
@@ -27,16 +27,16 @@ export function drawHumanTissue(
     const [a, b, c] = [indices[t]!, indices[t + 1]!, indices[t + 2]!];
     if (a !== vertex && b !== vertex && c !== vertex) continue;
     const at: IAutoMovieVector3 = place(a);
-    normal = V.add(
+    normal = AutoMovieGeometryVector3.add(
       normal,
-      V.cross(V.subtract(place(b), at), V.subtract(place(c), at)),
+      AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.subtract(place(b), at), AutoMovieGeometryVector3.subtract(place(c), at)),
     );
   }
-  if (V.length(normal) === 0) return [];
+  if (AutoMovieGeometryVector3.length(normal) === 0) return [];
   const from: IAutoMovieVector3 = place(vertex);
-  const to: IAutoMovieVector3 = V.addScaled(
+  const to: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
     from,
-    V.normalize(normal),
+    AutoMovieGeometryVector3.normalize(normal),
     -tissue.thickness,
   );
   return [from.x, from.y, from.z, to.x, to.y, to.z];

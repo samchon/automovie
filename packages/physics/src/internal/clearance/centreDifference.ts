@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryBinary64Operations as Binary,
+  AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 
@@ -37,9 +37,9 @@ export function centreDifference(
   )
     return sum;
   // Include one metre to recover the grid scale before the only rounding.
-  const [from, to, left, right, unit] = Binary.finiteBinary64Grid([a, b, x, y, 1]);
+  const [from, to, left, right, unit] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid([a, b, x, y, 1]);
   const exact = to! - from! + right! - left!;
-  const magnitude = Binary.roundDyadicQuotient(
+  const magnitude = AutoMovieGeometryBinary64Operations.roundDyadicQuotient(
     { significand: exact < 0n ? -exact : exact, exponent: 0 },
     { significand: unit!, exponent: 0 },
   );

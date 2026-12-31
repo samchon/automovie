@@ -6,8 +6,8 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { assertRoundMass } from "../../../internal/test/parts/assertRoundMass";
 import { readObjects }from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as Part } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeDrinkware as Drinkware } from "./AutoMovieArchetypeDrinkware";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeDrinkware } from "./AutoMovieArchetypeDrinkware";
 
 // Heights of the makers or of ISO 3591, metres, and the masses of the empty vessels.
 test.each([
@@ -22,11 +22,11 @@ test.each([
   [{ kind: "beerBottle", model: "oi30001" }, 0.21, 0.209],
   [{ kind: "beerBottle", model: "berlinSE330" }, 0.22, 0.2265],
 ] as const)("stands %j on its foot at its size and mass", (params, kg, height) =>
-  assertObjectPart(Drinkware.part(params), { kg, size: [undefined, height, undefined] }),
+  assertObjectPart(AutoMovieArchetypeDrinkware.part(params), { kg, size: [undefined, height, undefined] }),
 );
 
 test("leaves room for the fingers in a mug's handle", () =>
-  readObjects({ mug: Drinkware.part() }, ({ site, extent }) => {
+  readObjects({ mug: AutoMovieArchetypeDrinkware.part() }, ({ site, extent }) => {
     // The wall stands 4.445 cm from the axis, then 3 cm of room and half of the 12 mm bar.
     const { at, out } = site("mug", "grip");
     assertTriple(at, [0.04445 + 0.036, 0.04928, 0], "bar", 1e-5);
@@ -35,7 +35,7 @@ test("leaves room for the fingers in a mug's handle", () =>
   }));
 
 test("keeps the drinking edge over the hollow of a wine glass", () =>
-  readObjects({ glass: Drinkware.part({ kind: "wineGlass" }) }, ({ site }) => {
+  readObjects({ glass: AutoMovieArchetypeDrinkware.part({ kind: "wineGlass" }) }, ({ site }) => {
     // The bowl's floor of 2 mm lies on a stem of 5.5 cm, and the rim is 4.6 cm across.
     assertTriple(site("glass", "inside").at, [0, 0.057, 0], "floor of the bowl");
     assertTriple(site("glass", "lip").at, [0, 0.155, 0.022], "front of the rim");
@@ -44,7 +44,7 @@ test("keeps the drinking edge over the hollow of a wine glass", () =>
 
 test("weighs an author's own tumbler by its wall", () =>
   readObjects(
-    { steel: Drinkware.part({ kind: "glass", diameter: 0.08, height: 0.16, wall: 0.002, matter: "steel" }) },
+    { steel: AutoMovieArchetypeDrinkware.part({ kind: "glass", diameter: 0.08, height: 0.16, wall: 0.002, matter: "steel" }) },
     ({ weigh }) => {
       const volume: number = Math.PI * (0.04 ** 2 * 0.16 - 0.038 ** 2 * 0.158);
       const { mass, centre } = weigh("steel");
@@ -54,7 +54,7 @@ test("weighs an author's own tumbler by its wall", () =>
   ));
 
 test("mounts another handle where the mug has its own", () => {
-  const handle: IAutoMoviePartLeaf = Part.leaf({
+  const handle: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 0.05, height: 0.03, depth: 0.01 },
       material: "wood",
@@ -65,7 +65,7 @@ test("mounts another handle where the mug has its own", () => {
       grip: { frame: { xyz: [0.02, 0, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
     },
   });
-  readObjects({ mug: Drinkware.part({ handle, kg: 0.33 }) }, ({ site, weigh }) => {
+  readObjects({ mug: AutoMovieArchetypeDrinkware.part({ handle, kg: 0.33 }) }, ({ site, weigh }) => {
     // Its `+X` runs up the wall and its `+Y` away from it.
     assertTriple(site("mug", "grip").at, [0.04445 + 0.015, 0.04928 + 0.02, 0], "grip", 1e-5);
     assert.ok(Math.abs(weigh("mug").mass - 0.33) <= 1e-9);

@@ -9,7 +9,8 @@ import type {
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { trackKnots } from "../frame-reading/trackKnots";
-import { changesDuring, changesDuringFrom } from "../mass-movement/changesDuring";
+import { changesDuring } from "../mass-movement/changesDuring";
+import { changesDuringFrom } from "../mass-movement/changesDuringFrom";
 import type { IMeasureBounds } from "../motion-measuring/IMeasureBounds";
 import type { IMovementPart } from "./IMovementPart";
 import { carryingFrame } from "./carryingFrame";
@@ -51,7 +52,9 @@ export function movementParts(
     : collectRelevantPieces(staging, frames, byBody);
   const others: readonly number[] = trackKnots(tracks, frames);
   const seams: readonly number[] = cutSeconds(followed, interval, [
-    ...relevantPieces.flatMap((piece: IAutoMovieResolvedPieces): number[] => [piece.interval.start, piece.interval.end]),
+    // A link follows its body up to the second at which it comes off, so that its way changes there.
+    ...relevantPieces.flatMap(({ interval: { start, end }, parted = [] }: IAutoMovieResolvedPieces): number[] =>
+      [start, end, ...parted.map(({ place }): number => place.times[0]!)]),
     ...secondsOf(one),
     ...others,
     ...(hasMass
@@ -72,6 +75,7 @@ export function movementParts(
     pieces,
     frames,
     byBody,
+    props.prepared?.weigh,
   );
   return seams.slice(1).flatMap((end: number, index: number) => {
     const part: IAutoMovieMotionInterval = { start: seams[index]!, end };

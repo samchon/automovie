@@ -15,7 +15,7 @@ import { AXES } from "./AXES";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { handCase } from "./handCase";
@@ -53,7 +53,7 @@ export function stepped(name: string, steps: readonly IStep[]): IStagedCase {
   const placed = { left: { x: 0, z: 0 }, right: { x: 0, z: 0 } };
   const landings: Record<AutoMovieBodySide, { index: number; place: sized.IShift }[]> = { left: [], right: [] };
   const positions: setCase.IPosition[] = [];
-  const also: IAutoMovieStagingStatement[] = [seen.moved("hips", "set/still", "set/stood", { most: limbs.leg(0.053) })];
+  const also: IAutoMovieStagingStatement[] = [bodySeen.moved("hips", "set/still", "set/stood", { most: limbs.leg(0.053) })];
   let swings: NonNullable<setCase.IPosition["hands"]> = {};
   steps.forEach(([side, x, z], index) => {
     const other = otherOf(side);
@@ -71,7 +71,7 @@ export function stepped(name: string, steps: readonly IStep[]): IStagedCase {
     placed[side] = { x, z };
     landings[side].push({ index, place: limbs.legs(placed[side]) });
     const far = AutoMovieGeometryMath.hypot(x - from.x, z - from.z);
-    if (far !== 0) also.push(seen.moved(`${side}Sole`, index === 0 ? "set/still" : `set/beat${index}`, `set/beat${index + 1}`, { least: limbs.leg(far - 0.043), most: limbs.leg(far + 0.043) }));
+    if (far !== 0) also.push(bodySeen.moved(`${side}Sole`, index === 0 ? "set/still" : `set/beat${index}`, `set/beat${index + 1}`, { least: limbs.leg(far - 0.043), most: limbs.leg(far + 0.043) }));
   });
   positions.push(
     { name: `beat${steps.length}`, arrives: BEAT * 0.45, hips: limbs.legs({ x: 0, y: -0.011 }), arms: SOFT, hands: swings },
@@ -97,14 +97,14 @@ export function stepped(name: string, steps: readonly IStep[]): IStagedCase {
 function bounces(): IStagedCase {
   return planted("bounce", COUNTS.flatMap((n): readonly setCase.IPosition[] => [
     { name: `up${n}`, arrives: BEAT / 2, hips: {}, arms: [0, 45] }, { name: `beat${n}`, arrives: BEAT / 2, hips: limbs.legs({ y: -0.054 }), arms: [12, 60] },
-  ]), COUNTS.map((n) => seen.moved("hips", `set/up${n}`, `set/beat${n}`, { least: limbs.leg(-0.075), most: limbs.leg(-0.033) }, AXES.up)));
+  ]), COUNTS.map((n) => bodySeen.moved("hips", `set/up${n}`, `set/beat${n}`, { least: limbs.leg(-0.075), most: limbs.leg(-0.033) }, AXES.up)));
 }
 
 /** The hips go to the right on one beat and to the left on the next one. */
 function sways(): IStagedCase {
   return planted("sway", COUNTS.map((n): setCase.IPosition => ({
     name: `beat${n}`, arrives: BEAT, hips: limbs.legs({ x: n % 2 === 1 ? -0.054 : 0.054, y: -0.011 }), arms: n % 2 === 1 ? [-8, 45] : [14, 50],
-  })), [2, 3, 4].map((n) => seen.moved("hips", `set/beat${n - 1}`, `set/beat${n}`, n % 2 === 0 ? { least: limbs.leg(0.033) } : { most: limbs.leg(-0.033) }, AXES.left)));
+  })), [2, 3, 4].map((n) => bodySeen.moved("hips", `set/beat${n - 1}`, `set/beat${n}`, n % 2 === 0 ? { least: limbs.leg(0.033) } : { most: limbs.leg(-0.033) }, AXES.left)));
 }
 
 /** Both feet stay while the hips go through the positions, and then the person stands. */
@@ -143,9 +143,9 @@ function spin(name: string, arched: boolean): IStagedCase {
       ],
     })],
     also: [
-      ...([["beat1", -1], ["beat2", 1], ["beat3", -1]] as const).map(([when, sign]) => seen.past("rightUpperArm", "leftUpperArm", { x: sign, y: 0, z: 0 }, `set/${when}`, { least: limbs.leg(0.162) })),
-      seen.moved("leftToePads", "set/beat1", "set/beat3", { most: limbs.leg(0.043) }), ...["set/beat1", "set/beat2", "set/beat3"].map((when) => seen.past("rightFoot", GROUND_TOP, AXES.up, when, { least: limbs.leg(0.13) })),
-      ...(arched ? [seen.past("rightPalm", "crown", AXES.up, ["set/beat1", "set/beat3"], { least: limbs.arm(0.052) })] : []),
+      ...([["beat1", -1], ["beat2", 1], ["beat3", -1]] as const).map(([when, sign]) => bodySeen.past("rightUpperArm", "leftUpperArm", { x: sign, y: 0, z: 0 }, `set/${when}`, { least: limbs.leg(0.162) })),
+      bodySeen.moved("leftToePads", "set/beat1", "set/beat3", { most: limbs.leg(0.043) }), ...["set/beat1", "set/beat2", "set/beat3"].map((when) => bodySeen.past("rightFoot", GROUND_TOP, AXES.up, when, { least: limbs.leg(0.13) })),
+      ...(arched ? [bodySeen.past("rightPalm", "crown", AXES.up, ["set/beat1", "set/beat3"], { least: limbs.arm(0.052) })] : []),
     ],
   });
 }

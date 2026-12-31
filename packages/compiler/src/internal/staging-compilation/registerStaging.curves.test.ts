@@ -13,7 +13,7 @@ import {
   AutoMovieKinematicsContactReading,
   AutoMovieKinematicsLoadReading,
   AutoMovieKinematicsMassSupport,
-  AutoMovieKinematicsMotionPlaying as Playing,
+  AutoMovieKinematicsMotionPlaying,
   AutoMovieKinematicsSurfacePreparing,
 } from "@automovie/kinematics";
 import assert from "node:assert/strict";
@@ -89,8 +89,8 @@ function trace(motion: IAutoMovieStagedMotion, count: number, angle: number) {
       return coefficients;
     },
   });
-  const measured = Playing.prepare({ motion: { ...motion, curves } });
-  const clean = Playing.prepare({ motion });
+  const measured = AutoMovieKinematicsMotionPlaying.prepare({ motion: { ...motion, curves } });
+  const clean = AutoMovieKinematicsMotionPlaying.prepare({ motion });
   assert.ok(measured.success && clean.success);
   assert.deepEqual(measured.warnings, clean.warnings);
   assert.ok(copies > 0 && copies <= count + 2);
@@ -108,7 +108,7 @@ function trace(motion: IAutoMovieStagedMotion, count: number, angle: number) {
   const prepared = pulls;
   return () => {
     for (const fps of [30, 60]) {
-      const requests: Playing.IRead[] = [
+      const requests: AutoMovieKinematicsMotionPlaying.IRead[] = [
         { second: count - 0.5, side: "right", rates: true },
         ...Array.from({ length: fps }, (_, i) => ({ second: i / fps, rates: true })),
         { second: 1, side: "left", rates: true }, { second: 1, side: "right", rates: true },
@@ -218,7 +218,7 @@ test("arbitrary actor names and input orders keep a prescribed channel independe
       assert.equal(calls.length, 0);
       const actual = session.staging.motion(request);
       assert.ok(actual.success);
-      const reader = Playing.prepare({ motion: actual.value });
+      const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion: actual.value });
       assert.ok(reader.success);
       const sample = reader.value.read({ second: 0.5, side: "left", rates: true }).bodies[reversed ? 1 : 0]!;
       assert.ok(sample.type === "present");
@@ -299,7 +299,7 @@ test("declared strokes hand over one moment without reading other coefficient bl
       const result = compiler.staging.motion({ staging: stage.id });
       assert.ok(result.success);
       const motion = result.value;
-      const all = Playing.prepare({ motion });
+      const all = AutoMovieKinematicsMotionPlaying.prepare({ motion });
       assert.ok(all.success);
       const index = motion.bodies[0]!.coordinates[0]!;
       const curve = motion.curves[index]!;
@@ -327,7 +327,7 @@ test("declared strokes hand over one moment without reading other coefficient bl
           const curves = motion.curves.map((one, i) => i === index ? {
             ...one, times: watch(one.times, 1), coefficients: watch(one.coefficients, 4),
           } : one);
-          const answer = Playing.state({ motion: { ...motion, curves }, second, side });
+          const answer = AutoMovieKinematicsMotionPlaying.state({ motion: { ...motion, curves }, second, side });
           assert.ok(answer.success);
           assert.deepEqual(answer.value.bodies[0]!.sample, all.value.read({ second, side, rates: true }).bodies[0]);
           assert.deepEqual(borrowed, [[4, 4 * piece, 4 * piece + 4], [1, piece, piece + 2]]);
@@ -563,7 +563,7 @@ test("Prove which passes a declared stroke requires before the first seek", () =
 
   // Phase 3: First and shuffled seeks match exact analytic cubic h(u) = angle*(3u^2 - 2u^3), h'(u) = 6*angle*u*(1-u).
   const beforeReads = runs.length;
-  const retained24 = Playing.prepare({ motion: first.value });
+  const retained24 = AutoMovieKinematicsMotionPlaying.prepare({ motion: first.value });
   assert.ok(retained24.success);
   for (const [second, expectedVal, expectedRate] of [
     [0.25, 24 * (3 * 0.0625 - 2 * 0.015625), 24 * 6 * 0.25 * 0.75],
@@ -596,7 +596,7 @@ test("Prove which passes a declared stroke requires before the first seek", () =
   assert.ok(compiler.replace([edited]).success);
   const secondMotion = compiler.staging.motion({ staging: edited.id, demand });
   assert.ok(secondMotion.success);
-  const player48 = Playing.prepare({ motion: secondMotion.value });
+  const player48 = AutoMovieKinematicsMotionPlaying.prepare({ motion: secondMotion.value });
   assert.ok(player48.success);
   const mid48 = player48.value.read({ second: 0.5, side: "left", rates: true }).bodies[0]!;
   assert.ok(mid48.type === "present" && Math.abs(mid48.values[0]! - 24) < 1e-9 && Math.abs(mid48.rates![0]! - 72) < 1e-9);
@@ -751,7 +751,7 @@ test("end-to-end output demand covers referenced rigs, cold/repeat/reorder/edit/
   assert.ok(fullRef.replace([refRigA, refRigB, refRigRest, initial]).success);
   const fullMotion = fullRef.staging.motion({ staging: initial.id });
   assert.ok(fullMotion.success);
-  const fullPlayer = Playing.prepare({ motion: fullMotion.value });
+  const fullPlayer = AutoMovieKinematicsMotionPlaying.prepare({ motion: fullMotion.value });
   assert.ok(fullPlayer.success);
 
   // 1. Cold selective truly channel-only request (`links: []`) for armA: skips armB curve and runs zero pose solves.
@@ -769,7 +769,7 @@ test("end-to-end output demand covers referenced rigs, cold/repeat/reorder/edit/
   const fullLinksA = compiler.staging.motion({ staging: initial.id, demand: { outputs: [{ body: "armA" }] } });
   assert.ok(fullLinksA.success);
   assert.ok(!(fullLinksA.value.unread?.some((u) => u.body === 0 && u.root)));
-  const playerA = Playing.prepare({ motion: coldA.value });
+  const playerA = AutoMovieKinematicsMotionPlaying.prepare({ motion: coldA.value });
   assert.ok(playerA.success);
   for (const second of [0, 0.5, 1, 1.5, 2]) {
     assert.deepEqual(
@@ -789,7 +789,7 @@ test("end-to-end output demand covers referenced rigs, cold/repeat/reorder/edit/
   assert.ok(onlyB.success);
   assert.equal(onlyB.value.bodies[0]!.coordinates[0], -1);
   assert.ok(onlyB.value.bodies[1]!.coordinates[0]! >= 0);
-  const playerB = Playing.prepare({ motion: onlyB.value });
+  const playerB = AutoMovieKinematicsMotionPlaying.prepare({ motion: onlyB.value });
   assert.ok(playerB.success);
   assert.deepEqual(
     playerB.value.read({ second: 1, side: "left", rates: true }).bodies[1],
@@ -800,8 +800,8 @@ test("end-to-end output demand covers referenced rigs, cold/repeat/reorder/edit/
   const ab = compiler.staging.motion({ staging: initial.id, demand: { outputs: [{ body: "armA" }, { body: "armB" }] } });
   const ba = compiler.staging.motion({ staging: initial.id, demand: { outputs: [{ body: "armB" }, { body: "armA" }] } });
   assert.ok(ab.success && ba.success);
-  const pAB = Playing.prepare({ motion: ab.value });
-  const pBA = Playing.prepare({ motion: ba.value });
+  const pAB = AutoMovieKinematicsMotionPlaying.prepare({ motion: ab.value });
+  const pBA = AutoMovieKinematicsMotionPlaying.prepare({ motion: ba.value });
   assert.ok(pAB.success && pBA.success);
   for (const idx of [0, 1]) {
     assert.deepEqual(
@@ -821,7 +821,7 @@ test("end-to-end output demand covers referenced rigs, cold/repeat/reorder/edit/
   const resting = compiler.staging.motion({ staging: initial.id, demand: { outputs: [{ body: "resting" }] } });
   assert.ok(resting.success);
   assert.deepEqual(resting.value.bodies.map((b) => b.coordinates[0]), [-1, -1, -1]);
-  const pRest = Playing.prepare({ motion: resting.value });
+  const pRest = AutoMovieKinematicsMotionPlaying.prepare({ motion: resting.value });
   assert.ok(pRest.success);
   assert.deepEqual(
     pRest.value.read({ second: 1, side: "left", rates: true }).bodies[2],
@@ -833,7 +833,7 @@ test("end-to-end output demand covers referenced rigs, cold/repeat/reorder/edit/
   assert.ok(compiler.replace([refRigA, refRigB, refRigRest, editedB]).success);
   const afterEditB = compiler.staging.motion({ staging: editedB.id, demand: demandA });
   assert.ok(afterEditB.success);
-  const pAfterEditB = Playing.prepare({ motion: afterEditB.value });
+  const pAfterEditB = AutoMovieKinematicsMotionPlaying.prepare({ motion: afterEditB.value });
   assert.ok(pAfterEditB.success);
   assert.deepEqual(
     pAfterEditB.value.read({ second: 0.5, side: "left", rates: true }).bodies[0],
@@ -864,8 +864,8 @@ test("end-to-end output demand covers referenced rigs, cold/repeat/reorder/edit/
   const selPoses = ridingSelectiveRuns.filter((n) => n === "stagingCompilation.pose").length;
   const allPoses = ridingFullRuns.filter((n) => n === "stagingCompilation.pose").length;
   assert.ok(selPoses > 0 && selPoses < allPoses, `selective poses ${selPoses} vs full ${allPoses}`);
-  const pBarrierOnly = Playing.prepare({ motion: barrierOnly.value });
-  const pRidingAll = Playing.prepare({ motion: ridingAll.value });
+  const pBarrierOnly = AutoMovieKinematicsMotionPlaying.prepare({ motion: barrierOnly.value });
+  const pRidingAll = AutoMovieKinematicsMotionPlaying.prepare({ motion: ridingAll.value });
   assert.ok(pBarrierOnly.success && pRidingAll.success);
   const barrierIdx = barrierOnly.value.bodies.findIndex(({ id }) => id === "barrier");
   assert.ok(barrierIdx >= 0);
@@ -978,7 +978,7 @@ test("visual demand.tolerance lowers real curve work within 0.5 deg and shares c
     }
     return (speed * ramp) / 2 + speed * (second - ramp);
   };
-  const player = Playing.prepare({ motion: loweredMotion.value });
+  const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: loweredMotion.value });
   assert.ok(player.success);
   let maxAngleErr: number = 0;
   let maxPosErr: number = 0;
@@ -1101,7 +1101,7 @@ test("demand.point caps horizon, preserves sided limits across a cut, and trims 
   };
 
   const sampleAt = (motion: IAutoMovieStagedMotion, second: number, side: "left" | "right") => {
-    const prep = Playing.prepare({ motion });
+    const prep = AutoMovieKinematicsMotionPlaying.prepare({ motion });
     assert.ok(prep.success, JSON.stringify(prep.success ? null : prep.errors));
     const body = prep.value.read({ second, side, rates: true }).bodies[0]!;
     assert.equal(body.type, "present");

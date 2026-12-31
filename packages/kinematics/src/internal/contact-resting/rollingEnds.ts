@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import type { ITimed } from "../leg-solving/ITimed";
-import { uniteRollingWindows } from "./buildRollingIndex";
+import { uniteRollingWindows } from "./uniteRollingWindows";
 
 /**
  * The seconds at which a freedom is no longer led by any touch that rolls.

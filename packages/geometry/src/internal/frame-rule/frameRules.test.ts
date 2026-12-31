@@ -7,8 +7,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieGeometryQuaternion as Q } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type { ISurfaceLineBody } from "../surface-line/ISurfaceLineBody";
 import { prepareSurfaceLine } from "../surface-line/prepareSurfaceLine";
 import type { FrameDoubt } from "./FrameDoubt";
@@ -43,21 +43,21 @@ const LINKS: readonly {
   {
     place: {
       position: at(0.2, 3, -0.1),
-      rotation: Q.normalize({ x: 0.1, y: 0.3, z: 0, w: 1 }),
+      rotation: AutoMovieGeometryQuaternion.normalize({ x: 0.1, y: 0.3, z: 0, w: 1 }),
     },
     twist: { linear: at(0.7, -0.2, 1.1), angular: at(-0.1, 0.5, 0.2) },
   },
   {
     place: {
       position: at(1.5, 3.4, 2),
-      rotation: Q.normalize({ x: 0.2, y: 0, z: -0.4, w: 1 }),
+      rotation: AutoMovieGeometryQuaternion.normalize({ x: 0.2, y: 0, z: -0.4, w: 1 }),
     },
     twist: { linear: at(-0.3, 0.2, 0.4), angular: at(0.3, 0.2, -0.6) },
   },
   {
     place: {
       position: at(0.1, 0.2, 0.1),
-      rotation: Q.normalize({ x: 0.1, y: 0.2, z: 0.1, w: 1 }),
+      rotation: AutoMovieGeometryQuaternion.normalize({ x: 0.1, y: 0.2, z: 0.1, w: 1 }),
     },
     twist: { linear: at(0.1, 0.4, -0.2), angular: at(0.2, -0.3, 0.4) },
   },
@@ -70,10 +70,10 @@ function linkAt(link: number, second: number, given: boolean): IFramePlace {
   for (let axis: number = 0; axis < 6; ++axis) matrix[7 * axis] = 1;
   return {
     at: {
-      position: V.addScaled(place.position, twist.linear, second),
-      rotation: Q.normalize(
-        Q.multiply(
-          Q.fromAxisAngleVector(V.scale(twist.angular, second)),
+      position: AutoMovieGeometryVector3.addScaled(place.position, twist.linear, second),
+      rotation: AutoMovieGeometryQuaternion.normalize(
+        AutoMovieGeometryQuaternion.multiply(
+          AutoMovieGeometryQuaternion.fromAxisAngleVector(AutoMovieGeometryVector3.scale(twist.angular, second)),
           place.rotation,
         ),
       ),
@@ -139,7 +139,7 @@ const whole = (value: IFramePlace): IRuledFrame => ({
 });
 const HOOK: IAutoMovieRigidTransform = {
   position: at(0.4, -0.2, 0.9),
-  rotation: Q.normalize({ x: 0, y: 0.2, z: 0.5, w: 1 }),
+  rotation: AutoMovieGeometryQuaternion.normalize({ x: 0, y: 0.2, z: 0.5, w: 1 }),
 };
 const UPRIGHT = { axis: at(0.6, 0.8, 0), toward: Y };
 const RULES: Readonly<
@@ -153,7 +153,7 @@ const RULES: Readonly<
   weightless: (link) => placeMass([0, 1].map(link), [0, 0]),
   least: (link) => placeAimed(link(0), link(1), Z, null),
   upright: (link) => placeAimed(link(1), link(2), Z, UPRIGHT),
-  behind: (link) => placeAimed(link(0), link(1), V.scale(Z, -1), UPRIGHT),
+  behind: (link) => placeAimed(link(0), link(1), AutoMovieGeometryVector3.scale(Z, -1), UPRIGHT),
   ball: (link) =>
     placeProjected(link(0), [onto(link(2), BALL)], DOWN, 1e-3),
   box: (link) => placeProjected(link(0), [onto(link(2), BOX)], DOWN, 1e-3),
@@ -176,16 +176,16 @@ describe("Frames that a rule places from others", (): void => {
         const now: IRuledFrame = read(0);
         assert.equal(now.doubt, null, name);
         const [before, after] = [read(-step).value.at, read(step).value.at];
-        const turn: IAutoMovieQuaternion = Q.multiply(
+        const turn: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
           after.rotation,
-          Q.inverse(before.rotation),
+          AutoMovieGeometryQuaternion.inverse(before.rotation),
         );
         const change: Float64Array = listTwist({
-          linear: V.scale(
-            V.subtract(after.position, before.position),
+          linear: AutoMovieGeometryVector3.scale(
+            AutoMovieGeometryVector3.subtract(after.position, before.position),
             1 / (2 * step),
           ),
-          angular: V.scale(turn, (turn.w < 0 ? -2 : 2) / (2 * step)),
+          angular: AutoMovieGeometryVector3.scale(turn, (turn.w < 0 ? -2 : 2) / (2 * step)),
         });
         moved(now.value).forEach((speed: number, axis: number): void =>
           assert.ok(
@@ -200,8 +200,8 @@ describe("Frames that a rule places from others", (): void => {
     const [before, after] = [linkAt(1, 0, true), linkAt(1, 0.7, true)];
     const { value } = placeCarried(fixFrame(before, HOOK), before, after);
     const { at: expected } = fixFrame(after, HOOK);
-    assert.ok(V.distance(value.at.position, expected.position) < 1e-12);
-    assert.ok(1 - Math.abs(Q.dot(value.at.rotation, expected.rotation)) < 1e-12);
+    assert.ok(AutoMovieGeometryVector3.distance(value.at.position, expected.position) < 1e-12);
+    assert.ok(1 - Math.abs(AutoMovieGeometryQuaternion.dot(value.at.rotation, expected.rotation)) < 1e-12);
   });
 
   test("the shares of the carriers add up to the whole push", (): void => {
@@ -243,7 +243,7 @@ describe("Frames that a rule places from others", (): void => {
     const above: IFramePlace = place(at(0, 5, 0));
     const box: IFrameSurface = onto(origin, BOX);
     // The least turn that brings +Z to +Y is a quarter turn about -X.
-    const quarter: IAutoMovieQuaternion = Q.normalize({ x: -1, y: 0, z: 0, w: 1 });
+    const quarter: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize({ x: -1, y: 0, z: 0, w: 1 });
     const cases: readonly (readonly [
       frame: IRuledFrame,
       doubt: FrameDoubt,
@@ -294,7 +294,7 @@ describe("Frames that a rule places from others", (): void => {
     for (const [{ value, shares, doubt }, expected, rotation, height] of cases) {
       assert.equal(doubt, expected);
       assert.ok(
-        1 - Math.abs(Q.dot(value.at.rotation, rotation)) < 1e-12,
+        1 - Math.abs(AutoMovieGeometryQuaternion.dot(value.at.rotation, rotation)) < 1e-12,
         expected,
       );
       assert.ok(Math.abs(value.at.position.y - height) < 1e-12, expected);

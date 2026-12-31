@@ -5,13 +5,13 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as Part } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeFork as Fork } from "./AutoMovieArchetypeFork";
-import { AutoMovieArchetypeSpoon as Spoon } from "./AutoMovieArchetypeSpoon";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeFork } from "./AutoMovieArchetypeFork";
+import { AutoMovieArchetypeSpoon } from "./AutoMovieArchetypeSpoon";
 
 test("stands a spoon on its butt with its bowl open to the front", () => {
-  assertObjectPart(Spoon.part(), { kg: 0.04, size: [undefined, 0.15, undefined], tolerance: 1e-4 });
-  readObjects({ spoon: Spoon.part() }, ({ site, extent }) => {
+  assertObjectPart(AutoMovieArchetypeSpoon.part(), { kg: 0.04, size: [undefined, 0.15, undefined], tolerance: 1e-4 });
+  readObjects({ spoon: AutoMovieArchetypeSpoon.part() }, ({ site, extent }) => {
     const face = site("spoon", "face");
     assertTriple(face.at, [0, 0.13, 0], "middle of the bowl");
     assertTriple(face.out, [0, 0, 1], "the bowl opens to the front");
@@ -22,7 +22,7 @@ test("stands a spoon on its butt with its bowl open to the front", () => {
 });
 
 test("mounts one other handle on a spoon and a fork", () => {
-  const handle: IAutoMoviePartLeaf = Part.leaf({
+  const handle: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 0.015, height: 0.1, depth: 0.01 },
       material: "wood",
@@ -33,7 +33,7 @@ test("mounts one other handle on a spoon and a fork", () => {
       grip: { frame: { xyz: [0, 0.01, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
     },
   });
-  readObjects({ spoon: Spoon.part({ handle }), fork: Fork.part({ handle }) }, ({ site }) => {
+  readObjects({ spoon: AutoMovieArchetypeSpoon.part({ handle }), fork: AutoMovieArchetypeFork.part({ handle }) }, ({ site }) => {
     // It hangs below the bowl at 11 cm and below the blade at 14.5 cm.
     assertTriple(site("spoon", "grip").at, [0, 0.11 - 0.06, 0], "spoon");
     assertTriple(site("fork", "grip").at, [0, 0.145 - 0.06, 0], "fork");

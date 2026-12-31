@@ -11,6 +11,7 @@ import type {
   IAutoMovieTolerance,
 } from "@automovie/interface";
 
+import type { RateBound } from "../internal/mass-movement/RateBound";
 import { raiseFrames } from "../internal/motion-addition/raiseFrames";
 import { tolerateFactors } from "../internal/motion-addition/tolerateFactors";
 import type { AutoMovieKinematicsStatementMeasuring } from "./AutoMovieKinematicsStatementMeasuring";
@@ -200,6 +201,24 @@ export namespace AutoMovieKinematicsMotionAddition {
       second: number,
       side: AutoMovieCompilerSide,
     ) => readonly AutoMovieKinematicsStatementMeasuring.IMoved[];
+
+    /**
+     * How fast `moved` changes. With it the raised movement is bounded between the seconds that were
+     * looked at, and what stays open is told. Absent, nothing is proved or told of it.
+     */
+    readonly bounds?: IRaisedBounds;
+  }
+
+  /** Bounds of where additions want their frames. */
+  export interface IRaisedBounds {
+    /** Seconds at which the rates of `moved` jump or another frame is asked for, in any order. */
+    readonly knots: readonly number[];
+
+    /**
+     * Bounds of the places and turns over a part without such a second, in the order of the entries of `moved` at
+     * the right side of its begin.
+     */
+    readonly rates: (start: number, end: number) => readonly RateBound[];
   }
 
   /** A link that a contact, a goal or a path holds. */
@@ -231,6 +250,12 @@ export namespace AutoMovieKinematicsMotionAddition {
    *
    * What falls short of an addition is told at it as a warning, with the seconds and the size.
    * A second at which a body has no place is told and left out.
+   *
+   * With `bounds` the joined movement is also bounded between all of these seconds, from the rates of the
+   * links that move each frame and each held link. A piece that this leaves open is halved a few times
+   * without a solve, and a second in it is solved where it misses more than a tenth of the tolerance. Then no led frame
+   * and no held link leaves its place by more than the tolerance at any second, but for what is told: the
+   * seconds in which the bodies follow an addition only in part, and those in which the bound stays open.
    *
    * @returns The differences, one or more for each body, to be laid over the movement.
    */

@@ -1,6 +1,6 @@
 # Staging joins
 
-Include all state needed across a staging join, such as engagement state and continuation history.
+Include all state needed across a staging join.
 
 Keep structural rig identity independent of optional drawing measurements.
 

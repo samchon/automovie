@@ -5,19 +5,19 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeFoodPortion as FoodPortion } from "./AutoMovieArchetypeFoodPortion";
+import { AutoMovieArchetypeFoodPortion } from "./AutoMovieArchetypeFoodPortion";
 
 test.each([
   ["steak", 0.2, [0.12, 0.02, 0.08]],
   ["piece", 0.012, [0.025, 0.02, 0.025]],
   ["morsel", 0.01, [0.025, 0.02, 0.025]],
 ] as const)("lays a %s on the origin at its size and mass", (kind, kg, size) =>
-  assertObjectPart(FoodPortion.part({ kind }), { kg, size }),
+  assertObjectPart(AutoMovieArchetypeFoodPortion.part({ kind }), { kg, size }),
 );
 
 test("picks an author's own portion from above and weighs it as water", () =>
   readObjects(
-    { slice: FoodPortion.part({ width: 0.1, height: 0.01, depth: 0.05 }) },
+    { slice: AutoMovieArchetypeFoodPortion.part({ width: 0.1, height: 0.01, depth: 0.05 }) },
     ({ site, weigh }) => {
       assertTriple(site("slice", "pick").at, [0, 0.01, 0], "pick");
       assertTriple(site("slice", "rest").out, [0, -1, 0], "on the plate");
@@ -30,9 +30,9 @@ test("binds measured squeeze to portion in FoodPortion", () => {
     type: "squeeze", area: 0.0002, greatest: 0.002, source: "indentation test",
     readings: [{ load: 2, depth: 0.0005 }, { load: 5, depth: 0.001 }],
   } as const;
-  const part = FoodPortion.part({ squeeze });
+  const part = AutoMovieArchetypeFoodPortion.part({ squeeze });
   for (const kind of ["steak", "piece", "morsel"] as const) {
-    const food = FoodPortion.part({ kind, squeeze });
+    const food = AutoMovieArchetypeFoodPortion.part({ kind, squeeze });
     assert.deepEqual(Object.values(partYields(food)), [squeeze]);
     readObjects({ food }, ({ site }) => {
       assertTriple(site("food", "pick").at, [0, 0.02, 0], kind);
@@ -45,5 +45,5 @@ test("binds measured squeeze to portion in FoodPortion", () => {
     assert.match(name, /portion/);
     assert.deepEqual(value, squeeze);
   }
-  assert.deepEqual(Object.keys(partYields(FoodPortion.part())), []);
+  assert.deepEqual(Object.keys(partYields(AutoMovieArchetypeFoodPortion.part())), []);
 });

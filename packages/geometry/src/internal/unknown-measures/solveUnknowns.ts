@@ -18,10 +18,15 @@ import { slopesOf } from "./slopesOf";
  *
  * @param equations How many equations there are.
  * @param read Reads one equation at the values given.
+ * @param isolate Closed or isolated solutions in physical units for a recognized block.
  */
 export function solveUnknowns(
   unknowns: readonly Unknown[], equations: number,
   read: (equation: number, values: ReadonlyMap<string, number>) => IReading,
+  isolate?: (
+    members: readonly Unknown[],
+    rows: readonly number[],
+  ) => readonly (readonly number[])[] | undefined,
 ): {
   readonly values: ReadonlyMap<string, number>;
   /** Measures that the equations leave open. */
@@ -36,6 +41,17 @@ export function solveUnknowns(
   const open: string[] = [];
   const others: { id: string; values: readonly number[] }[] = [];
   for (const { members, memberIds, rows } of groups()) {
+    const roots = rows.length ? isolate?.(members, rows) : undefined;
+    if (roots?.length) {
+      for (const [k, id] of memberIds.entries()) {
+        const selected: number = roots[0]![k]!;
+        values.set(id, selected);
+        const rest = new Set<number>();
+        for (const row of roots) if (row[k] !== selected) rest.add(row[k]!);
+        if (rest.size) others.push({ id, values: [...rest] });
+      }
+      continue;
+    }
     const at: readonly number[] = solve(members, memberIds, rows);
     for (let k: number = 0; k < members.length; ++k)
       values.set(memberIds[k]!, valueOf(members[k]!, at[k]!));

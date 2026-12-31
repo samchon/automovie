@@ -2,7 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeNematode } from "../../models/animals/wildlife/AutoMovieArchetypeNematode";
 import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { profiledAnimal } from "../animal-detail/profiledAnimal";
@@ -110,13 +110,13 @@ export function createNematodeArchetype(
       const radius = radiusOf(share);
       return {
         part: `link${index + 1}`,
-        form: Sketch.loft([
+        form: AutoMovieArchetypeSketch.loft([
           index === 0
-            ? Sketch.section(first, [{ point: [0, 0] }])
+            ? AutoMovieArchetypeSketch.section(first, [{ point: [0, 0] }])
             : roundSection(first, radius),
           roundSection<Dimension>(0, radius),
           index === taper.length - 1
-            ? Sketch.section(last, [{ point: [0, 0] }])
+            ? AutoMovieArchetypeSketch.section(last, [{ point: [0, 0] }])
             : roundSection(last, radius),
         ]),
       };

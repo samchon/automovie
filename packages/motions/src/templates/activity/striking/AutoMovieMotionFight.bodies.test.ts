@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieStagingGroup } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -71,10 +71,10 @@ function supportAt(played: ReturnType<typeof playActs>, beat: string, before: st
 function guarded(played: ReturnType<typeof playActs>, hand: AutoMovieBodySide, second: number, arm: number): void {
   for (const side of ["left", "right"] as const) {
     const pose = played.pose("a", second, side);
-    const offset = Q.rotateVector(pose("head").rotation, {
+    const offset = AutoMovieGeometryQuaternion.rotateVector(pose("head").rotation, {
       x: (hand === "left" ? 1 : -1) * arm * STANCE.fist.out, y: 0, z: arm * STANCE.fist.ahead,
     });
-    const expected = V.add(pose(hand + "Jaw").position, offset);
+    const expected = AutoMovieGeometryVector3.add(pose(hand + "Jaw").position, offset);
     assertNear(distanceOf(pose(hand + "Palm").position, expected), 0, hand + " guard at " + second + " from the " + side);
   }
 }

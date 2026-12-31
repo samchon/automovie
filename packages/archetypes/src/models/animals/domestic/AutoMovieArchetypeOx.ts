@@ -12,7 +12,7 @@ import { OX_HORNS } from "../../../internal/quadruped-anatomy/OX_HORNS";
 import { OX_LIMB_SEGMENTS } from "../../../internal/quadruped-anatomy/OX_LIMB_SEGMENTS";
 import { createOxArchetype } from "../../../internal/quadruped-anatomy/createOxArchetype";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
-import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../../../internal/quadruped-placement/ICreateCohortQuadrupedParams";
+import type { ICreateCohortQuadrupedParams } from "../../../internal/quadruped-placement/ICreateCohortQuadrupedParams";
 import { declareOxPart } from "../../../internal/animal-parts/declareOxPart";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
@@ -65,7 +65,7 @@ export namespace AutoMovieArchetypeOx {
    * The author states a positive total mass; no live weight was read for the
    * source cohort.
    */
-  export interface IParams extends IcreateCohortQuadrupedParams {
+  export interface IParams extends ICreateCohortQuadrupedParams {
     readonly location?: IAutoMovieCompilerLocation;
     /** The survey lacks neck and limb control lengths. Supply them in metres. */
     rig: Readonly<IOxLimbSegments>;

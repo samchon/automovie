@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeCrib as Crib } from "../../../models/furniture/AutoMovieArchetypeCrib";
+import { AutoMovieArchetypeCrib } from "../../../models/furniture/AutoMovieArchetypeCrib";
 import { BED_BANDS } from "../../bed-geometry/BED_BANDS";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { blockSolid } from "../mechanism/blockSolid";
@@ -20,12 +20,12 @@ import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 
-type Dimension = Exclude<Crib.Dimension, "mass">;
+type Dimension = Exclude<AutoMovieArchetypeCrib.Dimension, "mass">;
 
 /** Declare a mattress on its support inside four slatted sides between corner posts. */
-export function declareCribPart(params: Crib.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareCribPart(params: AutoMovieArchetypeCrib.IPartParams = {}): IAutoMoviePartAssembly {
   const { build: own, sideSlats, endSlats, mass, drawings, ...stated } = params;
-  const build = { ...Crib.BUILD, ...own };
+  const build = { ...AutoMovieArchetypeCrib.BUILD, ...own };
   const { bar, post, deck, slat } = build;
   const listed: Record<string, PartMeasure> = {};
   for (const [name, figure] of Object.entries(BED_BANDS.crib)) listed[name] = middling(figure);
@@ -137,7 +137,7 @@ export function declareCribPart(params: Crib.IPartParams = {}): IAutoMoviePartAs
       ["frontLeftGrip", "frontRightGrip"],
       ["rearLeftGrip", "rearRightGrip"],
     ],
-    totalKg: mass ?? Crib.REFERENCE.mass,
+    totalKg: mass ?? AutoMovieArchetypeCrib.REFERENCE.mass,
     drawings,
   });
 }

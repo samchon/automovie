@@ -6,6 +6,7 @@ import { describe, test } from "vitest";
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { at } from "../../internal/statement/at";
+import { during } from "../../internal/statement/during";
 import { sum } from "../../internal/statement/sum";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertEventOrder } from "../../internal/test/staging/assertEventOrder";
@@ -27,8 +28,11 @@ import { reacherTip } from "../../internal/test/staging/reacherTip";
 import { walkerHips } from "../../internal/test/staging/walkerHips";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionStance } from "../act/IAutoMovieMotionStance";
+import { AutoMovieMotionPosture } from "../pose/AutoMovieMotionPosture";
+import { AutoMovieMotionVariation } from "../variation/AutoMovieMotionVariation";
 import { AutoMovieMotionReach } from "./AutoMovieMotionReach";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
+import { withStageCompiler } from "../../internal/test/staging/withStageCompiler";
 
 useStageCompiler();
 
@@ -251,6 +255,87 @@ describe("An end that comes to targets", (): void => {
       assertNear(distanceOf(played.frame("arm", "tip", second).position, point), 0, "reached target", 0.001);
       assert.ok(gazeMiss(played, "eye", "tip", mark, second, "y") <= 2.5, "look at " + second);
     }
+  });
+
+  test.each([
+    ["a literal", 0], ["a derived", sum(0.25, -0.25)],
+  ] as const)("a base leads an end along the open axis of its target after %s arrival of zero", (_, arrives): void => {
+    // The tip starts on the line that the target leaves open, so only the base moves it.
+    const line = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
+    const played = playActs({
+      seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [AutoMovieMotionReach.bring({
+        id: "keeps", from: { ...STAGE_START, offset: 0.5 }, end: tip, target: worldAt(line), hold: { x: { type: "open" } }, arrives, stays: null,
+        stance: { ...UNSTATED, joints: [{ body: "arm", ramp: 0.4, pace: { type: "eased" }, keys: [{ before: 0, values: [{ of: "turn", value: 20 }] }] }] },
+      })],
+    });
+    assertNear(played.second("keeps/arrival"), 0.5, "arrival", 1e-9);
+    for (const second of [1, 1.4]) assertNear(played.value("arm", "turn", second), 20, `turn at ${second}`, 0.51);
+    for (const second of [0.5, 0.7, 1, 1.4]) {
+      const { y, z } = played.frame("arm", "tip", second).position;
+      assertNear(AutoMovieGeometryMath.hypot(y - line.y, z - line.z), 0, `on the line at ${second}`);
+    }
+  });
+
+  test.each([0.5, 0, null])("a frame keeps the axis that it states for %s s and leaves the others free", (lasts): void => {
+    const spread = { distance: 0.002, angle: 0.5 };
+    const keep = AutoMovieMotionReach.keep({
+      id: "keeps", from: STAGE_START, placing: { frame: tip, in: { type: "world" }, place: { y: 0.6 }, spread }, lasts,
+    });
+    const goal = findStatement(keep, "way/stays", "goal");
+    const open = { type: "open" };
+    assert.deepEqual(goal.aim, {
+      type: "frame", in: { type: "world" }, frame: tip, tolerance: spread,
+      hold: { x: open, y: { type: "held", value: 0.6 }, z: open, turnX: open, turnY: open, turnZ: open },
+    });
+    assert.equal(goal.approach, undefined);
+    const from = at("@Reach/begin");
+    assert.deepEqual(goal.when, lasts === null
+      ? { type: "interval", from, to: null }
+      : { type: "interval", from, to: at("@Reach/end"), atCoincidence: "moment" });
+    if (lasts === null) assert.ok(!keep.statements.some(({ id }) => id === "end"));
+    else assert.deepEqual(findStatement(keep, "end", "instant").bounds, [
+      lasts === 0 ? { after: from, least: 0, most: 0 } : { after: from, least: 0, prefers: lasts },
+    ]);
+    const played = playActs({
+      seconds: 1, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [keep, AutoMovieMotionPosture.show({
+        id: "opens", from: STAGE_START, bends: [{ coordinate: { body: "arm", of: "bend" }, value: -50 }], arrives: 0.4, lasts: null,
+      })],
+    });
+    const until = lasts ?? 1;
+    const row = played.report.statements.find(({ statement }) => statement.path.join("/") === "keeps/way/stays");
+    assert.ok(row && row.answers.length > 0);
+    for (const { part, interval, outcome } of row.answers) {
+      assert.deepEqual([part, outcome.type], ["y", "met"]);
+      assertNear(interval.start, 0, "kept from the begin", 1e-6);
+      assertNear(interval.end, until, "kept until", 1e-6);
+    }
+    const height = (second: number) => played.frame("arm", "tip", second, second === 0 ? "right" : "left").position.y;
+    for (const share of [0, 0.2, 0.4, 0.6, 0.8, 1]) assertNear(height(share * until), 0.6, `height at ${share * until}`, 0.0025);
+    assertNear(played.value("arm", "bend", 0.4), -50, "the other act is met", 0.51);
+    // Bars of equal length end at the height of the shoulder where the first one rises by half of the bend.
+    if (until >= 0.4) assertNear(played.value("arm", "lift", 0.4), 25, "the arm gives way along the free axes", 0.6);
+  });
+
+  test.each([0.001, 0.005])("a target 4 mm out of reach is judged by its own tolerance of %d m", (distance): void => {
+    // The bend stops at 5 degrees, so the longest arm is two bars that each lie 2.5 degrees off the line.
+    const reach = AutoMovieGeometryMath.cos(Math.PI / 72);
+    const result = drawActs({
+      seconds: 1.2, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [AutoMovieMotionReach.bring({
+        id: "stretches", from: STAGE_START, end: tip, target: worldAt({ x: 0, y: 0.6, z: reach + 0.004 }),
+        tolerance: { distance, angle: 0.5 }, arrives: 1, stance: UNSTATED,
+      })],
+    });
+    assert.deepEqual(result.errors, []);
+    assert.deepEqual(listMissed(result.played), distance > 0.004 ? [] : ["stretches/way/arrives"]);
+    const { position } = result.played.frame("arm", "tip", 1);
+    const target = { x: 0, y: 0.6, z: reach + 0.004 };
+    assert.ok(distanceOf(position, target) >= 0.004 - 1e-6, `no pose is nearer than 4 mm: ${JSON.stringify(position)}`);
+    // What is out of reach is missed by 4 mm along the arm alone. A met target lies within its tolerance on every axis.
+    if (distance > 0.004) for (const axis of ["x", "y", "z"] as const) assertNear(position[axis], target[axis], `met along ${axis}`, distance + 1e-6);
+    else assertNear(target.z - position.z, 0.004, "short along the arm", 0.001);
   });
 
   test("an act that is called off comes to nothing afterwards", (): void => {
@@ -640,6 +725,49 @@ test.each(["coast", "path"])("a moving marker carries the tip through both touch
       assertNear((end.x - point.x) / step, 0.05, "touch velocity", 0.01);
     }
   }
+});
+
+test("every pass draws its own shares of a place, and another seed draws others", () => {
+  const share = (mean: number, deviation: number) => ({ type: "drawn", law: "even", mean, deviation, per: "occurrence" } as const);
+  const [side, down] = [{ x: 0.1, y: 0.75, z: 0.7 }, { x: 0, y: 0.6, z: 0.766 }];
+  const seconds = 2;
+  const count = 3;
+  const measure = (seed: number) => {
+    const played = playActs({
+      seconds: seconds * count, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [
+        AutoMovieMotionReach.repeat({
+          id: "taps", from: STAGE_START, period: { least: seconds, most: seconds }, count, touches: [],
+          places: [
+            { end: tip, target: worldAt(side), share: share(0.4, 0.05), until: share(0.6, 0.04), sets: share(0.92, 0.03) },
+            { end: tip, target: worldAt(down), share: 0.85, sets: null },
+          ],
+        }),
+        AutoMovieMotionVariation.manner({ id: "mood", body: "arm", during: during(STAGE_START, null), of: ["taps"], seed }),
+      ],
+    });
+    const at = (second: number) => played.frame("arm", "tip", second, "left").position;
+    const passes = Array.from({ length: count }, (_: unknown, pass) => {
+      const row = played.report.statements.find(({ statement }) =>
+        statement.path.join("/") === "taps/way/pass/place0" && statement.passes[0] === pass);
+      const left = played.motion.instants.find(({ statement }) =>
+        statement.path.join("/") === "taps/way/pass/placeSets0" && statement.passes[0] === pass)?.second;
+      assert.ok(row && row.answers.length > 0 && typeof left === "number", `pass ${pass}`);
+      const begins = Math.min(...row.answers.map(({ interval }) => interval.start));
+      const ends = Math.max(...row.answers.map(({ interval }) => interval.end));
+      for (const second of [begins, (begins + ends) / 2, ends]) assertNear(distanceOf(at(second), side), 0, `at its place at ${second}`);
+      // Nothing leads the tip between the other place and the moment at which it sets out for the next pass.
+      for (const second of [seconds * (pass + 0.85), left]) assertNear(distanceOf(at(second), down), 0, `at the other place at ${second}`);
+      const shares = [begins, ends, left].map((second) => second / seconds - pass);
+      for (const [i, [mean, most]] of ([[0.4, 0.05], [0.6, 0.04], [0.92, 0.03]] as const).entries())
+        assertNear(shares[i]!, mean, `share ${i} of pass ${pass}`, most + 0.001);
+      return shares;
+    });
+    for (const i of [0, 1, 2])
+      assert.equal(new Set(passes.map((shares) => shares[i]!.toFixed(6))).size, count, `share ${i} differs from pass to pass: ${JSON.stringify(passes)}`);
+    return passes;
+  };
+  assert.notDeepEqual(withStageCompiler.replay(7, measure), withStageCompiler.replay(19, measure));
 });
 
 test("a yaw axis follows the angular speed of a target crossing its forward line", () => {

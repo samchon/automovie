@@ -1,5 +1,6 @@
-import type { IAutoMoviePartUse } from "@automovie/interface";
+import type { IAutoMovieCompiledModel, IAutoMoviePartUse } from "@automovie/interface";
 
+import type { AutoMovieGeometryPartLaws } from "./AutoMovieGeometryPartLaws";
 import type { modelForms } from "../internal/model-form/modelForms";
 import type { IAutoMovieGeometryPartCompiled } from "./IAutoMovieGeometryPartCompiled";
 
@@ -11,6 +12,19 @@ import type { IAutoMovieGeometryPartCompiled } from "./IAutoMovieGeometryPartCom
  * optional enclosing detail intent and pre-evaluated named quantity bindings.
  */
 export interface IAutoMovieGeometryPartInput {
+  /**
+   * Draw tables of a tree whose occurrences have already been bound.
+   * Root keys are local and child keys use slash-separated occurrence names.
+   * A compiled reference supplies its own tables at its insertion path.
+   */
+  readonly drawn?: Pick<IAutoMovieCompiledModel, "dimensions" | "provenance">;
+
+  /** Request the active carrier at the authored attachment path. */
+  readonly resolveCarrier?: (
+    attach: NonNullable<IAutoMoviePartUse["attach"]>,
+    source?: readonly (string | number)[],
+  ) => AutoMovieGeometryPartLaws.Carrier | null;
+
   /** Stable identifier of the compiled model. */
   readonly id: string;
 

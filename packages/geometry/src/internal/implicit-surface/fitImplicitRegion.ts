@@ -14,7 +14,7 @@ import { spreadCap } from "./spreadCap";
  * Derived: Vaillant et al. 2013, section 4.1. Centres are spread over the
  * region's vertices; at each end of the carrying bone segment that is a joint
  * with a neighbouring region, the region drops vertices whose projection on
- * the segment falls within `h = 0.05` of that end or beyond it, where the
+ * the segment falls within `cut` of that end or beyond it, where the
  * neighbour's field takes over, and closes the end by a flat cap on that plane,
  * its normals along the segment outward. A free end,
  * such as a limb's tip, keeps its vertices and needs no closure. The support
@@ -35,6 +35,8 @@ import { spreadCap } from "./spreadCap";
  * @param joined Whether the segment's start and end are joints with a
  *   neighbouring region.
  * @param samples How many vertices to sample, before the closing centres.
+ * @param cut Share of the segment that is cut off at a joined end, the paper's
+ *   `h`. At zero the region ends at the joint itself.
  * @returns The region's field, or null when too few vertices remain or the
  *   centres leave the fit singular.
  */
@@ -45,6 +47,7 @@ export function fitImplicitRegion(
   segment: ArrayLike<number> | null,
   joined: readonly [boolean, boolean],
   samples: number,
+  cut: number = 0,
 ): IAutoMovieImplicitRegion | null {
   const kept: number[] = [];
   const axis: number[] = [0, 0, 0];
@@ -61,7 +64,7 @@ export function fitImplicitRegion(
           (positions[3 * v + 1]! - segment[1]!) * axis[1]! +
           (positions[3 * v + 2]! - segment[2]!) * axis[2]!) /
         length2;
-      if ((joined[0] && along <= CULL) || (joined[1] && along >= 1 - CULL))
+      if ((joined[0] && along <= cut) || (joined[1] && along >= 1 - cut))
         continue;
     }
     kept.push(v);
@@ -157,9 +160,9 @@ export function fitImplicitRegion(
     // section 4.1) by a flat cap, sampled as densely as the surface. A single
     // point there would leave an open annulus that balloons past the cut.
     const spacing: number = centreSpacing(centres);
-    for (const [end, sign, cut] of [
-      [0, -1, CULL],
-      [1, 1, 1 - CULL],
+    for (const [end, sign, plane] of [
+      [0, -1, cut],
+      [1, 1, 1 - cut],
     ] as const) {
       if (!joined[end]) continue;
       // How far each kept vertex lies past the cut plane.
@@ -168,7 +171,7 @@ export function fitImplicitRegion(
           (positions[3 * v]! - segment[0]!) * ux +
           (positions[3 * v + 1]! - segment[1]!) * uy +
           (positions[3 * v + 2]! - segment[2]!) * uz -
-          cut * length,
+          plane * length,
       );
       const least: number = past.reduce(
         (near: number, far: number): number => Math.min(near, Math.abs(far)),
@@ -228,7 +231,8 @@ export function fitImplicitRegion(
       ),
     );
   }
-  if (!(radius > 0 && radius < Infinity)) return null;
+  // The distance between far centres can overflow, and such a field has no scale.
+  if (radius <= 0 || radius === Infinity) return null;
   const bounds: number[] = [
     Infinity,
     Infinity,
@@ -243,6 +247,12 @@ export function fitImplicitRegion(
       bounds[3 + k] = Math.max(bounds[3 + k]!, centres[at + k]! + radius);
     }
   return {
+    fit: {
+      segment: segment === null ? null : Array.from(segment),
+      joined: [joined[0], joined[1]],
+      samples,
+      cut,
+    },
     centres: Array.from(field.centres),
     alphas: Array.from(field.alphas),
     betas: Array.from(field.betas),
@@ -250,6 +260,3 @@ export function fitImplicitRegion(
     bounds,
   };
 }
-
-/** Derived: Vaillant et al. 2013, section 4.1, `h = 0.05`. */
-const CULL: number = 0.05;

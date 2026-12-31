@@ -42,10 +42,13 @@ const MODE_STRIDE: number = 6;
  * are refused on the first nonpositive amplitude or wavelength, zero direction,
  * steepness sum at or above one, overflowing bound or unrepresentable
  * horizontal shift.
+ *
+ * @param precise Request tighter Eulerian bounds for measuring forces between samples.
  */
 export function prepareFluidWaves(
   sea: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea,
   gravity: number,
+  precise: boolean = false,
 ):
   | IAutoMovieResult.ISuccess<
       AutoMoviePhysicsFluidWaves.IPrepared,
@@ -181,6 +184,7 @@ export function prepareFluidWaves(
       null,
       modes,
       applied,
+      precise,
     );
     return !drawn.success || choppiness <= greatest
       ? drawn
@@ -222,6 +226,7 @@ export function prepareFluidWaves(
     sea.waves,
     null,
     1,
+    precise,
   );
 }
 
@@ -236,6 +241,7 @@ function admitWaves(
   authored: readonly IAutoMovieFluidWavesGerstner.IWave[] | null,
   modes: Float64Array | null,
   applied: number,
+  precise: boolean,
 ):
   | IAutoMovieResult.ISuccess<
       AutoMoviePhysicsFluidWaves.IPrepared,
@@ -316,7 +322,7 @@ function admitWaves(
         directionScale,
         "Give a nonzero horizontal direction.",
       );
-    if (!(s >= 0) || s >= 1)
+    if (s < 0 || s >= 1)
       return refuseFluidWaves(
         "steepness",
         `${axis}.steepness`,
@@ -520,6 +526,7 @@ function admitWaves(
       packed,
       reachBound,
       minimumMargin,
+      precise,
     ),
   };
 }

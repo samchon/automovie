@@ -8,12 +8,12 @@ import { openPartFixture } from "../../../internal/test/archetypes/openPartFixtu
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeDoubleScull as Scull } from "./AutoMovieArchetypeDoubleScull";
-import { AutoMovieArchetypeScenicShip as Ship } from "./AutoMovieArchetypeScenicShip";
+import { AutoMovieArchetypeDoubleScull } from "./AutoMovieArchetypeDoubleScull";
+import { AutoMovieArchetypeScenicShip } from "./AutoMovieArchetypeScenicShip";
 
 test("deck fittings support both sliding seats on rails of the stated gauge and length", () => {
-  const place = { ...Scull.BUILD.place, seat: 0.04, railHigh: 0.03, railWide: 0.02, railsApart: 0.2 };
-  const boat = Scull.part({ seatDepth: 0.26, slideTravel: 0.5, build: { place } });
+  const place = { ...AutoMovieArchetypeDoubleScull.BUILD.place, seat: 0.04, railHigh: 0.03, railWide: 0.02, railsApart: 0.2 };
+  const boat = AutoMovieArchetypeDoubleScull.part({ seatDepth: 0.26, slideTravel: 0.5, build: { place } });
   const fixture = openPartFixture({ boat });
   try {
     const scene = requireArchetypeFixture(fixture.compiler.parts.appearance("boat"));
@@ -37,7 +37,7 @@ test("deck fittings support both sliding seats on rails of the stated gauge and 
 
 test("deck fittings carry each lock on stays from the stated places of the gunwale", () => {
   const boat = (fore: number, aft: number, under: number) =>
-    Scull.part({ build: { rigger: { ...Scull.BUILD.rigger, fore, aft, under } } });
+    AutoMovieArchetypeDoubleScull.part({ build: { rigger: { ...AutoMovieArchetypeDoubleScull.BUILD.rigger, fore, aft, under } } });
   const fixture = openPartFixture({ short: boat(0.2, 0.25, 0.05), long: boat(0.3, 0.45, 0.07) });
   try {
     const middle = (id: string, stay: string) => {
@@ -63,14 +63,14 @@ test("deck fittings carry each lock on stays from the stated places of the gunwa
 });
 
 test("deck fittings change the aft station and wheel spokes without moving the helmsman", () => {
-  const ship = (spokes: number) => Ship.part({
+  const ship = (spokes: number) => AutoMovieArchetypeScenicShip.part({
     kind: "squareSail",
     build: {
-      helm: { ...Ship.BUILD.helm, spokes },
-      aftDeck: { ...Ship.BUILD.aftDeck, behind: 0.29 },
+      helm: { ...AutoMovieArchetypeScenicShip.BUILD.helm, spokes },
+      aftDeck: { ...AutoMovieArchetypeScenicShip.BUILD.aftDeck, behind: 0.29 },
     },
   });
-  const fixture = openPartFixture({ standard: Ship.part({ kind: "squareSail" }), fitted: ship(11) });
+  const fixture = openPartFixture({ standard: AutoMovieArchetypeScenicShip.part({ kind: "squareSail" }), fitted: ship(11) });
   try {
     const scene = requireArchetypeFixture(fixture.compiler.parts.appearance("fitted"));
     assert.equal(scene.parts.filter(({ id }) => id.includes("helmWheel-spoke")).length, 11);

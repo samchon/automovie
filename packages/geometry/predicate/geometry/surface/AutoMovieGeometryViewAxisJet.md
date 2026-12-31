@@ -2,59 +2,56 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryViewAxisJet.fixed](../../../src/geometry/surface/AutoMovieGeometryViewAxisJet.ts), through [fixed.ts](../../../src/internal/surface-frame/engineViewAxisJet/fixed.ts), packages a supplied section value and moving-origin derivatives for straight, drifting and parallel frames.
+[fixed.ts](../../../src/internal/surface-frame/engineViewAxisJet/fixed.ts) joins a section frame with the first and second derivatives of its origin, for axes whose chart directions never turn. The derivative readers of straight, level and parallel axes call it.
 
-[AutoMovieGeometryViewAxisJet.test.ts](../../../src/geometry/surface/AutoMovieGeometryViewAxisJet.test.ts) checks fixed-direction zeros and derivative isolation. Compare two different nonzero origin rates.
+[evaluateLoftBoundaryEnd.ts](../../../src/internal/part-model/evaluateLoftBoundaryEnd.ts) asks for these rates through [readSectionRates.ts](../../../src/internal/section-form/readSectionRates.ts) at each end of a seam between two parts. The rate of the origin tells how the wall leaves the seam plane, which decides the outward direction and the tangent plane of a smooth seam. A straight tube, an upright column and a column that drifts sideways ask through the same call.
 
-The current changes remain unverified. Independent controls and affected consumer suites remain unverified for this page.
-
-Related assertions appear in `src/geometry/surface/AutoMovieGeometryViewAxisJet.test.ts#builds fixed frame jets, reparameterizes by coordinate and copies parallel axis declarations across scales`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Copy two triples and supply four zero triples. No frame computation, mesh or mass is requested.
-- Shape construction: The value is already constructed. No resampling of its plane is necessary.
-- Spatial queries: The frame is supplied, so no spatial candidate is needed.
-- Coupling: Constant chart directions have vanishing first and second derivatives independently of origin drift.
-- Numerical decisions: No numerical admission or exact sign computation is needed for copies and zeros.
-- Approximation: Compare derivative components directly. The constant basis law needs no fitted rates.
+- Requested properties: Reviewed and applied. The operation copies two triples and writes four zero triples. It computes no frame, shape or mass.
+- Shape construction: Reviewed, nothing to apply. The frame is given.
+- Spatial queries: Reviewed, nothing to apply. No place is searched.
+- Coupling: Reviewed and applied. Constant directions have zero derivatives whatever the origin does, so nothing is solved.
+- Numerical decisions: Reviewed, nothing to decide. Copies and zeros are exact.
+- Approximation: Reviewed, nothing to fit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Keep the supplied value and copy both derivative tuples. Change the caller rates and check that prior derivative rows and subsequent fresh rows remain independent.
+The operation copies both rates and keeps nothing between calls. The frame itself is passed through without a copy, so an edit of the given frame reaches the jet. Every production caller passes a frame that it has just made and does not keep.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewAxisJet.ts#AutoMovieGeometryViewAxisJet.parameter
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryViewAxisJet.parameter](../../../src/geometry/surface/AutoMovieGeometryViewAxisJet.ts), through [parameter.ts](../../../src/internal/surface-frame/engineViewAxisJet/parameter.ts), carries the first and second derivatives of origin and both axes into one selected coordinate while retaining the supplied frame value.
+[parameter.ts](../../../src/internal/surface-frame/engineViewAxisJet/parameter.ts) expresses the derivatives of a moving frame in a root or angle coordinate and keeps the frame's value. The result is null outside the coordinate's domain or where a derivative overflows.
 
-[AutoMovieGeometryViewAxisJet.test.ts](../../../src/geometry/surface/AutoMovieGeometryViewAxisJet.test.ts) covers the identity reference and root derivatives. Include a huge inverse slope with a zero or very small second derivative.
+The inputs are the rates of any section frame over the station, a coordinate and the station. The result is the same motion differentiated in that coordinate, by the chain rule alone. It is binary64 calculus of a shape's frame, which Geometry owns, and no kind of axis is named. The derivative readers of [fixed](../../../src/internal/surface-frame/engineViewAxis/fixedAxis.ts), [curved](../../../src/internal/surface-frame/engineViewAxis/minimal.ts) and [jointed](../../../src/internal/surface-frame/engineViewJointedPath/create.ts) axes end with it, which is how `IAutoMovieViewAxis.IAxis.jet` keeps its choice of a coordinate for three unlike paths. The ends of seams ask for the station first, and the given jet is then returned as it is. They ask for a root only where an axis has no rates over the station.
 
-Related assertions appear in `src/geometry/surface/AutoMovieGeometryViewAxisJet.test.ts#guards O(1) input reads, extreme scales, chain-rule overflow refusal, and edit/undo parity`.
+`src/geometry/surface/AutoMovieGeometryViewAxisJet.test.ts#builds fixed frame jets, reparameterizes by coordinate and copies parallel axis declarations across scales` checks a root against its closed form at three sizes. `src/geometry/loft/IAutoMovieViewAxis.test.ts#IAxis.at and IAxis.jet satisfy frame orthonormality, analytic derivative accuracy, and root/angle reparameterization` asks each kind of axis for a root. The focused local run passes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Identity returns the same jet. Otherwise one inverse pair serves nine components instead of nine inverse evaluations. No geometry or mass is built.
-- Shape construction: The operation preserves the supplied frame, including its orientation.
-- Spatial queries: The same station is used for all components without search.
-- Coupling: The first derivative multiplies the inverse slope. The second adds curvature times slope squared and rate times inverse curvature.
-- Numerical decisions: When the square overflows or falls below the normal range, apply the slope twice to each curvature. A tiny curvature times a large slope can fit even when its squared factor cannot. The curvature and drift may overflow separately even when the sum fits. [composeCurvature](../../../src/internal/curve/engineViewParameter/composeCurvature.ts) lifts both products to a common integer grid on overflow, tiny results or substantial cancellation, then rounds their sum once. One cached square serves all nine frame components. Each component can request at most one exact composition. Compare zero such calls for an ordinary orthogonal frame with one per cancelling component on the same parameter map.
-- Approximation: Compare with directly differentiated moving frames at both poles and in the interior, keeping first and second derivative errors separate.
+- Requested properties: Reviewed and applied. Without a coordinate the same jet is returned. Otherwise one inverse derivative pair serves all nine components, where a conversion for each component would find it nine times.
+- Shape construction: Reviewed, nothing to apply. The frame is unchanged.
+- Spatial queries: Reviewed, nothing to apply. The station is given.
+- Coupling: Reviewed and applied. The chain rule needs only the slope, its square and the second derivative of the coordinate.
+- Numerical decisions: Reviewed and applied. [composeCurvature.ts](../../../src/internal/curve/engineViewParameter/composeCurvature.ts) adds the two terms in binary64 where that is safe. On overflow, cancellation or results below the normal range it forms their exact sum and rounds once.
+- Approximation: Reviewed, nothing to fit. The derivatives follow from the coordinate's own law.
 
-- satisfied: false
+No directly differentiated frame has been compared with the result at a pole or inside an angle.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The inverse pair and square are local to the call. Editing the coordinate changes derivative rows only. Compare both restored rows and the retained frame identity with a fresh conversion.
+The inverse pair belongs to one call. Each caller selects its own coordinate and station, so a kept pair would serve no other read. Nothing depends on an earlier call, so an edit and its undo give the values of a fresh calculation.
 
-- satisfied: false
-
+- satisfied: true

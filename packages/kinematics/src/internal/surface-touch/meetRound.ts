@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigidTransform,
   AutoMovieGeometryRotationOperations,
   AutoMovieGeometrySurfaceGapOperations,
   AutoMovieGeometryVector3,
@@ -15,11 +14,8 @@ import type { ISurfacePoints } from "../motion-measuring/ISurfacePoints";
 import { touchSurface } from "../motion-measuring/touchSurface";
 import type { IRoundTouch } from "./IRoundTouch";
 import type { ITouchPair } from "./ITouchPair";
+import { placeTouchPair } from "./placeTouchPair";
 
-const STILL: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};
 const [ALONG_X, UPWARD, ALONG_Z]: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] = [
   { x: 1, y: 0, z: 0 },
   { x: 0, y: 1, z: 0 },
@@ -62,14 +58,13 @@ export function meetRound(
     };
   }
   const { under, over, work } = pair;
+  const [low, high]: ReturnType<typeof placeTouchPair> = placeTouchPair(pair, at);
   const gap: AutoMovieGeometrySurfaceGapOperations.ISurfaceGap = AutoMovieGeometrySurfaceGapOperations.createSurfaceGap();
   AutoMovieGeometrySurfaceGapOperations.readSurfaceGap(
     under.body,
-    under.at ?? STILL,
+    low,
     over.body,
-    over.at === null
-      ? at
-      : AutoMovieGeometryRigidTransform.prepareCompose(at)(over.at),
+    high,
     Infinity,
     work,
     gap,

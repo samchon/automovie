@@ -148,7 +148,7 @@ export function applyRidingSupports(
     const tRiderTo: number = seconds[riderBody.to]!;
     const tCarrierFrom: number = seconds[carrierBody.from]!;
     const tCarrierTo: number = seconds[carrierBody.to]!;
-    if (!(tRiderFrom < tRiderTo && tCarrierFrom < tCarrierTo)) continue;
+    if (tRiderFrom >= tRiderTo || tCarrierFrom >= tCarrierTo) continue;
 
     let startMoment: number =
       tCarrierFrom > tRiderFrom ? carrierBody.from : riderBody.from;
@@ -157,7 +157,7 @@ export function applyRidingSupports(
       const fromMoment = findInstantMoment(staging, support.from);
       if (fromMoment === null) continue;
       const tFrom: number = seconds[fromMoment]!;
-      if (!(tFrom < Infinity)) continue;
+      if (tFrom === Infinity) continue;
       if (tFrom > rideStart) {
         rideStart = tFrom;
         startMoment = fromMoment;
@@ -167,7 +167,7 @@ export function applyRidingSupports(
     const endMoment: number =
       tCarrierTo < tRiderTo ? carrierBody.to : riderBody.to;
     const maxEnd: number = Math.min(tRiderTo, tCarrierTo);
-    if (!(rideStart < maxEnd)) continue;
+    if (rideStart >= maxEnd) continue;
 
     let takeoverMoment: number = endMoment;
     let takeoverSecond: number = maxEnd;
@@ -188,7 +188,7 @@ export function applyRidingSupports(
       takeoverSecond = tFrom;
       takeoverMoment = stmt.from;
     }
-    if (!(rideStart < takeoverSecond)) continue;
+    if (rideStart >= takeoverSecond) continue;
 
     const resolvedLink = resolveCarrierLink(carrierBody.rig, support.carrierLink);
     if (resolvedLink === null) {

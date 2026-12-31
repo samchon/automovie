@@ -8,7 +8,7 @@ import type {
 import type { IClearanceGrounds } from "../internal/clearance/IClearanceGrounds";
 import { prepareClearanceGrounds } from "../internal/clearance/prepareClearanceGrounds";
 import { proveClearance } from "../internal/clearance/proveClearance";
-import { proveOpeningPieces as runOpeningPieces } from "../internal/clearance/proveOpeningPieces";
+import * as proveOpeningPiecesModule from "../internal/clearance/proveOpeningPieces";
 import type { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearancePreparing";
 
 /** Prove how near solids come to each other over a time or over a range of joints. */
@@ -447,7 +447,11 @@ export namespace AutoMoviePhysicsClearanceProof {
 
   /** Ordered continuous opening clearance pieces before crossing-verdict reduction (#8813). */
   export interface IOpeningPieces {
-    /** Proven least clearance in metres across all proven-clear spans (`Infinity` if none). */
+    /**
+     * Proven least clearance in metres across all proven-clear spans. `Infinity` if there is
+     * none, and `-Infinity` where the request, a slack or a budget was refused. It says
+     * nothing of `undecided` spans.
+     */
     readonly minimumLowerBound: number;
 
     /** Proven continuous breach spans ordered by `(start, end, pair)`. */
@@ -462,6 +466,6 @@ export namespace AutoMoviePhysicsClearanceProof {
    * crossing-duration filtering or three-valued verdict reduction (#8813).
    */
   export function proveOpeningPieces(props: IOpeningPiecesProps): IOpeningPieces {
-    return runOpeningPieces(props);
+    return proveOpeningPiecesModule.proveOpeningPieces(props);
   }
 }

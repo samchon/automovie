@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
@@ -11,7 +11,7 @@ import type {
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { lapHumanSkin } from "../limb/lapHumanSkin";
 import { reflectHumanPoint } from "../reflectHumanPoint";
-import { HUMAN_LIP_STATIONS } from "./HUMAN_LIP_STATIONS";
+import { HUMAN_LIP_SECTIONS } from "./HUMAN_LIP_SECTIONS";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanMouth } from "./IHumanMouth";
 import { archHumanLip } from "./archHumanLip";
@@ -24,10 +24,6 @@ import { archHumanLip } from "./archHumanLip";
  */
 const CORNER_SHARE: number = 0.8 / 50;
 const CORNER_BOUNDS: readonly [min: number, max: number] = [0.56, 1.04];
-/** Sketches as shares of the way from the midline to a corner. */
-const SIDES: readonly number[] = [
-  ...HUMAN_LIP_STATIONS, 0.94, 0.98,
-];
 /** Points of the red between the border and the line where the lips meet, as shares of the way. */
 const RED: readonly number[] = [0.16, 0.34, 0.52, 0.7, 0.86, 0.95];
 
@@ -67,9 +63,9 @@ export function drawHumanLips(
     CORNER_BOUNDS[0],
     Math.min(CORNER_BOUNDS[1], CORNER_SHARE * width, mouth.slit.cut * 8 / 9),
   );
-  // ESTIMATE: resolve the return with 1.6 cells and the cut with 1.8
-  // cells, subject to the 0.35–0.65 mm bounds of the lip loft.
-  const maxDetail: number = Math.max(0.35, Math.min(0.65, width / 100, mouth.slit.cut / 1.8));
+  // Resolve the return with 1.6 cells and the seal with 1.8.
+  // A thinner authored seal also constrains the positive operand.
+  const maxDetail: number = Math.min(low / 1.6, mouth.slit.cut / 1.8);
   const detail: number = requestedDetail === undefined
     ? maxDetail
     : Math.min(requestedDetail, maxDetail);
@@ -77,10 +73,10 @@ export function drawHumanLips(
     report?.({
       node: "lips",
       contract: "lip corner vermilion resolved by the sampling grid",
-      detail: `The requested lip cell size of ${requestedDetail.toFixed(4)} mm exceeds the ${maxDetail.toFixed(4)} mm needed to resolve the ${low.toFixed(4)} mm corner vermilion height; locally refined to ${maxDetail.toFixed(4)} mm.`,
+      detail: `The requested lip cell size of ${requestedDetail} mm exceeds the ${maxDetail} mm limit for a ${low} mm corner return and a ${mouth.slit.cut} mm seal half height. Refined locally to ${maxDetail} mm.`,
     });
   const reach: readonly number[] = [
-    ...SIDES.map((side) => side * mouth.half),
+    ...HUMAN_LIP_SECTIONS.map((side) => side * mouth.half),
     ...PAST.map((share) => mouth.half + share * mouth.breadth),
   ];
   // Every row meets the same dimple. Its depth is measured once on this head.
@@ -93,8 +89,8 @@ export function drawHumanLips(
     // The corner dimple belongs to the lip. End its relief and slope
     // where the head first returns to the common skin.
     const dimple: number = distance >= under ? 0 : depth *
-      (1 - U.smoothstepBetween(0, under, distance)) *
-      (1 - U.smoothstepBetween(0, 1, AutoMovieGeometryMath.hypot(x - half, up - corner) / lap));
+      (1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, under, distance)) *
+      (1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, AutoMovieGeometryMath.hypot(x - half, up - corner) / lap));
     return (sampled ?? head.front(x, up)) -
       dimple -
       (sink > 0 ? sink * head.steep(x, up) : 0);
@@ -104,8 +100,8 @@ export function drawHumanLips(
   let cornerUpper: ReturnType<IHumanMouth["border"]> | undefined;
   let cornerLower: ReturnType<IHumanMouth["border"]> | undefined;
   const left: AutoMovieVector3Tuple[][] = reach.map((x, i) => {
-    const contact: readonly [number, number] = i < SIDES.length
-      ? mouth.contact(SIDES[i]!)
+    const contact: readonly [number, number] = i < HUMAN_LIP_SECTIONS.length
+      ? mouth.contact(HUMAN_LIP_SECTIONS[i]!)
       : [corner, skinAt(x, corner)];
     const side: number = Math.min(1, x / half);
     const past: number = Math.max(0, x - half);
@@ -119,7 +115,8 @@ export function drawHumanLips(
     const arch: number = side === 1 ? topEdge[1] : archHumanLip((at) => {
       if (at === 0) return centre;
       if (at === side) return topEdge[1];
-      return anchor ??= mouth.border(at, "upper")[1];
+      anchor ??= mouth.border(at, "upper")[1];
+      return anchor;
     }, side);
     const upper: AutoMovieVector2Tuple[] = lip(
       skinAt,

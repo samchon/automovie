@@ -14,8 +14,6 @@ const { leftJacobianOfTurn, turnOfVector }: typeof AutoMovieGeometryRotationVect
 const RADIAN: number = Math.PI / 180;
 const EMPTY_FLOAT64: Float64Array = new Float64Array(0);
 const EMPTY_PARTED: ReadonlySet<number> = new Set();
-const TURN_SCRATCH: Float64Array = new Float64Array(4);
-const MATRIX_SCRATCH: Float64Array = new Float64Array(9);
 
 /**
  * Place the links of a body from the root outward, with the column of each freedom.
@@ -118,8 +116,8 @@ export function sweepFrames(
   const rigLinks = rig.links;
   const rigCoords = rig.coordinates;
 
-  const turn: Float64Array = TURN_SCRATCH;
-  const matrix: Float64Array = MATRIX_SCRATCH;
+  const turn: Float64Array = new Float64Array(4);
+  const matrix: Float64Array = new Float64Array(9);
   let slideCols: Float64Array | null = null;
 
   for (let link: number = 1; link < linkCount; ++link) {

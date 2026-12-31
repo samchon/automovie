@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerStorage,
@@ -7,15 +7,17 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
-import type { IAutoMovieCompilerKeepRequest } from "../../session";
+import type { IAutoMovieCompilerJobRequest, IAutoMovieCompilerKeepRequest } from "../../session";
 import { finding } from "../diagnostics/finding";
 import type { IArchive } from "./IArchive";
 import type { IArchiveRow } from "./IArchiveRow";
 import type { IStore } from "./IStore";
 import { archiveKey } from "./archiveKey";
+import { createReadTable } from "./createReadTable";
 import { describeSession } from "./describeSession";
 import { payloadView } from "./inputs/payloadView";
 import { readArchive } from "./readArchive";
+import { requestTrial } from "./requestTrial";
 import { rowKey } from "./rowKey";
 import { writeArchive } from "./writeArchive";
 
@@ -48,6 +50,9 @@ export async function keepResult<
   type Problem = Finding | IAutoMovieCompilerFinding<IAutoMovieCompilerKeepRequest.FindingKind>;
   type Failure = IAutoMovieResult.IFailure<null, Problem>;
   const { store, identity, entry, segments, look, request, storage }: typeof props = props;
+  const trial = requestTrial(store);
+  using held = trial && holdArchive(trial);
+  trial?.debit("occurrences");
   const tell = (
     kind: IAutoMovieCompilerKeepRequest.FindingKind,
     reason: string,
@@ -109,8 +114,8 @@ export async function keepResult<
     return current === undefined ? program === null :
       current.productionDigest === production && describeSession(current) === program;
   }
-  const address: string = Plain.digestPlainContent([
-    "kept-result",
+  const address: string = AutoMovieGeometryPlainContentOperations.digestPlainContent([
+    "kept-result:2",
     entry,
     key,
     program,
@@ -119,6 +124,7 @@ export async function keepResult<
 
   let expectedGeneration: string | null = null;
   let payload: Uint8Array | undefined;
+  let damaged = false;
   // Without the generation that was read nobody knows what a write would replace.
   let isRead: boolean = identity !== undefined && store.providerIdentity.complete;
   if (!identity)
@@ -127,6 +133,7 @@ export async function keepResult<
     warn("A result is stored only when all installed providers have portable versions.");
   else
     try {
+      trial?.dispatch("reads");
       const stored = await storage.read(address);
       if (stored !== null) {
         // Capture the generation with its payload. The host can reuse its
@@ -137,26 +144,45 @@ export async function keepResult<
         expectedGeneration = generation;
         const view = payloadView(bytes);
         const length: number = view.byteLength;
-        if (size !== length)
+        if (size !== length) {
+          damaged = true;
           warn(`Refused stored archive reporting ${size} bytes with a ${length}-byte payload.`);
-        else payload = new Uint8Array(view);
+        } else {
+          const drop = trial?.hold(view.buffer);
+          try {
+            held?.copy(length);
+            payload = new Uint8Array(view);
+          } finally {
+            drop?.();
+          }
+        }
       }
     } catch (error) {
       isRead = false;
+      damaged = true;
       warn(`The stored result could not be read: ${String(error)}.`);
     }
   if (!isCurrent())
     return stale("The declarations changed while the storage was read.");
 
   const storedSize = payload?.length ?? 0;
-  let damaged: boolean = false;
+  if (payload && trial) {
+    trial.dispatch("verifications");
+    trial.debit("traversed", storedSize);
+  }
   const rows: readonly IArchiveRow[] = payload ? readArchive(payload, (reason) => {
     damaged = true;
     warn(reason);
-  }) : [];
+  }, trial) : [];
+  if (held) {
+    for (const row of rows) held.take(row.answer);
+    held.decoded();
+  }
   payload = undefined;
   const saved: Map<string, IArchiveRow[]> = new Map();
+  const table: IArchive["table"] = createReadTable();
   for (const row of rows) {
+    trial?.debit("dependencies");
     const key: string = archiveKey(row.name, row.version);
     let bucket: IArchiveRow[] | undefined = saved.get(key);
     if (!bucket) {
@@ -171,11 +197,12 @@ export async function keepResult<
     if (bucket.length < 2) continue;
     const unique = new Map<string, IArchiveRow | null>();
     for (const row of bucket) {
-      const address: string = rowKey(row);
+      trial?.debit("dependencies", 1 + row.reads.length);
+      const address: string = rowKey(row, table);
       const previous: IArchiveRow | null | undefined = unique.get(address);
       if (previous === undefined) unique.set(address, row);
       else if (previous && (previous.dependency !== row.dependency ||
-          !sameBytes(previous.answer, row.answer))) {
+          !sameBytes(previous.answer, row.answer, trial))) {
         damaged = true;
         warn(`Refused conflicting stored answers for "${row.name}" with identical reads.`);
         unique.set(address, null);
@@ -185,6 +212,7 @@ export async function keepResult<
   }
   const archive: IArchive = {
     sources,
+    table,
     saved,
     asked: new Map(),
     noted: new Map(),
@@ -193,12 +221,19 @@ export async function keepResult<
     validated: new WeakSet(),
   };
   const before: IArchive | undefined = store.archive;
+  const previousTrial = store.keptTrial;
   // A refused store cannot consume records. Do not flatten or hash their reads.
   store.archive = isRead ? archive : undefined;
+  store.keptTrial = trial ?? null;
   let made: IAutoMovieResult<Value, Finding, Fallback>;
   try {
+    if (damaged && trial) {
+      trial.debit("attempts");
+      trial.dispatch("fallbacks");
+    }
     made = run.call(request);
   } finally {
+    store.keptTrial = previousTrial;
     store.archive = before;
   }
   for (const reason of archive.refused) warn(reason);
@@ -213,31 +248,39 @@ export async function keepResult<
     warn("The result asked the session for nothing that can be stored.");
   } else if (isRead) {
     const askedBuckets: Set<string> = new Set();
+    trial?.debit("dependencies", archive.asked.size);
     for (const row of archive.asked.values())
       askedBuckets.add(archiveKey(row.name, row.version));
     let survivingCount: number = 0;
+    let warmMismatch = false;
     const known: Map<string, Uint8Array> = new Map();
     const encoded: Map<string, Uint8Array> = new Map();
     for (const [bucketKey, bucket] of saved) {
+      trial?.debit("dependencies");
       survivingCount += bucket.length;
       if (!askedBuckets.has(bucketKey)) continue;
       for (let i: number = 0; i < bucket.length; ++i) {
         const row: IArchiveRow = bucket[i]!;
-        const key: string = rowKey(row);
+        trial?.debit("dependencies", 1 + row.reads.length);
+        const key: string = rowKey(row, table);
         const asked = archive.asked.get(key);
         if (!asked || known.has(key)) continue;
         if (asked.dependency !== undefined && asked.dependency !== row.dependency) {
+          warmMismatch = true;
           if (row.dependency !== undefined)
             warn(`Refused stored answer row "${row.name}": dependency identity mismatch.`);
           continue;
         }
         if (!archive.validated.has(row)) {
+          trial?.dispatch("verifications");
           let expected: Uint8Array | undefined = encoded.get(key);
           if (expected === undefined) {
-            expected = Plain.encodePlainContent(asked.answer).bytes;
+            expected = AutoMovieGeometryPlainContentOperations.encodePlainContent(asked.answer).bytes;
+            held?.take(expected);
             encoded.set(key, expected);
           }
-          if (!sameBytes(row.answer, expected)) {
+          if (!sameBytes(row.answer, expected, trial)) {
+            warmMismatch = true;
             warn(
               `Refused stored answer row "${row.name}" (${row.answer.byteLength} bytes): payload mismatch on warm verification.`,
             );
@@ -256,21 +299,30 @@ export async function keepResult<
       known.size === archive.asked.size;
     size = isRestored ? storedSize : 0;
     if (!isRestored) {
+      // A warm answer avoided restoration. Only now can its stored copy fail verification.
+      if (warmMismatch && trial) {
+        trial.debit("attempts");
+        trial.dispatch("fallbacks");
+      }
       const bytes: Uint8Array = writeArchive(
-        [...archive.asked].map(([key, row]) => ({
-          ...row,
-          answer:
-            known.get(key) ??
-            encoded.get(key) ??
-            Plain.encodePlainContent(row.answer).bytes,
-        })),
+        [...archive.asked].map(([key, row]) => {
+          const prior = known.get(key) ?? encoded.get(key);
+          if (prior) return { ...row, answer: prior };
+          const answer = AutoMovieGeometryPlainContentOperations.encodePlainContent(row.answer).bytes;
+          held?.take(answer);
+          return { ...row, answer };
+        }),
+        trial,
       );
+      held?.take(bytes);
       const length: number = bytes.length;
       // Encoding can demand a deferred field. Validate the generation again
       // before transferring the bytes to the conditional writer.
       if (!isCurrent())
         return stale("The declarations changed while the result was encoded.", made);
       try {
+        trial?.dispatch("publications");
+        trial?.debit("traversed", length);
         if (
           await storage.store({ address, expected: expectedGeneration, bytes })
         )
@@ -305,9 +357,35 @@ export async function keepResult<
 }
 
 /** Exact byte-for-byte equality between two Uint8Array payloads. */
-function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
+function sameBytes(left: Uint8Array, right: Uint8Array, trial?: IAutoMovieCompilerJobRequest.ITrial): boolean {
   if (left.byteLength !== right.byteLength) return false;
+  trial?.debit("operations", left.byteLength);
+  trial?.debit("traversed", 2 * left.byteLength);
   for (let i: number = 0; i < left.byteLength; ++i)
     if (left[i] !== right[i]) return false;
   return true;
+}
+
+/** The envelope overlaps its decoded rows. A pending writer can still read the published bytes. */
+function holdArchive(trial: IAutoMovieCompilerJobRequest.ITrial) {
+  let release: (() => void) | undefined;
+  const rows: (() => void)[] = [];
+  return {
+    copy(length: number): void {
+      trial.debit("operations", length);
+      trial.debit("traversed", length);
+      release = trial.reserve(length);
+    },
+    take(view: Uint8Array): void {
+      rows.push(trial.hold(view.buffer));
+    },
+    decoded(): void {
+      release?.();
+      release = undefined;
+    },
+    [Symbol.dispose](): void {
+      release?.();
+      for (const drop of rows) drop();
+    },
+  };
 }

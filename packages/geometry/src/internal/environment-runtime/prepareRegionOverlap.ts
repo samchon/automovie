@@ -45,14 +45,21 @@ export function prepareRegionOverlap() {
         const common = intersectConvexPolygons(high.plan, low.plan);
         if (!common.success) return null;
         if (common.value.length < 3) continue;
-        const difference = ([x, z]: Point) =>
-          (high.origin.y - low.origin.y) + rise(high, x, z) - rise(low, x, z);
+        // A nearly vertical facet can rise past binary64, and two such rises cancel to NaN.
+        let overflowed = false;
+        const difference = ([x, z]: Point): number => {
+          const above = (high.origin.y - low.origin.y) + rise(high, x, z);
+          const below = rise(low, x, z);
+          overflowed ||= Math.abs(above) === Infinity || Math.abs(below) === Infinity;
+          return above - below;
+        };
         const positive = clipPlanarPolygonEdge(common.value, difference, 0,
           (p, q, dp, dq): Point | undefined => {
             if (!dp || !dq) return undefined;
             const t = dp / (dp - dq);
             return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
           });
+        if (overflowed) return null;
         if (positive.length < 3) continue;
         // The integral of an affine height is area times height at the centroid.
         // Clipping keeps the first triangle's signed winding in XZ.
@@ -63,11 +70,13 @@ export function prepareRegionOverlap() {
         const term = Math.sign(low.normal.y) * twiceArea * Math.max(0, difference([x, z])) / 2;
         const corrected = term - correction;
         const next = volume + corrected;
+        // An overflowed sum cannot be corrected and has no volume to report.
+        if (overflowed || Math.abs(next) === Infinity) return null;
         correction = (next - volume) - corrected;
         volume = next;
       }
     }
-    return Number.isFinite(volume) ? Math.max(0, volume) : null;
+    return Math.max(0, volume);
   };
 }
 

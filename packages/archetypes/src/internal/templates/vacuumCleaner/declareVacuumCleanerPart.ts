@@ -1,0 +1,370 @@
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartPort,
+} from "@automovie/interface";
+
+import { AutoMovieArchetypeBar } from "../../../primitives/shapes/AutoMovieArchetypeBar";
+import { AutoMovieArchetypeBandRoll } from "../../../primitives/physics/AutoMovieArchetypeBandRoll";
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
+import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeTurned } from "../../../primitives/shapes/AutoMovieArchetypeTurned";
+import type { AutoMovieArchetypeVacuumCleaner } from "../../../templates/props/household/AutoMovieArchetypeVacuumCleaner";
+
+type M = IAutoMovieModelDeclaration.IExpression<string>;
+type Matter = {
+  readonly material: string;
+  readonly color: string;
+  readonly weight:
+    | { readonly type: "allocated" }
+    | { readonly type: "density"; readonly kgPerM3: number };
+};
+
+/** An upright cleaner on its floor head, whose wand leans back and carries canister and loop. */
+export function declareVacuumCleanerPart(
+  params: AutoMovieArchetypeVacuumCleaner.IPartParams,
+  reference: typeof AutoMovieArchetypeVacuumCleaner.REFERENCE,
+  buildInput: typeof AutoMovieArchetypeVacuumCleaner.BUILD,
+  colorsInput: typeof AutoMovieArchetypeVacuumCleaner.COLORS,
+  units: typeof AutoMovieArchetypeVacuumCleaner.UNITS,
+): IAutoMoviePartAssembly {
+  const form = { ...buildInput, ...params.build };
+  const colors = { ...colorsInput, ...params.colors };
+  const same = Object.keys(reference).every((key) =>
+    key === "mass" || key === "triggerTravel" ||
+    (params as Readonly<Record<string, unknown>>)[key] === undefined,
+  ) && params.build === undefined;
+  const kg = params.kg ?? (same ? reference.mass : undefined);
+  const get = (key: keyof typeof reference): M =>
+    ((params as Readonly<Record<string, unknown>>)[key] as M | undefined) ?? reference[key];
+  const headWidth = get("headWidth");
+  const headDepth = get("headDepth");
+  const headHeight = get("headHeight");
+  const wheelDiameter = get("wheelDiameter");
+  const wheelWidth = get("wheelWidth");
+  const wandLength = get("wandLength");
+  const wandDiameter = get("wandDiameter");
+  const canisterDiameter = get("canisterDiameter");
+  const canisterHeight = get("canisterHeight");
+  const handleReach = get("handleReach");
+  const handleDiameter = get("handleDiameter");
+  const travel: M = params.triggerTravel ?? reference.triggerTravel;
+  const half = (value: M): M => AutoMovieArchetypeMeasure.product([0.5, value]);
+  const sum = (...terms: [M, M, ...M[]]): M => AutoMovieArchetypeMeasure.sum(terms);
+  const diff = (from: M, away: M): M => AutoMovieArchetypeMeasure.difference(from, away);
+  const neg = (value: M): M => AutoMovieArchetypeMeasure.product([-1, value]);
+  const mul = (left: number, right: M): M => AutoMovieArchetypeMeasure.product([left, right]);
+  const wheel = half(wheelDiameter);
+  const wand = half(wandDiameter);
+  const canister = half(canisterDiameter);
+  const radius = half(handleDiameter);
+  const side = half(headWidth);
+  const inset = mul(form.bevel, headHeight);
+  const neck = mul(-form.neckBack, headDepth);
+  const axis = sum(headHeight, wand);
+  const top = sum(axis, wandLength);
+  const crown = sum(top, handleReach);
+  const loop = diff(neck, half(handleReach));
+  const wheelAt = sum(side, AutoMovieArchetypeMeasure.product([0.5 + form.wheelGap, wheelWidth]));
+  const knuckle = mul(form.knuckle, wandDiameter);
+  const canisterFoot = sum(headHeight, AutoMovieArchetypeMeasure.product([form.canisterLift, wandDiameter]));
+  const under = diff(crown, radius);
+  const triggerAt = diff(neck, mul(form.triggerBack, handleReach));
+  const triggerFoot = diff(under, mul(1 + form.triggerHeight, travel));
+  const triggerCenter = sum(triggerFoot, half(mul(form.triggerHeight, travel)));
+  const narrow = diff(headWidth, AutoMovieArchetypeMeasure.product([2, inset]));
+  const shallow = diff(headDepth, AutoMovieArchetypeMeasure.product([2, inset]));
+  const material = (name: string, color: string, density: number): Matter => ({
+    material: name,
+    color,
+    weight: kg === undefined
+      ? { type: "density", kgPerM3: density }
+      : { type: "allocated" },
+  });
+  const body = material("plastic", colors.body, 1050);
+  const dark = material("plastic", colors.dark, 1050);
+  const metal = material("steel", colors.metal, 7850);
+  const rubber = material("rubber", colors.dark, 1100);
+  const triggerMatter = material("plastic", colors.trigger, 1050);
+  const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
+
+  const localX = (worldY: M): M => neg(diff(worldY, axis));
+  const localZ = (worldZ: M): M => diff(worldZ, neck);
+
+  const wheelUnit = ((): IAutoMoviePartAssembly => {
+    const framePorts: Record<string, IAutoMoviePartPort> = {
+      base: { frame: identity, accepts: "both" },
+      leftMount: {
+        frame: AutoMovieArchetypeLocalFrame.turns([0, diff(wheelAt, half(wheelWidth)), 0], []),
+        accepts: "base",
+      },
+      rightMount: {
+        frame: AutoMovieArchetypeLocalFrame.turns([0, neg(sum(wheelAt, half(wheelWidth))), 0], []),
+        accepts: "base",
+      },
+    };
+    const frame = AutoMovieArchetypePart.frame(framePorts);
+    const wheelLeaf = AutoMovieArchetypeTurned.solid({
+      matter: rubber,
+      stations: [
+        { y: 0, radius: mul(form.wheelEdge, wheel), bore: mul(form.wheelBore, wheel) },
+        { y: wheelWidth, radius: mul(form.wheelEdge, wheel), bore: mul(form.wheelBore, wheel) },
+      ],
+    });
+    return AutoMovieArchetypePart.assemble({
+      base: "frame",
+      uses: {
+        frame: AutoMovieArchetypePart.use(frame),
+        leftWheel: AutoMovieArchetypePart.use(wheelLeaf),
+        rightWheel: AutoMovieArchetypePart.use(wheelLeaf),
+      },
+      joins: {
+        left: AutoMovieArchetypePart.fixed(
+          AutoMovieArchetypePart.ref("frame", "leftMount"),
+          AutoMovieArchetypePart.ref("leftWheel", "base"),
+        ),
+        right: AutoMovieArchetypePart.fixed(
+          AutoMovieArchetypePart.ref("frame", "rightMount"),
+          AutoMovieArchetypePart.ref("rightWheel", "base"),
+        ),
+      },
+      ports: {
+        base: AutoMovieArchetypePart.ref("frame", "base"),
+        leftWheel: AutoMovieArchetypePart.ref("leftWheel", "base"),
+        rightWheel: AutoMovieArchetypePart.ref("rightWheel", "base"),
+      },
+    });
+  })();
+
+  const wandUnit = ((): IAutoMoviePartAssembly => {
+    const wandLeaf = AutoMovieArchetypeBar.between({
+      matter: metal,
+      from: [0, 0, 0],
+      to: [neg(wandLength), 0, 0],
+      radius: wand,
+    });
+    const canisterLeaf = AutoMovieArchetypeTurned.solid({
+      matter: material("plastic", colors.body, 250),
+      stations: [
+        { y: 0, radius: mul(form.canisterEdge, canister) },
+        { y: mul(form.canisterBevel, canisterHeight), radius: canister },
+        { y: AutoMovieArchetypeMeasure.product([1 - form.canisterBevel, canisterHeight]), radius: canister },
+        { y: canisterHeight, radius: mul(form.canisterEdge, canister) },
+      ],
+    });
+    const canisterMount = AutoMovieArchetypeLocalFrame.turns(
+      [localX(canisterFoot), 0, AutoMovieArchetypeMeasure.sum([wand, canister])],
+      [{ axis: "z", degrees: 90 }],
+    );
+    const upright = (z: M): IAutoMoviePartLeaf => AutoMovieArchetypeBar.between({
+      matter: dark,
+      from: [localX(top), 0, z],
+      to: [localX(crown), 0, z],
+      radius,
+    });
+    const cross = (height: M): IAutoMoviePartLeaf => AutoMovieArchetypeBar.between({
+      matter: dark,
+      from: [
+        localX(height),
+        0,
+        AutoMovieArchetypeMeasure.difference(neg(handleReach), half(handleDiameter)),
+      ],
+      to: [localX(height), 0, half(handleDiameter)],
+      radius,
+    });
+    const grip = AutoMovieArchetypeContact.grip({
+      frame: AutoMovieArchetypeLocalFrame.facing(
+        [localX(crown), 0, localZ(loop)],
+        [0, 1, 0],
+        [0, 0, 1],
+      ),
+      length: diff(handleReach, handleDiameter),
+      radius,
+    });
+    const triggerLeaf = AutoMovieArchetypePart.leaf({
+      element: {
+        ...triggerMatter,
+        shape: {
+          type: "box",
+          width: mul(form.triggerWidth, handleDiameter),
+          height: mul(form.triggerHeight, travel),
+          depth: mul(form.triggerLength, handleReach),
+        },
+      },
+      ports: { base: { frame: identity, accepts: "both" } },
+      sites: {
+        powerTriggerPush: AutoMovieArchetypeContact.pad({
+          frame: AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, 0, -1], [1, 0, 0]),
+          width: mul(form.triggerLength, handleReach),
+          depth: mul(form.triggerWidth, handleDiameter),
+        }),
+      },
+    });
+    const frame = AutoMovieArchetypePart.frame(
+      {
+        base: { frame: identity, accepts: "both" },
+        wandMount: { frame: identity, accepts: "base" },
+        canisterMount: { frame: canisterMount, accepts: "base" },
+        uprightFrontMount: { frame: identity, accepts: "base" },
+        uprightBackMount: { frame: identity, accepts: "base" },
+        crossTopMount: { frame: identity, accepts: "base" },
+        crossCrownMount: { frame: identity, accepts: "base" },
+        knuckleMount: {
+          frame: AutoMovieArchetypeLocalFrame.turns(
+            [localX(axis), 0, localZ(neck)],
+            [{ axis: "z", degrees: 90 }],
+          ),
+          accepts: "base",
+        },
+        triggerMount: {
+          frame: AutoMovieArchetypeLocalFrame.turns(
+            [localX(triggerCenter), 0, localZ(triggerAt)],
+            [{ axis: "z", degrees: 90 }],
+          ),
+          accepts: "base",
+        },
+      },
+      { grip },
+    );
+    const knuckleLeaf = AutoMovieArchetypeTurned.solid({
+      matter: dark,
+      stations: [
+        { y: 0, radius: wand },
+        { y: knuckle, radius: wand },
+      ],
+    });
+    const uses = {
+      frame: AutoMovieArchetypePart.use(frame),
+      wand: AutoMovieArchetypePart.use(wandLeaf),
+      canister: AutoMovieArchetypePart.use(canisterLeaf),
+      knuckle: AutoMovieArchetypePart.use(knuckleLeaf),
+      uprightFront: AutoMovieArchetypePart.use(upright(0)),
+      uprightBack: AutoMovieArchetypePart.use(upright(neg(handleReach))),
+      crossTop: AutoMovieArchetypePart.use(cross(top)),
+      crossCrown: AutoMovieArchetypePart.use(cross(crown)),
+      trigger: AutoMovieArchetypePart.use(triggerLeaf),
+    };
+    const fixedRef = (mount: string, use: string) =>
+      AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref("frame", mount),
+        AutoMovieArchetypePart.ref(use, "base"),
+      );
+    return AutoMovieArchetypePart.assemble({
+      base: "frame",
+      uses,
+      joins: {
+        wand: fixedRef("wandMount", "wand"),
+        canister: fixedRef("canisterMount", "canister"),
+        knuckle: fixedRef("knuckleMount", "knuckle"),
+        uprightFront: fixedRef("uprightFrontMount", "uprightFront"),
+        uprightBack: fixedRef("uprightBackMount", "uprightBack"),
+        crossTop: fixedRef("crossTopMount", "crossTop"),
+        crossCrown: fixedRef("crossCrownMount", "crossCrown"),
+        trigger: AutoMovieArchetypePart.slide(
+          AutoMovieArchetypePart.ref("frame", "triggerMount"),
+          AutoMovieArchetypePart.ref("trigger", "base"),
+          [0, travel],
+        ),
+      },
+      ports: { base: AutoMovieArchetypePart.ref("frame", "base") },
+      sites: {
+        grip: AutoMovieArchetypePart.ref("frame", "grip"),
+        powerTriggerPush: AutoMovieArchetypePart.ref("trigger", "powerTriggerPush"),
+      },
+      controls: { powerTrigger: { joint: "trigger" } },
+    });
+  })();
+
+  const floorHead = AutoMovieArchetypePart.leaf({
+    element: {
+      ...body,
+      shape: { type: "box", width: headWidth, height: headHeight, depth: headDepth },
+    },
+    ports: { base: { frame: identity, accepts: "both" } },
+  });
+  const root = AutoMovieArchetypePart.frame(
+    {
+      base: { frame: identity, accepts: "both" },
+      headMount: {
+        frame: AutoMovieArchetypeLocalFrame.turns([0, half(headHeight), 0], []),
+        accepts: "base",
+      },
+      wheelMount: {
+        frame: AutoMovieArchetypeLocalFrame.turns([0, wheel, neck], [{ axis: "z", degrees: -90 }]),
+        accepts: "base",
+      },
+      neckMount: {
+        frame: AutoMovieArchetypeLocalFrame.turns([0, axis, neck], [{ axis: "z", degrees: -90 }]),
+        accepts: "base",
+      },
+    },
+    {
+      floorHead: AutoMovieArchetypeContact.rest({
+        frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "x", degrees: 180 }]),
+        width: narrow,
+        depth: shallow,
+      }),
+    },
+  );
+  return AutoMovieArchetypePart.assemble({
+    base: "root",
+    uses: {
+      root: AutoMovieArchetypePart.use(root),
+      floorHead: AutoMovieArchetypePart.use(floorHead),
+      wheels: AutoMovieArchetypePart.use(wheelUnit),
+      wand: AutoMovieArchetypePart.use(wandUnit),
+    },
+    joins: {
+      floorHead: AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref("root", "headMount"),
+        AutoMovieArchetypePart.ref("floorHead", "base"),
+      ),
+      wheelSpin: AutoMovieArchetypePart.hinge(
+        AutoMovieArchetypePart.ref("root", "wheelMount"),
+        AutoMovieArchetypePart.ref("wheels", "base"),
+        "endless",
+      ),
+      neckHinge: AutoMovieArchetypePart.hinge(
+        AutoMovieArchetypePart.ref("root", "neckMount"),
+        AutoMovieArchetypePart.ref("wand", "base"),
+        [0, form.lean],
+      ),
+    },
+    controls: {
+      neckHinge: { joint: "neckHinge" },
+      powerTrigger: AutoMovieArchetypePart.ref("wand", "powerTrigger"),
+      wheelSpin: { joint: "wheelSpin" },
+    },
+    ports: { base: AutoMovieArchetypePart.ref("root", "base") },
+    sites: {
+      floorHead: AutoMovieArchetypePart.ref("root", "floorHead"),
+      grip: AutoMovieArchetypePart.ref("wand", "grip"),
+      powerTriggerPush: AutoMovieArchetypePart.ref("wand", "powerTriggerPush"),
+    },
+    bands: {
+      leftWheel: AutoMovieArchetypeBandRoll.of({
+        at: AutoMovieArchetypePart.ref("wheels", "leftWheel"),
+        axis: { joint: "wheelSpin" },
+        coaxialGap: 0,
+        coaxialAngle: 0,
+        radius: wheel,
+        interval: [0, wheelWidth],
+        material: "rubber",
+      }),
+      rightWheel: AutoMovieArchetypeBandRoll.of({
+        at: AutoMovieArchetypePart.ref("wheels", "rightWheel"),
+        axis: { joint: "wheelSpin" },
+        coaxialGap: 0,
+        coaxialAngle: 0,
+        radius: wheel,
+        interval: [0, wheelWidth],
+        material: "rubber",
+      }),
+    },
+    ...(kg === undefined ? {} : { totalKg: kg }),
+    draw: { family: "vacuumCleaner", units },
+  });
+}

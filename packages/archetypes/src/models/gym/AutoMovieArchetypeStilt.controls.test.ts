@@ -7,10 +7,10 @@ import { assertPieceColors } from "../../internal/test/archetypes/assertPieceCol
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeStilt as Stilt } from "./AutoMovieArchetypeStilt";
+import { AutoMovieArchetypeStilt } from "./AutoMovieArchetypeStilt";
 
 test("opens the leather cuff above a sized arched strap and foot platform", () => {
-  const part = Stilt.part({
+  const part = AutoMovieArchetypeStilt.part({
     height: 0.7, width: 0.14, length: 0.28, platform: 0.04, poleDiameter: 0.06,
     strap: { width: 0.052, rise: 0.1, thickness: 0.006 },
     brace: { diameter: 0.018, height: 0.35, cuff: 0.15, cuffHeight: 0.07, wall: 0.005, opening: 60 },

@@ -385,8 +385,10 @@ export function environmentCarrier(
     const model = fill.model!;
     if (!fill.clear)
       fail([...where, "doors", "fill", "aperture"], "Nothing passes these doors");
-    const opened = builder.poseAt?.(path, model) ?? model.poses?.get(poseKey) ?? model;
-    const boxes: readonly Extent[] = (opened === model ? [model] : [model, opened])
+    // The declaration places the wall. A sampled leaf moves in its doorway and leaves the wall where it is.
+    const declaredOpen = model.poses?.get(poseKey) ?? model;
+    const opened = builder.poseAt?.(path, model) ?? declaredOpen;
+    const boxes: readonly Extent[] = (declaredOpen === model ? [model] : [model, declaredOpen])
       .map(builder.extent);
     return {
       fill,
@@ -634,7 +636,8 @@ export function environmentCarrier(
         finish.material,
         ...ring.flatMap(({ x, y, z }) => [x, y, z]),
       ]);
-      spaceId = platform.value ??= spaceId;
+      platform.value ??= spaceId;
+      spaceId = platform.value;
       if (spaceId === qualify(key)) {
         slabs.push({
           name: stop.id,

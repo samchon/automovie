@@ -2,27 +2,34 @@ import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidDrop,
   IAutoMovieFluidDrops,
-  IAutoMovieFluidState,
 } from "@automovie/interface";
 
+import type { IFluidMoment } from "./IFluidMoment";
 import { assertFluidDropsDomain } from "./assertFluidDropsDomain";
 import { emitFluidDrops } from "./emitFluidDrops";
 import { prepareFluidEmitter } from "./prepareFluidEmitter";
 
-/** Bind a domain's emitters once for repeated reads of its own solved states. */
+/**
+ * Bind a domain's emitters once for repeated reads of its own solved states.
+ *
+ * @param depthAt The depth of a cell at the second at which a drop is born. Without it
+ *   every drop starts from the depth of the state that is read.
+ */
 export function prepareFluidDrops(
   domain: IAutoMovieFluidDomain,
   depthAt?: (cell: number, birthTime: number) => number,
-): (state: IAutoMovieFluidState) => IAutoMovieFluidDrops {
+): (state: IFluidMoment) => IAutoMovieFluidDrops {
   const id: string = domain.id;
   const emitters: ReturnType<typeof prepareFluidEmitter>[] =
     domain.emitters.map((emitter) => prepareFluidEmitter(domain, emitter));
-  return (state: IAutoMovieFluidState): IAutoMovieFluidDrops => {
+  return (state: IFluidMoment): IAutoMovieFluidDrops => {
     assertFluidDropsDomain(id, state.domain);
-    const time: number = state.time;
+    const { step, time, depth } = state;
+    const birthDepth: (cell: number, birthTime: number) => number =
+      depthAt ?? ((cell: number): number => depth[cell]!);
     const particles: IAutoMovieFluidDrop[] = [];
     for (const emitter of emitters)
-      emitFluidDrops(emitter, state, time, particles, depthAt);
-    return { step: state.step, time, particles };
+      emitFluidDrops(emitter, time, particles, birthDepth);
+    return { step, time, particles };
   };
 }

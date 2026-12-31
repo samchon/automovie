@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieRigJoint } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -20,12 +20,12 @@ test("each forearm keeps its own rest overlap and a separated palm gets no allow
     carrier: { bone, parent: bone === "hips" ? null : "hips", origin: { x, y: 0, z: 0 } },
     shapes: [{
       kind: "sphere", material: "skin", radius: 1 / 16, id: bone,
-      transform: { position: zero, rotation: Q.identity() },
+      transform: { position: zero, rotation: AutoMovieGeometryQuaternion.identity() },
     }],
   }));
   const joints: IAutoMovieRigJoint[] = solids.slice(1).map(({ carrier: { bone, origin } }) => ({
     id: bone, parent: "hips", child: bone,
-    frame: { position: origin, rotation: Q.identity() },
+    frame: { position: origin, rotation: AutoMovieGeometryQuaternion.identity() },
     motion: { type: "axes", axes: [] },
   }));
   const relations = figureRelations({ solids }, restFrames(joints));

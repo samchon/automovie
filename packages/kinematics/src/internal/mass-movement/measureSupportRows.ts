@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  type AutoMovieGeometrySparseQuadratic as Quadratic,
+  type AutoMovieGeometrySparseQuadratic,
 } from "@automovie/geometry";
 
 import { measureSupportRowSizes } from "./measureSupportRowSizes";
@@ -10,7 +10,7 @@ import { measureSupportRowSizes } from "./measureSupportRowSizes";
  * Return null when the solution misses any original row beyond the solver's margin.
  */
 export function measureSupportRows(
-  matrix: Quadratic.IMatrix,
+  matrix: AutoMovieGeometrySparseQuadratic.IMatrix,
   x: readonly number[],
   lower: readonly number[],
   upper: readonly number[],

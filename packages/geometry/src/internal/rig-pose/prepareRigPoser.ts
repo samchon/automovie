@@ -16,7 +16,7 @@ import type { IRigTwist } from "./IRigTwist";
 import type { IRigValueReader } from "./IRigValueReader";
 import { inspectRigPose } from "./inspectRigPose";
 import { linkTurn } from "./linkTurn";
-import { prepareNumberedRig } from "./numberRig";
+import { prepareNumberedRig } from "./prepareNumberedRig";
 import { placeLinks } from "./placeLinks";
 import { prepareFollowerOrder } from "./prepareFollowerOrder";
 import { prepareRigFloor } from "./prepareRigFloor";

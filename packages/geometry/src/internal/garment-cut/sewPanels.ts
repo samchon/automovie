@@ -12,7 +12,7 @@ import type {
 
 import { hypotBinary64 } from "../binary64/binary64Operations";
 import { labelDisjointSet } from "../disjoint-set/labelDisjointSet";
-import { planarCross } from "../planar-intersection/planarCross";
+import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
 import { CutFault } from "./CutFault";
 import type { ICutRun } from "./ICutRun";
 import type { ICutStitch } from "./ICutStitch";
@@ -34,11 +34,41 @@ import { cutTriangles } from "./cutTriangles";
 import { splitSharedChords } from "./splitSharedChords";
 
 /**
- * Sew the drawn pieces together and divide their cloth into faces.
+ * Prepare the sewing of one garment.
  *
- * @throws {CutFault} Names the fold, overlay, seam or closure that the cloth cannot have.
+ * A garment that is sewn again without some of its statements keeps the faces of each piece
+ * whose stations and drawn lines are still the same.
+ *
+ * @returns A function that sews the drawn pieces together and divides their cloth into faces. It
+ *   throws a `CutFault` that names the fold, overlay, seam or closure that the cloth cannot have.
  */
-export function sewPanels(
+export function sewPanels(): (...garment: Garment) => ISewn {
+  const divide: ReturnType<typeof cutTriangles> = cutTriangles();
+  return (...garment) => sew(divide, ...garment);
+}
+
+/** What a garment is sewn from. Metres and kilograms per square metre. */
+type Garment = [
+  pieces: readonly IAutoMovieGarmentPanel[],
+  seams: readonly IAutoMovieGarmentSeam[],
+  overlays: readonly IAutoMovieGarmentCut.IOverlay[],
+  folds: readonly IAutoMovieGarmentCut.IFold[],
+  closures: readonly IAutoMovieGarmentClosure[],
+  finishes: readonly IAutoMovieGarmentFinish[],
+  density: number | null,
+  spacing?: number,
+  near?: number,
+];
+
+interface ISewn {
+  readonly panels: IAutoMovieGarmentPanel[];
+
+  /** Null for a garment without a density, which is drawn flat. */
+  readonly topology: IAutoMovieGarmentTopology | null;
+}
+
+function sew(
+  divide: ReturnType<typeof cutTriangles>,
   pieces: readonly IAutoMovieGarmentPanel[],
   seams: readonly IAutoMovieGarmentSeam[],
   overlays: readonly IAutoMovieGarmentCut.IOverlay[],
@@ -48,7 +78,7 @@ export function sewPanels(
   density: number | null,
   spacing?: number,
   near: number = cutNear(pieces),
-): { panels: IAutoMovieGarmentPanel[]; topology: IAutoMovieGarmentTopology | null } {
+): ISewn {
   const runs: Map<string, Map<string, ICutRun>> = new Map();
   /** Lines drawn on each piece: a fold, a stretch of an overlay with its stations, or a button inside the piece. */
   const lines: Map<string, {
@@ -163,7 +193,7 @@ export function sewPanels(
       step,
     );
     for (const { lips } of panel.openings ?? []) holes.push(rim(lips));
-    const { edges, places } = cutTriangles(
+    const { edges, places } = divide(
       [ring, ...holes],
       flat,
       panels,
@@ -296,8 +326,9 @@ export function sewPanels(
     const a: number = indices[i]!;
     const b: number = indices[i + 1]!;
     const c: number = indices[i + 2]!;
+    // The faces were admitted by exact signs, so a rounded product may not refuse a narrow one.
     const share: number = weights.get(panels[a]!)! * (plies ? (plies[a]! + plies[b]! + plies[c]!) / 3 : 1) *
-      planarCross(flat[a]!, flat[b]!, flat[c]!) / 6;
+      measureDoubledPlanarArea([flat[a]!, flat[b]!, flat[c]!]) / 6;
     // Own triangle mass product can overflow binary64.
     if (share <= 0 || share === Infinity)
       throw new RangeError("Invalid material triangle");

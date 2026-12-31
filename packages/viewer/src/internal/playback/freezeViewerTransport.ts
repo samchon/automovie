@@ -21,11 +21,12 @@ export function freezeViewerTransport(
   const playing: boolean = state.clock.transport.playing || state.starting;
   // A sound that cannot be silenced gives no release, so nothing is held before.
   stopViewerTransport(state);
-  const held: IViewerTransportHold = (state.held ??= {
+  state.held ??= {
     count: 0,
     playing,
     resume: true,
-  });
+  };
+  const held: IViewerTransportHold = state.held;
   ++held.count;
   publishViewerTransport(state);
   let released: boolean = false;

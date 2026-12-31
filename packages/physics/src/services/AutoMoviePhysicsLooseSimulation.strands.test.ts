@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -68,8 +68,8 @@ describe("Ways that are never longer than a length, and ends made of several pla
       if (end <= start) continue;
       const offset: number = 12 * i + 4;
       for (const t of [start, end]) {
-        const y: number = Cubic.cubicValue(place.coefficients, offset, t - from);
-        const rate: number = Cubic.cubicRate(place.coefficients, offset, t - from);
+        const y: number = AutoMovieGeometryCubicPieceOperations.cubicValue(place.coefficients, offset, t - from);
+        const rate: number = AutoMovieGeometryCubicPieceOperations.cubicRate(place.coefficients, offset, t - from);
         const control: number = y + (t === start ? end - start : start - end) * rate / 3;
         near(y, 5.5 - length, 0.001, "resting height");
         near(control, 5.5 - length, 0.001, "interior height");

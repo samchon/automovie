@@ -96,7 +96,7 @@ export function carrierBends(
     ));
     const bend: number = Math.max(acceleration(left), acceleration(right));
     const bank: number = Math.abs((span.endTilt - span.tilt) * Math.PI / 180 +
-      table.closure / (length * rate)) / 2;
+      table.closure / (length * rate) + cell.twist / (high - low)) / 2;
     if (bend === 0 && bank === 0) return 1;
 
     // A positive scalar cancels on normalization. Remove the vanishing

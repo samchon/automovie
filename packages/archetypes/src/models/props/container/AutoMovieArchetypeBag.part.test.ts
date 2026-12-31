@@ -6,20 +6,20 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as Part } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeBag as Bag } from "./AutoMovieArchetypeBag";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBag } from "./AutoMovieArchetypeBag";
 
 test("holds measured bag walls at their seams and webbing by both ends", () => {
   const sheet = { fabric: { bending: 0.00003, shear: 35 }, source: "panel test" };
   const cord = { stretch: null, bend: 0.0004, twist: 0.0002, damping: 0.9, source: "strap test" };
-  assertObjectPart(Bag.part({ kind: "duffel", sheet, cord }), {
+  assertObjectPart(AutoMovieArchetypeBag.part({ kind: "duffel", sheet, cord }), {
     kg: 1.62,
     size: [0.635, 0.433, 0.355],
     tolerance: 1e-3,
   });
   const rigid = AutoMovieGeometryModel.assemblePart({
     id: "case",
-    root: { part: Bag.part({ kind: "suitcase" }) },
+    root: { part: AutoMovieArchetypeBag.part({ kind: "suitcase" }) },
   });
   assert.ok(rigid.success, JSON.stringify(rigid.success ? null : rigid.errors));
   assert.deepEqual(Object.values(rigid.value.model.yields), []);
@@ -30,7 +30,7 @@ test("holds measured bag walls at their seams and webbing by both ends", () => {
     ["handbag", 4, 1],
     ["suitcase", 6, 2],
   ] as const) {
-    const part = Bag.part({ kind, sheet, cord, hoist: kind === "suitcase" });
+    const part = AutoMovieArchetypeBag.part({ kind, sheet, cord, hoist: kind === "suitcase" });
     const result = AutoMovieGeometryModel.assemblePart({ id: kind, root: { part } });
     assert.ok(result.success, JSON.stringify(result.success ? null : result.errors));
     const yields = Object.values(result.value.model.yields);
@@ -56,13 +56,13 @@ test("holds measured bag walls at their seams and webbing by both ends", () => {
 test("carries the grip of measured webbing with the lid and leaves the pull rigid", () => {
   const cord = { stretch: null, bend: 0.0004, twist: 0.0002, damping: 0.9, source: "strap test" };
   readObjects({
-    duffel: Bag.part({ kind: "duffel", cord, handleDiameter: 0.02, handleClearance: 0.06 }),
-    pack: Bag.part({ kind: "backpack", cord, wear: { strapClearance: 0.06 } }),
-    tote: Bag.part({
+    duffel: AutoMovieArchetypeBag.part({ kind: "duffel", cord, handleDiameter: 0.02, handleClearance: 0.06 }),
+    pack: AutoMovieArchetypeBag.part({ kind: "backpack", cord, wear: { strapClearance: 0.06 } }),
+    tote: AutoMovieArchetypeBag.part({
       kind: "tote", width: 0.4, height: 0.3, depth: 0.2, handleDiameter: 0.02,
       handleDrop: 0.14, strapDrop: 0.4, matter: "leather", cord,
     }),
-    case: Bag.part({ model: "iata", pullHeight: 1.08, cord }),
+    case: AutoMovieArchetypeBag.part({ model: "iata", pullHeight: 1.08, cord }),
   }, ({ site }) => {
     assertTriple(site("duffel", "grip").at, [0, 0.425, 0], "closed lid");
     assertTriple(site("duffel", "grip", { lid: 90 }).at, [0, 0.5305, -0.2495], "raised lid");
@@ -85,12 +85,12 @@ test.each([
   ["tote", 0.6, [0.34, 0.32 + 0.58, 0.16 - 0.006 + 0.025]],
   ["backpack", 0.45, [0.3, 0.42 + 0.055, 0.18 + 0.025]],
 ] as const)("stands a %s at its size and mass", (kind, kg, size) =>
-  assertObjectPart(Bag.part({ kind }), { kg, size, tolerance: 1e-3 }),
+  assertObjectPart(AutoMovieArchetypeBag.part({ kind }), { kg, size, tolerance: 1e-3 }),
 );
 
 test("moves every option of a suitcase and a backpack to its limits", () => {
   assertObjectPart(
-    Bag.part({
+    AutoMovieArchetypeBag.part({
       kg: 4,
       hoist: true,
       wheels: { diameter: 0.05, width: 0.02 },
@@ -98,13 +98,13 @@ test("moves every option of a suitcase and a backpack to its limits", () => {
     }),
     { kg: 4 },
   );
-  assertObjectPart(Bag.part({ kind: "backpack", kg: 1, wear: { strapClearance: 0.06 } }), {
+  assertObjectPart(AutoMovieArchetypeBag.part({ kind: "backpack", kg: 1, wear: { strapClearance: 0.06 } }), {
     kg: 1,
   });
 });
 
 test("opens a suitcase like a book and a toolbox at its top", () =>
-  readObjects({ suitcase: Bag.part(), toolbox: Bag.part({ kind: "toolbox" }) }, ({ site }) => {
+  readObjects({ suitcase: AutoMovieArchetypeBag.part(), toolbox: AutoMovieArchetypeBag.part({ kind: "toolbox" }) }, ({ site }) => {
     // The front fifth of the 23 cm depth turns about the right edge at x -0.2, z 0.069.
     assertTriple(site("suitcase", "lidEdge").at, [0.2, 0.275, 0.092], "shut edge");
     assertTriple(site("suitcase", "lidEdge", { lid: 90 }).at, [-0.223, 0.275, 0.469], "open edge");
@@ -119,7 +119,7 @@ test("opens a suitcase like a book and a toolbox at its top", () =>
 
 test("pulls a suitcase's handle to the height of each pull", () =>
   readObjects(
-    { pull100: Bag.part({ pull: "pull100" }), pull110: Bag.part({ pull: "pull110" }) },
+    { pull100: AutoMovieArchetypeBag.part({ pull: "pull100" }), pull110: AutoMovieArchetypeBag.part({ pull: "pull110" }) },
     ({ site }) => {
       for (const [id, height] of [
         ["pull100", 1],
@@ -135,7 +135,7 @@ test("pulls a suitcase's handle to the height of each pull", () =>
   ));
 
 test("rolls each wheel of a suitcase by itself on the floor", () =>
-  readObjects({ bag: Bag.part({ wheels: { diameter: 0.05, width: 0.02 } }) }, ({ site }) => {
+  readObjects({ bag: AutoMovieArchetypeBag.part({ wheels: { diameter: 0.05, width: 0.02 } }) }, ({ site }) => {
     const still = site("bag", "rightWheel", { leftWheel: 90 });
     const turned = site("bag", "leftWheel", { leftWheel: 90 });
     assert.equal(turned.at[1], 0.025);
@@ -144,7 +144,7 @@ test("rolls each wheel of a suitcase by itself on the floor", () =>
   }));
 
 test("carries another lid by its hinge and its grip", () => {
-  const lid: IAutoMoviePartLeaf = Part.leaf({
+  const lid: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 0.482, height: 0.01, depth: 0.254 },
       material: "wood",
@@ -160,7 +160,7 @@ test("carries another lid by its hinge and its grip", () => {
     },
   });
   readObjects(
-    { own: Bag.part({ kind: "toolbox", lid }), given: Bag.part({ kind: "toolbox", lid, kg: 2 }) },
+    { own: AutoMovieArchetypeBag.part({ kind: "toolbox", lid }), given: AutoMovieArchetypeBag.part({ kind: "toolbox", lid, kg: 2 }) },
     ({ site, weigh }) => {
       assertTriple(site("own", "grip").at, [0, 0.258, 0.1], "shut");
       assertTriple(site("own", "grip", { lid: 90 }).at, [0, 0.248 + 0.227, -0.137], "open");
@@ -176,8 +176,8 @@ test("carries another lid by its hinge and its grip", () => {
 test("sets a tote's handle on its feet and pulls the tab of its pocket", () =>
   readObjects(
     {
-      tote: Bag.part({ kind: "tote", handleLength: 0.12, zip: { pullLength: 0.03 } }),
-      suitcase: Bag.part({ zip: { pullLength: 0.03 } }),
+      tote: AutoMovieArchetypeBag.part({ kind: "tote", handleLength: 0.12, zip: { pullLength: 0.03 } }),
+      suitcase: AutoMovieArchetypeBag.part({ zip: { pullLength: 0.03 } }),
     },
     ({ site }) => {
       // The feet stand 12 cm apart on the middle of the 6 mm front wall of a bag 16 cm deep.
@@ -192,7 +192,7 @@ test("sets a tote's handle on its feet and pulls the tab of its pocket", () =>
 
 test("hangs a backpack's straps where its wearer has them", () =>
   readObjects(
-    { bag: Bag.part({ kind: "backpack", wear: { strapClearance: 0.06 } }) },
+    { bag: AutoMovieArchetypeBag.part({ kind: "backpack", wear: { strapClearance: 0.06 } }) },
     ({ site }) => {
       // The wearer's back lies on the bag's, so the wearer's left arm takes the strap at -X.
       assertTriple(site("bag", "wear").out, [0, 0, -1], "back");

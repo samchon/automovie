@@ -12,6 +12,7 @@ import type {
   IAutoMovieStagingInterval,
   IAutoMovieStagingMeetingClear,
   IAutoMovieStagingNumber,
+  IAutoMovieStagingTolerance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -25,6 +26,7 @@ import { goalInterval } from "../../internal/statement/goalInterval";
 import { labelled } from "../../internal/statement/labelled";
 import { located } from "../../internal/statement/located";
 import { posed } from "../../internal/statement/posed";
+import { settled } from "../../internal/statement/settled";
 import { sharedFrame } from "../../internal/statement/sharedFrame";
 import { sharedMoment } from "../../internal/statement/sharedMoment";
 import { sharedNumber } from "../../internal/statement/sharedNumber";
@@ -34,6 +36,7 @@ import { windowOf } from "../../internal/statement/windowOf";
 import { wished } from "../../internal/statement/wished";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../act/IAutoMovieMotionJoin";
+import type { IAutoMovieMotionPlacing } from "../act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionPose } from "../act/IAutoMovieMotionPose";
 import type { IAutoMovieMotionStance } from "../act/IAutoMovieMotionStance";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
@@ -77,6 +80,9 @@ export namespace AutoMovieMotionReach {
     /** What is wanted there in the axes of the target. An absent turn is open. */
     readonly hold?: IAutoMovieDirections;
 
+    /** How far it may lie from there. Absent, as far as the staging allows. */
+    readonly tolerance?: IAutoMovieStagingTolerance;
+
     /** How it comes there. Its begin is that of the act unless it states one. */
     readonly approach?: IAutoMovieStagingApproach;
 
@@ -118,6 +124,34 @@ export namespace AutoMovieMotionReach {
           wished("arrives", atArrival(kept, end), target, at("begin")),
           ...stood(leading("arrival", arrives, end), at("arrival"), stance),
         ],
+      };
+    });
+  }
+
+  /** A frame that stays at a place. */
+  export interface IKeep extends IAutoMovieMotionStart {
+    /** What stays where. An axis that it leaves out is free. */
+    readonly placing: IAutoMovieMotionPlacing;
+
+    /** How long. `null`, to the end of the staging. */
+    readonly lasts: AutoMovieMotionWhen | null;
+  }
+
+  /**
+   * Keep a frame at a place for a time, within its spread.
+   *
+   * It is there from the begin on, so nothing states a way to it. As a wish it gives way to
+   * contacts. A swimmer who treads water, a bird that hovers and a camera that is held still
+   * keep different axes.
+   *
+   * @returns The act with `begin` and, for a finite duration, `end`.
+   */
+  export function keep(props: IKeep): IAutoMovieStagingGroup {
+    return act(props, ({ placing, lasts: stays }) => {
+      const { moments, end } = lasts("begin", stays);
+      return {
+        moments,
+        way: [settled("stays", goalInterval(at("begin"), end), placing)],
       };
     });
   }

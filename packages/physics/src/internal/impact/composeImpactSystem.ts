@@ -47,7 +47,8 @@ export function composeImpactSystem(
         if (h === 0) continue;
         const w: number = h / diag[at]!;
         const mag: number = Math.abs(w);
-        if (!(mag >= SAFE_WEIGHT_MIN && mag <= SAFE_WEIGHT_MAX)) {
+        // The quotient of a number other than 0 can underflow to 0 or overflow to infinity.
+        if (mag < SAFE_WEIGHT_MIN || mag > SAFE_WEIGHT_MAX) {
           safe = false;
           break;
         }

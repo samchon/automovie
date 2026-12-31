@@ -1,6 +1,6 @@
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { turnedForm } from "../detail-forms/turnedForm";
@@ -12,7 +12,7 @@ export const BALANCE_DRESSES = {
     // Round along every edge, with a softer roll on the padded ends. The unit is the widest middle.
     [/^beam$/, workedEdge("x", [[0, 0], [1, 0]], 0.12)],
     [/^pad-/, workedEdge("x", [[0, 0.09], [0.06, 0.03], [0.16, 0], [0.84, 0], [0.94, 0.03], [1, 0.09]], 0.12)],
-    [/^foot-/, A.sheetY], [/^stand-/, A.tubeY], [/^brace-/, ROUND_DRESSES.bar],
+    [/^foot-/, APPARATUS_DRESSES.sheetY], [/^stand-/, APPARATUS_DRESSES.tubeY], [/^brace-/, ROUND_DRESSES.bar],
   ],
   /** Two joints in the pole, a wrapped length for each hand and a plug in either end. */
   balancePole: [[/^pole$/, turnedForm([
@@ -24,12 +24,12 @@ export const BALANCE_DRESSES = {
     [0.94, 0.689], [0.99, 0.69], [0.99, 0.699], [0.94, 0.7], [0.94, 1, -0.3], [0.92, 1, -0.1], [0.7, 1, -0.1], [0.7, 1],
   ])]],
   stilt: [
-    [/^platform$/, A.treadY], [/^brace$/, ROUND_DRESSES.bar], [/^cuff$/, ROUND_DRESSES.easedRing],
+    [/^platform$/, APPARATUS_DRESSES.treadY], [/^brace$/, ROUND_DRESSES.bar], [/^cuff$/, ROUND_DRESSES.easedRing],
     [/^strap$/, workedEdge("z", [[0, 0.012], [0.016, 0], [0.984, 0], [1, 0.012]])],
     [/^pole$/, turnedForm([
       [0.94, 0], [1, 0.006], [1, 0.06], [0.96, 0.068], [0.84, 0.068],
       [0.84, 0.94], [0.94, 0.94], [1, 0.946], [1, 1],
     ])],
   ],
-  tightrope: [[/^wire$/, ROUND_DRESSES.bar], [/^post-/, A.cappedPost]],
+  tightrope: [[/^wire$/, ROUND_DRESSES.bar], [/^post-/, APPARATUS_DRESSES.cappedPost]],
 } as const satisfies Readonly<Record<string, readonly IDetailForm.Row[]>>;

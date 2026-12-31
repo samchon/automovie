@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -115,6 +115,7 @@ export function closeHumanHead(
   skin: ISkin,
   back: IHumanHeadBack,
   ends: IEnds,
+  precision: number = 1,
 ): (
   carry?: ICarry,
 ) => ISkin {
@@ -156,7 +157,7 @@ export function closeHumanHead(
   const endLevel: number = front.foot +
     (front.high -
     front.foot) * ends.throatPlace / hollow.place;
-  const endShift: AutoMovieVector3Tuple = V.sub(
+  const endShift: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
     cervical,
     nape(ends.throatPlace, 90),
   );
@@ -230,7 +231,7 @@ export function closeHumanHead(
       direction,
     );
     const border: AutoMovieVector3Tuple = cheek(over, direction);
-    const median: number = U.smoothstepBetween(...FRONT, direction);
+    const median: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(...FRONT, direction);
     const borderRadius: number = AutoMovieGeometryMath.hypot(border[0], border[2] - sideNeck[2]);
     // The drop is a vertical measurement. A station on a tilted neck
     // need not have the nominal elevation used to parameterize it.
@@ -245,7 +246,7 @@ export function closeHumanHead(
     let contact = neckAt(station, direction, own);
     const miss = contact[1] - level;
     let held = level;
-    if (median < 1 && Math.abs(miss) > LEVEL_TOL) {
+    if (median < 1 && Math.abs(miss) > LEVEL_TOL * precision) {
       const top = own.foot + 2 * (own.high - own.foot) / hollow.place;
       const low = miss > 0 ? own.foot : Math.max(own.foot, level);
       const high = miss < 0 ? top : Math.min(top, level);
@@ -260,12 +261,12 @@ export function closeHumanHead(
             station = y;
             contact = neckAt(y, direction, own);
             return contact[1] - level;
-          }, low, high, LEVEL_TOL);
+          }, low, high, LEVEL_TOL * precision);
       }
     }
     const height = (1 - median) * held + median * endLevel;
-    const shift: AutoMovieVector3Tuple = V.scale(endShift, median);
-    const neck: AutoMovieVector3Tuple = V.add(
+    const shift: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(endShift, median);
+    const neck: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
       station === height ? contact : neckAt(height, direction, own),
       shift,
     );
@@ -279,7 +280,7 @@ export function closeHumanHead(
       least,
       height - ROUND * gonion[0] * (1 - LEAVE) * place / FOLD,
     );
-    const long: number = V.norm(V.sub(border, neck)) / (over - place);
+    const long: number = AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(border, neck)) / (over - place);
     const past: AutoMovieVector3Tuple = cheek(over + NEXT, direction);
     const share: number = Math.min(1, (from - low) / (high - low));
     const start: number = low + share * (high - low);
@@ -298,7 +299,7 @@ export function closeHumanHead(
     const dz = border[2] - neck[2];
     return {
       places: [place, over],
-      shelf: overhang <= 0 ? 0 : (1 - median) * (overhang >= width ? 1 : U.smoothstep(overhang / width)),
+      shelf: overhang <= 0 ? 0 : (1 - median) * (overhang >= width ? 1 : AutoMovieGeometryUnitStepOperations.smoothstep(overhang / width)),
       border,
       neck,
       bow: median === 1 ? 0 : (1 - median) * Math.max(0,
@@ -312,7 +313,7 @@ export function closeHumanHead(
       excess: height > start ? incoming - (height - start) : 0,
       slopes: [
         Math.min(STEEP, (height - start) / ((1 - LEAVE) * place * long)),
-        Math.min(STEEP, V.norm(V.sub(past, border)) / (NEXT * long)),
+        Math.min(STEEP, AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(past, border)) / (NEXT * long)),
       ],
     };
   };
@@ -347,8 +348,8 @@ export function closeHumanHead(
       // the floor takes its tangent from the cheek. Releasing the
       // lower slope gives the minimum-bending cubic with zero
       // second derivative there and zero value and slope above.
-      const slope = 1.5 * U.smoothstepBetween(0, jawSide.direction, direction);
-      const shift = V.sub(carry(point), point);
+      const slope = 1.5 * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, jawSide.direction, direction);
+      const shift = AutoMovieGeometrySolidVector.sub(carry(point), point);
       // Account for the lift of the angle in the distance available
       // to release the breadth. At the fixed side keep both slopes.
       // The vertical Hermite curve stays ordered while 1.5 lifts
@@ -367,13 +368,13 @@ export function closeHumanHead(
       // The front of the ramus runs from the chewing muscle to the
       // arch. The measured points on that line still move in full.
       const front = masseter.direction + (zygion.direction - masseter.direction) *
-        U.smoothstepBetween(masseter.place, zygion.place, place);
+        AutoMovieGeometryUnitStepOperations.smoothstepBetween(masseter.place, zygion.place, place);
       if (direction >= front) return carry(point);
-      const share = U.smoothstepBetween(jawSide.direction, front, direction);
+      const share = AutoMovieGeometryUnitStepOperations.smoothstepBetween(jawSide.direction, front, direction);
       if (place >= middleOfRamus) {
-        const high = U.smoothstepBetween(zygion.place, eurion.place, place);
+        const high = AutoMovieGeometryUnitStepOperations.smoothstepBetween(zygion.place, eurion.place, place);
         const weight = share + (1 - share) * high;
-        return weight === 0 ? point : V.add(point, V.scale(V.sub(carry(point), point), weight));
+        return weight === 0 ? point : AutoMovieGeometrySolidVector.add(point, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(carry(point), point), weight));
       }
       const angle = angleAt(direction, place, point);
       const t = (place - angle.place) / (middleOfRamus - angle.place);
@@ -407,7 +408,7 @@ export function closeHumanHead(
         point[2] + angle.shift[2] * weight,
       ];
       if (share === 0 || place === angle.place) return side;
-      return V.add(side, V.scale(V.sub(carry(point), side), share));
+      return AutoMovieGeometrySolidVector.add(side, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(carry(point), side), share));
     };
   };
   /** Station of the neck on a column that will turn out onto the floor. */
@@ -438,12 +439,12 @@ export function closeHumanHead(
       const point = neckAt(station, direction, own);
       if (below) return point;
       const t = (place / end - LEAVE) / (1 - LEAVE);
-      return V.add(point, V.scale(floor.shift, U.smoothstep(t)));
+      return AutoMovieGeometrySolidVector.add(point, AutoMovieGeometrySolidVector.scale(floor.shift, AutoMovieGeometryUnitStepOperations.smoothstep(t)));
     }
     // A place runs over both folds as fast as before them, so that each round lies as much on the floor as beside it.
     const way: number = (place - end) / (over - end);
     const share: number = shareOf(way, first, last);
-    const on: AutoMovieVector3Tuple = V.combine([
+    const on: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
       [1 - share, neck],
       [share, border],
     ]);
@@ -485,14 +486,14 @@ export function closeHumanHead(
     // The submental tangent extends from menton to the virtual C-point.
     // Turning only below C would hook back inside the neck. Use the
     // same bounded two-sided round through the median as on its flanks.
-    const chin: number = 1 - U.smoothstepBetween(...FRONT, direction);
-    const way = V.sub(border, neck);
-    const length = V.norm(way);
-    const entering = V.unit(direction === 90 ? way : V.sub(read(end + TANGENT), neck));
-    const exiting = direction === 90 ? entering : V.unit(V.sub(border, read(over - TANGENT)));
-    const before = V.sub(neck, neckAt(start, direction, own));
+    const chin: number = 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(...FRONT, direction);
+    const way = AutoMovieGeometrySolidVector.sub(border, neck);
+    const length = AutoMovieGeometrySolidVector.norm(way);
+    const entering = AutoMovieGeometrySolidVector.unit(direction === 90 ? way : AutoMovieGeometrySolidVector.sub(read(end + TANGENT), neck));
+    const exiting = direction === 90 ? entering : AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(border, read(over - TANGENT)));
+    const before = AutoMovieGeometrySolidVector.sub(neck, neckAt(start, direction, own));
     // A chord over the full neck leaves a corner on curved skin.
-    const rising = V.unit(V.sub(neck, read(end - TANGENT)));
+    const rising = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(neck, read(end - TANGENT)));
     if (!entering || !exiting || !rising) return read;
     // Half the squared chord on the unit sphere gives 1 - cos(turn).
     const fold = (
@@ -500,32 +501,32 @@ export function closeHumanHead(
       to: AutoMovieVector3Tuple,
       radius: number,
     ): number => {
-      const cos: number = AutoMovieGeometryMath.clamp(V.dot(from, to), -1, 1);
+      const cos: number = AutoMovieGeometryMath.clamp(AutoMovieGeometrySolidVector.dot(from, to), -1, 1);
       return cos === -1
         ? length
         : radius * Math.sqrt((1 - cos) / (1 + cos));
     };
     // In a short floor the rounds of both its ends can meet but cannot cross.
     const low: number = Math.min(
-      V.norm(before),
+      AutoMovieGeometrySolidVector.norm(before),
       fold(rising, entering, radius),
       length / 2,
     );
-    const rise: number = V.norm(V.sub(floor.past, border)) / NEXT;
+    const rise: number = AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(floor.past, border)) / NEXT;
     // Support of the elliptical section in the direction of the
     // floor tangent, with semiaxes one and two bone radii.
     const angle = AutoMovieGeometryMath.radians(direction);
     const across = exiting[0] * AutoMovieGeometryMath.cos(angle) + exiting[2] * AutoMovieGeometryMath.sin(angle);
     const edgeRadius: number = EDGE * gonion[0] * Math.sqrt(1 + 3 * across * across);
-    const turn: AutoMovieVector3Tuple = V.sub(entering, rising);
-    const sin2: number = Math.min(1, V.dot(turn, turn) / 4);
+    const turn: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(entering, rising);
+    const sin2: number = Math.min(1, AutoMovieGeometrySolidVector.dot(turn, turn) / 4);
     const profile = prepareHumanSubmentalArc(
       (place) => skin(place, direction), floor.places, direction, way, length, low, radius, 1 - chin,
     );
     const rounded: ISection = (place) => {
       const point = read(place);
       if (place <= LEAVE * end || place >= over) return point;
-      const d: number = V.norm(V.sub(point, neck));
+      const d: number = AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(point, neck));
       if (d >= low) {
         if (!profile || place <= end) return point;
         return profile(point, shareOf((place - end) / (over - end), first, last));
@@ -554,7 +555,7 @@ export function closeHumanHead(
           if (buried === 1) return end;
           const along: number = (1 - buried) * (far <= 0 ? 1 : 1 - chin * far / length);
           return along === 1 ? over : end + (over - end) * AutoMovieGeometryMath.bracketedRoot(
-            (way) => shareOf(way, first, last) - along, 0, 1, WAY_TOL,
+            (way) => shareOf(way, first, last) - along, 0, 1, WAY_TOL * precision,
           );
         },
       },
@@ -575,9 +576,9 @@ export function closeHumanHead(
     // The parabola touches both outlines at their respective
     // ends. A hard maximum cuts a groove where they cross.
     const over = extra >= half ? extra : (extra + half) * (extra + half) / (4 * half);
-    const front = 1 - U.smoothstepBetween(...FRONT, direction);
-    const fade = U.smoothstepBetween(cervical[1] - radius, cervical[1], y) *
-      U.smoothstepBetween(gonion[1] + radius, gonion[1] - radius, y);
+    const front = 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(...FRONT, direction);
+    const fade = AutoMovieGeometryUnitStepOperations.smoothstepBetween(cervical[1] - radius, cervical[1], y) *
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(gonion[1] + radius, gonion[1] - radius, y);
     return [x + over * shelf * front * fade, y, z];
   };
   /** Skin beside the jaw. */
@@ -587,7 +588,7 @@ export function closeHumanHead(
     const { jawFront } = HUMAN_HEAD_SITES.landmarks;
     if (direction < jawFront.direction) return false;
     const span = jawFront.place + BORDER - HUMAN_HEAD_SITES.chin;
-    return place >= HUMAN_HEAD_SITES.chin + span * (1 - U.smoothstepBetween(...FRONT, direction));
+    return place >= HUMAN_HEAD_SITES.chin + span * (1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(...FRONT, direction));
   };
   const before = (
     place: number,
@@ -605,15 +606,15 @@ export function closeHumanHead(
     // meridians run back across one another in horizontal sections.
     const t = direction / HUMAN_HEAD_SITES.landmarks.jawBack.direction;
     if (t >= 1) return covered(section(direction, own).at(place), direction, 1);
-    if (sharedNeck && U.smoothstepBetween(leave, reached, rawPoint![1]) === 0) return sharedNeck;
+    if (sharedNeck && AutoMovieGeometryUnitStepOperations.smoothstepBetween(leave, reached, rawPoint![1]) === 0) return sharedNeck;
     const point = faced(place, direction, rawPoint);
     const y = point[1];
-    const rise = U.smoothstepBetween(leave, reached, y);
+    const rise = AutoMovieGeometryUnitStepOperations.smoothstepBetween(leave, reached, y);
     const side = (): AutoMovieVector3Tuple => {
       if (rise >= 1) return cheek(place, direction, point);
       const base: AutoMovieVector3Tuple = sharedNeck ?? belowHollow(y, direction, own);
       if (rise <= 0) return base;
-      return V.combine([[1 - rise, base], [rise, cheek(place, direction, point)]]);
+      return AutoMovieGeometrySolidVector.combine([[1 - rise, base], [rise, cheek(place, direction, point)]]);
     };
     if (t <= 0) return side();
     const { floor, at } = section(direction, own);
@@ -625,15 +626,15 @@ export function closeHumanHead(
     // Their difference is 3t²(1-t)². Release that correction
     // over the same floor, preserving both end tangents.
     const bow = t * (1 - t);
-    const shelf = U.smoothstep(t) - 3 * bow * bow * U.smoothstepBetween(over, end, place);
-    const blend = (): AutoMovieVector3Tuple => V.combine([[1 - shelf, side()], [shelf, at(place)]]);
+    const shelf = AutoMovieGeometryUnitStepOperations.smoothstep(t) - 3 * bow * bow * AutoMovieGeometryUnitStepOperations.smoothstepBetween(over, end, place);
+    const blend = (): AutoMovieVector3Tuple => AutoMovieGeometrySolidVector.combine([[1 - shelf, side()], [shelf, at(place)]]);
     // Two stations on a curved neck do not have their chord on
     // the neck. Interpolate the station while both skins coincide
     // and release it with the first of the two departures.
     if (place >= end || rise === 1) return covered(blend(), direction, shelf);
-    const together = (1 - rise) * (1 - U.smoothstepBetween(LEAVE * end, end, place));
+    const together = (1 - rise) * (1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(LEAVE * end, end, place));
     const shared = neckAt(y + shelf * (stationOf(place, floor, y) - y), direction, own);
-    return covered(together === 1 ? shared : V.combine([[together, shared], [1 - together, blend()]]), direction, shelf);
+    return covered(together === 1 ? shared : AutoMovieGeometrySolidVector.combine([[together, shared], [1 - together, blend()]]), direction, shelf);
   };
   // A row of directions shares one `skin(place, 0)` sample and side breadth.
   // Keep only the last `place` so repeated directions read the form once with O(1) memory.
@@ -672,11 +673,11 @@ export function closeHumanHead(
       ? high
       : height >= reached
         ? own
-        : own + spread * U.smoothstepBetween(0, BESIDE, direction);
+        : own + spread * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, BESIDE, direction);
     const ratio: number = breadth / aside;
     // Up to where the floor has taken over from the side, the skin keeps the whole breadth. An own section of the face showing through
     // beside the ear would go in and out once more there.
-    return 1 + (ratio - 1) * (1 - U.smoothstepBetween(BESIDE, BEFORE, direction));
+    return 1 + (ratio - 1) * (1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(BESIDE, BEFORE, direction));
   };
   const belowHollow = (
     y: number,
@@ -727,7 +728,7 @@ export function closeHumanHead(
     const heart: number = middle +
       (sideNeck[2] -
       middle) * (1 -
-      U.smoothstepBetween(hollow.up, up, y));
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(hollow.up, up, y));
     const wide = sideAt(y);
     const deep = heart - line(y);
     const aside = point[0] / wide;
@@ -776,17 +777,17 @@ export function closeHumanHead(
       const step = 1e-4 * span;
       tangent ??= prepareTangent(step);
       const here = belowHollow(hollow.up, direction, own, neckAtHollow, tangent.here);
-      const lower = V.sub(here, belowHollow(hollow.up - step, direction, own, undefined, tangent.lower));
+      const lower = AutoMovieGeometrySolidVector.sub(here, belowHollow(hollow.up - step, direction, own, undefined, tangent.lower));
       // The centre of the upper section leaves the neck with zero slope.
       const upper: AutoMovieVector3Tuple = [
         tangent.side * neckAside / sideNeck[0],
         step,
         tangent.depth * (sideNeck[2] - neckAhead) / deepNeck,
       ];
-      change = V.scale(V.sub(lower, upper), span / step);
+      change = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(lower, upper), span / step);
       if (Number.isInteger(4 * direction)) slopes.set(direction, change);
     }
-    return V.combine([
+    return AutoMovieGeometrySolidVector.combine([
       [1 - share, shaped],
       [share, skull],
       [t * (1 - t) * (1 - t), change],
@@ -806,7 +807,7 @@ export function closeHumanHead(
     sample?: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple => {
     const own: IHeights = heightsAt(direction);
-    const passed: number = U.smoothstepBetween(0, BEHIND, -direction);
+    const passed: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, BEHIND, -direction);
     // Under the hollow the section already lies on the neck and widens
     // to the jaw with the side. Only the shift of the map runs in from
     // where a rear section would leave the neck. Fading the section
@@ -828,7 +829,7 @@ export function closeHumanHead(
     const y = height ?? point[1];
     // The fitted neck owns the lower end. Carrying it again
     // displaces the shared section and puts a roll below the ear.
-    const rise = U.smoothstepBetween(hollow.up, finish, y);
+    const rise = AutoMovieGeometryUnitStepOperations.smoothstepBetween(hollow.up, finish, y);
     // A wholly posterior sample already has the skull and neck blend.
     // Its original section height still sets the release of the map.
     const base = drawn ?? sharedNeck ?? behind(point, direction, own, rise);
@@ -852,11 +853,11 @@ export function closeHumanHead(
       // A higher mandibular departure delays the facial map.
       // Otherwise it shares the rise and tangent of the section.
       const share = leaveHeight > hollow.up && leaveHeight < finish
-        ? U.smoothstepBetween(leaveHeight, finish, y)
+        ? AutoMovieGeometryUnitStepOperations.smoothstepBetween(leaveHeight, finish, y)
         : rise;
-      if (share !== 0) rear = V.add(base, V.scale(V.sub(carry(base), base), share));
+      if (share !== 0) rear = AutoMovieGeometrySolidVector.add(base, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(carry(base), base), share));
     }
-    return ahead ? V.combine([[1 - passed, ahead], [passed, rear]]) : rear;
+    return ahead ? AutoMovieGeometrySolidVector.combine([[1 - passed, ahead], [passed, rear]]) : rear;
   };
   return (carry) => {
     // The 0.75 degree drawing and 4 degree search net share a quarter-degree

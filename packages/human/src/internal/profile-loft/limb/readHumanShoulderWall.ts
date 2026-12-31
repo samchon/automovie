@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
@@ -21,7 +21,7 @@ export function readHumanShoulderWall(
   if (chest === undefined || neck === undefined || neck <= chest) return undefined;
   // Keep the same tape bearings and shoulder landmarks as the trunk
   // operand. Interpolate only within one interval of its section law.
-  const turns = humanTrunkTurns(tape);
+  const turns = humanTrunkTurns(tape, tube.mound);
   const knots = new Set<number>([neck]);
   for (const { place } of form.stations)
     if (place > chest && place < neck) knots.add(place);
@@ -89,13 +89,13 @@ export namespace readHumanShoulderWall {
         sinT = turn < 0 || Object.is(turn, -0) ? -direction.sin : direction.sin;
       } else {
         const rad: number = turn * (Math.PI / 180);
-        cosT = M.cos(rad);
-        sinT = M.sin(rad);
+        cosT = AutoMovieGeometryMath.cos(rad);
+        sinT = AutoMovieGeometryMath.sin(rad);
       }
     } else {
       const rad: number = turn * (Math.PI / 180);
-      cosT = M.cos(rad);
-      sinT = M.sin(rad);
+      cosT = AutoMovieGeometryMath.cos(rad);
+      sinT = AutoMovieGeometryMath.sin(rad);
     }
     const ox: number = cosT * side[0] + sinT * front[0];
     const oy: number = cosT * side[1] + sinT * front[1];

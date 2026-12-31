@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { acceptStaged } from "../internal/test/acceptStaged";
-import { AutoMovieKinematicsMassSupport as Support } from "./AutoMovieKinematicsMassSupport";
+import { AutoMovieKinematicsMassSupport } from "./AutoMovieKinematicsMassSupport";
 
 const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const pad: Support.IContact = {
+const pad: AutoMovieKinematicsMassSupport.IContact = {
   relation: 3, normal: { ...zero, y: 1 }, friction: 0.62, most: null, share: null,
   force: null, habit: null, pull: null,
   corners: [-0.1, 0.1].flatMap((x) => [-0.1, 0.1].map((z) => ({ x, y: 0, z }))),
@@ -17,7 +17,7 @@ const pad: Support.IContact = {
  * The limits below are measured demands, isolated from the motion that asked for them.
  */
 function measure(mass: number, x: number, acceleration: IAutoMovieVector3, contact = pad) {
-  return acceptStaged(Support.measure({
+  return acceptStaged(AutoMovieKinematicsMassSupport.measure({
     mass, centre: { x, y: 1, z: 0 }, gravity: { ...zero, y: -9.81 },
     acceleration, turning: zero, force: zero, moment: zero,
     contacts: [contact], tolerance: 1e-6, loads: true,

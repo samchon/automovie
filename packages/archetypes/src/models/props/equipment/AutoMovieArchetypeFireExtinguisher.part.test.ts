@@ -8,7 +8,7 @@ import { assertHeldFrom } from "../../../internal/test/equipment-parts/assertHel
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeFireExtinguisher as Extinguisher } from "./AutoMovieArchetypeFireExtinguisher";
+import { AutoMovieArchetypeFireExtinguisher } from "./AutoMovieArchetypeFireExtinguisher";
 
 // The pin's ring ends 45.5 mm from the axis, which only the smallest shell of 43 mm does not cover.
 // The flat sectors of the largest shell leave at most 1.5 mm.
@@ -17,7 +17,7 @@ test.each([
   ["lb5", 4.5, 0.108, 0.416, 0.184],
   ["lb30", 23.7, 0.191, 0.694, 0.222],
 ] as const)("stands the fire extinguisher %s on its base", (kind, kg, width, height, depth) =>
-  assertObjectPart(Extinguisher.part({ kind }), {
+  assertObjectPart(AutoMovieArchetypeFireExtinguisher.part({ kind }), {
     kg,
     size: [width, height, depth],
     tolerance: 1.6e-3,
@@ -25,7 +25,7 @@ test.each([
   }));
 
 test("frees the lever of the fire extinguisher once its pin is out", () =>
-  readObjects({ unit: Extinguisher.part() }, ({ compiler, site }) => {
+  readObjects({ unit: AutoMovieArchetypeFireExtinguisher.part() }, ({ compiler, site }) => {
     const shoulder: number = 0.336;
     assertTriple(site("unit", "leverTip").at, [0, shoulder + 0.075, -0.082], "lever at rest");
     assertTriple(site("unit", "ring").at, [0.033, shoulder + 0.055, -0.01], "pin in");
@@ -52,7 +52,7 @@ test("frees the lever of the fire extinguisher once its pin is out", () =>
   }));
 
 test("stops the lever of the fire extinguisher on the carrying handle", () =>
-  readObjects({ unit: Extinguisher.part() }, ({ site }) => {
+  readObjects({ unit: AutoMovieArchetypeFireExtinguisher.part() }, ({ site }) => {
     // The lower edge of its free end is 102 mm behind the hinge and falls by the gap of 13 mm.
     const swing: number = Math.hypot(0.102, 0.005);
     const last: number =
@@ -62,19 +62,19 @@ test("stops the lever of the fire extinguisher on the carrying handle", () =>
   }));
 
 test("draws the sizes of the fire extinguisher", () =>
-  assertDrawnSizes((drawn) => Extinguisher.part(drawn), {
+  assertDrawnSizes((drawn) => AutoMovieArchetypeFireExtinguisher.part(drawn), {
     height: { band: trialBand(0.36, 0.6), read: ({ extent }) => extent.max.y },
     width: { band: trialBand(0.15, 0.22), read: ({ site }) => 2 * site("nozzle")[2] },
   }));
 
 test("weighs a fire extinguisher of the published sizes by its matter", () =>
-  readObjects({ same: Extinguisher.part({ height: 0.416 }) }, ({ weigh }) => {
+  readObjects({ same: AutoMovieArchetypeFireExtinguisher.part({ height: 0.416 }) }, ({ weigh }) => {
     const { mass } = weigh("same");
     assert.ok(Math.abs(mass - 4.5) <= 0.1, `${mass} kg`);
   }));
 
 test("keeps the pressed lever above a wider handle until its new stop", () => {
-  const unit = Extinguisher.part({
+  const unit = AutoMovieArchetypeFireExtinguisher.part({
     height: 0.45, width: 0.2, diameter: 0.12,
     head: {
       headHeight: 0.09, valveWidth: 0.034, valveDepth: 0.048, valveHeight: 0.044,

@@ -313,6 +313,61 @@ describe("the tight way of a line", (): void => {
     assert.deepEqual(missed, []);
   });
 
+  test("a tangent divides two stretches at its point of contact and a positive gap leaves one", () => {
+    for (const axis of [AXIS, null]) for (const sign of [1, -1]) {
+      const over = (y: number) => tautLine([
+        point(-sign * 2, y), disc(0, 0, 1, at(0, 1), axis), point(sign * 2, y),
+      ]);
+      const { pieces } = over(1);
+      assert.deepEqual(pieces.map(({ type }) => type), ["span", "contact", "span"]);
+      const middle = pieces[1]!;
+      assert.ok(middle.type === "contact");
+      assert.equal(middle.length, 0);
+      assert.ok(vclose(middle.from, at(0, 1), 1e-15));
+      assert.ok(vclose(middle.tangent(0), at(sign, 0), 1e-15));
+      assert.deepEqual(over(1 + Number.EPSILON).pieces.map(({ type }) => type), ["span"]);
+    }
+  });
+
+  test("hangs twice over a chain of three supports, whose middle one carries both runs", (): void => {
+    const missed: string[] = [];
+    for (const radius of [0.125, 2]) for (const sign of [1, -1]) for (const axis of [AXIS, null]) {
+      const stops: ILineStop[] = [
+        point(-sign * 6 * radius, 0),
+        ...[-4, 0, 4].map((x) => disc(sign * x * radius, 0, radius, at(0, 1), axis)),
+        point(sign * 6 * radius, 0),
+      ];
+      // Each run between two supports is the one over two supports above: half of it spans 7R/5 and
+      // is 3a/4 long, and it leaves its supports 3R/5 inside their axes.
+      const half: number = 7 * radius / 5;
+      const a: number = half / Math.LN2;
+      const length: number = 2 * radius * (Math.sqrt(3) + Math.PI / 6) + 4 * radius * asinBinary64(3 / 5) + 3 * a;
+      const taut = layLine(stops, null, 1e-4);
+      const line = layLine(stops, length, 1e-4, [1, 2]);
+      assert.equal(taut.taut, line.taut);
+      assert.ok(nclose(taut.taut, 2 * radius * (Math.sqrt(3) + Math.PI / 6) + 8 * radius, 1e-12 * radius));
+      assert.deepEqual([line.from, line.to], [taut.from, taut.to]);
+      for (const middle of [-2, 2]) {
+        const low: IAutoMovieVector3 = at(middle * radius, 4 * radius / 5 - a / 4);
+        const near = (place: IAutoMovieVector3): number => {
+          let gap: number = Infinity;
+          for (let i: number = 1; i < line.points.length; ++i)
+            gap = Math.min(gap, preparePointSegmentLength(line.points[i - 1]!, line.points[i]!)(place));
+          return gap;
+        };
+        // The lowest place lies a (5/4 - 1) below both contacts.
+        if (near(low) > 1e-4) missed.push(JSON.stringify({ radius, sign, axis, middle, low: near(low) }));
+        for (const side of [-1, 1]) {
+          const contact: IAutoMovieVector3 = at(middle * radius + side * half, 4 * radius / 5);
+          const departure: number = Math.min(...line.points.map((p) => distance(p, contact)));
+          const clear: number = near(at((middle + 2 * side) * radius, 0)) - radius;
+          if (departure > 1e-4 / 8 || clear < -1e-4 / 16) missed.push(JSON.stringify({ radius, sign, axis, middle, side, departure, clear }));
+        }
+      }
+    }
+    assert.deepEqual(missed, []);
+  });
+
   test("bounds actual catenary chord deviation including the horizontal middle chord", (): void => {
     const missed: string[] = [];
     for (const scale of [1, 0.125, 2]) {

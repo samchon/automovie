@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
 import type { ILedCoordinate } from "./ILedCoordinate";
@@ -12,13 +12,13 @@ export function listLedCoordinates(
   { couplings }: Pick<IAutoMovieResolvedRig, "couplings">,
 ): readonly ILedCoordinate[] {
   return couplings.flatMap(
-    (coupling: Room.RigCoupling): readonly ILedCoordinate[] =>
+    (coupling: AutoMovieGeometryRigRoomOperations.RigCoupling): readonly ILedCoordinate[] =>
       coupling.type === "sum"
         ? []
-        : Room.followersOf(coupling).map((follower) => ({
+        : AutoMovieGeometryRigRoomOperations.followersOf(coupling).map((follower) => ({
             coupling,
             follower,
-            leaders: Room.leadersOf(coupling, follower),
+            leaders: AutoMovieGeometryRigRoomOperations.leadersOf(coupling, follower),
           })),
   );
 }

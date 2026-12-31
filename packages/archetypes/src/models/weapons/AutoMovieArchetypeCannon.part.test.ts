@@ -7,8 +7,8 @@ import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeCannon as Cannon } from "./AutoMovieArchetypeCannon";
-import { AutoMovieArchetypeStageCarriage as Carriage } from "./AutoMovieArchetypeStageCarriage";
+import { AutoMovieArchetypeCannon } from "./AutoMovieArchetypeCannon";
+import { AutoMovieArchetypeStageCarriage } from "./AutoMovieArchetypeStageCarriage";
 
 const { INCH, POUND } = AutoMovieArchetypeUnits;
 const radians = (degrees: number): number => (degrees * Math.PI) / 180;
@@ -18,11 +18,11 @@ const near = (actual: number, expected: number, what: string, within = 1e-6): vo
 
 // The manual's 884 lb and 900 lb, Griffiths' 56 and 13.75 hundredweight and the manual's mortars.
 test.each([
-  ["field gun", Cannon.part(), 1784 * POUND, 78.84 * INCH],
-  ["naval gun", Cannon.part({ kind: "navalGun" }), 69.75 * 112 * POUND, undefined],
-  ["siege mortar", Cannon.part({ kind: "mortar" }), 3682 * POUND, 40 * INCH],
-  ["Coehorn", Cannon.part({ kind: "mortar", model: "coehorn24" }), 296 * POUND, 15 * INCH],
-  ["swivel gun", Cannon.part({ kind: "swivelGun" }), 45, 0.12],
+  ["field gun", AutoMovieArchetypeCannon.part(), 1784 * POUND, 78.84 * INCH],
+  ["naval gun", AutoMovieArchetypeCannon.part({ kind: "navalGun" }), 69.75 * 112 * POUND, undefined],
+  ["siege mortar", AutoMovieArchetypeCannon.part({ kind: "mortar" }), 3682 * POUND, 40 * INCH],
+  ["Coehorn", AutoMovieArchetypeCannon.part({ kind: "mortar", model: "coehorn24" }), 296 * POUND, 15 * INCH],
+  ["swivel gun", AutoMovieArchetypeCannon.part({ kind: "swivelGun" }), 45, 0.12],
 ] as const)("stands the %s on the ground with its read mass", (name, part, kg, width) =>
   assertObjectPart(part, {
     kg,
@@ -39,21 +39,21 @@ test("gives each cannon every place and control of its create", () => {
   const cases = [
     [
       "field",
-      Cannon.part(),
+      AutoMovieArchetypeCannon.part(),
       [...field, ...more, "handspike", "lanyard"],
       [...turns, "lanyard"],
     ],
-    ["bare field", Cannon.part({ served: false }), [...field, ...more], turns],
+    ["bare field", AutoMovieArchetypeCannon.part({ served: false }), [...field, ...more], turns],
     [
       "naval",
-      Cannon.part({ kind: "navalGun" }),
+      AutoMovieArchetypeCannon.part({ kind: "navalGun" }),
       [...spins, "mouth", "vent"],
       [...spins, "elevation", "recoil"],
     ],
-    ["mortar", Cannon.part({ kind: "mortar" }), ["mouth", "vent"], []],
+    ["mortar", AutoMovieArchetypeCannon.part({ kind: "mortar" }), ["mouth", "vent"], []],
     [
       "swivel",
-      Cannon.part({ kind: "swivelGun" }),
+      AutoMovieArchetypeCannon.part({ kind: "swivelGun" }),
       ["mouth", "tiller", "vent"],
       ["elevation", "traverse"],
     ],
@@ -65,7 +65,7 @@ test("gives each cannon every place and control of its create", () => {
 });
 
 test("stands the field gun by the carriage's and the tube's tables", () =>
-  readObjects({ gun: Cannon.part({ served: false }) }, ({ site, extent }) => {
+  readObjects({ gun: AutoMovieArchetypeCannon.part({ served: false }) }, ({ site, extent }) => {
     const axis: number = 43.1 * INCH;
     assertTriple(site("gun", "mouth").at, [0, axis, 34.41 * INCH], "muzzle");
     assertTriple(site("gun", "mouth").out, [0, 0, 1], "muzzle looks ahead");
@@ -82,11 +82,11 @@ test("stands the field gun by the carriage's and the tube's tables", () =>
 
 test("moves the tube's weight back by what its breech bears", () => {
   const gun = (preponderance: number) =>
-    Cannon.part({
+    AutoMovieArchetypeCannon.part({
       kg: 1784 * POUND,
       build: { tube: { mass: 884 * POUND, preponderance: preponderance * POUND } },
     });
-  readObjects({ read: Cannon.part(), same: gun(47), more: gun(94) }, ({ weigh }) => {
+  readObjects({ read: AutoMovieArchetypeCannon.part(), same: gun(47), more: gun(94) }, ({ weigh }) => {
     const { centre } = weigh("read");
     assertTriple(weigh("same").centre, centre, "the read tube stated");
     // It stands between its wheels and its trail.
@@ -97,7 +97,7 @@ test("moves the tube's weight back by what its breech bears", () => {
 });
 
 test("lays the field gun by its screw, a tenth of an inch a turn, from stop to stop", () => {
-  const gun = Cannon.part();
+  const gun = AutoMovieArchetypeCannon.part();
   const ring: number = 25.09 * INCH;
   const breech: number = 5.15 * INCH;
   const sunk = (degrees: number): number =>
@@ -116,7 +116,7 @@ test("lays the field gun by its screw, a tenth of an inch a turn, from stop to s
 });
 
 test("runs the field gun back from its lanyard and rolls each wheel by itself", () =>
-  readObjects({ gun: Cannon.part() }, ({ site }) => {
+  readObjects({ gun: AutoMovieArchetypeCannon.part() }, ({ site }) => {
     const rest = site("gun", "mouth").at;
     const back = { recoil: 1.6 };
     assertTriple(site("gun", "mouth", back).at, [0, rest[1], rest[2] - 1.6], "run back");
@@ -133,9 +133,9 @@ test("runs the field gun back from its lanyard and rolls each wheel by itself", 
 
 test("leans the field gun toward a heavier wheel and names a mass it exceeds", () => {
   const wheel = (kg: number) =>
-    Carriage.wheel({ radius: 28.5 * INCH, boreRadius: 1.5 * INCH, width: 2.75 * INCH, kg });
+    AutoMovieArchetypeStageCarriage.wheel({ radius: 28.5 * INCH, boreRadius: 1.5 * INCH, width: 2.75 * INCH, kg });
   const gun = (kg: number, left: number) =>
-    Cannon.part({ kg, leftWheel: wheel(left), rightWheel: wheel(80) });
+    AutoMovieArchetypeCannon.part({ kg, leftWheel: wheel(left), rightWheel: wheel(80) });
   readObjects({ even: gun(800, 80), heavy: gun(800, 105) }, ({ weigh }) => {
     near(weigh("even").centre[0], 0, "even");
     near(weigh("heavy").mass, 800, "budget");
@@ -145,7 +145,7 @@ test("leans the field gun toward a heavier wheel and names a mass it exceeds", (
 });
 
 test("rolls a naval gun's trucks back by its recoil and keeps the tube within its cheeks", () =>
-  readObjects({ gun: Cannon.part({ kind: "navalGun" }) }, ({ site, port }) => {
+  readObjects({ gun: AutoMovieArchetypeCannon.part({ kind: "navalGun" }) }, ({ site, port }) => {
     const run: number = 0.5;
     const rest = site("gun", "mouth").at;
     near(rest[2], 57 * INCH, "muzzle ahead of the tube's middle");
@@ -164,7 +164,7 @@ test("rolls a naval gun's trucks back by its recoil and keeps the tube within it
   }));
 
 test("lays a mortar at 45 degrees", () =>
-  readObjects({ mortar: Cannon.part({ kind: "mortar" }) }, ({ site }) => {
+  readObjects({ mortar: AutoMovieArchetypeCannon.part({ kind: "mortar" }) }, ({ site }) => {
     const half: number = 14 * INCH * Math.SQRT1_2;
     const { at, out } = site("mortar", "mouth");
     assertTriple(at, [0, (16 + 16) * INCH + half, half], "muzzle");
@@ -173,7 +173,7 @@ test("lays a mortar at 45 degrees", () =>
   }));
 
 test("pans a swivel gun without a stop and tilts it by its tiller", () =>
-  readObjects({ gun: Cannon.part({ kind: "swivelGun" }) }, ({ site }) => {
+  readObjects({ gun: AutoMovieArchetypeCannon.part({ kind: "swivelGun" }) }, ({ site }) => {
     assertTriple(site("gun", "tiller").at, [0, 0.27, -0.7], "tiller");
     assertTriple(site("gun", "tiller", { traverse: 450 }).at, [-0.7, 0.27, 0], "panned");
     const tilted = site("gun", "tiller", { elevation: 30 }).at;
@@ -182,7 +182,7 @@ test("pans a swivel gun without a stop and tilts it by its tiller", () =>
 
 test("weighs a gun of other sizes by its matter and refuses one that cannot be", () => {
   readObjects(
-    { short: Cannon.part({ length: 1.62 }), stated: Cannon.part({ length: 1.62, kg: 700 }) },
+    { short: AutoMovieArchetypeCannon.part({ length: 1.62 }), stated: AutoMovieArchetypeCannon.part({ length: 1.62, kg: 700 }) },
     ({ weigh }) => {
       // Its tube, wheels and wood stay near the read gun's.
       assert.ok(weigh("short").mass > 600 && weigh("short").mass < 900, `${weigh("short").mass}`);
@@ -190,7 +190,7 @@ test("weighs a gun of other sizes by its matter and refuses one that cannot be",
     },
   );
   // The base ring lies 60 in behind the muzzle, so no whole gun is as short as that.
-  refusePart(Cannon.part({ length: 1.4 }), /heights must increase/);
-  refusePart(Cannon.part({ bore: 0.3 }), /positive|inner|bore/i);
-  refusePart(Cannon.part({ kind: "swivelGun", bore: 0 }), /no volume/);
+  refusePart(AutoMovieArchetypeCannon.part({ length: 1.4 }), /heights must increase/);
+  refusePart(AutoMovieArchetypeCannon.part({ bore: 0.3 }), /positive|inner|bore/i);
+  refusePart(AutoMovieArchetypeCannon.part({ kind: "swivelGun", bore: 0 }), /no volume/);
 });

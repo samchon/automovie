@@ -48,7 +48,7 @@ export function readEnvironmentSpace(
       errors: [familyFinding("environment.space", "unsupported", ["space"], space.id,
         "No part space resolver is installed.", "Install the part space queries in this session.")],
     }));
-    if (!result.success) errors.push(...result.errors);
+    if (!result.success) for (const finding of result.errors) errors.push(finding);
     return {};
   }
   // A site prefix is outside the selected declaration. Walk into its space
@@ -100,7 +100,7 @@ export function readEnvironmentSpace(
       }
       errors.push(finding);
     }
-    if (result.warnings) warnings.push(...result.warnings);
+    if (result.warnings) for (const warning of result.warnings) warnings.push(warning);
     if (result.value) {
       // Only the part-space resolver uses this encoding. Retain the full
       // selection id for binding, diagnostics and occurrence-specific reuse.

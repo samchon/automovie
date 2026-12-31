@@ -73,6 +73,7 @@ export function registerHumanSurface(input: {
     ...(surfacePartners !== undefined && { partners: surfacePartners }),
     ...(surface.boundaries && { boundaries: surface.boundaries }),
     ...(surface.openBoundaries && { openBoundaries: surface.openBoundaries }),
+    ...(surface.net && { net: surface.net }),
   };
 
   const { frames, leftFrames } = registerHumanSkinFrames(bind, {

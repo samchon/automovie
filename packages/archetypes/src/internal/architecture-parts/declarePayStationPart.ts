@@ -1,7 +1,7 @@
 import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePayStation as PayStation } from "../../models/architecture/structure/AutoMovieArchetypePayStation";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypePayStation } from "../../models/architecture/structure/AutoMovieArchetypePayStation";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { PAY_STATION_BUILD } from "../cabinet-and-appliance/PAY_STATION_BUILD";
 import { PAY_STATION_COLORS } from "../cabinet-and-appliance/PAY_STATION_COLORS";
@@ -19,7 +19,7 @@ import { padSite } from "./padSite";
 import { pointSite } from "./pointSite";
 import { roundSite } from "./roundSite";
 
-type Dimension = PayStation.Dimension;
+type Dimension = AutoMovieArchetypePayStation.Dimension;
 type Measure = IStandingBodies.Measure;
 
 const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
@@ -34,7 +34,7 @@ const SLOTS = ["coinSlot", "cardReader", "ticket"] as const;
 
 /** Declare a parking pay station with raised head, display, buttons and slots as a reusable part. */
 export function declarePayStationPart(
-  params: PayStation.IPartParams = {},
+  params: AutoMovieArchetypePayStation.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const {
     sizes = "published",
@@ -59,14 +59,14 @@ export function declarePayStationPart(
     },
     sized<Dimension>({ mass: 75 }, stated),
     ({ width, height, depth, mass }) => {
-      const halfWidth: Measure = M.times(0.5, width);
-      const halfHeight: Measure = M.times(0.5, height);
-      const halfDepth: Measure = M.times(0.5, depth);
-      const headFaceZ = M.times(0.5, head.depth);
-      const headBackDepth = M.less(head.depth, pocket);
-      const middleY = (dy: number): Measure => M.plus(height, spacer, M.times(0.5, head.height), dy);
-      const displayDepth = M.less(pocket, display.recess);
-      const displayFrontZ = M.less(headFaceZ, display.recess);
+      const halfWidth: Measure = MEASURE.times(0.5, width);
+      const halfHeight: Measure = MEASURE.times(0.5, height);
+      const halfDepth: Measure = MEASURE.times(0.5, depth);
+      const headFaceZ = MEASURE.times(0.5, head.depth);
+      const headBackDepth = MEASURE.less(head.depth, pocket);
+      const middleY = (dy: number): Measure => MEASURE.plus(height, spacer, MEASURE.times(0.5, head.height), dy);
+      const displayDepth = MEASURE.less(pocket, display.recess);
+      const displayFrontZ = MEASURE.less(headFaceZ, display.recess);
       const bodySolids: Record<string, IStandingBodies.Solid> = {
         cabinet: {
           shape: { type: "box", width, height, depth },
@@ -78,7 +78,7 @@ export function declarePayStationPart(
         },
         spacer: {
           shape: { type: "box", width, height: spacer, depth },
-          at: [0, M.plus(height, M.times(0.5, spacer)), 0],
+          at: [0, MEASURE.plus(height, MEASURE.times(0.5, spacer)), 0],
           material: "composite",
           color: colors.cabinet,
           weight: { type: "allocated" },
@@ -86,7 +86,7 @@ export function declarePayStationPart(
         },
         head: {
           shape: { type: "box", width: head.width, height: head.height, depth: headBackDepth },
-          at: [0, middleY(0), M.less(M.times(0.5, headBackDepth), headFaceZ)],
+          at: [0, middleY(0), MEASURE.less(MEASURE.times(0.5, headBackDepth), headFaceZ)],
           material: "composite",
           color: colors.cabinet,
           weight: { type: "allocated" },
@@ -101,7 +101,7 @@ export function declarePayStationPart(
             ),
             depth: pocket,
           },
-          at: [0, middleY(0), M.less(headFaceZ, M.times(0.5, pocket))],
+          at: [0, middleY(0), MEASURE.less(headFaceZ, MEASURE.times(0.5, pocket))],
           material: "composite",
           color: colors.cabinet,
           weight: { type: "allocated" },
@@ -113,7 +113,7 @@ export function declarePayStationPart(
             height: display.height,
             depth: displayDepth,
           },
-          at: [display.x, middleY(display.y), M.less(displayFrontZ, M.times(0.5, displayDepth))],
+          at: [display.x, middleY(display.y), MEASURE.less(displayFrontZ, MEASURE.times(0.5, displayDepth))],
           material: "glass",
           color: colors.display,
           weight: { type: "allocated" },
@@ -140,7 +140,7 @@ export function declarePayStationPart(
       for (const id of BUTTONS) {
         const place = build.buttons[id];
         const y: Measure = middleY(place.y);
-        const frontZ = M.plus(headFaceZ, button.proud);
+        const frontZ = MEASURE.plus(headFaceZ, button.proud);
         bodies[id] = {
           solids: {
             cap: {

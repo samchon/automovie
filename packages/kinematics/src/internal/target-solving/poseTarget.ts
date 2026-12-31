@@ -114,7 +114,10 @@ export function poseTarget(
   });
   // The standing trial and each retry start from the same curves, with separate joint vectors.
   let departure: ReturnType<typeof readPose> | undefined;
-  const read = () => departure ??= readAt(second, present);
+  const read = () => {
+    departure ??= readAt(second, present);
+    return departure;
+  };
   const unit: string = `${staging.staging.id}/${nameSecond(timed, second)}/target`;
   const stated: IStated = statedBy(
     staging,
@@ -480,7 +483,7 @@ export function poseTarget(
     .filter(({ root, coordinates }) => root || coordinates.length > 0);
   return {
     success: true,
-    value: laid.length === 0 ? null : { ...target, ...last, laid, ...(reported && { reported: true as const }) },
+    value: laid.length === 0 ? null : { ...target, ...last, laid, ...(reported ? { reported: true as const } : {}) },
   };
 }
 

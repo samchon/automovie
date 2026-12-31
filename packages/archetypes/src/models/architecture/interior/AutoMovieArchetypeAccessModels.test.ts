@@ -7,8 +7,8 @@ import { assertPartPlay } from "../../../internal/test/archetypes/assertPartPlay
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { readPart } from "../../../internal/test/archetypes/readPart";
-import { AutoMovieArchetypeAccessHardware as AccessHardware } from "./AutoMovieArchetypeAccessHardware";
-import { AutoMovieArchetypeTurnstile as Turnstile } from "./AutoMovieArchetypeTurnstile";
+import { AutoMovieArchetypeAccessHardware } from "./AutoMovieArchetypeAccessHardware";
+import { AutoMovieArchetypeTurnstile } from "./AutoMovieArchetypeTurnstile";
 
 test("lengthens the key blade alone and keeps the bow on the grip axis", () => {
   for (const bladeLength of [0.033, 0.041]) {
@@ -17,14 +17,14 @@ test("lengthens the key blade alone and keeps the bow on the grip axis", () => {
       build: { gripPlace: 0.25 }, mass: 0.012,
     } as const;
     const colors = { bow: "#314159", blade: "#746215" };
-    const key = prepareArchetype(AccessHardware.create({ ...size, id: "latch", colors }, 7));
+    const key = prepareArchetype(AutoMovieArchetypeAccessHardware.create({ ...size, id: "latch", colors }, 7));
     assert.equal(key.model.id, "latch");
     for (const color of Object.values(colors))
       assert.ok(key.model.materials.some(({ baseColor }) => baseColor.hex === color));
     assertNear(archetypeExtent(key.reader, "x", ["blade"]).low, 0.013, "blade root");
     assertNear(archetypeExtent(key.reader, "z", ["blade"]).size, 0.009, "blade width");
     assertNear(key.affordance("bowGrip").aperture!, 0.003, "bow thickness");
-    readPart(AccessHardware.part(size), (part) => {
+    readPart(AutoMovieArchetypeAccessHardware.part(size), (part) => {
       assertNear(part.weigh().mass, 0.012, "key mass");
       for (const [name, x] of [["tip", 0.013 + bladeLength], ["bladeAxis", 0.013 + bladeLength / 2]] as const) {
         const at = key.site(name);
@@ -44,11 +44,11 @@ test("keeps a card's two contacts on the edge and the printed face", () => {
       kind: "keycard", cardWidth, cardHeight: 0.06, cardThickness: 0.001, mass: 0.006,
       build: { cardTap: 0.3, cardPinch: 0.7 },
     } as const;
-    const card = prepareArchetype(AccessHardware.create({ ...size, colors: { card: "#186534" } }, 4));
+    const card = prepareArchetype(AutoMovieArchetypeAccessHardware.create({ ...size, colors: { card: "#186534" } }, 4));
     assert.ok(card.model.materials.some(({ baseColor }) => baseColor.hex === "#186534"));
     assertNear(card.affordance("pinch").length!, 0.042, "pinched edge");
     assertNear(card.affordance("tapFace").width!, cardWidth / 2, "reader area");
-    readPart(AccessHardware.part(size), (part) => {
+    readPart(AutoMovieArchetypeAccessHardware.part(size), (part) => {
       part.spans([-cardWidth / 2, 0, -0.03], [cardWidth / 2, 0.001, 0.03]);
       for (const [name, expected] of [
         ["pinch", [-cardWidth / 2, 0.0005, 0]], ["tapFace", [0.3 * cardWidth, 0.001, 0]],
@@ -68,13 +68,13 @@ test("presses only the chosen key below the reader on a measured access plate", 
     build: { keyHeight: 0.22, readerHeight: 0.12, readerWidth: 0.7 },
   } as const;
   const colors = { reader: "#728420", housing: "#531680", key: "#357580", enter: "#148095" };
-  const pad = prepareArchetype(AccessHardware.create({ ...size, colors }, 5));
+  const pad = prepareArchetype(AutoMovieArchetypeAccessHardware.create({ ...size, colors }, 5));
   for (const color of Object.values(colors))
     assert.ok(pad.model.materials.some(({ baseColor }) => baseColor.hex === color));
   assertNear(pad.affordance("mountPlane").width!, 0.11, "wall plate");
   assertNear(pad.affordance("mountPlane").depth!, 0.16, "plate height");
   assertNear(archetypeExtent(pad.reader, "x", ["keys5Cap"]).size, 0.02, "cap");
-  readPart(AccessHardware.part(size), (part) => {
+  readPart(AutoMovieArchetypeAccessHardware.part(size), (part) => {
     part.stands("cardZone", [0, 0.056, 0.0264], [0, 0, 1]);
     for (const pressed of ["keys1", "enterKey"] as const)
       for (const stroke of [0, 0.001, 0.002]) {
@@ -98,10 +98,10 @@ test("moves a doorbell button within a fixed mounting plate", () => {
     kind: "doorbell", plateWidth: 0.07, plateHeight: 0.1, plateDepth: 0.018,
     buttonDiameter: 0.024, buttonDepth: 0.008, travel: 0.003, mass: 0.1,
   } as const;
-  const bell = prepareArchetype(AccessHardware.create(size, 4));
+  const bell = prepareArchetype(AutoMovieArchetypeAccessHardware.create(size, 4));
   assertNear(bell.affordance("button").travel!, 0.003, "stroke");
   assertNear(archetypeExtent(bell.reader, "x", ["buttonCap"]).size, 0.024, "button width");
-  readPart(AccessHardware.part(size), (part) => {
+  readPart(AutoMovieArchetypeAccessHardware.part(size), (part) => {
     for (const button of [0, 0.0015, 0.003]) {
       const z = 0.026 - button;
       assertNear(archetypeExtent(bell.reader, "z", ["buttonCap"], { button: [button] }).high, z, "travel");
@@ -113,14 +113,14 @@ test("moves a doorbell button within a fixed mounting plate", () => {
 
 test("tracks the centre of a tripod arm with and without a far cabinet", () => {
   for (const farCabinet of [false, true]) {
-    const size = { ...Turnstile.REFERENCE.tripod, kind: "tripod", farCabinet } as const;
-    const gate = prepareArchetype(Turnstile.create(size, 7));
+    const size = { ...AutoMovieArchetypeTurnstile.REFERENCE.tripod, kind: "tripod", farCabinet } as const;
+    const gate = prepareArchetype(AutoMovieArchetypeTurnstile.create(size, 7));
     const end = archetypeExtent(gate.reader, "x");
     assertNear(end.low, -0.495, "near edge");
     // The round end reaches one arm radius beyond the 0.2 m shaft end.
     assertNear(end.high, farCabinet ? 0.495 : 0.218, "far edge");
     assertNear(gate.affordance("armBar").aperture!, 0.036, "bar diameter");
-    readPart(Turnstile.part(size), (part) => {
+    readPart(AutoMovieArchetypeTurnstile.part(size), (part) => {
       for (const barrierArm of [0, 60, 120]) {
         const angle = barrierArm * Math.PI / 180;
         // The shaft bisects X and -Y, so the horizontal loss equals the drop.
@@ -139,12 +139,12 @@ test("tracks the centre of a tripod arm with and without a far cabinet", () => {
 
 test("latches both flaps and swings their faces clear of a measured centre gap", () => {
   const size = {
-    ...Turnstile.REFERENCE.flap, kind: "flap", leafGap: 0.04, build: { swing: 78 },
+    ...AutoMovieArchetypeTurnstile.REFERENCE.flap, kind: "flap", leafGap: 0.04, build: { swing: 78 },
   } as const;
-  const gate = prepareArchetype(Turnstile.create({ ...size, colors: { leaves: "#534201" } }, 8));
+  const gate = prepareArchetype(AutoMovieArchetypeTurnstile.create({ ...size, colors: { leaves: "#534201" } }, 8));
   assert.ok(gate.model.materials.some(({ baseColor }) => baseColor.hex === "#534201"));
   assertNear(gate.affordance("passageCorridor").width!, 0.578, "between the posts");
-  const assembly = Turnstile.part(size);
+  const assembly = AutoMovieArchetypeTurnstile.part(size);
   for (const side of ["left", "right"] as const)
     assertPartPlay.catchAtRest(assembly, `${side}PaddleLeaf`, 39, "release");
   readPart(assembly, (part) => {

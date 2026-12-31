@@ -13,10 +13,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
-import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
-import { AutoMovieArchetypeUnderwear as Underwear } from "./AutoMovieArchetypeUnderwear";
+import { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeUnderwear } from "./AutoMovieArchetypeUnderwear";
 
-const top: Underwear.IBlockDraft = {
+const top: AutoMovieArchetypeUnderwear.IBlockDraft = {
   measures: {
     waist: 0.76, hips: 0.96, seat: 1, upperLeg: 0.55, chest: 1, neck: 0.38,
     shoulderToShoulder: 0.32, shoulderSlopeFront: 20, shoulderSlopeBack: 20, hpsToBust: 0.28, hpsToWaistFront: 0.42, hpsToWaistBack: 0.42,
@@ -27,9 +27,9 @@ const top: Underwear.IBlockDraft = {
   allowance: 0,
 };
 
-function shell(params: Underwear.IBlockDraft): IAutoMovieGarmentDeclaration {
-  return G.draft(undefined, {
-    id: "top", density: 0.2, parts: [Underwear.block("bra", params, { id: "shell" })],
+function shell(params: AutoMovieArchetypeUnderwear.IBlockDraft): IAutoMovieGarmentDeclaration {
+  return AutoMovieArchetypeGarment.draft(undefined, {
+    id: "top", density: 0.2, parts: [AutoMovieArchetypeUnderwear.block("bra", params, { id: "shell" })],
   });
 }
 
@@ -113,7 +113,7 @@ test("lengthens only the front by a longer way over the bust", (): void => {
 });
 
 test("places the whole sports top around one named support without recutting the flat panels", (): void => {
-  const ring: Underwear.IBlockDraft = { ...top, rings: { trunk: "post" } };
+  const ring: AutoMovieArchetypeUnderwear.IBlockDraft = { ...top, rings: { trunk: "post" } };
   const flat: ReturnType<typeof cutGarment> = cutGarment(shell(top));
   const wrapped: ReturnType<typeof cutGarment> = cutGarment(shell(ring));
   assert.ok(flat.success && wrapped.success);

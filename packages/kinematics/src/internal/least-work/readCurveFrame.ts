@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieQuaternion,
@@ -21,8 +21,8 @@ export function readCurveFrame(
 } {
   const values = new Float64Array(7);
   const change = speeds ? new Float64Array(7) : null;
-  if (place) Cubic.readStagedCurve(place, second, side, values, change, 0);
-  if (attitude) Cubic.readStagedCurve(attitude, second, side, values, change, 3);
+  if (place) AutoMovieGeometryCubicPieceOperations.readStagedCurve(place, second, side, values, change, 0);
+  if (attitude) AutoMovieGeometryCubicPieceOperations.readStagedCurve(attitude, second, side, values, change, 3);
   else values[6] = 1;
   const raw = { x: values[3]!, y: values[4]!, z: values[5]!, w: values[6]! };
   const { x, y, z, w } = raw;

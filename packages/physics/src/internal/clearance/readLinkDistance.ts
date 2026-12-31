@@ -17,8 +17,11 @@ import { upperSum } from "./upperSum";
  *
  * @param work Its `best` receives the reading. Of equal ones the first in the order
  *   of the solids counts.
- * @returns Whether they are nearer than `within`. On rejection a single
- *   certified core pair can still supply both bounds, without witnesses.
+ * @param demand A distance reading needs the rounded gap even for a lone core pair.
+ *   A clearance proof can use its interval alone.
+ * @returns Whether they may be nearer than `within`. On rejection a single
+ *   certified core pair can still supply both bounds, and a ball against
+ *   a mesh its lower bound, without witnesses.
  */
 export function readLinkDistance(
   type: "apart" | "inside",
@@ -30,13 +33,15 @@ export function readLinkDistance(
   within: number,
   work: IClearanceWorkspace,
   skipBall: boolean = false,
+  demand: "bounds" | "distance" = "bounds",
 ): boolean {
   const { trial, held, best } = work;
   work.bestGap = undefined;
   work.uncertainNear = Infinity;
   best.near = Infinity;
   best.far = Infinity;
-  best.under = best.over = 0;
+  best.under = 0;
+  best.over = 0;
   best.exhausted = false;
   let selected = false;
   let chosenGap: AutoMovieGeometrySeparationOperations.ISeparationGap | undefined;
@@ -47,16 +52,28 @@ export function readLinkDistance(
     let known: boolean = false;
     for (const first of a)
       for (const second of b) {
+        const singleCore = !rank && first.type === "convex" && second.type === "convex" &&
+          !first.spread && !second.spread && !first.enclosure && !second.enclosure;
+        // A mesh's faces compete even on a single link. A cut needs
+        // the same supporting witnesses when it reports a breach.
+        const resolve = rank || (singleCore && demand === "distance") ||
+          (first.type === "surface" && second.type === "convex") ||
+          (first.type === "convex" && second.type === "surface") ||
+          (first.type === "surface" && second.type === "surface" && demand === "distance");
         trial.exhausted = false;
         trial.near = -Infinity;
         if (
           !readSolidDistance(type, first, atA, second, atB, places,
-            Math.min(within, upperSum(best.far, best.over)), work, undefined, -Infinity, skipBall, rank)
+            Math.min(within, upperSum(best.far, best.over)), work, undefined, -Infinity,
+            skipBall, resolve)
         ) {
-          // Only a single unexpanded core pair bounds the whole link here.
-          if (!rank && first.type === "convex" && second.type === "convex" &&
-            trial.far !== Infinity && !first.spread && !second.spread &&
-            !first.enclosure && !second.enclosure) {
+          // A rejected mesh bounds only this pair. It gives no upper bound
+          // because the nearest face may be in an unopened box.
+          if (!rank && trial.near > within &&
+            ((first.solid.kind === "sphere" && second.solid.kind === "mesh") ||
+             (second.solid.kind === "sphere" && first.solid.kind === "mesh")))
+            best.near = trial.near;
+          if (singleCore && trial.far !== Infinity) {
             best.near = trial.near;
             best.far = trial.far;
           }
@@ -100,6 +117,8 @@ export function readLinkDistance(
         work,
         undefined,
         bounded ? widest : -Infinity,
+        false,
+        demand === "distance",
       );
       best.under = Math.max(best.under, trial.under);
       // For containment, shrinking the wall reduces the margin, while
@@ -139,7 +158,8 @@ export function readLinkDistance(
     } else consider();
     best.near = Math.min(best.near, widest);
   }
-  return best.near < within;
+  // A wall of triangles may leave less than was read, by its rounding.
+  return lowerSum(best.near, -best.under) < within;
 
   // Compare two margins sharing a lower endpoint. An exact projection
   // between adjacent endpoints beats a point margin at the lower one.

@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 
 import type { IClearanceCorners } from "./IClearanceCorners";
 import type { IClearanceGround } from "./IClearanceGround";
@@ -20,14 +20,14 @@ export function projectGroundFace(
   heights: Float64Array,
   ceiling: number,
   work: IClearanceWorkspace,
-): Separation.ISphereSeparationGrid | undefined {
+): AutoMovieGeometrySeparationOperations.ISphereSeparationGrid | undefined {
   const vertices = corners.tree
     ? originalMeshCorners(corners.tree, 0, corners.count / 3, heights, ceiling)
     : corners.source ?? corners.corners;
   if (!vertices) return undefined;
   const plane = Float64Array.of(0, ground.height, 0, 0, 0, 0, 1);
   const up = Float64Array.of(-ground.slopeX, 1, -ground.slopeZ);
-  const { grid, scale, radius } = Separation.sphereSeparationGrid(
+  const { grid, scale, radius } = AutoMovieGeometrySeparationOperations.sphereSeparationGrid(
     places, at, plane, 0, ZERO, 0, ZERO, 0, corners.radius, 0, false,
     corners.origin, undefined, vertices, undefined, undefined, corners.turns, undefined, up,
   );

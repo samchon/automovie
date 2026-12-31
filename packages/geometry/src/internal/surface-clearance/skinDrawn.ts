@@ -27,8 +27,15 @@ const IDENTITY: IAutoMovieRigidTransform = {
   rotation: AutoMovieGeometryQuaternion.identity(),
 };
 
+/** A corner of a shared triangle in the frame of a link that does not own the corner. */
+interface ISharedCorner {
+  readonly local: IAutoMovieVector3;
+  /** Distance outside each solid of the link, metres. Negative until it is measured. */
+  readonly distances: Float64Array;
+}
+
 /**
- * Measure for each link how far a skinned or bone-attached surface stands outside its convex
+ * Bound for each link how far a skinned or bone-attached surface stands outside its convex
  * solids, metres, from the rest mesh, skin weights, and rest frames alone.
  *
  * Each vertex of a skinned mesh belongs to the joint with the greatest positive weight; a
@@ -37,8 +44,18 @@ const IDENTITY: IAutoMovieRigidTransform = {
  * the helper joint's frame and is composed with `prepareRelative(ownerFrame)(boneFrame)` to
  * land in the owning link's frame.
  *
+ * A triangle counts whole for every link that owns one of its corners. Its bound is the least,
+ * over the solids of that link, of the greatest distance of the three corners at rest. Distance
+ * to a convex solid is convex over a triangle, so no point of the triangle stands farther out.
+ * A corner of another link, or of none, is placed by the rest frame of the link it is measured
+ * for. The bound holds at rest and says nothing about a bent pose.
+ *
  * Returns `Infinity` for a link that carries a surface without convex solids or a resolvable
- * rest frame, and `lost: true` when a part names a bone or joint belonging to no link.
+ * rest frame, or a triangle with a missing corner, and `lost: true` when a part names a bone or
+ * joint belonging to no link.
+ *
+ * @param linkOfPart The link that carries each rigid part. A skin with `binds` names its joints
+ *   by these parts.
  */
 export function skinDrawn(
   links: readonly IAutoMovieRigLink[],
@@ -46,6 +63,7 @@ export function skinDrawn(
   skinRig: IAutoMovieSkinRig | null,
   fallbackFrames: ReadonlyMap<string, IAutoMovieRigidTransform>,
   solidsByLink: ReadonlyMap<string, readonly IOutsideSolid[]>,
+  linkOfPart: ReadonlyMap<string, string> = new Map(),
 ): ISkinClearance {
   const allLinks: ReadonlySet<string> = new Set(
     links.map((link: IAutoMovieRigLink): string => link.id),
@@ -149,7 +167,9 @@ export function skinDrawn(
     let maxSolidCount: number = 0;
     for (let joint: number = 0; joint < skin.joints.length; ++joint) {
       const jointId: string = skin.joints[joint]!;
-      const owner: string | null = resolveLink(jointId);
+      const carrier: string | undefined =
+        skin.binds === undefined ? undefined : linkOfPart.get(jointId);
+      const owner: string | null = resolveLink(carrier ?? jointId);
       owners.push(owner);
       if (owner === null) {
         ownerSolids.push([]);
@@ -159,7 +179,8 @@ export function skinDrawn(
       const solids: readonly IOutsideSolid[] = solidsByLink.get(owner) ?? [];
       ownerSolids.push(solids);
       if (solids.length > maxSolidCount) maxSolidCount = solids.length;
-      if (skin.binds?.[joint] !== undefined) {
+      // A rigid part rests on its link, so the rest frame of the link places its surface.
+      if (carrier === undefined && skin.binds?.[joint] !== undefined) {
         const invBind: IAutoMovieRigidTransform = inverse(
           asRigidFrame(skin.binds[joint]!),
         );
@@ -196,6 +217,14 @@ export function skinDrawn(
     const vertexDistances: Float64Array = new Float64Array(count * distStride);
     const raw: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
 
+    /** The rest place of a vertex in the model, valid until the next call. */
+    function modelPoint(vertex: number): IAutoMovieVector3 {
+      raw.x = positions[3 * vertex]! * scale.x;
+      raw.y = positions[3 * vertex + 1]! * scale.y;
+      raw.z = positions[3 * vertex + 2]! * scale.z;
+      return partToModel === null ? raw : partToModel(raw);
+    }
+
     for (let vertex: number = 0; vertex < count; ++vertex) {
       let bestJoint: number = -1;
       let bestWeight: number = 0;
@@ -222,7 +251,6 @@ export function skinDrawn(
       }
       vertexJoint[vertex] = bestJoint;
       const rowOffset: number = vertex * distStride;
-      const start: number = 3 * vertex;
       if (representatives !== null) {
         const previous: number = measuredCopy(representatives, vertex);
         if (previous >= 0) {
@@ -232,17 +260,13 @@ export function skinDrawn(
           continue;
         }
       }
-      raw.x = positions[start]! * scale.x;
-      raw.y = positions[start + 1]! * scale.y;
-      raw.z = positions[start + 2]! * scale.z;
-      const local: IAutoMovieVector3 = toLink(
-        partToModel === null ? raw : partToModel(raw),
-      );
+      const local: IAutoMovieVector3 = toLink(modelPoint(vertex));
       for (let s: number = 0; s < solids.length; ++s) {
         vertexDistances[rowOffset + s] = solids[s]!.distance(local);
       }
     }
 
+    const sharedCorners: Map<number, ISharedCorner> = new Map();
     const corners: number = mesh.indices?.length ?? count;
     for (let first: number = 0; first < corners; first += 3) {
       const a: number = mesh.indices?.[first] ?? first;
@@ -278,29 +302,98 @@ export function skinDrawn(
         }
         if (existing === undefined || least > currentMost) far.set(oa, least);
       } else {
+        const triangle: readonly number[] = [a, b, c];
+        const holders: readonly (string | null)[] = [oa, ob, oc];
         for (let k: number = 0; k < 3; ++k) {
-          const corner: number = k === 0 ? a : k === 1 ? b : c;
-          const owner: string | null = k === 0 ? oa : k === 1 ? ob : oc;
-          if (owner === null) continue;
+          const owner: string | null = holders[k]!;
+          if (owner === null || holders.indexOf(owner) < k) continue;
           const existing: number | undefined = far.get(owner);
           const currentMost: number = existing ?? 0;
           if (currentMost === Infinity) continue;
-          const solidCount: number = ownerSolids[vertexJoint[corner]!]!.length;
-          const off: number = corner * distStride;
-          let least: number = Infinity;
-          for (let s: number = 0; s < solidCount; ++s) {
-            const d: number = vertexDistances[off + s]!;
-            if (d < least) {
-              least = d;
-              if (least <= currentMost) break;
-            }
-          }
+          const least: number = sharedOutside(
+            triangle,
+            holders,
+            owner,
+            vertexJoint[triangle[k]!]!,
+            currentMost,
+          );
           if (existing === undefined || least > currentMost)
             far.set(owner, least);
         }
       }
     }
     return partLost;
+
+    /**
+     * Bound a whole shared triangle outside the solids of one of its links, metres.
+     *
+     * Reads the corners that the link owns first. A solid that they already put at the least
+     * bound or farther needs no distance of the other corners. Ends at the first bound that is
+     * at most `enough`, which cannot raise the offset of the link.
+     */
+    function sharedOutside(
+      triangle: readonly number[],
+      holders: readonly (string | null)[],
+      owner: string,
+      joint: number,
+      enough: number,
+    ): number {
+      const solidCount: number = ownerSolids[joint]!.length;
+      let least: number = Infinity;
+      for (let s: number = 0; s < solidCount; ++s) {
+        let most: number = 0;
+        for (let k: number = 0; k < 3; ++k)
+          if (holders[k] === owner)
+            most = Math.max(most, vertexDistances[triangle[k]! * distStride + s]!);
+        for (let k: number = 0; k < 3 && most < least; ++k)
+          if (holders[k] !== owner)
+            most = Math.max(most, sharedDistance(triangle[k]!, joint, s));
+        if (most < least) {
+          least = most;
+          if (least <= enough) break;
+        }
+      }
+      return least;
+    }
+
+    /**
+     * Measure a corner outside a solid of a link that does not own it, metres. Triangles and
+     * copies of one physical point share the distance. A missing corner is `Infinity` away.
+     */
+    function sharedDistance(vertex: number, joint: number, s: number): number {
+      if (positions[3 * vertex + 2] === undefined) return Infinity;
+      const row: number = firstCopy(vertex);
+      const key: number = row * skin.joints.length + joint;
+      let corner: ISharedCorner | undefined = sharedCorners.get(key);
+      if (corner === undefined) {
+        corner = {
+          local: toLinkOf[joint]!(modelPoint(row)),
+          distances: new Float64Array(ownerSolids[joint]!.length).fill(-1),
+        };
+        sharedCorners.set(key, corner);
+      }
+      const known: number = corner.distances[s]!;
+      if (known >= 0) return known;
+      const distance: number = ownerSolids[joint]![s]!.distance(corner.local);
+      corner.distances[s] = distance;
+      return distance;
+    }
+
+    /** The measured copy of a vertex at exactly its place, or the vertex itself. */
+    function firstCopy(vertex: number): number {
+      const source: number | null =
+        representatives === null ? null : physicalVertices!.vertices[vertex]!;
+      const row: number = source === null ? 0 : representatives![source] ?? 0;
+      return row > 0 && samePlace(row - 1, vertex) ? row - 1 : vertex;
+    }
+
+    function samePlace(first: number, second: number): boolean {
+      const a: number = 3 * first;
+      const b: number = 3 * second;
+      return Object.is(positions[a], positions[b]) &&
+        Object.is(positions[a + 1], positions[b + 1]) &&
+        Object.is(positions[a + 2], positions[b + 2]);
+    }
 
     /** Allocate one representative per physical point only for a smaller source table. */
     function physicalRows(): Uint32Array | null {
@@ -328,12 +421,8 @@ export function skinDrawn(
         return -1;
       }
       const previous: number = row - 1;
-      const a: number = 3 * previous;
-      const b: number = 3 * vertex;
       return vertexJoint[previous] === vertexJoint[vertex] &&
-        Object.is(positions[a], positions[b]) &&
-        Object.is(positions[a + 1], positions[b + 1]) &&
-        Object.is(positions[a + 2], positions[b + 2])
+        samePlace(previous, vertex)
         ? previous
         : -1;
     }

@@ -7,10 +7,12 @@ import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import { lawLeaders } from "../articulated-rig/lawLeaders";
 import { prepareInterpolateCoupling } from "../articulated-rig/prepareInterpolateCoupling";
 import { prepareRepeatCoupling } from "../articulated-rig/prepareRepeatCoupling";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { setOwnProperty } from "../part-model/setOwnProperty";
 import type { ILineDrive } from "./ILineDrive";
 import type { IStatedPoseCoupling } from "./IStatedPoseCoupling";
 import { lineTurn } from "./lineTurn";
+import { preparePushedPlaces } from "./preparePushedPlaces";
 import { statedPoseCouplings } from "./statedPoseCouplings";
 
 /**
@@ -119,7 +121,7 @@ export function modelState(
     }
     orderedLaws[i] = {
       reversible: raw.reversible,
-      ...(raw.push ? { push: true } : {}),
+      ...(raw.push ? { push: raw.push } : {}),
       leaders: raw.leaders,
       terms,
     };
@@ -324,12 +326,14 @@ export function modelState(
       let row: readonly number[];
       if (law !== undefined) {
         let computed: number = -0;
+        let leads: number = 0;
         const terms: readonly IIndexedTerm[] = law.terms;
         for (let t: number = 0; t < terms.length; ++t) {
           const term: IIndexedTerm = terms[t]!;
           const leaderRow: readonly number[] =
             overrides.get(term.leaderIndex) ?? baseRows[term.leaderIndex]!;
-          const part: number = couple(term.leaderId, term.forward, leaderRow[0]!);
+          leads = leaderRow[0]!;
+          const part: number = couple(term.leaderId, term.forward, leads);
           if (term.timesIndex === -1) {
             computed += part;
           } else {
@@ -340,8 +344,8 @@ export function modelState(
         }
         const given: readonly number[] | undefined = pushed?.get(idx);
         if (given !== undefined) {
-          const val: number = given[0]!;
-          if (val >= computed - 1e-12) {
+          // A push has one term, so the last leader read is its only one.
+          if (mayStand(law.push!(leads), given[0]!)) {
             row = given;
             asked.add(idx);
           } else {
@@ -482,12 +486,21 @@ function prepareTerm(
   };
 }
 
+/** Whether a pushed follower may stand at a place, from where it touches to its farthest one. */
+function mayStand({ behind, far }: ReturnType<Places>, place: number): boolean {
+  const least: number = Math.min(behind, far);
+  const most: number = Math.max(behind, far);
+  return place >= least - weldDistance(Math.max(1, Math.abs(least)))
+    && place <= most + weldDistance(Math.max(1, Math.abs(most)));
+}
+
 function prepareStatedCoupling(extra: IStatedPoseCoupling): ILaw {
   const { leader, rows, ratio, repeats, oneWay, push } = extra;
+  const pushes: { readonly push?: Places } = push ? { push: preparePushedPlaces(extra) } : {};
   if (ratio !== undefined) {
     return {
       reversible: false,
-      ...(push ? { push: true } : {}),
+      ...pushes,
       leaders: [leader],
       terms: [
         { id: leader, forward: { read: (x: number): number => x * ratio } },
@@ -509,7 +522,7 @@ function prepareStatedCoupling(extra: IStatedPoseCoupling): ILaw {
   }
   return {
     reversible: false,
-    ...(push ? { push: true } : {}),
+    ...pushes,
     leaders: [leader],
     terms: [
       {
@@ -525,14 +538,17 @@ function prepareStatedCoupling(extra: IStatedPoseCoupling): ILaw {
 /** What a joint follows. One that is reversible has one term. */
 interface ILaw {
   readonly reversible: boolean;
-  readonly push?: true;
+  readonly push?: Places;
   readonly leaders: readonly string[];
   readonly terms: readonly ITerm[];
 }
 
+/** Where a pushed follower may stand over its leader. */
+type Places = ReturnType<typeof preparePushedPlaces>;
+
 interface IIndexedLaw {
   readonly reversible: boolean;
-  readonly push?: true;
+  readonly push?: Places;
   readonly leaders: readonly string[];
   readonly terms: readonly IIndexedTerm[];
 }

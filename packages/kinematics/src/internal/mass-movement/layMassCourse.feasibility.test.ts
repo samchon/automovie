@@ -1,10 +1,10 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieKinematicsMassMovement as Movement } from "../../services/AutoMovieKinematicsMassMovement";
-import { AutoMovieKinematicsMassSupport as Support } from "../../services/AutoMovieKinematicsMassSupport";
+import { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import { acceptStaged } from "../test/acceptStaged";
 import type { IMassTrack } from "./IMassTrack";
 import { checkMassReach } from "./checkMassReach";
@@ -23,8 +23,8 @@ const sole = {
   corners: [-0.1, 0.1].flatMap((x) => [-0.1, 0.1].map((z) => ({ x, y: 0, z }))),
 };
 
-function support(centre: Vector, acceleration: Vector, contacts: readonly Support.IContact[] = [sole], mass = 60) {
-  return acceptStaged(Support.measure({
+function support(centre: IAutoMovieVector3, acceleration: IAutoMovieVector3, contacts: readonly AutoMovieKinematicsMassSupport.IContact[] = [sole], mass = 60) {
+  return acceptStaged(AutoMovieKinematicsMassSupport.measure({
     mass, gravity: world.gravity, centre, acceleration, contacts,
     turning: zero, force: zero, moment: zero, tolerance: 1e-6, loads: true,
   }));
@@ -73,12 +73,12 @@ test("the same four corners in a run lose support on only one side of a lift cha
 });
 
 const radius = Math.hypot(1, 0.15);
-const excess = ({ x, y, z }: Vector) => Math.hypot(x, y, z + 0.15) - radius;
+const excess = ({ x, y, z }: IAutoMovieVector3) => Math.hypot(x, y, z + 0.15) - radius;
 
 test.each([false, true])("a sliding reach allows sideways travel that a fixed chain cannot follow (fixed %s)", (fixed) => {
   const coefficients = new Float64Array(12);
   coefficients.set([0, 8, -8, 0]);
-  const result = Movement.move({
+  const result = AutoMovieKinematicsMassMovement.move({
     gravity: world.gravity, tolerance: world.tolerance, holds: [],
     groups: [{
       bodies: Int32Array.of(0), start: { centre: up, velocity: zero }, end: null, wishes: [],
@@ -101,11 +101,11 @@ test.each([false, true])("a sliding reach allows sideways travel that a fixed ch
 test.each([[1, 0.4], [-1, 0.75]] as const)("a carried rise of sign %i preserves the fixed reach through the recorded stance", (sign, peak) => {
   const times = Float64Array.of(0, peak - 0.1, peak, peak + 0.1, 1);
   const coefficients = new Float64Array(48);
-  Cubic.writeCubicPiece(coefficients, 16, times[2]! - times[1]!, 0, 0, sign * 0.01, 0);
-  Cubic.writeCubicPiece(coefficients, 28, times[3]! - times[2]!, sign * 0.01, 0, 0, 0);
+  AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 16, times[2]! - times[1]!, 0, 0, sign * 0.01, 0);
+  AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 28, times[3]! - times[2]!, sign * 0.01, 0, 0, 0);
   const middle = new Float64Array(12);
   middle[8] = -0.15;
-  const movement = acceptStaged(Movement.move({
+  const movement = acceptStaged(AutoMovieKinematicsMassMovement.move({
     gravity: world.gravity, tolerance: world.tolerance, holds: [],
     groups: [{
       bodies: Int32Array.of(0), start: { centre: up, velocity: zero }, end: null,

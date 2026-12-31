@@ -13,20 +13,14 @@ import { compileNormalizedPhases64 } from "../curve/engineCurve/compileNormalize
 export function readLocalHermitePathKnots(
   path: IAutoMovieCubicBezierCurve64,
 ): number[] {
-  assertCurve64(path);
+  const total: number = assertCurve64(path);
   if (
     path.type !== "cubicBezier" ||
     path.closed ||
     path.unit !== "mm"
   )
     throw new Error("Open millimetre cubic paths required");
-  const whole: number =
-    path.phaseUnit === "normalized"
-      ? 1
-      : path.phaseIntervals.reduce(
-          (sum: number, width: number): number => sum + width,
-          0,
-        );
+  const whole: number = path.phaseUnit === "normalized" ? 1 : total;
   const out: number[] = compileNormalizedPhases64(
     path.phaseIntervals.map((width: number): number => width / whole),
     path.spans.length,

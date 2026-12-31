@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 
@@ -212,7 +212,7 @@ export function measureHumanFaceCompression(
         const compression: number = 1 - Math.sqrt(Math.max(0, lambdaMin));
         if (compression <= ONSET) continue;
 
-        const level: number = U.smoothstepBetween(ONSET, FULL, compression);
+        const level: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(ONSET, FULL, compression);
         if (level <= 0) continue;
         anyActive = true;
 

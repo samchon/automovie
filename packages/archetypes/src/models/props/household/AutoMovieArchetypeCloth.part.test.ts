@@ -7,22 +7,22 @@ import { partYields } from "../../../internal/test/parts/partYields";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeCloth as Cloth } from "./AutoMovieArchetypeCloth";
+import { AutoMovieArchetypeCloth } from "./AutoMovieArchetypeCloth";
 
-const { towel, sheet, flag } = Cloth.REFERENCE;
+const { towel, sheet, flag } = AutoMovieArchetypeCloth.REFERENCE;
 
 test.each([
   ["towel", towel],
   ["sheet", sheet],
 ] as const)("lays the %s flat at its reference size and mass", (model, ref) =>
-  assertObjectPart(Cloth.part({ model }), {
+  assertObjectPart(AutoMovieArchetypeCloth.part({ model }), {
     kg: ref.width * ref.length * ref.arealMass,
     size: [ref.width, ref.thickness, ref.length],
   }),
 );
 
 test("stands the flag on its staff with grip below the hoist", () => {
-  const part = Cloth.part({ model: "flag" });
+  const part = AutoMovieArchetypeCloth.part({ model: "flag" });
   const expectedKg: number = flag.staffMass + flag.width * flag.length * flag.arealMass;
   assertObjectPart(part, {
     kg: expectedKg,
@@ -40,20 +40,20 @@ test("stands the flag on its staff with grip below the hoist", () => {
 });
 
 test("exposes all four corners on a towel and grip and hoist on a flag", () => {
-  assert.deepEqual(Object.keys(Cloth.part({ model: "towel" }).sites!).sort(), [
+  assert.deepEqual(Object.keys(AutoMovieArchetypeCloth.part({ model: "towel" }).sites!).sort(), [
     "backLeftCorner",
     "backRightCorner",
     "frontLeftCorner",
     "frontRightCorner",
   ]);
-  assert.deepEqual(Object.keys(Cloth.part({ model: "flag" }).sites!).sort(), ["grip", "hoist"]);
+  assert.deepEqual(Object.keys(AutoMovieArchetypeCloth.part({ model: "flag" }).sites!).sort(), ["grip", "hoist"]);
 
   const cloth = {
     width: 0.6, length: 1.2, thickness: 0.002, arealMass: 0.25,
     sheet: { fabric: { bending: 0.00003, shear: 36 }, source: "woven cotton fixture" },
   };
-  const loose = Cloth.part({ ...cloth, model: "towel", color: "#386781" });
-  const raised = Cloth.part({
+  const loose = AutoMovieArchetypeCloth.part({ ...cloth, model: "towel", color: "#386781" });
+  const raised = AutoMovieArchetypeCloth.part({
     ...cloth, model: "flag", staffLength: 1.8, staffDiameter: 0.03, staffMass: 0.55,
     colors: { cloth: "#c83537", staff: "#704228" },
   });
@@ -90,5 +90,5 @@ test("exposes all four corners on a towel and grip and hoist on a flag", () => {
       assert.equal(new Set(value.held).size, pins);
     }
   }
-  assert.deepEqual(Object.keys(partYields(Cloth.part({ model: "flag" }))), []);
+  assert.deepEqual(Object.keys(partYields(AutoMovieArchetypeCloth.part({ model: "flag" }))), []);
 });

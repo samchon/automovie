@@ -7,7 +7,7 @@ import type { ICrossingDirection } from "./ICrossingDirection";
  * one on a tie, or `null` where the surface has no labels.
  */
 export function readCrossingLabel(
-  { heldLabels: labels, holder: { indices } }: ICrossingDirection,
+  { heldLabels: labels, holder: { indices } }: Pick<ICrossingDirection, "heldLabels" | "holder">,
   {
     triangle,
     weights,

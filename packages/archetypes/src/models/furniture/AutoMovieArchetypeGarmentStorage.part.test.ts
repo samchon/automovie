@@ -3,10 +3,10 @@ import { test } from "vitest";
 
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeGarmentStorage as GarmentStorage } from "./AutoMovieArchetypeGarmentStorage";
+import { AutoMovieArchetypeGarmentStorage } from "./AutoMovieArchetypeGarmentStorage";
 
 test("hangs a clothes hanger by the inside of its hook over its bar", (): void =>
-  readPart(GarmentStorage.part(), (hanger) => {
+  readPart(AutoMovieArchetypeGarmentStorage.part(), (hanger) => {
     assert.ok(Math.abs(hanger.weigh().mass - 0.13) <= 1e-9);
     assert.deepEqual(hanger.sites(), ["hook", "leftShoulder", "rightShoulder", "trouserBar"]);
     // Under the wire of 4 mm at the top of the curl.
@@ -23,7 +23,7 @@ test("hangs a clothes hanger by the inside of its hook over its bar", (): void =
   }));
 
 test("carries hangers on the rail between the posts of a garment rack", (): void =>
-  readPart(GarmentStorage.part({ kind: "garmentRack" }), (rack) => {
+  readPart(AutoMovieArchetypeGarmentStorage.part({ kind: "garmentRack" }), (rack) => {
     assert.ok(Math.abs(rack.weigh().mass - 5) <= 1e-9);
     assert.deepEqual(rack.sites(), ["leftPost", "rail", "rightPost"]);
     rack.stands("rail", [0, 1.584, 0], [0, 1, 0]);
@@ -32,10 +32,10 @@ test("carries hangers on the rail between the posts of a garment rack", (): void
   }));
 
 test("refuses a hanger narrower than the tips of its arms", (): void =>
-  refusePart(GarmentStorage.part({ width: 0.02 }), /heights must increase/));
+  refusePart(AutoMovieArchetypeGarmentStorage.part({ width: 0.02 }), /heights must increase/));
 
 test("the chosen hanger span supports both shoulders irrespective of its reach", () =>
-  readPart(GarmentStorage.part({
+  readPart(AutoMovieArchetypeGarmentStorage.part({
     width: 0.4, height: 0.25, hookHeight: 0.1,
     stock: 0.01, shoulderStock: 0.02, mass: 0.19,
     build: {

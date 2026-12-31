@@ -28,6 +28,7 @@ import type {
 
 import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import type { IPathTree } from "../path-tree/IPathTree";
+import type { preparePhysicalShapeBoundsFromFrame } from "../physical-bounds/preparePhysicalShapeBoundsFromFrame";
 import type { ICompiledWaterBody } from "./ICompiledWaterBody";
 import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
 import type { IHollowedMatter } from "./IHollowedMatter";
@@ -43,6 +44,11 @@ export interface IEnvironmentState {
   /** The grounds of the placed models, which move with them. */
   readonly grounds: IEnvironmentState.IGround[];
   readonly collisions: IAutoMovieEnvironmentCollisionShape[];
+  /** A local definition's readers for measuring the same solids at other frames. */
+  readonly shapeBounds?: ReadonlyMap<
+    IAutoMovieEnvironmentCollisionShape["geometry"],
+    ReturnType<typeof preparePhysicalShapeBoundsFromFrame>
+  >;
   /** The name of the collision shapes by their content. */
   readonly worldKey: string;
   readonly lights: IAutoMovieEnvironmentLightSet.IEmitter[];

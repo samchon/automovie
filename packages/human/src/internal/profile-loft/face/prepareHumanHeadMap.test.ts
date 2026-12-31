@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import { test } from "vitest";
 
@@ -32,11 +32,11 @@ test("a refused field identifies both contradictory supports and keeps independe
 // the vertical separation between stationary throat constraints varies.
 const trunk: Parameters<typeof seatHumanHead>[1] = {
   reach: { from: 0, root: 0, tip: 1, to: 2, depth: 0 },
-  at: (p, t) => [40 * M.cos(M.radians(t)), 30 * p - 40, 40 * M.sin(M.radians(t))],
+  at: (p, t) => [40 * AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(t)), 30 * p - 40, 40 * AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(t))],
   frame: (p) => ({ origin: [0, 30 * p - 40, 0], side: [1, 0, 0], along: [0, 1, 0], front: [0, 0, 1] }),
   placeOf: ([, y]) => (y + 40) / 30,
-  over: ([x, , z]) => M.hypot(x, z) - 40,
-  bearing: ([x, , z]) => ({ direction: M.atan2(z, x) * 180 / Math.PI, out: V.unit([x, 0, z])! }),
+  over: ([x, , z]) => AutoMovieGeometryMath.hypot(x, z) - 40,
+  bearing: ([x, , z]) => ({ direction: AutoMovieGeometryMath.atan2(z, x) * 180 / Math.PI, out: AutoMovieGeometrySolidVector.unit([x, 0, z])! }),
 };
 
 const witnesses: readonly AutoMovieVector3Tuple[] = [
@@ -63,7 +63,7 @@ function section(room: number, rise: number, jump = false) {
   const field = prepareHumanHeadMap(pairs, ["cervical", "menton", "glabella", "cheekbone"], notes);
   const carry = field.fit();
   assert.deepEqual(notes, []);
-  for (const [from, to] of goals) assert.ok(V.norm(V.sub(carry(from), to)) < 1e-8);
+  for (const [from, to] of goals) assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(carry(from), to)) < 1e-8);
   const raw = witnesses.map(carry);
   const ring = (y: number): AutoMovieVector3Tuple[] => [
     [0, y, -40], [40, y, 0], [0, y, 40], [-40, y, 0],
@@ -77,7 +77,7 @@ function section(room: number, rise: number, jump = false) {
   const seated = seatHumanHead({ detail: 1, rows }, trunk, 40, 40);
   const placed = raw.map((_, i) => seated.rows[raw.length - i]![i === 3 ? 0 : 2]!);
   const displacement = (points: readonly AutoMovieVector3Tuple[]) =>
-    points.flatMap((point, i) => V.sub(point, witnesses[i]!));
+    points.flatMap((point, i) => AutoMovieGeometrySolidVector.sub(point, witnesses[i]!));
   return {
     labels: supports.map((support) => support.label),
     shift: [...displacement(raw), ...displacement(placed)],

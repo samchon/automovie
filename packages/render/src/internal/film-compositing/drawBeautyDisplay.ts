@@ -23,8 +23,8 @@ export function drawBeautyDisplay(
   const { renderer, width, height }: typeof props = props;
   if (display.target?.width !== width || display.target.height !== height)
     releaseBeautyDisplayTarget(display);
-  const target: THREE.WebGLRenderTarget = (display.target ??=
-    createBeautyDisplayTarget(width, height));
+  display.target ??= createBeautyDisplayTarget(width, height);
+  const target: THREE.WebGLRenderTarget = display.target;
   const prior: THREE.WebGLRenderTarget | null = renderer.getRenderTarget();
   const autoClear: boolean = renderer.autoClear;
   try {

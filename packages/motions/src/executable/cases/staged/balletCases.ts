@@ -16,7 +16,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import type { handAt } from "./handAt";
@@ -38,7 +38,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
  * The heels of the first position stand side by side at stated places, a hand's breadth apart at most.
  */
 export function balletCases(): readonly IStagedCase[] {
-  return [bent("plie", FIRST, -0.14, 0.12, [seen.apart("leftHeel", "rightHeel", "set/straighten", { most: limbs.leg(0.129) })]), bent("grand-plie", SECOND, -0.43, 0.22), rises(), pirouette("", "right", 2), pirouette("-left", "left", 1), arabesque()];
+  return [bent("plie", FIRST, -0.14, 0.12, [bodySeen.apart("leftHeel", "rightHeel", "set/straighten", { most: limbs.leg(0.129) })]), bent("grand-plie", SECOND, -0.43, 0.22), rises(), pirouette("", "right", 2), pirouette("-left", "left", 1), arabesque()];
 }
 
 /** Both feet turned out by 45 degrees, heel beside heel, and more than a foot apart. */
@@ -60,12 +60,12 @@ function bent(name: string, stance: IStance, sinks: number, opens: number, also:
     positions: [...way.positions, { name: "sink", arrives: 0.4, hips: {}, ...placed(LOW) }, { name: "straighten", arrives: 1.3, hips: limbs.legs({ y: sinks }), ...placed(OPEN) }, { name: "straight", arrives: 1.3, hips: {}, ...placed(LOW) }, { name: "stood", arrives: 0.3, hips: {}, ...placed(LOW) }],
     contacts: [...way.contacts, ...way.on(null)], balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: null }],
     also: [
-      seen.moved("hips", "set/sink", "set/straighten", { least: limbs.leg(sinks - 0.053), most: limbs.leg(sinks + 0.053) }, AXES.up), seen.moved("hips", "set/sink", "set/stood", { most: limbs.leg(0.032) }),
+      bodySeen.moved("hips", "set/sink", "set/straighten", { least: limbs.leg(sinks - 0.053), most: limbs.leg(sinks + 0.053) }, AXES.up), bodySeen.moved("hips", "set/sink", "set/stood", { most: limbs.leg(0.032) }),
       ...SIDES.flatMap((side) => {
         const out = AXES[side];
         return [
           // The knees open over the toes, which point out.
-          seen.past(`${side}LowerLeg`, `${side}Heel`, out, "set/straighten", { least: opens }), seen.past(`${side}ToePads`, `${side}Heel`, out, "set/straighten", { least: limbs.leg(0.087) }), seen.moved(`${side}Sole`, "set/sink", "set/stood", { most: limbs.leg(0.021) }),
+          bodySeen.past(`${side}LowerLeg`, `${side}Heel`, out, "set/straighten", { least: opens }), bodySeen.past(`${side}ToePads`, `${side}Heel`, out, "set/straighten", { least: limbs.leg(0.087) }), bodySeen.moved(`${side}Sole`, "set/sink", "set/stood", { most: limbs.leg(0.021) }),
         ];
       }),
       ...also,
@@ -85,7 +85,7 @@ function rises(): IStagedCase {
     contacts: [...way.contacts, ...way.on("rise"), ...SIDES.map((side) => stanceWay.stays(`${side}ToePads`, { from: "rise", to: null, sets: null }))],
     balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: null }],
     also: SIDES.flatMap((side) => [
-      seen.past(`${side}Heel`, `${side}ToePads`, AXES.up, ["set/balance", "set/lower"], { least: limbs.leg(0.065) }), seen.past(`${side}Palm`, "crown", AXES.up, ["set/balance", "set/lower"], { least: 0 }), seen.past(`${side}Heel`, GROUND_TOP, AXES.up, "set/stood", { most: limbs.leg(0.01) }),
+      bodySeen.past(`${side}Heel`, `${side}ToePads`, AXES.up, ["set/balance", "set/lower"], { least: limbs.leg(0.065) }), bodySeen.past(`${side}Palm`, "crown", AXES.up, ["set/balance", "set/lower"], { least: 0 }), bodySeen.past(`${side}Heel`, GROUND_TOP, AXES.up, "set/stood", { most: limbs.leg(0.01) }),
     ]),
   });
 }
@@ -130,10 +130,10 @@ function pirouette(name: string, side: AutoMovieBodySide, turns: number): IStage
     also: [
       ...Array.from({ length: turns }, (_, index) => [
         // The body turns to the side of the working leg, and the face is on its spot at both ends.
-        seen.past("sternum", "upperBack", AXES[side], `set/whip${index + 1}`, { least: limbs.leg(0.108) }), seen.past("sternum", "upperBack", AXES[otherOf(side)], `set/home${index + 1}`, { least: limbs.leg(0.108) }),
+        bodySeen.past("sternum", "upperBack", AXES[side], `set/whip${index + 1}`, { least: limbs.leg(0.108) }), bodySeen.past("sternum", "upperBack", AXES[otherOf(side)], `set/home${index + 1}`, { least: limbs.leg(0.108) }),
         ...["whip", "home", "round"].map((when) => promised(`the face is on the spot at ${when}${index + 1}`, here(), at(`set/${when}${index + 1}`), { type: "angle", a: { type: "world" }, axisA: AXES.ahead, b: onPart("a", "head"), axisB: AXES.ahead }, { most: 35 })),
       ]).flat(),
-      seen.past(`${side}Foot`, `${stands}Foot`, AXES.up, ["set/whip1", `set/home${turns}`], { least: limbs.leg(0.216) }), seen.moved(`${stands}ToePads`, "set/load", `set/${ends}`, { most: limbs.leg(0.043) }), seen.past("sternum", "upperBack", AXES.ahead, "set/stood", { least: limbs.leg(0.108) }),
+      bodySeen.past(`${side}Foot`, `${stands}Foot`, AXES.up, ["set/whip1", `set/home${turns}`], { least: limbs.leg(0.216) }), bodySeen.moved(`${stands}ToePads`, "set/load", `set/${ends}`, { most: limbs.leg(0.043) }), bodySeen.past("sternum", "upperBack", AXES.ahead, "set/stood", { least: limbs.leg(0.108) }),
     ],
   });
 }
@@ -152,9 +152,9 @@ function arabesque(): IStagedCase {
     contacts: FOOT_PARTS.flatMap((part) => [footing(`left${part}`, {}, { from: "begin", to: null, sets: null }), footing(`right${part}`, {}, { from: "begin", to: "loads", sets: null }), footing(`right${part}`, {}, { from: "stood", to: null, sets: null })]),
     balanced: ALWAYS,
     also: [
-      seen.past("rightFoot", "abdomen", AXES.back, ["set/poise", "set/held"], { least: limbs.leg(0.538) }), seen.leans("rightUpperLeg", "rightFoot", AXES.down, ["set/poise", "set/held"], { least: 60, most: 90 }), seen.bent("leftLowerLeg", ["set/poise", "set/held"], -5, 12),
+      bodySeen.past("rightFoot", "abdomen", AXES.back, ["set/poise", "set/held"], { least: limbs.leg(0.538) }), bodySeen.leans("rightUpperLeg", "rightFoot", AXES.down, ["set/poise", "set/held"], { least: 60, most: 90 }), bodySeen.bent("leftLowerLeg", ["set/poise", "set/held"], -5, 12),
       // The trunk is more upright than level.
-      seen.leans("hips", "neck", AXES.up, ["set/poise", "set/held"], { most: 45 }), seen.moved("leftSole", "set/still", "set/stood", { most: limbs.leg(0.021) }),
+      bodySeen.leans("hips", "neck", AXES.up, ["set/poise", "set/held"], { most: 45 }), bodySeen.moved("leftSole", "set/still", "set/stood", { most: limbs.leg(0.021) }),
     ],
   });
 }

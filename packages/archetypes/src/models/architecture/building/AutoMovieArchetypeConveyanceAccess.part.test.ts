@@ -5,14 +5,14 @@ import { describe, test } from "vitest";
 
 import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeDrawbridge as Drawbridge } from "../structure/AutoMovieArchetypeDrawbridge";
-import { AutoMovieArchetypeLadder as Ladder } from "../structure/AutoMovieArchetypeLadder";
-import { AutoMovieArchetypeRamp as Ramp } from "../structure/AutoMovieArchetypeRamp";
-import { AutoMovieArchetypeElevator as Elevator } from "./AutoMovieArchetypeElevator";
-import { AutoMovieArchetypeEscalator as Escalator } from "./AutoMovieArchetypeEscalator";
-import { AutoMovieArchetypeMovingWalkway as MovingWalkway } from "./AutoMovieArchetypeMovingWalkway";
-import { AutoMovieArchetypeStairs as Stairs } from "./AutoMovieArchetypeStairs";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeDrawbridge } from "../structure/AutoMovieArchetypeDrawbridge";
+import { AutoMovieArchetypeLadder } from "../structure/AutoMovieArchetypeLadder";
+import { AutoMovieArchetypeRamp } from "../structure/AutoMovieArchetypeRamp";
+import { AutoMovieArchetypeElevator } from "./AutoMovieArchetypeElevator";
+import { AutoMovieArchetypeEscalator } from "./AutoMovieArchetypeEscalator";
+import { AutoMovieArchetypeMovingWalkway } from "./AutoMovieArchetypeMovingWalkway";
+import { AutoMovieArchetypeStairs } from "./AutoMovieArchetypeStairs";
 
 describe("vertical access, conveyance and drawbridge part families (AC32)", () => {
   for (const family of ["escalator", "walkway"] as const)
@@ -23,13 +23,13 @@ describe("vertical access, conveyance and drawbridge part families (AC32)", () =
           const read = (detail: "low" | "high", opacity: number) => {
             const balustrade = { thickness: 0.012, opacity };
             const colors = { panels: "#85a4bd" };
-            const incline = { ...Escalator.REFERENCE, width: 1, handrail: 1, colors, build: { balustrade } };
-            const level = { ...MovingWalkway.REFERENCE, length: 6, width: 1, handrail: 1, colors, sides: { balustrade } };
+            const incline = { ...AutoMovieArchetypeEscalator.REFERENCE, width: 1, handrail: 1, colors, build: { balustrade } };
+            const level = { ...AutoMovieArchetypeMovingWalkway.REFERENCE, length: 6, width: 1, handrail: 1, colors, sides: { balustrade } };
             const declaration = kind === "model"
               ? family === "escalator"
-                ? Escalator.create({ ...incline, detail }, 6)
-                : MovingWalkway.create({ ...level, detail }, 6)
-              : A.model(family, A.use(family === "escalator" ? Escalator.part(incline) : MovingWalkway.part(level), { detail }));
+                ? AutoMovieArchetypeEscalator.create({ ...incline, detail }, 6)
+                : AutoMovieArchetypeMovingWalkway.create({ ...level, detail }, 6)
+              : AutoMovieArchetypePart.model(family, AutoMovieArchetypePart.use(family === "escalator" ? AutoMovieArchetypeEscalator.part(incline) : AutoMovieArchetypeMovingWalkway.part(level), { detail }));
             const model = requireArchetypeFixture(compiler.model.compile(declaration));
             const scene = requireArchetypeFixture(compiler.model.product(model, { type: "scene" }));
             const materials = new Map(scene.materials.map((row) => [row.id, row]));
@@ -58,20 +58,20 @@ describe("vertical access, conveyance and drawbridge part families (AC32)", () =
 
   test("preserves physics, sites, and joints while adding distinct high-detail geometry", () => {
     assertPartDualDetail({
-      "stairs-both": Stairs.part({ steps: 5, rail: "both" }),
-      "stairs-none": Stairs.part({ steps: 4, rail: "none" }),
-      "ramp-both": Ramp.part({ rail: "both", rise: 0.6, slope: 0.08 }),
-      "ramp-none": Ramp.part({ rail: "none", rise: 0.6, slope: 0.08 }),
-      "ladder-fixed": Ladder.part({ kind: "fixed", rungs: 6 }),
-      "ladder-leaning": Ladder.part({ kind: "leaning", rungs: 6 }),
-      "elevator-basic": Elevator.part(),
-      "elevator-rear-panel": Elevator.part({
+      "stairs-both": AutoMovieArchetypeStairs.part({ steps: 5, rail: "both" }),
+      "stairs-none": AutoMovieArchetypeStairs.part({ steps: 4, rail: "none" }),
+      "ramp-both": AutoMovieArchetypeRamp.part({ rail: "both", rise: 0.6, slope: 0.08 }),
+      "ramp-none": AutoMovieArchetypeRamp.part({ rail: "none", rise: 0.6, slope: 0.08 }),
+      "ladder-fixed": AutoMovieArchetypeLadder.part({ kind: "fixed", rungs: 6 }),
+      "ladder-leaning": AutoMovieArchetypeLadder.part({ kind: "leaning", rungs: 6 }),
+      "elevator-basic": AutoMovieArchetypeElevator.part(),
+      "elevator-rear-panel": AutoMovieArchetypeElevator.part({
         rear: true,
         panel: { floors: 3, lowest: 1.0, pitch: 0.08, button: 0.03, travel: 0.004 },
       }),
-      escalator: Escalator.part({ rise: 3.5, incline: 30, speed: 0.5 }),
-      movingWalkway: MovingWalkway.part({ length: 12 }),
-      drawbridge: Drawbridge.part(),
+      escalator: AutoMovieArchetypeEscalator.part({ rise: 3.5, incline: 30, speed: 0.5 }),
+      movingWalkway: AutoMovieArchetypeMovingWalkway.part({ length: 12 }),
+      drawbridge: AutoMovieArchetypeDrawbridge.part(),
     });
   });
 
@@ -79,9 +79,9 @@ describe("vertical access, conveyance and drawbridge part families (AC32)", () =
     const compiler = new AutoMovieCompiler();
     try {
       const replaced = compiler.parts.replace([
-        A.model("stairs", A.use(Stairs.part({ steps: 5, tread: 0.3, riser: 0.18, rail: "both" }))),
-        A.model("ramp", A.use(Ramp.part({ rise: 0.6, slope: 0.1, width: 1.2, rail: "both" }))),
-        A.model("ladder", A.use(Ladder.part({ kind: "leaning", rungs: 6, spacing: 0.3 }))),
+        AutoMovieArchetypePart.model("stairs", AutoMovieArchetypePart.use(AutoMovieArchetypeStairs.part({ steps: 5, tread: 0.3, riser: 0.18, rail: "both" }))),
+        AutoMovieArchetypePart.model("ramp", AutoMovieArchetypePart.use(AutoMovieArchetypeRamp.part({ rise: 0.6, slope: 0.1, width: 1.2, rail: "both" }))),
+        AutoMovieArchetypePart.model("ladder", AutoMovieArchetypePart.use(AutoMovieArchetypeLadder.part({ kind: "leaning", rungs: 6, spacing: 0.3 }))),
       ]);
       assert.equal(
         replaced.success,
@@ -90,7 +90,7 @@ describe("vertical access, conveyance and drawbridge part families (AC32)", () =
       );
 
       const stairs = compiler.parts.prepare("stairs", {
-        ports: ["step1", "step5", "landing", "leftRail", "rightRail", "leftHandrail"],
+        ports: ["step1", "step5", "landing", "leftHandrail", "rightHandrail"],
         controls: [],
       });
       assert.equal(stairs.success, true, JSON.stringify(stairs.success ? null : stairs.errors));
@@ -99,7 +99,7 @@ describe("vertical access, conveyance and drawbridge part families (AC32)", () =
       assert.equal(nclose(sp.ports["step5"]!.xyz[1], 0.9, 1e-4), true);
 
       const ramp = compiler.parts.prepare("ramp", {
-        ports: ["slope", "top", "landing", "leftRail", "rightRail"],
+        ports: ["slope", "top", "landing", "leftHandrail", "rightHandrail"],
         controls: [],
       });
       assert.equal(ramp.success, true, JSON.stringify(ramp.success ? null : ramp.errors));
@@ -124,18 +124,18 @@ describe("vertical access, conveyance and drawbridge part families (AC32)", () =
     const compiler = new AutoMovieCompiler();
     try {
       const replaced = compiler.parts.replace([
-        A.model(
+        AutoMovieArchetypePart.model(
           "lift",
-          A.use(
-            Elevator.part({
+          AutoMovieArchetypePart.use(
+            AutoMovieArchetypeElevator.part({
               rear: true,
               panel: { floors: 3, lowest: 1.0, pitch: 0.08, button: 0.03, travel: 0.004 },
             }),
           ),
         ),
-        A.model("esc", A.use(Escalator.part({ rise: 4, incline: 30, speed: 0.5 }))),
-        A.model("walk", A.use(MovingWalkway.part({ length: 12 }))),
-        A.model("bridge", A.use(Drawbridge.part())),
+        AutoMovieArchetypePart.model("esc", AutoMovieArchetypePart.use(AutoMovieArchetypeEscalator.part({ rise: 4, incline: 30, speed: 0.5 }))),
+        AutoMovieArchetypePart.model("walk", AutoMovieArchetypePart.use(AutoMovieArchetypeMovingWalkway.part({ length: 12 }))),
+        AutoMovieArchetypePart.model("bridge", AutoMovieArchetypePart.use(AutoMovieArchetypeDrawbridge.part())),
       ]);
       assert.equal(
         replaced.success,
@@ -181,7 +181,7 @@ describe("vertical access, conveyance and drawbridge part families (AC32)", () =
       assert.equal(esc.success, true, JSON.stringify(esc.success ? null : esc.errors));
       const ep = requireArchetypeFixture(esc.value.pose({ run: 2.5 }));
       assert.equal(nclose(ep.ports["upperLanding"]!.xyz[1], 4, 1e-4), true);
-      const escWay = Escalator.way({
+      const escWay = AutoMovieArchetypeEscalator.way({
         lower: ["ground"],
         upper: ["mezzanine"],
         runs: "up",
@@ -207,7 +207,7 @@ describe("vertical access, conveyance and drawbridge part families (AC32)", () =
       const b1 = requireArchetypeFixture(bridge.value.pose({ leaf: 60 }));
       assert.ok(b1.ports["toe"]!.xyz[1] > b0.ports["toe"]!.xyz[1] + 2);
       assert.equal(nclose(b1.ports["heel"]!.xyz[1], b0.ports["heel"]!.xyz[1], 1e-9), true);
-      const bridgeWay = Drawbridge.way({
+      const bridgeWay = AutoMovieArchetypeDrawbridge.way({
         from: ["gate"],
         to: ["bank"],
       });

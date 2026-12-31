@@ -35,6 +35,7 @@ export function changeMesh(
       matter,
     ) => ({ body: part.body, loose: part.loose!, mesh: changes[matter]?.mesh ?? mesh }))),
     report: given.report,
+    ...(given.work ? { work: given.work } : {}),
   };
   // What came off its joint stays off.
   const one: ILooseCase = given.joints.reduce(

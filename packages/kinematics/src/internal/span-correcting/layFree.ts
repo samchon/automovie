@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -502,8 +502,8 @@ function easeContactOrCollapse(
   for (let i = 1; i < pieces; ++i) {
     const prevAt: number = 4 * (i - 1);
     const prevH: number = times[i]! - times[i - 1]!;
-    const vL: number = Cubic.cubicValue(coefficients, prevAt, prevH);
-    const rL: number = Cubic.cubicRate(coefficients, prevAt, prevH);
+    const vL: number = AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, prevAt, prevH);
+    const rL: number = AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, prevAt, prevH);
     const nextAt: number = 4 * i;
     const vR: number = coefficients[nextAt]!;
     const rR: number = coefficients[nextAt + 1]!;
@@ -516,13 +516,13 @@ function easeContactOrCollapse(
   const start: number = times[0]!;
   const end: number = times[pieces]!;
   const h: number = end - start;
-  if (!(h > 0)) return null;
+  if (h <= 0) return null;
   const v0: number = coefficients[0]!;
   const r0: number = coefficients[1]!;
   const lastAt: number = 4 * (pieces - 1);
   const lastH: number = end - times[pieces - 1]!;
-  const v1: number = Cubic.cubicValue(coefficients, lastAt, lastH);
-  const r1: number = Cubic.cubicRate(coefficients, lastAt, lastH);
+  const v1: number = AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, lastAt, lastH);
+  const r1: number = AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, lastAt, lastH);
   const dv: number = (v1 - v0) / h;
   const single: IAutoMovieStagedCurve = {
     ...sum,

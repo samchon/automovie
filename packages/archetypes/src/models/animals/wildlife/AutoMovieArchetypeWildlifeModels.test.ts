@@ -8,10 +8,10 @@ import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExte
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
-import { AutoMovieArchetypeFrog as Frog } from "./AutoMovieArchetypeFrog";
-import { AutoMovieArchetypeInsect as Insect } from "./AutoMovieArchetypeInsect";
-import { AutoMovieArchetypeSnake as Snake } from "./AutoMovieArchetypeSnake";
-import { AutoMovieArchetypeSpider as Spider } from "./AutoMovieArchetypeSpider";
+import { AutoMovieArchetypeFrog } from "./AutoMovieArchetypeFrog";
+import { AutoMovieArchetypeInsect } from "./AutoMovieArchetypeInsect";
+import { AutoMovieArchetypeSnake } from "./AutoMovieArchetypeSnake";
+import { AutoMovieArchetypeSpider } from "./AutoMovieArchetypeSpider";
 
 function specimen(declaration: IAutoMovieModelDeclaration, id: string, mass: number) {
   const { model, reader } = prepareArchetype(declaration, { tables: ["extent", "pose"] });
@@ -42,17 +42,17 @@ function specimen(declaration: IAutoMovieModelDeclaration, id: string, mass: num
 }
 
 test("reports both missing carriers for paired eyes, legs and wing scales", () => {
-  const eyes = Frog.BUILD.bodies.map((body) =>
+  const eyes = AutoMovieArchetypeFrog.BUILD.bodies.map((body) =>
     body.id === "Eye" ? { ...body, rides: "HeadJoint1" } : body,
   );
-  const legs = Spider.BUILD.limbs.map((limb) =>
+  const legs = AutoMovieArchetypeSpider.BUILD.limbs.map((limb) =>
     limb.id === "Leg1" ? { ...limb, rides: "HipJoint1" } : limb,
   );
-  const scales = Insect.BUILD.bodies.map((body) =>
+  const scales = AutoMovieArchetypeInsect.BUILD.bodies.map((body) =>
     body.id === "Tegula" ? { ...body, rides: "Wing" } : body,
   );
   const bee = { sizes: "specimen", length: 0.07, mass: 0.001 } as const;
-  const flying = prepareArchetype(Insect.create({ ...bee, build: { bodies: scales } }), {
+  const flying = prepareArchetype(AutoMovieArchetypeInsect.create({ ...bee, build: { bodies: scales } }), {
     tables: ["pose"],
   });
   for (const side of ["left", "right"]) {
@@ -63,9 +63,9 @@ test("reports both missing carriers for paired eyes, legs and wing scales", () =
     for (const cell of cells) assert.ok(hinge.parts.includes(cell.id), cell.id);
   }
   for (const [model, part, joint, cell] of [
-    [Frog.create({ ...Frog.REFERENCE, build: { bodies: eyes } }), "Eye", "HeadJoint1", "Eye"],
-    [Spider.create({ ...Spider.REFERENCE, build: { limbs: legs } }), "Leg1", "HipJoint1", "Leg1Bone1"],
-    [Insect.create({ ...bee, build: { bodies: scales, wings: [] } }), "Tegula", "Wing", "Tegula"],
+    [AutoMovieArchetypeFrog.create({ ...AutoMovieArchetypeFrog.REFERENCE, build: { bodies: eyes } }), "Eye", "HeadJoint1", "Eye"],
+    [AutoMovieArchetypeSpider.create({ ...AutoMovieArchetypeSpider.REFERENCE, build: { limbs: legs } }), "Leg1", "HipJoint1", "Leg1Bone1"],
+    [AutoMovieArchetypeInsect.create({ ...bee, build: { bodies: scales, wings: [] } }), "Tegula", "Wing", "Tegula"],
   ] as const) {
     const result = archetypeFamilyCompiler.model.compile(model);
     assert.ok(!result.success);
@@ -87,13 +87,13 @@ for (const detail of ["low", "high"] as const) {
   test(`a ${detail} frog's wider trunk keeps the eyes above its painted head`, () => {
     const colors = { skin: "#123456", eyes: "#654321" };
     for (const width of [0.22, 0.25]) {
-      const bodies = Frog.BUILD.bodies.map((body) =>
+      const bodies = AutoMovieArchetypeFrog.BUILD.bodies.map((body) =>
         body.id === "trunk" && body.shape.type === "ellipsoid"
           ? { ...body, shape: { ...body.shape, radii: [width, 0.17, 0.4] as const } }
           : body,
       );
       const params = { id: "pond", length: 0.12, mass: 0.18, colors, detail, build: { bodies } };
-      const { model, reader, paint } = specimen(Frog.create(params, 4), "pond", 0.18);
+      const { model, reader, paint } = specimen(AutoMovieArchetypeFrog.create(params, 4), "pond", 0.18);
       assert.equal(model.entity?.root.id, "trunk");
       const trunk = paint("trunk", colors.skin);
       const head = paint("head", colors.skin);
@@ -114,9 +114,9 @@ for (const detail of ["low", "high"] as const) {
   test(`a ${detail} spider loses the last pair of feet with the last two legs`, () => {
     const colors = { foreBody: "#351402", abdomen: "#654507", legs: "#230106" };
     for (const pairs of [4, 3]) {
-      const build = { limbs: Spider.BUILD.limbs.slice(0, pairs) };
+      const build = { limbs: AutoMovieArchetypeSpider.BUILD.limbs.slice(0, pairs) };
       const params = { id: "ground", mass: 0.014, length: 0.064, detail, colors, build };
-      const { reader, paint } = specimen(Spider.create(params, 7), "ground", 0.014);
+      const { reader, paint } = specimen(AutoMovieArchetypeSpider.create(params, 7), "ground", 0.014);
       const body = [...paint("foreBody", colors.foreBody), ...paint("abdomen", colors.abdomen)];
       assertNear(archetypeExtent(reader, "z", body).size, 0.064, "fore body to abdomen");
       for (const side of ["left", "right"]) {
@@ -134,9 +134,9 @@ for (const detail of ["low", "high"] as const) {
 
   test(`a ${detail} specimen insect wears the stated wing blades and hinge travel`, () => {
     const colors = { body: "#183456", abdomen: "#782912", limbs: "#150711", wings: "#809020" };
-    const wings = Insect.BUILD.wings.map((wing) => ({ ...wing, back: 60, ahead: 25, opacity: 0.52 }));
+    const wings = AutoMovieArchetypeInsect.BUILD.wings.map((wing) => ({ ...wing, back: 60, ahead: 25, opacity: 0.52 }));
     const own = { id: "hover", length: 0.07, mass: 0.001, detail, colors, build: { wings } };
-    const { reader, paint, travel } = specimen(Insect.create({ ...own, sizes: "specimen" }, 17), "hover", 0.001);
+    const { reader, paint, travel } = specimen(AutoMovieArchetypeInsect.create({ ...own, sizes: "specimen" }, 17), "hover", 0.001);
     paint("abdomen", colors.abdomen);
     assertNear(archetypeExtent(reader, "x", paint("thorax", colors.body)).size, 0.32 * 0.07, "thorax");
     for (const side of ["left", "right"]) {
@@ -148,7 +148,7 @@ for (const detail of ["low", "high"] as const) {
       }
     }
     const faults = requireDrawnFaults(archetypeFamilyCompiler.model.compile(
-      Insect.create({ ...own, sizes: "published" }, 17),
+      AutoMovieArchetypeInsect.create({ ...own, sizes: "published" }, 17),
     ));
     for (const field of ["length", "mass"])
       assert.ok(faults.some(({ segments }) => segments.includes(field)), field);
@@ -159,7 +159,7 @@ for (const detail of ["low", "high"] as const) {
     const radii = [0.012, 0.014, 0.009, 0.005, 0.002];
     const own = { id: "coil", length: 1.4, mass: 0.52, detail, headRadius: 0.016, radii,
       colors, build: { bend: 23 } };
-    const { reader, paint, travel } = specimen(Snake.create({ ...own, sizes: "specimen" }, 1), "coil", 0.52);
+    const { reader, paint, travel } = specimen(AutoMovieArchetypeSnake.create({ ...own, sizes: "specimen" }, 1), "coil", 0.52);
     assertNear(archetypeExtent(reader, "x", paint("head", colors.head)).size, 0.032, "head diameter");
     for (let i = 0; i < 4; i++) {
       const link = paint("segment-" + i, colors.body);
@@ -172,7 +172,7 @@ for (const detail of ["low", "high"] as const) {
       travel("segment" + i, -23, 23);
     }
     const faults = requireDrawnFaults(archetypeFamilyCompiler.model.compile(
-      Snake.create({ ...own, sizes: "published" }, 1),
+      AutoMovieArchetypeSnake.create({ ...own, sizes: "published" }, 1),
     ));
     assert.ok(faults.some(({ segments }) => segments.includes("length")));
   });

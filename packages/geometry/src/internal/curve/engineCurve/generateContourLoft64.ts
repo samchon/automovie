@@ -20,9 +20,10 @@ import type { IAutoMovieSampleContourRing64 } from "../../../geometry/curve/IAut
 import type { IAutoMovieSplitContourLeaf64 } from "../../../geometry/curve/IAutoMovieSplitContourLeaf64";
 import { AutoMovieGeometryContourLoftCurves64 } from "../../../geometry/loft/AutoMovieGeometryContourLoftCurves64";
 import { AutoMovieGeometryText } from "../../../text/AutoMovieGeometryText";
+import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import type { IPathTree } from "../../path-tree/IPathTree";
 import { pathNode } from "../../path-tree/pathNode";
-import { clone as clone64 } from "../engineCurveMath64/clone";
+import { clone } from "../engineCurveMath64/clone";
 import type { GenerateContourLoft64Critical } from "./GenerateContourLoft64Critical";
 import type { GenerateContourLoft64Observation } from "./GenerateContourLoft64Observation";
 import type { GenerateContourLoft64Slice } from "./GenerateContourLoft64Slice";
@@ -50,9 +51,7 @@ import { tessellateContourStrip64 } from "./tessellateContourStrip64";
 export function generateContourLoft64(
   input: IAutoMovieContourLoft64,
   sink: IAutoMovieContourLoftSink64,
-  document: IAutoMoviePrepareContourDocument64Document = prepareContourDocument64(
-    input,
-  ),
+  document: IAutoMoviePrepareContourDocument64Document = requireDocument(input),
 ): IAutoMovieContourLoftEmission64 {
   const events: IAutoMovieContourLoft64.IEvent[] = document.declaredEvents;
   const eventIndexByRef: Map<GenerateContourLoft64Critical, number> = new Map();
@@ -247,7 +246,7 @@ export function generateContourLoft64(
           p:
             child.start === unwrapped
               ? p
-              : clone64(AutoMovieGeometryContourLoftCurves64.controls(child)[0]!),
+              : clone(AutoMovieGeometryContourLoftCurves64.controls(child)[0]!),
           phase: child.start,
           leaf: child,
         });
@@ -402,10 +401,12 @@ export function generateContourLoft64(
         for (let i: number = 0; i < 3; i++) {
           const ea: string = i === 0 ? id0 : i === 1 ? id1 : id2;
           const eb: string = i === 0 ? id1 : i === 1 ? id2 : id0;
-          const edge: IContourEdgeUse = (pathNode(
-            pendingEdges,
-            ea < eb ? [ea, eb] : [eb, ea],
-          ).value ??= { uses: 0, orientation: 0 });
+          const node = pathNode(pendingEdges, ea < eb ? [ea, eb] : [eb, ea]);
+          node.value ??= { uses: 0, orientation: 0 };
+          const edge: IContourEdgeUse = node.value;
+
+
+
           edge.uses++;
           edge.orientation += ea < eb ? 1 : -1;
           if (edge.uses > 2 || (edge.uses === 2 && edge.orientation !== 0))
@@ -534,4 +535,14 @@ export function generateContourLoft64(
     stripObservations,
     unresolved,
   };
+}
+
+/** The document of a loft whose sink can receive no refusal. */
+function requireDocument(
+  input: IAutoMovieContourLoft64,
+): IAutoMoviePrepareContourDocument64Document {
+  const document: ReturnType<typeof prepareContourDocument64> =
+    prepareContourDocument64(input);
+  if (!document.success) throw new Error(readGeometryFailureReason(document));
+  return document.value;
 }

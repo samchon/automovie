@@ -87,7 +87,7 @@ export function readFoot(
       u * lines[1] - v * lines[0],
     ];
     const size = AutoMovieGeometryMath.hypot(across[0], across[1], across[2]);
-    if (size > 0 && Number.isFinite(size))
+    if (size > 0 && size < Infinity)
       up = [across[0] / size, across[1] / size, across[2] / size];
     else {
       // Parallel coincident segments still have to part across their length.

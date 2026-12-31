@@ -12,7 +12,7 @@ import { UNDERWEAR_COVERAGE } from "../../internal/underwear/UNDERWEAR_COVERAGE"
 import { UNDERWEAR_CUTS } from "../../internal/underwear/UNDERWEAR_CUTS";
 import { declareUnderwear } from "../../internal/underwear/declareUnderwear";
 import { underwearPanels } from "../../internal/underwear/underwearPanels";
-import type { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
 
 /** Opaque knitted garments next to the skin: a bra, briefs and boxer briefs. */
 export namespace AutoMovieArchetypeUnderwear {
@@ -414,7 +414,7 @@ export namespace AutoMovieArchetypeUnderwear {
     garment: keyof ICuts,
     params: IBlockDraft,
     options?: IBlockOptions,
-  ): G.IBlock {
+  ): AutoMovieArchetypeGarment.IBlock {
     return underwearPanels(garment, params, options);
   }
 

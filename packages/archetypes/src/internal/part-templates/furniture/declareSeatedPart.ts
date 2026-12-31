@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSeat as Seat } from "../../../models/furniture/AutoMovieArchetypeSeat";
+import { AutoMovieArchetypeSeat } from "../../../models/furniture/AutoMovieArchetypeSeat";
 import { MOST_COPIES } from "../../authored-measures/MOST_COPIES";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
@@ -30,13 +30,13 @@ import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 import { starBase } from "./starBase";
 
-type Dimension = Exclude<Seat.AuthoredDimension, "mass">;
+type Dimension = Exclude<AutoMovieArchetypeSeat.AuthoredDimension, "mass">;
 type Drawn =
   | "seatWidth" | "seatDepth" | "leg" | "diagonal"
   | "cornerSpan" | "cornerSide" | "legInset" | "footrestHalf";
 
 /** The named seat whose reference gives the open sizes of a seat of stated parts. */
-function alike({ base, footrest, shared, arms }: Seat.IForm): Seat.Kind {
+function alike({ base, footrest, shared, arms }: AutoMovieArchetypeSeat.IForm): AutoMovieArchetypeSeat.Kind {
   if (base === "column") return "office";
   if (base === "plinth") return "sofa";
   if (footrest) return "barStool";
@@ -45,15 +45,15 @@ function alike({ base, footrest, shared, arms }: Seat.IForm): Seat.Kind {
 }
 
 /** Declare a pan at its height, what carries it, and the back and arms that stand on it. */
-export function declareSeatedPart(params: Seat.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareSeatedPart(params: AutoMovieArchetypeSeat.IPartParams = {}): IAutoMoviePartAssembly {
   const { kind = "dining", form: own, places: count, mass, squeeze: _squeeze, drawings: _drawings, ...stated } = params;
-  const form: Seat.IForm = own ?? Seat.FORMS[kind];
-  const reference = Seat.REFERENCE[own === undefined ? kind : alike(own)];
+  const form: AutoMovieArchetypeSeat.IForm = own ?? AutoMovieArchetypeSeat.FORMS[kind];
+  const reference = AutoMovieArchetypeSeat.REFERENCE[own === undefined ? kind : alike(own)];
   const size = sized<Dimension>(
     {
-      ...Seat.REFERENCE.sofa,
-      ...Seat.REFERENCE.barStool,
-      ...Seat.REFERENCE.office,
+      ...AutoMovieArchetypeSeat.REFERENCE.sofa,
+      ...AutoMovieArchetypeSeat.REFERENCE.barStool,
+      ...AutoMovieArchetypeSeat.REFERENCE.office,
       ...reference,
     },
     stated,
@@ -105,10 +105,10 @@ export function declareSeatedPart(params: Seat.IPartParams = {}): IAutoMoviePart
 
 function buildSeat(
   size: Readonly<Record<Dimension, PartMeasure>>,
-  form: Seat.IForm,
+  form: AutoMovieArchetypeSeat.IForm,
   places: number,
   each: number | undefined,
-  { squeeze, drawings, ...stated }: Seat.IPartParams,
+  { squeeze, drawings, ...stated }: AutoMovieArchetypeSeat.IPartParams,
   diagonal?: Readonly<Record<"footrestHalf" | "cornerSide", PartMeasure>>,
 ): IAutoMoviePartAssembly {
   const { seatHeight: height, slab, panel, tube } = size;

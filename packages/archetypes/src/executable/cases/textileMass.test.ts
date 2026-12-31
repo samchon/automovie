@@ -5,7 +5,7 @@ import { requireArchetypeFixture } from "../../internal/test/archetypes/requireA
 import { AutoMovieArchetypeCord } from "../../models/props/equipment/AutoMovieArchetypeCord";
 import { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieArchetypeCloth";
 import { TEXTILE_INPUTS } from "./internal/TEXTILE_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 test("staff mass is independent of panel area and thickness", () => {
@@ -14,7 +14,7 @@ test("staff mass is independent of panel area and thickness", () => {
       const declaration = AutoMovieArchetypeCloth.create({
         ...cloth, id: "specimen", thickness,
       });
-      const { model } = requireArchetypeFixture(compiler.model.compile(declaration));
+      const { model } = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(declaration));
       const panel = cloth.width * cloth.length * cloth.arealMass;
       assert.ok(Math.abs(model.masses.panel! - panel) < 1e-9);
       const staff = cloth.model === "flag" ? cloth.staffMass : 0;
@@ -27,7 +27,7 @@ test("staff mass is independent of panel area and thickness", () => {
 test("reporting a covered grip leaves both unstrained cord measurements usable", () => {
   const flag = TEXTILE_INPUTS.cloth.flag;
   for (const staffLength of [flag.width, flag.width / 2]) {
-    const result = compiler.model.compile(AutoMovieArchetypeCloth.create({
+    const result = archetypeFamilyCompiler.model.compile(AutoMovieArchetypeCloth.create({
       ...flag, staffLength,
     }));
     const faults = requireDrawnFaults(result);
@@ -37,7 +37,7 @@ test("reporting a covered grip leaves both unstrained cord measurements usable",
     const declaration = AutoMovieArchetypeCord.create({
       ...cord,
     });
-    const { model } = requireArchetypeFixture(compiler.model.compile(declaration));
+    const { model } = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(declaration));
     assert.ok(Math.abs(model.masses.line! - cord.linearMass * cord.length) < 1e-9);
   }
 });
@@ -45,10 +45,10 @@ test("reporting a covered grip leaves both unstrained cord measurements usable",
 test("a cord yields as a loose limp cord only when matter is stated", () => {
   const rope = TEXTILE_INPUTS.cord.rope;
   const stiff = requireArchetypeFixture(
-    compiler.model.compile(AutoMovieArchetypeCord.create({ ...rope })),
+    archetypeFamilyCompiler.model.compile(AutoMovieArchetypeCord.create({ ...rope })),
   );
   assert.deepEqual(
-    requireArchetypeFixture(compiler.model.product(stiff, { type: "yields" })),
+    requireArchetypeFixture(archetypeFamilyCompiler.model.product(stiff, { type: "yields" })),
     {},
   );
   const matter = {
@@ -59,10 +59,10 @@ test("a cord yields as a loose limp cord only when matter is stated", () => {
     source: "Authored for this test.",
   } as const;
   const limp = requireArchetypeFixture(
-    compiler.model.compile(AutoMovieArchetypeCord.create({ ...rope, matter })),
+    archetypeFamilyCompiler.model.compile(AutoMovieArchetypeCord.create({ ...rope, matter })),
   );
   const yields = requireArchetypeFixture(
-    compiler.model.product(limp, { type: "yields" }),
+    archetypeFamilyCompiler.model.product(limp, { type: "yields" }),
   );
   assert.ok(yields.line && yields.line.type === "cord");
   assert.deepEqual(yields.line.held, []);

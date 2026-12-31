@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -21,10 +21,10 @@ function build(
     AutoMovieArchetypeProjectile.Dimension
   >,
 ) {
-  const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+  const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(declaration));
   const { model } = publication;
   const reader = requireArchetypeFixture(
-    compiler.model.prepare(publication, {
+    archetypeFamilyCompiler.model.prepare(publication, {
       tables: ["extent"],
       sites: model.affordances.map(({ id }) => id),
     }),
@@ -58,7 +58,7 @@ test("seats an arrow's nock at the origin, centres the shaft grip and puts the t
       // The shaft grip closes round the shaft's measured diameter.
       const across: number = archetypeExtent(built.reader, "x").size;
       assert.ok(Math.abs(site("shaftGrip").aperture! - across) <= 1e-9, label);
-      assert.deepEqual(inspectArchetypeModel(compiler, built.publication), []);
+      assert.deepEqual(inspectArchetypeModel(archetypeFamilyCompiler, built.publication), []);
     }
 });
 
@@ -102,5 +102,5 @@ test("reports missing arrow measurements, an invalid pinch or drag, and an unkno
     ["unknown arrow", { model: "broadhead" as "westminster", length: 0.78, pinch: 0.03 }],
   ];
   for (const [label, params] of cases)
-    requireDrawnFaults(compiler.model.compile(arrow(params, 1)), label);
+    requireDrawnFaults(archetypeFamilyCompiler.model.compile(arrow(params, 1)), label);
 });

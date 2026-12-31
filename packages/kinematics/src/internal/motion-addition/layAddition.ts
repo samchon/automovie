@@ -114,7 +114,8 @@ export function layAddition(
   return (delay) => {
     const known: IAutoMovieStagedCurve | null | undefined = laid.get(delay);
     if (known !== undefined) return known;
-    const scaleBound: number = (finalGreatest ??= greatestSize(scale));
+    finalGreatest ??= greatestSize(scale);
+    const scaleBound: number = finalGreatest;
     const held: IAutoMovieStagedCurve = spanPieces(
       shiftPieces(written, delay),
       begin,

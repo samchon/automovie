@@ -1,9 +1,9 @@
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieFrameReference,
@@ -19,8 +19,8 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieKinematicsMassSupport as Support } from "../../services/AutoMovieKinematicsMassSupport";
-import { AutoMovieKinematicsMotionBounding as Bounding } from "../../services/AutoMovieKinematicsMotionBounding";
+import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
+import { AutoMovieKinematicsMotionBounding } from "../../services/AutoMovieKinematicsMotionBounding";
 import { acceptStaged } from "../test/acceptStaged";
 import { playSupport } from "../test/support/playSupport";
 import { baseOf } from "../test/trial/baseOf";
@@ -122,9 +122,9 @@ function jointHistory(read: playSupport.IResult): string[] {
   if (range && axis >= 0) {
     const curve = motion.curves[body.coordinates[axis]!];
     if (curve) {
-      const spot = Cubic.locateCurvePiece(curve.times, range.worst, "right", curve.repeats?.count);
-      times.add(Cubic.curveKnotSecond(curve.times, spot.piece, spot.pass));
-      times.add(Cubic.curveKnotSecond(curve.times, spot.piece + 1, spot.pass));
+      const spot = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(curve.times, range.worst, "right", curve.repeats?.count);
+      times.add(AutoMovieGeometryCubicPieceOperations.curveKnotSecond(curve.times, spot.piece, spot.pass));
+      times.add(AutoMovieGeometryCubicPieceOperations.curveKnotSecond(curve.times, spot.piece + 1, spot.pass));
     }
   }
   for (const { interval, of } of checked.violations) {
@@ -216,7 +216,7 @@ function inspect() {
   /** What a contact of a whole sole states: its place, and a level foot that points along +Z. */
   const level = (sample: playSupport.ISample, side: Side, place: IAutoMovieVector3, label: string): void => {
     point(sample(side + "Sole").at.position, place, side + " sole " + label, allowed);
-    at(Q.angle(sample(side + "Foot").at.rotation, TRIAL_ORIGIN.rotation), 0, side + " turn " + label, allowedTurn);
+    at(AutoMovieGeometryQuaternion.angle(sample(side + "Foot").at.rotation, TRIAL_ORIGIN.rotation), 0, side + " turn " + label, allowedTurn);
   };
   const played: playSupport.IResult[] = [];
   /** Play one of several movements of a case, and keep it for the message of a failure. */
@@ -232,7 +232,7 @@ function inspect() {
 }
 
 function centre(sample: playSupport.ISample): IAutoMovieVector3 {
-  return V.add(V.scale(sample("hipMass").at.position, 4 / 7), V.scale(sample("topMass").at.position, 3 / 7));
+  return AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.scale(sample("hipMass").at.position, 4 / 7), AutoMovieGeometryVector3.scale(sample("topMass").at.position, 3 / 7));
 }
 
 /** A second-order incoming difference of the actual sole, including the rotating ankle offset. */
@@ -242,7 +242,7 @@ function incoming(read: playSupport.IRead, side: Side, second: number): IAutoMov
   const a = sole(0);
   const b = sole(1);
   const c = sole(2);
-  return V.scale(V.subtract(V.scale(V.subtract(a, b), 3), V.subtract(b, c)), 1 / (2 * h));
+  return AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(a, b), 3), AutoMovieGeometryVector3.subtract(b, c)), 1 / (2 * h));
 }
 
 /** Compare both sides of a contact with the actual approach of the sole. */
@@ -256,17 +256,17 @@ function landingTrace(read: playSupport.IRead, side: Side, second: number, appro
       const curve = read.motion.curves[body.coordinates[index]!];
       if (!curve) return [{ of, axis, value: body.still[index]! }];
       const { times, coefficients, repeats } = curve;
-      const { piece, pass, seconds, outside } = Cubic.locateCurvePiece(times, second, edge, repeats?.count);
+      const { piece, pass, seconds, outside } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, second, edge, repeats?.count);
       const offset = 4 * piece * curve.width;
       const duration = times[piece + 1]! - times[piece]!;
       const rise = pass * (repeats?.rise[0] ?? 0);
       return [{
-        of, axis, start: Cubic.curveKnotSecond(times, piece, pass), end: Cubic.curveKnotSecond(times, piece + 1, pass),
+        of, axis, start: AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, piece, pass), end: AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, piece + 1, pass),
         from: [coefficients[offset]! + rise, coefficients[offset + 1]],
-        to: [Cubic.cubicValue(coefficients, offset, duration) + rise, Cubic.cubicRate(coefficients, offset, duration)],
-        value: Cubic.cubicValue(coefficients, offset, seconds) + rise,
-        rate: outside ? 0 : Cubic.cubicRate(coefficients, offset, seconds),
-        acceleration: outside ? 0 : Cubic.cubicAcceleration(coefficients, offset, seconds),
+        to: [AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, offset, duration) + rise, AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, offset, duration)],
+        value: AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, offset, seconds) + rise,
+        rate: outside ? 0 : AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, offset, seconds),
+        acceleration: outside ? 0 : AutoMovieGeometryCubicPieceOperations.cubicAcceleration(coefficients, offset, seconds),
       }];
     });
     return { edge, sole: sole.at.position, speed: sole.velocity.linear, root: at("pelvis").velocity.linear,
@@ -276,7 +276,7 @@ function landingTrace(read: playSupport.IRead, side: Side, second: number, appro
 }
 
 function speeds(motion: IAutoMovieStagedMotion, start: number, end: number) {
-  const bounds = acceptStaged(Bounding.bound({ motion, links: true, bodies: Int32Array.of(0), interval: { start, end } }));
+  const bounds = acceptStaged(AutoMovieKinematicsMotionBounding.bound({ motion, links: true, bodies: Int32Array.of(0), interval: { start, end } }));
   return (link: string): number => {
     const index = motion.bodies[0]!.rig.links.findIndex(({ id }) => id === link);
     assert.ok(index >= 0, link);
@@ -344,12 +344,12 @@ test("a raised landing gives the arriving sole its own world velocity", () => {
     if (vclose(velocity, pelvis(3.75).velocity.linear, rounding))
       report.check(false, side + " copied root velocity " + landingTrace(plain, side, 3.75));
     report.point(velocity, incoming(plain, side, 3.75), side + " incoming sole velocity", 1e-6);
-    report.check(bound(side + "Foot") >= V.length(velocity), side + " insufficient speed bound");
+    report.check(bound(side + "Foot") >= AutoMovieGeometryVector3.length(velocity), side + " insufficient speed bound");
   }
   const prefix = plain.read(3.5);
   report.point(prefix.at(3.5, "left")("pelvis").at.position, mid.at.position, "short horizon");
   report.check(prefix.motion.relations.every(({ interval }) => interval.end <= 3.25), "future contact in prefix");
-  const outside = Bounding.bound({ motion: prefix.motion, links: true, bodies: null, interval: { start: 3.25, end: 3.75 } });
+  const outside = AutoMovieKinematicsMotionBounding.bound({ motion: prefix.motion, links: true, bodies: null, interval: { start: 3.25, end: 3.75 } });
   report.check(!outside.success && outside.errors.some((error) => error.kind === "range"), "missing bound range finding");
   const impact = plain.read(3.75);
   // A motion includes its last second as a left limit, and a contact that begins there lies behind it.
@@ -482,7 +482,7 @@ test("both legs can reach their pins all the way back from the pitched stance", 
     const sample = read.at(second);
     for (const side of sides) {
       const ankle = xyz(lateral(side), 0.125, 0);
-      const reach = V.distance(sample(side + "Thigh").at.position, ankle);
+      const reach = AutoMovieGeometryVector3.distance(sample(side + "Thigh").at.position, ankle);
       report.check(reach <= 0.875 + rounding, `${side} needs ${reach} at ${second}`);
       report.level(sample, side, xyz(lateral(side), 0, 0), "at " + second);
     }
@@ -509,7 +509,7 @@ test("a widening stance lowers the pelvis enough for both legs", () => {
   report.check(hip.z >= -allowed && hip.z <= 0.35, "pelvis ahead at " + hip.z);
   for (const side of sides) {
     const target = side === "left" ? xyz(0.35, 0.125, 0.35) : xyz(-0.125, 0.125, 0);
-    const reach = V.distance(sample(side + "Thigh").at.position, target);
+    const reach = AutoMovieGeometryVector3.distance(sample(side + "Thigh").at.position, target);
     report.check(reach <= 0.875 + allowed, `${side} needs ${reach}`);
     report.point(sample(side + "Foot").at.position, target, side + " ankle", allowed + 0.125 * allowedTurn);
   }
@@ -527,8 +527,8 @@ test("a change of support inherits the ongoing turn between the two stated attit
     ],
   });
   const report = inspect();
-  report.check(Q.angle(read.at(3)("pelvis").at.rotation, TRIAL_ORIGIN.rotation) > 0, "turn missing at the release");
-  const angle = Q.angle(read.at(3.25)("pelvis").at.rotation, turnBy("y", 20));
+  report.check(AutoMovieGeometryQuaternion.angle(read.at(3)("pelvis").at.rotation, TRIAL_ORIGIN.rotation) > 0, "turn missing at the release");
+  const angle = AutoMovieGeometryQuaternion.angle(read.at(3.25)("pelvis").at.rotation, turnBy("y", 20));
   report.check(angle < 1e-6, "error at the first stated yaw " + angle);
   report.done();
 });
@@ -544,7 +544,7 @@ test("the standing entry pitch is measured from level only once", () => {
       legKeys(posture(3, 35, 0, 0, true), posture(6, 35, 0, 0, true)),
     ],
   });
-  const error = Q.angle(read.at(3)("pelvis").at.rotation, pitch);
+  const error = AutoMovieGeometryQuaternion.angle(read.at(3)("pelvis").at.rotation, pitch);
   assert.ok(error < 1e-4, "standing pitch error " + error);
 });
 
@@ -601,7 +601,7 @@ test("the back remains against a fixed bench as the trunk turns", () => {
   const report = inspect();
   for (const time of [6, 4, 2, 3, 4]) report.point(read.at(time)("back").at.position, target, "back at " + time, allowed);
   // The back keeps its turn and the spine gives -30 degrees of it, so the pelvis turns to the rest.
-  report.at(Q.angle(read.at(6)("pelvis").at.rotation, turnBy("x", -60)), 0, "turn of the trunk", allowedTurn);
+  report.at(AutoMovieGeometryQuaternion.angle(read.at(6)("pelvis").at.rotation, turnBy("x", -60)), 0, "turn of the trunk", allowedTurn);
   report.done();
 });
 
@@ -728,7 +728,7 @@ test("a held aid transfers while an entered sole keeps its orientation", () => {
 
 function under(sample: playSupport.ISample, side: Side, z: number): IAutoMovieVector3 {
   const at = sample(side + "Foot").at;
-  return V.add(at.position, Q.rotateVector(at.rotation, xyz(0, -0.125, z)));
+  return AutoMovieGeometryVector3.add(at.position, AutoMovieGeometryQuaternion.rotateVector(at.rotation, xyz(0, -0.125, z)));
 }
 
 function swing(id: string, side: Side, time: number, y: number, z: number, x = lateral(side)) {
@@ -815,7 +815,7 @@ test("a long advance bounds pelvis reversal and gives the derivative through the
               // sole. It cannot pull the centre down harder than gravity.
               const at = times[i + 1]!;
               if (at === 1.0875)
-                braking = Math.min(braking, Cubic.cubicAcceleration(coefficients, 12 * i + 4, at - times[i]!));
+                braking = Math.min(braking, AutoMovieGeometryCubicPieceOperations.cubicAcceleration(coefficients, 12 * i + 4, at - times[i]!));
             }
       },
       observeJoints: true,
@@ -841,8 +841,8 @@ test("a long advance bounds pelvis reversal and gives the derivative through the
     let last = 0;
     const start = read.at(0.8);
     const initial = centre(start);
-    const initialRate = V.add(V.scale(start("hipMass").velocity.linear, 4 / 7),
-      V.scale(start("topMass").velocity.linear, 3 / 7));
+    const initialRate = AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.scale(start("hipMass").velocity.linear, 4 / 7),
+      AutoMovieGeometryVector3.scale(start("topMass").velocity.linear, 3 / 7));
     const free = (t: number) => initial.y + (t - 0.8) * (initialRate.y - gravity * (t - 0.8) / 2);
     const transfer = (["left", "right"] as const).map((edge) => {
       const at = read.at(0.95, edge);
@@ -880,17 +880,17 @@ test("a long advance bounds pelvis reversal and gives the derivative through the
     }
     const h = 1e-6;
     for (const second of [1.02, 1.0875, 1.15]) {
-      const diff = V.subtract(root(second + h).at.position, root(second - h).at.position);
+      const diff = AutoMovieGeometryVector3.subtract(root(second + h).at.position, root(second - h).at.position);
       // The derivative of each cubic is recovered independently on its own
       // side. A central difference alone can hide a jump at a swing key.
       for (const side of ["left", "right"] as const) {
         const step = (side === "left" ? -1 : 1) * h;
         const at = read.at(second, side)("pelvis");
-        const delta = (k: number) => V.subtract(root(second + step * k).at.position, at.at.position);
-        const slope = V.scale(V.addScaled(V.addScaled(V.scale(delta(1), 18), delta(2), -9), delta(3), 2), 1 / (6 * step));
+        const delta = (k: number) => AutoMovieGeometryVector3.subtract(root(second + step * k).at.position, at.at.position);
+        const slope = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.scale(delta(1), 18), delta(2), -9), delta(3), 2), 1 / (6 * step));
         report.point(at.velocity.linear, slope, site + " " + side + " pelvis speed at " + second, 1e-5);
       }
-      report.point(root(second).velocity.linear, V.scale(diff, 1 / (2 * h)), site + " pelvis speed at " + second, 1e-5);
+      report.point(root(second).velocity.linear, AutoMovieGeometryVector3.scale(diff, 1 / (2 * h)), site + " pelvis speed at " + second, 1e-5);
     }
     report.at(read.work(), prepared, site + " extra work during frame and derivative reads", 0);
   }
@@ -1044,7 +1044,7 @@ test("the static mass fits only the part of the footprint that bears it", () => 
     [0, false, true], [0.0005, false, true], [0.002, false, false],
     [0.125, false, false], [0.125, true, true], [0.25, true, false],
   ] as const) {
-    const { reserve } = acceptStaged(Support.measure({
+    const { reserve } = acceptStaged(AutoMovieKinematicsMassSupport.measure({
       mass: 1, gravity: xyz(0, -gravity, 0), centre: xyz(0, 1, z), acceleration: origin, turning: origin,
       force: origin, moment: origin, tolerance: 0.001, loads: false,
       contacts: sides.map((side, relation) => ({

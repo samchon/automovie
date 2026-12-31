@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 
 import { facing } from "../../internal/statement/facing";
 import { ORIGIN } from "../../internal/statement/ORIGIN";
+import { sum } from "../../internal/statement/sum";
 import { turnedBy } from "../../internal/statement/turnedBy";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
@@ -12,6 +13,7 @@ import { assertNear } from "../../internal/test/staging/assertNear";
 import { assertRelationGap } from "../../internal/test/staging/assertRelationGap";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { drawActs } from "../../internal/test/staging/drawActs";
+import { drawnAbout } from "../../internal/test/staging/drawnAbout";
 import { findStatement } from "../../internal/test/staging/findStatement";
 import { listMissed } from "../../internal/test/staging/listMissed";
 import { onPart } from "../../internal/statement/onPart";
@@ -22,6 +24,7 @@ import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
 import { reacherTip } from "../../internal/test/staging/reacherTip";
 import { rotatedBy } from "../../internal/test/staging/rotatedBy";
+import { sharedDraws } from "../../internal/test/staging/sharedDraws";
 import { walkerHips } from "../../internal/test/staging/walkerHips";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionWay } from "../act/IAutoMovieMotionWay";
@@ -432,6 +435,14 @@ describe("Frames that meet and stay together", (): void => {
     assert.deepEqual(findStatement(pressed, "way/touch0", "relation").load, { type: "force", normal: 4 });
   });
 
+  test("a drawn clearance and a drawn force are the same at every site of a press", (): void => {
+    const site = (x: number, when: number) => ({ on: { type: "offset", from: onPart("table", "top"), by: { position: { ...ORIGIN, x }, rotation: STILL } }, when, lasts: 0.1 }) as const;
+    const typed = AutoMovieMotionContact.press({
+      id: "types", from: STAGE_START, end: tip, force: drawnAbout(4), clear: drawnAbout(0.02), sites: [site(-0.1, 1), site(0, 0.4), site(0.12, 0.4)],
+    });
+    assert.deepEqual(new Map(sharedDraws(typed)), new Map([[0.02, "@Contact/clear"], [4, "@Contact/force"]]));
+  });
+
   test("bearing, handing over, sliding and driving keep a named stance and the handover place", (): void => {
     const start = { id: "act", from: STAGE_START };
     const join = { a: onPart("table", "top"), b: tip };
@@ -540,6 +551,27 @@ describe("Frames that meet and stay together", (): void => {
       walkerHips(4).forEach((hip, leg): void => assertNear(distanceOf(played.frame("walker", `foot${leg}`, second).position, { ...hip, y: 0 }), 0, `foot ${leg} at ${second}`));
   });
 
+  test("a root that is stated by a shifted reference goes there over feet that stay", (): void => {
+    const played = playActs({
+      seconds: 2.5, bodies: [ground, walker],
+      statements: [
+        AutoMovieMotionContact.bear({ id: "stands", from: STAGE_START, lasts: { type: "instant", id: "leans/contact" }, balanced: [], ends: feet, pose: UNSTATED }),
+        AutoMovieMotionContact.bear({
+          id: "leans", from: STAGE_START, arrives: 2, lasts: null, balanced: ["walker"], ends: feet,
+          pose: {
+            ...UNSTATED,
+            // The shift is counted beside the coordinates and along the direction, whose length of 4 changes nothing.
+            root: { frame: onPart("walker"), in: worldAt({ ...ORIGIN, y: 0.5 }), place: { x: 0, y: 0, z: 0.02, along: { direction: { ...ORIGIN, z: 4 }, distance: 0.06 } }, facing: 0, spread: { distance: 0.004, angle: 1 } },
+          },
+        }),
+      ],
+    });
+    assert.deepEqual(listMissed(played), []);
+    assertNear(distanceOf(played.frame("walker", null, 2).position, { x: 0, y: 0.5, z: 0.08 }), 0, "root at its contact", 0.0071);
+    for (const second of [0, 1, 2, 2.5])
+      walkerHips(4).forEach((hip, leg): void => assertNear(distanceOf(played.frame("walker", `foot${leg}`, second).position, { ...hip, y: 0 }), 0, `foot ${leg} at ${second}`));
+  });
+
   test("a machine that stands on the ground comes to the joints of its next stand", (): void => {
     const ends = [{ a: worldAt(ORIGIN), b: underside("machine") }] as const;
     // The boom has 4.5 s, so it stays below its 16 degrees per second and 8 per second squared.
@@ -568,7 +600,9 @@ describe("Frames that meet and stay together", (): void => {
     assert.ok(listMissed(played).includes("tips/way/root"));
   });
 
-  test("a thing that another act holds goes over to its receiver at one moment", (): void => {
+  test.each([
+    ["literal", 0], ["derived", sum(0.25, -0.25)],
+  ] as const)("a thing that another act holds goes over to its receiver at one moment, with a %s overlap of zero", (_, overlap): void => {
     const topRearClear = { type: "offset" as const, from: onPart("cube", "top"), by: { position: { x: 0, y: 0.02, z: 0.03 }, rotation: STILL } };
     const played = playActs({
       seconds: 3, gravity: 0,
@@ -586,7 +620,7 @@ describe("Frames that meet and stay together", (): void => {
           id: "takes", from: STAGE_START, a: tip, b: topClear, hold: OPEN, arrives: 0.6, lasts: { type: "instant", id: "gives/parts" }, stance: UNSTATED,
         }),
         AutoMovieMotionContact.handOver({
-          id: "gives", from: { type: "instant", id: "takes/contact", offset: 0.2 }, arrives: 0.6, overlap: 0, lasts: 0.5, stance: UNSTATED,
+          id: "gives", from: { type: "instant", id: "takes/contact", offset: 0.2 }, arrives: 0.6, overlap, lasts: 0.5, stance: UNSTATED,
           giver: null,
           receiver: { a: onPart("other", "tip"), b: topRearClear, hold: OPEN },
           place: null,
@@ -855,6 +889,87 @@ test("the door waits for contact, reverses at a driven key and keeps the tip wit
       else assertNear(state.rates[0]!, 0, "at rest", 0.001);
     }
   }
+});
+
+test.each([
+  ["literal", 0], ["derived", sum(0.25, -0.25)],
+] as const)("a door whose handle the tip already has turns at once, with a %s arrival of zero", (_, arrives) => {
+  const handle = reacherTip(0.6, { turn: 0, lift: 40, bend: -80 });
+  const act = AutoMovieMotionContact.drive({
+    id: "opens", from: STAGE_START, a: tip, b: onPart("door", "handle"), hold: OPEN, arrives, lasts: 0.2, stance: UNSTATED,
+    lead: 0, coordinate: { body: "door", of: "hinge" }, values: [{ value: 0, when: 0 }, { value: 20, when: 0.8 }], pace: { type: "eased" },
+  });
+  const waits = findStatement(act, "way", "group").statements.find((one) => one.type === "lock");
+  // Only an arrival that is not known yet has to name the time for which the door waits.
+  assert.deepEqual(waits?.while, typeof arrives === "number" ? undefined
+    : { type: "not", of: { type: "after", moment: { type: "instant", id: "@Contact/contact" } } });
+  const played = playActs({
+    seconds: 1.2, statements: [act], bodies: [
+      placeReacher({ id: "arm", length: 0.6, at: ORIGIN }),
+      // The handle lies 0.7 m from the hinge, where the tip begins.
+      { id: "door", rig: DOOR, fixed: true, start: { in: { type: "world" }, place: { position: { ...handle, x: -0.7 }, rotation: STILL }, values: [{ of: "hinge", value: 0 }] } },
+    ],
+  });
+  for (const [name, second] of [["contact", 0], ["value0", 0], ["value1", 0.8], ["end", 1]] as const) assertNear(played.second("opens/" + name), second, name, 1e-9);
+  // An eased way has gone half of its length at half of its time, so nothing held it at the begin.
+  for (const [second, angle] of [[0, 0], [0.4, 10], [0.8, 20]] as const) {
+    assertNear(played.value("door", "hinge", second), angle, `door at ${second}`, 0.5);
+    assertNear(distanceOf(played.frame("arm", "tip", second).position, played.frame("door", "handle", second).position), 0, `handle at ${second}`, 0.001);
+  }
+});
+
+test.each([
+  ["no", undefined], ["a literal", 0], ["a derived", sum(0.25, -0.25)],
+] as const)("a tip that is held from the begin on stands aside by a shifted reference, with %s arrival of zero", (_, arrives) => {
+  // The tip starts on the line that the hold leaves open, 0.15 m from where the stance wants it.
+  const start = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
+  const played = playActs({
+    seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+    statements: [AutoMovieMotionContact.hold({
+      id: "holds", from: { ...STAGE_START, offset: 0.6 }, a: worldAt(start), b: tip, hold: { ...OPEN, x: { type: "open" } },
+      ...(arrives === undefined ? {} : { arrives }), lasts: null,
+      stance: {
+        ...UNSTATED,
+        // Only the direction counts, so its length of 2 changes nothing.
+        named: [{ frame: tip, in: worldAt(start), place: { x: 0.05, along: { direction: { ...ORIGIN, x: 2 }, distance: 0.1 } }, spread: { distance: 0.002, angle: 0.5 } }],
+      },
+    })],
+  });
+  assertNear(played.second("holds/contact"), 0.6, "contact", 1e-9);
+  assert.deepEqual(listMissed(played), []);
+  assertNear(played.frame("arm", "tip", 0.6).position.x, 0.15, "aside as it is held", 0.002001);
+  for (const second of [0.6, 1, 1.5]) {
+    const { y, z } = played.frame("arm", "tip", second).position;
+    assertNear(AutoMovieGeometryMath.hypot(y - start.y, z - start.z), 0, `on the line at ${second}`);
+  }
+});
+
+test.each(["rest", "slide"] as const)("a stance that wants the tip elsewhere leaves the sites of a %s together and is told as missed", (kind) => {
+  const from = kind === "rest" ? 0 : -0.1;
+  const act = { id: "touches", from: STAGE_START, a: onPart("table", "top"), b: tip, arrives: 1 };
+  const stance = {
+    ...UNSTATED,
+    named: [{ frame: tip, in: onPart("table", "top"), place: { x: from, along: { direction: { ...ORIGIN, x: 1 }, distance: 0.1 } }, spread: { distance: 0.002, angle: 0.5 } }],
+  };
+  const { played, errors } = drawActs({
+    seconds: 2, bodies: [table, placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+    statements: [kind === "rest" ? AutoMovieMotionContact.rest({ ...act, hold: OPEN, lasts: null, stance })
+      : AutoMovieMotionContact.slide({
+        ...act, hold: { ...OPEN, x: { type: "open" }, z: { type: "open" } }, lasts: 1, stance,
+        way: { points: [{ place: { ...ORIGIN, x: -0.1 } }, { place: { ...ORIGIN, x: 0.1 } }], attitude: { type: "free" }, pace: { type: "eased" } },
+      })],
+  });
+  // A contact is stronger than a wish, so the wish alone is given up, and that is no error.
+  assert.deepEqual(errors, []);
+  assert.deepEqual(listMissed(played), ["touches/way/named0"]);
+  const middle = { x: 0, y: 0.6, z: 0.65 };
+  // An eased way has gone half of its length at half of its time.
+  for (const [second, x] of [[1, from], [1.5, 0], [2, -from]] as const)
+    assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, { ...middle, x }), 0, `touch at ${second}`);
+  const answers = played.report.statements.find(({ statement }) => statement.path.join("/") === "touches/way/named0")?.answers ?? [];
+  const miss = answers.find(({ part }) => part === "x")?.outcome;
+  assert.ok(miss?.type === "nearest" || miss?.type === "impossible", JSON.stringify(answers));
+  assertNear(miss.remains.value, 0.1, "it is missed by the shift of the reference", 0.002);
 });
 
 test("a hold lets the tip go for its exclusion and has it again afterwards", () => {

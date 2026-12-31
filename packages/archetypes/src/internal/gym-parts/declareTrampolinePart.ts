@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
@@ -33,7 +33,7 @@ export function declareTrampolinePart(
   const margin: Measure = input.margin ?? TRAMPOLINE_BANDS.margin!.value;
   const railRadius: Measure = input.railRadius ?? 0.035;
   const bedThickness: Measure = input.bedThickness ?? 0.01;
-  const dip: Measure = input.dip ?? M.less(height, bedThickness);
+  const dip: Measure = input.dip ?? MEASURE.less(height, bedThickness);
   const massKg: Measure = input.massKg ?? 125;
   const springRadius: Measure = input.springs?.radius ?? TRAMPOLINE_SPRINGS.radius;
   const side: number = input.springs?.side ?? TRAMPOLINE_SPRINGS.side;
@@ -41,13 +41,13 @@ export function declareTrampolinePart(
   const colors = { ...TRAINING_COLORS.trampoline, ...input.colors };
   const dress = (piece: string) => dressOf(TRAINING_DRESSES.trampoline, piece);
 
-  const halfW: Measure = M.times(0.5, width);
-  const halfL: Measure = M.times(0.5, length);
-  const inset: Measure = M.less(margin, railRadius);
-  const frameX: Measure = M.plus(halfW, inset);
-  const frameZ: Measure = M.plus(halfL, inset);
-  const negFrameX: Measure = M.times(-1, frameX);
-  const negFrameZ: Measure = M.times(-1, frameZ);
+  const halfW: Measure = MEASURE.times(0.5, width);
+  const halfL: Measure = MEASURE.times(0.5, length);
+  const inset: Measure = MEASURE.less(margin, railRadius);
+  const frameX: Measure = MEASURE.plus(halfW, inset);
+  const frameZ: Measure = MEASURE.plus(halfL, inset);
+  const negFrameX: Measure = MEASURE.times(-1, frameX);
+  const negFrameZ: Measure = MEASURE.times(-1, frameZ);
 
   const frameSolids: Record<string, IStandingBodies.Solid> = {
     leg1: {
@@ -86,7 +86,7 @@ export function declareTrampolinePart(
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      shape: roundRod(M.times(2, frameZ), railRadius),
+      shape: roundRod(MEASURE.times(2, frameZ), railRadius),
       at: [frameX, height, negFrameZ],
       turn: PART_FRAMES.Y_TO_POS_Z,
       drawing: dress("rail-left"),
@@ -95,7 +95,7 @@ export function declareTrampolinePart(
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      shape: roundRod(M.times(2, frameZ), railRadius),
+      shape: roundRod(MEASURE.times(2, frameZ), railRadius),
       at: [negFrameX, height, negFrameZ],
       turn: PART_FRAMES.Y_TO_POS_Z,
       drawing: dress("rail-right"),
@@ -104,7 +104,7 @@ export function declareTrampolinePart(
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      shape: roundRod(M.times(2, frameX), railRadius),
+      shape: roundRod(MEASURE.times(2, frameX), railRadius),
       at: [negFrameX, height, frameZ],
       turn: PART_FRAMES.Y_TO_POS_X,
       drawing: dress("rail-front"),
@@ -113,7 +113,7 @@ export function declareTrampolinePart(
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      shape: roundRod(M.times(2, frameX), railRadius),
+      shape: roundRod(MEASURE.times(2, frameX), railRadius),
       at: [negFrameX, height, negFrameZ],
       turn: PART_FRAMES.Y_TO_POS_X,
       drawing: dress("rail-back"),
@@ -128,14 +128,14 @@ export function declareTrampolinePart(
   };
   const { cloth } = input;
   if (input.hemEdges === true || cloth !== undefined) {
-    const hemDepth: Measure = M.times(4, springRadius);
+    const hemDepth: Measure = MEASURE.times(4, springRadius);
     bedSites["leftHemEdge"] = {
       at: [halfW, height, 0],
       turn: SITE_FRAMES.OUT_POS_Y_ALONG_POS_Z,
       surface: { type: "rectangle", width: length, depth: hemDepth },
     };
     bedSites["rightHemEdge"] = {
-      at: [M.times(-1, halfW), height, 0],
+      at: [MEASURE.times(-1, halfW), height, 0],
       turn: SITE_FRAMES.OUT_POS_Y_ALONG_POS_Z,
       surface: { type: "rectangle", width: length, depth: hemDepth },
     };
@@ -144,22 +144,22 @@ export function declareTrampolinePart(
       surface: { type: "rectangle", width, depth: hemDepth },
     };
     bedSites["backHemEdge"] = {
-      at: [0, height, M.times(-1, halfL)],
+      at: [0, height, MEASURE.times(-1, halfL)],
       surface: { type: "rectangle", width, depth: hemDepth },
     };
   }
 
   // Opposite hems share each station. Only the hooks on the bed descend with dip.
   const i = { dimension: "{spring}" };
-  const bed = A.ref(cloth === undefined ? "bed" : "frame", "top");
-  const rail = A.ref("frame", "base");
+  const bed = AutoMovieArchetypePart.ref(cloth === undefined ? "bed" : "frame", "top");
+  const rail = AutoMovieArchetypePart.ref("frame", "base");
   const coil = { material: "steel", color: colors.springs, radius: springRadius };
-  const left = M.less(halfW, springRadius);
-  const right = M.times(-1, left);
-  const front = M.less(halfL, springRadius);
-  const back = M.times(-1, front);
-  const z = M.times(M.less(M.over(M.times(2, i), M.less(side, 1)), 1), halfL);
-  const x = M.times(M.less(M.over(M.times(2, i), M.less(end, 1)), 1), halfW);
+  const left = MEASURE.less(halfW, springRadius);
+  const right = MEASURE.times(-1, left);
+  const front = MEASURE.less(halfL, springRadius);
+  const back = MEASURE.times(-1, front);
+  const z = MEASURE.times(MEASURE.less(MEASURE.over(MEASURE.times(2, i), MEASURE.less(side, 1)), 1), halfL);
+  const x = MEASURE.times(MEASURE.less(MEASURE.over(MEASURE.times(2, i), MEASURE.less(end, 1)), 1), halfW);
   const groups: IAutoMoviePartAssembly.IGroup[] = [
     {
       index: "spring",
@@ -208,10 +208,10 @@ export function declareTrampolinePart(
     const ports = Object.fromEntries(hems.map((name) => {
       const { at, turn } = bedSites[name]!;
       return [name, placedPort({
-        at: [at![0], M.times(0.5, bedThickness), at![2]], turn, accepts: "base",
+        at: [at![0], MEASURE.times(0.5, bedThickness), at![2]], turn, accepts: "base",
       })];
     }));
-    const sheet = A.leaf({
+    const sheet = AutoMovieArchetypePart.leaf({
       element: {
         material: "fabric", color: colors.bed, weight: { type: "allocated" },
         shape: { type: "box", width, height: bedThickness, depth: length },
@@ -222,10 +222,10 @@ export function declareTrampolinePart(
     });
     return suspended({
       ...frame,
-      uses: { ...frame.uses, bed: A.use(sheet) },
+      uses: { ...frame.uses, bed: AutoMovieArchetypePart.use(sheet) },
       joins: {
         ...frame.joins,
-        ...Object.fromEntries(hems.map((name) => [name, A.fixed(A.ref("frame", name), A.ref("bed", name))])),
+        ...Object.fromEntries(hems.map((name) => [name, AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", name), AutoMovieArchetypePart.ref("bed", name))])),
       },
     });
   }
@@ -241,7 +241,7 @@ export function declareTrampolinePart(
             color: colors.bed,
             weight: { type: "allocated" },
             shape: { type: "box", width, height: bedThickness, depth: length },
-            at: [0, M.less(height, M.times(0.5, bedThickness)), 0],
+            at: [0, MEASURE.less(height, MEASURE.times(0.5, bedThickness)), 0],
             drawing: dress("bed"),
           },
         },

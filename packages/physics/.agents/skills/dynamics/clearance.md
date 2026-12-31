@@ -12,9 +12,7 @@ For a sphere distance query, use Geometry's signed gap and both bounds from one 
 
 For a spherical wall, negate the signed gap to obtain the inside margin. Negate and swap the bounds. Use the candidate's own bounds when choosing the least margin. Allow a different solid to supply the lower bound for the whole link.
 
-Skip a contact test only when the bound excludes contact. For a clearance request, prove the requested gap within its tolerance even when the surfaces are separated.
-
-Run narrowphase, winding or containment tests only when the bound cannot decide. Check for cloth wholly inside a closed obstacle even when the surfaces never cross.
+Skip narrowphase, winding or containment tests only when the bound proves the required contact or clearance result. For a clearance request, prove the requested gap within its tolerance even when the surfaces are separated. Check for cloth wholly inside a closed obstacle even when the surfaces never cross.
 
 Reuse a proof only for the same moving surfaces, a covered interval and a gap it proves. Never infer an exact distance from exclusion of contact.
 

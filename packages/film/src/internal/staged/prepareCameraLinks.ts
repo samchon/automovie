@@ -55,6 +55,7 @@ export function prepareCameraLinks(
         link: links.length,
         id,
         of,
+        convex: own.length === 1 && own[0]!.kind !== "mesh" && own[0]!.kind !== "terrain",
         ...(replacedBy === undefined ? {} : { replacedBy }),
       });
     return links.push({ parent: -1, line: null, solids: own }) - 1;

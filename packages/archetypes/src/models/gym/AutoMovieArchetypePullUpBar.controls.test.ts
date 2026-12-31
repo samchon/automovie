@@ -7,10 +7,10 @@ import { assertPieceColors } from "../../internal/test/archetypes/assertPieceCol
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypePullUpBar as PullUpBar } from "./AutoMovieArchetypePullUpBar";
+import { AutoMovieArchetypePullUpBar } from "./AutoMovieArchetypePullUpBar";
 
 test("leaves the free hand span between uprights on separate foot plates", () => {
-  const part = PullUpBar.part({
+  const part = AutoMovieArchetypePullUpBar.part({
     kind: "gym", height: 2.1, length: 1.3, diameter: 0.04, upright: 0.035,
     plate: 0.18, plateThickness: 0.02, material: "aluminium",
     colors: { frame: "#124563", bar: "#224564" },

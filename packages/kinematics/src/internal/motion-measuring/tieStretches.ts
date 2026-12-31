@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedRig,
@@ -26,16 +26,16 @@ export function tieStretches(
     coordinateAllowance(rig, one, tolerance),
   );
   return body.exists.flatMap(({ start, end }): readonly ITieStretch[] => {
-    const movement: Room.ITieMovement = tieMovement(motion, number, end);
+    const movement: AutoMovieGeometryRigRoomOperations.ITieMovement = tieMovement(motion, number, end);
     const stretches: ITieStretch[] = [];
-    let states: readonly Room.ITieState[] = Room.carryTies(
+    let states: readonly AutoMovieGeometryRigRoomOperations.ITieState[] = AutoMovieGeometryRigRoomOperations.carryTies(
       rig,
       null,
       Float64Array.from(rig.coordinates, (_, one) => movement.read(one, start)),
       allowance,
     );
     for (let from: number = start; ; ) {
-      const next: Room.INextTieChange | null = Room.nextTieChange(
+      const next: AutoMovieGeometryRigRoomOperations.INextTieChange | null = AutoMovieGeometryRigRoomOperations.nextTieChange(
         rig,
         states,
         movement,
@@ -47,7 +47,7 @@ export function tieStretches(
       stretches.push({
         interval: { start: from, end: last ? end : next!.second },
         states,
-        rig: Room.engageTies(rig, states),
+        rig: AutoMovieGeometryRigRoomOperations.engageTies(rig, states),
       });
       if (last) return stretches;
       [from, states] = [next!.second, next!.states];
@@ -60,7 +60,7 @@ interface ITieStretch {
   readonly interval: IAutoMovieMotionInterval;
 
   /** What each coupling remembers, in their order. */
-  readonly states: readonly Room.ITieState[];
+  readonly states: readonly AutoMovieGeometryRigRoomOperations.ITieState[];
 
   /** The rig with plain couplings alone. */
   readonly rig: IAutoMovieResolvedRig;

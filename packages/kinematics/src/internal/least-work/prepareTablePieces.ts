@@ -1,4 +1,4 @@
-import { AutoMovieGeometryExactPolynomialsOperations as Polynomial } from "@automovie/geometry";
+import { AutoMovieGeometryExactPolynomialsOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { ILedCoordinate } from "../rig-asking/ILedCoordinate";
@@ -28,7 +28,7 @@ export function prepareTablePieces(laws: Iterable<ILedCoordinate>) {
     const found = byStart.get(start);
     if (found && Object.is(found.duration, duration)) return found;
     const { coefficients } = curveStretch(curve, { start, end: start })!;
-    const levels = new Map<number | "-0", readonly Polynomial.IGridRoot[]>();
+    const levels = new Map<number | "-0", readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[]>();
     const piece: prepareTablePieces.IPiece = {
       coefficients,
       duration,
@@ -36,7 +36,7 @@ export function prepareTablePieces(laws: Iterable<ILedCoordinate>) {
         const key = Object.is(level, -0) ? "-0" : level;
         let roots = levels.get(key);
         if (!roots) {
-          roots = Polynomial.encloseCubicLevel(coefficients, duration, level).interior;
+          roots = AutoMovieGeometryExactPolynomialsOperations.encloseCubicLevel(coefficients, duration, level).interior;
           levels.set(key, roots);
         }
         return roots;
@@ -52,6 +52,6 @@ export namespace prepareTablePieces {
   export interface IPiece {
     readonly coefficients: Float64Array;
     readonly duration: number;
-    readonly interior: (level: number) => readonly Polynomial.IGridRoot[];
+    readonly interior: (level: number) => readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[];
   }
 }

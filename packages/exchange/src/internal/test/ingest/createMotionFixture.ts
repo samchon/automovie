@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Quaternion } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -26,10 +26,10 @@ export function createMotionFixture({
   ): number {
     const above: IAutoMovieQuaternion =
       parent === null
-        ? Quaternion.identity()
-        : Quaternion.inverse(worlds[parent]!);
-    const at: IAutoMovieVector3 = Quaternion.rotateVector(above, offset);
-    const { x, y, z, w }: IAutoMovieQuaternion = Quaternion.multiply(
+        ? AutoMovieGeometryQuaternion.identity()
+        : AutoMovieGeometryQuaternion.inverse(worlds[parent]!);
+    const at: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(above, offset);
+    const { x, y, z, w }: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
       above,
       world,
     );
@@ -54,21 +54,21 @@ export function createMotionFixture({
       offset = { x: x / 2, y: y / 2, z: z / 2 };
       parent = add(`static ${nodes.length}`, parent, offset, helper);
     }
-    const world: IAutoMovieQuaternion = axes?.(bone) ?? Quaternion.identity();
+    const world: IAutoMovieQuaternion = axes?.(bone) ?? AutoMovieGeometryQuaternion.identity();
     const node: number = add(bone, parent, offset, world);
     bones.set(bone, node);
     const above: IAutoMovieQuaternion =
       parent === null
-        ? Quaternion.identity()
-        : Quaternion.inverse(worlds[parent]!);
+        ? AutoMovieGeometryQuaternion.identity()
+        : AutoMovieGeometryQuaternion.inverse(worlds[parent]!);
     tracks.push({
       node,
       path: "rotation",
       times: [...createMotionFixture.TIMES],
       values: createMotionFixture.TIMES.flatMap(
         (_time: number, key: number): number[] => {
-          const local: IAutoMovieQuaternion = Quaternion.multiply(
-            Quaternion.multiply(above, createMotionFixture.turn(bone, key)),
+          const local: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+            AutoMovieGeometryQuaternion.multiply(above, createMotionFixture.turn(bone, key)),
             world,
           );
           return [local.x, local.y, local.z, local.w];
@@ -81,14 +81,14 @@ export function createMotionFixture({
   const [hx, hy, hz]: readonly number[] =
     hips === 0 ? [0, 0, 0] : nodes[0]!.translation;
   const above: IAutoMovieQuaternion =
-    hips === 0 ? Quaternion.identity() : Quaternion.inverse(worlds[0]!);
+    hips === 0 ? AutoMovieGeometryQuaternion.identity() : AutoMovieGeometryQuaternion.inverse(worlds[0]!);
   tracks.push({
     node: hips,
     path: "translation",
     times: [...createMotionFixture.TIMES],
     values: createMotionFixture.HIPS.flatMap(
       ([x, y, z]: readonly [number, number, number]): number[] => {
-        const at: IAutoMovieVector3 = Quaternion.rotateVector(above, {
+        const at: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(above, {
           x: x - hx!,
           y: y - hy!,
           z: z - hz!,
@@ -196,10 +196,10 @@ export namespace createMotionFixture {
     fraction: number = 0,
   ): IAutoMovieQuaternion {
     const entry: (typeof TURNS)[string] = TURNS[bone];
-    if (entry === undefined) return Quaternion.identity();
+    if (entry === undefined) return AutoMovieGeometryQuaternion.identity();
     const from: number = entry[1][key]!;
     const to: number = entry[1][key + 1] ?? from;
-    return Quaternion.prepareAxisAngle({
+    return AutoMovieGeometryQuaternion.prepareAxisAngle({
       x: entry[0] === "x" ? 1 : 0,
       y: entry[0] === "y" ? 1 : 0,
       z: entry[0] === "z" ? 1 : 0,

@@ -2,16 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`AutoMovieMotionSport.ts` starts an optional `Passage.course` and a public `Striking.blow` at `begin`. The course keeps its `goes` name. The blow selects `Strike.strike` or the gripped `Strike.swing`. The hit’s `contact` starts `Strike.send` for `struck`. A destination supplies the additional `arrival` alias. A supplied departure velocity needs no destination. The blow’s `finish` starts the returns. Its `end` supplies the enclosing end. The caller’s `speed` constrains approach independently of the outgoing motion and `null` leaves that speed open. A cut applies to the send, raises and returns, with the strike’s own grip and approach rules preserved. `@Sport/cut` binds a variable interruption for both the hit and the group containing the send. Their common cut leaves the support course on its own clock.
+A swing with a bat, a racket or a foot is `AutoMovieMotionStriking.blow`, the thing that is hit leaves by `AutoMovieMotionStrike.send` at `contact`, and authored steps are an `AutoMovieMotionPassage.course` beside them.
 
-`AutoMovieMotionSport.test.ts` plays `leaves` of place and speed, bare and held implements, a `goes` course and `raises` ends. Its supported case states bearings, balance, a root, a named end, a free goal, `hold` and `approach`, reads that they are met and that the approach changes the path to the same landing. `AutoMovieMotionFlying.manner.test.ts` varies the beats of a hit through `checkVaried` (both seeds, fresh replay, two table rows) and reads the lying ball, its arrival and the returned end.
+The course is taken out of the blow and stated on the same level, with `goes: null` handed to the blow, so it exists once. `turn`, `contact`, `finish` and `end` are the moments of the blow by name.
 
-`velocityAt` measures the bare end approaching at 2 m/s and slowing to the ball's speed after contact. The held bat slows while the ball leaves at 1.5 m/s. The arm keeps the grip through `finish`. The bat then falls with a stated release and stays held with `holds` null. All seven Sport and Flying manner cases previously passed.
+The speed or the place of the thing after the hit is the input `leaves`. No impulse is computed from the swing. `arrival` exists only for a stated place and names the end of that flight. One shared cut calls off both the blow and the outer act. The steps and the grip go on behind it.
 
-The earlier results do not cover the shared tip and target in `AutoMovieMotionStrike.ts`. Motions must compare displacement relative to each implement’s length, full rotation and outgoing speed across contact, including a cut in the follow-through. Only a destination may emit the separate arrival.
+In `src/templates/activity/sport/AutoMovieMotionSport.test.ts`, "it lies until the hit, reaches its place by weight alone, and the end that hit it comes back" fails if the flight is led after the hit or starts with another speed than its place asks for. "covers speed leaves, held implement grips until %o, body goes course, and raised ends" fails if a stated leaving is replaced. "a drawn end calls off the swing and the flight at one moment, and the steps and the grip go on" fails if a part draws its own end, or if the course or the grip is cut with the swing.
 
-For the final tip path use the grip-to-tip length measured on the undeformed implement, or the striking limb’s reach for a bare hit. The common-frame displacement and absolute reach error each have a 0.5% limit. The full orientation difference must be at most 0.5°. Check the outgoing object’s speed and any destination event separately.
-
-`implementHit` aliases the public `hits/turn`, `hits/contact`, `hits/finish` and `hits/end` of `Striking.blow`. The `sends` child of `SportWay` starts at `@Sport/contact`. Motions still needs an airborne blow at `goes/high` and a held implement with an interrupted return checked through those public moments.
-
-- satisfied: false
+- satisfied: true

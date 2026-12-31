@@ -75,6 +75,11 @@ export namespace AutoMovieGeometryGroundImprint {
     /**
      * The body in its pose at a film second, with the same vertices in the same order
      * at each. It may stand, step, roll or slide.
+     *
+     * Its motion is known only at the seconds that are asked. A span whose two ends and
+     * middle lie within one spacing of each other in turn is not divided further, so what
+     * the body does and undoes between them leaves no print. State such a move as contacts
+     * of its own.
      */
     readonly surface: (t: number) => ISurface;
 
@@ -154,8 +159,9 @@ export namespace AutoMovieGeometryGroundImprint {
    * rises beside the print, and what stands steeper than the repose slides, once no
    * body presses on it. Ground that was steeper before stays.
    *
-   * A moving body is pressed so often that none of its points passes a column in
-   * between, so a wheel needs one contact for its whole track.
+   * A moving body is pressed so often that none of its points lies farther than one
+   * spacing from where it was pressed before, so a wheel needs one contact for its whole
+   * track.
    *
    * @returns The ground through the film. Warnings name a contact that is left out, a
    *   body too thin for the lattice and a load that reaches firm ground. A material

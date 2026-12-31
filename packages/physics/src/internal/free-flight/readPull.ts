@@ -1,20 +1,15 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IFlightCase } from "./IFlightCase";
 import { PICTURE } from "./PICTURE";
+import { SHORTEST } from "./SHORTEST";
 import { STATE } from "./STATE";
 import { prepareArc } from "./prepareArc";
 import { solveInertia } from "./solveInertia";
+import { turnBack } from "./turnBack";
 import { turnInertia } from "./turnInertia";
+import { withFlightScratch } from "./withFlightScratch";
 import { writeRootInto } from "./writeRootInto";
-
-/**
- * Dimensionless step-floor share (`2^-4 = 1/16`, 4 binary halvings below
- * {@link PICTURE}) for spatially stiff forces. When reached while the
- * stiffness test still exceeds `STIFF * way`, `stiffError` is returned
- * alongside the step so callers report the accepted stiffness residual.
- */
-const SHORTEST: number = 1 / 16;
 
 /**
  * Dimensionless displacement-error threshold (`1/16 = 6.25%` of the step's
@@ -32,16 +27,21 @@ const STIFF: number = 1 / 16;
  * swings beyond it. Of the rest the mean of both readings counts.
  *
  * @param most Longest step, seconds.
- * @returns The step that was taken, which is shorter only where a force is stiff in the place.
+ * @param least Step below which none is shortened further, seconds. As long as `most`, that one is taken.
+ * @returns The step that was taken, which is shorter only where a force is stiff in the place. What such a force
+ *   still misses in the shortest step comes with it.
  * @reference Hochbruck and Ostermann, Exponential integrators, Acta Numerica 19, 2010: the decay
  *   of a stiff loss in closed form.
  */
 export function readPull(
-  { body, mass, gravity, outside, sway }: Pick<IFlightCase, "body" | "mass" | "gravity" | "outside" | "sway">,
+  given: Pick<IFlightCase, "body" | "mass" | "gravity" | "outside" | "sway" | "work" | "fineness">,
   state: Float64Array,
   start: number,
   most: number,
+  least: number = SHORTEST * PICTURE,
 ): IPull {
+  const { gravity, outside, work } = given;
+  work?.debit("operations");
   if (!outside)
     return {
       length: most,
@@ -49,10 +49,23 @@ export function readPull(
       twist: [0, 0, 0],
       stiffError: 0,
     };
-  const force: Float64Array = new Float64Array(6);
-  const shape: Float64Array = new Float64Array(15);
-  const turn: Float64Array = new Float64Array(9);
-  const root = new Float64Array(STATE);
+  return withFlightScratch(work, (allocate) => predict(given, state, start, most, least, allocate));
+}
+
+/** One force predictor, including shorter trials when the first step is too stiff. */
+function predict(
+  { body, mass, gravity, outside, sway, fineness = 1, work }: Parameters<typeof readPull>[0],
+  state: Float64Array,
+  start: number,
+  most: number,
+  least: number,
+  allocate: (length: number) => Float64Array,
+): IPull {
+  work?.debit("attempts");
+  const force = allocate(6);
+  const shape = allocate(15);
+  const turn = allocate(9);
+  const root = allocate(STATE);
   function read(second: number, own: Float64Array): readonly [Triple, Triple] {
     writeRootInto(body, second, own, 1, shape, turn, root);
     outside!.read(second, root, force);
@@ -73,13 +86,16 @@ export function readPull(
   }
 
   const [pull, twist] = read(start, state);
-  const floor: number = SHORTEST * PICTURE;
+  // A finer flight also shortens the steps that the stiffness limits. On a steady way the residual grows with their square.
+  const admitted: number = STIFF * fineness * fineness;
+  const next = allocate(STATE);
   for (let length: number = most;;) {
-    const next: Float64Array = new Float64Array(STATE);
     const end: number = start + length;
     prepareArc({ state, start, end, pull, twist, sway }).read(end, next);
     // A force that jumps at the end belongs to what comes behind it.
-    const [after, turned] = read(Math3.adjacentFloat64(end, false), next);
+    const [after, acting] = read(AutoMovieGeometryMath.adjacentFloat64(end, false), next);
+    // An arc turns its change of the turning along with the sway, so what acts at the end is turned back to the begin.
+    const turned: Triple = sway ? turnBack(sway, length, acting) : acting;
     const mean = joinReadings(pull, after, length);
     const way: number = size([
       next[0]! - state[0]!,
@@ -87,33 +103,25 @@ export function readPull(
       next[2]! - state[2]!,
     ]);
     const residual: number = length * length * mean.rest;
-    const withinStiff: boolean = residual <= STIFF * way;
-    if (withinStiff || length <= floor)
+    // Halving a step just above the floor would go below it. Try the
+    // floor itself before reporting that no admitted length settled.
+    if (residual <= admitted * way || length <= least)
       return {
         length,
         pull: mean.mean,
         twist: joinReadings(twist, turned, length).mean,
-        stiffError: withinStiff ? 0 : residual,
+        stiffError: residual <= STIFF * way ? 0 : residual,
       };
-    // Residual scales at least as `length^2`; aim straight at the largest step meeting `STIFF * way`.
+    // Aim straight at the longest step that is admitted.
     const aimed: number = way > 0 && residual > 0
-      ? 0.9 * length * Math.sqrt((STIFF * way) / residual)
+      ? 0.9 * length * Math.sqrt((admitted * way) / residual)
       : length / 2;
     const shortened: number = aimed > 0 && aimed < length / 2
       ? aimed
       : length / 2;
-    if (shortened < floor) {
-      if (length / 2 < floor)
-        return {
-          length,
-          pull: mean.mean,
-          twist: joinReadings(twist, turned, length).mean,
-          stiffError: residual,
-        };
-      length = floor;
-    } else {
-      length = shortened;
-    }
+    length = Math.max(shortened, least);
+    work?.debit("attempts");
+    work?.debit("renewals");
   }
 }
 
@@ -133,7 +141,7 @@ function joinReadings(
   const decay: number = loss * length;
   const share: number = decay < SMALL
     ? 1 - decay / 2
-    : (1 - Math3.exp(-decay)) / decay;
+    : (1 - AutoMovieGeometryMath.exp(-decay)) / decay;
   const rest: readonly number[] = last.map(
     (one, axis) => one - first[axis] + loss * gained[axis],
   );

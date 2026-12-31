@@ -35,6 +35,7 @@ export function readChoices(
     const { node, inside, address } = entry;
     if (node.type !== "choice") return [];
     const visit = (group: number): IReadingTrial => {
+      reading.debit?.("attempts");
       const trial = readTrial(reading, entry, node, group);
       readChoices(trial.reading, reading.entries.length);
       return trial;

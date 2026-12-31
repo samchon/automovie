@@ -14,8 +14,10 @@ export function turnsEvenly(
   state: ILooseState,
   start: number,
   end: number,
+  nodes?: readonly number[],
 ): boolean {
   for (let index: number = 0; index < rigids.length; ++index) {
+    if (nodes && nodes[index] < 0) continue;
     if (!rigids[index]!.shape.stands(start, end)) return false;
     const at: number = index * STATE + 10;
     const x: number = state.rigids[at]!;
@@ -38,7 +40,10 @@ export function turnsEvenly(
     const cx: number = uy * uc - uz * ub;
     const cy: number = uz * ua - ux * uc;
     const cz: number = ux * ub - uy * ua;
-    if (!(AutoMovieGeometryMath.hypot(cx, cy, cz) <= PARALLEL_SINE)) return false;
+    // A length that overflowed tells no direction, so the turning is stepped.
+    const isParallel: boolean = spin < Infinity && momentum < Infinity &&
+      AutoMovieGeometryMath.hypot(cx, cy, cz) <= PARALLEL_SINE;
+    if (!isParallel) return false;
   }
   return true;
 }

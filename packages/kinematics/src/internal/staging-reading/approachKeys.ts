@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieStagingApproach,
@@ -15,13 +15,13 @@ import type { ResolvedAtom } from "./ResolvedAtom";
  */
 export function approachKeys(
   { pace, overlap, straight, own = [] }: AutoMovieResolvedNumbers<IAutoMovieStagingApproach>,
-  field: Reading.ReadingPath,
+  field: AutoMovieGeometryRigReadingOperations.ReadingPath,
   atoms: readonly ResolvedAtom[],
 ): (body: number, coordinate: number) => string {
   const inside: readonly ResolvedAtom[] = atoms.filter(({ path }): boolean =>
     field.every((name, index: number): boolean => path[index] === name),
   );
-  const momentsAt = (...place: Reading.ReadingPath): readonly number[] => inside.flatMap((
+  const momentsAt = (...place: AutoMovieGeometryRigReadingOperations.ReadingPath): readonly number[] => inside.flatMap((
     atom,
   ): readonly number[] =>
     (atom.type === "moment" && place.every((name, index: number): boolean => atom.path[field.length + index] === name) ? [atom.moment] : []));

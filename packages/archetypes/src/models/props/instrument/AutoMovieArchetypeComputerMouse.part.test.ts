@@ -9,13 +9,13 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeComputerMouse as Mouse } from "./AutoMovieArchetypeComputerMouse";
+import { AutoMovieArchetypeComputerMouse } from "./AutoMovieArchetypeComputerMouse";
 
 test("ends the inclined plates at the front section for either drop", () => {
-  const { plates } = Mouse.BUILD;
+  const { plates } = AutoMovieArchetypeComputerMouse.BUILD;
   const mice = {
-    standard: Mouse.part(),
-    shallow: Mouse.part({
+    standard: AutoMovieArchetypeComputerMouse.part(),
+    shallow: AutoMovieArchetypeComputerMouse.part({
       length: 0.12,
       build: { plates: { ...plates, front: { ...plates.front, height: 0.58 } } },
     }),
@@ -28,7 +28,7 @@ test("ends the inclined plates at the front section for either drop", () => {
 });
 
 test("clicks one mouse button and leaves the other one", () =>
-  readObjects({ mouse: Mouse.part() }, ({ site, weigh, extent }) => {
+  readObjects({ mouse: AutoMovieArchetypeComputerMouse.part() }, ({ site, weigh, extent }) => {
     const { mass } = weigh("mouse");
     assert.ok(Math.abs(mass - 0.09) <= 1e-9, `${mass} kg`);
     const { min, max } = extent("mouse");
@@ -42,17 +42,17 @@ test("clicks one mouse button and leaves the other one", () =>
     // Under the finger the plate's top has 0.62 of the height, over a gap of one click.
     const [x, y, z] = [0.01536, 0.02332, 0.0396];
     const clicked = { leftButton: 0.001 };
-    assertTriple(site("mouse", "leftButton").at, [x, y, z], "left at rest");
-    assertTriple(site("mouse", "leftButton", clicked).at, [x, y - 0.001, z], "left clicked");
-    assertTriple(site("mouse", "rightButton", clicked).at, [-x, y, z], "right stays");
+    assertTriple(site("mouse", "leftButtonPush").at, [x, y, z], "left at rest");
+    assertTriple(site("mouse", "leftButtonPush", clicked).at, [x, y - 0.001, z], "left clicked");
+    assertTriple(site("mouse", "rightButtonPush", clicked).at, [-x, y, z], "right stays");
   }));
 
 test("rolls the mouse wheel forward about its axle", () =>
-  readObjects({ mouse: Mouse.part() }, ({ site }) => {
+  readObjects({ mouse: AutoMovieArchetypeComputerMouse.part() }, ({ site }) => {
     // The axle stands three quarters of the wheel's 12 mm below the plates.
     const [y, z] = [0.01828, 0.0275];
-    assertTriple(site("mouse", "scrollWheel").at, [0, y + 0.012, z], "rim at rest");
-    const rolled = site("mouse", "scrollWheel", { scrollWheel: 90 });
+    assertTriple(site("mouse", "scrollWheelGrip").at, [0, y + 0.012, z], "rim at rest");
+    const rolled = site("mouse", "scrollWheelGrip", { scrollWheel: 90 });
     assertTriple(rolled.at, [0, y, z + 0.012], "rim rolled");
     assertTriple(rolled.out, [0, 0, 1], "rim looks to the front");
     for (const [name, at, out] of [
@@ -67,14 +67,14 @@ test("rolls the mouse wheel forward about its axle", () =>
   }));
 
 test("lays the mousepad flat under a mouse", () =>
-  assertObjectPart(Mouse.part({ kind: "mousepad" }), {
+  assertObjectPart(AutoMovieArchetypeComputerMouse.part({ kind: "mousepad" }), {
     kg: 0.12,
     size: [0.25, 0.004, 0.21],
   }));
 
 test("weighs an author's own mousepad by its cloth and foam", () =>
   readObjects(
-    { pad: Mouse.part({ kind: "mousepad", padWidth: 0.3, padDepth: 0.25, padThickness: 0.003 }) },
+    { pad: AutoMovieArchetypeComputerMouse.part({ kind: "mousepad", padWidth: 0.3, padDepth: 0.25, padThickness: 0.003 }) },
     ({ weigh, site }) => {
       // 0.225 litres at 570 kg/m3.
       const { mass } = weigh("pad");
@@ -84,14 +84,14 @@ test("weighs an author's own mousepad by its cloth and foam", () =>
   ));
 
 test("keeps contact materials when sites and controls have the same names", () => {
-  const part = Mouse.part();
+  const part = AutoMovieArchetypeComputerMouse.part();
   const result = AutoMovieGeometryModel.assemblePart({ id: "mouse", root: { part } });
   assert.ok(result.success, JSON.stringify(result.success ? null : result.errors));
   const sites = result.value.statedRig?.sites ?? [];
   for (const [name, material] of [
-    ["leftButton", "plastic"],
-    ["rightButton", "plastic"],
-    ["scrollWheel", "rubber"],
+    ["leftButtonPush", "plastic"],
+    ["rightButtonPush", "plastic"],
+    ["scrollWheelGrip", "rubber"],
   ] as const) {
     assert.ok(part.controls?.[name]);
     assert.equal(sites.find(({ id }) => id === name)?.material, material);
@@ -99,50 +99,50 @@ test("keeps contact materials when sites and controls have the same names", () =
 });
 
 test("a level pair of mouse buttons takes a longer click without moving the wheel", () => {
-  const { plates } = Mouse.BUILD;
+  const { plates } = AutoMovieArchetypeComputerMouse.BUILD;
   const size = {
     width: 0.07, height: 0.04, length: 0.12, clickTravel: 0.0015,
     build: { plates: { ...plates, front: { ...plates.front, height: 0.75 } } },
   };
-  const params = { kind: "mouse", ...Mouse.REFERENCE.mouse, ...size, mass: 0.13 } as const;
-  const model = prepareArchetype(Mouse.create(params));
-  const changed = Mouse.part({ ...size, kg: 0.13 });
-  const heavy = Mouse.part({ ...size, kg: 0.15 });
-  const short = Mouse.part({ ...size, kg: 0.13, clickTravel: 0.001 });
-  const point = model.site("leftButton");
+  const params = { kind: "mouse", ...AutoMovieArchetypeComputerMouse.REFERENCE.mouse, ...size, mass: 0.13 } as const;
+  const model = prepareArchetype(AutoMovieArchetypeComputerMouse.create(params));
+  const changed = AutoMovieArchetypeComputerMouse.part({ ...size, kg: 0.13 });
+  const heavy = AutoMovieArchetypeComputerMouse.part({ ...size, kg: 0.15 });
+  const short = AutoMovieArchetypeComputerMouse.part({ ...size, kg: 0.13, clickTravel: 0.001 });
+  const point = model.site("leftButtonPush");
   // A 30 mm deck, a 1.5 mm air gap and a 4.8 mm key.
   assertTriple([point.x, point.y, point.z], [0.0168, 0.0363, 0.0432], "button");
-  const wide = Mouse.part({ ...size, width: 0.08, kg: 0.13 });
-  const tall = Mouse.part({ ...size, height: 0.05, kg: 0.13 });
-  const long = Mouse.part({ ...size, length: 0.14, kg: 0.13 });
-  const slope = Mouse.part({ ...size, build: { plates }, kg: 0.13 });
-  const smallWheel = Mouse.part({ ...size, wheelRadius: 0.01, kg: 0.13 });
-  const thickWheel = Mouse.part({ ...size, wheelWidth: 0.009, kg: 0.13 });
+  const wide = AutoMovieArchetypeComputerMouse.part({ ...size, width: 0.08, kg: 0.13 });
+  const tall = AutoMovieArchetypeComputerMouse.part({ ...size, height: 0.05, kg: 0.13 });
+  const long = AutoMovieArchetypeComputerMouse.part({ ...size, length: 0.14, kg: 0.13 });
+  const slope = AutoMovieArchetypeComputerMouse.part({ ...size, build: { plates }, kg: 0.13 });
+  const smallWheel = AutoMovieArchetypeComputerMouse.part({ ...size, wheelRadius: 0.01, kg: 0.13 });
+  const thickWheel = AutoMovieArchetypeComputerMouse.part({ ...size, wheelWidth: 0.009, kg: 0.13 });
   readPartPieces(thickWheel, (extent) => {
     assertNear(extent("wheelRim").x.size, 0.009, "wheel width");
   });
   readObjects({ changed, heavy, short, wide, tall, long, slope, smallWheel }, ({ site, weigh }) => {
-    assertTriple(site("tall", "leftButton").at, [0.0168, 0.045, 0.0432], "raised deck");
+    assertTriple(site("tall", "leftButtonPush").at, [0.0168, 0.045, 0.0432], "raised deck");
     assertTriple(site("tall", "palmRest").at, [0, 0.05, -0.018], "raised palm");
-    assertTriple(site("long", "leftButton").at, [0.0168, 0.0363, 0.0504], "long button");
+    assertTriple(site("long", "leftButtonPush").at, [0.0168, 0.0363, 0.0504], "long button");
     assertTriple(site("long", "grip").at, [0, 0.02, -0.014], "long grip");
-    assertTriple(site("slope", "leftButton").at, [0.0168, 0.0263, 0.0432], "sloping deck");
-    assertTriple(site("smallWheel", "scrollWheel").at, [0, 0.0388, 0.03], "small rim");
-    assertTriple(site("smallWheel", "scrollWheel", { scrollWheel: 90 }).at,
+    assertTriple(site("slope", "leftButtonPush").at, [0.0168, 0.0263, 0.0432], "sloping deck");
+    assertTriple(site("smallWheel", "scrollWheelGrip").at, [0, 0.0388, 0.03], "small rim");
+    assertTriple(site("smallWheel", "scrollWheelGrip", { scrollWheel: 90 }).at,
       [0, 0.0288, 0.04], "small rim after a quarter turn");
-    assertTriple(site("wide", "leftButton").at, [0.0192, 0.0363, 0.0432], "wider left");
-    assertTriple(site("wide", "rightButton").at, [-0.0192, 0.0363, 0.0432], "wider right");
-    assert.deepEqual(site("wide", "scrollWheel"), site("changed", "scrollWheel"));
+    assertTriple(site("wide", "leftButtonPush").at, [0.0192, 0.0363, 0.0432], "wider left");
+    assertTriple(site("wide", "rightButtonPush").at, [-0.0192, 0.0363, 0.0432], "wider right");
+    assert.deepEqual(site("wide", "scrollWheelGrip"), site("changed", "scrollWheelGrip"));
     assertNear(weigh("changed").mass, 0.13, "mouse");
     assertNear(weigh("heavy").mass, 0.15, "weighted mouse");
-    assert.deepEqual(site("heavy", "leftButton"), site("changed", "leftButton"));
-    assertTriple(site("short", "leftButton").at, [0.0168, 0.0358, 0.0432], "short stroke");
-    const wheel = site("changed", "scrollWheel");
+    assert.deepEqual(site("heavy", "leftButtonPush"), site("changed", "leftButtonPush"));
+    assertTriple(site("short", "leftButtonPush").at, [0.0168, 0.0358, 0.0432], "short stroke");
+    const wheel = site("changed", "scrollWheelGrip");
     for (const leftButton of [0, 0.00075, 0.0015]) {
       const state = { leftButton };
-      assertTriple(site("changed", "leftButton", state).at, [0.0168, 0.0363 - leftButton, 0.0432], "click");
-      assert.deepEqual(site("changed", "scrollWheel", state), wheel);
-      assertNear(model.site("leftButton", { leftButton: [leftButton] }).y, 0.0363 - leftButton, "model click");
+      assertTriple(site("changed", "leftButtonPush", state).at, [0.0168, 0.0363 - leftButton, 0.0432], "click");
+      assert.deepEqual(site("changed", "scrollWheelGrip", state), wheel);
+      assertNear(model.site("leftButtonPush", { leftButton: [leftButton] }).y, 0.0363 - leftButton, "model click");
     }
   });
 });

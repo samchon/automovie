@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -21,10 +21,20 @@ function chest(height: number, half: number = 30) {
   const at = (station: number, turn: number): Point => {
     const angle: number = turn * Math.PI / 180;
     const radius: number = 100 + 8 * station + bust(station, turn);
-    return [radius * M.cos(angle), 40 * station, radius * M.sin(angle)];
+    return [radius * AutoMovieGeometryMath.cos(angle), 40 * station, radius * AutoMovieGeometryMath.sin(angle)];
   };
   return { mound, frame, bust, at };
 }
+
+test("the observed lower pole descent keeps the same attachment and apex", () => {
+  const tube = chest(40);
+  for (const sag of [0, 5, 10]) {
+    const draped = drapeHumanBust({ ...tube, mound: { ...tube.mound, sag } });
+    assert.deepEqual(draped(0, 55), tube.at(0, 55));
+    assert.deepEqual(draped(1, 55), tube.at(1, 55));
+    assert.ok(Math.abs(draped(0.4, 55)[1] - (16 - sag)) < 1e-9);
+  }
+});
 
 test.each([0, 5, 40, 65])("the local fold keeps both tapes at %i mm projection", (height) => {
   const tube = chest(height);
@@ -48,7 +58,7 @@ test.each([0, 5, 40, 65])("the local fold keeps both tapes at %i mm projection",
     const other = local(station, 125);
     assert.ok(Math.abs(x + other[0]) < 1e-9 && Math.abs(z - other[2]) < 1e-9 && y === other[1]);
     assert.ok(y > 0 && y <= 40);
-    const depth = M.hypot(x, z) - 100 - y / 5;
+    const depth = AutoMovieGeometryMath.hypot(x, z) - 100 - y / 5;
     assert.ok(depth >= previousDepth - 1e-9);
     previousDepth = depth;
     if (y < previous) ++descents;

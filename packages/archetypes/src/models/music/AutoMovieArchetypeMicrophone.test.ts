@@ -9,7 +9,7 @@ import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetai
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeMicrophone } from "./AutoMovieArchetypeMicrophone";
 
 const compiler = new AutoMovieCompiler();
@@ -27,7 +27,7 @@ const BOOM_FREE = { heightClutch: [90], tiltKnob: [180] } as const;
 function sample(kind: AutoMovieArchetypeMicrophone.Kind, seed: number): Microphone {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
-      A.model(`mic-${kind}`, A.use(AutoMovieArchetypeMicrophone.part(
+      AutoMovieArchetypePart.model(`mic-${kind}`, AutoMovieArchetypePart.use(AutoMovieArchetypeMicrophone.part(
         kind === "lavalier" ? { kind, cable: CABLE } : { kind },
       ), { seed })),
     ),
@@ -177,9 +177,9 @@ test("weighs the desk stand's base by its stated mass and sinks the button no de
 test("takes a handheld microphone and a boom stand in the author's own sizes", (): void => {
   const handheld = requireArchetypeFixture(
     compiler.model.compile(
-      A.model(
+      AutoMovieArchetypePart.model(
         "handheld-specimen",
-        A.use(
+        AutoMovieArchetypePart.use(
           AutoMovieArchetypeMicrophone.part({
             kind: "handheld",
             length: 0.24,
@@ -200,9 +200,9 @@ test("takes a handheld microphone and a boom stand in the author's own sizes", (
 
   const boomStand = requireArchetypeFixture(
     compiler.model.compile(
-      A.model(
+      AutoMovieArchetypePart.model(
         "boom-specimen",
-        A.use(
+        AutoMovieArchetypePart.use(
           AutoMovieArchetypeMicrophone.part({
             kind: "boomStand",
             minHeight: 0.6,
@@ -308,7 +308,7 @@ test("bends the desk stand gooseneck through its neck hinges, carrying capsule, 
 
 test("reports a boom stand overlap that pushes the retracted upper tube below the floor", (): void => {
   const stand = AutoMovieArchetypeMicrophone.part({ kind: "boomStand", overlap: 0.2 });
-  const result = compiler.model.compile(A.model("bad-overlap", A.use(stand, { seed: 1 })));
+  const result = compiler.model.compile(AutoMovieArchetypePart.model("bad-overlap", AutoMovieArchetypePart.use(stand, { seed: 1 })));
   if (result.success) {
     // Verify the retracted upper tube extends below y = 0 when overlap exceeds tube budget.
     const reader = requireArchetypeFixture(

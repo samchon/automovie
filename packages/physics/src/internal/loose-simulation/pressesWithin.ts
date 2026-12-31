@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryQuaternion as Quaternion,
-  AutoMovieGeometryVector3 as Vector,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -28,18 +28,18 @@ export function pressesWithin(
   { force, point, twist }: ILine,
   near: number,
 ): boolean {
-  const square: number = Vector.dot(force, force);
+  const square: number = AutoMovieGeometryVector3.dot(force, force);
   if (square === 0 || twist * twist > near * near * square) return false;
   for (const { normal, friction } of contacts) {
-    const presses: number = Vector.dot(force, normal);
+    const presses: number = AutoMovieGeometryVector3.dot(force, normal);
     if (presses <= 0 || square > (1 +
       friction * friction) * presses * presses)
       return false;
   }
-  const turn: IAutoMovieQuaternion = Math3.rotationBetween(force, UP);
-  const { x, z }: IAutoMovieVector3 = Quaternion.rotateVector(turn, point);
-  const outline: readonly IAutoMovieVector3[] = Math3.prepareConvexHull2D()(
-    contacts.map((contact) => Quaternion.rotateVector(turn, contact.point)),
+  const turn: IAutoMovieQuaternion = AutoMovieGeometryMath.rotationBetween(force, UP);
+  const { x, z }: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(turn, point);
+  const outline: readonly IAutoMovieVector3[] = AutoMovieGeometryMath.prepareConvexHull2D()(
+    contacts.map((contact) => AutoMovieGeometryQuaternion.rotateVector(turn, contact.point)),
   );
   if (outline.length < 3) return false;
   let [least, most]: [number, number] = [Infinity, -Infinity];

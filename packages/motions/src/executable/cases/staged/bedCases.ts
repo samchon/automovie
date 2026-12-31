@@ -17,7 +17,7 @@ import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { floorWay } from "./floorWay";
 import { GIVES } from "./GIVES";
@@ -87,7 +87,7 @@ function wakes(): IStagedCase {
     ],
     balanced: [{ bodies: ["a"], from: "standing", to: null }],
     also: [
-      playRows.once("wakes", setCase.BEGIN, groggy, [2, 2.5, 2]), seen.moved("sternum", "set/begin", "set/sat", { least: limbs.leg(0.16) }, AXES.up), seen.moved(onPart("a"), "set/seatOff", "set/standing", { least: limbs.leg(0.38) }, AXES.up),
+      playRows.once("wakes", setCase.BEGIN, groggy, [2, 2.5, 2]), bodySeen.moved("sternum", "set/begin", "set/sat", { least: limbs.leg(0.16) }, AXES.up), bodySeen.moved(onPart("a"), "set/seatOff", "set/standing", { least: limbs.leg(0.38) }, AXES.up),
     ],
   });
   return {
@@ -111,7 +111,7 @@ function draws(from: IAutoMovieInstantReference, hem: Readonly<Record<AutoMovieB
     const [taken, leaves] = [onPart("blanket", site), at(`${side} draws/arrival3`)];
     return [
       ...takesMatter({ id, side, site: taken, from, reaches: 0.5, closes: 0.1, fingers, places: [[shifted(SURFACE, high), 1.2], [shifted(SURFACE, high), 0.6]], until: leaves }), propAct.home(leaves, side, 0.6),
-      seen.moved(taken, `${id}/arrival1`, `${id}/arrival2`, { least: 0.3 }),
+      bodySeen.moved(taken, `${id}/arrival1`, `${id}/arrival2`, { least: 0.3 }),
     ];
   });
 }

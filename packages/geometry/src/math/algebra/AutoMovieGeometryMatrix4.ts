@@ -4,17 +4,7 @@ import {
   type IAutoMovieMatrix4,
 } from "@automovie/interface";
 
-import {
-  compose as composeMatrix4,
-  decompose as decomposeMatrix4,
-  identity as identityMatrix4,
-  invert as invertMatrix4,
-  multiply as multiplyMatrix4,
-  normalMatrix as normalMatrix4,
-  position as positionMatrix4,
-  transformDirection as transformDirectionMatrix4,
-  transformPoint as transformPointMatrix4,
-} from "../../internal/matrix/matrix4";
+import * as matrix4 from "../../internal/matrix/matrix4";
 
 /**
  * Pure 4×4 matrix math in column-major order, element `m[col * 4 + row]`, the
@@ -31,7 +21,7 @@ import {
 export namespace AutoMovieGeometryMatrix4 {
   /** Create a column-major four-by-four identity matrix. */
   export function identity(): number[] {
-    return identityMatrix4();
+    return matrix4.identity();
   }
 
   /**
@@ -47,7 +37,7 @@ export namespace AutoMovieGeometryMatrix4 {
     r: IAutoMovieQuaternion,
     s: IAutoMovieVector3,
   ): number[] {
-    return composeMatrix4(t, r, s);
+    return matrix4.compose(t, r, s);
   }
 
   /**
@@ -57,7 +47,7 @@ export namespace AutoMovieGeometryMatrix4 {
    * matrices. Scalar products and sums retain binary64 rounding and range.
    */
   export function multiply(a: number[], b: number[]): number[] {
-    return multiplyMatrix4(a, b);
+    return matrix4.multiply(a, b);
   }
 
   /**
@@ -67,7 +57,7 @@ export namespace AutoMovieGeometryMatrix4 {
    * origin.
    */
   export function position(m: number[]): IAutoMovieVector3 {
-    return positionMatrix4(m);
+    return matrix4.position(m);
   }
 
   /**
@@ -81,7 +71,7 @@ export namespace AutoMovieGeometryMatrix4 {
     m: readonly number[],
     p: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return transformPointMatrix4(m, p);
+    return matrix4.transformPoint(m, p);
   }
 
   /**
@@ -98,7 +88,7 @@ export namespace AutoMovieGeometryMatrix4 {
     m: readonly number[],
     d: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return transformDirectionMatrix4(m, d);
+    return matrix4.transformDirection(m, d);
   }
 
   /**
@@ -108,7 +98,7 @@ export namespace AutoMovieGeometryMatrix4 {
    * binary64. Extreme products and uncertain determinants use exact minors.
    */
   export function invert(m: readonly number[]): number[] | null {
-    return invertMatrix4(m);
+    return matrix4.invert(m);
   }
 
   /**
@@ -121,7 +111,7 @@ export namespace AutoMovieGeometryMatrix4 {
    * or a normal matrix entry overflows binary64.
    */
   export function normalMatrix(m: readonly number[]): number[] | null {
-    return normalMatrix4(m);
+    return matrix4.normalMatrix(m);
   }
 
   /**
@@ -137,6 +127,6 @@ export namespace AutoMovieGeometryMatrix4 {
    * error.
    */
   export function decompose(m: number[]): IAutoMovieMatrix4.IDecomposeResult {
-    return decomposeMatrix4(m);
+    return matrix4.decompose(m);
   }
 }

@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeSkateboard } from "../../models/sport/equipment/AutoMovieArchetypeSkateboard";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { projected } from "../authored-measures/projected";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -72,30 +72,30 @@ function build(
   } = size;
   const colors = { ...SPORT_COLORS.skateboard, ...paint };
 
-  const wheelR: Measure = M.times(0.5, wheel);
-  const deckBottom: Measure = M.plus(wheelR, truck);
-  const deckTop: Measure = M.plus(deckBottom, thickness);
-  const flat: Measure = M.less(M.less(length, noseReach), tailReach);
-  const halfFlat: Measure = M.times(0.5, flat);
-  const tip: Measure = M.less(width, M.times(2, corner));
-  const inset: Measure = M.times(0.5, tip);
-  const hangerWidth: Measure = M.less(width, M.times(2, tread));
-  const halfHanger: Measure = M.times(0.5, hangerWidth);
-  const halfThick: Measure = M.times(0.5, thickness);
+  const wheelR: Measure = MEASURE.times(0.5, wheel);
+  const deckBottom: Measure = MEASURE.plus(wheelR, truck);
+  const deckTop: Measure = MEASURE.plus(deckBottom, thickness);
+  const flat: Measure = MEASURE.less(MEASURE.less(length, noseReach), tailReach);
+  const halfFlat: Measure = MEASURE.times(0.5, flat);
+  const tip: Measure = MEASURE.less(width, MEASURE.times(2, corner));
+  const inset: Measure = MEASURE.times(0.5, tip);
+  const hangerWidth: Measure = MEASURE.less(width, MEASURE.times(2, tread));
+  const halfHanger: Measure = MEASURE.times(0.5, hangerWidth);
+  const halfThick: Measure = MEASURE.times(0.5, thickness);
 
   const kickShape = (run: Measure): IStandingBodies.ISolid["shape"] => ({
     type: "extrusion",
     outer: [
-      { x: M.times(-0.5, width), y: 0 },
-      { x: M.times(0.5, width), y: 0 },
+      { x: MEASURE.times(-0.5, width), y: 0 },
+      { x: MEASURE.times(0.5, width), y: 0 },
       {
-        center: { x: inset, y: M.less(run, corner) },
+        center: { x: inset, y: MEASURE.less(run, corner) },
         radii: { x: corner, y: corner },
         from: 0,
         to: 90,
       },
       {
-        center: { x: M.times(-1, inset), y: M.less(run, corner) },
+        center: { x: MEASURE.times(-1, inset), y: MEASURE.less(run, corner) },
         radii: { x: corner, y: corner },
         from: 90,
         to: 180,
@@ -105,20 +105,20 @@ function build(
   });
 
   const kickDrawing = (run: Measure): NonNullable<IStandingBodies.ISolid["drawing"]> =>
-    Sketch.sweep<string>({
+    AutoMovieArchetypeSketch.sweep<string>({
       correspondence: "parameter",
       spine: {
         points: [
-          { x: 0, y: 0, z: M.times(-0.5, thickness) },
-          { x: 0, y: 0, z: M.times(0.5, thickness) },
+          { x: 0, y: 0, z: MEASURE.times(-0.5, thickness) },
+          { x: 0, y: 0, z: MEASURE.times(0.5, thickness) },
         ],
         normal: { x: 1, y: 0, z: 0 },
       },
       stations: ([[0, 0.25], [0.25, 0], [0.75, 0], [1, 0.25]] as const).map(([at, cut]) => {
-        const half: Measure = M.less(M.times(0.5, width), M.times(cut, thickness));
-        const round: Measure = M.less(corner, M.times(cut, thickness));
-        const inward: Measure = M.less(M.times(0.5, width), corner);
-        const rise: Measure = M.less(run, corner);
+        const half: Measure = MEASURE.less(MEASURE.times(0.5, width), MEASURE.times(cut, thickness));
+        const round: Measure = MEASURE.less(corner, MEASURE.times(cut, thickness));
+        const inward: Measure = MEASURE.less(MEASURE.times(0.5, width), corner);
+        const rise: Measure = MEASURE.less(run, corner);
         const radii = { x: round, y: round };
         return {
           at,
@@ -127,8 +127,8 @@ function build(
             points: [
               { x: half, y: 0 },
               { center: { x: inward, y: rise }, radii, from: 0, to: 90 },
-              { center: { x: M.times(-1, inward), y: rise }, radii, from: 90, to: 180 },
-              { x: M.times(-1, half), y: 0 },
+              { center: { x: MEASURE.times(-1, inward), y: rise }, radii, from: 90, to: 180 },
+              { x: MEASURE.times(-1, half), y: 0 },
             ],
           },
         };
@@ -136,8 +136,8 @@ function build(
     });
 
   // Nose kick: hinged at z = -halfFlat, y = deckBottom, tilted up by kick toward -Z.
-  const noseAngle: Measure = M.less(kick, 90);
-  const tailAngle: Measure = M.less(90, kick);
+  const noseAngle: Measure = MEASURE.less(kick, 90);
+  const tailAngle: Measure = MEASURE.less(90, kick);
   const end = { type: "span", length: tip, radius: halfThick } as const;
 
   const bodies: Record<string, IStandingBodies.IBody> = {
@@ -148,7 +148,7 @@ function build(
           color: colors.deck,
           weight: { type: "allocated" },
           shape: { type: "box", width, height: thickness, depth: flat },
-          at: [0, M.plus(deckBottom, halfThick), 0],
+          at: [0, MEASURE.plus(deckBottom, halfThick), 0],
           drawing: dressOf(SPORT_DRESSES.skateboard, "deck"),
         },
         noseKick: {
@@ -156,8 +156,8 @@ function build(
           color: colors.deck,
           weight: { type: "allocated" },
           shape: kickShape(nose),
-          origin: [0, 0, M.times(-0.5, thickness)],
-          at: [0, deckBottom, M.times(-1, halfFlat)],
+          origin: [0, 0, MEASURE.times(-0.5, thickness)],
+          at: [0, deckBottom, MEASURE.times(-1, halfFlat)],
           turn: turnedFrame("x", noseAngle),
           drawing: kickDrawing(nose),
           sites: {
@@ -169,17 +169,17 @@ function build(
           color: colors.deck,
           weight: { type: "allocated" },
           shape: kickShape(tail),
-          origin: [0, 0, M.times(0.5, thickness)],
+          origin: [0, 0, MEASURE.times(0.5, thickness)],
           at: [0, deckBottom, halfFlat],
           turn: turnedFrame("x", tailAngle),
           drawing: kickDrawing(tail),
           sites: {
-            tail: { at: [0, tail, M.times(-1, halfThick)], turn: PART_FRAMES.Y_TO_NEG_Z, surface: end },
+            tail: { at: [0, tail, MEASURE.times(-1, halfThick)], turn: PART_FRAMES.Y_TO_NEG_Z, surface: end },
             tailFace: { at: [0, tail, halfThick], turn: PART_FRAMES.Y_TO_NEG_Z, surface: end },
             tailStance: {
-              at: [0, M.less(tail, pop), M.times(-1, halfThick)],
+              at: [0, MEASURE.less(tail, pop), MEASURE.times(-1, halfThick)],
               turn: PART_FRAMES.Y_TO_NEG_Z,
-              surface: { type: "rectangle", width: tip, depth: M.times(2, pop) },
+              surface: { type: "rectangle", width: tip, depth: MEASURE.times(2, pop) },
             },
           },
         },
@@ -190,11 +190,11 @@ function build(
           surface: { type: "rectangle", width, depth: flat },
         },
         frontStance: {
-          at: [0, deckTop, M.times(-0.5, wheelbase)],
+          at: [0, deckTop, MEASURE.times(-0.5, wheelbase)],
           surface: { type: "rectangle", width, depth: baseplate },
         },
         rearStance: {
-          at: [0, deckTop, M.times(0.5, wheelbase)],
+          at: [0, deckTop, MEASURE.times(0.5, wheelbase)],
           surface: { type: "rectangle", width, depth: baseplate },
         },
       },
@@ -202,11 +202,11 @@ function build(
   };
 
   const joints: Record<string, IStandingBodies.IJoint> = {};
-  const negLean: Measure = M.times(-1, lean);
+  const negLean: Measure = MEASURE.times(-1, lean);
 
   for (const { end, restPrefix, z, pivotX } of [
-    { end: "front", restPrefix: "front", z: M.times(-0.5, wheelbase), pivotX: M.less(pivot, 90) },
-    { end: "back", restPrefix: "rear", z: M.times(0.5, wheelbase), pivotX: M.less(90, pivot) },
+    { end: "front", restPrefix: "front", z: MEASURE.times(-0.5, wheelbase), pivotX: MEASURE.less(pivot, 90) },
+    { end: "back", restPrefix: "rear", z: MEASURE.times(0.5, wheelbase), pivotX: MEASURE.less(90, pivot) },
   ] as const) {
     const truckName: string = `truck_${end}`;
     bodies[truckName] = {
@@ -216,17 +216,17 @@ function build(
           color: colors.trucks,
           weight: { type: "allocated" },
           shape: { type: "box", width: hangerWidth, height: truck, depth: baseplate },
-          at: [0, M.plus(wheelR, M.times(0.5, truck)), z],
+          at: [0, MEASURE.plus(wheelR, MEASURE.times(0.5, truck)), z],
           drawing: dressOf(SPORT_DRESSES.skateboard, `truck-${end}`),
         },
       },
       sites: {
         [`${restPrefix}LeftWheelRest`]: {
-          at: [M.times(-1, M.plus(halfHanger, M.times(0.5, tread))), 0, z],
+          at: [MEASURE.times(-1, MEASURE.plus(halfHanger, MEASURE.times(0.5, tread))), 0, z],
           surface: { type: "span", length: tread, radius: wheelR },
         },
         [`${restPrefix}RightWheelRest`]: {
-          at: [M.plus(halfHanger, M.times(0.5, tread)), 0, z],
+          at: [MEASURE.plus(halfHanger, MEASURE.times(0.5, tread)), 0, z],
           surface: { type: "span", length: tread, radius: wheelR },
         },
       },
@@ -235,7 +235,7 @@ function build(
       type: "hinge",
       parent: "deck",
       child: truckName,
-      at: [0, M.plus(wheelR, M.times(0.5, truck)), z],
+      at: [0, MEASURE.plus(wheelR, MEASURE.times(0.5, truck)), z],
       turn: turnedFrame("x", pivotX),
       range: [negLean, lean],
     };
@@ -245,7 +245,7 @@ function build(
       { side: "right", dir: 1 },
     ] as const) {
       const wheelName: string = `wheel_${end}_${side}`;
-      const wx: Measure = M.times(dir, M.plus(halfHanger, M.times(0.5, tread)));
+      const wx: Measure = MEASURE.times(dir, MEASURE.plus(halfHanger, MEASURE.times(0.5, tread)));
       bodies[wheelName] = {
         solids: {
           tyre: {
@@ -255,8 +255,8 @@ function build(
             shape: {
               type: "tube",
               stations: [
-                { y: M.times(-0.5, tread), outer: wheelR },
-                { y: M.times(0.5, tread), outer: wheelR },
+                { y: MEASURE.times(-0.5, tread), outer: wheelR },
+                { y: MEASURE.times(0.5, tread), outer: wheelR },
               ],
             },
             at: [wx, wheelR, z],

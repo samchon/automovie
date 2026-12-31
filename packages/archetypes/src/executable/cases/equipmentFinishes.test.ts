@@ -3,38 +3,38 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeAccessoryWearable as AccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
-import { AutoMovieArchetypeCord as Cord } from "../../models/props/equipment/AutoMovieArchetypeCord";
-import { AutoMovieArchetypeCyclingHelmet as CyclingHelmet } from "../../models/props/equipment/AutoMovieArchetypeCyclingHelmet";
-import { AutoMovieArchetypeDiveMask as DiveMask } from "../../models/props/equipment/AutoMovieArchetypeDiveMask";
-import { AutoMovieArchetypeDressGlove as DressGlove } from "../../models/props/equipment/AutoMovieArchetypeDressGlove";
-import { AutoMovieArchetypeFingerRing as FingerRing } from "../../models/props/equipment/AutoMovieArchetypeFingerRing";
-import { AutoMovieArchetypeFireTorch as FireTorch } from "../../models/props/equipment/AutoMovieArchetypeFireTorch";
-import { AutoMovieArchetypeHairClip as HairClip } from "../../models/props/equipment/AutoMovieArchetypeHairClip";
-import { AutoMovieArchetypeHairTie as HairTie } from "../../models/props/equipment/AutoMovieArchetypeHairTie";
-import { AutoMovieArchetypeHandFan as HandFan } from "../../models/props/equipment/AutoMovieArchetypeHandFan";
-import { AutoMovieArchetypeHandcuffs as Handcuffs } from "../../models/props/equipment/AutoMovieArchetypeHandcuffs";
-import { AutoMovieArchetypeHat as Hat } from "../../models/props/equipment/AutoMovieArchetypeHat";
-import { AutoMovieArchetypeJewelrySmall as JewelrySmall } from "../../models/props/equipment/AutoMovieArchetypeJewelrySmall";
-import { AutoMovieArchetypeKeyRing as KeyRing } from "../../models/props/equipment/AutoMovieArchetypeKeyRing";
-import { AutoMovieArchetypeLaceUpShoe as LaceUpShoe } from "../../models/props/equipment/AutoMovieArchetypeLaceUpShoe";
-import { AutoMovieArchetypeLantern as Lantern } from "../../models/props/equipment/AutoMovieArchetypeLantern";
-import { AutoMovieArchetypeMedal as Medal } from "../../models/props/equipment/AutoMovieArchetypeMedal";
-import { AutoMovieArchetypeNecktie as Necktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
-import { AutoMovieArchetypeScarf as Scarf } from "../../models/props/equipment/AutoMovieArchetypeScarf";
-import { AutoMovieArchetypeSelfieStick as SelfieStick } from "../../models/props/equipment/AutoMovieArchetypeSelfieStick";
-import { AutoMovieArchetypeSledgehammer as Sledgehammer } from "../../models/props/equipment/AutoMovieArchetypeSledgehammer";
-import { AutoMovieArchetypeSpectacles as Spectacles } from "../../models/props/equipment/AutoMovieArchetypeSpectacles";
-import { AutoMovieArchetypeStageBladeProp as StageBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStageBladeProp";
-import { AutoMovieArchetypeStageFittedCarrier as StageFittedCarrier } from "../../models/props/equipment/AutoMovieArchetypeStageFittedCarrier";
-import { AutoMovieArchetypeStageFootwear as StageFootwear } from "../../models/props/equipment/AutoMovieArchetypeStageFootwear";
-import { AutoMovieArchetypeStageJacket as StageJacket } from "../../models/props/equipment/AutoMovieArchetypeStageJacket";
-import { AutoMovieArchetypeStagePrimingWire as StagePrimingWire } from "../../models/props/equipment/AutoMovieArchetypeStagePrimingWire";
-import { AutoMovieArchetypeStageWorm as StageWorm } from "../../models/props/equipment/AutoMovieArchetypeStageWorm";
-import { AutoMovieArchetypeSwimFin as SwimFin } from "../../models/props/equipment/AutoMovieArchetypeSwimFin";
-import { AutoMovieArchetypeTabletopSocialProps as TabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
-import { AutoMovieArchetypeTorch as Torch } from "../../models/props/equipment/AutoMovieArchetypeTorch";
-import { AutoMovieArchetypeWallet as Wallet } from "../../models/props/equipment/AutoMovieArchetypeWallet";
+import { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
+import { AutoMovieArchetypeCord } from "../../models/props/equipment/AutoMovieArchetypeCord";
+import { AutoMovieArchetypeCyclingHelmet } from "../../models/props/equipment/AutoMovieArchetypeCyclingHelmet";
+import { AutoMovieArchetypeDiveMask } from "../../models/props/equipment/AutoMovieArchetypeDiveMask";
+import { AutoMovieArchetypeDressGlove } from "../../models/props/equipment/AutoMovieArchetypeDressGlove";
+import { AutoMovieArchetypeFingerRing } from "../../models/props/equipment/AutoMovieArchetypeFingerRing";
+import { AutoMovieArchetypeFireTorch } from "../../models/props/equipment/AutoMovieArchetypeFireTorch";
+import { AutoMovieArchetypeHairClip } from "../../models/props/equipment/AutoMovieArchetypeHairClip";
+import { AutoMovieArchetypeHairTie } from "../../models/props/equipment/AutoMovieArchetypeHairTie";
+import { AutoMovieArchetypeHandFan } from "../../models/props/equipment/AutoMovieArchetypeHandFan";
+import { AutoMovieArchetypeHandcuffs } from "../../models/props/equipment/AutoMovieArchetypeHandcuffs";
+import { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
+import { AutoMovieArchetypeJewelrySmall } from "../../models/props/equipment/AutoMovieArchetypeJewelrySmall";
+import { AutoMovieArchetypeKeyRing } from "../../models/props/equipment/AutoMovieArchetypeKeyRing";
+import { AutoMovieArchetypeLaceUpShoe } from "../../models/props/equipment/AutoMovieArchetypeLaceUpShoe";
+import { AutoMovieArchetypeLantern } from "../../models/props/equipment/AutoMovieArchetypeLantern";
+import { AutoMovieArchetypeMedal } from "../../models/props/equipment/AutoMovieArchetypeMedal";
+import { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
+import { AutoMovieArchetypeScarf } from "../../models/props/equipment/AutoMovieArchetypeScarf";
+import { AutoMovieArchetypeSelfieStick } from "../../models/props/equipment/AutoMovieArchetypeSelfieStick";
+import { AutoMovieArchetypeSledgehammer } from "../../models/props/equipment/AutoMovieArchetypeSledgehammer";
+import { AutoMovieArchetypeSpectacles } from "../../models/props/equipment/AutoMovieArchetypeSpectacles";
+import { AutoMovieArchetypeStageBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStageBladeProp";
+import { AutoMovieArchetypeStageFittedCarrier } from "../../models/props/equipment/AutoMovieArchetypeStageFittedCarrier";
+import { AutoMovieArchetypeStageFootwear } from "../../models/props/equipment/AutoMovieArchetypeStageFootwear";
+import { AutoMovieArchetypeStageJacket } from "../../models/props/equipment/AutoMovieArchetypeStageJacket";
+import { AutoMovieArchetypeStagePrimingWire } from "../../models/props/equipment/AutoMovieArchetypeStagePrimingWire";
+import { AutoMovieArchetypeStageWorm } from "../../models/props/equipment/AutoMovieArchetypeStageWorm";
+import { AutoMovieArchetypeSwimFin } from "../../models/props/equipment/AutoMovieArchetypeSwimFin";
+import { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import { AutoMovieArchetypeTorch } from "../../models/props/equipment/AutoMovieArchetypeTorch";
+import { AutoMovieArchetypeWallet } from "../../models/props/equipment/AutoMovieArchetypeWallet";
 import { JACKET_INPUTS } from "./internal/JACKET_INPUTS";
 import { LIGHT_INPUTS } from "./internal/LIGHT_INPUTS";
 import { OWN_LONG_TOOL_INPUTS } from "./internal/OWN_LONG_TOOL_INPUTS";
@@ -51,105 +51,105 @@ const cases: readonly [
   piece: string,
   make: (color: string) => IAutoMovieModelDeclaration<string, string>,
 ][] = [
-  ["AccessoryWearable", "strap", (color) => AccessoryWearable.create({
-    ...AccessoryWearable.REFERENCE, colors: { leather: color },
+  ["AccessoryWearable", "strap", (color) => AutoMovieArchetypeAccessoryWearable.create({
+    ...AutoMovieArchetypeAccessoryWearable.REFERENCE, colors: { leather: color },
   })],
-  ["Cord", "line", (color) => Cord.create({
+  ["Cord", "line", (color) => AutoMovieArchetypeCord.create({
     ...TEXTILE_INPUTS.cord.rope, color,
   })],
-  ["CyclingHelmet", "shell", (color) => CyclingHelmet.create({
+  ["CyclingHelmet", "shell", (color) => AutoMovieArchetypeCyclingHelmet.create({
     ...WEARABLE_INPUTS.helmet, colors: { shell: color },
   }, 1)],
-  ["DiveMask", "lens", (color) => DiveMask.create({
+  ["DiveMask", "lens", (color) => AutoMovieArchetypeDiveMask.create({
     ...WEARABLE_INPUTS.diveMask, colors: { lens: color },
   })],
-  ["DressGlove", "palm", (color) => DressGlove.create({
-    kind: "leather", side: "left", ...DressGlove.REFERENCE.leather, color,
+  ["DressGlove", "palm", (color) => AutoMovieArchetypeDressGlove.create({
+    kind: "leather", side: "left", ...AutoMovieArchetypeDressGlove.REFERENCE.leather, color,
   })],
-  ["FingerRing", "band", (color) => FingerRing.create({
-    ...FingerRing.REFERENCE, circumference: 0.058, colors: { band: color },
+  ["FingerRing", "band", (color) => AutoMovieArchetypeFingerRing.create({
+    ...AutoMovieArchetypeFingerRing.REFERENCE, circumference: 0.058, colors: { band: color },
   })],
-  ["FireTorch", "shaft", (color) => FireTorch.create({
+  ["FireTorch", "shaft", (color) => AutoMovieArchetypeFireTorch.create({
     ...LIGHT_INPUTS.fireTorch, colors: { shaft: color },
   })],
-  ["HairClip", "barrel", (color) => HairClip.create({
-    kind: "clawClip", ...HairClip.REFERENCE.clawClip, colors: { barrel: color },
+  ["HairClip", "barrel", (color) => AutoMovieArchetypeHairClip.create({
+    kind: "clawClip", ...AutoMovieArchetypeHairClip.REFERENCE.clawClip, colors: { barrel: color },
   })],
-  ["HairTie", "bendLeft", (color) => HairTie.create({
-    kind: "elasticBand", ...HairTie.REFERENCE.elasticBand, color,
+  ["HairTie", "bendLeft", (color) => AutoMovieArchetypeHairTie.create({
+    kind: "elasticBand", ...AutoMovieArchetypeHairTie.REFERENCE.elasticBand, color,
   })],
-  ["HandFan", "rib0", (color) => HandFan.create({
-    kind: "folding", ...HandFan.REFERENCE.folding, colors: { guard: color },
+  ["HandFan", "rib0", (color) => AutoMovieArchetypeHandFan.create({
+    kind: "folding", ...AutoMovieArchetypeHandFan.REFERENCE.folding, colors: { guard: color },
   })],
-  ["Handcuffs", "wornBox", (color) => Handcuffs.create({
+  ["Handcuffs", "wornBox", (color) => AutoMovieArchetypeHandcuffs.create({
     ...WRIST_INPUTS["700C"], colors: { boxes: color },
   }, 1)],
-  ["Hat", "brim", (color) => Hat.create({
+  ["Hat", "brim", (color) => AutoMovieArchetypeHat.create({
     ...WEARABLE_INPUTS.hat, colors: { hat: color },
   }, 1)],
-  ["JewelrySmall", "stone", (color) => JewelrySmall.create({
-    kind: "earring", side: "left", ...JewelrySmall.REFERENCE.earring, colors: { stone: color },
+  ["JewelrySmall", "stone", (color) => AutoMovieArchetypeJewelrySmall.create({
+    kind: "earring", side: "left", ...AutoMovieArchetypeJewelrySmall.REFERENCE.earring, colors: { stone: color },
   })],
-  ["KeyRing", "key0Bow", (color) => KeyRing.create({
-    ...KeyRing.REFERENCE, keyCount: 3, colors: { bow: color },
+  ["KeyRing", "key0Bow", (color) => AutoMovieArchetypeKeyRing.create({
+    ...AutoMovieArchetypeKeyRing.REFERENCE, keyCount: 3, colors: { bow: color },
   })],
-  ["LaceUpShoe", "sole", (color) => LaceUpShoe.create({
+  ["LaceUpShoe", "sole", (color) => AutoMovieArchetypeLaceUpShoe.create({
     ...WEARABLE_INPUTS.laceUpShoe, colors: { sole: color },
   })],
-  ["Lantern", "globe", (color) => Lantern.create({
+  ["Lantern", "globe", (color) => AutoMovieArchetypeLantern.create({
     ...LIGHT_INPUTS.lantern, colors: { glass: color },
   })],
-  ["Medal", "disc", (color) => Medal.create({
+  ["Medal", "disc", (color) => AutoMovieArchetypeMedal.create({
     diameter: 0.05, ribbon: 0.38, mass: 0.09, ribbonWidth: 0.022,
     ribbonThickness: 0.0008, slack: 0.004, thickness: 0.003, holdHeight: 0.05, colors: { disc: color },
   })],
-  ["Necktie", "wideBlade", (color) => Necktie.create({
-    kind: "necktie", ...Necktie.REFERENCE.necktie, colors: { blade: color },
+  ["Necktie", "wideBlade", (color) => AutoMovieArchetypeNecktie.create({
+    kind: "necktie", ...AutoMovieArchetypeNecktie.REFERENCE.necktie, colors: { blade: color },
   }, 1)],
-  ["Scarf", "panel", (color) => Scarf.create({
-    ...Scarf.REFERENCE.flat, color,
+  ["Scarf", "panel", (color) => AutoMovieArchetypeScarf.create({
+    ...AutoMovieArchetypeScarf.REFERENCE.flat, color,
   })],
-  ["SelfieStick", "gripBody", (color) => SelfieStick.create({
-    ...SelfieStick.REFERENCE, colors: { grip: color },
+  ["SelfieStick", "gripBody", (color) => AutoMovieArchetypeSelfieStick.create({
+    ...AutoMovieArchetypeSelfieStick.REFERENCE, colors: { grip: color },
   })],
-  ["Sledgehammer", "head", (color) => Sledgehammer.create({
+  ["Sledgehammer", "head", (color) => AutoMovieArchetypeSledgehammer.create({
     kind: "sledgehammer", length: 0.9, head: 0.19, headMass: 3.5, mass: 4.5, colors: { head: color },
   })],
-  ["Spectacles", "bridge", (color) => Spectacles.create({
-    ...Spectacles.REFERENCE, colors: { frame: color },
+  ["Spectacles", "bridge", (color) => AutoMovieArchetypeSpectacles.create({
+    ...AutoMovieArchetypeSpectacles.REFERENCE, colors: { frame: color },
   })],
-  ["StageBladeProp", "grip", (color) => StageBladeProp.create({
+  ["StageBladeProp", "grip", (color) => AutoMovieArchetypeStageBladeProp.create({
     kind: "sabre", length: 1, mass: 0.3, gripLength: 0.15, gripDiameter: 0.03,
     bladeWidth: 0.04, bladeThickness: 0.02, shoulder: 0.8, shoulderWidth: 0.03,
     tipDiameter: 0.02, guardWidth: 0.12, guardThickness: 0.01, guardDepth: 0.04,
     edgeStart: 0.3, bowReach: 0.055, colors: { grip: color },
   })],
-  ["StageFittedCarrier", "base", (color) => StageFittedCarrier.create({
+  ["StageFittedCarrier", "base", (color) => AutoMovieArchetypeStageFittedCarrier.create({
     display: 1.2, mass: 0.3, colors: { base: color },
   })],
-  ["StageFootwear", "pull", (color) => StageFootwear.create({
+  ["StageFootwear", "pull", (color) => AutoMovieArchetypeStageFootwear.create({
     kind: "shoe", ...WEARABLE_INPUTS.stageFootwear, colors: { pull: color },
   })],
-  ["StageJacket", "back", (color) => StageJacket.create({
+  ["StageJacket", "back", (color) => AutoMovieArchetypeStageJacket.create({
     ...JACKET_INPUTS, colors: { cloth: color },
   })],
-  ["StagePrimingWire", "ring", (color) => StagePrimingWire.create({
+  ["StagePrimingWire", "ring", (color) => AutoMovieArchetypeStagePrimingWire.create({
     ...TOOL_INPUTS.primingWire, colors: { wire: color },
   }, 1)],
-  ["StageWorm", "staff", (color) => StageWorm.create({
+  ["StageWorm", "staff", (color) => AutoMovieArchetypeStageWorm.create({
     ...OWN_LONG_TOOL_INPUTS.worm, colors: { staff: color },
   })],
-  ["SwimFin", "blade", (color) => SwimFin.create({
+  ["SwimFin", "blade", (color) => AutoMovieArchetypeSwimFin.create({
     ...WEARABLE_INPUTS.swimFin, colors: { blade: color },
   })],
-  ["TabletopSocialProps", "back0", (color) => TabletopSocialProps.create({
-    kind: "singleCard", ...TabletopSocialProps.REFERENCE.singleCard, colors: { back: color },
+  ["TabletopSocialProps", "back0", (color) => AutoMovieArchetypeTabletopSocialProps.create({
+    kind: "singleCard", ...AutoMovieArchetypeTabletopSocialProps.REFERENCE.singleCard, colors: { back: color },
   })],
-  ["Torch", "button", (color) => Torch.create({
+  ["Torch", "button", (color) => AutoMovieArchetypeTorch.create({
     ...TORCH_INPUTS, model: "twoCellD", colors: { button: color },
   })],
-  ["Wallet", "spineHide", (color) => Wallet.create({
-    ...Wallet.REFERENCE, colors: { spine: color },
+  ["Wallet", "spineHide", (color) => AutoMovieArchetypeWallet.create({
+    ...AutoMovieArchetypeWallet.REFERENCE, colors: { spine: color },
   })],
 ];
 

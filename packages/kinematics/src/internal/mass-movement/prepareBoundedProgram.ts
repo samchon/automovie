@@ -1,5 +1,5 @@
-import { AutoMovieGeometrySparseQuadratic as Quadratic } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometrySparseQuadratic } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { IBoundedSystem } from "./IBoundedSystem";
@@ -16,7 +16,7 @@ import { writeBoundedSystem } from "./writeBoundedSystem";
  */
 export function prepareBoundedProgram(diag01: number): (
   question: Question,
-  about: Vector,
+  about: IAutoMovieVector3,
   length: number,
   farthest: number | null,
 ) => IProgram | null {
@@ -57,11 +57,11 @@ export function prepareBoundedProgram(diag01: number): (
       system.entryVals,
       system.entryCount,
     );
-    const hessian: Quadratic.IMatrix = buildDiagonalHessian(
+    const hessian: AutoMovieGeometrySparseQuadratic.IMatrix = buildDiagonalHessian(
       system.columns,
       diag01,
     );
-    const prepared: Quadratic.IPrepared = Quadratic.prepare({
+    const prepared: AutoMovieGeometrySparseQuadratic.IPrepared = AutoMovieGeometrySparseQuadratic.prepare({
       hessian,
       constraints: matrix,
     });
@@ -79,9 +79,9 @@ type Question = Pick<IBearingQuestion, "contacts" | "force" | "twist">;
 
 interface IPattern {
   readonly slots: Int32Array;
-  readonly matrix: Quadratic.IMatrix;
-  readonly hessian: Quadratic.IMatrix;
-  readonly prepared: Quadratic.IPrepared;
+  readonly matrix: AutoMovieGeometrySparseQuadratic.IMatrix;
+  readonly hessian: AutoMovieGeometrySparseQuadratic.IMatrix;
+  readonly prepared: AutoMovieGeometrySparseQuadratic.IPrepared;
 }
 
 interface IProgram extends IPattern {
@@ -120,7 +120,7 @@ function topology({ contacts }: Question, farthest: number | null): string {
 function buildDiagonalHessian(
   count: number,
   diag01: number,
-): Quadratic.IMatrix {
+): AutoMovieGeometrySparseQuadratic.IMatrix {
   const start: number[] = new Array<number>(count + 1);
   const index: number[] = new Array<number>(count);
   const value: number[] = new Array<number>(count);

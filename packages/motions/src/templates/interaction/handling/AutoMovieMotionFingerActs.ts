@@ -10,6 +10,7 @@ import { after } from "../../../internal/statement/after";
 import { brought } from "../../../internal/statement/brought";
 import { labelled } from "../../../internal/statement/labelled";
 import { returned } from "../../../internal/statement/returned";
+import { sharedMoment } from "../../../internal/statement/sharedMoment";
 import { standing } from "../../../internal/statement/standing";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
@@ -52,7 +53,8 @@ export namespace AutoMovieMotionFingerActs {
     const { location } = props;
     return act(props, ({ voices, stance, places, returns }) => {
       const back = returned(location, at("typed"), returns, own);
-      return { moments: [after("typed", at("way/taps/end"), 0), back.end], way: [
+      // The whole act bears the body, so its support outlasts the taps and a cut.
+      return { moments: [after("typed", at("way/taps/end"), 0), back.end], lasting: borne(stance, at("end")), way: [
         // The supporting frames arrive before any voice touches, in either voice order.
         ...(places.length === 0 ? [] : [{
           type: "instant" as const,
@@ -68,7 +70,7 @@ export namespace AutoMovieMotionFingerActs {
           from: at("begin"),
           voices,
           supports: [],
-          stance,
+          stance: standing(stance),
         }),
         ...places.map((
           place: AutoMovieMotionReach.IThrough.IPlace,
@@ -173,22 +175,26 @@ export namespace AutoMovieMotionFingerActs {
    * @returns The act with the moments `begin` and `end`, and `counted0` and so on for each
    *   piece.
    */
-  export function countMoney(props: ICountMoney): IAutoMovieStagingGroup {
+  export function countMoney({ until, ...props }: ICountMoney): IAutoMovieStagingGroup {
     const { location } = props;
+    // Each piece owns its interruptible motion and the supports that outlast it.
+    const cut = until === undefined ? {} : { until: sharedMoment("@FingerActs/cut", until) };
     return act(props, ({ pieces }) => ({
       moments: [
-        ...pieces.map((_: ICountMoney.IPiece, index: number): StatementDraft => after(`counted${index}`, at(`way/piece${index}/leaves`), 0)),
-        after("end", at(`way/piece${pieces.length - 1}/end`), 0),
+        ...pieces.map((_: ICountMoney.IPiece, index: number): StatementDraft => after(`counted${index}`, at(`piece${index}/leaves`), 0)),
+        after("end", at(`piece${pieces.length - 1}/end`), 0),
       ],
-      way: pieces.map(
+      lasting: pieces.map(
         (piece: ICountMoney.IPiece, index: number): StatementDraft =>
           AutoMovieMotionHandling.putDown({
             ...piece,
+            ...cut,
             id: `piece${index}`,
             location,
             from: index === 0 ? at("begin") : at(`piece${index - 1}/end`),
           }),
       ),
+      way: [],
     }));
   }
 

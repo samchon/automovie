@@ -35,8 +35,9 @@ export function gripEnd(
   states: Float64Array,
   second: number,
   known?: ILooseEndReading,
+  side: "left" | "right" = "left",
 ): { readonly grips: readonly ILooseGrip[]; readonly root: ILooseSwing | null } {
-  const { points, weights, rigid, own: at, site, made } = spotEnd(end, second);
+  const { points, weights, rigid, own: at, site, made } = spotEnd(end, second, side);
   function armFrom(
     centre: ArrayLike<number>,
   ): readonly [number, number, number] {
@@ -50,6 +51,7 @@ export function gripEnd(
       places,
       states,
       second,
+      side,
     );
     const { inner, shares, seats, passTo }: ILooseEndParts = parts!;
     /** From the end to the place, which goes with it. */
@@ -62,7 +64,7 @@ export function gripEnd(
         const spot: readonly number[] = seats[member].map(
           (value, axis) => value + ahead[axis],
         );
-        return gripEnd(one, system, end, sign * shares[member], spot, places, states, second, inner[member]).grips.map(
+        return gripEnd(one, system, end, sign * shares[member], spot, places, states, second, inner[member], side).grips.map(
           (grip) => ({ ...grip, passes: [pass, ...(grip.passes ?? [])] }),
         );
       }),
@@ -91,6 +93,8 @@ export function gripEnd(
     places,
     states,
     second,
+    "all",
+    side,
   );
   function swing(turn: readonly number[]): ILooseSwing {
     return { turn: turn.map((value) => sign * value), arm };

@@ -17,7 +17,7 @@ import { projectShot } from "./projectShot";
 export function readShot(
   request: Pick<IAutoMovieCompilerRequest, "run">,
   input: string | IAutoMovieFilmShotKey | IAutoMovieShot | IAutoMovieCompilerSelection<"shot">,
-  mode: "full" | "clock" = "full",
+  mode: "full" | "clock" | "events" = "full",
   cache?: IBindCache,
 ): IFilmResult<IBinding.IProjected, IBinding.IProjected | null> {
   const selection: IAutoMovieCompilerSelection<"shot"> = typeof input === "string"

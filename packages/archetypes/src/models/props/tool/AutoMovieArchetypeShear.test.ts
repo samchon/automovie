@@ -9,7 +9,7 @@ import { turnParent } from "../../../internal/test/part-changes/turnParent";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { assertRoundMass } from "../../../internal/test/parts/assertRoundMass";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeShear as Shear } from "./AutoMovieArchetypeShear";
+import { AutoMovieArchetypeShear } from "./AutoMovieArchetypeShear";
 
 const SIZE = {
   bladeLength: 0.09,
@@ -30,7 +30,7 @@ test("keeps the fixed blade and both finger openings", () => {
     ["right", 1],
     ["left", -1],
   ] as const) {
-    const shears = Shear.create({ ...SIZE, handedness, kg: 0.09 });
+    const shears = AutoMovieArchetypeShear.create({ ...SIZE, handedness, kg: 0.09 });
     assertObjectPart(shears, {
       kg: 0.09,
       size: [4 * RING, 0.0075, 0.09 + BEHIND + RING],
@@ -64,7 +64,7 @@ test("keeps the fixed blade and both finger openings", () => {
 
 test("leaves a ring open for its finger", () =>
   readObjects(
-    { ring: Shear.ringHandle({ ringBore: 0.022, rimWidth: 0.005, rimHeight: 0.006 }) },
+    { ring: AutoMovieArchetypeShear.ringHandle({ ringBore: 0.022, rimWidth: 0.005, rimHeight: 0.006 }) },
     ({ site, weigh, extent }) => {
       assertRoundMass(
         weigh("ring").mass,
@@ -88,20 +88,20 @@ test("takes the blade and the ring that it publishes in place of its own", () =>
     shankLength: SIZE.shankLength,
     handleOffset: RING,
   } as const;
-  const ring = Shear.ringHandle({ ringBore: SIZE.ringBore, rimWidth: SIZE.rimWidth });
+  const ring = AutoMovieArchetypeShear.ringHandle({ ringBore: SIZE.ringBore, rimWidth: SIZE.rimWidth });
   readObjects(
     {
-      own: Shear.create(SIZE),
-      mounted: Shear.create({
+      own: AutoMovieArchetypeShear.create(SIZE),
+      mounted: AutoMovieArchetypeShear.create({
         ...SIZE,
-        lowerBlade: Shear.blade({ ...blade, pivotSide: "top" }),
-        upperBlade: Shear.blade({ ...blade, pivotSide: "bottom" }),
+        lowerBlade: AutoMovieArchetypeShear.blade({ ...blade, pivotSide: "top" }),
+        upperBlade: AutoMovieArchetypeShear.blade({ ...blade, pivotSide: "bottom" }),
         fingerHandle: ring,
         thumbHandle: ring,
       }),
-      heavier: Shear.create({
+      heavier: AutoMovieArchetypeShear.create({
         ...SIZE,
-        thumbHandle: Shear.ringHandle({ ringBore: 0.026, rimWidth: 0.007, kg: 0.045 }),
+        thumbHandle: AutoMovieArchetypeShear.ringHandle({ ringBore: 0.026, rimWidth: 0.007, kg: 0.045 }),
         fingerHandle: ring,
       }),
     },
@@ -144,10 +144,10 @@ test("fits left-handed blades and wider handles to the stated lap and screw", ()
   } as const;
   readObjects(
     {
-      shears: Shear.create(sizes),
-      wide: Shear.create({ ...sizes, screw: 0.008 }),
-      steel: Shear.create({ ...sizes, handleMatter: "steel" }),
-      blade: Shear.blade({ ...sizes, matter: "aluminium", pivotSide: "top", kg: 0.03 }),
+      shears: AutoMovieArchetypeShear.create(sizes),
+      wide: AutoMovieArchetypeShear.create({ ...sizes, screw: 0.008 }),
+      steel: AutoMovieArchetypeShear.create({ ...sizes, handleMatter: "steel" }),
+      blade: AutoMovieArchetypeShear.blade({ ...sizes, matter: "aluminium", pivotSide: "top", kg: 0.03 }),
     },
     ({ site, port, weigh, extent }) => {
       for (const id of ["shears", "blade"])
@@ -167,7 +167,7 @@ test("fits left-handed blades and wider handles to the stated lap and screw", ()
 
 test("turns a finger freely inside a rubber-lined plastic ring", () => {
   const holds = { turnY: { type: "open" } } as const;
-  const part = Shear.ringHandle({
+  const part = AutoMovieArchetypeShear.ringHandle({
     ringBore: 0.022,
     rimWidth: 0.005,
     matter: "plastic",
@@ -203,11 +203,11 @@ test("keeps both replacement blades and lined rings through each hand's opening 
       screw: 0.004,
       rimHeight: 0.008,
     } as const;
-    const lower = Shear.blade({ ...sizes, pivotSide: "top", matter: "aluminium" });
-    const upper = Shear.blade({ ...sizes, pivotSide: "bottom", matter: "aluminium", kg: 0.03 });
+    const lower = AutoMovieArchetypeShear.blade({ ...sizes, pivotSide: "top", matter: "aluminium" });
+    const upper = AutoMovieArchetypeShear.blade({ ...sizes, pivotSide: "bottom", matter: "aluminium", kg: 0.03 });
     const holds = { turnY: { type: "open" } } as const;
-    const ring = Shear.ringHandle({ ...sizes, matter: "plastic", gripMatter: "rubber", holds });
-    const mounted = Shear.create({
+    const ring = AutoMovieArchetypeShear.ringHandle({ ...sizes, matter: "plastic", gripMatter: "rubber", holds });
+    const mounted = AutoMovieArchetypeShear.create({
       ...sizes,
       lowerBlade: lower,
       upperBlade: upper,
@@ -216,7 +216,7 @@ test("keeps both replacement blades and lined rings through each hand's opening 
     });
     const raised = turnParent(mounted, { xyz: [1, 2, 3], xyzw: [0.5, 0.5, 0.5, 0.5] });
     readObjects(
-      { lower, upper, ring, own: Shear.create(sizes), mounted, raised },
+      { lower, upper, ring, own: AutoMovieArchetypeShear.create(sizes), mounted, raised },
       ({ site, port, compiler, weigh }) => {
         assertTriple(site("lower", "cutEdge").at, [side * 0.003, 0, 0.045], "fixed edge");
         assertTriple(site("upper", "cutEdge").at, [-side * 0.003, 0, 0.045], "moving edge");

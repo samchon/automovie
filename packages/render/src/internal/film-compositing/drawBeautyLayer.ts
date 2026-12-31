@@ -1,6 +1,7 @@
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import type * as THREE from "three";
 
+import { withDetailTiers } from "../model-lod/withDetailTiers";
 import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
 import type { IDrawBeauty } from "./IDrawBeauty";
 import type { IDrawBeautyProps } from "./IDrawBeautyProps";
@@ -17,7 +18,8 @@ import { renderWithoutBackdrop } from "./renderWithoutBackdrop";
  * subject's optics and shading at `seconds` through the response stage inside
  * the indirect stage. Without optics the scene is drawn under the renderer's
  * own curve into the display's multisampled frame, which is then copied to
- * the canvas.
+ * the canvas. The one sample draws the certified detail tiers of its meshes. The
+ * probes and the occlusion before it read full geometry.
  */
 export function drawBeautyLayer(
   beauty: IDrawBeauty,
@@ -33,6 +35,7 @@ export function drawBeautyLayer(
       (camera: THREE.Camera, width: number, height: number): void =>
         drawBeautyLayer(beauty, {
           ...props,
+          panorama: true,
           camera,
           width: width * pixels,
           height: height * pixels,
@@ -64,6 +67,21 @@ export function drawBeautyLayer(
     });
   }
 
+  /** Draw the one sample, whose picture alone takes certified detail tiers. */
+  function respondOnce(): void {
+    withDetailTiers(
+      {
+        scene: scene.scene,
+        camera: props.camera,
+        viewport: { width: props.width, height: props.height },
+        pass: "beauty",
+        shadowsActive: renderer.shadowMap.enabled,
+        panorama: props.panorama === true,
+      },
+      respond,
+    );
+  }
+
   // An accumulated frame was drawn sample by sample already, each inside the
   // indirect stage; a single sample measures the film's indirect shading
   // around its one draw.
@@ -92,9 +110,9 @@ export function drawBeautyLayer(
               drawBeautyDisplay(
                 beauty.display,
                 { renderer, width: props.width, height: props.height },
-                respond,
+                respondOnce,
               )
-          : respond,
+          : respondOnce,
       );
   });
 }

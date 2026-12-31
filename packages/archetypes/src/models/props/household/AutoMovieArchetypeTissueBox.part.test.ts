@@ -5,17 +5,17 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeTissueBox as TissueBox } from "./AutoMovieArchetypeTissueBox";
+import { AutoMovieArchetypeTissueBox } from "./AutoMovieArchetypeTissueBox";
 
 test.each([
   [{}, 0.16258, [0.225, 0.052 + 0.04, 0.115]],
   [{ kind: "cube" }, 0.16158, [0.111, 0.124 + 0.04, 0.111]],
 ] as const)("stands a tissue box of %j with a tissue in its slot", (params, kg, size) =>
-  assertObjectPart(TissueBox.part(params), { kg, size }),
+  assertObjectPart(AutoMovieArchetypeTissueBox.part(params), { kg, size }),
 );
 
 test("draws the tissue until its lower edge leaves the slot", () =>
-  readObjects({ box: TissueBox.part() }, ({ site }) => {
+  readObjects({ box: AutoMovieArchetypeTissueBox.part() }, ({ site }) => {
     // The stack fills 0.7 of the 48 mm between two boards of 2 mm.
     const pull: number = 0.052 - (0.002 + 0.7 * 0.048);
     assertTriple(site("box", "pullTip").at, [0, 0.092, 0.0025], "tip in the slot");
@@ -33,8 +33,8 @@ test("draws the tissue until its lower edge leaves the slot", () =>
 
 test("binds measured sheet to tissueTip in TissueBox", () => {
   const sheet = { fabric: { bending: 0.00003, shear: 36 }, source: "sheet test" };
-  const part = TissueBox.part({ sheet });
-  const straight = TissueBox.part({
+  const part = AutoMovieArchetypeTissueBox.part({ sheet });
+  const straight = AutoMovieArchetypeTissueBox.part({
     sheet, fanHeight: 0.012, fanSway: 0.003, tipWidth: 0.04, tipSway: 0.006,
   });
   const end = 0.052 - (0.002 + 0.7 * 0.048);
@@ -61,5 +61,5 @@ test("binds measured sheet to tissueTip in TissueBox", () => {
     assert.equal(value.source, sheet.source);
     assert.equal(new Set(value.held).size, 1);
   }
-  assert.deepEqual(Object.keys(partYields(TissueBox.part())), []);
+  assert.deepEqual(Object.keys(partYields(AutoMovieArchetypeTissueBox.part())), []);
 });

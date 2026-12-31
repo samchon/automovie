@@ -5,7 +5,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieGeometryCordCourseOperations as Cord } from "../../index";
+import { AutoMovieGeometryCordCourseOperations } from "../../index";
 
 const STILL: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
@@ -32,7 +32,7 @@ describe("AutoMovieGeometryCordCourseOperations", (): void => {
         halfLength: 0.5,
       },
     ];
-    const rope = Cord.cordCourse(capsules);
+    const rope = AutoMovieGeometryCordCourseOperations.cordCourse(capsules);
     assert.ok(rope !== null);
     assert.equal(rope.closed, false);
     assert.equal(rope.corners.length, 3);
@@ -40,7 +40,7 @@ describe("AutoMovieGeometryCordCourseOperations", (): void => {
     assert.equal(rope.thinnest, 0.015);
     assert.equal(rope.flat, null);
 
-    const strap = Cord.cordCourse([
+    const strap = AutoMovieGeometryCordCourseOperations.cordCourse([
       {
         kind: "box",
         id: "strap0",
@@ -54,7 +54,7 @@ describe("AutoMovieGeometryCordCourseOperations", (): void => {
     assert.ok(Math.abs(strap.flat[0]!.stiffer - 100) < 1e-9);
 
     assert.equal(
-      Cord.cordCourse([
+      AutoMovieGeometryCordCourseOperations.cordCourse([
         { kind: "sphere", id: "ball0", material: "ball", transform: STILL, radius: 0.1 },
       ]),
       null,
@@ -62,7 +62,7 @@ describe("AutoMovieGeometryCordCourseOperations", (): void => {
   });
 
   test("cordSection detects isotropic square vs anisotropic rectangular cross sections", (): void => {
-    const square = Cord.cordSection(
+    const square = AutoMovieGeometryCordCourseOperations.cordSection(
       [
         { x: -1, y: 0, z: -1 },
         { x: 1, y: 0, z: -1 },
@@ -74,7 +74,7 @@ describe("AutoMovieGeometryCordCourseOperations", (): void => {
     assert.ok(square !== null);
     assert.equal(square.flat, null);
 
-    const rect = Cord.cordSection(
+    const rect = AutoMovieGeometryCordCourseOperations.cordSection(
       [
         { x: -2, y: 0, z: -0.5 },
         { x: 2, y: 0, z: -0.5 },
@@ -117,7 +117,7 @@ describe("AutoMovieGeometryCordCourseOperations", (): void => {
       { kind: "hull", id: "h2", material: "band", transform: STILL, points: ringPoints(-1, -1, 1, -1) },
       { kind: "hull", id: "h3", material: "band", transform: STILL, points: ringPoints(1, -1, 1, 1) },
     ];
-    const loop = Cord.cordCourse(loopHulls);
+    const loop = AutoMovieGeometryCordCourseOperations.cordCourse(loopHulls);
     assert.ok(loop !== null);
     assert.equal(loop.closed, true);
     assert.equal(loop.corners.length, 4);
@@ -147,7 +147,7 @@ describe("AutoMovieGeometryCordCourseOperations", (): void => {
         { x: -0.1, y: 2, z: 0.1 },
       ],
     };
-    const post = Cord.cordCourse([uprightHull]);
+    const post = AutoMovieGeometryCordCourseOperations.cordCourse([uprightHull]);
     assert.ok(post !== null);
     assert.equal(post.closed, false);
     assert.equal(post.flat, null);
@@ -170,7 +170,7 @@ describe("AutoMovieGeometryCordCourseOperations", (): void => {
         { x: -1, y: 0.01, z: 0.1 },
       ],
     };
-    const slat = Cord.cordCourse([slatHull]);
+    const slat = AutoMovieGeometryCordCourseOperations.cordCourse([slatHull]);
     assert.ok(slat !== null && slat.flat !== null);
     assert.equal(slat.corners.length, 2);
     assert.ok(Math.abs(Math.abs(slat.corners[1]!.x - slat.corners[0]!.x) - 2) < 1e-9);
@@ -180,7 +180,7 @@ describe("AutoMovieGeometryCordCourseOperations", (): void => {
   test("cordWay parameterizes open and closed polylines, computes discrete curvature, and orthogonalizes normals", (): void => {
     // Open L-shape of two unit legs meeting at a 90-degree turn: |b - a| / |b + a| = 1,
     // so discrete curvature is 4 * 1 / (1 + 1) = 2 m^-1.
-    const openWay = Cord.cordWay({
+    const openWay = AutoMovieGeometryCordCourseOperations.cordWay({
       corners: [
         { x: 0, y: 0, z: 0 },
         { x: 1, y: 0, z: 0 },
@@ -207,7 +207,7 @@ describe("AutoMovieGeometryCordCourseOperations", (): void => {
     // Extreme tiny and huge displacements exercise scaled hypotBinary64 without underflow or overflow.
     assert.ok(Math.abs(openWay.nearest({ x: 0.25, y: 1e-200, z: 0 }) - 0.25) <= 1e-12);
     assert.ok(Math.abs(openWay.nearest({ x: 1, y: 0.75, z: 1e-200 }) - 1.75) <= 1e-12);
-    const hugeWay = Cord.cordWay({
+    const hugeWay = AutoMovieGeometryCordCourseOperations.cordWay({
       corners: [
         { x: 0, y: 0, z: 0 },
         { x: 1e150, y: 0, z: 0 },
@@ -218,7 +218,7 @@ describe("AutoMovieGeometryCordCourseOperations", (): void => {
     assert.ok(Math.abs(hugeWay.nearest({ x: 1e150, y: 0.5e150, z: 1e155 }) - 1.5e150) <= 1e138);
 
     // Closed unit square has perimeter 4 and curvature 2 at all four corners.
-    const closedWay = Cord.cordWay({
+    const closedWay = AutoMovieGeometryCordCourseOperations.cordWay({
       corners: [
         { x: 0, y: 0, z: 0 },
         { x: 1, y: 0, z: 0 },
@@ -231,7 +231,7 @@ describe("AutoMovieGeometryCordCourseOperations", (): void => {
     assert.ok(Math.abs(closedWay.bend - 2) < 1e-12);
 
     // Gram-Schmidt normal orthogonalization removes component along segment (1, 0, 0).
-    const orth = Cord.orthogonalizeSegmentNormal(
+    const orth = AutoMovieGeometryCordCourseOperations.orthogonalizeSegmentNormal(
       { x: 0.6, y: 0.8, z: 0 },
       { x: 0, y: 0, z: 0 },
       { x: 2, y: 0, z: 0 },
@@ -265,9 +265,9 @@ describe("AutoMovieGeometryCordCourseOperations", (): void => {
       ++sqrtCalls;
       return origSqrt(x);
     };
-    let course: ReturnType<typeof Cord.cordCourse>;
+    let course: ReturnType<typeof AutoMovieGeometryCordCourseOperations.cordCourse>;
     try {
-      course = Cord.cordCourse(disjointHulls);
+      course = AutoMovieGeometryCordCourseOperations.cordCourse(disjointHulls);
     } finally {
       Math.sqrt = origSqrt;
     }
@@ -290,7 +290,7 @@ describe("AutoMovieGeometryCordCourseOperations", (): void => {
       y: (i % 2) * 0.5,
       z: 0,
     }));
-    const way = Cord.cordWay({ corners, closed: false });
+    const way = AutoMovieGeometryCordCourseOperations.cordWay({ corners, closed: false });
     assert.ok(way.length > 0 && way.bend > 0);
     // 19 interior corners read at most twice each (once as `to`, once as `from` when building sides).
     assert.ok(

@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { pathNode } from "../path-tree/pathNode";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
+import { heading } from "../vectors/vector3/heading";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
@@ -112,7 +112,7 @@ export function environmentWay(
       height,
       frame: environmentFrame(
         side === "from" ? start : end,
-        atan2Binary64(end.x - start.x, end.z - start.z) * 180 / Math.PI,
+        heading({ x: end.x - start.x, z: end.z - start.z }),
       ),
     };
   };

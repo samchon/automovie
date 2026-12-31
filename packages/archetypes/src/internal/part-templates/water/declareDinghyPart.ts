@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeDinghy as Dinghy } from "../../../models/vehicles/water/AutoMovieArchetypeDinghy";
+import { AutoMovieArchetypeDinghy } from "../../../models/vehicles/water/AutoMovieArchetypeDinghy";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartLine } from "../mechanism/IPartLine";
 import type { IPartMember } from "../mechanism/IPartMember";
@@ -41,12 +41,12 @@ const FORWARD = facing("+y", "+z");
 const LIFTING = facing("-x", "+z");
 
 /** Declare a sailing dinghy for two on its waterline, with its bow toward `+Z`. */
-export function declareDinghyPart(params: Dinghy.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareDinghyPart(params: AutoMovieArchetypeDinghy.IPartParams = {}): IAutoMoviePartAssembly {
   const { build, drawings, jib = "fitted", ...stated } = params;
-  const form: Dinghy.IBuild = { ...Dinghy.BUILD, ...build };
+  const form: AutoMovieArchetypeDinghy.IBuild = { ...AutoMovieArchetypeDinghy.BUILD, ...build };
   const { rig, rudder, sheet, tiller: helm, extension } = form;
-  const given = sized<Dinghy.Dimension>(
-    { ...Dinghy.REFERENCE, ...middled(Dinghy.BANDS) },
+  const given = sized<AutoMovieArchetypeDinghy.Dimension>(
+    { ...AutoMovieArchetypeDinghy.REFERENCE, ...middled(AutoMovieArchetypeDinghy.BANDS) },
     stated,
   );
   const boom: PartMeasure = stated.boom ?? times(0.64, given.length);

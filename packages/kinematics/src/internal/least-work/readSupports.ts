@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedBody,
@@ -40,6 +40,7 @@ import { contactChanges } from "./contactChanges";
 import { firstLaid } from "./firstLaid";
 import { frameUnknowns } from "./frameUnknowns";
 import type { keepAnswers } from "./keepAnswers";
+import { keptContacts } from "./keptContacts";
 import { limitOf } from "./limitOf";
 import { movingBodies } from "./movingBodies";
 import { partsWithin } from "./partsWithin";
@@ -65,8 +66,10 @@ import { wholeBody } from "./wholeBody";
  *
  * Without gravity nothing weighs, so nothing can fall off what it touches, and nothing is asked.
  *
- * It is read like every other statement, at the knots, in the middle between two and at the steps of
- * the pictures, and at both ends alone while nothing moves.
+ * While something moves, the curves bound the load over each stretch between two knots, and where resting contacts bear
+ * all of it nothing more is read. Everything else is read like every other statement, at the knots, in the middle
+ * between two and at the steps of the pictures, and closer down to the tolerance of time where such a bound can decide.
+ * While nothing moves it is read at both ends alone.
  *
  * All joints of the bodies shift their mass, so a fault opens all of them.
  *
@@ -214,16 +217,17 @@ export function readSupports(
         bodies,
         (body: number): IUnknown => wholeBody(staging, body),
       );
-      met ??= listMet(props, relations);
+      met ??= listMet(props, phase, relations);
       const touching: readonly IMet[] = [
         ...new Set(Array.from(bodies).flatMap((body: number): readonly IMet[] => met!.get(body) ?? [])),
       ];
       const asked: NonNullable<IFindings["asked"]> = {
         name: `${phase}/${bodies.join()}`,
         interval: time,
-        anchors: touching.flatMap(
-          ({ anchors }): readonly IAutoMovieMotionInterval[] => anchors,
-        ),
+        anchors: [
+          ...touching.flatMap(({ anchors }) => anchors),
+          ...(touching.some(({ onMass }) => onMass) ? [{ start: time.start, end: time.start }] : []),
+        ],
       };
       let kept: ReturnType<typeof keep> | null = null;
       if (last !== null || beside.length > 0) {
@@ -234,6 +238,7 @@ export function readSupports(
           .flatMap(({ moving }): readonly number[] => moving)
           .filter((body: number): boolean => !bodies.includes(body));
         const sources = touching.flatMap(({ elsewhere }) => elsewhere);
+        const weighs: boolean = touching.some(({ onMass }) => onMass);
         kept = keep("supports", asked.name, {
           ...(sources.length && {
             elsewhere: (last) => supportSources(props, last, holding, sources, time),
@@ -241,6 +246,8 @@ export function readSupports(
           ...asked, statement: -1,
           reads: holding([...own, ...others.map((body: number): IUnknown => wholeBody(staging, body))]),
           stands: (look, oldPhase): boolean => {
+            // Under other relations or phases a common mass can be that of other bodies.
+            if (weighs && (look.staging !== staging || look.schedule !== props.schedule)) return false;
             const earlier = oldPhase?.(phase) ?? phase;
             return (earlier === phase && props.forces === look.forces) ||
               sameInput(forces, forcesFor(look.forces, earlier, bodies));
@@ -248,7 +255,13 @@ export function readSupports(
         });
       }
       answers.push(
-        kept?.whole ?? { ...testGroup({ ...props, schedule }, group, phase, own, window, forces, kept?.sources[0] ?? null, paths), asked },
+        kept?.whole ?? {
+          ...testGroup(
+            { ...props, schedule }, group, phase, own, window, forces, kept?.sources[0] ?? null, paths,
+            touching.flatMap(({ onMass, moving }) => onMass ? moving : []),
+          ),
+          asked,
+        },
       );
     }
   }
@@ -265,8 +278,11 @@ const RESOLUTION: number = 0.1;
 
 /** What the balance of a body reads of one relation. */
 interface IMet {
-  /** Bodies with which its frames move. */
+  /** Bodies with which its frames move. One on a common mass also moves with all that is carried there. */
   readonly moving: readonly number[];
+
+  /** Whether one of its frames lies on a common mass at the second that is read. */
+  readonly onMass: boolean;
 
   /** Frames fixed at an earlier moment or following a delayed movement. */
   readonly elsewhere: readonly IAutoMovieResolvedFrame[];
@@ -336,17 +352,27 @@ function borneBodies(
 /** List the relations of a phase by each body that places a frame of them. */
 function listMet(
   { staging, schedule, reads }: AutoMovieKinematicsBaseChecking.IProps,
+  phase: number,
   relations: Int32Array,
 ): ReadonlyMap<number, readonly IMet[]> {
   const met: Map<number, IMet[]> = new Map();
+  let carriers: ReturnType<typeof listCarriers> | undefined;
   for (const relation of relations) {
     const statement: IAutoMovieResolvedStatement = staging.statements[relation]!;
     const frames: readonly IAutoMovieResolvedFrame[] = statement.frames.slice(
       0,
       2,
     );
+    const masses: readonly Int32Array[] = frames.flatMap(massesNow);
     const one: IMet = {
-      moving: frames.flatMap(movingBodies),
+      moving: [
+        ...frames.flatMap(movingBodies),
+        ...masses.flatMap((own) => {
+          carriers ??= listCarriers({ staging, schedule, phase });
+          return massGroup(carriers, own);
+        }),
+      ],
+      onMass: masses.length > 0,
       elsewhere: frames.flatMap(otherClocks),
       anchors: statementMoments(statement, reads.statements[relation]!).map((
         moment: number,
@@ -360,6 +386,14 @@ function listMet(
     }
   }
   return met;
+}
+
+/** The bodies of each common mass that a frame reads at the second that is asked. */
+function massesNow(frame: IAutoMovieResolvedFrame): readonly Int32Array[] {
+  if (frame.type !== "derived") return [];
+  const { type } = frame.rule;
+  if (type === "held" || type === "delayed" || type === "base") return [];
+  return [...(type === "mass" ? [frame.bodies] : []), ...frame.of.flatMap(massesNow)];
 }
 
 /** Only the outer clock applies here. A nested one starts from its parent's reading. */
@@ -504,6 +538,7 @@ function testGroup(
   { applied, unknown }: IForces,
   before: IKept | null,
   pathsOfRoots: ReturnType<typeof prepareRootPaths>,
+  carriers: readonly number[],
 ): IFindings {
   const { staging, schedule, pieces } = props;
   const near: number = staging.staging.tolerance.distance;
@@ -514,11 +549,12 @@ function testGroup(
     pieces,
     bodies,
     phase,
+    ...(props.prepared && { weigh: props.prepared.weigh }),
   });
   if (
     contacts.success &&
     (contacts.value.length === 0 ||
-    V.length(staging.staging.gravity) === 0)
+    AutoMovieGeometryVector3.length(staging.staging.gravity) === 0)
   )
     return { violations: [], untested: [] };
   const writes: readonly IUnknown[] | undefined = contacts.success
@@ -540,6 +576,7 @@ function testGroup(
         bodies,
         phase,
         contacts: contacts.value,
+        carriers,
         applied,
         tolerance: RESOLUTION * near,
         shift: near,
@@ -555,10 +592,10 @@ function testGroup(
     });
   const { parts, read, within }: IReserveReader = reader.value;
   const borne: Pick<IFindings, "contacts"> = contacts.success
-    ? { contacts: contacts.value }
+    ? { contacts: keptContacts(contacts.value) }
     : {};
-  const kept: KeptPart = before !== null && contacts.success
-    ? keepBorne(before, contacts.value, schedule.phases[phase]!.interval)
+  const kept: KeptPart = before !== null && borne.contacts
+    ? keepBorne(before, borne.contacts, schedule.phases[phase]!.interval)
     : () => null;
   const pushes: readonly IAutoMovieMotionInterval[] = unknown.length
     ? pushedIntervals(props, unknown)
@@ -577,7 +614,7 @@ function testGroup(
               parts: partsWithin(parts, interval),
               side: "right",
               kept,
-              ...(within && { within }),
+              ...(within && { within, finest: staging.staging.tolerance.time }),
               read: (second, side): ISampled | string => {
                 const reserve: ReturnType<IReserveReader["read"]> = read(second, side, false);
                 if (!reserve.success)

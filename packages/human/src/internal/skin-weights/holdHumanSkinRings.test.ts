@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryMath, AutoMovieGeometryScatteredFieldOperations, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryScatteredFieldOperations, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieResolvedBone } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -187,6 +187,61 @@ test("rig motion audit follows material sections through rigid motion, axial str
   }
 });
 
+test("a material band counts seam copies once and rejects an extra face or a separate sheet", () => {
+  const { positions, indices } = tube();
+  const faces = Array.from({ length: 2 * AROUND }, (_, i) => i);
+  const direct = prepareHumanBandAudit(positions, indices, faces)!;
+  assert.equal(prepareHumanBandAudit(positions, indices, [...faces, 0]), undefined);
+  const last = indices.length / 3;
+  // The bottom cap has a boundary of its own. Two detached discs also
+  // have two rings but do not bound a single material band.
+  const caps = Array.from({ length: 2 * AROUND }, (_, i) => last - i - 1);
+  assert.equal(prepareHumanBandAudit(positions, indices, caps), undefined);
+  const count = positions.length / 3;
+  const copied = [...positions, ...positions.slice(0, 3)];
+  const split = [...indices];
+  split[0] = count;
+  const vertices = Array.from({ length: count + 1 }, (_, i) => i);
+  const sources = [{ domain: "tube", id: 0, count }, { domain: "tube", id: 0 }];
+  const read = prepareHumanBandAudit(copied, split, faces, { sources, vertices })!;
+  assert.deepEqual(read(copied), direct(positions));
+  const moved = copied.slice();
+  moved[3 * count + 2] = 0.002;
+  assert.equal(read(moved).seamGap, 0.002);
+  assert.equal(read(copied).seamGap, 0);
+  assert.equal(prepareHumanBandAudit(copied, split, faces, {
+    sources: [{ domain: "tube", id: 0, count: count + 1 }], vertices,
+  }), undefined);
+});
+
+test("narrow material rings locate a pinch and distinguish opposed widths from signed volume", () => {
+  const { positions, indices } = tube();
+  const bands = (count: number) => Array.from({ length: count }, (_, i) => {
+    const length = 2 * AROUND * (16 / count);
+    return prepareHumanBandAudit(positions, indices, Array.from({ length }, (_, j) => i * length + j))!;
+  });
+  const wide = bands(4), narrow = bands(16);
+  const pinched = positions.slice();
+  // Ring 6 falls between the wide sections at rings 4 and 8.
+  for (let i = 6 * AROUND; i < 7 * AROUND; ++i) pinched[3 * i]! *= 0.5;
+  for (const read of wide) assert.ok(read(pinched).widths.every((w) => w === 1));
+  const narrowed = narrow.map((read) => Math.min(...read(pinched).widths));
+  assert.deepEqual(narrowed.flatMap((w, i) => w < 1 ? [i] : []), [5, 6]);
+  assert.ok(Math.abs(narrowed[5]! - 0.5) < 1e-10);
+  // The two lobes of (cos t, sin 2t) have equal and opposite signed
+  // areas. The long chord survives while the other pair meets.
+  const folded = positions.slice();
+  for (let i = 0; i < 2 * AROUND; ++i)
+    folded[3 * i + 2] = 2 * positions[3 * i]! * positions[3 * i + 2]! / 0.1;
+  const read = narrow[0]!;
+  const before = read(positions);
+  const knot = read(folded);
+  assert.ok(Math.abs(knot.volume) < 1e-10);
+  assert.ok(Math.min(...knot.widths) < 1e-10);
+  assert.ok(Math.abs(Math.max(...knot.widths) - 1) < 1e-10);
+  assert.deepEqual(read(positions), before);
+});
+
 test("Test compact corrections on combined bends without moving distant skin", () => {
   const { positions } = tube();
   // Compose a twist of the long axis with hip flexion or shoulder elevation.
@@ -200,17 +255,17 @@ test("Test compact corrections on combined bends without moving distant skin", (
       const place = (a: number, b: number): AutoMovieVector3Tuple => joint === "hip"
         ? [0.1 * cos(b), 0.1 * sin(a) * sin(b), -0.1 * cos(a) * sin(b)]
         : [0.1 * cos(a) * cos(b), 0.1 * sin(a) * cos(b), -0.1 * sin(b)];
-      const separate = V.add(place(bend, 0), V.sub(place(0, twist), place(0, 0)));
+      const separate = AutoMovieGeometrySolidVector.add(place(bend, 0), AutoMovieGeometrySolidVector.sub(place(0, twist), place(0, 0)));
       const exact = place(bend, twist);
-      const shift = V.sub(exact, separate);
-      if (bend && twist) assert.ok(V.norm(shift) > 0.001);
-      else assert.ok(V.norm(shift) < 1e-12);
-      const corrected = prepared.value.solve([0, 1], [shift, V.scale(shift, -1)]);
+      const shift = AutoMovieGeometrySolidVector.sub(exact, separate);
+      if (bend && twist) assert.ok(AutoMovieGeometrySolidVector.norm(shift) > 0.001);
+      else assert.ok(AutoMovieGeometrySolidVector.norm(shift) < 1e-12);
+      const corrected = prepared.value.solve([0, 1], [shift, AutoMovieGeometrySolidVector.scale(shift, -1)]);
       assert.ok(corrected.success);
       for (const [i, p] of landmarks.entries()) {
         const sign = i ? -1 : 1;
-        const actual = V.add(V.scale(separate, sign), corrected.value.at(p));
-        assert.ok(V.distance(actual, V.scale(exact, sign)) < 1e-12);
+        const actual = AutoMovieGeometrySolidVector.add(AutoMovieGeometrySolidVector.scale(separate, sign), corrected.value.at(p));
+        assert.ok(AutoMovieGeometrySolidVector.distance(actual, AutoMovieGeometrySolidVector.scale(exact, sign)) < 1e-12);
       }
       for (const count of [AROUND, 2 * AROUND]) {
         let reads = 0;

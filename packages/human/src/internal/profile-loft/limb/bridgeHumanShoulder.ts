@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector, AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { tautHumanShoulder } from "./tautHumanShoulder";
@@ -54,7 +54,7 @@ export function bridgeHumanShoulder(
           continue;
         }
         distance[i] = (i === first + 1 ? 0 : distance[i - 1]!)
-          + V.norm(V.sub(point, rows[i - 1]![k]!));
+          + AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(point, rows[i - 1]![k]!));
         if (gap[i]! <= 0) {
           limit[i] = Math.min(span, sign * (end - point[2]));
           continue;
@@ -83,7 +83,7 @@ export function bridgeHumanShoulder(
     // A smoothstep climbs at most 1.5 times its mean slope.
     let available: number = Math.min(centre, length - centre) / 1.5;
     for (let i = first + 1; i < last; ++i) {
-      const weight: number = U.smoothstepBetween(i <= peak ? 0 : length, centre, distance[i]!);
+      const weight: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(i <= peak ? 0 : length, centre, distance[i]!);
       if (!(weight > 0)) return;
       shifts[i] = weight;
       required = Math.max(required, -gap[i]! / weight);

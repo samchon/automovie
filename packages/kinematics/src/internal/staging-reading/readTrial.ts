@@ -12,6 +12,7 @@ import { boundWays } from "./boundWays";
 import { listStatements } from "./listStatements";
 import { partRelations } from "./partRelations";
 import { readEntries } from "./readEntries";
+import { settleWindings } from "./settleWindings";
 
 /**
  * Read one group of a choice as if it had been taken, without a trace in the reading.
@@ -71,6 +72,7 @@ export function readTrial(
       },
     },
   );
+  settleWindings(trial, reading.entries.length);
   partRelations(trial, reading.entries.length);
   const read: IAutoMovieResolvedStatement[] = readEntries(
     trial,

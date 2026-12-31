@@ -1,12 +1,12 @@
 import type { AutoMovieGeometryCaptureRecord } from "../../render/AutoMovieGeometryCaptureRecord";
 import { readRetainedVideoClock } from "../capture-clock/readRetainedVideoClock";
-import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
-import type { IStoredCaptureRecord as IRecord } from "../capture-journal/IStoredCaptureRecord";
-import { isCaptureFileName as isFileName } from "../capture-journal/isCaptureFileName";
-import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
-import { readStoredCaptureRecord as readRecord } from "../capture-journal/readStoredCaptureRecord";
-import { isRawSha256 } from "../picture-encoding/isRawSha256";
+import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
+import type { IStoredCaptureRecord } from "../capture-journal/IStoredCaptureRecord";
+import { isCaptureFileName } from "../capture-journal/isCaptureFileName";
+import { readCaptureRecordFields } from "../capture-journal/readCaptureRecordFields";
+import { readStoredCaptureRecord } from "../capture-journal/readStoredCaptureRecord";
 import { hasCellAddress } from "./hasCellAddress";
+import { isSha256Digest } from "./isSha256Digest";
 
 /**
  * Read the still addresses and source clock of a complete capture record.
@@ -21,14 +21,14 @@ import { hasCellAddress } from "./hasCellAddress";
 export function readRetainedCaptureFrames(
   value: unknown,
 ): AutoMovieGeometryCaptureRecord.IRetainedFrames | null {
-  const record: IRecord | null = readRecord(fieldsOf(value));
+  const record: IStoredCaptureRecord | null = readStoredCaptureRecord(readCaptureRecordFields(value));
   if (record?.state !== "complete") return null;
-  const { subject, rows, video }: IFields = record.fields;
-  const name: unknown = fieldsOf(subject)?.name;
+  const { subject, rows, video }: ICaptureRecordFields = record.fields;
+  const name: unknown = readCaptureRecordFields(subject)?.name;
   if (typeof name !== "string" || !Array.isArray(rows)) return null;
   const stills: AutoMovieGeometryCaptureRecord.IRetainedStill[] = [];
   for (const value of rows) {
-    const raw: IFields | null = fieldsOf(value);
+    const raw: ICaptureRecordFields | null = readCaptureRecordFields(value);
     if (raw === null || raw.success !== true || !hasCellAddress(raw)) continue;
     // An unusable file still occupies its address. A second row cannot
     // qualify that frame merely because the first row's file was malformed.
@@ -37,8 +37,8 @@ export function readRetainedCaptureFrames(
       pass: raw.pass,
       time: raw.time,
       camera: typeof raw.camera === "string" ? raw.camera : null,
-      file: isFileName(raw.file) ? raw.file : null,
-      ...(isRawSha256(raw.fileSha256)
+      file: isCaptureFileName(raw.file) ? raw.file : null,
+      ...(isSha256Digest(raw.fileSha256)
         ? { fileSha256: raw.fileSha256 }
         : {}),
     });

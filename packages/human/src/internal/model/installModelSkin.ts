@@ -1,9 +1,9 @@
-import {
+import { AutoMovieGeometryGarment,
   AutoMovieGeometryMeshExtract,
   AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryModel,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryMeshReduction as Reduction,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryMeshReduction,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerModelProvider,
@@ -45,7 +45,6 @@ import { installHumanArms } from "./installHumanArms";
 import { layHumanHeadLayout } from "./layHumanHeadLayout";
 import { passHumanFindings } from "./passHumanFindings";
 import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
-import { readWearerDeviation } from "./readWearerDeviation";
 
 export function installModelSkin(
   registry: IAutoMovieCompilerRegistry,
@@ -295,7 +294,7 @@ export function installModelSkin(
       const orientation: IRegisteredWearer["neutral"]["orientation"] = Object.fromEntries(
         (["hips", "spine", "chest", "upperChest"] as const)
           .filter((name) => joints[name])
-          .map((name) => [name, Q.identity()]),
+          .map((name) => [name, AutoMovieGeometryQuaternion.identity()]),
       );
       if (!left || !right || left.z >= right.z) return {
         success: false, value: null,
@@ -367,7 +366,7 @@ export function installModelSkin(
   }
   const wearerSkin: IQueries["wearerSkin"] = (current, input, stated) => {
     const preparation = withCharts(current, input);
-    const { value: deviation, warnings } = readWearerDeviation(
+    const { value: deviation, warnings } = AutoMovieGeometryGarment.readWearerDeviation(
       "human.wearerSkin",
       stated,
     );
@@ -382,7 +381,7 @@ export function installModelSkin(
     // The neutral wearer already has the retained indices and binary32
     // positions of the skin. Contact needs no material charts of its own.
     const reduced = current.service("human.wearerContact", ({ positions, indices }) =>
-      Reduction.reduce(positions, indices, deviation), neutral.value.neutral);
+      AutoMovieGeometryMeshReduction.reduce(positions, indices, deviation), neutral.value.neutral);
     const registered = bound(current, preparation, source);
     if (registered.warnings) notices.push(...registered.warnings);
     if (!registered.success)

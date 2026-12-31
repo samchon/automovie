@@ -56,6 +56,20 @@ test("both palm planes survive at the wrist even when finger webs have no visibl
   assert.ok(regions.every(({ side }) => side === "right"));
 });
 
+test("finger gaps require the full dotted name and both sample indices", () => {
+  const landmarks = {
+    index: point("index.web.right", 10, 40),
+    middle: { ...point("middle.web.right", 12, 45), source: "middle.web.right/15/28" },
+    ring: point("ring.web.right", 18, 42),
+    tip: point("middle.tip.right", 12, 20),
+    malformed: point("index..web.right", 0, 0),
+    extra: { ...point("ring.web.right", 30, 50), source: "ring.web.right/1/2/3" },
+  };
+  const regions = selectHumanBodyRegions(view(landmarks, "hand", "right"));
+  assert.deepEqual(regions.find(({ name }) => name === "fingerGaps"),
+    { name: "fingerGaps", side: "right", box: [10, 20, 9, 26], missing: [] });
+});
+
 test("a projected gap is a separate inspection region and a profile needs only the visible shoulder and hip", () => {
   const landmarks = {
     a: point("neck", 50, 19),

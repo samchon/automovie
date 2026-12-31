@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompiledModel,
   IAutoMovieCompilerRegistry,
   IAutoMovieModelReader,
   IAutoMoviePartUse,
@@ -12,6 +13,12 @@ import type { IDroppedExports } from "./IDroppedExports";
  * JSON text of its path, whose first segment is the id of the tree.
  */
 export interface IBoundPartTree {
+  readonly drawn: Pick<IAutoMovieCompiledModel, "dimensions" | "provenance">;
+  /** This tree needs its resolved draws, external carrier or occurrence finishes at placement. */
+  readonly placement?: true;
+  /** Preserve the lexical owner when a mount needs a sibling model. */
+  readonly mounted?: true;
+
   /** The root. Each use that stands has its numbers in `values` and their units in its draw. */
   readonly root: IAutoMoviePartUse;
 

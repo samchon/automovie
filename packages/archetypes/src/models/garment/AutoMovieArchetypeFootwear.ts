@@ -1,10 +1,10 @@
 import type {
-  IAutoMovieGarmentDeclaration as D,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieCompilerLocation,
 } from "@automovie/interface";
 
 import { declareFootwear } from "../../internal/garment-footwear/declareFootwear";
-import type { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
 
 /** Soft box-toed footwear sewn from a flat sole, quarters, toe, vamp, tongue and counter. */
 export namespace AutoMovieArchetypeFootwear {
@@ -18,22 +18,22 @@ export namespace AutoMovieArchetypeFootwear {
     readonly vamp: number;
     /** From the edge of the vamp toward the heel. */
     readonly tongue: number;
-    readonly sole?: D.IPiece["fabric"];
-    readonly counter?: D.IPiece["fabric"];
+    readonly sole?: IAutoMovieGarmentDeclaration.IPiece["fabric"];
+    readonly counter?: IAutoMovieGarmentDeclaration.IPiece["fabric"];
     readonly allowance: number;
     readonly density: number;
-    readonly fabric?: D["fabric"];
+    readonly fabric?: IAutoMovieGarmentDeclaration["fabric"];
     readonly spacing?: number;
     /** Join the quarters along `left.throat` and `right.throat`. */
-    readonly fastenings?: readonly G.IPart[];
+    readonly fastenings?: readonly AutoMovieArchetypeGarment.IPart[];
     /** Passage through `mouth` with the measured throat aperture and fastening state. */
-    readonly passages?: D["passages"];
+    readonly passages?: IAutoMovieGarmentDeclaration["passages"];
   }
 
   export function draft(
     location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
-  ): D {
+  ): IAutoMovieGarmentDeclaration {
     return declareFootwear(location, params);
   }
 }

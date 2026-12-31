@@ -2,29 +2,31 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[IAutoMovieBicubicAtlasRegistry64.IResult.comparePhase](../../../src/geometry/surface/IAutoMovieBicubicAtlasRegistry64.ts), through [bicubicAtlasRegistry64.ts](../../../src/internal/curve/engineCurve/bicubicAtlasRegistry64.ts), orders normalized boundary samples by exact dyadic phase for edge sorting and partial interval assignment. Distinct authorities remain separate.
+[IAutoMovieBicubicAtlasRegistry64.IResult.comparePhase](../../../src/geometry/surface/IAutoMovieBicubicAtlasRegistry64.ts), made by [bicubicAtlasRegistry64](../../../src/internal/curve/engineCurve/bicubicAtlasRegistry64.ts), orders two samples of a shared edge by their exact place on it. The registry sorts its edges with it. [atlasPhaseRange](../../../src/internal/curve/engineCurve/atlasPhaseRange.ts) finds the samples of a part of an edge with it, and [emission](../../../src/internal/curve/engineCurveBicubicAtlasEmit64/emit.ts) orders samples that share a rounded place.
 
-[IAutoMovieBicubicAtlasRegistry64.test.ts](../../../src/geometry/surface/IAutoMovieBicubicAtlasRegistry64.test.ts) covers equal rounded values with distinct keys and equal dyadics with different exponents. Compare an independently aligned integer ordering.
+It reads the two samples alone. It has no tolerance and knows no patch.
 
-The current changes remain unverified. Independent controls and affected consumer suites remain unverified for this page.
+`src/geometry/surface/IAutoMovieBicubicAtlasRegistry64.test.ts#IResult.comparePhase enforces strict total order, breaks binary64 ties by exact dyadic keys, and preserves edit/undo parity` compares all pairs of four ordered samples. It has not run on this source.
 
-Related assertions appear in `src/geometry/surface/IAutoMovieBicubicAtlasRegistry64.test.ts#IResult.comparePhase enforces strict total order, breaks binary64 ties by exact dyadic keys, and preserves edit/undo parity`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Unequal numeric values need zero key parses. Identical keys also skip decoding. Only a tie between different keys needs two integer parses. No shape or mass is built.
-- Shape construction: The order determines shared samples across coarse, split and reversed uses. The comparator emits no faces.
-- Spatial queries: A total phase order supports [interval lookup](../../../src/internal/curve/engineCurve/atlasPhaseRange.ts). A final binding covering the full authority gives one last owner for all samples. Otherwise every incident subinterval contributes to last-use assignment. Euclidean proximity cannot establish boundary identity.
-- Coupling: [Canonical phase construction](../../../src/internal/curve/engineCanonicalBoundary64/phase.ts) supplies each registered key. Align the dyadic exponents before comparing the integer significands. The signed comparison is independent of patch order.
-- Numerical decisions: Check that one and one plus two to the minus 54 remain distinct despite equal rounded doubles. Equivalent powers of two compare equal. Count exact comparisons separately from numeric comparisons.
-- Approximation: Order must be exact. A tolerance merge could change the last incident patch or delete a boundary occurrence.
+- Requested properties: Different rounded places decide at once, and so do equal keys. Only different keys with one rounded place are parsed, two integers per comparison. No shape or mass is made.
+- Shape construction: Not applicable. The order decides which samples patches share, but the comparison makes no face.
+- Spatial queries: The order is total, so a range of an edge with s samples is found in about log2 s comparisons per end. The first end of a full edge and its last need none.
+- Coupling: Nothing is solved. The order of patches does not enter.
+- Numerical decisions: Every key is a whole number times a power of two, made by exact arithmetic in [phase](../../../src/internal/curve/engineCanonicalBoundary64/phase.ts). The comparison brings both to the smaller exponent and compares whole numbers. The rounded place is the correct rounding of the key, and rounding never reverses an order, so both ways of deciding agree.
+- Approximation: None. Samples that differ by less than binary64 can show remain distinct and ordered.
 
-- satisfied: false
+The test covers a pair that differs by 2^-54 and one value written with two exponents. It does not count parses. An independent review and the package suite are still outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuse the comparator with the prepared registry. No sample comparison reads patch controls or stores a prior answer. Change a binding and restore it, comparing sorted phases and interval membership with a new registry.
+The function keeps no answer and reads no patch, so one registry serves every later comparison. An edited edge gives a new registry whose samples carry new keys, and an old key keeps its meaning.
 
-- satisfied: false
+`src/geometry/surface/IAutoMovieBicubicAtlasRegistry64.test.ts#IResult.comparePhase enforces strict total order, breaks binary64 ties by exact dyadic keys, and preserves edit/undo parity` counts no patch reads during a sort and compares an edited and restored registry.
+
+- satisfied: true

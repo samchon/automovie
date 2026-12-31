@@ -1,12 +1,20 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
+import { upperDiv } from "../clearance/upperDiv";
+import { upperProduct } from "../clearance/upperProduct";
+import { upperSum } from "../clearance/upperSum";
 import type { IFlightBody } from "../free-flight/IFlightBody";
 import { applyInertia } from "../free-flight/applyInertia";
 import { turnInertia } from "../free-flight/turnInertia";
 import { FRAME } from "../influence/FRAME";
+import type { IFrameBound } from "../influence/IFrameBound";
+import { boundMove } from "../influence/boundMove";
+import { carryBound } from "../influence/carryBound";
+import { listFrameSeconds } from "../influence/listFrameSeconds";
 import { readMoveFrame } from "../influence/readMoveFrame";
 import { readPoint } from "../influence/readPoint";
+import { restBound } from "../influence/restBound";
 import type { IBodyMass } from "./IBodyMass";
 import { readSpeed } from "./readSpeed";
 import { standsWithin } from "./standsWithin";
@@ -100,10 +108,28 @@ export function moveShape({ parts, mass, even, interval }: {
   // One step reads the same second many times.
   let last: number | undefined;
   const known: Float64Array = new Float64Array(15);
+  const seconds: readonly number[] = [
+    ...new Set(parts.flatMap(({ move }) => listFrameSeconds(move, interval.start, interval.end))),
+  ].sort((a, b) => a - b);
   return {
     firm: false,
     stands: (start, end) =>
       parts.every(({ move }) => standsWithin(move, start, end)),
+    seconds,
+    boundCentre: (from, to) => {
+      let [speed, acceleration]: [number, number] = [0, 0];
+      // Before the request everything stands.
+      const begin: number = Math.max(from, interval.start);
+      if (begin < to)
+        for (const { mass: own, centre, move } of parts) {
+          if (!move) continue;
+          const share: number = upperDiv(own, mass);
+          const bound: IFrameBound = carryBound(boundMove(move, begin, to), restBound(centre));
+          speed = upperSum(speed, upperProduct(share, bound.speed));
+          acceleration = upperSum(acceleration, upperProduct(share, bound.acceleration));
+        }
+      return { speed, acceleration };
+    },
     read: (second, out): void => {
       if (second !== last) write(second, known);
       last = second;

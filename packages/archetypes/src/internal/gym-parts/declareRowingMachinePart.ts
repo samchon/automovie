@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRowingMachine } from "../../models/gym/AutoMovieArchetypeRowingMachine";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { roundRod } from "../part-templates/roundRod";
@@ -71,16 +71,16 @@ function build(
   const colors = { ...TRAINING_COLORS.rowingMachine, ...input.colors };
   const dress = (piece: string) => dressOf(TRAINING_DRESSES.rowingMachine, piece);
 
-  const railTopY: Measure = M.less(seatHeight, seatThickness);
-  const railBottomY: Measure = M.less(railTopY, rail);
-  const halfLen: Measure = M.times(0.5, length);
-  const halfHandleW: Measure = M.times(0.5, handleWidth);
-  const gripRadius: Measure = M.times(0.5, grip);
-  const handleY: Measure = M.plus(railTopY, handleRise);
-  const handleZ: Measure = M.less(halfLen, handleInset);
-  const seatFrontZ: Measure = M.less(halfLen, reach);
-  const seatCenterZ: Measure = M.less(seatFrontZ, M.times(0.5, seatDepth));
-  const chainRadius: Measure = M.times(0.5, chain);
+  const railTopY: Measure = MEASURE.less(seatHeight, seatThickness);
+  const railBottomY: Measure = MEASURE.less(railTopY, rail);
+  const halfLen: Measure = MEASURE.times(0.5, length);
+  const halfHandleW: Measure = MEASURE.times(0.5, handleWidth);
+  const gripRadius: Measure = MEASURE.times(0.5, grip);
+  const handleY: Measure = MEASURE.plus(railTopY, handleRise);
+  const handleZ: Measure = MEASURE.less(halfLen, handleInset);
+  const seatFrontZ: Measure = MEASURE.less(halfLen, reach);
+  const seatCenterZ: Measure = MEASURE.less(seatFrontZ, MEASURE.times(0.5, seatDepth));
+  const chainRadius: Measure = MEASURE.times(0.5, chain);
 
   const frameSolids: Record<string, IStandingBodies.Solid> = {
     rail: {
@@ -88,7 +88,7 @@ function build(
       color: colors.rail,
       weight: { type: "allocated" },
       shape: { type: "box", width: rail, height: rail, depth: length },
-      at: [0, M.less(railTopY, M.times(0.5, rail)), 0],
+      at: [0, MEASURE.less(railTopY, MEASURE.times(0.5, rail)), 0],
       drawing: dress("rail"),
     },
     frontFoot: {
@@ -96,7 +96,7 @@ function build(
       color: colors.rail,
       weight: { type: "allocated" },
       shape: { type: "box", width, height: railBottomY, depth: footDepth },
-      at: [0, M.times(0.5, railBottomY), M.less(halfLen, M.times(0.5, footDepth))],
+      at: [0, MEASURE.times(0.5, railBottomY), MEASURE.less(halfLen, MEASURE.times(0.5, footDepth))],
       drawing: dress("frontFoot"),
     },
     rearFoot: {
@@ -104,7 +104,7 @@ function build(
       color: colors.rail,
       weight: { type: "allocated" },
       shape: { type: "box", width, height: railBottomY, depth: footDepth },
-      at: [0, M.times(0.5, railBottomY), M.plus(M.times(-1, halfLen), M.times(0.5, footDepth))],
+      at: [0, MEASURE.times(0.5, railBottomY), MEASURE.plus(MEASURE.times(-1, halfLen), MEASURE.times(0.5, footDepth))],
       drawing: dress("rearFoot"),
     },
   };
@@ -120,21 +120,21 @@ function build(
       shape: { type: "box", width: caseWidth, height: caseHeight, depth: caseDepth },
       at: [
         0,
-        M.plus(railTopY, M.times(0.5, caseHeight)),
-        M.less(halfLen, M.times(0.5, caseDepth)),
+        MEASURE.plus(railTopY, MEASURE.times(0.5, caseHeight)),
+        MEASURE.less(halfLen, MEASURE.times(0.5, caseDepth)),
       ],
       drawing: dress("flywheel"),
     };
   } else {
-    const fanRadius: Measure = M.times(0.5, fan.diameter);
+    const fanRadius: Measure = MEASURE.times(0.5, fan.diameter);
     const fanOpening: Measure =
-      fan.opening ?? M.times(0.5, M.plus(fan.diameter, M.least(caseDepth, caseHeight)));
-    const openingR: Measure = M.times(0.5, fanOpening);
-    const stayRadius: Measure = fan.stay ?? M.times(0.125, M.less(caseWidth, fan.thickness));
-    const beside: Measure = M.times(0.5, M.less(caseWidth, fan.thickness));
-    const stayAt: Measure = M.plus(M.times(0.5, fan.thickness), M.times(0.5, beside));
-    const axleY: Measure = M.plus(railTopY, M.times(0.5, caseHeight));
-    const axleZ: Measure = M.less(halfLen, M.times(0.5, caseDepth));
+      fan.opening ?? MEASURE.times(0.5, MEASURE.plus(fan.diameter, MEASURE.least(caseDepth, caseHeight)));
+    const openingR: Measure = MEASURE.times(0.5, fanOpening);
+    const stayRadius: Measure = fan.stay ?? MEASURE.times(0.125, MEASURE.less(caseWidth, fan.thickness));
+    const beside: Measure = MEASURE.times(0.5, MEASURE.less(caseWidth, fan.thickness));
+    const stayAt: Measure = MEASURE.plus(MEASURE.times(0.5, fan.thickness), MEASURE.times(0.5, beside));
+    const axleY: Measure = MEASURE.plus(railTopY, MEASURE.times(0.5, caseHeight));
+    const axleZ: Measure = MEASURE.less(halfLen, MEASURE.times(0.5, caseDepth));
 
     frameSolids["flywheel"] = {
       material: "composite",
@@ -152,7 +152,7 @@ function build(
         holes: [
           [
             {
-              center: { x: M.times(0.5, caseDepth), y: M.times(0.5, caseHeight) },
+              center: { x: MEASURE.times(0.5, caseDepth), y: MEASURE.times(0.5, caseHeight) },
               radii: { x: openingR, y: openingR },
               from: 0,
               to: 360,
@@ -168,8 +168,8 @@ function build(
       material: "steel",
       color: colors.metal,
       weight: { type: "allocated" },
-      shape: roundRod(M.times(2, stayAt), stayRadius),
-      at: [M.times(-1, stayAt), axleY, axleZ],
+      shape: roundRod(MEASURE.times(2, stayAt), stayRadius),
+      at: [MEASURE.times(-1, stayAt), axleY, axleZ],
       turn: PART_FRAMES.Y_TO_POS_X,
       drawing: dress("fanAxle"),
     };
@@ -177,7 +177,7 @@ function build(
       material: "steel",
       color: colors.metal,
       weight: { type: "allocated" },
-      shape: roundRod(M.times(0.5, caseHeight), stayRadius),
+      shape: roundRod(MEASURE.times(0.5, caseHeight), stayRadius),
       at: [stayAt, railTopY, axleZ],
       drawing: dress("fanStay-left"),
     };
@@ -185,8 +185,8 @@ function build(
       material: "steel",
       color: colors.metal,
       weight: { type: "allocated" },
-      shape: roundRod(M.times(0.5, caseHeight), stayRadius),
-      at: [M.times(-1, stayAt), railTopY, axleZ],
+      shape: roundRod(MEASURE.times(0.5, caseHeight), stayRadius),
+      at: [MEASURE.times(-1, stayAt), railTopY, axleZ],
       drawing: dress("fanStay-right"),
     };
 
@@ -197,7 +197,7 @@ function build(
           color: colors.fan,
           weight: { type: "allocated" },
           shape: roundRod(fan.thickness, fanRadius),
-          at: [M.times(-0.5, fan.thickness), axleY, axleZ],
+          at: [MEASURE.times(-0.5, fan.thickness), axleY, axleZ],
           turn: PART_FRAMES.Y_TO_POS_X,
           drawing: dress("fan"),
         },
@@ -214,25 +214,25 @@ function build(
   }
 
   // Tilted foot stretcher plates
-  const plateBaseZ: Measure = M.less(halfLen, plateInset);
-  const halfPlateH: Measure = M.times(0.5, plateHeight);
-  const halfPlateT: Measure = M.times(0.5, plateThickness);
+  const plateBaseZ: Measure = MEASURE.less(halfLen, plateInset);
+  const halfPlateH: Measure = MEASURE.times(0.5, plateHeight);
+  const halfPlateT: Measure = MEASURE.times(0.5, plateThickness);
   const plateTurn = turnedFrame("x", tilt);
 
   for (const [name, side] of [["leftFoot", 1], ["rightFoot", -1]] as const) {
-    const px: Measure = M.times(side, M.plus(M.times(0.5, plateGap), M.times(0.5, plateWidth)));
+    const px: Measure = MEASURE.times(side, MEASURE.plus(MEASURE.times(0.5, plateGap), MEASURE.times(0.5, plateWidth)));
     frameSolids[`${name}Plate`] = {
       material: "steel",
       color: colors.metal,
       weight: { type: "allocated" },
       shape: { type: "box", width: plateWidth, height: plateHeight, depth: plateThickness },
       at: [px, railTopY, plateBaseZ],
-      origin: [0, M.times(-1, halfPlateH), 0],
+      origin: [0, MEASURE.times(-1, halfPlateH), 0],
       turn: plateTurn,
       drawing: dress(`${name}Plate`),
       sites: {
         [name]: {
-          at: [0, 0, M.times(-1, halfPlateT)],
+          at: [0, 0, MEASURE.times(-1, halfPlateT)],
           turn: PART_FRAMES.Y_TO_NEG_Z,
           surface: { type: "rectangle", width: plateWidth, depth: plateHeight },
         },
@@ -247,7 +247,7 @@ function build(
         color: colors.seat,
         weight: { type: "allocated" },
         shape: { type: "box", width: seatWidth, height: seatThickness, depth: seatDepth },
-        at: [0, M.plus(railTopY, M.times(0.5, seatThickness)), seatCenterZ],
+        at: [0, MEASURE.plus(railTopY, MEASURE.times(0.5, seatThickness)), seatCenterZ],
         drawing: dress("seat"),
       },
     },
@@ -274,7 +274,7 @@ function build(
         color: colors.handle,
         weight: { type: "allocated" },
         shape: roundRod(handleWidth, gripRadius),
-        at: [M.times(-1, halfHandleW), handleY, handleZ],
+        at: [MEASURE.times(-1, halfHandleW), handleY, handleZ],
         turn: PART_FRAMES.Y_TO_POS_X,
         drawing: dress("handle"),
       },
@@ -287,13 +287,13 @@ function build(
         holds: { turnX: { type: "open" } },
       },
       leftGrip: {
-        at: [M.times(0.25, handleWidth), handleY, handleZ],
+        at: [MEASURE.times(0.25, handleWidth), handleY, handleZ],
         turn: PART_FRAMES.Y_TO_NEG_Z,
         surface: { type: "span", length: halfHandleW, radius: gripRadius },
         holds: { turnX: { type: "open" } },
       },
       rightGrip: {
-        at: [M.times(-0.25, handleWidth), handleY, handleZ],
+        at: [MEASURE.times(-0.25, handleWidth), handleY, handleZ],
         turn: PART_FRAMES.Y_TO_NEG_Z,
         surface: { type: "span", length: halfHandleW, radius: gripRadius },
         holds: { turnX: { type: "open" } },
@@ -309,8 +309,8 @@ function build(
     range: [0, handleTravel],
   };
 
-  const chainOutletY: Measure = M.plus(railTopY, M.least(handleRise, caseHeight));
-  const chainOutletZ: Measure = M.less(halfLen, caseDepth);
+  const chainOutletY: Measure = MEASURE.plus(railTopY, MEASURE.least(handleRise, caseHeight));
+  const chainOutletZ: Measure = MEASURE.less(halfLen, caseDepth);
 
   return declareStandingBodies({
     base: "frame",

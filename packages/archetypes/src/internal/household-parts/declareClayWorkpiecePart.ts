@@ -52,7 +52,8 @@ export function declareClayWorkpiecePart(
     const before = name + "Before";
     const after = name + "After";
     const radial = { dimension: name + "RadiusRatio" };
-    units[before] = units[after] = "m";
+    units[before] = "m";
+    units[after] = "m";
     units[radial.dimension] = "";
     bindings[before] = start.height;
     bindings[after] = height;

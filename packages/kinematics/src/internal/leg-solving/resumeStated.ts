@@ -15,6 +15,7 @@ import { statedBy } from "../joint-keeping/statedBy";
 import { takeOver } from "../joint-keeping/takeOver";
 import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import { followRange } from "../least-work/followRange";
+import { openFit } from "../least-work/openFit";
 import { cutPieces } from "../piece-joining/cutPieces";
 import { followPieces } from "../piece-joining/followPieces";
 import { rampAt } from "../root-carrying/rampAt";
@@ -233,6 +234,16 @@ export function resumeStated(
       (coordinate) =>
         coordinateTolerance(rig, coordinate, staging.staging.tolerance),
       staging.staging.tolerance.time,
+      (coordinate, start, end): void => {
+        const { of, axis } = rig.coordinates[coordinate]!;
+        timed.passes.tell(openFit(
+          `${id} ${of}${axis === null ? "" : ` ${axis}`}`,
+          coordinateTolerance(rig, coordinate, staging.staging.tolerance),
+          start,
+          end,
+          "AutoMovieKinematicsStepPlaying.play",
+        ), start);
+      },
     );
     if (!pushed) continue;
     const [follower, curve] = pushed;

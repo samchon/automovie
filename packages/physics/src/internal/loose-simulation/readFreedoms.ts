@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigFreedom,
@@ -35,7 +35,7 @@ export function readFreedoms(
       report.tell("missing", [body, numbers[k], 0], "stiffness, damping and friction of each loose coordinate", `Coordinate ${k} of joint "${id}" of body ${body} is loose, and its ${unknown.join(", its ")} is not known. 0 is assumed.`, "State it. 0 is a value.");
     const { rest, motion: kind } = coordinates[numbers[k]];
     const turns: boolean = kind !== "slide";
-    const unit: number = turns ? Math3.radians(1) : 1;
+    const unit: number = turns ? AutoMovieGeometryMath.radians(1) : 1;
     const { stiffness = 0, damping = 0, friction = 0 } = freedom;
     return { coordinate: numbers[k], turns, rest: rest * unit, stiffness, damping, friction };
   });

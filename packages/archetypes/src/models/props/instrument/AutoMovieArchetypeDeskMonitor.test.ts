@@ -2,7 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { readObjects } from "../../../internal/test/parts/readObjects";
@@ -20,7 +20,7 @@ const monitor = (
   });
 
 const compiles = (declaration: IAutoMovieModelDeclaration): boolean =>
-  compiler.model.compile(declaration).success;
+  archetypeFamilyCompiler.model.compile(declaration).success;
 
 describe("AutoMovieArchetypeDeskMonitor", (): void => {
   test("builds each kind from its reference layout", (): void => {
@@ -34,10 +34,14 @@ describe("AutoMovieArchetypeDeskMonitor", (): void => {
     readObjects({ stand: AutoMovieArchetypeDeskMonitor.part(options) }, ({ site, port }) => {
       // Four 550 mm displays, on 580 mm centres. Buttons sit 192.5 mm left of centre.
       for (const [number, x] of [[3, -0.29], [4, -0.87]] as const) {
-        for (const stem of ["face", "bezelGrip", "powerButton", "powerInlet"] as const) {
-          const name = `${stem}${number}` as const;
+        for (const [stem, partStem] of [
+          ["face", "face"], ["bezelGrip", "bezelGrip"],
+          ["powerButton", "powerButtonPush"], ["powerInlet", "powerInlet"],
+        ] as const) {
+          const control = `${stem}${number}` as const;
+          const name = `${partStem}${number}` as const;
           const expected = stem === "powerButton" ? x + 0.1925 : x;
-          assertNear(whole.site(name).x, expected, name);
+          assertNear(whole.site(control).x, expected, control);
           assertNear(site("stand", name).at[0], expected, name);
         }
         assertNear(port("stand", `powerInlet${number}`, { height: 0.1 }).at[1], 0.293, "raised socket");

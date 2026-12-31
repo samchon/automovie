@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { inverseScaleDirection } from "../mesh-building/inverseScaleDirection";
 import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition";
 import { compose } from "../rigid-transforms/transform/compose";
@@ -70,7 +71,7 @@ export function modelReshape(shapes: readonly IAutoMovieCompiledModel[]): {
   return {
     parts,
     at(place) {
-      if (!(place >= 0 && place <= later.length))
+      if (place < 0 || place > later.length)
         throw new RangeError("No shape at this place");
       const leg = Math.min(Math.floor(place), later.length - 1);
       const share = place - leg;
@@ -183,9 +184,9 @@ function deltas(
     result[i] = p.x - from[i]!;
     result[i + 1] = p.y - from[i + 1]!;
     result[i + 2] = p.z - from[i + 2]!;
-    // A morph delta is itself a stored binary64 value, even at finite endpoints.
-    if (!Number.isFinite(result[i]) || !Number.isFinite(result[i + 1]) ||
-        !Number.isFinite(result[i + 2]))
+    // The difference of two finite endpoints can overflow.
+    if (overflowsBinary64(result[i]!) || overflowsBinary64(result[i + 1]!) ||
+        overflowsBinary64(result[i + 2]!))
       throw new RangeError("A morph target displacement exceeds binary64");
   }
   return result;

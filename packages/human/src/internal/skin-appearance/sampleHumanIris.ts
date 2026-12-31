@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 
 import type { IHumanEyePattern } from "./IHumanEyePattern";
@@ -105,7 +105,7 @@ function sampleRadial(
   return mix(
     hashHumanIris(a, stream, seed),
     hashHumanIris((a + 1) % n, stream, seed),
-    U.smoothstep(t),
+    AutoMovieGeometryUnitStepOperations.smoothstep(t),
   );
 }
 
@@ -122,5 +122,5 @@ function smooth(a: number, b: number, value: number): number {
     0,
     Math.min(1, (value - a) / Math.max(1e-7, b - a)),
   );
-  return U.smoothstep(t);
+  return AutoMovieGeometryUnitStepOperations.smoothstep(t);
 }

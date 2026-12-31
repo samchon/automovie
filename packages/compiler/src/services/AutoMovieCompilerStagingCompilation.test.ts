@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../AutoMovieCompiler";
+import { readJoin } from "../internal/motion-archive/readJoin";
 import { createDatabase } from "../internal/records/createDatabase";
 import { createBarrierStaging } from "../internal/test/createBarrierStaging";
 import { createStorage } from "../internal/test/createStorage";
@@ -188,6 +189,122 @@ describe("Compilation of a staging", (): void => {
       fresh.close();
       reload.close();
     }
+  });
+
+  test("a restored handoff keeps both holders and the left continuation after shuffled playback", async () => {
+    const path = carries.statements.find((one) => one.type === "path");
+    const grip = carries.statements.find((one) => one.type === "relation");
+    assert.ok(path?.course.type === "points" && grip);
+    // Two moving attachment frames coincide. Only the active relation tells
+    // which one holds the block, even when the positions and velocities agree.
+    const holder = (id: string) => {
+      const rig = block(id, 0.5);
+      return {
+        ...carries.bodies[0]!, id,
+        rig: { ...rig, links: rig.links.map((link) => ({ ...link, solids: [] })) },
+      };
+    };
+    const stage: IAutoMovieStaging = {
+      ...carries, id: "handoff",
+      bodies: [holder("below"), carries.bodies[1]!, holder("receiver")],
+      statements: [
+        ...carries.statements.filter((one) => one.type === "instant"),
+        { type: "instant", id: "switch", at: { type: "second", second: 1 } },
+        path,
+        { ...path, id: "receives", course: { ...path.course, frame: { type: "body", body: "receiver" } } },
+        { ...grip, during: { type: "interval", from: at("start"), to: at("switch") } },
+        {
+          ...grip, id: "taken", a: { type: "body", body: "receiver", frame: "over" },
+          during: { type: "interval", from: at("switch"), to: null },
+        },
+      ],
+    };
+    const next: IAutoMovieStaging = {
+      ...stage, id: "released",
+      bodies: stage.bodies.map(({ start: _start, ...body }) => body),
+      statements: [{ type: "instant", id: "stop", at: { type: "second", second: 1 } }],
+    };
+    const calls: string[] = [];
+    const open = () => new AutoMovieCompiler({
+      identity: () => ({
+        productionDigest: "handoff", compilerDigest: "archive", runtime: "node", platform: "win32", architecture: "x64",
+      }),
+      observe({ type, name }) {
+        if (type === "execute" || type === "service") calls.push(name);
+      },
+    });
+    using writer = open();
+    using reader = open();
+    using cold = open();
+    for (const session of [writer, reader, cold])
+      assert.ok(session.replace(structuredClone([stage, next])).success);
+    const request = { staging: stage.id };
+    const storage = createStorage();
+    const kept = await writer.staging.keep(request, storage);
+    assert.ok(kept.success && kept.value.type === "rebuilt");
+    const restored = await reader.staging.keep(request, storage);
+    assert.ok(restored.success && restored.value.type === "restored");
+    const fresh = cold.staging.compile(request);
+    assert.ok(fresh.success);
+    const { motion, report } = restored.value.compilation;
+    assert.deepEqual(report, fresh.value.report);
+    assert.deepEqual(restored.warnings, fresh.warnings);
+    assert.deepEqual(motion.events, fresh.value.motion.events);
+    const events = motion.events.filter((event) => event.second === 1 && event.relation >= 0);
+    assert.ok(events.some(({ kind }) => kind === "end") && events.some(({ kind }) => kind === "begin"));
+    const prepare = (motion: IAutoMovieStagingCompilation["motion"]) => {
+      const result = AutoMovieKinematicsMotionPlaying.prepare({ motion });
+      assert.ok(result.success);
+      return result.value;
+    };
+    const actual = prepare(motion);
+    const reference = prepare(fresh.value.motion);
+    const moments = [
+      { second: 0.75, side: "right", rates: true },
+      { second: 1, side: "left", rates: true },
+      { second: 1, side: "right", rates: true },
+      { second: 1.25, side: "left", rates: true },
+    ] as const;
+    const expected = moments.map((moment) => reference.read(moment));
+    const positions = expected.map((sample, i) => {
+      const block = sample.bodies[1]!;
+      assert.ok(block.type === "present" && block.velocities && block.velocities[0]! > 0);
+      const { second, side } = moments[i]!;
+      const state = AutoMovieKinematicsMotionPlaying.state({ motion, second, side });
+      assert.ok(state.success);
+      assert.deepEqual(state, AutoMovieKinematicsMotionPlaying.state({ motion: fresh.value.motion, second, side }));
+      assert.equal(state.value.relations.length, 1);
+      assert.equal(state.value.bodies[1]!.held?.body, i < 2 ? 0 : 2);
+      assert.equal(state.value.bodies[1]!.held?.relation, 0);
+      assert.deepEqual(state.value.bodies[1]!.sample, block);
+      if (second === 1 && side === "left") assert.deepEqual(readJoin({ motion, second }).state, state.value);
+      return block.frames[0]!;
+    });
+    assert.ok(positions[0]! < positions[1]! && positions[2]! < positions[3]!);
+    assert.notDeepEqual(expected[1]!.relations, expected[2]!.relations);
+    const replay = (order: number[]) => {
+      calls.length = 0;
+      for (const player of [actual, reference]) {
+        for (const i of order) assert.deepEqual(player.read(moments[i]!), expected[i]);
+        assert.deepEqual(player.batch(order.map((i) => moments[i]!)), order.map((i) => expected[i]));
+      }
+      assert.deepEqual(calls, []);
+    };
+    replay([3, 2, 1, 0]);
+    const advance = (session: AutoMovieCompiler, previous: typeof motion) => {
+      const result = session.staging.compile({ staging: next.id, continues: { motion: previous, second: 1 } });
+      if (!result.success) assert.fail(JSON.stringify(result.errors));
+      assert.equal(result.value.motion.history?.motion, previous);
+      assert.equal(result.value.motion.history?.second, 1);
+      return result;
+    };
+    const continued = advance(reader, motion);
+    assert.deepEqual(continued, advance(cold, fresh.value.motion));
+    const after = prepare(continued.value.motion);
+    const released = after.read({ second: 0.25, rates: true }).bodies[1]!;
+    const before = expected[1]!.bodies[1]!;
+    assert.ok(before.type === "present" && released.type === "present" && released.frames[1]! < before.frames[1]!);
+    replay([1, 3, 0, 2, 2, 1]);
   });
 
   test.each([false, true])("an earlier selective motion cannot hide the restored full report (undo %s)", async (undo): Promise<void> => {

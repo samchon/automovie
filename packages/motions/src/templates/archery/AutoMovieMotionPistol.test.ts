@@ -5,7 +5,9 @@ import { describe, test } from "vitest";
 import { at } from "../../internal/statement/at";
 import { onPart } from "../../internal/statement/onPart";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
+import { drawnAbout } from "../../internal/test/staging/drawnAbout";
 import { findStatement } from "../../internal/test/staging/findStatement";
+import { sharedDraws } from "../../internal/test/staging/sharedDraws";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import { AutoMovieMotionPistol } from "./AutoMovieMotionPistol";
 
@@ -59,6 +61,21 @@ describe("A pistol in both hands", (): void => {
       assert.equal(last("supportHand/closed")?.prefers, CLOSING.supportCloses);
       assert.equal(last("hand/open")?.prefers, CLOSING.handArrives);
     }
+  });
+
+  test("both hands read one drawn grip, and the sights one drawn tolerance and reach", (): void => {
+    const start = {
+      ...START, side: "right", tolerance: drawnAbout(2),
+      closing: { ...CLOSING, depth: drawnAbout(0.002), spread: drawnAbout(0.015) },
+    } as const;
+    const kept: readonly (readonly [number, string])[] = [[0.002, "@Pistol/depth"], [0.015, "@Pistol/spread"], [2, "@Pistol/tolerance"]];
+    for (const how of ["aim", AutoMovieMotionPistol.READY_CARRIAGES.lowReady] as const)
+      assert.deepEqual(sharedDraws(AutoMovieMotionPistol.carry({ ...start, id: "raises", how })), new Map(kept));
+    // The lift, the kick, the recovery and the hold after it all count from one place of the sights.
+    assert.deepEqual(sharedDraws(AutoMovieMotionPistol.fire({
+      ...start, reach: drawnAbout(0.5), id: "fires", travel: 0.012, lock: 0.01, breaks: 0.3, recovers: 0.32, stays: 0.1,
+      trigger: { meets: 0.1, releases: 0.15 }, kick: KICK, shots: [],
+    })), new Map([...kept, [0.5, "@Pistol/reach"]]));
   });
 
   test.each([8, 16])("one sight line serves the lift and recovery for each of %i shots", (count) => {
@@ -166,9 +183,14 @@ describe("A pistol in both hands", (): void => {
     const bySpeed = fire("right", "a", 0.5, [{ grip, thing, leaves: { type: "speed", in: { type: "world" }, velocity, speedTolerance: 0.5 } }]);
     const shot = "way/fires/way/shots0";
     for (const act of [toMark, bySpeed]) {
-      const hold = findStatement(act, "way/fires/way/grips0", "relation");
+      const held = "way/fires/way/grips0";
+      const hold = findStatement(act, held + "/way/holds", "relation");
       assert.deepEqual([hold.a, hold.b], [grip.a, thing]);
-      assert.deepEqual(hold.during, { type: "interval", from: at("@Shooting/begin"), to: at("@Shooting/launch") });
+      assert.deepEqual(hold.during, { type: "interval", from: at("@Contact/contact"), to: at("@Contact/end") });
+      // It holds from the first moment of the shot to its launch.
+      assert.deepEqual(findStatement(act, held + "/begin", "instant").bounds, [{ after: at("@Shooting/begin"), least: 0, most: 0 }]);
+      assert.deepEqual(findStatement(act, held + "/contact", "instant").bounds, [{ after: at("@Contact/begin"), least: 0, most: 0 }]);
+      assert.deepEqual(findStatement(act, held + "/end", "instant").bounds?.at(-1), { after: at("@Shooting/launch"), least: 0, most: 0 });
       assert.deepEqual(findStatement(act, shot + "/begin", "instant").bounds,
         [{ after: at("@Shooting/launch"), least: 0, most: 0 }]);
     }

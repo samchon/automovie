@@ -343,16 +343,29 @@ describe("Members that close and members that stand between others", (): void =>
     }
   });
 
-  test("a member that stays for no time is in its gap at its arrival", (): void => {
+  test.each([
+    ["states no time", 0],
+    ["ends at its own arrival", at("instant/arrival")],
+    ["ends at a moment that comes with its arrival", { ...STAGE_START, offset: 0.7 }],
+  ] as const)("a member whose stay %s is in its gap at its arrival", (_, lasts): void => {
     const zero = playActs({
       seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), post("one", -0.05), post("two", 0.15)],
       statements: [AutoMovieMotionClosing.thread({
-        id: "instant", from: STAGE_START, arrives: 0.7, lasts: 0,
+        id: "instant", from: STAGE_START, arrives: { ...STAGE_START, offset: 0.7 }, lasts,
         members: [{ frame: onPart("arm", "tip"), gap: [onPart("one", "middle"), onPart("two", "middle")], by: ["turn", "lift", "bend"].map((of) => ({ body: "arm", of })), hold: { x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 0 } } }],
       })],
     });
-    assertNear(zero.second("instant/end"), 0.7, "zero lasts ends at arrival");
-    assertNear(distanceOf(zero.frame("arm", "tip", 0.7).position, { x: 0.05, y: 0.7, z: 0.7 }), 0, "zero lasts reaches gap");
+    assertNear(zero.second("instant/arrival"), 0.7, "arrival", 1e-9);
+    assertNear(zero.second("instant/end"), 0.7, "it ends at its arrival", 1e-9);
+    assertNear(distanceOf(zero.frame("arm", "tip", 0.7).position, { x: 0.05, y: 0.7, z: 0.7 }), 0, "it reaches its gap");
+    // The place alone could be met by chance, so the wish itself has to be judged at that moment.
+    const wish = zero.report.statements.find(({ statement }) => statement.path.join("/") === "instant/way/gap0");
+    assert.ok(wish && wish.answers.length > 0);
+    for (const { interval, outcome } of wish.answers) {
+      assertNear(interval.start, 0.7, "judged from its arrival", 1e-9);
+      assertNear(interval.end, 0.7, "judged at its arrival alone", 1e-9);
+      assert.equal(outcome.type, "met");
+    }
   });
 
   test("a digit of two joints stands between two posts", (): void => {

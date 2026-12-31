@@ -1,4 +1,4 @@
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
@@ -12,15 +12,15 @@ import { assertArchetypeFault } from "../../../internal/test/archetypes/assertAr
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeForestAxe } from "./AutoMovieArchetypeForestAxe";
 
-afterAll(() => compiler.close());
+afterAll(() => archetypeFamilyCompiler.close());
 
 const HICKORY = 800;
 
 function axe(seed: number, pollInset = 0, headMass?: number) {
-  const publication = requireArchetypeFixture(compiler.model.compile(
+  const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(
     AutoMovieArchetypeForestAxe.create({ pollInset, headMass }, seed),
   ));
-  const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
+  const reader = requireArchetypeFixture(archetypeFamilyCompiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
   const { properties, affordances } = publication.model;
   assert.ok(properties);
   return { publication, reader, body: properties, affordances };

@@ -1,13 +1,13 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryPlainContentOperations as Plain,
+  AutoMovieGeometryPlainContentOperations,
 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
 test("only the first missing collection encodes empty ids and stores have exact byte budgets", async () => {
-  const expected = Plain.digestPlainContent([]);
-  const empty = Plain.encodePlainContent([]).bytes;
+  const expected = AutoMovieGeometryPlainContentOperations.digestPlainContent([]);
+  const empty = AutoMovieGeometryPlainContentOperations.encodePlainContent([]).bytes;
   using writes = vi.spyOn(DataView.prototype, "setFloat64");
   using slices = vi.spyOn(Uint8Array.prototype, "subarray");
   const powers = () => writes.mock.calls.filter(([, x]) => x === 30 || x === 28).length;
@@ -18,7 +18,7 @@ test("only the first missing collection encodes empty ids and stores have exact 
   // Calibrate the two intrinsic counters on the original operations.
   for (const exponent of [28, 30]) AutoMovieGeometryMath.pow(2, exponent);
   assert.ok(powers() >= 2);
-  Plain.digestPlainContent([]);
+  AutoMovieGeometryPlainContentOperations.digestPlainContent([]);
   assert.equal(encodings(), 1);
   writes.mockClear();
   slices.mockClear();
@@ -49,7 +49,7 @@ test("only the first missing collection encodes empty ids and stores have exact 
   const { read } = await import("../test/read");
   const { sequence } = await import("../test/sequence");
   const { collectionKey } = await import("./inputs/collectionKey");
-  const ordered = Plain.digestPlainContent(["b", "a"]);
+  const ordered = AutoMovieGeometryPlainContentOperations.digestPlainContent(["b", "a"]);
   function checkSession(missing: boolean): void {
     const db = createDatabase();
     try {

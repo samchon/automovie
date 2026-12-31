@@ -6,9 +6,9 @@ import { test } from "vitest";
 
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeHammock as Hammock } from "../household/AutoMovieArchetypeHammock";
-import { AutoMovieArchetypeClinicalMedical as Clinical } from "./AutoMovieArchetypeClinicalMedical";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeHammock } from "../household/AutoMovieArchetypeHammock";
+import { AutoMovieArchetypeClinicalMedical } from "./AutoMovieArchetypeClinicalMedical";
 
 const placement = {
   translation: { x: 0, y: 0, z: 0 },
@@ -41,7 +41,7 @@ function checkForm(
     },
   });
   try {
-    const model = requireArchetypeFixture(compiler.model.compile(A.model("equipment", A.use(part, { detail }))));
+    const model = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePart.model("equipment", AutoMovieArchetypePart.use(part, { detail }))));
     const reader = requireArchetypeFixture(compiler.model.prepare(model, {
       tables: ["site", "mesh"], sites: [site],
     }));
@@ -98,19 +98,19 @@ function checkForm(
 }
 
 test("keeps two load aliases independent of each other and a mounting joint named load", () => {
-  const bay = A.assemble({
+  const bay = AutoMovieArchetypePart.assemble({
     base: "cot",
     uses: {
-      cot: A.use(Clinical.part({ kind: "stretcher", sag: 0.04 })),
-      sling: A.use(Hammock.part({ sag: 0.2, laden: 0.36 })),
+      cot: AutoMovieArchetypePart.use(AutoMovieArchetypeClinicalMedical.part({ kind: "stretcher", sag: 0.04 })),
+      sling: AutoMovieArchetypePart.use(AutoMovieArchetypeHammock.part({ sag: 0.2, laden: 0.36 })),
     },
-    joins: { load: A.slide(A.ref("cot", "base"), A.ref("sling", "base"), [0, 0.2]) },
+    joins: { load: AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("cot", "base"), AutoMovieArchetypePart.ref("sling", "base"), [0, 0.2]) },
     controls: {
       lift: { joint: "load" },
-      patient: A.ref("cot", "load"),
-      sleeper: A.ref("sling", "load"),
+      patient: AutoMovieArchetypePart.ref("cot", "load"),
+      sleeper: AutoMovieArchetypePart.ref("sling", "load"),
     },
-    ports: { support: A.ref("sling", "base") },
+    ports: { support: AutoMovieArchetypePart.ref("sling", "base") },
   });
   const runs: string[] = [];
   const compiler = new AutoMovieCompiler({
@@ -119,7 +119,7 @@ test("keeps two load aliases independent of each other and a mounting joint name
     },
   });
   try {
-    requireArchetypeFixture(compiler.parts.replace([A.model("bay", A.use(bay))]));
+    requireArchetypeFixture(compiler.parts.replace([AutoMovieArchetypePart.model("bay", AutoMovieArchetypePart.use(bay))]));
     const reader = requireArchetypeFixture(compiler.parts.prepare("bay", {
       ports: ["support"], controls: ["lift", "patient", "sleeper"],
     }));
@@ -143,17 +143,17 @@ test("keeps two load aliases independent of each other and a mounting joint name
 
 for (const detail of ["low", "high"] as const) {
   test(`the ${detail} stretcher carries its patient on the sagging canvas`, () =>
-    checkForm(Clinical.part({ kind: "stretcher", thickness: 0.008, sag: 0.04 }),
+    checkForm(AutoMovieArchetypeClinicalMedical.part({ kind: "stretcher", thickness: 0.008, sag: 0.04 }),
       "canvas", "canvas:load", "top", [0.123, 0.113, 0.103, 0.093, 0.083], detail));
 
   test(`the ${detail} bandage roll stays tangent to its tail as it unwinds`, () =>
-    checkForm(Clinical.part({ kind: "bandageRoll", diameter: 0.1, coreDiameter: 0.02, tailThickness: 0.002 }),
+    checkForm(AutoMovieArchetypeClinicalMedical.part({ kind: "bandageRoll", diameter: 0.1, coreDiameter: 0.02, tailThickness: 0.002 }),
       "roll", "unwound", "rollCore", [
         // At the quarters 18, 12 and 6 square centimetres times pi remain around the 1 cm bore.
         0.052, 0.002 + Math.sqrt(0.0019), 0.002 + Math.sqrt(0.0013), 0.002 + Math.sqrt(0.0007), 0.014,
       ], detail));
 
   test(`the ${detail} hammock carries its load on the moving cloth`, () =>
-    checkForm(Hammock.part({ barHeight: 1, bedThickness: 0.008, sag: 0.2, laden: 0.36 }),
+    checkForm(AutoMovieArchetypeHammock.part({ barHeight: 1, bedThickness: 0.008, sag: 0.2, laden: 0.36 }),
       "cloth", "cloth:load", "top", [0.804, 0.764, 0.724, 0.684, 0.644], detail));
 }

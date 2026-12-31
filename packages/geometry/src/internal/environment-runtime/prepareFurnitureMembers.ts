@@ -12,7 +12,7 @@ import { stationPathKey } from "./stationPathKey";
 export function prepareFurnitureMembers(
   rows: readonly IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentPieceRow>[],
 ): (raw: string) => readonly IMember[] {
-  const labels = new Map<string, Map<string, number>>();
+  const labels = new Map<typeof rows[number], Map<string, number>>();
   return (raw) => {
     const candidates: IMember[] = [];
     for (const row of rows) {
@@ -27,12 +27,12 @@ export function prepareFurnitureMembers(
         const label: string = lead ? rest : rest.slice(0, -id.length - 1);
         let index: number | undefined;
         if (row.keys) {
-          let members = labels.get(row.id);
+          let members = labels.get(row);
           if (!members) {
             members = new Map();
             for (const key of row.keys)
               if (key && key.trim() && !members.has(key)) members.set(key, members.size);
-            labels.set(row.id, members);
+            labels.set(row, members);
           }
           index = members.get(label);
           if (index === undefined) continue;

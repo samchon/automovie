@@ -13,8 +13,8 @@ import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
 import { HAND_LIGHT_DRESSES } from "../practical-lighting/HAND_LIGHT_DRESSES";
+import { LANTERN_BANDS } from "../production-gear/LANTERN_BANDS";
 import { LANTERN_CAP } from "../practical-lighting/LANTERN_CAP";
-import { LIGHT_BANDS } from "../practical-lighting/LIGHT_BANDS";
 import { blownGlobe } from "../practical-lighting/blownGlobe";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 
@@ -37,7 +37,7 @@ export function declareLanternPart(
   reference: typeof AutoMovieArchetypeLantern.REFERENCE,
 ): IAutoMoviePartAssembly {
   const colors = { ...LIGHT_COLORS.lantern, ...params.colors };
-  const { lantern } = LIGHT_BANDS;
+  const lantern = LANTERN_BANDS;
   const { size, kg } = ownSizes(
     {
       fount: reference.fount,

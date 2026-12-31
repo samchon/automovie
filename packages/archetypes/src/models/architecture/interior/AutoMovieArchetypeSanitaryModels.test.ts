@@ -6,15 +6,15 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { readPart } from "../../../internal/test/archetypes/readPart";
-import { AutoMovieArchetypeBathtub as Bathtub } from "./AutoMovieArchetypeBathtub";
-import { AutoMovieArchetypeBeerTap as BeerTap } from "./AutoMovieArchetypeBeerTap";
-import { AutoMovieArchetypeTap as Tap } from "./AutoMovieArchetypeTap";
-import { AutoMovieArchetypeToilet as Toilet } from "./AutoMovieArchetypeToilet";
+import { AutoMovieArchetypeBathtub } from "./AutoMovieArchetypeBathtub";
+import { AutoMovieArchetypeBeerTap } from "./AutoMovieArchetypeBeerTap";
+import { AutoMovieArchetypeTap } from "./AutoMovieArchetypeTap";
+import { AutoMovieArchetypeToilet } from "./AutoMovieArchetypeToilet";
 
 test("widens only the bathtub sides as the well narrows", () => {
   for (const wellWidth of [0.6, 0.48]) {
     const size = { length: 1.8, width: 0.9, rim: 0.52, wellDepth: 0.36, wellLength: 1.4, wellWidth, mass: 82 };
-    const bath = prepareArchetype(Bathtub.create({
+    const bath = prepareArchetype(AutoMovieArchetypeBathtub.create({
       ...size, id: "tub", source: "specimen", colors: { body: "#216793" }, waterDepth: 0.31,
     }, 3));
     assert.equal(bath.model.id, "tub");
@@ -26,7 +26,7 @@ test("widens only the bathtub sides as the well narrows", () => {
     assertNear(bath.affordance("bottom").depth!, wellWidth, "inside width");
     assertNear(archetypeExtent(bath.reader, "z", ["back"]).size, side, "back thickness");
     assertNear(archetypeExtent(bath.reader, "z", ["apron"]).size, side, "apron thickness");
-    readPart(Bathtub.part(size), (part) => {
+    readPart(AutoMovieArchetypeBathtub.part(size), (part) => {
       part.spans([-0.9, 0, 0], [0.9, 0.52, 0.9]);
       for (const [name, expected] of [
         ["top", [0, 0.52, 0.9 - side / 2]], ["edge", [0, 0.52, 0.9]],
@@ -47,7 +47,7 @@ test("turns each measured beer handle over its own fixed outlet", () => {
     pull: 32, mass: 8, plate: 0.014, bodyWidth: 0.026, studWidth: 0.012,
   };
   const colors = { tower: "#744844", faucets: "#524845" };
-  const tower = prepareArchetype(BeerTap.create({ ...size, source: "specimen", id: "tower", colors }, 4));
+  const tower = prepareArchetype(AutoMovieArchetypeBeerTap.create({ ...size, source: "specimen", id: "tower", colors }, 4));
   assert.equal(tower.model.id, "tower");
   for (const color of Object.values(colors))
     assert.ok(tower.model.materials.some(({ baseColor }) => baseColor.hex === color));
@@ -58,7 +58,7 @@ test("turns each measured beer handle over its own fixed outlet", () => {
     ["right-body", "x", 0.026], ["left-stud", "x", 0.012],
   ] as const)
     assertNear(archetypeExtent(tower.reader, axis, [id]).size, span, id);
-  readPart(BeerTap.part(size), (part) => {
+  readPart(AutoMovieArchetypeBeerTap.part(size), (part) => {
     for (const [side, sign, other] of [["left", 1, "right"], ["right", -1, "left"]] as const) {
       const pull = `${side}Pull` as const;
       const mouth = `${side}Mouth` as const;
@@ -90,7 +90,7 @@ test("holds the tap mouth still as the lever turns and lifts and the stream open
     leverWidth: 0.025, leverHeight: 0.02, leverDepth: 0.12, turn: 100, lift: 30, mass: 2,
   };
   const colors = { body: "#238940", lever: "#614772" };
-  const tap = prepareArchetype(Tap.create({ ...size, source: "specimen", id: "faucet", colors }, 7));
+  const tap = prepareArchetype(AutoMovieArchetypeTap.create({ ...size, source: "specimen", id: "faucet", colors }, 7));
   assert.equal(tap.model.id, "faucet");
   for (const color of Object.values(colors))
     assert.ok(tap.model.materials.some(({ baseColor }) => baseColor.hex === color));
@@ -100,7 +100,7 @@ test("holds the tap mouth still as the lever turns and lifts and the stream open
   assertNear(archetypeExtent(tap.reader, "x", ["lever"]).size, 0.025, "lever width");
   assertNear(tap.affordance("lever").travel!, 100, "turn");
   assertNear(tap.affordance("lift").travel!, 30, "lift");
-  readPart(Tap.part({ ...size, stream: { flow: 0.0001, speed: 1, falls: 0.2 } }), (part) => {
+  readPart(AutoMovieArchetypeTap.part({ ...size, stream: { flow: 0.0001, speed: 1, falls: 0.2 } }), (part) => {
     for (const [lever, lift, pouring] of [[0, 0, 0], [50, 15, 0.5], [100, 30, 1]] as const) {
       const state = { lever: [lever], lift: [lift] };
       const at = tap.site("mouth", state);
@@ -122,12 +122,12 @@ test("holds the tap mouth still as the lever turns and lifts and the stream open
 
 test("swings the toilet seat about its rear edge while the flush lever turns on the tank", () => {
   const size = {
-    ...Toilet.REFERENCE, width: 0.4, length: 0.8, seatDepth: 0.45, seat: 0.48, wallGap: 0.04,
+    ...AutoMovieArchetypeToilet.REFERENCE, width: 0.4, length: 0.8, seatDepth: 0.45, seat: 0.48, wallGap: 0.04,
     tankWidth: 0.5, tankDepth: 0.19, tankTop: 0.88, open: 82, mass: 44,
     flush: { aside: 0.06, below: 0.09, stand: 0.04, length: 0.1, thick: 0.012, turn: 36 },
   };
   const colors = { body: "#345216", ring: "#736925", lid: "#737730", flush: "#617934" };
-  const toilet = prepareArchetype(Toilet.create({ ...size, id: "suite", source: "specimen", colors }, 3));
+  const toilet = prepareArchetype(AutoMovieArchetypeToilet.create({ ...size, id: "suite", source: "specimen", colors }, 3));
   assert.equal(toilet.model.id, "suite");
   for (const color of Object.values(colors))
     assert.ok(toilet.model.materials.some(({ baseColor }) => baseColor.hex === color));
@@ -136,7 +136,7 @@ test("swings the toilet seat about its rear edge while the flush lever turns on 
   assertNear(toilet.affordance("flush").travel!, 36, "handle stop");
   assertNear(toilet.affordance("lid").travel!, 82, "lid stop");
   assertNear(toilet.affordance("ring").travel!, 82, "seat stop");
-  readPart(Toilet.part(size), (part) => {
+  readPart(AutoMovieArchetypeToilet.part(size), (part) => {
     for (const [ring, flush] of [[0, 0], [41, 18], [82, 36]] as const) {
       const state = { flush: [flush], ring: [ring], lid: [0] };
       const seat = toilet.site("seat", state);

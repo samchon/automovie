@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieDirections,
@@ -59,7 +59,7 @@ export function askDirections(
       interval,
     });
   }
-  return Reading.DIRECTION_NAMES.flatMap((
+  return AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.flatMap((
     name,
     index,
   ): readonly IAskedDirection[] => {

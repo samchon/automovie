@@ -7,10 +7,10 @@ import { assertPieceColors } from "../../internal/test/archetypes/assertPieceCol
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeParallelBars as ParallelBars } from "./AutoMovieArchetypeParallelBars";
+import { AutoMovieArchetypeParallelBars } from "./AutoMovieArchetypeParallelBars";
 
 test("sets the oval section, supporting span and outboard feet separately", () => {
-  const part = ParallelBars.part({
+  const part = AutoMovieArchetypeParallelBars.part({
     kind: "dipStation", length: 1.2, top: 1.1, spacing: 0.58, diameter: 0.044, rise: 0.06,
     posts: 0.8, upright: 0.032, girder: 0.09, foot: 0.22, material: "aluminium",
     colors: { bars: "#124563", frame: "#224564" },

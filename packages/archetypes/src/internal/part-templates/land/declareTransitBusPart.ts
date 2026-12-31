@@ -4,7 +4,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTransitBus as TransitBus } from "../../../models/vehicles/land/AutoMovieArchetypeTransitBus";
+import type { AutoMovieArchetypeTransitBus } from "../../../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import { TRANSIT_BUS } from "../../road-vehicle-geometry/TRANSIT_BUS";
 import { planTransitBus } from "../../road-vehicle-geometry/planTransitBus";
 import { steerWheel } from "../../road-vehicle-geometry/steerWheel";
@@ -51,13 +51,13 @@ const TUBE = 0.002;
  * facing `+Z` with the curb on `-X`.
  */
 export function declareTransitBusPart(
-  params: TransitBus.IPartParams = {},
+  params: AutoMovieArchetypeTransitBus.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const build: TransitBus.IBuild = { ...TRANSIT_BUS, ...params.build };
-  const cab: TransitBus.ICab = { ...TRANSIT_BUS_CAB, ...params.cab };
+  const build: AutoMovieArchetypeTransitBus.IBuild = { ...TRANSIT_BUS, ...params.build };
+  const cab: AutoMovieArchetypeTransitBus.ICab = { ...TRANSIT_BUS_CAB, ...params.cab };
   const paint = { ...TRANSIT_BUS_COLORS, ...params.colors };
   const { aisleWidth, standingFittings, fareReader, drawings } = params;
-  return declareDrawnPart<TransitBus.Dimension | "insideWidth">(
+  return declareDrawnPart<AutoMovieArchetypeTransitBus.Dimension | "insideWidth">(
     {
       family: "transitBus",
       units: { aisleWidth: "m", insideWidth: "m" },
@@ -82,13 +82,13 @@ export function declareTransitBusPart(
 }
 
 function busPart(
-  build: TransitBus.IBuild,
-  cab: TransitBus.ICab,
-  paint: Readonly<Record<TransitBus.Colored, string>>,
+  build: AutoMovieArchetypeTransitBus.IBuild,
+  cab: AutoMovieArchetypeTransitBus.ICab,
+  paint: Readonly<Record<AutoMovieArchetypeTransitBus.Colored, string>>,
   aisle: PartMeasure,
-  fittings: TransitBus.IParams["standingFittings"],
+  fittings: AutoMovieArchetypeTransitBus.IParams["standingFittings"],
   hasFareReader: boolean,
-  drawings: TransitBus.IPartParams["drawings"],
+  drawings: AutoMovieArchetypeTransitBus.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const { door, wall, endWall, floor, seat, pole, overhead, threshold, bumper, axle, tyre, hub } =
     build;

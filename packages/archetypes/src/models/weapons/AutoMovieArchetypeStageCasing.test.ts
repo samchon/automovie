@@ -8,7 +8,7 @@ import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartD
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeStageCasing } from "./AutoMovieArchetypeStageCasing";
@@ -74,7 +74,7 @@ for (const [label, params, length, diameter, neck] of [
       assertNear(site("casing", "mouth").at[1], length, "mouth");
       assertNear(site("casing", "grip").at[1], (params.lip + length - 0.014) / 2, "grip centre");
     });
-    const fixture = openPartFixture({ high: A.use(casing, { detail: "high" }) });
+    const fixture = openPartFixture({ high: AutoMovieArchetypePart.use(casing, { detail: "high" }) });
     try {
       const scene = requireArchetypeFixture(
         fixture.compiler.model.product(

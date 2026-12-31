@@ -6,11 +6,11 @@ import type {
 import { binary64SumProductsSign } from "../binary64/binary64SumProductsSign";
 import {
   type IMotionKeyFraction,
-  addMotionKeyFractions as add,
-  multiplyMotionKeyFractions as multiply,
-  scaleMotionKeyFraction as scale,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as exact,
+  addMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  scaleMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import { outwardArcCorner } from "./outwardArcCorner";
 
@@ -29,19 +29,19 @@ export function outlineHull(
     if (bulge === 0 || (bulge > 0 && winding > 0) || (bulge < 0 && winding < 0)) continue;
     const to: IAutoMovieVector2 = points[(i + 1) % points.length]!;
     // The chord length cancels between the unit normal and the sagitta.
-    const ax: IMotionKeyFraction = exact(from.x);
-    const ay: IMotionKeyFraction = exact(from.y);
-    const bx: IMotionKeyFraction = exact(to.x);
-    const by: IMotionKeyFraction = exact(to.y);
-    const dx: IMotionKeyFraction = subtract(bx, ax);
-    const dy: IMotionKeyFraction = subtract(by, ay);
+    const ax: IMotionKeyFraction = toMotionKeyFraction(from.x);
+    const ay: IMotionKeyFraction = toMotionKeyFraction(from.y);
+    const bx: IMotionKeyFraction = toMotionKeyFraction(to.x);
+    const by: IMotionKeyFraction = toMotionKeyFraction(to.y);
+    const dx: IMotionKeyFraction = subtractMotionKeyFractions(bx, ax);
+    const dy: IMotionKeyFraction = subtractMotionKeyFractions(by, ay);
     if (!dx.numerator && !dy.numerator) continue;
-    const half: IMotionKeyFraction = scale(exact(bulge), 1n, 2n);
-    const nx: IMotionKeyFraction = multiply(scale(dy, -1n), half);
-    const ny: IMotionKeyFraction = multiply(dx, half);
+    const half: IMotionKeyFraction = scaleMotionKeyFraction(toMotionKeyFraction(bulge), 1n, 2n);
+    const nx: IMotionKeyFraction = multiplyMotionKeyFractions(scaleMotionKeyFraction(dy, -1n), half);
+    const ny: IMotionKeyFraction = multiplyMotionKeyFractions(dx, half);
     hull.push(
-      outwardArcCorner(add(ax, nx), add(ay, ny), nx, ny, scale(dx, -1n), scale(dy, -1n)),
-      outwardArcCorner(add(bx, nx), add(by, ny), nx, ny, dx, dy),
+      outwardArcCorner(addMotionKeyFractions(ax, nx), addMotionKeyFractions(ay, ny), nx, ny, scaleMotionKeyFraction(dx, -1n), scaleMotionKeyFraction(dy, -1n)),
+      outwardArcCorner(addMotionKeyFractions(bx, nx), addMotionKeyFractions(by, ny), nx, ny, dx, dy),
     );
   }
   return hull;

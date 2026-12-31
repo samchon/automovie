@@ -2,8 +2,8 @@ import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/inte
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import { AutoMovieGeometrySeparationOperations as Separation } from "../../index";
-import { AutoMovieGeometryQuaternion as Q } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometrySeparationOperations } from "../../index";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import type { ISeparationHalfSpace } from "./ISeparationHalfSpace";
 import type { ISeparationSet } from "./ISeparationSet";
@@ -123,14 +123,14 @@ describe("prepareSeparationSet", () => {
       const point: IAutoMoviePhysicalShape = {
         id: "point", kind: "hull", material: "skin", transform, points: [at(scale, 0, 0)],
       };
-      const core = Separation.prepareSeparationCore(point);
+      const core = AutoMovieGeometrySeparationOperations.prepareSeparationCore(point);
       // z = 5404319552844595 / 2^53. The exact x component
       // 1 - 2z² exceeds its rounded 0.28 by more than 2^-56.
       const lower = powerOfTwo(-56) * scale;
       assert.deepEqual([...core.centre], [0, 0, 0]);
       assert.ok(core.reach >= lower);
       assert.ok(core.girth >= lower);
-      const set = Separation.prepareSeparationSet({
+      const set = AutoMovieGeometrySeparationOperations.prepareSeparationSet({
         bodies: [point, sphere(1)].map((shape) => ({ bones: ["a"], segments: [{ bone: "a", shapes: [shape] }] })),
         gap: () => 0,
       });
@@ -159,8 +159,8 @@ describe("prepareSeparationSet", () => {
               bodies.reverse();
               frames.reverse();
             }
-            const set = Separation.prepareSeparationSet({ bodies, gap: () => 0 });
-            const out = Separation.createSeparation();
+            const set = AutoMovieGeometrySeparationOperations.prepareSeparationSet({ bodies, gap: () => 0 });
+            const out = AutoMovieGeometrySeparationOperations.createSeparation();
             set.read(0, frames, out);
             assert.equal(out.distance, -radius);
             assert.deepEqual(set.near(frames, 0), [0]);
@@ -235,12 +235,12 @@ describe("prepareSeparationSet", () => {
             ({ bones: ["a"], segments: [{ bone: "a", shapes: [shape] }] });
           const frame = (y: number): Float64Array =>
             turn ? Float64Array.of(0, 0, y, 0.5, 0.5, 0.5, 0.5) : placed(at(0, y, 0));
-          const set = Separation.prepareSeparationSet({
+          const set = AutoMovieGeometrySeparationOperations.prepareSeparationSet({
             bodies: reverse ? [body(b), body(a)] : [body(a), body(b)], gap: () => 0,
           });
           for (const y of [d, -d]) {
             const frames = reverse ? [frame(span), frame(y)] : [frame(y), frame(span)];
-            const out = Separation.createSeparation();
+            const out = AutoMovieGeometrySeparationOperations.createSeparation();
             set.read(0, frames, out);
             assert.equal(out.distance, -y, `${a.kind}/${b.kind} at ${y}, turn ${turn}, reverse ${reverse}`);
             assert.deepEqual(set.near(frames, 0), y > 0 ? [0] : []);
@@ -252,11 +252,11 @@ describe("prepareSeparationSet", () => {
   it("keeps the relative translation in the normal and the shared edge", () => {
     const d = powerOfTwo(-56);
     const body = { bones: ["a"], segments: [{ bone: "a", shapes: [slab(1, 1, 1)] }] };
-    const set = Separation.prepareSeparationSet({ bodies: [body, body], gap: () => 0 });
+    const set = AutoMovieGeometrySeparationOperations.prepareSeparationSet({ bodies: [body, body], gap: () => 0 });
     for (const sign of [1, -1]) {
       const frames = [placed(at(-3 * d, -4 * d, 0)), placed(at(2, 2, 0))];
       if (sign < 0) frames.reverse();
-      const out = Separation.createSeparation();
+      const out = AutoMovieGeometrySeparationOperations.createSeparation();
       set.read(0, frames, out);
       assert.equal(out.distance, 5 * d);
       nearPoint(out.normal, at(sign * 0.6, sign * 0.8, 0));
@@ -280,8 +280,8 @@ describe("prepareSeparationSet", () => {
         const plane = { bones: ["b"], segments: [{ bone: "b", shapes: [ground(height)] }] };
         const frames = [0, 1].map((i) => Float64Array.of(0, i === 0 ? -far : 0, 0, 0.5, 0.5, 0.5, 0.5));
         if (reverse) frames.reverse();
-        const set = Separation.prepareSeparationSet({ bodies: reverse ? [plane, ball] : [ball, plane], gap: () => 0 });
-        const out = Separation.createSeparation();
+        const set = AutoMovieGeometrySeparationOperations.prepareSeparationSet({ bodies: reverse ? [plane, ball] : [ball, plane], gap: () => 0 });
+        const out = AutoMovieGeometrySeparationOperations.createSeparation();
         set.read(0, frames, out);
         assert.equal(out.distance, -0.125 - height);
         assert.deepEqual(reverse ? out.pointB : out.pointA, at(0, 0, -0.125));
@@ -295,8 +295,8 @@ describe("prepareSeparationSet", () => {
     const ball = { bones: ["a"], segments: [{ bone: "a", shapes: [sphere(1, at(0, max, 0))] }] };
     const plane = { bones: ["b"], segments: [{ bone: "b", shapes: [ground(-max)] }] };
     for (const reverse of [false, true]) {
-      const set = Separation.prepareSeparationSet({ bodies: reverse ? [plane, ball] : [ball, plane], gap: () => 0 });
-      const out = Separation.createSeparation();
+      const set = AutoMovieGeometrySeparationOperations.prepareSeparationSet({ bodies: reverse ? [plane, ball] : [ball, plane], gap: () => 0 });
+      const out = AutoMovieGeometrySeparationOperations.createSeparation();
       set.read(0, [placed(at(0, 0, 0)), placed(at(0, 0, 0))], out);
       assert.equal(out.distance, Infinity);
       assert.deepEqual(reverse ? out.pointB : out.pointA, at(0, max, 0));
@@ -313,8 +313,8 @@ describe("prepareSeparationSet", () => {
           const shapes = [first, -first].map((x) =>
             sphere(powerOfTwo(tied || x < 0 ? -57 : -58), at(x, 0.625, 0)));
           const balls = { bones: ["a"], segments: [{ bone: "a", shapes }] };
-          const set = Separation.prepareSeparationSet({ bodies: reverse ? [plane, balls] : [balls, plane], gap: () => 0.5 });
-          const out = Separation.createSeparation();
+          const set = AutoMovieGeometrySeparationOperations.prepareSeparationSet({ bodies: reverse ? [plane, balls] : [balls, plane], gap: () => 0.5 });
+          const out = AutoMovieGeometrySeparationOperations.createSeparation();
           set.read(0, frames, out);
           assert.equal(out.distance, 0.5);
           assert.equal(out.pointA.x, tied ? first : -1);
@@ -329,8 +329,8 @@ describe("prepareSeparationSet", () => {
     const plane = { bones: ["b"], segments: [{ bone: "b", shapes: [ground(1)] }] };
     const ball = { bones: ["a"], segments: [{ bone: "a", shapes: [sphere(1, at(3, y, 4))] }] };
     for (const reverse of [false, true]) {
-      const set = Separation.prepareSeparationSet({ bodies: reverse ? [plane, ball] : [ball, plane], gap: () => 0 });
-      const out = Separation.createSeparation();
+      const set = AutoMovieGeometrySeparationOperations.prepareSeparationSet({ bodies: reverse ? [plane, ball] : [ball, plane], gap: () => 0 });
+      const out = AutoMovieGeometrySeparationOperations.createSeparation();
       set.read(0, frames, out);
       assert.equal(out.distance, y - 2);
       assert.deepEqual(reverse ? out.pointA : out.pointB, at(3, 1, 4));
@@ -538,7 +538,7 @@ describe("prepareSeparationSet", () => {
 
   it("reads a sloping half space that its body carries", () => {
     const ball = { bones: ["ball"], segments: [{ bone: "ball", shapes: [sphere(0.1)] }] };
-    const slope = { bones: ["origin", "slope"], segments: [{ bone: "slope", shapes: [ground(0, Q.prepareAxisAngle(at(0, 0, 1))(30))] }] };
+    const slope = { bones: ["origin", "slope"], segments: [{ bone: "slope", shapes: [ground(0, AutoMovieGeometryQuaternion.prepareAxisAngle(at(0, 0, 1))(30))] }] };
     const out = createSeparation();
     prepareSeparationSet({ bodies: [ball, slope], gap: () => 0 })
       .read(0, [placed(at(0, 2, 0)), placed(at(5, 5, 5), at(0, 1, 0))], out);

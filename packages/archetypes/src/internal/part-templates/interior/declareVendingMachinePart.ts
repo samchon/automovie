@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeVendingMachine as VendingMachine } from "../../../models/architecture/interior/AutoMovieArchetypeVendingMachine";
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeVendingMachine } from "../../../models/architecture/interior/AutoMovieArchetypeVendingMachine";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
 import { rectangleOutline } from "../../device-parts/rectangleOutline";
 import { placedPort } from "../placedPort";
 import type { IPartContact } from "../mechanism/IPartContact";
@@ -26,7 +26,7 @@ import { keyField } from "./keyField";
 import { piercedBoard } from "./piercedBoard";
 import { serviceSides } from "./serviceSides";
 
-type Dimension = Exclude<VendingMachine.Dimension, "mass">;
+type Dimension = Exclude<AutoMovieArchetypeVendingMachine.Dimension, "mass">;
 
 const SLOTS = ["noteSlot", "cardReader", "coinSlot"] as const;
 
@@ -35,19 +35,19 @@ const SLOTS = ["noteSlot", "cardReader", "coinSlot"] as const;
  * flap that swings in, and the controls on the `+X` side.
  */
 export function declareVendingMachinePart(
-  params: VendingMachine.IPartParams = {},
+  params: AutoMovieArchetypeVendingMachine.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { model, build: own, mass, drawings, ...stated } = params;
   const { wall, door, controls, window, trays, goods, bin, flap, keypad, display, slots } = {
-    ...VendingMachine.BUILD,
+    ...AutoMovieArchetypeVendingMachine.BUILD,
     ...own,
   };
   const levels = { name: "trays", value: trays.count, least: 0, reason: "A machine can stand without its trays." };
   const lanes = { name: "lanes", value: goods.columns, least: 0, reason: "A tray can be sold out." };
   const { width, height, depth } = sized<Dimension>(
     {
-      ...middled<VendingMachine.Dimension>(VendingMachine.BANDS),
-      ...VendingMachine.MODELS[model ?? "Merchant 4"],
+      ...middled<AutoMovieArchetypeVendingMachine.Dimension>(AutoMovieArchetypeVendingMachine.BANDS),
+      ...AutoMovieArchetypeVendingMachine.MODELS[model ?? "Merchant 4"],
     },
     stated,
   );
@@ -247,8 +247,8 @@ export function declareVendingMachinePart(
               copies: { "body-packets": [{ key: packetKey }] },
               childPorts: { body: { [packetMount]: placedPort({ at: packet }) } },
               joins: {
-                [`body-packets-${packetKey}`]: A.fixed(
-                  A.ref("body", packetMount), A.ref("body-packets", "origin", packetKey),
+                [`body-packets-${packetKey}`]: AutoMovieArchetypePart.fixed(
+                  AutoMovieArchetypePart.ref("body", packetMount), AutoMovieArchetypePart.ref("body-packets", "origin", packetKey),
                 ),
               },
             },
@@ -256,7 +256,7 @@ export function declareVendingMachinePart(
         },
       },
     ],
-    totalKg: mass ?? VendingMachine.REFERENCE.mass,
+    totalKg: mass ?? AutoMovieArchetypeVendingMachine.REFERENCE.mass,
     drawings,
   });
 }

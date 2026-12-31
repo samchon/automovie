@@ -104,10 +104,16 @@ export function environmentInput(
   }
   for (const entry of placed) {
     let missing: boolean = false;
-    const use = (ref: Reference): Use => pathNode(
-      models,
-      placedModelPath(entry.id, ref),
-    );
+    // Many copy stations can refer to the same inline definition. Encode
+    // that definition once while still recording every station's location.
+    const nodes = entry.uses.length > 1 ? new Map<Reference, Use>() : undefined;
+    const use = (ref: Reference): Use => {
+      const known = nodes?.get(ref);
+      if (known) return known;
+      const node = pathNode(models, placedModelPath(entry.id, ref));
+      nodes?.set(ref, node);
+      return node;
+    };
     const refs: Reference[] = [];
     // Resolve each model once, with every place of the entry that states how it stands.
     const drawn = new Map<Use, IEnvironmentKind.IStand[]>();

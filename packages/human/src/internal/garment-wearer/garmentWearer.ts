@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryGarment, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentWearer,
   IAutoMovieGeometryError,
@@ -10,14 +10,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
+import type { AutoMovieHumanGarmentWearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 import { figureBranchObstacles } from "../figure-rig/figureBranchObstacles";
 import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import { HUMAN_GARMENT_PAIRS } from "./HUMAN_GARMENT_PAIRS";
 import { HUMAN_SKIN_PLANE } from "./HUMAN_SKIN_PLANE";
 import { garmentWearerOwners } from "./garmentWearerOwners";
-import { garmentWearerRows } from "./garmentWearerRows";
-import { garmentWearerSection } from "./garmentWearerSection";
 import { measureGarmentWearer } from "./measureGarmentWearer";
 import { prepareHumanSkinContours } from "./prepareHumanSkinContours";
 import { refuseGarmentWearer } from "./refuseGarmentWearer";
@@ -27,7 +25,7 @@ const { front: FRONT } = HUMAN_SKIN_PLANE;
 
 export function garmentWearer(
   skin: IAutoMovieHumanPreparedSkin,
-): Wearer.Result<Wearer.IBinding> {
+): AutoMovieHumanGarmentWearer.Result<AutoMovieHumanGarmentWearer.IBinding> {
   const positions: ArrayLike<number> = skin.bodyMesh.positions;
   const indices: ArrayLike<number> | null = skin.bodyMesh.indices;
   if (
@@ -68,7 +66,7 @@ export function garmentWearer(
     joints: landmarks,
     pairs: HUMAN_GARMENT_PAIRS,
     orientation: Object.fromEntries(
-      segments.map(({ bone }) => [bone, Q.identity()]),
+      segments.map(({ bone }) => [bone, AutoMovieGeometryQuaternion.identity()]),
     ),
     ...(physicalVertices === undefined ? {} : { physicalVertices }),
     accepts: (i: number): boolean => allowed[skin.coordinates[i * 3]!] === true,
@@ -110,7 +108,7 @@ export function garmentWearer(
   }
   // A pose has its own coordinates. Only a neutral tape or ring needs
   // the resting triangle ranges. Validate declared seams at admission.
-  const rows: Uint32Array | null = garmentWearerRows(bare) ?? null;
+  const rows: Uint32Array | null = AutoMovieGeometryGarment.garmentWearerRows(bare) ?? null;
   let cut: ReturnType<typeof prepareHumanSkinContours> | undefined;
   let rings: IAutoMovieGarmentWearer["rings"];
   const neutral: IAutoMovieGarmentWearer = {
@@ -124,7 +122,7 @@ export function garmentWearer(
   };
   return {success: true,value: {
     neutral,
-    section: garmentWearerSection(neutral),
+    section: AutoMovieGeometryGarment.garmentWearerSection(neutral),
     measure() {
       cut ??= prepareHumanSkinContours(bare, rows);
       return measureGarmentWearer(neutral, cut);
@@ -132,7 +130,7 @@ export function garmentWearer(
     pose(
       instance: IAutoMovieHumanSkinInstance,
       revision: number,
-    ): Wearer.Result<IAutoMovieGarmentWearer> {
+    ): AutoMovieHumanGarmentWearer.Result<IAutoMovieGarmentWearer> {
       if (
         instance.disposed || instance.prepared !== skin || revision !== instance.poseRevision
       )
@@ -146,21 +144,21 @@ export function garmentWearer(
         const now = bones.find((one) => one.bone === bone);
         if (!now)
           return refuseGarmentWearer("poseRevision", revision, `The pose has no joint ${bone}.`);
-        orientation[bone] = Q.normalize(Q.multiply(now.worldRotation, Q.inverse(worldRotation)));
+        orientation[bone] = AutoMovieGeometryQuaternion.normalize(AutoMovieGeometryQuaternion.multiply(now.worldRotation, AutoMovieGeometryQuaternion.inverse(worldRotation)));
       }
       const moved: IAutoMovieGarmentWearer = {
         ...bare, positions: posed, joints: joints(bones), orientation,
         ...(physical.length && figureBranchObstacles(physical, (part) => instance.partPositions(part))),
       };
-      const front = (bone: string): IAutoMovieVector3 => {
+      const front = (bone: string, direction = FRONT): IAutoMovieVector3 => {
         const before = skin.restBones.find((one) => one.bone === bone);
         const now = bones.find((one) => one.bone === bone);
         return before && now
-          ? Q.rotateVector(
-              Q.normalize(Q.multiply(now.worldRotation, Q.inverse(before.worldRotation))),
-              FRONT,
+          ? AutoMovieGeometryQuaternion.rotateVector(
+              AutoMovieGeometryQuaternion.normalize(AutoMovieGeometryQuaternion.multiply(now.worldRotation, AutoMovieGeometryQuaternion.inverse(before.worldRotation))),
+              direction,
             )
-          : FRONT;
+          : direction;
       };
       // Projection reports strain only after placing the corresponding mesh.
       // Another consumer may already have posed an unrelated mouth part.
@@ -170,7 +168,7 @@ export function garmentWearer(
         path === "$skin.body" || moved.obstacles?.some(({ id }) => path === `$skin.${id}`));
       return {
         success: true,
-        value: { ...moved, rings: stateGarmentRings(moved, front, owner) },
+        value: { ...moved, rings: stateGarmentRings(moved, front, owner, undefined, landmarks) },
         ...(warnings.length && { warnings }),
       };
     },

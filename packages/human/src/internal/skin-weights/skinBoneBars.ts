@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBone,
@@ -75,17 +75,17 @@ export function skinBoneBars({ rest, parents, given, ends, branches, depth }: {
     );
     const back: IAutoMovieVector3 | null = parent === undefined
       ? null
-      : V.subtract(parent, place);
+      : AutoMovieGeometryVector3.subtract(parent, place);
     for (const axis of AXES)
       for (const sign of [1, -1]) {
-        const way: IAutoMovieVector3 = V.scale(
-          Q.rotateVector(worldRotation, axis),
+        const way: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+          AutoMovieGeometryQuaternion.rotateVector(worldRotation, axis),
           sign,
         );
-        if (back !== null && V.dot(way, back) > BACKWARD * V.length(back))
+        if (back !== null && AutoMovieGeometryVector3.dot(way, back) > BACKWARD * AutoMovieGeometryVector3.length(back))
           continue;
         const far: number | null = depth(place, way);
-        if (far !== null) lay(bone, place, V.addScaled(place, way, far), 0.5);
+        if (far !== null) lay(bone, place, AutoMovieGeometryVector3.addScaled(place, way, far), 0.5);
       }
   }
   // A bone that no direction leads to the skin still pulls from its joint.
@@ -102,10 +102,10 @@ export function skinBoneBars({ rest, parents, given, ends, branches, depth }: {
     to: IAutoMovieVector3,
     share: number,
   ): void {
-    if (V.distance(from, to) > 0)
+    if (AutoMovieGeometryVector3.distance(from, to) > 0)
       bars.get(given.get(bone) ?? bone)!.push([
         from,
-        V.addScaled(from, V.subtract(to, from), share),
+        AutoMovieGeometryVector3.addScaled(from, AutoMovieGeometryVector3.subtract(to, from), share),
       ]);
   }
 }

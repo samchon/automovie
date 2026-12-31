@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieStagingManner,
   IAutoMovieStagingNumber,
@@ -38,12 +38,12 @@ export function shiftPlace(
   );
   if (manner === null) return statement;
   const { x, y, z } = (manner.node as IAutoMovieStagingManner).shift!.place!;
-  const segments: Reading.ReadingPath = [...manner.segments, "shift", "place"];
+  const segments: AutoMovieGeometryRigReadingOperations.ReadingPath = [...manner.segments, "shift", "place"];
   const position = { x: length("x", x), y: length("y", y), z: length("z", z) };
   const move = (from: PlainFrame): PlainFrame => ({
     type: "offset",
     from,
-    by: { position, rotation: Reading.IDENTITY.rotation },
+    by: { position, rotation: AutoMovieGeometryRigReadingOperations.IDENTITY.rotation },
   });
   if (statement.type === "relation")
     return { ...statement, a: move(statement.a) };

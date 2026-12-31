@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMotionSampling,
-  AutoMovieGeometryRigRoomOperations as Room,
+  AutoMovieGeometryRigRoomOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
@@ -94,10 +94,10 @@ export function followTie(
     return typeof read === "string" ? read : read.values;
   };
   const carry = (
-    before: Room.ITieState | null,
+    before: AutoMovieGeometryRigRoomOperations.ITieState | null,
     values: Float64Array,
-  ): Room.ITieState =>
-    Room.carryTies(rig, before === null ? null : [before], values, past)[0]!;
+  ): AutoMovieGeometryRigRoomOperations.ITieState =>
+    AutoMovieGeometryRigRoomOperations.carryTies(rig, before === null ? null : [before], values, past)[0]!;
 
   /** The values on the straight way between two instants from which on every condition is met. */
   const metBetween = (from: Float64Array, to: Float64Array): Float64Array => {
@@ -126,7 +126,7 @@ export function followTie(
   const go = (from: IInstant, second: number): IInstant | string => {
     const values: Float64Array | string = valuesAt(second, "left", from.values);
     if (typeof values === "string") return values;
-    const state: Room.ITieState = carry(from.state, values);
+    const state: AutoMovieGeometryRigRoomOperations.ITieState = carry(from.state, values);
     return finds && state.engaged && !from.state.engaged
       ? {
           second,
@@ -156,7 +156,7 @@ export function followTie(
     for (let frame: number = 1;; ++frame) {
       const at: number = start +
         frame * AutoMovieGeometryMotionSampling.FRAME_STEP;
-      if (!(at < limit)) break;
+      if (at >= limit) break;
       steps.add(at);
     }
   const known: IInstant[] = [];
@@ -207,11 +207,11 @@ export function followTie(
     if (typeof members === "string") return members;
     const { scene, findings } = members;
     const isFirst: boolean = second <= start;
-    const now: Room.ITieState = carry(
+    const now: AutoMovieGeometryRigRoomOperations.ITieState = carry(
       isFirst ? null : last.state,
       members.values,
     );
-    let state: Room.ITieState = !now.engaged
+    let state: AutoMovieGeometryRigRoomOperations.ITieState = !now.engaged
       ? now
       : !isFirst && last.state.engaged
         ? last.state
@@ -230,7 +230,7 @@ export function followTie(
         const { sign, pitch } = pawl.oneWay!;
         const caught: number = reached.caught!;
         // The first touch of a tooth may only bind a later pose.
-        state = pitch > 0 && sign * (Room.slackOf(rig, pawl, left).value - reached.at - caught) <= 0
+        state = pitch > 0 && sign * (AutoMovieGeometryRigRoomOperations.slackOf(rig, pawl, left).value - reached.at - caught) <= 0
           ? { ...reached, caught: caught - sign * pitch }
           : reached;
       }
@@ -266,8 +266,8 @@ interface IInstant {
   readonly values: Float64Array;
 
   /** What it remembers. */
-  readonly state: Room.ITieState;
+  readonly state: AutoMovieGeometryRigRoomOperations.ITieState;
 }
 
 /** A tie that asks for nothing. */
-const OFF: Room.ITieState = { engaged: false, at: 0, caught: null };
+const OFF: AutoMovieGeometryRigRoomOperations.ITieState = { engaged: false, at: 0, caught: null };

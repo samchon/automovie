@@ -1,13 +1,15 @@
 import type {
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
 import { quantity } from "../../authored-measures/quantity";
 import type { IPartFixture } from "./IPartFixture";
+import { archetypeRange } from "./archetypeRange";
 import { openPartFixture } from "./openPartFixture";
 
 /**
@@ -24,7 +26,7 @@ export function assertDrawnSizes(
       {
         /** The part with the size; the one of its norm when absent. */
         readonly make: (size?: ReturnType<typeof quantity>) => IAutoMoviePartAssembly;
-        readonly band: IAutoMovieModelBand;
+        readonly band: IAutoMovieModelBand<IAutoMovieModelDeclaration.IExpression<never>>;
         readonly read: (fixture: IPartFixture, id: string) => number;
         readonly within?: number;
       }
@@ -35,7 +37,7 @@ export function assertDrawnSizes(
     { make, band }: (typeof rows)[string],
     values?: IAutoMoviePartUse["values"],
   ): IAutoMoviePartUse =>
-    A.use(make(quantity("size")), {
+    AutoMovieArchetypePart.use(make(quantity("size")), {
       draw: {
         family: "norm",
         units: { size: band.unit },
@@ -44,23 +46,24 @@ export function assertDrawnSizes(
       },
       ...(values !== undefined ? { values } : {}),
     });
+  const sizes = Object.entries(rows).map(([name, row]) => ({ name, row, range: archetypeRange(row.band) }));
   const fixture: IPartFixture = openPartFixture(
     Object.fromEntries(
-      Object.entries(rows).flatMap(([name, row]) => [
+      sizes.flatMap(({ name, row, range }) => [
         [name, use(row)],
-        [`${name}/plain`, A.use(row.make())],
-        [`${name}/least`, use(row, { size: row.band.minimum })],
-        [`${name}/most`, use(row, { size: row.band.maximum })],
+        [`${name}/plain`, AutoMovieArchetypePart.use(row.make())],
+        [`${name}/least`, use(row, { size: range.minimum })],
+        [`${name}/most`, use(row, { size: range.maximum })],
       ]),
     ),
   );
   try {
-    for (const [name, { band, read, within = 1e-6 }] of Object.entries(rows))
+    for (const { name, row: { read, within = 1e-6 }, range } of sizes)
       for (const [id, expected] of [
-        [name, (band.minimum + band.maximum) / 2],
-        [`${name}/plain`, (band.minimum + band.maximum) / 2],
-        [`${name}/least`, band.minimum],
-        [`${name}/most`, band.maximum],
+        [name, (range.minimum + range.maximum) / 2],
+        [`${name}/plain`, (range.minimum + range.maximum) / 2],
+        [`${name}/least`, range.minimum],
+        [`${name}/most`, range.maximum],
       ] as const) {
         const actual: number = read(fixture, id);
         assert.ok(

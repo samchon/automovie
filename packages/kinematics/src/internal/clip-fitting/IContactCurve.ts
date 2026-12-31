@@ -1,6 +1,6 @@
-import type { AutoMovieGeometryOutwardIntervalOperations as O } from "@automovie/geometry";
+import type { AutoMovieGeometryOutwardIntervalOperations } from "@automovie/geometry";
 
-type Range = O.IOutwardInterval;
+type Range = AutoMovieGeometryOutwardIntervalOperations.IOutwardInterval;
 
 /** A single source channel on one key interval. Coefficients use the unit clock. */
 export interface IContactCurve {

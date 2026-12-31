@@ -5,6 +5,7 @@ import { describe, test, vi } from "vitest";
 import { HUMAN_SQUARE_LIMITS } from "./HUMAN_SQUARE_LIMITS";
 import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
 import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
+import type { HumanGirthMiss } from "./HumanGirthMiss";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbMeasures } from "./IHumanLimbMeasures";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
@@ -30,7 +31,7 @@ const FORM: IHumanLimbForm = {
 };
 const MEASURES: IHumanLimbMeasures = { girths: [900, 672, 750], swellings: { muscle: 4 }, sections: { 1: [241, 177] }, breast: { width: 150, girth: 840 } };
 
-type Told = [measure: string, place: number, asked: number, drawn: number, fit?: string];
+type Told = Parameters<HumanGirthMiss>;
 
 function fit(more: Partial<IHumanLimbMeasures> = {}, form: IHumanLimbForm = FORM): { skin: IHumanLimbSkin; told: Told[] } {
   const told: Told[] = [];
@@ -628,6 +629,31 @@ describe("the skin of a trunk", (): void => {
     assert.deepEqual(told, []);
     near(tapeHumanSkin(at(skin, 2)), 840, 0.01);
     assert.ok(skin.radius(2, 45) > skin.radius(2, 270) + 10);
+  });
+
+  test("a stated attachment chord changes the support on fixed ribs and a conflicting chord stays visible", () => {
+    const ribs = fit({ breast: undefined }).skin;
+    const chord = (skin: IHumanLimbSkin): number => {
+      const { place, direction, half } = skin.mound!;
+      const point = (turn: number): [number, number] => {
+        const r = ribs.radius(place, turn);
+        return [r * AutoMovieGeometryMath.cos(turn * Math.PI / 180), r * AutoMovieGeometryMath.sin(turn * Math.PI / 180)];
+      };
+      const [x, y] = point(direction - half);
+      const [u, v] = point(direction + Math.min(half, Math.max(half / 2, 90 - direction)));
+      return AutoMovieGeometryMath.hypot(x - u, y - v);
+    };
+    const reference = fit().skin;
+    const baseWidth = chord(reference) - 1;
+    const fitWidth = (width: number) => fit({ breast: { ...MEASURES.breast!, baseWidth: width } });
+    const { skin, told } = fitWidth(baseWidth);
+    assert.deepEqual(told, []);
+    near(chord(skin), baseWidth, 0.1);
+    near(tapeHumanSkin(at(skin, 2)), MEASURES.breast!.girth, 0.01);
+    const impossible = fitWidth(MEASURES.breast!.girth);
+    const miss = impossible.told.find(([name]) => name === "breastBaseWidth");
+    assert.ok(miss);
+    near(miss[3], chord(impossible.skin), 0.1);
   });
 
   test("fresh fits follow a changed projection on fixed ribs and recover the original profile", (): void => {

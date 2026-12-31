@@ -4,7 +4,7 @@ import type { IAutoMovieContourLoft64 } from "@automovie/interface";
 export namespace IAutoMovieAdmitContourEvents64 {
   /**
    * Copied events and aligned admission reasons. A missing or reversed saved
-   * bracket prevents locating an event and throws. Recognized local defects
+   * bracket prevents locating an event and refuses all. Recognized local defects
    * stay attached to events within valid brackets. Every occurrence of a
    * duplicate name receives a reason.
    */

@@ -8,16 +8,16 @@ import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { onPart } from "../../internal/statement/onPart";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { drawActs } from "../../internal/test/staging/drawActs";
-import { playingPad as pad } from "../../internal/test/staging/playingPad";
+import { playingPad } from "../../internal/test/staging/playingPad";
 import { AutoMovieMotionContact } from "./AutoMovieMotionContact";
 
 test("both index tips already on their wires hold from the opening instant", (): void => {
-  const left = pad("left", ["indexTip"], true);
+  const left = playingPad("left", ["indexTip"], true);
   const { played, errors } = drawActs({
     bodies: [
-      pad("right", ["indexTip"], true),
+      playingPad("right", ["indexTip"], true),
       { ...left, start: { in: { type: "world" }, place: { position: { x: 0.02, y: 0, z: 0 }, rotation: LEVEL } } },
-      pad("harp", ["wire70", "wire72"], false),
+      playingPad("harp", ["wire70", "wire72"], false),
     ],
     statements: (["right", "left"] as const).map((id, i) => AutoMovieMotionContact.rest({
       id, from: STAGE_START, a: onPart("harp", i === 0 ? "wire70" : "wire72"), b: onPart(id, "indexTip"),

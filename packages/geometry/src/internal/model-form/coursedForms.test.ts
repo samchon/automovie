@@ -143,6 +143,24 @@ describe("an outline of an open size", () => {
     assert.ok(arc.radii.x > circle && arc.radii.x < 1.05 * circle, `${arc.radii.x}`);
   });
 
+  test("a small tapered section on a bend grows to the same size as the one stated in full", () => {
+    for (const size of [1, 2 ** -20]) {
+      const course = {
+        along: { pieces: [{ radius: 4 * size, turn: 90 }] }, segments: 6,
+        stations: [{ at: 0, scale: 1 }, { at: 1, scale: 0.5 }],
+      };
+      // Moving the square off the axis gives its volume a cubic term in its width.
+      const section = (side: number) => square(side).map(({ x, y }) => ({ x: x + side / 4, y }));
+      const stated = build({ type: "extrusion", outer: section(size), course });
+      const sized = weighedExtrusion({
+        type: "extrusion", outer: section(size / 2), course, weight,
+      }, volume(stated) * density);
+      const [a, b] = sized.outer as readonly IAutoMovieVector2[];
+      assert.ok(Math.abs(b!.x - a!.x - size) <= ulps(size, 64), `${b!.x - a!.x} against ${size}`);
+      assertVolume(build(sized), volume(stated));
+    }
+  });
+
   test("keeps the thickness of its wall", () => {
     const sized = assertMass({ outer: square(1), wall: { thickness: 0.002 }, depth: 1.5 });
     // The area between the squares is four times the thickness times the side less the thickness.

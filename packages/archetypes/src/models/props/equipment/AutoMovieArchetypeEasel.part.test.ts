@@ -9,14 +9,14 @@ import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertD
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeEasel as Easel } from "./AutoMovieArchetypeEasel";
+import { AutoMovieArchetypeEasel } from "./AutoMovieArchetypeEasel";
 
 test("the easel weighs the canvas once from its box unless the painter states its mass", () => {
   const sizes = { width: 0.4, height: 0.5, depth: 0.02 };
-  const estimated = Easel.part(sizes);
-  const measured = Easel.part({ ...sizes, canvasMass: 0.7 });
-  const total = Easel.part({ ...sizes, kg: 6 });
-  const stated = Easel.part({ ...sizes, kg: 6, canvasMass: 0.4 });
+  const estimated = AutoMovieArchetypeEasel.part(sizes);
+  const measured = AutoMovieArchetypeEasel.part({ ...sizes, canvasMass: 0.7 });
+  const total = AutoMovieArchetypeEasel.part({ ...sizes, kg: 6 });
+  const stated = AutoMovieArchetypeEasel.part({ ...sizes, kg: 6, canvasMass: 0.4 });
   readObjects({ estimated, measured, total, stated }, ({ weigh }) => {
     assertNear(weigh("measured").mass - weigh("estimated").mass, 0.3, "canvas change");
     assertNear(weigh("total").mass, 6, "measured assembly");
@@ -32,10 +32,10 @@ test("the easel weighs the canvas once from its box unless the painter states it
 // The ledge reaches 30 mm past the canvas to either side and 50 mm before its middle. The third
 // leg ends 515 mm behind it.
 test("stands the easel on three feet and folds its third leg", () =>
-  assertObjectPart(Easel.part(), { kg: 6, size: [0.56, 1.85, 0.565], tolerance: 5e-4 }));
+  assertObjectPart(AutoMovieArchetypeEasel.part(), { kg: 6, size: [0.56, 1.85, 0.565], tolerance: 5e-4 }));
 
 test("folds the third leg of the easel while the others stand", () =>
-  readObjects({ easel: Easel.part() }, ({ site }) => {
+  readObjects({ easel: AutoMovieArchetypeEasel.part() }, ({ site }) => {
     const canvas = site("easel", "canvas");
     assertTriple(canvas.at, [0, 1.35, -0.01], "canvas");
     assertTriple(canvas.out, [0, 0, -1], "it faces the painter");
@@ -54,7 +54,7 @@ test("folds the third leg of the easel while the others stand", () =>
   }));
 
 test("draws the canvas and the third leg of the easel", () =>
-  assertDrawnSizes((drawn) => Easel.part(drawn), {
+  assertDrawnSizes((drawn) => AutoMovieArchetypeEasel.part(drawn), {
     width: {
       band: trialBand(0.3, 0.9),
       read: ({ extent }) => extent.max.x - extent.min.x - 0.06,
@@ -79,7 +79,7 @@ test("stands another board on the ledge of the easel", () => {
     },
   });
   readObjects(
-    { easel: Easel.part({ canvas: board }), same: Easel.part({ bar: 0.03 }) },
+    { easel: AutoMovieArchetypeEasel.part({ canvas: board }), same: AutoMovieArchetypeEasel.part({ bar: 0.03 }) },
     ({ site, weigh, extent }) => {
       // The canvas' lower edge would stand at 1.05 m.
       assertTriple(site("easel", "canvas").at, [0, 1.25, -0.01], "face of the board");

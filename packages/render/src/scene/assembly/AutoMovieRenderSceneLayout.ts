@@ -9,18 +9,18 @@ import type {
 import type * as THREE from "three";
 
 import type { IImageProxy } from "../../internal/image-proxy/IImageProxy";
-import { planImageProxy as planImageProxyInternal } from "../../internal/image-proxy/planImageProxy";
-import { prepareImageProxy as prepareImageProxyInternal } from "../../internal/image-proxy/prepareImageProxy";
+import * as planImageProxyModule from "../../internal/image-proxy/planImageProxy";
+import * as prepareImageProxyModule from "../../internal/image-proxy/prepareImageProxy";
 import type { ICertifiedModelLod } from "../../internal/model-lod/ICertifiedModelLod";
-import { prepareCertifiedModelLod as prepareCertifiedModelLodInternal } from "../../internal/model-lod/prepareCertifiedModelLod";
-import { buildMaterialLibrary as buildMaterialLibraryInternal } from "../../internal/scene-assembly/buildMaterialLibrary";
+import * as prepareCertifiedModelLodModule from "../../internal/model-lod/prepareCertifiedModelLod";
+import * as buildMaterialLibraryModule from "../../internal/scene-assembly/buildMaterialLibrary";
 import { buildRenderScene } from "../../internal/scene-assembly/buildRenderScene";
 import { buildSceneConstruction } from "../../internal/scene-assembly/buildSceneConstruction";
 import { buildSceneModel } from "../../internal/scene-assembly/buildSceneModel";
 import type { IEnvironmentDrawGroups } from "../../internal/scene-assembly/IEnvironmentDrawGroups";
-import { prepareEnvironmentDrawGroups as prepareEnvironmentDrawGroupsInternal } from "../../internal/scene-assembly/prepareEnvironmentDrawGroups";
-import { captureMetricFrame as captureMetricFrameInternal } from "../../internal/scene-assembly/captureMetricFrame";
-import { createMetricOrthographicCamera as createMetricOrthographicCameraInternal } from "../../internal/scene-assembly/createMetricOrthographicCamera";
+import * as prepareEnvironmentDrawGroupsModule from "../../internal/scene-assembly/prepareEnvironmentDrawGroups";
+import * as captureMetricFrameModule from "../../internal/scene-assembly/captureMetricFrame";
+import * as createMetricOrthographicCameraModule from "../../internal/scene-assembly/createMetricOrthographicCamera";
 import { createRenderSphereGeometry } from "../../internal/scene-assembly/createRenderSphereGeometry";
 import { buildSceneSoftProps } from "../../internal/soft-surface/buildSceneSoftProps";
 import type { AutoMovieRenderTextureResolver } from "../material/AutoMovieRenderTextureResolver";
@@ -147,7 +147,7 @@ export namespace AutoMovieRenderSceneLayout {
       | AutoMovieRenderSceneLayout.ICreateMetricOrthographicCameraProps
       | AutoMovieRenderSceneLayout.IMetricViewProps,
   ): THREE.OrthographicCamera {
-    return createMetricOrthographicCameraInternal(input);
+    return createMetricOrthographicCameraModule.createMetricOrthographicCamera(input);
   }
 
   /**
@@ -163,7 +163,7 @@ export namespace AutoMovieRenderSceneLayout {
   export function captureMetricFrame(
     input: AutoMovieRenderSceneLayout.ICaptureMetricFrameProps,
   ): string {
-    return captureMetricFrameInternal(input);
+    return captureMetricFrameModule.captureMetricFrame(input);
   }
 
   /**
@@ -189,7 +189,7 @@ export namespace AutoMovieRenderSceneLayout {
   export function buildMaterialLibrary(
     props: IAutoMovieRenderBuildMaterialLibraryProps,
   ): Promise<IAutoMovieRenderMaterialLibrary> {
-    return buildMaterialLibraryInternal(props);
+    return buildMaterialLibraryModule.buildMaterialLibrary(props);
   }
 
   /**
@@ -250,7 +250,7 @@ export namespace AutoMovieRenderSceneLayout {
      * Optional compiled environment draws and instanced prototype sets to mount
      * with identity-safe shared model templates (#8760).
      */
-    environmentDrawGroups?: Parameters<typeof prepareEnvironmentDrawGroupsInternal>[0];
+    environmentDrawGroups?: Parameters<typeof prepareEnvironmentDrawGroupsModule.prepareEnvironmentDrawGroups>[0];
   }
 
   /**
@@ -258,9 +258,9 @@ export namespace AutoMovieRenderSceneLayout {
    * environment draws and instanced prototype sets without string-id aliasing.
    */
   export function prepareEnvironmentDrawGroups(
-    props: Parameters<typeof prepareEnvironmentDrawGroupsInternal>[0],
+    props: Parameters<typeof prepareEnvironmentDrawGroupsModule.prepareEnvironmentDrawGroups>[0],
   ): IEnvironmentDrawGroups {
-    return prepareEnvironmentDrawGroupsInternal(props);
+    return prepareEnvironmentDrawGroupsModule.prepareEnvironmentDrawGroups(props);
   }
 
   /**
@@ -270,7 +270,7 @@ export namespace AutoMovieRenderSceneLayout {
   export function prepareCertifiedModelLod(
     props: ICertifiedModelLod.IPrepareProps,
   ): ICertifiedModelLod {
-    return prepareCertifiedModelLodInternal(props);
+    return prepareCertifiedModelLodModule.prepareCertifiedModelLod(props);
   }
 
   /**
@@ -280,7 +280,7 @@ export namespace AutoMovieRenderSceneLayout {
   export function planImageProxy(
     props: IImageProxy.IPlanProps,
   ): IImageProxy.IPlan {
-    return planImageProxyInternal(props);
+    return planImageProxyModule.planImageProxy(props);
   }
 
   /**
@@ -290,7 +290,7 @@ export namespace AutoMovieRenderSceneLayout {
   export function prepareImageProxy(
     props: IImageProxy.IPrepareProps,
   ): IImageProxy {
-    return prepareImageProxyInternal(props);
+    return prepareImageProxyModule.prepareImageProxy(props);
   }
   /**
    * Build a `three.js` scene from a {@link IAutoMovieSceneDisplay}.

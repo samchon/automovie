@@ -2,11 +2,11 @@ import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import {
   type IMotionKeyFraction,
-  divideMotionKeyFractions as divide,
-  multiplyMotionKeyFractions as multiply,
-  roundMotionKeyFraction as round,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as exact,
+  divideMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 
 // The error must have nonnegative projections on both the outward normal
@@ -21,9 +21,10 @@ export function outwardArcCorner(
   }
   const chosen: IAutoMovieVector2 =
     !nx.numerator || !ny.numerator
-      ? { x: round(x, sign(nx)), y: round(y, sign(ny)) }
+      ? { x: roundMotionKeyFraction(x, sign(nx)), y: roundMotionKeyFraction(y, sign(ny)) }
       : resolveDiagonal();
-  if (!Number.isFinite(chosen.x) || !Number.isFinite(chosen.y))
+  // Rounding outward past the largest binary64 value leaves no corner.
+  if (Math.abs(chosen.x) === Infinity || Math.abs(chosen.y) === Infinity)
     throw new RangeError(
       "An outward arc hull corner exceeds finite binary64 range.",
     );
@@ -46,15 +47,15 @@ export function outwardArcCorner(
     // On either side the required displacement grows with the error, so
     // only the nearest grid point in each direction can be necessary.
     return candidate(useTangent) ?? candidate(!useTangent) ??
-      { x: round(x, sign(nx)), y: round(y, sign(ny)) };
+      { x: roundMotionKeyFraction(x, sign(nx)), y: roundMotionKeyFraction(y, sign(ny)) };
 
     function candidate(tangent: boolean): IAutoMovieVector2 | undefined {
-      const value = round(other, tangent ? sign(commonX ? ny : nx) : sign(v));
+      const value = roundMotionKeyFraction(other, tangent ? sign(commonX ? ny : nx) : sign(v));
       // A directed rounding can exceed the finite range on either axis.
       if (Math.abs(value) === Infinity) return undefined;
-      const error = subtract(exact(value), other);
-      const ratio = tangent ? divide(v, u) : divide(commonX ? ny : nx, commonX ? nx : ny);
-      const adjusted = round(subtract(common, multiply(error, ratio)), sign(u));
+      const error = subtractMotionKeyFractions(toMotionKeyFraction(value), other);
+      const ratio = tangent ? divideMotionKeyFractions(v, u) : divideMotionKeyFractions(commonX ? ny : nx, commonX ? nx : ny);
+      const adjusted = roundMotionKeyFraction(subtractMotionKeyFractions(common, multiplyMotionKeyFractions(error, ratio)), sign(u));
       if (Math.abs(adjusted) === Infinity) return undefined;
       return commonX ? { x: adjusted, y: value } : { x: value, y: adjusted };
     }

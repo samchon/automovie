@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
@@ -106,16 +106,16 @@ export function drawFlare<D extends string>(
       y: sum(y, scaled(up, thickness)),
     }));
   const closed = (points: ReturnType<typeof edge>) =>
-    Sketch.revolve<D>([...points, points[0]!]);
+    AutoMovieArchetypeSketch.revolve<D>([...points, points[0]!]);
   const foot = finish.banded
     ? [{ form: closed(edge(BANDED_FOOT, first, difference(first.outer, first.inner ?? 0))) }]
     : [];
   if (first.inner === undefined) {
     const height = difference<D>(last.y, before.y);
-    return Sketch.group<D>([
+    return AutoMovieArchetypeSketch.group<D>([
       { form: smoothWall(stations.slice(0, -1)) },
       {
-        form: Sketch.revolve<D>([
+        form: AutoMovieArchetypeSketch.revolve<D>([
           { x: before.outer, y: before.y },
           ...edge(ring?.slice(1) ?? [[0, 0], [-1, 0]], last, wall),
           ...BOWL.map(([radius, up]) => ({
@@ -129,7 +129,7 @@ export function drawFlare<D extends string>(
   }
   const [out, up] = end;
   const within = (radius: Length<D>): Length<D> => out ? sum(radius, scaled(out, wall)) : radius;
-  return Sketch.group<D>([
+  return AutoMovieArchetypeSketch.group<D>([
     {
       form: smoothWall([
         ...stations.slice(0, -1),
@@ -158,7 +158,7 @@ function smoothWall<D extends string>(
   const from = stations[0]!.y;
   const to = stations.at(-1)!.y;
   const length = difference<D>(to, from);
-  return Sketch.sweep<D>({
+  return AutoMovieArchetypeSketch.sweep<D>({
     spine: {
       points: [from, to].map((y) => ({ x: 0, y, z: 0 })),
       normal: { x: 1, y: 0, z: 0 },

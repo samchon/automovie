@@ -17,7 +17,6 @@ import { weldDistance } from "../mesh-topology/weldDistance";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
-import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import type { ISeparation } from "../shape-separation/ISeparation";
 import type { ISeparationCore } from "../shape-separation/ISeparationCore";
@@ -25,6 +24,7 @@ import type { ISeparationWorkspace } from "../shape-separation/ISeparationWorksp
 import { createSeparation } from "../shape-separation/createSeparation";
 import { createSeparationWorkspace } from "../shape-separation/createSeparationWorkspace";
 import { separateCores } from "../shape-separation/separateCores";
+import { heading } from "../vectors/vector3/heading";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import { EnvironmentFault } from "./EnvironmentFault";
 
@@ -143,16 +143,12 @@ export namespace outlineStations {
     const stations: IStation[] = [];
     for (let i: number = 0; i < fitCount; ++i) {
       const sampled: ISample = curve.sample(i * step);
-      const nx: number = sampled.outward.x;
-      const nz: number = sampled.outward.z;
-      const heading: number = facing === "toward"
-        ? atan2Binary64(-nx, -nz) * RAD2DEG
-        : atan2Binary64(nx, nz) * RAD2DEG;
+      const { x, z } = sampled.outward;
       stations.push({
         key: keys[i]!,
         position: sampled.position,
         outward: sampled.outward,
-        heading,
+        heading: heading(facing === "toward" ? { x: -x, z: -z } : { x, z }),
       });
     }
     return {

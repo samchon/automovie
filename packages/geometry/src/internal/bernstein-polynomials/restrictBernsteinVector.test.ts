@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { restrictBernsteinVector } from "./restrictBernsteinVector";
+import { splitBernsteinVector } from "./splitBernsteinVector";
 
 describe("restrictBernsteinVector", () => {
   test("restricts a line to its middle half", () => {
@@ -30,6 +31,17 @@ describe("restrictBernsteinVector", () => {
       restrictBernsteinVector([[1, 2, 3], [4, 5, 6]], 0, 1),
       [[1, 2, 3], [4, 5, 6]],
     );
+  });
+
+  test("keeps the bits of two successive splits and leaves its controls alone", () => {
+    const c: [number, number, number][] = [[0.1, -7, 1e8], [0.7, 1 / 3, 0.3], [-1.9, 2e-9, 5], [4.3, 11, -1e8]];
+    const before: [number, number, number][] = structuredClone(c);
+    for (const [a, b] of [[0.1, 0.7], [1 / 3, 1], [0, 0.4]] as const) {
+      const [head] = splitBernsteinVector(c, b);
+      const [, expected] = splitBernsteinVector(head, a / b);
+      assert.deepEqual(restrictBernsteinVector(c, a, b), expected);
+    }
+    assert.deepEqual(c, before);
   });
 
   test("rejects an empty, reversed or out-of-chart interval", () => {

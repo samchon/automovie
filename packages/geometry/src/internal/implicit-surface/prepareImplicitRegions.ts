@@ -1,27 +1,26 @@
-import type {
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-} from "@automovie/interface";
+import type { IAutoMovieResolvedBone } from "@automovie/interface";
 
 import type { AutoMovieGeometryImplicitSkinning } from "../../skinning/AutoMovieGeometryImplicitSkinning";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { midpoint } from "../scalar-arithmetic/scalarArithmetic/midpoint";
 import { upperSum } from "../shape-separation/upperSum";
-import { inverse } from "../rotation/quaternion/inverse";
-import { multiply } from "../rotation/quaternion/multiply";
 import type { IImplicitContactRings } from "./IImplicitContactRings";
 import type { IImplicitProjector } from "./IImplicitProjector";
 import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
 import type { IPreparedImplicitContact } from "./IPreparedImplicitContact";
 import type { IRegionClusters } from "./IRegionClusters";
+import type { IRegionPlacement } from "./IRegionPlacement";
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
 import { buildImplicitContactRings } from "./buildImplicitContactRings";
 import { clusterRegionMembers } from "./clusterRegionMembers";
 import { collectImplicitMembers } from "./collectImplicitMembers";
 import { holdImplicitOrientation } from "./holdImplicitOrientation";
+import { measureRegionOverlap } from "./measureRegionOverlap";
 import { packImplicitProjection } from "./packImplicitProjection";
 import { prepareImplicitContactSmoothing } from "./prepareImplicitContactSmoothing";
 import { prepareImplicitRegionIndex } from "./prepareImplicitRegionIndex";
+import { prepareRegionPlacement } from "./prepareRegionPlacement";
 import { weldImplicitRegionVertices } from "./weldImplicitRegionVertices";
 
 /**
@@ -43,8 +42,9 @@ import { weldImplicitRegionVertices } from "./weldImplicitRegionVertices";
  * vertex already past the crease at rest, as near a joint the two fields
  * share, holds its rest value instead, so the rest pose moves nothing and the
  * move grows continuously from zero. Indexed regions stop short of a face
- * reversal even if deep penetration remains, each contact by itself. This
- * covers triangles wholly inside one region. The result depends on the pose
+ * reversal even if deep penetration remains. This covers faces whose corners
+ * all belong to the posed regions, including their joins. `short` of the projection states
+ * how far a vertex then stays from its push. The result depends on the pose
  * alone.
  *
  * @reference [FCL](https://github.com/flexible-collision-library/fcl): the overlap test
@@ -61,12 +61,17 @@ export function prepareImplicitRegions(
   input: AutoMovieGeometryImplicitSkinning.IContactInput,
   shared?: IImplicitRegionIndex,
 ): IPreparedImplicitContact {
+  const { regions, carriers, restBones, pairs, clearance, deviation = DRAWN_DEVIATION } = input;
   /**
-   * A step below a micrometre ends the march. Every longer one is taken off the
-   * vertex's budget, so the march ends by itself.
+   * A step below a thousandth of the deviation of the sampled fields ends the
+   * march, a micrometre by default. The fields place the crease no nearer than
+   * that deviation, so what a further step adds is lost in it. With a depth, every
+   * longer step is taken off the way that is left. Without one, every step takes at
+   * least a quarter of what its slope promises off the excess, which has a least
+   * value. So no place comes twice, and a way that leads down no more ends.
    */
-  const CONVERGED: number = 1e-6;
-  const { regions, carriers, restBones, pairs, clearance } = input;
+  const CONVERGED: number = deviation / 1000;
+  const FALL: number = 1 / 4;
   if (clearance < 0)
     throw new Error("Implicit contact needs a nonnegative clearance.");
   const regionCount: number = regions.length;
@@ -93,7 +98,7 @@ export function prepareImplicitRegions(
       vertexRegions: input.vertexRegions,
       indices: input.indices,
       restNormals: input.restNormals,
-      deviation: input.deviation,
+      deviation,
     });
 
   // Preserve the pair mask even when the shared index covers the whole mesh.
@@ -177,12 +182,17 @@ export function prepareImplicitRegions(
     const needed: number[] = [];
     /** The partners whose field box holds the vertex in turn, the first ones. */
     const by: Int32Array = new Int32Array(regionCount);
-    /** Where each vertex's displacement starts in `moves`, zeros between regions. */
+    /** Where each vertex's displacement starts in `moves`, zero for an unmoved vertex. */
     const placed: Int32Array = new Int32Array(restExcess.length);
     const invaders: number[] = [];
     const moves: number[] = [0, 0, 0];
     const activeVerts: number[] = [];
     const emittedVerts: number[] = [];
+    const pushed: number[] = [];
+    const budgets: number[] = [];
+    const triangles: number[] = [];
+    /** How far a vertex of the last projection stays short of its push. */
+    let short: number = 0;
     type ContactSmoother = ReturnType<typeof prepareImplicitContactSmoothing>;
     const smoothers: (ContactSmoother | null | undefined)[] = new Array<
       ContactSmoother | null | undefined
@@ -231,17 +241,8 @@ export function prepareImplicitRegions(
       return surface;
     }
     const refitted: Uint8Array = new Uint8Array(regionCount);
-    // Precomputed row-major 3x3 carrier rotation matrices, identity until the
-    // first pose.
-    const rotMat: Float64Array = new Float64Array(9 * regionCount);
-    for (let r: number = 0; r < regionCount; ++r) {
-      const m: number = 9 * r;
-      rotMat[m] = 1;
-      rotMat[m + 4] = 1;
-      rotMat[m + 8] = 1;
-    }
-    const shifts: Float64Array = new Float64Array(3 * regionCount);
-    const posedBounds: Float64Array = new Float64Array(6 * regionCount);
+    const placement: IRegionPlacement = prepareRegionPlacement({ regions, carriers, restBones });
+    const { turns: rotMat, shifts, bounds: posedBounds } = placement;
     const gradient: Float64Array = new Float64Array(3);
 
     /** Field of region `r` at posed `x`, its posed gradient into `out`. */
@@ -556,8 +557,8 @@ export function prepareImplicitRegions(
       if (boxes.length < 6 * count) boxes = new Float64Array(6 * count);
       for (let c = 0; c < count; ++c) {
         if (left[c] !== -1) continue;
-        const list = fields[c] ??= [];
-        list.length = 0;
+        fields[c] ??= [];
+        fields[c].length = 0;
         remaining[c] = undefined;
       }
       for (let o: number = 0; o < 6 * count; o += 6) {
@@ -657,141 +658,16 @@ export function prepareImplicitRegions(
       }
     }
 
-    const overlap = (a: number, b: number): boolean => {
-      const ao: number = 6 * a;
-      const bo: number = 6 * b;
-      return !(
-        posedBounds[ao + 3]! < posedBounds[bo]! ||
-        posedBounds[bo + 3]! < posedBounds[ao]! ||
-        posedBounds[ao + 4]! < posedBounds[bo + 1]! ||
-        posedBounds[bo + 4]! < posedBounds[ao + 1]! ||
-        posedBounds[ao + 5]! < posedBounds[bo + 2]! ||
-        posedBounds[bo + 5]! < posedBounds[ao + 2]!
-      );
-    };
-
     const place = (posedBones: readonly IAutoMovieResolvedBone[]): boolean => {
       for (const r of needed) active[r]!.length = 0;
       needed.length = 0;
       for (let r: number = 0; r < regionCount; ++r) {
         if (partners[r]!.length === 0) continue;
-        const rest: IAutoMovieResolvedBone = restBones[carriers[r]!]!;
-        const posed: IAutoMovieResolvedBone = posedBones[carriers[r]!]!;
-        const q: IAutoMovieQuaternion = multiply(
-          posed.worldRotation,
-          inverse(rest.worldRotation),
-        );
-        const qx: number = q.x;
-        const qy: number = q.y;
-        const qz: number = q.z;
-        const qw: number = q.w;
-        const xx: number = qx * qx;
-        const yy: number = qy * qy;
-        const zz: number = qz * qz;
-        const xy: number = qx * qy;
-        const xz: number = qx * qz;
-        const yz: number = qy * qz;
-        const wx: number = qw * qx;
-        const wy: number = qw * qy;
-        const wz: number = qw * qz;
-        const m0: number = 1 - 2 * (yy + zz);
-        const m1: number = 2 * (xy - wz);
-        const m2: number = 2 * (xz + wy);
-        const m3: number = 2 * (xy + wz);
-        const m4: number = 1 - 2 * (xx + zz);
-        const m5: number = 2 * (yz - wx);
-        const m6: number = 2 * (xz - wy);
-        const m7: number = 2 * (yz + wx);
-        const m8: number = 1 - 2 * (xx + yy);
-        const m: number = 9 * r;
-        rotMat[m] = m0;
-        rotMat[m + 1] = m1;
-        rotMat[m + 2] = m2;
-        rotMat[m + 3] = m3;
-        rotMat[m + 4] = m4;
-        rotMat[m + 5] = m5;
-        rotMat[m + 6] = m6;
-        rotMat[m + 7] = m7;
-        rotMat[m + 8] = m8;
-        const rx: number = rest.worldPosition.x;
-        const ry: number = rest.worldPosition.y;
-        const rz: number = rest.worldPosition.z;
-        const sx: number = posed.worldPosition.x -
-          (m0 * rx +
-          m1 * ry +
-          m2 * rz);
-        const sy: number = posed.worldPosition.y -
-          (m3 * rx +
-          m4 * ry +
-          m5 * rz);
-        const sz: number = posed.worldPosition.z -
-          (m6 * rx +
-          m7 * ry +
-          m8 * rz);
-        shifts[3 * r] = sx;
-        shifts[3 * r + 1] = sy;
-        shifts[3 * r + 2] = sz;
-        const box: ArrayLike<number> = regions[r]!.bounds;
-        // Arvo (1990) exact rotated AABB bounds directly from the 3x3 matrix.
-        const bx0: number = box[0]!;
-        const by0: number = box[1]!;
-        const bz0: number = box[2]!;
-        const bx1: number = box[3]!;
-        const by1: number = box[4]!;
-        const bz1: number = box[5]!;
-        const pOff: number = 6 * r;
-        const a00: number = m0 * bx0;
-        const b00: number = m0 * bx1;
-        const a01: number = m1 * by0;
-        const b01: number = m1 * by1;
-        const a02: number = m2 * bz0;
-        const b02: number = m2 * bz1;
-        posedBounds[pOff] =
-          sx +
-          (a00 < b00 ? a00 : b00) +
-          (a01 < b01 ? a01 : b01) +
-          (a02 < b02 ? a02 : b02);
-        posedBounds[pOff + 3] =
-          sx +
-          (a00 > b00 ? a00 : b00) +
-          (a01 > b01 ? a01 : b01) +
-          (a02 > b02 ? a02 : b02);
-        const a10: number = m3 * bx0;
-        const b10: number = m3 * bx1;
-        const a11: number = m4 * by0;
-        const b11: number = m4 * by1;
-        const a12: number = m5 * bz0;
-        const b12: number = m5 * bz1;
-        posedBounds[pOff + 1] =
-          sy +
-          (a10 < b10 ? a10 : b10) +
-          (a11 < b11 ? a11 : b11) +
-          (a12 < b12 ? a12 : b12);
-        posedBounds[pOff + 4] =
-          sy +
-          (a10 > b10 ? a10 : b10) +
-          (a11 > b11 ? a11 : b11) +
-          (a12 > b12 ? a12 : b12);
-        const a20: number = m6 * bx0;
-        const b20: number = m6 * bx1;
-        const a21: number = m7 * by0;
-        const b21: number = m7 * by1;
-        const a22: number = m8 * bz0;
-        const b22: number = m8 * bz1;
-        posedBounds[pOff + 2] =
-          sz +
-          (a20 < b20 ? a20 : b20) +
-          (a21 < b21 ? a21 : b21) +
-          (a22 < b22 ? a22 : b22);
-        posedBounds[pOff + 5] =
-          sz +
-          (a20 > b20 ? a20 : b20) +
-          (a21 > b21 ? a21 : b21) +
-          (a22 > b22 ? a22 : b22);
+        placement.place(r, posedBones);
       }
 
       for (const [a, b] of pairs) {
-        if (!overlap(a, b)) continue;
+        if (measureRegionOverlap(posedBounds, a, b) < 0) continue;
         if (active[a]!.length === 0) needed.push(a);
         if (active[b]!.length === 0) needed.push(b);
         active[a]!.push(b);
@@ -804,6 +680,12 @@ export function prepareImplicitRegions(
       positions: ArrayLike<number>,
       visit: Parameters<IImplicitProjector["forEachShift"]>[1],
     ): void {
+      short = 0;
+      const labels = input.vertexRegions;
+      moves.length = 3;
+      triangles.length = 0;
+      budgets.length = 0;
+      pushed.length = 0;
       for (const r of needed) {
         candidates[r]!.length = 0;
         bounded[r] = 0;
@@ -849,9 +731,8 @@ export function prepareImplicitRegions(
         const partnersByRegion: (Float64Array | null | undefined)[] =
           seams[self]!;
         const list: Int32Array = lists[self]!;
-        const tree: IRegionClusters =
-          clusters[self] ??=
-            clusterRegionMembers(input.restPositions, list, CLUSTER_LIMIT);
+        clusters[self] ??= clusterRegionMembers(input.restPositions, list, CLUSTER_LIMIT);
+        const tree: IRegionClusters = clusters[self];
         meetFields(self, tree, positions);
         const { leafOf } = tree;
         const singleLeaf = tree.left.length === 1;
@@ -1037,7 +918,7 @@ export function prepareImplicitRegions(
 
         // Pass 3: Newton march on every active vertex bounded by `budget`.
         // Offset zero is for corners that stay at their skinned position.
-        moves.length = 3;
+        const start: number = moves.length;
         for (const entry of activeEntries) {
           if (entry.invaders.length === 0 || entry.budget <= 0) continue;
           const v: number = entry.v;
@@ -1050,6 +931,18 @@ export function prepareImplicitRegions(
           let y: number = y0;
           let z: number = z0;
           let remaining: number = entry.budget;
+          // Without a depth no length bounds the way, which may curve. Each step
+          // must then take off the excess, or half of it is tried instead.
+          const bounded: boolean = remaining < Infinity;
+          let fromX: number = x0;
+          let fromY: number = y0;
+          let fromZ: number = z0;
+          let wayX: number = 0;
+          let wayY: number = 0;
+          let wayZ: number = 0;
+          let tried: number = 0;
+          let fall: number = 0;
+          let highest: number = Infinity;
           for (
             let step: number = 0;
             remaining > CONVERGED;
@@ -1071,11 +964,35 @@ export function prepareImplicitRegions(
                   z,
                   slopeOf,
                 );
+            if (
+              !bounded && step > 0 &&
+              (d >= highest || d > highest - FALL * tried * fall)
+            ) {
+              tried /= 2;
+              x = fromX;
+              y = fromY;
+              z = fromZ;
+              if (tried < CONVERGED) {
+                short = Math.max(short, depthIn(entry.invaders, v, x, y, z, positions));
+                break;
+              }
+              x -= tried * wayX;
+              y -= tried * wayY;
+              z -= tried * wayZ;
+              continue;
+            }
             const gx: number = initial ? entry.gx : slopeOf[0]!;
             const gy: number = initial ? entry.gy : slopeOf[1]!;
             const gz: number = initial ? entry.gz : slopeOf[2]!;
             const norm = hypotBinary64(gx, gy, gz);
-            if (norm <= 0) break;
+            if (norm <= 0) {
+              // Where both fields are level no way leads on. At most the budget is left of it.
+              short = Math.max(
+                short,
+                bounded ? remaining : depthIn(entry.invaders, v, x, y, z, positions),
+              );
+              break;
+            }
             // Newton's step on d down to the larger of its rest value and
             // `clearance` short of the crease, bounded by per-step cap and
             // remaining geometric penetration budget.
@@ -1084,13 +1001,26 @@ export function prepareImplicitRegions(
             let length: number = target / norm;
             if (length > cap) length = cap;
             if (length > remaining) length = remaining;
+            if (!bounded) {
+              fromX = x;
+              fromY = y;
+              fromZ = z;
+              wayX = gx / norm;
+              wayY = gy / norm;
+              wayZ = gz / norm;
+              tried = length;
+              fall = norm;
+              highest = d;
+            }
             x -= length * (gx / norm);
             y -= length * (gy / norm);
             z -= length * (gz / norm);
-            const next = remaining - length;
+            if (length < CONVERGED) break;
+            if (!bounded) continue;
+            // A step that rounds away against the way left would never end it.
+            const next: number = remaining - length;
             if (next === remaining) break;
             remaining = next;
-            if (length < CONVERGED) break;
           }
           if (x === x0 && y === y0 && z === z0) continue;
           if (input.indices === undefined || input.indices === null) {
@@ -1108,7 +1038,7 @@ export function prepareImplicitRegions(
           placed[v] = moves.length;
           moves.push(x - x0, y - y0, z - z0);
         }
-        if (moves.length === 3) {
+        if (moves.length === start) {
           for (let i: number = 0; i < activeEntries.length; ++i)
             entryIndexOf[activeEntries[i]!.v] = -1;
           continue;
@@ -1175,30 +1105,57 @@ export function prepareImplicitRegions(
             if (placed[v] !== 0) emittedVerts.push(v);
           }
         }
-        if (selfTris !== null)
-          holdImplicitOrientation(
-            input.restPositions,
-            positions,
-            selfTris,
-            placed,
-            moves,
-          );
-        for (let i: number = 0; i < emittedVerts.length; ++i) {
-          const v: number = emittedVerts[i]!;
-          const offset: number = placed[v]!;
-          if (offset === 0) continue;
-          placed[v] = 0;
-          const dx: number = moves[offset]!;
-          const dy: number = moves[offset + 1]!;
-          const dz: number = moves[offset + 2]!;
-          if (dx === 0 && dy === 0 && dz === 0) continue;
+        if (selfTris !== null) collect(selfTris, false);
+        for (const v of emittedVerts) {
+          if (placed[v] === 0) continue;
+          pushed.push(v);
           const entryIdx: number = entryIndexOf[v]!;
-          const budget: number =
-            entryIdx >= 0 ? activeEntries[entryIdx]!.budget : Infinity;
-          visit(v, dx, dy, dz, self, budget, candidates[self]!);
+          budgets.push(entryIdx >= 0 ? activeEntries[entryIdx]!.budget : Infinity);
         }
         for (let i: number = 0; i < activeEntries.length; ++i)
           entryIndexOf[activeEntries[i]!.v] = -1;
+      }
+      if (!pushed.length) return;
+      // Both sides of a join must have their final smoothed pushes before the area test.
+      // A sparse skin supplies no positions outside the regions requested by place().
+      collect(index.seamTriangles?.() ?? input.indices!, true);
+      if (triangles.length) {
+        const asked: readonly number[] = moves.slice();
+        holdImplicitOrientation(input.restPositions, positions, triangles, placed, moves, pushed);
+        for (const v of pushed) {
+          const o: number = placed[v]!;
+          short = Math.max(short, hypotBinary64(
+            asked[o]! - moves[o]!,
+            asked[o + 1]! - moves[o + 1]!,
+            asked[o + 2]! - moves[o + 2]!,
+          ));
+        }
+      }
+      for (const [i, v] of pushed.entries()) {
+        const o: number = placed[v]!;
+        placed[v] = 0;
+        const dx: number = moves[o]!;
+        const dy: number = moves[o + 1]!;
+        const dz: number = moves[o + 2]!;
+        if (dx === 0 && dy === 0 && dz === 0) continue;
+        const self: number = labels[v]!;
+        visit(v, dx, dy, dz, self, budgets[i]!, candidates[self]!);
+      }
+
+      function collect(source: ArrayLike<number>, seam: boolean): void {
+        for (let t: number = 0; t < source.length; t += 3) {
+          const a: number = source[t]!;
+          const b: number = source[t + 1]!;
+          const c: number = source[t + 2]!;
+          if ((placed[a]! | placed[b]! | placed[c]!) === 0) continue;
+          if (seam) {
+            const x: number = labels[a]!;
+            const y: number = labels[b]!;
+            const z: number = labels[c]!;
+            if ((x === y && y === z) || !active[x]?.length || !active[y]?.length || !active[z]?.length) continue;
+          }
+          triangles.push(a, b, c);
+        }
       }
     }
 
@@ -1226,6 +1183,31 @@ export function prepareImplicitRegions(
       return Math.min(depth, Math.min(clearance, restFieldOf(v, r)) - distance);
     }
 
+    /** How deep a vertex that found no way out still lies in the regions that pushed it. */
+    function depthIn(
+      invaders: readonly number[],
+      v: number,
+      x: number,
+      y: number,
+      z: number,
+      positions: ArrayLike<number>,
+    ): number {
+      let depth: number = 0;
+      for (const r of invaders)
+        depth = Math.max(
+          depth,
+          surfaceOf(r) !== null
+            ? depthOf(v, r, x, y, z, positions)
+            : Math.min(clearance, restFieldOf(v, r)) - fieldDistance(
+                fieldAt(r, x, y, z, other),
+                other[0]!,
+                other[1]!,
+                other[2]!,
+              ),
+        );
+      return depth;
+    }
+
     function project(
       positions: ArrayLike<number>,
     ): AutoMovieGeometryImplicitSkinning.IProjection {
@@ -1238,7 +1220,8 @@ export function prepareImplicitRegions(
           displacement.push(dx, dy, dz);
         },
       );
-      return packImplicitProjection(moved, displacement);
+      // The sampled fields place the crease no nearer than their deviation.
+      return packImplicitProjection(moved, displacement, short > deviation ? short : 0);
     }
     return { place, needed, forEachShift, project };
   }

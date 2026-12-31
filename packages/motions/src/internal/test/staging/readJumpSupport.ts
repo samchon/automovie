@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { AutoMovieCompilerSide, IAutoMovieQuaternion, IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -15,7 +15,7 @@ export function jumpMargins(
   torque: IAutoMovieVector3,
   friction: number,
 ) {
-  const moment = V.add(torque, V.cross(centre, force));
+  const moment = AutoMovieGeometryVector3.add(torque, AutoMovieGeometryVector3.cross(centre, force));
   // Avoid a centre-of-pressure division at takeoff, when the feet unload.
   return {
     lift: force.y,
@@ -29,23 +29,28 @@ export function jumpMargins(
 /** The two derivatives of the displayed quaternion, before normalization, in seconds. */
 function turning(curve: IAutoMovieStagedCurve, second: number, side: AutoMovieCompilerSide) {
   const { coefficients, times } = curve;
-  const { piece, seconds, outside } = Cubic.locateCurvePiece(times, second, side);
-  const read = (evaluate: typeof Cubic.cubicValue): IAutoMovieQuaternion => {
+  const { piece, seconds, outside } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, second, side);
+  const read = (evaluate: typeof AutoMovieGeometryCubicPieceOperations.cubicValue): IAutoMovieQuaternion => {
     const at = (i: number) => evaluate(coefficients, 16 * piece + 4 * i, seconds);
     return { x: at(0), y: at(1), z: at(2), w: at(3) };
   };
-  const q = read(Cubic.cubicValue);
+  const q = read(AutoMovieGeometryCubicPieceOperations.cubicValue);
+  const interval = { start: times[piece]!, end: times[piece + 1]! };
   const zero = { x: 0, y: 0, z: 0 };
-  if (outside) return { omega: zero, alpha: zero };
-  const rate = read(Cubic.cubicRate);
-  const norm = Q.dot(q, q);
+  if (outside) {
+    const still = { ...zero, w: 0 };
+    return { omega: zero, alpha: zero, attitude: { interval, outside, q, rate: still, acceleration: still } };
+  }
+  const rate = read(AutoMovieGeometryCubicPieceOperations.cubicRate);
+  const acceleration = read(AutoMovieGeometryCubicPieceOperations.cubicAcceleration);
+  const norm = AutoMovieGeometryQuaternion.dot(q, q);
   // Twice the vector part of d * conjugate(q) divided by |q|².
-  const turn = (d: IAutoMovieQuaternion) => V.scale(
-    V.subtract(V.subtract(V.scale(d, q.w), V.scale(q, d.w)), V.cross(d, q)), 2 / norm,
+  const turn = (d: IAutoMovieQuaternion) => AutoMovieGeometryVector3.scale(
+    AutoMovieGeometryVector3.subtract(AutoMovieGeometryVector3.subtract(AutoMovieGeometryVector3.scale(d, q.w), AutoMovieGeometryVector3.scale(q, d.w)), AutoMovieGeometryVector3.cross(d, q)), 2 / norm,
   );
   const omega = turn(rate);
-  const alpha = V.subtract(turn(read(Cubic.cubicAcceleration)), V.scale(omega, 2 * Q.dot(rate, q) / norm));
-  return { omega, alpha };
+  const alpha = AutoMovieGeometryVector3.subtract(turn(acceleration), AutoMovieGeometryVector3.scale(omega, 2 * AutoMovieGeometryQuaternion.dot(rate, q) / norm));
+  return { omega, alpha, attitude: { interval, outside, q, rate, acceleration } };
 }
 
 /** A constant translation changes neither linear nor angular derivatives. */
@@ -79,21 +84,21 @@ export function readJumpSupport(
   }
   const place = curves[root.place]!, attitude = curves[root.attitude]!;
   if (place.repeats || attitude.repeats) return null;
-  const { piece, seconds, outside } = Cubic.locateCurvePiece(place.times, second, side);
+  const { piece, seconds, outside } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(place.times, second, side);
   const acceleration = (axis: number) => outside ? 0 :
-    Cubic.cubicAcceleration(place.coefficients, 12 * piece + 4 * axis, seconds);
+    AutoMovieGeometryCubicPieceOperations.cubicAcceleration(place.coefficients, 12 * piece + 4 * axis, seconds);
   const { position, rotation } = played.frame(id, null, second, side);
-  const { omega, alpha } = turning(attitude, second, side);
+  const { omega, alpha, attitude: rotationCurve } = turning(attitude, second, side);
   const trunk = body.rig.rig.links.find((link) => link.id === "trunk")!.mass!;
-  const force = V.scale({ x: acceleration(0), y: acceleration(1) + STAGE_GRAVITY, z: acceleration(2) }, trunk.mass);
+  const force = AutoMovieGeometryVector3.scale({ x: acceleration(0), y: acceleration(1) + STAGE_GRAVITY, z: acceleration(2) }, trunk.mass);
   const inertia = (v: IAutoMovieVector3) => {
-    const local = Q.rotateVector(Q.inverse(rotation), v);
+    const local = AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(rotation), v);
     const { moments } = trunk;
-    return Q.rotateVector(rotation, { x: local.x * moments.x, y: local.y * moments.y, z: local.z * moments.z });
+    return AutoMovieGeometryQuaternion.rotateVector(rotation, { x: local.x * moments.x, y: local.y * moments.y, z: local.z * moments.z });
   };
-  const torque = V.add(inertia(alpha), V.cross(omega, inertia(omega)));
+  const torque = AutoMovieGeometryVector3.add(inertia(alpha), AutoMovieGeometryVector3.cross(omega, inertia(omega)));
   // The rubber point stands on wood in the grounded case. Only rubber has a material in the world case.
   const friction = bodies.some((b) => b.id === "ground") ? (1 + 0.6) / 2 : 1;
   const margins = jumpMargins({ ...position, x: position.x - x }, force, torque, friction);
-  return { id, second, side, position, force, torque, margins, friction };
+  return { id, second, side, position, force, torque, margins, friction, rotationCurve };
 }

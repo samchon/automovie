@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import { curveEnd } from "../staged-motion/curveEnd";
@@ -36,7 +36,7 @@ export function rewriteCurve(
     const lastSpan: number = srcTimes[srcPieces]! - srcTimes[srcPieces - 1]!;
     for (let c: number = 0; c < width; ++c) {
       endValues[c] =
-        (curve.terminal?.[c] ?? Cubic.cubicValue(srcCoeffs, 4 * (width * (srcPieces - 1) + c), lastSpan)) +
+        (curve.terminal?.[c] ?? AutoMovieGeometryCubicPieceOperations.cubicValue(srcCoeffs, 4 * (width * (srcPieces - 1) + c), lastSpan)) +
         (passes - 1) * (rise?.[c] ?? 0);
     }
     return endValues;
@@ -62,8 +62,8 @@ export function rewriteCurve(
         pass = Math.min(passes - 1, Math.floor((a - curveStart) / period));
       }
     }
-    let knotStart: number = pass === 0 ? srcTimes[piece]! : Cubic.curveKnotSecond(srcTimes, piece, pass);
-    let knotEnd: number = pass === 0 ? srcTimes[piece + 1]! : Cubic.curveKnotSecond(srcTimes, piece + 1, pass);
+    let knotStart: number = pass === 0 ? srcTimes[piece]! : AutoMovieGeometryCubicPieceOperations.curveKnotSecond(srcTimes, piece, pass);
+    let knotEnd: number = pass === 0 ? srcTimes[piece + 1]! : AutoMovieGeometryCubicPieceOperations.curveKnotSecond(srcTimes, piece + 1, pass);
     while (pass < passes - 1 || piece < srcPieces - 1) {
       if (knotEnd > a) break;
       ++piece;
@@ -71,8 +71,8 @@ export function rewriteCurve(
         piece = 0;
         ++pass;
       }
-      knotStart = piece === 0 ? Cubic.curveKnotSecond(srcTimes, piece, pass) : knotEnd;
-      knotEnd = pass === 0 ? srcTimes[piece + 1]! : Cubic.curveKnotSecond(srcTimes, piece + 1, pass);
+      knotStart = piece === 0 ? AutoMovieGeometryCubicPieceOperations.curveKnotSecond(srcTimes, piece, pass) : knotEnd;
+      knotEnd = pass === 0 ? srcTimes[piece + 1]! : AutoMovieGeometryCubicPieceOperations.curveKnotSecond(srcTimes, piece + 1, pass);
     }
     const elapsed: number = Math.max(0, a - knotStart);
     if (elapsed === 0 && pass === 0) {
@@ -80,7 +80,7 @@ export function rewriteCurve(
       coefficients.set(srcCoeffs.subarray(srcBase, srcBase + 4 * width), dstBase);
     } else {
       for (let c: number = 0; c < width; ++c) {
-        Cubic.restartCubicPiece(
+        AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
           coefficients,
           dstBase + 4 * c,
           srcCoeffs,

@@ -20,6 +20,7 @@ import { frameBodies } from "./frameBodies";
 import { groupMasses } from "./groupMasses";
 import { indexTies } from "./indexTies";
 import { leaveUnread } from "./leaveUnread";
+import { orderRowIdentity } from "./orderRowIdentity";
 import { partialHoldOf } from "./partialHoldOf";
 import { prepareLeaders } from "./prepareLeaders";
 import { unknownNumbers } from "./unknownNumbers";
@@ -35,39 +36,7 @@ import { unknownNumbers } from "./unknownNumbers";
 export function prepareOrder(
   staging: IAutoMovieResolvedStaging,
   reads: IAutoMovieResolvedReads,
-): (asked: IAsked) => IAutoMovieResolvedOrder {
-  const run = createPlanner(staging, reads, true);
-  const answers: Map<IAsked["demand"], Map<string, IAutoMovieResolvedOrder>> = new Map();
-
-  return (asked) => {
-    const { active, demand, open, rows: kept } = asked;
-    let known: Map<string, IAutoMovieResolvedOrder> | undefined = answers.get(
-      demand,
-    );
-    if (known === undefined) answers.set(demand, known = new Map());
-    const text: string = `${active.join()}|${kept.join()}|${open === null
-      ? "*"
-      : open.map(({ body, root, coordinates }): string => `${body}${root ? "r" : "-"}${coordinates.join()}`).join(" ")}`;
-    let answer: IAutoMovieResolvedOrder | undefined = known.get(text);
-    if (answer === undefined) known.set(text, answer = run(asked));
-    return answer;
-  };
-}
-
-/**
- * Split active statements once without allocating cross-call leader/answer maps or formatting
- * discarded cache keys.
- */
-export function orderOnce(
-  props: AutoMovieKinematicsSolveOrder.IProps,
-): IAutoMovieResolvedOrder {
-  return createPlanner(props.staging, props.reads, false)(props);
-}
-
-function createPlanner(
-  staging: IAutoMovieResolvedStaging,
-  reads: IAutoMovieResolvedReads,
-  cacheLeaders: boolean,
+  cacheLeaders = true,
 ): (asked: IAsked) => IAutoMovieResolvedOrder {
   const { roots, ties: bonds } = reads;
   const incident = indexTies(bonds);
@@ -78,28 +47,40 @@ function createPlanner(
   const still: Set<number> = new Set();
   for (let body: number = 0; body < staging.bodies.length; ++body)
     if (staging.bodies[body]!.fixed) still.add(roots[body]!);
-  const leaders: Map<string, ReturnType<typeof prepareLeaders>> | null =
-    cacheLeaders ? new Map() : null;
+  const cache = cacheLeaders ? {
+    identity: orderRowIdentity(),
+    leaders: new Map<number, ReturnType<typeof prepareLeaders>>(),
+    answers: new Map<number, IAutoMovieResolvedOrder>(),
+  } : null;
 
-  return order;
-
-  function order(
-    { active, demand, open: stated, rows: kept }: IAsked,
-  ): IAutoMovieResolvedOrder {
+  return ({ active, demand, open, rows }) => {
+    // Demand affects the order only through the filtered statements. Read
+    // it before lookup so a changed row on the same demand object is seen.
     const counted: Int32Array = leaveUnread(
       { staging, reads, active, demand },
       tied,
     );
-    let led: ReturnType<typeof prepareLeaders>;
-    if (leaders !== null) {
-      const names: string = counted.join();
-      let cached: ReturnType<typeof prepareLeaders> | undefined = leaders.get(names);
-      if (cached === undefined)
-        leaders.set(names, cached = prepareLeaders(staging, counted));
-      led = cached;
-    } else {
-      led = prepareLeaders(staging, counted);
-    }
+    if (!cache) return order(prepareLeaders(staging, counted), open, rows);
+    const { identity, leaders, answers } = cache;
+    const statements: number = identity(counted);
+    const key: number[] = [statements, identity(rows), open === null ? -1 : open.length];
+    if (open) for (const { body, root, coordinates } of open)
+      key.push(body, root ? 1 : 0, identity(coordinates));
+    const question: number = identity(key);
+    const previous = answers.get(question);
+    if (previous) return previous;
+    let led = leaders.get(statements);
+    if (!led) leaders.set(statements, (led = prepareLeaders(staging, counted)));
+    const answer = order(led, open, rows);
+    answers.set(question, answer);
+    return answer;
+  };
+
+  function order(
+    led: ReturnType<typeof prepareLeaders>,
+    stated: IAsked["open"],
+    kept: Int32Array,
+  ): IAutoMovieResolvedOrder {
     const { statements, based, ways, leads, shares } = led;
     const openSet: Set<number> = stated === null
       ? movable(statements)

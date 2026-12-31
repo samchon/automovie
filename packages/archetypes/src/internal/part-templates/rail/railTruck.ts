@@ -1,5 +1,5 @@
 import { axleStations } from "../../road-vehicle-geometry/axleStations";
-import type { AutoMovieArchetypeRailCarriage as RailCarriage } from "../../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
+import type { AutoMovieArchetypeRailCarriage } from "../../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { minus } from "../mechanism/minus";
 import { plus } from "../mechanism/plus";
@@ -18,8 +18,8 @@ import { tubeSolid } from "../mechanism/tubeSolid";
  * @param under Height of the underside of the floor that it carries, metres.
  */
 export function railTruck(
-  truck: RailCarriage.ITruck,
-  place: RailCarriage.ITruckPlace,
+  truck: AutoMovieArchetypeRailCarriage.ITruck,
+  place: AutoMovieArchetypeRailCarriage.ITruckPlace,
   under: PartMeasure,
 ): Readonly<Record<string, IPartMember>> {
   const { gauge, tread, wheel, foot, height, width, swing } = truck;

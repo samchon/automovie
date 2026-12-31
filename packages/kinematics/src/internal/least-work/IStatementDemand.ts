@@ -21,9 +21,6 @@ export interface IStatementDemand {
 
   /** Numbers of the bodies whose loose parts it reads. */
   readonly loose: readonly number[];
-
-  /** Numbers of the bodies that are weighed for it, each with all that it carries. */
-  readonly weighed: readonly number[];
 }
 export namespace IStatementDemand {
   /** What is kept from one moment. */

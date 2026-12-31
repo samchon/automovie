@@ -4,7 +4,6 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPose,
   IAutoMovieStagingAimFrame,
@@ -14,26 +13,10 @@ import type {
 
 import { frameMotion } from "../frame-moving/frameMotion";
 import { placeFramesIn } from "../frame-moving/placeFramesIn";
-import { framesBelow } from "../frame-owners/framesBelow";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
-import { rootSections } from "../root-carrying/rootSections";
 import type { IMissingTurns } from "./IMissingTurns";
-
-/** The same holder chains determine which poses to read and which turns they supply. */
-export function turnFrames(
-  timed: ITimed,
-  statement: number,
-  second: number,
-  sections = rootSections(timed, true),
-) {
-  const [within, wanted] = timed.staging.statements[statement]!.frames as readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
-  return {
-    within,
-    bearing: framesBelow(timed, within, second, sections),
-    borne: framesBelow(timed, wanted, second, sections),
-  };
-}
+import { turnFrames } from "./turnFrames";
 
 /**
  * Count the whole turns that a goal states and a pose does not have.

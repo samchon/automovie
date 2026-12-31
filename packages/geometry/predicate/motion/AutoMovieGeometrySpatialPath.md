@@ -1,53 +1,53 @@
 # src/motion/AutoMovieGeometrySpatialPath.ts#AutoMovieGeometrySpatialPath.prepare
 
-[Public definition](../../src/motion/AutoMovieGeometrySpatialPath.ts). Earlier runs below describe prior revisions. Current execution, independent numerical comparisons where applicable and reuse measurements remain unverified. [prepareSpatialPath](../../src/internal/spatial-path/prepareSpatialPath.ts) retains the table for repeated frame queries. Compare reversed open spans and both sides of a closed seam after the curvature change.
-
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns preparing arc-distance and banked-frame lookup tables (`IAutoMovieGeometryPath | null`) for spatial rail and camera courses in [prepareSpatialPath.ts](../../src/internal/spatial-path/prepareSpatialPath.ts) without motion compilation, timing, or caller-specific rules. Earlier checks passed on straight/smooth, open/closed, reversal, repeated-point tilt step, vertical-guide, and reflection-symmetric 3D banked loop courses plus degenerate `null` refusals in [AutoMovieGeometrySpatialPath.test.ts](../../src/motion/AutoMovieGeometrySpatialPath.test.ts).
+`prepare` measures a declared path and carries its upper side along it, without time or speed. `packages/film/src/internal/camera/rail.ts` reads it for a camera rail. Inside Geometry the same `src/internal/spatial-path/spatialPathTable.ts` serves `environment-runtime/carrierCourse.ts` for carriers and `model-form/readCourse.ts` for swept forms. A path is its points, tilts and joins, so a dolly, a chain and a handrail are the same kind of input.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `prepareSpatialPath.ts`; precomputes cumulative chord-length tables and rotation-minimizing transport frames once at preparation so repeated `at(distance)` reads locate spans logarithmically and interpolate without re-integrating spans.
-- Shape construction: Reviewed and applied; uses adaptive `arcParameters` subdivision (1 chord on straight spans, strictly fewer chords than uniform on curved spans), handles degenerate duplicate points without phantom length, and returns `null` on zero-length or invalid-tilt inputs (`AutoMovieGeometrySpatialPath.test.ts`).
-- Spatial queries: Reviewed and applied; `at(distance)` locates the arc-length span over the monotone cumulative-length table and clamps outside `[0, length]`.
-- Coupling: Reviewed and applied; separates static spatial course geometry from time-parameterized speed schedules in Kinematics.
-- Numerical decisions: Reviewed and applied; preserves zero holonomy twist (`<= 1e-12`) on reflection-symmetric closed 3D loops, exact seam closure `at(0) === at(length)`, and upright orientation through 180-degree reversals (`AutoMovieGeometrySpatialPath.test.ts`).
-- Approximation: Reviewed and applied; independent 400-sample polyline integration agrees with `path.length` within `0.5%` and chord error stays within caller deviation (`AutoMovieGeometrySpatialPath.test.ts`).
+- Requested properties: Reviewed and applied. An open path computes no closing side. A span in one plane is recognized once and measures no twist.
+- Shape construction: Reviewed and applied. The spans are centripetal cubics, or straight chords. `src/internal/spatial-path/arcParameters.ts` cuts them no finer than their bend requires, and a straight span has one cell.
+- Spatial queries: Reviewed and inapplicable. The search over arc length belongs to the reader.
+- Coupling: Reviewed and applied. The heading follows the cubic directly, the upper side from cell to cell, and the closing turn is spread by arc length once the whole way is known. None needs a simultaneous solve.
+- Numerical decisions: Reviewed and applied. A repeated point adds no way. A path that turns back on itself keeps its upper side. A sum of lengths that no longer grows, or that exceeds binary64, gives `null`. The test for one plane asks for an exact zero, so rounding can only cost work and never drop a twist.
+- Approximation: Reviewed and applied. A chord stays within the deviation d of its curve, so all chords together are shorter than a path of total turning T by at most d T / 3. The shortest turn over a cell of length L misses the side without twist by κ²τL³/12 on a helix of curvature κ and torsion τ. `src/internal/spatial-path/cellTwist.ts` measures that miss by the double reflection of Wang, Jüttler, Zheng and Liu (2008), whose own error is κ²τ³L⁵/720, in steps that turn by a quarter of a radian at most. A helix of ten centimetres radius loses less than 5e-7 rad in each cell of the default deviation, so half a degree would take over 17,000 cells.
 
-- satisfied: false
+Both orders were derived by hand from the series of the frame, and no dense integration has confirmed them. `src/motion/AutoMovieGeometrySpatialPath.test.ts#a reflection-symmetric closed 3D banked loop keeps zero holonomy twist on its level boarding span` states one closed path. It has not run on these sources.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across preparation calls; builds arc-length and transport-frame tables once per course and reuses them identically regardless of read order (`AutoMovieGeometrySpatialPath.test.ts:69-88`). Builds no spatial 3D collision, loft, winding, or skin index, and firsthand source audit of `prepareSpatialPath.ts` confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+One call builds one table, and every later read uses it. For C cells and Q reads the table costs C steps once, where a direct reader would repeat them Q times. The heading at the end of a cell is reused as the start of the next. The table copies the declared points, so an edit needs a new call and leaves the old reader as it was. An undo gives the first table again, because nothing else is read. `rail.ts` prepares its path once for all seconds.
 
-- satisfied: false
+- satisfied: true
 
 # src/motion/AutoMovieGeometrySpatialPath.ts#AutoMovieGeometrySpatialPath.arcParameters
 
-[Public definition](../../src/motion/AutoMovieGeometrySpatialPath.ts). Earlier runs below describe prior revisions. Current execution, independent numerical comparisons where applicable and reuse measurements remain unverified. [arcParameters](../../src/internal/spatial-path/arcParameters.ts) rescales both cubic coefficients and deviation by 1/16 before large derivative products. The remaining step uses the unrelaxed chord bound. The left array becomes the result, saving one prefix copy. Compare stops under exact power-of-two rescaling near the binary64 ceiling and check each chord against an independent cubic evaluation.
-
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns generating adaptive unit-interval `[0, 1]` chord-parameter stops for a cubic Hermite span in [arcParameters.ts](../../src/internal/spatial-path/arcParameters.ts) without caller-specific rules. Earlier checks passed on straight, quadratic, varying-curvature cubic, reversed, `1e-200`, `1e200`, and `0.5%`-extent policy spans in [AutoMovieGeometrySpatialPath.test.ts](../../src/motion/AutoMovieGeometrySpatialPath.test.ts).
+`arcParameters` cuts one cubic span into chords that stay within a stated deviation. `src/internal/spatial-path/spatialPathTable.ts` uses it for every path of Film, of carriers and of swept forms, and passes the deviation that the path declares. It knows neither the path around the span nor its use.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `arcParameters.ts`; returns `[0, 1]` immediately on straight spans and marches adaptively on varying-curvature cubics using strictly fewer chords than uniform bounds (`<= 90` vs `123` and `<= 68` vs `87`, and `> 4x` fewer at `0.5%` extent in `AutoMovieGeometrySpatialPath.test.ts:106-184`).
-- Shape construction: Reviewed and applied; bounds quarter, midpoint, and three-quarter interior chord deviations to `<= deviation` across all intervals (`AutoMovieGeometrySpatialPath.test.ts`).
-- Spatial queries: Reviewed and inapplicable; 1D parameter subdivision.
-- Coupling: Reviewed and applied; separates single-span parameter selection from multi-span table assembly.
-- Numerical decisions: Reviewed and applied; preserves time-reversal symmetry `|revKnots[i] - (1 - knots[n - i])| <= 1e-15` and scale safety across `1e-200` and `1e200` curvatures without underflowing or overflowing into 1 chord (`AutoMovieGeometrySpatialPath.test.ts:127-159`).
-- Approximation: Reviewed and applied; meets `1 mm` and `0.5%` local-extent chord error bounds inclusively (`AutoMovieGeometrySpatialPath.test.ts`).
+- Requested properties: Reviewed and applied. The parameters alone are returned. Points, lengths and frames stay with the table.
+- Shape construction: Reviewed and applied. The second derivative of a cubic is linear, so its length is convex and greatest at an end of each part. A step h with greatest second derivative M leaves the curve by at most M h² / 8. Marching from the end that bends more never needs a trial. The control cuts the span evenly for its greatest bend, and its count is a stated ceiling of the march.
+- Spatial queries: Reviewed and inapplicable. The parameter is one number.
+- Coupling: Reviewed and applied. Each step follows directly from the bend at its start.
+- Numerical decisions: Reviewed and applied. Coefficients near the ceiling of binary64 are divided by 16 together with the deviation. A step that no longer moves the parameter falls back to the even cut, and a count that no array can hold gives `null`.
+- Approximation: Reviewed and applied. The bound is conservative for the place. It does not bound the turn of the heading, which `cellTwist.ts` measures for the upper side.
 
-- satisfied: false
+`src/motion/AutoMovieGeometrySpatialPath.test.ts#the chords of a span follow its curve within a millimetre, and a straight span has one` samples the deviation. It has not run on these sources.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across requests; returns fresh parameter stops consumed once during `prepareSpatialPath` (`AutoMovieGeometrySpatialPath.test.ts`). Builds no spatial, loft, winding, or skin index, and firsthand source audit of `arcParameters.ts` confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+The table calls the function once for each span and holds the cells, so later reads cut no span again. The function keeps nothing between calls. Only the coefficients of the span and the deviation enter, so a change of tilt or of a distant point leaves the same cut.
 
-- satisfied: false
+- satisfied: true

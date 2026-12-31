@@ -385,7 +385,7 @@ function buildInteriorSolveBuffers(
   m: number,
   originalCount: number,
 ): IInteriorSolveBuffers {
-  const required: number = 9 * n + 11 * m + 2 * originalCount + 22;
+  const required: number = 7 * n + 9 * m + 2 * originalCount + 6;
   const slab: Float64Array = new Float64Array(required);
   let cursor: number = 0;
   const take = (length: number): Float64Array => {
@@ -397,13 +397,9 @@ function buildInteriorSolveBuffers(
   const applied: Float64Array = take(2);
   const constantRhs: Float64Array = take(n + m);
   const residuals: IQuadraticResiduals = {
-    gradient: take(2 * n),
-    constraints: take(2 * m),
     rx: take(n),
     rz: take(m),
     px: take(n),
-    dots: take(8),
-    metrics: take(8),
   };
   const normalizedHessian: Float64Array = take(n);
   const step: IQuadraticStepWorkspace = {

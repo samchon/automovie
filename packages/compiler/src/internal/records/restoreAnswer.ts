@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 
 import type { IAnswer } from "./IAnswer";
 import type { IArchiveRow } from "./IArchiveRow";
@@ -12,6 +12,8 @@ import { inputHolds } from "./inputHolds";
 /**
  * Take the answer of an earlier process in place of a run, if everything that it read
  * there is equal here. Only then is it decoded.
+ * A missing bucket returns undefined. A rejected bucket returns null so a
+ * subsequent computation can count its fallback after checking shared work.
  *
  * What was computed on the way is not known, so an edit of anything that it read computes
  * the whole anew.
@@ -28,8 +30,12 @@ export function restoreAnswer(
   readonly answer: IAnswer;
   readonly edges: readonly IInputEdge[];
   readonly restoredDependency?: string;
-} | undefined {
-  const bucket: IArchiveRow[] | undefined = request.store.archive?.saved.get(
+} | null | undefined {
+  const archive = request.store.archive;
+  if (!archive) return undefined;
+  const trial = request.store.activeTrial;
+  trial?.debit("dependencies");
+  const bucket: IArchiveRow[] | undefined = archive.saved.get(
     archiveKey(query.name, version),
   );
   if (!bucket?.length) return undefined;
@@ -38,16 +44,29 @@ export function restoreAnswer(
   if (query.opaque) {
     request.store.archive?.refused.push(`Refused stored rows for opaque query "${query.name}".`);
     bucket.length = 0;
-    return undefined;
+    return null;
   }
   request.digests ??= new WeakMap();
+  if (archive.checked?.stamp !== place.forest.stamp)
+    archive.checked = { stamp: place.forest.stamp, results: new Map() };
+  const { results } = archive.checked;
   for (let i: number = 0; i < bucket.length; ++i) {
+    trial?.debit("attempts");
     const row: IArchiveRow = bucket[i]!;
-    if (!row.reads.every((read) => inputHolds(place.forest, read, request)))
+    if (!row.reads.every((read) => {
+      trial?.debit("dependencies");
+      const prior: boolean | undefined = results.get(read);
+      if (prior !== undefined) return prior;
+      const valid: boolean = inputHolds(place.forest, read, request);
+      results.set(read, valid);
+      return valid;
+    }))
       continue;
     let decoded: unknown;
     try {
-      decoded = Plain.decodePlainContent(row.answer);
+      trial?.dispatch("verifications");
+      trial?.debit("traversed", row.answer.byteLength);
+      decoded = AutoMovieGeometryPlainContentOperations.decodePlainContent(row.answer);
     } catch (error) {
       request.store.archive?.refused.push(
         `Refused stored answer row "${query.name}" (${row.answer.byteLength} bytes): ${String(error)}.`,
@@ -65,6 +84,7 @@ export function restoreAnswer(
       continue;
     }
     request.store.archive?.validated.add(row);
+    trial?.debit("dependencies", row.reads.length);
     return {
       answer: decoded,
       ...(row.dependency && { restoredDependency: row.dependency }),
@@ -78,7 +98,7 @@ export function restoreAnswer(
       ),
     };
   }
-  return undefined;
+  return null;
 }
 
 function isArchiveAnswer(value: unknown): value is IAnswer {

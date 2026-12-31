@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import type { IHumanDigitForm } from "./IHumanDigitForm";
@@ -25,7 +25,7 @@ export function sketchHumanDigitRelief(
   const mark = form.skin.swellings.jointBack;
   const width: number = mark?.width ?? 60;
   const bearing: number = mark?.direction ?? 90;
-  const height: number = V.distance(tube.at(middle, 90), tube.at(middle, 270)) / 32;
+  const height: number = AutoMovieGeometrySolidVector.distance(tube.at(middle, 90), tube.at(middle, 270)) / 32;
   return {
     extensor: projectHumanRelief(tube, [joint - length, joint], bearing, width / 2, height),
     crease: projectHumanRelief(tube, [middle, joint], bearing + 180, width, -height),

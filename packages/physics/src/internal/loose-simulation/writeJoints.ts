@@ -107,7 +107,7 @@ export function writeJoints(
 
   for (const [number, joint] of joints.entries()) {
     const { child, parent, first, freedoms, lever, off } = joint;
-    if (off) continue;
+    if (off || system.rigids[child] < 0) continue;
     const { base, link, reading } = readHinge(
       one,
       joint,
@@ -176,8 +176,8 @@ export function writeJoints(
       coordinates.set(first + k, { hinge, way: turn(reading.shares[k]), gives: freedom.turns ? from.give / (lever * lever) : from.give, reach: freedom.turns ? lever : 1 });
   }
 
-  for (const { first, freedoms, off } of joints)
-    for (const [k, freedom] of (off ? [] : freedoms).entries()) {
+  for (const { first, freedoms, off, child } of joints)
+    for (const [k, freedom] of (off || system.rigids[child] < 0 ? [] : freedoms).entries()) {
       const at: number = first + k;
       const { gives, reach: far } = coordinates.get(at)!;
       const value: number = values[at];

@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IContactWrench } from "./IContactWrench";
@@ -17,11 +17,11 @@ export function turnSupportQuestion(
   { gravity, contacts, centre: about, tolerance }: Pick<AutoMovieKinematicsMassSupport.IProps, "gravity" | "contacts" | "centre"> &
     Partial<Pick<AutoMovieKinematicsMassSupport.IProps, "tolerance">>,
   wrench: IContactWrench,
-  frame: ILevelFrame = prepareSupportFrame(gravity, wrench.force, V.length(wrench.force)),
+  frame: ILevelFrame = prepareSupportFrame(gravity, wrench.force, AutoMovieGeometryVector3.length(wrench.force)),
 ): ISupportQuestion {
   const origin = contacts[0]?.corners[0] ?? about;
-  const relative = (point: Vector): Vector => frame.enter(
-    V.subtract(point, origin),
+  const relative = (point: IAutoMovieVector3): IAutoMovieVector3 => frame.enter(
+    AutoMovieGeometryVector3.subtract(point, origin),
   );
   const turned: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map(
     (contact) => ({
@@ -39,9 +39,9 @@ export function turnSupportQuestion(
     moment: frame.enter(wrench.moment),
     shift: frame.enter(wrench.shift),
   };
-  const centre: Vector = relative(about);
+  const centre: IAutoMovieVector3 = relative(about);
   const near: number = Math.min(tolerance ?? Infinity, supportRounding(centre, turned));
-  const line: Vector = V.add(centre, asked.shift);
+  const line: IAutoMovieVector3 = AutoMovieGeometryVector3.add(centre, asked.shift);
   return {
     origin,
     frame,

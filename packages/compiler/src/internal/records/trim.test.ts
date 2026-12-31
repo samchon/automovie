@@ -671,19 +671,55 @@ function auditStore(store: IStore): void {
       if (edge.type === "record") stack.push(edge.record);
   }
   const expectedOwners: Map<object, { bytes: number; references: number }> = new Map();
+  let total: number = 0;
+  function hold(owner: object, bytes: number): void {
+    const entry = expectedOwners.get(owner);
+    if (entry) {
+      assert.equal(entry.bytes, bytes);
+      ++entry.references;
+    } else expectedOwners.set(owner, { bytes, references: 1 });
+  }
   for (const rec of seen) {
+    const text = rec.version.length + (rec.address?.length ?? 0) + (rec.beside?.length ?? 0);
+    const slots = (rec.inputObjects?.size ?? 0) + (rec.beside === null ? 0 : 2);
+    const metadata = 2 * text + 8 * slots;
+    assert.equal(rec.metadataBytes ?? 0, metadata);
+    total += metadata;
     for (const part of [rec.owners.input, rec.owners.edges, rec.owners.answer]) {
-      for (const [owner, bytes] of part) {
-        const entry = expectedOwners.get(owner);
-        if (entry) {
-          assert.equal(entry.bytes, bytes);
-          ++entry.references;
-        } else expectedOwners.set(owner, { bytes, references: 1 });
-      }
+      for (const [owner, bytes] of part) hold(owner, bytes);
     }
   }
+  // Direct records name roots. Each live root accounts for its own
+  // child links once even when several readers hold that root.
+  for (const owner of expectedOwners.keys()) {
+    const kept = store.kept.get(owner);
+    const links = kept?.owners ?? store.opaqueKept.get(owner);
+    if (!links) continue;
+    for (const [child, bytes] of links) {
+      if (child === owner) continue;
+      total += 16;
+      if (!store.charges.get(owner)?.direct) hold(child, bytes);
+    }
+    total += kept?.metadataBytes ?? 0;
+    if (kept?.encoding) hold(kept.encoding, kept.encoding.byteLength);
+  }
+  for (const part of store.partDigests.values()) {
+    hold(part, 8 * (6 + part.inner.length) + 2 * (part.digest?.length ?? 0));
+    if (part.bytes) hold(part.bytes.buffer, part.bytes.buffer.byteLength);
+  }
+  const index = store.ownerIndex;
+  if (index) {
+    const members = new Set<number>();
+    let readers = 0;
+    for (const record of index.slots.keys())
+      if (!index.pending.has(record))
+        for (const [, , token] of record.scope!.members) {
+          members.add(token);
+          ++readers;
+        }
+    hold(index, 8 * (3 + 5 * index.slots.size + 2 * members.size + readers));
+  }
   assert.equal(store.charges.size, expectedOwners.size);
-  let total: number = 0;
   for (const [owner, exp] of expectedOwners) {
     const got = store.charges.get(owner);
     assert.ok(got !== undefined);
@@ -697,9 +733,10 @@ function auditStore(store: IStore): void {
 test("exact byte accounting for raw ArrayBuffer, frozen identity, complete eviction, and kept-value warning strings (Items 5 & 11)", (): void => {
   const payload: number = 256;
   const shared = createSharedStore({ capacity: 1024 * 1024 });
-  // Exact boundary test: N + 48 keeps raw ArrayBuffer(N), N + 47 evicts it.
-  const exactDb = createDatabase({ capacity: payload + 48, shared });
-  const tightDb = createDatabase({ capacity: payload + 47 });
+  // The 48 bytes of input and answer slots exclude the two retained strings.
+  const keys = 2 * ("number:256".length + "9:exact.buf|0:|number:256".length);
+  const exactDb = createDatabase({ capacity: payload + 48 + keys, shared });
+  const tightDb = createDatabase({ capacity: payload + 47 + keys });
   const zeroDb = createDatabase({ capacity: 0 });
   try {
     const makeBuf = (target: IDatabase) =>
@@ -710,9 +747,26 @@ test("exact byte accounting for raw ArrayBuffer, frozen identity, complete evict
     const fExact = makeBuf(exactDb);
     const fTight = makeBuf(tightDb);
     assert.ok(read(exactDb, (context) => fExact(context, { input: payload })).success);
-    assert.equal(exactDb.store.bytes, payload + 48);
+    assert.equal(exactDb.store.bytes - keys, payload + 48);
+    assert.equal(exactDb.store.bytes, exactDb.store.capacity);
     assert.equal(shared.bytes, payload + 40);
     auditStore(exactDb.store);
+
+    // Neither original payload-only limit has space for the retained keys.
+    for (const capacity of [payload + 47, payload + 48]) {
+      const limited = createDatabase({ capacity });
+      try {
+        const fetch = makeBuf(limited);
+        const result = read(limited, (context) => fetch(context, { input: payload }));
+        assert.ok(result.success);
+        assert.equal(result.value.byteLength, payload);
+        assert.equal(limited.store.bytes, 0);
+        assert.equal(limited.store.records.size, 0);
+        auditStore(limited.store);
+      } finally {
+        limited.close();
+      }
+    }
 
     assert.ok(read(tightDb, (context) => fTight(context, { input: payload })).success);
     assert.equal(tightDb.store.bytes, 0);
@@ -735,7 +789,9 @@ test("exact byte accounting for raw ArrayBuffer, frozen identity, complete evict
         execute: (_context, { input }) => ({ success: true, value: input }),
       });
       assert.ok(read(idDb, (context) => echo(context, { input: Object.freeze([1, 2]) })).success);
-      assert.equal(idDb.store.bytes, 64);
+      const versionLength = "content:sha256:".length + 64;
+      const identityKeys = 2 * (2 * versionLength + "14:exact.identity|0:|".length);
+      assert.equal(idDb.store.bytes - identityKeys, 64);
       auditStore(idDb.store);
     } finally {
       idDb.close();
@@ -985,11 +1041,11 @@ test("Release oversized invariant child keys after eviction", (): void => {
       assert.equal(lentList.length, 1);
       assert.equal(lentList[0]!.query.name, "small.invariant");
 
-      // Releasing the surviving small lent child drops parent's edge charge by exact 8 bytes (reference convention).
+      // Releasing the surviving child removes both directions of its loan.
       const edgesBefore: number = parentRec.owners.edges.get(parentRec) ?? 0;
       releaseRecord(s.db.store, lentList[0]!);
       const edgesAfter: number = parentRec.owners.edges.get(parentRec) ?? 0;
-      assert.equal(edgesBefore - edgesAfter, 8);
+      assert.equal(edgesBefore - edgesAfter, 3 * 8);
       assert.equal([...parentRec.lent].length, 0);
       auditStore(s.db.store);
 
@@ -1068,11 +1124,17 @@ test("Release oversized invariant child keys after eviction", (): void => {
         const bufRec = [...sharedDb.store.records.values()].find(
           (r) => r.query.name === "shared.buf",
         )!;
-        const rawBuf = (bufRec.answer!.value as Uint8Array).buffer;
-        assert.ok((sharedDb.store.charges.get(rawBuf)?.references ?? 0) >= 2);
+        const root = bufRec.answer!.value as Uint8Array;
+        const rawBuf = root.buffer;
+        // The producer, forwarding holder and input all name the same
+        // view. That one owner keeps the backing store alive.
+        assert.equal(sharedDb.store.charges.get(root)?.references, 3);
+        assert.equal(sharedDb.store.charges.get(rawBuf)?.references, 1);
+        assert.equal(sharedDb.store.charges.get(root)?.children?.get(rawBuf), 1024);
         releaseRecord(sharedDb.store, consumerRec);
         // Evicting `consumerRec` leaves `rawBuf` charged and alive for `bufRec`/`holder`.
-        assert.ok((sharedDb.store.charges.get(rawBuf)?.references ?? 0) >= 1);
+        assert.equal(sharedDb.store.charges.get(root)?.references, 2);
+        assert.equal(sharedDb.store.charges.get(rawBuf)?.references, 1);
         assert.equal((bufRec.answer!.value as Uint8Array)[0], 7);
         auditStore(sharedDb.store);
       } finally {
@@ -1116,6 +1178,7 @@ test("Release planned intermediates after their final consumer", async (): Promi
         readonly throwAt?: number;
         readonly retainKey?: number;
         readonly dynamicReaders?: boolean;
+        readonly settled?: boolean;
       },
     ) => {
       const db: IDatabase = createDatabase({ capacity: options?.capacity ?? 0 });
@@ -1126,6 +1189,7 @@ test("Release planned intermediates after their final consumer", async (): Promi
       let isolationCopies: number = 0;
       const step = db.register<number, Uint8Array, "range", Uint8Array>({
         name: "plan.step",
+        settled: options?.settled ?? false,
         execute: (context, { input }) => {
           execs.set(input, (execs.get(input) ?? 0) + 1);
           const seed: number = Number(context.member("sequence", "seed")?.field("name")?.value ?? "1");
@@ -1232,8 +1296,16 @@ test("Release planned intermediates after their final consumer", async (): Promi
     };
 
     // Baseline unplanned chain keeps >= N * B bytes through the final child.
-    const oldChain = runChain(false);
-    const plannedChain = runChain(true);
+    const oldChain = runChain(false, { settled: true });
+    const plannedChain = runChain(true, { settled: true });
+    const detached = runChain(true);
+    assert.deepEqual(detached.result, oldChain.result);
+    assert.equal(detached.isolationCopies, count);
+    assert.ok(detached.maxLivePayload <= chunkBytes);
+    assert.ok(detached.peak < 2 * chunkBytes);
+    assert.equal(detached.digestCount, 0);
+    assert.deepEqual([detached.retainedAfter, detached.recordsAfter, detached.chargesAfter, detached.keptAfter],
+      [0, 0, 0, 0]);
     assert.deepEqual(plannedChain.result, oldChain.result);
     assert.ok(oldChain.result.success);
     assert.ok(oldChain.peak >= count * chunkBytes, `expected old peak >= ${count * chunkBytes}, got ${oldChain.peak}`);
@@ -1694,13 +1766,17 @@ test("Planned finite capacity isolates retained records from caller mutation and
 
   // 2. Same key with B explicitly retained (`retained: true`), BOTH orders:
   //    B stays cached and uncorrupted without re-execution; A is released mid-request on overflow.
-  for (const order of [["A", "B"], ["B", "A"]] as const) {
+  for (const [settled, order] of [
+    [true, ["A", "B"]], [true, ["B", "A"]],
+    [false, ["A", "B"]], [false, ["B", "A"]],
+  ] as const) {
     const db: IDatabase = createDatabase({ capacity: oneRecordCapacity });
     const execs: Map<string, number> = new Map();
     const produced: Map<string, ArrayBufferLike> = new Map();
     try {
       const step = db.register<string, Uint8Array, never>({
         name: "plan.step",
+        settled,
         execute: (_c, { input }) => {
           execs.set(input, (execs.get(input) ?? 0) + 1);
           const out = new Uint8Array(chunkBytes);
@@ -1740,8 +1816,8 @@ test("Planned finite capacity isolates retained records from caller mutation and
       });
       assert.equal(aDroppedBeforeFinish, true);
       assert.equal(bKeptBeforeFinish, true);
-      // When B ran first, A overflowed and was actually dropped -> A received zero-copy exclusive handoff!
-      if (order[0] === "B") assert.equal(aRawHandoff, true);
+      // A can take the producer's buffer only after a settled, exclusive last use.
+      assert.equal(aRawHandoff, settled && order[0] === "B");
 
       const nextB = db.bind("", [])<Uint8Array, never, Uint8Array | null>({}, (ctx) =>
         step(ctx, { input: "B" }),
@@ -1756,13 +1832,14 @@ test("Planned finite capacity isolates retained records from caller mutation and
   }
 
   // 3. Oversized single-use record is dropped first without evicting fitting cached records.
-  {
+  for (const settled of [true, false]) {
     const db: IDatabase = createDatabase({ capacity: oneRecordCapacity });
     const execs: Map<string, number> = new Map();
     const produced: Map<string, ArrayBufferLike> = new Map();
     try {
       const step = db.register<string, Uint8Array, never>({
         name: "plan.step",
+        settled,
         execute: (_c, { input }) => {
           execs.set(input, (execs.get(input) ?? 0) + 1);
           const size: number = input === "HUGE" ? chunkBytes * 3 : chunkBytes;
@@ -1788,7 +1865,7 @@ test("Planned finite capacity isolates retained records from caller mutation and
         huge.fill(0xaa);
         return { success: true, value: true };
       });
-      assert.equal(hugeHandedOff, true);
+      assert.equal(hugeHandedOff, settled);
       assert.equal(aSurvivedBeforeFinish, true);
       const nextA = db.bind("", [])<Uint8Array, never, Uint8Array | null>({}, (ctx) =>
         step(ctx, { input: "A" }),

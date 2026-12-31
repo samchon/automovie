@@ -6,11 +6,10 @@ const HALF: number = 37;
 /** Keep the tips of a fitted tape and a chord on either side of each.
  * Split the local five-degree interval without doubling every outline.
  */
-export function humanTrunkTurns(bust: IHumanTrunk["bust"]): number[] {
+export function humanTrunkTurns(bust: IHumanTrunk["bust"], mound?: IHumanTrunk["tube"]["mound"]): number[] {
   const step = 180 / (HALF - 1);
   const turns = Array.from({ length: HALF }, (_, i) => -90 + step * i);
-  if (!bust) return turns;
-  for (const turn of [bust.side.turn, bust.turn]) {
+  for (const turn of bust ? [bust.side.turn, bust.turn] : []) {
     const i = turns.findIndex((one) => one >= turn);
     if (i <= 0 || turn === 90) continue;
     const nearest = turn - turns[i - 1]! < turns[i]! - turn ? i - 1 : i;
@@ -18,7 +17,7 @@ export function humanTrunkTurns(bust: IHumanTrunk["bust"]): number[] {
     if (Math.abs(turns[nearest]! - turn) < step / 4) {
       const knot = turns[nearest]!;
       if (knot === turn) at = nearest;
-      else if (knot === 0 || Math.abs(knot) === 90 || knot === bust.side.turn)
+      else if (knot === 0 || Math.abs(knot) === 90 || knot === bust?.side.turn)
         turns.splice(i, 0, turn);
       else {
         turns[nearest] = turn;
@@ -32,7 +31,7 @@ export function humanTrunkTurns(bust: IHumanTrunk["bust"]): number[] {
     // Give them equal angular spans so the denser side cannot pull the
     // apparent crest towards it. Reuse neighbours within half a step
     // and keep the axes and the neck landmark where they are.
-    if (peak === bust.turn && peak > step && peak < 90 - step &&
+    if (bust && peak === bust.turn && peak > step && peak < 90 - step &&
       Math.abs(peak - bust.side.turn) > step) {
       const first = peak - lower! <= step / 2 ? at - 1 : at;
       const last = upper! - peak <= step / 2 ? at + 1 : at;
@@ -43,6 +42,16 @@ export function humanTrunkTurns(bust: IHumanTrunk["bust"]): number[] {
       turns.splice(at + 1, 0, (peak + upper) / 2);
     if (lower !== undefined && peak - lower > step / 2)
       turns.splice(at, 0, (peak + lower) / 2);
+  }
+  if (mound && mound.height > 0) {
+    // The tape endpoint constrains breadth. The maximum projection
+    // can lie on another ray, especially when the sternum is oblique.
+    // Keep both plus the attachment limits in the same wall drawing.
+    for (const turn of [mound.direction - mound.half, mound.direction, mound.direction + mound.half]) {
+      if (turn <= -90 || turn >= 90) continue;
+      const i = turns.findIndex((one) => one >= turn);
+      if (turns[i] !== turn) turns.splice(i, 0, turn);
+    }
   }
   return turns;
 }

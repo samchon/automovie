@@ -1,6 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
-import { HUMAN_HAIR_WAYS as WAYS } from "./HUMAN_HAIR_WAYS";
+import { HUMAN_HAIR_WAYS } from "./HUMAN_HAIR_WAYS";
 import type { IHumanHairGuide } from "./IHumanHairGuide";
 import type { IHumanHairLead } from "./IHumanHairLead";
 import { measureHumanHairWay } from "./measureHumanHairWay";
@@ -120,7 +120,7 @@ export function blendHumanHairGuides(
   let gather: number = 0;
   let stagger: number = 0;
   let weight: number = 0;
-  const ways: Float64Array = new Float64Array(4 * WAYS);
+  const ways: Float64Array = new Float64Array(4 * HUMAN_HAIR_WAYS);
   for (let i: number = 0; i < used.length; ++i) {
     const share: number = weights[i]!;
     if (share === 0) continue;
@@ -142,8 +142,8 @@ export function blendHumanHairGuides(
       ways[k]! += share * path[k]!;
   }
   const offset: number[] = [at[0]! - x, at[1]! - y, at[2]! - z];
-  for (let k: number = 0; k < WAYS; ++k) {
-    const share: number = k / (WAYS - 1);
+  for (let k: number = 0; k < HUMAN_HAIR_WAYS; ++k) {
+    const share: number = k / (HUMAN_HAIR_WAYS - 1);
     const apart: number = first.tie === -1 ? 1 : 1 - share * share;
     for (let axis: number = 0; axis < 3; ++axis)
       ways[4 * k + axis]! += apart * offset[axis]!;

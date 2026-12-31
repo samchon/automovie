@@ -8,8 +8,8 @@ import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { turnedAbout } from "../../../internal/test/archetypes/turnedAbout";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeMotorcycle as Motorcycle } from "./AutoMovieArchetypeMotorcycle";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeMotorcycle } from "./AutoMovieArchetypeMotorcycle";
 
 const PEG_SITES: readonly string[] = [
   "leftFlank",
@@ -57,7 +57,7 @@ function weighs(machine: IPartReading, kg: number): void {
 }
 
 test("stands a motorcycle on its published wheels with pegs for the feet", (): void =>
-  readPart(Motorcycle.part(), (hornet) => {
+  readPart(AutoMovieArchetypeMotorcycle.part(), (hornet) => {
     assert.deepEqual(hornet.sites(), PEG_SITES);
     // Tyres of 120/70 and 160/60 on 17 in stand 1.41 m apart, under a bar of 0.8 m.
     const front: number = 0.2159 + 0.084;
@@ -75,7 +75,7 @@ test("stands a motorcycle on its published wheels with pegs for the feet", (): v
   }));
 
 test("rolls and steers a motorcycle about its raked axis", (): void =>
-  readPart(Motorcycle.part(), (hornet) => {
+  readPart(AutoMovieArchetypeMotorcycle.part(), (hornet) => {
     for (const [spin, radius] of [["frontSpin", 0.2999], ["rearSpin", 0.3119]] as const) {
       hornet.shifts(`${spin}Mark`, { [spin]: 90 }, [0, -radius, -radius]);
       hornet.shifts(`${spin}Mark`, { [spin]: 540 }, [0, 0, -2 * radius]);
@@ -84,7 +84,7 @@ test("rolls and steers a motorcycle about its raked axis", (): void =>
   }));
 
 test("stands a scooter on its published wheels with a floor for the feet", (): void =>
-  readPart(Motorcycle.part({ kind: "scooter" }), (pcx) => {
+  readPart(AutoMovieArchetypeMotorcycle.part({ kind: "scooter" }), (pcx) => {
     assert.deepEqual(pcx.sites(), BOARD_SITES);
     const front: number = 0.1778 + 0.077;
     const rear: number = 0.1651 + 0.091;
@@ -102,17 +102,17 @@ test("stands a scooter on its published wheels with a floor for the feet", (): v
 
 test("makes a motorcycle of another model or of its author's own sizes", (): void => {
   // @ts-expect-error The scooter catalogue does not contain this motorcycle.
-  refusePart(Motorcycle.part({ kind: "scooter", model: "mt07" }), /model|mt07/);
+  refusePart(AutoMovieArchetypeMotorcycle.part({ kind: "scooter", model: "mt07" }), /model|mt07/);
   // @ts-expect-error A missing foot fitting must not select the pegs.
-  refusePart(Motorcycle.part({ kind: "motorcycle", feet: "stirrups" }), /feet|stirrups/);
-  readPart(Motorcycle.part({ kind: "motorcycle", model: "mt07" }), (mt07) => {
+  refusePart(AutoMovieArchetypeMotorcycle.part({ kind: "motorcycle", feet: "stirrups" }), /feet|stirrups/);
+  readPart(AutoMovieArchetypeMotorcycle.part({ kind: "motorcycle", model: "mt07" }), (mt07) => {
     mt07.stands("seat", [0, 0.805, -0.07], [0, 1, 0]);
     steers(mt07, { rake: 24 + 50 / 60, ahead: 0.7 + 0.09, lock: 35 });
     weighs(mt07, 182);
   });
   readPart(
-    A.use(
-      Motorcycle.part({
+    AutoMovieArchetypePart.use(
+      AutoMovieArchetypeMotorcycle.part({
         kind: "motorcycle",
         seatHeight: { dimension: "seat" },
         rake: { dimension: "rake" },
@@ -136,11 +136,11 @@ test("makes a motorcycle of another model or of its author's own sizes", (): voi
 });
 
 test("gives a scooter pegs and a motorcycle a floor", (): void => {
-  readPart(Motorcycle.part({ kind: "scooter", feet: "pegs" }), (scooter) => {
+  readPart(AutoMovieArchetypeMotorcycle.part({ kind: "scooter", feet: "pegs" }), (scooter) => {
     assert.deepEqual(scooter.sites(), PEG_SITES);
     scooter.stands("leftFootrest", [0.25, 0.275, -0.195], [0, 1, 0]);
   });
-  readPart(Motorcycle.part({ kind: "motorcycle", feet: "board" }), (motorcycle) => {
+  readPart(AutoMovieArchetypeMotorcycle.part({ kind: "motorcycle", feet: "board" }), (motorcycle) => {
     assert.deepEqual(motorcycle.sites(), BOARD_SITES);
     assert.ok(Math.abs(motorcycle.port("floorboard").at[1] - 0.34) <= 1e-9);
   });
@@ -148,19 +148,19 @@ test("gives a scooter pegs and a motorcycle a floor", (): void => {
 
 test("refuses a motorcycle whose steering lock is a length", (): void =>
   refusePart(
-    A.use(Motorcycle.part({ kind: "motorcycle", steeringLock: { dimension: "lock" } }), {
+    AutoMovieArchetypePart.use(AutoMovieArchetypeMotorcycle.part({ kind: "motorcycle", steeringLock: { dimension: "lock" } }), {
       draw: { family: "motorcycle", units: { lock: "m" }, fixed: { lock: 0.5 } },
     }),
     /unit|degree/i,
   ));
 
 test("refuses a scooter whose pedestal leaves no floor for the feet", (): void =>
-  refusePart(Motorcycle.part({ kind: "scooter", pedestal: 0.7 }), /positive/));
+  refusePart(AutoMovieArchetypeMotorcycle.part({ kind: "scooter", pedestal: 0.7 }), /positive/));
 
 test("mounts a steerable headlamp spot light and lamp lens outputs on a motorcycle", (): void => {
   const fixture: IPartFixture = openPartFixture({
-    bike: Motorcycle.part({ kind: "motorcycle" }),
-    scooter: Motorcycle.part({ kind: "scooter" }),
+    bike: AutoMovieArchetypeMotorcycle.part({ kind: "motorcycle" }),
+    scooter: AutoMovieArchetypeMotorcycle.part({ kind: "scooter" }),
   });
   try {
     for (const id of ["bike", "scooter"] as const) {

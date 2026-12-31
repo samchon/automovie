@@ -40,10 +40,13 @@ export function describeInspectorPicks(
         label: String(index + 1),
         point: `u ${point.u}, v ${point.v}`,
         hits:
-          pick?.hits.map((hit: IAutoMovieInspectionPickHit, order: number) => ({
-            path: hit.path || "(root)",
-            rows: describeHit(hit, pixels[index]?.[order], prepare ??= prepareQuantitySeries()),
-          })) ?? null,
+          pick?.hits.map((hit: IAutoMovieInspectionPickHit, order: number) => {
+            prepare ??= prepareQuantitySeries();
+            return {
+              path: hit.path || "(root)",
+              rows: describeHit(hit, pixels[index]?.[order], prepare),
+            };
+          }) ?? null,
         skipped: [...(pick?.skipped ?? [])],
         failures: (pick?.failures ?? []).map(
           ({

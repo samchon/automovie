@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { WINDOW_BANDS } from "../building-openings/WINDOW_BANDS";
 import { WINDOW_BUILD } from "../building-openings/WINDOW_BUILD";
 import { WINDOW_COLORS } from "../building-openings/WINDOW_COLORS";
@@ -125,14 +125,14 @@ export function declareWindowPart(
     (q) => {
       const { width, height, mass } = q;
       const sillY: PartMeasure = walled ? q.sillHeight : 0;
-      const halfW = M.times(0.5, width);
-      const headY = M.plus(sillY, height);
-      const jambH = M.plus(height, frame);
+      const halfW = MEASURE.times(0.5, width);
+      const headY = MEASURE.plus(sillY, height);
+      const jambH = MEASURE.plus(height, frame);
       const sashW: PartMeasure =
-        shared === "width" ? M.plus(halfW, M.times(0.5, rail)) : width;
+        shared === "width" ? MEASURE.plus(halfW, MEASURE.times(0.5, rail)) : width;
       const sashH: PartMeasure =
-        shared === "height" ? M.plus(M.times(0.5, height), M.times(0.5, rail)) : height;
-      const trackZ = paired ? M.times(0.5, depth) : 0;
+        shared === "height" ? MEASURE.plus(MEASURE.times(0.5, height), MEASURE.times(0.5, rail)) : height;
+      const trackZ = paired ? MEASURE.times(0.5, depth) : 0;
 
       const makeSashSolids = (
         prefix: string,
@@ -141,14 +141,14 @@ export function declareWindowPart(
         minY: PartMeasure,
         z: PartMeasure,
       ): Record<string, IStandingBodies.Solid> => {
-        const clearW = M.less(sashW, M.times(2, rail));
-        const clearH = M.less(sashH, M.times(2, rail));
-        const cx = M.plus(minX, M.times(0.5, sashW));
-        const cy = M.plus(minY, M.times(0.5, sashH));
+        const clearW = MEASURE.less(sashW, MEASURE.times(2, rail));
+        const clearH = MEASURE.less(sashH, MEASURE.times(2, rail));
+        const cx = MEASURE.plus(minX, MEASURE.times(0.5, sashW));
+        const cy = MEASURE.plus(minY, MEASURE.times(0.5, sashH));
         return {
           [`${prefix}-left`]: {
             shape: { type: "box", width: rail, height: sashH, depth },
-            at: [M.plus(minX, M.times(0.5, rail)), cy, z],
+            at: [MEASURE.plus(minX, MEASURE.times(0.5, rail)), cy, z],
             material: "wood",
             color: colors.frame,
             share: 0.4,
@@ -156,7 +156,7 @@ export function declareWindowPart(
           },
           [`${prefix}-right`]: {
             shape: { type: "box", width: rail, height: sashH, depth },
-            at: [M.less(M.plus(minX, sashW), M.times(0.5, rail)), cy, z],
+            at: [MEASURE.less(MEASURE.plus(minX, sashW), MEASURE.times(0.5, rail)), cy, z],
             material: "wood",
             color: colors.frame,
             share: 0.4,
@@ -164,7 +164,7 @@ export function declareWindowPart(
           },
           [`${prefix}-bottom`]: {
             shape: { type: "box", width: clearW, height: rail, depth },
-            at: [cx, M.plus(minY, M.times(0.5, rail)), z],
+            at: [cx, MEASURE.plus(minY, MEASURE.times(0.5, rail)), z],
             material: "wood",
             color: colors.frame,
             share: 0.4,
@@ -172,7 +172,7 @@ export function declareWindowPart(
           },
           [`${prefix}-top`]: {
             shape: { type: "box", width: clearW, height: rail, depth },
-            at: [cx, M.less(M.plus(minY, sashH), M.times(0.5, rail)), z],
+            at: [cx, MEASURE.less(MEASURE.plus(minY, sashH), MEASURE.times(0.5, rail)), z],
             material: "wood",
             color: colors.frame,
             share: 0.4,
@@ -194,11 +194,11 @@ export function declareWindowPart(
               wall: {
                 shape: {
                   type: "box",
-                  width: M.plus(width, M.times(2, frame)),
+                  width: MEASURE.plus(width, MEASURE.times(2, frame)),
                   height: sillY,
                   depth: wall,
                 },
-                at: [0, M.times(0.5, sillY), 0],
+                at: [0, MEASURE.times(0.5, sillY), 0],
                 material: "wood",
                 color: colors.frame,
                 share: 2,
@@ -208,7 +208,7 @@ export function declareWindowPart(
           : {}),
         "jamb-left": {
           shape: { type: "box", width: frame, height: jambH, depth: wall },
-          at: [M.plus(halfW, M.times(0.5, frame)), M.plus(sillY, M.times(0.5, jambH)), 0],
+          at: [MEASURE.plus(halfW, MEASURE.times(0.5, frame)), MEASURE.plus(sillY, MEASURE.times(0.5, jambH)), 0],
           material: "wood",
           color: colors.frame,
           share: 0.8,
@@ -216,7 +216,7 @@ export function declareWindowPart(
         },
         "jamb-right": {
           shape: { type: "box", width: frame, height: jambH, depth: wall },
-          at: [M.times(-1, M.plus(halfW, M.times(0.5, frame))), M.plus(sillY, M.times(0.5, jambH)), 0],
+          at: [MEASURE.times(-1, MEASURE.plus(halfW, MEASURE.times(0.5, frame))), MEASURE.plus(sillY, MEASURE.times(0.5, jambH)), 0],
           material: "wood",
           color: colors.frame,
           share: 0.8,
@@ -224,7 +224,7 @@ export function declareWindowPart(
         },
         head: {
           shape: { type: "box", width, height: frame, depth: wall },
-          at: [0, M.plus(headY, M.times(0.5, frame)), 0],
+          at: [0, MEASURE.plus(headY, MEASURE.times(0.5, frame)), 0],
           material: "wood",
           color: colors.frame,
           share: 0.8,
@@ -234,24 +234,24 @@ export function declareWindowPart(
           ? makeSashSolids(
               "fixed-sash",
               "fixed-pane",
-              M.times(-1, halfW),
-              M.less(headY, sashH),
-              M.times(-1, trackZ),
+              MEASURE.times(-1, halfW),
+              MEASURE.less(headY, sashH),
+              MEASURE.times(-1, trackZ),
             )
           : {}),
       };
 
-      const movingMinX = M.less(halfW, sashW);
+      const movingMinX = MEASURE.less(halfW, sashW);
       const handleX: PartMeasure = rises
         ? 0
         : paired
-          ? M.less(halfW, handle.inset)
-          : M.plus(M.times(-1, halfW), handle.inset);
+          ? MEASURE.less(halfW, handle.inset)
+          : MEASURE.plus(MEASURE.times(-1, halfW), handle.inset);
       const handleY: PartMeasure = rises
-        ? M.plus(sillY, handle.rise)
+        ? MEASURE.plus(sillY, handle.rise)
         : q.handleHeight;
-      const handleZ = M.plus(trackZ, M.times(0.5, depth), handle.stand);
-      const mountZ = M.plus(trackZ, M.times(0.5, depth), M.times(0.5, handle.stand));
+      const handleZ = MEASURE.plus(trackZ, MEASURE.times(0.5, depth), handle.stand);
+      const mountZ = MEASURE.plus(trackZ, MEASURE.times(0.5, depth), MEASURE.times(0.5, handle.stand));
 
       const sashSolids: Record<string, IStandingBodies.Solid> = {
         ...makeSashSolids("sash", "pane", movingMinX, sillY, trackZ),
@@ -274,7 +274,7 @@ export function declareWindowPart(
             radius: handle.mount,
             height: handle.stand,
           },
-          at: [M.plus(handleX, M.less(handle.radius, M.times(0.5, handle.length))), handleY, mountZ],
+          at: [MEASURE.plus(handleX, MEASURE.less(handle.radius, MEASURE.times(0.5, handle.length))), handleY, mountZ],
           turn: facing("+z", "+x"),
           material: "steel",
           color: colors.handle,
@@ -287,7 +287,7 @@ export function declareWindowPart(
             radius: handle.mount,
             height: handle.stand,
           },
-          at: [M.plus(handleX, M.less(M.times(0.5, handle.length), handle.radius)), handleY, mountZ],
+          at: [MEASURE.plus(handleX, MEASURE.less(MEASURE.times(0.5, handle.length), handle.radius)), handleY, mountZ],
           turn: facing("+z", "+x"),
           material: "steel",
           color: colors.handle,
@@ -306,7 +306,7 @@ export function declareWindowPart(
               mount: { at: [0, 0, 0], accepts: "base" },
             },
             sites: {
-              sillEdge: edgeSite(width, [0, sillY, M.times(0.5, wall)]),
+              sillEdge: edgeSite(width, [0, sillY, MEASURE.times(0.5, wall)]),
               aperture: apertureSite(
                 [width, height, wall],
                 [0, sillY, 0],
@@ -332,7 +332,7 @@ export function declareWindowPart(
                 type: "hinge",
                 parent: "frame",
                 child: "sash",
-                at: [halfW, M.plus(sillY, M.times(0.5, sashH)), trackZ],
+                at: [halfW, MEASURE.plus(sillY, MEASURE.times(0.5, sashH)), trackZ],
                 turn: facing("-y", "-x"),
                 range: [0, q.swing],
               }
@@ -345,7 +345,7 @@ export function declareWindowPart(
                 range: [0, q.travel],
               },
         },
-      }, { leaf: "sash" });
+      }, { leaves: ["sash"] });
       return breaks
         ? { ...assembly, fragments: [{ id: SHARDS, uses: ["sash/pane"] }] }
         : assembly;

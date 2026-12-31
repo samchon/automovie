@@ -1,4 +1,4 @@
-import { goalOnPlace as shared } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type {
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
@@ -7,4 +7,4 @@ import type {
 } from "@automovie/interface";
 
 /** The wish that a frame is at a place in the world at one moment. Its attitude is open. */
-export const goalOnPlace: (id: string, at: IAutoMovieInstantReference, frame: IAutoMovieFrameReference, place: IAutoMovieVector3, rank?: number) => IAutoMovieStagingGoal = shared;
+export const goalOnPlace: (id: string, at: IAutoMovieInstantReference, frame: IAutoMovieFrameReference, place: IAutoMovieVector3, rank?: number) => IAutoMovieStagingGoal = testInputs.goalOnPlace;

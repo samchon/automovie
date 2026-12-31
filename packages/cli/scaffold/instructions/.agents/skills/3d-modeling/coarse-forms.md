@@ -4,7 +4,7 @@ Use primitives, straight extrusions or a correctly sized [low-poly mesh](sources
 
 Preserve the subject's identifying volumes and arrangement in the staged view. Match the recorded dimensions and required travel.
 
-Keep [required parts](parts.md#level-of-detail) such as hidden drawer runners at every projected size. Apply the pixel limit only to optional detail at the shot's [image scale](#image-scale).
+Keep [required parts](parts.md#level-of-detail) at every projected size. Apply the pixel limit only to optional detail at the shot's [image scale](#image-scale).
 
 During verification, use the scene cameras to check the coarse silhouette beside a figure or object of known size before comparing detailed variants.
 

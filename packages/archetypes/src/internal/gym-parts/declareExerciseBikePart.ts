@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieArchetypeExerciseBike";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { CRANK_OFFSETS } from "../part-templates/CRANK_OFFSETS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -50,7 +50,7 @@ export function declareExerciseBikePart(
     length = EXERCISE_BIKE_REFERENCE.length,
     width = EXERCISE_BIKE_REFERENCE.width,
     massKg = EXERCISE_BIKE_REFERENCE.mass,
-    pin = M.times(PIN_SHARE, tube),
+    pin = MEASURE.times(PIN_SHARE, tube),
     flywheel,
     saddleSlide,
     barSlide,
@@ -58,11 +58,11 @@ export function declareExerciseBikePart(
   const colors = { ...TRAINING_COLORS.exerciseBike, ...input.colors };
   const dress = (piece: string) => dressOf(TRAINING_DRESSES.exerciseBike, piece);
 
-  const aft: Measure = M.times(-1, setback);
-  const halfStance: Measure = M.times(0.5, stance);
-  const halfBarW: Measure = M.times(0.5, handlebarWidth);
-  const gripRadius: Measure = M.times(0.5, grip);
-  const saddleBottomY: Measure = M.less(saddleHeight, saddleThickness);
+  const aft: Measure = MEASURE.times(-1, setback);
+  const halfStance: Measure = MEASURE.times(0.5, stance);
+  const halfBarW: Measure = MEASURE.times(0.5, handlebarWidth);
+  const gripRadius: Measure = MEASURE.times(0.5, grip);
+  const saddleBottomY: Measure = MEASURE.less(saddleHeight, saddleThickness);
 
   const frameSolids: Record<string, IStandingBodies.Solid> = {
     base: {
@@ -70,7 +70,7 @@ export function declareExerciseBikePart(
       color: colors.base,
       weight: { type: "allocated" },
       shape: { type: "box", width, height: baseHeight, depth: length },
-      at: [0, M.times(0.5, baseHeight), 0],
+      at: [0, MEASURE.times(0.5, baseHeight), 0],
       drawing: dress("base"),
     },
   };
@@ -80,7 +80,7 @@ export function declareExerciseBikePart(
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      shape: roundRod(M.less(saddleBottomY, baseHeight), tube),
+      shape: roundRod(MEASURE.less(saddleBottomY, baseHeight), tube),
       at: [0, baseHeight, aft],
       drawing: dress("seatPost"),
     };
@@ -93,7 +93,7 @@ export function declareExerciseBikePart(
         type: "tube",
         stations: [
           { y: 0, inner: pin, outer: tube },
-          { y: M.less(saddleBottomY, baseHeight), inner: pin, outer: tube },
+          { y: MEASURE.less(saddleBottomY, baseHeight), inner: pin, outer: tube },
         ],
       },
       at: [0, baseHeight, aft],
@@ -106,7 +106,7 @@ export function declareExerciseBikePart(
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      shape: roundRod(M.less(handlebarHeight, baseHeight), tube),
+      shape: roundRod(MEASURE.less(handlebarHeight, baseHeight), tube),
       at: [0, baseHeight, reach],
       drawing: dress("stem"),
     };
@@ -119,7 +119,7 @@ export function declareExerciseBikePart(
         type: "tube",
         stations: [
           { y: 0, inner: pin, outer: tube },
-          { y: M.less(handlebarHeight, baseHeight), inner: pin, outer: tube },
+          { y: MEASURE.less(handlebarHeight, baseHeight), inner: pin, outer: tube },
         ],
       },
       at: [0, baseHeight, reach],
@@ -142,12 +142,12 @@ export function declareExerciseBikePart(
       drawing: dress("downTube"),
     };
   } else {
-    const front: Measure = M.most(reach, flywheel.ahead);
-    const apart: Measure = M.plus(
-      M.times(0.5, flywheel.thickness),
-      M.times(2, flywheel.stay),
+    const front: Measure = MEASURE.most(reach, flywheel.ahead);
+    const apart: Measure = MEASURE.plus(
+      MEASURE.times(0.5, flywheel.thickness),
+      MEASURE.times(2, flywheel.stay),
     );
-    const negApart: Measure = M.times(-1, apart);
+    const negApart: Measure = MEASURE.times(-1, apart);
     frameSolids["stayLeft"] = {
       material: "steel",
       color: colors.frame,
@@ -184,8 +184,8 @@ export function declareExerciseBikePart(
           material: "steel",
           color: colors.flywheel,
           weight: { type: "measured", kg: flywheel.mass },
-          shape: roundRod(flywheel.thickness, M.times(0.5, flywheel.diameter)),
-          at: [M.times(-0.5, flywheel.thickness), bracket, flywheel.ahead],
+          shape: roundRod(flywheel.thickness, MEASURE.times(0.5, flywheel.diameter)),
+          at: [MEASURE.times(-0.5, flywheel.thickness), bracket, flywheel.ahead],
           turn: PART_FRAMES.Y_TO_POS_X,
           drawing: dress("flywheel"),
         },
@@ -209,18 +209,18 @@ export function declareExerciseBikePart(
     color: colors.saddle,
     weight: { type: "allocated" },
     shape: { type: "box", width: saddleWidth, height: saddleThickness, depth: saddleDepth },
-    at: [0, M.less(saddleHeight, M.times(0.5, saddleThickness)), aft],
+    at: [0, MEASURE.less(saddleHeight, MEASURE.times(0.5, saddleThickness)), aft],
     drawing: dress("saddle"),
   };
   const seatSite: IStandingBodies.ISite = {
-    at: [0, saddleHeight, M.plus(aft, M.times(0.5, saddleDepth))],
+    at: [0, saddleHeight, MEASURE.plus(aft, MEASURE.times(0.5, saddleDepth))],
     surface: { type: "rectangle", width: saddleWidth, depth: saddleDepth },
   };
   const saddlePinSolid: IStandingBodies.Solid = {
     material: "steel",
     color: colors.alloy,
     weight: { type: "allocated" },
-    shape: roundRod(M.less(saddleBottomY, baseHeight), pin),
+    shape: roundRod(MEASURE.less(saddleBottomY, baseHeight), pin),
     at: [0, baseHeight, aft],
     drawing: dress("saddlePin"),
   };
@@ -242,7 +242,7 @@ export function declareExerciseBikePart(
       child: "saddle",
       at: [0, saddleBottomY, aft],
       turn: PART_FRAMES.Y_TO_POS_Z,
-      range: [M.times(-1, saddleSlide.shift), saddleSlide.shift],
+      range: [MEASURE.times(-1, saddleSlide.shift), saddleSlide.shift],
     };
   } else if (saddleSlide?.rise !== undefined) {
     bodies["saddle"] = {
@@ -265,7 +265,7 @@ export function declareExerciseBikePart(
       child: "saddle",
       at: [0, saddleBottomY, aft],
       turn: PART_FRAMES.Y_TO_POS_Z,
-      range: [M.times(-1, saddleSlide.shift), saddleSlide.shift],
+      range: [MEASURE.times(-1, saddleSlide.shift), saddleSlide.shift],
     };
   } else {
     frameSolids["saddle"] = saddleSolid;
@@ -277,18 +277,18 @@ export function declareExerciseBikePart(
     color: colors.handlebar,
     weight: { type: "allocated" },
     shape: roundRod(handlebarWidth, gripRadius),
-    at: [M.times(-1, halfBarW), handlebarHeight, reach],
+    at: [MEASURE.times(-1, halfBarW), handlebarHeight, reach],
     turn: PART_FRAMES.Y_TO_POS_X,
     drawing: dress("handlebar"),
   };
   const barSites: Record<string, IStandingBodies.ISite> = {
     leftGrip: {
-      at: [M.less(halfBarW, M.times(0.5, hand)), handlebarHeight, reach],
+      at: [MEASURE.less(halfBarW, MEASURE.times(0.5, hand)), handlebarHeight, reach],
       surface: { type: "span", length: hand, radius: gripRadius },
       holds: { turnX: { type: "open" } },
     },
     rightGrip: {
-      at: [M.times(-1, M.less(halfBarW, M.times(0.5, hand))), handlebarHeight, reach],
+      at: [MEASURE.times(-1, MEASURE.less(halfBarW, MEASURE.times(0.5, hand))), handlebarHeight, reach],
       surface: { type: "span", length: hand, radius: gripRadius },
       holds: { turnX: { type: "open" } },
     },
@@ -297,7 +297,7 @@ export function declareExerciseBikePart(
     material: "steel",
     color: colors.alloy,
     weight: { type: "allocated" },
-    shape: roundRod(M.less(handlebarHeight, baseHeight), pin),
+    shape: roundRod(MEASURE.less(handlebarHeight, baseHeight), pin),
     at: [0, baseHeight, reach],
     drawing: dress("barPin"),
   };
@@ -308,8 +308,8 @@ export function declareExerciseBikePart(
           material: "steel",
           color: colors.alloy,
           weight: { type: "allocated" },
-          shape: roundRod(M.times(2, barSlide.shift), pin),
-          at: [0, handlebarHeight, M.less(reach, barSlide.shift)],
+          shape: roundRod(MEASURE.times(2, barSlide.shift), pin),
+          at: [0, handlebarHeight, MEASURE.less(reach, barSlide.shift)],
           turn: PART_FRAMES.Y_TO_POS_Z,
           drawing: dress("barSlide"),
         };
@@ -334,7 +334,7 @@ export function declareExerciseBikePart(
       child: "handlebar",
       at: [0, handlebarHeight, reach],
       turn: PART_FRAMES.Y_TO_POS_Z,
-      range: [M.times(-1, barSlide.shift), barSlide.shift],
+      range: [MEASURE.times(-1, barSlide.shift), barSlide.shift],
     };
   } else if (barSlide?.rise !== undefined) {
     bodies["handlebar"] = {
@@ -360,7 +360,7 @@ export function declareExerciseBikePart(
       child: "handlebar",
       at: [0, handlebarHeight, reach],
       turn: PART_FRAMES.Y_TO_POS_Z,
-      range: [M.times(-1, barSlide.shift), barSlide.shift],
+      range: [MEASURE.times(-1, barSlide.shift), barSlide.shift],
     };
   } else {
     frameSolids["handlebar"] = barSolid;
@@ -374,7 +374,7 @@ export function declareExerciseBikePart(
         color: colors.frame,
         weight: { type: "allocated" },
         shape: roundRod(stance, crankRadius),
-        at: [M.times(-1, halfStance), bracket, 0],
+        at: [MEASURE.times(-1, halfStance), bracket, 0],
         turn: PART_FRAMES.Y_TO_POS_X,
         drawing: dress("axle"),
       },
@@ -391,7 +391,7 @@ export function declareExerciseBikePart(
         color: colors.alloy,
         weight: { type: "allocated" },
         shape: roundRod(crank, crankRadius),
-        at: [M.times(-1, halfStance), bracket, 0],
+        at: [MEASURE.times(-1, halfStance), bracket, 0],
         turn: PART_FRAMES.Y_TO_NEG_Y,
         drawing: dress("crank-right"),
       },
@@ -410,8 +410,8 @@ export function declareExerciseBikePart(
     ["left", 1, "leftPedal"],
     ["right", -1, "rightPedal"],
   ] as const) {
-    const pinY: Measure = M.plus(bracket, M.times(sign, crank));
-    const pedalX: Measure = M.times(sign, M.plus(halfStance, M.times(0.5, pedalWidth)));
+    const pinY: Measure = MEASURE.plus(bracket, MEASURE.times(sign, crank));
+    const pedalX: Measure = MEASURE.times(sign, MEASURE.plus(halfStance, MEASURE.times(0.5, pedalWidth)));
     bodies[`pedal-${side}`] = {
       solids: {
         pedal: {
@@ -419,7 +419,7 @@ export function declareExerciseBikePart(
           color: colors.pedals,
           weight: { type: "allocated" },
           shape: { type: "box", width: pedalWidth, height: pedalThickness, depth: pedalDepth },
-          at: [pedalX, M.less(pinY, M.times(0.5, pedalThickness)), 0],
+          at: [pedalX, MEASURE.less(pinY, MEASURE.times(0.5, pedalThickness)), 0],
           drawing: dress(`pedal-${side}`),
         },
       },

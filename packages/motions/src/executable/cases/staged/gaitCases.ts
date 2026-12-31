@@ -9,7 +9,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { limbs } from "./limbs";
 import { playRows } from "./playRows";
@@ -27,16 +27,16 @@ import { wayCase } from "./wayCase";
 export function gaitCases(): readonly IStagedCase[] {
   return [
     walked("tiptoe", { count: 10, seconds: 0.7, on: "ToePads", lowers: 0.065, lifts: 0.11, arms: { swings: 0.035, out: 0.59 } }, (last) => SIDES.map((side) =>
-      seen.past(`${side}Heel`, GROUND_TOP, AXES.up, ["goes/mid1", `goes/land${last}`], { least: limbs.leg(0.02) }))),
+      bodySeen.past(`${side}Heel`, GROUND_TOP, AXES.up, ["goes/mid1", `goes/land${last}`], { least: limbs.leg(0.02) }))),
     walked("stroll", { count: 7, seconds: 0.67, arms: { swings: 0.2 } }),
     walked("hurry", { count: 5, seconds: 0.45, leans: 0.055, arms: { swings: 0.45 } }),
-    walked("trudge", { count: 8, seconds: 0.75, lowers: -0.075, leans: 0.13, lifts: 0.03, arms: { swings: 0.09 } }, () => [seen.past("chest", onPart("a"), AXES.ahead, "goes/land4", { least: limbs.leg(0.055) })]),
+    walked("trudge", { count: 8, seconds: 0.75, lowers: -0.075, leans: 0.13, lifts: 0.03, arms: { swings: 0.09 } }, () => [bodySeen.past("chest", onPart("a"), AXES.ahead, "goes/land4", { least: limbs.leg(0.055) })]),
     walked("swagger", { count: 6, seconds: 0.6, leans: -0.03, arms: { swings: 0.34, out: 0.59 } }, () => SIDES.map((side) =>
-      seen.apart(`${side}Palm`, onPart("a"), ["goes/land2", "goes/land4"], { least: limbs.arm(0.5) }))),
+      bodySeen.apart(`${side}Palm`, onPart("a"), ["goes/land2", "goes/land4"], { least: limbs.arm(0.5) }))),
     walked("walk-slow", PACES.slow), walked("walk-normal", PACES.normal), walked("walk-fast", PACES.fast),
     wayCase("gait-walk-path", {
       goes: wayCase.walks({ steps: CORNER, by: "leg", seconds: 0.6, arms: { swings: 0.41, out: 0.48 } }),
-      also: () => [seen.leans("rightUpperArm", "leftUpperArm", AXES.back, `goes/land${CORNER.length}`, { most: 12 })],
+      also: () => [bodySeen.leans("rightUpperArm", "leftUpperArm", AXES.back, `goes/land${CORNER.length}`, { most: 12 })],
     }),
     ran("jog", RUNS.jog), ran("sprint", RUNS.sprint, false), ran("run-jog", RUNS.jog), ran("run-run", RUNS.run), ran("run-sprint", RUNS.sprint, false),
     // Eyes and mouth are wide open, and the head turns to what comes behind.
@@ -46,7 +46,7 @@ export function gaitCases(): readonly IStagedCase[] {
     // To and fro, and round at the far end.
     wayCase("gait-pace-restless", {
       goes: wayCase.walks({ steps: PACED, by: "leg", seconds: 0.5, arms: { swings: 0.2 } }),
-      also: () => [playRows.once("frets", 0.1, FRETS, [0.4, 0.5 * PACED.length - 0.8, 0.4]), seen.moved(onPart("a"), "goes/land1", "goes/land3", { least: limbs.leg(0.9) }, AXES.ahead)],
+      also: () => [playRows.once("frets", 0.1, FRETS, [0.4, 0.5 * PACED.length - 0.8, 0.4]), bodySeen.moved(onPart("a"), "goes/land1", "goes/land3", { least: limbs.leg(0.9) }, AXES.ahead)],
     }),
     // The chest of each is a tenth of a metre ahead of the hips.
     meets("approach", { legs: [{ z: 1.8, steps: 3 }] }, 1, FACING),
@@ -64,7 +64,7 @@ function walked(name: string, { count, ...style }: IStyle, also: (last: number) 
   const length: number = AHEAD / count;
   return wayCase(`gait-${name}`, {
     goes: wayCase.walks({ steps, by: "leg", ...style }),
-    also: () => [seen.moved(onPart("a"), "goes/land2", "goes/land4", { least: limbs.leg(1.9 * length), most: limbs.leg(2.1 * length) }, AXES.ahead), ...also(steps.length)],
+    also: () => [bodySeen.moved(onPart("a"), "goes/land2", "goes/land4", { least: limbs.leg(1.9 * length), most: limbs.leg(2.1 * length) }, AXES.ahead), ...also(steps.length)],
   });
 }
 type IStyle = Omit<walkWay.IWalk, "steps" | "by"> & { readonly count: number };
@@ -75,18 +75,18 @@ function ran(name: string, steps: runWay.IRun["steps"], heels: boolean = true, p
     goes: wayCase.runs({ steps, by: "leg", heels }),
     also: () => [
       // Neither sole is on the ground in the middle of a flight.
-      ...SIDES.map((side) => seen.past(`${side}Sole`, GROUND_TOP, AXES.up, at("goes/leaves5", steps[4]!.flies / 2), { least: limbs.leg(0.011) })),
-      seen.moved(onPart("a"), "goes/land4", "goes/land6", { least: limbs.leg(0.9 * (steps[5]!.z - steps[3]!.z)) }, AXES.ahead), ...plays,
+      ...SIDES.map((side) => bodySeen.past(`${side}Sole`, GROUND_TOP, AXES.up, at("goes/leaves5", steps[4]!.flies / 2), { least: limbs.leg(0.011) })),
+      bodySeen.moved(onPart("a"), "goes/land4", "goes/land6", { least: limbs.leg(0.9 * (steps[5]!.z - steps[3]!.z)) }, AXES.ahead), ...plays,
     ],
   });
 }
 
 /** Up to somebody who stands three metres ahead and faces the begin. */
-function meets(name: string, way: walkWay.IWay, gap: number, side: Parameters<typeof seen.past>[2]): IStagedCase {
+function meets(name: string, way: walkWay.IWay, gap: number, side: Parameters<typeof bodySeen.past>[2]): IStagedCase {
   const goes = wayCase.walks({ steps: walkWay.along(way), by: "scene", seconds: 0.62 });
   return wayCase(`gait-${name}`, {
     goes, persons: [{ id: "b", at: { x: 0, y: 0, z: 3 }, facing: 180 }],
-    also: () => [seen.past("sternum", onPart("b", "sternum"), side, goes.ends, { least: 0.7 * gap })],
+    also: () => [bodySeen.past("sternum", onPart("b", "sternum"), side, goes.ends, { least: 0.7 * gap })],
   });
 }
 
@@ -99,7 +99,7 @@ function together(name: string, place: { readonly x: number; readonly z: number 
     seconds: goes.lasts + 0.6, persons: [{ id: "a", moves: true }, { id: "b", at: { x: 0 - place.x, y: 0, z: 0 - place.z }, moves: true }],
     does: () => [
       leads.act(), goes.act(), ...wayCase.comes(leads), ...wayCase.comes(goes),
-      seen.apart("sternum", onPart("b", "sternum"), ["goes/land2", null], { least: 0.85 * gap, most: 1.15 * gap }),
+      bodySeen.apart("sternum", onPart("b", "sternum"), ["goes/land2", null], { least: 0.85 * gap, most: 1.15 * gap }),
     ],
   });
 }

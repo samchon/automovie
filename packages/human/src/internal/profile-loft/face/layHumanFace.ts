@@ -28,6 +28,7 @@ export function layHumanFace(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, identity: IAutoMovieHumanHeadIdentity,
   neck: IHumanNeck, notes: IAutoMovieConstructionDiagnostic[], headForm?: IHumanLimbForm,
   features?: ReturnType<typeof prepareHumanFeatures>,
+  accuracyMm?: number,
 ): Omit<IHumanFace, "sketches"> & { readonly head: IHumanHead; readonly lids: readonly [left: IHumanLidOpening, right?: IHumanLidOpening] } {
   const head: IHumanHead = layHumanHead(
     joints,
@@ -36,6 +37,8 @@ export function layHumanFace(
     neck,
     notes,
     prepareHumanHeadForm(features, headForm),
+    undefined,
+    accuracyMm,
   );
   return layHumanOpenings(head, joints, measures, identity, features, notes);
 }

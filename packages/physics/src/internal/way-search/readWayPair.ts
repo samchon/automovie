@@ -9,10 +9,11 @@ import type { IWaySearch } from "./IWaySearch";
  * @param enough Beyond this a lower bound will do.
  */
 export function readWayPair(
-  { pairs, places, slack, work }: IWaySearch,
+  { pairs, places, slack, work, observer }: IWaySearch,
   index: number,
   enough: number,
 ): IClearanceEnd {
+  observer?.debit("operations");
   return readClearanceEnd(
     pairs[index]!.pair,
     { at: places, places, counts: false, loops: [] },

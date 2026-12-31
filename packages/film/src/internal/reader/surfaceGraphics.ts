@@ -18,6 +18,7 @@ import { filmFinding } from "../diagnostics/filmFinding";
 import { findShotScreenCycle } from "./findShotScreenCycle";
 import { resolveScreenLayerClock } from "./resolveScreenLayerClock";
 import type { resolveShotScreenLayers } from "./resolveShotScreenLayers";
+import { shareFontFindings } from "./shareFontFindings";
 import { surfaceKey } from "./surfaceKey";
 
 interface IPreparedDynamicLayer {
@@ -37,27 +38,30 @@ interface IPreparedDynamicLayer {
  * The first key that counts holds from the opening of the shot. `key` stays the
  * position among the declared keys. Dynamic screen layers (`feed`, `shot`,
  * `footage`) validate shot cycles once during preparation and resolve their
- * source clocks and footage frames at read time (#8801).
+ * source clocks and footage frames at read time (#8801). A font that is refused
+ * stays in the view.
+ *
+ * @param admitFonts Checks the fonts against the asset ledger of the film. Omitted,
+ *   no ledger is known.
  */
 export function surfaceGraphics(
   shot: Pick<IBinding["shot"], "fonts" | "surfaceGraphics">,
   draws: readonly IAutoMovieCompilerEnvironment.IDraw[],
   duration: number,
   screenContext?: surfaceGraphics.IScreenContext,
+  admitFonts: ReturnType<typeof shareFontFindings> = shareFontFindings(),
 ): IFilmResult<IReader, IReader> {
   type ITrack = NonNullable<typeof shot.surfaceGraphics>[number];
   type IKey = Pick<ITrack["keys"][number], "time" | "graphic"> & {
     readonly key: number;
     readonly dynamicLayers: readonly IPreparedDynamicLayer[];
   };
-  const found: IFindings = { errors: [], warnings: [] };
-  const fonts: Set<string> = new Set();
-  for (const [i, font] of (shot.fonts ?? []).entries()) {
-    if (!font.id.trim() || fonts.has(font.id))
-      found.errors.push(filmFinding("film.graphics", "presentation", ["fonts", i], font.id, "A unique font id",
-        "The font cannot be selected by id. The first font of this id is taken.", "Name each font once."));
-    fonts.add(font.id);
-  }
+  const admitted: IFindings = admitFonts(shot.fonts ?? []);
+  const found: IFindings = {
+    errors: [...admitted.errors],
+    warnings: [...admitted.warnings],
+  };
+  const fonts: ReadonlySet<string> = new Set(shot.fonts?.map(({ id }): string => id));
   /** Why a track has no surface of its own. */
   function misplaced(
     { node, surface }: ITrack,

@@ -2,12 +2,17 @@ import type { IAutoMovieHeightRule, IAutoMovieVector3 } from "@automovie/interfa
 
 import { prepareGroundAxes } from "../graded-ground/prepareGroundAxes";
 
-/** Add the exact feature stations that fixed intervals can straddle. */
+/**
+ * Find where a straight border meets the features that two height rules state: the lattice lines
+ * of their grids, and the centre, both falloff edges and the vertices of their lines and beds.
+ *
+ * @returns Shares of the border in ascending order, with both of its ends.
+ */
 export function terrainBorderStations(
   start: IAutoMovieVector3, end: IAutoMovieVector3,
-  a: IAutoMovieHeightRule, b: IAutoMovieHeightRule, steps: number,
+  a: IAutoMovieHeightRule, b: IAutoMovieHeightRule,
 ): number[] {
-  const stations = new Set<number>(Array.from({ length: steps + 1 }, (_, i) => i / steps));
+  const stations = new Set<number>([0, 1]);
   const dx = end.x - start.x;
   const dz = end.z - start.z;
   const square = dx * dx + dz * dz;

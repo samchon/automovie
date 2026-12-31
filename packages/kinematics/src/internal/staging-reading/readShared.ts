@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieStagingAddress,
   IAutoMovieStagingCycle,
@@ -18,7 +18,7 @@ import { memberScope } from "./memberScope";
 export function readShared<Value extends number | PlainFrame>(
   reading: IReading,
   entry: IReadingEntry,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   kind: "number" | "frame",
   id: string,
   source: unknown,
@@ -42,7 +42,7 @@ export function readShared<Value extends number | PlainFrame>(
   }
   if (!scope?.holder || !name || name.startsWith("@") || label === "" ||
       (pass && label === null) || steps.some((step) => step !== "..")) {
-    Reading.addFinding(reading.report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(reading.report, {
       kind: "reference", segments, value: id,
       expected: `A name within an enclosing ${target}`,
       reason: `The shared ${kind} "${id}" has no matching ${target} in scope.`,
@@ -66,13 +66,14 @@ export function readShared<Value extends number | PlainFrame>(
     passes: pass ? child.address.passes : owner.address.passes,
   };
   const key: string = addressKey(address);
-  const values: NonNullable<IReading["shared"]> = reading.shared ??= new Map();
+  reading.shared ??= new Map();
+  const values: NonNullable<IReading["shared"]> = reading.shared;
   const known = values.get(key);
   if (known !== undefined) {
     if (Object.is(known.source, source) ||
         (typeof source === "object" && canonicalValue(reading, known.source) === canonicalValue(reading, source)))
       return known.value as Value;
-    Reading.addFinding(reading.report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(reading.report, {
       kind: "conflict", segments, value: id,
       expected: "One declaration per shared name",
       reason: `Another use of "${id}" in this ${pass ? "member's pass" : "group"} states a different ${kind}.`,

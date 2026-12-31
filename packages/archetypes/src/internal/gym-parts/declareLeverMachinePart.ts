@@ -2,8 +2,8 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLeverMachine } from "../../models/gym/AutoMovieArchetypeLeverMachine";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
-import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
+import { MEASURE } from "../authored-measures/MEASURE";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { layeredForm } from "../detail-forms/layeredForm";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -56,22 +56,22 @@ export function declareLeverMachinePart(
   } = input;
   const colors = { ...STRENGTH_COLORS.leverMachine, ...input.colors };
 
-  const halfTube: Measure = M.times(0.5, tube);
-  const seatMidZ: Measure = M.times(-0.5, seat.depth);
-  const seatUnderY: Measure = M.less(seat.height, seat.thickness);
-  const rearZ: Measure = M.times(-1, stack.behind);
-  const innerX: Measure = M.times(0.5, lever.spacing);
-  const outerX: Measure = M.plus(innerX, tube);
-  const uprightX: Measure = M.plus(M.times(0.5, stack.width), tube);
-  const beamedY: Measure = M.less(stack.top, halfTube);
-  const frontZ: Measure = M.most(pivot.ahead, 0);
-  const axleR: Measure = M.times(0.5, pivot.axle ?? M.times(0.6, tube));
-  const rodR: Measure = M.times(0.5, stack.rod ?? STACK_GUIDE.rod);
-  const rodSpacing: Measure = stack.rodSpacing ?? M.times(0.5, stack.width);
-  const cableR: Measure = M.times(0.5, stack.cable ?? STACK_GUIDE.cable);
+  const halfTube: Measure = MEASURE.times(0.5, tube);
+  const seatMidZ: Measure = MEASURE.times(-0.5, seat.depth);
+  const seatUnderY: Measure = MEASURE.less(seat.height, seat.thickness);
+  const rearZ: Measure = MEASURE.times(-1, stack.behind);
+  const innerX: Measure = MEASURE.times(0.5, lever.spacing);
+  const outerX: Measure = MEASURE.plus(innerX, tube);
+  const uprightX: Measure = MEASURE.plus(MEASURE.times(0.5, stack.width), tube);
+  const beamedY: Measure = MEASURE.less(stack.top, halfTube);
+  const frontZ: Measure = MEASURE.most(pivot.ahead, 0);
+  const axleR: Measure = MEASURE.times(0.5, pivot.axle ?? MEASURE.times(0.6, tube));
+  const rodR: Measure = MEASURE.times(0.5, stack.rod ?? STACK_GUIDE.rod);
+  const rodSpacing: Measure = stack.rodSpacing ?? MEASURE.times(0.5, stack.width);
+  const cableR: Measure = MEASURE.times(0.5, stack.cable ?? STACK_GUIDE.cable);
   const raises: boolean = lever.way === "raise";
-  const liftedH: Measure = M.times(stack.height, M.over(stack.selected, stack.mass));
-  const restingH: Measure = M.less(stack.height, liftedH);
+  const liftedH: Measure = MEASURE.times(stack.height, MEASURE.over(stack.selected, stack.mass));
+  const restingH: Measure = MEASURE.less(stack.height, liftedH);
 
   const frameSolids: Record<string, IStandingBodies.Solid> = {
     seat: {
@@ -79,43 +79,43 @@ export function declareLeverMachinePart(
       color: colors.pads,
       weight: { type: "allocated" },
       shape: { type: "box", width: seat.width, height: seat.thickness, depth: seat.depth },
-      at: [0, M.less(seat.height, M.times(0.5, seat.thickness)), seatMidZ],
-      drawing: A.cushionY,
+      at: [0, MEASURE.less(seat.height, MEASURE.times(0.5, seat.thickness)), seatMidZ],
+      drawing: APPARATUS_DRESSES.cushionY,
     },
     seatPost: {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      shape: roundRod(M.less(seatUnderY, halfTube), halfTube),
+      shape: roundRod(MEASURE.less(seatUnderY, halfTube), halfTube),
       at: [0, halfTube, seatMidZ],
-      drawing: A.tubeY,
+      drawing: APPARATUS_DRESSES.tubeY,
     },
     crossSeat: {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      shape: roundRod(M.times(2, outerX), halfTube),
-      at: [M.times(-1, outerX), halfTube, seatMidZ],
+      shape: roundRod(MEASURE.times(2, outerX), halfTube),
+      at: [MEASURE.times(-1, outerX), halfTube, seatMidZ],
       turn: PART_FRAMES.Y_TO_POS_X,
-      drawing: A.tubeY,
+      drawing: APPARATUS_DRESSES.tubeY,
     },
     crossRear: {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      shape: roundRod(M.times(2, outerX), halfTube),
-      at: [M.times(-1, outerX), halfTube, rearZ],
+      shape: roundRod(MEASURE.times(2, outerX), halfTube),
+      at: [MEASURE.times(-1, outerX), halfTube, rearZ],
       turn: PART_FRAMES.Y_TO_POS_X,
-      drawing: A.tubeY,
+      drawing: APPARATUS_DRESSES.tubeY,
     },
     top: {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      shape: roundRod(M.times(2, uprightX), halfTube),
-      at: [M.times(-1, uprightX), beamedY, rearZ],
+      shape: roundRod(MEASURE.times(2, uprightX), halfTube),
+      at: [MEASURE.times(-1, uprightX), beamedY, rearZ],
       turn: PART_FRAMES.Y_TO_POS_X,
-      drawing: A.tubeY,
+      drawing: APPARATUS_DRESSES.tubeY,
     },
   };
   const frameSites: Record<string, IStandingBodies.ISite> = {
@@ -126,22 +126,22 @@ export function declareLeverMachinePart(
   };
 
   if (back !== undefined) {
-    const halfBackL: Measure = M.times(0.5, back.length);
-    const halfBackT: Measure = M.times(0.5, back.thickness);
+    const halfBackL: Measure = MEASURE.times(0.5, back.length);
+    const halfBackT: Measure = MEASURE.times(0.5, back.thickness);
     const rear = floorSupport({
       part: null,
-      offset: { y: seat.height, z: M.times(-1, seat.depth) },
-      turn: { x: M.times(-1, back.lean) },
-      reach: { y: halfBackL, z: M.times(-1, back.thickness) },
+      offset: { y: seat.height, z: MEASURE.times(-1, seat.depth) },
+      turn: { x: MEASURE.times(-1, back.lean) },
+      reach: { y: halfBackL, z: MEASURE.times(-1, back.thickness) },
     }, [0, halfTube, seatMidZ], halfTube);
     frameSolids["backPad"] = {
       material: "composite",
       color: colors.pads,
       weight: { type: "allocated" },
       shape: { type: "box", width: seat.width, height: back.length, depth: back.thickness },
-      at: [0, seat.height, M.times(-1, seat.depth)],
-      origin: [0, M.times(-1, halfBackL), halfBackT],
-      turn: turnedFrame("x", M.times(-1, back.lean)),
+      at: [0, seat.height, MEASURE.times(-1, seat.depth)],
+      origin: [0, MEASURE.times(-1, halfBackL), halfBackT],
+      turn: turnedFrame("x", MEASURE.times(-1, back.lean)),
       sites: {
         backRest: {
           at: [0, 0, halfBackT],
@@ -149,48 +149,48 @@ export function declareLeverMachinePart(
           surface: { type: "rectangle", width: seat.width, depth: back.length },
         },
       },
-      drawing: A.cushionZ,
+      drawing: APPARATUS_DRESSES.cushionZ,
     };
     frameSolids["backPost"] = {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
       shape: rear.post,
-      drawing: A.tubeY,
+      drawing: APPARATUS_DRESSES.tubeY,
     };
     frameSolids["spine"] = {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
       shape: rear.tube,
-      drawing: A.tubeY,
+      drawing: APPARATUS_DRESSES.tubeY,
     };
   }
 
   if (holds !== undefined) {
-    const holdBarY: Measure = M.less(seatUnderY, halfTube);
-    const halfHoldSpan: Measure = M.times(0.5, holds.spacing);
-    const halfHoldL: Measure = M.times(0.5, holds.length);
-    const holdR: Measure = M.times(0.5, holds.diameter);
+    const holdBarY: Measure = MEASURE.less(seatUnderY, halfTube);
+    const halfHoldSpan: Measure = MEASURE.times(0.5, holds.spacing);
+    const halfHoldL: Measure = MEASURE.times(0.5, holds.length);
+    const holdR: Measure = MEASURE.times(0.5, holds.diameter);
     frameSolids["holdBar"] = {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
       shape: roundRod(holds.spacing, halfTube),
-      at: [M.times(-1, halfHoldSpan), holdBarY, seatMidZ],
+      at: [MEASURE.times(-1, halfHoldSpan), holdBarY, seatMidZ],
       turn: PART_FRAMES.Y_TO_POS_X,
-      drawing: A.tubeY,
+      drawing: APPARATUS_DRESSES.tubeY,
     };
     for (const [name, side, siteId] of [
       ["left", 1, "leftSeatGrip"],
       ["right", -1, "rightSeatGrip"],
     ] as const) {
-      const hx: Measure = M.times(side, halfHoldSpan);
+      const hx: Measure = MEASURE.times(side, halfHoldSpan);
       frameSolids[`holdPost-${name}`] = {
         material: "steel",
         color: colors.frame,
         weight: { type: "allocated" },
-        shape: roundRod(M.less(holds.height, holdBarY), holdR),
+        shape: roundRod(MEASURE.less(holds.height, holdBarY), holdR),
         at: [hx, holdBarY, seatMidZ],
         drawing: ROUND_DRESSES.bar,
       };
@@ -199,9 +199,9 @@ export function declareLeverMachinePart(
         color: colors.pads,
         weight: { type: "allocated" },
         shape: roundRod(holds.length, holdR),
-        at: [hx, holds.height, M.less(seatMidZ, halfHoldL)],
+        at: [hx, holds.height, MEASURE.less(seatMidZ, halfHoldL)],
         turn: PART_FRAMES.Y_TO_POS_Z,
-        drawing: A.grip,
+        drawing: APPARATUS_DRESSES.grip,
       };
       frameSites[siteId] = {
         at: [hx, holds.height, seatMidZ],
@@ -213,32 +213,32 @@ export function declareLeverMachinePart(
   }
 
   for (const [name, side] of [["left", 1], ["right", -1]] as const) {
-    const ox: Measure = M.times(side, outerX);
-    const ux: Measure = M.times(side, uprightX);
-    const rx: Measure = M.times(M.times(side, 0.5), rodSpacing);
+    const ox: Measure = MEASURE.times(side, outerX);
+    const ux: Measure = MEASURE.times(side, uprightX);
+    const rx: Measure = MEASURE.times(MEASURE.times(side, 0.5), rodSpacing);
     frameSolids[`skid-${name}`] = {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      shape: roundRod(M.less(frontZ, rearZ), halfTube),
+      shape: roundRod(MEASURE.less(frontZ, rearZ), halfTube),
       at: [ox, halfTube, frontZ],
       turn: PART_FRAMES.Y_TO_NEG_Z,
-      drawing: A.tubeY,
+      drawing: APPARATUS_DRESSES.tubeY,
     };
     frameSolids[`pillar-${name}`] = {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      shape: roundRod(M.less(pivot.height, halfTube), halfTube),
+      shape: roundRod(MEASURE.less(pivot.height, halfTube), halfTube),
       at: [ox, halfTube, pivot.ahead],
-      drawing: A.tubeY,
+      drawing: APPARATUS_DRESSES.tubeY,
     };
     frameSolids[`axle-${name}`] = {
       material: "steel",
       color: colors.metal,
       weight: { type: "allocated" },
-      shape: roundRod(M.times(2, tube), axleR),
-      at: [M.times(side, M.less(innerX, halfTube)), pivot.height, pivot.ahead],
+      shape: roundRod(MEASURE.times(2, tube), axleR),
+      at: [MEASURE.times(side, MEASURE.less(innerX, halfTube)), pivot.height, pivot.ahead],
       turn: side > 0 ? PART_FRAMES.Y_TO_POS_X : PART_FRAMES.Y_TO_NEG_X,
       drawing: ROUND_DRESSES.bar,
     };
@@ -246,37 +246,37 @@ export function declareLeverMachinePart(
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      shape: roundRod(M.less(beamedY, halfTube), halfTube),
+      shape: roundRod(MEASURE.less(beamedY, halfTube), halfTube),
       at: [ux, halfTube, rearZ],
-      drawing: A.tubeY,
+      drawing: APPARATUS_DRESSES.tubeY,
     };
     frameSolids[`rod-${name}`] = {
       material: "steel",
       color: colors.metal,
       weight: { type: "allocated" },
-      shape: roundRod(M.less(stack.top, M.times(2, tube)), rodR),
+      shape: roundRod(MEASURE.less(stack.top, MEASURE.times(2, tube)), rodR),
       at: [rx, tube, rearZ],
       drawing: ROUND_DRESSES.bar,
     };
   }
 
   if (lap !== undefined) {
-    const lapPostR: Measure = M.times(0.5, lap.post ?? M.times(0.5, tube));
-    const lapR: Measure = M.times(0.5, lap.diameter);
-    const lapY: Measure = M.plus(seat.height, lap.rise);
-    const lapZ: Measure = M.times(-1, lap.behind);
-    const lapX: Measure = M.plus(M.times(0.5, seat.width), lapPostR);
+    const lapPostR: Measure = MEASURE.times(0.5, lap.post ?? MEASURE.times(0.5, tube));
+    const lapR: Measure = MEASURE.times(0.5, lap.diameter);
+    const lapY: Measure = MEASURE.plus(seat.height, lap.rise);
+    const lapZ: Measure = MEASURE.times(-1, lap.behind);
+    const lapX: Measure = MEASURE.plus(MEASURE.times(0.5, seat.width), lapPostR);
     frameSolids["lapRoller"] = {
       material: "composite",
       color: colors.pads,
       weight: { type: "allocated" },
-      shape: roundRod(M.times(2, lapX), lapR),
-      at: [M.times(-1, lapX), lapY, lapZ],
+      shape: roundRod(MEASURE.times(2, lapX), lapR),
+      at: [MEASURE.times(-1, lapX), lapY, lapZ],
       turn: PART_FRAMES.Y_TO_POS_X,
-      drawing: A.foam,
+      drawing: APPARATUS_DRESSES.foam,
     };
     for (const [name, side] of [["left", 1], ["right", -1]] as const) {
-      const lx: Measure = M.times(side, lapX);
+      const lx: Measure = MEASURE.times(side, lapX);
       frameSolids[`lapPost-${name}`] = {
         material: "steel",
         color: colors.frame,
@@ -296,9 +296,9 @@ export function declareLeverMachinePart(
   const mounts: Record<string, IStandingBodies.IMount> = {
     stackResting: {
       body: "frame",
-      at: [0, M.plus(tube, M.times(0.5, restingH)), rearZ],
+      at: [0, MEASURE.plus(tube, MEASURE.times(0.5, restingH)), rearZ],
       part: restingStack(
-        M.less(stack.mass, stack.selected),
+        MEASURE.less(stack.mass, stack.selected),
         stack.width,
         restingH,
         stack.depth,
@@ -309,7 +309,7 @@ export function declareLeverMachinePart(
   };
 
   // Draw the arms hanging from their axle. The hinge sets their initial pitch.
-  const tipY: Measure = M.times(-1, lever.arm);
+  const tipY: Measure = MEASURE.times(-1, lever.arm);
   const leverSolids: Record<string, IStandingBodies.Solid> = {
     armLeft: {
       material: "steel",
@@ -318,41 +318,41 @@ export function declareLeverMachinePart(
       shape: roundRod(lever.arm, halfTube),
       at: [innerX, 0, 0],
       turn: PART_FRAMES.Y_TO_NEG_Y,
-      drawing: A.tubeY,
+      drawing: APPARATUS_DRESSES.tubeY,
     },
     armRight: {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
       shape: roundRod(lever.arm, halfTube),
-      at: [M.times(-1, innerX), 0, 0],
+      at: [MEASURE.times(-1, innerX), 0, 0],
       turn: PART_FRAMES.Y_TO_NEG_Y,
-      drawing: A.tubeY,
+      drawing: APPARATUS_DRESSES.tubeY,
     },
   };
   const leverSites: Record<string, IStandingBodies.ISite> = {};
   const endTurn = raises ? PART_FRAMES.Y_TO_POS_Z : PART_FRAMES.Y_TO_NEG_Z;
 
   if (end.type === "roller") {
-    const rollerR: Measure = M.times(0.5, end.diameter);
+    const rollerR: Measure = MEASURE.times(0.5, end.diameter);
     leverSolids["roller"] = {
       material: "composite",
       color: colors.pads,
       weight: { type: "allocated" },
       shape: roundRod(lever.spacing, rollerR),
-      at: [M.times(-1, innerX), tipY, 0],
+      at: [MEASURE.times(-1, innerX), tipY, 0],
       turn: PART_FRAMES.Y_TO_POS_X,
-      drawing: A.foam,
+      drawing: APPARATUS_DRESSES.foam,
     };
     leverSites["roller"] = {
       at: [0, tipY, 0],
       turn: endTurn,
-      surface: { type: "span", length: M.less(lever.spacing, tube), radius: rollerR },
+      surface: { type: "span", length: MEASURE.less(lever.spacing, tube), radius: rollerR },
       holds: { turnX: { type: "open" } },
     };
   } else {
-    const handleR: Measure = M.times(0.5, end.diameter);
-    const heldX: Measure = M.less(innerX, M.times(0.5, end.length));
+    const handleR: Measure = MEASURE.times(0.5, end.diameter);
+    const heldX: Measure = MEASURE.less(innerX, MEASURE.times(0.5, end.length));
     for (const [name, side, siteId] of [
       ["left", 1, "leftGrip"],
       ["right", -1, "rightGrip"],
@@ -362,12 +362,12 @@ export function declareLeverMachinePart(
         color: colors.pads,
         weight: { type: "allocated" },
         shape: roundRod(end.length, handleR),
-        at: [M.times(side, M.less(innerX, end.length)), tipY, 0],
+        at: [MEASURE.times(side, MEASURE.less(innerX, end.length)), tipY, 0],
         turn: side > 0 ? PART_FRAMES.Y_TO_POS_X : PART_FRAMES.Y_TO_NEG_X,
-        drawing: A.grip,
+        drawing: APPARATUS_DRESSES.grip,
       };
       leverSites[siteId] = {
-        at: [M.times(side, heldX), tipY, 0],
+        at: [MEASURE.times(side, heldX), tipY, 0],
         turn: endTurn,
         surface: { type: "span", length: end.length, radius: handleR },
         holds: { turnX: { type: "open" } },
@@ -375,8 +375,8 @@ export function declareLeverMachinePart(
     }
   }
 
-  const liftedBottomY = M.plus(tube, restingH);
-  const liftedTopY = M.plus(tube, stack.height);
+  const liftedBottomY = MEASURE.plus(tube, restingH);
+  const liftedTopY = MEASURE.plus(tube, stack.height);
 
   const symPairs: [string, string][] = [];
   if (holds !== undefined) symPairs.push(["leftSeatGrip", "rightSeatGrip"]);
@@ -395,8 +395,8 @@ export function declareLeverMachinePart(
             color: colors.stack,
             weight: { type: "measured", kg: stack.selected },
             shape: { type: "box", width: stack.width, height: liftedH, depth: stack.depth },
-            at: [0, M.plus(liftedBottomY, M.times(0.5, liftedH)), rearZ],
-            drawing: layeredForm(liftedPlates, A.sheetY),
+            at: [0, MEASURE.plus(liftedBottomY, MEASURE.times(0.5, liftedH)), rearZ],
+            drawing: layeredForm(liftedPlates, APPARATUS_DRESSES.sheetY),
           },
         },
       },
@@ -409,7 +409,7 @@ export function declareLeverMachinePart(
         at: [0, pivot.height, pivot.ahead],
         turn: {
           turns: [
-            { axis: "x", degrees: M.times(-1, lever.start) },
+            { axis: "x", degrees: MEASURE.times(-1, lever.start) },
             { axis: "z", degrees: raises ? 90 : -90 },
           ],
         },

@@ -46,7 +46,7 @@ export function swingSize(
   ): boolean => {
     const s = sample.slopes[0];
     const alongDeg: number = s === undefined ? 0 : s.x * dx + s.y * dy;
-    if (!(alongDeg > 0)) return false;
+    if (alongDeg <= 0) return false;
     const miss: number = Math.abs(1 - sample.share);
     return miss <= angleTol * alongDeg && miss <= shareTol * deg * alongDeg;
   };
@@ -65,9 +65,9 @@ export function swingSize(
     if (within(at, deg)) break;
     const slope = at.slopes[0];
     const along: number = slope === undefined ? 0 : slope.x * x + slope.y * y;
-    if (!(along > 0)) break;
+    if (along <= 0) break;
     const next: number = shrunk + (1 - at.share) / along;
-    if (!(next > 0) || next === shrunk || next * distance > 180) break;
+    if (next <= 0 || next === shrunk || next * distance > 180) break;
     shrunk = next;
     const nextDeg: number = shrunk * distance;
     at = swingOf(ball, bounds, x * shrunk, y * shrunk);
@@ -116,7 +116,7 @@ export function swingSize(
           highSlope === undefined ? 0 : highSlope.x * dx + highSlope.y * dy;
         if (
           lowAlong > 0 &&
-          (!(highAlong > 0) || Math.abs(1 - lowAt.share) < Math.abs(1 - highAt.share))
+          (highAlong <= 0 || Math.abs(1 - lowAt.share) < Math.abs(1 - highAt.share))
         ) {
           curDeg = low;
           curAt = lowAt;
@@ -131,13 +131,14 @@ export function swingSize(
         const slope = curAt.slopes[0];
         const alongDeg: number =
           slope === undefined ? 0 : slope.x * dx + slope.y * dy;
+        // Without a usable slope the step lies outside of the bracket, which is then halved.
         const newton: number =
           alongDeg > 0 && slowSteps < 2
             ? curDeg + (1 - curAt.share) / alongDeg
-            : NaN;
+            : Infinity;
         const nextDeg: number =
           newton > low && newton < high ? newton : (low + high) / 2;
-        if (!(nextDeg > low && nextDeg < high)) break;
+        if (nextDeg <= low || nextDeg >= high) break;
         const cand: AutoMovieGeometryRigRoomOperations.ISwingShare = onRay(nextDeg);
         if (cand.share <= 1) {
           low = nextDeg;

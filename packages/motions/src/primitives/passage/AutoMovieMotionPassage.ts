@@ -602,6 +602,13 @@ export namespace AutoMovieMotionPassage {
        */
       readonly sets: string | null;
 
+      /**
+       * Ends that are at a target there, such as a foot that lands as the act is over. Absent, none.
+       * `sets` does not count for them: one sets out when its own `approach` says, or else when
+       * nothing holds it any more.
+       */
+      readonly ends?: readonly AutoMovieMotionReach.ITarget[];
+
       /** Joints whose values are meant at it, such as a knee that is straight or an elbow that is square. Each gives way to those before it, to the root and to the further frames. */
       readonly bends?: readonly IAutoMovieMotionBend[];
 
@@ -681,12 +688,16 @@ export namespace AutoMovieMotionPassage {
             index: number,
           ): StatementDraft => measured(`balance${index}`, spanned(`balance${index}`, span), { type: "support", bodies }, { least: 0 })),
           ...beats.flatMap((
-            { name, sets, turns, joints, root, named, free, bends = [] }: ICourse.IBeat,
+            { name, sets, turns, joints, root, named, free, ends = [], bends = [] }: ICourse.IBeat,
             index: number,
           ): readonly StatementDraft[] => [
             ...(turns === null ? [] : [turned(`turns${index}`, at(turns.from), at(name), turns)]),
             ...based(during(boundaries[index]!, at(name)), at(name), joints, `At${index}`),
             ...posed(at(name), { root, named, free }, `At${index}`, sets === null ? undefined : at(sets), true),
+            ...ends.map((
+              target: AutoMovieMotionReach.ITarget,
+              order: number,
+            ): StatementDraft => wished(`end${order}At${index}`, at(name), target)),
             ...bends.map((
               bend: IAutoMovieMotionBend,
               order: number,
@@ -704,8 +715,8 @@ export namespace AutoMovieMotionPassage {
 
     /**
      * What it turns on. Both sites face each other. A stated `hold` leaves the turn about the
-     * common normal open whatever it says of it. Without one, what both sites state counts, and
-     * they must leave it open.
+     * common normal open unless it states `turnY`. One that is held there works against `faces`.
+     * Without a `hold`, what both sites state counts, and they must leave it open.
      */
     readonly pivots: readonly IAutoMovieMotionJoin[];
 
@@ -732,7 +743,7 @@ export namespace AutoMovieMotionPassage {
           { a, b, ...join }: IAutoMovieMotionJoin,
           index: number,
         ): StatementDraft =>
-          joined(`pivot${index}`, during(at("begin"), at("end")), a, facing(b), join.hold === undefined ? join : { ...join, hold: { ...join.hold, turnY: { type: "open" } } })),
+          joined(`pivot${index}`, during(at("begin"), at("end")), a, facing(b), join.hold === undefined ? join : { ...join, hold: { turnY: { type: "open" }, ...join.hold } })),
         ...balancing(balanced, during(at("begin"), at("end"))),
         { ...settled("faces", at("arrival"), faces), approach: { from: at("begin"), ...approach } },
       ],

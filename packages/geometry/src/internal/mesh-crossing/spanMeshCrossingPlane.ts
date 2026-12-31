@@ -1,5 +1,9 @@
+import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
 import type { ISpatialQueryPlane } from "../mesh-query-hierarchy/ISpatialQueryPlane";
 import type { IMeshCrossingTriangle } from "./IMeshCrossingTriangle";
+
+/** A smaller sum of squares can lose digits of its terms to underflow. */
+const LEAST_SQUARE: number = MINIMUM_NORMAL_BINARY64 / Number.EPSILON;
 
 /**
  * Span the plane that every triangle crossing this one reaches.
@@ -11,7 +15,8 @@ import type { IMeshCrossingTriangle } from "./IMeshCrossingTriangle";
  *
  * @param rounding Largest error of one coordinate in metres, from
  *   `placedCoordinateRounding`.
- * @returns The plane, or undefined for a triangle without a normal.
+ * @returns The plane, or undefined where binary64 squares cannot give the
+ *   normal its unit length. The caller then prunes by boxes alone.
  */
 export function spanMeshCrossingPlane(
   triangle: IMeshCrossingTriangle,
@@ -29,15 +34,19 @@ export function spanMeshCrossingPlane(
   const nx: number = uy * vz - uz * vy;
   const ny: number = uz * vx - ux * vz;
   const nz: number = ux * vy - uy * vx;
-  const length: number = Math.sqrt(nx * nx + ny * ny + nz * nz);
-  if (length === 0) return undefined;
-  const square: number = Math.max(
-    ux * ux + uy * uy + uz * uz,
-    vx * vx + vy * vy + vz * vz,
-  );
-  return {
-    normal: [nx / length, ny / length, nz / length],
-    point: a,
-    slack: 4 * rounding * (1 + square / length),
-  };
+  const squared: number = nx * nx + ny * ny + nz * nz;
+  // The upper comparison also refuses products that overflowed.
+  if (squared >= LEAST_SQUARE && squared < Infinity) {
+    const length: number = Math.sqrt(squared);
+    const square: number = Math.max(
+      ux * ux + uy * uy + uz * uz,
+      vx * vx + vy * vy + vz * vz,
+    );
+    return {
+      normal: [nx / length, ny / length, nz / length],
+      point: a,
+      slack: 4 * rounding * (1 + square / length),
+    };
+  }
+  return undefined;
 }

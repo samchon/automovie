@@ -10,19 +10,19 @@ import { readModelAndPart } from "../../../internal/test/archetypes/readModelAnd
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeCoasterCar as Car } from "./AutoMovieArchetypeCoasterCar";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCoasterCar } from "./AutoMovieArchetypeCoasterCar";
 
 test("a coaster car keeps its seat, boarding step and wheels at the stated sizes", () => {
   const colors = { shell: "#153040", steel: "#7799cc", upholstery: "#773322", wheels: "#ccbbaa" };
-  const sizes: Car.ICar = {
+  const sizes: AutoMovieArchetypeCoasterCar.ICar = {
     width: 1.4, length: 2, floorHeight: 0.42, seatWidth: 0.64, seatDepth: 0.5,
     seatHeight: 0.4, backHeight: 0.52, seatAside: 0.08, panelHeight: 0.32,
     boardingDepth: 0.9, wheelDiameter: 0.24, wheelWidth: 0.06, lapHeight: 0.22,
     restraint: true, mass: 180, colors,
     build: { wheelbase: 0.7, seatBehind: 0.25, threshold: 0.24, boardingAhead: 0.15 },
   };
-  readModelAndPart(Car.create(undefined, "ride", sizes), Car.part(sizes), ({ model, site, source }) => {
+  readModelAndPart(AutoMovieArchetypeCoasterCar.create(undefined, "ride", sizes), AutoMovieArchetypeCoasterCar.part(sizes), ({ model, site, source }) => {
     assertNear(model.properties!.mass, 180, source);
     assertTriple(site("running"), [0, 0, 0], source);
     assertTriple(site("seat"), [-0.08, 0.82, 0], source);
@@ -67,7 +67,7 @@ test("a coaster car keeps its seat, boarding step and wheels at the stated sizes
 
 test("a coaster car without a restraint ignores lap height and has no restraint grip", () => {
   const sizes = { restraint: false, lapHeight: -1, mass: 180 };
-  readModelAndPart(Car.create(undefined, "open", sizes), Car.part(sizes), ({ model, site, source }) => {
+  readModelAndPart(AutoMovieArchetypeCoasterCar.create(undefined, "open", sizes), AutoMovieArchetypeCoasterCar.part(sizes), ({ model, site, source }) => {
     assert.equal(model.affordances.some(({ id }) => id === "restraintBar"), false, source);
     assertTriple(site("seat"), [-0.04, 0.81, 0.025], source);
     assertNear(model.properties!.mass, 180, source);
@@ -82,7 +82,7 @@ for (const [size, inside, outside, reason] of [
 ] as const)
   test(`a coaster car admits only a fitting ${size} in either declaration`, () => {
     const fits = { [size]: inside, mass: 180 };
-    readModelAndPart(Car.create(undefined, "inside", fits), Car.part(fits), ({ site, source }) => {
+    readModelAndPart(AutoMovieArchetypeCoasterCar.create(undefined, "inside", fits), AutoMovieArchetypeCoasterCar.part(fits), ({ site, source }) => {
       assertTriple(site("boarding"), [0.48, 0.38, 0.16], source);
       assertTriple(site("seat"), [
         size === "seatAside" ? -inside : -0.04,
@@ -91,15 +91,15 @@ for (const [size, inside, outside, reason] of [
       ], source);
     });
     const over = { [size]: outside, mass: 180 };
-    assert.throws(() => prepareArchetype(Car.create(undefined, "outside", over)), reason);
-    refusePart(Car.part(over), reason);
+    assert.throws(() => prepareArchetype(AutoMovieArchetypeCoasterCar.create(undefined, "outside", over)), reason);
+    refusePart(AutoMovieArchetypeCoasterCar.part(over), reason);
   });
 
 test("a wider lap mounting moves both steel arms and leaves the seat in place", () => {
   const colors = { shell: "#337733", steel: "#bb9900", upholstery: "#113355", wheels: "#663300" };
-  const car = (beside: number) => Car.part({
+  const car = (beside: number) => AutoMovieArchetypeCoasterCar.part({
     restraint: true, colors, seatWidth: 0.6, seatAside: 0,
-    build: { lap: { ...Car.CAR_BUILD.lap, beside } },
+    build: { lap: { ...AutoMovieArchetypeCoasterCar.CAR_BUILD.lap, beside } },
   });
   const cars = { narrow: car(0.03), wide: car(0.08) };
   readObjects(cars, ({ compiler, site }) => {
@@ -109,7 +109,7 @@ test("a wider lap mounting moves both steel arms and leaves the seat in place", 
       // A single wheel can occupy several convex cells. Count the authored occurrences
       // and require every cell of each occurrence to have its finish.
       const { occurrences, controls } = requireArchetypeFixture(
-        AutoMovieGeometryModel.assemblePart({ id, root: A.use(cars[id]) }),
+        AutoMovieGeometryModel.assemblePart({ id, root: AutoMovieArchetypePart.use(cars[id]) }),
       );
       const pieces = new Map(model.parts.map((part) => [part.id, part]));
       const bodies = occurrences.filter(({ partIds }) => partIds.length > 0).map(({ partIds }) =>
@@ -165,7 +165,7 @@ test("a wider lap mounting moves both steel arms and leaves the seat in place", 
 });
 
 test("the stated overhead wheel clearance is required below the floor", () => {
-  const car = (above: number) => Car.part({
+  const car = (above: number) => AutoMovieArchetypeCoasterCar.part({
     floorHeight: 0.375, wheelDiameter: 0.25,
     build: { floor: 0.1, wheelRoom: { above, beside: 0.01 } },
   });

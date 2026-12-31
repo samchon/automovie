@@ -47,6 +47,11 @@ export function report<Value, Kind extends string, Fallback>(
   const origin: ICursor = site.sourcePath?.length
     ? advance(forest, selected, [], selection, undefined, site.sourcePath)
     : selected;
+  // Ordinals only affect publication. Keep the public path and cached finding unchanged.
+  let ordered: Map<IAutoMovieCompilerFinding, IAutoMovieCompilerFinding> | undefined;
+  function compare(a: IAutoMovieCompilerFinding, b: IAutoMovieCompilerFinding): number {
+    return orderFindings(ordered?.get(a) ?? a, ordered?.get(b) ?? b);
+  }
   function locate<K extends string>(
     input: IAutoMovieCompilerRegistry.IRelative<K>, parent: ICursor,
   ): IAutoMovieCompilerFinding<K> {
@@ -55,7 +60,7 @@ export function report<Value, Kind extends string, Fallback>(
     for (const hop of via ?? [])
       cursor = advance(forest, cursor, hop.segments, selection, hop.iteration, hop.sourcePath);
     const at: ICursor = advance(forest, cursor, input.segments, selection);
-    return {
+    const result: IAutoMovieCompilerFinding<K> = {
       ...relative,
       path: renderPath(at.segments),
       segments: at.segments,
@@ -64,14 +69,19 @@ export function report<Value, Kind extends string, Fallback>(
       value: input.value === null && input.segments.length && at.data !== undefined
         ? at.data
         : input.value,
-      ...(causes && { causes: causes.map((cause) => locate(cause, cursor)).sort(orderFindings) }),
+      ...(causes && { causes: causes.map((cause) => locate(cause, cursor)).sort(compare) }),
     };
+    if (at.ordinal !== undefined)
+      (ordered ??= new Map()).set(result, {
+        ...result, segments: [...at.segments.slice(0, -1), at.ordinal],
+      });
+    return result;
   }
   function publish(
     items: readonly IAutoMovieCompilerRegistry.IRelative<Kind>[],
   ): IAutoMovieCompilerFinding<Kind>[] {
     return structuredClone(
-      items.map((item) => locate(item, origin)).sort(orderFindings),
+      items.map((item) => locate(item, origin)).sort(compare),
     );
   }
   const warnings: readonly IAutoMovieCompilerFinding<Kind>[] | undefined = result.warnings &&

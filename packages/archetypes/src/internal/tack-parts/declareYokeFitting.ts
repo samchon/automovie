@@ -5,7 +5,7 @@ import { pointAgainst } from "../animal-parts/pointAgainst";
 import { tintedFitting } from "../animal-parts/tintedFitting";
 import { turnAgainst } from "../animal-parts/turnAgainst";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { roundRod } from "../part-templates/roundRod";
@@ -27,17 +27,17 @@ export function declareYokeFitting(
 ): IQuadrupedFitting {
   const colors = { ...QUADRUPED_EQUIPMENT_COLORS, ...stated };
   /** From the neck's axis out to the beam's, over the crest. */
-  const over: Measure = M.plus(neck.radius, M.plus(clearance, radius));
+  const over: Measure = MEASURE.plus(neck.radius, MEASURE.plus(clearance, radius));
   const place = (point: IStandingBodies.Point): IStandingBodies.Point => {
     const [x, y, z] = pointAgainst(neck.lean, point);
-    return [x, M.plus(neckAt, y), M.less(z, over)];
+    return [x, MEASURE.plus(neckAt, y), MEASURE.less(z, over)];
   };
   const hitch = declareOpenHook(
     "hitch",
     hook,
     [0, 0, 0],
     // The hook's rear upright stands a bar's radius ahead of the beam.
-    [0, 0, M.plus(radius, M.times(0.5, hook.opening), M.times(2, hook.radius))],
+    [0, 0, MEASURE.plus(radius, MEASURE.times(0.5, hook.opening), MEASURE.times(2, hook.radius))],
     place,
   );
   const wood = {
@@ -50,18 +50,18 @@ export function declareYokeFitting(
         solids: {
           yokeBeam: {
             shape: roundRod(width, radius),
-            at: [M.times(-0.5, width), neckAt, M.times(-1, over)],
+            at: [MEASURE.times(-0.5, width), neckAt, MEASURE.times(-1, over)],
             turn: PART_FRAMES.Y_TO_POS_X,
             ...wood,
           },
           yokeBearing: {
             shape: {
               type: "box",
-              width: M.times(2, radius),
-              height: M.times(2, radius),
-              depth: M.plus(clearance, radius),
+              width: MEASURE.times(2, radius),
+              height: MEASURE.times(2, radius),
+              depth: MEASURE.plus(clearance, radius),
             },
-            at: [0, neckAt, M.times(-1, M.plus(neck.radius, M.times(0.5, M.plus(clearance, radius))))],
+            at: [0, neckAt, MEASURE.times(-1, MEASURE.plus(neck.radius, MEASURE.times(0.5, MEASURE.plus(clearance, radius))))],
             ...wood,
           },
           ...hitch.solids,

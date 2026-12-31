@@ -57,6 +57,20 @@ describe("prepareHumanoidSurfaceRayExit", () => {
     };
     assert.equal(prepareHumanoidSurfaceRayExit(FRAME, box)({ x: 1, y: 0, z: 5 }, { x: 1, y: 0, z: 0 }), -Infinity);
   });
+
+  test("an oblique exit and a parallel side use the unexpanded box", () => {
+    const box: IAutoMoviePhysicalShape = {
+      kind: "box", id: "placed", material: "skin", transform: LIFTED,
+      halfExtents: { x: 1, y: 2, z: 3 },
+    };
+    const exit = prepareHumanoidSurfaceRayExit(FRAME, box);
+    near(exit(CENTRE, { x: 2 / 3, y: 2 / 3, z: 1 / 3 }), 1.5);
+    // An arbitrarily small outward component would put an exact exit
+    // on the starting side. The admitted line follows the parallel slab.
+    assert.equal(exit({ x: 2, y: 1, z: 0 }, { x: 5e-13, y: 0, z: 1 }), 3);
+    assert.equal(exit({ x: 2 + 5e-10, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }), 3);
+    assert.equal(exit({ x: 2 + 2e-9, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }), -Infinity);
+  });
 });
 
 for (const count of [16, 32])

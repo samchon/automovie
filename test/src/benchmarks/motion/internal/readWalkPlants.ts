@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryVector3 as Vector,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrameFixed,
@@ -128,13 +128,13 @@ function siteOf(motion: IAutoMovieStagedMotion, ref: IAutoMovieResolvedFrameFixe
     const position = { x: frames[p]!, y: frames[p + 1]!, z: frames[p + 2]! };
     const rotation = { x: frames[p + 3]!, y: frames[p + 4]!, z: frames[p + 5]!, w: frames[p + 6]! };
     const linear = { x: velocities[v]!, y: velocities[v + 1]!, z: velocities[v + 2]! };
-    const angular = Vector.scale({
+    const angular = AutoMovieGeometryVector3.scale({
       x: velocities[v + 3]!, y: velocities[v + 4]!, z: velocities[v + 5]!,
     }, Math.PI / 180);
     return {
-      frame: Rigid.prepareCompose({ position, rotation })(frame),
+      frame: AutoMovieGeometryRigidTransform.prepareCompose({ position, rotation })(frame),
       velocity: (point: IAutoMovieVector3) =>
-        Vector.add(linear, Vector.cross(angular, Vector.subtract(point, position))),
+        AutoMovieGeometryVector3.add(linear, AutoMovieGeometryVector3.cross(angular, AutoMovieGeometryVector3.subtract(point, position))),
     };
   } };
 }

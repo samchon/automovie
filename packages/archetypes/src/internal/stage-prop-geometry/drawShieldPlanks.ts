@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDrawing,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -45,12 +45,12 @@ export function drawShieldPlanks(
     start: { corner: true },
     end: { corner: true },
   });
-  const plank = (index: number) => Sketch.loft<Dimension>(
+  const plank = (index: number) => AutoMovieArchetypeSketch.loft<Dimension>(
     SECTIONS.map(([level, bevel]) => {
       const inner = angle(sum<Dimension>(JOINTS[index]!, bevel));
       const next = JOINTS[index + 1];
       const outer = next === undefined ? undefined : angle(difference<Dimension>(next, bevel));
-      return Sketch.section<Dimension>(scaled(level, thickness), outer === undefined
+      return AutoMovieArchetypeSketch.section<Dimension>(scaled(level, thickness), outer === undefined
         ? [arc(rim, scaled(-1, inner), inner, 16)]
         : [
             arc(rim, outer, inner, 6),
@@ -60,8 +60,8 @@ export function drawShieldPlanks(
   );
   // The hand opening divides the central plank into two equal pieces.
   const start = angle(0);
-  const centre = Sketch.loft<Dimension>([-0.5, 0.5].map((level) =>
-    Sketch.section<Dimension>(scaled(level, thickness), [
+  const centre = AutoMovieArchetypeSketch.loft<Dimension>([-0.5, 0.5].map((level) =>
+    AutoMovieArchetypeSketch.section<Dimension>(scaled(level, thickness), [
       arc(rim, start, difference(180, start), 8),
       arc(hole, 180, 0, 16),
     ]),
@@ -69,7 +69,7 @@ export function drawShieldPlanks(
   const halfBoard = [centre, ...JOINTS.map((_, index) => plank(index))];
   return [{
     part: "board",
-    form: Sketch.group<Dimension>(halfBoard.flatMap((form) => [
+    form: AutoMovieArchetypeSketch.group<Dimension>(halfBoard.flatMap((form) => [
       { form },
       { form, turn: { y: 180 } },
     ])),

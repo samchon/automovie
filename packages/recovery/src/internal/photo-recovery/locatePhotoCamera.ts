@@ -13,7 +13,7 @@ import type {
   IAutoMovieRecoveryResectionDesign,
 } from "../contracts";
 
-import type { AutoMovieRecoveryPhotoCalibration as Calibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
+import type { AutoMovieRecoveryPhotoCalibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
 import { transformRecoveryMapPoint } from "../camera-calibration/transformRecoveryMapPoint";
 import { createRecoveryPixelRay } from "../camera-pose-estimation/createRecoveryPixelRay";
 import { solveRecoveryPointPose } from "../camera-pose-estimation/solveRecoveryPointPose";
@@ -47,8 +47,8 @@ import { startRecoveryPhotoTranslation } from "./startRecoveryPhotoTranslation";
  * no camera meets it, so the closest comes back.
  */
 export function locatePhotoCamera(
-  input: Calibration.ILocation,
-): IAutoMovieResult<Calibration.ISeed, IAutoMovieRecoveryError, Calibration.ISeed | null> {
+  input: AutoMovieRecoveryPhotoCalibration.ILocation,
+): IAutoMovieResult<AutoMovieRecoveryPhotoCalibration.ISeed, IAutoMovieRecoveryError, AutoMovieRecoveryPhotoCalibration.ISeed | null> {
   const errors: IAutoMovieRecoveryError[] = [];
   const { view, anchors, minimumRatio, tolerancePx } = settleRecoverySettings(
     input,
@@ -57,7 +57,7 @@ export function locatePhotoCamera(
     errors,
     { tolerancePx: { least: 0, assumed: 1 } },
   );
-  const budget: Calibration.ILocation["budget"] = settleRecoverySettings(
+  const budget: AutoMovieRecoveryPhotoCalibration.ILocation["budget"] = settleRecoverySettings(
     input.budget,
     "$input.budget",
     ["maxSingularSweeps", "maxRefinementIterations"],
@@ -65,7 +65,7 @@ export function locatePhotoCamera(
   );
   let rotation: readonly number[] | null = input.rotation ?? null;
   let looseness: number | null = input.rotationUncertaintyRadians ?? null;
-  const validation: readonly Calibration.IAnchor[] = input.validation ?? [];
+  const validation: readonly AutoMovieRecoveryPhotoCalibration.IAnchor[] = input.validation ?? [];
   const maxIterations: number = budget.maxRefinementIterations ?? Infinity;
   function tell(path: string, reason: string): void {
     errors.push(recoveryFinding(path, "refused", reason));
@@ -124,7 +124,7 @@ export function locatePhotoCamera(
     ? view.camera.uncertaintyPx
     : null;
   const stated: number[] = anchors.flatMap(
-    ({ uncertaintyPx }: Calibration.IAnchor): number[] =>
+    ({ uncertaintyPx }: AutoMovieRecoveryPhotoCalibration.IAnchor): number[] =>
       uncertaintyPx !== undefined && uncertaintyPx > 0 ? [uncertaintyPx] : [],
   );
   // An anchor of unknown uncertainty counts no more than the least certain one.
@@ -145,7 +145,7 @@ export function locatePhotoCamera(
         tell(`$input.anchors[${i}].uncertaintyPx`,
           "State the pixel uncertainty of every anchor or of the view, so that the evidence can be weighed.");
   const weights: number[] = anchors.map(
-    ({ uncertaintyPx }: Calibration.IAnchor): number =>
+    ({ uncertaintyPx }: AutoMovieRecoveryPhotoCalibration.IAnchor): number =>
       !weighed
         ? 1
         : 1 / (uncertaintyPx !== undefined && uncertaintyPx > 0 ? uncertaintyPx : usual),
@@ -159,19 +159,19 @@ export function locatePhotoCamera(
   const count: number = anchors.length;
   const centre: AutoMovieVector3Tuple = [0, 1, 2].map((k: number): number =>
     anchors.reduce(
-      (sum: number, { site }: Calibration.IAnchor): number => sum + site[k]! / count,
+      (sum: number, { site }: AutoMovieRecoveryPhotoCalibration.IAnchor): number => sum + site[k]! / count,
       0,
     ),
   ) as AutoMovieVector3Tuple;
   const unit: number = Math.max(
-    ...anchors.map(({ site }: Calibration.IAnchor): number =>
+    ...anchors.map(({ site }: AutoMovieRecoveryPhotoCalibration.IAnchor): number =>
       Math.max(...site.map((value: number, k: number): number => Math.abs(value - centre[k]!)))),
   );
   // Detects overflow of this code's own arithmetic.
   if (unit === Infinity)
     return refuse("$input.anchors", "Unrepresentable distance between the anchor sites.");
   if (unit === 0) return refuse("$input.anchors", "The anchor sites coincide.");
-  function normalize({ site }: Calibration.IAnchor): AutoMovieVector3Tuple {
+  function normalize({ site }: AutoMovieRecoveryPhotoCalibration.IAnchor): AutoMovieVector3Tuple {
     return site.map(
       (value: number, k: number): number => (value - centre[k]!) / unit,
     ) as AutoMovieVector3Tuple;
@@ -188,7 +188,7 @@ export function locatePhotoCamera(
   const problem: IRecoveryPhotoPoseProblem = {
     points,
     pixels: anchors.map(
-      ({ pixel }: Calibration.IAnchor): Calibration.IAnchor["pixel"] => pixel,
+      ({ pixel }: AutoMovieRecoveryPhotoCalibration.IAnchor): AutoMovieRecoveryPhotoCalibration.IAnchor["pixel"] => pixel,
     ),
     weights,
     intrinsic: chart.matrix,
@@ -202,7 +202,7 @@ export function locatePhotoCamera(
   const found: ICandidate[] = [];
   try {
     const rays: AutoMovieVector3Tuple[] = anchors.map(
-      ({ pixel }: Calibration.IAnchor): AutoMovieVector3Tuple =>
+      ({ pixel }: AutoMovieRecoveryPhotoCalibration.IAnchor): AutoMovieVector3Tuple =>
         createRecoveryPixelRay(chart.inverse, [pixel[0], pixel[1]]),
     );
     // The kernel treats directions at eight roundings of its size as null.
@@ -268,7 +268,7 @@ export function locatePhotoCamera(
   function miss(
     pose: IAutoMovieRecoveryMapPose,
     point: AutoMovieVector3Tuple,
-    { pixel }: Calibration.IAnchor,
+    { pixel }: AutoMovieRecoveryPhotoCalibration.IAnchor,
   ): number {
     const at: AutoMovieVector3Tuple = transformRecoveryMapPoint(
       pose,
@@ -326,7 +326,7 @@ export function locatePhotoCamera(
     return refuse("$input.anchors", "Unrepresentable camera translation.");
   const [pose, ...others] = poses as [IAutoMovieRecoveryMapPose, ...IAutoMovieRecoveryMapPose[]];
   const missed: number = Math.max(...best.checksPx);
-  const value: Calibration.ISeed = {
+  const value: AutoMovieRecoveryPhotoCalibration.ISeed = {
     pose,
     alternatives: others,
     rotationSource: rotation === null ? "estimated" : looseness === null ? "supplied" : "adjusted",
@@ -341,7 +341,7 @@ export function locatePhotoCamera(
     anchors: best.fit.errorsPx.map((
       errorPx: number,
       i: number,
-    ): Calibration.ISeed["anchors"][number] => ({
+    ): AutoMovieRecoveryPhotoCalibration.ISeed["anchors"][number] => ({
       errorPx,
       heldOutErrorPx: best.fit.heldOutErrorsPx[i]!,
     })),

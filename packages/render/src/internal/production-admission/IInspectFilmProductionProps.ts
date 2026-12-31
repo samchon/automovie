@@ -7,6 +7,7 @@ import type { Object3D } from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { IFilmProductionCollisionCache } from "./IFilmProductionCollisionCache";
 import type { IReadDiagnostics } from "./IReadDiagnostics";
 
@@ -57,6 +58,9 @@ export interface IInspectFilmProductionProps {
     localSeconds?: number,
     offset?: number,
   ) => readonly IAutoMovieSceneCollision.IAllowance[];
+
+  /** How far a drawn surface strays between two placed seconds. Absent, nothing is known of any. */
+  straying?: AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps["straying"];
 
   /**
    * Deterministic comparison-unit budget for interactive viewer samples.

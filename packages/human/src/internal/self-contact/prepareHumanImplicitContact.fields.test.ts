@@ -1,8 +1,9 @@
-import type { IAutoMovieImplicitRegion } from "@automovie/interface";
+import type { IAutoMovieImplicitRegion, IAutoMovieMesh } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
+import { appendHumanContactFold } from "../test/skin-rig/appendHumanContactFold";
 import { createHumanHingeRig } from "../test/skin-rig/createHumanHingeRig";
 import { HUMAN_CONTACT_WORK } from "./HUMAN_CONTACT_WORK";
 import type { IHumanContactFieldTask } from "./IHumanContactFieldTask";
@@ -23,6 +24,24 @@ function distance(field: IAutoMovieImplicitRegion, x: number, y: number, z: numb
   }
   return d;
 }
+
+test("the fold closes both fields a twentieth of a segment from the hinge", () => {
+  const mesh: IAutoMovieMesh = {
+    positions: [], indices: [], normals: null, uvs: null,
+    skin: { joints: [], method: "dual-quaternion", boneIndices: [], weights: [] },
+  };
+  const hinge = appendHumanContactFold(mesh, []).at.y;
+  assert.equal(mesh.contact?.regions.length, 2);
+  // Each segment is one metre. The last ring before either cap is
+  // 1/8 m from the hinge, so the closest centres must be on the caps.
+  for (const [side, field] of mesh.contact!.regions.entries()) {
+    const direction = side === 0 ? -1 : 1;
+    let nearest = Infinity;
+    for (let i = 1; i < field.centres.length; i += 3)
+      nearest = Math.min(nearest, direction * (field.centres[i]! - hinge));
+    assert.ok(Math.abs(nearest - 1 / 20) <= HUMAN_SKIN_ACCURACY, `side ${side} at ${nearest} m`);
+  }
+});
 
 test.each([16, 32, 128])("reuses a mirrored contact field on round tips with %i meridians", (slices): void => {
   const centre: number = 0.02;
@@ -73,7 +92,7 @@ test.each([16, 32, 128])("reuses a mirrored contact field on round tips with %i 
     joints.map((link) => ({ link, parent: "chest", at: { x: 0, y: 0, z: 0 } })));
   let fits: number = 0;
   let centres: number = 0;
-  function prepare(reuse: boolean, dense: boolean) {
+  function prepare(reuse: boolean, dense: boolean, supplied = false) {
     fits = centres = 0;
     const { contact, targets } = prepareHumanImplicitContact({
       mesh: { positions, normals, indices, uvs: null, skin: { method: "linear", joints, weights, boneIndices } },
@@ -87,6 +106,7 @@ test.each([16, 32, 128])("reuses a mirrored contact field on round tips with %i 
           const field = run(dense ? { ...task, samples: 150 } : task);
           assert.ok(field);
           centres += field.alphas.length;
+          if (supplied) delete field.fit;
           return field;
         });
       },
@@ -108,6 +128,15 @@ test.each([16, 32, 128])("reuses a mirrored contact field on round tips with %i 
   // at most with the square root of the sample count and caps at 64.
   assert.ok(centres >= 24 && centres <= Math.min(64, 2 * Math.ceil(Math.sqrt(half))), `${centres} centres`);
   assert.deepEqual(paired.vertexRegions, reference.vertexRegions);
+  assert.equal(paired.regions[1]!.fit?.segment, null);
+  assert.deepEqual(paired.regions[1]!.fit, separate.regions[1]!.fit);
+  assert.notEqual(paired.regions[1]!.fit!.joined, paired.regions[0]!.fit!.joined);
+  if (slices === 16) {
+    const supplied = prepare(true, false, true);
+    assert.equal(fits, 1);
+    for (const field of supplied.regions) assert.ok(!Object.hasOwn(field, "fit"));
+    assert.deepEqual(supplied.regions[1]!.centres, paired.regions[1]!.centres);
+  }
   for (const [v, region] of paired.vertexRegions.entries()) {
     const x: number = positions[3 * v]!;
     const y: number = positions[3 * v + 1]!;

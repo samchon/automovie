@@ -168,7 +168,7 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
     const stagger = AutoMovieMotionReaction.stagger({
       id: "staggers", from: STAGE_START, until: { type: "instant", id: "cut" }, body: "a",
       notices: 0.2, way: { x: 0, z: -1 }, tips: 0.25, swings: 0.2, settles: 0.4, tipShare: 0.35, lift: 0.06,
-      steps: [{ side: "right", goes: 0.35 }, { side: "left", goes: 0.45 }],
+      steps: [{ side: "right", goes: 0.35, until: null }, { side: "left", goes: 0.45, until: null }], opening: { left: "caught0", right: "tipped" },
     });
     const played = playInterrupted(stagger, [placeAthlete("a", "f-average", "floor")], "a", "rightSole", 0.55,
       ["touch0", "touch1"]);
@@ -183,7 +183,7 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
       bodies: [body],
       statements: [AutoMovieMotionReaction.stagger({
         id: "staggers", from: STAGE_START, body: "a", notices: 0.2, way: { x: 0, z: -1 },
-        steps: [{ side: "right", goes: 0.35 }, { side: "left", goes: 0.45 }],
+        steps: [{ side: "right", goes: 0.35, until: null }, { side: "left", goes: 0.45, until: null }], opening: { left: "caught0", right: "tipped" },
         tips: 0.25, swings: 0.2, settles: 0.4, tipShare: 0.35, lift: 0.06,
       })],
     }, reactionDetails);

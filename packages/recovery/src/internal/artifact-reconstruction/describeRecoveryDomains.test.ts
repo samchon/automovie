@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieRecoveryDomainLedger } from "../contracts";
 
-import { recoveryPrismOracle as prism } from "../test/recovery/recoveryPrismOracle";
+import { recoveryPrismOracle } from "../test/recovery/recoveryPrismOracle";
 import { describeRecoveryDomains } from "./describeRecoveryDomains";
 import { reconstructRecovery } from "./reconstructRecovery";
 
@@ -12,7 +12,7 @@ describe("describeRecoveryDomains", (): void => {
     rows.reduce((sum: number, row): number => sum + row.triangleCount, 0);
 
   test("attributes every lofted range to its declared closed group", (): void => {
-    const input: prism.Input = prism.makeInput(false);
+    const input: recoveryPrismOracle.Input = recoveryPrismOracle.makeInput(false);
     const result = reconstructRecovery(input);
     const ledger: IAutoMovieRecoveryDomainLedger = describeRecoveryDomains(input, result);
     assert.deepEqual(ledger.members.map((member: Member): string => member.id), ["closed-group:0:0"]);
@@ -26,7 +26,7 @@ describe("describeRecoveryDomains", (): void => {
   });
 
   test("records a declared unsupported group as refused with its reason", (): void => {
-    const input: prism.Input = prism.makeInput(true);
+    const input: recoveryPrismOracle.Input = recoveryPrismOracle.makeInput(true);
     const ledger: IAutoMovieRecoveryDomainLedger = describeRecoveryDomains(input, reconstructRecovery(input));
     const omitted: Member | undefined = ledger.members.find((member: Member): boolean => member.id === "closed-group:0:1");
     assert.ok(omitted !== undefined);
@@ -36,7 +36,7 @@ describe("describeRecoveryDomains", (): void => {
   });
 
   test("leaves unclaimed saved loops and undeclared ranges explicit", (): void => {
-    const input: prism.Input = prism.makeInput(false);
+    const input: recoveryPrismOracle.Input = recoveryPrismOracle.makeInput(false);
     const result = reconstructRecovery(input);
     const intervals = (input.loft.intervals ?? []).map((interval) => ({ ...interval, groups: [] }));
     const ledger: IAutoMovieRecoveryDomainLedger = describeRecoveryDomains({ ...input, loft: { ...input.loft, intervals } }, result);

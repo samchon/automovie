@@ -39,6 +39,7 @@ function lift(
     rest: { stop: "roof", doors: "open" },
     gap: 0.05,
     landingDepth: 1.5,
+    unlocking: 0.35,
     build: { wall: 0.05, slab: 0.05, pit: 0.05, overhead: 0.05 },
     ...input,
   });
@@ -87,12 +88,12 @@ describe("a lift of the stock elevator", (): void => {
     );
     assert.deepEqual(fill.model.draw, car.model.draw);
     assert.deepEqual(call.model.draw, car.model.draw);
-    // A model is declared once and named from then on.
-    for (const { doors } of others)
-      assert.ok(
-        doors?.fill.type === "model" && !("part" in doors.fill.model) &&
-        doors.fill.model.type === "reference" && doors.fill.model.id === fill.model.id,
-      );
+    // Every later stop declares the same doors and the same call plate. The compiler joins equal definitions.
+    assert.deepEqual(others.map(({ id }) => id), ["roof", "deck"]);
+    for (const { id, doors, fittings } of others) {
+      assert.deepEqual(doors?.fill, fill, id);
+      assert.deepEqual(fittings, stop?.fittings, id);
+    }
     const dimensions = requireFixture(environmentCompiler.model.product(car.model, { type: "dimensions" }));
     const place = compile(content);
     for (const { id, frame } of mechanism(place).stops) {

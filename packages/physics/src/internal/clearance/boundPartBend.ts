@@ -17,9 +17,8 @@ import { upperSum } from "./upperSum";
  * {@link turnsInItself} by the first turn, it is taken as one that does not turn there, so
  * only its centre has a lever.
  *
- * Returns `-1` when any input bound is negative or NaN, and `Infinity` when any
- * contributing rate or move bound is infinite (e.g. across a rate discontinuity),
- * never collapsing `Infinity * 0` to `NaN`.
+ * Returns `-1` when any input bound is negative, and `Infinity` when any contributing rate
+ * or move bound is infinite (e.g. across a rate discontinuity), even where its lever is 0.
  *
  * @param moves The ways of all links over the span, as for {@link boundPartTravel}.
  * @param rates Four numbers for each link: greatest speed and acceleration of its
@@ -65,19 +64,16 @@ export function boundPartBend(
     const turnSpeed: number = rates[4 * link + 2]!;
     const turnBend: number = rates[4 * link + 3]!;
     if (
-      !(
-        slide >= 0 &&
-        turn >= 0 &&
-        offset >= 0 &&
-        slideSpeed >= 0 &&
-        slideBend >= 0 &&
-        turnSpeed >= 0 &&
-        turnBend >= 0
-      )
+      slide < 0 ||
+      turn < 0 ||
+      offset < 0 ||
+      slideSpeed < 0 ||
+      slideBend < 0 ||
+      turnSpeed < 0 ||
+      turnBend < 0
     )
       return -1;
-    // Across a rate discontinuity callers supply infinite bend rates; fail closed immediately
-    // rather than multiplying `Infinity * 0` into `NaN`.
+    // Callers supply infinite rates across a rate discontinuity, and no lever of 0 may hide one.
     if (
       slideBend === Infinity ||
       turnBend === Infinity ||
@@ -152,5 +148,5 @@ export function boundPartBend(
     speed = upperSum(speed, slideSpeed);
     bend = upperSum(bend, slideBend);
   }
-  return bend >= 0 ? bend : -1;
+  return bend;
 }

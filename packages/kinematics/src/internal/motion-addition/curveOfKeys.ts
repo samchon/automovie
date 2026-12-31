@@ -31,7 +31,7 @@ export function curveOfKeys(
   const byTime = new Map<number, ITimedKey>();
   for (let i: number = 0; i < keys.length; ++i) {
     const key: ITimedKey = keys[i]!;
-    if (Number.isFinite(key.second)) byTime.set(key.second, key);
+    if (key.second < Infinity) byTime.set(key.second, key);
   }
   const count: number = byTime.size;
   if (count === 0) return null;

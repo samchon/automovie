@@ -1,28 +1,28 @@
 import type {
   IAutoMovieMesh,
-  IAutoMovieSolidCombination as Solid,
+  IAutoMovieSolidCombination,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieGeometryLoftAssembly as Loft } from "../../geometry/solid/AutoMovieGeometryLoftAssembly";
-import { AutoMovieGeometrySolid as SolidReader } from "../../geometry/solid/AutoMovieGeometrySolid";
+import { AutoMovieGeometryLoftAssembly } from "../../geometry/solid/AutoMovieGeometryLoftAssembly";
+import { AutoMovieGeometrySolid } from "../../geometry/solid/AutoMovieGeometrySolid";
 import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import { transformMesh } from "../mesh-building/transformMesh";
 import { prepareMeshSelfContact } from "../mesh-crossing/prepareMeshSelfContact";
 import { prepareSolidCombination } from "./prepareSolidCombination";
 
-type Operation = Exclude<Solid.Term["type"], "operand">;
+type Operation = Exclude<IAutoMovieSolidCombination.Term["type"], "operand">;
 type Pair = readonly [Operation | "wall", Operation | "wall"];
 type Interval = readonly [number, number];
 type Expected = readonly [readonly Interval[], string] | "unsupported" | "shell";
 
-const ref = (name: string): Solid.IOperand => ({ type: "operand", name });
-const box = (x: number, end: number): Solid.IBox => ({ type: "box", min: [x, 0, 0], max: [end, 2, 3] });
+const ref = (name: string): IAutoMovieSolidCombination.IOperand => ({ type: "operand", name });
+const box = (x: number, end: number): IAutoMovieSolidCombination.IBox => ({ type: "box", min: [x, 0, 0], max: [end, 2, 3] });
 const deviation = 0.00001;
 const wall = { thickness: 0.25 };
-const innerUnion: Solid.IUnion = { type: "union", children: [ref("a"), ref("b")] };
-const joined: Solid = { operands: { a: box(1, 5), b: box(3, 7) }, term: innerUnion, deviation };
+const innerUnion: IAutoMovieSolidCombination.IUnion = { type: "union", children: [ref("a"), ref("b")] };
+const joined: IAutoMovieSolidCombination = { operands: { a: box(1, 5), b: box(3, 7) }, term: innerUnion, deviation };
 const operations = ["union", "difference", "intersection", "wall"] as const;
 
 // Outer operation, then inner. Intervals run along X. The first changing
@@ -49,15 +49,15 @@ const table: Record<Pair[0], Record<Pair[1], Expected>> = {
   wall: { union: "shell", difference: "unsupported", intersection: "unsupported", wall: "unsupported" },
 };
 
-function prepare(input: Solid): Solid.IReader {
-  const made = SolidReader.prepare(input);
+function prepare(input: IAutoMovieSolidCombination): IAutoMovieSolidCombination.IReader {
+  const made = AutoMovieGeometrySolid.prepare(input);
   if (!made.success) assert.fail(JSON.stringify(made.errors));
   return made.value;
 }
 
-function request(outer: Pair[0], inner: Pair[1]): Solid {
-  const term: Solid.Term = inner === "wall" ? ref("shell") : { ...innerUnion, type: inner };
-  const operands: Solid["operands"] = inner === "wall"
+function request(outer: Pair[0], inner: Pair[1]): IAutoMovieSolidCombination {
+  const term: IAutoMovieSolidCombination.Term = inner === "wall" ? ref("shell") : { ...innerUnion, type: inner };
+  const operands: IAutoMovieSolidCombination["operands"] = inner === "wall"
     ? { shell: { type: "mesh", mesh: prepare({ ...joined, wall }).result.mesh } }
     : joined.operands;
   if (outer === "wall") return { operands, term, wall, deviation };
@@ -80,7 +80,7 @@ test("checks every ordered pair of solid operations and keeps separate inputs on
       const input = request(outer, inner);
       const label = outer + " of " + inner;
       if (expected === "unsupported") {
-        const bad = SolidReader.prepare(input);
+        const bad = AutoMovieGeometrySolid.prepare(input);
         assert.ok(!bad.success, label);
         assert.equal(bad.value.operands, input.operands);
         assert.equal(bad.errors[0]!.kind, "unsupported", label);
@@ -115,8 +115,8 @@ const faceUnderFrame: Record<string, string> = {
   "x+": "x-", "x-": "x+", "y+": "z+", "y-": "z-", "z+": "y-", "z-": "y+",
 };
 
-function placed(input: Solid, skipInner: boolean): Solid {
-  const operands: Record<string, Solid.IBox> = {};
+function placed(input: IAutoMovieSolidCombination, skipInner: boolean): IAutoMovieSolidCombination {
+  const operands: Record<string, IAutoMovieSolidCombination.IBox> = {};
   for (const [name, shape] of Object.entries(input.operands)) {
     assert.equal(shape.type, "box");
     const { min, max } = shape;
@@ -131,7 +131,7 @@ function placed(input: Solid, skipInner: boolean): Solid {
 
 // The fixture lies on a quarter-unit grid. Compare every oriented rectangle
 // by its bounds and owner, allowing an opposite diagonal after rotation.
-function patches(result: Solid.IResult, mesh: IAutoMovieMesh = result.mesh, turn: boolean = false): string[] {
+function patches(result: IAutoMovieSolidCombination.IResult, mesh: IAutoMovieMesh = result.mesh, turn: boolean = false): string[] {
   const { indices, positions } = mesh;
   assert.ok(indices);
   const rows: string[] = [];
@@ -164,7 +164,7 @@ function checkFrame([outer, inner]: Pair): void {
   for (let x = 0.5; x < 8; x += 0.5)
     for (const y of [0.125, 1])
       assert.equal(moved.contains([16 - x, 7, 4 + y]), contains([x, y, 1]));
-  const broken = SolidReader.prepare(placed(input, true));
+  const broken = AutoMovieGeometrySolid.prepare(placed(input, true));
   if (broken.success) assert.notDeepEqual(patches(broken.value.result), expected);
   else assert.match(broken.errors[0]!.reason, /empty/);
 }
@@ -176,8 +176,8 @@ function checkMirrors([outer, inner]: Pair): void {
   const twice = transformMesh(once, mirror);
   assert.deepEqual(patches(result, twice), patches(result));
   assert.notDeepEqual(patches(result, { ...once, indices: twice.indices }), patches(result));
-  const reflect = (source: Solid): Solid => {
-    const operands: Record<string, Solid.IBox> = {};
+  const reflect = (source: IAutoMovieSolidCombination): IAutoMovieSolidCombination => {
+    const operands: Record<string, IAutoMovieSolidCombination.IBox> = {};
     for (const [name, shape] of Object.entries(source.operands)) {
       assert.equal(shape.type, "box");
       const { min, max } = shape;
@@ -213,7 +213,7 @@ test("combines a pair free of a union", () => {
 });
 
 test("gives a union one geometry in either order", () => {
-  const operands: Solid["operands"] = { a: box(1, 5), b: { type: "box", min: [3, 1, 1], max: [7, 4, 5] } };
+  const operands: IAutoMovieSolidCombination["operands"] = { a: box(1, 5), b: { type: "box", min: [3, 1, 1], max: [7, 4, 5] } };
   const a = prepare({ ...joined, operands }).result;
   const b = prepare({ ...joined, operands, term: { type: "union", children: [ref("b"), ref("a")] } }).result;
   assert.equal(a.volume, 4 * 2 * 3 + 4 * 3 * 4 - 2 * 1 * 2);
@@ -230,14 +230,14 @@ test("compares edited nested operands and walls with fresh direct builds", () =>
       ? { ...input, wall: { thickness: 0.5 } }
       : { ...input, operands: { ...input.operands, c: box(2.5, outer === "union" && inner === "union" ? 8 : 4.5) } };
     const changedReader = prepare(changed);
-    const direct = SolidReader.combine(structuredClone(changed));
+    const direct = AutoMovieGeometrySolid.combine(structuredClone(changed));
     assert.ok(direct.success);
     assert.deepEqual(changedReader.result, direct.value);
     assert.deepEqual(before.result, prepare(structuredClone(input)).result);
     assert.notDeepEqual(patches(changedReader.result), patches(before.result));
     const innerEdit = { ...input, operands: { ...input.operands, b: box(3.5, 7.5) } };
     const edited = prepare(innerEdit);
-    const fresh = SolidReader.combine(structuredClone(innerEdit));
+    const fresh = AutoMovieGeometrySolid.combine(structuredClone(innerEdit));
     assert.ok(fresh.success);
     assert.deepEqual(edited.result, fresh.value);
     assert.deepEqual(prepare(input).result, before.result);
@@ -246,8 +246,8 @@ test("compares edited nested operands and walls with fresh direct builds", () =>
 
 test("tests one overlapping pair per separated nested cut at eight and sixteen uses", () => {
   for (const count of [8, 16]) {
-    const operands: Record<string, Solid.IBox> = {};
-    const children: Solid.Term[] = [];
+    const operands: Record<string, IAutoMovieSolidCombination.IBox> = {};
+    const children: IAutoMovieSolidCombination.Term[] = [];
     for (let i = 0; i < count; ++i) {
       operands["base" + i] = box(i * 8, i * 8 + 4);
       operands["cut" + i] = box(i * 8 + 3, i * 8 + 5);
@@ -267,17 +267,17 @@ test("shares the named operands and one intersection check as nested uses and dr
   let triangles: number = 0;
   for (const count of [8, 16]) {
     const reads = { plate: 0, drill: 0 };
-    const operands: Solid["operands"] = {
-      get plate(): Solid.IBox {
+    const operands: IAutoMovieSolidCombination["operands"] = {
+      get plate(): IAutoMovieSolidCombination.IBox {
         ++reads.plate;
         return { type: "box", min: [-2, -2, -1], max: [2, 2, 1] };
       },
-      get drill(): Solid.ICylinder {
+      get drill(): IAutoMovieSolidCombination.ICylinder {
         ++reads.drill;
         return { type: "cylinder", axis: "z", center: [0, 0, 0], radius: 1, height: 4 };
       },
     };
-    const children = Array.from({ length: count }, (): Solid.IDifference =>
+    const children = Array.from({ length: count }, (): IAutoMovieSolidCombination.IDifference =>
       ({ type: "difference", children: [ref("plate"), ref("drill")] }));
     const pairs: string[][] = [];
     const built = prepareSolidCombination({
@@ -305,8 +305,8 @@ function loftPart(
   bottom: number,
   top: number,
   rows: readonly (readonly [number, number])[],
-  places: readonly Loft.IPlace[] = [],
-): Loft.IPart {
+  places: readonly AutoMovieGeometryLoftAssembly.IPlace[] = [],
+): AutoMovieGeometryLoftAssembly.IPart {
   return {
     type: "part", name, places,
     sketch: {
@@ -318,10 +318,10 @@ function loftPart(
 }
 
 test("cuts the stem and only two of the four branches through the joined antler loft", () => {
-  const places = [1, -1, 1, -1].map((side, i): Loft.IPlace => ({
+  const places = [1, -1, 1, -1].map((side, i): AutoMovieGeometryLoftAssembly.IPlace => ({
     origin: [0, 60 * (i + 1), 0], axes: [[0, -side, 0], [side, 0, 0], [0, 0, 1]],
   }));
-  const rod = (name: string, radius: number, from: number, to: number, at: Loft.IPlace[] = []): Loft.IPart =>
+  const rod = (name: string, radius: number, from: number, to: number, at: AutoMovieGeometryLoftAssembly.IPlace[] = []): AutoMovieGeometryLoftAssembly.IPart =>
     loftPart(name, from - 4, to + 4, Array.from({ length: 21 }, (_, i): [number, number] =>
       [from + (to - from) * i / 20, radius]), at);
   const stem = rod("stem", 20, 4, 296);
@@ -329,11 +329,11 @@ test("cuts the stem and only two of the four branches through the joined antler 
   for (const length of [100, 150]) {
     const tines = rod("tine", 10, 0, length - 4, places);
     const bores = rod("bore", 5, -4, length + 4, places.slice(0, 2));
-    const cut = Loft.prepareDistance({ type: "difference", radius: 0, children: [
+    const cut = AutoMovieGeometryLoftAssembly.prepareDistance({ type: "difference", radius: 0, children: [
       { type: "union", radius: 0, children: [stem, tines] },
       { type: "union", radius: 0, children: [core, bores] },
     ] });
-    const blocked = Loft.prepareDistance({ type: "union", radius: 0, children: [
+    const blocked = AutoMovieGeometryLoftAssembly.prepareDistance({ type: "union", radius: 0, children: [
       { type: "difference", radius: 0, children: [stem, core] },
       { type: "difference", radius: 0, children: [tines, bores] },
     ] });
@@ -355,9 +355,9 @@ test("cuts the stem and only two of the four branches through the joined antler 
 
 test("certifies twelve offset through holes in the circular courses of a shaker cap", () => {
   for (const neck of [0.02, 0.025]) {
-    const stock = (radius: number, height: number): Solid.ICylinder =>
+    const stock = (radius: number, height: number): IAutoMovieSolidCombination.ICylinder =>
       ({ type: "cylinder", axis: "y", center: [0, height / 2, 0], radius, height });
-    const operands: Record<string, Solid.ICylinder> = {
+    const operands: Record<string, IAutoMovieSolidCombination.ICylinder> = {
       rim: stock(neck, 0.006), shoulder: stock(0.8 * neck, 0.009), crown: stock(0.4 * neck, 0.01),
     };
     const drills = Array.from({ length: 12 }, (_, i) => {
@@ -368,7 +368,7 @@ test("certifies twelve offset through holes in the circular courses of a shaker 
       };
       return ref(name);
     });
-    const input: Solid = { operands, single: true, deviation, term: {
+    const input: IAutoMovieSolidCombination = { operands, single: true, deviation, term: {
       type: "difference", children: [
         { type: "union", children: [ref("rim"), ref("shoulder"), ref("crown")] },
         { type: "union", children: drills },
@@ -390,7 +390,7 @@ test("certifies twelve offset through holes in the circular courses of a shaker 
       }
       assert.ok(result.ranges.filter((row) => row.operand === name).every((row) => row.face === "wall"));
     }
-    const direct = SolidReader.combine(structuredClone(input));
+    const direct = AutoMovieGeometrySolid.combine(structuredClone(input));
     assert.ok(direct.success);
     assert.deepEqual(direct.value, result);
   }
@@ -399,13 +399,13 @@ test("certifies twelve offset through holes in the circular courses of a shaker 
 test("keeps twelve separate bores through the shaker dome after a neck edit", () => {
   for (const neck of [20, 25]) {
     const dome = loftPart("cap", 0, 10, [[1, neck], [3, neck], [5, neck * 0.9], [7, neck * 0.7], [9, neck * 0.4]]);
-    const places = Array.from({ length: 12 }, (_, i): Loft.IPlace => ({
+    const places = Array.from({ length: 12 }, (_, i): AutoMovieGeometryLoftAssembly.IPlace => ({
       origin: [0.55 * neck * cosBinary64(i * Math.PI / 6), 0, 0.55 * neck * sinBinary64(i * Math.PI / 6)],
       axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
     }));
     const drill = loftPart("drill", -4, 14, [[-2, 1], [2, 1], [6, 1], [10, 1], [12, 1]], places);
-    const cap = Loft.prepareDistance({ type: "difference", radius: 0, children: [dome, drill] });
-    const stock = Loft.prepareDistance(dome);
+    const cap = AutoMovieGeometryLoftAssembly.prepareDistance({ type: "difference", radius: 0, children: [dome, drill] });
+    const stock = AutoMovieGeometryLoftAssembly.prepareDistance(dome);
     for (const [i, { origin: [x, , z] }] of places.entries()) {
       assert.ok(stock([x, 4, z]) < 0);
       for (let y: number = 0; y <= 10; ++y) assert.ok(cap([x, y, z]) > 0);
@@ -433,11 +433,11 @@ function crossing(r: number, radius: number): number {
 
 test("joins the antler and cuts two clear branch bores when the axes are offset", () => {
   for (const length of [0.1, 0.15]) {
-    const stem: Solid.ICylinder = { type: "cylinder", axis: "y", center: [0, 0.15, 0], radius: 0.02, height: 0.3 };
-    const operands: Record<string, Solid.ICylinder> = { stem, bore: { ...stem, radius: 0.008 } };
+    const stem: IAutoMovieSolidCombination.ICylinder = { type: "cylinder", axis: "y", center: [0, 0.15, 0], radius: 0.02, height: 0.3 };
+    const operands: Record<string, IAutoMovieSolidCombination.ICylinder> = { stem, bore: { ...stem, radius: 0.008 } };
     const outer = [ref("stem")], holes = [ref("bore")];
     for (const [i, y] of [0.06, 0.12, 0.18, 0.24].entries()) {
-      const branch: Solid.ICylinder = {
+      const branch: IAutoMovieSolidCombination.ICylinder = {
         type: "cylinder", axis: "x", center: [(i % 2 ? -1 : 1) * length / 2, y, 0], radius: 0.01, height: length,
       };
       operands["branch" + i] = branch;
@@ -447,13 +447,13 @@ test("joins the antler and cuts two clear branch bores when the axes are offset"
         holes.push(ref("hole" + i));
       }
     }
-    const term: Solid.IDifference = { type: "difference", children: [
+    const term: IAutoMovieSolidCombination.IDifference = { type: "difference", children: [
       { type: "union", children: outer }, { type: "union", children: holes },
     ] };
     // Each tine stops at the stem axis and so overlaps by half a crossing.
     const expected: number = Math.PI * (0.0001008 + 0.00035 * length)
       - 2 * crossing(0.01, 0.02) + crossing(0.005, 0.008);
-    const direct = SolidReader.combine({ operands, term, deviation, single: true });
+    const direct = AutoMovieGeometrySolid.combine({ operands, term, deviation, single: true });
     if (!direct.success) assert.fail(JSON.stringify(direct.errors));
     assert.equal(direct.value.components, 1);
     assert.equal(direct.value.handles, 3);
@@ -465,7 +465,7 @@ test("joins the antler and cuts two clear branch bores when the axes are offset"
       if (row.operand.startsWith("hole") || row.operand === "bore") assert.equal(row.face, "wall");
 
     // Enlarge just one branch bore. The other opening must keep its radius.
-    const edited: Solid = {
+    const edited: IAutoMovieSolidCombination = {
       operands: { ...operands, hole0: { ...operands["hole0"]!, radius: 0.006 } }, term, deviation, single: true,
     };
     const changed = prepare(edited);
@@ -473,18 +473,18 @@ test("joins the antler and cuts two clear branch bores when the axes are offset"
     assert.ok(Math.abs(changed.result.volume - (expected - extra)) <= expected * 128 * Number.EPSILON);
     assert.ok(!changed.contains([length / 2, 0.06, 0.0055]));
     assert.ok(changed.contains([-length / 2, 0.12, 0.0055]));
-    const fresh = SolidReader.combine(structuredClone(edited));
+    const fresh = AutoMovieGeometrySolid.combine(structuredClone(edited));
     assert.ok(fresh.success);
     assert.deepEqual(changed.result, fresh.value);
 
     let faces: number = 0;
     for (const uses of [8, 16]) {
-      const named: Record<string, Solid.ICylinder> = {};
+      const named: Record<string, IAutoMovieSolidCombination.ICylinder> = {};
       const reads: string[] = [], pairs: string[] = [];
       for (const [id, shape] of Object.entries(operands))
         Object.defineProperty(named, id, { enumerable: true, get() { reads.push(id); return shape; } });
       let visits = 0;
-      const repeated: Solid.IUnion = { type: "union", children: Array.from({ length: uses }, (): Solid.IDifference => {
+      const repeated: IAutoMovieSolidCombination.IUnion = { type: "union", children: Array.from({ length: uses }, (): IAutoMovieSolidCombination.IDifference => {
         const { children } = structuredClone(term);
         return { type: "difference", get children() { ++visits; return children; } };
       }) };

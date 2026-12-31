@@ -12,9 +12,7 @@ import { convertRecoveryCurve } from "../internal/curve-conversion/convertRecove
 import {
   convertRecoveryCurveBundle,
 } from "../internal/curve-conversion/convertRecoveryCurveBundle";
-import {
-  rebindRecoveryCurveAuthorities as rebindRecoveryCurveAuthoritiesImplementation,
-} from "../internal/curve-conversion/rebindRecoveryCurveAuthorities";
+import * as rebindRecoveryCurveAuthoritiesModule from "../internal/curve-conversion/rebindRecoveryCurveAuthorities";
 
 /**
  * Converts saved cubics and their coefficient publications between bases.
@@ -89,6 +87,6 @@ export namespace AutoMovieRecoveryCurveConversion {
     original: IAutoMovieRecoveryCurveBundle,
     converted: IAutoMovieRecoveryCurveBundle,
   ): void {
-    return rebindRecoveryCurveAuthoritiesImplementation(original, converted);
+    return rebindRecoveryCurveAuthoritiesModule.rebindRecoveryCurveAuthorities(original, converted);
   }
 }

@@ -4,22 +4,22 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeJewelrySmall as Jewelry } from "./AutoMovieArchetypeJewelrySmall";
+import { AutoMovieArchetypeJewelrySmall } from "./AutoMovieArchetypeJewelrySmall";
 
-test.each(Jewelry.CHOICES.kind)(
+test.each(AutoMovieArchetypeJewelrySmall.CHOICES.kind)(
   "stands a %s on y = 0 at its reference mass",
   (kind) => {
-    const part = Jewelry.part({ kind } as Jewelry.IPartParams);
+    const part = AutoMovieArchetypeJewelrySmall.part({ kind } as AutoMovieArchetypeJewelrySmall.IPartParams);
     assertObjectPart(part, {
-      kg: Jewelry.REFERENCE[kind].mass,
+      kg: AutoMovieArchetypeJewelrySmall.REFERENCE[kind].mass,
       tolerance: 2e-3,
     });
   },
 );
 
 test("swings the earring drop fore and aft and flips left/right lobe sites", () => {
-  const left = Jewelry.part({ kind: "earring", side: "left" });
-  const right = Jewelry.part({ kind: "earring", side: "right" });
+  const left = AutoMovieArchetypeJewelrySmall.part({ kind: "earring", side: "left" });
+  const right = AutoMovieArchetypeJewelrySmall.part({ kind: "earring", side: "right" });
   assert.deepEqual(Object.keys(left.sites!).sort(), ["grip", "leftLobeWear"]);
   assert.deepEqual(Object.keys(right.sites!).sort(), ["grip", "rightLobeWear"]);
   return readObjects({ left }, ({ site }) => {
@@ -32,12 +32,12 @@ test("swings the earring drop fore and aft and flips left/right lobe sites", () 
 
 test("fits each measured ornament at the lobe, wrist or hair", () =>
   readObjects({
-    drop: Jewelry.part({
+    drop: AutoMovieArchetypeJewelrySmall.part({
       kind: "earring", side: "right", stoneDiameter: 0.008, dropLength: 0.018,
       wire: 0.002, hoopDiameter: 0.024, swing: 35,
     }),
-    ring: Jewelry.part({ kind: "bracelet", diameter: 0.08, wire: 0.004 }),
-    pin: Jewelry.part({
+    ring: AutoMovieArchetypeJewelrySmall.part({ kind: "bracelet", diameter: 0.08, wire: 0.004 }),
+    pin: AutoMovieArchetypeJewelrySmall.part({
       kind: "decorativeHairpin", length: 0.12, prongSpacing: 0.016,
       ornamentDiameter: 0.022, wire: 0.002,
     }),

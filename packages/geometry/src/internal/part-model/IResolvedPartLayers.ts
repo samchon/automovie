@@ -4,7 +4,6 @@ import type {
   IAutoMovieModelShape,
   IAutoMoviePartLayer,
   IAutoMoviePrimitiveShape,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 /** Resolved active layers, expanded outer cover shape and face-group overrides (#8822). */
@@ -17,18 +16,14 @@ export interface IResolvedPartLayers<
   /** Exposed outermost physical substance (from outermost cover if any, else base). */
   readonly exposedSubstance: string | null;
 
-  /** Cumulative outer radial/offset growth in metres from physical covers. */
-  readonly totalCoverThickness: number;
-
-  /** Annular physical mass items for each valid whole-part cover (core never double-counted). */
+  /**
+   * What gives each whole-part cover its mass, from the inside outward: the shape it lies on,
+   * the shape it ends at, and its density in kg/m³. The part itself is no part of it.
+   */
   readonly coverMasses: readonly {
-    readonly substance: string;
-    readonly thickness: number;
-    readonly innerRadius: number;
-    readonly outerRadius: number;
-    readonly volume: number;
-    readonly mass: number;
-    readonly unitInertia: IAutoMovieVector3;
+    readonly inside: TShape;
+    readonly outside: TShape;
+    readonly density: number;
     readonly path: readonly (string | number)[];
   }[];
 

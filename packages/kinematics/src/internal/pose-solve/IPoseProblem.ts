@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedRig,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
@@ -15,6 +16,9 @@ import type { IAskedPlace } from "./IAskedPlace";
 
 /** Everything of one solve that stays while the pose is searched. */
 export interface IPoseProblem {
+  /** Present only while serving the current request. */
+  readonly work?: IAutoMovieWorkObserver;
+
   /** What was asked. */
   readonly props: AutoMovieKinematicsPoseSolve.IProps;
 

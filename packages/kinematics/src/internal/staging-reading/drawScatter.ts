@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryRandom,
-  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryQuaternion,
 } from "@automovie/geometry";
 import type {
   IAutoMovieRandom,
@@ -30,10 +30,10 @@ export function drawScatter(
       y: draw(1, distance.y),
       z: draw(2, distance.z),
     },
-    rotation: Q.fromAxisAngleVector({
-      x: draw(3, angle.x * Q.DEG2RAD),
-      y: draw(4, angle.y * Q.DEG2RAD),
-      z: draw(5, angle.z * Q.DEG2RAD),
+    rotation: AutoMovieGeometryQuaternion.fromAxisAngleVector({
+      x: draw(3, angle.x * AutoMovieGeometryQuaternion.DEG2RAD),
+      y: draw(4, angle.y * AutoMovieGeometryQuaternion.DEG2RAD),
+      z: draw(5, angle.z * AutoMovieGeometryQuaternion.DEG2RAD),
     }),
   };
 }

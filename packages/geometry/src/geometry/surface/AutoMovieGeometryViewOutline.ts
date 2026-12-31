@@ -38,8 +38,9 @@ export namespace AutoMovieGeometryViewOutline {
    * Isolated interior zero-slope stations of source spans, alongside every
    * named knot. Constant spans have no isolated roots. Natural cubic derivative
    * quadratics and requested quintic derivative quartics have separate
-   * bounded-degree solvers; source parameters are inverted analytically, never
-   * inferred from sections.
+   * bounded-degree solvers, whose coefficients are rescaled before they can
+   * overflow; source parameters are inverted analytically, never inferred from
+   * sections.
    */
   export function criticalStations(
     outline: IAutoMovieViewOutline.IOutline,

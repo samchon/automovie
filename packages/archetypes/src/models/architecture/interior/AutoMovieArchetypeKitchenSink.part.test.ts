@@ -3,10 +3,10 @@ import { test } from "vitest";
 
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeKitchenSink as KitchenSink } from "./AutoMovieArchetypeKitchenSink";
+import { AutoMovieArchetypeKitchenSink } from "./AutoMovieArchetypeKitchenSink";
 
 test("carries the mixer of a kitchen sink behind the bowl in its worktop", (): void =>
-  readPart(KitchenSink.part(), (sink) => {
+  readPart(AutoMovieArchetypeKitchenSink.part(), (sink) => {
     sink.spans([-0.343, 0, -0.3175], [0.343, 1.0835, 0.3175]);
     assert.ok(Math.abs(sink.weigh().mass - 45) <= 1e-9);
     sink.stands("edge", [0, 0.914, 0.3175], [0, 1, 0]);
@@ -20,9 +20,9 @@ test("carries the mixer of a kitchen sink behind the bowl in its worktop", (): v
   }));
 
 test("lets water run into a kitchen sink where a stream is stated", (): void =>
-  readPart(KitchenSink.part({ stream: { flow: 1e-4, speed: 1, falls: 0.3 } }), (sink) =>
+  readPart(AutoMovieArchetypeKitchenSink.part({ stream: { flow: 1e-4, speed: 1, falls: 0.3 } }), (sink) =>
     sink.shifts("mouth", { pouring: 1 }, [0, 0, 0]),
   ));
 
 test("refuses a kitchen sink with a bowl deeper than its worktop", (): void =>
-  refusePart(KitchenSink.part({ bowlDepth: 0.7 }), /positive/));
+  refusePart(AutoMovieArchetypeKitchenSink.part({ bowlDepth: 0.7 }), /positive/));

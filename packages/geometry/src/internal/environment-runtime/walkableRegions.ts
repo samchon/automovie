@@ -5,7 +5,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { flatDoubledArea } from "../planar-area/flatDoubledArea";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
@@ -13,6 +12,7 @@ import { prepareClipConvexPlan } from "../primitive-meshing/prepareClipConvexPla
 import { inverse, prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
 import { rotateVector } from "../rotation/quaternion";
 import { add, scale } from "../vectors/vector3";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
@@ -157,7 +157,7 @@ export function walkableRegions(
             for (let i: number = 0; i < ring.length; ++i) {
               const a = ring[i]!;
               const b = ring[(i + 1) % ring.length]!;
-              const length = hypotBinary64(b.x - a.x, b.z - a.z);
+              const length = horizontalDistance(a, b);
               ringEdges.push({
                 ax: a.x,
                 az: a.z,

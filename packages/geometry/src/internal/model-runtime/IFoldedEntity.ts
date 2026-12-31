@@ -1,6 +1,7 @@
 import type {
   IAutoMovieEntity,
   IAutoMovieModelProducts,
+  IAutoMovieRigidTransform,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -19,4 +20,7 @@ export interface IFoldedEntity {
 
   /** The link of the folded entity that a stated link belongs to. */
   carrier(link: string): string | undefined;
+
+  /** Frame of a stated link in the one that it belongs to, or null where it is that link. */
+  within(link: string): IAutoMovieRigidTransform | null;
 }

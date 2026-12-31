@@ -54,6 +54,56 @@ describe("extractMetaball", (): void => {
     }
   });
 
+  test("edits beside retained tiles that share their vertices, and pieces that join, part, come and go, match a new extraction", () => {
+    const ball = (id: string, x: number, y: number, r: number): IMetaballSupport => ({
+      id, centre: [x, y, 0], low: [x - r, y - r, -r], high: [x + r, y + r, r], radius: r, strength: 8, derivative: -48 / r,
+    });
+    // The outer balls stay and fix the lattice. Its tiles are two wide and part at 5.75 and 7.75, and at -0.25 across.
+    const [first, last]: [IMetaballSupport, IMetaballSupport] = [ball("a", 0, 0, 2), ball("z", 16, 0, 2)];
+    const [left, bridge, right] = [ball("b", 6, 0, 1.5), ball("c", 8, 0, 1.5), ball("d", 10, 0, 1.5)];
+    const states: IMetaballSupport[][] = [
+      [left, right], [left, bridge, right],
+      // The bridge runs on from the changed tiles into retained ones.
+      [ball("b", 6, 0, 1.375), bridge, right], [ball("b", 6, 0.25, 1.375), bridge, right], [left, bridge, right],
+      [left, right], [left], [], [left, right],
+    ];
+    const results: unknown[] = [];
+    let prior: IMetaballFrontier | undefined;
+    let shared: number = 0;
+    for (const middle of states) {
+      const balls: IMetaballSupport[] = [first, ...middle, last];
+      const tree = buildMeshQueryHierarchy(balls);
+      const visited: Set<number> = new Set();
+      let cold: number = 0;
+      const wide: number = prior ? Math.ceil(prior.size[0] / 8) : 0;
+      const high: number = prior ? Math.ceil(prior.size[1] / 8) : 0;
+      const stored: IMetaballFrontier[] = [];
+      const result = extractMetaball(tree, balls, { spacing: 0.25 }, {
+        previous: prior,
+        onStore: (next) => { stored.push(next); },
+        onTileEvaluated: (x, y, z) => { visited.add(x + wide * (y + high * z)); },
+      });
+      const fresh = extractMetaball(tree, balls, { spacing: 0.25 }, { onTileEvaluated: () => { ++cold; } });
+      assert.ok(fresh.value !== null);
+      assert.deepEqual(result, fresh);
+      assert.equal(stored.length, 1);
+      if (prior) {
+        assert.ok(visited.size > 0 && visited.size < cold);
+        const tiles = [...stored[0]!.tiles];
+        const redrawn: Set<number> = new Set(
+          tiles.filter(([index]) => visited.has(index)).flatMap(([, { vertices }]) => vertices.map(({ key }) => key)),
+        );
+        for (const [index, { vertices }] of tiles)
+          if (!visited.has(index)) shared += vertices.filter(({ key }) => redrawn.has(key)).length;
+      }
+      prior = stored[0]!;
+      results.push(result);
+    }
+    assert.ok(shared > 0);
+    // Every return to an earlier drawing gives its first mesh again.
+    for (const [again, once] of [[4, 1], [5, 0], [8, 0]] as const) assert.deepEqual(results[again], results[once]);
+  });
+
   test("invalid spacing is a caller error before either empty-field or budget findings", (): void => {
     const ball: IMetaballSupport = {
       centre: [0, 0, 0],

@@ -46,7 +46,7 @@ export function createLimitedWorker(
       const end: WorkerResponse = {
         __vitest_worker_response__: true,
         type: "testfileFinished",
-        ...(errors.length === 0 ? {} : { error: new AggregateError(errors) }),
+        ...(errors.length === 0 ? {} : { error: new AggregateError(errors, "Test files failed in the worker") }),
       };
       events.emit("message", end);
       return;

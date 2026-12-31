@@ -1,14 +1,14 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCoasterCar as Car } from "../../models/vehicles/land/AutoMovieArchetypeCoasterCar";
+import type { AutoMovieArchetypeCoasterCar } from "../../models/vehicles/land/AutoMovieArchetypeCoasterCar";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 
 /** Clearances of the running gear and doorway, and of the seat when the car supplies it. */
 export function coasterCarRoom(
-  build: Car.ICarBuild,
+  build: AutoMovieArchetypeCoasterCar.ICarBuild,
   stockSeat: boolean,
-): Pick<IAutoMovieModelDraw<Car.CarDimension>, "constraints" | "limits"> {
+): Pick<IAutoMovieModelDraw<AutoMovieArchetypeCoasterCar.CarDimension>, "constraints" | "limits"> {
   const wheels = {
     terms: { floorHeight: 1, wheelDiameter: -1 },
     minimum: sum<never>(build.floor, build.wheelRoom.above),

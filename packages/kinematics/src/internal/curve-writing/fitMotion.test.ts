@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryTolerance,
@@ -53,10 +53,50 @@ function worstOf({ times, coefficients }: IAutoMovieStagedCurve): number {
     for (const second of [times[piece]!, times[piece + 1]!]) {
       const [angle, rate, change]: readonly number[] = turnAt(second);
       const wanted: number = (AutoMovieGeometryMath.cos(angle! / 2) * change!) / 2 - (AutoMovieGeometryMath.sin(angle! / 2) * rate! * rate!) / 4;
-      worst = Math.max(worst, Math.abs(2 * (Cubic.cubicAcceleration(coefficients, 16 * piece + 4, second - times[piece]!) - wanted)));
+      worst = Math.max(worst, Math.abs(2 * (AutoMovieGeometryCubicPieceOperations.cubicAcceleration(coefficients, 16 * piece + 4, second - times[piece]!) - wanted)));
     }
   return worst / DEGREE;
 }
+
+test("a missing frame bound leaves a warning even when a hidden excursion is recovered", () => {
+  const wave = (t: number): number => 0.1 * AutoMovieGeometryMath.sin(4 * Math.PI * t) ** 2;
+  for (const requested of [false, true]) {
+    const warnings: string[] = [];
+    const reads: number[] = [];
+    const fitted = fitMotion({
+      interval: { start: 0, end: 1 }, bends: [0, 1], name: "Returning frame",
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      ...(requested ? { bound: () => null } : {}),
+      tell: ({ kind }) => { warnings.push(kind); },
+      read: (second) => {
+        reads.push(second);
+        return { success: true, value: {
+          place: {
+            values: Float64Array.of(wave(second), 0, 0),
+            rates: Float64Array.of(0.4 * Math.PI * AutoMovieGeometryMath.sin(8 * Math.PI * second), 0, 0),
+          },
+          attitude: { values: Float64Array.of(0, 0, 0, 1), rates: new Float64Array(4) },
+        } };
+      },
+    });
+    assert.ok(fitted.success);
+    assert.equal(new Set(reads).size, reads.length);
+    const out: Float64Array = new Float64Array(3);
+    const errors: number[] = Array.from({ length: 257 }, (_, i) => {
+      const t: number = (i + 0.5) / 257;
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(fitted.value.place, t, "right", out);
+      return Math.abs(out[0]! - wave(t));
+    });
+    if (requested) {
+      assert.deepEqual(warnings, ["undecided"]);
+      assert.ok(Math.max(...errors) <= 0.001, `${Math.max(...errors)} m across ${fitted.value.place.times.length - 1} pieces`);
+    } else {
+      assert.deepEqual(warnings, []);
+      assert.equal(reads.length, 5);
+      assert.ok(Math.max(...errors) > 0.09);
+    }
+  }
+});
 
 test("a turn is written with its acceleration where a load depends on it, and with fewer readings where none does", (): void => {
   const [plain, bound]: readonly ReturnType<typeof fit>[] = [fit(), fit(10)];
@@ -68,7 +108,7 @@ test("a turn is written with its acceleration where a load depends on it, and wi
     for (let index: number = 0; index <= 40; ++index) {
       const second: number = (LENGTH * index) / 40;
       const values: Float64Array = new Float64Array(4);
-      Cubic.readStagedCurve(attitude, second, "left", values);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(attitude, second, "left", values);
       assert.ok(Math.abs(2 * AutoMovieGeometryMath.asin(values[1]!) - turnAt(second)[0]) <= TOLERANCE * DEGREE);
     }
 });
@@ -124,7 +164,7 @@ test("fitMotion enforces 3D Euclidean place error, shortest normalized quaternio
         let maxPosErr = 0;
         for (let i = 0; i <= 129; ++i) {
           const t = i / 129;
-          Cubic.readStagedCurve(fitted.value.place, t, "right", pos);
+          AutoMovieGeometryCubicPieceOperations.readStagedCurve(fitted.value.place, t, "right", pos);
           const [val] = bump(t);
           const dx = pos[0]! - (offset[0] + val);
           const dy = pos[1]! - (offset[1] + val);
@@ -212,8 +252,8 @@ test("fitMotion enforces 3D Euclidean place error, shortest normalized quaternio
     let withinTipLocal = true;
     for (let i = 0; i <= 257; ++i) {
       const t = i / 257;
-      Cubic.readStagedCurve(fitted.value.place, t, "right", pos);
-      Cubic.readStagedCurve(fitted.value.attitude, t, "right", quat);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(fitted.value.place, t, "right", pos);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(fitted.value.attitude, t, "right", quat);
       const exact = exactPoseAt(t);
       const candPos = { x: pos[0]!, y: pos[1]!, z: pos[2]! };
       const exactPos = { x: exact.pos[0], y: exact.pos[1], z: exact.pos[2] };

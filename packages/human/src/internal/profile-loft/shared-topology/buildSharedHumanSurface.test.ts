@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMeshCrossingQuery, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMeshCrossingQuery, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -25,8 +25,9 @@ import { sketchHumanSkin } from "../sketchHumanSkin";
 import { resolveHumanJoinWidths } from "./resolveHumanJoinWidths";
 import { realizeHumanJoinAtlas } from "./realizeHumanJoinAtlas";
 import { fitHumanSurfaceCage } from "./fitHumanSurfaceCage";
-import { ARM_COLS, LEG_COLS } from "./buildLimbManifolds";
-import { HEAD_COLS } from "./buildHeadManifold";
+import { ARM_COLS } from "./ARM_COLS";
+import { LEG_COLS } from "./LEG_COLS";
+import { HEAD_COLS } from "./HEAD_COLS";
 
 function draw(person: Parameters<typeof createRegisteredHumanSurvey>[0]) {
   const reg = createRegisteredHumanSurvey(person);
@@ -64,6 +65,17 @@ function assertPhysicalRows(surface: Omit<IHumanSurface, "normals">): void {
   const n: number = surface.owners.length;
   const counts: Map<number, number> = new Map();
   const names: Map<number, string> = new Map();
+  for (const { owner, edges } of surface.net?.cuts ?? []) {
+    for (let i = 0; i < edges.length; i += 2) {
+      const a = edges[i]!, b = edges[i + 1]!;
+      assert.ok(a >= 0 && a < n && b >= 0 && b < n && a !== b);
+      for (const key of [a * n + b, b * n + a]) {
+        assert.ok(!counts.has(key), "two cut claims on a single physical edge");
+        counts.set(key, 0);
+        names.set(key, surface.parts[owner]!);
+      }
+    }
+  }
   for (const [name, ids] of Object.entries(surface.boundaries)) {
     assert.ok(ids.length >= 2, name);
     assert.equal(new Set(ids).size, ids.length, name);
@@ -167,7 +179,7 @@ function assertLimbSections(
       const ids = mesh.boundaries![name]!;
       assert.equal(ids.length, label === "palmWrist" ? 2 * ARM_COLS : label === "knuckle" ? ARM_COLS
         : label === "thigh" ? LEG_COLS : 2 * LEG_COLS, name);
-      const centre = V.combine(Array.from(ids, (v): [number, AutoMovieVector3Tuple] => [1 / ids.length, point(v)]));
+      const centre = AutoMovieGeometrySolidVector.combine(Array.from(ids, (v): [number, AutoMovieVector3Tuple] => [1 / ids.length, point(v)]));
       const row = label === "palmWrist" || label === "knuckle"
         ? arm.rows[arm.places!.indexOf(place)] : undefined;
       if (label === "palmWrist" || label === "knuckle") assert.ok(row, name);
@@ -189,7 +201,7 @@ function assertLimbSections(
           const j = Math.floor(col);
           const p = row[j % row.length]!;
           const q = row[(j + 1) % row.length]!;
-          const [x, y, z] = V.combine([[1 - (col - j), p], [col - j, q]]);
+          const [x, y, z] = AutoMovieGeometrySolidVector.combine([[1 - (col - j), p], [col - j, q]]);
           const actual = point(a);
           assert.ok(Math.abs(1000 * actual[0] - z) < 1e-9, name);
           assert.ok(Math.abs(1000 * actual[1] - y) < 1e-9, name);
@@ -208,11 +220,11 @@ function assertLimbSections(
     if (!edge) continue;
     const c = mesh.indices[i % 3 === 0 ? i + 2 : i - 1]!;
     const origin = point(a);
-    const normal = V.cross(V.sub(point(b), origin), V.sub(point(c), origin));
-    assert.ok(V.dot(normal, V.sub(origin, edge.centre)) > 0, `${edge.name} fold at ${a},${b},${c}`);
+    const normal = AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(point(b), origin), AutoMovieGeometrySolidVector.sub(point(c), origin));
+    assert.ok(AutoMovieGeometrySolidVector.dot(normal, AutoMovieGeometrySolidVector.sub(origin, edge.centre)) > 0, `${edge.name} fold at ${a},${b},${c}`);
     const other = opposite.get(b * n + a);
     if (other) {
-      assert.ok(V.dot(normal, other) > 0, `${edge.name} reverses across ${a},${b}`);
+      assert.ok(AutoMovieGeometrySolidVector.dot(normal, other) > 0, `${edge.name} reverses across ${a},${b}`);
       opposite.delete(b * n + a);
     } else opposite.set(a * n + b, normal);
     edges.delete(a * n + b);
@@ -364,14 +376,14 @@ describe("buildSharedHumanSurface", (): void => {
           const exterior = name === "nostril" ? 0 : 4;
           const centre = (r: number): AutoMovieVector3Tuple => {
             const points = opening.rows[r]!;
-            return V.combine(points.map(([x, y, z]) => [0.001 / points.length, [z, y, suffix ? x : -x]]));
+            return AutoMovieGeometrySolidVector.combine(points.map(([x, y, z]) => [0.001 / points.length, [z, y, suffix ? x : -x]]));
           };
           const air = centre(row);
-          const axis = V.unit(V.sub(centre(2), centre(exterior)))!;
+          const axis = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(centre(2), centre(exterior)))!;
           const radial = (v: number) => {
-            const p = V.sub([surface.positions[3 * v]!, surface.positions[3 * v + 1]!,
+            const p = AutoMovieGeometrySolidVector.sub([surface.positions[3 * v]!, surface.positions[3 * v + 1]!,
               surface.positions[3 * v + 2]!], air);
-            return V.sub(p, V.scale(axis, V.dot(p, axis)));
+            return AutoMovieGeometrySolidVector.sub(p, AutoMovieGeometrySolidVector.scale(axis, AutoMovieGeometrySolidVector.dot(p, axis)));
           };
           assert.ok(path.length >= 12 && !surface.openBoundaries!.has(name + suffix));
           let turn = 0;
@@ -379,7 +391,7 @@ describe("buildSharedHumanSurface", (): void => {
           for (let k = 0; k < path.length; ++k) {
             const a = radial(path[k]!);
             const b = radial(path[(k + 1) % path.length]!);
-            const angle = Math.atan2(V.dot(axis, V.cross(a, b)), V.dot(a, b));
+            const angle = Math.atan2(AutoMovieGeometrySolidVector.dot(axis, AutoMovieGeometrySolidVector.cross(a, b)), AutoMovieGeometrySolidVector.dot(a, b));
             assert.ok(Math.abs(angle) > 0 && Math.abs(angle) < Math.PI, name + suffix);
             turn += angle;
             sweep += Math.abs(angle);
@@ -721,6 +733,19 @@ describe("buildSharedHumanSurface", (): void => {
     assertPhysicalRows(direct);
     assertLimbSections(direct, baseSketches);
     assertPhysicalRows(limit);
+    const original = direct.net!.cuts ?? [];
+    const refinedCuts = limit.net!.cuts ?? [];
+    assert.equal(refinedCuts.length, original.length);
+    for (const [i, before] of original.entries()) {
+      const after = refinedCuts[i]!;
+      assert.equal(after.owner, before.owner);
+      assert.deepEqual(after.occurrence, before.occurrence);
+      // Removing only the new rows recovers every original directed
+      // edge, even when its diagonal stayed between two triangles.
+      assert.deepEqual(after.edges.filter((v) => v < direct.owners.length), before.edges);
+      for (let j = 1; j < after.edges.length; j += 2)
+        if (after.edges[j]! >= direct.owners.length) assert.equal(after.edges[j], after.edges[j + 1]);
+    }
     assert.deepEqual(direct.openBoundaries, limit.openBoundaries);
     for (const [name, row] of Object.entries(direct.boundaries!)) {
       const refined = limit.boundaries![name]!;

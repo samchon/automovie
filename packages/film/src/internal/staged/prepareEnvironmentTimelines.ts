@@ -27,7 +27,7 @@ interface IChoice {
 
 /** Share layout requests within one production. Each scoped input has its own detached declaration. */
 export function prepareEnvironmentTimelines(
-  request: Pick<IAutoMovieCompilerRequest, "environment" | "trace">,
+  request: Pick<IAutoMovieCompilerRequest, "environment" | "trace" | "debit">,
 ): IStages["timeline"] {
   const sources = new Map<IAutoMovieEnvironmentDeclaration, Map<string, IRoot>>();
   return (declaration, root, states, visit) => {
@@ -42,9 +42,17 @@ export function prepareEnvironmentTimelines(
     }
     const timeline: ITimeline = { spans: [], uses: [] };
     const used = new Set<IStages.ILayout>();
-    for (const { from, choices } of states) {
+    const boundaries = request.debit && new Set<number>();
+    for (const state of states) {
+      request.debit?.("occurrences");
+      const { from, choices } = state;
+      if (boundaries && !boundaries.has(from)) {
+        request.debit?.("boundaries");
+        boundaries.add(from);
+      }
       const selected: IChoice[] = [];
       for (const key of Object.keys(choices).sort()) {
+        request.debit?.("operations");
         let path: unknown;
         try {
           path = JSON.parse(key);
@@ -62,8 +70,10 @@ export function prepareEnvironmentTimelines(
       let layout: IStages.ILayout | undefined = source.layouts.get(key);
       if (!layout) {
         let input: IAutoMovieEnvironmentDeclaration = declaration;
-        for (const { path, values } of selected)
+        for (const { path, values } of selected) {
+          request.debit?.("operations");
           input = AutoMovieGeometryEnvironment.applyChoices(input, path, values);
+        }
         const traced = traceRequest(request, () => request.environment.compile(input));
         layout = { declaration: input, result: traced.value, dependency: traced.dependency };
         source.layouts.set(key, layout);

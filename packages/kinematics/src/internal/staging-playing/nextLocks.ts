@@ -56,7 +56,7 @@ export function nextLocks({ staging, timed, motion, leg, finished }: {
         body,
       ) => finished[body]!),
     );
-    if (!(start < end)) continue;
+    if (start >= end) continue;
     const measured: IAutoMovieStagedMotion | null = motion();
     if (measured === null) continue;
     // Evaluate the condition directly rather than negating into `not(...)`:

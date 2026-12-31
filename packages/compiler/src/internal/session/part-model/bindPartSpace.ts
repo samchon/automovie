@@ -37,6 +37,10 @@ export function bindPartSpace(
     space: rootBinding.space,
     errors,
     warnings,
+    placement: (path) => {
+      const item = placed.get(JSON.stringify(path));
+      return item?.tree.placement ? item : undefined;
+    },
     independent: (path) => {
       const tree = placed.get(JSON.stringify(path))?.tree;
       return tree !== undefined && tree.copies.size === 0 && tree.references.size === 0;

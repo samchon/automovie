@@ -4,12 +4,12 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as Part } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypePlankCoffer as PlankCoffer } from "./AutoMovieArchetypePlankCoffer";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePlankCoffer } from "./AutoMovieArchetypePlankCoffer";
 
 test("raises a coffer's lid from the chest to its stop", () => {
-  assertObjectPart(PlankCoffer.part(), { kg: 1, size: [0.5, 0.4, 0.3] });
-  readObjects({ coffer: PlankCoffer.part() }, ({ site }) => {
+  assertObjectPart(AutoMovieArchetypePlankCoffer.part(), { kg: 1, size: [0.5, 0.4, 0.3] });
+  readObjects({ coffer: AutoMovieArchetypePlankCoffer.part() }, ({ site }) => {
     // The chest is 0.85 of the height and 0.9 of the depth, and the lid turns at its back edge.
     assertTriple(site("coffer", "top").at, [0, 0.4, 0], "shut");
     assertTriple(site("coffer", "top", { lid: 90 }).at, [0, 0.34 + 0.135, -0.135 - 0.06], "open");
@@ -26,7 +26,7 @@ test("raises a coffer's lid from the chest to its stop", () => {
 });
 
 test("carries another lid on the same hinge", () => {
-  const lid = Part.leaf({
+  const lid = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 0.5, height: 0.02, depth: 0.3 },
       material: "iron",
@@ -38,7 +38,7 @@ test("carries another lid on the same hinge", () => {
       top: { frame: { xyz: [0, 0.01, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
     },
   });
-  readObjects({ own: PlankCoffer.part({ lid }), plain: PlankCoffer.part({ height: 0.4 }) }, (read) => {
+  readObjects({ own: AutoMovieArchetypePlankCoffer.part({ lid }), plain: AutoMovieArchetypePlankCoffer.part({ height: 0.4 }) }, (read) => {
     assertTriple(read.site("own", "top").at, [0, 0.36, 0], "shut");
     assertTriple(read.site("own", "lidGrip", { lid: 90 }).at, [0, 0.34 + 0.285, -0.145], "open");
     // The chest alone is of beech: a floor and four walls of 18 mm.

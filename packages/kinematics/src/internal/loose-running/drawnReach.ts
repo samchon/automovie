@@ -11,13 +11,16 @@ import { reachOf } from "../mass-leading/reachOf";
 import { looseLinks } from "./looseLinks";
 
 /**
- * Greatest distance between two places of a loose part when it is drawn out, with its thickness,
- * metres.
+ * Estimate the greatest distance between two places of a loose part when it hangs drawn out, with its
+ * thickness, metres.
  *
  * Two points are never farther apart than the way along the matter between them. That way is at
  * most twice the longest one from a single point. Matter that gives way is drawn out by its own
- * weight and by that of the parts that lie on it. What hangs on it otherwise may draw it out
- * farther, which nobody knows beforehand.
+ * weight and by that of the parts that lie on it.
+ *
+ * It is no bound of a run. A force, a contact, a swing or something else that hangs on the matter can draw it
+ * out farther, and nobody knows them beforehand. So `findReached` measures the finished run, and `widenReaches`
+ * lets the reach grow to hold what it shows.
  *
  * @param gravity Metres per second squared, without its direction.
  */

@@ -56,7 +56,8 @@ export function surfaceGraphicTextMesh(
       "Name a valid shot font or omit the authored font override.",
     ));
   const shaped: boolean =
-    font !== undefined && AutoMovieGeometryTypography.needsShaping(layer.text);
+    font !== undefined &&
+    (props.text ?? AutoMovieGeometryTypography).needsShaping(layer.text);
   const fallbacks: IAutoMovieFont[] = [];
   const held: { family: string; font: IAutoMovieFont }[] = [];
   function hold(id: string, face: IAutoMovieFont, field: string): void {
@@ -85,7 +86,7 @@ export function surfaceGraphicTextMesh(
   }
   if (font !== undefined && !shaped) {
     const lettering: ReturnType<typeof createSurfaceGraphicText> =
-      createSurfaceGraphicText(width, depth, layer, font, path, fallbacks);
+      createSurfaceGraphicText(width, depth, layer, font, path, fallbacks, props.text?.prepareGeometry);
     if (!lettering.success) errors.push(...lettering.errors);
     const mesh: ISurfaceGraphicMesh | null = lettering.value === null
       ? null
@@ -118,6 +119,7 @@ export function surfaceGraphicTextMesh(
     { ...layer, text: covered.text },
     path,
     held.map(({ family }): string => family),
+    props.text?.prepareBreaks,
   );
   if (!text.success) errors.push(...text.errors);
   if (text.value === null)

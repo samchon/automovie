@@ -5,13 +5,13 @@ import { types } from "node:util";
 import { test } from "vitest";
 
 import {
-  AutoMovieArchetypeClimbingRope as Rope,
-  AutoMovieArchetypeDeck as Deck,
-  AutoMovieArchetypeDinghy as Dinghy,
-  AutoMovieArchetypeDrumKit as DrumKit,
-  AutoMovieArchetypeEscalator as Escalator,
-  AutoMovieArchetypeLeverMachine as LeverMachine,
-  AutoMovieArchetypeScenicShip as ScenicShip,
+  AutoMovieArchetypeClimbingRope,
+  AutoMovieArchetypeDeck,
+  AutoMovieArchetypeDinghy,
+  AutoMovieArchetypeDrumKit,
+  AutoMovieArchetypeEscalator,
+  AutoMovieArchetypeLeverMachine,
+  AutoMovieArchetypeScenicShip,
 } from "../../index";
 import { comparePartProducts } from "../../internal/test/part-changes/comparePartProducts";
 import { nameInput } from "../../internal/test/part-changes/nameInput";
@@ -21,7 +21,7 @@ type Size = IAutoMovieModelDeclaration.IBind<number, string>;
 
 test("forwards a control that only an active variant states", () => {
   const compiler = new AutoMovieCompiler({ brands: types });
-  const make = (length: Size) => Rope.part({ anchor: 3, length });
+  const make = (length: Size) => AutoMovieArchetypeClimbingRope.part({ anchor: 3, length });
   try {
     for (const length of [2, 4, 2]) {
       const literal = readPartProducts(compiler, make(length));
@@ -40,15 +40,15 @@ test("forwards a control that only an active variant states", () => {
 });
 
 for (const [name, unit, value, make] of [
-  ["lever machine", "m", 0.04, (tube: Size) => LeverMachine.part({ tube })],
-  ["level run at threshold", "m", 6, (rise: Size) => Escalator.part({ rise })],
-  ["level run above threshold", "m", 6.1, (rise: Size) => Escalator.part({ rise })],
-  ["hi-hat", "m", 0.018, (hiHatGap: Size) => DrumKit.part({ hiHatGap })],
-  ["pedal", "degrees", 12, (pedalTravel: Size) => DrumKit.part({ pedalTravel })],
-  ["sail", "m2", 6, (mainArea: Size) => Dinghy.part({ mainArea })],
-  ["boom", "m", 2.5, (boom: Size) => Dinghy.part({ boom })],
-  ["deck", "m", 4, (beam: Size) => Deck.part({ beam })],
-  ["ship", "m", 0.9, (railHeight: Size) => ScenicShip.part({ kind: "oared", railHeight })],
+  ["lever machine", "m", 0.04, (tube: Size) => AutoMovieArchetypeLeverMachine.part({ tube })],
+  ["level run at threshold", "m", 6, (rise: Size) => AutoMovieArchetypeEscalator.part({ rise })],
+  ["level run above threshold", "m", 6.1, (rise: Size) => AutoMovieArchetypeEscalator.part({ rise })],
+  ["hi-hat", "m", 0.018, (hiHatGap: Size) => AutoMovieArchetypeDrumKit.part({ hiHatGap })],
+  ["pedal", "degrees", 12, (pedalTravel: Size) => AutoMovieArchetypeDrumKit.part({ pedalTravel })],
+  ["sail", "m2", 6, (mainArea: Size) => AutoMovieArchetypeDinghy.part({ mainArea })],
+  ["boom", "m", 2.5, (boom: Size) => AutoMovieArchetypeDinghy.part({ boom })],
+  ["deck", "m", 4, (beam: Size) => AutoMovieArchetypeDeck.part({ beam })],
+  ["ship", "m", 0.9, (railHeight: Size) => AutoMovieArchetypeScenicShip.part({ kind: "oared", railHeight })],
 ] as const)
   test(`gives a number and a named dimension one product for the ${name}`, () => {
     const compiler = new AutoMovieCompiler({ brands: types });

@@ -9,6 +9,11 @@ import type { IVesselSweep } from "./IVesselSweep";
  * Between two neighbouring levels the volume is a cubic of the height, whose coefficients change only
  * where a triangle begins, turns or ends. Heights count from `low` in shares of `span`.
  *
+ * The coefficients of a triangle grow with the inverse square of the gaps between its corners, and they
+ * cancel once it has ended. A floor that is level but for rounding would therefore wipe out all others.
+ * Corners less than `MERGED` of the span apart share one level, which bounds every coefficient. The volumes
+ * miss by as much, so they only show where to look for a height.
+ *
  * @param into Its heights are given, and the rest is written.
  * @param low Least of the heights, metres.
  * @param span Greatest of the heights less the least, metres, above 0.
@@ -27,20 +32,22 @@ export function sweepVessel(
   // The levels are a prefix of the sorted heights, so both share one buffer.
   levels.set(heights);
   levels.sort();
+  const least: number = MERGED * span;
   let count: number = 0;
   for (let i: number = 0; i < vertCount; ++i) {
     const h: number = levels[i]!;
-    if (count === 0 || h > levels[count - 1]!) levels[count++] = h;
+    if (count === 0 || h - levels[count - 1]! > least) levels[count++] = h;
   }
 
+  // Each corner has the last level that is not above it.
   for (let v: number = 0; v < vertCount; ++v) {
     const h: number = heights[v]!;
     let lo: number = 0;
     let hi: number = count - 1;
     while (lo < hi) {
-      const mid: number = (lo + hi) >> 1;
-      if (levels[mid]! < h) lo = mid + 1;
-      else hi = mid;
+      const mid: number = (lo + hi + 1) >> 1;
+      if (levels[mid]! <= h) lo = mid;
+      else hi = mid - 1;
     }
     ranks[v] = lo;
   }
@@ -139,3 +146,12 @@ export function sweepVessel(
   into.invSpan = invSpan;
   return count;
 }
+
+/**
+ * Share of the span within which two heights are one level.
+ *
+ * With the gap `g` a coefficient is at most `1 / (3 * g^2)` of the shown area times the span, so its rounding
+ * is about `2^-53 / (3 * g^2)`. For one triangle that is a twelfth of this gap, so a few of them round by as
+ * much as the levels move.
+ */
+const MERGED: number = 1 / 131072;

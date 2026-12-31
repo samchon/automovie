@@ -90,7 +90,7 @@ describe("Sitting down and rising from a seat", (): void => {
       const seat = courseGoals(group, "a").frame("lowers", "seat");
       assert.ok(seat.in.type === "between");
       const [stood, on] = seat.in.members;
-      assert.deepEqual(stood!.frame, { type: "held", at: STAGE_START, frame: onPart("a", "seat") });
+      assert.deepEqual(stood!.frame, { type: "held", at: at("@Passage/begin"), frame: onPart("a", "seat") });
       assert.deepEqual(on!.frame, sit.on);
       assertNear(numberOf(stood!.weight), 1 - lowerShare, "standing share");
       assertNear(numberOf(on!.weight), lowerShare, "seat share");

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 
 /**
  * The coordinate that a coupling always gives from others: the one whose load it bears, else a loose one of a sum with
@@ -8,10 +8,10 @@ import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry"
  *   a tie that binds for a while or one way.
  */
 export function chooseFollower(
-  coupling: Room.RigCoupling,
+  coupling: AutoMovieGeometryRigRoomOperations.RigCoupling,
   isLoose: (coordinate: number) => boolean,
 ): number | null {
-  const able: readonly number[] = Room.followersOf(coupling);
+  const able: readonly number[] = AutoMovieGeometryRigRoomOperations.followersOf(coupling);
   if (able.length === 0) return null;
   if (coupling.type !== "sum") return able[0];
   if (coupling.holds !== undefined && able.includes(coupling.holds))

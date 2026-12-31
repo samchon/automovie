@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
-  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryRigReadingOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
@@ -256,11 +256,11 @@ export function findEdgeLifts(
     times: readonly (readonly [second: number, side: AutoMovieCompilerSide])[],
   ): boolean {
     const hold: ReturnType<typeof holdOf> = holdOf(staging, one);
-    const holds = (name: (typeof Reading.DIRECTION_NAMES)[number]): boolean => {
+    const holds = (name: (typeof AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES)[number]): boolean => {
       const type: string | undefined = hold[name]?.type;
       return type === undefined || type === "held" || type === "kept";
     };
-    if (Reading.DIRECTION_NAMES.every(holds)) return true;
+    if (AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.every(holds)) return true;
     if (!holds("y")) return false;
     const body: number = bodyOf(staging.statements[other]!.frames[moving]!);
     const [frames, theirs] = [one, other].map((number) =>

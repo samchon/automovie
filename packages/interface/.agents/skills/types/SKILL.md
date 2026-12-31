@@ -14,4 +14,4 @@ description: Defines which shared types belong in Interface.
 - [Assign and name a public contract](ownership.md).
 - [Declare authored inputs and compiler results](declarations.md).
 - [Describe motion and rigs across bodies](rigs.md).
-- [Extend generator inputs and model products](registries.md).
+- [Extend open registries by module augmentation](registries.md).

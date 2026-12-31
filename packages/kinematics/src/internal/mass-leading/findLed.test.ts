@@ -87,6 +87,11 @@ test("a borne root whose goals state its whole way is not led by its mass", (): 
     const half: IAutoMovieStagingRelation = { ...wheel, id: "half", during: spanOf(atMoment("begin"), atMoment("middle")) };
     assert.deepEqual(moving(half, end), free, "a flight behind its contact");
     assert.deepEqual(moving(wheel, half, end), free, "another contact that ends on the way");
+    assert.deepEqual(moving(wheel, half, middle, end), [], "a contact that ends where a goal states the place");
+    const rest: IAutoMovieStagingRelation = { ...wheel, id: "rest", during: spanOf(atMoment("middle"), atMoment("end")) };
+    assert.deepEqual(moving(half, rest, middle, end), [], "a load that goes over where a goal states the place");
+    assert.deepEqual(moving(half, rest, end), free, "a load that goes over anywhere");
+    assert.deepEqual(moving(half, middle, end), free, "a flight behind a stated place");
     const load: IAutoMovieStagingRelation = { ...wheel, id: "load", a: onBody(id), b: onBody("block") };
     assert.deepEqual(moving(wheel, load, end), [], "a load that hangs on it alone");
     assert.deepEqual(moving(wheel, load, { ...load, id: "both", a: onBody("partner") }, end), free, "a load that a partner holds too");

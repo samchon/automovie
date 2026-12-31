@@ -52,7 +52,7 @@ export function contactsOfLoose(
       seconds,
       statement,
     );
-    if (!(during.start <= during.end)) continue;
+    if (during.start > during.end) continue;
     if (declared.type === "relation") {
       const [a, b] = frames.slice(0, 2).map((frame) =>
         partOfFrame(staging, frame),

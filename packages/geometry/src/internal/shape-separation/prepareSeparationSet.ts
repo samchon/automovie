@@ -192,7 +192,8 @@ export function prepareSeparationSet(
             least = high;
             exact = work.exact;
             if (work.certified) {
-              pendingA = pendingB = undefined;
+              pendingB = undefined;
+              pendingA = undefined;
               copySeparation(candidate, out);
             } else {
               pendingA = a;
@@ -224,7 +225,8 @@ export function prepareSeparationSet(
       floor = work.certified ? work.sphere.near : out.distance;
       exact = work.exact;
       least = exact ? work.sphere.far : out.distance;
-      pendingA = pendingB = undefined;
+      pendingB = undefined;
+      pendingA = undefined;
     }
 
     function consider(core: ISeparationCore, plane: ISeparationPlane, reverse: boolean): void {

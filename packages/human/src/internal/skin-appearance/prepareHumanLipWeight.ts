@@ -1,6 +1,7 @@
 import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { resolveHumanRim } from "../skin-net/resolveHumanRim";
 import { HUMAN_SURFACE_PARTS } from "../skin-rig/HUMAN_SURFACE_PARTS";
 import { readHumanMouthRimSides } from "../skin-rig/readHumanMouthRimSides";
 import type { IHumanLipWeight } from "./IHumanLipWeight";
@@ -52,11 +53,13 @@ export function prepareHumanLipWeight(
       indices,
       inLining,
     );
-    const rim: readonly number[] = listHumanLipRim(
-      skin.coordinates,
-      indices,
-      inLining,
-    );
+    // Extra samples on one wall must not pull the painted seam towards
+    // that wall. Give both sides a vote at each common physical station.
+    const net = skin.surfaceNet;
+    const pair = net?.rims.lip;
+    const rim: readonly number[] = net && pair && resolveHumanRim(net, "lip", positions.length / 3)
+      ? [...pair[0], ...pair[1].subarray(1, -1)]
+      : listHumanLipRim(skin.coordinates, indices, inLining);
     const heights: readonly [number, number] = [
       skin.mouth.upper / 1000,
       skin.mouth.lower / 1000,
@@ -173,6 +176,8 @@ function weighRim(
     skin.coordinates,
     skin.owners,
     positions,
+    undefined,
+    skin.surfaceNet,
   );
   const upper: number[] = [];
   const lower: number[] = [];

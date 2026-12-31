@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieNumberSum, IAutoMovieStagingGroup, IAutoMovieStagingNumber } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, expectTypeOf, test } from "vitest";
@@ -8,12 +9,14 @@ import { ONE_LEG_EXERCISES } from "../../../internal/exercise/ONE_LEG_EXERCISES"
 import { STANDING_EXERCISES } from "../../../internal/exercise/STANDING_EXERCISES";
 import { THING_EXERCISES } from "../../../internal/exercise/THING_EXERCISES";
 import { onPart } from "../../../internal/statement/onPart";
+import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { borneAt } from "../../../internal/test/staging/borneAt";
 import { compileActs } from "../../../internal/test/staging/compileActs";
 import { drawActs } from "../../../internal/test/staging/drawActs";
 import { findStatement } from "../../../internal/test/staging/findStatement";
+import { numberOf } from "../../../internal/test/staging/numberOf";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { readSupports } from "../../../internal/test/staging/readSupports";
 import { secondsOf } from "../../../internal/test/staging/secondsOf";
@@ -314,6 +317,38 @@ describe("Exercises by their names", (): void => {
     }
   });
 
+  test.each(SIDES)("a skip with the %s knee up lands on the opposite toes before the heel", (side) => {
+    const act = AutoMovieMotionExercise.exercise({ ...AGAIN, kind: "skip", order: [side] });
+    const sites = sitesOf(act);
+    const at = secondsOf(act);
+    const toes = otherOf(side) + "ToePads";
+    const holdOf = (group: IAutoMovieStagingGroup, part: string) => {
+      const contacts = findStatement(group, "way/goes/way", "group").statements.flatMap((row) =>
+        row.type === "relation" && row.b.type === "offset" && row.b.from.type === "body" && row.b.from.frame === part
+          ? [row.hold] : []);
+      assert.equal(contacts.length, 1, part);
+      assert.ok(contacts[0], part);
+      return contacts[0];
+    };
+    const jack = AutoMovieMotionExercise.exercise({ ...AGAIN, kind: "jumpingJack", count: 1 });
+    const heel = otherOf(side) + "Heel";
+    assert.deepEqual(holdOf(act, heel), holdOf(jack, heel));
+    const standing = holdOf(jack, toes);
+    assert.equal(standing.turnY?.type, "bounded");
+    assert.equal(standing.turnZ?.type, "bounded");
+    const zero = { type: "held", value: 0 };
+    const { turnX, ...fixed } = holdOf(act, toes);
+    assert.deepEqual(turnX, standing.turnX);
+    assert.deepEqual(fixed, { x: zero, y: zero, z: zero, turnY: zero, turnZ: zero });
+    assert.ok(turnX?.type === "bounded");
+    assert.equal(numberOf(turnX.least), -10);
+    assert.equal(numberOf(turnX.most), 10);
+    const beats = ["loaded1", "takeoff1", "apex1", "landed1", "absorbed1"];
+    assert.deepEqual(beats.map(sites), [[toes], [], [], [toes], [otherOf(side) + "Heel", toes]]);
+    for (const [i, second] of [0.55, 0.68, 0.775, 0.87, 1].entries())
+      assertNear(at(beats[i]!), second, beats[i]!, 1e-9);
+  });
+
   test("both feet are in the air twice in each jumping jack and stay down from one to the next", (): void => {
     const sites = sitesOf({ ...AGAIN, kind: "jumpingJack", count: 2 });
     assert.deepEqual(["still", "dips1", "takeoffOut1", "flyOut1", "landOut1", "takeoffIn1", "landIn1", "top1", "dips2", "takeoffOut2", "landIn2", "top2", "end"].map(sites),
@@ -424,6 +459,17 @@ describe("Exercises by their names", (): void => {
     assert.ok(beats.indexOf("seated") < beats.indexOf("release") && beats.indexOf("release") < beats.indexOf("stood"));
   });
 
+  const intervalsOf = (played: IPlayedActs, part: string) => {
+    // A motion lists its relations in no order of time.
+    return played.motion.relations
+      .filter(({ b }) =>
+        b.type === "fixed" && b.body >= 0 && b.site >= 0 &&
+        played.motion.bodies[b.body]?.rig.sites[b.site]?.id === part,
+      )
+      .map(({ interval: { start, end } }) => [start, end] as const)
+      .sort((one, other) => one[0] - other[0]);
+  };
+
   const relationIntervals = (
     props: AutoMovieMotionExercise.IOnGround,
     part: string,
@@ -433,15 +479,7 @@ describe("Exercises by their names", (): void => {
       bodies: [placeAthlete("a", "f-average", props.kind === "calfRaise" ? "floor" : "grip")],
       statements: [AutoMovieMotionExercise.exercise(props)],
     });
-    // A motion lists its relations in no order of time.
-    const intervals = played.motion.relations
-      .filter(({ b }) =>
-        b.type === "fixed" && b.body >= 0 && b.site >= 0 &&
-        played.motion.bodies[b.body]?.rig.sites[b.site]?.id === part,
-      )
-      .map(({ interval: { start, end } }) => [start, end] as const)
-      .sort((one, other) => one[0] - other[0]);
-    return { played, intervals, errors };
+    return { played, intervals: intervalsOf(played, part), errors };
   };
 
   test("compiled calf raises preserve entry and exit holds and a changed beat", (): void => {
@@ -477,6 +515,24 @@ describe("Exercises by their names", (): void => {
     assert.equal(skip.intervals.length, 2);
     assertNear(skip.intervals[0]![1], skip.played.second("set/loaded1"), "skip heel leaves at loaded1", 1e-6);
     assertNear(skip.intervals[1]![0], skip.played.second("set/absorbed1"), "skip heel returns at absorbed1", 1e-6);
-    assert.deepEqual(skip.errors, [], skip.errors.length ? traceLegLimit(skip.played, "a", "leftUpperLeg", ["leftHeel", "leftToePads"], ["leftLowerLeg", "leftToes"]) : undefined);
+    const toes = intervalsOf(skip.played, "leftToePads");
+    assert.equal(toes.length, 2);
+    assertNear(toes[0]![1], skip.played.second("set/takeoff1"), "skip toes leave at takeoff1", 1e-6);
+    assertNear(toes[1]![0], skip.played.second("set/landed1"), "skip toes return at landed1", 1e-6);
+    const hipHeight = (name: string) => skip.played.frame("a", null, skip.played.second("set/" + name)).position.y;
+    assert.ok(hipHeight("takeoff1") > hipHeight("loaded1"), "push up from the loaded leg");
+    assert.ok(hipHeight("landed1") > hipHeight("absorbed1"), "sink on the landing leg");
+    const edge = (["loaded1", "takeoff1", "landed1", "absorbed1"] as const).map((beat) => {
+      const side = beat === "takeoff1" || beat === "absorbed1" ? "left" : "right";
+      const { rotation } = skip.played.frame("a", "leftToePads", skip.played.second("set/" + beat), side);
+      const width = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 });
+      return { beat, slope: width.y };
+    });
+    assert.deepEqual(skip.errors, [], skip.errors.length ? [
+      "Toe edge " + JSON.stringify(edge),
+      traceLegLimit(skip.played, "a", "leftUpperLeg", ["leftHeel", "leftToePads"], ["leftLowerLeg", "leftToes"]),
+    ].join("\n") : undefined);
+    for (const { beat, slope } of edge)
+      assertNear(slope, 0, beat + " pad width", Math.sin(0.5 * Math.PI / 180));
   });
 });

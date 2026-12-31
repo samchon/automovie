@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryIllinois,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -33,7 +33,7 @@ export function tapeHumanNeckBase(
   const side: AutoMovieVector3Tuple = findHumanNeckSide.locate(at, { sideNeck, low, high }, true)?.point ??
     [0, sideNeck, back[2]];
   const way: AutoMovieVector3Tuple = [0, side[1] - back[1], side[2] - back[2]];
-  const reach: number = V.norm(way);
+  const reach: number = AutoMovieGeometrySolidVector.norm(way);
   const middle: AutoMovieVector3Tuple = [0, side[1], side[2]];
   if (reach === 0 || side[0] === 0)
     return { girth: null, back, middle, missing: 0 };

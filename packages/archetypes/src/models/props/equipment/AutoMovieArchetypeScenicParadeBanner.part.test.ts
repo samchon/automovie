@@ -4,12 +4,12 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeScenicParadeBanner as Banner } from "./AutoMovieArchetypeScenicParadeBanner";
+import { AutoMovieArchetypeScenicParadeBanner } from "./AutoMovieArchetypeScenicParadeBanner";
 
-const ref = Banner.REFERENCE;
+const ref = AutoMovieArchetypeScenicParadeBanner.REFERENCE;
 
 test("stands the parade banner on both poles at its reference size and mass", () => {
-  const part = Banner.part();
+  const part = AutoMovieArchetypeScenicParadeBanner.part();
   assertObjectPart(part, {
     kg: ref.mass,
     size: [ref.width + ref.poleDiameter, ref.poleHeight, ref.poleDiameter + ref.depth],
@@ -25,7 +25,7 @@ test("stands the parade banner on both poles at its reference size and mass", ()
 });
 
 test("places carrier grips on both poles below the panel", () =>
-  readObjects({ banner: Banner.part() }, ({ site }) => {
+  readObjects({ banner: AutoMovieArchetypeScenicParadeBanner.part() }, ({ site }) => {
     const bare: number = ref.poleHeight - ref.panelHeight;
     assertTriple(site("banner", "leftGrip").at, [-0.5 * ref.width, 0.5 * bare, 0], "left grip");
     assertTriple(site("banner", "rightGrip").at, [0.5 * ref.width, 0.5 * bare, 0], "right grip");
@@ -38,7 +38,7 @@ test("places carrier grips on both poles below the panel", () =>
 
 test("attaches a measured fabric panel to the fronts of both poles", () =>
   readObjects({
-    banner: Banner.part({
+    banner: AutoMovieArchetypeScenicParadeBanner.part({
       width: 1.8, poleHeight: 2, poleDiameter: 0.04, panelHeight: 0.8, depth: 0.001,
       sheet: { fabric: { bending: 1e-4 }, source: "woven banner" },
     }),

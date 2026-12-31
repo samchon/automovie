@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieStagedCurve,
@@ -32,7 +32,7 @@ export function fitMassWay(props: {
   readonly tell: IPasses["tell"];
 }): IAutoMovieStagingResult<IAutoMovieStagedCurve> {
   const { seconds, read, gravity, contacts, tolerance, shortest, name, tell } = props;
-  const fall: number = V.length(gravity);
+  const fall: number = AutoMovieGeometryVector3.length(gravity);
   let height: number = 1;
   if (fall > 0 && contacts?.length) {
     const first = read(seconds[0]!, "right");
@@ -40,7 +40,7 @@ export function fitMassWay(props: {
     for (const { at } of contacts)
       for (const corner of at.corners)
         height =
-          Math.max(height, Math.abs(V.dot(V.subtract(first.value.centre, corner), gravity)) / fall);
+          Math.max(height, Math.abs(AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(first.value.centre, corner), gravity)) / fall);
   }
   return fitCurve({
     kind: "place",

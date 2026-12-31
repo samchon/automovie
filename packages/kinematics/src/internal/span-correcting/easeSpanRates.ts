@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
@@ -15,6 +15,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { scalePieces } from "../motion-addition/scalePieces";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import { boundSpanRates } from "./boundSpanRates";
+import { easeContactGap } from "./easeContactGap";
 import { fitSpanRates } from "./fitSpanRates";
 
 /**
@@ -111,20 +112,30 @@ export function easeSpanRates(
     );
     let oldPeak: number | undefined;
     const negative = scalePieces(base, -1);
-    const tryRates = (chosen: Float64Array): IAutoMovieStagedCurve | null => {
+    const through = (chosen: Float64Array): IAutoMovieStagedCurve => {
       const coefficients = new Float64Array(4 * (to - from));
       for (let i = 0; i < to - from; ++i)
-        Cubic.writeCubicPiece(coefficients, 4 * i, times[i + 1]! - times[i]!, values[i]!, chosen[i]!, values[i + 1]!, chosen[i + 1]!);
-      const change = addCurves({ ...old, times, coefficients }, negative);
+        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 4 * i, times[i + 1]! - times[i]!, values[i]!, chosen[i]!, values[i + 1]!, chosen[i + 1]!);
+      return { ...old, times, coefficients };
+    };
+    const checked = (path: IAutoMovieStagedCurve): IAutoMovieStagedCurve | null => {
+      const change = addCurves(path, negative);
       const sum = addCurves(base, change);
       if (countPassed(sum, limits, tolerance) !== 0) return null;
       return peak(sum) <= (oldPeak ??= peak(old)) ? change : null;
     };
-    let change = tryRates(rates);
+    const fitted = through(rates);
+    let change = checked(fitted);
     if (!change) {
       const bounded = boundSpanRates(times, values, rates, limits);
-      if (!bounded) return;
-      change = tryRates(bounded);
+      if (bounded) change = checked(through(bounded));
+    }
+    if (!change) {
+      // The speed cap can exclude every single-cubic join. Split only
+      // excessive gaps, keeping the fitted tangent on both sides of each key.
+      const eased = easeContactGap(fitted, limits, tolerance);
+      if (!eased) return;
+      change = checked(eased);
       if (!change) return;
     }
     if (reached < time.start)
@@ -163,8 +174,8 @@ function peak({ times, coefficients }: IAutoMovieStagedCurve): number {
   let high: number = 0;
   for (let i = 1; i < times.length; ++i) {
     const at = 4 * (i - 1);
-    high = Math.max(high, Math.abs(Cubic.cubicAcceleration(coefficients, at, 0)),
-      Math.abs(Cubic.cubicAcceleration(coefficients, at, times[i]! - times[i - 1]!)));
+    high = Math.max(high, Math.abs(AutoMovieGeometryCubicPieceOperations.cubicAcceleration(coefficients, at, 0)),
+      Math.abs(AutoMovieGeometryCubicPieceOperations.cubicAcceleration(coefficients, at, times[i]! - times[i - 1]!)));
   }
   return high;
 }

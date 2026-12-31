@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { AutoMovieCompilerSide, IAutoMovieStagedCurve } from "@automovie/interface";
 
 /**
@@ -11,13 +11,13 @@ import type { AutoMovieCompilerSide, IAutoMovieStagedCurve } from "@automovie/in
 export function evaluateStagedCurve(curve: IAutoMovieStagedCurve | null | undefined, second: number, order: 0 | 1 | 2 = 0): readonly number[] {
   if (!curve) return [Number.NaN];
   const { coefficients, repeats, times, width } = curve;
-  const locate = (side: AutoMovieCompilerSide) => Cubic.locateCurvePiece(times, second, side, repeats?.count ?? 1);
+  const locate = (side: AutoMovieCompilerSide) => AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, second, side, repeats?.count ?? 1);
   const side: AutoMovieCompilerSide = locate("right").outside && !locate("left").outside ? "left" : "right";
   if (order === 2) {
     const { outside, piece, seconds } = locate(side);
-    return Array.from({ length: width }, (_, component) => (outside ? 0 : Cubic.cubicAcceleration(coefficients, 4 * (width * piece + component), seconds)));
+    return Array.from({ length: width }, (_, component) => (outside ? 0 : AutoMovieGeometryCubicPieceOperations.cubicAcceleration(coefficients, 4 * (width * piece + component), seconds)));
   }
   const [values, rates] = [new Float64Array(width), new Float64Array(width)];
-  Cubic.readStagedCurve(curve, second, side, values, rates);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, values, rates);
   return Array.from(order === 0 ? values : rates);
 }

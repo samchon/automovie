@@ -1,6 +1,7 @@
 import { orient2d } from "../binary64/orient2d";
 import { orient3d } from "../binary64/orient3d";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
+import { isOnTriangle } from "./isOnTriangle";
 
 /**
  * How often a closed surface goes round a point: 1 inside a body, 0 outside it, more where
@@ -9,7 +10,9 @@ import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
  * A ray along +X counts the triangles that it leaves through and takes off those that it
  * enters by. The point in the plane of Y and Z is told from the edges of a triangle by exact
  * signs, and one on an edge belongs to one of the two triangles there, so the ray may meet
- * edges, corners and level faces. A point on a triangle that the ray meets belongs to no side.
+ * edges, corners and level faces. A point on a triangle belongs to no side, also on one along
+ * the ray and on an edge that the count leaves to the neighbour. A triangle without an area
+ * holds the points of its segment.
  *
  * @reference D. Sunday, "Inclusion of a point in a polygon", geomalgorithms.com, 2001, the
  *   rule of the upward and the downward edge
@@ -44,7 +47,11 @@ export function countSurfaceTurns(
     for (let k: number = first[node]!; k < end; ++k) {
       const at: number = 9 * k;
       const round: number = pass(at, at + 3) + pass(at + 3, at + 6) + pass(at + 6, at);
-      if (round === 0) continue;
+      if (round === 0) {
+        // The ray misses this triangle or runs along it, and the point can still lie on it.
+        if (isOnTriangle(corner, at, x, y, z)) return null;
+        continue;
+      }
       const behind: number = orient3d(
         corner[at]!,
         corner[at + 1]!,

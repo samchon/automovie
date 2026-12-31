@@ -1,5 +1,11 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieEnvironmentContent, IAutoMovieModelDeclaration, IAutoMoviePartSpace } from "@automovie/interface";
+import type {
+  IAutoMovieCompiledEnvironment,
+  IAutoMovieEnvironmentContent,
+  IAutoMovieEnvironmentEntry,
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartSpace,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -293,7 +299,15 @@ for (const kind of ["Building.building", "Layout.building", "Structure.building"
     for (const name of ["left", "right"])
       assert.equal(reference.placed.filter(({ path }) => path.at(-1) === name).length, 1);
     const changed = read(owner, "conflict");
-    assert.ok(changed.errors.some(({ kind }) => kind === "duplicate"), JSON.stringify(changed.errors));
+    const authored = kind === "Structure.building" ? ["space", "layout", "entries", 0] : ["entries", 1];
+    const second = kind === "Track.carrier" ? ["cars", 1] : ["levels", 0, "openings", 1, "fill"];
+    assert.deepEqual(changed.errors.map(({ kind, segments, value, reason }) => [kind, segments, value, reason]), [
+      ["duplicate", [...authored, "content", ...second, "model", "id"], "panel", "A sibling owns this id."],
+    ], JSON.stringify(changed.errors));
+    // The first definition keeps the id, so the whole result is the one of two references to it.
+    assert.deepEqual({ ...changed, errors: [] }, reference);
+    using isolated = new AutoMovieCompiler();
+    assert.deepEqual(read(isolated, "conflict"), changed);
     if (kind !== "Track.carrier") {
       const entry = kind === "Structure.building" ? "building" : "unit";
       const panels = reference.placed.filter(({ path }) => path.at(-2) === "ground" &&
@@ -304,17 +318,6 @@ for (const kind of ["Building.building", "Layout.building", "Structure.building"
       assert.ok(left?.bounds && right?.bounds);
       assert.ok(Math.abs(Math.abs(left.frame.position.x - right.frame.position.x) - 3) < 1e-9);
       assert.notDeepEqual(left.bounds, right.bounds);
-      const authored = kind === "Structure.building" ? ["space", "layout", "entries", 0] : ["entries", 1];
-      assert.deepEqual(changed.errors.map(({ kind, segments, value, reason }) => [kind, segments, value, reason]), [
-        ["duplicate", [...authored, "content", "levels", 0, "openings", 1, "fill", "model", "id"],
-          "panel", "A sibling owns this id."],
-      ], JSON.stringify(changed.errors));
-      assert.deepEqual(changed.warnings, reference.warnings);
-      assert.deepEqual(changed.placed, reference.placed);
-      assert.deepEqual(changed.displayed, reference.displayed);
-      assert.deepEqual(changed.rooms, reference.rooms);
-      using isolated = new AutoMovieCompiler();
-      assert.deepEqual(read(isolated, "conflict"), changed);
     }
     const reused = read(owner, "reuse");
     assert.deepEqual(reused.errors, []);
@@ -395,7 +398,7 @@ test("Track.carrier keeps reused landing doors distinct from a conflicting defin
         site: "gate",
         doors: { type: "model", model: first, aperture: "way" },
       } },
-      rest: { stop: "low", doors: "closed" }, stops: { low: 0, high: 3 },
+      rest: { stop: "low", doors: "closed" }, stops: { low: 0, high: 3 }, unlocking: 0.35,
       gap: 0.15, landingDepth: 1.5, build: { wall: 0.05, slab: 0.05, pit: 0.25, overhead: 0.5 },
     });
     return inspect(session, AutoMovieEnvironmentTrack.carrier({
@@ -412,7 +415,13 @@ test("Track.carrier keeps reused landing doors distinct from a conflicting defin
   assert.deepEqual(reference.placed.filter(({ path }) => path.at(-1) === "doors")
     .map(({ path }) => path.at(-2)), ["low", "high"]);
   const conflict = read(owner, "conflict");
-  assert.ok(conflict.errors.some(({ kind }) => kind === "duplicate"), JSON.stringify(conflict.errors));
+  assert.deepEqual(conflict.errors.map(({ kind, segments, value, reason }) => [kind, segments, value, reason]), [
+    ["duplicate", ["entries", 1, "content", "stops", 1, "doors", "fill", "model", "id"],
+      "panel", "A sibling owns this id."],
+  ], JSON.stringify(conflict.errors));
+  assert.deepEqual({ ...conflict, errors: [] }, reference);
+  using isolated = new AutoMovieCompiler();
+  assert.deepEqual(read(isolated, "conflict"), conflict);
   const reused = read(owner, "reuse");
   assert.deepEqual(reused.errors, []);
   assert.deepEqual(reused, reference);
@@ -444,7 +453,7 @@ test("Layout.lift moves only the supplied door at the occupied landing", () => {
             : { part: plainDoor() },
         },
       } },
-      rest: { stop: "low", doors: "closed" }, stops: { low: 0, high: 3 },
+      rest: { stop: "low", doors: "closed" }, stops: { low: 0, high: 3 }, unlocking: 0.35,
       gap: 0.15, landingDepth: 1.5, build: { wall: 0.05, slab: 0.05, pit: 0.25, overhead: 0.5 },
     });
     const result = session.environment.compile({
@@ -452,6 +461,13 @@ test("Layout.lift moves only the supplied door at the occupied landing", () => {
     });
     assert.ok(result.success, JSON.stringify(!result.success && result.errors));
     assert.deepEqual(result.warnings ?? [], []);
+    const fixed = (yard: IAutoMovieCompiledEnvironment) => yard.placements
+      .filter(({ path }) => path[0] === "lift" && (path[1] === "walls" || path[1] === "stops"))
+      .map(({ path, frame }) => ({ path, frame }));
+    const baseline = fixed(result.value);
+    assert.equal(baseline.filter(({ path }) => path.at(-1) === "doors").length, 2);
+    assert.equal(baseline.filter(({ path }) => path.at(-1) === "landing").length, 2);
+    assert.ok(baseline.some(({ path }) => path[1] === "walls"));
     const view = (cab: number, swing: number) => {
       const pose = session.environment.pose({
         environment: result.value, at: 0, states: [
@@ -460,6 +476,8 @@ test("Layout.lift moves only the supplied door at the occupied landing", () => {
         ],
       });
       assert.ok(pose.success, JSON.stringify(!pose.success && pose.errors));
+      assert.deepEqual(pose.warnings ?? [], []);
+      assert.deepEqual(fixed(pose.value), baseline);
       const display = session.environment.display(pose.value);
       assert.ok(display.success, JSON.stringify(!display.success && display.errors));
       const at = (id: string) => display.value.filter(({ placement }) =>
@@ -539,9 +557,69 @@ test("trackedRide shares repeated train models when optional materials are undef
   using fresh = new AutoMovieCompiler();
   assert.deepEqual(read(fresh, true, 1), after);
   const changed = read(owner, true, 1.5);
-  assert.ok(changed.errors.some(({ kind }) => kind === "duplicate"), JSON.stringify(changed.errors));
+  assert.deepEqual(changed.errors.map(({ kind, segments, value, reason }) => [kind, segments, value, reason]), [
+    ["duplicate", ["entries", 1, "content", "cars", 1, "model", "id"], "train", "A sibling owns this id."],
+  ], JSON.stringify(changed.errors));
+  assert.deepEqual({ ...changed, errors: [] }, before);
+  using isolated = new AutoMovieCompiler();
+  assert.deepEqual(read(isolated, true, 1.5), changed);
   assert.deepEqual(read(owner, false, 1), before);
 });
+
+for (const kind of ["buildings", "carriers", "raw part"] as const)
+  test("two occurrences of one model stay separate in " + (kind === "raw part" ? "one train of raw parts" : "two " + kind), () => {
+    using owner = new AutoMovieCompiler();
+    const read = (session: AutoMovieCompiler, second: "same" | "wider" | "none") => {
+      const width = second === "wider" ? 1.5 : 1;
+      const way = { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 15 }] };
+      const content = (width: number): IAutoMovieEnvironmentContent => {
+        const model = {
+          type: "model", id: "panel", name: "panel", draw: { family: "panel", units: {} }, physics: null,
+          parts: [{ id: "body", shape: { type: "box", width, height: 2, depth: 0.04 }, color: "#8a7a68", roughness: 0.5 }],
+        } as const;
+        if (kind === "carriers")
+          return AutoMovieEnvironmentTrack.carrier({ way, cars: [{ id: "cab", model, rest: 3 }] });
+        return AutoMovieEnvironmentLayout.building({
+          color: "#887766", wallThickness: 0.15, slabThickness: 0.1,
+          levels: [{
+            id: "ground", height: 3, rooms: { hall: { type: "rectangle", value: { x: 0, z: 0, width: 6, depth: 4 } } },
+            openings: [{
+              id: "view", kind: "window", between: { from: "hall", to: null }, offset: 0,
+              edge: { from: { x: 0, z: 0 }, to: { x: 6, z: 0 } }, fill: { type: "model", model },
+            }],
+          }],
+        });
+      };
+      const entries: IAutoMovieEnvironmentEntry[] = [{
+        type: "place", id: "first", content: kind !== "raw part" ? content(1) : AutoMovieEnvironmentTrack.carrier({
+          way, cars: [
+            { id: "left", model: plainBox([1, 1, 1]), rest: 3 },
+            ...(second === "none" ? [] : [{ id: "right", model: plainBox([width, 1, 1]), rest: 8 }]),
+          ],
+        }),
+      }];
+      if (kind !== "raw part" && second !== "none")
+        entries.push({ type: "place", id: "second", place: { offset: { x: 12, y: 0, z: 0 } }, content: content(width) });
+      const result = session.environment.compile({ type: "environment", id: "yard", entries });
+      assert.ok(result.success, JSON.stringify(!result.success && result.errors));
+      assert.deepEqual(result.warnings ?? [], []);
+      const names = kind === "buildings" ? ["view"] : kind === "carriers" ? ["cab"] : ["left", "right"];
+      return result.value.placements.filter(({ path }) => names.includes(path.at(-1)!)).map(({ path, bounds }) => {
+        assert.ok(bounds);
+        return { path, width: Math.round((bounds.max.x - bounds.min.x) * 1e6) / 1e6 };
+      });
+    };
+    const paths = kind === "buildings" ? [["first", "ground", "view"], ["second", "ground", "view"]]
+      : kind === "carriers" ? [["first", "cab"], ["second", "cab"]] : [["first", "left"], ["first", "right"]];
+    const same = read(owner, "same");
+    assert.deepEqual(same, [{ path: paths[0], width: 1 }, { path: paths[1], width: 1 }]);
+    const wider = read(owner, "wider");
+    assert.deepEqual(wider, [{ path: paths[0], width: 1 }, { path: paths[1], width: 1.5 }]);
+    using fresh = new AutoMovieCompiler();
+    assert.deepEqual(read(fresh, "wider"), wider);
+    assert.deepEqual(read(owner, "none"), same.slice(0, 1));
+    assert.deepEqual(read(owner, "same"), same);
+  });
 
 test("trackedRide treats explicitly undefined finish and gap as omitted", () => {
   using owner = new AutoMovieCompiler();

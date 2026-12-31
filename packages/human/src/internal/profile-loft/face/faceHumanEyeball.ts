@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -24,18 +24,18 @@ export function faceHumanEyeball(
   const point: AutoMovieVector3Tuple = [
     from[0] / radius, from[1] / radius, from[2] / axial,
   ];
-  const length: number = V.norm(point);
+  const length: number = AutoMovieGeometrySolidVector.norm(point);
   if (length === 0) return AHEAD;
-  const own: AutoMovieVector3Tuple = V.scale(point, 1 / length);
+  const own: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(point, 1 / length);
   if (length <= 1 || from[2] <= dome) return own;
   // The radius and sight line meet at a right angle. The line from
   // the centre to the margin is the hypotenuse of that triangle.
   const cos: number = 1 / length;
-  const across: AutoMovieVector3Tuple | null = V.unit(
-    V.sub(AHEAD, V.scale(own, V.dot(own, AHEAD))),
+  const across: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+    AutoMovieGeometrySolidVector.sub(AHEAD, AutoMovieGeometrySolidVector.scale(own, AutoMovieGeometrySolidVector.dot(own, AHEAD))),
   );
   return across
-    ? V.combine([
+    ? AutoMovieGeometrySolidVector.combine([
         [cos, own],
         [Math.sqrt((1 - cos) * (1 + cos)), across],
       ])

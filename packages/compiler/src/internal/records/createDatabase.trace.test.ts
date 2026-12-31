@@ -204,7 +204,12 @@ test("nested traces see a refusal before publication, including repeated reads a
       const member = context.member("sequence", "a")!;
       const name = member.field("name")!;
       for (const read of [
-        () => member.id, () => member.digest(), () => name.value,
+        () => member.id,
+        () => {
+          assert.ok(member.digest);
+          return member.digest();
+        },
+        () => name.value,
         () => context.member("sequence", "a"), () => context.index("sequence"),
         () => context.member("scene", "missing", scope), () => context.index("scene", scope),
         () => label(context, "a"), () => label(context, "a"),
@@ -529,11 +534,18 @@ test.each([false, true])("an evicted invariant cannot disappear from a retained 
     assert.equal(loan.lenders?.size, 1);
     assert.equal(!!loan.depCache, observed);
     const parentRecord = [...loan.lenders!.keys()][0]!;
-    const base = measureEdges(parentRecord.edges, parentRecord.scope, 1);
-    const bytes = observed ? 2 * ("sha256:".length + 64) : 0;
-    assert.equal(parentRecord.owners.edges.get(parentRecord), base + bytes);
+    const base = measureEdges(parentRecord.edges, parentRecord.scope);
+    const digestBytes = 2 * ("sha256:".length + 64);
+    // Observing seals the loan and caches a separate dependency with
+    // stamp, trace, invariance, completeness and a digest reference.
+    const bytes = observed ? 2 * digestBytes + 5 * 8 : 0;
+    assert.equal(!!parentRecord.depCache, observed);
+    assert.equal(!!parentRecord.loanTrace, observed);
+    assert.equal(parentRecord.owners.edges.get(parentRecord), base + bytes + 3 * 8);
     releaseRecord(db.store, loan);
-    assert.equal(parentRecord.owners.edges.get(parentRecord), base + bytes - 8);
+    assert.equal(parentRecord.owners.edges.get(parentRecord), base + bytes);
+    assert.equal(loan.lenders, undefined);
+    assert.equal(parentRecord.lent.length, 0);
     assert.equal(loan.key.input, undefined);
     assert.equal(loan.answer, null);
     assert.ok(db.submit("", [sequence("x", "A"), sequence("other", "Z")]).success);

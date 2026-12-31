@@ -3,13 +3,13 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { atan2Binary64 } from "../binary64/binary64Operations";
 import {
   MOTION_KEY_ZERO,
-  addMotionKeyFractions as add,
-  divideMotionKeyFractions as divide,
-  makeMotionKeyFraction as ratio,
-  multiplyMotionKeyFractions as multiply,
-  roundMotionKeyFraction as round,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as fraction,
+  addMotionKeyFractions,
+  divideMotionKeyFractions,
+  makeMotionKeyFraction,
+  multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
   type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import { integerSqrt } from "../exact-polynomials/motionKeyFraction/integerSqrt";
@@ -37,7 +37,7 @@ export function prepareArcRotation(
 ): (time: number) => IAutoMovieQuaternion & { readonly arcComponents: readonly IMotionKeyFraction[] } {
   const p: IMotionKeyFraction[] = components(from.rotation);
   const q: IMotionKeyFraction[] = components(to.rotation);
-  const dot: IMotionKeyFraction = p.reduce((sum, x, i) => add(sum, multiply(x, q[i]!)), MOTION_KEY_ZERO);
+  const dot: IMotionKeyFraction = p.reduce((sum, x, i) => addMotionKeyFractions(sum, multiplyMotionKeyFractions(x, q[i]!)), MOTION_KEY_ZERO);
   const a: bigint[] = unit(p.map(fixed));
   const b: bigint[] = unit(q.map(fixed)).map((x) => dot.numerator < 0n ? -x : x);
   const cosine: bigint = a.reduce((sum, x, i) => sum + times(x, b[i]!), 0n);
@@ -45,19 +45,19 @@ export function prepareArcRotation(
   const sine: bigint = integerSqrt(square.reduce((sum, x) => sum + x * x, 0n));
   // Ends that agree to 256 bits span nothing that arcError does not hold.
   const e: bigint[] = square.map((x) => sine === 0n ? 0n : (x * ONE) / sine);
-  const near: bigint = fixed(fraction(atan2Binary64(Number(sine), Number(cosine))));
+  const near: bigint = fixed(toMotionKeyFraction(atan2Binary64(Number(sine), Number(cosine))));
   const [s, c] = turn(near);
   const d: bigint = times(sine, c) - times(cosine, s);
   const angle: bigint = near + d + times(times(d, d), d) / 6n;
-  const start: IMotionKeyFraction = fraction(from.time);
-  const duration: IMotionKeyFraction = subtract(fraction(to.time), start);
+  const start: IMotionKeyFraction = toMotionKeyFraction(from.time);
+  const duration: IMotionKeyFraction = subtractMotionKeyFractions(toMotionKeyFraction(to.time), start);
   return (time) => {
-    const phase: IMotionKeyFraction = divide(subtract(fraction(time), start), duration);
+    const phase: IMotionKeyFraction = divideMotionKeyFractions(subtractMotionKeyFractions(toMotionKeyFraction(time), start), duration);
     const [along, rest] = turn((angle * phase.numerator) / phase.denominator);
     const values: IMotionKeyFraction[] = a.map((x, i) =>
-      ratio((x * rest + e[i]! * along) >> (2n * BITS - KEPT), 1n << KEPT));
+      makeMotionKeyFraction((x * rest + e[i]! * along) >> (2n * BITS - KEPT), 1n << KEPT));
     return {
-      x: round(values[0]!), y: round(values[1]!), z: round(values[2]!), w: round(values[3]!),
+      x: roundMotionKeyFraction(values[0]!), y: roundMotionKeyFraction(values[1]!), z: roundMotionKeyFraction(values[2]!), w: roundMotionKeyFraction(values[3]!),
       arcComponents: values,
     };
   };
@@ -85,7 +85,7 @@ function times(x: bigint, y: bigint): bigint {
 }
 
 function components(q: IAutoMovieQuaternion): IMotionKeyFraction[] {
-  return [q.x, q.y, q.z, q.w].map(fraction);
+  return [q.x, q.y, q.z, q.w].map(toMotionKeyFraction);
 }
 
 function fixed(x: IMotionKeyFraction): bigint {

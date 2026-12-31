@@ -5,18 +5,22 @@ import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
+import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
 import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { checkVaried } from "../../../internal/test/staging/checkVaried";
+import { courseGoals } from "../../../internal/test/staging/courseGoals";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { drawnAbout } from "../../../internal/test/staging/drawnAbout";
 import { numberOf } from "../../../internal/test/staging/numberOf";
 import { placeStrider } from "../../../internal/test/staging/placeStrider";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { readSupports } from "../../../internal/test/staging/readSupports";
 import { secondsOf } from "../../../internal/test/staging/secondsOf";
+import { sharedDraws } from "../../../internal/test/staging/sharedDraws";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { velocityAt } from "../../../internal/test/staging/velocityAt";
 import { worldAt } from "../../../internal/test/staging/worldAt";
@@ -40,7 +44,7 @@ const ONE = {
   low: { hips: { y: -0.215, z: -0.054 }, chest: { z: 0.0455 } },
   absorbed: { hips: { y: -0.215, z: -0.15 }, chest: { z: 0.032 } },
   absorbs: 0.3, stands: 0.5,
-  step: { free: "left", z: 0.4, loads: 0.35, passes: 0.18, plants: 0.17, lift: 0.11, airBends: { hip: 90, knee: 90 } },
+  step: { free: "left", z: 0.4, loads: 0.35, passes: 0.18, plants: 0.17, lift: 0.11, landingShare: 0.45, airBends: { hip: 90, knee: 90 } },
 } as const;
 
 test("a one-foot jump shifts mass over the bearing feet and bends the airborne leg against the hips", (): void => {
@@ -78,6 +82,19 @@ test("a two-foot jump omits step moments and airborne free-leg bends, and applie
   if (turnGoal?.aim.type === "frame") {
     assert.deepEqual(turnGoal.aim.turns, { axis: { x: 0, y: 1, z: 0 }, count: 1 });
   }
+});
+
+test("the free toes keep the share of the mass that the landing foot does not take, and a drawn step or share is one for all its places", (): void => {
+  const jump = (step: Partial<AutoMovieMotionJump.IStep>, ahead: AutoMovieMotionJump.IJump["ahead"]) =>
+    AutoMovieMotionJump.jump({ ...ONE, ahead, step: { ...ONE.step, ...step } });
+  const plants = courseGoals(jump({}, 0.5), "a").at("plants").flatMap(({ aim }) =>
+    aim.type === "frame" && aim.frame.type === "mass" && aim.in.type === "between" ? [aim.in.members] : []);
+  assert.deepEqual(plants.map((members) => members.map(({ frame, weight }) => [frame, numberOf(weight)])), [
+    [[facing(onPart("a", "leftToePads")), 0.55], [facing(onPart("a", "rightSole")), 0.45]],
+  ]);
+  assert.deepEqual(sharedDraws(jump({ z: drawnAbout(0.4), landingShare: drawnAbout(0.45) }, drawnAbout(0.5))), new Map([
+    [0.4, "@Passage/step"], [0.45, "@Passage/landingShare"], [0.5, "@Passage/ahead"],
+  ]));
 });
 
 function assertFlight(group: IAutoMovieStagingGroup): void {
@@ -120,7 +137,7 @@ test("a jump that goes on from another act counts its footholds from the stated 
     });
   };
   assert.deepEqual(landings(STAGE_START), [STAGE_START, STAGE_START]);
-  assert.deepEqual(landings(), [{ type: "instant", id: "waits/end" }, { type: "instant", id: "waits/end" }]);
+  assert.deepEqual(landings(), [at("@Passage/begin"), at("@Passage/begin")]);
 });
 
 test("a foot that kicks sets out for the ground only once the other act has done with it", (): void => {

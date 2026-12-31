@@ -12,7 +12,7 @@ export type IMassReader = (second: number, side: AutoMovieCompilerSide) => IAuto
   readonly pose: IAutoMovieResolvedPose;
 
   /** What the sweep of each body gave, in the order of the pose. */
-  readonly masses: readonly AutoMovieKinematicsTreeSweep.IMass[];
+  readonly masses: readonly AutoMovieKinematicsTreeSweep.IInertia[];
 
   readonly mass: IMassState;
 }>;

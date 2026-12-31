@@ -190,15 +190,21 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     const last: boolean = stack.length === 0;
     const boxes: IBox[] = last ? waiting : stack;
     const box: IBox = boxes.pop()!;
-    if (empty !== undefined && empty(box.from, box.to)) continue;
+    if (box.across === undefined && empty !== undefined && empty(box.from, box.to)) continue;
     if (placed >= most) {
       boxes.push(box);
       break;
     }
-    ++placed;
     const centre: Float64Array = box.from.map(
       (from, k) => from + (box.to[k]! - from) / 2,
     );
+    // A box that waited was read at its centre before. Only a closed pose near it is left to ask.
+    if (box.across !== undefined) {
+      admitted = closeNear(centre) !== null;
+      if (!admitted) boxes.push(...halve(box, centre, box.across, box.pairs));
+      continue;
+    }
+    ++placed;
     const pose: IClearancePose = placeClearancePose(walk, centre);
     middle = pose.places;
     activePose = pose;
@@ -260,17 +266,10 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       nearest(read);
     }
     admitted ||= fine;
-    if (kept.length === 0) {
-      if (admitted) continue;
-      if (!last) {
-        waiting.push(box);
-        continue;
-      }
-      if (nearest(read) !== null) continue;
-    }
+    if (kept.length === 0 && (admitted || (last && nearest(read) !== null))) continue;
     const goals: readonly IGoal[] = [
       ...closed.map((_, index): IGoal => ({ times: timesOf(whole.of(pairs.length + index), misses[index]!), pairs: [pairs.length + index] })),
-      ...(last ? [] : [{
+      ...(kept.length === 0 ? [] : [{
         times: kept.reduce((sum, index) => Math.max(sum, timesOf(whole.of(index), rooms[index]!)), 0),
         pairs: kept,
       }]),
@@ -280,16 +279,9 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       box,
       centre,
     );
-    const [left, right]: readonly [Float64Array, Float64Array] = [
-      box.to.slice(),
-      box.from.slice(),
-    ];
-    left[across] = centre[across]!;
-    right[across] = centre[across]!;
-    boxes.push(
-      { from: right, to: box.to, pairs: last ? box.pairs : kept },
-      { from: box.from, to: left, pairs: last ? box.pairs : kept },
-    );
+    // It keeps the parameter across which it will be halved, so it is not placed again.
+    if (kept.length === 0 && !last) waiting.push({ ...box, across });
+    else boxes.push(...halve(box, centre, across, last ? box.pairs : kept));
   }
   for (const box of [...stack].reverse()) leaveOpen(box, true);
   // Whether these hold any admitted pose is not known, and they are clear if they do.
@@ -463,24 +455,44 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
 
   /** Look once for an admitted pose near the centre of a box. */
   function nearest(read: IRead): IClearancePose | null {
-    if (read.near !== undefined) return read.near;
-    if (read.pose.counts) read.near = read.pose;
-    else if (close === undefined) read.near = null;
-    else {
-      // The closure solver may update its argument in place or return
-      // reusable scratch. Neither may overwrite a retained box centre.
-      const input = read.pose.at.slice();
-      const at: Float64Array = close(input, open);
-      if (at.length !== domain.length ||
-        !domain.every((range, k) => range.from <= at[k]! && at[k]! <= range.to)) {
-        read.near = null;
-        return null;
-      }
-      const pose: IClearancePose = placeClearancePose(walk, at === input ? at : at.slice());
-      read.near = pose.counts ? pose : null;
+    if (read.near === undefined) {
+      read.near = read.pose.counts ? read.pose : closeNear(read.pose.at);
+      admitted ||= read.near !== null;
     }
-    admitted ||= read.near !== null;
     return read.near;
+  }
+
+  /** Bring a place to where the closed distances are kept, `null` where that gives no admitted pose of the domain. */
+  function closeNear(centre: Float64Array): IClearancePose | null {
+    if (close === undefined) return null;
+    // The closure solver may update its argument in place or return
+    // reusable scratch. Neither may overwrite a retained box centre.
+    const input: Float64Array = centre.slice();
+    const at: Float64Array = close(input, open);
+    if (at.length !== domain.length ||
+      !domain.every((range, k) => range.from <= at[k]! && at[k]! <= range.to))
+      return null;
+    const pose: IClearancePose = placeClearancePose(walk, at === input ? at : at.slice());
+    return pose.counts ? pose : null;
+  }
+
+  /** Both halves of a box across one parameter, the lower one last, so that it is taken first. */
+  function halve(
+    { from, to }: IBox,
+    centre: Float64Array,
+    across: number,
+    own: readonly number[],
+  ): readonly [IBox, IBox] {
+    const [left, right]: readonly [Float64Array, Float64Array] = [
+      to.slice(),
+      from.slice(),
+    ];
+    left[across] = centre[across]!;
+    right[across] = centre[across]!;
+    return [
+      { from: right, to, pairs: own },
+      { from, to: left, pairs: own },
+    ];
   }
 
   function timesOf(travel: number, room: number): number {
@@ -528,7 +540,7 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       const ck: number = centre[k]!;
       lowScratch[k] = from[k]!;
       highScratch[k] = to[k]!;
-      if (from[k]! === to[k]!) {
+      if ((from[k]!) === to[k]!) {
         part.fill(0);
         continue;
       }
@@ -567,6 +579,9 @@ interface IBox {
   readonly from: Float64Array;
   readonly to: Float64Array;
   readonly pairs: readonly number[];
+
+  /** The parameter across which a waiting box is halved. Absent in a box that was not read yet. */
+  readonly across?: number;
 }
 
 /** What is read in one box. */

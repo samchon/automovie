@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieRig } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -23,9 +23,9 @@ describe("Floor poses of the staged athlete", () => {
     const seat = rest("seat").position;
     const back = rest("lowerBack").position;
     // The chord between the two fixed sites must be horizontal.
-    const roll = -M.degrees(M.atan2(back.y - seat.y, seat.z - back.z));
-    const radial = Q.rotateVector(rest("seat").rotation, { ...ORIGIN, y: 1 });
-    const radius = M.hypot(seat.y, seat.z);
+    const roll = -AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(back.y - seat.y, seat.z - back.z));
+    const radial = AutoMovieGeometryQuaternion.rotateVector(rest("seat").rotation, { ...ORIGIN, y: 1 });
+    const radius = AutoMovieGeometryMath.hypot(seat.y, seat.z);
     assertNear(distanceOf(radial, { x: 0, y: seat.y / radius, z: seat.z / radius }), 0, "out from the hip", 1e-10);
     for (const tilt of [0, -13, -45, roll]) {
       const pose = read(tilt, -read(tilt, 0)("seat").position.y);
@@ -36,8 +36,8 @@ describe("Floor poses of the staged athlete", () => {
           continue;
         }
         assertNear(position.y, 0, part, 0.001);
-        const normal = Q.rotateVector(rotation, { x: 0, y: 1, z: 0 });
-        assert.ok(-normal.y >= M.cos(M.radians(50)), `${part} normal at ${tilt}: ${normal.y}`);
+        const normal = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+        assert.ok(-normal.y >= AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(50)), `${part} normal at ${tilt}: ${normal.y}`);
       }
     }
   });
@@ -53,9 +53,9 @@ describe("Floor poses of the staged athlete", () => {
     const leg = distanceOf(rest(null).position, rest("leftSole").position);
     const seat = rest("seat").position;
     const back = rest("lowerBack").position;
-    const roll = -M.degrees(M.atan2(back.y - seat.y, seat.z - back.z));
+    const roll = -AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(back.y - seat.y, seat.z - back.z));
     const seated = -34;
-    const offset = (pitch: number) => Q.rotateVector(rotatedBy("x", pitch), seat);
+    const offset = (pitch: number) => AutoMovieGeometryQuaternion.rotateVector(rotatedBy("x", pitch), seat);
     // Share the fore-and-aft motion of the hips equally about their stated position.
     const aim = AutoMovieMotionFloor.FORM.seat * leg;
     const anchor = aim + (offset(seated).z + offset(roll).z) / 2;
@@ -71,8 +71,8 @@ describe("Floor poses of the staged athlete", () => {
       assertNear(position.z, aim, "hips over the seat", 0.043 * leg);
       // The two equal leg segments make an isosceles triangle with the planted ankle.
       const y = position.y - ankle.y, z = ankle.z - position.z;
-      const half = M.degrees(M.acos(M.hypot(y, z) / span));
-      const slope = M.degrees(M.atan2(z, y));
+      const half = AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.acos(AutoMovieGeometryMath.hypot(y, z) / span));
+      const slope = AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(z, y));
       const values = [
         { of: "waist", axis: "flexion", value: waist },
         { of: "chest", axis: "flexion", value: lean - pitch - waist },
@@ -87,7 +87,7 @@ describe("Floor poses of the staged athlete", () => {
         in: { type: "world" }, place: { position, rotation: rotatedBy("x", pitch) }, values,
       } });
       assertNear(pose("seat").position.z, anchor, "seat stays planted", 0.001);
-      assertNear(Q.angle(pose("chest").rotation, rotatedBy("x", lean)), 0, "chest lean", 1e-6);
+      assertNear(AutoMovieGeometryQuaternion.angle(pose("chest").rotation, rotatedBy("x", lean)), 0, "chest lean", 1e-6);
       for (const site of sites) assertNear(pose(site).position.y, 0, site, 0.001);
       for (const part of FEET)
         assertNear(distanceOf(pose(part).position, standing(part).position), 0, part, 0.001);
@@ -111,9 +111,9 @@ describe("Floor poses of the staged athlete", () => {
       // Pitch the foot 70 degrees, with the toes bent back to horizontal.
       // The ankle must clear the ground by the vertical projection of the foot.
       const pitch = 70;
-      const drop = (ankle.y - toes.y) * M.cos(M.radians(pitch)) +
-        (toes.z - ankle.z) * M.sin(M.radians(pitch));
-      const lift = M.degrees(M.asin((drop - height) / (rest("leftUpperLeg").position.y - ankle.y)));
+      const drop = (ankle.y - toes.y) * AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(pitch)) +
+        (toes.z - ankle.z) * AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(pitch));
+      const lift = AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.asin((drop - height) / (rest("leftUpperLeg").position.y - ankle.y)));
       const sweep = (angle: number, z: number) => {
         const values = ["left", "right"].flatMap(side => [
           { of: side + "UpperLeg", axis: "flexion", value: -angle },
@@ -133,7 +133,7 @@ describe("Floor poses of the staged athlete", () => {
       for (const site of sites) {
         const { position, rotation } = placed(site);
         assertNear(position.y, 0, site, 0.001);
-        assertNear(Q.rotateVector(rotation, { ...ORIGIN, y: 1 }).y, -1, site, 1e-10);
+        assertNear(AutoMovieGeometryQuaternion.rotateVector(rotation, { ...ORIGIN, y: 1 }).y, -1, site, 1e-10);
         if (site.endsWith("ToePads")) {
           const from = standing(site).position;
           assertNear(position.x, from.x, site, 0.001);

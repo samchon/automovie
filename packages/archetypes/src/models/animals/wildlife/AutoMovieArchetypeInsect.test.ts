@@ -2,10 +2,10 @@ import { test } from "vitest";
 
 import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
 import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
-import { AutoMovieArchetypeInsect as Insect } from "./AutoMovieArchetypeInsect";
+import { AutoMovieArchetypeInsect } from "./AutoMovieArchetypeInsect";
 
 test("Insect selects detailed surfaces without changing physical parts", () => {
-  const insect = Insect.part();
+  const insect = AutoMovieArchetypeInsect.part();
   assertPartDualDetail({ insect });
   assertPartDetail(insect, {
     ports: ["base"],

@@ -38,6 +38,9 @@ export interface IAutoMovieCompilerQueryContext {
   /** Time a named stage through the session's observer without changing the query key. */
   observe?<T>(name: string, operation: () => T): T;
 
+  /** Observe work in this frame without reading the entry or adding a query dependency. */
+  readonly work?: IAutoMovieCompilerRequest["work"];
+
   /** Re-entrant read-only access to sibling compiler families on the same request snapshot. */
   readonly request?: IAutoMovieCompilerRequest;
 }

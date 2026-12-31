@@ -18,62 +18,32 @@ import {
   type IAutoMovieGroundQueryPoint,
   type IAutoMoviePlaceFormationSlot,
   type IAutoMoviePopulationDesign,
+  type IAutoMoviePopulationLayout,
   type IAutoMoviePopulationPlacement,
   type IAutoMovieQuaternion,
   type IAutoMovieSampledFormationMotion,
   type IAutoMovieTransform,
 } from "@automovie/interface";
 
-import {
-  compileFormationStageMarks as compileFormationStageMarksImplementation,
-} from "../internal/population-formation/compileFormationStageMarks";
-import { formationClipPosition as formationClipPositionImplementation } from "../internal/population-formation/formationClipPosition";
-import {
-  formationGroundRelief as formationGroundReliefImplementation,
-} from "../internal/population-formation/formationGroundRelief";
-import {
-  formationSlotPosition as formationSlotPositionImplementation,
-} from "../internal/population-formation/formationSlotPosition";
-import {
-  prepareComposeFormationHeroTransform as prepareComposeFormationHeroTransformImplementation,
-} from "../internal/population-formation/prepareComposeFormationHeroTransform";
-import { prepareFormationMotionSegment as prepareFormationMotionSegmentImplementation } from "../internal/population-formation/prepareFormationMotionSegment";
-import {
-  prepareFormationMotionSegments as prepareFormationMotionSegmentsImplementation,
-} from "../internal/population-formation/prepareFormationMotionSegments";
-import {
-  prepareFormationSlotPosition as prepareFormationSlotPositionImplementation,
-} from "../internal/population-formation/prepareFormationSlotPosition";
-import {
-  prepareFormationSlotRotation as prepareFormationSlotRotationImplementation,
-} from "../internal/population-formation/prepareFormationSlotRotation";
-import {
-  preparePlaceFormationSlot as preparePlaceFormationSlotImplementation,
-} from "../internal/population-formation/preparePlaceFormationSlot";
-import {
-  prepareRotateFormationLocalOffset as prepareRotateFormationLocalOffsetImplementation,
-} from "../internal/population-formation/prepareRotateFormationLocalOffset";
-import {
-  prepareSampleFormationMotion as prepareSampleFormationMotionImplementation,
-} from "../internal/population-formation/prepareSampleFormationMotion";
-import {
-  prepareSampleFormationSlotMotion as prepareSampleFormationSlotMotionImplementation,
-} from "../internal/population-formation/prepareSampleFormationSlotMotion";
-import {
-  prepareSampleFormationSlotMotions as prepareSampleFormationSlotMotionsImplementation,
-} from "../internal/population-formation/prepareSampleFormationSlotMotions";
-import {
-  prepareTransformFormationBounds as prepareTransformFormationBoundsImplementation,
-} from "../internal/population-formation/prepareTransformFormationBounds";
-import {
-  prepareTransformFormationPoint as prepareTransformFormationPointImplementation,
-} from "../internal/population-formation/prepareTransformFormationPoint";
-import {
-  prepareTransformFormationPoints as prepareTransformFormationPointsImplementation,
-} from "../internal/population-formation/prepareTransformFormationPoints";
-import {
-  selectFormationLod as selectFormationLodImplementation,
-} from "../internal/population-formation/selectFormationLod";
+import * as compileFormationStageMarksModule from "../internal/population-formation/compileFormationStageMarks";
+import * as formationClipPositionModule from "../internal/population-formation/formationClipPosition";
+import * as formationGroundReliefModule from "../internal/population-formation/formationGroundRelief";
+import * as formationSlotPositionModule from "../internal/population-formation/formationSlotPosition";
+import * as prepareComposeFormationHeroTransformModule from "../internal/population-formation/prepareComposeFormationHeroTransform";
+import * as prepareComposeFormationHeroTransformsModule from "../internal/population-formation/prepareComposeFormationHeroTransforms";
+import * as prepareFormationMotionSegmentModule from "../internal/population-formation/prepareFormationMotionSegment";
+import * as prepareFormationMotionSegmentsModule from "../internal/population-formation/prepareFormationMotionSegments";
+import * as prepareFormationSlotPositionModule from "../internal/population-formation/prepareFormationSlotPosition";
+import * as prepareFormationSlotRotationModule from "../internal/population-formation/prepareFormationSlotRotation";
+import * as preparePlaceFormationSlotModule from "../internal/population-formation/preparePlaceFormationSlot";
+import * as prepareRotateFormationLocalOffsetModule from "../internal/population-formation/prepareRotateFormationLocalOffset";
+import * as prepareSampleFormationMotionModule from "../internal/population-formation/prepareSampleFormationMotion";
+import * as prepareSampleFormationSlotMotionModule from "../internal/population-formation/prepareSampleFormationSlotMotion";
+import * as prepareSampleFormationSlotMotionsModule from "../internal/population-formation/prepareSampleFormationSlotMotions";
+import * as prepareTransformFormationBoundsModule from "../internal/population-formation/prepareTransformFormationBounds";
+import * as prepareTransformFormationPointModule from "../internal/population-formation/prepareTransformFormationPoint";
+import * as prepareTransformFormationPointsModule from "../internal/population-formation/prepareTransformFormationPoints";
+import * as selectFormationLodModule from "../internal/population-formation/selectFormationLod";
 import { gatherPopulations } from "../internal/population-runtime/gatherPopulations";
 
 /** Public operations for Auto Movie Engine Population Formation. */
@@ -105,7 +75,7 @@ export namespace AutoMovieGeometryPopulationFormation {
     sets: readonly IAutoMovieFormationStageMarkSet[],
   ): IAutoMovieResult<IAutoMovieFormationSlotMotion[], IAutoMovieConstraintError, IAutoMovieFormationSlotMotion[]> {
     return gatherPopulations((tell) =>
-      compileFormationStageMarksImplementation(design, sets, tell),
+      compileFormationStageMarksModule.compileFormationStageMarks(design, sets, tell),
     );
   }
 
@@ -142,8 +112,33 @@ export namespace AutoMovieGeometryPopulationFormation {
     source: IAutoMovieTransform,
     motion: IAutoMovieFormationMotionState,
   ) => IAutoMovieTransform {
-    return prepareComposeFormationHeroTransformImplementation(
+    return prepareComposeFormationHeroTransformModule.prepareComposeFormationHeroTransform(
       base,
+      anchor,
+      baseFacingDeg,
+    );
+  }
+
+  /**
+   * Compose several promoted heroes of one formation, each by the law of
+   * {@link prepareComposeFormationHeroTransform}. One sampled state turns the
+   * formation once for all of them.
+   *
+   * @param bases Builder-owned hero slot transforms in the designed formation.
+   * @param anchor Formation anchor the slots are laid out around.
+   * @param baseFacingDeg Designed formation heading in degrees, default 0.
+   * @returns For one sampled state, a reader of the new world transform of the
+   *   hero at an index of `bases` from its authored node transform.
+   */
+  export function prepareComposeFormationHeroTransforms(
+    bases: readonly IAutoMovieTransform[],
+    anchor: IAutoMovieVector3,
+    baseFacingDeg: number = 0,
+  ): (
+    motion: IAutoMovieFormationMotionState,
+  ) => (index: number, source: IAutoMovieTransform) => IAutoMovieTransform {
+    return prepareComposeFormationHeroTransformsModule.prepareComposeFormationHeroTransforms(
+      bases,
       anchor,
       baseFacingDeg,
     );
@@ -182,14 +177,14 @@ export namespace AutoMovieGeometryPopulationFormation {
     motions: readonly IAutoMovieFormationMotion[],
     formation: string,
   ): IFormationCadenceReader {
-    return prepareFormationMotionSegmentsImplementation(motions, formation);
+    return prepareFormationMotionSegmentsModule.prepareFormationMotionSegments(motions, formation);
   }
 
   /** Resolve the cycle phase for one member at its radius from the pivot. */
-  export const formationClipPosition = formationClipPositionImplementation;
+  export const formationClipPosition = formationClipPositionModule.formationClipPosition;
 
   /** Prepare the stride and stationary-period fold for a repertoire. */
-  export const prepareFormationMotionSegment = prepareFormationMotionSegmentImplementation;
+  export const prepareFormationMotionSegment = prepareFormationMotionSegmentModule.prepareFormationMotionSegment;
 
   /** Cadence segments or a consumer's fold with its completed prefix prepared. */
   export interface IFormationCadenceReader {
@@ -230,7 +225,7 @@ export namespace AutoMovieGeometryPopulationFormation {
     formation: IAutoMovieFormationGroundRelief.IFormation,
     point: IAutoMovieGroundQueryPoint,
   ): number {
-    return formationGroundReliefImplementation(formation, point);
+    return formationGroundReliefModule.formationGroundRelief(formation, point);
   }
 
   /**
@@ -260,7 +255,7 @@ export namespace AutoMovieGeometryPopulationFormation {
     slot: number,
     reform: IAutoMovieFormationReform | null = null,
   ): IAutoMovieVector3 {
-    return formationSlotPositionImplementation(formation, slot, reform);
+    return formationSlotPositionModule.formationSlotPosition(formation, slot, reform);
   }
 
   /** Prepare fixed terrain and heading for all of a formation's slots. */
@@ -270,7 +265,7 @@ export namespace AutoMovieGeometryPopulationFormation {
     slot: number,
     reform?: IAutoMovieFormationReform | null,
   ) => IAutoMovieVector3 {
-    return prepareFormationSlotPositionImplementation(formation);
+    return prepareFormationSlotPositionModule.prepareFormationSlotPosition(formation);
   }
 
   /**
@@ -283,7 +278,7 @@ export namespace AutoMovieGeometryPopulationFormation {
   export function prepareFormationSlotRotation(
     formation: Pick<IAutoMoviePopulationPlacement, "facingDeg" | "lean" | "ground">,
   ): (point: IAutoMovieGroundQueryPoint) => IAutoMovieQuaternion {
-    return prepareFormationSlotRotationImplementation(formation);
+    return prepareFormationSlotRotationModule.prepareFormationSlotRotation(formation);
   }
 
   /**
@@ -303,7 +298,7 @@ export namespace AutoMovieGeometryPopulationFormation {
   ) => (
     props: Omit<IAutoMoviePlaceFormationSlot.IProps, "anchor" | "baseFacingDeg" | "unit">,
   ) => IAutoMovieFormationSlotPlacement {
-    return preparePlaceFormationSlotImplementation(anchor, baseFacingDeg);
+    return preparePlaceFormationSlotModule.preparePlaceFormationSlot(anchor, baseFacingDeg);
   }
 
   /**
@@ -328,7 +323,7 @@ export namespace AutoMovieGeometryPopulationFormation {
   export function prepareRotateFormationLocalOffset(
     headingDeg: number,
   ): (offset: IAutoMovieVector3) => IAutoMovieVector3 {
-    return prepareRotateFormationLocalOffsetImplementation(headingDeg);
+    return prepareRotateFormationLocalOffsetModule.prepareRotateFormationLocalOffset(headingDeg);
   }
 
   /** Bound all eight transformed corners of a formation's axis-aligned box. */
@@ -337,7 +332,7 @@ export namespace AutoMovieGeometryPopulationFormation {
     anchor: IAutoMovieVector3,
     baseFacingDeg: number = 0,
   ): (motion: IAutoMovieFormationMotionState) => IAutoMovieFormationBounds {
-    return prepareTransformFormationBoundsImplementation(
+    return prepareTransformFormationBoundsModule.prepareTransformFormationBounds(
       bounds,
       anchor,
       baseFacingDeg,
@@ -350,7 +345,7 @@ export namespace AutoMovieGeometryPopulationFormation {
     anchor: IAutoMovieVector3,
     baseFacingDeg: number = 0,
   ): (motion: IAutoMovieFormationMotionState) => IAutoMovieVector3 {
-    return prepareTransformFormationPointImplementation(
+    return prepareTransformFormationPointModule.prepareTransformFormationPoint(
       point,
       anchor,
       baseFacingDeg,
@@ -363,7 +358,7 @@ export namespace AutoMovieGeometryPopulationFormation {
     baseFacingDeg: number,
   ): (motion: IAutoMovieFormationMotionState) =>
     (point: IAutoMovieVector3) => IAutoMovieVector3 {
-    return prepareTransformFormationPointsImplementation(anchor, baseFacingDeg);
+    return prepareTransformFormationPointsModule.prepareTransformFormationPoints(anchor, baseFacingDeg);
   }
 
   /**
@@ -379,7 +374,7 @@ export namespace AutoMovieGeometryPopulationFormation {
     motions: readonly IAutoMovieFormationMotion[],
     formation: string,
   ): IFormationMotionReader {
-    return prepareSampleFormationMotionImplementation(motions, formation);
+    return prepareSampleFormationMotionModule.prepareSampleFormationMotion(motions, formation);
   }
 
   /** The sampled unit motion and its already selected arrangement. */
@@ -407,8 +402,63 @@ export namespace AutoMovieGeometryPopulationFormation {
 
     /** The motion and its selected arrangement at second `t`. */
     sample: (t: number) => IFormationMotionSample;
+
+    /**
+     * Bound what the unit passes through from second `start` up to and at `end`,
+     * from the cues themselves and not from samples. Cues that overlap count whole.
+     *
+     * @returns Null where it holds one state all the time.
+     */
+    variation: (start: number, end: number) => IFormationMotionVariation | null;
+
     /** Prepare the members' slot readers for a designed placement. */
     prepareSlots: (design: IAutoMoviePopulationPlacement) => IFormationSlots;
+  }
+
+  /**
+   * The most that the state of a unit changes over a span, each length measured
+   * along its way and every jump added.
+   */
+  export interface IFormationMotionVariation {
+    /** Metres of its translation. */
+    readonly translation: number;
+
+    /** Radians of its heading and its tilt, added. */
+    readonly turn: number;
+
+    /** Change of its lateral spacing scale. */
+    readonly lateral: number;
+
+    /** Change of its depth spacing scale. */
+    readonly depth: number;
+
+    /** Whether a cue with a layout acts in the span. No length covers what it moves. */
+    readonly rearranges: boolean;
+  }
+
+  /** The most that a member's own state changes over a span, measured in the same way. */
+  export interface IFormationSlotVariation {
+    /** Metres of its offset. */
+    readonly offset: number;
+
+    /** Radians of its heading and its tilt, added. */
+    readonly turn: number;
+
+    /** Whether the member leaves or enters the picture. */
+    readonly switches: boolean;
+  }
+
+  /** What the cues of one member do to it alone. */
+  export interface IFormationSlotReader {
+    /** The member's state at second `t`. */
+    (t: number): IAutoMovieFormationSlotState;
+
+    /**
+     * Bound what the member passes through from second `start` up to and at `end`.
+     *
+     * @returns Null where it holds one state all the time.
+     */
+    variation: (start: number, end: number) => IFormationSlotVariation | null;
   }
 
   /** The unit's designed placement and its member-specific reform readers. */
@@ -419,13 +469,40 @@ export namespace AutoMovieGeometryPopulationFormation {
       reform?: IAutoMovieFormationReform | null,
     ) => IAutoMovieVector3;
     /**
+     * How many members have a place of their own in a layout, by the same
+     * prepared outlines, routes and regions that place them. A grid without an
+     * outline continues past this count.
+     */
+    room: (layout: IAutoMoviePopulationLayout) => number;
+    /**
      * Prepare one member's reader of its position at an arrangement sample;
      * a null sample reads `rest`.
      */
     prepareMember: (
       slot: number,
       rest: IAutoMovieVector3,
-    ) => (sample: IFormationArrangementSample | null) => IAutoMovieVector3;
+    ) => IFormationMemberReader;
+  }
+
+  /** One member's position under each arrangement of its unit. */
+  export interface IFormationMemberReader {
+    /** The member's position at an arrangement sample. */
+    (sample: IFormationArrangementSample | null): IAutoMovieVector3;
+
+    /** The position with the change of lean there, from one ground hit. */
+    stand: (sample: IFormationArrangementSample | null) => IFormationMemberStand;
+  }
+
+  /** Where one member stands and how the ground there turns it. */
+  export interface IFormationMemberStand {
+    /** The member's position in the world. */
+    readonly position: IAutoMovieVector3;
+
+    /**
+     * World rotation from the member's resting lean to its lean here, applied
+     * after its resting rotation. Null where the lean does not change.
+     */
+    readonly turn: IAutoMovieQuaternion | null;
   }
 
   /**
@@ -454,7 +531,7 @@ export namespace AutoMovieGeometryPopulationFormation {
     formation: string,
     slot: number,
   ): (t: number) => IAutoMovieFormationSlotState {
-    return prepareSampleFormationSlotMotionImplementation(
+    return prepareSampleFormationSlotMotionModule.prepareSampleFormationSlotMotion(
       motions,
       formation,
       slot,
@@ -474,8 +551,8 @@ export namespace AutoMovieGeometryPopulationFormation {
     motions: readonly IAutoMovieFormationSlotMotion[],
     formation: string,
     slots: readonly number[],
-  ): (slot: number) => (t: number) => IAutoMovieFormationSlotState {
-    return prepareSampleFormationSlotMotionsImplementation(
+  ): (slot: number) => IFormationSlotReader {
+    return prepareSampleFormationSlotMotionsModule.prepareSampleFormationSlotMotions(
       motions,
       formation,
       slots,
@@ -495,6 +572,6 @@ export namespace AutoMovieGeometryPopulationFormation {
   >(
     input: IAutoMovieFormationLodInput<Lod>,
   ): IAutoMovieFormationLodSelection<Lod> {
-    return selectFormationLodImplementation(input);
+    return selectFormationLodModule.selectFormationLod(input);
   }
 }

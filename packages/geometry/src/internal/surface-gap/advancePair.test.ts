@@ -2,7 +2,7 @@ import type { IAutoMovieRigSolid } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { advanceSurface } from "./advanceSurface";
 import { createSurfaceGapWorkspace } from "./createSurfaceGapWorkspace";
 import { prepareSurfaceGap } from "./prepareSurfaceGap";
@@ -32,12 +32,12 @@ describe("advancePair witness consistency", (): void => {
     assert.ok(Math.abs(ahead - 0.05) <= 1e-12, `expected ahead 0.05, got ${ahead}`);
     // Witness at the advanced pose must satisfy pointB - pointA = distance * normal
     // and place pointA at x = 1.05 (moved by ahead = 0.05 from 1.0).
-    const reconstructed = V.add(
+    const reconstructed = AutoMovieGeometryVector3.add(
       work.best.pointA,
-      V.scale(work.best.normal, work.best.distance),
+      AutoMovieGeometryVector3.scale(work.best.normal, work.best.distance),
     );
     assert.ok(
-      V.distance(reconstructed, work.best.pointB) <= 1e-12,
+      AutoMovieGeometryVector3.distance(reconstructed, work.best.pointB) <= 1e-12,
       `inconsistent witness: pointA=${JSON.stringify(work.best.pointA)}, pointB=${JSON.stringify(work.best.pointB)}, distance=${work.best.distance}, normal=${JSON.stringify(work.best.normal)}`,
     );
     assert.ok(

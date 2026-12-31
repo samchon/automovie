@@ -11,7 +11,7 @@ import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent"
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
-import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
@@ -27,10 +27,10 @@ const near = (
   );
 
 function build(declaration: IAutoMovieModelDeclaration) {
-  const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+  const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(declaration));
   const { model } = publication;
   const reader = requireArchetypeFixture(
-    compiler.model.prepare(publication, {
+    archetypeFamilyCompiler.model.prepare(publication, {
       tables: ["extent", "pose", "state"],
       sites: model.affordances.map(({ id }) => id),
     }),
@@ -64,7 +64,7 @@ describe("a transit bus", (): void => {
   });
 
   test("reports an aisle left without a width or a seed", (): void => {
-    const faulty = compiler.model.compile(
+    const faulty = archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeTransitBus.create({}),
     );
     const faults = requireDrawnFaults(faulty);
@@ -198,7 +198,7 @@ describe("a transit bus", (): void => {
 describe("a rail carriage", (): void => {
   test("reports a seat left without a height or a seed and one outside 17 to 19 inches", (): void => {
     for (const seatHeight of [undefined, 16 * INCH, 0.5]) {
-      const faulty = compiler.model.compile(
+      const faulty = archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypeRailCarriage.create({ seatHeight }),
       );
       const faults = requireDrawnFaults(faulty, `${seatHeight}`);

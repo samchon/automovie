@@ -24,6 +24,8 @@ import { suppliedJoint } from "./suppliedJoint";
  * What names no link that the root reaches is told and left out.
  *
  * @param tell Hears of it, with its place in the entity.
+ * @param chained Whether the reader takes the axes of a joint one by one from its motion, so
+ *   that no list of axes is beyond it.
  */
 export function foldEntity(
   entity: IAutoMovieSuppliedEntity,
@@ -32,6 +34,7 @@ export function foldEntity(
     reason: string,
     value: string,
   ) => void,
+  chained: boolean = false,
 ): IFoldedEntity {
   const { id, root } = entity;
   const frames: Map<string, IAutoMovieTransform> = new Map([
@@ -133,6 +136,7 @@ export function foldEntity(
     ends,
     frames,
     carrier: (link) => carriers.get(link)?.link,
+    within: (link) => carriers.get(link)?.within ?? null,
   };
 
   function hang(
@@ -159,7 +163,9 @@ export function foldEntity(
     joints.push({
       id: child,
       ...(link === root.id ? { parent: null, rest: placed } : { parent: link, rest }),
-      ...suppliedJoint(motion, (reason) => tell(["joints", index, "motion"], reason, child)),
+      ...suppliedJoint(motion, (reason) => {
+        if (chained === false) tell(["joints", index, "motion"], reason, child);
+      }),
       motion,
       parts,
     });

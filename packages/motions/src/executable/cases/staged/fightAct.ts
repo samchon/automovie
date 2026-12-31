@@ -17,7 +17,7 @@ import type { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { digitBends } from "./digitBends";
 import { limbs } from "./limbs";
@@ -96,9 +96,9 @@ export namespace fightAct {
         preparation, delivery, finish, grips, holds: null, goes: null, raises: [], returns, bearings: [], balanced: [], root: null, named: [], free: bent === undefined ? [] : [bodyWish.bends(`${id} bends`, person, bent.link, { at: contact, from: turn }, bent.value)],
       }),
       ...(chest === undefined ? [] : [bodyWish.turns(`${id} chest winds`, person, "chest", { at: turn, from }, chest[0]), bodyWish.turns(`${id} chest comes`, person, "chest", { at: contact, from: turn }, chest[1])]),
-      ...(bent === undefined ? [] : [seen.bent(bent.link, `${id}/contact`, bent.least, bent.most)]),
+      ...(bent === undefined ? [] : [bodySeen.bent(bent.link, `${id}/contact`, bent.least, bent.most)]),
       // It comes the way its name says, and touches.
-      seen.moved(end, `${id}/turn`, `${id}/contact`, { least: limbs.metre(0.03) }, way), ...(comes === null ? [] : [seen.apart(end, on, `${id}/contact`, { most: comes })]),
+      bodySeen.moved(end, `${id}/turn`, `${id}/contact`, { least: limbs.metre(0.03) }, way), ...(comes === null ? [] : [bodySeen.apart(end, on, `${id}/contact`, { most: comes })]),
     ];
   }
 

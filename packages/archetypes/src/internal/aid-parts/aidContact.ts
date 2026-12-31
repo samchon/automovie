@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeContact } from "../../primitives/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeContact } from "../../primitives/physics/AutoMovieArchetypeContact";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { placedPort } from "../object-parts/placedPort";
 

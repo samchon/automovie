@@ -4,6 +4,7 @@ import { NO_OWNERS } from "./NO_OWNERS";
 import { charge } from "./charge";
 import { chargeEdges } from "./chargeEdges";
 import { chargeRecord } from "./chargeRecord";
+import { forgetOwners } from "./forgetOwners";
 
 /** Frozen empty key placeholder so released records never retain input payloads. */
 const RELEASED_KEY: IRecord["key"] = Object.freeze({ input: undefined });
@@ -14,8 +15,11 @@ const RELEASED_KEY: IRecord["key"] = Object.freeze({ input: undefined });
  * incoming `lent` links from any surviving parents so released keys cannot leak.
  */
 export function releaseRecord(store: IStore, record: IRecord): void {
+  forgetOwners(store);
+  const trial = store.activeTrial;
   const left: IRecord[] = [record];
   for (let next: IRecord | undefined = left.pop(); next; next = left.pop()) {
+    trial?.debit("dependencies");
     if (next.released) continue;
     next.released = true;
     chargeRecord(store, next);
@@ -34,6 +38,7 @@ export function releaseRecord(store: IStore, record: IRecord): void {
       if (others?.size === 0) store.beside.delete(next.beside);
       next.beside = null;
     }
+    trial?.debit("dependencies", next.edges.length + next.lent.length + (next.lenders?.size ?? 0));
     for (const edge of next.edges)
       if (
         edge.type === "record" &&
@@ -54,6 +59,7 @@ export function releaseRecord(store: IStore, record: IRecord): void {
         if (parent.released) continue;
         const idx: number =
           parent.lent[slot] === next ? slot : parent.lent.indexOf(next);
+        if (idx !== slot) trial?.debit("dependencies", idx === -1 ? parent.lent.length : idx + 1);
         if (idx === -1) continue;
         // An unobserved loan cannot later be mistaken for an empty read set.
         if (parent.loanTrace === undefined) parent.loanTrace = null;

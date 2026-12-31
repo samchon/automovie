@@ -2,7 +2,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMetaball,
 } from "@automovie/interface";
-import type { IAutoMovieRecoveryMetaball as Artifact } from "../contracts";
+import type { IAutoMovieRecoveryMetaball } from "../contracts";
 
 import type { IRecoveryLeastSquaresFit } from "../least-squares/IRecoveryLeastSquaresFit";
 import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
@@ -49,10 +49,10 @@ import { sampleMetaballSurface } from "./sampleMetaballSurface";
 export function fitMetaballComponent(
   id: string,
   surface: IMetaballSurface,
-  policy: Artifact.IPolicy,
+  policy: IAutoMovieRecoveryMetaball.IPolicy,
   cancelled: () => boolean,
 
-): Artifact.IPart {
+): IAutoMovieRecoveryMetaball.IPart {
   type Balls = readonly IAutoMovieMetaball.IBall[];
   type Fit = IRecoveryLeastSquaresFit<Balls, IMetaballEvaluation, true>;
   const tolerance: number = policy.toleranceMm * METRES_PER_MILLIMETRE;
@@ -161,7 +161,7 @@ export function fitMetaballComponent(
     throw new RangeError("The surface exceeds the range of the field.");
   let fit: Fit = refine(start, measured, [0], worthless, geometryObjective);
   let quality: IMetaballCoverage = measureMetaballCoverage(fit.state, probes);
-  function finish(termination: Artifact.Termination): Artifact.IPart {
+  function finish(termination: IAutoMovieRecoveryMetaball.Termination): IAutoMovieRecoveryMetaball.IPart {
     return {
       id,
       field: { version: 1, balls: [...fit.state] },
@@ -180,7 +180,7 @@ export function fitMetaballComponent(
       ],
     };
   }
-  let termination: Artifact.Termination = "stagnation";
+  let termination: IAutoMovieRecoveryMetaball.Termination = "stagnation";
   let interrupted: boolean = fit.interruption !== null;
   let kept: Balls | null = null;
   while (!interrupted && !quality.complete) {

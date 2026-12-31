@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { SANITARY_INPUTS } from "../../executable/cases/internal/SANITARY_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 import { AutoMovieArchetypeBathtub } from "../../models/architecture/interior/AutoMovieArchetypeBathtub";
 import { AutoMovieArchetypeShower } from "../../models/architecture/interior/AutoMovieArchetypeShower";
@@ -12,7 +12,7 @@ import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixt
 import { SANITARY_BANDS } from "./SANITARY_BANDS";
 
 test("reports a washbasin of a negative width, naming the width", (): void => {
-  const built = compiler.model.compile(
+  const built = archetypeFamilyCompiler.model.compile(
     AutoMovieArchetypeWashbasin.create({ ...SANITARY_INPUTS.washbasin, width: -0.5 }, 1),
   );
   requireDrawnFaults(built);
@@ -21,7 +21,7 @@ test("reports a washbasin of a negative width, naming the width", (): void => {
 
 test("keeps the bath bottom below the overflow by the authored freeboard", () => {
   const bath = requireArchetypeFixture(
-    compiler.model.compile(
+    archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeBathtub.create({ ...SANITARY_INPUTS.bathtub }, 4),
     ),
   ).model;
@@ -34,7 +34,7 @@ test("keeps the bath bottom below the overflow by the authored freeboard", () =>
   assert.ok(
     Math.abs(bath.properties!.mass - archetypeRange(SANITARY_BANDS.bathtub.mass!).minimum) < 1e-9,
   );
-  const result = compiler.model.compile(
+  const result = archetypeFamilyCompiler.model.compile(
     AutoMovieArchetypeBathtub.create({ wellDepth: 0.229 }, 4),
   );
   assert.ok(
@@ -44,7 +44,7 @@ test("keeps the bath bottom below the overflow by the authored freeboard", () =>
 
 test("measures seat and control heights from the transfer shower floor", () => {
   const shower = requireArchetypeFixture(
-    compiler.model.compile(
+    archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeShower.create({ ...SANITARY_INPUTS.shower, seat: 0.45, control: 1.1 }, 1),
     ),
   ).model;

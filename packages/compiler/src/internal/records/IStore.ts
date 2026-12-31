@@ -1,10 +1,11 @@
 import type { IAutoMovieCompilerDependency } from "@automovie/interface";
 
-import type { IAutoMovieCompilerExecution } from "../../session";
+import type { IAutoMovieCompilerExecution, IAutoMovieCompilerJobRequest } from "../../session";
 import type { IArchive } from "./IArchive";
 import type { ICharge } from "./ICharge";
 import type { IIndexedPart } from "./IIndexedPart";
 import type { IKept } from "./IKept";
+import type { IOwnerIndex } from "./IOwnerIndex";
 import type { IQuery } from "./IQuery";
 import type { IRecord } from "./IRecord";
 import type { ISharedStore } from "./ISharedStore";
@@ -16,6 +17,23 @@ export interface IStore {
   /** Bytes beyond which only the answers of the last request stay. Infinity: each stays as long as its owner. */
   readonly capacity: number;
   readonly observe?: IAutoMovieCompilerExecution.Observe;
+  readonly trial?: () => IAutoMovieCompilerJobRequest.ITrial | undefined;
+
+  /** Captured once, until the outer request has finished retiring answers. */
+  activeTrial?: IAutoMovieCompilerJobRequest.ITrial | undefined;
+  /** Set only during the synchronous kept request, even on storage failure. Null selects no trial. */
+  keptTrial?: IAutoMovieCompilerJobRequest.ITrial | null | undefined;
+  /** Identify a session to a meter without handing out its private records. */
+  trialOwner?: object;
+  /** Declarations and pins are fixed during a synchronous read. */
+  trialRoots?: number;
+  /** Lazy allocations private to opaque readers, outside the record capacity estimate. */
+  trialWorkspace?: number;
+  /** Detached copies awaiting adoption by a record or release at request end. */
+  trialCopies?: {
+    readonly buffers: WeakMap<object, () => void>;
+    readonly pending: Set<() => void>;
+  };
 
   /** Optional caller-owned bounded store for pure invariant queries (`edges.length === 0`). */
   readonly shared?: ISharedStore;
@@ -30,6 +48,8 @@ export interface IStore {
 
   /** Optional host-injected brand tests for non-throwing plain-shape checks. */
   readonly brands?: IBrands;
+  /** Objects proven to have no collection or buffer slots on this request. Never a proof about their contents. */
+  ordinarySlots?: WeakSet<object>;
 
   /** Session-scoped provider and generator installation token for shared-store partitioning. */
   readonly installation: string;
@@ -50,6 +70,9 @@ export interface IStore {
 
   /** Objects that belong to a running request and may stand in no answer. */
   handles: WeakSet<object>;
+
+  /** Nonextensible views constructed from owned bytes, with no extra fields. */
+  ownedViews?: WeakSet<ArrayBufferView>;
 
   /**
    * Lists, records and maps that hold own enumerable data alone all the way down, because the
@@ -73,6 +96,9 @@ export interface IStore {
 
   /** The records by their address. */
   readonly records: Map<string, IRecord>;
+
+  /** Proven owners and the records that still need the next retirement pass. */
+  ownerIndex?: IOwnerIndex;
 
   /** The further versions of an address that the last two requests for it used. */
   readonly beside: Map<string, Set<IRecord>>;

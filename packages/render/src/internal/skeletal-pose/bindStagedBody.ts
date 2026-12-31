@@ -34,8 +34,11 @@ import type { IModelSkinDrawing } from "./IModelSkinDrawing";
 import type { IRigOutputs } from "./IRigOutputs";
 import { bindRigPlaces } from "./bindRigPlaces";
 import { bindRigidGroups } from "./bindRigidGroups";
+import { findNodeCarrier } from "./findNodeCarrier";
+import { numberNodeLinks } from "./numberNodeLinks";
 import { prepareRigOutputs } from "./prepareRigOutputs";
 import { prepareSkinInvalidation } from "./prepareSkinInvalidation";
+import { prepareSkinSamples } from "./prepareSkinSamples";
 import { prepareStagedNodes } from "./prepareStagedNodes";
 import { prepareStagedWebs } from "./prepareStagedWebs";
 import { readModelSkins } from "./readModelSkins";
@@ -118,12 +121,13 @@ export function bindStagedBody(
     ): number => rest)),
   );
   if (!target.linksOnly) placeLights(target, rig, still, nodes);
+  const ids: readonly string[] = [...rig.links, ...(drawn?.poser.rig.links ?? [])].map(
+    ({ id }: IAutoMovieResolvedRig["links"][number]): string => id,
+  );
   const place: ReturnType<typeof prepareStagedNodes> = prepareStagedNodes(
     object,
     nodes,
-    [...rig.links, ...(drawn?.poser.rig.links ?? [])].map(
-      ({ id }: IAutoMovieResolvedRig["links"][number]): string => id,
-    ),
+    ids,
     drawn ? join(still, drawn.poser.rest.frames) : (bind ?? still),
   );
   if (bind) place(still, still);
@@ -156,6 +160,24 @@ export function bindStagedBody(
     ? null
     : prepareStagedWebs(target, rig, still, webs, own);
   const invalidate: () => void = prepareSkinInvalidation(object);
+  /** Whether a write changes nothing of the model but where its nodes stand. */
+  const isRigid: boolean = stagedWebs === null &&
+    !rig.rig.loose?.length &&
+    !target.expressionTargets?.length &&
+    !target.outputs?.some(
+      ({ to }): boolean => to.type === "scale" || to.type === "fill" || to.type === "stream",
+    );
+  let links: ReturnType<typeof numberNodeLinks> | undefined;
+  function carrier(node: THREE.Object3D): string | null {
+    if (!isRigid) return null;
+    const link: number | null = findNodeCarrier(
+      object,
+      links ??= numberNodeLinks(object, nodes, ids),
+      node,
+    );
+    // The links of the model's own rig come after those of the body and are solved from them.
+    return link === null || link >= rig.links.length ? null : rig.links[link]!.id;
+  }
 
   /** @param play Draws the skins from solved tracks. Without it they are solved for the sample. */
   function write(
@@ -198,10 +220,11 @@ export function bindStagedBody(
       ({ id }: IAutoMovieResolvedRig["links"][number]): string => id,
     ),
     silent: listSilent(rig, drawn?.poser.rig ?? null, outputs.shown),
-
+    carrier,
     write: (sample: IAutoMovieStagedSampleBody): void => write(sample, matter.write),
     prepare: (
       motion: IAutoMovieRenderBodyMotion,
+      plan?: IAutoMovieRenderBodyBinding.ISkins,
     ): IAutoMovieRenderBodyPlayer => {
       if (outputs.falls) tellFall(object, motion.motion.gravity);
       const drawLoose: ILooseParts["write"] = matter.learn(motion.motion.bodies[motion.body]!.loose);
@@ -228,14 +251,22 @@ export function bindStagedBody(
       );
       /** The solved intervals in the order of time. */
       let taken: readonly ISolvedInterval[] = [];
-      return {
+      const terminal: number = motion.motion.interval.end;
+      const points: Partial<Record<AutoMovieCompilerSide, Map<number, readonly IAutoMovieSkinTrack[]>>> = {};
+      const player: IAutoMovieRenderBodyPlayer = {
         object,
+        carrier: mark || swell || lie ? (): null => null : carrier,
         take: (
           tracks: readonly IAutoMovieSkinTrack[],
           { start, end }: IAutoMovieMotionInterval,
+          side: AutoMovieCompilerSide = "right",
         ): void => {
+          if (start === end) {
+            (points[start === terminal ? "left" : side] ??= new Map()).set(start, tracks);
+            return;
+          }
           taken = [
-            ...taken.filter((one: ISolvedInterval): boolean => (one.end <= start || one.start >= end) && (one.start !== start || one.end !== end)),
+            ...taken.filter((one: ISolvedInterval): boolean => one.end <= start || one.start >= end),
             { start, end, tracks },
           ].sort((a: ISolvedInterval, b: ISolvedInterval): number => a.start - b.start || a.end - b.end);
         },
@@ -244,17 +275,15 @@ export function bindStagedBody(
           second: number,
           side: AutoMovieCompilerSide = "right",
         ): void => {
-          const around: readonly ISolvedInterval[] = taken.filter((
-            { start, end }: ISolvedInterval,
-          ): boolean => start <= second && second <= end);
-          // Two intervals can meet at the second.
-          const solved: ISolvedInterval | undefined = side === "left" ? around[0] : around.at(-1);
+          const limit: AutoMovieCompilerSide = second === terminal ? "left" : side;
+          const solved = points[limit]?.get(second) ??
+            intervalAt(taken, second, limit, refused?.[limit]?.has(second));
           write(
             sample,
             drawLoose,
             second,
             side,
-            solved && ((): void => skins?.play(solved.tracks, second, side)),
+            solved && ((): void => skins?.play(solved, second, limit)),
             motion.motion.gravity,
           );
           mark?.(second);
@@ -262,6 +291,8 @@ export function bindStagedBody(
           if (sample.type === "present") lie?.(second, sample.frames);
         },
       };
+      const refused = skins && plan ? prepareSkinSamples(player, motion, plan) : undefined;
+      return player;
     },
   };
 }
@@ -285,6 +316,28 @@ function tellFall(
 /** The skins of the body over an interval of its motion. */
 interface ISolvedInterval extends Readonly<IAutoMovieMotionInterval> {
   readonly tracks: readonly IAutoMovieSkinTrack[];
+}
+
+/** A refused point can use its own side's preview. Without one draw at rest, never solve. */
+function intervalAt(
+  taken: readonly ISolvedInterval[],
+  second: number,
+  side: AutoMovieCompilerSide,
+  refused: boolean = false,
+): readonly IAutoMovieSkinTrack[] | undefined {
+  let low: number = 0;
+  let high: number = taken.length;
+  while (low < high) {
+    const mid: number = (low + high) >>> 1;
+    if (taken[mid]!.end < second) low = mid + 1;
+    else high = mid;
+  }
+  const first = taken[low];
+  if (!first || first.start > second) return refused ? [] : undefined;
+  const next = taken[low + 1];
+  if (side === "right" && next?.start === second) return next.tracks;
+  if (refused && second === (side === "left" ? first.start : first.end)) return [];
+  return first.tracks;
 }
 
 /** The channels of a body that neither an output nor a coupling of the model reads. */

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import type { IJointDrive } from "./IJointDrive";
 import type { ILooseDrive } from "./ILooseDrive";
@@ -13,7 +13,7 @@ export function readDrive(
     new Float64Array(1),
     new Float64Array(1),
   ];
-  Cubic.readStagedCurve(curve, second, "left", value, rate);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, "left", value, rate);
   return {
     wanted: unit * value[0],
     rate: unit * rate[0],

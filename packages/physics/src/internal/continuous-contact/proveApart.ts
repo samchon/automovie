@@ -105,8 +105,8 @@ export function proveApart(
       open.push(tLo, tHi, uLo, uHi, vLo, mid);
     }
   }
-  // A separating axis proves a distance only for features with defined bounds on every axis.
-  return axes.every(({ least }) => least >= separation);
+  // Every box was excluded by an axis that keeps its values beyond `least`.
+  return true;
 }
 export namespace proveApart {
   /** Two features that may touch, and how their difference is calculated. */

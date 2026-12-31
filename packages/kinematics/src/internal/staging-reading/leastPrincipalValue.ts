@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as GeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 /** A third of a full turn, radians. */
 const THIRD: number = (2 * Math.PI) / 3;
@@ -29,7 +29,7 @@ export function leastPrincipalValue(
     size *
     size *
     size);
-  const angle: number = GeometryMath.atan2(Math.sqrt(Math.max(0, 1 - half * half)), half) /
+  const angle: number = AutoMovieGeometryMath.atan2(Math.sqrt(Math.max(0, 1 - half * half)), half) /
     3;
-  return mean + 2 * size * GeometryMath.cos(angle + THIRD);
+  return mean + 2 * size * AutoMovieGeometryMath.cos(angle + THIRD);
 }

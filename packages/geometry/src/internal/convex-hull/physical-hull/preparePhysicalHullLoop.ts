@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { prepareSortedPlanarHull } from "../prepareSortedPlanarHull";
-import type { IPhysicalHullPlanarPoint as IPlanarPoint } from "./IPhysicalHullPlanarPoint";
+import type { IPhysicalHullPlanarPoint } from "./IPhysicalHullPlanarPoint";
 import { comparePhysicalHullPlanarPoints } from "./comparePhysicalHullPlanarPoints";
+import { writePhysicalHullAxes } from "./writePhysicalHullAxes";
 
 /**
  * Prepare a reader of a face's boundary indices.
@@ -19,48 +19,17 @@ export function preparePhysicalHullLoop(
   normal: IAutoMovieVector3,
   indices?: readonly number[],
 ) => number[] {
-  const walk: (sorted: readonly IPlanarPoint[]) => IPlanarPoint[] =
+  const walk: (sorted: readonly IPhysicalHullPlanarPoint[]) => IPhysicalHullPlanarPoint[] =
     prepareSortedPlanarHull("x", "y");
+  const axes: Float64Array = new Float64Array(6);
   return (member, normal, indices): number[] => {
-    const nx: number = normal.x;
-    const ny: number = normal.y;
-    const nz: number = normal.z;
-    const anx: number = Math.abs(nx);
-    const any: number = Math.abs(ny);
-    const anz: number = Math.abs(nz);
-    let ux: number;
-    let uy: number;
-    let uz: number;
-    if (anx <= any && anx <= anz) {
-      // normal x (1, 0, 0) = (0, nz, -ny)
-      ux = 0;
-      uy = nz;
-      uz = -ny;
-    } else if (any <= anz) {
-      // normal x (0, 1, 0) = (-nz, 0, nx)
-      ux = -nz;
-      uy = 0;
-      uz = nx;
-    } else {
-      // normal x (0, 0, 1) = (ny, -nx, 0)
-      ux = ny;
-      uy = -nx;
-      uz = 0;
-    }
-    const uLen: number = hypotBinary64(ux, uy, uz);
-    if (uLen > 0) {
-      const inv: number = 1 / uLen;
-      ux *= inv;
-      uy *= inv;
-      uz *= inv;
-    } else {
-      ux = 0;
-      uy = 0;
-      uz = 0;
-    }
-    const vx: number = ny * uz - nz * uy;
-    const vy: number = nz * ux - nx * uz;
-    const vz: number = nx * uy - ny * ux;
+    writePhysicalHullAxes(normal.x, normal.y, normal.z, axes);
+    const ux: number = axes[0]!;
+    const uy: number = axes[1]!;
+    const uz: number = axes[2]!;
+    const vx: number = axes[3]!;
+    const vy: number = axes[4]!;
+    const vz: number = axes[5]!;
 
     // Fast path for non-collinear 3-vertex faces: match Andrew's monotone
     // chain starting at the minimum (u, v) vertex in O(1) with zero scratch.
@@ -104,7 +73,7 @@ export function preparePhysicalHullLoop(
       if (cross2d < 0) return [i0, i2, i1];
     }
 
-    const flat: IPlanarPoint[] = [];
+    const flat: IPhysicalHullPlanarPoint[] = [];
     if (indices !== undefined) {
       for (let i: number = 0; i < indices.length; ++i) {
         const index: number = indices[i]!;
@@ -132,7 +101,7 @@ export function preparePhysicalHullLoop(
     // so Andrew's lower and upper chains never select different duplicate copies.
     let unique: number = 0;
     for (let i: number = 0; i < flat.length; ++i) {
-      const cur: IPlanarPoint = flat[i]!;
+      const cur: IPhysicalHullPlanarPoint = flat[i]!;
       if (
         unique > 0 &&
         flat[unique - 1]!.x === cur.x &&
@@ -142,7 +111,7 @@ export function preparePhysicalHullLoop(
       flat[unique++] = cur;
     }
     flat.length = unique;
-    const hull: IPlanarPoint[] = walk(flat);
+    const hull: IPhysicalHullPlanarPoint[] = walk(flat);
     const out: number[] = new Array<number>(hull.length);
     for (let i: number = 0; i < hull.length; ++i) out[i] = hull[i]!.index;
     return out;

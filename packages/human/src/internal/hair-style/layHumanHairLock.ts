@@ -1,7 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
-import { HUMAN_HAIR_WAYS as WAYS } from "./HUMAN_HAIR_WAYS";
+import { HUMAN_HAIR_WAYS } from "./HUMAN_HAIR_WAYS";
 import type { IHumanHairBody } from "./IHumanHairBody";
 import type { IHumanHairLead } from "./IHumanHairLead";
 import { dropHumanHair } from "./dropHumanHair";
@@ -39,13 +39,13 @@ export function layHumanHairLock(
   const step: number = length / (points - 1);
   const arcs: number[] = [0];
   let highest: number = LEAST;
-  for (let k: number = 1; k < WAYS; ++k) {
+  for (let k: number = 1; k < HUMAN_HAIR_WAYS; ++k) {
     arcs.push(arcs[k - 1]! + hypot(
       ways[4 * k]! - ways[4 * k - 4]!, ways[4 * k + 1]! - ways[4 * k - 3]!, ways[4 * k + 2]! - ways[4 * k - 2]!,
     ));
     highest = Math.max(highest, ways[4 * k - 1]!, ways[4 * k + 3]!);
   }
-  const end: number = arcs[WAYS - 1]!;
+  const end: number = arcs[HUMAN_HAIR_WAYS - 1]!;
   const slope: number = sin(rise);
   const root: number = shell.radius(start[0]!, start[1]!, start[2]!);
   const base: number = hypot(start[0]!, start[1]!, start[2]!) - root;
@@ -57,7 +57,7 @@ export function layHumanHairLock(
   if (end > 1e-3)
     for (; k < points; ++k) {
       const at: number = 3 * k;
-      while (segment < WAYS - 1 && arcs[segment]! < angle) ++segment;
+      while (segment < HUMAN_HAIR_WAYS - 1 && arcs[segment]! < angle) ++segment;
       const read = (t: number, axis: number): number =>
         (1 - t) * ways[4 * segment - 4 + axis]! + t * ways[4 * segment + axis]!;
       const span: number = Math.max(1e-9, arcs[segment]! - arcs[segment - 1]!);
@@ -76,7 +76,7 @@ export function layHumanHairLock(
       const far: number = (k === 1 ? root : shell.radius(path[at - 3]!, path[at - 2]!, path[at - 1]!)) + height;
       angle += Math.sqrt(step * step - up * up) / far;
       if (angle >= end) break;
-      while (segment < WAYS - 1 && arcs[segment]! < angle) ++segment;
+      while (segment < HUMAN_HAIR_WAYS - 1 && arcs[segment]! < angle) ++segment;
       const t: number = (angle -
         arcs[segment -
         1]!) /

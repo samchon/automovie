@@ -3,6 +3,7 @@ import type {
   AutoMovieSoundNode,
   IAutoMovieEventSoundGraph,
   IAutoMovieRandom,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import { colourNoise } from "./colourNoise";
@@ -23,6 +24,7 @@ export function renderSoundGraph(
   sampleRate: number,
   seed: number,
   limit: number,
+  work?: IAutoMovieWorkObserver,
 ): Float64Array {
   const whole: number = Math.round(graph.seconds * sampleRate);
   const length: number = Math.min(whole, limit);
@@ -55,10 +57,13 @@ export function renderSoundGraph(
     const frame: IFrame = stack[stack.length - 1]!;
     if (frame.kind === "visit") {
       stack.pop();
+      work?.debit("dependencies");
       const node: AutoMovieSoundNode = frame.node;
       switch (node.type) {
         case "noise": {
           const start: number = whole * noises++;
+          work?.debit("operations", length);
+          work?.debit("traversed", length * Float64Array.BYTES_PER_ELEMENT);
           const white: Float64Array = new Float64Array(length);
           for (let index: number = 0; index < length; ++index)
             white[index] = seededNoise(stream, start + index);
@@ -68,6 +73,8 @@ export function renderSoundGraph(
           break;
         }
         case "oscillator": {
+          work?.debit("operations", length);
+          work?.debit("traversed", length * Float64Array.BYTES_PER_ELEMENT);
           const samples: Float64Array = new Float64Array(length);
           const curve = node.hz;
           let segNext: number = 0;
@@ -146,7 +153,7 @@ export function renderSoundGraph(
             const nxt = readHz(index + 1);
             const next: number = nxt.hz;
             const deltaTurns: number = (now + next) / 2 / sampleRate;
-            turns = (turns + deltaTurns) % 1;
+            turns = AutoMovieGeometryMath.addPositiveModulo(turns, deltaTurns, 1);
             const sameSegment: boolean = nxt.seg === curSeg;
             if (
               sameSegment &&
@@ -246,6 +253,7 @@ export function renderSoundGraph(
           frame.node,
           soundCurve(frame.node.hz, sampleRate),
           sampleRate,
+          work,
         ),
       );
       continue;
@@ -258,6 +266,8 @@ export function renderSoundGraph(
         frame.node.gain,
         sampleRate,
       );
+      work?.debit("operations", length);
+      work?.debit("traversed", 2 * inputSamples.byteLength);
       for (let index: number = 0; index < length; ++index)
         inputSamples[index] = inputSamples[index]! * gain(index);
       values.push(inputSamples);
@@ -268,6 +278,8 @@ export function renderSoundGraph(
     // the next child or finish the sum.
     const childSamples: Float64Array = values.pop()!;
     const total: Float64Array = frame.total;
+    work?.debit("operations", length);
+    work?.debit("traversed", 3 * total.byteLength);
     for (let index: number = 0; index < length; ++index)
       total[index] = total[index]! + childSamples[index]!;
     if (frame.next < frame.inputs.length) {

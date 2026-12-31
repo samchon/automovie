@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
@@ -188,15 +188,15 @@ function fixedSide(body: number, link: number): IRelationSide {
     body,
     link,
     site: -1,
-    transform: Reading.IDENTITY,
+    transform: AutoMovieGeometryRigReadingOperations.IDENTITY,
   };
   return {
     frame,
     body,
     link,
     site: -1,
-    at: Reading.IDENTITY,
-    place: Reading.IDENTITY,
+    at: AutoMovieGeometryRigReadingOperations.IDENTITY,
+    place: AutoMovieGeometryRigReadingOperations.IDENTITY,
     bodies: body >= 0 ? [body] : [],
     slides: false,
   };
@@ -423,28 +423,28 @@ describe("Post-V8 Rank #2 collectPhaseLinks and link-pruned preparePhasePlacing 
       body: 2,
       link: 0,
       site: -1,
-      transform: Reading.IDENTITY,
+      transform: AutoMovieGeometryRigReadingOperations.IDENTITY,
     };
     const hold2By1Frame1: IAutoMovieResolvedFrame = {
       type: "fixed",
       body: 1,
       link: 2,
       site: -1,
-      transform: Reading.IDENTITY,
+      transform: AutoMovieGeometryRigReadingOperations.IDENTITY,
     };
     const hold1By0Frame0: IAutoMovieResolvedFrame = {
       type: "fixed",
       body: 1,
       link: 0,
       site: -1,
-      transform: Reading.IDENTITY,
+      transform: AutoMovieGeometryRigReadingOperations.IDENTITY,
     };
     const hold1By0Frame1: IAutoMovieResolvedFrame = {
       type: "fixed",
       body: 0,
       link: 1,
       site: -1,
-      transform: Reading.IDENTITY,
+      transform: AutoMovieGeometryRigReadingOperations.IDENTITY,
     };
 
     const staging = {

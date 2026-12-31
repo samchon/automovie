@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigidTransform,
@@ -29,7 +29,7 @@ export function restFrame(
         rig,
         pose: {
           body,
-          root: Reading.IDENTITY,
+          root: AutoMovieGeometryRigReadingOperations.IDENTITY,
           values,
           velocity: null,
           rates: null,

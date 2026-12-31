@@ -70,6 +70,7 @@ import { nestedForms } from "./nestedForms";
 import { placementExtent } from "./placementExtent";
 import { prepareSizingMass } from "./prepareSizingMass";
 import { reshapeModelForms } from "./reshapeModelForms";
+import { terminateSpan } from "./terminateSpan";
 
 /**
  * Place every part that can be placed. A part whose shape or place cannot be read is
@@ -640,6 +641,8 @@ export function placeModel(
     const binding: IModelPartBinding | undefined = input.partBindings?.[index];
     const link = connections.get(name);
     let shape: IAutoMovieModelShape = resolve(element.shape);
+    if ((shape.type === "strut" || shape.type === "path") && shape.surfaceEnds)
+      shape = terminateSpan(shape, place, { issues, path: [...partPath(name), "shape"] });
     const weight = sizingWeight(shape);
     if (weight) {
       const mass = weigh(weight);

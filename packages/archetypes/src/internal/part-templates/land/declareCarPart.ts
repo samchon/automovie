@@ -3,9 +3,9 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCar as Car } from "../../../models/vehicles/land/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../../../models/vehicles/land/AutoMovieArchetypeCar";
 import { sum } from "../../authored-measures/sum";
-import { MEASURE as M } from "../../authored-measures/MEASURE";
+import { MEASURE } from "../../authored-measures/MEASURE";
 import { sidesAlike } from "../../contact-surfaces/sidesAlike";
 import { shutUntilAny } from "../../rig-ties/shutUntilAny";
 import { CAR_BANDS } from "../../road-vehicle-geometry/CAR_BANDS";
@@ -60,14 +60,15 @@ import { tubeSolid } from "../mechanism/tubeSolid";
 import { zeroOrMore } from "../zeroOrMore";
 import { fitCarBelt } from "./fitCarBelt";
 import { fitCarConsole } from "./fitCarConsole";
-import { REAR_DOOR_UNITS, rearDoorLaws } from "./rearDoorLaws";
+import { REAR_DOOR_UNITS } from "./REAR_DOOR_UNITS";
+import { rearDoorLaws } from "./rearDoorLaws";
 import { vehicleLamps } from "./vehicleLamps";
 
-type Dimension = Car.Dimension;
+type Dimension = AutoMovieArchetypeCar.Dimension;
 type Drawn = Dimension | keyof typeof REAR_DOOR_UNITS | "heelReach" | "pedalRise"
   | "brakeLength" | "brakeRun" | "brakeRise";
 type Size = Readonly<Record<Drawn, PartMeasure>>;
-type Paint = Readonly<Record<Car.Colored, string>>;
+type Paint = Readonly<Record<AutoMovieArchetypeCar.Colored, string>>;
 
 /** Default specimen baseline where a read model or class leaves a figure open. */
 const BASE_FALLBACK: Readonly<Partial<Record<Dimension, PartMeasure>>> = {
@@ -119,7 +120,7 @@ const BASE_FALLBACK: Readonly<Partial<Record<Dimension, PartMeasure>>> = {
 type Tyres = Readonly<Record<string, Readonly<Partial<Record<Dimension, number>>>>>;
 
 /** The tyres of each class that is offered on more than one. */
-const CLASS_TYRES: Readonly<Partial<Record<Car.Kind | "own", Tyres>>> = {
+const CLASS_TYRES: Readonly<Partial<Record<AutoMovieArchetypeCar.Kind | "own", Tyres>>> = {
   van: CAR_TRANSIT.tyres,
   pickup: CAR_RANGER_TYRES,
 };
@@ -136,7 +137,7 @@ const REFERENCE_MODEL = {
   hatchback: "jazzElegance",
   van: "transitL1",
   pickup: "ranger4x2",
-} as const satisfies Record<Car.Kind, Car.Model>;
+} as const satisfies Record<AutoMovieArchetypeCar.Kind, AutoMovieArchetypeCar.Model>;
 
 /**
  * Declare a four-wheeled road car (sedan, hatchback, van, pickup or authored body) as a composable
@@ -145,7 +146,7 @@ const REFERENCE_MODEL = {
  * The compiler reports a tyre that the car is not offered on, with those that it is. The car then
  * stands on the first of them that fits its stated sizes.
  */
-export function declareCarPart(params: Car.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareCarPart(params: AutoMovieArchetypeCar.IPartParams = {}): IAutoMoviePartAssembly {
   const { tyre, ...rest } = params;
   const car: IAutoMoviePartAssembly = drawnCar(rest);
   if (tyre === undefined) return car;
@@ -189,7 +190,7 @@ export function declareCarPart(params: Car.IPartParams = {}): IAutoMoviePartAsse
 }
 
 /** The car with every size that its author, its model or its class gives. */
-function drawnCar(params: Omit<Car.IPartParams, "tyre">): IAutoMoviePartAssembly {
+function drawnCar(params: Omit<AutoMovieArchetypeCar.IPartParams, "tyre">): IAutoMoviePartAssembly {
   const {
     kind = "sedan",
     drive = "left",
@@ -350,8 +351,8 @@ function carAssembly(
   paint: Paint,
   driverSign: 1 | -1,
   hasEngine: boolean,
-  cockpit: Car.IPartParams["cockpit"],
-  drawings: Car.IPartParams["drawings"],
+  cockpit: AutoMovieArchetypeCar.IPartParams["cockpit"],
+  drawings: AutoMovieArchetypeCar.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const halfW: PartMeasure = times(0.5, S.width);
   const halfWb: PartMeasure = times(0.5, S.wheelbase);
@@ -955,7 +956,7 @@ function carAssembly(
     }
     let sillZ = aftZ;
     if (rearSill && traits.passes) {
-      const edge = (ahead: PartMeasure) => M.most(aftZ, minus(ahead, halfWb));
+      const edge = (ahead: PartMeasure) => MEASURE.most(aftZ, minus(ahead, halfWb));
       sillZ = edge(S.sillAhead);
       const profile = (side: number) => {
         const across = plus(x, { operator: "/", left: times(side, build.door.panel), right: 2 });

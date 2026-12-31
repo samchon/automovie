@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { AutoMovieGeometryBernsteinSubdivision64 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMoviePolylineFit,
@@ -178,6 +179,43 @@ describe("fitRecoveryBezierPolyline", (): void => {
       assert.equal(fit.curve.spans.length, 1);
       assert.ok(fit.toleranceMet);
       assert.ok(parameters[0]!.every((u: number, i: number): boolean => i === 0 || u > parameters[0]![i - 1]!));
+    }
+  });
+
+  test("bounds each part of the curve by its own cut and chord, evenly observed or not", (): void => {
+    for (const power of [1, 2]) {
+      const points: AutoMovieVector3Tuple[] = Array.from({ length: 33 }, (_, i: number): AutoMovieVector3Tuple => {
+        const angle: number = (Math.PI / 2) * (i / 32) ** power;
+        return [10 * Math.cos(angle), 10 * Math.sin(angle), 0];
+      });
+      const parameters: number[][] = [];
+      const fit: IAutoMoviePolylineFit = requireRecoveryValue(fitRecoveryBezierPolyline(
+        path(points, { toleranceMm: 1 }),
+        (_span: number, _first: number, _last: number, u: readonly number[]): void => {
+          parameters.push([...u]);
+        },
+      ));
+      assert.equal(fit.curve.spans.length, 1);
+      const u: number[] = parameters[0]!;
+      const controls: AutoMovieVector3Tuple[] = fit.curve.spans[0]!.map(
+        (control): AutoMovieVector3Tuple => [control[0], control[1], control[2]],
+      );
+      let expected: number = 0;
+      for (let i: number = 1; i < points.length; ++i) {
+        // The part is cut from the whole curve alone, so no error of an earlier cut reaches it.
+        const part = AutoMovieGeometryBernsteinSubdivision64.restrict(controls, u[i - 1]!, u[i]!);
+        part.forEach((control: AutoMovieVector3Tuple, k: number): void => {
+          const chord: number[] = control.map(
+            (_, axis: number): number => points[i - 1]![axis]! + ((points[i]![axis]! - points[i - 1]![axis]!) * k) / 3,
+          );
+          expected = Math.max(expected, Math.hypot(...control.map((x: number, axis: number): number => x - chord[axis]!)));
+        });
+      }
+      assert.ok(expected > 1e-3);
+      assert.ok(
+        Math.abs(fit.polylineUpperEstimateMm - expected) <= 1e-11,
+        `${power}: ${fit.polylineUpperEstimateMm} and ${expected}`,
+      );
     }
   });
 

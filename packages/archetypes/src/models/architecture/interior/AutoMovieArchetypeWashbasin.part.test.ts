@@ -3,12 +3,12 @@ import { test } from "vitest";
 
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeWashbasin as Washbasin } from "./AutoMovieArchetypeWashbasin";
+import { AutoMovieArchetypeWashbasin } from "./AutoMovieArchetypeWashbasin";
 
 const RADIAN = Math.PI / 180;
 
 test("turns the lever of a washbasin over a mouth that stays above its bowl", (): void =>
-  readPart(Washbasin.part(), (basin) => {
+  readPart(AutoMovieArchetypeWashbasin.part(), (basin) => {
     basin.spans([-0.27, 0.593, 0], [0.27, 1.0345, 0.46]);
     assert.ok(Math.abs(basin.weigh().mass - 16) <= 1e-9);
     basin.stands("edge", [0, 0.865, 0.46], [0, 1, 0]);
@@ -28,10 +28,10 @@ test("turns the lever of a washbasin over a mouth that stays above its bowl", ()
   }));
 
 test("lets water run into a washbasin where a stream is stated", (): void =>
-  readPart(Washbasin.part({ stream: { flow: 1e-4, speed: 1, falls: 0.2 } }), (basin) => {
+  readPart(AutoMovieArchetypeWashbasin.part({ stream: { flow: 1e-4, speed: 1, falls: 0.2 } }), (basin) => {
     basin.shifts("mouth", { pouring: 1 }, [0, 0, 0]);
     basin.refuses({ pouring: 1.1 });
   }));
 
 test("refuses a washbasin with a bowl wider than itself", (): void =>
-  refusePart(Washbasin.part({ bowlWidth: 0.6 }), /positive/));
+  refusePart(AutoMovieArchetypeWashbasin.part({ bowlWidth: 0.6 }), /positive/));

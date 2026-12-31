@@ -13,6 +13,9 @@ import { withinPhysicalBounds } from "./withinPhysicalBounds";
  *
  * The native witness provider decides admission from the directed gap.
  * The receipt keeps the nearest separation and the original midpoint.
+ *
+ * @param gap The record that `witness` fills with the directed gap of the same
+ *   pair. Its lower end becomes `separationLower`, which stays absent without it.
  */
 export function readPhysicalGeometryContactReceipt(
   a: Omit<IAutoMoviePreparePhysicalGeometry.ICollider, "pose">,
@@ -22,6 +25,7 @@ export function readPhysicalGeometryContactReceipt(
   boundsA: IAutoMoviePhysicalShapeBounds.IResult,
   boundsB: IAutoMoviePhysicalShapeBounds.IResult,
   witness: () => IAutoMoviePhysicalShapePairContact | null,
+  gap?: { readonly near: number },
 ): IAutoMovieContactReceipt | null {
   if (!withinPhysicalBounds(boundsA, boundsB, prediction)) return null;
   const measured = witness();
@@ -47,6 +51,7 @@ export function readPhysicalGeometryContactReceipt(
     normal: measured.normal,
     impulse: null,
     separation: measured.distance,
+    ...(gap && { separationLower: gap.near }),
     compression: Math.max(0, -measured.distance),
   };
 }

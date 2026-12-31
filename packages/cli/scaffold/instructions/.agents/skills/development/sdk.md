@@ -8,13 +8,13 @@ Restore missing capture binaries with `pnpm exec playwright-core install ffmpeg 
 
 Find declarations through each installed package's `exports` in `package.json`. Import only from published entries, never from `src`, `lib` or `internal`. Follow the declarations' JSDoc for units, frames, limits, defaults and findings.
 
-Before writing or reviewing any declaration below, resolve `<package>/AGENTS.md` from the production and follow its local design and verification skills. Apply them to custom production declarations, helpers and callbacks. Keep calculations in the SDK.
+Before writing or reviewing any declaration below, open its installed guide from the production and follow its local design and verification skills. Apply them to custom production declarations, helpers and callbacks. Keep calculations in the SDK.
 
-| Declaration | Package |
-| --- | --- |
-| Models, parts, garments and other coverings | `@automovie/archetypes` |
-| Buildings, rooms, ground and routes | `@automovie/environments` |
-| Motion primitives, templates and interactions | `@automovie/motions` |
+| Declaration | Package | Guide |
+| --- | --- | --- |
+| Models, parts, garments and other coverings | `@automovie/archetypes` | `node_modules/@automovie/archetypes/AGENTS.md` |
+| Buildings, rooms, ground and routes | `@automovie/environments` | `node_modules/@automovie/environments/AGENTS.md` |
+| Motion primitives, templates and interactions | `@automovie/motions` | `node_modules/@automovie/motions/AGENTS.md` |
 
 ## SDK repairs
 
@@ -35,8 +35,8 @@ Request a result only when an output, effect or check uses it. Read `success` be
 
 Apply the [human subject safeguards](../visual-debugging/capture.md#human-subjects) to every view, including partial results. Keep nonvisual findings and report omitted views as unverified.
 
-- On failed `stage` or `scene`, expect a null value and no live handle for a verdict. Draw only permitted views of its `motion` if present.
-- After `prepare`, `passage` or `appearance` fails, draw permitted views of the partial value if present. Skip drawing for a null value.
+- On failed `parts.stage` or `parts.scene`, expect a null value and no live handle for a verdict. Draw only permitted views of its `motion` if present.
+- After `parts.prepare`, `parts.passage` or `parts.appearance` fails, draw permitted views of the partial value if present. Skip drawing for a null value.
 
 Repair the findings before delivery. Never approve delivery from a failed result.
 

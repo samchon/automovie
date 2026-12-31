@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import { FRICTION_EDGES } from "./FRICTION_EDGES";
@@ -18,15 +18,15 @@ import { findBoundedFeasiblePlace } from "./findBoundedFeasiblePlace";
  */
 export function excludesRoundSupport(
   question: IBearingQuestion,
-  about: Vector,
+  about: IAutoMovieVector3,
   length: number,
 ): boolean {
   const { contacts, force } = question;
   const only = contacts.length === 1 ? contacts[0] : undefined;
   if (only?.normal && only.most !== null) {
     // With one contact the whole resultant crosses the same normal cap.
-    const pressed: number = V.dot(force, only.normal);
-    if (pressed - only.most > 8 * Number.EPSILON * V.length(force)) return true;
+    const pressed: number = AutoMovieGeometryVector3.dot(force, only.normal);
+    if (pressed - only.most > 8 * Number.EPSILON * AutoMovieGeometryVector3.length(force)) return true;
   }
   let changed: AutoMovieKinematicsMassSupport.IContact[] | undefined;
   for (const [index, contact] of contacts.entries()) {

@@ -27,10 +27,11 @@ export function measureDrawFlow(
   return queueDrawSubmission(
     loaded,
     async (): Promise<{ readonly parts: Promise<Uint8Array> }> => {
-      const flow: IDrawFlow = (loaded.flow ??= {
+      loaded.flow ??= {
         state: createFlowState(),
         kept: undefined,
-      });
+      };
+      const flow: IDrawFlow = loaded.flow;
       const kept: IDrawFlow.IKept | undefined = flow.kept;
       // Another raster or second places again.
       flow.kept = undefined;

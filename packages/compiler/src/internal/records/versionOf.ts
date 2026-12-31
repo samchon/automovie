@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryPicture,
-  AutoMovieGeometryPlainContentOperations as Plain,
+  AutoMovieGeometryPlainContentOperations,
 } from "@automovie/geometry";
 
 import type { IIndexedPart } from "./IIndexedPart";
@@ -16,6 +16,7 @@ import { indexParts } from "./indexParts";
  * in O(1) without re-encoding.
  */
 export function versionOf(value: unknown, store?: IStore): string {
+  store?.activeTrial?.debit("operations");
   if (value === null) return "null";
   switch (typeof value) {
     case "undefined":
@@ -27,23 +28,23 @@ export function versionOf(value: unknown, store?: IStore): string {
     case "bigint": {
       const text: string = String(value);
       return text.length > MAX_INLINE_SCALAR_KEY
-        ? `bigint-digest:${AutoMovieGeometryPicture.digestAutoMovieBytes(Plain.encodePlainContent(value).bytes)}`
+        ? `bigint-digest:${digestVersion(AutoMovieGeometryPlainContentOperations.encodePlainContent(value).bytes, store)}`
         : `bigint:${text}`;
     }
     case "string":
       return value.length > MAX_INLINE_SCALAR_KEY
-        ? `string-digest:${AutoMovieGeometryPicture.digestAutoMovieBytes(Plain.encodePlainContent(value).bytes)}`
+        ? `string-digest:${digestVersion(AutoMovieGeometryPlainContentOperations.encodePlainContent(value).bytes, store)}`
         : `string:${value}`;
     case "object": {
       if (store !== undefined) {
         const kept: IKept | undefined = store.kept.get(value);
         if (kept !== undefined) return kept.version;
-        const { bytes } = Plain.encodePlainContent(value, store.handles, {
+        const { bytes } = AutoMovieGeometryPlainContentOperations.encodePlainContent(value, store.handles, {
           get: (item) => partOf(store, item),
         });
-        return `content:${AutoMovieGeometryPicture.digestAutoMovieBytes(bytes)}`;
+        return `content:${digestVersion(bytes, store)}`;
       }
-      const { bytes } = Plain.encodePlainContent(value);
+      const { bytes } = AutoMovieGeometryPlainContentOperations.encodePlainContent(value);
       return `content:${AutoMovieGeometryPicture.digestAutoMovieBytes(bytes)}`;
     }
     case "function":
@@ -55,8 +56,23 @@ export function versionOf(value: unknown, store?: IStore): string {
   }
 }
 
+/** Charge the encoded key only where the digest actually reads it. */
+function digestVersion(bytes: Uint8Array, store?: IStore): string {
+  const trial = store?.activeTrial;
+  if (!trial) return AutoMovieGeometryPicture.digestAutoMovieBytes(bytes);
+  trial.debit("operations", bytes.length);
+  trial.debit("traversed", bytes.length);
+  const release = trial.hold(bytes.buffer);
+  try {
+    return AutoMovieGeometryPicture.digestAutoMovieBytes(bytes);
+  } finally {
+    release();
+  }
+}
+
 /** What is known of an object within an input. The parts of a kept answer are indexed when it is first met here. */
 function partOf(store: IStore, item: object): IKept | IIndexedPart | undefined {
+  store.activeTrial?.debit("operations");
   const kept: IKept | undefined = store.kept.get(item);
   if (kept === undefined) return store.partDigests.get(item);
   indexParts(store, kept);

@@ -11,13 +11,13 @@ import { test } from "vitest";
 
 import { PART_FRAMES } from "../../../internal/part-templates/PART_FRAMES";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeWheelModule as W } from "./AutoMovieArchetypeWheelModule";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeWheelModule } from "./AutoMovieArchetypeWheelModule";
 
 type Point = readonly [number, number, number];
 
-const FIT: W.IRadialFit = { spec: "iso-hub-40", clearance: [0, 0.0005] };
-const ROAD: W.IBandSpec = {
+const FIT: AutoMovieArchetypeWheelModule.IRadialFit = { spec: "iso-hub-40", clearance: [0, 0.0005] };
+const ROAD: AutoMovieArchetypeWheelModule.IBandSpec = {
   radius: 0.3,
   interval: [0.02, 0.18],
   material: "rubber",
@@ -27,7 +27,7 @@ const tyre = (
   boreRadius: number,
   drawing?: IAutoMoviePartLeaf["drawing"],
 ): IAutoMoviePartLeaf =>
-  W.tyre({
+  AutoMovieArchetypeWheelModule.tyre({
     radius: 0.3,
     width: 0.2,
     boreRadius,
@@ -36,8 +36,8 @@ const tyre = (
   });
 
 const roadWheel = (wheel: IAutoMoviePart = tyre(0.0202)): IAutoMoviePart =>
-  W.compose({
-    hub: W.hub({ pilotRadius: 0.02, fit: FIT }),
+  AutoMovieArchetypeWheelModule.compose({
+    hub: AutoMovieArchetypeWheelModule.hub({ pilotRadius: 0.02, fit: FIT }),
     wheel,
     band: ROAD,
   });
@@ -51,7 +51,7 @@ const reading = (
 ): void => {
   const compiler = new AutoMovieCompiler();
   try {
-    requireArchetypeFixture(compiler.parts.replace([A.model("thing", A.use(part))]));
+    requireArchetypeFixture(compiler.parts.replace([AutoMovieArchetypePart.model("thing", AutoMovieArchetypePart.use(part))]));
     const reader = requireArchetypeFixture(
       compiler.parts.prepare("thing", { ports, controls }),
     );
@@ -90,29 +90,29 @@ test("carries the road wheel with its mounting flange", (): void => {
 
 test("a mounted tyre changes the rolling radius of the axle without a host band", (): void => {
   const compiler = new AutoMovieCompiler();
-  const wheel = A.use({ type: "reference", target: "part-model", id: "tyre" });
-  const axle = W.pairedAxle({
-    left: W.compose({ wheel }),
-    right: W.compose({ wheel: W.tyre({ radius: 0.25 }), band: { ...ROAD, radius: 0.24 } }),
+  const wheel = AutoMovieArchetypePart.use({ type: "reference", target: "part-model", id: "tyre" });
+  const axle = AutoMovieArchetypeWheelModule.pairedAxle({
+    left: AutoMovieArchetypeWheelModule.compose({ wheel }),
+    right: AutoMovieArchetypeWheelModule.compose({ wheel: AutoMovieArchetypeWheelModule.tyre({ radius: 0.25 }), band: { ...ROAD, radius: 0.24 } }),
   });
   // Both tyres on this second axle meet level ground. Keep the hub clear of the road.
-  const runner = W.compose({ wheel, hub: W.hub({ carrierWidth: 0.16 }) });
-  const pair = W.pairedAxle({ left: runner, right: runner });
+  const runner = AutoMovieArchetypeWheelModule.compose({ wheel, hub: AutoMovieArchetypeWheelModule.hub({ carrierWidth: 0.16 }) });
+  const pair = AutoMovieArchetypeWheelModule.pairedAxle({ left: runner, right: runner });
   try {
     requireArchetypeFixture(compiler.parts.replace([
-      A.model("tyre", A.use(W.tyre())),
-      A.model("axle", A.use(axle)),
-      A.model("pair", A.use(pair)),
+      AutoMovieArchetypePart.model("tyre", AutoMovieArchetypePart.use(AutoMovieArchetypeWheelModule.tyre())),
+      AutoMovieArchetypePart.model("axle", AutoMovieArchetypePart.use(axle)),
+      AutoMovieArchetypePart.model("pair", AutoMovieArchetypePart.use(pair)),
     ]));
     // Keep the host unchanged, including the other wheel's explicit effective radius.
     for (const [step, radius] of [0.3, 0.2, 0.3].entries()) {
       if (step > 0) {
         const replacement = step === 1
-          ? A.use(W.tyre({ radius: { dimension: "outer" }, width: 0.26 }), {
+          ? AutoMovieArchetypePart.use(AutoMovieArchetypeWheelModule.tyre({ radius: { dimension: "outer" }, width: 0.26 }), {
               draw: { family: "replacement", units: { outer: "m" }, fixed: { outer: radius } },
             })
-          : A.use(W.tyre());
-        requireArchetypeFixture(compiler.parts.update(A.model("tyre", replacement)));
+          : AutoMovieArchetypePart.use(AutoMovieArchetypeWheelModule.tyre());
+        requireArchetypeFixture(compiler.parts.update(AutoMovieArchetypePart.model("tyre", replacement)));
       }
       const extent = requireArchetypeFixture(compiler.model.product(
         { type: "reference", target: "part-model", id: "pair" }, { type: "restExtent" },
@@ -193,7 +193,7 @@ test("a mounted tyre changes the rolling radius of the axle without a host band"
 });
 
 test("a rolling band reads the rim perpendicular to the axle and respects explicit omission", () => {
-  const wheel = W.tyre({ radius: 0.2 });
+  const wheel = AutoMovieArchetypeWheelModule.tyre({ radius: 0.2 });
   const rotated: IAutoMoviePartLeaf = {
     ...wheel,
     ports: {
@@ -201,25 +201,25 @@ test("a rolling band reads the rim perpendicular to the axle and respects explic
       mark: { accepts: "support", frame: { xyz: [0, 0.1, -0.2], xyzw: PART_FRAMES.IDENTITY } },
     },
   };
-  const bands = (params: W.IModuleParams) => requireArchetypeFixture(
-    AutoMovieGeometryModel.assemblePart({ id: "module", root: A.use(W.compose(params)) }),
+  const bands = (params: AutoMovieArchetypeWheelModule.IModuleParams) => requireArchetypeFixture(
+    AutoMovieGeometryModel.assemblePart({ id: "module", root: AutoMovieArchetypePart.use(AutoMovieArchetypeWheelModule.compose(params)) }),
   ).bands;
   assert.ok(nclose(bands({ wheel: rotated }).road!.radius, 0.2, 1e-12));
   assert.equal(bands({ wheel: rotated, band: null }).road, undefined);
   for (const [thickness, low, high] of [[0.04, 0.004, 0.036], [0.08, 0.008, 0.072]] as const) {
-    const road = bands({ wheel: W.spokedRing({ outerRadius: 0.4, thickness }) }).road!;
+    const road = bands({ wheel: AutoMovieArchetypeWheelModule.spokedRing({ outerRadius: 0.4, thickness }) }).road!;
     assert.ok(nclose(road.radius, 0.4, 1e-12));
     assert.ok(nclose(road.interval[0], low, 1e-12));
     assert.ok(nclose(road.interval[1], high, 1e-12));
   }
-  const caster = (wheelWidth: number, wheelRadius?: number) => W.caster({
-    wheel: W.tyre({ radius: 0.075, width: wheelWidth }), wheelWidth,
+  const caster = (wheelWidth: number, wheelRadius?: number) => AutoMovieArchetypeWheelModule.caster({
+    wheel: AutoMovieArchetypeWheelModule.tyre({ radius: 0.075, width: wheelWidth }), wheelWidth,
     ...(wheelRadius === undefined ? {} : { wheelRadius }),
   });
   const contact = (wheelWidth: number, wheelRadius?: number) => requireArchetypeFixture(
     AutoMovieGeometryModel.assemblePart({
       id: "caster",
-      root: A.use(caster(wheelWidth, wheelRadius)),
+      root: AutoMovieArchetypePart.use(caster(wheelWidth, wheelRadius)),
     }),
   ).bands.road!;
   for (const [width, low, high] of [[0.03, 0.003, 0.027], [0.05, 0.005, 0.045]] as const) {
@@ -241,9 +241,9 @@ test("refuses a bore that bites into the pilot or stands loose on it", (): void 
     // The pilot of 20 mm accepts a gap of 0 to 0.5 mm.
     requireArchetypeFixture(
       compiler.parts.replace([
-        A.model("tight", A.use(roadWheel(tyre(0.0199)))),
-        A.model("matched", A.use(roadWheel(tyre(0.0204)))),
-        A.model("loose", A.use(roadWheel(tyre(0.0206)))),
+        AutoMovieArchetypePart.model("tight", AutoMovieArchetypePart.use(roadWheel(tyre(0.0199)))),
+        AutoMovieArchetypePart.model("matched", AutoMovieArchetypePart.use(roadWheel(tyre(0.0204)))),
+        AutoMovieArchetypePart.model("loose", AutoMovieArchetypePart.use(roadWheel(tyre(0.0206)))),
       ]),
     );
     const request = { ports: ["mark"], controls: ["spin"] };
@@ -271,8 +271,8 @@ test("moves a detailed wheel as the plain one", (): void => {
     });
     requireArchetypeFixture(
       compiler.parts.replace([
-        A.model("low", A.use(roadWheel(wheel), { detail: "low" })),
-        A.model("high", A.use(roadWheel(wheel), { detail: "high" })),
+        AutoMovieArchetypePart.model("low", AutoMovieArchetypePart.use(roadWheel(wheel), { detail: "low" })),
+        AutoMovieArchetypePart.model("high", AutoMovieArchetypePart.use(roadWheel(wheel), { detail: "high" })),
       ]),
     );
     const [low, high] = ["low", "high"].map((id: string): Point => {
@@ -296,7 +296,7 @@ test("moves a detailed wheel as the plain one", (): void => {
 });
 
 test("rolls each wheel of a paired axle on its own", (): void => {
-  const pair = W.pairedAxle({ left: roadWheel(), right: roadWheel() });
+  const pair = AutoMovieArchetypeWheelModule.pairedAxle({ left: roadWheel(), right: roadWheel() });
   reading(
     pair,
     ["leftMark", "rightMark"],
@@ -316,7 +316,7 @@ test("rolls each wheel of a paired axle on its own", (): void => {
 });
 
 test("steers the two wheels of an axle by different angles", (): void => {
-  const pair = W.pairedAxle({
+  const pair = AutoMovieArchetypeWheelModule.pairedAxle({
     left: roadWheel(),
     right: roadWheel(),
     steerRange: [-35, 35],
@@ -349,8 +349,8 @@ test("steers the two wheels of an axle by different angles", (): void => {
 });
 
 test("turns a mounted helm between its stops without a ground tread", (): void => {
-  const helm = W.helm({
-    wheel: W.spokedRing({ spokes: 6 }),
+  const helm = AutoMovieArchetypeWheelModule.helm({
+    wheel: AutoMovieArchetypeWheelModule.spokedRing({ spokes: 6 }),
     range: [-360, 360],
   });
   reading(helm, ["mark"], ["steer"], (reader): void => {
@@ -367,7 +367,7 @@ test("turns a mounted helm between its stops without a ground tread", (): void =
 
 test("swivels and rolls a caster until its brake holds both", (): void => {
   reading(
-    W.caster({ braked: true }),
+    AutoMovieArchetypeWheelModule.caster({ braked: true }),
     ["mark"],
     ["swivel", "roll", "brake"],
     (reader): void => {
@@ -384,7 +384,7 @@ test("swivels and rolls a caster until its brake holds both", (): void => {
       assert.equal(reader.pose({ brake: 1, roll: 10 }, { brake: 1 }).success, false);
     },
   );
-  reading(W.caster({ braked: false }), ["mark"], ["swivel", "roll"], (reader) =>
+  reading(AutoMovieArchetypeWheelModule.caster({ braked: false }), ["mark"], ["swivel", "roll"], (reader) =>
     expectAt(
       place(reader, "mark", { swivel: 90, roll: 90 }),
       [-0.09, -0.085, 0],
@@ -397,8 +397,8 @@ test("lets a service wheel leave its hub as a body of its own", (): void => {
   try {
     requireArchetypeFixture(
       compiler.parts.replace([
-        A.model("hub", A.use(W.hub({ pilotRadius: 0.02, fit: FIT }))),
-        A.model("wheel", A.use(tyre(0.0202))),
+        AutoMovieArchetypePart.model("hub", AutoMovieArchetypePart.use(AutoMovieArchetypeWheelModule.hub({ pilotRadius: 0.02, fit: FIT }))),
+        AutoMovieArchetypePart.model("wheel", AutoMovieArchetypePart.use(tyre(0.0202))),
       ]),
     );
     const hub = {
@@ -415,7 +415,7 @@ test("lets a service wheel leave its hub as a body of its own", (): void => {
             {
               name: "stand",
               frame: { xyz: [0, 2, 0], xyzw: PART_FRAMES.Y_TO_POS_X_ROLL },
-              use: A.use(hub),
+              use: AutoMovieArchetypePart.use(hub),
             },
           ],
         },

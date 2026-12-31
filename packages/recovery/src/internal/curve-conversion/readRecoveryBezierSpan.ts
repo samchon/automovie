@@ -17,10 +17,10 @@ export function readRecoveryBezierSpan(
 ): AutoMovieCubicBezierControls3 | null {
   const controls: AutoMovieCubicBezierControls3 =
     AutoMovieGeometryCurveMath64.hermite(
-      AutoMovieGeometryCurveMath64.clone(span.start),
-      AutoMovieGeometryCurveMath64.clone(span.end),
-      AutoMovieGeometryCurveMath64.clone(span.startDerivative),
-      AutoMovieGeometryCurveMath64.clone(span.endDerivative),
+      span.start,
+      span.end,
+      span.startDerivative,
+      span.endDerivative,
       width,
     );
   // Scaling the derivative or adding its displacement can overflow binary64.

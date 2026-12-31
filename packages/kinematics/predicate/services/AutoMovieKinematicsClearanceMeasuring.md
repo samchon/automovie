@@ -120,6 +120,10 @@ Proves clearance gaps between active link pairs across moving body intervals and
 - Simplification: reviewed and applied. Keeps request-local `solidCache` across intervals, measures grounds per resolved link in `boundApartLinks`, unions spans in `readerCuts` (`1/2/1/1` contiguous/split/reverse/restored scans), uses sorted index scans (`seen`, `ownSeen`, `candidates`) to avoid duplicate symmetric pair checks, and validates shared search reuse (`samePairSearch`) before replaying observations (`67/67` previously passed).
 - Approximation: reviewed and applied. Uses conservative outward AABB separation for pruning and falls back to exact solid placement and `@automovie/physics` proving when AABBs overlap or separation is not strictly greater than `law.gap`. `src/internal/clearance-measuring/measureClearances.contact.test.ts` verifies an analytical articulated pad across far/graze/breach regimes (`0/1/1` total `proveOver` requests across `8` and `16` public `lastSearch` repetitions, clearance residual vs exact cosine formula `<= 1e-6 m`, and both signs at `+-2^40 m`; 12/12 previously passed).
 
+`pairChanges.ts` now keeps the last interval, or `null` before the first one, for which it knows the unchanged bodies. It compared two `NaN` numbers before. An interval that begins at -0 now shares the list of one that begins at 0, because both name the same time. `measureClearances.ts`, `preparePairGround.ts` and `preparePairHistory.ts` state their conditions directly, with the same answers for every admitted time and gap.
+
+The verdict rests on the source. `src/internal/clearance-measuring/prepareEarlier.test.ts`, `measureClearances.contact.test.ts` and `src/services/AutoMovieKinematicsClearanceMeasuring.test.ts` have not run on it. These runs, independent review and CI are open.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation

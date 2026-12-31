@@ -4,13 +4,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IAutoMovieAxisDirection } from "../../../geometry/curve/IAutoMovieAxisDirection";
 import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAxis";
-import { AutoMovieGeometryAxisDirection } from "../../../geometry/primitive/AutoMovieGeometryAxisDirection";
 import type { IAutoMovieViewJointedPath } from "../../../geometry/solid/IAutoMovieViewJointedPath";
 import { AutoMovieGeometryViewJointedPath } from "../../../geometry/surface/AutoMovieGeometryViewJointedPath";
-import { hypotBinary64 } from "../../binary64/binary64Operations";
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import { admitStartDirection } from "./admitStartDirection";
+import { placeRuns } from "./placeRuns";
+import { refuseZeroDirection } from "./refuseZeroDirection";
 
 /**
  * Jointed axis: straight segments turning at each interior centre.
@@ -24,30 +23,36 @@ export function jointed(
 ): IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError, null> {
   const path: IAutoMovieResult<IAutoMovieViewJointedPath.IPath, IAutoMovieGeometryError, null> =
     AutoMovieGeometryViewJointedPath.prepare(centres, halves);
-  if (!path.success) return path;
-  const { directions, turns }: IAutoMovieViewJointedPath.IPath = path.value;
-  const upNorm: number = hypotBinary64(up[0], up[1], up[2]);
-  if (upNorm === Infinity || upNorm <= 0)
-    return refuseGeometry("surface", "up is not a nonzero direction");
-  const projected: IAutoMovieAxisDirection.IProjection =
-    AutoMovieGeometryAxisDirection.project(up, directions[0]!, upNorm);
-  if (
-    projected.normalNorm === Infinity ||
-    projected.normalNorm <= 1e-9 * projected.targetNorm
-  )
-    return refuseGeometry("surface", `up relative normal projection ${projected.normalNorm / projected.targetNorm} must exceed 1e-9 for direction conditioning`);
-  const first: AutoMovieVector3Tuple = AutoMovieGeometryAxisDirection.unit(
-    projected.vector,
-    projected.normalNorm,
-  );
+  // The direction's length is its own fault; squaring it needs the first segment.
+  if (!path.success)
+    return {
+      ...path,
+      errors: [...path.errors, ...(refuseZeroDirection("up", up)?.errors ?? [])],
+    };
+  const admitted: IAutoMovieViewJointedPath.IPath = path.value;
+  const { directions, turns } = admitted;
+  const first: IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> =
+    admitStartDirection("up", up, directions[0]!);
+  if (!first.success) return first;
 
+  /** Stations where a straight run gives way to a turn and where the next one takes over. */
+  function marks(): number[] {
+    const runs: IAutoMovieViewAxis.IRun[] = placeRuns(admitted);
+    return runs.slice(1).flatMap((after, i) => {
+      const { end } = runs[i]!;
+      return after.start > end ? [end, after.start] : [];
+    });
+  }
   return {
     success: true,
-    value: AutoMovieGeometryViewJointedPath.create(
-      centres[0]!,
-      directions[0]!,
-      first,
-      turns,
-    ),
+    value: {
+      ...AutoMovieGeometryViewJointedPath.create(
+        centres[0]!,
+        directions[0]!,
+        first.value,
+        turns,
+      ),
+      marks,
+    },
   };
 }

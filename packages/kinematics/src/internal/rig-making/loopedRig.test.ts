@@ -1,6 +1,6 @@
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryModel,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
@@ -323,7 +323,7 @@ describe("A machine with loops as a rig", (): void => {
       const values = Float64Array.from(rig.coordinates, (_, c) => {
         const curve = piece.coordinates[c];
         if (!curve) return piece.still[c]!;
-        Cubic.readStagedCurve(curve, second, side, valBuf);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, valBuf);
         return valBuf[0]!;
       });
       const crankDeg: number = values[crankCoord]!;
@@ -653,7 +653,7 @@ describe("A machine with loops as a rig", (): void => {
     const impValues = Float64Array.from(impAdmitted.value.coordinates, (_, c) => {
       const curve = impPiece.coordinates[c];
       if (!curve) return impPiece.still[c]!;
-      Cubic.readStagedCurve(curve, 0.5, "right", valBuf);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, 0.5, "right", valBuf);
       return valBuf[0]!;
     });
     const impGap: number = between(

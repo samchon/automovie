@@ -151,8 +151,9 @@ describe("AutoMovieMotionControl", (): void => {
     [2, 0.1, 90], [2, 0.1, -90], [0.2, 0.1, 10], [0.2, 0.1, -10],
   ] as const)("Bound the entire control ramp by its declared speed and acceleration, %s s with %s s and %s degrees", (duration, ramp, to) => {
     const turn = AutoMovieMotionControl.turn({ id: "turn", body: "panel", control: "lhs", from: 0, to, start: 0, duration, ramp, rampShare: 0.25 });
-    const keys = turn.statements.find((row) => row.type === "keys");
-    assert.equal(keys?.keys.length, 4);
+    assert.deepEqual(turn.run, {
+      id: "turn", body: "panel", of: "lhs", begin: "begin", end: "end", from: 0, to, duration, ramp: { seconds: ramp, share: 0.25 },
+    });
     const play = playActs({ seconds: duration, gravity: 0, bodies: [dualControlPanel("panel")], statements: [turn] });
     const span = Math.min(ramp, duration / 4);
     const speed = to / (duration - span);

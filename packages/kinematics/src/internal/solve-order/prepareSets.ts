@@ -39,9 +39,10 @@ export function prepareSets(
       const root = !bodies[body]!.fixed;
       const length = roots[body + 1]! - roots[body]! - 1;
       if (!root && !length) return [];
-      return [open[body] ??= {
+      open[body] ??= {
         body, root, coordinates: Int32Array.from({ length }, (_, index) => index),
-      }];
+      };
+      return [open[body]];
     });
   }
   let order: ReturnType<typeof prepareOrder> | undefined;

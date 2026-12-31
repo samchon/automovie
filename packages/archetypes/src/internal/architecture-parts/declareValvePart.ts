@@ -1,8 +1,8 @@
 import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeValve as Valve } from "../../models/architecture/structure/AutoMovieArchetypeValve";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { AutoMovieArchetypeValve } from "../../models/architecture/structure/AutoMovieArchetypeValve";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { STOCK_ROUGHNESS } from "../authored-measures/STOCK_ROUGHNESS";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
@@ -19,11 +19,11 @@ import { VALVE_COLORS } from "../plumbing-fixtures/VALVE_COLORS";
 import { VALVE_MODELS } from "../plumbing-fixtures/VALVE_MODELS";
 import { VALVE_UNITS } from "../plumbing-fixtures/VALVE_UNITS";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
-import { AutoMovieArchetypeDrive as Drive } from "../../templates/AutoMovieArchetypeDrive";
+import { AutoMovieArchetypeDrive } from "../../templates/AutoMovieArchetypeDrive";
 import { dressOf } from "../sport-parts/dressOf";
 import { roundSite } from "./roundSite";
 
-type Dimension = Valve.Dimension | "wheelTurn" | "spokes";
+type Dimension = AutoMovieArchetypeValve.Dimension | "wheelTurn" | "spokes";
 type Measure = IStandingBodies.Measure;
 
 const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
@@ -39,7 +39,7 @@ const ENDS = [
 
 /** Declare a flanged gate valve with its handwheel and geared rising gate as a reusable part. */
 export function declareValvePart(
-  params: Valve.IPartParams = {},
+  params: AutoMovieArchetypeValve.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const {
     model = "4in",
@@ -51,7 +51,7 @@ export function declareValvePart(
   const colors = { ...VALVE_COLORS, ...chosen };
   const defaults: Readonly<Partial<Record<Dimension, number>>> = {
     spokes,
-    ...Valve.REFERENCE[model],
+    ...AutoMovieArchetypeValve.REFERENCE[model],
     ...(source === "published" ? VALVE_MODELS[model] : {}),
   };
   return declareDrawnPart<Dimension>(
@@ -149,22 +149,22 @@ export function declareValvePart(
       wheelTurn,
       spokes: count,
     }) => {
-      const inner: Measure = M.times(0.5, bore);
-      const outer: Measure = M.plus(inner, pipeWall);
-      const bodyRadius: Measure = M.times(0.5, bodyDiameter);
-      const wheelRadius: Measure = M.times(0.5, wheel);
-      const stemRadius: Measure = M.times(0.5, stemDiameter);
-      const bonnetRadius: Measure = M.times(0.5, bonnetDiameter);
-      const rimRadius: Measure = M.times(0.5, rimDiameter);
-      const spokeRadius: Measure = M.times(0.5, spokeDiameter);
-      const bonnetBaseY: Measure = M.plus(bodyRadius, outer);
-      const bonnetTopY: Measure = M.plus(bonnetBaseY, bonnetHeight);
-      const hubY: Measure = M.plus(bodyRadius, height);
-      const halfSpan = (len: Measure): Measure => M.times(0.5, M.less(len, gateThickness));
+      const inner: Measure = MEASURE.times(0.5, bore);
+      const outer: Measure = MEASURE.plus(inner, pipeWall);
+      const bodyRadius: Measure = MEASURE.times(0.5, bodyDiameter);
+      const wheelRadius: Measure = MEASURE.times(0.5, wheel);
+      const stemRadius: Measure = MEASURE.times(0.5, stemDiameter);
+      const bonnetRadius: Measure = MEASURE.times(0.5, bonnetDiameter);
+      const rimRadius: Measure = MEASURE.times(0.5, rimDiameter);
+      const spokeRadius: Measure = MEASURE.times(0.5, spokeDiameter);
+      const bonnetBaseY: Measure = MEASURE.plus(bodyRadius, outer);
+      const bonnetTopY: Measure = MEASURE.plus(bonnetBaseY, bonnetHeight);
+      const hubY: Measure = MEASURE.plus(bodyRadius, height);
+      const halfSpan = (len: Measure): Measure => MEASURE.times(0.5, MEASURE.less(len, gateThickness));
       const startX = (len: Measure, sign: 1 | -1): Measure =>
         sign === 1
-          ? M.times(0.5, gateThickness)
-          : M.times(-0.5, len);
+          ? MEASURE.times(0.5, gateThickness)
+          : MEASURE.times(-0.5, len);
       const bodySolids: Record<string, IStandingBodies.Solid> = {};
       for (const end of ENDS) {
         bodySolids[end.pipe] = {
@@ -188,13 +188,13 @@ export function declareValvePart(
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: bonnetRadius, inner: M.less(bonnetRadius, pipeWall) },
+            { y: 0, outer: bonnetRadius, inner: MEASURE.less(bonnetRadius, pipeWall) },
             {
-              y: M.less(bonnetHeight, M.times(2, pipeWall)),
+              y: MEASURE.less(bonnetHeight, MEASURE.times(2, pipeWall)),
               outer: bonnetRadius,
-              inner: M.less(bonnetRadius, pipeWall),
+              inner: MEASURE.less(bonnetRadius, pipeWall),
             },
-            { y: M.less(bonnetHeight, pipeWall), outer: bonnetRadius, inner: 0 },
+            { y: MEASURE.less(bonnetHeight, pipeWall), outer: bonnetRadius, inner: 0 },
             { y: bonnetHeight, outer: bonnetRadius, inner: 0 },
           ],
         },
@@ -205,18 +205,18 @@ export function declareValvePart(
         drawing: dressOf(FITTING_DETAILS.valve, "bonnet"),
       };
       bodySolids.stem = {
-        shape: roundRod(M.less(hubY, bonnetTopY), stemRadius),
+        shape: roundRod(MEASURE.less(hubY, bonnetTopY), stemRadius),
         at: [0, bonnetTopY, 0],
         material: "steel",
         color: colors.stem,
         weight: { type: "allocated" },
       };
-      const spokeLength: Measure = M.less(M.less(wheelRadius, rimDiameter), stemRadius);
+      const spokeLength: Measure = MEASURE.less(MEASURE.less(wheelRadius, rimDiameter), stemRadius);
       const wheelSolids: Record<string, IStandingBodies.Solid> = {
         rim: {
           shape: {
             type: "torus",
-            radius: M.less(wheelRadius, rimRadius),
+            radius: MEASURE.less(wheelRadius, rimRadius),
             tube: rimRadius,
           },
           at: [0, hubY, 0],
@@ -227,17 +227,17 @@ export function declareValvePart(
       };
       const identity = { xyz: [0, 0, 0] as const, xyzw: [0, 0, 0, 1] as const };
       const spokeDrawing = dressOf(FITTING_DETAILS.valve, "spoke");
-      const singleSpoke: IAutoMoviePartAssembly = A.assemble({
+      const singleSpoke: IAutoMoviePartAssembly = AutoMovieArchetypePart.assemble({
         base: "root",
         uses: {
-          root: A.use(
-            A.frame({
+          root: AutoMovieArchetypePart.use(
+            AutoMovieArchetypePart.frame({
               base: { frame: identity, accepts: "base" },
               bar: { frame: { xyz: [stemRadius, 0, 0], type: "facing", ...facing("+x") }, accepts: "support" },
             }),
           ),
-          bar: A.use(
-            A.leaf({
+          bar: AutoMovieArchetypePart.use(
+            AutoMovieArchetypePart.leaf({
               element: {
                 shape: roundRod(spokeLength, spokeRadius),
                 material: "steel",
@@ -251,9 +251,9 @@ export function declareValvePart(
           ),
         },
         joins: {
-          bar: A.fixed(A.ref("root", "bar"), A.ref("bar", "origin")),
+          bar: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("root", "bar"), AutoMovieArchetypePart.ref("bar", "origin")),
         },
-        ports: { base: A.ref("root", "base") },
+        ports: { base: AutoMovieArchetypePart.ref("root", "base") },
       });
       const spokesRing: IAutoMoviePartAssembly = repeatedRow(
         "spoke",
@@ -275,7 +275,7 @@ export function declareValvePart(
             solids: {
               gate: {
                 shape: roundRod(gateThickness, inner),
-                at: [M.times(-0.5, gateThickness), bodyRadius, 0],
+                at: [MEASURE.times(-0.5, gateThickness), bodyRadius, 0],
                 turn: facing("+x"),
                 material: "steel",
                 color: colors.stem,
@@ -310,7 +310,7 @@ export function declareValvePart(
         },
         rig: {
           couplings: [
-            Drive.follow(
+            AutoMovieArchetypeDrive.follow(
               { id: "gateGear", leader: "wheel", follower: "gate" },
               { operator: "/", left: stemLead, right: 360 },
             ),

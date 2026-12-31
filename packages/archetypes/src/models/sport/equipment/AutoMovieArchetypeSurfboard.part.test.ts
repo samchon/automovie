@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
 
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
@@ -9,7 +9,7 @@ import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { tallyPartColors } from "../../../internal/test/archetypes/tallyPartColors";
-import { AutoMovieArchetypeSurfboard as Surfboard } from "./AutoMovieArchetypeSurfboard";
+import { AutoMovieArchetypeSurfboard } from "./AutoMovieArchetypeSurfboard";
 
 const board = {
   model: "specimen", length: 2, width: 0.6, thickness: 0.08, massKg: 3.2,
@@ -24,7 +24,7 @@ const board = {
 } as const;
 
 test("fits a single centre fin under a deck with measured rider contacts", () => {
-  const single = Surfboard.part({
+  const single = AutoMovieArchetypeSurfboard.part({
     ...board, fins: "single", proneBehind: 0.1, trunkLength: 0.56, palmAhead: 0.25,
     palmSpacing: 0.32, palmWidth: 0.09, palmLength: 0.17,
     frontFoot: 0.36, rearFoot: 0.31, footLength: 0.24,
@@ -61,7 +61,7 @@ test("fits a single centre fin under a deck with measured rider contacts", () =>
 });
 
 test("sinks a surfboard's fins into both slopes of the tail", () => {
-  const thruster = Surfboard.part({ ...board, fins: "thruster" });
+  const thruster = AutoMovieArchetypeSurfboard.part({ ...board, fins: "thruster" });
   readPartPieces(thruster, (extent) => {
     // The middle root is halfway from the gauge to the end, the others halfway
     // from the flat deck to the gauge. Their heights follow different slopes.
@@ -78,7 +78,7 @@ test("sinks a surfboard's fins into both slopes of the tail", () => {
     assertNear(extent("nose").y.high, 0.19, "nose rocker");
     assertNear(extent("tail").y.high, 0.095, "tail rocker");
   });
-  const fixture = openPartFixture({ thruster, bare: Surfboard.part(board) });
+  const fixture = openPartFixture({ thruster, bare: AutoMovieArchetypeSurfboard.part(board) });
   try {
     assertNear(fixture.weigh("thruster").mass, 3.41, "three fins");
     assertNear(fixture.weigh("bare").mass, 3.2, "without fins");
@@ -91,24 +91,24 @@ test("sinks a surfboard's fins into both slopes of the tail", () => {
 });
 
 test("refuses side fins outside the surfboard", () =>
-  refusePart(Surfboard.part({ ...board, fins: "side", sideFinSpacing: 1 }), /project|ray|enter|miss/i));
+  refusePart(AutoMovieArchetypeSurfboard.part({ ...board, fins: "side", sideFinSpacing: 1 }), /project|ray|enter|miss/i));
 
 test.each(["length", "width", "thickness"] as const)(
   "requires the specimen surfboard's %s",
-  (name) => refusePart(Surfboard.part({ ...board, [name]: undefined }), new RegExp(name)),
+  (name) => refusePart(AutoMovieArchetypeSurfboard.part({ ...board, [name]: undefined }), new RegExp(name)),
 );
 
 test("draws both palms on the deck and projects the single fin from below the tail", () => {
-  const stock = Surfboard.part({ fins: "single" });
+  const stock = AutoMovieArchetypeSurfboard.part({ fins: "single" });
   const tail = stock.uses["board/tail"]!.part;
   assert.ok(tail.type === "leaf");
   assert.deepEqual(tail.ports?.["solid/finMiddle"]?.project, { type: "enter", toward: [0, 1, 0] });
-  assert.deepEqual(stock.joins["board/finMiddle"]?.from, A.ref("board/tail", "solid/finMiddle"));
-  const single = Surfboard.part({
+  assert.deepEqual(stock.joins["board/finMiddle"]?.from, AutoMovieArchetypePart.ref("board/tail", "solid/finMiddle"));
+  const single = AutoMovieArchetypeSurfboard.part({
     ...board, fins: "single", palmAhead: { dimension: "ahead" }, palmSpacing: { dimension: "apart" },
   });
   const fixture = openPartFixture({
-    single: A.use(single, {
+    single: AutoMovieArchetypePart.use(single, {
       draw: { family: "push", units: { ahead: "m", apart: "m" }, fixed: { ahead: 0.22, apart: 0.36 } },
     }),
   });
@@ -119,6 +119,6 @@ test("draws both palms on the deck and projects the single fin from below the ta
   } finally {
     fixture.close();
   }
-  refusePart(Surfboard.part({ ...board, palmAhead: 0.22 }), /palmSpacing/);
-  refusePart(Surfboard.part({ ...board, palmSpacing: 0.36 }), /palmAhead/);
+  refusePart(AutoMovieArchetypeSurfboard.part({ ...board, palmAhead: 0.22 }), /palmSpacing/);
+  refusePart(AutoMovieArchetypeSurfboard.part({ ...board, palmSpacing: 0.36 }), /palmAhead/);
 });

@@ -6,7 +6,7 @@ import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { assertRoundMass } from "../../../internal/test/parts/assertRoundMass";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeCraftTool as CraftTool } from "./AutoMovieArchetypeCraftTool";
+import { AutoMovieArchetypeCraftTool } from "./AutoMovieArchetypeCraftTool";
 
 // Each is as thick as its thickest place: the belly of a tuft, the shaft, a stop and a wire loop.
 test.each([
@@ -16,25 +16,25 @@ test.each([
   ["knittingNeedle", 0.01, [0.008, 0.008, 0.3]],
   ["loopTool", 0.025, [0.028, 0.012, 0.2]],
 ] as const)("lays a %s along its axis from its butt", (kind, kg, size) =>
-  assertObjectPart(CraftTool.part({ kind }), { kg, size, foot: -size[1] / 2 }),
+  assertObjectPart(AutoMovieArchetypeCraftTool.part({ kind }), { kg, size, foot: -size[1] / 2 }),
 );
 
 test("holds a baton by the bulb that its author asks for", () => {
-  const baton = CraftTool.part({ kind: "baton", knob: 0.012, knobLength: 0.05, kg: 0.03 });
+  const baton = AutoMovieArchetypeCraftTool.part({ kind: "baton", knob: 0.012, knobLength: 0.05, kg: 0.03 });
   assertObjectPart(baton, { kg: 0.03, size: [0.024, 0.024, 0.4], foot: -0.012 });
 });
 
 test("a custom knob changes both end radii without changing the shaft or its grip", () => {
-  const form = (ends: number): CraftTool.IForm => ({
+  const form = (ends: number): AutoMovieArchetypeCraftTool.IForm => ({
     name: "pointer", material: "wood", end: "point", stitch: false,
     butt: { material: "cork", held: true, ends },
   });
   const shaft = { kind: "baton", radius: 0.004, grip: 0.04, knob: 0.012 } as const;
-  const pointer = (ends: number) => CraftTool.part({
+  const pointer = (ends: number) => AutoMovieArchetypeCraftTool.part({
     ...shaft, form: form(ends), knobLength: 0.04, knobChamfer: 0.01,
   });
   readObjects({
-    narrow: pointer(0.25), wide: pointer(0.75), baton: CraftTool.part(shaft),
+    narrow: pointer(0.25), wide: pointer(0.75), baton: AutoMovieArchetypeCraftTool.part(shaft),
   }, ({ weigh, site }) => {
     // Only the two 10 mm frusta change. The 4 mm bore and 12 mm middle cancel.
     const added = (edge: number) => 225 * 2 * Math.PI * 10 / 3 * (edge - 6) * (edge + 6 + 12) * 1e-9;
@@ -46,11 +46,11 @@ test("a custom knob changes both end radii without changing the shaft or its gri
       assertTriple(site(id, "tip").at, [0, 0, 0.4], id);
     }
   });
-  refusePart(CraftTool.part({ ...shaft, form: form(0.25) }), /knobLength/);
+  refusePart(AutoMovieArchetypeCraftTool.part({ ...shaft, form: form(0.25) }), /knobLength/);
 });
 
 test("gives the hairs of a brush way to either side while its handle stays", () =>
-  readObjects({ brush: CraftTool.part({ give: 0.011 }) }, ({ site }) => {
+  readObjects({ brush: AutoMovieArchetypeCraftTool.part({ give: 0.011 }) }, ({ site }) => {
     // Half of the tuft's 22 mm aside is a lean of 30 degrees at the ferrule.
     for (const lean of [-30, 30]) {
       const aside: number = -Math.sign(lean) * 0.011;
@@ -66,7 +66,7 @@ test("gives the hairs of a brush way to either side while its handle stays", () 
 
 test("threads a needle behind its shaft and catches a stitch behind the point", () =>
   readObjects(
-    { needle: CraftTool.part({ kind: "needle" }), knit: CraftTool.part({ kind: "knittingNeedle" }) },
+    { needle: AutoMovieArchetypeCraftTool.part({ kind: "needle" }), knit: AutoMovieArchetypeCraftTool.part({ kind: "knittingNeedle" }) },
     ({ site }) => {
       assertTriple(site("needle", "eye").at, [0, 0, 0.0014], "eye");
       assertTriple(site("needle", "tip").at, [0, 0, 0.04], "needle's tip");
@@ -75,8 +75,8 @@ test("threads a needle behind its shaft and catches a stitch behind the point", 
   ));
 
 test("weighs the round wire of a longer loop on the same shaft", () => {
-  const small = CraftTool.part({ kind: "loopTool", length: 0.2, loop: 0.013, wire: 0.001 });
-  const large = CraftTool.part({ kind: "loopTool", length: 0.21, loop: 0.018, wire: 0.001 });
+  const small = AutoMovieArchetypeCraftTool.part({ kind: "loopTool", length: 0.2, loop: 0.013, wire: 0.001 });
+  const large = AutoMovieArchetypeCraftTool.part({ kind: "loopTool", length: 0.21, loop: 0.018, wire: 0.001 });
   readObjects({ small, large }, ({ weigh }) => {
     // Ten more millimetres of diameter add 10 pi millimetres of steel wire.
     assertRoundMass(weigh("large").mass - weigh("small").mass, 7850 * Math.PI * Math.PI * 1e-8);
@@ -85,7 +85,7 @@ test("weighs the round wire of a longer loop on the same shaft", () => {
 
 test("a loop and an eye take their own sizes on a brush shaft", () => {
   const form = { name: "threading loop", material: "wood", end: "loop", butt: "eye" } as const;
-  const tool = (eye: CraftTool.PartMeasure) => CraftTool.part({
+  const tool = (eye: AutoMovieArchetypeCraftTool.PartMeasure) => AutoMovieArchetypeCraftTool.part({
     form, eye, loop: 0.018, wire: 0.002, kg: 0.04,
   });
   assertBoundPart("m", 0.014, tool, {
@@ -96,11 +96,11 @@ test("a loop and an eye take their own sizes on a brush shaft", () => {
     },
   });
   assertObjectPart(tool(0.014), { kg: 0.04, foot: -0.004, size: [0.04, 0.008, 0.3] });
-  refusePart(CraftTool.part({ form, eye: 0.014, loop: 0.018 }), /wire/i);
+  refusePart(AutoMovieArchetypeCraftTool.part({ form, eye: 0.014, loop: 0.018 }), /wire/i);
 });
 
 test("a tuft on a loop-tool shaft weighs its two frusta at the stated density", () => {
-  const brush = (density: number) => CraftTool.part({
+  const brush = (density: number) => AutoMovieArchetypeCraftTool.part({
     kind: "loopTool",
     form: { name: "short brush", end: "hairs", butt: "plain", material: "wood", density },
     radius: 0.003, ferrule: 0.014, tipLength: 0.03, tipRadius: 0.002,

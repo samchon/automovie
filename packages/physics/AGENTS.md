@@ -4,7 +4,7 @@ Implement deterministic physical laws over compiled shapes in `@automovie/physic
 
 - Use [one general solver per kind of matter](.agents/skills/mission/solvers.md) with caller-supplied inputs.
 - Preserve [conservation laws and requested tolerances](.agents/skills/mission/solvers.md#parameters).
-- Honor [required loose-part simulations](.agents/skills/mission/solvers.md#choose-the-response). Otherwise simulate only what declared motion cannot supply.
+- [Simulate](.agents/skills/mission/solvers.md#choose-the-response) only affected parts and intervals whose required response simpler methods cannot supply.
 - [Separate independent groups](.agents/skills/dynamics/simulation.md#coupling).
 - [Bound contact](.agents/skills/dynamics/clearance.md) before narrowphase or winding tests.
 - Keep mutable collision, clearance and winding state [request-scoped](../../.agents/skills/optimization/reuse.md#decide).

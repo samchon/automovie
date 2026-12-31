@@ -1,4 +1,4 @@
-import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -122,7 +122,7 @@ test.each([0, 6.5])("the canine cut owns both wall points and its neighbours fac
       const c = rows[i + 1]![j + 1]!;
       const d = rows[i]![j + 1]!;
       for (const [p, q, r] of [[a, b, c], [b, c, d], [c, d, a], [d, a, b]] as const)
-        assert.ok(V.dot(V.cross(V.sub(q, p), V.sub(r, p)), [1, 0, sign]) > 0,
+        assert.ok(AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(q, p), AutoMovieGeometrySolidVector.sub(r, p)), [1, 0, sign]) > 0,
           JSON.stringify({ i, j, p, q, r }));
     }
   }

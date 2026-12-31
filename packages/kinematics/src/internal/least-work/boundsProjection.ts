@@ -1,4 +1,4 @@
-import { AutoMovieGeometryBinary64Operations as Binary } from "@automovie/geometry";
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 
 /**
  * Prove that the angle between two normalized attitudes stays within a degree limit.
@@ -17,8 +17,9 @@ export function boundsProjection(
   end: number,
   degrees: number,
 ): boolean {
-  if (!(degrees > 0) || fit.some((value) => !(Math.abs(value) < Infinity))) return false;
-  const grid = Binary.finiteBinary64Grid([
+  // The refit of a steep rate can overflow, and the exact grid holds no such coefficient.
+  if (degrees <= 0 || fit.some((value) => Math.abs(value) === Infinity)) return false;
+  const grid = AutoMovieGeometryBinary64Operations.finiteBinary64Grid([
     1, origin, start, end, Math.min(degrees, 180), ...source, ...fit,
   ]);
   const g = grid[0]!;

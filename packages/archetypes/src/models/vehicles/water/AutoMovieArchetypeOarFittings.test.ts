@@ -6,9 +6,9 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeBoat as Boat } from "./AutoMovieArchetypeBoat";
-import { AutoMovieArchetypeDoubleScull as Scull } from "./AutoMovieArchetypeDoubleScull";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
+import { AutoMovieArchetypeDoubleScull } from "./AutoMovieArchetypeDoubleScull";
 
 const hull = { length: 4, beam: 1.2, depth: 0.5, draft: 0.15, mass: 60 };
 
@@ -24,7 +24,7 @@ test("removing the oars removes their fit constraints without moving the thwarts
         const compile = (oars: "none" | "fitted", sizes: Partial<typeof short>) => {
           const params = { ...shape, oars, ...sizes };
           return compiler.model.compile(entry === "create"
-            ? Boat.create(params, 7) : A.model("hull", A.use(Boat.part(params))));
+            ? AutoMovieArchetypeBoat.create(params, 7) : AutoMovieArchetypePart.model("hull", AutoMovieArchetypePart.use(AutoMovieArchetypeBoat.part(params))));
         };
         const reference = requireArchetypeFixture(compile("none", {}));
         const bare = requireArchetypeFixture(compile("none", short));
@@ -52,12 +52,12 @@ test("literal and named oar rises select the same mirror and independent travel"
   for (const [rise, step] of [[0, 0], [0, 0.046], [0.015, 0.046], [0.015, 0]] as const) {
     const rowboat = { kind: "rowboat", ...hull, oarLength: 2.6, oarInboard: 0.6 } as const;
     const fixture = openPartFixture({
-      row: Boat.part({ ...rowboat, lockStep: rise }),
-      namedRow: A.use(Boat.part({ ...rowboat, lockStep: lock }), {
+      row: AutoMovieArchetypeBoat.part({ ...rowboat, lockStep: rise }),
+      namedRow: AutoMovieArchetypePart.use(AutoMovieArchetypeBoat.part({ ...rowboat, lockStep: lock }), {
         draw: { family: "row", units: { rise: "m" }, fixed: { rise } },
       }),
-      race: Scull.part({ workStep: rise, handleStep: step }),
-      namedRace: A.use(Scull.part({ workStep: lock, handleStep: grip }), {
+      race: AutoMovieArchetypeDoubleScull.part({ workStep: rise, handleStep: step }),
+      namedRace: AutoMovieArchetypePart.use(AutoMovieArchetypeDoubleScull.part({ workStep: lock, handleStep: grip }), {
         draw: { family: "race", units: { rise: "m", step: "m" }, fixed: { rise, step } },
       }),
     });

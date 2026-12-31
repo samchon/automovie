@@ -2,6 +2,7 @@ import type { IIndexedPart } from "./IIndexedPart";
 import type { IKept } from "./IKept";
 import type { IStore } from "./IStore";
 import { chargeMetadata } from "./chargeMetadata";
+import { sampleWorking } from "./sampleWorking";
 
 /**
  * Make the named parts of a kept answer known to other values, once it is used in one of them.
@@ -63,4 +64,5 @@ export function indexParts(store: IStore, kept: IKept): void {
   kept.metadataBytes = (kept.metadataBytes ?? 0) + slots;
   store.bytes += slots;
   store.peak = Math.max(store.peak, store.bytes);
+  if (store.activeTrial) sampleWorking(store);
 }

@@ -1,12 +1,12 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMovieResolvedPieces } from "@automovie/interface";
 import { AutoMoviePhysicsRollingResistance } from "@automovie/physics";
 
-import type { AutoMovieKinematicsMassMovement as Movement } from "../../services/AutoMovieKinematicsMassMovement";
+import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { drawStraight } from "../mass-movement/drawStraight";
 import { readVectorCurve } from "../mass-movement/readVectorCurve";
@@ -25,8 +25,8 @@ export function rollingPass(
   pieces: readonly IAutoMovieResolvedPieces[],
   { contacts, bodies, interval }: IMassGroup.IPhase,
   read: IMassReader,
-  applied: readonly Movement.IApplied[],
-): Movement.IPass | null {
+  applied: readonly AutoMovieKinematicsMassMovement.IApplied[],
+): AutoMovieKinematicsMassMovement.IPass | null {
   if (bodies.length !== 1 || contacts.length !== 1) return null;
   const { at: { relation, normal, corners }, passes, slides } = contacts[0]!;
   if (!normal || corners.length !== 1 || passes || slides?.length) return null;
@@ -44,21 +44,20 @@ export function rollingPass(
   if (typeof placed === "string" || !first.success) return null;
   const { gravity, tolerance } = staging.staging;
   const { mass, centre, turning } = first.value.masses[0]!;
-  const axis = Q.rotateVector(placed.at.rotation, surface.rolls);
-  if (V.length(V.cross(axis, V.subtract(placed.at.position, centre))) > tolerance.distance)
+  const axis = AutoMovieGeometryQuaternion.rotateVector(placed.at.rotation, surface.rolls);
+  if (AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(axis, AutoMovieGeometryVector3.subtract(placed.at.position, centre))) > tolerance.distance)
     return null;
-  const forward = V.cross(axis, normal);
-  const length = V.length(forward);
+  const forward = AutoMovieGeometryVector3.cross(axis, normal);
+  const length = AutoMovieGeometryVector3.length(forward);
   if (length === 0) return null;
-  const along = V.scale(forward, 1 / length);
-  const arm = V.subtract(centre, corners[0]!);
-  const radius = V.dot(V.cross(axis, arm), along);
+  const along = AutoMovieGeometryVector3.scale(forward, 1 / length);
+  const arm = AutoMovieGeometryVector3.subtract(centre, corners[0]!);
+  const radius = AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.cross(axis, arm), along);
   if (radius <= 0) return null;
   // The sweep already gives angular momentum per degree/second for each root axis.
-  const width = turning.length / 3;
-  const row = (i: number): number => turning[i + 3]! * axis.x +
-    turning[i + 4]! * axis.y + turning[i + 5]! * axis.z;
-  const inertia = (axis.x * row(0) + axis.y * row(width) + axis.z * row(2 * width)) /
+  const row = (i: number): number => turning[i]! * axis.x +
+    turning[i + 1]! * axis.y + turning[i + 2]! * axis.z;
+  const inertia = (axis.x * row(0) + axis.y * row(3) + axis.z * row(6)) /
     AutoMovieGeometryMath.radians(1);
   const cuts = new Set([start, end]);
   for (const { force, moment, at } of applied)
@@ -66,20 +65,20 @@ export function rollingPass(
       if (curve)
         for (const time of curve.times)
           if (start < time && time < end) cuts.add(time);
-  const weight = mass * V.dot(gravity, along);
+  const weight = mass * AutoMovieGeometryVector3.dot(gravity, along);
   const reaction = drawStraight((stretch, second) => {
     const side = second < stretch.end ? "right" : "left";
     let force = weight;
     let moment = 0;
     for (const one of applied) {
       const load = readVectorCurve(one.force, second, side);
-      force += V.dot(load, along);
-      if (one.moment) moment += V.dot(readVectorCurve(one.moment, second, side), axis);
+      force += AutoMovieGeometryVector3.dot(load, along);
+      if (one.moment) moment += AutoMovieGeometryVector3.dot(readVectorCurve(one.moment, second, side), axis);
       if (one.at) {
         const now = read(second, side);
         if (!now.success) return null;
-        const lever = V.subtract(readVectorCurve(one.at, second, side), now.value.mass.centre);
-        moment += V.dot(V.cross(lever, load), axis);
+        const lever = AutoMovieGeometryVector3.subtract(readVectorCurve(one.at, second, side), now.value.mass.centre);
+        moment += AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.cross(lever, load), axis);
       }
     }
     const result = AutoMoviePhysicsRollingResistance.traction({ mass, inertia, radius, force, moment });

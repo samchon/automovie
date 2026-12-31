@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanoidSurfaceRegion } from "../humanoid-rom/IHumanoidSurfaceRegion";
@@ -18,15 +18,15 @@ export function humanSurfaceStation(
   if (station.type === "level") {
     if (level !== undefined && to.y > from.y) {
       const share: number = (level - from.y) / (to.y - from.y);
-      if (share >= 0 && share <= 1) return V.prepareLerp(from, to)(share);
+      if (share >= 0 && share <= 1) return AutoMovieGeometryVector3.prepareLerp(from, to)(share);
       if ((share < 0 || share > 1) && station.localShare !== undefined)
-        return V.prepareLerp(from, to)(station.localShare);
+        return AutoMovieGeometryVector3.prepareLerp(from, to)(station.localShare);
     }
     throw new Error(
       `The landmark is outside the span from ${station.bone} to ${station.toward}.`,
     );
   }
-  const point: IAutoMovieVector3 = V.prepareLerp(from, to)(station.share);
+  const point: IAutoMovieVector3 = AutoMovieGeometryVector3.prepareLerp(from, to)(station.share);
   if (depth && station.frontTangent) {
     // The chest closes on the neck's lower ring. On a short trunk or
     // under a large head the cervical pivot can lie behind that ring.

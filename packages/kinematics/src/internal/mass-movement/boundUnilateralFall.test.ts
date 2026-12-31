@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -39,9 +39,9 @@ describe("boundUnilateralFall unilateral vertical support acceleration bounds (#
       const a = fixed[i]!;
       const b = fixed[i + 1]!;
       const h = b.second - a.second;
-      Cubic.writeCubicPiece(buf, 0, h, a.place.y, a.rate.y, b.place.y, b.rate.y);
-      const a0 = Cubic.cubicAcceleration(buf, 0, 0);
-      const a1 = Cubic.cubicAcceleration(buf, 0, h);
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(buf, 0, h, a.place.y, a.rate.y, b.place.y, b.rate.y);
+      const a0 = AutoMovieGeometryCubicPieceOperations.cubicAcceleration(buf, 0, 0);
+      const a1 = AutoMovieGeometryCubicPieceOperations.cubicAcceleration(buf, 0, h);
       assert.ok(a0 >= -g - 1e-6, `piece ${i} a0=${a0} < -${g}`);
       assert.ok(a1 >= -g - 1e-6, `piece ${i} a1=${a1} < -${g}`);
     }
@@ -161,9 +161,9 @@ describe("boundUnilateralFall unilateral vertical support acceleration bounds (#
       if (!(h > 1e-12)) continue;
       const pA = track.read(tA, "right");
       const pB = track.read(tB, "left");
-      Cubic.writeCubicPiece(buf, 0, h, pA.place.y, pA.rate.y, pB.place.y, pB.rate.y);
-      const a0 = Cubic.cubicAcceleration(buf, 0, 0);
-      const a1 = Cubic.cubicAcceleration(buf, 0, h);
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(buf, 0, h, pA.place.y, pA.rate.y, pB.place.y, pB.rate.y);
+      const a0 = AutoMovieGeometryCubicPieceOperations.cubicAcceleration(buf, 0, 0);
+      const a1 = AutoMovieGeometryCubicPieceOperations.cubicAcceleration(buf, 0, h);
       assert.ok(a0 >= -9.81 - 1e-3, `span [${tA}, ${tB}] a0=${a0} < -9.81`);
       assert.ok(a1 >= -9.81 - 1e-3, `span [${tA}, ${tB}] a1=${a1} < -9.81`);
     }

@@ -369,8 +369,11 @@ function layOnce(
       // Keep any later base key inserted between contacts as well.
       const last = Math.max(one.fadeFrom, curve.times.at(-2) ?? end);
       let cut = end;
+      // A new leg can start its approach at the first instant of the
+      // outgoing fade. The played left side already carries that offset.
       for (const second of begins)
-        if (from < second && last <= second && second < cut) cut = second;
+        if ((from < second || (from === resumed && second === from)) &&
+          last <= second && second < cut) cut = second;
       if (cut < end) {
         const key = `${body}/${cut}`;
         const axes = inherited.get(key) ?? new Set<"root" | number>();
@@ -390,6 +393,7 @@ function layOnce(
     // Joint corrections share knots but may be taken over at different seconds.
     const parts: IAutoMovieResolvedPieces[] = [];
     for (const cut of new Set(ends)) {
+      if (cut === from) continue;
       const coordinates = one.coordinates.map((curve, i) => ends[i] === cut ? curve : null);
       const still = one.still.map((value, i) => ends[i] === cut ? value : 0);
       if (
@@ -1229,7 +1233,8 @@ function buildPlayDependencies(
     if (consumer < 0 || consumer >= count || source < 0 || source >= count)
       return;
     if (consumer === source || all.has(consumer)) return;
-    const row = direct[consumer] ??= new Map<number, number>();
+    direct[consumer] ??= new Map<number, number>();
+    const row = direct[consumer];
     if (until > (row.get(source) ?? -Infinity)) row.set(source, until);
   };
   const maxHeldTime = (frame: IAutoMovieResolvedFrame): number => {

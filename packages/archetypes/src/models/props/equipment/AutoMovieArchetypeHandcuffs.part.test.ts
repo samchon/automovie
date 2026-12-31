@@ -6,7 +6,7 @@ import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertD
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeHandcuffs as Handcuffs } from "./AutoMovieArchetypeHandcuffs";
+import { AutoMovieArchetypeHandcuffs } from "./AutoMovieArchetypeHandcuffs";
 
 /** The inside radius of a cuff closed at the middle of 150 to 211 mm, metres. */
 const BORE: number = 0.1805 / (2 * Math.PI);
@@ -17,7 +17,7 @@ test.each([
   ["700C", 0.048, 0.283],
   ["700C-6X", 5.5 * 0.0254, 0.298],
 ] as const)("lays the handcuffs %s down and swings their strands", (model, chain, kg) =>
-  assertObjectPart(Handcuffs.part({ model }), {
+  assertObjectPart(AutoMovieArchetypeHandcuffs.part({ model }), {
     kg,
     size: [chain + 2 * (0.0145 + 2 * BORE + 0.007), 0.012, 2 * BORE + 0.0105 + 0.0011],
     tolerance: 5e-4,
@@ -26,7 +26,7 @@ test.each([
   }));
 
 test("opens one strand of the handcuffs with its own key while the other stays", () =>
-  readObjects({ pair: Handcuffs.part({ perimeter: 0.18 }) }, ({ site, port }) => {
+  readObjects({ pair: AutoMovieArchetypeHandcuffs.part({ perimeter: 0.18 }) }, ({ site, port }) => {
     const bore: number = 0.18 / (2 * Math.PI);
     for (const [wear, keyhole, swing, sign] of [
       ["wear", "keyhole", "swing", -1],
@@ -49,9 +49,9 @@ test("opens one strand of the handcuffs with its own key while the other stays",
 test("keeps the mass of the handcuffs at every perimeter", () =>
   readObjects(
     {
-      tight: Handcuffs.part({ perimeter: 0.15 }),
-      wide: Handcuffs.part({ perimeter: 0.211 }),
-      told: Handcuffs.part({ chain: 0.1, kg: 0.35 }),
+      tight: AutoMovieArchetypeHandcuffs.part({ perimeter: 0.15 }),
+      wide: AutoMovieArchetypeHandcuffs.part({ perimeter: 0.211 }),
+      told: AutoMovieArchetypeHandcuffs.part({ chain: 0.1, kg: 0.35 }),
     },
     ({ weigh }) => {
       for (const [id, kg] of [["tight", 0.283], ["wide", 0.283], ["told", 0.35]] as const)
@@ -60,7 +60,7 @@ test("keeps the mass of the handcuffs at every perimeter", () =>
   ));
 
 test("draws the chain and the boxes of the handcuffs", () =>
-  assertDrawnSizes((drawn) => Handcuffs.part({ ...drawn, perimeter: 0.18 }), {
+  assertDrawnSizes((drawn) => AutoMovieArchetypeHandcuffs.part({ ...drawn, perimeter: 0.18 }), {
     chain: {
       band: trialBand(0.03, 0.15),
       read: ({ site }) => 2 * (site("linkedKeyhole")[0] - 0.00725),
@@ -70,7 +70,7 @@ test("draws the chain and the boxes of the handcuffs", () =>
 
 test("centres each lock on its box and places the pivots outside both wrist openings", () =>
   readObjects({
-    pair: Handcuffs.part({
+    pair: AutoMovieArchetypeHandcuffs.part({
       perimeter: 0.06 * Math.PI, chain: 0.05, link: 0.002, boxLength: 0.016,
       boxHeight: 0.014, boxWidth: 0.025, slotDepth: 0.01, strand: 0.004,
       build: { tooth: 2 },

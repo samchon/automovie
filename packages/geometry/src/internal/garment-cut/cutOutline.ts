@@ -1,6 +1,7 @@
 import type {
   IAutoMovieGarmentCut,
   IAutoMovieGarmentPanel,
+  IAutoMoviePlanarRegion,
   IAutoMovieVector2,
 } from "@automovie/interface";
 
@@ -20,7 +21,12 @@ import { cutMeet } from "./cutMeet";
  * self-crossing swallowtail, the outer boundary of the positive-winding offset union is
  * extracted with exact planar arithmetic so the cut outline stays simple.
  *
+ * Two allowances that overlap can close a place between them that neither covers, such as the
+ * inside of a slot that narrows at its mouth. It gets a cut line of its own, and `cutArea`
+ * leaves it out.
+ *
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): an offset by segments
+ * @throws RangeError when the piece has no simple counterclockwise outline.
  */
 export function cutOutline(
   panel: IAutoMovieGarmentPanel,
@@ -77,10 +83,10 @@ export function cutOutline(
       else rawPoints.push(b, c);
     }
   }
-  const points: IAutoMovieVector2[] =
+  const { outer: points, holes: pockets = [] }: IAutoMoviePlanarRegion =
     planarRingFailure(rawPoints, panel.id) === null
-      ? rawPoints
-      : resolveConcaveOffset(ring, allowances, offsets, rawPoints);
+      ? { outer: rawPoints }
+      : resolveConcaveOffset(panel.id, ring, allowances, offsets);
   const holes: IAutoMovieVector2[][] = [
     ...cutGaps(panel),
     ...cutHoles({ ...panel, darts: [] }),
@@ -88,12 +94,17 @@ export function cutOutline(
   return {
     panel: panel.id,
     points,
+    ...(pockets.length && { pockets }),
     ...(holes.length && { holes }),
     grossArea,
-    cutArea: area(points),
+    // The pockets run clockwise, so their areas are negative.
+    cutArea: pockets.reduce(
+      (sum: number, loop): number => sum + measurePlanarArea(loop),
+      area(points),
+    ),
   };
 
-  function area(loop: IAutoMovieVector2[]): number {
+  function area(loop: readonly IAutoMovieVector2[]): number {
     const error: string | null = planarRingFailure(loop, panel.id);
     if (error) throw new RangeError(error);
     const result: number = measurePlanarArea(loop);
@@ -105,20 +116,25 @@ export function cutOutline(
 }
 
 /**
- * Extract the simple outer boundary of an outward miter offset when concave
+ * Extract the region that a panel covers with its allowances when concave
  * turns fold adjacent or nearby offset segments across each other.
  *
  * Convex corners retain their forward miter join; concave corners bridge
  * through the original corner vertex (`b -> q -> c`) so no offset segment ever
  * reverses or shoots past its support into the exterior. Exact positive-winding
  * boundary extraction (`w > 0`) then trims every concave swallowtail and overlap.
+ *
+ * So bridged, the loop is the boundary of the panel, of a strip along each edge
+ * and of a wedge at each convex corner, all counterclockwise. Each strip shares its
+ * edge with the panel, so together they cover one region, whose holes are the
+ * places that allowances close between them.
  */
 function resolveConcaveOffset(
+  id: string,
   ring: readonly IAutoMovieVector2[],
   allowances: readonly number[],
   offsets: readonly [IAutoMovieVector2, IAutoMovieVector2][],
-  fallback: IAutoMovieVector2[],
-): IAutoMovieVector2[] {
+): IAutoMoviePlanarRegion {
   const bridged: IAutoMovieVector2[] = [];
   for (const [i, [c, d]] of offsets.entries()) {
     const previous: number = (i + offsets.length - 1) % offsets.length;
@@ -182,8 +198,12 @@ function resolveConcaveOffset(
     1,
     (windings: readonly number[]): boolean => windings[0]! > 0,
   );
-  if (!bounded.success || bounded.value.length === 0) return fallback;
-  return [...bounded.value.at(-1)!.outer];
+  if (!bounded.success)
+    throw new RangeError(`Piece ${id} has no cut line: ${bounded.errors[0]!.reason}`);
+  // Regions come by growing area, and only rounding can part a smaller one from the last.
+  const region: IAutoMoviePlanarRegion | undefined = bounded.value.at(-1);
+  if (!region) throw new RangeError(`Piece ${id} covers no area with its allowances`);
+  return region;
 }
 
 function pushUnique(loop: IAutoMovieVector2[], point: IAutoMovieVector2): void {

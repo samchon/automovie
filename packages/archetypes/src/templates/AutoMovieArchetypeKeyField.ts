@@ -6,8 +6,8 @@ import type {
   IAutoMoviePartRef,
   IAutoMoviePartUse,
 } from "@automovie/interface";
-import type { IMountedPart } from "../internal/templates/IMountedPart";
 import { declareKeyFieldPart } from "../internal/templates/declareKeyFieldPart";
+import type { IAutoMovieArchetypeMounted } from "./IAutoMovieArchetypeMounted";
 
 /** Independent keys pressed along the local axes of their sockets. */
 export namespace AutoMovieArchetypeKeyField {
@@ -15,10 +15,10 @@ export namespace AutoMovieArchetypeKeyField {
     readonly base: string;
     readonly body: IAutoMoviePart | IAutoMoviePartUse;
     readonly keys: Readonly<Record<string, ICap | IRow>>;
-    readonly publish?: Pick<IAutoMoviePartAssembly, "ports" | "controls" | "sites" | "bands" | "totalKg" | "rig">;
+    readonly publish?: IAutoMovieArchetypeMounted.Publish;
   }
 
-  export interface ICap extends Omit<IMountedPart, "joint"> {
+  export interface ICap extends Omit<IAutoMovieArchetypeMounted.IFixed, "joint"> {
     readonly type?: "cap";
     readonly stroke: IAutoMovieModelDeclaration.IExpression<string>;
   }
@@ -31,6 +31,8 @@ export namespace AutoMovieArchetypeKeyField {
 
   export interface ICopy extends Omit<IAutoMoviePartCopy, "frame"> {
     readonly at: IAutoMoviePartRef;
+    /** Public name of the copy's contact; the control keeps the copy key. */
+    readonly site: string;
   }
 
   /** Independent keys pressed along the local axes of their sockets. */

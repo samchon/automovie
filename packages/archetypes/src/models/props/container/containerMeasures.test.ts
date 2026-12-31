@@ -5,23 +5,23 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { type IObjectFixture, readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as Part } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeBag as Bag } from "./AutoMovieArchetypeBag";
-import { AutoMovieArchetypeBeverageSingleUse as BeverageSingleUse } from "./AutoMovieArchetypeBeverageSingleUse";
-import { AutoMovieArchetypeBowl as Bowl } from "./AutoMovieArchetypeBowl";
-import { AutoMovieArchetypeBox as Box } from "./AutoMovieArchetypeBox";
-import { AutoMovieArchetypeCargoPod as CargoPod } from "./AutoMovieArchetypeCargoPod";
-import { AutoMovieArchetypeCarryBasket as CarryBasket } from "./AutoMovieArchetypeCarryBasket";
-import { AutoMovieArchetypeDrinkware as Drinkware } from "./AutoMovieArchetypeDrinkware";
-import { AutoMovieArchetypeFeedingBottle as FeedingBottle } from "./AutoMovieArchetypeFeedingBottle";
-import { AutoMovieArchetypeLiddedCase as LiddedCase } from "./AutoMovieArchetypeLiddedCase";
-import { AutoMovieArchetypeMoldedCrate as MoldedCrate } from "./AutoMovieArchetypeMoldedCrate";
-import { AutoMovieArchetypePlankCoffer as PlankCoffer } from "./AutoMovieArchetypePlankCoffer";
-import { AutoMovieArchetypePourVessel as PourVessel } from "./AutoMovieArchetypePourVessel";
-import { AutoMovieArchetypeScenicBasket as ScenicBasket } from "./AutoMovieArchetypeScenicBasket";
-import { AutoMovieArchetypeSqueezeTube as SqueezeTube } from "./AutoMovieArchetypeSqueezeTube";
-import { AutoMovieArchetypeVase as Vase } from "./AutoMovieArchetypeVase";
-import { AutoMovieArchetypeZipperPouch as ZipperPouch } from "./AutoMovieArchetypeZipperPouch";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBag } from "./AutoMovieArchetypeBag";
+import { AutoMovieArchetypeBeverageSingleUse } from "./AutoMovieArchetypeBeverageSingleUse";
+import { AutoMovieArchetypeBowl } from "./AutoMovieArchetypeBowl";
+import { AutoMovieArchetypeBox } from "./AutoMovieArchetypeBox";
+import { AutoMovieArchetypeCargoPod } from "./AutoMovieArchetypeCargoPod";
+import { AutoMovieArchetypeCarryBasket } from "./AutoMovieArchetypeCarryBasket";
+import { AutoMovieArchetypeDrinkware } from "./AutoMovieArchetypeDrinkware";
+import { AutoMovieArchetypeFeedingBottle } from "./AutoMovieArchetypeFeedingBottle";
+import { AutoMovieArchetypeLiddedCase } from "./AutoMovieArchetypeLiddedCase";
+import { AutoMovieArchetypeMoldedCrate } from "./AutoMovieArchetypeMoldedCrate";
+import { AutoMovieArchetypePlankCoffer } from "./AutoMovieArchetypePlankCoffer";
+import { AutoMovieArchetypePourVessel } from "./AutoMovieArchetypePourVessel";
+import { AutoMovieArchetypeScenicBasket } from "./AutoMovieArchetypeScenicBasket";
+import { AutoMovieArchetypeSqueezeTube } from "./AutoMovieArchetypeSqueezeTube";
+import { AutoMovieArchetypeVase } from "./AutoMovieArchetypeVase";
+import { AutoMovieArchetypeZipperPouch } from "./AutoMovieArchetypeZipperPouch";
 
 function radius(read: IObjectFixture, id: string, name: string): number {
   const sites = requireArchetypeFixture(read.compiler.model.product(
@@ -60,7 +60,7 @@ function beyondStop(read: IObjectFixture, id: string, control: string, value: nu
 
 test("a measured bowl keeps its floor and rim when only the mass changes", () => {
   const dimensions = { diameter: 0.2, height: 0.08, wall: 0.006 };
-  readObjects({ light: Bowl.part({ ...dimensions, kg: 0.25 }), heavy: Bowl.part({ ...dimensions, kg: 0.6 }) }, (read) => {
+  readObjects({ light: AutoMovieArchetypeBowl.part({ ...dimensions, kg: 0.25 }), heavy: AutoMovieArchetypeBowl.part({ ...dimensions, kg: 0.6 }) }, (read) => {
     for (const [id, mass] of [["light", 0.25], ["heavy", 0.6]] as const) {
       assertNear(read.weigh(id).mass, mass, id);
       assertTriple(read.site(id, "inside").at, [0, 0.006, 0], "floor");
@@ -71,7 +71,7 @@ test("a measured bowl keeps its floor and rim when only the mass changes", () =>
 });
 
 test("a right carton strap replaces just the right grip", () => {
-  const strap = Part.leaf({
+  const strap = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 0.15, height: 0.006, depth: 0.035 },
       material: "fabric", weight: { type: "measured", kg: 0.04 },
@@ -79,7 +79,7 @@ test("a right carton strap replaces just the right grip", () => {
     ports: { base: { frame: { xyz: [0, -0.003, 0], xyzw: [0, 0, 0, 1] }, accepts: "base" } },
     sites: { grip: { frame: { xyz: [0, 0.003, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } } },
   });
-  readObjects({ carton: Box.part({ sideHandles: true, rightHandle: strap }) }, ({ site }) => {
+  readObjects({ carton: AutoMovieArchetypeBox.part({ sideHandles: true, rightHandle: strap }) }, ({ site }) => {
     assertTriple(site("carton", "rightGrip").at, [-0.221, 0.165, 0], "strap");
     assertTriple(site("carton", "rightGrip").out, [-1, 0, 0], "outside");
     assertTriple(site("carton", "leftGrip").at, [0.28, 0.165, 0], "original bar");
@@ -88,7 +88,7 @@ test("a right carton strap replaces just the right grip", () => {
 
 test("a taller cargo pod swings its hatch about the deeper front edge", () => {
   const tall = { height: 0.5, kg: 2.8 };
-  readObjects({ tall: CargoPod.part(tall), deep: CargoPod.part({ ...tall, depth: 0.4 }) }, (read) => {
+  readObjects({ tall: AutoMovieArchetypeCargoPod.part(tall), deep: AutoMovieArchetypeCargoPod.part({ ...tall, depth: 0.4 }) }, (read) => {
     for (const [id, front] of [["tall", 0.15], ["deep", 0.2]] as const) {
       assertNear(read.weigh(id).mass, 2.8, id);
       assertTriple(read.site(id, "top").at, [0, 0.5, 0], "cap");
@@ -106,9 +106,9 @@ test("a taller cargo pod swings its hatch about the deeper front edge", () => {
 test("a basket changes its box material without changing its wooden bail", () => {
   const box = { width: 0.32, height: 0.2, depth: 0.28, wall: 0.01, grip: 0.02, clearance: 0.15, fold: 90 };
   readObjects({
-    wood: CarryBasket.part({ ...box, matter: "wood" }),
-    plastic: CarryBasket.part({ ...box, matter: "plastic" }),
-    measured: CarryBasket.part({ ...box, matter: "plastic", kg: 1.25 }),
+    wood: AutoMovieArchetypeCarryBasket.part({ ...box, matter: "wood" }),
+    plastic: AutoMovieArchetypeCarryBasket.part({ ...box, matter: "plastic" }),
+    measured: AutoMovieArchetypeCarryBasket.part({ ...box, matter: "plastic", kg: 1.25 }),
   }, (read) => {
     const volume = 0.32 * 0.2 * 0.28 - 0.3 * 0.19 * 0.26;
     assertNear(read.weigh("plastic").mass - read.weigh("wood").mass, (925 - 800) * volume, "open box");
@@ -128,8 +128,8 @@ test("a basket changes its box material without changing its wooden bail", () =>
 test("a feeding bottle keeps the teat mass separate from the barrel material", () => {
   const bottle = { height: 0.2, diameter: 0.08, teatLength: 0.04, teatDiameter: 0.024, teatMass: 0.01 };
   readObjects({
-    glass: FeedingBottle.part({ ...bottle, matter: "glass" }),
-    plastic: FeedingBottle.part({ ...bottle, matter: "plastic" }),
+    glass: AutoMovieArchetypeFeedingBottle.part({ ...bottle, matter: "glass" }),
+    plastic: AutoMovieArchetypeFeedingBottle.part({ ...bottle, matter: "plastic" }),
   }, (read) => {
     for (const id of ["glass", "plastic"]) {
       assertNear(radius(read, id, "grip"), 0.04, "barrel");
@@ -142,7 +142,7 @@ test("a feeding bottle keeps the teat mass separate from the barrel material", (
 });
 
 test("a case carries a replacement lid to its own opening stop after both catches release", () => {
-  const lid = Part.leaf({
+  const lid = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 0.5, height: 0.01, depth: 0.4 },
       material: "wood", weight: { type: "measured", kg: 0.8 },
@@ -155,8 +155,8 @@ test("a case carries a replacement lid to its own opening stop after both catche
   });
   const box = { width: 0.5, height: 0.3, depth: 0.4, wall: 0.01, opening: 60, lid };
   readObjects({
-    plain: LiddedCase.part(box), plastic: LiddedCase.part({ ...box, matter: "plastic" }),
-    marked: LiddedCase.part({ ...box, kg: 7.5 }),
+    plain: AutoMovieArchetypeLiddedCase.part(box), plastic: AutoMovieArchetypeLiddedCase.part({ ...box, matter: "plastic" }),
+    marked: AutoMovieArchetypeLiddedCase.part({ ...box, kg: 7.5 }),
   }, (read) => {
     const volume = 0.5 * 0.29 * 0.4 - 0.48 * 0.28 * 0.38;
     assertNear(read.weigh("plastic").mass - read.weigh("plain").mass, volume * (925 - 800), "body alone");
@@ -174,7 +174,7 @@ test("a case carries a replacement lid to its own opening stop after both catche
 
 test("a crate without hand holds loses all four grips and keeps its stated size and mass", () => {
   const box = { width: 0.5, height: 0.3, depth: 0.4, kg: 2.3 };
-  readObjects({ open: MoldedCrate.part(box), plain: MoldedCrate.part({ ...box, handHolds: false }) }, (read) => {
+  readObjects({ open: AutoMovieArchetypeMoldedCrate.part(box), plain: AutoMovieArchetypeMoldedCrate.part({ ...box, handHolds: false }) }, (read) => {
     for (const id of ["open", "plain"]) {
       size(read, id, [0.5, 0.3, 0.4]);
       assertNear(read.weigh(id).mass, 2.3, id);
@@ -189,7 +189,7 @@ test("a crate without hand holds loses all four grips and keeps its stated size 
 
 test("a wider coffer carries the lid past the back of its deeper body", () => {
   const box = { width: 0.62, height: 0.4, depth: 0.4, opening: 120, kg: 13 };
-  readObjects({ chest: PlankCoffer.part(box) }, (read) => {
+  readObjects({ chest: AutoMovieArchetypePlankCoffer.part(box) }, (read) => {
     size(read, "chest", [0.62, 0.4, 0.4]);
     assertNear(read.weigh("chest").mass, 13, "tare");
     for (const lid of [0, 60, 120]) {
@@ -204,7 +204,7 @@ test("a wider coffer carries the lid past the back of its deeper body", () => {
 
 test("a larger woven basket leaves its rim behind when the cover rises", () => {
   const basket = { diameter: 0.5, height: 0.6 };
-  readObjects({ whole: ScenicBasket.part(basket), open: ScenicBasket.part({ ...basket, piece: "open" }) }, (read) => {
+  readObjects({ whole: AutoMovieArchetypeScenicBasket.part(basket), open: AutoMovieArchetypeScenicBasket.part({ ...basket, piece: "open" }) }, (read) => {
     const { min, max } = read.extent("whole");
     assert.ok(Math.abs(max.x - min.x - 0.5) <= 0.001);
     assertTriple(read.site("open", "edge").at, [0, 0.516, 0], "rim");
@@ -219,8 +219,8 @@ test("a larger woven basket leaves its rim behind when the cover rises", () => {
 test("a wider tube changes only its barrel material and stops the cap at a half turn", () => {
   const tube = { width: 0.04, length: 0.16, capDiameter: 0.024, capLength: 0.02, capTravel: 180 };
   readObjects({
-    light: SqueezeTube.part({ ...tube, matter: "plastic" }),
-    metal: SqueezeTube.part({ ...tube, matter: "aluminium" }),
+    light: AutoMovieArchetypeSqueezeTube.part({ ...tube, matter: "plastic" }),
+    metal: AutoMovieArchetypeSqueezeTube.part({ ...tube, matter: "aluminium" }),
   }, (read) => {
     const volume = Math.PI * 0.02 ** 2 * 0.14;
     assertNear(read.weigh("metal").mass - read.weigh("light").mass, volume * (2712 - 925), "barrel");
@@ -240,7 +240,7 @@ test("a wider tube changes only its barrel material and stops the cap at a half 
 
 test("a broad vase takes the mass of its ceramic wall unless weighed", () => {
   const vase = { diameter: 0.24, height: 0.4, wall: 0.005, matter: "ceramic" } as const;
-  readObjects({ hollow: Vase.part(vase), weighed: Vase.part({ ...vase, kg: 4.2 }) }, (read) => {
+  readObjects({ hollow: AutoMovieArchetypeVase.part(vase), weighed: AutoMovieArchetypeVase.part({ ...vase, kg: 4.2 }) }, (read) => {
     const volume = Math.PI * (0.12 ** 2 * 0.4 - 0.115 ** 2 * 0.395);
     assertNear(read.weigh("hollow").mass, 2400 * volume, "porcelain");
     assertNear(read.weigh("weighed").mass, 4.2, "tare");
@@ -250,7 +250,7 @@ test("a broad vase takes the mass of its ceramic wall unless weighed", () => {
 });
 
 test("another can places the tab and shoulder on the stated neck", () => {
-  const can = BeverageSingleUse.part({
+  const can = AutoMovieArchetypeBeverageSingleUse.part({
     height: 0.15, diameter: 0.08, neckDiameter: 0.06, shoulderHeight: 0.02, recessDepth: 0.006,
     wallThickness: 0.001, tabLength: 0.026, tabWidth: 0.012, tabThickness: 0.001,
   });
@@ -288,8 +288,8 @@ test("a thicker straw changes the tare without shifting the cup or its sleeve", 
   } as const;
   const straw = { diameter: 0.008, length: 0.2 };
   readObjects({
-    thin: BeverageSingleUse.part({ ...cup, straw: { ...straw, wall: 0.0005 } }),
-    thick: BeverageSingleUse.part({ ...cup, straw: { ...straw, wall: 0.001 } }),
+    thin: AutoMovieArchetypeBeverageSingleUse.part({ ...cup, straw: { ...straw, wall: 0.0005 } }),
+    thick: AutoMovieArchetypeBeverageSingleUse.part({ ...cup, straw: { ...straw, wall: 0.001 } }),
   }, (read) => {
     for (const id of ["thin", "thick"]) {
       assertNear(radius(read, id, "rest"), 0.03, "base");
@@ -309,13 +309,13 @@ test("a handled cup and stemmed glass retain their own grip and rim measurements
     diameter: 0.08, rimDiameter: 0.06, floorDiameter: 0.03, wall: 0.002,
   } as const;
   readObjects({
-    low: Drinkware.part({ ...glass, belly: 0.3 }),
-    high: Drinkware.part({ ...glass, belly: 0.7 }),
-    cup: Drinkware.part({
+    low: AutoMovieArchetypeDrinkware.part({ ...glass, belly: 0.3 }),
+    high: AutoMovieArchetypeDrinkware.part({ ...glass, belly: 0.7 }),
+    cup: AutoMovieArchetypeDrinkware.part({
       kind: "cup", diameter: 0.11, floorDiameter: 0.07, height: 0.09,
       handleLoop: 0.05, handleOpening: 0.03, handleDiameter: 0.012,
     }),
-    bottle: Drinkware.part({ kind: "waterBottle", neckHeight: 0.04, neckDiameter: 0.03, height: 0.24 }),
+    bottle: AutoMovieArchetypeDrinkware.part({ kind: "waterBottle", neckHeight: 0.04, neckDiameter: 0.03, height: 0.24 }),
   }, (read) => {
     for (const [id, y] of [["low", 0.1545], ["high", 0.1805]] as const) {
       assertTriple(read.site(id, "body").at, [0, y, 0], "hold above the belly");
@@ -339,7 +339,7 @@ test("a handled cup and stemmed glass retain their own grip and rim measurements
 });
 
 test("a serving cup carries the supplied handle opposite its lip", () => {
-  const handle = Part.leaf({
+  const handle = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 0.05, height: 0.03, depth: 0.02 },
       material: "wood", weight: { type: "measured", kg: 0.04 },
@@ -349,9 +349,9 @@ test("a serving cup carries the supplied handle opposite its lip", () => {
   });
   const cup = { kind: "cup", handle, diameter: 0.1, height: 0.08, wall: 0.004 } as const;
   readObjects({
-    glass: PourVessel.part({ ...cup, matter: "glass" }),
-    ceramic: PourVessel.part({ ...cup, matter: "ceramic" }),
-    measured: PourVessel.part({ ...cup, kg: 0.28 }),
+    glass: AutoMovieArchetypePourVessel.part({ ...cup, matter: "glass" }),
+    ceramic: AutoMovieArchetypePourVessel.part({ ...cup, matter: "ceramic" }),
+    measured: AutoMovieArchetypePourVessel.part({ ...cup, kg: 0.28 }),
   }, (read) => {
     assertNear((read.weigh("glass").mass - 0.04) / (read.weigh("ceramic").mass - 0.04), 2600 / 2400, "wall");
     assertNear(read.weigh("measured").mass, 0.28, "whole cup");
@@ -363,7 +363,7 @@ test("a serving cup carries the supplied handle opposite its lip", () => {
 });
 
 test("a longer pouch opens each pair of lips only behind the travelling tab", () => {
-  const pouch = ZipperPouch.part({
+  const pouch = AutoMovieArchetypeZipperPouch.part({
     width: 0.26, depth: 0.11, height: 0.14, skin: 0.002, seam: 0.03, tab: 0.012,
     tabRise: 0.009, tabThickness: 0.004, tabDepth: 0.028, stemDepth: 0.008,
     stopDepth: 0.018, stopHeight: 0.006, lipRun: 0.016, opening: 54, travel: 0.22, brace: 0.04, kg: 0.12,
@@ -403,9 +403,9 @@ test("a tote changes wall material without moving its handles or loading the str
     kind: "tote", width: 0.4, height: 0.3, depth: 0.2, handleDiameter: 0.02, handleDrop: 0.14, strapDrop: 0.4,
   } as const;
   readObjects({
-    wood: Bag.part({ ...tote, matter: "wood" }), plastic: Bag.part({ ...tote, matter: "plastic" }),
-    suitcase: Bag.part({ model: "iata", pullHeight: 1.08 }),
-    duffel: Bag.part({ kind: "duffel", handleDiameter: 0.02, handleClearance: 0.06 }),
+    wood: AutoMovieArchetypeBag.part({ ...tote, matter: "wood" }), plastic: AutoMovieArchetypeBag.part({ ...tote, matter: "plastic" }),
+    suitcase: AutoMovieArchetypeBag.part({ model: "iata", pullHeight: 1.08 }),
+    duffel: AutoMovieArchetypeBag.part({ kind: "duffel", handleDiameter: 0.02, handleClearance: 0.06 }),
   }, (read) => {
     const shell = 0.4 * 0.3 * 0.2 - 0.388 * 0.294 * 0.188;
     assertNear(read.weigh("plastic").mass - read.weigh("wood").mass, shell * (925 - 800), "wall mass");
@@ -423,7 +423,7 @@ test("a tote changes wall material without moving its handles or loading the str
 
 test("all sixteen pouch supports stay on the sewn walls throughout a return stroke", () => {
   const sheet = { fabric: { bending: 0.000015, damping: 0.05 }, source: "woven panel specimen" };
-  const pouch = ZipperPouch.part({
+  const pouch = AutoMovieArchetypeZipperPouch.part({
     width: 0.26, depth: 0.11, height: 0.14, skin: 0.002, sheet,
     stopDepth: 0.018, stopHeight: 0.006, travel: 0.22, tab: 0.012, seam: 0.03, kg: 0.12,
   });

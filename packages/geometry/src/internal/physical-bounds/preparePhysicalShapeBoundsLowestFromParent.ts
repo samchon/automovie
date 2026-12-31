@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
-import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
-import { rotateVectorY as rotateVectorYQuaternion } from "../rotation/quaternion/rotateVectorY";
+import { multiply } from "../rotation/quaternion/multiply";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { rotateVectorY } from "../rotation/quaternion/rotateVectorY";
 import { writeRotationMatrix } from "../rotation/writeRotationMatrix";
 import { lowestTurnedPoint } from "./lowestTurnedPoint";
 import { physicalBoundsYAxis } from "./physicalBoundsYAxis";
@@ -29,7 +29,11 @@ export function preparePhysicalShapeBoundsLowestFromParent(
   parentRotation: IAutoMovieRigidTransform["rotation"],
 ) => number {
   const matrix: Float64Array = new Float64Array(9);
-  const own: IAutoMovieRigidTransform = shape.transform;
+  const { position, rotation } = shape.transform;
+  const own: IAutoMovieRigidTransform = {
+    position: { ...position },
+    rotation: { ...rotation },
+  };
   const ox: number = own.position.x;
   const oy: number = own.position.y;
   const oz: number = own.position.z;
@@ -40,7 +44,7 @@ export function preparePhysicalShapeBoundsLowestFromParent(
     if (!ownSafe)
       return (parentY, parentRotation) =>
         parentY +
-        rotateVectorYQuaternion(parentRotation, own.position) -
+        rotateVectorY(parentRotation, own.position) -
         radius;
     return (parentY, parentRotation) => {
       writeRotationMatrix(
@@ -55,7 +59,7 @@ export function preparePhysicalShapeBoundsLowestFromParent(
   }
   if (shape.kind === "capsule" && ownSafe) {
     const { halfLength, radius } = shape;
-    const axis: IAutoMovieVector3 = rotateVectorQuaternion(
+    const axis: IAutoMovieVector3 = rotateVector(
       own.rotation,
       physicalBoundsYAxis,
     );
@@ -76,7 +80,7 @@ export function preparePhysicalShapeBoundsLowestFromParent(
     };
   }
   if (shape.kind === "box" && ownSafe) {
-    const half: IAutoMovieVector3 = shape.halfExtents;
+    const half: IAutoMovieVector3 = { ...shape.halfExtents };
     const lq: IAutoMovieQuaternion = own.rotation;
     const bx: number = lq.x;
     const by: number = lq.y;
@@ -132,7 +136,7 @@ export function preparePhysicalShapeBoundsLowestFromParent(
     const coords: Float64Array = new Float64Array(count * 3);
     let safe: boolean = true;
     for (let i: number = 0, o: number = 0; i < count; ++i, o += 3) {
-      const rotated: IAutoMovieVector3 = rotateVectorQuaternion(
+      const rotated: IAutoMovieVector3 = rotateVector(
         own.rotation,
         source[i]!,
       );
@@ -166,8 +170,8 @@ export function preparePhysicalShapeBoundsLowestFromParent(
     prepareLowestFromShapeFrame(shape);
   return (parentY, parentRotation) =>
     lowest(
-      parentY + rotateVectorYQuaternion(parentRotation, own.position),
-      multiplyQuaternion(parentRotation, own.rotation),
+      parentY + rotateVectorY(parentRotation, own.position),
+      multiply(parentRotation, own.rotation),
     );
 
   /** The Y of a vector that the matrix turns. */

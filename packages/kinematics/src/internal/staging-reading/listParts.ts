@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieInstantReference,
   IAutoMovieStagingRelation,
@@ -25,7 +25,7 @@ export function listParts(
   order: IReadingOrder,
   entry: IReadingEntry,
   except: readonly IAutoMovieStagingRelation.IExclusion[],
-  report: Reading.IReadingReport,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
 ): readonly Omit<IReadingPart, "whole">[] {
   const { reading } = order;
   const { segments } = entry;
@@ -61,7 +61,7 @@ export function listParts(
   exclusions.forEach((one: IBlock, index: number): void => {
     const former: IBlock | undefined = exclusions[index - 1];
     if (former !== undefined && tells(former.end, one.end) === false)
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "conflict",
         segments: [...segments, "except", index, "to"],
         expected: "An end that is not before that of the exclusion listed before it",

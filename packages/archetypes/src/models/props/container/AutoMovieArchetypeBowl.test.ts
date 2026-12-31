@@ -4,7 +4,7 @@ import { test } from "vitest";
 import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeBowl } from "./AutoMovieArchetypeBowl";
 
 for (const [diameter, height] of [
@@ -15,7 +15,7 @@ for (const [diameter, height] of [
     const bowl = AutoMovieArchetypeBowl.part({ diameter, height, kg: 0.4 });
     assertPartDualDetail({ bowl });
     const { foot, wall } = AutoMovieArchetypeBowl.BUILD;
-    const fixture = openPartFixture({ high: A.use(bowl, { detail: "high" }) });
+    const fixture = openPartFixture({ high: AutoMovieArchetypePart.use(bowl, { detail: "high" }) });
     try {
       const scene = requireArchetypeFixture(
         fixture.compiler.model.product(

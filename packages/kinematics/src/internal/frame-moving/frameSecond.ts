@@ -25,7 +25,7 @@ export function frameSecond(
   let then: number = ago;
   const radius = ROUNDING * Math.max(1, Math.abs(second));
   if (ago !== second) for (const time of seconds) {
-    if (!(Math.abs(time - ago) <= radius)) continue;
+    if (Math.abs(time - ago) > radius) continue;
     if (time === ago || (then !== ago && then !== time)) {
       then = ago;
       break;

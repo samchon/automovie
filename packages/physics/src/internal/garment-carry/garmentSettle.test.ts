@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryMeshCrossingQuery, AutoMovieGeometryMeshFollow as Mesh } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryMeshCrossingQuery, AutoMovieGeometryMeshFollow } from "@automovie/geometry";
 import type { IAutoMovieVector2 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
@@ -33,7 +33,7 @@ const skin = grid(40, 0.01, () => 0);
 const cloth = grid(8, 0.02, () => 0.003);
 
 function touchOf({ positions, indices }: { positions: Float64Array; indices: number[] }): IGarmentTouch {
-  return prepareGarmentTouch(Mesh.prepareSheet(indices, positions.length / 3), positions);
+  return prepareGarmentTouch(AutoMovieGeometryMeshFollow.prepareSheet(indices, positions.length / 3), positions);
 }
 
 /** The pattern of a grid whose cloth is worn at `worn` times its flat size. */
@@ -73,7 +73,7 @@ describe("garment sheet", () => {
   });
 
   it("joins the faces round a row, marks the free edge and leaves out a face with a repeated row", () => {
-    const sheet: Mesh.ISheet = Mesh.prepareSheet([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1, 1, 1, 2], 5);
+    const sheet: AutoMovieGeometryMeshFollow.ISheet = AutoMovieGeometryMeshFollow.prepareSheet([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1, 1, 1, 2], 5);
     assert.equal(sheet.indices.length, 12);
     const round = (row: number): number[] => [...sheet.faces.slice(sheet.starts[row], sheet.starts[row + 1])];
     assert.deepEqual(round(0), [0, 1, 2, 3]);

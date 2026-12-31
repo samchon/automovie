@@ -5,6 +5,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { extrudedForms } from "../model-form/extrudedForms";
 import { evaluateLawExpression } from "./evaluateLawExpression";
 import { prepareLawExpression } from "./prepareLawExpression";
 import { sampleKeyedChain } from "./sampleKeyedChain";
@@ -69,6 +70,54 @@ describe("prepareLawExpression and sampleKeyedChain", (): void => {
             `mismatch for unit=${unit}, t=${t}: got ${actual}, expected ${expected}`,
           );
         }
+      }
+    }
+  });
+
+  test("an outline of 1e-7 m and one of 1 km keep their points and name the segment of every side", (): void => {
+    // A square whose right side is an arc of two chords that starts where the bottom ends.
+    const outline = (size: number, miss: number): IAutoMovieKeyedChain => ({
+      start: { x: 0, y: 0 },
+      segments: [
+        { type: "line", key: "bottom", to: { x: size, y: miss } },
+        { type: "arc", key: "right", center: { x: size, y: size / 2 }, radii: { x: size / 2, y: size / 2 }, from: -90, to: 90, segments: 2 },
+        { type: "line", key: "top", to: { x: 0, y: size } },
+        { type: "line", key: "left", to: { x: 0, y: 0 } },
+      ],
+    });
+    for (const size of [1e-7, 1, 1000]) {
+      const { points, faults } = sampleKeyedChain(outline(size, 0));
+      assert.deepEqual(faults, []);
+      const expected: readonly (readonly [number, number])[] = [[0, 0], [1, 0], [1.5, 0.5], [1, 1], [0, 1]];
+      assert.equal(points.length, expected.length);
+      for (const [i, [x, y]] of expected.entries())
+        assert.ok(Math.hypot(points[i]!.x - x * size, points[i]!.y - y * size) <= 1e-12 * size);
+
+      // The bottom misses the start of the arc by a tenth of the side, which the outline keeps as it is.
+      for (const miss of [0, size / 10]) {
+        const cells = extrudedForms({ type: "extrusion", depth: size, outer: [], keyedOuter: outline(size, miss) }, (field, reason) => {
+          throw new Error(`${field}: ${reason}`);
+        });
+        const sides: Map<string, Set<string>> = new Map();
+        for (const { geometry, faceGroups } of cells) {
+          assert.ok(geometry.type === "mesh");
+          const { positions, indices } = geometry.mesh;
+          assert.ok(faceGroups && indices);
+          // Every triangle of the outline belongs to a segment or to a cap.
+          assert.equal(faceGroups.reduce((sum, { count }) => sum + count, 0), indices.length);
+          for (const { face, start, count } of faceGroups) {
+            const places: Set<string> = sides.get(face) ?? new Set();
+            sides.set(face, places);
+            for (const v of indices.slice(start, start + count))
+              places.add([0, 1].map((k) => (Math.round((20 * positions[3 * v + k]!) / size) / 20 + 0).toFixed(2)).join());
+          }
+        }
+        const end: string = miss === 0 ? "1.00,0.00" : "1.00,0.10";
+        assert.deepEqual([...sides.get("bottom")!].sort(), ["0.00,0.00", end].sort());
+        for (const place of ["1.00,1.00", "1.50,0.50"]) assert.ok(sides.get("right")!.has(place));
+        assert.deepEqual([...sides.get("top")!].sort(), ["0.00,1.00", "1.00,1.00"]);
+        assert.deepEqual([...sides.get("left")!].sort(), ["0.00,0.00", "0.00,1.00"]);
+        assert.ok(sides.has("front") && sides.has("back"));
       }
     }
   });

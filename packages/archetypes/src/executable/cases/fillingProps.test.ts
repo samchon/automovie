@@ -1,8 +1,14 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelOutput } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelOutput,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartModel,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
 import { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
 import { AutoMovieArchetypeKitchenSink } from "../../models/architecture/interior/AutoMovieArchetypeKitchenSink";
@@ -13,17 +19,28 @@ import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMo
 import { AutoMovieArchetypeFeedingBottle } from "../../models/props/container/AutoMovieArchetypeFeedingBottle";
 import { AutoMovieArchetypeWateringCan } from "../../models/props/container/AutoMovieArchetypeWateringCan";
 import { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
+import { AutoMovieArchetypeCompactMirror } from "../../models/props/household/AutoMovieArchetypeCompactMirror";
 import { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
 import { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
 import { SANITARY_INPUTS } from "./internal/SANITARY_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
+
+type Made = IAutoMovieModelDeclaration | IAutoMoviePartModel;
+
+const partModel = (part: IAutoMoviePartAssembly): IAutoMoviePartModel =>
+  AutoMovieArchetypePart.model("part", AutoMovieArchetypePart.use(part));
+
+const publicationOf = (declaration: Made) =>
+  requireArchetypeFixture(archetypeFamilyCompiler.model.compile(declaration));
 
 /** What the channels of a compiled model move in its picture. */
-const outputs = (declaration: IAutoMovieModelDeclaration): readonly IAutoMovieModelOutput[] =>
-  requireArchetypeFixture(compiler.model.product(declaration, { type: "scene" })).outputs ?? [];
+const outputs = (declaration: Made): readonly IAutoMovieModelOutput[] =>
+  requireArchetypeFixture(
+    archetypeFamilyCompiler.model.product(publicationOf(declaration), { type: "scene" }),
+  ).outputs ?? [];
 
 /** The share that is full at rest of the one room of a model. */
-const full = (declaration: IAutoMovieModelDeclaration): number => {
+const full = (declaration: Made): number => {
   const [one, ...others] = outputs(declaration);
   assert.equal(others.length, 0);
   assert.equal(one?.channel, "filling");
@@ -32,14 +49,14 @@ const full = (declaration: IAutoMovieModelDeclaration): number => {
 };
 
 /** Density of what lies in the one room of a model. */
-const dense = (declaration: IAutoMovieModelDeclaration): number | undefined => {
+const dense = (declaration: Made): number | undefined => {
   const [one] = outputs(declaration);
   assert.ok(one?.to.type === "fill");
   return one.to.density;
 };
 
 /** Resting mass of what lies in the one room of a model. */
-const weighed = (declaration: IAutoMovieModelDeclaration): number | undefined => {
+const weighed = (declaration: Made): number | undefined => {
   const [one] = outputs(declaration);
   assert.ok(one?.to.type === "fill");
   return one.to.mass;
@@ -50,14 +67,14 @@ const near = (value: number, expected: number): void =>
 
 /** Check the dry vessel and the table used to load it throughout the filling channel. */
 function checkLoad(
-  declaration: IAutoMovieModelDeclaration,
+  declaration: Made,
   dry: number,
   kilograms: number,
   share: number,
 ): void {
-  const built = requireArchetypeFixture(compiler.model.compile(declaration));
+  const built = publicationOf(declaration);
   near(built.model.properties!.mass, dry);
-  const rooms = requireArchetypeFixture(compiler.model.product(built, { type: "fills" }));
+  const rooms = requireArchetypeFixture(archetypeFamilyCompiler.model.product(built, { type: "fills" }));
   assert.equal(rooms.length, 1);
   const room = rooms[0]!;
   near(room.share, share);
@@ -139,17 +156,17 @@ describe("what vessels hold", () => {
       squeeze,
     });
     assert.deepEqual(outputs(yieldingBag), []);
-    const builtBag = requireArchetypeFixture(compiler.model.compile(yieldingBag));
+    const builtBag = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(yieldingBag));
     assert.deepEqual(
-      requireArchetypeFixture(compiler.model.product(builtBag, { type: "yields" })),
+      requireArchetypeFixture(archetypeFamilyCompiler.model.product(builtBag, { type: "yields" })),
       { food: squeeze },
     );
     near(
       full(
-        AutoMovieArchetypeMakeupItem.create({
+        partModel(AutoMovieArchetypeMakeupItem.part({
           kind: "mascaraTube", ...AutoMovieArchetypeMakeupItem.REFERENCE.mascaraTube,
           mascara: { level: 0.8 },
-        }),
+        })),
       ),
       0.8,
     );
@@ -215,7 +232,7 @@ test("binds the flow to each declared shower outlet and rejects fractional threa
     assert.deepEqual(names, new Set(Array.from({ length: threads }, (_, i) => `water-${i}`)));
   }
   for (const threads of [0, -1, 2.5, 0x1_0000_0000]) {
-    const rejected = compiler.model.compile(head(threads));
+    const rejected = archetypeFamilyCompiler.model.compile(head(threads));
     assert.ok(!rejected.success);
     assert.ok(
       rejected.errors.some(({ segments, reason }) =>
@@ -230,7 +247,7 @@ test("binds the flow to each declared shower outlet and rejects fractional threa
 test("the holes of a shower head stand on one ring under it and let the water straight down", () => {
   const { shower } = SANITARY_INPUTS;
   const ring = 0.65;
-  const { model } = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeShower.create({
+  const { model } = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(AutoMovieArchetypeShower.create({
     ...shower, build: { threads: 6, ring }, stream: { flow: 0.00006, speed: 0.5, falls: 0.2, color: "#5a3a20" },
   }, 6)));
   const place = (part: string) => {
@@ -257,11 +274,11 @@ describe("powder and mascara", () => {
   const R = AutoMovieArchetypeMakeupItem.REFERENCE;
   for (const [name, by, factor, declaration] of [
     ["powder on a brush", "powder", 1,
-      AutoMovieArchetypeMakeupItem.create({ kind: "makeupBrush", ...R.makeupBrush, powder: color, give: 0.01 })],
+      partModel(AutoMovieArchetypeMakeupItem.part({ kind: "makeupBrush", ...R.makeupBrush, powder: color, give: 0.01 }))],
     ["mascara on a wand", "mascara", 1,
-      AutoMovieArchetypeMakeupItem.create({ kind: "mascaraWand", ...R.mascaraWand, mascara: color })],
+      partModel(AutoMovieArchetypeMakeupItem.part({ kind: "mascaraWand", ...R.mascaraWand, mascara: color }))],
     ["powder in a compact", "worn", -1,
-      AutoMovieArchetypeMakeupItem.create({ kind: "compactMirror", ...R.compactMirror, powder: color })],
+      partModel(AutoMovieArchetypeCompactMirror.part({ kind: "clamshellCompact", ...AutoMovieArchetypeCompactMirror.REFERENCE.clamshellCompact, powder: color }))],
   ] as const)
     test(`${name} comes and goes by its channel`, () => {
       const [one, ...others] = outputs(declaration);
@@ -283,6 +300,6 @@ describe("a bean bag under a sitter", () => {
       AutoMovieArchetypeFloorCushion.SLUMP.map(({ up, out }) => ({ up: 0.6 * up, out })),
     );
     assert.deepEqual(giving.rig?.channels?.map(({ id }) => id), ["load"]);
-    assert.ok(compiler.model.compile(giving).success);
+    assert.ok(archetypeFamilyCompiler.model.compile(giving).success);
   });
 });

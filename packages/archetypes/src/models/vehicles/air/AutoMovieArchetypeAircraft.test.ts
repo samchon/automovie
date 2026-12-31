@@ -4,14 +4,14 @@ import { test } from "vitest";
 import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeAircraft as Aircraft } from "./AutoMovieArchetypeAircraft";
+import { AutoMovieArchetypeAircraft } from "./AutoMovieArchetypeAircraft";
 
 for (const [firewallAheadRatio, cowlHalfWidthRatio] of [
   [0.18, 0.55],
   [0.16, 0.68],
 ] as const)
   test(`cowling runs from the firewall to the turning propeller (${firewallAheadRatio})`, (): void => {
-    const part = Aircraft.part({
+    const part = AutoMovieArchetypeAircraft.part({
       form: { firewallAheadRatio, cowlHalfWidthRatio },
     });
     assertPartDetail(part, {

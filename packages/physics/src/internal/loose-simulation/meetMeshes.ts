@@ -1,4 +1,4 @@
-import { AutoMovieGeometryBinary64Operations as Binary } from "@automovie/geometry";
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 
 import type { ILooseArrival } from "./ILooseArrival";
 import type { ILooseClose } from "./ILooseClose";
@@ -30,6 +30,7 @@ export function meetMeshes(
 ): void {
   const { owners, meshes, distance, props: { gravity } } = one;
   const { places, before, length } = sweep;
+  if (close.length) sweep.workspace?.work.debit("operations", close.length);
   const weight: number = Math.sqrt(
     gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
@@ -44,7 +45,7 @@ export function meetMeshes(
     const depth: number = need - (up[0]! * nx + up[1]! * ny + up[2]! * nz);
     const presses: boolean = depth > 0;
     const cross: ILooseCross | null =
-      presses || (depth === 0 && gap > need && Binary.binary64SumProductsSign([[nx, nx], [ny, ny], [nz, nz], [-need, need]]) === 0)
+      presses || (depth === 0 && gap > need && AutoMovieGeometryBinary64Operations.binary64SumProductsSign([[nx, nx], [ny, ny], [nz, nz], [-need, need]]) === 0)
         ? crossOf(one, whole, points, shares, own)
         : null;
     if (cross === null) continue;

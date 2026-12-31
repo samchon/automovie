@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeCrab as Crab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
-import { AutoMovieArchetypeFish as Fish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
-import { AutoMovieArchetypeSquid as Squid } from "../../models/animals/aquatic/AutoMovieArchetypeSquid";
-import { AutoMovieArchetypeLungeWhip as LungeWhip } from "../../models/animals/equid/AutoMovieArchetypeLungeWhip";
-import { AutoMovieArchetypeBird as Bird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
-import { AutoMovieArchetypeFrog as Frog } from "../../models/animals/wildlife/AutoMovieArchetypeFrog";
-import { AutoMovieArchetypeInsect as Insect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
-import { AutoMovieArchetypeMyriapod as Myriapod } from "../../models/animals/wildlife/AutoMovieArchetypeMyriapod";
-import { AutoMovieArchetypeSpider as Spider } from "../../models/animals/wildlife/AutoMovieArchetypeSpider";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCrab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
+import { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
+import { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoMovieArchetypeSquid";
+import { AutoMovieArchetypeLungeWhip } from "../../models/animals/equid/AutoMovieArchetypeLungeWhip";
+import { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
+import { AutoMovieArchetypeFrog } from "../../models/animals/wildlife/AutoMovieArchetypeFrog";
+import { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
+import { AutoMovieArchetypeMyriapod } from "../../models/animals/wildlife/AutoMovieArchetypeMyriapod";
+import { AutoMovieArchetypeSpider } from "../../models/animals/wildlife/AutoMovieArchetypeSpider";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { declareLimbChainPart } from "./declareLimbChainPart";
 import { assertTriple } from "../test/archetypes/assertTriple";
 import { openPartFixture } from "../test/archetypes/openPartFixture";
@@ -19,13 +19,13 @@ import { refusePart } from "../test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
 
 for (const [name, make, foot, joint] of [
-  ["bird", Bird.part, "Foot", "Hock"],
-  ["crab", Crab.part, "Leg1", "Leg1Joint2"],
-  ["frog", Frog.part, "Fore", "ForeJoint2"],
-  ["hind frog", Frog.part, "Hind", "HindJoint2"],
-  ["insect", Insect.part, "Leg1", "Leg1Joint2"],
-  ["spider", Spider.part, "Leg1", "Leg1Joint2"],
-  ["myriapod", Myriapod.part, "Foot2", "Joint2Segment2"],
+  ["bird", AutoMovieArchetypeBird.part, "Foot", "Hock"],
+  ["crab", AutoMovieArchetypeCrab.part, "Leg1", "Leg1Joint2"],
+  ["frog", AutoMovieArchetypeFrog.part, "Fore", "ForeJoint2"],
+  ["hind frog", AutoMovieArchetypeFrog.part, "Hind", "HindJoint2"],
+  ["insect", AutoMovieArchetypeInsect.part, "Leg1", "Leg1Joint2"],
+  ["spider", AutoMovieArchetypeSpider.part, "Leg1", "Leg1Joint2"],
+  ["myriapod", AutoMovieArchetypeMyriapod.part, "Foot2", "Joint2Segment2"],
 ] as const)
   test(`plants the ${name} feet and flexes both knees in parallel planes`, () => {
     const part = make();
@@ -72,7 +72,7 @@ test("plants the pad as the mount, knee and toe radius vary independently", () =
     [0.1875, 0.15625, 0.03125],
     [0.6875, 0.15625, 0.03125],
   ] as const)
-    readPart(A.use(limb, {
+    readPart(AutoMovieArchetypePart.use(limb, {
       draw: { family: "limb", units: { height: "m", knee: "m", pad: "m" }, fixed: { height, knee, pad } },
     }), (leg) => {
       const drop = height - knee;
@@ -159,7 +159,7 @@ test("plants the leg in a narrow slot under opposite projected turns", () => {
 });
 
 test("mounts each leg bone directly at its hinge", () => {
-  const fore = Frog.part().uses.leftFore!.part;
+  const fore = AutoMovieArchetypeFrog.part().uses.leftFore!.part;
   assert.ok(fore.type === "assembly");
   const joins = Object.values(fore.joins);
   assert.equal(joins.filter((join) => join.type === "hinge").length, 2);
@@ -167,7 +167,7 @@ test("mounts each leg bone directly at its hinge", () => {
 });
 
 test("raises level wings and folds the wrists towards the tail", () =>
-  readPart(Bird.part(), (bird) => {
+  readPart(AutoMovieArchetypeBird.part(), (bird) => {
     const [x, y, z] = bird.port("leftWingTip").at;
     assertTriple(bird.port("rightWingTip").at, [-x, y, z], "spread wings");
     const high = bird.port("leftWingTip", { leftShoulder: 25 }).at;
@@ -181,7 +181,7 @@ test("raises level wings and folds the wrists towards the tail", () =>
   }));
 
 test("extends crab claws forward and bends the finger independently", () =>
-  readPart(Crab.part(), (crab) => {
+  readPart(AutoMovieArchetypeCrab.part(), (crab) => {
     const [x, y, z] = crab.port("leftClawTip").at;
     assert.ok(z > 0.07);
     assertTriple(crab.port("rightClawTip").at, [-x, y, z], "right claw");
@@ -194,7 +194,7 @@ test("extends crab claws forward and bends the finger independently", () =>
   }));
 
 test("gathers the lash at rest and opens each fold along the stock", () =>
-  readPart(LungeWhip.part(), (whip) => {
+  readPart(AutoMovieArchetypeLungeWhip.part(), (whip) => {
     const open = { lash: 180, lashEnd: 180, popper: 180 };
     const gathered = whip.port("popperTip").at;
     assertTriple(gathered, [0, 1.62, -0.0195], "gathered");
@@ -213,13 +213,13 @@ test("gathers the lash at rest and opens each fold along the stock", () =>
   }));
 
 test("bends a squid arm and tentacle off their trailing axes", () =>
-  readPart(Squid.part(), (squid) => {
+  readPart(AutoMovieArchetypeSquid.part(), (squid) => {
     for (const [joint, reach] of [["arm1", 0.18], ["leftTentacle", 0.32]] as const)
       squid.shifts(`${joint}Tip`, { [joint]: 90 }, [0, reach, reach]);
   }));
 
 test("mirrors tail bend and pectoral lift independently", () => {
-  const fixture = openPartFixture({ fish: Fish.part() });
+  const fixture = openPartFixture({ fish: AutoMovieArchetypeFish.part() });
   try {
     const rig = requireArchetypeFixture(fixture.compiler.model.product(
       { type: "reference", target: "part-model", id: "fish" }, { type: "statedRig" },

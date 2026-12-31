@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeWheelService as WheelService } from "../../../models/vehicles/land/AutoMovieArchetypeWheelService";
+import { AutoMovieArchetypeWheelService } from "../../../models/vehicles/land/AutoMovieArchetypeWheelService";
 import { quotient } from "../../authored-measures/quotient";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -22,9 +22,9 @@ import { serviceSize } from "./serviceSize";
  * pinion in each turn.
  */
 export function declareServiceJackPart(
-  params: WheelService.IPartParams = {},
+  params: AutoMovieArchetypeWheelService.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const { jackRise = WheelService.REFERENCE.jackRise } = params;
+  const { jackRise = AutoMovieArchetypeWheelService.REFERENCE.jackRise } = params;
   const size = serviceSize(params);
   const { baseThickness, guideHeight, guideOpening, guideWall, rackWidth, rackFoot } = size;
   const { saddleWidth, saddleThickness, shaftHeight, crankReach, crankGripLength, jackLift } = size;

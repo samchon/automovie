@@ -61,6 +61,7 @@ export function readInstant(
       seconds,
       layerId: layer.id,
       localSeconds: layer.localSeconds,
+      ...(layer.required === undefined ? {} : { required: layer.required }),
       allowances: indexContactAllowances(reuse?.allowances ??
         contactAllowancesAtLayer(
           layer.allowances,

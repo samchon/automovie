@@ -5,13 +5,13 @@ import { test } from "vitest";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeJellyfish as Jellyfish } from "../../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
-import { AutoMovieArchetypeElevator as Elevator } from "../../../models/architecture/building/AutoMovieArchetypeElevator";
-import { AutoMovieArchetypeHorseCart as HorseCart } from "../../../models/vehicles/land/AutoMovieArchetypeHorseCart";
-import { AutoMovieArchetypeScenicShip as Ship } from "../../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import { AutoMovieArchetypeJellyfish } from "../../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
+import { AutoMovieArchetypeElevator } from "../../../models/architecture/building/AutoMovieArchetypeElevator";
+import { AutoMovieArchetypeHorseCart } from "../../../models/vehicles/land/AutoMovieArchetypeHorseCart";
+import { AutoMovieArchetypeScenicShip } from "../../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 
 test("each distal joint bends only the rest of its own strand", () => {
-  readPart(Jellyfish.part({ tentacles: 2, arms: 1, tentacleLength: 0.6 }), (animal) => {
+  readPart(AutoMovieArchetypeJellyfish.part({ tentacles: 2, arms: 1, tentacleLength: 0.6 }), (animal) => {
     for (const [joint, tip, length] of [
       ["tentacle1Link2", "tentacle1Tip", 0.4],
       ["tentacle1Link3", "tentacle1Tip", 0.2],
@@ -28,7 +28,7 @@ test("each distal joint bends only the rest of its own strand", () => {
 });
 
 test("the landing frame follows its width while the key retracts flush into its own hole", () => {
-  const lift = (frame: number, buttonGap: number) => Elevator.part({
+  const lift = (frame: number, buttonGap: number) => AutoMovieArchetypeElevator.part({
     frame, buttonGap, callButton: 0.035, stationWidth: 0.045, callTravel: 0.003,
     panel: { floors: 3, lowest: 1, pitch: 0.08, button: 0.03, travel: 0.004 },
   });
@@ -59,9 +59,9 @@ test("the landing frame follows its width while the key retracts flush into its 
 });
 
 test("a multi-use cart checks the horse's published height interval", () => {
-  const horse = (inches: number) => HorseCart.part({
+  const horse = (inches: number) => AutoMovieArchetypeHorseCart.part({
     model: "multiUse",
-    animal: { ...HorseCart.REFERENCE.animal, dimensions: { withersHeight: inches * 0.0254 } },
+    animal: { ...AutoMovieArchetypeHorseCart.REFERENCE.animal, dimensions: { withersHeight: inches * 0.0254 } },
   });
   const fixture = openPartFixture({ short: horse(57), low: horse(58), high: horse(67), tall: horse(68) });
   try {
@@ -80,7 +80,7 @@ test("a multi-use cart checks the horse's published height interval", () => {
 });
 
 test("the ship's wheel and rudder read the same travel as their steering table", () => {
-  readPart(Ship.part({ kind: "squareSail", wheelTurn: 360, rudderTurn: 24 }), (ship) => {
+  readPart(AutoMovieArchetypeScenicShip.part({ kind: "squareSail", wheelTurn: 360, rudderTurn: 24 }), (ship) => {
     for (const [wheel, rudder] of [[-360, -24], [90, 6], [360, 24]] as const)
       assert.ok(Math.abs(ship.follows("rudder", "helmWheel", wheel) - rudder) < 1e-9);
     ship.refuses({ helmWheel: 361 }, { helmWheel: -361 });

@@ -1,9 +1,9 @@
 import {
   AutoMovieGeometryIllinois,
-  AutoMovieGeometryMath as M,
+  AutoMovieGeometryMath,
   AutoMovieGeometryPlanarHull,
-  AutoMovieGeometrySolidVector as V,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -22,7 +22,7 @@ const EXP_MAX: number = 16;
 const EXP_NEG_TABLE: Float64Array = (() => {
   const n: number = EXP_MAX * EXP_SCALE + 1;
   const t: Float64Array = new Float64Array(n);
-  const step: number = M.exp(-1 / EXP_SCALE);
+  const step: number = AutoMovieGeometryMath.exp(-1 / EXP_SCALE);
   t[0] = 1;
   for (let i: number = 1; i < n; ++i) t[i] = t[i - 1]! * step;
   return t;
@@ -81,7 +81,7 @@ export function guideHumanTrunk(
       sign * skin.radius(place, direction);
     const landmark = (place: number): Point => {
       const { origin, front } = frame(place);
-      return V.add(origin, V.scale(front, distance(place)));
+      return AutoMovieGeometrySolidVector.add(origin, AutoMovieGeometrySolidVector.scale(front, distance(place)));
     };
     const base = landmark(corner);
     // A second spline through the sampled spine can turn upright at
@@ -89,7 +89,7 @@ export function guideHumanTrunk(
     const spine = sign < 0 && body?.sex && from <= waist
       ? layHumanBack(frame, frame(waist).origin[1], base, backArc?.measurements ?? body as layHumanBack.IBody, backArc)
       : undefined;
-    const line = V.sub(landmark(tip), base);
+    const line = AutoMovieGeometrySolidVector.sub(landmark(tip), base);
     const knots = places.filter((place) => from <= place && place < corner);
     const points = [...knots.map(landmark), base];
     const heights = points.map((p) => p[1]);
@@ -123,13 +123,13 @@ export function guideHumanTrunk(
       }
       const { origin, front, along } = frame(place);
       if (place > corner) {
-        const across: number = V.dot(line, along);
+        const across: number = AutoMovieGeometrySolidVector.dot(line, along);
         if (across > 0) {
-          const point = V.add(
+          const point = AutoMovieGeometrySolidVector.add(
             base,
-            V.scale(line, -frame.ahead(base, place) / across),
+            AutoMovieGeometrySolidVector.scale(line, -frame.ahead(base, place) / across),
           );
-          return V.dot(front, V.sub(point, origin)) - distance(place);
+          return AutoMovieGeometrySolidVector.dot(front, AutoMovieGeometrySolidVector.sub(point, origin)) - distance(place);
         }
       } else if (lower && place > knots[0]!) {
         const rear = spine?.(place);
@@ -148,13 +148,13 @@ export function guideHumanTrunk(
           40,
         );
         if (height !== null)
-          return V.dot(front, V.sub(point(height), origin)) -
+          return AutoMovieGeometrySolidVector.dot(front, AutoMovieGeometrySolidVector.sub(point(height), origin)) -
           distance(place);
       }
       return 0;
     };
     return (place: number, turn: number): number => {
-      const off = M.shortestDegrees(turn - direction) /
+      const off = AutoMovieGeometryMath.shortestDegrees(turn - direction) /
         HUMAN_MEDIAN_CORNER.width;
       if (Math.abs(off) > 4) return 0;
       if (last !== place) {
@@ -169,7 +169,7 @@ export function guideHumanTrunk(
         if (sign < 0 && lift !== 0) {
           const apart = Math.abs(place - corner);
           if (apart < HUMAN_MEDIAN_CORNER.way)
-            lift *= U.smoothstep(apart / HUMAN_MEDIAN_CORNER.way);
+            lift *= AutoMovieGeometryUnitStepOperations.smoothstep(apart / HUMAN_MEDIAN_CORNER.way);
         }
         returned = undefined;
       }
@@ -242,13 +242,13 @@ function waistBalance(skin: IHumanLimbSkin, waist: number): readonly [number, nu
     const projection = (other: Ray): number => {
       const x = point.x - other.x;
       const z = point.z - other.z;
-      return (x * point.side + z * point.front) / M.hypot(x, z);
+      return (x * point.side + z * point.front) / AutoMovieGeometryMath.hypot(x, z);
     };
     const slope = projection(ring[(i + 1) % ring.length]!) + projection(ring[(i + ring.length - 1) % ring.length]!);
     const weight = point.turn > 0 ? front : back;
     const u = off / 4;
     const wing = u * (1 - u);
-    weight.lift += slope * M.exp(-off * off);
+    weight.lift += slope * AutoMovieGeometryMath.exp(-off * off);
     weight.wing += slope * wing * wing;
   }
   return [front.wing > 0 ? front.lift / front.wing : 0, back.wing > 0 ? back.lift / back.wing : 0];
@@ -272,11 +272,11 @@ export namespace guideHumanTrunk {
     if (2 * (first - next) <= span * TURN) return mark;
     // Integrate tan(a - TURN * y) from the waist. Both endpoints determine tan(a).
     const angle = TURN * span;
-    const tangent = (M.exp(TURN * (notch[2] - waist[2])) - M.cos(angle)) / M.sin(angle);
+    const tangent = (AutoMovieGeometryMath.exp(TURN * (notch[2] - waist[2])) - AutoMovieGeometryMath.cos(angle)) / AutoMovieGeometryMath.sin(angle);
     const along = TURN * rise;
-    const room = M.cos(along) + tangent * M.sin(along);
+    const room = AutoMovieGeometryMath.cos(along) + tangent * AutoMovieGeometryMath.sin(along);
     if (room <= 0) return mark;
-    const excess = chest[2] - waist[2] - M.log(room) / TURN;
+    const excess = chest[2] - waist[2] - AutoMovieGeometryMath.log(room) / TURN;
     if (excess <= 0) return mark;
     // ESTIMATE: the sternum occupies a fifth of the distance between the acromia.
     // A tenth of the mean rib radius uses the whole layer available to the fold.
@@ -365,9 +365,9 @@ function breastbone(points: readonly Point[]): (height: number) => number {
     // Both differences are quadratic in a at the parabolic limit.
     const change = Math.abs(exponent) < 1e-5
       ? exponent * (1 + exponent * (1 / 2 + exponent / 6))
-      : M.exp(exponent) - 1;
-    const sine = M.sin(angle / 2);
-    return (-2 * (sine * sine) - change) / (a * M.sin(angle));
+      : AutoMovieGeometryMath.exp(exponent) - 1;
+    const sine = AutoMovieGeometryMath.sin(angle / 2);
+    return (-2 * (sine * sine) - change) / (a * AutoMovieGeometryMath.sin(angle));
   };
   const left = (turn: number): number => tangent(turn, low - middle, first);
   const right = (turn: number): number => tangent(turn, high - middle, next);
@@ -382,15 +382,15 @@ function breastbone(points: readonly Point[]): (height: number) => number {
   const rate = turn / span;
   const change = (y: number): number => {
     const angle = (y - middle) * rate;
-    const sine = M.sin(angle / 2);
-    return -2 * (sine * sine) - slope * M.sin(angle);
+    const sine = AutoMovieGeometryMath.sin(angle / 2);
+    return -2 * (sine * sine) - slope * AutoMovieGeometryMath.sin(angle);
   };
   if (change(low) <= -1 || change(high) <= -1) return flat;
   return (y) => {
     const delta = change(y);
     const logarithm = Math.abs(delta) < 1e-5
       ? delta * (1 + delta * (-1 / 2 + delta / 3))
-      : M.log(1 + delta);
+      : AutoMovieGeometryMath.log(1 + delta);
     return chest - logarithm / (a * rate);
   };
 }

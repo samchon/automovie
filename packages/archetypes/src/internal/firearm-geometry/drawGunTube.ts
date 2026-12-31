@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -45,7 +45,7 @@ export function drawGunTube<D extends string>(
   } as const;
   if (bottom === undefined)
     return {
-      ...Sketch.revolve<D>([wall, { x: bore, y: length }, { x: bore, y: 0 }]),
+      ...AutoMovieArchetypeSketch.revolve<D>([wall, { x: bore, y: length }, { x: bore, y: 0 }]),
       closed: true,
     };
   // A cut at the trunnions meets the chase at bore radius. Only the muzzle has a bevel.
@@ -55,7 +55,7 @@ export function drawGunTube<D extends string>(
         { x: bore, y: difference(length, scaled(0.08, bore)) },
       ]
     : [{ x: bore, y: length }];
-  return Sketch.revolve<D>([
+  return AutoMovieArchetypeSketch.revolve<D>([
     { x: 0, y: 0 },
     wall,
     ...lip,

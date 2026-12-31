@@ -13,7 +13,7 @@ import { HAMMOCK_UNITS } from "../../../internal/hammock/HAMMOCK_UNITS";
 import { createHammockArchetype } from "../../../internal/hammock/createHammockArchetype";
 import { declareHammockPart } from "../../../internal/household-parts/declareHammockPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a hammock that swings between two posts. */
 export namespace AutoMovieArchetypeHammock {
@@ -109,7 +109,7 @@ export namespace AutoMovieArchetypeHammock {
 
   /** Source location, optional scene ID and the measurements. */
   export interface IParams
-    extends Record<Exclude<Dimension, "swing">, number>, Detail.IOptions {
+    extends Record<Exclude<Dimension, "swing">, number>, AutoMovieArchetypeDetail.IOptions {
     /** The swing to either side, degrees; 60 when left out. */
     swing?: number;
 

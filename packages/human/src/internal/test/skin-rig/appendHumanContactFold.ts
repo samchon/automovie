@@ -86,6 +86,7 @@ export function appendHumanContactFold(
       [0, FOOT + region, 0, 0, FOOT + region + 1, 0],
       [region === 1, region === 0],
       40,
+      0.05, // Cut one twentieth at the hinge only, as on the body's joined regions.
     );
     if (field === null) throw new Error(`The fold's region ${region} has no field.`);
     return field;

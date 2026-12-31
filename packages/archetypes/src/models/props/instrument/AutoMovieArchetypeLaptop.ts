@@ -132,6 +132,7 @@ export namespace AutoMovieArchetypeLaptop {
     | "lidGrip"
     | "palmRestSteady"
     | "powerButton"
+    | "powerButtonPush"
     | "trackpad"
     | Display
     | AutoMovieArchetypeDesktopKeyboard.Key

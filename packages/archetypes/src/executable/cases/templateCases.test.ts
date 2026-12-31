@@ -6,7 +6,7 @@ import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { accordionBellows } from "./internal/accordionBellows";
 import { luteBody } from "./internal/luteBody";
 import { rotaryFan } from "./internal/rotaryFan";
@@ -21,7 +21,7 @@ test("accordion bellows stay on both boards throughout the stroke without adding
     assert.deepEqual(full.errors, []);
     assert.deepEqual(full.solids, bare.solids);
     assert.deepEqual(full.weight, bare.weight);
-    requireArchetypeFixture(compiler.parts.replace([A.model("accordion", A.use(part))]));
+    requireArchetypeFixture(compiler.parts.replace([AutoMovieArchetypePart.model("accordion", AutoMovieArchetypePart.use(part))]));
     const reader = requireArchetypeFixture(compiler.parts.prepare("accordion", {
       ports: ["lowerEdge", "upperEdge"], controls: ["extend"],
     }));

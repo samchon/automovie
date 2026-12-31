@@ -1,31 +1,31 @@
-# Write a family
+# Parameters and measures
 
-Define a family by what every variant must fit, bear or let turn. Specify the dimensions and variants accepted by its [template](composition.md#write-a-preset), [garment cut](../garments/composition.md) or [direct model declaration](files.md).
+Define a template by what every variant must fit, bear or let turn. Specify the dimensions, slots and variants accepted by its [template](composition.md#write-a-template) or [garment cut](../garments/composition.md).
 
-Keep unrelated objects and coverings in separate families even when they share profiles, panels or fasteners.
+Keep unrelated objects and coverings in separate templates even when they share profiles, panels or fasteners.
 
-Compose an unlisted object or covering from public primitives in the production. Add a family or variant to the package only when existing compositions cannot express a requirement.
+Compose an unlisted object or covering from public primitives in the production. Add a template or variant to the package only when existing compositions cannot express a requirement.
 
-Declare the [assembly](assembly.md), [physical inputs](materials.md) and [contact sites](sites.md). Choose [visual detail](detail.md) for parts or whole models.
+Declare the [assembly](assembly.md), [physical inputs](materials.md), [contact sites](sites.md) and [visual detail](detail.md).
 
-Follow the [package layout](files.md) for reusable families. Keep production declarations in the production's source.
+Follow the [package layout](files.md) for reusable templates. Keep production declarations in the production's source.
 
 ## Dimensions
 
 Define each measure by its landmarks, path, units and reference pose. Publish reference figures and option tables. Treat an angle of use as a pose.
 
-Publish the range for each size drawn from a seed when omitted. Never cap an explicit positive size by that range, a norm or a maker's limits.
+Publish the range for each seeded default size. Never cap an explicit positive size by that range, a norm or a maker's limits.
 
-Constrain only the options that require a shape limit, such as a bore inside a wall. Draw coupled sizes together. Preserve unrelated draws when fixing one size.
+Constrain only options that require a geometric limit. Draw coupled sizes together and preserve unrelated draws when fixing one size.
 
-Define a dependent size by its inputs and a relation supported by measurements or sources across the family. Without that support, expose the ratio. Keep the specimen's value in its preset or, for an untemplated subject, in its own declaration.
+Define a dependent size from its inputs by a relation supported by measurements or sources across the template. Without that support, expose the ratio and keep specimen values in caller inputs or published reference tables.
 
-Use bounded, flat symbolic expressions and closed forms. Avoid exponential expansion from nested iterations.
+Keep symbolic expressions flat and bounded without exponential nesting.
 
 Never branch on whether a size is a number. Check [equivalent inputs](../verification/declarations.md#vary-one-input).
 
 ### Conditional parts
 
-Declare a size-dependent choice when a member exists only at some sizes. Use `when` for one conditional row and mutually exclusive `variants` for alternatives such as a hinge or a fixed join.
+Use `enabled` for size-dependent membership, `when` for choice-gated rows and mutually exclusive `variants` for choice-gated alternative clauses.
 
-Let the compiler remove dependents of an absent row without repeating the condition. Report a [missing capability](principle.md#missing-capabilities) if the contract cannot express that choice.
+Let the compiler remove dependents of an absent row without repeating the condition. Report a [missing capability](principle.md#missing-capabilities) if the contract cannot express the condition.

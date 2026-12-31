@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMeshFollow as Mesh, AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMeshFollow, AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentSolver,
   IAutoMovieMeshQueryHierarchy,
@@ -12,10 +12,10 @@ const { refitMeshQueryHierarchy } = AutoMovieGeometryMeshQueryHierarchyOperation
 
 /** Prepare a surface below a cloth, the skin or another garment, for the cloth to rest on. */
 export function prepareGarmentTouch(
-  sheet: Mesh.ISheet,
+  sheet: AutoMovieGeometryMeshFollow.ISheet,
   neutral: ArrayLike<number>,
   thickness?: IAutoMovieGarmentSolver.IThickness,
-  root: IAutoMovieMeshQueryHierarchy<Mesh.IEntry> = Mesh.box(
+  root: IAutoMovieMeshQueryHierarchy<AutoMovieGeometryMeshFollow.IEntry> = AutoMovieGeometryMeshFollow.box(
     sheet,
     neutral,
   ),
@@ -29,7 +29,7 @@ export function prepareGarmentTouch(
     : undefined;
   let extra: number = 0;
   if (offsets) for (const offset of offsets) extra = Math.max(extra, offset);
-  let boxes: IAutoMovieMeshQueryHierarchy<Mesh.IEntry> | undefined;
+  let boxes: IAutoMovieMeshQueryHierarchy<AutoMovieGeometryMeshFollow.IEntry> | undefined;
   let positions: ArrayLike<number> = neutral;
   let snapshot: Float64Array | undefined;
   const normals: Float64Array = new Float64Array(neutral.length);
@@ -54,11 +54,11 @@ export function prepareGarmentTouch(
     return { positions, indices, offsets, boxes: hierarchy() };
   }
 
-  function hierarchy(): IAutoMovieMeshQueryHierarchy<Mesh.IEntry> {
+  function hierarchy(): IAutoMovieMeshQueryHierarchy<AutoMovieGeometryMeshFollow.IEntry> {
     boxes ??= refitMeshQueryHierarchy(root, (
-      { face }: Mesh.IEntry,
-    ): Mesh.IEntry =>
-      Mesh.box.face(indices, positions, face));
+      { face }: AutoMovieGeometryMeshFollow.IEntry,
+    ): AutoMovieGeometryMeshFollow.IEntry =>
+      AutoMovieGeometryMeshFollow.box.face(indices, positions, face));
     return boxes;
   }
 
@@ -145,7 +145,7 @@ export function prepareGarmentTouch(
   }
 
   function own(x: number, y: number, z: number): number {
-    return Mesh.find(
+    return AutoMovieGeometryMeshFollow.find(
       root,
       indices,
       neutral,
@@ -165,7 +165,7 @@ export function prepareGarmentTouch(
   ): number {
     let [face, least] = [
       from,
-      Mesh.measure(indices, positions, from, x, y, z, shares),
+      AutoMovieGeometryMeshFollow.measure(indices, positions, from, x, y, z, shares),
     ];
     let [a, b, c] = [shares[0]!, shares[1]!, shares[2]!];
     if (++stamp > 0xffffffff) {
@@ -181,7 +181,7 @@ export function prepareGarmentTouch(
           const next: number = faces[i]!;
           if (marks[next] === stamp) continue;
           marks[next] = stamp;
-          const distance: number = Mesh.measure(
+          const distance: number = AutoMovieGeometryMeshFollow.measure(
             indices,
             positions,
             next,
@@ -210,7 +210,7 @@ export function prepareGarmentTouch(
     reach: number,
     place: Float64Array,
   ): number {
-    const found: Mesh.IPlace | null = Mesh.find(
+    const found: AutoMovieGeometryMeshFollow.IPlace | null = AutoMovieGeometryMeshFollow.find(
       hierarchy(),
       indices,
       positions,

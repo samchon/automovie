@@ -61,7 +61,7 @@ export function searchLeast(
     (parts, { start, end }) => {
       const miss: IEnclosed = combine(parts);
       const open: number = parts.findIndex(({ missing }) => missing !== null);
-      if (open >= 0 && !(miss.least > 1))
+      if (open >= 0 && miss.least <= 1)
         lacking ??= { measure: leaves[open]!.measure, missing: parts[open]!.missing! };
       if (parts.some((part) => part.by === "samples")) by = "samples";
       // The end that is nearer stands for the span, so the deciding measure is asked there.
@@ -91,7 +91,7 @@ export function searchLeast(
     (leaf) => leaves[numbers.get(leaf)!]!.cost,
   );
   const leaf: IJudgedLeaf = leaves[numbers.get(deciding!)!]!;
-  if (leaf.measure === null || !(least < Infinity))
+  if (leaf.measure === null || least === Infinity)
     // Something that is there or not has no size, so the whole searched time is missing.
     return { interval, measure: null, worst: second, outcome: { type: "nearest", remains: { value: interval.end - interval.start, unit: "s" }, against: [] } };
   const remains = { value: least * leaf.tolerance, unit: leaf.unit };

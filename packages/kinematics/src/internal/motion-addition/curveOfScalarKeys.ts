@@ -18,8 +18,8 @@ export function curveOfScalarKeys(
   let onlyIndex: number = -1;
   for (let i: number = 0; i < keys.length; ++i) {
     const second: number = seconds[i]!;
-    if (!Number.isFinite(second)) continue;
-    if (finiteCount > 0 && !(second > lastSecond)) sortedStrict = false;
+    if (second === Infinity) continue;
+    if (finiteCount > 0 && second <= lastSecond) sortedStrict = false;
     lastSecond = second;
     ++finiteCount;
     if (finiteCount === 1) onlyIndex = i;
@@ -35,7 +35,7 @@ export function curveOfScalarKeys(
     let at: number = 0;
     for (let i: number = 0; i < keys.length; ++i) {
       const second: number = seconds[i]!;
-      if (!Number.isFinite(second)) continue;
+      if (second === Infinity) continue;
       const key = keys[i]!;
       times[at] = second;
       values[at] = key.value;
@@ -53,7 +53,7 @@ export function curveOfScalarKeys(
   const byTime = new Map<number, number>();
   for (let i: number = 0; i < keys.length; ++i) {
     const second: number = seconds[i]!;
-    if (Number.isFinite(second)) byTime.set(second, i);
+    if (second < Infinity) byTime.set(second, i);
   }
   const count: number = byTime.size;
   if (count === 1) return keys[byTime.values().next().value!]!.value;

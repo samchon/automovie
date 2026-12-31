@@ -9,6 +9,7 @@ import type { IModelMeasure } from "./IModelMeasure";
 import type { IModelRow } from "./IModelRow";
 import { admittedCount } from "./admittedCount";
 import { modelArithmetic } from "./modelArithmetic";
+import { operandError } from "./operandError";
 
 /**
  * Keep the declaration index of each row for findings. Only admitted rows
@@ -59,17 +60,15 @@ export function prepareModelRows(
     for (const side of ["minimum", "maximum"] as const) {
       const bound = row[side];
       if (bound === undefined) continue;
-      if (typeof bound === "number") {
-        bounds[side] = bound;
-        continue;
-      }
       try {
-        const measured = modelArithmetic(bound, (): never => {
+        const measured: IModelMeasure = modelArithmetic(bound, (): never => {
           throw new RangeError("A constant bound reads no dimension");
         }, undefined, constants ??= new Map());
         bounds[side] = measured.value;
-        if (measured.error !== undefined && measured.error > 0 && measured.error < Infinity)
-          bounds[side === "minimum" ? "minimumError" : "maximumError"] = measured.error;
+        // A bound stated as a number is a decimal, and rounds as one inside a formula does.
+        const moved: number = operandError(measured);
+        if (moved > 0 && moved < Infinity)
+          bounds[side === "minimum" ? "minimumError" : "maximumError"] = moved;
       } catch (error) {
         if (!(error instanceof RangeError)) throw error;
         tell?.(["constraints", index, side], error.message, `Correct the ${side} of the constraint in ${family}.`);

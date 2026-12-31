@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryRotationOperations,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieStagingFindingKind,
@@ -103,8 +103,8 @@ export function prepareClipJoints(
       const share: number = shares[below]! - ends[index]! <= CLIP_DEGENERATE ? 1 : (ends[index]! - before) / (shares[below]! - before);
       let rest: IAutoMovieQuaternion = own(link);
       direction: if (align === "direction") {
-        const source: IAutoMovieVector3 | null = starts[below + 1] ? V.subtract(starts[below + 1]!, starts[below]!) : null;
-        const target: IAutoMovieVector3 | null = begins[index + 1] ? V.subtract(begins[index + 1]!, begins[index]!) : null;
+        const source: IAutoMovieVector3 | null = starts[below + 1] ? AutoMovieGeometryVector3.subtract(starts[below + 1]!, starts[below]!) : null;
+        const target: IAutoMovieVector3 | null = begins[index + 1] ? AutoMovieGeometryVector3.subtract(begins[index + 1]!, begins[index]!) : null;
         if (!source || !target) {
           findings.push(clipFinding("error", {
             kind: tips.length ? "ambiguous" : "missing", segments, value: tips.length,
@@ -116,10 +116,10 @@ export function prepareClipJoints(
           }));
           break direction;
         }
-        const turned: IAutoMovieVector3 = Q.rotateVector(map.place.turn, source);
-        const product: number = V.length(turned) * V.length(target);
+        const turned: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(map.place.turn, source);
+        const product: number = AutoMovieGeometryVector3.length(turned) * AutoMovieGeometryVector3.length(target);
         if (
-          V.dot(turned, target) <= 0 && V.length(V.cross(turned, target)) <= CLIP_DEGENERATE * product
+          AutoMovieGeometryVector3.dot(turned, target) <= 0 && AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(turned, target)) <= CLIP_DEGENERATE * product
         ) {
           findings.push(clipFinding("error", {
             kind: "range", segments, value: product > 0 ? 180 : 0,
@@ -131,7 +131,7 @@ export function prepareClipJoints(
           }));
           break direction;
         }
-        rest = Q.multiply(Q.inverse(AutoMovieGeometryRotationOperations.shortestArcBetween(turned, target)), rest);
+        rest = AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.inverse(AutoMovieGeometryRotationOperations.shortestArcBetween(turned, target)), rest);
       }
       joints.push({ link, share, rest, sources: [below > 0 ? sources[below - 1]! : links[sources[0]!]!.parent, sources[below]!] });
     });

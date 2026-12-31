@@ -4,7 +4,7 @@ import { AutoMovieGeometryBernsteinSubdivision64 } from "../../../geometry/curve
 import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
 import type { IAutoMovieSplitContourLeaf64 } from "../../../geometry/curve/IAutoMovieSplitContourLeaf64";
 import { AutoMovieGeometryContourLoftCurves64 } from "../../../geometry/loft/AutoMovieGeometryContourLoftCurves64";
-import { clone as clone64 } from "../engineCurveMath64/clone";
+import { clone } from "../engineCurveMath64/clone";
 
 /**
  * Split a source restriction at an interior phase.
@@ -36,7 +36,7 @@ export function splitContourLeaf64(
     toleranceMm,
   );
   return {
-    point: clone64(halves[0][3]),
+    point: clone(halves[0][3]),
     before,
     after,
   };

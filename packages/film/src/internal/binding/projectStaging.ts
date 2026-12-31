@@ -50,8 +50,9 @@ export function projectStaging(
   member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieStaging>,
   environment: IBinding["environment"],
   clockOnly: boolean = false,
+  eventFacts: boolean = false,
 ): Pick<IBinding.IProjected, "staging" | "models"> {
-  if (clockOnly)
+  if (clockOnly && !eventFacts)
     return {
       models: [],
       staging: {
@@ -67,9 +68,11 @@ export function projectStaging(
   for (const { id, rig, replaces: placement } of member.field(
     "bodies",
   )!.value) {
-    if (isDrawn(rig))
+    if (!clockOnly && isDrawn(rig))
       models.push({ id, selection: findScope(context, rig.target, rig, eachOwner(selection)) });
-    if (placement) replaces.set(id, placement);
+    if (placement) {
+      if (!replaces.has(id)) replaces.set(id, placement);
+    }
     else if (
       rig.type === "reference" &&
       rig.target === "environment" &&

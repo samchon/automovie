@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ILoadPlace } from "./ILoadPlace";
 import type { ILoadRegion } from "./ILoadRegion";
@@ -33,9 +33,9 @@ const ROUNDING: number = 64 * Number.EPSILON;
  */
 export function certifyMultiLevelSupport(
   levels: readonly IMultiLevelGroup[],
-  push: Vector,
-  turn: Vector,
-  about: Vector,
+  push: IAutoMovieVector3,
+  turn: IAutoMovieVector3,
+  about: IAutoMovieVector3,
 ): boolean {
   const py: number = push.y;
   if (py <= 0) return false;
@@ -60,7 +60,7 @@ export function certifyMultiLevelSupport(
   const corners: IProjectedCorner[] = [];
   const levelCornerCounts: number[] = [];
   let maxCoord: number = Math.max(
-    V.length(about),
+    AutoMovieGeometryVector3.length(about),
     AutoMovieGeometryMath.hypot(placeX, placeZ),
   );
   let maxArm: number = 0;
@@ -84,7 +84,7 @@ export function certifyMultiLevelSupport(
         : ft <= friction * fn * (1 - ROUNDING);
       if (!fits) continue;
       for (let k: number = 0; k < contact.corners.length; ++k) {
-        const corner: Vector = contact.corners[k]!;
+        const corner: IAutoMovieVector3 = contact.corners[k]!;
         const rise: number = (about.y - corner.y) / py;
         const qx: number = corner.x + rise * push.x;
         const qz: number = corner.z + rise * push.z;
@@ -94,9 +94,9 @@ export function certifyMultiLevelSupport(
           AutoMovieGeometryMath.overflowsBinary64(qz)
         )
           return false;
-        const cLen: number = V.length(corner);
+        const cLen: number = AutoMovieGeometryVector3.length(corner);
         const qLen: number = AutoMovieGeometryMath.hypot(qx, qz);
-        const arm: number = V.distance(corner, about);
+        const arm: number = AutoMovieGeometryVector3.distance(corner, about);
         if (cLen > maxCoord) maxCoord = cLen;
         if (qLen > maxCoord) maxCoord = qLen;
         if (arm > maxArm) maxArm = arm;
@@ -333,8 +333,8 @@ export function certifyMultiLevelSupport(
     sumMz += ax * cy - ay * cx;
   }
 
-  const forceErr: number = V.distance({ x: sumFx, y: sumFy, z: sumFz }, push);
-  const momentErr: number = V.distance({ x: sumMx, y: sumMy, z: sumMz }, turn);
+  const forceErr: number = AutoMovieGeometryVector3.distance({ x: sumFx, y: sumFy, z: sumFz }, push);
+  const momentErr: number = AutoMovieGeometryVector3.distance({ x: sumMx, y: sumMy, z: sumMz }, turn);
   const lever: number = Math.max(1, maxArm);
   // Dimensionless binary64 equilibrium verification ceiling (`1e-11`) paired with exact `near` positional bound.
   const balanced = forceErr <= 1e-11 * pushLen &&
@@ -382,10 +382,10 @@ function triangleBarycentric(
 }
 
 interface IProjectedCorner {
-  readonly corner: Vector;
+  readonly corner: IAutoMovieVector3;
   readonly qx: number;
   readonly qz: number;
-  readonly normal: Vector;
+  readonly normal: IAutoMovieVector3;
   readonly friction: number;
   readonly level: number;
 }

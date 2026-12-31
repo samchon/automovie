@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -76,6 +76,7 @@ function makeCase(
     solids: [solid],
     meets: [0],
     links: null,
+    surfaces: () => null,
     distance: 1e-3,
     angle: 0.1,
     near: 1e-3,
@@ -186,9 +187,9 @@ test("bounceBall matches AutoMoviePhysicsImpact.resolve across isotropic, slidin
               inertia: Float64Array.from(s.inertia),
               linear: { x: s.velocity[0], y: s.velocity[1], z: s.velocity[2] },
               angular: {
-                x: Math3.degrees(s.omega[0]),
-                y: Math3.degrees(s.omega[1]),
-                z: Math3.degrees(s.omega[2]),
+                x: AutoMovieGeometryMath.degrees(s.omega[0]),
+                y: AutoMovieGeometryMath.degrees(s.omega[1]),
+                z: AutoMovieGeometryMath.degrees(s.omega[2]),
               },
             },
           ],
@@ -221,9 +222,9 @@ test("bounceBall matches AutoMoviePhysicsImpact.resolve across isotropic, slidin
       refAfter.linear.z,
     ];
     const refAngTuple: readonly [number, number, number] = [
-      Math3.radians(refAfter.angular.x),
-      Math3.radians(refAfter.angular.y),
-      Math3.radians(refAfter.angular.z),
+      AutoMovieGeometryMath.radians(refAfter.angular.x),
+      AutoMovieGeometryMath.radians(refAfter.angular.y),
+      AutoMovieGeometryMath.radians(refAfter.angular.z),
     ];
     for (let axis: number = 0; axis < 3; ++axis) {
       assert.ok(

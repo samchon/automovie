@@ -106,10 +106,21 @@ export function listFreedoms(
             if (direction === 1) left = { tangent, rate, over };
             else right = { tangent, rate, over };
             const room = 0.5 * acceleration * over * over;
-            slowest = Math.max(slowest, tangent - room);
-            fastest = Math.min(fastest, tangent + room);
-            lowest = Math.min(lowest, tangent - room);
-            highest = Math.max(highest, tangent + room);
+            let low = tangent - room;
+            let high = tangent + room;
+            if (speed < Infinity && acceleration > 0 && Math.abs(rate) <= speed) {
+              // If the joint reaches its cap before the gap ends, subtract the
+              // triangle lost while ramping from the neighbour's signed rate.
+              const up = speed - direction * rate;
+              const down = speed + direction * rate;
+              const change = acceleration * over;
+              if (up < change) high = at + (speed * over - 0.5 * up * (up / acceleration));
+              if (down < change) low = at - (speed * over - 0.5 * down * (down / acceleration));
+            }
+            slowest = Math.max(slowest, low);
+            fastest = Math.min(fastest, high);
+            lowest = Math.min(lowest, low);
+            highest = Math.max(highest, high);
           }
           if (left && right && time?.jointsOnly && acceleration !== undefined &&
               rig.coordinates[coordinate]!.by === null && rig.coordinates[coordinate]!.motion !== "channel") {

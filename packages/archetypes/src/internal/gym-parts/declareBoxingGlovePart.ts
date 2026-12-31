@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeBoxingGlove } from "../../models/gym/AutoMovieArchetypeBoxingGlove";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { turnedForm } from "../detail-forms/turnedForm";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -75,48 +75,48 @@ function build(input: AutoMovieArchetypeBoxingGlove.IPartParams, massKg: Measure
   const swell: Measure = input.swell ?? BOXING_GLOVE_FORM.swell;
   const bevel: Measure = input.bevel ?? BOXING_GLOVE_FORM.bevel;
   const knuckles: Measure = input.knuckles ?? BOXING_GLOVE_FORM.knuckles;
-  const thumb: Measure = input.thumb ?? M.times(BOXING_GLOVE_FORM.thumb, height);
+  const thumb: Measure = input.thumb ?? MEASURE.times(BOXING_GLOVE_FORM.thumb, height);
   const thumbLength: Measure =
-    input.thumbLength ?? M.times(BOXING_GLOVE_FORM.thumbLength, length);
+    input.thumbLength ?? MEASURE.times(BOXING_GLOVE_FORM.thumbLength, length);
   const colors = { ...TRAINING_COLORS.boxingGlove, ...input.colors };
 
   const inner: 1 | -1 = input.hand === "right" ? 1 : -1;
-  const halfW: Measure = M.times(0.5, width);
-  const halfH: Measure = M.times(0.5, height);
-  const halfL: Measure = M.times(0.5, length);
-  const halfCuff: Measure = M.times(0.5, cuff);
-  const full: Measure = M.times(M.less(0.5, swell), length);
-  const left: Measure = M.less(1, bevel);
-  const thumbR: Measure = M.times(0.5, thumb);
-  const straight: Measure = M.less(thumbLength, thumb);
-  const halfStraight: Measure = M.times(0.5, straight);
+  const halfW: Measure = MEASURE.times(0.5, width);
+  const halfH: Measure = MEASURE.times(0.5, height);
+  const halfL: Measure = MEASURE.times(0.5, length);
+  const halfCuff: Measure = MEASURE.times(0.5, cuff);
+  const full: Measure = MEASURE.times(MEASURE.less(0.5, swell), length);
+  const left: Measure = MEASURE.less(1, bevel);
+  const thumbR: Measure = MEASURE.times(0.5, thumb);
+  const straight: Measure = MEASURE.less(thumbLength, thumb);
+  const halfStraight: Measure = MEASURE.times(0.5, straight);
 
   const section = (z: Measure, size: Measure): Corner[] => {
-    const cut: Measure = M.times(size, left);
+    const cut: Measure = MEASURE.times(size, left);
     return CORNERS.map((corner) => ({
-      x: M.times(M.times(corner.x, halfW), corner.cut === "x" ? cut : size),
-      y: M.times(M.times(corner.y, halfH), corner.cut === "y" ? cut : size),
+      x: MEASURE.times(MEASURE.times(corner.x, halfW), corner.cut === "x" ? cut : size),
+      y: MEASURE.times(MEASURE.times(corner.y, halfH), corner.cut === "y" ? cut : size),
       z,
     }));
   };
 
   const toward = (from: Measure, to: Measure, share: number): Measure =>
-    M.plus(from, M.times(share, M.less(to, from)));
+    MEASURE.plus(from, MEASURE.times(share, MEASURE.less(to, from)));
 
   const padded = (
     span: Measure,
     rows: readonly (readonly [at: number, size: Measure, power: number])[],
   ) =>
-    Sketch.sweep<string>({
+    AutoMovieArchetypeSketch.sweep<string>({
       correspondence: "parameter",
       spine: {
         points: [
-          { x: 0, y: 0, z: M.times(-0.5, span) } satisfies {
+          { x: 0, y: 0, z: MEASURE.times(-0.5, span) } satisfies {
             x: Measure;
             y: Measure;
             z: Measure;
           },
-          { x: 0, y: 0, z: M.times(0.5, span) } satisfies {
+          { x: 0, y: 0, z: MEASURE.times(0.5, span) } satisfies {
             x: Measure;
             y: Measure;
             z: Measure;
@@ -128,10 +128,10 @@ function build(input: AutoMovieArchetypeBoxingGlove.IPartParams, massKg: Measure
         at,
         section: {
           type: "superellipse",
-          right: M.times(halfW, size),
-          left: M.times(halfW, size),
-          up: M.times(halfH, size),
-          down: M.times(halfH, size),
+          right: MEASURE.times(halfW, size),
+          left: MEASURE.times(halfW, size),
+          up: MEASURE.times(halfH, size),
+          down: MEASURE.times(halfH, size),
           exponents: {
             upperRight: power,
             upperLeft: power,
@@ -152,25 +152,25 @@ function build(input: AutoMovieArchetypeBoxingGlove.IPartParams, massKg: Measure
     [0.72, toward(1, knuckles, 0.2), 3],
     [0.86, toward(1, knuckles, 0.6), 2.8],
     [0.95, knuckles, 2.6],
-    [0.985, M.times(0.8, knuckles), 2.5],
-    [1, M.times(0.5, knuckles), 2.4],
+    [0.985, MEASURE.times(0.8, knuckles), 2.5],
+    [1, MEASURE.times(0.5, knuckles), 2.4],
   ]);
 
   const cuffDrawing: IStandingBodies.ISolid["drawing"] = padded(cuff, [
-    [0, M.times(0.94, cuffShare), 3],
+    [0, MEASURE.times(0.94, cuffShare), 3],
     [0.02, cuffShare, 3],
     [0.07, cuffShare, 3],
-    [0.09, M.times(0.95, cuffShare), 3],
-    [0.3, M.times(0.95, cuffShare), 3],
+    [0.09, MEASURE.times(0.95, cuffShare), 3],
+    [0.3, MEASURE.times(0.95, cuffShare), 3],
     [0.31, cuffShare, 3],
     [0.74, cuffShare, 3],
-    [0.75, M.times(0.95, cuffShare), 3],
-    [0.92, M.times(0.95, cuffShare), 3],
+    [0.75, MEASURE.times(0.95, cuffShare), 3],
+    [0.92, MEASURE.times(0.95, cuffShare), 3],
     [0.95, cuffShare, 3],
     [1, cuffShare, 3],
   ]);
 
-  const thumbX: Measure = M.times(inner, halfW);
+  const thumbX: Measure = MEASURE.times(inner, halfW);
 
   return declareStandingBodies({
     base: "glove",
@@ -184,8 +184,8 @@ function build(input: AutoMovieArchetypeBoxingGlove.IPartParams, massKg: Measure
             shape: {
               type: "loft",
               outer: [
-                section(M.times(-1, halfL), cuffShare),
-                section(M.times(-1, full), 1),
+                section(MEASURE.times(-1, halfL), cuffShare),
+                section(MEASURE.times(-1, full), 1),
                 section(full, 1),
                 section(halfL, knuckles),
               ],
@@ -200,11 +200,11 @@ function build(input: AutoMovieArchetypeBoxingGlove.IPartParams, massKg: Measure
             shape: {
               type: "loft",
               outer: [
-                section(M.times(-1, halfCuff), cuffShare),
+                section(MEASURE.times(-1, halfCuff), cuffShare),
                 section(halfCuff, cuffShare),
               ],
             },
-            at: [0, halfH, M.times(-1, halfCuff)],
+            at: [0, halfH, MEASURE.times(-1, halfCuff)],
             drawing: cuffDrawing,
           },
           thumb: {
@@ -213,8 +213,8 @@ function build(input: AutoMovieArchetypeBoxingGlove.IPartParams, massKg: Measure
             weight: { type: "allocated" },
             shape: {
               type: "strut",
-              from: { part: null, offset: { x: thumbX, y: halfH, z: M.less(halfL, halfStraight) } },
-              to: { part: null, offset: { x: thumbX, y: halfH, z: M.plus(halfL, halfStraight) } },
+              from: { part: null, offset: { x: thumbX, y: halfH, z: MEASURE.less(halfL, halfStraight) } },
+              to: { part: null, offset: { x: thumbX, y: halfH, z: MEASURE.plus(halfL, halfStraight) } },
               radius: thumbR,
               round: true,
             },
@@ -232,8 +232,8 @@ function build(input: AutoMovieArchetypeBoxingGlove.IPartParams, massKg: Measure
             turn: PART_FRAMES.Y_TO_POS_Z,
             surface: {
               type: "rectangle",
-              width: M.times(knuckles, width),
-              depth: M.times(knuckles, height),
+              width: MEASURE.times(knuckles, width),
+              depth: MEASURE.times(knuckles, height),
             },
           },
         },

@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryRigidTransform,
-  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryRigReadingOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
@@ -83,7 +83,7 @@ export function meetByRoot(
       ? (statement.aim.hold ?? {})
       : {};
   const six: Float64Array = directionsBetween(target.at, own.at);
-  Reading.DIRECTION_NAMES.forEach((name, index): void => {
+  AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.forEach((name, index): void => {
     if (isMass && index >= 3) return;
     const direction = hold[name];
     const middle: number | null = direction?.type === "bounded" ? middleOf(direction) : null;

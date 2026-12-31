@@ -68,9 +68,18 @@ for (const mode of ["normal", "depth", "inverse", "mask", "semantic", "outline",
       assert.match(shader.vertexShader, /#include <morphcolor_vertex>/);
       assert.match(shader.fragmentShader, /#include <alphamap_fragment>\s+#include <alphatest_fragment>/);
       if (masked instanceof THREE.ShaderMaterial) {
+        const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 4);
         masked.onBeforeRender(
-          {} as THREE.WebGLRenderer, scene, new THREE.Camera(), mesh.geometry, mesh, new THREE.Group(),
+          {} as THREE.WebGLRenderer, scene, camera, mesh.geometry, mesh, new THREE.Group(),
         );
+        if (mode === "depth") {
+          assert.equal(masked.uniforms.depthScale!.value, -1 / 4);
+          camera.far = 8;
+          masked.onBeforeRender(
+            {} as THREE.WebGLRenderer, scene, camera, mesh.geometry, mesh, new THREE.Group(),
+          );
+          assert.equal(masked.uniforms.depthScale!.value, -1 / 8);
+        }
         assert.deepEqual(map.matrix.elements.slice(6, 8), [0.125, 0.25]);
         assert.deepEqual(alphaMap.matrix.elements.slice(6, 8), [0.625, 0.875]);
         assert.equal(masked.uniforms.map!.value, map);

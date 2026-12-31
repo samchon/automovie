@@ -1,0 +1,7 @@
+# src/templates/props/household/AutoMovieArchetypeTissueBox.ts#AutoMovieArchetypeTissueBox.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/tissueBox/declareTissueBoxPart.ts#declareTissueBoxPart`. The public file imports only `@automovie/interface` and its own helper; the helper imports only interface types, public `AutoMovieArchetypeContact`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure` and `AutoMovieArchetypePart`, and the public tissue-box type. It maps authored carton, slot, stack and tissue sizes into box leaves, a loft tip or a limp sheet leaf, declares contacts with `Contact`, and wires the `tissuePull` slide between a root frame port and the tip leaf. All derived positions, sizes and the slide stroke are symbolic `Measure` expressions passed unchanged to the compiler; Geometry builds the boxes, loft, sheet yields and transformed pull-tip site, and the compiler binds dimensions, resolves choices and reports invalid sizes. Written cases `src/templates/props/household/AutoMovieArchetypeTissueBox.test.ts#stands a tissue box of {} with a tissue in its slot` and its table rows, `#tissue box draws its tissue out of the slot up to the stack` and `#tissue box binds measured sheet and reports faulty dimensions` cover sizes, mass, slide motion, sheet yields and faults and are unexecuted here.
+
+- satisfied: true

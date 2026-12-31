@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentSeam } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
 
 /**
  * Sew one run to the runs of other pieces on the same side of the body, and
@@ -18,11 +18,11 @@ export function sewMirrored(
   a: readonly [piece: string, run: string],
   b: readonly (readonly [piece: string, run: string])[],
 ): IAutoMovieGarmentSeam {
-  const port = (edges: readonly (readonly [string, string])[]): G.IPort => ({
+  const port = (edges: readonly (readonly [string, string])[]): AutoMovieArchetypeGarment.IPort => ({
     runs: edges.map(([piece, run]) => ({ piece, run })),
     spans: edges.map(([panel, edge]) => ({ panel, edge, from: 0, to: 1 })),
   });
-  return G.join({
+  return AutoMovieArchetypeGarment.join({
     id,
     a: port([a]),
     b: port(side === "right" ? [...b].reverse() : b),

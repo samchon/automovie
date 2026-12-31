@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -142,6 +142,7 @@ export function layHumanSkull(
   head: { readonly length: number; readonly cephalicIndex: number; readonly circumference: number }, neck: IHumanNeck,
   sex: IAutoMovieHumanBodyMeasures["sex"], apex: IApex, ear: AutoMovieVector3Tuple, temple: AutoMovieVector3Tuple, arc: number | undefined,
   notes: IAutoMovieConstructionDiagnostic[],
+  precision: number = 1,
 ): {
   /** Height of the widest side of the vault in millimetres. */
   readonly widest: number;
@@ -170,6 +171,7 @@ export function layHumanSkull(
     },
     neck,
     apex,
+    precision,
   );
   const { from, to }: IHumanLimbForm.IRound = form.reach.round![0]!;
   const side: number = length * head.cephalicIndex / 200;
@@ -249,8 +251,8 @@ export function layHumanSkull(
       (temple[1] - up) / vault.high,
       (temple[2] - vault.ahead) / vault.deep,
     ];
-    const far: number = V.norm(own);
-    const [x, y, z]: AutoMovieVector3Tuple = V.scale(own, 1 / far);
+    const far: number = AutoMovieGeometrySolidVector.norm(own);
+    const [x, y, z]: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(own, 1 / far);
     // A temple at the side or behind the middle says nothing about the corner before it.
     return x * z <= 0
       ? SQUARE
@@ -291,7 +293,7 @@ export function layHumanSkull(
             (trial) => trial === -1 || trial === 1 ? trial - plane : read(trial),
             -1,
             1,
-            RAY_TOL,
+            RAY_TOL * precision,
           );
           if (root !== z) read(root);
         }
@@ -299,6 +301,7 @@ export function layHumanSkull(
         return [side * x * far * Math.sqrt(spread(height)), height, depth];
       },
       notes,
+      precision,
     );
   };
   const crown = arc === undefined ? CROWN.usual : coronal(arc);
@@ -328,7 +331,7 @@ export function layHumanSkull(
       const moved: number = Math.abs((next - share) * oy);
       share = next;
       before = Math.max(0, z);
-      if (aside === 0 || oy <= 0 || moved <= LEAVE_TOL) break;
+      if (aside === 0 || oy <= 0 || moved <= LEAVE_TOL * precision) break;
     }
     // The rear needs the closed point directly. On the face only the
     // blended coordinates escape, so the projection and the blend can
@@ -337,7 +340,7 @@ export function layHumanSkull(
     const y = up + oy * share;
     const z = vault.ahead + oz * share;
     if (!blend) return [x, y, z];
-    const take = U.smoothstepBetween(
+    const take = AutoMovieGeometryUnitStepOperations.smoothstepBetween(
       RISE.from,
       RISE.side + (RISE.brow - RISE.side) * before * before,
       high,
@@ -390,6 +393,7 @@ function fillCrown(
   { arc, ear, plane }: ITape,
   skin: (cos: number, sin: number, share: number) => AutoMovieVector3Tuple,
   notes: IAutoMovieConstructionDiagnostic[],
+  precision: number,
 ): number {
   if (Math.abs(plane) >= 1) {
     notes.push({
@@ -403,7 +407,7 @@ function fillCrown(
     let sum: number = 0;
     for (const [cos, sin] of DIRECTIONS) {
       const next: AutoMovieVector3Tuple = skin(cos, sin, share);
-      sum += V.norm(V.sub(next, last));
+      sum += AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(next, last));
       last = next;
     }
     return 2 * sum - arc;
@@ -413,13 +417,24 @@ function fillCrown(
   if (low === 0) return least;
   const high = long(most);
   if (high === 0) return most;
-  if ((low < 0) !== (high < 0))
-    return AutoMovieGeometryMath.bracketedRoot(
-      (share) => share === least ? low : share === most ? high : long(share),
-      least,
-      most,
-      CROWN.exact,
-    );
+  if ((low < 0) !== (high < 0)) {
+    let at: number = most;
+    let miss = high;
+    const chosen = AutoMovieGeometryMath.bracketedRoot((share) => {
+      if (share === least) return low;
+      if (share === most) return high;
+      at = share;
+      miss = long(share);
+      return miss;
+    }, least, most, CROWN.exact * precision);
+    if (chosen !== at) miss = chosen === least ? low : chosen === most ? high : long(chosen);
+    if (Math.abs(miss) > 1000 * HUMAN_SKIN_ACCURACY * precision)
+      notes.push({
+        node: "head", contract: "bitragionCoronalArc",
+        detail: `The fitted vault misses the requested skin arc of ${arc} mm by ${miss} mm.`,
+      });
+    return chosen;
+  }
   notes.push({
     node: "head", contract: "bitragionCoronalArc",
     detail: `The vault limits miss the requested skin arc of ${arc} mm by ${low} and ${high} mm. Kept the closer limit.`,
@@ -450,6 +465,7 @@ function runBack(
   oval: IOval,
   neck: IHumanNeck,
   apex: IApex,
+  precision: number,
 ): Pick<IHumanHeadBack, "hollow" | "line" | "nape"> & { readonly behindAt: (
   frame: IHumanRigFrame,
 ) => number
@@ -502,7 +518,7 @@ function runBack(
           (down) => down === 0 ? lowMiss : down === most ? highMiss : miss(down),
           0,
           most,
-          LEAVE_TOL,
+          LEAVE_TOL * precision,
         );
   const deeper: number = leave === most && most > 0
     ? Math.max(1, (wanted - last / 2 * (fall - most)) / reached(most))
@@ -545,11 +561,11 @@ function runBack(
       -AutoMovieGeometryMath.sin(direction * Math.PI / 180),
     );
     const point = neck.at(place, direction);
-    const moved = V.add(
+    const moved = AutoMovieGeometrySolidVector.add(
       point,
-      V.scale(
+      AutoMovieGeometrySolidVector.scale(
         shift,
-        behind * behind * U.smoothstepBetween(faded, hollow, place),
+        behind * behind * AutoMovieGeometryUnitStepOperations.smoothstepBetween(faded, hollow, place),
       ),
     );
     if (!median || behind === 0 || place <= faded || place >= hollow)
@@ -594,7 +610,7 @@ function runBack(
         last = trial;
         point = at(trial);
         return distance(point);
-      }, -1, 1, BACK_TOL);
+      }, -1, 1, BACK_TOL * precision);
       if (last !== share) point = share === 1 ? top : share === -1 ? bottom : at(share);
     }
     return front[1] * (point[1] - origin[1]) + front[2] * (point[2] - origin[2]);

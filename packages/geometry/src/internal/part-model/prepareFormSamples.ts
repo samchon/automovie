@@ -1,7 +1,6 @@
 import type { IAutoMovieRigForm } from "@automovie/interface";
 
-/** A prepared form owns at most this many sampled control values until released. */
-export const FORM_SAMPLE_LIMIT: number = 64;
+import { FORM_SAMPLE_LIMIT } from "./FORM_SAMPLE_LIMIT";
 
 /** Keep the last distinct clamped values used by this reader, including failed builds. */
 export function prepareFormSamples<T extends object>(

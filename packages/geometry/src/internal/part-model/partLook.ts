@@ -13,14 +13,14 @@ import { materialRecord } from "../physical-material/materialRecord";
 
 /**
  * How a part is drawn, or `null` where neither a look nor a matter is stated for it. What
- * it leaves out comes from its matter, and `unstated` lists what that leaves out too.
+ * it leaves out comes from its matter, and `unstated` lists what that leaves out too. An
+ * element may be given whole. Its shape does not enter.
  *
  * The id follows from what is stated, so parts of one look share one material and parts of
  * one matter in two colours, emissive radiance, or decal coats do not.
  */
 export function partLook(
   {
-    shape,
     material,
     substance,
     metallic,
@@ -32,8 +32,8 @@ export function partLook(
     decal,
   }: Pick<
     IAutoMovieModelElement,
-    "shape" | "material" | "color" | "opacity" | "roughness"
-  > & {
+    "material" | "color" | "opacity" | "roughness"
+  > & Partial<Pick<IAutoMovieModelElement, "shape">> & {
     readonly substance?: IAutoMovieModelSubstance;
     readonly metallic?: number;
     readonly baseColor?: IAutoMovieColor;
@@ -116,7 +116,7 @@ export function partLook(
       ]);
   const made: IAutoMovieMaterial[] = [];
   modelMaterial(
-    { id, shape, color: baseColor ? undefined : color, opacity, roughness, metallic },
+    { id, color: baseColor ? undefined : color, opacity, roughness, metallic },
     made,
     { materialIds: new Set(), imageIds: new Set(), stated: new Set() },
     issues,

@@ -49,13 +49,13 @@ export function auditMotionSamples(
       }
       if (!uniform) {
         jerkReason = "Motion samples must follow the declared frame clock.";
-      } else if (!(
-        jerk.minHz >= 0 &&
-        jerk.minHz <= jerk.maxHz &&
-        jerk.maxHz < sampleRate / 2 &&
-        jerk.maxWindowSeconds > 0 &&
-        jerk.maxWindowSeconds < Infinity
-      )) {
+      } else if (
+        jerk.minHz < 0 ||
+        jerk.minHz > jerk.maxHz ||
+        jerk.maxHz >= sampleRate / 2 ||
+        jerk.maxWindowSeconds <= 0 ||
+        jerk.maxWindowSeconds === Infinity
+      ) {
         jerkReason = "The requested jerk band must be below Nyquist with a finite positive window.";
       }
     }

@@ -4,7 +4,7 @@
 
 Trace each [Geometry operation](../mission/SKILL.md) to the caller's inputs and requested result. Identify the binary64 math, shape construction, model or space assembly, static query or headless record the caller needs.
 
-Show how the same operation serves different callers. For shapes and hierarchies, demonstrate it on unrelated inputs. Derive thresholds and exceptions from geometric properties. Reject rules tailored to one caller, model, body part or mesh.
+Show how the same operation handles different valid inputs. For shapes and hierarchies, demonstrate it on unrelated inputs. Derive thresholds and exceptions from geometric properties. Reject rules tailored to one caller, model, body part or mesh.
 
 Keep static measurements and support loads in Geometry. Leave motion compilation to Kinematics and continuous clearance, contact mechanics and simulation to Physics.
 
@@ -29,10 +29,10 @@ Trace assembled parts, surface footprints and other shared results from the owni
 
 Justify direct evaluation or preparation from the probe count and storage cost. For spatial, loft, winding and skin queries, count builds per required index or prepared query in each request. Require one build if new or invalidated and zero if retained and valid. Verify that the first and later probes reuse it without rebuilding.
 
-Trace invalidation to the inputs each result reads. After every edit and undo, verify zero rebuilds of unaffected retained results.
+Trace invalidation to the inputs each result reads. After each edit and undo, verify zero rebuilds of unaffected retained results and compare results and ordered findings with a fresh calculation.
 
 Require zero geometry builds when only appearance changes and zero rebuilds of mass-independent shapes when only mass changes.
 
-For coordinate changes alone, verify that writable mesh hierarchies refit in place and retain source triangle ordinals. After each edit and undo, compare results and ordered findings with a fresh calculation.
+For coordinate changes alone, verify that writable mesh hierarchies refit in place and retain source triangle ordinals.
 
 Keep Geometry stateless across requests. Reject global and hidden caches, including caches in `WeakMap` instances, on inputs or passed as arguments. Never let cache hits conceal repeated preparation or rebuilds.

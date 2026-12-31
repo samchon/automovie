@@ -6,7 +6,7 @@ import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixtur
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { shiftPartPort } from "../../../internal/test/archetypes/shiftPartPort";
-import { AutoMovieArchetypeSpacecraft as Spacecraft } from "./AutoMovieArchetypeSpacecraft";
+import { AutoMovieArchetypeSpacecraft } from "./AutoMovieArchetypeSpacecraft";
 
 const sine = (degrees: number): number => Math.sin((degrees * Math.PI) / 180);
 const cosine = (degrees: number): number => Math.cos((degrees * Math.PI) / 180);
@@ -25,7 +25,7 @@ const aboard = (
 
 test("swings a spacecraft's hatch out of its mouth", (): void =>
   // The middles of the ranges: 7.5 m long with a hatch 1.425 m wide.
-  aboard({ craft: Spacecraft.part() }, (fixture) => {
+  aboard({ craft: AutoMovieArchetypeSpacecraft.part() }, (fixture) => {
     const at = (port: string, boardingHatch: number): IPartFixture.Triple =>
       fixture.port("craft", port, { boardingHatch }).at;
     assertTriple(at("hatchEdge", 0), [0.7125, 0, -3.75], "shut");
@@ -41,7 +41,7 @@ test("swings a spacecraft's hatch out of its mouth", (): void =>
   }));
 
 test("tilts a spacecraft's stick and slides its thrust lever", (): void =>
-  aboard({ craft: Spacecraft.part() }, (fixture) => {
+  aboard({ craft: AutoMovieArchetypeSpacecraft.part() }, (fixture) => {
     const shift = (
       port: string,
       state: Readonly<Record<string, number>>,
@@ -81,10 +81,10 @@ test("tilts a spacecraft's stick and slides its thrust lever", (): void =>
 test("takes each end of a spacecraft's ranges without moving its other sizes", (): void =>
   aboard(
     {
-      narrow: Spacecraft.part({ hatchWidth: 1.25 }),
-      wide: Spacecraft.part({ hatchWidth: 1.6 }),
-      short: Spacecraft.part({ length: 6 }),
-      long: Spacecraft.part({ length: 9 }),
+      narrow: AutoMovieArchetypeSpacecraft.part({ hatchWidth: 1.25 }),
+      wide: AutoMovieArchetypeSpacecraft.part({ hatchWidth: 1.6 }),
+      short: AutoMovieArchetypeSpacecraft.part({ length: 6 }),
+      long: AutoMovieArchetypeSpacecraft.part({ length: 9 }),
     },
     (fixture) => {
       assertTriple(fixture.port("narrow", "hatchEdge").at, [0.625, 0, -3.75], "narrow");
@@ -100,9 +100,9 @@ test("takes each end of a spacecraft's ranges without moving its other sizes", (
 test("adds a spacecraft's walkway and engine bells only where they are asked for", (): void =>
   aboard(
     {
-      docked: Spacecraft.part(),
-      bare: Spacecraft.part({ walkway: false }),
-      driven: Spacecraft.part({ walkway: false, engines: true }),
+      docked: AutoMovieArchetypeSpacecraft.part(),
+      bare: AutoMovieArchetypeSpacecraft.part({ walkway: false }),
+      driven: AutoMovieArchetypeSpacecraft.part({ walkway: false, engines: true }),
     },
     (fixture) => {
       // The walkway reaches 3 m behind the hatch, the bells 0.5 m, the grip of the hatch 0.128 m.

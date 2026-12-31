@@ -118,7 +118,9 @@ export function prepareTraveller(
     const index: number = passed(time);
     const from: ITraveller.IStop | undefined = kept[index];
     const to: ITraveller.IStop | undefined = kept[index + 1];
-    return from && to ? paces[index] ??= preparePace(from, to) : undefined;
+    if (!from || !to) return undefined;
+    paces[index] ??= preparePace(from, to);
+    return paces[index];
   }
 
   function sweep(from: number, to: number, out: Float64Array): boolean {

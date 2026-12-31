@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeRange as Range } from "../../../models/architecture/interior/AutoMovieArchetypeRange";
+import { AutoMovieArchetypeRange } from "../../../models/architecture/interior/AutoMovieArchetypeRange";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
@@ -22,19 +22,19 @@ import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 import { turnedKnob } from "./turnedKnob";
 
-type Dimension = Exclude<Range.Dimension, "mass">;
+type Dimension = Exclude<AutoMovieArchetypeRange.Dimension, "mass">;
 
 /**
  * Declare a range with its back at `Z = 0`: a hob with its zones over a hollow oven whose door
  * drops open.
  */
-export function declareRangePart(params: Range.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareRangePart(params: AutoMovieArchetypeRange.IPartParams = {}): IAutoMoviePartAssembly {
   const { build: own, mass, drawings, ...stated } = params;
   const { plinth, fascia, door, wall, gap, swing, rack, handle, knob, ring, zones } = {
-    ...Range.BUILD,
+    ...AutoMovieArchetypeRange.BUILD,
     ...own,
   };
-  const { height, width, depth } = sized<Dimension>(middled<Range.Dimension>(Range.BANDS), stated);
+  const { height, width, depth } = sized<Dimension>(middled<AutoMovieArchetypeRange.Dimension>(AutoMovieArchetypeRange.BANDS), stated);
   const x: PartMeasure = times(0.5, width);
   const inner: PartMeasure = minus(x, wall);
   const body: PartMeasure = minus(depth, door);
@@ -131,7 +131,7 @@ export function declareRangePart(params: Range.IPartParams = {}): IAutoMoviePart
       },
       ...knobs,
     },
-    totalKg: mass ?? middling(Range.BANDS.mass!),
+    totalKg: mass ?? middling(AutoMovieArchetypeRange.BANDS.mass!),
     drawings,
   });
 }

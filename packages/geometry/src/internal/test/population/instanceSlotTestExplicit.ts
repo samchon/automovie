@@ -1,5 +1,5 @@
 import type { IAutoMoviePopulationMembers, IAutoMovieQuaternion } from "@automovie/interface";
-import { instanceSlotTestPlacement as placement } from "./instanceSlotTestPlacement";
+import { instanceSlotTestPlacement } from "./instanceSlotTestPlacement";
 
 /**
  * Preserve the original oak/elm explicit inputs and missing third slot.
@@ -7,7 +7,7 @@ import { instanceSlotTestPlacement as placement } from "./instanceSlotTestPlacem
 export function instanceSlotTestExplicit(
   quarterAboutX: IAutoMovieQuaternion,
 ): IAutoMoviePopulationMembers {
-  return placement({
+  return instanceSlotTestPlacement({
     count: 3,
     facingDeg: 0,
     anchor: { x: 10, y: 0, z: 0 },

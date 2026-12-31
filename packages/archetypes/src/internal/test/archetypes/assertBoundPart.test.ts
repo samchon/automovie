@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { MEASURE as M } from "../../authored-measures/MEASURE";
+import { MEASURE } from "../../authored-measures/MEASURE";
 import type { IStandingBodies } from "../../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../../part-templates/declareStandingBodies";
@@ -22,7 +22,7 @@ function dumbbell(
     color: "#444444",
     weight: { type: "measured", kg: 1 },
     shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 },
-    at: [M.times(side * spread, size), 0.05, 0],
+    at: [MEASURE.times(side * spread, size), 0.05, 0],
   });
   return declareStandingBodies({
     base: "weights",

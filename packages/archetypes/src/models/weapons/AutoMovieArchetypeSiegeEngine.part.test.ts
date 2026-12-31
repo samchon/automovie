@@ -10,16 +10,16 @@ import { readPartProducts } from "../../internal/test/part-changes/readPartProdu
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { portSites } from "../../internal/test/parts/portSites";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeSiegeEngine as Siege } from "./AutoMovieArchetypeSiegeEngine";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeSiegeEngine } from "./AutoMovieArchetypeSiegeEngine";
 
 test("sizes the floor and usable pouch from a width drawn in metres", () => {
   const sizes = { armLength: 4, axleHeight: 2.5, tipDiameter: 0.08, sling: "folded" } as const;
-  const engine = Siege.part({ ...sizes, pouchWidth: { dimension: "width" } });
+  const engine = AutoMovieArchetypeSiegeEngine.part({ ...sizes, pouchWidth: { dimension: "width" } });
   for (const [width, wall, floor, clear] of [[0.24, 0.04, 2.58, 0.16], [0.36, 0.06, 2.6, 0.24]] as const) {
-    const plain = Siege.part({ ...sizes, pouchWidth: width });
+    const plain = AutoMovieArchetypeSiegeEngine.part({ ...sizes, pouchWidth: width });
     const draw = { family: "cradle", units: { width: "m" }, fixed: { width } } as const;
-    readPart(A.use(portSites(engine), { draw }), (part) => part.stands("site:pouch", [0, floor, 4]));
+    readPart(AutoMovieArchetypePart.use(portSites(engine), { draw }), (part) => part.stands("site:pouch", [0, floor, 4]));
     readPartPieces(plain, (extent) => {
       assertNear(extent("pouch").x.size, width, "outer width");
       assertNear(extent("pouch-left").x.size, wall, "side thickness");
@@ -28,7 +28,7 @@ test("sizes the floor and usable pouch from a width drawn in metres", () => {
     });
     readObjects({ plain }, ({ compiler }) => {
       const stated = readPartProducts(compiler, plain);
-      const bound = readPartProducts(compiler, A.use(engine, { draw }));
+      const bound = readPartProducts(compiler, AutoMovieArchetypePart.use(engine, { draw }));
       assert.deepEqual(stated.errors, []);
       assert.deepEqual(bound.errors, []);
       assert.deepEqual(bound.solids, stated.solids);
@@ -46,23 +46,23 @@ test("sizes the floor and usable pouch from a width drawn in metres", () => {
 });
 
 test("keeps a folded sling on the arm when its unused length is supplied", () => {
-  const folded = Siege.part({ sling: "folded", slingLength: 2.5 });
+  const folded = AutoMovieArchetypeSiegeEngine.part({ sling: "folded", slingLength: 2.5 });
   readPart(folded, ({ omits }) => omits("sling"));
-  readObjects({ folded, plain: Siege.part() }, ({ site, weigh }) => {
+  readObjects({ folded, plain: AutoMovieArchetypeSiegeEngine.part() }, ({ site, weigh }) => {
     assert.deepEqual(site("folded", "pouch"), site("plain", "pouch"));
     assert.deepEqual(weigh("folded"), weigh("plain"));
   });
 });
 
 test("keeps the crew engine's measured mass when the unused box changes", () => {
-  const crew = Siege.part({ kind: "mangonel", pull: "crew" });
-  const unused = Siege.part({ kind: "mangonel", pull: "crew", counterweight: 600, boxSide: 1 });
+  const crew = AutoMovieArchetypeSiegeEngine.part({ kind: "mangonel", pull: "crew" });
+  const unused = AutoMovieArchetypeSiegeEngine.part({ kind: "mangonel", pull: "crew", counterweight: 600, boxSide: 1 });
   readObjects({ crew, unused }, ({ weigh }) => assert.deepEqual(weigh("unused"), weigh("crew")));
   readPart(unused, ({ omits }) => omits("counterweight"));
 });
 
 test("changes the arm and hanging box masses without changing the windlass ratio", () => {
-  const engine = (armMass: number, counterweight: number) => Siege.part({
+  const engine = (armMass: number, counterweight: number) => AutoMovieArchetypeSiegeEngine.part({
     pull: "box", sling: "hung", armMass, counterweight, totalKg: 4000,
     winchRatio: 9, winchHeight: 0.7, winchRadius: 0.3, frameWidth: 1.8, post: 0.18,
     crankGrip: 0.2, cocked: 20, armLength: 4, axleHeight: 2.5, hookLength: 0.3,
@@ -88,7 +88,7 @@ test("changes the arm and hanging box masses without changing the windlass ratio
 });
 
 test("fits the hung cradle, arm and windlass to a resized stage engine", () => {
-  const engine = Siege.part({
+  const engine = AutoMovieArchetypeSiegeEngine.part({
     pull: "box", sling: "hung", armLength: 4, shortArm: 1, armMass: 300, counterweight: 1200,
     post: 0.18, beam: 0.2, frameWidth: 1.8, axleHeight: 2.5, boxSide: 0.8,
     buttDiameter: 0.22, tipDiameter: 0.08, axleDiameter: 0.12, drumDiameter: 0.16,
@@ -122,12 +122,12 @@ test("fits the hung cradle, arm and windlass to a resized stage engine", () => {
   readPart(engine, ({ refuses }) => refuses({ pin: 0.25 }, { arm: -21, pin: 0.24 }));
 });
 
-test.each(Siege.KINDS)(
+test.each(AutoMovieArchetypeSiegeEngine.KINDS)(
   "stands a %s siege engine on y = 0 at its reference mass with working controls",
   (kind) => {
-    const part = Siege.part({ kind });
+    const part = AutoMovieArchetypeSiegeEngine.part({ kind });
     assertObjectPart(part, {
-      kg: Siege.REFERENCE[kind].mass!,
+      kg: AutoMovieArchetypeSiegeEngine.REFERENCE[kind].mass!,
       tolerance: 5e-3,
     });
     assert.deepEqual(Object.keys(part.sites!).sort(), ["frame", "pin", "pouch", "winch"]);
@@ -135,9 +135,9 @@ test.each(Siege.KINDS)(
 );
 
 test("supports a hung sling whose pouch turns independently of the throwing arm", () => {
-  const part = Siege.part({ kind: "trebuchet", slingLength: 3 });
+  const part = AutoMovieArchetypeSiegeEngine.part({ kind: "trebuchet", slingLength: 3 });
   assertObjectPart(part, {
-    kg: Siege.REFERENCE.trebuchet.mass!,
+    kg: AutoMovieArchetypeSiegeEngine.REFERENCE.trebuchet.mass!,
     tolerance: 5e-3,
   });
   return readObjects({ trebuchet: part }, ({ site }) => {

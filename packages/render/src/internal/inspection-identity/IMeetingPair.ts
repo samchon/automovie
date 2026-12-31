@@ -4,6 +4,7 @@ import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovie
 import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
 import type { ILayerState } from "./ILayerState";
 import type { MotionWayReader } from "./MotionWayReader";
+import type { StrayingReader } from "./StrayingReader";
 
 /** A pair of parts whose meeting is sought, with the reader of the instants between. */
 export interface IMeetingPair {
@@ -16,6 +17,8 @@ export interface IMeetingPair {
   pose: (state: ILayerState) => void;
   /** Joins what the pairs of the frame ask of one part between two instants. */
   way: MotionWayReader;
+  /** Tells how far one part strays between two instants. */
+  strays: StrayingReader;
   /** The time of the whole span in which the pair may meet, where it is known already. */
   meeting: AutoMoviePhysicsSurfaceGap.IMeeting | undefined;
   budget: AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits;

@@ -11,7 +11,7 @@ import type { ObstacleDimension } from "../../../internal/mounted-fixtures/Obsta
 import { fixtureDrawObstacle } from "../../../internal/mounted-fixtures/fixtureDrawObstacle";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import { createCrowdBarrierArchetype } from "../../../internal/street-fixtures/createCrowdBarrierArchetype";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a steel crowd barrier with feet and pickets. */
 export namespace AutoMovieArchetypeCrowdBarrier {
@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeCrowdBarrier {
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, Detail.IOptions {
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     readonly location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;

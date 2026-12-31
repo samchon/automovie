@@ -19,7 +19,9 @@ export function prepareHumanNoseWall(
   deep: number, broad: number, buried: number,
 ): (under: number) => number {
   const radius: number = AutoMovieGeometryMath.hypot(foot, own);
-  const steep: number = high / (radius - own);
+  // Rationalize the hyperbola at a broad crest. Its departure
+  // from the axis can be much smaller than either radius.
+  const steep: number = high * (radius + own) / (foot * foot);
   const wallRun: number = radius / (foot * steep);
   let join: number = 0;
   let run: number = wallRun;
@@ -42,8 +44,8 @@ export function prepareHumanNoseWall(
       const extra: number = tangent * (under - high);
       return foot + extra / (1 + extra / buried);
     }
-    const reach: number = own + under / steep;
-    const wall: number = Math.sqrt(reach * reach - own * own);
+    const offset: number = under / steep;
+    const wall: number = Math.sqrt(offset * (2 * own + offset));
     if (tip === 0) return wall;
     const inside: number = 1 - under / deep;
     const oval: number = under < join

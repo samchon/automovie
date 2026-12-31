@@ -4,8 +4,8 @@ import type {
   IAutoMovieGarmentLimit,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
-import type { AutoMovieArchetypeSock as Sock } from "../../models/garment/AutoMovieArchetypeSock";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeSock } from "../../models/garment/AutoMovieArchetypeSock";
 import { garmentDifference } from "../garment-pattern/garmentDifference";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { segmentsLimit } from "../garment-pattern/segmentsLimit";
@@ -17,15 +17,15 @@ import { sockTrims } from "./sockTrims";
  */
 export function declareSock(
   location: IAutoMovieCompilerLocation | undefined,
-  params: Sock.IParams,
+  params: AutoMovieArchetypeSock.IParams,
 ): IAutoMovieGarmentDeclaration {
   const halves = [half(params, "left"), half(params, "right")];
   const trims = sockTrims(params, halves);
-  const left: G.IBlock = G.panel(halves[0]!);
-  const right: G.IBlock = G.panel(halves[1]!);
+  const left: AutoMovieArchetypeGarment.IBlock = AutoMovieArchetypeGarment.panel(halves[0]!);
+  const right: AutoMovieArchetypeGarment.IBlock = AutoMovieArchetypeGarment.panel(halves[1]!);
   const footless: boolean = params.style === "footless";
   const rim = (side: string): string => params.band ? `${side}.band` : side;
-  return G.draft(location, {
+  return AutoMovieArchetypeGarment.draft(location, {
     id: "sock",
     name: "sock",
     density: params.density,
@@ -57,7 +57,7 @@ export function declareSock(
         },
       },
     ],
-    parts: [left, right, ...trims.pieces.map(G.panel)],
+    parts: [left, right, ...trims.pieces.map(AutoMovieArchetypeGarment.panel)],
     // The right half's chart is not mirrored, so it walks the profile forward.
     seams: [...profile(params, right, left), ...trims.seams],
     overlays: trims.overlays,
@@ -89,9 +89,9 @@ type Side = "left" | "right";
 
 /** All of the outline but the cuff, from its back round the foot to its front. */
 function profile(
-  { pouch, style }: Sock.IParams,
-  right: G.IBlock,
-  left: G.IBlock,
+  { pouch, style }: AutoMovieArchetypeSock.IParams,
+  right: AutoMovieArchetypeGarment.IBlock,
+  left: AutoMovieArchetypeGarment.IBlock,
 ): IAutoMovieGarmentDeclaration["seams"] {
   const back: string[] = [
     "back",
@@ -105,11 +105,11 @@ function profile(
     : style === "openToe"
       ? [back, front]
       : [[...back, "toe", ...front]];
-  const walk = (block: G.IBlock, keys: readonly string[]): G.IPort => ({
+  const walk = (block: AutoMovieArchetypeGarment.IBlock, keys: readonly string[]): AutoMovieArchetypeGarment.IPort => ({
     spans: keys.flatMap((key) => block.ports[key]!.spans),
     runs: keys.flatMap((key) => block.ports[key]!.runs),
   });
-  return groups.flatMap((keys, i) => G.join({
+  return groups.flatMap((keys, i) => AutoMovieArchetypeGarment.join({
     id: i === 0 ? "profile" : "front",
     a: walk(right, keys),
     b: walk(left, [...keys].reverse()),
@@ -117,7 +117,7 @@ function profile(
 }
 
 /** An unspecified round reaches halfway up the flat foot. */
-function footFigures(params: Sock.IParams): IAutoMovieGarmentDeclaration.IFigure[] {
+function footFigures(params: AutoMovieArchetypeSock.IParams): IAutoMovieGarmentDeclaration.IFigure[] {
   const { foot, heel, toe, length, ankleHeight, pouch = 0 } = params;
   return [
     { id: "footHeight", value: { type: "product", values: [foot, 0.5] } },
@@ -147,7 +147,7 @@ function footFigures(params: Sock.IParams): IAutoMovieGarmentDeclaration.IFigure
 
 /** One half on its side of the leg, the profile's toe forward. */
 function half(
-  params: Sock.IParams,
+  params: AutoMovieArchetypeSock.IParams,
   side: Side,
 ): IAutoMovieGarmentDeclaration.IPiece {
   const { length, ankleHeight, height, segments } = params;
@@ -216,7 +216,7 @@ function half(
   };
 }
 
-function limits(params: Sock.IParams): readonly IAutoMovieGarmentLimit[] {
+function limits(params: AutoMovieArchetypeSock.IParams): readonly IAutoMovieGarmentLimit[] {
   const { length, ankleHeight, height, pouch, segments, spacing } = params;
   if (params.style === "footless") return [
     ...garmentLimits("", params, ["ankle", "cuff", "height", "density"], { above: 0, reason: "a measure is positive" }),

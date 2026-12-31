@@ -15,7 +15,7 @@ import { SECTIONAL_DOOR_UNITS } from "../../../internal/building-openings/SECTIO
 import { createSectionalDoorArchetype } from "../../../internal/building-openings/createSectionalDoorArchetype";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a door of level panels that runs up under the ceiling, as a garage has. */
 export namespace AutoMovieArchetypeSectionalDoor {
@@ -69,7 +69,7 @@ export namespace AutoMovieArchetypeSectionalDoor {
   export type DrawDimension = Dimension | "panels";
 
   /** Source location, optional scene ID and every dimension. */
-  export interface IParams extends Record<Dimension, number>, Detail.IOptions {
+  export interface IParams extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

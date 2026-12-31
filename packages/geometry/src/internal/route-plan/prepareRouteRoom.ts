@@ -7,9 +7,9 @@ import type {
 import { hypotBinary64 } from "../binary64/binary64Operations";
 import { collisionIndex } from "../environment-runtime/collisionIndex";
 import {
-  addMotionKeyFractions as add,
-  roundMotionKeyFraction as round,
-  toMotionKeyFraction as exact,
+  addMotionKeyFractions,
+  roundMotionKeyFraction,
+  toMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import type { ISeparation } from "../shape-separation/ISeparation";
 import type { ISeparationWorkspace } from "../shape-separation/ISeparationWorkspace";
@@ -217,7 +217,7 @@ export function prepareRouteRoom(
       // one is known its upper bound safely prunes less severe pairs.
       each(stand, () => Math.min(clearance, nearestUpper), (solid, moving, fixed) => {
         const upper = moving || fixed
-          ? round(add(exact(out.distance), add(exact(moving), exact(fixed))), 1)
+          ? roundMotionKeyFraction(addMotionKeyFractions(toMotionKeyFraction(out.distance), addMotionKeyFractions(toMotionKeyFraction(moving), toMotionKeyFraction(fixed))), 1)
           : out.distance;
         if (upper >= clearance && out.distance >= nearestDistance) return;
         if (nearestUpper < clearance && upper >= nearestUpper) return;

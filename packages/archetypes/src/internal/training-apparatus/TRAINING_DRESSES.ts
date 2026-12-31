@@ -1,7 +1,7 @@
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { sum } from "../authored-measures/sum";
-import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { carvedForm } from "../detail-forms/carvedForm";
@@ -33,7 +33,7 @@ const FAN: IDetailForm.Dress = piecedForm(
   ...([0.42, -0.42] as const).map((up): IDetailForm.IPiece => ({
     dress: ringForm([[1, 0], [1, 1], [0, 1], [0, 0]], 0.9), size: [1, 0.06, 1], at: [0, up, 0],
   })),
-  { dress: A.sheetZ, size: [0.36, 0.84, 0.02], at: [0.3, 0, 0], round: [16] },
+  { dress: APPARATUS_DRESSES.sheetZ, size: [0.36, 0.84, 0.02], at: [0.3, 0, 0], round: [16] },
 );
 
 /** The layers of a rolled mat, shares of the way from its core to its side. */
@@ -58,11 +58,11 @@ const ROLLED: IDetailForm.Dress = ringForm([
 /** Which form draws each part of the training apparatus. */
 export const TRAINING_DRESSES = {
   exerciseBike: [
-    [/^base$/, A.sheetY], [/^(seatPost|stem)$/, easedRing], [/^(saddlePin|barPin|barSlide|downTube|axle|stay-)/, bar],
+    [/^base$/, APPARATUS_DRESSES.sheetY], [/^(seatPost|stem)$/, easedRing], [/^(saddlePin|barPin|barSlide|downTube|axle|stay-)/, bar],
     [/^crank-/, turnedForm([[0.8, 0], [1, 0, 0.3], [1, 0.12], [0.76, 0.2], [0.7, 0.8], [0.9, 0.88], [0.9, 1, -0.3], [0.7, 1]])],
-    [/^flywheel$/, A.flywheel], [/^saddle$/, SADDLE], [/^handlebar$/, A.twoGrips], [/^pedal-/, A.treadY],
+    [/^flywheel$/, APPARATUS_DRESSES.flywheel], [/^saddle$/, SADDLE], [/^handlebar$/, APPARATUS_DRESSES.twoGrips], [/^pedal-/, APPARATUS_DRESSES.treadY],
   ],
-  exerciseMat: [[/^mat$/, A.matY]],
+  exerciseMat: [[/^mat$/, APPARATUS_DRESSES.matY]],
   rolledMat: [[/^mat$/, ROLLED]],
   heavyBag: [
     [/^bag$/, turnedForm([
@@ -77,26 +77,26 @@ export const TRAINING_DRESSES = {
       [0.5, 1],
     ])],
   ],
-  jumpRope: [[/Handle$/, A.grip]],
-  jumpRopeHandle: [[/^barrel$/, A.grip]],
-  plyoBox: [[/^(lid|bottom)$/, A.sheetY]],
-  pullUpBar: [[/^bar$/, A.beadedBar], [/^upright-/, A.cappedPost], [/^plate-/, A.boltedY]],
+  jumpRope: [[/Handle$/, APPARATUS_DRESSES.grip]],
+  jumpRopeHandle: [[/^barrel$/, APPARATUS_DRESSES.grip]],
+  plyoBox: [[/^(lid|bottom)$/, APPARATUS_DRESSES.sheetY]],
+  pullUpBar: [[/^bar$/, APPARATUS_DRESSES.beadedBar], [/^upright-/, APPARATUS_DRESSES.cappedPost], [/^plate-/, APPARATUS_DRESSES.boltedY]],
   rowingMachine: [
-    [/^rail$/, A.tubeZ], [/^(front|rear)Foot$/, A.sheetZ], [/^seat$/, A.cushionY], [/^flywheel$/, A.matX],
+    [/^rail$/, APPARATUS_DRESSES.tubeZ], [/^(front|rear)Foot$/, APPARATUS_DRESSES.sheetZ], [/^seat$/, APPARATUS_DRESSES.cushionY], [/^flywheel$/, APPARATUS_DRESSES.matX],
     // An open housing: two moulded shells with round corners that meet in the middle.
     [/^flywheel$/, workedEdge("z", [
       [0, 0.02], [0.01, 0.008], [0.03, 0], [0.485, 0], [0.49, 0.008], [0.51, 0.008], [0.515, 0],
       [0.97, 0], [0.99, 0.008], [1, 0.02],
     ], 0.09)],
-    [/^fan$/, FAN], [/^(fanAxle|fanStay-.*)$/, bar], [/FootPlate$/, A.treadBack], [/^handle$/, A.twoGrips],
+    [/^fan$/, FAN], [/^(fanAxle|fanStay-.*)$/, bar], [/FootPlate$/, APPARATUS_DRESSES.treadBack], [/^handle$/, APPARATUS_DRESSES.twoGrips],
   ],
   sled: [
     [/^base$/, piecedForm(
-      ...([0.44, -0.44] as const).map((side): IDetailForm.IPiece => ({ dress: A.tubeZ, size: [0.12, 1, 1], at: [side, 0, 0] })),
-      { dress: A.sheetY, size: [0.8, 0.35, 0.94], at: [0, 0.3, 0] },
-      ...([0.42, -0.42] as const).map((end): IDetailForm.IPiece => ({ dress: A.tubeX, size: [0.8, 0.5, [0, 0.08]], at: [0, 0, end] })),
+      ...([0.44, -0.44] as const).map((side): IDetailForm.IPiece => ({ dress: APPARATUS_DRESSES.tubeZ, size: [0.12, 1, 1], at: [side, 0, 0] })),
+      { dress: APPARATUS_DRESSES.sheetY, size: [0.8, 0.35, 0.94], at: [0, 0.3, 0] },
+      ...([0.42, -0.42] as const).map((end): IDetailForm.IPiece => ({ dress: APPARATUS_DRESSES.tubeX, size: [0.8, 0.5, [0, 0.08]], at: [0, 0, end] })),
     )],
-    [/Pole$/, A.cappedPost],
+    [/Pole$/, APPARATUS_DRESSES.cappedPost],
   ],
   springboard: [
     // The carpet rolls over the sides of the deck, in metres whatever the width of the board.
@@ -104,9 +104,9 @@ export const TRAINING_DRESSES = {
       [0, 0.006], [[0, 0.0025], 0.003], [[0, 0.007], 0.001], [[0, 0.014], 0],
       [[1, -0.014], 0], [[1, -0.007], 0.001], [[1, -0.0025], 0.003], [1, 0.006],
     ] } }] }],
-    [/^base$/, A.sheetY],
+    [/^base$/, APPARATUS_DRESSES.sheetY],
   ],
-  trampoline: [[/^bed$/, A.matY], [/^rail-/, bar], [/^leg-/, ROUND_DRESSES.legFromFoot]],
+  trampoline: [[/^bed$/, APPARATUS_DRESSES.matY], [/^rail-/, bar], [/^leg-/, ROUND_DRESSES.legFromFoot]],
   woodenDummy: [
     [/^trunk$/, turnedForm([
       [0.7, 0], [0.92, 0, 0.06], [0.98, 0, 0.18], [1, 0, 0.36], [1, 0.66], [0.97, 0.665], [0.97, 0.675], [1, 0.68],
@@ -115,6 +115,6 @@ export const TRAINING_DRESSES = {
     [/^arm/, turnedForm([[1, 0], [1, 0.3], [0.94, 0.5], [0.8, 1, -0.3], [0.7, 1, -0.08], [0.5, 1]])],
     [/^legUpper$/, turnedForm([[0.96, 0], [1, 0.3], [1, 0.8], [0.94, 1, -0.4], [0.8, 1]])],
     // A planed board with broken edges.
-    [/^slat-/, edgedForm("x", "z", 0.15, [[0, 0.1], [0, 0, 0.1], [1, 0, -0.1], [1, 0.1]])], [/^post-/, A.tubeY],
+    [/^slat-/, edgedForm("x", "z", 0.15, [[0, 0.1], [0, 0, 0.1], [1, 0, -0.1], [1, 0.1]])], [/^post-/, APPARATUS_DRESSES.tubeY],
   ],
 } as const satisfies Readonly<Record<string, readonly IDetailForm.Row[]>>;

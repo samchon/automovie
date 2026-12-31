@@ -186,6 +186,9 @@ export interface IAutoMovieRenderFilmProduction {
      * After each placement the host writes the bodies of the shown play and hides
      * those of the play before. A body without a model, and what a model does not
      * show, is a finding of the picture.
+     *
+     * The host alone moves these models and their nodes. Whatever holds them stays
+     * at the origin of the world, without a turn or a scale, at every second.
      */
     readonly bodies?: (
       entryId: string,
@@ -225,7 +228,13 @@ export interface IAutoMovieRenderFilmProduction {
    */
   motionTrails?: IAutoMovieRenderMotionTrailSource;
 
-  /** Places every displayed object and the camera for an exact film second. */
+  /**
+   * Places every displayed object and the camera for an exact film second.
+   *
+   * The same second places everything alike for as long as the film is mounted, whatever was
+   * placed before. The motion check keeps what it read of earlier instants, so a film whose
+   * movement was edited has to be created anew.
+   */
   seek(seconds: number): void;
 
   /**
@@ -245,12 +254,13 @@ export namespace IAutoMovieRenderFilmProduction {
   /**
    * What draws one body of a staging: a binding of `AutoMovieRenderBody.bind`, or
    * its player for a skin that is prepared before the film plays. Without `object`
-   * its touches with other bodies are checked as if nobody had stated them.
+   * its touches with other bodies are checked as if nobody had stated them. Without
+   * `carrier` nothing is known of how its parts move between two frames.
    */
   export interface IStagedBody
     extends
       Pick<IAutoMovieRenderBodyPlayer, "write">,
-      Partial<Pick<IAutoMovieRenderBodyBinding, "object" | "bare" | "silent">> {}
+      Partial<Pick<IAutoMovieRenderBodyBinding, "object" | "bare" | "silent" | "carrier">> {}
 
   /** The camera requirements of one placed sample. */
   export interface IInspectionCamera {

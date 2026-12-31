@@ -1,4 +1,4 @@
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import type { IDeclareQuadrupedBodyProps } from "./IDeclareQuadrupedBodyProps";
@@ -15,7 +15,7 @@ export function declareQuadrupedFrame({
   withers,
   section,
 }: Pick<IDeclareQuadrupedBodyProps, "body" | "withers" | "section">): IQuadrupedFrame {
-  const ofHeight = (share: IQuadrupedFrame["trunk"]) => M.times(share, withers);
+  const ofHeight = (share: IQuadrupedFrame["trunk"]) => MEASURE.times(share, withers);
   const { lengths, track } = body;
   const span = ofHeight(lengths.trunk);
   return {

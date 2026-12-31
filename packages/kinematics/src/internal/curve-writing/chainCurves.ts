@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 /**
@@ -36,7 +36,7 @@ export function chainCurves(
       // Evaluate the preceding piece as written, after its own choice of sign.
       let dot = 0;
       for (let axis = 0; axis < width; ++axis) {
-        const end = Cubic.cubicValue(
+        const end = AutoMovieGeometryCubicPieceOperations.cubicValue(
           coefficients,
           at - 4 * (width - axis),
           duration,

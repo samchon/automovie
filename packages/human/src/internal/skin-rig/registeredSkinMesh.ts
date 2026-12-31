@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMeshTopologyOperations as Topology } from "@automovie/geometry";
+import { AutoMovieGeometryMeshTopologyOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieModelProducts,
@@ -34,7 +34,7 @@ export function registeredSkinMesh(
   if (aliases) {
     if (aliases.vertices.length !== count)
       throw new Error(`Missing physical rows for ${part}.`);
-    const sources: Topology.IPhysicalSources = Topology.preparePhysicalSources(
+    const sources: AutoMovieGeometryMeshTopologyOperations.IPhysicalSources = AutoMovieGeometryMeshTopologyOperations.preparePhysicalSources(
       aliases.sources,
     );
     const domains: Map<string, Map<number, number>> = new Map();
@@ -45,7 +45,7 @@ export function registeredSkinMesh(
         !Number.isSafeInteger(reference) || reference < 0 || reference >= sources.count
       )
         throw new Error(`Missing physical source for ${part} row ${raw}.`);
-      const { domain, id }: Topology.IPhysicalSources.IPoint = sources.at(reference);
+      const { domain, id }: AutoMovieGeometryMeshTopologyOperations.IPhysicalSources.IPoint = sources.at(reference);
       let first: Map<number, number> | undefined = domains.get(domain);
       if (!first) {
         first = new Map();

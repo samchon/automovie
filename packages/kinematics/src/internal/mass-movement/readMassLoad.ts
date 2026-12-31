@@ -1,5 +1,5 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IMassLoad } from "./IMassLoad";
 import type { IMassPart } from "./IMassPart";
@@ -27,14 +27,14 @@ import { needsMassRates } from "./needsMassRates";
  */
 export function readMassLoad(
   parts: readonly IMassPart[],
-  gravity: Vector,
+  gravity: IAutoMovieVector3,
   begin: IMassReading,
   finish: IMassReading,
   seconds: number,
   last: boolean,
   interior?: { readonly share: number; readonly rates: Float64Array },
   short = needsMassRates(seconds, begin.values, finish.values),
-): IMassLoad & { readonly centre: Vector; readonly mass: number } {
+): IMassLoad & { readonly centre: IAutoMovieVector3; readonly mass: number } {
   const count: number = parts.length;
   const values: Float64Array = last ? finish.values : begin.values;
   const beginValues: Float64Array = begin.values;
@@ -85,7 +85,7 @@ export function readMassLoad(
   const shakeX: number = doubt(m0, r0) + pull;
   const shakeY: number = doubt(m1, r1) + pull;
   const shakeZ: number = doubt(m2, r2) + pull;
-  const shaking: Vector = { x: shakeX, y: shakeY, z: shakeZ };
+  const shaking: IAutoMovieVector3 = { x: shakeX, y: shakeY, z: shakeZ };
   const maxShake: number = Math.max(shakeX, shakeY, shakeZ);
   const twisting: number = doubt(1, r3);
   let loose: number = 0;
@@ -232,7 +232,7 @@ export function readMassLoad(
  * A real one beside it makes it no more real. Its direction would be arbitrary, and a contact that only pushes or
  * that touches at one point would not give it.
  */
-function withoutRounding({ x, y, z }: Vector, most: Vector): Vector {
+function withoutRounding({ x, y, z }: IAutoMovieVector3, most: IAutoMovieVector3): IAutoMovieVector3 {
   return {
     x: Math.abs(x) <= most.x ? 0 : x,
     y: Math.abs(y) <= most.y ? 0 : y,

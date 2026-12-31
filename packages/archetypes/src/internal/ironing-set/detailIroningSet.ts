@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeIroningSet } from "../../models/props/household/AutoMovieArchetypeIroningSet";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -61,7 +61,7 @@ export function detailIroningSet(
   return [
     {
       part: "soleplate",
-      form: Sketch.sweep<Dimension>({
+      form: AutoMovieArchetypeSketch.sweep<Dimension>({
         correspondence: "parameter",
         spine: {
           points: [{ x: 0, y: 0, z: scaled(-0.5, sole) }, { x: 0, y: 0, z: scaled(0.5, sole) }],
@@ -91,7 +91,7 @@ export function detailIroningSet(
     },
     {
       part: "body",
-      form: Sketch.sweep<Dimension>({
+      form: AutoMovieArchetypeSketch.sweep<Dimension>({
         correspondence: "parameter",
         // The section's axes are Z and X.
         spine: {

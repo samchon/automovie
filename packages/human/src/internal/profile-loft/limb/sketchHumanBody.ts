@@ -7,22 +7,20 @@ import type {
   IAutoMovieHumanPair,
 } from "@automovie/interface";
 
+import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import type { IHumanSkinForms } from "../IHumanSkinForms";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { matchHumanSides } from "../matchHumanSides";
 import { nameHumanRightParts } from "../nameHumanRightParts";
 import { reflectHumanJoints } from "../reflectHumanJoints";
+import { HUMAN_FINGER_FORMS } from "./HUMAN_FINGER_FORMS";
+import { HUMAN_TOE_FORMS } from "./HUMAN_TOE_FORMS";
 import type { IHumanTrunk } from "./IHumanTrunk";
 import { carryHumanShoulder } from "./carryHumanShoulder";
 import { drawHumanArms } from "./drawHumanArms";
-import { humanReliefPlaces } from "./humanReliefPlaces";
-import { humanSectionPlaces } from "./humanSectionPlaces";
 import { joinHumanShoulders } from "./joinHumanShoulders";
 import { prepareHumanBodyDrawing } from "./prepareHumanBodyDrawing";
 import { selectHumanLimbs } from "./selectHumanLimbs";
-import { sketchHumanBackRelief } from "./sketchHumanBackRelief";
-import { sketchHumanKneeRelief } from "./sketchHumanKneeRelief";
-import { sketchHumanTrunkRelief } from "./sketchHumanTrunkRelief";
 
 /**
  * Draw the trunk, an arm with its hand and a leg with its foot of one person from
@@ -42,6 +40,7 @@ import { sketchHumanTrunkRelief } from "./sketchHumanTrunkRelief";
  * @param notes Takes what the body does not reach.
  * @param fingers The girths that were taken of single fingers.
  * @param legMeasures Inseam and knee height supplied per leg. The body supplies any unstated measure.
+ * @param accuracyMm Requested drawing error in millimetres. Anatomical lengths and tape tolerances are independent.
  * @returns All parts by name, with a right limb that differs as `<name>.right`. The root of the head lies on the trunk's skin.
  */
 export function sketchHumanBody(
@@ -54,9 +53,10 @@ export function sketchHumanBody(
   rightForms?: Omit<IHumanSkinForms, "head" | "ear">,
   readArms: drawHumanArms.Read = drawHumanArms,
   legMeasures?: IAutoMovieHumanExtremityDimensions["legs"],
+  accuracyMm: number = 1000 * HUMAN_SKIN_ACCURACY,
 ): Readonly<Record<string, IHumanSkinSketch>> {
   const draw: ReturnType<typeof prepareHumanBodyDrawing> = prepareHumanBodyDrawing(
-    body,
+    body, accuracyMm,
   );
   // Joints that match their reflection serve both sides.
   const reflected = reflectHumanJoints(joints);
@@ -79,10 +79,20 @@ export function sketchHumanBody(
     levels[0]!.midpatellaHeight !== levels[1]!.midpatellaHeight);
   const mirror = reflected ??
     (rightForms || independentFingers || independentLegs ? joints : null);
+  // Isolated drawings can request a single digit. A body edit retains
+  // the adjacent digits and their joint dependencies in anatomical order.
+  const complete = (drawing: typeof forms): typeof forms => drawing && (drawing.fingers || drawing.toes)
+    ? {
+      ...drawing,
+      ...(drawing.fingers && { fingers: { ...HUMAN_FINGER_FORMS, ...drawing.fingers } }),
+      ...(drawing.toes && { toes: { ...HUMAN_TOE_FORMS, ...drawing.toes } }),
+    } : drawing;
+  const left = complete(forms);
+  const right = rightForms ? complete(rightForms) : left;
   /** Each side with the notes on its limbs. */
   const sides = [joints, ...(mirror ? [mirror] : [])].map((own, index) => ({
     own,
-    drawing: index ? (rightForms ?? forms) : forms,
+    drawing: index ? right : left,
   }));
   // An independent hand changes neither hip. A different foot does not
   // change the arm. Keep both named drawings and their findings in order.
@@ -90,33 +100,23 @@ export function sketchHumanBody(
     joints,
     reflected,
     independentFingers,
-    forms,
-    rightForms,
+    left,
+    right,
   );
   const first = [sides[0]!];
   const lower = independentLegs || separate.leg ? sides : first;
   const legNotes: IAutoMovieConstructionDiagnostic[][] = lower.map(() => []);
-  const fitted = lower.map(({ own, drawing }, side) =>
+  const legs = lower.map(({ own, drawing }, side) =>
     draw.leg(trunk, own, legNotes[side]!, drawing, levels?.[side]),
   );
-  const knees = fitted.map(({ tube, legStations, lowerPatella }, side) => sketchHumanKneeRelief(
-    { profile: tube, legStations, lowerPatella }, body.kneeBreadth ?? body.kneeCircumference / Math.PI,
-    lower[side]!.drawing?.leg,
-  ));
-  const legs = fitted.map((leg, side) => ({
-    ...leg,
-    sections: humanSectionPlaces(leg.tube.reach, [
-      ...(leg.sections ?? leg.tapes), ...humanReliefPlaces(...Object.values(knees[side]!)),
-    ]),
-  }));
   const { hands, armNotes } = readArms(
-    drawHumanArms.input(body, sides, separate, fingers, trunk.form.shoulder),
+    drawHumanArms.input(body, sides, separate, fingers, trunk.form.shoulder, accuracyMm),
   );
   // The cached arm stays independent of the torso drawing.
   const shoulderNotes: IAutoMovieConstructionDiagnostic[][] = hands.map(() => []);
   const joined = joinHumanShoulders(trunk, hands.map(({ arm: { rows, half } }, side) => ({
     rows, half, joints: sides[side]!.own, notes: shoulderNotes[side]!,
-  })), body);
+  })), body, accuracyMm);
   const seated = hands.map(({ arm }, side) => carryHumanShoulder(arm, joined.arms[side]!));
   // A single drawing serves both sides, even when the part it carries has two.
   const onSide = <T>(parts: readonly T[], side: number): T => parts[parts.length === 1
@@ -129,16 +129,7 @@ export function sketchHumanBody(
   const feet = (separate.foot ? sides : first).map(({ own, drawing }, side) =>
     draw.foot(onSide(legs, side), own, drawing, ankleNotes[side]),
   );
-  const ribs: Record<string, IHumanSkinSketch> = {};
-  const torso: IHumanSkinSketch = draw.torso(joined.trunk, legs[0], legs[1], (profile) => {
-    // A palm change can rotate the sampled arm columns even when the
-    // upper bones agree. Follow the fitted shoulder wall's own split.
-    const separateWall = separate.arm || profile.separateAbove !== undefined;
-    Object.assign(ribs,
-      sketchHumanBackRelief({ profile }, body.biacromialBreadth, separateWall, trunk.form),
-      sketchHumanTrunkRelief({ profile }, body.biacromialBreadth, separateWall, trunk.form));
-    return humanReliefPlaces(...Object.values(ribs));
-  });
+  const torso: IHumanSkinSketch = draw.torso(joined.trunk, legs[0], legs[1], undefined, notes);
   const separateShoulders = separate.arm || joined.trunk.tube.separateAbove !== undefined;
   draw.shoulders(trunk, torso.rows, separateShoulders ? joined.arms : joined.arms.slice(0, 1), notes);
   const limbs = sides.map((_, side) => {
@@ -159,14 +150,12 @@ export function sketchHumanBody(
       ...told.map((note) => (side ? { ...note, node: `${note.node}.right` } : note)),
     );
     return {
-      arm: onSide(seated, side), leg, ...hand.relief, ...hand.digits, ...foot.parts,
-      ...onSide(knees, side),
+      arm: onSide(seated, side), leg, ...hand.digits, ...foot.parts,
     };
   });
   draw.back(torso, notes);
   return {
     trunk: torso,
-    ...ribs,
     head: draw.head(trunk.tube, head),
     ...limbs[0],
     ...(limbs[1] && nameHumanRightParts(limbs[1])),

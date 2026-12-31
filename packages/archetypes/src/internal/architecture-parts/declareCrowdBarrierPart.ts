@@ -4,8 +4,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeCrowdBarrier as CrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { AutoMovieArchetypeCrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -19,7 +19,7 @@ import { dressOf } from "../sport-parts/dressOf";
 import { STREET_COLORS } from "../street-fixtures/STREET_COLORS";
 import { gripSite } from "./gripSite";
 
-type Dimension = CrowdBarrier.Dimension;
+type Dimension = AutoMovieArchetypeCrowdBarrier.Dimension;
 type Measure = IStandingBodies.Measure;
 
 const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
@@ -35,7 +35,7 @@ const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
 
 /** Declare a steel crowd barrier with feet, posts, rails and evenly spaced pickets as a reusable part. */
 export function declareCrowdBarrierPart(
-  params: CrowdBarrier.IPartParams = {},
+  params: AutoMovieArchetypeCrowdBarrier.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { colors: chosen, ...stated } = params;
   const color: string = chosen?.frame ?? STREET_COLORS.crowdBarrier.frame;
@@ -66,22 +66,22 @@ export function declareCrowdBarrierPart(
         },
       ],
     },
-    sized<Dimension>(CrowdBarrier.REFERENCE, stated),
+    sized<Dimension>(AutoMovieArchetypeCrowdBarrier.REFERENCE, stated),
     ({ length, height, tube, spacing, foot, bottomRail, picket, mass }) => {
-      const radius: Measure = M.times(0.5, tube);
-      const picketRadius: Measure = M.times(0.5, picket);
-      const track: Measure = M.less(length, tube);
-      const span: Measure = M.less(length, M.times(2, tube));
-      const postHeight: Measure = M.less(height, M.times(1.5, tube));
-      const railY: Measure = M.less(height, radius);
-      const midZ: Measure = M.times(0.5, foot);
-      const picketHeight: Measure = M.less(railY, bottomRail);
+      const radius: Measure = MEASURE.times(0.5, tube);
+      const picketRadius: Measure = MEASURE.times(0.5, picket);
+      const track: Measure = MEASURE.less(length, tube);
+      const span: Measure = MEASURE.less(length, MEASURE.times(2, tube));
+      const postHeight: Measure = MEASURE.less(height, MEASURE.times(1.5, tube));
+      const railY: Measure = MEASURE.less(height, radius);
+      const midZ: Measure = MEASURE.times(0.5, foot);
+      const picketHeight: Measure = MEASURE.less(railY, bottomRail);
       const solids: Record<string, IStandingBodies.Solid> = {};
       for (const [side, sign] of [
         ["left", 1],
         ["right", -1],
       ] as const) {
-        const x: Measure = M.times(M.times(0.5, sign), track);
+        const x: Measure = MEASURE.times(MEASURE.times(0.5, sign), track);
         solids[`foot-${side}`] = {
           shape: roundRod(foot, radius),
           at: [x, radius, 0],
@@ -102,7 +102,7 @@ export function declareCrowdBarrierPart(
       }
       solids["rail-top"] = {
         shape: roundRod(track, radius),
-        at: [M.times(-0.5, track), railY, midZ],
+        at: [MEASURE.times(-0.5, track), railY, midZ],
         turn: facing("+x"),
         material: "steel",
         color,
@@ -111,7 +111,7 @@ export function declareCrowdBarrierPart(
       };
       solids["rail-bottom"] = {
         shape: roundRod(track, radius),
-        at: [M.times(-0.5, track), bottomRail, midZ],
+        at: [MEASURE.times(-0.5, track), bottomRail, midZ],
         turn: facing("+x"),
         material: "steel",
         color,

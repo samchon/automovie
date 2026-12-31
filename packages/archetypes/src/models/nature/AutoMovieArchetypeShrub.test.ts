@@ -7,10 +7,10 @@ import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartD
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
-import { AutoMovieArchetypeShrub as Shrub } from "./AutoMovieArchetypeShrub";
+import { AutoMovieArchetypeShrub } from "./AutoMovieArchetypeShrub";
 
 test("dresses the stems without changing height, crown sectors or stem hinges", () => {
-  const shrub = Shrub.part({ height: 1.524, width: 4.572, form: { stems: 3 } });
+  const shrub = AutoMovieArchetypeShrub.part({ height: 1.524, width: 4.572, form: { stems: 3 } });
   assertPartDualDetail({ shrub });
   assertPartDetail(shrub, {
     ports: ["stem0Heart", "stem1Heart", "stem2Heart"],
@@ -20,7 +20,7 @@ test("dresses the stems without changing height, crown sectors or stem hinges", 
 });
 
 test("covers the sectors of the tallest shrub of the band cleanly", () => {
-  const tall = Shrub.part({ height: 6.096 });
+  const tall = AutoMovieArchetypeShrub.part({ height: 6.096 });
   const fixture = openPartFixture({ tall });
   try {
     const extent = fixture.extent("tall");
@@ -33,7 +33,7 @@ test("covers the sectors of the tallest shrub of the band cleanly", () => {
 });
 
 test("a four-stem crown binds one sector to each hinge in bearing order", () => {
-  const shrub = Shrub.create({
+  const shrub = AutoMovieArchetypeShrub.create({
     source: "specimen", height: 1, width: 1.4, mass: 7, form: { stems: 4 }, detail: "high",
   });
   const { model, reader } = prepareArchetype(shrub, { tables: ["extent"], sites: [] });

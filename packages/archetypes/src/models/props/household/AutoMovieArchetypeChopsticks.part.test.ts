@@ -4,16 +4,16 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { assertRoundMass } from "../../../internal/test/parts/assertRoundMass";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeChopsticks as Chopsticks } from "./AutoMovieArchetypeChopsticks";
+import { AutoMovieArchetypeChopsticks } from "./AutoMovieArchetypeChopsticks";
 
 // A stick lies on a round side, which is drawn by a polygon.
 test("lays one chopstick or a pair on the origin with its mass", () => {
-  assertObjectPart(Chopsticks.part({ kind: "single" }), {
+  assertObjectPart(AutoMovieArchetypeChopsticks.part({ kind: "single" }), {
     kg: 0.01,
     size: [0.006, 0.006, 0.24],
     tolerance: 1e-4,
   });
-  assertObjectPart(Chopsticks.part(), {
+  assertObjectPart(AutoMovieArchetypeChopsticks.part(), {
     kg: 0.02,
     size: [0.012, undefined, undefined],
     tolerance: 1e-4,
@@ -21,7 +21,7 @@ test("lays one chopstick or a pair on the origin with its mass", () => {
 });
 
 test.each([12, 20])("closes chopsticks that stand %d degrees open at their tips", (spread) =>
-  readObjects({ pair: Chopsticks.part({ spread }) }, ({ site }) => {
+  readObjects({ pair: AutoMovieArchetypeChopsticks.part({ spread }) }, ({ site }) => {
     // The hand holds them 8 cm from the back, and the tips meet a radius before the end.
     const back: number = 0.237 - 0.08;
     const half: number = ((spread / 2) * Math.PI) / 180;
@@ -44,7 +44,7 @@ test.each([12, 20])("closes chopsticks that stand %d degrees open at their tips"
 
 test("weighs an author's own chopstick by its wood", () =>
   readObjects(
-    { own: Chopsticks.part({ kind: "single", length: 0.3, diameter: 0.01 }) },
+    { own: AutoMovieArchetypeChopsticks.part({ kind: "single", length: 0.3, diameter: 0.01 }) },
     ({ weigh }) => assertRoundMass(weigh("own").mass, 800 * Math.PI * 0.005 ** 2 * 0.3),
   ));
 
@@ -53,7 +53,7 @@ test.each([
   [0.11, 0.06],
   [0.11, 0.08],
 ] as const)("keeps the index ahead of a %d m hold over a %d m grip", (hold, gripLength) => {
-  const pair = Chopsticks.part({ length: 0.3, diameter: 0.008, spread: 24, hold, gripLength });
+  const pair = AutoMovieArchetypeChopsticks.part({ length: 0.3, diameter: 0.008, spread: 24, hold, gripLength });
   readObjects({ pair }, ({ site }) => {
     // Halfway through the pinch the upper stick is horizontal. The fixed pivot
     // is one lever back from the touching tips on the closed 12 degree slope.

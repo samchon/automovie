@@ -12,6 +12,7 @@ Report missing calculations to their owner. When implementation is in scope, fol
 | Query orchestration, sessions and reuse | `@automovie/compiler` |
 | Collision, continuous clearance and contact mechanics | `@automovie/physics` |
 | Interactive inspector controls, canvas mounting, transport and Web Audio | `@automovie/viewer` |
+| Media encoding, decoding and export loss measurement | `@automovie/exchange` |
 | Serving pages and managing files and processes | `@automovie/host` |
 
 ## Physical verdicts

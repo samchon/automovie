@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryMath as GeometryMath,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieRigidTransform,
@@ -19,19 +19,19 @@ export function powerTransform(
   { position, rotation }: IAutoMovieRigidTransform,
   count: number,
 ): IAutoMovieRigidTransform {
-  const size: number = V.length(rotation);
-  if (size === 0) return { position: V.scale(position, count), rotation };
-  const axis: IAutoMovieVector3 = V.scale(rotation, 1 / size);
-  const half: number = GeometryMath.atan2(size, rotation.w);
-  const turnBy = Q.prepareAxisAngle(axis);
-  const along: IAutoMovieVector3 = V.scale(axis, V.dot(position, axis));
-  const across: IAutoMovieVector3 = V.subtract(position, along);
+  const size: number = AutoMovieGeometryVector3.length(rotation);
+  if (size === 0) return { position: AutoMovieGeometryVector3.scale(position, count), rotation };
+  const axis: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(rotation, 1 / size);
+  const half: number = AutoMovieGeometryMath.atan2(size, rotation.w);
+  const turnBy = AutoMovieGeometryQuaternion.prepareAxisAngle(axis);
+  const along: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(axis, AutoMovieGeometryVector3.dot(position, axis));
+  const across: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(position, along);
   return {
-    rotation: turnBy(GeometryMath.degrees(2 * half * count)),
-    position: V.addScaled(
-      V.scale(along, count),
-      Q.rotateVector(turnBy(GeometryMath.degrees(half * (count - 1))), across),
-      GeometryMath.sin(half * count) / GeometryMath.sin(half),
+    rotation: turnBy(AutoMovieGeometryMath.degrees(2 * half * count)),
+    position: AutoMovieGeometryVector3.addScaled(
+      AutoMovieGeometryVector3.scale(along, count),
+      AutoMovieGeometryQuaternion.rotateVector(turnBy(AutoMovieGeometryMath.degrees(half * (count - 1))), across),
+      AutoMovieGeometryMath.sin(half * count) / AutoMovieGeometryMath.sin(half),
     ),
   };
 }

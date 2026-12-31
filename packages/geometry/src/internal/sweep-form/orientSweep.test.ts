@@ -8,10 +8,14 @@ import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSw
 /**
  * A transport rising along z whose carried plane turns about z by a quarter
  * turn per unit of u.
+ *
+ * @param framed Receives each place whose frame is read.
  */
-function turning(): IAutoMovieSweepTransport {
-  const transport: Pick<IAutoMovieSweepTransport, "frame"> = {
+function turning(framed: number[] = []): Pick<IAutoMovieSweepTransport, "point" | "frame"> {
+  return {
+    point: (u: number, out: Float64Array, at: number): void => out.set([0, 0, u], at),
     frame: (u: number, out: Float64Array, at: number): void => {
+      framed.push(u);
       const a: number = (u * Math.PI) / 2;
       out.set(
         [0, 0, u, Math.cos(a), Math.sin(a), 0, -Math.sin(a), Math.cos(a), 0, 0, 0, 1],
@@ -19,7 +23,6 @@ function turning(): IAutoMovieSweepTransport {
       );
     },
   };
-  return transport as IAutoMovieSweepTransport;
 }
 
 function read(orientation: IAutoMovieSweepOrientation, u: number): number[] {
@@ -71,8 +74,9 @@ describe("orientSweep", () => {
   });
 
   test("holds the fixed start plane and the end stations' rotations beyond them", () => {
+    const framed: number[] = [];
     const orientation: IAutoMovieSweepOrientation = orientSweep({
-      transport: turning(),
+      transport: turning(framed),
       knots: Float64Array.from([0.25, 0.75]),
       fixed: true,
     });
@@ -85,5 +89,7 @@ describe("orientSweep", () => {
     orientation.update();
     near(read(orientation, 0.1), [0, 0, 0.1, 0, 1, 0, -1, 0, 0, 0, 0, 1], "before");
     near(read(orientation, 0.9), [0, 0, 0.9, 1, 0, 0, 0, 0, 1, 0, -1, 0], "after");
+    // A path prepared for a fixed orientation has its frame at the start alone, read once per update.
+    assert.ok(framed.length <= 2 && framed.every((u) => u === 0), `${framed}`);
   });
 });

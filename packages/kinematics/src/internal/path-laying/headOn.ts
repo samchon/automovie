@@ -14,7 +14,9 @@ import type { IHeading } from "./IHeading";
 /**
  * Find where a frame on a way goes at one place of a piece.
  *
- * Where the way rests its direction is that in which it leaves, or in which it has come.
+ * Where the way rests its direction is that in which it leaves, or in which it has come. Beside a
+ * rest the speed is the distance `d` from it times `b + t d / 2`, with `b` and `t` the second and
+ * the third derivative there, so the direction has a rate there as well.
  *
  * @param seconds Parameter since the begin of the piece.
  */
@@ -26,7 +28,7 @@ export function headOn(
   backward: IFollower["backward"],
 ): IHeading {
   const V = AutoMovieGeometryVector3;
-  const { cubicAcceleration, cubicRate, cubicValue } = AutoMovieGeometryCubicPieceOperations;
+  const { cubicAcceleration, cubicRate } = AutoMovieGeometryCubicPieceOperations;
   const length: number = way.times[piece + 1]! - way.times[piece]!;
   const read = (one: (offset: number) => number): IAutoMovieVector3 => {
     const [x, y, z]: readonly number[] = [0, 1, 2].map((c) =>
@@ -46,27 +48,31 @@ export function headOn(
   const size: number = V.length(speed) +
     V.length(bend) * length +
     V.length(third) * length * length;
-  const rests: boolean = V.length(speed) <= RESTING * size;
-  const leaving: IAutoMovieVector3 = V.length(bend) * length > RESTING * size
-    ? V.scale(bend, side === "right" ? 1 : -1)
-    : third;
+  const rests: IHeading["rests"] = V.length(speed) > RESTING * size
+    ? 0
+    : V.length(bend) * length > RESTING * size
+      ? 1
+      : 2;
   const sign: number = backward(way.times[piece]! + length / 2) ? -1 : 1;
-  const ahead: IAutoMovieVector3 = V.scale(
-    V.normalize(rests ? leaving : speed),
-    sign,
-  );
-  const turned: IAutoMovieVector3 = V.scale(bend, sign);
+  const leaving: number = rests === 1 && side === "left" ? -sign : sign;
+  // The vector along which it goes, and the change of that vector.
+  const [goes, turns]: readonly [IAutoMovieVector3, IAutoMovieVector3] = rests === 0
+    ? [speed, bend]
+    : rests === 1
+      ? [bend, V.scale(third, 1 / 2)]
+      : [third, V.create()];
+  const ahead: IAutoMovieVector3 = V.scale(V.normalize(goes), leaving);
+  const turned: IAutoMovieVector3 = V.scale(turns, leaving);
+  const whole: number = V.length(goes);
   return {
-    place: read((offset) => cubicValue(way.coefficients, offset, seconds)),
-    speed,
-    bend,
     ahead,
-    change: rests
-      ? null
+    change: whole === 0
+      ? V.create()
       : V.scale(
           V.subtract(turned, V.scale(ahead, V.dot(ahead, turned))),
-          1 / V.length(speed),
+          1 / whole,
         ),
+    rests,
   };
 }
 

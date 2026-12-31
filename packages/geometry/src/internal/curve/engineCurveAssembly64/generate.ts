@@ -96,7 +96,7 @@ function orderRegions(
         passes[consumer]!,
         passes[owner]! + (consumer > owner ? 0 : 1),
       );
-      if (--waiting[consumer]! === 0) ready.push(consumer);
+      if ((--waiting[consumer]!) === 0) ready.push(consumer);
     }
   if (ready.length !== names.length)
     throw new Error("Cyclic or unresolved regional owner dependencies");

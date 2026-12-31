@@ -1,7 +1,7 @@
 import type { IAutoMovieModelAnchor, IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { larger } from "../authored-measures/larger";
 import type { IQuadrupedFragment } from "../quadruped-anatomy/IQuadrupedFragment";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
@@ -31,14 +31,14 @@ export function declareQuadrupedHook(
   const { radius } = hook;
   // From the lower bar's middle to an upright's axis: half the opening and the
   // bar's radius.
-  const half = M.plus(M.times(0.5, hook.opening), radius);
+  const half = MEASURE.plus(MEASURE.times(0.5, hook.opening), radius);
   const look = { radius, color };
   const base: string = `${name}-base`;
   const endOf = (end: -1 | 1): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string> => ({
     part: from,
     axes: "model",
     offset: at,
-    reach: { z: M.times(end, half) },
+    reach: { z: MEASURE.times(end, half) },
   });
   return {
     parts: declareBars([

@@ -1,21 +1,29 @@
 import type {
+  IAutoMovieCompilerModel,
   IAutoMovieCompilerModelProvider,
   IAutoMovieCompilerRegistry,
   IAutoMovieModelDeclaration,
   IAutoMovieModelPart,
   IAutoMovieModelProducts,
+  IAutoMovieModelPublication,
   IAutoMovieModelReader,
+  IAutoMoviePreparedModelReader,
   IAutoMoviePartAssembly,
   IAutoMoviePartPoseRequest,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { holdsChoice as holdsChoiceInternal } from "../internal/family/holdsChoice";
+import * as holdsChoiceModule from "../internal/family/holdsChoice";
+import { prepareCompiledPart } from "../internal/model-compiler/prepareCompiledPart";
+import { readPartCarrier } from "../internal/model-compiler/readPartCarrier";
+import { publishCompiledPart } from "../internal/model-compiler/publishCompiledPart";
 import { drawModel } from "../internal/model-draw/drawModel";
 import { modelCountSource } from "../internal/model-draw/modelCountSource";
 import { modelForms } from "../internal/model-form/modelForms";
-import { expandGarmentGroups as expandGarmentGroupsInternal } from "../internal/garment-cut/expandGarmentGroups";
+import { joinCourse } from "../internal/model-lines/joinCourse";
+import { layCourse } from "../internal/model-lines/layCourse";
+import * as expandGarmentGroupsModule from "../internal/garment-cut/expandGarmentGroups";
 import { assembleSceneModel } from "../internal/model-runtime/assembleSceneModel";
 import { holdsGroupCondition } from "../internal/model-runtime/holdsGroupCondition";
 import { installModel } from "../internal/model-runtime/installModel";
@@ -23,26 +31,29 @@ import { modelFills } from "../internal/model-runtime/modelFills";
 import { modelFreedoms } from "../internal/model-runtime/modelFreedoms";
 import { modelReshape } from "../internal/model-runtime/modelReshape";
 import { modelResult } from "../internal/model-runtime/modelResult";
-import { restExtent as restExtentInternal } from "../internal/model-runtime/restExtent";
+import * as restExtentModule from "../internal/model-runtime/restExtent";
 import { visitCountedGroups } from "../internal/model-runtime/visitCountedGroups";
 import { assemblePartModel } from "../internal/part-model/assemblePartModel";
-import { boundRigFormChange as boundRigFormChangeInternal } from "../internal/part-model/boundRigFormChange";
+import * as boundRigFormChangeModule from "../internal/part-model/boundRigFormChange";
 import { drawPartForm } from "../internal/part-model/drawPartForm";
-import { evaluateRigForm as evaluateRigFormInternal } from "../internal/part-model/evaluateRigForm";
-import { findUnreadNames as findUnreadNamesInternal } from "../internal/part-model/findUnreadNames";
-import { finishPartMass as finishMass } from "../internal/part-model/finishPartMass";
-import { measureFormRowMass as measureFormRowMassInternal } from "../internal/part-model/measureFormRowMass";
-import { evaluatePartExpression as evaluatePartExpressionInternal } from "../internal/part-model/evaluatePartExpression";
-import { createPartGroupReader as createPartGroupReaderInternal } from "../internal/part-model/createPartGroupReader";
-import { evaluatePartOpeningPassage as evaluatePartOpeningPassageInternal } from "../internal/part-model/evaluatePartOpeningPassage";
-import { prepareOpeningBlockers as prepareBlockers } from "../internal/part-model/prepareOpeningBlockers";
-import { preparePartOpeningPassage as preparePassage } from "../internal/part-model/preparePartOpeningPassage";
+import * as evaluateRigFormModule from "../internal/part-model/evaluateRigForm";
+import * as findUnreadNamesModule from "../internal/part-model/findUnreadNames";
+import * as finishPartMassModule from "../internal/part-model/finishPartMass";
+import * as measureFormRowMassModule from "../internal/part-model/measureFormRowMass";
+import * as evaluatePartExpressionModule from "../internal/part-model/evaluatePartExpression";
+import * as createPartGroupReaderModule from "../internal/part-model/createPartGroupReader";
+import * as evaluatePartOpeningPassageModule from "../internal/part-model/evaluatePartOpeningPassage";
+import * as prepareOpeningBlockersModule from "../internal/part-model/prepareOpeningBlockers";
+import * as preparePartOpeningPassageModule from "../internal/part-model/preparePartOpeningPassage";
 import { preparePartReader } from "../internal/part-model/preparePartReader";
-import { prepareRigFormEvaluator as prepareRigFormEvaluatorInternal } from "../internal/part-model/prepareRigFormEvaluator";
-import { realizePartAppearance as realizePartAppearanceInternal } from "../internal/part-model/realizePartAppearance";
-import { resolvePartSpace as resolvePartSpaceInternal } from "../internal/part-model/resolvePartSpace";
-import { scopePartAssembly as scopePartAssemblyInternal } from "../internal/part-model/scopePartAssembly";
-import { scopePartResult as scopePartResultInternal } from "../internal/part-model/scopePartResult";
+import * as prepareRigFormEvaluatorModule from "../internal/part-model/prepareRigFormEvaluator";
+import * as realizePartAppearanceModule from "../internal/part-model/realizePartAppearance";
+import * as resolvePartSpaceModule from "../internal/part-model/resolvePartSpace";
+import * as scopePartAssemblyModule from "../internal/part-model/scopePartAssembly";
+import * as scopePartResultModule from "../internal/part-model/scopePartResult";
+import type { IAutoMovieGeometryLineCourse } from "./IAutoMovieGeometryLineCourse";
+import type { IAutoMovieGeometryLineInput } from "./IAutoMovieGeometryLineInput";
+import type { IAutoMovieGeometryModelSweep } from "./IAutoMovieGeometryModelSweep";
 import type { IAutoMovieGeometryPartAppearanceOptions } from "./IAutoMovieGeometryPartAppearanceOptions";
 import type { IAutoMovieGeometryPartCompiled } from "./IAutoMovieGeometryPartCompiled";
 import type { IAutoMovieGeometryPartInput } from "./IAutoMovieGeometryPartInput";
@@ -52,6 +63,34 @@ import type { IAutoMovieGeometryUnreadNamesInput } from "./IAutoMovieGeometryUnr
 
 /** Model compilation and immutable pose readers for one compiler registry. */
 export namespace AutoMovieGeometryModel {
+  /** Read a mount from the carrier provider of this request, if the provider has one. */
+  export function carry(
+    service: IAutoMovieCompilerModel,
+    selection: Parameters<NonNullable<IAutoMovieCompilerModelProvider.IView["carry"]>>[0],
+    request: IAutoMovieCompilerModelProvider.ICarrying,
+  ): ReturnType<typeof readPartCarrier> {
+    return readPartCarrier(service, selection, request);
+  }
+
+  /** Keep an assembled part model with its occurrence data in this installed service. */
+  export function publishPart(
+    service: IAutoMovieCompilerModel,
+    compiled: IAutoMovieGeometryPartCompiled,
+    revision: number,
+  ): IAutoMovieModelPublication {
+    return publishCompiledPart(service, compiled, revision);
+  }
+
+  /** Prepare the requested pose and model operations on one assembled revision. */
+  export function preparePartModel(
+    service: IAutoMovieCompilerModel | undefined,
+    compiled: IAutoMovieGeometryPartCompiled,
+    request: IAutoMoviePreparedModelReader.IPartRequest,
+    revision: number,
+  ): ReturnType<typeof prepareCompiledPart> {
+    return prepareCompiledPart(service, compiled, request, revision);
+  }
+
   /** Find a named whole-count limit on a draw or its selected options. */
   export const countSource = modelCountSource;
 
@@ -67,16 +106,16 @@ export namespace AutoMovieGeometryModel {
   ): void {
     visitCountedGroups<IAutoMovieModelDeclaration.IGroupBody>(
       groups, "model.bind", tell, add, (group: IAutoMovieModelDeclaration.IGroup, path, condition) =>
-        holdsChoiceInternal(selectedChoices, group.when, ({ finding }) => tell(finding("model.bind", path))) &&
+        holdsChoiceModule.holdsChoice(selectedChoices, group.when, ({ finding }) => tell(finding("model.bind", path))) &&
         holdsGroupCondition(condition(group.enabled), "model.bind", path, tell),
     );
   }
 
   /** Name the panels, runs and ports of a garment before reading or cutting its chart. */
-  export const expandGarmentGroups = expandGarmentGroupsInternal;
+  export const expandGarmentGroups = expandGarmentGroupsModule.expandGarmentGroups;
 
   /** Share the generated declarations between parents and children in one tree walk. */
-  export const createPartGroupReader = createPartGroupReaderInternal;
+  export const createPartGroupReader = createPartGroupReaderModule.createPartGroupReader;
 
   /** Expand one assembly's declared member groups before resolving its children. */
   export function expandPartGroups(
@@ -90,19 +129,19 @@ export namespace AutoMovieGeometryModel {
   export const reshape = modelReshape;
 
   /** Add the physical products of an assembly whose input deferred mass. */
-  export const finishPartMass = finishMass;
+  export const finishPartMass = finishPartMassModule.finishPartMass;
 
   /** Evaluate a changing rig form at a single control value into physical solids and mass. */
-  export const evaluateRigForm = evaluateRigFormInternal;
+  export const evaluateRigForm = evaluateRigFormModule.evaluateRigForm;
 
   /** Bound surface travel of a changing rig form over a channel span and total variation. */
-  export const boundRigFormChange = boundRigFormChangeInternal;
+  export const boundRigFormChange = boundRigFormChangeModule.boundRigFormChange;
 
   /** Prepare a lazy, memoized solid evaluator for a link carrying changing rig forms. */
-  export const prepareRigFormEvaluator = prepareRigFormEvaluatorInternal;
+  export const prepareRigFormEvaluator = prepareRigFormEvaluatorModule.prepareRigFormEvaluator;
 
   /** Compute link-local mass properties for one row of a changing rig form without building a solid. */
-  export const measureFormRowMass = measureFormRowMassInternal;
+  export const measureFormRowMass = measureFormRowMassModule.measureFormRowMass;
 
   /**
    * Compile a reusable part-model tree into immutable physical, kinematic and
@@ -121,15 +160,15 @@ export namespace AutoMovieGeometryModel {
    */
   export function findUnreadNames(
     input: IAutoMovieGeometryUnreadNamesInput,
-  ): ReturnType<typeof findUnreadNamesInternal> {
-    return findUnreadNamesInternal(input);
+  ): ReturnType<typeof findUnreadNamesModule.findUnreadNames> {
+    return findUnreadNamesModule.findUnreadNames(input);
   }
 
   /** Give a path-independent assembly a new root and provenance while sharing its local geometry. */
-  export const scopePartAssembly = scopePartAssemblyInternal;
+  export const scopePartAssembly = scopePartAssemblyModule.scopePartAssembly;
 
   /** Place a settled result when its findings can be stated at the new root. */
-  export const scopePartResult = scopePartResultInternal;
+  export const scopePartResult = scopePartResultModule.scopePartResult;
 
   /**
    * Build the forms of one bound shape in its own frame, with their volume, centre and
@@ -151,9 +190,22 @@ export namespace AutoMovieGeometryModel {
   }
 
   /**
+   * Lay a line over its guides and round bodies, tight or hanging, without drawing it.
+   *
+   * What the line is longer than its tight way hangs down along `-Y` in the free stretches that
+   * `hangs` names, or in all of them by their length, and lengthens the contacts beside them. The
+   * lengths of all pieces make the given length, or the tight one where that is longer.
+   */
+  export function layLine(input: IAutoMovieGeometryLineInput): IAutoMovieGeometryLineCourse {
+    return joinCourse(layCourse(input.stops, input.length, input.within, input.hangs));
+  }
+
+  /**
    * Resolve the sizes of a draw with its options, laws, bands, limits and constraints.
    *
    * @param measured What a declaration that carries the draw has measured of itself.
+   * @param figureSource Part models use the axis to qualify each selected figure at insertion.
+   *   Flat draws retain the option name by default. Law citations keep their stated source.
    */
   export function resolveDraw(
     ...input: Parameters<typeof drawModel>
@@ -167,9 +219,9 @@ export namespace AutoMovieGeometryModel {
    * @param tell Hears of a test on an axis without a choice, and of tests that no choice meets together.
    */
   export function holdsChoice(
-    ...input: Parameters<typeof holdsChoiceInternal>
+    ...input: Parameters<typeof holdsChoiceModule.holdsChoice>
   ): boolean {
-    return holdsChoiceInternal(...input);
+    return holdsChoiceModule.holdsChoice(...input);
   }
 
   /**
@@ -189,7 +241,7 @@ export namespace AutoMovieGeometryModel {
     number | null
   > {
     return modelResult("model.bind", (): number =>
-      evaluatePartExpressionInternal(expression, values, units, expectedUnit));
+      evaluatePartExpressionModule.evaluatePartExpression(expression, values, units, expectedUnit));
   }
 
   /**
@@ -217,8 +269,8 @@ export namespace AutoMovieGeometryModel {
    */
   export function prepareOpeningBlockers(
     solids: readonly IAutoMoviePhysicalShape[],
-  ): ReturnType<typeof prepareBlockers> {
-    return prepareBlockers(solids);
+  ): ReturnType<typeof prepareOpeningBlockersModule.prepareOpeningBlockers> {
+    return prepareOpeningBlockersModule.prepareOpeningBlockers(solids);
   }
 
   /**
@@ -227,8 +279,8 @@ export namespace AutoMovieGeometryModel {
   export function preparePartOpeningPassage(
     opening: IAutoMovieGeometryPartSpaceCompiled.IOpening,
     extraBlockers?: readonly IAutoMoviePhysicalShape[],
-  ): ReturnType<typeof preparePassage> {
-    return preparePassage(opening, extraBlockers);
+  ): ReturnType<typeof preparePartOpeningPassageModule.preparePartOpeningPassage> {
+    return preparePartOpeningPassageModule.preparePartOpeningPassage(opening, extraBlockers);
   }
 
   /**
@@ -239,8 +291,8 @@ export namespace AutoMovieGeometryModel {
   export function realizePartAppearance(
     compiled: IAutoMovieGeometryPartCompiled,
     options?: IAutoMovieGeometryPartAppearanceOptions,
-  ): ReturnType<typeof realizePartAppearanceInternal> {
-    return realizePartAppearanceInternal(compiled, options);
+  ): ReturnType<typeof realizePartAppearanceModule.realizePartAppearance> {
+    return realizePartAppearanceModule.realizePartAppearance(compiled, options);
   }
 
   /**
@@ -263,8 +315,8 @@ export namespace AutoMovieGeometryModel {
    */
   export function resolvePartSpace(
     input: IAutoMovieGeometryPartSpaceInput,
-  ): ReturnType<typeof resolvePartSpaceInternal> {
-    return resolvePartSpaceInternal(input);
+  ): ReturnType<typeof resolvePartSpaceModule.resolvePartSpace> {
+    return resolvePartSpaceModule.resolvePartSpace(input);
   }
 
   /**
@@ -275,8 +327,8 @@ export namespace AutoMovieGeometryModel {
     opening: IAutoMovieGeometryPartSpaceCompiled.IOpening,
     state: Readonly<Record<string, number>>,
     extraBlockers?: readonly IAutoMoviePhysicalShape[],
-  ): ReturnType<typeof evaluatePartOpeningPassageInternal> {
-    return evaluatePartOpeningPassageInternal(opening, state, extraBlockers);
+  ): ReturnType<typeof evaluatePartOpeningPassageModule.evaluatePartOpeningPassage> {
+    return evaluatePartOpeningPassageModule.evaluatePartOpeningPassage(opening, state, extraBlockers);
   }
 
   /**
@@ -285,7 +337,7 @@ export namespace AutoMovieGeometryModel {
   export function restExtent(
     parts: readonly Pick<IAutoMovieModelPart, "geometry" | "transform">[],
   ): IAutoMovieModelProducts.IExtent {
-    return restExtentInternal(parts);
+    return restExtentModule.restExtent(parts);
   }
 
   /**
@@ -308,10 +360,13 @@ export namespace AutoMovieGeometryModel {
    *
    * @param providers Who calculates the products of declarations that this package does not
    *   know. Absent, only models and garments are read.
+   * @param sweep Physical solver for transitions. Without it, preparation reports the
+   *   sweep table as unavailable and retains the requested static tables.
    */
   export function install(
-    registry: IAutoMovieCompilerRegistry, providers: readonly IAutoMovieCompilerModelProvider[] = [],
+    registry: IAutoMovieCompilerRegistry, providers?: readonly IAutoMovieCompilerModelProvider[],
+    sweep?: IAutoMovieGeometryModelSweep.Read,
   ): ReturnType<typeof installModel> {
-    return installModel(registry, providers);
+    return installModel(registry, providers ?? [], sweep);
   }
 }

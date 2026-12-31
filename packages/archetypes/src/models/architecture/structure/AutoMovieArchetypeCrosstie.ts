@@ -12,7 +12,7 @@ import type { TIE_SIZES } from "../../../internal/mounted-fixtures/TIE_SIZES";
 import { createCrosstieArchetype } from "../../../internal/mounted-fixtures/createCrosstieArchetype";
 import { fixtureDrawObstacle } from "../../../internal/mounted-fixtures/fixtureDrawObstacle";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a timber crosstie of a railway. */
 export namespace AutoMovieArchetypeCrosstie {
@@ -84,7 +84,7 @@ export namespace AutoMovieArchetypeCrosstie {
    * with.
    */
   export interface IParams
-    extends Partial<Record<Fixed, number>>, Detail.IOptions {
+    extends Partial<Record<Fixed, number>>, AutoMovieArchetypeDetail.IOptions {
     readonly location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to `obstacle`. */
     id?: string;

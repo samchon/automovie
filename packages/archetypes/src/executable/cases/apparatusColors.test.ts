@@ -118,38 +118,38 @@ describe("colors of sport and gym apparatus", () => {
   const made: Readonly<Record<string, IAutoMoviePart>> = {
     balanceBeam: AutoMovieArchetypeBalanceBeam.part({
       massKg: GYM_INPUTS.balanceBeam.mass,
-      colors: all(AutoMovieArchetypeBalanceBeam.COLORS),,
+      colors: all(AutoMovieArchetypeBalanceBeam.COLORS),
     }),
     bowlingPin: AutoMovieArchetypeBowlingPin.part({
-      colors: all(AutoMovieArchetypeBowlingPin.COLORS),,
+      colors: all(AutoMovieArchetypeBowlingPin.COLORS),
     }),
     cableMachine: AutoMovieArchetypeCableMachine.part({
-      colors: all(AutoMovieArchetypeCableMachine.COLORS),,
+      colors: all(AutoMovieArchetypeCableMachine.COLORS),
     }),
     footballGoal: AutoMovieArchetypeFieldGoal.part({
       kind: "footballGoal",
       massKg: SPORT_INPUTS.footballGoal.mass,
-      colors: { frame: OWN, stay: OWN, net: OWN },,
+      colors: { frame: OWN, stay: OWN, net: OWN },
     }),
     golfClub: AutoMovieArchetypeGolfClub.part({
       kind: "driver",
-      colors: all(AutoMovieArchetypeGolfClub.COLORS),,
+      colors: all(AutoMovieArchetypeGolfClub.COLORS),
     }),
     kendoMen: AutoMovieArchetypeKendoMen.part({
-      colors: all(AutoMovieArchetypeKendoMen.COLORS),,
+      colors: all(AutoMovieArchetypeKendoMen.COLORS),
     }),
     snowboard: AutoMovieArchetypeSnowboard.part({
-      colors: all(AutoMovieArchetypeSnowboard.COLORS),,
+      colors: all(AutoMovieArchetypeSnowboard.COLORS),
     }),
     springboard: AutoMovieArchetypeSpringboard.part({
       massKg: GYM_INPUTS.springboard.mass,
-      colors: all(AutoMovieArchetypeSpringboard.COLORS),,
+      colors: all(AutoMovieArchetypeSpringboard.COLORS),
     }),
     throwingCircle: AutoMovieArchetypeThrowingCircle.part({
       event: "shot",
       massKg: SPORT_INPUTS.throwingCircle.mass,
       lineHeight: SPORT_INPUTS.throwingCircle.lineHeight,
-      colors: all(AutoMovieArchetypeThrowingCircle.COLORS),,
+      colors: all(AutoMovieArchetypeThrowingCircle.COLORS),
     }),
   };
   for (const [name, part] of Object.entries(made))

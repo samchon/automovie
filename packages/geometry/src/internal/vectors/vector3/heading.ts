@@ -14,6 +14,6 @@ import { atan2Binary64 } from "../../binary64/binary64Operations/atan2Binary64";
  * @reference [three.js](https://github.com/mrdoob/three.js): the azimuth of its
  * spherical coordinates
  */
-export function heading(a: IAutoMovieVector3): number {
+export function heading(a: Pick<IAutoMovieVector3, "x" | "z">): number {
   return (atan2Binary64(a.x + 0, a.z) * 180) / Math.PI;
 }

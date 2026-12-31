@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryIllinois,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -47,7 +47,7 @@ export function layHumanBust(
 ): IBust | undefined {
   const asked = body.sideNeckToBustPoint;
   if (asked === undefined) return undefined;
-  const { sex, bustPointWidth, sideNeckPointHeight } = body;
+  const { bustPointWidth, sideNeckPointHeight } = body;
   const { stations, breast } = form;
   const [waist, chest, notch]: (number | undefined)[] = [
     stations.find(({ section }) => section === "waist"), stations.find((
@@ -71,17 +71,13 @@ export function layHumanBust(
   };
   if (bustPointWidth === undefined || !breast || waist === undefined || chest === undefined || notch === undefined
     || low === undefined || reach.tip === undefined) return absent("The width or a required trunk station is missing.");
-  const from: number = sex === "female" ? breast.place : chest;
-  // Illinois reads both ends before accepting even the first one.
-  // Otherwise the accepted sample is the most recent interior probe.
-  let first: AutoMovieVector3Tuple | undefined;
+  const from: number = laid.tube.mound || body.sex === "female" ? breast.place : chest;
   let latest: AutoMovieVector3Tuple | undefined;
   let angle: number = -1;
   const turn: number | null = AutoMovieGeometryIllinois.root(
     (one) => {
       angle = one;
       latest = at(from, one);
-      if (one === 0) first = latest;
       return latest[0] - bustPointWidth / 2;
     },
     0,
@@ -91,8 +87,7 @@ export function layHumanBust(
   );
   if (turn === null)
     return absent(`The chest does not meet half the stated width of ${bustPointWidth} mm.`);
-  const sampled = turn === 0 ? first : Object.is(turn, angle) ? latest : undefined;
-  const apex: AutoMovieVector3Tuple = sampled ?? at(from, turn);
+  const apex: AutoMovieVector3Tuple = Object.is(turn, angle) ? latest! : at(from, turn);
   if (Math.abs(apex[0] - bustPointWidth / 2) > LEVEL)
     return absent(`The chest reached x=${apex[0]} mm for width ${bustPointWidth} mm.`);
   const side = findHumanNeckSide.locate(at, {
@@ -102,7 +97,7 @@ export function layHumanBust(
   });
   if (!side) return absent(`No side neck point at ${sideNeckPointHeight} mm.`);
   const neck = side.point;
-  const [across, down, ahead]: AutoMovieVector3Tuple = V.sub(apex, neck);
+  const [across, down, ahead]: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(apex, neck);
   // The whole base of the breast lies between the waist and the notch.
   const [lowest, highest]: [number, number] = [
     waist + breast.fold,
@@ -120,7 +115,7 @@ export function layHumanBust(
   const off = ([x, , z]: AutoMovieVector3Tuple): number =>
     ((x - neck[0]) * ahead - (z - neck[2]) * across) / planeSpan;
   const skin: AutoMovieVector3Tuple[] = [apex];
-  const contacts: [number, number][] | undefined = coupling ? [] : undefined;
+  const contacts: [number, number][] | undefined = coupling && (coupling.previous || !before.length) ? [] : undefined;
   let prevTurn: number = turn;
   let prevStep: number = 0;
   for (let i: number = 1; i <= SECTIONS; ++i) {
@@ -166,7 +161,7 @@ export function layHumanBust(
     }
     return tapeHumanPoints(points) - Math.sqrt(out * out + deep * deep);
   };
-  const drawn = length((i) => V.sub(skin[i]!, neck));
+  const drawn = length((i) => AutoMovieGeometrySolidVector.sub(skin[i]!, neck));
   if (Math.abs(drawn - asked) <= TAPE)
     return { place: from, drawn, turn, side, next: null };
   // What lies below the waist stays, and the notch lies on the person already.
@@ -190,21 +185,21 @@ export function layHumanBust(
     if (one.drawn > asked && (!long || one.place > long.place)) long = one;
     if (one.drawn < asked && (!short || one.place < short.place)) short = one;
   }
+  if (long && short && long.place < short.place) {
+    // Once bracketed, use the measured path. Keep a tenth of the interval
+    // at each end to prevent a stationary endpoint from stalling the fit.
+    const share: number = Math.max(0.1, Math.min(0.9, (long.drawn - asked) / (long.drawn - short.drawn)));
+    return move(Math.max(lowest, Math.min(highest, long.place + share * (short.place - long.place))));
+  }
   const rate = contacts && pathEndpointRates(skin, contacts, neck, at);
   if (coupling?.previous && rate) {
-    const margin = long && short && long.place < short.place ? 0.1 * (short.place - long.place) : 0;
-    const low = Math.max(lowest, long ? long.place + margin : lowest);
-    const high = Math.min(highest, short ? short.place - margin : highest);
+    const low = Math.max(lowest, long?.place ?? lowest);
+    const high = Math.min(highest, short?.place ?? highest);
     const fit = coupleHumanTrunkTapes(
       { block: coupling.block, place: from, path: drawn - asked },
       coupling.previous, rate, [low, high], coupling.radius,
     );
     if (fit && Math.abs(fit.level - from) >= STILL) return move(fit.level, fit.neck);
-  }
-  if (long && short && long.place < short.place) {
-    // An end that stays while the other one creeps would stop the search, so each step leaves a tenth of the way on both sides.
-    const share: number = Math.max(0.1, Math.min(0.9, (long.drawn - asked) / (long.drawn - short.drawn)));
-    return move(Math.max(lowest, Math.min(highest, long.place + share * (short.place - long.place))));
   }
   const earlier: Pick<IBust, "place" | "drawn"> | undefined = before.at(-1);
   if (earlier && (drawn - earlier.drawn) * (from - earlier.place) < 0)
@@ -230,9 +225,9 @@ export function layHumanBust(
   });
   const tape = (rise: number): number => rise === 0 ? drawn : length((i) => {
     const [x, y, z] = skin[i]!;
-    if (y >= top) return V.sub(skin[i]!, neck);
+    if (y >= top) return AutoMovieGeometrySolidVector.sub(skin[i]!, neck);
     const up = y + rise * (top - y) / (top - apex[1]);
-    return V.sub([x, up, z + backAt(up) - original[i]!], neck);
+    return AutoMovieGeometrySolidVector.sub([x, up, z + backAt(up) - original[i]!], neck);
   });
   const height: number = frame(from).origin[1];
   const riseTo = (place: number): number => frame(place).origin[1] - height;
@@ -245,7 +240,7 @@ export function layHumanBust(
     const horizontal = ahead * fore / planeSpan;
     const moving: [number, number, number, number][] = [[0, 0, 0, 0], [planeSpan, down, horizontal, 1]];
     for (let i = 1; i < skin.length; ++i) {
-      const [x, y, z] = V.sub(skin[i]!, neck);
+      const [x, y, z] = AutoMovieGeometrySolidVector.sub(skin[i]!, neck);
       const along = (x * across + z * ahead) / planeSpan;
       if (along * down >= planeSpan * y) continue;
       const dy = Math.max(0, (top - skin[i]![1]) / (top - apex[1]));
@@ -280,18 +275,18 @@ function pathEndpointRates(
   skin: readonly AutoMovieVector3Tuple[], contacts: readonly [number, number][],
   neck: AutoMovieVector3Tuple, at: IHumanLimbTube["at"],
 ): readonly [number, number] | undefined {
-  const [side, deep, fore] = V.sub(skin[0]!, neck);
+  const [side, deep, fore] = AutoMovieGeometrySolidVector.sub(skin[0]!, neck);
   const out = Math.sqrt(side * side + fore * fore);
   const lateral = -side / out, forward = -fore / out;
   const points: [number, number, number, number, number, number][] = [
     [0, 0, 0, 0, 0, 0], [out, deep, lateral, 0, forward, 0],
   ];
   for (let i = 1; i < skin.length; ++i) {
-    const [x, y, z] = V.sub(skin[i]!, neck);
+    const [x, y, z] = AutoMovieGeometrySolidVector.sub(skin[i]!, neck);
     const along = (x * side + z * fore) / out;
     if (along * deep >= out * y) continue;
     const [place, turn] = contacts[i - 1]!;
-    const [dx, dy, dz] = V.sub(at(place, turn + 0.01), at(place, turn - 0.01));
+    const [dx, dy, dz] = AutoMovieGeometrySolidVector.sub(at(place, turn + 0.01), at(place, turn - 0.01));
     const normal = dx * fore - dz * side;
     if (!(Math.abs(normal) > 1e-10 * out)) return undefined;
     const u = (fore - z) / normal, v = (x - side) / normal;

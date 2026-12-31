@@ -42,6 +42,9 @@ export function prepareCrossingLaw(
   const held: ReadonlySet<number> | null = gather(second);
   return {
     least: even ? allow(null, null) : constant,
+    most: even
+      ? allow(null, null)
+      : rows.reduce((most: number, { depth }): number => Math.max(most, depth), constant),
     even,
     allow,
     counts:

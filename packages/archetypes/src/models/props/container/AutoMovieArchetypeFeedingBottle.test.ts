@@ -6,7 +6,7 @@ import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPa
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeFeedingBottle } from "./AutoMovieArchetypeFeedingBottle";
 
 const fixture = {
@@ -89,7 +89,7 @@ for (const params of [
   test(`high detail rounds the ${params.diameter} m barrel below its hollow`, () => {
     const bottle = AutoMovieArchetypeFeedingBottle.part(params);
     assertPartDualDetail({ bottle });
-    const partFixture = openPartFixture({ high: A.use(bottle, { detail: "high" }) });
+    const partFixture = openPartFixture({ high: AutoMovieArchetypePart.use(bottle, { detail: "high" }) });
     try {
       const scene = requireArchetypeFixture(
         partFixture.compiler.model.product(

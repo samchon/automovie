@@ -8,12 +8,12 @@ import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeCarriage as Carriage } from "./land/AutoMovieArchetypeCarriage";
-import { AutoMovieArchetypeMotorcycle as Motorcycle } from "./land/AutoMovieArchetypeMotorcycle";
-import { AutoMovieArchetypeWagon as Wagon } from "./land/AutoMovieArchetypeWagon";
-import { AutoMovieArchetypeDinghy as Dinghy } from "./water/AutoMovieArchetypeDinghy";
-import { AutoMovieArchetypeDoubleScull as Scull } from "./water/AutoMovieArchetypeDoubleScull";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCarriage } from "./land/AutoMovieArchetypeCarriage";
+import { AutoMovieArchetypeMotorcycle } from "./land/AutoMovieArchetypeMotorcycle";
+import { AutoMovieArchetypeWagon } from "./land/AutoMovieArchetypeWagon";
+import { AutoMovieArchetypeDinghy } from "./water/AutoMovieArchetypeDinghy";
+import { AutoMovieArchetypeDoubleScull } from "./water/AutoMovieArchetypeDoubleScull";
 
 /** At the lift limit the pole's top reaches the underside at the distance to the front corner. */
 function checkLift(part: IAutoMoviePartAssembly, deck: string, front: string): void {
@@ -47,13 +47,13 @@ function checkLift(part: IAutoMoviePartAssembly, deck: string, front: string): v
 
 test("vehicle travel stops the carriage pole under the driver's footboard", () => {
   for (const footDrop of [0.4, 0.45])
-    checkLift(Carriage.part({ poleLength: 2.8, poleDiameter: 0.08, poleHitch: 0.1, footDrop }),
+    checkLift(AutoMovieArchetypeCarriage.part({ poleLength: 2.8, poleDiameter: 0.08, poleHitch: 0.1, footDrop }),
       "body-footboard", "body-footboard");
 });
 
 test("vehicle travel stops the wagon tongue under the bed", () => {
   for (const bedRise of [0.2, 0.25])
-    checkLift(Wagon.part({
+    checkLift(AutoMovieArchetypeWagon.part({
       frontWheelDiameter: 1.1, tongueHeight: 0.55, wheelbase: 1.9, poleHitch: 0.1,
       poleDiameter: 0.08, poleLength: 2.8, bedRise, width: 1, board: 0.03, track: 1.6,
     }), "body-bedFloor", "body-bedFront");
@@ -64,11 +64,11 @@ test("vehicle travel keeps motorcycle grips on the same arc under a replacement 
     kind: "motorcycle", bodyWidth: 0.36, pegLength: 0.14, steeringLock: 30,
     build: { footrest: { clear: 0.02, depth: 0.06 } },
   } as const;
-  const plain = Motorcycle.part(params);
-  const drawn = Motorcycle.part({ ...params, drawings: {
+  const plain = AutoMovieArchetypeMotorcycle.part(params);
+  const drawn = AutoMovieArchetypeMotorcycle.part({ ...params, drawings: {
     "body-seat": { type: "bevel", width: 0.32, height: 0.07, depth: 0.4, inset: 0.01 },
   } });
-  const fixture = openPartFixture({ plain, drawn: A.use(drawn, { detail: "high" }) });
+  const fixture = openPartFixture({ plain, drawn: AutoMovieArchetypePart.use(drawn, { detail: "high" }) });
   try {
     const seat = (name: string) => {
       const scene = requireArchetypeFixture(fixture.compiler.parts.appearance(name));
@@ -93,9 +93,9 @@ test("vehicle travel keeps motorcycle grips on the same arc under a replacement 
 
 test("vehicle travel follows the dinghy forestay as the rig and sheet reach change", () => {
   for (const [length, mainArea, run] of [[4, 5, 0.3], [4.2, 6, 0.6]] as const) {
-    const part = Dinghy.part({
+    const part = AutoMovieArchetypeDinghy.part({
       length, mainArea, boom: 2.5,
-      build: { sheet: { ...Dinghy.BUILD.sheet, handAhead: run - 0.05 } },
+      build: { sheet: { ...AutoMovieArchetypeDinghy.BUILD.sheet, handAhead: run - 0.05 } },
     });
     readPart(part, (boat) => {
       const mast = length / 4;
@@ -120,7 +120,7 @@ test("vehicle travel follows the dinghy forestay as the rig and sheet reach chan
 
 test("vehicle travel keeps four sculls on the stepped locks at two spans", () => {
   for (const [length, span, step] of [[10, 1.6, 0.01], [10.5, 1.64, 0.02]] as const)
-    readPart(Scull.part({
+    readPart(AutoMovieArchetypeDoubleScull.part({
       length, span, workStep: step, handleStep: 0.05, workHeight: 0.18, seatHeight: 0.15,
       lockAstern: 0.035, bowAhead: 0.83, strokeAstern: 0.96,
     }), (boat) => {

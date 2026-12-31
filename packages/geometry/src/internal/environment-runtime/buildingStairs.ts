@@ -10,7 +10,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { weldDistance } from "../mesh-topology/weldDistance";
@@ -19,6 +18,7 @@ import {
   prepareCompose,
   preparePoint,
 } from "../rigid-transforms/rigidTransform";
+import { heading } from "../vectors/vector3/heading";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentState } from "./IEnvironmentState";
@@ -86,7 +86,7 @@ export function buildingStairs(
     const targetIndex = storeys.findIndex(({ level }) => level.id === stair.to.level);
     const upper = storeys[targetIndex]?.level;
     if (!lower?.rooms.some((r) => r.id === stair.from.room) || !upper || storeys[index]!.y >= storeys[targetIndex]!.y ||
-      !upper.rooms.some((r) => r.id === stair.to.room) || !(width > 0))
+      !upper.rooms.some((r) => r.id === stair.to.room) || width <= 0)
       throw new RangeError("A stair needs named landings with a positive rise");
     let { headroom } = stair;
     if (headroom !== undefined && (headroom <= 0 || headroom > upper.height)) {
@@ -118,7 +118,8 @@ export function buildingStairs(
       const base = world(local);
       const low = climbed;
       before += leg.climb;
-      const high = climbed = i + 1 === way.length ? count : Math.round(count * before / length);
+      climbed = i + 1 === way.length ? count : Math.round(count * before / length);
+      const high = climbed;
       if (high > low && way.length > 1) {
         const going = leg.climb / (high - low);
         const short = (steps.minimumGoing ?? 0) - going;
@@ -225,7 +226,7 @@ export function buildingStairs(
         const run: number = hypotBinary64(dx, dz);
         return {
           from: { x: start.x, z: start.z },
-          angle: atan2Binary64(dx, dz) * 180 / Math.PI,
+          angle: heading({ x: dx, z: dz }),
           run,
           x: dx / run,
           z: dz / run,

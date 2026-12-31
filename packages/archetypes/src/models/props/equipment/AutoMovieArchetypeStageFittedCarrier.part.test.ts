@@ -5,10 +5,10 @@ import { readObjects } from "../../../internal/test/parts/readObjects";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { portSites } from "../../../internal/test/parts/portSites";
-import { AutoMovieArchetypeStageFittedCarrier as Carrier } from "./AutoMovieArchetypeStageFittedCarrier";
+import { AutoMovieArchetypeStageFittedCarrier } from "./AutoMovieArchetypeStageFittedCarrier";
 
 test("stands a fitted stage carrier on y = 0 at its reference mass in both details", () => {
-  const part = Carrier.part();
+  const part = AutoMovieArchetypeStageFittedCarrier.part();
   assert.deepEqual(Object.keys(part.sites!).sort(), ["belt", "mouth", "opening", "seated"]);
   const fixture = openPartFixture({
     low: { part: portSites(part), detail: "low" },
@@ -17,7 +17,7 @@ test("stands a fitted stage carrier on y = 0 at its reference mass in both detai
   try {
     for (const id of ["low", "high"]) {
       const { mass } = fixture.weigh(id);
-      assert.ok(Math.abs(mass - Carrier.REFERENCE.mass!) <= 1e-6, `${id}: ${mass} kg`);
+      assert.ok(Math.abs(mass - AutoMovieArchetypeStageFittedCarrier.REFERENCE.mass!) <= 1e-6, `${id}: ${mass} kg`);
       const { min, max } = fixture.extent(id);
       assert.ok(Math.abs(min.y) <= 1e-6, `${id} foot at ${min.y}`);
       assert.ok(max.y > 0.8 && max.y < 1.1, `${id} height ${max.y}`);
@@ -43,8 +43,8 @@ test("fits a short display and separately accepts a measured channel", () => {
     bladeThickness: 0.014, gap: 0.003, wall: 0.005,
   };
   readObjects({
-    fitted: Carrier.part(display),
-    measured: Carrier.part({ ...display, length: 0.83, opening: 0.05, openingDepth: 0.024 }),
+    fitted: AutoMovieArchetypeStageFittedCarrier.part(display),
+    measured: AutoMovieArchetypeStageFittedCarrier.part({ ...display, length: 0.83, opening: 0.05, openingDepth: 0.024 }),
   }, ({ site }) => {
     assertTriple(site("fitted", "mouth").at, [0, 0.805, 0], "blade length");
     assertTriple(site("fitted", "belt").at, [-0.015, 0.777, 0], "fitted channel");

@@ -1,0 +1,7 @@
+# src/templates/AutoMovieArchetypeBranchingPlant.ts#AutoMovieArchetypeBranchingPlant.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeBranchingPlant.part` delegates once to `src/internal/templates/branching-plant/declareBranchingPlant.ts#declareBranchingPlant`. The helper imports only `@automovie/interface`, public `AutoMovieArchetypePart`, `AutoMovieArchetypeBeam`, `AutoMovieArchetypeContact`, `AutoMovieArchetypeCluster` and the public `AutoMovieArchetypeCourse` template. It builds the tapered elastic trunk with `AutoMovieArchetypeBeam.part`, mounts an optional crown leaf built by `AutoMovieArchetypeCluster.loose` on the trunk top port, clones the supplied branch leaf only to append the authored root site carrying `AutoMovieArchetypeContact.bears`, and repeats the branch leaf with its authored phyllotaxis course through `AutoMovieArchetypeCourse.part`.
+
+No branch divergence, count, root strength, wind deflection, crown scatter or mass is evaluated locally; the authored numbers and symbolic expressions pass into the returned declarations. The geometry, physics and compiler owners evaluate bends, pattern copies, root-rupture load limits, wind branches, mass and findings. `src/templates/branchingPlant.test.ts` checks trunk, branch course, root site, crown pattern, positive mass and faulty dimension/course passthrough; the cases are written but not run in this revision.

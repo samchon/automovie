@@ -65,7 +65,8 @@ describe("sampleContourRing64", () => {
 
   test("marks a collapsed ring as unsupported", () => {
     const sampled = sampleContourRing64(ring([[0, 0, 0], [1, 0, 0], [2, 0, 0]]), 0.1);
-    assert.ok(sampled.unsupported !== undefined);
+    assert.equal(sampled.unsupported, "Generating closed curve has no noncollapsed two-dimensional sampled boundary");
+    assert.equal(sampled.period, 1);
   });
 
   test("keeps the first endpoint of a curve it cannot sample", () => {

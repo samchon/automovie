@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryQuaternion as Quaternion,
-  AutoMovieGeometryVector3 as Vector,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -8,12 +8,18 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
+import { upperHypot3 } from "../clearance/upperHypot3";
+import { upperProduct } from "../clearance/upperProduct";
+import { upperSum } from "../clearance/upperSum";
 import { FRAME } from "../influence/FRAME";
+import { boundMove } from "../influence/boundMove";
+import { carryBound } from "../influence/carryBound";
 import { listFrameSeconds } from "../influence/listFrameSeconds";
 import { readMoveFrame } from "../influence/readMoveFrame";
 import { standsWithin } from "../loose-simulation/standsWithin";
 import type { IFlightWay } from "./IFlightWay";
 import { PICTURE } from "./PICTURE";
+import { SPARE } from "./SPARE";
 import { boundSolidStep } from "./boundSolidStep";
 import { placeMove } from "./placeMove";
 
@@ -53,12 +59,12 @@ export function rideSolid(
     };
   };
   const first = read(start, true);
-  const back: IAutoMovieQuaternion = Quaternion.inverse(first.attitude);
-  const lever: IAutoMovieVector3 = Quaternion.rotateVector(
+  const back: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(first.attitude);
+  const lever: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
     back,
-    Vector.subtract({ x: state[0], y: state[1], z: state[2] }, first.place),
+    AutoMovieGeometryVector3.subtract({ x: state[0], y: state[1], z: state[2] }, first.place),
   );
-  const held: IAutoMovieQuaternion = Quaternion.multiply(back, {
+  const held: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(back, {
     x: state[3],
     y: state[4],
     z: state[5],
@@ -69,17 +75,22 @@ export function rideSolid(
   // cutWay separately limits any changing centre of mass to a picture.
   const fixed = standsWithin(solid.attitude, start, end);
   const marks = listFrameSeconds(fixed ? solid.place : solid, start, end);
-  const offset = Math.sqrt(lever.x * lever.x + lever.y * lever.y + lever.z * lever.z);
+  const offset = upperProduct(upperHypot3(lever.x, lever.y, lever.z), 1 + SPARE);
   return {
     start,
     end,
     knots: [...new Set(marks)].filter((second) => second > start && second < end).sort((a, b) => a - b),
     step: fixed ? Infinity : PICTURE,
-    carry: (from, to, reach) => boundSolidStep(solid, from, to, reach + offset),
+    carry: (from, to, reach) => boundSolidStep(solid, from, to, upperSum(reach, offset)),
+    // Its place rests in the axes of the solid.
+    pace: (from, to) =>
+      carryBound(boundMove(solid, from, to), {
+        reach: offset, speed: 0, turning: 0, acceleration: 0, twist: 0,
+      }),
     read: (second, out, side): void => {
       const { place, attitude } = read(second, false, side);
-      const far: IAutoMovieVector3 = Quaternion.rotateVector(attitude, lever);
-      const now: IAutoMovieQuaternion = Quaternion.multiply(attitude, held);
+      const far: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(attitude, lever);
+      const now: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(attitude, held);
       const [a, b, c]: [number, number, number] = [
         frame[15],
         frame[16],

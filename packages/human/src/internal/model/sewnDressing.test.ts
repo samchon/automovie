@@ -79,9 +79,8 @@ function post(radius: number): IAutoMovieGarmentSupport["wearer"] {
   return body(12, [0.7, 1.2].map((y) => [0, y, radius, radius, radius]));
 }
 
-test("sew a held tube around a post and preserve its rest placement on display", () => {
-  const stand = post(0.06);
-  const dressing: IAutoMovieDressing = {
+function tubeOnPost(stand: ReturnType<typeof post>): IAutoMovieDressing {
+  return {
     type: "dressing", id: "stand",
     wearer: { type: "surface", positions: stand.positions, indices: stand.indices, joints: {} },
     layers: [{
@@ -89,6 +88,42 @@ test("sew a held tube around a post and preserve its rest placement on display",
       at: { x: 0, y: 1.25, z: 0 }, fabric, clearance: 0.002, stretch: 0.05,
     }],
   };
+}
+
+test("one fitting places the sewn tube once and draws the rows that follow the post", () => {
+  const stand = post(0.06);
+  const executions: string[] = [];
+  const compiler = new AutoMovieCompiler({
+    observe(event) {
+      if (event.type === "execute") executions.push(event.name);
+    },
+  });
+  try {
+    const result = compiler.model.product(tubeOnPost(stand), { type: "fittedLayers" });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    assert.equal(executions.filter((name) => name === "human.layers").length, 1);
+    const { layers, scene, fit } = result.value;
+    assert.deepEqual(layers.map(({ id }) => id), ["tube"]);
+    assert.deepEqual(fit.layers.map(({ name }) => name), ["tube"]);
+    const geometry = scene.parts.find(({ id }) => id === "layer.tube")?.geometry;
+    assert.ok(geometry?.type === "mesh");
+    const positions = layers[0]!.surface.mesh.positions;
+    assert.deepEqual(Array.from(geometry.mesh.positions), Array.from(positions));
+    const draw = new Float32Array(positions.length);
+    const move = (points: ArrayLike<number>) => Float64Array.from(points, (v, i) => i % 3 === 1 ? v + 1 : v);
+    const report = fit.update(move(stand.positions), [draw]);
+    assert.ok(report.success, JSON.stringify(report));
+    assert.deepEqual(draw, Float32Array.from(move(positions)));
+    assert.ok(fit.update(stand.positions, [draw]).success);
+    assert.deepEqual(draw, Float32Array.from(positions));
+  } finally {
+    compiler.close();
+  }
+});
+
+test("sew a held tube around a post and preserve its rest placement on display", () => {
+  const stand = post(0.06);
+  const dressing = tubeOnPost(stand);
   const compiler = new AutoMovieCompiler();
   try {
     const fit = compiler.model.product(dressing, { type: "fit" });
@@ -164,6 +199,10 @@ test("one faulty garment of three leaves the two others on the person in their o
       [["bib", { r: 1, g: 0, b: 0, a: 1, hex: "#ff0000" }], ["apron", { r: 0, g: 1, b: 0, a: 1, hex: "#00ff00" }]]);
     const scene = compiler.model.product(dressing, { type: "scene" });
     assert.deepEqual(scene.value?.parts.map(({ id }) => id), ["body.0", "layer.bib", "layer.apron"]);
+    const fitted = compiler.model.product(dressing, { type: "fittedLayers" });
+    assert.ok(!fitted.success);
+    assert.equal(fitted.value, null);
+    assert.deepEqual(fitted.errors.map(({ path }) => path), ["$.layers[1].clearance"]);
   } finally {
     compiler.close();
   }

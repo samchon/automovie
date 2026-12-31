@@ -14,7 +14,11 @@ import { prepareSurfaceGap } from "../surface-gap/prepareSurfaceGap";
 import { readSurfaceGap } from "../surface-gap/readSurfaceGap";
 import { boxCorners } from "../vectors/vector3";
 
-/** How much nearer to the parts than `gap` the flat bars come with their edges, metres. */
+/**
+ * How much nearer to the parts than `gap` the flat bars come with their edges, metres.
+ *
+ * Inside a hollow part it is a way that was tried and frees the bar. A shorter one may exist.
+ */
 export function strapDepth(
   bars: readonly IModelForm[], width: number, thickness: number, bodies: readonly ISurfaceGapBody[], gap: number,
 ): number {

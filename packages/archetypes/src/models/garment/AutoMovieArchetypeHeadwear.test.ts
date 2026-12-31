@@ -5,17 +5,17 @@ import { nclose } from "@automovie/config";
 
 import { assertGarmentGirth } from "../../internal/test/archetypes/assertGarmentGirth";
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
-import { AutoMovieArchetypeHeadwear as Head } from "./AutoMovieArchetypeHeadwear";
-import { AutoMovieArchetypeGarmentFabric as F } from "./AutoMovieArchetypeGarmentFabric";
+import { AutoMovieArchetypeHeadwear } from "./AutoMovieArchetypeHeadwear";
+import { AutoMovieArchetypeGarmentFabric } from "./AutoMovieArchetypeGarmentFabric";
 
-const params: Head.IParams = {
+const params: AutoMovieArchetypeHeadwear.IParams = {
   girth: 0.56, band: 0.03, crown: 0.15, gores: 6, allowance: 0.002, density: 0.2,
-  bandFabric: F.declare({ preset: "ribKnit" }),
+  bandFabric: AutoMovieArchetypeGarmentFabric.declare({ preset: "ribKnit" }),
 };
 
 it("joins every gore to the band with one entry and optional brim and ear flaps", () => {
   for (const style of [{}, { brim: 0.06, ears: 0.08 }]) {
-    const cut = cutGarment(Head.draft(undefined, { ...params, ...style }));
+    const cut = cutGarment(AutoMovieArchetypeHeadwear.draft(undefined, { ...params, ...style }));
     assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
     assert.equal(cut.value.topology!.rims.length, 1);
     if (!style.brim) assertGarmentGirth(cut.value, "mouth", params.girth);
@@ -27,7 +27,7 @@ it("joins every gore to the band with one entry and optional brim and ear flaps"
 
 it("changes crown sector count and adds only the requested band extensions", () => {
   for (const style of [{ brim: 0.05 }, { ears: 0.07 }]) {
-    const cut = cutGarment(Head.draft(undefined, {
+    const cut = cutGarment(AutoMovieArchetypeHeadwear.draft(undefined, {
       ...params, ...style, gores: 4, girth: 0.6, band: 0.04, crown: 0.16,
     }));
     assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
@@ -67,13 +67,13 @@ it("changes crown sector count and adds only the requested band extensions", () 
 });
 
 it("reports a band with no height", () => {
-  const cut = cutGarment(Head.draft(undefined, { ...params, band: 0 }));
+  const cut = cutGarment(AutoMovieArchetypeHeadwear.draft(undefined, { ...params, band: 0 }));
   assert.ok(!cut.success && cut.errors.some((e) => e.path.includes("band")));
 });
 
 it("rejects fractional crown sectors", () => {
   for (const gores of [4.5, 3, 2 ** 32]) {
-    const draft = Head.draft(undefined, { ...params, gores, ...(gores === 4.5 ? {} : { brim: 0.06, ears: 0.08 }) });
+    const draft = AutoMovieArchetypeHeadwear.draft(undefined, { ...params, gores, ...(gores === 4.5 ? {} : { brim: 0.06, ears: 0.08 }) });
     assert.deepEqual(draft.pieces, []);
     assert.deepEqual(draft.seams, []);
     const expanded = AutoMovieCompiler.expandGarmentGroups(draft);

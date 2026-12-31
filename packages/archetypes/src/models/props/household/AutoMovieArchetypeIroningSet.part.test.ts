@@ -5,10 +5,10 @@ import { readPart } from "../../../internal/test/archetypes/readPart";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeIroningSet as IroningSet } from "./AutoMovieArchetypeIroningSet";
+import { AutoMovieArchetypeIroningSet } from "./AutoMovieArchetypeIroningSet";
 
 test("stands an iron on its sole under its button", () =>
-  assertObjectPart(IroningSet.part(), {
+  assertObjectPart(AutoMovieArchetypeIroningSet.part(), {
     kg: 1.4,
     // Sole, body and handle, half the bar over its axis and two travels of the button.
     size: [0.12, 0.012 + 0.055 + 0.06 + 0.015 + 0.008, 0.26],
@@ -16,7 +16,7 @@ test("stands an iron on its sole under its button", () =>
   }));
 
 test("presses the button of an iron and turns its dial", () =>
-  readObjects({ iron: IroningSet.part() }, ({ site, port }) => {
+  readObjects({ iron: AutoMovieArchetypeIroningSet.part() }, ({ site, port }) => {
     assertTriple(site("iron", "steamButtonPush").at, [0, 0.15, 0.013], "button");
     assertTriple(
       site("iron", "steamButtonPush", { steamButton: 0.004 }).at,
@@ -33,13 +33,13 @@ test("presses the button of an iron and turns its dial", () =>
   }));
 
 test("stands an ironing board on its crossed frames", () =>
-  assertObjectPart(IroningSet.part({ kind: "ironingBoard" }), {
+  assertObjectPart(AutoMovieArchetypeIroningSet.part({ kind: "ironingBoard" }), {
     kg: 6,
     size: [0.38, 0.9, 1.2 + 0.22],
   }));
 
 test("folds the frames of an ironing board under its falling top", () =>
-  readObjects({ board: IroningSet.part({ kind: "ironingBoard" }) }, ({ site, port }) => {
+  readObjects({ board: AutoMovieArchetypeIroningSet.part({ kind: "ironingBoard" }) }, ({ site, port }) => {
     const [radius, rear, front]: readonly [number, number, number] = [0.0125, -0.528, 0.192];
     const [up, ahead]: readonly [number, number] = [0.87 - 2 * radius, front - rear];
     const leg: number = Math.hypot(up, ahead);
@@ -63,7 +63,7 @@ test("folds the frames of an ironing board under its falling top", () =>
 test.each([[0.025, 0.04], [0.03, 0.04], [0.03, 0.035]] as const)(
   "folds %d m tubes under a %d m top",
   (legDiameter, boardThickness) => {
-    const board = IroningSet.part({ kind: "ironingBoard", legDiameter, boardThickness });
+    const board = AutoMovieArchetypeIroningSet.part({ kind: "ironingBoard", legDiameter, boardThickness });
     const drop = 0.9 - boardThickness - 3 * legDiameter;
     readObjects({ board }, ({ site, port }) => {
       for (const boardHeight of [0, drop / 2, drop - 1e-8]) {
@@ -78,11 +78,11 @@ test.each([[0.025, 0.04], [0.03, 0.04], [0.03, 0.035]] as const)(
 );
 
 test("the iron controls stay on the shell while the lowered board carries the rest", () => {
-  const iron = IroningSet.part({
+  const iron = AutoMovieArchetypeIroningSet.part({
     buttonAhead: 0.025, dialBehind: 0.03, buttonTravel: 0.005, dialTurn: 95,
     build: { button: 1.6, dial: 0.4 },
   });
-  const board = IroningSet.part({
+  const board = AutoMovieArchetypeIroningSet.part({
     kind: "ironingBoard", restWidth: 0.24, restLength: 0.28, build: { rest: 0.5 },
   });
   readObjects({ iron, board }, ({ site, port }) => {
@@ -95,6 +95,6 @@ test("the iron controls stay on the shell while the lowered board carries the re
     }
   });
   readPart(iron, (held) => held.refuses({ steamButton: 0.0051 }, { dial: 96 }));
-  assertPartColorChange((sole) => IroningSet.part({ colors: { sole } }));
-  assertPartColorChange((cloth) => IroningSet.part({ kind: "ironingBoard", colors: { cloth } }));
+  assertPartColorChange((sole) => AutoMovieArchetypeIroningSet.part({ colors: { sole } }));
+  assertPartColorChange((cloth) => AutoMovieArchetypeIroningSet.part({ kind: "ironingBoard", colors: { cloth } }));
 });

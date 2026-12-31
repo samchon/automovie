@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeTable as Table } from "../../../models/furniture/AutoMovieArchetypeTable";
+import { AutoMovieArchetypeTable } from "../../../models/furniture/AutoMovieArchetypeTable";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -21,20 +21,20 @@ import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 
-type Dimension = Exclude<Table.Dimension, "mass">;
+type Dimension = Exclude<AutoMovieArchetypeTable.Dimension, "mass">;
 type Size = Readonly<Record<Dimension, PartMeasure>>;
 
 /** The named table whose reference gives the open sizes of a table of stated parts. */
 const ALIKE = { legs: "dining", pedestals: "altar", base: "counter" } as const;
 
 /** Declare a top at its height and the legs, pedestals or hollow base that carry it. */
-export function declareTablePart(params: Table.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareTablePart(params: AutoMovieArchetypeTable.IPartParams = {}): IAutoMoviePartAssembly {
   const { kind = "dining", form, size: name, mass, drawings, ...stated } = params;
-  const { support } = form ?? Table.FORMS[kind];
-  const like: Table.Kind = form === undefined ? kind : ALIKE[support];
-  const { mass: usual, ...reference } = Table.REFERENCE[like];
-  const listed: Readonly<Record<string, Readonly<Partial<Record<Table.Dimension, number>>>>> =
-    Table.SIZES[like] ?? { only: {} };
+  const { support } = form ?? AutoMovieArchetypeTable.FORMS[kind];
+  const like: AutoMovieArchetypeTable.Kind = form === undefined ? kind : ALIKE[support];
+  const { mass: usual, ...reference } = AutoMovieArchetypeTable.REFERENCE[like];
+  const listed: Readonly<Record<string, Readonly<Partial<Record<AutoMovieArchetypeTable.Dimension, number>>>>> =
+    AutoMovieArchetypeTable.SIZES[like] ?? { only: {} };
   // Keep required dimensions present while the draw reports a name from another catalogue.
   const standard = like === "serviceCounter" ? "length36" : like === "pupilDesk" ? "height25" : "only";
   const figures = listed[name ?? standard] ?? listed[standard];
@@ -99,7 +99,7 @@ const BOX = ["left", "right", "back", "front", "bottom", "roof"] as const;
 
 const SUPPORTS: Readonly<
   Record<
-    Table.IForm["support"],
+    AutoMovieArchetypeTable.IForm["support"],
     (size: Size, under: PartMeasure) => Readonly<Record<string, IPartSolid>>
   >
 > = {
@@ -140,7 +140,7 @@ const SUPPORTS: Readonly<
 
 /** Where the edge of the top is free from below: past the legs, or past the pedestals. */
 function grips(
-  support: Table.IForm["support"],
+  support: AutoMovieArchetypeTable.IForm["support"],
   size: Size,
 ): Readonly<Record<string, IPartContact>> {
   if (support === "base") return {};

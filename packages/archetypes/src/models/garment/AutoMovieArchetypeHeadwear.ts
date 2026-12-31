@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieGarmentDeclaration as D,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieCompilerLocation,
 } from "@automovie/interface";
 
@@ -11,9 +11,9 @@ export namespace AutoMovieArchetypeHeadwear {
     /** Finished band circumference and height in metres. */
     readonly girth: number;
     readonly band: number;
-    readonly bandFabric?: D.IPiece["fabric"];
+    readonly bandFabric?: IAutoMovieGarmentDeclaration.IPiece["fabric"];
     /** Passage through `mouth`, including the free edges of any brim or ear panels. */
-    readonly passages?: D["passages"];
+    readonly passages?: IAutoMovieGarmentDeclaration["passages"];
     /** Height of each flat gore. */
     readonly crown: number;
     /** @type uint32 @minimum 4 */
@@ -24,14 +24,14 @@ export namespace AutoMovieArchetypeHeadwear {
     readonly ears?: number;
     readonly allowance: number;
     readonly density: number;
-    readonly fabric?: D["fabric"];
+    readonly fabric?: IAutoMovieGarmentDeclaration["fabric"];
     readonly spacing?: number;
   }
 
   export function draft(
     location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
-  ): D {
+  ): IAutoMovieGarmentDeclaration {
     return declareHeadwear(location, params);
   }
 }

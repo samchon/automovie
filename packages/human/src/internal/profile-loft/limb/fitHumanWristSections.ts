@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 
 import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
@@ -25,10 +25,10 @@ export function fitHumanWristSections(
   at: (place: number, column: number) => Point,
   notes: IAutoMovieConstructionDiagnostic[],
   region: "palm" | "forearm" = "palm",
+  tolerance: number = 1000 * HUMAN_SKIN_ACCURACY,
 ): void {
   const { origin, along } = arm.frame(stylion);
-  const distance = (point: Point): number => V.dot(V.sub(point, origin), along);
-  const tolerance: number = 1000 * HUMAN_SKIN_ACCURACY;
+  const distance = (point: Point): number => AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(point, origin), along);
   let column: number = -1;
   const miss = (a: Point[], b: Point[]): number => {
     let worst: number = 0;
@@ -39,7 +39,7 @@ export function fitHumanWristSections(
       const end: number = distance(q);
       if (start > 0 || end < 0 || start === end) continue;
       const t: number = -start / (end - start);
-      const point: Point = V.add(p, V.scale(V.sub(q, p), t));
+      const point: Point = AutoMovieGeometrySolidVector.add(p, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(q, p), t));
       const residual = Math.abs(arm.over(point, stylion));
       if (residual > worst) {
         worst = residual;
@@ -85,23 +85,15 @@ export function fitHumanWristSections(
       location = `${region} stations ${low} to ${high}, column ${column}`;
     }
   };
-  // A terminal interval no longer than the gap tolerance cannot
-  // improve a drawing by a visible amount. Bound each bisection by
-  // the original longest chord in the interval.
+  // Halving a material interval need not halve its physical chord.
+  // Follow each measured residual to tolerance or a stalled split.
   for (let i = places.length - 2; i >= 0; --i) {
     if (places[i + 1]! > release) continue;
     const a: Point[] = rows[i]!;
     const b: Point[] = rows[i + 1]!;
     const residual: number = miss(a, b);
     if (residual <= tolerance) continue;
-    let span: number = 0;
-    for (let k = 0; k < a.length; ++k) span = Math.max(span, V.distance(a[k]!, b[k]!));
-    let depth: number = 0;
-    while (span > tolerance && depth < 24) {
-      span /= 2;
-      ++depth;
-    }
-    refine(i, residual, depth);
+    refine(i, residual, 53);
   }
   if (unresolved > tolerance) notes.push({
     node: "arm", contract: "the wrist joins the palm",

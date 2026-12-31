@@ -10,11 +10,10 @@ import { formCapacityFailure } from "../form-geometry/formCapacityFailure";
 import { FormFailure } from "../model-form/FormFailure";
 import type { IModelForm } from "../model-form/IModelForm";
 import { drawnForm } from "../model-form/drawnForm";
-import { formsMesh } from "../model-form/formsMesh";
 import type { IModelPlacement } from "../model-runtime/IModelPlacement";
 import { bendAlong } from "../model-vegetation/bendAlong";
 import { scatterCopies } from "../model-vegetation/scatterCopies";
-import { oneSidedArea } from "./oneSidedArea";
+import { prepareScatterElement } from "./prepareScatterElement";
 import { shadeCopies } from "./shadeCopies";
 
 /**
@@ -30,15 +29,17 @@ export function scatteredForm(
     a: IAutoMovieModelAnchor,
   ) => IAutoMovieTransform,
   tell?: (reason: string) => void,
+  prepare: typeof prepareScatterElement = prepareScatterElement,
 ): IModelForm {
   const { place, vary, shade, stem } = rule;
   if (stem && (stem.length <= 0 || stem.radius <= 0 || (stem.tip ??
     stem.radius) <= 0 || stem.stiffness <= 0 ||
     stem.density <= 0 || stem.damping <= 0 || stem.damping >= 1))
     throw new RangeError("Invalid stem of a scattered copy");
-  const element: IAutoMovieMesh = formsMesh(forms);
+  const prepared = prepare(forms);
+  const element: IAutoMovieMesh = prepared.mesh;
   const area: number = place.type === "cover" || shade || stem
-    ? oneSidedArea(forms, tell)
+    ? prepared.area(tell)
     : 0;
   const { frame, count, unit, read } = scatterCopies(
     id,
@@ -50,11 +51,7 @@ export function scatteredForm(
   );
   const srcPos: ArrayLike<number> = element.positions;
   const vertices: number = srcPos.length / 3;
-  let height: number = 0;
-  for (let k: number = 0; k < srcPos.length; k += 3) {
-    const py: number = srcPos[k + 1]!;
-    if (py > height) height = py;
-  }
+  const height = vary?.bend ? prepared.height : 0;
   if (vary?.bend && height <= 0)
     throw new RangeError("An element that bends needs a height along its Y axis");
   const faces: ArrayLike<number> = element.indices!;
@@ -70,13 +67,7 @@ export function scatteredForm(
     new Array<number>(3 * count * vertices);
   const indices: number[] = new Array<number>(count * faceCount);
   const tones: number[] = new Array<number>(count);
-  const corners: IAutoMovieVector3[] | null = vary?.bend || shade
-    ? Array.from({ length: vertices }, (_, k): IAutoMovieVector3 => ({
-        x: srcPos[3 * k]!,
-        y: srcPos[3 * k + 1]!,
-        z: srcPos[3 * k + 2]!,
-      }))
-    : null;
+  const corners = vary?.bend || shade ? prepared.corners : null;
   const invHeight: number = height || 1;
   for (let i: number = 0; i < count; ++i) {
     const { origin, rotation, size, bend, tone } = read(i);

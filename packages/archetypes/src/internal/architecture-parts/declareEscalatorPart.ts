@@ -1,9 +1,9 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
-import { AutoMovieArchetypeContact as Contact } from "../../primitives/AutoMovieArchetypeContact";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { AutoMovieArchetypeContact } from "../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { STOCK_ROUGHNESS } from "../authored-measures/STOCK_ROUGHNESS";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
@@ -50,7 +50,7 @@ export function declareEscalatorPart(
   const { pitch, turn, skirt, balustrade } = build;
   const rise = params.rise ?? 4;
   const { transition } = params;
-  const drop = M.plus(M.times(2, turn), pitch);
+  const drop = MEASURE.plus(MEASURE.times(2, turn), pitch);
 
   return declareDrawnPart<Dimension>(
     escalatorDraw(incline, transition === undefined ? params.speed ?? 0.5 : undefined, pitch, skirt.above),
@@ -66,24 +66,24 @@ export function declareEscalatorPart(
     },
     (q) => {
       const { width, handrail, flat, upperRadius, lowerRadius, mass, tangentLength: climb } = q;
-      const side = M.times(0.5, width);
-      const rail = M.plus(side, railOffset);
-      const across = M.times(2, rail);
+      const side = MEASURE.times(0.5, width);
+      const rail = MEASURE.plus(side, railOffset);
+      const across = MEASURE.times(2, rail);
       const slope = [
-        { radius: lowerRadius, turn: M.times(-1, q.incline) },
+        { radius: lowerRadius, turn: MEASURE.times(-1, q.incline) },
         { length: climb },
         { radius: upperRadius, turn: q.incline },
       ] as const;
       const ascentPieces = [{ length: flat }, ...slope, { length: flat }] as const;
       // Only the tread edge reaches the comb. The rail and skirt continue to it.
-      const level = { length: M.less(flat, M.times(0.5, pitch)) };
+      const level = { length: MEASURE.less(flat, MEASURE.times(0.5, pitch)) };
       const courseTurn = facing("+x", "-y");
       const sheetDress = (name: string) => dressOf(FIXTURE_DETAILS.conveyance, name);
 
       const solids: Record<string, IStandingBodies.Solid> = {
         lowerLanding: {
           shape: { type: "box", width: across, height: plate, depth: landing },
-          at: [0, M.times(-0.5, plate), M.times(-0.5, landing)],
+          at: [0, MEASURE.times(-0.5, plate), MEASURE.times(-0.5, landing)],
           material: "steel",
           color: colors.landings,
           share: 2,
@@ -99,7 +99,7 @@ export function declareEscalatorPart(
               },
             },
           },
-          at: [0, M.less(M.times(-1, drop), M.times(0.5, skirt.thickness)), M.times(-1, landing)],
+          at: [0, MEASURE.less(MEASURE.times(-1, drop), MEASURE.times(0.5, skirt.thickness)), MEASURE.times(-1, landing)],
           turn: courseTurn,
           material: "steel",
           color: colors.skirts,
@@ -108,8 +108,8 @@ export function declareEscalatorPart(
       };
 
       const sites: Record<string, IStandingBodies.ISite> = {
-        lowerLanding: padSite([width, landing], [0, 0, M.times(-0.5, landing)]),
-        lowerRun: padSite([width, flat], [0, 0, M.times(0.5, flat)]),
+        lowerLanding: padSite([width, landing], [0, 0, MEASURE.times(-0.5, landing)]),
+        lowerRun: padSite([width, flat], [0, 0, MEASURE.times(0.5, flat)]),
         lowerCurve: pointSite([0, 0, flat]),
       };
 
@@ -118,16 +118,16 @@ export function declareEscalatorPart(
         ["left", 1 as const],
         ["right", -1 as const],
       ] as const) {
-        const railX = M.times(sign, rail);
-        const panelX = M.times(sign, M.less(rail, M.times(0.5, balustrade.thickness)));
-        const skirtX = M.times(sign, M.plus(side, M.plus(skirt.gap, M.times(0.5, skirt.thickness))));
+        const railX = MEASURE.times(sign, rail);
+        const panelX = MEASURE.times(sign, MEASURE.less(rail, MEASURE.times(0.5, balustrade.thickness)));
+        const skirtX = MEASURE.times(sign, MEASURE.plus(side, MEASURE.plus(skirt.gap, MEASURE.times(0.5, skirt.thickness))));
         solids[`${sideName}Rail`] = {
           shape: {
             type: "extrusion",
             outer: [
               {
                 center: { x: 0, y: 0 },
-                radii: { x: M.times(0.5, railDiameter), y: M.times(0.5, railDiameter) },
+                radii: { x: MEASURE.times(0.5, railDiameter), y: MEASURE.times(0.5, railDiameter) },
                 from: 0,
                 to: 360,
               },
@@ -144,12 +144,12 @@ export function declareEscalatorPart(
           shape: {
             type: "extrusion",
             outer: rectangleOutline<string>(
-              M.less(handrail, skirt.above),
+              MEASURE.less(handrail, skirt.above),
               balustrade.thickness,
             ),
             course: { along: { pieces: ascentPieces } },
           },
-          at: [panelX, M.times(0.5, M.plus(skirt.above, handrail)), 0],
+          at: [panelX, MEASURE.times(0.5, MEASURE.plus(skirt.above, handrail)), 0],
           turn: courseTurn,
           material: "glass",
           color: colors.panels,
@@ -159,10 +159,10 @@ export function declareEscalatorPart(
         solids[`${sideName}Skirt`] = {
           shape: {
             type: "extrusion",
-            outer: rectangleOutline<string>(M.plus(skirt.above, drop), skirt.thickness),
+            outer: rectangleOutline<string>(MEASURE.plus(skirt.above, drop), skirt.thickness),
             course: { along: { pieces: ascentPieces } },
           },
-          at: [skirtX, M.times(0.5, M.less(skirt.above, drop)), 0],
+          at: [skirtX, MEASURE.times(0.5, MEASURE.less(skirt.above, drop)), 0],
           turn: courseTurn,
           material: "steel",
           color: colors.skirts,
@@ -170,8 +170,8 @@ export function declareEscalatorPart(
         };
         sites[`${sideName}Handrail`] = gripSite(
           flat,
-          M.times(0.5, railDiameter),
-          [railX, handrail, M.times(0.5, flat)],
+          MEASURE.times(0.5, railDiameter),
+          [railX, handrail, MEASURE.times(0.5, flat)],
           facing("+y", "+z"),
         );
       }
@@ -188,20 +188,20 @@ export function declareEscalatorPart(
         turns: [{ axis: "x" as const, degrees: q.incline }],
       };
       const upperLandingDress = sheetDress("upperLanding");
-      const climbChain: IAutoMoviePartAssembly = A.assemble({
+      const climbChain: IAutoMoviePartAssembly = AutoMovieArchetypePart.assemble({
         base: "lowerArc",
         uses: {
-          lowerArc: A.use(
-            A.frame({
+          lowerArc: AutoMovieArchetypePart.use(
+            AutoMovieArchetypePart.frame({
               base: {
-                frame: { xyz: [0, M.times(-1, lowerRadius), 0], xyzw: [0, 0, 0, 1] },
+                frame: { xyz: [0, MEASURE.times(-1, lowerRadius), 0], xyzw: [0, 0, 0, 1] },
                 accepts: "base",
               },
               mid: {
                 frame: {
                   type: "turns",
                   xyz: [0, 0, 0],
-                  turns: [{ axis: "x", degrees: M.times(-1, q.halfIncline) }],
+                  turns: [{ axis: "x", degrees: MEASURE.times(-1, q.halfIncline) }],
                 },
                 accepts: "support",
               },
@@ -209,14 +209,14 @@ export function declareEscalatorPart(
                 frame: {
                   type: "turns",
                   xyz: [0, 0, 0],
-                  turns: [{ axis: "x", degrees: M.times(-1, q.incline) }],
+                  turns: [{ axis: "x", degrees: MEASURE.times(-1, q.incline) }],
                 },
                 accepts: "support",
               },
             }),
           ),
-          lowerBendPad: A.use(
-            A.frame(
+          lowerBendPad: AutoMovieArchetypePart.use(
+            AutoMovieArchetypePart.frame(
               {
                 base: {
                   frame: {
@@ -228,15 +228,15 @@ export function declareEscalatorPart(
                 lowerBend: { frame: IDENTITY_FRAME, accepts: "support" },
               },
               {
-                lowerBend: Contact.of({
+                lowerBend: AutoMovieArchetypeContact.of({
                   frame: IDENTITY_FRAME,
-                  shape: { type: "pad", width, depth: M.times(2, q.lowerHalfChord) },
+                  shape: { type: "pad", width, depth: MEASURE.times(2, q.lowerHalfChord) },
                 }),
               },
             ),
           ),
-          inclineRun: A.use(
-            A.frame(
+          inclineRun: AutoMovieArchetypePart.use(
+            AutoMovieArchetypePart.frame(
               {
                 base: {
                   frame: { xyz: [0, lowerRadius, 0], xyzw: [0, 0, 0, 1] },
@@ -248,23 +248,23 @@ export function declareEscalatorPart(
                 },
                 inclineFoot: { frame: inclineLevelFrame, accepts: "support" },
                 incline: {
-                  frame: { xyz: [0, 0, M.times(0.5, climb)], xyzw: [0, 0, 0, 1] },
+                  frame: { xyz: [0, 0, MEASURE.times(0.5, climb)], xyzw: [0, 0, 0, 1] },
                   accepts: "support",
                 },
                 inclineHead: { frame: inclineHeadFrame, accepts: "support" },
               },
               {
                 inclineFoot: { frame: inclineLevelFrame, surface: { type: "point" } },
-                incline: Contact.of({
-                  frame: { xyz: [0, 0, M.times(0.5, climb)], xyzw: [0, 0, 0, 1] },
+                incline: AutoMovieArchetypeContact.of({
+                  frame: { xyz: [0, 0, MEASURE.times(0.5, climb)], xyzw: [0, 0, 0, 1] },
                   shape: { type: "pad", width, depth: climb },
                 }),
                 inclineHead: { frame: inclineHeadFrame, surface: { type: "point" } },
               },
             ),
           ),
-          upperArc: A.use(
-            A.frame({
+          upperArc: AutoMovieArchetypePart.use(
+            AutoMovieArchetypePart.frame({
               base: {
                 frame: { xyz: [0, upperRadius, 0], xyzw: [0, 0, 0, 1] },
                 accepts: "base",
@@ -287,12 +287,12 @@ export function declareEscalatorPart(
               },
             }),
           ),
-          upperBendPad: A.use(
-            A.frame(
+          upperBendPad: AutoMovieArchetypePart.use(
+            AutoMovieArchetypePart.frame(
               {
                 base: {
                   frame: {
-                    xyz: [0, M.times(-1, q.upperApothem), 0],
+                    xyz: [0, MEASURE.times(-1, q.upperApothem), 0],
                     xyzw: [0, 0, 0, 1],
                   },
                   accepts: "base",
@@ -300,52 +300,52 @@ export function declareEscalatorPart(
                 upperBend: { frame: IDENTITY_FRAME, accepts: "support" },
               },
               {
-                upperBend: Contact.of({
+                upperBend: AutoMovieArchetypeContact.of({
                   frame: IDENTITY_FRAME,
-                  shape: { type: "pad", width, depth: M.times(2, q.upperHalfChord) },
+                  shape: { type: "pad", width, depth: MEASURE.times(2, q.upperHalfChord) },
                 }),
               },
             ),
           ),
-          upperLevel: A.use(
-            A.frame(
+          upperLevel: AutoMovieArchetypePart.use(
+            AutoMovieArchetypePart.frame(
               {
                 base: {
-                  frame: { xyz: [0, M.times(-1, upperRadius), 0], xyzw: [0, 0, 0, 1] },
+                  frame: { xyz: [0, MEASURE.times(-1, upperRadius), 0], xyzw: [0, 0, 0, 1] },
                   accepts: "base",
                 },
                 landingMount: {
                   frame: {
-                    xyz: [0, M.times(-0.5, plate), M.plus(flat, M.times(0.5, landing))],
+                    xyz: [0, MEASURE.times(-0.5, plate), MEASURE.plus(flat, MEASURE.times(0.5, landing))],
                     xyzw: [0, 0, 0, 1],
                   },
                   accepts: "support",
                 },
                 upperCurve: { frame: IDENTITY_FRAME, accepts: "support" },
                 upperRun: {
-                  frame: { xyz: [0, 0, M.times(0.5, flat)], xyzw: [0, 0, 0, 1] },
+                  frame: { xyz: [0, 0, MEASURE.times(0.5, flat)], xyzw: [0, 0, 0, 1] },
                   accepts: "support",
                 },
                 upperLanding: {
-                  frame: { xyz: [0, 0, M.plus(flat, M.times(0.5, landing))], xyzw: [0, 0, 0, 1] },
+                  frame: { xyz: [0, 0, MEASURE.plus(flat, MEASURE.times(0.5, landing))], xyzw: [0, 0, 0, 1] },
                   accepts: "support",
                 },
               },
               {
                 upperCurve: { frame: IDENTITY_FRAME, surface: { type: "point" } },
-                upperRun: Contact.of({
-                  frame: { xyz: [0, 0, M.times(0.5, flat)], xyzw: [0, 0, 0, 1] },
+                upperRun: AutoMovieArchetypeContact.of({
+                  frame: { xyz: [0, 0, MEASURE.times(0.5, flat)], xyzw: [0, 0, 0, 1] },
                   shape: { type: "pad", width, depth: flat },
                 }),
-                upperLanding: Contact.of({
-                  frame: { xyz: [0, 0, M.plus(flat, M.times(0.5, landing))], xyzw: [0, 0, 0, 1] },
+                upperLanding: AutoMovieArchetypeContact.of({
+                  frame: { xyz: [0, 0, MEASURE.plus(flat, MEASURE.times(0.5, landing))], xyzw: [0, 0, 0, 1] },
                   shape: { type: "pad", width, depth: landing },
                 }),
               },
             ),
           ),
-          upperLandingSolid: A.use(
-            A.leaf({
+          upperLandingSolid: AutoMovieArchetypePart.use(
+            AutoMovieArchetypePart.leaf({
               element: {
                 shape: { type: "box", width: across, height: plate, depth: landing },
                 material: "steel",
@@ -359,51 +359,51 @@ export function declareEscalatorPart(
           ),
         },
         joins: {
-          lowerBendPad: A.fixed(A.ref("lowerArc", "mid"), A.ref("lowerBendPad", "base")),
-          inclineRun: A.fixed(A.ref("lowerArc", "end"), A.ref("inclineRun", "base")),
-          upperArc: A.fixed(A.ref("inclineRun", "end"), A.ref("upperArc", "base")),
-          upperBendPad: A.fixed(A.ref("upperArc", "mid"), A.ref("upperBendPad", "base")),
-          upperLevel: A.fixed(A.ref("upperArc", "end"), A.ref("upperLevel", "base")),
-          upperLandingSolid: A.fixed(
-            A.ref("upperLevel", "landingMount"),
-            A.ref("upperLandingSolid", "origin"),
+          lowerBendPad: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("lowerArc", "mid"), AutoMovieArchetypePart.ref("lowerBendPad", "base")),
+          inclineRun: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("lowerArc", "end"), AutoMovieArchetypePart.ref("inclineRun", "base")),
+          upperArc: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("inclineRun", "end"), AutoMovieArchetypePart.ref("upperArc", "base")),
+          upperBendPad: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("upperArc", "mid"), AutoMovieArchetypePart.ref("upperBendPad", "base")),
+          upperLevel: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("upperArc", "end"), AutoMovieArchetypePart.ref("upperLevel", "base")),
+          upperLandingSolid: AutoMovieArchetypePart.fixed(
+            AutoMovieArchetypePart.ref("upperLevel", "landingMount"),
+            AutoMovieArchetypePart.ref("upperLandingSolid", "origin"),
           ),
         },
         ports: {
-          base: A.ref("lowerArc", "base"),
-          lowerBend: A.ref("lowerBendPad", "lowerBend"),
-          inclineFoot: A.ref("inclineRun", "inclineFoot"),
-          incline: A.ref("inclineRun", "incline"),
-          inclineHead: A.ref("inclineRun", "inclineHead"),
-          upperBend: A.ref("upperBendPad", "upperBend"),
-          upperCurve: A.ref("upperLevel", "upperCurve"),
-          upperRun: A.ref("upperLevel", "upperRun"),
-          upperLanding: A.ref("upperLevel", "upperLanding"),
+          base: AutoMovieArchetypePart.ref("lowerArc", "base"),
+          lowerBend: AutoMovieArchetypePart.ref("lowerBendPad", "lowerBend"),
+          inclineFoot: AutoMovieArchetypePart.ref("inclineRun", "inclineFoot"),
+          incline: AutoMovieArchetypePart.ref("inclineRun", "incline"),
+          inclineHead: AutoMovieArchetypePart.ref("inclineRun", "inclineHead"),
+          upperBend: AutoMovieArchetypePart.ref("upperBendPad", "upperBend"),
+          upperCurve: AutoMovieArchetypePart.ref("upperLevel", "upperCurve"),
+          upperRun: AutoMovieArchetypePart.ref("upperLevel", "upperRun"),
+          upperLanding: AutoMovieArchetypePart.ref("upperLevel", "upperLanding"),
         },
         sites: {
-          lowerBend: A.ref("lowerBendPad", "lowerBend"),
-          inclineFoot: A.ref("inclineRun", "inclineFoot"),
-          incline: A.ref("inclineRun", "incline"),
-          inclineHead: A.ref("inclineRun", "inclineHead"),
-          upperBend: A.ref("upperBendPad", "upperBend"),
-          upperCurve: A.ref("upperLevel", "upperCurve"),
-          upperRun: A.ref("upperLevel", "upperRun"),
-          upperLanding: A.ref("upperLevel", "upperLanding"),
+          lowerBend: AutoMovieArchetypePart.ref("lowerBendPad", "lowerBend"),
+          inclineFoot: AutoMovieArchetypePart.ref("inclineRun", "inclineFoot"),
+          incline: AutoMovieArchetypePart.ref("inclineRun", "incline"),
+          inclineHead: AutoMovieArchetypePart.ref("inclineRun", "inclineHead"),
+          upperBend: AutoMovieArchetypePart.ref("upperBendPad", "upperBend"),
+          upperCurve: AutoMovieArchetypePart.ref("upperLevel", "upperCurve"),
+          upperRun: AutoMovieArchetypePart.ref("upperLevel", "upperRun"),
+          upperLanding: AutoMovieArchetypePart.ref("upperLevel", "upperLanding"),
         },
       });
       const climbExports = {
-        lowerBend: A.ref("climbChain", "lowerBend"),
-        inclineFoot: A.ref("climbChain", "inclineFoot"),
-        incline: A.ref("climbChain", "incline"),
-        inclineHead: A.ref("climbChain", "inclineHead"),
-        upperBend: A.ref("climbChain", "upperBend"),
-        upperCurve: A.ref("climbChain", "upperCurve"),
-        upperRun: A.ref("climbChain", "upperRun"),
-        upperLanding: A.ref("climbChain", "upperLanding"),
+        lowerBend: AutoMovieArchetypePart.ref("climbChain", "lowerBend"),
+        inclineFoot: AutoMovieArchetypePart.ref("climbChain", "inclineFoot"),
+        incline: AutoMovieArchetypePart.ref("climbChain", "incline"),
+        inclineHead: AutoMovieArchetypePart.ref("climbChain", "inclineHead"),
+        upperBend: AutoMovieArchetypePart.ref("climbChain", "upperBend"),
+        upperCurve: AutoMovieArchetypePart.ref("climbChain", "upperCurve"),
+        upperRun: AutoMovieArchetypePart.ref("climbChain", "upperRun"),
+        upperLanding: AutoMovieArchetypePart.ref("climbChain", "upperLanding"),
       };
       const band = declarePassengerBand({
         name: "step",
-        start: M.times(0.5, pitch),
+        start: MEASURE.times(0.5, pitch),
         pitch,
         width,
         rail,
@@ -419,7 +419,7 @@ export function declareEscalatorPart(
             level,
             { radius: turn, turn: 180 },
             level,
-            { radius: upperRadius, turn: M.times(-1, q.incline) },
+            { radius: upperRadius, turn: MEASURE.times(-1, q.incline) },
             { length: climb },
             { radius: lowerRadius, turn: q.incline },
             level,
@@ -432,13 +432,13 @@ export function declareEscalatorPart(
             type: "extrusion",
             outer: [
               {
-                center: { x: 0, y: M.times(0.5, pitch) },
+                center: { x: 0, y: MEASURE.times(0.5, pitch) },
                 radii: { x: pitch, y: pitch },
                 from: -90,
-                to: M.plus(-90, q.incline),
+                to: MEASURE.plus(-90, q.incline),
               },
-              { x: plate, y: M.times(0.5, pitch) },
-              { x: 0, y: M.times(0.5, pitch) },
+              { x: plate, y: MEASURE.times(0.5, pitch) },
+              { x: 0, y: MEASURE.times(0.5, pitch) },
             ],
             depth: width,
           },

@@ -16,7 +16,7 @@ export function hasStandingLoads(
   if (tracks.length > 0 || laid !== null ||
       motion.relations.some(({ a, b }) => a.type !== "fixed" || b.type !== "fixed"))
     return false;
-  if (span && (!(span.start < span.end) || !schedule.phases.some(
+  if (span && (span.start >= span.end || !schedule.phases.some(
     ({ interval }) => interval.start <= span.start && span.end <= interval.end,
   ))) return false;
   if (motion.relations.length === 0 || influences.length > 0) return false;
@@ -38,7 +38,7 @@ export function hasStandingLoads(
   const { phases } = schedule;
   const borders: Set<number> = new Set();
   for (const { interval: { start, end } } of phases) {
-    if (!(start < end)) return false;
+    if (start >= end) return false;
     borders.add(start);
     borders.add(end);
   }

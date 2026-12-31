@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRigLooseSheet } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -36,7 +36,7 @@ describe("A sheet without strain", (): void => {
   }
   /** Six numbers for each triangle of the grid in its own plane, turned and moved as one piece. */
   function piece(sheet: IAutoMovieRigLooseSheet, turn: number): Float64Array {
-    const [sine, cosine] = [Math3.sin(turn), Math3.cos(turn)];
+    const [sine, cosine] = [AutoMovieGeometryMath.sin(turn), AutoMovieGeometryMath.cos(turn)];
     return Float64Array.from([...sheet.triangles].flatMap((point) => {
       const [x, y] = [SIZE * (point % (CELLS + 1)), SIZE * Math.floor(point / (CELLS + 1))];
       return [3 + cosine * x - sine * y, sine * x + cosine * y];
@@ -120,7 +120,7 @@ describe("A sheet without strain", (): void => {
   test("its slopes read the stretch along both threads, however it lies", (): void => {
     const plain = grid(even);
     const turn = 0.4;
-    const thread = Float64Array.from({ length: plain.triangles.length }, (_, k) => [Math3.cos(turn), Math3.sin(turn), 0][k % 3]);
+    const thread = Float64Array.from({ length: plain.triangles.length }, (_, k) => [AutoMovieGeometryMath.cos(turn), AutoMovieGeometryMath.sin(turn), 0][k % 3]);
     for (const declared of [grid(even), { ...plain, flat: piece(plain, turn), thread }]) {
       const { slopes, areas, mesh: { cells } } = prepare(declared);
       assert.ok(Math.abs(areas.reduce((sum, one) => sum + one, 0) - 0.36) < 1e-12);
@@ -140,7 +140,7 @@ describe("A sheet without strain", (): void => {
 
   test("a sheet on a drum has one curvature, up to its free sides", (): void => {
     const radius = 10;
-    const round = grid((x, y) => [radius * Math3.sin(x / radius), y, radius * Math3.cos(x / radius)]);
+    const round = grid((x, y) => [radius * AutoMovieGeometryMath.sin(x / radius), y, radius * AutoMovieGeometryMath.cos(x / radius)]);
     for (const [curved, expected] of [[bend(prepare(grid(even)), round.rest), 1 / radius], [bend(prepare(round), round.rest), 0]] as const)
       for (const [xx, xy, yy] of curved) {
         assert.ok(Math.abs(Math.abs(xx) - expected) < 1e-3 / radius, `${xx} along`);
@@ -154,7 +154,7 @@ describe("A sheet without strain", (): void => {
   });
 
   test("a flat piece gives lengths, mass and bends, and the rest places nothing but the begin", (): void => {
-    const crumpled = grid((x, y) => [0.7 * x, 0.9 * y, 0.02 * Math3.sin(40 * x + 9 * y)]);
+    const crumpled = grid((x, y) => [0.7 * x, 0.9 * y, 0.02 * AutoMovieGeometryMath.sin(40 * x + 9 * y)]);
     const declared = { ...crumpled, flat: piece(crumpled, 0) };
     const sheet = prepare(declared);
     assert.ok(sheet.folds.every(({ angle }) => angle === 0));
@@ -173,12 +173,30 @@ describe("A sheet without strain", (): void => {
       assert.ok(Math.abs(sheet.threads.filter((one) => one.across === across).flatMap(({ areas }) => areas).reduce((sum, one) => sum + one, 0) - 0.36) < 1e-12);
   });
 
+  test("the threads of an elastic panel count only its own side of a rigid seam", (): void => {
+    const count = 2 * CELLS;
+    const sheet = prepare(grid(even, {
+      thread: Float64Array.from({ length: 3 * count * CELLS }, (_, k) => Number(k % 3 === 0)),
+      across: 2000,
+      panels: [{ from: 0, count, stretch: null, across: null, shear: null }],
+    }));
+    for (const [cell, fabric] of sheet.fabrics.entries())
+      assert.equal(fabric.contraction, cell < count ? 0 : null);
+    for (const across of [false, true]) {
+      const rows = sheet.threads.filter((row) => row.across === across);
+      const cells = rows.flatMap(({ facets }) => facets.flat()).sort((a, b) => a - b);
+      assert.deepEqual(cells, Array.from({ length: count * (CELLS - 1) }, (_, i) => count + i));
+      const area = rows.flatMap(({ areas }) => areas).reduce((sum, value) => sum + value, 0);
+      assert.ok(Math.abs(area - CELLS * (CELLS - 1) * SIZE * SIZE) < 1e-12);
+    }
+  });
+
   test("a tube whose thread nobody states has rings that close", (): void => {
     const around = 12;
     const rest = Float64Array.from({ length: 3 * around * 3 }, (_, k) => {
       const [point, axis] = [Math.floor(k / 3), k % 3];
       const angle = (2 * Math.PI * (point % around)) / around;
-      return axis === 1 ? 0.1 * Math.floor(point / around) : 0.2 * (axis === 0 ? Math3.cos(angle) : Math3.sin(angle));
+      return axis === 1 ? 0.1 * Math.floor(point / around) : 0.2 * (axis === 0 ? AutoMovieGeometryMath.cos(angle) : AutoMovieGeometryMath.sin(angle));
     });
     const cells: number[] = [];
     for (let cell: number = 0; cell < 2 * around; ++cell) {
@@ -220,7 +238,7 @@ describe("A sheet without strain", (): void => {
       const turn = (degrees * Math.PI) / 180;
       const creased = (declared: IAutoMovieRigLooseSheet): IAutoMovieRigLooseSheet => ({ ...declared, folds: [{ edges, degrees }] });
       // The corners of the grid run counterclockwise from +Z, so a positive angle lifts what lies beyond the line.
-      const laid = grid((x, y) => { const far = Math.max(0, x - SIZE * line); return [x - far + far * Math3.cos(turn), y, far * Math3.sin(turn)]; });
+      const laid = grid((x, y) => { const far = Math.max(0, x - SIZE * line); return [x - far + far * AutoMovieGeometryMath.cos(turn), y, far * AutoMovieGeometryMath.sin(turn)]; });
       const plain = grid(even);
       for (const declared of [creased(plain), creased({ ...plain, flat: piece(plain, 0.7) })])
         for (const curved of bend(prepare(declared), laid.rest)) for (const one of curved) assert.ok(Math.abs(one) < 1e-6, `${one} at ${degrees} degrees`);

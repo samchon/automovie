@@ -480,8 +480,8 @@ export function bindModel(
       field.record === "plain") &&
       expression(node)
     ) {
-      const measure: IModelMeasure = modelArithmetic(node, read, path);
       const unit = field.number ?? null;
+      const measure: IModelMeasure = modelArithmetic(node, read, path, undefined, unit ?? undefined);
       if (unit !== null && measure.unit !== undefined && measure.unit !== unit)
         throw new RangeError(`Expected ${unit || "a ratio"}, but was given ${measure.unit || "a ratio"}`);
       if (

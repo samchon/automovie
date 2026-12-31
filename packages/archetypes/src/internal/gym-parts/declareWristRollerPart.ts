@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWristRoller } from "../../models/gym/AutoMovieArchetypeWristRoller";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -34,18 +34,18 @@ export function declareWristRollerPart({
   ...input
 }: AutoMovieArchetypeWristRoller.IPartParams = {}): IAutoMoviePartAssembly {
   const colors = { ...STRENGTH_COLORS.wristRoller, ...input.colors };
-  const wound: Measure = M.times(0.5, core);
-  const slim: Measure = M.times(0.5, cord);
-  const middle: Measure = M.less(M.times(0.5, length), hand);
-  const rise: Measure = M.less(strap, core);
-  const hung: Measure = M.times(-1, strap);
+  const wound: Measure = MEASURE.times(0.5, core);
+  const slim: Measure = MEASURE.times(0.5, cord);
+  const middle: Measure = MEASURE.less(MEASURE.times(0.5, length), hand);
+  const rise: Measure = MEASURE.less(strap, core);
+  const hung: Measure = MEASURE.times(-1, strap);
   // Metres of the strap for a degree of the bar.
-  const arc: Measure = M.times(M.over(Math.PI, 180), wound);
+  const arc: Measure = MEASURE.times(MEASURE.over(Math.PI, 180), wound);
   const dress = (piece: string) => dressOf(STRENGTH_DRESSES.wristRoller, piece);
   const solids: Record<string, IStandingBodies.Solid> = {
     middle: {
-      shape: roundRod(M.times(2, middle), wound),
-      at: [M.times(-1, middle), 0, 0],
+      shape: roundRod(MEASURE.times(2, middle), wound),
+      at: [MEASURE.times(-1, middle), 0, 0],
       turn: PART_FRAMES.Y_TO_POS_X_ROLL,
       material,
       color: colors.bar,
@@ -59,8 +59,8 @@ export function declareWristRollerPart({
     ["right", -1, PART_FRAMES.Y_TO_NEG_X_ROLL],
   ] as const) {
     solids[`${name}Handle`] = {
-      shape: roundRod(hand, M.times(0.5, diameter)),
-      at: [M.times(side, middle), 0, 0],
+      shape: roundRod(hand, MEASURE.times(0.5, diameter)),
+      at: [MEASURE.times(side, middle), 0, 0],
       turn,
       material: "rubber",
       color: colors.grips,
@@ -68,15 +68,15 @@ export function declareWristRollerPart({
       drawing: dress(`grip-${name}`),
     };
     sites[`${name}Grip`] = {
-      at: [M.times(side, M.plus(middle, M.times(0.5, hand))), 0, 0],
-      surface: { type: "span", length: hand, radius: M.times(0.5, diameter) },
+      at: [MEASURE.times(side, MEASURE.plus(middle, MEASURE.times(0.5, hand))), 0, 0],
+      surface: { type: "span", length: hand, radius: MEASURE.times(0.5, diameter) },
       holds: { turnX: { type: "open" } },
     };
   }
   /** One edge of the strap, from the bar down to the clip. */
   const edge = (side: 1 | -1) => [
-    { on: "held", at: [M.times(side, slim), 0, wound] },
-    { on: "hook", at: [M.times(side, slim), hung, wound] },
+    { on: "held", at: [MEASURE.times(side, slim), 0, wound] },
+    { on: "hook", at: [MEASURE.times(side, slim), hung, wound] },
   ] as const;
   return declareStandingBodies({
     base: "held",
@@ -97,7 +97,7 @@ export function declareWristRollerPart({
         },
         sites: {
           load: {
-            at: [0, M.less(hung, clip), wound],
+            at: [0, MEASURE.less(hung, clip), wound],
             turn: PART_FRAMES.Y_TO_NEG_Y,
             surface: { type: "point" },
           },
@@ -108,7 +108,7 @@ export function declareWristRollerPart({
       // The top of the bar comes toward the user as the strap winds up.
       turn: {
         type: "hinge", parent: "held", child: "roller",
-        turn: PART_FRAMES.Y_TO_NEG_X_ROLL, range: [0, M.over(rise, arc)],
+        turn: PART_FRAMES.Y_TO_NEG_X_ROLL, range: [0, MEASURE.over(rise, arc)],
       },
       raise: {
         type: "slide", parent: "held", child: "hook",

@@ -8,16 +8,16 @@ import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { tallyPartColors } from "../../../internal/test/archetypes/tallyPartColors";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeBasketballHoop as BasketballHoop } from "./AutoMovieArchetypeBasketballHoop";
-import { AutoMovieArchetypeBowlingLane as BowlingLane } from "./AutoMovieArchetypeBowlingLane";
-import { AutoMovieArchetypeCueTable as CueTable } from "./AutoMovieArchetypeCueTable";
-import { AutoMovieArchetypePadelCourt as PadelCourt } from "./AutoMovieArchetypePadelCourt";
-import { AutoMovieArchetypeSquashCourt as SquashCourt } from "./AutoMovieArchetypeSquashCourt";
-import { AutoMovieArchetypeTableTennisTable as TableTennisTable } from "./AutoMovieArchetypeTableTennisTable";
-import { AutoMovieArchetypeTennisNet as TennisNet } from "./AutoMovieArchetypeTennisNet";
-import { AutoMovieArchetypeVaultingTable as VaultingTable } from "./AutoMovieArchetypeVaultingTable";
-import { AutoMovieArchetypeVolleyballNet as VolleyballNet } from "./AutoMovieArchetypeVolleyballNet";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBasketballHoop } from "./AutoMovieArchetypeBasketballHoop";
+import { AutoMovieArchetypeBowlingLane } from "./AutoMovieArchetypeBowlingLane";
+import { AutoMovieArchetypeCueTable } from "./AutoMovieArchetypeCueTable";
+import { AutoMovieArchetypePadelCourt } from "./AutoMovieArchetypePadelCourt";
+import { AutoMovieArchetypeSquashCourt } from "./AutoMovieArchetypeSquashCourt";
+import { AutoMovieArchetypeTableTennisTable } from "./AutoMovieArchetypeTableTennisTable";
+import { AutoMovieArchetypeTennisNet } from "./AutoMovieArchetypeTennisNet";
+import { AutoMovieArchetypeVaultingTable } from "./AutoMovieArchetypeVaultingTable";
+import { AutoMovieArchetypeVolleyballNet } from "./AutoMovieArchetypeVolleyballNet";
 
 const near = (
   actual: number,
@@ -31,7 +31,7 @@ const near = (
   );
 
 test("sets the board, supporting arm and tapered basket from the hoop measurements", () => {
-  const makeHoop = (pitch: number) => BasketballHoop.part({
+  const makeHoop = (pitch: number) => AutoMovieArchetypeBasketballHoop.part({
     width: 1.8, board: 1.05, thickness: 0.04, height: 3, ring: 0.46, bar: 0.02,
     offset: 0.15, drop: 0.2, hold: 90, massKg: 52, hemLoops: true,
     basket: { loops: 4, length: 0.42, mouth: 0.28, twine: 0.004, pitch },
@@ -75,14 +75,14 @@ test("sets the board, supporting arm and tapered basket from the hoop measuremen
 
 test("places the grips and net loops about the same rim on a custom hoop", () => {
   const sizes = { ring: 0.46, bar: 0.02, height: 3, offset: 0.15, hemLoops: true };
-  readPart(BasketballHoop.part({ ...sizes, hold: 90, basket: { loops: 4 } }), (hoop) => {
+  readPart(AutoMovieArchetypeBasketballHoop.part({ ...sizes, hold: 90, basket: { loops: 4 } }), (hoop) => {
     hoop.stands("leftRimGrip", [0.24, 2.99, 0.38], [1, 0, 0]);
     hoop.stands("rightRimGrip", [-0.24, 2.99, 0.38], [-1, 0, 0]);
     hoop.stands("loop1", [0.24, 2.98, 0.38]);
     hoop.stands("loop2", [0, 2.98, 0.14]);
   });
   const root: number = Math.sqrt(0.75);
-  readPart(BasketballHoop.part({ ...sizes, hold: 30, basket: { loops: 6 } }), (hoop) => {
+  readPart(AutoMovieArchetypeBasketballHoop.part({ ...sizes, hold: 30, basket: { loops: 6 } }), (hoop) => {
     hoop.stands("leftRimGrip", [0.12, 2.99, 0.38 + 0.24 * root], [0.5, 0, root]);
     hoop.stands("rightRimGrip", [-0.12, 2.99, 0.38 + 0.24 * root], [-0.5, 0, root]);
     for (const [loop, across, ahead] of [
@@ -94,7 +94,7 @@ test("places the grips and net loops about the same rim on a custom hoop", () =>
 
 test("rounds the nose of a vaulting table along its stated quarter oval", () => {
   for (const [length, noseLength, noseDrop] of [[1.1, 0.5, 0.2], [1.3, 0.3, 0.12]] as const)
-    readPartPieces(VaultingTable.part({
+    readPartPieces(AutoMovieArchetypeVaultingTable.part({
       length, noseLength, noseDrop, height: 1.2, width: 0.9, topThickness: 0.3,
     }), (extent, points) => {
       const what: string = `${noseLength} m by ${noseDrop} m`;
@@ -115,7 +115,7 @@ test("rounds the nose of a vaulting table along its stated quarter oval", () => 
 
 test("declares basketball hoop, bowling lane, cue table and vaulting table parts", () => {
   readPart(
-    BasketballHoop.part({ pole: { radius: 0.08, behind: 0.9 }, hemLoops: true }),
+    AutoMovieArchetypeBasketballHoop.part({ pole: { radius: 0.08, behind: 0.9 }, hemLoops: true }),
     (hoop) => {
       near(hoop.weigh().mass, 40, "basketball hoop mass");
       for (const site of ["board", "rimMouth", "rimGrip", "leftRimGrip", "rightRimGrip", "loop0"]) {
@@ -125,7 +125,7 @@ test("declares basketball hoop, bowling lane, cue table and vaulting table parts
     },
   );
 
-  readPart(BowlingLane.part(), (lane) => {
+  readPart(AutoMovieArchetypeBowlingLane.part(), (lane) => {
     near(lane.weigh().mass, 1000, "bowling lane mass");
     for (const site of ["approach", "lane", "leftGutter", "rightGutter", "foulLine", "pin1", "pin10"]) {
       assert.ok(lane.sites().includes(site), `missing ${site}`);
@@ -133,7 +133,7 @@ test("declares basketball hoop, bowling lane, cue table and vaulting table parts
     lane.stands("foulLine", [0, 0, 0], [0, 0, 1]);
   });
 
-  readPart(CueTable.part(), (table) => {
+  readPart(AutoMovieArchetypeCueTable.part(), (table) => {
     near(table.weigh().mass, 300, "cue table mass");
     assert.deepEqual(table.sites(), [
       "footLeftPocket",
@@ -150,7 +150,7 @@ test("declares basketball hoop, bowling lane, cue table and vaulting table parts
     ]);
   });
 
-  readPart(VaultingTable.part({ kind: "women" }), (vault) => {
+  readPart(AutoMovieArchetypeVaultingTable.part({ kind: "women" }), (vault) => {
     near(vault.weigh().mass, 80, "vaulting table mass");
     assert.deepEqual(vault.sites(), ["top"]);
     near(vault.port("top").at[1], 1.25, "women vaulting table height");
@@ -158,26 +158,26 @@ test("declares basketball hoop, bowling lane, cue table and vaulting table parts
 });
 
 test("declares padel court, squash court, table tennis table, tennis net and volleyball net parts", () => {
-  readPart(PadelCourt.part(), (padel) => {
+  readPart(AutoMovieArchetypePadelCourt.part(), (padel) => {
     near(padel.weigh().mass, 8000, "padel court mass");
     assert.deepEqual(padel.sites(), ["end", "far", "net"]);
     near(padel.port("net").at[1], 0.88, "padel net height");
   });
 
-  readPart(SquashCourt.part(), (squash) => {
+  readPart(AutoMovieArchetypeSquashCourt.part(), (squash) => {
     near(squash.weigh().mass, 20000, "squash court mass");
     assert.deepEqual(squash.sites(), ["back", "face", "t", "tin"]);
     near(squash.port("tin").at[1], 0.48, "squash tin height");
   });
 
-  readPart(TableTennisTable.part(), (tt) => {
+  readPart(AutoMovieArchetypeTableTennisTable.part(), (tt) => {
     near(tt.weigh().mass, 130, "table tennis table mass");
     assert.deepEqual(tt.sites(), ["end", "far", "net", "top"]);
     near(tt.port("top").at[1], 0.76, "table tennis surface height");
     near(tt.port("net").at[1], 0.9125, "table tennis net top");
   });
 
-  readPart(TennisNet.part({ hemEdges: true }), (tennis) => {
+  readPart(AutoMovieArchetypeTennisNet.part({ hemEdges: true }), (tennis) => {
     near(tennis.weigh().mass, 30, "tennis net mass");
     for (const site of ["top", "leftPost", "rightPost", "hemStrap", "hemCordLeft", "hemPostRight"]) {
       assert.ok(tennis.sites().includes(site), `missing ${site}`);
@@ -185,7 +185,7 @@ test("declares padel court, squash court, table tennis table, tennis net and vol
     near(tennis.port("top").at[1], 0.914, "tennis net centre height");
   });
 
-  readPart(VolleyballNet.part({ net: "women", hemEdges: true }), (vb) => {
+  readPart(AutoMovieArchetypeVolleyballNet.part({ net: "women", hemEdges: true }), (vb) => {
     near(vb.weigh().mass, 40, "volleyball net mass");
     for (const site of ["top", "leftPost", "rightPost", "hemTop", "hemFootLeft", "hemFootRight"]) {
       assert.ok(vb.sites().includes(site), `missing ${site}`);
@@ -196,23 +196,23 @@ test("declares padel court, squash court, table tennis table, tennis net and vol
 
 test("keeps mass, places and size of sport court parts in high detail", () =>
   assertHighDetailKeeps({
-    basketballHoop: BasketballHoop.part({ pole: { radius: 0.08, behind: 0.9 } }),
-    bowlingLane: BowlingLane.part(),
-    cueTable: CueTable.part(),
-    padelCourt: PadelCourt.part(),
-    squashCourt: SquashCourt.part(),
-    tableTennisTable: TableTennisTable.part(),
-    tennisNet: TennisNet.part(),
-    vaultingTable: VaultingTable.part(),
-    volleyballNet: VolleyballNet.part(),
+    basketballHoop: AutoMovieArchetypeBasketballHoop.part({ pole: { radius: 0.08, behind: 0.9 } }),
+    bowlingLane: AutoMovieArchetypeBowlingLane.part(),
+    cueTable: AutoMovieArchetypeCueTable.part(),
+    padelCourt: AutoMovieArchetypePadelCourt.part(),
+    squashCourt: AutoMovieArchetypeSquashCourt.part(),
+    tableTennisTable: AutoMovieArchetypeTableTennisTable.part(),
+    tennisNet: AutoMovieArchetypeTennisNet.part(),
+    vaultingTable: AutoMovieArchetypeVaultingTable.part(),
+    volleyballNet: AutoMovieArchetypeVolleyballNet.part(),
   }));
 
 test("hem loops require a basket and follow the stated loop count", () => {
-  refusePart(BasketballHoop.part({ basket: null, hemLoops: true }), /hemLoops/);
-  readPart(BasketballHoop.part({ basket: null }), (hoop) => {
+  refusePart(AutoMovieArchetypeBasketballHoop.part({ basket: null, hemLoops: true }), /hemLoops/);
+  readPart(AutoMovieArchetypeBasketballHoop.part({ basket: null }), (hoop) => {
     assert.deepEqual(hoop.sites(), ["board", "leftRimGrip", "rightRimGrip", "rimGrip", "rimMouth"]);
   });
-  readPart(BasketballHoop.part({ basket: { loops: 4 }, hemLoops: true }), (hoop) => {
+  readPart(AutoMovieArchetypeBasketballHoop.part({ basket: { loops: 4 }, hemLoops: true }), (hoop) => {
     assert.deepEqual(hoop.sites().filter((name) => name.startsWith("loop")),
       ["loop0", "loop1", "loop2", "loop3"]);
     const [x, y, z] = hoop.port("loop1").at;
@@ -224,12 +224,12 @@ test("hem loops require a basket and follow the stated loop count", () => {
 });
 
 test("binds the two net panels to measured posts, hems and string spacing", () => {
-  const tennis = TennisNet.part({
+  const tennis = AutoMovieArchetypeTennisNet.part({
     width: 8, height: 0.9, offset: 0.6, post: 1.1, bar: 0.08, massKg: 26, hemEdges: true,
     build: { cord: 0.008, strap: 0.04, above: 0.02, tape: 0.06, panel: 0.006, pitch: 0.05, twine: 0.002 },
     colors: { post: "#103050", tape: "#f4f6ee", net: "#173255" },
   });
-  const volleyball = (pitch: number) => VolleyballNet.part({
+  const volleyball = (pitch: number) => AutoMovieArchetypeVolleyballNet.part({
     net: "women", width: 9, height: 2.3, offset: 0.7, board: 0.9, post: 2.55,
     massKg: 38, postDiameter: 0.08, meshDepth: 0.004, antennaRadius: 0.006, hemEdges: true,
     build: { side: 4.2, antenna: 0.75, band: 0.065, pitch, twine: 0.003 },
@@ -323,9 +323,9 @@ test("sets all ten bowling spots on equilateral rows at the caller's pitch", () 
       approach: "#734123", foulLine: "#212121", lane: "#f7b539", gutters: "#377091", pins: "#531439",
     },
   };
-  const lane = BowlingLane.part({ ...sizes, spacing: { dimension: "pitch" } });
+  const lane = AutoMovieArchetypeBowlingLane.part({ ...sizes, spacing: { dimension: "pitch" } });
   assert.deepEqual(lane.uses["drawn"]?.bindings, { pinSpacing: { dimension: "pitch" }, bearing: 30 });
-  readPart(A.use(lane, {
+  readPart(AutoMovieArchetypePart.use(lane, {
     draw: { family: "spots", units: { pitch: "m" }, fixed: { pitch: 0.3 } },
   }), (built) => {
     near(built.weigh().mass, 888, "lane and gutters", 1e-9);
@@ -340,7 +340,7 @@ test("sets all ten bowling spots on equilateral rows at the caller's pitch", () 
     for (const [row, xs] of rows.entries())
       for (const x of xs) built.stands(`pin${pin++}`, [x, 0.001, 18 + row * rise], [0, 1, 0]);
   });
-  const fixed = BowlingLane.part({ ...sizes, spacing: 0.3 });
+  const fixed = AutoMovieArchetypeBowlingLane.part({ ...sizes, spacing: 0.3 });
   const fixture = openPartFixture({ fixed });
   try {
     assert.deepEqual(tallyPartColors(fixture, "fixed"), {

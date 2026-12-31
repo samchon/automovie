@@ -4,13 +4,13 @@ import { test } from "vitest";
 import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeWashingMachine as WashingMachine } from "./AutoMovieArchetypeWashingMachine";
+import { AutoMovieArchetypeWashingMachine } from "./AutoMovieArchetypeWashingMachine";
 
 /** The axis of the drum: half of the door of 0.459 m under a panel of 0.15 m. */
 const AXIS = 0.845 - 0.15 - 0.2295;
 
 test("opens the round door of a washing machine off its fixed mouth", (): void =>
-  readPart(WashingMachine.part(), (washer) => {
+  readPart(AutoMovieArchetypeWashingMachine.part(), (washer) => {
     assert.ok(Math.abs(washer.weigh().mass - 66.3) <= 1e-9);
     assert.deepEqual(washer.sites(), [
       "dialFace",
@@ -38,7 +38,7 @@ test("opens the round door of a washing machine off its fixed mouth", (): void =
   }));
 
 test("turns the dial of a washing machine either way", (): void =>
-  readPart(WashingMachine.part(), (washer) => {
+  readPart(AutoMovieArchetypeWashingMachine.part(), (washer) => {
     washer.stands("dialFace", [0.199, 0.77, 0.57], [0, 0, 1]);
     for (const dial of [-90, 90]) {
       const [x] = washer.port("dialFace", { dial }).along;
@@ -48,7 +48,7 @@ test("turns the dial of a washing machine either way", (): void =>
   }));
 
 test("honours custom sizes, mass, build values and drawing overrides on a washing machine", (): void => {
-  const custom = WashingMachine.part({
+  const custom = AutoMovieArchetypeWashingMachine.part({
     width: 0.64,
     height: 0.88,
     depth: 0.62,
@@ -73,4 +73,4 @@ test("honours custom sizes, mass, build values and drawing overrides on a washin
 });
 
 test("refuses a washing machine whose lip is wider than its front", (): void =>
-  refusePart(WashingMachine.part({ lipRadius: 0.3 }), /positive/));
+  refusePart(AutoMovieArchetypeWashingMachine.part({ lipRadius: 0.3 }), /positive/));

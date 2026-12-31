@@ -1,4 +1,4 @@
-import { createRidingBarrier as build } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieStaging } from "@automovie/interface";
 
 /**
@@ -8,5 +8,5 @@ import type { IAutoMovieStaging } from "@automovie/interface";
  * another one steers the cart to 20 degrees. `demand` makes a demand of the one of the cart.
  */
 export function createRidingBarrier({ demand = false }: { readonly demand?: boolean } = {}): IAutoMovieStaging {
-  return build({ demand });
+  return testInputs.createRidingBarrier({ demand });
 }

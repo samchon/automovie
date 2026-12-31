@@ -1,8 +1,8 @@
 import {
-  AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
 import { eliminateRows } from "./eliminateRows";
@@ -45,41 +45,41 @@ export function readFreedomRates(
     const own = groups.get(index);
     if (!own) continue;
     const base = carrier === undefined
-      ? { origin: link.origin, linear: V.create(), angular: V.create() }
+      ? { origin: link.origin, linear: AutoMovieGeometryVector3.create(), angular: AutoMovieGeometryVector3.create() }
       : links[carrier];
-    const spin: Vector = V.scale(base.angular, Math3.radians(1));
-    const turn: Vector = V.subtract(
-      V.scale(link.angular, Math3.radians(1)),
+    const spin: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(base.angular, AutoMovieGeometryMath.radians(1));
+    const turn: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+      AutoMovieGeometryVector3.scale(link.angular, AutoMovieGeometryMath.radians(1)),
       spin,
     );
-    const way: Vector = V.subtract(
-      V.subtract(link.linear, base.linear),
-      V.cross(spin, V.subtract(link.origin, base.origin)),
+    const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+      AutoMovieGeometryVector3.subtract(link.linear, base.linear),
+      AutoMovieGeometryVector3.cross(spin, AutoMovieGeometryVector3.subtract(link.origin, base.origin)),
     );
 
     // Ways are measured in the reach of the axes, so that they weigh as much as turns.
-    const reach: number = Math.max(...own.map((at) => V.distance(freedoms[at].place, link.origin))) ||
+    const reach: number = Math.max(...own.map((at) => AutoMovieGeometryVector3.distance(freedoms[at].place, link.origin))) ||
       1;
-    const columns: readonly (readonly [turn: Vector, way: Vector])[] = own.map(
+    const columns: readonly (readonly [turn: IAutoMovieVector3, way: IAutoMovieVector3])[] = own.map(
       (at) => {
         const { turns, axis, place } = freedoms[at];
         return turns
           ? [
               axis,
-              V.scale(V.cross(axis, V.subtract(link.origin, place)), 1 / reach),
+              AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.cross(axis, AutoMovieGeometryVector3.subtract(link.origin, place)), 1 / reach),
             ]
-          : [V.create(), V.scale(axis, 1 / reach)];
+          : [AutoMovieGeometryVector3.create(), AutoMovieGeometryVector3.scale(axis, 1 / reach)];
       },
     );
     const size: number = own.length;
     const matrix: Float64Array = new Float64Array(size * size);
     const right: Float64Array = new Float64Array(size);
     for (const [row, [turned, moved]] of columns.entries()) {
-      right[row] = V.dot(turned, turn) + V.dot(moved, way) / reach;
+      right[row] = AutoMovieGeometryVector3.dot(turned, turn) + AutoMovieGeometryVector3.dot(moved, way) / reach;
       for (const [column, [other, pushed]] of columns.entries())
         matrix[row * size +
           column] =
-          V.dot(turned, other) + V.dot(moved, pushed);
+          AutoMovieGeometryVector3.dot(turned, other) + AutoMovieGeometryVector3.dot(moved, pushed);
     }
     const { solution } = eliminateRows(matrix, right, size, 1);
     for (const [row, at] of own.entries()) rates[at] = solution[row];

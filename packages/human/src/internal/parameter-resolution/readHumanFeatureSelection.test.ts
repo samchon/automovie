@@ -6,6 +6,18 @@ import { test } from "vitest";
 import { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 
+test("an unnamed cut cannot claim a named site or erase the opposite selection", () => {
+  const right = { region: "nostril", side: "right", factory: "anatomical", revision: "1" };
+  const input = {
+    ...HUMAN_TEST_PEOPLE.smallWoman.params,
+    design: { parts: { features: [{ ...right, region: "unregistered" }, right] } },
+  };
+  const read = AutoMovieHumanParameters.decode(JSON.stringify(input));
+  assert.ok(!read.success && read.value);
+  assert.deepEqual(read.errors.map(({ path }) => path), ["$.design.parts.features.0.region"]);
+  assert.deepEqual(read.value.parameters.design?.parts?.features, [right]);
+});
+
 test("facial profiles retain valid siblings when another choice cannot be resolved", (): void => {
   const right: IAutoMovieHumanParts.IFeature = { region: "lids", side: "right", factory: "anatomical", revision: "1" };
   const features: IAutoMovieHumanParts.IFeature[] = [

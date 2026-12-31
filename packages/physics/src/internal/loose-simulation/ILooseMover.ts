@@ -10,4 +10,7 @@ export interface ILooseMover {
 
   /** Its movement in the world. */
   readonly move: AutoMoviePhysicsInfluencePreparing.IMove;
+
+  /** Prepared for repeated carrier readings during one lag request. */
+  readonly readFrame?: (second: number, side: "left" | "right", out: Float64Array) => void;
 }

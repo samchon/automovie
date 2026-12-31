@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 
 import { HUMAN_LIP_SLIT_END } from "./HUMAN_LIP_SLIT_END";
 import type { IHumanMouth } from "./IHumanMouth";
@@ -56,9 +56,9 @@ export function sealHumanLips(
     if (behind >= open.to) continue;
     // Release the whole seal once between the slit end and the cheek.
     // Tapering the flat part as well bends the wall into a hook.
-    const lateral: number = U.smoothstepBetween(0, 1, (1 - side) / (1 - HUMAN_LIP_SLIT_END));
+    const lateral: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, (1 - side) / (1 - HUMAN_LIP_SLIT_END));
     const share: number = travel * lateral
-      * U.smoothstepBetween(0, 1, (open.to - behind) / (open.to - open.from));
+      * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, (open.to - behind) / (open.to - open.from));
     const way: number = Math.max(0, (far - closed) / (spread - closed));
     const stays: number = APART / 2 * far / cut + spread * way * way * (3 - run - (2 - run) * way);
     positions[i + 1]! -= Math.sign(off) * share * (far - Math.min(far, stays)) / 1000;

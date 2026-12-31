@@ -213,8 +213,8 @@ export function fillHumanBust(
     return tapeSymmetricHalf(filled.full, hullX, hullY, useRear ? rear : undefined) ?? tape(complete(filled).full);
   };
   const tol: number = TAPE * scale;
-  // Illinois reads both ends even when the first is a root. Keep the
-  // lower end and the last trial only, local to this cage and bracket.
+  // Illinois can stop at the lower end. Retain only evaluated endpoints
+  // for a narrower fallback bracket on this same cage.
   const search = (
     from: number,
     to: number,

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeMotorcycle as Motorcycle } from "../../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
+import { AutoMovieArchetypeMotorcycle } from "../../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 import { figureOptions } from "../../authored-measures/figureOptions";
 import { ellipsePoints } from "../../object-parts/ellipsePoints";
 import { MOTORCYCLE_FEET } from "../../vehicle-structures/MOTORCYCLE_FEET";
@@ -49,41 +49,41 @@ const SIDES = [["left", 1], ["right", -1]] as const;
  * Declare a motorcycle or a scooter on its wheels with its front toward `+Z` and the middle of its
  * wheelbase over the origin.
  */
-export function declareMotorcyclePart(params: Motorcycle.IPartParams): IAutoMoviePartAssembly {
+export function declareMotorcyclePart(params: AutoMovieArchetypeMotorcycle.IPartParams): IAutoMoviePartAssembly {
   const { kind, model, feet = MOTORCYCLE_FEET[kind], build, spokes = 10, drawings, ...stated } = params;
-  const form: Motorcycle.IBuild = { ...Motorcycle.BUILD, ...build };
+  const form: AutoMovieArchetypeMotorcycle.IBuild = { ...AutoMovieArchetypeMotorcycle.BUILD, ...build };
   const board: boolean = feet === "board";
   const { lean: _lean, ...frame } = MOTORCYCLE_REFERENCE.both;
-  const { pegRadius, ...contacts } = Motorcycle.REFERENCE.motorcycle;
-  return declareDrawnPart<Motorcycle.Dimension>(
+  const { pegRadius, ...contacts } = AutoMovieArchetypeMotorcycle.REFERENCE.motorcycle;
+  return declareDrawnPart<AutoMovieArchetypeMotorcycle.Dimension>(
     {
       family: "motorcycle",
       units: MOTORCYCLE_UNITS,
       choices: {
         model: {
           value: model ?? (kind === "scooter" ? "pcx125" : "cb500Hornet"),
-          options: figureOptions<Motorcycle.Dimension>(MOTORCYCLE_MODELS[kind]),
+          options: figureOptions<AutoMovieArchetypeMotorcycle.Dimension>(MOTORCYCLE_MODELS[kind]),
         },
         feet: { value: feet, options: { pegs: {}, board: {} } },
       },
     },
-    sized<Motorcycle.Dimension>({
+    sized<AutoMovieArchetypeMotorcycle.Dimension>({
       ...frame,
       ...MOTORCYCLE_REFERENCE[feet],
       ...contacts,
       ...(board ? {} : { pegRadius }),
-      footrestHeight: Motorcycle.REFERENCE[kind].footrestHeight,
+      footrestHeight: AutoMovieArchetypeMotorcycle.REFERENCE[kind].footrestHeight,
     }, stated),
     (size) => machine(size, board, form, spokes, drawings),
   );
 }
 
 function machine(
-  size: Readonly<Record<Motorcycle.Dimension, PartMeasure>>,
+  size: Readonly<Record<AutoMovieArchetypeMotorcycle.Dimension, PartMeasure>>,
   board: boolean,
-  form: Motorcycle.IBuild,
+  form: AutoMovieArchetypeMotorcycle.IBuild,
   spokes: number,
-  drawings: Motorcycle.IPartParams["drawings"],
+  drawings: AutoMovieArchetypeMotorcycle.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const { trail, rake, seatHeight, seatWidth, seatDepth, seatThickness, tyreGap } = size;
   const { bodyWidth, footrestHeight, gripLength, stemShown } = size;

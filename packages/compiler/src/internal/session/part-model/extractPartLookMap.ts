@@ -6,6 +6,7 @@ import type {
 
 import type { IPartLookEntry } from "./IPartLookEntry";
 import { canProjectLook } from "./canProjectLook";
+import type { collectPartCoats } from "./collectPartCoats";
 import { partCourseSegment } from "./partCourseSegment";
 
 /**
@@ -25,7 +26,9 @@ export function extractPartLookMap(
     part: Extract<IAutoMoviePartUse["part"], { type: "reference" }>,
     path: readonly string[],
   ) => readonly (readonly [string, IPartLookEntry])[],
-): ReadonlyMap<string, IPartLookEntry> {
+  visitCoats?: ReturnType<typeof collectPartCoats>["visit"],
+  outputId: string = rootId,
+): Map<string, IPartLookEntry> {
   const looks = new Map<string, IPartLookEntry>();
   type Segment = string | ReturnType<typeof partCourseSegment>;
 
@@ -33,9 +36,11 @@ export function extractPartLookMap(
     use: IAutoMoviePartUse,
     bound: readonly string[],
     path: readonly Segment[] = bound,
+    at: readonly string[] = ["root"],
   ): void => {
     const part = use.part;
     if (part === null || part === undefined) return;
+    if (use.coats) visitCoats?.(use.coats, path, at);
     if (part.type === "reference") {
       for (const [key, look] of reference?.(part, bound) ?? []) {
         const child = JSON.parse(key) as readonly Segment[];
@@ -83,20 +88,21 @@ export function extractPartLookMap(
     if (part.type !== "assembly") return;
 
     for (const [childKey, childUse] of Object.entries(part.uses)) {
+      const place = [...at, "part", "uses", childKey];
       if (childUse.copies !== undefined) {
         for (const copy of childUse.copies) {
           const copySeg = `${childKey}[${copy.key}]`;
           const copyBound = [...bound, copySeg];
           const boundCopy = copies?.get(JSON.stringify(copyBound)) ?? childUse;
-          visitUse(boundCopy, copyBound, path === bound ? copyBound : [...path, copySeg]);
+          visitUse(boundCopy, copyBound, path === bound ? copyBound : [...path, copySeg], place);
         }
       } else if (childUse.course !== undefined) {
         // The binding belongs to the declared use. Only its emitted occurrences carry keys.
         const template = partCourseSegment(childKey, childUse.course);
-        visitUse(childUse, [...bound, childKey], [...path, template]);
+        visitUse(childUse, [...bound, childKey], [...path, template], place);
       } else {
         const next = [...bound, childKey];
-        visitUse(childUse, next, path === bound ? next : [...path, childKey]);
+        visitUse(childUse, next, path === bound ? next : [...path, childKey], place);
       }
     }
     for (const surfaces of [part.webs, part.covers]) {
@@ -116,6 +122,6 @@ export function extractPartLookMap(
     }
   };
 
-  visitUse(root, [rootId]);
+  visitUse(root, [rootId], outputId === rootId ? undefined : [outputId]);
   return looks;
 }

@@ -1,7 +1,7 @@
 import { decomposeFiniteBinary64 } from "../binary64/binary64Operations/decomposeFiniteBinary64";
 import type { ISeparation } from "./ISeparation";
 import type { ISeparationCore } from "./ISeparationCore";
-import { roundSeparationCoordinate as round } from "./roundSeparationCoordinate";
+import { roundSeparationCoordinate } from "./roundSeparationCoordinate";
 import { sphereSeparationGrid } from "./sphereSeparationGrid";
 
 const ZERO = new Float64Array(3);
@@ -33,7 +33,7 @@ export function rebaseSeparation(
   );
   for (let k = 0; k < 3; ++k) {
     placed[k] = 0;
-    placed[7 + k] = round(grid[6 + k]! - grid[3 + k]!, scale);
+    placed[7 + k] = roundSeparationCoordinate(grid[6 + k]! - grid[3 + k]!, scale);
   }
   for (let k = 3; k < 7; ++k) {
     placed[k] = first[atA + k]!;
@@ -57,7 +57,7 @@ export function rebaseSeparation(
     if (origin === 0n) return value;
     const { significand, exponent } = decomposeFiniteBinary64(value);
     const unit = Math.min(scale, exponent);
-    return round((origin << BigInt(scale - unit)) + (significand << BigInt(exponent - unit)), unit);
+    return roundSeparationCoordinate((origin << BigInt(scale - unit)) + (significand << BigInt(exponent - unit)), unit);
   }
 }
 

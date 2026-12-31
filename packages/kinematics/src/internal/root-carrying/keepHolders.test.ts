@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -212,10 +212,10 @@ test.each([0.5, 0.25])("a %s second flight corrects its release without a force 
     assert.ok(flown.success);
     const arc = flown.value.pieces.find((one) => one.body === 1 && one.interval.start === 1)!.place!;
     for (const share of [0, 0.25, 0.5, 0.75, 1]) {
-      const { piece, seconds } = Cubic.locateCurvePiece(arc.times, 1 + duration * share, share === 1 ? "left" : "right");
-      assert.equal(Cubic.cubicValue(arc.coefficients, 12 * piece, seconds), share / 2);
-      assert.equal(Cubic.cubicRate(arc.coefficients, 12 * piece, seconds), 0.5 / duration);
-      assert.ok(Math.abs(Cubic.cubicAcceleration(arc.coefficients, 12 * piece + 4, seconds) + 9.81) < 1e-12);
+      const { piece, seconds } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(arc.times, 1 + duration * share, share === 1 ? "left" : "right");
+      assert.equal(AutoMovieGeometryCubicPieceOperations.cubicValue(arc.coefficients, 12 * piece, seconds), share / 2);
+      assert.equal(AutoMovieGeometryCubicPieceOperations.cubicRate(arc.coefficients, 12 * piece, seconds), 0.5 / duration);
+      assert.ok(Math.abs(AutoMovieGeometryCubicPieceOperations.cubicAcceleration(arc.coefficients, 12 * piece + 4, seconds) + 9.81) < 1e-12);
     }
     assert.deepEqual(flown, keepHolders(timed, pieces, led, undefined, [mass]));
     assert.deepEqual(keepHolders(timed, pieces, led, flown.value), before);
@@ -286,11 +286,11 @@ test("bridging a holder-handover seam from rest uses a C² fade with exact zero 
     assert.ok(kept.success, JSON.stringify(kept));
     const landed = kept.value.pieces.find((one) => one.body === 1 && one.interval.start === 1)!;
     assert.ok(landed.place !== null);
-    const { piece, seconds } = Cubic.locateCurvePiece(landed.place.times, 1, "right");
-    const accX = Cubic.cubicAcceleration(landed.place.coefficients, 12 * piece, seconds);
-    const valStart = Cubic.cubicValue(landed.place.coefficients, 12 * piece, seconds);
-    const endLoc = Cubic.locateCurvePiece(landed.place.times, 1.5, "left");
-    const valEnd = Cubic.cubicValue(landed.place.coefficients, 12 * endLoc.piece, endLoc.seconds);
+    const { piece, seconds } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(landed.place.times, 1, "right");
+    const accX = AutoMovieGeometryCubicPieceOperations.cubicAcceleration(landed.place.coefficients, 12 * piece, seconds);
+    const valStart = AutoMovieGeometryCubicPieceOperations.cubicValue(landed.place.coefficients, 12 * piece, seconds);
+    const endLoc = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(landed.place.times, 1.5, "left");
+    const valEnd = AutoMovieGeometryCubicPieceOperations.cubicValue(landed.place.coefficients, 12 * endLoc.piece, endLoc.seconds);
     assert.equal(accX, 0, "handover fade must not inject a nonzero acceleration step at start");
     assert.ok(Math.abs(valStart - tiny) <= 1e-15, "preserves handover position at start");
     assert.ok(Math.abs(valEnd) <= 1e-15, "runs out the handover difference by end");

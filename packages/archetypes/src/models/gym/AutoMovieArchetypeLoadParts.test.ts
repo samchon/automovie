@@ -9,14 +9,14 @@ import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { tallyPartColors } from "../../internal/test/archetypes/tallyPartColors";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeBarbell as Barbell } from "./AutoMovieArchetypeBarbell";
-import { AutoMovieArchetypeBench as Bench } from "./AutoMovieArchetypeBench";
-import { AutoMovieArchetypeCurlBar as CurlBar } from "./AutoMovieArchetypeCurlBar";
-import { AutoMovieArchetypeDumbbell as Dumbbell } from "./AutoMovieArchetypeDumbbell";
-import { AutoMovieArchetypeKettlebell as Kettlebell } from "./AutoMovieArchetypeKettlebell";
-import { AutoMovieArchetypeTrapBar as TrapBar } from "./AutoMovieArchetypeTrapBar";
-import { AutoMovieArchetypeWeightPlate as WeightPlate } from "./AutoMovieArchetypeWeightPlate";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBarbell } from "./AutoMovieArchetypeBarbell";
+import { AutoMovieArchetypeBench } from "./AutoMovieArchetypeBench";
+import { AutoMovieArchetypeCurlBar } from "./AutoMovieArchetypeCurlBar";
+import { AutoMovieArchetypeDumbbell } from "./AutoMovieArchetypeDumbbell";
+import { AutoMovieArchetypeKettlebell } from "./AutoMovieArchetypeKettlebell";
+import { AutoMovieArchetypeTrapBar } from "./AutoMovieArchetypeTrapBar";
+import { AutoMovieArchetypeWeightPlate } from "./AutoMovieArchetypeWeightPlate";
 
 const near = (
   actual: number,
@@ -39,7 +39,7 @@ const OPENINGS = { inner: 0.08, outer: 0.17, span: 60, rise: 20 } as const;
 const HANG = 0.00751796;
 
 test("stands a plate on its rim with its bore through the middle", () => {
-  readPart(WeightPlate.part(), (plate) => {
+  readPart(AutoMovieArchetypeWeightPlate.part(), (plate) => {
     plate.spans([-0.225, 0, -0.029], [0.225, 0.45, 0.029]);
     near(plate.weigh().mass, 25, "mass");
     assertTriple(plate.weigh().centre, [0, 0.225, 0], "centre");
@@ -53,7 +53,7 @@ test("stands a plate on its rim with its bore through the middle", () => {
     plate.stands("rightRimEdge", [-0.225, 0.225, 0], [-1, 0, 0]);
     assert.ok(!plate.sites().includes("leftMouth"), "a disc has no openings");
   });
-  readPart(WeightPlate.part({ openings: OPENINGS }), (plate) => {
+  readPart(AutoMovieArchetypeWeightPlate.part({ openings: OPENINGS }), (plate) => {
     near(plate.weigh().mass, 25, "mass with openings");
     assertTriple(plate.weigh().centre, [0, 0.225 - HANG, 0], "centre with openings");
     // Between the opening's far edge and the rim.
@@ -65,7 +65,7 @@ test("stands a plate on its rim with its bore through the middle", () => {
 
 test("weighs either barbell by its rule and hangs a plate upright on it", () => {
   for (const [kind, end, kg] of [["mens", 1.1, 20], ["womens", 1.005, 15]] as const)
-    readPart(Barbell.part({ kind }), (bar) => {
+    readPart(AutoMovieArchetypeBarbell.part({ kind }), (bar) => {
       bar.spans([-end, -0.025, -0.025], [end, 0.025, 0.025]);
       near(bar.weigh().mass, kg, kind);
       assertTriple(bar.weigh().centre, [0, 0, 0], kind);
@@ -74,8 +74,8 @@ test("weighs either barbell by its rule and hangs a plate upright on it", () => 
       bar.stands("leftSleeveMount", [0.685, 0, 0], [1, 0, 0]);
       bar.stands("rightEnd", [-end, 0, 0], [-1, 0, 0]);
     });
-  const disc = { key: "disc", part: WeightPlate.part({ openings: OPENINGS }), port: "bore" };
-  readPart(Barbell.part({ leftPlates: [disc], rightPlates: [disc] }), (bar) => {
+  const disc = { key: "disc", part: AutoMovieArchetypeWeightPlate.part({ openings: OPENINGS }), port: "bore" };
+  readPart(AutoMovieArchetypeBarbell.part({ leftPlates: [disc], rightPlates: [disc] }), (bar) => {
     near(bar.weigh().mass, 70, "20 kg and two plates of 25 kg");
     // An upright plate has its wider web below.
     assertTriple(bar.weigh().centre, [0, (-50 * HANG) / 70, 0], "centre");
@@ -87,7 +87,7 @@ test("weighs either barbell by its rule and hangs a plate upright on it", () => 
 test("slants the four grips of a curl bar opposite ways", () => {
   const run: number = Math.hypot(0.13, 0.045);
   const [level, fall] = [0.13 / run, 0.045 / run];
-  readPart(CurlBar.part(), (bar) => {
+  readPart(AutoMovieArchetypeCurlBar.part(), (bar) => {
     near(bar.weigh().mass, 13.6, "mass");
     // From the sleeves' ends, and from the low bends up to the sleeves.
     bar.spans([-0.69215, -0.05925, -0.0249], [0.69215, 0.0249, 0.0249]);
@@ -105,7 +105,7 @@ test("slants the four grips of a curl bar opposite ways", () => {
 });
 
 test("puts a handle of the trap bar at either hand of whoever stands in it", () => {
-  readPart(TrapBar.part(), (bar) => {
+  readPart(AutoMovieArchetypeTrapBar.part(), (bar) => {
     near(bar.weigh().mass, 27.2, "mass");
     bar.spans([-1.12395, -0.02425, -0.38095], [1.12395, 0.117, 0.38095]);
     bar.stands("leftGrip", [0.3175, 0, 0], [1, 0, 0]);
@@ -117,7 +117,7 @@ test("puts a handle of the trap bar at either hand of whoever stands in it", () 
     near(z, 0, "centre ahead");
     assert.ok(y > 0 && y < 0.05, `the raised handles lift the centre to ${y}`);
   });
-  readPart(TrapBar.part({ raise: false }), (bar) => {
+  readPart(AutoMovieArchetypeTrapBar.part({ raise: false }), (bar) => {
     near(bar.weigh().mass, 27.2, "mass without raised handles");
     assertTriple(bar.weigh().centre, [0, 0, 0], "level");
     assert.ok(!bar.sites().includes("leftHighGrip"));
@@ -125,14 +125,14 @@ test("puts a handle of the trap bar at either hand of whoever stands in it", () 
 });
 
 test("lays a dumbbell on its heads and stands a kettlebell on its foot", () => {
-  readPart(Dumbbell.part(), (bell) => {
+  readPart(AutoMovieArchetypeDumbbell.part(), (bell) => {
     near(bell.weigh().mass, 8, "dumbbell");
     assertTriple(bell.weigh().centre, [0, 0.057, 0], "dumbbell");
     bell.spans([-0.1105, 0, -0.057], [0.1105, 0.114, 0.057]);
     bell.stands("grip", [0, 0.057, 0], [0, 0, -1]);
     assertTriple(bell.port("grip").along, [1, 0, 0], "grip");
   });
-  readPart(Kettlebell.part(), (bell) => {
+  readPart(AutoMovieArchetypeKettlebell.part(), (bell) => {
     near(bell.weigh().mass, 16, "kettlebell");
     bell.spans([-0.105, 0, -0.105], [0.105, 0.28, 0.105]);
     bell.stands("grip", [0, 0.264, 0], [0, 1, 0]);
@@ -145,17 +145,17 @@ test("lays a dumbbell on its heads and stands a kettlebell on its foot", () => {
     near(x, 0, "kettlebell aside");
     assert.ok(y > 0.105 && y < 0.14, `the handle lifts the centre to ${y}`);
   });
-  readPart(Kettlebell.part({ base: false, massKg: 8 }), (ball) => {
+  readPart(AutoMovieArchetypeKettlebell.part({ base: false, massKg: 8 }), (ball) => {
     near(ball.weigh().mass, 8, "a ball without a foot");
     ball.stands("base", [0, 0, 0]);
   });
 });
 
 const { mass, padMass, ...sizes } = GYM_INPUTS.adjustableBench;
-const adjustable: Bench.IAdjustablePartParams = { ...sizes, massKg: mass, padKg: padMass };
+const adjustable: AutoMovieArchetypeBench.IAdjustablePartParams = { ...sizes, massKg: mass, padKg: padMass };
 
 test("lies a flat bench along Z and seats its sitter at the front end", () => {
-  readPart(Bench.part(), (bench) => {
+  readPart(AutoMovieArchetypeBench.part(), (bench) => {
     near(bench.weigh().mass, 30, "mass");
     bench.spans([-0.1525, 0, -0.625], [0.1525, 0.435, 0.625]);
     bench.stands("top", [0, 0.435, 0], [0, 1, 0]);
@@ -167,7 +167,7 @@ test("lies a flat bench along Z and seats its sitter at the front end", () => {
 });
 
 test("raises and lowers the two pads of an adjustable bench on their axles", () => {
-  readPart(Bench.part(adjustable), (bench) => {
+  readPart(AutoMovieArchetypeBench.part(adjustable), (bench) => {
     near(bench.weigh().mass, 52, "mass");
     bench.spans([-0.33, 0, -1.095], [0.33, 0.44, 0.365]);
     bench.stands("top", [0, 0.44, -0.548], [0, 1, 0]);
@@ -199,20 +199,20 @@ test("raises and lowers the two pads of an adjustable bench on their axles", () 
     bench.refuses({ backAngle: 86 }, { backAngle: -9 }, { seatAngle: 31 }, { seatAngle: -1 });
   });
   const roller = { length: 0.6, diameter: 0.1, height: 0.38, reach: 0.12 };
-  readPart(Bench.part({ ...adjustable, roller }), (bench) => {
+  readPart(AutoMovieArchetypeBench.part({ ...adjustable, roller }), (bench) => {
     bench.stands("legRest", [0, 0.38, 0.428], [0, 0, -1]);
     near(bench.weigh().mass, 52, "mass with a roller");
   });
 });
 
 test("draws a flat bench from the middle of its rule to both ends", () => {
-  const { width, height } = Bench.BANDS.flat;
-  const part: IAutoMoviePartAssembly = Bench.part({
+  const { width, height } = AutoMovieArchetypeBench.BANDS.flat;
+  const part: IAutoMoviePartAssembly = AutoMovieArchetypeBench.part({
     width: quantity("width"),
     height: quantity("height"),
   });
   const use = (values?: Readonly<Record<string, number>>) =>
-    A.use(part, {
+    AutoMovieArchetypePart.use(part, {
       draw: {
         family: "bench",
         units: { width: "m", height: "m" },
@@ -245,15 +245,15 @@ test("draws a flat bench from the middle of its rule to both ends", () => {
 
 test("paints the steel, the discs and the pads of a load apart", () => {
   const own: string = "#0a141e";
-  const disc = { key: "disc", part: WeightPlate.part({ color: own }), port: "bore" };
+  const disc = { key: "disc", part: AutoMovieArchetypeWeightPlate.part({ color: own }), port: "bore" };
   const fixture = openPartFixture({
-    barbell: Barbell.part({ colors: { sleeves: "#0a141f" }, leftPlates: [disc] }),
-    dumbbell: Dumbbell.part({ colors: { heads: own } }),
-    kettlebell: Kettlebell.part({ colors: { body: own } }),
-    curlBar: CurlBar.part(),
-    trapBar: TrapBar.part(),
-    flat: Bench.part({ colors: { pads: own } }),
-    adjustable: Bench.part({ ...adjustable, colors: { pads: own } }),
+    barbell: AutoMovieArchetypeBarbell.part({ colors: { sleeves: "#0a141f" }, leftPlates: [disc] }),
+    dumbbell: AutoMovieArchetypeDumbbell.part({ colors: { heads: own } }),
+    kettlebell: AutoMovieArchetypeKettlebell.part({ colors: { body: own } }),
+    curlBar: AutoMovieArchetypeCurlBar.part(),
+    trapBar: AutoMovieArchetypeTrapBar.part(),
+    flat: AutoMovieArchetypeBench.part({ colors: { pads: own } }),
+    adjustable: AutoMovieArchetypeBench.part({ ...adjustable, colors: { pads: own } }),
   });
   try {
     const barbell = tallyPartColors(fixture, "barbell");
@@ -277,22 +277,22 @@ test("paints the steel, the discs and the pads of a load apart", () => {
 });
 
 test("keeps the weight, the places and the size of a load in high detail", () => {
-  const plates = [{ key: "disc", part: WeightPlate.part(), port: "bore" }];
+  const plates = [{ key: "disc", part: AutoMovieArchetypeWeightPlate.part(), port: "bore" }];
   const parts: Readonly<Record<string, IAutoMoviePartAssembly>> = {
-    barbell: Barbell.part({ leftPlates: plates }),
-    curlBar: CurlBar.part(),
-    trapBar: TrapBar.part(),
-    dumbbell: Dumbbell.part(),
-    kettlebell: Kettlebell.part(),
-    plate: WeightPlate.part({ openings: OPENINGS }),
-    bench: Bench.part(),
-    adjustable: Bench.part(adjustable),
+    barbell: AutoMovieArchetypeBarbell.part({ leftPlates: plates }),
+    curlBar: AutoMovieArchetypeCurlBar.part(),
+    trapBar: AutoMovieArchetypeTrapBar.part(),
+    dumbbell: AutoMovieArchetypeDumbbell.part(),
+    kettlebell: AutoMovieArchetypeKettlebell.part(),
+    plate: AutoMovieArchetypeWeightPlate.part({ openings: OPENINGS }),
+    bench: AutoMovieArchetypeBench.part(),
+    adjustable: AutoMovieArchetypeBench.part(adjustable),
   };
   const fixture = openPartFixture(
     Object.fromEntries(
       Object.entries(parts).flatMap(([name, part]) => [
-        [name, A.use(part)],
-        [`${name}/high`, A.use(part, { detail: "high" })],
+        [name, AutoMovieArchetypePart.use(part)],
+        [`${name}/high`, AutoMovieArchetypePart.use(part, { detail: "high" })],
       ]),
     ),
   );

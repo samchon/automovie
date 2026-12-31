@@ -1,10 +1,10 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigPoseOperations as RigPose,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigPoseOperations,
   AutoMovieGeometryRotationOperations,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieHumanInput,
@@ -36,17 +36,17 @@ compiler.close();
 assert.ok(rig.success);
 const figure = rig.value;
 const { sites, joints } = figure;
-const poser: RigPose.IRigPoser = RigPose.prepareRigPoser({
-  rig: rig.value, root: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() },
+const poser: AutoMovieGeometryRigPoseOperations.IRigPoser = AutoMovieGeometryRigPoseOperations.prepareRigPoser({
+  rig: rig.value, root: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
 });
 const touch = prepareHumanCaptureTouch(HUMAN_TEST_PEOPLE.averageMan.params);
 
 /** A site on the rig alone, which knows nothing of the staging. */
 function siteOf(values: readonly IAutoMovieRigPose.IValue[], id: string): ReturnType<typeof siteOn> {
-  return siteOn(RigPose.linkBones(poser.rig, poser.pose({ root: null, values }).frames), id);
+  return siteOn(AutoMovieGeometryRigPoseOperations.linkBones(poser.rig, poser.pose({ root: null, values }).frames), id);
 }
 
-function siteOn(bones: ReturnType<typeof RigPose.linkBones>, id: string): {
+function siteOn(bones: ReturnType<typeof AutoMovieGeometryRigPoseOperations.linkBones>, id: string): {
   readonly point: IAutoMovieVector3;
   readonly normal: IAutoMovieVector3;
   readonly rotation: IAutoMovieQuaternion;
@@ -56,9 +56,9 @@ function siteOn(bones: ReturnType<typeof RigPose.linkBones>, id: string): {
   const { worldPosition, worldRotation } = bones
     .find(({ bone }) => bone === on.id)!;
   return {
-    point: V.add(worldPosition, Q.rotateVector(worldRotation, on.frame.position)),
-    normal: Q.rotateVector(worldRotation, Q.rotateVector(on.frame.rotation, { x: 0, y: 1, z: 0 })),
-    rotation: Q.multiply(worldRotation, on.frame.rotation),
+    point: AutoMovieGeometryVector3.add(worldPosition, AutoMovieGeometryQuaternion.rotateVector(worldRotation, on.frame.position)),
+    normal: AutoMovieGeometryQuaternion.rotateVector(worldRotation, AutoMovieGeometryQuaternion.rotateVector(on.frame.rotation, { x: 0, y: 1, z: 0 })),
+    rotation: AutoMovieGeometryQuaternion.multiply(worldRotation, on.frame.rotation),
   };
 }
 
@@ -78,7 +78,7 @@ test("a palm lies on the cheek and on the chest of its own body, face to face", 
       },
     });
     const selected = readHumanTouchValues(numbered, values, given);
-    const followers = new Set(RigPose.listRigFollowers(numbered, new Set<number>()));
+    const followers = new Set(AutoMovieGeometryRigPoseOperations.listRigFollowers(numbered, new Set<number>()));
     assert.deepEqual(reads, numbered.links.flatMap(({ id, first, count }) =>
       given.has(id) ? Array.from({ length: count }, (_, i) => first + i).filter((i) => !followers.has(i)) : []));
     assert.deepEqual(selected.map(({ coordinate: { of, axis }, value }) => [of, axis ?? null, value]),
@@ -90,20 +90,20 @@ test("a palm lies on the cheek and on the chest of its own body, face to face", 
     const full = readHumanTouchValues(numbered, sample.values, new Set(numbered.links.map(({ id }) => id)));
     const prior = missed.length;
     for (const [stage, bones] of [
-      ["played", RigPose.linkBones(numbered, sample.frames)],
-      ["all drivers", RigPose.linkBones(poser.rig, poser.pose({ root: null, values: drivers }).frames)],
-      ["human joints", RigPose.linkBones(poser.rig, poser.pose({ root: null, values: full }).frames)],
-      ["selected", RigPose.linkBones(poser.rig, poser.pose({ root: null, values: selected }).frames)],
+      ["played", AutoMovieGeometryRigPoseOperations.linkBones(numbered, sample.frames)],
+      ["all drivers", AutoMovieGeometryRigPoseOperations.linkBones(poser.rig, poser.pose({ root: null, values: drivers }).frames)],
+      ["human joints", AutoMovieGeometryRigPoseOperations.linkBones(poser.rig, poser.pose({ root: null, values: full }).frames)],
+      ["selected", AutoMovieGeometryRigPoseOperations.linkBones(poser.rig, poser.pose({ root: null, values: selected }).frames)],
     ] as const) {
       const [on, by] = [siteOn(bones, shown.on), siteOn(bones, shown.by)];
-      const gap: number = V.distance(on.point, by.point);
-      const facing: number = V.dot(on.normal, by.normal);
+      const gap: number = AutoMovieGeometryVector3.distance(on.point, by.point);
+      const facing: number = AutoMovieGeometryVector3.dot(on.normal, by.normal);
       if (gap <= NEAR && facing < 0) continue;
       // The relation measures the palm after a half turn about its Z, in the other site's frame.
-      const inverse = Q.inverse(on.rotation);
-      const { x, y, z } = Q.rotateVector(inverse, V.subtract(by.point, on.point));
-      const palm = Q.multiply(by.rotation, { x: 0, y: 0, z: 1, w: 0 });
-      const turn = AutoMovieGeometryRotationOperations.rotationVectorLog(Q.multiply(inverse, palm));
+      const inverse = AutoMovieGeometryQuaternion.inverse(on.rotation);
+      const { x, y, z } = AutoMovieGeometryQuaternion.rotateVector(inverse, AutoMovieGeometryVector3.subtract(by.point, on.point));
+      const palm = AutoMovieGeometryQuaternion.multiply(by.rotation, { x: 0, y: 0, z: 1, w: 0 });
+      const turn = AutoMovieGeometryRotationOperations.rotationVectorLog(AutoMovieGeometryQuaternion.multiply(inverse, palm));
       const degrees = [turn.x, turn.y, turn.z].map((radians) => AutoMovieGeometryMath.degrees(radians));
       missed.push(`${stage} ${shown.by} is ${gap} m from ${shown.on} (normal product ${facing}), ` +
         `local xyz (${x}, ${y}, ${z}) m, rotation vector (${degrees.join(", ")}) degrees`);
@@ -120,7 +120,7 @@ test("seated thighs meet at their inner sides and keep the bend of the seat", ()
   const { on, by, from } = HUMAN_CAPTURE_TOUCHES["seated-thighs-together"];
   const values = touch(HUMAN_CAPTURE_TOUCHES["seated-thighs-together"]);
   const [left, right] = [siteOf(values, on), siteOf(values, by)];
-  assert.ok(Math.abs(V.dot(V.subtract(right.point, left.point), left.normal)) <= NEAR);
+  assert.ok(Math.abs(AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(right.point, left.point), left.normal)) <= NEAR);
   for (const { of, value } of from) if (of.endsWith("LowerLeg")) {
     const bend: number = values.find(({ coordinate }) => coordinate.of === of && coordinate.axis === "flexion")!.value;
     assert.ok(Math.abs(bend - value) <= 0.5, `${of} bends by ${bend}`);
@@ -134,8 +134,8 @@ test("a place that no pose of the arm reaches still gives a pose", (): void => {
   assert.ok(values.every(({ value }) => Math.abs(value) <= 360));
   const forearm = siteOf(values, "rightForearm");
   const palm = siteOf(values, "rightPalm");
-  assert.ok(V.distance(forearm.point, palm.point) > NEAR);
-  assert.ok(Math.abs(V.dot(palm.normal, palm.normal) - 1) < 1e-9);
+  assert.ok(AutoMovieGeometryVector3.distance(forearm.point, palm.point) > NEAR);
+  assert.ok(Math.abs(AutoMovieGeometryVector3.dot(palm.normal, palm.normal) - 1) < 1e-9);
 });
 
 test("touches share the sites and parents of a person and keep only the two branches and explicit bends", (): void => {

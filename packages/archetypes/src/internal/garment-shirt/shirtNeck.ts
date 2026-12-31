@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import { shirtBlock } from "./shirtBlock";
 
 /**
@@ -22,7 +22,7 @@ import { shirtBlock } from "./shirtBlock";
  *   straight up to the neck
  */
 export function shirtNeck(
-  params: Shirt.IDraft,
+  params: AutoMovieArchetypeShirt.IDraft,
   shoulder: number,
   face: "front" | "back",
   lap: IAutoMovieGarmentDeclaration.Coordinate = 0,

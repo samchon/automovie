@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
@@ -170,7 +170,7 @@ export function createWheelServiceWheel(
   const span = difference(rimRadius, seatRadius);
   const edge = difference(rimRadius, scaled(0.08, span));
   const centre = difference(rimRadius, scaled(0.34, span));
-  return Detail.apply(model, { detail: params.detail, drawings: [
+  return AutoMovieArchetypeDetail.apply(model, { detail: params.detail, drawings: [
     { part: "tyre", form: { type: "revolve", profile: [
       { x: rimRadius, y: 0 }, { x: tread, y: 0 },
       { x: difference(radius, scaled(0.3, shoulder)), y: scaled(0.3, shoulder) },

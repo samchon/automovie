@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieMeshMorphTarget } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -94,11 +94,11 @@ test.each([8, 16])("Evaluate sparse transport of rest detail through stable faci
     Array.from({ length: count }, (_, v) => pose(point(v)));
   const transport = (controls: AutoMovieVector3Tuple[]) => {
     const [a, b, c, d] = controls;
-    const one = V.unit(V.cross(V.sub(b!, a!), V.sub(c!, a!)));
-    const two = V.unit(V.cross(V.sub(c!, a!), V.sub(d!, a!)));
+    const one = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(b!, a!), AutoMovieGeometrySolidVector.sub(c!, a!)));
+    const two = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(c!, a!), AutoMovieGeometrySolidVector.sub(d!, a!)));
     if (!one || !two) return undefined;
-    const shared = V.scale(V.add(one, two), 0.5);
-    if (V.norm(shared) < 1e-8) return undefined;
+    const shared = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(one, two), 0.5);
+    if (AutoMovieGeometrySolidVector.norm(shared) < 1e-8) return undefined;
     const normals = [shared, one, shared, two];
     let visits = 0;
     const moved = Array.from({ length: count }, (_, v) => {
@@ -108,7 +108,7 @@ test.each([8, 16])("Evaluate sparse transport of rest detail through stable faci
         if (!weight) continue;
         ++visits;
         const k = column[i]!;
-        p = V.add(p, V.scale(V.add(controls[k]!, V.scale(normals[k]!, detail[v]!)), weight));
+        p = AutoMovieGeometrySolidVector.add(p, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(controls[k]!, AutoMovieGeometrySolidVector.scale(normals[k]!, detail[v]!)), weight));
       }
       return p;
     });
@@ -117,18 +117,18 @@ test.each([8, 16])("Evaluate sparse transport of rest detail through stable faci
   };
   const measure = (posed: AutoMovieVector3Tuple[]) => measureHumanFaceCompression(positions, indices, [{
     name: "customAction", normals: null,
-    positions: Float32Array.from(posed.flatMap((p, v) => V.sub(p, point(v)))),
+    positions: Float32Array.from(posed.flatMap((p, v) => AutoMovieGeometrySolidVector.sub(p, point(v)))),
   }]);
   const normal = (mesh: AutoMovieVector3Tuple[], i: number) => {
     const a = mesh[indices[i]!]!;
     const b = mesh[indices[i + 1]!]!;
     const c = mesh[indices[i + 2]!]!;
-    return V.unit(V.cross(V.sub(b, a), V.sub(c, a)))!;
+    return AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(b, a), AutoMovieGeometrySolidVector.sub(c, a)))!;
   };
   const check = (posed: AutoMovieVector3Tuple[]) => {
     const moved = transport(corners.map((v) => posed[v]!))!;
     for (let i = 0; i < indices.length; i += 3)
-      assert.ok(V.dot(normal(moved, i), normal(posed, i)) > 1 - 1e-12);
+      assert.ok(AutoMovieGeometrySolidVector.dot(normal(moved, i), normal(posed, i)) > 1 - 1e-12);
     assert.deepEqual(moved, posed);
     assert.deepEqual(measure(moved), measure(posed));
     return moved;
@@ -144,10 +144,10 @@ test.each([8, 16])("Evaluate sparse transport of rest detail through stable faci
   const expression = makeCompressionTarget(positions, 0, 0.4);
   const posed = rest.map((p, v): AutoMovieVector3Tuple => [p[0] + expression.positions[3 * v]!, p[1], p[2]]);
   const missed = transport(corners.map((v) => posed[v]!))!;
-  assert.ok(Math.max(...missed.map((p, v) => V.norm(V.sub(p, posed[v]!)))) > 0.0001);
+  assert.ok(Math.max(...missed.map((p, v) => AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(p, posed[v]!)))) > 0.0001);
   let normalError = 0;
   for (let i = 0; i < indices.length; i += 3)
-    normalError = Math.max(normalError, V.norm(V.sub(normal(missed, i), normal(posed, i))));
+    normalError = Math.max(normalError, AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(normal(missed, i), normal(posed, i))));
   assert.ok(normalError > 0);
   assert.notDeepEqual(measure(missed), measure(posed));
   assert.deepEqual(check(full((p) => p)), rest);

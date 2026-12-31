@@ -11,7 +11,7 @@ import { CLIMBING_HOLD_COLOR } from "../../../internal/mounted-fixtures/CLIMBING
 import { CLIMBING_HOLD_UNITS } from "../../../internal/mounted-fixtures/CLIMBING_HOLD_UNITS";
 import { createClimbingHoldArchetype } from "../../../internal/mounted-fixtures/createClimbingHoldArchetype";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a ledge on a wall for the hands and toes of a climber. */
 export namespace AutoMovieArchetypeClimbingHold {
@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeClimbingHold {
 
   /** Source location, author-supplied dimensions and optional model id. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, Detail.IOptions {
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryCounterRandomOperations,
-  AutoMovieGeometryVector3,
+  AutoMovieGeometryPopulationRuntime,
 } from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentAnchor,
@@ -18,10 +18,11 @@ import { ridingPathId } from "./ridingPathId";
  * lanes, ground elevation, clear-area exclusions, and timed hero replacements
  * (`#8817`, `#8820`).
  *
+ * - Geometry's `seatPlacePopulation` chooses the seats, so a share, a clear area
+ *   and a hero on `[from, to)` mean the same here as in a compiled population. A
+ *   hero keeps its own seat, and no other member takes one in its place.
  * - Deterministic per-key seed derivation (`hashFnv1a32`) keeps surviving
  *   members stable when an excluded site or clear area changes (`#8820`).
- * - Honors timed hero slot handoff (`hero.from <= second < hero.to`) so a crowd
- *   slot and its hero actor never both occupy the same slot at the same instant.
  * - Samples ground elevation and normal once per placed member when `ground`
  *   (or `design.grounded`) is enabled, reusing `ridingTable` when seats, lanes
  *   or ground ride on moving places (`#8811`).
@@ -38,114 +39,100 @@ export function preparePlacePopulation(
     ridingTable = null,
   } = props;
   const binding = design.place;
-  if (binding === undefined) {
-    return { members: [], omittedHeroes: [], excludedSites: [] };
-  }
-
-  const clearSet: Set<string> = new Set(
-    (binding.clearAreas ?? []).map(ridingPathId),
-  );
-
-  // Active hero slots at `second` suppress the crowd member for that slot.
-  const activeHeroSlots: Set<number> = new Set();
-  const omittedHeroes: { readonly slot: number; readonly actor: string }[] = [];
-  for (const hero of design.heroes ?? []) {
-    const started: boolean = hero.from === undefined || second >= hero.from;
-    const ended: boolean = hero.to !== undefined && second >= hero.to;
-    if (started && !ended) {
-      activeHeroSlots.add(hero.slot);
-      omittedHeroes.push({ slot: hero.slot, actor: hero.actor });
-    }
-  }
-
-  const candidatePaths: readonly (readonly [string, ...string[]])[] = [
-    ...(binding.sites ?? []),
-    ...(binding.lanes ?? []),
+  const sites: readonly IAutoMovieEnvironmentAnchor["path"][] = [
+    ...(binding?.sites ?? []),
+    ...(binding?.lanes ?? []),
   ];
-  const targetCount: number =
-    binding.share !== undefined
-      ? Math.max(
-          0,
-          Math.min(
-            design.count,
-            Math.floor(candidatePaths.length * Math.max(0, Math.min(1, binding.share))),
-          ),
-        )
-      : Math.min(design.count, candidatePaths.length);
+  if (binding === undefined || sites.length === 0) {
+    return { members: [], omittedHeroes: [], excludedSites: [], findings: [] };
+  }
+
+  const paths: ReadonlyMap<string, IAutoMovieEnvironmentAnchor["path"]> =
+    new Map(sites.map((path) => [ridingPathId(path), path] as const));
+  /** Frame of a site at this instant, unless it lies in a box kept clear. */
+  function frameOf(key: string): IAutoMovieRigidTransform | undefined {
+    const path = paths.get(key);
+    const rest: IAutoMovieRigidTransform | null =
+      path === undefined ? null : resolveAnchor(path);
+    if (path === undefined || rest === null) return undefined;
+    const frame: IAutoMovieRigidTransform =
+      ridingTable?.transformFrame(path, rest) ?? rest;
+    const { x, y, z } = frame.position;
+    return clearBoxes.some(
+      ({ min, max }) =>
+        x >= min.x && x <= max.x &&
+        y >= min.y && y <= max.y &&
+        z >= min.z && z <= max.z,
+    )
+      ? undefined
+      : frame;
+  }
+
+  const findings: string[] = [];
+  const seating = AutoMovieGeometryPopulationRuntime.seatPlacePopulation({
+    population: { ...design, place: { ...binding, sites } },
+    place: { sites: { keys: () => paths.keys(), get: frameOf } },
+    prototypes: [
+      { id: "default", model: design.model, weight: 1 },
+      ...(design.prototypes ?? []),
+    ],
+    second,
+    tell: ({ message }): void => {
+      findings.push(message);
+    },
+  });
 
   const shouldGround: boolean = binding.ground === true || design.grounded === true;
-  const members: preparePlacePopulation.IMember[] = [];
-  const excludedSites: string[] = [];
-
-  for (let slot: number = 0; slot < candidatePaths.length; ++slot) {
-    if (members.length >= targetCount) break;
-    const sitePath = candidatePaths[slot]!;
-    const key: string = ridingPathId(sitePath);
-    if (clearSet.has(key)) {
-      excludedSites.push(key);
-      continue;
-    }
-    const restAnchor: IAutoMovieRigidTransform | null = resolveAnchor(sitePath);
-    if (restAnchor === null) {
-      excludedSites.push(key);
-      continue;
-    }
-    const anchor: IAutoMovieRigidTransform =
-      ridingTable !== null
-        ? ridingTable.transformFrame(sitePath, restAnchor)
-        : restAnchor;
-    const pos: IAutoMovieVector3 = anchor.position;
-    const inClearBox: boolean = clearBoxes.some(
-      (box) =>
-        pos.x >= box.min.x &&
-        pos.x <= box.max.x &&
-        pos.y >= box.min.y &&
-        pos.y <= box.max.y &&
-        pos.z >= box.min.z &&
-        pos.z <= box.max.z,
-    );
-    if (inClearBox) {
-      excludedSites.push(key);
-      continue;
-    }
-    if (activeHeroSlots.has(slot)) continue;
-
-    let finalPos: IAutoMovieVector3 = pos;
-    let groundNormal: IAutoMovieVector3 | null = null;
-    if (shouldGround && sampleGround !== undefined) {
-      if (ridingTable !== null) {
-        const posedGround = ridingTable.sampleGround(sitePath, pos, sampleGround);
-        if (posedGround !== null) {
-          finalPos = posedGround.worldPosition;
-          groundNormal = posedGround.normal;
-        }
-      } else {
-        const ground = sampleGround(pos);
-        if (ground !== null) {
-          finalPos = { x: pos.x, y: ground.height, z: pos.z };
-          groundNormal = ground.normal ?? null;
+  const members: preparePlacePopulation.IMember[] = seating.members.map(
+    ({ slot, key, frame, prototype, dress }): preparePlacePopulation.IMember => {
+      let position: IAutoMovieVector3 = frame.position;
+      let groundNormal: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+      if (shouldGround && sampleGround !== undefined) {
+        if (ridingTable !== null) {
+          const posed = ridingTable.sampleGround(paths.get(key)!, position, sampleGround);
+          if (posed !== null) {
+            position = posed.worldPosition;
+            groundNormal = posed.normal;
+          }
+        } else {
+          const ground = sampleGround(position);
+          if (ground !== null) {
+            position = { x: position.x, y: ground.height, z: position.z };
+            groundNormal = ground.normal ?? groundNormal;
+          }
         }
       }
-    }
+      return {
+        slot,
+        key,
+        path: paths.get(key)!,
+        prototype,
+        dress,
+        // Deterministic per-member seed tied to (population id, seed, site key) per #8820.
+        seed: AutoMovieGeometryCounterRandomOperations.hashFnv1a32(
+          `${design.id}|${design.seed}|${key}`,
+        ),
+        position,
+        rotation: frame.rotation,
+        groundNormal,
+      };
+    },
+  );
 
-    // Deterministic per-member seed tied to (population id, seed, site key) per #8820.
-    const memberSeed: number =
-      AutoMovieGeometryCounterRandomOperations.hashFnv1a32(
-        `${design.id}|${design.seed}|${key}`,
-      );
-    members.push({
-      slot,
-      key,
-      seed: memberSeed,
-      position: finalPos,
-      rotation: anchor.rotation,
-      groundNormal:
-        groundNormal ??
-        AutoMovieGeometryVector3.normalize({ x: 0, y: 1, z: 0 }),
-    });
-  }
-
-  return { members, omittedHeroes, excludedSites };
+  const reserved: ReadonlySet<number> = new Set(seating.reservedHeroSlots);
+  return {
+    members,
+    omittedHeroes: (design.heroes ?? [])
+      .filter(
+        ({ slot, from, to }) =>
+          reserved.has(slot) &&
+          (from === undefined || second >= from) &&
+          (to === undefined || second < to),
+      )
+      .map(({ slot, actor }) => ({ slot, actor })),
+    excludedSites: seating.excluded,
+    findings,
+  };
 }
 
 export namespace preparePlacePopulation {
@@ -170,6 +157,14 @@ export namespace preparePlacePopulation {
   export interface IMember {
     readonly slot: number;
     readonly key: string;
+    /** Path of the site behind the key. */
+    readonly path: IAutoMovieEnvironmentAnchor["path"];
+    /** Id of the prototype that its key draws. */
+    readonly prototype: string;
+    /** Scale and appearance that its key draws. */
+    readonly dress: ReturnType<
+      typeof AutoMovieGeometryPopulationRuntime.seatPlacePopulation
+    >["members"][number]["dress"];
     readonly seed: number;
     readonly position: IAutoMovieVector3;
     readonly rotation: IAutoMovieRigidTransform["rotation"];
@@ -178,10 +173,14 @@ export namespace preparePlacePopulation {
 
   export interface IResult {
     readonly members: readonly IMember[];
+    /** Heroes whose own seats stay empty at this second. */
     readonly omittedHeroes: readonly {
       readonly slot: number;
       readonly actor: string;
     }[];
+    /** Sites where nobody may stand, as far as the choice of seats reached. */
     readonly excludedSites: readonly string[];
+    /** What the seating could not follow, such as more members than free sites. */
+    readonly findings: readonly string[];
   }
 }

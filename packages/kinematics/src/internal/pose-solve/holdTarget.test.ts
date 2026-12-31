@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -116,13 +116,13 @@ test("holdTarget handles flat surface contact holds without reading derivative c
   const a = placeFrame(state.scene.placing, ask.a);
   const b = placeFrame(state.scene.placing, ask.b);
   assert.ok(a.success && b.success);
-  const rel = Q.rotateVector(Q.inverse(a.value.at.rotation), V.subtract(b.value.at.position, a.value.at.position));
+  const rel = AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(a.value.at.rotation), AutoMovieGeometryVector3.subtract(b.value.at.position, a.value.at.position));
   const bounded = (part: "x" | "y" | "z"): number => {
     const row = rows.get(part);
     if (!row) return rel[part];
     const clamped = Math.min(row.asked.most, Math.max(row.asked.least, row.value));
     return part === "y" ? clamped : rel[part] + clamped - row.value;
   };
-  const expected = V.add(a.value.at.position, Q.rotateVector(a.value.at.rotation, { x: bounded("x"), y: bounded("y"), z: bounded("z") }));
-  assert.ok(V.distance(target.position, expected) < 1e-12);
+  const expected = AutoMovieGeometryVector3.add(a.value.at.position, AutoMovieGeometryQuaternion.rotateVector(a.value.at.rotation, { x: bounded("x"), y: bounded("y"), z: bounded("z") }));
+  assert.ok(AutoMovieGeometryVector3.distance(target.position, expected) < 1e-12);
 });

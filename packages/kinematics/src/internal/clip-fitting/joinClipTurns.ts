@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -21,7 +21,7 @@ export function joinClipTurns(
   to: IAutoMovieQuaternion,
   toSpeed: IAutoMovieVector3,
 ): (read: ReturnType<typeof prepareClipInterpolation>) => IAutoMovieQuaternion {
-  const sign: number = Q.dot(from, to) < 0 ? -1 : 1;
+  const sign: number = AutoMovieGeometryQuaternion.dot(from, to) < 0 ? -1 : 1;
   const end: IAutoMovieQuaternion = {
     x: sign * to.x,
     y: sign * to.y,
@@ -30,7 +30,7 @@ export function joinClipTurns(
   };
   const left = rate(from, fromSpeed);
   const right = rate(end, toSpeed);
-  return (read) => Q.normalize({
+  return (read) => AutoMovieGeometryQuaternion.normalize({
     x: read(from.x, left.x, end.x, right.x),
     y: read(from.y, left.y, end.y, right.y),
     z: read(from.z, left.z, end.z, right.z),
@@ -43,5 +43,5 @@ function rate(
   turn: IAutoMovieQuaternion,
   speed: IAutoMovieVector3,
 ): IAutoMovieQuaternion {
-  return Q.multiply({ ...V.scale(speed, 0.5), w: 0 }, turn);
+  return AutoMovieGeometryQuaternion.multiply({ ...AutoMovieGeometryVector3.scale(speed, 0.5), w: 0 }, turn);
 }

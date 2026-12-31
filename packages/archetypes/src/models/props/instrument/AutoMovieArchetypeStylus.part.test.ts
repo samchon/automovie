@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeStylus as Stylus } from "./AutoMovieArchetypeStylus";
+import { AutoMovieArchetypeStylus } from "./AutoMovieArchetypeStylus";
 
 // The sources of STYLUS_MODELS. The button stands 0.6 mm over the barrel, whose flat sectors
 // leave at most 0.15 mm of its round.
@@ -11,7 +11,7 @@ test.each([
   ["surfacePen", 0.145, 0.0095, 0.02],
   ["proPen2", 0.155, 0.015, 0.015],
 ] as const)("lays the stylus %s at its maker's size and mass", (model, length, diameter, kg) =>
-  readObjects({ pen: Stylus.part({ model }) }, ({ weigh, extent }) => {
+  readObjects({ pen: AutoMovieArchetypeStylus.part({ model }) }, ({ weigh, extent }) => {
     const { mass } = weigh("pen");
     assert.ok(Math.abs(mass - kg) <= 1e-9, `${mass} kg`);
     const { min, max } = extent("pen");
@@ -20,7 +20,7 @@ test.each([
   }));
 
 test("presses the stylus button and leaves its tip and eraser", () =>
-  readObjects({ pen: Stylus.part() }, ({ site }) => {
+  readObjects({ pen: AutoMovieArchetypeStylus.part() }, ({ site }) => {
     const pressed = { sideButton: 0.00025 };
     assertTriple(site("pen", "sideButtonPush").at, [0, 0.0101, 0.1], "button at rest", 1e-9);
     assertTriple(

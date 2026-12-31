@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -51,12 +51,12 @@ export function catchTurns(
       const part: IJointPart | undefined = term.parts[term.next];
       if (part === undefined || part.start > start) continue;
       for (const curve of part.read().curves) {
-        Cubic.restartCubicPiece(shifted, 0, curve, 0, start - part.start);
+        AutoMovieGeometryCubicPieceOperations.restartCubicPiece(shifted, 0, curve, 0, start - part.start);
         for (let power: number = 1; power < 4; ++power)
           sum[power]! += term.factor * shifted[power]!;
       }
     }
-    for (const turn of Cubic.cubicTurns(sum, 0, 0, borders[index]! - start))
+    for (const turn of AutoMovieGeometryCubicPieceOperations.cubicTurns(sum, 0, 0, borders[index]! - start))
       cuts.add(start + turn);
   }
 }

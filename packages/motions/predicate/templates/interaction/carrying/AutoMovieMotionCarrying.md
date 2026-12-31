@@ -2,94 +2,54 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The `Contact.slide` consumer shares variable surface and moving frames between its relation and course. Separate grips keep their array addresses. In `AutoMovieMotionCarrying.test.ts`, check the sliding site in the surface axes within 0.5% of the track length and constrained rotation within 0.5°. Friction, bearing and cut events need independent results. No current run establishes them.
+The thing goes along its surface by `AutoMovieMotionContact.slide`, and every hand on it holds by `AutoMovieMotionContact.hold` until the slide is over.
 
-`facing` reverses the load site once. `Contact.slide` uses the same pair for its relation and the path, including the supplied friction and load. `standing` leaves the outer `borne` declarations responsible for support. `holding` keeps each grip until `way/slides/end`. Motions must compare relative slip and orientation at a moving cut while distinguishing the released grips from the outer support.
+The way over the surface, its time and the directions that stay closed are authored. `AutoMovieMotionFrame.facing` turns the site of the thing to the surface. The hands get no way of their own and follow through their holds.
 
-Composes a `Contact.slide` of the load along the authored way from the begin, with `Contact.hold` grips to the end, and ends with the slide. Surface, way, duration and stance are inputs, and turning the load's site to face the surface is fixed assembly.
+No friction and no push is worked out. `end` is the end of the slide.
 
-`AutoMovieMotionCarrying.test.ts` plays two holders and empty `grips`, a stated `stance`, and reads through `staging.loads` at mid-slide that a weight `share` with no `friction` puts the whole weight on the surface, against a `friction` of 0.4 or a zero force, where the loads are unknown. `AutoMovieMotionCarrying.manner.test.ts` varies the slide time through `checkVaried` (both seeds, fresh replay, two table rows) and checks surface contact and grip.
+In `src/templates/interaction/carrying/AutoMovieMotionCarrying.test.ts`, "a load slides along the surface and takes both holders along" fails if a hand lets go or stays behind during the slide, and the "slideOnSurface covers load, friction …" cases fail if a stated friction, stance or empty list of grips is lost.
 
-Earlier CI passed all 16 cases in the two cited Motions test files. The current revision remains unverified.
-
-The slide previously passed in a selection with three passes and two failures. Motions still needs all contact joins and both cited files to pass.
-
-The varied slide checks the holder’s tip and both load faces at the transition to rest. The continuing support and the end of the grip must agree with the drawn end. The new checks have no run yet.
-
-In `carryingCases.ts` the load starts at `right pushes/contact` and travels 0.15 m along the table in one second. The two pushing hands are separate acts. The slide must retain table support when they leave.
-
-In `AutoMovieMotionCarrying.manner.test.ts`, the mid-slide cut compares the incoming tip and load velocities and the surface contacts against the original slide. The second load must finish its slide on the surface.
-
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/carrying/AutoMovieMotionCarrying.ts#AutoMovieMotionCarrying.turn
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The turn and grip clocks meet at `turns/end`. Check the turned load against the pivot and grip frame to 0.5% of the pivot-to-grip radius and 0.5° including twist. `AutoMovieMotionCarrying.manner.test.ts` must distinguish the actual cut from the planned end and preserve both incoming rates. Current joint playback is unverified.
+Turning on the spot with a load is `AutoMovieMotionPassage.turn` beside one `AutoMovieMotionContact.hold` for each grip.
 
-`act` puts the cut on `way`. Spreading the remaining start fields into `Passage.turn` also gave its inner group the same `until`, so a drawn cut offset could be read again independently of the grips. Keep the cut on the outer movement alone. `holding` ties each `Contact.hold` to the same `end` that names `way/turns/end`. Motions must compare a cut mid-turn with the uninterrupted pivot, including the held frame, grip events and both angular rates.
+The steps, their number and the angle belong to the input of the turn and pass through whole. The begin of the act replaces a start in that input, and the cut belongs to the act.
 
-Composes a `Passage.turn` on the bearing ends from the begin with the grips held to its end. Facing, pivots, time, `approach` and grips are inputs and nothing is computed from them.
+The grips last until the turn ends. The act states nothing about where the load swings.
 
-`AutoMovieMotionCarrying.test.ts` plays mid-turn motion, the target facing, one and two holders, empty `grips` and a delayed `approach` with the same deadline. `AutoMovieMotionCarrying.manner.test.ts` varies the turning time through `checkVaried` and checks facing and the load's distance from the trunk.
+In `src/templates/interaction/carrying/AutoMovieMotionCarrying.test.ts`, "a load turns with the body that holds it" fails if the load does not go round with its holder, and "turn covers in-between motion, empty grips, and a second holder" fails if a second grip or a turn without a grip changes the turn.
 
-Earlier CI passed all 16 cases in the two cited Motions test files. The current revision remains unverified.
-
-The delayed turn moved planted foot0 at 5.72 mm/s. The case previously passed in the eight-case selection. `AutoMovieMotionCarrying.test.ts:287-320` checks the postponed approach from both sides at 0.5 s and the unchanged deadline at 1 s. Motions still needs the remaining turn and manner checks on this revision.
-
-The varied turn checks all four pivot feet, the trunk and the load as the standing act takes over at the drawn finish. The new checks have no run yet.
-
-`AutoMovieMotionCarrying.manner.test.ts` now uses the declared 0.5° spread for the load’s 12° facing instead of 0.51°. The load and all four pivot feet still need the same passing handover into the standing hold.
-
-In `AutoMovieMotionCarrying.manner.test.ts`, halfway through the turn the holder and load must keep their incoming rotation. The control checks that the second load still turns with its holder.
-
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/carrying/AutoMovieMotionCarrying.ts#AutoMovieMotionCarrying.carry
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`Passage.steps` owns the walking clock. If `keeps` arrives on the final step, `Reach.bring` retains its wish at coincidence. Check the load’s position in the holder frame within 0.5% of the load extent and its full attitude within 0.5°. Neither replaces the grip and foot contact checks in `AutoMovieMotionCarrying.test.ts`. The current result is unknown.
+Walking with a load is `AutoMovieMotionPassage.steps`, an `AutoMovieMotionContact.hold` for each grip, and `AutoMovieMotionReach.bring` once for how the load is kept and once for where it arrives.
 
-`holding` gives each grip the outer `end` as its release. `brought` sends the arrival target to `Reach.bring` as a point at `walks/end`, whereas `keeps` has its own approach and stays until `end`. Neither computes a footfall. A change to the last pass must move the arrival and all releases together. The remaining comparison covers the load’s relative attitude, the grips and foot rates at that join.
+The footfalls and their supports are authored in `steps`. The arrival of the load names the end of the walk, so it is there with the last step and needs no estimate of the way.
 
-Composes a `Passage.steps` with the grips to its end, an `arrival` place due at the steps' end and a `keeps` place held to the end. Steps, grips and places are authored, and `null` omits its statement without supplying a value.
+`keeps` and `arrival` may be `null`. The load is then led by the grips alone, and no place is put in for it.
 
-`AutoMovieMotionCarrying.test.ts` plays `arrival` and `keeps` both ways with one or two holders, and a stance stated in `arrival` that is met. `AutoMovieMotionCarrying.manner.test.ts` varies when the kept attitude is reached through `checkVaried` and checks that attitude and the load's travel.
+In `src/templates/interaction/carrying/AutoMovieMotionCarrying.test.ts`, the "a load that hangs from a walker goes along and stays level" cases fail if the load falls behind the steps or loses its kept bearing, and "carry covers stated arrival, keeps: null, and several holders" fails if the arrival misses the end of the walk or a grip of several is lost.
 
-Earlier CI passed all 16 cases in the two cited Motions test files. The current revision remains unverified.
-
-The walking cases previously passed with an external grip and a stance in `keeps`. The varied walk differed on fresh replay. Kinematics must restore exact replay and Motions must pass both files.
-
-The walking test names ten support intervals over 3.5 s, checks each change from both sides and distinguishes the external grip from the single grip of the act. With two holders, the helper must stay on the underside during the walk and at the arrival. The new checks have no run yet.
-
-The varied load check now measures the shortest angle from the level orientation within 0.5°. A difference of 0.0001 in the quaternion scalar could admit more than a degree. The new angle bound and the walking support changes need a common run.
-
-In `AutoMovieMotionCarrying.manner.test.ts`, the walking cut precedes `way/keeps/arrival`. It checks the moving holder and load against the uncut walk and keeps the second walker’s support intervals.
-
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/carrying/AutoMovieMotionCarrying.ts#AutoMovieMotionCarrying.carryHang
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`Contact.bear` and `Passage.steps` supply alternative movement clocks. The selected `moves/end` terminates every load independently of list omissions. In `AutoMovieMotionCarrying.manner.test.ts` compare each hanging site within 0.5% of its own suspension length and each constrained turn within 0.5°. A free pendulum axis has no fixed angular target. Playback of the combined options is unverified.
+A body with hanging loads stands by `AutoMovieMotionContact.bear` or walks by `AutoMovieMotionPassage.steps`, as the authored type says. Each load has a hold, a kept place by `AutoMovieMotionReach.bring` and a limb by `AutoMovieMotionPosture.show`, or any of them.
 
-The movement branch owns `moves/end`. Each load keeps its own array index for the optional `Contact.hold`, `Reach.bring` and `Posture.show`. Omitting a limb or target cannot transfer its timing to another load. Playback still needs to establish which load follows each grip on the standing and stepping branches, including a cut during approach.
+All three last until the standing or walking ends. A part that is `null` states nothing.
 
-Composes a `Contact.bear` or a `Passage.steps` with each load's grip, place and limb posture, all to the end of that movement. Every grip, place, limb and movement is an input, and `null` omits its statement.
+How the load swings follows from its joints and its weight in the compiler. This function has no pendulum and reads no speed of the walk.
 
-`AutoMovieMotionCarrying.test.ts` plays both `moves` variants, places, limbs, `grip: null` and a stance stated in a place that is met. `AutoMovieMotionCarrying.manner.test.ts` varies the standing time and the load's arrival through `checkVaried` and checks placement and grip.
+In `src/templates/interaction/carrying/AutoMovieMotionCarrying.test.ts`, the "a load that hangs from a walker goes along and stays level" cases fail if a walking load loses its hold, "one load is kept at its place and another one hangs from a stated limb" fails if a load is given the part of the other one, and "carryHang covers grip: null held by an external statement" fails if a `null` grip states a hold.
 
-Earlier CI passed all 16 cases in the two cited Motions test files. The current revision remains unverified.
-
-The walking controls previously passed. The varied walk differed on fresh replay. Kinematics must restore exact replay and Motions must pass both files.
-
-The walking case checks the same ten foot contacts and the uninterrupted load grip. In the standing case with a null grip the external relation must be the only one holding the load. The varied cases check both sides of placement. The new checks have no run yet.
-
-The walking form now checks the full orientation of the load within half a degree while the holder walks. The standing form exercises a different bearing declaration, so its result cannot cover this moving grip.
-
-In `AutoMovieMotionCarrying.manner.test.ts`, the hanging load uses its own `way/places0/arrival`. The interruption halfway there must leave the other walker and its load on their original schedule.
-
-- satisfied: false
+- satisfied: true

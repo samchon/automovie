@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryExactPolynomialsOperations as Polynomial,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryExactPolynomialsOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type { IAutoMovieStagingOutcomeUndecided } from "@automovie/interface";
@@ -35,7 +35,7 @@ export function cutAtBounds(
   const { tolerance } = question;
   const evidence = (
     side: "least" | "most",
-    roots: Polynomial.IGridRoots,
+    roots: AutoMovieGeometryExactPolynomialsOperations.IGridRoots,
   ): IAutoMovieStagingOutcomeUndecided.ILocal => ({
     start, duration: end - start, side,
     signs: [roots.atStart, roots.afterStart, roots.atEnd],
@@ -57,11 +57,11 @@ export function cutAtBounds(
       },
     }];
     let lower: number = start;
-    let previous: Polynomial.IGridRoot | undefined;
+    let previous: AutoMovieGeometryExactPolynomialsOperations.IGridRoot | undefined;
     let localBegin: number = 0;
     let sign: number = piece.roots.afterStart * direction;
     for (const root of piece.roots.interior) {
-      const absolute: Polynomial.IGridRoot = Polynomial.projectCubicRoot(root, start);
+      const absolute: AutoMovieGeometryExactPolynomialsOperations.IGridRoot = AutoMovieGeometryExactPolynomialsOperations.projectCubicRoot(root, start);
       const upper: number = Math.min(end, absolute.end);
       const next: number = Math.max(start, absolute.start);
       if (!every) {
@@ -123,7 +123,7 @@ export function cutAtBounds(
       // A local extremum or its difference to the bound can overflow.
       if (turn === undefined || value === null || AutoMovieGeometryMath.overflowsBinary64(value))
         return { ...span, keeps: null, local };
-      const difference: number = value - Cubic.cubicValue(question[side]!.from(start), 0, turn.start);
+      const difference: number = value - AutoMovieGeometryCubicPieceOperations.cubicValue(question[side]!.from(start), 0, turn.start);
       if (AutoMovieGeometryMath.overflowsBinary64(difference)) return { ...span, keeps: null, local };
       return {
         ...span, keeps: null,
@@ -198,7 +198,7 @@ export function cutAtBounds(
       let extreme: IAutoMovieStagingOutcomeUndecided.ILocal["extreme"];
       for (const turn of piece.turns()) {
         if (turn.end < from - start || turn.start > to - start) continue;
-        const projected: Polynomial.IGridRoot = Polynomial.projectCubicRoot(turn, start);
+        const projected: AutoMovieGeometryExactPolynomialsOperations.IGridRoot = AutoMovieGeometryExactPolynomialsOperations.projectCubicRoot(turn, start);
         // Check both neighbours in time order. A tie belongs to the earlier
         // reading, including when adding the epoch rounds to the later one.
         for (const second of new Set([projected.start, projected.end])) {
@@ -213,7 +213,7 @@ export function cutAtBounds(
           const value: number | null = source.localValue?.(start, offset) ?? null;
           // Evaluation and subtraction each have their own overflow.
           if (value === null || AutoMovieGeometryMath.overflowsBinary64(value)) continue;
-          const difference: number = value - Cubic.cubicValue(question[side]!.from(start), 0, offset);
+          const difference: number = value - AutoMovieGeometryCubicPieceOperations.cubicValue(question[side]!.from(start), 0, offset);
           if (AutoMovieGeometryMath.overflowsBinary64(difference)) continue;
           if (extreme === undefined || direction * difference > direction * extreme[1])
             extreme = [offset, difference, value];

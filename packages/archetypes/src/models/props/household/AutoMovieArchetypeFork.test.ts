@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { TOOL_INPUTS } from "../../../executable/cases/internal/TOOL_INPUTS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
@@ -95,7 +95,7 @@ describe("AutoMovieArchetypeFork", (): void => {
       [{ blade: 0.28 }, "blade"],
       [{ sheet: 0 }, "sheet"],
     ] as const) {
-      const faulty = compiler.model.compile(
+      const faulty = archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypeFork.create({ ...carving!, ...change }),
       );
       assert.ok(

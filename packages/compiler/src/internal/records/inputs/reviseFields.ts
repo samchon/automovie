@@ -1,8 +1,9 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 
 import type { comparePairs } from "../comparePairs";
 import type { IField } from "./IField";
 import type { IMember } from "./IMember";
+import type { measureEdit } from "./measureEdit";
 import { samePlainValue } from "./samePlainValue";
 
 /**
@@ -20,6 +21,7 @@ export function reviseFields(
   previous: IMember | undefined,
   data: Readonly<Record<string, unknown>>,
   equal: ReturnType<typeof comparePairs>,
+  meter?: ReturnType<typeof measureEdit>,
 ): ReadonlyMap<string, IField> {
   const fields: Map<string, IField> = new Map();
   let kept: number = 0;
@@ -28,7 +30,7 @@ export function reviseFields(
     if (
       prior !== undefined &&
       Object.hasOwn(previous!.data, name) &&
-      samePlainValue(previous!.data[name], value, equal)
+      samePlainValue(previous!.data[name], value, equal, meter)
     ) {
       fields.set(name, prior);
       ++kept;
@@ -39,11 +41,12 @@ export function reviseFields(
     let source: unknown = value;
     fields.set(name, {
       get token(): object {
-        return token ??= {};
+        token ??= {};
+        return token;
       },
       get digest(): string {
         if (digest === undefined) {
-          digest = Plain.digestPlainContent(source);
+          digest = AutoMovieGeometryPlainContentOperations.digestPlainContent(source);
           // An edge can outlive its snapshot. Only the digest and the
           // identity of the field are needed after the first comparison.
           source = undefined;

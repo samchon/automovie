@@ -452,6 +452,347 @@ test("ball sweep prunes non-grazing dynamic solids via 1-Lipschitz safeUntil bou
   assert.equal(hitRes.obstacle, "dyn3");
 });
 
+test("a line inside the enclosing ball of a mesh is read by its gap and not by the slack", (): void => {
+  const slack: number = 2 ** -8;
+  const gap: number = 1;
+  for (const solid of [floorSolid(1), floorSolid(8), roomSolid(), slabSolid(), groundSolid()]) {
+    for (const length of [2, 4]) {
+      const line = {
+        from: { x: -length / 2, y: 0, z: 0.25 }, to: { x: length / 2, y: 0, z: 0.25 },
+      };
+      const read = sweepMesh(solid, slack, line, false);
+      const control = sweepMesh(solid, slack, line, true);
+      assert.deepEqual(read.result, { type: "clear" });
+      assert.deepEqual(control.result, read.result);
+      // Each reading past the slack clears the whole gap. The travel to the
+      // end can round into one more pose, and each pose reads at most twice.
+      const most: number = 2 * (length / gap + 2);
+      assert.ok(read.near + read.wide <= most, `${read.near} + ${read.wide} readings over ${most}`);
+      assert.ok(control.near > most, `${control.near} control readings within ${most}`);
+    }
+    // The straight fall meets the mesh after exactly the gap.
+    const fall = { from: { x: 0, y: 0, z: 0.25 }, to: { x: 0, y: -2 * gap, z: 0.25 } };
+    for (const steps of [false, true]) {
+      const { result } = sweepMesh(solid, slack, fall, steps);
+      assert.ok(result.type === "hit");
+      assert.equal(result.obstacle, "mesh");
+      assert.ok(result.safeFraction <= 0.5 + 1e-9 && result.unsafeFraction >= 0.5 - 1e-9);
+      assert.ok(2 * gap * (result.unsafeFraction - result.safeFraction) <= 2 * slack + 1e-9);
+    }
+  }
+});
+
+test("a line that stays beside a mesh repeats few readings past the slack", (): void => {
+  const slack: number = 2 ** -8;
+  const solid: IAutoMovieRigSolid = floorSolid(8);
+  // One and a half slacks above the floor, where a wider reading saves no pose.
+  const y: number = 1.5 * slack - 1;
+  for (const length of [1, 2]) {
+    const line = { from: { x: 0, y, z: 0.25 }, to: { x: length, y, z: 0.25 } };
+    const bounded = sweepMesh(solid, slack, line, false);
+    assert.deepEqual(bounded.result, { type: "clear" });
+    assert.equal(bounded.wide, 0);
+    assert.ok(bounded.near <= length / (1.5 * slack) + 2);
+    // Also exercise a reader that reports only the cutoff on its first search.
+    const read = sweepMesh(solid, slack, line, "cutoff");
+    assert.deepEqual(read.result, { type: "clear" });
+    // One at the origin, then one whenever the travel has doubled since the last.
+    const repeats: number = 2 + Math.log2(length / slack);
+    assert.ok(read.wide > 0 && read.wide <= repeats, `${read.wide} wide readings over ${repeats}`);
+    // Two readings at every pose would take four thirds of the slacks in the line.
+    assert.ok(read.near + read.wide <= length / slack + 2 + repeats);
+  }
+  // Two slacks of travel leave nothing that a wider reading could save.
+  const short = sweepMesh(solid, slack, { from: { x: 0, y: 0, z: 0.25 }, to: { x: 2 * slack, y: 0, z: 0.25 } }, false);
+  assert.deepEqual(short.result, { type: "clear" });
+  assert.equal(short.wide, 0);
+  const cutoff = sweepMesh(solid, slack, { from: { x: 0, y: 0, z: 0.25 }, to: { x: 2 * slack, y: 0, z: 0.25 } }, "cutoff");
+  assert.deepEqual(cutoff.result, short.result);
+  assert.equal(cutoff.wide, 0);
+});
+
+/** A square floor of 16 m, whose top lies one metre below a ball of the probe's size at the origin. */
+function floorSolid(cells: number): IAutoMovieRigSolid {
+  const side: number = cells + 1;
+  const positions: Float64Array = new Float64Array(3 * side * side);
+  const indices: number[] = [];
+  for (let row: number = 0; row < side; ++row)
+    for (let column: number = 0; column < side; ++column) {
+      const at: number = row * side + column;
+      positions.set([(16 * column) / cells - 8, -1 - PROBE, (16 * row) / cells - 8], 3 * at);
+      if (row < cells && column < cells)
+        indices.push(at, at + side, at + 1, at + 1, at + side, at + side + 1);
+    }
+  return meshSolid(positions, indices);
+}
+
+/** Six walls declared as an open mesh. From a line at a depth of 0.25 the nearest three lie one metre from the probe. */
+function roomSolid(): IAutoMovieRigSolid {
+  const high: number = 1 + PROBE;
+  const deep: number = high + 0.25;
+  return meshSolid(
+    Float64Array.of(
+      -8, high, deep, 8, high, deep, 8, high, -deep, -8, high, -deep,
+      -8, -high, deep, 8, -high, deep, 8, -high, -deep, -8, -high, -deep,
+    ),
+    [
+      0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 0, 4, 5, 0, 5, 1,
+      2, 6, 7, 2, 7, 3, 1, 5, 6, 1, 6, 2, 3, 7, 4, 3, 4, 0,
+    ],
+  );
+}
+
+function meshSolid(positions: Float64Array, indices: readonly number[]): IAutoMovieRigSolid {
+  return {
+    id: "mesh", kind: "mesh", material: "stone", closed: false,
+    positions, indices: Uint32Array.from(indices),
+    transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+}
+
+/** A closed slab two metres thick with the top of the floor. */
+function slabSolid(): IAutoMovieRigSolid {
+  const high: number = -1 - PROBE;
+  const low: number = high - 2;
+  return {
+    ...meshSolid(
+      Float64Array.of(
+        -8, high, 8, 8, high, 8, 8, high, -8, -8, high, -8,
+        -8, low, 8, 8, low, 8, 8, low, -8, -8, low, -8,
+      ),
+      [
+        0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 0, 4, 5, 0, 5, 1,
+        2, 6, 7, 2, 7, 3, 1, 5, 6, 1, 6, 2, 3, 7, 4, 3, 4, 0,
+      ],
+    ),
+    closed: true,
+  } as IAutoMovieRigSolid;
+}
+
+/** Level ground with the place and the size of the floor. */
+function groundSolid(): IAutoMovieRigSolid {
+  return {
+    id: "mesh", kind: "terrain", material: "soil",
+    ground: {
+      kind: "ground", spaceId: "field", surfaceId: "floor", key: "floor",
+      boundary: [{ x: -8, z: -8 }, { x: 8, z: -8 }, { x: 8, z: 8 }, { x: -8, z: 8 }],
+      holes: [],
+      rule: { kind: "plane", originHeight: -1 - PROBE, slopeX: 0, slopeZ: 0 },
+    },
+  };
+}
+
+/** Sweep the probe past one solid and count its readings within the slack and past it. */
+function sweepMesh(
+  solid: IAutoMovieRigSolid,
+  slack: number,
+  line: Omit<AutoMoviePhysicsBallSweep.ILine, "probe">,
+  /** True limits both questions to slack. "cutoff" limits just the first. */
+  steps: boolean | "cutoff",
+  convex: boolean = false,
+): { readonly result: AutoMoviePhysicsBallSweep.ISweep; readonly near: number; readonly wide: number } {
+  const read = readProbe([solid]);
+  let near: number = 0;
+  let wide: number = 0;
+  const sweep = AutoMoviePhysicsBallSweep.prepare({
+    slack,
+    distances: (places, within, selection) => {
+      if (within === slack) ++near;
+      else ++wide;
+      const result = read(places, steps === true ? slack : within, selection);
+      const row = result.value[0];
+      if ((steps === true || (steps === "cutoff" && within === slack)) &&
+        row && row.far === Infinity && row.near > slack)
+        return { ...result, value: [{ ...row, near: slack, distance: slack }] };
+      return result;
+    },
+    places: Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1),
+    solids: [{ id: solid.id, body: 0, active: true, convex }],
+    loose: [],
+  });
+  const result = sweep({ ...line, probe: { link: 0, pairOffset: 0, radius: PROBE } });
+  return { result, near, wide };
+}
+
+/** The gaps between the probe on link 0 and each solid on a link of its own. */
+function readProbe(solids: readonly IAutoMovieRigSolid[]): AutoMoviePhysicsClearance.Reader {
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+    links: [sphereSolid("probe", PROBE), ...solids].map((one) => ({ parent: -1, line: null, solids: [one] })),
+  });
+  assert.ok(prepared.success);
+  return AutoMoviePhysicsClearance.prepare({
+    bodies: prepared.value, pairs: solids.map((_, i) => ({ type: "apart", a: 0, b: i + 1, gap: 0 })),
+  });
+}
+
+/** A box of the given half sizes at a place in its link. */
+function placedBox(id: string, half: readonly number[], at: readonly number[]): IAutoMovieRigSolid {
+  return {
+    id, kind: "box", material: "stone",
+    halfExtents: { x: half[0]!, y: half[1]!, z: half[2]! },
+    transform: { position: { x: at[0]!, y: at[1]!, z: at[2]! }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+}
+
+test("a declared convex wall grazed below the slack is read as often on a line of twice the length", (): void => {
+  const slack: number = 2 ** -8;
+  // The probe passes under the wall at half a slack.
+  const wall: IAutoMovieRigSolid = placedBox("wall", [8, 0.5, 0.5], [0, 0.5 + PROBE + slack / 2, 0]);
+  const readings: number[] = [];
+  for (const length of [1, 2]) {
+    const line = { from: { x: -length / 2, y: 0, z: 0 }, to: { x: length / 2, y: 0, z: 0 } };
+    const read = sweepMesh(wall, slack, line, false, true);
+    const control = sweepMesh(wall, slack, line, false);
+    assert.deepEqual(read.result, { type: "clear" });
+    assert.deepEqual(control.result, read.result);
+    readings.push(read.near + read.wide);
+    assert.ok(control.near + control.wide >= length / slack, `${control.near} control readings`);
+  }
+  // Two samples show that the gap does not fall.
+  assert.deepEqual(readings, [2, 2]);
+});
+
+test("a line that meets a declared convex solid brackets the exact contact", (): void => {
+  const slack: number = 2 ** -8;
+  for (const [solid, line, length] of [
+    // It falls evenly by the metre between the probe and the floor over half its length.
+    [placedBox("floor", [8, 0.5, 8], [0, -1.5 - PROBE, 0]),
+      { from: { x: 0, y: 0, z: 0 }, to: { x: 3, y: -2, z: 0 } }, Math.sqrt(13)],
+    // At 0.6 metres beside a ball the centres are one metre apart 0.8 metres before the middle.
+    [sphereSolid("ball", 1 - PROBE),
+      { from: { x: -2.8, y: 0.6, z: 0 }, to: { x: 1.2, y: 0.6, z: 0 } }, 4],
+  ] as const)
+    for (const convex of [false, true]) {
+      const { result } = sweepMesh(solid, slack, line, false, convex);
+      assert.ok(result.type === "hit");
+      assert.equal(result.obstacle, solid.id);
+      assert.ok(result.safeFraction <= 0.5 + 1e-9 && result.unsafeFraction >= 0.5 - 1e-9);
+      assert.ok(length * (result.unsafeFraction - result.safeFraction) <= 2 * slack + 1e-9);
+    }
+});
+
+test("a line past a declared convex solid leaves no sample for the next one", (): void => {
+  const slack: number = 2 ** -8;
+  const build = (): AutoMoviePhysicsBallSweep.Reader => AutoMoviePhysicsBallSweep.prepare({
+    slack, distances: readProbe([boxSolid("block", 0.5)]),
+    places: Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1),
+    solids: [{ id: "block", body: 0, active: true, convex: true }], loose: [],
+  });
+  const probe = { link: 0, pairOffset: 0, radius: PROBE };
+  // The first line passes at half a slack. The second starts farther away and goes into the block.
+  const y: number = 0.5 + PROBE + slack / 2;
+  const beside = { from: { x: -1, y, z: 0 }, to: { x: 1, y, z: 0 }, probe };
+  const into = { from: { x: 0, y: 2, z: 0 }, to: { x: 0, y: 0, z: 0 }, probe };
+  const sweep = build();
+  assert.deepEqual(sweep(beside), { type: "clear" });
+  const hit = sweep(into);
+  assert.equal(hit.type, "hit");
+  assert.deepEqual(hit, build()(into));
+  assert.deepEqual(sweep(beside), { type: "clear" });
+});
+
+test("a slack finer than the spacing of the travel names the obstacle that ends the free part", (): void => {
+  const slack: number = 2 ** -30;
+  // At 2^30 metres the next number is 2^-22 away. The probe touches the wall there, halfway.
+  const reach: number = 2 ** 30;
+  const sweep = AutoMoviePhysicsBallSweep.prepare({
+    slack,
+    distances: readProbe([boxSolid("behind", 0.5), boxSolid("wall", 0.5)]),
+    places: Float64Array.of(
+      0, 0, 0, 0, 0, 0, 1,
+      reach + PROBE + 1.5, 0, 0, 0, 0, 0, 1,
+      reach + PROBE + 0.5, 0, 0, 0, 0, 0, 1,
+    ),
+    solids: [{ id: "behind", body: 0 }, { id: "wall", body: 1 }],
+    loose: [],
+  });
+  const result = sweep({
+    from: { x: 0, y: 0, z: 0 }, to: { x: 2 * reach, y: 0, z: 0 },
+    probe: { link: 0, pairOffset: 0, radius: PROBE },
+  });
+  assert.ok(result.type === "hit");
+  assert.equal(result.obstacle, "wall");
+  assert.equal(result.undecided, true);
+  assert.ok(result.safeFraction <= 0.5 && result.safeFraction > 0.5 - 1e-9, String(result.safeFraction));
+  assert.equal(result.unsafeFraction, 1);
+});
+
+test("a touch excused at the end counts on a line without travel", (): void => {
+  const slack: number = 2 ** -8;
+  const block: IAutoMovieRigSolid = boxSolid("block", 0.5);
+  // One slack inside the block's top.
+  const to = { x: 0, y: 0.5 + PROBE - slack, z: 0 };
+  assert.deepEqual(sweepMesh(block, slack, { from: { x: 0, y: 2, z: 0 }, to, ignoreEndTouch: true }, false).result,
+    { type: "clear" });
+  assert.deepEqual(sweepMesh(block, slack, { from: to, to, ignoreEndTouch: true }, false).result,
+    { type: "initial-overlap", obstacle: "block" });
+});
+
+test("a certain overlap with a loose part comes before an unresolved solid", (): void => {
+  const read = readProbe([boxSolid("block", 0.5)]);
+  for (const cord of [false, true]) {
+    const sweep = AutoMoviePhysicsBallSweep.prepare({
+      slack: 2 ** -8,
+      // The bounds of the gap leave open on which side of the contact the probe is.
+      distances: (...args) => {
+        const { value, ...rest } = read(...args);
+        return { ...rest, value: value.map((one) => one && { ...one, near: -(2 ** -60), far: 2 ** -60 }) } as ReturnType<typeof read>;
+      },
+      places: Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1),
+      solids: [{ id: "block", body: 0 }],
+      loose: cord ? [{
+        id: "cord", corners: 2, radius: 0, points: Float32Array.of(0, -1, 0, 0, 1, 0), cells: Uint32Array.of(0, 1),
+      }] : [],
+    });
+    assert.deepEqual(
+      sweep({ from: { x: 0, y: 0, z: 0 }, to: { x: 1, y: 0, z: 0 }, probe: { link: 0, pairOffset: 0, radius: PROBE } }),
+      cord ? { type: "initial-overlap", obstacle: "cord" }
+        : { type: "hit", obstacle: "block", undecided: true, safeFraction: 0, unsafeFraction: 0 },
+    );
+  }
+});
+
+test("probes of two radii that take turns at one loose part each keep their own gap", (): void => {
+  const part = {
+    id: "sheet", corners: 3 as const, radius: 0, points: Float32Array.of(-1, 0, -1, 1, 0, -1, 0, 0, 1), cells: Uint32Array.of(0, 1, 2),
+  };
+  const prepared: Parameters<typeof prepareLooseSweepObstacles>[2] = new Map();
+  const at = { x: 0, y: 1, z: 0 };
+  const probe = (ball: number) =>
+    prepareLooseSweepObstacles([part], { from: { x: 0, y: 0, z: 0 }, to: at, ball }, prepared)[0]!;
+  const [small, large] = [probe(0.125), probe(0.25)];
+  // Each stays one metre above the sheet less its own radius, whichever was prepared or read last.
+  assert.deepEqual([small, large, small].map(({ distance }) => distance(at)), [0.875, 0.75, 0.875]);
+});
+
+test("the gap to a folded sheet is the least of the gaps to its triangles", (): void => {
+  const side: number = 7;
+  const points: number[] = [];
+  const cells: number[] = [];
+  for (let row: number = 0; row < side; ++row)
+    for (let column: number = 0; column < side; ++column) {
+      points.push(column, ((3 * row + 5 * column) % 4) / 2, row);
+      const at: number = row * side + column;
+      if (row + 1 < side && column + 1 < side) cells.push(at, at + 1, at + side, at + 1, at + side + 1, at + side);
+    }
+  const part = {
+    id: "sheet", corners: 3 as const, radius: 0.0625, points: Float32Array.from(points), cells: Uint32Array.from(cells),
+  };
+  // The probe is wide enough that no line of the grid passes a triangle by its box alone.
+  const line = { from: { x: 0, y: 0, z: 0 }, to: { x: 6, y: 3, z: 6 }, ball: 16 };
+  const whole = prepareLooseSweepObstacles([part], line)[0]!;
+  const alone = Array.from({ length: cells.length / 3 }, (_, i) =>
+    prepareLooseSweepObstacles([{ ...part, cells: part.cells.slice(3 * i, 3 * i + 3) }], line)[0]!);
+  for (const y of [-0.5, 0.75, 2.25])
+    for (const [x, z] of [[0.25, 0.5], [2.625, 3.375], [5.5, 1.125]] as const) {
+      const at = { x, y, z };
+      assert.equal(whole.distance(at), Math.min(...alone.map((one) => one.distance(at))));
+    }
+});
+
+/** Radius of the probe in metres. */
+const PROBE: number = 0.125;
+
 test("Detect enclosed ball starts and certify clear straight sweeps by segment distance", () => {
   const counts: number[][] = [];
   const starts: string[] = [];
@@ -826,6 +1167,10 @@ test("readLooseCells shares sheet/volume buffers, handles closed cords and retur
   assert.equal(sheet.corners, 3);
   assert.equal(sheet.radius, 0.01);
   assert.equal(sheet.cells, triangles);
+  // Half of the least thickness is no number, and rounding it down would lose the sheet's thickness.
+  assert.equal(AutoMoviePhysicsBallSweep.readLooseCells({
+    type: "sheet", id: "s1", body: 0, rest: new Float32Array(9), triangles, thickness: Number.MIN_VALUE,
+  } as never)?.radius, Number.MIN_VALUE);
 
   const tetrahedra = Uint32Array.of(0, 1, 2, 3);
   const volume = AutoMoviePhysicsBallSweep.readLooseCells({

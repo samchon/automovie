@@ -1,6 +1,6 @@
 # Identify inputs for reuse
 
-Give the compiler every external input that can change the result, such as the SDK, Node, platform, browser, backend or output profile.
+Give the compiler every external input that can change the result: SDK, Node, platform, browser, backend and output profile.
 
 If an identity cannot be verified, report the gap and skip reuse under that identity.
 

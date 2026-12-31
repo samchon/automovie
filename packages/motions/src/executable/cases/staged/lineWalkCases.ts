@@ -10,7 +10,7 @@ import { AXES } from "./AXES";
 import { GROUND } from "./GROUND";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { staysOn } from "./staysOn";
 
 /** A walk on a line puts each foot down on it in turn, carries the body along and ends standing on both feet. */
@@ -47,9 +47,9 @@ export function lineWalkCases(): readonly IStagedCase[] {
             ],
           }),
           ...([["rightSole", "swing1"], ["leftSole", "swing2"], ["rightSole", "swing3"]] as const).map(([foot, swing]) =>
-            seen.past(foot, GROUND_TOP, AXES.up, `walk/${swing}`, { least: 0.75 * LIFT })),
-          seen.moved(onPart("a"), "walk/footfall1", "walk/footfall3", { least: 0.45 }, AXES.ahead),
-          seen.past(onPart("a"), GROUND_TOP, AXES.up, "walk/end", { least: 0.9 * height }),
+            bodySeen.past(foot, GROUND_TOP, AXES.up, `walk/${swing}`, { least: 0.75 * LIFT })),
+          bodySeen.moved(onPart("a"), "walk/footfall1", "walk/footfall3", { least: 0.45 }, AXES.ahead),
+          bodySeen.past(onPart("a"), GROUND_TOP, AXES.up, "walk/end", { least: 0.9 * height }),
         ],
       };
     },

@@ -9,10 +9,10 @@ import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeStartingGate as StartingGate } from "./AutoMovieArchetypeStartingGate";
+import { AutoMovieArchetypeStartingGate } from "./AutoMovieArchetypeStartingGate";
 
 test("sizes each stall, leaf and partition and couples a limited opening", () => {
-  const part = StartingGate.part({
+  const part = AutoMovieArchetypeStartingGate.part({
     stalls: 3, pitch: 1.1, depth: 2.8, height: 2.9, partition: 0.1, doorHeight: 1.4,
     doorFoot: 0.35, leafThickness: 0.04, swing: 75, massKg: 2250,
     colors: { door: "#124563", partition: "#224564", frame: "#324565" },
@@ -54,5 +54,5 @@ test("sizes each stall, leaf and partition and couples a limited opening", () =>
     for (const angle of [0, 37.5, 75]) assertNear(gate.follows("door5", "door0", angle), angle, "last leaf");
     gate.refuses({ door0: 76 }, { rear2: 76 });
   });
-  refusePart(StartingGate.part({ stalls: 0 }), /at least one runner|stalls/u);
+  refusePart(AutoMovieArchetypeStartingGate.part({ stalls: 0 }), /at least one runner|stalls/u);
 });

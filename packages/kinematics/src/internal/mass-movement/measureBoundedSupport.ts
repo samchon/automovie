@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { IBoundedSupportSolver } from "./IBoundedSupportSolver";
@@ -41,14 +41,14 @@ export function measureBoundedSupport(
   const { contacts, height } = question;
   const near = Math.min(question.near, tolerance);
   const bounded = question.tolerance === tolerance ? question : { ...question, tolerance };
-  const corners: readonly Vector[] = contacts.flatMap(
+  const corners: readonly IAutoMovieVector3[] = contacts.flatMap(
     (contact) => contact.corners,
   );
-  const initialAbout: Vector = { ...V.mean(corners), y: height };
+  const initialAbout: IAutoMovieVector3 = { ...AutoMovieGeometryVector3.mean(corners), y: height };
   const initialLength: number = supportExtent(corners, initialAbout);
 
   const outlineFrom = (
-    about: Vector,
+    about: IAutoMovieVector3,
     length: number,
     box: number,
     allowRecenter: boolean,
@@ -89,7 +89,7 @@ export function measureBoundedSupport(
               ? { bears: false, sides: [], corners: [] }
               : undefined;
           if (unboxed.type === "stalled") return undefined;
-          const recentered: Vector = {
+          const recentered: IAutoMovieVector3 = {
             x: about.x + unboxed.x,
             y: height,
             z: about.z + unboxed.z,
@@ -115,10 +115,7 @@ export function measureBoundedSupport(
           let duplicate: boolean = false;
           for (let i: number = 0; i < places.length; ++i) {
             const other: ILoadPlace = places[i]!;
-            if (
-              AutoMovieGeometryMath.hypot(other.x - place.x, other.z - place.z) <=
-              near
-            ) {
+            if (AutoMovieGeometryVector3.horizontalDistance(other, place) <= near) {
               duplicate = true;
               break;
             }

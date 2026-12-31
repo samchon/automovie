@@ -49,7 +49,7 @@ export function ratesInReach(
       let fastest = Infinity;
       for (const { pose: other, over, direction } of neighbours) {
         const u = other?.rates?.[axis];
-        if (!other || u === undefined || direction === undefined || !(over > 0)) continue;
+        if (!other || u === undefined || direction === undefined || over <= 0) continue;
         const mean = direction * (here.values[axis]! - other.values[axis]!) / over;
         const half = acceleration * over / 2;
         const first = 3 * mean - 2 * u;
@@ -65,9 +65,15 @@ export function ratesInReach(
       if (slowest === -Infinity && fastest === Infinity) continue;
       // For disjoint ranges their nearest endpoints bound the compromise.
       if (slowest > fastest) [slowest, fastest] = [fastest, slowest];
-      const lower = Math.max(low, -speed, slowest);
-      const upper = Math.min(high, speed, fastest);
-      if (!(lower <= upper) || (lower === low && upper === high)) continue;
+      // The ramp can reach the speed cap before the knot. A single
+      // cubic then needs a tangent beyond the cap to keep its endpoint
+      // accelerations. Among legal rates the nearest end misses least.
+      const bottom = Math.max(low, -speed);
+      const top = Math.min(high, speed);
+      if (bottom > top) continue;
+      const lower = Math.min(top, Math.max(bottom, slowest));
+      const upper = Math.max(bottom, Math.min(top, fastest));
+      if (lower === low && upper === high) continue;
       result ??= {
         least: rates?.least.slice() ?? new Float64Array(freedoms.length).fill(-Infinity),
         most: rates?.most.slice() ?? new Float64Array(freedoms.length).fill(Infinity),

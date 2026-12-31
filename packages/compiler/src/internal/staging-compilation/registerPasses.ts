@@ -7,6 +7,7 @@ import type {
   IAutoMovieRig,
   IAutoMovieStagingReport,
   IAutoMovieStagingResult,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 import {
   AutoMovieKinematicsApproachLaying,
@@ -47,8 +48,11 @@ import {
   AutoMoviePhysicsWaySearch,
 } from "@automovie/physics";
 
+import type { IAutoMovieCompilerJobRequest } from "../../session";
 import { equalValues } from "../records/equalValues";
 import { borrowSurfaces } from "./borrowSurfaces";
+import { measureFlightForces } from "./measureFlightForces";
+import { registerFitting } from "./registerFitting";
 import { registerSurfaces } from "./registerSurfaces";
 
 /**
@@ -66,12 +70,20 @@ import { registerSurfaces } from "./registerSurfaces";
  */
 export function registerPasses(
   records: IAutoMovieCompilerRecords,
+  currentTrial?: () => IAutoMovieCompilerJobRequest.ITrial | undefined,
 ): (
   context: IAutoMovieCompilerQueryContext,
 ) => AutoMovieKinematicsStepPlaying.IPasses {
   const surfaces: ReturnType<typeof registerSurfaces> = registerSurfaces(
     records,
   );
+  // The record belongs to the session. Select the observer only when its
+  // service actually runs, including a revalidation under a later request.
+  function measured<Input, Output>(
+    service: (props: Input, work?: IAutoMovieWorkObserver) => Output,
+  ): (props: Input) => Output {
+    return currentTrial ? (props) => service(props, currentTrial()) : service;
+  }
   const keep = <Props, Value, Fallback>(
     name: string,
     service: (props: Props) => IAutoMovieStagingResult<Value, Fallback>,
@@ -217,7 +229,10 @@ export function registerPasses(
     },
   });
 
-  const readStaging = keep("reading", AutoMovieKinematicsStagingReading.read);
+  const readStaging = keep("reading", (props: AutoMovieKinematicsStagingReading.IProps) => {
+    const debit = currentTrial?.()?.debit;
+    return AutoMovieKinematicsStagingReading.read(props, debit && (() => debit("occurrences")), debit);
+  });
   const findReads = keep("reads", AutoMovieKinematicsStatementReads.find);
   const layWay = keep("way", AutoMovieKinematicsPathLaying.lay);
   const timeWay = keep("wayTiming", AutoMovieKinematicsPathTiming.time);
@@ -258,11 +273,12 @@ export function registerPasses(
     identity: (scope) => scope.staging.id,
     compute: (_context, scope) => ({ success: true, value: scope }),
   });
+  const solveOnce = measured(AutoMovieKinematicsPoseSolve.solve);
   const cold = (
     current: IAutoMovieCompilerQueryContext,
     input: Question,
   ): Answer =>
-    AutoMovieKinematicsPoseSolve.solve(staged(current, input));
+    solveOnce(staged(current, input));
   let solving = cold;
   const solvePose = records.record<
     { readonly unit: string; readonly props: Question },
@@ -292,7 +308,7 @@ export function registerPasses(
         boundReach !== undefined &&
         boundReach !== AutoMovieKinematicsReach.bound
       )
-        return context.service("stagingCompilation.pose", AutoMovieKinematicsPoseSolve.solve, staged(context, props));
+        return context.service("stagingCompilation.pose", solveOnce, staged(context, props));
       const outer = solving;
       try {
         solving = active ? cold : (current, owned) => {
@@ -304,11 +320,11 @@ export function registerPasses(
           previous = undefined;
           try {
             const prepared = last && last.original === props.staging &&
-                equalValues(last.owned, owned.staging)
+                equalValues(last.owned, owned.staging, true)
               ? last.prepared
               : current.service("stagingCompilation.poseSurfaces", prepare, owned.staging);
             const answer = loans.during(current, () =>
-              (solve ??= AutoMovieKinematicsPoseSolve.bind({ kept: true }))({ ...owned, staging: prepared }),
+              (solve ??= measured(AutoMovieKinematicsPoseSolve.bind({ kept: true })))({ ...owned, staging: prepared }),
             );
             if (answer.success)
               previous = { original: props.staging, owned: owned.staging, prepared };
@@ -319,7 +335,7 @@ export function registerPasses(
         };
         // Compare the detached snapshot, even for the same source object. A
         // caller can change a typed array between two questions in one play.
-        input.staging = previous && equalValues(previous.owned, input.staging)
+        input.staging = previous && equalValues(previous.owned, input.staging, true)
           ? previous.owned
           : poseScope(context, input.staging).value;
         return solvePose(context, { unit, props: input });
@@ -330,9 +346,13 @@ export function registerPasses(
   }
   const layApproach = keep("approach", AutoMovieKinematicsApproachLaying.lay);
   const moveMass = keep("mass", AutoMovieKinematicsMassMovement.move);
-  const fly = keep("flight", AutoMoviePhysicsFlight.fly);
-  const simulateLoose = keep("loose", AutoMoviePhysicsLooseSimulation.simulate);
-  const followLoose = keep("lag", AutoMoviePhysicsLooseFollowing.follow);
+  const fly = measured(AutoMoviePhysicsFlight.fly);
+  const plainFlight = keep("flight", fly);
+  let fitting: ReturnType<typeof registerFitting> | undefined;
+  const simulate = measured(AutoMoviePhysicsLooseSimulation.simulate);
+  const simulateLoose = keep("loose", simulate);
+  const followLoose = keep("lag", measured(AutoMoviePhysicsLooseFollowing.follow));
+  const findWay = measured(AutoMoviePhysicsWaySearch.find);
   const writeMotion = keep("motion", AutoMovieKinematicsMotionWriting.write);
   const reportCorrections = new WeakMap<
     IAutoMovieStagingReport,
@@ -401,6 +421,8 @@ export function registerPasses(
   };
 
   return (context) => {
+    const recordedFlight = plainFlight(context);
+    const recordedLoose = simulateLoose(context);
     const prepareContextSurfaces = surfaces(context);
     const wrapped: Map<object, object> = new Map();
     const wrapStage = <
@@ -415,7 +437,11 @@ export function registerPasses(
       }
       return known as Stage;
     };
+    const trial = currentTrial?.();
+    const debit = trial?.debit;
     return {
+      ...(debit && { debit }),
+      ...(trial && { onFallback: () => trial.dispatch("fallbacks") }),
       admitRig: (_unit, props) => {
         const stripped: IAutoMovieRig = stripLocation(props.rig);
         const canonical = admitCanonical(context, stripped);
@@ -450,8 +476,42 @@ export function registerPasses(
       solvePose: poseFor(context),
       layApproach: layApproach(context),
       moveMass: moveMass(context),
-      fly: fly(context),
-      simulateLoose: simulateLoose(context),
+      // The reader's read and release functions capture the laws and link
+      // trajectories. Its public bounds alone cannot identify those forces.
+      fly: (unit, props) => props.outside === null
+        ? recordedFlight(unit, props)
+        : context.service("stagingCompilation.flight", fly,
+            trial ? { ...props, outside: measureFlightForces(props.outside, trial) } : props),
+      fitLayer: (dressing, layer) =>
+        (fitting ??= registerFitting(records))(context, trial)(dressing, layer),
+      // A fitted support samples the current carrier on the solver's clock.
+      // Its targets cannot be identified by the sheet's neutral shape.
+      simulateLoose: (unit, props) => {
+        if (!props.supports?.length) return recordedLoose(unit, props);
+        if (!trial) return context.service("stagingCompilation.loose", simulate, props);
+        // Each support can retain its last target through the next read.
+        const held = new Map<number, () => void>();
+        const supports = props.supports.map((support, index): AutoMoviePhysicsLooseSimulation.ISupport => ({
+          ...support,
+          read(second, side) {
+            trial.debit("operations");
+            const row = support.read(second, side);
+            const drop = row && trial.hold(row.buffer);
+            held.get(index)?.();
+            if (row && drop) {
+              held.set(index, drop);
+              trial.debit("traversed", row.byteLength);
+              trial.debit("operations", row.length);
+            } else held.delete(index);
+            return row;
+          },
+        }));
+        try {
+          return context.service("stagingCompilation.loose", simulate, { ...props, supports });
+        } finally {
+          for (const release of held.values()) release();
+        }
+      },
       followLoose: followLoose(context),
       prepareClearance: (_unit, { rigs }) => {
         if (rigs.length === 0) return AutoMovieKinematicsClearanceMeasuring.prepare({ rigs });
@@ -481,7 +541,15 @@ export function registerPasses(
           lastReportCorrections = previousCaptured;
         }
       },
-      cutPhases: AutoMovieKinematicsPhaseCut.cut,
+      cutPhases: debit
+        ? (props) => AutoMovieKinematicsPhaseCut.cut({
+            ...props,
+            onBoundary: () => {
+              debit("boundaries");
+              props.onBoundary?.();
+            },
+          })
+        : AutoMovieKinematicsPhaseCut.cut,
       readHolders: AutoMovieKinematicsHolderReading.read,
       orderStretches: AutoMovieKinematicsStretchOrder.bind(),
       orderSolve: AutoMovieKinematicsSolveOrder.order,
@@ -491,7 +559,7 @@ export function registerPasses(
       shapeStep: AutoMovieKinematicsEasedStep.shape,
       joinPoses: AutoMovieKinematicsPoseJoining.join,
       readClearances: AutoMovieKinematicsClearanceMeasuring.read,
-      findWay: AutoMoviePhysicsWaySearch.find,
+      findWay,
       foldMotion: AutoMovieKinematicsMotionFolding.fold,
       sweepTree: AutoMovieKinematicsTreeSweep.sweep,
       placeFrames: (props) => AutoMovieKinematicsFrameReading.place(wrapStage(props)),

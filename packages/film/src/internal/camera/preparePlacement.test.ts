@@ -9,6 +9,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { recordFilmWork } from "../test/recordFilmWork";
 import type { ICameraSample } from "./ICameraSample";
 import { blendAround } from "./blendAround";
 import { evaluateCachedSlerp } from "./evaluateCachedSlerp";
@@ -1106,6 +1107,43 @@ test("camera cubic-corrected NLERP and orbit approximation stay within 0.5 deg a
   );
   assert.equal(invalidTrack.success, false);
   assert.ok(invalidTrack.errors.length >= 1);
+});
+
+test("a retained track observes only newly prepared alternatives and fallback probes", (): void => {
+  const fixed: Extract<Placement, { type: "fixed" }> = {
+    type: "fixed", frame: { position: { x: 1, y: 2, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+  const pair: Extract<Placement, { type: "pair" }> = {
+    type: "pair", regions: ["body", "body"], points: [{ x: 0.1, y: 0.5 }, { x: 0.9, y: 0.5 }],
+    theta: 3, phi: 0, up: { x: 0, y: 1, z: 0 },
+  };
+  const mixed: Move = { ...move, from: fixed, to: pair };
+  const first = recordFilmWork();
+  const later = recordFilmWork();
+  let current = first.observer;
+  const plan = preparePlacement(mixed, inputs, gate, 10, [10, 14], () => current);
+  assert.ok(plan.success);
+  assert.equal(first.counts.attempts, 1);
+  assert.equal(first.counts.operations, 4);
+  current = later.observer;
+  assert.equal(plan.value.forProjection(gate), plan.value);
+  const wide = { ...gate, left: -10, right: 10, top: 5, bottom: -5 };
+  const rebound = plan.value.forProjection(wide);
+  assert.ok(rebound);
+  assert.equal(later.counts.attempts, 0);
+  const fresh = preparePlacement(mixed, inputs, wide, 10, [10, 14]);
+  assert.ok(!fresh.success && fresh.value);
+  assert.deepEqual(fresh.errors.map(({ segments }) => segments), [["placement", "to"]]);
+  for (const time of [14, 10, 14]) {
+    const at = sample(time, 2);
+    const camera = rebound(at, NO_PARENT, placeCamera);
+    assert.deepEqual(camera, fresh.value(at, NO_PARENT, placeCamera));
+    assert.deepEqual(camera, fixed.frame);
+  }
+  assert.equal(later.counts.attempts, 1);
+  assert.equal(later.counts.operations, 1);
+  assert.equal(first.counts.attempts, 1);
+  assert.equal(first.counts.operations, 4);
 });
 
 test("forProjection lazily binds only queried keys on multi-key tracks and preserves null rejection", (): void => {

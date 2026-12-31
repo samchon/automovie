@@ -542,14 +542,62 @@ test("net pitch bounds both opposite edges and includes the four edge strings", 
   assertThreads(mesh, 0.01 * 0.02, upright + level);
 });
 
-test("a reversed station pair keeps the tube with a finding, and a degenerate input triangle refuses construction", (): void => {
-  const reversed = modelForms({
-    shape: { type: "tube", segments: 6, stations: [{ y: 1, outer: 1 }, { y: 0, outer: 2 }] },
-    physical: false,
-  });
-  assert.ok(!reversed.success && reversed.value && reversed.value.length > 0);
-  assert.match(reversed.errors[0]!.reason, /heights must increase/);
+/** A hexagonal column of radius 0.1 with stations at these heights. */
+const column = (heights: readonly number[]): IAutoMovieModelShape =>
+  ({ type: "tube", segments: 6, stations: heights.map((y) => ({ y, outer: 0.1 })) });
 
+test("each tube station that does not rise is told at its own index, and the column between the ends is kept", (): void => {
+  // A regular hexagon of circumradius r has the area 3 sqrt(3) / 2 r².
+  const volume: number = 1.5 * Math.sqrt(3) * 0.1 ** 2 * 0.6;
+  const cases: readonly { readonly heights: readonly number[]; readonly wrong: readonly number[] }[] = [
+    { heights: [0, 0.1, 0.3, 0.4, 0.6], wrong: [] },
+    { heights: [0.6, 0], wrong: [1] },
+    // The third lies below the second, and the fifth level with the fourth.
+    { heights: [0, 0.4, 0.1, 0.3, 0.3, 0.6], wrong: [2, 4] },
+    // The last one rises above the one before it, so only the third is wrong.
+    { heights: [0, 0.6, 0.1, 0.2], wrong: [2] },
+  ];
+  for (const { heights, wrong } of cases) {
+    const result = modelForms({ shape: column(heights), physical: true });
+    assert.equal(result.success, wrong.length === 0);
+    const errors = result.success ? [] : result.errors;
+    assert.deepEqual(errors.map(({ kind, segments, value }) => ({ kind, segments, value })),
+      wrong.map((i) => ({ kind: "range", segments: ["stations", i, "y"], value: heights[i] })));
+    for (const { reason } of errors) assert.match(reason, /heights must increase/);
+    const built: number = result.value!.reduce((sum, form) => sum + form.volume, 0);
+    assert.ok(Math.abs(built - volume) < 1e-14);
+  }
+});
+
+test("a profile that returns down its bore and a loft that descends or turns back have no order to break", (): void => {
+  const total = (shape: IAutoMovieModelShape): number =>
+    build(shape).reduce((sum, form) => sum + form.volume, 0);
+  // A cup of outer radius 0.1 and height 0.2 with a wall and a floor of 0.01. An octagon has the area 2 sqrt(2) r².
+  const cup: number = total({ type: "ring", segments: 8, profile: [
+    { x: 0, y: 0 }, { x: 0.1, y: 0 }, { x: 0.1, y: 0.2 },
+    { x: 0.09, y: 0.2 }, { x: 0.09, y: 0.01 }, { x: 0, y: 0.01 },
+  ] });
+  assert.ok(Math.abs(cup - 2 * Math.SQRT2 * (0.1 ** 2 * 0.2 - 0.09 ** 2 * 0.19)) < 1e-14);
+
+  /** A level square of 0.1 with its corner at this place. */
+  const square = (x: number, y: number): IAutoMovieVector3[] =>
+    [[0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1]].map(([dx, z]) => ({ x: x + dx!, y, z: z! }));
+  // A column of 1 m that leans, stated from its top down.
+  const leaning = [square(0, 1), square(0.2, 0.5), square(0.4, 0)];
+  assert.ok(Math.abs(total({ type: "loft", outer: leaning }) - 0.1 ** 2) < 1e-14);
+  // An arch climbs to an upright section at its crown and comes down again as its mirror image.
+  const crown: IAutoMovieVector3[] = [[0.4, 0], [0.3, 0], [0.3, 0.1], [0.4, 0.1]]
+    .map(([y, z]) => ({ x: 0.5, y: y!, z: z! }));
+  const foot = square(0, 0);
+  const arch = build({ type: "loft", outer: [foot, crown, foot.map((p) => ({ ...p, x: 1 - p.x }))] });
+  assert.equal(arch.length, 2);
+  assert.ok(arch[0]!.volume > 0 && Math.abs(arch[0]!.volume - arch[1]!.volume) < 1e-14);
+  const ovals = [0.4, 0.2, 0].map((y) => ({ y, radius: { x: 0.2, z: 0.1 }, segments: 4 }));
+  // Four corners on an oval make a rhombus of half the product of its axes.
+  assert.ok(Math.abs(total({ type: "loft", outer: ovals }) - 2 * 0.2 * 0.1 * 0.4) < 1e-14);
+});
+
+test("a degenerate input triangle refuses construction", (): void => {
   assert.ok(!modelForms({
     shape: {
       type: "mesh",

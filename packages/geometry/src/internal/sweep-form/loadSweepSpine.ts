@@ -13,7 +13,7 @@ import { transportSweepSpine } from "./transportSweepSpine";
 /** Prepare a spine transport from the authored path. */
 export function loadSweepSpine(
   spine: Omit<IAutoMovieSweepSpine, "points"> & { points: IAutoMovieVector3[] },
-  frames: boolean,
+  frames: boolean | "start",
   sources?: readonly number[],
 ): IAutoMovieResult<IAutoMovieSweepTransport, IAutoMovieGeometryError, null> {
   if (spine.points.length < 2)

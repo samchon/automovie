@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieGeometryRigidTransform as R, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieModelProducts, IAutoMovieRigidTransform } from "@automovie/interface";
 import { test } from "vitest";
 
@@ -30,8 +30,8 @@ test.each(["child", "unequalWoman", "largeMan"] as const)(
           assert.deepEqual(rig.jointPositions.get(joint), [z, y, -x], joint);
           // Recovering the centre by inverting the frame incurs roundoff
           // in two rigid compositions on metre-scale coordinates.
-          const frame: IAutoMovieRigidTransform = R.inverse(binding.inverseBind);
-          assert.ok(V.distance(frame.position, { x: z, y, z: -x }) < 1e-9, joint);
+          const frame: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(binding.inverseBind);
+          assert.ok(AutoMovieGeometryVector3.distance(frame.position, { x: z, y, z: -x }) < 1e-9, joint);
         }
     assert.ok(carried > 0);
     assert.ok(carriers.has("leftToes") && carriers.has("rightToes"));

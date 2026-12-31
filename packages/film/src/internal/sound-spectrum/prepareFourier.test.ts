@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { recordFilmWork } from "../test/recordFilmWork";
 import type { IFourier } from "./IFourier";
 import { MINIMUM_PHASE_RING } from "./MINIMUM_PHASE_RING";
 import { buildFourierTwiddles } from "./buildFourierTwiddles";
@@ -12,6 +13,32 @@ import { prepareSoundAbsorption } from "../sound-propagation/prepareSoundAbsorpt
 import { buildHannWindow } from "../sound-rasters/buildHannWindow";
 import { soundSpectrogram } from "../sound-rasters/soundSpectrogram";
 import { mixProductionSound } from "../sound-rendering/mixProductionSound";
+
+test("a prepared transform charges the current caller for one permutation and two butterfly stages", (): void => {
+  const build = recordFilmWork();
+  const fft = prepareFourier(4, build.observer);
+  const afterBuild = { ...build.counts };
+  assert.equal(afterBuild.live, 0);
+  const forward = recordFilmWork();
+  const inverse = recordFilmWork();
+  const re = Float64Array.of(0, 1, 0, 0);
+  const im = new Float64Array(4);
+  const original = re.slice();
+  fft.forward(re, im, forward.observer);
+  assert.deepEqual([...re], [1, 0, -1, 0]);
+  assert.deepEqual([...im], [0, -1, 0, 1]);
+  // One reversal swaps samples 1 and 2 (72 bytes), four butterflies each
+  // read six doubles, write four and perform ten arithmetic operations.
+  assert.equal(forward.counts.operations, 40);
+  assert.equal(forward.counts.traversed, 392);
+  fft.inverse(re, im, inverse.observer);
+  assert.deepEqual(re, original);
+  assert.ok(im.every((sample) => sample === 0));
+  assert.equal(inverse.counts.operations, 48);
+  assert.equal(inverse.counts.traversed, 520);
+  assert.deepEqual(build.counts, afterBuild);
+  assert.equal(forward.counts.operations, 40);
+});
 
 test("equals the sum that defines it, at the next power of two, and undoes itself", (): void => {
   const fourier: IFourier = prepareFourier(13);

@@ -15,5 +15,11 @@ export interface ISkinEnvelopeInput {
   /** The most joints that one vertex blends. Absent, all used joints. */
   readonly widest?: number;
 
+  /**
+   * Rounding of the reader's own blend relative to its largest coordinate, where the blended
+   * rotation has the length one. The envelope enlarges it for shorter ones. Zero leaves the sphere
+   * exact up to rounding. Absent, the reader blends in binary64. A reader in another precision, such
+   * as a shader, states its own.
+   */
   readonly relativeError?: number;
 }

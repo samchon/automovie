@@ -14,7 +14,7 @@ import { PHONE_COLORS } from "../../../internal/handheld-electronics/PHONE_COLOR
 import { PHONE_MODELS } from "../../../internal/handheld-electronics/PHONE_MODELS";
 import { createPhoneArchetype } from "../../../internal/handheld-electronics/createPhoneArchetype";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Constructs an upright smartphone of a metal frame between two glass plates,
@@ -105,7 +105,7 @@ export namespace AutoMovieArchetypePhone {
   export type Model = keyof typeof PHONE_MODELS;
 
   /** A maker's phone or one of the author's own sizes. */
-  export type IParams = Detail.IOptions & (IPublishedParams | ISpecimenParams);
+  export type IParams = AutoMovieArchetypeDetail.IOptions & (IPublishedParams | ISpecimenParams);
 
   /** Select a measured row and optionally constrain its dimensions. */
   export interface IPublishedParams

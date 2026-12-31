@@ -1,4 +1,4 @@
-import { createBarrierStaging as build } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieStaging } from "@automovie/interface";
 
 /**
@@ -7,5 +7,5 @@ import type { IAutoMovieStaging } from "@automovie/interface";
  * there until `end`.
  */
 export function createBarrierStaging({ angle = 80, end = 10 }: { readonly angle?: number; readonly end?: number } = {}): IAutoMovieStaging {
-  return build({ angle, end });
+  return testInputs.createBarrierStaging({ angle, end });
 }

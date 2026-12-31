@@ -1,7 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
-import { writeAttitude } from "./writeAttitude";
+import { writeMoveFrame } from "./writeMoveFrame";
 
 /**
  * Read a stored movement at a second as a frame in motion.
@@ -20,19 +20,7 @@ export function readMoveFrame(
   values: Float64Array = new Float64Array(7),
   rates: Float64Array = new Float64Array(7),
 ): void {
-  Cubic.readStagedCurve(place, second, side, values, rates, 0);
-  Cubic.readStagedCurve(attitude, second, side, values, rates, 3);
-  const [px, py, pz, x, y, z, w] = values;
-  const [vx, vy, vz, dx, dy, dz, dw] = rates;
-  out[at] = px;
-  out[at + 1] = py;
-  out[at + 2] = pz;
-  writeAttitude(x, y, z, w, out, at + 3);
-  out[at + 12] = vx;
-  out[at + 13] = vy;
-  out[at + 14] = vz;
-  const s: number = 2 / (x * x + y * y + z * z + w * w);
-  out[at + 15] = s * (w * dx - dw * x + y * dz - z * dy);
-  out[at + 16] = s * (w * dy - dw * y + z * dx - x * dz);
-  out[at + 17] = s * (w * dz - dw * z + x * dy - y * dx);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(place, second, side, values, rates, 0);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(attitude, second, side, values, rates, 3);
+  writeMoveFrame(values, rates, out, at);
 }

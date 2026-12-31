@@ -9,18 +9,18 @@ import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { portSites } from "../../../internal/test/parts/portSites";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeLipstick as Lipstick } from "./AutoMovieArchetypeLipstick";
+import { AutoMovieArchetypeLipstick } from "./AutoMovieArchetypeLipstick";
 
 // The case of 21 by 74 mm lets 15 mm of the bullet out.
 test("lays the reference lipstick down at its size and mass", () =>
-  assertObjectPart(Lipstick.part(), {
+  assertObjectPart(AutoMovieArchetypeLipstick.part(), {
     kg: 0.02,
     size: [0.021, 0.021, 0.089],
     tolerance: 2e-4,
   }));
 
 test("lays a capped lipstick down and draws its cap off", () =>
-  assertObjectPart(Lipstick.part({ capLength: 0.03, kg: 0.025 }), {
+  assertObjectPart(AutoMovieArchetypeLipstick.part({ capLength: 0.03, kg: 0.025 }), {
     kg: 0.025,
     size: [0.021, 0.021, 0.104],
     tolerance: 2e-4,
@@ -28,7 +28,7 @@ test("lays a capped lipstick down and draws its cap off", () =>
 
 test("keeps the lipstick tip round below the slanted face at two diameters", () => {
   for (const tipDiameter of [0.01, 0.014]) {
-    const part = Lipstick.part({ tipDiameter, exposure: 0.018 });
+    const part = AutoMovieArchetypeLipstick.part({ tipDiameter, exposure: 0.018 });
     const fixture = openPartFixture({ stick: { part, detail: "high" } });
     try {
       const model = { type: "reference", target: "part-model", id: "stick" } as const;
@@ -55,7 +55,7 @@ test("keeps the lipstick tip round below the slanted face at two diameters", () 
 
 test("keeps the lipstick clear of the cap wall and end throughout both strokes", () => {
   const colors = { works: "#6a5744", case: "#183950", bullet: "#ad2145" };
-  const stick = Lipstick.part({
+  const stick = AutoMovieArchetypeLipstick.part({
     caseLength: 0.08, baseLength: 0.02, width: 0.024, tipDiameter: 0.012,
     exposure: 0.018, capLength: 0.03, turn: 270, wall: 0.25, colors,
   });
@@ -117,7 +117,7 @@ test("keeps the lipstick clear of the cap wall and end throughout both strokes",
 });
 
 test("turns the bullet of a lipstick into its case", () =>
-  readObjects({ stick: Lipstick.part({ capLength: 0.03 }) }, ({ site }) => {
+  readObjects({ stick: AutoMovieArchetypeLipstick.part({ capLength: 0.03 }) }, ({ site }) => {
     const face = (values = {}) => site("stick", "face", values).at;
     assertTriple(face(), [0, 0.0105, 0.089], "bullet out");
     assertTriple(face({ twist: 180 }), [0, 0.0105, 0.0815], "half a turn");
@@ -130,7 +130,7 @@ test("turns the bullet of a lipstick into its case", () =>
   }));
 
 test("draws the sizes of a lipstick", () =>
-  assertDrawnSizes((drawn) => Lipstick.part(drawn), {
+  assertDrawnSizes((drawn) => AutoMovieArchetypeLipstick.part(drawn), {
     caseLength: { band: trialBand(0.06, 0.09), read: ({ site }) => site("face")[2] - 0.015 },
     width: { band: trialBand(0.018, 0.025), read: ({ site }) => 2 * site("face")[1] },
     capLength: {
@@ -140,7 +140,7 @@ test("draws the sizes of a lipstick", () =>
   }));
 
 test("weighs a lipstick of the reference size by its plastic and wax", () =>
-  readObjects({ same: Lipstick.part({ tipDiameter: 0.0126 }) }, ({ weigh }) => {
+  readObjects({ same: AutoMovieArchetypeLipstick.part({ tipDiameter: 0.0126 }) }, ({ weigh }) => {
     const { mass } = weigh("same");
     assert.ok(Math.abs(mass - 0.02) <= 0.0006, `${mass} kg`);
   }));

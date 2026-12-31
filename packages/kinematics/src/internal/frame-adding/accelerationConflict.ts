@@ -1,11 +1,11 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryOutwardIntervalOperations as Interval,
+  AutoMovieGeometryOutwardIntervalOperations,
 } from "@automovie/geometry";
 
 import type { IAccelerationKey } from "./IAccelerationKey";
 
-type Range = Interval.IOutwardInterval;
+type Range = AutoMovieGeometryOutwardIntervalOperations.IOutwardInterval;
 
 /** What the test reads of a key, whatever stated or solved it. */
 type Key = Pick<IAccelerationKey, "second" | "time" | "value" | "tolerance" | "rate">;
@@ -15,7 +15,7 @@ const {
   addOutwardIntervals: add,
   multiplyOutwardIntervals: times,
   divideOutwardIntervals: divide,
-} = Interval;
+} = AutoMovieGeometryOutwardIntervalOperations;
 
 /** A strict separation in position or in rate, in the units of the coordinate. */
 interface IConflict {

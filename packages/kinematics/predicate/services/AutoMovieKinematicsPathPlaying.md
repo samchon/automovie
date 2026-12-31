@@ -16,6 +16,8 @@ Composes a spatial path (`place`, optional `attitude`) with a monotonic timing c
 - Simplification: reviewed and applied. `src/internal/path-playing/playWay.ts` hoists `turning`, `going`, and `position` `Float64Array` scratch buffers outside `directionOf` in `lean` and uses the direct `composeWay` fast path whenever attitude/turns are absent (earlier checks, 3/3 selected passed).
 - Approximation: reviewed and applied. Cubic composition of a cubic is degree 9, so `playWay` approximates it with piecewise cubics carrying a proven error bound (`error.distance`, `error.angle`), clamps out-of-range progress (`holdProgress`), removes quaternion zero-crossings (`clearTurns`), eases bend/acceleration jumps with explicit warnings/errors, and falls back to `stay(...)` with worst-case error bounds when `MOST_PIECES` cannot fit (previously passed).
 
+`holdProgress.ts` finds where progress leaves the way through `path-laying/rootsBetween.ts`, which now states directly when a value is rounding. Every number takes the same branch as before, so the verdict rests on the source. The results above predate this. A run of the public suite on the changed source, independent review and CI are open.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation

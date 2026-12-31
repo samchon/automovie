@@ -17,7 +17,8 @@ import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IMissingTurns } from "../target-solving/IMissingTurns";
-import { missingTurns, turnFrames } from "../target-solving/missingTurns";
+import { missingTurns } from "../target-solving/missingTurns";
+import { turnFrames } from "../target-solving/turnFrames";
 
 /**
  * Tell how many whole turns the root of a body makes in a flight beside the shortest one.
@@ -62,7 +63,7 @@ export function turnsOfFlight(
     )
       continue;
     const second = seconds[resolved.from]!;
-    if (!(start < second && second <= end) || (last !== null && last.second >= second)) continue;
+    if (second <= start || second > end || (last !== null && last.second >= second)) continue;
     const own = resolved.frames[1];
     if (own?.type !== "fixed" || own.body !== body) continue;
     last = { statement, second, turns: goal.aim.turns };
@@ -88,7 +89,6 @@ export function turnsOfFlight(
   const needed: Set<number> = new Set([body]);
   for (const one of bodiesOfFrame(frames.within)) needed.add(one);
   for (const frame of frames.bearing) needed.add(frame.body);
-  for (const one of bodiesOfFrame(frames.wanted)) needed.add(one);
   for (const frame of frames.borne) needed.add(frame.body);
   const from: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
     start,

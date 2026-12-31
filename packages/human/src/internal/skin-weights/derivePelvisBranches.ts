@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -39,36 +39,36 @@ export function derivePelvisBranches(
   const rightLeg: IAutoMovieVector3 | undefined = byBone.get("rightUpperLeg")?.worldPosition;
   if (!hips || !spine || !leftLeg || !rightLeg) return new Map();
 
-  const riseVec: IAutoMovieVector3 = V.subtract(spine, hips);
-  const rise: number = V.length(riseVec);
-  const spanVec: IAutoMovieVector3 = V.subtract(rightLeg, leftLeg);
-  const span: number = V.length(spanVec);
+  const riseVec: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(spine, hips);
+  const rise: number = AutoMovieGeometryVector3.length(riseVec);
+  const spanVec: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(rightLeg, leftLeg);
+  const span: number = AutoMovieGeometryVector3.length(spanVec);
   if (rise <= 1e-4 || span <= 1e-4) return new Map();
 
-  const up: IAutoMovieVector3 = V.scale(riseVec, 1 / rise);
-  const rightRaw: IAutoMovieVector3 = V.addScaled(spanVec, up, -V.dot(spanVec, up));
-  const rightLen: number = V.length(rightRaw);
+  const up: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(riseVec, 1 / rise);
+  const rightRaw: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(spanVec, up, -AutoMovieGeometryVector3.dot(spanVec, up));
+  const rightLen: number = AutoMovieGeometryVector3.length(rightRaw);
   if (rightLen <= 1e-4) return new Map();
-  const right: IAutoMovieVector3 = V.scale(rightRaw, 1 / rightLen);
+  const right: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(rightRaw, 1 / rightLen);
   // +Y up crossed with +Z right is +X forward.
-  const front: IAutoMovieVector3 = V.normalize(V.cross(up, right));
+  const front: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.cross(up, right));
   const halfHip: number = span / 2;
 
   const clampFromHips = (target: IAutoMovieVector3, maxShare: number): IAutoMovieVector3 | null => {
-    const way: IAutoMovieVector3 = V.subtract(target, hips);
-    const dist: number = V.length(way);
+    const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(target, hips);
+    const dist: number = AutoMovieGeometryVector3.length(way);
     if (dist <= 1e-6) return null;
-    const dir: IAutoMovieVector3 = V.scale(way, 1 / dist);
+    const dir: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(way, 1 / dist);
     const hit: number | null = depth(hips, dir);
     if (hit !== null && hit <= 0) return null;
     const safe: number = hit === null ? dist : Math.min(dist, maxShare * hit);
-    return safe <= 1e-5 ? null : V.addScaled(hips, dir, safe);
+    return safe <= 1e-5 ? null : AutoMovieGeometryVector3.addScaled(hips, dir, safe);
   };
 
   const place = (f: number, u: number, r: number): IAutoMovieVector3 =>
-    V.add(
-      V.add(V.addScaled(hips, front, f), V.scale(up, u)),
-      V.scale(right, r),
+    AutoMovieGeometryVector3.add(
+      AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.addScaled(hips, front, f), AutoMovieGeometryVector3.scale(up, u)),
+      AutoMovieGeometryVector3.scale(right, r),
     );
 
   // Derived anatomical landmarks inside the pelvic basin:

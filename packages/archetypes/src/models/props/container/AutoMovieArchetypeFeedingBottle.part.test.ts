@@ -4,11 +4,11 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeFeedingBottle as FeedingBottle } from "./AutoMovieArchetypeFeedingBottle";
+import { AutoMovieArchetypeFeedingBottle } from "./AutoMovieArchetypeFeedingBottle";
 
 test("ends a feeding bottle in its teat", () => {
-  assertObjectPart(FeedingBottle.part(), { kg: 0.22, size: [undefined, 0.18, undefined] });
-  readObjects({ bottle: FeedingBottle.part() }, ({ site }) => {
+  assertObjectPart(AutoMovieArchetypeFeedingBottle.part(), { kg: 0.22, size: [undefined, 0.18, undefined] });
+  readObjects({ bottle: AutoMovieArchetypeFeedingBottle.part() }, ({ site }) => {
     assertTriple(site("bottle", "teat").at, [0, 0.18, 0], "tip");
     // Half way up the 15 cm barrel, on the side away from the face.
     const grip = site("bottle", "grip");
@@ -20,9 +20,9 @@ test("ends a feeding bottle in its teat", () => {
 test("weighs a bottle of another size with its teat inside its own mass", () =>
   readObjects(
     {
-      light: FeedingBottle.part({ height: 0.15, teatMass: 0.01 }),
-      heavy: FeedingBottle.part({ height: 0.15, teatMass: 0.03 }),
-      stated: FeedingBottle.part({ height: 0.15, teatMass: 0.03, kg: 0.1 }),
+      light: AutoMovieArchetypeFeedingBottle.part({ height: 0.15, teatMass: 0.01 }),
+      heavy: AutoMovieArchetypeFeedingBottle.part({ height: 0.15, teatMass: 0.03 }),
+      stated: AutoMovieArchetypeFeedingBottle.part({ height: 0.15, teatMass: 0.03, kg: 0.1 }),
     },
     ({ weigh }) => {
       assert.ok(Math.abs(weigh("heavy").mass - weigh("light").mass - 0.02) <= 1e-9);

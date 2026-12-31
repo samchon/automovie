@@ -88,14 +88,15 @@ function unscaleDense(
 ): boolean {
   for (let row: number = 0; row < size; ++row) {
     const d: number = diag[row]!;
-    if (!(d >= SAFE_DIAG_MIN && d <= SAFE_DIAG_MAX)) return false;
+    if (d < SAFE_DIAG_MIN || d > SAFE_DIAG_MAX) return false;
     const sRow: number = scale[row]!;
     for (let k: number = 0; k < row; ++k) {
       const l: number = lower[row * size + k]!;
       if (l === 0) continue;
       const u: number = l * (sRow / scale[k]!);
       const mag: number = Math.abs(u);
-      if (!(mag >= SAFE_FACTOR_MIN && mag <= SAFE_FACTOR_MAX)) return false;
+      // The quotient of the scales can underflow to 0 or overflow to infinity.
+      if (mag < SAFE_FACTOR_MIN || mag > SAFE_FACTOR_MAX) return false;
     }
   }
   for (let row: number = 0; row < size; ++row) {
@@ -117,14 +118,15 @@ function unscaleBranch(
 ): boolean {
   for (let k: number = 0; k < size; ++k) {
     const d: number = diag[k]!;
-    if (!(d >= SAFE_DIAG_MIN && d <= SAFE_DIAG_MAX)) return false;
+    if (d < SAFE_DIAG_MIN || d > SAFE_DIAG_MAX) return false;
     const sK: number = scale[k]!;
     for (let i: number = parents[k]!; i >= 0; i = parents[i]!) {
       const l: number = lower[k * size + i]!;
       if (l === 0) continue;
       const u: number = l * (scale[i]! / sK);
       const mag: number = Math.abs(u);
-      if (!(mag >= SAFE_FACTOR_MIN && mag <= SAFE_FACTOR_MAX)) return false;
+      // The quotient of the scales can underflow to 0 or overflow to infinity.
+      if (mag < SAFE_FACTOR_MIN || mag > SAFE_FACTOR_MAX) return false;
     }
   }
   for (let k: number = 0; k < size; ++k) {

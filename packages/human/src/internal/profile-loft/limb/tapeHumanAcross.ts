@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanLimbTube } from "./IHumanLimbTube";
@@ -19,12 +19,12 @@ export function tapeHumanAcross(
   missing?: (turn: number) => void,
 ): number | null {
   const bone: number = Math.min(joints.length - 2, Math.floor(place));
-  const way: AutoMovieVector3Tuple = V.sub(joints[bone + 1]!, joints[bone]!);
+  const way: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(joints[bone + 1]!, joints[bone]!);
   return tapeHumanPlane(
     tube,
     {
-      point: V.add(joints[bone]!, V.scale(way, place - bone)),
-      normal: V.unit(way)!,
+      point: AutoMovieGeometrySolidVector.add(joints[bone]!, AutoMovieGeometrySolidVector.scale(way, place - bone)),
+      normal: AutoMovieGeometrySolidVector.unit(way)!,
     },
     place,
     STEP,

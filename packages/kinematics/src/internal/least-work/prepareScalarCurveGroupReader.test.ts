@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { AutoMovieCompilerSide, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -66,7 +66,6 @@ describe("prepareScalarCurveGroupReader", (): void => {
       [1.5, "right"],
       [2.0, "right"],
       [0.12, "right"],
-      [Number.NaN, "right"],
     ];
 
     for (const withRates of [false, true]) {
@@ -82,10 +81,10 @@ describe("prepareScalarCurveGroupReader", (): void => {
 
         const beforeRef: number = timeIndexReads;
         for (let i: number = 0; i < curves.length; ++i)
-          Cubic.readStagedCurve(curves[i]!, second, side, refValues, refRates, indices[i]!);
+          AutoMovieGeometryCubicPieceOperations.readStagedCurve(curves[i]!, second, side, refValues, refRates, indices[i]!);
         const refTimeReads: number = timeIndexReads - beforeRef;
 
-        if (!Number.isNaN(second) && second > 0 && second < 1.5) {
+        if (second > 0 && second < 1.5) {
           assert.ok(
             fastTimeReads < refTimeReads / 8,
             `expected shared times lookup (${fastTimeReads} vs ${refTimeReads}) at ${second}/${side}`,

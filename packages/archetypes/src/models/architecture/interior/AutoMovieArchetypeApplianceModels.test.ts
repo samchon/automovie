@@ -2,7 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
@@ -11,9 +11,9 @@ import { prepareArchetype } from "../../../internal/test/archetypes/prepareArche
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeMicrowave as Microwave } from "./AutoMovieArchetypeMicrowave";
-import { AutoMovieArchetypeRange as Range } from "./AutoMovieArchetypeRange";
-import { AutoMovieArchetypeVendingMachine as VendingMachine } from "./AutoMovieArchetypeVendingMachine";
+import { AutoMovieArchetypeMicrowave } from "./AutoMovieArchetypeMicrowave";
+import { AutoMovieArchetypeRange } from "./AutoMovieArchetypeRange";
+import { AutoMovieArchetypeVendingMachine } from "./AutoMovieArchetypeVendingMachine";
 
 test("keeps the microwave door at its angle while each recessed key travels alone", () => {
   const size = {
@@ -26,7 +26,7 @@ test("keeps the microwave door at its angle while each recessed key travels alon
     },
   };
   const colors = { body: "#962244", dark: "#101020", metal: "#704821", key: "#203016" };
-  const oven = prepareArchetype(Microwave.create({ ...size, sizes: "specimen", id: "oven", colors }, 6));
+  const oven = prepareArchetype(AutoMovieArchetypeMicrowave.create({ ...size, sizes: "specimen", id: "oven", colors }, 6));
   assert.equal(oven.model.id, "oven");
   for (const color of Object.values(colors))
     assert.ok(oven.model.materials.some(({ baseColor }) => baseColor.hex === color), color);
@@ -36,7 +36,7 @@ test("keeps the microwave door at its angle while each recessed key travels alon
   assertNear(oven.affordance("door").travel!, 84, "door stop");
   assertNear(oven.affordance("doorGrip").length!, 0.19, "grip length");
   assert.equal(oven.model.affordances.filter(({ id }) => /^key\d+$/.test(id)).length, 6);
-  readPart(Microwave.part(size), (part) => {
+  readPart(AutoMovieArchetypeMicrowave.part(size), (part) => {
     for (const door of [0, 42, 84]) {
       const theta = door * Math.PI / 180;
       const expected = [
@@ -66,16 +66,16 @@ test("rejects a missing row or fractional column without losing the independent 
   const session = new AutoMovieCompiler();
   try {
     for (const [axis, value, suffix] of [["rows", 0, "Rows"], ["columns", 1.5, "Columns"]] as const) {
-      const oven = { build: { keys: { ...Microwave.BUILD.keys, [axis]: value } } };
+      const oven = { build: { keys: { ...AutoMovieArchetypeMicrowave.BUILD.keys, [axis]: value } } };
       const machine = {
         mass: 335,
-        build: { keypad: { ...VendingMachine.BUILD.keypad, [axis]: value } },
+        build: { keypad: { ...AutoMovieArchetypeVendingMachine.BUILD.keypad, [axis]: value } },
       };
       for (const [model, part, prefix, survivors] of [
-        [Microwave.create(oven, 6), Microwave.part(oven), "key", ["inside", "doorGrip"]],
-        [VendingMachine.create(machine, 6), VendingMachine.part(machine), "keypad", ["tray1", "flapFace", "bin"]],
+        [AutoMovieArchetypeMicrowave.create(oven, 6), AutoMovieArchetypeMicrowave.part(oven), "key", ["inside", "doorGrip"]],
+        [AutoMovieArchetypeVendingMachine.create(machine, 6), AutoMovieArchetypeVendingMachine.part(machine), "keypad", ["tray1", "flapFace", "bin"]],
       ] as const) {
-        const result = compiler.model.compile(model);
+        const result = archetypeFamilyCompiler.model.compile(model);
         assert.ok(!result.success && result.value);
         const finding = [[prefix + suffix, value]];
         assert.deepEqual(result.errors.map(({ segments, value }) => [segments.at(-1), value]), finding);
@@ -101,12 +101,12 @@ test("opens a measured oven clear of its rack while the hob and knob axes stay p
       wall: 0.04, plinth: 0.08, door: 0.06, swing: 82, gap: 0.004, fascia: 0.12,
       rack: { height: 0.21, thickness: 0.012 },
       handle: { length: 0.45, radius: 0.012, mount: 0.007, drop: 0.056, reach: 0.04 },
-      knob: { ...Range.BUILD.knob, turn: 190 },
+      knob: { ...AutoMovieArchetypeRange.BUILD.knob, turn: 190 },
       zones: [{ diameter: 0.16, x: 0.25, z: -0.25, knob: 0.2 }],
     },
   };
   const colors = { body: "#962244", dark: "#100020", metal: "#704825", knob: "#529011" };
-  const range = prepareArchetype(Range.create({ ...size, sizes: "specimen", id: "cooker", colors }, 7));
+  const range = prepareArchetype(AutoMovieArchetypeRange.create({ ...size, sizes: "specimen", id: "cooker", colors }, 7));
   assert.equal(range.model.id, "cooker");
   for (const color of Object.values(colors))
     assert.ok(range.model.materials.some(({ baseColor }) => baseColor.hex === color), color);
@@ -116,7 +116,7 @@ test("opens a measured oven clear of its rack while the hob and knob axes stay p
   assertNear(range.affordance("ovenGrip").length!, 0.45, "grip");
   assert.equal(range.model.affordances.some(({ id }) => id === "zone2"), false);
   assertNear(archetypeExtent(range.reader, "y", ["rack"]).size, 0.012, "rack thickness");
-  readPart(Range.part(size), (part) => {
+  readPart(AutoMovieArchetypeRange.part(size), (part) => {
     for (const ovenDoor of [0, 41, 82]) {
       const knob1 = ovenDoor === 0 ? 0 : ovenDoor === 41 ? 95 : 190;
       const state = { ovenDoor: [ovenDoor], knob1: [knob1] };
@@ -144,16 +144,16 @@ test("opens a measured oven clear of its rack while the hob and knob axes stay p
 test("keeps empty trays available and refuses fractional packet lanes", () => {
   const size = (columns: number) => ({
     width: 1.2, height: 1.95, depth: 0.9, mass: 335,
-    build: { goods: { ...VendingMachine.BUILD.goods, columns } },
+    build: { goods: { ...AutoMovieArchetypeVendingMachine.BUILD.goods, columns } },
   });
-  const empty = prepareArchetype(VendingMachine.create({ ...size(0), sizes: "specimen" }));
+  const empty = prepareArchetype(AutoMovieArchetypeVendingMachine.create({ ...size(0), sizes: "specimen" }));
   assert.ok(empty.model.parts.every(({ id }) => !id.startsWith("packet-")));
   const tray = empty.site("tray1");
-  readPart(VendingMachine.part(size(0)), (part) => {
+  readPart(AutoMovieArchetypeVendingMachine.part(size(0)), (part) => {
     assertTriple(part.port("tray1").at, [tray.x, tray.y, tray.z], "empty tray");
   });
   for (const columns of [-1, 1.5]) {
-    const result = compiler.model.compile(VendingMachine.create({ ...size(columns), sizes: "specimen" }));
+    const result = archetypeFamilyCompiler.model.compile(AutoMovieArchetypeVendingMachine.create({ ...size(columns), sizes: "specimen" }));
     assert.ok(
       !result.success && result.errors.some(
         (error) => error.segments.includes("lanes") || error.reason.includes("lanes"),
@@ -165,20 +165,20 @@ test("keeps empty trays available and refuses fractional packet lanes", () => {
     assert.ok(result.value.model.parts.every(({ id }) => !id.startsWith("packet-")));
     const names = result.value.model.affordances.map(({ id }) => id);
     for (const site of ["tray1", "tray6", "key1", "bin"]) assert.ok(names.includes(site), site);
-    refusePart(VendingMachine.part(size(columns)), /lanes/i);
+    refusePart(AutoMovieArchetypeVendingMachine.part(size(columns)), /lanes/i);
   }
 });
 
 test("withdraws trays and all packet lanes before evaluating their pitch", () => {
   for (const count of [2, 0, -1, 1.5, 0x1_0000_0000]) {
-    const declaration = VendingMachine.create({
+    const declaration = AutoMovieArchetypeVendingMachine.create({
       width: 1.2, height: 1.95, depth: 0.9, mass: 335, sizes: "specimen",
       build: {
-        trays: { ...VendingMachine.BUILD.trays, count },
-        goods: { ...VendingMachine.BUILD.goods, columns: 3 },
+        trays: { ...AutoMovieArchetypeVendingMachine.BUILD.trays, count },
+        goods: { ...AutoMovieArchetypeVendingMachine.BUILD.goods, columns: 3 },
       },
     });
-    const result = compiler.model.compile(declaration);
+    const result = archetypeFamilyCompiler.model.compile(declaration);
     assert.ok(result.value);
     assert.deepEqual(result.success ? [] : result.errors.map(({ segments, value }) =>
       [segments.at(-1), value]), count === 2 || count === 0 ? [] : [["trays", count]]);
@@ -201,7 +201,7 @@ test("withdraws trays and all packet lanes before evaluating their pitch", () =>
 });
 
 test("keeps the vending display between the slots and above independently moving keys", () => {
-  const { trays, goods, keypad, display } = VendingMachine.BUILD;
+  const { trays, goods, keypad, display } = AutoMovieArchetypeVendingMachine.BUILD;
   const size = {
     width: 1.2, height: 1.95, depth: 0.9, mass: 335,
     build: {
@@ -214,7 +214,7 @@ test("keeps the vending display between the slots and above independently moving
     cabinet: "#914217", trim: "#212243", glass: "#115599", display: "#304815", key: "#121438", tray: "#627451",
   };
   const packets: [string, string, string] = ["#e45051", "#dd7804", "#4783ae"];
-  const machine = prepareArchetype(VendingMachine.create({
+  const machine = prepareArchetype(AutoMovieArchetypeVendingMachine.create({
     ...size, id: "snacks", sizes: "specimen", colors, packetColors: packets,
   }, 6));
   assert.equal(machine.model.id, "snacks");
@@ -238,7 +238,7 @@ test("keeps the vending display between the slots and above independently moving
     }
   assert.equal(machine.model.affordances.filter(({ id }) => /^key\d+$/.test(id)).length, 9);
   assert.equal(machine.model.affordances.filter(({ id }) => /^tray\d+$/.test(id)).length, 4);
-  readPart(VendingMachine.part(size), (part) => {
+  readPart(AutoMovieArchetypeVendingMachine.part(size), (part) => {
     for (const [name, expected] of [
       ["face", [0.46, 1.48, 0.442]], ["side", [0.6, 0.975, 0]], ["bin", [-0.125, 0.25, 0.275]],
       ["tray1", [-0.125, 0.62, -0.07]], ["tray4", [-0.125, 1.61, -0.07]],

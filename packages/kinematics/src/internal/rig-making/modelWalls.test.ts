@@ -69,7 +69,15 @@ function wallOf(rows: number, place: Place): IModelSource {
 function sheetOf(source: IModelSource): IAutoMovieRigLooseSheet {
   const result = modelRig(source);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
-  assert.deepEqual(result.warnings ?? [], []);
+  // No width of a hold tells how hard a joined wall pulls.
+  const [estimate, ...warnings] = result.warnings ?? [];
+  assert.ok(estimate && typeof estimate.value === "number" && estimate.value > 0 && estimate.value < Infinity);
+  assert.deepEqual([estimate.producer, estimate.severity, estimate.kind, estimate.segments], [
+    "AutoMoviePhysicsSheetMechanics.cellLength", "warning", "undecided", ["yields", JSON.stringify(["wall", 0])],
+  ]);
+  assert.deepEqual(warnings.map(({ kind, segments, value }) => [kind, segments, value]), [
+    ["undecided", ["yields", JSON.stringify(["wall", 0])], null],
+  ]);
   const [sheet, ...others] = result.value.loose ?? [];
   assert.ok(sheet?.type === "sheet" && others.length === 0);
   return sheet;
@@ -89,6 +97,33 @@ function edgesOf({ triangles }: IAutoMovieRigLooseSheet): ReadonlyMap<string, nu
 const at = ({ rest }: IAutoMovieRigLooseSheet, point: number): readonly number[] => [...rest.slice(3 * point, 3 * point + 3)];
 
 describe("A limp part of several solids", (): void => {
+  test("a motion bound on a joined sleeve covers seam edges without a measured breadth", () => {
+    const wall = wallOf(2, sleeve);
+    const accuracy = { traction: 20, compliance: 0.02, tangentVariation: 6, nodalError: 0.0001 };
+    const made = modelRig({
+      ...wall,
+      yields: Object.fromEntries(Object.entries(wall.yields).map(([id, give]) => {
+        assert.ok(give.type === "sheet");
+        return [id, { ...give, accuracy }];
+      })),
+    });
+    if (!made.success) assert.fail(JSON.stringify(made.errors));
+    assert.deepEqual(made.warnings ?? [], []);
+    const [sheet, ...others] = made.value.loose ?? [];
+    assert.ok(sheet?.type === "sheet" && others.length === 0);
+    assert.equal(sheet.parts?.length, 2 * COUNT);
+    // A panel is 0.1 m tall and no wider than a chord of the enclosing circle.
+    const width = 0.4 * Math.sin(Math.PI / COUNT);
+    const limit = Math.sqrt(0.1 * width) / 200;
+    let longest = 0;
+    for (const [edge, uses] of edgesOf(sheet)) {
+      const [a, b] = edge.split(",").map((id) => at(sheet, Number(id)));
+      if (uses === 1) assert.ok([0, 0.2].some((end) => Math.abs(a![1]! - end) <= WALL));
+      longest = Math.max(longest, Math.hypot(...a!.map((value, axis) => value - b![axis]!)));
+    }
+    assert.ok(longest > 0 && 0.0001 + longest * longest <= limit);
+  });
+
   test("is one sheet of its whole mass, at rest in the form in which it is drawn", (): void => {
     for (const [rows, place, mouths] of [[4, cap, [0]], [2, sleeve, [0, 0.2]]] as const) {
       const sheet = sheetOf(wallOf(rows, place));

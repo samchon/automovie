@@ -8,6 +8,7 @@ import type { AutoMovieKinematicsMotionDemand } from "../../services/AutoMovieKi
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import { stagedFinding } from "../staged-motion/stagedFinding";
+import { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { IKeyedCurves } from "./IKeyedCurves";
 import { layBody } from "./layBody";
 import { rootBodies } from "./rootBodies";
@@ -31,6 +32,8 @@ export function layBases(
   curves?: IKeyedCurves,
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]> {
   const findings: StagedFinding[] = [];
+  // Its owner recalls this pass by its input, so the pass weighs for itself and once for all roots.
+  const weigh: ReturnType<typeof prepareWeights> = prepareWeights();
   const bases: number[][] = staging.bodies.map((): number[] => []);
   for (const [number, { statement, bodies }] of staging.statements.entries())
     if (statement.type === "base") bases[bodies[0]!]!.push(number);
@@ -203,7 +206,7 @@ export function layBases(
           coordinates: needCoords![body] === undefined ? new Set<number>() : needCoords![body]!,
         };
     pieces[body] = layBody(
-      { staging, schedule, pieces: before, tracks },
+      { staging, schedule, pieces: before, tracks, weigh },
       body,
       bases[body]!,
       ways[body]![0] ?? null,

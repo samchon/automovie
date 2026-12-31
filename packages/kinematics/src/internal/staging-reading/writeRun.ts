@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieInstantNamed,
   IAutoMovieNumberShared,
@@ -13,18 +13,18 @@ import type {
 export function writeRun(
   { run: _, ...group }: IAutoMovieStagingGroup,
   run: IAutoMovieStagingRun,
-  report: Reading.IReadingReport,
-  path: Reading.ReadingPath,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  path: AutoMovieGeometryRigReadingOperations.ReadingPath,
 ): IAutoMovieStagingGroup {
   const { begin, end, id, body, of, axis, ramp } = run;
   const { label, location, statements } = group;
   const before: number = report.errors.length;
   if (ramp !== undefined)
-    Reading.checkNumber(report, [...path, "ramp", "share"], ramp.share, { above: 0, below: 0.5 });
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...path, "ramp", "share"], ramp.share, { above: 0, below: 0.5 });
   if (typeof run.duration === "number")
-    Reading.checkNumber(report, [...path, "duration"], run.duration, { above: 0, unit: "s" });
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...path, "duration"], run.duration, { above: 0, unit: "s" });
   if (typeof ramp?.seconds === "number")
-    Reading.checkNumber(report, [...path, "ramp", "seconds"], ramp.seconds, { above: 0, unit: "s" });
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...path, "ramp", "seconds"], ramp.seconds, { above: 0, unit: "s" });
   if (report.errors.length !== before) return group;
 
   const prefix: string = label === undefined ? "" : `@${label}/`;

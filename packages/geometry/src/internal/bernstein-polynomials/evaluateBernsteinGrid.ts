@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { clone } from "../curve/engineCurveMath64/clone";
+import { evaluateBernsteinVector } from "./evaluateBernsteinVector";
 import { interpolateBernsteinRow } from "./interpolateBernsteinRow";
 
 /**
@@ -17,6 +18,11 @@ export function evaluateBernsteinGrid(
 ): AutoMovieBernsteinPolynomial64 {
   if (t === 0 || g.length === 1) return g[0]!.map(clone);
   if (t === 1) return g[g.length - 1]!.map(clone);
+  if (g.length === 4)
+    return g[0]!.map(
+      (p: AutoMovieVector3Tuple, i: number): AutoMovieVector3Tuple =>
+        evaluateBernsteinVector([p, g[1]![i]!, g[2]![i]!, g[3]![i]!], t),
+    );
   // Reuse the same de Casteljau column for every cross-path coefficient.
   const column: AutoMovieVector3Tuple[] = Array.from(
     { length: g.length },

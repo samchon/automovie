@@ -1,4 +1,4 @@
-import { AutoMovieGeometryLoftAssembly as Assembly } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -99,7 +99,7 @@ test.each(["trunk", "leg"] as const)("the %s loft adds bone and removes tissue a
   const read = (names: string[]) => {
     const assembly = keepHumanSkinParts(HUMAN_SKIN_ASSEMBLY, new Set([name, ...names]))!;
     const { tree, mirror } = composeHumanSkin(assembly, { [name]: host, ...parts });
-    return Assembly.prepareDistance(tree, mirror);
+    return AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror);
   };
   const full = read([added, cut]);
   for (const [part, sign] of [[added, 1], [cut, -1]] as const) {

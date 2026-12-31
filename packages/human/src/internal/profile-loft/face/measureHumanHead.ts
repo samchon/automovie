@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -207,6 +207,7 @@ export function measureHumanHead(
   neck: IHumanNeck,
   measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity, notes: IAutoMovieConstructionDiagnostic[],
   mapped: boolean = false,
+  precision: number = 1,
 ): {
   readonly goals: Partial<ISites>; readonly stomion: number; readonly pronasale: AutoMovieVector3Tuple; readonly tragion: AutoMovieVector3Tuple;
   /** Angle of the mandible. The overlying skin may be wider. */
@@ -217,6 +218,8 @@ export function measureHumanHead(
   /** Refit a measured arc on the mapped skin once the skull and jaw are in place. */
   readonly fit?: (trace: (sites: Partial<ISites>) => readonly AutoMovieVector3Tuple[]) => Partial<ISites>;
 } {
+  const tolerance = MET * precision;
+  const exact = TAPE.exact * precision;
   const height: number = glabella[1] + landmarks.nasion[1] - landmarks.glabella[1];
   const ahead: number = glabella[2] + landmarks.nasion[0] - landmarks.glabella[0];
   const put = (
@@ -263,7 +266,7 @@ export function measureHumanHead(
   // The throat is straight in the frame of a section. The sections
   // themselves lean, so intersect the drawn neck in the median plane.
   const offsetOf = (point: AutoMovieVector3Tuple): number => {
-    const [, y, z] = V.sub(point, menton);
+    const [, y, z] = AutoMovieGeometrySolidVector.sub(point, menton);
     return z * way[1] - y * way[2];
   };
   const lowPoint: AutoMovieVector3Tuple = neck.at(THROAT[0], 90);
@@ -282,7 +285,7 @@ export function measureHumanHead(
           lastPlace = place;
           lastPoint = neck.at(place, 90);
           return offsetOf(lastPoint);
-        }, ...THROAT, SECTION);
+        }, ...THROAT, SECTION * precision);
   if (low > 0 || high < 0) notes.push({
     node: "head", contract: "a throat meeting the floor under the chin",
     detail: `The floor misses the neck at its ends by ${low} and ${high} mm. The nearer end was projected onto the floor.`,
@@ -290,13 +293,13 @@ export function measureHumanHead(
   const throatPoint: AutoMovieVector3Tuple = lastPlace === throat
     ? lastPoint
     : neck.at(throat, 90);
-  const meet: number = V.dot(V.sub(throatPoint, menton), way);
+  const meet: number = AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(throatPoint, menton), way);
   const floor: number = Math.max(meet, shortest);
   if (meet < shortest) notes.push({
     node: "head", contract: "a chin before the throat",
     detail: `The front of the neck meets the floor under the chin ${meet.toFixed(1)} mm behind the menton. The head is drawn with ${shortest.toFixed(1)} mm.`,
   });
-  const cervical: AutoMovieVector3Tuple = V.add(menton, V.scale(way, floor));
+  const cervical: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(menton, AutoMovieGeometrySolidVector.scale(way, floor));
   // The angle of the jaw lies before the first vertebra, also under a long vault or much fat, so that the throat has its room.
   const atlasAhead: number = ahead + Math.max(joints.atlas[0], joints.skull[0]) -
     landmarks.nasion[0];
@@ -332,7 +335,18 @@ export function measureHumanHead(
     const share = back[sex];
     return (flat: number): AutoMovieVector3Tuple => [left, up, origin - flat * share * run];
   };
-  const cheekbone = line(intercanthalWidth / 2 + fissure, BESIDE.cheekbone);
+  // Each coordinate is a separate observation. A tape may move only
+  // the unmeasured depths when the fitted cheek is resliced.
+  const cheekAside: number = intercanthalWidth / 2 + fissure;
+  const cheekUp: number = subnasale[1] + (head.cheekHeight ??
+    BESIDE.cheekbone.rise * (eyeLevel - subnasale[1]));
+  const cheekbone = (flat: number): AutoMovieVector3Tuple => [
+    cheekAside,
+    cheekUp,
+    head.cheekProminence === undefined
+      ? origin - flat * BESIDE.cheekbone.back[sex] * run
+      : forward + head.cheekProminence,
+  ];
   const subpupilLine = line(pupil, SUBPUPIL);
   const orbitLine = line(pupil, BESIDE.orbitale);
   /**
@@ -342,9 +356,9 @@ export function measureHumanHead(
   const malar = (bone: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
     const [aside, back]: [number, number] = [Math.max(0, zygion[0] - bone[0]), bone[2] - zygion[2]];
     const long: number = AutoMovieGeometryMath.hypot(aside, back);
-    const middle: AutoMovieVector3Tuple = V.scale(V.add(bone, zygion), 0.5);
+    const middle: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(bone, zygion), 0.5);
     // The rise of a circle over its chord is half the chord times the tangent of half the angle between them.
-    return aside === 0 || back <= 0 ? middle : V.add(middle, V.scale([back, 0, aside], (long - back) / (2 * aside)));
+    return aside === 0 || back <= 0 ? middle : AutoMovieGeometrySolidVector.add(middle, AutoMovieGeometrySolidVector.scale([back, 0, aside], (long - back) / (2 * aside)));
   };
   // Both lateral positions are fixed across cheek tape trials.
   const width = nose.width;
@@ -386,7 +400,7 @@ export function measureHumanHead(
   const under = [0, ...BORDER].map((share) => {
     const [y, z]: [number, number] = [gonion[1] + share * (menton[1] - gonion[1]), gonion[2] + share * (end - gonion[2])];
     // Where the neck is broader than the jaw, its skin passes over the border and up to the ear.
-    const side = besideHumanNeck(sectionsOf, y);
+    const side = besideHumanNeck(sectionsOf, y, precision);
     return { share, y, z, side, neck: side(z) };
   });
   // A buried angle still sets the breadth of the mandible. Its skin
@@ -397,7 +411,7 @@ export function measureHumanHead(
     const last = under[under.length - 1]!;
     const sections = under.map(({ y, side }) => ({ y, side }));
     if (last.y > cervical[1])
-      sections.push({ y: cervical[1], side: besideHumanNeck(sectionsOf, cervical[1]) });
+      sections.push({ y: cervical[1], side: besideHumanNeck(sectionsOf, cervical[1], precision) });
     return (up: number, ahead: number): number => {
       const limit = top.side(ahead);
       if (limit <= 0) return 0;
@@ -430,16 +444,19 @@ export function measureHumanHead(
     to: AutoMovieVector3Tuple,
     full: number = FULL,
     share: number = 0.5,
+    offsetMm?: number,
   ): AutoMovieVector3Tuple => {
-    const middle: AutoMovieVector3Tuple = V.combine([
+    const middle: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
       [1 - share, from],
       [share, to],
     ]);
-    return V.add(
+    return AutoMovieGeometrySolidVector.add(
       middle,
-      V.scale(
-        V.unit([middle[0], 0, middle[2] - forward])!,
-        4 * share * (1 - share) * full * V.norm(V.sub(to, from)),
+      AutoMovieGeometrySolidVector.scale(
+        AutoMovieGeometrySolidVector.unit([middle[0], 0, middle[2] - forward])!,
+        offsetMm === undefined
+          ? 4 * share * (1 - share) * full * AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(to, from))
+          : 4 * share * (1 - share) * offsetMm,
       ),
     );
   };
@@ -456,23 +473,34 @@ export function measureHumanHead(
       line(part).reduce(
         ({ last, sum }, next) => ({
           last: next,
-          sum: sum + 2 * V.norm(V.sub(next, last)),
+          sum: sum + 2 * AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(next, last)),
         }),
         { last: tragion, sum: -arc },
       ).sum;
     const first: number = longer(least);
-    if (Math.abs(first) <= MET) return least;
+    if (Math.abs(first) <= tolerance) return least;
     const last: number = longer(most);
-    if (Math.abs(last) <= MET) return most;
-    if ((first <
-      0) !== (last <
-      0))
-      // Both limits have already been fitted. On the mapped skin a
-      // repeated limit would solve the field and trace the full tape again.
-      return AutoMovieGeometryMath.bracketedRoot(
-        (part) => part === least ? first : part === most ? last : longer(part),
-        least, most, TAPE.exact,
-      );
+    if (Math.abs(last) <= tolerance) return most;
+    if ((first < 0) !== (last < 0)) {
+      // The solver stops in profile coordinates. Keep the tape reading
+      // with its fitted map so the physical residual needs no second fit.
+      let at = most;
+      let miss = last;
+      const chosen = AutoMovieGeometryMath.bracketedRoot((part) => {
+        if (part === least) return first;
+        if (part === most) return last;
+        at = part;
+        miss = longer(part);
+        return miss;
+      }, least, most, exact);
+      if (chosen !== at) miss = chosen === least ? first : longer(chosen);
+      if (report && Math.abs(miss) > tolerance)
+        notes.push({
+          node: "head", contract: name,
+          detail: `The fitted tape misses the requested ${arc} mm by ${miss} mm (tolerance ${tolerance} mm).`,
+        });
+      return chosen;
+    }
     const start: boolean = Math.abs(first) <= Math.abs(last);
     if (report) notes.push({
       node: "head",
@@ -512,7 +540,11 @@ export function measureHumanHead(
     [
       aside * pupil,
       eyeLevel + share * (glabella[1] - eyeLevel),
-      glabella[2] + fallen(aside * pupil) / fallen(zygofrontale[0]) * (zygofrontale[2] - glabella[2]),
+      // A measured ridge follows the same quadratic fall from
+      // glabella as the flank between glabella and the inner brow.
+      glabella[2] + (head.browProjection === undefined
+        ? fallen(aside * pupil) / fallen(zygofrontale[0]) * (zygofrontale[2] - glabella[2])
+        : aside * aside * head.browProjection),
     ];
   const power: number = taped(
     "bitragionMentonArc",
@@ -570,6 +602,8 @@ export function measureHumanHead(
     border(3, power),
     border(4, power),
   ] as const;
+  const softCheek = (bone: AutoMovieVector3Tuple, share: number = 0.5): AutoMovieVector3Tuple =>
+    between(bone, jawMiddle, FULL, share, head.cheekFullness);
   /** How high a place lies over the plane through the subnasale and both ears, in which the tape under the nose lies. */
   const over = ([, y, z]: AutoMovieVector3Tuple): number => y -
     subnasale[1] -
@@ -586,13 +620,21 @@ export function measureHumanHead(
   let contact: readonly [number, number] | undefined;
   const fitCheek = (): number => {
     if (head.bitragionSubnasaleArc === undefined) return 1;
+    // The measured malar line may miss the tape altogether. Fit the
+    // actual skin across the full remaining range of under-eye and wing
+    // depths without assuming contact on that particular segment.
+    if (mapped && (head.cheekHeight !== undefined ||
+      head.cheekProminence !== undefined || head.cheekFullness !== undefined)) {
+      contact = TAPE.cheek;
+      return 1;
+    }
     // A contact is possible only with the malar point above the tape
     // and the buccal point below it. Each has a fixed height. Both move
     // back monotonically: the midpoint follows half the displacement,
     // its outward unit vector also turns back and FULL is below a half.
     // A limit inside the room keeps even a limiting contact on the segment.
-    const above = keepHumanRange((part) => over(cheekbone(part)), TAPE.cheek, TAPE.exact);
-    contact = above && keepHumanRange((part) => -over(between(cheekbone(part), jawMiddle)), above, TAPE.exact);
+    const above = keepHumanRange((part) => over(cheekbone(part)), TAPE.cheek, exact);
+    contact = above && keepHumanRange((part) => -over(softCheek(cheekbone(part))), above, exact);
     if (!contact) {
       notes.push({
         node: "head", contract: "bitragionSubnasaleArc",
@@ -602,13 +644,13 @@ export function measureHumanHead(
     }
     return taped("bitragionSubnasaleArc", 1, contact, (part) => {
       const bone = cheekbone(part);
-      const soft = between(bone, jawMiddle);
+      const soft = softCheek(bone);
       const high = over(bone);
       const low = over(soft);
       const share = high === low ? 0 : high / (high - low);
       return [
         [zygion[0], zygion[1] - over(zygion), zygion[2]],
-        V.combine([[1 - share, bone], [share, soft]]),
+        AutoMovieGeometrySolidVector.combine([[1 - share, bone], [share, soft]]),
         subnasale,
       ];
     }, !mapped);
@@ -621,6 +663,7 @@ export function measureHumanHead(
     sellion[2] - ROOT.back[sex] * head.length,
   ];
   const chinSide: AutoMovieVector3Tuple = between(mouthSide, jawFront, ...FOLD);
+  if (head.chinWidth !== undefined) chinSide[0] = head.chinWidth / 2;
   const fixed: Partial<ISites> = {
     // The form's vault already has the length, the breadth and the height of the person's head.
     vertex: own.vertex, opisthocranion: own.opisthocranion, eurion: own.eurion,
@@ -639,9 +682,9 @@ export function measureHumanHead(
   const profile = (flat: number): Partial<ISites> => {
     const bone = cheekbone(flat);
     const wing = alarBase(flat);
-    const buccal = between(bone, jawMiddle);
+    const buccal = softCheek(bone);
     const noseSide: AutoMovieVector3Tuple = [
-      SIDE * width / 2,
+      (head.bridgeBreadth ?? SIDE * width) / 2,
       (sellion[1] + pronasale[1]) / 2,
       sellion[2] / 3 + 2 * wing[2] / 3,
     ];
@@ -649,16 +692,16 @@ export function measureHumanHead(
     // as the soft cheek. The hollow under the wing ends above it.
     const full = between(between(wing, mouthSide, LIP), buccal, ...PAST);
     // The cheek beside it at its own height, on the line that holds the buccal place too.
-    const level = between(bone, jawMiddle, FULL, AutoMovieGeometryMath.clamp((bone[1] - full[1]) / (bone[1] - jawMiddle[1]), 0, 1));
+    const level = softCheek(bone, AutoMovieGeometryMath.clamp((bone[1] - full[1]) / (bone[1] - jawMiddle[1]), 0, 1));
     const side = bendLeast(full, [wing, mouthSide], level);
     const subpupil = underPupil(subpupilLine(flat), wing);
     const cheekFront = between(wing, buccal, ...CHEEK);
     // The base of the wing is a hollow of its own, so the skin beside it runs straight on to the cheek. Not held, the hollow of the form
     // under the inner corner of the eye goes on down there as a furrow.
     const beside: number = (wing[1] - cheekFront[1]) / (subpupil[1] - cheekFront[1]);
-    const alarSide: AutoMovieVector3Tuple = V.combine([[0.5, wing], [0.5 * beside, subpupil], [0.5 * (1 - beside), cheekFront]]);
+    const alarSide: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([[0.5, wing], [0.5 * beside, subpupil], [0.5 * (1 - beside), cheekFront]]);
     return {
-      noseSide, noseWall: V.scale(V.add(noseRoot, noseSide), 0.5),
+      noseSide, noseWall: AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(noseRoot, noseSide), 0.5),
       subpupil, cheekbone: bone, malar: malar(bone), alarBase: wing, alarSide,
       lipSide: side, lipFront: lipFront(side),
       cheekFront,

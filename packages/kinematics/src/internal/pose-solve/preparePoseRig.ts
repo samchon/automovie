@@ -1,23 +1,18 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigRelationCovered,
   IAutoMovieRigSite,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { isCoupled } from "../joint-keeping/isCoupled";
 import { coordinateFreedomOf } from "../motion-measuring/coordinateFreedomOf";
 import { measureCover } from "../rig-asking/measureCover";
 import { placeInLink } from "../rig-asking/placeInLink";
 import { walkBetweenLinks } from "../rig-asking/walkBetweenLinks";
 import type { IPoseProblem } from "./IPoseProblem";
+import { mirrorMiddleSum } from "./mirrorMiddleSum";
 import { prepareComfort } from "./prepareComfort";
 import { reachOfRig } from "./reachOfRig";
-
-const DEGREE = 180 / Math.PI;
-const SQUARE = 1e-9;
 
 /** Layout for one resolved rig throughout an immutable series of posing questions. */
 export function preparePoseRig(rig: IAutoMovieResolvedRig) {
@@ -28,7 +23,7 @@ export function preparePoseRig(rig: IAutoMovieResolvedRig) {
     if (count !== 3) continue;
     let middle: number | null | undefined;
     triples.push({ first, sum: () => {
-      if (middle === undefined) middle = mirrorMiddleSum(rig, joint, first);
+      if (middle === undefined) middle = mirrorMiddleSum(rig, { joint, first });
       return middle;
     } });
   }
@@ -64,38 +59,6 @@ export function preparePoseRig(rig: IAutoMovieResolvedRig) {
       return answer;
     },
   };
-}
-
-/** Twice the angle in degrees between the outer axes about the middle axis, or `null` if ineligible. */
-function mirrorMiddleSum(
-  rig: IAutoMovieResolvedRig,
-  joint: number,
-  first: number,
-): number | null {
-  const { motion } = rig.rig.joints![joint]!;
-  if (
-    motion.type !== "axes" ||
-    motion.axes.some((axis) => axis.motion !== "turn")
-  )
-    return null;
-  for (let offset: number = 0; offset < 3; ++offset) {
-    if (rig.coordinates[first + offset]!.by !== null || isCoupled(rig, first + offset))
-      return null;
-  }
-  const [a, b, c] = motion.axes.map(({ direction }) => direction) as [
-    IAutoMovieVector3,
-    IAutoMovieVector3,
-    IAutoMovieVector3,
-  ];
-  if (
-    Math.abs(AutoMovieGeometryVector3.dot(a, b)) > SQUARE ||
-    Math.abs(AutoMovieGeometryVector3.dot(b, c)) > SQUARE
-  )
-    return null;
-  return 2 * AutoMovieGeometryMath.atan2(
-    AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.cross(c, a), b),
-    AutoMovieGeometryVector3.dot(c, a),
-  ) * DEGREE;
 }
 
 /** Bring each corner into its link only if some open coordinate separates the sites. */

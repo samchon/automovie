@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryBinary64Operations,
-  AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryTolerance as Tolerance,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryTolerance,
 } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig, IAutoMovieRigLooseCord, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -17,8 +17,8 @@ import { prepareLoose } from "./prepareLoose";
 
 const { writeSineCosine } = AutoMovieGeometryBinary64Operations;
 
-const POSITION_LIMIT: number = Tolerance.POLICY.maxRelativePosition;
-const ROTATION_LIMIT_RAD: number = Math3.radians(Tolerance.POLICY.maxRotationDegrees);
+const POSITION_LIMIT: number = AutoMovieGeometryTolerance.POLICY.maxRelativePosition;
+const ROTATION_LIMIT_RAD: number = AutoMovieGeometryMath.radians(AutoMovieGeometryTolerance.POLICY.maxRotationDegrees);
 
 function toVec3(p: readonly [number, number]): { readonly x: number; readonly y: number; readonly z: number } {
   return { x: p[0], y: p[1], z: 0 };
@@ -58,7 +58,7 @@ function referenceArc(
               )
             )
           ) + deficit
-        : Math3.sin(m) * whole - apart * m;
+        : AutoMovieGeometryMath.sin(m) * whole - apart * m;
       if (lhs > 0) low = m;
       else high = m;
     }
@@ -68,8 +68,8 @@ function referenceArc(
     const u: number = way / (2 * radius);
     const v: number = high - u;
     return [
-      2 * radius * Math3.sin(u) * Math3.cos(v),
-      2 * radius * Math3.sin(u) * Math3.sin(v),
+      2 * radius * AutoMovieGeometryMath.sin(u) * AutoMovieGeometryMath.cos(v),
+      2 * radius * AutoMovieGeometryMath.sin(u) * AutoMovieGeometryMath.sin(v),
     ];
   };
 }
@@ -216,7 +216,7 @@ describe("layArc closed-form and shortest-piece refined arc placement", (): void
       for (const [rel, shouldPass] of [[0.0049, true], [0.005, true], [0.0051, false]] as const) {
         const shiftedAct: readonly [number, number] = [shiftedExp[0] + rel * wholeProbe, shiftedExp[1]];
         assert.equal(
-          Tolerance.withinPosition(toVec3(shiftedAct), toVec3(shiftedExp), wholeProbe),
+          AutoMovieGeometryTolerance.withinPosition(toVec3(shiftedAct), toVec3(shiftedExp), wholeProbe),
           shouldPass,
           `shift=${shift.join(",")} rel=${rel}`,
         );
@@ -243,7 +243,7 @@ describe("layArc closed-form and shortest-piece refined arc placement", (): void
         // Compare endpoint against BOTH actual target [apart, 0] and independent reference.
         const endPoint = arc(whole);
         assert.ok(
-          Tolerance.withinPosition(toVec3(endPoint), toVec3([apart, 0]), whole),
+          AutoMovieGeometryTolerance.withinPosition(toVec3(endPoint), toVec3([apart, 0]), whole),
           `whole=${whole} ratio=${ratio} pinned end err=${relativeArcPositionError(endPoint, [apart, 0], whole)}`,
         );
 
@@ -254,7 +254,7 @@ describe("layArc closed-form and shortest-piece refined arc placement", (): void
           const relErr: number = relativeArcPositionError(actual, exp, whole);
           if (relErr > maxObservedRelErr) maxObservedRelErr = relErr;
           assert.ok(
-            Tolerance.withinPosition(toVec3(actual), toVec3(exp), whole),
+            AutoMovieGeometryTolerance.withinPosition(toVec3(actual), toVec3(exp), whole),
             `whole=${whole}, ratio=${ratio}, share=${share}: relErr=${relErr} > ${POSITION_LIMIT}`,
           );
           // Mirror symmetry against actual target chord [apart, 0] within policy + exact internal symmetry.
@@ -337,14 +337,14 @@ describe("layArc closed-form and shortest-piece refined arc placement", (): void
         const aLen: number = Math.sqrt(ax * ax + ay * ay + az * az);
         const rLen: number = Math.sqrt(rx * rx + ry * ry + rz * rz);
         assert.ok(
-          Tolerance.withinSize(aLen, rLen),
+          AutoMovieGeometryTolerance.withinSize(aLen, rLen),
           `scale=${scale} ratio=${ratio}: pinned short last edge lenRelErr=${Math.abs(aLen - rLen) / rLen} > 0.005`,
         );
         const cosAng: number = Math.min(1, Math.max(-1, (ax * rx + ay * ry + az * rz) / (aLen * rLen)));
-        const dirErrRad: number = Math3.acos(cosAng);
+        const dirErrRad: number = AutoMovieGeometryMath.acos(cosAng);
         assert.ok(
           dirErrRad <= ROTATION_LIMIT_RAD,
-          `scale=${scale} ratio=${ratio}: pinned short last edge dirErr=${Math3.degrees(dirErrRad)} deg > 0.5`,
+          `scale=${scale} ratio=${ratio}: pinned short last edge dirErr=${AutoMovieGeometryMath.degrees(dirErrRad)} deg > 0.5`,
         );
 
         // Compare resulting composed attitudes for every piece including the short last piece.
@@ -352,7 +352,7 @@ describe("layArc closed-form and shortest-piece refined arc placement", (): void
           const qa = { x: attitudes[4 * p]!, y: attitudes[4 * p + 1]!, z: attitudes[4 * p + 2]!, w: attitudes[4 * p + 3]! };
           const qr = { x: refAttitudes[4 * p]!, y: refAttitudes[4 * p + 1]!, z: refAttitudes[4 * p + 2]!, w: refAttitudes[4 * p + 3]! };
           assert.ok(
-            Tolerance.withinRotation(qa, qr),
+            AutoMovieGeometryTolerance.withinRotation(qa, qr),
             `scale=${scale} ratio=${ratio} piece=${p}: attitude exceeds 0.5 deg`,
           );
         }
@@ -389,7 +389,7 @@ describe("layArc closed-form and shortest-piece refined arc placement", (): void
     assert.ok(report.findings.some(({ kind }) => kind === "range"), "zero-length leg must emit a located range finding");
     const laid = layStart(one, 0);
     for (let i: number = 0; i < laid.places.length; ++i)
-      assert.ok(!Math3.overflowsBinary64(laid.places[i]!), `non-finite coordinate at ${i}`);
+      assert.ok(!AutoMovieGeometryMath.overflowsBinary64(laid.places[i]!), `non-finite coordinate at ${i}`);
 
     // Taut chord (apart >= whole) lies exactly on the chord with zero sag.
     const flat = layArc(2, 2);

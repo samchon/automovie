@@ -47,18 +47,21 @@ export function prepareGroundLine(
   ) => readonly number[] = rule.kind === "graded"
     ? (from, along, start) => crossRelief(rule, from, along, start)
     : prepareLatticeCrossing(rule, boundary, height);
+  const crossings: ISurfaceLineBody["crossings"] = (from, along, start) => {
+    const distances: readonly number[] = along.x === 0 && along.z === 0
+      ? [(height(from.x, from.z) - from.y) / along.y]
+      : crossSlanted(from, along, start);
+    return distances.flatMap((distance): readonly ISurfaceCrossing[] => {
+      const [x, z]: readonly [number, number] = [from.x + distance * along.x, from.z + distance * along.z];
+      if (!(distance >= start) || !covers(x, z)) return [];
+      const { normal } = sample(x, z);
+      return normal === null ? [] : [{ distance, normal }];
+    }).sort((a, b) => a.distance - b.distance);
+  };
   return {
-    crossings: (from, along, start) => {
-      const distances: readonly number[] = along.x === 0 && along.z === 0
-        ? [(height(from.x, from.z) - from.y) / along.y]
-        : crossSlanted(from, along, start);
-      return distances.flatMap((distance): readonly ISurfaceCrossing[] => {
-        const [x, z]: readonly [number, number] = [from.x + distance * along.x, from.z + distance * along.z];
-        if (!(distance >= start) || !covers(x, z)) return [];
-        const { normal } = sample(x, z);
-        return normal === null ? [] : [{ distance, normal }];
-      }).sort((a, b) => a.distance - b.distance);
-    },
+    crossings,
+    // A place on the triangles can move past another one when it settles on the rule, so all are read.
+    first: (from, along) => crossings(from, along, 0)[0] ?? null,
     bend: prepareGroundBend(rule, sample),
   };
 

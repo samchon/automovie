@@ -50,6 +50,51 @@ export namespace AutoMoviePhysicsFluidWaves {
     ) => void;
   }
 
+  /** One prepared wave, whose height is `amplitude * cos(kx * x + kz * z + phase - omega * t)`. */
+  export interface IMode {
+    /** Wavenumber along X, radians per metre. */
+    kx: number;
+
+    /** Wavenumber along Z, radians per metre. */
+    kz: number;
+
+    /** Angular frequency, radians per second. */
+    omega: number;
+
+    /** Phase, radians. */
+    phase: number;
+
+    /** Height of the crest above rest, metres. */
+    amplitude: number;
+  }
+
+  /** The waves of a surface and what bounds its height between two places. */
+  export interface ISpectrum {
+    /** Whether a wave also moves the water sideways, so that the height is no plain sum of cosines. */
+    displaced: boolean;
+
+    /**
+     * Upper bound of the rise per horizontal metre at every place and second,
+     * or `Infinity` where none can be certified.
+     */
+    slope: number;
+
+    /** Greatest error of a height that a reader gives, metres. */
+    error: number;
+
+    /**
+     * Greatest horizontal distance between the place that is asked and the one at which a reader of the surface
+     * finds the water, metres. It is 0 where no wave moves the water sideways.
+     *
+     * The rest place that belongs to it is off by up to this distance over the least share to which the waves shrink
+     * one, by which `slope` counts too.
+     */
+    residual: number;
+
+    /** The waves in the order of their statement. */
+    waves: readonly IMode[];
+  }
+
   /** A surface prepared once. */
   export interface IPrepared {
     /**
@@ -95,6 +140,13 @@ export namespace AutoMoviePhysicsFluidWaves {
      *   normal, or an inverse that cannot meet its target.
      */
     ground: (t: number) => IAutoMovieMotionGround;
+
+    /**
+     * List the prepared waves with what bounds the surface between two read places.
+     *
+     * Each call makes a new list, so a caller asks once and keeps it.
+     */
+    spectrum: () => ISpectrum;
 
     /** Sum of the wave amplitudes, an upper bound in metres above rest. */
     crest: number;
@@ -144,7 +196,7 @@ export namespace AutoMoviePhysicsFluidWaves {
       ? result
       : {
           success: false,
-          value: prepareWaveSum(sea.level, 0, 0, 0, []),
+          value: prepareWaveSum(sea.level, 0, 0, 0, null),
           errors: [describeKernelRefusal(result)],
         };
   }
@@ -163,7 +215,7 @@ export namespace AutoMoviePhysicsFluidWaves {
     if (water.waves === undefined) {
       return {
         success: true,
-        value: prepareWaveSum(water.height, 0, 0, 0, []),
+        value: prepareWaveSum(water.height, 0, 0, 0, null),
       };
     }
     const sea: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea = {
@@ -175,7 +227,7 @@ export namespace AutoMoviePhysicsFluidWaves {
       ? result
       : {
           success: false,
-          value: prepareWaveSum(water.height, 0, 0, 0, []),
+          value: prepareWaveSum(water.height, 0, 0, 0, null),
           errors: [describeKernelRefusal(result)],
         };
   }

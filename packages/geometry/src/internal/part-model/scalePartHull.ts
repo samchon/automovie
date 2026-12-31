@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { summarizePhysicalHullFaces } from "../convex-hull/physical-hull/summarizePhysicalHullFaces";
+import { installPhysicalHullTables } from "../convex-hull/physical-hull/installPhysicalHullTables";
 
 /**
  * Uniformly scale convex hull points and face descriptors by a positive finite `factor`,
@@ -26,34 +26,46 @@ export function scalePartHull(
   const scaledPoints: IAutoMovieVector3[] = points.map(scaleVec);
   if (!source) return { points: scaledPoints };
 
-  const vertexRefs: Set<IAutoMovieVector3> = new Set(source.vertices);
-  let used: boolean[] = points.map((p: IAutoMovieVector3): boolean =>
-    vertexRefs.has(p),
-  );
-  if (!used.some(Boolean) && source.vertices.length > 0) {
-    const keys: Set<string> = new Set(
-      source.vertices.map((v: IAutoMovieVector3): string => `${v.x},${v.y},${v.z}`),
-    );
-    used = points.map((p: IAutoMovieVector3): boolean =>
-      keys.has(`${p.x},${p.y},${p.z}`),
-    );
-  }
+  /** The scaled point of each corner, so that a loop names the points themselves. */
+  const scaled: Map<IAutoMovieVector3, IAutoMovieVector3> = new Map();
+  for (const [i, point] of points.entries())
+    if (!scaled.has(point)) scaled.set(point, scaledPoints[i]!);
+  let places: Map<string, IAutoMovieVector3> | undefined;
+  const corner = (v: IAutoMovieVector3): IAutoMovieVector3 => {
+    const known: IAutoMovieVector3 | undefined = scaled.get(v);
+    if (known) return known;
+    // A stored hull has its own record of a corner in each loop.
+    if (!places) {
+      places = new Map();
+      for (const [i, { x, y, z }] of points.entries()) {
+        const key: string = `${x},${y},${z}`;
+        if (!places.has(key)) places.set(key, scaledPoints[i]!);
+      }
+    }
+    const point: IAutoMovieVector3 = places.get(`${v.x},${v.y},${v.z}`) ?? scaleVec(v);
+    scaled.set(v, point);
+    return point;
+  };
   const faces: IAutoMoviePhysicalHullFaces.IFace[] = source.faces.map(
     (
       face: IAutoMoviePhysicalHullFaces.IFace,
     ): IAutoMoviePhysicalHullFaces.IFace => ({
       normal: face.normal,
       offset: face.offset * factor,
-      loop: face.loop.map(scaleVec),
+      loop: face.loop.map(corner),
     }),
   );
-  return {
-    points: scaledPoints,
-    hull: summarizePhysicalHullFaces(
-      scaledPoints,
-      faces,
-      used,
-      source.tolerance * factor,
-    ),
+  // The source may know the centre by symmetry. Averaging the rounded vertices again
+  // loses that centre and repeats the search for the deepest interior point.
+  const hull: IAutoMoviePhysicalHullFaces.IHull = {
+    faces,
+    vertices: source.vertices.map(corner),
+    centre: scaleVec(source.centre),
+    radius: source.radius * factor,
+    depth: source.depth * factor,
+    buried: source.buried * factor,
+    tolerance: source.tolerance * factor,
   };
+  installPhysicalHullTables(hull);
+  return { points: scaledPoints, hull };
 }

@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryBinary64Operations as Binary,
+  AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
 } from "@automovie/geometry";
@@ -8,8 +8,8 @@ import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
-import { AutoMoviePhysicsClearanceProof as Proof } from "../../services/AutoMoviePhysicsClearanceProof";
-import { AutoMoviePhysicsClearanceReading as Reading } from "../../services/AutoMoviePhysicsClearanceReading";
+import { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
+import { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
 import type { IClearanceSolid } from "./IClearanceSolid";
 import { createClearanceWorkspace } from "./createClearanceWorkspace";
 import { gatherClearanceSolids } from "./gatherClearanceSolids";
@@ -112,14 +112,14 @@ for (const [name, radius, ax, by, sign] of [
     const b = gatherClearanceSolids(bodies, 1)[0]!;
     const work = createClearanceWorkspace([a, b]);
     const places = Float64Array.of(ax, 0, 0, 0, 0, 0, 1, 1, by, 0, 0, 0, 0, 1);
-    const pairs: readonly Proof.IPair[] = [{ type: "apart", a: 0, b: 1, gap: 0 }];
+    const pairs: readonly AutoMoviePhysicsClearanceProof.IPair[] = [{ type: "apart", a: 0, b: 1, gap: 0 }];
     assert.ok(readSolidDistance("apart", a, 0, b, 7, places, Infinity, work));
     const { near, far, distance } = work.trial;
 
     // Compare twice the centre length with 4r + lo + hi by squaring.
     // All terms remain exact even when 1 - ax would round to one.
     function compare(lo: number, hi: number): number {
-      const side = Binary.binary64SumProductsSign([
+      const side = AutoMovieGeometryBinary64Operations.binary64SumProductsSign([
         [4], [-8, ax], [4, ax, ax], [4, by, by],
         [-16, radius, radius], [-8, radius, lo], [-8, radius, hi],
         [-lo, lo], [-2, lo, hi], [-hi, hi],
@@ -131,11 +131,11 @@ for (const [name, radius, ax, by, sign] of [
     assert.ok(compare(near, near) >= 0 && compare(far, far) <= 0);
     assert.equal(far, sign === 0 ? near : AutoMovieGeometryMath.adjacentFloat64(near, true));
     const expected: number = compare(near, far) > 0 ? far : near;
-    const reading = Reading.read({ bodies, pairs, places });
+    const reading = AutoMoviePhysicsClearanceReading.read({ bodies, pairs, places });
     assert.ok(reading.success);
     const result = reading.value[0]!;
     assert.equal(result.exact, true);
-    const proof = Proof.prove({
+    const proof = AutoMoviePhysicsClearanceProof.prove({
       bodies, pairs,
       domain: [{ from: 0, to: 0 }],
       slack: 1e-20, resolution: Float64Array.of(1e-4), until: "whole", most: 1,
@@ -246,17 +246,17 @@ test.each([
   const wrong = { clear: 0, below: 0, blocked: 0, bound: 0, solid: 0 };
   const solids = [gatherClearanceSolids(bodies, 0)[0]!, gatherClearanceSolids(bodies, 1)[0]!] as const;
   const work = createClearanceWorkspace(solids);
-  const ask = Proof.prepare()(bodies);
+  const ask = AutoMoviePhysicsClearanceProof.prepare()(bodies);
   for (let i = 1; i <= 64; ++i) {
     const s = AutoMovieGeometryMath.sin(i / 100), c = AutoMovieGeometryMath.cos(i / 100);
     const places = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 1.75, 0, 0, 0, s, c);
     const exact = wide(1.75) - ((1n << 119n) - fixed(s) * fixed(s)) - fixed(s) * fixed(c) - (1n << 120n);
     for (const [a, b] of [[0, 1], [1, 0]] as const) {
-      const reading = Reading.read({ bodies, places, pairs: [{ type: "apart", a, b, gap: 0 }] });
+      const reading = AutoMoviePhysicsClearanceReading.read({ bodies, places, pairs: [{ type: "apart", a, b, gap: 0 }] });
       assert.ok(reading.success);
       const read = reading.value[0]!.distance;
-      const prove = (gap: number, slide: number): Proof.IAnswer => {
-        const proof = Proof.prove({
+      const prove = (gap: number, slide: number): AutoMoviePhysicsClearanceProof.IAnswer => {
+        const proof = AutoMoviePhysicsClearanceProof.prove({
           bodies, pairs: [{ type: "apart", a, b, gap }], domain: [{ from: 0, to: 1 }],
           resolution: Float64Array.of(1), slack: 1e-20, most: 2, until: "whole",
           place: (_, out) => out.set(places), vary: (_, __, out) => { out.fill(0); out[3] = slide; },
@@ -265,7 +265,7 @@ test.each([
         return proof.value[0]!;
       };
       // The slack of an opening leaves a breach of the wider gap to prove, whose witness answers for this one.
-      const open = (gap: number): Proof.IOpeningPieces => Proof.proveOpeningPieces({
+      const open = (gap: number): AutoMoviePhysicsClearanceProof.IOpeningPieces => AutoMoviePhysicsClearanceProof.proveOpeningPieces({
         ask, pairs: [{ a, b }], domain: { from: 0, to: 1 }, gap, slacks: [1e-3], resolution: 1,
         place: (_, out) => out.set(places), vary: (_, __, out) => { out.fill(0); },
       });

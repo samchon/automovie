@@ -4,7 +4,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { decodeFontSources as decodeFontSourcesInternal } from "../internal/font-decoding/decodeFontSources";
+import * as decodeFontSourcesModule from "../internal/font-decoding/decodeFontSources";
 import type { IAutoMovieRenderTypographyDecodeFontSourcesProps } from "./IAutoMovieRenderTypographyDecodeFontSourcesProps";
 
 /** Render-owned typography preparation. */
@@ -30,6 +30,6 @@ export namespace AutoMovieRenderTypography {
       Map<string, IAutoMovieFont> | null
     >
   > {
-    return decodeFontSourcesInternal(props);
+    return decodeFontSourcesModule.decodeFontSources(props);
   }
 }

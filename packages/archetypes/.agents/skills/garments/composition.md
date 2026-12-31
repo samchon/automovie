@@ -1,30 +1,25 @@
 # Compose a cut
 
-Use a family of cloth pieces for any covering that must fit a surface.
+Compose cloth pieces in a garment template for any covering that must fit a surface, using only shared interface declarations, public garment primitives and other public templates without cycles.
 
-Keep the cut, grain, seams and material fixed when fitting a garment to a support. Change only placement and deformation during fitting. Make a new cut to resize.
+Keep cut, grain, seams and material fixed when fitting a garment to a support; change only placement and deformation, and make a new cut to resize.
 
-Combine pieces that stay sewn together with `AutoMovieArchetypeGarment.draft`. Give independently worn items separate layers.
+Draft sewn pieces into one `IAutoMovieGarmentDeclaration` through the public garment draft primitive. Put independently worn items in separate dressing layers.
 
 ## Choose a piece
 
-| Construction | Builder |
-| --- | --- |
-| Panel of an unlisted shape | `AutoMovieArchetypeGarment.panel` |
-| Local outline sewn into a cut | `AutoMovieArchetypePatch.patch` |
-| Turns around a ring | `AutoMovieArchetypeWrap.wrap` |
-| Suspended panel | `AutoMovieArchetypeDrape.sling` |
+Select the public garment piece primitive matching the cut: flat panel, strip, tube, strap, local patch outline, wound wrap or suspended sling.
 
 Name the edges of each free opening.
 
 ## Join blocks
 
-Give each repeated component a distinct ID with `AutoMovieArchetypeGarment.block`. Keep port keys and references to other components unchanged.
+Give each repeated component a distinct ID as a scoped garment block, keeping port keys and references to other components unchanged.
 
-Pass the returned block directly in `parts`. Never prefix its local names twice by wrapping it again as `{ id, part }`.
+Pass each returned block directly in `parts` without wrapping it again as `{ id, part }`.
 
-Give `AutoMovieArchetypeGarment.join` the matching ports from the named blocks in stitch-loop order. Let it reverse the second port's span order and each span's direction. Include the join alongside both blocks in `parts`.
+Join matching ports from named blocks in stitch-loop order through the public garment seam join primitive, letting it reverse the second port's span order and span directions, and include the join alongside both blocks in `parts`.
 
 ## Choose fabric
 
-Cite sources for stiffness, density, thickness and limits. Replace preset estimates in `AutoMovieArchetypeGarmentFabric.declare` with measurements of the chosen cloth as they become available.
+Cite sources for stiffness, density, thickness and limits. Replace default estimates in the public garment fabric primitive with measurements of the chosen cloth when available.

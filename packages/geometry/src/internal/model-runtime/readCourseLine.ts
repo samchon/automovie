@@ -2,17 +2,17 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import {
-  asinBinary64,
-  atan2Binary64,
-  hypotBinary64,
-} from "../binary64/binary64Operations";
+import { asinBinary64, hypotBinary64 } from "../binary64/binary64Operations";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { of } from "../rigid-transforms/transform";
 import { bracketedMinimum } from "../numeric-search/bracketedSearch/bracketedMinimum";
 import { findIllinoisRoot } from "../numeric-search/findIllinoisRoot";
 import { prepareAxisAngle } from "../rotation/quaternion";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
+import { heading } from "../vectors/vector3/heading";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import type { ICoursePath } from "./ICoursePath";
+import { courseSeat } from "./courseSeat";
 import type { prepareCourseLine } from "./prepareCourseLine";
 
 /** Place a point or a link by the distance of its middle along the pitch line. */
@@ -40,15 +40,14 @@ export function readCourseLine(
   const chordLength: number = link;
   const half: number = chordLength / 2;
   const wrap = (at: number): number => closed
-    ? ((at % way) + way) % way
+    ? positiveModulo(at, way)
     : Math.min(way, Math.max(0, at));
   const fineStep: number = Math.max(
     chordLength / 64,
     minRadius < Infinity ? Math.min(half, minRadius * 0.25) : half,
   );
-  // Enforce rigid track-seating (|placedEnd - curveEnd| <= chordTolerance/2 <= 2.5e-7 m < 1e-6 m)
-  // and <= 0.01% relative length on tiny links, saving Newton/Illinois polish rounds vs 1e-12.
-  const chordTolerance: number = Math.min(TRACK_SEAT, CHORD_SHARE * chordLength);
+  // Each end of a placed link lies off the pitch line by half of this at most.
+  const chordTolerance: number = courseSeat(chordLength);
   return {
     length: way,
     closed,
@@ -63,7 +62,7 @@ export function readCourseLine(
       return of(
         { x: (back.x + front.x) / 2, y: 0, z: (back.z + front.z) / 2 },
         // Where the path crosses itself at both ends, the link lies along it.
-        about(!turns ? 0 : hypotBinary64(dx, dz) > weldDistance(way) ? (atan2Binary64(dx, dz) * 180) / Math.PI : placeAt(at).heading),
+        about(!turns ? 0 : hypotBinary64(dx, dz) > weldDistance(way) ? heading({ x: dx, z: dz }) : placeAt(at).heading),
       );
     },
   };
@@ -89,7 +88,7 @@ export function readCourseLine(
       return {
         back,
         front,
-        distance: hypotBinary64(front.x - back.x, front.z - back.z),
+        distance: horizontalDistance(front, back),
       };
     };
     const middle: number = closed ? wrap(at) : at;
@@ -201,12 +200,6 @@ type IOnPath = ReturnType<ReturnType<typeof prepareCourseLine>["placeAt"]>;
 
 /** Readings after which a bracket has no number left in it. */
 const SEARCHES: number = 56;
-
-/** Absolute chord-length tolerance (metres), keeping both placed rigid ends within 2.5e-7 m < 1e-6 m of the pitch curve. */
-const TRACK_SEAT: number = 5e-7;
-
-/** Relative chord-length cap for very short links (0.01% << 0.5% policy limit). */
-const CHORD_SHARE: number = 1e-4;
 
 /** Share of its bracket to which the longest chord is placed, whose length changes by the square of it. */
 const PEAK: number = 1e-6;

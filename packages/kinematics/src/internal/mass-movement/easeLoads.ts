@@ -1,10 +1,10 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { BORNE } from "./BORNE";
@@ -109,7 +109,7 @@ export function easeLoads(
   /** Fit the shear once the clock of the recorded mass is known. */
   readonly atCuts?: (cuts: readonly number[]) => IMassTrack["read"];
 } {
-  if (base || !(fall > 0)) return { seconds, read };
+  if (base || fall <= 0) return { seconds, read };
   const isBorne = (index: number): boolean => {
     const one: IMassStretch | undefined = stretches[index];
     return one !== undefined &&
@@ -171,8 +171,8 @@ export function easeLoads(
         const v: number = (sign * (second - edge)) / length;
         if (v <= 0 || v >= 1) continue;
         const [way, pace]: readonly [number, number] = addedAt(v, profile);
-        place = V.addScaled(place, lack, length * length * way);
-        rate = V.addScaled(rate, lack, sign * length * pace);
+        place = AutoMovieGeometryVector3.addScaled(place, lack, length * length * way);
+        rate = AutoMovieGeometryVector3.addScaled(rate, lack, sign * length * pace);
       }
       return { place, rate };
     };
@@ -203,14 +203,14 @@ export function easeLoads(
       room,
       sign > 0 ? stopBehind(edge, Math.abs(rate.y)) / 2 : Infinity,
     );
-    if (!(span > near)) return [];
-    const changeOver = (dt: number, side: AutoMovieCompilerSide): Vector =>
-      V.scale(
-        V.subtract(read(edge + dt, side).rate, read(edge, side).rate),
+    if (span <= near) return [];
+    const changeOver = (dt: number, side: AutoMovieCompilerSide): IAutoMovieVector3 =>
+      AutoMovieGeometryVector3.scale(
+        AutoMovieGeometryVector3.subtract(read(edge + dt, side).rate, read(edge, side).rate),
         1 / dt,
       );
-    const flying: Vector = changeOver(-sign * BESIDE * flight, free!);
-    const change: Vector = V.subtract(
+    const flying: IAutoMovieVector3 = changeOver(-sign * BESIDE * flight, free!);
+    const change: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
       flying,
       changeOver(sign * BESIDE * span, borne!),
     );
@@ -231,23 +231,23 @@ export function easeLoads(
       // Another force on the borne mass holds a part of the weight, so a release then lacks no more than its flight tells.
       : roomForPush(edge, span, sign < 0 && stretches[index]!.source.applied.length ? -desired : Infinity, sign);
     // A load that is less than nothing at the edge is no push, and nobody sees what stays within the tolerance.
-    if (y >= 0 || !(length > near)) return [];
+    if (y >= 0 || length <= near) return [];
     const adjusted = !braking && y !== change.y && !leans[index]
-      ? V.scale(change, y / change.y)
+      ? AutoMovieGeometryVector3.scale(change, y / change.y)
       : change;
     if (
-      (leans[index] ? -y : V.length(adjusted)) * length * length *
+      (leans[index] ? -y : AutoMovieGeometryVector3.length(adjusted)) * length * length *
         (profile === LIMITED ? LIMITED_REACH : FARTHEST) <=
       tolerance
     )
       return [];
     let fit: IEased["fit"];
-    const lack: Vector = leans[index]
+    const lack: IAutoMovieVector3 = leans[index]
       ? beside()
       : closing && !stretches[index]!.source.applied.length
         ? closing
         : braking
-          ? V.scale(change, y / change.y)
+          ? AutoMovieGeometryVector3.scale(change, y / change.y)
           : adjusted;
     return [{ edge, sign, length, lack, profile, landing: sign > 0 && !braking, ...(fit && { fit }) }];
 
@@ -257,13 +257,13 @@ export function easeLoads(
      * A lean is no cubic, so `closing` misses its acceleration by the change of its jerk. With no
      * normal force left at the edge, even that small shear would lie outside every friction cone.
      */
-    function beside(): Vector {
+    function beside(): IAutoMovieVector3 {
       const { inner, applied } = stretches[index]!.source;
       // A separate push can require a change of direction unrelated to lift.
       if (applied.length) return { x: 0, y, z: 0 };
-      const plain: Vector = closing ?? { x: 0, y, z: 0 };
+      const plain: IAutoMovieVector3 = closing ?? { x: 0, y, z: 0 };
       // So can a turn, but not where the reaction is nothing at the edge.
-      if (!closing && V.length(readInnerRate(inner, edge, borne!)) > 0)
+      if (!closing && AutoMovieGeometryVector3.length(readInnerRate(inner, edge, borne!)) > 0)
         return plain;
       let step: number = length * shareAt(profile, 1);
       // The written Hermite piece ends at the first cut of either way.
@@ -283,30 +283,30 @@ export function easeLoads(
       return initial;
     }
 
-    function shear(step: number, plain: Vector): Vector {
+    function shear(step: number, plain: IAutoMovieVector3): IAutoMovieVector3 {
       const dt: number = sign * step;
       if (edge + dt === edge) return plain;
       const next: IMassPoint = read(edge + dt, free!);
       // The two accelerations of the Hermite piece, relative to free flight. The
       // change in velocity gives their mean, the displacement gives their difference.
-      const mean: Vector = V.subtract(
-        V.scale(V.subtract(next.rate, rate), 1 / dt),
+      const mean: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+        AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(next.rate, rate), 1 / dt),
         flying,
       );
-      const bend: Vector = V.scale(
-        V.subtract(
-          V.scale(V.subtract(next.place, start.place), 1 / dt),
-          V.scale(V.add(rate, next.rate), 0.5),
+      const bend: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+        AutoMovieGeometryVector3.subtract(
+          AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(next.place, start.place), 1 / dt),
+          AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(rate, next.rate), 0.5),
         ),
         6 / dt,
       );
-      const a: Vector = V.add(mean, bend);
-      const b: Vector = V.subtract(mean, bend);
+      const a: IAutoMovieVector3 = AutoMovieGeometryVector3.add(mean, bend);
+      const b: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(mean, bend);
       // The correction D acts in full at the edge and by a fraction f at the next
       // knot. Solve (a + D) × (b + f D) = 0 with its vertical component already set.
       const fraction: number = 1 + (profile[1]![2] - 1) * step / (shareAt(profile, 1) * length);
       const over: number = b.y - fraction * a.y;
-      if (!(over > 0 && b.y + fraction * y > 0))
+      if (over <= 0 || b.y + fraction * y <= 0)
         return closing ? { x: -a.x, y, z: -a.z } : plain;
       const along = (axis: "x" | "z"): number =>
         ((a.y + y) * b[axis] - (b.y + fraction * y) * a[axis]) / over;
@@ -337,9 +337,9 @@ export function easeLoads(
     span: number,
     most: number,
     sign: 1 | -1,
-  ): readonly [length: number, change: number, closing?: Vector, profile?: typeof ADDED] {
+  ): readonly [length: number, change: number, closing?: IAutoMovieVector3, profile?: typeof ADDED] {
     let push: number = most;
-    let closing: Vector | undefined;
+    let closing: IAutoMovieVector3 | undefined;
     let length: number = span;
     let steepest: number = 0;
     const start: number = edge + sign * span;
@@ -374,7 +374,7 @@ export function easeLoads(
         };
         closing = { x: cancel("x"), y: -last, z: cancel("z") };
       }
-      if (!(push > 0)) return [0, 0];
+      if (push <= 0) return [0, 0];
       const needed: number = push * ADDED[PIECES - 1]![2];
       // On one cubic the only interior minimum that can go below zero
       // lies one fifth from the start. Keep an already sound push intact.
@@ -500,7 +500,7 @@ function addedAt(v: number, profile: typeof ADDED): readonly [way: number, rate:
 /** What is added beside one edge of a flight. */
 interface IEased {
   /** Refit the edge acceleration to the duration of its recorded cubic. */
-  readonly fit?: (step: number) => Vector;
+  readonly fit?: (step: number) => IAutoMovieVector3;
 
   readonly profile: typeof ADDED;
   /** The edge has zero initial reaction, with no reserved braking load. */
@@ -516,5 +516,5 @@ interface IEased {
   readonly length: number;
 
   /** The acceleration of the flight less the one that the way has at the edge, metres per second squared. */
-  readonly lack: Vector;
+  readonly lack: IAutoMovieVector3;
 }

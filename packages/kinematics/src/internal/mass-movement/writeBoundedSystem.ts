@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { IBoundedValues } from "./IBoundedValues";
@@ -13,22 +13,22 @@ import { stateContactRows } from "./stateContactRows";
  */
 export function writeBoundedSystem(
   { contacts, force, twist }: Pick<IBearingQuestion, "contacts" | "force" | "twist">,
-  about: Vector,
+  about: IAutoMovieVector3,
   length: number,
   farthest: number | null,
   value: number[],
   layout: IEntries | Int32Array,
 ): IBoundedValues | null {
-  const size: number = V.length(force);
+  const size: number = AutoMovieGeometryVector3.length(force);
   if (size <= 0) return null;
-  const along: Vector = V.scale(force, 1 / size);
+  const along: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(force, 1 / size);
   const withPlace: boolean = farthest !== null;
   const units: number[] = withPlace ? [length, length] : [];
   const lower: number[] = [];
   const upper: number[] = [];
   const corners: IBoundedValues["corners"][number][] = [];
   const blocks: IBoundedValues["blocks"][number][] = [];
-  const arms: Vector[] = [];
+  const arms: IAutoMovieVector3[] = [];
   const slots: Int32Array | null = layout instanceof Int32Array ? layout : null;
   let rowStart: number = 0;
   let cursor: number = 0;
@@ -99,13 +99,13 @@ export function writeBoundedSystem(
   }
   for (const [index, contact] of contacts.entries()) {
     const scalar: boolean = isScalarNormalContact(contact);
-    const normal: Vector | null = scalar ? contact.normal : null;
+    const normal: IAutoMovieVector3 | null = scalar ? contact.normal : null;
     const first: number = units.length;
     const row: number = lower.length;
     const count: number = contact.corners.length;
     for (const corner of contact.corners) {
       corners.push({ first: units.length, contact: index, normal });
-      arms.push(V.subtract(corner, about));
+      arms.push(AutoMovieGeometryVector3.subtract(corner, about));
       if (scalar) units.push(size);
       else units.push(size, size, size);
     }
@@ -117,7 +117,7 @@ export function writeBoundedSystem(
     stateContactRows(contact, first, count, parts, size, scalar, writer);
     if (contact.share !== null) {
       for (let i: number = 0; i < count; ++i) {
-        if (normal !== null) term(first + i, V.dot(along, normal));
+        if (normal !== null) term(first + i, AutoMovieGeometryVector3.dot(along, normal));
         else {
           term(first + 3 * i, along.x);
           term(first + 3 * i + 1, along.y);
@@ -132,21 +132,21 @@ export function writeBoundedSystem(
 
   // Only the six wrench rows cross contact boundaries.
   for (let i: number = 0; i < AXES.length; ++i) {
-    const axis: Vector = AXES[i]!;
+    const axis: IAutoMovieVector3 = AXES[i]!;
     for (const { first, normal } of corners) {
-      if (normal !== null) term(first, V.dot(axis, normal));
+      if (normal !== null) term(first, AutoMovieGeometryVector3.dot(axis, normal));
       else {
         term(first, axis.x);
         term(first + 1, axis.y);
         term(first + 2, axis.z);
       }
     }
-    const pushed: number = V.dot(force, axis);
+    const pushed: number = AutoMovieGeometryVector3.dot(force, axis);
     finish(pushed, pushed, size);
     for (let j: number = 0; j < corners.length; ++j) {
       const { first, normal } = corners[j]!;
-      const way: Vector = V.cross(axis, arms[j]!);
-      if (normal !== null) term(first, V.dot(way, normal));
+      const way: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(axis, arms[j]!);
+      if (normal !== null) term(first, AutoMovieGeometryVector3.dot(way, normal));
       else {
         term(first, way.x);
         term(first + 1, way.y);
@@ -157,7 +157,7 @@ export function writeBoundedSystem(
       term(0, i === 0 ? 0 : i === 1 ? force.z : -force.y);
       term(1, i === 0 ? force.y : i === 1 ? -force.x : 0);
     }
-    const turned: number = twist * V.dot(along, axis);
+    const turned: number = twist * AutoMovieGeometryVector3.dot(along, axis);
     finish(turned, turned, size * length);
   }
   return {
@@ -177,7 +177,7 @@ interface IEntries {
   readonly columns: number[];
 }
 
-const AXES: readonly Vector[] = [
+const AXES: readonly IAutoMovieVector3[] = [
   { x: 1, y: 0, z: 0 },
   { x: 0, y: 1, z: 0 },
   { x: 0, y: 0, z: 1 },

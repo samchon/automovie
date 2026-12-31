@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { HUMAN_FOOT_FORM } from "./HUMAN_FOOT_FORM";
@@ -19,7 +19,7 @@ export function sketchHumanFootRelief(
   foot: IHumanLimbTube, form: IHumanLimbForm,
 ): Readonly<Record<string, IHumanSkinSketch>> {
   const { bone, arch, navicular, archRecess } = spans(form);
-  const radius = (place: number): number => V.distance(foot.at(place, 0), foot.at(place, 180)) / 2;
+  const radius = (place: number): number => AutoMovieGeometrySolidVector.distance(foot.at(place, 0), foot.at(place, 180)) / 2;
   return {
     navicular: projectHumanRelief(foot, navicular,
       bone.direction, bone.width, radius(bone.place) * bone.height / 2),

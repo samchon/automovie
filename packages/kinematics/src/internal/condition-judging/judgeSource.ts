@@ -1,4 +1,4 @@
-import { AutoMovieGeometryExactPolynomialsOperations as Polynomial } from "@automovie/geometry";
+import { AutoMovieGeometryExactPolynomialsOperations } from "@automovie/geometry";
 import type { AutoMovieCompilerSide } from "@automovie/interface";
 
 import type { IEnclosed } from "../motion-measuring/IEnclosed";
@@ -101,7 +101,7 @@ export function judgeSource(
           if (!bound) continue;
           const piece = source.passes!(start, end, bound.from(start), level);
           for (const root of piece?.turns() ?? []) {
-            const absolute = Polynomial.projectCubicRoot(root, start);
+            const absolute = AutoMovieGeometryExactPolynomialsOperations.projectCubicRoot(root, start);
             if (start < absolute.start && absolute.start < end) instants.add(absolute.start);
             if (start < absolute.end && absolute.end < end) instants.add(absolute.end);
           }

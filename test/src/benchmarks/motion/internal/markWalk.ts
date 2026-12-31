@@ -37,8 +37,8 @@ export function markWalk() {
     code.replace(probe.site, probe.before + "\n" + probe.site, "Changed walking probe in " + file);
     seen.add(file);
     return code.finish() + `
-      import { channel as walkChannel } from "node:diagnostics_channel";
-      const walkOwner = walkChannel("automovie.benchmark.owner");
+      import * as walkChannel from "node:diagnostics_channel";
+      const walkOwner = walkChannel.channel("automovie.benchmark.owner");
       const walkSeen = new WeakSet();
       function walkCount(name, participants) {
         const group = participants.length ? "." + participants.sort().join("+") : "";

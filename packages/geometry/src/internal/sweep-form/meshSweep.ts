@@ -19,6 +19,7 @@ import { closesSweep } from "./closesSweep";
 import { divideSweepRows } from "./divideSweepRows";
 import { emitSweepMesh } from "./emitSweepMesh";
 import { findSweepFold } from "./findSweepFold";
+import { findSweepReversal } from "./findSweepReversal";
 import { prepareSweep } from "./prepareSweep";
 import { skinSweep } from "./skinSweep";
 
@@ -98,14 +99,32 @@ export function meshSweep(
       ...ends.flatMap(({ outward, ring }) => ring.points.map(() => outward === 1 ? 1 : 0)),
     ]);
   }
+  const errors: IAutoMovieGeometryError[] = [];
+  // A carried section without a turn faces along the spine by its law.
+  const fixed: boolean = props.sweep.orientation === "fixed";
+  const reversal: number | null =
+    fixed || props.sweep.stations.some(({ rotation }) => rotation !== undefined)
+      ? findSweepReversal(rings)
+      : null;
+  if (reversal !== null) {
+    const at: number = rows[reversal]!;
+    errors.push(
+      missGeometry(
+        "surface",
+        `the spine runs along its section plane or back through it from ${at}, so the walls there have no room between them or face inwards`,
+        {
+          path: fixed ? "$input.sweep.orientation" : "$input.sweep.stations",
+          value: at,
+          expected: "Section planes whose normal, X cross Y, points along the spine",
+          fix: `Turn the section from ${at} on towards the spine by a station rotation, or let the axes follow the spine.`,
+        },
+      ),
+    );
+  }
   const fold = findSweepFold(rings);
-  if (fold === null) return { ...prepared, value: mesh };
-  const at: number = rows[fold.ring]!;
-  return {
-    ...(prepared.warnings && { warnings: prepared.warnings }),
-    success: false,
-    value: mesh,
-    errors: [
+  if (fold !== null) {
+    const at: number = rows[fold.ring]!;
+    errors.push(
       missGeometry(
         "surface",
         `the spine bends more tightly than its section at ${at}, where ${fold.fits} of its size fits`,
@@ -116,6 +135,14 @@ export function meshSweep(
           fix: `Widen the bend at ${at} of the spine, or make the section there at most ${fold.fits} of its size.`,
         },
       ),
-    ],
-  };
+    );
+  }
+  return errors.length === 0
+    ? { ...prepared, value: mesh }
+    : {
+        ...(prepared.warnings && { warnings: prepared.warnings }),
+        success: false,
+        value: mesh,
+        errors,
+      };
 }

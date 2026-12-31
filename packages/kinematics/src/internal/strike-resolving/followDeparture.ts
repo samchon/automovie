@@ -5,9 +5,11 @@ import type {
 } from "@automovie/interface";
 import { AutoMoviePhysicsImpact } from "@automovie/physics";
 
+import { findingsOf } from "../finding-placing/findingsOf";
 import type { IMoving } from "../frame-moving/IMoving";
 import { speedOfPoint } from "../frame-moving/speedOfPoint";
 import { velocityOfLink } from "../frame-moving/velocityOfLink";
+import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IImpactBody } from "./IImpactBody";
 import type { IPushed } from "./IPushed";
@@ -128,12 +130,14 @@ export function followDeparture(
       };
     }),
   };
-  // Its masses and holds are those of the first impact, which has told what is wrong with them.
-  const { value } = AutoMoviePhysicsImpact.resolve(again);
+  // The bodies that leave stand firm here, so its rounds and holds can end otherwise than the first ones.
+  const resolved: ReturnType<typeof AutoMoviePhysicsImpact.resolve> = AutoMoviePhysicsImpact.resolve(again);
+  const { value } = resolved;
   return {
     success: true,
     value: {
       request: again,
+      findings: findingsOf(resolved),
       impact: {
         ...value,
         bodies: impact.bodies.map((given, index) =>
@@ -157,6 +161,9 @@ interface ILeaving {
 interface IFollowed {
   readonly request: AutoMoviePhysicsImpact.IProps;
 
+  /** What is wrong with it, by the numbers of its request. The first impact may have told some of it. */
+  readonly findings: readonly IPasses.IFinding[];
+
   /** Its pushes, with the speeds of all bodies behind both. A struck one keeps what the first gave it. */
   readonly impact: AutoMoviePhysicsImpact.IImpact;
 }
@@ -179,7 +186,7 @@ function centreOf(
   let y: number = 0;
   let z: number = 0;
   for (const link of links) {
-    if (link.mass === null || !(link.mass > 0)) continue;
+    if (link.mass === null || link.mass <= 0) continue;
     mass += link.mass;
     x += link.mass * link.centre.x;
     y += link.mass * link.centre.y;

@@ -1,10 +1,12 @@
 import type * as THREE from "three";
 
 import type { ISparseMorphLayout } from "../scene-assembly/ISparseMorphLayout";
+import type { ISkinCertainty } from "./ISkinCertainty";
 import type { ISkinEnvelopeWorkspace } from "./ISkinEnvelopeWorkspace";
 import type { ISkinPoseMesh } from "./ISkinPoseMesh";
 import type { ISkinPoseMorph } from "./ISkinPoseMorph";
 import type { ISkinPosePosition } from "./ISkinPosePosition";
+import type { ISkinPoseReach } from "./ISkinPoseReach";
 import type { ISkinPoseSkin } from "./ISkinPoseSkin";
 import type { SkinPoseAttribute } from "./SkinPoseAttribute";
 
@@ -32,8 +34,20 @@ export interface ISkinPose {
   /** Largest distance of a cached vertex from the centre of extent. */
   radius: number;
 
-  /** Padding for GPU float32 rounding at the largest cached coordinate. */
+  /** What the last blend found out for the rounding bound. */
+  reach: ISkinPoseReach;
+
+  /** Whether `padding` and `certain` follow the matrices of the joint table. */
+  rounded: boolean;
+
+  /** Farthest that the float32 shader may draw a vertex from the cache. */
   padding: number;
+
+  /** Farthest that the engine's blend in binary64 may put a vertex from the cache along an axis. */
+  bodyError: number;
+
+  /** What the cache decides about the picture and the body. */
+  certain: ISkinCertainty;
 
   /** The influences and their sources, or null before any was read. */
   skin: ISkinPoseSkin | null;

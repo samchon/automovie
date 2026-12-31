@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeDragged as Dragged } from "../../../models/vehicles/land/AutoMovieArchetypeDragged";
+import { AutoMovieArchetypeDragged } from "../../../models/vehicles/land/AutoMovieArchetypeDragged";
 import { vehicleCopies } from "../vehicleCopies";
 import { DRAGGED_COLORS } from "../../wheeled-carriages/DRAGGED_COLORS";
 import { DRAGGED_CONSTRAINTS } from "../../wheeled-carriages/DRAGGED_CONSTRAINTS";
@@ -29,24 +29,24 @@ import { product } from "../mechanism/product";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 
-type Size = Readonly<Record<Dragged.Dimension, PartMeasure>>;
-type Paint = Readonly<Record<Dragged.Colored, string>>;
+type Size = Readonly<Record<AutoMovieArchetypeDragged.Dimension, PartMeasure>>;
+type Paint = Readonly<Record<AutoMovieArchetypeDragged.Colored, string>>;
 
 /** Both sides of a load, `+X` its left. */
 const SIDES = [["Left", 1], ["Right", -1]] as const;
 
 /** Declare a load that is drawn along the ground toward `+Z` by the coupling at its front. */
-export function declareDraggedPart(params: Dragged.IPartParams): IAutoMoviePartAssembly {
+export function declareDraggedPart(params: AutoMovieArchetypeDragged.IPartParams): IAutoMoviePartAssembly {
   const { kind, colors, drawings, tines = { bars: 5, each: 4 }, ...stated } = params;
   const paint: Paint = { ...DRAGGED_COLORS, ...colors };
-  return declareDrawnPart<Dragged.Dimension>(
+  return declareDrawnPart<AutoMovieArchetypeDragged.Dimension>(
     {
       family: "dragged",
       units: DRAGGED_UNITS,
       limits: DRAGGED_LIMITS[kind],
       constraints: DRAGGED_CONSTRAINTS[kind],
     },
-    sized<Dragged.Dimension>({ ...DRAGGED_REFERENCE[kind], ...Dragged.REFERENCE[kind] }, stated),
+    sized<AutoMovieArchetypeDragged.Dimension>({ ...DRAGGED_REFERENCE[kind], ...AutoMovieArchetypeDragged.REFERENCE[kind] }, stated),
     (size) =>
       declareMechanismPart({
         members: { body: bodyOf(kind, size, paint) },
@@ -59,7 +59,7 @@ export function declareDraggedPart(params: Dragged.IPartParams): IAutoMoviePartA
 }
 
 function bodyOf(
-  kind: Dragged.Kind,
+  kind: AutoMovieArchetypeDragged.Kind,
   size: Size,
   paint: Paint,
 ): IPartMember {
@@ -197,7 +197,7 @@ function harrow(
 }
 
 /** Each bar and each tine stands in the middle of its share of the span. */
-function harrowRows(size: Size, tines: Dragged.ITines): readonly IAutoMoviePartAssembly.IGroup[] {
+function harrowRows(size: Size, tines: AutoMovieArchetypeDragged.ITines): readonly IAutoMoviePartAssembly.IGroup[] {
   const share = (index: PartMeasure, count: number, span: PartMeasure): PartMeasure =>
     product(minus({ operator: "/", left: plus(index, 0.5), right: count }, 0.5), span);
   const x = share({ dimension: "{bar}" }, tines.bars, size.width);

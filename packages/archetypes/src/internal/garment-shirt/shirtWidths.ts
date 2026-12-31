@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import { sectionArc } from "../garment-pattern/sectionArc";
 
 type Formula = IAutoMovieGarmentDeclaration.Formula;
@@ -25,7 +25,7 @@ const FACES = ["front", "back"] as const;
  *   than the waist, its one level
  */
 export function shirtWidths(
-  params: Shirt.IDraft,
+  params: AutoMovieArchetypeShirt.IDraft,
   side: "left" | "right",
 ): readonly Figure[] {
   const quarter = {
@@ -33,8 +33,8 @@ export function shirtWidths(
     back: side === "left" ? "backLeft" : "backRight",
   } as const;
   const eased = (
-    arcs: Shirt.IParams["chest"],
-    ease: Shirt.IQuarters,
+    arcs: AutoMovieArchetypeShirt.IParams["chest"],
+    ease: AutoMovieArchetypeShirt.IQuarters,
     face: "front" | "back",
   ): Formula => ({
     type: "sum",
@@ -42,8 +42,8 @@ export function shirtWidths(
   });
   const targets = (
     level: string,
-    arcs: Shirt.IParams["chest"],
-    ease: Shirt.IQuarters,
+    arcs: AutoMovieArchetypeShirt.IParams["chest"],
+    ease: AutoMovieArchetypeShirt.IQuarters,
   ): Figure[] => FACES.map((face) => ({
     id: `${level}.eased.${quarter[face]}`,
     value: eased(arcs, ease, face),

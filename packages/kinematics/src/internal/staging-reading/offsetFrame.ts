@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieRigidTransform,
@@ -17,9 +17,9 @@ export function offsetFrame(
   by: IAutoMovieRigidTransform,
 ): IAutoMovieResolvedFrame {
   if (from.type !== "derived")
-    return { ...from, transform: Rigid.prepareCompose(from.transform)(by) };
+    return { ...from, transform: AutoMovieGeometryRigidTransform.prepareCompose(from.transform)(by) };
   if (from.rule.type === "offset")
-    return { ...from, rule: { ...from.rule, by: Rigid.prepareCompose(from.rule.by)(by) } };
+    return { ...from, rule: { ...from.rule, by: AutoMovieGeometryRigidTransform.prepareCompose(from.rule.by)(by) } };
   return {
     type: "derived",
     rule: { type: "offset", from: declared, by },

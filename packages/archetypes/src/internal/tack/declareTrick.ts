@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { larger } from "../authored-measures/larger";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
@@ -29,13 +29,13 @@ export function declareTrick(
   const own = d.fit.trick;
   // Heights from the top of the back, lengths ahead of the saddle's middle.
   const top: number = deck;
-  const pommel = M.times(0.5, seatSize);
-  const half = M.times(0.5, width);
-  const crest = M.plus(top, gripRise);
-  const hornTop = M.plus(crest, horn);
-  const strapTop = M.times(0.5, deck);
-  const strapEnd = M.less(top, strap);
-  const hippodromeTop = M.plus(top, hippodrome);
+  const pommel = MEASURE.times(0.5, seatSize);
+  const half = MEASURE.times(0.5, width);
+  const crest = MEASURE.plus(top, gripRise);
+  const hornTop = MEASURE.plus(crest, horn);
+  const strapTop = MEASURE.times(0.5, deck);
+  const strapEnd = MEASURE.less(top, strap);
+  const hippodromeTop = MEASURE.plus(top, hippodrome);
   const leather = { color: d.colors.saddle, share: 0 } as const;
   const place = (x: ITackForm.Bound<number>, y: ITackForm.Bound<number>, z: ITackForm.Bound<number>) =>
     placeTackBack({ x, y, z });
@@ -63,7 +63,7 @@ export function declareTrick(
         id: "hippodrome",
         ...leather,
         radius: own.strap,
-        from: place(M.times(-1, half), hippodromeTop, 0),
+        from: place(MEASURE.times(-1, half), hippodromeTop, 0),
         to: place(half, hippodromeTop, 0),
       },
     ]),
@@ -78,7 +78,7 @@ export function declareTrick(
         id: "horn",
         symmetry: "round",
         at: { part: "horn", align: { y: "max" } },
-        aperture: M.times(2, own.horn),
+        aperture: MEASURE.times(2, own.horn),
         length: own.hold,
       },
       ...HARNESS_SIDES.flatMap(
@@ -88,11 +88,11 @@ export function declareTrick(
               id: `${side}Handhold`,
               symmetry: "none",
               at: place(
-                M.times(sign, half),
+                MEASURE.times(sign, half),
                 top,
                 pommel,
               ),
-              aperture: M.times(2, gripRadius),
+              aperture: MEASURE.times(2, gripRadius),
               length: own.handhold,
             },
             {

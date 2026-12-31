@@ -3,7 +3,7 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -29,7 +29,7 @@ export function declareCasterPart(
   const wheelUse =
     params.wheel !== undefined
       ? asPartUse(params.wheel)
-      : A.use(
+      : AutoMovieArchetypePart.use(
           AutoMovieArchetypeWheelModule.tyre({
             radius: wheelRadius,
             width: wheelWidth,
@@ -39,7 +39,7 @@ export function declareCasterPart(
           }),
         );
 
-  const mountPlate: IAutoMoviePartLeaf = A.leaf({
+  const mountPlate: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 0.08, height: 0.01, depth: 0.08 },
       material: "steel",
@@ -52,7 +52,7 @@ export function declareCasterPart(
     drawing: JOINERY_DRESSES.board,
   });
 
-  const fork = A.frame({
+  const fork = AutoMovieArchetypePart.frame({
     kingpin: partPort([0, 0, 0], "base"),
     axle: partPort(
       [scaled(-0.5, wheelWidth), scaled(-1, forkDrop), scaled(-1, trail)],
@@ -74,33 +74,33 @@ export function declareCasterPart(
           roll: { joint: "roll" },
         };
 
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "plate",
     uses: {
-      plate: A.use(mountPlate),
-      fork: A.use(fork),
+      plate: AutoMovieArchetypePart.use(mountPlate),
+      fork: AutoMovieArchetypePart.use(fork),
       wheel: wheelUse,
     },
     joins: {
-      swivel: A.hinge(
-        A.ref("plate", "kingpin"),
-        A.ref("fork", "kingpin"),
+      swivel: AutoMovieArchetypePart.hinge(
+        AutoMovieArchetypePart.ref("plate", "kingpin"),
+        AutoMovieArchetypePart.ref("fork", "kingpin"),
         "endless",
       ),
-      roll: A.hinge(A.ref("fork", "axle"), A.ref("wheel", "seat"), "endless"),
+      roll: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("fork", "axle"), AutoMovieArchetypePart.ref("wheel", "seat"), "endless"),
     },
     ports: {
-      base: A.ref("plate", "top"),
-      mark: A.ref("wheel", "mark"),
+      base: AutoMovieArchetypePart.ref("plate", "top"),
+      mark: AutoMovieArchetypePart.ref("wheel", "mark"),
     },
     controls,
     bands: {
       road: {
-        at: A.ref("wheel", "tread"),
+        at: AutoMovieArchetypePart.ref("wheel", "tread"),
         axis: { joint: "roll" },
         coaxialGap: 0,
         coaxialAngle: 0,
-        radius: params.wheelRadius ?? A.ref("wheel", "mark"),
+        radius: params.wheelRadius ?? AutoMovieArchetypePart.ref("wheel", "mark"),
         interval: [shoulder, difference(wheelWidth, shoulder)],
         material,
       },

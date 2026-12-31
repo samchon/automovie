@@ -1,4 +1,4 @@
-import { canonicalize as canonicalizeInternal } from "../internal/canonical-json/canonicalize";
+import * as canonicalizeModule from "../internal/canonical-json/canonicalize";
 
 /** The Engine canonical JSON identity operation. */
 export namespace AutoMovieGeometryCanonicalJson {
@@ -19,6 +19,6 @@ export namespace AutoMovieGeometryCanonicalJson {
    * active ancestry are encoded wherever they occur.
    */
   export function canonicalize(value: unknown): string {
-    return canonicalizeInternal(value);
+    return canonicalizeModule.canonicalize(value);
   }
 }

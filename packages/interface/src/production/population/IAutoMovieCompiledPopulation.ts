@@ -25,7 +25,10 @@ export interface IAutoMovieCompiledPopulation {
   /** Number of members. */
   count: number;
 
-  /** Members without a node of their own. */
+  /**
+   * Members that no node replaces for the whole shot. The slot of a hero with
+   * `from` or `to` counts.
+   */
   anonymousCount: number;
 
   /** Model group of the prototype `default`. */
@@ -41,8 +44,8 @@ export interface IAutoMovieCompiledPopulation {
   blocks?: IAutoMoviePopulationBlock[];
 
   /**
-   * The routes of the world, for the layouts of this population and for those of
-   * the cues that rearrange it.
+   * The routes of the world, or the ways of the place without any, for the
+   * layouts of this population and for those of the cues that rearrange it.
    */
   routes: IAutoMovieWorldRoute[];
 
@@ -50,8 +53,10 @@ export interface IAutoMovieCompiledPopulation {
   anchor: IAutoMovieVector3;
 
   /**
-   * The surfaces of the world that reach under a grounded population, in their
-   * declared order; empty for one that is not grounded or stands over none.
+   * The surfaces that reach under a grounded population, in their declared order:
+   * those of the world, or those of its place where none of the world does. They
+   * reach under its resting places and under the layouts of the cues it was
+   * compiled with. Empty for one that is not grounded or stands over none.
    */
   ground: IAutoMovieWorldSurface[];
 
@@ -85,7 +90,10 @@ export interface IAutoMovieCompiledPopulation {
   /** Ranges of slots that a reader regenerates and culls on their own. */
   chunks: IAutoMoviePopulationChunk[];
 
-  /** The members that a node of the scene shows, by slot. */
+  /**
+   * The members that a node of the scene shows, by slot: for the whole shot, or on
+   * `[from, to)` where a hero states either.
+   */
   heroes: IAutoMovieCompiledFormationHero[];
 
   /** Levels of detail of the prototype `default`. */

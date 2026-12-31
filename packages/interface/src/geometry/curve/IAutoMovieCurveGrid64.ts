@@ -188,8 +188,8 @@ export namespace IAutoMovieCurveGrid64 {
     /** Actual retained triangle count in the output index buffer. */
     triangles: number;
     /**
-     * Proposed faces omitted when their generated cross-product magnitude was
-     * zero or nonfinite.
+     * Proposed faces omitted because their generated corners lie on one line or
+     * their cross product overflows.
      */
     omittedZeroAreaTriangles: number;
     /**
@@ -202,8 +202,8 @@ export namespace IAutoMovieCurveGrid64 {
     /** Subset of unresolved normals whose accumulated length overflowed. */
     overflowedNormalSums: number;
     /**
-     * Smallest retained triangle area in square millimetres; remains
-     * Number.MAX_VALUE if no triangle was retained.
+     * Smallest retained triangle area in square millimetres, at least
+     * Number.MIN_VALUE; remains Number.MAX_VALUE if no triangle was retained.
      */
     minimumTriangleAreaMm2: number;
   }

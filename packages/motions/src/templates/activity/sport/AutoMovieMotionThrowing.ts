@@ -1,13 +1,12 @@
 import type { IAutoMovieStagingGroup } from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
 import { brought } from "../../../internal/statement/brought";
 import { comes } from "../../../internal/statement/comes";
-import { during } from "../../../internal/statement/during";
 import { follows } from "../../../internal/statement/follows";
 import { gripped } from "../../../internal/statement/gripped";
-import { joined } from "../../../internal/statement/joined";
 import { labelled } from "../../../internal/statement/labelled";
 import { returned } from "../../../internal/statement/returned";
 import { sharedMoment } from "../../../internal/statement/sharedMoment";
@@ -17,6 +16,7 @@ import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMot
 import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieMotionStance";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
+import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
@@ -99,9 +99,10 @@ export namespace AutoMovieMotionThrowing {
         ],
         way: [
           ...guides.map((
-            guide: IThrowObject.IGuide,
+            { lets: _, ...guide }: IThrowObject.IGuide,
             index: number,
-          ): StatementDraft => joined(`guides${index}`, during(at("begin"), at(`lets${index}`)), guide.a, guide.b, guide)),
+          ): StatementDraft =>
+            AutoMovieMotionContact.hold({ ...guide, id: `guides${index}`, location, from: at("begin"), lasts: at(`lets${index}`), stance: UNSTATED })),
           ...(opens === null ? [] : [AutoMovieMotionPosture.show({ ...opens, id: "opens", location, from: at("release"), lasts: 0 })]),
           ...back.way,
         ],

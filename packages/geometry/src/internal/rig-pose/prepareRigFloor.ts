@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import {
   acosBinary64,
   atan2Binary64,
@@ -93,7 +93,7 @@ export function prepareRigFloor(
   )
     return null;
 
-  const normal: IAutoMovieVector3 = V.normalize(floor.normal);
+  const normal: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(floor.normal);
   const under = prepareFloorSurface(floor);
   const over = floor.ceiling ? prepareFloorSurface(floor.ceiling) : null;
   /** Coordinates of the chain and of all that hangs on it. */
@@ -103,7 +103,7 @@ export function prepareRigFloor(
   // The links are placed in the frame of the one that carries the floor.
   const frames: Float64Array = new Float64Array(7 * links.length);
   frames[7 * carrier + 6] = 1;
-  const heightOf = (point: IAutoMovieVector3): number => V.dot(normal, point) -
+  const heightOf = (point: IAutoMovieVector3): number => AutoMovieGeometryVector3.dot(normal, point) -
     floor.offset;
   const heightAt = (link: number): number => heightOf(linkPlace(frames, link));
 
@@ -126,7 +126,7 @@ export function prepareRigFloor(
     const next: IChainLink | undefined = chain[index + 1];
     return next
       ? linkPlace(frames, next.link)
-      : V.add(linkPlace(frames, tip), rotateVector(linkTurn(frames, tip), tail));
+      : AutoMovieGeometryVector3.add(linkPlace(frames, tip), rotateVector(linkTurn(frames, tip), tail));
   };
   /** Height of what the turn of a member of the chain carries: the next one, or the end. */
   const heightAfter = (index: number): number => heightOf(
@@ -229,7 +229,7 @@ export function prepareRigFloor(
   function placeIn(link: number, point: IAutoMovieVector3): IAutoMovieVector3 {
     return rotateVector(
       inverse(linkTurn(frames, link)),
-      V.subtract(point, linkPlace(frames, link)),
+      AutoMovieGeometryVector3.subtract(point, linkPlace(frames, link)),
     );
   }
 
@@ -330,7 +330,7 @@ export function prepareRigFloor(
     };
     /** Move a link with all that hangs on it along the normal, which turns none of them. */
     const raise = (link: number, rise: number): void => {
-      const { x, y, z } = V.scale(
+      const { x, y, z } = AutoMovieGeometryVector3.scale(
         rotateVector(inverse(linkTurn(frames, links[link]!.parent)), normal),
         rise,
       );
@@ -509,7 +509,7 @@ export function prepareRigFloor(
       turn: multiply(back, linkTurn(world, carrier)),
       place: rotateVector(
         back,
-        V.subtract(linkPlace(world, carrier), linkPlace(world, roof)),
+        AutoMovieGeometryVector3.subtract(linkPlace(world, carrier), linkPlace(world, roof)),
       ),
     };
   }
@@ -529,10 +529,10 @@ export function prepareRigFloor(
     const turn: IAutoMovieQuaternion = multiply(back, now.turn);
     const shift: IAutoMovieVector3 = rotateVector(
       back,
-      V.subtract(now.place, seatAtRest.place),
+      AutoMovieGeometryVector3.subtract(now.place, seatAtRest.place),
     );
     const clear = (from: Float64Array, index: number): number => {
-      const { x, y, z } = V.add(
+      const { x, y, z } = AutoMovieGeometryVector3.add(
         shift,
         rotateVector(turn, linkPlaceAt(from, index)),
       );

@@ -2,7 +2,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Converts a constant or keyed scalar declaration with resolved key seconds into an exact piecewise cubic `IAutoMovieStagedCurve` over `props.interval` (or `null` if no key occurs) via `src/internal/motion-addition/writeKeys.ts`, `curveOfKeys.ts`, and `curveOfScalarKeys.ts`. Contains no motion-, action-, character-, or rig-specific branches. Delegates monotone cubic Hermite fitting to `curveOfScalarKeys`, constant piece writing to `constantPieces`, and interval clamping/extension to `spanPieces`; `src/services/AutoMovieKinematicsNumberWriting.test.ts` tests constant values, monotone key interpolation, stated rates, subnormal `+-2^-1026` slopes, infinite/absent keys, duplicate-second overwrite, `N = 32, 64` linear key-read bounds, and invariance across value and time scales (`1e-3` to `1e4`, `1e-2` to `1e3`). Earlier checks passed (`23/23` across `NumberWriting` `8/8`, `relaxCurves` `6/6`, and `keyedAt` `9/9`; the earlier Kinematics suite passed 935/935 files and 6,391/6,391 tests).
+Converts a constant or keyed scalar declaration with resolved key seconds into an exact piecewise cubic `IAutoMovieStagedCurve` over `props.interval` (or `null` if no key occurs) via `src/internal/motion-addition/writeKeys.ts`, `curveOfKeys.ts`, and `curveOfScalarKeys.ts`. Contains no motion-, action-, character-, or rig-specific branches. Delegates monotone cubic Hermite fitting to `curveOfScalarKeys`, constant piece writing to `constantPieces`, and interval clamping/extension to `spanPieces`; `src/services/AutoMovieKinematicsNumberWriting.test.ts` tests constant values, monotone key interpolation, stated rates, subnormal `+-2^-1026` slopes, infinite/absent keys, duplicate-second overwrite, `N = 32, 64` linear key-read bounds, and invariance across value and time scales (`1e-3` to `1e4`, `1e-2` to `1e3`).
+
+The cited cases have not run since the tests for keys that never come changed in [curveOfKeys](../../src/internal/motion-addition/curveOfKeys.ts) and [curveOfScalarKeys](../../src/internal/motion-addition/curveOfScalarKeys.ts).
 
 - satisfied: true
 
@@ -16,10 +18,12 @@ Converts a constant or keyed scalar declaration with resolved key seconds into a
 - Simplification: reviewed and applied. `src/internal/motion-addition/{writeKeys,curveOfKeys,curveOfScalarKeys}.ts` passes `scalar.keys` and `seconds` directly to `curveOfScalarKeys`, eliminating intermediate `{ second, value, rate }` wrapper arrays and `{ x, y, z }` vector objects, preserves subnormal `+-2^-1026` slopes via direct tangent/slope division, and skips `Map` and sorting when finite key seconds strictly increase (`23/23` passed across `NumberWriting` `8/8`, `relaxCurves` `6/6`, and `keyedAt` `9/9`).
 - Approximation: reviewed and not applicable. Exact cubic Hermite interpolation through all finite keys and rates.
 
+Absent keys, repeated seconds and the read counts have no result on this source.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuses `constantPieces`, `curveOfScalarKeys`, and `spanPieces` directly on typed arrays with no global caches or `WeakMap`, producing a directly playable cubic curve before playback requiring zero playback solves; verified with `N = 32, 64` linear key-read counts and duplicate-second controls in `AutoMovieKinematicsNumberWriting.test.ts` (earlier results of `6/6`, with 935/935 files and 6,391/6,391 tests passing across Kinematics).
+Reuses `constantPieces`, `curveOfScalarKeys`, and `spanPieces` directly on typed arrays with no global caches or `WeakMap`, producing a directly playable cubic curve before playback requiring zero playback solves; nothing outlives a call. `AutoMovieKinematicsNumberWriting.test.ts` counts linear key reads at `N = 32, 64` and repeats a second, and has not run since key reading changed.
 
 - satisfied: true

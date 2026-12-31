@@ -7,9 +7,11 @@ import type { IModelSkin } from "../internal/skin-keys/IModelSkin";
 import type { IModelSkins } from "../internal/skin-keys/IModelSkins";
 import type { ISolvedSkin } from "../internal/skin-keys/ISolvedSkin";
 import { SKIN_TURN_STEPS } from "../internal/skin-keys/SKIN_TURN_STEPS";
-import { addSkinScaleTargets, prepareScaleTargets as prepareScale } from "../internal/skin-keys/addSkinScaleTargets";
+import { addSkinScaleTargets } from "../internal/skin-keys/addSkinScaleTargets";
 import { dressModelSkins } from "../internal/skin-keys/dressModelSkins";
+import * as prepareGarmentFitModule from "../internal/skin-keys/prepareGarmentFit";
 import { prepareModelSkins } from "../internal/skin-keys/prepareModelSkins";
+import * as prepareScaleTargetsModule from "../internal/skin-keys/prepareScaleTargets";
 import { prepareSkinKeyMiss } from "../internal/skin-keys/prepareSkinKeyMiss";
 import { skinScaleTarget } from "../internal/skin-keys/skinScaleTarget";
 
@@ -40,11 +42,30 @@ export namespace AutoMovieGeometrySkinKeys {
     return dressModelSkins(...args);
   }
 
+  /**
+   * Read garment positions and the full contact report at one pose.
+   *
+   * Supply the model, its undressed skins and the fit. Each read returns new
+   * layer buffers in fit order, xyz metres in the wearer's frame. Layers the fit
+   * leaves unwritten keep their joint placement or, without a mesh, their neutral
+   * placement. Check the report before using them. A missing rig, wearer mesh
+   * or set of layers gives no reader. Pass an optional work observer as the
+   * second argument of each read to account for pose frames, binary64 draws
+   * and live scratch. The caller owns the returned binary32 layers. The reader's
+   * `placementBytes` gives the retained binary64 placement size in bytes, zero
+   * until the first allocation. That allocation is reserved through the update.
+   */
+  export function prepareGarmentFit(
+    ...args: Parameters<typeof prepareGarmentFitModule.prepareGarmentFit>
+  ): ReturnType<typeof prepareGarmentFitModule.prepareGarmentFit> {
+    return prepareGarmentFitModule.prepareGarmentFit(...args);
+  }
+
   /** Index scale outputs once and apply only the axes of the requested part. */
   export function prepareScaleTargets(
-    ...args: Parameters<typeof prepareScale>
-  ): ReturnType<typeof prepareScale> {
-    return prepareScale(...args);
+    ...args: Parameters<typeof prepareScaleTargetsModule.prepareScaleTargets>
+  ): ReturnType<typeof prepareScaleTargetsModule.prepareScaleTargets> {
+    return prepareScaleTargetsModule.prepareScaleTargets(...args);
   }
 
   /** Give a skinned part the targets by which the outputs of its model scale it. */
@@ -82,7 +103,11 @@ export namespace AutoMovieGeometrySkinKeys {
     return prepareSkinKeyMiss(...args);
   }
 
-  /** Write plain data to the bytes that a digest of it reads. */
+  /**
+   * Write plain data to the bytes that a digest of it reads.
+   *
+   * Another name of `AutoMovieGeometryPlainContentOperations.writePlainBytes`. Both give the same bytes.
+   */
   export function describe(
     ...args: Parameters<typeof writePlainBytes>
   ): ReturnType<typeof writePlainBytes> {

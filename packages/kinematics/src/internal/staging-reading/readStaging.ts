@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBody,
   IAutoMovieResolvedChoice,
@@ -42,21 +42,25 @@ import { readDecisions } from "./readDecisions";
 import { readEntries } from "./readEntries";
 import { readMended } from "./readMended";
 import { refuseRings } from "./refuseRings";
+import { settleWindings } from "./settleWindings";
 import { shiftTimes } from "./shiftTimes";
 import { warnUnused } from "./warnUnused";
 
 /** Read a staging, without the parts that cannot be read. `null` when no body is left. */
 export function readStaging(
-  { staging, rigs, decided = [], goesOn = [] }: AutoMovieKinematicsStagingReading.IProps,
+  { staging, rigs, decided = [], goesOn = [], placementStarts }: AutoMovieKinematicsStagingReading.IProps,
+  onOccurrence?: () => void,
+  debit?: IReading["debit"],
 ): IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> {
-  const tracks: Reading.IReadingReport = Reading.openReport(
+  const tracks: AutoMovieGeometryRigReadingOperations.IReadingReport = AutoMovieGeometryRigReadingOperations.openReport(
     "AutoMovieKinematicsStagingReading.read",
   );
+  const defaults = placementStarts?.length ? new Set(placementStarts) : undefined;
   const { value, errors, warnings, leftOut }: ReturnType<typeof readMended<IAutoMovieStaging, IAutoMovieResolvedStaging>> = readMended(
     coordinateTracks(staging, tracks),
     {
       read: (text: IAutoMovieStaging): IRead =>
-        readText(text, rigs, decided, goesOn),
+        readText(text, rigs, decided, goesOn, defaults, onOccurrence, debit),
       isLeft: ({ bodies }): boolean => bodies.length > 0,
       propose: listStagingRemedies,
       order: ["bodies", "statements"],
@@ -71,7 +75,7 @@ export function readStaging(
 
 /** One reading. Its value counts only when the report has no error. */
 interface IRead {
-  readonly report: Reading.IReadingReport;
+  readonly report: AutoMovieGeometryRigReadingOperations.IReadingReport;
   readonly value: IAutoMovieResolvedStaging;
 }
 
@@ -88,31 +92,40 @@ function readText(
   rigs: AutoMovieKinematicsStagingReading.IProps["rigs"],
   decided: NonNullable<AutoMovieKinematicsStagingReading.IProps["decided"]>,
   goesOn: NonNullable<AutoMovieKinematicsStagingReading.IProps["goesOn"]>,
+  defaults: ReadonlySet<string> | undefined,
+  onOccurrence?: () => void,
+  debit?: IReading["debit"],
 ): IRead {
   const needed: Map<string, number> = new Map<string, number>();
+  const nodes = listNodes(staging.statements, debit);
   const begins: ReadonlySet<string> = new Set(
-    listNodes(staging.statements).flatMap((node): readonly string[] =>
+    nodes.flatMap((node): readonly string[] =>
       (node.type === "replace" ? node.begins.map(({ body }): string => body) : [])),
   );
   let pass: number = 0;
-  let baseWarnings: Reading.IReadingReport["warnings"] | undefined;
+  let baseWarnings: AutoMovieGeometryRigReadingOperations.IReadingReport["warnings"] | undefined;
   for (;; ++pass) {
+    if (pass) debit?.("renewals");
+    debit?.("attempts");
     const reading: IReading = createReading(
       "AutoMovieKinematicsStagingReading.read",
       staging,
       rigs,
       readDecisions(decided, needed),
+      false,
+      onOccurrence,
+      debit,
     );
     const { report, entries, moments, durations } = reading;
     if (pass === 0) {
       const { tolerance, clearance } = staging;
       for (const field of ["distance", "angle", "time"] as const)
-        Reading.checkNumber(report, ["tolerance", field], tolerance[field], { above: 0 });
-      Reading.checkNumber(report, ["clearance", "margin"], clearance?.margin, {
+        AutoMovieGeometryRigReadingOperations.checkNumber(report, ["tolerance", field], tolerance[field], { above: 0 });
+      AutoMovieGeometryRigReadingOperations.checkNumber(report, ["clearance", "margin"], clearance?.margin, {
         least: 0,
         unit: "m",
       });
-      Reading.checkNumber(
+      AutoMovieGeometryRigReadingOperations.checkNumber(
         report,
         ["clearance", "tolerance"],
         clearance?.tolerance,
@@ -128,8 +141,9 @@ function readText(
         report.warnings.push(baseWarnings[i]!);
     }
     listStatements(reading, staging.statements, ["statements"]);
-    partRelations(reading);
     if (reading.manners.length > 0) reading.pendingManners = new Map();
+    settleWindings(reading);
+    partRelations(reading);
     const statements: IAutoMovieResolvedStatement[] = readEntries(
       reading,
     );
@@ -144,6 +158,7 @@ function readText(
         index,
         changes.get(body.id) ?? [],
         begins,
+        defaults?.has(body.id) ? (goesOn.includes(body.id) ? "continued" : "placed") : undefined,
       );
       if (read !== null) bodies.push(read);
     }
@@ -153,7 +168,7 @@ function readText(
       const { id, from } = bodies[i]!;
       if (from === 0 && goesOn.includes(id)) continuing.push(id);
     }
-    checkPlaced(reading, continuing);
+    checkPlaced(reading, continuing, nodes);
     const end: number = staging.end === undefined
       ? 1
       : endMoment(reading, staging.end);
@@ -169,9 +184,9 @@ function readText(
       boundMoments(reading, bodies, statements, end);
       let counted: boolean = false;
       if (cycles.length) {
-        const distances = prepareBounds(reading);
+        const distanceOf = prepareBounds(reading);
         for (const entry of cycles)
-          if (count(reading, entry, needed, distances)) counted = true;
+          if (count(reading, entry, needed, distanceOf)) counted = true;
       }
       if (counted && report.errors.length === 0) continue;
       warnUnused(reading, bodies, statements, choices, end);
@@ -212,7 +227,7 @@ function count(
   reading: IReading,
   entry: IReadingEntry,
   needed: Map<string, number>,
-  distances: ReturnType<typeof prepareBounds>,
+  distanceOf: ReturnType<typeof prepareBounds>,
 ): boolean {
   const key: string = addressKey(entry.address);
   if (needed.has(key) || entry.node.type !== "cycle") return false;
@@ -220,7 +235,7 @@ function count(
     reading,
     entry,
     entry.node,
-    distances,
+    distanceOf,
   );
   if (passes !== null) needed.set(key, passes);
   return passes !== null;

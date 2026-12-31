@@ -13,7 +13,7 @@ export function checkSeamWalls(
   walls: readonly { first: number; columns: number; rows: number }[],
 ): void {
   if (separated()) return;
-  if (prepareMeshSelfContact(mesh)(mesh.positions).crossings.length)
+  if (prepareMeshSelfContact(mesh)(mesh.positions, undefined, true).crossings.length)
     throw new RangeError("The bent seam strip folds across a wall of the loft.");
 
   function separated(): boolean {

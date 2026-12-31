@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import type { IDeclareQuadrupedAnimalProps } from "../quadruped-anatomy/IDeclareQuadrupedAnimalProps";
 import type { QuadrupedJoints } from "../quadruped-anatomy/QuadrupedJoints";
@@ -45,19 +45,19 @@ export function declareSpeciesPart(props: {
   const { build } = params;
   const body = changeQuadrupedBody(row.body, build?.body);
   const withers: Measure = params.withersHeight ?? build?.withers ?? row.withers;
-  const scale: Measure = M.over(withers, row.withers);
+  const scale: Measure = MEASURE.over(withers, row.withers);
   const own = props.own?.({ body, withers, scale });
   return declareQuadrupedPart({
     body,
     joints: bendQuadrupedJoints(props.joints, build?.angles),
     ranges: build?.ranges,
     withersHeight: withers,
-    girth: params.girth ?? build?.girth ?? M.times(row.girth, scale),
+    girth: params.girth ?? build?.girth ?? MEASURE.times(row.girth, scale),
     massKg: params.massKg ?? props.massKg,
     radii: Object.fromEntries(
       Object.entries(row.girths ?? {}).map(([bar, girth]): [string, Measure] => [
         `${bar}Radius`,
-        M.times(M.over(girth, M.times(2, Math.PI)), scale),
+        MEASURE.times(MEASURE.over(girth, MEASURE.times(2, Math.PI)), scale),
       ]),
     ),
     saddleBehind: params.saddleBehind,

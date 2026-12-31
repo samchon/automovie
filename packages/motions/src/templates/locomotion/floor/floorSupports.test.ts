@@ -8,8 +8,10 @@ import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { courseGoals } from "../../../internal/test/staging/courseGoals";
+import { drawnAbout } from "../../../internal/test/staging/drawnAbout";
 import { numberOf } from "../../../internal/test/staging/numberOf";
 import { readSupports } from "../../../internal/test/staging/readSupports";
+import { sharedDraws } from "../../../internal/test/staging/sharedDraws";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import { AutoMovieMotionFloor } from "./AutoMovieMotionFloor";
 import { AutoMovieMotionKneel } from "./AutoMovieMotionKneel";
@@ -28,7 +30,7 @@ describe("Declared supports during changes of stance", (): void => {
         for (const rises of [false, true])
           for (const hold of [0, 0.3]) {
             const { sites, beats } = supports(AutoMovieMotionKneel.kneel({
-              ...START, ground: GROUND, id: "kneel", still: 0.3, side, on, leans: 0, braced: true, rises,
+              ...START, ground: GROUND, id: "kneel", still: 0.3, side, on, leans: 0, form: AutoMovieMotionKneel.FORM, braced: true, rises,
               seconds: { ...AutoMovieMotionKneel.SHIFTS, step: 0.4, lower: 0.5, settle: 0.3, hold },
             }));
             assert.equal(beats.includes("kept"), hold > 0);
@@ -146,6 +148,42 @@ describe("Declared supports during changes of stance", (): void => {
     }
   });
 
+  test("a drawn form of a way down or up is one for all the supports and joints that follow it", (): void => {
+    const form: AutoMovieMotionFloor.IDown["form"] = {
+      reach: drawnAbout(0.54), palms: drawnAbout(0.24), back: drawnAbout(-0.92), shank: drawnAbout(-0.53), seat: drawnAbout(-0.55), elbow: drawnAbout(5),
+    };
+    const stance = { ...START, ground: GROUND, side: "right", form, still: 0.3 } as const;
+    const [reach, palms, back, shank, seat, elbow] = [
+      [0.54, "@Passage/form.reach"], [0.24, "@Passage/form.palms"], [-0.92, "@Passage/form.back"],
+      [-0.53, "@Passage/form.shank"], [-0.55, "@Passage/form.seat"], [5, "@Passage/form.elbow"],
+    ] as const;
+    for (const [onto, used] of [["front", [reach, palms, back, elbow]], ["fours", [reach, shank, elbow]], ["seat", [seat, elbow]]] as const) {
+      const names = new Map<number, string>(used);
+      assert.deepEqual(sharedDraws(AutoMovieMotionFloor.down({ ...stance, id: "down", onto })), names, onto);
+      assert.deepEqual(sharedDraws(AutoMovieMotionFloor.up({ ...stance, id: "up", off: onto, from: at("down/end"), stood: START.from })), names, onto);
+    }
+  });
+
+  test("an arm swings or hangs at the beats at which its palm does not bear, and is left to the palm at the others", (): void => {
+    const stance = { ...START, ground: GROUND, side: "right", form: AutoMovieMotionFloor.FORM, still: 0.3 } as const;
+    const swings = (group: IAutoMovieStagingGroup) => {
+      const { at: goalsAt } = courseGoals(group, "actor");
+      return Object.fromEntries(supports(group).beats.flatMap((beat) => {
+        const arms = goalsAt(beat).flatMap(({ aim }) =>
+          aim.type === "measure" && aim.measure.type === "coordinate" && aim.measure.coordinate.axis === "x" &&
+          aim.measure.coordinate.of.endsWith("UpperArm") ? [[aim.measure.coordinate.of, aim.within]] : []);
+        return arms.length === 0 ? [] : [[beat, arms]];
+      }));
+    };
+    const both = (degrees: number) => ["leftUpperArm", "rightUpperArm"].map((of) => [of, { least: degrees, most: degrees }]);
+    // Both palms are behind the body at `props` and `seated`, and on the ground from `folds` on.
+    assert.deepEqual(swings(AutoMovieMotionFloor.down({ ...stance, id: "down", onto: "back" })), { crouches: both(30), rolls: both(30), supine: both(0) });
+    assert.deepEqual(swings(AutoMovieMotionFloor.up({ ...stance, id: "up", off: "back", from: at("down/end"), stood: START.from })),
+      { rolls: both(30), crouches: both(30), stands: both(0) });
+    assert.deepEqual(swings(AutoMovieMotionFloor.down({ ...stance, id: "down", onto: "hands" })), {});
+    assert.deepEqual(swings(AutoMovieMotionFloor.up({ ...stance, id: "up", off: "hands", from: at("down/end"), stood: START.from })), { stands: both(0) });
+  });
+
   test("the prone handover keeps the trunk and both stated toe offsets on the ground", () => {
     const stance = { ...START, ground: GROUND, side: "right", form: AutoMovieMotionFloor.FORM, still: 0.3 } as const;
     const down = supports(AutoMovieMotionFloor.down({ ...stance, id: "down", onto: "front" }));
@@ -211,9 +249,10 @@ describe("Declared supports during changes of stance", (): void => {
 
   test("the rising chest changes from a seat reference to both feet, with an independent lean at each beat", () => {
     const on = onPart("stool", "top"), from = at("sit/end");
+    // Both feet are read as the rise begins, whichever act sat the body down.
     const between = {
       type: "between",
-      members: ["leftSole", "rightSole"].map((part) => ({ frame: facing(held(onPart("actor", part), from)), weight: 0.5 })),
+      members: ["leftSole", "rightSole"].map((part) => ({ frame: facing(held(onPart("actor", part), at("@Passage/begin"))), weight: 0.5 })),
     };
     const duration = () => ({ type: "drawn", law: "even", mean: 0.4, deviation: 0.05, per: "occurrence" } as const);
     const seconds = { gathers: duration(), rises: duration(), stands: duration() };
@@ -235,6 +274,41 @@ describe("Declared supports during changes of stance", (): void => {
     assert.deepEqual(rise(0.31, 0.08), contacts);
   });
 
+  test("equal leans of a rise that are drawn stay two draws, one at each beat", () => {
+    const gatherLean = drawnAbout(0.2), riseLean = drawnAbout(0.2);
+    const { frame } = courseGoals(AutoMovieMotionSeat.rise({
+      ...START, id: "rise", from: at("sit/end"), on: onPart("stool", "top"), seconds: { gathers: 0.35, rises: 0.3, stands: 0.35 }, gatherLean, riseLean,
+    }), "actor");
+    // Neither length binds its share to a name, so each place draws for itself.
+    for (const [beat, lean] of [["gathers", gatherLean], ["rises", riseLean]] as const) {
+      const z = frame(beat, "chest").hold?.z;
+      assert.ok(z?.type === "held" && typeof z.value === "object" && "share" in z.value, beat);
+      assert.equal(z.value.share, lean, beat);
+    }
+    assert.deepEqual(frame("stands", "chest").hold?.z, ahead(0));
+  });
+
+  test("a sitter comes down by one drawn share of the way to a seat that moves", () => {
+    const on = onPart("cart", "top");
+    const { way } = supports(AutoMovieMotionSeat.sit({
+      ...START, id: "sit", on, seconds: { lowers: 0.77, sits: 0.63 }, lowerLean: 0.2, lowerShare: drawnAbout(0.4), leans: 0.08,
+    }));
+    const seat = way.statements.flatMap((goal) => goal.type === "goal" && goal.aim.type === "frame" &&
+      goal.aim.frame.type === "body" && goal.aim.frame.frame === "seat" ? [goal.aim.in] : []);
+    const share = { type: "shared", id: "@Passage/lowerShare", number: drawnAbout(0.4) };
+    // The stand is held at the begin. The seat is not, so that part of the way goes along with the cart.
+    assert.deepEqual(seat, [{
+      type: "between",
+      members: [
+        { frame: held(onPart("actor", "seat"), at("@Passage/begin")), weight: { type: "sum", terms: [{ value: 1 }, { value: share, factor: -1 }] } },
+        { frame: on, weight: share },
+      ],
+    }]);
+    const rests = way.statements.flatMap((one) => one.type === "relation" && one.during.from.type === "instant" &&
+      one.during.from.id === "@Passage/sits" ? [one.a] : []);
+    assert.deepEqual(rests, [on]);
+  });
+
   test("the chest of a sitter is ahead by the stated shares of a leg, and the seat is down by its own share at `lowers`", (): void => {
     const tabled = { type: "table" as const, by: "skill", rows: [{ at: 0, value: 0.9 }, { at: 1, value: 0.5 }] };
     const { way, delay } = supports(AutoMovieMotionSeat.sit({ ...START, id: "sit", on: onPart("stool", "top"), seconds: { lowers: tabled, sits: 0.63 }, lowerLean: 0.2, lowerShare: 0.4, leans: 0.08 }));
@@ -249,6 +323,9 @@ describe("Declared supports during changes of stance", (): void => {
     const [stood, seated] = lowered.in.members.map(({ weight }) => numberOf(weight));
     assertNear(stood!, 0.6, "share left of the way down");
     assertNear(seated!, 0.4, "share of the way down");
+    // What is left of the way comes from the same draw as the share.
+    const drawn = AutoMovieMotionSeat.sit({ ...START, id: "sit", on: onPart("stool", "top"), seconds: { lowers: 0.77, sits: 0.63 }, lowerLean: 0.2, lowerShare: drawnAbout(0.4), leans: 0.08 });
+    assert.deepEqual(sharedDraws(drawn), new Map([[0.4, "@Passage/lowerShare"]]));
   });
 });
 

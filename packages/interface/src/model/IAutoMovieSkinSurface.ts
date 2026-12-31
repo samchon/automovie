@@ -33,7 +33,7 @@ export interface IAutoMovieSkinSurface {
   /** What the strain adds to the unit normal of each entry of `shaded`, xyz, as in `shading`. */
   readonly turns: Float32Array;
 
-  /** What the surface does not meet of its strain. Absent where it meets all. */
+  /** What the surface does not meet of its strain, contact, correctives and garments. Absent where it meets all. */
   readonly missed?: IAutoMovieSkinSurface.IMiss;
 }
 export namespace IAutoMovieSkinSurface {
@@ -53,6 +53,20 @@ export namespace IAutoMovieSkinSurface {
      * one. A reader of posed positions has none, because it needs no displacement at rest.
      */
     readonly flat: number;
+
+    /**
+     * Greatest distance, metres, by which a posed vertex stays short of what the correctives, the garments or the contact
+     * ask of it, each taken by itself. The first two are limited where the joints press the skin nearly flat. A contact is
+     * where its whole push would turn a face over, or where no way leads out, and counts from the deviation of its fields
+     * up. Absent where nothing is limited.
+     */
+    readonly short?: number;
+
+    /**
+     * Greatest length by which a unit normal stays short of its change where the joints press the skin nearly flat. The normal
+     * is off by an angle whose sine is at most that. Absent where none is limited.
+     */
+    readonly dulled?: number;
 
     /** What the fit of garments found wrong at this pose, one sentence each. Absent for any other skin. */
     readonly faults?: readonly string[];

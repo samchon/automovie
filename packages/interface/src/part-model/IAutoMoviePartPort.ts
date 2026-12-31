@@ -19,11 +19,24 @@ export interface IAutoMoviePartPort {
   /** Optional radial mating specification and clearance interval in metres. Absent omits radial fit checks. */
   readonly fit?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartPort.IFit, string>;
 
+  /**
+   * Pin this edge of a yielding sheet along a fixed join. Omit to hold
+   * only the port origin. An unjoined port imposes no hold.
+   */
+  readonly edgeRun?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartPort.IEdgeRun, string>;
+
   /** Draw choice conditions gating whether this port is declared. */
   readonly when?: IAutoMovieModelDeclaration.IOccurrence["when"];
 }
 
 export namespace IAutoMoviePartPort {
+  /** Closed line segment in port coordinates, in metres. */
+  export interface IEdgeRun {
+    readonly from: readonly [number, number, number];
+    /** End distinct from the start. */
+    readonly to: readonly [number, number, number];
+  }
+
   /** Radial mating specification evaluated across a joined port pair. */
   export interface IFit {
     /** Specification identifier that both mated ports must match. */

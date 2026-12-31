@@ -12,6 +12,7 @@ import type { IModelRecord } from "./IModelRecord";
 import type { IPlacedCore } from "./IPlacedCore";
 import { invertFrame } from "./invertFrame";
 import { packPlace } from "./packPlace";
+import { prepareShapeReads } from "./prepareShapeReads";
 
 /**
  * Prepare the solids of a model's parts for questions of distance in any pose.
@@ -33,15 +34,10 @@ export function prepareModelCores(
 ) => readonly IPlacedCore[] {
   const stored: Map<number, readonly IAutoMoviePhysicalShape[]> = new Map();
   const inverses: Map<number, IAutoMovieTransform> = new Map();
-  const known: WeakMap<readonly IAutoMoviePhysicalShape[], readonly ISeparationCore[]> =
-    new WeakMap();
+  const coresOf = prepareShapeReads<ISeparationCore>(prepareSeparationCore);
   return (index, part, shapes = solidsOf(index)) => {
     if (shapes.length === 0) return [];
-    let cores: readonly ISeparationCore[] | undefined = known.get(shapes);
-    if (cores === undefined) {
-      cores = shapes.map(prepareSeparationCore);
-      known.set(shapes, cores);
-    }
+    const cores: readonly ISeparationCore[] = coresOf(index, shapes);
     const rest: IAutoMovieModelPart = record.model.parts[index]!;
     let place: Float64Array;
     if (part === rest) place = packPlace(identity());

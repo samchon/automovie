@@ -28,7 +28,9 @@ export function meshFeaturesApart(
   }
   const x = offset(0), y = offset(1), z = offset(2);
   const length = upperHypot3(x, y, z);
-  if (!(length > 0 && length < Infinity)) return false;
+  // Without a length, or where it overflowed, no direction is known.
+  const isDirected: boolean = length > 0 && length < Infinity;
+  if (!isDirected) return false;
   const limit = upperProduct(length, reach);
   function beyond(i: number, j: number): boolean {
     const p = 3 * i, q = 3 * j;

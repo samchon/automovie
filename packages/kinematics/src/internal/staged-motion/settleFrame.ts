@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieFrameReference,
   IAutoMovieRigidTransform,
@@ -22,8 +22,8 @@ import { settledReader } from "./settledReader";
  *   has none, which it tells.
  */
 export function settleFrame(
-  report: Reading.IReadingReport,
-  segments: Reading.ReadingPath,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   frame: IAutoMovieFrameReference,
   rangeOf: SettledRange,
 ): PlainFrame {
@@ -32,13 +32,13 @@ export function settleFrame(
 
   function settle(
     one: IAutoMovieFrameReference,
-    place: Reading.ReadingPath,
+    place: AutoMovieGeometryRigReadingOperations.ReadingPath,
   ): PlainFrame {
     switch (one.type) {
       case "offset": {
         const { scatter, shift, ...rest } = one;
         if (scatter)
-          Reading.addFinding(report, {
+          AutoMovieGeometryRigReadingOperations.addFinding(report, {
             kind: "unsupported", segments: [...place, "scatter"], expected: "A frame without a drawn deviation",
             reason: "A deviation is drawn for the statement that states it, and a reader of a motion is none. The frame is read without it.",
             fix: "Leave the deviation out.",
@@ -96,7 +96,7 @@ export function settleFrame(
           seconds: filled(one.seconds, [...place, "seconds"]),
         };
       case "base":
-        Reading.addFinding(report, {
+        AutoMovieGeometryRigReadingOperations.addFinding(report, {
           kind: "unsupported",
           segments: place,
           expected: "A frame of the finished motion",
@@ -114,7 +114,7 @@ export function settleFrame(
   /** What has no number here is 0 beside its finding. */
   function filled(
     value: IAutoMovieStagingNumber,
-    place: Reading.ReadingPath,
+    place: AutoMovieGeometryRigReadingOperations.ReadingPath,
   ): number {
     return read(value, place) ?? 0;
   }

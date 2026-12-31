@@ -24,7 +24,8 @@ export function prepareFacetQueries(
   return {
     solids: walled,
     get work() {
-      return work ??= createClearanceWorkspace(active);
+      work ??= createClearanceWorkspace(active);
+      return work;
     },
   };
 }

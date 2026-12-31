@@ -6,16 +6,16 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeSketch as Sketch } from "../../core/AutoMovieArchetypeSketch";
-import { AutoMovieArchetypeHammerThrow as HammerThrow } from "./AutoMovieArchetypeHammerThrow";
+import { AutoMovieArchetypeSketch } from "../../core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeHammerThrow } from "./AutoMovieArchetypeHammerThrow";
 
 test("The wire reaches the brace below a measured hammer handle", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const drawing = Sketch.revolve([
+    const drawing = AutoMovieArchetypeSketch.revolve([
       { x: 0, y: 0 }, { x: 0.015, y: 0.01 }, { x: 0, y: 0.02 },
     ]);
-    const part = HammerThrow.part({
+    const part = AutoMovieArchetypeHammerThrow.part({
       diameter: 0.12, length: 1.22, handleWidth: 0.12, handleDiameter: 0.014,
       handleDepth: 0.11, braceDiameter: 0.009, wireDiameter: 0.004, drawing,
       massKg: 7.4,

@@ -14,6 +14,7 @@ import type { IPlayedStaging } from "./IPlayedStaging";
 import { playLeg } from "./playLeg";
 import { playLegs } from "./playLegs";
 import type { resolveDemand } from "./resolveDemand";
+import { retainPlay } from "./retainPlay";
 
 /**
  * Play a staging from one decision to the next and write its motion, deferring
@@ -52,13 +53,17 @@ export function playStagingMotion(
     passes,
     read,
     edition: previous?.legs ?? [],
+    ...(previous?.flights && { flights: previous.flights }),
     horizon: resolved.horizon,
     point: resolved.point,
     pointOnly: resolved.pointOnly,
-    play: (asked, seen) => {
+    play: (asked, seen, plan) => {
       const demand: AutoMovieKinematicsMotionDemand.IDemand | null = resolved.trace(
         asked.staging,
         asked.reads,
+        undefined,
+        undefined,
+        plan,
       );
       const withDemand = demand === null ? asked : { ...asked, demand };
       return playLeg(
@@ -68,6 +73,8 @@ export function playStagingMotion(
         seen,
         ridingSupports?.length ? null : previous,
         resolved.trace,
+        true,
+        plan,
       );
     },
     write: (timed, movement, loose, end, ties, point) =>
@@ -110,6 +117,7 @@ export function playStagingMotion(
       const strutFindings = AutoMovieKinematicsMovementWriting.measureStruts(
         prefixTimed,
         prefix.played.movement,
+        prefix.motion,
       ).map((finding) => ({
         ...finding,
         segments: AutoMovieKinematicsStagingReading.locate({
@@ -123,6 +131,7 @@ export function playStagingMotion(
         ...locatedCaptured,
         ...strutFindings,
       ]);
+      const retained = retainPlay(prefix);
       prefixStaging = {
         motion: prefix.motion,
         timed: { staging: prefixTimed.staging, schedule: prefixTimed.schedule },
@@ -130,12 +139,13 @@ export function playStagingMotion(
         reportBasis: {
           type: "played",
           timed: prefixTimed,
-          played: prefix.played,
+          played: retained.played,
           measured: prefix.measured,
           missedEvents: prefix.missedEvents,
           loose: prefix.loose,
         },
-        legs: prefix.legs,
+        legs: retained.legs,
+        flights: prefix.flights,
       };
     }
     const distinct = AutoMovieKinematicsFindingPlacing.distinct(allFindings);
@@ -148,15 +158,16 @@ export function playStagingMotion(
       ...(warnings.length > 0 && { warnings }),
     };
   }
-  const { played, motion, measured, loose, legs } = whole.value;
+  const { played, motion, measured, loose } = whole.value;
   const timed: AutoMovieKinematicsStepPlaying.ITimed = {
     ...whole.value.timed,
     passes,
   };
   const { staging, schedule } = timed;
   findings.push(
-    ...AutoMovieKinematicsMovementWriting.measureStruts(timed, played.movement),
+    ...AutoMovieKinematicsMovementWriting.measureStruts(timed, played.movement, motion),
   );
+  const retained = retainPlay(whole.value);
   return {
     success: true,
     value: {
@@ -175,12 +186,13 @@ export function playStagingMotion(
       reportBasis: {
         type: "played",
         timed,
-        played,
+        played: retained.played,
         measured,
         missedEvents: whole.value.missedEvents,
         loose,
       },
-      legs,
+      legs: retained.legs,
+      flights: whole.value.flights,
     },
   };
 }

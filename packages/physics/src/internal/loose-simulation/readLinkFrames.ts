@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
 import { FRAME } from "../influence/FRAME";
@@ -36,7 +36,7 @@ export function readLinkFrames(
     const pose: readonly number[] = listJointCoordinates(resolved, link).map(
       (one) => (coordinates[one].motion === "slide"
         ? values[one]
-        : Math3.radians(values[one])),
+        : AutoMovieGeometryMath.radians(values[one])),
     );
     carryFrame(base, 0, readPoseFrame(motion, pose), 0, out, 0);
   }

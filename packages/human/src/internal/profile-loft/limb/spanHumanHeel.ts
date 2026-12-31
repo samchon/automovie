@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /** Greatest breadth on the level jaws behind the ankle. Rows give across, height and forward in millimetres. */
@@ -73,7 +73,7 @@ function cross(
 ): void {
   if (a[1] < level === b[1] < level) return;
   const t = (level - a[1]) / (b[1] - a[1]);
-  const point = V.add(a, V.scale(V.sub(b, a), t));
+  const point = AutoMovieGeometrySolidVector.add(a, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(b, a), t));
   // Along a side wall estimate the bend from the two neighbouring
   // second differences. At fixed height the vertical bend moves the
   // crossing along the chord. The quadratic correction is t(1-t)

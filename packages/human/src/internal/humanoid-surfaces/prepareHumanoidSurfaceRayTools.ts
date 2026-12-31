@@ -47,8 +47,9 @@ export function prepareHumanoidSurfaceRayTools(
   const measured: readonly IAutoMoviePhysicalShapeBounds.IResult[] =
     prepareHumanoidNeutralBounds(profile);
   // Each bone's first segment, by the bone's name. Shape ray readers are
-  // initialized lazily on first ray trace of that bone, sharing one face hull
-  // between exit and lazy normal readers so un-traced bones never build hulls.
+  // initialized lazily on first ray trace of that bone. Prepare each
+  // collider separately. A tolerated graze can beat a different solid's
+  // forward exit. Equal distances retain the first collider's normal reader.
   const segments: Map<string, ILazySegmentReading> = new Map();
   for (const [place, part] of profile.segments.entries()) {
     if (segments.has(part.bone)) continue;

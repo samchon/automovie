@@ -38,14 +38,12 @@ export function playMoment(
   );
   const section: ISection = playback.sections[index]!;
   const active = playback.active?.[index] ?? playback;
+  const outgoing = facing === "right";
+  const terminal = second > active.firstTerminal || (second === active.firstTerminal && outgoing);
   const slot: number = scratch.depth++;
   try {
-    // Every active moving column is overwritten. Only a terminal can
-    // overwrite a constant, which must be restored for a reverse seek.
-    const values: Float64Array = scratch.values[slot] ??= still.slice();
-    for (const cut of active.terminals)
-      for (let i = 0; i < cut.values.length; ++i)
-        values[cut.slot + i] = still[cut.slot + i]!;
+    scratch.values[slot] ??= still.slice();
+    const values: Float64Array = scratch.values[slot];
     let rates: Float64Array | null = null;
     if (rated) {
       let r: Float64Array | undefined = scratch.rates[slot];
@@ -64,9 +62,9 @@ export function playMoment(
     evaluateGroups(groups, second, side, values, rates, cursor);
     // Existence and ordinary rates keep the inward side at the motion end.
     // Only a curve with an explicit final value can change there.
-    if (second > active.firstTerminal || (second === active.firstTerminal && facing === "right"))
+    if (terminal)
       for (const cut of active.terminals)
-        if (second > cut.second || (second === cut.second && facing === "right")) {
+        if (second > cut.second || (second === cut.second && outgoing)) {
           values.set(cut.values, cut.slot);
           rates?.fill(0, cut.slot, cut.slot + cut.values.length);
         }
@@ -153,6 +151,15 @@ export function playMoment(
     return { second, side, section, bodies };
   } finally {
     --scratch.depth;
+    // A terminal can overwrite a constant. Restore it on this read so
+    // earlier seeks need no reset, even when the active holders change.
+    if (terminal && !playback.singleMoment) {
+      const values = scratch.values[slot]!;
+      for (const cut of active.terminals)
+        if (second > cut.second || (second === cut.second && outgoing))
+          for (let i = 0; i < cut.values.length; ++i)
+            values[cut.slot + i] = still[cut.slot + i]!;
+    }
   }
 }
 

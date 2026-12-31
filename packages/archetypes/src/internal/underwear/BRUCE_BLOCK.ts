@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import type { AutoMovieArchetypeUnderwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 
 /**
  * What a cut leaves of the proportions of boxer briefs. Every height is a share of
@@ -7,7 +7,7 @@ import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garm
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): the defaults of the
  *   options of Bruce and the shares of its draft
  */
-export const BRUCE_BLOCK: Underwear.IBoxerBriefsBlock = {
+export const BRUCE_BLOCK: AutoMovieArchetypeUnderwear.IBoxerBriefsBlock = {
   /** What the waistband rises further at each seam. */
   lift: { centre: 0.05, side: 0.05 * 0.75, front: 0.05 * 0.25 },
 

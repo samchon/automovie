@@ -2,7 +2,7 @@ import {
   AutoMovieGeometryMotionSampling,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
-  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryRigReadingOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
@@ -97,7 +97,7 @@ export function meetTarget(
   const walk = new StatementWalk(resolved);
   walk.window();
   const keyed: { index: number; bound: IMeasureBound }[] = [];
-  for (const [index, name] of Reading.DIRECTION_NAMES.entries()) {
+  for (const [index, name] of AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.entries()) {
     const direction = hold[name];
     if (direction === undefined) six[index] = 0;
     else if (direction.type === "held") {

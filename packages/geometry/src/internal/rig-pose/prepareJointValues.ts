@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { followerOf } from "../rig-room/followerOf";
 import { leadersOf } from "../rig-room/leadersOf";
 import { roomOf } from "../rig-room/roomOf";
@@ -383,9 +383,9 @@ function readJoint(
     const { swing, twist } = prepareSplitSwingTwist(axis)(turn);
     const bent: IAutoMovieVector3 = turnVectorOf(swing);
     const reads: readonly IRead[] = [
-      [first, V.dot(bent, side)],
-      [first + 1, V.dot(bent, V.cross(axis, side))],
-      [first + 2, nearTurn(free, V.dot(turnVectorOf(twist), axis))],
+      [first, AutoMovieGeometryVector3.dot(bent, side)],
+      [first + 1, AutoMovieGeometryVector3.dot(bent, AutoMovieGeometryVector3.cross(axis, side))],
+      [first + 2, nearTurn(free, AutoMovieGeometryVector3.dot(turnVectorOf(twist), axis))],
     ];
     return followers.size === 0
       ? reads
@@ -411,7 +411,7 @@ function readJoint(
         axis:
           trailing === IDENTITY
             ? axis
-            : { ...axis, direction: V.normalize(rotateVector(trailing, axis.direction)) },
+            : { ...axis, direction: AutoMovieGeometryVector3.normalize(rotateVector(trailing, axis.direction)) },
         number,
       });
     }
@@ -437,13 +437,13 @@ function readJoint(
     return turns.map(({ number }, index) => [number, angles[index]!]);
 
   // A slide goes along its direction as every turn before it (free or following) has turned it.
-  const start: IAutoMovieVector3 = V.add(
+  const start: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
     linkPlace(frames, parent),
     rotateVector(linkTurn(frames, parent), frame.position),
   );
   let remainingWay: IAutoMovieVector3 = rotateVector(
     inverse(from),
-    V.subtract(linkPlace(frames, link), start),
+    AutoMovieGeometryVector3.subtract(linkPlace(frames, link), start),
   );
   const angleByCoordinate: ReadonlyMap<number, number> = new Map(
     turns.map(({ number }, index) => [number, angles[index]!] as const),
@@ -466,7 +466,7 @@ function readJoint(
       const direction: IAutoMovieVector3 = rotateVector(before, axis.direction);
       if (followers.has(number)) {
         if (values !== null)
-          remainingWay = V.addScaled(remainingWay, direction, -values[number]!);
+          remainingWay = AutoMovieGeometryVector3.addScaled(remainingWay, direction, -values[number]!);
       } else if (freeSlideSet.has(number)) {
         ways.push(tupleOf(direction));
       }

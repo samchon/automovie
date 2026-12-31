@@ -1,14 +1,14 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeInfusionStand as Stand } from "../../models/props/equipment/AutoMovieArchetypeInfusionStand";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeInfusionStand } from "../../models/props/equipment/AutoMovieArchetypeInfusionStand";
 import { roundGrip } from "../aid-parts/roundGrip";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { difference as less } from "../authored-measures/difference";
-import { scaled as times } from "../authored-measures/scaled";
-import { sum as plus } from "../authored-measures/sum";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { INFUSION_STAND } from "../mobility-aid-geometry/INFUSION_STAND";
-import { INFUSION_STAND_BANDS as bands } from "../mobility-aid-geometry/INFUSION_STAND_BANDS";
+import { INFUSION_STAND_BANDS } from "../mobility-aid-geometry/INFUSION_STAND_BANDS";
 import { MOBILITY_AID_DRESSES } from "../mobility-aid-geometry/MOBILITY_AID_DRESSES";
 import { infusionStandFits } from "../mobility-aid-geometry/infusionStandFits";
 import { infusionStandMeasures } from "../mobility-aid-geometry/infusionStandMeasures";
@@ -31,21 +31,21 @@ function each(use: string, name: string): IAutoMoviePartAssembly.ICourseRef {
 }
 
 /** The first leg and hook face +Z. Each wheel rolls in its own swivelling fork. */
-export function declareInfusionStandPart(params: Stand.IPartParams): IAutoMoviePartAssembly {
+export function declareInfusionStandPart(params: AutoMovieArchetypeInfusionStand.IPartParams): IAutoMoviePartAssembly {
   const { size, kg } = ownSizes(
-    { diameter: bands.diameter.value, width: bands.width.value, mass: bands.mass.value },
+    { diameter: INFUSION_STAND_BANDS.diameter.value, width: INFUSION_STAND_BANDS.width.value, mass: INFUSION_STAND_BANDS.mass.value },
     params,
     [params.build],
   );
   const stand = { ...INFUSION_STAND, ...params.build };
   const { outer, wheel, hook, lowest, highest } = stand;
-  const height: Measure = params.height ?? times<string>(0.5, plus<string>(lowest, highest));
+  const height: Measure = params.height ?? scaled<string>(0.5, sum<string>(lowest, highest));
   const {
     hub, axle, swivel, arm, fork, yoke, wheelRadius, wheelHalf, legRadius,
     tube, bore, held, gripDrop, hookRadius, hookY, hookZ,
   } = infusionStandMeasures<string>(stand, size.width);
-  const tubeRadius: Measure = times(0.5, size.diameter);
-  const centre: Measure = plus(hub, times(0.5, outer));
+  const tubeRadius: Measure = scaled(0.5, size.diameter);
+  const centre: Measure = sum(hub, scaled(0.5, outer));
   const along = OBJECT_TURNS.Y_TO_POS_X_ROLL;
   const forked = { ...steel, on: "castorSwivel" };
   // The maker weighed this base separately. A resized base weighs by its stock.
@@ -58,17 +58,17 @@ export function declareInfusionStandPart(params: Stand.IPartParams): IAutoMovieP
     kg: baseKg === undefined && kg === undefined ? undefined : "allocated",
     pieces: dressPieces({
       leg: rodPiece(legRadius, axle, {
-        ...steel, at: [0, hub, times(0.5, axle)], turn: OBJECT_TURNS.Y_TO_POS_Z,
+        ...steel, at: [0, hub, scaled(0.5, axle)], turn: OBJECT_TURNS.Y_TO_POS_Z,
       }),
       castor: rodPiece(wheelRadius, wheel.width, {
         matter: "plastic", bore: fork, at: [0, wheelRadius, axle], turn: along, on: "castorRoll",
       }),
       castorYoke: rodPiece(fork, arm, {
-        ...forked, at: [times(0.5, arm), yoke, swivel], turn: along,
+        ...forked, at: [scaled(0.5, arm), yoke, swivel], turn: along,
       }),
       castorArm: rodBetween(fork, [arm, wheelRadius, axle], [arm, yoke, swivel], forked),
-      castorPin: rodPiece(fork, plus(arm, wheelHalf), {
-        ...forked, at: [times(0.5, less(arm, wheelHalf)), wheelRadius, axle], turn: along,
+      castorPin: rodPiece(fork, sum(arm, wheelHalf), {
+        ...forked, at: [scaled(0.5, difference(arm, wheelHalf)), wheelRadius, axle], turn: along,
       }),
     }, finishes),
     moves: {
@@ -84,19 +84,19 @@ export function declareInfusionStandPart(params: Stand.IPartParams): IAutoMovieP
     },
     bands: {
       castorRoad: {
-        on: "castorRoll", radius: wheelRadius, interval: [times(-1, wheelHalf), wheelHalf], matter: "plastic",
+        on: "castorRoll", radius: wheelRadius, interval: [scaled(-1, wheelHalf), wheelHalf], matter: "plastic",
       },
     },
   });
-  const base = A.assemble({
+  const base = AutoMovieArchetypePart.assemble({
     base: "hub",
     uses: {
-      hub: A.use(A.frame({ base: placedPort({}) })),
-      spoke: A.use(spoke, { course: { shape: { type: "circle" }, count: stand.legs } }),
+      hub: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ base: placedPort({}) })),
+      spoke: AutoMovieArchetypePart.use(spoke, { course: { shape: { type: "circle" }, count: stand.legs } }),
     },
     joins: {},
     ports: {
-      base: A.ref("hub", "base"),
+      base: AutoMovieArchetypePart.ref("hub", "base"),
       swivel: each("spoke", "swivel"),
       axle: each("spoke", "axle"),
     },
@@ -112,23 +112,23 @@ export function declareInfusionStandPart(params: Stand.IPartParams): IAutoMovieP
     kg: kg === undefined ? undefined : "allocated",
     pieces: dressPieces({
       hookArm: rodPiece(hookRadius, hook.reach, {
-        ...steel, at: [0, times(-1, hook.drop), times(0.5, hook.reach)], turn: OBJECT_TURNS.Y_TO_POS_Z,
+        ...steel, at: [0, scaled(-1, hook.drop), scaled(0.5, hook.reach)], turn: OBJECT_TURNS.Y_TO_POS_Z,
       }),
       hookTip: rodPiece(hookRadius, hook.drop, {
-        ...steel, at: [0, times(-0.5, hook.drop), hook.reach],
+        ...steel, at: [0, scaled(-0.5, hook.drop), hook.reach],
       }),
     }, finishes),
     ports: { bagHook },
     sites: { bagHook: { ...steel, ...bagHook, surface: { type: "point" } } },
   });
-  const crown = A.assemble({
+  const crown = AutoMovieArchetypePart.assemble({
     base: "top",
     uses: {
-      top: A.use(A.frame({ base: placedPort({}) })),
-      hanger: A.use(wire, { course: { shape: { type: "circle" }, count: stand.hooks, least: 0 } }),
+      top: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ base: placedPort({}) })),
+      hanger: AutoMovieArchetypePart.use(wire, { course: { shape: { type: "circle" }, count: stand.hooks, least: 0 } }),
     },
     joins: {},
-    ports: { base: A.ref("top", "base"), bagHook: each("hanger", "bagHook") },
+    ports: { base: AutoMovieArchetypePart.ref("top", "base"), bagHook: each("hanger", "bagHook") },
     sites: { bagHook: each("hanger", "bagHook") },
   });
   const hookMount: IObjectPart.IPort = { at: [0, height, 0], on: "extension" };
@@ -137,18 +137,18 @@ export function declareInfusionStandPart(params: Stand.IPartParams): IAutoMovieP
     pieces: dressPieces({
       outerTube: rodPiece(tubeRadius, outer, { ...steel, bore, at: [0, centre, 0] }),
       innerTube: rodPiece(bore, tube, {
-        ...steel, at: [0, less(height, times(0.5, tube)), 0], on: "extension",
+        ...steel, at: [0, difference(height, scaled(0.5, tube)), 0], on: "extension",
       }),
     }, finishes),
     moves: {
       extension: {
-        type: "slide", range: [less(lowest, height), less(highest, height)], at: [0, height, 0],
+        type: "slide", range: [difference(lowest, height), difference(highest, height)], at: [0, height, 0],
       },
     },
     ports: { hook: hookMount },
     sites: {
       grip: roundGrip([0, centre, 0], "y-z", outer, tubeRadius, steel),
-      tubeGrip: roundGrip([0, less(height, gripDrop), 0], "y-z", held, bore, { ...steel, on: "extension" }),
+      tubeGrip: roundGrip([0, difference(height, gripDrop), 0], "y-z", held, bore, { ...steel, on: "extension" }),
       hook: { ...steel, ...hookMount, surface: { type: "point" } },
       tip: { turn: OBJECT_TURNS.Y_TO_NEG_Y, surface: { type: "point" } },
     },
@@ -159,11 +159,11 @@ export function declareInfusionStandPart(params: Stand.IPartParams): IAutoMovieP
   });
   const units = { height: "m", diameter: "m", width: "m" } as const;
   const root = post.uses[post.base]!;
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     ...post,
     uses: {
       ...post.uses,
-      [post.base]: A.use(root.part, {
+      [post.base]: AutoMovieArchetypePart.use(root.part, {
         ...root,
         draw: {
           family: "infusionStand",

@@ -7,13 +7,17 @@ import type { IGapTurn } from "./IGapTurn";
 import { measureGapShift } from "./measureGapShift";
 import { placeGapTurn } from "./placeGapTurn";
 
+/** The least normal binary64 value and its exact reciprocal. */
+const MIN_NORMAL: number = Number.MIN_VALUE / Number.EPSILON;
+const NORMAL_SCALE: number = 1 / MIN_NORMAL;
+
 /**
  * Read the motion of a box between two frames, or `null` where one of them is flat or only one
  * of them mirrors.
  *
  * The turn is the one that takes the axes of the first frame into those of the second. Each axis
- * keeps its greater length, and by how much that and a skewed frame miss the two ends is told in
- * `off`.
+ * keeps its greater length. `off` tells by how much that and a skewed frame miss the two ends,
+ * together with the rounding of the frames between them.
  *
  * @reference K. Shoemake, "Animating rotation with quaternion curves", SIGGRAPH 1985: a turn by
  *   the angle and the axis between two attitudes
@@ -35,7 +39,7 @@ export function readGapTurn(
     // An overflowing axis length cannot be normalized.
     if (before === 0 || after === 0 || before === Infinity || after === Infinity) return null;
     size[axis / 3] = Math.max(before, after);
-    if (size[axis / 3]! < 2 ** -1022) {
+    if (size[axis / 3]! < MIN_NORMAL) {
       // Rounding a rotating coefficient back to the subnormal grid
       // can hide its error even at both endpoints. Charge it in world
       // metres before the possibly large local coordinates amplify it.
@@ -103,6 +107,7 @@ export function readGapTurn(
   const way: Float64Array = end.map((value: number, axis: number): number => value - start[axis]!);
   // Opposing large endpoint coordinates can overflow their difference.
   if (way.includes(Infinity) || way.includes(-Infinity)) return null;
+  const placement: number = boundPlacement(extent, size, start, way);
   const radius: number = boundRadius(axes, half);
   if (radius === Infinity) return null;
   const motion: Omit<IGapTurn, "off"> = {
@@ -118,11 +123,34 @@ export function readGapTurn(
   };
   return {
     ...motion,
-    off: upperSum(underflow, Math.max(
+    off: upperSum(upperSum(underflow, placement), Math.max(
       measureGapShift(extent, from, placeGapTurn(motion, 0, frame)),
       measureGapShift(extent, to, placeGapTurn(motion, 1, frame)),
     )),
   };
+}
+
+/**
+ * Metres by which rounding may misplace a point under a frame between the two ends, which no
+ * comparison at the ends shows.
+ *
+ * Written in epsilons, the angle and its sine and cosine are off by 3 and the pole by 4. The
+ * formula of Rodrigues makes that at most 40 in an entry of a unit axis. The motion read backwards
+ * turns axes that were turned already, so this counts twice. The products and sums that place a
+ * point add fewer than 24, and three coordinates enlarge the 104 by the root of 3.
+ */
+function boundPlacement(
+  extent: Float64Array,
+  size: Float64Array,
+  start: Float64Array,
+  way: Float64Array,
+): number {
+  let scale: number = 0;
+  for (let axis = 0; axis < 3; ++axis)
+    scale = Math.max(scale, Math.abs(start[axis]!) + Math.abs(way[axis]!));
+  for (let axis = 0; axis < 3; ++axis)
+    scale += size[axis]! * Math.max(Math.abs(extent[axis]!), Math.abs(extent[axis + 3]!));
+  return 256 * Number.EPSILON * scale + 16 * Number.MIN_VALUE;
 }
 
 /** Opposite corners have equal radii. Skewed frames need all four diagonals. */
@@ -152,10 +180,10 @@ function lengthOf(x: number, y: number, z: number): number {
 
 /** A rounded subnormal norm can lose most of the direction's significant bits. */
 function normalize(source: ArrayLike<number>, at: number, norm: number, out: Float64Array): void {
-  if (norm < 2 ** -1022) {
-    const x = source[at]! * 2 ** 1022;
-    const y = source[at + 1]! * 2 ** 1022;
-    const z = source[at + 2]! * 2 ** 1022;
+  if (norm < MIN_NORMAL) {
+    const x = source[at]! * NORMAL_SCALE;
+    const y = source[at + 1]! * NORMAL_SCALE;
+    const z = source[at + 2]! * NORMAL_SCALE;
     const scaled = lengthOf(x, y, z);
     out[at] = x / scaled;
     out[at + 1] = y / scaled;

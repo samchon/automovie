@@ -186,7 +186,7 @@ function freePlacementsKey(
 
 function curveKey(curve: IAutoMovieStagedCurve): string | null {
   if (curve.repeats) return null;
-  return `${curve.kind}:${curve.width}:${curve.times.join(",")}:${curve.coefficients.join(",")}`;
+  return `${curve.kind}:${curve.width}:${curve.times.join(",")}:${curve.coefficients.join(",")}:${curve.terminal?.join(",") ?? ""}`;
 }
 
 /** Whether both motions write a coordinate by the same numbers, which most of them do. */

@@ -38,12 +38,12 @@ export function canonicalize(value: unknown): string {
         const len: number = current.length;
         const items: string[] = new Array<string>(len);
         for (let index: number = 0; index < len; ++index) {
-          if (!Object.prototype.hasOwnProperty.call(current, index)) {
+          const descriptor: PropertyDescriptor | undefined =
+            Object.getOwnPropertyDescriptor(current, index);
+          if (descriptor === undefined) {
             items[index] = "null";
             continue;
           }
-          const descriptor: PropertyDescriptor =
-            Object.getOwnPropertyDescriptor(current, index)!;
           if ("value" in descriptor === false)
             throw new AutoMovieGeometryCanonicalJsonError(
               "accessor-property",

@@ -6,14 +6,14 @@ import type {
 
 import type { IPasses } from "../leg-solving/IPasses";
 import type { IMassState } from "./IMassState";
-import { joinMasses } from "./joinMasses";
+import { joinActions } from "./joinActions";
 import { massCentre } from "./massCentre";
-import { sweepMasses } from "./sweepMasses";
+import { sweepMassValues } from "./sweepMassValues";
 
 /**
  * Tell where the common mass of some bodies is and how it moves.
  *
- * A pose without rates stands still. It refuses a body whose rig does not state all masses.
+ * Missing rates count as zero. The bound weigher supplies any missing link masses.
  *
  * @param bodies Numbers of bodies that the pose has.
  */
@@ -54,12 +54,10 @@ export function massAt(
       return found.get(body)!;
     },
   );
-  const swept: ReturnType<typeof sweepMasses> = sweepMasses(
-    passes,
-    staging,
-    own,
-  );
-  return swept.success
-    ? { success: true, value: demand === "centre" ? massCentre(swept.value) : joinMasses(swept.value, own) }
-    : swept;
+  if (demand === "centre") {
+    const centres = sweepMassValues(passes, staging, own, "centre", (one) => one.centre!);
+    return centres.success ? { success: true, value: massCentre(centres.value) } : centres;
+  }
+  const actions = sweepMassValues(passes, staging, own, "action", (one) => one.action!);
+  return actions.success ? { success: true, value: joinActions(actions.value) } : actions;
 }

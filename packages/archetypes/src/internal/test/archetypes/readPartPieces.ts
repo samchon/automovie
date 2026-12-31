@@ -2,7 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMoviePart } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
 import { archetypeExtent } from "./archetypeExtent";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
 
@@ -28,7 +28,7 @@ export function readPartPieces(
   const compiler = new AutoMovieCompiler();
   try {
     const model = requireArchetypeFixture(
-      compiler.model.compile(A.model("thing", A.use(part, { detail }))),
+      compiler.model.compile(AutoMovieArchetypePart.model("thing", AutoMovieArchetypePart.use(part, { detail }))),
     );
     const reader = requireArchetypeFixture(
       compiler.model.prepare(model, { tables: ["extent", "mesh"], sites: [] }),

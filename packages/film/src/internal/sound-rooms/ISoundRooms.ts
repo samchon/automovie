@@ -2,6 +2,7 @@ import type {
   IAutoMovieProductionAcousticResponse,
   IAutoMovieProductionSoundEvent,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { IRoomEchoes } from "../early-reflections/IRoomEchoes";
@@ -48,7 +49,7 @@ export interface ISoundRooms {
   ): void;
 
   /** Add the reverberation of every room to a mix of the same length. */
-  mix(pcm: Float32Array<ArrayBufferLike>): void;
+  mix(pcm: Float32Array<ArrayBufferLike>, work?: IAutoMovieWorkObserver): void;
 }
 
 /** Members of the rooms of a mix. */

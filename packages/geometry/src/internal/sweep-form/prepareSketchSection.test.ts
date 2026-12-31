@@ -40,7 +40,7 @@ describe("prepareSketchSection", () => {
   test("shares conic evaluation between point and derivative and skips derivative for point-only parameterization", () => {
     const { section, reads } = conicRing(64);
     const prepared = prepareSketchSection(section);
-    // Setup reads weight once for positivity validation + 5 Gauss-Legendre nodes per segment.
+    // Setup reads each weight for its check and hands the value to the quadrature.
     const afterSetup: number = reads();
     assert.ok(
       Math.abs(prepared.length - 2 * Math.PI) < 1e-6,
@@ -60,10 +60,11 @@ describe("prepareSketchSection", () => {
       assert.ok(Math.abs((after.y - before.y) / (2 * h) - s.dy) < 1e-5);
     }
     const afterSamples: number = reads();
-    // Pre-fix read weight 3x per quadrature node (1024 setup) + 4x per sample (192 sample reads for 48 calls).
+    // Two reads per conic leave room for another setup. A read at each quadrature node would
+    // take at least eight per conic, and four reads per sample 192 for these 48.
     assert.ok(
-      afterSetup <= 450,
-      `expected <= 450 weight reads during setup (1 validation + 5 nodes per conic), got ${afterSetup}`,
+      afterSetup <= 2 * 64,
+      `expected <= 128 weight reads during setup of 64 conics, got ${afterSetup}`,
     );
     assert.ok(
       afterSamples - afterSetup <= 60,

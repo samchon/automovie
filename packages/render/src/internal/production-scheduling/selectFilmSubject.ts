@@ -15,6 +15,7 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
 import type { IAutoMovieRenderDrawSubject } from "../../draw/IAutoMovieRenderDrawSubject";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { IStatelessCompilerFilm } from "../compiler-services/IStatelessCompilerFilm";
 import { statelessFilm } from "../compiler-services/statelessFilm";
 import { setDrawFault } from "../draw-faults/setDrawFault";
@@ -36,6 +37,7 @@ import type { IPlanarMirrorSurface } from "../surface-views/IPlanarMirrorSurface
 import { hasPlanarMirrorCandidate } from "../surface-views/hasPlanarMirrorCandidate";
 import { preparePlanarMirrorSteps } from "../surface-views/preparePlanarMirrorSteps";
 import type { IFilmBodies } from "./IFilmBodies";
+import type { IFilmTextures } from "./IFilmTextures";
 import { clampProductionSeconds } from "./clampProductionSeconds";
 import { describeFilmEvent } from "./describeFilmEvent";
 import { listStagedPlays } from "./listStagedPlays";
@@ -43,7 +45,9 @@ import { lowerFilmEventSound } from "./lowerFilmEventSound";
 import { playedCue } from "./playedCue";
 import { prepareFilmBodies } from "./prepareFilmBodies";
 import { prepareFilmEnvironmentDrawGroups } from "./prepareFilmEnvironmentDrawGroups";
+import { prepareFilmPopulations } from "./prepareFilmPopulations";
 import { prepareFilmSurfaceGraphics } from "./prepareFilmSurfaceGraphics";
+import { prepareFilmTextures } from "./prepareFilmTextures";
 import { prepareNestedPlay } from "./prepareNestedPlay";
 import { productionTimeline } from "./productionTimeline";
 import { readFilmRaster } from "./readFilmRaster";
@@ -54,8 +58,9 @@ import { refuseFilmMount } from "./refuseFilmMount";
  * subject. Each mount owns a fresh scene. Placement and film readers share
  * the film's closed time interval, and shot placement keeps the original
  * shot-local second. The drawn sources of the film are updated after every
- * placement, the bodies of a staged play are written onto their models, and
- * declared event sound is lowered onto the film's frames.
+ * placement, the bodies of a staged play are written onto their models, the
+ * crowds of its scene are drawn beside them, and declared event sound is lowered
+ * onto the film's frames.
  */
 export function selectFilmSubject(
   name: string,
@@ -78,14 +83,16 @@ export function selectFilmSubject(
         restoreRenderModeState(releases.reverse());
       });
       try {
-        return mount();
+        return await mount();
       } catch (error) {
         refuseFilmMount({ dispose }, error, "Film preparation and disposal both failed");
       }
 
-      function mount(): IAutoMovieRenderDrawScene {
+      async function mount(): Promise<IAutoMovieRenderDrawScene> {
         const playback: IAutoMovieRenderFilmProduction["playback"] = production.playback;
         const reader: IAutoMovieProductionReader | undefined = playback?.production;
+        const textures: IFilmTextures | undefined = reader && await prepareFilmTextures(reader);
+        if (textures) releases.push(textures.dispose);
         const eventSound = production.eventSound;
         // The film is drawn without what these lack, and its scene says so.
         if (eventSound !== undefined && reader === undefined)
@@ -105,6 +112,7 @@ export function selectFilmSubject(
         let environmentDrawGroups:
           | ReturnType<typeof prepareFilmEnvironmentDrawGroups>
           | undefined;
+        let populations: ReturnType<typeof prepareFilmPopulations> | undefined;
         let sharedReadLayer:
           | ((
               entryId: string,
@@ -199,6 +207,19 @@ export function selectFilmSubject(
             stagedBodyObjects,
           );
           if (environmentDrawGroups) releases.push(() => environmentDrawGroups!.dispose());
+          if (sharedReadLayer !== undefined) {
+            const crowds: ReturnType<typeof prepareFilmPopulations> =
+              prepareFilmPopulations({
+                scene: production.scene,
+                camera: production.camera,
+                height: readFilmRaster(film).height,
+                playAt,
+                readLayer: sharedReadLayer,
+                production: reader,
+              });
+            populations = crowds;
+            releases.push(() => crowds.dispose());
+          }
           const cues: ReturnType<IAutoMovieCompilerFilm["events"]> = readEvents(statelessFilm(), reader);
           if (cues.value) {
             events = [...(events ?? []), ...cues.value.map(describeFilmEvent)];
@@ -208,7 +229,14 @@ export function selectFilmSubject(
               if (cue !== null) playedCues.push(cue);
             }
           }
-          playbackDiagnostics = projectInspectionResult("playback-cue-admission", cues);
+          const cueDiagnostics: ReturnType<typeof projectInspectionResult> =
+            projectInspectionResult("playback-cue-admission", cues);
+          playbackDiagnostics = textures
+            ? {
+                findings: [...cueDiagnostics.findings, ...textures.diagnostics.findings],
+                coverage: [...cueDiagnostics.coverage, ...textures.diagnostics.coverage],
+              }
+            : cueDiagnostics;
         }
 
         let projectFrame: ((second: number) => number) | undefined;
@@ -276,6 +304,7 @@ export function selectFilmSubject(
           clearLayer?.();
           production.seek(seconds);
           environmentDrawGroups?.place(seconds);
+          populations?.place(seconds);
           planarMirrors?.sync?.();
           bodies?.place(seconds);
         }
@@ -299,6 +328,11 @@ export function selectFilmSubject(
                 clearLayer?.();
                 seekShot(shot, time, seconds);
                 environmentDrawGroups?.place(seconds, {
+                  shot,
+                  time,
+                  ...(entryId === undefined ? {} : { entryId }),
+                });
+                populations?.place(seconds, {
                   shot,
                   time,
                   ...(entryId === undefined ? {} : { entryId }),
@@ -328,6 +362,7 @@ export function selectFilmSubject(
                     ? { shot, time, entryId: target.entryId }
                     : undefined;
                   environmentDrawGroups?.place(target.filmSeconds, nestedPlaced);
+                  populations?.place(target.filmSeconds, nestedPlaced);
                   planarMirrors?.sync?.();
                   bodies?.place(target.filmSeconds, nestedPlaced);
                 } else {
@@ -341,6 +376,7 @@ export function selectFilmSubject(
             ? undefined
             : prepareFilmSurfaceGraphics({
                 reader,
+                ...(textures && { loadImage: textures.loadImage }),
                 scene: production.scene,
                 camera: production.camera,
                 playAt,
@@ -357,7 +393,7 @@ export function selectFilmSubject(
         // before the next seek examines its roots, even after a failed seek.
         let pendingSeek: Promise<void> | undefined;
         let placement = 0;
-        function seek(
+        async function seek(
           at: number,
           apply: () => void,
           ready: () => Promise<void> | undefined,
@@ -367,7 +403,14 @@ export function selectFilmSubject(
             if (disposed) throw new Error("The film mount is closed.");
             if (generation !== placement) throw new Error("The film placement changed during a seek.");
           }
-          async function run(): Promise<void> {
+          async function run(previous: Promise<void> | undefined): Promise<void> {
+            if (previous !== undefined) {
+              try {
+                await previous;
+              } catch {
+                // The previous caller receives its own failure. This seek can still proceed.
+              }
+            }
             current();
             await production.ready?.(at);
             current();
@@ -375,13 +418,13 @@ export function selectFilmSubject(
             await ready();
             current();
           }
-          const task = pendingSeek ? pendingSeek.then(run, run) : run();
+          const task: Promise<void> = run(pendingSeek);
           pendingSeek = task;
-          function release(): void {
+          try {
+            await task;
+          } finally {
             if (pendingSeek === task) pendingSeek = undefined;
           }
-          void task.then(release, release);
-          return task;
         }
         const wrappedProductionSteps:
           | readonly IAutoMovieRenderDrawScene.IPlacedStep[]
@@ -414,6 +457,14 @@ export function selectFilmSubject(
           automaticSteps.length === 0
             ? wrappedProductionSteps
             : [...automaticSteps, ...(wrappedProductionSteps ?? [])];
+        /** What the place and its crowds could not show at the last placement. */
+        function placedDiagnostics(): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> {
+          const told = [environmentDrawGroups?.diagnostics(), populations?.diagnostics()];
+          return {
+            findings: told.flatMap((rows) => rows?.findings ?? []),
+            coverage: told.flatMap((rows) => rows?.coverage ?? []),
+          };
+        }
         const collisions: IFilmProductionCollisionCache =
           createFilmProductionCollisionCache();
         const inspectPlaced = (
@@ -430,9 +481,19 @@ export function selectFilmSubject(
             ...(attentionDiagnostics === undefined ? {} : { attentionDiagnostics }),
             ...(playbackDiagnostics === undefined ? {} : { playbackDiagnostics }),
             ...(stagingDiagnostics === undefined ? {} : { stagingDiagnostics }),
-            ...(environmentDrawGroups === undefined ? {} : { environmentDiagnostics: environmentDrawGroups.diagnostics }),
+            ...(environmentDrawGroups === undefined ? {} : { environmentDiagnostics: placedDiagnostics }),
             ...(filmSurfaceGraphics === undefined ? {} : { surfaceGraphicsDiagnostics: filmSurfaceGraphics.diagnostics }),
             ...(bodies === undefined ? {} : { bodyDiagnostics: bodies.diagnostics, bodyAllowances: bodies.allowances }),
+            ...(bodies === undefined && environmentDrawGroups === undefined
+              ? {}
+              : {
+                  straying: (way: AutoMovieRenderInspection.IPlacedSceneCollisionWay): number =>
+                    Math.min(
+                      bodies?.straying(way) ?? Infinity,
+                      environmentDrawGroups?.straying(way) ?? Infinity,
+                      populations?.straying(way) ?? Infinity,
+                    ),
+                }),
             sample,
           });
         };

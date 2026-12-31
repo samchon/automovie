@@ -6,7 +6,7 @@ Choose forms for the nearest required view. [Source, generate or build](../../3d
 
 ## Moving parts
 
-Keep each performer's accepted rig and proportions. Use the model's detail option (such as Human detail) or [bind](../../3d-modeling/rigging.md#binding) a new skin to commissioned controls. After changing skin or build, recheck grips, gaze and support contacts on the deformed skin across film poses.
+Keep each performer's accepted rig and proportions. Use the model's detail option or [bind](../../3d-modeling/rigging.md#binding) a new skin to commissioned controls. After changing skin or build, recheck grips, gaze and support contacts on the deformed skin across film poses.
 
 Give adopted models contact surfaces and moving nodes under [import](../../3d-modeling/conditioning.md#import), and exercise every moving part to check pivots and contacts.
 

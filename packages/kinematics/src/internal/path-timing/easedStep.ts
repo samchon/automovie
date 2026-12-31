@@ -1,4 +1,5 @@
 import type { IEasedStep } from "./IEasedStep";
+import { HALF_EASED_STEP } from "./HALF_EASED_STEP";
 import { easedThirds } from "./easedThirds";
 
 /**
@@ -69,8 +70,3 @@ const STEP_TOLERANCE: number = 1e-14;
 
 /** Iteration cap for the safeguarded convex Newton solve. */
 const MAX_ITERATIONS: number = 16;
-
-/** Pure mathematical constant for the centred eased step (`peak = 0.5`). */
-export const HALF_EASED_STEP: IEasedStep = Object.freeze(
-  easedThirds(0.5, (7 - Math.sqrt(17)) / 16),
-);

@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartPort } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeShell as Shell } from "../../../templates/AutoMovieArchetypeShell";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeShell } from "../../../templates/AutoMovieArchetypeShell";
 
 /** A pear-shaped lute soundbox. The soundboard sits on the rim of the hollow back. */
 export function luteBody(depth: number, opening: number): IAutoMoviePartAssembly {
@@ -21,14 +21,14 @@ export function luteBody(depth: number, opening: number): IAutoMoviePartAssembly
     { x: -0.14, y: 0 }, { x: -0.14, y: -0.105 },
   ];
   const wood = { material: "wood", weight: { type: "density", kgPerM3: 500 } } as const;
-  const ribs = A.leaf({
+  const ribs = AutoMovieArchetypePart.leaf({
     element: { ...wood, shape: { type: "extrusion", depth, outer: outline, holes: [chamber] } },
     ports: {
       front: port({ operator: "*", left: 0.5, right: depth }),
       rear: port({ operator: "*", left: -0.5, right: depth }),
     },
   });
-  const cover = (front: boolean) => A.leaf({
+  const cover = (front: boolean) => AutoMovieArchetypePart.leaf({
     element: {
       ...wood,
       shape: {
@@ -38,12 +38,12 @@ export function luteBody(depth: number, opening: number): IAutoMoviePartAssembly
     },
     ports: { inside: port(front ? -0.002 : 0.002) },
   });
-  return Shell.part({
+  return AutoMovieArchetypeShell.part({
     base: "ribs", body: ribs,
     panels: {
-      back: { part: cover(false), demand: { mount: "inside" }, at: A.ref("ribs", "rear") },
-      soundboard: { part: cover(true), demand: { mount: "inside" }, at: A.ref("ribs", "front") },
+      back: { part: cover(false), demand: { mount: "inside" }, at: AutoMovieArchetypePart.ref("ribs", "rear") },
+      soundboard: { part: cover(true), demand: { mount: "inside" }, at: AutoMovieArchetypePart.ref("ribs", "front") },
     },
-    publish: { ports: { belly: A.ref("soundboard", "inside"), back: A.ref("back", "inside") } },
+    publish: { ports: { belly: AutoMovieArchetypePart.ref("soundboard", "inside"), back: AutoMovieArchetypePart.ref("back", "inside") } },
   });
 }

@@ -7,7 +7,7 @@ import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetai
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeLectern } from "./AutoMovieArchetypeLectern";
 
 for (const detail of ["low", "high"] as const)
@@ -75,14 +75,14 @@ test("a nested lectern keeps its parent connection on the board even when a rais
       slope: 15,
       slab: 0.02,
     });
-    const carrier = A.assemble({
+    const carrier = AutoMovieArchetypePart.assemble({
       base: "desk",
-      uses: { desk: A.use(lectern, { detail }) },
+      uses: { desk: AutoMovieArchetypePart.use(lectern, { detail }) },
       joins: {},
-      ports: { base: A.ref("desk", "base"), face: A.ref("desk", "face") },
-      sites: { face: A.ref("desk", "face") },
+      ports: { base: AutoMovieArchetypePart.ref("desk", "base"), face: AutoMovieArchetypePart.ref("desk", "face") },
+      sites: { face: AutoMovieArchetypePart.ref("desk", "face") },
     });
-    const pin = A.leaf({
+    const pin = AutoMovieArchetypePart.leaf({
       element: {
         shape: { type: "sphere", radius: 0.002 },
         material: "steel",
@@ -90,16 +90,16 @@ test("a nested lectern keeps its parent connection on the board even when a rais
       },
       ports: { base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "base" } },
     });
-    const mount = A.assemble({
+    const mount = AutoMovieArchetypePart.assemble({
       base: "child",
       uses: {
-        child: wrapped ? A.use(carrier) : A.use(lectern, { detail }),
-        pin: A.use(pin),
+        child: wrapped ? AutoMovieArchetypePart.use(carrier) : AutoMovieArchetypePart.use(lectern, { detail }),
+        pin: AutoMovieArchetypePart.use(pin),
       },
       joins: {
-        mountPin: A.fixed(A.ref("child", "face"), A.ref("pin", "base")),
+        mountPin: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("child", "face"), AutoMovieArchetypePart.ref("pin", "base")),
       },
-      ports: { base: A.ref("child", "base"), pin: A.ref("pin", "base") },
+      ports: { base: AutoMovieArchetypePart.ref("child", "base"), pin: AutoMovieArchetypePart.ref("pin", "base") },
     });
     const fixture = openPartFixture({ mount, lectern: { part: lectern, detail } });
     try {

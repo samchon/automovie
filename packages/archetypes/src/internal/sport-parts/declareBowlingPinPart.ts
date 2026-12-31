@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeBowlingPin } from "../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { BOWLING_PIN_COLORS } from "../ball-equipment/BOWLING_PIN_COLORS";
 import { BOWLING_PIN_FIGURES } from "../ball-equipment/BOWLING_PIN_FIGURES";
@@ -30,10 +30,10 @@ export function declareBowlingPinPart(
   const colors = { ...BOWLING_PIN_COLORS, ...input.colors };
   const footStations = stations.slice(0, BOWLING_PIN_PIECES[0].to);
   const baseRadius: Measure = footStations[0]!.outer;
-  const footDrawing: IStandingBodies.ISolid["drawing"] = Sketch.revolve<string>([
+  const footDrawing: IStandingBodies.ISolid["drawing"] = AutoMovieArchetypeSketch.revolve<string>([
     { x: 0, y: 0 },
-    { x: M.times(0.88, baseRadius), y: 0 },
-    { x: baseRadius, y: M.times(0.06, baseRadius) },
+    { x: MEASURE.times(0.88, baseRadius), y: 0 },
+    { x: baseRadius, y: MEASURE.times(0.06, baseRadius) },
     ...footStations.slice(1).map(({ y, outer }) => ({ x: outer, y })),
     { x: 0, y: footStations[footStations.length - 1]!.y },
   ]);
@@ -71,15 +71,15 @@ export function declareBowlingPinPart(
         sites: {
           rest: {
             turn: PART_FRAMES.Y_TO_NEG_Y,
-            surface: { type: "round", radius: M.times(0.5, size.baseDiameter) },
+            surface: { type: "round", radius: MEASURE.times(0.5, size.baseDiameter) },
           },
           grip: {
             at: [0, size.bellyHeight, 0],
             turn: SITE_FRAMES.OUT_NEG_Z_ALONG_POS_Y,
             surface: {
               type: "span",
-              length: M.less(stations[5]!.y, stations[3]!.y),
-              radius: M.times(0.5, size.bellyDiameter),
+              length: MEASURE.less(stations[5]!.y, stations[3]!.y),
+              radius: MEASURE.times(0.5, size.bellyDiameter),
             },
             holds: { turnX: { type: "open" } },
           },

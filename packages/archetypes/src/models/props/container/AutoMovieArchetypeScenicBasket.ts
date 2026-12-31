@@ -11,7 +11,7 @@ import { createScenicBasketArchetype } from "../../../internal/container-geometr
 import { declareScenicBasketPart } from "../../../internal/container-parts/declareScenicBasketPart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a lidded coil basket or an open, flared fish basket. */
 export namespace AutoMovieArchetypeScenicBasket {
@@ -140,7 +140,7 @@ export namespace AutoMovieArchetypeScenicBasket {
   export const COLORS: Readonly<IColors> = SCENIC_BASKET_COLORS;
 
   /** The basket by its kind. */
-  export type IParams = Detail.IOptions & (ICoilBasket | IFishBasket);
+  export type IParams = AutoMovieArchetypeDetail.IOptions & (ICoilBasket | IFishBasket);
 
   /** Sizes and mass of a coil basket, all of them needed, and its build. */
   export interface ICoilBasket extends IScenicContainerInputs {

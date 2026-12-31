@@ -6,12 +6,12 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeCricketWicket as CricketWicket } from "./AutoMovieArchetypeCricketWicket";
+import { AutoMovieArchetypeCricketWicket } from "./AutoMovieArchetypeCricketWicket";
 
 test("The turned bails rest between three grooved stumps and can be omitted", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = CricketWicket.part({
+    const part = AutoMovieArchetypeCricketWicket.part({
       height: 0.72, width: 0.23, diameter: 0.04, groove: 0.012, grooveWidth: 0.014,
       crown: 0.03, buried: 0.1, barrelLength: 0.054, barrelDiameter: 0.016,
       longSpigot: 0.03, shortSpigot: 0.02, spigotDiameter: 0.01, bails: true,
@@ -55,7 +55,7 @@ test("The turned bails rest between three grooved stumps and can be omitted", ()
           Math.abs(a - x) < 1e-6 && Math.abs(b - y) < 1e-6 && Math.abs(c - z) < 1e-6,
         ), "expected vertex " + [x, y, z].join(", "));
     }, "low");
-    const bare = readPartProducts(compiler, CricketWicket.part({ bails: false }));
+    const bare = readPartProducts(compiler, AutoMovieArchetypeCricketWicket.part({ bails: false }));
     assert.deepEqual(bare.errors, []);
     assert.deepEqual(bare.sites!.map(({ id }) => id).sort(), ["leftStump", "middleStump", "rightStump"]);
     assert.ok(Object.keys(bare.solids!).every((id) => !id.includes("Bail")));

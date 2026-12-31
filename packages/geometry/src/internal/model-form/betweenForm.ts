@@ -28,7 +28,8 @@ export function betweenForm(
         ? Math.sqrt(dx * dx + dy * dy + dz * dz)
         : hypotBinary64(dx, dy, dz);
   if (height <= 0) throw new RangeError("A bar needs distinct endpoints");
-  if (!(height < Infinity)) throw new RangeError("Unrepresentable bar length");
+  // The difference or the length of two far endpoints can overflow.
+  if (height === Infinity) throw new RangeError("Unrepresentable bar length");
   const direction: IAutoMovieVector3 = { x: dx, y: dy, z: dz };
   const center: IAutoMovieVector3 = {
     x: midpoint(a.x, b.x),

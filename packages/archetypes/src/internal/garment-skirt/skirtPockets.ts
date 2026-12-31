@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import { slantedBag } from "../garment-pattern/slantedBag";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
 
 /**
  * The mouth of one quarter's pocket and the corners of its bag read the points of
@@ -111,7 +111,12 @@ export function skirtPockets(
           : { maximum: read("x", "pocketTop", 0) }),
       },
       ...beside("pocketBag", across("pocket.bag"), 1),
-      ...slantedBag(`${side}.`, depth, sign),
+      ...AutoMovieArchetypeGarment.slantedBag({
+        prefix: `${side}.`,
+        depth,
+        sign,
+        clear: { at: 0, plus: { "pocket.clear": 1 } },
+      }),
       ...sewn,
     ];
   }

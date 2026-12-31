@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { scaled } from "../authored-measures/scaled";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IBoneTree } from "../part-templates/IBoneTree";
@@ -35,8 +35,8 @@ export function declareQuadrupedLimbBones(
   const names = AutoMovieArchetypeQuadrupedBody.BONES[limb];
   const { height, bars, rim } = figure[end];
   const { barrel, scapula } = figure;
-  const track: Measure = M.times(across, figure.track);
-  const shoulders: Measure = M.times(0.5, barrel.trunk);
+  const track: Measure = MEASURE.times(across, figure.track);
+  const shoulders: Measure = MEASURE.times(0.5, barrel.trunk);
   const coat = material !== undefined ? { material } : {};
   const axes = (
     bone: Exclude<AutoMovieArchetypeQuadrupedBody.Bone, "trunk">,
@@ -72,13 +72,13 @@ export function declareQuadrupedLimbBones(
   const hung: Pick<IBoneTree.IBone, "parent" | "at" | "turn"> = blade === null
     ? {
         parent: "hindquarters",
-        at: [track, 0, M.less(height, barrel.axis)],
-        turn: { turns: [{ axis: "x", degrees: M.less(bars[0].lean, QUADRUPED_RUMP_LEAN) }] },
+        at: [track, 0, MEASURE.less(height, barrel.axis)],
+        turn: { turns: [{ axis: "x", degrees: MEASURE.less(bars[0].lean, QUADRUPED_RUMP_LEAN) }] },
       }
     : {
         parent: blade,
         at: [track, scapula.length, 0],
-        turn: { turns: [{ axis: "x", degrees: M.less(bars[0].lean, scapula.lean) }] },
+        turn: { turns: [{ axis: "x", degrees: MEASURE.less(bars[0].lean, scapula.lean) }] },
       };
 
   const [upper, lower, , digit] = bars;
@@ -87,7 +87,7 @@ export function declareQuadrupedLimbBones(
     radius: Measure,
     to: "front" | "back",
   ): IStandingBodies.ISite => ({
-    at: [0, 0, M.times(to === "front" ? -1 : 1, radius)],
+    at: [0, 0, MEASURE.times(to === "front" ? -1 : 1, radius)],
     turn: to === "front" ? PART_FRAMES.Y_TO_NEG_Z : PART_FRAMES.Y_TO_POS_Z,
     holds: {},
     surface: { type: "point" },
@@ -100,10 +100,10 @@ export function declareQuadrupedLimbBones(
       : { [`${side}Carpus`]: rest(lower.radius, "front") },
     {
       [limb]: {
-        at: [0, digit.length, M.times(rim, digit.radius)],
+        at: [0, digit.length, MEASURE.times(rim, digit.radius)],
         turn: {
           turns: [
-            { axis: "x", degrees: M.times(-1, digit.lean) },
+            { axis: "x", degrees: MEASURE.times(-1, digit.lean) },
             { axis: "z", degrees: 180 },
           ],
         },
@@ -113,7 +113,7 @@ export function declareQuadrupedLimbBones(
       },
       // Gripped round the pastern to hold the foot up.
       [`${limb}Hoof`]: {
-        at: [0, M.times(0.5, digit.length), 0],
+        at: [0, MEASURE.times(0.5, digit.length), 0],
         turn: across > 0
           ? SITE_FRAMES.OUT_POS_X_ALONG_POS_Y
           : SITE_FRAMES.OUT_NEG_X_ALONG_POS_Y,
@@ -137,7 +137,7 @@ export function declareQuadrupedLimbBones(
           : {
               parent: names[k - 1]!,
               at: [0, bars[k - 1]!.length, 0] as const,
-              turn: { turns: [{ axis: "x", degrees: M.less(bar.lean, above) }] },
+              turn: { turns: [{ axis: "x", degrees: MEASURE.less(bar.lean, above) }] },
             }),
         axes: axes(name, bar.lean, above),
         solids: {
@@ -164,11 +164,11 @@ export function declareQuadrupedLimbBones(
       {
         parent: "trunk",
         basis: { at: [0, height, shoulders], turn: { turns: [{ axis: "x", degrees: scapula.lean }] } },
-        at: [0, M.times(-1, scapula.length), 0],
+        at: [0, MEASURE.times(-1, scapula.length), 0],
         axes: axes(blade, scapula.lean, 0),
         solids: {
           bar: {
-            shape: roundRod(M.times(0.5, scapula.length), scapula.radius),
+            shape: roundRod(MEASURE.times(0.5, scapula.length), scapula.radius),
             ...coat,
             weight: { type: "drawing" },
           },

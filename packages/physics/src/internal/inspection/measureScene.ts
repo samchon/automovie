@@ -6,7 +6,7 @@ import type {
   IAutoMoviePhysicalShapePairContact,
   IAutoMovieSubjectBox,
   IAutoMovieUnavailableCollisionPair,
-  IAutoMovieSceneCollision as Scene,
+  IAutoMovieSceneCollision,
 } from "@automovie/interface";
 
 import { contactMidpoint } from "../physical-geometry/contactMidpoint";
@@ -34,7 +34,7 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (
     return depths.get(first)?.get(second) ?? null;
   }
   const compared = { groups: 0, regions: 0, parts: 0, shapes: 0 };
-  const findings: Scene.IFinding[] = [];
+  const findings: IAutoMovieSceneCollision.IFinding[] = [];
   const gap = { near: 0, far: 0, distance: 0 };
   const shapes = new Map<IAutoMoviePhysicalShape, IShapeUse>();
   let retained = 0;
@@ -64,7 +64,7 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (
   const unboundedParts: string[] = [];
   const proxyParts: string[] = [];
   const unavailablePairs: IAutoMovieUnavailableCollisionPair[] = [];
-  const internal: Map<string, Scene.IGroup> = new Map();
+  const internal: Map<string, IAutoMovieSceneCollision.IGroup> = new Map();
   const groups: Map<string, ICluster> = new Map();
   let budgetExhausted: boolean = false;
   let remaining: number = request.maxComparisons;
@@ -126,7 +126,7 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (
       if (x.geometry.kind === "envelope" || y.geometry.kind === "envelope") {
         const allowance: number | null = allowanceFor(first, second);
         findings.push({ first, second, seconds, allowance, basis: "envelope", status: "candidate",
-          separation: null, point: null });
+          separation: null, separationLower: null, point: null });
         return true;
       }
       const basis = x.geometry.basis === "displayed" && y.geometry.basis === "displayed" ? "displayed" : "proxy";
@@ -143,7 +143,8 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (
       const allowance: number | null = allowanceFor(first, second);
       // A binary64 limit is exceeded exactly when the upward-rounded
       // depth exceeds it. Keep the nearest separation for display.
-      findings.push({ first, second, seconds, allowance, point: contactMidpoint(hit), separation: hit.distance, basis,
+      findings.push({ first, second, seconds, allowance, point: contactMidpoint(hit), basis,
+        separation: hit.distance, separationLower: gap.near,
         status: classifyContact(basis, -gap.near, tolerance, allowance) });
       return true;
     });
@@ -196,7 +197,7 @@ interface IShapeUse {
 interface ILeaf extends ISweptBoundedItem {
   id: string;
   region: string | undefined;
-  geometry: NonNullable<Scene.IPart["geometry"]>;
+  geometry: NonNullable<IAutoMovieSceneCollision.IPart["geometry"]>;
 }
 
 interface ICluster extends ISweptBoundedItem {
@@ -245,7 +246,7 @@ function regionKey(region: string | undefined): string {
   return region === undefined ? "0" : `1:${region}`;
 }
 
-function groupKey(group: Scene.IGroup | undefined, id: string): string {
+function groupKey(group: IAutoMovieSceneCollision.IGroup | undefined, id: string): string {
   return group ? `g:${group.kind.length}:${group.kind}:${group.id}` : `i:${id}`;
 }
 

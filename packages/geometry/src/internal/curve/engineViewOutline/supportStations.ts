@@ -4,13 +4,14 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
+import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 import { rootsViewPolynomial } from "../../exact-polynomials/rootsViewPolynomial";
 import { rootsViewSinPolynomial } from "../../exact-polynomials/rootsViewSinPolynomial";
 import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { locateSpan } from "../../sorted-search/locateSpan";
-import { at as atViewParameter } from "../engineViewParameter/at";
-import { station as stationViewParameter } from "../engineViewParameter/station";
+import { at } from "../engineViewParameter/at";
+import * as stationModule from "../engineViewParameter/station";
 import { pushInteriorKnots } from "./pushInteriorKnots";
 
 /**
@@ -39,8 +40,8 @@ export function supportStations(
   // An affine function of station has no isolated interior extrema.
   if (valueScale === 0) return { success: true, value: result };
   const p: IAutoMovieViewOutline.IOutline["parameter"] = outline.parameter;
-  const start: number = atViewParameter(p, domain[0]);
-  const end: number = atViewParameter(p, domain[1]);
+  const start: number = at(p, domain[0]);
+  const end: number = at(p, domain[1]);
   const spanCount: number = xs.length - 1;
   // Prepared knots and parameters have the same order. Check the actual
   // interval as a mapped station can round to its right endpoint.
@@ -58,6 +59,8 @@ export function supportStations(
     const h: number = x1 - x0;
     const lower: number = Math.max(0, (start - x0) / h);
     const upper: number = Math.min(1, (end - x0) / h);
+    // Two close stations can share one parameter, and nothing lies between them.
+    if (lower >= upper) continue;
     const c: readonly number[] | undefined = outline.hermite?.coefficients[i];
     let polynomial: number[];
     if (c === undefined) {
@@ -79,6 +82,9 @@ export function supportStations(
       polynomial[0] = polynomial[0]! + factor * x0;
       polynomial[1] = polynomial[1]! + factor * h;
     }
+    // An overflowed coefficient would leave the root finders without candidates.
+    if (polynomial.some(overflowsBinary64))
+      return refuseGeometry("surface", `affine source support interval ${i} overflows a derivative coefficient`);
     if (p?.type === "angle") {
       const found: IAutoMovieResult<
         number[],
@@ -94,13 +100,13 @@ export function supportStations(
       if (!found.success)
         return mapGeometryFailureReason(found, (reason) => `affine source support interval ${i}: ${reason}`);
       for (const t of found.value) {
-        const station: number = stationViewParameter(p, x0 + h * t);
+        const station: number = stationModule.station(p, x0 + h * t);
         if (station > domain[0] && station < domain[1]) result.push(station);
       }
     } else {
       for (const t of rootsViewPolynomial(polynomial)) {
         if (t <= lower || t >= upper) continue;
-        const station: number = stationViewParameter(p, x0 + h * t);
+        const station: number = stationModule.station(p, x0 + h * t);
         if (station > domain[0] && station < domain[1]) result.push(station);
       }
     }

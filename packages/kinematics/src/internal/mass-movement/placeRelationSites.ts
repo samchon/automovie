@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryRigReadingOperations as Reading,
-  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
@@ -95,7 +95,7 @@ export function placeRelationSites(
     return links.success
       ? {
           success: true,
-          value: Rigid.prepareCompose(readLinkFrame(links.value.frames, link))(
+          value: AutoMovieGeometryRigidTransform.prepareCompose(readLinkFrame(links.value.frames, link))(
             at,
           ),
         }
@@ -117,17 +117,18 @@ export function placeRelationSites(
   if (!bearing.success) return bearing;
 
   // A number that is held is taken. Every other one stays unknown until it is read.
-  const values: (number | null)[] = Reading.DIRECTION_NAMES.map((name, axis) => {
+  const values: (number | null)[] = AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.map((name, axis) => {
     const direction = hold[name];
     if (!direction) return 0;
     if (direction.type === "kept") return kept?.get(axis) ?? null;
-    return direction.type === "held" && typeof direction.value === "number"
-      ? direction.value
+    return direction.type === "held" && (direction.value === undefined || typeof direction.value === "number")
+      ? direction.value ?? 0
       : null;
   });
   if (surfaces) {
-    for (const slip of [0, 1, 2, 4])
-      if (values[slip] === 0) values[slip] = null;
+    // A zero slip is relative to the first touch. A zero yaw is an angle in the bearing frame.
+    for (const slip of [0, 1, 2])
+      if (values[slip] === 0) values[slip] = kept?.get(slip) ?? null;
     rests?.forEach((rest, index) => {
       if (rest !== null) values[2 * index] = rest;
     });
@@ -136,13 +137,13 @@ export function placeRelationSites(
     const known: boolean = fixed || Boolean((placing.piece
       ? placing.piece(moving.body)
       : findBodyPieces(pieces, moving.body, interval))?.place);
-    const stated: boolean = Reading.DIRECTION_NAMES.every(
+    const stated: boolean = AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.every(
       (name) => (hold[name] ?? { type: "held" }).type === "held",
     );
     if (
       !known &&
       !stated &&
-      Reading.DIRECTION_NAMES.some((name, index) =>
+      AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.some((name, index) =>
         values[index] === null && hold[name]?.type === "rested",
       )
     ) {
@@ -151,7 +152,7 @@ export function placeRelationSites(
         values.forEach((value, index) => {
           // The placer leaves unchosen directions unset. Only a rested
           // component can replace an unknown from the body's movement.
-          if (value === null && hold[Reading.DIRECTION_NAMES[index]!]?.type === "rested")
+          if (value === null && hold[AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES[index]!]?.type === "rested")
             values[index] = place[index]!;
         });
     }
@@ -170,12 +171,12 @@ export function placeRelationSites(
         retain({
           bearing: bearing.value,
           borne: other.value,
-          offset: moving.at === moving.place ? LINKED : Rigid.prepareRelative(moving.at)(moving.place),
+          offset: moving.at === moving.place ? LINKED : AutoMovieGeometryRigidTransform.prepareRelative(moving.at)(moving.place),
           facing: half,
           reversed: borne === 0,
           held: values.slice(),
         });
-      const read: Float64Array = directionsBetween(a, Rigid.prepareCompose(b)(half));
+      const read: Float64Array = directionsBetween(a, AutoMovieGeometryRigidTransform.prepareCompose(b)(half));
       values.forEach((value, index) => {
         if (value === null) values[index] = read[index]!;
       });
@@ -184,32 +185,32 @@ export function placeRelationSites(
       (value, index) => value === null && !(surfaces && index === 1),
     );
     if (unknown >= 0)
-      return refuseMass(producer, "missing", relation, `A movement of ${id}`, `Relation ${relation} does not state where ${id} is along \`${Reading.DIRECTION_NAMES[unknown]!}\`, and no movement of ${id} is known at that second.`, `Give the movement of ${id}, or hold \`${Reading.DIRECTION_NAMES[unknown]!}\` at a number.`);
+      return refuseMass(producer, "missing", relation, `A movement of ${id}`, `Relation ${relation} does not state where ${id} is along \`${AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES[unknown]!}\`, and no movement of ${id} is known at that second.`, `Give the movement of ${id}, or hold \`${AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES[unknown]!}\` at a number.`);
   }
 
   const between: IAutoMovieRigidTransform = frameFromDirections(
     values.map((value) => value ?? 0),
   );
   const frame: IAutoMovieRigidTransform = borne === 1
-    ? Rigid.prepareCompose(Rigid.prepareCompose(bearing.value)(between))(
-        Rigid.inverse(half),
+    ? AutoMovieGeometryRigidTransform.prepareCompose(AutoMovieGeometryRigidTransform.prepareCompose(bearing.value)(between))(
+        AutoMovieGeometryRigidTransform.inverse(half),
       )
-    : Rigid.prepareCompose(Rigid.prepareCompose(bearing.value)(half))(
-        Rigid.inverse(between),
+    : AutoMovieGeometryRigidTransform.prepareCompose(AutoMovieGeometryRigidTransform.prepareCompose(bearing.value)(half))(
+        AutoMovieGeometryRigidTransform.inverse(between),
       );
   const give = (index: number, world: IAutoMovieRigidTransform): ISitePlace => {
     const { at, place }: IRelationSide = sides[index]!;
     const site: IAutoMovieRigSite | null = sites[index]!;
     const own: IAutoMovieRigidTransform = at === place
       ? world
-      : Rigid.prepareCompose(world)(Rigid.prepareRelative(at)(place));
+      : AutoMovieGeometryRigidTransform.prepareCompose(world)(AutoMovieGeometryRigidTransform.prepareRelative(at)(place));
     const solid = solids[index];
     // A ground is stated in the world, and every other solid in its link.
     return {
       at: own,
       site,
       solid: solid
-        ? { shape: solid, at: Rigid.prepareCompose(world)(Rigid.inverse(at)) }
+        ? { shape: solid, at: AutoMovieGeometryRigidTransform.prepareCompose(world)(AutoMovieGeometryRigidTransform.inverse(at)) }
         : null,
     };
   };

@@ -7,6 +7,7 @@ import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoM
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IFollowedTie } from "../stated-ties/IFollowedTie";
 import { followTie } from "../stated-ties/followTie";
+import { prepareTieGround } from "../stated-ties/prepareTieGround";
 
 /**
  * Follow each stated coupling once through a movement, for all seconds that are solved in it.
@@ -31,7 +32,12 @@ export function followTies(
       let tie: IFollowedTie | null | undefined = ties.get(statement);
       if (tie === undefined) {
         surfaced ??= passes.prepareSurfaces(staging);
-        tie = followTie({ staging: surfaced, reads, schedule, pieces, tracks }, statement, undefined, until);
+        tie = followTie(
+          { staging: surfaced, reads, schedule, pieces, tracks },
+          statement,
+          prepareTieGround(surfaced, statement, passes.weighRig),
+          until,
+        );
         ties.set(statement, tie);
       }
       const tied: ReturnType<IFollowedTie> | null = tie?.(second, side) ?? null;

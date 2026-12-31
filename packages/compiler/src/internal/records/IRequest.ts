@@ -33,6 +33,9 @@ export interface IRequest extends ISelection {
   /** The computations that run now, outermost first, with their names. */
   readonly running: Map<string, string>;
 
+  /** An enclosing plain answer already stores all its child reads. */
+  plainDepth?: number;
+
   /** Records without an address, with the address that another version of them holds in this request. */
   readonly aside: Map<string, { readonly unit: string; readonly record: IRecord }>;
 

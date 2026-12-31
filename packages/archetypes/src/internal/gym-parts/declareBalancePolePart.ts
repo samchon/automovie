@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBalancePole } from "../../models/gym/AutoMovieArchetypeBalancePole";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { BALANCE_COLORS } from "../balance-apparatus/BALANCE_COLORS";
 import { BALANCE_DRESSES } from "../balance-apparatus/BALANCE_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -29,24 +29,24 @@ export function declareBalancePolePart({
   material = "wood",
   color = BALANCE_COLORS.balancePole.pole,
 }: AutoMovieArchetypeBalancePole.IPartParams = {}): IAutoMoviePartAssembly {
-  const radius: Measure = M.times(0.5, diameter);
+  const radius: Measure = MEASURE.times(0.5, diameter);
   const hold = (side: 1 | -1): IStandingBodies.ISite => ({
-    at: [M.times(M.times(0.5, side), grip), 0, 0],
+    at: [MEASURE.times(MEASURE.times(0.5, side), grip), 0, 0],
     surface: { type: "span", length: hand, radius },
     holds: { turnX: { type: "open" } },
   });
-  const level = (side: 1 | -1) => ({ x: M.times(M.times(0.5, side), grip), y: 0, z: 0 });
+  const level = (side: 1 | -1) => ({ x: MEASURE.times(MEASURE.times(0.5, side), grip), y: 0, z: 0 });
   const bow = (fall: Measure) => ({
     // Each side leaves its hand level, so its middle stands a quarter of the drop over the
     // straight way.
-    falls: { bow: { x: 0, y: M.times(0.25, fall) } },
-    end: (side: 1 | -1) => ({ x: M.times(M.times(0.5, side), length), y: M.times(-1, fall), z: 0 }),
+    falls: { bow: { x: 0, y: MEASURE.times(0.25, fall) } },
+    end: (side: 1 | -1) => ({ x: MEASURE.times(MEASURE.times(0.5, side), length), y: MEASURE.times(-1, fall), z: 0 }),
   });
   const pole: Pick<IStandingBodies.ISolid, "shape" | "at" | "turn" | "drawing"> =
     drop === undefined
       ? {
           shape: roundRod(length, radius),
-          at: [M.times(-0.5, length), 0, 0],
+          at: [MEASURE.times(-0.5, length), 0, 0],
           turn: PART_FRAMES.Y_TO_POS_X_ROLL,
           drawing: dressOf(BALANCE_DRESSES.balancePole, "pole"),
         }

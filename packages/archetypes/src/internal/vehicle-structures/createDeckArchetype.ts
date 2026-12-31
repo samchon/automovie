@@ -6,7 +6,6 @@ import type {
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDensity } from "../../models/core/AutoMovieArchetypeDensity";
 import type { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";
@@ -279,7 +278,7 @@ export function createDeckArchetype(
         depth: length,
       },
     ]),
-    physics: { density: AutoMovieArchetypeDensity.STEEL, material: "steel" },
+    physics: { density: 7850, material: "steel" },
   };
 }
 type Dim = AutoMovieArchetypeDeck.Dimension;

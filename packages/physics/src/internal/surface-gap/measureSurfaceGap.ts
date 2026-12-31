@@ -27,6 +27,8 @@ export function measureSurfaceGap(
   boxInGapFrame(b.frame, b.tree.box, 0, rootB);
   const root = distance(rootA, rootB);
   if (root > enough) return root;
+  // The corners carry in the order of the box faces, so finite faces leave no corner to overflow.
+  if (isUnbounded(rootA) || isUnbounded(rootB)) return null;
 
   const levels: Float64Array[] = [];
   const local = new Float64Array(6);
@@ -47,7 +49,11 @@ export function measureSurfaceGap(
     const spanB = b.tree.span[other]!;
     if (previousB !== other) {
       for (let j = 0; j < spanB; ++j) {
-        const box = boxesB[j] ??= new Float64Array(6);
+        let box = boxesB[j];
+        if (!box) {
+          box = new Float64Array(6);
+          boxesB[j] = box;
+        }
         boxTriangle(b.tree.corner, 9 * (startB + j), local);
         boxInGapFrame(b.frame, local, 0, box);
       }
@@ -68,14 +74,18 @@ export function measureSurfaceGap(
           carried = true;
         }
         const k = startB + j;
-        const otherCorners = cornersB[j] ??= new Float64Array(9);
+        let otherCorners = cornersB[j];
+        if (!otherCorners) {
+          otherCorners = new Float64Array(9);
+          cornersB[j] = otherCorners;
+        }
         if (carriedB[j] !== k) {
           carryTriangle(b.tree.corner, 9 * k, b.frame, otherCorners);
           carriedB[j] = k;
         }
         triangleGap ??= prepareTriangleGap();
         const gap = triangleGap(cornersA, otherCorners, apart === 0);
-        if (!(gap > least)) return false;
+        if (gap <= least) return false;
         best = Math.min(best, gap);
       }
     }
@@ -98,8 +108,14 @@ export function measureSurfaceGap(
     const node = openA ? one : other;
     const fixed = openA ? second : first;
     const left = tree.leftChild[node]!, right = tree.rightChild[node]!;
-    const low = levels[2 * level] ??= new Float64Array(6);
-    const high = levels[2 * level + 1] ??= new Float64Array(6);
+    let low = levels[2 * level];
+    let high = levels[2 * level + 1];
+    if (!low || !high) {
+      low = new Float64Array(6);
+      high = new Float64Array(6);
+      levels[2 * level] = low;
+      levels[2 * level + 1] = high;
+    }
     boxInGapFrame(frame, tree.box, 6 * left, low);
     boxInGapFrame(frame, tree.box, 6 * right, high);
     const toLeft = distance(low, fixed), toRight = distance(high, fixed);
@@ -150,8 +166,12 @@ function carryTriangle(
   for (let i: number = 0; i < 9; i += 3)
     for (let axis: number = 0; axis < 3; ++axis)
       out[i + axis] =
+        frame[9 + axis]! +
         frame[axis]! * corner[at + i]! +
         frame[3 + axis]! * corner[at + i + 1]! +
-        frame[6 + axis]! * corner[at + i + 2]! +
-        frame[9 + axis]!;
+        frame[6 + axis]! * corner[at + i + 2]!;
+}
+
+function isUnbounded(box: Float64Array): boolean {
+  return box.includes(Infinity) || box.includes(-Infinity);
 }

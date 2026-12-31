@@ -16,6 +16,7 @@ import { cross, length, subtract } from "../vectors/vector3";
 export function oneSidedArea(
   forms: readonly IModelForm[],
   tell?: (reason: string) => void,
+  members?: readonly IAutoMovieMesh[],
 ): number {
   let area: number = 0;
   if (forms.every((form: IModelForm): boolean => form.cell !== undefined)) {
@@ -24,12 +25,12 @@ export function oneSidedArea(
         area += triangle(loop[0]!, loop[k - 1]!, loop[k]!) / 2;
     return area;
   }
-  for (const form of forms) {
+  for (const [index, form] of forms.entries()) {
     if (form.oneSided !== undefined) {
       area += form.oneSided;
       continue;
     }
-    const mesh: IAutoMovieMesh = formsMesh([form]);
+    const mesh: IAutoMovieMesh = members?.[index] ?? formsMesh([form]);
     const at = (i: number): IAutoMovieVector3 => {
       const k: number = 3 * mesh.indices![i]!;
       return {

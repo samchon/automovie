@@ -13,7 +13,7 @@ import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartD
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeCannon } from "./AutoMovieArchetypeCannon";
 
@@ -37,7 +37,7 @@ test("meets the breech and chase at a moulding station and between stations", ()
       kind: "fieldGun", recoil: 1.6, detail: "high", build,
     }, 1);
     const part = AutoMovieArchetypeCannon.part({ build });
-    const fitted = A.model("fitted", A.use(part, { detail: "high" }));
+    const fitted = AutoMovieArchetypePart.model("fitted", AutoMovieArchetypePart.use(part, { detail: "high" }));
     for (const declaration of [high, fitted]) {
       const publication = requireArchetypeFixture(compiler.model.compile(declaration));
       const { model } = publication;
@@ -124,7 +124,7 @@ test("keeps paired and single spokes and reports the original invalid wheel coun
   for (const spokes of [14, 9, 2, 3.5, 0x1_0000_0000]) {
     const build = { carriage: { spokes } };
     const model = AutoMovieArchetypeCannon.create({ kind: "fieldGun", recoil: 1.6, build }, 1);
-    const part = A.model("gun", A.use(AutoMovieArchetypeCannon.part({ build })));
+    const part = AutoMovieArchetypePart.model("gun", AutoMovieArchetypePart.use(AutoMovieArchetypeCannon.part({ build })));
     for (const source of [model, part]) {
       const result = compiler.model.compile(source);
       if (spokes === 14 || spokes === 9) {
@@ -153,13 +153,13 @@ test("keeps paired and single spokes and reports the original invalid wheel coun
 test("keeps the carriage's recoil and elevation in the turned deck frame", () => {
   const gun = AutoMovieArchetypeCannon.part({ kind: "navalGun", recoil: 0.6 });
   const mount = partPort([3, 1, -2], "both", { turns: [{ axis: "y", degrees: 90 }] });
-  const fitted = A.assemble({
+  const fitted = AutoMovieArchetypePart.assemble({
     base: "deck",
-    uses: { deck: A.use(A.frame({ seat: mount })), gun: A.use(gun) },
-    joins: { carriage: A.fixed(A.ref("deck", "seat"), A.ref("gun", "base")) },
-    ports: { base: A.ref("deck", "seat") },
-    sites: { face: A.ref("gun", "mouth") },
-    controls: { run: A.ref("gun", "recoil"), lift: A.ref("gun", "elevation") },
+    uses: { deck: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ seat: mount })), gun: AutoMovieArchetypePart.use(gun) },
+    joins: { carriage: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("deck", "seat"), AutoMovieArchetypePart.ref("gun", "base")) },
+    ports: { base: AutoMovieArchetypePart.ref("deck", "seat") },
+    sites: { face: AutoMovieArchetypePart.ref("gun", "mouth") },
+    controls: { run: AutoMovieArchetypePart.ref("gun", "recoil"), lift: AutoMovieArchetypePart.ref("gun", "elevation") },
   });
   readObjects({ fitted, gun }, ({ site }) => {
     for (const [run, lift] of [[0, -5], [0.3, 2.5], [0.6, 10]] as const) {
@@ -182,7 +182,7 @@ test("weighs each mortar as its piece and its bed", (): void => {
   ] as const) {
     const mortar = AutoMovieArchetypeCannon.part({ kind: "mortar", model });
     const publication = requireArchetypeFixture(
-      compiler.model.compile(A.model(`mortar-${model}`, A.use(mortar))),
+      compiler.model.compile(AutoMovieArchetypePart.model(`mortar-${model}`, AutoMovieArchetypePart.use(mortar))),
     );
     near(publication.model.properties!.mass, pounds * POUND, model);
   }
@@ -192,7 +192,7 @@ test("runs a naval gun and its carriage back together by the authored recoil", (
   const recoil = AutoMovieArchetypeCannon.REFERENCE.navalGun.recoil;
   const naval = AutoMovieArchetypeCannon.part({ kind: "navalGun" });
   const publication = requireArchetypeFixture(
-    compiler.model.compile(A.model("naval-gun", A.use(naval, { seed: 1 }))),
+    compiler.model.compile(AutoMovieArchetypePart.model("naval-gun", AutoMovieArchetypePart.use(naval, { seed: 1 }))),
   );
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
@@ -248,7 +248,7 @@ test("pans and tilts a swivel gun by its tiller within its stops, and lays a nav
   ] as const) {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        A.model(`gun-${params.kind}`, A.use(AutoMovieArchetypeCannon.part(params), { seed: 1 })),
+        AutoMovieArchetypePart.model(`gun-${params.kind}`, AutoMovieArchetypePart.use(AutoMovieArchetypeCannon.part(params), { seed: 1 })),
       ),
     );
     const reader = requireArchetypeFixture(
@@ -275,7 +275,7 @@ test("turns a swivel gun round and round in its socket", (): void => {
   const reader = requireArchetypeFixture(
     compiler.model.prepare(
       requireArchetypeFixture(
-        compiler.model.compile(A.model("swivel", A.use(swivel, { seed: 1 }))),
+        compiler.model.compile(AutoMovieArchetypePart.model("swivel", AutoMovieArchetypePart.use(swivel, { seed: 1 }))),
       ),
       { tables: ["pose"], sites: [] },
     ),
@@ -304,7 +304,7 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
   const part = AutoMovieArchetypeCannon.part();
   const buildGun = () => {
     const publication = requireArchetypeFixture(
-      compiler.model.compile(A.model("field-gun", A.use(part))),
+      compiler.model.compile(AutoMovieArchetypePart.model("field-gun", AutoMovieArchetypePart.use(part))),
     );
     const reader = requireArchetypeFixture(
       compiler.model.prepare(publication, {
@@ -369,10 +369,10 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
   test("keeps the vent depth in metres when the carriage receives a named bore", () => {
     const tube = AutoMovieArchetypeCannon.part({ bore: { dimension: "calibre" } });
     for (const calibre of [0.09, 0.1]) {
-      const use = A.use(tube, {
+      const use = AutoMovieArchetypePart.use(tube, {
         draw: { family: "fieldGun", units: { calibre: "m" }, fixed: { calibre } },
       });
-      const { model } = requireArchetypeFixture(compiler.model.compile(A.model("drawnGun", use)));
+      const { model } = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePart.model("drawnGun", use)));
       const vent = model.affordances.find(({ id }) => id === "vent");
       const primer = model.affordances.find(({ id }) => id === "primer");
       const mouth = model.affordances.find(({ id }) => id === "mouth");

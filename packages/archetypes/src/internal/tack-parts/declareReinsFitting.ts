@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
 import type { IQuadrupedFitting } from "../animal-parts/IQuadrupedFitting";
 import { turnAgainst } from "../animal-parts/turnAgainst";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { aheadFrame } from "../part-templates/aheadFrame";
 import type { ITackBearer } from "./ITackBearer";
@@ -26,12 +26,12 @@ export function declareReinsFitting(
   const sides = ([["left", 1], ["right", -1]] as const).map(([side, sign]) => {
     const bit = placeAtMouth(
       bearer,
-      M.times(sign, bitted ?? M.times(ring, figure.withers)),
+      MEASURE.times(sign, bitted ?? MEASURE.times(ring, figure.withers)),
     );
     const hand: IStandingBodies.Point = [
-      M.times(sign, apart),
-      M.plus(figure.back, rise),
-      M.less(M.times(0.5, figure.barrel.trunk), short),
+      MEASURE.times(sign, apart),
+      MEASURE.plus(figure.back, rise),
+      MEASURE.less(MEASURE.times(0.5, figure.barrel.trunk), short),
     ];
     return { side, bit, hand };
   });
@@ -45,7 +45,7 @@ export function declareReinsFitting(
               at: hand,
               turn: aheadFrame(hand, bit.model),
               holds: { turnX: { type: "open" } },
-              surface: { type: "span", length: grip, radius: M.times(0.5, width) },
+              surface: { type: "span", length: grip, radius: MEASURE.times(0.5, width) },
               material: "leather",
             },
           ]),

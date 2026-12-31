@@ -47,22 +47,22 @@ export function heldSpans(
     let past: number = placements.length;
     while (first < past) {
       const mid: number = Math.floor((first + past) / 2);
-      const cut: IAutoMovieMotionInterval = times[mid] ??=
-        placements[mid]!.interval;
+      times[mid] ??= placements[mid]!.interval;
+      const cut: IAutoMovieMotionInterval = times[mid];
       if (point ? cut.end < start : cut.end <= start) first = mid + 1;
       else past = mid;
     }
     for (let index: number = first; index < placements.length; ++index) {
-      const cut: IAutoMovieMotionInterval = times[index] ??=
-        placements[index]!.interval;
+      times[index] ??= placements[index]!.interval;
+      const cut: IAutoMovieMotionInterval = times[index]!;
       if (point ? cut.start > end : cut.start >= end) break;
       const part: IAutoMovieMotionInterval = point
         ? { start, end }
         : { start: Math.max(start, cut.start), end: Math.min(end, cut.end) };
       if (point ? !holdsAt(cut, start, sides[0]) : part.start >= part.end)
         continue;
-      const curves: IBodyCurves = entries[index] ??=
-        writtenCurves(motion, body, placements[index]!);
+      entries[index] ??= writtenCurves(motion, body, placements[index]!);
+      const curves: IBodyCurves = entries[index]!;
       if (curves.carrier < 0)
         spans.push({ interval: part, sides, chain: [curves] });
       else

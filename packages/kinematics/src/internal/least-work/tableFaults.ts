@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryExactPolynomialsOperations as Polynomial,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryExactPolynomialsOperations,
 } from "@automovie/geometry";
 
 import { rowPlane } from "../staging-reporting/rowPlane";
@@ -35,12 +35,12 @@ export function tableFaults(
   column: number,
   bounds: ICubicBounds,
   repeats: boolean = false,
-  preparedBorders?: readonly Polynomial.IGridRoot[],
+  preparedBorders?: readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[],
 ): IFault[] {
   const { start, seconds, curves: [own, other] } = stretch;
   if (!repeats) {
     if (isInsideTable(stretch, rows, width, column, bounds)) return [];
-    const borders: readonly Polynomial.IGridRoot[] =
+    const borders: readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[] =
       preparedBorders ?? isolateTableBorders(other!, seconds, rows, width);
     return planeFaults(start, seconds, borders, (from, inside) => {
       const follower = tableCubic(other!, from, inside, rows, width, column);
@@ -54,14 +54,14 @@ export function tableFaults(
   const isOtherConstant: boolean = o1 === 0 && o2 === 0 && o3 === 0;
   const { min, max } = isOtherConstant
     ? { min: 0, max: 0 }
-    : Cubic.cubicHullBounds(Float64Array.of(0, o1, o2, o3), 0, seconds);
+    : AutoMovieGeometryCubicPieceOperations.cubicHullBounds(Float64Array.of(0, o1, o2, o3), 0, seconds);
   const last: number = rows.length - width;
   const firstX: number = rows[0]!;
   const round: number = rows[last]! - firstX;
   const gain: number = rows[last + column]! - rows[column]!;
   const fromTurn: number = Math.floor((origin + min - firstX) / round);
   const toTurn: number = Math.floor((origin + max - firstX) / round);
-  const borders: Polynomial.IGridRoot[] = [];
+  const borders: AutoMovieGeometryExactPolynomialsOperations.IGridRoot[] = [];
   if (!isOtherConstant) {
     for (let turn: number = fromTurn; turn <= toTurn + 1; ++turn) {
       const rowLimit: number = turn <= toTurn ? last : width;
@@ -70,7 +70,7 @@ export function tableFaults(
         const offset: number = level - origin;
         if (offset < min) continue;
         if (offset > max) break;
-        borders.push(...Polynomial.encloseCubicLevel(other!, seconds, level).interior);
+        borders.push(...AutoMovieGeometryExactPolynomialsOperations.encloseCubicLevel(other!, seconds, level).interior);
       }
     }
   }

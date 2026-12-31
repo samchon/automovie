@@ -1,7 +1,6 @@
 import {
   AutoMovieGeometryRigPoseOperations,
   AutoMovieGeometryRigReadingOperations,
-  AutoMovieGeometryTextDigest,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedCoordinate,
@@ -11,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { textsOf } from "./textsOf";
+import { withoutFollowers } from "./withoutFollowers";
 
 /**
  * Leave the links that only follow out of an admitted rig, with their joints and couplings.
@@ -82,7 +82,7 @@ export function leaveFollowers(
   return {
     ...kept,
     ...(given.structure !== undefined && { structure: given.structure }),
-    digest: `${given.digest}/without/${AutoMovieGeometryTextDigest.sha256(JSON.stringify([...ids]))}`,
+    digest: withoutFollowers(given.digest, [...ids]),
     whole: {
       digest: given.digest,
       first: {

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
@@ -10,7 +13,6 @@ import { placeHumanSketches } from "../limb/placeHumanSketches";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
 import type { IHumanMouth } from "./IHumanMouth";
-import { prepareHumanHeadSections } from "./prepareHumanHeadSections";
 
 /**
  * Reference head height (menton to vertex, mm) at which cell and sketch spacings are calibrated,
@@ -24,29 +26,32 @@ const DETAIL: number = 1.4;
 const DETAIL_BOUNDS: readonly [min: number, max: number] = [1.0, 1.8];
 
 /** Directions of half a sketch in degrees: the back and the side of the head, the cheek, the outer half of the eye, and the nose and the mouth. */
-const AXES: readonly number[] = Array.from(new Set([
-  -90, -45, 0, 15, 30, 45, 60, 67.5, 75, 90,
-  ...Object.values(HUMAN_HEAD_SITES.landmarks).map(({ direction }) =>
-    direction > 180 ? direction - 360 : direction),
-])).sort((a, b) => a - b);
-const TURNS: readonly number[] = AXES.flatMap((turn, i) => {
-  if (i === 0) return [turn];
-  const start = AXES[i - 1]!;
-  const step = turn <= 30 ? 6 : turn <= 45 ? 3 : turn <= 67.5 ? 1.5 : 0.75;
-  const n = Math.ceil((turn - start) / step);
-  return Array.from({ length: n }, (_, j) => j + 1 === n ? turn : start + (turn - start) * (j + 1) / n);
-});
-// Retain the jaw supports as well as the posterior meridians and
-// the quarter turns of the throat. Both sides take the same split.
-const { jawMiddle, jawFront } = HUMAN_HEAD_SITES.landmarks;
-const NECK = TURNS.flatMap((turn, i) =>
-  turn <= 30 || turn % 15 === 0 || turn === jawMiddle.direction || turn === jawFront.direction ? [i] : []);
-const COLUMNS = Array.from({ length: 2 * (TURNS.length - 1) }, (_, i) => i);
+const TURNS: readonly number[] = [
+  ...Array.from({ length: 21 }, (_, i) => -90 + 6 * i),
+  ...Array.from({ length: 5 }, (_, i) => 33 + 3 * i),
+  ...Array.from({ length: 14 }, (_, i) => 46.5 + 1.5 * i),
+  ...Array.from({ length: 31 }, (_, i) => 67.5 + 0.75 * i),
+];
 /** Distances of the sketches at the reference head height: on the neck, over the face from the border of the jaw to the brow, and over the vault. */
+const BROW: number = 2.25;
 const STEP: number = 6;
 const FINE: number = 2.4;
 /** Sagitta of a one millimetre chord at the minimum neck radius, reserved for error between successive search samples. */
-const NECK_MISS: number = 1000 * HUMAN_SKIN_ACCURACY - (4 - Math.sqrt(16 - 0.25));
+const SAGITTA: number = 4 - Math.sqrt(16 - 0.25);
+/**
+ * Places of the face from the border of the jaw to the brow, and the distance in millimetres of the sketches that cross the lips and the
+ * lids. The skin goes under both within 3.5 mm of their rims, so sketches farther apart than a third of that cut the corner and stand
+ * before the part. The places are those of the held landmarks of the reds and of the edges of the orbit, with the way under the rims.
+ */
+const FACE: readonly (readonly [start: number, end: number, finest?: number])[] = [
+  [HUMAN_HEAD_SITES.landmarks.menton.place, 1.64],
+  [1.64, 1.86, 1.2],
+  [1.86, 2],
+  [2, 2.15, 1.2],
+  [2.15, BROW],
+];
+/** Place over the border of the jaw from which the sketches are the level sections of the form again. */
+const LEVEL: number = 1.9;
 /** The last sketch lies this share of a bone before the vertex. */
 const CLOSE: number = 0.0006;
 
@@ -72,7 +77,9 @@ const BEHIND_SHARE: number = 2 / 25;
  */
 export function drawHumanHead(
   { tube, jaw, at, steep, steepAt, landmarks }: IHumanHead, lids: readonly [left: IHumanLidOpening, right?: IHumanLidOpening], mouth: IHumanMouth,
+  accuracyMm: number = 1000 * HUMAN_SKIN_ACCURACY,
 ): IHumanSkinSketch {
+  const neckMiss = Math.min(accuracyMm, 1000 * HUMAN_SKIN_ACCURACY) - SAGITTA;
   const height: number = Math.max(
     MIN_HEIGHT,
     landmarks.vertex[1] - landmarks.menton[1],
@@ -85,109 +92,97 @@ export function drawHumanHead(
   const step: number = STEP * scale;
   const fine: number = FINE * scale;
   const { from, to } = tube.reach;
+  const throat = HUMAN_HEAD_SITES.landmarks.cervical.place;
   const border = HUMAN_HEAD_SITES.landmarks.menton.place;
-  const { levels, along } = prepareHumanHeadSections(from, jaw, TURNS);
-  // Measure spacing and neck curvature on the fitted meridians.
-  // The jaw and throat can turn even where the source tube is straight.
-  // Reuse the fitted points when the search retains a section.
+  // The throat fold and mandibular border have different paths. Make
+  // each a row in its own right, with unit station speed on either
+  // side. Extending the throat shift alone cuts across the jaw.
+  // Both spacing and drawing follow the same two folds. Their
+  // offsets depend on the bearing alone. Only the fraction between
+  // them changes along a column, and it is shared by the whole row.
+  const offsets = new Map(TURNS.map((turn) => {
+    const folds = jaw(turn);
+    return [turn, { low: folds.place - throat, high: folds.border - border }] as const;
+  }));
+  let station: number | undefined;
+  let share = 0;
+  const along = (place: number, turn: number): number => {
+    if (place >= LEVEL) return place;
+    const { low, high } = offsets.get(turn)!;
+    if (place !== station) {
+      station = place;
+      share = place <= throat ? AutoMovieGeometryUnitStepOperations.smoothstepBetween(from, throat, place)
+        : place >= border ? AutoMovieGeometryUnitStepOperations.smoothstepBetween(LEVEL, border, place)
+        : AutoMovieGeometryUnitStepOperations.smoothstepBetween(throat, border, place);
+    }
+    if (place <= throat) return place + low * share;
+    if (place >= border) return place + high * share;
+    return place + low + (high - low) * share;
+  };
+  // The neck can bend sharply within one coarse step. Keep the
+  // posterior samples at every search step, including those whose
+  // front was not needed. Read the fitted skin only for emitted rows.
   const places: number[] = [];
   const pending: { place: number; back: AutoMovieVector3Tuple[] }[] = [];
   const drawn: Pick<IHumanLimbTube, "reach" | "at"> = {
     reach: tube.reach,
-    at: (place, turn) => at(along(place, turn), turn),
+    at: (place, turn) => tube.at(along(place, turn), turn),
   };
   let last: AutoMovieVector3Tuple[] | undefined;
   const rows: AutoMovieVector3Tuple[][] = [];
-  const project = (place: number, section?: AutoMovieVector3Tuple[]): AutoMovieVector3Tuple[] => {
+  const emit = (place: number, section?: AutoMovieVector3Tuple[]) => {
     const last = TURNS.length - 1;
     const row = new Array<AutoMovieVector3Tuple>(2 * last);
-    // Both lids and the lips use the same tangent at a point. Keep
-    // one lazy reader for the row and reset it on each meridian.
-    let level: number;
-    let turn: number;
-    let bare: AutoMovieVector3Tuple;
-    let slope: number | undefined;
-    const read = (): number => slope ??= steepAt?.(level, turn, bare) ?? steep(bare[0], bare[1]);
-    const lid = (own: IHumanLidOpening): AutoMovieVector3Tuple =>
-      sinkUnderLids(bare, own, read);
     for (let i = 0; i <= last; ++i) {
-      turn = TURNS[i]!;
-      level = along(place, turn);
-      const point = section?.[i] ?? at(level, turn);
-      bare = i === 0 || i === last ? [0, point[1], point[2]] : point;
-      slope = undefined;
-      const cheek = turn > 0 ? lid(lids[0]) : bare;
-      const left = turn > 0 ? sinkUnderLips(cheek, mouth, read) : bare;
+      const turn = TURNS[i]!;
+      const level = along(place, turn);
+      const point = at(level, turn, section?.[i]);
+      const bare: AutoMovieVector3Tuple = i === 0 || i === last ? [0, point[1], point[2]] : point;
+      // The point already has its place on the head. Both lids and the
+      // lips use the same local tangent, only where the skin overlaps.
+      let slope: number | undefined;
+      const read = (): number => {
+        slope ??= steepAt?.(level, turn, bare) ?? steep(bare[0], bare[1]);
+        return slope;
+      };
+      const sink = (own: IHumanLidOpening): AutoMovieVector3Tuple =>
+        sinkUnderLips(sinkUnderLids(bare, own, read), mouth, read);
+      const left = turn > 0 ? sink(lids[0]) : bare;
       row[i] = left;
       if (i !== 0 && i !== last) {
-        // Outside both lids the same cheek meets the same mouth.
-        const other = lids[1] && turn > 0 ? lid(lids[1]) : cheek;
-        const right = other === cheek ? left : sinkUnderLips(other, mouth, read);
+        const right = lids[1] && turn > 0 ? sink(lids[1]) : left;
         row[2 * last - i] = [-right[0], right[1], right[2]];
       }
     }
-    return row;
-  };
-  const emit = (place: number, section?: AutoMovieVector3Tuple[]) => {
-    rows.push(project(place, section));
-    places.push(place);
+    rows.push(row);
   };
   const keep = (place: number, ring: AutoMovieVector3Tuple[]) => {
     if (ring === last) return;
     last = ring;
+    const begin = places.length;
     if (place <= border) {
-      pending.push({ place, back: ring });
-      refineNeck(pending, 0, pending.length - 1, emit);
+      pending.push({ place, back: ring.slice(0, backCount) });
+      refineNeck(pending, 0, pending.length - 1, places, neckMiss);
       pending.splice(0, pending.length - 1);
     }
+    for (let i = begin; i < places.length; ++i) emit(places[i]!);
     emit(place, ring);
+    places.push(place);
   };
+  const backCount = TURNS.findIndex((turn) => turn > 0);
   const inspect = (place: number, point: (column: number) => AutoMovieVector3Tuple) => {
     const back: AutoMovieVector3Tuple[] = [];
-    for (const i of NECK) back[i] = point(i);
+    for (let i = 0; i < backCount; ++i) back.push(point(i));
     pending.push({ place, back });
   };
   const span = (a: number, b: number, spacing: number) => {
     placeHumanSketches(drawn, TURNS, spacing, [a, b], keep, last, true, b <= border ? inspect : undefined);
   };
-  // A recess can descend and rise between two short chords of the
-  // unfitted cheek. Search the projected sections in order, including
-  // the right canthus when only that eye has been edited. Keep the
-  // bare endpoint for the next span outside the opening.
-  const openingSpan = (a: number, b: number) => {
-    let station = a;
-    let ring = rows.at(-1)!;
-    const carrier: Pick<IHumanLimbTube, "reach" | "at"> = {
-      reach: tube.reach,
-      at: (place, column) => {
-        if (place !== station) {
-          station = place;
-          const bare = TURNS.map((turn) => drawn.at(place, turn));
-          ring = project(place, bare);
-          if (place === b) last = bare;
-        }
-        return ring[column]!;
-      },
-    };
-    placeHumanSketches(carrier, COLUMNS, Math.min(1.2, 1.2 * scale), [a, b], (place, row) => {
-      if (place === a) return;
-      places.push(place);
-      rows.push(row);
-    }, ring);
-  };
-  // The lid and lip carriers descend in about 3.5 mm. Keep three
-  // intervals across the transition and retain every guide exactly.
-  const { cervical, sublabiale, subnasale, orbitale, supraorbitale, frontotemporale } = HUMAN_HEAD_SITES.landmarks;
-  for (let i = 1; i < levels.length; ++i) {
-    const a = levels[i - 1]!;
-    const b = levels[i]!;
-    const opening = (a >= sublabiale.place && b <= subnasale.place) ||
-      (a >= orbitale.place && b <= supraorbitale.place);
-    const spacing = b <= cervical.place || a >= frontotemporale.place ? step : fine;
-    if (opening) openingSpan(a, b);
-    else span(a, b, spacing);
-  }
-  span(levels.at(-1)!, to - CLOSE, step);
+  span(from, throat, step);
+  span(throat, border, fine);
+  for (const [start, end, finest] of FACE)
+    span(start, end, finest === undefined ? fine : Math.min(finest, finest * scale));
+  span(BROW, to - CLOSE, step);
   // The nonuniform columns cluster around the lips. The neck axis
   // bisects the sagittal diameter regardless of that sampling density,
   // and its height stays at or below the lowest shoulder-side sample so
@@ -200,7 +195,7 @@ export function drawHumanHead(
 }
 
 /**
- * Insert the largest observed departure from a neck chord, then
+ * Insert the largest observed departure from a posterior chord, then
  * test the remaining spans against the sketch allowance. Reuse
  * stations already sampled by the spacing search. This bounds the
  * observed departure only. The final skin and join are checked
@@ -210,28 +205,22 @@ function refineNeck(
   samples: readonly { place: number; back: AutoMovieVector3Tuple[] }[],
   first: number,
   last: number,
-  emit: (place: number, back: AutoMovieVector3Tuple[]) => void,
+  places: number[],
+  allowance: number,
 ): void {
   if (last - first < 2) return;
   const lower = samples[first]!.back;
   const upper = samples[last]!.back;
-  let worst = NECK_MISS * NECK_MISS;
+  let worst = allowance * allowance;
   let split = first;
-  for (const j of NECK) {
-    const a = lower[j]!;
-    const b = upper[j]!;
-    const x = b[0] - a[0];
-    const y = b[1] - a[1];
-    const z = b[2] - a[2];
-    const square = x * x + y * y + z * z;
+  for (const [j, a] of lower.entries()) {
+    const chord = AutoMovieGeometrySolidVector.sub(upper[j]!, a);
+    const square = AutoMovieGeometrySolidVector.dot(chord, chord);
     for (let i = first + 1; i < last; ++i) {
-      const point = samples[i]!.back[j]!;
-      const dx = point[0] - a[0];
-      const dy = point[1] - a[1];
-      const dz = point[2] - a[2];
-      const along = dx * x + dy * y + dz * z;
+      const delta = AutoMovieGeometrySolidVector.sub(samples[i]!.back[j]!, a);
+      const along = AutoMovieGeometrySolidVector.dot(delta, chord);
       const t = square > 0 ? Math.max(0, Math.min(1, along / square)) : 0;
-      const error = dx * dx + dy * dy + dz * dz - t * (2 * along - t * square);
+      const error = AutoMovieGeometrySolidVector.dot(delta, delta) - t * (2 * along - t * square);
       if (error > worst) {
         worst = error;
         split = i;
@@ -239,10 +228,9 @@ function refineNeck(
     }
   }
   if (split === first) return;
-  refineNeck(samples, first, split, emit);
-  const { place, back } = samples[split]!;
-  emit(place, back);
-  refineNeck(samples, split, last, emit);
+  refineNeck(samples, first, split, places, allowance);
+  places.push(samples[split]!.place);
+  refineNeck(samples, split, last, places, allowance);
 }
 
 function sinkUnderLids(
@@ -269,7 +257,7 @@ function sinkUnderLids(
   // span from swinging out through the common strip. Over one radius
   // blend the quartic onset into w^5 (21 - 35w + 15w²). Their
   // difference is 15 w^4 (1 - w)^3. Both land flat at the same rim.
-  const past: number = U.smoothstepBetween(0, radius, eye[2] - floor);
+  const past: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, radius, eye[2] - floor);
   const t: number = 1 - way;
   const square: number = way * way;
   const delay: number = 15 * square * square * t * t * t * past * Math.max(0, z - floor);
@@ -294,10 +282,6 @@ function sinkUnderLips(
   const y = point[1];
   const z = point[2];
   if (x > half + lap) return point;
-  // The authored height envelope covers the half-mouth from side 0
-  // to 1. Compare differences in the same units as the curve test.
-  const range = middle.range;
-  if (range && x >= 0 && (range[0] - y > half || y - range[1] > half)) return point;
   const side: number = Math.min(1, x / half);
   if (Math.abs(y - middle(side)) > half) return point;
   const near: number = beside(x, y);

@@ -4,18 +4,18 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { planarRounding as planarRoundingOwner } from "../internal/planar-area/planarRounding";
-import { outlineCentroid as outlineCentroidOwner } from "../internal/planar-outline/outlineCentroid";
-import { outlineHull as outlineHullOwner } from "../internal/planar-outline/outlineHull";
-import { placeInRing as placeInRingOwner } from "../internal/planar-outline/placeInRing";
-import { planarSide as planarSideOwner } from "../internal/planar-outline/planarSide";
-import { pointOnSegment as pointOnSegmentOwner } from "../internal/planar-outline/pointOnSegment";
-import { polygonBounds as polygonBoundsOwner } from "../internal/planar-outline/polygonBounds";
-import { polygonInside as polygonInsideOwner } from "../internal/planar-outline/polygonInside";
-import { polygonIsSimple as polygonIsSimpleOwner } from "../internal/planar-outline/polygonIsSimple";
-import { polygonShortestEdge as polygonShortestEdgeOwner } from "../internal/planar-outline/polygonShortestEdge";
-import { polygonsOverlap as polygonsOverlapOwner } from "../internal/planar-outline/polygonsOverlap";
-import { segmentsMeet as segmentsMeetOwner } from "../internal/planar-outline/segmentsMeet";
+import * as planarRoundingModule from "../internal/planar-area/planarRounding";
+import * as outlineCentroidModule from "../internal/planar-outline/outlineCentroid";
+import * as outlineHullModule from "../internal/planar-outline/outlineHull";
+import * as placeInRingModule from "../internal/planar-outline/placeInRing";
+import * as planarSideModule from "../internal/planar-outline/planarSide";
+import * as pointOnSegmentModule from "../internal/planar-outline/pointOnSegment";
+import * as polygonBoundsModule from "../internal/planar-outline/polygonBounds";
+import * as polygonInsideModule from "../internal/planar-outline/polygonInside";
+import * as polygonIsSimpleModule from "../internal/planar-outline/polygonIsSimple";
+import * as polygonShortestEdgeModule from "../internal/planar-outline/polygonShortestEdge";
+import * as polygonsOverlapModule from "../internal/planar-outline/polygonsOverlap";
+import * as segmentsMeetModule from "../internal/planar-outline/segmentsMeet";
 
 /** Public operations for Auto Movie Engine Planar Geometry. */
 export namespace AutoMovieGeometryPlanarGeometry {
@@ -28,7 +28,7 @@ export namespace AutoMovieGeometryPlanarGeometry {
   export function outlineCentroid(
     outline: readonly IAutoMovieVector2[],
   ): IAutoMovieVector2 {
-    return outlineCentroidOwner(outline);
+    return outlineCentroidModule.outlineCentroid(outline);
   }
 
   /**
@@ -47,7 +47,7 @@ export namespace AutoMovieGeometryPlanarGeometry {
   export function outlineHull(
     profile: IAutoMovieOpeningProfile,
   ): IAutoMovieVector2[] {
-    return outlineHullOwner(profile);
+    return outlineHullModule.outlineHull(profile);
   }
 
   /**
@@ -62,7 +62,7 @@ export namespace AutoMovieGeometryPlanarGeometry {
   export function planarRounding(
     points: readonly IAutoMovieVector2[],
   ): number {
-    return planarRoundingOwner(points, "x", "y");
+    return planarRoundingModule.planarRounding(points, "x", "y");
   }
 
   /**
@@ -83,7 +83,7 @@ export namespace AutoMovieGeometryPlanarGeometry {
     point: IAutoMovieVector2,
     rounding?: number,
   ): -1 | 0 | 1 {
-    return planarSideOwner(from, to, point, rounding);
+    return planarSideModule.planarSide(from, to, point, rounding);
   }
 
   /**
@@ -103,7 +103,7 @@ export namespace AutoMovieGeometryPlanarGeometry {
     ring: readonly IAutoMovieVector2[],
     rounding?: number,
   ): -1 | 0 | 1 {
-    return placeInRingOwner(point, ring, rounding);
+    return placeInRingModule.placeInRing(point, ring, rounding);
   }
 
   /**
@@ -122,13 +122,13 @@ export namespace AutoMovieGeometryPlanarGeometry {
     to: IAutoMovieVector2,
     rounding?: number,
   ): boolean {
-    return pointOnSegmentOwner(point, from, to, rounding);
+    return pointOnSegmentModule.pointOnSegment(point, from, to, rounding);
   }
 
   /**
    * Find the componentwise bounds in the polygon's frame.
    *
-   * An empty ring retains infinite extrema. `NaN` coordinates are skipped.
+   * An empty ring retains infinite extrema.
    *
    * @param polygon Points of the ring, in any order.
    * @returns The lower and upper corners of the bounding box.
@@ -136,7 +136,7 @@ export namespace AutoMovieGeometryPlanarGeometry {
   export function polygonBounds(
     polygon: readonly IAutoMovieVector2[],
   ): IAutoMoviePolygonBounds.IResult {
-    return polygonBoundsOwner(polygon);
+    return polygonBoundsModule.polygonBounds(polygon);
   }
 
   /**
@@ -153,7 +153,7 @@ export namespace AutoMovieGeometryPlanarGeometry {
     inner: readonly IAutoMovieVector2[],
     outer: readonly IAutoMovieVector2[],
   ): boolean {
-    return polygonInsideOwner(inner, outer);
+    return polygonInsideModule.polygonInside(inner, outer);
   }
 
   /**
@@ -168,7 +168,7 @@ export namespace AutoMovieGeometryPlanarGeometry {
   export function polygonIsSimple(
     polygon: readonly IAutoMovieVector2[],
   ): boolean {
-    return polygonIsSimpleOwner(polygon);
+    return polygonIsSimpleModule.polygonIsSimple(polygon);
   }
 
   /**
@@ -183,7 +183,7 @@ export namespace AutoMovieGeometryPlanarGeometry {
   export function polygonShortestEdge(
     polygon: readonly IAutoMovieVector2[],
   ): number {
-    return polygonShortestEdgeOwner(polygon);
+    return polygonShortestEdgeModule.polygonShortestEdge(polygon);
   }
 
   /**
@@ -200,7 +200,7 @@ export namespace AutoMovieGeometryPlanarGeometry {
     left: readonly IAutoMovieVector2[],
     right: readonly IAutoMovieVector2[],
   ): boolean {
-    return polygonsOverlapOwner(left, right);
+    return polygonsOverlapModule.polygonsOverlap(left, right);
   }
 
   /**
@@ -222,6 +222,6 @@ export namespace AutoMovieGeometryPlanarGeometry {
     d: IAutoMovieVector2,
     rounding?: number,
   ): "cross" | "touch" | null {
-    return segmentsMeetOwner(a, b, c, d, rounding);
+    return segmentsMeetModule.segmentsMeet(a, b, c, d, rounding);
   }
 }

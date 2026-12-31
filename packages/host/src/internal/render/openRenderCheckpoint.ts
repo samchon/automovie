@@ -38,9 +38,12 @@ export async function openRenderCheckpoint(
   const { identity, rendererIdentity, directory: folder } = input;
   const { signal } = props;
   const mounted = inputs?.mounted;
+  let detached: boolean = false;
   function checkMount(): void {
-    if (mounted && !mounted.active())
+    if (mounted && (detached || !mounted.active())) {
+      detached = true;
       throw new Error("The checkpoint's draw session is no longer mounted.");
+    }
   }
   checkMount();
   signal?.throwIfAborted();
@@ -57,7 +60,7 @@ export async function openRenderCheckpoint(
   async function fresh(refusal: string): Promise<IOpenRenderCheckpointResult> {
     signal?.throwIfAborted();
     return {
-      session: holdCheckpointSession(await open()),
+      session: holdCheckpointSession(await open(), mounted && checkMount),
       receipt: { directory, identity, reusedFrames: [], inheritedFrames: [], retainedFrames: [], redrawn: [] },
       refusal,
     };
@@ -101,7 +104,8 @@ export async function openRenderCheckpoint(
     const file = path.join(staging, `${++serial}-${path.basename(target)}`);
     await fs.writeFile(file, parts, { signal, flag: "wx" });
     signal?.throwIfAborted();
-    if (inputs?.current) pending.set(target, file);
+    checkMount();
+    if (inputs?.current || mounted) pending.set(target, file);
     else await fs.rename(file, target);
   }
   // The draw session's open, once begun.
@@ -120,16 +124,19 @@ export async function openRenderCheckpoint(
       // reached the call that opened it.
       const session: AutoMovieHostRender.IRenderVideoSession | undefined =
         await opening?.catch((): undefined => undefined);
+      // Closing a valid mount itself makes it inactive. Check ownership
+      // first, then release it even when it was lost during the last read.
+      if (admitted && mounted) await finish(async () => checkMount());
       await session?.close();
-      if (admitted && inputs?.current && !signal?.aborted) {
-        if (!(await inputs.current()))
+      if (admitted && !failures.length && (inputs?.current || mounted) && !signal?.aborted) {
+        if (inputs?.current && !(await inputs.current()))
           throw new Error("Render inputs changed. Discarding this attempt's checkpoint writes.");
         signal?.throwIfAborted();
         // A new generation is discoverable only after its frames are in place.
-        for (const [target, file] of [...pending].reverse()) {
-          signal?.throwIfAborted();
+        // Cancellation can prevent installation, but cannot interrupt it
+        // between a frame and the manifest that names its generation.
+        for (const [target, file] of [...pending].reverse())
           await fs.rename(file, target);
-        }
       }
     });
     const sibling = previous;
@@ -230,7 +237,6 @@ export async function openRenderCheckpoint(
       if (!validManifest(manifest) ||
           (props.subject !== null && manifest.subject.name !== props.subject))
         throw new Error("Invalid render checkpoint subject");
-      await retain(manifestFile, pack(manifest));
     } else {
       manifest = stored;
       const keys = inputs === undefined ? undefined :
@@ -238,8 +244,6 @@ export async function openRenderCheckpoint(
       if ((props.subject !== null && manifest.subject.name !== props.subject) ||
           JSON.stringify(keys) !== JSON.stringify(stored.keys))
         throw new Error(`Render checkpoint dependencies changed in ${directory}`);
-      // The time of the last use, by which old checkpoints are dropped.
-      await touchFile(manifestFile);
     }
     checkMount();
     const { subject, backend }: IManifest = manifest;
@@ -250,14 +254,17 @@ export async function openRenderCheckpoint(
     // simultaneous misses share the same acquisition and source generation.
     let borrowing: Promise<IPreviousFrames | undefined> | undefined;
     function borrow(): Promise<IPreviousFrames | undefined> {
-      return borrowing ??= previousFrames(directory, staging, manifest).then((source) => {
+      borrowing ??= previousFrames(directory, staging, manifest).then((source) => {
         previous = source;
         return source;
       });
+      return borrowing;
     }
     const clock = AutoMovieCompiler.statelessFilm().clock;
     const rate = subject.schedule?.rate ?? clock.rate(subject.fps).value;
     if (!rate) throw new Error("Invalid checkpoint frame rate");
+    if (stored === null) await retain(manifestFile, pack(manifest));
+    else await touchFile(manifestFile);
     const frameIdentity: string = hashBytes(AutoMovieCompiler.encode(manifest));
     // The frames earlier attempts retained, listed once: a frame the
     // checkpoint lacks then reaches the draw session with no disk probe ahead
@@ -390,7 +397,7 @@ export async function openRenderCheckpoint(
                 throw new Error(`Render checkpoint time ${seconds} is outside the native clock`);
               index = frame;
               target = path.join(directory, `frame-${index}.bin`);
-              if (active.has(target) || pending.has(target))
+              if (active.has(target))
                 return draw(await turn.session());
               owned = target;
               active.add(target);
@@ -398,10 +405,15 @@ export async function openRenderCheckpoint(
                 AutoMovieCompiler.encode([seconds, passes, inspectionDiagnostics, background, diagnosticPass, options]),
               );
               if (kept.has(index)) {
-                const pictures = await readKept(
-                  target,
-                  (bytes: Buffer) => decodeFrame(bytes, target, subject, index, passes, frameIdentity, call, deep),
-                );
+                const staged = pending.get(target);
+                const decode = (bytes: Buffer) =>
+                  decodeFrame(bytes, target, subject, index, passes, frameIdentity, call, deep);
+                const pictures = staged
+                  ? decode(await fs.readFile(staged, { signal }))
+                  : await readKept(target, decode);
+                // A different pass list or diagnostic request is a valid
+                // drawing of this index. Leave its slot intact for its owner.
+                if (pictures === undefined) return draw(await turn.session());
                 if (pictures !== null) {
                   checkMount();
                   record(receipt.reusedFrames, index);
@@ -489,16 +501,16 @@ export async function openRenderCheckpoint(
                 return (await turn.session()).flow({ seconds, next, width, height }, what);
               }
               target = path.join(directory, `flow-${index}.bin`);
-              if (active.has(target) || pending.has(target))
+              if (active.has(target))
                 return (await turn.session()).flow({ seconds, next, width, height }, what);
               owned = target;
               active.add(target);
               metadata = { index, identity: frameIdentity, seconds, next, width, height };
               if (keptFlows.has(index)) {
-                const kept = await readKept(
-                  target,
-                  (bytes) => decodeFlow(bytes, target, metadata),
-                );
+                const staged = pending.get(target);
+                const kept = staged
+                  ? decodeFlow(await fs.readFile(staged, { signal }), target, metadata)
+                  : await readKept(target, (bytes) => decodeFlow(bytes, target, metadata));
                 if (kept !== null) {
                   checkMount();
                   return kept;
@@ -538,7 +550,7 @@ export async function openRenderCheckpoint(
             if (owned !== undefined) active.delete(owned);
           }
         },
-      }),
+      }, mounted && checkMount),
     };
   } catch (cause) {
     try {
@@ -746,7 +758,7 @@ async function readPrevious(
   const file = path.join(previous.directory, `frame-${index}.bin`);
   try {
     if (!(await fs.lstat(file)).isFile()) return null;
-    return decodeFrame(await fs.readFile(file), file, subject, index, passes, previous.identity, call, deep);
+    return decodeFrame(await fs.readFile(file), file, subject, index, passes, previous.identity, call, deep) ?? null;
   } catch {
     return null;
   }
@@ -812,11 +824,14 @@ function decodeFrame(
   identity: string,
   call: string,
   deep: boolean,
-): IAutoMovieDrawnPass[] {
+): IAutoMovieDrawnPass[] | undefined {
   const { metadata, pixels }: IUnpackResult<IFrame> = unpack<IFrame>(
     file,
     target,
   );
+  if (metadata.identity === identity && metadata.index === index &&
+      typeof metadata.call === "string" && /^[a-f0-9]{64}$/u.test(metadata.call) &&
+      metadata.call !== call) return undefined;
   const pixelCount: number = subject.width * subject.height;
   if (
     metadata.identity !== identity ||

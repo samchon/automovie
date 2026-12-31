@@ -75,7 +75,20 @@ export function carryState(props: {
       return duration === undefined ? [] : [{ ...one, duration }];
     }),
     counts: new Map(),
+    // A loose thing keeps in every leg what it was grouped with.
+    ...(state.reached !== undefined && { reached: carryReached(state.reached) }),
   };
+
+  function carryReached(
+    reached: NonNullable<AutoMovieKinematicsStepPlaying.IPassState["reached"]>,
+  ): typeof reached {
+    const carried: (typeof reached)[number][] = to.bodies.map(() => undefined);
+    for (const [body, { id }] of from.bodies.entries()) {
+      const next: number | undefined = bodies.get(id);
+      if (next !== undefined) carried[next] = reached[body];
+    }
+    return carried;
+  }
 
   function carry(
     one: AutoMovieKinematicsTimeSetting.IAskedDuration,

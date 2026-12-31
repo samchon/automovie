@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
 } from "@automovie/geometry";
 
 import { quaternionAt } from "../frame-reading/quaternionAt";
@@ -56,8 +56,8 @@ export function compareClipPoses(
   }
   const angle: number = worstLink < 0
     ? 0
-    : M.degrees(
-        Q.angle(
+    : AutoMovieGeometryMath.degrees(
+        AutoMovieGeometryQuaternion.angle(
           quaternionAt(aLinks, worstLink + 3),
           quaternionAt(bLinks, worstLink + 3),
         ),

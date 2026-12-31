@@ -3,6 +3,12 @@ export interface ICrossingDepth {
   /** Metres from the other surface. */
   readonly depth: number;
 
+  /**
+   * Metres by which that depth may be misstated by the rounding of the search and, for the place of
+   * a cut, by where the edge goes through. The errors of the surfaces are not in it.
+   */
+  readonly error: number;
+
   /** Metres admitted there. */
   readonly allowed: number;
 

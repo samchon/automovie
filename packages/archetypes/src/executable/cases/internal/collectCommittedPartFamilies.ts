@@ -13,7 +13,6 @@ const EXTRA_PART_KEYS: ReadonlySet<string> = new Set([
   "models/architecture/building/AutoMovieArchetypePanel.ts#AutoMovieArchetypePanel.doubleSwing",
   "models/architecture/interior/AutoMovieArchetypeMixer.ts#AutoMovieArchetypeMixer.compose",
   "models/gym/AutoMovieArchetypeSleeve.ts#AutoMovieArchetypeSleeve.create",
-  "models/music/AutoMovieArchetypeKeyBank.ts#AutoMovieArchetypeKeyBank.create",
   "models/props/tool/AutoMovieArchetypeShear.ts#AutoMovieArchetypeShear.create",
   "models/vehicles/land/AutoMovieArchetypeWheelModule.ts#AutoMovieArchetypeWheelModule.compose",
   "models/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partHub",
@@ -42,22 +41,6 @@ const REQUIRED_PART_INPUTS: Readonly<Record<string, () => object>> = {
     },
   "models/gym/AutoMovieArchetypeSleeve.ts#AutoMovieArchetypeSleeve.create":
     () => ({ length: 0.415, diameter: 0.05, collarWidth: 0.03, kg: 3.5 }),
-  "models/music/AutoMovieArchetypeKeyBank.ts#AutoMovieArchetypeKeyBank.create":
-    () => ({
-      bedWidth: 0.3,
-      bedDepth: 0.15,
-      keyPart: Archetypes.AutoMovieArchetypeKeyBank.key({
-        width: 0.02,
-        height: 0.015,
-        length: 0.1,
-        stroke: 0.008,
-        kg: 0.01,
-      }),
-      keys: [
-        { key: "k0", x: -0.05 },
-        { key: "k1", x: 0.05 },
-      ],
-    }),
   "models/props/tool/AutoMovieArchetypeShear.ts#AutoMovieArchetypeShear.create":
     () => ({
       bladeLength: 0.09,

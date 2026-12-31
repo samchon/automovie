@@ -1,9 +1,9 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseState } from "./IPoseState";
@@ -18,7 +18,8 @@ import { readState } from "./readState";
  */
 export function aimPins(problem: IPoseProblem, start: IPoseState, body: number): IPoseState | null {
   const { ground, statements } = problem;
-  if (statements.length < 3 || problem.ranks.filter(({ phase }) => phase === 1).length !== 1) return null;
+  // Ranks only compete when the final pose cannot meet every pin.
+  if (statements.length < 3) return null;
   const pin = (index: number) => {
     const asks = ground.asks.get(index)!;
     const ask = asks[0];
@@ -34,24 +35,25 @@ export function aimPins(problem: IPoseProblem, start: IPoseState, body: number):
   if (!origin || origin.b.type !== "fixed") return null;
   const base = origin.b.transform.position;
   // Reject a degenerate triangle before placing any world target.
-  const longest = (axis?: Vector) => {
+  const longest = (axis?: IAutoMovieVector3) => {
     let size: number = 0;
-    let best: { readonly ask: NonNullable<ReturnType<typeof pin>>; readonly vector: Vector } | undefined;
+    let best: { readonly ask: NonNullable<ReturnType<typeof pin>>; readonly vector: IAutoMovieVector3 } | undefined;
     for (let i: number = 1; i < statements.length; ++i) {
       const index: number = statements[i]!;
       // The baseline pass checked all six directions of each pin.
       const ask = axis ? ground.asks.get(index)![0] : pin(index);
       if (ask?.type !== "hold" || ask.b.type !== "fixed") return null;
-      const edge = V.subtract(ask.b.transform.position, base);
-      const vector = axis ? V.cross(axis, edge) : edge;
-      const length = V.length(vector);
+      const edge = AutoMovieGeometryVector3.subtract(ask.b.transform.position, base);
+      const vector = axis ? AutoMovieGeometryVector3.cross(axis, edge) : edge;
+      const length = AutoMovieGeometryVector3.length(vector);
       if (length > size) {
         size = length;
         best = { ask, vector };
       }
     }
-    if (!best || !(size > origin.tolerance.distance && size < Infinity)) return null;
-    return { size, unit: V.scale(best.vector, 1 / size), ask: best.ask };
+    // The squares under a length can pass the range of a number.
+    if (!best || size <= origin.tolerance.distance || size === Infinity) return null;
+    return { size, unit: AutoMovieGeometryVector3.scale(best.vector, 1 / size), ask: best.ask };
   };
   const line = longest();
   if (!line) return null;
@@ -61,26 +63,26 @@ export function aimPins(problem: IPoseProblem, start: IPoseState, body: number):
   if (!target) return null;
   const end = holdTarget(start.scene, line.ask, "b");
   if (!end) return null;
-  const edge = V.subtract(end.position, target.position);
-  const length = V.length(edge);
-  if (!(Math.abs(length - line.size) <= origin.tolerance.distance && length > 0)) return null;
-  const axis = V.scale(edge, 1 / length);
-  const cosine: number = V.dot(line.unit, axis);
+  const edge = AutoMovieGeometryVector3.subtract(end.position, target.position);
+  const length = AutoMovieGeometryVector3.length(edge);
+  if (Math.abs(length - line.size) > origin.tolerance.distance || length === 0) return null;
+  const axis = AutoMovieGeometryVector3.scale(edge, 1 / length);
+  const cosine: number = AutoMovieGeometryVector3.dot(line.unit, axis);
   const third = holdTarget(start.scene, face.ask, "b");
   if (!third) return null;
-  const normal = V.cross(axis, V.subtract(third.position, target.position));
-  const height = V.length(normal);
-  if (!(Math.abs(height - face.size) <= origin.tolerance.distance && height > 0)) return null;
+  const normal = AutoMovieGeometryVector3.cross(axis, AutoMovieGeometryVector3.subtract(third.position, target.position));
+  const height = AutoMovieGeometryVector3.length(normal);
+  if (Math.abs(height - face.size) > origin.tolerance.distance || height === 0) return null;
   // Near a half turn, 1 + cosine loses the small angle to cancellation.
   // A half turn about the triangle normal reverses only the baseline.
   const flip: boolean = 1 + cosine <= Math.sqrt(Number.EPSILON);
-  const cross = flip ? V.cross(axis, line.unit) : V.cross(line.unit, axis);
-  const swing = Q.normalize({ ...cross, w: flip ? 1 - cosine : 1 + cosine });
-  const align = flip ? Q.multiply(swing, { ...face.unit, w: 0 }) : swing;
-  const from = Q.rotateVector(align, face.unit);
-  const roll = M.atan2(V.dot(axis, V.cross(from, normal)), V.dot(from, normal));
-  const rotation = Q.multiply(Q.fromAxisAngleVector(V.scale(axis, roll)), align);
-  const position = V.subtract(target.position, Q.rotateVector(rotation, base));
+  const cross = flip ? AutoMovieGeometryVector3.cross(axis, line.unit) : AutoMovieGeometryVector3.cross(line.unit, axis);
+  const swing = AutoMovieGeometryQuaternion.normalize({ ...cross, w: flip ? 1 - cosine : 1 + cosine });
+  const align = flip ? AutoMovieGeometryQuaternion.multiply(swing, { ...face.unit, w: 0 }) : swing;
+  const from = AutoMovieGeometryQuaternion.rotateVector(align, face.unit);
+  const roll = AutoMovieGeometryMath.atan2(AutoMovieGeometryVector3.dot(axis, AutoMovieGeometryVector3.cross(from, normal)), AutoMovieGeometryVector3.dot(from, normal));
+  const rotation = AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.fromAxisAngleVector(AutoMovieGeometryVector3.scale(axis, roll)), align);
+  const position = AutoMovieGeometryVector3.subtract(target.position, AutoMovieGeometryQuaternion.rotateVector(rotation, base));
   const pose = { bodies: start.pose.bodies.map((one) => one.body === body
     ? { ...one, root: { position, rotation } }
     : one) };

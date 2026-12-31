@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 import type { IAutoMovieRigSolid } from "@automovie/interface";
 
 const ZERO = new Float64Array(3);
@@ -17,7 +17,7 @@ export function projectSlabCorner(
   atA: number,
   atB: number,
   turns?: Float64Array,
-): { projection: Separation.ISphereSeparationGrid; direct: boolean } {
+): { projection: AutoMovieGeometrySeparationOperations.ISphereSeparationGrid; direct: boolean } {
   const { position, rotation: q } = wall.transform;
   const cylinder = wall.kind === "cylinder";
   const half = cylinder ? { x: 0, y: wall.halfLength, z: 0 } : wall.halfExtents;
@@ -25,7 +25,7 @@ export function projectSlabCorner(
     1, 0, 0, 0, 1, 0, 0, 0, 1,
     half.x, 0, 0, 0, half.y, 0, 0, 0, half.z,
   );
-  const { grid, scale } = Separation.sphereSeparationGrid(
+  const { grid, scale } = AutoMovieGeometrySeparationOperations.sphereSeparationGrid(
     places, atB, places, atA, ZERO, 0, vertex, 0, cylinder ? wall.radius : 0, radius,
     false, Float64Array.of(position.x, position.y, position.z), centre, offsets,
     undefined, undefined, q.x || q.y || q.z ? Float64Array.of(q.x, q.y, q.z, q.w) : undefined, turns,
@@ -33,7 +33,7 @@ export function projectSlabCorner(
   const start = grid.length - offsets.length;
   for (let i = 0; i < offsets.length; ++i)
     grid[start + i] = grid[start + i]! - grid[3 + i % 3]!;
-  let best: Separation.ISphereSeparationGrid | undefined;
+  let best: AutoMovieGeometrySeparationOperations.ISphereSeparationGrid | undefined;
   for (let axis = cylinder ? 1 : 0; axis < (cylinder ? 2 : 3); ++axis) {
     const a = start + 3 * ((axis + 1) % 3);
     const b = start + 3 * ((axis + 2) % 3);
@@ -45,11 +45,11 @@ export function projectSlabCorner(
     const margin = width - (along < 0n ? -along : along);
     const norm = n[0]! * n[0]! + n[1]! * n[1]! + n[2]! * n[2]!;
     const r = grid[2]! * norm;
-    const candidate: Separation.ISphereSeparationGrid = {
+    const candidate: AutoMovieGeometrySeparationOperations.ISphereSeparationGrid = {
       grid: [1n, r, 0n], scale, denominator: norm, radius: r, squared: margin * margin * norm,
       interior: margin < 0n, ...(margin === 0n && { direction: n }),
     };
-    if (best && Separation.compareSeparationGaps(candidate, best) >= 0) continue;
+    if (best && AutoMovieGeometrySeparationOperations.compareSeparationGaps(candidate, best) >= 0) continue;
     best = candidate;
     for (let k = 0; k < 3; ++k) {
       const p = grid[6 + k]! * norm;
@@ -79,11 +79,11 @@ export function projectSlabCorner(
     grid[1] = -grid[2]! * norm;
     grid[2] = r;
     grid.length = 9;
-    const side: Separation.ISphereSeparationGrid = {
+    const side: AutoMovieGeometrySeparationOperations.ISphereSeparationGrid = {
       grid, scale, squared, denominator: norm, radius: grid[1]! + r,
       ...(squared === 0n && { direction: n[0] || n[1] ? [-n[1]!, n[0]!, 0n] : [-1n, 0n, 0n] }),
     };
-    if (Separation.compareSeparationGaps({ ...side, interior: true, radius: -side.radius }, best!) <= 0)
+    if (AutoMovieGeometrySeparationOperations.compareSeparationGaps({ ...side, interior: true, radius: -side.radius }, best!) <= 0)
       return { projection: side, direct: false };
   }
   return { projection: best!, direct: true };

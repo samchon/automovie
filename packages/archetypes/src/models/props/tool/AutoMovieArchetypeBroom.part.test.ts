@@ -4,17 +4,17 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { assertRoundMass } from "../../../internal/test/parts/assertRoundMass";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeBroom as Broom } from "./AutoMovieArchetypeBroom";
+import { AutoMovieArchetypeBroom } from "./AutoMovieArchetypeBroom";
 
 test.each([
   ["stiff", {}],
   ["leaning", { lean: 20 }],
 ] as const)("stands a broom with %s bristles on them", (_, params) =>
-  assertObjectPart(Broom.part(params), { kg: 0.7, size: [0.3, 1.56, 0.05] }),
+  assertObjectPart(AutoMovieArchetypeBroom.part(params), { kg: 0.7, size: [0.3, 1.56, 0.05] }),
 );
 
 test("leans the bristles at the block and leaves both hands where they are", () =>
-  readObjects({ broom: Broom.part({ bristle: 0.05, lean: 20 }) }, ({ site }) => {
+  readObjects({ broom: AutoMovieArchetypeBroom.part({ bristle: 0.05, lean: 20 }) }, ({ site }) => {
     for (const lean of [-20, 20]) {
       const turn: number = (lean * Math.PI) / 180;
       assertTriple(
@@ -29,7 +29,7 @@ test("leans the bristles at the block and leaves both hands where they are", () 
 
 test("weighs an author's own broom by its wood and its bristles", () => {
   const own = { width: 0.4, headHeight: 0.1, headDepth: 0.06, bristle: 0.06, length: 1.3 } as const;
-  readObjects({ broom: Broom.part({ ...own, shaftDiameter: 0.03 }) }, ({ weigh }) =>
+  readObjects({ broom: AutoMovieArchetypeBroom.part({ ...own, shaftDiameter: 0.03 }) }, ({ weigh }) =>
     assertRoundMass(
       // Beech over tufts that are mostly room.
       weigh("broom").mass - 0.4 * 0.06 * (0.04 * 800 + 0.06 * 155),

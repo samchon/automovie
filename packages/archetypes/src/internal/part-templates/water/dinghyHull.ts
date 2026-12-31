@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDinghy as Dinghy } from "../../../models/vehicles/water/AutoMovieArchetypeDinghy";
+import type { AutoMovieArchetypeDinghy } from "../../../models/vehicles/water/AutoMovieArchetypeDinghy";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -35,8 +35,8 @@ const MATERIAL = "polyethylene";
  * of its daggerboard, the case of that slot and the floor of the cockpit round it.
  */
 export function dinghyHull(
-  { stern: hind, flat, entry: closes, bow: front, section, floor, slide, fit, rig }: Dinghy.IBuild,
-  size: Readonly<Record<Dinghy.Dimension, PartMeasure>>,
+  { stern: hind, flat, entry: closes, bow: front, section, floor, slide, fit, rig }: AutoMovieArchetypeDinghy.IBuild,
+  size: Readonly<Record<AutoMovieArchetypeDinghy.Dimension, PartMeasure>>,
 ): Readonly<{
   solids: Readonly<Record<string, IPartSolid>>;
 

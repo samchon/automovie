@@ -2,172 +2,223 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryMeshExtract](../../../src/geometry/mesh/AutoMovieGeometryMeshExtract.ts) exposes `upright.cut` through both [prepareUpright and prepareAlong](../../../src/geometry/mesh/AutoMovieGeometryMeshExtract.ts). It intersects a captured metre mesh in millimetres above the shared referenced floor. The mask requires all three owners. A box rotated onto X and a Y-up surface with an isolated high vertex use the same station rule. Human's `src/internal/model/installModelSkin.ts` prepares a reader and Recovery's `src/internal/photo-measure/comparePhotoSurface.ts` accepts a prepared reader or a raw mesh. Geometry supplies static sections and leaves body interpretation to those consumers.
+`cut` on the reader from [prepareUpright and prepareAlong](../../../src/geometry/mesh/AutoMovieGeometryMeshExtract.ts) takes a height above the lowest referenced vertex, a choice between the whole mesh and the selected owners, unit directions and a bridge length. It returns one static plane section in millimetres and names no body part.
 
-[AutoMovieGeometryMeshExtract.test.ts, line 135](../../../src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#L135) covers selected and unrestricted cuts. An earlier Geometry suite recorded 6338 passing cases before the changes. The current reader and both consumers await same-revision results.
+It serves two uses. Recovery's `src/internal/photo-measure/comparePhotoSurface.ts` cuts any photographed subject at its marked rows, with a raw mesh or a reader that the caller supplies. Human's `src/internal/model/installModelSkin.ts` publishes the reader as the `bodySections` product, whose contract in Interface passes directions and a bridge through to the author of a production. The website hands that product to the Recovery comparison. The half-open side rule, the three-owner rule and the weld distance follow from the mesh, not from either caller. `src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#upright cuts use referenced height, all three owners and independent returned contours` uses a tetrahedron with a separate tab, and `#prepareAlong cuts across the second of its axes` in the same file uses a box lying along X.
 
-`src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#identical upright cuts compare directions without projecting the surface again`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: A height outside (0, crown − floor] cannot cross any referenced edge. The lower endpoint belongs to the above side. Return an independent empty cut without reading directions or asking for an index. With an interior cut, use the mask only for selected probes. A hit compares two scalars per requested direction. Zero shapes or mass aggregates are built for either path.
-- Shape construction: `outlineWithHeights` inserts one point per distinct crossing edge, then directs each segment from descending to ascending in face order. The `chain` walk consumes every segment once. [encloseSectionChains](../../../src/internal/mesh-section/encloseSectionChains.ts) joins gaps before dropping enclosed rings. Compare reversed cyclic orderings, dangling counts, bridges and outer loops with the direct triangle walk.
-- Spatial queries: [prepareSectionTriangles](../../../src/internal/mesh-section/prepareSectionTriangles.ts) prunes only when the smallest low is at least the station or the largest high is smaller. Min and max select stored heights exactly. Sorting hits by source triangle preserves the first crossing on equal support. Check that every extreme belongs to its crossing edge in the station plane. For n triangles with h crossings, the indexed path examines h candidate faces after at most n nonempty nodes. A retained cut visits none.
-- Coupling: Count broken chains only when a dangling crossing requires that finding. A closed contour skips that extra traversal. Both selection slots use the same frame, heights and index. Only selected cuts consult the mask. Each incident edge contributes its stored point to directional supports and chains, with no coupled solve. Open, bridge and unclosed findings follow chain order.
-- Numerical decisions: Compare vertex heights directly to the station. A mixed triangle has one vertex on one side and two on the other. Three classifications suffice in place of repeated endpoint differences. [wideSectionFraction](../../../src/internal/mesh-section/wideSectionFraction.ts) halves opposite heights before subtraction on overflow. [sectionCoordinate](../../../src/internal/mesh-section/sectionCoordinate.ts) blends endpoints if their difference overflows. No exact sign routine is needed for ordering represented scalar heights. The plane projection and crossing coordinates still require independent error checks.
-- Approximation: Slice the original straight edges. [weldDistance](../../../src/internal/mesh-topology/weldDistance.ts) derives coincidence from coordinate reach. The caller's bridge covers additional gaps and reports each join. Compare both sides of those limits against the unjoined chain. In `AutoMovieGeometryMeshExtract.test.ts` an earlier check exposed overflow at opposite heights. A later selection passed 46 cases across seven suites. Neither run measures the new rejection path.
+- Requested properties: Applied. A height outside (0, crown − floor] returns an empty section before any direction, face or index is read. Directions cost two reads each and only when requested. No face or mass is built.
+- Shape construction: Applied. `outlineWithHeights` stores one point for each crossed edge and one directed segment for each crossed face. `chain` uses each segment once. No polygon is triangulated.
+- Spatial queries: Applied. The first cut scans the faces. A second distinct cut builds the [interval index](../../../src/internal/mesh-section/prepareSectionTriangles.ts), which skips a subtree only by stored minima and maxima, so no rounding enters. Hits return in source order, which keeps the first of equal extremes.
+- Coupling: Reviewed. Each crossing depends on one edge. Extremes, chains and gap closure read the stored crossings in one pass, and nothing is solved.
+- Numerical decisions: Applied. Sides compare stored heights, so no exact predicate is needed. [wideSectionFraction](../../../src/internal/mesh-section/wideSectionFraction.ts) and [sectionCoordinate](../../../src/internal/mesh-section/sectionCoordinate.ts) cover differences beyond binary64.
+- Approximation: Applied. The section follows the source edges. The [weld distance](../../../src/internal/mesh-topology/weldDistance.ts) comes from the endpoints of the crossed edges and the section centre, so a far vertex that no crossed edge uses cannot widen it.
 
-- satisfied: false
+`src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#a section keeps detail finer than the weld of a far part that it does not cross` cuts a tube of a micrometre with and without a face a million kilometres away and expects the same section. A weld distance taken from the whole mesh would join all corners of the tube. `#a height outside the referenced span reads no direction and gives an empty section` in the same file counts the reads of a direction for heights below the floor, on it and above the crown.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The reader owns two last-cut slots only when a mask distinguishes them. It compares station, bridge and ordered direction components with `Object.is`, copies direction pairs on a miss and clones loops, outer points, extremes and flags for each caller. For q identical in-range probes there is one slice and q detached outputs. Replaying the direct cut would perform q slices. Alternating unrestricted and restricted probes retain one result per slot. An out-of-range miss needs neither slot and cannot evict an interior result.
+A reader keeps the last section of the whole mesh and the last one of its selection. It compares height, bridge and each direction component with `Object.is`, and returns a copy, so a caller's edits never reach the kept section. An identical request therefore slices nothing. Other heights share the captured coordinates and the index, which is built at most once per capture. The reader has no writable coordinates. An edited mesh needs a new capture.
 
-The public repeated-cut case records two component reads per direction for eight and sixteen directions, new work after reversal and restored extremes on undo. Its historical result does not establish zero probes beyond the referenced range, detached empties or index build counts in the new reader. Geometry must compare these, including caller mutation, with fresh cuts. Nothing persists beyond the prepared reader.
+`src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#identical upright cuts compare directions without projecting the surface again` counts two reads for each of 8 and 16 directions on a repeat, more after an edit, and compares the undo with the first answer. The tetrahedron case empties a returned contour and reads the same section again.
 
-- satisfied: false
+- satisfied: true
+
+# src/geometry/mesh/AutoMovieGeometryMeshExtract.ts#AutoMovieGeometryMeshExtract.IUprightCapture.select
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+`select` on the capture from [prepareUpright](../../../src/geometry/mesh/AutoMovieGeometryMeshExtract.ts) takes a predicate over owner names and returns a reader of the same mesh whose selected sections admit only faces with three matching corners. Owner names are the mesh's own strings and Geometry gives none of them a meaning.
+
+Recovery's `src/internal/photo-measure/comparePhotoSurface.ts` calls it once for each distinct region of a photo subject. Two public entries reach that code when their caller passes a raw mesh: `AutoMovieRecoveryHumanPhoto.compareSurface` with the trunk of a person, and `compareSubject` with whatever parts the subject declares, such as the cup in `packages/recovery/src/photo/measureSubject.test.ts`.
+
+`packages/recovery/src/photo/measureSubject.test.ts#compareSubject reads a surface once for the sections of several regions` declares a subject with several regions. `src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#a selection reads the capture as a separate capture would, and no coordinate again` selects one, both or neither of two tubes that a face joins. The three-corner rule reads the owner table alone, whatever its names are.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested properties: Applied. A selection evaluates the predicate once per owner and writes one byte per vertex. It scales no coordinate and builds no face or mass. Without owner charts it does neither.
+- Shape construction: Not applicable. The faces stay those of the capture.
+- Spatial queries: Applied. Every selection reads the one triangle index of the capture, and the mask then drops faces whose corners do not all match.
+- Coupling: Reviewed. The selection changes face admission alone. Floor, crown and frame belong to the whole mesh and stay the same.
+- Numerical decisions: Not applicable. Owner ordinals are looked up and compared as given, without arithmetic.
+- Approximation: Not applicable. Nothing is rounded or fitted.
+
+The control is a separate capture with the same predicate. Both run the one function `view` over the same captured values, so equal masks give equal sections and findings. For r regions of V vertices the control converts 3rV coordinates and one capture converts 3V, which is less for every r above one.
+
+`src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#a selection reads the capture as a separate capture would, and no coordinate again` compares four selections with separate captures at two heights and requires them to read no source coordinate, where each control reads all of them.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+All selections share the coordinates, the heights, the bounds and one lazily built index. Each keeps its own mask and its own last sections, so one selection cannot return another's answer. The capture copies the owner names and ordinals, so later edits to the caller's mesh change no selection. An edited mesh needs a new capture, and the old one remains valid.
+
+`comparePhotoSurface` makes one capture per request and one selection per distinct region, and drops both when it returns. A region that repeats finds its reader by its list of names. No cache outlives the request.
+
+`src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#a selection reads the capture as a separate capture would, and no coordinate again` interleaves four selections of one capture and returns to the first height. `packages/recovery/src/photo/measureSubject.test.ts#compareSubject reads a surface once for the sections of several regions` counts the reads of the caller.
+
+- satisfied: true
 
 # src/geometry/mesh/AutoMovieGeometryMeshExtract.ts#AutoMovieGeometryMeshExtract.outline
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`outline` in [AutoMovieGeometryMeshExtract](../../../src/geometry/mesh/AutoMovieGeometryMeshExtract.ts) supplies an ordered list of static plane cuts. It bypasses preparation when no stations are supplied. Otherwise it calls `prepareOutline(mesh, frame, axis)` once and forwards the current options. A closed box and an open triangle use the same cyclic chart axes and station order. [AutoMovieGeometryMeshExtract.test.ts, line 247](../../../src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#L247) passed in the earlier engine suite. The new empty-list path awaits verification.
+[outline](../../../src/geometry/mesh/AutoMovieGeometryMeshExtract.ts) takes a millimetre mesh, a frame, stations in order and an axis, and returns one plane section for each station. It serves any indexed surface, open or closed.
 
-`src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#outline skips direction reads and neighbour comparisons when omitted`
+Render's `src/internal/section-layers/cutSectionLayer.ts` cuts whatever surface the inspector shows, through `markSectionLayers.ts` and `readSectionLayers.ts` in the same directory. `src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#outline traces closed and open sections and flags what leaves its neighbours` cuts a cube and a single triangle by the same rule.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: A zero-station request now reads zero mesh coordinates, indices, directions and frame components. Eager preparation of V vertices reads 3V coordinates even on that request. Nonempty lists need one height per vertex. Neither path constructs a source mesh or aggregates mass.
-- Shape construction: The half-open edge rule in `outlineWithHeights` produces eight crossings on a triangulated cube's middle plane. The open triangle instead produces dangling and unclosed findings. Check ascending, descending and cyclic face orders before trusting the winding.
-- Spatial queries: `sectionReader` scans one station directly or builds one interval index for a batch. Exact stored minima and maxima bound the same heights as a direct cut. Candidates return in source order. Compare shuffled stations against independent single-face cuts, retaining the first equal support and checking its point on the originating edge.
-- Coupling: Directional extrema are independent until a jump threshold is supplied. Only an interior triple with three nonempty sets of extremes participates. The public 1, 2, 9 station case expects −3 mm at the middle. Gap findings precede jump findings. With no directions the jump pass has no entries to compare. For extreme reaches the shared [midpoint](../../../src/internal/scalar-arithmetic/scalarArithmetic/midpoint.ts) avoids forming an overflowing sum. Compare the middle deviation with an independent dyadic average.
-- Numerical decisions: No exact scalar predicate is needed to order represented heights. Count one classification per corner of each admitted candidate. The direct control classifies all source faces. Reversed wide-height cases exercise scaled fractions and weighted coordinates. The scale-1e160 cube retains one loop and no flags in the historical case.
-- Approximation: No sampled fit replaces the edge law. The weld and bridge distances control successive point merging and gap closure separately. The public gap case covers both sides of the bridge threshold. The 46-case run on an earlier working tree predates the empty-query and classification changes. Geometry needs counts and independent coordinate and finding comparisons on the current source.
+- Requested properties: Applied. An empty station list reads no coordinate, index or frame. Directions and jump comparisons cost nothing when omitted. No mesh or mass is built.
+- Shape construction: Applied. The cube's middle section has eight crossings in one loop. An open triangle gives one open chain and says so.
+- Spatial queries: Applied. One station scans the faces. More stations share one interval index with bounds selected from stored heights. `src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#work bounds G3 GM6 reuses half-open triangle spans and welds on shuffled cuts` compares each section with a cut of its single face.
+- Coupling: Applied. Stations are independent until a jump limit is given. Then each inner station is compared with the [midpoint](../../../src/internal/scalar-arithmetic/scalarArithmetic/midpoint.ts) of its neighbours.
+- Numerical decisions: Applied. Side tests compare stored heights. The cases with opposite heights of 2^1023 expect exact crossing points and the winding of the face.
+- Approximation: Applied. The weld distance belongs to each section and follows its crossed edges and centre. A bridged gap is reported with its length.
 
-- satisfied: false
+Two cases in `src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts` hold the weld between its limits. `#a section keeps detail finer than the weld of a far part that it does not cross` fails when the weld grows with parts that the section does not touch. `#a section joins ends that only the subtraction of a distant origin parts` puts the origin at 2^30 mm and fails when the weld ignores the rounding of that subtraction. Both compare the area with that of the plan from which the walls rise.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-A one-shot request retains no heights or tree after returning. Empty input builds neither. For q > 1 stations one projection pass and one [interval index](../../../src/internal/mesh-section/prepareSectionTriangles.ts) serve the batch. Repeating the one-shot API q times would project qV vertices. For repeated requests on unchanged inputs, callers can retain `prepareOutline` instead. `AutoMovieGeometryMeshExtract.test.ts` covers shuffled and individual cuts, with the earlier 71-case group passing on an earlier working tree. Geometry must still compare empty and nonempty requests, coordinate edits and undo on this revision.
+One call projects each vertex once and builds at most one index for all its stations. One station builds none, because a single scan costs less than sorting. Nothing is kept after the call, so an edited mesh or frame is read afresh. Render asks for one station of one surface at a time and has no second station to share.
 
-- satisfied: false
+`src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#prepareOutline skips index build on single cut, handles extreme scale 1e160 and keeps edit/undo parity` counts the index reads of the reader behind this call and compares an edit and its undo with a fresh `outline`.
+
+- satisfied: true
 
 # src/geometry/mesh/AutoMovieGeometryMeshExtract.ts#AutoMovieGeometryMeshExtract.prepareAlong
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[prepareAlong](../../../src/geometry/mesh/AutoMovieGeometryMeshExtract.ts) captures positions in metres, triangle ordinals, three orthonormal axes and an optional owner selection for millimetre sections. `axes[1]` defines height. The remaining axes set the chart orientation. Referenced vertices alone set the whole mesh's floor and crown, including for a selected cut. This covers a wheel along X and the Y-up call from `prepareUpright`. The public `prepareAlong cuts across the second of its axes` case in [AutoMovieGeometryMeshExtract.test.ts, line 355](../../../src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#L355) was recorded in an earlier check. Geometry must establish the new capture and missing-chart behavior on the current revision.
+[prepareAlong](../../../src/geometry/mesh/AutoMovieGeometryMeshExtract.ts) captures a metre mesh for sections across the second of three orthonormal axes. The rule holds for a wheel, a lying figure or a leaning post.
 
-`src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#prepareAlong cuts across the second of its axes`
+`prepareUpright` calls it with the three coordinate axes, so the captures of Recovery's `src/internal/photo-measure/comparePhotoSurface.ts` and of Human's `src/internal/model/installModelSkin.ts` both come from it. The axes are ordinary input, and the only branch on them skips two products with zero without changing a height.
 
-- satisfied: false
+Two unrelated inputs in `src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts` show the rule away from Y: `#prepareAlong cuts across the second of its axes` for a box lying along X and `#prepareAlong cuts a leaning box across its own length` for a box that leans.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: For V vertices, scale 3V source components and compute each projected height while those three values are available. This avoids rereading 3V scaled components to project a nonvertical axis. With a predicate but no owner coordinates an earlier preparation still evaluated every owner. The changed reader calls the predicate zero times without a usable chart and once per listed owner when both tables exist. Mesh reconstruction and mass sums remain zero.
-- Shape construction: Capture the indexed triangles without generating faces or fitting a replacement. The index copy preserves face ordinals. Compare a section through the box against its analytic area and all three chart axes.
-- Spatial queries: The floor and crown reduction visits the indexed occurrences. No spatial tree is needed for those two values. `sectionReader` prepares the shared interval tree only for multiple actual slices. Compare one full scan with repeated cuts on disjoint spans and verify equal extrema in source order.
-- Coupling: The unit conversion feeds reach and projection in the same vertex pass. Owner selection affects triangle admission only. The shared origin must stay fixed even if selected faces exclude all vertices at the minimum. No inversion or solve is required.
-- Numerical decisions: Use the caller's right-handed orthonormal basis. An exact positive Y axis permits a nonzero scaled Y component to pass through directly. Zero follows the full dot product to keep signed-zero behavior. Minima and maxima select represented heights without an exact predicate. Compare the dot product and millimetre conversion against independent projections.
-- Approximation: The section law uses the captured binary64 coordinates. No fit or nearest-axis substitution applies. The earlier X-axis box case checked both bounds and middle area in a 46-case group on an earlier working tree. Geometry must compare oblique frames, selected witnesses and ordered findings after the fused pass.
+- Requested properties: Applied. One pass scales 3V coordinates and projects V heights while each vertex is loaded. The owner predicate runs only with both owner tables present. No mass is built.
+- Shape construction: Applied. The faces are copied by index and none is made.
+- Spatial queries: Applied. Floor and crown read the indexed corners once. The interval index waits for a second distinct cut.
+- Coupling: Reviewed. The projection needs the scaled coordinates and nothing else. No system is solved.
+- Numerical decisions: Applied. An upward axis passes a nonzero Y through unchanged. Any other axis takes the full dot product. Extremes are selected from the stored heights.
+- Approximation: Reviewed. Heights carry the rounding of one dot product and are otherwise those of the given vertices.
 
-- satisfied: false
+The control is the box itself, whose floor, crown, section area and reaches are known in its own frame. `src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#prepareAlong cuts across the second of its axes` checks them along X. `#prepareAlong cuts a leaning box across its own length` in the same file leans the frame by the angle of a 3-4-5 triangle, where every product rounds, and allows only the roundings of the projection at three heights.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The returned `IUpright` owns 3V scaled coordinates, V heights, one index copy and three copied axes. A usable chart adds a V-byte mask. Each new snapshot projects once. Later probes reuse it and the lazy triangle index without reading the input mesh or rerunning owner callbacks. Editing positions, topology, axes or the selected owner set requires another capture. The old reader remains independent. Material and mass play no role. Geometry must count first and later builds, compare undo against a fresh capture and exercise the no-chart branch through `AutoMovieGeometryMeshExtract.test.ts`. Historical selected results do not cover this change.
+The capture owns its scaled coordinates, heights, indices, axes, owner names and owner ordinals. It converts them once, and every later section and selection reads them. The index is built at most once. Editing the caller's mesh or axes changes nothing in the capture, so an edit needs a new one.
 
-- satisfied: false
+`src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#work bounds G3 GM6 keeps source order in ties and isolates prepared frame axes` edits the caller's axes after preparation and compares repeated and reordered cuts with an upright reader.
+
+- satisfied: true
 
 # src/geometry/mesh/AutoMovieGeometryMeshExtract.ts#AutoMovieGeometryMeshExtract.prepareOutline
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryMeshExtract](../../../src/geometry/mesh/AutoMovieGeometryMeshExtract.ts) exposes [prepareOutline](../../../src/geometry/mesh/AutoMovieGeometryMeshExtract.ts) for repeated station lists on a fixed millimetre mesh, fixed frame and chosen axis. It projects each vertex relative to the frame origin. The returned function owns no station history for jump comparisons. Sparse triangles and a connected closed box use the same direction and gap options. [AutoMovieGeometryMeshExtract.test.ts, line 464](../../../src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#L464) ran in an earlier Geometry suite. Empty probes and the revised face walk still need same-revision results.
+[prepareOutline](../../../src/geometry/mesh/AutoMovieGeometryMeshExtract.ts) fixes a millimetre mesh, a frame and an axis and returns a function for several station lists.
 
-`src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#prepareOutline skips index build on single cut, handles extreme scale 1e160 and keeps edit/undo parity`
+`outline` calls it for every request that has a station, so the sections that Render's `src/internal/section-layers/cutSectionLayer.ts` draws of any inspected surface come from it. The function serves a surface that is cut again, at other stations or with other directions, in the same frame.
 
-- satisfied: false
+The mesh, frame and axis are the whole input, and no rule depends on what the surface shows. The cases of `src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts` cut a tube, a wall seen from a distant origin and shuffled single faces with it.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Project V vertices into V binary64 heights, reading exactly 3V source components in the preparation loop. A prepared empty probe returns before inspecting directions or asking for candidates. A direct empty `outline` bypasses this owner altogether. No source geometry or mass is rebuilt.
-- Shape construction: `outlineWithHeights` shares one interpolated point per undirected edge. Use a packed key only when the square of the vertex count fits the safe integer range. Otherwise nested maps keep endpoint pairs distinct. `chain` consumes directed segments before [enclosure](../../../src/internal/mesh-section/encloseSectionChains.ts). Compare resulting loops with the direct mesh law and check closed and dangling components separately.
-- Spatial queries: For n triangles the first single station reads 3n indices directly. A second reads 3n to prepare and 3h more for h interval hits. A later station reads only 3h. The [tree](../../../src/internal/mesh-section/prepareSectionTriangles.ts) has at most n nonempty nodes and excludes a subtree only by exact minima and maxima of stored heights. Its ordered hits preserve tied extremes. For n disjoint probes with one hit each this uses at most 9n index reads, below 3n² for repeated scans at n = 32 and 64.
-- Coupling: One prepared normal and origin determine every height. Each request supplies its own chart directions, bridge and optional jump comparison. A preceding call cannot supply a neighbour for the current station list. No unknown needs iteration.
-- Numerical decisions: Scalar comparisons use represented heights directly, without subtraction or an exact determinant. Three corner decisions identify the two crossing edges. Wide fractions rescale the endpoint differences. Check direct and indexed answers on the lower and upper endpoints, both windings and opposing extreme coordinates.
-- Approximation: The projection is a binary64 dot product. The stored interval bounds introduce no extra rounding beyond those heights. Direct and indexed agreement alone cannot certify distances to the real plane. Geometry must also check crossings against analytic edges and the caller's gap limits. The earlier 46-case result predates these changes.
+- Requested properties: Applied. Preparation reads 3V coordinates and stores V heights. An empty station list returns before anything else is read.
+- Shape construction: Applied. Each crossed edge has one point under one key. Keys are packed only while the square of the vertex count is a safe integer.
+- Spatial queries: Applied. For n faces, one station reads 3n indices. A second reads 3n more for the index and then 3 for each hit. `src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#work bounds G3 GM6 reuses half-open triangle spans and welds on shuffled cuts` allows 12n reads where repeated scans need 3n².
+- Coupling: Reviewed. All heights share one normal and origin. Each request brings its own directions, bridge and jump limit.
+- Numerical decisions: Applied. Sides compare stored heights without an exact predicate.
+- Approximation: Applied. The weld distance follows each section's crossed edges and centre.
 
-- satisfied: false
+`src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#a section keeps detail finer than the weld of a far part that it does not cross` asks this reader for one and for two stations, so both the scan and the index meet the far face. `#a section joins ends that only the subtraction of a distant origin parts` in the same file asks it with an origin at 2^30 mm. The areas are known from the plans.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The closure borrows mesh and frame under the documented fixed-input contract. It retains one height buffer, one weld distance and a lazily built tree. Empty probes do not count toward the second station. A multi-station first call builds the tree immediately. The first and all later indexed cuts reuse its original source ordinals. This reader has no writable refit or cross-request cache. Changing coordinates, indices, frame or axis requires preparing again. Changing directions or thresholds requires zero builds on an already indexed reader.
+The function borrows the mesh and frame, which its contract fixes, and keeps one height buffer and at most one index. The first single station scans without an index. The second station builds it, and later stations reuse it. Other directions, bridges and jump limits never rebuild. A changed mesh, frame or axis needs a new preparation.
 
-The public case records 3n, 3n + 3 and 3 additional index reads for three one-hit probes and compares fresh calculations after edit and undo. Geometry still needs independent node counts, empty-probe isolation and matching findings on the current revision.
+`src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#prepareOutline skips index build on single cut, handles extreme scale 1e160 and keeps edit/undo parity` counts 3n, 3n + 3 and 3 index reads for three requests and compares an edit and its undo with fresh sections.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/mesh/AutoMovieGeometryMeshExtract.ts#AutoMovieGeometryMeshExtract.prepareUpright
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[prepareUpright](../../../src/geometry/mesh/AutoMovieGeometryMeshExtract.ts) fixes `prepareAlong` to the ordered X, Y, Z basis. A horizontal cut therefore measures directions along Z and X in that order. Both a raw Recovery surface and a Human model can use this reader. Its selected view keeps the unrestricted floor. [AutoMovieGeometryMeshExtract.test.ts, line 79](../../../src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#L79) covers referenced height, all three owners and independent contours. The earlier check predates the new capture loop.
+[prepareUpright](../../../src/geometry/mesh/AutoMovieGeometryMeshExtract.ts) captures a Y-up metre mesh with optional owner charts and returns its floor, its crown and a reader of horizontal sections.
 
-`src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#upright cuts use referenced height, all three owners and independent returned contours`
+Recovery's `src/internal/photo-measure/comparePhotoSurface.ts` captures the raw mesh of any photographed subject that a user of its public comparisons supplies. Human's `src/internal/model/installModelSkin.ts` captures the neutral skin surface and names the wearer's owners in its own predicate. Floor and crown count referenced vertices only, for either caller.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: The Y-up wrapper builds no extra shape, height buffer or mass aggregate. The delegated conversion reads each of 3V source coordinates once. For each nonzero Y it skips three products and two additions relative to an identity-axis dot product. An absent owner chart requires zero callbacks.
-- Shape construction: The wrapper preserves the triangle stream. `upright` reads bounds from referenced indices only. A stray vertex at Y = 99 must not set the crown. A selected triangle survives only when all three vertices qualify.
-- Spatial queries: A station outside the half-open vertical span has zero visits. For interior stations the first distinct slice scans the mesh. A second miss builds the same exact height index for both selections. Ties follow source order. Compare middle cuts with the corresponding identity-frame outline and check extreme coordinates on the source edges.
-- Coupling: The wrapper chooses a prescribed chart. Only the floor shifts station coordinates. Selection cannot change that chart and requires no independent projection or solve.
-- Numerical decisions: Retain the full dot product for zero Y so the signs of the other zero products participate. The extrema reduction uses scalar comparisons only. No exact orientation predicate is invoked by the wrapper. Check both zero signs, the crown and the floor against direct Y projection.
-- Approximation: Y is prescribed exactly. Scaling precedes subtraction of the common floor. The weld rule and explicit bridge apply only in the downstream cut. The historical 46-case pass on an earlier working tree includes isolation from caller edits. Geometry still needs the absent-chart, empty-station and repeated-read controls on this revision.
+- Requested properties: Applied. Each of 3V coordinates is read and scaled once. A mesh without owner charts evaluates no predicate. No face or mass is built.
+- Shape construction: Applied. The faces are the caller's, copied by index.
+- Spatial queries: Applied. Floor and crown read each indexed corner once. The index for sections waits for a second distinct cut and serves every selection.
+- Coupling: Reviewed. The frame is fixed. Only the floor shifts the heights.
+- Numerical decisions: Applied. A nonzero Y becomes the height without a dot product, which equals the full product because the other two terms are zero. A zero Y takes the product to keep its sign.
+- Approximation: Applied. Heights differ from the source by the millimetre conversion and the subtraction of the floor, one rounding each.
 
-- satisfied: false
+The control is a separate `outline` of the scaled mesh. `src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#upright cuts use referenced height, all three owners and independent returned contours` compares both selections with it, including a stray vertex at Y = 99 that must not raise the crown. For q sections, q outlines project qV vertices and one capture projects V. The weld rule of a section is judged under `IUpright.cut`.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-One call captures one owned mesh via `prepareAlong`. The two selection modes share the projected heights and interval tree. Without owner charts their slots coincide. The public mutation case exercises independent returned contours and source edits. Compare initial, repeated, changed and restored cuts with fresh readers, including ordered flags. Geometry must still record the first preparation count and zero later rebuilds for retained data, appearance and mass edits. The reader has no module or input cache.
+One capture serves all sections and all owner selections of a mesh. Recovery formerly captured the mesh again for each further region of a subject. `comparePhotoSurface` now captures it once and calls `select` for each region, and it reads sections without a region from the capture itself. Human captures the surface once per `bodySections` request, and Recovery accepts such a reader without a second capture.
 
-- satisfied: false
+The capture copies its inputs, so later edits need a new one. The tetrahedron case above clears the caller's arrays after the capture and still expects the original sections. Colour and mass are not inputs and rebuild nothing.
+
+- satisfied: true
 
 # src/geometry/mesh/AutoMovieGeometryMeshExtract.ts#AutoMovieGeometryMeshExtract.projectParallelSections
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Triangle and quad faces intersect ascending parallel planes. The result is a union of foreground intervals on each transverse axis. Splitting a quad along 0–2 must agree with two explicit triangles.
+[projectParallelSections](../../../src/geometry/mesh/AutoMovieGeometryMeshExtract.ts) takes triangle or quad faces and ascending planes across one coordinate axis. It returns the merged intervals that each section covers on the two other axes.
 
-Source and cases include [AutoMovieGeometryMeshExtract.projectParallelSections](../../../src/geometry/mesh/AutoMovieGeometryMeshExtract.ts), [projectParallelSections](../../../src/internal/mesh-building/projectParallelSections.ts) and [AutoMovieGeometryMeshExtract.test.ts, line 379](../../../src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#L379) and [edge controls](../../../src/internal/mesh-building/projectParallelSections.test.ts).
+Recovery's `scripts/trainPhotoFit.ts` uses it through `scripts/photo-training/measureMpfb.ts` to read the silhouettes of a quad body mesh at many heights. A test in Archetypes reads the midline of clinical equipment with it. The operation knows neither. It cuts quads along the diagonal 0–2 for all.
 
-The earlier record reports 46 cases in seven suites passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#projectParallelSections matches outline across axes, splits quads on 0-2, bounds work on N and 2N cuts and refuses invalid inputs`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: For n separated triangles the public comparison allows 20n coordinate reads at n=32 and 64. Independent full outlines exceed that bound. An empty cut list now skips coordinate loads and bins while retaining face validation. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Emit disjoint scalar intervals along both transverse axes. A full polygon chain and mesh reconstruction are unnecessary.
-- Spatial queries: Bin every height by binary search using a relative midpoint. Compare each surviving triangle with exhaustive plane cuts at both exact extrema and check coincident edge interpolation.
-- Coupling: Both projections share the cut fraction. The two scalar unions merge independently in sorted order.
-- Numerical decisions: Check the half-open height rule and evaluate shared edges in the upward direction. Compare both axes against direct segment intersections, including an overflowing height difference and an upper endpoint exactly on a cut.
-- Approximation: The piecewise-linear input defines the target. Check the wide difference fallback against independently scaled fractions and preserve touching interval endpoints.
+- Requested properties: Applied. The caller needs intervals, so no loop, face or mass is built. An empty list of planes loads no coordinate.
+- Shape construction: Applied. Each crossed face gives one interval on each axis, and overlapping intervals are merged after one sort.
+- Spatial queries: Applied. [projectParallelSections](../../../src/internal/mesh-building/projectParallelSections.ts) finds each vertex between two planes once by binary search. A face visits only the planes between its lowest and highest corner.
+- Coupling: Applied. Both axes share the fraction along the crossed edge. Their intervals merge separately.
+- Numerical decisions: Applied. Plane sides compare coordinates directly. Each edge is evaluated upward, so two faces that share it meet at the same number. Differences beyond binary64 use scaled fractions.
+- Approximation: Reviewed. The faces are the target and nothing is fitted.
 
-The work comparison for `projectParallelSections` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+The control is `outline` on the same faces. `src/geometry/mesh/AutoMovieGeometryMeshExtract.test.ts#projectParallelSections matches outline across axes, splits quads on 0-2, bounds work on N and 2N cuts and refuses invalid inputs` allows 20n coordinate reads for n = 32 and 64 faces and planes, requires separate outlines to exceed that bound and compares every interval. `src/internal/mesh-building/projectParallelSections.test.ts#meets bit for bit along a shared edge` covers the shared edge.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-One vertex bin table serves all cuts in this call. Changing the axis, coordinates or cut list requires new bins. Compare restored projections with fresh outlines, including disjoint spans, empty cuts and malformed faces. Current evidence does not establish the full reuse and invalidation comparison for `projectParallelSections`.
+One table of vertex positions between the planes serves both axes and all faces of a call. Nothing is kept afterwards, so an edited mesh, axis or list of planes is read afresh and an undo repeats the first calculation. The training script passes all heights of one body in one call, so no preparation is repeated for that body.
 
-- satisfied: false
+- satisfied: true

@@ -1,11 +1,10 @@
 import type { IAutoMovieError } from "../errors/IAutoMovieError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieModel } from "../model/IAutoMovieModel";
+import type { IAutoMoviePreparedModelReader } from "../model/IAutoMoviePreparedModelReader";
 import type { IAutoMoviePartModel } from "../part-model/IAutoMoviePartModel";
 import type { IAutoMoviePartPerformance } from "../part-model/IAutoMoviePartPerformance";
 import type { IAutoMoviePartPlay } from "../part-model/IAutoMoviePartPlay";
-import type { IAutoMoviePartPoseRequest } from "../part-model/IAutoMoviePartPoseRequest";
-import type { IAutoMoviePartReader } from "../part-model/IAutoMoviePartReader";
 import type { IAutoMoviePartScene } from "../part-model/IAutoMoviePartScene";
 import type { IAutoMoviePartSpace } from "../part-model/IAutoMoviePartSpace";
 import type { IAutoMovieStagedMotion } from "../staging/compiled/IAutoMovieStagedMotion";
@@ -46,11 +45,11 @@ export interface IAutoMovieCompilerParts {
    */
   prepare(
     id: string,
-    request: IAutoMoviePartPoseRequest,
+    request: IAutoMoviePreparedModelReader.IPartRequest,
   ): IAutoMovieResult<
-    IAutoMoviePartReader,
+    IAutoMoviePreparedModelReader,
     IAutoMovieError,
-    IAutoMoviePartReader | null
+    IAutoMoviePreparedModelReader | null
   >;
 
   /**

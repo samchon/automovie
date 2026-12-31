@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -47,7 +47,7 @@ describe("lengthPieces outward Bernstein certification (#8145)", (): void => {
     let maxSpeedErr = 0;
     for (let i = 0; i <= 400; ++i) {
       const t = (i / 400) * duration;
-      Cubic.readStagedCurve(progress, t, i === 400 ? "left" : "right", val, rate);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(progress, t, i === 400 ? "left" : "right", val, rate);
       const u = val[0]!;
       const pDot = rate[0]!;
       const sPrime = 0.99423 + 3 * 0.00577 * u * u;

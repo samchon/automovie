@@ -20,6 +20,7 @@ import type {
   IAutoMovieStagingInterval,
   IAutoMovieStagingNumber,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
 import {
@@ -47,6 +48,7 @@ const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 
  */
 export function evaluateEnvironmentAxisChanges(
   props: evaluateEnvironmentAxisChanges.IProps,
+  work?: IAutoMovieWorkObserver,
 ): evaluateEnvironmentAxisChanges.IResult {
   const { staging, motion, continues, readEnvironment, compileEnvironment } = props;
   const { schedule, staging: selected } = props.timed;
@@ -603,10 +605,19 @@ export function evaluateEnvironmentAxisChanges(
   ): ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare>["value"] => {
     const cached = readersByBody.get(bodyIndex);
     if (cached !== undefined) return cached;
-    const prepared = AutoMovieKinematicsMotionPlaying.prepare({
-      motion,
-      bodies: new Int32Array([bodyIndex]),
-    });
+    // Preparation consumes the selection immediately. The reader keeps its own body mask.
+    work?.debit("operations");
+    work?.debit("traversed", Int32Array.BYTES_PER_ELEMENT);
+    const release = work?.reserve(Int32Array.BYTES_PER_ELEMENT);
+    let prepared: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare>;
+    try {
+      prepared = AutoMovieKinematicsMotionPlaying.prepare({
+        motion,
+        bodies: new Int32Array([bodyIndex]),
+      });
+    } finally {
+      release?.();
+    }
     if (!prepared.success) {
       for (const err of prepared.errors) {
         findings.push(
@@ -643,9 +654,18 @@ export function evaluateEnvironmentAxisChanges(
     }
     return grouped.get(id) ?? [];
   };
+  // Successive switches on a route compare against its first layout.
+  // Keep at most one index, even when many different routes are active.
+  let indexed: IAutoMovieCompiledEnvironment | undefined;
+  const prior = new Map<string, IAutoMovieCompiledEnvironment["placements"][number]>();
   const compareLayouts = (before: IAutoMovieCompiledEnvironment, after: IAutoMovieCompiledEnvironment) => {
-    if (before === after) return [];
-    const prior = new Map(before.placements.map((placement) => [placement.id, placement]));
+    if (indexed !== before) {
+      prior.clear();
+      work?.debit("operations", before.placements.length);
+      for (const placement of before.placements) prior.set(placement.id, placement);
+      indexed = before;
+    }
+    work?.debit("operations", after.placements.length);
     return after.placements.filter((placement) => {
       const original = prior.get(placement.id);
       if (!original || !samePlainValue(original.frame, placement.frame) ||
@@ -656,18 +676,19 @@ export function evaluateEnvironmentAxisChanges(
         !samePlainValue(shape.frame, was[i]!.frame) || !samePlainValue(shape.geometry, was[i]!.geometry));
     });
   };
-  // Each list is a subset of its destination. Remember at most two origins
-  // per destination (a previous state and a route start), so all distinct
-  // pairs together cannot retain more than twice the placement count.
+  // Support asks in reverse and a route keeps its own starting layout.
+  // Share only a reached ordered pair, in destination placement order.
+  // Group by origin so its whole row can leave at the last possible use.
   const differences = new Map<IAutoMovieCompiledEnvironment, Map<IAutoMovieCompiledEnvironment, ReturnType<typeof compareLayouts>>>();
   const changed = (before: IAutoMovieCompiledEnvironment, after: IAutoMovieCompiledEnvironment) => {
-    let row = differences.get(after);
-    if (!row) differences.set(after, (row = new Map()));
-    const prior = row.get(before);
+    work?.debit("dependencies");
+    if (before === after) return [];
+    let row = differences.get(before);
+    if (!row) differences.set(before, (row = new Map()));
+    const prior = row.get(after);
     if (prior) return prior;
     const result = compareLayouts(before, after);
-    if (row.size === 2) row.delete(row.keys().next().value!);
-    row.set(before, result);
+    row.set(after, result);
     return result;
   };
   const poseAt = (id: string, second: number, side: AutoMovieCompilerSide) => {
@@ -855,7 +876,7 @@ export function evaluateEnvironmentAxisChanges(
             }
           }
           if (nearest !== null) {
-            const rounded: number = Math.round(nearest.distance * 1000) / 1000;
+            const rounded: number = AutoMovieGeometryMath.roundToThousandths(nearest.distance);
             findings.push(
               axisFinding(
                 staging.id,
@@ -918,19 +939,32 @@ export function evaluateEnvironmentAxisChanges(
   }
 
   let bound: ReturnType<typeof AutoMovieKinematicsMotionBounding.prepare> | undefined;
+  let selection: Int32Array | undefined;
+  let releaseSelection: (() => void) | undefined;
   const prepareSpan = (mover: number, environment: string, start: number, end: number) => {
     const parent = motionBodyIndex.get(environment);
     if (parent === undefined) return undefined;
     const knots = routeKnots(motion, mover, parent, start, end);
     if (!knots) return undefined;
     bound ??= AutoMovieKinematicsMotionBounding.prepare(motion);
-    const result = bound({ interval: { start, end }, bodies: Int32Array.of(mover, parent), links: false });
+    // The synchronous bound consumes the two indices before it returns.
+    if (!selection) {
+      releaseSelection = work?.reserve(2 * Int32Array.BYTES_PER_ELEMENT);
+      selection = new Int32Array(2);
+    }
+    work?.debit("operations", 2);
+    work?.debit("traversed", selection.byteLength);
+    selection[0] = mover;
+    selection[1] = parent;
+    const result = bound({ interval: { start, end }, bodies: selection, links: false });
     const moving = result.value.find((item) => item.body === mover);
     const anchorBound = result.value.find((item) => item.body === parent);
-    const left = new Map<number, IAutoMovieVector3 | undefined>();
-    const right = new Map<number, IAutoMovieVector3 | undefined>();
+    let left: Map<number, IAutoMovieVector3 | undefined> | undefined;
+    let right: Map<number, IAutoMovieVector3 | undefined> | undefined;
     const sample = (second: number, side: AutoMovieCompilerSide) => {
-      const samples = side === "left" ? left : right;
+      if (side === "left") left ??= new Map();
+      else right ??= new Map();
+      const samples = side === "left" ? left! : right!;
       if (samples.has(second)) return samples.get(second);
       const body = poseAt(motion.bodies[mover]!.id, second, side);
       const anchor = poseAt(environment, second, side);
@@ -998,9 +1032,37 @@ export function evaluateEnvironmentAxisChanges(
   // Check each active route over each piecewise-constant timeline span strictly after route start
   // against placements newly active OR moved/resized during that span (so blockers removed before
   // arrival never produce false positives while same-id moved blockers are still caught).
-  for (const rc of routeChecks) {
-    const startSnap = sampleEnvironmentState(timeline, rc.startSecond, "right");
-    const startGrouped = startSnap ? groupChoicesByBody(startSnap.choices) : new Map();
+  // Read only start identities ahead of time. A blocked route never
+  // materializes later comparisons, collision groups or trajectory probes.
+  const lastRoute = new Map<IAutoMovieCompiledEnvironment, IExtractedRoute>();
+  const starts = routeChecks.map((route) => {
+    const layouts = new Map<string, IAutoMovieCompiledEnvironment>();
+    const start = sampleEnvironmentState(timeline, route.startSecond, "right");
+    if (start) {
+      const grouped = groupChoicesByBody(start.choices);
+      for (const body of route.targetBodyIds) {
+        const entries = grouped.get(body);
+        const layout = entries && layoutCache.get(bodyStateKey(body, entries));
+        if (layout) {
+          layouts.set(body, layout);
+          lastRoute.set(layout, route);
+        }
+      }
+    }
+    return layouts;
+  });
+  for (const origin of differences.keys())
+    if (!lastRoute.has(origin)) differences.delete(origin);
+  try {
+    for (const [index, rc] of routeChecks.entries()) checkRoute(index, rc);
+  } finally {
+    releaseSelection?.();
+    prior.clear();
+    indexed = undefined;
+  }
+
+  function checkRoute(index: number, rc: IExtractedRoute): void {
+    const origins = starts[index]!;
     let blockedReported: boolean = false;
     for (let k: number = 0; k < timeline.length; ++k) {
       const snap = timeline[k]!;
@@ -1013,12 +1075,11 @@ export function evaluateEnvironmentAxisChanges(
       const activeGrouped = groupChoicesByBody(snap.choices);
       let spanHadAbsent = false;
       for (const bodyId of rc.targetBodyIds) {
-        const startEntries = startGrouped.get(bodyId);
+        const startLayout = origins.get(bodyId);
         const activeEntries = activeGrouped.get(bodyId);
-        if (!startEntries || !activeEntries) continue;
-        const startLayout = layoutCache.get(bodyStateKey(bodyId, startEntries));
+        if (!startLayout || !activeEntries) continue;
         const activeLayout = layoutCache.get(bodyStateKey(bodyId, activeEntries));
-        if (!startLayout || !activeLayout) continue;
+        if (!activeLayout) continue;
         const activeChanged = changed(startLayout, activeLayout);
         if (activeChanged.length === 0) continue;
         const probe = rc.moverBodyIndex === undefined ? undefined :
@@ -1088,6 +1149,9 @@ export function evaluateEnvironmentAxisChanges(
       }
       if (blockedReported) break;
     }
+    for (const origin of origins.values())
+      if (lastRoute.get(origin) === rc) differences.delete(origin);
+    origins.clear();
   }
 
   const endStates = timeline[timeline.length - 1]?.choices;

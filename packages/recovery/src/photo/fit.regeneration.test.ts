@@ -2,14 +2,14 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieRecoveryHumanPhoto as HumanPhoto, AutoMovieRecoveryPhoto as Photo } from "../index";
+import { AutoMovieRecoveryHumanPhoto, AutoMovieRecoveryPhoto } from "../index";
 import { createPhotoFace } from "../internal/test/createPhotoFace";
 import { createPhotoHead } from "../internal/test/createPhotoHead";
 
 test("a saved metric proposal regenerates after the portrait and the first edit are discarded", async () => {
   const face = createPhotoFace({ pixelsPerCentimetre: 5, roll: 12, sites: { 172: null } });
   const portrait = { index: 0, region: face.region };
-  const observed = await Photo.observe({
+  const observed = await AutoMovieRecoveryPhoto.observe({
     images: [{ type: "front", image: new Blob() }],
     portrait,
     reader: {
@@ -27,8 +27,8 @@ test("a saved metric proposal regenerates after the portrait and the first edit 
   const baseline = { head: createPhotoHead() };
   baseline.head.mandibularWidth = 104;
   const request = { baseline, portrait, views: observed.value };
-  const calibrated = Photo.fit({ ...request, stature: 1600 });
-  const relative = Photo.fit(request);
+  const calibrated = AutoMovieRecoveryPhoto.fit({ ...request, stature: 1600 });
+  const relative = AutoMovieRecoveryPhoto.fit(request);
   assert.ok(calibrated.success && relative.success);
   assert.equal(relative.value.parameters.body.anatomy.chestBreadth, undefined);
   const width = relative.value.measurement.fields.find(({ field }) => field === "chestBreadth");
@@ -37,14 +37,14 @@ test("a saved metric proposal regenerates after the portrait and the first edit 
   assert.equal(faceFindings?.scale?.type, "measured");
   assert.equal(relative.value.faceFindings?.scale?.type, "assumed");
   assert.ok(faceFindings?.omissions.some(({ field }) => field === "mandibularWidth"));
-  const saved = JSON.stringify({ baseline: { head: parameters.head }, measurement } satisfies HumanPhoto.IProposal);
+  const saved = JSON.stringify({ baseline: { head: parameters.head }, measurement } satisfies AutoMovieRecoveryHumanPhoto.IProposal);
   observed.value.length = 0;
   parameters.head.face.eyePair.left.palpebralFissureHeight = 20;
   measurement.anatomy.chestBreadth = 200;
-  const first = HumanPhoto.parameters(JSON.parse(saved));
+  const first = AutoMovieRecoveryHumanPhoto.parameters(JSON.parse(saved));
   first.body.anatomy.chestBreadth = 400;
   first.head.mandibularWidth = 120;
-  const restored = HumanPhoto.parameters(JSON.parse(saved));
+  const restored = AutoMovieRecoveryHumanPhoto.parameters(JSON.parse(saved));
   // At 2 mm per pixel the 180 px span is 360 mm. The occluded jaw keeps its prior.
   assert.ok(nclose(restored.body.anatomy.chestBreadth!, 360, 1e-9));
   assert.ok(nclose(restored.head.mandibularWidth, 104, 0));
@@ -63,14 +63,14 @@ test("baseline sex and distal extremities survive photo fitting and proposal ass
       right: { footLength: 268, footBreadth: 99, ankleHeight: 79 },
     },
   };
-  const proposal: HumanPhoto.IProposal = {
+  const proposal: AutoMovieRecoveryHumanPhoto.IProposal = {
     baseline: {
       head: createPhotoHead(),
       sex: "male",
       extremities,
     },
   };
-  const assembled = HumanPhoto.parameters(proposal);
+  const assembled = AutoMovieRecoveryHumanPhoto.parameters(proposal);
   extremities.hands.left.handLength = 210;
   extremities.feet.right.footLength = 290;
   assert.equal(assembled.body.anatomy.sex, "male");

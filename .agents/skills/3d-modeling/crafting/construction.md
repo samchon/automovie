@@ -15,4 +15,4 @@ Declare forms in the modeling SDK for the compiler to calculate. Report missing 
 
 ## Tests
 
-Use a range (band) only for a seeded dimension. Never apply it to an explicit value. Test the midpoint and both ends of each band, varying one dimension at a time.
+Use a band only for a seeded dimension, never an explicit value. Test the midpoint and both ends of each band, one dimension at a time.

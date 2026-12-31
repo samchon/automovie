@@ -23,6 +23,10 @@ const solve3 = AutoMovieGeometrySolidVector.solve3;
  * constant curvature without prescribing any boundary particle or normal.
  * Invert once in the flat chart. Use signed dihedral angles for the
  * jumps so a rigid rotation carries no energy or moment.
+ *
+ * The normal curvature is not continuous across a clamped edge, while the
+ * tangent and mixed ones are. So there the held part of k leaves the normal
+ * coefficient, and (h+k)/2 becomes h/2 beside a wholly held neighbour.
  */
 export function prepareFabricCurvature(
   sides: readonly IFabricSide[],
@@ -31,7 +35,9 @@ export function prepareFabricCurvature(
   interior: readonly IFabricCurvature[][] = [],
 ): IFabricCurvature[] {
   const rows: AutoMovieVector3Tuple[] = [];
-  for (const { x, y, length, along, height: h, neighbor } of sides) {
+  /** Metres over which the averaged operator spreads the jump of each side. A held neighbour leaves less of them. */
+  const reaches: number[] = [];
+  for (const { x, y, length, along, height: h, held = 0, neighbor } of sides) {
     const l: number = neighbor ? (length + neighbor.length) / 2 : length;
     const k: number = neighbor?.height ?? h;
     const s: number = along * (l / length);
@@ -39,7 +45,8 @@ export function prepareFabricCurvature(
       (neighbor ? neighbor.along * (l / neighbor.length) : s);
     const a: number = s * (s - l) / (2 * h) + t * (t - l) / (2 * k);
     const b: number = s - t;
-    const c: number = (h + k) / 2;
+    const c: number = (h + k - held) / 2;
+    reaches.push(held > 0 ? h * ((h + k - held) / (h + k)) : h);
     rows.push([
       a * x * x - b * x * y + c * y * y,
       2 * (a - c) * x * y + b * (x * x - y * y),
@@ -59,7 +66,7 @@ export function prepareFabricCurvature(
   // the three conormal weights in the averaged operator. An invertible
   // but nearly cocircular patch can otherwise amplify a finite angular
   // error without bound as its six points approach a common conic.
-  const gain: number = sides.reduce((sum, side) => sum + 1 / side.height, 0);
+  const gain: number = reaches.reduce((sum, reach) => sum + 1 / reach, 0);
   for (const [i, side] of sides.entries()) {
     if (side.bend === undefined && !interior.length) continue;
     const unit: AutoMovieVector3Tuple = [0, 0, 0];
@@ -72,9 +79,9 @@ export function prepareFabricCurvature(
       // the unit conormal m and the weight edge length / (2 area).
       averagedFaces.push(face);
       weights.length = 0;
-      for (const { bend, x, y, height } of sides)
+      for (const [k, { bend, x, y }] of sides.entries())
         if (bend !== undefined)
-          weights.push({ bend, xx: y * y / height, xy: -x * y / height, yy: x * x / height });
+          weights.push({ bend, xx: y * y / reaches[k]!, xy: -x * y / reaches[k]!, yy: x * x / reaches[k]! });
       break;
     }
     if (side.bend !== undefined)

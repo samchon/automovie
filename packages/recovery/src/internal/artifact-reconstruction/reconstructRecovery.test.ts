@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 import type { IAutoMovieRecoveryReconstruction } from "../contracts";
 
-import { recoveryPrismOracle as prism } from "../test/recovery/recoveryPrismOracle";
+import { recoveryPrismOracle } from "../test/recovery/recoveryPrismOracle";
 import { reconstructRecovery } from "./reconstructRecovery";
 
 describe("reconstructRecovery", (): void => {
   test("lofts the saved prism walls with the lateral area of its two squares", (): void => {
-    const result: IAutoMovieRecoveryReconstruction = reconstructRecovery(prism.makeInput(false));
+    const result: IAutoMovieRecoveryReconstruction = reconstructRecovery(recoveryPrismOracle.makeInput(false));
     assert.deepEqual(result.model.source.model.parts.map((part) => part.id), ["recovery.curve-loft"]);
     // A 12 mm perimeter swept 2 mm encloses 24 mm^2 = 24e-6 m^2 of wall.
     assert.ok(Math.abs(area(result) - 24e-6) <= 1e-15, String(area(result)));
@@ -20,20 +20,20 @@ describe("reconstructRecovery", (): void => {
   });
 
   test("keeps an unsupported domain unresolved without adding its walls", (): void => {
-    const result: IAutoMovieRecoveryReconstruction = reconstructRecovery(prism.makeInput(true));
+    const result: IAutoMovieRecoveryReconstruction = reconstructRecovery(recoveryPrismOracle.makeInput(true));
     assert.ok(Math.abs(area(result) - 24e-6) <= 1e-15, String(area(result)));
     assert.ok(result.unresolved.some((record): boolean => record.reason === "General domain intentionally unsupported"));
   });
 
   test("prefixes each section report diagnostic with its station", (): void => {
-    const input: prism.Input = prism.makeInput(false);
+    const input: recoveryPrismOracle.Input = recoveryPrismOracle.makeInput(false);
     const reports = input.reports.map((report, k: number) => (k === 1 ? { ...report, diagnostics: ["seam"] } : report));
     assert.ok(reconstructRecovery({ ...input, reports }).diagnostics.includes("2 mm: seam"));
   });
 
   test("lofts the walls and names the reports that do not belong to their sections", (): void => {
-    const input: prism.Input = prism.makeInput(false);
-    const misplaced = (reports: prism.Input["reports"], expected: string[]): void => {
+    const input: recoveryPrismOracle.Input = recoveryPrismOracle.makeInput(false);
+    const misplaced = (reports: recoveryPrismOracle.Input["reports"], expected: string[]): void => {
       const result: IAutoMovieRecoveryReconstruction = reconstructRecovery({ ...input, reports });
       assert.ok(Math.abs(area(result) - 24e-6) <= 1e-15, String(area(result)));
       assert.deepEqual(
@@ -48,7 +48,7 @@ describe("reconstructRecovery", (): void => {
     misplaced(input.reports.map((report, k: number) => (k === 0 ? { ...report, coordinateMm: 1 } : report)), [lower!]);
     misplaced([...input.reports, { ...input.reports[1]!, coordinateMm: 3 }], ["3 mm: the quality report belongs to no section"]);
     // A saved bundle may lack the field that its type requires.
-    const loft: prism.Input["loft"] = { ...input.loft };
+    const loft: recoveryPrismOracle.Input["loft"] = { ...input.loft };
     Reflect.deleteProperty(loft, "intervals");
     assert.throws(() => reconstructRecovery({ ...input, loft }), /explicit curve continuation/u);
   });

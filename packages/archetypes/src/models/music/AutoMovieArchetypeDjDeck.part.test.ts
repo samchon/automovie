@@ -5,7 +5,7 @@ import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertMatterMass } from "../../internal/test/parts/assertMatterMass";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeDjDeck as Deck } from "./AutoMovieArchetypeDjDeck";
+import { AutoMovieArchetypeDjDeck } from "./AutoMovieArchetypeDjDeck";
 
 type Triple = readonly [number, number, number];
 
@@ -32,13 +32,13 @@ const CONTROLS: Readonly<Record<string, readonly [value: number, rest: Triple, m
 
 // The mark on a platter stands highest.
 test("stands the console part on its feet and moves every control to both ends", () =>
-  assertObjectPart(Deck.part(), { kg: 5, size: [0.66, 0.07606, 0.33], tolerance: 1e-4 }));
+  assertObjectPart(AutoMovieArchetypeDjDeck.part(), { kg: 5, size: [0.66, 0.07606, 0.33], tolerance: 1e-4 }));
 
 test("weighs a console part of stated sizes by its matter", () =>
-  assertMatterMass(Deck.part({ width: 0.66 }), 5));
+  assertMatterMass(AutoMovieArchetypeDjDeck.part({ width: 0.66 }), 5));
 
 test("moves each control of the console part apart from its neighbours", () =>
-  readObjects({ it: Deck.part() }, ({ site }) => {
+  readObjects({ it: AutoMovieArchetypeDjDeck.part() }, ({ site }) => {
     for (const [control, [value, rest, moved]] of Object.entries(CONTROLS)) {
       assertTriple(site("it", control).at, rest, `${control} at rest`);
       const turned: boolean = value === 90;
@@ -54,7 +54,7 @@ test("moves each control of the console part apart from its neighbours", () =>
 
 test("a wider deck separates the platters and admits the full custom fader throw", () =>
   readObjects({
-    deck: Deck.part({
+    deck: AutoMovieArchetypeDjDeck.part({
       width: 0.7, depth: 0.36, height: 0.06, platterDiameter: 0.18, platterHeight: 0.02,
       faderTravel: 0.08, buttonSize: 0.021, buttonTravel: 0.003, knobDiameter: 0.018,
       build: { spindleHeight: 0.15 }, kg: 3.8,

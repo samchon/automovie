@@ -1,4 +1,4 @@
-import { AutoMovieGeometryBinary64Operations as Binary } from "@automovie/geometry";
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 
 import type { IContactPiece } from "./IContactPiece";
 
@@ -26,7 +26,7 @@ function coefficient(p: Polynomial, j: number, a: number, b: number, h: number):
       for (const term of p[i]!) terms.push([...term, ...powers]);
     }
   }
-  return Binary.binary64SumProductsSign(terms);
+  return AutoMovieGeometryBinary64Operations.binary64SumProductsSign(terms);
 }
 
 /**
@@ -42,8 +42,8 @@ export function classifyContactPolynomial(
   if (!coefficients || !duration || coefficients[0]!.length < 3) return undefined;
   const a = lo - origin;
   const b = hi - origin;
-  if (Binary.binary64SumProductsSign([[a], [origin], [-lo]]) !== 0 ||
-      Binary.binary64SumProductsSign([[b], [origin], [-hi]]) !== 0) return undefined;
+  if (AutoMovieGeometryBinary64Operations.binary64SumProductsSign([[a], [origin], [-lo]]) !== 0 ||
+      AutoMovieGeometryBinary64Operations.binary64SumProductsSign([[b], [origin], [-hi]]) !== 0) return undefined;
   const tests: Polynomial[] = [];
   if (distance < Infinity) for (const sense of [1, -1])
     tests.push(coefficients[1]!.map((v, i) => i ? [[sense * v]] : [[sense * v], [-distance]]));
@@ -82,7 +82,7 @@ export function classifyContactPolynomial(
   const row = crossing;
   return { before, sign: (time) => {
     const dt = time - origin;
-    return Binary.binary64SumProductsSign([[dt], [origin], [-time]]) === 0
+    return AutoMovieGeometryBinary64Operations.binary64SumProductsSign([[dt], [origin], [-time]]) === 0
       ? coefficient(row, 0, dt, dt, duration) : undefined;
   } };
 }

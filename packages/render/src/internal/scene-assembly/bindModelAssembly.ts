@@ -11,7 +11,8 @@ import { tellPartOverlaps } from "./tellPartOverlaps";
 
 /**
  * Bind the parts of a model without a rig as one rigid assembly, and tell the
- * overlaps that its fits do not state, by {@link tellPartOverlaps}.
+ * overlaps that its fits do not state and the pairs that are not decided, by
+ * {@link tellPartOverlaps}.
  *
  * @param known What this gave for another copy of the model, whose parts stand alike.
  *   Only the first copy compares its parts.

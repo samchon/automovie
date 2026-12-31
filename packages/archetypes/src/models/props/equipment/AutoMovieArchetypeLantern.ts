@@ -1,17 +1,18 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { declareLanternPart } from "../../../internal/hand-prop-parts/declareLanternPart";
 import { HAND_LIGHT_DRESSES } from "../../../internal/practical-lighting/HAND_LIGHT_DRESSES";
+import { LANTERN_BANDS } from "../../../internal/production-gear/LANTERN_BANDS";
 import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { createLanternArchetype } from "../../../internal/practical-lighting/createLanternArchetype";
 import { drawLantern } from "../../../internal/practical-lighting/drawLantern";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import type { AutoMovieArchetypeLight } from "../household/AutoMovieArchetypeLight";
 
 /**
  * Declares a hurricane lantern with a hinged bail and an upward burner socket
@@ -90,8 +91,23 @@ export namespace AutoMovieArchetypeLantern {
     readonly kg?: number;
   }
 
-  /** Dimensions resolved in the shared practical-light draw. */
-  export type Dimension = AutoMovieArchetypeLight.Dimension;
+  /** Dimensions of the lantern in metres and kilograms. */
+  export type Dimension =
+    | "height"
+    | "shade"
+    | "crown"
+    | "wall"
+    | "overall"
+    | "base"
+    | "bail"
+    | "fount"
+    | "wire"
+    | "tube"
+    | "lift"
+    | "mass";
+
+  /** A published catalogue source or the author's own specimen. */
+  export type Size = "published" | "specimen";
 
   /**
    * An upper bail `grip` and `hook`, upward `light` at the globe base, the
@@ -114,7 +130,7 @@ export namespace AutoMovieArchetypeLantern {
      * `published`, the default, takes the maker's sizes; `specimen` the
      * author's, who then states each of them.
      */
-    size?: AutoMovieArchetypeLight.Size;
+    size?: Size;
 
     /** Globe axial height in metres. */
     height?: number;
@@ -173,4 +189,9 @@ export namespace AutoMovieArchetypeLantern {
     fount: 0.09,
     wire: 0.003,
   };
+
+  /** Published dimensions of the maker's lantern, which a specimen replaces. */
+  export const BANDS: Readonly<
+    Partial<Record<Dimension, IAutoMovieModelValue>>
+  > = LANTERN_BANDS;
 }

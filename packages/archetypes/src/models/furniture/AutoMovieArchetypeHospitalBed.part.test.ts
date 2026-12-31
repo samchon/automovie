@@ -4,7 +4,7 @@ import { test } from "vitest";
 import { assertPartPlay } from "../../internal/test/archetypes/assertPartPlay";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeHospitalBed as HospitalBed } from "./AutoMovieArchetypeHospitalBed";
+import { AutoMovieArchetypeHospitalBed } from "./AutoMovieArchetypeHospitalBed";
 
 /** The middle of its height range, and the way from there to either end. */
 const LITTER = 0.5525;
@@ -12,7 +12,7 @@ const WAY = 0.1845;
 const TOP = LITTER + 0.15;
 
 test("lifts a hospital bed with everything that its litter carries", (): void =>
-  readPart(HospitalBed.part(), (bed) => {
+  readPart(AutoMovieArchetypeHospitalBed.part(), (bed) => {
     assert.ok(Math.abs(bed.weigh().mass - 200) <= 1e-9);
     assert.deepEqual(bed.sites(), [
       "backrest",
@@ -35,7 +35,7 @@ test("lifts a hospital bed with everything that its litter carries", (): void =>
   }));
 
 test("sits a patient up by the head section of a hospital bed alone", (): void =>
-  readPart(HospitalBed.part(), (bed) => {
+  readPart(AutoMovieArchetypeHospitalBed.part(), (bed) => {
     // The head section is 0.4 of 2.13 m, and its middle half of that behind the crease.
     const half = 0.426;
     bed.stands("backrest", [0, TOP, 0.213 - 2 * half + half - 0.426], [0, 1, 0]);
@@ -45,7 +45,7 @@ test("sits a patient up by the head section of a hospital bed alone", (): void =
   }));
 
 test("drops either rail of a hospital bed level with its mattress", (): void =>
-  readPart(HospitalBed.part(), (bed) => {
+  readPart(AutoMovieArchetypeHospitalBed.part(), (bed) => {
     for (const [side, other] of [
       ["left", "right"],
       ["right", "left"],
@@ -59,7 +59,7 @@ test("drops either rail of a hospital bed level with its mattress", (): void =>
   }));
 
 test("holds a raised rail of a hospital bed until its release lets go", () =>
-  assertPartPlay.catchAtRest(HospitalBed.part(), "leftRailDrop", 0.15, "leftRailRelease"));
+  assertPartPlay.catchAtRest(AutoMovieArchetypeHospitalBed.part(), "leftRailDrop", 0.15, "leftRailRelease"));
 
 test("refuses a hospital bed whose rails have no thickness", (): void =>
-  refusePart(HospitalBed.part({ overallWidth: 0.91 }), /positive/));
+  refusePart(AutoMovieArchetypeHospitalBed.part({ overallWidth: 0.91 }), /positive/));

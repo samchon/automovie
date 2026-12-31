@@ -15,7 +15,7 @@ import type { IModelForm } from "../model-form/IModelForm";
 import { facing } from "../rigid-transforms/transform/facing";
 import { identity } from "../rotation/quaternion/identity";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
-import { cross, length as norm, normalize, subtract } from "../vectors/vector3";
+import * as vector3 from "../vectors/vector3";
 import type { IBentPart } from "./IBentPart";
 import type { ICellCourse } from "./ICellCourse";
 import { bendRate } from "./bendRate";
@@ -84,10 +84,10 @@ export function bendModel(
   const base: IAutoMovieQuaternion = shape.type === "strut"
     ? cells[0]!.frame.rotation
     : identity();
-  const axis: IAutoMovieVector3 = normalize(rotateVector(base, spec.about));
+  const axis: IAutoMovieVector3 = vector3.normalize(rotateVector(base, spec.about));
   // Own bend axis norm can overflow binary64 on huge components.
-  if (norm(axis) <= 0 ||
-    !courses.some(({ from, to }) => norm(cross(axis, normalize(subtract(to, from)))) > weldDistance(1)))
+  if (vector3.length(axis) <= 0 ||
+    !courses.some(({ from, to }) => vector3.length(vector3.cross(axis, vector3.normalize(vector3.subtract(to, from)))) > weldDistance(1)))
     throw new RangeError("The bend axis must be independent of the bar");
 
   const fixed: number | undefined = division?.links ??
@@ -335,8 +335,8 @@ export function bendModel(
     rows: readonly IBentPart.IRow[],
   ): IBentPart.IHinge {
     const { from, to } = links[index]!;
-    const along: IAutoMovieVector3 = subtract(to, from);
-    const frame: IAutoMovieTransform = norm(cross(axis, normalize(along))) > weldDistance(1)
+    const along: IAutoMovieVector3 = vector3.subtract(to, from);
+    const frame: IAutoMovieTransform = vector3.length(vector3.cross(axis, vector3.normalize(along))) > weldDistance(1)
       ? facing(from, axis, along)
       : facing(from, axis);
     return {

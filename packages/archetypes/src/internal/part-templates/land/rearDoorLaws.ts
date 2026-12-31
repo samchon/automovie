@@ -1,22 +1,14 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCar as Car } from "../../../models/vehicles/land/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../../../models/vehicles/land/AutoMovieArchetypeCar";
 import { difference } from "../../authored-measures/difference";
 import { scaled } from "../../authored-measures/scaled";
 import { sum } from "../../authored-measures/sum";
 import type { ICarBuild } from "../../road-vehicle-geometry/ICarBuild";
 import type { ICarTraits } from "../../road-vehicle-geometry/ICarTraits";
+import type { REAR_DOOR_UNITS } from "./REAR_DOOR_UNITS";
 
-/** The back edge of the rear door, measured forward from the rear axle. */
-export const REAR_DOOR_UNITS = {
-  bedFront: "m", wheelRadius: "m", lipRadius: "m", archHeight: "m", jambAhead: "m",
-  jambProjection: "m", jambRemainder: "m", jambRise: "m", cutHeight: "m",
-  sillRise: "m", sillProjection: "m", sillRemainder: "m", sillAhead: "m",
-  cornerRise: "m", cornerProjection: "m", cornerRemainder: "m", cornerAhead: "m",
-  beltRise: "m", beltProjection: "m", beltRemainder: "m", beltAhead: "m",
-} as const;
-
-type Dimension = Car.Dimension | keyof typeof REAR_DOOR_UNITS;
+type Dimension = AutoMovieArchetypeCar.Dimension | keyof typeof REAR_DOOR_UNITS;
 type Laws = NonNullable<IAutoMovieModelDraw<Dimension>["laws"]>;
 
 /**

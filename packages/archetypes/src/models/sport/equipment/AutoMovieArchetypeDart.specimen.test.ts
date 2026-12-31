@@ -6,12 +6,12 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeDart as Dart } from "./AutoMovieArchetypeDart";
+import { AutoMovieArchetypeDart } from "./AutoMovieArchetypeDart";
 
 test("The dart carries a custom flight behind the barrel and steel point", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = Dart.part({
+    const part = AutoMovieArchetypeDart.part({
       length: 0.16, pointLength: 0.03, barrelLength: 0.05, barrelDiameter: 0.008,
       flightWidth: 0.04,
       build: {

@@ -16,7 +16,9 @@ export interface ICertifiedModelLod {
   readonly bounds: IReducedMeshCertificate["bounds"];
   readonly originalTriangles: number;
   readonly originalBytes: number;
+  /** Groups of parts that share geometry, material, scale, locks and face groups. */
   readonly uniquePartCount: number;
+  /** Reductions tried over all thresholds, one for each reducible group at each. */
   readonly uniquePartsReduced: number;
   readonly tiers: readonly ICertifiedModelLodTier[];
 }

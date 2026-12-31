@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieStagingGoal, IAutoMovieStagingRelation, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -33,7 +33,7 @@ const passes = (id: string, second: number, z: number, speed: number): IAutoMovi
 
 /** The mass of `supportRig`: 40 kg at the pelvis and 30 kg above it. */
 const centre = (sample: playSupport.ISample): IAutoMovieVector3 =>
-  V.add(V.scale(sample("hipMass").at.position, 4 / 7), V.scale(sample("topMass").at.position, 3 / 7));
+  AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.scale(sample("hipMass").at.position, 4 / 7), AutoMovieGeometryVector3.scale(sample("topMass").at.position, 3 / 7));
 
 /** Counterclockwise outlines in the floor's X,Z plane, in metres. The near inner corner
  * of the sole lies inside the triangle between the toe and the two outer edges. */
@@ -71,14 +71,14 @@ test("a body that steps off a toe keeps it until it leaves and is borne by its f
     for (let i = 0; i <= divisions; ++i) times.add(2 + (3 * i) / divisions);
   for (const second of times) {
     const sample = read.at(second);
-    if (second < LEAVES && V.distance(sample("rightToe").at.position, { x: -0.125, y: 0, z: 0 }) > 0.001)
+    if (second < LEAVES && AutoMovieGeometryVector3.distance(sample("rightToe").at.position, { x: -0.125, y: 0, z: 0 }) > 0.001)
       misses.push(`toe at ${second.toFixed(2)}: ${JSON.stringify(sample("rightToe").at.position)}`);
-    if (V.distance(sample("leftSole").at.position, { x: 0.125, y: 0, z: 0.5 }) > 0.001)
+    if (AutoMovieGeometryVector3.distance(sample("leftSole").at.position, { x: 0.125, y: 0, z: 0.5 }) > 0.001)
       misses.push(`sole at ${second.toFixed(2)}: ${JSON.stringify(sample("leftSole").at.position)}`);
     if (second < 2 + step || second > 5 - step || Math.abs(second - LEAVES) < step) continue;
     // Where the floor bears a mass that speeds up: below it, moved back by its height for each g.
     const [past, now, next] = [centre(read.at(second - step)), centre(sample), centre(read.at(second + step))];
-    const gain = V.scale(V.add(V.subtract(past, V.scale(now, 2)), next), 1 / (step * step));
+    const gain = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.subtract(past, AutoMovieGeometryVector3.scale(now, 2)), next), 1 / (step * step));
     const up: number = gain.y + 9.80665;
     const [x, z] = [now.x - (now.y * gain.x) / up, now.z - (now.y * gain.z) / up];
     // The sole of the left foot is 0.1 m wide, and reaches from 0.125 m behind its middle to 0.2 m ahead.
@@ -97,12 +97,12 @@ test("a body that steps off a toe keeps it until it leaves and is borne by its f
     const now = centre(sample);
     const at = (i: number) => centre(read.at(LEAVES + direction * step * i));
     // Second-order one-sided differences do not mix acceleration across the release.
-    const gain = V.scale(V.subtract(V.add(V.scale(now, 2), V.scale(at(2), 4)),
-      V.add(V.scale(at(1), 5), at(3))), 1 / (step * step));
+    const gain = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.scale(now, 2), AutoMovieGeometryVector3.scale(at(2), 4)),
+      AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.scale(at(1), 5), at(3))), 1 / (step * step));
     const up = gain.y + 9.80665;
     const gap = outside(now.x - now.y * gain.x / up, now.z - now.y * gain.z / up, side === "left");
     if (!(up > 0 && gap <= 0.02)) misses.push(`support ${side} of release: ${gap} m with ${up} m/s2`);
-    if (V.distance(sample("rightToe").at.position, { x: -0.125, y: 0, z: 0 }) > 0.001)
+    if (AutoMovieGeometryVector3.distance(sample("rightToe").at.position, { x: -0.125, y: 0, z: 0 }) > 0.001)
       misses.push(`toe ${side} of release`);
   }
   const told: readonly string[] = [

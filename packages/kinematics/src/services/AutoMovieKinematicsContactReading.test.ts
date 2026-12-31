@@ -25,6 +25,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { placeContactAt } from "../internal/mass-movement/placeContactAt";
 import { viewPieces } from "../internal/motion-measuring/viewPieces";
 import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING";
 import { GROUND_RIG } from "../internal/test/GROUND_RIG";
@@ -290,6 +291,27 @@ describe("Contacts of a phase", (): void => {
     assert.equal(slideBox([[0]]).slides, undefined);
   });
 
+  test("a box that whirls round within a moment may slide unseen, which is told, and one that does not turn may not", (): void => {
+    const stuff = (id: string): IAutoMovieRigMaterial => ({ id, friction: 0.6, sliding: 0.4 });
+    // Its middle creeps by 0.2 micrometres, so every reading is slower than a slip that counts.
+    const creeping: IAutoMovieResolvedPieces = curves(1, { position: ORIGIN.position, rotation: { x: 1, y: 0, z: 0, w: 0 } }, { x: 1e-7, y: 0, z: 0 });
+    // Face down and turned about the vertical by atan2(1e-4, 1 - t) twice, which goes round near 1 s at up to 2e4 rad/s.
+    const whirl: IAutoMovieStagedCurve = {
+      ...creeping.attitude!, coefficients: Float64Array.of(1, -1, 0, 0, 0, 0, 0, 0, 1e-4, 0, 0, 0, 0, 0, 0, 0),
+    };
+    const open = (attitude: IAutoMovieStagedCurve): number => {
+      const result = AutoMovieKinematicsContactReading.read(lay(
+        slab("table", square(1), stuff("oak")), slab("box", square(0.2), stuff("wool")), { x: { type: "open" } },
+        [curves(0, ORIGIN), { ...creeping, attitude }],
+      ));
+      assert.equal(acceptStaged(result)[0]!.slides, undefined);
+      return (result.warnings ?? []).filter(({ kind, reason }) =>
+        kind === "undecided" && reason.includes("a short slide between them is not ruled out")).length;
+    };
+    assert.equal(open(whirl), 1);
+    assert.equal(open(creeping.attitude!), 0);
+  });
+
   test("a box that slides over the edge leaves its contact where the table bears it", (): void => {
     const { moves, slides } = slideBox([[0.4, 0.2]], 0.5);
     assert.equal(slides?.length, 1);
@@ -479,6 +501,38 @@ describe("Contacts of a phase", (): void => {
     }
     assert.deepEqual(first, AutoMovieKinematicsContactReading.read(original));
     assert.deepEqual(read(0), first);
+  });
+
+  test("a sliding patch loses pressure over a terrain hole and beyond its border", (): void => {
+    const ring = (half: number) => [
+      { x: -half, z: -half }, { x: half, z: -half }, { x: half, z: half }, { x: -half, z: half },
+    ];
+    const ground = block("ground", {
+      kind: "terrain", id: "earth", material: "stuff",
+      ground: {
+        kind: "ground", spaceId: "outside", surfaceId: "earth", key: "earth",
+        rule: { kind: "constant", value: 0 }, boundary: ring(1), holes: [ring(0.25).reverse()],
+      },
+    });
+    const pad = curves(1, {
+      position: { x: -0.75, y: 0, z: 0 }, rotation: { x: 1, y: 0, z: 0, w: 0 },
+    }, { x: 1, y: 0, z: 0 });
+    const read = AutoMovieKinematicsContactReading.prepare(lay(
+      ground, slab("pad", square(0.125)), { x: { type: "open" } }, [curves(0, ORIGIN), pad],
+    ));
+    for (const anchor of [0, 1.5]) {
+      const [contact] = acceptStaged(read(anchor));
+      assert.ok(contact);
+      for (const second of [0.75, 2]) {
+        assert.equal(placeContactAt(contact, second, second === 2 ? "left" : "right"), null);
+        assert.ok(refuseStaged(read(second)).some(({ kind }) => kind === "conflict"));
+      }
+      for (const [second, left, right] of [[0.5, -0.375, -0.25], [1, 0.25, 0.375], [1.75, 0.875, 1]] as const) {
+        const expected = [[left, -0.125], [right, -0.125], [right, 0.125], [left, 0.125]] as const;
+        same(placeContactAt(contact, second, "right")!.corners, expected, 1, ORIGIN);
+        same(acceptStaged(read(second))[0]!.at.corners, expected, 1, ORIGIN);
+      }
+    }
   });
 
   test("a face stands on a ground that a height rule gives, and presses its highest places alone", (): void => {

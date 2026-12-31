@@ -1,22 +1,22 @@
 import {
-  AutoMovieGeometryPlanarAreaOperations as Areas,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryPlanarAreaOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** Give an outline in the plane as it is when it has no hollow, and else as triangles. */
 export function cutConvex(
   outline: readonly { readonly x: number; readonly z: number }[],
-): readonly (readonly Vector[])[] {
-  const ring: readonly Vector[] = outline.map(({ x, z }) => ({ x, y: 0, z }));
+): readonly (readonly IAutoMovieVector3[])[] {
+  const ring: readonly IAutoMovieVector3[] = outline.map(({ x, z }) => ({ x, y: 0, z }));
   const bends: readonly number[] = ring.map((corner, index) => {
-    const before: Vector = V.subtract(corner, ring.at(index - 1)!);
-    const behind: Vector = V.subtract(ring[(index + 1) % ring.length]!, corner);
+    const before: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(corner, ring.at(index - 1)!);
+    const behind: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(ring[(index + 1) % ring.length]!, corner);
     return before.x * behind.z - before.z * behind.x;
   });
   if (bends.every((bend) => bend >= 0) || bends.every((bend) => bend <= 0))
     return [ring];
-  const cut = Areas.triangulateRegion(
+  const cut = AutoMovieGeometryPlanarAreaOperations.triangulateRegion(
     ring.map(({ x, z }) => ({ x, y: z })),
     [],
     "outline",

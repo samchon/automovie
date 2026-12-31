@@ -1,16 +1,17 @@
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import type { IMassConnection } from "./IMassConnection";
 
 /** Groups linked by a chain of holds share a clock, even when the load reverses. */
 export function prepareMassConnections(
   groups: readonly AutoMovieKinematicsMassMovement.IGroup[],
   holds: readonly AutoMovieKinematicsMassMovement.IHold[],
-): readonly IConnection[] {
+): readonly IMassConnection[] {
   const touching = groups.map((): AutoMovieKinematicsMassMovement.IHold[] => []);
   for (const hold of holds) {
     touching[hold.a]!.push(hold);
     touching[hold.b]!.push(hold);
   }
-  const connections: IConnection[] = [];
+  const connections: IMassConnection[] = [];
   for (let group = 0; group < groups.length; ++group) {
     if (connections[group]) continue;
     const members = new Set([group]);
@@ -38,11 +39,4 @@ export function prepareMassConnections(
       connections[one] = { members: ordered, borders, near, holds: touching[one]! };
   }
   return connections;
-}
-
-interface IConnection {
-  readonly members: readonly number[];
-  readonly borders: readonly number[];
-  readonly near: number;
-  readonly holds: readonly AutoMovieKinematicsMassMovement.IHold[];
 }

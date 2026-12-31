@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { turnToPlane } from "../model-runtime/turnToPlane";
 import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
@@ -20,8 +21,8 @@ import { cross, dot, scale, subtract } from "../vectors/vector3";
  * Convert an authored part frame (explicit unit quaternion, facing directions with optional
  * aim, or ordered elemental turns) into a right-handed rigid transform.
  *
- * Rejects non-finite coordinates, non-unit quaternions outside `UNIT_TOLERANCE`, zero or
- * parallel facing directions, coincident aim targets, and non-finite turn angles.
+ * Rejects coordinates and turn angles whose calculation overflowed, quaternions outside
+ * `UNIT_TOLERANCE`, zero or parallel facing directions, and coincident aim targets.
  */
 export function partFrameToTransform(
   frame: IAutoMoviePartDeclaredFrame,
@@ -29,7 +30,7 @@ export function partFrameToTransform(
   resolveAim?: (aim: IAutoMoviePartFrameAim) => IAutoMovieVector3,
 ): IAutoMovieTransform {
   const [tx, ty, tz]: readonly [number, number, number] = frame.xyz;
-  if (!isFiniteNumber(tx) || !isFiniteNumber(ty) || !isFiniteNumber(tz)) {
+  if (overflowsBinary64(tx) || overflowsBinary64(ty) || overflowsBinary64(tz)) {
     throw new RangeError(`Expected finite translation coordinates on ${label}.`);
   }
   const translation: IAutoMovieVector3 = { x: tx, y: ty, z: tz };
@@ -43,7 +44,7 @@ export function partFrameToTransform(
         resolveAim,
       );
       const outLen: number = hypotBinary64(rawOut.x, rawOut.y, rawOut.z);
-      if (!(outLen > 0) || outLen === Infinity) {
+      if (outLen === 0 || outLen === Infinity) {
         throw new RangeError(`Facing ${label}.out must be a nonzero finite direction.`);
       }
       const yAxis: IAutoMovieVector3 = scale(rawOut, 1 / outLen);
@@ -53,7 +54,7 @@ export function partFrameToTransform(
           ? { x: 1, y: 0, z: 0 }
           : resolveDirection(frame.along, translation, `${label}.along`, resolveAim);
       const alongLen: number = hypotBinary64(rawAlong.x, rawAlong.y, rawAlong.z);
-      if (!(alongLen > 0) || alongLen === Infinity) {
+      if (alongLen === 0 || alongLen === Infinity) {
         throw new RangeError(`Facing ${label}.along must be a nonzero finite direction.`);
       }
       const alongUnit: IAutoMovieVector3 = scale(rawAlong, 1 / alongLen);
@@ -62,7 +63,7 @@ export function partFrameToTransform(
         scale(yAxis, dot(alongUnit, yAxis)),
       );
       const perpLen: number = hypotBinary64(perp.x, perp.y, perp.z);
-      if (!(perpLen > PARALLEL_SINE)) {
+      if (perpLen <= PARALLEL_SINE) {
         throw new RangeError(
           `Facing ${label}.out and ${label}.along are parallel and define no frame.`,
         );
@@ -119,7 +120,7 @@ export function partFrameToTransform(
           );
         }
         const [px, py, pz] = until.point;
-        if (!isFiniteNumber(px) || !isFiniteNumber(py) || !isFiniteNumber(pz)) {
+        if (overflowsBinary64(px) || overflowsBinary64(py) || overflowsBinary64(pz)) {
           throw new RangeError(
             `Expected finite point coordinates on ${label}.turns[${index}].until.point.`,
           );
@@ -139,8 +140,8 @@ export function partFrameToTransform(
         );
         if (until.within !== undefined) {
           if (
-            !isFiniteNumber(until.within.min) ||
-            !isFiniteNumber(until.within.max)
+            overflowsBinary64(until.within.min) ||
+            overflowsBinary64(until.within.max)
           ) {
             throw new RangeError(
               `Expected finite angle limits on ${label}.turns[${index}].until.within.`,
@@ -160,12 +161,12 @@ export function partFrameToTransform(
       }
       if (hasProjection) {
         const { length, projection, sense } = turn as IAutoMoviePartFrameTurns.IProjection;
-        if (!isFiniteNumber(length) || !(length > 0)) {
+        if (overflowsBinary64(length) || length <= 0) {
           throw new RangeError(
             `Expected a positive finite segment length on ${label}.turns[${index}].`,
           );
         }
-        if (!isFiniteNumber(projection) || Math.abs(projection) > length) {
+        if (overflowsBinary64(projection) || Math.abs(projection) > length) {
           throw new RangeError(
             `Expected a finite signed projection within [-length, length] on ${label}.turns[${index}].`,
           );
@@ -191,7 +192,7 @@ export function partFrameToTransform(
         continue;
       }
       const degrees: number | undefined = turn.degrees;
-      if (degrees === undefined || !isFiniteNumber(degrees)) {
+      if (degrees === undefined || overflowsBinary64(degrees)) {
         throw new RangeError(
           `Expected a finite turn angle on ${label}.turns[${index}].`,
         );
@@ -227,10 +228,6 @@ export function partFrameToTransform(
 /** Minimum sine of angle between `out` and `along` for a well-conditioned orthonormal basis. */
 const PARALLEL_SINE: number = 1e-9;
 
-function isFiniteNumber(value: number): boolean {
-  return Math.abs(value) < Infinity;
-}
-
 function resolveDirection(
   spec: readonly [number, number, number] | IAutoMoviePartFrameAim,
   origin: IAutoMovieVector3,
@@ -239,7 +236,7 @@ function resolveDirection(
 ): IAutoMovieVector3 {
   if (!("to" in spec)) {
     const [dx, dy, dz]: readonly [number, number, number] = spec;
-    if (!isFiniteNumber(dx) || !isFiniteNumber(dy) || !isFiniteNumber(dz)) {
+    if (overflowsBinary64(dx) || overflowsBinary64(dy) || overflowsBinary64(dz)) {
       throw new RangeError(`Expected finite direction components on ${label}.`);
     }
     return { x: dx, y: dy, z: dz };
@@ -255,7 +252,7 @@ function resolveDirection(
     hypotBinary64(origin.x, origin.y, origin.z),
     hypotBinary64(target.x, target.y, target.z),
   );
-  if (!(dist > weldDistance(scaleRef)) || dist === Infinity) {
+  if (dist <= weldDistance(scaleRef) || dist === Infinity) {
     throw new RangeError(
       `Aim target on ${label} coincides with the frame origin and defines no direction.`,
     );
@@ -270,7 +267,7 @@ function normalizeQuaternion(
   w: number,
 ): IAutoMovieQuaternion {
   const norm: number = hypotBinary64(x, y, z, w);
-  if (!(norm > 0) || norm === Infinity) return { x: 0, y: 0, z: 0, w: 1 };
+  if (norm === 0 || norm === Infinity) return { x: 0, y: 0, z: 0, w: 1 };
   const inv: number = 1 / norm;
   return { x: x * inv, y: y * inv, z: z * inv, w: w * inv };
 }

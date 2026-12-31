@@ -223,7 +223,7 @@ export function appendMeshTopology(
 
   if (expectClosed)
     for (let e: number = 0; e < edgeCount; ++e)
-      if (fwdCount[e]! + revCount[e]! === 1) {
+      if (fwdCount[e]! + (revCount[e]!) === 1) {
         const name: string = labelEdge(edgeLow[e]!, edgeHigh[e]!);
         collector.push(
           "topology",

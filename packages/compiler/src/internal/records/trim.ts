@@ -1,13 +1,13 @@
 import type { IAutoMovieCompilerExecution } from "../../session";
 import type { IRecord } from "./IRecord";
 import type { IRequest } from "./IRequest";
-import type { IStore } from "./IStore";
 import { exceedsCapacity } from "./exceedsCapacity";
 import type { IForest } from "./inputs/IForest";
 import { keepBeside } from "./keepBeside";
 import { keepOwned } from "./keepOwned";
 import { keepReached } from "./keepReached";
 import { releaseAnswer } from "./releaseAnswer";
+import { releaseHint } from "./releaseHint";
 import { releaseRecord } from "./releaseRecord";
 import { workOf } from "./workOf";
 
@@ -47,7 +47,12 @@ export function trim(
     function drop(records: readonly IRecord[]): void {
       for (let i = records.length - 1; i >= 0 && store.bytes > store.capacity; --i) {
         const record = records[i]!;
-        if (!record.answer || (oversized && !exceedsCapacity(store, record))) continue;
+        if (!record.answer) continue;
+        if (record.hint) {
+          releaseHint(store, record);
+          if (store.bytes <= store.capacity) break;
+        }
+        if (oversized && !exceedsCapacity(store, record)) continue;
         tell(record);
         releaseAnswer(store, record);
         if (record.readers === 0) releaseRecord(store, record);

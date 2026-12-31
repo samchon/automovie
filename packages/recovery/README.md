@@ -71,17 +71,17 @@ A model can reproduce one width at the wrong height. Inspect the row error as we
 
 ```ts
 import {
-  AutoMovieRecoveryObservation as Observation,
-  AutoMovieRecoveryReconstruction as Reconstruction,
+  AutoMovieRecoveryObservation,
+  AutoMovieRecoveryReconstruction,
   type IAutoMovieRecoveryRegisteredInput,
 } from "@automovie/recovery";
 
 export function rebuild(source: IAutoMovieRecoveryRegisteredInput) {
-  const prepared = Observation.prepareInput(source);
+  const prepared = AutoMovieRecoveryObservation.prepareInput(source);
   if (!prepared.success) return prepared;
-  const curves = Observation.observeMesh(prepared.value.observation);
+  const curves = AutoMovieRecoveryObservation.observeMesh(prepared.value.observation);
   if (!curves.success) return curves;
-  const model = Reconstruction.reconstructModel(curves.value);
+  const model = AutoMovieRecoveryReconstruction.reconstructModel(curves.value);
   return { prepared, curves, model };
 }
 ```

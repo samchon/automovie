@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector, AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
 import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
@@ -39,8 +39,8 @@ export function tautHumanShoulder(
   // The root at the humeral head carries a third more girth than the tape in the armpit, as in HUMAN_ARM_FORM.
   const half = radius ? 4 * radius / 3 : armRadius;
   const [clavicle, head, elbow] = (["leftShoulder", "leftUpperArm", "leftLowerArm"] as const).map((name) => readHumanJoint(joints, name)) as [Point, Point, Point];
-  const [bone, humerus] = [V.sub(head, clavicle), V.sub(elbow, head)].map((way) => V.unit(way));
-  const across = bone && humerus && V.unit(V.add(bone, humerus));
+  const [bone, humerus] = [AutoMovieGeometrySolidVector.sub(head, clavicle), AutoMovieGeometrySolidVector.sub(elbow, head)].map((way) => AutoMovieGeometrySolidVector.unit(way));
+  const across = bone && humerus && AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.add(bone, humerus));
   if (!across) return undefined;
   const pit = HUMAN_MEASURE_PLANES.axillaryArmCircumference({ joints }, { axillaHeight });
   // The tape over the bust stays as it is.
@@ -54,7 +54,7 @@ export function tautHumanShoulder(
   // The buried arm follows the wall all the way to the neck. Only a
   // cut through the deltoid, though, can pull the trunk outwards.
   const cap = Math.max(0, Math.min(levels, Math.ceil((base - low) / pitch)));
-  const seam = (point: Point): number => V.dot(V.sub(point, head), across) + SEAM * half;
+  const seam = (point: Point): number => AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(point, head), across) + SEAM * half;
   const dive = (past: number): number => (past <= 0 ? 0 : past * past / (2 * DIVE * half));
   // At 45 degrees a round shoulder recedes by (1 - cos 45°) radii, just under 0.3.
   // Ease onto and off that slope over a quarter of the descent.
@@ -75,7 +75,7 @@ export function tautHumanShoulder(
   const cross = (from: Point, to: Point, last: number, met: (level: number, point: Point) => void): void => {
     const [under, over] = from[1] < to[1] ? [from, to] : [to, from];
     for (let j = Math.max(0, Math.floor((under[1] - low) / pitch) + 1); j <= last && low + j * pitch <= over[1]; ++j)
-      met(j, V.add(under, V.scale(V.sub(over, under), (low + j * pitch - under[1]) / (over[1] - under[1]))));
+      met(j, AutoMovieGeometrySolidVector.add(under, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(over, under), (low + j * pitch - under[1]) / (over[1] - under[1]))));
   };
   /** Where each column of a wall passes the levels first, from below. */
   const cutWall = (wall: readonly (readonly Point[])[], last: number): Point[][] => {
@@ -102,7 +102,7 @@ export function tautHumanShoulder(
   // the same with another wrist angle or another mark on the arm.
   // ESTIMATE: round the cap through the height of the humeral head.
   // At full breadth use the deltoid station's offset and depth ratio.
-  const reach = V.norm(V.sub(pit.point, head));
+  const reach = AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(pit.point, head));
   const arm: Point[][] = Array.from({ length: cap + 1 }, (_, j) => {
     if (!radius) return [];
     const y = low + j * pitch;
@@ -119,7 +119,7 @@ export function tautHumanShoulder(
   if (!radius) for (let i = 0; i < rows.length; ++i) rows[i]!.forEach((point, k, row) => {
     for (const other of [row[(k + 1) % row.length]!, ...(i > 0 ? [rows[i - 1]![k]!] : [])])
       cross(point, other, cap, (level, met) => {
-        if (seam(met) >= 0 || V.dot(V.sub(met, head), bone!) >= 0) arm[level]!.push(met);
+        if (seam(met) >= 0 || AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(met, head), bone!) >= 0) arm[level]!.push(met);
       });
   });
   const taut: readonly (readonly Course[])[] = cutWall(columns.map((column) => column.map(({ ribs }) => ribs)), cap)
@@ -157,7 +157,8 @@ export function tautHumanShoulder(
       const cuts = cutWall(wall, levels);
       const read: ReturnType<typeof prepareHumanShoulderCut>[] = [];
       return ([out, height], sign) => between(height, (level) => {
-        const depth = read[level] ??= prepareHumanShoulderCut(cuts[level]!, head[2], STEEP);
+        read[level] ??= prepareHumanShoulderCut(cuts[level]!, head[2], STEEP);
+        const depth = read[level];
         return depth(out, sign);
       });
     },
@@ -191,10 +192,10 @@ export function tautHumanShoulder(
     weight: (point, above) => {
       const floor = Math.max(low, axillaHeight - half / 4);
       const ceil = Math.min(head[1] - 0.2 * half, axillaHeight + 0.9 * half);
-      return (high > base ? U.smoothstepBetween(0, 1.5 * fall, base - point[1]) : ridge(point))
-        * U.smoothstepBetween(0, shoulder?.half ?? half, point[0])
-        * U.smoothstepBetween(0, Math.max(1e-6, ceil - floor), point[1] - floor)
-        * U.smoothstepBetween(0, above === undefined ? 1.1 * half : half, above ?? V.dot(V.sub(pit.point, point), pit.normal));
+      return (high > base ? AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1.5 * fall, base - point[1]) : ridge(point))
+        * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, shoulder?.half ?? half, point[0])
+        * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, Math.max(1e-6, ceil - floor), point[1] - floor)
+        * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, above === undefined ? 1.1 * half : half, above ?? AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(pit.point, point), pit.normal));
     },
   };
 }
@@ -238,7 +239,7 @@ const SIGNS: readonly [1, -1] = [1, -1];
 /** The outer half of the deltoid, from behind to the front. */
 const CAP = Array.from({ length: 19 }, (_, i) => {
   const angle = (i - 9) * Math.PI / 18;
-  return [M.cos(angle), M.sin(angle)] as const;
+  return [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle)] as const;
 });
 /** Own: way between two level cuts, in millimetres, under that between two sketches. */
 const LEVEL: number = 5;

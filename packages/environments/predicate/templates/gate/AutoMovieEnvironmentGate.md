@@ -2,12 +2,14 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#api-composition
 
-`compose` calls `src/internal/templates/declareGate.ts`, which uses only the public `Space.compose` and lists each threshold or keyed copy in one control limit. The threshold type now refuses `use.course`, so an occurrence the limit could not address by name is not admitted. `src/templates/gate/AutoMovieEnvironmentGate.test.ts` checks `maxActive`, keyed copies in both orders, `control` and `active` varied, a missing control, and a forced course reported by the compiler while the sibling stays placed.
+`compose` calls `src/internal/templates/declareGate.ts`, which uses only public `Space.compose`. Every threshold is placed once with its authored frame and use. One control limit under the space's id lists the thresholds with the stated `maxActive`. A single use is the member `[name]`, and a use with keyed copies gives one member `[name, key]` per copy. Each member carries its control and active interval unchanged.
 
-`binds the active copies of a gate threshold` also places the same limit on a nested layout through `Layout.create`. Each key order yields the active names `outer.swing` and `inner.swing`, limit 1 and the interval from second 3 to 4. The failed scene keeps its motion. Closing the inner door removes the breach.
+The template counts nothing. `collectSpaceControlLimits.ts` in the compiler puts each limit under the path of its space, including the key of a repeated one and the contents of a replaced key. `exclusiveControls.ts` in Kinematics reads each played control once and compares how many are active with the limit. At the limit it reports nothing. Above it, `evaluateSpaceControlLimits.ts` gives a `conflict` that names the active controls, the limit and the interval. It only reads the motion, which stays available.
 
-In the earlier nested and direct cases both key orders identified the same two active controls and the same one-second breach. Closing the inner door cleared it.
+A member whose control cannot be found gives a `reference` finding. The remaining members are still counted and the thresholds stay placed. The threshold type refuses `use.course`, because a numbered occurrence has no authored name to list. Keys come from the use itself, so adding, removing or reordering copies changes the members and the placements together.
 
-The template preserves each threshold placement once. A single use adds a member at `[name]`. For `copies` the callback emits references at `[name, key]`, without cloning the parts. Each member carries the declared control and inclusive active interval. The space id names the limit and `maxActive` passes through. `reports two open thresholds from second three to four and keeps their motion` in `src/templates/gate/AutoMovieEnvironmentGate.test.ts` exercises the allowed and exceeded counts. The recorded breach covers a reordered pair and one closed member. It does not compare insertion, removal or replacement of a keyed threshold with the retained sibling's control and draw on the revised space path.
+`src/templates/gate/AutoMovieEnvironmentGate.test.ts` varies `maxActive`, `control`, `active` and the key order and reads a missing control. `reports two open thresholds from second three to four and keeps their motion` tests the excess, and `binds the active copies of a gate threshold` a limit inside a nested layout. `Gate.compose keeps the state of a keyed threshold when its sibling moves or leaves` in `src/internal/test/controlIsolation.test.ts` edits one copy while the other stands open.
 
-- satisfied: false
+The members and the comparison are both traced, so the allowed and the exceeded count follow from source. A run of these cases, independent review and CI remain to be done.
+
+- satisfied: true

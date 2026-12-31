@@ -1,11 +1,11 @@
 import type { IAutoMovieCaptureCellRecord } from "@automovie/interface";
 
-import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
+import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
 import { isCaptureFileName } from "../capture-journal/isCaptureFileName";
 import { isCount } from "../capture-journal/isCount";
 import { isNullableString } from "../capture-journal/isNullableString";
 import { isStrings } from "../capture-journal/isStrings";
-import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
+import { readCaptureRecordFields } from "../capture-journal/readCaptureRecordFields";
 import { hasCellAddress } from "./hasCellAddress";
 import { isCaptureInspection } from "./isCaptureInspection";
 import { isResolution } from "./isResolution";
@@ -18,9 +18,9 @@ import { readStill } from "./readStill";
 export function readComparisonCell(
   value: unknown,
 ): IAutoMovieCaptureCellRecord | null {
-  const row: IFields | null = fieldsOf(value);
+  const row: ICaptureRecordFields | null = readCaptureRecordFields(value);
   if (row === null || !hasCellAddress(row)) return null;
-  const selection: IFields | null = fieldsOf(row.selection);
+  const selection: ICaptureRecordFields | null = readCaptureRecordFields(row.selection);
   if (
     !isCount(row.index) ||
     !isCaptureFileName(row.name) ||

@@ -19,9 +19,10 @@ export namespace AutoMovieGeometryLayoutCheck {
    * order of the items and allowances. Pixel visibility is Render's to judge.
    *
    * @param request The volumes and the allowed overlaps.
-   * @returns Whether the layout passes, its blocks, and the work counted. An
-   *   item or allowance that cannot be read is told and left out, and the rest
-   *   is checked.
+   * @returns Whether the layout passes, its blocks, how many pairs share a time
+   *   (`tested`) or none (`skipped`), and how many overlaps are frozen or
+   *   allowed. An item or allowance that cannot be read is told and left out,
+   *   and the rest is checked.
    */
   export function check(
     request: IAutoMovieLayoutCheck.IRequest,

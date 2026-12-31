@@ -11,9 +11,10 @@ import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { scaleByPowerOfTwo } from "../binary64/scaleByPowerOfTwo";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { builtSpaceContainsPoint } from "../built-space-volume/builtSpaceContainsPoint";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { weldDistance } from "../mesh-topology/weldDistance";
-import { inverse as rigidInverse, preparePoint } from "../rigid-transforms/rigidTransform";
-import { inverse as quatInverse } from "../rotation/quaternion/inverse";
+import { inverse, preparePoint } from "../rigid-transforms/rigidTransform";
+import * as inverseModule from "../rotation/quaternion/inverse";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { collisionIndex } from "./collisionIndex";
 import { judgeDemand } from "./judgeDemand";
@@ -181,6 +182,7 @@ export function environmentSight(
           prep,
           localEye,
           bounds,
+          weld: placeWeldDistance([queryBounds.min, queryBounds.max, bounds.min, bounds.max]),
         });
       }
     }
@@ -199,11 +201,11 @@ export function environmentSight(
           blocker = "portal-clip";
         } else {
           let distance = length - eps;
-          for (const { localEye, prep } of demandCandidates) {
-            const t = rayIntersectsPreparedObstacle(localEye, direction, distance, prep);
-            if (t !== null && t >= eps && t < distance) {
+          for (const item of demandCandidates) {
+            const t = sightBlockedAt(item, direction, eps, distance);
+            if (t !== null && t < distance) {
               distance = t;
-              blocker = prep.obstacle.id;
+              blocker = item.prep.obstacle.id;
             }
           }
         }
@@ -310,15 +312,8 @@ export function environmentSight(
         : demandCandidates;
       const maxT: number = vertex.dist - vertex.eps;
       for (const item of near) {
-        const t: number | null = rayIntersectsPreparedObstacle(
-          item.localEye,
-          vertex.dir,
-          maxT,
-          item.prep,
-        );
-        if (t !== null && t >= vertex.eps) {
+        if (sightBlockedAt(item, vertex.dir, vertex.eps, maxT) !== null)
           hits.add(item.index);
-        }
       }
       vertex.blockedBy = hits;
       return hits;
@@ -376,13 +371,8 @@ export function environmentSight(
             ? candidateIndex(setRayBox(targetPt))
             : demandCandidates;
           for (const item of near) {
-            const t: number | null = rayIntersectsPreparedObstacle(
-              item.localEye,
-              dir,
-              nearestT,
-              item.prep,
-            );
-            if (t !== null && t >= eps && t < nearestT) {
+            const t: number | null = sightBlockedAt(item, dir, eps, nearestT);
+            if (t !== null && t < nearestT) {
               nearestT = t;
               hitId = item.prep.obstacle.id;
             }
@@ -478,7 +468,7 @@ export namespace environmentSight {
     };
   }
 
-  /** Solid occluder tested along surviving sight rays. */
+  /** Solid occluder tested along surviving sight rays. It also hides what an eye inside it looks at. */
   export interface IObstacle {
     readonly id: string;
     readonly spaceId?: string | null;
@@ -622,9 +612,10 @@ export namespace environmentSight {
 
 const ZERO_VEC: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const EMPTY_SET: ReadonlySet<number> = new Set<number>();
+const AXES = ["x", "y", "z"] as const;
 
 function pow2ShiftExponent(maxMag: number): number {
-  if (!(maxMag > 0) || maxMag === Infinity) return 0;
+  if (maxMag <= 0 || maxMag === Infinity) return 0;
   const exp: number = ((highWord(maxMag) >>> 20) & 2047) - 1023;
   return Math.max(-960, Math.min(960, exp));
 }
@@ -656,11 +647,7 @@ function analyzeSegmentToBounds(
   readonly minDistance: number;
   readonly breaches: readonly { readonly u0: number; readonly u1: number; readonly minDistance: number }[];
 } {
-  // Exact power-of-two rescaling prevents underflow at s = 2^-40 and overflow at s = 2^600.
-  const rFinite: number =
-    minimumViewingDistance > 0 && minimumViewingDistance < Infinity
-      ? minimumViewingDistance
-      : 0;
+  // A viewing limit much larger than the geometry must not shrink the squared distance to zero.
   const maxCoord: number = Math.max(
     Math.abs(a.x),
     Math.abs(a.y),
@@ -674,7 +661,6 @@ function analyzeSegmentToBounds(
     Math.abs(bounds.max.y),
     Math.abs(bounds.min.z),
     Math.abs(bounds.max.z),
-    rFinite,
   );
   const exp0: number = pow2ShiftExponent(maxCoord);
   const invS0: number = exp0 === 0 ? 1 : powerOfTwo(-exp0);
@@ -694,7 +680,6 @@ function analyzeSegmentToBounds(
   const dx: number = bx - ax;
   const dy: number = by - ay;
   const dz: number = bz - az;
-  const r0Scale: number = minimumViewingDistance * invS0;
 
   // Collect ordered axis plane crossings u in (0, 1) (at most 6 splits => <= 7 pieces).
   const breaks: number[] = [0, 1];
@@ -725,7 +710,7 @@ function analyzeSegmentToBounds(
   for (let k: number = 0; k < breaks.length - 1; ++k) {
     const uA: number = breaks[k]!;
     const uB: number = breaks[k + 1]!;
-    if (!(uB > uA)) continue;
+    if (uB <= uA) continue;
     const uMid: number = (uA + uB) * 0.5;
     const oneMinusMid: number = 1 - uMid;
 
@@ -771,7 +756,6 @@ function analyzeSegmentToBounds(
       Math.abs(c1y),
       Math.abs(c0z),
       Math.abs(c1z),
-      r0Scale < Infinity ? Math.abs(r0Scale) : 0,
     );
     const exp1: number = pow2ShiftExponent(localMag);
     const invS1: number = exp1 === 0 ? 1 : powerOfTwo(-exp1);
@@ -793,18 +777,26 @@ function analyzeSegmentToBounds(
     };
 
     const uStar: number = q2 > 0 ? Math.max(uA, Math.min(uB, -halfQ1 / q2)) : uA;
-    const subMinSq: number = Math.min(evalSq(uA), evalSq(uB), evalSq(uStar));
+    const startSq: number = evalSq(uA);
+    const endSq: number = evalSq(uB);
+    const subMinSq: number = Math.min(startSq, endSq, evalSq(uStar));
     const subMin: number = scaleByPowerOfTwo(Math.sqrt(Math.max(0, subMinSq)), exp0 + exp1);
     if (subMin < minDist) minDist = subMin;
 
     if (!checkBreach) continue;
-    const r1Scale: number = r0Scale * invS1;
+    const r1Scale: number = scaleByPowerOfTwo(minimumViewingDistance, -exp0 - exp1);
     const rSq1: number = r1Scale * r1Scale;
-    if (!(subMinSq < rSq1)) continue;
+    // A positive limit can square to zero even at a crossing of the backdrop.
+    if (rSq1 === 0 ? subMin >= minimumViewingDistance : subMinSq >= rSq1) continue;
 
-    if (q2 === 0) {
+    // Squared distance is convex here. This also covers a limit whose square overflows.
+    if (q2 === 0 || (startSq < rSq1 && endSq < rSq1)) {
       breaches.push({ u0: uA, u1: uB, minDistance: subMin });
     } else {
+      // The nearest point is already inside the limit. Rounding can still close the
+      // interval of a grazing pass, which then keeps that single point.
+      let u0: number = uStar;
+      let u1: number = uStar;
       // Shift to u = uMid + w and use Lagrange's identity + Citardauq roots for zero cancellation.
       const d0x: number = s0x + s1x * uMid;
       const d0y: number = s0y + s1y * uMid;
@@ -832,9 +824,11 @@ function analyzeSegmentToBounds(
         const b0: number = Math.max(uA, uMid + w0);
         const b1: number = Math.min(uB, uMid + w1);
         if (b1 > b0) {
-          breaches.push({ u0: b0, u1: b1, minDistance: subMin });
+          u0 = b0;
+          u1 = b1;
         }
       }
+      breaches.push({ u0, u1, minDistance: subMin });
     }
   }
 
@@ -943,6 +937,8 @@ interface IDemandObstacle {
   readonly prep: IPreparedObstacle;
   readonly localEye: IAutoMovieVector3;
   readonly bounds: IAutoMovieWorldBounds;
+  /** Depth up to which the eye only touches the solid. */
+  readonly weld: number;
 }
 
 function prepareObstacle(obstacle: environmentSight.IObstacle): IPreparedObstacle {
@@ -955,9 +951,9 @@ function prepareObstacle(obstacle: environmentSight.IObstacle): IPreparedObstacl
       worldCorners: [],
     };
   }
-  const invFrame = rigidInverse(obstacle.frame);
+  const invFrame = inverse(obstacle.frame);
   const toLocal = preparePoint(invFrame);
-  const invRot = quatInverse(obstacle.frame.rotation);
+  const invRot = inverseModule.inverse(obstacle.frame.rotation);
   const toLocalDir = (d: IAutoMovieVector3): IAutoMovieVector3 => rotateVector(invRot, d);
   const map = preparePoint(obstacle.frame);
   const { x: hx, y: hy, z: hz } = obstacle.halfExtents;
@@ -1010,7 +1006,8 @@ function allVerticesInCone(
 /**
  * By convexity of a single box/sphere obstacle and of the sight pyramid, if all 4 corner
  * rays from `eye` to the cell corners hit the SAME obstacle strictly in front of the cell,
- * every interior ray of the cell is also blocked by that obstacle.
+ * every interior ray of the cell is also blocked by that obstacle. This holds for an eye on
+ * or in the obstacle too, whose corner rays each pass a point inside its matter.
  */
 function cellVerticesBlockedBySingleObstacle(
   v00: IGridVertex,
@@ -1230,86 +1227,69 @@ function makeTargetGridSampler(
   });
 }
 
-function rayIntersectsPreparedObstacle(
-  localOrigin: IAutoMovieVector3,
+/**
+ * First distance in `[near, far]` at which a solid stops a sight ray, or `null` where it does not.
+ *
+ * A solid that the eye touches or lies in stops the ray at `near` where the ray runs through its
+ * matter. A ray that leaves from its face or runs along it stays free.
+ */
+function sightBlockedAt(
+  { prep, localEye, weld }: IDemandObstacle,
   worldDir: IAutoMovieVector3,
-  maxT: number,
-  prep: IPreparedObstacle,
+  near: number,
+  far: number,
 ): number | null {
   const { obstacle } = prep;
+  let entry: number = -Infinity;
+  let exit: number = far;
   if (obstacle.kind === "sphere") {
     const r: number = obstacle.radius ?? 0;
     const b: number =
-      localOrigin.x * worldDir.x + localOrigin.y * worldDir.y + localOrigin.z * worldDir.z;
+      localEye.x * worldDir.x + localEye.y * worldDir.y + localEye.z * worldDir.z;
     const c: number =
-      localOrigin.x * localOrigin.x +
-      localOrigin.y * localOrigin.y +
-      localOrigin.z * localOrigin.z -
-      r * r;
+      localEye.x * localEye.x + localEye.y * localEye.y + localEye.z * localEye.z - r * r;
     const disc: number = b * b - c;
     if (disc < 0) return null;
     const root: number = Math.sqrt(disc);
-    const t0: number = -b - root;
-    const t1: number = -b + root;
-    const t: number = t0 >= 0 ? t0 : t1;
-    return t >= 0 && t <= maxT ? t : null;
+    entry = -b - root;
+    exit = Math.min(far, root - b);
+    if (entry > exit || exit < near) return null;
+    if (entry >= near) return entry;
+    const middle: number = (Math.max(0, entry) + exit) / 2;
+    const depth: number = r - hypotBinary64(
+      localEye.x + worldDir.x * middle,
+      localEye.y + worldDir.y * middle,
+      localEye.z + worldDir.z * middle,
+    );
+    return depth > weld ? near : null;
   }
 
   const h = obstacle.halfExtents;
   if (!h) return null;
   const localDir: IAutoMovieVector3 = prep.toLocalDir(worldDir);
-  let tMin: number = 0;
-  let tMax: number = maxT;
-
-  if (localDir.x === 0) {
-    if (localOrigin.x < -h.x || localOrigin.x > h.x) return null;
-  } else {
-    const inv: number = 1 / localDir.x;
-    let t1: number = (-h.x - localOrigin.x) * inv;
-    let t2: number = (h.x - localOrigin.x) * inv;
-    if (t1 > t2) {
-      const tmp: number = t1;
-      t1 = t2;
-      t2 = tmp;
+  for (const axis of AXES) {
+    const from: number = localEye[axis];
+    const half: number = h[axis];
+    if (localDir[axis] === 0) {
+      if (from < -half || from > half) return null;
+      continue;
     }
-    if (t1 > tMin) tMin = t1;
-    if (t2 < tMax) tMax = t2;
-    if (tMin > tMax) return null;
+    const inv: number = 1 / localDir[axis];
+    const a: number = (-half - from) * inv;
+    const b: number = (half - from) * inv;
+    const first: number = a > b ? b : a;
+    const last: number = a > b ? a : b;
+    if (first > entry) entry = first;
+    if (last < exit) exit = last;
+    if (entry > exit) return null;
   }
-
-  if (localDir.y === 0) {
-    if (localOrigin.y < -h.y || localOrigin.y > h.y) return null;
-  } else {
-    const inv: number = 1 / localDir.y;
-    let t1: number = (-h.y - localOrigin.y) * inv;
-    let t2: number = (h.y - localOrigin.y) * inv;
-    if (t1 > t2) {
-      const tmp: number = t1;
-      t1 = t2;
-      t2 = tmp;
-    }
-    if (t1 > tMin) tMin = t1;
-    if (t2 < tMax) tMax = t2;
-    if (tMin > tMax) return null;
-  }
-
-  if (localDir.z === 0) {
-    if (localOrigin.z < -h.z || localOrigin.z > h.z) return null;
-  } else {
-    const inv: number = 1 / localDir.z;
-    let t1: number = (-h.z - localOrigin.z) * inv;
-    let t2: number = (h.z - localOrigin.z) * inv;
-    if (t1 > t2) {
-      const tmp: number = t1;
-      t1 = t2;
-      t2 = tmp;
-    }
-    if (t1 > tMin) tMin = t1;
-    if (t2 < tMax) tMax = t2;
-    if (tMin > tMax) return null;
-  }
-
-  return tMin <= maxT ? tMin : null;
+  if (exit < near) return null;
+  if (entry >= near) return entry;
+  // The middle of a chord lies in the matter wherever any part of the chord does.
+  const middle: number = (Math.max(0, entry) + exit) / 2;
+  for (const axis of AXES)
+    if (h[axis] - Math.abs(localEye[axis] + localDir[axis] * middle) <= weld) return null;
+  return near;
 }
 
 function expandBounds(

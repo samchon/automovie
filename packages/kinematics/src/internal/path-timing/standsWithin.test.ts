@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -180,7 +180,7 @@ describe("A17 + H2 timingCells linear walk and cubic Newton cuts", (): void => {
     assert.ok(shiftedReads <= 5 * count + 20, `expected linear shifted knot reads <= ${5 * count + 20}, got ${shiftedReads}`);
     for (const cell of shiftedCells) {
       const c = Float64Array.from(pieceCoeffs.slice(4 * cell.piece, 4 * cell.piece + 4));
-      const midPlace = Cubic.cubicValue(c, 0, (cell.from + cell.to) / 2);
+      const midPlace = AutoMovieGeometryCubicPieceOperations.cubicValue(c, 0, (cell.from + cell.to) / 2);
       assert.ok(midPlace >= shiftedKnots[cell.part]! - 1e-12 && midPlace <= shiftedKnots[cell.part + 1]! + 1e-12);
     }
   });

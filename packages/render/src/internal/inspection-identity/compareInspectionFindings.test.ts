@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieInspectionDiagnostics as Diagnostics } from "@automovie/interface";
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import { compareInspectionFindings } from "./compareInspectionFindings";
 
 describe("compareInspectionFindings", (): void => {
   function finding(
-    confidence: Diagnostics.IFinding["confidence"],
-    category: Diagnostics.IFinding["category"],
+    confidence: IAutoMovieInspectionDiagnostics.IFinding["confidence"],
+    category: IAutoMovieInspectionDiagnostics.IFinding["category"],
     rank?: number,
-  ): Diagnostics.IFinding {
+  ): IAutoMovieInspectionDiagnostics.IFinding {
     return {
       check: "contact",
       key: "hand+cup",
@@ -25,7 +25,7 @@ describe("compareInspectionFindings", (): void => {
   test("orders by confidence, then error category, then witness rank", (): void => {
     // Each row's first observation is the worse one; the earlier key decides
     // even when every later key points the other way.
-    const worse: readonly (readonly [string, Diagnostics.IFinding, Diagnostics.IFinding])[] = [
+    const worse: readonly (readonly [string, IAutoMovieInspectionDiagnostics.IFinding, IAutoMovieInspectionDiagnostics.IFinding])[] = [
       ["confirmed over candidate", finding("confirmed", "warning"), finding("candidate", "error", 9)],
       ["error over warning", finding("candidate", "error"), finding("candidate", "warning", 9)],
       ["larger rank", finding("confirmed", "error", 3), finding("confirmed", "error", 2)],

@@ -25,6 +25,10 @@ import { sweepOccupiedBoxes } from "./sweepOccupiedBoxes";
  * on each axis of space. Equal starts are ordered by id so the order is
  * fixed; the pairs found and both counts do not depend on it.
  *
+ * A group with many coexisting pairs goes to `sweepOccupiedBoxes`, which
+ * compares the boxes of fewer pairs. `tested` counts all pairs that share a
+ * time in either case, so it does not depend on the way that was taken.
+ *
  * An item that repeats an earlier id, ends before it starts or has an inverted
  * box is told and left out, and the others are joined.
  *

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeRailCarriage as RailCarriage } from "../../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
+import { AutoMovieArchetypeRailCarriage } from "../../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
 import { RAIL_DOOR_PAIRS } from "../../road-vehicle-geometry/RAIL_DOOR_PAIRS";
 import { memberGroup } from "../mechanism/memberGroup";
 import { RAIL_CARRIAGE_BANDS } from "../../road-vehicle-geometry/RAIL_CARRIAGE_BANDS";
@@ -46,11 +46,11 @@ const SIDES = [
  * doors in both sides and rows of double seats beside its aisle.
  */
 export function declareRailCarriagePart(
-  params: RailCarriage.IPartParams = {},
+  params: AutoMovieArchetypeRailCarriage.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { standingFittings: fittings, drawings } = params;
   const seatHeight: PartMeasure = params.seatHeight ?? middling(RAIL_CARRIAGE_BANDS.seatHeight);
-  const build: RailCarriage.IBuild = { ...RailCarriage.BUILD, ...params.build };
+  const build: AutoMovieArchetypeRailCarriage.IBuild = { ...AutoMovieArchetypeRailCarriage.BUILD, ...params.build };
   const { door, window, wall, floor, seat, pole, overhead, threshold, coupler } = build;
   const half: PartMeasure = times(0.5, build.width);
   const end: PartMeasure = minus(times(0.5, build.length), coupler.length);

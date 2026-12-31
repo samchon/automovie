@@ -187,7 +187,7 @@ export function declareWatchPart(
         turn: OBJECT_TURNS.Y_TO_NEG_Y,
         ...(under === 0 ? { drive: "follower" as const } : {}),
       };
-      sites[name] = {
+      sites[`${name}Tip`] = {
         at: [0, plus(y, thick), times(-1, length)],
         surface: { type: "point" },
         matter: "steel",

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
 import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
@@ -23,7 +23,7 @@ test.each([[0.24, 0.005], [0.26, 0.005], [0.24, 0.006]])(
 
 test("tableware tells of a size that its catalogued model gives already and of a model that nobody chooses", (): void => {
   const faults = (params: AutoMovieArchetypeTableware.IParams) =>
-    requireDrawnFaults(compiler.model.compile(AutoMovieArchetypeTableware.create(params)));
+    requireDrawnFaults(archetypeFamilyCompiler.model.compile(AutoMovieArchetypeTableware.create(params)));
   assert.ok(
     faults({ kind: "plate", model: "sidePlate", diameter: 0.25 })
       .some(({ segments }) => segments.includes("diameter")),

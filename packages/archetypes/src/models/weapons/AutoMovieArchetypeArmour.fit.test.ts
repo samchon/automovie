@@ -5,7 +5,7 @@ import { afterAll, describe, test } from "vitest";
 
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 
@@ -143,9 +143,9 @@ describe("AutoMovieArchetypeArmour fit", (): void => {
       assert.equal(survey.forearmCircumference.type, "estimated");
       const forearmRadius = survey.forearmCircumference.value / 2000 / Math.PI;
       const guards = (["gauntlet", "vambrace"] as const).map((kind) =>
-        A.model(
+        AutoMovieArchetypePart.model(
           kind,
-          A.use(
+          AutoMovieArchetypePart.use(
             AutoMovieArchetypeArmour.part({
               kind,
               side: "left",

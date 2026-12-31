@@ -26,7 +26,7 @@ import { workOf } from "./workOf";
  * A run that throws leaves a record as it was, and gives up one that never held an
  * answer.
  *
- * @param before The answer of another version of the same unit. Absent, the one that the record holds.
+ * @param before A value from the same unit, including across an in-place failed revalidation.
  * @reference [Salsa](https://github.com/salsa-rs/salsa): recording active query dependency reads in execution order.
  */
 export function runRecord(
@@ -34,7 +34,7 @@ export function runRecord(
   record: IRecord,
   place: IPlace,
   asked?: IAsked,
-  before: IAnswer | null = record.answer,
+  before: Pick<IAnswer, "value"> | null = record.hint ?? record.answer,
 ): IAnswer {
   const { store }: IRequest = request;
   const version: string = asked?.version ?? record.version;
@@ -57,6 +57,7 @@ export function runRecord(
       const owned = asked?.own();
       return keepAnswer(request, record, place, {
         ...saved,
+        before,
         fromArchive: true,
         // Flattened declaration reads alone cannot reconstruct a query trace.
         ...(saved.restoredDependency === undefined && { loanTrace: null }),
@@ -87,6 +88,7 @@ export function runRecord(
         const owned = asked?.own();
         return keepAnswer(request, record, place, {
           ...shared,
+          before,
           edges: [],
           fromShared: true,
           ...(owned && { input: { version, ...owned } }),
@@ -98,11 +100,17 @@ export function runRecord(
     }
   }
   const frame: IFrame | undefined = request.frame;
+  if (saved === null && store.activeTrial) {
+    store.activeTrial.debit("attempts");
+    store.activeTrial.dispatch("fallbacks");
+  }
   const context: IAutoMovieCompilerQueryContext | undefined = request.context;
   const reads: IFrame["reads"] = { used: false };
   let held: ReadonlyMap<object, number> | undefined;
   record.busy = true;
   request.running.set(running, record.query.name);
+  const depth: number = request.plainDepth ?? 0;
+  if (store.archive && !record.query.opaque) request.plainDepth = depth + 1;
   ++store.recordDepth;
   try {
     const owned = asked?.own();
@@ -115,6 +123,7 @@ export function runRecord(
     const key: IRecord["key"] = owned?.key ?? record.key;
     const liveKey: IRecord["key"] = asked?.live ?? key;
     const edges: IEdge[] = [];
+    store.activeTrial?.debit("operations");
     const answer: IAnswer = observeWork(
       store,
       store.observe && workOf(record, "execute", place.forest.revision, place.entry),
@@ -182,6 +191,7 @@ export function runRecord(
     request.frame = frame;
     request.context = context;
     request.running.delete(running);
+    if (request.plainDepth !== undefined) request.plainDepth = depth;
     record.busy = false;
   }
 }

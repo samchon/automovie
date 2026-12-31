@@ -1,9 +1,10 @@
 import {
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
   type AutoMovieGeometryLoftAssembly,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IHumanBandFindings } from "./IHumanBandFindings";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { fitHumanBandSections } from "./fitHumanBandSections";
 import { humanSectionPlaces } from "./humanSectionPlaces";
@@ -24,7 +25,8 @@ export function drawHumanTube(
   lay: (place: number, turn: number, bare: AutoMovieVector3Tuple) => AutoMovieVector3Tuple = tube.at,
   tapes: readonly number[] = [],
   stride: boolean = false,
-  findings?: fitHumanBandSections.IFindings,
+  findings?: IHumanBandFindings,
+  accuracyMm?: number,
 ): AutoMovieGeometryLoftAssembly.ISketch {
   const { from, to } = tube.reach;
   const rows: AutoMovieVector3Tuple[][] = [];
@@ -39,11 +41,36 @@ export function drawHumanTube(
     (_, row) => rows.push(row),
     stride,
   );
-  fitHumanBandSections(tube.reach.band, places, rows, (place, i) => at(place, turns[i]!), findings);
+  fitHumanBandSections(tube.reach.band, places, rows, (place, i) => at(place, turns[i]!), findings, accuracyMm);
+  return finish(tube, turns, detail, lay, places, rows);
+}
+
+export namespace drawHumanTube {
+  /** Space the courses on the carrier. A shared web replaces the buried cap. */
+  export function courses(
+    tube: Pick<IHumanLimbTube, "reach" | "at">, turns: readonly number[], step: number, detail: number,
+    lay: NonNullable<Parameters<typeof drawHumanTube>[4]> = tube.at, tapes: readonly number[] = [],
+  ): AutoMovieGeometryLoftAssembly.ISketch {
+    const { from, to } = tube.reach;
+    const rows: AutoMovieVector3Tuple[][] = [];
+    const places = placeHumanSketches.across(tube, turns, step, [from + CLOSE, to - CLOSE], tapes,
+      (place, row) => rows.push(lay === tube.at ? row : turns.map((turn, i) => lay(place, turn, row[i]!))), true);
+    return finish(tube, turns, detail, lay, places, rows);
+  }
+}
+
+function finish(
+  tube: Pick<IHumanLimbTube, "reach" | "at">, turns: readonly number[], detail: number,
+  lay: NonNullable<Parameters<typeof drawHumanTube>[4]>, places: number[], rows: AutoMovieVector3Tuple[][],
+): AutoMovieGeometryLoftAssembly.ISketch {
+  const { from, to } = tube.reach;
   const close = (place: number): AutoMovieVector3Tuple =>
-    V.scale(
+    AutoMovieGeometrySolidVector.scale(
       turns.reduce<AutoMovieVector3Tuple>(
-        (sum, turn) => V.add(sum, at(place, turn)),
+        (sum, turn) => {
+          const bare = tube.at(place, turn);
+          return AutoMovieGeometrySolidVector.add(sum, lay === tube.at ? bare : lay(place, turn, bare));
+        },
         [0, 0, 0],
       ),
       1 / turns.length,

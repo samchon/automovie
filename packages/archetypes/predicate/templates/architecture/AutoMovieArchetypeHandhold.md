@@ -1,0 +1,7 @@
+# src/templates/architecture/AutoMovieArchetypeHandhold.ts#AutoMovieArchetypeHandhold.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/AutoMovieArchetypeHandhold/declareHandholdPart.ts#declareHandholdPart`, which composes public primitives only. A pole is declared with `AutoMovieArchetypeBar.straight` and a strap with `AutoMovieArchetypePlate.part` from `AutoMovieArchetypeOutline.rectangle`; half-diameter and half-length expressions come from public `AutoMovieArchetypeMeasure.product`. Grip, pole, rail, strap and swing contacts are `AutoMovieArchetypeContact` declarations framed and projected through `AutoMovieArchetypeLocalFrame`. Authored measures, symbolic expressions and invalid values pass straight to those declarations without local solving, fitting, tolerance, randomness or repair. The geometry, mass and compiler owners evaluate the emitted part declaration, joins and exports. `src/templates/architecture/AutoMovieArchetypeHandhold.test.ts` covers structural capabilities, symbolic preservation, faulty value preservation and mirrored use; execution and independent review remain unverified here.
+
+- satisfied: true

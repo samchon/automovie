@@ -10,20 +10,20 @@ import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { portSites } from "../../internal/test/parts/portSites";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeDrumKit as Kit } from "./AutoMovieArchetypeDrumKit";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeDrumKit } from "./AutoMovieArchetypeDrumKit";
 
 // From the ride's edge at -0.85 m it goes to the foot of the hi-hat's stand at 0.8084 m, and from
 // the throne's rear foot at -0.7784 m to the crash's edge at 0.7 m. The crash's rod ends 60 mm
 // over the cymbal's face.
 test("stands the drum kit on its feet and moves each of its controls to both limits", () =>
-  assertObjectPart(Kit.part(), { kg: 30, size: [1.6584, 1.21, 1.4784], tolerance: 2e-3 }));
+  assertObjectPart(AutoMovieArchetypeDrumKit.part(), { kg: 30, size: [1.6584, 1.21, 1.4784], tolerance: 2e-3 }));
 
 test("places the floor tom feet by their bearings and takes both spurs from the bass shell", () => {
-  const kit = Kit.part({
+  const kit = AutoMovieArchetypeDrumKit.part({
     bassDiameter: 0.54, bassDepth: 0.4, standDiameter: 0.02,
     floorTomSide: 0.45, floorTomBack: 0.3, floorTomDiameter: 0.4,
-    build: { headings: { ...Kit.BUILD.headings, floorTom: [0, 120, 240] } },
+    build: { headings: { ...AutoMovieArchetypeDrumKit.BUILD.headings, floorTom: [0, 120, 240] } },
   });
   readObjects({ kit }, ({ compiler }) => {
     const model = { type: "reference", target: "part-model", id: "kit" } as const;
@@ -56,7 +56,7 @@ test("places the floor tom feet by their bearings and takes both spurs from the 
 });
 
 test("weighs a drum kit of stated sizes by its matter", () =>
-  readObjects({ kit: Kit.part({ snareDiameter: 14 * 0.0254 }) }, ({ weigh }) => {
+  readObjects({ kit: AutoMovieArchetypeDrumKit.part({ snareDiameter: 14 * 0.0254 }) }, ({ weigh }) => {
     // The stated size is the reference one, so the matter has to give the reference mass.
     const { mass } = weigh("kit");
     assert.ok(Math.abs(mass - 30) <= 0.3, `${mass} kg`);
@@ -69,7 +69,7 @@ const turned = (degrees: number, y: number, z: number): readonly [number, number
 };
 
 test("swings the beater of the drum kit onto the batter head by its own pedal alone", () =>
-  readObjects({ kit: Kit.part() }, ({ site }) => {
+  readObjects({ kit: AutoMovieArchetypeDrumKit.part() }, ({ site }) => {
     const down = { kickPedal: 12 };
     // The axle is 97.79 mm high and a head's radius of 25.2 mm behind the skin. The pedal's 12
     // degrees hold the beater 42 degrees back.
@@ -91,7 +91,7 @@ test("swings the beater of the drum kit onto the batter head by its own pedal al
   }));
 
 test("shuts the hi-hat of the drum kit by the other pedal and leaves the beater", () =>
-  readObjects({ kit: Kit.part() }, ({ site }) => {
+  readObjects({ kit: AutoMovieArchetypeDrumKit.part() }, ({ site }) => {
     assertTriple(site("kit", "hiHat").at, [0.6, 0.8536, -0.3816], "hi-hat open");
     for (const [degrees, way] of [[12, 0.05], [6, 0.025]] as const)
       assertTriple(
@@ -107,8 +107,8 @@ test("shuts the hi-hat of the drum kit by the other pedal and leaves the beater"
 test("draws the hi-hat's gap and the pedals' way of the drum kit and refuses a gap in degrees", () => {
   const source = { type: "estimate", reason: "a stage of the test" } as const;
   const drawn = (unit: "m" | "degrees") =>
-    A.use(
-      portSites(Kit.part({ hiHatGap: { dimension: "gap" }, pedalTravel: { dimension: "press" } })),
+    AutoMovieArchetypePart.use(
+      portSites(AutoMovieArchetypeDrumKit.part({ hiHatGap: { dimension: "gap" }, pedalTravel: { dimension: "press" } })),
       {
         draw: {
           family: "stage",
@@ -131,8 +131,20 @@ test("draws the hi-hat's gap and the pedals' way of the drum kit and refuses a g
   refusePart(drawn("degrees"), /unit m, received degrees/);
 });
 
+test("releases both hung cymbals with the felt spring, damping and friction", () => {
+  const rig = AutoMovieArchetypeDrumKit.part().rig;
+  assert.deepEqual(rig?.loose, [{
+    type: "joints", id: "hungCymbals", joints: ["rideTilt", "crashTilt"],
+  }]);
+  const felt = AutoMovieArchetypeDrumKit.BUILD.cymbal.felt;
+  assert.deepEqual(rig?.coordinates, [
+    { coordinate: { of: "rideTilt" }, ...felt },
+    { coordinate: { of: "crashTilt" }, ...felt },
+  ]);
+});
+
 test("tips each hung cymbal of the drum kit on its own felt", () =>
-  readObjects({ kit: Kit.part() }, ({ site }) => {
+  readObjects({ kit: AutoMovieArchetypeDrumKit.part() }, ({ site }) => {
     // A stick strikes 155 mm before the middle, on a bow of 5 mm over the felt.
     for (const [name, other, control, x, face, z] of [
       ["rideCymbal", "crashCymbal", "rideTilt", -0.6, 1, 0.12],
@@ -156,7 +168,7 @@ test("tips each hung cymbal of the drum kit on its own felt", () =>
   }));
 
 test("places the drum kit's throne and two cymbals on the stated stands", () => {
-  const kit = Kit.part({
+  const kit = AutoMovieArchetypeDrumKit.part({
     kg: 32, throneHeight: 0.55, throneBack: 0.8, throneDiameter: 0.37,
     rideFront: 0.42, rideSide: 0.53, rideHeight: 1.08,
     crashFront: 0.31, crashSide: 0.46, crashHeight: 1.17,

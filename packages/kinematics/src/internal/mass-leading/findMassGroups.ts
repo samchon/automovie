@@ -237,7 +237,8 @@ export function findMassGroups(
         if (other === undefined || (ahead && stepOf(other, interval) < step))
           node.bearing.push(bond);
         else if (beside === undefined) {
-          if (!isWeighed(staging.bodies[other]!.rig)) {
+          const { rig } = staging.bodies[other]!;
+          if (!isWeighed(rig, passes.weighRig?.(rig).masses)) {
             tellWeight(other, tell);
             node.bearing.push(bond);
             continue;
@@ -382,7 +383,7 @@ export function findMassGroups(
     }
   }
   for (const body of weighed)
-    assumedMasses(staging.bodies[body]!.rig).forEach((finding) => passes.tell({ ...finding, segments: ["bodies", body] }));
+    assumedMasses(staging.bodies[body]!.rig, passes).forEach((finding) => passes.tell({ ...finding, segments: ["bodies", body] }));
   return { success: true, value: { groups, holds } };
 
   /** Which step moves a body at a second. */

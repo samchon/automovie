@@ -6,4 +6,6 @@ import type { ILineStop } from "./ILineStop";
 export interface IHangingContact {
   readonly point: IAutoMovieVector3;
   readonly body?: ILineStop.IRound;
+  /** Direction from the tight contact into this stretch, fixing the great circle or helix. */
+  readonly tangent?: IAutoMovieVector3;
 }

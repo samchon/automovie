@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { HUMAN_RELIEF_SECTIONS } from "./HUMAN_RELIEF_SECTIONS";
@@ -30,12 +30,12 @@ export function projectHumanRelief(
   const middle: number = HUMAN_RELIEF_SECTIONS[HUMAN_RELIEF_SECTIONS.length >> 1]!.place(span);
   const turn: number = right ? (540 - bearing) % 360 : bearing;
   const crest = host.at(middle, turn);
-  const depth: number = V.distance(crest, host.at(middle, (turn + 180) % 360));
-  const across: number = V.distance(host.at(middle, turn - width), host.at(middle, turn + width));
+  const depth: number = AutoMovieGeometrySolidVector.distance(crest, host.at(middle, (turn + 180) % 360));
+  const across: number = AutoMovieGeometrySolidVector.distance(host.at(middle, turn - width), host.at(middle, turn + width));
   const side: number = right ? -1 : 1;
   const first = host.at(start, turn - side * sweep / 2);
   const last = host.at(end, turn + side * sweep / 2);
-  const reach = Math.min(V.distance(first, last) / 2, V.distance(first, crest), V.distance(crest, last));
+  const reach = Math.min(AutoMovieGeometrySolidVector.distance(first, last) / 2, AutoMovieGeometrySolidVector.distance(first, crest), AutoMovieGeometrySolidVector.distance(crest, last));
   const rise: number = Math.min(Math.abs(height), depth / 10, reach / 2, across / 4);
   const half: number = Math.min(across / 2, reach,
     breadthLimit === undefined ? 4 * rise : Math.min(breadthLimit, 3 * rise));
@@ -47,7 +47,7 @@ export function projectHumanRelief(
   const row = drawing.rows[drawing.rows.length >> 1]!;
   const peak = row[height < 0 ? row.length / 2 : 0]!;
   const distance = (source: typeof crest, point: typeof crest): number =>
-    V.distance(source, right ? [-point[0], point[1], point[2]] : point);
+    AutoMovieGeometrySolidVector.distance(source, right ? [-point[0], point[1], point[2]] : point);
   const physical = Math.min(rise, distance(crest, peak),
     distance(first, drawing.start!) / 2, distance(last, drawing.end!) / 2);
   return physical < rise ? {

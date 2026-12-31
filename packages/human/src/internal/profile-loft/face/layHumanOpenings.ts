@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
@@ -28,7 +28,7 @@ export function layHumanOpenings(
   const opening = (
     eye: AutoMovieVector3Tuple,
     side: "left" | "right",
-  ): IHumanLidOpening => openHumanLids(eye, measures.sex, identity, side, notes, selected);
+  ): IHumanLidOpening => openHumanLids(eye, measures.sex, identity, side, notes, selected, head.precision);
   const left: IHumanLidOpening = opening(joints.leftEye!, "left");
   const { eyePair, eyeGlobe } = identity.face;
   const other: AutoMovieVector3Tuple = reflectHumanPoint(joints.rightEye!);
@@ -39,7 +39,7 @@ export function layHumanOpenings(
   const corner = (
     { eye, margin }: IHumanLidOpening,
     share: 0 | 1,
-  ): AutoMovieVector3Tuple => V.add(eye, margin(share, "upper"));
+  ): AutoMovieVector3Tuple => AutoMovieGeometrySolidVector.add(eye, margin(share, "upper"));
   const mouth: IHumanMouth = prepareHumanLipProfile(head, identity, features);
   const contact = (side: number): AutoMovieVector3Tuple => [
     side * mouth.half,

@@ -1,5 +1,5 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple as Point } from "@automovie/interface";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IMetaballProbe } from "./IMetaballProbe";
 import type { IMetaballSphere } from "./IMetaballSphere";
@@ -25,16 +25,16 @@ export function inscribeMetaball(
   const { centroid, normal, thickness } = probe;
   let size: number = thickness / 2;
   for (let step: number = 1; ; ++step) {
-    const center: Point = V.sub(centroid, V.scale(normal, size));
-    const deepest: Point = surface.nearest(center);
-    const intrusion: number = size - V.distance(center, deepest);
+    const center: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(centroid, AutoMovieGeometrySolidVector.scale(normal, size));
+    const deepest: AutoMovieVector3Tuple = surface.nearest(center);
+    const intrusion: number = size - AutoMovieGeometrySolidVector.distance(center, deepest);
     if (intrusion <= tolerance) return { center, size };
     // Report the last measured sphere, never an untested radius at its old center.
     if (step >= MAX_STEPS) return { center, size, unresolved: intrusion };
-    const chord: Point = V.sub(deepest, centroid);
-    const denom: number = -2 * V.dot(normal, chord);
+    const chord: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(deepest, centroid);
+    const denom: number = -2 * AutoMovieGeometrySolidVector.dot(normal, chord);
     if (denom <= 0) return { center, size, unresolved: intrusion };
-    const nextSize: number = V.dot(chord, chord) / denom;
+    const nextSize: number = AutoMovieGeometrySolidVector.dot(chord, chord) / denom;
     if (!(nextSize > 0 && nextSize < size))
       return { center, size, unresolved: intrusion };
     size = nextSize;

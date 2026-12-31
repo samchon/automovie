@@ -11,7 +11,7 @@ export function jumpWay({ from = STAGE_START, still = 0.3, low = { hips: { y: -0
     still, sinks, pushes, low,
     absorbed: { hips: { y: -0.215, z: -0.15 }, chest: { z: 0.032 } },
     absorbs: 0.3, stands: 0.5,
-    ...(step === undefined ? {} : { step: { ...step, loads: 0.35, passes: 0.18, plants: 0.17, lift: 0.11, airBends: { hip: 90, knee: 90 } } }),
+    ...(step === undefined ? {} : { step: { ...step, loads: 0.35, passes: 0.18, plants: 0.17, lift: 0.11, landingShare: 0.45, airBends: { hip: 90, knee: 90 } } }),
   });
 }
 export namespace jumpWay {

@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
@@ -26,16 +26,16 @@ export function readHumanHeel(
 } | null {
   const { between: [low, high] } = HUMAN_MEASURE_RANGES.heelBreadth({ joints });
   const ankle: AutoMovieVector3Tuple = low.point;
-  const [x, , z]: AutoMovieVector3Tuple = V.sub(HUMAN_MEASURE_PLANES.ballOfFootCircumference({ joints }).point, ankle);
-  const ahead: AutoMovieVector3Tuple | null = V.unit([x, 0, z]);
+  const [x, , z]: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(HUMAN_MEASURE_PLANES.ballOfFootCircumference({ joints }).point, ankle);
+  const ahead: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit([x, 0, z]);
   if (!ahead) return null;
-  const across: AutoMovieVector3Tuple = V.cross([0, 1, 0], ahead);
+  const across: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross([0, 1, 0], ahead);
   const { from, to } = foot.reach;
   const end = Math.min(BEHIND, to);
   /** Each point of the skin: across the foot, up, and ahead of the ankle. */
   const project = (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
-    const off = V.sub(point, ankle);
-    return [V.dot(off, across), point[1], V.dot(off, ahead)];
+    const off = AutoMovieGeometrySolidVector.sub(point, ankle);
+    return [AutoMovieGeometrySolidVector.dot(off, across), point[1], AutoMovieGeometrySolidVector.dot(off, ahead)];
   };
   const row = (i: number): AutoMovieVector3Tuple[] => {
     const place = from + (end - from) * i / PLACES;

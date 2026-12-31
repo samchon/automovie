@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCurlBar } from "../../models/gym/AutoMovieArchetypeCurlBar";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { roundRod } from "../part-templates/roundRod";
@@ -36,16 +36,16 @@ export function declareCurlBarPart(
     material = "steel",
   } = input;
   const colors = { ...STRENGTH_COLORS.curlBar, ...input.colors };
-  const radius: Measure = M.times(0.5, diameter);
-  const first: Measure = M.times(0.5, middle);
-  const second: Measure = M.plus(first, inner);
-  const third: Measure = M.plus(second, outer);
+  const radius: Measure = MEASURE.times(0.5, diameter);
+  const first: Measure = MEASURE.times(0.5, middle);
+  const second: Measure = MEASURE.plus(first, inner);
+  const third: Measure = MEASURE.plus(second, outer);
   const at = (x: Measure, y: Measure = 0): IStandingBodies.Point => [x, y, 0];
-  const across = (side: 1 | -1, x: Measure): Measure => M.times(side, x);
-  const low: Measure = M.times(-1, camber);
+  const across = (side: 1 | -1, x: Measure): Measure => MEASURE.times(side, x);
+  const low: Measure = MEASURE.times(-1, camber);
   const slant = (run: Measure): Measure => ({
     function: "sqrt",
-    of: M.plus(M.times(run, run), M.times(camber, camber)),
+    of: MEASURE.plus(MEASURE.times(run, run), MEASURE.times(camber, camber)),
   });
   const rod = (
     name: string,
@@ -83,8 +83,8 @@ export function declareCurlBarPart(
     length: Measure,
     slope: 1 | -1,
   ): IStandingBodies.ISite => ({
-    at: at(across(side, M.plus(near, M.times(0.5, length))), M.times(0.5, low)),
-    turn: { out: [0, 0, -1], along: [length, M.times(M.times(side, slope), camber), 0] },
+    at: at(across(side, MEASURE.plus(near, MEASURE.times(0.5, length))), MEASURE.times(0.5, low)),
+    turn: { out: [0, 0, -1], along: [length, MEASURE.times(MEASURE.times(side, slope), camber), 0] },
     surface: {
       type: "span",
       length: slant(length),
@@ -95,11 +95,11 @@ export function declareCurlBarPart(
   const half = (name: "left" | "right", side: 1 | -1) => ({
     solids: {
       ...rod(`inner-${name}`, at(across(side, first)), slant(inner),
-        { out: [across(side, inner), low, 0], along: [low, M.times(-side, inner), 0] }),
+        { out: [across(side, inner), low, 0], along: [low, MEASURE.times(-side, inner), 0] }),
       ...rod(`outer-${name}`, at(across(side, second), low), slant(outer),
-        { out: [across(side, outer), camber, 0], along: [camber, M.times(-side, outer), 0] }),
+        { out: [across(side, outer), camber, 0], along: [camber, MEASURE.times(-side, outer), 0] }),
       [`end-${name}`]: weldedRod(
-        at(across(side, third)), at(M.times(M.times(0.5, side), between)), radius, material, colors.bar,
+        at(across(side, third)), at(MEASURE.times(MEASURE.times(0.5, side), between)), radius, material, colors.bar,
       ),
       ...bend(`bend-${name}-middle`, at(across(side, first))),
       ...bend(`bend-${name}-low`, at(across(side, second), low)),

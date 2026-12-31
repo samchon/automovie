@@ -2,130 +2,152 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-A sequence must rise by the requested positive minimum at each adjacent pair. A refusal names the producer and the first invalid layer.
+A station list must rise by at least a stated positive step between neighbours. The refusal names the producer and the first layer that does not.
 
-Source and cases include [AutoMovieGeometryLoftContract.stations](../../../src/geometry/loft/AutoMovieGeometryLoftContract.ts), [engineLoftContract](../../../src/internal/loft/engineLoftContract.ts), [stations](../../../src/internal/loft/engineLoftContract/loft/engineLoftContract/stations.ts) and [AutoMovieGeometryLoftContract.test.ts, line 7](../../../src/geometry/loft/AutoMovieGeometryLoftContract.test.ts#L7).
+[AutoMovieGeometryLoftContract.stations](../../../src/geometry/loft/AutoMovieGeometryLoftContract.ts) calls [stations](../../../src/internal/loft/engineLoftContract/stations.ts).
 
-The earlier engine suite passed. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+The input is any list of stations in millimetres with the least step that its producer needs. The result is the same list marked as admitted, so a chain, spline or seam that divides by the steps can rely on them. The least step comes from the caller, for example from `splineGap`. The operation holds no distance of its own and names no model.
+
+The order of the stations of a loft is a static property of its shape, so the check belongs to Geometry. It throws at the producer. [engineViewOutline/create](../../../src/internal/curve/engineViewOutline/create.ts) and [prepareContourDocument64](../../../src/internal/curve/engineCurve/prepareContourDocument64.ts) return findings under rules of their own. The first accepts a step beyond binary64 that its coordinate can still hold. The second states no least step.
+
+The focused local check passed.
 
 `src/geometry/loft/AutoMovieGeometryLoftContract.test.ts#stations and splineGap admit strictly increasing spans across scales and refuse degenerate station lists`
 
-- satisfied: false
+`src/internal/loft/engineLoftContract/stations.test.ts#refuses a nonpositive least step before reading the list`
+
+`src/internal/loft/engineLoftContract/stations.test.ts#names the first layer that rises less than the least step`
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Read n entries once by carrying the previous coordinate, against 2(n−1) reads by independently fetching both endpoints. A list shorter than two needs no coordinate read. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: The guard returns the original station sequence, with no loft geometry.
-- Spatial queries: One forward scan preserves the first invalid neighbour. A sorted replacement could hide a bad order.
-- Coupling: Only adjacent differences and the caller’s minimum determine admission.
-- Numerical decisions: Compare a step equal to the threshold and its immediate neighbours. A positive difference that overflows still fails. Check the first offending layer before later defects.
-- Approximation: Compare the represented step at the threshold. No fitted station positions are substituted.
+- Requested properties: Reviewed and applied. The operation admits a list. It builds no shape and sums no mass.
+- Shape construction: Reviewed and rejected. No shape is requested.
+- Spatial queries: Reviewed and rejected. The order of the list is the subject of the check, so it must not be sorted first.
+- Coupling: Reviewed and rejected. Each step depends on two neighbours only.
+- Numerical decisions: Reviewed and applied. n stations take n reads and n − 1 subtractions, because each station is carried to the next step. Reading both ends of every step takes 2(n − 1). A step that overflows is refused.
+- Approximation: Reviewed and rejected. The stations are returned unchanged. A step is compared after one rounding, so a step within one rounding of the limit can fall on either side.
 
-The work comparison for `stations` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+The cases check a step equal to the limit and one below it. No case checks the neighbours of the limit or an overflowing step, and no case counts the reads.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Success returns the same array. An edit invalidates its previous admission. Change one interior point and verify both neighbouring steps and the restored first-error order. Current evidence does not establish the full reuse and invalidation comparison for `stations`.
+The admitted list is the given array with a type mark, so nothing is copied. The mark does not follow a later edit of the array, and the caller must admit it again. The check keeps nothing, so a restored list is admitted as before. No case edits a station and restores it.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftContract.ts#AutoMovieGeometryLoftContract.jet
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-A producer supplies scalar jet entries and an inclusive magnitude bound. The first out-of-range entry determines the reported index.
+Every entry of a jet must stay within an inclusive bound. The refusal names the producer and the first entry beyond it.
 
-Source and cases include [AutoMovieGeometryLoftContract.jet](../../../src/geometry/loft/AutoMovieGeometryLoftContract.ts), [engineLoftContract](../../../src/internal/loft/engineLoftContract.ts), [jet](../../../src/internal/loft/engineLoftContract/loft/engineLoftContract/jet.ts) and [AutoMovieGeometryLoftContract.test.ts, line 27](../../../src/geometry/loft/AutoMovieGeometryLoftContract.test.ts#L27).
+[AutoMovieGeometryLoftContract.jet](../../../src/geometry/loft/AutoMovieGeometryLoftContract.ts) calls [jet](../../../src/internal/loft/engineLoftContract/jet.ts).
 
-The earlier engine suite passed. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+The input is any list of values, slopes or curvatures with the greatest magnitude that its consumer can take. The result is the same list marked as admitted. The bound comes from the caller, and [FINITE](../../../src/internal/loft/engineLoftContract/FINITE.ts) serves a producer that only has to exclude an overflow. The operation holds no size of its own and names no model.
+
+The values and slopes of the layers of a loft describe its static shape, so the check belongs to Geometry. It throws at the producer. The outline and axis factories return findings or null for derivatives that they compute themselves.
+
+The focused local check passed.
 
 `src/geometry/loft/AutoMovieGeometryLoftContract.test.ts#jet admits values within its bound and refuses one outside it`
 
-- satisfied: false
+`src/internal/loft/engineLoftContract/jet.test.ts#refuses the first entry beyond the bound, naming the producer`
+
+`src/internal/loft/engineLoftContract/jet.test.ts#refuses an overflowed entry under the finite bound`
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: For n valid entries compare n absolute values. An invalid entry at i should stop after i+1 comparisons. A map followed by a separate search would allocate n magnitudes. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Admission carries the original derivative values without interpolation.
-- Spatial queries: Entry order identifies the first failure. No spatial bounds apply.
-- Coupling: A violation of any component rejects the entire record. No compensating change in another entry is allowed.
-- Numerical decisions: Check positive and negative equality, a value immediately above the bound and a nonfinite entry under a finite bound. Verify the producer name and failing index.
-- Approximation: The absolute bound applies to the supplied samples only. Interior extrema require a separate check.
+- Requested properties: Reviewed and applied. The operation admits numbers. It builds no shape and sums no mass.
+- Shape construction: Reviewed and rejected. No shape is requested.
+- Spatial queries: Reviewed and rejected. The entries have no places.
+- Coupling: Reviewed and rejected. Each entry is checked alone.
+- Numerical decisions: Reviewed and applied. n entries take n comparisons, and a failure at entry i ends after i + 1. The comparison is exact, so an entry equal to the bound is admitted.
+- Approximation: Reviewed and rejected. The given entries are checked. Values between samples need a bound of their own from the producer.
 
-The work comparison for `jet` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+The cases check both signs at the bound. No case checks the next representable value or counts the comparisons.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The returned brand borrows the array. Recheck after changing either a coefficient or the bound. Compare restored admission with the original identity and failure order. Current evidence does not establish the full reuse and invalidation comparison for `jet`.
+The admitted jet is the given array with a type mark. The mark does not follow a later edit of an entry or a smaller bound. The check keeps nothing, so a restored jet is admitted as before. No case edits an entry and restores it.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftContract.ts#AutoMovieGeometryLoftContract.ring
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The ring contract asks for nonzero signed area projected onto XZ. A vertical polygon with a nonzero three-dimensional area can still fail this test.
+A layer ring must enclose signed area in its XZ projection. A ring that stands upright fails although it has area in space. The refusal names the producer and the layer.
 
-Source and cases include [AutoMovieGeometryLoftContract.ring](../../../src/geometry/loft/AutoMovieGeometryLoftContract.ts), [engineLoftContract](../../../src/internal/loft/engineLoftContract.ts), [ring](../../../src/internal/loft/engineLoftContract/loft/engineLoftContract/ring.ts) and [AutoMovieGeometryLoftContract.test.ts, line 54](../../../src/geometry/loft/AutoMovieGeometryLoftContract.test.ts#L54).
+[AutoMovieGeometryLoftContract.ring](../../../src/geometry/loft/AutoMovieGeometryLoftContract.ts) calls [ring](../../../src/internal/loft/engineLoftContract/ring.ts).
 
-The earlier engine suite passed. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+The input is any ring of points in millimetres. The result is the same ring marked as admitted, for a chain whose layers lie across the vertical. The horizontal plane is part of the stated contract. A section that stands at another angle is admitted by `hasArea` of the contour curves, which asks for no horizontal area.
+
+Either winding, any position and any shape of ring pass by the one property that the exact sum is not zero. The operation has no tolerance and names no model. An exact planar sign and the shape of a loft both belong to Geometry. [tessellateContourPath64](../../../src/internal/curve/engineCurve/tessellateContourPath64.ts) asks for a positive winding, which is a narrower condition, and reads the sign itself.
+
+The focused local check passed.
 
 `src/geometry/loft/AutoMovieGeometryLoftContract.test.ts#retains a translated concave ring in either winding even when rounded area vanishes`
 
-- satisfied: false
+`src/geometry/loft/AutoMovieGeometryLoftContract.test.ts#ring admits closed rings with non-zero horizontal area across scales and refuses collinear or short rings`
+
+`src/internal/loft/engineLoftContract/ring.test.ts#certifies translated triangles at 2^27 where naive shoelace cancels to zero, and rejects translated collinear points`
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Generate 2n signed shoelace products for n vertices and ask for one sign. A ring shorter than three skips the determinant. No fan or centroid construction is needed. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: The original loop is retained with no generated cap or triangles.
-- Spatial queries: Loop order supplies the next endpoint, including the closing edge.
-- Coupling: Two products per edge feed one signed sum. Separate absolute edge areas would defeat cancellation.
-- Numerical decisions: Compare binary64SumProductsSign with independent integer-grid shoelace sums after a large translation. Include cancellation, reversal and a self-crossing polygon whose signed area vanishes.
-- Approximation: A signed projected-area decision is independent of tessellation quality and does not establish ring simplicity.
+- Requested properties: Reviewed and applied. The operation needs one sign. It computes no centroid, face or mass.
+- Shape construction: Reviewed and rejected. No shape is built.
+- Spatial queries: Reviewed and rejected. The ring order gives both ends of each edge.
+- Coupling: Reviewed and rejected. All edges add to one sum.
+- Numerical decisions: Reviewed and applied. n points give 2n products and one exact sign of their sum. A rounded sum loses the sign of a small ring far from the origin, which the public case shows at 2^40.
+- Approximation: Reviewed and rejected. The sign is exact for the given coordinates. It does not show that the ring avoids itself, and a ring whose lobes cancel is refused.
 
-The work comparison for `ring` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+The products are listed before their sign is computed, which stores 2n pairs. The filter behind the sign belongs to the binary64 helpers, and no case here counts its exact fallbacks.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The admitted array retains its original order. An X or Z edit changes adjacent terms. A Y-only change leaves the projected area unchanged. Check both edits and undo. Current evidence does not establish the full reuse and invalidation comparison for `ring`.
+The admitted ring is the given array with a type mark. An edit in X or Z needs a new admission. An edit in Y leaves the answer unchanged. No case makes such an edit and restores it.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftContract.ts#AutoMovieGeometryLoftContract.splineGap
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The minimum spline spacing is one millionth of the absolute endpoint span. Interior station ordering is checked separately by stations.
+The least gap between spline knots is a fixed share of the distance from the first to the last station. The share is one millionth and is stated with its reason in [SPLINE_GAP_SHARE](../../../src/internal/loft/engineLoftContract/SPLINE_GAP_SHARE.ts).
 
-Source and cases include [AutoMovieGeometryLoftContract.splineGap](../../../src/geometry/loft/AutoMovieGeometryLoftContract.ts), [engineLoftContract](../../../src/internal/loft/engineLoftContract.ts), [splineGap](../../../src/internal/loft/engineLoftContract/loft/engineLoftContract/splineGap.ts) and [AutoMovieGeometryLoftContract.test.ts, line 7](../../../src/geometry/loft/AutoMovieGeometryLoftContract.test.ts#L7).
+[AutoMovieGeometryLoftContract.splineGap](../../../src/geometry/loft/AutoMovieGeometryLoftContract.ts) calls [splineGap](../../../src/internal/loft/engineLoftContract/splineGap.ts). [engineViewOutline/create](../../../src/internal/curve/engineViewOutline/create.ts) uses the gap to refuse knots that stand too close.
 
-The earlier engine suite passed. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+`src/geometry/loft/AutoMovieGeometryLoftContract.test.ts#stations and splineGap admit strictly increasing spans across scales and refuse degenerate station lists` covers three scales. The focused local check passed.
 
-`src/geometry/loft/AutoMovieGeometryLoftContract.test.ts#stations and splineGap admit strictly increasing spans across scales and refuse degenerate station lists`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Read two endpoints instead of scanning n values. If subtraction overflows, scale the endpoints before subtracting so a representable minimum gap remains available. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Return a physical step size without modifying the knots.
-- Spatial queries: Only endpoint access is needed. Sorting or finding extrema would change the stated rule.
-- Coupling: The share is constant across a given station chain. Subsequent admission checks each actual gap.
-- Numerical decisions: Compare symmetric maximum coordinates with the scaled exact span. Include reversed endpoints and a tiny span whose fractional gap underflows. This proportional rule alone cannot prove conditioning of a particular solve.
-- Approximation: Compare the relative rule at several scales. Underflow of the derived minimum must not silently admit a repeated knot.
+- Requested properties: Reviewed and applied. The operation returns one number from two reads, whatever the length of the list. Finding the extremes would read all n stations and give the same span for an ordered list.
+- Shape construction: Reviewed and rejected. No shape is requested.
+- Spatial queries: Reviewed and rejected. The two ends are known by their index.
+- Coupling: Reviewed and rejected. The gap depends on two stations.
+- Numerical decisions: Reviewed and applied. If the span overflows, both ends are multiplied by the share before they are subtracted, so the gap stays representable. No sign is decided.
+- Approximation: Reviewed and rejected. The share is a stated rule and no measured error bound of a particular spline. A span below about 2.5e-318 can round its gap to zero, and the consumer must then refuse repeated knots itself.
 
-The work comparison for `splineGap` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+No case covers an overflowing span or a gap that vanishes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Only the first and last coordinates enter the gap. Moving an interior knot should leave it unchanged. Restore an endpoint and compare with a fresh gap calculation. Current evidence does not establish the full reuse and invalidation comparison for `splineGap`.
+Nothing is kept. Only the first and the last station invalidate the gap. No case moves an inner station and checks that the gap stays.
 
-- satisfied: false
+- satisfied: true

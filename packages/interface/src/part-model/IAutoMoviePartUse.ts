@@ -3,8 +3,10 @@ import type { IAutoMovieCompilerReference } from "../compiler/IAutoMovieCompiler
 import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMovieModelDraw } from "../model/declaration/IAutoMovieModelDraw";
 import type { IAutoMoviePart } from "./IAutoMoviePart";
+import type { IAutoMoviePartCoat } from "./IAutoMoviePartCoat";
 import type { IAutoMoviePartCopy } from "./IAutoMoviePartCopy";
 import type { IAutoMoviePartCourse } from "./IAutoMoviePartCourse";
+import type { IAutoMoviePartLaws } from "./IAutoMoviePartLaws";
 import type { IAutoMoviePartSlot } from "./IAutoMoviePartSlot";
 
 /**
@@ -13,7 +15,7 @@ import type { IAutoMoviePartSlot } from "./IAutoMoviePartSlot";
  * Carries occurrence-scoped detail intent, draw specification, quantity bindings,
  * seed and explicit value overrides without mutating the referenced part definition.
  */
-export interface IAutoMoviePartUse {
+export interface IAutoMoviePartUse extends IAutoMoviePartLaws {
   /** Inline part declaration or reference to a registered `"part-model"` root. */
   readonly part: IAutoMoviePart | IAutoMovieCompilerReference<"part-model">;
 
@@ -33,6 +35,17 @@ export interface IAutoMoviePartUse {
   /** Visual detail intent for appearance generation; defaults to `"low"` when absent. */
   readonly detail?: "low" | "high";
 
+  /**
+   * Appearance by relative occurrence path. A string sets only the colour.
+   * Use `.` for this leaf, a local use name for a child and `/` between
+   * nested names. A repeated name selects every copy, `name[key]` one.
+   * A specific copy wins over a shared coat, and outer uses override inner
+   * uses field by field. Report unknown paths at their keys in declaration
+   * order and apply the remaining entries. Omission or an empty map keeps
+   * the original appearance.
+   */
+  readonly coats?: Readonly<Record<string, string | IAutoMoviePartCoat>>;
+
   /** Explicit deterministic seed overriding the enclosing stream for this occurrence. */
   readonly seed?: number;
 
@@ -40,14 +53,17 @@ export interface IAutoMoviePartUse {
   readonly values?: Readonly<Record<string, number>>;
 
   /**
-   * Explicit option selections for discrete choices declared on this use's `draw` or
-   * on a referenced registered part-model's root `draw`, keyed by choice axis name.
+   * Explicit option selections by axis of the effective occurrence draw,
+   * including a draw inherited from an assembly or a referenced root.
    * Takes precedence over seeded or unseeded choice resolution while leaving unrelated
    * draws unchanged.
    */
   readonly choices?: Readonly<Record<string, string>>;
 
-  /** Unit-bearing dimensional draw and constraints owned by this instantiation. */
+  /**
+   * Replaces the referenced root or assembly draw. The occurrence's seed,
+   * values and choices override the effective draw's corresponding inputs.
+   */
   readonly draw?: IAutoMovieModelDraw;
 
   /** Typed expressions binding local named quantities from the enclosing draw. */

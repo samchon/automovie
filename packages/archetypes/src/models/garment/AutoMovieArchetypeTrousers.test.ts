@@ -7,8 +7,8 @@ import { describe, it } from "vitest";
 import { assertGarmentFields } from "../../internal/test/archetypes/assertGarmentFields";
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
 import { strayFromCubic } from "../../internal/test/archetypes/strayFromCubic";
-import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
-import { AutoMovieArchetypeShirt as Shirt } from "./AutoMovieArchetypeShirt";
+import { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
 import { AutoMovieArchetypeTrousers } from "./AutoMovieArchetypeTrousers";
 
 function even(value: number): AutoMovieArchetypeTrousers.IQuarters {
@@ -61,19 +61,19 @@ function jumpsuit(
   pockets: AutoMovieArchetypeTrousers.IParams["pockets"],
   waistY?: AutoMovieArchetypeTrousers.IBlockOptions["waistY"],
 ): ReturnType<typeof cutGarment> {
-  const top: G.IBlock = Shirt.block({
+  const top: AutoMovieArchetypeGarment.IBlock = AutoMovieArchetypeShirt.block({
     sleeveless: true, closed: true, left: { shoulder: 0.19 },
     chest: even(0.23), chestEase: even(0.02), hip: params.waist, hipEase: params.waistEase,
     levels: [], torso, depth: 0.19, slope: { front: 13, back: 13 }, halfNeck: 0.075,
     frontDrop: 0.09, backDrop: 0.025, placket: 0.015,
     density: params.density, segments: 8, allowance: { seam: 0.01, neck: 0.01, hem: 0.01 },
   }, { id: "top", attachedWaist: true });
-  const legs: G.IBlock = AutoMovieArchetypeTrousers.block({
+  const legs: AutoMovieArchetypeGarment.IBlock = AutoMovieArchetypeTrousers.block({
     ...params, pockets, fly: [0.3, 0.65],
   }, { id: "legs", attachedWaist: true, waistY });
-  return cutGarment(G.draft(undefined, {
+  return cutGarment(AutoMovieArchetypeGarment.draft(undefined, {
     id: "jumpsuit", density: params.density,
-    parts: [top, legs, ...G.QUARTERS.map((q: keyof AutoMovieArchetypeTrousers.IQuarters): G.IPart => G.join({
+    parts: [top, legs, ...AutoMovieArchetypeGarment.QUARTERS.map((q: keyof AutoMovieArchetypeTrousers.IQuarters): AutoMovieArchetypeGarment.IPart => AutoMovieArchetypeGarment.join({
       id: q, a: top.ports[`waist.${q}`]!, b: legs.ports[`waist.${q}`]!,
     }))],
   }));

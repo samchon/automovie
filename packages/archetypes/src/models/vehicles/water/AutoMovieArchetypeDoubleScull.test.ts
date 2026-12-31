@@ -4,11 +4,11 @@ import { describe, test } from "vitest";
 import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeDoubleScull as DoubleScull } from "./AutoMovieArchetypeDoubleScull";
+import { AutoMovieArchetypeDoubleScull } from "./AutoMovieArchetypeDoubleScull";
 
 describe("AutoMovieArchetypeDoubleScull vehicle", (): void => {
   test("has two sculling stations, each with a slide, two oars and its places", (): void => {
-    const part = DoubleScull.part();
+    const part = AutoMovieArchetypeDoubleScull.part();
     readPart(part, (scull) => {
       const siteIds = new Set(scull.sites());
       for (const station of ["bow", "stroke"]) {
@@ -31,10 +31,10 @@ describe("AutoMovieArchetypeDoubleScull vehicle", (): void => {
   });
 
   test("honors oar raise and sweep limits and refuses out-of-range travel", (): void => {
-    readPart(DoubleScull.part({ oarRaise: 15, oarSweep: 60 }), (scull) => {
+    readPart(AutoMovieArchetypeDoubleScull.part({ oarRaise: 15, oarSweep: 60 }), (scull) => {
       scull.port("bowLeftTip", { bowLeftDip: 15, bowLeftSweep: 60 });
       scull.refuses({ bowLeftDip: 16 }, { bowLeftSweep: 61 });
     });
-    refusePart(DoubleScull.part({ beam: 0 }), /no volume|divisor is zero|positive/i);
+    refusePart(AutoMovieArchetypeDoubleScull.part({ beam: 0 }), /no volume|divisor is zero|positive/i);
   });
 });

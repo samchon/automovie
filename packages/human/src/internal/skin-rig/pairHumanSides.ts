@@ -220,7 +220,7 @@ function matchFans(sites: Int32Array, indices: ArrayLike<number>): (v: number, w
           break;
         }
       }
-      if (hit < 0 || edgeCount[hit]! === 0) return false;
+      if (hit < 0 || edgeCount[hit] === 0) return false;
       edgeCount[hit] = edgeCount[hit]! - 1;
       --remaining;
     }

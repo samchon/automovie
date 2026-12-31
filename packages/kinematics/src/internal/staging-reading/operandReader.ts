@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieNumberSum,
   IAutoMovieStagingNumber,
@@ -28,11 +28,12 @@ export function operandReader(
 
   function read(
     value: IAutoMovieStagingNumber,
-    segments: Reading.ReadingPath,
+    segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
     origin?: IDrawOrigin,
   ): number | null {
     if (typeof value === "number") return value;
-    const operands: Map<string, number> = (reading.operands ??= new Map());
+    reading.operands ??= new Map();
+    const operands: Map<string, number> = reading.operands;
     const key: string = ownMomentKey(entry.address, segments.join("."));
     const known: number | undefined = operands.get(key);
     if (known !== undefined) return known;

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit, IAutoMovieModelChoice, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBoat as Boat } from "../../../models/vehicles/water/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../../../models/vehicles/water/AutoMovieArchetypeBoat";
 import { difference } from "../../authored-measures/difference";
 import { quantity } from "../../authored-measures/quantity";
 import { sum } from "../../authored-measures/sum";
@@ -33,14 +33,14 @@ import { levelOars } from "./levelOars";
 import { oarHang } from "./oarHang";
 import { oarMembers } from "./oarMembers";
 
-type Sizes = Readonly<Partial<Record<Boat.PartDimension, PartMeasure>>>;
+type Sizes = Readonly<Partial<Record<AutoMovieArchetypeBoat.PartDimension, PartMeasure>>>;
 
 /** The sizes of a boat, with how far the oars of each side hang under level and lift from there. */
-type Dimension = Boat.Dimension | "leftRest" | "rightRest" | "leftLift" | "rightLift";
+type Dimension = AutoMovieArchetypeBoat.Dimension | "leftRest" | "rightRest" | "leftLift" | "rightLift";
 type Named = Readonly<Record<Dimension, PartMeasure>>;
 
-const NAMES = (Object.keys(BOAT_RECIPE_UNITS) as Boat.Dimension[]).filter(
-  (name): name is Boat.PartDimension => name !== "thwarts",
+const NAMES = (Object.keys(BOAT_RECIPE_UNITS) as AutoMovieArchetypeBoat.Dimension[]).filter(
+  (name): name is AutoMovieArchetypeBoat.PartDimension => name !== "thwarts",
 );
 
 const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
@@ -52,21 +52,21 @@ const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
 };
 
 /** Declare an open boat on its waterline with its bow toward `+Z`, its seats and its oars. */
-export function declareBoatPart(params: Boat.IPartParams): IAutoMoviePartAssembly {
+export function declareBoatPart(params: AutoMovieArchetypeBoat.IPartParams): IAutoMoviePartAssembly {
   const form: IBoatForm = params.kind === "own" ? params.form : BOAT_FORMS[params.kind];
   const { drawings } = params;
   const asked: number =
     ("thwarts" in params ? params.thwarts : undefined) ?? BOAT_RECIPE_LAUNCH.thwarts;
   const oars = "oars" in params ? params.oars : undefined;
   const oared = form.rowing !== "paddles" && oars !== "none";
-  const stated: Partial<Record<Boat.PartDimension, PartMeasure>> = {};
+  const stated: Partial<Record<AutoMovieArchetypeBoat.PartDimension, PartMeasure>> = {};
   for (const name of NAMES) stated[name] = params[name];
   // The hull and its oars share the same thwart count. Only a fitted oar needs a blade,
   // loom and fittings. A sculling thwart still takes its height from the lock.
   const { thwarts: _count, ...reference } = referBoat(form);
   const { figures, model } = published(params, form);
   const defaults = boatFittings<PartMeasure>({ ...reference, ...figures }, form.rowing, oared);
-  const sizes = sized<Boat.PartDimension>(
+  const sizes = sized<AutoMovieArchetypeBoat.PartDimension>(
     defaults,
     boatFittings<PartMeasure>(stated, form.rowing, oared),
   );
@@ -131,7 +131,7 @@ function oaredBoat(
   hull: IAutoMoviePartAssembly,
   seats: readonly IBoatSeat[],
   size: Named,
-  drawings: Boat.IPartParams["drawings"],
+  drawings: AutoMovieArchetypeBoat.IPartParams["drawings"],
   count?: number,
 ): IAutoMoviePartAssembly {
   const members: Record<string, IPartMember> = {};
@@ -202,14 +202,14 @@ const LAYUP = {
 } as const satisfies { [K in keyof typeof BOAT_MODELS.canoe]: keyof (typeof BOAT_MODELS.canoe)[K]["layups"] };
 
 /** Give the compiler the hull choice and only that hull's layup options. */
-function published(params: Boat.IPartParams, form: IBoatForm): {
+function published(params: AutoMovieArchetypeBoat.IPartParams, form: IBoatForm): {
   figures: Sizes;
   model?: IAutoMovieModelChoice<Dimension>;
 } {
   switch (params.kind) {
     case "rowboat":
       return {
-        figures: middled<Boat.PartDimension>(BOAT_BANDS.rowboat),
+        figures: middled<AutoMovieArchetypeBoat.PartDimension>(BOAT_BANDS.rowboat),
         model: {
           value: params.model ?? "whitehallSkiff",
           options: Object.fromEntries(Object.entries(BOAT_MODELS.rowboat).map(
@@ -220,7 +220,7 @@ function published(params: Boat.IPartParams, form: IBoatForm): {
     case "canoe": {
       const hulls = Object.keys(BOAT_MODELS.canoe) as (keyof typeof BOAT_MODELS.canoe)[];
       return {
-        figures: middled<Boat.PartDimension>(BOAT_BANDS.canoe),
+        figures: middled<AutoMovieArchetypeBoat.PartDimension>(BOAT_BANDS.canoe),
         model: {
           value: params.model ?? "discovery169",
           options: Object.fromEntries(hulls.map((name) => {
@@ -235,8 +235,8 @@ function published(params: Boat.IPartParams, form: IBoatForm): {
       };
     }
     case "launch":
-      return { figures: middled<Boat.PartDimension>(BOAT_BANDS.launch) };
+      return { figures: middled<AutoMovieArchetypeBoat.PartDimension>(BOAT_BANDS.launch) };
     case "own":
-      return { figures: form.rowing === "sculls" ? middled<Boat.PartDimension>(BOAT_BLADE_BANDS) : {} };
+      return { figures: form.rowing === "sculls" ? middled<AutoMovieArchetypeBoat.PartDimension>(BOAT_BLADE_BANDS) : {} };
   }
 }

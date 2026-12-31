@@ -10,14 +10,14 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeClayWorkpiece as Clay } from "./AutoMovieArchetypeClayWorkpiece";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeClayWorkpiece } from "./AutoMovieArchetypeClayWorkpiece";
 
 test.each(["mound", "opened", "cylinder", "vessel"] as const)(
   "stands the %s clay workpiece at its reference height and mass",
   (kind) => {
-    const ref = Clay.REFERENCE[kind];
-    assertObjectPart(Clay.part({ kind }), {
+    const ref = AutoMovieArchetypeClayWorkpiece.REFERENCE[kind];
+    assertObjectPart(AutoMovieArchetypeClayWorkpiece.part({ kind }), {
       kg: ref.mass,
       size: [undefined, ref.height, undefined],
       tolerance: 5e-4,
@@ -26,13 +26,13 @@ test.each(["mound", "opened", "cylinder", "vessel"] as const)(
 );
 
 test("places wheel mount, hollow floor and rim sites and exposes worked when later stages exist", () => {
-  const vessel = Clay.REFERENCE.vessel;
-  const staged = Clay.part({
+  const vessel = AutoMovieArchetypeClayWorkpiece.REFERENCE.vessel;
+  const staged = AutoMovieArchetypeClayWorkpiece.part({
     kind: "mound",
     later: [{ kind: "vessel", ...vessel }],
   });
   assert.ok("worked" in (staged.controls ?? {}));
-  readObjects({ clay: Clay.part({ kind: "vessel" }) }, ({ site }) => {
+  readObjects({ clay: AutoMovieArchetypeClayWorkpiece.part({ kind: "vessel" }) }, ({ site }) => {
     assertTriple(site("clay", "mount").at, [0, 0, 0], "wheel mount");
     assertTriple(site("clay", "mount").out, [0, -1, 0], "mount downward");
     assertTriple(site("clay", "inside").at, [0, vessel.floorThickness, 0], "hollow floor");
@@ -51,11 +51,11 @@ for (const detail of ["low", "high"] as const)
     try {
       const height = 0.16;
       const floor = 0.01;
-      const clay = Clay.part({
+      const clay = AutoMovieArchetypeClayWorkpiece.part({
         kind: "cylinder", height, floorThickness: floor,
         later: [{ stretchTo: 2 * height }, { stretchTo: height }],
       });
-      requireArchetypeFixture(compiler.parts.replace([A.model("clay", A.use(clay, { detail }))]));
+      requireArchetypeFixture(compiler.parts.replace([AutoMovieArchetypePart.model("clay", AutoMovieArchetypePart.use(clay, { detail }))]));
       const model = { type: "reference", target: "part-model", id: "clay" } as const;
       const { parts } = requireArchetypeFixture(compiler.model.product(model, { type: "scene" }));
       const pose = requireArchetypeFixture(compiler.parts.prepare("clay", {
@@ -104,7 +104,7 @@ for (const detail of ["low", "high"] as const)
 test.each([[0.16, 0.35], [0.17, 0.35], [0.17, 0.5]] as const)(
   "the hands follow a %d m vessel belly at %d of the wall height",
   (bellyDiameter, belly) => {
-    const clay = Clay.part({ kind: "vessel", bellyDiameter, profile: { belly } });
+    const clay = AutoMovieArchetypeClayWorkpiece.part({ kind: "vessel", bellyDiameter, profile: { belly } });
     readObjects({ clay }, ({ site }) => {
       const y = 0.012 + 0.118 * belly;
       assertTriple(site("clay", "leftOuterWall").at, [bellyDiameter / 2, y, 0], "left hand");

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPriorityQueueOperations as Queue } from "@automovie/geometry";
+import { AutoMovieGeometryPriorityQueueOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
@@ -250,7 +250,7 @@ function orderedGroups(groups: ReadonlyMap<number, ILeadGroup>): readonly ILeadG
     }
   }
   if (!waiting.size) return keys.map((key) => groups.get(key)!);
-  const ready = Queue.createBinaryMinHeap<number>((a, b) => a < b);
+  const ready = AutoMovieGeometryPriorityQueueOperations.createBinaryMinHeap<number>((a, b) => a < b);
   for (const key of keys) if (!degrees.has(key)) ready.push(key);
   const ordered: ILeadGroup[] = [];
   let first = 0;

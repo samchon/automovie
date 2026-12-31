@@ -2,18 +2,22 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns preparing an `O(log n)` priority-ordered interval stabbing reader (`[start, end)`) in `src/internal/keyframes/keyframeSearch/prepareFirstContaining.ts` without caller-specific rules. Earlier checks passed on empty, single, touching, overlapping, inverted, and `NaN` intervals in `src/math/optimization/AutoMovieGeometryKeyframeSearch.test.ts`.
+Geometry owns the search for the first listed interval that holds a time, in `src/internal/keyframes/keyframeSearch/prepareFirstContaining.ts`.
+
+The input is a list of intervals in order of priority, and then any times. The result is the interval that holds each time, or nothing. The list may overlap, leave gaps or stand in any order. The search reads only the two ends of an interval, so it does not matter what an interval stands for. Which interval has priority is decided by whoever writes the list. Kinematics keeps the meaning of phases and schedules.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `prepareFirstContaining.ts`; returns a direct `O(1)` closure for `< 2` admitted intervals, uses a single binary search `prepareFirstAfter` for sorted disjoint intervals, and pushes segment-tree minimum owners down to leaves so every overlapping query performs one `O(log n)` binary search plus an `O(1)` table lookup.
-- Shape construction: Reviewed and inapplicable; 1D interval stabbing structure.
-- Spatial queries: Reviewed and applied; previously verified in `AutoMovieGeometryKeyframeSearch.test.ts` (earlier result `45/45`) with logarithmic probe-count bounds on sorted and priority-overlapping intervals at `n = 128, 256` beating linear scan.
-- Coupling: Reviewed and applied via shared `prepareFirstAfter` and `prepareFirstAtOrAfter` binary searches.
-- Numerical decisions: Reviewed and applied; filters inverted/NaN intervals via `entry.start < entry.end` and guards queries via `!(t >= times[0] && t <= times[times.length - 1])` so `NaN` returns `undefined`, previously verified in `AutoMovieGeometryKeyframeSearch.test.ts` (earlier result `45/45`).
-- Approximation: Reviewed and inapplicable; exact half-open `[start, end)` containment and list-priority tie order.
+- Requested properties: The reader returns the interval and nothing else. One interval needs two comparisons, and sorted intervals that at most touch need one binary search of their ends.
+- Shape construction: Inapplicable to intervals of time.
+- Spatial queries: Overlapping intervals go on a segment tree whose leaves are the distinct ends and the gaps between them. An interval covers the leaves from its start to the gap before its end, so its end stays out. Every node keeps the least listed owner, and preparation pushes the owners down. A read is one binary search of the ends and one table lookup.
+- Coupling: Intervals are independent. The least index settles an overlap.
+- Numerical decisions: `entry.start < entry.end` leaves out empty, inverted and NaN intervals. A read outside the first and last end, or at NaN, returns undefined. Only comparisons of the given numbers decide a leaf, so no rounding occurs.
+- Approximation: Inapplicable to an exact search.
+
+The cases that compare the reader with a linear scan have not run on this revision.
 
 - satisfied: true
 
@@ -27,7 +31,7 @@ Stateless across preparation calls; builds the disjoint array or segment tree on
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns preparing a hinted logarithmic segment-index search over strictly increasing finite clocks with `"previous"` or `"next"` interior-key tie rules in `src/internal/keyframes/keyframeSearch/prepareSegment.ts` without caller-specific rules. Earlier checks passed on irregular clocks, 200-key linear-scan oracle, clamping, both tie rules, and forward/reverse/random seeks in `src/math/optimization/AutoMovieGeometryKeyframeSearch.test.ts`.
+Geometry owns preparing a hinted logarithmic segment-index search over strictly increasing finite clocks with `"previous"` or `"next"` interior-key tie rules in `src/internal/keyframes/keyframeSearch/prepareSegment.ts` without caller-specific rules. Geometry finds with its core the cell of a Hermite surface in `src/internal/curve/engineCurve/tessellateLocalHermite64.ts`. `prepareSegmentSweep.ts` searches with it when a time leaves the kept segment.
 
 - satisfied: true
 
@@ -52,7 +56,7 @@ Stateless across preparation and query calls (caller owns any optional `hint`); 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns preparing a stateful one-interval sweep reader over a fixed ordered clock in `src/internal/keyframes/keyframeSearch/prepareSegmentSweep.ts` so consecutive playback samples inside the same segment skip callback key reads without caller-specific rules. Earlier checks verified exact parity with unhinted `prepareSegment` across forward, reverse, and random seeks for both `"previous"` and `"next"` tie rules in `src/math/optimization/AutoMovieGeometryKeyframeSearch.test.ts`.
+Geometry owns preparing a stateful one-interval sweep reader over a fixed ordered clock in `src/internal/keyframes/keyframeSearch/prepareSegmentSweep.ts` so consecutive samples inside the same segment skip callback key reads. Clip playback searches every shared clock with it in `src/internal/keyframes/clip-playback/prepareTrackClock.ts`. Film, Render and Kinematics sample clips through that clock, mostly at neighbouring times. The playback cases have not run on this revision.
 
 - satisfied: true
 

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
@@ -38,7 +38,7 @@ export function prepareClipTouches(
     ): IAutoMovieRigidTransform => ({
       position,
       rotation: entry.meet === "surfaces"
-        ? Q.multiply(rotation, { x: 1, y: 0, z: 0, w: 0 })
+        ? AutoMovieGeometryQuaternion.multiply(rotation, { x: 1, y: 0, z: 0, w: 0 })
         : rotation,
     });
     const point = {

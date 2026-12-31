@@ -2,143 +2,200 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The reported outcomes apply only to earlier implementations. Physics lacks independent review and current consumer results. Compare normal and extreme radii against the circular-section formula, including the fallback and results consumed by hinge stiffness.
+Physics owns the second moment of area `I = π r⁴ / 4` of a solid circular section, m⁴. `circularSecondMoment` passes the caller's `radius` to `src/internal/beam-mechanics/measureCircularSection.ts`, which evaluates `circularSecondMoment.ts` beside it and reads nothing else. No branch depends on a subject.
 
-`@automovie/physics` owns computing the second moment of area `I = pi r^4 / 4` (m^4) of a solid circular cross-section for elastic beam stiffness (`src/services/AutoMoviePhysicsBeamMechanics.ts#circularSecondMoment`, delegating to `src/internal/beam-mechanics/measureCircularSection.ts`). The result traces directly to caller `radius`, returning a `range` finding with `value: null` if `radius <= 0` or `I` overflows binary64. It serves arbitrary positive scales (`r = 1e77` tested) without subject-specific branches. Full unit file `src/services/AutoMoviePhysicsBeamMechanics.test.ts` passed (`15/15`).
+A radius of 0 or less gives a `range` error that names it. A positive radius whose moment overflows or rounds to zero gives one too, since a real section has a positive moment.
 
-- satisfied: false
+The rigidity and the deflection of a round section need this number. `src/internal/wind/measureBeam.ts` takes the rigidity of a beam in the wind from the radius that its model declares, and the bend under each gust needs it. `packages/render/src/internal/wind-bend/prepareWindBend.ts` reaches that through `AutoMoviePhysicsWind.plates`. Any stem, mast or arm with a round section is served by the same formula, and it is written nowhere else in Physics.
+
+The public form adds the admission of a radius to that law. The wind path admits the radius with findings of its own, which name the beam, and reads the law alone.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied in `measureCircularSection.ts` (`15/15` passed): valid finite positive `radius` whose `I` stays representable returns `{ success: true, value }` directly with overflow-aware ordering `(pi / 4) * r^2 * r^2` without allocating `measureProperty` validation tuples or closures, entering `measureProperty` only on invalid or overflowing inputs.
-- Physical response: Reviewed and applied; exact closed-form section constant with 0 simulation starts.
-- Coupling: Reviewed and inapplicable; 0 coupled groups.
-- Collision pruning: Reviewed and inapplicable; 0 collision pairs or broadphase visits.
-- Continuous clearance: Reviewed and inapplicable; static cross-section property.
-- Contact and convergence: Reviewed and inapplicable; 0 solver rounds.
-- Approximation: Reviewed and applied; exact analytical formula `pi r^4 / 4`, scaling as `sL^4` within `1e-12` and refusing overflow (`1e100`, `Infinity`) with `range` findings.
-- Total cost: Reviewed and applied in `measureCircularSection.ts` (`15/15` passed): O(1) arithmetic with direct fast-path return (0 `measureProperty` tuple/closure allocations on valid representable inputs).
+- Requested work: Reviewed and applied. An admitted radius takes three multiplications and builds no list of inputs. A radius of 0 or less evaluates nothing.
+- Physical response: Reviewed and applied. The closed form needs no simulation, so none starts.
+- Coupling: Reviewed and not applicable. One section has no second body.
+- Collision pruning: Reviewed and not applicable. No pair exists.
+- Continuous clearance: Reviewed and not applicable. The section does not move.
+- Contact and convergence: Reviewed and not applicable. No solver runs.
+- Approximation: Reviewed and not applied. The formula is exact. Its roundings add up to less than 3 ε of a normal result.
+- Total cost: Reviewed and applied. The bound is one evaluation for each request, refused or not. An earlier version evaluated a refused radius twice and exceeds it. The factor `π / 4` precedes the last multiplication, which keeps a radius of 1e77 in range without an exponent split.
 
-- satisfied: false
+In `src/services/AutoMoviePhysicsBeamMechanics.test.ts`, `rescales second moment, hinge stiffness, inertia, and critical damping by physical units` compares a rescaled section and a radius of 1e77 within 1e-12. `refuses a positive property that rounds to zero` has a radius of 1e-100, whose fourth power rounds to zero.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`circularSecondMoment` is an O(1) closed-form scalar formula where direct evaluation without preparation or caching is strictly cheaper than keying or storing results, with no global cache. `src/services/AutoMoviePhysicsBeamMechanics.test.ts` (`15/15`) verifies `restores beam section, stiffness, damping, inertia and hinge after edits and skips uncarried work`.
+Three multiplications cost less than any key, so direct calculation is right and nothing is prepared or stored. The files hold constants alone, so equal radii give equal answers after any edit or undo. The refused path passes the value already calculated to `measureProperty`. `restores beam section, stiffness, damping, inertia and hinge after edits and skips uncarried work` changes the radius and restores it. The edit and restore case passed locally.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsBeamMechanics.ts#AutoMoviePhysicsBeamMechanics.hingeStiffness
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Open proof for Physics on this revision. Compare the uniform section with the tapered limit and check small radii where an intermediate fourth power can vanish.
+Physics owns the base hinge stiffness that gives a linearly tapered round cantilever its tip deflection under a transverse tip load, `k = 3 E I (t / r) / L`, N·m/rad. `src/internal/beam-mechanics/cantileverHingeStiffness.ts` states the law, and `taperedBeamHingeStiffness.ts` beside it admits the inputs. They read only `length`, `radius`, `tip` and `stiffness`, so any round beam of any material is served, whether it narrows or widens.
 
-`@automovie/physics` owns computing the equivalent base torsional hinge stiffness `k = 3 E I (t / r) / L` (N m/rad) of a linearly tapered round Euler-Bernoulli cantilever matching tip deflection under a transverse tip load (Habel, Kusternig, and Wimmer 2009, eq. 16; `src/internal/beam-mechanics/taperedBeamHingeStiffness.ts`). Every input (`length`, `radius`, `tip`, `stiffness`) comes from the caller and yields either `k` or `range` findings for all invalid fields, serving arbitrary positive tapered beams and dimensional rescalings (`sM * sL^2 / sT^2`) without subject-specific branches. Full unit file `src/services/AutoMoviePhysicsBeamMechanics.test.ts` passed (`15/15`).
+`src/internal/beam-mechanics/prepareBeamHinges.ts` runs the same admission and law for `beamHinges`. `packages/kinematics/src/internal/rig-making/modelSprings.ts` writes the result on every hinge of a model that stands for a bent beam. `src/internal/wind/measureBeam.ts` reads the law and divides it by the squared length for the frequency of a beam in the wind.
 
-- satisfied: false
+Invalid inputs give one `range` error each, in declared order. A stiffness that overflows or rounds to zero gives a `range` error, and only an infinite length gives zero, as the limit of the law.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied in `taperedBeamHingeStiffness.ts` (`15/15` passed): normal-range valid inputs (`2^-128..2^128`) cancel `radius^4 / radius` algebraically via `(3 * Math.PI / 4) * (stiffness * radius) * (tip * radius) * (radius / length)` and return `{ success: true, value }` directly without allocating `measureProperty` tuples or closures, while extreme scales (`2^280`, `2^-280`) fall back to `binaryExponent` rescaling and invalid inputs report all field errors in order.
-- Physical response: Reviewed and applied; exact closed-form equivalent stiffness with 0 simulation starts.
-- Coupling: Reviewed and inapplicable; single-beam constant (0 coupled groups).
-- Collision pruning: Reviewed and inapplicable; 0 collision pairs or broadphase visits.
-- Continuous clearance: Reviewed and inapplicable; scalar stiffness calculation.
-- Contact and convergence: Reviewed and inapplicable; 0 solver rounds.
-- Approximation: Reviewed and applied; exact analytical tip-deflection match for linearly tapered round cantilevers (`length = Infinity` yields `k = 0`, `stiffness = Infinity` refuses overflow, matches 20,000-step numerical integration within `0.001`).
-- Total cost: Reviewed and applied in `taperedBeamHingeStiffness.ts` (`15/15` passed): O(1) arithmetic with cancelled `radius^4 / radius` and direct normal-range fast path (0 `measureProperty` tuple/closure allocations), replacing numerical integration.
+- Requested work: Reviewed and applied. An invalid beam evaluates no law. Inputs within `2^±128` take one product and decompose no number. Only other magnitudes split four exponents.
+- Physical response: Reviewed and applied. The closed form replaces a deflection integral and starts no simulation.
+- Coupling: Reviewed and not applicable. One beam has no second body.
+- Collision pruning: Reviewed and not applicable. No pair exists.
+- Continuous clearance: Reviewed and not applicable. The result is a constant of the beam.
+- Contact and convergence: Reviewed and not applicable. No solver runs.
+- Approximation: Reviewed and applied by the declared model. With `r(x) = t + (r - t) x / L` measured from the tip, the unit deflection is the integral of `4 x² / (π E r(x)⁴)`. Its antiderivative is `4 x³ / (3 π E t r(x)³)`, which gives `4 L³ / (3 π E t r³)` over the beam. The hinge deflects `L² / k`, so `k` keeps the tip deflection of the Euler-Bernoulli beam exactly. It does not keep the bent shape, and the operation promises none. The roundings add up to less than 4 ε of a normal result on both paths.
+- Total cost: Reviewed and applied. The bound is one evaluation for each beam, refused or not. A numerical integral of n steps evaluates n sections, and an earlier version evaluated a refused beam twice.
 
-- satisfied: false
+In `src/services/AutoMoviePhysicsBeamMechanics.test.ts`, `matches numerical tip deflection integration of a tapered round cantilever` compares the hinge with 20,000 steps within 0.001. `balances large and small radii without forming a fourth power` covers the exponent split. `refuses a positive property that rounds to zero` covers a finite beam whose stiffness does.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`hingeStiffness` is a stateless O(1) closed-form calculation where direct evaluation is cheaper than storing results. `beamHinge` calls `taperedBeamHingeStiffness` once and passes `stiffness` directly to `criticalHingeDamping` without recomputation, with no global cache, and `src/services/AutoMoviePhysicsBeamMechanics.test.ts` (`15/15`) verifies `restores beam section, stiffness, damping, inertia and hinge after edits and skips uncarried work` against fresh `structuredClone(beamInput)`.
+`prepareBeamHinges.ts` calculates the stiffness of a beam once and passes it to the damping. The refused path passes the value already calculated to `measureProperty`. The files hold constants alone, so equal beams give equal answers after any edit or undo, and a key would cost more than the product. `restores beam section, stiffness, damping, inertia and hinge after edits and skips uncarried work` changes the radius, compares with a cloned input and restores it. The edit and restore case passed locally.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsBeamMechanics.ts#AutoMoviePhysicsBeamMechanics.criticalDamping
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Open proof for Physics on this revision. Check the stiffness and inertia product at both exponent limits and the zero response through the hinge consumer.
+Physics owns the viscous damping `c = 2 ζ √(k J)` of a hinge with a spring and an inertia, N·m·s/rad. `src/internal/beam-mechanics/criticalHingeDamping.ts` reads only `stiffness`, `inertia` and `damping`, so it serves any hinge with one degree of freedom.
 
-`@automovie/physics` owns computing viscous torsional damping `c = 2 zeta sqrt(k J)` (N m s/rad) for a 1-DOF rotational spring-inertia hinge (`src/internal/beam-mechanics/criticalHingeDamping.ts`, Rao Ch. 2). Every calculation traces to caller `stiffness`, `inertia`, and `damping`, distinguishing valid `damping === 0` (`c = 0`) from invalid inputs and overflowing products across extreme scales (`1e200`, `1e-200`) and dimensional rescalings (`sM * sL^2 / sT`) with no subject-specific branches. Full unit file `src/services/AutoMoviePhysicsBeamMechanics.test.ts` passed (`15/15`).
+`src/internal/beam-mechanics/prepareBeamHinges.ts` calls it for each beam that has a positive stiffness and inertia, and `packages/kinematics/src/internal/rig-making/modelSprings.ts` writes the result on the joint. Invalid inputs give one `range` error each. A ratio of zero gives zero, and a positive ratio whose damping overflows or rounds to zero gives a `range` error.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied in `criticalHingeDamping.ts` (`15/15` passed): short-circuits `damping === 0` directly to `{ success: true, value: 0 }` before calling `Math.sqrt` or `measureProperty`, evaluates valid finite positive inputs via split `sqrt(k) * sqrt(J)` with sorted `[lo, mid, hi]` multiplication directly without `measureProperty` tuple/closure allocation, and falls through to `measureProperty` only on invalid or overflowing inputs.
-- Physical response: Reviewed and applied; exact closed-form oscillator damping with 0 simulation starts.
-- Coupling: Reviewed and inapplicable; single-hinge scalar (0 coupled groups).
-- Collision pruning: Reviewed and inapplicable; 0 collision pairs or broadphase visits.
-- Continuous clearance: Reviewed and inapplicable; scalar damping constant.
-- Contact and convergence: Reviewed and inapplicable; 0 solver rounds.
-- Approximation: Reviewed and applied; exact formula `2 zeta sqrt(k J)` preserving `1e200` and `1e-200` within `1e-12` relative error.
-- Total cost: Reviewed and applied in `criticalHingeDamping.ts` (`15/15` passed): O(1) arithmetic with direct fast-path return (0 `measureProperty` tuple/closure allocations and 0 square roots on `damping === 0`).
+- Requested work: Reviewed and applied. An invalid input and a ratio of zero take no root. Other inputs take two roots.
+- Physical response: Reviewed and applied. The oscillator has a closed form and no simulation starts.
+- Coupling: Reviewed and not applicable. The hinge has one degree of freedom.
+- Collision pruning: Reviewed and not applicable. No pair exists.
+- Continuous clearance: Reviewed and not applicable. The result does not depend on time.
+- Contact and convergence: Reviewed and not applicable. No solver runs.
+- Approximation: Reviewed and not applied. The law is exact. Both roots are taken before the product, and the smallest factor meets the largest first, so no step leaves the range before the result does. The roundings add up to at most 2 ε of a normal result from normal inputs.
+- Total cost: Reviewed and applied. The bound is two roots for each hinge. An earlier version took four for a refused one. One root of the product `k J` would save a root and lose the range that two roots keep.
 
-- satisfied: false
+In `src/services/AutoMoviePhysicsBeamMechanics.test.ts`, `rescales second moment, hinge stiffness, inertia, and critical damping by physical units` compares stiffness and inertia of 1e200 and of 1e-200 within 1e-12. `refuses a positive property that rounds to zero` covers a positive ratio whose damping does.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`criticalDamping` is a stateless O(1) closed-form calculation where direct evaluation is cheaper than caching. `beamHinge` invokes it at most once from already-computed `stiffness` and `inertia`, with no global cache, and `src/services/AutoMoviePhysicsBeamMechanics.test.ts` (`15/15`) verifies `restores beam section, stiffness, damping, inertia and hinge after edits and skips uncarried work` against fresh `structuredClone(dampInput)`.
+A hinge calls the law at most once, with the stiffness and inertia already measured. The refused path passes the value already calculated to `measureProperty`. The file holds no state, so equal inputs give equal answers after any edit or undo. `restores beam section, stiffness, damping, inertia and hinge after edits and skips uncarried work` sets the ratio to zero and restores it. The edit and restore case passed locally.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsBeamMechanics.ts#AutoMoviePhysicsBeamMechanics.subtreeTurningInertia
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Open proof for Physics on this revision. Move a mass between a carried branch and a sibling and restore it. Count visited links and actual mass reads alongside the resulting inertia.
+Physics owns the turning inertia of a link and everything it carries about an axis through the link's origin, kg·m². `src/internal/beam-mechanics/subtreeTurningInertia.ts` composes the carried mass in `prepareCarriedMass.ts` and projects it in `measureTurningInertia.ts`. Every value comes from `link`, `axis`, `joints` and `links`. The operation serves any joint graph. Where a link has several parents or carries itself, each reachable link counts once.
 
-`@automovie/physics` owns aggregating rotational inertia (kg m^2) of a rig link and its carried subtree about an axis through `link`'s origin (`src/internal/beam-mechanics/subtreeTurningInertia.ts`, Goldstein Ch. 5 tensor projection + parallel-axis theorem). Every calculation traces to `link`, `axis`, `joints`, and `links`: BFS collects carried link frames relative to `link`, projects each tensor onto `R^T unitAxis`, and adds `mass * |unitAxis x r|^2`, reporting missing masses as `missing` warnings and invalid axes/masses/overflows as `range` errors with `value: null`. It serves arbitrary acyclic or cyclic joint graphs, joint orderings, rotated tensors, and unit rescalings without subject-specific branches, enforcing both positive semidefiniteness and the rigid-body triangle inequality (`I_1 + I_2 >= I_3` via `((tr I) E - 2 I)` PSD) while accepting boundary rods and plates. Full unit file `src/services/AutoMoviePhysicsBeamMechanics.test.ts` passed (`15/15`, with physical `(2.5, 2, 4)` rotated-tensor control plus explicit refusal of `(1, 2, 4)` and rotated triangle-violating tensors).
+`beamHinges` runs the same composition, projection and findings for each beam, and `packages/kinematics/src/internal/rig-making/modelSprings.ts` uses the damping that follows from them. This form answers for one link and axis with the same calculation.
 
-- satisfied: false
+An unusable axis and an unusable mass give `range` errors, and an unstated mass gives a `missing` warning. Each leaves the inertia `null`. `listMassFaults.ts` lists a link's finding before those of the links it carries, in joint order.
+
+`src/internal/rigid-inertia/isRigidInertia.ts` admits a tensor whose principal moments are nonnegative and obey the triangle inequality. It tests half the trace times the unit matrix, less the tensor, for negative principal values. Two principal values of that matrix add up to a moment, so this one test decides both conditions. `src/internal/parting/partBody.ts` and `AutoMoviePhysicsLinkInertia.isRigid` read the same decision.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied in `subtreeTurningInertia.ts` (`15/15` passed): BFS visits only links reachable from `props.link` with cycle guard `frames.has(joint.child)`, `masses` indexes only carried links in `frames` (`reads === 1` among `N = 8, 16` links, without `props.links.map`), `IDENTITY` skips rotation while non-identity links use `prepareLocalDirection` instead of inverting the transform, and `isValidMass` checks diagonal triangle inequality via Dekker/Knuth `exactSumAtLeast` with 0 BigInt allocations and screens well-conditioned off-diagonal tensors before exact dyadic BigInt fallback.
-- Physical response: Reviewed and applied; exact closed-form BFS transform composition and rigid-body inertia projection with 0 simulation starts.
-- Coupling: Reviewed and inapplicable; static subtree inertia aggregation (0 coupled dynamic groups).
-- Collision pruning: Reviewed and inapplicable; 0 collision pairs or broadphase visits.
-- Continuous clearance: Reviewed and inapplicable; rest-pose inertia query.
-- Contact and convergence: Reviewed and applied in `subtreeTurningInertia.ts` (`15/15` passed): 0 solver rounds, handles cyclic graphs, overflowing axes and sums, validates full positive-semidefinite inertia tensors via `binary64SumProductsSign` (rejecting overflowed tensors via `overflowsBinary64`), and certifies the rigid-body triangle inequality `((tr I) E - 2 I)` PSD via `exactSumAtLeast`, normalized `16 * Number.EPSILON` screen, and exact dyadic `BigInt` fallback (explicitly refusing `(1, 2, 4)` and rotated `(0.9, 2, 3.1)` while accepting boundary rods, flat plates, rotated plates, and physical `(2.5, 2, 4)`).
-- Approximation: Reviewed and inapplicable; exact parallel-axis and tensor projection formula.
-- Total cost: Reviewed and applied in `subtreeTurningInertia.ts` (`15/15` passed): `O(V + E)` over the rig reading only carried link masses (`reads === 1` guarded at `N = 8, 16`) without whole-rig `props.links.map`, per-link transform inversions, or BigInt allocations on diagonal/well-conditioned tensors, releasing temporary maps on return.
+- Requested work: Reviewed and applied. The walk reaches only carried links and reads only their masses. A subtree with an unusable mass is not joined further up.
+- Physical response: Reviewed and applied. The parallel-axis theorem is a closed form at the rest pose and starts no simulation.
+- Coupling: Reviewed and not applicable. The carried links form one rigid body by the question asked.
+- Collision pruning: Reviewed and not applicable. No pair exists.
+- Continuous clearance: Reviewed and not applicable. The rest pose does not move.
+- Contact and convergence: Reviewed and not applicable. No solver runs. Admission of a tensor eliminates at most two pivots.
+- Approximation: Reviewed and applied to admission alone. Rods and flat plates lie on the boundary of the condition, so an exact decision could refuse them for a rounding. A violation of 256 ε of the largest entry is admitted. An entry that was rotated and shifted has about 16 roundings, 8 ε. An entry of the tested matrix then has at most 14 ε, and each of two eliminations enlarges that at most four times, which is 224 ε. The derivation covers a tensor whose entries err by no more than that. One further off is refused with a finding. The projection of an admitted tensor on its null axis can round below zero and is read as zero.
+- Total cost: Reviewed and applied. For J joints, L links and C carried links the bound is one visit of each joint and link for the index, C - 1 placements and joins, and one listing of each fault. An earlier version copied the faults of every subtree into the one above it, which takes about C² / 2 copies on a chain without masses and exceeds the bound. The pivoted factorization replaces exact integer arithmetic.
 
-- satisfied: false
+In `src/services/AutoMoviePhysicsBeamMechanics.test.ts`, `reads only carried masses among %i link declarations` counts one mass read among 8 and among 16 links. `projects rotated link inertia tensors with nonzero moments and off-diagonal products` compares a rotated and shifted tensor with a hand calculation. `refuses a negative principal minor or triangle-inequality violation even when the selected axis has positive inertia` keeps clear violations refused and exact boundaries admitted. `terminates cleanly on cyclic joint graphs and counts each carried link once` covers one cycle.
+
+`admits a rod and a plate that a rotation or a sum of links has rounded` takes both from `AutoMoviePhysicsLinkInertia.combine` and turns the rod about its own axis. `counts a link with two parents once for each beam that reaches it` covers a graph that is no tree. `lists each unusable mass once, a link before the links it carries, in joint order` covers a chain beside a sibling.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`subtreeTurningInertia` computes carried frames and turning inertia in one BFS pass without duplicating traversal across helpers and discards temporary maps on return, with no global cache. Direct per-request BFS is justified by the stateless public `subtreeTurningInertia(props)` contract without introducing a forbidden global cache, and `src/services/AutoMoviePhysicsBeamMechanics.test.ts` (`15/15`) verifies `reads only carried masses among 8/16 link declarations` and `restores beam section, stiffness, damping, inertia and hinge after edits and skips uncarried work` against fresh inputs.
+One call indexes the rig once, weighs each carried link once and ends with its store. Nothing outlives it, so an edit or undo is calculated afresh from the inputs. Callers with several beams of one rig use `beamHinges`, which shares the index and the composed masses. `restores beam section, stiffness, damping, inertia and hinge after edits and skips uncarried work` changes and restores a mass through `beamHinge`. The edit and restore case passed locally.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsBeamMechanics.ts#AutoMoviePhysicsBeamMechanics.beamHinge
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Open proof for Physics on this revision. Compare the composite result to independently computed stiffness, turning inertia and damping after a subtree change. Account for the complete traversal.
+Physics owns the spring and the damping that let one hinge stand for an elastic tapered beam. `beamHinge` is `src/internal/beam-mechanics/prepareBeamHinges.ts` for one beam. Stiffness comes from the beam, inertia from the carried links and damping from both. All findings arrive together beside the usable parts of the result, and no input is specific to a subject.
 
-`@automovie/physics` owns combining tapered beam stiffness, carried subtree turning inertia, and viscous critical damping into one `IBeamHinge` (`{ stiffness, inertia, damping, friction: 0 }`) with all findings reported together (`src/internal/beam-mechanics/prepareBeamHinge.ts`). Every output traces directly to `taperedBeamHingeStiffness(props)`, `subtreeTurningInertia(props)`, and (when `stiffness !== null && inertia !== null && inertia > 0`) `criticalHingeDamping`, setting `damping = 0` when `inertia === 0 && props.damping >= 0` and preserving partial fallbacks on errors or missing masses. It serves arbitrary valid tapered beam hinges across rigs and unit scales without subject-specific branches, inheriting full PSD and rigid-body triangle-inequality enforcement from `subtreeTurningInertia.ts`. Full unit file `src/services/AutoMoviePhysicsBeamMechanics.test.ts` passed (`15/15`, verifying refusal of `(1, 2, 4)` and rotated triangle-violating tensors in `beamHinge`).
+`packages/kinematics/src/internal/rig-making/modelSprings.ts` runs the same implementation through `beamHinges`, with one beam for a rig that has one. The single form adds no calculation of its own to that path.
 
-- satisfied: false
+A refused stiffness is `null`, as an unknown inertia is, and leaves the damping `null`. So a caller can tell it from the limp limit of an infinite length. A hinge whose inertia or stiffness is zero does not swing and has a damping of zero.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied (`15/15` passed): skips `criticalHingeDamping` whenever `stiffness === null`, `inertia === null`, or `inertia === 0` while still checking `props.damping >= 0`, reads only carried link masses (`reads === 1` among `N = 8, 16` links), and inherits the direct fast paths in `taperedBeamHingeStiffness` and `criticalHingeDamping`.
-- Physical response: Reviewed and applied; closed-form joint spring/damper derivation with 0 simulation starts.
-- Coupling: Reviewed and inapplicable; single hinge parameterization (0 coupled groups).
-- Collision pruning: Reviewed and inapplicable; 0 collision pairs or broadphase visits.
-- Continuous clearance: Reviewed and inapplicable; rest-pose hinge parameters.
-- Contact and convergence: Reviewed and applied (`15/15` passed): 0 solver rounds, collects all 6 independent range errors, distinguishes `inertia === 0` (`damping = 0`) from `inertia === null` (`missing` warning), and refuses non-PSD and triangle-inequality-violating inertia tensors (`(1, 2, 4)` and rotated `(0.9, 2, 3.1)`) with `range` findings.
-- Approximation: Reviewed and applied; exact composition of tapered cantilever stiffness, parallel-axis inertia, and 1-DOF critical damping.
-- Total cost: Reviewed and applied (`15/15` passed): `O(V + E)` dominated by `subtreeTurningInertia` with `reads === 1` guarded at `N = 8, 16` and zero BigInt allocations on diagonal or well-conditioned tensors.
+- Requested work: Reviewed and applied. The damping law runs only for a positive stiffness and inertia. An invalid damping ratio is still reported otherwise. Uncarried masses are not read.
+- Physical response: Reviewed and applied. Three closed forms give the hinge and no simulation starts.
+- Coupling: Reviewed and not applicable. One hinge has one degree of freedom.
+- Collision pruning: Reviewed and not applicable. No pair exists.
+- Continuous clearance: Reviewed and not applicable. The result describes the rest pose.
+- Contact and convergence: Reviewed and not applicable. No solver runs.
+- Approximation: Reviewed and applied as in `hingeStiffness`, whose tip deflection the hinge keeps, and as in `subtreeTurningInertia` for admission of a tensor.
+- Total cost: Reviewed and applied. The bound is one stiffness, one index of the rig, one join for each carried link below the first and at most one damping. A caller that repeats this for many beams of one rig repeats the index, which `beamHinges` avoids.
 
-- satisfied: false
+In `src/services/AutoMoviePhysicsBeamMechanics.test.ts`, `reports a missing warning and leaves damping null when any carried link has no mass` keeps the stiffness of a partial result. `reports range errors and returns null inertia on a zero axis or invalid beam inputs` requires six independent errors and a stiffness of `null`. `distinguishes an undamped hinge from invalid section, elastic and damping inputs` gives a beam without end a positive inertia and requires zero stiffness and damping.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`beamHinge` evaluates `stiffness` once, `inertia` once, and `damping` at most once from those values, gathering all findings through one `createFindingReport` with zero duplicate calculations and zero global caches. `src/services/AutoMoviePhysicsBeamMechanics.test.ts` (`15/15`) verifies `restores beam section, stiffness, damping, inertia and hinge after edits and skips uncarried work` at `N = 8, 16` against fresh `beamHinge(...)` inputs.
+Stiffness and inertia are measured once and passed to the damping. Nothing is kept after the call, so an edit or undo is calculated afresh. `restores beam section, stiffness, damping, inertia and hinge after edits and skips uncarried work` changes a carried mass, restores it and compares with fresh inputs for 8 and 16 links. The edit and restore case passed locally.
 
-- satisfied: false
+- satisfied: true
+
+# src/services/AutoMoviePhysicsBeamMechanics.ts#AutoMoviePhysicsBeamMechanics.beamHinges
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+Physics owns the hinges of all elastic beams of one rig. `src/internal/beam-mechanics/prepareBeamHinges.ts` gives one answer for each beam, in their order, each with its own findings, by the law of `beamHinge`. The rig, the beams and their ratios come from the caller. No answer depends on another beam.
+
+`packages/kinematics/src/internal/rig-making/modelSprings.ts` collects every joint that turns a declared beam, in joint order, and calls the operation once. It makes no call for a model without such a joint. Each answer returns to its own joint, and its errors and warnings name that joint. A joint whose stiffness is `null` keeps its declared motion and is left out of the loose set.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested work: Reviewed and applied. An empty list returns before the rig is indexed. Links that no beam carries are not weighed.
+- Physical response: Reviewed and applied. The closed forms of `beamHinge` serve every beam and no simulation starts.
+- Coupling: Reviewed and applied. Beams share the masses that they carry, not an equation, so each hinge is a group of one.
+- Collision pruning: Reviewed and not applicable. No pair exists.
+- Continuous clearance: Reviewed and not applicable. The results describe the rest pose.
+- Contact and convergence: Reviewed and not applicable. No solver runs.
+- Approximation: Reviewed and not applied. No value is interpolated or fitted. Composing from the leaves up rounds differently from one flat sum. To first order an entry gains about 22 roundings for each link joined into it, 11 ε of S, where S is the carried mass times the squared distances plus the traces. So C carried links err by at most about 11 C ε S. This count comes from reading and has not been compared with a run.
+- Total cost: Reviewed and applied. For B beams in a tree of J joints and L links the bound is one index of J joints and L links and at most L placements for all beams together. One `beamHinge` call for each beam takes B indexes and joins nested subtrees again, so B nested beams on a chain take about B² / 2 joins and exceed it. Listing the faults costs their number in the answers. In a graph that is no tree each beam walks its own links. `modelSprings.ts` always passes a tree.
+
+In `src/services/AutoMoviePhysicsBeamMechanics.test.ts`, `gives every beam of a rig the answer of a single call and reads each carried mass once` passes nested, repeated and refused beams on chains of 8 and 16 links. It compares results and findings with single calls and with a hand sum. It counts one mass read for each link, and requires more than twice as many from the single calls. It also requires no read of a joint without a beam. `counts a link with two parents once for each beam that reaches it` covers a graph that is no tree. No case passes several beams on a cyclic graph. In `packages/kinematics/src/internal/rig-making/modelSprings.test.ts`, `gives way at its tip as the beam does and dies out by its damping ratio` and `has no damping while a mass that it carries is unknown` pass one beam. `keeps the declared motion of a joint whose beam has invalid dimensions, and names the joint` expects a refused joint to stay as declared and out of the loose set.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+`src/internal/beam-mechanics/prepareCarriedMass.ts` indexes the rig before the first beam and keeps each composed subtree for the beams above it. A subtree is shared only where every link has one parent and the walk met no cycle, since only then does it hold for any beam. The faults of a subtree are referred to and not copied.
+
+The store belongs to the call and ends with it, so an edit or undo is calculated afresh. `packages/kinematics/src/internal/rig-making/modelRig.ts` calls `modelSprings` once for each rig that it makes, and neither keeps anything between rigs. `gives every beam of a rig the answer of a single call and reads each carried mass once` covers the sharing. No test covers an edit or an undo of several beams.
+
+- satisfied: true

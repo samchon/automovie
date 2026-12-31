@@ -5,10 +5,14 @@ import { describe, test } from "vitest";
 
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { bindPasses } from "../internal/test/bindPasses";
+import { layFirstWay } from "../internal/test/layFirstWay";
 import { readStaged } from "../internal/test/readStaged";
+import { ropeSpot } from "../internal/test/ropeSpot";
+import { stageRopeBridge } from "../internal/test/stageRopeBridge";
 import { stageSixLegged } from "../internal/test/stageSixLegged";
 import { atMoment } from "../internal/test/trial/atMoment";
 import { momentAt } from "../internal/test/trial/momentAt";
+import { near } from "../internal/test/trial/near";
 import { turnBy } from "../internal/test/trial/turnBy";
 import { AutoMovieKinematicsStatementReads } from "./AutoMovieKinematicsStatementReads";
 import { AutoMovieKinematicsWayLaying } from "./AutoMovieKinematicsWayLaying";
@@ -190,5 +194,63 @@ describe("AutoMovieKinematicsWayLaying.lay", (): void => {
     const w1Restored = acceptStaged(AutoMovieKinematicsWayLaying.lay({ passes: basePasses, staging: s1Restored, reads: r1Restored }));
     assert.deepEqual(w1Restored[0]!.shortest, w1[0]!.shortest);
     assert.deepEqual(w1Restored[0]!.laid, w1[0]!.laid);
+  });
+
+  test("lays a route over a hanging rope as the rope is under the load at each place", (): void => {
+    const risen = (depth: number, from: number, to: number): number => ropeSpot(depth, to).y - ropeSpot(depth, from).y;
+    const over = (depth: number, from: number, to: number): ReturnType<typeof layFirstWay> =>
+      layFirstWay(stageRopeBridge({ depth, from: ropeSpot(depth, from).z, to: ropeSpot(depth, to).z }));
+
+    // The rope has 1/125000 of the weight of the cart, which moves these heights by less than 1e-5 m. Under its
+    // own weight alone it would hang 0.03 m deeper from the first point to the middle.
+    for (const to of [2, 4, 7]) {
+      const { rise, told } = over(0.2, 1, to);
+      near(rise, risen(0.2, 1, to), 1e-5, `the rise up to ${to} m of rope`);
+      // A rest says nothing of the motion, so that is told although every height is right.
+      assert.deepEqual(told.map(({ kind }) => kind), ["undecided"]);
+    }
+
+    // Another rope gives other heights, and the first one gives its own again.
+    const [first, deeper, again] = [over(0.2, 1, 4), over(0.4, 1, 4), over(0.2, 1, 4)];
+    near(deeper!.rise, risen(0.4, 1, 4), 1e-5, "the rise on the deeper rope");
+    assert.deepEqual(again!.way.laid, first!.way.laid);
+  });
+
+  test("lays a route between two points of a rope on the straight piece that bears the load there", (): void => {
+    // On the middle of the fourth piece the cart bears with one half on each of its ends. With w for that half over the
+    // level pull the rope then goes down by 9/8 w over 3 m and by 1/8 w over 1 m, and up by 7/8 w over 4 m.
+    // The 0.0100063 m of slack between the holds give w = 0.0540141, so the cart is 0.18539 m below them and 0.500535 m
+    // beside the middle. The ellipse of a load on a point would be 0.013 m deeper there, and the tolerance is 0.005 m.
+    const [deep, beside] = [0.18539, 0.500535];
+    for (const [from, to, rise] of [[-beside, 0, deep - 0.2], [0, beside, 0.2 - deep]] as const)
+      near(layFirstWay(stageRopeBridge({ depth: 0.2, from, to })).rise, rise, 1e-4, `the rise from ${from} m`);
+
+    // On a piece at a hold only the other end sinks, as deep as under the whole load. So its middle is half as deep.
+    const hold: number = Math.sqrt(16 - 0.2 * 0.2);
+    const first: ReturnType<typeof ropeSpot> = ropeSpot(0.2, 1);
+    near(layFirstWay(stageRopeBridge({ depth: 0.2, from: (first.z - hold) / 2, to: first.z })).rise, first.y / 2, 1e-5, "the rise beside a hold");
+  });
+
+  test("lays a route over a rope as what the rope carries draws it down as well", (): void => {
+    const { rise, told } = layFirstWay(stageRopeBridge({
+      depth: 0.2, from: -2, to: ropeSpot(0.2, 6).z,
+      cord: { carries: [{ part: "planks", points: [{ index: 6, weight: 1 }], mass: 100 }] },
+    }));
+    // With the cart 2 m from its hold and as heavy planks 2 m from the other one, the 4 m between them are level.
+    const level: number = Math.sqrt(16 - 0.2 * 0.2) - 2;
+    // On the planks the cart bears on the same point as they do. Without them both places would be equally high.
+    near(rise, ropeSpot(0.2, 6).y + Math.sqrt(4 - level * level), 1e-5, "the rise from beside the planks onto them");
+    assert.deepEqual(told.map(({ kind }) => kind), ["undecided"]);
+  });
+
+  test("tells where a route leaves a rope beside what stays open on it", (): void => {
+    const { told } = layFirstWay(stageRopeBridge({ depth: 0.2, from: -5, to: 0 }));
+    assert.deepEqual(told.map(({ kind }) => kind).sort(), ["missed", "undecided"]);
+  });
+
+  test("keeps the rise of a route that crosses a rope with a load of unknown mass", (): void => {
+    const { rise, told } = layFirstWay(stageRopeBridge({ depth: 0.2, from: -3, to: 0, mass: null }));
+    near(rise, 0, 1e-12, "the rise without heights");
+    assert.deepEqual(told.map(({ kind }) => kind), ["missing", "uncalculated"]);
   });
 });

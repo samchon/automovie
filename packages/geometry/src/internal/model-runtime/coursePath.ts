@@ -4,9 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type { ICoursePath } from "./ICoursePath";
+import { boundCourseSpan } from "./boundCourseSpan";
 import { prepareCourseLine } from "./prepareCourseLine";
 import { readCourseLine } from "./readCourseLine";
 import { sharedCourseLinks } from "./sharedCourseLinks";
+import { sharedCoursePins } from "./sharedCoursePins";
 
 /**
  * Read a course of straights and arcs by the way along it.
@@ -25,7 +27,7 @@ export function coursePath(
   if (course.type === "path" && course.sharedEnds) {
     if (course.closed || course.turns === false || !course.link || course.link <= 0 || course.link >= line.way)
       throw new RangeError("Shared ends require a turning open path and a positive link shorter than the path");
-    const frames = sharedCourseLinks(line, course.link);
+    const pins: ReturnType<typeof sharedCoursePins> = sharedCoursePins(line, course.link);
     let straight = 0;
     for (const piece of course.pieces) {
       if ("radius" in piece) break;
@@ -33,7 +35,8 @@ export function coursePath(
     }
     return {
       length: line.way, ways: line.ways, closed: false,
-      chain: { straight, frames }, at: (way) => frames(way, 1)[0]!,
+      chain: { straight, pins, stray: boundCourseSpan(line, course.link) },
+      at: (way) => sharedCourseLinks(pins(way, 1))[0]!,
     };
   }
   return readCourseLine(line, course.link);

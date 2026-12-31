@@ -1,8 +1,6 @@
 # Views
 
-Start with [screening](screening.md).
-
-For [correction rounds](../../../../../.agents/skills/visual-debugging/correction-rounds.md), select subjects and inputs as follows.
+Start with [screening](screening.md). In [correction rounds](../../../../../.agents/skills/visual-debugging/correction-rounds.md):
 
 - Retain the reference person and everyone who showed a defect.
 - Vary age, sex, build and proportions. Include someone excluded from all fitting.
@@ -20,7 +18,7 @@ Check group membership even when the full figure looks correct. Verify that a co
 
 For the adult construction groups, inspect the complete figure and each region from the same required angles in [structural passes](../../../../../.agents/skills/visual-debugging/capture.md#conditions). Keep an unobstructed `clay` view beside the diagnostics. Include `normal`, `faces` and `outline`.
 
-| Pass or mark | Inspect |
+| Pass, mark or option | Inspect |
 | --- | --- |
 | `mask` | Part assigned to each triangle. Verify cutter participation independently |
 | `sketch`, `sketch/point` | Projected control polygons, input points and poles against the evaluated loft curves |
@@ -50,4 +48,4 @@ Check each region up close and in context within the [coverage rules](screening.
 | Limbs | Joints and folds with limbs raised and bent, hips seated, hands open and clenched, feet from every side including the soles |
 | Hair in finished views | Parting, crown, hairline, nape and ends on both short and long cuts |
 
-Include all affected pose and expression combinations in verification.
+Include all affected pose and expression combinations during authorized visual verification.

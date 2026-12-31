@@ -1,7 +1,10 @@
+import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerInspection,
   IAutoMovieContactReceipt,
   IAutoMovieInspectionDiagnostics,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePreparePhysicalGeometry,
   IAutoMovieSceneCollision,
 } from "@automovie/interface";
 import { type AutoMoviePhysicsSurfaceCrossing, AutoMoviePhysicsSurfaceGap } from "@automovie/physics";
@@ -127,7 +130,7 @@ function readPersistentLayerCollisions(
     pair.hit = {
       ...hit, allowance, seconds: layer.localSeconds,
       status: inspection.classify(
-        hit.basis, -hit.separation!, COLLISION_TOLERANCE, allowance,
+        hit.basis, -hit.separationLower!, COLLISION_TOLERANCE, allowance,
       ),
     };
     pair.outcome = resolveCollisionHit({
@@ -171,6 +174,13 @@ function readPersistentLayerCollisions(
           secondGeom.collider,
           layer.localSeconds,
           COLLISION_TOLERANCE,
+          // Only a bounded proxy forms a pair, and one with a shape then holds its outward box.
+          {
+            a: first.placedBox!,
+            b: second.placedBox!,
+            read: () =>
+              readPairShapes(pair, firstGeom.collider.shape, secondGeom.collider.shape),
+          },
         );
       } catch (_error) {
         pair.hit = null;
@@ -179,9 +189,18 @@ function readPersistentLayerCollisions(
         record(pair);
         continue;
       }
-      if (contact === null || contact.separation > COLLISION_TOLERANCE) {
+      // Physics admits a pair by its exact gap, so null alone means apart.
+      if (contact === null) {
         pair.hit = null;
         pair.outcome = null;
+        record(pair);
+        continue;
+      }
+      // Without the directed bound the depth cannot be judged at a limit.
+      if (contact.separationLower === undefined) {
+        pair.hit = null;
+        pair.outcome = null;
+        pair.unavailable = true;
         record(pair);
         continue;
       }
@@ -196,11 +215,12 @@ function readPersistentLayerCollisions(
         basis,
         status: inspection.classify(
           basis,
-          -contact.separation,
+          -contact.separationLower,
           COLLISION_TOLERANCE,
           allowance,
         ),
         separation: contact.separation,
+        separationLower: contact.separationLower,
         point: { ...contact.point },
         allowance,
       };
@@ -224,6 +244,7 @@ function readPersistentLayerCollisions(
       basis: "envelope",
       status: "candidate",
       separation: null,
+      separationLower: null,
       point: null,
       allowance,
     };
@@ -331,6 +352,26 @@ function readPersistentLayerCollisions(
       settledOutcomes,
     },
   };
+}
+
+/**
+ * The contact reader of a pair's shapes, prepared again only when one of them changes.
+ *
+ * A proxy keeps its `shapeBounds` exactly while its shape has the same values, although each
+ * collection builds a new shape object.
+ */
+function readPairShapes(
+  pair: IPersistentBroadphasePair,
+  a: IAutoMoviePhysicalShape,
+  b: IAutoMoviePhysicalShape,
+): IAutoMoviePreparePhysicalGeometry.IPairReader {
+  const { first, second, reader } = pair;
+  if (reader && reader.a === first.shapeBounds && reader.b === second.shapeBounds)
+    return reader.read;
+  const read: IAutoMoviePreparePhysicalGeometry.IPairReader =
+    AutoMovieGeometryPhysics.prepareShapePairContact(a, b);
+  pair.reader = { a: first.shapeBounds, b: second.shapeBounds, read };
+  return read;
 }
 
 /** Vertices of deforming surfaces that a pair's surface search would pose first. */

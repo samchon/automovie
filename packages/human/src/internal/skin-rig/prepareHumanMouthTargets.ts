@@ -511,11 +511,11 @@ export function prepareHumanMouthTargets(
       const floor: number = Math.max(left.get(from)!, left.get(to)!);
       const separation = seal.separation(skin);
       if (separation <= floor + rimTolerance) {
+        if (input.onUnresolvedClosure || (checkSides && depth < 3)) left.set(middle, separation);
         // The two quarter points can open even with a closed centre.
         // Use that centre as their shared endpoint. A child that also
         // passes need not initiate another pair of probes.
         if (checkSides && depth < 3) {
-          left.set(middle, separation);
           refine(from, middle, depth + 1, false);
           refine(middle, to, depth + 1, false);
         }
@@ -550,6 +550,11 @@ export function prepareHumanMouthTargets(
     angles.forEach((angle: number, n: number): void =>
       refine(angles[n - 1] ?? 0, angle, 0),
     );
+    // A pose callback supplies samples only. Dual-quaternion rotation,
+    // moving rim correspondences and active folds need not interpolate
+    // their separations linearly between consecutive samples.
+    if (edges.size && reach > 0)
+      input.onUnresolvedClosure?.([...left.keys()].sort((a, b) => a - b), rimTolerance);
 
     // When `mouthClose` seals a lip expression at rest, jaw flexion turns the
     // lower-lip portion of that expression with the mandible. Add 3-factor

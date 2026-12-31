@@ -6,12 +6,12 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeFieldHockeyStick as FieldHockeyStick } from "./AutoMovieArchetypeFieldHockeyStick";
+import { AutoMovieArchetypeFieldHockeyStick } from "./AutoMovieArchetypeFieldHockeyStick";
 
 test("The blade and wrapped handle meet the specified shaft", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = FieldHockeyStick.part({
+    const part = AutoMovieArchetypeFieldHockeyStick.part({
       length: 1, head: 0.12, toeLength: 0.12, width: 0.044, depth: 0.024,
       edge: 0.013, ridge: 0.026, handleDiameter: 0.032, gripLength: 0.29,
       massKg: 0.55,

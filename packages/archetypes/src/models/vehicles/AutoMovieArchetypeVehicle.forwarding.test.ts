@@ -6,20 +6,20 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeRailCarriage as Rail } from "./rail/AutoMovieArchetypeRailCarriage";
-import { AutoMovieArchetypeRailPlatform as Platform } from "./rail/AutoMovieArchetypeRailPlatform";
-import { AutoMovieArchetypeBoat as Boat } from "./water/AutoMovieArchetypeBoat";
-import { AutoMovieArchetypeCanoe as Canoe } from "./water/AutoMovieArchetypeCanoe";
-import { AutoMovieArchetypePullingBoat as Launch } from "./water/AutoMovieArchetypePullingBoat";
-import { AutoMovieArchetypeRowboat as Rowboat } from "./water/AutoMovieArchetypeRowboat";
+import { AutoMovieArchetypeRailCarriage } from "./rail/AutoMovieArchetypeRailCarriage";
+import { AutoMovieArchetypeRailPlatform } from "./rail/AutoMovieArchetypeRailPlatform";
+import { AutoMovieArchetypeBoat } from "./water/AutoMovieArchetypeBoat";
+import { AutoMovieArchetypeCanoe } from "./water/AutoMovieArchetypeCanoe";
+import { AutoMovieArchetypePullingBoat } from "./water/AutoMovieArchetypePullingBoat";
+import { AutoMovieArchetypeRowboat } from "./water/AutoMovieArchetypeRowboat";
 
 for (const detail of ["low", "high"] as const) {
   test(`the ${detail} platform keeps its painted boundary when the edge strip widens`, () => {
     const size = { vehicleWidth: 3, gap: 0.06, depth: 2, length: 8, height: 0.8, density: 2250 };
     const fixture = openPartFixture({
-      narrow: { part: Platform.part({ ...size, strip: 0.2 }), detail },
-      wide: { part: Platform.part({ ...size, strip: 0.4 }), detail },
-      carriage: { part: Rail.partPlatform({ ...size, strip: 0.4 }), detail },
+      narrow: { part: AutoMovieArchetypeRailPlatform.part({ ...size, strip: 0.2 }), detail },
+      wide: { part: AutoMovieArchetypeRailPlatform.part({ ...size, strip: 0.4 }), detail },
+      carriage: { part: AutoMovieArchetypeRailCarriage.partPlatform({ ...size, strip: 0.4 }), detail },
     });
     try {
       const paint: (string | null | undefined)[] = [];
@@ -39,8 +39,8 @@ for (const detail of ["low", "high"] as const) {
         assertTriple(fixture.port(id, "platform").at, [2.56, 0.8, 0], id);
         assertNear(fixture.weigh(id).mass, 28800, id);
       }
-      assert.notEqual(Platform.COLORS.strip, Platform.COLORS.deck);
-      const pair = [Platform.COLORS.strip, Platform.COLORS.deck];
+      assert.notEqual(AutoMovieArchetypeRailPlatform.COLORS.strip, AutoMovieArchetypeRailPlatform.COLORS.deck);
+      const pair = [AutoMovieArchetypeRailPlatform.COLORS.strip, AutoMovieArchetypeRailPlatform.COLORS.deck];
       assert.deepEqual(paint, [...pair, ...pair, ...pair]);
     } finally {
       fixture.close();
@@ -57,9 +57,9 @@ test("the boat families retain their own stations when the shared hull is resize
   const canoe = { length: 5, beam: 1, draft: 0.1, depth: 0.4, endHeight: 0.6 };
   const skiff = { model: "thamesSkiff", oars: "none" } as const;
   const fixture = openPartFixture({
-    launch: Launch.part(launch), sweeps: Boat.part({ ...launch, kind: "launch" }),
-    canoe: Canoe.part(canoe), paddles: Boat.part({ ...canoe, kind: "canoe" }),
-    skiff: Rowboat.part(skiff), unrowed: Boat.part({ ...skiff, kind: "rowboat" }),
+    launch: AutoMovieArchetypePullingBoat.part(launch), sweeps: AutoMovieArchetypeBoat.part({ ...launch, kind: "launch" }),
+    canoe: AutoMovieArchetypeCanoe.part(canoe), paddles: AutoMovieArchetypeBoat.part({ ...canoe, kind: "canoe" }),
+    skiff: AutoMovieArchetypeRowboat.part(skiff), unrowed: AutoMovieArchetypeBoat.part({ ...skiff, kind: "rowboat" }),
   });
   try {
     for (const [named, direct, halfBeam] of [

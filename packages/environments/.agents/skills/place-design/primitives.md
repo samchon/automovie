@@ -1,17 +1,17 @@
 # Write a primitive
 
-Choose one spatial outcome shared by different places, such as a passage between supports. Reuse an existing primitive if only the values change.
+Declare one spatial outcome shared by different places. Reuse an existing primitive when only values change.
 
-Follow the [declaration rules](principle.md) for every input. Specify units, local frame and the meaning of omission. Require an observable effect for each input. Exclude meaningless combinations by type.
+Follow [place declarations](principle.md) for every input: specify units, local frame and the meaning of omission, require an observable effect for each input, and exclude meaningless combinations by type.
 
-Publish only the names of rooms, supports, openings, stops and regions that other declarations use. Keep internal names free to change.
+Publish only the names of rooms, supports, openings, stops and regions used by other declarations; keep internal names free to change.
 
 | Outcome | Declare | Caller supplies |
 | --- | --- | --- |
 | Opening | Wall, position and cut shape | One part when a fill is required, none for a deliberate void |
 | Route | Ends, course and clear section | Vehicle or walker |
 
-State required clear space explicitly. Never move or remove a piece to create it.
+State required clear space explicitly. Never move or remove a piece to create clearance.
 
 ## Place the files
 

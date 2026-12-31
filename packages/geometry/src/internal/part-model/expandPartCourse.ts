@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import type { ModelIssues } from "../model-runtime/ModelIssues";
 import { courseStations } from "../model-runtime/courseStations";
 import { fillLine } from "../model-runtime/fillLine";
@@ -39,6 +40,8 @@ export function expandPartCourse(
   readonly stationsOf: (
     copy: number,
   ) => readonly { readonly steps: number; readonly frame: IAutoMovieTransform }[];
+  /** States that every copy after the first travels hinged to the one before it. */
+  readonly linked?: true;
 } | null {
   if (spec.ordinal !== undefined && !spec.ordinal) {
     issues.tell(
@@ -212,7 +215,7 @@ export function expandPartCourse(
         : { places: frames, closed, linear: copies.linear }, spec.travels.step === "distance")
     : () => [];
 
-  return { count, closed, keys, frames, stationsOf };
+  return { count, closed, keys, frames, stationsOf, ...(way?.chain && { linked: true as const }) };
 }
 
 function buildCourseKeys(
@@ -395,7 +398,7 @@ function expandFillCourse(
     valid = false;
   }
   const lineLength: number | undefined = line.length;
-  if (lineLength === undefined || !(lineLength > 0 && lineLength < Infinity)) {
+  if (lineLength === undefined || lineLength <= 0 || lineLength === Infinity) {
     issues.tell(
       "model.assembly",
       "range",
@@ -410,7 +413,7 @@ function expandFillCourse(
   if (spec.spacing !== undefined) {
     if (typeof spec.spacing === "object" && "most" in spec.spacing) {
       most = spec.spacing.most;
-      if (!(most > 0 && most < Infinity)) {
+      if (most <= 0 || most === Infinity) {
         issues.tell(
           "model.assembly",
           "range",
@@ -438,7 +441,8 @@ function expandFillCourse(
     const pair = rawExcludes[i]!;
     const low: number = pair[0];
     const high: number = pair[1];
-    if (!(Number.isFinite(low) && Number.isFinite(high) && low <= high)) {
+    // A calculated cut may have overflowed.
+    if (low > high || overflowsBinary64(low) || overflowsBinary64(high)) {
       issues.tell(
         "model.assembly",
         "range",

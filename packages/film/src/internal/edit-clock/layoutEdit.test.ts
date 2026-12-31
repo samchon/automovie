@@ -28,6 +28,23 @@ const edit: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence> = {
 const range: ISourceRange = { start: exactSeconds(3), end: exactSeconds(7), events: [] };
 const sources: Map<string, ISourceRange> = new Map([["a", range], ["b", range]]);
 
+test("joined layer clips charge their shared cut once and exclude a rejected clip", () => {
+  const clips = [0, 1, 9].map((start) => ({
+    id: "clip" + start,
+    shot: { type: "reference", target: "shot", id: play.shot.id } as const,
+    trim: { type: "seconds" as const, start: 0, duration: 1 },
+    start, playbackRate: 1,
+  }));
+  const input = { ...edit, layers: [{ id: "above", clips }] };
+  const ranges = new Map([...sources, ...clips.map(({ id }) => [id, range] as const)]);
+  const work = { operations: 0, occurrences: 0, boundaries: 0, dependencies: 0 };
+  const result = layoutEdit(input, ranges, undefined, (key, count = 1) => { work[key] += count; });
+  assert.deepEqual(result, layoutEdit(input, ranges));
+  assert.ok(!result.success && result.value !== null);
+  assert.equal(result.value.layers.length, 2);
+  assert.deepEqual(work, { operations: 5, occurrences: 4, boundaries: 6, dependencies: 0 });
+});
+
 test("keeps the exact off-grid layer cut and repairs only a real overlap", (): void => {
   const cut = { n: 1n, d: 3n };
   const edge = 1 / 3;

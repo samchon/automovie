@@ -12,7 +12,10 @@ export interface IAutoMoviePopulationChunk {
   /** Number of slots. */
   count: number;
 
-  /** Slots without a node of their own. */
+  /**
+   * Slots that no node replaces for the whole shot. The slot of a hero with `from`
+   * or `to` counts.
+   */
   anonymousCount: number;
 
   /** Box about the places of the members in the world, without their models. */

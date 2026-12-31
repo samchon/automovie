@@ -4,7 +4,7 @@ import type {
   IAutoMovieSweepSectionSuperellipse,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
@@ -84,7 +84,7 @@ export function declareGuitarStrapPart(
           section: { width, thickness, across: { x: 0, y: 0, z: 1 } },
           points: [arch],
         },
-        drawing: Sketch.sweep<string>({
+        drawing: AutoMovieArchetypeSketch.sweep<string>({
           spine: {
             points: [{ ...arch, segments: 4 }],
             normal: { x: 0, y: 0, z: 1 },

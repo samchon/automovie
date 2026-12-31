@@ -1,4 +1,4 @@
-import { AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_SKIN_ASSEMBLY } from "../../profile-loft/HUMAN_SKIN_ASSEMBLY";
@@ -33,10 +33,10 @@ export function inspectHumanLoftEffects(
   const leg = AutoMovieGeometryLoftAssembly.prepareDistance(sketches.leg!);
   const rightLeg = sketches["leg.right"] ? AutoMovieGeometryLoftAssembly.prepareDistance(sketches["leg.right"]) : leg;
   const first = (origin: Point, target: Point) => {
-    const delta = V.sub(target, origin);
+    const delta = AutoMovieGeometrySolidVector.sub(target, origin);
     const distance = Math.hypot(...delta);
     if (!(distance > 0)) throw new RangeError("A section has no direction.");
-    const direction = V.scale(delta, 1 / distance);
+    const direction = AutoMovieGeometrySolidVector.scale(delta, 1 / distance);
     let at = Infinity;
     let dot = 0;
     for (let k = 0; k < indices.length; k += 3) {
@@ -99,13 +99,13 @@ export function inspectHumanLoftEffects(
       const row = rows[(rows.length - 1) / 2]!;
       const outer = metres(row[0]!);
       const inner = metres(row[row.length / 2]!);
-      const origin = V.scale(V.add(outer, inner), 0.5);
+      const origin = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(outer, inner), 0.5);
       const target = cut ? inner : outer;
       const { at, dot, distance } = first(origin, target);
       // The host is two thirds of the way from the centre to the
       // crest. Halfway from there to the crest, material must change
       // sign between the unjoined loft and the complete signed body.
-      const [forward, up, lateral] = V.add(origin, V.scale(V.sub(target, origin), 5 / 6));
+      const [forward, up, lateral] = AutoMovieGeometrySolidVector.add(origin, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(target, origin), 5 / 6));
       const point: Point = [-1000 * lateral, 1000 * up, 1000 * forward];
       const original = name === "scapula" || name === "spinalGroove" ? back(point)
         : right ? rightLeg([-point[0], point[1], point[2]]) : leg(point);
@@ -125,7 +125,7 @@ export function inspectHumanLoftEffects(
       const crest = name === "noseRim" ? row.length / 4 : row.length / 2;
       const target = metres(row[crest]!);
       const opposite = metres(row[(crest + row.length / 2) % row.length]!);
-      const { distance, at, dot } = first(V.scale(V.add(opposite, target), 0.5), target);
+      const { distance, at, dot } = first(AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(opposite, target), 0.5), target);
       if (!(dot > 0 && at >= distance - accuracy))
         failures.push(`${name}${suffix} expected radius ${distance} m, hit ${at} m with dot ${dot}`);
     }
@@ -143,23 +143,23 @@ export function inspectHumanLoftEffects(
     // Follow the plate normal to the exposed bowl, away from the meatus.
     // The shielded clearance behind the pinna cannot cut through its roof.
     const bowl = read("concha");
-    const outward = V.sub(metres(bowl.end!), metres(bowl.start!));
+    const outward = AutoMovieGeometrySolidVector.sub(metres(bowl.end!), metres(bowl.start!));
     const canal = read("earCanal").rows[3]!;
-    const opening = metres(V.scale(canal.reduce<Point>((sum, p) => V.add(sum, p), [0, 0, 0]), 1 / canal.length));
+    const opening = metres(AutoMovieGeometrySolidVector.scale(canal.reduce<Point>((sum, p) => AutoMovieGeometrySolidVector.add(sum, p), [0, 0, 0]), 1 / canal.length));
     const aside = (point: Point) => {
-      const delta = V.sub(point, opening);
-      return V.dot(delta, delta) - V.dot(delta, outward) ** 2 / V.dot(outward, outward);
+      const delta = AutoMovieGeometrySolidVector.sub(point, opening);
+      return AutoMovieGeometrySolidVector.dot(delta, delta) - AutoMovieGeometrySolidVector.dot(delta, outward) ** 2 / AutoMovieGeometrySolidVector.dot(outward, outward);
     };
     const floor = bowl.rows[3]!.map(metres).reduce((a, b) => aside(b) > aside(a) ? b : a);
-    const hit = first(V.add(floor, outward), floor);
+    const hit = first(AutoMovieGeometrySolidVector.add(floor, outward), floor);
     if (!(hit.dot < 0 && Math.abs(hit.at - hit.distance) <= accuracy))
       failures.push(`concha${suffix} expected floor at ${hit.distance} m, hit ${hit.at} m with dot ${hit.dot}`);
     for (const name of ["nostril", "earCanal"]) {
       const { start, rows, end } = read(name);
       const path = [
         metres(start!),
-        ...rows.map((row) => metres(V.scale(
-          row.reduce<Point>((sum, p) => V.add(sum, p), [0, 0, 0]), 1 / row.length,
+        ...rows.map((row) => metres(AutoMovieGeometrySolidVector.scale(
+          row.reduce<Point>((sum, p) => AutoMovieGeometrySolidVector.add(sum, p), [0, 0, 0]), 1 / row.length,
         ))),
         metres(end!),
       ];

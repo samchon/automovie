@@ -8,6 +8,23 @@ import { bindPhases } from "./bindPhases";
 import { cutPhases } from "./cutPhases";
 import { greatestSum } from "./greatestSum";
 
+test("only distinct inserted phase boundaries charge the caller", () => {
+  const { staging, seconds } = stateBodies({
+    bodies: [], statements: [], instants: { start: 0, middle: 0.5, same: 0.5, last: 1 },
+  });
+  const cut = bindPhases(cutPhases);
+  let count = 0;
+  const props = { staging, seconds, missed: [], onBoundary: () => ++count };
+  const first = cut(props);
+  assert.ok(first.success);
+  assert.equal(count, 3);
+  assert.equal(cut({ ...props, seconds: seconds.slice() }), first);
+  assert.equal(count, 3);
+  const moved = seconds.map((second) => second === 0.5 ? 0.75 : second);
+  assert.ok(cut({ ...props, seconds: moved }).success);
+  assert.equal(count, 6);
+});
+
 test("equal settings reuse even a failed phase cut and a new second runs every check", (): void => {
   const { staging, seconds } = stateBodies({ bodies: [], statements: [], instants: { start: 0, middle: 0.5, last: 1 } });
   let cuts = 0;

@@ -19,4 +19,4 @@ Observe coordinate reads on the packed input and its views locally. Leave shared
 
 For waves, count work exclusive to horizontal displacement. Require zero for vertical motion alone and a positive count when a requested result needs horizontal displacement.
 
-Require zero simulation starts when a declared path or closed form suffices and no [declaration requires simulation](../dynamics/loose-parts.md#simulate).
+Require zero simulation starts when declaration, [following](../dynamics/loose-parts.md#follow-the-carrier), closed form or direct solve supplies the required response.

@@ -1,9 +1,9 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedMass,
   IAutoMovieStagingResult,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
@@ -37,7 +37,7 @@ import { writeMassRecords } from "./writeMassRecords";
  */
 const CLOSE: number = 1e-3;
 
-const NONE: Vector = { x: 0, y: 0, z: 0 };
+const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /**
  * Move groups of bodies.
@@ -67,7 +67,7 @@ export function moveCommonMasses(
     moves,
     findings,
   );
-  const fall: number = V.length(gravity);
+  const fall: number = AutoMovieGeometryVector3.length(gravity);
   const connections = prepareMassConnections(groups, holds);
   let solver: ReturnType<typeof prepareBoundedSupportSolver> | undefined;
   const search: ReturnType<typeof prepareBoundedSupportSolver>["search"] = (...args) => {
@@ -77,7 +77,7 @@ export function moveCommonMasses(
   const shared = {
     search,
     frame: prepareLevelFrame(
-      fall > 0 ? V.scale(gravity, -1 / fall) : { x: 0, y: 1, z: 0 },
+      fall > 0 ? AutoMovieGeometryVector3.scale(gravity, -1 / fall) : { x: 0, y: 1, z: 0 },
     ),
     gravity,
     fall,
@@ -88,7 +88,7 @@ export function moveCommonMasses(
   // A remote group must not remove knots from a nearby one.
   const worlds = groups.map(({ start, end }, group): IMassWorld => {
     const { near } = connections[group]!;
-    const size = Math.max(1, V.length(start.centre), end ? V.length(end.centre) : 0);
+    const size = Math.max(1, AutoMovieGeometryVector3.length(start.centre), end ? AutoMovieGeometryVector3.length(end.centre) : 0);
     const reported = new Set<number>();
     return {
       ...shared,
@@ -176,8 +176,10 @@ export function moveCommonMasses(
   );
   for (const group of ready) {
     laid[group] = place(group);
-    for (const one of followers[group]!)
-      if (--waiting[one]! === 0) ready.push(one);
+    for (const one of followers[group]!) {
+      --waiting[one]!;
+      if (waiting[one] === 0) ready.push(one);
+    }
   }
 
   // When the direction changes, neither whole course comes first. Lay the
@@ -369,8 +371,8 @@ export function moveCommonMasses(
     const last: number = stretches[stretches.length - 1]!.end;
     // A retained flight edge or a merged knot can differ from the preview.
     // Measure every wish on the same inward cubic the reader receives.
-    const places = new Map<number, Vector>();
-    const recorded = (second: number): Vector => {
+    const places = new Map<number, IAutoMovieVector3>();
+    const recorded = (second: number): IAutoMovieVector3 => {
       const known = places.get(second);
       if (known) return known;
       const record = masses[indexAt(index, second, "left")]!;
@@ -378,14 +380,14 @@ export function moveCommonMasses(
       places.set(second, point);
       return point;
     };
-    const short: number = end ? V.distance(recorded(last), end.place) : 0;
+    const short: number = end ? AutoMovieGeometryVector3.distance(recorded(last), end.place) : 0;
     if (short > tolerance)
       findings.push(tellMass("missed", short, "The place that is asked of the end", `Nothing bears group ${index} on its way to its end at ${last} s, so it goes as its speed and its weight carry it, and misses the place by ${Number(short.toPrecision(3))} m.`, "Give the flight another start, or a time that fits it."));
     const missed: readonly number[] = wants.map(({ second, along }) => {
-      const at: Vector = recorded(second);
+      const at: IAutoMovieVector3 = recorded(second);
       return Math.sqrt(along.reduce(
         (sum, { direction, place: wanted }) => {
-          const difference: number = wanted - V.dot(direction, at);
+          const difference: number = wanted - AutoMovieGeometryVector3.dot(direction, at);
           return sum + difference * difference;
         },
         0,
@@ -407,7 +409,7 @@ export function moveCommonMasses(
     bearer: number,
     second: number,
     side: AutoMovieCompilerSide,
-    centre: Vector,
+    centre: IAutoMovieVector3,
     { bearers, mass }: ReturnType<ReturnType<typeof prepareMassBearers>>,
   ): IMassBurden {
     const { base, start } = courses[group]!;
@@ -420,7 +422,7 @@ export function moveCommonMasses(
       place: base
         ? shared.frame.enter(readVectorCurve(base, second, side))
         : follows
-          ? V.add(centre, V.subtract(start.place, courses[bearer]!.start.place))
+          ? AutoMovieGeometryVector3.add(centre, AutoMovieGeometryVector3.subtract(start.place, courses[bearer]!.start.place))
           : null,
     };
   }

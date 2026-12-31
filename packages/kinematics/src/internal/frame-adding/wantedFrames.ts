@@ -14,6 +14,7 @@ import { fitMotion } from "../curve-writing/fitMotion";
 import { placeFinding } from "../finding-placing/placeFinding";
 import type { IMoving } from "../frame-moving/IMoving";
 import { WORLD } from "../frame-moving/WORLD";
+import { boundFrames } from "../frame-moving/boundFrames";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { lifeOfFrames } from "../frame-moving/lifeOfFrames";
 import { relativeMotion } from "../frame-moving/relativeMotion";
@@ -21,14 +22,19 @@ import { bodiesRead } from "../frame-owners/bodiesRead";
 import { frameBends } from "../frame-owners/frameBends";
 import { rootOfFrame } from "../frame-owners/rootOfFrame";
 import { numberFrames } from "../frame-reading/numberFrames";
+import { SHORTER } from "../least-work/SHORTER";
+import { curveStretch } from "../least-work/curveStretch";
+import { curveVariation } from "../least-work/curveVariation";
 import { statementInterval } from "../least-work/statementInterval";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import type { RateBound } from "../mass-movement/RateBound";
 import { listCurveKnots } from "../mass-movement/listCurveKnots";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
 import { holdsAt } from "../staged-motion/holdsAt";
 import type { IFrameShift } from "./IFrameShift";
 import type { IMovedFrame } from "./IMovedFrame";
+import { boundShift } from "./boundShift";
 import { coversShift } from "./coversShift";
 import { frameSlots } from "./frameSlots";
 import { shiftFrame } from "./shiftFrame";
@@ -127,9 +133,36 @@ export function wantedFrames(
       for (const curve of [move, turn])
         for (const at of listCurveKnots(curve, interval.start, interval.end))
           own.push(at);
+    const bounds: ReturnType<typeof boundFrames> = boundFrames(timed, pieces, frames);
+    // The place and the attitude are fitted one after the other over the same parts.
+    const known = new Map<string, RateBound>();
+    const ratesOf = (start: number, end: number): RateBound => {
+      const key: string = `${start}:${end}`;
+      let rates: RateBound | undefined = known.get(key);
+      if (rates === undefined) {
+        const shifts = parts.map((part) => ({
+          move: boundPart(part.move, part.interval, start, end),
+          turn: boundPart(part.turn, part.interval, start, end),
+        }));
+        const place: RateBound = bounds.rates(0, start, end);
+        rates = shifts.some(({ move, turn }) => move === null || turn === null)
+          ? "shorter"
+          : boundShift(place, shifts.map(({ move, turn }, index) => ({
+              axes: () => bounds.rates(index + 1, start, end), move: move!, turn: turn!,
+            })));
+        known.set(key, rates);
+      }
+      return rates;
+    };
     const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({
       interval,
-      bends: frameBends(staging, seconds, pieces, frames, interval, own),
+      bends: [...frameBends(staging, seconds, pieces, frames, interval, own), ...bounds.knots],
+      bound: (kind, start, end) => {
+        const rates: RateBound = ratesOf(start, end);
+        if (rates === null) return null;
+        if (rates === "shorter") return SHORTER;
+        return kind === "place" ? rates.place : rates.turn;
+      },
       read: (second, side) => {
         const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, frames, second, side);
         for (const warning of read.warnings ?? [])
@@ -177,6 +210,18 @@ export function wantedFrames(
       seconds: secondsWithin(interval, own),
     }];
   }
+}
+
+/** Bound a shift as `readShift` reads it over a part, or give `null` where the part passes a knot of it. */
+function boundPart(
+  curve: IAutoMovieStagedCurve,
+  interval: IAutoMovieMotionInterval,
+  start: number,
+  end: number,
+): Float64Array | null {
+  if (!holdsAt(interval, start, "right") || !coversShift(curve, start, "right")) return new Float64Array(5);
+  const stretch: ReturnType<typeof curveStretch> = curveStretch(curve, { start, end });
+  return stretch && curveVariation(stretch);
 }
 
 /** One target with what it adds. */

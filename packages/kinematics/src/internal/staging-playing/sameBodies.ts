@@ -9,8 +9,12 @@ import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKin
 import { solidGroups } from "../movement-plan/solidGroups";
 import { sameInput } from "../span-recalling/sameInput";
 import { DEFAULT_RANKS } from "../staging-reading/DEFAULT_RANKS";
+import { changedBoundaries } from "./changedBoundaries";
+import { intersectsCuts } from "./intersectsCuts";
+import { movingOf } from "./movingOf";
 import { sameBindings } from "./sameBindings";
 import { sameDeclaration } from "./sameDeclaration";
+import { sameFittings } from "./sameFittings";
 
 /**
  * Find the bodies that two editions of a staging move in the same way.
@@ -262,45 +266,6 @@ interface IStated {
 /** One edition of a staging at its seconds. */
 type Plan = Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging" | "reads" | "schedule" | "opened" | "requests">;
 
-/** A sided rate at either endpoint can read the adjacent phase. */
-export function intersectsCuts(cuts: readonly number[], start: number, end: number): boolean {
-  let lower: number = 0;
-  let upper: number = cuts.length;
-  while (lower < upper) {
-    const middle: number = Math.floor((lower + upper) / 2);
-    if (cuts[middle]! < start) lower = middle + 1;
-    else upper = middle;
-  }
-  return lower < cuts.length && cuts[lower]! <= end;
-}
-
-/** Merge the two ordered partitions, keeping only cuts not shared by both. */
-export function changedBoundaries(
-  { phases: before }: Plan["schedule"],
-  { phases: after }: Plan["schedule"],
-): readonly number[] {
-  if (before === after) return [];
-  const cuts: number[] = [];
-  const begin = before[0]?.interval.start;
-  const next = after[0]?.interval.start;
-  if (!Object.is(begin, next)) {
-    if (begin !== undefined) cuts.push(begin);
-    if (next !== undefined) cuts.push(next);
-  }
-  let i: number = 0;
-  let j: number = 0;
-  while (i < before.length && j < after.length) {
-    const a: number = before[i]!.interval.end;
-    const b: number = after[j]!.interval.end;
-    if (!Object.is(a, b)) cuts.push(Math.min(a, b));
-    if (a <= b) ++i;
-    if (b <= a) ++j;
-  }
-  for (; i < before.length; ++i) cuts.push(before[i]!.interval.end);
-  for (; j < after.length; ++j) cuts.push(after[j]!.interval.end);
-  return Object.is(begin, next) ? cuts : cuts.sort((a, b) => a - b);
-}
-
 function readStatements({ staging, reads }: Plan): IStated[] {
   return staging.statements.map((one, number) => {
     const { changes, unknowns, loose, masses, carried } = reads.statements[number]!;
@@ -321,16 +286,6 @@ function readStatements({ staging, reads }: Plan): IStated[] {
   });
 }
 
-/** Ids of the bodies that move. One that is fixed moves where a statement states, moves or pushes it. */
-export function movingOf({ staging, reads }: Pick<Plan, "staging" | "reads">): readonly string[] {
-  const stated: ReadonlySet<number> = new Set(
-    reads.statements.flatMap(({ changes }) => Array.from(changes)),
-  );
-  return staging.bodies.flatMap(
-    ({ id, fixed }, body) => (fixed && !stated.has(body) ? [] : [id]),
-  );
-}
-
 /** What holds for the whole staging. */
 function rulesOf({ staging: { staging } }: Plan): unknown {
   const { tolerance, gravity, clearance } = staging;
@@ -347,9 +302,10 @@ function isSameBody(
     one.staging.bodies[first]!,
     other.staging.bodies[last]!,
   ];
-  const { rig, from, to, pickup, ...rest } = a!;
-  const { rig: rigNow, from: begins, to: ends, pickup: picked, ...now } = b!;
+  const { rig, from, to, pickup, fittings, ...rest } = a!;
+  const { rig: rigNow, from: begins, to: ends, pickup: picked, fittings: fitted, ...now } = b!;
   // The same numeric slot can name a different carrier after a reorder.
+  if (!sameFittings(one, fittings, other, fitted)) return false;
   const frame = rest.start?.in;
   if (frame && frame.type !== "derived" && frame.body !== -1 &&
       one.staging.bodies[frame.body]?.id !== other.staging.bodies[frame.body]?.id)
@@ -377,7 +333,7 @@ function isSameStatement(
     (isDefaultOrdinalRank(a!) &&
       isDefaultOrdinalRank(b!) &&
       Object.is(a!.materialFriction, b!.materialFriction) &&
-      sameInput(a!.statement, b!.statement));
+      sameInput(a!.statement, b!.statement, "declaration"));
   return sameDecl &&
     sameBindings(one, a!, other, b!) &&
     a!.moments.length === b!.moments.length && a!.cuts.length === b!.cuts.length &&

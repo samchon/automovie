@@ -1,6 +1,6 @@
-import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
+import type { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeTrousers } from "../../models/garment/AutoMovieArchetypeTrousers";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
-import type { IGarmentPocket } from "../garment-pattern/IGarmentPocket";
 import { pocketMouths } from "../garment-pattern/pocketMouths";
 
 /**
@@ -11,10 +11,10 @@ import { pocketMouths } from "../garment-pattern/pocketMouths";
  * middle of its mouth, and a back bag is as long as the seat is below the waistband.
  */
 export function trouserPocket(
-  { allowance, pockets, mouths }: Trousers.IParams,
+  { allowance, pockets, mouths }: AutoMovieArchetypeTrousers.IParams,
   side: "left" | "right",
   face: "front" | "back",
-): IGarmentPocket | null {
+): AutoMovieArchetypeGarment.IPocket | null {
   const own: boolean | number = pockets[face];
   if (own === false) return null;
   const name: string = side === "left" ? "Left" : "Right";

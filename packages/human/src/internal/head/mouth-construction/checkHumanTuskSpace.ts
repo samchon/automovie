@@ -42,7 +42,13 @@ export function checkHumanTuskSpace(
       )
     : [];
   const opened = surface?.mouth && nearby && requests.length
-    ? prepareHumanTuskOpening(surface.mouth, surface, nearby, requests)
+    ? prepareHumanTuskOpening(surface.mouth, surface, nearby, requests, (tusk, reason) => {
+        notes.push({
+          node: "mouth.teeth." + tusk.root,
+          contract: "directed lip margins for a crown opening",
+          detail: `${reason} Kept the original walls and checked the crown against them.`,
+        });
+      })
     : undefined;
   // Re-read the changed geometry only. If no wall could move, the first
   // witnesses remain valid and each selected crown is queried just once.

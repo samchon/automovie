@@ -6,12 +6,12 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeCueTable as CueTable } from "./AutoMovieArchetypeCueTable";
+import { AutoMovieArchetypeCueTable } from "./AutoMovieArchetypeCueTable";
 
 test("The rail noses, cloth and pocket bags follow the stated bed", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = CueTable.part({
+    const part = AutoMovieArchetypeCueTable.part({
       width: 1.3, length: 2.6, height: 0.8, nose: 0.6, ballDiameter: 0.06,
       rail: 0.12, mouth: 0.14 * Math.SQRT2, sideMouth: 0.16, bedDepth: 0.1,
       pocket: 0.08, bagWall: 0.005, bagDepth: 0.17,

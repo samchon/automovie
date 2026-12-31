@@ -12,6 +12,7 @@ import type {
   IAutoMovieTolerance,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type { AutoMoviePhysicsCordMechanics } from "@automovie/physics";
 
 import { admitLinkWindow } from "../internal/path-laying/admitLinkWindow";
 import { layWay } from "../internal/path-laying/layWay";
@@ -104,11 +105,12 @@ export namespace AutoMovieKinematicsPathLaying {
   export interface IHeights {
     /**
      * The grounds, such as a road beside a field. Where two of them lie over each other,
-     * the earlier one is met.
-     *
-     * @minItems 1
+     * the earlier one is met. The list can be empty beside `decks`.
      */
     readonly grounds: readonly IAutoMovieEnvironmentGroundGeometry[];
+
+    /** Hanging decks, which are met after the grounds. Absent, none. */
+    readonly decks?: readonly IDeck[];
 
     /**
      * Metres along the way on which the body stands, between its outermost contacts. It
@@ -117,6 +119,28 @@ export namespace AutoMovieKinematicsPathLaying {
      * @exclusiveMinimum 0
      */
     readonly span: number;
+  }
+
+  /**
+   * A cord between two still holds that the body on the way loads alone, such as a rope bridge. The way
+   * meets it as it hangs at rest while the whole body stands on one point there.
+   */
+  export interface IDeck {
+    /** Id of the body, for the findings. */
+    readonly id: string;
+
+    /** The cord in the world with what lies on it, as Physics asks for it. */
+    readonly cord: AutoMoviePhysicsCordMechanics.ISpanProps;
+
+    /**
+     * Metres across it on which something can stand.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly width: number;
+
+    /** Kilograms of the body on the way, or `null` where they are not known. */
+    readonly mass: number | null;
   }
 
   /** The way of a free end from one place to another. */

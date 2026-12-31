@@ -1,4 +1,4 @@
-import type { AutoMovieGeometrySparseQuadratic as Quadratic } from "@automovie/geometry";
+import type { AutoMovieGeometrySparseQuadratic } from "@automovie/geometry";
 
 import type { projectContactBlocks } from "./projectContactBlocks";
 
@@ -24,7 +24,7 @@ export interface IActiveProjectionState {
 
   /** Last certified face, with the exact scaled coefficients that produced it. */
   readonly face?: {
-    readonly matrix: Quadratic.IMatrix;
+    readonly matrix: AutoMovieGeometrySparseQuadratic.IMatrix;
     readonly sizes: { readonly most: Float64Array; readonly length: Float64Array };
     readonly basis: ReturnType<typeof projectContactBlocks>["basis"];
   };

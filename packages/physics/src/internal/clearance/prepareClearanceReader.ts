@@ -113,9 +113,14 @@ export function prepareClearanceReader(
     // A cutoff reads all three vectors. An unrestricted query may still
     // need the default witness when no distance can be represented.
     if (near === undefined) {
-      ball.pointA.x = ball.pointA.y = ball.pointA.z = 0;
-      ball.pointB.x = ball.pointB.y = ball.pointB.z = 0;
-      ball.normal.x = ball.normal.z = 0;
+      ball.pointA.x = 0;
+      ball.pointA.y = 0;
+      ball.pointA.z = 0;
+      ball.pointB.x = 0;
+      ball.pointB.y = 0;
+      ball.pointB.z = 0;
+      ball.normal.x = 0;
+      ball.normal.z = 0;
       ball.normal.y = 1;
     }
     const far: boolean =
@@ -140,11 +145,12 @@ export function prepareClearanceReader(
         within,
         work,
         skipBall,
+        "distance",
       );
     }
     if (!hit) {
       const bounds = far ? undefined : work.best;
-      const lower = far ? ball.near : type === "apart" && bounds && bounds.far !== Infinity
+      const lower = far ? ball.near : type === "apart" && bounds && bounds.near !== Infinity
         ? bounds.near : within;
       return {
         distance: lower,
@@ -188,7 +194,10 @@ export function prepareClearanceReader(
       projection: { value: projection },
       residual: {
         enumerable: true,
-        get: () => residual ??= readGapResidual(projection, distance),
+        get: () => {
+          residual ??= readGapResidual(projection, distance);
+          return residual;
+        },
       },
     });
   }

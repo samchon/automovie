@@ -25,9 +25,11 @@ export function evaluateProceduralPattern(
 ): number {
   // Nodes can have several parents. Only evaluate branches actually reached.
   // Serialization can separate identical nodes. Numeric keys denote sine
-  // arguments and string keys denote lattice reads at this fixed seed.
-  let values: Map<IAutoMovieProceduralPattern | number | string, number> | undefined;
-  let sites: Map<string, [number, number]> | undefined;
+  // arguments, and the two lists hold lattice reads at this fixed seed. A
+  // pattern has few lattice nodes, so comparing them costs less than keying.
+  let values: Map<IAutoMovieProceduralPattern | number, number> | undefined;
+  let fractals: IFractalSite[] | undefined;
+  let cells: ICellSite[] | undefined;
   let metres: readonly [number, number, number] | undefined;
   let position: readonly [number, number, number] | ProceduralProjection | undefined;
   let exact: ProceduralProjection | undefined;
@@ -85,12 +87,23 @@ export function evaluateProceduralPattern(
         const y: number = read(pattern.at.y);
         const z: number = read(pattern.at.z);
         if (pattern === root) return proceduralFractal(seed, pattern, x, y, z);
-        const site: string = `noise:${pattern.layer}:${pattern.octaves}:${pattern.gain}:${pattern.lacunarity}:${x}:${y}:${z}`;
-        const held: number | undefined = values!.get(site);
-        if (held !== undefined) return held;
-        const noise: number = proceduralFractal(seed, pattern, x, y, z);
-        values!.set(site, noise);
-        return noise;
+        if (fractals === undefined) fractals = [];
+        else
+          for (const site of fractals)
+            // Both signs of zero lie on the same lattice vertex.
+            if (
+              site.x === x &&
+              site.y === y &&
+              site.z === z &&
+              site.fractal.layer === pattern.layer &&
+              site.fractal.octaves === pattern.octaves &&
+              site.fractal.gain === pattern.gain &&
+              site.fractal.lacunarity === pattern.lacunarity
+            )
+              return site.value;
+        const value: number = proceduralFractal(seed, pattern, x, y, z);
+        fractals.push({ fractal: pattern, x, y, z, value });
+        return value;
       }
       case "cells": {
         const x: number = read(pattern.at.x);
@@ -100,33 +113,36 @@ export function evaluateProceduralPattern(
           return readProceduralCellRank(seed, pattern.layer, x, y, z, pattern.nearest);
         // Distinct nodes can ask for opposite ranks at the same site.
         // Both signs of zero have the same lattice word and unsigned distance.
-        const site: string = `${pattern.layer}:${x}:${y}:${z}`;
-        sites ??= new Map();
-        let cells: [number, number] | undefined = sites.get(site);
-        if (cells === undefined) {
-          cells = proceduralCells(seed, pattern.layer, x, y, z);
-          sites.set(site, cells);
-        }
-        return cells[pattern.nearest - 1]!;
+        const { layer, nearest }: IAutoMovieProceduralPattern.ICells = pattern;
+        const held: ICellSite | undefined = cells?.find(
+          (site: ICellSite): boolean =>
+            site.x === x &&
+            site.y === y &&
+            site.z === z &&
+            site.layer === layer &&
+            nearest <= site.ranks.length,
+        );
+        if (held !== undefined) return held.ranks[nearest - 1]!;
+        // The second rank finds the first on its way. The first alone prunes
+        // more cells, so it does not ask for the second.
+        const ranks: readonly number[] =
+          nearest === 1
+            ? [readProceduralCellRank(seed, layer, x, y, z, 1)]
+            : proceduralCells(seed, layer, x, y, z);
+        cells ??= [];
+        cells.push({ layer, x, y, z, ranks });
+        return ranks[nearest - 1]!;
       }
       case "random": {
         const i: number = Math.floor(read(pattern.at.x)) >>> 0;
         const j: number = Math.floor(read(pattern.at.y)) >>> 0;
         const k: number = Math.floor(read(pattern.at.z)) >>> 0;
-        const site: string | undefined =
-          pattern === root ? undefined : `random:${pattern.layer}:${i}:${j}:${k}`;
-        if (site !== undefined) {
-          const held: number | undefined = values!.get(site);
-          if (held !== undefined) return held;
-        }
         const key: readonly [number, number, number] =
           typeof seed === "number"
             ? proceduralKey(seed, pattern.layer)
             : seed(pattern.layer);
-        const value: number =
-          permutePcg3d(i ^ key[0], j ^ key[1], k ^ key[2]) / 4294967296;
-        if (site !== undefined) values!.set(site, value);
-        return value;
+        // One draw costs no more than finding an equal one.
+        return permutePcg3d(i ^ key[0], j ^ key[1], k ^ key[2]) / 4294967296;
       }
       case "sum": {
         let total: number = 0;
@@ -178,4 +194,22 @@ export function evaluateProceduralPattern(
           : proceduralRamp(pattern.keys, read(pattern.of));
     }
   }
+}
+
+/** One noise value already read at this point. */
+interface IFractalSite {
+  readonly fractal: IAutoMovieProceduralPattern.IFractal;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly value: number;
+}
+
+/** The cell distances already read at one place, nearest first. */
+interface ICellSite {
+  readonly layer: number;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly ranks: readonly number[];
 }

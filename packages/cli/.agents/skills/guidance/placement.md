@@ -1,7 +1,5 @@
 # Place a rule
 
-Write for readers with only the scaffold and installed packages.
-
 | Task | Where to document it |
 | --- | --- |
 | Direct a production or use the SDK in scenes, films and assets | `scaffold/instructions/` |
@@ -10,4 +8,4 @@ Write for readers with only the scaffold and installed packages.
 | Build or install the scaffold from this repository | The CLI's unpublished skills |
 | Record decisions for one production | Its `PROJECT.md` and production-owned skills |
 
-Keep examples of composing a scene in the scaffold. Route declaration design and verification to the package even when the production owns the custom declaration.
+Keep scene composition examples in the scaffold. Route declaration design and verification to the package even when the production owns the custom declaration.

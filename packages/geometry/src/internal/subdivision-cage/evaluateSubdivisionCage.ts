@@ -3,10 +3,15 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { maximumNormalAngle } from "../mesh-topology/maximumNormalAngle";
 import { createMeshEdgeKey } from "../mesh-topology/physicalMeshPartition/createMeshEdgeKey";
+import { separationScale } from "../shape-separation/separationScale";
+import type { ICageLimitFit } from "./ICageLimitFit";
+import type { ICageLinks } from "./ICageLinks";
 import type { ISubdivisionCageInput } from "./ISubdivisionCageInput";
 import type { ISubdivisionCageMesh } from "./ISubdivisionCageMesh";
+import { fitCageLimits } from "./fitCageLimits";
+import { linkCageVertices } from "./linkCageVertices";
+import { writeCageLimits } from "./writeCageLimits";
 
-const DAMPING: number = 0.85;
 const DEGENERATE_SIN_TOL: number = 1e-12;
 
 interface ICageEdge {
@@ -52,7 +57,7 @@ function canonicalQuadOwner(
 /**
  * Fit a general quad control cage to target coordinates on its exact Catmull-Clark
  * limit surface, then subdivide `levels` times while preserving sharp creases,
- * pinned opening rims, extraordinary-vertex accounting and per-vertex charts.
+ * pinned vertices, extraordinary-vertex accounting and per-vertex charts.
  */
 export function evaluateSubdivisionCage(
   input: ISubdivisionCageInput,
@@ -68,6 +73,12 @@ export function evaluateSubdivisionCage(
   if (!Number.isInteger(levels) || levels < 0) {
     throw new RangeError(`Subdivision levels must be a non-negative integer; received ${levels}.`);
   }
+  if (input.owners.length !== baseCount || input.charts.length !== baseCount) {
+    throw new RangeError("Subdivision cage requires one owner and one chart per vertex.");
+  }
+  if (input.targets !== undefined && input.targets.length !== baseCount) {
+    throw new RangeError("Subdivision cage requires one target per vertex.");
+  }
 
   let pos: Float64Array = new Float64Array(3 * baseCount);
   let minX: number = Infinity;
@@ -82,9 +93,6 @@ export function evaluateSubdivisionCage(
     const x: number = pt[0];
     const y: number = pt[1];
     const z: number = pt[2];
-    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
-      throw new RangeError(`Subdivision cage vertex ${v} contains non-finite coordinates.`);
-    }
     pos[3 * v] = x;
     pos[3 * v + 1] = y;
     pos[3 * v + 2] = z;
@@ -98,7 +106,9 @@ export function evaluateSubdivisionCage(
     if (m > maxAbsCoord) maxAbsCoord = m;
   }
   const diagScale: number = hypotBinary64(maxX - minX, maxY - minY, maxZ - minZ);
-  const cageScale: number = diagScale > 0 ? diagScale : maxAbsCoord > 0 ? maxAbsCoord : 1;
+  // Coordinates and their differences must not overflow.
+  if (maxAbsCoord === Infinity || diagScale === Infinity)
+    throw new RangeError("Subdivision cage exceeds the representable range.");
 
   let own: Int32Array = Int32Array.from(input.owners);
   let ch: Float64Array = new Float64Array(2 * baseCount);
@@ -111,6 +121,9 @@ export function evaluateSubdivisionCage(
   let quadOwners: Int32Array = new Int32Array(baseFaceCount);
   for (let f: number = 0; f < baseFaceCount; ++f) {
     const face = input.faces[f]!;
+    for (const corner of face)
+      if (!Number.isInteger(corner) || corner < 0 || corner >= baseCount)
+        throw new RangeError(`Subdivision cage face ${f} names unknown vertex ${corner}.`);
     const a: number = face[0];
     const b: number = face[1];
     const c: number = face[2];
@@ -134,321 +147,39 @@ export function evaluateSubdivisionCage(
   for (const [a, b] of input.creases ?? []) {
     sharpSet.add(packEdge(a, b));
   }
-  const pinnedSet: Set<number> = new Set(input.pinned ?? []);
+  // Subdivision keeps the numbers of old vertices, so pins hold at every level.
+  const pinnedSet: ReadonlySet<number> = new Set(input.pinned ?? []);
 
-  // Build base-cage incidence for limit-surface stencils and extraordinary-vertex classification.
-  const baseIncidentFaces: number[][] = Array.from({ length: baseCount }, () => []);
-  const baseNeighbors: number[][] = Array.from({ length: baseCount }, () => []);
-  const baseEdges: Map<number | string, { readonly a: number; readonly b: number; count: number; sharp: boolean }> =
-    new Map();
-
-  for (let f: number = 0; f < baseFaceCount; ++f) {
-    const fOff: number = 4 * f;
-    for (let k: number = 0; k < 4; ++k) {
-      const a: number = quads[fOff + k]!;
-      const b: number = quads[fOff + ((k + 1) & 3)]!;
-      baseIncidentFaces[a]!.push(f);
-      const key: number | string = packEdge(a, b);
-      let slot = baseEdges.get(key);
-      if (slot === undefined) {
-        const lo: number = a < b ? a : b;
-        const hi: number = a < b ? b : a;
-        slot = { a: lo, b: hi, count: 0, sharp: sharpSet.has(key) };
-        baseEdges.set(key, slot);
-        baseNeighbors[lo]!.push(hi);
-        baseNeighbors[hi]!.push(lo);
-      }
-      ++slot.count;
-    }
-  }
-  const baseSharpNeighbors: number[][] = Array.from({ length: baseCount }, () => []);
-  const isBoundaryVertex: Uint8Array = new Uint8Array(baseCount);
-  for (const edge of baseEdges.values()) {
-    if (edge.count === 1) {
-      edge.sharp = true;
-      sharpSet.add(packEdge(edge.a, edge.b));
-      isBoundaryVertex[edge.a] = 1;
-      isBoundaryVertex[edge.b] = 1;
-    }
-    if (edge.sharp) {
-      baseSharpNeighbors[edge.a]!.push(edge.b);
-      baseSharpNeighbors[edge.b]!.push(edge.a);
-    }
-  }
-
+  const base: ICageLinks = linkCageVertices(quads, baseCount, packEdge, sharpSet);
   const extraordinaryIndices: number[] = [];
   let maxValence: number = 0;
   for (let v: number = 0; v < baseCount; ++v) {
-    const valence: number = baseNeighbors[v]!.length;
+    const valence: number = base.neighbors[v]!.length;
     if (valence > maxValence) maxValence = valence;
-    const expected: number = isBoundaryVertex[v] === 1 ? 3 : 4;
+    const expected: number = base.border[v] === 1 ? 3 : 4;
     if (valence !== expected) extraordinaryIndices.push(v);
   }
   const extraordinarySet: Set<number> = new Set(extraordinaryIndices);
 
   let evaluations: number = 0;
-  const baseFaceCenters: Float64Array = new Float64Array(3 * baseFaceCount);
-  const computeLimitPositionsInto = (pts: Float64Array, out: Float64Array): void => {
-    for (let f: number = 0; f < baseFaceCount; ++f) {
-      const fOff: number = 4 * f;
-      const ia: number = 3 * quads[fOff]!;
-      const ib: number = 3 * quads[fOff + 1]!;
-      const ic: number = 3 * quads[fOff + 2]!;
-      const id: number = 3 * quads[fOff + 3]!;
-      baseFaceCenters[3 * f] = 0.25 * (pts[ia]! + pts[ib]! + pts[ic]! + pts[id]!);
-      baseFaceCenters[3 * f + 1] = 0.25 * (pts[ia + 1]! + pts[ib + 1]! + pts[ic + 1]! + pts[id + 1]!);
-      baseFaceCenters[3 * f + 2] = 0.25 * (pts[ia + 2]! + pts[ib + 2]! + pts[ic + 2]! + pts[id + 2]!);
-    }
-    for (let v: number = 0; v < baseCount; ++v) {
-      ++evaluations;
-      const v3: number = 3 * v;
-      const px: number = pts[v3]!;
-      const py: number = pts[v3 + 1]!;
-      const pz: number = pts[v3 + 2]!;
-      const sharpNb: readonly number[] = baseSharpNeighbors[v]!;
-      const incFaces: readonly number[] = baseIncidentFaces[v]!;
-      if (pinnedSet.has(v) || sharpNb.length >= 3 || incFaces.length === 0) {
-        out[v3] = px;
-        out[v3 + 1] = py;
-        out[v3 + 2] = pz;
-        continue;
-      }
-      if (sharpNb.length === 2) {
-        const e0: number = 3 * sharpNb[0]!;
-        const e1: number = 3 * sharpNb[1]!;
-        out[v3] = (pts[e0]! + 4 * px + pts[e1]!) / 6;
-        out[v3 + 1] = (pts[e0 + 1]! + 4 * py + pts[e1 + 1]!) / 6;
-        out[v3 + 2] = (pts[e0 + 2]! + 4 * pz + pts[e1 + 2]!) / 6;
-        continue;
-      }
-      // Exact Halstead-Kass-DeRose Catmull-Clark limit stencil for valence n:
-      // L(v) = ((n^2 - n) v + 2 sum(e_i) + 4 sum(f_i)) / (n (n + 5)).
-      const n: number = incFaces.length;
-      const nbs: readonly number[] = baseNeighbors[v]!;
-      let sx: number = 0;
-      let sy: number = 0;
-      let sz: number = 0;
-      for (let k: number = 0; k < nbs.length; ++k) {
-        const nb3: number = 3 * nbs[k]!;
-        sx += pts[nb3]!;
-        sy += pts[nb3 + 1]!;
-        sz += pts[nb3 + 2]!;
-      }
-      let fx: number = 0;
-      let fy: number = 0;
-      let fz: number = 0;
-      for (let k: number = 0; k < n; ++k) {
-        const f3: number = 3 * incFaces[k]!;
-        fx += baseFaceCenters[f3]!;
-        fy += baseFaceCenters[f3 + 1]!;
-        fz += baseFaceCenters[f3 + 2]!;
-      }
-      const invDenom: number = 1 / (n * (n + 5));
-      const wv: number = n * (n - 1);
-      out[v3] = (wv * px + 2 * sx + 4 * fx) * invDenom;
-      out[v3 + 1] = (wv * py + 2 * sy + 4 * fy) * invDenom;
-      out[v3 + 2] = (wv * pz + 2 * sz + 4 * fz) * invDenom;
-    }
-  };
-
-  let initialShrinkage: number = 0;
-  let finalLimitError: number = 0;
-  let iterations: number = 0;
-  let converged: boolean = true;
-  let failedReason: string | null = null;
-
-  if (input.targets !== undefined && input.targets.length === baseCount) {
-    const targets: readonly AutoMovieVector3Tuple[] = input.targets;
-    const nCoords: number = 3 * baseCount;
-    const targetFlat: Float64Array = new Float64Array(nCoords);
-    for (let v: number = 0; v < baseCount; ++v) {
-      const t: AutoMovieVector3Tuple = targets[v]!;
-      targetFlat[3 * v] = t[0];
-      targetFlat[3 * v + 1] = t[1];
-      targetFlat[3 * v + 2] = t[2];
-    }
-    const isPinnedArr: Uint8Array = new Uint8Array(baseCount);
-    for (const v of pinnedSet) {
-      if (v >= 0 && v < baseCount) isPinnedArr[v] = 1;
-    }
-    const limitPts: Float64Array = new Float64Array(nCoords);
-    const maxResidual = (): number => {
-      let worst: number = 0;
-      for (let v: number = 0; v < baseCount; ++v) {
-        const v3: number = 3 * v;
-        const d: number = hypotBinary64(
-          limitPts[v3]! - targetFlat[v3]!,
-          limitPts[v3 + 1]! - targetFlat[v3 + 1]!,
-          limitPts[v3 + 2]! - targetFlat[v3 + 2]!,
-        );
-        if (d > worst) worst = d;
-      }
-      return worst;
-    };
-    const zeroPinned = (vec: Float64Array): void => {
-      if (pinnedSet.size === 0) return;
-      for (let v: number = 0; v < baseCount; ++v) {
-        if (isPinnedArr[v] === 1) {
-          const v3: number = 3 * v;
-          vec[v3] = 0;
-          vec[v3 + 1] = 0;
-          vec[v3 + 2] = 0;
-        }
-      }
-    };
-    const dotFlat = (a: Float64Array, b: Float64Array): number => {
-      let sum: number = 0;
-      for (let k: number = 0; k < nCoords; ++k) sum += a[k]! * b[k]!;
-      return sum;
-    };
-    const maxFreeNorm = (vec: Float64Array): number => {
-      let worst: number = 0;
-      for (let v: number = 0; v < baseCount; ++v) {
-        const v3: number = 3 * v;
-        const d: number = hypotBinary64(vec[v3]!, vec[v3 + 1]!, vec[v3 + 2]!);
-        if (d > worst) worst = d;
-      }
-      return worst;
-    };
-
-    computeLimitPositionsInto(pos, limitPts);
-    initialShrinkage = maxResidual();
-    finalLimitError = initialShrinkage;
-    let bestError: number = initialShrinkage;
-    const bestControl: Float64Array = pos.slice();
-    const divergeLimit: number = 4 * initialShrinkage + 10 * tolerance + cageScale * 1e-9;
-
-    // Iteration 1: damped Richardson step (preserves single-iteration cap diagnostics on symmetric cages).
-    if (finalLimitError > tolerance && iterations < maxIterations) {
-      ++iterations;
-      for (let v: number = 0; v < baseCount; ++v) {
-        if (isPinnedArr[v] === 1) continue;
-        const v3: number = 3 * v;
-        pos[v3]! += DAMPING * (targetFlat[v3]! - limitPts[v3]!);
-        pos[v3 + 1]! += DAMPING * (targetFlat[v3 + 1]! - limitPts[v3 + 1]!);
-        pos[v3 + 2]! += DAMPING * (targetFlat[v3 + 2]! - limitPts[v3 + 2]!);
-      }
-      computeLimitPositionsInto(pos, limitPts);
-      finalLimitError = maxResidual();
-      if (finalLimitError < bestError) {
-        bestError = finalLimitError;
-        bestControl.set(pos);
-      }
-      if (finalLimitError > divergeLimit) {
-        converged = false;
-        failedReason = "diverged";
-        pos.set(bestControl);
-        finalLimitError = bestError;
-      }
-    }
-
-    // Iterations 2..maxIterations: van der Vorst (1992) BiCGSTAB on the exact Halstead-Kass-DeRose
-    // limit stencil operator M * P = T over free control vertices, converging rapidly on mixed valences.
-    if (failedReason === null && finalLimitError > tolerance && iterations < maxIterations) {
-      const r: Float64Array = new Float64Array(nCoords);
-      for (let k: number = 0; k < nCoords; ++k) r[k] = targetFlat[k]! - limitPts[k]!;
-      zeroPinned(r);
-      const rHat: Float64Array = r.slice();
-      const pVec: Float64Array = new Float64Array(nCoords);
-      const vVec: Float64Array = new Float64Array(nCoords);
-      const sVec: Float64Array = new Float64Array(nCoords);
-      const tVec: Float64Array = new Float64Array(nCoords);
-      let rhoPrev: number = 1;
-      let alpha: number = 1;
-      let omega: number = 1;
-      let restarted: boolean = false;
-
-      while (finalLimitError > tolerance && iterations < maxIterations) {
-        const rho: number = dotFlat(rHat, r);
-        const rNormSq: number = dotFlat(r, r);
-        if (!(Math.abs(rho) > 1e-300 * Math.max(1, rNormSq))) {
-          if (restarted || rNormSq === 0) break;
-          rHat.set(r);
-          pVec.fill(0);
-          vVec.fill(0);
-          rhoPrev = 1;
-          alpha = 1;
-          omega = 1;
-          restarted = true;
-          continue;
-        }
-        restarted = false;
-        ++iterations;
-        const beta: number = iterations === 2 ? 0 : (rho / rhoPrev) * (alpha / omega);
-        for (let k: number = 0; k < nCoords; ++k) {
-          pVec[k] = r[k]! + beta * (pVec[k]! - omega * vVec[k]!);
-        }
-        zeroPinned(pVec);
-        computeLimitPositionsInto(pVec, vVec);
-        zeroPinned(vVec);
-        const rHatDotV: number = dotFlat(rHat, vVec);
-        if (rHatDotV === 0 || !Number.isFinite(rHatDotV)) break;
-        alpha = rho / rHatDotV;
-        for (let k: number = 0; k < nCoords; ++k) {
-          sVec[k] = r[k]! - alpha * vVec[k]!;
-        }
-        if (maxFreeNorm(sVec) <= tolerance) {
-          for (let k: number = 0; k < nCoords; ++k) pos[k]! += alpha * pVec[k]!;
-          computeLimitPositionsInto(pos, limitPts);
-          finalLimitError = maxResidual();
-          if (finalLimitError < bestError) {
-            bestError = finalLimitError;
-            bestControl.set(pos);
-          }
-          break;
-        }
-        computeLimitPositionsInto(sVec, tVec);
-        zeroPinned(tVec);
-        const tDotT: number = dotFlat(tVec, tVec);
-        if (tDotT === 0 || !Number.isFinite(tDotT)) break;
-        omega = dotFlat(tVec, sVec) / tDotT;
-        if (!Number.isFinite(omega) || omega === 0) break;
-        for (let k: number = 0; k < nCoords; ++k) {
-          pos[k]! += alpha * pVec[k]! + omega * sVec[k]!;
-          r[k] = sVec[k]! - omega * tVec[k]!;
-        }
-        rhoPrev = rho;
-        const estErr: number = maxFreeNorm(r);
-        if (estErr <= tolerance || iterations === maxIterations || estErr > divergeLimit) {
-          computeLimitPositionsInto(pos, limitPts);
-          finalLimitError = maxResidual();
-        } else {
-          finalLimitError = estErr;
-        }
-        if (finalLimitError < bestError) {
-          bestError = finalLimitError;
-          bestControl.set(pos);
-        }
-        if (finalLimitError > divergeLimit) {
-          converged = false;
-          failedReason = "diverged";
-          pos.set(bestControl);
-          finalLimitError = bestError;
-          break;
-        }
-      }
-      // Ensure true final residual is certified if we exited early.
-      if (failedReason === null && finalLimitError > tolerance) {
-        computeLimitPositionsInto(pos, limitPts);
-        finalLimitError = maxResidual();
-        if (finalLimitError < bestError) {
-          bestError = finalLimitError;
-          bestControl.set(pos);
-        } else if (bestError < finalLimitError) {
-          pos.set(bestControl);
-          finalLimitError = bestError;
-        }
-      }
-    }
-
-    if (failedReason === null && finalLimitError > tolerance) {
-      converged = false;
-      failedReason = "max-iterations-exceeded";
-    }
+  let fit: ICageLimitFit | null = null;
+  if (input.targets !== undefined) {
+    const targets: Float64Array = new Float64Array(3 * baseCount);
+    for (let v: number = 0; v < baseCount; ++v) targets.set(input.targets[v]!, 3 * v);
+    fit = fitCageLimits(
+      base,
+      pinnedSet,
+      pos,
+      targets,
+      diagScale,
+      tolerance,
+      maxIterations,
+    );
+    pos = fit.control;
+    evaluations += fit.evaluations;
   }
 
   // Run `levels` exact Catmull-Clark subdivision steps using flat typed buffers & numeric keys.
-  const activePinned: Set<number> = new Set(pinnedSet);
   for (let level: number = 0; level < levels; ++level) {
     const oldCount: number = pos.length / 3;
     const faceCount: number = quads.length / 4;
@@ -521,7 +252,7 @@ export function evaluateSubdivisionCage(
     const nextSharp: Set<number | string> = new Set();
     let midCursor: number = oldCount + faceCount;
     for (const edge of edgeMap.values()) {
-      const isSharp: boolean = edge.sharp || edge.faceCount < 2;
+      const isSharp: boolean = edge.sharp || edge.faceCount !== 2;
       edge.sharp = isSharp;
       const mid: number = midCursor++;
       edge.midpoint = mid;
@@ -547,9 +278,6 @@ export function evaluateSubdivisionCage(
         nextSharp.add(nextEdge(edge.a, mid));
         nextSharp.add(nextEdge(edge.b, mid));
       }
-      if (activePinned.has(edge.a) && activePinned.has(edge.b)) {
-        activePinned.add(mid);
-      }
     }
 
     // 3. Updated old vertices at indices [0, oldCount) without allocating sharp-edge arrays.
@@ -572,7 +300,13 @@ export function evaluateSubdivisionCage(
         else if (sharpCount === 1) sharpNb1 = nb;
         ++sharpCount;
       }
-      if (activePinned.has(v) || sharpCount >= 3 || incF.length === 0) {
+      // Sheets that meet only at one edge end leave no surface to follow.
+      if (
+        pinnedSet.has(v) ||
+        sharpCount >= 3 ||
+        incF.length === 0 ||
+        (sharpCount === 1 && incE.length !== incF.length)
+      ) {
         nextPos[v3] = px;
         nextPos[v3 + 1] = py;
         nextPos[v3 + 2] = pz;
@@ -668,87 +402,15 @@ export function evaluateSubdivisionCage(
   // Optionally evaluate exact Catmull-Clark limit positions at the final subdivided level.
   if (input.projectToLimit) {
     const finCount: number = pos.length / 3;
-    const finFaceCount: number = quads.length / 4;
-    const finFaces: number[][] = Array.from({ length: finCount }, () => []);
-    const finNeighbors: number[][] = Array.from({ length: finCount }, () => []);
-    const finSharpNb: number[][] = Array.from({ length: finCount }, () => []);
-    const finEdgeSeen: Set<number | string> = new Set();
-    const finCenters: Float64Array = new Float64Array(3 * finFaceCount);
-
-    for (let f: number = 0; f < finFaceCount; ++f) {
-      const fOff: number = 4 * f;
-      const a: number = quads[fOff]!;
-      const b: number = quads[fOff + 1]!;
-      const c: number = quads[fOff + 2]!;
-      const d: number = quads[fOff + 3]!;
-      finCenters[3 * f] = 0.25 * (pos[3 * a]! + pos[3 * b]! + pos[3 * c]! + pos[3 * d]!);
-      finCenters[3 * f + 1] = 0.25 * (pos[3 * a + 1]! + pos[3 * b + 1]! + pos[3 * c + 1]! + pos[3 * d + 1]!);
-      finCenters[3 * f + 2] = 0.25 * (pos[3 * a + 2]! + pos[3 * b + 2]! + pos[3 * c + 2]! + pos[3 * d + 2]!);
-      for (let k: number = 0; k < 4; ++k) {
-        const u: number = quads[fOff + k]!;
-        const w: number = quads[fOff + ((k + 1) & 3)]!;
-        finFaces[u]!.push(f);
-        const key: number | string = packEdge(u, w);
-        if (!finEdgeSeen.has(key)) {
-          finEdgeSeen.add(key);
-          finNeighbors[u]!.push(w);
-          finNeighbors[w]!.push(u);
-          if (sharpSet.has(key)) {
-            finSharpNb[u]!.push(w);
-            finSharpNb[w]!.push(u);
-          }
-        }
-      }
-    }
-    const projected: Float64Array = new Float64Array(3 * finCount);
-    for (let v: number = 0; v < finCount; ++v) {
-      ++evaluations;
-      const v3: number = 3 * v;
-      const px: number = pos[v3]!;
-      const py: number = pos[v3 + 1]!;
-      const pz: number = pos[v3 + 2]!;
-      const sharpNb: readonly number[] = finSharpNb[v]!;
-      const inc: readonly number[] = finFaces[v]!;
-      if (activePinned.has(v) || sharpNb.length >= 3 || inc.length === 0) {
-        projected[v3] = px;
-        projected[v3 + 1] = py;
-        projected[v3 + 2] = pz;
-        continue;
-      }
-      if (sharpNb.length === 2) {
-        const e0: number = 3 * sharpNb[0]!;
-        const e1: number = 3 * sharpNb[1]!;
-        projected[v3] = (pos[e0]! + 4 * px + pos[e1]!) / 6;
-        projected[v3 + 1] = (pos[e0 + 1]! + 4 * py + pos[e1 + 1]!) / 6;
-        projected[v3 + 2] = (pos[e0 + 2]! + 4 * pz + pos[e1 + 2]!) / 6;
-        continue;
-      }
-      const n: number = inc.length;
-      const nbs: readonly number[] = finNeighbors[v]!;
-      let sx: number = 0;
-      let sy: number = 0;
-      let sz: number = 0;
-      for (let k: number = 0; k < nbs.length; ++k) {
-        const nb3: number = 3 * nbs[k]!;
-        sx += pos[nb3]!;
-        sy += pos[nb3 + 1]!;
-        sz += pos[nb3 + 2]!;
-      }
-      let fx: number = 0;
-      let fy: number = 0;
-      let fz: number = 0;
-      for (let k: number = 0; k < n; ++k) {
-        const f3: number = 3 * inc[k]!;
-        fx += finCenters[f3]!;
-        fy += finCenters[f3 + 1]!;
-        fz += finCenters[f3 + 2]!;
-      }
-      const invDenom: number = 1 / (n * (n + 5));
-      const wv: number = n * (n - 1);
-      projected[v3] = (wv * px + 2 * sx + 4 * fx) * invDenom;
-      projected[v3 + 1] = (wv * py + 2 * sy + 4 * fy) * invDenom;
-      projected[v3 + 2] = (wv * pz + 2 * sz + 4 * fz) * invDenom;
-    }
+    const projected: Float64Array = new Float64Array(pos.length);
+    writeCageLimits(
+      levels === 0 ? base : linkCageVertices(quads, finCount, packEdge, sharpSet),
+      pinnedSet,
+      pos,
+      new Float64Array((3 * quads.length) / 4),
+      projected,
+    );
+    evaluations += finCount;
     pos = projected;
   }
 
@@ -779,6 +441,10 @@ export function evaluateSubdivisionCage(
     }
   };
 
+  // Cross products of edges must neither overflow nor vanish.
+  const unit: number = separationScale(
+    Math.max(diagScale, fit?.initialError ?? 0),
+  );
   for (let f: number = 0; f < finalFaceCount; ++f) {
     const fOff: number = 4 * f;
     const a: number = quads[fOff]!;
@@ -802,15 +468,15 @@ export function evaluateSubdivisionCage(
       const ax: number = pos[3 * ia]!;
       const ay: number = pos[3 * ia + 1]!;
       const az: number = pos[3 * ia + 2]!;
-      const e1x: number = pos[3 * ib]! - ax;
-      const e1y: number = pos[3 * ib + 1]! - ay;
-      const e1z: number = pos[3 * ib + 2]! - az;
-      const e2x: number = pos[3 * ic]! - ax;
-      const e2y: number = pos[3 * ic + 1]! - ay;
-      const e2z: number = pos[3 * ic + 2]! - az;
+      const e1x: number = (pos[3 * ib]! - ax) * unit;
+      const e1y: number = (pos[3 * ib + 1]! - ay) * unit;
+      const e1z: number = (pos[3 * ib + 2]! - az) * unit;
+      const e2x: number = (pos[3 * ic]! - ax) * unit;
+      const e2y: number = (pos[3 * ic + 1]! - ay) * unit;
+      const e2z: number = (pos[3 * ic + 2]! - az) * unit;
       const e1Len: number = hypotBinary64(e1x, e1y, e1z);
       const e2Len: number = hypotBinary64(e2x, e2y, e2z);
-      if (!(e1Len > 0 && e2Len > 0)) {
+      if (e1Len === 0 || e2Len === 0) {
         ++foldedFaces;
         continue;
       }
@@ -880,11 +546,11 @@ export function evaluateSubdivisionCage(
       maxValence,
       indices: extraordinaryIndices,
     },
-    initialShrinkage,
-    finalLimitError,
-    iterations,
-    converged,
-    failedReason,
+    initialShrinkage: fit?.initialError ?? 0,
+    finalLimitError: fit?.error ?? 0,
+    iterations: fit?.iterations ?? 0,
+    converged: fit === null || fit.failedReason === null,
+    failedReason: fit?.failedReason ?? null,
     maxExtraordinaryDihedralDeg,
     foldedFaces,
     evaluations,

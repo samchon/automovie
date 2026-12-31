@@ -8,7 +8,7 @@ import { assertStacks } from "../../../internal/test/equipment-parts/assertStack
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeCoin as Coin } from "./AutoMovieArchetypeCoin";
+import { AutoMovieArchetypeCoin } from "./AutoMovieArchetypeCoin";
 
 // Between two reeds the edge draws in by up to 1.5 hundredths of the radius.
 test.each([
@@ -16,14 +16,14 @@ test.each([
   ["oneEuro", 0.02325, 0.00233, 0.0075],
   ["twoEuro", 0.02575, 0.0022, 0.0085],
 ] as const)("lays the coin %s flat at its issued size and mass", (model, diameter, thickness, kg) =>
-  assertObjectPart(Coin.part({ model }), {
+  assertObjectPart(AutoMovieArchetypeCoin.part({ model }), {
     kg,
     size: [diameter, thickness, diameter],
     tolerance: 4e-4,
   }));
 
 test("sinks both faces of a coin under its rim", () =>
-  readObjects({ coin: Coin.part({ thickness: 0.002 }) }, ({ site }) => {
+  readObjects({ coin: AutoMovieArchetypeCoin.part({ thickness: 0.002 }) }, ({ site }) => {
     const [up, down] = [site("coin", "faceObverse"), site("coin", "faceReverse")];
     assertTriple(up.at, [0, 0.0018, 0], "obverse");
     assertTriple(up.out, [0, 1, 0], "obverse looks up");
@@ -32,10 +32,10 @@ test("sinks both faces of a coin under its rim", () =>
   }));
 
 test("stacks one coin on the rim of another", () =>
-  assertStacks(Coin.part({ model: "oneEuro" }), 0.00233, { site: "faceObverse", under: 0.000233 }));
+  assertStacks(AutoMovieArchetypeCoin.part({ model: "oneEuro" }), 0.00233, { site: "faceObverse", under: 0.000233 }));
 
 test("draws the sizes of a coin", () =>
-  assertDrawnSizes((drawn) => Coin.part(drawn), {
+  assertDrawnSizes((drawn) => AutoMovieArchetypeCoin.part(drawn), {
     diameter: { band: trialBand(0.016, 0.04), read: ({ extent }) => extent.max.x - extent.min.x },
     thickness: { band: trialBand(0.0015, 0.003), read: ({ site }) => site("faceObverse")[1] / 0.9 },
   }));
@@ -43,13 +43,13 @@ test("draws the sizes of a coin", () =>
 test("weighs coins of the issued sizes nearly as their issuers do", () =>
   readObjects(
     Object.fromEntries(
-      Object.entries(Coin.STANDARDS).map(([id, { diameter, thickness }]) => [
+      Object.entries(AutoMovieArchetypeCoin.STANDARDS).map(([id, { diameter, thickness }]) => [
         id,
-        Coin.part({ diameter, thickness }),
+        AutoMovieArchetypeCoin.part({ diameter, thickness }),
       ]),
     ),
     ({ weigh }) => {
-      for (const [id, { mass }] of Object.entries(Coin.STANDARDS)) {
+      for (const [id, { mass }] of Object.entries(AutoMovieArchetypeCoin.STANDARDS)) {
         const read: number = weigh(id).mass;
         assert.ok(Math.abs(read - mass) <= 0.07 * mass, `${id}: ${read} kg`);
       }
@@ -57,7 +57,7 @@ test("weighs coins of the issued sizes nearly as their issuers do", () =>
   ));
 
 test("strikes a smaller field and a deeper bevel at both edges", () => {
-  const coin = Coin.part({
+  const coin = AutoMovieArchetypeCoin.part({
     diameter: 0.03, thickness: 0.003,
     build: { face: 0.8, relief: 0.15, edge: { inset: 0.08, height: 0.2 } },
   });

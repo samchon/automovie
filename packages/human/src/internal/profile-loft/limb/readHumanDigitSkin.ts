@@ -22,6 +22,7 @@ import { readHumanDigitPoint } from "./readHumanDigitPoint";
  */
 export function readHumanDigitSkin(
   tube: IHumanLimbTube, nail: IHumanNail, [from, to]: readonly [number, number], step: number,
+  accuracyMm?: number,
 ): readHumanDigitSkin.IReader {
   const at: IHumanLimbTube["at"] = readHumanDigitPoint(tube, nail, layHumanDigitSkin(tube, nail));
   const supports: number[] = humanSectionPlaces(tube.reach, [
@@ -30,12 +31,12 @@ export function readHumanDigitSkin(
   ]);
   const band = tube.reach.band;
   const rows: AutoMovieVector3Tuple[][] = [];
-  const inside: boolean = band !== undefined && from < band.to && to > band.from;
+  const inside: boolean = band !== undefined && from < Math.max(band.from, band.to) && to > Math.min(band.from, band.to);
   const places: number[] = placeHumanSketches.across(
     { reach: tube.reach, at }, HUMAN_DIGIT_TURNS, step, [from, to], supports,
     inside ? (_, row) => rows.push(row) : undefined, true,
   );
-  if (inside) fitHumanBandSections(band, places, rows, (place, i) => at(place, HUMAN_DIGIT_TURNS[i]!));
+  if (inside) fitHumanBandSections(band, places, rows, (place, i) => at(place, HUMAN_DIGIT_TURNS[i]!), undefined, accuracyMm);
   return { places, at };
 }
 

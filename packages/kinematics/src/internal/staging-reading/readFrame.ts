@@ -1,6 +1,6 @@
 import {
-  type AutoMovieGeometryRigReadingOperations as Reading,
-  AutoMovieGeometryRigidTransform as Rigid,
+  type AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type { IAutoMovieFrameReference } from "@automovie/interface";
 
@@ -19,7 +19,7 @@ import { readShift } from "./readShift";
 export function readFrame(
   reading: IReading,
   entry: IReadingEntry,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   frame: IAutoMovieFrameReference,
 ): PlainFrame {
   if (frame.shared !== undefined) {
@@ -48,7 +48,7 @@ export function readFrame(
         return {
           type: "offset",
           from: plain.from,
-          by: Rigid.prepareCompose({ ...plain.by, position })(drawScatter(frame.scatter, entry.address)),
+          by: AutoMovieGeometryRigidTransform.prepareCompose({ ...plain.by, position })(drawScatter(frame.scatter, entry.address)),
         };
       }
       return shift === undefined

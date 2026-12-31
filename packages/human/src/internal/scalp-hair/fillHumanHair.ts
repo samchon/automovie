@@ -1,8 +1,8 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { HUMAN_HAIRLINE_SOFTNESS as EDGE } from "./HUMAN_HAIRLINE_SOFTNESS";
-import { HUMAN_HAIR_FULL_COVER as FULL } from "./HUMAN_HAIR_FULL_COVER";
+import { HUMAN_HAIRLINE_SOFTNESS } from "./HUMAN_HAIRLINE_SOFTNESS";
+import { HUMAN_HAIR_FULL_COVER } from "./HUMAN_HAIR_FULL_COVER";
 import type { IHumanHairChart } from "./IHumanHairChart";
 import type { IHumanHairRandom } from "./IHumanHairRandom";
 import type { IHumanHairRoots } from "./IHumanHairRoots";
@@ -90,13 +90,13 @@ export function fillHumanHair(
       roots.positions[3 * i + 2]!,
     );
     scalp[at] =
-      Math.max(scalp[at]!, U.smoothstepBetween(0, EDGE, roots.edges[i]!));
+      Math.max(scalp[at]!, AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, HUMAN_HAIRLINE_SOFTNESS, roots.edges[i]!));
   }
   const inside: Float32Array = blurHumanHairField(scalp, chart.width, 2);
   const wide: Float32Array = blurHumanHairField(cover, chart.width, 10);
   const demand: Float32Array = inside.map(
     (share: number, cell: number): number =>
-      Math.min(FULL, Math.max(1.6 * FULL * share, wide[cell]!)),
+      Math.min(HUMAN_HAIR_FULL_COVER, Math.max(1.6 * HUMAN_HAIR_FULL_COVER * share, wide[cell]!)),
   );
 
   const random: IHumanHairRandom = createHumanHairRandom(FILL);
@@ -114,7 +114,7 @@ export function fillHumanHair(
     let total: number = 0;
     let filled: number = 0;
     for (let hair: number = 0; hair < main; ++hair) {
-      const inner: number = U.smoothstepBetween(0, EDGE, first.edges[hair]!);
+      const inner: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, HUMAN_HAIRLINE_SOFTNESS, first.edges[hair]!);
       let gain: number = 0;
       let useful: number = 0;
       for (let i: number = starts[hair]!; i < starts[hair + 1]!; ++i) {

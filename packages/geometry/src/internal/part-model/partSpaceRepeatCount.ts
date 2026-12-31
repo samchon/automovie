@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieModelReader,
   IAutoMoviePartSpace,
@@ -11,7 +12,7 @@ type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Findin
 
 /** Count generated members without allocating their keys. Literal keys have their own admission. */
 export function partSpaceRepeatCount(
-  repeat: IAutoMoviePartSpace.IChildRepeat,
+  repeat: IAutoMovieCompilerQueryContext.IData<Pick<IAutoMoviePartSpace.IChildRepeat, "count" | "span">>,
   sourcePath: readonly (string | number)[] = [],
   errors?: Finding[],
 ): number {
@@ -60,6 +61,7 @@ export function partSpaceRepeatCount(
       [...sourcePath, "span", "spacing"],
       typeof spacing === "number" && Math.abs(spacing) < Infinity ? spacing : null,
       "A repeated child spacing must be finite and positive.",
+      "State a spacing above 0 m.",
     ));
   if (!validLength || !validSpacing) return 0;
 

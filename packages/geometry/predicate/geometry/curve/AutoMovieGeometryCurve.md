@@ -2,1153 +2,1065 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Event admission groups named junctions by the two incident section addresses. A duplicate bracket can invalidate its participants while leaving a disjoint event usable.
+A loft must know which saved events it can use before it joins any section. [admitContourEvents64](../../../src/internal/curve/engineCurve/admitContourEvents64.ts) copies the events of any contour document and gives a reason for each defective one. [prepareContourDocument64](../../../src/internal/curve/engineCurve/prepareContourDocument64.ts) calls it for every loft that Recovery's `reconstructRecoveryWalls` realizes. The public operation calls the same function. A missing bracket returns an error with the address of the event and no value.
 
-Source and cases include [AutoMovieGeometryCurve.admitContourEvents64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [admitContourEvents64](../../../src/internal/curve/engineCurve/admitContourEvents64.ts) and [AutoMovieGeometryCurve.test.ts, line 2020](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L2020).
+`src/internal/curve/engineCurve/admitContourEvents64.test.ts#refuses globally a bracket that names no saved section` and `src/internal/curve/engineCurve/admitContourEvents64.test.ts#quarantines locally each defective declaration` check the global refusal with its address and the local reasons. They passed on this source.
 
-The earlier record reports seven cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Compare one address index and one traversal of participants with looking through every section per event. Neither path needs to sample the curves. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Metadata names the surviving events. It introduces no contour vertices.
-- Spatial queries: Use adjacent section addresses for membership. Spatial closeness cannot establish incidence.
-- Coupling: Local conflicts quarantine the affected event group. A fatal admission failure becomes an exception at this wrapper.
-- Numerical decisions: Check duplicate addresses, absent neighbours and repeated participants against a hand-labelled incidence list. Compare findings in declaration order.
-- Approximation: Bracket and participant membership are discrete. No geometric interpolation is involved.
+- Requested properties: Reviewed and applied. Admission reads names, brackets and participants only. It builds no shape and sums no mass, while a loft of the same document emits faces.
+- Shape construction: Reviewed, not applicable. The result is a list of events, and no contour point is read.
+- Spatial queries: Reviewed, not applicable. Incidence follows declared section addresses. A distance could join loops that the document keeps apart.
+- Coupling: Reviewed and applied. Events depend on each other only through a shared bracket or a repeated name. A conflict therefore removes only its participants.
+- Numerical decisions: Reviewed. Every decision compares names or ordinals, so no sign or tolerance is involved. For S sections and E events, one map of sections gives at most S + E section visits. A scan per event needs up to S times E.
+- Approximation: Reviewed, not applicable. Nothing is sampled or fitted.
 
-The work comparison for `admitContourEvents64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The result wrapper uses admitContourEventsResult64. The index belongs to the current section order. Change a bracket and undo it while checking that independent groups survive. Current evidence does not establish the full reuse and invalidation comparison for `admitContourEvents64`.
+Document preparation passes the section map that it has built, so a loft indexes its sections once. A direct call builds the map itself. The name counts are built once per call and dropped with it. The source keeps no state between calls, so an edited and restored event list takes the same path as a fresh one. No shape or mass input is read.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.admitContourIntervals64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Explicit intervals attach groups to successive sections. Quarantining a duplicate or missing bracket must leave the other gaps addressable.
+The caller states which loops continue across each gap between neighbouring sections. [admitContourIntervals64](../../../src/internal/curve/engineCurve/admitContourIntervals64.ts) returns the usable groups per gap and marks the others with a reason. [planContourSlabs64](../../../src/internal/curve/engineCurve/planContourSlabs64.ts) calls it for Recovery's walls and for any other loft with stated intervals. The rules concern section order and loop names, so a tube and a branching wall use the same path.
 
-Source and cases include [AutoMovieGeometryCurve.admitContourIntervals64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [admitContourIntervals64](../../../src/internal/curve/engineCurve/admitContourIntervals64.ts) and [AutoMovieGeometryCurve.test.ts, line 2030](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L2030).
+`src/internal/curve/engineCurve/admitContourIntervals64.test.ts#keeps a declared group and marks an undeclared pair unprocessed`, `src/internal/curve/engineCurve/admitContourIntervals64.test.ts#refuses every group sharing a local loop` and `src/internal/curve/engineCurve/admitContourIntervals64.test.ts#marks a repeated interval unprocessed` check that a defect stays in its gap. They passed on this source.
 
-The earlier record reports seven cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: For S ordered sections visit S−1 candidate gaps and index the declarations once. A separate search per gap revisits up to all declarations for every gap. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: The admitted map contains group records without tessellating a section.
-- Spatial queries: Ordinal indexing selects the gap. There is no nearest-section search.
-- Coupling: An invalid interval can be removed while disjoint valid intervals remain usable.
-- Numerical decisions: Compare map keys and local reasons with an independently enumerated chain of two and four sections. Distinct addresses need no tolerance or exact orientation.
-- Approximation: Declaring an interval fixes the correspondence. No sampled distance may silently replace it.
+- Requested properties: Reviewed and applied. The result is a map of groups. No contour is evaluated, and no face or mass is computed.
+- Shape construction: Reviewed, not applicable. Declarations are copied into groups without a shape.
+- Spatial queries: Reviewed, not applicable. A stated interval fixes the partners, so no nearest section is searched.
+- Coupling: Reviewed and applied. Groups are independent unless they name the same loop. A shared loop refuses only the groups that name it.
+- Numerical decisions: Reviewed. Section coordinates are compared for equality and order only. [admitContourBrackets64](../../../src/internal/curve/engineCurve/admitContourBrackets64.ts) indexes the S cuts once and looks up each of I intervals twice, which is S + 2I visits. A search per interval visits up to 2SI.
+- Approximation: Reviewed, not applicable. No correspondence is guessed from samples.
 
-The work comparison for `admitContourIntervals64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-admitContourBrackets64 supplies the ordinal lookup. Edit a repeated declaration and restore it, comparing all admitted groups and their ordering with a fresh map. Current evidence does not establish the full reuse and invalidation comparison for `admitContourIntervals64`.
+One call builds one ordinal index and reads it for every interval. The planner calls this function once per document and hands the groups on. Nothing outlives the call, so an edit and its undo cannot leave an old group behind.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.assertCurve64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Admission checks the declared chart and the controls required by its curve kind. A piecewise line, a rational path and an analytic oval exercise different guards.
+[assertCurve64](../../../src/internal/curve/engineCurve/assertCurve64.ts) admits a cubic path, a Bernstein path or an analytic oval before anything evaluates it. Two production paths need it. [readLocalHermitePathKnots](../../../src/internal/local-hermite-field/readLocalHermitePathKnots.ts) admits the paths of a Hermite field, and [tessellateContour64](../../../src/internal/loft/engineContourLoftCurves64/tessellateContour64.ts) admits each ring of a loft. [assertCurveBoundary64](../../../src/internal/curve/engineCurve/assertCurveBoundary64.ts) and [evaluateCurve64](../../../src/internal/curve/engineCurve/evaluateCurve64.ts) use the same guard.
 
-Source and cases include [AutoMovieGeometryCurve.assertCurve64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [assertCurve64](../../../src/internal/curve/engineCurve/assertCurve64.ts) and [AutoMovieGeometryCurve.test.ts, line 1639](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1639).
+Its limits follow from the representation. A width must advance the running phase, a rational weight must be positive and an axis must have unit length within 64 machine epsilons.
 
-The earlier record reports seven cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+`src/internal/curve/engineCurve/assertCurve64.test.ts#checks an analytic oval's radii and orthonormal axes` and `src/internal/curve/engineCurve/assertCurve64.test.ts#checks Bernstein degrees, weights and the rational control cache` check the refusals of each kind. `src/internal/curve/engineCurve/assertCurve64.test.ts#admits a hybrid piece only with a unit axis and coefficients along it` refuses a hybrid piece with a scaled axis. They passed on this source.
 
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: For n intervals read n widths. The former evaluator also read every width a second time and fetched the selected width again. A standalone assertion has no phase to locate. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Only the declaration is inspected. No shape or sampled polygon is needed.
-- Spatial queries: Scan controls in declaration order without a spatial search.
-- Coupling: Widths jointly determine phase coverage. Each control and rational weight still needs its own admission.
-- Numerical decisions: Test strict positivity of weights and widths and both sides of the oval orthogonality bound. A small dot product alone does not certify a nonzero axis.
-- Approximation: The guard uses the declared law. It cannot by itself bound a later tessellation.
+- Requested properties: Reviewed and applied. The guard reads n widths once for n spans. The internal function returns their sum, so a caller that needs the whole phase reads none again. It builds no shape and sums no mass.
+- Shape construction: Reviewed, not applicable. Only the declaration is read.
+- Spatial queries: Reviewed, not applicable. Controls are read in declared order.
+- Coupling: Reviewed and applied. Widths couple through the running sum and are checked in one pass. Every coefficient is checked by itself.
+- Numerical decisions: Reviewed and applied. A width is refused when it does not change the running sum, which is an exact comparison. A cached rational control may differ from its quotient by 32 machine epsilons, more than one rounded division can cause.
+- Approximation: Reviewed, not applicable. The guard changes no coefficient.
 
-The work comparison for `assertCurve64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-A caller may request active-span selection during the same scan. No earlier selection can validate new widths. Check a malformed last interval even when the requested phase is first. Current evidence does not establish the full reuse and invalidation comparison for `assertCurve64`.
+A caller may pass a probe, and the same pass then selects the active span. `readLocalHermitePathKnots` and `assertCurveBoundary64` keep the returned sum instead of adding the widths again. The guard stores nothing on the curve. It reads the current widths on every call, including those after the selected span, so an old selection cannot admit an edited curve.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.assertCurveBoundary64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The boundary guard requires a named, closed full-turn section and a matching number of derivative spans. A valid curve alone need not supply these additional properties.
+A closed section used as a patch boundary needs a name, a full turn, millimetres and one derivative span per curve span. An ordinary curve need not have these. [publishCurveParentBoundary](../../../src/internal/curve/publishCurveParentBoundary.ts) requests the check before it publishes the boundary of a parent section. The rules name no body part and no asset.
 
-Source and cases include [AutoMovieGeometryCurve.assertCurveBoundary64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [assertCurveBoundary64](../../../src/internal/curve/engineCurve/assertCurveBoundary64.ts) and [AutoMovieGeometryCurve.test.ts, line 1651](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1651).
+`src/internal/curve/engineCurve/assertCurveBoundary64.test.ts#refuses a mismatched name, open section, foreign unit or partial turn` and `src/internal/curve/engineCurve/assertCurveBoundary64.test.ts#refuses a derivative field of another span count` check each rule. They passed on this source.
 
-The earlier record reports seven cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: The public counter expects 2n width reads for n spans. Compare the two passes with a fused admission that still produces the first failure in the same order. This saving remains open. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: The guard checks a named closed section and a derivative span count. It builds no patch.
-- Spatial queries: The comparison is by identity and span count, without inspecting the nearest edge.
-- Coupling: Curve admission precedes full-turn, unit, name and fullJ cardinality checks. The exact sum criterion is stronger than a normalized chart tolerance.
-- Numerical decisions: Check the exact full-turn sum, mismatched section name and one missing derivative span. The guard compares cardinality and does not prove derivative continuity.
-- Approximation: The record check does not sample a seam or certify all derivative coefficients.
+- Requested properties: Reviewed and applied. The check reads n widths for n spans because [assertCurve64](../../../src/internal/curve/engineCurve/assertCurve64.ts) returns their sum. The former second sum read 2n. No shape or mass is computed.
+- Shape construction: Reviewed, not applicable. The guard builds no patch.
+- Spatial queries: Reviewed, not applicable. Names and counts decide.
+- Coupling: Reviewed. The widths are coupled only through their sum. The other rules are independent.
+- Numerical decisions: Reviewed. The sum must equal one exactly, which is stricter than the tolerance of a normalized chart. The returned sum adds the same widths in the same order as before.
+- Approximation: Reviewed, not applicable. The guard compares the number of derivative spans and makes no claim about their continuity.
 
-The work comparison for `assertCurveBoundary64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations` requires n width reads, which a second sum exceeds. `src/internal/curve/engineCurve/assertCurveBoundary64.test.ts#refuses a mismatched name, open section, foreign unit or partial turn` includes sums one representable value below and above one turn. Both passed on this source.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The curve guard and boundary checks share the declaration only during this call. Removing a derivative span must invalidate the boundary even if all point coordinates survive. Restore the span and compare with fresh admission. Current evidence does not establish the full reuse and invalidation comparison for `assertCurveBoundary64`.
+Curve admission runs once inside this guard, and its sum serves the full-turn check. The guard keeps nothing after it returns. A removed derivative span is refused on the next call even when every point is unchanged, because the count is read again.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.bicubicAtlasPlan64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Adaptive planning assigns cells and ordered diagnostics to individual bicubic charts under a common budget. A plane and a bent patch need different refinement depths.
+[tessellateBicubicAtlas64](../../../src/internal/curve/engineCurve/tessellateBicubicAtlas64.ts) asks for the cells that keep each patch within a stated distance. [bicubicAtlasPlan64](../../../src/internal/curve/engineCurve/bicubicAtlasPlan64.ts) answers for the surfaces of Recovery and Render alike. The depth of a cell follows from its second derivatives and the tolerance. No patch name or model enters the decision.
 
-Source and cases include [AutoMovieGeometryCurve.bicubicAtlasPlan64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [bicubicAtlasPlan64](../../../src/internal/curve/engineCurve/bicubicAtlasPlan64.ts) and [AutoMovieGeometryCurve.test.ts, line 2147](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L2147).
+`src/internal/curve/engineCurve/bicubicAtlasPlan64.test.ts#plans one whole cell per affine patch and keeps its controls` and `src/internal/curve/engineCurve/bicubicAtlasPlan64.test.ts#keeps every triangle within the tolerance of a bump, in any direction and size` use a plane and an unrelated bump. They passed on this source.
 
-The earlier record reports seven cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: For V visited cells evaluate V derivative bounds. Retaining a qualified root costs one visit against three for a mandatory first split. Compare the same tolerance and shared cell limit. Count the requested construction separately from mesh emission and mass aggregation, neither of which this step requests.
-- Shape construction: Restrict the bicubic control nets before comparing curvature bounds. A qualified flat patch retains one cell.
-- Spatial queries: Subdivision evaluates local approximation bounds. No ray or nearest-point pruning is involved.
-- Coupling: Patches share a cell budget. Track the remaining budget on a failed patch and preserve diagnostic order.
-- Numerical decisions: Compare plane and saddle jets against polynomial derivatives. A retained coarse leaf must disqualify the summary when its error exceeds tolerance. Test equality separately.
-- Approximation: Compare the same-parameter bound Muu/8 + Muv/4 + Mvv/8 with direct evaluation on each leaf. Report coarse retention independently of omissions.
+- Requested properties: Reviewed and applied. V visited cells need V derivative bounds. A patch that qualifies whole needs one, where a forced first split needs three. Planning emits no face and sums no mass.
+- Shape construction: Reviewed and applied. The planner takes each stated side from [prepareBicubicAtlasBoundary64](../../../src/internal/curve/engineCurve/prepareBicubicAtlasBoundary64.ts) and restricts only sides without a stated curve. B stated sides therefore cost B restrictions, where a second restriction in the planner made 2B.
+- Spatial queries: Reviewed, not applicable. Cells are refined by an error bound, and nothing is searched in space.
+- Coupling: Reviewed and applied. Patches share only the cell budget. Each patch is otherwise planned alone.
+- Numerical decisions: Reviewed and applied. A cell qualifies when its rounded-up bound is at most the tolerance. A flat control net is recognized exactly and reports zero.
+- Approximation: Reviewed and applied. For any triangle with corners on the unit cell, the mean square offset in each parameter is at most 1/4. The distance to the patch is therefore at most Muu/8 + Muv/4 + Mvv/8. [boundBicubicSecondDerivatives64](../../../src/internal/curve/boundBicubicSecondDerivatives64.ts) rounds that sum upward. Below the normal range it adds two least magnitudes per term, because a length and its quarter each round by up to half of one. [prepareBicubicRounding64](../../../src/internal/curve/engineCurve/prepareBicubicRounding64.ts) adds the rounding of the halvings and published corners. A curved patch whose tolerance lies below that rounding ends at the cell budget with a diagnostic.
 
-The work comparison for `bicubicAtlasPlan64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+`src/internal/curve/boundBicubicSecondDerivatives64.test.ts#bounds the exact terms from above, within their rounding, at every size and offset` compares the bound with exact terms. `src/internal/curve/engineCurve/bicubicAtlasPlan64.test.ts#reports no error for a flat patch at any place, and never accepts a curved one below its rounding` checks both ends of the decision. `src/internal/curve/engineCurve/bicubicAtlasPlan64.test.ts#restricts each side of a patch once, whether its curve is stated or its own` checks the planned grid and bounds the reads of each stated interval. All three passed on this source.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuse each restricted control net for its children. The boundary descriptor, tolerance, failure policy and remaining global budget govern which leaves survive. Compare a reordered request with fresh planning. Current evidence does not establish the full reuse and invalidation comparison for `bicubicAtlasPlan64`.
+The restricted sides pass from preparation to planning in a map that lives for one call. A child cell halves its parent's net and does not return to the source patch. The stream that consumes the plan makes it once. All inputs are arguments, so a restored tolerance or control gives the same plan as a fresh call.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.bicubicAtlasRegistry64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryCurve](../../../src/geometry/curve/AutoMovieGeometryCurve.ts) forwards a tessellation request and its plan through `src/internal/curve/engineCurve.ts` to [bicubicAtlasRegistry64](../../../src/internal/curve/engineCurve/bicubicAtlasRegistry64.ts). [tessellateBicubicAtlas64](../../../src/internal/curve/engineCurve/tessellateBicubicAtlas64.ts) uses that same owner between planning and emission. Geometry registers each retained side by its declared authority. Two reversed patches sharing four control IDs require seven edges. A coarse patch opposite two half intervals needs distinct local parameters and a single identity at the common endpoint. No scene, material or motion participates.
+Neighbouring patches must share the points of a common side even when they refine it differently. [tessellateBicubicAtlas64](../../../src/internal/curve/engineCurve/tessellateBicubicAtlas64.ts) requests [bicubicAtlasRegistry64](../../../src/internal/curve/engineCurve/bicubicAtlasRegistry64.ts) between planning and emission. Sides meet by their declared authority, in either direction. No scene, material or motion takes part.
 
-[AutoMovieGeometryCurve.test.ts, line 1380](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1380) covers the reversed pair. Its recorded ten-case batch passed on an earlier working tree. That run predates the interval lifetime change. Geometry still needs the split interval case and same-revision consumer results.
+`src/internal/curve/engineCurve/bicubicAtlasRegistry64.test.ts#registers four edges and four corner points for each independent patch` and `src/internal/curve/engineCurve/bicubicAtlasRegistry64.test.ts#shares the edge and the two corners of a common control column` check separate and joined patches. `src/internal/curve/engineCurve/bicubicAtlasRegistry64.test.ts#joins one whole side to two half intervals, in either direction, at the phases of all three` checks a coarse side beside two finer ones. They passed on this source.
 
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#guards extreme-scale contour normals/strips, O(1) cell splits, Bernstein roots, subquadratic interaction refinement, shared atlas edges, and edit/undo parity`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Count retained cells above `toleranceMm` while collecting the four sets of side parameters. For C retained cells this requires C cell visits, against 5C for four side filters and a separate coarse filter. Classify omission diagnostics once per plan. Registration emits zero faces, shape builds and mass sums. A nonempty emitted patch is the positive face control.
-- Shape construction: For k consecutive cells on a side, register k + 1 local parameters in first encounter order instead of evaluating 2k exact affine phases. Keep incident requests separate so reversing the chart changes its local coordinates without changing the shared point. [bicubicAtlasVertex64](../../../src/internal/curve/engineCurve/bicubicAtlasVertex64.ts) shares positions by root and render vertices by normal fan. Compare the two orientations, hanging corners, triangle order and omission counts against separate side evaluation.
-- Spatial queries: Authority and corner membership use declared identities. There are no geometric proximity tests, pruning bounds or spatial witnesses. Sorted phase ranges use the two closed endpoints of the binding. They must include a shared endpoint in both half intervals even for a reversed side.
-- Coupling: Only incidents of the same authority contribute to its phase union. With at most two incidents no open interval can have three owners. For larger groups [partition](../../../src/internal/curve/engineCanonicalBoundary64/partition.ts) counts simultaneous uses on each open atom. Two disjoint halves beside one whole side are admissible. Three coincident intervals are overfull. No iterative unknown remains.
-- Numerical decisions: [phase](../../../src/internal/curve/engineCanonicalBoundary64/phase.ts) forms the affine dyadic key before rounding. `comparePhase` aligns integer exponents only on a numeric tie between different keys. `src/geometry/surface/IAutoMovieBicubicAtlasRegistry64.test.ts` distinguishes 1 from 1 + 2^-54 and recognizes equal dyadics with different exponents. Count one integer comparison per such tie and compare interval membership against independent rational ordering, including ties at a split.
-- Approximation: Registration preserves every retained error bound. An error equal to tolerance qualifies. A larger retained error disqualifies the summary without counting an omission. [emit](../../../src/internal/curve/engineCurveBicubicAtlasEmit64/emit.ts) uses requested local parameters first and exact inverse conversion otherwise. An unrepresentable interior inverse produces an ordered diagnostic. Geometry still needs identical-input work counts, independent boundary coordinates and ordered findings for the changed path.
+- Requested properties: Reviewed and applied. C retained cells are visited C times to collect the parameters of all four sides and the coarse cells. Four side filters and a separate coarse filter visit them 5C times. Registration makes no face and sums no mass.
+- Shape construction: Reviewed and applied. A side of k consecutive cells registers k + 1 parameters, where two ends per cell would register 2k. Positions are shared by boundary point, and render vertices are shared by normal fan.
+- Spatial queries: Reviewed, not applicable. Authority and control identity decide which sides meet. Closeness never does.
+- Coupling: Reviewed and applied. Only sides of one authority contribute to its set of phases. With at most two sides, no part of the edge can have three owners. [partition](../../../src/internal/curve/engineCanonicalBoundary64/partition.ts) counts simultaneous owners only for larger groups.
+- Numerical decisions: Reviewed and applied. [phase](../../../src/internal/curve/engineCanonicalBoundary64/phase.ts) keeps each affine phase as an exact dyadic number. Ordering compares rounded values first and exact integers only on a tie, so the order is exact.
+- Approximation: Reviewed. Registration keeps every cell bound. It adds no interpolation, because a shared point is evaluated from its authority at the registered phase.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The previous `edge.last` rule kept a phase at 1/4 alive through a later patch bound only to [1/2, 1]. Geometry must track the last incident covering each exact phase and take the maximum over aliases of the same corner. [atlasPhaseRange](../../../src/internal/curve/engineCurve/atlasPhaseRange.ts) limits both registration and emission to the same inclusive interval. Grouping `lastUses` by patch lets the emitter delete each root from the position and fan maps once, after its last patch has produced its final chunk. A shared corner survives until all its authorities have finished.
+One stream builds one registry from one plan, and every chunk borrows both. `lastUses` names the last patch that covers each exact boundary phase, taking the latest among sides that share a corner. The emitter releases a point after that patch, so a partial interval that ended earlier does not hold it.
 
-One stream owns one plan and registry. First and later chunks borrow them without a new build. Changed bindings, controls, plan diagnostics, budgets or tolerance require fresh registration. Appearance and mass do not enter this calculation. The public registry case records patch reads at preparation and none on comparison, then compares edit and undo summaries. Geometry must still count builds, releases, storage and retained aliases through partial and reversed intervals and compare the complete stream with a fresh run. No current run is recorded.
+`src/internal/curve/engineCurve/bicubicAtlasRegistry64.test.ts#builds once per stream and releases boundary points after their last patch` compares patch name reads with one pass through each stage. Between chunks of one patch it finds three live corners. After a patch finishes it finds just the two shared corners for adjacent patches and none for independent patches. The corrected case passed. The registry belongs to the stream, so an edited atlas always gets a fresh one.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.bicubicAtlasVertex64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Vertex emission maps a chart sample to a position and a normal fan. Two charts can agree in position and disagree in normal across a crease.
+[emit](../../../src/internal/curve/engineCurveBicubicAtlasEmit64/emit.ts) requests one render vertex per patch sample from [bicubicAtlasVertex64](../../../src/internal/curve/engineCurve/bicubicAtlasVertex64.ts). The vertex carries a position in metres, a normal and the identity that lets a neighbour reuse it. Two patches can share the position and keep different normals across a crease.
 
-Source and cases include [AutoMovieGeometryCurve.bicubicAtlasVertex64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [bicubicAtlasVertex64](../../../src/internal/curve/engineCurve/bicubicAtlasVertex64.ts) and [AutoMovieGeometryCurve.test.ts, line 2184](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L2184).
+`src/internal/curve/engineCurve/bicubicAtlasVertex64.test.ts#emits an interior vertex from the jet in metres under its patch identity` and `src/internal/curve/engineCurve/bicubicAtlasVertex64.test.ts#places a corner at its control under the identity of that control` check both kinds of sample. They passed on this source.
 
-The earlier record reports seven cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Measure jet calls separately from vertex writes. The repeated-parameter case exercises two jet calls. A previously emitted identity saves another write, which does not prove that the jet calculation was skipped. Count the requested construction separately from mesh emission and mass aggregation, neither of which this step requests.
-- Shape construction: Boundary roots share positions while distinct normal fans can require different render vertices.
-- Spatial queries: The position key is an authority and phase, never a distance tolerance.
-- Coupling: Root ownership and the current chunk determine index reuse. Normal fan identity determines whether a new render record is required.
-- Numerical decisions: Compare the coordinates and oriented normals with direct patch derivatives. At a degenerate corner check the selected fallback and the order of emitted findings.
-- Approximation: Compare the emitted sample with the generating jet at the same chart parameter. Registration adds no interpolation.
+- Requested properties: Reviewed and applied. The jet is evaluated only when the sample has no vertex yet. A patch grid of k by k cells makes (k + 1)² evaluations, where one per triangle corner makes 6k².
+- Shape construction: Reviewed and applied. One vertex serves every face of the same position and normal fan. A crease adds one vertex per fan.
+- Spatial queries: Reviewed, not applicable. A vertex is found by identity and exact phase.
+- Coupling: Reviewed. Samples depend on each other only through the shared boundary point and the current chunk.
+- Numerical decisions: Reviewed. A normal comes from the two partials of the jet. A normal whose length vanishes or overflows is published as zero and counted. An overflowed position throws.
+- Approximation: Reviewed. The vertex is the jet at its own parameter, with no interpolation. The bound of the surrounding cell covers the faces.
 
-The work comparison for `bicubicAtlasVertex64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The chunk map and shared root maps have different lifetimes. Change a normal fan with the position fixed, then restore it and compare indices, stream offsets and root releases. Current evidence does not establish the full reuse and invalidation comparison for `bicubicAtlasVertex64`.
+A repeated sample returns the stored index. `src/internal/curve/engineCurve/bicubicAtlasVertex64.test.ts#returns the one vertex of a repeated sample` checks that index and passed on this source. The maps belong to the stream that passes them in. Position roots and normal fans are dropped at their registered last use, and a new stream starts with empty maps.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.compileNormalizedPhases64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Positive relative phase intervals define the ordered breakpoints used for local curve evaluation. Normalization allows a small summation residual at the seam.
+A piecewise path states relative widths, and its readers need the cumulative boundaries. [readLocalHermitePathKnots](../../../src/internal/local-hermite-field/readLocalHermitePathKnots.ts) requests them for Hermite fields. Recovery's `normalizeRecoveryOpenPath` requests them for open section paths. The grid tessellation uses the same helper, [admitNormalizedPhases64](../../../src/internal/curve/engineCurve/admitNormalizedPhases64.ts), and returns the refusal instead of throwing.
 
-Source and cases include [AutoMovieGeometryCurve.compileNormalizedPhases64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [compileNormalizedPhases64](../../../src/internal/curve/engineCurve/compileNormalizedPhases64.ts) and [AutoMovieGeometryCurve.test.ts, line 1615](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1615).
+`src/internal/curve/engineCurve/compileNormalizedPhases64.test.ts#accumulates the knots and pins the last to exactly one` and `src/internal/curve/engineCurve/compileNormalizedPhases64.test.ts#refuses widths that miss one turn` check the table and the refusal. They passed on this source.
 
-The earlier record reports seven cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Read n widths once for n+1 boundaries. Recomputing every prefix from scratch takes n(n+1)/2 width reads. A rejected prefix must stop without evaluating controls. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: The prefix array defines a one-dimensional parameter chart without producing geometry.
-- Spatial queries: The chart is populated in order. It needs no search during construction.
-- Coupling: Each next boundary depends on the previous prefix, so independent per-piece normalizations could move a seam.
-- Numerical decisions: The acceptance test scales with 64n machine epsilons. Compare the prefixes with rational sums and check a collapsed interior interval before replacing the last endpoint by one.
-- Approximation: Forcing the last boundary to one consumes the permitted normalization residual. Bound its effect on the final width.
+- Requested properties: Reviewed and applied. The function reads n widths for n + 1 boundaries. Summing every prefix anew reads n(n + 1)/2. No shape or mass is computed.
+- Shape construction: Reviewed, not applicable. The result is a parameter table.
+- Spatial queries: Reviewed, not applicable. Boundaries are written in order.
+- Coupling: Reviewed. Each boundary depends on the one before it, so one forward pass is enough.
+- Numerical decisions: Reviewed and applied. A width that does not advance the running sum is refused by exact comparison. The last sum may miss one by 64n machine epsilons, which exceeds the rounding of n additions of a sum near one.
+- Approximation: Reviewed. The last boundary becomes one, which changes the last width by at most that same tolerance. A last interval that this step would close is refused.
 
-The work comparison for `compileNormalizedPhases64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-One table belongs to one ordered sequence. Rebuild on a width edit, including changes to the final interval. Compare every entry and refusal after undo. Current evidence does not establish the full reuse and invalidation comparison for `compileNormalizedPhases64`.
+Each caller builds one table per path and reads it for all later lookups. The function keeps no table itself. An edited width therefore reaches every later boundary in the next call, and the restored widths give the first table again.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.computeContourNormals64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-At each vertex sum incident oriented area vectors before normalizing. Independently rescaling a large face and a small face changes their relative contribution even when both normals are finite.
+A mesh without its own normals needs one direction per vertex. Recovery's `reconstructRecoveryWalls` requests them for its walls, and [tessellateContourLoft64](../../../src/internal/curve/engineCurve/tessellateContourLoft64.ts) requests them for every loft. [computeContourNormals64](../../../src/internal/curve/engineCurve/computeContourNormals64.ts) reads only positions and triangles.
 
-Source and cases include [AutoMovieGeometryCurve.computeContourNormals64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [computeContourNormals64](../../../src/internal/curve/engineCurve/computeContourNormals64.ts) and [AutoMovieGeometryCurve.test.ts, line 1201](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1201).
+`src/internal/curve/engineCurve/computeContourNormals64.test.ts#weights faces by area before normalizing` checks that a large face counts for more than a small one. `src/internal/curve/engineCurve/computeContourNormals64.test.ts#keeps a zero vector where opposite faces cancel` checks exact cancellation. `src/internal/curve/engineCurve/computeContourNormals64.test.ts#keeps the exact direction where areas nearly cancel and where edges of any size meet` checks near cancellation and mixed sizes at one vertex. They passed on this source.
 
-The earlier record reports ten cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#guards extreme-scale contour normals/strips, O(1) cell splits, Bernstein roots, subquadratic interaction refinement, shared atlas edges, and edit/undo parity`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: For F triangles read 3F vertex references and form F cross products, against 3F products for separate corner accumulation. Normalize V sums. Allocate an integer entry only for vertices touched by extreme edges. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: The connectivity is unchanged. Sum unnormalized area vectors before forming directions.
-- Spatial queries: Triangle indices determine incident vertices. A proximity search could incorrectly merge coincident sheets.
-- Coupling: All faces at one vertex contribute before division by the norm. Opposite equal contributions can cancel.
-- Numerical decisions: The bounds 2^-459 and 2^493 leave product and accumulation headroom. At extreme edges use grid units of 2^-2148 for area and combine the ordinary sums at that scale. Compare mixed sizes and opposing windings with integer determinants. Ordinary cancellation remains rounded.
-- Approximation: The calculation describes the supplied tessellation. It makes no smooth-surface normal guarantee.
+- Requested properties: Reviewed and applied. V vertices are read once and F triangles once, with F cross products. A separate product per corner needs 3F. The mesh is given, so no shape is built and no mass is summed.
+- Shape construction: Reviewed. The mesh is unchanged. Area vectors are summed before the one normalization per vertex.
+- Spatial queries: Reviewed, not applicable. Triangle indices give the incident faces. A search by position could join sheets that only touch.
+- Coupling: Reviewed. Faces couple only through a common vertex, by addition.
+- Numerical decisions: Reviewed and applied. The rounded sum of k faces is off by at most 16 + 4k half units of the summed products of largest edge components. A vertex whose sum is not at least 2^24 times that bound is summed again in exact integers. A vertex with an edge outside 2^-459 to 2^493 is summed in the same way. A normal is therefore zero only when the exact sum is zero. The second pass reads the triangles once more, only when such a vertex exists.
+- Approximation: Reviewed. Rounding turns a direction by at most half a unit of a binary32 normal. The function describes the given faces and claims nothing about a smooth surface.
 
-The work comparison for `computeContourNormals64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-One call owns the packed sums and the sparse exceptional map. Change a face winding and undo it. Compare zero vectors, isolated vertices and shared directions with a fresh accumulation. Current evidence does not establish the full reuse and invalidation comparison for `computeContourNormals64`.
+One call copies the coordinates once and uses them for both passes. `src/internal/curve/engineCurve/computeContourNormals64.test.ts#reads each triangle corner once without duplicate base-vertex fetches or tuple allocations (NM79)` limits those reads and passed on this source. The loft computes normals once, after its last face. Nothing is kept between calls, so a reversed face and its undo give fresh sums.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.evaluateBernstein64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-A polynomial, positive-weight rational or hybrid Bernstein piece supplies position and tangent at one parameter. Differentiating a quotient also requires the weight derivative.
+[evaluateBernstein64](../../../src/internal/curve/engineCurve/evaluateBernstein64.ts) takes the coefficients of one Bernstein piece and a parameter from zero to one. It returns the point and its derivative at that parameter. This is binary64 math on a static curve, so Geometry owns it.
 
-Source and cases include [AutoMovieGeometryCurve.evaluateBernstein64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [evaluateBernstein64](../../../src/internal/curve/engineCurve/evaluateBernstein64.ts) and [AutoMovieGeometryCurve.test.ts, line 1671](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1671) and [nested reads](../../../src/internal/curve/engineCurve/evaluateBernstein64.test.ts).
+One operation serves polynomial pieces of any degree, rational pieces such as conic arcs, and pieces that are rational across an axis and polynomial along it. The coefficients name no part or model. A weight must be positive because the denominator must not vanish. An axis must have unit length because its row counts millimetres along it.
 
-The earlier record reports seven cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+`src/internal/curve/engineCurve/evaluateBernstein64.test.ts#evaluates a polynomial piece and its derivative per unit t`, `src/internal/curve/engineCurve/evaluateBernstein64.test.ts#applies the quotient rule to a rational piece` and `src/internal/curve/engineCurve/evaluateBernstein64.test.ts#evaluates a hybrid piece on its own polynomial row along any axis` check the three kinds. They passed on this source.
 
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: A degree d triangle needs d(d+1)/2 interpolations per channel. Keeping its penultimate row saves d(d−1)/2 interpolations of a separate derivative polynomial. The nested access case still requires a full scan at endpoints. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: One point and one rate come from the same reduction, with the hybrid coordinate handled by its stated law.
-- Spatial queries: Parameter and degree determine all coefficients. No spatial pruning occurs.
-- Coupling: The penultimate level supplies the derivative. Rational components share the weight and its rate.
-- Numerical decisions: Compare constant weights with the polynomial, unequal weights with an independent quotient and extreme components with a scaled reference. Distinguish a zero denominator from a stationary tangent.
-- Approximation: Compare rational and hybrid components with their generating formulas. Include denominator scaling and cancellation in the rounding analysis.
+- Requested properties: Reviewed and applied. One reduction of degree d makes d(d + 1)/2 interpolations per channel and yields value and derivative. A separate derivative polynomial adds d(d − 1)/2. No shape or mass is computed.
+- Shape construction: Reviewed. The result is one point and one tangent from [evaluateAdmittedBernstein64](../../../src/internal/curve/engineCurve/evaluateAdmittedBernstein64.ts). No polyline is made.
+- Spatial queries: Reviewed, not applicable. The parameter selects the coefficients.
+- Coupling: Reviewed. Rational channels couple only through the common weight. The quotient rule uses the weight and its rate from the same reduction.
+- Numerical decisions: Reviewed and applied. Interpolation between coefficients of one sign cannot cancel, and positive weights keep the denominator positive. When a row overflows, the reduction repeats on scaled coefficients. A result that binary64 cannot hold is refused.
+- Approximation: Reviewed, not applicable. The generating law itself is evaluated, without a fit.
 
-The work comparison for `evaluateBernstein64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Working rows and rational weights belong to this evaluation. Compare equal inputs before and after changing a weight. Geometry must reconcile endpoint read expectations with the smaller active support. Current evidence does not establish the full reuse and invalidation comparison for `evaluateBernstein64`.
+A single evaluation makes no preparation worth keeping. Its working rows belong to the call, so a nested read cannot change them. `src/internal/curve/engineCurve/evaluateBernstein64.test.ts#nested Bernstein reads leave the outer control rows intact` checks that and passed on this source. A changed and restored weight is read again each time.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.evaluateCurve64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-An analytic curve or the active piece of a composite curve supplies both point and rate in the caller’s phase. Exact boundaries and a closed seam decide which span owns a sample.
+[evaluateCurve64](../../../src/internal/curve/engineCurve/evaluateCurve64.ts) takes a declared curve and a phase in the unit of that curve. It returns the point there and the tangent per phase unit. This is a static query of a shape, so Geometry owns it.
 
-Source and cases include [AutoMovieGeometryCurve.evaluateCurve64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [evaluateCurve64](../../../src/internal/curve/engineCurve/evaluateCurve64.ts), [assertCurve64](../../../src/internal/curve/engineCurve/assertCurve64.ts) and [AutoMovieGeometryCurve.test.ts, line 1721](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1721).
+The curve may be a cubic path, a path of Bernstein pieces or an analytic oval, in any plane or in space. The operation answers one sample and admits the curve for it. The loft and the Hermite field read many samples of one curve and prepare its spans instead. At a seam the following piece answers, which is a rule of the phase and not of a model.
 
-The earlier record reports seven cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+`src/internal/curve/engineCurve/evaluateCurve64.test.ts#selects the following piece at a seam and the last at the end`, `src/internal/curve/engineCurve/evaluateCurve64.test.ts#selects the following Bernstein piece at a normalized seam` and `src/internal/curve/engineCurve/evaluateCurve64.test.ts#evaluates an analytic oval and its turn derivative` check the three kinds. They passed on this source.
 
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Admission now selects the piece while reading n widths. The former two full passes and width lookup took 2n+1 reads for an interior hit and 2n+2 at the final endpoint. The same input now needs n. A bad suffix still requires validation. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Only the selected piece produces a point and tangent. No full polyline is built.
-- Spatial queries: The active interval is selected during validation. Inspect boundary ties and the final closed endpoint.
-- Coupling: The local phase and reciprocal width must refer to the same piece. Analytic shapes bypass the composite search.
-- Numerical decisions: Check both neighbouring rates at a join, the final endpoint, the full turn of an analytic oval and an interior sample by evaluating the selected piece independently and dividing its tangent by its width.
-- Approximation: Check the analytic oval and each Bernstein branch directly. A wrapped parameter must not introduce an extra fit.
+- Requested properties: Reviewed and applied. Admission reads n widths and selects the active piece in the same pass. A separate search reads up to n more. Only that piece is evaluated. No shape or mass is computed.
+- Shape construction: Reviewed. The result is one point and one tangent.
+- Spatial queries: Reviewed, not applicable. The phase selects the piece. A seam belongs to the following piece, and only the last piece includes its end.
+- Coupling: Reviewed. The local parameter and the tangent use the width of the same piece.
+- Numerical decisions: Reviewed. The seam choice is an exact comparison. A tangent that overflows, or becomes zero through the division by the width, is refused.
+- Approximation: Reviewed, not applicable. The oval and the Bernstein piece are evaluated by their own laws.
 
-The work comparison for `evaluateCurve64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The probe is local to one assertion and evaluation. A width edit changes both selection and tangent scaling. Compare analytic, polynomial and rational paths after undo with new probes. Current evidence does not establish the full reuse and invalidation comparison for `evaluateCurve64`.
+The selected piece is admitted once and goes to [evaluateAdmittedBernstein64](../../../src/internal/curve/engineCurve/evaluateAdmittedBernstein64.ts), which admits nothing again. The sine and cosine buffer now belongs to the call, where a buffer of the module used to be shared. The function therefore holds no state, and restored widths give the first result.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.evaluateHermiteGregory64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-A four-sided Gregory patch interpolates its oriented boundary jets. Removable corner limits must agree with the boundary position and both partials.
+[evaluateHermiteGregory64](../../../src/internal/curve/engineCurve/evaluateHermiteGregory64.ts) fills a four-sided opening. Its input is the point, the tangent and the derivative across the side, given along each of four sides. Its result is the point and both partials of the filling at one place. This is a shape law in binary64, so Geometry owns it.
 
-Source and cases include [AutoMovieGeometryCurve.evaluateHermiteGregory64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [evaluateHermiteGregory64](../../../src/internal/curve/engineCurve/evaluateHermiteGregory64.ts) and [AutoMovieGeometryCurve.test.ts, line 1755](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1755).
+The sides are functions of one parameter, so any curve with these derivatives can bound the patch. Where the two mixed derivatives at a corner differ, the patch blends them by the distances to the two sides. No threshold is involved, and nothing names what the opening belongs to.
 
-The earlier record reports seven cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+`src/internal/curve/engineCurve/evaluateHermiteGregory64.test.ts#reproduces a bilinear saddle and its partials inside the square` and `src/internal/curve/engineCurve/evaluateHermiteGregory64.test.ts#reproduces a surface that is cubic one way and a wave the other, in any direction and size` use two unrelated surfaces. `src/internal/curve/engineCurve/evaluateHermiteGregory64.test.ts#reproduces the saddle at a subnormal distance from a corner` checks the weights beside a corner. They passed on this source.
 
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Compare eight corner callback observations with twelve in the interior. Reuse the sampled ends when a parameter coincides with a corner. Repeated finite differences would require extra patch evaluations. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: The transfinite blend yields a surface point and first partials without a mesh.
-- Spatial queries: The requested parameter selects the boundary jet coordinates. No geometric search is needed.
-- Coupling: The four sides supply both the positional blend and its corner correction. Corner limits bypass a singular quotient.
-- Numerical decisions: Check a bilinear patch analytically at a corner, next to the corner and in the interior. Perturb one cross-boundary derivative and compare the oriented partials independently.
-- Approximation: Compare the rational patch law at the boundary and its one-sided limits. Any denominator guard must preserve those limits.
+- Requested properties: Reviewed and applied. An interior sample reads the boundary jets 12 times and a corner reads them 8 times. Partials by differences would evaluate the whole patch again for each direction. No shape or mass is computed.
+- Shape construction: Reviewed. The result is one point and its first partials.
+- Spatial queries: Reviewed, not applicable. The parameter selects the boundary jets.
+- Coupling: Reviewed. The sides couple through the four corner corrections, which have a closed form.
+- Numerical decisions: Reviewed and applied. A corner correction uses the shares a/(a + b) and b/(a + b) of its two distances. Each share is at most one. The former reciprocal of the sum overflowed for a distance of 1e-310 and returned `NaN`. An exact corner takes its own branch.
+- Approximation: Reviewed, not applicable. The patch law is evaluated directly, including at the removable corner.
 
-The work comparison for `evaluateHermiteGregory64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Within one evaluation a sampled boundary can serve both the blend and its correction. Check corner and interior callback order after changing and restoring the top jet. Current evidence does not establish the full reuse and invalidation comparison for `evaluateHermiteGregory64`.
+Within one call, each sampled jet serves the blend and its correction. `src/internal/curve/engineCurve/evaluateHermiteGregory64.test.ts#reuses boundary jets at corners without duplicate edge evaluations (NM14)` limits those reads and passed on this source. The function keeps no jet after the call. A changed and restored side is read again.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.evaluateImplicitProjection64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-A line through a source point intersects an implicit level. Projection returns the position and requested parameter derivatives or a failure when the ray or directional denominator is unresolved.
+[evaluateImplicitProjection64](../../../src/internal/curve/engineCurve/evaluateImplicitProjection64.ts) moves a point along a fixed direction to a level of a scalar field. Its input is the point with its partials, the direction, the field with its derivatives and the greatest distance to search. Its result is the point on the level with the requested partials. This is a static ray query, so Geometry owns it.
 
-Source and cases include [AutoMovieGeometryCurve.evaluateImplicitProjection64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [evaluateImplicitProjection64](../../../src/internal/curve/engineCurve/evaluateImplicitProjection64.ts) and [AutoMovieGeometryCurve.test.ts, line 1780](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1780).
+The field is a function, so a plane, a curved level and a wall between two levels use the same search. The search follows from the values, the bound of the second derivative and the rounding of the coordinates. It holds no length that belongs to one kind of field.
 
-The earlier record reports seven cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+`src/internal/curve/engineCurve/evaluateImplicitProjection64.test.ts#solves a curved level and propagates the analytic second derivative` and `src/internal/curve/engineCurve/evaluateImplicitProjection64.test.ts#lands on the near face of a wall of any thickness and any size` check the law and the choice of the nearest crossing. `src/internal/curve/engineCurve/evaluateImplicitProjection64.test.ts#finds and proves the crossing for a seed far from the origin` checks that the place does not matter. They passed on this source.
 
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: For k partials needing second derivatives compute k Hessian-vector products against k² for independent entries. A supplied curvature bound skips its estimation. Compare the ray callback totals separately. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Project the requested point and derivatives only. No level-set mesh is required.
-- Spatial queries: firstImplicitRayRoot examines both ray directions as needed. Count sampled intervals and compare Taylor exclusions with known roots inside the distance limit.
-- Coupling: The remaining unknown is a scalar displacement. At a regular hit the same gradient-direction denominator determines every derivative.
-- Numerical decisions: Compare roots and partials on a plane and a sphere. Test a grazing ray and a bound that cannot exclude an earlier crossing. A heuristic estimate cannot establish absence of a nearer root.
-- Approximation: Only a supplied valid second-derivative bound supports the reported proof. Check failed isolation and the unproven path without a bound.
+- Requested properties: Reviewed and applied. The field is read once at each place of the ray, and both directions share those reads. For k partials, second partials need k products with the Hessian, where one per pair needs k². They are formed only on request. No shape or mass is computed.
+- Shape construction: Reviewed. One point and its partials are computed, and no level surface is meshed.
+- Spatial queries: Reviewed. [firstImplicitRayRoot](../../../src/internal/curve/engineCurve/firstImplicitRayRoot.ts) decides an interval of the ray from the values at its ends and the bound of the second derivative. The field stays within K t (w - t) / 2 of its chord on an interval of width w. An interval is dropped when that enclosure leaves out the level. It is halved only when neither this nor a slope of one sign decides it. The whole range can therefore be excluded by its two ends.
+- Coupling: Reviewed. The displacement along the ray is the only unknown. All partials share the gradient component along the direction.
+- Numerical decisions: Reviewed and applied. Each value carries a noise of 96 machine epsilons. It covers the 64 that `IAutoMovieEvaluateImplicitProjection64` allows the field and the rounding of the search. The rounding of the place on the ray is added through the length of the gradient, with room for a true gradient four times as long. A slope that is read excludes no crossing. It only chooses the next place inside an interval that the values have decided. A level that is met within the noise and not crossed is refused with the place.
+- Approximation: Reviewed and applied. With the stated `maxCurvature` the returned crossing is the nearest one, and `proven` is true. Without it the search estimates the bound from its reads, can miss a narrow pair of crossings and returns `proven: false`. A failure says which of the two applies. The caller therefore chooses between a proof and an estimate, and the result names the choice.
 
-The work comparison for `evaluateImplicitProjection64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+`src/internal/curve/engineCurve/firstImplicitRayRoot.test.ts#misses no crossing when the slopes it reads are wrong` checks that only values decide. `src/internal/curve/engineCurve/firstImplicitRayRoot.test.ts#takes either end of the search as a crossing when its value is within the rounding` checks the ends. `src/internal/curve/engineCurve/firstImplicitRayRoot.test.ts#excludes a whole range from its two ends and halves only under a looser bound` counts the reads. `src/internal/curve/engineCurve/evaluateImplicitProjection64.test.ts#tells what a failed search proves` checks the answers. They passed on this source.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The selected ray hit supplies a common gradient and denominator. A zero forward root avoids the reverse search. Change the field, direction or derivative order and compare ordered samples with fresh projection. Current evidence does not establish the full reuse and invalidation comparison for `evaluateImplicitProjection64`.
+The field value and gradient at the hit serve every partial. A hit at the start ends the search in both directions. `src/internal/curve/engineCurve/evaluateImplicitProjection64.test.ts#reads the field once at each place of the ray, whether it finds a crossing or reports` limits the reads and passed on this source. Nothing outlives the call.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.generateContourLoft64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-A sink consumes a contour loft in ordered pieces. A shared middle ring and a branch with a slit require consistent indices and source phases across slabs.
+[generateContourLoft64](../../../src/internal/curve/engineCurve/generateContourLoft64.ts) sends the vertices, faces and rings of a contour loft to a sink in order. [tessellateContourLoft64](../../../src/internal/curve/engineCurve/tessellateContourLoft64.ts) is its production sink and collects them for Recovery's walls. Tubes, prisms and branching walls differ only in the document.
 
-Source and cases include [AutoMovieGeometryCurve.generateContourLoft64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [generateContourLoft64](../../../src/internal/curve/engineCurve/generateContourLoft64.ts) and [AutoMovieGeometryCurve.test.ts, line 2076](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L2076).
+`src/internal/curve/engineCurve/generateContourLoft64.test.ts#delivers vertices in index order, triangles over them and every ring with its phases` checks the order. `src/internal/curve/engineCurve/generateContourLoft64.test.ts#leaves a declared unsupported group unresolved without tiles` checks a local refusal. They passed on this source.
 
-The earlier record reports seven cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: For S sections prepare one document and S−1 adjacent slab descriptions. Count each unique boundary once before shared refinement. Independent slab builds would duplicate every participating interior ring. The output needs face work and no mass aggregation.
-- Shape construction: Trace opposite uses of a middle edge through adjacent strips and both slit banks into the sink.
-- Spatial queries: Check each candidate chord contact against a full pair scan, including endpoint touches. Count strip trials separately.
-- Coupling: Shared ring changes propagate through incident slabs before walks are fixed. Once fixed the strips can be tiled separately.
-- Numerical decisions: Compare the stream with a direct indexed prism and a hand-labelled branch. Check both banks at each slit and ordered partial failures, including a missing adjacent group.
-- Approximation: Check the physical chord limit on each sampled section. It does not bound the entire interpolated surface between sections.
+- Requested properties: Reviewed and applied. S sections give S − 1 slabs, and each ring is sampled once. Slabs built alone would sample every interior ring twice. Faces are emitted once, and no mass is summed.
+- Shape construction: Reviewed and applied. Neighbouring strips share the points of their middle ring. The two banks of a slit use the same points in opposite order.
+- Spatial queries: Reviewed and applied. Chord pairs are pruned by closed bounds of published coordinates, so a touching pair is never discarded.
+- Coupling: Reviewed and applied. Slabs couple through shared rings. All rings and slits are settled before the first strip, and strips are then independent.
+- Numerical decisions: Reviewed and applied. Contacts use exact orientation signs. A face is omitted only when its corners are exactly collinear in metres. The omission is counted.
+- Approximation: Reviewed. Every ring chord keeps the stated distance to its source curve. The document states no surface between two sections, so the triangles between them have no other law to miss.
 
-The work comparison for `generateContourLoft64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Document, boundary and walk preparation precede strip emission. Measure retained storage at the last incident slab, then compare an edited middle ring and its restoration with new streams. Current evidence does not establish the full reuse and invalidation comparison for `generateContourLoft64`.
+Production passes an admitted document, so generation does not admit it again. A call without one prepares it once and throws the reasons of a refusal. Each ring is sampled once, and its period is the sum that its admission has formed. Boundaries, slits and walks are prepared once per loft. A walk that ends one slab and starts the next is expanded once by [planContourWalks64](../../../src/internal/curve/engineCurve/planContourWalks64.ts), and both strips read it.
 
-- satisfied: false
+All of this belongs to the call, and a restored document gives a fresh and equal loft.
+
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.generateSupportCurve64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Fourier support coefficients determine the point h times the normal plus h′ times the tangent. A disk and its first-harmonic translation separate shape from placement.
+[generateSupportCurve64](../../../src/internal/curve/engineCurve/generateSupportCurve64.ts) takes the support harmonics of a smooth convex outline, a plane, and either a span count or a permitted distance. It returns a closed cubic curve with its perimeter, a lower bound of its radius and its error. This constructs a static shape, so Geometry owns it.
 
-Source and cases include [AutoMovieGeometryCurve.generateSupportCurve64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [generateSupportCurve64](../../../src/internal/curve/engineCurve/generateSupportCurve64.ts) and [AutoMovieGeometryCurve.test.ts, line 1886](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1886).
+Any number of harmonics can be given, and the frame puts the outline in any plane. An outline is refused where its radius of curvature is not proven positive, because it is then not proven convex. The limits on the spans and on the distance follow from the remainder and the rounding of the controls.
 
-The earlier record reports seven cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+`src/internal/curve/engineCurve/generateSupportCurve64.test.ts#fits a circle at quarter-turn phases with closed-form qualifications`, `src/internal/curve/engineCurve/generateSupportCurve64.test.ts#translates and bounds curvature of higher harmonics` and `src/internal/curve/engineCurve/generateSupportCurve64.test.ts#takes any number of harmonics` use unrelated outlines. `src/internal/curve/engineCurve/generateSupportCurve64.test.ts#lies in an authored plane` checks the frame. They passed on this source.
 
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: For S angular stations and H harmonics the output loop uses S paired trigonometric evaluations and modular indexing against SH pairs for direct summation. Include the separate radius qualification in total work. Count the requested construction separately from mesh emission and mass aggregation, neither of which this step requests.
-- Shape construction: Adjacent cubic endpoints share the same analytic station. The two handles use its oriented derivative times width/3.
-- Spatial queries: The trigonometric table is indexed by harmonic phase modulo the station count. There are no spatial candidates.
-- Coupling: The Fourier sums provide position and tangent together. A positive curvature-radius lower estimate is required before output.
-- Numerical decisions: The binary exponent selects a bounded power-of-two scale. Compare perimeter 2πh₀, translated disk and the sign of h+h″ against analytic values, including scales near exponent changes. The radius estimate still needs a rounding analysis.
-- Approximation: Compare the cubic with the analytic support law. The stated estimate scales as √2 times the fourth-derivative majorant times width⁴/384. Check rounding separately.
+- Requested properties: Reviewed and applied. S stations need S sine and cosine pairs for all H harmonics, through indices modulo S. Direct summation needs S times H. No face or mass is computed.
+- Shape construction: Reviewed and applied. The span count is the smallest that keeps the stated distance, found in closed form and corrected by one. [spans](../../../src/internal/curve/engineCurveMath64/spans.ts) joins the stations and their derivatives into a closed path, so neighbouring cubics meet with the same point and derivative.
+- Spatial queries: Reviewed, not applicable. The table is indexed by harmonic and station.
+- Coupling: Reviewed. Position and derivative come from the same sums. The curve is convex only if its radius of curvature stays positive, which is decided before any output.
+- Numerical decisions: Reviewed and applied. [boundSupportRadius](../../../src/internal/curve/engineCurve/boundSupportRadius.ts) rounds its derivative sums upward and subtracts the rounding of each value, so a positive answer is certain. An undecided radius is refused.
+- Approximation: Reviewed and applied. The cubic Hermite remainder is the fourth derivative bound times width⁴/384. The estimate carries a further factor of √2. A stated distance is refused when the rounding of the controls exceeds the share that this factor leaves. The last phase width takes the remainder, so the widths sum to exactly one turn.
 
-The work comparison for `generateSupportCurve64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+`src/internal/curve/engineCurve/generateSupportCurve64.test.ts#refuses a distance below the rounding of the controls, which grows with the origin` and `src/internal/curve/engineCurve/generateSupportCurve64.test.ts#divides exactly one turn among any number of spans` check the refusal and the widths. `src/internal/curve/engineCurve/generateSupportCurve64.test.ts#keeps a distance a little above that rounding along the whole curve` checks the smallest accepted distance. `src/internal/curve/engineCurve/boundSupportRadius.test.ts#stays between zero and the exact minimum of two harmonics, however small it is` compares the radius bound with a closed minimum. They passed on this source.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-One ring table supplies all harmonics, positions and tangents. Adjacent cubic handles use the same station values. Edit a high harmonic and restore it, checking closure, estimates and span count. Current evidence does not establish the full reuse and invalidation comparison for `generateSupportCurve64`.
+One table of sines and cosines serves every harmonic, position and derivative. Neighbouring spans use the same station values. The table belongs to the call. An edited harmonic therefore changes the bounds, the span count and the controls together, and the restored one gives the first curve.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.measureContourFace64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The cross-product length gives twice the triangle area in each of two units. Rounding the converted points can collapse a triangle that is nondegenerate in millimetres.
+A face can have area in millimetres and lose it when its corners are rounded to metres. The loft asks [measureContourFace64](../../../src/internal/curve/engineCurve/measureContourFace64.ts) for both sizes and omits a face that vanished in the published corners. The rule reads three points and depends on no asset.
 
-Source and cases include [AutoMovieGeometryCurve.measureContourFace64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [measureContourFace64](../../../src/internal/curve/engineCurve/measureContourFace64.ts) and [AutoMovieGeometryCurve.test.ts, line 1810](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1810).
+`src/internal/curve/engineCurve/measureContourFace64.test.ts#reads the cross-product length in square millimetres and square metres` and `src/internal/curve/engineCurve/measureContourFace64.test.ts#measures zero for collinear points` check the two values. They passed on this source.
 
-The earlier record reports seven cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Use scalar differences for the three vertices. Count two cross products, one in each coordinate system. Scaling a single rounded area cannot detect a collapse caused by rounding the converted vertices. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Three points determine a measurement. They are never welded or replaced by a fitted face.
-- Spatial queries: The requested triangle is already known. There are no other primitives to test.
-- Coupling: Both measurements start from identical source coordinates. Conversion must occur before differencing in the metre path.
-- Numerical decisions: Compare each cross product against an independent determinant of those represented coordinates. Include coincident points, very small triangles and large translations.
-- Approximation: The two cross-product norms are direct geometric measurements. The conversion rounding is observable at small separations.
+- Requested properties: Reviewed and applied. Two cross products are formed, one per unit. Scaling the first would save one product but could not see a collapse in metres. No shape is built and no mass is summed.
+- Shape construction: Reviewed, not applicable. The three points are measured as given.
+- Spatial queries: Reviewed, not applicable. There is one triangle.
+- Coupling: Reviewed, not applicable. The two measurements are independent.
+- Numerical decisions: Reviewed and applied. [triangleCrossLength64](../../../src/internal/curve/engineCurve/triangleCrossLength64.ts) scales edges outside 1e-150 to 1e150. A length within 16 machine epsilons of the squared largest edge is decided by the exact signs of [hasTriangleArea](../../../src/internal/triangle-geometry/hasTriangleArea.ts). The result is zero exactly for collinear corners.
+- Approximation: Reviewed. Conversion to metres rounds each coordinate once, as the published mesh does. The metre value therefore measures the face that is published.
 
-The work comparison for `measureContourFace64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+`src/internal/curve/engineCurve/measureContourFace64.test.ts#is zero exactly for collinear corners, whatever the rounded products say` offers a sliver whose rounded area is zero and a collinear triangle whose rounded area is not. It passed on this source.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The same three vertex references feed both measurements. Replacing one endpoint must update both decisions. Check units, order and findings after restoring it. Current evidence does not establish the full reuse and invalidation comparison for `measureContourFace64`.
+The function reads its three points once per unit and keeps nothing. Preparation would cost more than the measurement, because the loft measures each candidate face once. A moved and restored corner gives the first pair of values.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.measureCubicCurveLength64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The specialized path integrates the speed of each cubic span. A straight span has analytic length while a bent span can need several subdivisions.
+[measureCubicCurveLength64](../../../src/internal/curve/engineCurve/measureCubicCurveLength64.ts) measures a cubic path with a proven error. Kinematics' [measureWay](../../../../kinematics/src/internal/path-laying/measureWay.ts) calls it for each piece of a way that moves along several axes. It passes the piece as one span and adds `differenceMm` to the error of the way. The input is any admitted cubic curve and names no body or action.
 
-Source and cases include [AutoMovieGeometryCurve.measureCubicCurveLength64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [measureCubicCurveLength64](../../../src/internal/curve/engineCurve/measureCubicCurveLength64.ts), [measure](../../../src/internal/curve/engineCurveLengthQuadrature64/measure.ts) and [AutoMovieGeometryCurve.test.ts, line 1839](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1839).
+`src/internal/curve/engineCurve/measureCubicCurveLength64.test.ts#meets the closed length of a parabola of a millimetre and of a kilometre in proportion` and `src/internal/curve/engineCurve/measureCubicCurveLength64.test.ts#integrates a straight polyline exactly` check the length. They passed on this source.
 
-The earlier record reports seven cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Each eight-node panel supplies both a value and a comparison with its halves. Reuse two child integrals on refinement and omit the generic endpoint probes. Count the shared panels against separate reintegration. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Only length and an estimated difference are returned. No faceted path is generated.
-- Spatial queries: The stack divides the parameter interval, without candidate pruning in physical space.
-- Coupling: The common deviation is apportioned to cubic spans and then to children. Each local derivative comes from that span’s controls.
-- Numerical decisions: Check translated lines and a nonuniform monotone cubic with known length. Compare a bent span with higher precision integration at the same requested deviation and record the difference estimate separately.
-- Approximation: Eight-node Gauss–Legendre panels compare the integral over one panel with the two halves. Check actual error independently before treating the estimate as a bound.
+- Requested properties: Reviewed and applied. An accepted part needs 8 speed evaluations. The former comparison of a part with its two halves needed 24. A part whose bound fails costs none. Where the products of the coefficients already show that, not even the roots of the bound are taken. A part around a place without speed needs 8 evaluations on each side of the place, where halving towards it needed them at each step. No shape or mass is computed.
+- Shape construction: Reviewed, not applicable. The controls are read, and no polyline is made.
+- Spatial queries: Reviewed, not applicable. The parameter interval is divided, and nothing is searched in space.
+- Coupling: Reviewed and applied. Spans and parts share one error budget. Each takes at most half of what is left, and an unused share passes on.
+- Numerical decisions: Reviewed and applied. Control differences are scaled by an exact power of two, so no square overflows. A difference that overflows is refused. A part is halved until its bound fits or the rounding of the length is reached.
+- Approximation: Reviewed and applied. [integrateCubicSpeed64](../../../src/internal/curve/engineCurve/integrateCubicSpeed64.ts) finds an ellipse around the part, of parameter r of at least 2, on which the squared speed stays within 0.98 of its middle value. The speed is analytic there. Eight Gauss-Legendre nodes then miss its integral by at most 8 r^-16 times the middle speed and half the width. Where no such ellipse exists, the bound is the width times the largest speed. Where that does not fit either, [integrateVanishingSpeed64](../../../src/internal/curve/engineCurve/integrateVanishingSpeed64.ts) takes out the place of least speed as a linear factor. The velocity is this factor times a vector that is linear in the parameter, plus the velocity at the place. The last term is left out, and the bound counts its size times the width. The same rule and ellipse then bound the product on each side of the place. The part is halved where this bound does not fit. `differenceMm` adds the rounding of the operations and of the stored nodes and weights.
 
-The work comparison for `measureCubicCurveLength64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+`src/internal/curve/engineCurve/measureCubicCurveLength64.test.ts#bounds its error on a cusp, on near cusps and on an inner loop` and `src/internal/curve/engineCurve/measureCubicCurveLength64.test.ts#bounds its error on a straight span that turns back once or twice, inside and at an end` require `differenceMm` to contain the distance to a closed length. The node and weight allowance rests on `src/internal/numeric-integration/GAUSS_LEGENDRE_8.test.ts#has the published nodes and weights`. They passed on this source.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Weights and nodes are fixed. The subdivision stack retains only the pending panels and their budgets. A handle-only edit changes the speed even with fixed endpoints. Compare the restored total with fresh integration. Current evidence does not establish the full reuse and invalidation comparison for `measureCubicCurveLength64`.
+The scaled control differences of a span are formed once and serve all its parts. The stack holds only the parts still open. Every buffer belongs to the call. A moved handle changes the speed even with fixed ends, and the restored handle gives the first length.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.measureCurveLength64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The general integrator reads speed through the supplied curve evaluator. The checked overload retains the result and ordered findings. The direct overload returns the measurement or throws the joined failure reasons.
+[measureCurveLength64](../../../src/internal/curve/engineCurve/measureCurveLength64.ts) takes pieces of a curve, each as a parameter interval and its derivative, with a permitted deviation. It returns the length and the difference that remained. This is a static measurement, so Geometry owns it.
 
-Source and cases include [AutoMovieGeometryCurve.measureCurveLength64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [measureCurveLength64](../../../src/internal/curve/engineCurve/measureCurveLength64.ts), [measure](../../../src/internal/curve/engineCurveLengthQuadrature64/measure.ts) and [AutoMovieGeometryCurve.test.ts, line 1853](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1853).
+Each piece gives a derivative and may give a speed enclosure on closed intervals. The representation of the curve does not matter. Curves with cubic controls belong to `measureCubicCurveLength64`, which proves its error from them. One overload keeps the findings of a derivative that can refuse. The other returns the length or throws their joined reasons. The depth of the division follows from the deviation and the rounding of the sum.
 
-The earlier record reports seven cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+`src/internal/curve/engineCurve/measureCurveLength64.test.ts#meets the closed length of a line and a parabola within the deviation asked for, in any direction and size` checks unrelated curves. `src/internal/curve/engineCurve/measureCurveLength64.test.ts#retains a derivative warning with a successful measurement` checks the findings. Both passed with interval support.
 
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Count endpoint checks separately from eight samples per quadrature panel. A failed first rate must stop before the remaining panel samples. Reuse child estimates when splitting a valid panel. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: A derivative callback supplies scalar speed without building an intermediate curve.
-- Spatial queries: Panels follow the stated domain limits. No spatial witness is selected.
-- Coupling: Validate all domains before integration. Allocate the deviation across pieces and halves while preserving callback failure order.
-- Numerical decisions: Compare a constant-speed line and a circular arc with analytic lengths. A small parent-child discrepancy alone cannot certify accuracy for a rapidly oscillating speed.
-- Approximation: The adaptive eight-point estimate needs an independent integral for the same domain. If subdivision stalls, inspect the reported difference and findings.
+- Requested properties: Reviewed and applied. A panel needs eight speed evaluations, and a split reuses the two half integrals already formed. Fresh integration of each half would repeat 16 evaluations per split. No shape or mass is computed.
+- Shape construction: Reviewed, not applicable. The callback gives speed directly.
+- Spatial queries: Reviewed, not applicable. Panels follow the stated domain.
+- Coupling: Reviewed. Pieces and halves share the permitted deviation. Only the final outward error against the published length decides whether the sum meets the target.
+- Numerical decisions: Reviewed. Domains are checked before any callback. A failed callback stops the piece in declared order.
+- Approximation: Reviewed and applied. [measure](../../../src/internal/curve/engineCurveLengthQuadrature64/measure.ts) multiplies the supplied speed range by the outward width between actual cuts and accumulates both ends outward. It compares the published sum with both endpoints, including quadrature and addition errors. The two rules alone return a sampled difference. A missing interval or an insufficient panel limit leaves the proof undecided.
 
-The work comparison for `measureCurveLength64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+On [0, 1], let h = 1/128. Take the derivative along X to be 6s(1 − s)/h for s = t/h in [0, 1] and zero elsewhere. Its integral is 1 mm. The first interior node of the left half lies beyond h, so both endpoints and all 24 nodes give zero. This is a counterexample derived from the eight-node rule. `src/internal/curve/engineCurve/measureCurveLength64.test.ts#encloses a narrow speed pulse missed by both rules and reports limited and missing bounds` checks all three outcomes. A binary tree of n final panels uses at most 2n − 1 interval reads. `src/internal/curve/engineCurve/measureCurveLength64.test.ts#bounds the final length across pieces and distinguishes an unavailable interval` checks the sum and a missing range. Both cases failed before interval support and passed afterward. `src/internal/curve/engineCurve/measureCurveLength64.test.ts#checks the interval limit inclusively and keeps the checked derivative findings` passed at and on both sides of the target. It also checked an overflowing upper product. The additive bound depends on the supplier enclosing the original speed throughout each requested interval.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-A stack carries the two pending child integrals and the remaining deviation. Unused allowance can pass to later panels within one piece. Inspect callback counts and ordered warnings after an interval edit, a failed evaluation and a return to the original curve. Current evidence does not establish the full reuse and invalidation comparison for `measureCurveLength64`.
+[measure](../../../src/internal/curve/engineCurveLengthQuadrature64/measure.ts) carries the half integrals into the next split, so no accepted node is read twice. The stack and the budget belong to the call. The caller's callback is read again after an edit, and no earlier value survives.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.nearestContourIntervals64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Adjacent loops of the same winding compete for unclaimed partners after declared events have taken their participants. The output is a greedy assignment using a sampled score.
+[nearestContourIntervals64](../../../src/internal/curve/engineCurve/nearestContourIntervals64.ts) takes sections of closed loops with known events and a sample count. It returns the groups of loops that continue each other across each gap, in the form that a contour loft reads. This is a static distance query between shapes, so Geometry owns it.
 
-Source and cases include [AutoMovieGeometryCurve.nearestContourIntervals64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [nearestContourIntervals64](../../../src/internal/curve/engineCurve/nearestContourIntervals64.ts) and [AutoMovieGeometryCurve.test.ts, line 1938](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1938).
+It serves sections whose connection is not stated. Where the connection is known, the document states it, and no distance decides. Loops are matched by winding and distance only, so any number of sections, loops and events can be given. A loop without a partner is returned with its reason. Two distances count as equal within their rounding, which follows from the size of the loops.
 
-The earlier record reports seven cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+`src/internal/curve/engineCurve/nearestContourIntervals64.test.ts#joins the closest loops of one winding first`, `src/internal/curve/engineCurve/nearestContourIntervals64.test.ts#leaves a loop without a partner of its winding unsupported` and `src/internal/curve/engineCurve/nearestContourIntervals64.test.ts#gives an event's loops one group and matches only the others` check the choice. They passed on this source.
 
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Sample a surviving loop once per prepared section and read no spans from a consumed loop. For two sample rings of m and n points the bidirectional score considers 2mn point-edge pairs before any early exit. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Pairing produces interval declarations without connecting the rings by faces.
-- Spatial queries: Compare each directed nearest segment with a closed-segment projection. Verify stable tie order and that the chosen point lies on its segment.
-- Coupling: Two candidate pairs cannot both consume a loop. Greedy score order and declared participants determine subsequent choices.
-- Numerical decisions: Compare the score with exhaustive point-segment projections in both directions. Include equal scores and coincident samples. Sampling does not bound the distance between the continuous curves.
-- Approximation: Uniform parameter samples define the score. They give no continuous Hausdorff bound or guarantee of a globally optimal assignment.
+- Requested properties: Reviewed and applied. A loop is sampled once, and only where two or more pairs compete. A sole pair needs no sample, because its distance decides nothing. No face or mass is computed.
+- Shape construction: Reviewed, not applicable. The result is a list of intervals.
+- Spatial queries: Reviewed. The distance of loops with m and n points compares 2mn points with chords. A closed-segment projection gives each distance. No pair is pruned.
+- Coupling: Reviewed. A loop can be used once, so earlier choices limit later ones. The result joins the closest free pair first, as documented, and is not a global optimum.
+- Numerical decisions: Reviewed and applied. [prepareLoopSeparation64](../../../src/internal/curve/engineCurve/prepareLoopSeparation64.ts) scales all competing loops by one power of two, so no square leaves binary64. It returns the difference up to which rounding can change the order of two distances. For n points in the longest loop this is twice 132 + 4n half units of the largest coordinate. Pairs within that difference count as equal and keep the declared order of their loops, so truly equal pairs always do.
+- Approximation: Reviewed, not applicable. `IAutoMovieNearestContourIntervals64` defines the distance by the points that the caller's sample count selects. The chords belong to that definition and replace no other law. The contract states that a shape between two points takes no part.
 
-The work comparison for `nearestContourIntervals64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+`src/internal/curve/engineCurve/nearestContourIntervals64.test.ts#joins the first of two mirrored loops, whichever side rounding favours` checks equal pairs, and `src/internal/curve/engineCurve/nearestContourIntervals64.test.ts#makes the same choice at sizes whose squares leave binary64` checks the scale. `src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations` requires no span read for a sole pair and four for four competing loops, where one read per pair and side makes eight. All three passed on this source.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Event buckets and sample arrays belong to this pairing request. Change the sample count or consumed set and restore it, comparing the ordered pairs and unmatched loops with a new pass. Current evidence does not establish the full reuse and invalidation comparison for `nearestContourIntervals64`.
+[prepareContourEventBrackets64](../../../src/internal/curve/engineCurve/prepareContourEventBrackets64.ts) indexes the events once per request. Samples of a loop serve all pairs that contain it, also on both sides of its section. Both belong to the request, so a changed sample count and its undo start from fresh samples.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.planContourSlabs64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Slice order and explicit events determine ordinary, branching and uncovered slab groups. Disjoint valid components of a damaged interval must still reach the planner.
+[generateContourLoft64](../../../src/internal/curve/engineCurve/generateContourLoft64.ts) needs the loops that each gap between sections joins. [planContourSlabs64](../../../src/internal/curve/engineCurve/planContourSlabs64.ts) gives them for continuing, branching and ending loops. Undamaged groups of a damaged gap still reach the loft. The groups come from the document alone.
 
-Source and cases include [AutoMovieGeometryCurve.planContourSlabs64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [planContourSlabs64](../../../src/internal/curve/engineCurve/planContourSlabs64.ts) and [AutoMovieGeometryCurve.test.ts, line 2038](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L2038).
+`src/internal/curve/engineCurve/planContourSlabs64.test.ts#takes the groups of the declared interval and diagnoses the loop that none names` and `src/internal/curve/engineCurve/planContourSlabs64.test.ts#plans one slab per adjacent slice pair` check the plan. They passed on this source.
 
-The earlier record reports seven cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: For S ordered sections construct S−1 slab descriptors. Consult indexed event groups at their interval instead of filtering all events separately for every descriptor. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: The plan contains topological groups, without evaluating any boundary point.
-- Spatial queries: Select groups by incidence and adjacent ordinal. No geometric bounds enter the lookup.
-- Coupling: Conflicting participants affect the incident interval. Unrelated groups should keep their original order.
-- Numerical decisions: Use independent incidence counts for a split, a merge and a repeated loop reference. Check gap ownership and diagnostic ordering without relying on coordinates.
-- Approximation: Planning preserves the declared grouping. There is no fitted or distance-based correspondence.
+- Requested properties: Reviewed and applied. S sections give S − 1 slabs. E events are indexed once by gap, and each slab reads its own. A scan per slab reads (S − 1)E events. No face or mass is computed.
+- Shape construction: Reviewed, not applicable. The plan holds names and reads no curve.
+- Spatial queries: Reviewed, not applicable. Slabs follow the order of sections.
+- Coupling: Reviewed. A repeated loop affects only the groups that name it.
+- Numerical decisions: Reviewed. Names, ordinals and windings are compared exactly.
+- Approximation: Reviewed, not applicable. Declared groups are kept as stated.
 
-The work comparison for `planContourSlabs64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-explicitContourGroups64 consumes the admitted declarations. Keep slab descriptors within their document. Compare a moved event and its undo against fresh grouping. Current evidence does not establish the full reuse and invalidation comparison for `planContourSlabs64`.
+One call builds one event index and one interval map. The loft requests one plan and passes its groups to boundaries, walks and strips. No later stage groups the loops again. The plan holds no state outside the call, so a moved and restored event gives the first grouping.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.planContourWalks64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The returned preparation and resolution callbacks share the ordered slit walks. The order of two rings affects the walk even if the same IDs appear.
+A strip joins one closed walk to another. A side with several rings must first become one walk through slits. [generateContourLoft64](../../../src/internal/curve/engineCurve/generateContourLoft64.ts) uses the preparation and resolution returned by [planContourWalks64](../../../src/internal/curve/engineCurve/planContourWalks64.ts) for sides of any number of rings.
 
-Source and cases include [AutoMovieGeometryCurve.planContourWalks64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [planContourWalks64](../../../src/internal/curve/engineCurve/planContourWalks64.ts) and [AutoMovieGeometryCurve.test.ts, line 2100](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L2100) and [walk lifecycle](../../../src/geometry/curve/IAutoMoviePlanContourWalks64Plans.test.ts).
+`src/internal/curve/engineCurve/planContourWalks64.test.ts#resolves one ring as its own points` and `src/internal/curve/engineCurve/planContourWalks64.test.ts#expands a prepared walk through a point later cut into a shared ring` check a single ring and a shared one. They passed on this source.
 
-The earlier record reports two plan cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Creation builds zero joins. A first preparation of k rings performs k−1 joins. Preparing the identical path again should perform zero. Compare the emitted points with independent joining. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Joining is deferred until preparation. A singleton resolution returns the ring directly.
-- Spatial queries: Only the slit join searches geometry. Compare its selected segment and tie order with an all-pair search.
-- Coupling: Every join must precede the first resolution because inserted points can alter older walks.
-- Numerical decisions: Use ordered names and point identities as exact keys. Exercise single rings, reversed selections, missing preparations and insertion notifications before comparing both banks.
-- Approximation: The planner replays sheet identities. Geometric quality of the ring samples belongs to their producer.
+- Requested properties: Reviewed and applied. Creation joins nothing. The first preparation of k rings makes k − 1 joins, and a repeated one makes none. Joining at every read makes k − 1 joins each time. Each join after the first is preceded by one expansion of the walk so far, which reads its points and the rings it passes. A prepared walk of w points is expanded at its first read. Two slabs that share it read w points once instead of twice. No face or mass is computed.
+- Shape construction: Reviewed. A single ring is returned as it is. A slit adds the same points to both of its banks.
+- Spatial queries: Reviewed. The choice of a slit belongs to the slit helper. The planner itself looks up ordered ring names.
+- Coupling: Reviewed and applied. A slit can add a point to a ring that an older walk uses. All preparations therefore come before the first resolution, and a late one is refused. A slit can also add several points to its ring, and the next slit of the same walk must choose among the present edges. The walk is therefore expanded before that slit, with point indices that serve only that expansion. `src/internal/curve/engineCurve/planContourWalks64.test.ts#cuts a further slit into an edge that the last one divided` checks both halves of a divided edge and passed on this source.
+- Numerical decisions: Reviewed. Names and point identities are compared exactly.
+- Approximation: Reviewed, not applicable. The planner adds no curve approximation of its own.
 
-The work comparison for `planContourWalks64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-A trie and per-ring index maps belong to one loft. Resolution freezes the preparation phase. Changing a ring or its identity callback requires a new planner. Compare the restored walk with the original. Current evidence does not establish the full reuse and invalidation comparison for `planContourWalks64`.
+`src/internal/curve/engineCurve/planContourWalks64.test.ts#cuts a slit once for one selection of rings` checks that a prepared selection is not joined again. `src/internal/curve/engineCurve/planContourWalks64.test.ts#refuses an unprepared walk and preparation after resolution` checks the order. Both passed on this source.
 
-- satisfied: false
+The first request for a singleton or a prepared walk closes preparation, so rings and identities no longer change. An unknown walk throws and leaves preparation open. The planner therefore keeps the expanded walk and returns it again. [tessellateContourStrip64](../../../src/internal/curve/engineCurve/tessellateContourStrip64.ts), its production reader, copies the points that it reorders and leaves the walk unchanged. A failed expansion is not kept. `src/internal/curve/engineCurve/planContourWalks64.test.ts#expands a walk once for all its readers and refuses again after a failure` checks both and passed on this source. The planner belongs to one loft, and an edited ring needs a new planner.
+
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.planLocalHermite64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The planner refines a prepared station field for tessellateLocalHermite64. A ruled strip and a bowed segment expose how the requested tolerance changes the accepted cells.
+[planLocalHermite64](../../../src/internal/curve/engineCurve/planLocalHermite64.ts) takes cubic paths at stations, a tolerance and a cell budget. It returns the field between the paths and, for each interval, the cells that keep the tolerance. [tessellateLocalHermite64](../../../src/internal/curve/engineCurve/tessellateLocalHermite64.ts) emits its faces from these cells. The plan is static shape construction, so Geometry owns it.
 
-Source and cases include [AutoMovieGeometryCurve.planLocalHermite64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [planLocalHermite64](../../../src/internal/curve/engineCurve/planLocalHermite64.ts), [tessellateLocalHermite64](../../../src/internal/curve/engineCurve/tessellateLocalHermite64.ts) and [AutoMovieGeometryCurve.test.ts, line 1394](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1394).
+The paths can have any number of spans and stations and lie anywhere in space. A cell is divided by its second derivatives and the tolerance alone. An interval that exceeds the budget returns its reason and leaves the others.
 
-The earlier record reports ten cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+`src/internal/curve/engineCurve/planLocalHermite64.test.ts#keeps an affine cell whole with zero curvature error` and `src/internal/curve/engineCurve/planLocalHermite64.test.ts#keeps every triangle within the tolerance of the curved sheet, in any direction and size` use a flat sheet and an unrelated curved one. They passed on this source.
 
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#guards extreme-scale contour normals/strips, O(1) cell splits, Bernstein roots, subquadratic interaction refinement, shared atlas edges, and edit/undo parity`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Count one initial restriction per common knot interval and one bound per visited cell. A plane that qualifies at the root avoids two child bounds. When another split exceeds the budget, the planner now skips both child grids. Keep a separate count for each station budget. Count the requested construction separately from mesh emission and mass aggregation, neither of which this step requests.
-- Shape construction: Represent common path intervals as tensor cells and retain the control net for each accepted leaf.
-- Spatial queries: The stack refines chart cells by derivative error. It performs no nearest-surface query.
-- Coupling: The station interpolation determines the support paths. Budgets are local to an interval and errors are retained per leaf.
-- Numerical decisions: Compare against direct station polynomials and the pure and mixed derivative bound. A budget stop returns empty cells and leaves with a resource reason. Compare this case separately from an unrepresentable chart midpoint.
-- Approximation: Compare Muu/8 + Muv/4 + Mvv/8 with direct surface samples and independent extrema. Report any unmet tolerance at the resource limit.
+- Requested properties: Reviewed and applied. Each visited cell needs one bound. A cell that qualifies whole avoids two children, and a split beyond the budget computes neither child. No face or mass is computed.
+- Shape construction: Reviewed and applied. Path spans of one interval become bicubic cells, and each accepted leaf keeps its net for emission.
+- Spatial queries: Reviewed, not applicable. Cells are refined by an error bound.
+- Coupling: Reviewed. Neighbouring stations couple in the field that is already prepared. Each interval has its own budget.
+- Numerical decisions: Reviewed. A leaf qualifies when its rounded-up bound is at most the tolerance. A chart interval without a middle, an overflow and an exhausted budget are three separate reasons.
+- Approximation: Reviewed and applied. The bound Muu/8 + Muv/4 + Mvv/8 holds for every triangle with corners on the cell. It is rounded upward and includes the rounding of the halvings and published corners, taken from the largest coordinate of the interval.
 
-The work comparison for `planLocalHermite64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+`src/internal/curve/boundBicubicSecondDerivatives64.test.ts#bounds the exact terms from above, within their rounding, at every size and offset` compares the bound with exact terms. It passed at all five scales, including subnormal controls.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The field supplies interval cells and local stencils. Reuse each restricted net down its subtree. Edit one station and undo it, comparing incident interval plans with new field preparation. Current evidence does not establish the full reuse and invalidation comparison for `planLocalHermite64`.
+The planner prepares one field and restricts each interval once. A child cell halves its parent's net. The stream asks for the plan of an interval once. The planner belongs to that stream, so an edited station needs a new one, and its undo gives the first plans again.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.prepareBicubicAtlasBoundary64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Patch edges share a boundary by four control IDs or an explicit authority binding. Reversed parameterizations preserve the common geometry.
+[bicubicAtlasPlan64](../../../src/internal/curve/engineCurve/bicubicAtlasPlan64.ts) needs to know which patch sides are one curve. [prepareBicubicAtlasBoundary64](../../../src/internal/curve/engineCurve/prepareBicubicAtlasBoundary64.ts) answers from four control identities or from a stated curve and interval. The same rule serves whole sides, reversed sides and partial sides in the atlases of Recovery and Render.
 
-Source and cases include [AutoMovieGeometryCurve.prepareBicubicAtlasBoundary64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [prepareBicubicAtlasBoundary64](../../../src/internal/curve/engineCurve/prepareBicubicAtlasBoundary64.ts) and [AutoMovieGeometryCurve.test.ts, line 1377](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1377).
+`src/internal/curve/engineCurve/prepareBicubicAtlasBoundary64.test.ts#binds a patch side to its canonical cubic once` and `src/internal/curve/engineCurve/prepareBicubicAtlasBoundary64.test.ts#keeps a side's own curve apart from a stated curve of the same name` check the identities. They passed on this source.
 
-The earlier record reports ten cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#guards extreme-scale contour normals/strips, O(1) cell splits, Bernstein roots, subquadratic interaction refinement, shared atlas edges, and edit/undo parity`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Two neighbours present eight sides and seven distinct edges. Count seven shared boundary records versus eight independent records and verify all local orientations. Count the requested construction separately from mesh emission and mass aggregation, neither of which this step requests.
-- Shape construction: The boundary preparation aligns reversed sides and restricts canonical curves to their declared intervals.
-- Spatial queries: Four ordered control IDs or the declared authority select incidents. Position equality is insufficient.
-- Coupling: Only sides sharing the same authority need identical boundary geometry. Other chart interiors remain independent.
-- Numerical decisions: Check a reversed edge and a partial binding by directly restricting the source curve and comparing endpoints and interior points. Shared IDs cannot justify silently accepting inconsistent coordinates.
-- Approximation: Compare restricted cubic values with the unmodified parent law, including endpoints of partial bindings.
+- Requested properties: Reviewed and applied. P patches present 4P sides, and each stated side is restricted once. Sides with the same authority share one record. No face or mass is computed.
+- Shape construction: Reviewed and applied. A reversed side reads the same curve backwards and does not store a second one.
+- Spatial queries: Reviewed, not applicable. Equal positions with different identities stay apart.
+- Coupling: Reviewed. Only sides of one authority must agree. Patch interiors stay independent.
+- Numerical decisions: Reviewed and applied. Controls that share an identity are compared exactly, and a difference is reported as a conflict.
+- Approximation: Reviewed. A partial side is the exact restriction of its cubic up to the rounding of the halvings or blends, which the planner adds to its bound.
 
-The work comparison for `prepareBicubicAtlasBoundary64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Retain the prepared side nets through planning. An edit to the authority or interval changes the dependent restrictions. Compare restored controls, incident lists and findings with a fresh registry. Current evidence does not establish the full reuse and invalidation comparison for `prepareBicubicAtlasBoundary64`.
+The planner passes a map that receives each restricted side, so the side is not restricted twice. `src/internal/curve/engineCurve/prepareBicubicAtlasBoundary64.test.ts#reads each boundary authority control ID once instead of cloning and mapping twice (NM9)` limits the identity reads. `src/internal/curve/engineCurve/prepareBicubicAtlasBoundary64.test.ts#hands out the restricted controls of each stated side in its own direction` checks what the map receives. `src/internal/curve/engineCurve/bicubicAtlasPlan64.test.ts#restricts each side of a patch once, whether its curve is stated or its own` checks the four sides with zero, one and four declared intervals. Repeating the restriction reads each endpoint twice more than the eight reads for preparation and planning. All three passed on this source. The map lives for one plan, and an edited interval gets a new one.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.prepareContourBoundaries64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Incident slabs need a single refined sampling of each ring before their slits can be frozen. A split can affect the neighbour on either side.
+Two slabs that meet at a section must use the same points of its rings. [generateContourLoft64](../../../src/internal/curve/engineCurve/generateContourLoft64.ts) asks [prepareContourBoundaries64](../../../src/internal/curve/engineCurve/prepareContourBoundaries64.ts) to refine them until neither slab needs a further point. A refusal stays with its own group.
 
-Source and cases include [AutoMovieGeometryCurve.prepareContourBoundaries64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [prepareContourBoundaries64](../../../src/internal/curve/engineCurve/prepareContourBoundaries64.ts) and [AutoMovieGeometryCurve.test.ts, line 1058](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1058).
+`src/internal/curve/engineCurve/prepareContourBoundaries64.test.ts#refines again after a slit inserts knots` and `src/internal/curve/engineCurve/prepareContourBoundaries64.test.ts#keeps an interaction arithmetic failure local to its group` check both promises. They passed on this source.
 
-The earlier record reports ten cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies curve evaluation, implicit projection, Fourier support, length quadrature, bicubic/local Hermite/parametric atlases and contour loft pipelines across scales`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Count initial builds by distinct rings. On a changed ring revisit only dirty incident groups against a full slab scan each pass. Record the extra point counts after slit insertion. Count the requested construction separately from mesh emission and mass aggregation, neither of which this step requests.
-- Shape construction: Preserve source phases and shared vertex identities through refinement and later slit insertion.
-- Spatial queries: Compare chord bounds with exhaustive closed-segment intersection, including ties at shared vertices. Count exact tests on remaining pairs.
-- Coupling: Dirty ring incidence drives the repeated passes. The fixed point requires that no group changes a shared boundary.
-- Numerical decisions: Check independent segment intersections and the phase order of both children. An unresolved contact must survive in the findings even if unrelated rings converge.
-- Approximation: Each accepted split needs a fresh child chord bound. An unresolved crossing must remain visible to the caller.
+- Requested properties: Reviewed and applied. A later pass visits only groups with a changed ring. Two slabs that select the same rings of one section share one contact search. A full repeat searches every group in every pass. No face or mass is computed.
+- Shape construction: Reviewed and applied. Points are added to the shared ring, so both slabs see them. Source phases stay with the points.
+- Spatial queries: Reviewed. Contacts come from [refineContourInteractions64](../../../src/internal/curve/engineCurve/refineContourInteractions64.ts), whose bounds discard no touching pair.
+- Coupling: Reviewed and applied. Groups couple through shared rings only. The passes end when no ring gains a point.
+- Numerical decisions: Reviewed. Point counts decide whether a ring changed. A contact that cannot be separated is recorded and does not stop unrelated groups.
+- Approximation: Reviewed. An added point lies on the source curve, and both new chords are checked against the tolerance.
 
-The work comparison for `prepareContourBoundaries64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-A shared boundary remains writable during refinement and fixed during emission. Compare a moved slit, its undo and the unaffected incident ranges with newly prepared boundaries. Current evidence does not establish the full reuse and invalidation comparison for `prepareContourBoundaries64`.
+A contact result is kept only if it added no point. It stays valid while its rings have the same point counts, because refinement and slits only add points. `src/internal/curve/engineCurve/prepareContourBoundaries64.test.ts#skips untouched slabs on follow-up refinement passes (NM10)` checks the skipped groups. `src/internal/curve/engineCurve/prepareContourBoundaries64.test.ts#searches the rings of a section once for both slabs that select them, and again after a change` limits the coordinate reads for one and for two shared sections. Both passed on this source. All kept results end with the call.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.prepareContourDocument64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Document admission checks section order and maps events or explicit intervals onto the section chain. A local defect need not erase usable neighbouring intervals.
+[prepareContourDocument64](../../../src/internal/curve/engineCurve/prepareContourDocument64.ts) admits the sections, events and intervals of any contour document. [realizeContourLoft64](../../../src/internal/curve/engineCurve/realizeContourLoft64.ts) calls it once for every loft of Recovery's `reconstructRecoveryWalls`, and the public operation calls the same function. Refused interval addresses come with the document, so the loft still builds its other parts. A defect of the whole document returns its error and no value.
 
-Source and cases include [AutoMovieGeometryCurve.prepareContourDocument64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [prepareContourDocument64](../../../src/internal/curve/engineCurve/prepareContourDocument64.ts) and [AutoMovieGeometryCurve.test.ts, line 1477](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1477).
+`src/internal/curve/engineCurve/prepareContourDocument64.test.ts#drops an empty section at an admitted event and maps the event` and `src/internal/curve/engineCurve/prepareContourDocument64.test.ts#keeps the document when only an interval address is refused` check the document. `src/internal/curve/engineCurve/prepareContourDocument64.test.ts#refuses a nonpositive chord tolerance, unordered sections or an unsaved event bracket` checks the refusals without a value. They passed on this source.
 
-The earlier record reports ten cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#guards extreme-scale contour normals/strips, O(1) cell splits, Bernstein roots, subquadratic interaction refinement, shared atlas edges, and edit/undo parity`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Build one section lookup and reuse the admitted interval slabs. Compare with reconstructing adjacency at each later slab and counting repeated section visits. No triangles are requested here. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: The admitted document holds section references and metadata. It needs no surface mesh.
-- Spatial queries: Ordered section addresses select neighbours. There is no spatial traversal.
-- Coupling: A globally invalid order stops the wrapper. A localized event failure can still leave independent sections usable.
-- Numerical decisions: Use independent ordinal addresses for missing, empty and duplicated sections. Compare refusals for global order defects and local reasons for invalid events separately.
-- Approximation: Section admission neither fits nor resamples the input curves.
+- Requested properties: Reviewed and applied. S sections and E events are read S + E times through one set of event coordinates. A scan of the events per section reads S times E. No face or mass is computed.
+- Shape construction: Reviewed, not applicable. The document keeps references to its curves and evaluates none.
+- Spatial queries: Reviewed, not applicable. Section order gives the neighbours.
+- Coupling: Reviewed. The order of sections concerns the whole document. An event concerns only its gap.
+- Numerical decisions: Reviewed. Section coordinates must increase by exact comparison, and an event coordinate must match exactly.
+- Approximation: Reviewed, not applicable. No curve is sampled.
 
-The work comparison for `prepareContourDocument64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-admitContourDocument64 prepares the data consumed by generation and realization. Edit an event without moving a section and compare the resulting slab map and ordered findings after restoration. Current evidence does not establish the full reuse and invalidation comparison for `prepareContourDocument64`.
+The sections are indexed once, and event admission reads that index. The admitted document serves every later stage of a loft that receives it. The function keeps nothing itself. A changed and restored event is admitted from the current declarations.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.realizeContourLoft64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Realization returns geometry, construction curves and accumulated findings for the admitted document. An unusable local group can coexist with an intact partial mesh.
+Recovery's `reconstructRecoveryWalls` needs a mesh, its construction curves and every reason why a part is missing. [realizeContourLoft64](../../../src/internal/curve/engineCurve/realizeContourLoft64.ts) returns them for any contour document. A refused group leaves the rest of the mesh in place.
 
-Source and cases include [AutoMovieGeometryCurve.realizeContourLoft64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [realizeContourLoft64](../../../src/internal/curve/engineCurve/realizeContourLoft64.ts) and [AutoMovieGeometryCurve.test.ts, line 1551](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1551).
+`src/geometry/curve/AutoMovieGeometryCurve.test.ts#guards extreme-scale contour normals/strips, O(1) cell splits, Bernstein roots, subquadratic interaction refinement, shared atlas edges, and edit/undo parity` checks the realized result. It passed on this source.
 
-The earlier record reports ten cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#guards extreme-scale contour normals/strips, O(1) cell splits, Bernstein roots, subquadratic interaction refinement, shared atlas edges, and edit/undo parity`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Count one admission per realization. Compare the same geometry and warnings with a control that readmits for construction and for tessellation. A globally invalid input must skip mesh generation. The output needs face work and no mass aggregation.
-- Shape construction: Trace each surviving strip and construction curve back to its source section. Count omitted and emitted faces separately.
-- Spatial queries: Inspect chord-pair pruning in shared boundary preparation and compare affected groups with full enumeration.
-- Coupling: The result combines document-level admission and local group diagnostics. A retained partial result must carry the reason for any omission.
-- Numerical decisions: Compare triangle winding, bounds, ordered diagnostics and construction paths for a prism and an incomplete branch. A nonempty mesh alone cannot demonstrate full qualification.
-- Approximation: Check chord tolerances against generating spans. An independent surface check is still needed between sections.
+- Requested properties: Reviewed and applied. The document is admitted once for construction and tessellation, where separate stages would admit it twice. A globally invalid document builds no mesh. No mass is summed.
+- Shape construction: Reviewed. Construction curves are the rings that the loft has already sampled. The faces are those of the loft, unchanged.
+- Spatial queries: Reviewed. Realization adds no query to the contact search of the loft.
+- Coupling: Reviewed. Admission findings and group findings are independent and are joined in order.
+- Numerical decisions: Reviewed. Realization decides nothing by itself beyond the presence of a mesh and of findings. An incomplete loft always carries its reasons.
+- Approximation: Reviewed. Every section chord keeps the stated distance to its curve. Nothing states a surface between sections.
 
-The work comparison for `realizeContourLoft64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The admitted document supplies both construction and emission. Edit the declaration of a gap and undo it. Compare retained geometry and diagnostic ownership with a new realization. Current evidence does not establish the full reuse and invalidation comparison for `realizeContourLoft64`.
+The admitted document passes to [tessellateContourLoft64](../../../src/internal/curve/engineCurve/tessellateContourLoft64.ts), which does not admit it again. No state remains after the call, so an edited and restored interval gives a fresh and equal result.
 
-- satisfied: false
+The loft below it samples each ring once. [sampleContourRing64](../../../src/internal/curve/engineCurve/sampleContourRing64.ts) takes its period from the sum formed at admission.
+
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.refineContourInteractions64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Potential contacts among retained chords select which curved leaves require further subdivision. A straight contact can remain unresolved.
+Chords of two rings can cross although their source curves do not. [prepareContourBoundaries64](../../../src/internal/curve/engineCurve/prepareContourBoundaries64.ts) asks [refineContourInteractions64](../../../src/internal/curve/engineCurve/refineContourInteractions64.ts) to split such chords until they separate or cannot be split. The rule reads published points and source leaves of any rings.
 
-Source and cases include [AutoMovieGeometryCurve.refineContourInteractions64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [refineContourInteractions64](../../../src/internal/curve/engineCurve/refineContourInteractions64.ts) and [AutoMovieGeometryCurve.test.ts, line 1287](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1287).
+`src/internal/curve/engineCurve/refineContourInteractions64.test.ts#splits a bulging source leaf until its chords clear the other ring` and `src/internal/curve/engineCurve/refineContourInteractions64.test.ts#retains crossing straight chords without a source leaf as unresolved` check both ends. They passed on this source.
 
-The earlier record reports ten cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#guards extreme-scale contour normals/strips, O(1) cell splits, Bernstein roots, subquadratic interaction refinement, shared atlas edges, and edit/undo parity`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Count tested chord pairs, exact orientations and splits. Coordinate-separated groups should require no intersection tests against a full Cartesian scan. Include the cost of building and sorting bounds. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Split only the implicated curved leaves and preserve the source parameter interval at the cut.
-- Spatial queries: Sorted minima and prefix maxima bound the represented chord endpoints. Use closed bounds, compare touching cases with the full scan and verify each intersection on both chords.
-- Coupling: A local split can alter neighbours through the shared ring. Separate contacts that cannot be resolved by further subdivision.
-- Numerical decisions: Compare every survivor with exhaustive integer orientation signs on the represented endpoints, including collinear overlap and endpoint ties. Check that closed min and max comparisons never discard a touch.
-- Approximation: Intersection of sampled chords is a discrete predicate. Validate the replacement leaves against the original cubic before accepting the refined boundary.
+- Requested properties: Reviewed and applied. Fewer than two rings cause no search. Each contact bounds the distance of its leaves once. No face or mass is computed.
+- Shape construction: Reviewed and applied. Only the two leaves of a contact are candidates for a split. The new point lies on the source curve.
+- Spatial queries: Reviewed and applied. Extents along one axis are sorted, and a pair whose closed intervals are disjoint needs no intersection test. A scan of rings with m and n chords tests mn pairs. The extents are minima and maxima of published coordinates, so they are exact.
+- Coupling: Reviewed. A split changes only its ring, so pairs of unchanged chords stay decided.
+- Numerical decisions: Reviewed and applied. Intersections use exact orientation signs, including touching and collinear chords. The leaf farther from its chord is split first. [encloseChordDistance64](../../../src/internal/curve/engineCurve/encloseChordDistance64.ts) encloses each distance through the shared [encloseSegmentDistance64](../../../src/internal/loft/engineContourLoftCurves64/encloseSegmentDistance64.ts). When the lower bound is nonpositive, a control off the finite chord needs an exact distance to decide whether the leaf can split. For two positive enclosures, exact distances decide the order only when the bounds leave it open.
+- Approximation: Reviewed. Both chords of a split leaf are checked against its tolerance.
 
-The work comparison for `refineContourInteractions64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+`src/internal/curve/engineCurve/prepareChordContacts64.test.ts#asks nothing of rings that lie apart, and every overlap of rings that do not` checks the pruning. `src/internal/curve/engineCurve/encloseChordDistance64.test.ts#encloses the exact distance of the farther control at every size and offset` checks the enclosure. `src/internal/curve/engineCurve/refineContourInteractions64.test.ts#splits first the leaf whose control lies farther from its chord, down to the last bit` checks the order of two leaves with nearly the same distance. `src/internal/curve/engineCurve/refineContourInteractions64.test.ts#measures exactly only where the bounds of two leaves overlap, and searches no ring` checks one read per inner control for each enclosure, one more for the split leaf and four extra reads for the exact comparison on a tie. All four passed on this source.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-prepareChordContacts64 indexes the current leaves. Rebuild the changed ranges after a split. Check both incident walks and ordered diagnostics after moving and restoring one chord. Current evidence does not establish the full reuse and invalidation comparison for `refineContourInteractions64`.
+[prepareChordContacts64](../../../src/internal/curve/engineCurve/prepareChordContacts64.ts) keeps which chords it has already found apart. After a split it compares only the new chords, and it sorts the second ring again only if that ring changed. The bounds, net and middle phase of a split are prepared once per contact. The split itself goes through [splitContourLeaf64](../../../src/internal/curve/engineCurve/splitContourLeaf64.ts), which the slit uses too, so no second copy of that rule remains. Nothing survives the call.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.rootsCubicBernstein64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The cubic’s derivative supplies candidate turning points. Return ordered isolated parameters on the closed unit interval, with no isolated roots for the zero polynomial.
+Physics needs the times at which a cubic reaches zero. `aimBounce` asks for a bounce time and `preparePatch` for the share of a patch. [rootsCubicBernstein64](../../../src/internal/curve/engineCurve/rootsCubicBernstein64.ts) returns the separate roots on the unit interval in order. The coefficients carry no unit and no meaning.
 
-Source and cases include [AutoMovieGeometryCurve.rootsCubicBernstein64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [rootsCubicBernstein64](../../../src/internal/curve/engineCurve/rootsCubicBernstein64.ts) and [AutoMovieGeometryCurve.test.ts, line 1257](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1257).
+`src/internal/curve/engineCurve/rootsCubicBernstein64.test.ts#finds the same roots at any size of the coefficients and tells close ones apart` and `src/internal/curve/engineCurve/rootsCubicBernstein64.test.ts#reports end roots and nothing for a zero or rootless cubic` check the list. They passed on this source.
 
-The earlier record reports ten cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#guards extreme-scale contour normals/strips, O(1) cell splits, Bernstein roots, subquadratic interaction refinement, shared atlas edges, and edit/undo parity`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Evaluate at up to four cuts once and reuse the values on both neighbouring brackets. Form the derivative row only for a sign-changing bracket. Independent endpoint evaluations would repeat each interior cut. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Only root parameters are returned. No curve approximation is materialized.
-- Spatial queries: At most two derivative roots divide the unit interval. Compare missed or repeated intervals with independent polynomial isolation.
-- Coupling: Each remaining monotone bracket is solved separately by safeguarded Newton updates, with the bracket supplying the fallback.
-- Numerical decisions: The residual threshold uses roundingBound with 15 operations. Neighbouring near-zero cuts can coalesce. Compare factored cubics with a double root, close simple roots and endpoint roots against rational isolation.
-- Approximation: A residual near zero can indicate a multiple or poorly conditioned root. Compare parameter enclosures before relying on closely spaced answers.
+- Requested properties: Reviewed and applied. The cubic is evaluated once at each of at most four cuts, and both neighbouring intervals use the value. Separate end values need up to six. No shape or mass is computed.
+- Shape construction: Reviewed, not applicable. Only parameters are returned.
+- Spatial queries: Reviewed, not applicable. The two roots of the derivative divide the interval into monotone parts.
+- Coupling: Reviewed and applied. Each part with a change of sign has one root and is solved alone. A bracket secures the Newton steps.
+- Numerical decisions: Reviewed and applied. A value within 15 roundings of the largest coefficient counts as zero, which covers its evaluation. Neighbouring cuts within that bound are one root, because the cubic is monotone between them. A rounded critical point changes the value by far less, since the derivative vanishes there.
+- Approximation: Reviewed, not applicable. The cubic itself is solved. Two roots closer than the evaluation can separate are returned as one.
 
-The work comparison for `rootsCubicBernstein64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+`src/internal/curve/engineCurve/rootsCubicBernstein64.test.ts#decides a value just below and just above fifteen roundings of the largest coefficient, at any size and sign` offers end values and critical values on both sides of the threshold. It also offers three roots that merge below the threshold and stay apart above it. It passed on this source.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Only bracketed Newton iterations need the derivative row. A coefficient edit can alter both monotonicity and zero classification. Restore the coefficient and compare the complete ordered root list. Current evidence does not establish the full reuse and invalidation comparison for `rootsCubicBernstein64`.
+The values at the cuts serve both sides of each cut. The derivative row is formed only for a part that is solved. Physics passes new coefficients for each request, so no preparation would be read again. The function has no state, and restored coefficients give the first list.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.sampleContourRing64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-A ring sampler returns ordered curve samples with their source spans and phases. Failure to approximate a single ring must be reported against that ring.
+[generateContourLoft64](../../../src/internal/curve/engineCurve/generateContourLoft64.ts) needs each ring as points with their source phases. [sampleContourRing64](../../../src/internal/curve/engineCurve/sampleContourRing64.ts) returns them, or a reason that names only this ring. Any closed cubic curve can be passed.
 
-Source and cases include [AutoMovieGeometryCurve.sampleContourRing64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [sampleContourRing64](../../../src/internal/curve/engineCurve/sampleContourRing64.ts) and [AutoMovieGeometryCurve.test.ts, line 1314](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1314).
+`src/internal/curve/engineCurve/sampleContourRing64.test.ts#keeps every chord of a circle within the tolerance, in any direction and size` and `src/internal/curve/engineCurve/sampleContourRing64.test.ts#keeps the first endpoint of a curve it cannot sample` check both results. `src/internal/curve/engineCurve/sampleContourRing64.test.ts#marks a collapsed ring as unsupported` checks the exact reason of a collapsed ring, which differs from that of a failed one. They passed on this source.
 
-The earlier record reports ten cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#guards extreme-scale contour normals/strips, O(1) cell splits, Bernstein roots, subquadratic interaction refinement, shared atlas edges, and edit/undo parity`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Count one tessellation per ring and one retained boundary point per accepted leaf on a closed loop. Compare a line with forced midpoint subdivision at the same tolerance. Count the requested construction separately from mesh emission and mass aggregation, neither of which this step requests.
-- Shape construction: AutoMovieGeometryContourLoftCurves64.tessellate supplies the knots and outgoing leaves. Preserve each source span through the seam.
-- Spatial queries: Sampling follows one ordered curve. There is no cross-ring nearest search.
-- Coupling: A failed ring must leave sibling rings available and keep its original diagnostic location.
-- Numerical decisions: Measure the maximum distance to each finite chord from the parent cubic and check seam identity. Include coincident endpoints and a depth-limited failure.
-- Approximation: The inner controls bound distance to the finite chord by convexity. Verify the accepted chords after any additional area-preserving splits.
+- Requested properties: Reviewed and applied. One tessellation gives the points and tells whether they span a plane. A second area test here would read all points again. No face or mass is computed.
+- Shape construction: Reviewed and applied. A straight span keeps one leaf. A bent span is halved only where its chord is too far away.
+- Spatial queries: Reviewed, not applicable. One curve is read in order.
+- Coupling: Reviewed, not applicable. Rings are sampled independently.
+- Numerical decisions: Reviewed. [tessellateContour64](../../../src/internal/loft/engineContourLoftCurves64/tessellateContour64.ts) decides collapse by exact signs. A ring without area keeps its points and is reported.
+- Approximation: Reviewed and applied. The distance of a cubic to its chord is at most three quarters of the larger distance of its inner controls to that chord. The bound is rounded upward before it is compared with the tolerance.
 
-The work comparison for `sampleContourRing64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The returned leaves supply the later refinement step. Change the tolerance or a handle and inspect the resulting phase sequence after undo. A sibling ring should keep its independent samples. Current evidence does not establish the full reuse and invalidation comparison for `sampleContourRing64`.
+Each point keeps its leaf and net, so later refinement starts from them without a rebuild. The loft samples a ring once for all slabs. No state remains after the call.
 
-- satisfied: false
+The period is the sum of the n phase widths that [assertCurve64](../../../src/internal/curve/engineCurve/assertCurve64.ts) forms at admission and `tessellateContour64` passes on. The widths are not added again for it. The last leaf could not supply it, because leaves that do not move are dropped.
+
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.splitContourLeaf64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-An interior parameter splits one retained cubic leaf into ordered lists on the two new chords. The common point lies on the source curve.
+A ring sometimes needs one more point on a curved chord. [splitContourLeaf64](../../../src/internal/curve/engineCurve/splitContourLeaf64.ts) cuts a leaf at a given phase and returns the leaves of both sides. [refineContourInteractions64](../../../src/internal/curve/engineCurve/refineContourInteractions64.ts) cuts at the middle phase to separate two rings. [generateContourLoft64](../../../src/internal/curve/engineCurve/generateContourLoft64.ts) cuts where a slit meets the ring.
 
-Source and cases include [AutoMovieGeometryCurve.splitContourLeaf64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [splitContourLeaf64](../../../src/internal/curve/engineCurve/splitContourLeaf64.ts) and [AutoMovieGeometryCurve.test.ts, line 1008](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1008).
+`src/internal/curve/engineCurve/splitContourLeaf64.test.ts#cuts at the interior phase and starts each side one level deeper` and `src/internal/curve/engineCurve/splitContourLeaf64.test.ts#refuses a phase on or outside the leaf` check the cut. They passed on this source.
 
-The earlier record reports ten cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies curve evaluation, implicit projection, Fourier support, length quadrature, bicubic/local Hermite/parametric atlases and contour loft pipelines across scales`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Split the selected leaf once, then test both child chords. Compare the count with reprocessing every unchanged leaf in the ring. Include any extra subdivisions needed by the new chords. Count the requested construction separately from mesh emission and mass aggregation, neither of which this step requests.
-- Shape construction: The seam uses the evaluated split control, independent of the previous polygon chord.
-- Spatial queries: An explicit parameter selects the leaf. No geometric proximity test is needed.
-- Coupling: Both child partitions consume the incident leaf’s tolerance and must meet at the same evaluated point.
-- Numerical decisions: Compare the split point with direct polynomial evaluation and each child’s error with its own chord. Reusing only the parent deviation bound could admit an unqualified child.
-- Approximation: The parent’s chord is replaced. Check the finite-segment bound again for each child and retain failures at the subdivision limit.
+- Requested properties: Reviewed and applied. One split reads one leaf. Sampling the ring again would read all of its spans. No face or mass is computed.
+- Shape construction: Reviewed and applied. The cut follows de Casteljau's rule, so both sides are the same cubic and meet in the same point.
+- Spatial queries: Reviewed, not applicable. The caller names the leaf and the phase.
+- Coupling: Reviewed. The two sides share only the new point.
+- Numerical decisions: Reviewed. The phase must lie strictly inside the leaf by exact comparison. A side that cannot reach the tolerance at depth 30 or within its leaf budget throws.
+- Approximation: Reviewed and applied. A child can lie farther from its own chord than the parent's bound suggests. Both sides are therefore checked against the tolerance and divided further when they fail.
 
-The work comparison for `splitContourLeaf64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Carry the original span, tolerance and mapped parameter intervals through both child partitions. Change the split parameter and undo it, checking the incident seam and all unchanged leaves. Current evidence does not establish the full reuse and invalidation comparison for `splitContourLeaf64`.
+The split uses the net kept in the leaf. Its results carry their own nets, so a later split rebuilds nothing. Other leaves of the ring are not read. The input leaf is unchanged, and the same phase gives the same pieces again.
 
-- satisfied: false
+- satisfied: true
+
+# src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.tessellateBicubicAtlas64
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+Recovery and Render need a mesh from bicubic patches that share sides. [realizeBicubicAtlas64](../../../src/internal/bicubic-atlas/realizeBicubicAtlas64.ts) serves both and reads this stream, [tessellateBicubicAtlas64](../../../src/internal/curve/engineCurve/tessellateBicubicAtlas64.ts), in chunks of a size that the caller limits. Patches, tolerance and budget come from the request.
+
+`src/internal/curve/engineCurve/tessellateBicubicAtlas64.test.ts#streams two triangles per affine patch` and `src/internal/curve/engineCurve/tessellateBicubicAtlas64.test.ts#refuses an out-of-range boundary owner before the first chunk` check the stream and its refusals. They passed on this source.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested properties: Reviewed and applied. Coefficient grids and triangle parameters are copied only on request. No mass is summed.
+- Shape construction: Reviewed and applied. A flat patch gives two faces. [emit](../../../src/internal/curve/engineCurveBicubicAtlasEmit64/emit.ts) prepares one [jet reader](../../../src/internal/curve/engineCurve/prepareBicubicJet64.ts) per patch. A row of vertices at one `v` reduces the 16 controls to a cubic of points and one of rates, which takes 8 curve readings. Each vertex then takes 3. V vertices in R rows need 8R + 3V readings, where reducing the grid at every vertex takes 11V.
+- Spatial queries: Reviewed, not applicable. Declared identities decide which sides meet.
+- Coupling: Reviewed and applied. Patches share the cell budget and the phases of common sides. Everything else is local, so a failed patch leaves the others.
+- Numerical decisions: Reviewed and applied. [subnormalPatchNormal64](../../../src/internal/curve/engineCurve/subnormalPatchNormal64.ts) rescales a cross product with a positive subnormal length before measuring it again, so its reciprocal cannot overflow. The public case `src/geometry/curve/AutoMovieGeometryCurve.test.ts#normalizes a subnormal cross product on a bicubic patch` failed before the change and passed afterward with all four normals pointing along positive Z. [hasTriangleArea](../../../src/internal/triangle-geometry/hasTriangleArea.ts) omits a face only when its published corners are exactly collinear. The omission is reported.
+- Approximation: Reviewed and applied. Each cell carries a bound of its distance to the patch, rounded upward with the rounding of the halvings and published corners. A cell above the tolerance is reported.
+
+`src/internal/curve/engineCurve/prepareBicubicJet64.test.ts#reads the point and both partials of a known surface at corners, edges and inside, in each chart width` checks the reader against a closed form. `src/internal/curve/engineCurve/prepareBicubicJet64.test.ts#reduces the grid once for all samples at one v` counts its control reads against a reader per sample. `src/internal/curve/engineCurve/tessellateBicubicAtlas64.test.ts#keeps every published face within its stated bound when the tolerance equals that bound` compares published faces with the patch at the accepted limit. `src/internal/curve/engineCurve/tessellateBicubicAtlas64.test.ts#omits exactly the faces whose published corners are collinear` checks the omission. They passed on this source.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+One stream makes one plan and one registry, and all chunks read them. The rows of a patch serve all of its vertices, also across chunks, and are dropped with the patch. Points and normal fans are released after their last patch. `src/internal/curve/engineCurveBicubicAtlasEmit64/emit.test.ts#reads each patch grid once per patch instead of re-differentiating gridTangent per vertex (NM14)` limits the reads of a grid to eight row reads and checks unit normals on the curved patch. It passed on this source. A new stream starts without any of these, so an edited atlas cannot reuse an old part.
+
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.tessellateContourLoft64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The in-memory sink collects an indexed loft from the same contour pipeline used for chunked output. A prism and a split branch exercise distinct joins.
+[realizeContourLoft64](../../../src/internal/curve/engineCurve/realizeContourLoft64.ts) needs the whole loft in memory. [tessellateContourLoft64](../../../src/internal/curve/engineCurve/tessellateContourLoft64.ts) collects the stream of [generateContourLoft64](../../../src/internal/curve/engineCurve/generateContourLoft64.ts) and adds normals. It has no loft rules of its own.
 
-Source and cases include [AutoMovieGeometryCurve.tessellateContourLoft64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [tessellateContourLoft64](../../../src/internal/curve/engineCurve/tessellateContourLoft64.ts) and [AutoMovieGeometryCurve.test.ts, line 1550](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1550).
+`src/internal/curve/engineCurve/tessellateContourLoft64.test.ts#tessellates a prism's lateral surface in metres with its exact area` and `src/internal/curve/engineCurve/tessellateContourLoft64.test.ts#splits one boundary into two in planes of any direction` use two unrelated shapes. They passed on this source.
 
-The earlier record reports ten cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#guards extreme-scale contour normals/strips, O(1) cell splits, Bernstein roots, subquadratic interaction refinement, shared atlas edges, and edit/undo parity`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Count one deposition per emitted face and one final normal calculation per collected mesh. Independent slab meshes would recreate shared middle vertices and lose their incident area contributions. The output needs face work and no mass aggregation.
-- Shape construction: Collect the shared vertices, authoritative phase tags and strip triangles in emission order. Compare both sides of each join.
-- Spatial queries: Inspect candidate counts in the boundary-contact and strip stages. A disjoint pair must not need exact intersection after separation.
-- Coupling: Shared-ring refinement finishes before tiling. Final normals depend on the incident faces across every slab.
-- Numerical decisions: Compare analytic prism areas and normals, slit adjacency, opposite middle-edge traversals and ordered local failures. Sampling error and topological completeness need separate checks.
-- Approximation: Check each sampled boundary against the source cubic. Interior triangle error needs a distinct surface reference.
+- Requested properties: Reviewed and applied. Each face is stored once, and normals are computed once for the mesh. A normal pass per slab would read the middle rings twice and miss faces across them. No mass is summed.
+- Shape construction: Reviewed and applied. Slabs share the vertices of their common ring, so a ring of n points is stored once and not twice.
+- Spatial queries: Reviewed. The collector searches nothing. The contact search belongs to the generation.
+- Coupling: Reviewed and applied. A normal depends on faces of both neighbouring slabs, so normals follow the last face.
+- Numerical decisions: Reviewed. The collector keeps every face that it receives. Near-cancelling normals are decided exactly in [computeContourNormals64](../../../src/internal/curve/engineCurve/computeContourNormals64.ts).
+- Approximation: Reviewed. Section chords keep the stated distance to their curves. No law is stated between sections.
 
-The work comparison for `tessellateContourLoft64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Generation owns the admitted document and shared boundaries. The sink owns its output arrays. Change ring cardinality and restore it, comparing stream and memory output by source phase. Current evidence does not establish the full reuse and invalidation comparison for `tessellateContourLoft64`.
+A document that the caller has admitted is used as it is. The output arrays belong to the call, and a restored document gives an equal mesh.
 
-- satisfied: false
+The generation below it samples each ring and expands each walk once. [sampleContourRing64](../../../src/internal/curve/engineCurve/sampleContourRing64.ts) takes its period from the sum formed at admission.
+
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.tessellateContourPath64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-A caller-supplied P or Q step advances one walk and proposes one oriented face. Degenerate faces can be discarded while retaining the original traversal.
+[tessellateContourPath64](../../../src/internal/curve/engineCurve/tessellateContourPath64.ts) takes saved rings and the order in which a strip steps along two of them. It returns the mesh of the strips in metres with the area and the omitted faces of each. This constructs a static shape, so Geometry owns it.
 
-Source and cases include [AutoMovieGeometryCurve.tessellateContourPath64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [tessellateContourPath64](../../../src/internal/curve/engineCurve/tessellateContourPath64.ts) and [AutoMovieGeometryCurve.test.ts, line 1079](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1079).
+It repeats an order that is already known, where `tessellateContourStrip64` searches for one. The rings can have any number of points and lie at any two heights, and the strip can start at any point of each. A ring must have positive area and no edge without length. A face is omitted only when its published corners are collinear or its area overflows.
 
-The earlier record reports ten cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+`src/internal/curve/engineCurve/tessellateContourPath64.test.ts#triangulates closed contour paths in authored order and refuses malformed panels` joins two equal triangles at several sizes and checks the refusals. One of its panels has an area in millimetres and none in metres. `src/internal/curve/engineCurve/tessellateContourPath64.test.ts#joins rings of different counts in each order of steps, from any pair of first points` joins a ring of four points to an unrelated one of three. They passed on this source.
 
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies curve evaluation, implicit projection, Fourier support, length quadrature, bicubic/local Hermite/parametric atlases and contour loft pipelines across scales`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: For L steps consider L triangles and build zero dynamic programming tables. A strip search on the same walks would populate a two-dimensional table before replay. The output needs face work and no mass aggregation.
-- Shape construction: One advance proposes one triangle. Reject a collapsed face without changing which endpoint advances next.
-- Spatial queries: The supplied steps fix the incidence. No closest-seam search is needed.
-- Coupling: Only adjacent steps share current vertices. There is no area optimization in the replay.
-- Numerical decisions: Enumerate the six steps of PQPQPQ independently and compare triangle indices, positive areas, rejected faces and normals of unused vertices.
-- Approximation: Replay preserves the specified discrete path. The caller owns the curve sampling that supplied the vertices.
+- Requested properties: Reviewed and applied. L steps give L candidate faces and no table. A search over the same walks of m and n points fills about 2mn step areas. No mass is summed.
+- Shape construction: Reviewed. Each step advances one walk and proposes one face. An omitted face does not change the next step.
+- Spatial queries: Reviewed, not applicable. The steps fix every partner.
+- Coupling: Reviewed. A step depends only on the current pair of points.
+- Numerical decisions: Reviewed and applied. [triangleCrossLength64](../../../src/internal/curve/engineCurve/triangleCrossLength64.ts) measures each face on its published corners in metres. A face is omitted only when they are exactly collinear or when its size overflows. The former measurement in millimetres could keep a face that had vanished in metres.
+- Approximation: Reviewed, not applicable. The given points are used as they are.
 
-The work comparison for `tessellateContourPath64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The two cursors share the current endpoints and advance only as directed. Replace one step and restore it, comparing the entire replay and ordered failure record. Current evidence does not establish the full reuse and invalidation comparison for `tessellateContourPath64`.
+Vertices are written once and shared by their faces. Normals come from one call of [computeContourNormals64](../../../src/internal/curve/engineCurve/computeContourNormals64.ts), so the strip has no second rule for them. Nothing is kept between calls, and a replaced and restored step gives the first strip.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.tessellateContourStrip64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The strip solver searches admissible tilings of the two walks with a fixed seam. A candidate with the lowest raw area can still violate manifold incidence.
+[generateContourLoft64](../../../src/internal/curve/engineCurve/generateContourLoft64.ts) must join two closed walks by triangles without using an edge three times. [tessellateContourStrip64](../../../src/internal/curve/engineCurve/tessellateContourStrip64.ts) finds the joining of least area that allows this. It reads only the points and their identities.
 
-Source and cases include [AutoMovieGeometryCurve.tessellateContourStrip64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [tessellateContourStrip64](../../../src/internal/curve/engineCurve/tessellateContourStrip64.ts) and [AutoMovieGeometryCurve.test.ts, line 84](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L84).
+`src/internal/curve/engineCurve/tessellateContourStrip64.test.ts#joins opposing contours with constrained, nondegenerate strip triangles` checks the joining. `src/geometry/curve/AutoMovieGeometryCurve.test.ts#a limited contour search retains the minimum-area candidate with its unresolved conflict` checks a search that ends early. Both passed on this source.
 
-The earlier record reports ten cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#a limited contour search retains the minimum-area candidate with its unresolved conflict`
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#guards extreme-scale contour normals/strips, O(1) cell splits, Bernstein roots, subquadratic interaction refinement, shared atlas edges, and edit/undo parity`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Compare one prepared walk solver with a new table per exclusion. For m and n edges account for the full grid on every visited candidate and the queue cost up to the search limit. The output needs face work and no mass aggregation.
-- Shape construction: Measure candidates on the supplied vertices and test the accepted strip for edge and vertex manifold incidence.
-- Spatial queries: Compare the selected partner for the first seam with a linear distance scan. Check ties in source order and both seam vertices.
-- Coupling: A dynamic program couples advances of the two walks. A heap orders exclusion branches by area and serial number up to the limit.
-- Numerical decisions: Exhaust short step strings and compare total area, tie order, edge counts and vertex fans. A bounded search ending with an unresolved conflict cannot certify the global optimum.
-- Approximation: The objective refers to the sampled walks. Compare with exhaustive admissible paths for short inputs and report an unresolved search limit.
+- Requested properties: Reviewed and applied. Walks of n and m points need 2nm step areas. The seam row and column are copied, where measuring them again made 2nm + n + m. No mass is summed.
+- Shape construction: Reviewed and applied. The strip has n + m faces on the given points and adds none.
+- Spatial queries: Reviewed. The partner of the first point is the nearest of m points, found by one scan. Ties keep the first.
+- Coupling: Reviewed and applied. A dynamic program couples the two walks. [prepareContourWalk64](../../../src/internal/curve/engineCurve/prepareContourWalk64.ts) updates only the cells that a forbidden step changes, where a new table recomputes all of them. Each conflict forbids one of its steps in turn, so the first strip without a conflict has the least score.
+- Numerical decisions: Reviewed and applied. Step areas are zero exactly for collinear corners. Edge and vertex use is decided by identity. Equal scores keep the order of creation.
+- Approximation: Reviewed. The score is the rounded sum of areas, so strips whose areas differ by less than the rounding count as equal. The search stops after 4(n + 1)(m + 1) solves by default and then reports the strip as unqualified.
 
-The work comparison for `tessellateContourStrip64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+`src/internal/curve/engineCurve/prepareContourWalk64.test.ts#settles only the cells that a further step changes` checks the saved cells. `src/internal/curve/engineCurve/tessellateContourStrip64.test.ts#measures the triangle of each step once, across the seam and over all candidates of the search` limits the reads of one walk to two for each pair of points and four for each point. It also requires a second solve to read no more. Both passed on this source.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The queue and table are local to the two input walks. Exclusions change admissible transitions. Undo a point edit and compare the chosen strip and unresolved conflicts with a fresh search. Current evidence does not establish the full reuse and invalidation comparison for `tessellateContourStrip64`.
+The table of areas is built once and serves every candidate of the search. `src/internal/curve/engineCurve/tessellateContourStrip64.test.ts#caches point identities once per vertex instead of re-querying per tile and edge (NM2)` limits the identity reads and passed on this source. Table and queue belong to the call, so a moved and restored point starts a fresh search.
 
-- satisfied: false
+- satisfied: true
+
+# src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.tessellateLocalHermite64
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+[tessellateLocalHermite64](../../../src/internal/curve/engineCurve/tessellateLocalHermite64.ts) takes cubic paths at stations with a tolerance and budgets. It returns the surface through them as chunks of positions, normals, identities and faces, one interval at a time. This constructs a static shape, so Geometry owns it.
+
+The paths can have any number of spans and lie anywhere in space, and the surface between them can be ruled or quadratic. Division follows from the bound of each cell, and the omission of a face from its exact corners. An interval that fails leaves a reported gap, and the others are still emitted.
+
+`src/internal/curve/engineCurve/tessellateLocalHermite64.test.ts#keeps every published face within its stated bound when the tolerance equals that bound` meshes a curved and twisted sheet in turned frames. `src/internal/curve/engineCurve/tessellateLocalHermite64.test.ts#omits exactly the faces whose published corners are collinear` meshes unrelated flat ones. They passed on this source.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested properties: Reviewed and applied. An interval yields its positions, normals, faces and lines once. [prepareBicubicJet64](../../../src/internal/curve/engineCurve/prepareBicubicJet64.ts) reduces the 16 controls of a cell once per row of inner vertices. V vertices in R rows need 8R + 3V curve readings, where reducing the grid at every vertex takes 11V. No mass is summed.
+- Shape construction: Reviewed and applied. Neighbouring intervals share the vertices of their station. A station of n points is therefore emitted once and not twice.
+- Spatial queries: Reviewed. A search in sorted chart intervals finds the cell of a parameter. No distance is compared.
+- Coupling: Reviewed. Intervals couple only through their common station. A failed one leaves a reported gap.
+- Numerical decisions: Reviewed and applied. [subnormalPatchNormal64](../../../src/internal/curve/engineCurve/subnormalPatchNormal64.ts) rescales a cross product with a positive subnormal length before measuring it again, so its reciprocal cannot overflow. The public case `src/geometry/curve/AutoMovieGeometryCurve.test.ts#normalizes a subnormal cross product on a ruled Hermite patch` failed before the change and passed afterward with all four normals pointing along positive Z. [hasTriangleArea](../../../src/internal/triangle-geometry/hasTriangleArea.ts) omits a face only when its published corners are exactly collinear. A normal whose length overflows is published as zero and counted.
+- Approximation: Reviewed and applied. Each leaf carries the bound Muu/8 + Muv/4 + Mvv/8, rounded upward with the rounding of the halvings and published corners.
+
+`src/internal/curve/engineCurve/tessellateLocalHermite64.test.ts#omits exactly the faces whose published corners are collinear` and `src/internal/curve/engineCurve/tessellateLocalHermite64.test.ts#leaves a normal unresolved when its length overflows, and keeps the faces` check both decisions. They passed on this source. The bound of the leaves is compared with exact terms by the case named under `planLocalHermite64`. `src/internal/curve/engineCurve/tessellateLocalHermite64.test.ts#keeps every published face within its stated bound when the tolerance equals that bound` compares published faces with the surface at the accepted limit, and passed on this source.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+One stream prepares one field and plans each interval once. It holds the current interval with the rows of its cells, the next plan and the shared station. `src/internal/curve/engineCurve/tessellateLocalHermite64.test.ts#hoists station widths and flattens cell grids instead of re-differentiating per vertex (NM14)` limits the reads and passed on this source. A new stream reads all stations again, so an edit and its undo leave nothing behind.
+
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.tessellateParametricAtlas64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-A rectangular patch callback supplies positions and jets on a fixed or adaptively selected lattice. Shared boundary positions can support separate normal fans and limiting normals.
+[tessellateParametricAtlas64](../../../src/internal/curve/engineCurve/tessellateParametricAtlas64.ts) takes patches as functions that return a point and its partials, with four named sides, step counts or a deviation, and a vertex budget. It returns one mesh in which patches share the points of common sides and keep their own normals. This constructs a static shape, so Geometry owns it.
 
-Source and cases include [AutoMovieGeometryCurve.tessellateParametricAtlas64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [tessellateParametricAtlas64](../../../src/internal/curve/engineCurve/tessellateParametricAtlas64.ts) and [AutoMovieGeometryCurve.test.ts, line 1433](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1433).
+A patch is any function of two parameters, so surfaces without a control net can be meshed. Sides meet by their declared name and exact phase, also when they run in opposite directions or at different rates. A patch that fails is omitted with its reason and returns its share of the budget.
 
-The earlier record reports ten cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+`src/internal/curve/engineCurve/tessellateParametricAtlas64.test.ts#plans canonical charts and keeps independent valid work after failed requests, callbacks and samples` meshes level, sloped and curved patches, joins reversed and unevenly parameterized sides, and checks the patches that survive a failure. It passed with interval support.
 
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#guards extreme-scale contour normals/strips, O(1) cell splits, Bernstein roots, subquadratic interaction refinement, shared atlas edges, and edit/undo parity`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: A two-by-two grid needs nine lattice samples against twenty-four independent triangle-corner evaluations. Record boundary checks separately and ensure unused budget from a rejected patch remains available. The output needs face work and no mass aggregation.
-- Shape construction: Use the chart lattice and canonical boundary keys to share positions while preserving chart-local normals. An ordinary quad emits two triangles. An extra side sample needs a centre fan and a separate vertex budget check.
-- Spatial queries: Declared edge parameters determine identity. A distance threshold must not weld unrelated charts.
-- Coupling: Only incident charts share a boundary authority. A failed callback must preserve independent chart order and usable budget.
-- Numerical decisions: Check a plane, a singular corner with an authored limit and a failed callback. Compare direct chart values, fan assignments, winding and the order of surviving patches.
-- Approximation: With a deviation request, [settleAtlasSteps64](../../../src/internal/curve/engineCurve/settleAtlasSteps64.ts) increases lattice counts from chord-midpoint measurements until the criterion, rounding or the vertex budget stops refinement. A midpoint test cannot bound arbitrary oscillation between samples.
+- Requested properties: Reviewed and applied. A fixed grid of two by two cells reads nine chart points, where one read per triangle corner makes 24. For each axis a fixed count needs that many intervals and an adaptive count needs at least one. The product of the two point counts bounds the render vertices from below even on shared sides. If it exceeds the entire budget, no chart or boundary callback runs for that patch. No mass is summed.
+- Shape construction: Reviewed and applied. An ordinary cell gives two faces. A cell with an extra side point gives a fan.
+- Spatial queries: Reviewed, not applicable. Declared side parameters decide which points are shared.
+- Coupling: Reviewed. Patches share stated sides and the vertex budget. Before the fix a chart needing six vertices contributed a midpoint to its neighbour under a budget of four. Both were omitted. The budget check now precedes phase registration. The final check still charges the extra side points and fan centres after joining.
+- Numerical decisions: Reviewed and applied. [subnormalPatchNormal64](../../../src/internal/curve/engineCurve/subnormalPatchNormal64.ts) rescales a cross product with a positive subnormal length before measuring it again, so its reciprocal cannot overflow. The public case `src/geometry/curve/AutoMovieGeometryCurve.test.ts#normalizes a subnormal cross product on a parametric patch` failed before the change and passed afterward with all four normals pointing along positive Z. Admission requires positive safe integer counts on both axes when stated. [hasTriangleArea](../../../src/internal/triangle-geometry/hasTriangleArea.ts) omits a face only when its published corners are exactly collinear.
+- Approximation: Reviewed and applied. [boundAtlasSteps64](../../../src/internal/curve/engineCurve/boundAtlasSteps64.ts) uses the supplied bounds on second partials over the unit square. The two variances are at most a quarter of the squared cell widths. Taylor expansion about any barycentric point bounds the error by Muu du²/8 + Muv du dv/4 + Mvv dv²/8. [boundAtlasVertex64](../../../src/internal/curve/engineCurve/boundAtlasVertex64.ts) adds the largest displacement of a published vertex from its sample to the supplied point error. This covers the whole triangle by convexity. A missing face prevents full coverage. Without bounds [settleAtlasSteps64](../../../src/internal/curve/engineCurve/settleAtlasSteps64.ts) uses only samples for adaptive counts. Fixed counts without bounds carry no continuous guarantee.
 
-The work comparison for `tessellateParametricAtlas64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+For example, the chart (u, v, 16u(1 − u)v(1 − v)) in millimetres has straight edges and zero corner twist. A single cell passes all the chord checks, yet its flat triangles miss the centre by 1 mm. `src/internal/curve/engineCurve/tessellateParametricAtlas64.test.ts#bounds a hidden chart bump over published faces and keeps missing bounds open` checks this example with and without bounds and at the vertex limit. `src/internal/curve/engineCurve/tessellateParametricAtlas64.test.ts#charges canonical displacement and fan vertices to the final chart bound` checks a split edge and a displaced boundary. Both failed before interval support and passed afterward. `src/internal/curve/engineCurve/tessellateParametricAtlas64.test.ts#checks the published chart at the tolerance and withholds proof for a missing face` passed at and beside the target, with a rounded metre coordinate and with one face missing. The proof requires the supplied bounds to cover the original chart and the error in its point evaluations.
 
-- satisfied: false
+`src/internal/curve/engineCurve/settleAtlasSteps64.test.ts#divides an S-shaped line that crosses its chord in the middle` and `src/internal/curve/engineCurve/settleAtlasSteps64.test.ts#divides a saddle whose lattice lines are straight` check the quarters and the twist. `src/internal/curve/engineCurve/tessellateParametricAtlas64.test.ts#omits exactly the faces whose published corners are collinear` checks the omission. They passed before the admission change. `src/internal/curve/engineCurve/tessellateParametricAtlas64.test.ts#rejects fractional and unsafe lattice counts before reading any chart` and `src/internal/curve/engineCurve/tessellateParametricAtlas64.test.ts#keeps a four-vertex neighbour when the other chart needs at least six vertices` failed before the fix. After the fix both passed together with the seam, omission and tangent-read cases. Adding a diagnostic per sampled chart later broke the order for the neighbour case. Restoring the shared qualification and returning individual verdicts separately restored both orders.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-A patch-local table feeds adjacent faces while canonical keys connect charts. Replace one callback and restore it, comparing point identities and budget findings with a new traversal. Current evidence does not establish the full reuse and invalidation comparison for `tessellateParametricAtlas64`.
+Bounded planning uses only the supplied enclosures and no point evaluations. Otherwise the points read while choosing the steps serve the mesh as well. `src/internal/curve/engineCurve/settleAtlasSteps64.test.ts#reads each point of the chart once over all rounds and both ways` checks that and passed on this source. All tables belong to the request. A replaced and restored callback is read from the start.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.triangulateParameterCell64
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Triangulate a rectangular perimeter with unequal samples on opposite sides. Every triangle must refer to the original perimeter elements.
+A cell beside a finer neighbour has extra points on one side. [emit](../../../src/internal/curve/engineCurveBicubicAtlasEmit64/emit.ts) and [tessellateLocalHermite64](../../../src/internal/curve/engineCurve/tessellateLocalHermite64.ts) ask [triangulateParameterCell64](../../../src/internal/curve/engineCurve/triangulateParameterCell64.ts) to cover such a cell with triangles over the given points. The rule holds for any rectangle with points on its sides, and the payload of a point is returned untouched.
 
-Source and cases include [AutoMovieGeometryCurve.triangulateParameterCell64](../../../src/geometry/curve/AutoMovieGeometryCurve.ts), [engineCurve](../../../src/internal/curve/engineCurve.ts), [triangulateParameterCell64](../../../src/internal/curve/engineCurve/triangulateParameterCell64.ts) and [AutoMovieGeometryCurve.test.ts, line 1218](../../../src/geometry/curve/AutoMovieGeometryCurve.test.ts#L1218).
+`src/internal/curve/engineCurve/triangulateParameterCell64.test.ts#splits the rectangle edge at a side sample and keeps the area` and `src/internal/curve/engineCurve/triangulateParameterCell64.test.ts#refuses a short, degenerate or interior perimeter` check the cover and the refusals. They passed on this source.
 
-The earlier record reports ten cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryCurve.test.ts#guards extreme-scale contour normals/strips, O(1) cell splits, Bernstein roots, subquadratic interaction refinement, shared atlas edges, and edit/undo parity`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Read N coordinate pairs once and emit N−2 triangles for a valid perimeter. Compare with re-reading endpoints during each zipper comparison. Count hint misses and fallback scans independently. Count the requested construction separately from mesh emission and mass aggregation, neither of which this step requests.
-- Shape construction: Join bottom and top samples in monotone order. Split side edges at the remaining perimeter points without cloning their payloads.
-- Spatial queries: Side hints locate the exterior triangle when possible. Compare the fallback scan and original edge endpoints on asymmetric input.
-- Coupling: Both advancing cursors preserve matched vertical edges. Exterior subdivisions reuse the selected side triangle.
-- Numerical decisions: Check signed area, matched vertical fibres, side order and rejected interior points against an independent perimeter traversal. Equality uses the supplied chart coordinates.
-- Approximation: The triangles cover the parameter cell. The surface evaluated over that cell requires a separate geometric error bound.
+- Requested properties: Reviewed and applied. N points are read once and give N − 2 triangles. A read per triangle corner makes 3(N − 2). No mass is summed.
+- Shape construction: Reviewed and applied. N − 2 is the fewest triangles that cover a perimeter of N points. No point is added inside.
+- Spatial queries: Reviewed. The last triangle on each side is remembered as the likely place of the next side point. A scan replaces a wrong guess, so the result does not depend on it.
+- Coupling: Reviewed. The bottom and top advance together in one pass. Each side then divides only its own triangle.
+- Numerical decisions: Reviewed. Coordinates are compared exactly with the rectangle, so a point is on a side or the cell is refused.
+- Approximation: Reviewed. The triangles cover the parameter cell exactly. The distance to the surface comes from the bound of the cell, which holds for every triangulation with corners on it.
 
-The work comparison for `triangulateParameterCell64` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The coordinate records and two side hints exist only during the zipper. Insert a side point and remove it again. Compare the original references, coverage and triangle ordering. Current evidence does not establish the full reuse and invalidation comparison for `triangulateParameterCell64`.
+`src/internal/curve/engineCurve/triangulateParameterCell64.test.ts#reads each coordinate pair once while partitioning sides in a single pass (NM6)` limits the reads and passed on this source. Coordinates and side guesses belong to the call. A side point that is added and removed again leaves the first triangles.
 
-- satisfied: false
+- satisfied: true

@@ -41,7 +41,10 @@ function transfer(
   // A panel may have no interior probes at all. Keep separate plans for
   // interiors and hems so a side never jumps to an adjacent face.
   const edging = new Uint8Array(from.flat.length);
-  for (const [a, b] of source) edging[a] = edging[b] = 1;
+  for (const [a, b] of source) {
+    edging[b] = 1;
+    edging[a] = 1;
+  }
   const faces = new Map<string, IPanelSearch>();
   const sides = new Map<string, IPanelSearch>();
   const copies = new Uint32Array(from.masses.length);
@@ -74,9 +77,12 @@ function transfer(
     const id = from.panels[i]!;
     const plan = (edging[i] ? sides : faces).get(id)!;
     const { indices } = plan;
-    const search = plan.search ??= prepareNearestSurfaceSearch(
+    plan.search ??= prepareNearestSurfaceSearch(
       buildRayHierarchy(positions, indices, plan.probes === 1),
     );
+    const search = plan.search;
+
+
     const point = from.flat[i]!;
     probe[0] = point.x;
     probe[1] = point.y;

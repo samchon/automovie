@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometrySolidVector as V,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -25,7 +25,7 @@ export function archHumanAxilla(
   places: readonly number[], turns: readonly number[], head: AutoMovieVector3Tuple,
   pit: IHumanMeasurePlane, step: number,
 ): void {
-  const span: number = V.dot(V.sub(pit.point, head), pit.normal) - step;
+  const span: number = AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(pit.point, head), pit.normal) - step;
   if (span <= 0) return;
 
   // ESTIMATE across builds. Centre the bend three eighths of the way
@@ -33,9 +33,9 @@ export function archHumanAxilla(
   // to an eighth each, easing across the inner meridian and out to the
   // two depth axes.
   const columns = turns.flatMap((turn, k) => {
-    const angle: number = M.shortestDegrees(turn);
+    const angle: number = AutoMovieGeometryMath.shortestDegrees(turn);
     if (Math.abs(angle) >= 90) return [];
-    const edge: number = U.smoothstepBetween(0, 90, Math.abs(angle));
+    const edge: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 90, Math.abs(angle));
     const peak: number = span * (3 + Math.sign(angle) * edge) / 8;
     // ESTIMATE: limit the added slope to one in two along the humerus.
     // A cubic Hermite step peaks at 1.5 times its mean slope, and the
@@ -49,7 +49,7 @@ export function archHumanAxilla(
     let row = heights[i];
     if (!row) {
       row = rows[i]!.map(
-        (point) => V.dot(V.sub(pit.point, point), pit.normal),
+        (point) => AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(pit.point, point), pit.normal),
       );
       heights[i] = row;
     }
@@ -82,7 +82,7 @@ export function archHumanAxilla(
   const middle = underside(step + span / 2);
   const edge = underside(step);
   const roll = Number.isFinite(middle) && Number.isFinite(edge)
-    ? U.smoothstepBetween(0, span / 12, middle - edge)
+    ? AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, span / 12, middle - edge)
     : 0;
   for (let i: number = 1; i + 1 < rows.length && places[i]! < 1.5; ++i) {
     if (places[i]! < 0.5) continue;
@@ -103,10 +103,10 @@ export function archHumanAxilla(
       }
       if (clearance <= 0) continue;
       const arch: number = free < peak
-        ? (1 - 2 * roll) * U.smoothstepBetween(0, peak, free)
+        ? (1 - 2 * roll) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, peak, free)
         : fromHead((span - free) / (span - peak), roll);
       side ??= arm.frame(places[i]!).side;
-      row[k] = V.sub(row[k]!, V.scale(side, depth * arch * U.smoothstepBetween(0, free, clearance)));
+      row[k] = AutoMovieGeometrySolidVector.sub(row[k]!, AutoMovieGeometrySolidVector.scale(side, depth * arch * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, free, clearance)));
     }
   }
 }
@@ -123,7 +123,7 @@ export function archHumanAxilla(
  * is (12/5)/5, below the one in two allowed on the tape side.
  */
 function fromHead(t: number, roll: number): number {
-  const lift = U.smoothstep(t);
+  const lift = AutoMovieGeometryUnitStepOperations.smoothstep(t);
   if (t <= 1 / 3 || roll === 0) return lift;
   const rate = 12 / 5;
   const ease = 1 / 9;

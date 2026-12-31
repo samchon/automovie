@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
 import { HUMAN_SKIN_ARCHIVE_LIMIT } from "./archive/HUMAN_SKIN_ARCHIVE_LIMIT";
 import { attachRegisteredSkinTopology } from "./attachRegisteredSkinTopology";
@@ -18,12 +18,12 @@ test("publishing skin topology leaves the shared binding and archive unchanged",
       positions: [0.08, 1.5, 0, 0.09, 1.5, 0, 0.08, 1.51, 0],
     }],
   });
-  const shared: ReturnType<typeof Skin.prepare> = Skin.prepare(source);
+  const shared: ReturnType<typeof AutoMovieHumanPreparedSkin.prepare> = AutoMovieHumanPreparedSkin.prepare(source);
   const domain: string = "human.skin.row." + shared.revision + ".body";
   const alias: NonNullable<typeof shared.bodyMesh.physicalVertices> = { sources: [{ domain, id: 0 }], vertices: [0, null, 0] };
   shared.eyeMeshes[0]!.mesh.physicalVertices = alias;
-  const identity: string = Skin.identity(source);
-  const encode: () => Uint8Array = (): Uint8Array => Skin.encode(shared, identity, HUMAN_SKIN_ARCHIVE_LIMIT);
+  const identity: string = AutoMovieHumanPreparedSkin.identity(source);
+  const encode: () => Uint8Array = (): Uint8Array => AutoMovieHumanPreparedSkin.encode(shared, identity, HUMAN_SKIN_ARCHIVE_LIMIT);
   const before: Uint8Array = encode();
   const drawn: ReturnType<typeof attachRegisteredSkinTopology> = attachRegisteredSkinTopology(shared);
   const rows: typeof alias = drawn.bodyMesh.physicalVertices!;

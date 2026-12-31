@@ -7,14 +7,17 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import { readPose } from "../frame-moving/readPose";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { checkMovement } from "../leg-solving/checkMovement";
+import { finishMovement } from "../leg-solving/finishMovement";
 import { firstWay } from "../leg-solving/firstWay";
 import { playMovement } from "../leg-solving/playMovement";
+import { resumeMovement } from "../leg-solving/resumeMovement";
 import { layBase } from "../root-carrying/layBase";
 import { setTimes } from "../schedule-setting/setTimes";
 import { readDeclaration } from "../staging-opening/readDeclaration";
@@ -44,6 +47,67 @@ import { leadTargets } from "./leadTargets";
 import { planApproaches } from "./planApproaches";
 
 describe("Dependency-gated movement replays in layApproaches", (): void => {
+  test.each([-8, 8])("a resumed arm reaches an indirect target before release at entry rate %d", (rate) => {
+    // Grip at the first hinge's tip. The second hinge can run out independently.
+    const arm = createReachRig("arm", ["y", "x"], 0.8, 0);
+    const tip = { ...TRIAL_ORIGIN, position: { x: 0, y: 0, z: 0.8 } };
+    const { timed, first } = prepare({
+      ...TRIAL_SETTING, id: "indirect", end: atMoment("end"),
+      bodies: [
+        placeBody("arm", {
+          ...arm,
+          sites: [{ id: "tip", surface: { type: "point" }, on: { type: "link", id: "h0Link", frame: tip } }],
+        }, {}, true),
+        placeBody("load", createBlockRig({ id: "load", mass: 1, half: { x: 0.01, y: 0.01, z: 0.01 }, sites: [] })),
+      ],
+      statements: [
+        momentAt("start", 0), momentAt("cut", 0.4), momentAt("contact", 0.7), momentAt("release", 0.9), momentAt("end", 1),
+        { type: "relation", id: "grip", meet: "frames", a: onBody("arm", "tip"), b: onBody("load"),
+          during: spanOf(atMoment("start"), atMoment("release")) },
+        goalOnPlace("put", atMoment("contact"), onBody("load"), { x: 0, y: 0, z: 0.8 }),
+      ],
+    });
+    const correction = {
+      ...first.stated[0]!, place: null, attitude: null,
+      coordinates: [lineCurve("scalar", 0, 1, [0], [rate]), lineCurve("scalar", 0, 1, [0], [-rate])],
+    };
+    const prior = valueOf(playMovement(timed, { ...first, corrections: [correction] }));
+    const bodies = new Set([0, 1]);
+    const finished = finishMovement(prior, bodies, 0.4);
+    const later = { ...timed, begin: timed.schedule.seconds.indexOf(0.4) };
+    const resumed = valueOf(resumeMovement(later, valueOf(layBase(timed)), { bodies, finished, loose: [] }));
+    const statement = timed.staging.statements.findIndex(({ statement }) => statement.id === "put");
+    const laid = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+    const target = { ...makeTarget(0.7, [statement], [], { bodies: [{
+      body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(0, 0), rates: new Float64Array(2), velocity: null,
+    }] }), open: laid, laid };
+    const { movement } = valueOf(layApproaches(later, resumed, [target], [{
+      body: 0, freedom: 0, start: 0.4, until: 1, stands: false, paced: null,
+      meets: [{ target: 0, statement, isBeginStated: true, beside: [],
+        time: { begin: 0.4, peak: 0.5, share: null, stop: null } }],
+    }]));
+    const read = (source: IMovement, second: number, side: "left" | "right") => valueOf(readPose({
+      passes: later.passes, staging: later.staging, pieces: source.pieces, bodies: [0], second, side,
+    })).bodies[0]!;
+    for (const side of ["left", "right"] as const) {
+      const entry = read(movement, 0.4, side);
+      near(entry.values[0]!, 0.4 * rate, 1e-10, "entry value");
+      near(entry.rates![0]!, rate, 1e-10, "entry rate");
+      const contact = read(movement, 0.7, side);
+      const fading = read(resumed, 0.7, side);
+      assert.notEqual(fading.values[0], 0);
+      assert.equal(contact.values[1], fading.values[1]);
+      assert.equal(contact.rates![1], fading.rates![1]);
+      near(contact.values[0]!, 0, 1e-10, "target value");
+      near(contact.rates![0]!, 0, 1e-10, "target rate");
+      const load = valueOf(readPose({
+        passes: later.passes, staging: later.staging, pieces: movement.pieces, bodies: [1], second: 0.7, side,
+      })).bodies[0]!;
+      for (const axis of ["x", "y", "z"] as const)
+        near(load.root.position[axis], tip.position[axis], 1e-10, "held load " + axis);
+    }
+  });
+
   test("a repeated solved coordinate rests after cancellation without erasing a different target", () => {
     const held = 1e-9;
     for (const end of [held, held + 2 ** -48]) {

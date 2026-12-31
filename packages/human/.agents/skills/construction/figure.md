@@ -8,11 +8,11 @@ Make the realistic face and body look like the same real person from every angle
 
 Assemble both the realistic figure and the polygon man through the shared modeling compiler. Verify each assembly path independently. Use Geometry directly for individual sketches, curves and lofts as needed.
 
-Supply parameters, measurements, form, anatomical skeleton, joint limits, strengths, masses, contact sites, face channels, skin, weights, color, hair and queries about the garment wearer. Request surface binding from Geometry and motion rig assembly from Kinematics through Compiler.
+Supply parameters, measurements, form, anatomical skeleton, joint limits, strengths, masses, contact sites, face channels, skin, weights, color, hair and queries about the garment wearer.
 
-In shipped source, import workspace code only from the public roots of `@automovie/geometry` and `@automovie/interface`. Import neither `node:` modules nor `three`.
+In shipped source, import workspace code only from the public roots of `@automovie/geometry` and `@automovie/interface`, and omit `three`.
 
-Leave these operations to their owners. Report local substitutes to the owner and never depend on them. Request only laws or data applicable across bodies, never a rule specific to one human part.
+Leave these operations to their owners, requesting surface binding and motion rig assembly through Compiler. Report local substitutes to the owner and never depend on them. Request only laws or data applicable across bodies, never a rule specific to one human part.
 
 | Owner | Work |
 | --- | --- |
@@ -28,9 +28,8 @@ Leave these operations to their owners. Report local substitutes to the owner an
 - Solve fits, infer joint centers and select contacts only in registered queries with explicit inputs.
 - [Limit calculation](../../../../../.agents/skills/optimization/work.md#demand) to requested features, measurements and checks. Build a [fresh, complete figure](preparation.md) for each realistic construction request.
 - Derive muscles and folds from measurements and joint angles. Simulate neither tissue nor moving strands.
-- Use only request data. Keep no module cache, mutable registry or `WeakMap`.
-- Never use randomness. Read clocks only to measure cost.
-- Use `AutoMovieGeometryMath` under the [deterministic math rules](../../../../../.agents/skills/development/implementation.md#determinism).
+- Keep queries stateless across requests, with no mutable registry, under the [storage rules](../../../../../.agents/skills/optimization/reuse.md#decide).
+- Never use randomness. Read clocks only for authorized cost measurement.
 - Return available results with unmet requests, substitutions, clamps and omissions. Refuse only damaged archives or requests that describe no person.
 
 ## Polygon man

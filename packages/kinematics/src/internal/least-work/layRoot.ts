@@ -14,6 +14,7 @@ import type { IKeyedCurves } from "./IKeyedCurves";
 import type { IPlaceState } from "./IPlaceState";
 import type { IRootAxes } from "./IRootAxes";
 import { layTrack } from "./layTrack";
+import { openFit } from "./openFit";
 import { rideTrack } from "./rideTrack";
 import { rootTracks } from "./rootTracks";
 
@@ -71,7 +72,9 @@ export function layRoot(
         : own;
       const ridden: IAutoMovieStagedCurve | string = way === null
         ? curve
-        : rideTrack(track, curve, way, life);
+        : rideTrack(track, curve, way, life, (from: number, to: number): void => {
+            findings.push(openFit(track.name, track.tolerance, from, to));
+          });
       if (typeof ridden !== "string") return ridden;
       tell(ridden);
       return null;

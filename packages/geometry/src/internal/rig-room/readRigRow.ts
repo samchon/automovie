@@ -1,4 +1,5 @@
 import type { IRigRow } from "./IRigRow";
+import { firstRigRowAbove } from "./firstRigRowAbove";
 
 /**
  * Read a number of a table that is linear between its rows and constant beyond them.
@@ -29,18 +30,6 @@ export function readRigRow(
       past === 0 ? rowSlope(rows, stride, count, column, above - 2) : growing,
     growing,
   };
-}
-
-/** One search serves both limits of a range and identifies its interior knots. */
-export function firstRigRowAbove(rows: Float64Array, stride: number, at: number): number {
-  let lo = 0;
-  let hi = rows.length / stride;
-  while (lo < hi) {
-    const mid = (lo + hi) >>> 1;
-    if (rows[mid * stride]! <= at) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
 }
 
 function between(a: number, b: number, x: number, y: number, at: number, slope: number): number {

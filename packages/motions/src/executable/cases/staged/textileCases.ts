@@ -14,7 +14,7 @@ import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { hungLine } from "./hungLine";
 import { inHand } from "./inHand";
@@ -69,8 +69,8 @@ function foldsTowel(): IStagedCase {
     seconds: 0.3 + REACHES + CLOSES + 1.4 + 0.2 + 0.7 + 0.3, tables: [workBench()], boxes: [clothOn("towel", "terry")],
     does: () => SIDES.flatMap((side) => [
       ...takesAlong(`${side} folds`, side, cornerOf("towel", "near", side), BEGIN, [[own(side) * 0.2, 0.2, CLOTH.middle, 0.7], [own(side) * 0.2, gap, FAR - 0.01, 0.7]], laid), propAct.home(laid, side, 0.7),
-      seen.past(cornerOf("towel", "near", side), top, AXES.up, `${side} folds/arrival2`, { least: 0.18 }),
-      seen.apart(cornerOf("towel", "near", side), cornerOf("towel", "far", side), [`${side} folds/arrival3`, `${side} hand goes home/end`], { most: 0.04 }),
+      bodySeen.past(cornerOf("towel", "near", side), top, AXES.up, `${side} folds/arrival2`, { least: 0.18 }),
+      bodySeen.apart(cornerOf("towel", "near", side), cornerOf("towel", "far", side), [`${side} folds/arrival3`, `${side} hand goes home/end`], { most: 0.04 }),
     ]),
   });
 }
@@ -84,7 +84,7 @@ function snapsSheet(): IStagedCase {
     does: () => SIDES.flatMap((side) => {
       const [taken, hangs, id] = [cornerOf("sheet", "near", side), cornerOf("sheet", "far", side), `${side} snaps`] as const;
       return [
-        ...takesAlong(id, side, taken, BEGIN, ways.map(([up, when]): IStop => [own(side) * 0.2, up, 0.4, when]), null), seen.past(taken, hangs, AXES.up, `${id}/arrival2`, { least: 0.25 }),
+        ...takesAlong(id, side, taken, BEGIN, ways.map(([up, when]): IStop => [own(side) * 0.2, up, 0.4, when]), null), bodySeen.past(taken, hangs, AXES.up, `${id}/arrival2`, { least: 0.25 }),
       ];
     }),
   });
@@ -107,8 +107,8 @@ function wavesFlag(): IStagedCase {
       inHand.holds("flag", barGrip.join("right", { on: upright(staff), radius, hold: "firm" })), propAct.shapes("right grips", STAGE_START, "right", barGrip.closed(radius), 0.3, null),
       propAct.leads("raises", BEGIN, staff, [[left, 0.9]], propAct.within(8)), propAct.rounds({ id: "waves", from: at("raises/arrival0"), end: staff, places: [[right, 0.5], [left, 1]], count: 3, seconds: 1.6, hold: propAct.within(8) }),
       propAct.leads("stands", at("waves/end"), staff, [[leaning(0), 0.7]], propAct.within(5)),
-      seen.leans(bottom, top, AXES.up, "raises/arrival0", { least: 20, most: 40 }), seen.leans(bottom, top, AXES.up, "stands/end", { most: 6 }),
-      seen.apart(fast, top, ["raises/arrival0", "stands/end"], { most: radius + 0.005 }), seen.apart(onPart("flag", "top fly"), fast, ["raises/arrival0", "stands/end"], { least: 0.05 }),
+      bodySeen.leans(bottom, top, AXES.up, "raises/arrival0", { least: 20, most: 40 }), bodySeen.leans(bottom, top, AXES.up, "stands/end", { most: 6 }),
+      bodySeen.apart(fast, top, ["raises/arrival0", "stands/end"], { most: radius + 0.005 }), bodySeen.apart(onPart("flag", "top fly"), fast, ["raises/arrival0", "stands/end"], { least: 0.05 }),
     ],
   });
 }
@@ -137,7 +137,7 @@ function drawsRope(): IStagedCase {
       ...takesAlong("right draws", "right", onPart("rope", "near"), BEGIN, place(near), until, inward("right")), ...takesAlong("left draws", "left", onPart("rope", "far"), BEGIN, place(far), until, inward("left")),
       ...([["near", near], ["far", far]] as const).map(([stop, z]) => propAct.leads(`${stop} drops`, until, onPart("rope", stop), [[onBench(z - way), 0.12]], propAct.ANYHOW)),
       ...([["near", near], ["far", far]] as const).map(([stop, z]) => propAct.joins(`${stop} rests`, at(`${stop} drops/arrival0`), { a: onPart("rope", stop), b: onBench(z - way), hold: propAct.ANYHOW }, null)),
-      seen.moved(box, "right draws/arrival2", "right draws/arrival3", { least: way - 0.06 }, AXES.back), seen.apart(onPart("rope", "near"), onPart("rope", "far"), ["right draws/arrival2", "right draws/arrival4"], { least: 0.15, most: 0.19 }),
+      bodySeen.moved(box, "right draws/arrival2", "right draws/arrival3", { least: way - 0.06 }, AXES.back), bodySeen.apart(onPart("rope", "near"), onPart("rope", "far"), ["right draws/arrival2", "right draws/arrival4"], { least: 0.15, most: 0.19 }),
     ],
   });
 }
@@ -160,13 +160,13 @@ function crossesLace(): IStagedCase {
     does: () => [
       // The left end goes nearer to the person and the right one beyond it.
       ...takesAlong("left crosses", "left", one, BEGIN, [[0.05, 0.08, 0.42, 0.5], [-0.05, 0.02, 0.44, 0.5]], laid, inward("left")), ...takesAlong("right crosses", "right", other, BEGIN, [[-0.05, 0.12, 0.58, 0.5], [0.05, 0.04, 0.56, 0.5]], laid, inward("right")),
-      seen.past(one, other, AXES.right, "left crosses/arrival3", { least: 0.08 }),
+      bodySeen.past(one, other, AXES.right, "left crosses/arrival3", { least: 0.08 }),
       // Each hand now takes the end on its own side.
       ...takesAlong("right lifts", "right", one, laid, [[-0.02, 0.14, 0.43, 0.4], [-0.02, 0.14, 0.43, 0.8], [-0.02, 0.14, 0.43, 0.9]], done, inward("right")),
       ...takesAlong("left threads", "left", other, laid, [[0.06, 0.03, 0.46, 0.4], [-0.06, 0.03, 0.46, 0.8], [-0.06, 0.03, 0.46, 0.9]], done, AXES.right),
-      seen.past(one, other, AXES.up, ["left threads/arrival2", "left threads/arrival3"], { least: 0.09 }), seen.moved(other, "left threads/arrival2", "left threads/arrival3", { least: 0.11 }, AXES.right),
+      bodySeen.past(one, other, AXES.up, ["left threads/arrival2", "left threads/arrival3"], { least: 0.09 }), bodySeen.moved(other, "left threads/arrival2", "left threads/arrival3", { least: 0.11 }, AXES.right),
       propAct.joins("shuts", at("left threads/arrival3", 0.1), { a: first, b: second, hold: propAct.ANYHOW, closes: 0.5 }, null),
-      ...SIDES.map((side) => propAct.home(done, side, 0.7)), seen.apart(first, second, ["left hand goes home/begin", "left hand goes home/end"], { most: 0.005 }),
+      ...SIDES.map((side) => propAct.home(done, side, 0.7)), bodySeen.apart(first, second, ["left hand goes home/begin", "left hand goes home/end"], { most: 0.005 }),
     ],
   });
 }

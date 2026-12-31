@@ -12,13 +12,16 @@ export function captureHumanLanding(
   nx: Float64Array,
   ny: Float64Array,
   nz: Float64Array,
-): (face: number, final: Uint32Array) => string {
+): {
+  (face: number, final: Uint32Array): string;
+  restoreDirection(v: number): void;
+} {
   type Axes = readonly [Float64Array, Float64Array, Float64Array];
   const initial: Axes = [px.slice(0, nx.length), py.slice(0, nx.length), pz.slice(0, nx.length)];
   const directions: Axes = [nx.slice(), ny.slice(), nz.slice()];
   const landed: Axes = [px, py, pz];
   const slopes: Axes = [nx, ny, nz];
-  return (face, final) => {
+  const report = (face: number, final: Uint32Array): string => {
     const i: number = 3 * face;
     const a: number = guide[i]!, b: number = guide[i + 1]!, c: number = guide[i + 2]!;
     const signed = ([x, y, z]: Axes, [u, v, w]: Axes): number => {
@@ -35,4 +38,11 @@ export function captureHumanLanding(
       `landed positions alone ${signed(landed, directions)}, field normals alone ${signed(initial, slopes)}, ` +
       `and both ${signed(landed, slopes)}.`;
   };
+  return Object.assign(report, {
+    restoreDirection(v: number): void {
+      nx[v] = directions[0][v]!;
+      ny[v] = directions[1][v]!;
+      nz[v] = directions[2][v]!;
+    },
+  });
 }

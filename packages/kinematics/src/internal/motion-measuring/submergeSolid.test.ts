@@ -1,18 +1,18 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple, IAutoMovieRigSolid, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { readWords } from "../test/readWords";
-import type { ISubmergible } from "./ISubmergible";
 import { commonArea } from "./commonArea";
 import { cutOutline } from "./cutOutline";
-import { submergeSolid } from "./submergeSolid";
+
+type ISubmergible = AutoMovieGeometryPhysics.ISubmergedVolume;
 
 const PLAIN = { id: "one", material: "any", transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } as const;
 
 function submerge(solid: IAutoMovieRigSolid): ISubmergible {
-  const found: ISubmergible | null = submergeSolid(solid);
+  const found: ISubmergible | null = AutoMovieGeometryPhysics.prepareSubmergedVolume(solid);
   if (!found) throw new Error("The solid has no inside.");
   return found;
 }
@@ -79,10 +79,9 @@ describe("The volume of a solid below a plane", (): void => {
     for (const depth of [0.3, 1.5, 3]) near(corner.below(-depth, 0, 1, 0)[0], corner.below(-9, 0, 1, 0)[0] * (depth / 3) * (depth / 3) ** 2, 1e-12);
   });
 
-  test("a cylinder lies between two prisms", (): void => {
+  test("a plane through the axis of a cylinder leaves half of it", (): void => {
     const tin: ISubmergible = submerge({ ...PLAIN, kind: "cylinder", radius: 1, halfLength: 2 });
-    const [least, most] = tin.below(0, 1, 0, 0);
-    assert.ok(least <= 2 * Math.PI && most >= 2 * Math.PI && most - least < 0.02 * Math.PI);
+    for (const volume of tin.below(0, 1, 0, 0)) near(volume, 2 * Math.PI);
   });
 
   test("a round solid that the plane does not cut has none or all of its volume", (): void => {
@@ -96,16 +95,18 @@ describe("The volume of a solid below a plane", (): void => {
       }
       assert.deepEqual(solid.below(reach + 1e-9, 0.6, 0.8, 0), [0, 0]);
       const [least, most] = solid.below(0.1 - reach, 0.6, 0.8, 0);
-      assert.ok(least < whole && most > least);
+      assert.equal(least, most);
+      assert.ok(least < whole && least > 0.9 * whole, `${least} of ${whole}`);
+      // What the plane cuts off a round end of the pill is a cap of the ball there, 0.1 m high.
+      if (solid === pill) near(least, whole - (Math.PI * 0.1 ** 2 * (3 - 0.1)) / 3);
     }
   });
 
-  test("a capsule lies between two solids of flat faces", (): void => {
+  test("a capsule is cut as its cylinder and its two half balls", (): void => {
     const pill: ISubmergible = submerge({ ...PLAIN, kind: "capsule", radius: 1, halfLength: 2 });
     const whole: number = 4 * Math.PI + (4 * Math.PI) / 3;
     for (const [height, x, y, wanted] of [[0, 1, 0, whole / 2], [0, 0, 1, whole / 2], [-9, 0, 1, whole], [2, 0, 1, (2 * Math.PI) / 3]] as const) {
-      const [least, most] = pill.below(height, x, y, 0);
-      assert.ok(least <= wanted && most >= wanted && most - least < 0.02 * whole);
+      for (const volume of pill.below(height, x, y, 0)) near(volume, wanted);
     }
   });
 
@@ -126,7 +127,7 @@ describe("The volume of a solid below a plane", (): void => {
     near(bend.below(-9, 0, 1, 0)[0], 6);
     near(bend.below(-0.5, 0, 1, 0)[0], 1.5);
     near(bend.below(-2, 0, 1, 0)[0], 4);
-    assert.equal(submergeSolid({ ...mesh, closed: false }), null);
+    assert.equal(AutoMovieGeometryPhysics.prepareSubmergedVolume({ ...mesh, closed: false }), null);
   });
 
   test.each([16, 32])("closed %i-sided prism defers face work until cut and skips face loops when above or fully submerged", (sides): void => {
@@ -196,33 +197,14 @@ describe("The volume of a solid below a plane", (): void => {
     assert.equal(positionReads, rawPositions.length);
   });
 
-  test("cylinder and capsule reuse ring directions across inner and outer solids", (): void => {
-    const { cos, sin } = AutoMovieGeometryMath;
-    const step: number = Math.PI / 16;
-    // Each cosine and sine reads words, so a solid that evaluates one ring for both of its
-    // shells reads no more of them than these lists of what it needs.
-    const ring: readonly (() => number)[] = Array.from({ length: 64 }, (_, side) => (2 * Math.PI * side) / 64)
-      .flatMap((angle) => [() => cos(angle), () => sin(angle)]);
-    const chord = (): number => cos(Math.PI / 64);
-    const meridian: readonly (() => number)[] = Array.from({ length: 16 }, (_, at) => step * (at < 8 ? at - 7 : at - 8))
-      .flatMap((angle) => [() => cos(angle), () => sin(angle)]);
-    const needed = (count: number, asked: readonly (() => number)[]): number => {
-      assert.equal(asked.length, count);
-      return readWords(() => asked.map((one) => one())).words.length;
-    };
-
-    const { value: tin, words: tinWords } = readWords(() =>
-      submerge({ ...PLAIN, kind: "cylinder", radius: 1, halfLength: 2 }));
-    assert.ok(tinWords.length > 0 && tinWords.length <= needed(129, [chord, ...ring]));
-    const [cLow, cHigh] = tin.below(0, 1, 0, 0);
-    assert.ok(cLow <= 2 * Math.PI && cHigh >= 2 * Math.PI);
-
-    const { value: pill, words: pillWords } = readWords(() =>
-      submerge({ ...PLAIN, kind: "capsule", radius: 1, halfLength: 2 }));
-    assert.ok(pillWords.length > 0 && pillWords.length <= needed(162, [chord, () => cos(step / 2), ...ring, ...meridian]));
-    const whole: number = 4 * Math.PI + (4 * Math.PI) / 3;
-    const [pLow, pHigh] = pill.below(0, 1, 0, 0);
-    assert.ok(pLow <= whole / 2 && pHigh >= whole / 2);
+  test("a cylinder and a capsule are prepared without the direction of any side", (): void => {
+    // Control: one direction reads words, so a solid that lays rings of sides would be seen.
+    assert.ok(readWords(() => AutoMovieGeometryMath.cos(Math.PI / 64)).words.length > 0);
+    for (const [kind, whole] of [["cylinder", 4 * Math.PI], ["capsule", (16 * Math.PI) / 3]] as const) {
+      const { value: solid, words } = readWords(() => submerge({ ...PLAIN, kind, radius: 1, halfLength: 2 }));
+      assert.deepEqual(words, [], kind);
+      for (const volume of solid.below(0, 1, 0, 0)) near(volume, whole / 2);
+    }
   });
 });
 

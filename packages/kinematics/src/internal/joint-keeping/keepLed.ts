@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
@@ -174,6 +175,7 @@ export function keepLed(
       preSettle.coordinates[coord] === prior.before.coordinates[coord] &&
       Object.is(preSettle.still[coord], prior.before.still[coord]);
     const stopped: Map<number, IAutoMovieStagedCurve> = new Map();
+    const unproved: Map<number, IAutoMovieMotionInterval> = new Map();
     const settled: Set<number> = new Set();
     /** Lay one joint behind those on which it depends. */
     const settle = (coordinate: number): void => {
@@ -193,6 +195,8 @@ export function keepLed(
         joints.still[coordinate] = prior.after.still[coordinate]!;
         const priorStop = prior.stopped.get(coordinate);
         if (priorStop !== undefined) stopped.set(coordinate, priorStop);
+        const priorOpen = prior.unproved?.get(coordinate);
+        if (priorOpen !== undefined) unproved.set(coordinate, priorOpen);
         return;
       }
       if (law !== undefined) follow(law);
@@ -217,8 +221,12 @@ export function keepLed(
       const near: number = coordinateTolerance(rig, follower, tolerance);
       if (tablePiece === null && laws.size > 1 && law.coupling.type === "table" && !law.coupling.repeats)
         tablePiece = prepareTablePieces(laws.values());
+      const spans: IAutoMovieMotionInterval[] = [];
       const led: IAutoMovieStagedCurve | Float64Array | null = followLed(
         rig, law, joints, interval, near, tolerance.time, tablePiece ?? undefined,
+        (start, end): void => {
+          spans.push({ start, end });
+        },
       );
       if (led === null) return;
       const begin = (
@@ -233,6 +241,8 @@ export function keepLed(
         return;
       joints.still[follower] = value;
       joints.coordinates[follower] = stands ? null : (led as IAutoMovieStagedCurve);
+      // A fit tells one span for all that it could not prove.
+      for (const span of spans) unproved.set(follower, span);
     };
     for (const coordinate of [...laws.keys(), ...opened]) settle(coordinate);
     if (stopped.size > 0) tellStopped(body, stopped);
@@ -243,7 +253,7 @@ export function keepLed(
         list = [];
         recorded.set(body, list);
       }
-      list.push({ interval, before: preSettle, after: out, stopped });
+      list.push({ interval, before: preSettle, after: out, stopped, ...(unproved.size > 0 && { unproved }) });
     }
     return out;
   });

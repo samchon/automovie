@@ -1,7 +1,8 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
-import { humanJoinSite, intersectHumanSkinStrip } from "../face/intersectHumanSkinStrip";
+import { humanJoinSite } from "../face/humanJoinSite";
+import { intersectHumanSkinStrip } from "../face/intersectHumanSkinStrip";
 import { mixPoint } from "./mixPoint";
 
 /**
@@ -11,7 +12,7 @@ import { mixPoint } from "./mixPoint";
  * to the skin. Other samples retain their address on the plate.
  */
 export function traceHumanNailBanks(skin: IHumanSkinSketch, mirror: boolean) {
-  const cross = intersectHumanSkinStrip(skin);
+  const cross = intersectHumanSkinStrip(skin, "entry");
   return (points: readonly AutoMovieVector3Tuple[], centre: number, low: number, high: number) => {
     const bank = (step: number) => {
       // The last point closes the body below the centre. Stop at the
@@ -32,7 +33,7 @@ export function traceHumanNailBanks(skin: IHumanSkinSketch, mirror: boolean) {
     // overtake the neighbouring pulp column.
     const a = first.site.share * 360;
     const b = last.site.share * 360;
-    if (!(low < b && b < a && a < high)) return undefined;
+    if (b <= low || a <= b || high <= a) return undefined;
     const end = points.length - 3;
     const left = Math.min(centre, Math.max(2, Math.floor(first.column) + 1));
     const right = Math.max(centre, Math.min(end - 1, Math.ceil(last.column) - 1));

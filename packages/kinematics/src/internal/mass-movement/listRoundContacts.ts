@@ -1,4 +1,4 @@
-import type { AutoMoviePhysicsBalance as Balance } from "@automovie/physics";
+import type { AutoMoviePhysicsBalance } from "@automovie/physics";
 
 import type { IBearingQuestion } from "./IBearingQuestion";
 
@@ -18,6 +18,6 @@ export function listRoundContacts(
 }
 
 /** One corner with the number of its contact. */
-interface IRoundContact extends Balance.ISupportContact {
+interface IRoundContact extends AutoMoviePhysicsBalance.ISupportContact {
   readonly owner: number;
 }

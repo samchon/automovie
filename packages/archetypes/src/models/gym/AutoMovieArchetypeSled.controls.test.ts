@@ -7,10 +7,10 @@ import { assertPieceColors } from "../../internal/test/archetypes/assertPieceCol
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeSled as Sled } from "./AutoMovieArchetypeSled";
+import { AutoMovieArchetypeSled } from "./AutoMovieArchetypeSled";
 
 test("balances two weighed poles at the stated inset and hand height", () => {
-  const part = Sled.part({
+  const part = AutoMovieArchetypeSled.part({
     length: 1, width: 0.7, height: 1.1, base: 0.1, spacing: 0.54, pole: 0.05,
     poleInset: 0.08, hand: 0.15, poleMass: 3, massKg: 30,
     colors: { base: "#124563", poles: "#224564" },

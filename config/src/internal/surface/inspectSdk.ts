@@ -3,7 +3,7 @@ import * as ts from "typescript/ast";
 import {
   SymbolFlags,
   type Checker,
-  type Symbol as ExportedSymbol,
+  type Symbol,
   type Project,
 } from "typescript/sync";
 
@@ -45,14 +45,14 @@ export function inspectSdk(
   const root: string = declarations ? "index.d.ts" : "index.ts";
   const prefix: string = declarations ? "lib/" : "src/";
 
-  function resolve(symbol: ExportedSymbol): ExportedSymbol {
+  function resolve(symbol: Symbol): Symbol {
     return symbol.flags & SymbolFlags.Alias
       ? checker.getAliasedSymbol(symbol)
       : symbol;
   }
 
-  function visit(symbol: ExportedSymbol): void {
-    const target: ExportedSymbol = resolve(symbol);
+  function visit(symbol: Symbol): void {
+    const target: Symbol = resolve(symbol);
     if (reachable.has(target.id)) return;
     reachable.add(target.id);
     for (const declaration of target.declarations) {
@@ -89,14 +89,14 @@ export function inspectSdk(
     const source: ts.SourceFile | undefined = project.program.getSourceFile(
       path.join(directory, entry),
     );
-    const symbol: ExportedSymbol | undefined = source &&
+    const symbol: Symbol | undefined = source &&
       checker.getSymbolAtLocation(source);
     if (!symbol) {
       result.errors.push(`Missing module ${entry}`);
       continue;
     }
     if (entry === root) {
-      const members: readonly ExportedSymbol[] = checker.getExportsOfModule(
+      const members: readonly Symbol[] = checker.getExportsOfModule(
         symbol,
       );
       result.rootExports = members.length;
@@ -132,7 +132,7 @@ export function inspectSdk(
       collectDeclaredNames(statement, localNames);
   }
   // A missing star export contributes no symbols to getExportsOfModule.
-  const modules: (ExportedSymbol | undefined)[] = checker.getSymbolAtLocation(
+  const modules: (Symbol | undefined)[] = checker.getSymbolAtLocation(
     references,
   );
   for (const [index, reference] of references.entries()) {
@@ -145,7 +145,7 @@ export function inspectSdk(
     if (!symbol) continue;
     const fileName: string = publicFiles[fileIndex]!.fileName;
     for (const member of checker.getExportsOfModule(symbol)) {
-      const target: ExportedSymbol = resolve(member);
+      const target: Symbol = resolve(member);
       if (checker.isUnknownSymbol(target)) {
         const alias: ts.Node | undefined = member.declarations[0]?.resolve();
         if (
@@ -175,11 +175,11 @@ export function inspectSdk(
       }
     }
   }
-  const symbols: (ExportedSymbol | undefined)[] = checker.getSymbolAtLocation(
+  const symbols: (Symbol | undefined)[] = checker.getSymbolAtLocation(
     localNames,
   );
   for (const [index, name] of localNames.entries()) {
-    const symbol: ExportedSymbol | undefined = symbols[index];
+    const symbol: Symbol | undefined = symbols[index];
     if (!symbol || reachable.has(symbol.id) || exported.has(symbol.id))
       continue;
     const parent: ts.Node = ts.isVariableDeclaration(name.parent)

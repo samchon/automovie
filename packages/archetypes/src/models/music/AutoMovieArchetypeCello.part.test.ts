@@ -6,7 +6,7 @@ import { assertMatterMass } from "../../internal/test/parts/assertMatterMass";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { assertTurnsAlone } from "../../internal/test/parts/assertTurnsAlone";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeCello as Cello } from "./AutoMovieArchetypeCello";
+import { AutoMovieArchetypeCello } from "./AutoMovieArchetypeCello";
 
 const PEGS: readonly string[] = [1, 2, 3, 4].map((n) => `string${n}Peg`);
 const LOOSE = { endpinScrew: 180 } as const;
@@ -14,7 +14,7 @@ const LOOSE = { endpinScrew: 180 } as const;
 // A pin of 0.3 m, a body of 0.755 m, a neck of 0.29 m and a pegbox of 0.116 m, over which the
 // scroll reaches 38.25 mm. The strings cross the bridge 90 mm before a body 120 mm deep.
 test("stands the cello part on its endpin, which slides once its screw is loose", () =>
-  assertObjectPart(Cello.part({ kind: "cello" }), {
+  assertObjectPart(AutoMovieArchetypeCello.part({ kind: "cello" }), {
     kg: 4,
     size: [0.44, 1.49925, 0.21096],
     tolerance: 2e-3,
@@ -23,10 +23,10 @@ test("stands the cello part on its endpin, which slides once its screw is loose"
   }));
 
 test("weighs a cello part of stated sizes by its matter", () =>
-  assertMatterMass(Cello.part({ kind: "cello", bodyLength: 0.755 }), 4));
+  assertMatterMass(AutoMovieArchetypeCello.part({ kind: "cello", bodyLength: 0.755 }), 4));
 
 test("draws the endpin of the cello part in and leaves its strings", () =>
-  readObjects({ cello: Cello.part({ kind: "cello" }) }, ({ site }) => {
+  readObjects({ cello: AutoMovieArchetypeCello.part({ kind: "cello" }) }, ({ site }) => {
     assertTriple(site("cello", "endpin").at, [0, 0, 0], "endpin out");
     const drawn = { ...LOOSE, endpinDraw: 0.27 };
     assertTriple(site("cello", "endpin", drawn).at, [0, 0.27, 0], "endpin in");
@@ -40,11 +40,11 @@ test("draws the endpin of the cello part in and leaves its strings", () =>
   }));
 
 test("turns each peg of the cello part alone", () =>
-  assertTurnsAlone(Cello.part({ kind: "cello" }), PEGS));
+  assertTurnsAlone(AutoMovieArchetypeCello.part({ kind: "cello" }), PEGS));
 
 // The winding round the stick stands highest, and the frog is 1.2 sticks wide.
 test("lays the cello bow part on its hair and turns its screw to both limits", () =>
-  assertObjectPart(Cello.part({ kind: "bow" }), {
+  assertObjectPart(AutoMovieArchetypeCello.part({ kind: "bow" }), {
     kg: 0.08,
     size: [0.71, 0.02972, 0.0108],
     tolerance: 1e-4,
@@ -52,10 +52,10 @@ test("lays the cello bow part on its hair and turns its screw to both limits", (
   }));
 
 test("weighs a cello bow part of stated sizes by its matter", () =>
-  assertMatterMass(Cello.part({ kind: "bow", length: 0.71 }), 0.08));
+  assertMatterMass(AutoMovieArchetypeCello.part({ kind: "bow", length: 0.71 }), 0.08));
 
 test("ends the hair of the cello bow part at its frog and its head", () =>
-  readObjects({ bow: Cello.part({ kind: "bow" }) }, ({ site }) => {
+  readObjects({ bow: AutoMovieArchetypeCello.part({ kind: "bow" }) }, ({ site }) => {
     // Behind the hair lie a screw of 13.75 mm and a frog of 55 mm, before it a head of 10.8 mm.
     const [frog, tip] = [site("bow", "hairFrog"), site("bow", "hairTip")];
     assertTriple(frog.at, [-0.28625, 0, 0], "hair at the frog");
@@ -68,11 +68,11 @@ test("ends the hair of the cello bow part at its frog and its head", () =>
 
 test("a stated endpin raises the cello's bouts while the bow spans the frog and head", () =>
   readObjects({
-    cello: Cello.part({
+    cello: AutoMovieArchetypeCello.part({
       kind: "cello", endpinLength: 0.24, bodyLength: 0.76, upperBout: 0.36,
       build: { kneeContact: 0.14 }, kg: 3.9,
     }),
-    bow: Cello.part({
+    bow: AutoMovieArchetypeCello.part({
       kind: "bow", length: 0.72, stickDiameter: 0.01, hairDrop: 0.02, frogLength: 0.06,
       build: { head: 1.1, screw: { length: 0.2, turn: 360 } }, kg: 0.082,
     }),

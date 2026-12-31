@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -65,7 +65,7 @@ export function deriveHumanBodyRig(
       end.worldPosition.y - start.worldPosition.y,
       end.worldPosition.z - start.worldPosition.z,
     ];
-    if (!(V.norm(span) > 0))
+    if (!(AutoMovieGeometrySolidVector.norm(span) > 0))
       throw new Error(
         `deriveHumanBodyRig: "${bone}" and "${tip}" rest at one place`,
       );
@@ -118,10 +118,10 @@ function alignSpan(span: AutoMovieVector3Tuple): IAutoMovieQuaternion {
     -x[0] * x[2],
   ];
   const y0: AutoMovieVector3Tuple = unit(
-    V.norm(off) > 1e-8 ? off : [-x[2] * x[0], -x[2] * x[1], 1 - x[2] * x[2]],
+    AutoMovieGeometrySolidVector.norm(off) > 1e-8 ? off : [-x[2] * x[0], -x[2] * x[1], 1 - x[2] * x[2]],
   );
-  const z: AutoMovieVector3Tuple = unit(V.cross(x, y0));
-  const y: AutoMovieVector3Tuple = unit(V.cross(z, x));
+  const z: AutoMovieVector3Tuple = unit(AutoMovieGeometrySolidVector.cross(x, y0));
+  const y: AutoMovieVector3Tuple = unit(AutoMovieGeometrySolidVector.cross(z, x));
   return AutoMovieGeometryMath.quaternionFromBasis(
     { x: x[0], y: x[1], z: x[2] },
     { x: y[0], y: y[1], z: y[2] },
@@ -130,6 +130,6 @@ function alignSpan(span: AutoMovieVector3Tuple): IAutoMovieQuaternion {
 }
 
 function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  const n: number = V.norm(a);
+  const n: number = AutoMovieGeometrySolidVector.norm(a);
   return [a[0] / n, a[1] / n, a[2] / n];
 }

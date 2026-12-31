@@ -47,6 +47,12 @@ export namespace ICertifiedModelLod {
     readonly triangles: number;
     /** Null for full-resolution tier 0; camera-independent certificate for reduced tiers. */
     readonly certificate: AutoMovieGeometryMeshReduction.ICertificate | null;
+    /**
+     * Upper bound in degrees of the turn of a face or drawn normal anywhere on the tier, 0 for tier 0.
+     *
+     * The certificate names the greatest turn at the source vertices alone.
+     */
+    readonly maxNormalAngleDegrees: number;
     /** Bytes owned by this tier's generated buffers (0 for caller-owned full or authored geometry). */
     readonly bytes: number;
     /** True when supplied as an authored candidate tier rather than generated. */

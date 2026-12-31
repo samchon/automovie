@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieContourLoft64 } from "@automovie/interface";
 
-import { contourStripOracle as O } from "../../test/engine/contourStripOracle";
+import { contourStripOracle } from "../../test/engine/contourStripOracle";
 import type { ITurnedFrame } from "../../test/engine/ITurnedFrame";
 import { TURNED_FRAMES } from "../../test/engine/TURNED_FRAMES";
 import { realizeContourLoft64 } from "./realizeContourLoft64";
 import { tessellateContourLoft64 } from "./tessellateContourLoft64";
 
 // A 6 by 3 mm rectangle about the y axis, at y.
-const rectangle = (y: number): O.V[] => [
+const rectangle = (y: number): contourStripOracle.V[] => [
   [-3, y, -1.5],
   [3, y, -1.5],
   [3, y, 1.5],
@@ -19,7 +19,7 @@ const rectangle = (y: number): O.V[] => [
 const turnedPrism = (frame: ITurnedFrame): IAutoMovieContourLoft64 => ({
   sections: [0, 3].map((y: number, i: number): IAutoMovieContourLoft64.ISection => ({
     coordinateMm: y,
-    loops: [{ curve: O.curve(`prism-${i}`, rectangle(y).map(frame.turn)), winding: 1 }],
+    loops: [{ curve: contourStripOracle.curve(`prism-${i}`, rectangle(y).map(frame.turn)), winding: 1 }],
   })),
   events: [],
   intervals: [{ beforeMm: 0, afterMm: 3, groups: [{ before: [0], after: [0], supported: true, reason: null }] }],
@@ -34,7 +34,7 @@ const distance = (a: readonly number[], b: readonly number[]): number =>
 const surfaceArea = (p: readonly number[], ids: readonly number[]): number => {
   let area: number = 0;
   for (let t: number = 0; t < ids.length; t += 3)
-    area += O.area([[ids[t]!, ids[t + 1]!, ids[t + 2]!].map((i): O.V => [p[3 * i]!, p[3 * i + 1]!, p[3 * i + 2]!]) as O.Triangle]);
+    area += contourStripOracle.area([[ids[t]!, ids[t + 1]!, ids[t + 2]!].map((i): contourStripOracle.V => [p[3 * i]!, p[3 * i + 1]!, p[3 * i + 2]!]) as contourStripOracle.Triangle]);
   return area;
 };
 
@@ -68,10 +68,10 @@ describe("tessellateContourLoft64", () => {
 
   test("splits one boundary into two in planes of any direction", () => {
     // Every ring and the pair of corners that the slit joins are unlike the others, so no choice is a tie.
-    const lower: O.V[] = [[-3, 0, -1.5], [3, 0, -1.5], [3.5, 0, 1.5], [-3, 0, 1.5]];
-    const diamond = (x: number, r: number): O.V[] => [[x + r, 3, 0], [x, 3, r], [x - r, 3, 0], [x, 3, -r]];
-    const upper: O.V[][] = [diamond(-2, 0.75), diamond(2, 1)];
-    const rings: O.V[][] = [lower, ...upper];
+    const lower: contourStripOracle.V[] = [[-3, 0, -1.5], [3, 0, -1.5], [3.5, 0, 1.5], [-3, 0, 1.5]];
+    const diamond = (x: number, r: number): contourStripOracle.V[] => [[x + r, 3, 0], [x, 3, r], [x - r, 3, 0], [x, 3, -r]];
+    const upper: contourStripOracle.V[][] = [diamond(-2, 0.75), diamond(2, 1)];
+    const rings: contourStripOracle.V[][] = [lower, ...upper];
     const corners: number[][] = rings.flat().map((corner) => corner.map((x) => x * 0.001));
     const key = (a: number, b: number): string => (a < b ? `${a}:${b}` : `${b}:${a}`);
     const expected: string[] = rings.flatMap((_, r) => [0, 1, 2, 3].map((k) => key(4 * r + k, 4 * r + ((k + 1) % 4))));
@@ -79,7 +79,7 @@ describe("tessellateContourLoft64", () => {
       const out: IAutoMovieContourLoft64.IResult = tessellateContourLoft64({
         sections: [[lower], upper].map((loops, i): IAutoMovieContourLoft64.ISection => ({
           coordinateMm: 3 * i,
-          loops: loops.map((loop, j) => ({ curve: O.curve(`split-${i}-${j}`, loop.map(frame.turn)), winding: 1 })),
+          loops: loops.map((loop, j) => ({ curve: contourStripOracle.curve(`split-${i}-${j}`, loop.map(frame.turn)), winding: 1 })),
         })),
         events: [{
           name: "split", kind: "saddle", regular: true, coordinateMm: 1.5, beforeMm: 0, afterMm: 3,
@@ -133,7 +133,7 @@ describe("tessellateContourLoft64", () => {
       ...prism,
       sections: [...prism.sections, {
         coordinateMm: 6,
-        loops: [{ curve: O.curve("prism-2", rectangle(6)), winding: 1 }],
+        loops: [{ curve: contourStripOracle.curve("prism-2", rectangle(6)), winding: 1 }],
       }],
       intervals: [
         { beforeMm: 3, afterMm: 6, groups: [{ before: [0], after: [0], supported: true, reason: null }] },

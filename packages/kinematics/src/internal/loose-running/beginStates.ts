@@ -214,7 +214,10 @@ function resolvePartingVelocities(
     second,
     side: "left",
   });
-  if (!left.success) return new Map();
+  if (!left.success) {
+    findingsOf(left).forEach((finding) => tell(finding));
+    return new Map();
+  }
   const leftSet: Set<number> = new Set(left.value.bodies.map((one) => one.body));
   const others: readonly number[] = reached.filter((body) => !leftSet.has(body));
   const right: IAutoMovieStagingResult<IAutoMovieResolvedPose> =
@@ -228,7 +231,10 @@ function resolvePartingVelocities(
           second,
           side: "right",
         });
-  if (!right.success) return new Map();
+  if (!right.success) {
+    findingsOf(right).forEach((finding) => tell(finding));
+    return new Map();
+  }
   const knownByBody: Map<number, IState> = new Map(
     known
       .filter(({ part }) => part.loose === null)
@@ -263,6 +269,7 @@ function resolvePartingVelocities(
     parting.map(() => null),
     group,
   );
+  findingsOf(written).forEach((finding) => tell(finding));
   if (!written.success) return new Map();
   const impact = AutoMoviePhysicsImpact.resolve(written.value.request);
   findingsOf(impact).forEach((finding) =>

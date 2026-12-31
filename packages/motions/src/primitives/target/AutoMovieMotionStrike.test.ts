@@ -737,6 +737,44 @@ test("a successful touch starts the selected branch at rest before the deadline"
   assert.ok(middle?.type === "present" && middle.rates && middle.rates[2]! < 0);
 });
 
+test("the turning point of a throw goes along with the drawn place and attitude of its release", () => {
+  const place: IAutoMovieVector3 = { x: 0, y: 0.75, z: 0.65 };
+  const [distance, angle, back] = [0.02, 6, 0.15];
+  const ways = [7, 19].map((seed) => {
+    const played = playActs({
+      seconds: 1.3,
+      bodies: [
+        placeReacher({ id: "arm", length: 0.5, at: ORIGIN }),
+        placeBox({ id: "ball", half: small, mass: 0.2, at: reacherTip(0.5, { turn: 0, lift: 40, bend: -80 }) }),
+      ],
+      statements: [AutoMovieMotionStrike.launch({
+        id: "throws", from: STAGE_START, thrown: onPart("ball", "middle"),
+        grips: [{ a: tip, b: onPart("ball", "middle"), hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } }],
+        windup: {
+          type: "place", turn: { ...ORIGIN, z: -back },
+          release: {
+            type: "offset", from: { type: "world" }, by: { position: place, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            scatter: { seed, distance: { x: distance, y: distance, z: distance }, angle: { x: angle, y: angle, z: 0 } },
+          },
+        },
+        leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: 0, y: 0.5, z: 1.5 } }, speedTolerance: 0.1 },
+        preparation: 0.5, delivery: 0.4, finish: 0.3, ...alone,
+      })],
+    });
+    const [turn, release] = [0.5, 0.9].map((second) => played.frame("ball", "middle", second, "left").position) as [IAutoMovieVector3, IAutoMovieVector3];
+    for (const axis of ["x", "y", "z"] as const) assertNear(release[axis], place[axis], `drawn release along ${axis}`, distance + 0.001);
+    assert.ok(distanceOf(release, place) > 0.002, "the release is drawn");
+    // Two draws would part the points by up to twice the scatter on each axis.
+    assertNear(distanceOf(turn, release), back, "the turning point stands off from the drawn release", 0.002);
+    const way = { x: turn.x - release.x, y: turn.y - release.y, z: turn.z - release.z };
+    const lean = AutoMovieGeometryMath.atan2(AutoMovieGeometryMath.hypot(way.x, way.y), -way.z) * 180 / Math.PI;
+    // Each point may be off by a millimetre, which is 0.8 degrees over 0.15 m.
+    assert.ok(lean <= angle * Math.SQRT2 + 0.8, `${lean} degrees aside`);
+    return way;
+  });
+  assert.ok(distanceOf(ways[0]!, ways[1]!) > 0.002, `the attitude is drawn as well: ${JSON.stringify(ways)}`);
+});
+
 test("a sent box keeps its held attitude across a weightless flight", () => {
   const start = { x: 0, y: 1, z: 0 };
   const played = playActs({

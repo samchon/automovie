@@ -7,14 +7,14 @@ import type { IAutoMovieRenderCartoonForm } from "../../scene/mesh/IAutoMovieRen
 import { editShader } from "../shader-program/editShader";
 import { CARTOON_NORMAL } from "./CARTOON_NORMAL";
 import { CARTOON_PAINT_GLSL } from "./CARTOON_PAINT_GLSL";
-import { CARTOON_TONES as TONES } from "./CARTOON_TONES";
+import { CARTOON_TONES } from "./CARTOON_TONES";
 import type { ICartoonCells } from "./ICartoonCells";
 import type { ICartoonIllustration } from "./ICartoonIllustration";
 import { cartoonBandsGlsl } from "./cartoonBandsGlsl";
 import { cartoonIllustrationGlsl } from "./cartoonIllustrationGlsl";
 import { cartoonLightGlsl } from "./cartoonLightGlsl";
 import { cartoonTuftGlsl } from "./cartoonTuftGlsl";
-import { writeGlslFloat as glsl } from "./writeGlslFloat";
+import { writeGlslFloat } from "./writeGlslFloat";
 
 /**
  * Teach a lit material to draw its colour in steps of light.
@@ -119,7 +119,7 @@ export function createCartoonPatch(
   };
 }
 
-const SOFT: typeof TONES.soft = TONES.soft;
+const SOFT: typeof CARTOON_TONES.soft = CARTOON_TONES.soft;
 
 /** A mass is shaded as the ellipsoid of its bounds, turned with its mesh. */
 const MASS_VERTEX: string = `  vec3 cartoonPlace = ( position - automovieCartoonCentre ) / automovieCartoonHalf;
@@ -183,7 +183,7 @@ const COLORS: string = `
   diffuseColor.rgb = saturate( diffuseColor.rgb );
   vec3 cartoonLit = diffuseColor.rgb * cartoonLevel * RECIPROCAL_PI;
   float cartoonMost = max( max( diffuseColor.r, diffuseColor.g ), max( diffuseColor.b, 1e-4 ) );
-  vec3 cartoonDark = cartoonLit * automovieCartoonShadow * mix( vec3( 1.0 ), diffuseColor.rgb / cartoonMost, ${glsl(TONES.bounce)} );
+  vec3 cartoonDark = cartoonLit * automovieCartoonShadow * mix( vec3( 1.0 ), diffuseColor.rgb / cartoonMost, ${writeGlslFloat(CARTOON_TONES.bounce)} );
   outgoingLight = totalEmissiveRadiance;`;
 
 /**
@@ -199,12 +199,12 @@ function highlightGlsl(declared: boolean): string {
   const angle: string = declared ? "automovieCartoonSpecular" : "cartoonSpot";
   const gloss: string = declared
     ? ""
-    : ` * ${glsl(TONES.shine)} * cartoonGloss`;
+    : ` * ${writeGlslFloat(CARTOON_TONES.shine)} * cartoonGloss`;
   return `
   ${declared ? "" : `#ifdef STANDARD
-  float cartoonGloss = 1.0 - smoothstep( ${glsl(TONES.gloss[0])}, ${glsl(TONES.gloss[1])}, roughnessFactor );
+  float cartoonGloss = 1.0 - smoothstep( ${writeGlslFloat(CARTOON_TONES.gloss[0])}, ${writeGlslFloat(CARTOON_TONES.gloss[1])}, roughnessFactor );
   // A lobe of roughness r falls to half near the angle r squared.
-  float cartoonSpot = cos( max( ${glsl(TONES.spot)}, 1.2 * roughnessFactor * roughnessFactor ) );`}
+  float cartoonSpot = cos( max( ${writeGlslFloat(CARTOON_TONES.spot)}, 1.2 * roughnessFactor * roughnessFactor ) );`}
   vec3 cartoonBisector = cartoonKey + cartoonView;
   float cartoonLength = length( cartoonBisector );
   float cartoonHalf = cartoonLength > 0.0 ? dot( cartoonNormal, cartoonBisector ) / cartoonLength : 0.0;
@@ -225,7 +225,7 @@ const RIM: string = `
 
 const BACKLIGHT: string = `
   float cartoonSide = 1.0 - saturate( dot( cartoonNormal, normalize( vViewPosition ) ) );
-  outgoingLight += ${glsl(TONES.rim.light)} * cartoonLit * cartoonStep( ${glsl(TONES.rim.from)}, cartoonSide, ${glsl(SOFT.turn)} ) * cartoonStep( ${glsl(TONES.rim.lamp)}, cartoonRim, ${glsl(SOFT.lamp)} );`;
+  outgoingLight += ${writeGlslFloat(CARTOON_TONES.rim.light)} * cartoonLit * cartoonStep( ${writeGlslFloat(CARTOON_TONES.rim.from)}, cartoonSide, ${writeGlslFloat(SOFT.turn)} ) * cartoonStep( ${writeGlslFloat(CARTOON_TONES.rim.lamp)}, cartoonRim, ${writeGlslFloat(SOFT.lamp)} );`;
 
 const SHADES: Readonly<
   Record<
@@ -234,25 +234,25 @@ const SHADES: Readonly<
   >
 > = {
   surface: (steps) => `
-  float cartoonShare = min( cartoonStep( automovieCartoonEdge, cartoonFacing, automovieCartoonSoftness.x ), cartoonStep( 0.5, cartoonOpen, ${glsl(SOFT.shadow)} ) );
+  float cartoonShare = min( cartoonStep( automovieCartoonEdge, cartoonFacing, automovieCartoonSoftness.x ), cartoonStep( 0.5, cartoonOpen, ${writeGlslFloat(SOFT.shadow)} ) );
   ${steps === 3
-    ? `cartoonLit *= mix( ${glsl(TONES.steps[0])}, ${glsl(TONES.steps[1])}, min( cartoonShare, cartoonStep( automovieCartoonBright, cartoonFacing, automovieCartoonSoftness.x ) ) );`
+    ? `cartoonLit *= mix( ${writeGlslFloat(CARTOON_TONES.steps[0])}, ${writeGlslFloat(CARTOON_TONES.steps[1])}, min( cartoonShare, cartoonStep( automovieCartoonBright, cartoonFacing, automovieCartoonSoftness.x ) ) );`
     : ""}
   outgoingLight += mix( cartoonDark, cartoonLit, cartoonShare );`,
   mass: () => `
-  float cartoonShare = cartoonStep( automovieCartoonEdge, cartoonFacing + ${glsl(TONES.locks)} * cartoonLock, automovieCartoonSoftness.x );
+  float cartoonShare = cartoonStep( automovieCartoonEdge, cartoonFacing + ${writeGlslFloat(CARTOON_TONES.locks)} * cartoonLock, automovieCartoonSoftness.x );
   outgoingLight += mix( cartoonDark, cartoonLit, cartoonShare );`,
   flat: () => `
-  outgoingLight += mix( cartoonDark, cartoonLit, ${glsl(TONES.flat)} + ${glsl(1 - TONES.flat)} * cartoonStep( 0.5, cartoonOpen, ${glsl(SOFT.flat)} ) );`,
+  outgoingLight += mix( cartoonDark, cartoonLit, ${writeGlslFloat(CARTOON_TONES.flat)} + ${writeGlslFloat(1 - CARTOON_TONES.flat)} * cartoonStep( 0.5, cartoonOpen, ${writeGlslFloat(SOFT.flat)} ) );`,
   ink: () => `
-  outgoingLight += ${glsl(TONES.ink)} * cartoonLit;`,
+  outgoingLight += ${writeGlslFloat(CARTOON_TONES.ink)} * cartoonLit;`,
 };
 
 const FIBRES: string = `
   // Fibres, whose highlight is stretched, show a band of light around the mass
   // where its crown turns down, and a few hairs drawn between their locks.
   #ifdef USE_ANISOTROPY
-  float cartoonBand = vCartoonHeight + ${glsl(TONES.locks)} * cartoonLock;
-  outgoingLight *= 1.0 + ${glsl(TONES.band.light - 1)} * cartoonStep( ${glsl(TONES.band.from)}, cartoonBand, ${glsl(SOFT.edge)} ) * ( 1.0 - cartoonStep( ${glsl(TONES.band.to)}, cartoonBand, ${glsl(SOFT.edge)} ) ) * cartoonShare;
-  outgoingLight *= mix( 1.0, ${glsl(TONES.strand.tone)}, cartoonStep( ${glsl(TONES.strand.depth)}, - cartoonLock, ${glsl(SOFT.edge)} ) );
+  float cartoonBand = vCartoonHeight + ${writeGlslFloat(CARTOON_TONES.locks)} * cartoonLock;
+  outgoingLight *= 1.0 + ${writeGlslFloat(CARTOON_TONES.band.light - 1)} * cartoonStep( ${writeGlslFloat(CARTOON_TONES.band.from)}, cartoonBand, ${writeGlslFloat(SOFT.edge)} ) * ( 1.0 - cartoonStep( ${writeGlslFloat(CARTOON_TONES.band.to)}, cartoonBand, ${writeGlslFloat(SOFT.edge)} ) ) * cartoonShare;
+  outgoingLight *= mix( 1.0, ${writeGlslFloat(CARTOON_TONES.strand.tone)}, cartoonStep( ${writeGlslFloat(CARTOON_TONES.strand.depth)}, - cartoonLock, ${writeGlslFloat(SOFT.edge)} ) );
   #endif`;

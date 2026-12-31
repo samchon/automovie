@@ -9,17 +9,17 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeAccessHardware as AccessHardware } from "./AutoMovieArchetypeAccessHardware";
-import { AutoMovieArchetypeOverheadBin as OverheadBin } from "./AutoMovieArchetypeOverheadBin";
-import { AutoMovieArchetypeShower as Shower } from "./AutoMovieArchetypeShower";
-import { AutoMovieArchetypeWindowCovering as WindowCovering } from "./AutoMovieArchetypeWindowCovering";
+import { AutoMovieArchetypeAccessHardware } from "./AutoMovieArchetypeAccessHardware";
+import { AutoMovieArchetypeOverheadBin } from "./AutoMovieArchetypeOverheadBin";
+import { AutoMovieArchetypeShower } from "./AutoMovieArchetypeShower";
+import { AutoMovieArchetypeWindowCovering } from "./AutoMovieArchetypeWindowCovering";
 
 test("changes the key, card and keypad drawings without moving their contacts", () => {
   for (const [kind, leaf, contact] of [
     ["key", "body-blade", "tip"], ["keycard", "body-card", "tapFace"], ["accessKeypad", "body-plate", "cardZone"],
   ] as const) {
-    const original = AccessHardware.part({ kind });
-    const custom = AccessHardware.part({ kind, drawings: { [leaf]: roundedBox(0.22) } });
+    const original = AutoMovieArchetypeAccessHardware.part({ kind });
+    const custom = AutoMovieArchetypeAccessHardware.part({ kind, drawings: { [leaf]: roundedBox(0.22) } });
     const fixture = openPartFixture({
       original: { part: original, detail: "high" }, custom: { part: custom, detail: "high" },
     });
@@ -44,7 +44,7 @@ test("moves a step in the key blade without changing its point or the bow", () =
       { along: 0, across: -0.5 }, { along: 0.9, across: -0.5 }, { along: 1, across: 0 },
       { along: 0.9, across: 0.5 }, { along, across: 0.5 }, { along, across: 0 }, { along: 0, across: 0 },
     ];
-    const key = AccessHardware.part({
+    const key = AutoMovieArchetypeAccessHardware.part({
       kind: "key", bladeLength: 0.04, bladeWidth: 0.01, bowSize: 0.024,
       keyThickness: 0.003, build: { blade },
     });
@@ -69,7 +69,7 @@ test("moves a step in the key blade without changing its point or the bow", () =
 
 test("meets both ends of the curved overhead door with its cheeks through latch travel", () => {
   for (const bulge of [0.07, 0.1]) {
-    const bin = OverheadBin.part({
+    const bin = AutoMovieArchetypeOverheadBin.part({
       width: 1.2, height: 0.42, depth: 0.56, bulge, mountHeight: 1.8, doorTravel: 85,
       latchTravel: 0.008, mass: 11.5, build: { release: 0.5 },
     });
@@ -105,7 +105,7 @@ test("meets both ends of the curved overhead door with its cheeks through latch 
 
 test("omits dry shower outlets and divides the same flow over two nozzle counts", () => {
   for (const threads of [0, 3, 8]) {
-    const shower = Shower.part({
+    const shower = AutoMovieArchetypeShower.part({
       headRadius: 0.06, build: { ring: 0.6, threads: threads || 3 },
       ...(threads ? { stream: { speed: 1.5, flow: 0.00012, falls: 1.8 } } : {}),
     });
@@ -135,7 +135,7 @@ test("omits dry shower outlets and divides the same flow over two nozzle counts"
 test("keeps the heading and hem fixed as a measured curtain acquires its sheet law", () => {
   const fabric = { bending: 1.5e-5, warp: 400, weft: 320, shear: 25, damping: 0.02 };
   for (const cloth of [undefined, { fabric, source: "curtain test specimen" }]) {
-    const panel = WindowCovering.part({
+    const panel = AutoMovieArchetypeWindowCovering.part({
       kind: "curtainPanel", width: 1.1, length: 2.2, thickness: 0.002, arealMass: 0.3, spacings: 4, cloth,
     });
     readPart(panel, (part) => {

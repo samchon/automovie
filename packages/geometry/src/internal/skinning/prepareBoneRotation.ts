@@ -17,7 +17,7 @@ export function prepareBoneRotation(
     }
     const found = indexed.get(name);
     if (!found)
-      throw new Error(`A skin's folds read "${name}", which the pose lacks.`);
+      throw new Error(`A rotation was asked for the bone "${name}", which the pose lacks.`);
     return found.worldRotation;
   };
 }

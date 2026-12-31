@@ -105,6 +105,18 @@ const lay = (
   };
 };
 
+function freeKnots(times: Float64Array): ISolvedKnot[] {
+  const pose = { bodies: [] };
+  return Array.from(times, (second) => ({
+    second, pose,
+    asked: [{
+      statements: new Int32Array(), after: new Int32Array(),
+      unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+    }],
+    parts: [{ pose, answers: [], limits: [], rounds: 1, stopped: "settled", eased: true, freeRates: Int32Array.of(0) }],
+  }));
+}
+
 describe("layFree", (): void => {
   for (const count of [8, 16]) {
     test(`each of ${count} adjacent repairs reads its own support and writes one final curve`, () => {
@@ -236,6 +248,48 @@ describe("layFree", (): void => {
     assert.equal(countPassed(sum, one.limits, 1e-6), 0);
   });
 
+  test("a free hinge meets both limits when no single cubic fits each gap", () => {
+    // Ramping to 1.5 degrees/s in 2/3 s, coasting for 2/3 s and braking
+    // for 2/3 s reaches all three angles at just 2.25 degrees/s².
+    const sample: ICase = {
+      name: "free hinge", turns: true, seconds: 2, places: [0, 2], rates: [0, 0],
+      limits: { speed: 1.7, acceleration: 2.5, least: 0, most: 2 },
+    };
+    const times = Float64Array.of(0, 1, 2);
+    const curve: IAutoMovieStagedCurve = {
+      kind: "scalar", width: 1, times, coefficients: Float64Array.of(0, 0, 3, -2, 1, 0, 3, -2),
+    };
+    const timed = time(sample, []);
+    const interval = { start: 0, end: sample.seconds };
+    const base: IAutoMovieResolvedPieces = {
+      body: 0, interval, holder: -1, still: new Float64Array(1),
+      place: standCurve("place", [0, 0, 0], interval),
+      attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+      coordinates: [null],
+    };
+    const part = { ...base, coordinates: [curve] };
+    const knots = freeKnots(times);
+    const fit = (input: ITimed, interior: ISolvedKnot) =>
+      layFree(input, [base], part, [...times], undefined, [knots[0]!, interior, knots[2]!]);
+    const middle = knots[1]!;
+    assert.equal(fit(timed, { ...middle, before: middle.pose }), part);
+    const impossible = time({ ...sample, limits: { ...sample.limits, acceleration: 1.9 } }, []);
+    assert.equal(fit(impossible, middle), part);
+    const result = fit(timed, middle).coordinates[0]!;
+    assert.equal(countPassed(result, sample.limits, 0), 0);
+    for (const second of times)
+      near(evaluateStagedCurve(result, second)[0]!, second, 1e-12, "solved angle");
+    for (const second of [0, 2])
+      near(evaluateStagedCurve(result, second, 1)[0]!, 0, 1e-12, "fixed end rate");
+    for (let i = 1; i + 1 < result.times.length; ++i) {
+      const h = result.times[i]! - result.times[i - 1]!;
+      const angle = AutoMovieGeometryCubicPieceOperations.cubicValue(result.coefficients, 4 * (i - 1), h);
+      near(angle, result.coefficients[4 * i]!, 1e-12, "continuous joint angle");
+      const incoming = AutoMovieGeometryCubicPieceOperations.cubicRate(result.coefficients, 4 * (i - 1), h);
+      near(incoming, result.coefficients[4 * i + 1]!, 1e-12, "continuous joint speed");
+    }
+  });
+
   test("an active meeting allows easeSpanRates inside its span while still cutting at its boundary", (): void => {
     const limits = { speed: 1.5, acceleration: 4, least: 0, most: 1.1875 };
     const times = Float64Array.of(0, 1, 1.5);
@@ -243,15 +297,7 @@ describe("layFree", (): void => {
       kind: "scalar", width: 1, times, coefficients: Float64Array.of(0, 0, 3, -2, 1, 0, 2.25, -3),
     };
     const interval = { start: 0, end: 1.5 };
-    const pose = { bodies: [] };
-    const knots: ISolvedKnot[] = Array.from(times, (second) => ({
-      second, pose,
-      asked: [{
-        statements: new Int32Array(), after: new Int32Array(),
-        unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
-      }],
-      parts: [{ pose, answers: [], limits: [], rounds: 1, stopped: "settled", eased: true, freeRates: Int32Array.of(0) }],
-    }));
+    const knots = freeKnots(times);
     const run = (until: "mid" | "end", step?: number): IAutoMovieStagedCurve => {
       const freedom: IAutoMovieRigFreedom = { range: { least: limits.least, most: limits.most }, rest: 0, speed: limits.speed, acceleration: limits.acceleration };
       const solids = [{ kind: "sphere" as const, id: "pad", material: "steel", radius: 0.05, transform: TRIAL_ORIGIN }];

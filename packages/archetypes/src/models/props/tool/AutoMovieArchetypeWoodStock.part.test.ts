@@ -5,15 +5,15 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { assertRoundMass } from "../../../internal/test/parts/assertRoundMass";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeWoodStock as WoodStock } from "./AutoMovieArchetypeWoodStock";
+import { AutoMovieArchetypeWoodStock } from "./AutoMovieArchetypeWoodStock";
 
 test("lays a board and stands the sawhorse that carries it", () => {
-  assertObjectPart(WoodStock.part(), { kg: 1.7, size: [1.2, 0.02, 0.14] });
-  assertObjectPart(WoodStock.part({ kind: "sawhorse" }), { kg: 5, size: [0.8, 0.62, undefined] });
+  assertObjectPart(AutoMovieArchetypeWoodStock.part(), { kg: 1.7, size: [1.2, 0.02, 0.14] });
+  assertObjectPart(AutoMovieArchetypeWoodStock.part({ kind: "sawhorse" }), { kg: 5, size: [0.8, 0.62, undefined] });
 });
 
 test("measures each rung along the leaning legs from the floor", () => {
-  const horse = (rungDiameter: number) => WoodStock.part({
+  const horse = (rungDiameter: number) => AutoMovieArchetypeWoodStock.part({
     kind: "sawhorse", height: 0.63, beamDepth: 0.06, spread: 0.9, rungRise: 0.25, rungDiameter,
   });
   readObjects({ thin: horse(0.02), thick: horse(0.04) }, ({ weigh }) => {
@@ -30,9 +30,9 @@ test("measures each rung along the leaning legs from the floor", () => {
 test("measures the cut and the hold from the end of the same board", () =>
   readObjects(
     {
-      whole: WoodStock.part({ length: 1 }),
-      marked: WoodStock.part({ length: 1, cut: 0.35, hold: 0.55 }),
-      short: WoodStock.part({ length: 1, cut: 0.35, hold: 0.1 }),
+      whole: AutoMovieArchetypeWoodStock.part({ length: 1 }),
+      marked: AutoMovieArchetypeWoodStock.part({ length: 1, cut: 0.35, hold: 0.55 }),
+      short: AutoMovieArchetypeWoodStock.part({ length: 1, cut: 0.35, hold: 0.1 }),
     },
     ({ site, weigh, extent }) => {
       const kg: number = 800 * 1 * 0.14 * 0.02;

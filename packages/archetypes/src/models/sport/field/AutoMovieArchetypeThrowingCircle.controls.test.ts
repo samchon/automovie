@@ -7,17 +7,17 @@ import { assertPieceColors } from "../../../internal/test/archetypes/assertPiece
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeThrowingCircle as ThrowingCircle } from "./AutoMovieArchetypeThrowingCircle";
+import { AutoMovieArchetypeThrowingCircle } from "./AutoMovieArchetypeThrowingCircle";
 
 test("changes the rim, stop and sector independently of the runway", () => {
-  const part = ThrowingCircle.part({
+  const part = AutoMovieArchetypeThrowingCircle.part({
     event: "shot", runway: false, stopBoard: true, diameter: 2.2, sunk: 0.018, rim: 0.012,
     stopSpan: 60, stopWidth: 0.14, stopHeight: 0.095, sectorNear: 1.5,
     sector: 60, sectorLength: 6, lineLength: 0.8, line: 0.06, lineHeight: 0.01,
     tape: 0.003, massKg: 9,
     colors: { paint: "#124563", floor: "#224564" },
   });
-  const runway = ThrowingCircle.part({
+  const runway = AutoMovieArchetypeThrowingCircle.part({
     event: "javelin", runway: true, stopBoard: false, width: 6, radius: 5, length: 30,
     lineLength: 0.7, lineHeight: 0.008, arcWidth: 0.09, colors: { runway: "#321456" },
   });

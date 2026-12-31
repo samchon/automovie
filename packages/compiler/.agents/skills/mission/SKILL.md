@@ -7,5 +7,5 @@ description: Defines the compiler SDK's responsibilities and request planning.
 
 - [Assign work to a package](ownership.md)
 - [Expose the SDK and import dependencies](imports.md)
-- [Register a query family](registration.md)
+- [Register owners and query families](registration.md)
 - [Plan a request](planning.md)

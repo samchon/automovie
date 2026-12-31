@@ -157,7 +157,8 @@ export function prepareDeparture(
     if (on === undefined) return;
     const known: ILast = standAt(second, departures);
     if (known.stand === null) return;
-    const { swept, rates }: IMoves = (known.moves ??= movesOf(known.stand));
+    known.moves ??= movesOf(known.stand);
+    const { swept, rates }: IMoves = known.moves;
     const column: Float64Array = writeDerivative(rig, swept, on);
     const arm: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
       point,

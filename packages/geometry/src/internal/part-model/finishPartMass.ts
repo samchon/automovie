@@ -58,10 +58,10 @@ export function finishPartMass(
       ...compiled,
       model: {
         ...model,
-        dimensions: { ...model.dimensions, mass },
+        dimensions: { mass, ...model.dimensions },
         provenance: {
           ...model.provenance,
-          units: { ...model.provenance.units, mass: "kg" },
+          units: { mass: "kg", ...model.provenance.units },
         },
       },
       scene: {
@@ -102,10 +102,10 @@ export function finishPartMass(
         ...model,
         masses,
         properties,
-        dimensions: { ...model.dimensions, mass: properties.mass },
+        dimensions: { mass: properties.mass, ...model.dimensions },
         provenance: {
           ...model.provenance,
-          units: { ...model.provenance.units, mass: "kg" },
+          units: { mass: "kg", ...model.provenance.units },
         },
       },
       scene: {
@@ -174,10 +174,10 @@ export function finishPartMass(
       ...model,
       masses,
       properties,
-      dimensions: { ...model.dimensions, mass: properties.mass },
+      dimensions: { mass: properties.mass, ...model.dimensions },
       provenance: {
         ...model.provenance,
-        units: { ...model.provenance.units, mass: "kg" },
+        units: { mass: "kg", ...model.provenance.units },
       },
     },
     scene: {

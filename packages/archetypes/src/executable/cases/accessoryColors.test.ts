@@ -39,7 +39,6 @@ import { AutoMovieArchetypeComb } from "../../models/props/household/AutoMovieAr
 import { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
 import { AutoMovieArchetypeHandkerchief } from "../../models/props/household/AutoMovieArchetypeHandkerchief";
 import { AutoMovieArchetypeLighter } from "../../models/props/household/AutoMovieArchetypeLighter";
-import { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
 import { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
 import { AutoMovieArchetypePotteryWheel } from "../../models/props/household/AutoMovieArchetypePotteryWheel";
 import { AutoMovieArchetypeTissue } from "../../models/props/household/AutoMovieArchetypeTissue";
@@ -74,10 +73,6 @@ describe("colors of small accessories", () => {
   const made: Readonly<Record<string, IAutoMovieModelDeclaration<string, string>>> = {
     groomingBrush: AutoMovieArchetypeGroomingBrush.create({ mass: 0.2, backThickness: 0.02, colors: all(AutoMovieArchetypeGroomingBrush.COLORS) }, 1),
     handkerchief: AutoMovieArchetypeHandkerchief.create({ ...AutoMovieArchetypeHandkerchief.REFERENCE, color: OWN }),
-    mascara: AutoMovieArchetypeMakeupItem.create({
-      kind: "mascaraTube", ...AutoMovieArchetypeMakeupItem.REFERENCE.mascaraTube, mascara: { level: 0.8 },
-      colors: all(AutoMovieArchetypeMakeupItem.COLORS),
-    }),
     petBowl: AutoMovieArchetypePetBowl.create({ kind: "bowl", ...AutoMovieArchetypePetBowl.REFERENCE.bowl, colors: all(AutoMovieArchetypePetBowl.COLORS.bowl) }),
     foodScoop: AutoMovieArchetypePetBowl.create({ kind: "foodScoop", ...AutoMovieArchetypePetBowl.REFERENCE.foodScoop, colors: all(AutoMovieArchetypePetBowl.COLORS.foodScoop) }),
     foodBag: AutoMovieArchetypePetBowl.create({ kind: "foodBag", ...AutoMovieArchetypePetBowl.REFERENCE.foodBag, colors: all(AutoMovieArchetypePetBowl.COLORS.foodBag) }),

@@ -29,6 +29,8 @@ export interface IEnvironmentBuilder extends IModelBoxes {
   ): IAutoMovieRigidTransform;
   record(placement: IAutoMovieEnvironment.IPlacement): void;
   readonly rooms: Map<string, IAutoMovieVector3[][]>;
+  /** World-space cells shared by the mass hosts of each swept space in this layout. */
+  sweepCuts?: Map<string, () => IAutoMovieVector3[][]>;
   readonly landings: Map<string, string>;
   /** Qualified installed opening to its forwarded joints. The parent owns the one physical model. */
   readonly installations?: ReadonlyMap<string, readonly string[]>;

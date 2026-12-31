@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRigJointMotion } from "@automovie/interface";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
@@ -59,7 +59,7 @@ export function preparePoses(
           : []),
       ),
       units: Float64Array.from(rig.coordinates, ({ unit }) => (unit === "deg"
-        ? Math3.radians(1)
+        ? AutoMovieGeometryMath.radians(1)
         : 1)),
     };
     const number: number = poses.length;

@@ -5,6 +5,7 @@ import type { RegisteredKinds } from "./RegisteredKinds";
 export const PART_KINDS = {
   "part-model": {
     durability: 2,
+    diagnosticOrder: ["coats"],
     rows: {},
     bind: (open) => ({
       rig: createPartModelRigReader(open),

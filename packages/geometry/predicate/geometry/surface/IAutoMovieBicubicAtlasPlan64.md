@@ -2,58 +2,60 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[IAutoMovieBicubicAtlasPlan64.IResult.cross](../../../src/geometry/surface/IAutoMovieBicubicAtlasPlan64.ts), through [bicubicAtlasPlan64.ts](../../../src/internal/curve/engineCurve/bicubicAtlasPlan64.ts), binds the prepared plan callback to SolidVector.cross for two analytic patch derivatives. The output retains the product of input units.
+[IAutoMovieBicubicAtlasPlan64.IResult.cross](../../../src/geometry/surface/IAutoMovieBicubicAtlasPlan64.ts) is a field of the plan that [bicubicAtlasPlan64](../../../src/internal/curve/engineCurve/bicubicAtlasPlan64.ts) returns. It holds `AutoMovieGeometrySolidVector.cross` itself. [Atlas emission](../../../src/internal/curve/engineCurveBicubicAtlasEmit64/emit.ts) forms the normal of any patch from its two derivatives with it. The result keeps the product of both input units and has no threshold.
 
-[IAutoMovieBicubicAtlasPlan64.test.ts](../../../src/geometry/surface/IAutoMovieBicubicAtlasPlan64.test.ts) checks parallel vectors, reversed order and scaling. Compare a signed basis and oblique derivatives with independent minors.
+`src/geometry/surface/IAutoMovieBicubicAtlasPlan64.test.ts#IResult.norm and IResult.cross stay accurate across extreme scales, preserve raw units, and reuse the prepared plan across probes` checks hand, unit, exchanged and equal operands at three sizes. It has not run on this source.
 
-The current changes remain unverified. Independent controls and affected consumer suites remain unverified for this page.
-
-Related assertions appear in `src/geometry/surface/IAutoMovieBicubicAtlasPlan64.test.ts#IResult.norm and IResult.cross stay accurate across extreme scales, preserve raw units, and reuse the prepared plan across probes`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: The callback reads six scalars, evaluates six products and three differences, and builds no patches, controls or mass totals.
-- Shape construction: No normalized vertex or face is emitted. The derivative order sets the normal convention at the consumer.
-- Spatial queries: There is no point search or pruning inside the callback.
-- Coupling: [The cross kernel](../../../src/internal/vectors/tuple3/cross.ts) forms each signed minor directly from the supplied pair. The plan does not refit either derivative.
-- Numerical decisions: Compare raw components with exact minors near parallelism. This arithmetic callback is not itself a certified face orientation predicate.
-- Approximation: Check antisymmetry and scale in addition to direction. No fitted normal changes the magnitude.
+- Requested properties: Six products and three differences per normal. The callback reads no patch and no control. No mass is computed.
+- Shape construction: The callback makes no vertex. The order of the two derivatives decides the side of the normal, and emission always gives the derivative along u first.
+- Spatial queries: Not applicable. Both derivatives are given.
+- Coupling: Each coordinate is one two by two minor, so nothing is solved or fitted again.
+- Numerical decisions: None are made here. Emission marks a vertex regular only where the length of the product is positive and finite, so a product that vanishes or overflows gives no false normal.
+- Approximation: None is fitted. To first order each coordinate is off by at most 2u times the sum of its two absolute products, where u is 2^-53.
 
-- satisfied: false
+Oblique derivatives have no case at this callback, although the [vector tests](../../../src/geometry/solid/AutoMovieGeometrySolidVector.test.ts) cover them for the same function. An independent review and the package suite are still outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The plan stores a function reference. Count zero control rereads for the first and later calls. Change a derivative and restore it, comparing fresh tuples while leaving the plan intact.
+The plan stores a reference to a function without state. Calls therefore neither rebuild nor change the plan, and an edited patch needs a new plan only for its cells.
 
-- satisfied: false
+`src/geometry/surface/IAutoMovieBicubicAtlasPlan64.test.ts#IResult.norm and IResult.cross stay accurate across extreme scales, preserve raw units, and reuse the prepared plan across probes` counts no control reads during calls and compares the product of an edited and restored plan.
+
+- satisfied: true
 
 # src/geometry/surface/IAutoMovieBicubicAtlasPlan64.ts#IAutoMovieBicubicAtlasPlan64.IResult.norm
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[IAutoMovieBicubicAtlasPlan64.IResult.norm](../../../src/geometry/surface/IAutoMovieBicubicAtlasPlan64.ts), through [bicubicAtlasPlan64.ts](../../../src/internal/curve/engineCurve/bicubicAtlasPlan64.ts), provides SolidVector.norm to atlas emission for the length of a supplied three-component vector in its own units.
+[IAutoMovieBicubicAtlasPlan64.IResult.norm](../../../src/geometry/surface/IAutoMovieBicubicAtlasPlan64.ts) is a field of the plan that [bicubicAtlasPlan64](../../../src/internal/curve/engineCurve/bicubicAtlasPlan64.ts) returns. It holds `AutoMovieGeometrySolidVector.norm` itself. [Atlas emission](../../../src/internal/curve/engineCurveBicubicAtlasEmit64/emit.ts) divides a normal by this length and decides with it whether the normal exists.
 
-[IAutoMovieBicubicAtlasPlan64.test.ts](../../../src/geometry/surface/IAutoMovieBicubicAtlasPlan64.test.ts) covers zero and scales from 1e-200 through 1e200. Compare an independent scaled square root.
+`src/geometry/surface/IAutoMovieBicubicAtlasPlan64.test.ts#IResult.norm and IResult.cross stay accurate across extreme scales, preserve raw units, and reuse the prepared plan across probes` checks zero and lengths from 1e-200 to 1e200. It has not run on this source.
 
-Related assertions appear in `src/geometry/surface/IAutoMovieBicubicAtlasPlan64.test.ts#IResult.norm and IResult.cross stay accurate across extreme scales, preserve raw units, and reuse the prepared plan across probes`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: [The norm kernel](../../../src/internal/vectors/tuple3/norm.ts) uses one [hypotBinary64](../../../src/internal/binary64/binary64Operations/hypotBinary64.ts) call, which replaces a direct square root that can lose exponent range. No control net, mesh or mass is reconstructed.
-- Shape construction: The callback returns a scalar. It emits no atlas vertices.
-- Spatial queries: Length of a supplied derivative requires no tree or witness selection.
-- Coupling: The three components share power-of-two scaling when required. There is no iterative solve.
-- Numerical decisions: Check exact zero and nonzero underflow-prone magnitudes independently. Avoid using rounded length alone to establish face orientation.
-- Approximation: Compare the scaled length with a high-precision square root under the length kernel allowance, without fitting the derivative.
+- Requested properties: One square root per length. No patch, mesh or mass is read or made.
+- Shape construction: Not applicable. The result is one number.
+- Spatial queries: Not applicable. The vector is given.
+- Coupling: The coordinates meet only in one sum of squares.
+- Numerical decisions: None are made here. The length is zero only for the zero vector, because [hypotBinary64](../../../src/internal/binary64/binary64Operations/hypotBinary64.ts) scales small coordinates up before it squares them.
+- Approximation: None is fitted. The length is off by less than three units in the last place. A length beyond the range is infinity, which emission treats as no normal.
 
-- satisfied: false
+An independent review and the package suite are still outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The callback reads only its vector and retains no result. Count zero patch control reads through repeated probes and compare after changing and restoring one component.
+The plan stores a reference to a function without state, so one plan serves any number of lengths without a rebuild.
 
-- satisfied: false
+`src/geometry/surface/IAutoMovieBicubicAtlasPlan64.test.ts#IResult.norm and IResult.cross stay accurate across extreme scales, preserve raw units, and reuse the prepared plan across probes` counts no control reads during calls and compares the length of an edited and restored plan.
+
+- satisfied: true

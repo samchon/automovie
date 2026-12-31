@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypePoloMallet } from "../../models/sport/equipment/AutoMovieArchetypePoloMallet";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -42,21 +42,21 @@ export function declarePoloMalletPart(
     whip,
   } = input;
   const colors = { ...SPORT_COLORS.poloMallet, ...input.colors };
-  const radius: Measure = M.times(0.5, headDiameter);
-  const straight: Measure = M.less(headLength, headDiameter);
+  const radius: Measure = MEASURE.times(0.5, headDiameter);
+  const straight: Measure = MEASURE.less(headLength, headDiameter);
   // The head's middle stands over its lower end by what the head leans.
   const lifted: Measure = { dimension: "lift" };
-  const axis: Measure = M.plus(radius, lifted);
-  const top: Measure = M.plus(length, lifted);
-  const held: Measure = M.less(top, gripLength);
+  const axis: Measure = MEASURE.plus(radius, lifted);
+  const top: Measure = MEASURE.plus(length, lifted);
+  const held: Measure = MEASURE.less(top, gripLength);
   const cane = {
     material: "wood",
     color: colors.cane,
     weight: { type: "allocated" },
   } as const;
-  const grip: Measure = M.times(0.5, gripDiameter);
-  const half: Measure = M.times(0.5, slingHeight);
-  const behind: Measure = M.times(-0.5, M.plus(gripDiameter, slingDiameter));
+  const grip: Measure = MEASURE.times(0.5, gripDiameter);
+  const half: Measure = MEASURE.times(0.5, slingHeight);
+  const behind: Measure = MEASURE.times(-0.5, MEASURE.plus(gripDiameter, slingDiameter));
   const head: IStandingBodies.Solid = {
     material: "wood",
     color: colors.head,
@@ -65,11 +65,11 @@ export function declarePoloMalletPart(
       type: "strut",
       radius,
       round: true,
-      from: { part: null, offset: { y: M.times(-0.5, straight) } },
-      to: { part: null, offset: { y: M.times(0.5, straight) } },
+      from: { part: null, offset: { y: MEASURE.times(-0.5, straight) } },
+      to: { part: null, offset: { y: MEASURE.times(0.5, straight) } },
     },
     at: [0, axis, 0],
-    turn: turnedFrame("z", M.less(headLean, 90)),
+    turn: turnedFrame("z", MEASURE.less(headLean, 90)),
     drawing: dressOf(SPORT_DRESSES.poloMallet, "head"),
   };
   const shaftSites: Record<string, IStandingBodies.ISolidSite> = {
@@ -90,7 +90,7 @@ export function declarePoloMalletPart(
       shaft: {
         sites: shaftSites,
         ...cane,
-        shape: roundRod(M.less(held, axis), M.times(0.5, caneDiameter)),
+        shape: roundRod(MEASURE.less(held, axis), MEASURE.times(0.5, caneDiameter)),
         at: [0, axis, 0],
       },
       grip: {
@@ -108,21 +108,21 @@ export function declarePoloMalletPart(
         // A square loop that hangs by one corner.
         shape: {
           type: "path",
-          radius: M.times(0.5, slingDiameter),
+          radius: MEASURE.times(0.5, slingDiameter),
           closed: true,
           points: [
             { x: 0, y: 0, z: 0 },
-            { x: half, y: M.times(-1, half), z: 0 },
-            { x: 0, y: M.times(-1, slingHeight), z: 0 },
-            { x: M.times(-1, half), y: M.times(-1, half), z: 0 },
+            { x: half, y: MEASURE.times(-1, half), z: 0 },
+            { x: 0, y: MEASURE.times(-1, slingHeight), z: 0 },
+            { x: MEASURE.times(-1, half), y: MEASURE.times(-1, half), z: 0 },
           ],
         },
         at: [0, top, behind],
       },
     },
     sites: {
-      grip: roundGrip([0, M.less(top, M.times(0.5, gripLength)), 0], gripLength, grip),
-      sling: roundGrip([0, M.less(top, half), behind], slingHeight, half),
+      grip: roundGrip([0, MEASURE.less(top, MEASURE.times(0.5, gripLength)), 0], gripLength, grip),
+      sling: roundGrip([0, MEASURE.less(top, half), behind], slingHeight, half),
     },
   };
   const mallet = declareStandingBodies({
@@ -160,7 +160,7 @@ export function declarePoloMalletPart(
     }],
   };
   return passedOn(caneAndHead, {
-    bindings: { halfHead: M.times(0.5, straight), headLean },
+    bindings: { halfHead: MEASURE.times(0.5, straight), headLean },
     draw: {
       family: "poloMallet",
       units: { halfHead: "m", headLean: "degrees", lift: "m" },

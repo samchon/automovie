@@ -1,7 +1,6 @@
 import {
   AutoMovieGeometryAffordanceArticulation,
   AutoMovieGeometryRenderTexture,
-  AutoMovieGeometryTypography,
 } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
@@ -57,6 +56,7 @@ import { findSeen } from "./findSeen";
 import { followSurfaceGraphic } from "./followSurfaceGraphic";
 import { loadSurfaceGraphicImage } from "./loadSurfaceGraphicImage";
 import { readSurfaceRelief } from "./readSurfaceRelief";
+import { shareText } from "./shareText";
 import { surfaceGraphicImageKey } from "./surfaceGraphicImageKey";
 
 /**
@@ -193,13 +193,14 @@ export async function prepare(
     );
     if (!decoded.success) errors.push(...decoded.errors);
     const fonts: Map<string, IAutoMovieFont> = decoded.value ?? new Map();
+    const text: ReturnType<typeof shareText> = shareText();
     const shaped: Set<string> = new Set();
     for (const { graphic } of tracks.flatMap(({ keys }) => keys))
       for (const layer of graphic.layers)
         if (
           layer.kind === "text" &&
           layer.font !== undefined &&
-          AutoMovieGeometryTypography.needsShaping(layer.text)
+          text.needsShaping(layer.text)
         )
           for (const id of [layer.font, ...(layer.fallbacks ?? [])])
             shaped.add(id);
@@ -344,7 +345,7 @@ export async function prepare(
             layer.asset,
             "An image that can be read.",
             `Surface graphic "${label}" leaves out the image "${layer.asset}": ${error instanceof Error ? error.message : String(error)}`,
-            "Carry the image in the model, or supply a loader that finds it.",
+            "Carry the image in the model, or restore the project file that its asset record states.",
           );
           continue;
         }
@@ -517,6 +518,7 @@ export async function prepare(
               textures.get(surfaceGraphicImageKey(model, asset)),
             font: (id: string): IAutoMovieFont | undefined => fonts.get(id),
             families,
+            text,
             owned,
           });
           if (!built.success) errors.push(...built.errors);

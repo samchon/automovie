@@ -1,16 +1,16 @@
-import type { IAutoMovieSurfaceDetail as Detail } from "@automovie/interface";
+import type { IAutoMovieSurfaceDetail } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieRenderSurfaceDetail } from "../../index";
 
-const LEVELS: readonly Detail.ILevel[] = [
+const LEVELS: readonly IAutoMovieSurfaceDetail.ILevel[] = [
   { id: "high", drift: 0 },
   { id: "medium", drift: 0.005 },
   { id: "low", drift: 0.03 },
 ];
 
-const SETTINGS: Detail = {
+const SETTINGS: IAutoMovieSurfaceDetail = {
   pixels: 1,
   lookahead: 0.25,
   promotions: 4,
@@ -19,11 +19,11 @@ const SETTINGS: Detail = {
 
 describe("AutoMovieRenderSurfaceDetail.plan", (): void => {
   test("new surfaces ignore inherited state names and retain only their own later history", (): void => {
-    const camera: Detail.ICamera = {
+    const camera: IAutoMovieSurfaceDetail.ICamera = {
       camera: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       fovY: 90, aspect: 1, near: 0.1, far: 500, height: 1000,
     };
-    const item = (id: string, z: number): Detail.IItem => ({
+    const item = (id: string, z: number): IAutoMovieSurfaceDetail.IItem => ({
       id, levels: LEVELS, sphere: { center: { x: 0, y: 0, z }, radius: 0.5 },
     });
     const plan = AutoMovieRenderSurfaceDetail.plan;
@@ -45,7 +45,7 @@ describe("AutoMovieRenderSurfaceDetail.plan", (): void => {
   });
 
   test("selects detail levels across unrelated cameras, sphere sizes and level tables", (): void => {
-    const wideCamera: Detail.ICamera = {
+    const wideCamera: IAutoMovieSurfaceDetail.ICamera = {
       camera: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       fovY: 90,
       aspect: 16 / 9,
@@ -53,7 +53,7 @@ describe("AutoMovieRenderSurfaceDetail.plan", (): void => {
       far: 500,
       height: 1000,
     };
-    const teleCamera: Detail.ICamera = {
+    const teleCamera: IAutoMovieSurfaceDetail.ICamera = {
       camera: { position: { x: 5, y: 2, z: 10 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       fovY: 30,
       aspect: 1,

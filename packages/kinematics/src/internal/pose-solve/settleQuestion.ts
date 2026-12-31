@@ -37,7 +37,7 @@ export function settleQuestion(
     }, ["part", "unknowns", index]).errors.map((one): StagedFinding => ({ ...one, severity: "warning" })));
   }
 
-  const light: number = costs.findIndex((cost: number): boolean => !(cost > 0));
+  const light: number = costs.findIndex((cost: number): boolean => cost <= 0);
   const sound: boolean = costs.length === count && light < 0;
   if (!sound)
     findings.push(...refuseWay("AutoMovieKinematicsPoseSolve.solve", {

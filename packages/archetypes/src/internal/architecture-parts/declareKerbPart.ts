@@ -7,8 +7,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKerb as Kerb } from "../../models/architecture/structure/AutoMovieArchetypeKerb";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeKerb } from "../../models/architecture/structure/AutoMovieArchetypeKerb";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -24,17 +24,17 @@ import { KERB_UNITS } from "../street-fixtures/KERB_UNITS";
 import { edgeSite } from "./edgeSite";
 import { padSite } from "./padSite";
 
-type Dimension = Kerb.Dimension;
+type Dimension = AutoMovieArchetypeKerb.Dimension;
 type Measure = IStandingBodies.Measure;
 
 const STEP_REFERENCE = { length: 1, mass: 60 } as const;
 
 /** Declare a road kerb or free-standing concrete step as a reusable part. */
 export function declareKerbPart(
-  params: Kerb.IPartParams = { kind: "kerb" },
+  params: AutoMovieArchetypeKerb.IPartParams = { kind: "kerb" },
 ): IAutoMoviePartAssembly {
-  const form: Kerb.IForm = params.form ?? KERB_FORMS[params.kind ?? "kerb"];
-  const kind: Kerb.Kind | undefined = params.form === undefined ? (params.kind ?? "kerb") : undefined;
+  const form: AutoMovieArchetypeKerb.IForm = params.form ?? KERB_FORMS[params.kind ?? "kerb"];
+  const kind: AutoMovieArchetypeKerb.Kind | undefined = params.form === undefined ? (params.kind ?? "kerb") : undefined;
   const bands: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
     kind === undefined ? {} : KERB_BANDS[kind];
   const color: string = params.color ?? form.color ?? KERB_COLOR;
@@ -93,25 +93,25 @@ export function declareKerbPart(
     sized<Dimension>(defaults, stated),
     ({ height, unitHeight, depth, length, batterWidth, batterHeight, mass }) => {
       const whole: Measure = form.bedded ? unitHeight : height;
-      const tread: Measure = battered ? M.less(depth, batterWidth) : depth;
+      const tread: Measure = battered ? MEASURE.less(depth, batterWidth) : depth;
       const solid: IStandingBodies.Solid = battered
         ? {
             shape: {
               type: "loft",
               outer: [
                 section(0, length, depth),
-                section(M.less(whole, batterHeight), length, depth),
+                section(MEASURE.less(whole, batterHeight), length, depth),
                 section(whole, length, tread),
               ],
             },
-            at: [0, M.less(height, whole), 0],
+            at: [0, MEASURE.less(height, whole), 0],
             material: "concrete",
             color,
             weight: { type: "allocated" },
           }
         : {
             shape: { type: "box", width: length, height: whole, depth },
-            at: [0, M.less(height, M.times(0.5, whole)), M.times(0.5, depth)],
+            at: [0, MEASURE.less(height, MEASURE.times(0.5, whole)), MEASURE.times(0.5, depth)],
             material: "concrete",
             color,
             weight: { type: "allocated" },
@@ -123,7 +123,7 @@ export function declareKerbPart(
           body: {
             solids: { [form.name]: solid },
             sites: {
-              top: padSite([length, tread], [0, height, M.times(0.5, tread)], facing("+y")),
+              top: padSite([length, tread], [0, height, MEASURE.times(0.5, tread)], facing("+y")),
               edge: edgeSite(length, [0, height, tread], facing("+y", "+x")),
             },
           },
@@ -140,8 +140,8 @@ function section(
   length: Measure,
   depth: Measure,
 ): readonly IAutoMovieModelDeclaration.IBind<{ readonly x: number; readonly y: number; readonly z: number }, string>[] {
-  const half: Measure = M.times(0.5, length);
-  const other: Measure = M.times(-0.5, length);
+  const half: Measure = MEASURE.times(0.5, length);
+  const other: Measure = MEASURE.times(-0.5, length);
   return [
     { x: other, y, z: 0 },
     { x: half, y, z: 0 },

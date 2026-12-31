@@ -1,8 +1,9 @@
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IContactMotion } from "./IContactMotion";
+import type { IMassConnection } from "./IMassConnection";
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassStretch } from "./IMassStretch";
 import type { IMassWorld } from "./IMassWorld";
@@ -31,7 +32,7 @@ export function readMassCourses(
   moves: readonly boolean[],
   { frame: { enter } }: Pick<IMassWorld, "frame"> & Partial<Pick<IMassWorld, "near">>,
   findings: StagedFinding[],
-  connections = prepareMassConnections(groups, holds),
+  connections: readonly IMassConnection[] = prepareMassConnections(groups, holds),
 ): readonly (IConnectedCourse | null)[] {
   const holdersDuring = (group: number, begin: number, finish: number): readonly number[] => {
     // Every hold boundary is a cut, so positive overlap identifies
@@ -95,7 +96,7 @@ export function readMassCourses(
       for (const { at: { relation, normal, friction } } of contacts)
         if (normal && friction === null)
           findings.push(tellMass("missing", relation, "A coefficient of friction", `Relation ${relation} states no friction in phase ${phase.phase}. It counts as one that never slips.`, "State the friction of the relation, or the materials of both sites.", index));
-      if (!(interval.end > interval.start)) {
+      if (interval.end <= interval.start) {
         carried = { joins, pushes };
         findings.push(tellMass("range", [interval.start, interval.end], "An end behind the begin", `The phase ${phase.phase} has no length, so it is left out.`, "Give it a length.", index));
         continue;
@@ -177,7 +178,7 @@ export function readMassCourses(
     begin: number,
     end: number,
     led: boolean,
-    start: Vector,
+    start: IAutoMovieVector3,
   ): IMassStretch["law"] {
     if (contacts.every(({ slides }) => findSlide(slides ?? [], { begin, end })))
       return "slides";

@@ -91,7 +91,7 @@ describe("Fight templates under a manner", (): void => {
       seconds: 2.6,
       props: [ground],
       body: fighter,
-      cut: ["turn", "contact", "leftPalm"],
+      cut: ["turn", "contact", "leftPalm", 0.5, ["goes", "blow"]],
       act: (who, { winds, drives, settles }, stop) => [AutoMovieMotionFight.strike({
         ...stop, id: actOf(who), from: STAGE_START, body: fighterBody(who), lead: "left", ground: onPart("ground", "top"),
         stance: BASE_STANCE,

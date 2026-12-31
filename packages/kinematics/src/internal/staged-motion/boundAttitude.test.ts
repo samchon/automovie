@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -16,16 +16,16 @@ test.each([0, 1, 2, 3])("a unit cut inside component %i keeps the original time 
   const at = 4 * component;
   coefficients.set([1, 1 / 4, -3 / 16, 1 / 32], at);
   for (const i of [1, 2])
-    Cubic.restartCubicPiece(coefficients, 16 * i + at, coefficients, at, times[i]!);
+    AutoMovieGeometryCubicPieceOperations.restartCubicPiece(coefficients, 16 * i + at, coefficients, at, times[i]!);
   const curve: IAutoMovieStagedCurve = { kind: "attitude", width: 4, times, coefficients };
   assert.equal(checkAttitude(curve), null);
   // Alter only the curvature of the final piece. Its end is still unit
   // within rounding, but the interior cut has lost its justification.
   coefficients[32 + at + 2] = coefficients[32 + at + 2]! + Number.EPSILON;
   assert.deepEqual(checkAttitude(curve), {
-    piece: 1, found: Cubic.cubicValue(coefficients, 16 + at, times[2]! - times[1]!),
+    piece: 1, found: AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 16 + at, times[2]! - times[1]!),
   });
-  Cubic.restartCubicPiece(coefficients, 32 + at, coefficients, 16 + at, times[2]! - times[1]!);
+  AutoMovieGeometryCubicPieceOperations.restartCubicPiece(coefficients, 32 + at, coefficients, 16 + at, times[2]! - times[1]!);
   assert.equal(checkAttitude(curve), null);
 });
 

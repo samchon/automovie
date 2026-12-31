@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieDirection,
@@ -35,7 +35,7 @@ export function prepareRing(
   kept: KeptPart,
 ) => IFaults {
   const directions: { -readonly [Name in keyof IDirections]: IDirections[Name] } = {};
-  for (const name of Reading.DIRECTION_NAMES) {
+  for (const name of AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES) {
     const stated: IAutoMovieDirection | undefined = hold[name];
     const plain: IDirection | null = stated === undefined
       ? { type: "held", value: 0 }

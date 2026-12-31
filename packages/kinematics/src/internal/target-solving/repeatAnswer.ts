@@ -33,7 +33,8 @@ import { prepareTargetReader } from "./prepareTargetReader";
  *
  * The joints have to begin where they did then, or where that answer took them when it met everything.
  * In the second case the thing may also have slipped, as long as the distances are still met. The joints
- * stay then, because a movement within the tolerance is one that nothing asks for.
+ * stay then, because a movement within the tolerance is one that nothing asks for. Any other joint that
+ * bounds their range has to stand where it stood.
  *
  * @param near The pose from which the departure is counted, with all loads at their places.
  * @param answered Earlier targets or the pass's time-ordered answers for a joint.
@@ -68,10 +69,13 @@ export function repeatAnswer(
   const start: IAutoMovieResolvedPose.IBody | undefined = bodyIn(near, body);
   if (start === undefined || start.rates !== null || start.velocity !== null)
     return null;
+  // A latch holds what it caught, so its joint need not stand as before.
   if (
-    coordinates.length === 0 || coordinates.some((one) => rig.coordinates[one]!.link < 1 || isCoupled(rig, one))
+    coordinates.length === 0 || coordinates.some((one) => rig.coordinates[one]!.link < 1 || isCoupled(rig, one)) ||
+    rig.couplings.some((one) => one.type === "latch" && coordinates.includes(one.locked))
   )
     return null;
+  const outside: readonly number[] = boundsOutside();
 
   // The same part must contain its first joint. Visit the last solve at a
   // tie first, and require identical starts after the latest matching part.
@@ -108,6 +112,10 @@ export function repeatAnswer(
     const answers = renumber(before.knot.asked[index]!, answer.answers);
     const { near: begun, starts: startsThen, knot: { pose: stood } } = before;
     const from: IAutoMovieResolvedPose.IBody | undefined = bodyIn(begun, body);
+    // The range is another one where what bounds it has moved.
+    const last: IAutoMovieResolvedPose.IBody | undefined = bodyIn(stood, body);
+    if (outside.some((one) => !Object.is(start!.values[one], last?.values[one])))
+      return null;
     const isMet: boolean = answer.answers.every(
       ({ outcome }) => outcome.type === "met",
     );
@@ -138,6 +146,20 @@ export function repeatAnswer(
     return isClear(now)
       ? { ...answer, answers, pose: { bodies: [own] }, rounds: 0 }
       : null;
+  }
+
+  /** Coordinates outside the question whose values bound the joints in it: leaders of a range and the rest of a ball. */
+  function boundsOutside(): readonly number[] {
+    const found: Set<number> = new Set();
+    for (const one of coordinates) {
+      const { by, link, motion } = rig.coordinates[one]!;
+      if (by !== null) found.add(by.coordinate);
+      if (motion === "turn" || motion === "slide") continue;
+      const { first, count } = rig.links[link]!;
+      for (let offset: number = 0; offset < count; ++offset)
+        found.add(first + offset);
+    }
+    return [...found].filter((one) => !coordinates.includes(one));
   }
 
   /**

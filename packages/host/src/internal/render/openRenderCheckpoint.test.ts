@@ -96,6 +96,88 @@ describe("openRenderCheckpoint", () => {
     },
   );
 
+  test.each(["detached", "edition", "dispose"])(
+    "a %s replacement cannot publish private frames or release an active writer early",
+    async (failure) => {
+      await withRoot(async (root) => {
+        const record = drawSession();
+        const session = await record.open();
+        const identity = "4".repeat(64);
+        const directory = path.join(root, "retained");
+        const checkpoint = { directory, identity, rendererIdentity: "fixture" };
+        const props = { root, subject: null, props: null };
+        let active = true;
+        let current = true;
+        const inputs = {
+          identity, files: new Map<string, string>(), environment: "controlled",
+          current: async () => current,
+          mounted: {
+            subject: createHash("sha256").update(AutoMovieCompiler.encode(session.subject)).digest("hex"),
+            backend: session.backend, depth: false, active: () => active,
+          },
+        };
+        const original = await openRenderCheckpoint(props, checkpoint, profile, async () => session, inputs);
+        const prior = await original.session.frame(0, ["beauty"]);
+        await original.session.close();
+        const kept = await fs.readFile(path.join(directory, "frame-0.bin"));
+        const manifest = await fs.readFile(path.join(directory, "manifest.bin"));
+        let entered!: () => void;
+        let release!: () => void;
+        const started = new Promise<void>((resolve) => { entered = resolve; });
+        const gate = new Promise<void>((resolve) => { release = resolve; });
+        const replacement = await openRenderCheckpoint(props, checkpoint, profile, async () => {
+          const live = await record.open();
+          return {
+            ...live,
+            async frame(...args) {
+              if (args[0] === 0.5) {
+                entered();
+                await gate;
+              }
+              return live.frame(...args);
+            },
+            async close() {
+              await live.close();
+              if (failure === "dispose") throw new Error("Failed disposal");
+            },
+          };
+        }, inputs);
+        assert.deepEqual(await replacement.session.frame(0, ["beauty"]), prior);
+        await replacement.session.frame(0.25, ["beauty"]);
+        const late = replacement.session.frame(0.5, ["beauty"], undefined, undefined, undefined,
+          { pick: [{ u: 0.5, v: 0.5 }] });
+        await started;
+        const closing = replacement.session.close();
+        assert.equal(replacement.session.close(), closing);
+        await assert.rejects(replacement.session.frame(0, ["beauty"]), /closing/u);
+        assert.equal(record.closed, 1);
+        assert.ok((await fs.readdir(directory)).includes(".render-checkpoint"));
+        assert.deepEqual(await fs.readFile(path.join(directory, "frame-0.bin")), kept);
+        active = failure !== "detached";
+        current = failure !== "edition";
+        release();
+        if (failure === "detached") await assert.rejects(late, /no longer mounted/u);
+        else assert.equal((await late)[0]!.picture.pixels[0], 50);
+        await assert.rejects(closing, failure === "dispose" ? /Failed disposal/u :
+          failure === "edition" ? /inputs changed/u : /no longer mounted/u);
+        assert.equal(record.closed, 2);
+        assert.deepEqual((await fs.readdir(directory)).sort(), ["frame-0.bin", "manifest.bin"]);
+        assert.deepEqual(await fs.readFile(path.join(directory, "manifest.bin")), manifest);
+        assert.deepEqual(await fs.readFile(path.join(directory, "frame-0.bin")), kept);
+        active = current = true;
+        const restored = await openRenderCheckpoint(props, checkpoint, profile, record.open, inputs);
+        try {
+          assert.deepEqual(await restored.session.frame(0, ["beauty"]), prior);
+          assert.equal((await restored.session.frame(0.25, ["beauty"]))[0]!.picture.pixels[0], 25);
+          assert.deepEqual(restored.receipt.reusedFrames, [0]);
+        } finally {
+          await restored.session.close();
+        }
+        assert.equal(record.closed, 3);
+      });
+    },
+  );
+
   test("draws and replays the options and passes captured before an asynchronous callback", async () => {
     await withRoot(async (root) => {
       const session = drawSession();

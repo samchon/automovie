@@ -1,6 +1,6 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
-import type { AutoMovieKinematicsMeetingTime as Meeting } from "../../services/AutoMovieKinematicsMeetingTime";
+import type { AutoMovieKinematicsMeetingTime } from "../../services/AutoMovieKinematicsMeetingTime";
 import { joinCovers } from "../moment-times/joinCovers";
 import { maxMeetingCover } from "../moment-times/maxMeetingCover";
 import { readyMeeting } from "../moment-times/readyMeeting";
@@ -16,7 +16,7 @@ import { readyMeeting } from "../moment-times/readyMeeting";
  * those breakpoints certifies exclusion in O(G) reads or brackets bisection.
  */
 export function commonArrival(
-  questions: readonly Meeting.IProps[],
+  questions: readonly AutoMovieKinematicsMeetingTime.IProps[],
   first: number,
   cuts: Iterable<number>,
 ): IAutoMovieStagingResult<
@@ -153,7 +153,7 @@ export function commonArrival(
   return { success: true, value: { type: "undecided" } };
 
   function standingBreakpoints(
-    list: readonly Meeting.IProps[],
+    list: readonly AutoMovieKinematicsMeetingTime.IProps[],
     from: number,
     to: number,
   ): readonly number[] {
@@ -182,7 +182,7 @@ export function commonArrival(
     // Keep a verified upper end even when a jump closes the gap.
     while (right - left > tolerance) {
       const mid = left + (right - left) / 2;
-      if (!(left < mid && mid < right)) break;
+      if (mid <= left || mid >= right) break;
       const inner = inspect(mid);
       if (!inner.success) return inner;
       if (inner.value.met) right = mid;
@@ -192,7 +192,7 @@ export function commonArrival(
   }
 
   function inspectOne(
-    { target, goers }: Meeting.IProps,
+    { target, goers }: AutoMovieKinematicsMeetingTime.IProps,
     at: number,
   ): IAutoMovieStagingResult<{ readonly met: boolean; readonly gap: number; readonly recedes: number; readonly next: number }> {
     const answer = target(at);

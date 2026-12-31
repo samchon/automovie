@@ -94,44 +94,46 @@ describe("IAutoMovieSweepOrientation", (): void => {
   });
 
   test("update edit-and-undo produces bit-exact parity with a fresh compiler", (): void => {
-    const transport: IAutoMovieSweepTransport = makeTransport(8, 2);
-    const knots: Float64Array = Float64Array.from([0, 0.5, 1]);
-    const orientation: IAutoMovieSweepOrientation = orientSweep({
-      transport,
-      knots,
-      fixed: false,
-    });
-    const s: number = Math.SQRT1_2;
-    orientation.rotations.set([0, 0, s, s], 4);
-    orientation.given[1] = 1;
-    orientation.update();
-    const probes: number[] = [0, 0.25, 0.5, 0.75, 1];
-    const initial = probes.map((u: number) => readFrame(orientation, u));
+    for (const fixed of [false, true]) {
+      const transport: IAutoMovieSweepTransport = makeTransport(8, 2);
+      const knots: Float64Array = Float64Array.from([0, 0.5, 1]);
+      const orientation: IAutoMovieSweepOrientation = orientSweep({
+        transport,
+        knots,
+        fixed,
+      });
+      const s: number = Math.SQRT1_2;
+      orientation.rotations.set([0, 0, s, s], 4);
+      orientation.given[1] = 1;
+      orientation.update();
+      const probes: number[] = [0, 0.25, 0.5, 0.75, 1];
+      const initial = probes.map((u: number) => readFrame(orientation, u));
 
-    // Edit station 1 rotation and turn on station 2.
-    orientation.rotations.set([s, 0, 0, s], 4);
-    orientation.rotations.set([0, s, 0, s], 8);
-    orientation.given[2] = 1;
-    orientation.update();
-    assert.notDeepEqual(readFrame(orientation, 0.5), initial[2]);
+      // Edit station 1 rotation and turn on station 2.
+      orientation.rotations.set([s, 0, 0, s], 4);
+      orientation.rotations.set([0, s, 0, s], 8);
+      orientation.given[2] = 1;
+      orientation.update();
+      assert.notDeepEqual(readFrame(orientation, 0.5), initial[2]);
 
-    // Undo back to initial state.
-    orientation.rotations.set([0, 0, s, s], 4);
-    orientation.given[2] = 0;
-    orientation.update();
+      // Undo back to initial state.
+      orientation.rotations.set([0, 0, s, s], 4);
+      orientation.given[2] = 0;
+      orientation.update();
 
-    const fresh: IAutoMovieSweepOrientation = orientSweep({
-      transport,
-      knots,
-      fixed: false,
-    });
-    fresh.rotations.set([0, 0, s, s], 4);
-    fresh.given[1] = 1;
-    fresh.update();
+      const fresh: IAutoMovieSweepOrientation = orientSweep({
+        transport,
+        knots,
+        fixed,
+      });
+      fresh.rotations.set([0, 0, s, s], 4);
+      fresh.given[1] = 1;
+      fresh.update();
 
-    for (let i: number = 0; i < probes.length; ++i) {
-      assert.deepEqual(readFrame(orientation, probes[i]!), initial[i]);
-      assert.deepEqual(readFrame(orientation, probes[i]!), readFrame(fresh, probes[i]!));
+      for (let i: number = 0; i < probes.length; ++i) {
+        assert.deepEqual(readFrame(orientation, probes[i]!), initial[i]);
+        assert.deepEqual(readFrame(orientation, probes[i]!), readFrame(fresh, probes[i]!));
+      }
     }
   });
 });

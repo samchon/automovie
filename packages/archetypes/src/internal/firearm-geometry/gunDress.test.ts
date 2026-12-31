@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
 import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
@@ -117,7 +117,7 @@ test("an explicit handgun load changes the published mass only when loaded", () 
 
 test("LongGun reports the original pipes count before expanding its members", () => {
   for (const pipes of [0, 2.5, 0x1_0000_0000]) {
-    const result = compiler.model.compile(
+    const result = archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeLongGun.create({ ...longGun.musket, lock: { rod: { pipes } } }, 1),
     );
     assert.ok(!result.success);

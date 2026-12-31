@@ -2,7 +2,7 @@
 
 Keep the interactive inspector's controls, canvas mount, transport and Web Audio scheduling over compiler playback plans in `@automovie/viewer`.
 
-See [ownership and exclusions](.agents/skills/mission/ownership.md) for model editing limits and work delegated to Compiler, Film and Render.
+Limit model edits to numerical face and body parameters, and leave scene evaluation, playback planning, drawing and measurements to [their owners](.agents/skills/mission/ownership.md).
 
 | Task | Skill |
 | --- | --- |

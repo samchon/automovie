@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovieArchetypeHammer";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -156,7 +156,7 @@ export function createHammerArchetype(
   const tapered = { operator: ">", left: shaft, right: grip } as const;
   const start = difference(grip, half);
   const waist = sum(start, scaled(0.6, difference(half, start)));
-  return Detail.apply(model, {
+  return AutoMovieArchetypeDetail.apply(model, {
     detail,
     drawings: [
       { part: "head", form: roundedPanel(width, height, depth, 0.12) },
@@ -165,7 +165,7 @@ export function createHammerArchetype(
         enabled: tapered,
         // Straight segments along the meridian keep the whole grip cylindrical.
         // A natural spline through the waist would bow out between the grip ends.
-        form: Sketch.revolve<HandToolDrawDimension>([
+        form: AutoMovieArchetypeSketch.revolve<HandToolDrawDimension>([
           { y: scaled(-1, half), x: radius },
           { y: start, x: radius },
           { y: waist, x: scaled(0.74, radius) },
@@ -175,7 +175,7 @@ export function createHammerArchetype(
       {
         part: "handle",
         enabled: difference<HandToolDrawDimension>(1, tapered),
-        form: Sketch.revolve<HandToolDrawDimension>([
+        form: AutoMovieArchetypeSketch.revolve<HandToolDrawDimension>([
           { y: scaled(-1, half), x: radius },
           { y: half, x: radius },
         ]),

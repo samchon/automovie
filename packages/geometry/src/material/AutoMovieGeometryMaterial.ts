@@ -7,17 +7,17 @@ import type {
 } from "@automovie/interface";
 
 import { WEAR_NOISE } from "../internal/procedural-material/WEAR_NOISE";
-import { pcg3d as pcg3dInternal } from "../internal/procedural-material/pcg3d";
-import { proceduralCells as proceduralCellsInternal } from "../internal/procedural-material/proceduralCells";
-import { proceduralFractal as proceduralFractalInternal } from "../internal/procedural-material/proceduralFractal";
-import { proceduralFrame as proceduralFrameInternal } from "../internal/procedural-material/proceduralFrame";
-import { proceduralHash as proceduralHashInternal } from "../internal/procedural-material/proceduralHash";
-import { proceduralNoise as proceduralNoiseInternal } from "../internal/procedural-material/proceduralNoise";
-import { proceduralPattern as proceduralPatternInternal } from "../internal/procedural-material/proceduralPattern";
-import { proceduralPieceOffset as proceduralPieceOffsetInternal } from "../internal/procedural-material/proceduralPieceOffset";
-import { sampleProceduralPiece as sampleProceduralPieceInternal } from "../internal/procedural-material/sampleProceduralPiece";
-import { sampleProceduralSurface as sampleProceduralSurfaceInternal } from "../internal/procedural-material/sampleProceduralSurface";
-import { wearWeight as wearWeightInternal } from "../internal/procedural-material/wearWeight";
+import * as pcg3dModule from "../internal/procedural-material/pcg3d";
+import * as proceduralCellsModule from "../internal/procedural-material/proceduralCells";
+import * as proceduralFractalModule from "../internal/procedural-material/proceduralFractal";
+import * as proceduralFrameModule from "../internal/procedural-material/proceduralFrame";
+import * as proceduralHashModule from "../internal/procedural-material/proceduralHash";
+import * as proceduralNoiseModule from "../internal/procedural-material/proceduralNoise";
+import * as proceduralPatternModule from "../internal/procedural-material/proceduralPattern";
+import * as proceduralPieceOffsetModule from "../internal/procedural-material/proceduralPieceOffset";
+import * as sampleProceduralPieceModule from "../internal/procedural-material/sampleProceduralPiece";
+import * as sampleProceduralSurfaceModule from "../internal/procedural-material/sampleProceduralSurface";
+import * as wearWeightModule from "../internal/procedural-material/wearWeight";
 
 /** Deterministic material sampling and procedural surface calculations. */
 export namespace AutoMovieGeometryMaterial {
@@ -32,7 +32,7 @@ export namespace AutoMovieGeometryMaterial {
     y: number,
     z: number,
   ): [number, number, number] {
-    return pcg3dInternal(x, y, z);
+    return pcg3dModule.pcg3d(x, y, z);
   }
 
   /**
@@ -51,7 +51,7 @@ export namespace AutoMovieGeometryMaterial {
     y: number,
     z: number,
   ): [number, number] {
-    return proceduralCellsInternal(seed, layer, x, y, z);
+    return proceduralCellsModule.proceduralCells(seed, layer, x, y, z);
   }
 
   /**
@@ -69,7 +69,7 @@ export namespace AutoMovieGeometryMaterial {
     y: number,
     z: number,
   ): number {
-    return proceduralFractalInternal(seed, fractal, x, y, z);
+    return proceduralFractalModule.proceduralFractal(seed, fractal, x, y, z);
   }
 
   /**
@@ -84,7 +84,7 @@ export namespace AutoMovieGeometryMaterial {
    * @returns The frame's three unit vectors.
    */
   export function proceduralFrame(axis: IAutoMovieVector3): IProceduralFrame {
-    return proceduralFrameInternal(axis);
+    return proceduralFrameModule.proceduralFrame(axis);
   }
 
   /**
@@ -101,7 +101,7 @@ export namespace AutoMovieGeometryMaterial {
     j: number,
     k: number,
   ): [number, number, number] {
-    return proceduralHashInternal(seed, salt, i, j, k);
+    return proceduralHashModule.proceduralHash(seed, salt, i, j, k);
   }
 
   /**
@@ -118,7 +118,7 @@ export namespace AutoMovieGeometryMaterial {
     y: number,
     z: number,
   ): number {
-    return proceduralNoiseInternal(seed, salt, x, y, z);
+    return proceduralNoiseModule.proceduralNoise(seed, salt, x, y, z);
   }
 
   /**
@@ -131,7 +131,7 @@ export namespace AutoMovieGeometryMaterial {
     surface: Pick<IAutoMovieProceduralSurface, "pattern" | "seed" | "scale">,
     point: readonly [number, number, number],
   ): number {
-    return proceduralPatternInternal(surface, point);
+    return proceduralPatternModule.proceduralPattern(surface, point);
   }
 
   /**
@@ -146,7 +146,7 @@ export namespace AutoMovieGeometryMaterial {
     id: string,
     scale: number,
   ): [number, number, number] {
-    return proceduralPieceOffsetInternal(seed, id, scale);
+    return proceduralPieceOffsetModule.proceduralPieceOffset(seed, id, scale);
   }
 
   /** Default noise for wear layers that omit their own fractal. */
@@ -170,7 +170,7 @@ export namespace AutoMovieGeometryMaterial {
     seed: number,
     point: IAutoMovieVector3,
   ): number {
-    return wearWeightInternal(layer, measure, seed, point);
+    return wearWeightModule.wearWeight(layer, measure, seed, point);
   }
 
   /**
@@ -188,7 +188,7 @@ export namespace AutoMovieGeometryMaterial {
   export function sampleProceduralSurface(
     props: IAutoMovieSampleProceduralSurface.IProps,
   ): IAutoMovieSampleProceduralSurface.IResult {
-    return sampleProceduralSurfaceInternal(props);
+    return sampleProceduralSurfaceModule.sampleProceduralSurface(props);
   }
 
   /**
@@ -202,7 +202,7 @@ export namespace AutoMovieGeometryMaterial {
     surface: IAutoMovieSampleProceduralSurface.IPieceSurface,
     points: readonly IPiecePoint[],
   ): IAutoMovieSampleProceduralSurface.IResult[] {
-    return sampleProceduralPieceInternal(surface, points);
+    return sampleProceduralPieceModule.sampleProceduralPiece(surface, points);
   }
 
   /** One bind-pose sample on the piece. */

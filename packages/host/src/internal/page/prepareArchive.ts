@@ -1,3 +1,4 @@
+import { AutoMovieCompiler, type IAutoMovieCompilerJobRequest } from "@automovie/compiler";
 import type { IAutoMovieModelArchives } from "@automovie/interface";
 
 import { withHostCompiler } from "../compiler/withHostCompiler";
@@ -8,7 +9,11 @@ export function prepareArchive(
     readonly producer: string;
     readonly preparation: unknown;
   },
+  host?: {
+    readonly beginTrial?: (create: typeof AutoMovieCompiler.createJobTrial) => IAutoMovieCompilerJobRequest.ITrial;
+  },
 ): IAutoMovieModelArchives[keyof IAutoMovieModelArchives]["archive"] {
+  const trial = host?.beginTrial?.(AutoMovieCompiler.createJobTrial);
   return withHostCompiler((compiler) => {
     // The request came as JSON. The compiler judges both its kind and its input.
     const result = compiler.model.archive(
@@ -20,5 +25,5 @@ export function prepareArchive(
     if (!result.success)
       throw new Error(JSON.stringify(result.errors), { cause: result.errors });
     return result.value;
-  });
+  }, trial);
 }

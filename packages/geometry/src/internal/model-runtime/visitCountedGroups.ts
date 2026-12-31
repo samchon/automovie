@@ -24,14 +24,6 @@ const REFERENCES = new Set([
   "forwardGroups", "materialPart", "sheetCarries", "bendCarries", "coverParts",
   "relationThings", "relationFrom", "bones", "line", "sameParts",
 ]);
-// A garment's material name is a label. Its chart points, figures and
-// external wearer sections are references even inside a formula or a site.
-const GARMENT_REFERENCES = new Set([
-  "id", "piece", "panel", "run", "edge", "opening", "openings", "site", "closure",
-  "from", "to", "through", "bend", "middle", "point", "points", "toward", "about",
-  "a", "b", "tip", "at", "pivot", "around", "section", "figure", "value", "values",
-  "by", "numerator", "denominator", "degrees", "plus", "times", "x", "y", "z",
-]);
 const KEYS = new Set([
   "uses", "joins", "ports", "sites", "controls", "copies", "childPorts",
   "childSites", "childFormPorts", "childDrawings", "symmetries", "held",
@@ -43,7 +35,12 @@ const KEYS = new Set([
 ]);
 const LIMIT = 0xffff_ffff;
 
-/** Visit active bodies in declaration order. The scope ends at the end of the body. */
+/**
+ * Visit active bodies in declaration order. The scope ends at the end of the body.
+ *
+ * @param references Fields of the declaration whose text names something, so that an index is
+ *   replaced there. Absent, those of models and parts.
+ */
 export function visitCountedGroups<Body extends {
   readonly groups?: readonly IAutoMovieCountedGroup<Body>[];
 }>(
@@ -54,8 +51,8 @@ export function visitCountedGroups<Body extends {
   active?: (
     group: IAutoMovieCountedGroup<Body>, path: Path, condition: <T>(value: T) => T,
   ) => boolean,
+  references: ReadonlySet<string> = REFERENCES,
 ): void {
-  const references = producer === "garment.cut" ? GARMENT_REFERENCES : REFERENCES;
   const rejected = new Set<string>();
   const scope = new Map<string, number>();
   walk(groups, [], 0, 1);

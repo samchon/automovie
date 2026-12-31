@@ -1,8 +1,10 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IForceFit } from "./IForceFit";
+import { findImmersion } from "./findImmersion";
+import { findPassing } from "./findPassing";
 import { fitForces } from "./fitForces";
 
 /** A force along one axis with the number of its readings. */
@@ -23,10 +25,85 @@ const counted = (force: (second: number) => number): { read: (second: number, ou
 const valueAt = ({ times, coefficients }: IForceFit, second: number): number => {
   let piece: number = 0;
   while (piece + 1 < coefficients.length && second >= times[piece + 1]!) ++piece;
-  return Cubic.cubicValue(coefficients[piece]!, 0, second - times[piece]!);
+  return AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients[piece]!, 0, second - times[piece]!);
 };
 
 describe("fitForces", (): void => {
+  test("a zero cubic still needs a bound over the whole of a possible touch", (): void => {
+    const length: number = 1 / 4096;
+    for (const peak of [0.25, 2]) {
+      const force = counted((t) => peak * Math.max(0, 1 - Math.abs(24 * t / length - 1)));
+      const fit = fitForces(force.read, 3, [0, length], null, [1], (from, to) => ({
+        smooth: Infinity, rough: 0, chord: 2,
+        magnitude: to - from > length / 8 ? 2 : from >= length / 12 ? 0 : peak,
+      }));
+      assert.equal(fit.open, peak > 1 ? 0 : null);
+      assert.equal(force.reads, 7);
+    }
+  });
+
+  test("six chords certify a bounded bend and leave an unseen pulse open", (): void => {
+    const length: number = 1 / 4096;
+    for (const size of [0.1, 2]) {
+      // All seven probes vanish. Each chord can miss a whole half wave.
+      const pulse = counted((second) => size * Math.sin(6 * Math.PI * second / length));
+      const fit = fitForces(pulse.read, 3, [0, length], null, [1],
+        () => ({ smooth: Infinity, rough: 0, chord: size * (1 + 1e-10) }));
+      assert.equal(fit.open, size > 1 ? 0 : null);
+      assert.equal(pulse.reads, 7);
+      assert.ok(Math.abs(valueAt(fit, length / 12)) < 1e-10);
+    }
+  });
+
+  test("a smooth turn can certify the fitted cubic when its chords miss", (): void => {
+    const length: number = 1 / 4096;
+    const force = counted((second) => 1000 * (second / length) * (second / length));
+    const fit = fitForces(force.read, 3, [0, length], null, [1],
+      (from, to) => ({ smooth: to - from > length / 4 ? Infinity : 0, rough: 0, chord: 250 }));
+    assert.equal(fit.open, null);
+    assert.equal(fit.coefficients.length, 1);
+    assert.equal(force.reads, 7 + 2 * 6);
+  });
+
+  test("the first dry mark within wave uncertainty still gives a bounded exit", (): void => {
+    const depth = (second: number): number => 0.5 - second;
+    const error: number = 1e-13;
+    const answer = findImmersion(depth, (from) => depth(from) + error,
+      (_, to) => -depth(to) + error, [0, 0.5, 0.5 + Number.EPSILON, 1]);
+    assert.equal(answer.open, null);
+    assert.equal(answer.second, null);
+    assert.ok(answer.dry !== undefined && answer.dry > 0.5 && answer.dry - 0.5 <= 1 / 1_073_741_824);
+    const touch: number = 0.5 + 2 ** -34;
+    const back = (t: number): number => t >= 0.5 && t < touch ? -1 : 1;
+    const step = findImmersion(back, back, (from) => -back(from), [0, 0.5, touch, 1]);
+    assert.equal(step.second, touch);
+    assert.equal(step.open, null);
+  });
+
+  test("a witness closes only a passing bracket within the requested width", (): void => {
+    const width: number = 1 / 1024;
+    const read = (second: number): number => second - 0.63;
+    const near = findPassing(read, (_, end) => read(end) + width / 8, [0, 1], width);
+    assert.equal(near.open, null);
+    assert.ok(near.second !== null && near.second > 0.63 && near.second - 0.63 <= width);
+    const hidden = findPassing(read, (start, end) => start <= 0.1 && end >= 0.1 ? 1 : read(end), [0, 1], width);
+    assert.ok(hidden.open !== null && hidden.open <= 0.1);
+    assert.ok(hidden.second !== null && hidden.second > 0.63);
+  });
+
+  test("shorter pieces can prove a fit whose rates are initially unbounded", (): void => {
+    const force = counted((second) => second);
+    const fit = fitForces(force.read, 3, [0, 1], null, [1e-6],
+      (from, to) => ({ smooth: to - from > 0.25 ? Infinity : 0, rough: 0 }));
+    assert.equal(fit.open, null);
+    assert.equal(fit.miss, null);
+    assert.equal(fit.coefficients.length, 4);
+    const unknown = fitForces(force.read, 3, [0, 1], null, [1e-6],
+      () => ({ smooth: Infinity, rough: 0 }));
+    assert.equal(unknown.open, 0);
+    assert.ok(unknown.coefficients.length <= 32);
+  });
+
   test("a crossing refines only its own sign between shared marks", (): void => {
     for (const count of [16, 32])
       for (const inclusive of [false, true]) {

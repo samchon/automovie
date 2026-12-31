@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -22,7 +22,7 @@ export function siegeArmForm<Dimension extends string>({
 }: Readonly<
   Record<"long" | "short" | "butt" | "tip", IDetailForm.Length<Dimension>>
 >): IDetailForm.Form<Dimension> {
-  return Sketch.revolve<Dimension>([
+  return AutoMovieArchetypeSketch.revolve<Dimension>([
     { x: 0, y: scaled(-1, short) },
     { x: scaled(0.9, butt), y: scaled(-1, short) },
     { x: butt, y: difference(scaled(0.1, butt), short) },

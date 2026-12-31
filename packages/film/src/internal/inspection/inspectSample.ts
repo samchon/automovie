@@ -204,7 +204,7 @@ export function inspectSample(
     }
     return { ...sample, result: "passed" };
   }
-  const links: ICameraLinks | null = staged.links().value;
+  const links: ICameraLinks | null = staged.links(filmSecond, side).value;
   if (!links) return sample;
   // The points of a region are looked at past the same places of the bodies.
   const past: ReturnType<typeof prepareCameraSweep> = prepareCameraSweep(

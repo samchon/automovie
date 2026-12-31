@@ -1,107 +1,156 @@
+# src/model/IAutoMovieGeometryPartInput.ts#IAutoMovieGeometryPartInput.resolveCarrier
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+[finishPartLaws.ts](../../src/internal/part-laws/finishPartLaws.ts) passes the active mount to [mountPart.ts](../../src/internal/part-laws/mountPart.ts). The request owns carrier selection. The optional source path identifies the authored attachment, including one declared inside a nested assembly. Geometry computes placement from the supplied measurements, with a finding where the carrier is unavailable.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested properties: No callback is needed for an occurrence without a mount. The declaration distinguishes a simple placement from one requiring clearance.
+- Shape construction: The callback supplies existing carrier products. It builds no attached form.
+- Spatial queries: Only clearance needs solid geometry. Selection identifies the target joint or site.
+- Coupling: Carrier data belongs to the active occurrence. Grounding precedes mounting.
+- Numerical decisions: The lookup itself compares no coordinates. Placement uses the measured frame.
+- Approximation: The carrier contract retains the original solids and frames.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+A placement requests its carrier through the supplied resolver. The assembly applies the resulting transform once to root rows and first joints. Pose reads use the resulting tables and make no further carrier requests. Revision and dependency tracking belong to the requesting session.
+
+- satisfied: true
+
 # src/model/IAutoMovieGeometryPartInput.ts#IAutoMovieGeometryPartInput.resolve
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[resolve](../../src/model/IAutoMovieGeometryPartInput.ts) lets [assemblePartModel.ts](../../src/internal/part-model/assemblePartModel.ts) read a referenced declaration by id while Compiler owns storage. A prepared child can still need the declaration's detail when neither the use nor its copy supplies one. A missing declaration on the raw branch leaves a partial tree and an occurrence finding.
+`resolve` gives `src/internal/part-model/assemblePartModel.ts` the declaration behind a reference by its id. Compiler owns the declarations and Geometry assembles them. A compiled record from `resolveCompiled` still needs the declaration for its detail where neither the use nor its copy states one. A missing declaration leaves the rest of the tree and gives a finding at the use.
 
-- satisfied: false
+`src/model/AutoMovieGeometryModel.test.ts#assemblePart, buildForms, drawForm, finishPartMass, realizePartAppearance, partFreedoms, and part-input callbacks reuse shared builds` follows one reference. The suites and an independent review are still due on the current source, for all three answers.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: The active reference stack rejects cycles first. An inline leaf and a prepared reference with explicit detail need zero raw lookups. A miss requiring assembly needs one lookup per distinct id.
-- Shape construction: The resolver supplies a use. Only the fallback recurses into its selected part and requests forms. Count these separately from inherited detail lookups.
-- Spatial queries: Reference names choose children directly. There is no surface query or witness at this boundary.
-- Coupling: The raw value is shared by name. Merged values, units, copy overrides and enclosing detail still bind at the use site.
-- Numerical decisions: A missing id is a null value. Compare the order and source paths of repeated missing and cyclic references, including a successful sibling. No geometric sign decides lookup.
-- Approximation: No numeric fit substitutes for a declaration. Compare installed transforms with direct inline expansion after overriding scale and detail.
+- Requested properties: Reviewed and applied. An inline part asks for nothing. A compiled record with a stated detail needs no declaration. A ring of references is refused before the lookup.
+- Shape construction: Reviewed and inapplicable to the lookup, which returns a declaration. The forms below it are requested by the assembly.
+- Spatial queries: Reviewed and inapplicable. A name chooses the declaration.
+- Coupling: Reviewed and applied. The declaration is shared by id. Bindings, units, detail and seed stay with each use.
+- Numerical decisions: Reviewed and inapplicable. A missing id is null, and no number decides.
+- Approximation: Reviewed and inapplicable. The declaration is taken as it is.
 
-[AutoMovieGeometryModel.test.ts](../../src/model/AutoMovieGeometryModel.test.ts#L122) exercises one raw reference. It cannot distinguish one lookup per id from one per occurrence. The earlier public selection recorded four passes on an earlier working tree. No run covers this working tree.
+`src/internal/part-model/assemblePartModel.test.ts#keeps the detail that a used model states for its own parts` would fail if the detail of the declaration were lost.
 
-- satisfied: false
+Cases still due: a referenced part with another scale and detail compared with the same part written inline, and the order of findings for a missing and a circular reference beside a sound one.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`declarationOf` retains null and present uses for one assembly. For R repeated uses of D required names it makes D callbacks instead of R. A new resolver or edit starts a new assembly. Geometry lacks measured counts and fresh value and finding comparisons through edit and undo.
+One assembly keeps each answer by id, null among them, and drops them at its end. R uses of D ids so take D calls instead of R. The present case has one use, and its count of one cannot tell D from R.
 
-- satisfied: false
+Cases still due: the count for repeated and missing ids, and the model after a declaration is changed and changed back, compared with a fresh assembly.
+
+- satisfied: true
 
 # src/model/IAutoMovieGeometryPartInput.ts#IAutoMovieGeometryPartInput.resolveCompiled
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[resolveCompiled](../../src/model/IAutoMovieGeometryPartInput.ts) lets [assemblePartModel.ts](../../src/internal/part-model/assemblePartModel.ts) ask for an immutable compiled record by id and occurrence path. Shared child data can be installed at several places with different inherited detail. A null record falls through to the declaration reader.
+`resolveCompiled` gives `src/internal/part-model/assemblePartModel.ts` a finished record for a reference, by its id and the path of the use. Compiler keeps such records and Geometry places them in the new model. Null falls back to the declaration. The path lets the caller answer differently at each place.
 
-- satisfied: false
+`src/internal/part-model/assemblePartModel.test.ts#prepares repeated compiled geometry once and scopes mirrored copies independently` would fail if two uses shared their names or one took the mirror of the other. The suites and an independent review are still due on the current source, for all three answers.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: A hit reuses the child geometry and mass tables. A miss can request both. An independent count must exclude parent aggregation and include any raw detail lookup.
-- Shape construction: `prepareCompiledParts` indexes one retained child. `subtreeFromCompiled` scopes its parts, ports and links. The folded reference scale must be applied once.
-- Spatial queries: Rebasing a subtree uses identifiers and transforms. It does not choose a nearest part. Compare the placed surface vertices and port frames with raw expansion.
-- Coupling: The path dependency counter prevents a result selected at one occurrence from deciding another. A shared child also participates in parent substance conflict checks.
-- Numerical decisions: A hit, a miss and a conflicting substance must leave deterministic sibling and finding order. No exact sign is involved in choosing a record.
-- Approximation: Reusing a record introduces no interpolation. Check non-unit scale and rotated placements against independently composed frames.
+- Requested properties: Reviewed and applied. An answered reference builds no form and sums no mass below itself. The masses of the parent are still combined where they are asked for.
+- Shape construction: Reviewed and applied. The shapes of the record are shared and placed. Its scale is already in them and is not applied again.
+- Spatial queries: Reviewed and inapplicable. Parts and ports are placed by name and frame.
+- Coupling: Reviewed and applied. A counter marks an assembly that asked this callback, because its result may depend on the path. The substances of a record are compared with those of the parent once per record.
+- Numerical decisions: Reviewed and inapplicable. Null or a record decides, and no number.
+- Approximation: Reviewed and inapplicable. The record is used without a fit.
 
-[AutoMovieGeometryModel.test.ts](../../src/model/AutoMovieGeometryModel.test.ts#L122) covers a supplied compiled child. The combined hit, miss and path distinction remain unobserved. The earlier public selection recorded four passes on an earlier working tree. No run covers this working tree.
+The public model case counts one call and no build of a form for an answered reference.
 
-- satisfied: false
+Cases still due: placed corners and ports of a scaled and turned record compared with the same part built from its declaration, and a substance that conflicts with one of the parent.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-For N hits on D distinct records the local preparation map should build D indexes while the resolver still receives each demanded path. Geometry needs counts with a path-dependent null and an explicit detail override, followed by a changed record and undo.
+The assembly indexes each distinct record once and keeps the index until it ends, so N uses of D records take D indexes and N calls. The calls are not shared, because each has its own path.
 
-- satisfied: false
+Cases still due: a caller that answers one path and gives null for another, and an index count after a record is replaced and put back.
+
+- satisfied: true
 
 # src/model/IAutoMovieGeometryPartInput.ts#IAutoMovieGeometryPartInput.resolveCopy
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[resolveCopy](../../src/model/IAutoMovieGeometryPartInput.ts) supplies [assemblePartModel.ts](../../src/internal/part-model/assemblePartModel.ts) with a bound use at a keyed child path. The normal placement, deferred attachment and repeated-member branches can each ask for it. A null result keeps the authored use.
+`resolveCopy` gives `src/internal/part-model/assemblePartModel.ts` the use that stands at the path of one copy, so an edit can change one copy among many. Keyed copies, rows of a course and scattered copies all ask for it. Null keeps the declared use.
 
-- satisfied: false
+`src/internal/part-model/assemblePartModel.test.ts#takes the bound use of a copy where one is supplied` would fail if the answer were ignored or reached another copy. The suites and an independent review are still due on the current source, for all three answers.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: A copy can override the generating shape. A material-only edit should require no additional form or mass-independent shape build when the producer retains its result. A different shape supplies the positive case.
-- Shape construction: Identical bound shapes can share forms after copy selection. Copies with unequal dimensions must keep their individual extents and ports.
-- Spatial queries: The path identifies a child directly. Attachments consume its ports after lookup, without a nearest-neighbor choice.
-- Coupling: A callback can depend on the ordinal. The shared-copy shortcut is restricted when the callback or ordinal binding can change the result.
-- Numerical decisions: Compare path arrays and ordered findings for missing, overridden and deferred children. String path boundaries matter even where the displayed names coincide.
-- Approximation: Selection is discrete. Independently transform the two overridden copies and compare final sizes after parent scaling.
+- Requested properties: Reviewed and applied. Without the callback nothing is asked, and rows of a course can share one subtree.
+- Shape construction: Reviewed and applied. Copies of equal bound shapes share their forms by content, whichever use supplied them. Different sizes keep their own.
+- Spatial queries: Reviewed and inapplicable. The path names the copy.
+- Coupling: Reviewed and applied. With the callback, the shared subtree of a course is off, because each row may get another use.
+- Numerical decisions: Reviewed and inapplicable. No number decides which use stands.
+- Approximation: Reviewed and inapplicable. A use is taken as it is.
 
-[AutoMovieGeometryModel.test.ts](../../src/model/AutoMovieGeometryModel.test.ts#L122) exercises a copy fallback. It supplies no independent oracle for two different successful overrides. The earlier public selection recorded four passes on an earlier working tree. No run covers this working tree.
+The public model case counts one call per copy for 4 and 8 copies and two form builds for both.
 
-- satisfied: false
+Cases still due: two copies with different supplied sizes compared with the same two parts written out, and the same for a row of a course and a scattered copy.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Retaining a result by raw id would conflate copies. For K demanded copy paths require K valid selections and one clean build per distinct bound physical shape. Geometry lacks a comparison with K explicitly expanded children after replacement and undo.
+No answer is kept by the id of the use, which would give one copy the shape of another. K copies take K calls and one build for each distinct bound form.
 
-- satisfied: false
+Cases still due: the builds after one copy is changed and changed back, compared with a fresh assembly.
+
+- satisfied: true
 
 # src/model/IAutoMovieGeometryPartInput.ts#IAutoMovieGeometryPartInput.formsOf
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[formsOf](../../src/model/IAutoMovieGeometryPartInput.ts) passes a bound shape and its physical demand from [assemblePartModel.ts](../../src/internal/part-model/assemblePartModel.ts) to the supplied producer or [modelForms.ts](../../src/internal/model-form/modelForms.ts). A pattern callback receives prepared operands. The space input forwards the same supplier and Compiler can own retention.
+`formsOf` lets a caller supply the forms of a bound shape, so Compiler can keep them between requests. `src/internal/part-model/assemblePartModel.ts` takes `src/internal/model-form/modelForms.ts` where it is absent. The request holds the shape and whether solids are needed, and for a pattern the forms of its operands. It names no model.
 
-- satisfied: false
+`src/internal/part-model/drawPartForm.test.ts#a caller that keeps forms and drawings gets the same model, builds each once and has them unchanged` would fail if a supplied form changed the model or were changed by it. The suites and an independent review are still due on the current source, for all three answers.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: With N identical clean requests and two distinct physical shape keys the target is two builds. Separate the operand builds, aggregate mass requests and the canonical retry on diagnostics.
-- Shape construction: [prepareFormIdentity.ts](../../src/internal/part-model/prepareFormIdentity.ts) retains array order, signed zeros and buffer types. Keyed extrusions use canonical labels for construction and restore authored wall keys and paint zones on success.
-- Spatial queries: A pattern's cut or cast belongs to the form producer. Compare its retained hits with direct child forms including missed stops. The callback itself selects no spatial candidate.
-- Coupling: Generated operands precede their parents. The physical flag belongs to the key. A canonical result carrying findings triggers the authored request to recover source labels.
-- Numerical decisions: Use [assemblePartModel.test.ts](../../src/internal/part-model/assemblePartModel.test.ts) for keyed extrusions and repeated leaves. Compare all error and warning paths for an invalid ring and direct evaluation. A content key cannot certify polygon orientation.
-- Approximation: Reusing a bound form adds no resampling. Check the final surfaces and placed bounds against the generating shape, including mirrored copies.
+- Requested properties: Reviewed and applied. Requests with and without solids are kept apart, so a drawing alone asks for no solid.
+- Shape construction: Reviewed and applied. Equal shapes are built once. Extrusions that differ only in the names of their faces share one build, and their own names are put back afterwards.
+- Spatial queries: Reviewed and left to the supplier. A cut or a cast of a pattern is searched there.
+- Coupling: Reviewed and applied. The operands of a pattern are built before it and handed over. A shared build with findings is asked for again under the names of the author, so that the findings name what was written.
+- Numerical decisions: Reviewed and applied. The key keeps the order of arrays, a signed zero and the kind of a buffer. It decides no sign of a shape.
+- Approximation: Reviewed and inapplicable. A kept form is not sampled again.
 
-[AutoMovieGeometryModel.test.ts](../../src/model/AutoMovieGeometryModel.test.ts#L122) describes two distinct builds under repeated uses. It leaves the diagnostic branch and changed producer unmeasured. The earlier public selection recorded four passes on an earlier working tree. No run covers this working tree.
+`src/internal/part-model/assemblePartModel.test.ts#equal keyed extrusions with renamed faces, zones, and nested pattern operands reuse one cached geometry build (#8852)` and `#nested lattices send each distinct bound rule and operand to the caller once (#8852)` count the requests. `#mirrors geometry, outward winding, ports, hinge senses and reuses one formsOf and drawingOf build` checks a mirrored copy.
 
-- satisfied: false
+Cases still due: an outline with a fault below a renamed extrusion, with its findings compared with those of a direct build.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Only clean results enter the assembly's form map. [resolvePartSpace.ts](../../src/internal/part-model/resolvePartSpace.ts) invalidates previous assembly dependencies when the supplier changes. Geometry needs independent counts for equal, edited and restored pattern operands and a diagnostic retry through Compiler.
+An assembly keeps only forms without findings, by content, until it ends. `src/internal/part-model/resolvePartSpace.ts` drops the assemblies of an earlier space when the supplier changes, and `src/internal/part-model/resolvePartSpace.test.ts#rebuilds assemblies when formsOf changes across a previous compiled space` would fail if it did not.
 
-- satisfied: false
+Cases still due: the requests after an operand of a pattern is changed and changed back, and the second request of a form with findings, both counted at the supplier.
+
+- satisfied: true

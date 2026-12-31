@@ -11,7 +11,7 @@ import type { IRelationShareRow } from "./IRelationShareRow";
 import { findRootWays } from "./findRootWays";
 import { followLeads } from "./followLeads";
 import { frameBodies } from "./frameBodies";
-import { holdOf as wholeHold } from "./holdOf";
+import { holdOf } from "./holdOf";
 import { nameLeadingLink } from "./nameLeadingLink";
 import { readLeads } from "./readLeads";
 import { settleLeaders } from "./settleLeaders";
@@ -61,7 +61,7 @@ export function relationShares(
       return begins && ends ? [index] : [];
     },
   );
-  const holdOf = (statement: IAutoMovieResolvedStatement): ILeadSpan => {
+  const spanOfHold = (statement: IAutoMovieResolvedStatement): ILeadSpan => {
     const to: number = lastOf(statement);
     return {
       from: statement.from,
@@ -74,17 +74,17 @@ export function relationShares(
     // A surface or an open turn stops leading when a whole frame takes over.
     // Stated leads never enter the division among inferred leaders.
     const whole = own.some(
-      (number) => wholeHold(staging.statements[number]!, body) !== null,
+      (number) => holdOf(staging.statements[number]!, body) !== null,
     );
     const alike: readonly ILeadSpan[] = staging.statements
       .filter((one, number): boolean => own.includes(number) || (link !== null && one.statement.type === "relation" && one.from >= 0
-        && one.statement.lead === undefined && (wholeHold(one, body) !== null) === whole
+        && one.statement.lead === undefined && (holdOf(one, body) !== null) === whole
         && ([[0, 1], [1, 0]] as const).some(([leader, follower]): boolean => {
           const led: readonly number[] = frameBodies(one.frames[follower]!);
           return nameLeadingLink(one.frames[leader]!) === link && led.length === 1 && led[0] === body;
         })))
-      .map(holdOf);
-    let span: ILeadSpan = holdOf(staging.statements[own[0]!]!);
+      .map(spanOfHold);
+    let span: ILeadSpan = spanOfHold(staging.statements[own[0]!]!);
     for (let grows: boolean = true; grows;) {
       grows = false;
       for (const { from, to, begin, end } of alike) {

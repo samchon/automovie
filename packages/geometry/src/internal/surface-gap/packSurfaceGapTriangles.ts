@@ -4,7 +4,8 @@ import { encloseSurfaceGapNodes } from "./encloseSurfaceGapNodes";
 
 /** Take triangles in the form in which gaps are read. */
 export function packSurfaceGapTriangles(
-  corners: Float64Array, { holds, seeds, floor, spread }: Pick<ISurfaceGapBody, "holds" | "seeds" | "floor" | "spread">,
+  corners: Float64Array,
+  { holds, seeds, floor, spread, grid }: Pick<ISurfaceGapBody, "holds" | "seeds" | "floor" | "spread" | "grid">,
 ): ISurfaceGapBody {
   const boxes: Float64Array = new Float64Array((2 * corners.length) / 3);
   for (let part: number = 0; part < corners.length / 9; ++part)
@@ -32,5 +33,6 @@ export function packSurfaceGapTriangles(
     floor,
     ...encloseSurfaceGapNodes(nodes),
     spread,
+    ...(grid && { grid }),
   };
 }

@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns closed-form 2x2 row-major matrix inversion in `src/internal/matrix/matrix2/inverse.ts` so Physics balance control and Kinematics or Geometry spline solvers share identical binary64 rounding without caller-specific rules. Earlier checks verified `A * A^-1 = I` across varied scales `1e-4..1e4`, signs, non-mutation, and contracted nonfinite singular output in `src/math/algebra/AutoMovieGeometryMatrix2.test.ts`.
+Geometry owns closed-form 2x2 row-major matrix inversion in `src/internal/matrix/matrix2/inverse.ts` without caller-specific rules. In Physics, `packages/physics/src/internal/garment-carry/prepareGarmentFaceLimit.ts` inverts the flat edges of each cloth face once. `measureGarmentStretch.ts` and `limitGarmentFace.ts` then apply that inverse to the three coordinates of the drawn edges. The caller refuses a face without area by the exact sign of the determinant before it asks for the inverse. Callers that solve for one right-hand side, such as `cutCross.ts` and `planEdgePoints.ts`, need no inverse. This caller has not run on this revision.
 
 - satisfied: true
 

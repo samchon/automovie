@@ -428,7 +428,7 @@ describe("environmentElementResults D14 (#8793 / #7809 GV32)", () => {
     pathNode(models, placedModelPath("unit", chair)).value = makeObjectModel(0.5, "chair");
     const seat = { id: "seat", model: chair, relation: { type: "at", at: { x: 1, z: 0 } } } as const;
     for (const missing of [false, true]) {
-      faults.length = 0;
+      const refused: (readonly (string | number)[])[] = [];
       const invalid = missing ? { ...seat, id: "target", model: { part: undefined } }
         : { ...seat, id: "target", relation: { type: "unplaced" } };
       const result = environmentLayout({
@@ -439,8 +439,8 @@ describe("environmentElementResults D14 (#8793 / #7809 GV32)", () => {
             pieces: [invalid as unknown as typeof seat, seat],
           },
         }] },
-      }, digestTestContent, (fault) => faults.push(fault.segments));
-      assert.deepEqual(faults, missing ? [] : [["entries", "unit", "content", "pieces", "target", "relation", "type"]]);
+      }, digestTestContent, (fault) => refused.push(fault.segments));
+      assert.deepEqual(refused, missing ? [] : [["entries", "unit", "content", "pieces", "target", "relation", "type"]]);
       assert.ok(result.anchors.some(({ path }) => path[1] === "seat"));
       assert.ok(!result.anchors.some(({ path }) => path[1] === "target"));
     }

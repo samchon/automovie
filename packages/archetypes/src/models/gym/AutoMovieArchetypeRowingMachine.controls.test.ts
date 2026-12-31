@@ -4,15 +4,15 @@ import { test } from "vitest";
 
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeRowingMachine as RowingMachine } from "./AutoMovieArchetypeRowingMachine";
+import { AutoMovieArchetypeRowingMachine } from "./AutoMovieArchetypeRowingMachine";
 
 test("sets both leg choices, fan, finish and joint travel on the public model", () => {
   const compiler = new AutoMovieCompiler();
   try {
     for (const [legs, inches, pounds] of [["standard", 14, 57], ["tall", 20, 68]] as const)
       for (const open of [true, false]) {
-        const machine = RowingMachine.create({
-          ...RowingMachine.REFERENCE, legs, id: legs + (open ? "Open" : "Closed"),
+        const machine = AutoMovieArchetypeRowingMachine.create({
+          ...AutoMovieArchetypeRowingMachine.REFERENCE, legs, id: legs + (open ? "Open" : "Closed"),
           fan: open ? { diameter: 0.36, thickness: 0.1 } : undefined,
           colors: { seat: "#328149", handle: "#192827", fan: "#ac2244" },
           seatTravel: 0.72, handleTravel: 0.98,

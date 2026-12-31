@@ -1,0 +1,7 @@
+# src/templates/architecture/AutoMovieArchetypeMovingWalkway.ts#AutoMovieArchetypeMovingWalkway.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/AutoMovieArchetypeMovingWalkway/declareMovingWalkwayPart.ts#declareMovingWalkwayPart`, which composes public primitives only. The walkway bed is `AutoMovieArchetypeBlock.part` and both handrails are `AutoMovieArchetypeBar.straight` leaves fixed by `AutoMovieArchetypePart.fixed`; entry, exit, band and separate `-X`/`+X` handrail contacts use matching `AutoMovieArchetypeLocalFrame` frames and bounds projections with `AutoMovieArchetypeContact`, while `run` is a forwarded channel control. Authored measures, symbolic expressions and invalid values pass straight to those declarations without local solving, fitting, tolerance, randomness or repair. The geometry, mass and compiler owners evaluate the emitted part declaration, joins and exports. `src/templates/architecture/AutoMovieArchetypeMovingWalkway.test.ts` covers structural capabilities, symbolic preservation, faulty value preservation and mirrored use; execution and independent review remain unverified here.
+
+- satisfied: true

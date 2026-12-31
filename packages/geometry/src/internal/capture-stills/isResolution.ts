@@ -1,13 +1,13 @@
-import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
+import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
 import { isCount } from "../capture-journal/isCount";
 import { isStrings } from "../capture-journal/isStrings";
-import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
+import { readCaptureRecordFields } from "../capture-journal/readCaptureRecordFields";
 
 /**
  * Read the fields retained for one resolved inspection pattern.
  */
 export function isResolution(value: unknown): boolean {
-  const fields: IFields | null = fieldsOf(value);
+  const fields: ICaptureRecordFields | null = readCaptureRecordFields(value);
   return (
     fields !== null &&
     (fields.role === "parts" ||

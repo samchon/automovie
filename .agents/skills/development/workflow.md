@@ -1,17 +1,17 @@
 # Workflow
 
-Follow the user's order of work. Otherwise apply this sequence across the whole mission and all owners. Use the applicable skills to determine what to produce and check.
+Apply this sequence across the whole mission and all owners, setting aside only a part that directly conflicts with an explicit user instruction. Use the applicable skills to determine what to produce and check.
 
-Complete each applicable step across the full scope before starting the next. Advance without separate approval.
+Complete each applicable step across the full scope before starting the next. Advance without asking or waiting for approval.
 
 1. [Research](#research) the assignment without changing anything.
-2. Complete the production implementation and migrate every affected production consumer. In required evidence records, distinguish what the source establishes from what remains unproved.
+2. Complete the production implementation and migrate every affected production consumer. Keep required evidence statements separate from fulfilled behavior and verification proof, marking unproved behavior unproved.
 3. Write or update the entire required test suite without running it. Make every test and fixture change in this step, including caller migrations and deletions.
 4. Run all required checks across the whole scope in one [round](#rounds). Record observed results.
-5. Fix all in-scope findings by cause in one batch. Repeat steps 2 and 3 for the corrections.
-6. Repeat full verification and correction until a complete round finds no defects and all acceptance criteria hold.
+5. Fix all in-scope findings by cause in one batch. Repeat applicable steps 2 and 3 for the corrections.
+6. Repeat steps 4 and 5 until a complete round finds no in-scope defects and all acceptance criteria hold.
 
-Reserve probes, experiments, test runs, compilation, builds, previews, renders, measurements and CI checks for verification. Continue authorized edits when running checks is prohibited. Honor any separate restriction on writing tests.
+Reserve probes, experiments, test runs, compilation, builds, previews, renders, measurements and CI checks for verification. Prohibiting execution or verification does not prohibit authorized development or edits; honor separate restrictions on writing code or tests.
 
 ## Research
 
@@ -19,7 +19,7 @@ Read the request, source, contracts, original research and existing evidence. Id
 
 Trace each defect to its first violated contract. Distinguish established causes from hypotheses and identify evidence that would disprove each hypothesis. Where only a run can decide, preserve the original inputs and defer that check to verification.
 
-Study methods at their sources and explain why the chosen method fits unless [prescribed](#prescribed-methods).
+Study methods at their sources, never from memory, and explain why the chosen method fits unless [prescribed](#prescribed-methods).
 
 ## Rounds
 
@@ -29,7 +29,7 @@ Confirm each suspected cause with a check that could disprove it. List each fail
 
 If an instrument fails during verification, discard conclusions based on faulty output. Finish independent checks and diagnose the instrument in a separate round. Verify any authorized repair through the affected consumer before repeating the blocked observations.
 
-Keep missing checks and unproved claims open. In a read-only assignment, report findings without making corrections.
+Never treat an evidence statement, declaration or structural check as fulfilled behavior or proof. Keep missing checks and unproved claims open. In a read-only assignment, report findings without making corrections.
 
 ## Prescribed methods
 
@@ -39,6 +39,6 @@ For a method prescribed by a skill alone, require a complete round of contrary e
 
 ## No waiting
 
-Request a missing dependency from its owner immediately. Continue every independent part of the assignment while a dependency, decision or result is pending. Resume blocked work as soon as its prerequisite exists.
+Continue every independent authorized task while a dependency, decision or result is pending; request each missing dependency from its owner immediately and resume blocked work as soon as its prerequisite exists.
 
-If nothing authorized can proceed, report the unfinished work and exactly what blocks it. Never claim completion from a handoff or partial result.
+End a turn only when no ready authorized work remains for you: when all ready delegated work is dispatched with event delivery confirmed, or when a pending user decision or missing authorization blocks every remaining task, in which case report the unfinished work and exact blocker. Keep the mission open until completion; never claim completion from a handoff or partial result.

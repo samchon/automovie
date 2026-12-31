@@ -4,8 +4,8 @@ import type { AutoMovieMotionWalk } from "../../templates/locomotion/walking/Aut
 
 /** Footfalls of a walk over a floor as an author of a case lays them out. */
 export namespace walkSteps {
-  /** A footfall whose times an author states outright, so that a case can count its own seconds. */
-  export interface IStep extends Omit<AutoMovieMotionWalk.IStep, "seconds" | "waits"> {
+  /** A footfall whose times an author states outright, so that a case can count its own seconds. Whoever walks the way states when each foot leaves again. */
+  export interface IStep extends Omit<AutoMovieMotionWalk.IStep, "seconds" | "until" | "waits"> {
     readonly seconds?: number;
     readonly waits?: number;
   }

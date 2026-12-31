@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryRotationOperations,
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -33,26 +33,26 @@ export function solveJointAngles(
   before: readonly number[],
 ): readonly IClipAngles[] {
   if (motion.ball) return [solveBall(motion, wanted, before)];
-  let behind: IAutoMovieQuaternion = Q.identity();
+  let behind: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity();
   const free: number[] = [];
   const axes: IAutoMovieVector3[] = [];
   motion.turns.forEach(({ axis, spare }, index) => {
     if (held[index] || spare) {
-      behind = Q.multiply(behind, turnAbout(axis, M.radians(before[index]!)));
+      behind = AutoMovieGeometryQuaternion.multiply(behind, turnAbout(axis, AutoMovieGeometryMath.radians(before[index]!)));
       return;
     }
     free.push(index);
-    axes.push(Q.rotateVector(behind, axis));
+    axes.push(AutoMovieGeometryQuaternion.rotateVector(behind, axis));
   });
-  return solveAxisAngles(Q.multiply(wanted, Q.inverse(behind)), axes, free.map((
+  return solveAxisAngles(AutoMovieGeometryQuaternion.multiply(wanted, AutoMovieGeometryQuaternion.inverse(behind)), axes, free.map((
     index,
-  ) => M.radians(before[index]!)))
+  ) => AutoMovieGeometryMath.radians(before[index]!)))
     .map((solution) => {
       const angles: number[] = [...before];
       const open: boolean[] = motion.turns.map(() => true);
       free.forEach((index, order) => {
         open[index] = solution.open[order]!;
-        if (!open[index]) angles[index] = M.degrees(solution.angles[order]!);
+        if (!open[index]) angles[index] = AutoMovieGeometryMath.degrees(solution.angles[order]!);
       });
       return { angles, open };
     });
@@ -67,19 +67,19 @@ function solveBall(
   const [side, across, axis] = motion.turns.map(
     (turn) => turn.axis,
   ) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
-  const sine: number = V.dot(wanted, axis);
-  const open: boolean = M.hypot(sine, wanted.w) < CLIP_DEGENERATE;
+  const sine: number = AutoMovieGeometryVector3.dot(wanted, axis);
+  const open: boolean = AutoMovieGeometryMath.hypot(sine, wanted.w) < CLIP_DEGENERATE;
   const twist: number = open
-    ? M.radians(before[2]!)
-    : 2 * M.atan2(sine, wanted.w);
+    ? AutoMovieGeometryMath.radians(before[2]!)
+    : 2 * AutoMovieGeometryMath.atan2(sine, wanted.w);
   const swing: IAutoMovieVector3 = AutoMovieGeometryRotationOperations.rotationVectorLog(
-    Q.multiply(wanted, turnAbout(axis, -twist)),
+    AutoMovieGeometryQuaternion.multiply(wanted, turnAbout(axis, -twist)),
   );
   return {
     angles: [
-      M.degrees(V.dot(swing, side)),
-      M.degrees(V.dot(swing, across)),
-      open ? before[2]! : M.degrees(twist),
+      AutoMovieGeometryMath.degrees(AutoMovieGeometryVector3.dot(swing, side)),
+      AutoMovieGeometryMath.degrees(AutoMovieGeometryVector3.dot(swing, across)),
+      open ? before[2]! : AutoMovieGeometryMath.degrees(twist),
     ],
     open: [false, false, open],
   };

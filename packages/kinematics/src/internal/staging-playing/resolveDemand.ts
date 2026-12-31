@@ -8,6 +8,7 @@ import type {
 
 import { AutoMovieKinematicsMotionDemand } from "../../services/AutoMovieKinematicsMotionDemand";
 import { traceMotionDemand } from "../least-work/traceMotionDemand";
+import type { planLegOperations } from "./planLegOperations";
 
 /**
  * Normalize a data-only `IAutoMovieStagingDemand` into horizon, tolerance
@@ -47,6 +48,9 @@ export function resolveDemand(
     staging: IAutoMovieResolvedStaging,
     reads: IAutoMovieResolvedReads,
     separated?: readonly (readonly number[])[],
+    falling?: ReadonlySet<number>,
+    plan?: ReturnType<typeof planLegOperations>,
+    decisions?: AutoMovieKinematicsMotionDemand.IDemand,
   ): AutoMovieKinematicsMotionDemand.IDemand | null {
     const asked: readonly IAutoMovieStagingDemand.IOutput[] | undefined = demand?.outputs;
     if (asked === undefined) return null;
@@ -103,7 +107,8 @@ export function resolveDemand(
         to: body.to,
       });
     }
-    if (separated) return traceMotionDemand({ staging, reads, outputs }, separated);
+    if (plan || separated || falling || decisions)
+      return traceMotionDemand({ staging, reads, outputs }, separated, falling, plan, decisions);
     return AutoMovieKinematicsMotionDemand.trace({
       staging,
       reads,
@@ -130,11 +135,19 @@ export declare namespace resolveDemand {
     /** Take coarser spatial tolerances into the staging, preserving its declared clock. */
     readonly applyToStaging: (staging: IAutoMovieStaging) => IAutoMovieStaging;
 
-    /** Trace the outputs through one reading. `null`, everything is asked. */
+    /**
+     * Trace the outputs through one reading. `null`, everything is asked.
+     *
+     * What the clock has told can be named: the groups of bodies whose solids exist together, and the
+     * bodies with solids that follow their own mechanics.
+     */
     readonly trace: (
       staging: IAutoMovieResolvedStaging,
       reads: IAutoMovieResolvedReads,
       separated?: readonly (readonly number[])[],
+      falling?: ReadonlySet<number>,
+      plan?: ReturnType<typeof planLegOperations>,
+      decisions?: AutoMovieKinematicsMotionDemand.IDemand,
     ) => AutoMovieKinematicsMotionDemand.IDemand | null;
   }
 }

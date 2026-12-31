@@ -1,6 +1,7 @@
 import type { IAutoMovieMesh, IAutoMovieMeshSkin } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import type { IPreparedSkinStrain } from "./IPreparedSkinStrain";
 import type { ISkinMiss } from "./ISkinMiss";
 import { prepareSkinPoisson } from "./prepareSkinPoisson";
@@ -16,7 +17,8 @@ import { transportSkinFrame } from "./transportSkinFrame";
  * References: O. Sorkine and M. Alexa, "As-Rigid-As-Possible Surface
  * Modeling", 2007, sections 2 and 3. The local rotations are replaced by the skin's own
  * Jacobians, and an area term over the squared radius holds the result near
- * the driven surface.
+ * the driven surface. That term also bounds how far an unfinished solve can leave
+ * a vertex, so the solve ends within the deviation of a drawn surface.
  *
  * Offsets that a pose adds to the rest shape belong to the shape the surface is
  * fitted to, so the fit does not take them back. The stretch is still limited
@@ -123,6 +125,8 @@ export function prepareSkinStrain(
       add(k, j, halfCotangent);
     }
   }
+  // The edges are added to the diagonal next, so the screen keeps its own copy.
+  const screen: Float64Array = diagonal.slice();
   const rows: number[] = [];
   let edges: number = 0;
   const slots: Int32Array = new Int32Array(count).fill(-1);
@@ -149,6 +153,8 @@ export function prepareSkinStrain(
     neighbor,
     weight,
     diagonal,
+    screen,
+    DRAWN_DEVIATION,
     (i: number, j: number, ii: number, ij: number, jj: number): void => {
       step[i] = ii;
       mate[i] = j;

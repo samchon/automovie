@@ -33,7 +33,7 @@ export function changedLift(
     if (a.rate.y === b.rate.y && c.rate.y === d.rate.y &&
         a.place.y - b.place.y === c.place.y - d.place.y) continue;
     const mid = t0 + (t1 - t0) / 2;
-    if (!(t0 < mid && mid < t1)) {
+    if (mid <= t0 || mid >= t1) {
       // Different rates or displacements can hide a lift change. There is
       // no interior reading to recover the two accelerations on this clock.
       if (ground(t0, false) !== null) return t0;

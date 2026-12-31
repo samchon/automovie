@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMeshFollow as Mesh } from "@automovie/geometry";
+import { AutoMovieGeometryMeshFollow } from "@automovie/geometry";
 import type { IAutoMovieVector2 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -27,7 +27,7 @@ describe("Garment settle early convergence and hierarchical start clearing", ():
   test("a stretched pose keeps just the carried positions and two histories across sheet steps", (): void => {
     const cloth = makeGrid(4, 0.05, 0);
     const skin = makeGrid(8, 0.05, -0.003);
-    const touch = prepareGarmentTouch(Mesh.prepareSheet(skin.indices, skin.positions.length / 3), skin.positions);
+    const touch = prepareGarmentTouch(AutoMovieGeometryMeshFollow.prepareSheet(skin.indices, skin.positions.length / 3), skin.positions);
     const { settle } = prepareGarmentSettle({
       fabric,
       chart: cloth.positions, indices: cloth.indices, stretch: 0.05,
@@ -53,7 +53,7 @@ describe("Garment settle early convergence and hierarchical start clearing", ():
     const body = makeGrid(6, 1 / 16, 0);
     const cloth = makeGrid(2, 1 / 64, 1 / 64);
     const lift: number = 1 / 128;
-    const support = prepareGarmentTouch(Mesh.prepareSheet(body.indices, body.positions.length / 3), body.positions);
+    const support = prepareGarmentTouch(AutoMovieGeometryMeshFollow.prepareSheet(body.indices, body.positions.length / 3), body.positions);
     const reads: number[] = [];
     const { settle } = prepareGarmentSettle({
       fabric,
@@ -97,7 +97,7 @@ describe("Garment settle early convergence and hierarchical start clearing", ():
     for (const side of [2, 4]) {
       const skin = makeGrid(8, 0.04, 0);
       const cloth = makeGrid(side, 0.02, 0.003);
-      const support = prepareGarmentTouch(Mesh.prepareSheet(skin.indices, skin.positions.length / 3), skin.positions);
+      const support = prepareGarmentTouch(AutoMovieGeometryMeshFollow.prepareSheet(skin.indices, skin.positions.length / 3), skin.positions);
       function work(tolerance: number): number {
         let reads = 0;
         const props = {
@@ -126,7 +126,7 @@ describe("Garment settle early convergence and hierarchical start clearing", ():
   test("prepareGarmentSettle exits early on an already-converged neutral cloth", (): void => {
     const skin = makeGrid(20, 0.02, 0);
     const cloth = makeGrid(4, 0.02, 0.003);
-    const rawTouch = prepareGarmentTouch(Mesh.prepareSheet(skin.indices, skin.positions.length / 3), skin.positions);
+    const rawTouch = prepareGarmentTouch(AutoMovieGeometryMeshFollow.prepareSheet(skin.indices, skin.positions.length / 3), skin.positions);
     let nearCalls: number = 0;
     const countedTouch = {
       ...rawTouch,
@@ -191,7 +191,7 @@ describe("Garment settle early convergence and hierarchical start clearing", ():
   test("skips square roots on satisfied edges and unstretched faces during prepareGarmentSettle", (): void => {
     const cloth = makeGrid(8, 0.02, 0.003);
     const skin = makeGrid(16, 0.02, 0);
-    const touch = prepareGarmentTouch(Mesh.prepareSheet(skin.indices, skin.positions.length / 3), skin.positions);
+    const touch = prepareGarmentTouch(AutoMovieGeometryMeshFollow.prepareSheet(skin.indices, skin.positions.length / 3), skin.positions);
     const { settle } = prepareGarmentSettle({
       fabric,
       chart: cloth.positions,

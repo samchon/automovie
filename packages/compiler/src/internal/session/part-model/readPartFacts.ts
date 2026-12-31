@@ -2,6 +2,7 @@ import type { IAutoMoviePartUse } from "@automovie/interface";
 
 import type { IPartFacts } from "./IPartFacts";
 import { createPartGroupReader } from "./createPartGroupReader";
+import { partDraw } from "./partDraw";
 
 /** Read the tree of one declared part model once, without entering a model that it refers to. */
 export function readPartFacts(
@@ -15,7 +16,8 @@ export function readPartFacts(
   const left: Map<IAutoMoviePartUse, boolean> = new Map([[root, true]]);
   // A map gives what is set during its walk, so a use whose second place the seed reaches comes again.
   for (const [use, reached] of left) {
-    if (reached && (use.draw?.bands !== undefined || use.draw?.choices !== undefined))
+    const draw = reached ? partDraw(use) : undefined;
+    if (draw?.bands !== undefined || draw?.choices !== undefined)
       draws = true;
     if (use.part?.type === "reference") {
       const id: string = identify?.(use.part) ?? use.part.id;
@@ -44,6 +46,6 @@ export function readPartFacts(
   };
 }
 
-function isSeeded({ seed, draw }: IAutoMoviePartUse): boolean {
-  return seed !== undefined || draw?.seed !== undefined;
+function isSeeded(use: IAutoMoviePartUse): boolean {
+  return use.seed !== undefined || partDraw(use)?.seed !== undefined;
 }

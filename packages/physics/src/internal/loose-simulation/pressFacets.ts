@@ -21,42 +21,29 @@ import { RISES } from "./RISES";
 import { SERVES } from "./SERVES";
 import { armOf } from "./armOf";
 import { boundLooseLinks } from "./boundLooseLinks";
-import { buildBoxTree } from "./buildBoxTree";
 import { carryPlace } from "./carryPlace";
 import { countsSliding } from "./countsSliding";
+import { createFacetSolid } from "./createFacetSolid";
 import { findBoxes } from "./findBoxes";
+import { fitBoxTree } from "./fitBoxTree";
 import { gatherPush } from "./gatherPush";
 import { holdSlip } from "./holdSlip";
+import { meshSweepCost } from "./meshSweepCost";
 import { placeLooseLinks } from "./placeLooseLinks";
+import type { preparePointTravel } from "./preparePointTravel";
 import { pressDepth } from "./pressDepth";
 import { pushLever } from "./pushLever";
-import { upperLooseTravel } from "./upperLooseTravel";
 import { readFacetRoom } from "./readFacetRoom";
 import { readRoom } from "./readRoom";
-import { refitBoxTree } from "./refitBoxTree";
+import { upperLooseTravel } from "./upperLooseTravel";
 import { wallOf } from "./wallOf";
 import { weighLever } from "./weighLever";
 
 const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
 const { fillSurfaceGapTriangle } = AutoMovieGeometrySurfaceGapOperations;
 
-const FACET_STARTS: Int32Array = Int32Array.of(0, 3, 6);
-const FACET_LOOPS: Int32Array = Int32Array.of(0, 1, 2, 0, 2, 1);
-const FACET_SIDES: Int32Array = Int32Array.of(0, 1, 0, 1, 0, 1);
 const NONE: Float64Array = new Float64Array(0);
 const NO_LOOPS: Int32Array = new Int32Array(0);
-
-/** What a triangle is called where a solid has a name. Only its corners count. */
-const TRIANGLE = {
-  kind: "sphere",
-  id: "facet",
-  material: "",
-  transform: {
-    position: { x: 0, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-  },
-  radius: 0,
-} as const;
 
 /**
  * Keep the triangles of sheets and volumes out of the solids where these come in between the corners.
@@ -68,11 +55,14 @@ const TRIANGLE = {
  * corners are all known to be farther from the solid than that touches nothing, and its distance is not read. Nor is
  * it where the distance that was read at an earlier step tells so, by the way that the corners have gone since.
  *
+ * @returns When walls are present, a check for a passage between contacts after projection has finished.
  * @reference Verlet, Computer experiments on classical fluids I, Physical Review 159, 1967: what was read as near
  *   serves for several steps.
  * @reference Jung, Ueber die kleinste Kugel, die eine räumliche Figur einschliesst, J. reine angew. Math. 123, 1901
  */
-export function pressFacets(run: ILooseRun): void {
+export function pressFacets(run: ILooseRun): ((
+  begin: number, travel: number, path: () => ReturnType<typeof preparePointTravel>, budget: { left: number },
+) => { facet: number; solid: number } | null) | undefined {
   const { one, meshes: { walls, solidTreeCache }, sweep, from, frames, radii, room, left, glues, touches, end } = run;
   const { solids, owners, meshes, distance: tolerance, props: { gravity } } = one;
   const { places, before, states, length, moved } = sweep;
@@ -90,14 +80,9 @@ export function pressFacets(run: ILooseRun): void {
   const placed = run.poses ?? placeLooseLinks(one, places, states, end);
   const around: Float64Array =
     run.solidBoxes ?? boundLooseLinks(one, places, states, end, placed, solids.length);
-  let tree: IBoxTree | null = run.solidTree ?? solidTreeCache.tree;
-  if (tree === null) {
-    tree = buildBoxTree(around);
-    solidTreeCache.tree = tree;
-  } else if (run.solidTree === undefined) {
-    refitBoxTree(tree, around);
-  }
+  const tree: IBoxTree = run.solidTree ?? fitBoxTree(solidTreeCache, around);
   const links = placed.subarray(0, 7 * solids.length);
+  sweep.workspace?.doubles(7 * solids.length + 7 + 3 + 9 + 9 + 6 + 3 + 3 + 6);
   const poses: Float64Array = new Float64Array(7 * solids.length + 7);
   poses.set(links, 0);
   poses[7 * solids.length + 6] = 1;
@@ -115,35 +100,14 @@ export function pressFacets(run: ILooseRun): void {
   const lies: Float64Array = new Float64Array(9);
   const box: Float64Array = new Float64Array(6);
   const weights: Float64Array = new Float64Array(3);
-  const triSlab: Float64Array = new Float64Array(71);
-  const triCore: AutoMovieGeometrySurfaceGapOperations.ISurfaceGapTriangle = {
-    count: 3,
-    vertices: triSlab.subarray(0, 9),
-    faces: triSlab.subarray(9, 17),
-    starts: FACET_STARTS,
-    loops: FACET_LOOPS,
-    edges: triSlab.subarray(17, 62),
-    sides: FACET_SIDES,
-    radius: 0,
-    disc: null,
-    centre: triSlab.subarray(62, 65),
-    reach: 0,
-    axis: triSlab.subarray(65, 71),
-    girth: 0,
-    tolerance: 0,
-  };
-  const triSolid: IClearanceSolid = {
-    type: "convex",
-    solid: TRIANGLE,
-    corners: triCore,
-    spread: 0,
-  };
+  const triSolid = createFacetSolid();
+  const triCore = triSolid.corners;
   /** One place of a triangle, and the same as both ends of a line. */
   const spot: Float64Array = new Float64Array(3);
   const line: Float64Array = new Float64Array(6);
   const spotSolid: IClearanceSolid = {
     type: "convex",
-    solid: TRIANGLE,
+    solid: triSolid.solid,
     corners: {
       count: 1,
       vertices: spot,
@@ -171,6 +135,7 @@ export function pressFacets(run: ILooseRun): void {
   };
   let packedFacet: number = -1;
   for (let facet: number = 0; 3 * facet < facets.length; ++facet) {
+    sweep.workspace?.work.debit("operations");
     const start: number = 3 * facet;
     const full: number = Math.max(
       radii[facets[start]],
@@ -179,6 +144,7 @@ export function pressFacets(run: ILooseRun): void {
     );
     boundCorners(places, facets, start, upperSum(full, beyond), box);
     for (const solid of findBoxes(tree, around, box, 0)) {
+      sweep.workspace?.work.debit("operations");
       const whole: ILooseWall | undefined = walls.get(
         owners[facets[start]] * solids.length + solid,
       );
@@ -425,6 +391,83 @@ export function pressFacets(run: ILooseRun): void {
       });
     }
   }
+
+  // A triangle can pass entirely across a thin solid between two clear
+  // endpoint queries. Use the accepted step's travel, after the remaining
+  // projections. Reuse the triangle and workspace but never apply a force
+  // or update the room from a diagnostic query.
+  return (begin, travel, path, budget) => {
+    if (travel === 0) return null;
+    const motion = path();
+    const initial = placeLooseLinks(one, from.places, from.rigids, begin);
+    const boxes = boundLooseLinks(one, from.places, from.rigids, begin, initial, solids.length);
+    const startTree = fitBoxTree(solidTreeCache, boxes);
+    let final: Float64Array | undefined;
+    for (let start: number = 0; start < facets.length; start += 3) {
+      sweep.workspace?.work.debit("operations");
+      const a: number = facets[start], b: number = facets[start + 1], c: number = facets[start + 2];
+      const full: number = Math.max(radii[a], radii[b], radii[c]);
+      // A separated pair may graze an edge without traversing the
+      // solid's inner radius. Preserve the centre crossing of thin cloth.
+      if (travel <= Math.min(full, tolerance)) continue;
+      boundCorners(from.places, facets, start, upperSum(full, travel), box);
+      for (const solid of findBoxes(startTree, boxes, box, 0)) {
+        sweep.workspace?.work.debit("operations");
+        const wall = walls.get(owners[a] * solids.length + solid);
+        const shape = shapes[solid];
+        if (!shape || !wall || wall.rule.kind === "passes") continue;
+        const radius: number = Math.max(full, solids[solid].clearance);
+        const through: number = Math.min(radius, tolerance);
+        if (travel <= through) continue;
+        const chordAndBow: number = Math.max(
+          motion.travel(solid, a), motion.travel(solid, b), motion.travel(solid, c),
+        );
+        const local: number = Math.min(travel, chordAndBow);
+        if (local <= through) continue;
+        if ([a, b, c].some((point) => from.marks.get(point * solids.length + solid)?.mark === 2)) continue;
+        const open = { facet: start / 3, solid };
+        // A point of the triangle moves by at most the maximum of the
+        // corner bounds. An already established contact belongs to the
+        // solver. For separated ends, use both lower gaps against the
+        // relative chord and its departure in translating axes.
+        const read = (points: Float64Array, links: Float64Array, limit: number): boolean => {
+          budget.left -= meshSweepCost(0, 1, 0, 0);
+          if (budget.left < 0) return false;
+          work.trial.exhausted = false;
+          poses.set(links.subarray(7 * solid, 7 * solid + 7), 7 * solid);
+          for (let i: number = 0; i < 3; ++i) {
+            const at: number = 3 * facets[start + i];
+            corners.set(points.subarray(at, at + 3), 3 * i);
+          }
+          fillSurfaceGapTriangle(triCore, corners, 0, null, 0);
+          return readSolidDistance("apart", triSolid, 7 * solids.length, shape, 7 * solid, poses, limit, work);
+        };
+        if (!read(from.places, initial, upperSum(local, radius))) {
+          if (budget.left < 0 || work.trial.exhausted) return open;
+          continue;
+        }
+        if (budget.left < 0 || work.trial.exhausted) return open;
+        const gap: number = lowerSum(work.trial.near, -work.trial.under);
+        const target: number = upperSum(radius, -through);
+        if (upperSum(work.trial.far, work.trial.over) <= radius ||
+            lowerSum(gap, -local) >= target) continue;
+        final ??= placeLooseLinks(one, places, states, end);
+        const limit: number = upperSum(radius, local);
+        const close: boolean = read(places, final, limit);
+        if (budget.left < 0 || work.trial.exhausted) return open;
+        if (close && upperSum(work.trial.far, work.trial.over) <= radius) continue;
+        const last: number = close ? lowerSum(work.trial.near, -work.trial.under) : limit;
+        const bow: number = Math.max(motion.bow(solid, a), motion.bow(solid, b), motion.bow(solid, c));
+        // At share u the start distance can fall by u L + B and the
+        // end distance by (1-u) L + B. Their sum loses at most L + 2B.
+        // The general travel bound need not bound the chord plus bow.
+        const reach: number = upperSum(chordAndBow, bow);
+        if (reach < Infinity && lowerSum(lowerSum(gap, -target), lowerSum(last, -target)) >= reach) continue;
+        return open;
+      }
+    }
+    return null;
+  };
 }
 
 /** Whether something in this step has moved a rigid body on from where it was placed. */

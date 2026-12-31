@@ -5,7 +5,6 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieColor,
-  IAutoMovieHumanAppearance,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanScalpHair,
   IAutoMovieImage,
@@ -64,6 +63,7 @@ import { bindHumanBrows } from "./bindHumanBrows";
 import { bindHumanLashes } from "./bindHumanLashes";
 import { carryHumanHairPicture } from "./carryHumanHairPicture";
 import { digestHumanAppearance } from "./digestHumanAppearance";
+import { fitHumanAttachment } from "./fitHumanAttachment";
 import { prepareHumanAttachments } from "./prepareHumanAttachments";
 import { prepareHumanLidPoses } from "./prepareHumanLidPoses";
 
@@ -154,8 +154,7 @@ export function prepareHumanAppearanceModel(
       const settled: ReturnType<typeof settleHumanScalpHair> = settleHumanScalpHair(
         appearance.hair,
       );
-      hair = cut(settled.hair, appearance.skin?.seed, selected?.scalp,
-        appearance.attachments?.find(({ region, factory }) => region === "scalp" && factories?.attachments?.[factory] === selected?.scalp));
+      hair = cut(settled.hair, appearance.skin?.seed, selected?.scalp);
       findings.push(...settled.findings, ...scalp!.findings, ...(scalp!.body?.findings ?? []));
     }
     const sets = selected
@@ -327,16 +326,15 @@ export function prepareHumanAppearanceModel(
   function cut(
     hair: IAutoMovieHumanScalpHair,
     seed: number | undefined,
-    builder?: IAutoMovieHumanPartFactories.IAttachmentBuilder<"scalp">,
-    choice?: IAutoMovieHumanAppearance.IAttachment,
+    selection?: ReturnType<typeof prepareHumanAttachments>["scalp"],
   ): IWornHair | null {
     // The strands carry the colours that differ among them, and the material the lightest.
     const blend: IHumanHairBlend | null = blendHumanHair(hair.color);
     const key: string = AutoMovieGeometryCanonicalJson.canonicalize({
       ...hair,
-      color: builder ? hair.color : blend,
+      color: selection ? hair.color : blend,
       seed: seed ?? null,
-      ...(builder && { choice }),
+      ...(selection && { choice: selection.choice }),
     });
     if (scalp?.key === key) {
       // Another colour of the same strands changes only the skin between them.
@@ -352,33 +350,22 @@ export function prepareHumanAppearanceModel(
       if (source.length > 0) surface ??= prepareHumanHairSurface(skin);
       return prepareHumanHeadHair(skin, source, seed, surface);
     }
-    const growth: string | undefined = builder
+    const growth: string | undefined = selection
       ? undefined
       : AutoMovieGeometryCanonicalJson.canonicalize({
           ...hair,
           color: null,
           seed: seed ?? null,
         });
-    const chosen = builder?.prepare({
-      skin,
-      source: hair,
-      seed,
-      side: undefined,
-      anatomical,
-    });
-    const notices = [...chosen?.findings ?? []];
-    let prepared = chosen
-      ? chosen.part
+    const notices: IHumanAppearanceFinding[] = [];
+    const prepared = selection
+      ? fitHumanAttachment<"scalp">(selection.choice, selection.builder, {
+          skin, source: hair, seed, side: undefined, anatomical,
+        }, notices, "hair", (part) =>
+          part && part.generation !== skin.bodyMesh ? "The cut belongs to another skin." : undefined)
       : growth !== undefined && scalp?.growth === growth
         ? scalp.prepared
         : anatomical();
-    if (prepared && prepared.generation !== skin.bodyMesh) {
-      notices.push({
-        path: "hair",
-        reason: "The cut belongs to another skin. Used the measured hair.",
-      });
-      prepared = anatomical();
-    }
     let worn: IWornHair | null = null;
     const repeat: boolean = growth !== undefined && scalp?.growth === growth &&
       prepared !== null && prepared === scalp.prepared;

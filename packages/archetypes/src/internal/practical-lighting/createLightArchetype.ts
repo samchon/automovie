@@ -1,5 +1,3 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-
 import type { AutoMovieArchetypeLight } from "../../models/props/household/AutoMovieArchetypeLight";
 
 /** The practical light a saved recipe names. */
@@ -7,10 +5,7 @@ export function createLightArchetype(
   producers: Readonly<AutoMovieArchetypeLight.IProducers>,
   params: AutoMovieArchetypeLight.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeLight.Affordance,
-  AutoMovieArchetypeLight.Dimension
-> {
+): AutoMovieArchetypeLight.IDeclaration {
   switch (params.kind) {
     case "candle":
       return producers.candle(params, seed);

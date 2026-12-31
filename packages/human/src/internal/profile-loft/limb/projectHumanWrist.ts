@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
@@ -42,7 +42,7 @@ export function projectHumanWrist(
     const folded: number[] = [];
     for (let i = 0; i < turns.length; ++i) {
       const next = (i + 1) % turns.length;
-      const delta = M.shortestDegrees(turns[next]! - turns[i]!);
+      const delta = AutoMovieGeometryMath.shortestDegrees(turns[next]! - turns[i]!);
       if (!(delta > 0 && delta < 180)) folded.push(i);
       winding += delta;
     }

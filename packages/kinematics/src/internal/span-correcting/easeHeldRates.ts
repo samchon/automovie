@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
@@ -49,7 +49,7 @@ export function easeHeldRates(
   );
   const edgeWindows = new Map<number, { readonly start: number; readonly end: number }[]>();
   const addEdgeWindow = (axis: number, start: number, end: number): void => {
-    if (!(start < end)) return;
+    if (start >= end) return;
     let list = edgeWindows.get(axis);
     if (list === undefined) {
       list = [];
@@ -236,7 +236,7 @@ export function easeHeldRates(
     ) {
       const coefficients = new Float64Array(4 * (times.length - 1));
       for (let i = 1; i < times.length; ++i)
-        Cubic.writeCubicPiece(coefficients, 4 * (i - 1), times[i]! - times[i - 1]!,
+        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 4 * (i - 1), times[i]! - times[i - 1]!,
           0, answer[i - 1]![j]! - rates[i - 1]![j]!, 0, answer[i]![j]! - rates[i]![j]!);
       // A change of tangent contributes no displacement on either side of the last key.
       let change = addCurves(coverTime(curve, time), {

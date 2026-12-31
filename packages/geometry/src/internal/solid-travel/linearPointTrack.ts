@@ -1,8 +1,8 @@
 import {
   MOTION_KEY_ZERO,
-  addMotionKeyFractions as add,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as fraction,
+  addMotionKeyFractions,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
   type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import type { ITraveller } from "./ITraveller";
@@ -37,7 +37,7 @@ export function linearPointTrack(
         !keys.every((key) => from.rotation[key] === -to.rotation[key])) return null;
   }
   const relative = (side: 0 | 1): readonly IMotionKeyFraction[] => {
-    const delta: IMotionKeyFraction[] = a[side].map((x, i) => subtract(x, b[side][i]!));
+    const delta: IMotionKeyFraction[] = a[side].map((x, i) => subtractMotionKeyFractions(x, b[side][i]!));
     return shape.kind === "sphere" ? delta
       : rotateFractions(shape.transform.rotation, rotateFractions(from.rotation, delta, true), true);
   };
@@ -45,10 +45,10 @@ export function linearPointTrack(
   const axes = ["x", "y", "z"] as const;
   return {
     position,
-    motion: relative(1).map((x, i) => subtract(x, position[i]!)),
+    motion: relative(1).map((x, i) => subtractMotionKeyFractions(x, position[i]!)),
     extents: shape.kind === "sphere" ? null : axes.map((axis) => shape.kind === "box"
-      ? fraction(shape.halfExtents[axis]) : axis === "y" ? fraction(shape.halfLength) : MOTION_KEY_ZERO),
-    radii: add(fraction(own.source.radius), shape.kind === "box" ? MOTION_KEY_ZERO : fraction(shape.radius)),
+      ? toMotionKeyFraction(shape.halfExtents[axis]) : axis === "y" ? toMotionKeyFraction(shape.halfLength) : MOTION_KEY_ZERO),
+    radii: addMotionKeyFractions(toMotionKeyFraction(own.source.radius), shape.kind === "box" ? MOTION_KEY_ZERO : toMotionKeyFraction(shape.radius)),
   };
 }
 

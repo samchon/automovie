@@ -1,9 +1,11 @@
 import {
   AutoMovieGeometryMath,
+  AutoMovieGeometryProxySource,
   AutoMovieGeometryTolerance,
 } from "@automovie/geometry";
 import * as THREE from "three";
 
+import type { ICertifiedModelLod } from "../model-lod/ICertifiedModelLod";
 import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { IImageProxy } from "./IImageProxy";
@@ -12,6 +14,8 @@ import { planImageProxy } from "./planImageProxy";
 const CANONICAL_MAX_ROTATION_DEGREES: number =
   AutoMovieGeometryTolerance.POLICY.maxRotationDegrees;
 const TRANSFORM_UNIFORM_TOLERANCE: number = 1e-4;
+/** Half a pixel, as for the detail tiers of `selectCertifiedModelLod`. */
+const MAX_PIXEL_ERROR: number = 0.5;
 
 /**
  * Prepare a cost-bounded baked image proxy owner for an existing scene object
@@ -28,6 +32,11 @@ const TRANSFORM_UNIFORM_TOLERANCE: number = 1e-4;
  *   world-scaled radius entry, anisotropic scale/shear/mirrors, orthographic
  *   in-place yaw, projection switches, active shadow-caster passes and panorama
  *   face draws.
+ * - Holds every point to half a pixel of the drawn picture through
+ *   `AutoMovieGeometryProxySource.certifyView`, and refuses an atlas whose texel
+ *   would cover more than a pixel. Without a viewport a texel counts as a pixel.
+ * - Refuses a view in which another surface may reach into the ball that holds the
+ *   object and its picture, because the picture has the depth of one plane.
  * - Tracks `original.parent` dynamically on every admitted draw without
  *   mutating `original.matrix` when `matrixAutoUpdate === false`, preserves
  *   `original.layers`, and orients the billboard quad normal toward the view.
@@ -197,6 +206,8 @@ export function prepareImageProxy(
       proxyMesh.quaternion,
       proxyMesh.scale,
     );
+    // A frame whose matrices are already frozen does not place the quad again.
+    updateWorldPlacement(proxyMesh);
     return true;
   }
 
@@ -236,6 +247,12 @@ export function prepareImageProxy(
         readonly shadowsActive?: boolean;
         readonly panorama?: boolean;
         readonly sceneLightingDigest?: string;
+        readonly viewport?: ICertifiedModelLod.IViewport | null;
+        readonly reached?: (
+          original: THREE.Object3D,
+          center: THREE.Vector3,
+          radius: number,
+        ) => boolean;
       },
     ): IImageProxy.IRuntimeDecision {
       if (disposed || !plan.admitted || !valid || proxyMesh === null) {
@@ -370,24 +387,82 @@ export function prepareImageProxy(
         atlas.maxParallaxAngleDegrees,
         atlas.maxRollDegrees ?? CANONICAL_MAX_ROTATION_DEGREES,
       );
-      const liveQuat: THREE.Quaternion = frameQuaternion(
-        localDirVec,
-        localUpVec,
-      );
-      if (
-        !AutoMovieGeometryTolerance.withinRotation(
-          liveQuat,
-          referenceQuat,
-          effectiveMaxRotDeg,
-        )
-      ) {
-        ++fallbackDraws;
-        return { useProxy: false, reason: "orientation-or-parallax-exceeded" };
-      }
-
       // Scale-aware effective distance catches object scaling (e.g. 10x) even at
       // fixed camera distance.
       const effectiveDistance: number = worldDistance / similarity.scale;
+      const focal: IFocal | null = measureFocal({
+        camera,
+        camQuat,
+        viewport: options?.viewport ?? null,
+        atlas,
+        radius: source.bounds.radius,
+        referenceDistance: plan.referenceDistance,
+        distance: effectiveDistance,
+        scale: similarity.scale,
+        direction: worldDirVec,
+        projection: liveProjection,
+      });
+      if (focal === null) {
+        ++fallbackDraws;
+        return { useProxy: false, reason: "unsupported-view" };
+      }
+      const spread: number =
+        (2 * source.bounds.radius) /
+        (liveProjection === "perspective" ? effectiveDistance : 1);
+      const resolved: boolean =
+        focal.viewport === null ||
+        (focal.x * spread <= atlas.width && focal.y * spread <= atlas.height);
+      if (!resolved) {
+        ++fallbackDraws;
+        return { useProxy: false, reason: "atlas-resolution-exceeded" };
+      }
+      // The plane of the picture leaves the sphere where a ray only grazes it. This ball
+      // holds the plane there as well as every point of the sphere.
+      const ratio: number = worldRadius / worldDistance;
+      const depthRadius: number =
+        liveProjection === "perspective"
+          ? worldRadius / Math.sqrt(1 - ratio * ratio)
+          : worldRadius;
+      // An edit or another light has already released the atlas above.
+      const certification: AutoMovieGeometryProxySource.ICertification =
+        AutoMovieGeometryProxySource.certifyView(
+          {
+            eligible: plan.admitted,
+            digest: source.sourceDigest,
+            bounds: { sphere: source.bounds },
+          },
+          {
+            pass,
+            bakedProjection: plan.referenceProjection,
+            projection: liveProjection,
+            focalLengthX: focal.x,
+            focalLengthY: focal.y,
+            bakedDepth: plan.referenceDistance - source.bounds.radius,
+            minDepth: effectiveDistance - source.bounds.radius,
+            bakedDirection: plan.referenceDirection,
+            bakedUp: plan.referenceUp,
+            viewDirection: localDirVec,
+            viewUp: localUpVec,
+            bakedSourceDigest: bakedDigests.sourceDigest,
+            bakedLightingDigest: bakedDigests.lightingDigest,
+            lightingDigest: bakedDigests.lightingDigest,
+            maxAngleDegrees: effectiveMaxRotDeg,
+            maxParallaxPixels: MAX_PIXEL_ERROR,
+            alphaUncertain:
+              options?.reached?.(original, centerWorld, depthRadius) ?? false,
+          },
+        );
+      if (!certification.certified) {
+        ++fallbackDraws;
+        return {
+          useProxy: false,
+          reason:
+            certification.reason === "alpha_uncertain"
+              ? "depth-shared-with-another-surface"
+              : "orientation-or-parallax-exceeded",
+        };
+      }
+
       const scaleRatio: number = Math.max(
         effectiveDistance / plan.referenceDistance,
         plan.referenceDistance / effectiveDistance,
@@ -414,7 +489,8 @@ export function prepareImageProxy(
                 ),
               );
       const maxRadialParallaxRatio: number =
-        atlas.maxRadialParallaxRatio ?? 0.005;
+        atlas.maxRadialParallaxRatio ??
+        AutoMovieGeometryTolerance.POLICY.maxRelativeSize;
       const withinDepthAndParallax: boolean =
         scaleRatio <= atlas.maxScaleRatio &&
         radialParallax <= maxRadialParallaxRatio;
@@ -426,6 +502,10 @@ export function prepareImageProxy(
         };
       }
 
+      const liveQuat: THREE.Quaternion = frameQuaternion(
+        localDirVec,
+        localUpVec,
+      );
       const maxStepDeg: number = Math.min(
         effectiveMaxRotDeg,
         atlas.maxTemporalAngleStepDegrees ?? effectiveMaxRotDeg,
@@ -505,6 +585,68 @@ function detectProjectionKind(
   if (m[11] === -1 && m[15] === 0) return "perspective";
   if (m[11] === 0 && m[15] === 1) return "orthographic";
   return null;
+}
+
+/** Focal lengths in pixels, for coordinates of the object. */
+interface IFocal {
+  readonly x: number;
+  readonly y: number;
+  /** Null where a texel of the atlas stands for the unknown pixel. */
+  readonly viewport: ICertifiedModelLod.IViewport | null;
+}
+
+/**
+ * Measure how many pixels one unit across the line of sight covers at unit depth.
+ *
+ * A perspective picture stretches toward its border by at most the inverse square of the
+ * cosine between its axis and the farthest ray to the bounds. Null where such a ray does
+ * not reach the picture plane.
+ */
+function measureFocal(props: {
+  readonly camera: THREE.Camera;
+  readonly camQuat: THREE.Quaternion;
+  readonly viewport: ICertifiedModelLod.IViewport | null;
+  readonly atlas: IImageProxy.IAtlasSpec;
+  readonly radius: number;
+  readonly referenceDistance: number;
+  readonly distance: number;
+  readonly scale: number;
+  readonly direction: THREE.Vector3;
+  readonly projection: "perspective" | "orthographic";
+}): IFocal | null {
+  const { atlas, radius, viewport } = props;
+  const perspective: boolean = props.projection === "perspective";
+  if (viewport === null) {
+    const depth: number = perspective ? props.referenceDistance : 1;
+    return {
+      x: (atlas.width * depth) / (2 * radius),
+      y: (atlas.height * depth) / (2 * radius),
+      viewport,
+    };
+  }
+  let stretch: number = props.scale;
+  if (perspective) {
+    const cosine: number = Math.max(
+      -1,
+      Math.min(
+        1,
+        new THREE.Vector3(0, 0, 1)
+          .applyQuaternion(props.camQuat)
+          .dot(props.direction),
+      ),
+    );
+    const sine: number = Math.sqrt(1 - cosine * cosine);
+    const half: number = Math.min(1, radius / props.distance);
+    const farthest: number = cosine * Math.sqrt(1 - half * half) - sine * half;
+    if (farthest <= 0) return null;
+    stretch = 1 / (farthest * farthest);
+  }
+  const m = props.camera.projectionMatrix.elements;
+  return {
+    x: 0.5 * viewport.width * Math.abs(m[0]!) * stretch,
+    y: 0.5 * viewport.height * Math.abs(m[5]!) * stretch,
+    viewport,
+  };
 }
 
 function extractUniformSimilarity(

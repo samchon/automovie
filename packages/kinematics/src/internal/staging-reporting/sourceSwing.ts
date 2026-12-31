@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryBernsteinAlgebra64,
   AutoMovieGeometryCubicPieceOperations,
-  AutoMovieGeometryExactPolynomialsOperations as Polynomial,
+  AutoMovieGeometryExactPolynomialsOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
@@ -54,9 +54,9 @@ export function sourceSwing(
     return knots.slice(1).flatMap((to, index) => {
       const start = knots[index]!;
       const cubic = coordinateCubic(motion, body, coordinate, start);
-      const { interior } = Polynomial.encloseCubicLevel(cubic, to - start, 0);
+      const { interior } = AutoMovieGeometryExactPolynomialsOperations.encloseCubicLevel(cubic, to - start, 0);
       return [to, ...interior.flatMap((root) => {
-        const projected = Polynomial.projectCubicRoot(root, start);
+        const projected = AutoMovieGeometryExactPolynomialsOperations.projectCubicRoot(root, start);
         return [Math.max(start, projected.start), Math.min(to, projected.end)];
       })];
     });

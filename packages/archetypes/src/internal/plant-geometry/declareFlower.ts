@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -160,10 +160,10 @@ export function declareFlower(
     drawings: [
       {
         part: "disc",
-        form: Sketch.loft([
+        form: AutoMovieArchetypeSketch.loft([
           roundSection(scaled(-1, rise), centre),
           roundSection(0, scaled(Math.SQRT1_2, centre)),
-          Sketch.section<Dimension>(rise, [{ point: [0, 0] }]),
+          AutoMovieArchetypeSketch.section<Dimension>(rise, [{ point: [0, 0] }]),
         ]),
       },
     ],

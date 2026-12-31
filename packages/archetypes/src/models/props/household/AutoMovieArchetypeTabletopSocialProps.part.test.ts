@@ -10,7 +10,7 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertMatterMass } from "../../../internal/test/parts/assertMatterMass";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeTabletopSocialProps as Tabletop } from "./AutoMovieArchetypeTabletopSocialProps";
+import { AutoMovieArchetypeTabletopSocialProps } from "./AutoMovieArchetypeTabletopSocialProps";
 
 type Triple = readonly [number, number, number];
 
@@ -25,7 +25,7 @@ function turned([x, y, z]: Triple, [px, pz]: readonly [number, number], degrees:
 }
 
 test("cuts a deck of cards and opens it into an even fan", () => {
-  const part = Tabletop.part();
+  const part = AutoMovieArchetypeTabletopSocialProps.part();
   // The print on the top card stands out by a tenth of a card.
   assertObjectPart(part, { kg: 0.095, size: [0.063, 52.1 * 0.0003, 0.088] });
   readObjects({ deck: part }, ({ site, port }) => {
@@ -51,9 +51,9 @@ test("cuts a deck of cards and opens it into an even fan", () => {
 });
 
 test("opens a hand of cards evenly to both sides", () => {
-  const part = Tabletop.part({ kind: "cardHand" });
+  const part = AutoMovieArchetypeTabletopSocialProps.part({ kind: "cardHand" });
   assertObjectPart(part, { kg: 0.009, size: [0.063, 5.1 * 0.0003, 0.088] });
-  readObjects({ five: part, two: Tabletop.part({ kind: "cardHand", cards: 2 }) }, ({ compiler, site, port }) => {
+  readObjects({ five: part, two: AutoMovieArchetypeTabletopSocialProps.part({ kind: "cardHand", cards: 2 }) }, ({ compiler, site, port }) => {
     const joints = requireArchetypeFixture(compiler.model.product(
       { type: "reference", target: "part-model", id: "five" }, { type: "joints" },
     ));
@@ -76,12 +76,12 @@ test("opens a hand of cards evenly to both sides", () => {
 
 test("gives each card of a deck its own name and the places to lie on another", () => {
   assert.deepEqual(
-    Tabletop.deckOfCards(AutoMovieCompiler.collection, { cards: 3, id: "deal" }).value.map(({ id }) => id),
+    AutoMovieArchetypeTabletopSocialProps.deckOfCards(AutoMovieCompiler.collection, { cards: 3, id: "deal" }).value.map(({ id }) => id),
     ["deal0", "deal1", "deal2"],
   );
-  const card = Tabletop.part({ kind: "singleCard" });
+  const card = AutoMovieArchetypeTabletopSocialProps.part({ kind: "singleCard" });
   assertObjectPart(card, { kg: 0.0018, size: [0.063, 1.1 * 0.0003, 0.088] });
-  assertMatterMass(Tabletop.part({ kind: "singleCard", cardWidth: 0.063 }), 0.0018);
+  assertMatterMass(AutoMovieArchetypeTabletopSocialProps.part({ kind: "singleCard", cardWidth: 0.063 }), 0.0018);
   readObjects({ card }, ({ site }) => {
     for (const [under, over] of [["rest", "top"], ["pivot", "pivotTop"]] as const) {
       const [low, high] = [site("card", under), site("card", over)];
@@ -93,7 +93,7 @@ test("gives each card of a deck its own name and the places to lie on another", 
 });
 
 test("draws the tray of a matchbox out with its matches", () => {
-  const part = Tabletop.part({ kind: "matchbox" });
+  const part = AutoMovieArchetypeTabletopSocialProps.part({ kind: "matchbox" });
   assertObjectPart(part, { kg: 0.007, size: [0.036 + 2 * 0.0002, 0.015, 0.053] });
   readObjects({ box: part }, ({ site }) => {
     // The heads lie on a floor of 1 mm over the sleeve's 1 mm.
@@ -106,12 +106,12 @@ test("draws the tray of a matchbox out with its matches", () => {
 });
 
 test("an empty tray exposes the floor even when pulled halfway out", () =>
-  readObjects({ box: Tabletop.part({ kind: "matchbox", matches: 0 }) }, ({ site }) => {
+  readObjects({ box: AutoMovieArchetypeTabletopSocialProps.part({ kind: "matchbox", matches: 0 }) }, ({ site }) => {
     assertTriple(site("box", "trayInside", { tray: 0.0175 }).at, [0, 0.002, 0.0175], "empty tray");
   }));
 
 test("lays a match on its head", () => {
-  const part = Tabletop.part({ kind: "matchStick" });
+  const part = AutoMovieArchetypeTabletopSocialProps.part({ kind: "matchStick" });
   assertObjectPart(part, { kg: 0.00013, size: [0.0034, 0.0034, 0.045] });
   readObjects({ match: part }, ({ site }) => {
     assertTriple(site("match", "grip").at, [0, 0.0017, -0.003], "bare stick");
@@ -120,9 +120,9 @@ test("lays a match on its head", () => {
 });
 
 test("presses each button of a chess clock by itself", () => {
-  const part = Tabletop.part({ kind: "chessClock", reading: { left: "0:09.4" } });
+  const part = AutoMovieArchetypeTabletopSocialProps.part({ kind: "chessClock", reading: { left: "0:09.4" } });
   assertObjectPart(part, { kg: 0.35, size: [0.2, 0.085 + 0.012, 0.07 + 1.1 * 0.0018] });
-  assertMatterMass(Tabletop.part({ kind: "chessClock", width: 0.2 }), 0.35);
+  assertMatterMass(AutoMovieArchetypeTabletopSocialProps.part({ kind: "chessClock", width: 0.2 }), 0.35);
   readObjects({ clock: part }, ({ site }) => {
     const pressed = { leftButton: 0.006 };
     assertTriple(site("clock", "leftButton", pressed).at, [0.05, 0.091, 0], "pressed button");
@@ -131,7 +131,7 @@ test("presses each button of a chess clock by itself", () => {
 });
 
 test("gives each loose card its stated stock, print and fan pivot", () => {
-  const deck = Tabletop.deckOfCards(AutoMovieCompiler.collection, {
+  const deck = AutoMovieArchetypeTabletopSocialProps.deckOfCards(AutoMovieCompiler.collection, {
     cards: 2,
     cardWidth: 0.08,
     cardLength: 0.11,
@@ -161,8 +161,8 @@ test("cuts an odd deck below its middle card and fans a four-card hand", () => {
     cardWidth: 0.08, cardLength: 0.12, cardThickness: 0.0005, corner: 0.004,
     margin: 0.003, fanInset: 0.014, fanAngle: 90,
   };
-  const deck = Tabletop.part({ ...stock, kind: "cardDeck", cards: 5, cut: 0.06 });
-  const hand = Tabletop.part({ ...stock, kind: "cardHand", cards: 4 });
+  const deck = AutoMovieArchetypeTabletopSocialProps.part({ ...stock, kind: "cardDeck", cards: 5, cut: 0.06 });
+  const hand = AutoMovieArchetypeTabletopSocialProps.part({ ...stock, kind: "cardHand", cards: 4 });
   readObjects({ deck, hand }, ({ site, port }) => {
     const cut = { cut: 0.06 };
     assertTriple(site("deck", "leftHalf", cut).at, [0, 0.0005, 0], "two cards below the cut");
@@ -190,8 +190,8 @@ test("carries the stated match stock on a taller tray past the striking strips",
     stickLength: 0.05, stickWidth: 0.0025, headLength: 0.008, headDiameter: 0.004,
     head: [{ along: 0, out: 0.8 }, { along: 0.5, out: 1 }, { along: 1, out: 0.5 }],
   };
-  const match = Tabletop.part({ kind: "matchStick", ...stock });
-  const box = Tabletop.part({
+  const match = AutoMovieArchetypeTabletopSocialProps.part({ kind: "matchStick", ...stock });
+  const box = AutoMovieArchetypeTabletopSocialProps.part({
     kind: "matchbox", ...stock, matches: 3, width: 0.05, height: 0.02, length: 0.065,
     wall: 0.002, play: 0.001, strikeLength: 0.055, strikeThickness: 0.0004, trayTravel: 0.04,
   });
@@ -219,7 +219,7 @@ test("carries the stated match stock on a taller tray past the striking strips",
 });
 
 test("lays out two different readings on wider displays and changes the buttons' stroke", () => {
-  const clock = Tabletop.part({
+  const clock = AutoMovieArchetypeTabletopSocialProps.part({
     kind: "chessClock", width: 0.24, height: 0.1, depth: 0.08, caseCorner: 0.009,
     displayRise: 0.002, displayWidth: 0.095, displayHeight: 0.04,
     buttonDiameter: 0.04, buttonRise: 0.015, buttonTravel: 0.009,
@@ -247,9 +247,9 @@ test("lays out two different readings on wider displays and changes the buttons'
 
 test("the stock, print, matches, box and clock take separate finishes", () => {
   for (const key of ["face", "back"] as const)
-    assertPartColorChange((color) => Tabletop.part({ kind: "singleCard", colors: { [key]: color } }));
+    assertPartColorChange((color) => AutoMovieArchetypeTabletopSocialProps.part({ kind: "singleCard", colors: { [key]: color } }));
   for (const key of ["head", "stick", "strike", "tray", "sleeve"] as const)
-    assertPartColorChange((color) => Tabletop.part({ kind: "matchbox", matches: 2, colors: { [key]: color } }));
+    assertPartColorChange((color) => AutoMovieArchetypeTabletopSocialProps.part({ kind: "matchbox", matches: 2, colors: { [key]: color } }));
   for (const key of ["button", "case", "digits", "display"] as const)
-    assertPartColorChange((color) => Tabletop.part({ kind: "chessClock", colors: { [key]: color } }));
+    assertPartColorChange((color) => AutoMovieArchetypeTabletopSocialProps.part({ kind: "chessClock", colors: { [key]: color } }));
 });

@@ -1,4 +1,4 @@
-import type { IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IAutoMovieHeightRule, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { ISeparationCore } from "../shape-separation/ISeparationCore";
 
@@ -31,4 +31,9 @@ export interface ISurfaceGapBody {
   readonly reach: number;
   /** Metres between the triangles and the surface they stand for at most. */
   readonly spread: number;
+  /**
+   * The height grid that the triangles of a ground with an inside stand for. It tells how far the normal
+   * of that ground is off theirs. Absent for all else, also for a face without a depth.
+   */
+  readonly grid?: IAutoMovieHeightRule.IHeightfield;
 }

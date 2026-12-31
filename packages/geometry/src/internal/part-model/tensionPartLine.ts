@@ -7,6 +7,7 @@ import type {
 
 import { prepareInterpolateCoupling } from "../articulated-rig/prepareInterpolateCoupling";
 import { acosBinary64, atan2Binary64, hypotBinary64 } from "../binary64/binary64Operations";
+import { holdsLineTurn } from "../model-runtime/holdsLineTurn";
 import { lineTransmission } from "../model-runtime/lineTransmission";
 import { axis, compose } from "../rigid-transforms/transform";
 import { DEG2RAD, prepareAxisAngle, rotateVector } from "../rotation/quaternion";
@@ -32,9 +33,19 @@ interface IPosition {
   readonly travel: number;
   readonly angle: number;
   readonly span: IAutoMovieVector3;
+  /** Product of the projected radii of the arm and anchor, square metres. */
+  readonly extent: number;
+
+  /** How fast the length of the span changes with the angle, metres. */
+  readonly lever: number;
 }
 
-/** Keep the line from a translating anchor to a revolving chain within its own radius. */
+/**
+ * Keep the line from a translating anchor to a revolving chain within its own radius.
+ *
+ * Every row keeps the resting span, which may differ from the stated length by less than the
+ * radius. Between two rows both the length and the turn of the hinge are bounded.
+ */
 export function tensionPartLine(
   line: IPartLineSpec,
   leader: string | undefined,
@@ -64,8 +75,9 @@ export function tensionPartLine(
   const start = subtract(place(base), pivot.translation);
   const arm = subtract(place(end), pivot.translation);
   const rest = subtract(start, arm);
-  const target = line.length ?? length(rest);
-  if (target <= 0 || Math.abs(length(rest) - target) >= radius)
+  const kept = length(rest);
+  const target = line.length ?? kept;
+  if (target <= 0 || Math.abs(kept - target) >= radius)
     throw new RangeError("The resting span must agree with the line length");
   const pins: IPin[] = [];
   const knots: Set<number> = new Set([travel]);
@@ -106,7 +118,10 @@ export function tensionPartLine(
     const branch = Math.sign(transverse || dot(cross(normal, arm), direction));
     if (branch === 0) throw new RangeError("A taut line needs a distinct turning direction");
     append(0, 0);
-    let left: IPosition = { travel: 0, angle: 0, span: rest };
+    let left: IPosition = {
+      travel: 0, angle: 0, span: rest, lever: Math.abs(transverse) / kept,
+      extent: hypotBinary64(dot(subtract(arm, scale(normal, dot(normal, arm))), start), transverse),
+    };
     for (const knot of [...knots].sort((a, b) => a - b)) {
       const right = position(knot, branch);
       divide(left, right, branch);
@@ -140,20 +155,26 @@ export function tensionPartLine(
     const a = dot(u, offset);
     const b = dot(v, offset);
     const extent = hypotBinary64(a, b);
-    const phase = (dot(u, u) + dot(offset, offset) - target * target) / 2;
+    const phase = (dot(u, u) + dot(offset, offset) - kept * kept) / 2;
     if (extent <= 0 || Math.abs(phase) > extent)
       throw new RangeError("The chain cannot reach the moving line end");
     let angle = (atan2Binary64(b, a) - branch * acosBinary64(phase / extent)) / DEG2RAD;
     if (angle > 180) angle -= 360;
     if (angle < -180) angle += 360;
-    return { travel: at, angle, span: subtract(pull, rotateVector(turn(angle), local)) };
+    const tip = rotateVector(turn(angle), local);
+    const span = subtract(pull, tip);
+    return {
+      travel: at, angle, span, extent,
+      lever: Math.abs(dot(cross(normal, tip), span)) / length(span),
+    };
   }
 
   function divide(left: IPosition, right: IPosition, branch: number): void {
     // On a table interval each pin angle is affine. Differentiating a
     // product of rotations twice bounds the displacement from its chord
     // by chain length times the squared sum of absolute turns divided by 8.
-    let sweep = Math.abs(right.angle - left.angle);
+    const swing = Math.abs(right.angle - left.angle);
+    let sweep = swing;
     for (const pin of pins) sweep += Math.abs(pin.angle(right.travel) - pin.angle(left.travel));
     sweep *= DEG2RAD;
     const error = reach * sweep * sweep / 8;
@@ -162,13 +183,22 @@ export function tensionPartLine(
     const t = square === 0 ? 0 : Math.max(0, Math.min(1, -dot(chord, left.span) / square));
     const near = length(addScaled(left.span, chord, t));
     const far = Math.max(length(left.span), length(right.span));
-    if (near - error >= target - radius! && far + error <= target + radius!) {
+    if (near - error >= target - radius! && far + error <= target + radius! && holdsLineTurn({
+      extent: left.extent,
+      kept,
+      sweep,
+      travel: right.travel - left.travel,
+      reach,
+      lever: Math.max(left.lever, right.lever),
+      shortest: near - error,
+      miss: Math.max(kept - (near - error), far + error - kept),
+    })) {
       append(right.travel, right.angle);
       return;
     }
     const middle = left.travel + (right.travel - left.travel) / 2;
     if (middle <= left.travel || middle >= right.travel || Math.abs(length(right.span) - target) >= radius!)
-      throw new RangeError("Cannot certify the line length to its radius");
+      throw new RangeError("Cannot certify the line length to its radius and the turn to its limit");
     const mid = position(middle, branch);
     divide(left, mid, branch);
     divide(mid, right, branch);

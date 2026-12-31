@@ -15,6 +15,15 @@ type Garment = IAutoMovieCompilerQueryContext.IData<IAutoMovieGarmentDeclaration
 type Body = IAutoMovieGarmentDeclaration.IGroupBody;
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
 
+// A garment's material name is a label. Its chart points, figures and
+// external wearer sections are references even inside a formula or a site.
+const REFERENCES: ReadonlySet<string> = new Set([
+  "id", "piece", "panel", "run", "edge", "opening", "openings", "site", "closure",
+  "from", "to", "through", "bend", "middle", "point", "points", "toward", "about",
+  "a", "b", "tip", "at", "pivot", "around", "section", "figure", "value", "values",
+  "by", "numerator", "denominator", "degrees", "plus", "times", "x", "y", "z",
+]);
+
 interface IChart {
   points: IAutoMovieGarmentDeclaration.Construction[];
   runs: IAutoMovieGarmentDeclaration.IRun[];
@@ -82,7 +91,7 @@ export function expandGarmentGroups(input: Body): IAutoMovieResult<Body, Finding
     errors.push(finding.segments.at(-2) === "count" && typeof name === "string"
       ? { ...finding, segments: fieldPath(name) }
       : finding);
-  }, contribute);
+  }, contribute, undefined, REFERENCES);
   for (const [index, piece] of pieces.entries()) {
     const extension = charts.get(piece.id);
     if (!extension) continue;

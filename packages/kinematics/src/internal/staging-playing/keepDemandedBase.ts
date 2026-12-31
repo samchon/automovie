@@ -82,7 +82,7 @@ export function keepDemandedBase(
             ...one.root,
             keys: one.root.keys.map((key) => {
               const { position } = key.place;
-              return [position.x, position.y, position.z].every(Number.isFinite)
+              return [position.x, position.y, position.z].every((part) => Math.abs(part) < Infinity)
                 ? { ...key, place: { ...key.place, position: { x: 0, y: 0, z: 0 } } }
                 : key;
             }),
@@ -90,8 +90,9 @@ export function keepDemandedBase(
         }),
         keys: one.keys.map((key) => ({
           ...key,
+          // A drawn or bounded value is no plain number and stays in the comparison.
           values: key.values.map((value) =>
-            Number.isFinite(value.value) ? { ...value, value: 0 } : value),
+            typeof value.value === "number" && Math.abs(value.value) < Infinity ? { ...value, value: 0 } : value),
         })),
       };
     }),

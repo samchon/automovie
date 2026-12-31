@@ -20,9 +20,10 @@ export interface IAutoMoviePlanContourWalks64Plans<
 
   /**
    * Resolve a nonempty selection. A singleton borrows its point array. A branch
-   * allocates a walk that includes later source knots. Missing preparation and
-   * missing source identities throw. The first call closes preparation even
-   * when it fails.
+   * walk includes later source knots and is expanded once, so later calls return
+   * the same array. Leave every returned array unchanged. Missing preparation and
+   * missing source identities throw. The first call for a singleton or a prepared
+   * selection closes preparation, even when it fails.
    */
   resolve: (rings: R[], selection: number[]) => AutoMovieVector3Tuple[];
 }

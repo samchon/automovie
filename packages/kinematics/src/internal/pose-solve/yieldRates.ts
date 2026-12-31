@@ -32,6 +32,7 @@ export function yieldRates(
   balance: ReturnType<typeof prepareBalance> | null,
   weights: Float64Array,
   free: Uint8Array,
+  work?: IPoseProblem["work"],
 ): Float64Array | null {
   const changes: readonly Float64Array[] = ranks.flatMap((rows) =>
     rows.map(({ change }) => change),
@@ -58,6 +59,8 @@ export function yieldRates(
         { length: width },
         (_, place: number): number => free[place] ?? 1,
       ),
+      undefined,
+      work,
     );
   };
 

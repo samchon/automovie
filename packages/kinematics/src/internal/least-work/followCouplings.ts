@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -31,6 +31,8 @@ import { statedStart } from "./statedStart";
  *
  * @param staging Its rigs have plain couplings alone, as `engageTies` gives them.
  * @param named Coordinates that a base states.
+ * @param tell Receives a coordinate and both ends of what was written of its law without a proof
+ *   between the seconds at which it was read.
  */
 export function followCouplings(
   staging: IAutoMovieResolvedStaging,
@@ -38,6 +40,7 @@ export function followCouplings(
   life: IAutoMovieMotionInterval,
   named: ReadonlySet<number>,
   laid: IJoints,
+  tell?: (coordinate: number, start: number, end: number) => void,
 ): IJoints {
   const { rig } = staging.bodies[body]!;
   const { tolerance } = staging.staging;
@@ -95,11 +98,11 @@ export function followCouplings(
       ];
     }
     if (coupling.type !== "latch" && coupling.type !== "loop") {
-      const follower: number | undefined = Room.followersOf(coupling).find(
+      const follower: number | undefined = AutoMovieGeometryRigRoomOperations.followersOf(coupling).find(
         (one: number): boolean => !known.has(one),
       );
       if (follower === undefined) return null;
-      const leaders: readonly number[] = Room.leadersOf(coupling, follower);
+      const leaders: readonly number[] = AutoMovieGeometryRigRoomOperations.leadersOf(coupling, follower);
       if (!leaders.every((leader: number): boolean => known.has(leader)))
         return null;
       if (tablePiece === null && led.length > 1 && coupling.type === "table" && !coupling.repeats)
@@ -112,6 +115,7 @@ export function followCouplings(
         near(follower),
         tolerance.time,
         tablePiece ?? undefined,
+        (start: number, end: number): void => tell?.(follower, start, end),
       );
       return own === null ? [] : [[follower, own]];
     }
@@ -124,6 +128,9 @@ export function followCouplings(
       distance: tolerance.distance,
       time: tolerance.time,
       values: [near(first), near(second)],
+    }, (start: number, end: number): void => {
+      tell?.(first, start, end);
+      tell?.(second, start, end);
     });
     return both === null
       ? []
@@ -184,6 +191,7 @@ export function followCouplings(
         life,
         near,
         tolerance.time,
+        tell,
       );
       if (pushed === undefined) continue;
       ranges.delete(index);

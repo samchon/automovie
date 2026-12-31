@@ -2,58 +2,88 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[IAutoMovieSweepOrientation.update](../../../src/geometry/sweep/IAutoMovieSweepOrientation.ts), through [orientSweep.ts](../../../src/internal/sweep-form/orientSweep.ts), converts selected absolute station rotations to offsets from a fixed or transported basis. The spine owner must finish its update first.
+Stations can state an absolute rotation of the section plane. The update turns each stated rotation into a turn relative to the carried frame, or to the start frame if the orientation is fixed. A station without one keeps the frame.
 
-[IAutoMovieSweepOrientation.test.ts](../../../src/geometry/sweep/IAutoMovieSweepOrientation.test.ts) is the control for mixed given flags, fixed axes and moving frames. Count transport calls for the same flags in both modes. The previous working tree predates the fixed-basis change.
+[IAutoMovieSweepOrientation.update](../../../src/geometry/sweep/IAutoMovieSweepOrientation.ts) is implemented by [orientSweep](../../../src/internal/sweep-form/orientSweep.ts). [prepareSweep](../../../src/internal/sweep-form/prepareSweep.ts) writes the rotations and updates once. The spine must be compiled first.
 
-The current changes remain unverified. Independent controls and affected consumer suites remain unverified for this page.
+The focused local check passed.
 
-Related assertions appear in `src/geometry/sweep/IAutoMovieSweepOrientation.test.ts#update skips ungiven rotations, preserves orthonormal clamped frames, and avoids heap allocations` and `src/geometry/sweep/IAutoMovieSweepOrientation.test.ts#update edit-and-undo produces bit-exact parity with a fresh compiler`.
+`src/geometry/sweep/IAutoMovieSweepOrientation.test.ts#update skips ungiven rotations, preserves orthonormal clamped frames, and avoids heap allocations`
 
-- satisfied: false
+`src/internal/sweep-form/orientSweep.test.ts#meets each given station rotation and blends the turn between`
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: For g given rotations, moving axes read g frames. Fixed axes read one initial frame instead of g + 1. Neither mode meshes the sweep or aggregates mass.
-- Shape construction: The output is a row of offsets per station. No section vertices are evaluated.
-- Spatial queries: Station indices are supplied. A search for a nearest station would change the update rule.
-- Coupling: One [conjugated basis](../../../src/internal/quaternion-rows/conjugateQuaternionRow.ts) serves all g fixed turns. Moving stations each require their own inverse. Ungiven rows are identity and ignore rotation data.
-- Numerical decisions: Normalize selected rotations and products. Compare scaled and opposite-sign quaternion inputs as orientations, including twist.
-- Approximation: The operation stores relative turns without fitting. Recompose at the knots against the supplied absolute orientations.
+- Requested properties: Reviewed and applied. For g stated rotations a carried orientation reads g frames. A fixed orientation reads the start frame alone. No section is drawn and no mass is computed.
+- Shape construction: Reviewed and rejected. The result is one quaternion per station.
+- Spatial queries: Reviewed and rejected. The station index names its place on the spine.
+- Coupling: Reviewed and applied. All fixed stations share one inverse of the start frame, so g conversions become one. Each carried station has its own frame and needs its own inverse.
+- Numerical decisions: Reviewed and rejected. No geometric sign is decided. A zero quaternion is refused before by `prepareSweep`.
+- Approximation: Reviewed and rejected. The turns are exact up to the rounding of a product and two normalizations.
 
-- satisfied: false
+`src/internal/sweep-form/orientSweep.test.ts#holds the fixed start plane and the end stations' rotations beyond them` bounds the frame reads of a fixed orientation. No case counts them for a carried one or compares scaled and negated quaternions.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The handle owns its offsets and scratch. The first fixed inverse is prepared only when a station is given. Rewrite flags, rotations or the transport, then update before probing. Compare edit and undo with separately constructed handles.
+The handle owns its turns and scratch memory and allocates nothing at an update. A changed rotation, flag or spine needs one update of all stations. The update writes every turn again from the stated rotations, so an undo gives the former bits. The public case compares an edit and its undo with a fresh handle for a carried and a fixed orientation. The focused local check passed.
 
-- satisfied: false
+`src/geometry/sweep/IAutoMovieSweepOrientation.test.ts#update edit-and-undo produces bit-exact parity with a fresh compiler`
+
+- satisfied: true
 
 # src/geometry/sweep/IAutoMovieSweepOrientation.ts#IAutoMovieSweepOrientation.frame
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[IAutoMovieSweepOrientation.frame](../../../src/geometry/sweep/IAutoMovieSweepOrientation.ts), through [orientSweep.ts](../../../src/internal/sweep-form/orientSweep.ts), writes the clamped spine origin and three section axes into twelve caller slots. Fixed orientation keeps the initial basis while position follows the spine.
+A read writes the origin, both section axes and the normal at a share of the spine. The turns of the stations are blended between them and held beyond the first and the last. A fixed orientation keeps the start axes while the origin follows the spine.
 
-[IAutoMovieSweepOrientation.test.ts](../../../src/geometry/sweep/IAutoMovieSweepOrientation.test.ts) is the control for clamping, packed offsets, quaternion sign and unchanged surrounding slots. The previous working tree predates the fixed-basis change.
+[IAutoMovieSweepOrientation.frame](../../../src/geometry/sweep/IAutoMovieSweepOrientation.ts) is implemented by [orientSweep](../../../src/internal/sweep-form/orientSweep.ts). [prepareSweep](../../../src/internal/sweep-form/prepareSweep.ts) places every ring of a sweep with it, and [meshSweep](../../../src/internal/sweep-form/meshSweep.ts) draws those rings for model forms.
 
-Related assertions appear in `src/geometry/sweep/IAutoMovieSweepOrientation.test.ts#update skips ungiven rotations, preserves orthonormal clamped frames, and avoids heap allocations`.
+A fixed or turned plane can lie along the spine or face back against it. [findSweepReversal](../../../src/internal/sweep-form/findSweepReversal.ts) compares each step between two drawn rings with the normals of both. `meshSweep` asks for this only if the orientation is fixed or a station states a rotation. If the step advances along neither normal, it returns the mesh with an error that names the share of the spine at the first such ring. [modelDrawingMesh](../../../src/internal/model-form/modelDrawingMesh.ts) then gives no drawing. The spine between two rings is not compared.
 
-- satisfied: false
+At a mitred corner `prepareSweep` slides each point of a carried section along the arriving path into the plane that halves the turn, also where a station tilts the section. A fixed section stays in its own plane there, because both lengths run through it.
+
+`src/internal/sweep-form/meshSweep.test.ts#tells where a fixed section moves within its plane or back through it, and gives a model form no drawing` checks the share of the spine, the kept mesh and warning, and the error of the model form.
+
+`src/internal/sweep-form/meshSweep.test.ts#tells station axes that lie along the spine or face back, and gives a model form no drawing` does the same for stated axes.
+
+`src/internal/sweep-form/meshSweep.test.ts#tells a section that faces back before a bend too tight for it` checks the order of two independent errors.
+
+`src/internal/sweep-form/meshSweep.test.ts#draws fixed and turned sections that keep facing along the spine` compares two volumes with the projected area times the length, and draws both as model forms.
+
+`src/internal/sweep-form/meshSweep.test.ts#lets chosen rows span a half circle of a carried section` detects a check that is not limited to fixed and turned sections.
+
+`src/internal/sweep-form/meshSweep.test.ts#mitres a slanted section in the plane that halves the turn` compares the corner with the two planes that meet there.
+
+The focused local check passed.
+
+`src/geometry/sweep/IAutoMovieSweepOrientation.test.ts#update skips ungiven rotations, preserves orthonormal clamped frames, and avoids heap allocations`
+
+`src/internal/sweep-form/orientSweep.test.ts#passes the carried frame through when no station is turned`
+
+`src/internal/sweep-form/orientSweep.test.ts#holds the fixed start plane and the end stations' rotations beyond them` also records the places whose frame is read.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: A probe reads one carried frame. With no turns it skips quaternion conversion, interval lookup and composition. It requests no shape or mass.
-- Shape construction: Only the section frame is published. A mesh would add work unrelated to the requested station.
-- Spatial queries: Outside the station interval use its first or last rotation. Interior lookup uses [searchSorted](../../../src/internal/sorted-search/searchSorted.ts) on increasing knots, with at most one adjacent pair to interpolate.
-- Coupling: The relative turn acts in the carried basis. Origin is unchanged by that product. The borrowed transport promises only a frame callback. A fixed probe keeps its origin and uses the forward basis quaternion prepared alongside its inverse. One conversion per turned fixed update replaces one plus the number of probes. At an exact interior knot, copying its offset avoids interpolation and renormalization.
-- Numerical decisions: Flip the second quaternion only on a negative dot and normalize the interpolant. Compare antipodal representatives and an exact knot with a direct matrix composition.
-- Approximation: Normalized linear interpolation is the declared motion between turns. Compare all axes, including twist, against the same law at interior and exterior probes.
+- Requested properties: Reviewed and applied. A fixed read evaluates the origin and no frame of the spine. Its spine then prepares the start frame alone, where a carried spine prepares up to 64 steps per segment. A read without any stated rotation makes no quaternion.
+- Shape construction: Reviewed and rejected. The result is one plane.
+- Spatial queries: Reviewed and applied. One bisection over the station places finds the two neighbours. Beyond the ends no search is made.
+- Coupling: Reviewed and applied. The turn acts in the base frame and leaves the origin alone. It can tilt the plane as well as turn the section within it. A fixed orientation converts its start axes to a quaternion once per update and not once per read.
+- Numerical decisions: Reviewed and applied. The second quaternion is negated if its product with the first is negative, so the blend takes the shorter way. No geometric sign is decided.
+- Approximation: Reviewed and rejected. A normalized linear blend is the stated law between two stations. A place that equals a station takes the turn of that station without a blend.
 
-- satisfied: false
+`src/internal/sweep-form/orientSweep.test.ts#holds the fixed start plane and the end stations' rotations beyond them` allows a fixed orientation one frame per update, at the start alone. No case compares the blend with an independent matrix product.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuse offsets prepared by update and the handle workspace. No probe rewrites authored station rotations. Compare first, permuted and repeated reads after changing and restoring a given flag.
+Reads share the turns of the last update and write only the destination and the scratch memory of the handle. No read changes a stated rotation. The public case repeats reads after an edit and its undo for a carried and a fixed orientation.
 
-- satisfied: false
+- satisfied: true

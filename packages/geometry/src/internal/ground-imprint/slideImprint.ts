@@ -11,6 +11,11 @@ import { neighboursOf } from "./neighboursOf";
  * away half its excess at the most and cannot fall below them. What leaves one column
  * enters another, so the volume is kept.
  *
+ * The passes end. With transfers `t`, a pass lowers the sum of the squared heights by at least `8` times the
+ * sum of `t * t`: each transfer goes down a rise of `8 * t` or more, and the changes of the columns give back
+ * at most half of the `16` that this takes. A pass in which anything slides therefore takes at least
+ * `deviation * deviation / 8` from a sum that has a least value for the kept volume.
+ *
  * @param active Columns that changed since the ground last stood.
  * @returns Every column that moved.
  */

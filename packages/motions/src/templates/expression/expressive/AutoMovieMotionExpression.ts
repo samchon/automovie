@@ -6,8 +6,8 @@ import type {
   IAutoMovieStagingValue,
 } from "@automovie/interface";
 
-import type { IExpression as Expression } from "../../../internal/expression/IExpression";
-import type { IShown as Shown } from "../../../internal/expression/IShown";
+import type * as iExpression from "../../../internal/expression/IExpression";
+import type * as iShown from "../../../internal/expression/IShown";
 import type { IWorn } from "../../../internal/expression/IWorn";
 import { expressionHelpers } from "../../../internal/expression/expressionHelpers";
 import { expressionKeys } from "../../../internal/expression/expressionKeys";
@@ -35,14 +35,14 @@ const { act, at } = labelled("Expression");
  */
 export namespace AutoMovieMotionExpression {
   /** Weights of channels from 0 to 1 by their ids, and degrees of joints by `joint.axis`. */
-  export type IShown = Shown;
+  export type IShown = iShown.IShown;
 
   /** A face with its times, what goes with it, what follows it and its blinks. */
-  export type IExpression = Expression;
+  export type IExpression = iExpression.IExpression;
 
   /** Lids that close and open some times. */
   export interface IBlinks<Duration extends IAutoMovieStagingNumber = number>
-    extends Pick<Expression.IBlinks, "count"> {
+    extends Pick<iExpression.IExpression.IBlinks, "count"> {
     /** Seconds of closure, closed lids, opening and rest between blinks. */
     readonly close: Duration;
     readonly dwell: Duration;
@@ -62,12 +62,12 @@ export namespace AutoMovieMotionExpression {
 
     /** Its name, or a face of the author's own: its weights, the joints that go with it and what follows it. Its times and blinks are stated here. */
     readonly face: Name | {
-      readonly shows: Shown<IAutoMovieStagingNumber>;
-      readonly turns?: Shown<IAutoMovieStagingNumber>;
+      readonly shows: iShown.IShown<IAutoMovieStagingNumber>;
+      readonly turns?: iShown.IShown<IAutoMovieStagingNumber>;
       readonly follow?: {
         readonly lag: IAutoMovieStagingNumber;
         readonly linger: IAutoMovieStagingNumber;
-        readonly shows: Shown<IAutoMovieStagingNumber>;
+        readonly shows: iShown.IShown<IAutoMovieStagingNumber>;
       };
     };
 
@@ -110,7 +110,7 @@ export namespace AutoMovieMotionExpression {
         const strength = sharedNumber("@Expression/intensity", intensity);
         const channels = (
           id: "face" | "turns" | "trail",
-          weights: Shown<IAutoMovieStagingNumber>,
+          weights: iShown.IShown<IAutoMovieStagingNumber>,
         ): IWorn =>
           Object.fromEntries(
             Object.entries(weights).map(([key, weight], index) => {

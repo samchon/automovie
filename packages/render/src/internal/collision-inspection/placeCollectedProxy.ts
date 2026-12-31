@@ -6,7 +6,12 @@ import type { ICollisionPartRead } from "./ICollisionPartRead";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 import { applyProxyBounds } from "./applyProxyBounds";
 
-/** Give a proxy the part that was read for it, and its padded bounds. */
+/**
+ * Give a proxy the part that was read for it, and its bounds.
+ *
+ * The box of a shape is rounded outward and prepared once for this placement, so
+ * the tree, the motion search and an exact contact can all read the same one.
+ */
 export function placeCollectedProxy(
   proxy: IPersistentBodyProxy,
   read: ICollisionPartRead,
@@ -32,7 +37,7 @@ export function placeCollectedProxy(
     const measure = bounds && prior?.kind === "shape" &&
       samePlainValue(prior.collider.shape, shape)
       ? bounds
-      : AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape);
+      : AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape, true);
     const box = measure(pose);
     applyProxyBounds(proxy, box);
     proxy.shapeBounds = measure;

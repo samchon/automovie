@@ -9,7 +9,8 @@ import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { AutoMovieArchetypeZipperPouch } from "../../models/props/container/AutoMovieArchetypeZipperPouch";
-import { ZIPPER_POUCH_LIPS as LIPS, ZIPPER_POUCH_SIZE } from "../handheld-accessories/ZIPPER_POUCH_SIZE";
+import { ZIPPER_POUCH_LIPS } from "../handheld-accessories/ZIPPER_POUCH_LIPS";
+import { ZIPPER_POUCH_SIZE } from "../handheld-accessories/ZIPPER_POUCH_SIZE";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { framed } from "../detail-forms/framed";
 import { FIXTURE_DRESSES } from "../fixture-detail/FIXTURE_DRESSES";
@@ -43,7 +44,7 @@ export function declareZipperPouchPart(
   const { width, depth, height, skin, seam, tab, travel } = size;
   const under = difference<never>(height, skin);
   const box = { width, height: under, depth, wall: skin };
-  const lip = quotient<never>(difference<never>(width, scaled<never>(2, seam)), LIPS);
+  const lip = quotient<never>(difference<never>(width, scaled<never>(2, seam)), ZIPPER_POUCH_LIPS);
   // The closed tab stands half its run back of the middle.
   const start = scaled<never>(0.5, scaled<never>(-1, travel));
   const pull = sum<never>(height, size.tabRise);
@@ -128,7 +129,7 @@ export function declareZipperPouchPart(
     groups: [{
       index: "pair",
       first: 1,
-      count: { name: "pairs", value: LIPS, least: 1, reason: "Each pair opens behind the slider." },
+      count: { name: "pairs", value: ZIPPER_POUCH_LIPS, least: 1, reason: "Each pair opens behind the slider." },
       each: {
         pieces: dressPieces(cloth, [[/Cloth$/, JOINERY_DRESSES.board]]),
         moves: hinges,

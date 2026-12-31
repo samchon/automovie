@@ -4,8 +4,8 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as Part } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypePresentationTools as Tools } from "./AutoMovieArchetypePresentationTools";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePresentationTools } from "./AutoMovieArchetypePresentationTools";
 
 // The marker's tip and the cap's closed end stand over their stated lengths. The flat sectors of
 // a lying round leave at most 0.15 mm of it.
@@ -14,19 +14,19 @@ test.each([
   ["whiteboardMarkerCap", 0.004, [0.03216, 0.018, 0.018]],
   ["boardEraser", 0.08, [0.14, 0.035, 0.055]],
 ] as const)("lays the presentation tool %s down", (kind, kg, size) =>
-  assertObjectPart(Tools.part({ kind }), { kg, size, tolerance: 3e-4 }));
+  assertObjectPart(AutoMovieArchetypePresentationTools.part({ kind }), { kg, size, tolerance: 3e-4 }));
 
 test("closes the marker's cap over its tip and over its other end", () => {
   const capped = (seat: "frontSeat" | "rearSeat") =>
-    Part.assemble({
+    AutoMovieArchetypePart.assemble({
       base: "marker",
       uses: {
-        marker: Part.use(Tools.part({ kind: "whiteboardMarker" })),
-        cap: Part.use(Tools.part({ kind: "whiteboardMarkerCap" })),
+        marker: AutoMovieArchetypePart.use(AutoMovieArchetypePresentationTools.part({ kind: "whiteboardMarker" })),
+        cap: AutoMovieArchetypePart.use(AutoMovieArchetypePresentationTools.part({ kind: "whiteboardMarkerCap" })),
       },
-      joins: { on: Part.fixed(Part.ref("marker", seat), Part.ref("cap", "seat")) },
-      ports: { base: Part.ref("marker", "base") },
-      sites: { grip: Part.ref("cap", "grip"), tip: Part.ref("marker", "tip") },
+      joins: { on: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("marker", seat), AutoMovieArchetypePart.ref("cap", "seat")) },
+      ports: { base: AutoMovieArchetypePart.ref("marker", "base") },
+      sites: { grip: AutoMovieArchetypePart.ref("cap", "grip"), tip: AutoMovieArchetypePart.ref("marker", "tip") },
     });
   readObjects(
     { front: capped("frontSeat"), rear: capped("rearSeat") },
@@ -46,7 +46,7 @@ test("closes the marker's cap over its tip and over its other end", () => {
 });
 
 test("wipes the board with the eraser's felt", () =>
-  readObjects({ eraser: Tools.part({ kind: "boardEraser" }) }, ({ site }) => {
+  readObjects({ eraser: AutoMovieArchetypePresentationTools.part({ kind: "boardEraser" }) }, ({ site }) => {
     const felt = site("eraser", "feltFace");
     assertTriple(felt.at, [0, 0, 0], "felt");
     assertTriple(felt.out, [0, -1, 0], "it looks down");
@@ -54,7 +54,7 @@ test("wipes the board with the eraser's felt", () =>
   }));
 
 test("presses the laser pointer's button and keeps its beam", () =>
-  readObjects({ laser: Tools.part({ kind: "laserPointer" }) }, ({ site, weigh, extent }) => {
+  readObjects({ laser: AutoMovieArchetypePresentationTools.part({ kind: "laserPointer" }) }, ({ site, weigh, extent }) => {
     const { mass } = weigh("laser");
     assert.ok(Math.abs(mass - 0.05) <= 1e-9, `${mass} kg`);
     const { min, max } = extent("laser");

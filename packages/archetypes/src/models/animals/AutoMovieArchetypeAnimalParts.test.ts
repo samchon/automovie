@@ -9,31 +9,31 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../internal/test/archetypes/readPart";
-import { requireArchetypeFixture as take } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeCrab as Crab } from "./aquatic/AutoMovieArchetypeCrab";
-import { AutoMovieArchetypeFish as Fish } from "./aquatic/AutoMovieArchetypeFish";
-import { AutoMovieArchetypeJellyfish as Jellyfish } from "./aquatic/AutoMovieArchetypeJellyfish";
-import { AutoMovieArchetypeSquid as Squid } from "./aquatic/AutoMovieArchetypeSquid";
-import { AutoMovieArchetypeBird as Bird } from "./wildlife/AutoMovieArchetypeBird";
-import { AutoMovieArchetypeFrog as Frog } from "./wildlife/AutoMovieArchetypeFrog";
-import { AutoMovieArchetypeInsect as Insect } from "./wildlife/AutoMovieArchetypeInsect";
-import { AutoMovieArchetypeMyriapod as Myriapod } from "./wildlife/AutoMovieArchetypeMyriapod";
-import { AutoMovieArchetypeNematode as Nematode } from "./wildlife/AutoMovieArchetypeNematode";
-import { AutoMovieArchetypeSnake as Snake } from "./wildlife/AutoMovieArchetypeSnake";
-import { AutoMovieArchetypeSpider as Spider } from "./wildlife/AutoMovieArchetypeSpider";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCrab } from "./aquatic/AutoMovieArchetypeCrab";
+import { AutoMovieArchetypeFish } from "./aquatic/AutoMovieArchetypeFish";
+import { AutoMovieArchetypeJellyfish } from "./aquatic/AutoMovieArchetypeJellyfish";
+import { AutoMovieArchetypeSquid } from "./aquatic/AutoMovieArchetypeSquid";
+import { AutoMovieArchetypeBird } from "./wildlife/AutoMovieArchetypeBird";
+import { AutoMovieArchetypeFrog } from "./wildlife/AutoMovieArchetypeFrog";
+import { AutoMovieArchetypeInsect } from "./wildlife/AutoMovieArchetypeInsect";
+import { AutoMovieArchetypeMyriapod } from "./wildlife/AutoMovieArchetypeMyriapod";
+import { AutoMovieArchetypeNematode } from "./wildlife/AutoMovieArchetypeNematode";
+import { AutoMovieArchetypeSnake } from "./wildlife/AutoMovieArchetypeSnake";
+import { AutoMovieArchetypeSpider } from "./wildlife/AutoMovieArchetypeSpider";
 
 for (const [name, make, target] of [
-  ["bird", Bird.part, "trunk"],
-  ["frog", Frog.part, "trunk"],
-  ["insect", Insect.part, "thorax"],
-  ["spider", Spider.part, "foreBody"],
-  ["myriapod", Myriapod.part, "head"],
-  ["nematode", Nematode.part, "link1"],
-  ["snake", Snake.part, "head"],
-  ["crab", Crab.part, "shell"],
-  ["fish", Fish.part, "body1"],
+  ["bird", AutoMovieArchetypeBird.part, "trunk"],
+  ["frog", AutoMovieArchetypeFrog.part, "trunk"],
+  ["insect", AutoMovieArchetypeInsect.part, "thorax"],
+  ["spider", AutoMovieArchetypeSpider.part, "foreBody"],
+  ["myriapod", AutoMovieArchetypeMyriapod.part, "head"],
+  ["nematode", AutoMovieArchetypeNematode.part, "link1"],
+  ["snake", AutoMovieArchetypeSnake.part, "head"],
+  ["crab", AutoMovieArchetypeCrab.part, "shell"],
+  ["fish", AutoMovieArchetypeFish.part, "body1"],
 ] as const)
   test(`the ${name} carries its authored material and draws only the ${target} differently`, () => {
     const part = (inset: number, material = "rubber") => make({
@@ -52,10 +52,10 @@ for (const [name, make, target] of [
       const physical = (id: string) => {
         const ref = { type: "reference", target: "part-model", id } as const;
         return {
-          solids: take(compiler.model.product(ref, { type: "solids" })),
-          joints: take(compiler.model.product(ref, { type: "joints" })),
-          sites: take(compiler.model.product(ref, { type: "affordances" })),
-          properties: take(compiler.model.product(ref, { type: "properties" })),
+          solids: requireArchetypeFixture(compiler.model.product(ref, { type: "solids" })),
+          joints: requireArchetypeFixture(compiler.model.product(ref, { type: "joints" })),
+          sites: requireArchetypeFixture(compiler.model.product(ref, { type: "affordances" })),
+          properties: requireArchetypeFixture(compiler.model.product(ref, { type: "properties" })),
         };
       };
       const before = physical("plain");
@@ -66,7 +66,7 @@ for (const [name, make, target] of [
       const original = materials(before);
       assert.ok(original.includes("rubber"));
       assert.deepEqual(materials(wood), original.map((id) => id === "rubber" ? "wood" : id));
-      const appearance = (id: string) => take(compiler.parts.appearance(id)).parts;
+      const appearance = (id: string) => requireArchetypeFixture(compiler.parts.appearance(id)).parts;
       assert.deepEqual(appearance("plain"), appearance("low"));
       const small = appearance("small");
       const large = appearance("large");
@@ -86,8 +86,8 @@ for (const [name, make, target] of [
 
 test("the snake and nematode preserve each station radius and the full tail reach", () => {
   const fixture = openPartFixture({
-    snake: Snake.part({ length: 0.9, headRadius: 0.025, radii: [0.018, 0.02, 0.014, 0.006], massKg: 0.4 }),
-    worm: Nematode.part({ length: 0.18, diameter: 0.008, taper: [0.5, 1, 0.25], massKg: 0.003 }),
+    snake: AutoMovieArchetypeSnake.part({ length: 0.9, headRadius: 0.025, radii: [0.018, 0.02, 0.014, 0.006], massKg: 0.4 }),
+    worm: AutoMovieArchetypeNematode.part({ length: 0.18, diameter: 0.008, taper: [0.5, 1, 0.25], massKg: 0.003 }),
   });
   try {
     for (const [id, length, kg, links, radii] of [
@@ -96,12 +96,12 @@ test("the snake and nematode preserve each station radius and the full tail reac
     ] as const) {
       assertTriple(fixture.port(id, "tail").at, [0, 0, -length], id);
       assertNear(fixture.weigh(id).mass, kg, id);
-      const publication = take(fixture.compiler.model.compile({ target: "part-model", id }));
-      const reader = take(fixture.compiler.model.prepare(publication, { tables: ["mesh"], sites: [] }));
+      const publication = requireArchetypeFixture(fixture.compiler.model.compile({ target: "part-model", id }));
+      const reader = requireArchetypeFixture(fixture.compiler.model.prepare(publication, { tables: ["mesh"], sites: [] }));
       for (const [i, link] of links.entries()) {
         const piece = publication.model.parts.find(({ name }) => name === link);
         assert.ok(piece, link);
-        const { positions } = take(reader.read({ type: "mesh", part: piece.id, state: {} })).mesh;
+        const { positions } = requireArchetypeFixture(reader.read({ type: "mesh", part: piece.id, state: {} })).mesh;
         for (const station of [i, i + 1]) {
           const z = -length * station / 3;
           let radius = 0;
@@ -118,27 +118,27 @@ test("the snake and nematode preserve each station radius and the full tail reac
 });
 
 test("a moving, turned crab mount carries the palm and sole through local joint travel", () => {
-  const crab = Crab.part({ width: 0.12, legPairs: 3 });
-  const mounted = (socket: string) => A.assemble({
+  const crab = AutoMovieArchetypeCrab.part({ width: 0.12, legPairs: 3 });
+  const mounted = (socket: string) => AutoMovieArchetypePart.assemble({
     base: "holder",
     uses: {
-      holder: A.use(A.frame({
+      holder: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
         above: {
           accepts: "support",
           frame: { type: "turns", xyz: [1, 2, 3], turns: [{ axis: "y", degrees: 90 }] },
         },
       })),
-      animal: A.use(crab),
+      animal: AutoMovieArchetypePart.use(crab),
     },
-    joins: { lift: A.slide(A.ref("holder", socket), A.ref("animal", "base"), [0, 0.2]) },
+    joins: { lift: AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("holder", socket), AutoMovieArchetypePart.ref("animal", "base"), [0, 0.2]) },
     controls: {
       lift: { joint: "lift" },
-      elbow: A.ref("animal", "leftClawJoint2"),
-      knee: A.ref("animal", "rightLeg3Joint2"),
+      elbow: AutoMovieArchetypePart.ref("animal", "leftClawJoint2"),
+      knee: AutoMovieArchetypePart.ref("animal", "rightLeg3Joint2"),
     },
     sites: {
-      palm: A.ref("animal", "leftClawTip"),
-      sole: A.ref("animal", "rightLeg3"),
+      palm: AutoMovieArchetypePart.ref("animal", "leftClawTip"),
+      sole: AutoMovieArchetypePart.ref("animal", "rightLeg3"),
     },
   });
   readObjects({ crab, carried: mounted("above") }, ({ site }) => {
@@ -165,7 +165,7 @@ test("a moving, turned crab mount carries the palm and sole through local joint 
 });
 
 test("the crab spaces three pairs of walking legs along the shell and limits both hinges", () => {
-  readPart(Crab.part({ width: 0.12, legPairs: 3 }), (crab) => {
+  readPart(AutoMovieArchetypeCrab.part({ width: 0.12, legPairs: 3 }), (crab) => {
     crab.omits("leftLeg4Joint1", "leftLeg4Joint2", "rightLeg4Joint1", "rightLeg4Joint2");
     assert.equal(crab.sites().filter((name) => name.includes("Leg")).length, 6);
     for (const side of ["left", "right"])
@@ -181,13 +181,13 @@ test("the crab spaces three pairs of walking legs along the shell and limits bot
 });
 
 test("the fish carries its paired fins and tail beyond the stated body sections", () => {
-  const fixture = openPartFixture({ fish: Fish.part({
+  const fixture = openPartFixture({ fish: AutoMovieArchetypeFish.part({
     length: 0.36, peduncle: 0.27, caudalSpread: 0.06, dorsalHeight: 0.04,
     pectoralLength: 0.03, finThickness: 0.003, finBeat: 25,
     sections: [0.03, 0.04, 0.02, 0.01].map((width) => ({ width, depth: width * 2 })),
   }) });
   try {
-    const parts = take(fixture.compiler.parts.appearance("fish")).parts;
+    const parts = requireArchetypeFixture(fixture.compiler.parts.appearance("fish")).parts;
     const size = (name: string) => {
       const pieces = parts.filter(({ id }) => id.split(":").at(-1) === name);
       assert.ok(pieces.length, name);
@@ -209,14 +209,14 @@ test("the fish carries its paired fins and tail beyond the stated body sections"
 });
 
 test("the crab top and fish belly publish contacts at the measured surfaces", () => {
-  const crab = Crab.part({ width: 0.12, legPairs: 3 });
-  const fish = Fish.part({
+  const crab = AutoMovieArchetypeCrab.part({ width: 0.12, legPairs: 3 });
+  const fish = AutoMovieArchetypeFish.part({
     length: 0.36, peduncle: 0.27,
     sections: [0.03, 0.04, 0.02, 0.01].map((width) => ({ width, depth: width * 2 })),
   });
   readObjects({ crab, fish }, ({ compiler, site }) => {
     const surface = (id: string, name: string) => {
-      const sites = take(compiler.model.product(
+      const sites = requireArchetypeFixture(compiler.model.product(
         { type: "reference", target: "part-model", id },
         { type: "affordances" },
       ));
@@ -244,9 +244,9 @@ test("the crab top and fish belly publish contacts at the measured surfaces", ()
 });
 
 test("each crab palm exposes its own end face while all three hinges move", () => {
-  const crab = Crab.part({ width: 0.12, legPairs: 3 });
+  const crab = AutoMovieArchetypeCrab.part({ width: 0.12, legPairs: 3 });
   readObjects({ crab }, ({ compiler, site, port }) => {
-    const contacts = take(compiler.model.product(
+    const contacts = requireArchetypeFixture(compiler.model.product(
       { type: "reference", target: "part-model", id: "crab" }, { type: "affordances" },
     ));
     for (const side of ["left", "right"]) {
@@ -302,10 +302,10 @@ test("each crab palm exposes its own end face while all three hinges move", () =
 
 test("a drawn crab width reaches the claw, toes and shell of a three-pair animal", () => {
   const fixture = openPartFixture({
-    small: A.use(Crab.part({ width: { dimension: "width" }, legPairs: 3 }), {
+    small: AutoMovieArchetypePart.use(AutoMovieArchetypeCrab.part({ width: { dimension: "width" }, legPairs: 3 }), {
       draw: { family: "shell", units: { width: "m" }, fixed: { width: 0.12 } },
     }),
-    large: A.use(Crab.part({ width: { dimension: "width" }, legPairs: 3 }), {
+    large: AutoMovieArchetypePart.use(AutoMovieArchetypeCrab.part({ width: { dimension: "width" }, legPairs: 3 }), {
       draw: { family: "shell", units: { width: "m" }, fixed: { width: 0.18 } },
     }),
   });
@@ -324,7 +324,7 @@ test("a drawn crab width reaches the claw, toes and shell of a three-pair animal
 
 test("a crab reports an impossible leg count without substituting a walking pair", () => {
   assertAuthoredCount({
-    part: (legPairs) => Crab.part({ legPairs }),
+    part: (legPairs) => AutoMovieArchetypeCrab.part({ legPairs }),
     input: "legPairs", least: 1, built: (count) => 6 * count,
     group: /Leg\d/, named: /Leg\d/, kg: 0.15,
   });
@@ -332,12 +332,12 @@ test("a crab reports an impossible leg count without substituting a walking pair
 
 test("each walking pad meets the floor below its mounting port and follows the moving foot", () => {
   readObjects({
-    crab: Crab.part({ legPairs: 3 }),
-    bird: Bird.part(),
-    frog: Frog.part(),
-    insect: Insect.part({ legPairs: 2, wingPairs: 0 }),
-    spider: Spider.part({ legPairs: 3 }),
-    myriapod: Myriapod.part({ segments: 4 }),
+    crab: AutoMovieArchetypeCrab.part({ legPairs: 3 }),
+    bird: AutoMovieArchetypeBird.part(),
+    frog: AutoMovieArchetypeFrog.part(),
+    insect: AutoMovieArchetypeInsect.part({ legPairs: 2, wingPairs: 0 }),
+    spider: AutoMovieArchetypeSpider.part({ legPairs: 3 }),
+    myriapod: AutoMovieArchetypeMyriapod.part({ segments: 4 }),
   }, ({ site, port, sites }) => {
     for (const [id, feet] of [
       ["bird", ["Foot"]],
@@ -368,8 +368,8 @@ test("each walking pad meets the floor below its mounting port and follows the m
 
 test("each tapered link publishes a belly span running aft on its own segment", () => {
   readObjects({
-    snake: Snake.part({ length: 0.9, radii: [0.018, 0.02, 0.014, 0.006] }),
-    worm: Nematode.part({ length: 0.18, diameter: 0.008, taper: [0.5, 1, 0.25] }),
+    snake: AutoMovieArchetypeSnake.part({ length: 0.9, radii: [0.018, 0.02, 0.014, 0.006] }),
+    worm: AutoMovieArchetypeNematode.part({ length: 0.18, diameter: 0.008, taper: [0.5, 1, 0.25] }),
   }, ({ site, sites }) => {
     for (const [id, pitch, names, radii] of [
       ["snake", 0.3, ["headRest", "body1Rest", "body2Rest"], [0.018, 0.02, 0.014]],
@@ -388,9 +388,9 @@ test("each tapered link publishes a belly span running aft on its own segment", 
 
 test("incomplete animal sections report their count and never invent a segment", () => {
   const fixture = openPartFixture({
-    fish: Fish.part({ sections: Fish.REFERENCE.sections.slice(0, 1) }),
-    snake: Snake.part({ radii: [0.01] }),
-    nematode: Nematode.part({ taper: [] }),
+    fish: AutoMovieArchetypeFish.part({ sections: AutoMovieArchetypeFish.REFERENCE.sections.slice(0, 1) }),
+    snake: AutoMovieArchetypeSnake.part({ radii: [0.01] }),
+    nematode: AutoMovieArchetypeNematode.part({ taper: [] }),
   });
   try {
     for (const [id, field, count] of [
@@ -409,11 +409,11 @@ test("incomplete animal sections report their count and never invent a segment",
 
 test("incomplete body profiles have a count finding and no invented skeleton", () => {
   for (const [field, count, declaration] of [
-    ["sections", 2, Fish.create({ ...Fish.REFERENCE, sections: Fish.REFERENCE.sections.slice(0, 2) })],
-    ["stations", 1, Snake.create({ ...Snake.REFERENCE, radii: [0.01] })],
-    ["links", 0, Nematode.create({ ...Nematode.REFERENCE, build: { taper: [] } })],
-    ["segments", 1.5, Myriapod.create({ ...Myriapod.REFERENCE, build: { segments: 1.5 } })],
-    ["mantleStations", 0, Squid.create({ ...Squid.REFERENCE, build: { mantle: [] } })],
+    ["sections", 2, AutoMovieArchetypeFish.create({ ...AutoMovieArchetypeFish.REFERENCE, sections: AutoMovieArchetypeFish.REFERENCE.sections.slice(0, 2) })],
+    ["stations", 1, AutoMovieArchetypeSnake.create({ ...AutoMovieArchetypeSnake.REFERENCE, radii: [0.01] })],
+    ["links", 0, AutoMovieArchetypeNematode.create({ ...AutoMovieArchetypeNematode.REFERENCE, build: { taper: [] } })],
+    ["segments", 1.5, AutoMovieArchetypeMyriapod.create({ ...AutoMovieArchetypeMyriapod.REFERENCE, build: { segments: 1.5 } })],
+    ["mantleStations", 0, AutoMovieArchetypeSquid.create({ ...AutoMovieArchetypeSquid.REFERENCE, build: { mantle: [] } })],
   ] as const) {
     assert.deepEqual(declaration.parts, [], field);
     assert.equal(declaration.physics, null, field);
@@ -426,12 +426,12 @@ test("incomplete body profiles have a count finding and no invented skeleton", (
 });
 
 test("removing the arms leaves the tentacles free to bend", () => {
-  readPart(Squid.part({ arms: 0, tentacleLength: 0.4 }), (squid) => {
+  readPart(AutoMovieArchetypeSquid.part({ arms: 0, tentacleLength: 0.4 }), (squid) => {
     squid.omits("arm1", "arm8");
     assertNear(squid.port("leftTentacleTip").at[2], -0.454, "straight tentacle");
     assertNear(squid.port("leftTentacleTip", { leftTentacle: 90 }).at[2], -0.054, "turned tentacle");
   });
-  readPart(Jellyfish.part({ arms: 0, tentacleLinks: 2, tentacleLength: 0.4 }), (jelly) => {
+  readPart(AutoMovieArchetypeJellyfish.part({ arms: 0, tentacleLinks: 2, tentacleLength: 0.4 }), (jelly) => {
     jelly.omits("arm1", "arm1Link2", "tentacle1Link3");
     assertNear(jelly.port("tentacle1Tip").at[2], -0.4, "straight strand");
     const bent = { tentacle1Link2: 90 };
@@ -442,17 +442,17 @@ test("removing the arms leaves the tentacles free to bend", () => {
 
 test("invalid limb counts preserve the other rows and omit every dependent joint", () => {
   for (const [field, count, declaration, absent, present] of [
-    ["arms", 2.5, Squid.create({ ...Squid.REFERENCE, build: { arms: 2.5 } }), /^arm/, "leftTentacle"],
-    ["tentacleLinks", 0, Squid.create({ ...Squid.REFERENCE, build: { tentacleLinks: 0 } }), /Tentacle/, "arm1"],
-    ["tentacles", 1.5, Jellyfish.create({ ...Jellyfish.REFERENCE, build: { tentacles: 1.5 } }), /^(margin|tentacle)/, "arm1"],
-    ["armLinks", 0, Jellyfish.create({ ...Jellyfish.REFERENCE, build: { armLinks: 0 } }), /^arm/, "tentacle1"],
-    ["legless", 5, Myriapod.create({ ...Myriapod.REFERENCE, build: { segments: 4, legless: 5 } }), /Leg/, "segment2"],
+    ["arms", 2.5, AutoMovieArchetypeSquid.create({ ...AutoMovieArchetypeSquid.REFERENCE, build: { arms: 2.5 } }), /^arm/, "leftTentacle"],
+    ["tentacleLinks", 0, AutoMovieArchetypeSquid.create({ ...AutoMovieArchetypeSquid.REFERENCE, build: { tentacleLinks: 0 } }), /Tentacle/, "arm1"],
+    ["tentacles", 1.5, AutoMovieArchetypeJellyfish.create({ ...AutoMovieArchetypeJellyfish.REFERENCE, build: { tentacles: 1.5 } }), /^(margin|tentacle)/, "arm1"],
+    ["armLinks", 0, AutoMovieArchetypeJellyfish.create({ ...AutoMovieArchetypeJellyfish.REFERENCE, build: { armLinks: 0 } }), /^arm/, "tentacle1"],
+    ["legless", 5, AutoMovieArchetypeMyriapod.create({ ...AutoMovieArchetypeMyriapod.REFERENCE, build: { segments: 4, legless: 5 } }), /Leg/, "segment2"],
   ] as const) {
     const result = archetypeFamilyCompiler.model.compile(declaration);
     assert.ok(!result.success, field);
     assert.ok(result.errors.some(({ segments, value }) => segments.includes(field) && value === count), field);
     assert.ok(result.value, field);
-    const reader = take(archetypeFamilyCompiler.model.prepare(result.value, {
+    const reader = requireArchetypeFixture(archetypeFamilyCompiler.model.prepare(result.value, {
       tables: ["pose"], sites: [],
     }));
     const ids = reader.joints.map(({ id }) => id);

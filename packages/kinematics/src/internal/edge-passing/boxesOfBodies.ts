@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryCubicPieceOperations,
-  AutoMovieGeometryMath,
-} from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -13,36 +10,26 @@ import { holderLink } from "../frame-owners/holderLink";
 import type { ITimed } from "../leg-solving/ITimed";
 import { reachOf } from "../mass-leading/reachOf";
 import { groupPieces } from "../piece-joining/groupPieces";
-
-/** A box over some seconds: least and greatest x, y, z. */
-interface IBoxed extends IAutoMovieMotionInterval {
-  readonly box: readonly number[];
-}
-
-/** What is nowhere, and what can be anywhere. */
-const NOWHERE: readonly number[] = [
-  Infinity,
-  Infinity,
-  Infinity,
-  -Infinity,
-  -Infinity,
-  -Infinity,
-];
-const ANYWHERE: readonly number[] = [
-  -Infinity,
-  -Infinity,
-  -Infinity,
-  Infinity,
-  Infinity,
-  Infinity,
-];
+import { ANYWHERE } from "./ANYWHERE";
+import type { IBoxed } from "./IBoxed";
+import { NOWHERE } from "./NOWHERE";
+import { farthestCorner } from "./farthestCorner";
+import { layBoxes } from "./layBoxes";
+import { roundOutward } from "./roundOutward";
+import { widenBox } from "./widenBox";
 
 /**
  * Tell in which boxes of the world a body with all its solids stays over the staging.
  *
  * Each piece of the curve of its root gives one box, wider by the reach of its joints. A held body
- * is within the box of its holder, wider by the place at which it is held. Such a box is a bound,
- * so it is too large rather than too small. A body is nowhere before and after it exists.
+ * is within the box of its holder, wider by the place at which it is held. Every step rounds outward,
+ * so a box bounds the pieces that are given. What a later solve does to a root is not in them, so whoever
+ * reads the boxes before the solves asks again with the finished pieces. A link that has come off is in the
+ * box of its body, wherever it went.
+ *
+ * A body is nowhere before and after it exists. While it exists and no piece tells where, it can be
+ * anywhere. Gaps up to the tolerance of the clock belong to the piece beside them, because a curve
+ * keeps the value of its end outside of its knots.
  *
  * @returns A reader that keeps the boxes of each body.
  */
@@ -64,46 +51,65 @@ export function boxesOfBodies(
     const reach: number = reachOf(passes, staging.bodies[body]!.rig);
     indexed ??= groupPieces(pieces);
     const found: readonly IBoxed[] = (indexed.get(body) ?? [])
-      .flatMap(({ interval, holder, place }): readonly IBoxed[] => {
-        if (place === null) return [{ ...interval, box: ANYWHERE }];
-        const own: readonly IBoxed[] = boxesOfCurve(place, interval);
-        if (holder === -1)
-          return own.map((one) => ({ ...one, box: widen(one.box, reach) }));
-        const link: ReturnType<typeof holderLink> = holderLink(staging, body, holder);
-        if (link === null) return [{ ...interval, box: ANYWHERE }];
-        if (link.body === -1)
-          return own.map((one) => ({ ...one, box: widen(one.box, reach) }));
-        const far = (box: readonly number[], axis: number): number => Math.max(-box[axis]!, box[3 + axis]!);
-        let arm = 0;
-        for (const { box } of own)
-          arm = Math.max(arm, AutoMovieGeometryMath.hypot(far(box, 0), far(box, 1), far(box, 2)));
-        return boxesOf(link.body)
-          .filter(({ start, end }) => start <= interval.end && interval.start <= end)
-          .map(({ start, end, box }) => ({
-            start: Math.max(start, interval.start), end: Math.min(end, interval.end), box: widen(box, arm + reach),
-          }));
+      .flatMap((piece): readonly IBoxed[] => {
+        const { parted = [] } = piece;
+        if (parted.length === 0) return placed(piece);
+        // What hangs on a link goes with it, so the links around it count from its own place.
+        let off: readonly number[] = NOWHERE;
+        for (const { link, place } of parted) {
+          const around: number = reachOf(passes, staging.bodies[body]!.rig, link);
+          for (const { box } of boxesOfCurve(place, piece.interval)) off = joinBox(off, widenBox(box, around));
+        }
+        return placed(piece).map((one) => ({ ...one, box: joinBox(one.box, off) }));
       })
       .filter(({ start, end }) => start < end);
-    known.set(body, found);
-    return found;
-  };
-  return (body) => {
-    const times: number[] = [whole.start];
-    const boxes: number[] = [];
-    const lay = (until: number, box: readonly number[]): void => {
-      if (until <= times.at(-1)!) return;
-      times.push(until);
-      boxes.push(...box);
-    };
-    for (const { start, end, box } of boxesOf(body)) {
-      lay(start, NOWHERE);
-      lay(end, box);
+    const covered: readonly IBoxed[] = coverLife(body, found);
+    known.set(body, covered);
+    return covered;
+
+    /** The boxes of the body by the place of its root. */
+    function placed({ interval, holder, place }: IAutoMovieResolvedPieces): readonly IBoxed[] {
+      if (place === null) return [{ ...interval, box: ANYWHERE }];
+      const own: readonly IBoxed[] = boxesOfCurve(place, interval);
+      if (holder === -1)
+        return own.map((one) => ({ ...one, box: widenBox(one.box, reach) }));
+      const link: ReturnType<typeof holderLink> = holderLink(staging, body, holder);
+      if (link === null) return [{ ...interval, box: ANYWHERE }];
+      if (link.body === -1)
+        return own.map((one) => ({ ...one, box: widenBox(one.box, reach) }));
+      let arm = 0;
+      for (const { box } of own) arm = Math.max(arm, farthestCorner(box));
+      const by: number = roundOutward(arm + reach, true);
+      return boxesOf(link.body)
+        .filter(({ start, end }) => start <= interval.end && interval.start <= end)
+        .map(({ start, end, box }) => ({
+          start: Math.max(start, interval.start), end: Math.min(end, interval.end), box: widenBox(box, by),
+        }));
     }
-    lay(whole.end, NOWHERE);
-    // A staging without a length has no box, and then nothing bounds a place.
-    if (boxes.length === 0) lay(whole.start + 1, ANYWHERE);
-    return { times: Float64Array.from(times), boxes: Float64Array.from(boxes) };
   };
+  /** Say for all of the life of a body where it is, also where no piece tells it. */
+  const coverLife = (body: number, found: readonly IBoxed[]): readonly IBoxed[] => {
+    const { from, to } = staging.bodies[body]!;
+    const begin: number = Math.max(schedule.seconds[from]!, whole.start);
+    const finish: number = Math.min(schedule.seconds[to]!, whole.end);
+    if (begin >= finish) return found;
+    const tolerance: number = staging.staging.tolerance.time;
+    const covered: IBoxed[] = [];
+    let until: number = begin;
+    for (const one of found) {
+      const gap: number = one.start - until;
+      if (gap > tolerance) covered.push({ start: until, end: one.start, box: ANYWHERE });
+      covered.push(gap > 0 && gap <= tolerance ? { ...one, start: until } : one);
+      until = Math.max(until, one.end);
+    }
+    const rest: number = finish - until;
+    if (rest <= 0) return covered;
+    const last: IBoxed | undefined = covered.at(-1);
+    if (last !== undefined && rest <= tolerance) covered[covered.length - 1] = { ...last, end: finish };
+    else covered.push({ start: until, end: finish, box: ANYWHERE });
+    return covered;
+  };
+  return (body) => layBoxes(whole, boxesOf(body));
 }
 
 /** One box for each piece of a curve of places. */
@@ -118,14 +124,15 @@ function boxesOfCurve(
     const [from, to]: readonly [number, number] = [times[piece]!, times[piece + 1]!];
     const box: number[] = [0, 0, 0, 0, 0, 0];
     for (let axis: number = 0; axis < 3; ++axis) {
-      const { least, greatest } = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, 4 * (3 * piece + axis), 0, to - from);
-      [box[axis], box[3 + axis]] = [least, greatest];
+      const { min, max } = AutoMovieGeometryCubicPieceOperations.cubicHullBounds(coefficients, 4 * (3 * piece + axis), roundOutward(to - from, true));
+      [box[axis], box[3 + axis]] = [min, max];
     }
     // Outside of its knots a curve keeps the value of its end.
     return { start: piece === 0 ? start : Math.max(from, start), end: piece === last ? end : Math.min(to, end), box };
   }).filter((one) => one.start < one.end);
 }
 
-function widen(box: readonly number[], by: number): readonly number[] {
-  return box.map((value, at) => (at < 3 ? value - by : value + by));
+/** The least box around two others. */
+function joinBox(one: readonly number[], other: readonly number[]): readonly number[] {
+  return one.map((value, at) => (at < 3 ? Math.min(value, other[at]!) : Math.max(value, other[at]!)));
 }

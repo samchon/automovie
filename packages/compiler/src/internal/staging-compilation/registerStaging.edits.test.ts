@@ -7,7 +7,7 @@ import type {
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import {
-  AutoMovieKinematicsBaseChecking as Checking,
+  AutoMovieKinematicsBaseChecking,
   AutoMovieKinematicsMotionPlaying,
   type AutoMovieKinematicsStagingPlaying,
 } from "@automovie/kinematics";
@@ -206,12 +206,12 @@ test.each([4, 8])("a late piece edit through the compiler rechecks one of %d pre
       return Reflect.get(target, name, receiver);
     },
   });
-  const input: Checking.IProps = {
+  const input: AutoMovieKinematicsBaseChecking.IProps = {
     staging, reads, schedule, wanted, interval: { start: 0, end }, pieces,
     clearances: [], masses: [], last: null,
   };
-  const prepare = (): Checking.IPrepared => {
-    const base = Checking.prepare(input);
+  const prepare = (): AutoMovieKinematicsBaseChecking.IPrepared => {
+    const base = AutoMovieKinematicsBaseChecking.prepare(input);
     return {
       ...base,
       parts: (props, rig, statement) => {
@@ -239,7 +239,7 @@ test.each([4, 8])("a late piece edit through the compiler rechecks one of %d pre
   const prepared = prepare();
   /** How often a first look at a movement samples each body, and what it finds. */
   const lookFirst = (current: typeof pieces) => {
-    const result = Checking.check({ ...input, pieces: current, prepared: prepare() });
+    const result = AutoMovieKinematicsBaseChecking.check({ ...input, pieces: current, prepared: prepare() });
     for (const trace of [bodies, statements, origins]) trace.length = 0;
     slots = 0;
     return { result, samples: sampled() };
@@ -252,7 +252,7 @@ test.each([4, 8])("a late piece edit through the compiler rechecks one of %d pre
   try {
     read(db, (context) => {
       const passes = register(context);
-      let last: Checking.ILast | null = null;
+      let last: AutoMovieKinematicsBaseChecking.ILast | null = null;
       for (const [step, current] of [pieces, changed, changed, pieces].entries()) {
         const now = { ...input, pieces: current };
         const first = lookFirst(current);
@@ -277,7 +277,7 @@ test.each([4, 8])("a late piece edit through the compiler rechecks one of %d pre
         // Which piece was sampled shows in the answers that are new.
         const rebuilt: [number, number][] = [];
         for (const body of ids.keys()) {
-          const parts = (checked: Checking.IChecked) =>
+          const parts = (checked: AutoMovieKinematicsBaseChecking.IChecked) =>
             checked.answers.requirements.find((row) => row.asked?.name === `${body + 2}/0/`)!.parts!;
           const currentParts = parts(result.value);
           assert.equal(currentParts.length, end);
@@ -411,11 +411,25 @@ test("the poses of a walk keep one detached staging per distinct solve scope", (
     assert.ok(played.legs?.length);
     assert.equal(played.reportBasis.type, "played");
     for (const { timed } of [played.reportBasis, ...played.legs]) {
-      for (const key of ["passes", "replay", "names"])
+      for (const key of [
+        "passes", "replay", "names", "weights", "targetBodies", "rated", "jointIndex", "roots", "impacts",
+      ])
         assert.equal(Object.hasOwn(timed, key), false, key);
     }
     assert.equal(held, distinct);
     assert.ok(db.memory().retained > 0);
+    // A later report must still have the solved inputs of the original walk.
+    const deferred = read(db, (context) => operations.report(context, { staging }));
+    assert.ok(deferred.value && deferred.value.statements.length > 0);
+    const fresh = watchStaging({});
+    try {
+      const full = read(fresh.database, (context) =>
+        fresh.compile(context, { staging: structuredClone(staging) }));
+      assert.ok(full.value);
+      assert.deepEqual(deferred, { ...full, value: full.value.report });
+    } finally {
+      fresh.database.close();
+    }
   } finally {
     db.close();
   }

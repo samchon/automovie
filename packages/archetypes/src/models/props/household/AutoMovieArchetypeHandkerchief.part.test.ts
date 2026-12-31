@@ -6,12 +6,12 @@ import { partYields } from "../../../internal/test/parts/partYields";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeHandkerchief as Handkerchief } from "./AutoMovieArchetypeHandkerchief";
+import { AutoMovieArchetypeHandkerchief } from "./AutoMovieArchetypeHandkerchief";
 
-const ref = Handkerchief.REFERENCE;
+const ref = AutoMovieArchetypeHandkerchief.REFERENCE;
 
 test("folds the reference handkerchief into eight layers with its full square mass", () => {
-  const part = Handkerchief.part();
+  const part = AutoMovieArchetypeHandkerchief.part();
   assertObjectPart(part, {
     kg: ref.sideLength * ref.sideLength * ref.arealMass,
     size: [0.25 * ref.sideLength, 8 * ref.thickness, 0.5 * ref.sideLength],
@@ -28,8 +28,8 @@ test("folds the reference handkerchief into eight layers with its full square ma
 
 test("places packet sites and unfolds the handkerchief layers via opened", () => {
   const sheet = { fabric: { bending: 0.00002, shear: 30 }, source: "linen fixture" };
-  const loose = Handkerchief.part({ sheet, sideLength: 0.4, thickness: 0.001, arealMass: 0.125 });
-  const folded = Handkerchief.part();
+  const loose = AutoMovieArchetypeHandkerchief.part({ sheet, sideLength: 0.4, thickness: 0.001, arealMass: 0.125 });
+  const folded = AutoMovieArchetypeHandkerchief.part();
   assert.deepEqual(Object.keys(partYields(folded)), []);
   const laws = Object.values(partYields(loose));
   assert.equal(laws.length, 1);

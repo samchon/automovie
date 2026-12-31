@@ -8,11 +8,18 @@ import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { answersOf } from "../../../internal/test/staging/answersOf";
 import { assertCutDeclaration } from "../../../internal/test/staging/assertCutDeclaration";
+import { assertNear } from "../../../internal/test/staging/assertNear";
 import { courseGoals } from "../../../internal/test/staging/courseGoals";
+import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { drawActs } from "../../../internal/test/staging/drawActs";
+import { drawnAbout } from "../../../internal/test/staging/drawnAbout";
 import { findStatement } from "../../../internal/test/staging/findStatement";
 import { numberOf } from "../../../internal/test/staging/numberOf";
+import { placeStrider } from "../../../internal/test/staging/placeStrider";
 import { readSupports } from "../../../internal/test/staging/readSupports";
+import { sharedDraws } from "../../../internal/test/staging/sharedDraws";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionReaction } from "./AutoMovieMotionReaction";
 
@@ -134,7 +141,7 @@ describe("Reactions: give, stagger, and fall", (): void => {
     const tipped = (tipShare: number, second: number) => {
       const group = AutoMovieMotionReaction.stagger({
         ...START, id: "tips", stood, way: { x: -1, z: 0 },
-        steps: [{ side: "right", goes: 0.5 }, { side: "left", goes: second }],
+        steps: [{ side: "right", goes: 0.5, until: null }, { side: "left", goes: second, until: null }], opening: { left: "caught0", right: "tipped" },
         tips: 0.25, swings: 0.2, settles: 0.4, tipShare, lift: 0.0625,
       });
       const { aim } = findStatement(group, "way/named0At1", "goal");
@@ -153,18 +160,98 @@ describe("Reactions: give, stagger, and fall", (): void => {
     assert.equal(tipped(0.5, 1), -0.25);
   });
 
+  test("a drawn quantity of a reaction has one name wherever the act uses it", (): void => {
+    const way = { x: drawnAbout(0.6), z: drawnAbout(-0.8) };
+    assert.deepEqual(sharedDraws(AutoMovieMotionReaction.give({
+      ...START, id: "gives", way, side: "left", share: drawnAbout(0.5), chestAngle: drawnAbout(3),
+      how: { lean: drawnAbout(16), goes: drawnAbout(0.25), sinks: drawnAbout(0.125), bends: { "neck.flexion": drawnAbout(8) }, times: [0.3, 0.2, 0.5] },
+    })), new Map([
+      [0.6, "@Reaction/way.x"], [-0.8, "@Reaction/way.z"], [0.5, "@Reaction/strength"], [3, "@Reaction/chestAngle"],
+      [16, "@Reaction/lean"], [0.25, "@Reaction/goes"], [0.125, "@Reaction/sinks"], [8, "@Reaction/shown0"],
+    ]));
+    // Both ground axes of every place read one push, one step and one share, so nothing leaves the way of the push.
+    assert.deepEqual(sharedDraws(AutoMovieMotionReaction.stagger({
+      ...START, id: "staggers", way,
+      steps: [{ side: "right", goes: drawnAbout(0.35), until: null }, { side: "left", goes: drawnAbout(0.45), until: null }],
+      opening: { left: "caught0", right: "tipped" },
+      tips: 0.25, swings: 0.2, settles: 0.4, tipShare: drawnAbout(0.3), lift: drawnAbout(0.06),
+    })), new Map([
+      [0.6, "@Passage/way.x"], [-0.8, "@Passage/way.z"], [0.35, "@Passage/catch0"], [0.45, "@Passage/catch1"],
+      [0.3, "@Passage/tipShare"], [0.06, "@Passage/lift"],
+    ]));
+    assert.deepEqual(sharedDraws(AutoMovieMotionReaction.fall({
+      ...START, id: "falls", ground: GROUND_TOP, onto: "back", seated: 0.5, rolls: 0.4, supine: 0.3, rollLean: -45, seat: drawnAbout(-0.54),
+    })), new Map([[-0.54, "@Passage/seat"]]));
+    assert.deepEqual(sharedDraws(AutoMovieMotionReaction.fall({
+      ...START, id: "falls", ground: GROUND_TOP, onto: "front", kneels: 0.5, braced: 0.4, prone: 0.6, kneelLean: 30, braceLean: 70,
+      kneelHip: drawnAbout(100), braceElbow: drawnAbout(28), kneeAhead: drawnAbout(0.2), palmOut: drawnAbout(0.22), palmAhead: drawnAbout(0.55),
+    })), new Map([
+      [100, "@Passage/kneelHip"], [28, "@Passage/braceElbow"], [0.2, "@Passage/kneeAhead"], [0.22, "@Passage/palmOut"], [0.55, "@Passage/palmAhead"],
+    ]));
+  });
+
+  test("a stagger keeps a foot on the ground as long as its release says, even through its own step", (): void => {
+    const stagger = AutoMovieMotionReaction.stagger({
+      ...START, id: "staggers", way: { x: 0, z: -1 },
+      steps: [{ side: "right", goes: 0.35, until: null }], opening: { left: null, right: null },
+      tips: 0.25, swings: 0.2, settles: 0.4, tipShare: 0.35, lift: 0.06,
+    });
+    const { sites, way } = readSupports(stagger, "a");
+    // The step contradicts this release, and the staging still says both, so that the compiler can tell.
+    assert.deepEqual(sites("lifts0"), FEET);
+    assert.deepEqual(sites("caught0"), ["leftHeel", "leftToePads", "rightHeel", "rightSole", "rightToePads"]);
+
+    // Contacts share one rank and one weight, so each contact of the right foot misses a part of the step.
+    const { played, errors } = drawActs({ bodies: [placeStrider("a")], statements: [stagger] });
+    const start = played.pose("a", 0);
+    const step = 0.35 * distanceOf(start(null).position, start("leftSole").position);
+    // The staging puts its moment `start` before the act.
+    const inside = `$.statements[1].statements[${stagger.statements.indexOf(way)}]`;
+    const contacts = (["rightHeel", "rightToePads", "rightSole"] as const).map((part) => {
+      const index = way.statements.findIndex((one) =>
+        one.type === "relation" && one.b.type === "offset" && one.b.from.type === "body" && one.b.from.frame === part);
+      assert.ok(index >= 0, part);
+      return { part, path: `${inside}.statements[${index}]`, id: `staggers/way/${way.statements[index]!.id}` };
+    });
+    const missed = errors.filter(({ path, reason }) =>
+      path.startsWith(inside) && reason.startsWith("The relation ") && / m(?: are missing)?\./.test(reason));
+    assert.deepEqual(missed.map(({ kind, severity, path }) => [kind, severity, path]),
+      contacts.map(({ path }) => ["missed", "error", path]), JSON.stringify(errors.map(({ path, reason }) => [path, reason])));
+
+    const [heel, , sole] = contacts.map(({ part, id }, index) => {
+      assert.ok(missed[index]!.reason.startsWith(`The relation ${id} `), missed[index]!.reason);
+      const place = start(part).position.z - (part === "rightSole" ? step : 0);
+      const gaps = answersOf(played, id).flatMap(({ part: axis, worst, outcome }) => {
+        if (axis !== "z" || (outcome.type !== "nearest" && outcome.type !== "impossible")) return [];
+        assert.ok(worst !== null && outcome.remains.unit === "m", id);
+        assertNear(outcome.remains.value, Math.abs(played.frame("a", part, worst).position.z - place), `${id} at ${worst}`);
+        return [outcome.remains.value];
+      });
+      assert.ok(gaps.length > 0, id);
+      return Math.max(...gaps);
+    });
+    // Heel and sole are fixed on one link. A turn of the foot parts their ways by twice their distance at most.
+    const between = distanceOf(start("rightHeel").position, start("rightSole").position);
+    assert.ok(heel! + sole! >= step - 2 * between, JSON.stringify({ heel, sole, step, between }));
+  });
+
   test.each([8, 16, 30, 300])("a stagger reads each of %i step sides once even on consecutive hops", (count): void => {
     let reads = 0, targets = 0;
-    const step = (index: number): AutoMovieMotionReaction.IStep => ({
-      get side() {
-        ++reads;
-        return index % 3 === 0 ? "left" as const : "right" as const;
-      },
-      get goes() { ++targets; return 0.01 * (index + 1); },
-    });
+    const step = (index: number): AutoMovieMotionReaction.IStep => {
+      // The feet go left, right, right. A sole leaves with the catch before the next step of its own foot.
+      const next = index + [3, 1, 2][index % 3]!;
+      return {
+        get side() {
+          ++reads;
+          return index % 3 === 0 ? "left" as const : "right" as const;
+        },
+        get goes() { ++targets; return 0.01 * (index + 1); },
+        until: next < count ? `caught${next - 1}` : null,
+      };
+    };
     const reaction = AutoMovieMotionReaction.stagger({
       ...START, id: "staggers", way: { x: 0, z: -1 },
-      steps: [step(0), ...Array.from({ length: count - 1 }, (_, i) => step(i + 1))],
+      steps: [step(0), ...Array.from({ length: count - 1 }, (_, i) => step(i + 1))], opening: { left: "tipped", right: "caught0" },
       tips: 0.25, swings: 0.2, settles: 0.4, tipShare: 0.35, lift: 0.06,
     });
     assert.equal(reads, count);
@@ -192,7 +279,7 @@ describe("Reactions: give, stagger, and fall", (): void => {
   test("who staggers catches each step with the foot that has left the ground", (): void => {
     const { beats, sites, delay, way } = readSupports(AutoMovieMotionReaction.stagger({
       ...START, id: "staggers", way: { x: 0, z: -1 },
-      steps: [{ side: "right", goes: 0.35 }, { side: "left", goes: 0.45 }],
+      steps: [{ side: "right", goes: 0.35, until: null }, { side: "left", goes: 0.45, until: null }], opening: { left: "caught0", right: "tipped" },
       tips: 0.25, swings: 0.2, settles: 0.4, tipShare: 0.35, lift: 0.06,
     }), "a");
     assert.deepEqual(beats, ["begin", "still", "tipped", "lifts0", "caught0", "lifts1", "caught1", "stands", "end"]);
@@ -211,7 +298,8 @@ describe("Reactions: give, stagger, and fall", (): void => {
     const body = { id: "a", names: { rightSole: "shoe", leftSole: "boot" } };
     const step = (side: "left" | "right") => assertCutDeclaration(AutoMovieMotionReaction.stagger, {
       ...START, id: "stumble", body, way: { x: 0, z: -1 },
-      steps: [{ side: "right", goes: 0.35 }, { side, goes: 0.45 }],
+      steps: [{ side: "right", goes: 0.35, until: side === "right" ? "caught0" : null }, { side, goes: 0.45, until: null }],
+      opening: { left: side === "left" ? "caught0" : null, right: "tipped" },
       tips: 0.25, swings: 0.2, settles: 0.4, tipShare: 0.35, lift: 0.06,
     });
     const repeat = readSupports(step("right"), "a");

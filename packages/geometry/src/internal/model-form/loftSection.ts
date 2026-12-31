@@ -20,7 +20,7 @@ export function loftSection(
         throw new RangeError("Resolve each section's anchor before construction");
       return p;
     });
-  const { radius, arc = { from: 0, to: 360 } } = input;
+  const { radius, middle, arc = { from: 0, to: 360 } } = input;
   // An open arc has one corner more than it has sides.
   const segments: number = input.segments ??
     (sharedCorners ? sharedCorners() : loftCorners(others)) -
@@ -36,6 +36,14 @@ export function loftSection(
     const z: number = override ?? (typeof radius === "number" ? radius : radius.z);
     if (x <= 0 || z <= 0)
       throw new RangeError("A regular section requires positive radii");
-    return { x: d.x * x, y: input.y, z: d.y * z };
+    const point = { x: d.x * x, y: input.y, z: d.y * z };
+    if (middle) {
+      point.x += middle[0];
+      point.z += middle[1];
+      // A centre and radius of like sign may overflow on addition.
+      if (Math.abs(point.x) === Infinity || Math.abs(point.z) === Infinity)
+        throw new RangeError("The shifted section is outside the coordinate range.");
+    }
+    return point;
   });
 }

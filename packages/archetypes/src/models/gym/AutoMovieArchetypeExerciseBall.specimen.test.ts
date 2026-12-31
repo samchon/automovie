@@ -6,12 +6,12 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeExerciseBall as ExerciseBall } from "./AutoMovieArchetypeExerciseBall";
+import { AutoMovieArchetypeExerciseBall } from "./AutoMovieArchetypeExerciseBall";
 
 test("An inflated exercise ball carries a rolling resistance and two support patches", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = ExerciseBall.part({
+    const part = AutoMovieArchetypeExerciseBall.part({
       fill: "air", diameter: 0.6, wall: 0.03, rolling: 0.007,
       massKg: 1.3,
     });
@@ -37,7 +37,7 @@ test("An inflated exercise ball carries a rolling resistance and two support pat
     assert.ok(pairs.some(({ from, to }) => from === "rightGrip" && to === "leftGrip"));
     const fixture = openPartFixture({
       thick: part,
-      thin: ExerciseBall.part({ fill: "air", diameter: 0.6, massKg: 1.3, wall: 0.003 }),
+      thin: AutoMovieArchetypeExerciseBall.part({ fill: "air", diameter: 0.6, massKg: 1.3, wall: 0.003 }),
     });
     try {
       const moment = (id: string) => Object.values(requireArchetypeFixture(

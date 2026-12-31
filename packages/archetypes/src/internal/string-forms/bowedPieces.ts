@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { roundedOutline } from "../device-parts/roundedOutline";
@@ -325,7 +325,7 @@ type Carving = NonNullable<Parameters<typeof sectionLoft>[2]["carving"]>;
 function carve(
   section: (row: Parameters<Carving>[0][number]) => ReturnType<typeof WOOD_SECTIONS.trough<string>>,
 ): Carving {
-  return (rows) => Sketch.loft<string>(rows.map((row) => section(row)));
+  return (rows) => AutoMovieArchetypeSketch.loft<string>(rows.map((row) => section(row)));
 }
 
 interface IBowedPieces {

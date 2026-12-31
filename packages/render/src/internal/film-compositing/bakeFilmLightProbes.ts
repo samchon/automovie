@@ -126,7 +126,7 @@ export function bakeFilmLightProbes(
     (): void => { scene.background = prior.background; },
     (): void => { scene.overrideMaterial = prior.override; },
     (): void => renderer.setRenderTarget(prior.target),
-    (): void => { renderer.setClearColor(prior.clearColor, prior.clearAlpha); },
+    (): void => { renderer.setClearColor!(prior.clearColor, prior.clearAlpha); },
     (): void => { renderer.autoClear = prior.autoClear; },
     (): void => { renderer.toneMapping = prior.toneMapping; },
     (): void => { renderer.toneMappingExposure = prior.exposure; },

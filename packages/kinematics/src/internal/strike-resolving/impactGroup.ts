@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieDirections,
   IAutoMovieMotionInterval,
@@ -35,7 +35,7 @@ export function impactGroup(
     const [a, b] = [rigidFrame(frames[0]!), rigidFrame(frames[1]!)];
     if (a === null || b === null) return [];
     const hold: ReturnType<typeof holdOf> = holdOf(staging, statement);
-    const names = Reading.DIRECTION_NAMES.filter((name) => hold[name]?.type !== "open" && hold[name]?.type !== "bounded");
+    const names = AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.filter((name) => hold[name]?.type !== "open" && hold[name]?.type !== "bounded");
     return names.length === 0 ? [] : [{ statement, a, b, names }];
   });
 

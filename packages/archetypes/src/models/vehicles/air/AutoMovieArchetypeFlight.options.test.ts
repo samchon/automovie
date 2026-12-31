@@ -6,18 +6,18 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeAircraft as Aircraft } from "./AutoMovieArchetypeAircraft";
-import { AutoMovieArchetypeHelicopter as Helicopter } from "./AutoMovieArchetypeHelicopter";
-import { AutoMovieArchetypeSpacecraft as Spacecraft } from "./AutoMovieArchetypeSpacecraft";
+import { AutoMovieArchetypeAircraft } from "./AutoMovieArchetypeAircraft";
+import { AutoMovieArchetypeHelicopter } from "./AutoMovieArchetypeHelicopter";
+import { AutoMovieArchetypeSpacecraft } from "./AutoMovieArchetypeSpacecraft";
 
 test("flight controls sweep the flap chord of the specified wing while the wheelbase stays fixed", () => {
-  const surfaces = Aircraft.BUILD.surfaces;
+  const surfaces = AutoMovieArchetypeAircraft.BUILD.surfaces;
   const build = {
     wheelbase: 1.8,
     surfaces: { ...surfaces, flap: { ...surfaces.flap, chord: 0.3, turn: 60 } },
   };
   for (const [wingArea, chord] of [[18, 1.5], [21.6, 1.8]] as const)
-    readPart(Aircraft.part({ length: 9, span: 12, height: 3, mass: 1010, wingArea, build }), (plane) => {
+    readPart(AutoMovieArchetypeAircraft.part({ length: 9, span: 12, height: 3, mass: 1010, wingArea, build }), (plane) => {
       plane.spans([-6, 0, -6.3], [6, 3, 2.7]);
       assertNear(plane.weigh().mass, 1010, "airframe");
       plane.stands("noseWheelMark", [0, 0.18, 1.98]);
@@ -32,10 +32,10 @@ test("flight controls sweep the flap chord of the specified wing while the wheel
 });
 
 test("flight gearbox turns the tail tips around the hub of the resized boom", () => {
-  const part = Helicopter.part({
+  const part = AutoMovieArchetypeHelicopter.part({
     width: 1.6, length: 12, height: 3.4, rotor: 10, tailRotor: 1.6,
     form: { boomRatio: 0.5, tailHubOffset: 0.15 },
-    build: { tailRotor: { ...Helicopter.BUILD.tailRotor, gearing: 6 } },
+    build: { tailRotor: { ...AutoMovieArchetypeHelicopter.BUILD.tailRotor, gearing: 6 } },
   });
   readPart(part, (craft) => {
     craft.stands("mainBlade0Tip", [5, 3.25, 0]);
@@ -55,14 +55,14 @@ test("flight gearbox turns the tail tips around the hub of the resized boom", ()
 });
 
 test("flight deck seats and rails follow the cabin walls and keep the boarding passage clear", () => {
-  const part = Spacecraft.part({
+  const part = AutoMovieArchetypeSpacecraft.part({
     length: 8, width: 4.6, cabinHeight: 3, hatchHeight: 2.15, walkwayLength: 3.6,
     build: {
       skin: 0.1,
-      nose: { ...Spacecraft.BUILD.nose, length: 0.25 },
-      handrail: { ...Spacecraft.BUILD.handrail, height: 1.5, standoff: 0.12, aft: 1, forward: 4 },
-      console: { ...Spacecraft.BUILD.console, height: 0.92, ahead: 0.08 },
-      hatch: { ...Spacecraft.BUILD.hatch, swing: 75 },
+      nose: { ...AutoMovieArchetypeSpacecraft.BUILD.nose, length: 0.25 },
+      handrail: { ...AutoMovieArchetypeSpacecraft.BUILD.handrail, height: 1.5, standoff: 0.12, aft: 1, forward: 4 },
+      console: { ...AutoMovieArchetypeSpacecraft.BUILD.console, height: 0.92, ahead: 0.08 },
+      hatch: { ...AutoMovieArchetypeSpacecraft.BUILD.hatch, swing: 75 },
     },
   });
   readPart(part, (craft) => {

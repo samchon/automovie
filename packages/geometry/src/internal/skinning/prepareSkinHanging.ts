@@ -6,15 +6,26 @@ import type {
 
 import { prepareNearestSurfacePoint } from "../mesh-nearest/prepareNearestSurfacePoint";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
+import type { IHungMesh } from "./IHungMesh";
 import type { ISkinStance } from "./ISkinStance";
 import { prepareSkinJacobians } from "./prepareSkinJacobians";
+import { restoreSkinOffset } from "./restoreSkinOffset";
 
 /**
  * Prepare to hang rigid meshes on a skin, so that they follow its joints.
  *
  * Each vertex takes the weights of the place of the skin that is nearest to it, and keeps its way
- * from there. The blend of the joints then turns that way with the skin. What the skin itself adds
- * to its blend, such as its targets, its correctives and its contact, does not reach what hangs on it.
+ * from there. The blend of the joints then turns that way with the skin. The place is carried by its
+ * own weights, while the drawn face lies between corners that each take theirs. So the two part by
+ * at most the farthest that a corner of the face goes when it takes the weights of the place
+ * instead of its own. That is nothing where the corners have the same weights.
+ *
+ * What the skin itself adds to its blend, such as its targets, its correctives and its contact, does
+ * not reach what hangs on it. The gap to the drawn skin is off by at most the distance that these
+ * move the skin beneath.
+ *
+ * `restoreSkinOffset` limits the way back from a stance. Where a linear blend has all but collapsed,
+ * the mesh therefore stands nearer to the skin in the stance than it lay, and `short` says by how much.
  *
  * @param skin The skin at rest. It has faces.
  * @param stance How the skin stands while the meshes lie on it. Absent: at rest.
@@ -24,7 +35,7 @@ import { prepareSkinJacobians } from "./prepareSkinJacobians";
 export function prepareSkinHanging(
   skin: IAutoMovieMesh,
   stance?: ISkinStance,
-): (mesh: IAutoMovieMesh, anchor?: IAutoMovieVector3) => IAutoMovieMesh {
+): (mesh: IAutoMovieMesh, anchor?: IAutoMovieVector3) => IHungMesh {
   const { influences: stride = 4, joints, boneIndices, weights, binds, method }: IAutoMovieMeshSkin = skin.skin!;
   const indices: ArrayLike<number> = triangleIndicesOf(skin, "skin");
   const nearest: ReturnType<typeof prepareNearestSurfacePoint> =
@@ -82,8 +93,10 @@ export function prepareSkinHanging(
       const kept = [...carried].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
       if (kept.length > width) {
         width = kept.length;
-        if (fixed) palette.length = blend.length = count * width;
-        else starts ??= Uint32Array.from({ length: count }, (_, i) => i * stride);
+        if (fixed) {
+          blend.length = count * width;
+          palette.length = blend.length;
+        } else starts ??= Uint32Array.from({ length: count }, (_, i) => i * stride);
       }
       if (starts) starts[vertex] = end;
       const whole = kept.reduce((sum, [, weight]) => sum + weight, 0);
@@ -96,7 +109,8 @@ export function prepareSkinHanging(
     hung.influences = width;
     if (starts) {
       // Work backwards so widening a row cannot overwrite unread rows.
-      palette.length = blend.length = count * width;
+      blend.length = count * width;
+      palette.length = blend.length;
       for (let i = count - 1; i >= 0; --i) {
         const start = starts[i]!;
         const to = width * i;
@@ -106,6 +120,7 @@ export function prepareSkinHanging(
       }
     }
     const normals: number[] | null = mesh.normals && Array.from(mesh.normals);
+    let short: number = 0;
     if (stance && count > 0) {
       // An anchor assigns the same influence row to every vertex.
       const rows = fixed ? 1 : count;
@@ -120,15 +135,13 @@ export function prepareSkinHanging(
         new Float64Array(9 * rows),
       );
       for (let vertex: number = 0; vertex < count; ++vertex) {
+        const at: number = 3 * vertex;
         const turn = fixed ? turns : turns.subarray(9 * vertex, 9 * vertex + 9);
-        const way: readonly number[] = turnBack(
-          turn,
-          ways.subarray(3 * vertex, 3 * vertex + 3),
+        short = Math.max(
+          short,
+          restoreSkinOffset(turn, 0, ways[at]!, ways[at + 1]!, ways[at + 2]!, homes, at),
         );
-        for (let axis: number = 0; axis < 3; ++axis)
-          positions[3 * vertex +
-          axis] = homes[3 * vertex +
-          axis]! + way[axis]!;
+        for (let k: number = at; k < at + 3; ++k) positions[k] = homes[k]!;
         if (!normals) continue;
         // A normal at rest is what the transposed blend makes of the one in the pose.
         const [x, y, z] = normals.slice(
@@ -146,29 +159,6 @@ export function prepareSkinHanging(
           axis] = length > 0 ? back[axis]! / length : back[axis]!;
       }
     }
-    return { ...mesh, positions, normals, skin: hung };
+    return { ...mesh, positions, normals, skin: hung, ...(short > 0 && { short }) };
   };
-}
-
-/** Solve `turn * x = way` by its cofactors. A blend that has collapsed leaves the way as it is. */
-function turnBack(
-  turn: ArrayLike<number>,
-  way: ArrayLike<number>,
-): readonly number[] {
-  const cofactor = (row: number, column: number): number => {
-    const [a, b] = [(row + 1) % 3, (row + 2) % 3] as const;
-    const [c, d] = [(column + 1) % 3, (column + 2) % 3] as const;
-    return turn[3 * a +
-      c]! * turn[3 * b +
-      d]! -
-      turn[3 * a +
-      d]! * turn[3 * b +
-      c]!;
-  };
-  const volume: number = turn[0]! * cofactor(0, 0) +
-    turn[1]! * cofactor(0, 1) +
-    turn[2]! * cofactor(0, 2);
-  if (volume === 0) return Array.from(way);
-  return [0, 1, 2].map((column) =>
-    (cofactor(0, column) * way[0]! + cofactor(1, column) * way[1]! + cofactor(2, column) * way[2]!) / volume);
 }

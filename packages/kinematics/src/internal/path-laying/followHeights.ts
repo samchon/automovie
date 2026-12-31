@@ -7,6 +7,7 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import type { IWayMetres } from "./IWayMetres";
 import type { IWayPart } from "./IWayPart";
 import { fitSpline } from "./fitSpline";
 import { measureWay } from "./measureWay";
@@ -49,7 +50,9 @@ export function followHeights(
       Math.floor(index / 4) % 3 === 1 ? 0 : value,
     ),
   };
-  const metres: Float64Array = measureWay(curve, tolerance);
+  // The metres only space the reads, so two of them can lie farther apart than asked by no more than
+  // the error of the length. Where the length overflows, the lifted way is refused as well.
+  const { metres }: IWayMetres = measureWay(curve, tolerance);
   const own: Float64Array = Float64Array.from(place.coefficients);
   const spots: ISpot[] = [];
   let left: number | null = null;

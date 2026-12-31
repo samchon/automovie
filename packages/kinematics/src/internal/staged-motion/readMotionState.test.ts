@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { AutoMovieCompilerSide, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -15,7 +15,7 @@ const standing = (kind: IAutoMovieStagedCurve["kind"], values: readonly number[]
 /** What a separate reading of one curve gives. */
 const readAlone = (curve: IAutoMovieStagedCurve, second: number, side: AutoMovieCompilerSide): Float64Array => {
   const out = new Float64Array(curve.width);
-  Cubic.readStagedCurve(curve, second, side, out);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, out);
   return out;
 };
 
@@ -25,6 +25,22 @@ const same = (actual: Float64Array, expected: Float64Array, label: string): void
   assert.equal(actual.buffer.byteLength, actual.byteLength, label);
   for (const [index, one] of expected.entries()) assert.ok(Object.is(actual[index], one), `${label}[${index}]: ${actual[index]} instead of ${one}`);
 };
+
+test("a held root hands on the terminal value only on the outgoing side", () => {
+  const base = carryMotion();
+  const curves = base.curves.slice();
+  const place = base.bodies[3]!.placements[0]!.place;
+  const terminal = Float64Array.of(7, 8, 9);
+  curves[place] = {
+    ...standing("place", [1, 2, 3]), times: Float64Array.of(0, 2), terminal,
+  };
+  const motion = { ...base, curves };
+  for (const side of ["left", "right"] as const) {
+    const state = readMotionState({ motion, second: 2, side });
+    assert.ok(state.success);
+    assert.deepEqual(state.value.bodies[3]!.held!.place, side === "right" ? terminal : Float64Array.of(1, 2, 3));
+  }
+});
 
 test("a held root hands on the bits of its curves without reading them again", () => {
   const original = carryMotion();

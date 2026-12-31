@@ -1,4 +1,4 @@
-import type { IAutoMovieGarmentDeclaration as Garment } from "@automovie/interface";
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -11,7 +11,7 @@ test("a partial row resolves chart points and wearer rings without rewriting mat
   const corner = "corner.{i}";
   const tip = "tip.{i}";
   const at = { type: "mark", piece, point: pin, toward: tip } as const;
-  const cell: Garment.IGroupBody = {
+  const cell: IAutoMovieGarmentDeclaration.IGroupBody = {
     pieces: [{
       id: piece, grain: { x: 0, y: 1 },
       points: [

@@ -14,7 +14,7 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { bounded } from "../../../internal/statement/bounded";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { handShown } from "./handShown";
@@ -80,7 +80,7 @@ function violin(name: string, direction: "down" | "up", hair: readonly [number, 
       inHand.round("right", "bow", "grip", 0.004), handShown({ shape: "pinched", from: STAGE_START, lasts: null }),
       drawn({ id: "bows", from: at(STAGE_START.id, 0.2), string: "string1", across: -90, hair: direction === "down" ? hair : [hair[1], hair[0]], arrives: 0.65, lasts: 0.8 }),
       AutoMovieMotionHandling.bring({ id: "lifts", location: here(), from: at("bows/end"), stays: 0.1, brings: [propAct.comes(frog, shifted({ type: "held", frame: frog, at: at("bows/end") }, { y: -0.03 }), 0.35)] }),
-      seen.moved(frog, "bows/contact", "bows/end", { least: limbs.metre(0.35) }),
+      bodySeen.moved(frog, "bows/contact", "bows/end", { least: limbs.metre(0.35) }),
     ],
   });
 }
@@ -110,7 +110,7 @@ function cello(name: string, first: number): IStagedCase {
       AutoMovieMotionHandling.play({ id: "stops", location: here(), from: STAGE_START, supports: [], voices: [voice!, ...voices], stance: UNSTATED }),
       // The trunk rocks with the strokes, and the finger on the string does with it.
       playRows("rocks", LEAD, [[0, { "chest.twist": 0 }], [second, { "chest.twist": 4 }], [2 * second, { "chest.twist": -4 }], [2 * second, { "chest.twist": 4 }], [second, { "chest.twist": 0 }]]),
-      ...[0, 2].map((index) => seen.moved(onPart("bow", "grip"), `stroke${index}/contact`, `stroke${index}/end`, { least: limbs.metre(0.3) })),
+      ...[0, 2].map((index) => bodySeen.moved(onPart("bow", "grip"), `stroke${index}/contact`, `stroke${index}/end`, { least: limbs.metre(0.3) })),
     ],
   }));
 }

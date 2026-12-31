@@ -73,6 +73,12 @@ export function readGroundSpot(
   const worldX: number = baseX + cX + locX;
   const worldY: number = baseY + cY + locY;
   const worldZ: number = baseZ + cZ + locZ;
+  // Far from the world origin the rings are shifted to the point before they are compared.
+  const isFar: boolean = isRel &&
+    (Math.abs(baseX) > 1e7 ||
+      Math.abs(baseZ) > 1e7 ||
+      Math.abs(cX) > 1e7 ||
+      Math.abs(cZ) > 1e7);
 
   let offLo: number;
   let offHi: number;
@@ -127,6 +133,13 @@ export function readGroundSpot(
   const locXHi: number = upperSum(locX, rErr);
   const locZLo: number = lowerSum(locZ, -rErr);
   const locZHi: number = upperSum(locZ, rErr);
+  // How far rounding can move the point across a rim. It is 0 where every sum is exact.
+  let rimError: number = isFar
+    ? 0
+    : upperSum(
+        upperSum(upperSum(baseX, cX), locXHi) - lowerSum(lowerSum(baseX, cX), locXLo),
+        upperSum(upperSum(baseZ, cZ), locZHi) - lowerSum(lowerSum(baseZ, cZ), locZLo),
+      );
 
   // On a level plane, vertical elevation above every rim vertex is loop-invariant.
   const levelYsLo: number = levelPlane ? lowerSum(lowerSum(dyBaseLo, cY), locYLo) : 0;
@@ -165,6 +178,7 @@ export function readGroundSpot(
       const rxHi: number = upperSum(upperSum(upperSum(baseX, -fromX), cX), locXHi);
       const rzLo: number = lowerSum(lowerSum(lowerSum(baseZ, -fromZ), cZ), locZLo);
       const rzHi: number = upperSum(upperSum(upperSum(baseZ, -fromZ), cZ), locZHi);
+      if (isFar) rimError = Math.max(rimError, upperSum(rxHi - rxLo, rzHi - rzLo));
 
       // Orthogonal horizontal component: cPerp = -uz * rx + ux * rz.
       const cPerpLo: number = lowerSum(
@@ -466,16 +480,13 @@ export function readGroundSpot(
       // Strictly outside half-space: signed distance >= max(offLo, minMagLo).
       distOut[0] = Math.max(offLo, minMagLo);
       distOut[1] = minMagHi;
-    } else if (offHi < 0 && pointInPoly) {
-      // Strictly inside ground solid: signed distance is -minMag in [-minMagHi, -minMagLo].
-      distOut[0] = -minMagHi;
-      distOut[1] = -minMagLo;
-    } else if (offHi < 0 && !pointInPoly) {
-      // Below the plane but outside polygon footprint: positive distance to walls.
-      distOut[0] = minMagLo;
-      distOut[1] = minMagHi;
+    } else if (offHi < 0 && (rimError === 0 || minMagLo > rimError)) {
+      // Below the plane the walls alone tell the side. Within the footprint the signed distance
+      // is -minMag in [-minMagHi, -minMagLo], and beside it the positive distance to the walls.
+      distOut[0] = pointInPoly ? -minMagHi : minMagLo;
+      distOut[1] = pointInPoly ? -minMagLo : minMagHi;
     } else {
-      // Plane-straddling uncertainty: enclose both signs conservatively.
+      // The plane or a rim is nearer than its uncertainty: enclose both signs conservatively.
       distOut[0] = -minMagHi;
       distOut[1] = minMagHi;
     }
@@ -495,13 +506,7 @@ export function readGroundSpot(
     out[6] = -upZ;
   }
   function holds(shiftX: number, shiftZ: number): boolean {
-    if (
-      isRel &&
-      (Math.abs(baseX) > 1e7 ||
-        Math.abs(baseZ) > 1e7 ||
-        Math.abs(cX) > 1e7 ||
-        Math.abs(cZ) > 1e7)
-    ) {
+    if (isFar) {
       return rings.every((ring, number) => {
         const shifted: IAutoMovieVector2[] = ring.map((v) => ({
           x: ((v.x - baseX) - cX) - shiftX,

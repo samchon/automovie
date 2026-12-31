@@ -1,7 +1,7 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { takeSequence } from "../test/takeSequence";
 import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
-import type { IRenderDeliveryHost as Host } from "../test/cli/IRenderDeliveryHost";
+import type { IRenderDeliveryHost } from "../test/cli/IRenderDeliveryHost";
 import type { IAutoMovieHostCaptureSessionInput } from "../../capture/IAutoMovieHostCaptureSessionInput";
 
 import type {
@@ -44,7 +44,7 @@ import { renderVideoImplementation } from "./renderVideoImplementation";
 
 describe("render progress", () => {
   test("reports the requested and acknowledged frames of a draw that stops, keeping the published film", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       await host.render();
       const published: Buffer = await fs.readFile(host.video);
       host.state.sceneError = true;
@@ -143,7 +143,7 @@ describe("render progress", () => {
   });
 
   test("names the mount request with no acknowledgement or frame count when the session cannot mount", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       await host.render();
       const published: Buffer = await fs.readFile(host.video);
       const result: IAutoMovieResult<
@@ -184,7 +184,7 @@ describe("render progress", () => {
   });
 
   test("names the encode request after every frame is written when the encoder refuses", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       await host.render();
       const published: Buffer = await fs.readFile(host.video);
       host.state.refuseEncode = true;
@@ -226,7 +226,7 @@ describe("render progress", () => {
   });
 
   test("keeps the publish result or the original refusal when session cleanup fails", async (): Promise<void> => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       const cleanup: Error = new Error("Fixture close stopped");
       const input: AutoMovieHostRender.IRenderVideoInput = {
         ...host.input,
@@ -288,7 +288,7 @@ describe("render progress", () => {
 
 describe("published cut", () => {
   /** At 4 fps a 0.6 s cut falls between frames 2 and 3, so the entries live on [0, 3) and [3, 4). */
-  function schedule(withMissingCue?: Host): IAutoMovieCompilerFilm.ISchedule {
+  function schedule(withMissingCue?: IRenderDeliveryHost): IAutoMovieCompilerFilm.ISchedule {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     try {
       const sequence = takeSequence(["shot:a", "shot:a"], 4);
@@ -319,7 +319,7 @@ describe("published cut", () => {
   }
 
   test("keeps the cut with its live frames beside the digest of the published film", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       host.state.schedule = schedule();
       await host.render();
       const published = await host.readReport();
@@ -340,7 +340,7 @@ describe("published cut", () => {
   });
 
   test("keeps each missing cue beside the delivered cut without blocking publication", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       host.state.schedule = schedule(host);
       const expected = host.state.scheduleFindings;
       assert.ok(expected);
@@ -355,14 +355,14 @@ describe("published cut", () => {
   });
 
   test("writes no cut field for a subject without a cut", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       await host.render();
       assert.equal("cut" in (await host.readReport()), false);
     });
   });
 
   test("replaces the earlier film by one that its audits find fault with, and says so in its report", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       host.state.schedule = schedule();
       await host.render();
       assert.deepEqual((await host.readReport()).findings, []);
@@ -381,7 +381,7 @@ describe("published cut", () => {
 
 describe("render checkpoint resume", () => {
   test("reports live drawing for an opaque production and checks each new inspection", async () => {
-    await withHost(async (host: Host) => {
+    await withHost(async (host: IRenderDeliveryHost) => {
       const root = host.input.root;
       const snapshot = await createRenderIdentityReader({ root, env: {}, outputs: ["retained"] })();
       const input = {
@@ -405,7 +405,7 @@ describe("render checkpoint resume", () => {
   });
 
   test("one checkpoint request governs both the draw and the reported identity", async () => {
-    await withHost(async (host: Host) => {
+    await withHost(async (host: IRenderDeliveryHost) => {
       const identity = "a".repeat(64);
       let reads = 0;
       let backgrounds = 0;
@@ -425,11 +425,11 @@ describe("render checkpoint resume", () => {
   });
 
   test("redraws only the missing suffix after an interruption, then reencodes a complete checkpoint without the draw host", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       // Four native 4 fps samples: 0, 0.25, 0.5 and 0.75 s; the draw stops at 0.5 s.
       const attempted: number[] = [];
       const steer = { interrupted: true, unavailable: false, opened: 0 };
-      const input: Host["input"] = {
+      const input: IRenderDeliveryHost["input"] = {
         ...host.input,
         checkpoint: {
           directory: "retained",
@@ -547,7 +547,7 @@ describe("lip-sync findings", () => {
   };
 
   test("publishes a film whose measured line fails, naming the line and its lag", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       const message: string = await foundWith(host, [late]);
       assert.match(
         message,
@@ -564,7 +564,7 @@ describe("lip-sync findings", () => {
   });
 
   test("publishes inconclusive and unmeasured lines and lists both in the report", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       await renderVideoImplementation(
         withLipSync(host, [
           {
@@ -601,7 +601,7 @@ describe("lip-sync findings", () => {
   });
 
   async function foundWith(
-    host: Host,
+    host: IRenderDeliveryHost,
     lipSync: IAutoMovieDialogueLipSync[],
   ): Promise<string> {
     const result: IAutoMovieResult<
@@ -616,9 +616,9 @@ describe("lip-sync findings", () => {
 
   /** The host's own drawing, handing the encoder the mixed sound record a sound list would produce. */
   function withLipSync(
-    host: Host,
+    host: IRenderDeliveryHost,
     lipSync: IAutoMovieDialogueLipSync[],
-  ): Host["input"] {
+  ): IRenderDeliveryHost["input"] {
     return {
       ...host.input,
       host: {
@@ -650,14 +650,14 @@ describe("lip-sync findings", () => {
 
 describe("render delivery", () => {
   /** The published folder's entries, in name order. */
-  async function published(host: Host): Promise<string[]> {
+  async function published(host: IRenderDeliveryHost): Promise<string[]> {
     return (await fs.readdir(path.dirname(host.report))).sort(
       (a: string, b: string): number => a.localeCompare(b),
     );
   }
 
   test("publishes a generic video-only render through the minimal host over an interrupted empty reservation", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       await fs.mkdir(host.reservation, { recursive: true });
       const { render, session } = host.input.host;
       const minimal: AutoMovieHostRender.IRenderVideoInputHost = {
@@ -718,7 +718,7 @@ describe("render delivery", () => {
   });
 
   test("publication findings when Host publishes a limited-range file or publication fails after drawing", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       await host.render();
       host.state.encoded = host.silent(false);
       const warning: IAutoMovieVideoEncodingError = {
@@ -808,7 +808,7 @@ describe("render delivery", () => {
   });
 
   test("publishes a film that is drawn to its end with what it lacks, and keeps the former one when nothing was drawn", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       const lack: IAutoMovieVideoEncodingError = {
         domain: "video-encoding",
         kind: "audio",
@@ -872,7 +872,7 @@ describe("render delivery", () => {
   });
 
   test("publishes a film with the scene and the decoded finding of one frame, and removes a cut that an older version kept back", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       await host.render();
       await fs.writeFile(
         path.join(path.dirname(host.video), "film.blocked.mp4"),
@@ -910,7 +910,7 @@ describe("render delivery", () => {
   });
 
   test("publishes a film whose audit cannot finish, with its reason and what the drawing found", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       host.state.sceneError = true;
       const { render } = host.input.host;
       const written = await renderVideoImplementation(
@@ -954,7 +954,7 @@ describe("render delivery", () => {
   });
 
   test("tells black frames that the drawn film has until its delivery intent declares the interval", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       const silent = await host.render();
       assert.deepEqual([silent.success, silent.warnings], [true, undefined]);
       host.state.intent = {};
@@ -979,7 +979,7 @@ describe("render delivery", () => {
   });
 
   test("tells black that the encoding added, also where an allowance covers it", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       host.state.intent = {
         allowances: [
           {
@@ -1003,7 +1003,7 @@ describe("render delivery", () => {
   });
 
   test("encodes, names and audits a declared delivery by its own profile", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       const run: AutoMovieHostFfmpeg.IRun = addBlackByEncoding(host);
       const web: AutoMovieHostRender.IDeliveryProfile = {
         name: "web",
@@ -1053,7 +1053,7 @@ describe("render delivery", () => {
   });
 
   test("publishes permitted thigh and hand contact without a finding, and a confirmed torso penetration with one", async (): Promise<void> => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       const contacts = [
         ["thigh-bench", ["actor/thigh", "bench/seat"], -0.01, -0.015],
         ["hand-carton", ["actor/hand", "carton/handle"], -0.005, -0.01],
@@ -1131,7 +1131,7 @@ describe("render delivery", () => {
   });
 
   test("resolves the soundtrack, allows authored silence and counts samples past the container end as padding", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       await host.render();
       const start = { ticks: 1, timeBase: [1, 4] as const };
       const end = { ticks: 1, timeBase: [1, 1] as const };
@@ -1176,7 +1176,7 @@ describe("render delivery", () => {
   });
 
   test("decodes a soundtrack only when its delivered track has a silence to compare with it", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       host.state.intent = { audio: { path: "sound/accompaniment.wav", required: true } };
       host.state.includeAudio = true;
       host.state.encoded = host.soundtrack(1000);
@@ -1193,7 +1193,7 @@ describe("render delivery", () => {
   });
 
   test("publishes a film without its required audio stream, and tells that the stream is absent", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       host.state.intent = { audio: { path: null, required: true } };
       host.state.encoded = host.silent(true, [1, 1]);
       assert.match(await host.found(), /commissioned stream is absent/u);
@@ -1202,7 +1202,7 @@ describe("render delivery", () => {
   });
 
   test("reports an encode refusal with its phase, no source or cut, and the scene inspection drawn before it", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       await host.render();
       host.state.refuseEncode = true;
       host.state.sceneError = true;
@@ -1400,7 +1400,7 @@ describe("render delivery", () => {
   });
 
   test("streams every opaque frame's bytes to the encoder and the reference decoder", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       await host.render();
       // Four frames of 2 by 2 RGBA pixels, to each of the two processes.
       assert.deepEqual(host.state.streamed, [4 * 2 * 2 * 4, 4 * 2 * 2 * 4]);
@@ -1408,7 +1408,7 @@ describe("render delivery", () => {
   });
 
   test("reports an encoder that ends after three frames and keeps the film", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       await host.render();
       host.state.encoderEndsAfter = 3;
       const failedReport: string = path.join(
@@ -1426,7 +1426,7 @@ describe("render delivery", () => {
   });
 
   test("closes the session of a subject whose name cannot be a folder", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       const { out: _out, ...input } = host.input;
       const result = await renderVideoImplementation(
         {
@@ -1449,7 +1449,7 @@ describe("render delivery", () => {
   });
 
   test("leaves both published files alone while another render holds a live reservation", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       await host.render();
       const report: Buffer = await fs.readFile(host.report);
       await fs.mkdir(host.reservation);
@@ -1467,7 +1467,7 @@ describe("render delivery", () => {
   });
 
   test("restores the previous film when the report cannot be installed", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       await host.render();
       // A directory in the report's place refuses the report's rename.
       await fs.rm(host.report);
@@ -2067,7 +2067,7 @@ describe("transparent layer", () => {
   });
 
   test("streams 16-bit rgba64le frames to both encoder and reference audit pipe for deep delivery formats", async () => {
-    await withHost(async (host: Host): Promise<void> => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       const seenPipeArgs: string[][] = [];
       const seenPipeBytes: number[] = [];
       const deepProfile: AutoMovieHostRender.IDeliveryProfile = {
@@ -2182,7 +2182,7 @@ async function readFrames(
 }
 
 /** A runner whose encoded film alone shows black, so the encoding added it. */
-function addBlackByEncoding(host: Host): AutoMovieHostFfmpeg.IRun {
+function addBlackByEncoding(host: IRenderDeliveryHost): AutoMovieHostFfmpeg.IRun {
   return (binary, args, accept, output) =>
     host.run(
       binary,
@@ -2215,7 +2215,7 @@ async function replaceMovie(file: string): Promise<void> {
   await fs.rename(replacement, file);
 }
 
-async function withHost(run: (host: Host) => Promise<void>): Promise<void> {
+async function withHost(run: (host: IRenderDeliveryHost) => Promise<void>): Promise<void> {
   const root: string = await fs.mkdtemp(
     path.join(os.tmpdir(), "automovie-render-"),
   );

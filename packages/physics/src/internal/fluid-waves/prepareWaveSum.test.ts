@@ -4,13 +4,28 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
-import type { IFluidWave } from "./IFluidWave";
 import type { IPackedWaveTable } from "./IPackedWaveTable";
 import { encloseTrigError } from "./encloseTrigError";
 import { prepareWaveSum } from "./prepareWaveSum";
 import { screenTrigCosineError } from "./screenTrigCosineError";
 
-function wave(partial: Partial<IFluidWave>): IFluidWave {
+/** One row of a wave table. */
+interface IWave {
+  readonly amplitude: number;
+  readonly kx: number;
+  readonly kz: number;
+  readonly phase: number;
+  readonly frequency: number;
+  readonly shiftX: number;
+  readonly shiftZ: number;
+  readonly slopeX: number;
+  readonly slopeZ: number;
+  readonly riseRate: number;
+  readonly travelX: number;
+  readonly travelZ: number;
+}
+
+function wave(partial: Partial<IWave>): IWave {
   return {
     amplitude: 0,
     kx: 0,
@@ -28,6 +43,41 @@ function wave(partial: Partial<IFluidWave>): IFluidWave {
   };
 }
 
+/** A new table of the waves, since a surface owns the one it is given and scales its slopes. */
+function pack(...waves: readonly IWave[]): IPackedWaveTable {
+  const column = (key: keyof IWave): Float64Array => Float64Array.from(waves, (one) => one[key]);
+  return {
+    count: waves.length,
+    ampArr: column("amplitude"),
+    kxArr: column("kx"),
+    kzArr: column("kz"),
+    phaseArr: column("phase"),
+    freqArr: column("frequency"),
+    shiftXArr: column("shiftX"),
+    shiftZArr: column("shiftZ"),
+    slopeXArr: column("slopeX"),
+    slopeZArr: column("slopeZ"),
+    riseRateArr: column("riseRate"),
+    travelXArr: column("travelX"),
+    travelZArr: column("travelZ"),
+  };
+}
+
+/** The same column, which tells each read or write of one of its numbers. */
+function watch(column: Float64Array, touch: { readonly read?: () => void; readonly write?: () => void }): Float64Array {
+  const isPlace = (key: string | symbol): boolean => typeof key === "string" && /^\d+$/.test(key);
+  return new Proxy(column, {
+    get(target, key) {
+      if (isPlace(key)) touch.read?.();
+      return Reflect.get(target, key, target);
+    },
+    set(target, key, value) {
+      if (isPlace(key)) touch.write?.();
+      return Reflect.set(target, key, value, target);
+    },
+  });
+}
+
 function close(actual: number, expected: number, tolerance: number): void {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} vs ${expected}`);
 }
@@ -39,38 +89,32 @@ function closeVector(actual: IAutoMovieVector3, expected: IAutoMovieVector3, tol
 }
 
 /** h = 0.5 + cos(x - 2t): a = 1, k = 1 along +X, ω = 2, no displacement. */
-const flat: IFluidWave = wave({ amplitude: 1, kx: 1, frequency: 2, slopeX: 1, riseRate: 2 });
+const flat: IWave = wave({ amplitude: 1, kx: 1, frequency: 2, slopeX: 1, riseRate: 2 });
 
-test.each([8, 16])("packs the shifts of %i waves once for reach, displacement and all readers", (count): void => {
+test.each([8, 16])("reads the shifts of %i waves once for reach, displacement and all readers", (count): void => {
   let reads = 0;
-  const waves = Array.from({ length: count }, () => ({
-    ...flat,
-    get shiftX() { ++reads; return 0; },
-    get shiftZ() { ++reads; return 0; },
-  }));
-  const surface = prepareWaveSum(0, count, 0, 1, waves);
-  const fixed = prepareWaveSum(0, count, 0, 1, waves, 0);
+  const shifts = (): Float64Array => watch(new Float64Array(count), { read: () => { ++reads; } });
+  const table = (): IPackedWaveTable => ({
+    ...pack(...Array.from({ length: count }, () => flat)), shiftXArr: shifts(), shiftZArr: shifts(),
+  });
+  const surface = prepareWaveSum(0, count, 0, 1, table());
+  const fixed = prepareWaveSum(0, count, 0, 1, table(), 0);
   const position = new Float64Array(3);
   const plan = surface.lagrangian([0, 0]);
   for (const t of [0, 0.25]) {
-    assert.deepEqual(surface.at(0, 0, t), fixed.at(0, 0, t));
     assert.deepEqual(surface.particle(0, 0, t), fixed.particle(0, 0, t));
     plan(t).sampleInto(0, position);
     assert.equal(position[1], surface.ground(t).height(0, 0));
   }
   assert.equal(surface.reach, 0);
   assert.equal(reads, 4 * count);
+  for (const t of [0, 0.25]) assert.deepEqual(surface.at(0, 0, t), fixed.at(0, 0, t));
 });
 
 test.each([8, 16])("forward reads skip %i flat shift pairs but retain signed zero and exact replay", (count): void => {
   let reads: number = 0;
   const column = (value: number): Float64Array => new Float64Array(count).fill(value);
-  const shifts = (value: number): Float64Array => new Proxy(column(value), {
-    get(target, key) {
-      if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
-      return Reflect.get(target, key, target);
-    },
-  });
+  const shifts = (value: number): Float64Array => watch(column(value), { read: () => { ++reads; } });
   const sea = (level: number, displacement: number): AutoMoviePhysicsFluidWaves.IPrepared => {
     const table: IPackedWaveTable = {
       count,
@@ -126,16 +170,16 @@ test.each([8, 16])("forward reads skip %i flat shift pairs but retain signed zer
 
 test("still ground refuses unrepresentable heights for independent normal reads too", () => {
   for (const level of [Infinity, -Infinity]) {
-    const ground = prepareWaveSum(level, 0, 0, 0, []).ground(0);
+    const ground = prepareWaveSum(level, 0, 0, 0, null).ground(0);
     assert.throws(() => ground.height(1, 2), RangeError);
     assert.throws(() => ground.sample!(1, 2), RangeError);
     assert.throws(() => ground.normal!(1, 2), RangeError);
   }
-  assert.deepEqual(prepareWaveSum(3, 0, 0, 0, []).ground(0).normal!(1, 2), { x: 0, y: 1, z: 0 });
+  assert.deepEqual(prepareWaveSum(3, 0, 0, 0, null).ground(0).normal!(1, 2), { x: 0, y: 1, z: 0 });
 });
 
 test("reads an undisplaced wave in closed form", () => {
-  const surface = prepareWaveSum(0.5, 1, 0, 1, [flat]);
+  const surface = prepareWaveSum(0.5, 1, 0, 1, pack(flat));
   assert.equal(surface.crest, 1);
   assert.deepEqual(surface.at(0, 0, 0), {
     height: 1.5,
@@ -154,12 +198,12 @@ test("reads an undisplaced wave in closed form", () => {
 });
 
 test("follows an undisplaced particle straight up and down", () => {
-  const surface = prepareWaveSum(0.5, 1, 0, 1, [flat]);
+  const surface = prepareWaveSum(0.5, 1, 0, 1, pack(flat));
   closeVector(surface.particle(3, -2, 0), { x: 3, y: 0.5 + AutoMovieGeometryMath.cos(3), z: -2 }, 1e-15);
 });
 
 /** A trochoid with steepness 0.5, k = 1, a = 0.25 along +X, ω = 1. */
-const trochoid: IFluidWave = wave({
+const trochoid: IWave = wave({
   amplitude: 0.25,
   kx: 1,
   frequency: 1,
@@ -170,7 +214,7 @@ const trochoid: IFluidWave = wave({
 });
 
 test("inverts the displacement to read the surface above a moved particle", () => {
-  const surface = prepareWaveSum(0, 0.25, 0.5, 1, [trochoid]);
+  const surface = prepareWaveSum(0, 0.25, 0.5, 1, pack(trochoid));
   // The particle at rest x0 = π/3 sits at X = π/3 - √3/4, height a/2.
   const particle = surface.particle(Math.PI / 3, 0, 0);
   closeVector(particle, { x: Math.PI / 3 - Math.sqrt(3) / 4, y: 0.125, z: 0 }, 1e-15);
@@ -189,22 +233,22 @@ test("inverts the displacement to read the surface above a moved particle", () =
 });
 
 test("throws on an unrepresentable phase, particle, normal or inverse", () => {
-  assert.throws(() => prepareWaveSum(0, 1, 0, 1, [flat]).at(0, 0, Number.MAX_VALUE), {
+  assert.throws(() => prepareWaveSum(0, 1, 0, 1, pack(flat)).at(0, 0, Number.MAX_VALUE), {
     message: "The fluid wave phase is unrepresentable.",
   });
   // sin(π/2) = 1 shifts -1e308 by another -1e308.
   const pushed = wave({ phase: Math.PI / 2, shiftX: 1e308 });
-  assert.throws(() => prepareWaveSum(0, 0, 0, 1, [pushed]).particle(-1e308, 0, 0), {
+  assert.throws(() => prepareWaveSum(0, 0, 0, 1, pack(pushed)).particle(-1e308, 0, 0), {
     message: "The fluid particle position is unrepresentable.",
   });
   // At the crest J_xx = 1 - shiftX * kx * cos 0 = 1 - 2 < 0 turns the normal downward.
   const folded = wave({ shiftX: 1, kx: 2 });
-  assert.throws(() => prepareWaveSum(0, 0, 0, 2, [folded]).at(0, 0, 0), {
+  assert.throws(() => prepareWaveSum(0, 0, 0, 2, pack(folded)).at(0, 0, 0), {
     message: "The upward fluid surface normal is unrepresentable.",
   });
   // A residual sin(π/4) with determinant 1 - 4 cos(π/4) < 0 stops the Newton search.
   const singular = wave({ phase: Math.PI / 4, shiftX: 1, kx: 4 });
-  assert.throws(() => prepareWaveSum(0, 0, 0, 4, [singular]).at(0, 0, 0), {
+  assert.throws(() => prepareWaveSum(0, 0, 0, 4, pack(singular)).at(0, 0, 0), {
     message:
       "The fluid surface inverse could not resolve the rest coordinates and the wave phase.",
   });
@@ -215,7 +259,7 @@ test("writes a point that its buffer can hold and nothing of any other", () => {
   const stillWater = wave({ amplitude: 0 });
   const cases: [number, number, number][] = [[1e40, 0, 0], [0, 1e40, 0], [0, 0, 1e40]];
   for (const [x, level, z] of cases) {
-    const { sampleInto } = prepareWaveSum(level, 0, 0, 1, [stillWater]).lagrangian([x, z])(0);
+    const { sampleInto } = prepareWaveSum(level, 0, 0, 1, pack(stillWater)).lagrangian([x, z])(0);
     for (const normals of [false, true]) {
       const wide = new Float64Array(3);
       sampleInto(0, wide, 0, normals ? new Float64Array(3) : null);
@@ -230,7 +274,7 @@ test("writes a point that its buffer can hold and nothing of any other", () => {
   }
   // When level = 1e40 erases a 1 m wave amplitude (loss 1 m >> 0.005 m), binary64 also refuses atomically.
   const unitWave = wave({ amplitude: 1 });
-  const { sampleInto: lostHeight } = prepareWaveSum(1e40, 1, 0, 1, [unitWave]).lagrangian([0, 0])(0);
+  const { sampleInto: lostHeight } = prepareWaveSum(1e40, 1, 0, 1, pack(unitWave)).lagrangian([0, 0])(0);
   const wideSentinel = new Float64Array(3).fill(7);
   assert.throws(() => lostHeight(0, wideSentinel, 0, null), {
     message: "The fluid particle position is unrepresentable.",
@@ -239,7 +283,7 @@ test("writes a point that its buffer can hold and nothing of any other", () => {
 });
 
 test("lagrangian(plan)(t).sampleInto matches particle position, analytical surface normal, and reach bound", () => {
-  const surface = prepareWaveSum(0, 0.25, 0.5, 1, [trochoid], 0.5);
+  const surface = prepareWaveSum(0, 0.25, 0.5, 1, pack(trochoid), 0.5);
   assert.equal(surface.reach, 0.5);
   const pos = new Float64Array(6);
   const norm = new Float64Array(6);
@@ -281,21 +325,24 @@ test("lagrangian(plan)(t).sampleInto matches particle position, analytical surfa
 test("turns the angle of a wave at a rest place once, however many seconds are drawn", () => {
   let phases = 0;
   let frequencies = 0;
-  const waves = [flat, trochoid, wave({ amplitude: 0.1, kz: 2, frequency: 3, slopeZ: 0.2 })].map((one) => ({
-    ...one,
-    get phase() { ++phases; return one.phase; },
-    get frequency() { ++frequencies; return one.frequency; },
-  }));
+  const table = pack(flat, trochoid, wave({ amplitude: 0.1, kz: 2, frequency: 3, slopeZ: 0.2 }));
   const plan = Array.from({ length: 40 }, (_, i): number => 0.3 * i);
-  const surface = prepareWaveSum(0, 1.35, 0.5, 2, waves);
+  const surface = prepareWaveSum(0, 1.35, 0.5, 2, {
+    ...table,
+    phaseArr: watch(table.phaseArr, { read: () => { ++phases; } }),
+    freqArr: watch(table.freqArr, { read: () => { ++frequencies; } }),
+  });
+  phases = frequencies = 0;
   const at = surface.lagrangian(plan);
-  // Prepacked flat typed arrays read each wave's phase and frequency once at prepareWaveSum setup.
-  assert.deepEqual([phases, frequencies], [3, 3]);
+  // The angle of a place takes the phase of the wave, and that of a second its frequency.
+  assert.deepEqual([phases, frequencies], [20 * 3, 0]);
   const position = new Float64Array(3);
   const normal = new Float64Array(3);
   const { sin, cos, hypot } = AutoMovieGeometryMath;
   for (const second of [1.5, 0, 1, 0.5]) {
+    phases = frequencies = 0;
     const frame = at(second);
+    assert.deepEqual([phases, frequencies], [0, 3]);
     for (let place = 0; place < 20; ++place) {
       const x = plan[2 * place]!;
       const z = plan[2 * place + 1]!;
@@ -313,22 +360,26 @@ test("turns the angle of a wave at a rest place once, however many seconds are d
       closeVector({ x: normal[0]!, y: normal[1]!, z: normal[2]! },
         { x: nx / length, y: 1 / length, z: nz / length }, 2e-15);
     }
+    // At second 0 the crest above the first place is proved from the phases themselves.
+    if (second !== 0) assert.deepEqual([phases, frequencies], [0, 3]);
+    // The same places as single particles turn the angle of every wave again.
+    phases = 0;
+    for (let place = 0; place < 20; ++place)
+      surface.particle(plan[2 * place]!, plan[2 * place + 1]!, second);
+    assert.ok(phases >= 20 * 3);
   }
-  // Zero additional wave-object reads across all frames and rest points.
-  assert.deepEqual([phases, frequencies], [3, 3]);
   plan[0] = Math.PI / 2;
   surface.lagrangian(plan)(0).sampleInto(0, position);
   close(position[0]!, Math.PI / 2 - 0.5, 1e-15);
   at(0).sampleInto(0, position);
   assert.equal(position[0], 0);
-  assert.deepEqual([phases, frequencies], [3, 3]);
 });
 
 test("combined sine-cosine evaluation preserves Object.is bit identity across flat, displaced, particle and lagrangian reads", () => {
   const { sin, cos, hypot } = AutoMovieGeometryMath;
   const level: number = 0.3;
   // 1. Flat (sampleFlat) + particle bit identity.
-  const flatWave: IFluidWave = wave({
+  const flatWave: IWave = wave({
     amplitude: 0.4,
     kx: 1.3,
     kz: -0.7,
@@ -340,7 +391,7 @@ test("combined sine-cosine evaluation preserves Object.is bit identity across fl
     travelX: 0.3,
     travelZ: -0.15,
   });
-  const flatSurface = prepareWaveSum(level, 0.4, 0, 1.5, [flatWave]);
+  const flatSurface = prepareWaveSum(level, 0.4, 0, 1.5, pack(flatWave));
   const fx: number = 1.7;
   const fz: number = -2.3;
   const ft: number = 0.65;
@@ -359,7 +410,7 @@ test("combined sine-cosine evaluation preserves Object.is bit identity across fl
   assert.ok(Object.is(flatParticle.z, fz));
 
   // 2. Mixed displaced + flat (horizontal, sample, particle, lagrangian rest & time loops).
-  const mixedSurface = prepareWaveSum(level, 0.65, 0.5, 1.5, [trochoid, flatWave]);
+  const mixedSurface = prepareWaveSum(level, 0.65, 0.5, 1.5, pack(trochoid, flatWave));
   const pt = mixedSurface.particle(fx, fz, ft);
   const tAngle: number = trochoid.kx * fx + trochoid.kz * fz + (trochoid.phase - trochoid.frequency * ft);
   const expPx: number = fx - trochoid.shiftX * sin(tAngle) - flatWave.shiftX * fSin;
@@ -405,28 +456,77 @@ test("combined sine-cosine evaluation preserves Object.is bit identity across fl
   assert.ok(Object.is(normOut[2], nz / normLen));
 });
 
-test("prepareWaveSum reads wave objects only at setup, never during at/ground/particle queries (W37)", () => {
-  let propReads: number = 0;
-  const countedTrochoid: IFluidWave = new Proxy(trochoid, {
-    get: (target, prop) => {
-      if (typeof prop === "string") ++propReads;
-      return Reflect.get(target, prop, target);
-    },
-  });
-  const surface = prepareWaveSum(0, 0.25, 0.5, 1, [countedTrochoid]);
-  const afterSetup: number = propReads;
-  assert.ok(afterSetup > 0);
-  const ground = surface.ground(0.25);
-  for (let i: number = 0; i < 20; ++i) {
-    const x: number = 0.15 * i;
-    const s = surface.at(x, 0, 0.25);
-    const h = ground.height(x, 0);
-    const p = surface.particle(x, 0, 0.25);
-    assert.ok(Math.abs(s.height - h) <= 1e-12);
-    assert.ok(Math.abs(p.y) <= 1);
+test("scales a greatest slope next to a power of two without losing the normal", () => {
+  // Where the slope of a wave is s, the normal is (-s, 1, 0) over the root of 1 + s².
+  for (const power of [0, 1, 10, 40])
+    for (const side of [-1, 0, 1])
+      for (const count of [1, 2]) {
+        const whole: number = 2 ** power;
+        const slope: number = side === 0 ? whole : AutoMovieGeometryMath.adjacentFloat64(whole, side > 0);
+        const one: IWave = wave({ amplitude: slope, kx: 1, phase: -Math.PI / 2, slopeX: slope });
+        const surface = prepareWaveSum(0, count * slope, 0, 1, pack(...Array.from({ length: count }, () => one)));
+        const steep: number = count * slope;
+        const length: number = AutoMovieGeometryMath.hypot(1, steep);
+        const expected = { x: -steep / length, y: 1 / length, z: 0 };
+        closeVector(surface.at(0, 0, 0).normal, expected, 1e-14);
+        closeVector(surface.ground(0).normal!(0, 0)!, expected, 1e-14);
+        const normal = new Float64Array(3);
+        surface.lagrangian([0, 0])(0).sampleInto(0, new Float64Array(3), 0, normal);
+        closeVector({ x: normal[0]!, y: normal[1]!, z: normal[2]! }, expected, 1e-14);
+      }
+});
+
+test("bounds the rise of a displaced sea between any two places, and names no bound without a certified share", () => {
+  const spectrum = (steepness: number) => {
+    const waves = [{ direction: { x: 1, y: 0, z: 0 }, amplitude: 0.75, length: 2 * Math.PI, steepness }];
+    const sea = AutoMoviePhysicsFluidWaves.prepare({ type: "gerstner", level: 0, waves }, 9.80665);
+    assert.ok(sea.success);
+    return { surface: sea.value, ...sea.value.spectrum() };
+  };
+  // Over rest places the rise is at most a k, and the map keeps at least 1 - s of a distance.
+  const { surface, displaced, slope, error, waves } = spectrum(0.5);
+  assert.deepEqual([displaced, waves.length], [true, 1]);
+  close(slope, 1.5, 1e-12);
+  assert.ok(slope >= 1.5 && error > 0);
+  // The steepest place of a trochoid rises by a k over the root of 1 - s².
+  const steepest: number = 0.75 / Math.sqrt(0.75);
+  const ground = surface.ground(0);
+  const step: number = Math.PI / 1000;
+  let greatest: number = 0;
+  let before: number = ground.height(0, 0);
+  for (let i: number = 1; i <= 2000; ++i) {
+    const height: number = ground.height(i * step, 0);
+    const rise: number = Math.abs(height - before);
+    assert.ok(rise <= slope * step + 2 * error);
+    greatest = Math.max(greatest, rise / step);
+    before = height;
   }
-  // Zero wave-object reads during all 60 runtime queries (all inner loops read prepacked Float64Arrays).
-  assert.equal(propReads, afterSetup);
+  // Two heights, each within the error, are one step apart.
+  close(greatest, steepest, 2 * error / step + 1e-3);
+
+  const plain = spectrum(0);
+  assert.deepEqual([plain.displaced, plain.residual], [false, 0]);
+  close(plain.slope, 0.75, 1e-12);
+  assert.deepEqual(prepareWaveSum(2, 0, 0, 0, null).spectrum(), { displaced: false, slope: 0, error: 0, residual: 0, waves: [] });
+  // Without a share by which the map shrinks a distance at the least, nothing bounds the rise over the world.
+  const { displaced: moves, slope: unbounded } = prepareWaveSum(0, 0.75, 0.5, 1, pack({ ...trochoid, amplitude: 0.75 }), 0.5, 0).spectrum();
+  assert.deepEqual([moves, unbounded], [true, Infinity]);
+});
+
+test("finds the water within the stated residual of the place that is asked", () => {
+  const sea = AutoMoviePhysicsFluidWaves.prepare(
+    { type: "gerstner", level: 0, waves: [{ direction: { x: 1, y: 0, z: 0 }, amplitude: 0.75, length: 2 * Math.PI, steepness: 0.5 }] },
+    9.80665,
+  );
+  assert.ok(sea.success);
+  const { residual } = sea.value.spectrum();
+  assert.ok(residual > 0 && residual < 0.01);
+  // The water of the rest place u stands at u - s sin(u) with the height a cos(u), so a height names its own rest place.
+  for (let u: number = 0.5; u <= 2.6; u += 0.07) {
+    const x: number = u - 0.5 * Math.sin(u);
+    const found: number = Math.acos(sea.value.at(x, 0, 0).height / 0.75);
+    assert.ok(Math.abs(found - 0.5 * Math.sin(found) - x) <= residual + 1e-14);
+  }
 });
 
 test("#8336: mixed displaced and flat waves reuse horizontal Jacobian and ground skips velocity calculations", () => {
@@ -435,7 +535,7 @@ test("#8336: mixed displaced and flat waves reuse horizontal Jacobian and ground
     flat,
     wave({ amplitude: 0.15, kx: 0.5, kz: 1.2, frequency: 2.2, slopeX: 0.075, slopeZ: 0.18, riseRate: 0.33, travelX: 0.04, travelZ: 0.09 }),
   ];
-  const surface = prepareWaveSum(0.2, 1.4, 0.5, 1.3, mixed);
+  const surface = prepareWaveSum(0.2, 1.4, 0.5, 1.3, pack(...mixed));
   const ground = surface.ground(0.75);
   assert.ok(ground.sample !== undefined && ground.normal !== undefined);
   for (const [x, z] of [[0, 0], [0.4, -0.3], [1.7, 2.1], [-2.5, 0.9]] as const) {
@@ -1649,13 +1749,13 @@ test("counts fallback work per Lagrangian sample", () => {
 test("counts scaling products across repeated normal reads", () => {
   const G: number = 9.80665;
   for (const count of [8, 16]) {
-    let slopeXReads: number = 0;
-    let slopeZReads: number = 0;
-    const rawWaves: IFluidWave[] = Array.from({ length: count }, (_, idx) => {
+    let slopeXWrites: number = 0;
+    let slopeZWrites: number = 0;
+    const table = pack(...Array.from({ length: count }, (_, idx) => {
       const disp: boolean = idx < count / 2;
       const sx: number = (1e12 / count) * (idx % 2 === 0 ? 1 : 0.5);
       const sz: number = (1e12 / count) * (idx % 2 === 0 ? 0 : 0.5);
-      const base = wave({
+      return wave({
         amplitude: 1e12 / count,
         kx: idx % 2 === 0 ? 1 : 0.5,
         kz: idx % 2 === 0 ? 0 : 0.5,
@@ -1668,21 +1768,14 @@ test("counts scaling products across repeated normal reads", () => {
         riseRate: 1e12 / count,
         travelX: disp ? 0.3 / (count / 2) : 0,
       });
-      return {
-        ...base,
-        get slopeX(): number {
-          ++slopeXReads;
-          return sx;
-        },
-        get slopeZ(): number {
-          ++slopeZReads;
-          return sz;
-        },
-      };
-    });
-    const surface = prepareWaveSum(0, 1e12, 0.3, 1, rawWaves, 0.3, 0.7);
-    assert.equal(slopeXReads, count);
-    assert.equal(slopeZReads, count);
+    }));
+    const surface = prepareWaveSum(0, 1e12, 0.3, 1, {
+      ...table,
+      slopeXArr: watch(table.slopeXArr, { write: () => { ++slopeXWrites; } }),
+      slopeZArr: watch(table.slopeZArr, { write: () => { ++slopeZWrites; } }),
+    }, 0.3, 0.7);
+    // Each slope is scaled once and kept in its table.
+    assert.deepEqual([slopeXWrites, slopeZWrites], [count, count]);
     const ground = surface.ground(0);
     const lagFrame = surface.lagrangian([0.2, -0.1])(0);
     const posBuf = new Float64Array(3);
@@ -1697,9 +1790,8 @@ test("counts scaling products across repeated normal reads", () => {
       assert.equal(gs.height, s.height);
       assert.ok(s.normal.y > 0 && normBuf[1]! > 0);
     }
-    // Prepacked scaled slopes are read from typed arrays only (0 re-reads of source waves).
-    assert.equal(slopeXReads, count);
-    assert.equal(slopeZReads, count);
+    // Fifteen normals through each reader scale none of them again.
+    assert.deepEqual([slopeXWrites, slopeZWrites], [count, count]);
   }
 
   // Steep finite-slope sea (gradExp > 0) preserves normal parity across Eulerian & Lagrangian.

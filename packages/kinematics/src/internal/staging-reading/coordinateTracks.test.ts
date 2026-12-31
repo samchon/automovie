@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieInstantNamed,
   IAutoMovieStaging,
@@ -33,7 +33,7 @@ function tracks(source: IAutoMovieStagingTracks["source"]): IExpanded {
     tracks: { body: "walker", from: "first", end: "last", into: "active", prefix: "axis", rank: 120, ramp: 0.2, source },
   };
   const staging: IAutoMovieStaging = stageSixLegged([group, { type: "instant", id: "cut", at: { type: "second", second: 1 } }]);
-  const report: Reading.IReadingReport = Reading.openReport("tracks");
+  const report: AutoMovieGeometryRigReadingOperations.IReadingReport = AutoMovieGeometryRigReadingOperations.openReport("tracks");
   const result: IAutoMovieStaging = coordinateTracks(staging, report);
   assert.deepEqual(report.errors, []);
   const expanded: IAutoMovieStagingStatement = result.statements[0]!;
@@ -83,7 +83,7 @@ test("intervals share their marks across owned and additive coordinates", (): vo
 });
 
 test("intervals share findings at their source without dropping other statements", (): void => {
-  const report: Reading.IReadingReport = Reading.openReport("tracks");
+  const report: AutoMovieGeometryRigReadingOperations.IReadingReport = AutoMovieGeometryRigReadingOperations.openReport("tracks");
   const staging: IAutoMovieStaging = stageSixLegged([{
     type: "group", id: "series",
     statements: [{ type: "instant", id: "first", at: { type: "second", second: 0 } }],
@@ -93,7 +93,7 @@ test("intervals share findings at their source without dropping other statements
     },
   }]);
   const result: IAutoMovieStaging = coordinateTracks(staging, report);
-  assert.deepEqual(report.errors.map(({ segments }: Reading.IReadingFinding): string => segments.join(".")), [
+  assert.deepEqual(report.errors.map(({ segments }: AutoMovieGeometryRigReadingOperations.IReadingFinding): string => segments.join(".")), [
     "statements.0.tracks.into", "statements.0.tracks.source.cues.0.shape",
   ]);
   const first: IAutoMovieStagingStatement = result.statements[0]!;
@@ -132,7 +132,7 @@ test("tracks keep the clock of their group whether it, the child or both have a 
 });
 
 test("intervals share their parent's clock when the child names its own start and end", (): void => {
-  const report: Reading.IReadingReport = Reading.openReport("tracks");
+  const report: AutoMovieGeometryRigReadingOperations.IReadingReport = AutoMovieGeometryRigReadingOperations.openReport("tracks");
   const staging: IAutoMovieStaging = stageSixLegged([{
     type: "group", id: "series",
     statements: [

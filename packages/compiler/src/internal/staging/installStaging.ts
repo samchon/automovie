@@ -14,7 +14,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
-import { AutoMovieCompilerRigReading } from "../../services/AutoMovieCompilerRigReading";
 import type { ICompilationInput } from "../motion-archive/ICompilationInput";
 import { keepCompilation } from "../motion-archive/keepCompilation";
 import { locateCompilation } from "../motion-archive/locateCompilation";
@@ -27,11 +26,14 @@ import type { IBinding } from "../records/IBinding";
 import { createUsePlan } from "../records/createUsePlan";
 import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
 import { isWornBy } from "../rig-reading/isWornBy";
+import type { IRigFinding } from "../rig-reading/IRigFinding";
+import { installRigReading } from "../rig-reading/installRigReading";
 import { sessionRigReaders } from "../rig-reading/sessionRigReaders";
 import type { IServiceHost } from "../session/IServiceHost";
 import { checkStagedEnvironmentLimits } from "../session/part-model/checkStagedEnvironmentLimits";
 import { resolveStagingRidingSupports } from "../session/part-model/resolveStagingRidingSupports";
 import { resolveStagedControls } from "../session/part-model/resolveStagedControls";
+import { resolveStagedReplacements } from "../session/part-model/resolveStagedReplacements";
 import { resolveStagedReport } from "../session/part-model/resolveStagedReport";
 import { projectStagingReport } from "../staging-compilation/projectStagingReport";
 import { evaluateEnvironmentAxisChanges } from "../staging-compilation/evaluateEnvironmentAxisChanges";
@@ -64,8 +66,8 @@ export function installStaging(
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerStaging {
   const bindings = sessionRigReaders(kinds, () => openPartModelQueries(registry));
   const records = AutoMovieCompilerRecording.create({ registry });
-  const passes = registerPasses(records);
-  const readRig = AutoMovieCompilerRigReading.install({
+  const passes = registerPasses(records, () => database.store.activeTrial);
+  const { rig: readRig, placements } = installRigReading({
     records,
     admit: (context, rig) => passes(context).admitRig(rig.id, { rig }),
     readers: bindings.readers,
@@ -100,10 +102,17 @@ export function installStaging(
         ),
     },
     passes,
-    (context, staging) => {
-      const controls = resolveStagedControls(context, staging, () => openPartModelQueries(registry));
-      if (!controls.success && controls.value === null) return controls;
-      const afterControls = controls.value ?? staging;
+    (context, staging, scope, replacements) => {
+      const replacementErrors: IRigFinding[] = [];
+      const standing = replacements === undefined ? staging : resolveStagedReplacements(
+        context, staging, scope, placements, replacements, replacementErrors,
+      );
+      const controls = resolveStagedControls(context, standing, () => openPartModelQueries(registry));
+      if (!controls.success && controls.value === null)
+        return replacementErrors.length
+          ? { ...controls, errors: [...replacementErrors, ...controls.errors] }
+          : controls;
+      const afterControls = controls.value ?? standing;
       const watered = resolveStagingWater(
         afterControls,
         (id) => {
@@ -121,10 +130,11 @@ export function installStaging(
           return waters?.read?.(request, id);
         },
       );
-      if (watered.success && controls.success && !(watered.warnings?.length) && !(controls.warnings?.length)) {
+      if (!replacementErrors.length && watered.success && controls.success && !(watered.warnings?.length) && !(controls.warnings?.length)) {
         return watered;
       }
       const errors = [
+        ...replacementErrors,
         ...(controls.success ? [] : controls.errors),
         ...(watered.success ? [] : watered.errors),
       ];
@@ -150,7 +160,7 @@ export function installStaging(
         compileEnvironment: (decl) => env.compile(decl),
         anchors: (layout) => env.anchors(layout).value,
         collisionWorld: (layout) => env.collisionWorld(layout).value,
-      });
+      }, context.work?.());
       const updatedMotion: IAutoMovieStagedMotion =
         outcome.states !== undefined
           ? { ...motionValue, environmentStates: outcome.states }
@@ -204,17 +214,40 @@ export function installStaging(
     records,
     askMotion,
     (target) => hasModelProduct(target, "fit"),
+    () => openPartModelQueries(registry),
   );
   const join = recordJoin(records);
+  // Motion and load readers project one play. A checked report can instead
+  // pass its motion directly to compile or leave a later lookup on a hit.
+  // Never give the latter branch the single-reader plan.
+  const PLAY_PLAN = createUsePlan({
+    entries: [
+      { query: "stagingCompilation.join", uses: 1 },
+      { query: "stagingCompilation.playedContent", uses: 1 },
+      { query: "stagingCompilation.played", uses: 1 },
+    ],
+  });
   const REPORT_PLAN = createUsePlan({
     entries: [
-      { query: "stagingCompilation.played", uses: 1 },
+      { query: "stagingCompilation.join", uses: 1 },
+      { query: "stagingCompilation.played", uses: 2 },
       { query: "stagingCompilation.playedContent", uses: 2 },
       { query: "stagingCompilation.checkedReport", uses: 1 },
       { query: "stagingCompilation.checkedReportContent", uses: 1 },
       { query: "stagingCompilation.compilation", uses: 1 },
     ],
   });
+  function planned(
+    bound: IAutoMovieCompilerRequest,
+    plan: ReturnType<typeof createUsePlan>,
+  ): IAutoMovieCompilerRequest["run"] {
+    const run = bound.run;
+    // Archive capture and a pinned or shared reader can keep consuming a
+    // result after this projection. Nested requests inherit the outer plan.
+    if (!plan || !("withPlan" in run) || database.store.archive || database.store.shared ||
+        (run as IBinding).pinned) return run;
+    return (run as IBinding).withPlan(plan);
+  }
   return (request) => {
     const lay = ({
       staging,
@@ -255,8 +288,9 @@ export function installStaging(
     return {
       compile(props) {
         const bound = lay(props);
+        const run = planned(bound, REPORT_PLAN);
         const answer = withActiveStagingRequest(bound, () =>
-          bound.run({ selection: select(props.staging) }, (
+          run({ selection: select(props.staging) }, (
             context,
           ) => {
             const { input, told } = open(context, props, "compile");
@@ -268,8 +302,9 @@ export function installStaging(
       },
       motion(props) {
         const bound = lay(props);
+        const run = planned(bound, PLAY_PLAN);
         const answer = withActiveStagingRequest(bound, () =>
-          bound.run({ selection: select(props.staging) }, (
+          run({ selection: select(props.staging) }, (
             context,
           ) => {
             const { input, told } = open(context, props);
@@ -281,10 +316,7 @@ export function installStaging(
       },
       report(props) {
         const bound = lay(props);
-        const run: IAutoMovieCompilerRequest["run"] =
-          REPORT_PLAN !== undefined && "withPlan" in bound.run
-            ? (bound.run as IBinding).withPlan(REPORT_PLAN)
-            : bound.run;
+        const run = planned(bound, REPORT_PLAN);
         return withActiveStagingRequest(bound, () =>
           run({ selection: select(props.staging) }, (
             context,
@@ -296,8 +328,9 @@ export function installStaging(
       },
       prepareLoads(props) {
         const bound = lay(props);
+        const run = planned(bound, PLAY_PLAN);
         return withActiveStagingRequest(bound, () =>
-          bound.run({ selection: select(props.staging) }, (
+          run({ selection: select(props.staging) }, (
             context,
           ) => {
             const { input, told } = open(context, props, "loads");
@@ -323,9 +356,10 @@ export function installStaging(
       },
       loads(props) {
         const bound = lay(props);
+        const run = planned(bound, PLAY_PLAN);
         const { second, side } = props;
         return withActiveStagingRequest(bound, () =>
-          bound.run({ selection: select(props.staging) }, (
+          run({ selection: select(props.staging) }, (
             context,
           ) => {
             const { input, told } = open(context, props, "loads");

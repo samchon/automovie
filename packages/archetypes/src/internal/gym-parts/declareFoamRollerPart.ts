@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFoamRoller } from "../../models/gym/AutoMovieArchetypeFoamRoller";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -21,10 +21,10 @@ export function declareFoamRollerPart({
   color = FOAM_ROLLER_COLOR,
   pressed,
 }: AutoMovieArchetypeFoamRoller.IPartParams = {}): IAutoMoviePartAssembly {
-  const radius: IStandingBodies.Measure = M.times(0.5, diameter);
+  const radius: IStandingBodies.Measure = MEASURE.times(0.5, diameter);
   const palm = (side: 1 | -1): IStandingBodies.ISite => ({
-    at: [M.times(M.times(0.25, side), length), radius, 0],
-    surface: { type: "span", length: M.times(0.5, length), radius },
+    at: [MEASURE.times(MEASURE.times(0.25, side), length), radius, 0],
+    surface: { type: "span", length: MEASURE.times(0.5, length), radius },
     holds: { turnX: { type: "open" } },
   });
   return declareStandingBodies({
@@ -37,9 +37,9 @@ export function declareFoamRollerPart({
               length,
               radius,
               radius,
-              bore !== undefined ? M.times(0.5, bore) : undefined,
+              bore !== undefined ? MEASURE.times(0.5, bore) : undefined,
             ),
-            at: [M.times(-0.5, length), radius, 0],
+            at: [MEASURE.times(-0.5, length), radius, 0],
             turn: PART_FRAMES.Y_TO_POS_X_ROLL,
             material,
             color,

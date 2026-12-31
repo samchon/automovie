@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
@@ -30,7 +30,7 @@ export function sketchHumanTrunkRelief(
     host, [span[0], span[1], rib.place], rib.direction, rib.width / 2, breadth * rib.height / 4, rib.width, right,
   );
   const width: number = pit.width / 2;
-  const chord: number = V.distance(host.at(pit.place, pit.direction - width), host.at(pit.place, pit.direction + width));
+  const chord: number = AutoMovieGeometrySolidVector.distance(host.at(pit.place, pit.direction - width), host.at(pit.place, pit.direction + width));
   return {
     costalMargin: margin(false),
     ...(separate && { "costalMargin.right": margin(true) }),

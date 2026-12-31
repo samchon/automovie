@@ -2,13 +2,18 @@ import type { IAutoMovieMeshSkinCorrectives } from "@automovie/interface";
 
 import type { AutoMovieGeometryImplicitSkinning } from "../../skinning/AutoMovieGeometryImplicitSkinning";
 import { prepareMeshContact } from "../implicit-surface/prepareMeshContact";
+import type { IPreparedFoldOffsets } from "../skinning/IPreparedFoldOffsets";
+import type { ISkinMiss } from "../skinning/ISkinMiss";
+import { prepareFoldOffsets } from "../skinning/prepareFoldOffsets";
 import { prepareSkinNormals } from "../skinning/prepareSkinNormals";
-import { prepareSkinOffsets } from "../skinning/prepareSkinOffsets";
+import { withSkinMiss } from "../skinning/withSkinMiss";
+import { INT16_STEPS } from "./INT16_STEPS";
 import type { ISkinRequest } from "./ISkinRequest";
 import type { ISkinSolver } from "./ISkinSolver";
 import type { ISkinSource } from "./ISkinSource";
 import type { ISolvedSkin } from "./ISolvedSkin";
 import { SKIN_TURN_STEPS } from "./SKIN_TURN_STEPS";
+import { nameSkinLinks } from "./nameSkinLinks";
 import { prepareRestingLinks } from "./prepareRestingLinks";
 
 const NO_VERTICES: Int32Array = new Int32Array(0);
@@ -27,20 +32,14 @@ const NO_SHIFTS: Float64Array = new Float64Array(0);
  * holds what already touches at rest.
  */
 export function prepareSkinSolver(
-  { mesh, rest, reach, index, smooth }: ISkinSource,
+  { mesh, rest, reach, index, smooth, parts }: ISkinSource,
 ): ISkinSolver {
   const correctives: IAutoMovieMeshSkinCorrectives | undefined = mesh.skin?.correctives;
   const size: number = mesh.positions.length;
-  const isResting = prepareRestingLinks(rest, [
-    ...(mesh.skin?.joints ?? []),
-    ...(mesh.contact?.carriers ?? []),
-    ...(correctives?.folds ?? []).flatMap(({ swings }) => swings.flatMap((
-      { bone, parent },
-    ) => [bone, parent])),
-  ]);
+  const isResting = prepareRestingLinks(rest, nameSkinLinks(mesh));
   const presses: boolean = mesh.contact !== undefined ||
     mesh.skin?.strain !== undefined;
-  let correct: ReturnType<typeof prepareSkinOffsets> | undefined;
+  let correct: IPreparedFoldOffsets | undefined;
   let press: AutoMovieGeometryImplicitSkinning.IProjectMeshContact | undefined;
   /** Where the strain writes what it adds to the normals. */
   let strain: Float64Array | undefined;
@@ -69,10 +68,12 @@ export function prepareSkinSolver(
     const offsets: Float64Array | undefined =
       correctives === undefined || resting
         ? undefined
-        : (correct ??= prepareSkinOffsets(mesh, rest))(bones);
+        : (correct ??= parts?.folds() ?? prepareFoldOffsets(mesh, rest)).offsets(bones);
     if (presses)
-      press ??=
-        prepareMeshContact(mesh, rest, index && { index }).instantiate();
+      press ??= prepareMeshContact(mesh, rest, {
+        ...(index && { index }),
+        ...(parts && { strain: parts.strain }),
+      }).instantiate();
     if (mesh.skin?.strain !== undefined) strain ??= new Float64Array(size);
     // A resting link can have active morphs. Its known zero correction
     // must not trigger another fold preparation inside the projector.
@@ -84,6 +85,10 @@ export function prepareSkinSolver(
       strain === undefined
         ? NO_VERTICES
         : (pressed?.normalVertices?.slice() ?? NO_VERTICES);
+    const missed: ISkinMiss | undefined = withSkinMiss(
+      pressed?.missed,
+      { short: offsets && correct?.short },
+    );
     return {
       ...still,
       ...(offsets && {
@@ -96,7 +101,7 @@ export function prepareSkinSolver(
       shaded,
       turns: shaded.length === 0 ? NO_TURNS : Float32Array.from(gather(strain!, shaded)),
       regions: pressed?.regions ?? 0,
-      ...(pressed?.missed && { missed: pressed.missed }),
+      ...(missed && { missed }),
     };
   }
 
@@ -111,12 +116,15 @@ export function prepareSkinSolver(
         k] = offsets[3 * i +
         k]!;
     added ??= new Float64Array(size);
-    (shade ??= prepareSkinNormals(mesh, reach, rest, smooth))(bones, spread, added);
+    shade ??= parts?.normals() ?? prepareSkinNormals(mesh, reach, rest, smooth);
+    // No longer than a stored component reaches, so that a key rounds what is drawn here.
+    const dulled: number = shade(bones, spread, added, INT16_STEPS / SKIN_TURN_STEPS);
+    const missed: ISkinMiss | undefined = withSkinMiss(solved.missed, { dulled });
     const shading: Float32Array = Float32Array.from(
       gather(added, reach),
       (value) => value * SKIN_TURN_STEPS,
     );
-    return { ...solved, shading, offsets: null };
+    return { ...solved, shading, offsets: null, ...(missed && { missed }) };
   }
 }
 

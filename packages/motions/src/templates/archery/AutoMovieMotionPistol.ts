@@ -59,13 +59,13 @@ export namespace AutoMovieMotionPistol {
   /** Geometry of one hand on the grip of a pistol. */
   export interface IHandGrip {
     /** Metres from the middle line of the grip to the surface that this hand closes on. */
-    readonly radius: number;
+    readonly radius: IAutoMovieStagingNumber;
 
     /** Degrees about the length of the grip by which the hand approaches it. */
     readonly round: IAutoMovieStagingNumber;
 
     /** Metres along the grip from its site to the hand. 0 when absent. */
-    readonly x?: number;
+    readonly x?: IAutoMovieStagingNumber;
   }
 
   /** When the hands close, the gaze arrives and the index takes its shape as a pistol is raised, and how near the digits come. */
@@ -78,8 +78,8 @@ export namespace AutoMovieMotionPistol {
     readonly indexArrives: AutoMovieMotionWhen;
 
     /** Metres by which the digits of both hands may press into the grip, and from which they count as closed on it. */
-    readonly depth: number;
-    readonly spread: number;
+    readonly depth: IAutoMovieStagingNumber;
+    readonly spread: IAutoMovieStagingNumber;
   }
 
   /** A ready carriage of the rear sight from the hips, in legs and muzzle pitch degrees. */
@@ -325,7 +325,13 @@ function raised(
   const hands = { location, from: at("begin"), lasts: null, stance: UNSTATED };
   const shown = at("sights/arrival");
   const other: AutoMovieBodySide = otherOf(side);
-  const touch = { ...AutoMovieMotionGrip.CUPPED, depth: closing.depth, spread: closing.spread, parts: null };
+  // Both hands close on one grip, so they share how near their digits come.
+  const touch = {
+    ...AutoMovieMotionGrip.CUPPED,
+    depth: sharedNumber("@Pistol/depth", closing.depth),
+    spread: sharedNumber("@Pistol/spread", closing.spread),
+    parts: null,
+  };
   return [
     AutoMovieMotionContact.hold({
       ...pistolGrip({ body, gun, side, hand: side, ...grips.primary }),

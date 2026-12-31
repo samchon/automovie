@@ -68,7 +68,7 @@ export function closeLoops(
     });
     const there: IPlacedBox = place(next);
     const left: readonly number[] = missOf(there);
-    if (!(lengthOf(left) < lengthOf(miss))) break;
+    if (lengthOf(left) >= lengthOf(miss)) break;
     at = next;
     placed = there;
     miss = left;

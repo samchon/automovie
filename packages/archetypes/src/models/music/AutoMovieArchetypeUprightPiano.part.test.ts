@@ -3,7 +3,7 @@ import { AutoMovieGeometryModel } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeUprightPiano as Piano } from "../../index";
+import { AutoMovieArchetypeUprightPiano } from "../../index";
 import { pianoKeyPart } from "../../internal/keyboard-mechanisms/pianoKeyPart";
 import { MATTER_DENSITIES } from "../../internal/object-parts/MATTER_DENSITIES";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
@@ -24,11 +24,11 @@ const CASE: number = 0.46;
 test("the upright case sets the width and the free edge of its top lid", () => {
   const build = { keys: 4, pedals: 1 } as const;
   readObjects({
-    base: Piano.part({ build }),
-    wide: Piano.part({ build, width: 1.6 }),
-    tall: Piano.part({ build, height: 1.3 }),
-    deep: Piano.part({ build, depth: 0.66 }),
-    thick: Piano.part({ build: { ...build, panel: 0.024 } }),
+    base: AutoMovieArchetypeUprightPiano.part({ build }),
+    wide: AutoMovieArchetypeUprightPiano.part({ build, width: 1.6 }),
+    tall: AutoMovieArchetypeUprightPiano.part({ build, height: 1.3 }),
+    deep: AutoMovieArchetypeUprightPiano.part({ build, depth: 0.66 }),
+    thick: AutoMovieArchetypeUprightPiano.part({ build: { ...build, panel: 0.024 } }),
   }, ({ extent, site }) => {
     for (const id of ["base", "wide", "tall", "deep", "thick"]) {
       const { min, max } = extent(id);
@@ -40,7 +40,7 @@ test("the upright case sets the width and the free edge of its top lid", () => {
 });
 
 test("reports a fractional keyboard without building a shorter run of keys", () => {
-  const piano = Piano.part({ build: { keys: 3.5 } });
+  const piano = AutoMovieArchetypeUprightPiano.part({ build: { keys: 3.5 } });
   const errors: unknown[] = [];
   const expanded = AutoMovieGeometryModel.expandPartGroups(piano, ({ kind, segments, value }) =>
     errors.push([kind, segments.at(-1), value]));
@@ -58,7 +58,7 @@ test("KeyField varies gap, thickness and octave independently on either side of 
       const setup = {
         build: { keys: 3, pedals: 1 } as const, keyHeight: 0.71, blackWidth: 0.013, octave, gap, white,
       };
-      const piano = Piano.part({ ...setup, kg: 228 });
+      const piano = AutoMovieArchetypeUprightPiano.part({ ...setup, kg: 228 });
       const product = readPartProducts(compiler, portSites(piano));
       assert.deepEqual(product.errors, []);
       const halfStep = octave / 14;
@@ -66,7 +66,7 @@ test("KeyField varies gap, thickness and octave independently on either side of 
       const shoulder = 0.095 + gap;
       // Read each complete extrusion in model space. The articulated keyboard
       // instead builds each white key from two boxes meeting at the shoulder.
-      const model = Piano.create({ ...Piano.REFERENCE, ...setup }, 23);
+      const model = AutoMovieArchetypeUprightPiano.create({ ...AutoMovieArchetypeUprightPiano.REFERENCE, ...setup }, 23);
       const notes = model.groups?.find(({ index }) => index === "key");
       assert.ok(notes);
       assert.equal(notes.count.value, 3);
@@ -131,8 +131,8 @@ test("KeyField varies gap, thickness and octave independently on either side of 
 });
 
 test("KeyField keeps the staged piano contacts independent of the pedal through release", () => {
-  const { mass, pedal, ...sizes } = Piano.REFERENCE;
-  const piano = Piano.part({ ...sizes, keyHeight: 0.711, kg: mass, pedal: { ...pedal, travel: 7.25 } });
+  const { mass, pedal, ...sizes } = AutoMovieArchetypeUprightPiano.REFERENCE;
+  const piano = AutoMovieArchetypeUprightPiano.part({ ...sizes, keyHeight: 0.711, kg: mass, pedal: { ...pedal, travel: 7.25 } });
   readObjects({ piano }, ({ site }) => {
     for (const key42 of [0, 0.005, 0.01, 0]) {
       const state = { key42, damperPedalHinge: key42 === 0 ? 0 : 7.25 };
@@ -150,15 +150,15 @@ test("KeyField keeps the staged piano contacts independent of the pedal through 
 
 test("moves both lids and all three pedals of an upright piano to their stops", () =>
   // The pedals reach 2.5 mm in front of the keyboard.
-  assertObjectPart(Piano.part({ build: { keys: 4, pedals: 3 }, kg: 200 }), {
+  assertObjectPart(AutoMovieArchetypeUprightPiano.part({ build: { keys: 4, pedals: 3 }, kg: 200 }), {
     kg: 200,
     size: [1.53, 1.21, 0.6125],
   }));
 
 test("depresses a bass key and the damper pedal and leaves the next keys", () =>
-  readObjects({ piano: Piano.part() }, ({ site, weigh }) => {
+  readObjects({ piano: AutoMovieArchetypeUprightPiano.part() }, ({ site, weigh }) => {
     assert.ok(Math.abs(weigh("piano").mass - 228) <= 1e-6);
-    const played = { key1: 0.01, damperPedalHinge: Piano.REFERENCE.pedal.travel };
+    const played = { key1: 0.01, damperPedalHinge: AutoMovieArchetypeUprightPiano.REFERENCE.pedal.travel };
     // A0 is the first of 52 white keys and C8 the last. A finger meets them before the black ones.
     const a0 = [-25.5 * STEP, 0.7112, CASE + 0.1225] as const;
     assertTriple(site("piano", "key1").at, a0, "A0 at rest");
@@ -178,7 +178,7 @@ test("depresses a bass key and the damper pedal and leaves the next keys", () =>
   }));
 
 test("folds the fallboard over the keys and the lid open to the wall", () =>
-  readObjects({ piano: Piano.part({ build: { keys: 4 } }) }, ({ site }) => {
+  readObjects({ piano: AutoMovieArchetypeUprightPiano.part({ build: { keys: 4 } }) }, ({ site }) => {
     assertTriple(site("piano", "lidGrip").at, [0, 0.8889, CASE + 0.0075], "fallboard open");
     const shut = site("piano", "lidGrip", { lid: 90 });
     assertTriple(shut.at, [0, 0.7314, CASE + 0.15], "fallboard over the keys");

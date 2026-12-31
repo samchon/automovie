@@ -8,6 +8,7 @@ import type {
 
 import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
 import { AutoMovieHumanSounds } from "../../skeleton/rig/AutoMovieHumanSounds";
+import { activateHumanCalves } from "../muscle-bellies/activateHumanCalves";
 import { FIGURE_SIDES } from "./FIGURE_SIDES";
 import type { IFigureGirdle } from "./IFigureGirdle";
 import type { IHumanFigure } from "./IHumanFigure";
@@ -75,6 +76,7 @@ export function figureRig(
   const { ends, relations }: ReturnType<typeof figureRest> = figureRest(figure, joints, sites);
   const channels: readonly IAutoMovieRigChannel[] = [
     ...figureChannels(eyes.joints.length > 0),
+    ...activateHumanCalves.channels,
     chestChannel(hullPoints(figurePart(figure.solids, "chest")).map(({ z }) => z)),
   ];
   return {

@@ -48,22 +48,22 @@ export function appendSpaceLayout(
     mechanism.slides.push({ ...slide, car: at(slide.car) });
   for (const way of child.mechanism.ways)
     mechanism.ways.push({ path: at(way.path) });
-  mechanism.laws.push(...child.mechanism.laws);
-  state.sweeps.leaves.push(...child.sweeps.leaves);
-  state.sweeps.obstacles.push(...child.sweeps.obstacles);
+  for (const row of child.mechanism.laws) mechanism.laws.push(row);
+  for (const row of child.sweeps.leaves) state.sweeps.leaves.push(row);
+  for (const row of child.sweeps.obstacles) state.sweeps.obstacles.push(row);
   // Fixtures were exposed with the anchors before drafting parent passages.
   includeSpacePaths(state.hosts, prefix, child.hosts);
   includeSpacePaths(state.tracks, prefix, child.tracks);
-  state.patches.push(...child.patches);
-  state.grounds.push(...child.grounds);
+  for (const row of child.patches) state.patches.push(row);
+  for (const row of child.grounds) state.grounds.push(row);
   for (const shape of child.collisions) state.collisions.push(shape);
-  state.drawings.push(...child.drawings);
-  state.terrain.push(...child.terrain);
+  for (const row of child.drawings) state.drawings.push(row);
+  for (const row of child.terrain) state.terrain.push(row);
   for (const water of child.waters ?? []) state.waters?.push({ ...water, path: at(water.path) });
-  state.lights.push(...child.lights);
-  state.sets.push(...child.sets);
-  state.props.push(...child.props);
-  state.portals.push(...child.portals);
+  for (const row of child.lights) state.lights.push(row);
+  for (const row of child.sets) state.sets.push(row);
+  for (const row of child.props) state.props.push(row);
+  for (const row of child.portals) state.portals.push(row);
   for (const link of child.links) {
     if (!prefix.length || !link.sections.some((section) => section.sites?.length)) {
       state.links.push(link);
@@ -78,9 +78,10 @@ export function appendSpaceLayout(
       ),
     });
   }
-  state.layers.push(...child.layers);
-  state.rooms.push(...child.rooms);
-  if (child.hollows?.length) state.hollows?.push(...child.hollows);
+  for (const row of child.layers) state.layers.push(row);
+  for (const row of child.rooms) state.rooms.push(row);
+  if (state.hollows && child.hollows)
+    for (const row of child.hollows) state.hollows.push(row);
   if (state.regions) for (const region of child.regions ?? [])
     state.regions.push({
       ...region, path: at(region.path), inside: region.inside ? at(region.inside) : null,
@@ -97,5 +98,5 @@ export function appendSpaceLayout(
       });
     }
   }
-  state.mounts.push(...child.mounts);
+  for (const row of child.mounts) state.mounts.push(row);
 }

@@ -81,7 +81,7 @@ function locate(reference: IAutoMovieInstantReference, scopes: readonly IScope[]
       if (statement === now?.cycle) return now[reference.side] + offset;
       assert.ok(statement.type === "cycle" && statement.until.type === "passes", `${reference.statement} is no cycle of passes`);
       const begin = locate(statement.from, around);
-      const passes = statement.until.count + Math.max(...statement.members.map(({ phase }) => phase));
+      const passes = statement.until.count + Math.max(...statement.members.map(({ phase }) => numberOf(phase)));
       return begin + (reference.side === "begin" ? 0 : passes * periodOf(statement)) + offset;
     }
     case "instant": {
@@ -125,7 +125,7 @@ function passed(id: string, pass: number, scopes: readonly IScope[]): number {
     let inner = passes.get(pass);
     if (!inner) {
       const period = periodOf(cycle);
-      const begin = locate(cycle.from, around) + (pass + source.phase) * period;
+      const begin = locate(cycle.from, around) + (pass + numberOf(source.phase)) * period;
       inner = scopeOf({
         type: "group", id: cycle.id, statements: source.statements,
         ...(cycle.label === undefined ? {} : { label: cycle.label }),

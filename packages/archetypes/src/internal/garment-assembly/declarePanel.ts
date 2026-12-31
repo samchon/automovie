@@ -1,11 +1,11 @@
-import type { IAutoMovieGarmentDeclaration as D } from "@automovie/interface";
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
 
 /** Direct ports along the final chart, including the lips of inside openings. */
-export function declarePanel(piece: D.IPiece): G.IBlock {
-  const ports: Record<string, G.IPort> = Object.create(null);
-  const add = (edge: string, when?: D.IPresence): void => {
+export function declarePanel(piece: IAutoMovieGarmentDeclaration.IPiece): AutoMovieArchetypeGarment.IBlock {
+  const ports: Record<string, AutoMovieArchetypeGarment.IPort> = Object.create(null);
+  const add = (edge: string, when?: IAutoMovieGarmentDeclaration.IPresence): void => {
     ports[edge] = {
       spans: [{ panel: piece.id, edge, from: 0, to: 1, ...(when && { when }) }],
       runs: [{ piece: piece.id, run: edge, ...(when && { when }) }],

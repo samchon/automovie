@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IRegionReach } from "./IRegionReach";
 import type { ISupportDistance } from "./ISupportDistance";
@@ -23,9 +23,9 @@ import { prepareSupportSearch } from "./prepareSupportSearch";
 export function prepareSupportDistance(
   { contacts, tolerance }: ISupportRegionProps,
 ): (
-  force: Vector,
+  force: IAutoMovieVector3,
   twist: number,
-  place: Vector,
+  place: IAutoMovieVector3,
 ) => ISupportDistance | IUnbalancedSupport {
   const { middle, carry }: ReturnType<typeof prepareSupportSearch> = prepareSupportSearch(
     { contacts },

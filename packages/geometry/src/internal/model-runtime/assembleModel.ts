@@ -40,7 +40,7 @@ import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
 import { inverse, rotateVector } from "../rotation/quaternion";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
-import { distance, length as norm, normalize } from "../vectors/vector3";
+import * as vector3 from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
@@ -53,6 +53,7 @@ import { bendIndex } from "./bendIndex";
 import { checkModelLooks } from "./checkModelLooks";
 import { checkModelMaterials } from "./checkModelMaterials";
 import { checkPartContacts } from "./checkPartContacts";
+import { checkStream } from "./checkStream";
 import { contactFitDepth } from "./contactFitDepth";
 import { invertFrame } from "./invertFrame";
 import { isCordMatter } from "./isCordMatter";
@@ -238,7 +239,15 @@ export function assembleModel(
         while (used.has(id)) id = "#" + id;
         used.add(id);
       }
-      const worldTransform: IAutoMovieTransform = compose(frame, form.frame);
+      // `compose` keeps the scale of the form alone, and a supplied part states one of its own.
+      const worldTransform: IAutoMovieTransform = {
+        ...compose(frame, form.frame),
+        scale: {
+          x: frame.scale.x * form.frame.scale.x,
+          y: frame.scale.y * form.frame.scale.y,
+          z: frame.scale.z * form.frame.scale.z,
+        },
+      };
       const keepNullTransform: boolean =
         binding !== undefined &&
         !moved &&
@@ -305,8 +314,10 @@ export function assembleModel(
     const byId = new Map(pieces.map((piece) => [piece.part.id, piece]));
     for (const { source, partId } of features) {
       const piece = byId.get(partId)!;
-      const found: Source = pathNode(byPath, source.path).value ??=
-        { group: [], features: new Map() };
+      const node = pathNode(byPath, source.path);
+      node.value ??= { group: [], features: new Map() };
+      const found: Source = node.value;
+
       if (typeof source.feature !== "string") found.group.push(piece);
       if (source.feature !== undefined)
         found.features.set(source.feature, piece);
@@ -457,6 +468,7 @@ export function assembleModel(
         `The model has no ${field} of this name.`,
         name,
       );
+    const validStream = to.type !== "stream" || checkStream(to, layout.path(output), issues);
     if (rigChannelIds !== undefined && !rigChannelIds.has(output.channel)) {
       issues.tell(
         "model.output",
@@ -479,6 +491,7 @@ export function assembleModel(
     else if ("part" in to) {
       const moved: readonly IModelPiece[] = namedPieces(to.part);
       if (!moved.length) missing("part", to.part);
+      if (!validStream) continue;
       for (const { part } of moved)
         if (to.type === "fill") {
           const resolved: IAutoMovieModelOutputFill | null = resolveFillOutput(
@@ -643,7 +656,7 @@ export function assembleModel(
         throw new RangeError(`Line ${id} needs a radius or a section`);
       if (
         radius !== null && radius <= 0 ||
-        section && Math.min(section.width, section.thickness, norm(section.across)) <= 0
+        section && Math.min(section.width, section.thickness, vector3.length(section.across)) <= 0
       )
         throw new RangeError(`Invalid line dimensions or mass basis on ${id}`);
       // A length, a mass or a matter that no line has is told, and the line is drawn without it.
@@ -744,7 +757,7 @@ export function assembleModel(
       const form = lineForm(spec, resolved);
       let height = 0;
       for (const [i, point] of points.entries())
-        if (i > 0) height += distance(points[i - 1]!, point);
+        if (i > 0) height += vector3.distance(points[i - 1]!, point);
       const element: IAutoMovieModelElement = {
         id,
         ...appearance,
@@ -931,7 +944,7 @@ export function assembleModel(
       link: (id) => links.get(id),
       undrawn: () => {
         clear ??= modelMaterial(
-          { id: "undrawn", shape: { type: "sphere", radius: 1 }, opacity: 0 }, materials, assets, issues, []);
+          { id: "undrawn", opacity: 0 }, materials, assets, issues, []);
         return clear;
       },
     });
@@ -1021,7 +1034,7 @@ export function assembleModel(
     end: IAutoMovieModelLine.IEnd,
     way: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    const unit: IAutoMovieVector3 = normalize(way);
+    const unit: IAutoMovieVector3 = vector3.normalize(way);
     if (end.contact) return unit;
     const piece = support(end.part, layout.anchor(end).translation);
     const rest: IAutoMovieVector3 = end.axes === "model"
@@ -1037,7 +1050,7 @@ export function assembleModel(
     if (
       round &&
       (round.radius <= 0 ||
-      [round.axis, round.side].some((way) => way && norm(way) <= 0))
+      [round.axis, round.side].some((way) => way && vector3.length(way) <= 0))
     )
       throw new RangeError("A round body needs a radius above 0 and directions of a length");
     let clearance: number | undefined = round?.clearance;
@@ -1059,7 +1072,7 @@ export function assembleModel(
     let drive: IAutoMovieModelLine.IDrive | undefined;
     if (round?.drive !== undefined) {
       const rawDrive: IAutoMovieModelLine.IDrive = round.drive;
-      if (!(rawDrive.friction >= 0 && rawDrive.friction !== Infinity)) {
+      if (rawDrive.friction < 0 || rawDrive.friction === Infinity) {
         issues.tell(
           "model.line",
           "range",
@@ -1069,7 +1082,7 @@ export function assembleModel(
         );
       } else if (
         rawDrive.sliding !== undefined &&
-        !(rawDrive.sliding >= 0 && rawDrive.sliding <= rawDrive.friction)
+        (rawDrive.sliding < 0 || rawDrive.sliding > rawDrive.friction)
       ) {
         issues.tell(
           "model.line",

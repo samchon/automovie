@@ -1,9 +1,9 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryQuaternion as Quaternion,
-  AutoMovieGeometryRotationOperations as Rotation,
-  AutoMovieGeometryVector3 as Vector,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -24,6 +24,7 @@ import { prepareAiming } from "./prepareAiming";
 import { prepareArc } from "./prepareArc";
 import { readFlyingRoot } from "./readFlyingRoot";
 import { readTop } from "./readTop";
+import { slowestPass } from "./slowestPass";
 import { timePass } from "./timePass";
 import { timeShot } from "./timeShot";
 import { writeRoot } from "./writeRoot";
@@ -56,10 +57,11 @@ export function aimFlight(
     y: from[at + 1],
     z: from[at + 2],
   });
-  const weight: number = Vector.length(gravity);
+  const fall: IAutoMovieVector3 = given.fall ?? gravity;
+  const weight: number = AutoMovieGeometryVector3.length(fall);
   const up: IAutoMovieVector3 = weight === 0
     ? zero
-    : Vector.scale(gravity, -1 / weight);
+    : AutoMovieGeometryVector3.scale(fall, -1 / weight);
 
   /** The bounds of a stated speed. */
   let [slow, fast]: [number, number] = [0, Infinity];
@@ -95,24 +97,24 @@ export function aimFlight(
   if (outside) need("inertia");
 
   // The turn from the begin to the stated attitude: the shortest one, and whole ones about the stated axis.
-  const attitude: IAutoMovieQuaternion = Quaternion.normalize(start.attitude);
+  const attitude: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(start.attitude);
   const turned = start.turning
     ? undefined
     : wishes.find((wish) => wish.type === "attitude");
   let target: IAutoMovieQuaternion = attitude;
   if (turned) {
     const own: Float64Array = new Float64Array(4);
-    Cubic.readStagedCurve(turned.at, turned.second, "left", own);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(turned.at, turned.second, "left", own);
     target =
-      Quaternion.normalize({ x: own[0], y: own[1], z: own[2], w: own[3] });
+      AutoMovieGeometryQuaternion.normalize({ x: own[0], y: own[1], z: own[2], w: own[3] });
   }
   const short: IAutoMovieVector3 = turned
-    ? Rotation.rotationVectorLog(
-        Quaternion.multiply(target, Quaternion.inverse(attitude)),
+    ? AutoMovieGeometryRotationOperations.rotationVectorLog(
+        AutoMovieGeometryQuaternion.multiply(target, AutoMovieGeometryQuaternion.inverse(attitude)),
       )
     : zero;
   const whole: IAutoMovieVector3 = turned?.turns
-    ? Vector.scale(turned.turns.axis, 2 * Math.PI * turned.turns.count)
+    ? AutoMovieGeometryVector3.scale(turned.turns.axis, 2 * Math.PI * turned.turns.count)
     : zero;
 
   const places = wishes.filter((wish) => wish.type === "place");
@@ -146,13 +148,13 @@ export function aimFlight(
   /** The begin about the centre of mass, and how the axis of its turning is turned. */
   const launch = (speed: IAutoMovieVector3): ILaunch => {
     const back: number = turned ? 1 / (turned.second - begins) : 0;
-    const rest: IAutoMovieVector3 = Vector.scale(
-      Vector.add(short, carry.turn),
+    const rest: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+      AutoMovieGeometryVector3.add(short, carry.turn),
       back,
     );
     const { x: a, y: b, z: c }: IAutoMovieVector3 = start.turning
-      ? Vector.scale(start.turning, Math3.radians(1))
-      : Vector.addScaled(rest, whole, back);
+      ? AutoMovieGeometryVector3.scale(start.turning, AutoMovieGeometryMath.radians(1))
+      : AutoMovieGeometryVector3.addScaled(rest, whole, back);
     const { x, y, z } = start.place;
     const { x: u, y: v, z: w }: IAutoMovieVector3 = start.velocity ?? zero;
     const state: Float64Array = writeRoot(
@@ -181,9 +183,13 @@ export function aimFlight(
       sway: turned?.turns ? [rest.x, rest.y, rest.z] : [0, 0, 0],
     };
   };
-  const centre: IAutoMovieVector3 = vector(launch(zero).state, 0);
-  const plain: boolean = body.firm &&
-    Vector.distance(centre, start.place) === 0;
+  // With neither spin nor a changing shape the same offset cancels
+  // from both ends of the displacement, even for an eccentric root.
+  const fixed = body.firm && !outside && !turned &&
+    (!start.turning || (start.turning.x === 0 && start.turning.y === 0 && start.turning.z === 0));
+  const centre: IAutoMovieVector3 = fixed ? start.place : vector(launch(zero).state, 0);
+  const plain: boolean = fixed || (body.firm &&
+    AutoMovieGeometryVector3.distance(centre, start.place) === 0);
   /** The way of the centre of mass that brings the root to a place some seconds after the begin. */
   const lead = (
     { at }: AutoMoviePhysicsFlight.IWishPlace,
@@ -191,7 +197,7 @@ export function aimFlight(
     more: IAutoMovieVector3,
   ): IAutoMovieVector3 => {
     const place: Float64Array = new Float64Array(3);
-    Cubic.readStagedCurve(at, begins + seconds, "left", place);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(at, begins + seconds, "left", place);
     let offset: IAutoMovieVector3 = zero;
     if (!plain) {
       const { state, sway } = launch(zero);
@@ -201,13 +207,13 @@ export function aimFlight(
         second,
         own,
       );
-      offset = Vector.subtract(
+      offset = AutoMovieGeometryVector3.subtract(
         vector(own, 0),
         vector(writeRoot(body, second, own, 1), 0),
       );
     }
-    return Vector.add(
-      Vector.subtract(Vector.add(vector(place, 0), offset), centre),
+    return AutoMovieGeometryVector3.add(
+      AutoMovieGeometryVector3.subtract(AutoMovieGeometryVector3.add(vector(place, 0), offset), centre),
       more,
     );
   };
@@ -216,7 +222,10 @@ export function aimFlight(
   let [passes, before]: [number, number] = [0, 0];
   let best: ITry | null = null;
   for (let round: number = 0; round < ROUNDS; ++round) {
+    given.work?.debit("attempts");
+    if (round > 0) given.work?.debit("renewals");
     const told: IFindingReport = report.open();
+    const strains: IFindingReport = report.open();
     let speed: IAutoMovieVector3 = zero;
     let time: IFlightTime | null = null;
     /** Distances that are still missed, metres, and the attitude in radians. */
@@ -226,22 +235,36 @@ export function aimFlight(
         const way: IAutoMovieVector3 = lead(last, before, carry.place);
         const pass: IAutoMovieVector3 | null = passing &&
           lead(passing, passes, carry.pass);
-        const found = timeShot(told, {
+        const slowest = plain && !outside && !passing && !bounces && others.every(({ type }) => type === "speed")
+          ? slowestPass(last.at, begins, centre, gravity, near, slow, fast) : null;
+        if (slowest?.conflict !== undefined) {
+          const speeds = others.map((wish) => wish.statement);
+          told.tell(
+            "conflict",
+            [last.statement, ...speeds, slowest.conflict, slowest.prefers],
+            `a speed from ${slow} to ${fast} metres per second`,
+            `The nearest launch speed for the moving place of statement ${last.statement} is ${slowest.conflict} metres per second, taking ${slowest.prefers} seconds. This speed is taken.`,
+            "Widen the speed range, or move the place.",
+            speeds,
+          );
+        }
+        const found = slowest === null ? timeShot(told, {
           way,
           pass,
           lift: carry.height,
           gravity,
+          vertical: { up, weight },
           wishes: wishes.filter(
             (wish) => wish === passing || others.includes(wish),
           ),
           statement: last.statement,
           tolerance: near,
-        });
+        }) : { ...slowest, projected: null, passes: 0 };
         if (found.projected && passing && pass && round + 1 < ROUNDS) {
           const [end, via] = found.projected;
           if (
-            Vector.distance(way, lead(last, end, carry.place)) > distance ||
-            Vector.distance(pass, lead(passing, via, carry.pass)) > distance
+            AutoMovieGeometryVector3.distance(way, lead(last, end, carry.place)) > distance ||
+            AutoMovieGeometryVector3.distance(pass, lead(passing, via, carry.pass)) > distance
           ) {
             [before, passes] = found.projected;
             continue;
@@ -249,20 +272,20 @@ export function aimFlight(
         }
         time = found;
         arrival = found.prefers;
-        off = Vector.distance(way, lead(last, arrival, carry.place));
+        if (slowest === null) off = AutoMovieGeometryVector3.distance(way, lead(last, arrival, carry.place));
         if (passing && pass)
           off =
-            Math.max(off, Vector.distance(pass, lead(passing, found.passes, carry.pass)));
+            Math.max(off, AutoMovieGeometryVector3.distance(pass, lead(passing, found.passes, carry.pass)));
         [before, passes] = [arrival, found.passes];
       }
       if (arrival! > 0)
-        speed = Vector.addScaled(
-          Vector.scale(lead(last, arrival!, carry.place), 1 / arrival!),
+        speed = AutoMovieGeometryVector3.addScaled(
+          AutoMovieGeometryVector3.scale(lead(last, arrival!, carry.place), 1 / arrival!),
           gravity,
           -arrival! / 2,
         );
     } else if (!closed)
-      speed = chooseSpeed(told, others, gravity, slow, carry.height);
+      speed = chooseSpeed(told, others, height ? fall : gravity, slow, carry.height);
 
     const { state, sway } = launch(speed);
     const lands: boolean = !closed && aims && arrival! > 0;
@@ -272,8 +295,9 @@ export function aimFlight(
     const until: number = Math.max(
       lands ? arrival! : 0,
       turned ? turned.second - begins : 0,
-      above !== null && !aims ? (2 * Vector.length(speed)) / weight : 0,
+      above !== null && !aims ? (2 * AutoMovieGeometryVector3.length(speed)) / weight : 0,
     );
+    let ways: readonly IFlightWay[] | null = null;
     if (outside && until > 0) {
       /** What is missed: the place, the place on the way, the height and the turn. */
       const missed: Float64Array = new Float64Array(10);
@@ -281,26 +305,27 @@ export function aimFlight(
         [x, y, z],
         at,
       );
-      const ways: readonly IFlightWay[] = fallFreely(
-        { ...given, sway },
+      const followed: readonly IFlightWay[] = fallFreely(
+        { ...given, report: strains, sway },
         state,
         begins,
         begins + until,
       );
+      ways = followed;
       if (lands) {
-        const own: Float64Array = readFlyingRoot(body, ways, begins + arrival!);
+        const own: Float64Array = readFlyingRoot(body, followed, begins + arrival!);
         const at: Float64Array = new Float64Array(3);
-        Cubic.readStagedCurve(last.at, begins + arrival!, "left", at);
-        const miss: IAutoMovieVector3 = Vector.subtract(
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(last.at, begins + arrival!, "left", at);
+        const miss: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
           vector(at, 0),
           vector(own, 0),
         );
-        off = Math.max(off, Vector.length(miss));
+        off = Math.max(off, AutoMovieGeometryVector3.length(miss));
         write(miss, 0);
         if (passing && !told.left.has(passing.statement)) {
           const { nearest: { offset } } = findPass(
             (second, out) => {
-              const root: Float64Array = readFlyingRoot(body, ways, second);
+              const root: Float64Array = readFlyingRoot(body, followed, second);
               out.set(root.subarray(0, 3));
               out.set(root.subarray(7, 10), 3);
             },
@@ -309,24 +334,24 @@ export function aimFlight(
             begins + arrival!,
             near,
           );
-          off = Math.max(off, Vector.length(vector(offset, 0)));
-          write(Vector.scale(vector(offset, 0), -1), 3);
+          off = Math.max(off, AutoMovieGeometryVector3.length(vector(offset, 0)));
+          write(AutoMovieGeometryVector3.scale(vector(offset, 0), -1), 3);
         }
       }
       if (above !== null) {
-        const miss: number = above - readTop(ways, up);
+        const miss: number = above - readTop(followed, up);
         off = Math.max(off, Math.abs(miss));
         missed[6] = miss;
       }
       if (turned) {
-        const own: Float64Array = readFlyingRoot(body, ways, turned.second);
-        const miss: IAutoMovieVector3 = Rotation.rotationVectorLog(
-          Quaternion.multiply(
+        const own: Float64Array = readFlyingRoot(body, followed, turned.second);
+        const miss: IAutoMovieVector3 = AutoMovieGeometryRotationOperations.rotationVectorLog(
+          AutoMovieGeometryQuaternion.multiply(
             target,
-            Quaternion.inverse({ x: own[3], y: own[4], z: own[5], w: own[6] }),
+            AutoMovieGeometryQuaternion.inverse({ x: own[3], y: own[4], z: own[5], w: own[6] }),
           ),
         );
-        turn = Vector.length(miss);
+        turn = AutoMovieGeometryVector3.length(miss);
         write(miss, 7);
       }
       const { place: p, pass: q, height: h, turn: r } = carry;
@@ -339,20 +364,25 @@ export function aimFlight(
     }
     const miss: number = Math.max(off / distance, turn / angle);
     if (!best || miss < best.miss)
-      best = { miss, told, state, sway, speed, time, arrival };
+      best = { miss, told, strains, state, sway, ways, speed, time, arrival };
     if (miss <= 1) break;
   }
-  const { told, state, sway, speed } = best!;
-  let { time } = best!;
+  const { miss, told, strains, state, sway, speed } = best!;
+  let { time, ways } = best!;
+  let nearest: IFlightAim["nearest"];
   ({ arrival } = best!);
   report.join(told);
   if (closed && aims && !timed) {
-    time = timePass({ ...given, sway }, state, begins, last);
+    // A stated speed is kept, so this flight is that of the body.
+    const passed = timePass({ ...given, sway }, state, begins, last);
+    ({ time, nearest } = passed);
     arrival = time.prefers;
+    // An attitude may have asked for the flight up to its second, which can lie behind the arrival.
+    if (outside && (!ways || ways[ways.length - 1]!.end < passed.ways[passed.ways.length - 1]!.end)) ({ ways } = passed);
   }
 
   // What decided the begin, and what nobody did.
-  const size: number = Vector.length(speed);
+  const size: number = AutoMovieGeometryVector3.length(speed);
   const same: number = arrival ? near / arrival : 0;
   const by: readonly AutoMoviePhysicsFlight.IWish[] = closed
     ? []
@@ -377,6 +407,10 @@ export function aimFlight(
   return {
     state,
     sway,
+    ways,
+    nearest,
+    strains,
+    miss,
     arrival,
     time,
     chosen,
@@ -403,8 +437,7 @@ interface ILaunch {
 }
 
 /** A begin that was flown, and what it misses as a multiple of what counts as met. */
-interface ITry extends ILaunch, Pick<IFlightAim, "time" | "arrival"> {
-  readonly miss: number;
+interface ITry extends ILaunch, Pick<IFlightAim, "ways" | "strains" | "miss" | "time" | "arrival"> {
   readonly told: IFindingReport;
   readonly speed: IAutoMovieVector3;
 }

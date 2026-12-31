@@ -36,8 +36,7 @@ export function combineLinkMass(
       mass, centre: { x: 0, y: 0, z: 0 },
       moments: { x: 0, y: 0, z: 0 }, products: { x: 0, y: 0, z: 0 },
     };
-  const inverse: number = 1 / mass;
-  const centre: IAutoMovieVector3 = { x: sx * inverse, y: sy * inverse, z: sz * inverse };
+  const centre: IAutoMovieVector3 = { x: sx / mass, y: sy / mass, z: sz / mass };
   const [x, y, z] = AutoMovieGeometryPhysicalInertiaTensor.prepareCompute(
     parts,
   )(parts, centre) as [

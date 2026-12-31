@@ -117,6 +117,8 @@ export function impactsAt(
       request,
     );
     const { statement } = first;
+    // These also name what the sweeps in `gainOf` assume, because both weigh the same bodies.
+    findings.push(...findingsOf(written));
     findings.push(
       ...near.flatMap((strike) => strike.findings.map((finding) => placeFinding(staging, strike.statement, finding))),
     );
@@ -182,8 +184,11 @@ export function impactsAt(
         );
         if (!followed.success) return { ...followed, value: result };
         if (followed.value !== null) {
-          rememberAll(followed.value.request, followed.value.impact);
-          behind = followed.value.impact;
+          const { request: again, impact: after, findings: told } = followed.value;
+          rememberAll(again, after);
+          behind = after;
+          // `answerWith` leaves out only what the first impact has told in the same words.
+          findings.push(...told.map((finding) => placeImpact(staging, again, statement, finding)));
         }
       }
       for (const [index, one] of bodies.entries()) {

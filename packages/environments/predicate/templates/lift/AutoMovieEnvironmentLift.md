@@ -2,16 +2,16 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#api-composition
 
-`lift` calls `src/internal/templates/declareLift.ts`, which uses the public `Layout.lift`, passes the unmodified car to the carrier through that template and tags height stops. `unlocking` reaches `Layout.lift` as stated, so no coupling profile is derived on this path. `src/templates/lift/AutoMovieEnvironmentLift.test.ts` checks an unknown entrance and equal car and plate demands, and `src/internal/test/declarationFaults.test.ts` checks empty entrances and stop edits through this function.
+`lift` calls `src/internal/templates/declareLift.ts`, which passes every option to public `Layout.lift`. It changes one thing. A stop written with a `height` receives the tag `type: "height"` that the wider contract uses to tell a height from an anchor. A number or an anchor passes as written, and the stops keep their names and order.
 
-`src/internal/test/carrierProfiles.test.ts` varies numeric and custom `unlocking` through this function and faults a named site and joint of a supplied car beside a sound placement. The Motions case `conveyance-lift-landings` plays a declared car and declared doors through it. The earlier untraced branch for a car that is not a part use is covered.
+The car, entrances, clearances, landing depth, build, call plate and `unlocking` are therefore the author's and go unread through this function. `IProps.unlocking` is required and has no fallback here or in `Layout.lift`, so no standard or region supplies the width of the unlocking zone.
 
-`Lift.lift shares one supplied model across the car and both call plates` in `src/internal/test/declarationFaults.test.ts` caught the cab bypassing the landing model registry. The wrapped declaration now reaches `Track.carrier` through `Layout.lift`. Earlier checks retained the low and high fittings on reuse and undo.
+The shaft, landings and cab become separate rows of one carrier through `Layout.lift` and `Track.carrier`. A stop that is removed takes its own landing, doors and coupling with it, because each of these is made from that stop. The remaining stops keep their names.
 
-Config previously rejected calls outside the permitted declaration layers. The template no longer imports a private primitive to wrap the car. The inventory and layer checks subsequently passed. Both lift declaration cases and the public door profile passed at that stage.
+A missing car, door or plate model stays on its row, and the compiler reports that use. An unknown entrance is reported by `readCarrier.ts` at the stop with the available names, and the other stops are read separately.
 
-In earlier checks the raw and wrapped cars received the same requirements. Removing a stop preserved the remaining landing fittings.
+`src/templates/lift/AutoMovieEnvironmentLift.test.ts` checks an unknown entrance and equal demands for a raw and a wrapped car. `src/internal/test/carrierProfiles.test.ts` varies numeric and custom `unlocking`. `Lift.lift shares one supplied model across the car and both call plates` in `src/internal/test/declarationFaults.test.ts` checks a repeated model. `Lift.lift reports a missing landing door and keeps the other stops` in `src/internal/test/missingSources.test.ts` checks an absent one.
 
-Tagged heights, numeric stops and anchors all pass the supplied car, doors and plate to `Layout.lift`. Its part checks could stop the entire lift on a missing model. `declareEnvironmentLift.ts` now preserves the faulty source when applying demands, and `Track.carrier` skips only its registration. `src/templates/lift/AutoMovieEnvironmentLift.test.ts` compares raw and wrapped car demands. A missing entrance on an existing car cannot prove survival of another stop after a missing door model.
+Focused runs passed for the car and plate demands, door profiles, repeated call plates, missing landing door and stop edits. Full suites, independent review and CI remain open.
 
-- satisfied: false
+- satisfied: true

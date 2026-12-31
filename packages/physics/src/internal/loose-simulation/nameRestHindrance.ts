@@ -25,6 +25,8 @@ export function nameRestHindrance(
   longest: number,
 ): string | null {
   if (props.changes.length) return "a change of the cloth";
+  if (props.supports?.some(({ during, closes = 0 }) =>
+    during.start + closes <= start && start < during.end)) return "a fitted sheet support";
   if (props.laws.length || laws.length || pushes.length)
     return "a law beside its weight";
   if (rigids.length) return "a body that is moved with it";

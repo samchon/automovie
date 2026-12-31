@@ -8,7 +8,7 @@ Require checks only for the commission's acceptance criteria. Write the targets 
 
 Import measuring code statically from the check module. Name that module as `source` and list every other file dependency in `inputs`.
 
-If no built-in kind fits (for example, a printed schedule), export `kinds` with `AutoMovieHostProduction.ICheckKind` entries.
+If no built-in kind fits, export `kinds` with `AutoMovieHostProduction.ICheckKind` entries.
 
 ## First witness
 

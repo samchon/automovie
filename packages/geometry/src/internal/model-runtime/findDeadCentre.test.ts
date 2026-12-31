@@ -19,7 +19,7 @@ describe("findDeadCentre", (): void => {
             },
             met: 1e-12,
             most: 1,
-            probe: 1 / 65_536,
+            probe: [1 / 65_536, 1 / 65_536],
           },
           [0, 1],
           1,

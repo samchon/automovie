@@ -7,7 +7,7 @@ import { assertPieceColors } from "../../../internal/test/archetypes/assertPiece
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypePadelCourt as PadelCourt } from "./AutoMovieArchetypePadelCourt";
+import { AutoMovieArchetypePadelCourt } from "./AutoMovieArchetypePadelCourt";
 
 test("sizes the glazing, fence openings and dipped net independently", () => {
   const sizes = {
@@ -18,7 +18,7 @@ test("sizes the glazing, fence openings and dipped net independently", () => {
     colors: { glass: "#124563", steel: "#224564", net: "#324565", band: "#424566" },
   };
   const fine = { ...sizes, netMesh: 0.04, netDensity: 16, mesh: 0.08, fenceDensity: 24 };
-  const part = PadelCourt.part(fine);
+  const part = AutoMovieArchetypePadelCourt.part(fine);
   const compiler = new AutoMovieCompiler();
   try {
     const product = readPartProducts(compiler, part);
@@ -38,8 +38,8 @@ test("sizes the glazing, fence openings and dipped net independently", () => {
     assertTriple(product.ports!.net!.xyz, [0, 0.82, 0], "net");
     assertTriple(product.ports!.end!.xyz, [0, 0, -9], "end");
     assertTriple(product.ports!.far!.xyz, [0, 0, 9], "far");
-    const lightNet = readPartProducts(compiler, PadelCourt.part({ ...fine, netDensity: 8 }));
-    const lightFence = readPartProducts(compiler, PadelCourt.part({ ...fine, fenceDensity: 8 }));
+    const lightNet = readPartProducts(compiler, AutoMovieArchetypePadelCourt.part({ ...fine, netDensity: 8 }));
+    const lightFence = readPartProducts(compiler, AutoMovieArchetypePadelCourt.part({ ...fine, fenceDensity: 8 }));
     for (const other of [lightNet, lightFence]) {
       assert.deepEqual(other.errors, []);
       assertNear(other.weight!.mass, 7500, "redistributed mass");
@@ -82,14 +82,14 @@ test("sizes the glazing, fence openings and dipped net independently", () => {
     const net = points("netMeshLeft");
     const depths = net.map(([, , z]) => z);
     assert.ok(Math.abs(depths.reduce((a, b) => Math.max(a, b)) - depths.reduce((a, b) => Math.min(a, b)) - 0.003) < 1e-6);
-    readPartPieces(PadelCourt.part({ ...fine, netMesh: 0.08 }), (coarse, fewer) => {
+    readPartPieces(AutoMovieArchetypePadelCourt.part({ ...fine, netMesh: 0.08 }), (coarse, fewer) => {
       assert.deepEqual(coarse("netBand"), netBand);
       assert.ok(fewer("netMeshLeft").length > 0 && fewer("netMeshRight").length > 0);
       assert.ok(fewer("netMeshLeft").length < net.length);
       assert.ok(fewer("netMeshRight").length < points("netMeshRight").length);
       assert.equal(fewer("nearBackFenceMesh").length, points("nearBackFenceMesh").length);
     });
-    readPartPieces(PadelCourt.part({ ...fine, mesh: 0.16 }), (coarse, fewer) => {
+    readPartPieces(AutoMovieArchetypePadelCourt.part({ ...fine, mesh: 0.16 }), (coarse, fewer) => {
       assert.deepEqual(coarse("nearBackWall"), nearBackWall);
       assert.ok(fewer("nearBackFenceMesh").length > 0);
       assert.ok(fewer("nearBackFenceMesh").length < points("nearBackFenceMesh").length);

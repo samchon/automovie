@@ -1,4 +1,4 @@
-import { meetAt as build } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieFrameReference, IAutoMovieStagingInterval, IAutoMovieStagingRelation } from "@automovie/interface";
 
 import { turnBy } from "./turnBy";
@@ -11,5 +11,5 @@ export function meetAt(
   site: IAutoMovieFrameReference,
   rest: Partial<Pick<IAutoMovieStagingRelation, "hold" | "begin" | "end" | "lead">> = {},
 ): IAutoMovieStagingRelation {
-  return build(turnBy, id, during, a, site, rest);
+  return testInputs.meetAt(turnBy, id, during, a, site, rest);
 }

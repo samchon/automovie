@@ -22,7 +22,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { circled } from "./circled";
 import { companyCase } from "./companyCase";
 import { inHand } from "./inHand";
@@ -115,7 +115,7 @@ function rocks(name: string, sizes: typeof EICHENLAUB | typeof LONG_KNIFE, arm: 
       ...wields("knife", sizes.gripDiameter / 2), propAct.leads("comes", BEGIN, edge, [[outAt({ x: CUT.x, y: TOP + 0.001, z: CUT.z }, AXES.down, AXES.ahead), 0.8]], nearly(8)),
       propAct.slides({ id: "stays", from: at("comes/arrival0"), on: shifted(workBench.spot(CUT.x, CUT.z), { z: arm }), end: tip, arrives: 0.02, tilt: 120, points: [[0, 0], [4 * CUT.feed, 0, 4 * CUT.seconds - 0.02]] }),
       propAct.leads("cuts", at("comes/arrival0"), edge, [first!, ...others], height), ...guides(at("comes/arrival0"), CUT.z - arm), propAct.home(at("cuts/arrival7"), "right", 0.6),
-      seen.moved(tip, "comes/arrival0", "cuts/arrival0", { most: 0.01 }, AXES.up),
+      bodySeen.moved(tip, "comes/arrival0", "cuts/arrival0", { most: 0.01 }, AXES.up),
     ],
   });
 }
@@ -139,7 +139,7 @@ function peels(): IStagedCase {
       ...wields("peeler", 0.009), inHand.round("left", "apple", "grip", 0.035), propAct.shapes("holds round", STAGE_START, "left", FINGERS.rounded, 0.2, null),
       propAct.brings("shows", BEGIN, [propAct.comes(skin, shown(0), 0.7, nearly(15))], at("peels/end")), propAct.leads("comes", BEGIN, blade, [[over(-0.005, -0.02), 0.8]], nearly(35)),
       round("peels", "comes/arrival0"), propAct.brings("turns", at("peels/end"), [propAct.comes(skin, shown(40), 0.5, nearly(15))], at("peels on/end")), round("peels on", "turns/brought"),
-      ...SIDES.map((side) => propAct.home(at("peels on/end"), side, 0.6)), seen.apart(blade, skin, ["comes/arrival0", "peels/end"], { most: 0.03 }),
+      ...SIDES.map((side) => propAct.home(at("peels on/end"), side, 0.6)), bodySeen.apart(blade, skin, ["comes/arrival0", "peels/end"], { most: 0.03 }),
     ],
   });
 }
@@ -153,7 +153,7 @@ function grates(): IStagedCase {
       inHand.round("right", "apple", "grip", 0.035), propAct.shapes("holds round", STAGE_START, "right", FINGERS.rounded, 0.2, null),
       ...steadies("steadies", "left", BEGIN, barGrip.join("left", { on: onPart("grater", "grip"), radius: 0.008 }), 0.7, "grates/end"), propAct.shapes("grips", BEGIN, "left", FINGERS.gripped, 0.7, at("grates/end")),
       propAct.slides({ id: "grates", from: BEGIN, on: face, end: bite, arrives: 0.8, tilt: 30, points: [[0, -0.05], [0, 0.05, half], ...Array.from({ length: 3 }).flatMap((): readonly propAct.IPoint[] => [[0, -0.05, half], [0, 0.05, half]]), [0, -0.05, half]] }),
-      propAct.home(at("grates/end"), "right", 0.6), seen.moved(face, "grates/begin", "grates/end", { most: 0.003 }), seen.moved(bite, "grates/contact", "grates/end", { most: 0.01 }),
+      propAct.home(at("grates/end"), "right", 0.6), bodySeen.moved(face, "grates/begin", "grates/end", { most: 0.003 }), bodySeen.moved(bite, "grates/contact", "grates/end", { most: 0.01 }),
     ],
   });
 }
@@ -165,7 +165,7 @@ function dough(z: number, size: Pick<softBlock.IBlock, "form" | "sites">): IAuto
 
 /** A point of the dough is no higher over the bench than what pressed it, give or take 5 mm. */
 function pressed(site: string, when: IAutoMovieInstantReference, height: number): IAutoMovieStagingStatement {
-  return seen.past(onPart("dough", site), workBench.spot(0, 0), AXES.up, when, { most: height + 0.005 });
+  return bodySeen.past(onPart("dough", site), workBench.spot(0, 0), AXES.up, when, { most: height + 0.005 });
 }
 
 /** Both palms push the dough away, fold it back and turn it, with the weight of the trunk behind. */
@@ -188,7 +188,7 @@ function kneads(): IStagedCase {
       ]),
       playRows("leans", 0.9, pulsed(still(leans), [leans], { count: 2, seconds, rise: 0.5 })),
       ...[0, 1].flatMap((round) => [softBlock.forms(`goes away ${round}`, "dough", during(moment(round, 0), moment(round, away)), pushed), softBlock.forms(`comes back ${round}`, "dough", during(moment(round, away), moment(round, back)), whole)]),
-      seen.moved("sternum", "left comes/arrival0", "leans/key1", { least: limbs.leg(0.044) }, AXES.ahead),
+      bodySeen.moved("sternum", "left comes/arrival0", "leans/key1", { least: limbs.leg(0.044) }, AXES.ahead),
       pressed("under left", moment(0, away), 0.03),
     ],
   });
@@ -211,7 +211,7 @@ function rollsDough(): IStagedCase {
       // The first way thins what lies before the pin, and the way back the rest.
       softBlock.forms("goes thin", "dough", during(at("left holds/contact"), at("rolls/arrival0")), { width: 0.24, height: (along) => (along === -0.5 ? thick : thin), depth: 0.3 }),
       softBlock.forms("goes thin on", "dough", during(at("rolls/arrival0"), at("rolls/arrival1")), { width: 0.28, height: thin, depth: 0.34 }),
-      seen.moved(pin, "left holds/contact", "rolls/arrival0", { least: 0.13 }, AXES.ahead),
+      bodySeen.moved(pin, "left holds/contact", "rolls/arrival0", { least: 0.13 }, AXES.ahead),
       pressed("middle", at("rolls/arrival0"), thin),
     ],
   });
@@ -235,7 +235,7 @@ function stirs(): IStagedCase {
       ...wields("spatula", 0.01), propAct.shapes("grips too", BEGIN, "left", barGrip.closed(HANDLE), 0.8, at("stirs/end")),
       ...steadies("steadies", "left", BEGIN, barGrip.join("left", { on: onPart("pan", "grip"), radius: HANDLE }), 0.8, "stirs/end"),
       propAct.leads("comes", BEGIN, blade, [[place(worldAt({ ...middle, x: middle.x + 0.04 })), 0.8]], nearly(35)), rounds({ id: "stirs", from: at("comes/arrival0"), end: blade, places: propAct.circle(worldAt(middle), 0.04, place), count: 3, seconds: 0.8, hold: nearly(35) }), propAct.home(at("stirs/end"), "right", 0.6),
-      seen.apart(blade, worldAt(middle), ["comes/arrival0", "stirs/end"], { least: 0.035, most: 0.045 }), seen.moved(onPart("pan"), "comes/arrival0", "stirs/end", { most: 0.003 }),
+      bodySeen.apart(blade, worldAt(middle), ["comes/arrival0", "stirs/end"], { least: 0.035, most: 0.045 }), bodySeen.moved(onPart("pan"), "comes/arrival0", "stirs/end", { most: 0.003 }),
     ],
   });
 }
@@ -252,7 +252,7 @@ function moved(name: string, seconds: number, moves: (from: IAutoMovieInstantRef
         id: "takes", from: BEGIN, thing: "pan", grip: barGrip.join("right", { on: onPart("pan", "grip"), radius: HANDLE, hold: "firm" }), lies: workBench.spot(HOB.x, HOB.z, 180), arrives: 0.8, holds: at("puts/leaves"),
         closes: { ...propAct.WHOLE_HAND, radius: HANDLE },
       }),
-      ...moves(at("takes/end")), propAct.puts({ id: "puts", from: at(last), thing: "pan", on: workBench.spot(HOB.x, HOB.z, 180), arrives: 0.6 }), seen.moved(onPart("pan"), "takes/contact", "puts/leaves", { most: 0.004 }),
+      ...moves(at("takes/end")), propAct.puts({ id: "puts", from: at(last), thing: "pan", on: workBench.spot(HOB.x, HOB.z, 180), arrives: 0.6 }), bodySeen.moved(onPart("pan"), "takes/contact", "puts/leaves", { most: 0.004 }),
     ],
   });
 }
@@ -277,7 +277,7 @@ function flips(): IStagedCase {
     flown("peaks", first, Math.SQRT2), flown("lands", first, 2 * Math.SQRT2), flown("lands again", second, 2 * Math.SQRT2),
     // Nothing holds the slice between two of these, so it flies.
     propAct.joins("lies", STAGE_START, lies, first), propAct.joins("lies turned", at("lands"), over, second), propAct.joins("lies back", at("lands again"), lies, null),
-    seen.moved(onPart("food"), "tosses/arrival2", "peaks", { least: THROWN / 2 }, AXES.up),
+    bodySeen.moved(onPart("food"), "tosses/arrival2", "peaks", { least: THROWN / 2 }, AXES.up),
     propAct.leads("tosses", from, thing, [[place(0, 0.07, 0), 0.5], ...toss, ...toss]),
   ], "tosses/arrival6", [loose(partModel("food", AutoMovieArchetypeFoodPortion.part({ kind: "steak", width: 0.1, height: 0.012, depth: 0.1, kg: 0.12 })))]);
 }
@@ -302,7 +302,7 @@ function tastes(): IStagedCase {
       propAct.brings("lowers", at("tastes/end"), [propAct.comes(bowl, outAt({ x: -0.08, y: 1.2, z: 0.36 }, AXES.up, toHand), 0.6, nearly(20))], 0.6), propAct.home(at("lowers/end"), "right", 0.6),
       propAct.brings("catches", at("raises/arrival0"), [propAct.comes(onPart("a", "leftPalm"), shifted(bowl, { y: -0.09 }), 0.8, nearly(30))], at("tastes/end")), propAct.home(at("catches/end"), "left", 0.6), propAct.shapes("cups", at("raises/arrival0"), "left", FINGERS.cupped, 0.6, at("catches/end")),
       playRows.once("blows", 2.2, blows, [0.3, 0.9, 0.2]), playRows.once("judges", 4.3, judges, [0.6, 0.6, 0.5]),
-      seen.apart(bowl, mouth, ["cools/brought", "cools/end"], { least: 0.06, most: 0.1 }), seen.apart(bowl, mouth, ["tastes/brought", "tastes/end"], { most: 0.02 }),
+      bodySeen.apart(bowl, mouth, ["cools/brought", "cools/end"], { least: 0.06, most: 0.1 }), bodySeen.apart(bowl, mouth, ["tastes/brought", "tastes/end"], { most: 0.02 }),
     ],
   });
 }
@@ -324,7 +324,7 @@ function plates(): IStagedCase {
       propAct.puts({ id: "lays", from: at("comes/arrival0"), thing: "piece", on: onPart("plate", "top"), hold: nearly(5), arrives: 0.6, releases: 0.1, returns: null }), propAct.leads("clears", at("lays/end"), blade, [[over(0.14, 0.12), 0.5]], nearly(20)),
       propAct.home(at("clears/arrival0"), "right", 0.6), propAct.shapes("pinches", at("clears/arrival0"), "left", FINGERS.pinched, 0.6, at("strews/end")), propAct.leads("reaches", at("clears/arrival0"), pad, [[strewn(-0.02), 0.8]], ANYHOW),
       rounds({ id: "strews", from: at("reaches/arrival0"), end: pad, places: [[strewn(0.02), 0.5], [strewn(-0.02), 1]], count: 3, seconds: 0.5, hold: ANYHOW }), propAct.home(at("strews/end"), "left", 0.6),
-      seen.apart(onPart("piece"), blade, "clears/arrival0", { least: 0.1 }), seen.apart(onPart("piece"), onPart("plate", "top"), ["lays/contact", "strews/end"], { most: 0.03 }),
+      bodySeen.apart(onPart("piece"), blade, "clears/arrival0", { least: 0.1 }), bodySeen.apart(onPart("piece"), onPart("plate", "top"), ["lays/contact", "strews/end"], { most: 0.03 }),
     ],
   });
 }

@@ -17,12 +17,14 @@ import { RANKED_LIMITS } from "./RANKED_LIMITS";
 export function loadStructuredRanks(
   {
     size,
+    work,
     ranks,
     weights,
     rounds,
     tolerance,
     miss = Infinity,
   }: {
+    readonly work?: IRankedState["work"];
     readonly size: number;
     readonly ranks: readonly IStructuredRank[];
     readonly weights: Float64Array;
@@ -104,7 +106,6 @@ export function loadStructuredRanks(
         }
         let firstNz: number = size;
         let lastNz: number = -1;
-        let nnz: number = 0;
         let peak: number = 0;
         for (let t: number = 0; t < touched.length; ++t) {
           const u: number = touched[t]!;
@@ -112,18 +113,17 @@ export function loadStructuredRanks(
           if (raw === 0) continue;
           if (u < firstNz) firstNz = u;
           if (u > lastNz) lastNz = u;
-          ++nnz;
           const absVal: number = Math.abs(raw * invSqrtWeights[u]!);
           if (absVal > peak) peak = absVal;
         }
         origFirst[globalRow] = firstNz;
         origLast[globalRow] = lastNz;
         factors[globalRow] = 1;
-        if (nnz === 0) {
+        if (peak === 0) {
           rowFirst[globalRow] = size;
           rowLast[globalRow] = -1;
           norms[globalRow] = 0;
-        } else if (nnz === 1) {
+        } else if (firstNz === lastNz) {
           const val: number = scratch[firstNz]! * invSqrtWeights[firstNz]!;
           diagCol[globalRow] = firstNz;
           diagVal[globalRow] = val;
@@ -133,8 +133,8 @@ export function loadStructuredRanks(
         } else {
           const entries: Float64Array = new Float64Array(size);
           let sumSq: number = 0;
-          for (let t: number = 0; t < touched.length; ++t) {
-            const u: number = touched[t]!;
+          // `touched` can name an unknown twice when its shares cancel on the way.
+          for (let u: number = firstNz; u <= lastNz; ++u) {
             const raw: number = scratch[u]!;
             if (raw === 0) continue;
             const val: number = raw * invSqrtWeights[u]!;
@@ -261,6 +261,7 @@ export function loadStructuredRanks(
   const maxActive: number = Math.min(count, size + maxSoftRankRows) + 1;
 
   return {
+    ...(work && { work }),
     size,
     invSqrtWeights,
     ends,

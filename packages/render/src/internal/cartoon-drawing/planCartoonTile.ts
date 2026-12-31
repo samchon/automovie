@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import type { startSurfaceDrawing } from "../draw-faults/startSurfaceDrawing";
-import { CARTOON_LINE_RULES as RULES } from "./CARTOON_LINE_RULES";
+import { CARTOON_LINE_RULES } from "./CARTOON_LINE_RULES";
 
 /**
  * Draw a window with the neighbouring samples its line filters read. Only
@@ -86,17 +86,17 @@ interface ITile {
  * on perpendicular axes. The rim disc reads bodies directly.
  */
 function reach(widest: number): number {
-  const width: number = Math.max(RULES.finest, Math.fround(widest));
+  const width: number = Math.max(CARTOON_LINE_RULES.finest, Math.fround(widest));
   const edge: number = Math.max(3, Math.floor(width));
   const hold: number = Math.max(
     2,
-    Math.min(RULES.walk, Math.ceil(RULES.hold * width)),
-    Math.ceil(RULES.bridge * width),
-    Math.ceil(RULES.beside * width),
+    Math.min(CARTOON_LINE_RULES.walk, Math.ceil(CARTOON_LINE_RULES.hold * width)),
+    Math.ceil(CARTOON_LINE_RULES.bridge * width),
+    Math.ceil(CARTOON_LINE_RULES.beside * width),
   );
-  const bell: number = Math.ceil(RULES.span * Math.max(RULES.sigma, width / 2));
+  const bell: number = Math.ceil(CARTOON_LINE_RULES.span * Math.max(CARTOON_LINE_RULES.sigma, width / 2));
   const disc: number = Math.ceil(
-    RULES.wide * Math.max(RULES.disc, RULES.rim * width),
+    CARTOON_LINE_RULES.wide * Math.max(CARTOON_LINE_RULES.disc, CARTOON_LINE_RULES.rim * width),
   );
   return Math.max(edge + hold + bell, disc);
 }

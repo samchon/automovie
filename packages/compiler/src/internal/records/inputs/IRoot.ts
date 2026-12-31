@@ -16,6 +16,8 @@ export interface IRoot {
 
   /** Where its records stand in the source, and what declares each of them. */
   readonly locations: ReadonlyMap<object, IAutoMovieCompilerLocation>;
+  /** Dictionary key positions for locating findings, separate from canonical values. */
+  readonly orders?: ReadonlyMap<object, ReadonlyMap<string, number>>;
   readonly scopes: ReadonlyMap<object, readonly IAutoMovieCompilerOwner[]>;
 
   /** Digest of all source positions, made when it is first asked for. */

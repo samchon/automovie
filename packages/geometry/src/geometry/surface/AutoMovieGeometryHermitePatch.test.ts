@@ -5,7 +5,7 @@ import { test } from "vitest";
 import { cosBinary64 } from "../../internal/binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../../internal/binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../../internal/binary64/binary64Operations/sinBinary64";
-import { AutoMovieGeometryHermitePatch as HermitePatch } from "./AutoMovieGeometryHermitePatch";
+import { AutoMovieGeometryHermitePatch } from "./AutoMovieGeometryHermitePatch";
 
 test("shared border curves with matching transverse derivatives stay watertight and G1 across cylinder patches", (): void => {
   const radius: number = 0.05;
@@ -18,7 +18,7 @@ test("shared border curves with matching transverse derivatives stay watertight 
     a0: number,
     a1: number,
     tangentY: number,
-  ): HermitePatch.ICurve => ({
+  ): AutoMovieGeometryHermitePatch.ICurve => ({
     positions: Array.from({ length: cols }, (_, i): AutoMovieVector3Tuple => {
       const a: number = a0 + (a1 - a0) * i / (cols - 1);
       return [radius * cosBinary64(a), y, radius * sinBinary64(a)];
@@ -26,7 +26,7 @@ test("shared border curves with matching transverse derivatives stay watertight 
     tangents: Array.from({ length: cols }, (): AutoMovieVector3Tuple => [0, tangentY, 0]),
   });
 
-  const meridian = (a: number): HermitePatch.ICurve => ({
+  const meridian = (a: number): AutoMovieGeometryHermitePatch.ICurve => ({
     positions: Array.from({ length: rows }, (_, j): AutoMovieVector3Tuple => {
       const y: number = height * j / (rows - 1);
       return [radius * cosBinary64(a), y, radius * sinBinary64(a)];
@@ -39,7 +39,7 @@ test("shared border curves with matching transverse derivatives stay watertight 
   });
 
   // Two cylinder halves joined along meridians at angle 0 and pi, sharing exact vertices and G1 tangents.
-  const curves: readonly HermitePatch.ICurve[] = [
+  const curves: readonly AutoMovieGeometryHermitePatch.ICurve[] = [
     arc(0, 0, Math.PI, height),
     arc(height, 0, Math.PI, height),
     arc(0, Math.PI, 2 * Math.PI, height),
@@ -48,7 +48,7 @@ test("shared border curves with matching transverse derivatives stay watertight 
     meridian(Math.PI),
   ];
 
-  const mesh = HermitePatch.evaluate({
+  const mesh = AutoMovieGeometryHermitePatch.evaluate({
     parts: ["frontHalf", "backHalf"],
     curves,
     patches: [
@@ -92,7 +92,7 @@ test("independent contact margins stay physically separate even when their posit
     [0.01, y, z],
     [0.02, y, z],
   ];
-  const mesh = HermitePatch.evaluate({
+  const mesh = AutoMovieGeometryHermitePatch.evaluate({
     parts: ["upper", "lower"],
     curves: [
       { positions: row(0, 0), independentMargin: true },
@@ -139,7 +139,7 @@ test("independent contact margins stay physically separate even when their posit
 });
 
 test("reordering patches across a shared boundary preserves per-owner attribution and charts", (): void => {
-  const curves: readonly HermitePatch.ICurve[] = [
+  const curves: readonly AutoMovieGeometryHermitePatch.ICurve[] = [
     { positions: [[0, 0, 0], [0.01, 0, 0], [0.02, 0, 0]] },
     { positions: [[0, 0.02, 0], [0.01, 0.02, 0], [0.02, 0.02, 0]] },
     { positions: [[0, 0, 0], [0, 0.01, 0], [0, 0.02, 0]] },
@@ -148,7 +148,7 @@ test("reordering patches across a shared boundary preserves per-owner attributio
     { positions: [[0.02, 0.02, 0], [0.03, 0.02, 0], [0.04, 0.02, 0]] },
     { positions: [[0.04, 0, 0], [0.04, 0.01, 0], [0.04, 0.02, 0]] },
   ];
-  const leftPatch: HermitePatch.IPatch = {
+  const leftPatch: AutoMovieGeometryHermitePatch.IPatch = {
     owner: 0,
     south: { curve: 0 },
     north: { curve: 1 },
@@ -157,7 +157,7 @@ test("reordering patches across a shared boundary preserves per-owner attributio
     stationRange: [0, 0.5],
     phaseRange: [0, 0.5],
   };
-  const rightPatch: HermitePatch.IPatch = {
+  const rightPatch: AutoMovieGeometryHermitePatch.IPatch = {
     owner: 1,
     south: { curve: 4 },
     north: { curve: 5 },
@@ -166,10 +166,10 @@ test("reordering patches across a shared boundary preserves per-owner attributio
     stationRange: [0.5, 1.0],
     phaseRange: [0.5, 1.0],
   };
-  const fwd = HermitePatch.evaluate({ parts: ["left", "right"], curves, patches: [leftPatch, rightPatch] });
-  const rev = HermitePatch.evaluate({ parts: ["left", "right"], curves, patches: [rightPatch, leftPatch] });
+  const fwd = AutoMovieGeometryHermitePatch.evaluate({ parts: ["left", "right"], curves, patches: [leftPatch, rightPatch] });
+  const rev = AutoMovieGeometryHermitePatch.evaluate({ parts: ["left", "right"], curves, patches: [rightPatch, leftPatch] });
 
-  const ownerCounts = (mesh: HermitePatch.IMesh): readonly [number, number] => {
+  const ownerCounts = (mesh: AutoMovieGeometryHermitePatch.IMesh): readonly [number, number] => {
     let c0: number = 0;
     let c1: number = 0;
     for (let v: number = 0; v < mesh.owners.length; ++v) {
@@ -198,22 +198,45 @@ test("reordering patches across a shared boundary preserves per-owner attributio
   assert.deepEqual([...physLeft].sort((a, b) => a - b), [...physRight].sort((a, b) => a - b));
 });
 
+test("a small network far from the origin keeps its corners apart and its seam whole", (): void => {
+  // Every coordinate is exact at both places, so the network only moves.
+  const step: number = 1 / 4096;
+  const build = (offset: number): AutoMovieGeometryHermitePatch.IMesh => {
+    const at = (x: number, y: number): AutoMovieVector3Tuple => [offset + step * x, offset + step * y, offset];
+    const across = (y: number, x: number): AutoMovieGeometryHermitePatch.ICurve => ({ positions: [at(x, y), at(x + 1, y), at(x + 2, y)] });
+    const up = (x: number): AutoMovieGeometryHermitePatch.ICurve => ({ positions: [at(x, 0), at(x, 1), at(x, 2)] });
+    return AutoMovieGeometryHermitePatch.evaluate({
+      parts: ["one"], curves: [across(0, 0), across(2, 0), across(0, 2), across(2, 2), up(0), up(2), up(4)],
+      patches: [
+        { owner: 0, south: { curve: 0 }, north: { curve: 1 }, west: { curve: 4 }, east: { curve: 5 }, stationRange: [0, 1], phaseRange: [0, 0.5] },
+        { owner: 0, south: { curve: 2 }, north: { curve: 3 }, west: { curve: 5 }, east: { curve: 6 }, stationRange: [0, 1], phaseRange: [0.5, 1] },
+      ],
+    });
+  };
+  const [near, far] = [build(0), build(1048576)];
+  // Two squares of nine vertices share a side of three.
+  assert.equal(new Set(near.physicalVertices).size, 15);
+  assert.deepEqual(far.physicalVertices, near.physicalVertices);
+  assert.deepEqual(far.indices, near.indices);
+  assert.equal(far.foldedFaces, 0);
+});
+
 test("scales invariantly across 1e-10..1e7, distinguishes creases and folded faces, refuses invalid inputs, and converges deterministically", (): void => {
   const buildCylinderInput = (
     scale: number,
     cols: number,
     rows: number,
-  ): HermitePatch.IInput => {
+  ): AutoMovieGeometryHermitePatch.IInput => {
     const radius: number = 0.05 * scale;
     const height: number = 0.12 * scale;
-    const arc = (y: number, a0: number, a1: number, tangentY: number): HermitePatch.ICurve => ({
+    const arc = (y: number, a0: number, a1: number, tangentY: number): AutoMovieGeometryHermitePatch.ICurve => ({
       positions: Array.from({ length: cols }, (_, i): AutoMovieVector3Tuple => {
         const a: number = a0 + (a1 - a0) * i / (cols - 1);
         return [radius * cosBinary64(a), y, radius * sinBinary64(a)];
       }),
       tangents: Array.from({ length: cols }, (): AutoMovieVector3Tuple => [0, tangentY, 0]),
     });
-    const meridian = (a: number): HermitePatch.ICurve => ({
+    const meridian = (a: number): AutoMovieGeometryHermitePatch.ICurve => ({
       positions: Array.from({ length: rows }, (_, j): AutoMovieVector3Tuple => {
         const y: number = height * j / (rows - 1);
         return [radius * cosBinary64(a), y, radius * sinBinary64(a)];
@@ -258,9 +281,9 @@ test("scales invariantly across 1e-10..1e7, distinguishes creases and folded fac
   };
 
   // 1. Scale-invariant endpoint welding, normal stability, and zero false folded faces across 17 orders of magnitude.
-  const ref = HermitePatch.evaluate(buildCylinderInput(1, 9, 7));
+  const ref = AutoMovieGeometryHermitePatch.evaluate(buildCylinderInput(1, 9, 7));
   for (const scale of [1e-10, 1e-3, 1e3, 1e7]) {
-    const scaled = HermitePatch.evaluate(buildCylinderInput(scale, 9, 7));
+    const scaled = AutoMovieGeometryHermitePatch.evaluate(buildCylinderInput(scale, 9, 7));
     assert.equal(scaled.foldedFaces, 0, `scale ${scale}`);
     assert.equal(scaled.positions.length, ref.positions.length, `scale ${scale}`);
     assert.equal(scaled.indices.length, ref.indices.length, `scale ${scale}`);
@@ -283,9 +306,9 @@ test("scales invariantly across 1e-10..1e7, distinguishes creases and folded fac
   }
 
   // 2. Analytic refinement convergence & exact interior evaluation count + linear byte scaling.
-  const coarse = HermitePatch.evaluate(buildCylinderInput(1, 5, 5));
-  const medium = HermitePatch.evaluate(buildCylinderInput(1, 9, 7));
-  const fine = HermitePatch.evaluate(buildCylinderInput(1, 17, 13));
+  const coarse = AutoMovieGeometryHermitePatch.evaluate(buildCylinderInput(1, 5, 5));
+  const medium = AutoMovieGeometryHermitePatch.evaluate(buildCylinderInput(1, 9, 7));
+  const fine = AutoMovieGeometryHermitePatch.evaluate(buildCylinderInput(1, 17, 13));
   assert.equal(coarse.evaluations, 2 * 3 * 3);
   assert.equal(medium.evaluations, 2 * 7 * 5);
   assert.equal(fine.evaluations, 2 * 15 * 11);
@@ -294,7 +317,7 @@ test("scales invariantly across 1e-10..1e7, distinguishes creases and folded fac
   assert.ok(fine.allocatedBytes > medium.allocatedBytes && medium.allocatedBytes > coarse.allocatedBytes);
 
   // 3. Crease seam reports ~90 deg crease angle with zero smooth seam angle.
-  const creaseMesh = HermitePatch.evaluate({
+  const creaseMesh = AutoMovieGeometryHermitePatch.evaluate({
     parts: ["panelA", "panelB"],
     curves: [
       { positions: [[0, 0, 0], [0.5, 0, 0], [1, 0, 0]] },
@@ -331,9 +354,9 @@ test("scales invariantly across 1e-10..1e7, distinguishes creases and folded fac
   assert.equal(creaseMesh.maxSmoothSeamAngleDeg, 0);
   assert.equal(creaseMesh.maxSmoothTangentGapDeg, 0);
 
-  // 4. Degenerate collapsed patch increments foldedFaces across scales without NaN normals.
+  // 4. Both faces of a collapsed patch count as folded at any scale, and nothing gives its vertices a normal.
   for (const s of [1e-3, 1e3]) {
-    const degenerate = HermitePatch.evaluate({
+    const degenerate = AutoMovieGeometryHermitePatch.evaluate({
       parts: ["flat"],
       curves: [
         { positions: [[0, 0, 0], [s, 0, 0]] },
@@ -354,15 +377,13 @@ test("scales invariantly across 1e-10..1e7, distinguishes creases and folded fac
       ],
     });
     assert.equal(degenerate.foldedFaces, 2);
-    for (let i: number = 0; i < degenerate.normals.length; ++i) {
-      assert.ok(Number.isFinite(degenerate.normals[i]!));
-    }
+    assert.deepEqual(degenerate.normals, new Float64Array(degenerate.positions.length));
   }
 
   // 5. Invalid inputs throw RangeError cleanly.
   assert.throws(
     () =>
-      HermitePatch.evaluate({
+      AutoMovieGeometryHermitePatch.evaluate({
         parts: ["bad"],
         curves: [
           { positions: [[0, 0, 0], [1, 0, 0], [2, 0, 0]] },
@@ -386,7 +407,7 @@ test("scales invariantly across 1e-10..1e7, distinguishes creases and folded fac
   );
   assert.throws(
     () =>
-      HermitePatch.evaluate({
+      AutoMovieGeometryHermitePatch.evaluate({
         parts: ["bad"],
         curves: [{ positions: [[0, 0, 0]] }],
         patches: [],
@@ -395,7 +416,7 @@ test("scales invariantly across 1e-10..1e7, distinguishes creases and folded fac
   );
   assert.throws(
     () =>
-      HermitePatch.evaluate({
+      AutoMovieGeometryHermitePatch.evaluate({
         parts: ["bad"],
         curves: [{ positions: [[0, 0, 0], [1, 0, 0]] }],
         patches: [
@@ -416,8 +437,8 @@ test("scales invariantly across 1e-10..1e7, distinguishes creases and folded fac
   // 6. Repeated-call determinism and input immutability.
   const input = buildCylinderInput(1, 9, 7);
   const snapshot: string = JSON.stringify(input);
-  const first = HermitePatch.evaluate(input);
-  const second = HermitePatch.evaluate(input);
+  const first = AutoMovieGeometryHermitePatch.evaluate(input);
+  const second = AutoMovieGeometryHermitePatch.evaluate(input);
   assert.equal(JSON.stringify(input), snapshot);
   assert.deepEqual(second, first);
 });

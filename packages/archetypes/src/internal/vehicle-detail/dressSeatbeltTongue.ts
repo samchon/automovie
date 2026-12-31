@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import type { AutoMovieArchetypeSeatbeltTongue as Tongue } from "../../models/vehicles/land/AutoMovieArchetypeSeatbeltTongue";
+import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeSeatbeltTongue } from "../../models/vehicles/land/AutoMovieArchetypeSeatbeltTongue";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -16,15 +16,15 @@ import { roundedRectangle } from "./roundedRectangle";
 
 /** Dress a seat belt's tongue: the stamped plate, and the moulded grip with its finger ribs. */
 export function dressSeatbeltTongue(
-  model: IAutoMovieModelDeclaration<Tongue.Affordance, Dimension>,
-  detail: Detail.TMode | undefined,
-): IAutoMovieModelDeclaration<Tongue.Affordance, Dimension> {
+  model: IAutoMovieModelDeclaration<AutoMovieArchetypeSeatbeltTongue.Affordance, Dimension>,
+  detail: AutoMovieArchetypeDetail.TMode | undefined,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeSeatbeltTongue.Affordance, Dimension> {
   return dressModel(model, detail, [[/^grip$/, GRIP]], () => [
     { part: "plate", form: plate() },
   ]);
 }
 
-type Dimension = Tongue.Dimension;
+type Dimension = AutoMovieArchetypeSeatbeltTongue.Dimension;
 type Value = IDetailForm.Length<Dimension>;
 
 /** The moulding, full where the fingers lie. A design choice. */

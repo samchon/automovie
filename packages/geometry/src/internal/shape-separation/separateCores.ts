@@ -39,8 +39,10 @@ const LARGE = powerOfTwo(250);
  *   than `within`, which the first proof answers.
  * @param met Whether the pair overlapped where it was read before. It changes the cost and
  *   not the answer.
- * @param rank Whether this gap will limit a later candidate. Resolve the winning
- *   polyhedral gap before its rounded value can exclude a closer witness.
+ * @param rank Resolve an admitted polyhedral gap with witnesses to binary64
+ *   rounding, for a distance reading or to rank competing witnesses. Otherwise
+ *   the search may return a wider interval. When `work.certified` is false,
+ *   allow `work.under` below and `work.over` above the reported distance.
  * @returns Whether the pair is closer than `within`.
  */
 export function separateCores(
@@ -57,7 +59,8 @@ export function separateCores(
   rank: boolean = false,
 ): boolean {
   work.certified = false;
-  work.under = work.over = 0;
+  work.over = 0;
+  work.under = 0;
   work.exact = undefined;
   const round: boolean = a.disc !== null || b.disc !== null;
   if (!round && a.count === 1 && b.count === 1) {
@@ -87,7 +90,8 @@ export function separateCores(
   if (restore) {
     a = a.local ?? a;
     b = b.local ?? b;
-    placedA = placedB = work.rebased;
+    placedB = work.rebased;
+    placedA = placedB;
     atA = 0;
     atB = 7;
   }
@@ -138,7 +142,10 @@ export function separateCores(
   // The climb over a disc keeps to the ways that its polygon leaves within the margin.
   work.under += error;
   work.over += error + (round ? margin + level : 0);
-  if (!(size >= SMALL && size <= LARGE)) work.under = work.over = Infinity;
+  if (!(size >= SMALL && size <= LARGE)) {
+    work.over = Infinity;
+    work.under = Infinity;
+  }
   let refined: number | undefined;
   let axial: ReturnType<typeof refineCoreGap>["axial"];
   let redirected = false;
@@ -154,7 +161,8 @@ export function separateCores(
       axial = grid.axial;
       roundSeparationGrid(grid, work.sphere, within);
       work.certified = true;
-      work.under = work.over = 0;
+      work.over = 0;
+      work.under = 0;
       if (work.sphere.near !== work.sphere.far) work.exact = grid;
       if (work.sphere.near >= within) return false;
       refined = work.sphere.distance;
@@ -270,6 +278,7 @@ export function separateCores(
     pointB.y = placedA[atA + 1]! + (offsetY + distance * normal.y);
     pointB.z = placedA[atA + 2]! + (offsetZ + distance * normal.z);
   }
+  work.several = several;
   out.only = shared[0] === 0 && !several;
   if (restore) restore(out);
   if (axial) {
@@ -298,7 +307,8 @@ export function separateCores(
     if (out && answer.grid.length !== 9)
       throw new SolverRefusal("stalled", "The exact supporting features have no common contact witness.");
     work.certified = true;
-    work.under = work.over = 0;
+    work.over = 0;
+    work.under = 0;
     roundSeparationGrid(answer, work.sphere, within, out ? work.found : undefined, out?.midpoint);
     if (work.sphere.near !== work.sphere.far) work.exact = answer;
     return deliver();
@@ -310,7 +320,8 @@ export function separateCores(
       : projectSphereCore(a, placedA, atA, b, placedB, atB, false);
     if (!answer) return false;
     work.certified = true;
-    work.under = work.over = 0;
+    work.over = 0;
+    work.under = 0;
     roundSeparationGrid(answer, work.sphere, within, out === null ? undefined : work.found, out?.midpoint);
     if (work.sphere.near !== work.sphere.far) work.exact = answer;
     return true;
@@ -336,6 +347,7 @@ export function separateCores(
     pointB.y = found[8]!;
     pointB.z = found[9]!;
     out.only = found[3] !== 0;
+    work.several = !out.only;
     return true;
   }
 }

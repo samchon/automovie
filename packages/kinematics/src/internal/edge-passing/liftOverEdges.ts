@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
@@ -503,7 +503,7 @@ function courseAt(
   second: number,
   side: AutoMovieCompilerSide,
 ): ICourse {
-  const { piece, seconds, outside }: ReturnType<typeof Cubic.locateCurvePiece> = Cubic.locateCurvePiece(
+  const { piece, seconds, outside }: ReturnType<typeof AutoMovieGeometryCubicPieceOperations.locateCurvePiece> = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
     times,
     second,
     side,
@@ -512,8 +512,8 @@ function courseAt(
   return outside
     ? { rate: 0, acceleration: 0, bend: 0 }
     : {
-        rate: Cubic.cubicRate(coefficients, 4 * piece, seconds),
-        acceleration: Cubic.cubicAcceleration(coefficients, 4 * piece, seconds),
+        rate: AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, 4 * piece, seconds),
+        acceleration: AutoMovieGeometryCubicPieceOperations.cubicAcceleration(coefficients, 4 * piece, seconds),
         bend: coefficients[4 * piece + 3]!,
       };
 }

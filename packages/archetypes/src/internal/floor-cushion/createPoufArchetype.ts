@@ -1,8 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
-import { difference as sub } from "../authored-measures/difference";
-import { scaled as mul } from "../authored-measures/scaled";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { FLOOR_CUSHION_BUILD } from "./FLOOR_CUSHION_BUILD";
@@ -20,8 +20,8 @@ export function createPoufArchetype(
 > {
   const height = { dimension: "height" } as const;
   const edgeRadius = { dimension: "edgeRadius" } as const;
-  const radius = mul<Dimension>(0.5, { dimension: "diameter" });
-  const flat = sub<Dimension>(radius, edgeRadius);
+  const radius = scaled<Dimension>(0.5, { dimension: "diameter" });
+  const flat = difference<Dimension>(radius, edgeRadius);
   const round = { radius: edgeRadius, segments: 6 } as const;
   const colors = { ...FLOOR_CUSHION_COLORS.pouf, ...params.colors };
   const { handleFree } = { ...FLOOR_CUSHION_BUILD, ...params.build };
@@ -57,8 +57,8 @@ export function createPoufArchetype(
           offset: { y: height, z: flat },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: mul(2, flat),
-        depth: mul(2, flat),
+        width: scaled(2, flat),
+        depth: scaled(2, flat),
       }),
       handle.site,
     ]),

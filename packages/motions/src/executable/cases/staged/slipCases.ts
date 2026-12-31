@@ -14,7 +14,7 @@ import { AXES } from "./AXES";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { floorWay } from "./floorWay";
 import { footRaised } from "./footRaised";
@@ -91,7 +91,7 @@ function slip(name: string, { side, walks, slides, sinks, back, behind, beats, c
         balanced: [{ bodies: ["a"], from: "begin", to: "still" }, ...balanced],
       }),
       playRows("fright", begins, [[0, still(FACES.startled)], [0.2, FACES.startled], [after, FACES.startled]]),
-      seen.moved(`${side}Sole`, `set/${last}`, "set/slid", { least: limbs.leg(slides - 0.05), most: limbs.leg(slides + 0.05) }, AXES.ahead),
+      bodySeen.moved(`${side}Sole`, `set/${last}`, "set/slid", { least: limbs.leg(slides - 0.05), most: limbs.leg(slides + 0.05) }, AXES.ahead),
       ...also(stood),
     ],
   });
@@ -110,8 +110,8 @@ function caught(side: AutoMovieBodySide, walks: boolean): IStagedCase {
     contacts: (stood) => [stanceWay.placed(side, { x: 0.055 * outOf(side), z: stood + slides }, { from: "caught", to: null, sets: "flung" }, limbs.legOf("a"))],
     balanced: [{ bodies: ["a"], from: "rising", to: null }],
     seen: () => [
-      seen.past("chest", onPart("a"), AXES.ahead, "set/slid", { most: limbs.leg(-0.055) }), seen.past("chest", onPart("a"), AXES.ahead, "set/caught", { least: limbs.leg(0.055) }),
-      seen.apart("leftSole", "rightSole", "set/caught", { least: limbs.leg(0.32) }), seen.past("rightPalm", "rightUpperArm", AXES.up, "set/slid", { least: limbs.arm(0.34) }),
+      bodySeen.past("chest", onPart("a"), AXES.ahead, "set/slid", { most: limbs.leg(-0.055) }), bodySeen.past("chest", onPart("a"), AXES.ahead, "set/caught", { least: limbs.leg(0.055) }),
+      bodySeen.apart("leftSole", "rightSole", "set/caught", { least: limbs.leg(0.32) }), bodySeen.past("rightPalm", "rightUpperArm", AXES.up, "set/slid", { least: limbs.arm(0.34) }),
     ],
   });
 }
@@ -137,9 +137,9 @@ function falls(side: AutoMovieBodySide, walks: boolean, brace: "palms" | "forear
     ],
     balanced: [],
     seen: () => [
-      seen.past("seat", GROUND_TOP, AXES.up, "set/slid", { least: limbs.leg(0.11) }), seen.past("seat", GROUND_TOP, AXES.up, ["set/struck", "set/lies"], { most: limbs.leg(0.032) }),
-      ...SIDES.map((arm) => seen.past(brace === "palms" ? `${arm}Palm` : `${arm}Elbow`, GROUND_TOP, AXES.up, ["set/struck", "set/lies"], { most: 0.03 })),
-      ...(brace === "palms" ? SIDES.map((arm) => seen.past(`${arm}Palm`, "sternum", AXES.ahead, "set/rested", { most: limbs.leg(-0.055) })) : []),
+      bodySeen.past("seat", GROUND_TOP, AXES.up, "set/slid", { least: limbs.leg(0.11) }), bodySeen.past("seat", GROUND_TOP, AXES.up, ["set/struck", "set/lies"], { most: limbs.leg(0.032) }),
+      ...SIDES.map((arm) => bodySeen.past(brace === "palms" ? `${arm}Palm` : `${arm}Elbow`, GROUND_TOP, AXES.up, ["set/struck", "set/lies"], { most: 0.03 })),
+      ...(brace === "palms" ? SIDES.map((arm) => bodySeen.past(`${arm}Palm`, "sternum", AXES.ahead, "set/rested", { most: limbs.leg(-0.055) })) : []),
     ],
   });
 }

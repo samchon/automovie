@@ -12,6 +12,7 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertJoined } from "../../../internal/test/staging/assertJoined";
 import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
+import { assertCutParity } from "../../../internal/test/staging/assertCutParity";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { answersOf } from "../../../internal/test/staging/answersOf";
 import { armBase } from "../../../internal/test/staging/armBase";
@@ -19,6 +20,7 @@ import { assertRootBearing } from "../../../internal/test/staging/assertRootBear
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { findStatement } from "../../../internal/test/staging/findStatement";
 import { onPart } from "../../../internal/statement/onPart";
+import { shifted } from "../../../internal/statement/shifted";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeJawedReacher } from "../../../internal/test/staging/placeJawedReacher";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
@@ -620,6 +622,78 @@ describe("Things that are taken, used and put down", (): void => {
     assertNear(distanceOf(played.frame("arm", "tip", played.second("rams/contact")).position, mouth), 0, "at the mouth");
     assert.equal(readRamMiss(played, false, waits), "");
     for (const second of [1.5, 1.7]) assertNear(played.frame("cube", null, second).position.z, 0.84, `it stays at ${second}`);
+  });
+
+  test.each([
+    { when: "before the tool is home leaves no deposit", cut: 0.9, kept: [] },
+    { when: "on the way out leaves the thing where it was driven", cut: 1.5, kept: ["rams/stays/way/holds"] },
+  ])("a drive that is called off $when", ({ cut, kept }: { readonly when: string; readonly cut: number; readonly kept: readonly string[] }): void => {
+    const mouth: IAutoMovieVector3 = { x: 0, y: 0.8, z: 0.5 };
+    const along = (z: number): IAutoMovieVector3 => ({ ...mouth, z });
+    const open = { z: { type: "open" }, ...OPEN } as const;
+    const bodies = [placeReacher({ id: "arm", length: 0.6, at: ORIGIN, values: { lift: 95, bend: -140 } }), wad(along(0.6))];
+    // The bar tilts as it advances. Guide the centre of its round cap one radius behind the face it pushes.
+    const centre = shifted(tip, { y: -0.02 });
+    const entry = worldAt(along(0.48));
+    const rams = (stop: { readonly until?: { readonly type: "instant"; readonly id: string } }) => AutoMovieMotionHandling.ram({
+      ...stop, id: "rams", from: STAGE_START, guide: { a: entry, b: centre, hold: open }, arrives: 0.6, stance: UNSTATED,
+      home: { end: centre, target: worldAt(along(0.78)), arrives: 0.5, stance: UNSTATED }, dwell: 0.2,
+      out: { end: centre, target: entry, arrives: 0.4, stance: UNSTATED },
+      pushes: { guide: { a: worldAt(mouth), b: onPart("cube", "middle"), hold: {} }, along: "z", waits: 0.1, stays: 0.34, rows: [{ tool: 0.06, thing: 0.1 }, { tool: 0.3, thing: 0.34 }], holds: null },
+    });
+    // Only the way of the act is called off. The deposit waits for the tool to come home.
+    const stop = { until: { type: "instant", id: "cut" } } as const;
+    const { statements, ...lead } = rams({});
+    assert.deepEqual(rams(stop), { ...lead, statements: statements.map((one) => one.type === "group" && one.id === "way" ? { ...one, ...stop } : one) });
+
+    const whole = playActs({ seconds: 2.5, bodies, statements: [rams({})] });
+    const interrupted = assertCutParity.replayCut(() => playActs({
+      seconds: 2.5, bodies, statements: [rams(stop), { type: "instant", id: "cut", at: { type: "second", second: cut } }],
+    }));
+    for (const [name, second] of [["contact", 0.6], ["home", 1.1], ["leaves", 1.3], ["end", 1.7]] as const)
+      for (const play of [whole, interrupted]) assertNear(play.second(`rams/${name}`), second, name);
+    const relations = (play: Required<IPlayedActs>, second: number, side: "left" | "right") =>
+      Array.from(play.reader.read({ second, side }).relations, (index) => play.motion.relations[index]!.statement.path.join("/")).sort();
+    assert.deepEqual(relations(interrupted, cut, "left"), relations(whole, cut, "left"), "contacts into the cut");
+    assert.deepEqual(relations(interrupted, cut, "right"), kept, "contacts out of the cut");
+    // Nothing else begins behind the cut, and only a deposit that was made lasts beyond it.
+    for (const { interval, statement } of interrupted.motion.relations) {
+      const path = statement.path.join("/");
+      assert.ok(interval.start < cut, `${path} begins at ${interval.start}`);
+      assertNear(Math.max(interval.end, cut), kept.includes(path) ? 2.5 : cut, `${path} ends`, 1e-6);
+    }
+    assert.ok(whole.motion.relations.some(({ statement }) => statement.path.join("/") === "rams/stays/way/holds"), "an uninterrupted drive leaves the thing");
+    // The cut gives no push to the tool or to the thing.
+    for (const [body, part] of [["arm", "tip"], ["cube", "middle"]] as const) {
+      assertActJoins(interrupted, body, [null, part], ["cut"]);
+      for (const side of ["left", "right"] as const)
+        assertNear(distanceOf(interrupted.frame(body, part, cut, side).position, whole.frame(body, part, cut).position), 0, `${body} at the cut from the ${side}`);
+    }
+    if (kept.length === 0) return;
+    assertCutParity.movingAct(whole, interrupted, "rams", "arm", "tip", "end");
+    for (const second of [cut, 2, 2.5]) assertNear(distanceOf(interrupted.frame("cube", "middle", second).position, along(0.84)), 0, `it stays at ${second}`);
+  });
+
+  test("a feed ties each direction that follows its member by its own rows, and states no stay of no length", (): void => {
+    const by = { type: "coordinate", coordinate: { body: "arm", of: "lift" } } as const;
+    const feeds = (lasts: number | null) => AutoMovieMotionHandling.feed({
+      id: "feeds", from: STAGE_START, thing: onPart("cube"), rest: null, into: worldAt(LIES), by,
+      hold: { x: { type: "open" }, z: { type: "open" } },
+      tracks: { x: [{ at: 40, value: 0.3 }, { at: 50, value: 0.1 }, { at: 60, value: 0 }], z: [{ at: 40, value: -0.05 }, { at: 60, value: 0 }] },
+      takes: 0.5, arrives: 0.5, lasts,
+    });
+    const { bindings } = findStatement(feeds(null), "way/driven/way", "group");
+    const joint = (name: string) => ({ thing: ["driven"], joint: name });
+    assert.deepEqual(bindings?.couplings, [
+      { type: "table", leader: joint("by"), follower: joint("x"), rows: [{ leader: 40, follower: 0.3 }, { leader: 50, follower: 0.1 }, { leader: 60, follower: 0 }] },
+      { type: "table", leader: joint("by"), follower: joint("z"), rows: [{ leader: 40, follower: -0.05 }, { leader: 60, follower: 0 }] },
+    ]);
+    assert.deepEqual(bindings?.members, [
+      { joint: joint("by"), as: by },
+      ...["x", "z"].map((direction) => ({ joint: joint(direction), as: { type: "direction", relation: "@Handling/rides/way/holds", direction } })),
+    ]);
+    for (const [lasts, ids] of [[null, ["rides", "driven", "stays"]], [0.4, ["rides", "driven", "stays"]], [0, ["rides", "driven"]]] as const)
+      assert.deepEqual(findStatement(feeds(lasts), "way", "group").statements.map(({ id }) => id), ids, `lasts ${lasts}`);
   });
 
   test.each([

@@ -8,10 +8,10 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeTarget as Target } from "./AutoMovieArchetypeTarget";
+import { AutoMovieArchetypeTarget } from "./AutoMovieArchetypeTarget";
 
 test("locates the scoring face in front of a sized archery backing", () => {
-  const part = Target.part({
+  const part = AutoMovieArchetypeTarget.part({
     kind: "archery", face: 1, width: 1.3, height: 1.2, depth: 0.22,
     layer: 0.008, middle: 1.45, massKg: 26,
     colors: { body: "#124563", gold: "#224564", red: "#324565", blue: "#424566", black: "#524567", white: "#624568", stand: "#724569" },
@@ -45,5 +45,5 @@ test("locates the scoring face in front of a sized archery backing", () => {
     assertNear(ring1.z.low, body.z.high, "paint against target");
     assertNear(extent("ring5").x.size, 1, "scoring diameter");
   });
-  refusePart(Target.part({ kind: "dartboard", form: { sectors: 1 } }), /alternate round a ring|sectors/u);
+  refusePart(AutoMovieArchetypeTarget.part({ kind: "dartboard", form: { sectors: 1 } }), /alternate round a ring|sectors/u);
 });

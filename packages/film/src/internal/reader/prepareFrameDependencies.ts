@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerDependency,
   IAutoMovieCompilerFilm,
@@ -49,7 +49,9 @@ function isLayerSpan(span: ISpan): span is ILayerSpan {
  * binding and preparation (never re-serializing scenes per frame), folds clock
  * geometry, transitions, overlay layers, transitive practical screen `"shot"`
  * targets, active sound events, and sorted production-relative external asset
- * files. Fails closed (`complete: false, identity: null, files: []`) whenever
+ * files. The identity includes the digest that the sequence's asset records state
+ * for each of these files, because a font or image with other bytes is not drawn. Fails
+ * closed (`complete: false, identity: null, files: []`) whenever
  * any active dependency or asset path is untracked or incomplete.
  */
 export function prepareFrameDependencies(props: {
@@ -99,7 +101,12 @@ export function prepareFrameDependencies(props: {
   // occurrence list once, including staged events and group annotations.
   const eventDigests = new Map<string, string>();
   for (const [entryId, list] of eventsByEntryId)
-    eventDigests.set(entryId, Plain.digestPlainContent(list));
+    eventDigests.set(entryId, AutoMovieGeometryPlainContentOperations.digestPlainContent(list));
+
+  // The last record of a path counts, as in font admission.
+  const recorded: Map<string, string> = new Map();
+  for (const { path, digest } of bound.sequence.ledger?.assets ?? [])
+    recorded.set(path, digest);
 
   const sequenceComplete: boolean =
     bound.sequenceDependency !== undefined &&
@@ -239,9 +246,10 @@ export function prepareFrameDependencies(props: {
       if (!child) open(edge.id);
       else if (!child.complete) pending.pop();
       else {
-        edge.dependency = child.identity ??= Plain.digestPlainContent({
+        child.identity ??= AutoMovieGeometryPlainContentOperations.digestPlainContent({
           digests: child.digests, files: child.files, screens: child.screens,
         });
+        edge.dependency = child.identity;
         for (const file of child.files) current.files.add(file);
         ++current.next;
       }
@@ -333,6 +341,10 @@ export function prepareFrameDependencies(props: {
     }
 
     const files: string[] = [...filesSet].sort(compareText);
+    const records: string[][] = files.flatMap((file): string[][] => {
+      const digest: string | undefined = recorded.get(file);
+      return digest === undefined ? [] : [[file, digest]];
+    });
     const payload = {
       v: 5,
       rate: schedule.rate,
@@ -344,8 +356,9 @@ export function prepareFrameDependencies(props: {
       entries: activeEntries,
       events: spanEvents,
       files,
+      ...(records.length ? { records } : {}),
     };
-    const identity = Plain.digestPlainContent(payload);
+    const identity = AutoMovieGeometryPlainContentOperations.digestPlainContent(payload);
     out.push({
       startFrame,
       endFrame,

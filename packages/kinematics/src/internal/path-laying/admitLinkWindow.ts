@@ -20,19 +20,7 @@ export function admitLinkWindow(
     blocked = [],
     undecided = [],
   } = props;
-  if (
-    !Number.isFinite(domain.start) ||
-    !Number.isFinite(domain.end) ||
-    !(domain.end > domain.start) ||
-    !Number.isFinite(crossingSeconds) ||
-    !(crossingSeconds >= 0)
-  )
-    return REFUSED;
-
-  // Non-finite blocked/undecided bounds must fail closed rather than being dropped as clear.
-  const hasCorruptBlocked: boolean = blocked.some(isNonFiniteSpan);
-  if (hasCorruptBlocked) return REFUSED;
-  const hasCorruptUndecided: boolean = undecided.some(isNonFiniteSpan);
+  if (domain.end <= domain.start || crossingSeconds < 0) return REFUSED;
 
   // Certain open reach/control windows inside domain.
   const certainAvailable: readonly IAutoMovieMotionInterval[] =
@@ -65,7 +53,7 @@ export function admitLinkWindow(
             : subtractIntervals(possibleAvailable, certainAvailable),
         );
   const certainSpans: readonly IAutoMovieMotionInterval[] =
-    hasCorruptUndecided || certainAvailable.length === 0
+    certainAvailable.length === 0
       ? []
       : mergedUndecided.length === 0
         ? possibleSpans
@@ -92,8 +80,6 @@ export function admitLinkWindow(
     verdict,
     possibleWindows,
     mergedUndecided,
-    hasCorruptUndecided,
-    domain,
   );
   return {
     admitted: verdict === "open",
@@ -196,10 +182,7 @@ const REFUSED: admitLinkWindow.IResult = Object.freeze({
   earliest: null,
 });
 
-function isNonFiniteSpan({ start, end }: IAutoMovieMotionInterval): boolean {
-  return !Number.isFinite(start) || !Number.isFinite(end);
-}
-
+/** The parts of the spans in the domain, joined where they touch. A span without a bound ends with the domain. */
 function clipAndMerge(
   spans: readonly IAutoMovieMotionInterval[],
   domain: IAutoMovieMotionInterval,
@@ -207,7 +190,6 @@ function clipAndMerge(
   const clipped: IAutoMovieMotionInterval[] = [];
   for (let i: number = 0; i < spans.length; ++i) {
     const span: IAutoMovieMotionInterval = spans[i]!;
-    if (!Number.isFinite(span.start) || !Number.isFinite(span.end)) continue;
     const start: number = Math.max(domain.start, span.start);
     const end: number = Math.min(domain.end, span.end);
     if (end > start) clipped.push({ start, end });
@@ -300,8 +282,6 @@ function selectBracket(
   verdict: admitLinkWindow.Verdict,
   possibleWindows: readonly IAutoMovieMotionInterval[],
   brackets: readonly IAutoMovieMotionInterval[],
-  hasCorruptUndecided: boolean,
-  domain: IAutoMovieMotionInterval,
 ): readonly [number, number] | undefined {
   if (verdict === "undecided" && possibleWindows.length > 0) {
     const firstWindow: IAutoMovieMotionInterval = possibleWindows[0]!;
@@ -310,12 +290,10 @@ function selectBracket(
       if (span.start < firstWindow.end && span.end > firstWindow.start)
         return [span.start, span.end];
     }
-    if (hasCorruptUndecided) return [domain.start, domain.end];
   }
   if (brackets.length > 0) {
     const first: IAutoMovieMotionInterval = brackets[0]!;
     return [first.start, first.end];
   }
-  if (hasCorruptUndecided) return [domain.start, domain.end];
   return undefined;
 }

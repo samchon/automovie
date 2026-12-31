@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { explainUnreadMesh } from "../displayed-geometry/explainUnreadMesh";
 import type { IConservativeVisibilityPlan } from "../visibility/IConservativeVisibilityPlan";
 import type { ICertifiedModelLod } from "./ICertifiedModelLod";
 import { selectCertifiedModelLod } from "./selectCertifiedModelLod";
@@ -12,7 +13,8 @@ import { selectCertifiedModelLod } from "./selectCertifiedModelLod";
  *
  * Non-beauty passes (`structural`, `shadow`, `probe`, `reflection`) and
  * unproved views return zero geometry overrides so exact full geometry stays
- * intact.
+ * intact. So do an instanced mesh and a mesh whose drawn surface is not its stored
+ * triangles, such as one that the wind bends in its vertex program.
  */
 export function collectModelLodOverrides(
   scene: THREE.Object3D,
@@ -62,6 +64,23 @@ export function collectModelLodOverrides(
       ...(attached.options === undefined ? {} : { options: attached.options }),
       ...(promotionBudget === undefined ? {} : { promotionBudget }),
     });
+    // The certificate covers the triangles as they are stored, at one place.
+    const unread: string | undefined =
+      selection.tierIndex === 0
+        ? undefined
+        : object instanceof THREE.InstancedMesh
+          ? "instanced-mesh"
+          : explainUnreadMesh(object);
+    if (unread !== undefined) {
+      ++fallbackMeshes;
+      drawnTriangles += attached.lod.sourceTriangles;
+      findings.push({
+        code: "lod-unproved-view",
+        mesh: object.name || "unnamed-mesh",
+        reason: unread,
+      });
+      return;
+    }
     drawnTriangles += selection.triangles;
     if (selection.findings.length > 0) findings.push(...selection.findings);
     if (selection.tierIndex > 0) {

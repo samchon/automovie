@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -24,13 +24,13 @@ function referenceLogShare(ratio: number): number {
   const root: number = Math.sqrt(square);
   let angle: number;
   if (ratio < 1) {
-    angle = Math3.acos(ratio);
+    angle = AutoMovieGeometryMath.acos(ratio);
   } else if (ratio < 2) {
     const u: number = (ratio - 1) + root;
     const sum: number = 1 + u;
-    angle = sum === 1 ? u : Math3.log(sum) * (u / (sum - 1));
+    angle = sum === 1 ? u : AutoMovieGeometryMath.log(sum) * (u / (sum - 1));
   } else {
-    angle = Math3.log(ratio + root);
+    angle = AutoMovieGeometryMath.log(ratio + root);
   }
   return (-2 * ratio * angle) / root;
 }
@@ -39,7 +39,7 @@ function referenceLogShare(ratio: number): number {
 function referenceBisection(restitution: number): number {
   if (restitution >= 1) return 0;
   const wanted: number = Math.max(1 / 32, restitution);
-  const target: number = Math3.log(wanted);
+  const target: number = AutoMovieGeometryMath.log(wanted);
   if (target === -2) return 1;
   let low: number = 0;
   let high: number = 4;
@@ -61,7 +61,7 @@ test("a damped spring returns the share of the speed that is asked for", (): voi
 });
 
 test("damping ratio matches reference within derived restitution tolerance across all regimes and boundaries", (): void => {
-  const critical: number = Math3.exp(-2);
+  const critical: number = AutoMovieGeometryMath.exp(-2);
   const cases: readonly number[] = [
     0,
     1 / 32,
@@ -90,7 +90,7 @@ test("damping ratio matches reference within derived restitution tolerance acros
     }
     previous = actual;
     if (e >= 1 / 32 && e < 1) {
-      const forward: number = Math3.exp(referenceLogShare(actual));
+      const forward: number = AutoMovieGeometryMath.exp(referenceLogShare(actual));
       assert.ok(
         Math.abs(forward - e) < ratioTolerance,
         `e=${e}: forward residual ${Math.abs(forward - e)}`,
@@ -108,7 +108,7 @@ test("damping ratio matches reference within derived restitution tolerance acros
 test("verifies true forward floor/slope bounds and zero-iteration direct reversion across |ln(e)+2| <= 0.5 (#8663)", (): void => {
   // Forward counterexamples confirming true floor location (between 2.5 and 2.6, not 1.48),
   // upper bracket value at ζ = 4 (≈ 0.014091, not 0.0053), and zero-damping slope |de/dζ(0)| = π.
-  const forward = (z: number): number => Math3.exp(referenceLogShare(z));
+  const forward = (z: number): number => AutoMovieGeometryMath.exp(referenceLogShare(z));
   assert.ok(Math.abs(forward(1.48) - 0.077158) < 1e-5);
   assert.ok(Math.abs(forward(2.5) - 0.032744) < 1e-5);
   assert.ok(Math.abs(forward(2.6) - 0.030589) < 1e-5);
@@ -119,15 +119,15 @@ test("verifies true forward floor/slope bounds and zero-iteration direct reversi
   assert.ok(Math.abs(slopeAtZero - Math.PI) < 1e-5, `|de/dζ(0)|=${slopeAtZero} vs π`);
 
   // Seam neighbors and interior band accuracy against 55-step bisection oracle.
-  const lowEdge: number = Math3.exp(-2.5);
-  const highEdge: number = Math3.exp(-1.5);
+  const lowEdge: number = AutoMovieGeometryMath.exp(-2.5);
+  const highEdge: number = AutoMovieGeometryMath.exp(-1.5);
   const seams: readonly number[] = [
     lowEdge - 1e-12,
     lowEdge,
     lowEdge + 1e-12,
-    Math3.exp(-2) - 1e-9,
-    Math3.exp(-2),
-    Math3.exp(-2) + 1e-9,
+    AutoMovieGeometryMath.exp(-2) - 1e-9,
+    AutoMovieGeometryMath.exp(-2),
+    AutoMovieGeometryMath.exp(-2) + 1e-9,
     highEdge - 1e-12,
     highEdge,
     highEdge + 1e-12,
@@ -146,7 +146,7 @@ test("verifies true forward floor/slope bounds and zero-iteration direct reversi
     let interiorIters: number = 0;
     for (let i: number = 0; i < count; ++i) {
       const d: number = -0.49 + (0.98 * i) / (count - 1);
-      const e: number = Math3.exp(d - 2);
+      const e: number = AutoMovieGeometryMath.exp(d - 2);
       const z: number = readDampingRatio(e, () => {
         ++interiorIters;
       });

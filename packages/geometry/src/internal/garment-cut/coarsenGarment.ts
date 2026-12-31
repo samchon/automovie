@@ -33,7 +33,7 @@ export function coarsenGarment(
       ({ spacing: _, ...panel }) => panel,
     );
     const near: number = cutNear(panels);
-    const sewn = sewPanels(
+    const sewn = sewPanels()(
       panels,
       cut.seams,
       cut.overlays,

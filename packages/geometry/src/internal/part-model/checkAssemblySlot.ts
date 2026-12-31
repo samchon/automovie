@@ -7,14 +7,13 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { ModelIssues } from "../model-runtime/ModelIssues";
 import { restExtent } from "../model-runtime/restExtent";
 import { inverse } from "../rotation/quaternion/inverse";
 import { multiply } from "../rotation/quaternion/multiply";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { evaluatePartExpression } from "./evaluatePartExpression";
-
-const SIZE_EPSILON: number = 1e-9;
 
 /**
  * Validate a child assembly subtree against a declared `IAutoMoviePartSlot`
@@ -202,9 +201,16 @@ export function checkAssemblySlot<
               y: extent.max.y - extent.min.y,
               z: extent.max.z - extent.min.z,
             };
+            // The spans lose digits with the distance of the parts from the slot, not with their size.
+            const rounding: number = weldDistance(
+              Math.max(
+                Math.abs(extent.min.x), Math.abs(extent.min.y), Math.abs(extent.min.z),
+                Math.abs(extent.max.x), Math.abs(extent.max.y), Math.abs(extent.max.z),
+              ),
+            );
             for (const [axis, bound] of axes) {
               const measured: number = spans[axis];
-              if (measured > bound + SIZE_EPSILON) {
+              if (measured > bound + rounding) {
                 issues.tell(
                   "model.assembly",
                   "range",

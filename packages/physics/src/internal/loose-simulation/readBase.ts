@@ -34,8 +34,8 @@ export function readBase(
     for (const [number, matter] of matters.entries()) {
       if (!namesPart([part], matter.part)) continue;
       if (out === bases) out = bases.slice();
-      const wanted: Float64Array = brings[number] ??=
-        blendPoints(matter.mesh, rest);
+      brings[number] ??= blendPoints(matter.mesh, rest);
+      const wanted: Float64Array = brings[number];
       for (let k: number = 0; k < wanted.length; ++k)
         out[3 * matter.first +
         k] = bases[3 * matter.first +

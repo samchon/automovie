@@ -2,23 +2,23 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { test } from "vitest";
 
 import { assertBoundPart } from "../../internal/test/archetypes/assertBoundPart";
-import { AutoMovieArchetypeCableMachine as Cable } from "../../models/gym/AutoMovieArchetypeCableMachine";
-import { AutoMovieArchetypeClimbingRope as Rope } from "../../models/gym/AutoMovieArchetypeClimbingRope";
-import { AutoMovieArchetypeResistanceBand as Band } from "../../models/gym/AutoMovieArchetypeResistanceBand";
-import { AutoMovieArchetypeCar as Car } from "../../models/vehicles/land/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeCableMachine } from "../../models/gym/AutoMovieArchetypeCableMachine";
+import { AutoMovieArchetypeClimbingRope } from "../../models/gym/AutoMovieArchetypeClimbingRope";
+import { AutoMovieArchetypeResistanceBand } from "../../models/gym/AutoMovieArchetypeResistanceBand";
+import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 
 type BoundMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
 
 for (const [name, unit, value, make, worked] of [
   [
     "fixed carriage", "m", 0.5,
-    (high: BoundMeasure) => Cable.part({ low: 0.5, high }),
+    (high: BoundMeasure) => AutoMovieArchetypeCableMachine.part({ low: 0.5, high }),
     // The handle hangs 0.2 below the pulley, which reaches 0.18 ahead of the post.
     { mass: 180, sites: { grip: { at: [0, 0.3, -0.18], out: [0, 0, -1] } } },
   ],
   [
     "closed band", "m", 0,
-    (opening: BoundMeasure) => Band.part({ opening }),
+    (opening: BoundMeasure) => AutoMovieArchetypeResistanceBand.part({ opening }),
     // Two runs of 4.572 mm lie on each other over a length of 1.0414.
     {
       mass: 0.4,
@@ -32,7 +32,7 @@ for (const [name, unit, value, make, worked] of [
   ],
   [
     "rope on floor", "m", 4,
-    (length: BoundMeasure) => Rope.part({ anchor: 3, length }),
+    (length: BoundMeasure) => AutoMovieArchetypeClimbingRope.part({ anchor: 3, length }),
     // 2.98 m hang over the bend at 0.02 m and 1.02 m lie on the floor, which share 3.6 kg as 2.682
     // and 0.918. Each is a round rod: m (3 r² + l²) / 12 across it and m r² / 2 along it, with m d²
     // for its distance from the common center.
@@ -52,7 +52,7 @@ for (const [name, unit, value, make, worked] of [
   ],
   [
     "car seat", "degrees", 0,
-    (recline: BoundMeasure) => Car.part({ kind: "sedan", recline }),
+    (recline: BoundMeasure) => AutoMovieArchetypeCar.part({ kind: "sedan", recline }),
     // The hip stands 0.266 (the middle of 0.127 to 0.405) over a floor at 0.3. The cushion
     // lies 0.1 below the hip. From the front axle
     // at 1.35 go back 0.5786 to the door, 1.155 along it, and ahead 0.262 to the seating reference

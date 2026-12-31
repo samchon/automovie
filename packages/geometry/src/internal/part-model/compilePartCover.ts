@@ -250,7 +250,6 @@ export function compilePartCover(
 
   const look = partLook(
     {
-      shape: { type: "box", width: 0.1, height: 0.1, depth: 0.001 },
       ...(cover.material !== undefined ? { material: cover.material } : {}),
       ...(cover.color !== undefined ? { color: cover.color } : {}),
       ...(cover.roughness !== undefined ? { roughness: cover.roughness } : {}),

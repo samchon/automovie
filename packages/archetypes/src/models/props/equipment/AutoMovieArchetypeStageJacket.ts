@@ -11,7 +11,7 @@ import { STAGE_JACKET_COLORS } from "../../../internal/stage-prop-geometry/STAGE
 import { STAGE_JACKET_REFERENCE } from "../../../internal/stage-prop-geometry/STAGE_JACKET_REFERENCE";
 import { createStageJacketArchetype } from "../../../internal/stage-prop-geometry/createStageJacketArchetype";
 import { declareStageJacketPart } from "../../../internal/stage-prop-geometry/declareStageJacketPart";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares an open-front short-sleeve jacket of panels for staging, stiff or with limp fronts and sleeves. */
 export namespace AutoMovieArchetypeStageJacket {
@@ -166,7 +166,7 @@ export namespace AutoMovieArchetypeStageJacket {
     extends
       Record<Measure, number>,
       Partial<Record<Exclude<Dimension, Measure>, number>>,
-      Detail.IOptions {
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** The garment's stable scene identity. */
     id?: string;

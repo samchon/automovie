@@ -15,14 +15,18 @@ import type { IRegisteredHumanConstruction } from "../IRegisteredHumanConstructi
 export function digestHumanSkin(
   { skeleton, bind, mesh, frames, leftFrames, options }: IRegisteredHumanConstruction,
 ): string {
-  const { positions, indices, coordinates, owners }: typeof mesh = mesh;
+  const { positions, indices, coordinates, owners, net }: typeof mesh &
+    Pick<IRegisteredHumanConstruction.IPacked["mesh"], "net"> = mesh;
   const inputs: IPrepareHumanSkinOptions = { ...options };
   for (const name of OBSERVERS) delete inputs[name];
   return AutoMovieGeometryPlainContentOperations.digestPlainContent({
     builder: "AutoMovieHumanPreparedSkin.prepare",
     skeleton,
     bind,
-    mesh: { positions, indices, coordinates, owners },
+    mesh: {
+      positions, indices, coordinates, owners,
+      ...(net && { net }),
+    },
     frames,
     leftFrames,
     options: inputs,

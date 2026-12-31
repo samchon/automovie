@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeBunkBed as BunkBed } from "./AutoMovieArchetypeBunkBed";
+import { AutoMovieArchetypeBunkBed } from "./AutoMovieArchetypeBunkBed";
 
 const SITES = [
   "frontLeftGrip",
@@ -19,7 +19,7 @@ const SITES = [
 ];
 
 test("stands two mattresses between the posts of a bunk bed", (): void =>
-  readPart(BunkBed.part(), (bed) => {
+  readPart(AutoMovieArchetypeBunkBed.part(), (bed) => {
     bed.spans([-0.485, 0, -1.03], [0.485, 1.57, 1.03]);
     assert.ok(Math.abs(bed.weigh().mass - 55) <= 1e-9);
     assert.deepEqual(bed.sites(), [...SITES, "rung0", "rung1", "rung2", "rung3"].sort());
@@ -39,11 +39,11 @@ test("stands two mattresses between the posts of a bunk bed", (): void =>
   }));
 
 test("keeps the names of the lower rungs when another is added", (): void =>
-  readPart(BunkBed.part({ rungs: 5, mass: 60 }), (bed) => {
+  readPart(AutoMovieArchetypeBunkBed.part({ rungs: 5, mass: 60 }), (bed) => {
     for (const rung of [0, 1, 2, 3, 4])
       bed.stands(`rung${rung}`, [0.47, (1.11 * (rung + 0.5)) / 5, 0.8025]);
     assert.ok(Math.abs(bed.weigh().mass - 60) <= 1e-9);
   }));
 
 test("refuses a bunk bed too short for the gap at its ladder", (): void =>
-  refusePart(BunkBed.part({ overallLength: 0.3 }), /heights must increase/));
+  refusePart(AutoMovieArchetypeBunkBed.part({ overallLength: 0.3 }), /heights must increase/));

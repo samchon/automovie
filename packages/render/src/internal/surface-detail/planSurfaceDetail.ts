@@ -1,9 +1,9 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieSurfaceDetail as Detail,
+  IAutoMovieSurfaceDetail,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -28,9 +28,9 @@ import { prepareSphereSidePlanes } from "../camera-projection/prepareSphereSideP
  * does not change back and forth.
  */
 export function planSurfaceDetail(
-  settings: Detail,
-  { camera, items, previous, elapsed }: Detail.IProps,
-): Detail.IPlan {
+  settings: IAutoMovieSurfaceDetail,
+  { camera, items, previous, elapsed }: IAutoMovieSurfaceDetail.IProps,
+): IAutoMovieSurfaceDetail.IPlan {
   const { pixels, lookahead, promotions, demotion } = settings;
   const { near, far, height, crop } = camera;
   const halfY: number = AutoMovieGeometryMath.tan(
@@ -52,8 +52,8 @@ export function planSurfaceDetail(
     way: IAutoMovieVector3,
     radius: number,
   ): boolean {
-    const middle: IAutoMovieVector3 = V.add(center, V.scale(way, 0.5));
-    const reach: number = radius + V.length(way) / 2;
+    const middle: IAutoMovieVector3 = AutoMovieGeometryVector3.add(center, AutoMovieGeometryVector3.scale(way, 0.5));
+    const reach: number = radius + AutoMovieGeometryVector3.length(way) / 2;
     const depth: number = -middle.z;
     return depth + reach >= near &&
       depth - reach <= far &&
@@ -63,11 +63,11 @@ export function planSurfaceDetail(
   const rows: IRow[] = items.map((given): IRow => {
     const { sphere: { center: world, radius } } = given;
     const center: IAutoMovieVector3 = local(world);
-    const held: Detail.IItemState | undefined = previous && Object.hasOwn(previous.items, given.id)
+    const held: IAutoMovieSurfaceDetail.IItemState | undefined = previous && Object.hasOwn(previous.items, given.id)
       ? previous.items[given.id]
       : undefined;
     const way: IAutoMovieVector3 = held && elapsed > 0
-      ? V.scale(V.subtract(center, held.center), lookahead / elapsed)
+      ? AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(center, held.center), lookahead / elapsed)
       : { x: 0, y: 0, z: 0 };
     return {
       given,
@@ -132,12 +132,12 @@ export function planSurfaceDetail(
 
 /** One surface on the way to its level. */
 interface IRow {
-  readonly given: Detail.IItem;
+  readonly given: IAutoMovieSurfaceDetail.IItem;
   readonly center: IAutoMovieVector3;
   readonly visible: boolean;
   /** Pixels that one metre takes at the surface's nearest place within the lookahead. */
   readonly scale: number;
-  readonly held: Detail.IItemState | undefined;
+  readonly held: IAutoMovieSurfaceDetail.IItemState | undefined;
   level: number;
   eased: number;
 }

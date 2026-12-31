@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -34,9 +34,9 @@ test.each([
     const a = indices[i]!, b = indices[i + 1]!, c = indices[i + 2]!;
     seen.add(owners[a]!).add(owners[b]!).add(owners[c]!);
     const p = read(positions, a);
-    const area = V.cross(V.sub(read(positions, b), p), V.sub(read(positions, c), p));
-    const out = V.add(V.add(read(normals, a), read(normals, b)), read(normals, c));
-    if (!(V.dot(area, out) > 0))
+    const area = AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(read(positions, b), p), AutoMovieGeometrySolidVector.sub(read(positions, c), p));
+    const out = AutoMovieGeometrySolidVector.add(AutoMovieGeometrySolidVector.add(read(normals, a), read(normals, b)), read(normals, c));
+    if (!(AutoMovieGeometrySolidVector.dot(area, out) > 0))
       reversed.push({ face: i / 3, at: p, parts: [a, b, c].map((v) => mesh.parts[owners[v]!]) });
   }
   const used = new Set([...seen].map((i) => mesh.parts[i]));

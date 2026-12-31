@@ -4,13 +4,13 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import {
   AutoMovieGeometryPlainContentOperations,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMovieHumanInput } from "@automovie/interface";
 import { test } from "vitest";
 
-import { AutoMovieHumanParameters as Human } from "../../index";
+import { AutoMovieHumanParameters } from "../../index";
 import { HUMAN_SURFACE_REGION_TABLE } from "../humanoid-rom/HUMAN_SURFACE_REGION_TABLE";
 import { prepareHumanoidSurfaceRayExit } from "../humanoid-surfaces/prepareHumanoidSurfaceRayExit";
 import { prepareHumanoidSurfaceRayTools } from "../humanoid-surfaces/prepareHumanoidSurfaceRayTools";
@@ -29,7 +29,7 @@ test("Human design drives both registrations and partial reads without observing
       if (event.type === "service" && event.name === "human.admittedParameters") ++prepared;
     },
   });
-  const { parameters } = Human.fromRecord({ sex: "female", measures: { stature: 1540 } });
+  const { parameters } = AutoMovieHumanParameters.fromRecord({ sex: "female", measures: { stature: 1540 } });
   const subject = {
     type: "human", id: "sketch", parameters, massKg: 55,
     prior: { type: "mass", massKg: 55, ageYears: 34 },
@@ -61,7 +61,7 @@ test("Human design drives both registrations and partial reads without observing
       const stations = lines.flatMap((line) => line.stations);
       const elbow = stations.find((station) => station.joints.includes(`${side}LowerArm`))!.position;
       const wrist = stations.find((station) => station.joints.includes(`${side}Hand`))!.position;
-      return V.distance(elbow, wrist);
+      return AutoMovieGeometryVector3.distance(elbow, wrist);
     };
     // Same rigid links in two frames. The calibration gate compares metres at 1e-12.
     for (const side of ["left", "right"] as const)
@@ -97,7 +97,7 @@ test.each([
   ["male", 1860, 85],
 ] as const)("Human design resolves a sparse %s observation once for both sides", (sex, stature, massKg) => {
   const compiler = new AutoMovieCompiler();
-  const { head } = Human.fromRecord({ sex, measures: { stature } }).parameters;
+  const { head } = AutoMovieHumanParameters.fromRecord({ sex, measures: { stature } }).parameters;
   const prior = { type: "mass", ageYears: 34, massKg } as const;
   const parameters = {
     head, body: { anatomy: { sex, stature } },
@@ -107,7 +107,7 @@ test.each([
     ] },
   } as const;
   try {
-    const publicResult = Human.resolve(parameters, prior);
+    const publicResult = AutoMovieHumanParameters.resolve(parameters, prior);
     assert.ok(publicResult.success);
     const { value } = publicResult;
     assert.equal(value.estimate.observed.upperArmLength, undefined);
@@ -119,7 +119,7 @@ test.each([
     }, { type: "skinPreparation" });
     if (!result.success) assert.fail(JSON.stringify(result.errors));
     assert.deepEqual(result.value.parameters.extremities, value.parameters.extremities);
-    const replay = Human.replay(value.author.identity, value.estimate.identity);
+    const replay = AutoMovieHumanParameters.replay(value.author.identity, value.estimate.identity);
     assert.deepEqual(replay.value, value);
   } finally {
     compiler.close();
@@ -139,10 +139,10 @@ test.each([
   ["male", 1860, 85],
 ] as const)("The yoke ray leaves the chest ahead of its station on every %s frame", (sex, stature, massKg) => {
   const compiler = new AutoMovieCompiler();
-  const { parameters } = Human.fromRecord({ sex, measures: { stature } });
+  const { parameters } = AutoMovieHumanParameters.fromRecord({ sex, measures: { stature } });
   const prior = { type: "mass", ageYears: 34, massKg } as const;
   const { station, direction } = HUMAN_SURFACE_REGION_TABLE.yoke!;
-  const unit = V.normalize(direction);
+  const unit = AutoMovieGeometryVector3.normalize(direction);
   try {
     const rows = [undefined, ...designs].map((targets) => {
       const person = {
@@ -162,7 +162,7 @@ test.each([
       assert.ok(geometry.success);
       const segments = geometry.value.map(({ carrier, shapes }) => ({
         bone: carrier.bone,
-        neutral: { position: carrier.origin, rotation: Q.identity() },
+        neutral: { position: carrier.origin, rotation: AutoMovieGeometryQuaternion.identity() },
         shapes,
       }));
       const rest = new Map(segments.map(({ bone, neutral }) => [bone, neutral]));
@@ -170,7 +170,7 @@ test.each([
       const start = tools.station(station);
       const from = rest.get("chest")!.position;
       const to = rest.get("neck")!.position;
-      const nominal = V.prepareLerp(from, to)(0.95);
+      const nominal = AutoMovieGeometryVector3.prepareLerp(from, to)(0.95);
       const cap = modules.value.modules.find((part) => part.bone === "chest")!.rings.at(-1)!;
       const rear = Math.min(...cap.points.map((point) => point.z));
       assert.equal(start.y, nominal.y);
@@ -190,11 +190,11 @@ test.each([
       const neighbors = tools.neighbors("chest").map((bone) => [bone, exits(bone)]);
       const site = rig.value.sites?.find(({ id }) => id === "yoke");
       const frame = site?.on.type === "link" && site.on.id === "chest" ? site.on.frame : undefined;
-      const normal = frame && Q.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 });
-      const hit = frame && V.add(frame.position, rest.get("chest")!.position);
+      const normal = frame && AutoMovieGeometryQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 });
+      const hit = frame && AutoMovieGeometryVector3.add(frame.position, rest.get("chest")!.position);
       const far = Math.max(...primary);
-      const valid = far > 0 && hit && normal && V.dot(normal, unit) > 0 &&
-        V.distance(hit, V.addScaled(start, unit, far)) < 1e-12;
+      const valid = far > 0 && hit && normal && AutoMovieGeometryVector3.dot(normal, unit) > 0 &&
+        AutoMovieGeometryVector3.distance(hit, AutoMovieGeometryVector3.addScaled(start, unit, far)) < 1e-12;
       return { start, nominal, nominalExit, primary, neighbors, hit, normal, valid,
         missing: rig.warnings?.filter(({ value }) => value === "yoke").map(({ reason }) => reason) };
     });
@@ -209,7 +209,7 @@ test.each([
   ["male", 1860, 85],
 ] as const)("Human design keeps contact stations on the drawn %s frame", (sex, stature, massKg) => {
   const compiler = new AutoMovieCompiler();
-  const { parameters } = Human.fromRecord({ sex, measures: { stature } });
+  const { parameters } = AutoMovieHumanParameters.fromRecord({ sex, measures: { stature } });
   const prior = { type: "mass", ageYears: 34, massKg } as const;
   const neutral = { type: "human", id: "person", parameters, prior, massKg } as const;
   try {
@@ -233,18 +233,18 @@ test.each([
         assert.equal(site.on.id, bone);
         assert.ok(site.surface.outline.every(({ x, z }) => x * x + z * z > 0));
         const { rotation } = site.on.frame;
-        const normal = Q.rotateVector(rotation, { x: 0, y: 1, z: 0 });
-        const up = Q.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+        const normal = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+        const up = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
         assert.ok(normal[axis] * sign > 0 && up.y > 0, id);
         const skin = compiler.model.product(person, { type: "site", site: name });
         if (!skin.success) assert.fail(JSON.stringify(skin.errors));
         assert.equal(skin.value.bone, bone);
         assert.ok(skin.value.normal[axis] * sign > 0, id);
-        assert.ok(Math.abs(V.dot(skin.value.normal, skin.value.forward)) < 1e-12, id);
+        assert.ok(Math.abs(AutoMovieGeometryVector3.dot(skin.value.normal, skin.value.forward)) < 1e-12, id);
       }
-      const saved = Human.admit(person.parameters);
+      const saved = AutoMovieHumanParameters.admit(person.parameters);
       assert.ok(saved.success);
-      const restored = Human.restore(saved.value.identity);
+      const restored = AutoMovieHumanParameters.restore(saved.value.identity);
       assert.ok(restored.success);
       const replay = { ...person, parameters: restored.value.parameters };
       assert.deepEqual(compiler.model.product(replay, { type: "rig" }), rig);

@@ -1,11 +1,9 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryGarment, AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieGarmentWearer } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieHumanGarmentWearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
-import { prepareGarmentSection } from "./prepareGarmentSection";
-import { prepareGarmentSectionRanges } from "./prepareGarmentSectionRanges";
 
 test("32 transverse cuts own one physical seam and use the upper band at a shared ring", (): void => {
   // Every band has a separate closing display vertex. Only its physical
@@ -20,7 +18,7 @@ test("32 transverse cuts own one physical seam and use the upper band at a share
     for (let j = 0; j <= sides; ++j) {
       const phi = 2 * Math.PI * (j % sides) / sides;
       const radius = 1 + row / 64;
-      positions.push(radius * M.cos(phi), row, radius * M.sin(phi));
+      positions.push(radius * AutoMovieGeometryMath.cos(phi), row, radius * AutoMovieGeometryMath.sin(phi));
       vertices.push(j === 0 || j === sides ? row : null);
       if (row === 32 || j === sides) continue;
       const i = row * stride + j;
@@ -32,9 +30,9 @@ test("32 transverse cuts own one physical seam and use the upper band at a share
     positions, indices, joints: {}, physicalVertices: { sources, vertices },
     accepts: (): boolean => { ++reads; return true; },
   };
-  const cut = prepareGarmentSection(wearer);
+  const cut = AutoMovieGeometryGarment.prepareGarmentSection(wearer);
   const at = (y: number) => ({ x: 0, y, z: 0 });
-  const candidates = prepareGarmentSectionRanges(
+  const candidates = AutoMovieGeometryGarment.prepareGarmentSectionRanges(
     Float64Array.from(positions), Uint32Array.from(indices),
   );
   let inspected = 0;
@@ -51,7 +49,7 @@ test("32 transverse cuts own one physical seam and use the upper band at a share
       assert.equal(Math.floor(a / stride), row);
       assert.notEqual(a % stride, sides);
     }
-    const expected = sides / 2 * (1 + row / 64) * M.sin(Math.PI / sides);
+    const expected = sides / 2 * (1 + row / 64) * AutoMovieGeometryMath.sin(Math.PI / sides);
     assert.ok(Math.abs(frontLeft - expected) < 1e-12);
   }
   assert.equal(reads, vertices.length);
@@ -59,13 +57,13 @@ test("32 transverse cuts own one physical seam and use the upper band at a share
   assert.equal(cut(at(32)).success, false);
   const before = cut(at(15.5));
   assert.ok(before.success);
-  assert.deepEqual(before, prepareGarmentSection(wearer)(at(15.5)));
+  assert.deepEqual(before, AutoMovieGeometryGarment.prepareGarmentSection(wearer)(at(15.5)));
   before.value.left.x = 42;
   vertices[16 * stride + sides] = null;
-  assert.equal(prepareGarmentSection(wearer)(at(15.5)).success, false);
+  assert.equal(AutoMovieGeometryGarment.prepareGarmentSection(wearer)(at(15.5)).success, false);
   vertices[16 * stride + sides] = 16;
   positions[3 * (16 * stride + sides)]! += 0.01;
-  assert.equal(prepareGarmentSection(wearer)(at(15.5)).success, false);
+  assert.equal(AutoMovieGeometryGarment.prepareGarmentSection(wearer)(at(15.5)).success, false);
   positions.fill(0);
   indices.fill(0);
   const retained = cut(at(15.5));
@@ -91,7 +89,7 @@ test("neighbouring heights keep every cut edge across a ring and still reject cr
     return { positions, indices, joints: {} };
   };
   const box = prism([[-1, -2], [2, -2], [2, 3], [-1, 3]]);
-  const read = prepareGarmentSection(box);
+  const read = AutoMovieGeometryGarment.prepareGarmentSection(box);
   const diamond = prism([[-0.3, 0], [0, -0.4], [0.3, 0], [0, 0.4]], true);
   const crossed = prism([[-1, -2], [2, 3], [2, -2], [-1, 3]]);
   const touching = prism([[-2, -2], [2, -2], [2, 3], [1, -2], [-2, 3]]);
@@ -139,12 +137,12 @@ test("a transverse cut carries ordered physical edges and asymmetric arcs into t
   for (const index of [3, 4, 5]) {
     const broken = indices.slice();
     broken[index] = positions.length / 3;
-    const result = prepareGarmentSection({ ...wearer, indices: broken, accepts: () => false })(center);
+    const result = AutoMovieGeometryGarment.prepareGarmentSection({ ...wearer, indices: broken, accepts: () => false })(center);
     assert.ok(!result.success);
     assert.equal(result.errors[0]!.path, "indices");
     assert.equal(result.errors[0]!.value, index);
   }
-  const measured = prepareGarmentSection(wearer)(center);
+  const measured = AutoMovieGeometryGarment.prepareGarmentSection(wearer)(center);
   assert.ok(measured.success);
   const section = measured.value;
   assert.deepEqual([section.frontLeft, section.frontRight, section.backLeft, section.backRight], [5, 4, 4, 3]);
@@ -164,14 +162,14 @@ test("a transverse cut carries ordered physical edges and asymmetric arcs into t
   }
   assert.equal(Math.abs(signed), 30);
   assert.equal(section.winding, signed > 0 ? "ccw" : "cw");
-  assert.equal(prepareGarmentSection({ ...wearer, indices: indices.slice(3) })(center).success, false);
+  assert.equal(AutoMovieGeometryGarment.prepareGarmentSection({ ...wearer, indices: indices.slice(3) })(center).success, false);
   // A second limb at the same level leaves the section round the centre as it was.
   const both = {
     joints: {},
     positions: [...positions, ...positions.map((value, i) => i % 3 === 0 ? value + 10 : value)],
     indices: [...indices.map((i) => i + 8), ...indices],
   };
-  assert.deepEqual(prepareGarmentSection(both)(center), measured);
+  assert.deepEqual(AutoMovieGeometryGarment.prepareGarmentSection(both)(center), measured);
   // The loop about the centre is intact in all three refusals. Removing
   // a face and excluding it by its third vertex leave the same open edge.
   for (const [input, rows, degree, omitted] of [
@@ -179,21 +177,21 @@ test("a transverse cut carries ordered physical edges and asymmetric arcs into t
     [{ ...both, indices: both.indices.slice(6) }, "9, 13", 1, 0],
     [{ ...both, indices: [...both.indices, 8, 12, 9] }, "8, 12", 3, 0],
   ] as const) {
-    const open = prepareGarmentSection(input)(center);
+    const open = AutoMovieGeometryGarment.prepareGarmentSection(input)(center);
     assert.ok(!open.success);
     assert.equal(open.errors[0]!.reason,
       "Missing, branching or open skin section. Centre (0, 1, 0) m. " +
       `First break at rows ${rows} with signed heights -1, 1 m, ` +
       `degree ${degree}, excluded incident triangles ${omitted}.`);
   }
-  const above = prepareGarmentSection(both)({ ...center, y: 3 });
+  const above = AutoMovieGeometryGarment.prepareGarmentSection(both)({ ...center, y: 3 });
   assert.ok(!above.success);
   assert.match(above.errors[0]!.reason, /No selected segment at centre \(0, 3, 0\) m/u);
-  const beside = prepareGarmentSection(both)({ ...center, x: 10 });
+  const beside = AutoMovieGeometryGarment.prepareGarmentSection(both)({ ...center, x: 10 });
   assert.ok(beside.success);
   assert.deepEqual(beside.value.points, section.points);
-  assert.equal(prepareGarmentSection(both)({ ...center, x: 5 }).success, false);
+  assert.equal(AutoMovieGeometryGarment.prepareGarmentSection(both)({ ...center, x: 5 }).success, false);
   // Two shells round one centre leave the section undecided.
   const nested = { ...both, positions: [...positions, ...positions.map((value, i) => i % 3 === 1 ? value : value / 2)] };
-  assert.equal(prepareGarmentSection(nested)(center).success, false);
+  assert.equal(AutoMovieGeometryGarment.prepareGarmentSection(nested)(center).success, false);
 });

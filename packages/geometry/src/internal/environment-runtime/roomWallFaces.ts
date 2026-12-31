@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { weldDistance } from "../mesh-topology/weldDistance";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import type { IRoomFace } from "./IRoomFace";
 import type { IWallEnd } from "./IWallEnd";
 import { cutFace } from "./cutFace";
@@ -28,7 +28,7 @@ export function roomWallFaces(
   runs: readonly IRun[],
 ): IRoomFace[] {
   const [p, q] = side;
-  const length: number = hypotBinary64(q.x - p.x, q.z - p.z);
+  const length: number = horizontalDistance(p, q);
   const x: number = (q.x - p.x) / length;
   const z: number = (q.z - p.z) / length;
   const along = (point: Pick<IAutoMovieVector3, "x" | "z">): number => (point.x -

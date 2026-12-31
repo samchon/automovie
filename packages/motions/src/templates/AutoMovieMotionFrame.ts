@@ -11,8 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { at } from "../internal/statement/at";
-import { facing as faces } from "../internal/statement/facing";
-import { held as holds } from "../internal/statement/held";
+import * as facingModule from "../internal/statement/facing";
+import * as heldModule from "../internal/statement/held";
 import { keptFrom } from "../internal/statement/keptFrom";
 import { onPart } from "../internal/statement/onPart";
 import { shifted } from "../internal/statement/shifted";
@@ -69,7 +69,7 @@ export namespace AutoMovieMotionFrame {
    * of them agrees with the other.
    */
   export function facing(site: IAutoMovieFrameReference): IAutoMovieFrameOffset {
-    return faces(site);
+    return facingModule.facing(site);
   }
 
   /** A frame as it stands in the world at a moment. It stays there. */
@@ -77,7 +77,7 @@ export namespace AutoMovieMotionFrame {
     frame: IAutoMovieFrameReference,
     moment: IAutoMovieInstantReference,
   ): IAutoMovieFrameHeld {
-    return holds(frame, moment);
+    return heldModule.held(frame, moment);
   }
 
   /**

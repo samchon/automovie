@@ -1,10 +1,10 @@
 import {
-  AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieStagingResult,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
@@ -57,9 +57,9 @@ export function resolveImpact(
 ): IAutoMovieStagingResult<AutoMoviePhysicsImpact.IImpact, AutoMoviePhysicsImpact.IImpact> {
   const { bodies, joins, pushes } = props;
   const told: IFinding[] = [];
-  const origin: Vector = impactOrigin(props);
+  const origin: IAutoMovieVector3 = impactOrigin(props);
   const touches: readonly IImpactTouch[] = props.touches.map((given, index) => {
-    const lies: boolean = V.length(given.normal) > 0;
+    const lies: boolean = AutoMovieGeometryVector3.length(given.normal) > 0;
     const source: AutoMoviePhysicsImpact.ITouch = lies ? given : directTouch(given, bodies);
     if (!lies)
       told.push(tellImpact(
@@ -108,7 +108,7 @@ export function resolveImpact(
   const statements: number[] = [];
   const joinRowGeometry: [pureTurnMag: number, wayMag: number, lever: number][] = [];
   for (const [index, { point, rows: held, speeds, statement }] of joins.entries()) {
-    const lever: number = V.length(V.subtract(point, origin));
+    const lever: number = AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(point, origin));
     goals.set(speeds, joinOf.length);
     for (let i: number = 0; i < speeds.length; ++i) {
       const at: number = 6 * i;
@@ -143,12 +143,12 @@ export function resolveImpact(
           for (const { body } of rowShares) seenBodies.add(body);
         for (const bodyIndex of seenBodies)
           for (const link of bodies[bodyIndex]!.links) {
-            const linMag: number = V.length(link.linear);
-            const spinMag: number = V.length(link.angular) * Math3.radians(1);
+            const linMag: number = AutoMovieGeometryVector3.length(link.linear);
+            const spinMag: number = AutoMovieGeometryVector3.length(link.angular) * AutoMovieGeometryMath.radians(1);
             if (linMag > groupLinear) groupLinear = linMag;
             if (spinMag > groupSpin) groupSpin = spinMag;
-            const dOrigin: number = V.length(V.subtract(link.origin, origin));
-            const dCentre: number = V.length(V.subtract(link.centre, origin));
+            const dOrigin: number = AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(link.origin, origin));
+            const dCentre: number = AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(link.centre, origin));
             const traceI: number = link.inertia[0]! + link.inertia[1]! + link.inertia[2]!;
             const gyration: number =
               link.mass !== null && link.mass > 0 && traceI > 0
@@ -378,9 +378,9 @@ export function resolveImpact(
 }
 
 /** Average the application points in row order. Only overflow needs Geometry's exact sum. */
-function impactOrigin({ touches, joins, pushes }: AutoMoviePhysicsImpact.IProps): Vector {
+function impactOrigin({ touches, joins, pushes }: AutoMoviePhysicsImpact.IProps): IAutoMovieVector3 {
   const count: number = touches.length + joins.length + pushes.length;
-  if (count === 0) return V.create();
+  if (count === 0) return AutoMovieGeometryVector3.create();
   let x: number = 0;
   let y: number = 0;
   let z: number = 0;
@@ -391,11 +391,11 @@ function impactOrigin({ touches, joins, pushes }: AutoMoviePhysicsImpact.IProps)
       z += point.z;
     }
   if (Math.abs(x) === Infinity || Math.abs(y) === Infinity || Math.abs(z) === Infinity) {
-    const places: Vector[] = [];
+    const places: IAutoMovieVector3[] = [];
     for (const rows of [touches, joins, pushes])
       for (const { point } of rows) places.push(point);
-    return V.mean(places);
+    return AutoMovieGeometryVector3.mean(places);
   }
   const share: number = 1 / count;
-  return V.create(x * share, y * share, z * share);
+  return AutoMovieGeometryVector3.create(x * share, y * share, z * share);
 }

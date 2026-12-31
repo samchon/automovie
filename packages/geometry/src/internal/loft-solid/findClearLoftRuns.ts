@@ -102,7 +102,7 @@ export function findClearLoftRuns(
     for (let c: number = 0; c < wide; ++c) {
       const t0: number = charts[2 * (first + c) + 1]!;
       const t1: number = charts[2 * (first + ((c + 1) % wide)) + 1]!;
-      if (c + 1 < wide ? !(t1 > t0) : !(t0 < 1)) {
+      if (c + 1 < wide ? t1 <= t0 : t0 >= 1) {
         regularColumns = false;
         break;
       }
@@ -154,7 +154,7 @@ export function findClearLoftRuns(
           positions[on + 1]! - positions[o + 1]!,
           positions[on + 2]! - positions[o + 2]!,
         );
-        if (!(colStep > 0)) {
+        if (colStep === 0) {
           ok = false;
           break;
         }
@@ -179,7 +179,7 @@ export function findClearLoftRuns(
         if (wy > maxY) maxY = wy;
         if (wz > maxZ) maxZ = wz;
       }
-      if (ok && r > 0 && !(st > ringStations[r - 1]!)) ok = false;
+      if (ok && r > 0 && st <= ringStations[r - 1]!) ok = false;
       ringValid[r] = ok ? 1 : 0;
       ringPerimeters[r] = ringPerimeter;
       ringLocalCenters[3 * r] = sumLx / wide;
@@ -255,7 +255,7 @@ export function findClearLoftRuns(
           normals[o0]! * normals[o1]! +
           normals[o0 + 1]! * normals[o1 + 1]! +
           normals[o0 + 2]! * normals[o1 + 2]!;
-        if (!(dot >= CLEAR_MAX_TURN)) {
+        if (dot < CLEAR_MAX_TURN) {
           bandGeomOk = false;
           break;
         }
@@ -336,7 +336,7 @@ export function findClearLoftRuns(
         let prevD: number = ringDistSq(r);
         for (let k: number = r - 1; k >= minHitRing; --k) {
           const d: number = ringDistSq(k);
-          if (!(d > prevD)) {
+          if (d <= prevD) {
             selfClear = false;
             break;
           }
@@ -345,7 +345,7 @@ export function findClearLoftRuns(
         prevD = ringDistSq(r + 1);
         for (let k: number = r + 2; selfClear && k <= maxHitRing; ++k) {
           const d: number = ringDistSq(k);
-          if (!(d > prevD)) {
+          if (d <= prevD) {
             selfClear = false;
             break;
           }
@@ -403,10 +403,10 @@ export function findClearLoftRuns(
         const meanPerim: number = 0.5 * (p0 + p1);
         const bandArea: number = meanPerim * bandStep;
         if (
-          !(p0 >= minColPerim) ||
-          !(p1 >= minColPerim) ||
-          !(bandStep >= minBandStep) ||
-          !(bandArea >= minBandArea)
+          p0 < minColPerim ||
+          p1 < minColPerim ||
+          bandStep < minBandStep ||
+          bandArea < minBandArea
         ) {
           coreDensityOk = false;
           break;
@@ -429,8 +429,8 @@ export function findClearLoftRuns(
       const coreVerts: number = (rCoreEnd - rCoreStart + 1) * wide;
       if (
         !coreDensityOk ||
-        !(coreArea >= 0.75 * coreQuads * detail * detail) ||
-        !(coreVerts <= 1.35 * estimatedDcCoreVerts)
+        coreArea < 0.75 * coreQuads * detail * detail ||
+        coreVerts > 1.35 * estimatedDcCoreVerts
       ) {
         continue;
       }
@@ -442,7 +442,7 @@ export function findClearLoftRuns(
         coreBox[4] - coreBox[1],
         coreBox[5] - coreBox[2],
       );
-      if (!(coreExtent >= 4 * detail)) continue;
+      if (coreExtent < 4 * detail) continue;
       const clearBox = unionRingBoxes(ringWorldBoxes, rStart, rEnd);
 
       // Verify outward quad orientation on the core's first quad.

@@ -8,13 +8,13 @@ import { readPart } from "../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeSleeve as Sleeve } from "../gym/AutoMovieArchetypeSleeve";
-import { AutoMovieArchetypeCurlBar as CurlBar } from "./AutoMovieArchetypeCurlBar";
+import { AutoMovieArchetypeSleeve } from "../gym/AutoMovieArchetypeSleeve";
+import { AutoMovieArchetypeCurlBar } from "./AutoMovieArchetypeCurlBar";
 
 test("A bent aluminium frame leaves equal mass for its two turning sleeves", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = CurlBar.part({
+    const part = AutoMovieArchetypeCurlBar.part({
       diameter: 0.026, sleeve: 0.05, frameKg: 4.8, inner: 0.12, outer: 0.12, camber: 0.05,
       massKg: 14.4,
       colors: { bar: "#125368", sleeves: "#235391" },
@@ -54,8 +54,8 @@ test("A bent aluminium frame leaves equal mass for its two turning sleeves", () 
     const frame = Object.entries(product.masses!).filter(([id]) => id.includes("frame"));
     assertNear(frame.reduce((sum, [, mass]) => sum + mass, 0), 4.8, "frame mass");
     readPartPieces(part, (piece) => assertNear(piece("rightSleeve").z.size, 0.05, "sleeve diameter"));
-    const plate = Sleeve.plate({ outerDiameter: 0.4, boreDiameter: 0.047, thickness: 0.05, kg: 10 });
-    refusePart(CurlBar.part({ sleeve: 0.05, rightPlates: [{ key: "tight", part: plate }] }), /clearance/i);
+    const plate = AutoMovieArchetypeSleeve.plate({ outerDiameter: 0.4, boreDiameter: 0.047, thickness: 0.05, kg: 10 });
+    refusePart(AutoMovieArchetypeCurlBar.part({ sleeve: 0.05, rightPlates: [{ key: "tight", part: plate }] }), /clearance/i);
   } finally {
     compiler.close();
   }

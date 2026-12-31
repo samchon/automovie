@@ -23,7 +23,7 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import { AutoMovieMotionFrame } from "../../AutoMovieMotionFrame";
 
 const { on: onPart, beside: shifted, facing, held } = AutoMovieMotionFrame;
-const { act, at, edge } = labelled("Legs");
+const { act, at } = labelled("Legs");
 
 /**
  * A body with any number of feet goes at one speed.
@@ -98,13 +98,14 @@ export namespace AutoMovieMotionLegs {
       const start = at("begin");
       const period = sharedNumber("@Legs/period", seconds);
       const window = { least: period, most: period };
-      // Leave an empty cycle to the staging reader, which reports the missing member.
+      // Without feet the steps repeat nothing, which the compiler reports as the missing member.
+      const none: readonly AutoMovieMotionPassage.ISteps.IEnd[] = [];
       if (entries.length === 0) return {
-        moments: [after("end", edge("way/pass", "end"), 0)],
-        way: [{
-          type: "cycle", id: "pass", from: start, until: { type: "passes", count: passes },
-          period: window, members: [],
-        }],
+        moments: [after("end", at("way/steps/end"), 0)],
+        way: [AutoMovieMotionPassage.steps({
+          id: "steps", location, from: start, period: window, count: passes, balanced: [],
+          ends: none as AutoMovieMotionPassage.ISteps["ends"], carrier: null, shift: null, beside: [],
+        })],
       };
       // The trunk path, cycle and contacts read the same gait in this occurrence.
       const trunk = sharedFrame("@Legs/trunk", carrier);

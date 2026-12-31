@@ -12,7 +12,7 @@ import { v } from "../../../internal/statement/v";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { companyCase } from "./companyCase";
 import { digitBends } from "./digitBends";
@@ -90,8 +90,8 @@ function clear(name: string, { blow, region, least, most, distance = NEAR, neare
     seconds: 3, persons: partners(distance),
     does: () => [
       shaped("right", "flat"), ...fightAct.blows({ ...blow, from: BEGIN, preparation: 0.35, delivery: 0.2, finish: 0.25, returns: blow.chest === undefined ? [] : [goesHome({ arrives: 0.4 })] }),
-      seen.apart(blow.end, struck(region), "blow/contact", { least, most }), seen.apart(blow.end, struck(region), ["blow/turn", "blow/end"], { least: Math.min(least, 0.05) }),
-      ...(nearer === undefined ? [] : [seen.moved(blow.end, "blow/turn", "blow/contact", { least: nearer }, AXES.ahead)]),
+      bodySeen.apart(blow.end, struck(region), "blow/contact", { least, most }), bodySeen.apart(blow.end, struck(region), ["blow/turn", "blow/end"], { least: Math.min(least, 0.05) }),
+      ...(nearer === undefined ? [] : [bodySeen.moved(blow.end, "blow/turn", "blow/contact", { least: nearer }, AXES.ahead)]),
     ],
   });
 }

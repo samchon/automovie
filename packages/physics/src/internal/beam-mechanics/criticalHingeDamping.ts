@@ -14,13 +14,9 @@ export function criticalHingeDamping(
   props: AutoMoviePhysicsBeamMechanics.ICriticalDampingProps,
 ): IAutoMovieStagingResult<number> {
   const { stiffness, inertia, damping } = props;
-  if (stiffness > 0 && stiffness < Infinity && inertia > 0 && inertia < Infinity) {
-    if (damping === 0) return { success: true, value: 0 };
-    if (damping > 0 && damping < Infinity) {
-      const value: number = dampingOf(stiffness, inertia, damping);
-      if (value > 0 && value < Infinity) return { success: true, value };
-    }
-  }
+  const valid: boolean = stiffness > 0 && inertia > 0 && damping >= 0;
+  const value: number = valid ? dampingOf(stiffness, inertia, damping) : 0;
+  if (valid && (value > 0 || damping === 0) && value < Infinity) return { success: true, value };
   return measureProperty(
     "AutoMoviePhysicsBeamMechanics.criticalDamping",
     [
@@ -28,7 +24,8 @@ export function criticalHingeDamping(
       ["inertia", inertia, "kg·m²", "positive"],
       ["damping", damping, "ratio", "nonnegative"],
     ],
-    () => dampingOf(stiffness, inertia, damping),
+    () => value,
+    damping === 0 ? "nonnegative" : "positive",
   );
 }
 

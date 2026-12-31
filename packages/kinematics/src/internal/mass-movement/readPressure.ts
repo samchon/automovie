@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { AutoMovieCompilerSide, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { AutoMovieCompilerSide, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IWrench } from "../motion-measuring/IWrench";
@@ -14,22 +14,22 @@ export function readPressure(
   stretch: IMassStretch,
   second: number,
   side: AutoMovieCompilerSide,
-  centre: Vector,
+  centre: IAutoMovieVector3,
   burdens: readonly IMassBurden[],
   frame: ILevelFrame,
 ): IPressure {
-  const own: Vector = frame.leave(centre);
+  const own: IAutoMovieVector3 = frame.leave(centre);
   let fixed: number = 0;
   let { force, moment }: IWrench = sumAppliedForces(
     stretch.source.applied, second, side, own,
     (push) => { fixed -= frame.enter(push).y; },
   );
-  const applied: Vector = force;
+  const applied: IAutoMovieVector3 = force;
   for (const burden of burdens) {
-    const push: Vector = frame.leave(burden.force);
-    force = V.add(force, push);
+    const push: IAutoMovieVector3 = frame.leave(burden.force);
+    force = AutoMovieGeometryVector3.add(force, push);
     if (!burden.place) continue;
-    moment = V.add(moment, V.cross(V.subtract(frame.leave(burden.place), own), push));
+    moment = AutoMovieGeometryVector3.add(moment, AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.subtract(frame.leave(burden.place), own), push));
     fixed -= burden.force.y;
   }
   return { own, applied, force, moment, fixed, contacts: placeStretchContacts(stretch, second, side) };
@@ -37,9 +37,9 @@ export function readPressure(
 
 interface IPressure extends IWrench {
   /** World centre about which the moments were read. */
-  readonly own: Vector;
+  readonly own: IAutoMovieVector3;
   /** Applied force before adding the carried groups, in world axes. */
-  readonly applied: Vector;
+  readonly applied: IAutoMovieVector3;
   /** Downward force in newtons at places that do not move with the centre. */
   readonly fixed: number;
   readonly contacts: readonly AutoMovieKinematicsMassSupport.IContact[];

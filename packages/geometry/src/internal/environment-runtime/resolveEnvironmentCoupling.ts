@@ -12,10 +12,10 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
  * environment coupling into explicit numeric `rows`, preserving direct tables
  * and explicit numeric rows unchanged.
  *
- * Rejects non-object or empty tables, dual definitions (`rows` together with
- * `halfWidth`/`plateau`), `repeats` on a window, non-positive or non-finite
- * `halfWidth`, `plateau` outside `(0, 1)`, and windows whose scaled plateau
- * boundary collapses onto `0` or `halfWidth` in binary64.
+ * Rejects empty tables, dual definitions (`rows` together with
+ * `halfWidth`/`plateau`), `repeats` on a window, non-positive `halfWidth`,
+ * `plateau` outside `(0, 1)`, and windows whose scaled plateau boundary
+ * collapses onto `0` or `halfWidth` in binary64.
  */
 export function resolveEnvironmentCoupling(
   coupling: IAutoMovieEnvironmentCoupling,
@@ -49,16 +49,6 @@ export function resolveEnvironmentCoupling(
     const table = term.table;
     if (table === undefined) {
       resolvedTerms[i] = term as IAutoMovieRigCouplingSum.ITerm<IAutoMovieEnvironmentCoupling.IJoint>;
-      continue;
-    }
-    if (table === null || typeof table !== "object") {
-      errors.push(
-        refuseGeometry(
-          "construction",
-          "A coupling term table must declare explicit rows or a window.",
-          { path: `$input.terms[${i}].table`, value: table },
-        ).errors[0]!,
-      );
       continue;
     }
     const hasRows: boolean = table.rows !== undefined;
@@ -98,17 +88,17 @@ export function resolveEnvironmentCoupling(
       }
       const halfWidth: number = table.halfWidth as number;
       const plateau: number = table.plateau as number;
-      if (!(halfWidth > 0 && halfWidth < Infinity)) {
+      if (halfWidth <= 0) {
         errors.push(
           refuseGeometry(
             "construction",
-            "Expected a positive finite coupling window halfWidth.",
+            "Expected a positive coupling window halfWidth.",
             { path: `$input.terms[${i}].table.halfWidth`, value: halfWidth },
           ).errors[0]!,
         );
         validWindow = false;
       }
-      if (!(plateau > 0 && plateau < 1)) {
+      if (plateau <= 0 || plateau >= 1) {
         errors.push(
           refuseGeometry(
             "construction",
@@ -120,7 +110,7 @@ export function resolveEnvironmentCoupling(
       }
       if (!validWindow) continue;
       const inner: number = halfWidth * plateau;
-      if (!(inner > 0 && inner < halfWidth)) {
+      if (inner <= 0 || inner >= halfWidth) {
         errors.push(
           refuseGeometry(
             "construction",

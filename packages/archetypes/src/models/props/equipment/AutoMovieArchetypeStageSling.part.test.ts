@@ -7,13 +7,13 @@ import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeStageSling as Sling } from "./AutoMovieArchetypeStageSling";
+import { AutoMovieArchetypeStageSling } from "./AutoMovieArchetypeStageSling";
 
 test("declares a taut hand sling with pouch at origin and grip beside release", () => {
   const cordDiameter = 0.006;
-  const part = Sling.part();
+  const part = AutoMovieArchetypeStageSling.part();
   assertObjectPart(part, {
-    kg: Sling.REFERENCE.mass!,
+    kg: AutoMovieArchetypeStageSling.REFERENCE.mass!,
     foot: -0.5 * cordDiameter,
     tolerance: 2e-3,
   });
@@ -28,7 +28,7 @@ test("declares a taut hand sling with pouch at origin and grip beside release", 
 
 test("declares a yielding limp sling when cord matter is given", () => {
   const cordDiameter = 0.006;
-  const part = Sling.part({
+  const part = AutoMovieArchetypeStageSling.part({
     matter: {
       stretch: 1e4,
       bend: 1e-3,
@@ -38,7 +38,7 @@ test("declares a yielding limp sling when cord matter is given", () => {
     },
   });
   assertObjectPart(part, {
-    kg: Sling.REFERENCE.mass!,
+    kg: AutoMovieArchetypeStageSling.REFERENCE.mass!,
     foot: -0.5 * cordDiameter,
     tolerance: 2e-3,
   });
@@ -52,8 +52,8 @@ test("supports a folded cord at the loop and carries the knot and pouch", () => 
   };
   const cord = { stretch: 1e4, bend: 0.001, twist: 0.001, damping: 0.1, source: "braid test" };
   for (const matter of [undefined, cord]) {
-    const part = Sling.part({ ...sizes, matter, kg: 0.11 });
-    const { model, site } = prepareArchetype(Sling.create({ ...sizes, matter, mass: 0.11 }, 1));
+    const part = AutoMovieArchetypeStageSling.part({ ...sizes, matter, kg: 0.11 });
+    const { model, site } = prepareArchetype(AutoMovieArchetypeStageSling.create({ ...sizes, matter, mass: 0.11 }, 1));
     const height = matter ? 0.5 : Math.sqrt(0.24);
     const grip = site("grip");
     const release = site("release");

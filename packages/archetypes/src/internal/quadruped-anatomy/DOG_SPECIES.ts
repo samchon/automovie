@@ -9,7 +9,7 @@ import { DOG_COLORS } from "./DOG_COLORS";
 import { DOG_JOINTS } from "./DOG_JOINTS";
 import { DOG_LIMB_SEGMENTS } from "./DOG_LIMB_SEGMENTS";
 import { DOG_RECIPE_MODELS } from "./DOG_RECIPE_MODELS";
-import { DOG_SKELETON_SITES as s } from "./DOG_SKELETON_SITES";
+import { DOG_SKELETON_SITES } from "./DOG_SKELETON_SITES";
 import { DOG_TORSO } from "./DOG_TORSO";
 import type { DogCohort } from "./DogCohort";
 import type { IQuadrupedSpecies } from "./IQuadrupedSpecies";
@@ -46,7 +46,7 @@ export const DOG_SPECIES: IQuadrupedSpecies<DogCohort> = {
     // One radius, of the forefoot's circumference, for every bar of a limb.
     const radius = quantity("foreRadius");
     const back = over(m.tailBase);
-    const trunk = sum<never>(over(m.body), sum(s.shoulderAhead, s.hipBehind));
+    const trunk = sum<never>(over(m.body), sum(DOG_SKELETON_SITES.shoulderAhead, DOG_SKELETON_SITES.hipBehind));
     const { withersHeight, girth } = DOG_RECIPE_MODELS[cohort];
     return {
       withers: withersHeight,
@@ -59,39 +59,39 @@ export const DOG_SPECIES: IQuadrupedSpecies<DogCohort> = {
       laws: {
         loinDrop: {
           operator: "-",
-          left: { operator: "*", left: s.hipDrop, right: { dimension: "withersHeight" } },
+          left: { operator: "*", left: DOG_SKELETON_SITES.hipDrop, right: { dimension: "withersHeight" } },
           right: { dimension: "barrelDepthRadius" },
         },
-        buttockRun: { operator: "*", left: s.buttockBehind, right: { dimension: "withersHeight" } },
+        buttockRun: { operator: "*", left: DOG_SKELETON_SITES.buttockBehind, right: { dimension: "withersHeight" } },
         rumpSpan: { type: "distance", offsets: ["loinDrop", "buttockRun"] },
       },
       body: {
         lengths: { trunk },
         stance: {},
         chains: {
-          fore: { offsets: DOG_LIMB_SEGMENTS.fore.offsets, joint: difference<never>(1, s.shoulderDrop) },
-          hind: { offsets: DOG_LIMB_SEGMENTS.hind.offsets, joint: difference<never>(back, s.hipDrop) },
+          fore: { offsets: DOG_LIMB_SEGMENTS.fore.offsets, joint: difference<never>(1, DOG_SKELETON_SITES.shoulderDrop) },
+          hind: { offsets: DOG_LIMB_SEGMENTS.hind.offsets, joint: difference<never>(back, DOG_SKELETON_SITES.hipDrop) },
         },
         back,
-        buttock: sum<never>(trunk, s.buttockBehind),
+        buttock: sum<never>(trunk, DOG_SKELETON_SITES.buttockBehind),
         croup: {
           rise: { operator: "/", left: { dimension: "loinDrop" }, right: 2 },
-          behind: scaled<never>(0.5, s.buttockBehind),
+          behind: scaled<never>(0.5, DOG_SKELETON_SITES.buttockBehind),
           depth: { operator: "/", left: { dimension: "rumpSpan" }, right: 2 },
         },
         withers: difference<never>(1, back),
-        neck: { root: s.neckRoot, radius: quantity("neckRadius") },
+        neck: { root: DOG_SKELETON_SITES.neckRoot, radius: quantity("neckRadius") },
         head: {
-          poll: { rise: s.pollRise, ahead: s.pollAhead },
-          nose: { drop: s.noseDrop, ahead: sum<never>(s.stopAhead, over(m.snout)) },
-          radius: s.headRadius,
+          poll: { rise: DOG_SKELETON_SITES.pollRise, ahead: DOG_SKELETON_SITES.pollAhead },
+          nose: { drop: DOG_SKELETON_SITES.noseDrop, ahead: sum<never>(DOG_SKELETON_SITES.stopAhead, over(m.snout)) },
+          radius: DOG_SKELETON_SITES.headRadius,
           mouth: 0,
         },
         tail: {
           radius,
           length: scaled(over(m.tail), { dimension: "withersHeight" }),
           pitch: -180,
-          dock: { rise: s.hipDrop, behind: TAIL_DOCK },
+          dock: { rise: DOG_SKELETON_SITES.hipDrop, behind: TAIL_DOCK },
         },
         bones: { upperLimb: radius, lowerLimb: radius, cannon: radius, pastern: radius },
         section: DOG_TORSO,

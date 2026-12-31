@@ -41,15 +41,14 @@ describe("publishCurveParentBoundary", () => {
     const edges = new Map([["neck", edge]]);
     const published = new Map();
     const source = boundary();
-    const operator = publishCurveParentBoundary(edges, published, "r1", "trunk", "spine", source);
+    const operator = publishCurveParentBoundary(edges, published, "trunk", "spine", source);
     assert.equal(operator.edge, edge);
-    assert.equal(operator.contextRevision, "r1");
     assert.deepEqual(operator.value, source);
     assert.notEqual(operator.value, source);
     assert.equal(Object.isFrozen(operator), true);
     assert.equal(published.get("neck"), operator);
     assert.throws(
-      () => publishCurveParentBoundary(edges, published, "r1", "trunk", "spine", boundary()),
+      () => publishCurveParentBoundary(edges, published, "trunk", "spine", boundary()),
       /Wrong or repeated parent boundary owner/,
     );
   });
@@ -57,16 +56,19 @@ describe("publishCurveParentBoundary", () => {
   test("refuses another owner, an undeclared edge or an invalid boundary", () => {
     const edges = new Map([["neck", edge]]);
     assert.throws(
-      () => publishCurveParentBoundary(edges, new Map(), "r1", "head", "spine", boundary()),
+      () => publishCurveParentBoundary(edges, new Map(), "head", "spine", boundary()),
       /Wrong or repeated parent boundary owner/,
     );
     assert.throws(
-      () => publishCurveParentBoundary(edges, new Map(), "r1", "trunk", "spine", boundary("waist")),
+      () => publishCurveParentBoundary(edges, new Map(), "trunk", "spine", boundary("waist")),
       /Wrong or repeated parent boundary owner/,
     );
+    const published = new Map();
     assert.throws(
-      () => publishCurveParentBoundary(edges, new Map(), "r1", "trunk", "spine", { ...boundary(), fullJ: [] }),
+      () => publishCurveParentBoundary(edges, published, "trunk", "spine", { ...boundary(), fullJ: [] }),
       /Complete physical derivative spans/,
     );
+    // A refused boundary leaves its id free.
+    assert.equal(published.size, 0);
   });
 });

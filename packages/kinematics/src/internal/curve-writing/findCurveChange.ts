@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
@@ -71,8 +71,8 @@ export function findCurveChange(
   // Folded curves hold their endpoint outside their written pieces.
   if (!back && !a.terminal && stop < whole.end)
     for (let c = 0; c < size; c += 4) {
-      const left = Cubic.cubicValue(a.coefficients, size * (last - 1) + c, a.times[last]! - a.times[last - 1]!);
-      const right = Cubic.cubicValue(b.coefficients, size * (end - 1) + c, b.times[end]! - b.times[end - 1]!);
+      const left = AutoMovieGeometryCubicPieceOperations.cubicValue(a.coefficients, size * (last - 1) + c, a.times[last]! - a.times[last - 1]!);
+      const right = AutoMovieGeometryCubicPieceOperations.cubicValue(b.coefficients, size * (end - 1) + c, b.times[end]! - b.times[end - 1]!);
       if (!Object.is(left, right)) {
         stop = whole.end;
         break;

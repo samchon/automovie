@@ -144,7 +144,7 @@ import {
 import {
   solveRecoveryChartBox,
 } from "../internal/chart-constraints/solveRecoveryChartBox";
-import { assembleRecoveryChart as assembleRecoveryChartImplementation } from "../internal/chart-fitting/assembleRecoveryChart";
+import * as assembleRecoveryChartModule from "../internal/chart-fitting/assembleRecoveryChart";
 import {
   assembleRecoveryChartBatch,
 } from "../internal/chart-fitting/assembleRecoveryChartBatch";
@@ -251,7 +251,7 @@ import {
 import {
   resumeRecoveryContours,
 } from "../internal/mesh-observations/resumeRecoveryContours";
-import { observeMetaballs as fitMetaballs } from "../internal/metaball-fitting/observeMetaballs";
+import * as observeMetaballsModule from "../internal/metaball-fitting/observeMetaballs";
 import { registerMetaballMesh } from "../internal/metaball-fitting/registerMetaballMesh";
 import {
   observeRecoveryPolyline,
@@ -275,7 +275,7 @@ export namespace AutoMovieRecoveryObservation {
     policy: IAutoMovieRecoveryMetaball.IPolicy,
     options: Pick<IAutoMovieRecoveryOptions, "cancelled"> = {},
   ): IAutoMovieRecoveryResult<IAutoMovieRecoveryMetaball> {
-    return fitMetaballs(source, policy, options);
+    return observeMetaballsModule.observeMetaballs(source, policy, options);
   }
 
   /**
@@ -796,7 +796,7 @@ export namespace AutoMovieRecoveryObservation {
   export function assembleRecoveryChart(
     charts: IAutoMovieRecoveryChartAssembly.ICharts,
   ): IAutoMovieResult<IAutoMovieRecoveryChartAssembly.IResult, IAutoMovieRecoveryError.IAdmission, null> {
-    return assembleRecoveryChartImplementation(charts);
+    return assembleRecoveryChartModule.assembleRecoveryChart(charts);
   }
 
   /**

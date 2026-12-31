@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelPlace,
   IAutoMovieModelProducts,
   IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -37,6 +38,7 @@ export function suppliedModel(
   const features: IAutoMovieModelProducts.IFeature[] = [];
   const used: Set<string> = new Set();
   const links: Map<string, string> = new Map();
+  const riders: Map<string, IModelRecord.IRider> = new Map();
   const solids: Map<string, IAutoMoviePhysicalShape[]> = new Map();
   const affordances: IAutoMovieModelPlace[] = [...(scene.affordances ?? [])];
   const materialIds: Set<string> = new Set(materials.map((m) => m.id));
@@ -81,7 +83,7 @@ export function suppliedModel(
   ) => {
     if (!issues) throw new RangeError(reason);
     issues.tell("model.supplied", "reference", ["entity", ...segments], reason, value);
-  });
+  }, solidsIn === "entity");
   const entity: IAutoMovieEntity | undefined = folded?.entity;
   const root: string = entity?.root.id ?? "root";
   if (folded) {
@@ -95,6 +97,8 @@ export function suppliedModel(
     else admitBodies(validBodies, folded.frames);
     for (const name of folded.frames.keys()) {
       const link: string = folded.carrier(name)!;
+      const within: IAutoMovieRigidTransform | null = folded.within(name);
+      if (solidsIn === "entity" && within !== null) riders.set(name, { link, within });
       // An unassigned drawing rides the root even if its id is also
       // the name of a moving link. Explicit body membership wins below.
       if (link !== root && !used.has(name)) links.set(name, link);
@@ -192,6 +196,7 @@ export function suppliedModel(
     ...(statedRig && { statedRig }),
     sites: entity?.sites ?? drawing?.sites ?? affordances.map((affordance) => ({ id: affordance.id, link: "root", affordance })),
     links: Object.fromEntries(links),
+    ...(riders.size > 0 && { riders }),
     solids: Object.fromEntries(solids),
     contacts: [],
     moments: {},

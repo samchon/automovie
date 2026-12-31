@@ -122,7 +122,8 @@ function judge(
   most: number,
 ): IAutoMovieRenderCostVerdict {
   const first: IAutoMovieRenderCost = row.costs[0]!;
-  const measured: IMeasurement[] = row.measured ??= measure(row, count, ranked);
+  row.measured ??= measure(row, count, ranked);
+  const measured: IMeasurement[] = row.measured;
   const at: IMeasurement | undefined =
     measured[Math.max(0, Math.ceil((limit?.share ?? 1) * measured.length) - 1)];
   const over: boolean = at !== undefined &&

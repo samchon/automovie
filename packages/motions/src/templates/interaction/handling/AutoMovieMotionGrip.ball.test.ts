@@ -9,8 +9,8 @@ import { shifted } from "../../../internal/statement/shifted";
 import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { checkGripGap } from "../../../internal/test/staging/checkGripGap";
-import { gripBall as ball } from "../../../internal/test/staging/gripBall";
-import { RADII, RANGE_END, TOUCHES, gripHand as hand, thumbGeometry } from "../../../internal/test/staging/gripHand";
+import { gripBall } from "../../../internal/test/staging/gripBall";
+import { RADII, RANGE_END, TOUCHES, gripHand, thumbGeometry } from "../../../internal/test/staging/gripHand";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { readClosingGap } from "../../../internal/test/staging/readClosingGap";
 import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
@@ -32,11 +32,11 @@ describe("A hand that closes on a ball in its palm", (): void => {
       },
     });
     try {
-      const person = hand(scale);
+      const person = gripHand(scale);
       assert.ok(person.rig.type === "rig");
       const grasp = AutoMovieMotionGrip.closes({ ...AutoMovieMotionGrip.CUPPED, body: person.id, side: "right", on: "ball", opposes: true, depth: 0, spread: TOUCHES, parts: null });
       const [first, ...others] = grasp.members;
-      const bodies = [person, ball(radius)];
+      const bodies = [person, gripBall(radius)];
       const statements = [
         AutoMovieMotionContact.hold({ id: "lies", from: STAGE_START, a: onPart("ball", "middle"), b: shifted(onPart("a", "rightPalm"), { y: radius }), lead: 0, lasts: null, stance: UNSTATED }),
         AutoMovieMotionClosing.close({ ...grasp, id: "grips", from: STAGE_START, members: [first!, ...others], arrives: 0.4, closes: 0.6, lasts: null }),

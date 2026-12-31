@@ -48,6 +48,7 @@ import { installationKey } from "./installationKey";
 import { isUprightFrame } from "./isUprightFrame";
 import { layPassage } from "./layPassage";
 import { mapEnvironmentFixtures } from "./mapEnvironmentFixtures";
+import { passageEnds } from "./passageEnds";
 import { passageFrame } from "./passageFrame";
 import { placedFrameKey } from "./placedFrameKey";
 import { prepareModelBoxes } from "./prepareModelBoxes";
@@ -156,7 +157,7 @@ export namespace environmentElementResults {
   export function separatesPoses(input: IEnvironmentInput): boolean {
     if (usesProvider(input)) return false;
     if (input.layouts?.length && !hasAmbiguousNames(input) &&
-      input.layouts.some((layout) => isIndependentChild(input, layout))) return true;
+      input.layouts.some(prepareIndependentChild(input))) return true;
     return input.source.entries.length > 1 && !requiresFullLayoutFallback(input);
   }
 
@@ -212,8 +213,9 @@ export namespace environmentElementResults {
       const prepared = new Map<IEnvironmentInput.ILayout, environmentLayout.IPrepared>();
       const kept = new Map<string, ICachedChild>();
       const reused = { collisions: 0, supports: 0, routes: 0, appearances: 0 };
+      const independent = prepareIndependentChild(input);
       if (input.layouts?.length && !hasAmbiguousNames(input)) for (const layoutSpec of input.layouts) {
-        if (!isIndependentChild(input, layoutSpec)) continue;
+        if (!independent(layoutSpec)) continue;
         const { cached, frameFaults } = lowerChild(layoutSpec);
         const state = localChildState(cached);
         prepared.set(layoutSpec, { state, faults: [...frameFaults, ...cached.localFaults] });
@@ -256,7 +258,8 @@ export namespace environmentElementResults {
       for (const anchor of cached.worldAnchors) {
         childAnchorMap.set(JSON.stringify(anchor.path), anchor.frame);
       }
-      orderedChildFaults.push(...frameFaults, ...cached.localFaults);
+      for (const fault of frameFaults) orderedChildFaults.push(fault);
+      for (const fault of cached.localFaults) orderedChildFaults.push(fault);
     }
 
     /** Lower one child occurrence, or take what a previous or repeated one already holds. */
@@ -356,6 +359,9 @@ export namespace environmentElementResults {
             },
             false,
             { id: input.source.id, path: layoutSpec.path },
+            undefined,
+            undefined,
+            !direct,
           );
           counts.collisionsEvaluated += state.collisions.length;
           counts.supportsEvaluated += state.patches.length;
@@ -422,24 +428,14 @@ export namespace environmentElementResults {
       try {
         return operation();
       } catch (error) {
-        trace.push(...environmentFaults(error, segments));
+        for (const fault of environmentFaults(error, segments)) trace.push(fault);
         return undefined;
-      }
-    }
-
-    function requiredDraft<Value>(
-      segments: readonly (string | number)[],
-      operation: () => Value,
-    ): Value {
-      try {
-        return operation();
-      } catch (error) {
-        throw new AggregateError(environmentFaults(error, segments));
       }
     }
 
     // Entries that wait for each other are laid out together, so none is still pending here.
     function resolveAnchor(path: readonly [string, ...string[]], trace: Trace): IAutoMovieRigidTransform {
+      if (!path) throw new EnvironmentFault([], "Missing anchor path");
       const key: string = JSON.stringify(path);
       const targetId: string = path[0];
       if (entryById.has(targetId)) {
@@ -484,11 +480,14 @@ export namespace environmentElementResults {
     function settle(id: string, trace: Trace, placing: Trace, cached: ICachedElement): void {
       nextElements.set(id, cached);
       const fatal = cached.findings.find((finding) => finding.fatal);
-      const own = (step: IEntryFinding["step"]): readonly EnvironmentFault[] =>
-        cached.findings.flatMap((finding) => finding.step === step ? finding.fault : []);
-      trace.push(...own("shape"));
+      for (const finding of cached.findings)
+        if (finding.step === "shape") trace.push(finding.fault);
       // An entry that has no shape never asks where it stands.
-      if (fatal?.step !== "shape") trace.push(...placing, ...own("place"));
+      if (fatal?.step !== "shape") {
+        for (const row of placing) trace.push(row);
+        for (const finding of cached.findings)
+          if (finding.step === "place") trace.push(finding.fault);
+      }
       if (fatal) {
         failedOrigins.set(id, fatal.fault);
         return;
@@ -509,8 +508,7 @@ export namespace environmentElementResults {
         if (entry.type === "connect") {
           const at: readonly (string | number)[] = ["entries", id];
           const body = entry.content;
-          const startFrame = requiredDraft([...at, "content", "from"], () => resolveAnchor(body.from, trace));
-          const endFrame = requiredDraft([...at, "content", "to"], () => resolveAnchor(body.to, trace));
+          const [startFrame, endFrame] = passageEnds(id, body, (path) => resolveAnchor(path, trace));
           const stops: (IAutoMovieVector3 | undefined)[] = (body.over ?? []).map((stop, i) =>
             attemptDraft(trace, [...at, "content", "over", i], () => resolveAnchor(stop.at, trace).position),
           );
@@ -738,6 +736,7 @@ export namespace environmentElementResults {
           undefined,
           undefined,
           (finding) => { findings.push(finding); },
+          !directWorld,
         );
         counts.collisionsEvaluated += localState.collisions.length;
         counts.supportsEvaluated += localState.patches.length;
@@ -768,7 +767,7 @@ export namespace environmentElementResults {
       } catch (error) {
         const faults = environmentFaults(error, ["entries", id, "content"]);
         if (faults[0]) failedOrigins.set(id, faults[0]);
-        trace.push(...faults);
+        for (const fault of faults) trace.push(fault);
       }
     }
 
@@ -834,35 +833,35 @@ export namespace environmentElementResults {
         }
         for (const row of ws.instanceModels ?? [])
           if (!instanceModels.has(row.key)) instanceModels.set(row.key, row);
-        placements.push(...el.worldPlacements);
-        spaces.push(...el.worldSpaces);
-        anchors.push(...el.worldAnchors);
-        collisions.push(...el.worldCollisions);
-        drawings.push(...el.worldDrawings);
-        patches.push(...el.worldPatches);
-        grounds.push(...ws.grounds);
-        lights.push(...ws.lights);
-        sets.push(...ws.sets);
-        terrain.push(...ws.terrain);
-        if (ws.waters) waters.push(...ws.waters);
-        instances.push(...ws.instances);
-        props.push(...ws.props);
-        portals.push(...el.worldPortals);
-        links.push(...el.worldLinks);
-        layers.push(...ws.layers);
-        rooms.push(...ws.rooms);
-        mounts.push(...ws.mounts);
-        sweeps.leaves.push(...ws.sweeps.leaves);
-        sweeps.obstacles.push(...ws.sweeps.obstacles);
+        for (const row of el.worldPlacements) placements.push(row);
+        for (const row of el.worldSpaces) spaces.push(row);
+        for (const row of el.worldAnchors) anchors.push(row);
+        for (const row of el.worldCollisions) collisions.push(row);
+        for (const row of el.worldDrawings) drawings.push(row);
+        for (const row of el.worldPatches) patches.push(row);
+        for (const row of ws.grounds) grounds.push(row);
+        for (const row of ws.lights) lights.push(row);
+        for (const row of ws.sets) sets.push(row);
+        for (const row of ws.terrain) terrain.push(row);
+        if (ws.waters) for (const water of ws.waters) waters.push(water);
+        for (const row of ws.instances) instances.push(row);
+        for (const row of ws.props) props.push(row);
+        for (const row of el.worldPortals) portals.push(row);
+        for (const row of el.worldLinks) links.push(row);
+        for (const row of ws.layers) layers.push(row);
+        for (const row of ws.rooms) rooms.push(row);
+        for (const row of ws.mounts) mounts.push(row);
+        for (const row of ws.sweeps.leaves) sweeps.leaves.push(row);
+        for (const row of ws.sweeps.obstacles) sweeps.obstacles.push(row);
         includeSpacePaths(hosts, [], ws.hosts);
         includeSpacePaths(tracks, [], ws.tracks);
-        mechanism.joints.push(...ws.mechanism.joints);
-        mechanism.laws.push(...ws.mechanism.laws);
-        mechanism.slides.push(...ws.mechanism.slides);
-        mechanism.ways.push(...ws.mechanism.ways);
+        for (const row of ws.mechanism.joints) mechanism.joints.push(row);
+        for (const row of ws.mechanism.laws) mechanism.laws.push(row);
+        for (const row of ws.mechanism.slides) mechanism.slides.push(row);
+        for (const row of ws.mechanism.ways) mechanism.ways.push(row);
       }
     }
-    faults.push(...wholeFaults);
+    for (const row of wholeFaults) faults.push(row);
     if (input.source.lightSets?.length)
       selectLightSets(input.source, sets, new Map(lights.map((row) => [row.light.id, row])),
         (fault) => { faults.push(fault); });
@@ -876,21 +875,21 @@ export namespace environmentElementResults {
       const iterations = childIterations.get(child.pathKey);
       for (const row of child.worldPlacements)
         placements.push(iterations ? { ...row, iterations: [...iterations, ...row.iterations] } : row);
-      spaces.push(...child.worldSpaces);
-      anchors.push(...child.worldAnchors);
-      collisions.push(...child.worldCollisions);
-      drawings.push(...child.worldDrawings);
-      patches.push(...child.worldPatches);
-      grounds.push(...ws.grounds);
-      lights.push(...ws.lights);
-      sets.push(...ws.sets);
-      terrain.push(...ws.terrain);
+      for (const row of child.worldSpaces) spaces.push(row);
+      for (const row of child.worldAnchors) anchors.push(row);
+      for (const row of child.worldCollisions) collisions.push(row);
+      for (const row of child.worldDrawings) drawings.push(row);
+      for (const row of child.worldPatches) patches.push(row);
+      for (const row of ws.grounds) grounds.push(row);
+      for (const row of ws.lights) lights.push(row);
+      for (const row of ws.sets) sets.push(row);
+      for (const row of ws.terrain) terrain.push(row);
       for (const water of ws.waters ?? []) waters.push({ ...water, path: atPath(water.path) });
       if (ws.regions && ws.waters?.some((water) => water.regionSpaceId !== null))
-        waterRegions.push(...ws.regions);
+        for (const row of ws.regions) waterRegions.push(row);
       for (const row of ws.instances) instances.push({ ...row, path: atPath(row.path) });
-      props.push(...ws.props);
-      portals.push(...child.worldPortals);
+      for (const row of ws.props) props.push(row);
+      for (const row of child.worldPortals) portals.push(row);
       for (const link of child.worldLinks) {
         if (!prefix.length || !link.sections.some((section) => section.sites?.length)) {
           links.push(link);
@@ -905,17 +904,17 @@ export namespace environmentElementResults {
           });
         }
       }
-      layers.push(...ws.layers);
-      rooms.push(...ws.rooms);
-      mounts.push(...ws.mounts);
-      sweeps.leaves.push(...ws.sweeps.leaves);
-      sweeps.obstacles.push(...ws.sweeps.obstacles);
+      for (const row of ws.layers) layers.push(row);
+      for (const row of ws.rooms) rooms.push(row);
+      for (const row of ws.mounts) mounts.push(row);
+      for (const row of ws.sweeps.leaves) sweeps.leaves.push(row);
+      for (const row of ws.sweeps.obstacles) sweeps.obstacles.push(row);
       includeSpacePaths(hosts, prefix, ws.hosts);
       includeSpacePaths(tracks, prefix, ws.tracks);
       for (const joint of ws.mechanism.joints) mechanism.joints.push({ ...joint, thing: atPath(joint.thing) });
       for (const slide of ws.mechanism.slides) mechanism.slides.push({ ...slide, car: atPath(slide.car) });
       for (const way of ws.mechanism.ways) mechanism.ways.push({ path: atPath(way.path) });
-      mechanism.laws.push(...ws.mechanism.laws);
+      for (const row of ws.mechanism.laws) mechanism.laws.push(row);
     }
 
     // A move alone can erase a span, so this finding belongs to the world
@@ -1056,8 +1055,10 @@ function hasEntryCycle({ source }: IEnvironmentInput): boolean {
   const waits = new Map<string, readonly string[]>();
   for (const entry of source.entries) {
     if (waits.has(entry.id)) continue;
+    // A missing end waits for nothing. The entry that lacks it tells of it at its own field.
     waits.set(entry.id, entry.type === "connect"
-      ? [entry.content.from[0], entry.content.to[0], ...(entry.content.over ?? []).map(({ at }) => at[0])]
+      ? [entry.content.from, entry.content.to, ...(entry.content.over ?? []).map((stop) => stop?.at)]
+        .flatMap((path) => path?.[0] ?? [])
       : entry.place?.on ? [entry.place.on[0]] : []);
   }
   const open = new Set<string>();
@@ -1089,19 +1090,38 @@ function hasFurnishingProps(content: IEnvironmentInput["source"]["entries"][numb
 }
 
 /** Whether nothing that the parent joins, poses or drives reaches into a child. */
-function isIndependentChild(
-  { source, postures, parts }: IEnvironmentInput,
-  { path, input: child }: IEnvironmentInput.ILayout,
-): boolean {
+function prepareIndependentChild({ source, postures, parts }: IEnvironmentInput) {
+  // A repeated layout can have a part at every station. Visit the parent
+  // bindings once, on the first child eligible for independent lowering.
+  let affected: Set<string> | undefined;
+  function mark(id: string): void {
+    // stationPathKey escapes literal slashes before joining path segments.
+    for (let end = id.lastIndexOf("/"); end >= 0; end = id.lastIndexOf("/", end - 1)) {
+      const owner = id.slice(0, end);
+      if (affected!.has(owner)) break;
+      affected!.add(owner);
+      if (!end) break;
+    }
+  }
   // A jointed part answers to the controls of the whole.
-  const jointed = (tree: IPathTree<string, IEnvironmentInput.IModel>): boolean =>
-    Boolean(tree.value?.joints.length) || [...tree.next.values()].some(jointed);
-  if (dependsOnParent(child) || child.layouts?.length || child.postures?.size || usesProvider(child) ||
-    jointed(child.models) ||
-    child.parts?.some((part) => part.model.joints.length || part.openingJoints)) return false;
-  const inside: string = qualifyId(source.id, path) + "/";
-  for (const id of postures?.keys() ?? []) if (id.startsWith(inside)) return false;
-  return !parts?.some((part) => part.openingJoints && path.every((name, i) => part.path[i] === name));
+  function jointed(tree: IPathTree<string, IEnvironmentInput.IModel>): boolean {
+    if (tree.value?.joints.length) return true;
+    for (const child of tree.next.values()) if (jointed(child)) return true;
+    return false;
+  }
+  return ({ path, input: child }: IEnvironmentInput.ILayout): boolean => {
+    if (dependsOnParent(child) || child.layouts?.length || child.postures?.size || usesProvider(child) ||
+      jointed(child.models) ||
+      child.parts?.some((part) => part.model.joints.length || part.openingJoints)) return false;
+    if (!parts?.length && !postures?.size) return true;
+    if (!affected) {
+      affected = new Set();
+      for (const id of postures?.keys() ?? []) mark(id);
+      for (const part of parts ?? [])
+        if (part.openingJoints) mark(qualifyId(source.id, part.path) + "/");
+    }
+    return !affected.has(qualifyId(source.id, path));
+  };
 }
 
 /** A child as the enclosing layout takes it, in the world with paths that are still its own. */
@@ -1654,12 +1674,17 @@ function projectStateToWorld(
       return groundById.get(c.id) ?? c;
     }
     const frame = compose(c.frame);
-    const own = { id: c.id, material: "", transform: frame };
-    const bounds: IAutoMovieWorldBounds = moved
-      ? preparePhysicalShapeBoundsFromFrame(c.geometry.kind === "hull"
+    let bounds: IAutoMovieWorldBounds = c.bounds;
+    if (moved) {
+      let measure = localState.shapeBounds?.get(c.geometry);
+      if (!measure) {
+        const own = { id: c.id, material: "", transform: frame };
+        measure = preparePhysicalShapeBoundsFromFrame(c.geometry.kind === "hull"
           ? { ...c.geometry, ...own, points: [...c.geometry.points] }
-          : { ...c.geometry, ...own })(frame.position, frame.rotation)
-      : c.bounds;
+          : { ...c.geometry, ...own });
+      }
+      bounds = measure(frame.position, frame.rotation);
+    }
     solidBounds.set(c.bounds, bounds);
     return { ...c, frame, bounds };
   });
@@ -1854,7 +1879,7 @@ function unitFrame(
   const length: number = hypotBinary64(x, y, z, w);
   const off: number = Math.abs(length - 1);
   if (off <= weldDistance(1)) return frame;
-  if (!(off <= UNIT_TOLERANCE)) report(new EnvironmentFault(segments, "Expected a unit rotation"));
+  if (off > UNIT_TOLERANCE) report(new EnvironmentFault(segments, "Expected a unit rotation"));
   return {
     position: frame.position,
     rotation: length > 0 && length < Infinity
@@ -1956,7 +1981,7 @@ function lowerConnectEntry(
       surfaces: [...surfaces],
       ...(ownFrame ? { frame: ownFrame } : {}),
     });
-    state.patches.push(...kept);
+    for (const row of kept) state.patches.push(row);
     for (const patch of kept) state.collisions.push(...shapeOf(patch));
   };
   const built = (

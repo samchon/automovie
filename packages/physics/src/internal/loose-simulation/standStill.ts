@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
@@ -26,7 +26,7 @@ const SHUTS: number = 1 / 2;
 export function standStill(one: ILooseCase, second: number): ILooseCase {
   function stop(curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve {
     const values: Float64Array = new Float64Array(curve.width);
-    Cubic.readStagedCurve(curve, second, "right", values);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, "right", values);
     return {
       kind: curve.kind,
       width: curve.width,
@@ -97,7 +97,13 @@ export function standStill(one: ILooseCase, second: number): ILooseCase {
   }
   return {
     ...one,
-    props: { ...one.props, changes: [], contacts: one.props.contacts.map((
+    props: { ...one.props, changes: [],
+      supports: one.props.supports?.flatMap((support) => {
+        if (second < support.during.start + (support.closes ?? 0) || second >= support.during.end) return [];
+        const positions: Float64Array | null = support.read(second, "after")?.slice() ?? null;
+        return [{ ...support, during: keep(support.during), closes: 0, read: () => positions }];
+      }),
+      contacts: one.props.contacts.map((
       contact,
     ) => ({ ...contact, during: keep(contact.during) })) },
     movers: one.movers.map((mover) => ({ ...mover, move: stopMove(mover.move) })),

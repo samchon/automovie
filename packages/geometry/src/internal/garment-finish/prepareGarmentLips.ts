@@ -1,5 +1,5 @@
 import {
-  acosBinary64,
+  asinBinary64,
   hypotBinary64,
   writeSineCosine,
 } from "../binary64/binary64Operations";
@@ -11,13 +11,15 @@ const SIN_COS: Float64Array = new Float64Array(2);
 /**
  * Give every free edge of a drawn cloth a round lip.
  *
- * The surface is the middle of the outermost cloth. The lip runs from there to the inner
- * face of the plies that the edge's finish states.
+ * The surface is the middle of all cloths that lie on each other. The lip runs from there to the
+ * inner face of the plies that the edge's finish states, so it stays within half of their
+ * thickness from the edge. The solved cloth keeps that much room.
  *
  * @param thickness Metres of one cloth.
- * @param tolerance Metres by which the flat faces of a lip may miss its round.
+ * @param tolerance Positive metres by which the flat faces of a lip may miss its round.
  * @returns The faces and flat coordinates with the lips, and a function that takes the
  *   points of the drawing and returns the positions of all vertices.
+ * @throws RangeError when a free edge has no positive tolerance, as flat faces never reach a round.
  */
 export function prepareGarmentLips(
   { surface: { points, count, indices: inner, flat }, stacks }: IGarmentDrawing,
@@ -39,12 +41,8 @@ export function prepareGarmentLips(
   }
   const free: [number, number][] = [];
   for (const line of lines.values()) if (line !== null) free.push(line);
-  /** Radius of the round at a point, from the middle of the outermost cloth to the inner face. */
-  const radius = (point: number): number => ((stacks.get(point) ??
-    1) -
-    1 / 2) * thickness /
-    2;
-  // A chord over the angle a leaves r (1 - cos(a / 2)) of an arc of radius r uncovered.
+  /** Radius of the round at a point, from the middle of its plies to their inner face. */
+  const radius = (point: number): number => (stacks.get(point) ?? 1) * thickness / 4;
   let widest: number = 0;
   for (const [a, b] of free) {
     const ra: number = radius(points[a]!);
@@ -52,8 +50,12 @@ export function prepareGarmentLips(
     if (ra > widest) widest = ra;
     if (rb > widest) widest = rb;
   }
+  if (widest > 0 && tolerance <= 0)
+    throw new RangeError(`A round lip needs a positive tolerance, not ${tolerance} m`);
+  // A chord over the angle a misses an arc of radius r by r (1 - cos(a / 2)) = 2 r sin²(a / 4).
+  // The sine keeps the digits of a small tolerance, which one less a small share would lose.
   const turns: number = tolerance < widest
-    ? Math.ceil(Math.PI / 2 / acosBinary64(1 - tolerance / widest))
+    ? Math.ceil(Math.PI / 4 / asinBinary64(Math.sqrt(tolerance / widest / 2)))
     : 1;
   const roundAngle: Float64Array = new Float64Array(turns);
   const roundOut: Float64Array = new Float64Array(turns);

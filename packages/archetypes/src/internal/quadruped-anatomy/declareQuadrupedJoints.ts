@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IDeclareQuadrupedBodyProps } from "./IDeclareQuadrupedBodyProps";
 import { QUADRUPED_BONE_JOINTS } from "./QUADRUPED_BONE_JOINTS";
 import { QUADRUPED_SKELETON_BONES } from "./QUADRUPED_SKELETON_BONES";
@@ -59,7 +59,7 @@ export function declareQuadrupedJoints({
         rides: parent === "trunk" ? null : parent,
       });
       return joint === "ear"
-        ? [declare(joints.ear, upright), declare(joints.hangingEar, M.less(1, upright))]
+        ? [declare(joints.ear, upright), declare(joints.hangingEar, MEASURE.less(1, upright))]
         : [declare(joints[joint])];
     },
   );
@@ -67,5 +67,5 @@ export function declareQuadrupedJoints({
 
 /** The range of the joint on the other side of the body. */
 function mirrored({ least, most }: IAutoMovieModelDeclaration.IBind<IAutoMovieRigRange, never>): IAutoMovieModelDeclaration.IBind<IAutoMovieRigRange, string> {
-  return { least: M.times(-1, most), most: M.times(-1, least) };
+  return { least: MEASURE.times(-1, most), most: MEASURE.times(-1, least) };
 }

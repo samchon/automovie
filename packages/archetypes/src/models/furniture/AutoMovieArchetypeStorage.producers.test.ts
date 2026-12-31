@@ -7,12 +7,12 @@ import { openPartFixture } from "../../internal/test/archetypes/openPartFixture"
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeStorage as Storage } from "./AutoMovieArchetypeStorage";
+import { AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
 
 const finish = { case: "#852642", pulls: "#23a278", front: "#674022" };
 
-function cabinet(params: Storage.IParams) {
-  const make = (detail: "low" | "high") => Storage.create({ ...params, detail }, 23);
+function cabinet(params: AutoMovieArchetypeStorage.IParams) {
+  const make = (detail: "low" | "high") => AutoMovieArchetypeStorage.create({ ...params, detail }, 23);
   const low = make("low");
   const high = make("high");
   assertArchetypeDetail(low, high);
@@ -26,8 +26,8 @@ function cabinet(params: Storage.IParams) {
 test("the wardrobe and locker producers put their pulls on the moving leaves", () => {
   const wardrobe = { kind: "wardrobe", model: "CLIP top 110", height: 2, mass: 70, colors: finish } as const;
   const locker = { kind: "locker", model: "12x18", mass: 35, colors: finish } as const;
-  const pair = prepareArchetype(Storage.PRODUCERS.wardrobe(wardrobe, 23));
-  const single = prepareArchetype(Storage.PRODUCERS.locker(locker, 23));
+  const pair = prepareArchetype(AutoMovieArchetypeStorage.PRODUCERS.wardrobe(wardrobe, 23));
+  const single = prepareArchetype(AutoMovieArchetypeStorage.PRODUCERS.locker(locker, 23));
   const wardrobeHigh = cabinet(wardrobe);
   const lockerHigh = cabinet(locker);
   assertNear(single.site("shelf1").y, 54 * 0.0254, "hat shelf above the feet");
@@ -59,8 +59,8 @@ test("the chest and filing cabinet producers move only the selected drawer", () 
     drawers: 4, colors: finish,
   } as const;
   for (const [params, model, travel] of [
-    [chest, Storage.PRODUCERS.chest(chest, 23), 16 * 0.0254],
-    [files, Storage.PRODUCERS.filingCabinet(files, 23), files.travel],
+    [chest, AutoMovieArchetypeStorage.PRODUCERS.chest(chest, 23), 16 * 0.0254],
+    [files, AutoMovieArchetypeStorage.PRODUCERS.filingCabinet(files, 23), files.travel],
   ] as const) {
     const original = prepareArchetype(model);
     const high = cabinet(params);
@@ -83,7 +83,7 @@ test("the chest and filing cabinet producers move only the selected drawer", () 
 
 test("the bookcase producer divides its clear height above the plinth", () => {
   const params = { height: 1.06, shelves: 3, mass: 20, colors: { case: finish.case } };
-  const shelves = prepareArchetype(Storage.PRODUCERS.bookcase(params, 23));
+  const shelves = prepareArchetype(AutoMovieArchetypeStorage.PRODUCERS.bookcase(params, 23));
   const high = cabinet({ ...params, kind: "bookcase" });
   for (const i of [1, 2, 3] as const) {
     const id = `shelf${i}` as const;
@@ -97,8 +97,8 @@ test("the bookcase producer divides its clear height above the plinth", () => {
 
 test("a chest replacement front keeps the selected slide, stop and mass", () => {
   const sizes = { kind: "chest", model: "3832-E12", drawers: 2, height: 0.9, mass: 35 } as const;
-  const plain = Storage.part(sizes);
-  const custom = Storage.part({ ...sizes, drawings: {
+  const plain = AutoMovieArchetypeStorage.part(sizes);
+  const custom = AutoMovieArchetypeStorage.part({ ...sizes, drawings: {
     "drawer1-front": { type: "bevel", width: 0.73, height: 0.43, depth: 0.02, inset: 0.004 },
   } });
   const fixture = openPartFixture({ stock: { part: plain, detail: "high" }, custom: { part: custom, detail: "high" } });

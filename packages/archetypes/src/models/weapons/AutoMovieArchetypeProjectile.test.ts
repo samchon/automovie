@@ -8,7 +8,7 @@ import { PROJECTILE_MODELS } from "../../internal/stage-prop-geometry/PROJECTILE
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 
 const compiler = new AutoMovieCompiler();
@@ -17,7 +17,7 @@ afterAll(() => compiler.close());
 let seq: number = 0;
 function build(part: IAutoMoviePartAssembly) {
   const publication = requireArchetypeFixture(
-    compiler.model.compile(A.model(`proj-${++seq}`, A.use(part))),
+    compiler.model.compile(AutoMovieArchetypePart.model(`proj-${++seq}`, AutoMovieArchetypePart.use(part))),
   );
   const { model } = publication;
   const reader = requireArchetypeFixture(

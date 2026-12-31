@@ -23,7 +23,7 @@ import { add, addScaled, dot, length, normalize, subtract } from "../vectors/vec
 export function projectPartLeafOrigin(
   projection: IAutoMoviePartLeaf.IFarthest | IAutoMoviePartLeaf.IRay,
   origin: IAutoMovieVector3,
-  forms: readonly IModelForm[],
+  forms: readonly Pick<IModelForm, "frame" | "solid">[],
 ): {
   readonly origin: IAutoMovieVector3;
   /** The physical cell carrying this point, before any appearance splits. */
@@ -36,7 +36,7 @@ export function projectPartLeafOrigin(
     z: projection.toward[2],
   };
   const direction: IAutoMovieVector3 = normalize(raw);
-  if (!(dot(direction, direction) > 0))
+  if (dot(direction, direction) === 0)
     throw new RangeError("A leaf projection requires a nonzero direction.");
 
   let cell = -1;

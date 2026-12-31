@@ -8,7 +8,7 @@
  * `3.front=-0.2,deltoidBack.width=50` prints the arm alone with other numbers of its form. `--tapes` before the names, also of the cast, prints
  * the axillary tape alone, round the drawn rows and round the skin of the tube with finer rows.
  */
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanParameters } from "@automovie/interface";
 
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
@@ -83,10 +83,10 @@ function tellTapes(name: string): void {
   const draw = prepareHumanBodyDrawing(body);
   const notes: IAutoMovieConstructionDiagnostic[] = [];
   const { point, normal } = HUMAN_MEASURE_PLANES.axillaryArmCircumference({ joints }, body);
-  const side: AutoMovieVector3Tuple = V.unit(V.cross(normal, [0, 0, 1]))!;
-  const front: AutoMovieVector3Tuple = V.cross(side, normal);
+  const side: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(normal, [0, 0, 1]))!;
+  const front: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(side, normal);
   const tape = (rows: readonly (readonly AutoMovieVector3Tuple[])[]): string =>
-    tapeHumanPoints(cutHumanArmRows(rows, point, normal).map((one) => [V.dot(one, side), V.dot(one, front)])).toFixed(1);
+    tapeHumanPoints(cutHumanArmRows(rows, point, normal).map((one) => [AutoMovieGeometrySolidVector.dot(one, side), AutoMovieGeometrySolidVector.dot(one, front)])).toFixed(1);
   const read = (tube: IHumanLimbTube): string => {
     const { rows, half, places } = draw.hand(tube, joints, {}).arm;
     const [seated] = joinHumanShoulders(trunk, [{ rows, joints, half }], body).arms as [typeof rows];

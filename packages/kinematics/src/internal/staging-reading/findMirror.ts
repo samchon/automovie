@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRigSymmetryMap,
   IAutoMovieStagingCycle,
@@ -13,7 +13,7 @@ import { findBody } from "./findBody";
 /** Find a symmetry of a body. `null` with the fault in the report, or for a refused rig. */
 export function findMirror(
   reading: IReading,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   { body: id, symmetry }: IAutoMovieStagingCycle.ISymmetry,
 ): IMirror | null {
   const body: number = findBody(
@@ -22,7 +22,7 @@ export function findMirror(
     [...segments, "body"],
     id,
   );
-  const layout: Reading.IRigLayout | null = body < 0
+  const layout: AutoMovieGeometryRigReadingOperations.IRigLayout | null = body < 0
     ? null
     : bodyLayout(reading, body);
   if (layout === null) return null;
@@ -31,7 +31,7 @@ export function findMirror(
     (one): boolean => one.id === symmetry,
   );
   if (index < 0) {
-    Reading.refuseName(
+    AutoMovieGeometryRigReadingOperations.refuseName(
       reading.report,
       [...segments, "symmetry"],
       symmetry,

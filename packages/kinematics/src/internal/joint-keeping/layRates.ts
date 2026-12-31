@@ -59,7 +59,7 @@ export function layRates(
       start: Math.max(life.start, interval.start),
       end: Math.min(life.end, interval.end),
     };
-    if (!(time.start < time.end)) continue;
+    if (time.start >= time.end) continue;
     const before: IAutoMovieStagedCurve | null = entry.coordinates[coordinate]!;
     const [values, speeds]: readonly [Float64Array, Float64Array] = [
       Float64Array.of(entry.still[coordinate]!),

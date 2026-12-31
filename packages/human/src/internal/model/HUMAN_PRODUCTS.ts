@@ -1,6 +1,6 @@
 import type { IAutoMovieModelProducts } from "@automovie/interface";
 
-/** The products that are read from a person, a skin or a dressing itself and not from its drawing. */
+/** Products provided directly from a person or registered skin. The dressing provider combines the resulting wearer surfaces with garments, measurements and fitting requests. */
 export const HUMAN_PRODUCTS: readonly (keyof IAutoMovieModelProducts)[] = [
   "scene",
   "anthropometry",
@@ -18,11 +18,7 @@ export const HUMAN_PRODUCTS: readonly (keyof IAutoMovieModelProducts)[] = [
   "skinPreparation",
   "wearer",
   "wearerSkin",
-  "garmentMeasurements",
   "section",
-  "layers",
-  "fit",
-  "dressed",
   "appearance",
   "rig",
 ];

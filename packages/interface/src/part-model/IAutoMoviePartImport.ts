@@ -46,7 +46,13 @@ export namespace IAutoMoviePartImport {
     /** Joint identifier in the supplied source. */
     readonly joint: string;
 
-    /** Optional axis identifier on multi-axis joints. */
+    /**
+     * Coordinate of `joint` that the control sets.
+     *
+     * A ball needs `"x"`, `"y"` or `"twist"`, and a joint of several axes needs the id of one
+     * of them. Absent there, the control is left out with a finding. A joint of one axis may
+     * omit it.
+     */
     readonly axis?: string;
   }
 

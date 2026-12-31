@@ -8,7 +8,7 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { portSites } from "../../../internal/test/parts/portSites";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePourVessel as PourVessel } from "./AutoMovieArchetypePourVessel";
+import { AutoMovieArchetypePourVessel } from "./AutoMovieArchetypePourVessel";
 
 test.each([
   [{ kind: "cup", model: "smartStackable" }, 0.165, 0.055],
@@ -16,11 +16,11 @@ test.each([
   [{ kind: "pitcher", model: "taizeCruche" }, 0.68, 0.17],
   [{ kind: "pitcher", model: "alcoa" }, 0.9, 0.21],
 ] as const)("stands the maker's %j at its size and mass", (params, kg, height) =>
-  assertObjectPart(PourVessel.part(params), { kg, size: [undefined, height, undefined] }),
+  assertObjectPart(AutoMovieArchetypePourVessel.part(params), { kg, size: [undefined, height, undefined] }),
 );
 
 test("pours in front of the handle that lifts it", () =>
-  readObjects({ jug: PourVessel.part() }, ({ site }) => {
+  readObjects({ jug: AutoMovieArchetypePourVessel.part() }, ({ site }) => {
     // The spout reaches 0.32 of the radius over the rim, and its edge is 6 mm thick.
     assertTriple(site("jug", "lip").at, [0, 0.17, 0.055 * 1.32 - 0.003], "spout");
     // The fingers have 3 cm behind the rim, and the bar is 12 mm thick.
@@ -42,7 +42,7 @@ test("turns the mouth and the spout with a tilted jug", () => {
     });
     const root = AutoMovieArchetypePart.assemble({
       base: "stand",
-      uses: { stand: use(stand), jug: use(portSites(PourVessel.part())) },
+      uses: { stand: use(stand), jug: use(portSites(AutoMovieArchetypePourVessel.part())) },
       joins: { foot: AutoMovieArchetypePart.fixed(ref("stand", "held"), ref("jug", "base")) },
       ports: { mouth: ref("jug", "site:mouth"), lip: ref("jug", "site:lip") },
     });
@@ -70,7 +70,7 @@ test("turns the mouth and the spout with a tilted jug", () => {
 });
 
 test("holds contents and pours a stream over the pitcher lip", () => {
-  const part = PourVessel.part({
+  const part = AutoMovieArchetypePourVessel.part({
     kind: "pitcher",
     model: "taizeCruche",
     contents: {

@@ -10,6 +10,7 @@ import { coordinateKnots } from "./coordinateKnots";
 import { curveKnots } from "./curveKnots";
 import { existenceEdges } from "./existenceEdges";
 import { frameParts } from "./frameParts";
+import { linkBranches } from "./linkBranches";
 import { linkChain } from "./linkChain";
 import { partedKnots } from "./partedKnots";
 
@@ -80,26 +81,11 @@ export function cutFrames(
 
   if (isFixed(from) && isFixed(to) && from.body === to.body && from.body >= 0) {
     const body: IAutoMovieStagedBody = motion.bodies[from.body]!;
-    const [a, b] = [
-      linkChain(body.rig, from.link),
-      linkChain(body.rig, to.link),
-    ];
+    const { links, all, parted } = linkBranches(body, from.link, to.link, interval);
     read.add(from.body);
-    const branches: readonly number[] = [
-      ...a.filter((link) => !b.includes(link)),
-      ...b.filter((link) => !a.includes(link)),
-    ];
     // Once a branch has its own world curve, their old carrier still moves the other one.
-    const overlapsPart = (
-      part: NonNullable<IAutoMovieStagedBody["parted"]>[number],
-    ): boolean =>
-      branches.includes(part.link) &&
-      (interval.start < interval.end
-        ? part.interval.start < interval.end && part.interval.end > interval.start
-        : part.interval.start <= interval.end && part.interval.end >= interval.start);
-    if (body.parted?.some(overlapsPart)) {
-      follow(from.body, from.link, [...new Set([...a, ...b])]);
-    } else knots(body, branches);
+    if (parted) follow(from.body, from.link, all);
+    else knots(body, links);
   } else
     for (const part of [...frameParts(from), ...frameParts(to)]) {
       if (isFixed(part)) {

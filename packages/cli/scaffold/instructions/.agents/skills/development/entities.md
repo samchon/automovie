@@ -20,15 +20,15 @@ Keep clothing, tack, modeled faces, skin and unrecorded build changes out of the
 
 Declare only the visible effect. For fog, haze, waves, pinned cloth, flags, sails and fracture, name the visible surface, attachment or break in installed declarations.
 
-Stage smoke, dust, mist and spray as recipes in effect zones. Activate zones per shot with effect cues. Use ballistic motion for falling or thrown particles (rain, snow, sparks, debris). Never update an effect mesh in playback.
+Stage smoke, dust, mist and spray as recipes in effect zones. Activate zones per shot with effect cues. Use ballistic motion for falling or thrown particles. Never update an effect mesh in playback.
 
 For pools, basins and channels, declare the fluid domain and binding feature. Keep the feature `static` unless water moves in shot. Include the shot's material library when a feature names a material.
 
-Across adjoining shots, share one shot wind and gust seed for foliage and match wind direction for cloth. Combine these effects with a flame cue and practical light for events such as explosions.
+Across adjoining shots, share one shot wind and gust seed for foliage and match wind direction for cloth. Combine these effects with a flame cue and practical light where an event emits fire or blast light.
 
 ## Flames, screens and lettering
 
-Author a flame cue at each lit candle, lantern, torch, lighter or fire ring's flame frame, bound to its practical light.
+Author a flame cue at each lit flame frame, bound to its practical light.
 
 Put pictures and text on a prop's `screen` or `face` surface with `IAutoMovieSurfaceGraphicTrack`, using a feed layer for staged camera views. Use only font sources the shot lists under [media records](../production/media-records.md#fonts-and-stills).
 

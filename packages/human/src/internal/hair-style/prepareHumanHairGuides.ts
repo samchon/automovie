@@ -6,7 +6,7 @@ import type {
   IAutoMovieHumanHairTie,
 } from "@automovie/interface";
 
-import { HUMAN_HAIR_WAYS as WAYS } from "./HUMAN_HAIR_WAYS";
+import { HUMAN_HAIR_WAYS } from "./HUMAN_HAIR_WAYS";
 import type { IHumanHairGuide } from "./IHumanHairGuide";
 import { aimHumanScalpPoint } from "./aimHumanScalpPoint";
 import { partHumanHairDesign } from "./partHumanHairDesign";
@@ -94,10 +94,10 @@ function sample(
       arcs[i - 1]! + Math.max(1e-6, 2 * AutoMovieGeometryMath.asin(Math.min(1, AutoMovieGeometryMath.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2))),
     );
   }
-  const ways: Float64Array = new Float64Array(4 * WAYS);
+  const ways: Float64Array = new Float64Array(4 * HUMAN_HAIR_WAYS);
   let i: number = 1;
-  for (let k: number = 0; k < WAYS; ++k) {
-    const arc: number = arcs[last]! * k / (WAYS - 1);
+  for (let k: number = 0; k < HUMAN_HAIR_WAYS; ++k) {
+    const arc: number = arcs[last]! * k / (HUMAN_HAIR_WAYS - 1);
     while (i < last && arcs[i]! < arc) ++i;
     const t: number = last === 0
       ? 0

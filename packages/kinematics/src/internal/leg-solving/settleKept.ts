@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieDirections,
@@ -368,7 +368,7 @@ export function settleKept(
       stated,
     );
     const until: IStated = statedUntil(silent, second);
-    plan ??= prepareSolvePlan((asked) => passes.orderSolve(asked));
+    plan ??= prepareSolvePlan((asked) => passes.orderSolve(asked), passes.weighRig);
     const activity = plan.activity(silent.staging, seconds);
     const present = activity.at(second);
     const near: IAutoMovieStagingResult<IAutoMovieResolvedPose> = nearTarget(
@@ -446,7 +446,7 @@ export function settleKept(
       });
       if (!pair.success) return pair;
       directions[of.direction] =
-        directionsBetween(pair.value[0]!.at, pair.value[1]!.at)[Reading.DIRECTION_NAMES.indexOf(of.direction)]!;
+        directionsBetween(pair.value[0]!.at, pair.value[1]!.at)[AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.indexOf(of.direction)]!;
     }
     return {
       success: true,

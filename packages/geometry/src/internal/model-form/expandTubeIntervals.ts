@@ -13,10 +13,10 @@ export function expandTubeIntervals(source: readonly Station[]): readonly Statio
     const span = station.ellipse;
     if (!span) continue;
     const next = source[i + 1];
-    if (!next || !(next.y > station.y))
+    if (!next || next.y <= station.y)
       throw new RangeError("An elliptical tube interval needs a next higher station");
     const { degrees, widest, intervals } = span;
-    if (!(degrees >= 0 && degrees <= 90) || (widest !== "start" && widest !== "finish"))
+    if (degrees < 0 || degrees > 90 || (widest !== "start" && widest !== "finish"))
       throw new RangeError("A tube ellipse needs a widest end and an angle from 0 to 90 degrees");
     if (!Number.isSafeInteger(intervals) || intervals < 1)
       throw new RangeError("A tube ellipse needs a positive whole number of intervals");
@@ -61,7 +61,7 @@ export function expandTubeIntervals(source: readonly Station[]): readonly Statio
       }
       const inset = ratio * ratio;
       const y = interpolate(wide.y, edge.y, height);
-      if (!(y > rows.at(-1)!.y && y < finish.y))
+      if (y <= rows.at(-1)!.y || y >= finish.y)
         throw new RangeError("Elliptical tube stations collapse at this resolution");
       rows.push({
         y,

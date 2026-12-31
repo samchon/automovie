@@ -11,7 +11,7 @@ import type { IQuadrupedJointRanges } from "./IQuadrupedJointRanges";
 import { QUADRUPED_TAIL } from "./QUADRUPED_TAIL";
 import type { QuadrupedChainOffsets } from "./QuadrupedChainOffsets";
 import type { QuadrupedJoints } from "./QuadrupedJoints";
-import { includedQuadrupedRange as included } from "./includedQuadrupedRange";
+import { includedQuadrupedRange } from "./includedQuadrupedRange";
 
 /** A stated range of degrees. */
 type Range = IQuadrupedJointRanges["abduction"];
@@ -161,8 +161,8 @@ export const DOG_JOINTS: QuadrupedJoints = {
     abduction: range(-30, 15),
     twist: LOCKED,
   },
-  elbow: hinge(included(CANINE_JOINT_ANGLES.elbow)),
-  carpus: hinge(included(CANINE_JOINT_ANGLES.carpus)),
+  elbow: hinge(includedQuadrupedRange(CANINE_JOINT_ANGLES.elbow)),
+  carpus: hinge(includedQuadrupedRange(CANINE_JOINT_ANGLES.carpus)),
   foreFetlock: hinge(past(range(-15, 100), RESTS.forePastern)),
   hip: {
     flexion: about(range(-130, 60), hind.offsets[0]),
@@ -170,10 +170,10 @@ export const DOG_JOINTS: QuadrupedJoints = {
     twist: range(-20, 20),
   },
   stifle: {
-    flexion: included(CANINE_JOINT_ANGLES.stifle),
+    flexion: includedQuadrupedRange(CANINE_JOINT_ANGLES.stifle),
     abduction: range(scaled(-1, sum(6, scaled(2, 2.7))), 0),
     twist: range(0, sum(13, scaled(2, 3.7))),
   },
-  tarsus: hinge(included(CANINE_JOINT_ANGLES.tarsus)),
+  tarsus: hinge(includedQuadrupedRange(CANINE_JOINT_ANGLES.tarsus)),
   hindFetlock: hinge(past(range(-15, 70), RESTS.hindPastern)),
 };

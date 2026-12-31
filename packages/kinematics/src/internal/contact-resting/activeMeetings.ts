@@ -7,7 +7,7 @@ import type {
 import type { ITimed } from "../leg-solving/ITimed";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { reachedSpans } from "../span-correcting/reachedSpans";
-import { meetsAtCut } from "../staged-motion/beforeCut";
+import { meetsAtCut } from "../staged-motion/meetsAtCut";
 
 /** Expand each active law once, in order of precedence. */
 export function* activeMeetings(
@@ -30,7 +30,7 @@ export function* activeMeetings(
       seconds,
       number,
     );
-    if (!(during.start <= second && second <= during.end) || !meetsAtCut(entry, seconds, second)) continue;
+    if (during.start > second || second > during.end || !meetsAtCut(entry, seconds, second)) continue;
     const sides: readonly (readonly IPart[])[] = [statement.a, statement.b].map((
       side,
       index,

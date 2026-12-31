@@ -1,10 +1,10 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryOutwardIntervalOperations as Interval,
-  AutoMovieGeometryVector3 as V,
-  type AutoMovieGeometrySparseQuadratic as Quadratic,
+  AutoMovieGeometryOutwardIntervalOperations,
+  AutoMovieGeometryVector3,
+  type AutoMovieGeometrySparseQuadratic,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { FRICTION_EDGES } from "./FRICTION_EDGES";
 import type { IBearingQuestion } from "./IBearingQuestion";
@@ -21,9 +21,9 @@ const RESIDUAL: number = 1e-9;
 /** Reserve half the significant digits of that residual for the dual proof. */
 const WIDTH: number = Math.sqrt(RESIDUAL);
 
-const DIRECTIONS: readonly Vector[] = Array.from(
+const DIRECTIONS: readonly IAutoMovieVector3[] = Array.from(
   { length: FRICTION_EDGES },
-  (_, i): Vector => {
+  (_, i): IAutoMovieVector3 => {
     const angle: number = (2 * Math.PI * i) / FRICTION_EDGES;
     return {
       x: AutoMovieGeometryMath.cos(angle),
@@ -43,7 +43,7 @@ const DIRECTIONS: readonly Vector[] = Array.from(
 export function preparePyramidSeparation(
   contacts: IBearingQuestion["contacts"],
 ): Separation | null {
-  const rays: Vector[] = [];
+  const rays: IAutoMovieVector3[] = [];
   for (const contact of contacts) {
     const { normal, friction, pull } = contact;
     if (
@@ -51,7 +51,7 @@ export function preparePyramidSeparation(
       (pull ?? 0) !== 0 || isLimitedContact(contact)
     ) return null;
     const frame: ILevelFrame = prepareLevelFrame(normal);
-    const polygon: Vector[] = DIRECTIONS.map(({ x, z }) =>
+    const polygon: IAutoMovieVector3[] = DIRECTIONS.map(({ x, z }) =>
       frame.leave({ x: friction * x, y: 1, z: friction * z }),
     );
     for (let k: number = 0; k < contact.corners.length; ++k)
@@ -66,10 +66,10 @@ export function preparePyramidSeparation(
   };
 }
 type Separation = (
-  matrix: Quadratic.IMatrix,
+  matrix: AutoMovieGeometrySparseQuadratic.IMatrix,
   bounds: readonly number[],
 ) => boolean;
-type Range = Interval.IOutwardInterval;
+type Range = AutoMovieGeometryOutwardIntervalOperations.IOutwardInterval;
 
 type Box = readonly [Range, Range, Range];
 
@@ -81,9 +81,9 @@ type Box = readonly [Range, Range, Range];
  * pivot or a singular basis can only leave the proof undecided.
  */
 function separate(
-  { start, value }: Quadratic.IMatrix,
+  { start, value }: AutoMovieGeometrySparseQuadratic.IMatrix,
   demand: readonly number[],
-  rays: readonly Vector[],
+  rays: readonly IAutoMovieVector3[],
 ): Float64Array | null {
   const columns: Float64Array = new Float64Array(ROWS * rays.length);
   const floors: Float64Array = new Float64Array(rays.length);
@@ -219,7 +219,7 @@ function separatePair(
   return prices;
 }
 
-const { addOutwardIntervals: add, multiplyOutwardIntervals: multiply, pointOutwardInterval: point } = Interval;
+const { addOutwardIntervals: add, multiplyOutwardIntervals: multiply, pointOutwardInterval: point } = AutoMovieGeometryOutwardIntervalOperations;
 const { adjacentFloat64: adjacent } = AutoMovieGeometryMath;
 
 /**
@@ -237,7 +237,7 @@ const { adjacentFloat64: adjacent } = AutoMovieGeometryMath;
  * @reference [Ogita, Rump and Oishi, §2](https://www.tuhh.de/ti3/paper/rump/OgRuOi05.pdf)
  */
 function provesSeparation(
-  { start, index, value, rows, columns }: Quadratic.IMatrix,
+  { start, index, value, rows, columns }: AutoMovieGeometrySparseQuadratic.IMatrix,
   demand: readonly number[],
   prices: Float64Array,
 ): boolean {
@@ -327,26 +327,26 @@ function encloseWeights(
   first: number,
   target: Box,
 ): number | null {
-  function inward(row: number): Vector {
+  function inward(row: number): IAutoMovieVector3 {
     return {
       x: -values[start[first]! + row]!,
       y: -values[start[first + 1]! + row]!,
       z: -values[start[first + 2]! + row]!,
     };
   }
-  const axis: Vector = inward(0);
-  const middle: Vector = {
+  const axis: IAutoMovieVector3 = inward(0);
+  const middle: IAutoMovieVector3 = {
     x: (target[0][0] + target[0][1]) / 2,
     y: (target[1][0] + target[1][1]) / 2,
     z: (target[2][0] + target[2][1]) / 2,
   };
   // Select the sector by its two radial planes. Only the interval test decides.
   for (let i: number = 0; i < FRICTION_EDGES; ++i) {
-    const a: Vector = inward(1 + i);
-    const b: Vector = inward(1 + (i + 1) % FRICTION_EDGES);
+    const a: IAutoMovieVector3 = inward(1 + i);
+    const b: IAutoMovieVector3 = inward(1 + (i + 1) % FRICTION_EDGES);
     if (
-      V.dot(middle, V.cross(a, axis)) < 0 ||
-      V.dot(middle, V.cross(axis, b)) < 0
+      AutoMovieGeometryVector3.dot(middle, AutoMovieGeometryVector3.cross(a, axis)) < 0 ||
+      AutoMovieGeometryVector3.dot(middle, AutoMovieGeometryVector3.cross(axis, b)) < 0
     )
       continue;
     const bound: number | null = sector(axis, a, b, target);
@@ -360,12 +360,12 @@ function encloseWeights(
 
 /** Cramer's rule on a clockwise pair of facets about the inward normal. */
 function sector(
-  axis: Vector,
-  a: Vector,
-  b: Vector,
+  axis: IAutoMovieVector3,
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
   target: Box,
 ): number | null {
-  const box = ({ x, y, z }: Vector): Box => [point(x), point(y), point(z)];
+  const box = ({ x, y, z }: IAutoMovieVector3): Box => [point(x), point(y), point(z)];
   const x: Box = box(axis);
   const y: Box = box(b);
   const z: Box = box(a);

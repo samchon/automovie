@@ -41,9 +41,10 @@ export interface IStagedScene {
 
   /**
    * What the camera and a line of sight can meet, with what is wrong with it. It is
-   * prepared when first asked. Null when the shot asks for no distance.
+   * prepared once per retained layout. Omit the second for the base layout.
+   * Null when the shot asks for no distance.
    */
-  links(): IFilmResult<ICameraLinks, ICameraLinks | null>;
+  links(second?: number, side?: AutoMovieCompilerSide): IFilmResult<ICameraLinks, ICameraLinks | null>;
 
   /**
    * The places that the shot names, at a second. Only what carries them is computed.

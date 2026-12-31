@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeScenicShip as ScenicShip } from "../../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import type { AutoMovieArchetypeScenicShip } from "../../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -11,7 +11,7 @@ import type { ShipSize } from "./ShipSize";
 
 /** The house about a helm: a glazed front, sides open over their sills, and open aft. */
 export function shipHouse(
-  built: ScenicShip.IForm["built"],
+  built: AutoMovieArchetypeScenicShip.IForm["built"],
   size: ShipSize,
 ): Readonly<Record<string, IPartSolid>> {
   const { freeboard, helmAt, houseWall: wall } = size;

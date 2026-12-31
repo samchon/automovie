@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryModel,
+  AutoMovieGeometryPartLaws,
   type IAutoMovieGeometryPartCompiled,
   type IAutoMovieGeometryPartInput,
   type IAutoMovieGeometryPartSpaceCompiled,
@@ -20,6 +21,7 @@ import type {
   IAutoMovieSite,
 } from "@automovie/interface";
 
+import type { IDatabase } from "../../records/IDatabase";
 import { equalValues } from "../../records/equalValues";
 import type { IBoundPartReference } from "./IBoundPartReference";
 import type { IBoundPartSpace } from "./IBoundPartSpace";
@@ -41,16 +43,19 @@ import { bindPartSpace } from "./bindPartSpace";
 import { bindPartTree } from "./bindPartTree";
 import { createPartGroupReader } from "./createPartGroupReader";
 import { checkPartSlot } from "./checkPartSlot";
+import { collectPartCoats } from "./collectPartCoats";
 import { createSlotExtentCache } from "./createSlotExtentCache";
 import { extractPartLookMap } from "./extractPartLookMap";
 import { indexPartCourses } from "./indexPartCourses";
 import { openingBlockers } from "./openingBlockers";
 import { outlinePartModel } from "./outlinePartModel";
 import { projectPartStructure } from "./projectPartStructure";
+import { readPartCarrier } from "./readPartCarrier";
 import { readPartFacts } from "./readPartFacts";
 import { rebaseCompiledPart } from "./rebaseCompiledPart";
 import { registerPartMass } from "./registerPartMass";
 import { registerPartRig } from "./registerPartRig";
+import { resolvePartDraw } from "./resolvePartDraw";
 import { toRelativePartFinding } from "./toRelativePartFinding";
 import { visitRestingSolids } from "./visitRestingSolids";
 
@@ -61,10 +66,20 @@ import { visitRestingSolids } from "./visitRestingSolids";
  * and the same seed. A seed counts only where the model draws from it.
  */
 export function registerPartModelQueries(
-  registry: IAutoMovieCompilerRegistry,
+  registry: IAutoMovieCompilerRegistry & Pick<IDatabase, "seen">,
 ): IPartModelQueries {
   type Finding = IAutoMovieModelReader.Finding;
   type Relative = IAutoMovieCompilerRegistry.IRelative<Finding>;
+  const activeMounts = new Set<string>();
+
+  const drawQuery = registry.register<
+    Parameters<typeof resolvePartDraw>, ReturnType<typeof resolvePartDraw>, never, never
+  >({
+    name: "partModel.draw",
+    frozen: true,
+    settled: true,
+    execute: (_context, { input }) => ({ success: true, value: resolvePartDraw(...input) }),
+  });
 
   // Equal shapes and equal drawings share one answer, whichever models hold them.
   const formsQuery = registry.register<
@@ -95,6 +110,7 @@ export function registerPartModelQueries(
   });
 
   interface IBoundPartRecord {
+    readonly drawn: IBoundPartTree["drawn"];
     readonly root: IAutoMoviePartUse;
     readonly copies: readonly (readonly [string, IAutoMoviePartUse])[];
     readonly references: readonly (readonly [string, IBoundPartReference])[];
@@ -186,7 +202,7 @@ export function registerPartModelQueries(
       }
       const rootUse = rootField.value as IAutoMoviePartUse;
       if (rootUse.copies !== undefined) return singularUse(["root", "copies"], rootUse.copies.length);
-      const { models } = openModels(context, input.scope, input.id, EMPTY_OCCURRENCES);
+      const { models, told } = openModels(context, input.scope, input.id, EMPTY_OCCURRENCES);
       const bound: IBoundPartTree = bindPartTree(
         input.id,
         rootUse,
@@ -194,19 +210,17 @@ export function registerPartModelQueries(
         input.given,
       );
       if (bound.root.part === undefined || bound.root.part === null)
-        return {
-          success: false,
-          value: null,
-          errors: bound.errors,
-          ...(bound.warnings.length > 0 && { warnings: bound.warnings }),
-        };
+        return joined<IBoundPartRecord>({ success: false, value: null, errors: [] }, [bound, told]);
       const value: IBoundPartRecord = {
+        drawn: bound.drawn,
         root: bound.root,
         copies: [...bound.copies],
         references: [...bound.references],
         coursePaths: bound.coursePaths ?? [],
         ...(bound.dropped && { dropped: bound.dropped }),
       };
+      if (told.errors.length || told.warnings.length)
+        return joined<IBoundPartRecord>({ success: true, value }, [bound, told]);
       const beside = bound.warnings.length > 0 ? { warnings: bound.warnings } : {};
       return bound.errors.length === 0
         ? { success: true, value, ...beside }
@@ -231,6 +245,7 @@ export function registerPartModelQueries(
       if (boundRes.value === null) return boundRes;
       const record: IBoundPartRecord = boundRes.value;
       const value: IBoundPartRecord = {
+        drawn: record.drawn,
         root: projectPartStructure(record.root),
         copies: record.copies.map(
           ([path, copyUse]) => [path, projectPartStructure(copyUse)] as const,
@@ -271,18 +286,21 @@ export function registerPartModelQueries(
   const lookQuery = registry.register<
     AssemblyKey,
     readonly (readonly [string, IPartLookEntry])[],
-    Finding
+    Finding,
+    readonly (readonly [string, IPartLookEntry])[] | null
   >({
     name: "partModel.look",
     frozen: true,
     settled: true,
     execute(context, { input }) {
-      const { ancestors, ...binding } = input;
+      const { ancestors, reference: _reference, ...binding } = input;
       const boundRes = bindQuery(context, { input: binding });
       if (boundRes.value === null) return { success: true, value: [] };
       const record = boundRes.value;
       const copiesMap = new Map<string, IAutoMoviePartUse>(record.copies);
       const refsMap = new Map<string, IBoundPartReference>(record.references);
+      const errors: Relative[] = [];
+      const coats = collectPartCoats();
       const entries = extractPartLookMap(input.id, record.root, copiesMap, (part, path) => {
         const refInfo = refsMap.get(JSON.stringify(path));
         const scope = refInfo ? refInfo.scope : part.scope ?? input.scope;
@@ -290,9 +308,15 @@ export function registerPartModelQueries(
           ...partKey(part.id, scope),
           ...(refInfo?.given !== undefined && { given: refInfo.given }),
         }, refInfo, input.id, input.scope, ancestors);
-        return target ? lookQuery(context, { input: target }).value ?? [] : [];
-      });
-      return { success: true, value: [...entries.entries()] };
+        if (!target) return [];
+        const nested = lookQuery(context, { input: { ...target, reference: true } });
+        if (!nested.success)
+          for (const error of nested.errors) errors.push(throughReference(error, refInfo));
+        return nested.value ?? [];
+      }, coats.visit);
+      coats.apply(entries, () => compileQuery(context, { input }).value, errors);
+      const value = [...entries.entries()];
+      return errors.length ? { success: false, value, errors } : { success: true, value };
     },
   });
 
@@ -339,6 +363,7 @@ export function registerPartModelQueries(
           mass: "omit",
           ...(input.reference && { reference: input.reference }),
           root: record.root,
+          drawn: record.drawn,
           ...readers,
         }),
         [boundTold, told],
@@ -403,74 +428,149 @@ export function registerPartModelQueries(
       };
     },
   });
-  // A single-reference path can end at an active ancestor. Keep the suffix up
-  // to that name. Its result depends only on the path, even after an edit to
-  // the ancestor. Only the record that closes the ring owns its membership.
-  interface Path {
-    readonly id: string;
-    readonly next?: Path;
+  // Each open branch retains its own facts and the branches it actually read.
+  // A back edge names its target without making a cyclic record dependency.
+  interface Branch {
+    readonly target: string;
+    readonly facts: IPartFacts;
+    readonly children: readonly Outline[];
   }
-  type Outline = IPartOutline & Pick<IPartFacts, "seeded"> & {
-    readonly open?: { readonly target: string; readonly path: Path; readonly reached: boolean };
-    readonly ring?: Readonly<Record<string, true>>;
-  };
-  const outlining = new Set<string>();
+  interface Outline extends Vertex, IPartOutline {
+    readonly seeded: boolean;
+    readonly open?: Branch;
+    readonly ring?: Readonly<Record<string, IPartOutline>>;
+  }
+  // Nested records receive fresh query contexts. Their forest stamp stays
+  // fixed through a traversal and distinguishes a nested pin or overlay.
+  const outlinePaths = new Map<number, Map<string, number>>();
   const outlineQuery = registry.register<Vertex, Outline, Finding>({
     name: "partModel.outline",
     frozen: true,
     settled: true,
     execute(context, { input }): { success: true; value: Outline } {
-      const facts = factsQuery(context, { input }).value;
-      if (!facts) return { success: true, value: { seeded: false, draws: false, cyclic: false } };
+      const facts: IPartFacts | null = factsQuery(context, { input }).value;
+      if (!facts) return { success: true, value: { ...input, seeded: false, draws: false, cyclic: false } };
       const { seeded } = facts;
-      let draws = facts.draws;
-      const complete = (): Outline => ({
-        seeded,
-        ...outlinePartModel(input.id, (id) => id === input.id
-          ? facts : factsQuery(context, { input: { ...input, id } }).value),
-      });
-      outlining.add(input.id);
+      let draws: boolean = facts.draws;
+      let target: string | undefined;
+      const children: Outline[] = [];
+      const stamp: number = registry.seen(context).forest.stamp;
+      const outlining: Map<string, number> = outlinePaths.get(stamp) ?? new Map();
+      if (!outlining.size) outlinePaths.set(stamp, outlining);
+      outlining.set(input.id, outlining.size);
       try {
         for (const { id, reached } of facts.references) {
-          if (outlining.has(id)) {
-            if (facts.references.length !== 1) return { success: true, value: complete() };
-            if (id === input.id)
-              return { success: true, value: { seeded, draws, cyclic: true, ring: { [id]: true } } };
-            return { success: true, value: {
-              seeded, draws, cyclic: false, open: { target: id, path: { id: input.id }, reached },
-            } };
+          let ancestor: string = id;
+          if (!outlining.has(id)) {
+            const child: Outline = readOutline(context, id);
+            children.push(child);
+            if (!child.open) {
+              // An earlier traversal can already have settled this member.
+              const member: IPartOutline | undefined = child.ring?.[input.id];
+              if (member) return { success: true, value: { ...input, seeded, ...member, ring: child.ring } };
+              draws ||= reached && !child.seeded && child.draws;
+              continue;
+            }
+            ancestor = child.open.target;
           }
-          const child = outlineQuery(context, { input: { ...input, id } }).value;
-          if (!child || (child.cyclic && (!child.ring || Object.hasOwn(child.ring, input.id))))
-            return { success: true, value: complete() };
-          draws ||= reached && !child.seeded && child.draws;
-          if (!child.open) continue;
-          const { target, path } = child.open;
-          if (facts.references.length !== 1 || !outlining.has(target))
-            return { success: true, value: complete() };
-          if (target === input.id) {
-            const ring: Record<string, true> = Object.create(null);
-            ring[target] = true;
-            for (let one: Path | undefined = path; one; one = one.next) ring[one.id] = true;
-            return { success: true, value: { seeded, draws, cyclic: true, ring } };
-          }
-          return { success: true, value: {
-            seeded, draws, cyclic: false,
-            open: {
-              target, path: { id: input.id, next: path },
-              reached: reached && !child.seeded && child.open.reached,
-            },
-          } };
+          // Close only at the earliest ancestor reached by any open branch.
+          if (target === undefined || outlining.get(ancestor)! < outlining.get(target)!)
+            target = ancestor;
         }
-        return { success: true, value: { seeded, draws, cyclic: false } };
+        if (target === undefined)
+          return { success: true, value: { ...input, seeded, draws, cyclic: false } };
+        const branch: Outline = {
+          ...input, seeded, draws, cyclic: false, open: { target, facts, children },
+        };
+        return { success: true, value: target === input.id ? settle(context, branch) : branch };
       } finally {
         outlining.delete(input.id);
+        if (!outlining.size) outlinePaths.delete(stamp);
       }
     },
   });
 
+  // A surviving branch can lose its closing declaration after an edit. Keep
+  // its new answer dependent on the missing edge without changing the branch.
+  const reopen = registry.register<Vertex, Outline, Finding>({
+    name: "partModel.reopenOutline",
+    frozen: true,
+    settled: true,
+    execute(context, { input }) {
+      const branch: Outline | null = outlineQuery(context, { input }).value;
+      return {
+        success: true,
+        value: branch?.open ? settle(context, branch) :
+          branch ?? { ...input, seeded: false, draws: false, cyclic: false },
+      };
+    },
+  });
+
+  function readOutline(context: IAutoMovieCompilerQueryContext, id: string): Outline {
+    const answer: Outline | null = outlineQuery(context, { input: { id } }).value;
+    if (!answer) return { id, seeded: false, draws: false, cyclic: false };
+    if (!answer.open) return answer;
+    const active: Map<string, number> | undefined = outlinePaths.get(registry.seen(context).forest.stamp);
+    if (active?.has(answer.open.target)) return answer;
+    // Overlapping cycles can point through several branches to the closing
+    // record. Edits can remove a return path or change which branch closes.
+    const seen: Set<string> = new Set([id]);
+    let last: string = id;
+    let target: string = answer.open.target;
+    while (!seen.has(target)) {
+      if (active?.has(target))
+        return { ...answer, open: { ...answer.open, target } };
+      seen.add(target);
+      const owner: Outline | null = outlineQuery(context, { input: { id: target } }).value;
+      if (!owner?.open) {
+        const member: IPartOutline | undefined = owner?.ring?.[id];
+        if (member) return { id, seeded: answer.seeded, ...member, ring: owner!.ring };
+        break;
+      }
+      last = target;
+      target = owner.open.target;
+    }
+    const closed: Outline | null = reopen(context, { input: { id: last } }).value;
+    if (closed?.id === id) return closed;
+    const member: IPartOutline | undefined = closed?.ring?.[id];
+    if (member) return { id, seeded: answer.seeded, ...member, ring: closed!.ring };
+    return reopen(context, { input: { id } }).value ?? settle(context, answer);
+  }
+
+  function settle(context: IAutoMovieCompilerQueryContext, root: Outline): Outline {
+    const rows: Map<string, IPartFacts> = new Map();
+    const pending: Outline[] = [root];
+    while (pending.length) {
+      const row: Outline = pending.pop()!;
+      if (rows.has(row.id)) continue;
+      if (row.open) {
+        rows.set(row.id, row.open.facts);
+        for (const child of row.open.children) pending.push(child);
+      } else {
+        const member: IPartOutline | undefined = row.ring?.[root.id];
+        if (member) return { id: root.id, seeded: root.seeded, ...member, ring: row.ring };
+        rows.set(row.id, { seeded: row.seeded, draws: row.draws, references: [] });
+      }
+    }
+    const ring: Record<string, IPartOutline> = Object.create(null);
+    // Only a changed entry or a cut edge can lead outside the retained branches.
+    const result: IPartOutline = outlinePartModel(
+      root.id,
+      (id) => rows.get(id) ?? factsQuery(context, { input: { id } }).value,
+      (id, outline) => { ring[id] = outline; },
+    );
+    return { id: root.id, seeded: root.seeded, ...result, ...(result.cyclic && { ring }) };
+  }
+
+  interface ILocalUse {
+    readonly root: IAutoMoviePartUse;
+    readonly drawn: IBoundPartTree["drawn"];
+  }
+  const emptyDraw: IBoundPartTree["drawn"] = {
+    dimensions: {}, provenance: { units: {}, bands: {}, models: {}, figures: {} },
+  };
   const assembleUseStructure = registry.register<
-    IAutoMoviePartUse,
+    ILocalUse,
     IAutoMovieGeometryPartCompiled,
     Finding,
     IAutoMovieGeometryPartCompiled | null
@@ -481,7 +581,8 @@ export function registerPartModelQueries(
     execute: (context, { input }) => AutoMovieGeometryModel.assemblePart({
       id: "root",
       mass: "omit",
-      root: input,
+      root: input.root,
+      drawn: input.drawn,
       formsOf: (input) => formsQuery(context, { input }),
     }),
   });
@@ -489,7 +590,7 @@ export function registerPartModelQueries(
   // A copy or a registered reference can depend on its occurrence. Only a fully
   // bound tree can share its local geometry across placements and frame edits.
   const assembleUse = registry.register<
-    IAutoMoviePartUse,
+    ILocalUse,
     IAutoMovieGeometryPartCompiled,
     Finding,
     IAutoMovieGeometryPartCompiled | null
@@ -498,19 +599,22 @@ export function registerPartModelQueries(
     frozen: true,
     settled: true,
     execute: (context, { input }) => {
-      const structural = projectPartStructure(input);
-      const assembled = assembleUseStructure(context, { input: structural });
-      if (assembled.value === null || structural === input || input.part.type === "leaf")
+      const structural = projectPartStructure(input.root);
+      const assembled = assembleUseStructure(context, { input: { ...input, root: structural } });
+      if (assembled.value === null || structural === input.root || input.root.part.type === "leaf")
         return assembled;
-      const looks = extractPartLookMap("root", input);
+      const errors: Relative[] = [];
+      const coats = collectPartCoats();
+      const looks = extractPartLookMap("root", input.root, undefined, undefined, coats.visit);
+      coats.apply(looks, () => assembled.value, errors);
       const nextScene = applyPartLookMap(
         assembled.value.scene,
         looks,
         assembled.value,
       );
-      return nextScene === assembled.value.scene
-        ? assembled
-        : { ...assembled, value: { ...assembled.value, scene: nextScene } };
+      const value = paintedPart(assembled.value, nextScene);
+      const result = value === assembled.value ? assembled : { ...assembled, value };
+      return errors.length ? joined(result, [{ errors, warnings: [] }]) : result;
     },
   });
 
@@ -518,13 +622,47 @@ export function registerPartModelQueries(
     context: IAutoMovieCompilerQueryContext,
     root: IAutoMoviePartUse,
     id: string,
+    drawn?: IBoundPartTree["drawn"],
   ): ReturnType<typeof AutoMovieGeometryModel.scopePartResult> {
-    const placed = AutoMovieGeometryModel.scopePartResult(assembleUse(context, { input: root }), id);
+    const placed = AutoMovieGeometryModel.scopePartResult(
+      assembleUse(context, { input: { root, drawn: drawn ?? emptyDraw } }), id,
+    );
     // Qualification renames a root leaf from the physical part table. Its
     // material bindings must therefore be applied to the newly named parts.
     if (!placed?.value || root.part.type !== "leaf") return placed;
-    const scene = applyPartLookMap(placed.value.scene, extractPartLookMap(id, root), placed.value);
-    return scene === placed.value.scene ? placed : { ...placed, value: { ...placed.value, scene } };
+    const errors: Relative[] = [];
+    const coats = collectPartCoats();
+    const looks = extractPartLookMap(id, root, undefined, undefined, coats.visit);
+    coats.apply(looks, () => placed.value, errors);
+    const scene = applyPartLookMap(placed.value.scene, looks, placed.value);
+    const value = paintedPart(placed.value, scene);
+    const result = value === placed.value ? placed : { ...placed, value };
+    return errors.length ? joined(result, [{ errors, warnings: [] }]) : result;
+  }
+
+  function assemblePlaced(
+    id: string,
+    tree: IBoundPartTree,
+    rootKey: string,
+    readers: ReturnType<typeof openModels>["readers"],
+  ): ReturnType<typeof AutoMovieGeometryModel.assemblePart> {
+    const made = AutoMovieGeometryModel.assemblePart({
+      id, mass: "omit", root: projectPartStructure(tree.root), drawn: tree.drawn, ...readers,
+      resolveCopy: (path) => {
+        const copy = readers.resolveCopy(path);
+        return copy && projectPartStructure(copy);
+      },
+    });
+    if (!made.value) return made;
+    const errors: Relative[] = [];
+    const coats = collectPartCoats();
+    const looks = extractPartLookMap(rootKey, tree.root, tree.copies, undefined, coats.visit, id);
+    coats.apply(looks, () => made.value, errors);
+    const scene = applyPartLookMap(made.value.scene, looks, made.value);
+    const value = paintedPart(made.value, scene);
+    return errors.length
+      ? { ...made, success: false, value, errors: [...(made.success ? [] : made.errors), ...errors] }
+      : { ...made, value };
   }
 
   const spaceQuery = registry.register<
@@ -563,12 +701,18 @@ export function registerPartModelQueries(
             return { success: false, value: null, errors: [] };
           const slot = root.slot;
           const align = slot?.demand?.mount !== undefined || slot?.names !== undefined;
-          const independent = bound.independent(path);
-          if (!independent && !align) return undefined;
+          const placement = bound.placement(path);
+          const independent = !placement?.tree.mounted && bound.independent(path);
+          if (!placement && !independent && !align) return undefined;
           const id = path.join("/");
-          const local = independent
-            ? placeLocal(context, root, id)
-            : undefined;
+          const shared = independent ? placeLocal(context, root, id, placement?.tree.drawn) : undefined;
+          const local = shared ?? (placement
+            ? assemblePlaced(id, placement.tree, placement.root, {
+                ...readers,
+                resolveCompiled: (name, [, ...inside]) => readers.resolveCompiled(name, [key, ...inside]),
+                resolveCopy: ([, ...inside]) => readers.resolveCopy([key, ...inside]),
+              })
+            : undefined);
           if (!slot || !align) return local;
           // Geometry resolves child ports, stations and riding anchors while placing
           // the assembly. Present its ports and solids in the receiving frame now.
@@ -671,7 +815,7 @@ export function registerPartModelQueries(
     readonly readers: Required<
       Pick<
         IAutoMovieGeometryPartInput,
-        "resolve" | "resolveCompiled" | "resolveCopy" | "formsOf"
+        "resolve" | "resolveCompiled" | "resolveCopy" | "formsOf" | "resolveCarrier"
       >
     >;
     readonly told: ITold;
@@ -681,12 +825,28 @@ export function registerPartModelQueries(
     type Looks = readonly (readonly [string, IPartLookEntry])[];
     const colored = new Map<IAutoMovieGeometryPartCompiled, Map<Looks, IAutoMovieGeometryPartCompiled>>();
     const enclosing = own === null ? scope : insidePart(own, scope);
+    function carrier(
+      mount: NonNullable<IAutoMoviePartUse["attach"]>,
+      source: readonly (string | number)[],
+      names?: readonly string[],
+    ): ReturnType<typeof readPartCarrier> {
+      const key = own === null ? undefined
+        : JSON.stringify(["part-model", own, scope?.map(({ type, id }) => [type, id]) ?? []]);
+      const entered = key !== undefined && !activeMounts.has(key);
+      if (entered) activeMounts.add(key);
+      try {
+        return readPartCarrier(context, enclosing, mount, source, activeMounts, errors, warnings, names);
+      } finally {
+        if (entered) activeMounts.delete(key);
+      }
+    }
     // Geometry asks for a raw root after resolving the occurrence. Bound uses
     // already carry inherited detail. Only a cycle requires a raw traversal.
     let raw: IPartModelKey | undefined;
     // A tree names one model at many places, and each of them asks.
     const roots: Map<string, IAutoMoviePartUse | null> = new Map();
     const outlines: Map<string, IPartOutline> = new Map();
+    let component: Outline["ring"];
     const resolve: IPartModelSource["resolve"] = (id, owners) => {
       const input = partKey(id, owners);
       const key = JSON.stringify(input);
@@ -700,21 +860,17 @@ export function registerPartModelQueries(
     return {
       told: { errors, warnings },
       models: {
+        draw: (...input) => drawQuery(context, { input }).value,
+        measure: (mount, source, names) => carrier(mount, source, names)?.measured,
         select: (id, explicit) => selectPart(context, id, explicit, enclosing),
         resolve,
         outline: (name, owners) => {
           const id = JSON.stringify(partKey(name, owners));
-          let outline: IPartOutline | undefined = outlines.get(id);
+          let outline: IPartOutline | undefined = outlines.get(id) ?? component?.[id];
           if (outline === undefined) {
-            // Reading the declarations finds nothing wrong, so an answer without a value is none.
-            const answer = outlineQuery(context, { input: { id } }).value;
-            if (answer?.open) {
-              // A previously interior member can become an independent entry.
-              const anchor = outlineQuery(context, { input: { id: answer.open.target } }).value;
-              outline = anchor?.ring && Object.hasOwn(anchor.ring, id)
-                ? { cyclic: true, draws: answer.draws || (answer.open.reached && !anchor.seeded && anchor.draws) }
-                : outlinePartModel(id, (next) => factsQuery(context, { input: { id: next } }).value);
-            } else outline = answer ?? { cyclic: false, draws: false };
+            const answer: Outline = readOutline(context, id);
+            if (answer.ring) component = answer.ring;
+            outline = { cyclic: answer.cyclic, draws: answer.draws };
             outlines.set(id, outline);
           }
           return outline;
@@ -725,12 +881,13 @@ export function registerPartModelQueries(
           }).value?.dropped,
       },
       readers: {
+        resolveCarrier: (mount, source = ["root", "attach"]) => carrier(mount, source)?.placement ?? null,
         resolve: (id) => raw?.id === id ? rootOf(context, id, raw.scope) : null,
         formsOf: (input) => formsQuery(context, { input }),
         resolveCopy: (path) => occurrences.copyAt(path) ?? null,
         resolveCompiled: (id, path) => {
           const reference = occurrences.referenceAt(path);
-          const { at = [], given } = reference ?? {};
+          const { given } = reference ?? {};
           const owners = reference ? reference.scope : scope;
           const key = childKey({
             ...partKey(id, owners), ...(given && { given }),
@@ -747,24 +904,20 @@ export function registerPartModelQueries(
           }
           raw = undefined;
           if (context.member("part-model", id, owners) === undefined) return null;
-          const made = compileQuery(context, {
-            input: { ...key, ...(own !== null && { reference: true }) },
-          });
+          // This callback always supplies a child of assemblePart, even for
+          // an anonymous placed assembly. Its enclosing total owns open shares.
+          const made = compileQuery(context, { input: { ...key, reference: true } });
           if (!made.success || made.warnings?.length) {
-            const from = (finding: Relative): Relative => {
-              if (at.length === 0) return finding;
-              const via: IAutoMovieCompilerRegistry.IHop[] = [];
-              for (const iteration of reference?.iterations ?? [])
-                via.push({ segments: [], iteration });
-              via.push({ segments: at }, ...(finding.via ?? []));
-              return { ...finding, via };
-            };
+            const from = (finding: Relative): Relative => throughReference(finding, reference);
             if (!made.success) errors.push(...made.errors.map(from));
             if (made.warnings) warnings.push(...made.warnings.map(from));
           }
           if (own !== null || made.value === null) return made.value;
           // Distinct declarations may share structural tables and differ in paint.
-          const refLook = lookQuery(context, { input: key }).value;
+          const look = lookQuery(context, { input: { ...key, reference: true } });
+          if (!look.success)
+            for (const error of look.errors) errors.push(throughReference(error, reference));
+          const refLook = look.value;
           if (!refLook) return made.value;
           let finishes = colored.get(made.value);
           const previous = finishes?.get(refLook);
@@ -773,14 +926,24 @@ export function registerPartModelQueries(
             made.value.scene,
             new Map<string, IPartLookEntry>(refLook),
             made.value,
+            true,
           );
-          const result = scene === made.value.scene ? made.value : { ...made.value, scene };
+          const result = paintedPart(made.value, scene);
           if (!finishes) colored.set(made.value, finishes = new Map());
           finishes.set(refLook, result);
           return result;
         },
       },
     };
+  }
+
+  function throughReference(finding: Relative, reference?: IBoundPartReference): Relative {
+    if (!reference?.at.length) return finding;
+    const via: IAutoMovieCompilerRegistry.IHop[] = [];
+    for (const iteration of reference.iterations ?? [])
+      via.push({ segments: [], iteration });
+    via.push({ segments: reference.at }, ...(finding.via ?? []));
+    return { ...finding, via };
   }
 
   /** Give an answer of geometry together with what was told before it, preserving order without duplicating identical findings. */
@@ -882,16 +1045,22 @@ export function registerPartModelQueries(
       if (drawing.value === null)
         return { success: false, value: null, errors: drawing.success ? [] : drawing.errors,
           ...(drawing.warnings && { warnings: drawing.warnings }) };
-      // Both branches read the same assembly. Its findings already accompany the surface.
-      const compiled = bodyMassQuery(context, { input }).value!;
+      // The surface already carries the assembly findings. Painting needs its
+      // occurrence bindings, while a physical reader requests the body separately.
+      const compiled = compileQuery(context, { input }).value!;
       const { scene } = drawing.value;
-      const body = compiled.scene.body;
-      const looks = lookQuery(context, { input }).value;
+      const looks = lookQuery(context, { input });
       const value = applyPartLookMap(
-        body === scene.body ? scene : { ...scene, body },
-        new Map<string, IPartLookEntry>(looks),
+        scene,
+        new Map<string, IPartLookEntry>(looks.value),
         compiled,
       );
+      if (!looks.success)
+        return {
+          success: false, value,
+          errors: [...(drawing.success ? [] : drawing.errors), ...looks.errors],
+          ...(drawing.warnings && { warnings: drawing.warnings }),
+        };
       return { ...drawing, value };
     },
   });
@@ -1098,19 +1267,7 @@ export function registerPartModelQueries(
     settled: true,
     execute(context, { input: { id, use, scope, seed } }) {
       if (use.copies !== undefined) return singularUse(["copies"], use.copies.length);
-      const hasNoOverrides: boolean =
-        use.when === undefined &&
-        use.detail === undefined &&
-        use.seed === undefined &&
-        use.values === undefined &&
-        use.choices === undefined &&
-        use.draw === undefined &&
-        use.bindings === undefined &&
-        use.course === undefined &&
-        use.mirror === undefined &&
-        use.share === undefined &&
-        use.scale === undefined &&
-        use.slot === undefined;
+      const hasNoOverrides = Object.keys(use).every((key) => key === "part" || key === "location");
       if (use.part?.type === "reference" && hasNoOverrides && seed === undefined) {
         const refPartId: string = use.part.id;
         const refScope = selectPart(context, refPartId, use.part.scope, scope).scope;
@@ -1122,40 +1279,20 @@ export function registerPartModelQueries(
         });
         const scoped = AutoMovieGeometryModel.scopePartResult(compiled, id);
         if (scoped !== undefined) {
-          const applyRefLook = (
-            target: IAutoMovieGeometryPartCompiled,
-          ): IAutoMovieGeometryPartCompiled => {
-            const refLook =
-              lookQuery(context, {
-                input: {
-                  id: refPartId,
-                  ...(refScope !== undefined && { scope: refScope }),
-                },
-              }).value ?? [];
-            const rekeyed = new Map<string, IPartLookEntry>();
-            for (const [k, v] of refLook) {
-              const segs = JSON.parse(k) as readonly string[];
-              rekeyed.set(JSON.stringify([id, ...segs.slice(1)]), v);
-            }
-            const colored = applyPartLookMap(target.scene, rekeyed, target);
-            return colored === target.scene ? target : { ...target, scene: colored };
-          };
-          return scoped.success
-            ? {
-                success: true,
-                value: applyRefLook(scoped.value),
-                ...(scoped.warnings
-                  ? { warnings: scoped.warnings.map(toRelativePartFinding) }
-                  : {}),
-              }
-            : {
-                success: false,
-                value: scoped.value !== null ? applyRefLook(scoped.value) : null,
-                errors: scoped.errors.map(toRelativePartFinding),
-                ...(scoped.warnings
-                  ? { warnings: scoped.warnings.map(toRelativePartFinding) }
-                  : {}),
-              };
+          if (scoped.value === null) return scoped;
+          const look = lookQuery(context, { input: partKey(refPartId, refScope) });
+          const rekeyed = new Map<string, IPartLookEntry>();
+          for (const [key, value] of look.value ?? []) {
+            const path = JSON.parse(key) as readonly unknown[];
+            rekeyed.set(JSON.stringify([id, ...path.slice(1)]), value);
+          }
+          const target = scoped.value;
+          const scene = applyPartLookMap(target.scene, rekeyed, target);
+          const value = paintedPart(target, scene);
+          return joined({ ...scoped, value }, [{
+            errors: look.success ? [] : look.errors,
+            warnings: look.warnings ?? [],
+          }]);
         }
       }
       const given = seed !== undefined ? { values: {}, units: {}, seed } : undefined;
@@ -1170,24 +1307,10 @@ export function registerPartModelQueries(
           { success: false, value: null, errors: [] },
           [bound, told],
         );
-      const local = bound.copies.size === 0 && bound.references.size === 0
-        ? placeLocal(context, bound.root, id)
+      const local = !bound.mounted && bound.copies.size === 0 && bound.references.size === 0
+        ? placeLocal(context, bound.root, id, bound.placement ? bound.drawn : undefined)
         : undefined;
-      const assembledWithLook = local ?? assembleAtOccurrence();
-      function assembleAtOccurrence(): ReturnType<typeof AutoMovieGeometryModel.assemblePart> {
-        const assembled = AutoMovieGeometryModel.assemblePart({
-          id, mass: "omit", root: projectPartStructure(bound.root), ...readers,
-        });
-        if (assembled.value === null) return assembled;
-        const scene = applyPartLookMap(
-          assembled.value.scene,
-          extractPartLookMap(id, bound.root, bound.copies),
-          assembled.value,
-        );
-        return scene === assembled.value.scene
-          ? assembled
-          : { ...assembled, value: { ...assembled.value, scene } };
-      }
+      const assembledWithLook = local ?? assemblePlaced(id, bound, id, readers);
       if (assembledWithLook.value === null || bound.root.slot === undefined)
         return joined(assembledWithLook, [bound, told]);
       const outcome = checkPartSlot(
@@ -1208,7 +1331,62 @@ export function registerPartModelQueries(
     },
   });
 
+  type Law = Parameters<IPartModelQueries["law"]>[2];
+  interface ILawKey {
+    readonly key: IPartModelKey;
+    readonly type: Law;
+  }
+  const law = registry.register<ILawKey, IAutoMovieModelProducts[Law], Finding, IAutoMovieModelProducts[Law] | null>({
+    name: "partModel.law",
+    frozen: true,
+    settled: true,
+    execute(context, { input: { key, type } }) {
+      const compiled = compileQuery(context, { input: key });
+      if (!compiled.value) return { ...compiled, success: false, errors: compiled.success ? [] : compiled.errors, value: null };
+      return joined<IAutoMovieModelProducts[Law]>(AutoMovieGeometryPartLaws[type](compiled.value), [{
+        errors: compiled.success ? [] : compiled.errors, warnings: compiled.warnings ?? [],
+      }]);
+    },
+  });
+
+  /** The painted surface carries the same structural findings as the mass projection. */
+  function snapshot(
+    context: IAutoMovieCompilerQueryContext,
+    input: IPartModelKey,
+    mass: boolean,
+    display: boolean,
+  ): ReturnType<IPartModelQueries["compile"]> {
+    const compiled = mass ? modelMassQuery(context, { input }) : compileQuery(context, { input });
+    if (!display || !compiled.value) return compiled;
+    const painted = appearanceQuery(context, { input });
+    if (!painted.value) return { ...painted, success: false, errors: painted.success ? [] : painted.errors, value: null };
+    const value = paintedPart(compiled.value, { ...painted.value, body: compiled.value.scene.body });
+    if (compiled.success && !compiled.warnings?.length) return { ...painted, value };
+    return joined({ ...painted, value }, [{
+      errors: compiled.success ? [] : compiled.errors, warnings: compiled.warnings ?? [],
+    }]);
+  }
+
   return {
+    boundRoot: (context, key) => structureQuery(context, { input: key }).value?.root,
+    law: (context, key, type) => law(context, { input: { key, type } }),
+    publish(context, key, service) {
+      const compiled = snapshot(context, key, true, true);
+      if (!compiled.value) return { ...compiled, success: false, errors: compiled.success ? [] : compiled.errors, value: null };
+      const revision: number = registry.seen(context).forest.revision;
+      return { ...compiled, value: AutoMovieGeometryModel.publishPart(service, compiled.value, revision) };
+    },
+    prepare(context, key, request, service) {
+      const tables = request.model?.tables;
+      const mass: boolean = tables?.includes("repose") === true;
+      const display: boolean = mass || tables?.includes("pose") === true || tables?.includes("mesh") === true;
+      const compiled = snapshot(context, key, mass, display);
+      if (!compiled.value) return { ...compiled, success: false, errors: compiled.success ? [] : compiled.errors, value: null };
+      const revision: number = registry.seen(context).forest.revision;
+      return joined(AutoMovieGeometryModel.preparePartModel(service, compiled.value, request, revision), [{
+        errors: compiled.success ? [] : compiled.errors, warnings: compiled.warnings ?? [],
+      }]);
+    },
     rig: registerPartRig(registry),
     compile: (context, key, mass) => {
       switch (mass) {
@@ -1251,6 +1429,19 @@ function selectPart(
   while (scope?.length && !context.member("part-model", id, scope))
     scope = scope.slice(0, -1);
   return partKey(id, scope);
+}
+
+/** A parent reads the compiled tables while a direct display reads the scene. */
+function paintedPart(
+  compiled: IAutoMovieGeometryPartCompiled,
+  scene: IAutoMovieGeometryPartCompiled["scene"],
+): IAutoMovieGeometryPartCompiled {
+  return scene === compiled.scene ? compiled : {
+    ...compiled,
+    scene,
+    model: { ...compiled.model, parts: scene.parts, materials: scene.materials },
+    ...(scene.drawingGroups && { drawingGroups: scene.drawingGroups }),
+  };
 }
 
 function partKey(id: string, scope: IPartModelKey["scope"]): IPartModelKey {

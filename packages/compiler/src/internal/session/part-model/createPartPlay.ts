@@ -261,7 +261,8 @@ export function createPartPlay(
         };
       }
 
-      const pose = active.pose ??= bindPose(active);
+      active.pose ??= bindPose(active);
+      const pose = active.pose;
       const outPorts: Record<string, IAutoMoviePartFrame> = {};
       let project: ReturnType<typeof AutoMovieGeometryRigidTransform.prepareCompose>[] | undefined;
       if (pose.links.length) {

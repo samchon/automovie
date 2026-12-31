@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeInhaler } from "../../models/props/equipment/AutoMovieArchetypeInhaler";
 import { roundGrip } from "../aid-parts/roundGrip";
 import { authoredLimits } from "../authored-measures/authoredLimits";
@@ -114,11 +114,11 @@ export function declareInhalerPart(
   });
   const units = { height: "m", reach: "m", width: "m", travel: "m" } as const;
   const root = assembly.uses[assembly.base]!;
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     ...assembly,
     uses: {
       ...assembly.uses,
-      [assembly.base]: A.use(root.part, {
+      [assembly.base]: AutoMovieArchetypePart.use(root.part, {
         ...root,
         draw: {
           family: "inhaler",

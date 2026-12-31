@@ -1,15 +1,15 @@
 import type { IAutoMovieGarmentLimit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
+import type { AutoMovieArchetypeTrousers } from "../../models/garment/AutoMovieArchetypeTrousers";
 import { CHARLIE_POCKETS } from "./CHARLIE_POCKETS";
 import { garmentLimits } from "./garmentLimits";
 import { slitLimits } from "./slitLimits";
 
 /** Where both pairs of pockets lie, with what the author states in place of its shares. */
 export function pocketMouths(
-  own: Trousers.IParams["mouths"],
+  own: AutoMovieArchetypeTrousers.IParams["mouths"],
   active: { readonly front: boolean; readonly back: boolean } = { front: true, back: true },
-): Trousers.IMouths & { readonly limits: readonly IAutoMovieGarmentLimit[] } {
+): AutoMovieArchetypeTrousers.IMouths & { readonly limits: readonly IAutoMovieGarmentLimit[] } {
   const front = { ...CHARLIE_POCKETS.front, ...own?.front };
   const back = { ...CHARLIE_POCKETS.back, ...own?.back };
   const { clear, gap, plies } = { ...CHARLIE_POCKETS, ...own };

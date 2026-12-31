@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
@@ -11,7 +11,7 @@ function draw(first: number, peak: number) {
     ? 100 - i : i <= 30 ? 88 + (peak - 88) * (i - 12) / 18 : peak * (90 - i) / 60;
   const take = carryHumanSternum({
     middle: () => [0, 0],
-    radius: (_, turn) => depth(90 - turn) / M.sin(turn * Math.PI / 180),
+    radius: (_, turn) => depth(90 - turn) / AutoMovieGeometryMath.sin(turn * Math.PI / 180),
   }, breast, []);
   return (angle: number, place = 2) => take?.(place, 90 - angle) ?? 0;
 }
@@ -21,7 +21,7 @@ test("the two sides of the sternum use the existing tape bearings, including a s
     let rays = 0;
     // The binary64 trigonometric reducers take the absolute value of
     // each argument. Prepare the input radii before counting reductions.
-    const sine = Array.from({ length: 91 }, (_, i) => M.sin(i * Math.PI / 180));
+    const sine = Array.from({ length: 91 }, (_, i) => AutoMovieGeometryMath.sin(i * Math.PI / 180));
     const radians = new Set(Array.from({ length: 89 }, (_, i) => (i + 1) * Math.PI / 180));
     const magnitude = vi.spyOn(Math, "abs");
     try {

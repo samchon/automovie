@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -60,7 +60,7 @@ test("an arm lets a thing go with the speeds that are stated of it", (): void =>
     assert.ok(thing?.type === "present" && thing.velocities);
     const [x, y, z, wx, wy, wz] = thing.velocities;
     const facts = JSON.stringify({ side, thing: [...thing.velocities], findings: findings.map(({ reason }) => reason) });
-    assert.ok(V.distance({ x: x!, y: y!, z: z! }, wanted.linear) <= 0.1, facts);
-    assert.ok(V.distance({ x: wx!, y: wy!, z: wz! }, wanted.angular) <= 10, facts);
+    assert.ok(AutoMovieGeometryVector3.distance({ x: x!, y: y!, z: z! }, wanted.linear) <= 0.1, facts);
+    assert.ok(AutoMovieGeometryVector3.distance({ x: wx!, y: wy!, z: wz! }, wanted.angular) <= 10, facts);
   }
 });

@@ -6,16 +6,20 @@ import type { ILooseFacet } from "./ILooseFacet";
 import type { ILooseFold } from "./ILooseFold";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMeshShape } from "./ILooseMeshShape";
+import type { ILooseShapes } from "./ILooseShapes";
 import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseVolume } from "./ILooseVolume";
+import { clampSheet } from "./clampSheet";
 import { drawFacet } from "./drawFacet";
 import { foldFacets } from "./foldFacets";
 import { isLaidFlat } from "./isLaidFlat";
 import { layFacets } from "./layFacets";
+import { listHeldCells } from "./listHeldCells";
 import { namesPart } from "./namesPart";
 import { pairFacets } from "./pairFacets";
 import { prepareVolume } from "./prepareVolume";
 import { readFoldOpening } from "./readFoldOpening";
+import { readThread } from "./readThread";
 import { slopeFacets } from "./slopeFacets";
 import { squared } from "./squared";
 
@@ -26,11 +30,18 @@ import { squared } from "./squared";
  * pieces goes evenly from their lengths and folds to the new shape, and is then one of that shape
  * alone. A cell that has no extent in the new shape keeps its old one.
  *
+ * A sheet bends otherwise beside triangles that something holds by all corners, so its curvatures also depend on
+ * what is held. Every solver reads them from here.
+ *
  * @param base Rest places of all points at a second.
+ * @param kept What the request has of its shapes. It is written, so the next span makes no shape again that stays.
+ * @param led Whether something carries each point of the request. None is carried without a list.
  */
 export function shapeMeshes(
   { props: { changes }, rest, report, meshes }: ILooseCase,
   base: (second: number) => Float64Array,
+  kept: ILooseShapes = { laid: new Map(), clamped: new Map(), last: null },
+  led: readonly boolean[] = [],
 ): (
   second: number,
 ) => ILooseMeshShape {
@@ -38,9 +49,11 @@ export function shapeMeshes(
     sheets: meshes!.sheets.map(({ sheet }) => sheet),
     volumes: meshes!.volumes.map(({ volume }) => volume),
   };
-  /** The declared form of each sheet whose shape has changed, laid once since nothing of it changes. */
-  const laid: Map<ILooseSheet, ILaidSheet> = new Map();
-  let last: { readonly second: number; readonly now: Float64Array; readonly shape: ILooseMeshShape } | null = null;
+  const { laid, clamped } = kept;
+  // Spans that hold the same points share one list, so that equal shapes are found again by it.
+  const holds: readonly boolean[] = kept.last && isSame(kept.last.led, led) ? kept.last.led : led;
+  /** What this span read last. Another span may have other rest places at the same second. */
+  let last: { readonly second: number; readonly shape: ILooseMeshShape } | null = null;
   /** Share of the way to a new shape that is done, 1 behind it. */
   function shareAt({ part }: ILooseMatter, second: number): number {
     const change = changes.find(
@@ -54,7 +67,10 @@ export function shapeMeshes(
     if (last && last.second === second) return last.shape;
     const now: Float64Array = base(second);
     // Behind a change the same places stand for every second.
-    if (last && last.now === now) return last.shape;
+    if (kept.last?.now === now && kept.last.led === holds) {
+      last = { second, shape: kept.last.shape };
+      return last.shape;
+    }
     function placesOf({ first, count }: ILooseMatter): Float64Array | null {
       for (let k: number = 3 *
         first; k < 3 * (first +
@@ -69,20 +85,29 @@ export function shapeMeshes(
     const shape: ILooseMeshShape = {
       sheets: declared.sheets.map((sheet) => {
         const own: Float64Array | null = placesOf(sheet);
-        if (!own) return sheet;
-        let old: ILaidSheet | undefined = laid.get(sheet);
+        const held: readonly boolean[] | null = listHeldCells(sheet, holds);
+        if (!own) {
+          if (!held) return sheet;
+          const before = clamped.get(sheet);
+          if (before && isSame(before.held, held)) return before.sheet;
+          const made: ILooseSheet = clampSheet(sheet, held);
+          clamped.set(sheet, { held, sheet: made });
+          return made;
+        }
+        let old: ILooseShapes.ILaid | undefined = laid.get(sheet);
         if (!old) laid.set(sheet, old = {
           facets: layFacets(sheet.sheet, sheet),
           angles: new Map(sheet.folds.map(({ points, angle }) => [points.join(), angle])),
         });
-        return shapeSheet(sheet, old, own, shareAt(sheet, second));
+        return shapeSheet(sheet, old, own, shareAt(sheet, second), held ?? undefined);
       }),
       volumes: declared.volumes.map((volume) => {
         const own: Float64Array | null = placesOf(volume);
         return own ? shapeVolume(volume, own) : volume;
       }),
     };
-    last = { second, now, shape };
+    last = { second, shape };
+    kept.last = { now, led: holds, shape };
     return shape;
   };
 
@@ -104,20 +129,18 @@ export function shapeMeshes(
   }
 }
 
-/** What a sheet is before its shape changes. */
-interface ILaidSheet {
-  readonly facets: readonly ILooseFacet[];
-
-  /** The angle at rest of each fold, by its points. */
-  readonly angles: ReadonlyMap<string, number>;
+function isSame(one: readonly boolean[], other: readonly boolean[]): boolean {
+  return one === other ||
+    (one.length === other.length && one.every((value, at) => value === other[at]));
 }
 
 /** Give a sheet another rest shape. */
 function shapeSheet(
   sheet: ILooseSheet,
-  { facets: old, angles }: ILaidSheet,
+  { facets: old, angles }: ILooseShapes.ILaid,
   now: Float64Array,
   share: number,
+  held?: readonly boolean[],
 ): ILooseSheet {
   const { mesh, sheet: { flat: _flat, ...declared }, slopes, areas } = sheet;
   const pieces: number = isLaidFlat(sheet.sheet) ? share : 1;
@@ -147,9 +170,11 @@ function shapeSheet(
         laid,
         laid.map((facet, cell) => (facet === facets[cell]
           ? threads[cell]
-          : threadOf(facet, slopes, cell))),
+          : readThread(facet, slopes, cell))),
         pairFacets(laid),
         false,
+        undefined,
+        held,
       )
     : null;
   /** The angle of a fold on its way from the old one, the short way across the closed state. */
@@ -178,23 +203,6 @@ function shapeSheet(
       }),
     })),
   };
-}
-
-/** Unit direction of the first thread of a triangle where it lies. */
-function threadOf(
-  { corners, area }: ILooseFacet,
-  slopes: Float64Array,
-  cell: number,
-): AutoMovieVector3Tuple {
-  if (area === 0) return [0, 0, 0];
-  const [x, y, z] = drawFacet(
-    Float64Array.from(corners.flat()),
-    slopes,
-    cell,
-    [0, 1, 2],
-  );
-  const size: number = Math.sqrt(x * x + y * y + z * z);
-  return size > 0 ? [x / size, y / size, z / size] : [0, 0, 0];
 }
 
 /** Lay a triangle whose sides are as long as a share of the way from one to another. */

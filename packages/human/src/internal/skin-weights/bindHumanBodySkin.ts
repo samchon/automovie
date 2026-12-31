@@ -11,7 +11,7 @@ import type { IHumanBodyWeightDenseRows } from "./IHumanBodyWeightDenseRows";
 import { canWeighAuthoredOwners } from "./canWeighAuthoredOwners";
 import { derivePelvisBranches } from "./derivePelvisBranches";
 import { packHumanBodySkinWeights } from "./packHumanBodySkinWeights";
-import { bindAuthoredSkinWeights } from "./weighAuthoredSkinRows";
+import { weighAuthoredSkinRows } from "./weighAuthoredSkinRows";
 import { weighSkinRows } from "./weighSkinRows";
 
 /**
@@ -73,7 +73,7 @@ export function bindHumanBodySkin(
   let followed: Int16Array;
   let borrowed: readonly number[];
   if (useAuthored) {
-    const direct = bindAuthoredSkinWeights({
+    const direct = weighAuthoredSkinRows({
       ...input,
       palette: joints,
       rest,

@@ -29,6 +29,9 @@ export function cutInnerEdges(
 } {
   const meet: number = 2 * near;
   const points: IAutoMovieVector2[] = rings.flat();
+  /** The points in each square of a grid, whose sides are longer than the distance to meet. */
+  const cells: Map<string, number[]> = new Map();
+  for (const index of points.keys()) enter(index);
   /** Neighbours along a ring. */
   const outline: Set<string> = new Set();
   let start: number = 0;
@@ -57,13 +60,18 @@ export function cutInnerEdges(
       const at = (t: number): IAutoMovieVector2 =>
         t === 0 ? a : t === 1 ? b : { x: a.x + x * t, y: a.y + y * t };
       const stops: number[] = [0, 1, ...cutCross(a, b, lines, near)];
-      for (const p of [...points, ...corners]) {
-        const t: number = ((p.x - a.x) * x + (p.y - a.y) * y) / (length * length);
-        if (
-          t > 0 && t < 1 && hypotBinary64(p.x - a.x - x * t, p.y - a.y - y * t) <= meet
-        )
-          stops.push(t);
-      }
+      // The distance to meet is far wider than the rounding of a place, so a point that is
+      // twice as far from the line cannot meet it. Few are nearer and need their distance.
+      const reach: number = 2 * meet * length;
+      for (const list of [points, corners])
+        for (const p of list) {
+          const u: number = p.x - a.x;
+          const v: number = p.y - a.y;
+          if (Math.abs(u * y - v * x) > reach) continue;
+          const t: number = (u * x + v * y) / (length * length);
+          if (t > 0 && t < 1 && hypotBinary64(u - x * t, v - y * t) <= meet)
+            stops.push(t);
+        }
       stops.sort((s: number, t: number): number => s - t);
       let last: number = 0;
       for (const stop of stops) {
@@ -105,12 +113,38 @@ export function cutInnerEdges(
     );
   }
 
+  /** The first of the points that a place meets, or -1. */
   function find(p: IAutoMovieVector2): number {
-    return points.findIndex((q) => hypotBinary64(p.x - q.x, p.y - q.y) <= meet);
+    const [column, row]: [number, number] = square(p);
+    let first: number = Infinity;
+    for (const i of [-1, 0, 1])
+      for (const j of [-1, 0, 1])
+        for (const index of cells.get(`${column + i}:${row + j}`) ?? []) {
+          const q: IAutoMovieVector2 = points[index]!;
+          if (index < first && hypotBinary64(p.x - q.x, p.y - q.y) <= meet)
+            first = index;
+        }
+    return first === Infinity ? -1 : first;
   }
 
   function vertex(p: IAutoMovieVector2): number {
     const known: number = find(p);
-    return known >= 0 ? known : points.push(p) - 1;
+    if (known >= 0) return known;
+    const index: number = points.push(p) - 1;
+    enter(index);
+    return index;
+  }
+
+  function enter(index: number): void {
+    const [column, row]: [number, number] = square(points[index]!);
+    const key: string = `${column}:${row}`;
+    const cell: number[] | undefined = cells.get(key);
+    if (cell) cell.push(index);
+    else cells.set(key, [index]);
+  }
+
+  /** The column and the row of a place. Without a distance to meet, equal places still share them. */
+  function square({ x, y }: IAutoMovieVector2): [number, number] {
+    return [Math.floor(x / (2 * meet)), Math.floor(y / (2 * meet))];
   }
 }

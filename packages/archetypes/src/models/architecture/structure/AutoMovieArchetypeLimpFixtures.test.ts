@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeHandhold } from "./AutoMovieArchetypeHandhold";
 import { AutoMovieArchetypeRopeStanchions } from "./AutoMovieArchetypeRopeStanchions";
 import { AutoMovieArchetypeSandbag } from "./AutoMovieArchetypeSandbag";
@@ -32,7 +32,7 @@ describe("fixtures that hang or give", (): void => {
 
   test("the sandbag mesh bends at the centre and stays fixed at each end", () => {
     const part = AutoMovieArchetypeSandbag.part({ length: 0.55, sag: 0.1 });
-    const fixture = openPartFixture({ bag: A.use(part, { detail: "high" }) });
+    const fixture = openPartFixture({ bag: AutoMovieArchetypePart.use(part, { detail: "high" }) });
     try {
       const { parts } = requireArchetypeFixture(fixture.compiler.parts.appearance("bag"));
       const sections = new Set<number>();

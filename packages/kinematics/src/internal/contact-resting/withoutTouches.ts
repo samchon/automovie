@@ -24,10 +24,9 @@ export function withoutTouches(
       statement < statements.length;
   let limits: Map<string, readonly IAskedDuration[]> | undefined;
   for (const [step, asked] of state.limits) {
-    const first = step.indexOf("/");
-    const last = step.indexOf("/", first + 1);
-    const at = first < 0 ? NaN : Number(step.slice(first + 1, last < 0 ? undefined : last));
-    if (!(at < moments.length)) (limits ??= new Map(state.limits)).delete(step);
+    // A step is named by its body and the moment at which it begins.
+    const at = Number(step.split("/")[1]);
+    if (at >= moments.length) (limits ??= new Map(state.limits)).delete(step);
     else if (!asked.every(isDeclared)) (limits ??= new Map(state.limits)).set(step, asked.filter(isDeclared));
   }
   const durations = state.durations.every(isDeclared) ? state.durations : state.durations.filter(isDeclared);

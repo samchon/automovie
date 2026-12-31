@@ -4,8 +4,8 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
-import { add as add64 } from "../engineCurveMath64/add";
-import { scale as scale64 } from "../engineCurveMath64/scale";
+import { add } from "../engineCurveMath64/add";
+import { scale } from "../engineCurveMath64/scale";
 import type { IEvaluateImplicitProjection64RaySample } from "./IEvaluateImplicitProjection64RaySample";
 import type { IImplicitRayRead } from "./IImplicitRayRead";
 import type { IImplicitRayRoot } from "./IImplicitRayRoot";
@@ -62,10 +62,15 @@ export function evaluateImplicitProjection64(
   const initial: number = fieldAt(0).value;
   // A thousand-millionth of the search is a nanometre in a metre, below anything a view shows.
   // Offsets closer than the rounding of the seed share one point once added to it.
+  const farthest: number = Math.max(...props.point.map(Math.abs));
   const resolution: number = Math.max(
     1e-9 * props.maxDistanceMm,
-    8 * Number.EPSILON * Math.max(...props.point.map(Math.abs)),
+    8 * Number.EPSILON * farthest,
   );
+  // A place on the ray is off by less than two epsilons of the reach. Four times that lets
+  // the true gradient between the two places be up to four times the one read.
+  const placing: number =
+    8 * Number.EPSILON * (farthest + props.maxDistanceMm);
   function search(side: number, reach: number): IImplicitRayRoot | null {
     return firstImplicitRayRoot(
       (at: number): IImplicitRayRead => {
@@ -79,10 +84,13 @@ export function evaluateImplicitProjection64(
             AutoMovieGeometrySolidVector.dot(field.hessian[1]!, direction),
             AutoMovieGeometrySolidVector.dot(field.hessian[2]!, direction),
           ]),
+          // The field may be off by 64 epsilons. The differences, the direction's length
+          // and the enclosures formed from them add fewer than 32.
           noise:
-            64 *
-            Number.EPSILON *
-            Math.max(Math.abs(value), Math.abs(props.target.value)),
+            96 *
+              Number.EPSILON *
+              Math.max(Math.abs(value), Math.abs(props.target.value)) +
+            placing * AutoMovieGeometrySolidVector.norm(gradient),
         };
       },
       reach,
@@ -91,7 +99,7 @@ export function evaluateImplicitProjection64(
     );
   }
   function place(offset: number): AutoMovieVector3Tuple {
-    return add64(props.point, scale64(direction, offset));
+    return add(props.point, scale(direction, offset));
   }
   const ahead: IImplicitRayRoot | null = search(1, props.maxDistanceMm);
   const behind: IImplicitRayRoot | null =
@@ -108,9 +116,9 @@ export function evaluateImplicitProjection64(
   );
   const partials: AutoMovieVector3Tuple[] = props.partials.map(
     (p: AutoMovieVector3Tuple, axis: number): AutoMovieVector3Tuple =>
-      add64(
+      add(
         p,
-        scale64(
+        scale(
           direction,
           (props.target.partials[axis]! -
             AutoMovieGeometrySolidVector.dot(jet.gradient, p)) /
@@ -143,7 +151,7 @@ export function evaluateImplicitProjection64(
                     AutoMovieGeometrySolidVector.dot(jet.gradient, p) -
                     AutoMovieGeometrySolidVector.dot(partials[i]!, h)) /
                   denominator;
-                return add64(p, scale64(direction, value));
+                return add(p, scale(direction, value));
               },
             ),
         );
@@ -192,7 +200,9 @@ export function evaluateImplicitProjection64(
       qualification:
         props.maxCurvature === undefined
           ? "No bound on the second derivative was stated, so a crossing may exist"
-          : "No crossing exists on the ray within the stated bound on the second derivative",
+          : touched !== null
+            ? "The level is met within the rounding or the search resolution, so two crossings closer than that may exist"
+            : "No crossing exists on the ray within the stated bound on the second derivative",
     })}`,
     );
   }

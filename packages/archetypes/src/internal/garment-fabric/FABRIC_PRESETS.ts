@@ -1,13 +1,13 @@
 import type { IAutoMovieGarmentFabric } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGarmentFabric as F } from "../../models/garment/AutoMovieArchetypeGarmentFabric";
+import type { AutoMovieArchetypeGarmentFabric } from "../../models/garment/AutoMovieArchetypeGarmentFabric";
 
 /**
  * ESTIMATE for thickness, warp, weft, shear, bending, damping and friction in SDK units.
  * The contact coefficient retains the cloth-on-body and cloth-on-cloth estimate of 0.5.
  * @reference [Wang et al., Table 1](https://graphics.berkeley.edu/papers/Wang-DDE-2011-08/Wang-DDE-2011-08.pdf#page=7) for density alone, in kg/m².
  */
-export const FABRIC_PRESETS: Readonly<Record<F.Preset, IAutoMovieGarmentFabric>> = {
+export const FABRIC_PRESETS: Readonly<Record<AutoMovieArchetypeGarmentFabric.Preset, IAutoMovieGarmentFabric>> = {
   ribKnit: {
     id: "ribKnit",
     density: 0.276,

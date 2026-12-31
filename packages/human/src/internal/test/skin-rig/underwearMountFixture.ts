@@ -1,7 +1,7 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import {
-  AutoMovieGeometryMeshCrossingQuery as Crossing,
-  AutoMovieGeometryMeshInspectionOperations as Mesh,
+  AutoMovieGeometryMeshCrossingQuery,
+  AutoMovieGeometryMeshInspectionOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieHumanPreparedSkin, IAutoMovieHumanUnderwear } from "@automovie/interface";
 import { AutoMovieRenderPreparedModel, type IAutoMovieRenderModelInstance } from "@automovie/render";
@@ -31,9 +31,9 @@ export function prepareDrawInspection(model: THREE.Object3D) {
     const rest = positions.slice();
     const indices: number[] = Array.from(layer.geometry.index!.array);
     let vertices: readonly number[] = [];
-    let measure: ReturnType<typeof Crossing.prepareSelf> | undefined;
+    let measure: ReturnType<typeof AutoMovieGeometryMeshCrossingQuery.prepareSelf> | undefined;
     return () => {
-      measure ??= Crossing.prepareSelf(
+      measure ??= AutoMovieGeometryMeshCrossingQuery.prepareSelf(
         { positions: rest, indices, uvs: null, normals: null, skin: null },
         (rows) => { vertices = rows; },
       );
@@ -63,7 +63,7 @@ export function prepareDrawInspection(model: THREE.Object3D) {
         for (let i = 0; i < 3; ++i) {
           const a = source[i]!;
           const b = source[(i + 1) % 3]!;
-          const hit = Mesh.readSegmentPiercing(corner(a), corner(b), triangle);
+          const hit = AutoMovieGeometryMeshInspectionOperations.readSegmentPiercing(corner(a), corner(b), triangle);
           if (!hit) continue;
           const u = vertices[a]!;
           const v = vertices[b]!;

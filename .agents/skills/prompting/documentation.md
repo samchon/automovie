@@ -10,7 +10,7 @@ For documentation alone, describe the procedure without executing it. Check clai
 - Omit common field knowledge and what the code, types, linked pages or same page already show.
 - Verify claims, names and references against their sources.
 - Distinguish facts from estimates and inferences.
-- Omit unverified claims unless readers must act on them. Then mark them unverified.
+- Omit unverified claims unless readers must act on them, and mark those unverified.
 
 ## Wording
 

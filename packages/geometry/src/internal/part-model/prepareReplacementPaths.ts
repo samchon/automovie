@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerQueryContext,
   IAutoMoviePartSpace,
   IAutoMovieStagingBody,
 } from "@automovie/interface";
@@ -6,7 +7,7 @@ import type {
 import { resolveOccurrencePathForReplacement } from "./resolveOccurrencePathForReplacement";
 
 type Placement = IAutoMovieStagingBody.IPlacement;
-type Repeat = IAutoMoviePartSpace.IChildRepeat;
+type Repeat = IAutoMovieCompilerQueryContext.IData<IAutoMoviePartSpace.IChildRepeat>;
 interface IExpansion {
   readonly keys: readonly string[];
   readonly generated?: { readonly count: number; readonly prefix: string };
@@ -20,7 +21,7 @@ interface IScannedNames {
 
 /** Share resolved paths and surviving repeat keys within one space revision. */
 export function prepareReplacementPaths(
-  space: IAutoMoviePartSpace | undefined,
+  space: IAutoMovieCompilerQueryContext.IData<IAutoMoviePartSpace> | undefined,
   expand: (repeat: Repeat, sourcePath?: readonly (string | number)[], mode?: "compact") => IExpansion,
 ): (placement: Placement) => readonly string[] {
   if (!space) return (placement) => placement.path;

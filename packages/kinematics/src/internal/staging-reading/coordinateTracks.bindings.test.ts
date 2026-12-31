@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentCoupling,
   IAutoMovieRigCouplingTable,
@@ -50,7 +50,7 @@ test("joint bindings report every missing use and keep independent ties at their
     type: "group", id: "series", bindings, statements: [], until: atMoment("stop"),
     location: { file: "assembly.ts", line: 8, column: 1 },
   };
-  const report: Reading.IReadingReport = Reading.openReport("bindings");
+  const report: AutoMovieGeometryRigReadingOperations.IReadingReport = AutoMovieGeometryRigReadingOperations.openReport("bindings");
   const expanded: IAutoMovieStaging = coordinateTracks(stageSixLegged([group]), report);
   const result: IAutoMovieStagingStatement = expanded.statements[0]!;
   assert.ok(result.type === "group");
@@ -87,7 +87,7 @@ test("joint bindings lower authored IWindow profiles via shared Geometry lowerin
   });
 
   // Positive control: IWindow lowers to 4-row numeric table and preserves count?: true and signed factors.
-  const okReport = Reading.openReport("window-ok");
+  const okReport = AutoMovieGeometryRigReadingOperations.openReport("window-ok");
   const okExpanded = coordinateTracks(
     stageSixLegged([
       makeGroup([
@@ -120,7 +120,7 @@ test("joint bindings lower authored IWindow profiles via shared Geometry lowerin
   assert.equal(okTie.tie.terms[1]!.factor, -1.5);
 
   // Negative controls: invalid IWindow (plateau out of (0,1), repeats on window, dual rows+window) reports exact paths and drops only bad ties.
-  const badReport = Reading.openReport("window-bad");
+  const badReport = AutoMovieGeometryRigReadingOperations.openReport("window-bad");
   const badExpanded = coordinateTracks(
     stageSixLegged([
       makeGroup([

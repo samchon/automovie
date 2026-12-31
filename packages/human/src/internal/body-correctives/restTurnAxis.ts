@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigAxis,
@@ -27,7 +27,7 @@ export function restTurnAxis(
     const value: number = poser.valueOf({ of, axis: later.id })!(poser.rest);
     if (value === 0) continue;
     if (later.motion === "slide") atChild = false;
-    else direction = Q.rotateVector(Q.prepareAxisAngle(later.direction)(-value), direction);
+    else direction = AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.prepareAxisAngle(later.direction)(-value), direction);
   }
-  return { direction: Q.rotateVector(rotation, direction), atChild };
+  return { direction: AutoMovieGeometryQuaternion.rotateVector(rotation, direction), atChild };
 }

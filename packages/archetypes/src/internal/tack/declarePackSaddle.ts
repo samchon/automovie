@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { larger } from "../authored-measures/larger";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
@@ -31,10 +31,10 @@ export function declarePackSaddle(
 ): ITackForm {
   const { strap: radius, segments, along, across: span, thickness, padMass, croupClearance } = pack;
   const color: string = d.colors.pack;
-  const last = M.less(segments, 1);
-  const run = M.times(0.5, span);
-  const chest = M.plus(segments, 2);
-  const halfway = M.times(0.5, segments);
+  const last = MEASURE.less(segments, 1);
+  const run = MEASURE.times(0.5, span);
+  const chest = MEASURE.plus(segments, 2);
+  const halfway = MEASURE.times(0.5, segments);
   const middle = { function: "floor", of: halfway } as const;
   const croup: ITackForm.Bound<IAutoMovieModelAnchor> = {
     part: "tail",
@@ -135,7 +135,7 @@ export function declarePackSaddle(
               id: `breast-${side}`,
               ...strap,
               from: {
-                part: { path: ["breast"], feature: sign > 0 ? 0 : M.less(chest, 1) },
+                part: { path: ["breast"], feature: sign > 0 ? 0 : MEASURE.less(chest, 1) },
                 align: end,
               },
               to: {
@@ -187,7 +187,7 @@ export function declarePackSaddle(
             at: {
               // An even count has an edge in the middle, an odd one a facet.
               part: { path: [`pad-${side}`], feature: middle },
-              align: { x: { share: M.less(halfway, middle) }, y: "max" },
+              align: { x: { share: MEASURE.less(halfway, middle) }, y: "max" },
               facing: {
                 out: { x: 0, y: 1, z: 0 },
                 along: { x: 0, y: 0, z: sign },
@@ -202,7 +202,7 @@ export function declarePackSaddle(
         symmetry: "round",
         at: placeTackBack({
           y: radius,
-          z: M.times(-0.5, along),
+          z: MEASURE.times(-0.5, along),
         }),
       },
     ],

@@ -21,7 +21,7 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -143,7 +143,7 @@ function lift(): IStagedCase {
       jointKept("lift", "leftDoor", 0, { from: at("doors/end") }), jointKept("lift", "rightDoor", 0, { from: at("doors/end") }),
       ...pressed("chooses", at("enters/end"), "left", "floorButton3"),
       // The passenger faces the door they came in by, so the right foot is where the left one was on the way in.
-      seen.past("rightSole", "leftSole", AXES.left, "enters/end", { least: limbs.metre(0.15) }),
+      bodySeen.past("rightSole", "leftSole", AXES.left, "enters/end", { least: limbs.metre(0.15) }),
     ],
   });
 }
@@ -189,7 +189,7 @@ function movingFloor(): IStagedCase {
     does: () => [
       standsUntil("a", at("steps on/begin")), stepsTo({ id: "steps on", from: BEGIN, seconds: 0.5, steps: [{ side: "right", to: pallet(-0.1), lift: 0.08 }, { side: "left", to: pallet(0.1), lift: 0.08 }] }),
       AutoMovieMotionPosture.play({ id: "band runs", location: here(), from: STAGE_START, body: "walkway", pace: { type: "keyed" }, keys: [{ when: 0, values: run(0) }, { when: seconds, values: run(seconds) }] }),
-      seen.moved(onPart("a"), "steps on/end", at(STAGE_START.id, seconds), { least: 0.5 }, AXES.ahead),
+      bodySeen.moved(onPart("a"), "steps on/end", at(STAGE_START.id, seconds), { least: 0.5 }, AXES.ahead),
     ],
   });
 }

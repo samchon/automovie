@@ -21,7 +21,7 @@ import { groundShape } from "./groundShape";
  * Uses a bay-anchored 2×2 bilinear heightfield over each bay's local `[minX, maxX] × [minZ, maxZ]`
  * box so linear heights `a.y + sx * (x - a.x) + sz * (z - a.z)` remain exact at large world
  * coordinates without global intercept cancellation. Preserves all usable bays beside indexed
- * findings whenever any bay is degenerate or carries non-finite coordinates.
+ * findings whenever any bay has no measurable horizontal run.
  */
 export function loadedDeckGround(props: {
   readonly entryId: string;
@@ -39,23 +39,24 @@ export function loadedDeckGround(props: {
   const { entryId, spaceId, width, nodes, material = "wood", depth = 0.05, digest } = props;
   const errors: IAutoMovieGeometryError[] = [];
 
-  if (!(width > 0 && width < Infinity)) {
+  // An unbounded width has no corners to place.
+  if (width <= 0 || width === Infinity) {
     errors.push(
-      missGeometry("construction", "Loaded deck width must be finite and positive.", {
+      missGeometry("construction", "Loaded deck width must be positive and bounded.", {
         path: "$input.width",
         value: width,
-        expected: "Finite positive width in metres",
-        fix: "State a finite deck width greater than 0 m.",
+        expected: "Positive bounded width in metres",
+        fix: "State a deck width greater than 0 m.",
       }),
     );
   }
-  if (!(depth >= 0 && depth < Infinity)) {
+  if (depth < 0) {
     errors.push(
-      missGeometry("construction", "Loaded deck depth must be finite and non-negative.", {
+      missGeometry("construction", "Loaded deck depth must be non-negative.", {
         path: "$input.depth",
         value: depth,
-        expected: "Finite non-negative depth in metres",
-        fix: "State a finite deck depth of 0 m or greater.",
+        expected: "Non-negative depth in metres",
+        fix: "State a deck depth of 0 m or greater.",
       }),
     );
   }
@@ -75,38 +76,21 @@ export function loadedDeckGround(props: {
 
   const halfWidth: number = width / 2;
   const patches: IEnvironmentState.IPatch[] = [];
-  const shapes: IAutoMovieEnvironmentCollisionShape[] = [];
   const identity = environmentFrame();
-  const badNodes = new Set<number>();
-
-  for (let i: number = 0; i < nodes.length; ++i) {
-    const n: IAutoMovieVector3 = nodes[i]!;
-    if (!isFiniteVec3(n)) {
-      badNodes.add(i);
-      errors.push(
-        missGeometry("construction", `Loaded deck spine node ${i} has non-finite coordinates.`, {
-          path: `$input.nodes[${i}]`,
-          value: n,
-          expected: "Finite world 3D coordinates",
-          fix: "Provide finite x, y, and z coordinates for every spine node.",
-        }),
-      );
-    }
-  }
 
   for (let i: number = 0; i < nodes.length - 1; ++i) {
-    if (badNodes.has(i) || badNodes.has(i + 1)) continue;
     const a: IAutoMovieVector3 = nodes[i]!;
     const b: IAutoMovieVector3 = nodes[i + 1]!;
     const dx: number = b.x - a.x;
     const dz: number = b.z - a.z;
     const run: number = hypotBinary64(dx, dz);
-    if (!(run > 0 && run < Infinity)) {
+    // Nodes far enough apart overflow the run and leave the bay without a direction.
+    if (run <= 0 || run === Infinity) {
       errors.push(
-        missGeometry("construction", `Loaded deck bay ${i} has zero horizontal run and is omitted.`, {
+        missGeometry("construction", `Loaded deck bay ${i} has ${run <= 0 ? "zero" : "an unmeasurable"} horizontal run and is omitted.`, {
           path: `$input.nodes[${i}]`,
           value: { from: a, to: b },
-          expected: "Positive horizontal run between consecutive deck nodes",
+          expected: "Positive measurable horizontal run between consecutive deck nodes",
           fix: "Separate consecutive spine nodes in XZ so the bay carries a walkable surface.",
         }),
       );
@@ -185,10 +169,16 @@ export function loadedDeckGround(props: {
       depth,
     };
     patches.push(patch);
-    shapes.push(groundShape(patch, digest));
   }
 
-  const value: loadedDeckGround.IValue = { patches, shapes };
+  let shapes: readonly IAutoMovieEnvironmentCollisionShape[] | undefined;
+  const value: loadedDeckGround.IValue = {
+    patches,
+    get shapes(): readonly IAutoMovieEnvironmentCollisionShape[] {
+      shapes ??= patches.map((patch) => groundShape(patch, digest));
+      return shapes;
+    },
+  };
   return errors.length > 0
     ? { success: false, value: patches.length > 0 ? value : null, errors }
     : { success: true, value };
@@ -197,14 +187,7 @@ export function loadedDeckGround(props: {
 export namespace loadedDeckGround {
   export interface IValue {
     readonly patches: readonly IEnvironmentState.IPatch[];
+    /** One solid for each patch, built and digested at the first read. */
     readonly shapes: readonly IAutoMovieEnvironmentCollisionShape[];
   }
-}
-
-function isFiniteVec3(v: IAutoMovieVector3): boolean {
-  return (
-    Math.abs(v.x) < Infinity &&
-    Math.abs(v.y) < Infinity &&
-    Math.abs(v.z) < Infinity
-  );
 }

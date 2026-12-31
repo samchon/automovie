@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { IAutoMovieMetaball } from "@automovie/interface";
 
 import type { IMetaballDistance } from "./IMetaballDistance";
@@ -31,7 +31,7 @@ export function prepareMetaballTrials(
     const { centroid } = probe;
     let distance: number = Infinity;
     for (const index of free)
-      distance = Math.min(distance, V.distance(centroid, balls[index]!.center));
+      distance = Math.min(distance, AutoMovieGeometrySolidVector.distance(centroid, balls[index]!.center));
     const limit: number = distance / 4;
     // The derivative uses squared distances and reciprocal squared radii.
     // Positive acceptance skips resting scans on overflow to Infinity or NaN.
@@ -63,7 +63,7 @@ export function prepareMetaballTrials(
       const ball: IAutoMovieMetaball.IBall = state[index]!;
       reach = Math.max(
         reach,
-        V.distance(ball.center, balls[index]!.center) + ball.radius,
+        AutoMovieGeometrySolidVector.distance(ball.center, balls[index]!.center) + ball.radius,
       );
     }
     return (at) => reach < limits[at]! ? measured.distances[at] : undefined;

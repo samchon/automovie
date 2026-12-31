@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 /**
@@ -13,7 +13,7 @@ export function nextCurveKnot(
   const last = times.length - 1;
   const count = repeats?.count ?? 1;
   if (second < times[0]!) return times[0]!;
-  const { pass, piece, outside } = Cubic.locateCurvePiece(
+  const { pass, piece, outside } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
     times,
     second,
     "right",
@@ -21,6 +21,6 @@ export function nextCurveKnot(
   );
   if (outside) return Infinity;
   return piece + 1 === last && pass + 1 < count
-    ? Cubic.curveKnotSecond(times, 0, pass + 1)
-    : Cubic.curveKnotSecond(times, piece + 1, pass);
+    ? AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, 0, pass + 1)
+    : AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, piece + 1, pass);
 }

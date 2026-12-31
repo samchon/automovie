@@ -13,7 +13,6 @@ import { drawHumanLips } from "../../profile-loft/face/drawHumanLips";
 import { drawHumanNose } from "../../profile-loft/face/drawHumanNose";
 import { drawHumanNostril } from "../../profile-loft/face/drawHumanNostril";
 import type { layHumanFace } from "../../profile-loft/face/layHumanFace";
-import { partHumanNose } from "../../profile-loft/face/partHumanNose";
 
 type IDistance = (point: AutoMovieVector3Tuple) => number;
 
@@ -70,7 +69,7 @@ export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanF
     // Match the physical slit width used by drawHumanOpenings. The lip
     // rows are invariant, but their detail also determines the mesh grid.
     lips: drawHumanLips(head, mouth, (0.4 / 25) * mouth.half),
-    ...partHumanNose(nose, drawHumanNose(nose)),
+    ...drawHumanNose(nose),
     nostril: { ...drawHumanNostril(nose), half: nose.half },
   };
   const cutNode: IHumanSkinNode.IBlend = { ...opening, children: [node, ...opening.children.slice(1)] };

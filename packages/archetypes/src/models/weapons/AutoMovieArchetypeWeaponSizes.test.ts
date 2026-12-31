@@ -11,20 +11,20 @@ import { requireArchetypeFixture } from "../../internal/test/archetypes/requireA
 import { turnParent } from "../../internal/test/part-changes/turnParent";
 import { portSites } from "../../internal/test/parts/portSites";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeArmour as Armour } from "./AutoMovieArchetypeArmour";
-import { AutoMovieArchetypeBow as Bow } from "./AutoMovieArchetypeBow";
-import { AutoMovieArchetypeMagazine as Magazine } from "./AutoMovieArchetypeMagazine";
-import { AutoMovieArchetypePell as Pell } from "./AutoMovieArchetypePell";
-import { AutoMovieArchetypePolearm as Polearm } from "./AutoMovieArchetypePolearm";
-import { AutoMovieArchetypePracticeBaton as Baton } from "./AutoMovieArchetypePracticeBaton";
-import { AutoMovieArchetypeProjectile as Projectile } from "./AutoMovieArchetypeProjectile";
-import { AutoMovieArchetypeShield as Shield } from "./AutoMovieArchetypeShield";
-import { AutoMovieArchetypeStageBayonet as Bayonet } from "./AutoMovieArchetypeStageBayonet";
-import { AutoMovieArchetypeStageCasing as Casing } from "./AutoMovieArchetypeStageCasing";
-import { AutoMovieArchetypeSword as Sword } from "./AutoMovieArchetypeSword";
-import { AutoMovieArchetypeWeaponLoop as Loop } from "./AutoMovieArchetypeWeaponLoop";
-import { AutoMovieArchetypeWeaponRack as Rack } from "./AutoMovieArchetypeWeaponRack";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
+import { AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
+import { AutoMovieArchetypeMagazine } from "./AutoMovieArchetypeMagazine";
+import { AutoMovieArchetypePell } from "./AutoMovieArchetypePell";
+import { AutoMovieArchetypePolearm } from "./AutoMovieArchetypePolearm";
+import { AutoMovieArchetypePracticeBaton } from "./AutoMovieArchetypePracticeBaton";
+import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
+import { AutoMovieArchetypeShield } from "./AutoMovieArchetypeShield";
+import { AutoMovieArchetypeStageBayonet } from "./AutoMovieArchetypeStageBayonet";
+import { AutoMovieArchetypeStageCasing } from "./AutoMovieArchetypeStageCasing";
+import { AutoMovieArchetypeSword } from "./AutoMovieArchetypeSword";
+import { AutoMovieArchetypeWeaponLoop } from "./AutoMovieArchetypeWeaponLoop";
+import { AutoMovieArchetypeWeaponRack } from "./AutoMovieArchetypeWeaponRack";
 
 function contact(part: IAutoMoviePart, name: string) {
   const fixture = openPartFixture({ prop: part });
@@ -42,16 +42,16 @@ function contact(part: IAutoMoviePart, name: string) {
 
 test("carries the rack, belt loop, shield and striking grip into a turned frame", () => {
   const frame = { xyz: [1, 2, 3], xyzw: [0.5, 0.5, 0.5, 0.5] } as const;
-  const rack = Rack.part({ slots: 4, height: 0.72 });
-  const loop = A.assemble({
+  const rack = AutoMovieArchetypeWeaponRack.part({ slots: 4, height: 0.72 });
+  const loop = AutoMovieArchetypePart.assemble({
     base: "loop",
-    uses: { loop: A.use(Loop.part({ strapAt: "middle", aperture: 0.05, length: 0.12 })) },
+    uses: { loop: AutoMovieArchetypePart.use(AutoMovieArchetypeWeaponLoop.part({ strapAt: "middle", aperture: 0.05, length: 0.12 })) },
     joins: {},
-    ports: { base: A.ref("loop", "base") },
-    sites: { belt: A.ref("loop", "belt"), mount: A.ref("loop", "mount") },
+    ports: { base: AutoMovieArchetypePart.ref("loop", "base") },
+    sites: { belt: AutoMovieArchetypePart.ref("loop", "belt"), mount: AutoMovieArchetypePart.ref("loop", "mount") },
   });
-  const shield = Shield.part({ diameter: 0.6, thickness: 0.02, kg: 3 });
-  const baton = Baton.part({ length: 0.7, diameter: 0.04, gripLength: 0.12, hold: 0.1, sweet: 0.06 });
+  const shield = AutoMovieArchetypeShield.part({ diameter: 0.6, thickness: 0.02, kg: 3 });
+  const baton = AutoMovieArchetypePracticeBaton.part({ length: 0.7, diameter: 0.04, gripLength: 0.12, hold: 0.1, sweet: 0.06 });
   readObjects({
     rack, raised: turnParent(rack, frame), loop: turnParent(loop, frame),
     shield: turnParent(shield, frame), baton: turnParent(baton, frame),
@@ -72,7 +72,7 @@ test("carries the rack, belt loop, shield and striking grip into a turned frame"
 });
 
 test("keeps the shield handle separate from the weighed board", () => {
-  const shield = Shield.part({
+  const shield = AutoMovieArchetypeShield.part({
     material: "steel", kg: 7, weight: { type: "measured", kg: 2 },
   });
   assert.equal(contact(shield, "face").material, "steel");
@@ -80,7 +80,7 @@ test("keeps the shield handle separate from the weighed board", () => {
 });
 
 test("raises the rack rail above the slot by the chosen height", () => {
-  const rack = Rack.part({
+  const rack = AutoMovieArchetypeWeaponRack.part({
     height: 0.72, material: "steel", kg: 5, weight: { type: "measured", kg: 9 },
   });
   for (const name of ["rail1", "slot1"])
@@ -93,7 +93,7 @@ test("raises the rack rail above the slot by the chosen height", () => {
 
 test("fits the belt halfway along a longer loop", () => {
   const sizes = { strapAt: "middle", aperture: 0.05, length: 0.12, kg: 0.2, material: "rubber" } as const;
-  const loop = Loop.part(sizes);
+  const loop = AutoMovieArchetypeWeaponLoop.part(sizes);
   const belt = contact(loop, "belt");
   assert.equal(belt.material, "rubber");
   assert.equal(belt.on.type, "link");
@@ -103,12 +103,12 @@ test("fits the belt halfway along a longer loop", () => {
     stands("mount", [0, 0.12, 0]);
     assertNear(weigh().mass, 0.2, "stated mass");
   });
-  readPart(Loop.part({ ...sizes, weight: { type: "measured", kg: 0.3 } }),
+  readPart(AutoMovieArchetypeWeaponLoop.part({ ...sizes, weight: { type: "measured", kg: 0.3 } }),
     ({ weigh }) => assertNear(weigh().mass, 0.3, "overridden mass"));
 });
 
 test("keeps a chosen baton grip while extending its shaft", () => {
-  const baton = Baton.part({ length: 0.7, diameter: 0.04, gripLength: 0.12, hold: 0.1, sweet: 0.06 });
+  const baton = AutoMovieArchetypePracticeBaton.part({ length: 0.7, diameter: 0.04, gripLength: 0.12, hold: 0.1, sweet: 0.06 });
   const { surface } = contact(baton, "grip");
   assert.ok(surface?.type === "line");
   assert.deepEqual(surface.points.map(({ x }) => x), [-0.06, 0.06]);
@@ -118,9 +118,9 @@ test("keeps a chosen baton grip while extending its shaft", () => {
 });
 
 test("sets the pell into the ground or braces it on four wider feet", () => {
-  readPartPieces(Pell.part({ footing: "ground", buried: 0.38 }), (extent) =>
+  readPartPieces(AutoMovieArchetypePell.part({ footing: "ground", buried: 0.38 }), (extent) =>
     assertNear(extent("post").y.low, -0.38, "buried end"));
-  const stand = Pell.part({ footSpan: 1.2, footWidth: 0.09, footHeight: 0.06, braceWidth: 0.045 });
+  const stand = AutoMovieArchetypePell.part({ footSpan: 1.2, footWidth: 0.09, footHeight: 0.06, braceWidth: 0.045 });
   readPartPieces(stand, (extent) => {
     const foot = extent("footFront");
     assertNear(foot.z.high, 0.6, "foot end");
@@ -140,7 +140,7 @@ test("sets the pell into the ground or braces it on four wider feet", () => {
 });
 
 test("fits a broader sword blade and a longer hilt to the same shoulder", () => {
-  readPartPieces(Sword.part({ bladeWidth: 0.06, hiltLength: 0.22 }), (extent, points) => {
+  readPartPieces(AutoMovieArchetypeSword.part({ bladeWidth: 0.06, hiltLength: 0.22 }), (extent, points) => {
     assertNear(extent("pommel").y.low, -0.22, "hilt end");
     const shoulder = points("blade").filter(([, y]) => Math.abs(y) < 1e-9).map(([, , z]) => z);
     assertNear(Math.max(...shoulder) - Math.min(...shoulder), 0.06, "guard width of blade");
@@ -149,13 +149,13 @@ test("fits a broader sword blade and a longer hilt to the same shoulder", () => 
 
 test.each(["low", "high"] as const)("keeps fitted mouths and tips at %s detail", (detail) => {
   const fixture = openPartFixture({
-    arrow: A.use(portSites(Projectile.part({ pinch: 0.04 })), { detail }),
-    lance: A.use(portSites(Polearm.part({ kind: "lance", headLength: 0.277 })), { detail }),
-    spear: A.use(portSites(Polearm.part({ model: "walesIron" })), { detail }),
-    socket: A.use(portSites(Bayonet.part({
+    arrow: AutoMovieArchetypePart.use(portSites(AutoMovieArchetypeProjectile.part({ pinch: 0.04 })), { detail }),
+    lance: AutoMovieArchetypePart.use(portSites(AutoMovieArchetypePolearm.part({ kind: "lance", headLength: 0.277 })), { detail }),
+    spear: AutoMovieArchetypePart.use(portSites(AutoMovieArchetypePolearm.part({ model: "walesIron" })), { detail }),
+    socket: AutoMovieArchetypePart.use(portSites(AutoMovieArchetypeStageBayonet.part({
       socket: 0.12, blade: 0.45, crank: 0.03, barrelRadius: 0.012, gap: 0.001,
     })), { detail }),
-    casing: A.use(portSites(Casing.part({ length: 0.07, neck: 0.009, wall: 0.0005 })), { detail }),
+    casing: AutoMovieArchetypePart.use(portSites(AutoMovieArchetypeStageCasing.part({ length: 0.07, neck: 0.009, wall: 0.0005 })), { detail }),
   });
   try {
     assertTriple(fixture.port("arrow", "site:nockGrip").at, [0, 0.04, 0], "pinch");
@@ -180,9 +180,9 @@ test.each(["low", "high"] as const)("keeps fitted mouths and tips at %s detail",
 });
 
 test("moves the pinch forward and thickens the fuze on the stage props", () => {
-  readObjects({ arrow: Projectile.part({ pinch: 0.04 }) }, ({ site }) =>
+  readObjects({ arrow: AutoMovieArchetypeProjectile.part({ pinch: 0.04 }) }, ({ site }) =>
     assertTriple(site("arrow", "nockGrip").at, [0, 0.04, 0], "pinch"));
-  readPartPieces(Projectile.part({ kind: "grenade", fuzeRadius: 0.009 }), (extent) =>
+  readPartPieces(AutoMovieArchetypeProjectile.part({ kind: "grenade", fuzeRadius: 0.009 }), (extent) =>
     assertNear(extent("fuze").x.size, 0.018, "fuze diameter"));
 });
 
@@ -191,8 +191,8 @@ test("moves the balance toward a heavier socket without shifting the head", () =
     length: 1.6, gripLength: 0.25, headLength: 0.4, headMass: 0.5, headWidth: 0.06,
     socketLength: 0.12, neckWidth: 0.024, bladeWidest: 0.2, headThickness: 0.014, pointWidth: 0.002,
   };
-  const light = Polearm.part({ ...sizes, socketShare: 0.2 });
-  const heavy = Polearm.part({ ...sizes, socketShare: 0.6 });
+  const light = AutoMovieArchetypePolearm.part({ ...sizes, socketShare: 0.2 });
+  const heavy = AutoMovieArchetypePolearm.part({ ...sizes, socketShare: 0.6 });
   const { surface } = contact(light, "grip");
   assert.ok(surface?.type === "line");
   assert.deepEqual(surface.points.map(({ x }) => x), [-0.125, 0.125]);
@@ -214,9 +214,9 @@ test("moves the balance toward a heavier socket without shifting the head", () =
 });
 
 test("splits a bow's stated mass between a fixed riser and longer limbs", () => {
-  const long = Bow.part({ length: 2, material: "plastic", kg: 1.4 });
+  const long = AutoMovieArchetypeBow.part({ length: 2, material: "plastic", kg: 1.4 });
   assert.equal(contact(long, "grip").material, "plastic");
-  const weighed = Bow.part({ partWeight: { type: "measured", kg: 0.5 }, totalKg: 1.2 });
+  const weighed = AutoMovieArchetypeBow.part({ partWeight: { type: "measured", kg: 0.5 }, totalKg: 1.2 });
   readObjects({ long, weighed }, ({ compiler, weigh, extent }) => {
     assertNear(weigh("long").mass, 1.4, "long bow");
     assertNear(extent("long").max.y, 1, "upper limb");
@@ -232,7 +232,7 @@ test("splits a bow's stated mass between a fixed riser and longer limbs", () => 
 });
 
 test("mirrors the thumb pivot and respects the four armour travel limits", () => {
-  const hand = Armour.part({
+  const hand = AutoMovieArchetypeArmour.part({
     kind: "gauntlet", side: "right", width: 0.18, height: 0.2, depth: 0.12,
     fingerBend: 42, thumbBend: 27, material: "leather", kg: 0.4, totalKg: 0.7,
   });
@@ -244,8 +244,8 @@ test("mirrors the thumb pivot and respects the four armour travel limits", () =>
   });
   for (const [part, name, limit] of [
     [hand, "fingers", 42], [hand, "thumb", 27],
-    [Armour.part({ kind: "closedHelmet", visorLift: 54 }), "visor", 54],
-    [Armour.part({ kind: "greave", openTravel: 65 }), "open", 65],
+    [AutoMovieArchetypeArmour.part({ kind: "closedHelmet", visorLift: 54 }), "visor", 54],
+    [AutoMovieArchetypeArmour.part({ kind: "greave", openTravel: 65 }), "open", 65],
   ] as const)
     readPart(part, ({ port, refuses }) => {
       assert.deepEqual(port("base", { [name]: limit }), port("base"));
@@ -254,7 +254,7 @@ test("mirrors the thumb pivot and respects the four armour travel limits", () =>
 });
 
 test("uses the selected helmet drawing independently of its weighed shell", () => {
-  const helmet = Armour.part({
+  const helmet = AutoMovieArchetypeArmour.part({
     kg: 3, weight: { type: "measured", kg: 1.5 },
     drawing: { type: "revolve", profile: [{ x: 0, y: -0.14 }, { x: 0.11, y: -0.14 }, { x: 0, y: 0.14 }] },
   });
@@ -273,11 +273,11 @@ test("fits the magazine follower and display round within a bent shell", () => {
     roundDiameter: 0.012, roundLength: 0.04, noseLength: 0.01, tipDiameter: 0.004,
     build: { nose: { along: 0.6, closed: 0.5 } },
   } as const;
-  const mag = Magazine.part(sizes);
-  readObjects({ empty: Magazine.part({ ...sizes, loaded: false }) }, ({ site }) =>
+  const mag = AutoMovieArchetypeMagazine.part(sizes);
+  readObjects({ empty: AutoMovieArchetypeMagazine.part({ ...sizes, loaded: false }) }, ({ site }) =>
     assertTriple(site("empty", "follower").at, [0, 0.198, -0.00484], "empty follower"));
   for (const tipDiameter of [0.004, 0.006])
-    readPartPieces(Magazine.part({ ...sizes, tipDiameter }), (_, points) => {
+    readPartPieces(AutoMovieArchetypeMagazine.part({ ...sizes, tipDiameter }), (_, points) => {
       const tip = points("round").filter(([, , z]) => Math.abs(z - 0.01264) <= 1e-9);
       const radius = Math.max(...tip.map(([x, y]) => Math.hypot(x, y - 0.192)));
       assertNear(radius, tipDiameter / 2, "nose end");
@@ -301,7 +301,7 @@ test("fits the magazine follower and display round within a bent shell", () => {
 });
 
 test("keeps the stage blade offset from a thicker, longer socket", () => {
-  const prop = Bayonet.part({
+  const prop = AutoMovieArchetypeStageBayonet.part({
     socket: 0.12, crank: 0.03, crankHeight: 0.016, width: 0.024, back: 0.004, ridge: 0.007,
     barrelRadius: 0.012, wall: 0.002, gap: 0.001, slot: 0.008, slotEnd: 0.03,
   });
@@ -321,7 +321,7 @@ test("keeps the stage blade offset from a thicker, longer socket", () => {
 });
 
 test("shows the rim, groove, shoulder and open neck of an empty stage case", () => {
-  const casing = Casing.part({
+  const casing = AutoMovieArchetypeStageCasing.part({
     diameter: 0.014, lip: 0.002, head: 0.007, groove: 0.01, grooveLength: 0.001,
     base: 0.013, shoulder: 0.012, neck: 0.009, wall: 0.0005,
     length: 0.07, shoulderLength: 0.005, neckLength: 0.01,

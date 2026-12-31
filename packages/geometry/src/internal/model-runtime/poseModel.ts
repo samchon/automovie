@@ -191,8 +191,10 @@ export function poseModel(
         if (!coordinate) continue;
         value ??= parent ? compose(parent, frame) : frame;
         if (axis.unit === "deg") {
-          const turns = (step.turns ??= new Array(axes.length));
-          const turn = (turns[i] ??= prepareAxisAngle(axis.direction));
+          step.turns ??= new Array(axes.length);
+          const turns = step.turns;
+          turns[i] ??= prepareAxisAngle(axis.direction);
+          const turn = turns[i]!;
           value = {
             translation: {
               x: value.translation.x + 0,

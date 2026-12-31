@@ -21,6 +21,7 @@ export function standFrame(
     start,
     end,
     count: 1,
+    stopped: true,
     states: [still, { ...still, second: end }],
     steps: [],
     cases: [],

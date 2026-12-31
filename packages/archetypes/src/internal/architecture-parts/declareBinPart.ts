@@ -2,8 +2,8 @@ import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/inte
 
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { BIN_UNITS } from "../mounted-fixtures/BIN_UNITS";
@@ -152,20 +152,20 @@ function declareWheelieBinPart(
         wheelWidth,
         lidTravel,
       } = q;
-      const halfW = M.times(0.5, width);
-      const front = M.times(0.5, depth);
-      const back = M.times(-0.5, depth);
-      const hub = M.times(0.5, wheel);
-      const recess = M.plus(wheel, wall);
-      const step = M.plus(back, recess);
-      const axleZ = M.plus(back, hub);
-      const thin = M.times(0.5, bar);
-      const barY = M.less(height, thin);
-      const barZ = M.plus(M.less(front, overallDepth), thin);
-      const armLen = M.less(back, barZ);
-      const armMidZ = M.times(0.5, M.plus(back, barZ));
-      const lidH = M.less(top, height);
-      const sideX = M.times(0.5, M.less(width, wall));
+      const halfW = MEASURE.times(0.5, width);
+      const front = MEASURE.times(0.5, depth);
+      const back = MEASURE.times(-0.5, depth);
+      const hub = MEASURE.times(0.5, wheel);
+      const recess = MEASURE.plus(wheel, wall);
+      const step = MEASURE.plus(back, recess);
+      const axleZ = MEASURE.plus(back, hub);
+      const thin = MEASURE.times(0.5, bar);
+      const barY = MEASURE.less(height, thin);
+      const barZ = MEASURE.plus(MEASURE.less(front, overallDepth), thin);
+      const armLen = MEASURE.less(back, barZ);
+      const armMidZ = MEASURE.times(0.5, MEASURE.plus(back, barZ));
+      const lidH = MEASURE.less(top, height);
+      const sideX = MEASURE.times(0.5, MEASURE.less(width, wall));
       const run = [
         { x: back, y: height },
         { x: back, y: recess },
@@ -183,7 +183,7 @@ function declareWheelieBinPart(
             type: "extrusion",
             outer: run,
             wall: { thickness: wall, open: true },
-            depth: M.less(width, M.times(2, wall)),
+            depth: MEASURE.less(width, MEASURE.times(2, wall)),
           },
           at: [0, 0, 0],
           turn: shellTurn,
@@ -201,14 +201,14 @@ function declareWheelieBinPart(
         },
         "side-right": {
           shape: { type: "extrusion", outer: run, depth: wall },
-          at: [M.times(-1, sideX), 0, 0],
+          at: [MEASURE.times(-1, sideX), 0, 0],
           turn: shellTurn,
           material: "plastic",
           color: colors.body,
           share: 1.5,
         },
         axle: {
-          shape: { type: "cylinder", radius: M.times(0.5, axle), height: width },
+          shape: { type: "cylinder", radius: MEASURE.times(0.5, axle), height: width },
           at: [0, hub, axleZ],
           turn: facing("+x", "+y"),
           material: "steel",
@@ -232,11 +232,11 @@ function declareWheelieBinPart(
           sites: {
             face: padSite(
               [width, height],
-              [0, M.times(0.5, height), front],
+              [0, MEASURE.times(0.5, height), front],
               facing("+z", "+x"),
             ),
             mouth: apertureSite(
-              [M.less(width, M.times(2, wall)), M.less(depth, M.times(2, wall)), wall],
+              [MEASURE.less(width, MEASURE.times(2, wall)), MEASURE.less(depth, MEASURE.times(2, wall)), wall],
               [0, height, 0],
               facing("-z", "+x"),
             ),
@@ -247,7 +247,7 @@ function declareWheelieBinPart(
           solids: {
             lid: {
               shape: { type: "box", width, height: lidH, depth },
-              at: [0, M.plus(height, M.times(0.5, lidH)), 0],
+              at: [0, MEASURE.plus(height, MEASURE.times(0.5, lidH)), 0],
               material: "plastic",
               color: colors.body,
               share: 1.2,
@@ -272,18 +272,18 @@ function declareWheelieBinPart(
         string,
         NonNullable<NonNullable<IStandingBodies["exports"]>["bands"]>[string]
       > = {};
-      const wheelHalf = M.times(0.5, wheelWidth);
+      const wheelHalf = MEASURE.times(0.5, wheelWidth);
 
       for (const [side, sign] of [
         ["left", 1 as const],
         ["right", -1 as const],
       ] as const) {
-        const armX = M.times(sign, M.less(M.times(0.5, handle), thin));
-        const bracketX = M.times(sign, M.less(halfW, M.plus(wheelWidth, bar)));
-        const bracketH = M.less(recess, hub);
+        const armX = MEASURE.times(sign, MEASURE.less(MEASURE.times(0.5, handle), thin));
+        const bracketX = MEASURE.times(sign, MEASURE.less(halfW, MEASURE.plus(wheelWidth, bar)));
+        const bracketH = MEASURE.less(recess, hub);
         bodySolids[`bracket-${side}`] = {
           shape: { type: "box", width: bar, height: bracketH, depth: bar },
-          at: [bracketX, M.plus(hub, M.times(0.5, bracketH)), axleZ],
+          at: [bracketX, MEASURE.plus(hub, MEASURE.times(0.5, bracketH)), axleZ],
           material: "plastic",
           color: colors.body,
           share: 0.1,
@@ -298,7 +298,7 @@ function declareWheelieBinPart(
         };
 
         const wheelId = `wheel-${side}`;
-        const wheelCenterX = M.times(sign, M.less(halfW, wheelHalf));
+        const wheelCenterX = MEASURE.times(sign, MEASURE.less(halfW, wheelHalf));
         bodies[wheelId] = {
           solids: {
             [wheelId]: {
@@ -321,12 +321,12 @@ function declareWheelieBinPart(
           range: "endless",
         };
         bands[wheelId] = {
-          at: A.ref(wheelId, `joint/${wheelId}`),
+          at: AutoMovieArchetypePart.ref(wheelId, `joint/${wheelId}`),
           axis: { joint: wheelId },
           coaxialGap: 0,
           coaxialAngle: 0,
           radius: hub,
-          interval: [M.times(-1, wheelHalf), wheelHalf],
+          interval: [MEASURE.times(-1, wheelHalf), wheelHalf],
           material: "rubber",
         };
       }
@@ -338,7 +338,7 @@ function declareWheelieBinPart(
         bodies,
         joints,
         exports: { bands },
-      }, { leaf: "lid" });
+      }, { leaves: ["lid"] });
     },
   );
 }
@@ -478,13 +478,13 @@ function declareDumpsterPart(
         pocketHeight,
         lidTravel,
       } = q;
-      const bodyW = M.less(totalWidth, M.times(2, pocketWidth));
-      const frontTop = M.less(height, lidThickness);
-      const backTop = M.less(top, lidThickness);
-      const front = M.times(0.5, depth);
-      const back = M.times(-0.5, depth);
-      const foot = M.plus(back, baseDepth);
-      const sideX = M.times(0.5, M.less(bodyW, wall));
+      const bodyW = MEASURE.less(totalWidth, MEASURE.times(2, pocketWidth));
+      const frontTop = MEASURE.less(height, lidThickness);
+      const backTop = MEASURE.less(top, lidThickness);
+      const front = MEASURE.times(0.5, depth);
+      const back = MEASURE.times(-0.5, depth);
+      const foot = MEASURE.plus(back, baseDepth);
+      const sideX = MEASURE.times(0.5, MEASURE.less(bodyW, wall));
       const shellTurn = facing("+y", "+z");
       const run = [
         { x: back, y: backTop },
@@ -494,12 +494,12 @@ function declareDumpsterPart(
         { x: front, y: waist },
         { x: front, y: frontTop },
       ];
-      const lidMidY = M.plus(M.times(0.5, M.plus(backTop, frontTop)), M.times(0.5, lidThickness));
+      const lidMidY = MEASURE.plus(MEASURE.times(0.5, MEASURE.plus(backTop, frontTop)), MEASURE.times(0.5, lidThickness));
 
-      const pocketInnerW = M.less(pocketWidth, M.times(2, wall));
-      const pocketInnerH = M.less(pocketHeight, M.times(2, wall));
-      const pocketCenterX = M.plus(M.times(0.5, bodyW), M.times(0.5, pocketWidth));
-      const pocketCenterY = M.plus(waist, M.times(0.5, pocketHeight));
+      const pocketInnerW = MEASURE.less(pocketWidth, MEASURE.times(2, wall));
+      const pocketInnerH = MEASURE.less(pocketHeight, MEASURE.times(2, wall));
+      const pocketCenterX = MEASURE.plus(MEASURE.times(0.5, bodyW), MEASURE.times(0.5, pocketWidth));
+      const pocketCenterY = MEASURE.plus(waist, MEASURE.times(0.5, pocketHeight));
       const pocketShape: IStandingBodies.ISolid["shape"] = {
         type: "extrusion",
         outer: rectangleOutline<string>(pocketWidth, pocketHeight),
@@ -519,7 +519,7 @@ function declareDumpsterPart(
                   type: "extrusion",
                   outer: run,
                   wall: { thickness: wall, open: true },
-                  depth: M.less(bodyW, M.times(2, wall)),
+                  depth: MEASURE.less(bodyW, MEASURE.times(2, wall)),
                 },
                 at: [0, 0, 0],
                 turn: shellTurn,
@@ -537,7 +537,7 @@ function declareDumpsterPart(
               },
               "side-right": {
                 shape: { type: "extrusion", outer: run, depth: wall },
-                at: [M.times(-1, sideX), 0, 0],
+                at: [MEASURE.times(-1, sideX), 0, 0],
                 turn: shellTurn,
                 material: "steel",
                 color: colors.body,
@@ -552,7 +552,7 @@ function declareDumpsterPart(
               },
               "pocket-right": {
                 shape: pocketShape,
-                at: [M.times(-1, pocketCenterX), pocketCenterY, 0],
+                at: [MEASURE.times(-1, pocketCenterX), pocketCenterY, 0],
                 material: "steel",
                 color: colors.body,
                 share: 0.8,
@@ -560,12 +560,12 @@ function declareDumpsterPart(
             },
             sites: {
               face: padSite(
-                [bodyW, M.less(frontTop, waist)],
-                [0, M.times(0.5, M.plus(waist, frontTop)), front],
+                [bodyW, MEASURE.less(frontTop, waist)],
+                [0, MEASURE.times(0.5, MEASURE.plus(waist, frontTop)), front],
                 facing("+z", "+x"),
               ),
               mouth: apertureSite(
-                [M.less(bodyW, M.times(2, wall)), M.less(depth, M.times(2, wall)), wall],
+                [MEASURE.less(bodyW, MEASURE.times(2, wall)), MEASURE.less(depth, MEASURE.times(2, wall)), wall],
                 [0, frontTop, 0],
                 facing("-z", "+x"),
               ),
@@ -575,7 +575,7 @@ function declareDumpsterPart(
               ),
               "pocket-right": apertureSite(
                 [pocketInnerW, pocketInnerH, depth],
-                [M.times(-1, pocketCenterX), pocketCenterY, 0],
+                [MEASURE.times(-1, pocketCenterX), pocketCenterY, 0],
               ),
             },
           },
@@ -608,7 +608,7 @@ function declareDumpsterPart(
             range: [0, lidTravel],
           },
         },
-      }, { leaf: "lid" });
+      }, { leaves: ["lid"] });
     },
   );
 }

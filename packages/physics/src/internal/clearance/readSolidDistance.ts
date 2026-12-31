@@ -21,7 +21,7 @@ import { upperSum } from "./upperSum";
  * @param atA First number of A's link in `places`.
  * @param work Its `trial` receives the reading.
  * @param widerThan For containment, a wall that leaves this much or less need only report that bound.
- * @param rank Whether the distance will order competing witnesses on a compound link.
+ * @param resolve Resolve an admitted core gap for a distance reading or to rank competing witnesses.
  * @returns Whether they are nearer than `within`. Only then is the reading whole.
  */
 export function readSolidDistance(
@@ -42,11 +42,12 @@ export function readSolidDistance(
   },
   widerThan: number = -Infinity,
   skipBall: boolean = false,
-  rank: boolean = false,
+  resolve: boolean = false,
 ): boolean {
   const { trial, found } = work;
   work.trialGap = undefined;
-  trial.under = trial.over = 0;
+  trial.under = 0;
+  trial.over = 0;
   if (type === "apart" && !skipBall && within !== Infinity && isBeyond(a, atA, b, atB, places, within, work)) {
     // The upper endpoint for the enclosing balls says nothing about the solids.
     trial.far = Infinity;
@@ -68,7 +69,7 @@ export function readSolidDistance(
         separation,
         found,
         met,
-        rank,
+        resolve,
       );
     // A direct rejection can still supply both certified endpoints.
     if (separation.certified) {
@@ -98,6 +99,11 @@ export function readSolidDistance(
     if (a.spread !== 0 || b.spread !== 0)
       trial.far = upperSum(upperSum(trial.far, a.spread), b.spread);
     copyReadout(found, trial);
+    // A reversed support search can give zero the opposite sign from
+    // the projected normal for the same witness.
+    trial.normal.x += 0;
+    trial.normal.y += 0;
+    trial.normal.z += 0;
     return true;
   }
   if (a.type !== "ground" && b.type === "convex" && type === "inside") {
@@ -118,9 +124,9 @@ export function readSolidDistance(
   if (a.type === "surface" && a.solid.kind === "terrain" && b.type !== "ground")
     return turned(readReliefDistance(b, atB, a, places, within, work, trial));
   if (a.type !== "ground" && b.type === "surface")
-    return readSurfaceDistance(type, a, atA, b, atB, places, within, work, trial, surfaceOptions);
+    return readSurfaceDistance(type, a, atA, b, atB, places, within, work, trial, surfaceOptions, resolve);
   if (a.type === "surface" && b.type === "convex")
-    return turned(readSurfaceDistance(type, b, atB, a, atA, places, within, work, trial, surfaceOptions));
+    return turned(readSurfaceDistance(type, b, atB, a, atA, places, within, work, trial, surfaceOptions, resolve));
   if (a.type !== "ground" && b.type === "ground")
     return readGroundDistance(a.corners, a.type === "convex" ? a.spread : 0, atA, b, places, within, work, trial);
   if (a.type === "ground" && b.type !== "ground")

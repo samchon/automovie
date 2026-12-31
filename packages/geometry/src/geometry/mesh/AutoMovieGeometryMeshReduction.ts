@@ -43,12 +43,71 @@ export namespace AutoMovieGeometryMeshReduction {
     readonly certificate: ICertificate;
   }
 
+  /** A vertex stream that has to stay within a limit over both whole surfaces. */
+  export interface IAttribute {
+    /** One row for each vertex of the source, decoded to plain numbers. */
+    readonly source: ArrayLike<number>;
+    /** One row for each entry of `IReduced.vertices`. Absent where the tier keeps the rows of the source. */
+    readonly reduced?: ArrayLike<number>;
+    /** Members of a row. */
+    readonly size: number;
+    /** Largest change of each member, in the unit of the stream. */
+    readonly limit: number;
+    /** Hold the length of the change of a whole row to `limit`, not each member. */
+    readonly together?: boolean;
+  }
+
+  /** The vertex normals of a source and a tier. They need no unit length. */
+  export interface INormalAttribute {
+    /** Three members for each vertex of the source. */
+    readonly source: ArrayLike<number>;
+    /** Three members for each entry of `IReduced.vertices`. Absent where the tier keeps those of the source. */
+    readonly reduced?: ArrayLike<number>;
+    /** Largest turn in degrees. From 180 on, a turn that cannot be bounded holds and counts as 180. */
+    readonly maxDegrees: number;
+    /**
+     * Refine the certified turn, as far as the bounded division goes, until it exceeds the greatest
+     * turn measured by at most this many degrees. Absent, refinement ends at `maxDegrees`.
+     */
+    readonly slackDegrees?: number;
+  }
+
+  /** The vertex streams to compare between a source and a tier. */
+  export interface IAttributeRequest {
+    /** Largest distance in position units between two points that are compared, the error of the tier. */
+    readonly distance: number;
+    readonly attributes: readonly IAttribute[];
+    readonly normals?: INormalAttribute;
+  }
+
+  /** Whether a tier keeps the vertex streams of its source at every point of both surfaces. */
+  export interface IAttributeCertificate {
+    readonly certified: boolean;
+    /**
+     * Source vertices beside a loss, which can lock a retry. Empty for a certified tier, and for one
+     * with foreign vertices, a source without a surface or a stream that lacks rows.
+     */
+    readonly violating: readonly number[];
+    /** Upper bound of the turn of a normal between the surfaces. 180 for a refused tier. */
+    readonly maxNormalAngleDegrees: number;
+    /** Greatest turn at a drawn source vertex that the tier removed. 180 for a refused tier. */
+    readonly maxVertexNormalAngleDegrees: number;
+  }
+
   /** One immutable source snapshot for independently certified tiers. */
   export interface IPrepared {
     /** Additional locks belong only to this candidate, including a retry. */
     reduceCertified(error: number, additionalLocks?: Iterable<number>): ICertifiedResult;
     /** Check a supplied tier against the original source and base locks. */
     certify(reduced: IReduced, error: number): ICertificate;
+    /**
+     * Check what a tier carries on its vertices, over both whole surfaces.
+     *
+     * Vertices that agree do not suffice, for a turned diagonal changes what lies between them.
+     * Corresponding points are at most `distance` apart, but `certify` or `reduceCertified` alone
+     * decides the surface error. A comparison that ends undecided is refused.
+     */
+    certifyAttributes(reduced: IReduced, request: IAttributeRequest): IAttributeCertificate;
   }
 
   /**

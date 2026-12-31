@@ -8,7 +8,7 @@ import type {
 import { admitMeasurement } from "../internal/check-judging/admitMeasurement";
 import { judgeMeasurement } from "../internal/check-judging/judgeMeasurement";
 import { judgeReceipt } from "../internal/check-judging/judgeReceipt";
-import { prepareCapture as prepare } from "../internal/check-judging/prepareCapture";
+import * as prepareCaptureModule from "../internal/check-judging/prepareCapture";
 
 /**
  * Judge the checks of a production by records and digests that the caller has read.
@@ -46,7 +46,7 @@ export namespace AutoMovieCompilerCheckJudging {
    * record order. The list is empty when the record settles the check without its stills.
    */
   export function stills(props: ICaptureRequest): readonly string[] {
-    return prepare(props).stills;
+    return prepareCaptureModule.prepareCapture(props).stills;
   }
 
   /** A selection and the verdict that the bytes of that same selection decide. */
@@ -57,7 +57,7 @@ export namespace AutoMovieCompilerCheckJudging {
 
   /** Select once when reading the stills and judging the same immutable capture. */
   export function prepareCapture(props: ICaptureRequest): IPreparedCapture {
-    return prepare(props);
+    return prepareCaptureModule.prepareCapture(props);
   }
 
   /**
@@ -69,7 +69,7 @@ export namespace AutoMovieCompilerCheckJudging {
    * not confirmed or lies beside them.
    */
   export function capture(props: ICaptureProps): IVerdict {
-    return prepare(props).judge(props.digests);
+    return prepareCaptureModule.prepareCapture(props).judge(props.digests);
   }
 
   export type IReviewProps = AutoMovieFilmCheckJudging.IReviewProps;

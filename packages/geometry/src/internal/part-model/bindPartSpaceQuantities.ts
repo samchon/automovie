@@ -5,7 +5,7 @@ import type {
   IAutoMoviePartSpace,
 } from "@automovie/interface";
 
-import { deriveSeed } from "../counter-random/deriveSeed";
+import { deriveNumericSeed } from "../counter-random/deriveNumericSeed";
 import { stationPathKey } from "../environment-runtime/stationPathKey";
 import { familyFinding } from "../family/familyFinding";
 import type { IModelMeasure } from "../model-draw/IModelMeasure";
@@ -166,7 +166,7 @@ export function bindPartSpaceQuantities(
     seen.add(rawSpace);
     for (const child of rawSpace.children) {
       const childScale: number = child.scale === undefined ? spaceScale : spaceScale * child.scale;
-      if (!(childScale > 0 && childScale < Infinity)) continue;
+      if (childScale <= 0 || childScale === Infinity) continue;
       if ("repeat" in child && child.repeat !== undefined) {
         const { byKey } = child.repeat;
         const { keys } = expandPartSpaceRepeat(child.repeat, []);
@@ -191,7 +191,7 @@ export function bindPartSpaceQuantities(
   ): number | undefined {
     const raw = child.scale;
     if (raw === undefined) return parentScale;
-    if (!(typeof raw === "number" && raw > 0 && raw < Infinity)) {
+    if (typeof raw !== "number" || raw <= 0 || raw === Infinity) {
       errors.push(
         familyFinding(
           "model.space",
@@ -206,7 +206,8 @@ export function bindPartSpaceQuantities(
       return undefined;
     }
     const next: number = parentScale * raw;
-    if (!(next > 0 && next < Infinity)) {
+    // Nested scales can underflow to zero or overflow.
+    if (next <= 0 || next === Infinity) {
       errors.push(
         familyFinding(
           "model.space",
@@ -908,7 +909,7 @@ export function bindPartSpaceQuantities(
     measures: Map<object, IModelMeasure>,
   ): IModelMeasure | undefined {
     if (typeof expr === "number") {
-      if (!(Math.abs(expr) < Infinity)) {
+      if (Math.abs(expr) === Infinity) {
         errors.push(
           familyFinding(
             "model.space",
@@ -936,11 +937,11 @@ export function bindPartSpaceQuantities(
         },
         undefined,
         measures,
+        expectedUnit,
       );
       if (
         expectedUnit !== undefined &&
         measure.unit !== undefined &&
-        measure.unit !== "" &&
         measure.unit !== expectedUnit
       ) {
         errors.push(
@@ -1325,7 +1326,7 @@ function spaceTreeHasRandomDraw(
 }
 
 function childStreamSeed(parentSeed: number, childName: string): number {
-  return Number.parseInt(deriveSeed(String(parentSeed), "space", childName).slice(0, 13), 16);
+  return deriveNumericSeed(parentSeed, "space", childName);
 }
 
 function isExpressionObject(record: Readonly<Record<string, unknown>>): boolean {

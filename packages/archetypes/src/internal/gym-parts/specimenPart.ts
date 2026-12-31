@@ -13,6 +13,7 @@ export function specimenPart<D extends string>(
 ): IAutoMoviePartAssembly {
   const limits: Partial<Record<D, IAutoMovieModelLimit<D>>> = {};
   for (const key in units)
-    limits[key] = authoredLimit<D>(units[key], `A specimen states its ${key}.`);
+    if (Object.hasOwn(units, key))
+      limits[key] = authoredLimit<D>(units[key], `A specimen states its ${key}.`);
   return declareDrawnPart<D>({ family, units, limits }, input, build);
 }

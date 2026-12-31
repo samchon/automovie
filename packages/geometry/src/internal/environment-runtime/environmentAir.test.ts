@@ -4,7 +4,7 @@ import { describe, it } from "vitest";
 
 import { expBinary64 } from "../binary64/binary64Operations/expBinary64";
 import { digestTestContent } from "../test/model/digestTestContent";
-import { AutoMovieGeometryEnvironment as Environment } from "../../environment/AutoMovieGeometryEnvironment";
+import { AutoMovieGeometryEnvironment } from "../../environment/AutoMovieGeometryEnvironment";
 import { checkRegionOverlaps } from "./checkRegionOverlaps";
 import { buildEnclosedRegion } from "./buildEnclosedRegion";
 import { environmentFrame } from "./environmentFrame";
@@ -304,8 +304,8 @@ it("rejects a cyclic room parent before air selection", () => {
     const overlap = checkRegionOverlaps(regions);
     const point = { x: 3, y: 1, z: 3 };
     const expected = cycle ? "A" : "B";
-    assert.equal(Environment.roomOfPoint(rooms, point)?.spaceId, expected);
-    assert.equal(Environment.prepareRoomLocator(rooms).at(point)?.spaceId, expected);
+    assert.equal(AutoMovieGeometryEnvironment.roomOfPoint(rooms, point)?.spaceId, expected);
+    assert.equal(AutoMovieGeometryEnvironment.prepareRoomLocator(rooms).at(point)?.spaceId, expected);
     assert.equal(air.mediumAt(point).spaceId, expected);
     assert.deepEqual(air.mediumAt(point).medium, cycle ? HAZE : null);
     assert.deepEqual(air.mediumAt({ x: 1, y: 1, z: 1 }).medium, HAZE);

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -37,9 +37,9 @@ test.each([
     const start = origin.position;
     assertNear(distanceOf(position, { x: start.x, y: start.y + y, z: start.z + z }), 0, `${id} at ${t}`, 0.001);
     const turn = id === "discus"
-      ? Q.multiply(rotatedBy("y", 3200 * share), rotatedBy("x", -12))
-      : rotatedBy("x", id === "coin" ? -1800 * share : z / (0.12 * Q.DEG2RAD));
-    assertNear(Q.angle(rotation, Q.multiply(turn, origin.rotation)) / Q.DEG2RAD, 0, `${id} turn at ${t}`, 0.5);
+      ? AutoMovieGeometryQuaternion.multiply(rotatedBy("y", 3200 * share), rotatedBy("x", -12))
+      : rotatedBy("x", id === "coin" ? -1800 * share : z / (0.12 * AutoMovieGeometryQuaternion.DEG2RAD));
+    assertNear(AutoMovieGeometryQuaternion.angle(rotation, AutoMovieGeometryQuaternion.multiply(turn, origin.rotation)) / AutoMovieGeometryQuaternion.DEG2RAD, 0, `${id} turn at ${t}`, 0.5);
   }
   assert.equal(course.points.length, 2);
   const attitude = course.attitude;
@@ -48,18 +48,18 @@ test.each([
   // and constant acceleration of magnitude a. Its fourth derivative in
   // quaternion space has norm at most w^4 + 6 w^2 a + 3 a^2. Hermite's
   // remainder bounds every point, including those between our samples.
-  const w = id === "ball" ? 20 : (id === "coin" ? 1800 : 3200) * Q.DEG2RAD / 2;
+  const w = id === "ball" ? 20 : (id === "coin" ? 1800 : 3200) * AutoMovieGeometryQuaternion.DEG2RAD / 2;
   const a = id === "ball" ? 20 : 0;
   const fourth = w * w * w * w + 6 * (w * w) * a + 3 * (a * a);
   // A ball of radius e around a unit quaternion subtends asin(e).
   // Rotations have twice that angle. Keep the signed branch below 180 degrees.
-  const spans = Math.ceil(Math.sqrt(Math.sqrt(fourth / (384 * AutoMovieGeometryMath.sin(0.25 * Q.DEG2RAD)))));
+  const spans = Math.ceil(Math.sqrt(Math.sqrt(fourth / (384 * AutoMovieGeometryMath.sin(0.25 * AutoMovieGeometryQuaternion.DEG2RAD)))));
   assert.ok(2 * w / spans < Math.PI);
   assert.equal(attitude.keys.length, spans + 1);
   for (const [index, key] of attitude.keys.entries()) {
     assert.ok(key.at.type === "instant");
     assert.equal(key.at.offset, seconds * (index / spans));
-    const rate = id === "ball" ? (1 - index / spans) * 10 / Q.DEG2RAD : id === "coin" ? -1800 / seconds : 1600;
+    const rate = id === "ball" ? (1 - index / spans) * 10 / AutoMovieGeometryQuaternion.DEG2RAD : id === "coin" ? -1800 / seconds : 1600;
     assert.ok(key.rate);
     assertNear(Number(key.rate.x), id === "discus" ? 0 : rate, "pitch rate", 1e-10);
     assertNear(Number(key.rate.y), id === "discus" ? rate : 0, "yaw rate", 1e-10);

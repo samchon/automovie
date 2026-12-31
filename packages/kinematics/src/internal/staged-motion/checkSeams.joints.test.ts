@@ -2,7 +2,7 @@ import type { IAutoMovieResolvedFrame, IAutoMovieRig } from "@automovie/interfac
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieKinematicsMotionWriting as Writing } from "../../services/AutoMovieKinematicsMotionWriting";
+import { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
 import { acceptStaged } from "../test/acceptStaged";
 import { drawChain } from "../test/drawChain";
 import { refuseStaged } from "../test/refuseStaged";
@@ -45,7 +45,7 @@ function write(jump: number, changed: boolean) {
     ...piece, still: Float64Array.of(40, -10.54 - (piece.interval.start === seam ? jump : 0)),
   }));
   assert.equal(pieces.length, 2);
-  return Writing.write({ ...related, pieces, loose: [], events: [] });
+  return AutoMovieKinematicsMotionWriting.write({ ...related, pieces, loose: [], events: [] });
 }
 
 test.each([0.0005835817638146779, 0.011380498743934098])(

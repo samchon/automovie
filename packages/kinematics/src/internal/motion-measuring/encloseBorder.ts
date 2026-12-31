@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryRigRoomOperations as Room,
+  AutoMovieGeometryRigRoomOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieRigJointBall } from "@automovie/interface";
 
@@ -11,10 +11,10 @@ export function encloseBorder(
   ball: IAutoMovieRigJointBall,
   x: readonly number[],
   y: readonly number[],
-): Room.IBorderRoom {
+): AutoMovieGeometryRigRoomOperations.IBorderRoom {
   const [left, right] = controlRange(x);
   const [low, high] = controlRange(y);
-  return Room.borderAround(
+  return AutoMovieGeometryRigRoomOperations.borderAround(
     ball,
     (left + right) / 2,
     (low + high) / 2,

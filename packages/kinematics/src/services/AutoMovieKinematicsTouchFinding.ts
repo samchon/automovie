@@ -4,7 +4,7 @@ import type {
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 
-import type { IFoundTouch as FoundTouch } from "../internal/contact-resting/IFoundTouch";
+import type * as iFoundTouch from "../internal/contact-resting/IFoundTouch";
 import { TOUCHES_OF_BODY } from "../internal/contact-resting/TOUCHES_OF_BODY";
 import { countTouches } from "../internal/contact-resting/countTouches";
 import { findTouches } from "../internal/contact-resting/findTouches";
@@ -21,7 +21,7 @@ import type { AutoMovieKinematicsClearanceMeasuring } from "./AutoMovieKinematic
 /** Find touches that nobody declared, and lay them into a staging. */
 export namespace AutoMovieKinematicsTouchFinding {
   /** A touch that a played movement has shown, in names that hold in every reading of its staging. */
-  export type IFoundTouch = FoundTouch;
+  export type IFoundTouch = iFoundTouch.IFoundTouch;
 
   /**
    * Find the touches of bodies that a played movement shows and that nothing foresaw.

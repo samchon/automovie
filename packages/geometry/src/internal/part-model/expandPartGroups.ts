@@ -108,7 +108,9 @@ export function expandPartGroups(
         for (const knot of knots) (child(name).knots ??= []).push(knot);
     if (body.childFormPorts)
       for (const [name, rows] of Object.entries(body.childFormPorts)) {
-        const target = child(name).rows ??= new Map<number, Record<string, Position>>();
+        const member = child(name);
+        member.rows ??= new Map<number, Record<string, Position>>();
+        const target = member.rows;
         for (const [row, entries] of Object.entries(rows)) {
           if (!target.has(+row)) target.set(+row, {});
           append(target.get(+row)!, entries, ...path, "childFormPorts", name, +row);

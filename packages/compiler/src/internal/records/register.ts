@@ -1,4 +1,3 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerContentKey,
   IAutoMovieCompilerQueryContext,
@@ -18,10 +17,11 @@ import { besideOf } from "./besideOf";
 import { canBorrow } from "./canBorrow";
 import { chargeRecord } from "./chargeRecord";
 import { collectAdmissions } from "./collectAdmissions";
+import { copyAnswer } from "./copyAnswer";
 import { createRecord } from "./createRecord";
 import { dependencyOfRecord } from "./dependencyOfRecord";
 import { findRecord } from "./findRecord";
-import { lendAnswer } from "./lendAnswer";
+import { forgetOwners } from "./forgetOwners";
 import { moveBeside } from "./moveBeside";
 import { noteAsked } from "./noteAsked";
 import { placeOf } from "./placeOf";
@@ -55,6 +55,7 @@ export function register<Key, Value, Kind extends string, Fallback>(
       throw new Error("Foreign or expired compiler context");
     }
     const frame: IFrame = request.frame;
+    store.activeTrial?.debit("dependencies");
     let result: ReturnType<typeof find>;
     try {
       const asked: IAsked = readInput(store, query, key, request.projected);
@@ -103,9 +104,7 @@ export function register<Key, Value, Kind extends string, Fallback>(
         IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
     return (frame.edges || query.opaque
       ? answer
-      : record.spine
-        ? lendAnswer(answer, record.spine)
-        : Plain.copyPlainContent(answer)) as
+      : copyAnswer(store, answer, record.spine)) as
       IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
   };
 }
@@ -171,7 +170,7 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
   if (!known || isLeft(request, unit, known, asked)) {
     // Undo can reuse an older version without moving it to the unit's main
     // address. Only choose the starting hint here, never the version to read.
-    const before: IAnswer | null = previousAnswer(store, unit, known);
+    const before = previousAnswer(store, unit, known);
     const { record, input } = begin(query, frame, asked);
     record.address = unit ?? placeOf(query, frame.view, asked);
     store.records.set(record.address, record);
@@ -205,15 +204,23 @@ function previousAnswer(
   store: IStore,
   unit: string | undefined,
   present?: IRecord,
-): IAnswer | null {
+): Pick<IAnswer, "value"> | null {
   let prior: IRecord | undefined = present?.answer && !present.busy && !present.released
     ? present : undefined;
   const versions = unit === undefined ? undefined : store.beside.get(unit);
   if (versions)
-    for (const other of versions)
-      if (!other.busy && !other.released && other.answer && (!prior || other.used > prior.used))
-        prior = other;
-  return prior?.answer ?? null;
+    for (const other of versions) {
+      if (other.busy || other.released || !other.answer) continue;
+      const difference = prior ? preference(other) - preference(prior) : 1;
+      if (!prior || difference > 0 || (difference === 0 && other.used > prior.used)) prior = other;
+    }
+  return prior?.hint ?? prior?.answer ?? null;
+}
+
+/** A failed read can be newer than the last usable answer. Partial values still count. */
+function preference(record: IRecord): number {
+  const value = record.answer?.value;
+  return value !== null && value !== undefined ? 2 : record.hint ? 1 : 0;
 }
 
 /**
@@ -233,6 +240,7 @@ function isLeft(
   // A dropped answer can still have a live key and readers. Reusing its
   // address must not change what those readers can verify or archive.
   if (known.readers && known.address === unit) {
+    forgetOwners(store);
     store.records.delete(unit);
     known.address = null;
     chargeRecord(store, known);
@@ -313,18 +321,10 @@ function reuse(
 /** Write an answer down as read, unless the same reading stands there. */
 function note(frame: IFrame, record: IRecord, borrowed?: true): void {
   frame.reads.called ??= new Map();
-  let edges: IRecordEdge[] | undefined = frame.reads.called.get(record);
-  if (!edges) {
-    edges = [];
-    frame.reads.called.set(record, edges);
-  }
-  if (
-    edges.some((edge) => edge.version === record.version && edge.serial === record.serial &&
-      edge.borrowed === borrowed && (edge.inner === frame.inner ||
-        (edge.inner.length === frame.inner.length &&
-          edge.inner.every((root, i) => root === frame.inner[i] || root.content === frame.inner[i]!.content))))
-  )
-    return;
+  const prior: IRecordEdge | Set<string> | undefined = frame.reads.called.get(record);
+  if (prior && !(prior instanceof Set) && prior.version === record.version &&
+      prior.serial === record.serial && prior.borrowed === borrowed &&
+      prior.inner === frame.inner) return;
   const edge: IRecordEdge = {
     type: "record",
     record,
@@ -333,6 +333,21 @@ function note(frame: IFrame, record: IRecord, borrowed?: true): void {
     ...(borrowed && { borrowed }),
     inner: frame.inner,
   };
-  edges.push(edge);
+  if (!prior) frame.reads.called.set(record, edge);
+  else {
+    // Keep first-read order in the edge list. Only a repeated call with
+    // another scope or version needs an index over its alternatives.
+    const keys: Set<string> = prior instanceof Set ? prior : new Set([edgeKey(prior)]);
+    const size: number = keys.size;
+    if (keys.add(edgeKey(edge)).size === size) return;
+    if (keys !== prior) frame.reads.called.set(record, keys);
+  }
   frame.edges!.push(edge);
+}
+
+function edgeKey(edge: IRecordEdge): string {
+  return JSON.stringify([
+    edge.version, edge.serial, !!edge.borrowed,
+    edge.inner.map((root) => [root.key, root.content]),
+  ]);
 }

@@ -20,7 +20,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { gripOf } from "./gripOf";
 import { handAt } from "./handAt";
@@ -70,7 +70,7 @@ function hat(): IStagedCase {
       }),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "hat", on: wornOn.crown(), base: "wear", arrives: 0.6, clear: 0.06, releases: 0.4, returns: { arrives: 0.6 } }),
       ...propAct.steadies("steadies", "left", at("takes/lifts"), touches("leftPalm", "leftTemple"), 0.9, "puts/leaves"),
-      seen.past(onPart("hat", "crownTop"), "crown", AXES.up, ["puts/leaves", "puts/end"], { least: 0 }),
+      bodySeen.past(onPart("hat", "crownTop"), "crown", AXES.up, ["puts/leaves", "puts/end"], { least: 0 }),
     ],
   });
 }
@@ -86,7 +86,7 @@ function tipsHat(): IStagedCase {
         carry: propAct.comes(onPart("hat", "wear"), facing(shifted(wornOn.crown({ tips: 10 }), { y: 0.08 })), 0.35, propAct.SQUARE),
       }),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "hat", on: wornOn.crown(), base: "wear", arrives: 0.4, clear: 0.05, returns: { arrives: 0.6 } }),
-      seen.moved(onPart("hat", "wear"), "takes/lifts", "takes/end", { least: 0.05 }, AXES.up),
+      bodySeen.moved(onPart("hat", "wear"), "takes/lifts", "takes/end", { least: 0.05 }, AXES.up),
     ],
   });
 }
@@ -114,7 +114,7 @@ function presents(): IStagedCase {
     seconds: 3.8,
     does: () => [
       propAct.brings("presents", BEGIN, [propAct.comes(onPart("a", "leftPalm"), held, 0.45, propAct.within(10))], 2), propAct.shapes("eases", BEGIN, "left", FINGERS.eased, 0.45, at("presents/end")), propAct.home(at("presents/end"), "left", 0.45),
-      seen.past("leftPalm", "sternum", AXES.ahead, "presents/brought", { least: limbs.arm(0.35) }),
+      bodySeen.past("leftPalm", "sternum", AXES.ahead, "presents/brought", { least: limbs.arm(0.35) }),
     ],
   });
 }
@@ -167,7 +167,7 @@ function partnerHat(): IStagedCase {
         id: "puts", from: BEGIN, thing: "hat", on: crown, base: "wear", arrives: 0.5, clear: 0.06, releases: 0.4, returns: { arrives: 0.6 },
         through: [propAct.comes(onPart("hat", "wear"), facing(shifted(crown, { y: 0.12 })), 0.8, propAct.nearly(20))],
       }),
-      seen.past(onPart("hat", "crownTop"), onPart("b", "crown"), AXES.up, ["puts/leaves", "puts/end"], { least: 0 }),
+      bodySeen.past(onPart("hat", "crownTop"), onPart("b", "crown"), AXES.up, ["puts/leaves", "puts/end"], { least: 0 }),
     ],
   });
 }
@@ -192,7 +192,7 @@ function medal(): IStagedCase {
         id: "puts", from: BEGIN, thing: "medal", on: neck, arrives: 0.8, clear: 0, releases: 0.5, returns: { arrives: 0.8 },
         through: [propAct.comes(onPart("medal"), shifted(onPart("b", "head"), { y: 0.3, z: -middle }), 1, propAct.within(25))],
       }),
-      seen.past(onPart("medal", "face"), onPart("b", "neck"), AXES.down, ["puts/leaves", "puts/end"], { least: 0.15 }),
+      bodySeen.past(onPart("medal", "face"), onPart("b", "neck"), AXES.down, ["puts/leaves", "puts/end"], { least: 0.15 }),
     ],
   });
 }
@@ -210,7 +210,7 @@ function ring(): IStagedCase {
       inHand.pinched("ring", { site: "grip", fingers: AXES.left }, at("puts/leaves")), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, at("puts/leaves")),
       ...propAct.steadies("supports", "left", at("presents/arrival"), { a: facing(palm), b: onPart("a", "leftPalm"), hold: propAct.nearly(30) }, 0.45, "puts/end"),
       propAct.puts({ id: "puts", from: at("supports/contact"), thing: "ring", on: finger, base: "wear", hold: propAct.nearly(10), arrives: 1.2, clear: 0.075, releases: 0.35, returns: { arrives: 0.45 } }),
-      seen.apart(onPart("ring", "wear"), onPart("b", "leftRingProximal"), ["puts/contact", "puts/end"], { most: 0.03 }),
+      bodySeen.apart(onPart("ring", "wear"), onPart("b", "leftRingProximal"), ["puts/contact", "puts/end"], { most: 0.03 }),
     ],
   });
 }
@@ -235,7 +235,7 @@ function cuffs(): IStagedCase {
       inHand.pinched("cuffs", { site: "grip" }, at("puts/leaves")), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, at("puts/leaves")),
       propAct.puts({ id: "puts", from: at("right wrist waits/arrival"), thing: "cuffs", on: wrist("right"), base: "wear", hold: propAct.within(20), arrives: 1.1, clear: 0.06, releases: 1.3, returns: { arrives: 0.6 } }),
       shuts("swing", "puts/contact"), ...propAct.steadies("second wrist", "left", at("puts/contact", 0.3), { a: onPart("cuffs", "linkedWear"), b: facing(wrist("left")), hold: propAct.within(30) }, 0.6, null), shuts("linkedSwing", "second wrist/contact"),
-      seen.apart(onPart("b", "rightWrist"), onPart("b", "leftWrist"), ["second wrist/contact", "puts/end"], { most: limbs.arm(0.35) }),
+      bodySeen.apart(onPart("b", "rightWrist"), onPart("b", "leftWrist"), ["second wrist/contact", "puts/end"], { most: limbs.arm(0.35) }),
     ],
   });
 }

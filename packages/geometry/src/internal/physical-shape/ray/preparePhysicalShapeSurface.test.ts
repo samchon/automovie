@@ -67,6 +67,18 @@ describe("preparePhysicalShapeSurface", () => {
     near(hit.normal, p(1, 0, 0));
   });
 
+  it("keeps the point and the normal of its query after the caller moves the start", () => {
+    // At the height 0.6 a unit ball is a disk of radius 0.8, met along (3, 0, 4) / 5.
+    const start = p(0, 0.6, 0);
+    const along = p(3, 0, 4);
+    const hit = preparePhysicalShapeSurface([ball("ball", p(0, 0, 0), 1)]).read(start, along)!;
+    start.y = 9;
+    along.y = 1;
+    assert.ok(Math.abs(hit.distance - 0.8) <= 1e-12);
+    near(hit.point, p(0.48, 0.6, 0.64));
+    near(hit.normal, p(0.48, 0.6, 0.64));
+  });
+
   it("reads a turned box by its own planes", () => {
     // An eighth of a turn about Y brings an edge of the square to the front, sqrt(2) m away.
     const eighth: IAutoMovieQuaternion = { x: 0, y: Math.sin(Math.PI / 8), z: 0, w: Math.cos(Math.PI / 8) };

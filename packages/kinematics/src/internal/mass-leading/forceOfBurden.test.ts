@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Trig } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieCompilerSide, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -31,15 +31,15 @@ test("opposite revolutions can agree in place and speed at every quarter", () =>
     relation: 0, seconds: [0, 0.1], gravity: { ...NONE, y: -9.81 }, fall: 9.81, tolerance: 0.001,
     tell: ({ reason }) => assert.fail(reason),
     read: (t) => ({ success: true, value: {
-      mass: 1, centre: { ...NONE, x: radius * Trig.cos(omega * t) },
-      velocity: { ...NONE, x: -radius * omega * Trig.sin(omega * t) }, turning: NONE,
+      mass: 1, centre: { ...NONE, x: radius * AutoMovieGeometryMath.cos(omega * t) },
+      velocity: { ...NONE, x: -radius * omega * AutoMovieGeometryMath.sin(omega * t) }, turning: NONE,
     } }),
   });
   assert.ok(answer.success);
   for (let i = 0; i <= 128; ++i) {
     const t = 0.1 * i / 128;
     const actual = readFrameCurves(answer.value.force, null, t, i === 128 ? "left" : "right").at.position.x;
-    assert.ok(Math.abs(actual - radius * omega * omega * Trig.cos(omega * t)) <= 0.00981);
+    assert.ok(Math.abs(actual - radius * omega * omega * AutoMovieGeometryMath.cos(omega * t)) <= 0.00981);
   }
 });
 
@@ -111,14 +111,14 @@ test("a sub-millimetre orbit still loads the bearer through both derivatives", (
         gravity: { x: 0, y: -9.81, z: 0 }, fall: 9.81, tolerance: 0.001,
         tell: ({ reason }) => assert.fail(reason),
         read: (second) => {
-          const x = radius * Trig.cos(omega * second);
-          const y = radius * Trig.sin(omega * second);
+          const x = radius * AutoMovieGeometryMath.cos(omega * second);
+          const y = radius * AutoMovieGeometryMath.sin(omega * second);
           return {
             success: true,
             value: {
               mass: 1, centre: { x, y: 1 + y, z: 0 },
               velocity: { x: -omega * y, y: omega * x, z: 0 },
-              turning: { x: 0.02 * Trig.cos(spin * second), y: 0.02 * Trig.sin(spin * second), z: 1 },
+              turning: { x: 0.02 * AutoMovieGeometryMath.cos(spin * second), y: 0.02 * AutoMovieGeometryMath.sin(spin * second), z: 1 },
             },
           };
         },
@@ -131,10 +131,10 @@ test("a sub-millimetre orbit still loads the bearer through both derivatives", (
         const force = readFrameCurves(load.value.force, null, second, side).at.position;
         const moment = readFrameCurves(load.value.moment, null, second, side).at.position;
         const radial = radius * omega * omega;
-        assert.ok(Math.abs(force.x - radial * Trig.cos(omega * second)) <= 0.00981);
-        assert.ok(Math.abs(force.y + 9.81 - radial * Trig.sin(omega * second)) <= 0.00981);
-        assert.ok(Math.abs(moment.x - 0.02 * spin * Trig.sin(spin * second)) <= 0.00981);
-        assert.ok(Math.abs(moment.y + 0.02 * spin * Trig.cos(spin * second)) <= 0.00981);
+        assert.ok(Math.abs(force.x - radial * AutoMovieGeometryMath.cos(omega * second)) <= 0.00981);
+        assert.ok(Math.abs(force.y + 9.81 - radial * AutoMovieGeometryMath.sin(omega * second)) <= 0.00981);
+        assert.ok(Math.abs(moment.x - 0.02 * spin * AutoMovieGeometryMath.sin(spin * second)) <= 0.00981);
+        assert.ok(Math.abs(moment.y + 0.02 * spin * AutoMovieGeometryMath.cos(spin * second)) <= 0.00981);
       }
     }
   }

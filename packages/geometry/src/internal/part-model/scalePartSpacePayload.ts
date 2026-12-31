@@ -29,7 +29,7 @@ export function scalePartSpacePayload(
   input: scalePartSpacePayload.IInput,
 ): scalePartSpacePayload.IOutput {
   const { space, scale } = input;
-  if (scale === 1 || !(scale > 0 && scale < Infinity)) {
+  if (scale === 1 || scale <= 0 || scale === Infinity) {
     return {
       layout: space.layout,
       places: space.places,

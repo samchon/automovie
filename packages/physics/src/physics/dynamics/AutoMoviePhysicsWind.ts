@@ -156,7 +156,8 @@ export namespace AutoMoviePhysicsWind {
 
     /**
      * The greatest turn, degrees, of a plate whose midpoint is no higher than
-     * `top`, world metres; `top` is read only under shear.
+     * `top`, world metres; `top` is read only under shear. From 45 degrees on the law of the
+     * beam no longer holds. Without shear `plates` warns of that itself.
      */
     peak(top: number): number;
   }
@@ -208,9 +209,21 @@ export namespace AutoMoviePhysicsWind {
    * mode about the mean load. A custom field is read as a quasi-static load.
    *
    * The load is that on the beam at rest and grows with the square of the flow across it. The
-   * slope is linear in the load, so the method holds for slopes well below 1, that is turns
-   * well below 45 degrees. Beyond it the beam nears the wind and never passes it. The beam
-   * keeps its length, and only the first of its modes swings.
+   * slope `s` is linear in the load, so the method holds for slopes well below 1, that is turns
+   * well below 45 degrees. For a given load the turn errs by at most `s³ / 2` radians, and by at
+   * most `3 s³ / 2` where the wind blows square to the beam and loses its hold as the beam turns.
+   * Where the slope along the beam is `r`, `angle` errs by at most `r s² / 2` and `3 r s² / 2`.
+   * Beyond it the beam nears the wind and never passes it. The beam keeps its length.
+   *
+   * These parts of the answer are bounded or are not:
+   *
+   * - A load that shear, the taper or a leaning beam makes uneven turns the tip by a static slope
+   *   between those of its weakest and its strongest metre spread evenly.
+   * - One mode with the whole mass at the tip swings. It is never faster than the bare beam, and has
+   *   about half the rate of a bare cylinder. For a gust at `x` of its rate, `x` well below 1, the
+   *   answer of a bare cylinder is wrong by some `2 x √(x² + 4 damping²)` of the static one.
+   * - No bound holds for faster gusts, for the swing of a taper, or for plates that are not light
+   *   beside the beam, since nobody states their mass.
    *
    * Follows Habel, Kusternig and Wimmer 2009, "Physically guided animation of
    * trees", sections 4.1, 4.2 and 5.2.
@@ -220,8 +233,9 @@ export namespace AutoMoviePhysicsWind {
    * @returns Its bend by film second. Each number of the beam without a meaning stands
    *   beside it as an error: without a length, a radius or a stiffness the beam stands
    *   still, without a density or a damping it follows each gust at once, and without a
-   *   direction it stands upright. A drag that is not stated and the quasi-static reading of a
-   *   custom field stand beside it as warnings.
+   *   direction it stands upright. A drag that is not stated, the quasi-static reading of a
+   *   custom field and a wind that can bend the tip to a slope of 1 or more stand beside it as
+   *   warnings.
    */
   export function sway(
     beam: ICantilever,
@@ -236,8 +250,8 @@ export namespace AutoMoviePhysicsWind {
    *
    * Each plate is rigid and turns with its beam about the base of the beam, by the turn of
    * the tip that `sway` gives the same beam at its place. The plate's area is the `area` of
-   * the beam. It meets the wind with all of it, however far it has turned, and the limits of
-   * `sway` hold for it too. A plate turns with no other state, so any second is drawn alone.
+   * the beam. It meets the wind with all of it, however far it has turned, and the bounds and
+   * limits of `sway` hold for it too. A plate turns with no other state, so any second is drawn alone.
    *
    * @param beam The beam with the area of its plate.
    * @param wind The wind, the same that sways other beams.

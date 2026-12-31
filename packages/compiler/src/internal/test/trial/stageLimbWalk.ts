@@ -1,4 +1,4 @@
-import { stageLimbWalk as shared } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieStaging } from "@automovie/interface";
 
 import { turnBy } from "./turnBy";
@@ -12,5 +12,5 @@ export function stageLimbWalk(
   action: "walk" | "hold" | "cut" | "kick" | "plain" | "turn" | "crouch",
   order: "before" | "after" | "overlay" = "after",
 ): IAutoMovieStaging {
-  return shared(turnBy, layout, action, order);
+  return testInputs.stageLimbWalk(turnBy, layout, action, order);
 }

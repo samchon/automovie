@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanToothPlacement,
@@ -50,17 +50,17 @@ export function humanBiteClearance(
     // The pair that lies deepest in each other settles the drop, and the others are only tested.
     .sort((one, other) => other.height - one.height);
   if (pairs.length === 0) return 0;
-  const cores: Map<ICrown, Separation.ISeparationCore> = new Map();
+  const cores: Map<ICrown, AutoMovieGeometrySeparationOperations.ISeparationCore> = new Map();
   /** The hull of a crown, prepared once a pair asks for it. */
-  function solid(crown: ICrown): Separation.ISeparationCore {
-    let core: Separation.ISeparationCore | undefined = cores.get(crown);
+  function solid(crown: ICrown): AutoMovieGeometrySeparationOperations.ISeparationCore {
+    let core: AutoMovieGeometrySeparationOperations.ISeparationCore | undefined = cores.get(crown);
     if (!core)
-      cores.set(crown, core = Separation.prepareSeparationHull(crown.points, MARGIN));
+      cores.set(crown, core = AutoMovieGeometrySeparationOperations.prepareSeparationHull(crown.points, MARGIN));
     return core;
   }
   const still: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
   const moved: Float64Array = still.slice();
-  const found: Separation.ISeparation = Separation.createSeparation();
+  const found: AutoMovieGeometrySeparationOperations.ISeparation = AutoMovieGeometrySeparationOperations.createSeparation();
   const solvedPairs: { a: ICrown; b: ICrown }[] = [];
   let drop: number = 0;
   for (const { a, b, height } of pairs) {
@@ -77,17 +77,17 @@ export function humanBiteClearance(
     solvedPairs.push({ a, b });
     if (apart(a, b, drop, found.normal)) continue;
     const [upper, under] = [solid(a), solid(b)];
-    const work: Separation.ISeparationWorkspace = Separation.createSeparationWorkspace(
+    const work: AutoMovieGeometrySeparationOperations.ISeparationWorkspace = AutoMovieGeometrySeparationOperations.createSeparationWorkspace(
       [upper, under],
     );
     /** Whether the crowns come closer than this after the lower one has slid down. */
     const meet = (
       slide: number,
       within: number,
-      out: Separation.ISeparation | null,
+      out: AutoMovieGeometrySeparationOperations.ISeparation | null,
     ): boolean => {
       moved[1] = -slide;
-      return Separation.separateCores(
+      return AutoMovieGeometrySeparationOperations.separateCores(
         upper,
         still,
         0,

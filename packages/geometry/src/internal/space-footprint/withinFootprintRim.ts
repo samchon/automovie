@@ -18,6 +18,18 @@ export function withinFootprintRim(
   }
   // The planar side band contains the Euclidean strip of radius rim.
   if (planarSideOf(a.x, a.y, b.x, b.y, x, y, rim) !== 0) return false;
+  // Every share names a point of the edge, so only the way to that point rounds.
+  // A probe on the edge then needs no integers. A share that is not a number falls through.
+  const ux: number = b.x - a.x;
+  const uy: number = b.y - a.y;
+  const vx: number = x - a.x;
+  const vy: number = y - a.y;
+  const share: number = Math.min(1, Math.max(0, (vx * ux + vy * uy) / (ux * ux + uy * uy)));
+  const away: number = Math.abs(vx - share * ux) + Math.abs(vy - share * uy);
+  const error: number = 16 * (
+    Number.EPSILON * (Math.abs(ux) + Math.abs(uy) + Math.abs(vx) + Math.abs(vy)) + Number.MIN_VALUE
+  );
+  if (away + error <= rim) return true;
   const grid: bigint[] = finiteBinary64Grid([a.x, a.y, b.x, b.y, x, y, rim]);
   const dx: bigint = grid[2]! - grid[0]!;
   const dy: bigint = grid[3]! - grid[1]!;

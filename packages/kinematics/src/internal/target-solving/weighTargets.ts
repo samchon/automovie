@@ -13,6 +13,7 @@ import type { IMassGroup } from "../mass-leading/IMassGroup";
 import { askLed } from "../mass-leading/askLed";
 import { findMassGroups } from "../mass-leading/findMassGroups";
 import { findOpenRoots } from "../mass-leading/findOpenRoots";
+import { isRootSettled } from "../mass-leading/isRootSettled";
 import { moveMasses } from "../mass-leading/moveMasses";
 import { placeMasses } from "../mass-leading/placeMasses";
 import { prepareCentreRank } from "../mass-leading/prepareCentreRank";
@@ -30,7 +31,8 @@ import { measureOutside } from "../outside-influence/measureOutside";
  * In flight the mass follows its arc even at a target for a joint. Where the contacts
  * change, those borders would forbid every step that is not slow, because
  * the mass need not stand over one of them then. So the mass is moved first, over all phases of the
- * step. The pose hears its place, and the borders of the load that is really there on both sides.
+ * step. The pose hears its place, and the borders of the load that is really there on both sides. Where goals state
+ * the place of the root at every such second no mass is moved, and the finished movement tells whether it is borne.
  *
  * Where the contacts at such a second do not bear the moved mass, its pose hears no place of it and starts from the
  * first way.
@@ -56,12 +58,14 @@ export function weighTargets(
   const { staging, schedule } = timed;
   const places: Map<number, readonly IPlace[]> = new Map();
   // A way that goals settle asks for no mass, but its poses must not tip over either.
-  const asked: readonly IMassAsked[] = askLed(
-    timed,
-    step,
-    findOpenRoots(timed),
-  );
+  const open: ReturnType<typeof findOpenRoots> = findOpenRoots(timed);
+  const asked: readonly IMassAsked[] = askLed(timed, step, open);
   if (asked.length === 0) return { success: true, value: places };
+  /** Whether goals state where a root is during a phase, so that no mass has to be moved for its pose. */
+  const isStated = (body: number, { interval: { start, end } }: IMassGroup.IPhase): boolean => open.some((one) =>
+    one.body === body && one.interval.start <= start && end <= one.interval.end &&
+    isRootSettled(timed, body, one.interval),
+  );
   const { timed: silent } = holdFindings(timed);
   // The rounds measure along the way that the targets give, so this one serves only here.
   const outside: IMovement["outside"] = measureOutside(
@@ -125,6 +129,8 @@ export function weighTargets(
       if (!isSame || flights[index]!.some(({ before, after }) =>
         before.interval.end < second && second < after.interval.start,
       )) {
+        // The place of its root is stated there, and neither side has to bear it at rest.
+        if (isStated(body, phase)) continue;
         changed.set(second, [...(changed.get(second) ?? []), body]);
         continue;
       }

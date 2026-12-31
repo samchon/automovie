@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeCrib as Crib } from "./AutoMovieArchetypeCrib";
+import { AutoMovieArchetypeCrib } from "./AutoMovieArchetypeCrib";
 
 const INCH = 0.0254;
 
@@ -13,7 +13,7 @@ test("stands a crib of the ruled interior from its least to its greatest", (): v
     [{ width: 27.375 * INCH, length: 51.75 * INCH }, 27.375, 51.75],
     [{ width: 28.625 * INCH, length: 53 * INCH }, 28.625, 53],
   ] as const)
-    readPart(Crib.part(params), (crib) => {
+    readPart(AutoMovieArchetypeCrib.part(params), (crib) => {
       const x = 0.5 * wide * INCH;
       const z = 0.5 * long * INCH;
       const height = 35 * INCH;
@@ -29,7 +29,7 @@ test("stands a crib of the ruled interior from its least to its greatest", (): v
 });
 
 test("weighs a crib with its slats and publishes its grips", (): void =>
-  readPart(Crib.part({ sideSlats: 15 }), (crib) => {
+  readPart(AutoMovieArchetypeCrib.part({ sideSlats: 15 }), (crib) => {
     assert.ok(Math.abs(crib.weigh().mass - 25) <= 1e-9);
     assert.deepEqual(crib.sites(), [
       "frontLeftGrip",
@@ -43,4 +43,4 @@ test("weighs a crib with its slats and publishes its grips", (): void =>
   }));
 
 test("refuses a crib whose rail lies on its support", (): void =>
-  refusePart(Crib.part({ rail: 0.02 }), /heights must increase/));
+  refusePart(AutoMovieArchetypeCrib.part({ rail: 0.02 }), /heights must increase/));

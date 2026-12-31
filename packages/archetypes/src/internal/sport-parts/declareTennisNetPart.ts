@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { squareNet } from "../contact-surfaces/squareNet";
 import { COURT_COLORS } from "../field-and-court/COURT_COLORS";
 import { COURT_DRESSES } from "../field-and-court/COURT_DRESSES";
@@ -33,11 +33,11 @@ export function declareTennisNetPart(
   const colors = { ...COURT_COLORS.tennisNet, ...input.colors };
   const dress = (piece: string) => dressOf(COURT_DRESSES.tennisNet, piece);
 
-  const postX: Measure = M.plus(M.times(0.5, width), offset);
-  const tall: Measure = M.plus(post, build.above);
-  const binding: Measure = M.plus(build.cord, build.twine);
-  const postHem: Measure = M.less(post, build.tape);
-  const centreHem: Measure = M.less(height, build.tape);
+  const postX: Measure = MEASURE.plus(MEASURE.times(0.5, width), offset);
+  const tall: Measure = MEASURE.plus(post, build.above);
+  const binding: Measure = MEASURE.plus(build.cord, build.twine);
+  const postHem: Measure = MEASURE.less(post, build.tape);
+  const centreHem: Measure = MEASURE.less(height, build.tape);
 
   const solids: Record<string, IStandingBodies.Solid> = {
     strap: {
@@ -45,12 +45,12 @@ export function declareTennisNetPart(
       color: colors.tape,
       weight: { type: "allocated" },
       shape: { type: "box", width: build.strap, height, depth: binding },
-      at: [0, M.times(0.5, height), 0],
+      at: [0, MEASURE.times(0.5, height), 0],
     },
   };
 
   for (const [name, side] of [["left", 1], ["right", -1]] as const) {
-    const px: Measure = M.times(side, postX);
+    const px: Measure = MEASURE.times(side, postX);
     const minX: Measure = side === 1 ? 0 : px;
     const maxX: Measure = side === 1 ? px : 0;
     const minY: Measure = side === 1 ? height : post;
@@ -63,14 +63,14 @@ export function declareTennisNetPart(
       color: colors.post,
       weight: { type: "allocated" },
       shape: { type: "box", width: bar, height: tall, depth: bar },
-      at: [px, M.times(0.5, tall), 0],
+      at: [px, MEASURE.times(0.5, tall), 0],
       drawing: dress(`post-${name}`),
     };
     solids[`cord-${name}`] = {
       material: "steel",
       color: colors.tape,
       weight: { type: "allocated" },
-      ...strutBetween([px, post, 0], [0, height, 0], M.times(0.5, build.cord)),
+      ...strutBetween([px, post, 0], [0, height, 0], MEASURE.times(0.5, build.cord)),
       drawing: dress(`cord-${name}`),
     };
     const corners = [
@@ -112,34 +112,34 @@ export function declareTennisNetPart(
   const sites: Record<string, IStandingBodies.ISite> = {
     top: {
       at: [0, height, 0],
-      surface: { type: "span", length: build.strap, radius: M.times(0.5, build.cord) },
+      surface: { type: "span", length: build.strap, radius: MEASURE.times(0.5, build.cord) },
     },
     leftPost: {
-      at: [postX, M.times(0.5, tall), 0],
+      at: [postX, MEASURE.times(0.5, tall), 0],
       turn: SITE_FRAMES.OUT_POS_Z_ALONG_POS_Y,
-      surface: { type: "span", length: tall, radius: M.times(0.5, bar) },
+      surface: { type: "span", length: tall, radius: MEASURE.times(0.5, bar) },
     },
     rightPost: {
-      at: [M.times(-1, postX), M.times(0.5, tall), 0],
+      at: [MEASURE.times(-1, postX), MEASURE.times(0.5, tall), 0],
       turn: SITE_FRAMES.OUT_POS_Z_ALONG_POS_Y,
-      surface: { type: "span", length: tall, radius: M.times(0.5, bar) },
+      surface: { type: "span", length: tall, radius: MEASURE.times(0.5, bar) },
     },
   };
 
   if (input.hemEdges === true) {
     sites["hemStrap"] = {
-      at: [0, M.times(0.5, height), 0],
+      at: [0, MEASURE.times(0.5, height), 0],
       turn: SITE_FRAMES.OUT_POS_Z_ALONG_POS_Y,
       surface: { type: "rectangle", width: height, depth: build.strap },
     };
     for (const [label, side] of [["Left", 1], ["Right", -1]] as const) {
-      const px: Measure = M.times(side, postX);
+      const px: Measure = MEASURE.times(side, postX);
       sites[`hemCord${label}`] = {
-        at: [M.times(0.5, px), M.times(0.5, M.plus(post, height)), 0],
-        surface: { type: "rectangle", width: postX, depth: M.times(2, build.tape) },
+        at: [MEASURE.times(0.5, px), MEASURE.times(0.5, MEASURE.plus(post, height)), 0],
+        surface: { type: "rectangle", width: postX, depth: MEASURE.times(2, build.tape) },
       };
       sites[`hemPost${label}`] = {
-        at: [px, M.times(0.5, post), 0],
+        at: [px, MEASURE.times(0.5, post), 0],
         turn: SITE_FRAMES.OUT_POS_Z_ALONG_POS_Y,
         surface: { type: "rectangle", width: post, depth: build.strap },
       };

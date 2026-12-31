@@ -8,7 +8,8 @@ import type {
 import { pushedBodies } from "../least-work/pushedBodies";
 import { addressKey } from "../staging-reading/addressKey";
 import type { ReportFinding } from "./ReportFinding";
-import { beforeCut, meetsAtCut } from "./beforeCut";
+import { beforeCut } from "./beforeCut";
+import { meetsAtCut } from "./meetsAtCut";
 import { namedBodies } from "./namedBodies";
 import { orderEvents } from "./orderEvents";
 import { spanOf } from "./spanOf";
@@ -40,6 +41,8 @@ export function writeEvents(
   let changed: Map<number, Set<number>> | undefined;
   for (const [number, one] of staging.statements.entries()) {
     const { address, statement: { type }, from, to, cuts } = one;
+    // Nothing happens at a statement whose begin never comes.
+    if (from < 0) continue;
     const relation: number = numbers[number]!;
     const add = (
       second: number,
@@ -75,7 +78,7 @@ export function writeEvents(
           add(second, "begin", Int32Array.from(new Set(pushedBodies(one))));
         continue;
       }
-      if (!changes || !(second >= start && second <= end) ||
+      if (!changes || second < start || second > end ||
         !beforeCut(one, schedule.seconds, second))
         continue;
       const bodies = namedBodies(one);

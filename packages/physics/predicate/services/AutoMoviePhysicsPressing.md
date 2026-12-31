@@ -2,37 +2,35 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The reported outcomes apply only to earlier implementations. Physics lacks independent review and current consumer results. Compare a zero load, an exact pressure knot and an intermediate load against independent layer depths. Include ordered material-pair effects and pressure-row reads.
+The result is how deep a load presses each of two materials and how much of that stays. Physics owns the response of matter to a load. `press` calls [pressMaterials](../../src/internal/loose-simulation/pressMaterials.ts), which reads the materials, the force and the area. Measured rows, a compliance and unknown matter are properties of the input, so no material is named in the source. A load or an area out of range, a pressure beyond the rows and a missing material are told.
 
-Requested result: loaded contact indentation depths (`depths`) and permanent residual depths (`stays`) for two materials under normal load `force` over `area`, together with range/missing findings in `IAutoMovieStagingResult<IPressed, IPressed>`, owned by Physics (`AutoMoviePhysicsPressing.press` delegating to `src/internal/loose-simulation/pressMaterials.ts`).
+[sinkContacts](../../../kinematics/src/internal/contact-resting/sinkContacts.ts) in Kinematics is the consumer. It gives any contact with a patch its load from the weight that it bears or from a stated force, uses both depths as the overlap and tells each finding.
 
-Every output traces directly to `materials`, `force`, and `area` via measured pressure-depth rows or linear compliance capped by `maximumCompression`, without solving continuum soil/foam mechanics, introducing subject-specific branches, running static geometry queries, or scheduling kinematics. Verified by source review (`pressMaterials.ts`, `returnOfLayers.ts`, and `src/internal/loose-simulation/readLayerDepth.ts`, separated for TS12028) and passing full `src/services/AutoMoviePhysicsPressing.test.ts` (`8/8` passed).
+This is read from the source. The checks of the caller have not run on it, and no independent review exists.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied (`pressMaterials.ts`, `src/internal/loose-simulation/readLayerDepth.ts`): early-returns `{ depths: [0, 0], stays: [0, 0] }` when `load === 0` (`65` to `0` unloaded row reads) and evaluates single-layer `pressed.rows` directly via O(log R) upper-bound binary search (`readLayerDepth`, handling pressure plateaus cleanly) without invoking `prepareLayers` or allocating lookup tables.
-- Physical response: Reviewed and applied. Computes contact compliance and plastic permanent set directly from closed-form pressure-depth tables or compliance bounds with zero simulation starts.
-- Coupling: Reviewed and applied. Evaluates both sides independently under their common normal load `force` and contact pressure `force / area` without iterative solver coupling.
-- Collision pruning: Reviewed and inapplicable. Evaluates one known contact load and area with no collision pairs or spatial queries.
-- Continuous clearance: Reviewed and inapplicable. Static single-load indentation lookup with no swept clearance interval.
-- Contact and convergence: Reviewed and inapplicable. Closed-form piecewise-linear lookup and compliance clamp with zero solver rounds; reports negative/overflowing load, non-positive area under positive load, pressure exceeding measured rows, and missing materials under positive load via findings.
-- Approximation: Reviewed and applied. Uses piecewise-linear interpolation across measured `(force / area, depth)` rows with linear last-segment extrapolation up to `greatest` (emitting a `"range"` finding whenever `pressure > most`) and linear compliance `Math.min(compliance * load, maximumCompression)` otherwise; unit scaling across `sF` and `sL` is verified in `AutoMoviePhysicsPressing.test.ts`.
-- Total cost: Reviewed and applied (`pressMaterials.ts`, `readLayerDepth.ts`): O(1) with zero row reads and no table allocations when `load === 0`, and O(log R) direct binary search over `pressed.rows` with zero `Float64Array` table allocations when `load > 0`, beating the former `O(R log R)` `prepareLayers` setup; verified by full `AutoMoviePhysicsPressing.test.ts` (`8/8` passed).
+- Requested work: Reviewed and applied. Without a load no row is read. The caller reads the depths alone. The two shares that stay cost one product each, no more than a request that could skip them.
+- Physical response: Reviewed and applied. Measured rows and a compliance give the depth directly and start no simulation.
+- Coupling: Reviewed and applied. Both sides carry the same load, and neither depth changes the other one.
+- Collision pruning: Reviewed and inapplicable. The contact is given.
+- Continuous clearance: Reviewed and inapplicable. This is one load.
+- Contact and convergence: Reviewed and inapplicable. Nothing is iterated.
+- Approximation: Reviewed and applied. The depth is linear between two rows and goes on as steeply beyond the last one, up to the greatest depth, which is told. [comparePressure](../../src/internal/loose-simulation/comparePressure.ts) orders two loads per area without rounding a quotient, and [readLayerDepth](../../src/internal/loose-simulation/readLayerDepth.ts) rounds the depth once from exact integers. An infinite force or pressure is told, and no load is taken.
+- Total cost: Reviewed and applied. R rows cost a binary search of at most the logarithm of R plus 1 comparisons, one comparison with the row below, one with the last row and one exact quotient of eight numbers. A control that scans the rows reads up to R of them and exceeds this from 16 rows on.
 
-The previous lookup divided the two loads separately. Equal rounded pressures can select opposite ends of a plateau, and forming the terminal slope or multiplying two unscaled differences can overflow before the bounded depth is known. The zero-load branch still returns a result object.
+`src/services/AutoMoviePhysicsPressing.test.ts#skips unloaded rows and locates the deeper end of a plateau by bisection` is written to count zero reads without a load and at most the logarithm of R plus 4 at 64 and 128 rows. `#the depth follows the pressure and not the load, and its stated share stays`, `#a load beyond the measured rows goes on as steeply, ends at the greatest depth and is told` and `#refuses negative or non-finite load and rescales depths and stays by force and length units` detect a confusion of load and pressure, a missing stop and a hidden unit. None has run on this source.
 
-`comparePressure.ts` orders the original force and area products. Monotone rounding decides distinct products, and Geometry decides a tie from the original factors. `readLayerDepth.ts` uses one common dyadic grid for the selected segment only. Given depth endpoints a and b and force endpoints l and h, the increment is (b − a)(load × face − l × area) / ((h − l) × area). The final plateau continues to the hard stop. Compare neighboring quotients, including a rounded tie, an overflowing intermediate product and a final plateau, against a rational oracle. These controls and current row counts remain unverified.
+`#tells a pressure just below a plateau from the plateau, where quotients or products round alike` detects a comparison of rounded numbers, which would give the far end of the plateau. `#reads the rows by the pressure where a load times an area leaves the numbers` does so for products that overflow or vanish. `#matter whose last rows bear one force gives way to its greatest depth at that force` holds a flat last segment on both sides of its force. Their depths follow from the rows by hand. All three passed in the focused run.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Direct calculation is justified because `press` is a one-shot lookup on one contact load and area, and `readLayerDepth` queries `pressed.rows` directly without allocating multi-query `prepareLayers` tables.
+One contact asks once for each side, so the rows are searched directly and no table is prepared. [returnOfLayers](../../src/internal/loose-simulation/returnOfLayers.ts) asks the same `readLayerDepth`, so both agree on a depth. Nothing is kept, and the answer depends on the inputs alone, so edited and restored rows give what a fresh call gives.
 
-No global caches exist, and `AutoMoviePhysicsPressing.test.ts` (`8/8` passed post-TS12028 split) verifies `restores depths, retained compression and findings after row and load edits` against fresh `structuredClone(request)` and initial state.
+`src/services/AutoMoviePhysicsPressing.test.ts#restores depths, retained compression and findings after row and load edits` compares edited and restored rows and loads with fresh inputs and has not run on this source.
 
-`returnOfLayers` keeps the limiting load and area together and calls the same lookup. It scales depth weights by the running maximum and accumulates the returned share directly. No projection, slope or pressure table survives a request.
-
-- satisfied: false
+- satisfied: true

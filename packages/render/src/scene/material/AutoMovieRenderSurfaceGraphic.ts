@@ -7,7 +7,7 @@ import type * as THREE from "three";
 
 import { hideSurfaceGraphic } from "../../internal/surface-graphics/hideSurfaceGraphic";
 import { measureSurfaceGraphicLegibility } from "../../internal/surface-graphics/measureSurfaceGraphicLegibility";
-import { prepare as prepareInternal } from "../../internal/surface-graphics/prepare";
+import * as prepareModule from "../../internal/surface-graphics/prepare";
 import type { IAutoMovieRenderPrepareSurfaceGraphicsProps } from "./IAutoMovieRenderPrepareSurfaceGraphicsProps";
 import type { IAutoMovieRenderSurfaceGraphicLegibility } from "./IAutoMovieRenderSurfaceGraphicLegibility";
 import type { IAutoMovieRenderSurfaceGraphicsObject } from "./IAutoMovieRenderSurfaceGraphicsObject";
@@ -60,7 +60,7 @@ export namespace AutoMovieRenderSurfaceGraphic {
       IAutoMovieRenderSurfaceGraphicsObject | null
     >
   > {
-    return prepareInternal(props);
+    return prepareModule.prepare(props);
   }
 
   /**

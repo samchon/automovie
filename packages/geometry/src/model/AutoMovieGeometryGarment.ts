@@ -3,6 +3,7 @@ import type {
   IAutoMovieGarmentControl,
   IAutoMovieGarmentCut,
   IAutoMovieGarmentPattern,
+  IAutoMovieGarmentRing,
   IAutoMovieGarmentSolver,
   IAutoMovieGarmentTopology,
   IAutoMovieGeometryError,
@@ -11,6 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../internal/binary64/overflowsBinary64";
 import { coarsenGarment } from "../internal/garment-cut/coarsenGarment";
 import { collectSectionNames } from "../internal/garment-cut/collectSectionNames";
 import { heldGarmentParticles } from "../internal/garment-cut/heldGarmentParticles";
@@ -20,12 +22,76 @@ import { nameGarmentPart } from "../internal/garment-cut/nameGarmentPart";
 import { placeGarmentSolids } from "../internal/garment-cut/placeGarmentSolids";
 import { readGarmentSite } from "../internal/garment-cut/readGarmentSite";
 import { resolveGarmentSite } from "../internal/garment-cut/resolveGarmentSite";
-import { rimWeights as computeRimWeights } from "../internal/garment-cut/rimWeights";
+import * as rimWeightsModule from "../internal/garment-cut/rimWeights";
 import { finishGarments } from "../internal/garment-finish/finishGarments";
+import * as operations from "../internal/garment-wearer";
+import { AutoMovieGeometryVector3 } from "../math/algebra/AutoMovieGeometryVector3";
 
 /** Flat garment construction shared with the dressing compiler. */
 export namespace AutoMovieGeometryGarment {
-  /** The measured sections to request, in order of first use in the figures. */
+  /** Default maximum cloth bearing distance in metres. */
+  export const WEARER_DEVIATION = operations.WEARER_DEVIATION;
+
+  /** Keep a valid bearing distance or return the default and an ordered warning. */
+  export const readWearerDeviation = operations.readWearerDeviation;
+
+  /** Project a closed spatial ring and split its lengths at the front and side planes. */
+  export const ringSection = operations.ringSection;
+
+  /** Bind requested carrier rings and validate their original face ordinals. */
+  export const readPartRings = operations.readPartRings;
+
+  /** Compile one weighted surface in active occurrence order. */
+  export const preparePartWearer = operations.preparePartWearer;
+
+  /** Pose the surface, joint landmarks and rings with the same rig. */
+  export const posePartWearer = operations.posePartWearer;
+
+  /** Mean position of the declared ring vertices in the wearer frame. */
+  export function ringCenter(ring: IAutoMovieGarmentRing): IAutoMovieVector3 {
+    const { points } = ring;
+    let recovered: IAutoMovieVector3 | undefined;
+    function coordinate(axis: "x" | "y" | "z"): number {
+      let total = 0;
+      let residual = 0;
+      for (const point of points) {
+        const term = point[axis];
+        const next = total + term;
+        if (overflowsBinary64(next)) {
+          recovered ??= AutoMovieGeometryVector3.mean(points);
+          return recovered[axis];
+        }
+        // Neumaier's correction retains small displacements even across cancellation.
+        residual += Math.abs(total) >= Math.abs(term)
+          ? (total - next) + term : (term - next) + total;
+        total = next;
+      }
+      const sum = total + residual;
+      return overflowsBinary64(sum)
+        ? total / points.length + residual / points.length : sum / points.length;
+    }
+    return { x: coordinate("x"), y: coordinate("y"), z: coordinate("z") };
+  }
+
+  /** Orient cloth from the nearest declared bilateral pair. */
+  export const garmentLeftAxis = operations.garmentLeftAxis;
+
+  /** Map declared seam copies to one physical row, preferring selected rows. */
+  export const garmentWearerRows = operations.garmentWearerRows;
+
+  /** Prepare a plane cutter that preserves the ordered contour and arc lengths. */
+  export const prepareGarmentSection = operations.prepareGarmentSection;
+
+  /** Measure named sections and their extrema on one indexed wearer. */
+  export const garmentWearerSection = operations.garmentWearerSection;
+
+  /** Select triangle intervals intersecting a section plane in source order. */
+  export const prepareGarmentSectionRanges = operations.prepareGarmentSectionRanges;
+
+  /** Index consecutive triangle bounds for repeated spatial tests. */
+  export const prepareTriangleRanges = operations.prepareTriangleRanges;
+
+  /** List sections and optionally collect joint names in order of first use in the figures. */
   export const sectionNames = collectSectionNames;
 
   /**
@@ -82,14 +148,15 @@ export namespace AutoMovieGeometryGarment {
    * Contacts, strains and coverage stay those of the solved cloth.
    *
    * @param layers The cloths, each with the metres of its thickness.
-   * @param tolerance Metres by which the flat faces of an edge may miss its round, and by
-   *   which two cloths may miss their distance.
+   * @param tolerance Positive metres by which the flat faces of an edge may miss its round,
+   *   and by which two cloths may miss their distance.
    * @returns The faces and flat coordinates in metres of each surface, and a function that
    *   takes the solved particles of each cloth, three coordinates each, and returns the
    *   positions of the vertices of each surface. `shade` returns the unit normals at those
    *   positions, one for all copies of a sewn point. Each surface can replace the cut's
    *   topology in `placeSolids`. Its sites follow the divided faces and rims. Its point
    *   numbers start with the solved particles and add only drawing points after them.
+   * @throws RangeError when a cloth with a free edge has no positive tolerance.
    */
   export function prepareFinish(
     layers: readonly { readonly topology: IAutoMovieGarmentTopology; readonly thickness: number }[],
@@ -131,7 +198,7 @@ export namespace AutoMovieGeometryGarment {
   export function rimWeights(
     points: readonly IAutoMovieVector3[],
   ): readonly number[] {
-    return computeRimWeights(points);
+    return rimWeightsModule.rimWeights(points);
   }
 
   /**
@@ -150,8 +217,8 @@ export namespace AutoMovieGeometryGarment {
 
   /**
    * Put the solids of a cut garment on its cloth, as parts of a model with their materials. A
-   * solid whose site is folded to nothing is left out. `carriers` is, for each part, the point of
-   * the cloth that carries it.
+   * solid whose site is folded to nothing or absent is left out and named in `omitted`.
+   * `carriers` is, for each part, the point of the cloth that carries it.
    *
    * @param positions Where each draw vertex of the cloth lies, as `XYZ` triples.
    * @param fastened Ids of closures that are shut, moving any solid whose site lists stops for them.

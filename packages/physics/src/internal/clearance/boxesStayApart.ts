@@ -39,8 +39,6 @@ export function boxesStayApart(
     return false;
   const { x: hxA, y: hyA, z: hzA } = boxA.halfExtents;
   const { x: hxB, y: hyB, z: hzB } = boxB.halfExtents;
-  if (!(hxA >= 0 && hyA >= 0 && hzA >= 0 && hxB >= 0 && hyB >= 0 && hzB >= 0))
-    return false;
 
   const linkA: number = 7 * pair.a.link;
   const linkB: number = 7 * pair.b.link;
@@ -125,7 +123,7 @@ export function boxesStayApart(
 
   function clip(x: number, y: number, z: number): boolean {
     const length: number = AutoMovieGeometryMath.hypot(x, y, z);
-    if (!(length > 0)) return false;
+    if (length === 0) return false;
     const dx: number = x / length;
     const dy: number = y / length;
     const dz: number = z / length;
@@ -283,7 +281,7 @@ function sameRelativeAttitude(
   }
   const normA: number = ax * ax + ay * ay + az * az + aw * aw;
   const normB: number = bx * bx + by * by + bz * bz + bw * bw;
-  if (!(normA > 0) || !(normB > 0)) return false;
+  if (normA === 0 || normB === 0) return false;
   const dot: number = Math.abs(ax * bx + ay * by + az * bz + aw * bw);
   // Maximum rotational arc bulge is <= (1 - cos(theta/2)) * R <= sin^2(theta/2) * R <= 64 * EPS * R,
   // strictly enclosed by the 512 * EPS * scale rounding bound.

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 
 /**
  * How far each side of the auricle has gone over into the skin of the head, from
@@ -12,11 +12,11 @@ export function rootHumanEar(
   turn: number,
   rooted: number,
 ): { readonly seen: number; readonly head: number } {
-  const shared = U.smoothstepBetween(0, 1, rooted);
-  const front = U.smoothstepBetween(FRONT + EASE, FRONT - EASE, turn);
+  const shared = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, rooted);
+  const front = AutoMovieGeometryUnitStepOperations.smoothstepBetween(FRONT + EASE, FRONT - EASE, turn);
   if (front === 0) return { seen: shared, head: shared };
   const split = (part: number): number =>
-    shared + front * (U.smoothstepBetween(0, 1, part) - shared);
+    shared + front * (AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, part) - shared);
   return { seen: split(2 * rooted - 1), head: split(2 * rooted) };
 }
 

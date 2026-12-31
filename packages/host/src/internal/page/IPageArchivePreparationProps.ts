@@ -1,9 +1,12 @@
+import type { IAutoMovieCompilerJobRequest } from "@automovie/compiler";
 import type * as Esbuild from "esbuild";
 
 import type { IPageArchiveRequest } from "./IPageArchiveRequest";
 
 /** What the runner needs beyond the request itself. */
 export interface IPageArchivePreparationProps extends IPageArchiveRequest {
+  /** Optional caller-owned measurement of a resolved preparation. */
+  readonly trial?: IAutoMovieCompilerJobRequest.ITrial;
   /** The production root, resolving the entry's dependencies. */
   root: string;
 

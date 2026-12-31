@@ -1,8 +1,8 @@
 import { scaled } from "../authored-measures/scaled";
 import type { ICellDress } from "../detail-forms/ICellDress";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
-import { JOINERY_DRESSES as JOINERY } from "../detail-forms/JOINERY_DRESSES";
-import { ROUND_DRESSES as ROUND } from "../detail-forms/ROUND_DRESSES";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { block } from "../detail-forms/block";
 import { bodies } from "../detail-forms/bodies";
 import { flutedKnob } from "../detail-forms/flutedKnob";
@@ -55,9 +55,9 @@ export function safeDress(hinge: 1 | -1): readonly IDetailForm.Row[] {
         })),
       ],
     }],
-    [/^spindle$/, JOINERY.rose],
-    [/^lever$/, ROUND.bar],
+    [/^spindle$/, JOINERY_DRESSES.rose],
+    [/^lever$/, ROUND_DRESSES.bar],
     [/^dial$/, flutedKnob(30, 0.94)],
-    [/^(side-(left|right)|back|bottom|roof|stile-(left|right)|rail-(top|bottom)|shelf)$/, JOINERY.board],
+    [/^(side-(left|right)|back|bottom|roof|stile-(left|right)|rail-(top|bottom)|shelf)$/, JOINERY_DRESSES.board],
   ];
 }

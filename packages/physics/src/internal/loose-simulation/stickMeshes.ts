@@ -45,6 +45,7 @@ export function stickMeshes(
       ? []
       : [point * solids.length + solid])),
   );
+  one.work?.debit("operations", pairs.length);
   for (const [index, { item, solid, slot, rule }] of pairs.entries()) {
     const { distance, normal } = readings[index];
     if (
@@ -94,6 +95,7 @@ export function stickMeshes(
     areas.set(keyOf(glue), (areas.get(keyOf(glue)) ?? 0) + meshes!.areas[glue.point]);
   const held: Map<number, number> = new Map();
   const torn: Map<number, readonly [ILooseGlue, readonly [number, number, number]]> = new Map();
+  one.work?.debit("operations", glues.length);
   for (const [index, glue] of [...glues.entries()].reverse()) {
     const { point, solid, points, weights, anchor, statement } = glue;
     const rule: ILooseRule | undefined = ruleOf(glue);

@@ -8,10 +8,12 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertCutDeclaration } from "../../../internal/test/staging/assertCutDeclaration";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { courseGoals } from "../../../internal/test/staging/courseGoals";
+import { drawnAbout } from "../../../internal/test/staging/drawnAbout";
 import { findStatement } from "../../../internal/test/staging/findStatement";
 import { numberOf } from "../../../internal/test/staging/numberOf";
 import { readSupports } from "../../../internal/test/staging/readSupports";
 import { secondsOf } from "../../../internal/test/staging/secondsOf";
+import { sharedDraws } from "../../../internal/test/staging/sharedDraws";
 import { AutoMovieMotionStance } from "./AutoMovieMotionStance";
 
 const START = { from: STAGE_START, body: "a" } as const;
@@ -31,6 +33,16 @@ test("who stands still keeps both feet, and the weight only where nothing else b
     assert.equal(stands.delay("end"), 0.8);
     assert.equal(weighs(stands), balanced ? 1 : 0);
   }
+});
+
+test("all four parts of both feet are held at one shifted moment of standing", () => {
+  const { way } = readSupports(AutoMovieMotionStance.still({
+    ...START, id: "waits", from: { ...STAGE_START, offset: 0.4 }, stood: { ...STAGE_START, offset: drawnAbout(0.1) }, lasts: 0.8, balanced: true,
+  }), "a");
+  const stood = { ...STAGE_START, offset: { type: "shared", id: "@Contact/stood.offset", number: drawnAbout(0.1) } } as const;
+  const stands = way.statements.flatMap((one) => one.type === "relation" ? [[one.a, one.b]] : []);
+  // Each part lies where it lay then, and not where it is as the act begins.
+  assert.deepEqual(stands, FEET.map((part) => [facing({ type: "held", frame: onPart("a", part), at: stood }), facing(onPart("a", part))]));
 });
 
 test("each stated duration of a stance comes at its own beats and preserves the same supporting feet", () => {
@@ -180,6 +192,26 @@ test("equal settings keep separate draws for the wait, transfer, flight and reco
   assert.equal(entry.delay("lift0"), lifts);
   assert.equal(entry.delay("set0"), lands);
   assert.equal(entry.delay("stance"), bears);
+});
+
+test("a drawn quantity of a stance, a step or a tap has one name wherever the act uses it", (): void => {
+  const into = AutoMovieMotionStance.into({
+    ...START, ...ENTRY, id: "stance", still: 0.3, first: "left", left: { z: 0.2 }, right: { z: -0.15 },
+    lift: drawnAbout(0.054), hips: { x: drawnAbout(0.04), z: drawnAbout(0.09) },
+  });
+  assert.deepEqual(sharedDraws(into), new Map([[0.054, "@Passage/lift"], [0.04, "@Passage/hips.x"], [0.09, "@Passage/hips.z"]]));
+  const step = AutoMovieMotionStance.step({
+    ...START, ...STRIDE, id: "steps", side: "right", to: { x: drawnAbout(-0.12), z: drawnAbout(0.36) },
+    sinks: drawnAbout(0.08), share: drawnAbout(0.8), landingShare: drawnAbout(0.45),
+  });
+  assert.deepEqual(sharedDraws(step), new Map([
+    [-0.12, "@Passage/right.x"], [0.36, "@Passage/right.z"], [0.08, "@Passage/sinks"], [0.8, "@Passage/share"], [0.45, "@Passage/landingShare"],
+  ]));
+  const taps = { ...START, id: "taps", side: "right", count: 2, cycle: drawnAbout(0.4), overlap: 0.2, still: 0.3, loads: 0.3, settles: 0.5, lifts: 0.19 } as const;
+  assert.deepEqual(sharedDraws(AutoMovieMotionStance.tap({ ...taps, with: "sole", rests: drawnAbout(0.15) })),
+    new Map([[0.4, "@Stance/tapCycle"], [0.15, "@Stance/soleRest"]]));
+  assert.deepEqual(sharedDraws(AutoMovieMotionStance.tap({ ...taps, with: "toes", heelShare: drawnAbout(0.25) })),
+    new Map([[0.4, "@Stance/tapCycle"], [0.25, "@Stance/heelShare"]]));
 });
 
 test.each(["left", "right"] as const)("a stance starting with the %s foot keeps the opposite support until the transfer", (first) => {

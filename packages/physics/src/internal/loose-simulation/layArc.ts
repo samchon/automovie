@@ -27,7 +27,7 @@ export function layArc(
 ): (
   way: number,
 ) => readonly [along: number, deep: number] {
-  if (!(whole > 0)) return () => [0, 0];
+  if (whole <= 0) return () => [0, 0];
   if (apart >= whole) return (way) => [(way * apart) / whole, 0];
   // Half of the angle over which the arc goes: sin(x) / x is the distance over the length.
   const trig: Float64Array = new Float64Array(2);

@@ -53,7 +53,7 @@ export function standalone(
       found,
       prepareShot(
         local,
-        prepareStages(local),
+        prepareStages(local, queries.populationModel?.bind(undefined, local)),
         queries,
         bound,
         samples,

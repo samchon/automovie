@@ -7,7 +7,7 @@ import { STAGE_MATCHLOCK_PROFILE } from "../../internal/stage-prop-geometry/STAG
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeStageMatchlock } from "./AutoMovieArchetypeStageMatchlock";
 
 const compiler = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024 });
@@ -15,7 +15,7 @@ afterAll(() => compiler.close());
 
 const PART = AutoMovieArchetypeStageMatchlock.part();
 const GUN = requireArchetypeFixture(
-  compiler.model.compile(A.model("matchlock", A.use(PART))),
+  compiler.model.compile(AutoMovieArchetypePart.model("matchlock", AutoMovieArchetypePart.use(PART))),
 );
 const READER = requireArchetypeFixture(
   compiler.model.prepare(GUN, { tables: ["extent"], sites: [] }),

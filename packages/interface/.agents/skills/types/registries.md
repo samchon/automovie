@@ -1,6 +1,6 @@
 # Generator registries
 
-Extend the open input and product registries by module augmentation in the generator package. Never edit Interface to list a new generator's product names or tags.
+Extend open registries (generator inputs, model products, product subjects and environment content kinds) by module augmentation in the owning package. Never edit Interface to list a new owner's names or tags.
 
 In the product subject registry, list the allowed declaration tags for each restricted product. Omit unrestricted products.
 

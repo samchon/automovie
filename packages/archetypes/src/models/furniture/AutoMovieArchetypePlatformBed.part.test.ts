@@ -4,7 +4,7 @@ import { test } from "vitest";
 import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetail";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypePlatformBed as PlatformBed } from "./AutoMovieArchetypePlatformBed";
+import { AutoMovieArchetypePlatformBed } from "./AutoMovieArchetypePlatformBed";
 
 const INCH = 0.0254;
 const SIDES = ["leftSide", "rightSide", "top"];
@@ -16,7 +16,7 @@ test("stands a platform bed of either kind flat on the floor", (): void => {
     ["single", 0.45, 40],
     ["double", 0.675, 60],
   ] as const)
-    readPart(PlatformBed.part({ kind }), (bed) => {
+    readPart(AutoMovieArchetypePlatformBed.part({ kind }), (bed) => {
       bed.spans([-half, 0, -0.99], [half, height + 0.4, 0.95]);
       assert.ok(Math.abs(bed.weigh().mass - mass) <= 1e-9);
       assert.deepEqual(bed.sites(), SIDES);
@@ -27,7 +27,7 @@ test("stands a platform bed of either kind flat on the floor", (): void => {
 });
 
 test("lifts a platform bed on feet by the boards along its sides", (): void =>
-  readPart(PlatformBed.part({ kind: "double", footHeight: 0.2, height: 0.6 }), (bed) => {
+  readPart(AutoMovieArchetypePlatformBed.part({ kind: "double", footHeight: 0.2, height: 0.6 }), (bed) => {
     assert.deepEqual(
       bed.sites(),
       [...SIDES, "frontLeftGrip", "frontRightGrip", "rearLeftGrip", "rearRightGrip"].sort(),
@@ -39,10 +39,10 @@ test("lifts a platform bed on feet by the boards along its sides", (): void =>
   }));
 
 test("refuses a platform bed no higher than its mattress", (): void =>
-  refusePart(PlatformBed.part({ height: 0.2 }), /positive/));
+  refusePart(AutoMovieArchetypePlatformBed.part({ height: 0.2 }), /positive/));
 
 test("accepts mattress squeeze yields on a platform bed and preserves low/high detail", (): void => {
-  const part = PlatformBed.part({
+  const part = AutoMovieArchetypePlatformBed.part({
     kind: "double",
     squeeze: {
       type: "squeeze",

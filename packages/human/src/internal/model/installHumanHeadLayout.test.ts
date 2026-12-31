@@ -10,7 +10,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { IAutoMovieHumanPartFactories as Factories } from "../../model";
+import type { IAutoMovieHumanPartFactories } from "../../model";
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyResolve";
 import { sketchHumanSkin } from "../profile-loft/sketchHumanSkin";
@@ -171,14 +171,14 @@ test.each([[16, "skin"], [32, "jaw"]] as const)(
     const contract = "one report per requested feature";
     const calls: string[] = [];
     const measured = <K extends "brow" | "lids" | "lips" | "socket" | "tongue" | "mouth">(
-      input: Factories.IFeatureInput<K>,
-    ): Factories.IFeatureParts[K] => {
+      input: IAutoMovieHumanPartFactories.IFeatureInput<K>,
+    ): IAutoMovieHumanPartFactories.IFeatureParts[K] => {
       const detail = input.selection.region;
       calls.push(detail);
       input.report({ node: "factory", contract, detail });
       return input.anatomical();
     };
-    const factories: Factories = { features: {
+    const factories: IAutoMovieHumanPartFactories = { features: {
       brow: { region: "brow", revision: "one", prepare: measured },
       lids: { region: "lids", revision: "one", prepare: measured },
       lips: { region: "lips", revision: "one", prepare: measured },
@@ -187,7 +187,7 @@ test.each([[16, "skin"], [32, "jaw"]] as const)(
       mouth: { region: "mouth", revision: "one", prepare: measured },
       rejected: {
         region: "lids", revision: "two",
-        prepare(input: Factories.IFeatureInput<"lids">) {
+        prepare(input: IAutoMovieHumanPartFactories.IFeatureInput<"lids">) {
           return { ...measured(input), under: 0 };
         },
       },

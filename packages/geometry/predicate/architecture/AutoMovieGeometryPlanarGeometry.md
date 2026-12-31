@@ -2,24 +2,26 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns computing the static 2D area-weighted centroid of any closed `IAutoMovieVector2` ring with vertex-mean fallback when `|doubled| <= flat` and `{ x: NaN, y: NaN }` for an empty ring in `src/internal/planar-outline/outlineCentroid.ts` and `src/internal/planar-area/planarCentroid.ts` without caller-specific rules. Earlier checks passed across both windings, dyadic scales `2^-600..2^600`, threshold equality vs `nextUp`, and 32/64 coordinate-read controls in `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts`, `outlineCentroid.test.ts`, and `planarCentroid.test.ts` (earlier results, Route 100/100 and Geometry 6338/6338).
+`src/internal/planar-outline/outlineCentroid.ts` returns the area centroid of a closed ring through `src/internal/planar-area/planarCentroid.ts`. A ring whose area rounding could produce gives the mean of its corners, and an empty ring has no value. Kinematics reads the centre of a support outline with it in `packages/kinematics/src/internal/mass-movement/leanMass.ts`, and Geometry the middle of a cut ring in `src/internal/garment-wear/cutGarmentRing.ts`. Neither passes a rule of its own. The flatness limit comes from the reach and the perimeter of the ring. `src/internal/planar-outline/outlineCentroid.test.ts#returns the area centroid of a polygon, not the vertex mean` and `src/internal/planar-outline/outlineCentroid.test.ts#falls back to the vertex mean for a degenerate outline` state both branches.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `planarCentroid.ts`; fuses shifted moments, reach, and perimeter into one linear pass over `n` vertices and runs the vertex-mean loop only when `|doubled| <= flat`, previously verified by 32/64 coordinate-read controls in `AutoMovieGeometryPlanarGeometry.test.ts#planar query work` (earlier Geometry result `6338/6338`).
-- Shape construction: Reviewed and inapplicable; returns one 2D centroid point.
-- Spatial queries: Reviewed and inapplicable; single linear pass over ring corners.
-- Coupling: Reviewed and applied; Green's theorem accumulates `reach`, `perimeter`, `doubled`, `magnitude`, `momentX`, and `momentY` in one coupled pass shifted by `points[0]`, eliminating the former extra `flatDoubledArea` and `planarRounding` passes.
-- Numerical decisions: Reviewed and previously verified in `planarCentroid.ts`, `exactPlanarCentroid.ts`, and `planarCentroid.test.ts` (earlier result `11/11`): bounds accumulated area and perimeter error including subnormals and falls back on extreme scales (`2^600`, `2^-400`, `fallbacks === 1` returning exact centroid) or ambiguous flatness to exact dyadic BigInt grid refinement (`integerSqrt(square << 2b)` with exact equality at `b = 0n`), while ordinary `n = 4, 16, 32` rings stay on the fast path (`fallbacks === 0`) within `<= 16 * Number.EPSILON * scale` of `exactPlanarCentroid`.
-- Approximation: Reviewed and inapplicable; exact shoelace centroid formula over the polygonal ring.
+- Requested properties: Applied. One pass accumulates the shifted moments, the reach and the perimeter. The corner mean needs its second pass only for a flat ring. `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts` expects two coordinate reads per point on an ordinary ring of 32 and 64 points and at most four on a line.
+- Shape construction: Inapplicable. The answer is one point.
+- Spatial queries: Inapplicable. Every corner contributes to the area.
+- Coupling: Applied. Area, moments and flatness share the frame of the first corner, so no second pass measures the ring again.
+- Numerical decisions: Applied. `src/internal/planar-area/exactPlanarCentroid.ts` decides a flatness that the error bound leaves open and the scales whose products leave binary64. `src/internal/planar-area/planarCentroid.test.ts#stays on the fast path within tight error for ordinary rings and triggers exact fallback only at extreme or ambiguous scales` counts the fallbacks and compares with exact dyadic centroids. `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts#keeps the same centroid branch when a near-flat perimeter is split and reversed` compares adjacent heights at three scales.
+- Approximation: Inapplicable. The shoelace formula is the generating law of a polygon.
+
+The expected counts and centres agree with the source as read. The cases have not been run on it.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across requests; single-pass `O(n)` evaluation shares `planarCentroid` for object and tuple rings (`AutoMovieGeometryPlanarGeometry.test.ts`, earlier Geometry result `6338/6338`). Direct evaluation builds no spatial, loft, winding, or skin index, and firsthand source audit of `outlineCentroid.ts`, `planarCentroid.ts`, and `exactPlanarCentroid.ts` confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+One linear evaluation serves one request. `outlineCentroid.ts`, `planarCentroid.ts` and `exactPlanarCentroid.ts` read only their arguments and keep nothing, so a ring that is edited and restored gives its first answer again. `leanMass.ts` and `cutGarmentRing.ts` each ask once for a ring, so an index or a stored centre would save nothing.
 
 - satisfied: true
 
@@ -27,24 +29,26 @@ Stateless across requests; single-pass `O(n)` evaluation shares `planarCentroid`
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns enclosing an admitted `IAutoMovieOpeningProfile` (distinct consecutive corners and `|bulge| <= 1`) with optional per-edge circular arc bulges in a conservative straight-segment ring in `src/internal/planar-outline/outlineHull.ts` and `outwardArcCorner.ts` without caller-specific rules. Earlier checks passed on both windings, four rotations, two-arc `x = +-1e308, y = 0` circles with bulges `+1`, diagonal arcs, and coordinate-read work controls in `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts` and `outlineHull.test.ts` (earlier results, Route 100/100 and Geometry 6338/6338).
+`src/internal/planar-outline/outlineHull.ts` encloses an opening profile with arc bulges in a ring of straight sides. An outward arc adds two corners from `src/internal/planar-outline/outwardArcCorner.ts` and an inward arc keeps its chord. The rule reads only the winding, the bulge and the ends of an edge. `src/internal/environment-runtime/sightCone.ts` encloses the opening of any portal with it. `src/internal/planar-outline/outlineHull.test.ts#pushes an outward bulge's chord out by its sagitta` and `src/internal/planar-outline/outlineHull.test.ts#adds nothing for an inward bulge, which stays inside the chord hull` state both directions.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `outlineHull.ts`; checks `!bulges?.some((bulge) => bulge !== 0)` and returns `points.slice()` immediately, skipping orientation and coordinate reads on straight outlines (`AutoMovieGeometryPlanarGeometry.test.ts#planar query work`, earlier Geometry result `6338/6338`).
-- Shape construction: Reviewed and previously verified in `outlineHull.ts`, `outwardArcCorner.ts`, and `outlineHull.test.ts` (earlier result `11/11`): inward arcs reuse their chord directly while outward arcs insert two offset corners via exact rational normal `n = bulge * (-dy, dx) / 2` and `outwardArcCorner` directed rounding with endpoint projection compensation (`dot(error, n) >= 0`, `dot(error, t) >= 0`, retrying the alternate direction when the smaller ratio overflows and throwing `RangeError` when neither finite binary64 grid neighbor fits, previously verified on `1e308` circle arcs vs `0.75 * Number.MAX_VALUE` overflowing outward arc with edit/undo parity).
-- Spatial queries: Reviewed and inapplicable; single sequential edge loop.
-- Coupling: Reviewed and applied; each edge's exact normal offset depends only on the global ring winding sign and that edge's endpoints and bulge.
-- Numerical decisions: Reviewed and applied; ring winding uses exact `binary64SumProductsSign` and `outwardArcCorner` rounds exact `IMotionKeyFraction` corners outward along normal and chord-away tangent (verified across both directions, four rotations, `+-1e308` circle, and overflowing `RangeError` refusal in `outlineHull.test.ts`).
-- Approximation: Reviewed and applied; replacing each outward circular arc with its outward-rounded chord-aligned rectangle conservatively encloses the arc on representable inputs.
+- Requested properties: Applied. A profile without a bulge returns a copy of its corners. `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts` expects zero coordinate reads for it at 32 and 64 points and a positive count once one edge bulges.
+- Shape construction: Applied. Each outward arc adds two corners however far it turns. `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts#containment includes boundary contact but refuses an edge leaving through vertices of a concave host, even when every inner corner is contained` checks an independently derived arc point against the ring.
+- Spatial queries: Inapplicable. Each edge is read once in order.
+- Coupling: Applied. The winding of the ring is the only value that edges share.
+- Numerical decisions: Applied. The winding uses an exact sign. `outwardArcCorner.ts` rounds the exact corner away from the chord and from both end tangents, tries the other direction when one overflows and refuses a corner that overflows in both. `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts#rounds translated diagonal arc corners beyond the normal and both end tangents` and `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts#finds the finite oblique corner when one direction of compensation overflows` compare corners with exact expectations. `src/internal/planar-outline/outlineHull.test.ts#keeps representable 1e308 circle arcs finite, refuses overflowing outward arc corners, and preserves edit/undo parity` expects the refusal.
+- Approximation: Applied. The rectangle on the chord contains the arc for a bulge of at most one. The hull can exceed the arc and never cuts it, which is the side on which `sightCone.ts` may err.
+
+The focused cases passed for the independent arc point, the translated diagonal, one overflowing direction and the unrepresentable corner.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across requests; returns a fresh vertex array without mutating `profile.outline` and takes `points.slice()` on straight outlines without reading coordinates (`AutoMovieGeometryPlanarGeometry.test.ts`, earlier Geometry result `6338/6338`). Direct construction builds no spatial, loft, winding, or skin index, and firsthand source audit of `outlineHull.ts` and `outwardArcCorner.ts` confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+Each call returns a fresh ring, leaves the profile untouched and keeps nothing. `sightCone.ts` asks once for each portal of a cone and holds the ring in the cone. The parity case in `src/internal/planar-outline/outlineHull.test.ts` states an edited and restored profile.
 
 - satisfied: true
 
@@ -52,24 +56,26 @@ Stateless across requests; returns a fresh vertex array without mutating `profil
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns classifying a 2D point as `1` inside, `0` on, or `-1` outside a closed ring of either winding by the even-odd ray rule (with optional coordinate `rounding`) in `src/internal/planar-outline/placeInRing.ts` and `classifyRayEdge.ts` without caller-specific rules. Earlier checks passed on unrelated rings, empty rings, `2^+-800` unit determinants, one-step gaps, and 32/64 coordinate-read controls in `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts` and `placeInRing.test.ts` (earlier results, Route 100/100 and Geometry 6338/6338).
+`src/internal/planar-outline/placeInRing.ts` tells a point inside, on or outside a closed ring of either winding by the even-odd rule. Film reads it in `packages/film/src/internal/early-reflections/holdsPlace.ts`, Physics in `packages/physics/src/internal/clearance/readGroundSpot.ts` and `packages/physics/src/internal/influence/inFluidOutline.ts`, and Kinematics in `packages/kinematics/src/internal/path-laying/chartFlat.ts`, `packages/kinematics/src/internal/path-laying/followHeights.ts` and `packages/kinematics/src/internal/staging-reading/placeOnSurface.ts`. Geometry reads it for ground, garments, lattices and glyphs. No caller has a rule of its own. The only allowance is the rounding of the coordinates that a caller states. `src/internal/planar-outline/placeInRing.test.ts#tells inside, outside and the ring itself in either winding` states the three answers.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `placeInRing.ts`; reads each vertex coordinate once per edge (reusing `firstX`/`firstY` and `toX`/`toY`) and returns `0` immediately on the first boundary hit (`AutoMovieGeometryPlanarGeometry.test.ts#planar query work`, earlier Geometry result `6338/6338`).
-- Shape construction: Reviewed and inapplicable; point-in-ring query.
-- Spatial queries: Reviewed and applied; `classifyRayEdge` rejects edges outside the padded y/x ray interval before orientation tests, while multi-probe `polygonInside` runs `classifyRayEdge` over an interval-tree index.
-- Coupling: Reviewed and applied; ray parity and on-segment tests decouple across edges in one scalar closed-form loop.
-- Numerical decisions: Reviewed and applied in `classifyRayEdge.ts`, `planarSideOf.ts`, and `beyondPlanarPad.ts`; uses scalar exact `orient2d` or overflow-guarded filter with `finiteBinary64Grid` BigInt fallback and exact gap residuals, previously verified on `2^+-800` unit determinants and one-step gap controls (earlier Geometry result `6338/6338`).
-- Approximation: Reviewed and inapplicable; exact ray parity and exact coordinate rounding band.
+- Requested properties: Applied. A point on the ring ends the search at that edge. `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts` expects at most four coordinate reads for a hit on the first side and two per point for an interior point of 32 and 64 points.
+- Shape construction: Inapplicable. The query builds no ring.
+- Spatial queries: Applied. `src/internal/planar-outline/classifyRayEdge.ts` rejects an edge outside the ray's interval before any orientation test. A single probe reads every edge once.
+- Coupling: Applied. The edges contribute to the parity independently.
+- Numerical decisions: Applied. `src/internal/planar-outline/planarSideOf.ts` and `src/internal/planar-outline/beyondPlanarPad.ts` decide the side and the pad exactly where a filter leaves them open. `src/internal/planar-outline/placeInRing.test.ts#is exact where the coordinates are, and takes the ring as wide as they may be off` and `src/internal/planar-outline/placeInRing.test.ts#counts a corner on the ray once` state the ties.
+- Approximation: Inapplicable. The pad widens the ring by the stated rounding and fits nothing.
+
+The expected counts and ties agree with the source as read. The cases have not been run on it.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless, allocation-free single-pass `O(n)` scalar traversal suited to single-probe demand, while multi-probe `polygonInside` reuses `classifyRayEdge` over its interval index (`AutoMovieGeometryPlanarGeometry.test.ts`, earlier Geometry result `6338/6338`). Direct evaluation builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+One probe reads each of the N corners once and stores nothing. A tree over the sides would first sort and store all N, which one probe cannot repay. Callers with many probes convert the ring once and reject by its extrema before they ask. `readGroundSpot.ts` holds the bounds of its rings, `src/internal/surface-ground/prepareGroundMembership.ts` those of every ground and hole, and `src/internal/population-formation/gridPlaces.ts` the extrema and the rounding of its outline. `followHeights.ts` converts its rings once and reads a height of the ground at every probe as well. `src/internal/planar-outline/polygonInside.ts`, which probes one ring with every contact of another, builds one interval tree instead of calling this function.
 
 - satisfied: true
 
@@ -77,24 +83,26 @@ Stateless, allocation-free single-pass `O(n)` scalar traversal suited to single-
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns computing the scale-invariant coordinate rounding bound from the maximum absolute `x` or `y` coordinate of `points` (`0` for empty) in `src/internal/planar-area/planarRounding.ts` via `nestedCoordinateRounding.ts` without caller-specific rules. Earlier checks passed across scales in `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts` and `planarSide.test.ts` (earlier Geometry result `6338/6338`).
+`src/internal/planar-area/planarRounding.ts` turns the largest coordinate magnitude of the points into the coordinate rounding that planar predicates allow. Human's `packages/human/src/internal/figure-rig/restingFace.ts` states it for the faces on which a figure rests and `packages/human/src/internal/garment-wearer/prepareGarmentSection.ts` for the loop of a section, and Geometry for reduced meshes, planar regions, area cuts and the triangles of a hollow's floor. The limit follows from the binary64 format and the reach, not from a caller. `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts#varies unrelated planar polygons, scales and degenerate rings across all public operations` states three scales and the empty list.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `planarRounding.ts`; scans only `x` and `y` magnitudes once to find `reach` with zero heap allocations.
-- Shape construction: Reviewed and inapplicable; returns one scalar bound.
-- Spatial queries: Reviewed and inapplicable; linear max reduction.
-- Coupling: Reviewed and applied via closed-form `nestedCoordinateRounding(reach)`.
-- Numerical decisions: Reviewed and applied; scales proportionally to binary64 `reach` across extreme scales, and internal multi-ring callers (`polygonInside`, `ringsMeet`) reuse `ringPairRounding` directly from precomputed ring extrema without concatenating rings (earlier Geometry result `6338/6338`).
-- Approximation: Reviewed and inapplicable; exact binary64 rounding upper bound.
+- Requested properties: Applied. One pass reads the two coordinates of each point. `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts` expects two reads per point at 32 and 64 points.
+- Shape construction: Inapplicable. The answer is one number.
+- Spatial queries: Inapplicable. Every point can hold the maximum.
+- Coupling: Applied. The bound follows from the maximum in closed form.
+- Numerical decisions: Applied. A coordinate that went through nested sums and products of the reach is off by a few units of relative rounding for each step. The bound allows 32 of them. The predicates treat it as an interval around exact signs, so a larger true error can only come from a caller that states less than its own. `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts#keeps crossings, lengths and area weights across tiny and huge scales` states the value at the largest and the smallest binary64 magnitudes.
+- Approximation: Inapplicable. No fit takes part.
+
+The expected values agree with the source as read. The cases have not been run on it.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless, allocation-free `O(n)` reduction; internal pair callers reuse `ringPairRounding` from already-computed bounds without array concatenation (`AutoMovieGeometryPlanarGeometry.test.ts`, earlier Geometry result `6338/6338`). Builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+The function keeps no state. Pair queries take the same bound from extrema they already hold through `src/internal/planar-outline/ringPairRounding.ts`, so they neither join the rings nor scan them again. `gridPlaces.ts` and `src/internal/planar-region/admitRegionRings.ts` read it once for all their probes.
 
 - satisfied: true
 
@@ -102,24 +110,26 @@ Stateless, allocation-free `O(n)` reduction; internal pair callers reuse `ringPa
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns classifying a 2D point left (`1`), right (`-1`), or on (`0`) a directed line through `from` and `to` with optional coordinate `rounding` in `src/internal/planar-outline/planarSide.ts` and `planarSideOf.ts` without caller-specific rules. Earlier checks passed on unit-determinant controls at `2^+-800` and one-step gap tests in `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts` and `planarSide.test.ts` (earlier Geometry result `6338/6338`).
+`src/internal/planar-outline/planarSide.ts` tells a point left of, right of or on a directed line, within an optional coordinate rounding. Triangulation reads it in `src/internal/planar-region/isEar.ts` and `src/internal/planar-region/insideOrOnTriangle.ts`, ring admission in `src/internal/planar-region/planarRingFailure.ts` and convex joins in `src/internal/planar-triangulation/joinConvexPieces.ts`. The other planar predicates share its rule through `src/internal/planar-outline/planarSideOf.ts`. `src/internal/planar-outline/planarSide.test.ts#names the left side positive and the right side negative` states the convention.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `planarSide.ts` and `planarSideOf.ts`; extracts scalar coordinates once with zero wrapper allocations on the fast path.
-- Shape construction: Reviewed and inapplicable; returns `-1 | 0 | 1`.
-- Spatial queries: Reviewed and inapplicable; single 3-point orientation predicate.
-- Coupling: Reviewed and applied in closed form.
-- Numerical decisions: Reviewed and applied; handles axis-aligned/degenerate fast paths, delegates `rounding <= 0` directly to exact scalar `orient2d`, and for `rounding > 0` runs an overflow-guarded binary64 filter (`spans < Infinity`, `size < Infinity`, `error = 16 * (EPSILON * size + MIN_VALUE)`) before falling back to exact `finiteBinary64Grid` BigInt determinant and band comparison, previously verified at `2^+-800` and one-step gaps (earlier Geometry result `6338/6338`).
-- Approximation: Reviewed and inapplicable; exact orientation for `rounding === 0` and exact band comparison for `rounding > 0`.
+- Requested properties: Applied. The predicate reads six coordinates, as `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts#rejects disjoint x intervals before reading heights` expects.
+- Shape construction: Inapplicable. The answer is a sign.
+- Spatial queries: Inapplicable. Three points have nothing to prune.
+- Coupling: Applied. One determinant decides the answer.
+- Numerical decisions: Applied. Without rounding the sign is exact. With rounding a filter decides first, and an exact integer grid decides what the filter leaves open. A call therefore evaluates the exact path at most once, and never when the filter decides, against once for every call without the filter. `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts#resolves a unit determinant and one-step changes to the contact pad across scales` and `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts#includes equality at the side and segment bands and separates adjacent values` state independently derived signs at adjacent values.
+- Approximation: Inapplicable. The rounding widens the line and fits nothing.
+
+The expected signs agree with the source as read. The cases have not been run on it.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless constant-time scalar predicate passing coordinates directly into `planarSideOf` with zero wrapper allocations on the fast path (`AutoMovieGeometryPlanarGeometry.test.ts`, earlier Geometry result `6338/6338`). Builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+A constant number of operations answers one request and the function holds no state. Two calls share no part of their determinant unless all three points repeat, so there is nothing to prepare.
 
 - satisfied: true
 
@@ -127,24 +137,26 @@ Stateless constant-time scalar predicate passing coordinates directly into `plan
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns deciding whether a 2D point lies on a closed segment `[from, to]`, optionally widened by coordinate `rounding`, in `src/internal/planar-outline/pointOnSegment.ts` without caller-specific rules. Earlier checks passed on one-step gap and `2^+-800` controls in `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts` and `pointOnSegment.test.ts` (earlier Geometry result `6338/6338`).
+`src/internal/planar-outline/pointOnSegment.ts` tells whether a point lies on a closed segment within an optional rounding. Human reads it for the tape on a skin in `packages/human/src/internal/garment-wearer/findHumanSkinTape.ts` and for garment sections and their corners in `packages/human/src/internal/garment-wearer/prepareGarmentSection.ts` and `packages/human/src/internal/garment-wearer/sectionCorners.ts`, and Geometry for contacts in `src/internal/planar-outline/polygonInside.ts`. Each states only the rounding of its own coordinates. `src/internal/planar-outline/pointOnSegment.test.ts#accepts points on the closed segment and refuses its extension` states both ends and the extension.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `pointOnSegment.ts`; reads x coordinates first and exits immediately on x-interval miss before reading y coordinates or invoking `planarSideOf`.
-- Shape construction: Reviewed and inapplicable; boolean predicate.
-- Spatial queries: Reviewed and applied; tests x and y intervals via exact gap residual helper `beyondPlanarPad` before calling `planarSideOf`.
-- Coupling: Reviewed and applied sequentially in scalar closed form.
-- Numerical decisions: Reviewed and applied; `beyondPlanarPad` preserves exact gap residuals at extreme scales and `planarSideOf` provides exact `orient2d` or guarded BigInt fallback, previously verified in the Geometry suite (6338/6338).
-- Approximation: Reviewed and inapplicable; exact closed-segment membership or exact coordinate rounding band.
+- Requested properties: Applied. A point beside the x interval is refused before any height is read. `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts#rejects disjoint x intervals before reading heights` expects three reads for it and six for a point on the segment.
+- Shape construction: Inapplicable. The answer is a boolean.
+- Spatial queries: Applied. The two coordinate intervals reject before the orientation test.
+- Coupling: Applied. The interval tests and the side are independent conditions.
+- Numerical decisions: Applied. `src/internal/planar-outline/beyondPlanarPad.ts` keeps the residual of a rounded gap, and the side is exact, so at most one exact sign is evaluated. `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts#includes equality at the side and segment bands and separates adjacent values` states a gap that subtraction rounds onto the limit.
+- Approximation: Inapplicable. No fit takes part.
+
+The expected answers and counts agree with the source as read. The cases have not been run on it.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless constant-time scalar predicate keeping all six coordinates scalar across `beyondPlanarPad` and `planarSideOf` with zero wrapper allocations on the fast path (`AutoMovieGeometryPlanarGeometry.test.ts`, earlier Geometry result `6338/6338`). Builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+A constant number of operations answers one request and the function holds no state. `polygonInside.ts` asks it only for the sides that its tree returns.
 
 - satisfied: true
 
@@ -152,24 +164,26 @@ Stateless constant-time scalar predicate keeping all six coordinates scalar acro
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns computing the componentwise 2D bounding box `{ min, max }` of any `IAutoMovieVector2` sequence (infinite extrema for empty, skipping `NaN` via ordered comparisons) in `src/internal/planar-outline/polygonBounds.ts` without caller-specific rules. Earlier checks passed on unrelated polygons, `NaN`/signed-zero controls, and coordinate-read bounds in `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts` (earlier Geometry result `6338/6338`).
+`src/internal/planar-outline/polygonBounds.ts` returns the least and greatest coordinates of a sequence of points, and infinite extrema for none. Glyph outlines read it in `src/internal/typography-layout/glyphNeighbours.ts` and pairs of rings in `src/internal/planar-outline/ringsMeet.ts`. It has no threshold. `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts#varies unrelated planar polygons, scales and degenerate rings across all public operations` states both answers.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `polygonBounds.ts`; computes only `min` and `max` in one `O(n)` pass, covered by 32/64 coordinate-read controls (`AutoMovieGeometryPlanarGeometry.test.ts#planar query work`, earlier Geometry result `6338/6338`).
-- Shape construction: Reviewed and inapplicable; outputs two corner points.
-- Spatial queries: Reviewed and inapplicable; single linear extrema scan.
-- Coupling: Reviewed and applied per coordinate in one closed-form scan.
-- Numerical decisions: Reviewed and applied; binary64 `<` and `>` comparisons are exact for finite values and previously verified on `NaN` and signed-zero inputs in `AutoMovieGeometryPlanarGeometry.test.ts#planar predicates at representable limits` (earlier Geometry result `6338/6338`).
-- Approximation: Reviewed and inapplicable; exact componentwise extrema.
+- Requested properties: Applied. One pass reads each coordinate once, as `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts` expects at 32 and 64 points.
+- Shape construction: Inapplicable. The answer is two points.
+- Spatial queries: Inapplicable. Every point can hold an extremum.
+- Coupling: Applied. The two coordinates are independent.
+- Numerical decisions: Applied. Comparisons of binary64 values are exact and no rounding enters. The documentation promised that a coordinate which is not a number is skipped. The type admits none, and the promise is gone.
+- Approximation: Inapplicable. The extrema are values of the input.
+
+The empty ring and the coordinate counts at 32 and 64 points passed. `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts#keeps crossings, lengths and area weights across tiny and huge scales` passed with both signed zeros and retained the sign of the first one.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across requests; allocates only `{ min, max }`, and `polygonInside`/`ringsMeet` call `polygonBounds` once per ring feeding `ringPairRounding` directly without duplicating bounds loops (`AutoMovieGeometryPlanarGeometry.test.ts`, earlier Geometry result `6338/6338`). Builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+`polygonInside.ts` and `ringsMeet.ts` in `src/internal/planar-outline/` measure each ring once and use the extrema for both the rounding and the rejection. `glyphNeighbours.ts` measures each contour once for all its pairs. The function holds no state.
 
 - satisfied: true
 
@@ -177,24 +191,28 @@ Stateless across requests; allocates only `{ min, max }`, and `polygonInside`/`r
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns testing whether one simple 2D ring stays inside or on the boundary of another simple 2D ring (checking vertices, proper crossings, and exact contact-interval midpoints so concave-notch exits are caught) in `src/internal/planar-outline/polygonInside.ts` without caller-specific rules. Earlier checks passed on unrelated concave/convex rings, huge-notch, and extreme-scale controls in `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts` and `src/internal/planar-outline/polygonInside.test.ts` (earlier results, Geometry `6354/6354` and focused cases `25/25`).
+`src/internal/planar-outline/polygonInside.ts` tells whether one simple ring stays inside or on another. It tests the corners, the crossings and the middle of each contact interval, so an edge leaving through a notch is found. `src/internal/planar-outline/polygonInside.test.ts#refuses an edge that leaves through a notch although every vertex is inside` states that case.
+
+`src/internal/environment-runtime/slabReleases.ts` assigns each liftable piece of a floor, ceiling or roof to the room face or roof plane that holds it. `environmentBuilding.ts` and `buildingRoofs.ts` beside it ask with different hosts, and a piece may lie flush with an edge in both. A face without holes answers through this operation. Its boolean difference remains for a face with holes and for a piece that passes the edge by less than a weld.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `polygonInside.ts`; returns immediately on `!inner.length` (`true`), `!outer.length` (`false`), padded bounding-box rejection, and single-vertex `inner.length === 1` with `builds === 0` (`polygonInside.test.ts`, earlier result `25/25`).
-- Shape construction: Reviewed and inapplicable; boolean containment query.
-- Spatial queries: Reviewed and applied; builds one vertical interval tree (`builds === 1`) serving ray-parity `classifyRayEdge` probes and `segmentsMeet` edge tests, pruning via `edges[lo].low > high` and `highest[mid] < low`. Earlier checks passed on `n = 32, 64` tall strips (`polygonInside.test.ts`): `visits < naivePairs / 2` and `edgeTests <= inner.length * 8` vs quadratic scans, with edit/undo parity.
-- Coupling: Reviewed and applied; orders outer-vertex contacts by dominant coordinate `axis` and probes exact `contactMidpoint` points in closed form.
-- Numerical decisions: Reviewed and applied; computes `ringPairRounding(subject, host)` without concatenation and uses scalar `classifyRayEdge`/`segmentsMeet`/`planarSideOf` plus exact `contactMidpoint` (earlier Geometry result `6354/6354`).
-- Approximation: Reviewed and inapplicable; exact topological containment with coordinate rounding slack.
+- Requested properties: Applied. Empty rings, separated boxes and a single corner are answered without an index. `src/internal/planar-outline/polygonInside.test.ts#skips interval-tree builds on trivial/box-rejected inputs, prunes subquadratically on n=32,64 strips, and matches edit/undo parity` expects zero builds for them.
+- Shape construction: Inapplicable. The answer is a boolean.
+- Spatial queries: Applied. One interval tree over the host serves the ray probes and the edge tests. The same case bounds the visits below half of all pairs and the edge tests at eight per inner side, on strips of 32 and 64 sides.
+- Coupling: Applied. The contacts of one inner side are ordered along its longer coordinate and only the gaps between neighbours are probed.
+- Numerical decisions: Applied. The side, the pad and `src/internal/planar-outline/contactMidpoint.ts` are decided exactly where rounding could change them. `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts#retains finite arc corners and detects notch exits when the chord overflows` states a notch at the largest magnitudes.
+- Approximation: Inapplicable. The rounding of both rings widens the contact and fits nothing.
+
+The expected answers and bounds agree with the source as read. The cases have not been run on it.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across requests with zero global, `WeakMap`, input-attached, or argument-passed caches (`polygonInside.ts`). Builds `0` interval trees on empty, box-rejected, or single-vertex inputs and `1` vertical interval tree on multi-vertex calls, reusing it across all inner-vertex, edge-crossing, and contact-midpoint probes (`builds === 1`, `edgeTests <= inner.length * 8` on `n = 32, 64` strips) with exact edit/undo parity (`polygonInside.test.ts` and `AutoMovieGeometryPlanarGeometry.test.ts`, earlier result `25/25`).
+One call builds at most one tree and every probe of that call reads it. Nothing survives the call, so an edited and restored host is read afresh. The case named above expects one build and the same answer after the undo.
 
 - satisfied: true
 
@@ -202,24 +220,26 @@ Stateless across requests with zero global, `WeakMap`, input-attached, or argume
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns deciding whether no two non-adjacent edges of a closed 2D ring cross or touch within `planarRounding(polygon, "x", "y")` (`true` immediately for `n < 4`) in `src/internal/planar-outline/polygonIsSimple.ts` via `findMeetingSides(..., "any")` without caller-specific rules. Earlier checks passed on simple, concave, comb, pad-adjacent, sliver, and self-intersecting rings in `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts`, `polygonIsSimple.test.ts`, and `findMeetingSides.test.ts` (earlier Geometry result `6338/6338`).
+`src/internal/planar-outline/polygonIsSimple.ts` tells whether any two sides of a ring that are not neighbours meet. Human refuses a crossed garment section with it in `packages/human/src/internal/garment-wearer/prepareGarmentSection.ts`. The admission of planar regions asks the same search for the pair of sides, through `src/internal/planar-outline/findMeetingSides.ts`. `src/internal/planar-outline/polygonIsSimple.test.ts#accepts a simple polygon and refuses a bow tie` and `src/internal/planar-outline/polygonIsSimple.test.ts#refuses a vertex touching a non-adjacent edge` state crossing and contact.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `polygonIsSimple.ts`; calls `findMeetingSides(..., "any")` directly without diagnostic string formatting and exits on the first non-adjacent meeting while preserving `"first"` order for `planarRingCrossingFailure` (`findMeetingSides.test.ts` counts two ordered vs one boolean pair, earlier Geometry result `6338/6338`).
-- Shape construction: Reviewed and inapplicable; boolean simplicity predicate.
-- Spatial queries: Reviewed and applied; `findMeetingSides` sorts edge AABBs by `left`, breaks when `other.left > one.right + slack`, skips y-disjoint pairs, and exits immediately in `"any"` mode. Earlier checks passed in `src/internal/planar-outline/findMeetingSides.test.ts` (earlier result `22/22`) across `n = 32, 64` for `0` pair visits on disjoint edges and `<= 2 * n` pair visits on sparse-overlap combs vs `n * (n + 1) / 2` quadratic controls, plus edit/undo parity in `AutoMovieGeometryPlanarGeometry.test.ts`.
-- Coupling: Reviewed and applied; pairwise edge-intersection checks decouple completely.
-- Numerical decisions: Reviewed and applied via `segmentsMeet` with `planarRounding` and exact `orient2d` / BigInt fallback, previously verified on pad-adjacent and sliver controls (earlier Geometry result `6354/6354`).
-- Approximation: Reviewed and inapplicable; exact intersection predicate with coordinate rounding slack.
+- Requested properties: Applied. The boolean ends at the first meeting and formats no message. `src/internal/planar-outline/findMeetingSides.test.ts#keeps the earliest input pair for diagnostics and stops at the first hit for booleans` compares both modes.
+- Shape construction: Inapplicable. The answer is a boolean.
+- Spatial queries: Applied. `findMeetingSides.ts` sweeps the sides in order of x and skips disjoint heights. `src/internal/planar-outline/findMeetingSides.test.ts#prunes disjoint and sparse-overlap edge sweeps subquadratically across N and 2N edges` bounds the pairs at two per side against all pairs, for 32 and 64 sides.
+- Coupling: Applied. Each pair is decided alone.
+- Numerical decisions: Applied. The meeting uses the pad of the ring's own rounding. `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts#resolves a unit determinant and one-step changes to the contact pad across scales` separates adjacent gaps at the pad.
+- Approximation: Inapplicable. No fit takes part.
+
+The expected answers and bounds agree with the source as read. The cases have not been run on it.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across requests; shares `findMeetingSides(..., "any")` without duplicating sweep logic or formatting diagnostic strings (`findMeetingSides.test.ts`, earlier Geometry result `6338/6338`). One-shot edge sweep retains no spatial index across calls, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+One sweep serves one call and nothing survives it. The boolean and the diagnostic reader share `findMeetingSides.ts`, and no caller asks both for one ring.
 
 - satisfied: true
 
@@ -227,24 +247,28 @@ Stateless across requests; shares `findMeetingSides(..., "any")` without duplica
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns returning the minimum Euclidean edge length of a closed 2D ring (including the closing edge, `Infinity` for empty) in `src/internal/planar-outline/polygonShortestEdge.ts` without caller-specific rules. Earlier checks passed across unrelated rings and extreme scales in `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts` and `polygonShortestEdge.test.ts` (earlier Geometry result `6338/6338`).
+`src/internal/planar-outline/polygonShortestEdge.ts` returns the shortest side of a closed ring with its closing side, and infinity for no corners. `src/internal/planar-outline/polygonShortestEdge.test.ts#measures every edge including the closing one` and `src/internal/planar-outline/polygonShortestEdge.test.ts#returns infinity for no vertices` state both.
+
+`src/internal/surface-line/prepareGroundBend.ts` asks it for each bed of a graded ground. The shortest side bounds the step over which the change of the climb is read. It leaves out a corner stated twice in a row, since such a side has no length and the step would vanish. `src/internal/surface-line/prepareGroundLine.ts` passes that bend to the contact of a line with the ground, which `src/internal/frame-rule/meetFrameSurfaces.ts` reads.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `polygonShortestEdge.ts`; reads each vertex once, returns `0` immediately on any zero-length edge, and performs zero heap allocations.
-- Shape construction: Reviewed and inapplicable; scalar edge-length metric.
-- Spatial queries: Reviewed and inapplicable; single linear edge pass.
-- Coupling: Reviewed and applied per edge in one closed-form scan.
-- Numerical decisions: Reviewed and applied; tracks minimum squared length `dx * dx + dy * dy` on `hypotBinary64`'s unscaled normal interval `(2^-450, 2^500)` with a single final `Math.sqrt(squared)`, calling `hypotBinary64(dx, dy)` only for extreme edges (`AutoMovieGeometryPlanarGeometry.test.ts`, earlier Geometry result `6338/6338`).
-- Approximation: Reviewed and inapplicable; exact binary64 edge-length evaluation.
+- Requested properties: Applied. Each corner is read once and a side of length zero ends the scan. `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts` expects two reads per point at 32 and 64 points and at most four for a repeated first corner.
+- Shape construction: Inapplicable. The answer is one length.
+- Spatial queries: Inapplicable. Every side can be the shortest.
+- Coupling: Applied. The sides are independent.
+- Numerical decisions: Applied. Squared lengths are compared inside the interval where they neither overflow nor lose digits, and one square root ends the scan. Other sides use the scaled length. `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts#keeps crossings, lengths and area weights across tiny and huge scales` expects the exact side at 1e-250, 1 and 1e250.
+- Approximation: Inapplicable. The length of a side is its generating law.
+
+The expected lengths and counts agree with the source as read. The cases have not been run on it.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless, allocation-free `O(n)` traversal with one final `Math.sqrt` (`AutoMovieGeometryPlanarGeometry.test.ts`, earlier Geometry result `6338/6338`). Builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+One scan answers one request and the function holds no state. Every side has to be read once, so a preparation could not save a read.
 
 - satisfied: true
 
@@ -252,24 +276,28 @@ Stateless, allocation-free `O(n)` traversal with one final `Math.sqrt` (`AutoMov
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns testing whether two simple nonempty 2D rings share any point via edge crossing, edge touch, or containment in `src/internal/planar-outline/ringsMeet.ts` (`ringsMeet(left, right, true)`) without caller-specific rules. Earlier checks passed on unrelated ring pairs, separated boxes, pad-adjacent overlap, and containment in `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts` and `polygonsOverlap.test.ts` (earlier Geometry result `6338/6338`).
+`src/internal/planar-outline/polygonsOverlap.ts` tells whether two simple rings share a point, through `src/internal/planar-outline/ringsMeet.ts`. `src/internal/planar-outline/polygonsOverlap.test.ts#detects crossing edges, touching edges and containment` and `src/internal/planar-outline/polygonsOverlap.test.ts#separates disjoint polygons` state the four relations. `src/internal/model-pattern/prepareAreaCut.ts` and `src/internal/typography-layout/glyphNeighbours.ts` read `ringsMeet.ts` for the crossing of the sides alone.
+
+`src/internal/environment-runtime/slabReleases.ts` needs containment too, since a piece can lie wholly inside a face, a stairwell or an earlier piece. It passes over the faces that a piece does not meet and builds the shared area only with the stairwells and earlier pieces that it meets. Contact counts here and shares no area, so the area still decides a piece that only touches another.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `ringsMeet.ts`; rejects separated bounding boxes (padded by `3 * rounding`) before building `sides` or calling `placeInRing`, and skips containment checks once `findMeetingSides(..., "any")` finds any meeting (`AutoMovieGeometryPlanarGeometry.test.ts#planar query work`, earlier Geometry result `6338/6338`).
-- Shape construction: Reviewed and inapplicable; boolean overlap predicate.
-- Spatial queries: Reviewed and applied; computes `polygonBounds` once per ring, rejects AABB-separated pairs upfront (`<= 2 * size` coordinate reads), and sweeps edges with `findMeetingSides(..., "any")`, previously verified in `findMeetingSides.test.ts` (earlier result `22/22`) across `n = 32, 64` for `0` disjoint pair visits and `<= 2 * n` comb visits vs `n * (n + 1) / 2` quadratic controls, plus edit/undo parity in `AutoMovieGeometryPlanarGeometry.test.ts`.
-- Coupling: Reviewed and applied sequentially in closed form.
-- Numerical decisions: Reviewed and applied; computes `ringPairRounding(left, right)` from precomputed bounds without concatenating rings and passes that same `rounding` consistently into `findMeetingSides` and `placeInRing` (earlier Geometry result `6354/6354`).
-- Approximation: Reviewed and inapplicable; exact topological overlap with coordinate rounding slack.
+- Requested properties: Applied. Separated boxes need no sides and no containment test. `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts` expects at most two reads per point for them at 32 and 64 points, and more for an overlapping pair.
+- Shape construction: Inapplicable. The answer is a boolean.
+- Spatial queries: Applied. The boxes reject first and `findMeetingSides.ts` sweeps the remaining sides under the bound of its own case.
+- Coupling: Applied. Containment is tested only after no sides meet, where one corner decides it.
+- Numerical decisions: Applied. One rounding of both rings serves the box, the sides and the containment. `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts#resolves a unit determinant and one-step changes to the contact pad across scales` separates adjacent gaps at the pad.
+- Approximation: Inapplicable. No fit takes part.
+
+The expected answers and counts agree with the source as read. The cases have not been run on it.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across requests; shares `ringsMeet(left, right, true)` reusing the single `polygonBounds` pass per ring for `ringPairRounding`, box rejection, and containment gating without ring concatenation (`AutoMovieGeometryPlanarGeometry.test.ts`, earlier Geometry result `6338/6338`). Retains no spatial index across calls, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+One call measures each ring once and reuses its extrema for every later step. Nothing survives the call, so a moved and restored ring is read afresh.
 
 - satisfied: true
 
@@ -277,23 +305,25 @@ Stateless across requests; shares `ringsMeet(left, right, true)` reusing the sin
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns classifying how two closed 2D segments meet (`"cross"`, `"touch"`, or `null`) with optional coordinate `rounding` while guaranteeing exact crossings never report `null` in `src/internal/planar-outline/segmentsMeet.ts` without caller-specific rules. Earlier checks passed on unrelated segment pairs, `2^+-800` determinants, and one-step gaps in `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts` and `segmentsMeet.test.ts` (earlier Geometry result `6338/6338`).
+`src/internal/planar-outline/segmentsMeet.ts` tells whether two closed segments cross, touch or stay apart, within an optional rounding. Affordance outlines read it in `src/internal/affordance-admission/validateOutline.ts`, landings of a stair in `src/internal/environment-runtime/landingOnFloor.ts`, planar regions in `src/internal/planar-region/joinTouchingRings.ts` and ground boxes in `src/internal/surface-ground/prepareGroundMembership.ts`. `src/internal/planar-outline/segmentsMeet.test.ts#tells a crossing from a touch and from segments apart, in any order` states the three answers.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `segmentsMeet.ts`; exits immediately on x-box separation before reading y coordinates, exits on y-box separation before any orientation test, short-circuits on the first `"touch"`, and skips exact fallback when `rounding <= 0` or either endpoint pair has strictly same sign.
-- Shape construction: Reviewed and inapplicable; returns `"cross" | "touch" | null`.
-- Spatial queries: Reviewed and applied; `apart` rejects box-separated pairs via `beyondPlanarPad` before evaluating any `planarSideOf` determinant.
-- Coupling: Reviewed and applied; evaluates each endpoint sign (`sa`, `sb`, `sc`, `sd`) once and reuses all four signs across touch, strict cross, and zero-only exact fallback.
-- Numerical decisions: Reviewed and applied; delegates padding to `beyondPlanarPad` and signs to scalar `planarSideOf` (exact `orient2d` or guarded BigInt fallback), guaranteeing exact crossings are never masked under nonzero `rounding` (earlier Geometry result `6338/6338`).
-- Approximation: Reviewed and inapplicable; exact segment-intersection classification with optional coordinate rounding slack.
+- Requested properties: Applied. Segments apart in x are answered before any height is read. `src/architecture/AutoMovieGeometryPlanarGeometry.test.ts#rejects disjoint x intervals before reading heights` expects four reads for them and eight for a crossing.
+- Shape construction: Inapplicable. The point of the meeting is not returned.
+- Spatial queries: Applied. The box test precedes every orientation test.
+- Coupling: Applied. The four signs of the ends decide touch and crossing together.
+- Numerical decisions: Applied. An exact crossing stays a crossing under any rounding. Each of the four ends has one sign without rounding and one with it, so a call evaluates at most eight signs, and none for segments whose boxes are apart. `src/internal/planar-outline/segmentsMeet.test.ts#tells two that cross by less than the rounding` and `src/internal/planar-outline/segmentsMeet.test.ts#tells an end one place of binary64 beside the line from one on it` state the limits.
+- Approximation: Inapplicable. No fit takes part.
+
+The expected answers and counts agree with the source as read. The cases have not been run on it.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless constant-time scalar classifier reusing `sa`, `sb`, `sc`, and `sd` with zero wrapper allocations on the fast path (`AutoMovieGeometryPlanarGeometry.test.ts`, earlier Geometry result `6338/6338`). Builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+A constant number of operations answers one request, and each end's sign is computed once. The function holds no state. Callers with many pairs prune them first, as `findMeetingSides.ts` does by its sweep.
 
 - satisfied: true

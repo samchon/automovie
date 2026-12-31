@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionInterval } from "@automovie/interface";
+
 import { inFluidOutline } from "../influence/inFluidOutline";
 import { readAcceleration } from "../influence/readAcceleration";
 import type { ILooseCase } from "./ILooseCase";
@@ -17,6 +19,7 @@ import { readSurface } from "./readSurface";
  * @param places Where what holds a point carries it, three numbers each. How the point itself lags does not count, so
  *   nothing swings against the stream.
  * @param speeds Metres per second at which it is carried there.
+ * @param passes Takes how fast the fluid that holds a point goes by, where somebody asks.
  * @returns Metres per second squared, three numbers for each point of the request.
  */
 export function pullPoints(
@@ -26,6 +29,7 @@ export function pullPoints(
   speeds: Float64Array,
   second: number,
   side: "left" | "right",
+  passes: Float64Array | null = null,
 ): Float64Array {
   const { props: { gravity }, laws, owners } = one;
   const falls: Float64Array = new Float64Array(places.length);
@@ -42,9 +46,7 @@ export function pullPoints(
   let hasFluid: boolean = false;
   for (let i: number = 0; i < laws.length; ++i) {
     const { law } = laws[i]!;
-    const { start, end } = law.during;
-    if (!(side === "right" ? second >= start && second < end : second > start && second <= end))
-      continue;
+    if (!pullsAt(law.during, second, side)) continue;
     if (law.type === "field") hasField = true;
     else if (law.type === "fluid") hasFluid = true;
   }
@@ -55,11 +57,8 @@ export function pullPoints(
     for (let i: number = 0; i < laws.length; ++i) {
       const pull: ILooseLaw = laws[i]!;
       const { law, matters } = pull;
-      if (law.type !== "field") continue;
-      const { start, end } = law.during;
-      if (!(side === "right" ? second >= start && second < end : second > start && second <= end))
-        continue;
-      const frame: Float64Array = readLawFrame(one, pull, places, still, second);
+      if (law.type !== "field" || !pullsAt(law.during, second, side)) continue;
+      const frame: Float64Array = readLawFrame(one, pull, places, still, second, side);
       for (let j: number = 0; j < points.length; ++j) {
         const point: number = points[j]!.point;
         if (!matters.includes(owners[point]!)) continue;
@@ -69,6 +68,8 @@ export function pullPoints(
           second,
           frame,
           places.subarray(base, base + 3),
+          0,
+          side,
         );
         falls[base] += more[0]!;
         falls[base + 1] += more[1]!;
@@ -85,9 +86,7 @@ export function pullPoints(
     for (let i: number = 0; i < laws.length; ++i) {
       const pull: ILooseLaw = laws[i]!;
       const { law, wave, matters } = pull;
-      if (law.type !== "fluid" || law.bounded !== bounded) continue;
-      const { start, end } = law.during;
-      if (!(side === "right" ? second >= start && second < end : second > start && second <= end))
+      if (law.type !== "fluid" || law.bounded !== bounded || !pullsAt(law.during, second, side))
         continue;
       const frame: Float64Array = readLawFrame(
         one,
@@ -95,6 +94,7 @@ export function pullPoints(
         places,
         still,
         second,
+        side,
       );
       for (let j: number = 0; j < points.length; ++j) {
         const { point, takes, faces } = points[j]!;
@@ -120,10 +120,15 @@ export function pullPoints(
           if (above > 0) continue;
         }
         taken[point] = 1;
-        const fluid: readonly number[] = readFluid(pull, law, frame, second, place, surface);
+        const fluid: readonly number[] = readFluid(pull, law, frame, second, place, surface, side);
         const sx: number = fluid[0]! - speeds[base]!;
         const sy: number = fluid[1]! - speeds[base + 1]!;
         const sz: number = fluid[2]! - speeds[base + 2]!;
+        if (passes !== null) {
+          passes[base] = sx;
+          passes[base + 1] = sy;
+          passes[base + 2] = sz;
+        }
         const speed: number = Math.sqrt(sx * sx + sy * sy + sz * sz);
         const density: number = law.density;
         pulls[base] += density * (faces * speed * sx - takes * falls[base]!);
@@ -132,6 +137,17 @@ export function pullPoints(
       }
     }
   return pulls;
+}
+
+/** Whether something pulls right behind a second, or right before it. */
+function pullsAt(
+  { start, end }: IAutoMovieMotionInterval,
+  second: number,
+  side: "left" | "right",
+): boolean {
+  return side === "right"
+    ? second >= start && second < end
+    : second > start && second <= end;
 }
 
 const EMPTY_SPEEDS: Float64Array = new Float64Array(0);

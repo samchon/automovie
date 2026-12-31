@@ -28,6 +28,7 @@ export function pressVolume(
 ): Float64Array {
   const rigidity: number = stiffness / (2 * (1 + contraction));
   const open: number = 1 - 2 * contraction;
+  sweep.workspace?.doubles(sizes.length + 9 + 9 + 24 + 2 + 4);
   const forces: Float64Array = new Float64Array(sizes.length);
   const points: number[] = [0, 0, 0, 0];
   const f: Float64Array = new Float64Array(9);
@@ -39,6 +40,7 @@ export function pressVolume(
     const cell: number = cells[c]!;
     const cellSize: number = sizes[cell]!;
     if (cellSize <= 0) continue;
+    sweep.workspace?.work.debit("operations", 2);
     const c4: number = 4 * cell;
     points[0] = first + corners[c4]!;
     points[1] = first + corners[c4 + 1]!;

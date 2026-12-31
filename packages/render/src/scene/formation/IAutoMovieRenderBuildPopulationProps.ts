@@ -48,6 +48,12 @@ export interface IAutoMovieRenderBuildPopulationProps {
    */
   slotMotions?: readonly IAutoMovieFormationSlotMotion[];
 
+  /**
+   * Slots that something may carry, such as the seats of a boat. `update` moves only
+   * these by its `carried`. Without the list nothing carries a member.
+   */
+  riders?: readonly number[];
+
   /** The object of each hero, by the id of its node. */
   heroObjects?: ReadonlyMap<string, THREE.Object3D>;
 

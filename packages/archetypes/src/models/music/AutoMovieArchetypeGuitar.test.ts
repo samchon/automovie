@@ -7,7 +7,7 @@ import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartD
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeGuitar } from "./AutoMovieArchetypeGuitar";
 
 test("both stringings put every string stop on its line at the midpoint of each fret interval", (): void => {
@@ -60,7 +60,7 @@ test("the shaped neck reaches the nut and keeps the fret and peg frames", () => 
     state: { string1Peg: 90, string6Peg: -180 },
     label: "Guitar",
   });
-  const fixture = openPartFixture({ high: A.use(guitar, { detail: "high" }) });
+  const fixture = openPartFixture({ high: AutoMovieArchetypePart.use(guitar, { detail: "high" }) });
   try {
     const scene = requireArchetypeFixture(
       fixture.compiler.model.product(

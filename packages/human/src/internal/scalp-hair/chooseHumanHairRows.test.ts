@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -13,7 +13,7 @@ function strips(): { readonly drafts: IHumanHairRowDraft[]; readonly take: () =>
   const drafts: IHumanHairRowDraft[] = [2, 3, 2, 3, 2].map((columns, strip): IHumanHairRowDraft => {
     const rails: Float64Array = Float64Array.from({ length: 3 * columns * STATIONS }, (_, i): number => {
       const [row, column] = [Math.floor(i / (3 * columns)), Math.floor(i / 3) % columns];
-      const wave: number = 0.002 * strip * M.sin(0.21 * row * (1 + strip) + column);
+      const wave: number = 0.002 * strip * AutoMovieGeometryMath.sin(0.21 * row * (1 + strip) + column);
       return [0.01 * column + wave, -0.004 * row, wave / 2][i % 3]!;
     });
     return {

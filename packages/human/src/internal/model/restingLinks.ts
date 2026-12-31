@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryDependency as Dependency,
-  AutoMovieGeometryRigidTransform as R,
-  AutoMovieGeometryRigReadingOperations as Rig,
+  AutoMovieGeometryDependency,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryRigReadingOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMoviePhysicalShape,
@@ -52,7 +52,7 @@ export function restingLinks(
       if (from !== undefined) parents[to]!.push(from);
     }
   }
-  const plan = Dependency.prepare(parents);
+  const plan = AutoMovieGeometryDependency.prepare(parents);
   if (!plan.success) for (const { witness } of plan.errors) {
     const slot: number = witness[0]!;
     errors.push(
@@ -84,8 +84,8 @@ export function restingLinks(
     const { id, solids } = links[slot]!;
     const parent: number | undefined = parents[slot]![0];
     const frame: IAutoMovieRigidTransform = parent === undefined
-      ? Rig.IDENTITY
-      : R.prepareCompose(frames[parent]!)(joints[incoming.get(slot)!]!.frame);
+      ? AutoMovieGeometryRigReadingOperations.IDENTITY
+      : AutoMovieGeometryRigidTransform.prepareCompose(frames[parent]!)(joints[incoming.get(slot)!]!.frame);
     frames[slot] = frame;
     const above: string | null = parent === undefined ? null : owners[parent]!;
     owners[slot] = solids.length ? id : above;
@@ -95,8 +95,8 @@ export function restingLinks(
     const { x, y, z } = frame.rotation;
     const rotate = x === 0 && y === 0 && z === 0
       ? undefined
-      : R.prepareCompose({
-          position: Rig.IDENTITY.position,
+      : AutoMovieGeometryRigidTransform.prepareCompose({
+          position: AutoMovieGeometryRigReadingOperations.IDENTITY.position,
           rotation: frame.rotation,
         });
     for (const shape of solids)

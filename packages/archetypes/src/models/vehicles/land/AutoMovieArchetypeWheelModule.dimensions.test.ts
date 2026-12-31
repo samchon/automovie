@@ -9,8 +9,8 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { assertRoundMass } from "../../../internal/test/parts/assertRoundMass";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeWheelModule as W } from "./AutoMovieArchetypeWheelModule";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeWheelModule } from "./AutoMovieArchetypeWheelModule";
 
 function materials(fixture: IPartFixture, id: string) {
   const ref = { type: "reference", target: "part-model", id } as const;
@@ -20,7 +20,7 @@ function materials(fixture: IPartFixture, id: string) {
 
 function bands(part: IAutoMoviePart) {
   return requireArchetypeFixture(
-    AutoMovieGeometryModel.assemblePart({ id: "wheel", root: A.use(part) }),
+    AutoMovieGeometryModel.assemblePart({ id: "wheel", root: AutoMovieArchetypePart.use(part) }),
   ).bands;
 }
 
@@ -37,8 +37,8 @@ test("the hub carries its pilot beyond the flange and weighs all three pieces", 
     densityKgPerM3: 2700, material: "aluminium",
   };
   const fixture = openPartFixture({
-    hub: { part: W.hub(dimensions), detail: "high" },
-    cut: { part: W.hub({ ...dimensions, flangeDrawing: cut }), detail: "high" },
+    hub: { part: AutoMovieArchetypeWheelModule.hub(dimensions), detail: "high" },
+    cut: { part: AutoMovieArchetypeWheelModule.hub({ ...dimensions, flangeDrawing: cut }), detail: "high" },
   });
   try {
     const volume = 0.32 * 0.04 * 0.25 + Math.PI * (0.09 ** 2 * 0.035 + 0.017 ** 2 * 0.03);
@@ -54,13 +54,13 @@ test("the hub carries its pilot beyond the flange and weighs all three pieces", 
 });
 
 test("the tyre keeps a measured weight while the mounted wheel takes the remaining budget", () => {
-  const tyre = W.tyre({ material: "cork", weight: { type: "measured", kg: 4.8 } });
-  const wheel = W.tyre({ weight: { type: "allocated" }, drawing: cut });
+  const tyre = AutoMovieArchetypeWheelModule.tyre({ material: "cork", weight: { type: "measured", kg: 4.8 } });
+  const wheel = AutoMovieArchetypeWheelModule.tyre({ weight: { type: "allocated" }, drawing: cut });
   const fixture = openPartFixture({
     tyre,
-    plain: W.compose({ wheel, wheelDetail: "low", totalKg: 34 }),
-    detailed: W.compose({ wheel, wheelDetail: "high", totalKg: 34 }),
-    heavier: W.compose({ wheel, wheelDetail: "high", totalKg: 41 }),
+    plain: AutoMovieArchetypeWheelModule.compose({ wheel, wheelDetail: "low", totalKg: 34 }),
+    detailed: AutoMovieArchetypeWheelModule.compose({ wheel, wheelDetail: "high", totalKg: 34 }),
+    heavier: AutoMovieArchetypeWheelModule.compose({ wheel, wheelDetail: "high", totalKg: 41 }),
   });
   try {
     assertNear(fixture.weigh("tyre").mass, 4.8, "measured tyre");
@@ -82,8 +82,8 @@ test("the ring weighs its two annuli and four clear spokes independently of the 
     boreRadius: 0.023, spokes: 4, spokeSize: 0.025, material: "oak", densityKgPerM3: 750,
   } as const;
   const fixture = openPartFixture({
-    rim: { part: W.spokedRing(dimensions), detail: "high" },
-    cut: { part: W.spokedRing({ ...dimensions, rimDrawing: cut }), detail: "high" },
+    rim: { part: AutoMovieArchetypeWheelModule.spokedRing(dimensions), detail: "high" },
+    cut: { part: AutoMovieArchetypeWheelModule.spokedRing({ ...dimensions, rimDrawing: cut }), detail: "high" },
   });
   try {
     const annuli = Math.PI * (0.42 ** 2 - 0.38 ** 2 + 0.06 ** 2 - 0.023 ** 2) * 0.05;
@@ -100,8 +100,8 @@ test("the ring weighs its two annuli and four clear spokes independently of the 
 
 test("the helm turns about the top of the stated column", () => {
   const fixture = openPartFixture({
-    helm: W.helm({ columnHeight: 1.1, columnRadius: 0.03, material: "iron" }),
-    rim: W.spokedRing(),
+    helm: AutoMovieArchetypeWheelModule.helm({ columnHeight: 1.1, columnRadius: 0.03, material: "iron" }),
+    rim: AutoMovieArchetypeWheelModule.spokedRing(),
   });
   try {
     assertTriple(fixture.port("helm", "mark").at, [0.35, 1.1, 0.02], "level");
@@ -114,7 +114,7 @@ test("the helm turns about the top of the stated column", () => {
 });
 
 test("the caster trail turns with the fork and the shoulders bound the road band", () => {
-  const caster = W.caster({
+  const caster = AutoMovieArchetypeWheelModule.caster({
     wheelRadius: 0.075, wheelWidth: 0.04, forkDrop: 0.11, trail: 0.055, material: "cork",
   });
   const road = bands(caster).road!;
@@ -132,11 +132,11 @@ test("the caster trail turns with the fork and the shoulders bound the road band
 
 test("a wider track preserves opposed wheel centres when the axle omits road bands", () => {
   const frame = { track: 1.4, carrierWidth: 2.2, carrierHeight: 0.04, carrierDepth: 0.4 };
-  const rolling = W.pairedAxle(frame);
-  const free = W.pairedAxle({ ...frame, rolling: false });
+  const rolling = AutoMovieArchetypeWheelModule.pairedAxle(frame);
+  const free = AutoMovieArchetypeWheelModule.pairedAxle({ ...frame, rolling: false });
   assert.deepEqual(Object.keys(bands(rolling)).sort(), ["leftRoad", "rightRoad"]);
   assert.deepEqual(Object.keys(bands(free)), []);
-  const fixture = openPartFixture({ rolling, free, single: W.compose() });
+  const fixture = openPartFixture({ rolling, free, single: AutoMovieArchetypeWheelModule.compose() });
   try {
     for (const id of ["rolling", "free"]) {
       assertTriple(fixture.port(id, "leftMark").at, [0.84, -0.3, 0], "left");

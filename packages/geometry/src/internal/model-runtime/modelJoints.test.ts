@@ -349,6 +349,57 @@ describe("modelJoints", (): void => {
     }
   });
 
+  test("a shared pin opens by rounding alone, where links placed one by one part between the rows", (): void => {
+    const [link, count]: readonly [number, number] = [0.5, 5];
+    const course = {
+      type: "path", link, sharedEnds: true,
+      pieces: [{ length: 2.25 }, { radius: 0.28, turn: 90 }, { length: 2.5 }],
+    } as const;
+    const record: IModelRecord = assembleTestModel({
+      ...PLAIN,
+      parts: [{ id: "link", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.495 } }],
+      repeats: [{ parts: ["link"], count, course, travels: { id: "run", by: { of: "drive" }, step: "distance" } }],
+      rig: { channels: [{ id: "drive", unit: "m", range: null, rest: 0 }], couplings: [] },
+    });
+    // The first link slides along X and Z and turns. Each other one only turns on the link before it.
+    assert.deepEqual(record.joints.map(({ id, parent }) => [id, parent]), [
+      ["run0-x", null], ["run0-z", "run0-x"], ["run0-turn", "run0-z"],
+      ...[1, 2, 3, 4].map((i) => [`run${i}-turn`, `run${i - 1}-turn`]),
+    ]);
+    const path: ICoursePath = coursePath(course);
+    const limit: number = path.length - (count - 1) * link;
+    const reader = modelReader(record, { tables: ["pose"], sites: [] });
+    for (let i: number = 0; i < 200; ++i) {
+      const pose = reader.read({ type: "pose", state: { drive: [limit * (i + 0.5) / 200] } });
+      assert.ok(pose.success);
+      const ends = pose.value.parts.map(({ transform }) => {
+        const { translation: { x, z }, rotation } = transform!;
+        const half = rotateVector(rotation, { x: 0, y: 0, z: link / 2 });
+        return [[x - half.x, z - half.z], [x + half.x, z + half.z]] as const;
+      });
+      for (let k: number = 1; k < count; ++k) {
+        const [[, front], [rear]] = [ends[k - 1]!, ends[k]!];
+        assert.ok(Math.hypot(front[0] - rear[0], front[1] - rear[1]) <= 1e-12, `pin ${k} at ${i}`);
+      }
+    }
+    // The control gives each link its own middle and heading halfway between the same rows.
+    const leaders: readonly number[] = tables(record).find(({ id }) => id.includes("run4-turn"))!.rows.map(({ leader }) => leader);
+    let widest: number = 0;
+    for (let i: number = 1; i < leaders.length; ++i) {
+      const [from, to] = [path.chain!.pins(leaders[i - 1]!, count), path.chain!.pins(leaders[i]!, count)];
+      const ends = Array.from({ length: count }, (_, k) => {
+        const [a, b, c, d] = [from[k]!, from[k + 1]!, to[k]!, to[k + 1]!];
+        const [dx, dz] = [b.x - a.x + d.x - c.x, b.z - a.z + d.z - c.z];
+        const [x, z] = [(a.x + b.x + c.x + d.x) / 4, (a.z + b.z + c.z + d.z) / 4];
+        const scale: number = link / 2 / Math.hypot(dx, dz);
+        return [[x - scale * dx, z - scale * dz], [x + scale * dx, z + scale * dz]] as const;
+      });
+      for (let k: number = 1; k < count; ++k)
+        widest = Math.max(widest, Math.hypot(ends[k - 1]![1][0] - ends[k]![0][0], ends[k - 1]![1][1] - ends[k]![0][1]));
+    }
+    assert.ok(widest > 1e-9, `${widest}`);
+  });
+
   test("a stiff link lies on a path with both of its ends at exact chord length", (): void => {
     const [radius, link] = [0.25, 0.4];
     const pieces = [{ length: 1 }, { radius, turn: 180 }, { length: 1 }, { radius, turn: 180 }] as const;

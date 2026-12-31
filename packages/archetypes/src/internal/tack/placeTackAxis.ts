@@ -1,6 +1,6 @@
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import type { ITackForm } from "./ITackForm";
 
@@ -20,7 +20,7 @@ export function placeTackAxis(
     ...UPRIGHT,
     offset: {
       ...offset,
-      z: M.less(offset.z ?? 0, saddleBehind),
+      z: MEASURE.less(offset.z ?? 0, saddleBehind),
     },
   };
 }

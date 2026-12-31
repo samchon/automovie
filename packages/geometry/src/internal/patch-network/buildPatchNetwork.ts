@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieGeometryPatchNetwork as Network } from "../../geometry/surface/AutoMovieGeometryPatchNetwork";
+import type { AutoMovieGeometryPatchNetwork } from "../../geometry/surface/AutoMovieGeometryPatchNetwork";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { hypotBinary64 } from "../binary64/binary64Operations";
 import { HOLD_LENGTH_TOLERANCE } from "./HOLD_LENGTH_TOLERANCE";
@@ -15,8 +15,8 @@ import { smoothPatch } from "./smoothPatch";
 
 /** Sample each curve once, then work on the free rows of each disk. */
 export function buildPatchNetwork(
-  input: Network.IInput,
-): IAutoMovieResult<Network.IMesh, IAutoMovieGeometryError, null> {
+  input: AutoMovieGeometryPatchNetwork.IInput,
+): IAutoMovieResult<AutoMovieGeometryPatchNetwork.IMesh, IAutoMovieGeometryError, null> {
   const { corners, curves, patches, levels = 0, holds = [] } = input;
   const fail = (path: string, reason: string) => refuseGeometry(
     "construction",
@@ -28,7 +28,7 @@ export function buildPatchNetwork(
   if (!patches.length)
     return fail("$input.patches", "A network needs a patch.");
   const joints = corners[0]?.weights.length ?? 0;
-  const valid = ({ weights }: Network.IPoint): boolean => weights.length === joints &&
+  const valid = ({ weights }: AutoMovieGeometryPatchNetwork.IPoint): boolean => weights.length === joints &&
     weights.every((value) => value >= 0) && (!joints ||
       weights.some((value) => value > 0));
   for (const [i, point] of corners.entries())
@@ -41,7 +41,7 @@ export function buildPatchNetwork(
       || count < 1 || !controls.every(valid))
       return fail(`$input.curves[${i}]`, "A side needs two distinct corners, compatible controls and a positive integer count.");
 
-  function connected(path: readonly Network.ISide[], loop: boolean): boolean {
+  function connected(path: readonly AutoMovieGeometryPatchNetwork.ISide[], loop: boolean): boolean {
     return path.length > 0 && path.every(({ curve, reverse }, i) => {
       const side = curves[curve];
       if (!side) return false;
@@ -77,15 +77,17 @@ export function buildPatchNetwork(
   if (refused !== undefined)
     return fail(`$input.patches[${refused}]`, "No free side can give every patch an even boundary.");
   const extra = new Set(raised);
-  const pack = ({ position, weights }: Network.IPoint): number[] => {
+  const pack = ({ position, weights }: AutoMovieGeometryPatchNetwork.IPoint): number[] => {
     const sum = weights.reduce((a, b) => a + b, 0);
     return [...position, ...weights.map((value) => value / sum)];
   };
   const points = corners.map(pack);
+  const degrees: number[] = [];
   const sampled = curves.map(({ from, to, controls = [], count }, i) => {
     const steps = count + Number(extra.has(i));
     const ids = [from];
     const row = [points[from]!, ...controls.map(pack), points[to]!];
+    degrees.push(row.length - 1);
     for (let j = 1; j < steps; ++j) {
       const t = j / steps;
       const values = row.map((point) => [...point]);
@@ -98,7 +100,7 @@ export function buildPatchNetwork(
     ids.push(to);
     return ids;
   });
-  const read = ({ curve, reverse }: Network.ISide) => reverse
+  const read = ({ curve, reverse }: AutoMovieGeometryPatchNetwork.ISide) => reverse
     ? [...sampled[curve]!].reverse()
     : sampled[curve]!;
   for (const [i, { path, metres }] of holds.entries())
@@ -111,6 +113,7 @@ export function buildPatchNetwork(
         path.flatMap((side, i) => read(side).slice(i ? 1 : 0)),
       ),
       holds.map(({ metres }) => metres),
+      sampled.map((ids, i) => ({ ids, degree: degrees[i]! })),
     );
     if (missed >= 0)
       return fail(`$input.holds[${missed}]`, "The path missed its prescribed length by more than 1e-9 metres.");
@@ -151,7 +154,7 @@ export function buildPatchNetwork(
     return fail(`$input.holds[${i}]`, "The refined path missed its prescribed length by more than 1e-9 metres.");
   }
   const border = new Set(sampled.flat());
-  const vertices: Network.IMesh["vertices"][number][] = [];
+  const vertices: AutoMovieGeometryPatchNetwork.IMesh["vertices"][number][] = [];
   for (const [i, row] of points.entries()) {
     const weights = row.slice(3).map((value) => Math.max(0, value));
     const total = weights.reduce((a, b) => a + b, 0);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { IBoneTree } from "./IBoneTree";
 import type { IStandingBodies } from "./IStandingBodies";
 import { declareBoneTree } from "./declareBoneTree";
@@ -26,7 +26,7 @@ for (const count of [8, 16]) {
       const frame = tree.uses[parent]!.part;
       assert.ok(frame.type === "frame");
       assert.deepEqual(frame.ports[`bone/b${i}`], placedPort({ at: [0, i, 0] }));
-      assert.deepEqual(tree.joins[`bone/b${i}`], A.fixed(A.ref(parent, `bone/b${i}`), A.ref(`b${i}`, `b${i}`)));
+      assert.deepEqual(tree.joins[`bone/b${i}`], AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(parent, `bone/b${i}`), AutoMovieArchetypePart.ref(`b${i}`, `b${i}`)));
     }
     assert.equal(offsets, count - 1);
   });
@@ -58,7 +58,7 @@ for (const count of [8, 16]) {
           carriers++;
           return name;
         },
-        part: A.frame({ base: placedPort({ accepts: "base" }) }),
+        part: AutoMovieArchetypePart.frame({ base: placedPort({ accepts: "base" }) }),
       };
       lines.push([0, 1].map((x) => ({
         get on() {
@@ -77,7 +77,7 @@ for (const count of [8, 16]) {
       assert.ok(frame.type === "frame");
       assert.deepEqual(frame.ports.web, placedPort({}));
       assert.deepEqual(frame.ports[`mount/m${i}`], placedPort({}));
-      assert.deepEqual(assembly.webs!.sheet!.lines[i]![1]!.at, A.ref(name, "web"));
+      assert.deepEqual(assembly.webs!.sheet!.lines[i]![1]!.at, AutoMovieArchetypePart.ref(name, "web"));
       if (i === 0) continue;
       assert.deepEqual(base.ports[`joint/j${i}`], placedPort({ at: [0, i, 0] }));
       assert.deepEqual(frame.ports[`joint/j${i}`], placedPort({ at: [0, i, 0], accepts: "base" }));

@@ -1,8 +1,10 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
+import { addPositiveModulo } from "../../scalar-arithmetic/scalarArithmetic/addPositiveModulo";
 import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { locateSpan } from "../../sorted-search/locateSpan";
+import { readCurveSpan } from "./readCurveSpan";
 
 /**
  * Sample a closed polyline at evenly spaced phases from an offset.
@@ -18,30 +20,19 @@ export function sample(
   const out: AutoMovieVector3Tuple[] = [];
   if (!Number.isInteger(count) || count < 0 || count > 0xffffffff)
     throw new RangeError("The sample count must be a valid array length");
-  if (!Number.isFinite(offset)) throw new RangeError("The sample offset must be finite");
+  if (Math.abs(offset) === Infinity) throw new RangeError("The sample offset must be finite");
   if (count === 0) return out;
-  // Remove whole turns before adding a step smaller than their last bit.
-  offset %= 1;
-  const { points, cumulative, length } = c;
-  const n: number = points.length;
-  let prevTarget: number = positiveModulo(offset, 1) * length;
+  const { cumulative, length } = c;
+  const n: number = c.points.length;
+  const start: number = positiveModulo(offset, 1);
+  let prevTarget: number = start * length;
   let lo: number = locateSpan(cumulative, prevTarget, n);
   for (let i: number = 0; i < count; ++i) {
-    const target: number =
-      i === 0 ? prevTarget : positiveModulo(i / count + offset, 1) * length;
+    const target: number = addPositiveModulo(i / count, start, 1) * length;
     if (target < prevTarget) lo = 0;
     while (lo + 1 < n && cumulative[lo + 1]! <= target) ++lo;
     prevTarget = target;
-    const start: number = cumulative[lo]!;
-    const width: number = cumulative[lo + 1]! - start;
-    const t: number = width > 0 ? (target - start) / width : 0;
-    const p: AutoMovieVector3Tuple = points[lo]!;
-    const q: AutoMovieVector3Tuple = points[lo + 1 === n ? 0 : lo + 1]!;
-    out.push([
-      p[0] + (q[0] - p[0]) * t,
-      p[1] + (q[1] - p[1]) * t,
-      p[2] + (q[2] - p[2]) * t,
-    ]);
+    out.push(readCurveSpan(c, lo, target));
   }
   return out;
 }

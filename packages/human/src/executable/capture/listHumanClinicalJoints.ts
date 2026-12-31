@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigPoseOperations as RigPose,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigPoseOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -28,8 +28,8 @@ import { nameHumanRigValues } from "./nameHumanRigValues";
  */
 export function listHumanClinicalJoints(
   { rig, readings = [] }: Pick<IAutoMovieSkinRig, "rig" | "readings">,
-  numbered: RigPose.INumberedRig = RigPose.numberRig(rig),
-  numberOf: RigPose.IPreparedRigPoser["numberOf"] = RigPose.prepareRigNumbers(numbered.coordinates),
+  numbered: AutoMovieGeometryRigPoseOperations.INumberedRig = AutoMovieGeometryRigPoseOperations.numberRig(rig),
+  numberOf: AutoMovieGeometryRigPoseOperations.IPreparedRigPoser["numberOf"] = AutoMovieGeometryRigPoseOperations.prepareRigNumbers(numbered.coordinates),
 ): readonly IHumanClinicalJoint[] {
   const byBone: Map<string, readonly IAutoMovieRigAxis[]> = new Map();
   for (const { joint, axes } of readings) if (!byBone.has(joint)) byBone.set(joint, axes);
@@ -62,18 +62,18 @@ export function listHumanClinicalJoints(
  * as the previous values have placed it.
  */
 function prepareTurns(
-  rig: RigPose.INumberedRig, numberOf: RigPose.IPreparedRigPoser["numberOf"],
+  rig: AutoMovieGeometryRigPoseOperations.INumberedRig, numberOf: AutoMovieGeometryRigPoseOperations.IPreparedRigPoser["numberOf"],
 ): (link: number, rotation: IAutoMovieQuaternion, axes: readonly IAutoMovieRigAxis[]) => IHumanClinicalJoint["state"] {
   const rest: Float64Array = new Float64Array(7 * rig.links.length);
   rest[6] = 1;
-  RigPose.placeLinks(rig, RigPose.settleRigValues(rig, { values: [] }, numberOf), rest, 0, rig.links.length - 1);
+  AutoMovieGeometryRigPoseOperations.placeLinks(rig, AutoMovieGeometryRigPoseOperations.settleRigValues(rig, { values: [] }, numberOf), rest, 0, rig.links.length - 1);
   const work: Float64Array = new Float64Array(rest.length);
-  const valuesOf: ReturnType<typeof RigPose.prepareJointValues> = RigPose.prepareJointValues(rig);
+  const valuesOf: ReturnType<typeof AutoMovieGeometryRigPoseOperations.prepareJointValues> = AutoMovieGeometryRigPoseOperations.prepareJointValues(rig);
   return (link, rotation, axes) => {
     const { parent, id } = rig.links[link]!;
-    const still: IAutoMovieQuaternion = Q.multiply(RigPose.linkTurn(rest, parent), rotation);
+    const still: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryRigPoseOperations.linkTurn(rest, parent), rotation);
     const steps = axes.map(({ id: axis, direction, rest: angle }) => ({
-      axis: axis as ClinicalAxis, turn: Q.prepareAxisAngle(direction), angle,
+      axis: axis as ClinicalAxis, turn: AutoMovieGeometryQuaternion.prepareAxisAngle(direction), angle,
     }));
     // A follower may read other frames. Hide any later link left by a previous request.
     const end: number = 7 * (link + 1);
@@ -81,14 +81,14 @@ function prepareTurns(
     const frames: Float64Array = work.subarray(0, end);
     return (angles) => {
       const { x, y, z, w } = steps.reduce(
-        (sum, { axis, turn, angle }) => Q.multiply(sum, turn(angles[axis] ?? angle)), still,
+        (sum, { axis, turn, angle }) => AutoMovieGeometryQuaternion.multiply(sum, turn(angles[axis] ?? angle)), still,
       );
       frames.set(start);
       let values: readonly IAutoMovieRigPose.IValue[] = [];
       let change: number = 0;
       for (let pass: number = 0; pass < PASSES; ++pass) {
         if (pass > 0)
-          RigPose.placeLinks(rig, RigPose.settleRigValues(rig, { values }, numberOf), frames, 0, link);
+          AutoMovieGeometryRigPoseOperations.placeLinks(rig, AutoMovieGeometryRigPoseOperations.settleRigValues(rig, { values }, numberOf), frames, 0, link);
         frames[end - 4] = x;
         frames[end - 3] = y;
         frames[end - 2] = z;

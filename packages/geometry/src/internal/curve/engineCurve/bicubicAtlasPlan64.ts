@@ -11,9 +11,10 @@ import { AutoMovieGeometryBernsteinSubdivision64 } from "../../../geometry/curve
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasPlan64";
 import { boundBicubicSecondDerivatives64 } from "../boundBicubicSecondDerivatives64";
-import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
-import { clone as clone64 } from "../engineCurveMath64/clone";
+import { phase } from "../engineCanonicalBoundary64/phase";
+import { clone } from "../engineCurveMath64/clone";
 import { prepareBicubicAtlasBoundary64 } from "./prepareBicubicAtlasBoundary64";
+import { prepareBicubicRounding64 } from "./prepareBicubicRounding64";
 import { splitBicubicGridHalf64 } from "./splitBicubicGridHalf64";
 
 /**
@@ -59,8 +60,9 @@ export function bicubicAtlasPlan64(
         throw new Error("A patch control ID must index the declared registry");
     }
   }
+  const nets: Map<string, AutoMovieBernsteinPolynomial64> = new Map();
   const boundary: IAutoMoviePrepareBicubicAtlasBoundary64.IResult =
-    prepareBicubicAtlasBoundary64(input, SIDES);
+    prepareBicubicAtlasBoundary64(input, SIDES, nets);
   const {
     curves,
     bindings,
@@ -91,8 +93,8 @@ export function bicubicAtlasPlan64(
             canonicalPositions.get(key);
           row[c] =
             constructed === undefined
-              ? clone64(input.controlsMm[id]!)
-              : clone64(constructed);
+              ? clone(input.controlsMm[id]!)
+              : clone(constructed);
         }
         grid[r] = row;
       }
@@ -105,27 +107,34 @@ export function bicubicAtlasPlan64(
           ],
         };
       for (let side: number = 0; side < 4; side++) {
+        const key: string = `${patch.id}:${side}`;
         const binding: IAutoMovieBicubicAtlasTessellation64.IBoundaryBinding =
-          bindings.get(`${patch.id}:${side}`)!;
-        const net: AutoMovieBernsteinPolynomial64 =
-          AutoMovieGeometryBernsteinSubdivision64.restrict(
+          bindings.get(key)!;
+        let net: AutoMovieBernsteinPolynomial64 | undefined = nets.get(key);
+        if (net === undefined) {
+          net = AutoMovieGeometryBernsteinSubdivision64.restrict(
             curves.get(binding.authority)!,
             Math.min(binding.start, binding.end),
             Math.max(binding.start, binding.end),
           );
-        if (binding.start > binding.end) net.reverse();
-        net[0] = canonicalPoint(
-          binding.authority,
-          canonicalPhase64(binding.start, binding.end, 0),
-        );
-        net[3] = canonicalPoint(
-          binding.authority,
-          canonicalPhase64(binding.start, binding.end, 1),
-        );
+          if (binding.start > binding.end) net.reverse();
+        }
+        const points: AutoMovieBernsteinPolynomial64 = [
+          canonicalPoint(
+            binding.authority,
+            phase(binding.start, binding.end, 0),
+          ),
+          net[1]!,
+          net[2]!,
+          canonicalPoint(
+            binding.authority,
+            phase(binding.start, binding.end, 1),
+          ),
+        ];
         const sideSlots = SIDES[side]!;
         for (let k: number = 0; k < 4; k++) {
           const slot: number = sideSlots[k]!;
-          grid[slot >> 2]![slot & 3] = net[k]!;
+          grid[slot >> 2]![slot & 3] = points[k]!;
         }
       }
       const cells: IAutoMovieBicubicAtlas64.ICell[] = [],
@@ -139,13 +148,21 @@ export function bicubicAtlasPlan64(
       const stack: IAutoMovieBicubicAtlas64.ICell[] = [
         { u0: 0, u1: 1, v0: 0, v1: 1, grid, error: 0 },
       ];
+      // Halvings behind each pending cell, in the order of the stack.
+      const halvings: number[] = [0];
+      const rounding: (halvings: number) => number = prepareBicubicRounding64([
+        grid,
+      ]);
       while (stack.length) {
         const cell: IAutoMovieBicubicAtlas64.ICell = stack.pop()!;
+        const halved: number = halvings.pop()!;
         try {
           const b: [number, number, number] = boundBicubicSecondDerivatives64(
             cell.grid,
           );
-          cell.error = b[0] + b[1] + b[2];
+          const curvature: number = b[0] + b[1] + b[2];
+          cell.error =
+            curvature === 0 && halved === 0 ? 0 : curvature + rounding(halved);
           if (cell.error <= input.toleranceMm) {
             cells.push(cell);
             continue;
@@ -175,6 +192,7 @@ export function bicubicAtlasPlan64(
           const [a, z]: [AutoMovieBernsteinGrid64, AutoMovieBernsteinGrid64] =
             splitBicubicGridHalf64(cell.grid, alongU);
           allocated++;
+          halvings.push(halved + 1, halved + 1);
           if (alongU) {
             stack.push(
               { u0: middle, u1: cell.u1, v0: cell.v0, v1: cell.v1, grid: z, error: 0 },

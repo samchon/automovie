@@ -11,7 +11,11 @@ import { BIRD_COLORS } from "../bird-geometry/BIRD_COLORS";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBlock } from "../../primitives/shapes/AutoMovieArchetypeBlock";
+import { AutoMovieArchetypeOutline } from "../../primitives/shapes/AutoMovieArchetypeOutline";
+import { AutoMovieArchetypePlate } from "../../primitives/shapes/AutoMovieArchetypePlate";
+import { AutoMovieArchetypeTurned } from "../../primitives/shapes/AutoMovieArchetypeTurned";
 import { declareLimbChainPart } from "./declareLimbChainPart";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 
@@ -40,18 +44,24 @@ export function declareBirdPart(
   const negStroke = scaled(-1, stroke);
 
   const hip = scaled(-0.7, trunkR);
-  const ground = A.frame({
+  const ground = AutoMovieArchetypePart.frame({
     base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
     bodyOrigin: partPort([0, legHeight, 0], "support", PART_FRAMES.IDENTITY),
   });
 
-  const trunk = A.leaf({
-    element: {
-      shape: { type: "box", width: scaled(2, trunkR), height: scaled(2, trunkR), depth: trunkLen },
+  const trunkBlock = AutoMovieArchetypeBlock.part({
+    width: scaled(2, trunkR),
+    height: scaled(2, trunkR),
+    depth: trunkLen,
+    matter: {
       material,
       color: BIRD_COLORS.plumage,
       weight: { type: "allocated", share: 0.56 },
     },
+    drawing: input.drawing ?? APPARATUS_DRESSES.cushionY,
+  });
+  const trunk = {
+    ...trunkBlock,
     ports: {
       center: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
       neckRoot: partPort([0, trunkR, scaled(0.45, trunkLen)], "support", PART_FRAMES.IDENTITY),
@@ -61,92 +71,106 @@ export function declareBirdPart(
       leftLegRoot: partPort([scaled(0.45, trunkR), hip, 0], "support", PART_FRAMES.IDENTITY),
       rightLegRoot: partPort([scaled(-0.45, trunkR), hip, 0], "support", PART_FRAMES.IDENTITY),
     },
-    drawing: input.drawing ?? APPARATUS_DRESSES.cushionY,
-  });
+  };
 
-  const head = A.leaf({
-    element: {
-      shape: { type: "sphere", radius: scaled(0.09, length) },
+  const headBall = AutoMovieArchetypeTurned.ball({
+    radius: scaled(0.09, length),
+    matter: {
       material,
       color: BIRD_COLORS.hood,
       weight: { type: "allocated", share: 0.08 },
     },
+  });
+  const head = {
+    ...headBall,
     ports: {
       base: partPort([0, scaled(-0.09, length), 0], "base", PART_FRAMES.IDENTITY),
       billRoot: partPort([0, 0, scaled(0.08, length)], "support", PART_FRAMES.Y_TO_POS_Z),
     },
-  });
+  };
 
-  const bill = A.leaf({
-    element: {
-      shape: {
-        type: "tube",
-        stations: [
-          { y: 0, outer: scaled(0.03, length), inner: 0 },
-          { y: scaled(0.09, length), outer: scaled(0.008, length), inner: 0 },
-        ],
-      },
+  const billTurned = AutoMovieArchetypeTurned.solid({
+    stations: [
+      { y: 0, radius: scaled(0.03, length) },
+      { y: scaled(0.09, length), radius: scaled(0.008, length) },
+    ],
+    matter: {
       material: "keratin",
       color: BIRD_COLORS.bill,
       weight: { type: "allocated", share: 0.02 },
     },
+  });
+  const bill = {
+    ...billTurned,
     ports: {
       base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
       tip: partPort([0, scaled(0.09, length), 0], "support", PART_FRAMES.IDENTITY),
     },
-  });
+  };
 
-  const tail = A.leaf({
-    element: {
-      shape: { type: "box", width: scaled(0.24, length), height: scaled(0.32, length), depth: wingThick },
+  const tailPlate = AutoMovieArchetypePlate.part({
+    outline: AutoMovieArchetypeOutline.rectangle({ width: scaled(0.24, length), height: scaled(0.32, length) }),
+    thickness: wingThick,
+    matter: {
       material,
       color: BIRD_COLORS.primaries,
       weight: { type: "allocated", share: 0.06 },
     },
+    drawing: APPARATUS_DRESSES.sheetZ,
+  });
+  const tail = {
+    ...tailPlate,
     ports: {
       base: partPort([0, scaled(-0.16, length), 0], "base", PART_FRAMES.IDENTITY),
     },
-    drawing: APPARATUS_DRESSES.sheetZ,
-  });
+  };
 
   const makeWing = (side: "left" | "right"): IAutoMoviePartAssembly => {
     const dir: number = side === "left" ? 1 : -1;
     const shoulder = dir === 1 ? PART_FRAMES.Y_TO_POS_Z : PART_FRAMES.Y_TO_NEG_Z;
     const wrist = dir === 1 ? PART_FRAMES.IDENTITY : PART_FRAMES.Y_TO_NEG_Y;
-    const arm = A.leaf({
-      element: {
-        shape: { type: "box", width: armSpan, height: wingThick, depth: wingChord },
+    const armPlate = AutoMovieArchetypePlate.part({
+      outline: AutoMovieArchetypeOutline.rectangle({ width: armSpan, height: wingThick }),
+      thickness: wingChord,
+      matter: {
         material,
         color: BIRD_COLORS.plumage,
         weight: { type: "allocated", share: 0.06 },
       },
+      drawing: APPARATUS_DRESSES.sheetY,
+    });
+    const arm = {
+      ...armPlate,
       ports: {
         root: partPort([scaled(-0.5, scaled(dir, armSpan)), 0, 0], "base", shoulder),
         wrist: partPort([scaled(0.5, scaled(dir, armSpan)), 0, 0], "support", wrist),
       },
-      drawing: APPARATUS_DRESSES.sheetY,
-    });
-    const hand = A.leaf({
-      element: {
-        shape: { type: "box", width: handSpan, height: wingThick, depth: scaled(0.85, wingChord) },
+    };
+    const handPlate = AutoMovieArchetypePlate.part({
+      outline: AutoMovieArchetypeOutline.rectangle({ width: handSpan, height: wingThick }),
+      thickness: scaled(0.85, wingChord),
+      matter: {
         material,
         color: BIRD_COLORS.primaries,
         weight: { type: "allocated", share: 0.04 },
       },
+      drawing: APPARATUS_DRESSES.sheetY,
+    });
+    const hand = {
+      ...handPlate,
       ports: {
         root: partPort([scaled(-0.5, scaled(dir, handSpan)), 0, 0], "base", wrist),
         tip: partPort([scaled(0.5, scaled(dir, handSpan)), 0, 0], "support", PART_FRAMES.IDENTITY),
       },
-      drawing: APPARATUS_DRESSES.sheetY,
-    });
+    };
     const wristJoint: string = `${side}Wrist`;
-    return A.assemble({
+    return AutoMovieArchetypePart.assemble({
       base: "arm",
-      uses: { arm: A.use(arm), hand: A.use(hand) },
+      uses: { arm: AutoMovieArchetypePart.use(arm), hand: AutoMovieArchetypePart.use(hand) },
       joins: {
-        [wristJoint]: A.hinge(A.ref("arm", "wrist"), A.ref("hand", "root"), [0, tuck]),
+        [wristJoint]: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("arm", "wrist"), AutoMovieArchetypePart.ref("hand", "root"), [0, tuck]),
       },
-      ports: { base: A.ref("arm", "root"), tip: A.ref("hand", "tip") },
+      ports: { base: AutoMovieArchetypePart.ref("arm", "root"), tip: AutoMovieArchetypePart.ref("hand", "tip") },
       controls: { [wristJoint]: { joint: wristJoint } },
     });
   };
@@ -177,53 +201,53 @@ export function declareBirdPart(
     });
 
   const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {
-    trunkMount: A.fixed(A.ref("ground", "bodyOrigin"), A.ref("trunk", "center")),
-    headMount: A.fixed(A.ref("trunk", "neckRoot"), A.ref("head", "base")),
-    billMount: A.fixed(A.ref("head", "billRoot"), A.ref("bill", "base")),
-    tailMount: A.fixed(A.ref("trunk", "tailRoot"), A.ref("tail", "base")),
-    leftShoulder: A.hinge(A.ref("trunk", "leftShoulder"), A.ref("leftWing", "base"), [negStroke, stroke]),
-    rightShoulder: A.hinge(A.ref("trunk", "rightShoulder"), A.ref("rightWing", "base"), [negStroke, stroke]),
-    leftLegMount: A.fixed(A.ref("trunk", "leftLegRoot"), A.ref("leftLeg", "base")),
-    rightLegMount: A.fixed(A.ref("trunk", "rightLegRoot"), A.ref("rightLeg", "base")),
+    trunkMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("ground", "bodyOrigin"), AutoMovieArchetypePart.ref("trunk", "center")),
+    headMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("trunk", "neckRoot"), AutoMovieArchetypePart.ref("head", "base")),
+    billMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("head", "billRoot"), AutoMovieArchetypePart.ref("bill", "base")),
+    tailMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("trunk", "tailRoot"), AutoMovieArchetypePart.ref("tail", "base")),
+    leftShoulder: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("trunk", "leftShoulder"), AutoMovieArchetypePart.ref("leftWing", "base"), [negStroke, stroke]),
+    rightShoulder: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("trunk", "rightShoulder"), AutoMovieArchetypePart.ref("rightWing", "base"), [negStroke, stroke]),
+    leftLegMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("trunk", "leftLegRoot"), AutoMovieArchetypePart.ref("leftLeg", "base")),
+    rightLegMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("trunk", "rightLegRoot"), AutoMovieArchetypePart.ref("rightLeg", "base")),
   };
 
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "ground",
     uses: {
-      ground: A.use(ground),
-      trunk: A.use(trunk),
-      head: A.use(head),
-      bill: A.use(bill),
-      tail: A.use(tail),
-      leftWing: A.use(makeWing("left")),
-      rightWing: A.use(makeWing("right")),
-      leftLeg: A.use(makeLeg("left")),
-      rightLeg: A.use(makeLeg("right")),
+      ground: AutoMovieArchetypePart.use(ground),
+      trunk: AutoMovieArchetypePart.use(trunk),
+      head: AutoMovieArchetypePart.use(head),
+      bill: AutoMovieArchetypePart.use(bill),
+      tail: AutoMovieArchetypePart.use(tail),
+      leftWing: AutoMovieArchetypePart.use(makeWing("left")),
+      rightWing: AutoMovieArchetypePart.use(makeWing("right")),
+      leftLeg: AutoMovieArchetypePart.use(makeLeg("left")),
+      rightLeg: AutoMovieArchetypePart.use(makeLeg("right")),
     },
     joins,
     ports: {
-      base: A.ref("ground", "base"),
-      leftFoot: A.ref("leftLeg", "tip"),
-      rightFoot: A.ref("rightLeg", "tip"),
-      billTip: A.ref("bill", "tip"),
-      leftWingTip: A.ref("leftWing", "tip"),
-      rightWingTip: A.ref("rightWing", "tip"),
+      base: AutoMovieArchetypePart.ref("ground", "base"),
+      leftFoot: AutoMovieArchetypePart.ref("leftLeg", "tip"),
+      rightFoot: AutoMovieArchetypePart.ref("rightLeg", "tip"),
+      billTip: AutoMovieArchetypePart.ref("bill", "tip"),
+      leftWingTip: AutoMovieArchetypePart.ref("leftWing", "tip"),
+      rightWingTip: AutoMovieArchetypePart.ref("rightWing", "tip"),
     },
     controls: {
       leftShoulder: { joint: "leftShoulder" },
       rightShoulder: { joint: "rightShoulder" },
-      leftWrist: A.ref("leftWing", "leftWrist"),
-      rightWrist: A.ref("rightWing", "rightWrist"),
-      leftKnee: A.ref("leftLeg", "leftKnee"),
-      leftHock: A.ref("leftLeg", "leftHock"),
-      leftFoot: A.ref("leftLeg", "leftFoot"),
-      rightKnee: A.ref("rightLeg", "rightKnee"),
-      rightHock: A.ref("rightLeg", "rightHock"),
-      rightFoot: A.ref("rightLeg", "rightFoot"),
+      leftWrist: AutoMovieArchetypePart.ref("leftWing", "leftWrist"),
+      rightWrist: AutoMovieArchetypePart.ref("rightWing", "rightWrist"),
+      leftKnee: AutoMovieArchetypePart.ref("leftLeg", "leftKnee"),
+      leftHock: AutoMovieArchetypePart.ref("leftLeg", "leftHock"),
+      leftFoot: AutoMovieArchetypePart.ref("leftLeg", "leftFoot"),
+      rightKnee: AutoMovieArchetypePart.ref("rightLeg", "rightKnee"),
+      rightHock: AutoMovieArchetypePart.ref("rightLeg", "rightHock"),
+      rightFoot: AutoMovieArchetypePart.ref("rightLeg", "rightFoot"),
     },
     sites: {
-      leftFoot: A.ref("leftLeg", "foot"),
-      rightFoot: A.ref("rightLeg", "foot"),
+      leftFoot: AutoMovieArchetypePart.ref("leftLeg", "foot"),
+      rightFoot: AutoMovieArchetypePart.ref("rightLeg", "foot"),
     },
     totalKg: massKg,
     rig: {

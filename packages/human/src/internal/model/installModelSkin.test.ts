@@ -4,9 +4,9 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryPlainContentOperations,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigPoseOperations as RigPose,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigPoseOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
@@ -266,7 +266,7 @@ test("abdominal observations invalidate detached preparations before any surface
 function crest(): IAutoMovieHumanBranch {
   return {
     id: "crest", anchor: "head",
-    frame: { position: { x: 0, y: 0.08, z: 0 }, rotation: Q.identity() },
+    frame: { position: { x: 0, y: 0.08, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
     sections: [0, 0.1].map((at) => ({ at, outline: [
       { x: 0, y: 0.01 }, { x: -0.01, y: 0 }, { x: 0.01, y: 0 },
     ] })),
@@ -485,13 +485,13 @@ test.each([
   assert.ok(generated.success, generated.success ? "" : JSON.stringify(generated.errors));
   const { skeleton, bind } = generated.value;
   const rig = registeredHumanSkinRig(skeleton, bind, "generated");
-  const pivots = new Map<string, ReturnType<typeof V.add>>();
+  const pivots = new Map<string, ReturnType<typeof AutoMovieGeometryVector3.add>>();
   for (const bone of rig.skeleton.bones) {
     const point = bone.parent === null ? bone.rest.translation :
-      V.add(pivots.get(bone.parent)!, bone.rest.translation);
+      AutoMovieGeometryVector3.add(pivots.get(bone.parent)!, bone.rest.translation);
     pivots.set(bone.bone, point);
     const [x, y, z] = rig.jointPositions.get(bone.bone)!;
-    assert.ok(V.distance(point, { x, y, z }) < 1e-12, bone.bone);
+    assert.ok(AutoMovieGeometryVector3.distance(point, { x, y, z }) < 1e-12, bone.bone);
   }
   const stations = (line: IAutoMovieHumanSharedSkeleton.ILine) => line.stations;
   const rest = skeleton.centerlines.flatMap(stations);
@@ -508,11 +508,11 @@ test.each([
       const b = native.find((station) => station.joints.includes(to))!.position;
       const p = rest.find((station) => station.joints.includes(from))!.position;
       const q = rest.find((station) => station.joints.includes(to))!.position;
-      const delta = V.subtract(q, p);
-      assert.ok(V.distance(delta, V.scale(axis, V.distance(a, b))) < 1e-12);
+      const delta = AutoMovieGeometryVector3.subtract(q, p);
+      assert.ok(AutoMovieGeometryVector3.distance(delta, AutoMovieGeometryVector3.scale(axis, AutoMovieGeometryVector3.distance(a, b))) < 1e-12);
       const inverse = rig.bindings.get(from)!.inverseBind;
-      const local = V.add(inverse.position, Q.rotateVector(inverse.rotation, { x: b.z, y: b.y, z: -b.x }));
-      assert.ok(V.distance(local, delta) < 1e-12);
+      const local = AutoMovieGeometryVector3.add(inverse.position, AutoMovieGeometryQuaternion.rotateVector(inverse.rotation, { x: b.z, y: b.y, z: -b.x }));
+      assert.ok(AutoMovieGeometryVector3.distance(local, delta) < 1e-12);
     }
   }
 });
@@ -543,10 +543,10 @@ test("the edited right forearm and head reach the native joint and frame maps be
     for (const { joints: group, position: { x, y, z } } of stations)
       for (const name of group) {
         assert.deepEqual(joints[name], { x: z, y, z: -x }, name);
-        assert.ok(V.distance(frames[name]!.position, joints[name]!) < 1e-9, name);
+        assert.ok(AutoMovieGeometryVector3.distance(frames[name]!.position, joints[name]!) < 1e-9, name);
       }
     return {
-      span: V.distance(joints.rightHand!, joints.rightLowerArm!),
+      span: AutoMovieGeometryVector3.distance(joints.rightHand!, joints.rightLowerArm!),
       head: joints.head,
       identity: identify({
         skeleton, bind, parameters: shape, construction: { detail: "coordinates", accuracy: 0.001 },
@@ -790,7 +790,7 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     const { frames, joints: landmarks } = wearer.value.neutral;
     assert.ok(frames);
     for (const [bone, frame] of Object.entries(frames))
-      assert.ok(V.distance(frame!.position, landmarks[bone as keyof typeof landmarks]!) < 1e-9, bone);
+      assert.ok(AutoMovieGeometryVector3.distance(frame!.position, landmarks[bone as keyof typeof landmarks]!) < 1e-9, bone);
     // Each joint of the bind has its place and its frame there. The native skin has forward, up and right axes.
     for (const { joints, position: { x, y, z } } of input.bind!.flatMap(({ stations }) => stations))
       for (const joint of joints) {
@@ -801,8 +801,8 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
       const knee = landmarks[`${side}LowerLeg`]!;
       const ankle = landmarks[`${side}Foot`]!;
       const { translation } = input.skeleton!.bones.find(({ bone }) => bone === `${side}Foot`)!.rest;
-      const shin = Q.rotateVector(frames[`${side}LowerLeg`]!.rotation, translation);
-      assert.ok(V.distance(V.add(knee, shin), ankle) < 1e-9, side);
+      const shin = AutoMovieGeometryQuaternion.rotateVector(frames[`${side}LowerLeg`]!.rotation, translation);
+      assert.ok(AutoMovieGeometryVector3.distance(AutoMovieGeometryVector3.add(knee, shin), ankle) < 1e-9, side);
     }
     const drawOnly = identify({ ...input, construction: { ...input.construction, detail: "draw" } });
     assert.ok(queries.wearer(queries.context, drawOnly).success);
@@ -848,7 +848,7 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     assert.deepEqual(bent.indices, wearer.value.neutral.indices);
     assert.notDeepEqual(bent.joints.rightHand, landmarks.rightHand);
     // The forearm is one rigid length in both, in metres.
-    const span = (at: typeof landmarks): number => V.distance(at.rightHand!, at.rightLowerArm!);
+    const span = (at: typeof landmarks): number => AutoMovieGeometryVector3.distance(at.rightHand!, at.rightLowerArm!);
     assert.ok(Math.abs(span(landmarks) - span(bent.joints)) < 1e-12);
     // A posed skin has live joints, and its frames come from the pose.
     assert.equal(bent.frames, undefined);
@@ -882,8 +882,8 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
       .map(({ name }): string => name)
       .filter((name): boolean => /^right(Upper|Lower)Lid_/u.test(name));
     assert.ok(leftLids.length > 0 && rightLids.length > 0);
-    const poser: RigPose.IRigPoser = RigPose.prepareRigPoser(model.rig!);
-    const restWeights: readonly number[] = RigPose.prepareShapeWeights(driven, poser)(poser.rest);
+    const poser: AutoMovieGeometryRigPoseOperations.IRigPoser = AutoMovieGeometryRigPoseOperations.prepareRigPoser(model.rig!);
+    const restWeights: readonly number[] = AutoMovieGeometryRigPoseOperations.prepareShapeWeights(driven, poser)(poser.rest);
     assert.deepEqual(
       driven
         .map(({ name }, i): [string, number] => [name, restWeights[i]!])

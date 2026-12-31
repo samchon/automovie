@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryCubicPieceOperations,
-  AutoMovieGeometryMath as Binary,
+  AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
@@ -32,7 +32,7 @@ export function unitAttitude(
     const size = Math.max(
       Math.abs(held[0]!), Math.abs(held[1]!), Math.abs(held[2]!), Math.abs(held[3]!),
     );
-    if (!(size > 0) || Binary.overflowsBinary64(size)) {
+    if (size === 0 || AutoMovieGeometryMath.overflowsBinary64(size)) {
       const last = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(
         curve.times, curve.times.length - 1, (curve.repeats?.count ?? 1) - 1,
       );
@@ -237,7 +237,7 @@ function evalProjected(
     }
   }
   const r2: number = q0 * q0 + q1 * q1 + q2 * q2 + q3 * q3;
-  if (!(r2 > ZERO_NORM * ZERO_NORM)) {
+  if (r2 <= ZERO_NORM * ZERO_NORM) {
     return {
       q: [0, 0, 0, 1],
       dq: [0, 0, 0, 0],

@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSurfboard } from "../../models/sport/equipment/AutoMovieArchetypeSurfboard";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
@@ -58,34 +58,34 @@ function buildBoard(
   const fins: AutoMovieArchetypeSurfboard.Fins = input.fins ?? "none";
   const massKg: Measure = input.massKg ?? 3;
 
-  const deckLength: Measure = input.deckLength ?? M.times(0.5, length);
-  const deckWidth: Measure = input.deckWidth ?? M.times(0.8, width);
-  const frontWidth: Measure = input.frontWidth ?? M.times(0.9, width);
-  const rearWidth: Measure = input.rearWidth ?? M.times(0.93, width);
+  const deckLength: Measure = input.deckLength ?? MEASURE.times(0.5, length);
+  const deckWidth: Measure = input.deckWidth ?? MEASURE.times(0.8, width);
+  const frontWidth: Measure = input.frontWidth ?? MEASURE.times(0.9, width);
+  const rearWidth: Measure = input.rearWidth ?? MEASURE.times(0.93, width);
   const gauge: Measure = input.gauge ?? SURFBOARD_REFERENCE.gauge;
-  const noseWidth: Measure = input.noseWidth ?? M.times(0.61, width);
-  const tailWidth: Measure = input.tailWidth ?? M.times(0.76, width);
-  const tipWidth: Measure = input.tipWidth ?? M.times(0.08, width);
-  const tailBlock: Measure = input.tailBlock ?? M.times(0.3, width);
-  const tipThickness: Measure = input.tipThickness ?? M.times(0.35, thickness);
+  const noseWidth: Measure = input.noseWidth ?? MEASURE.times(0.61, width);
+  const tailWidth: Measure = input.tailWidth ?? MEASURE.times(0.76, width);
+  const tipWidth: Measure = input.tipWidth ?? MEASURE.times(0.08, width);
+  const tailBlock: Measure = input.tailBlock ?? MEASURE.times(0.3, width);
+  const tipThickness: Measure = input.tipThickness ?? MEASURE.times(0.35, thickness);
   const gaugeThickness: Measure =
-    input.gaugeThickness ?? M.times(0.5, M.plus(thickness, tipThickness));
-  const noseRise: Measure = input.noseRise ?? M.times(0.023, length);
-  const noseRocker: Measure = input.noseRocker ?? M.times(0.07, length);
-  const tailRise: Measure = input.tailRise ?? M.times(0.009, length);
-  const tailRocker: Measure = input.tailRocker ?? M.times(0.031, length);
-  const railRound: Measure = input.railRound ?? M.times(0.3, thickness);
-  const gaugeRound: Measure = input.gaugeRound ?? M.times(0.3, gaugeThickness);
-  const tipRound: Measure = input.tipRound ?? M.times(0.3, tipThickness);
+    input.gaugeThickness ?? MEASURE.times(0.5, MEASURE.plus(thickness, tipThickness));
+  const noseRise: Measure = input.noseRise ?? MEASURE.times(0.023, length);
+  const noseRocker: Measure = input.noseRocker ?? MEASURE.times(0.07, length);
+  const tailRise: Measure = input.tailRise ?? MEASURE.times(0.009, length);
+  const tailRocker: Measure = input.tailRocker ?? MEASURE.times(0.031, length);
+  const railRound: Measure = input.railRound ?? MEASURE.times(0.3, thickness);
+  const gaugeRound: Measure = input.gaugeRound ?? MEASURE.times(0.3, gaugeThickness);
+  const tipRound: Measure = input.tipRound ?? MEASURE.times(0.3, tipThickness);
   const footLength: Measure = input.footLength ?? SURFBOARD_REFERENCE.footLength;
-  const palmLength: Measure = input.palmLength ?? M.times(0.15, length);
-  const palmWidth: Measure = input.palmWidth ?? M.times(0.18, width);
-  const trunkLength: Measure = input.trunkLength ?? M.times(0.3, length);
+  const palmLength: Measure = input.palmLength ?? MEASURE.times(0.15, length);
+  const palmWidth: Measure = input.palmWidth ?? MEASURE.times(0.18, width);
+  const trunkLength: Measure = input.trunkLength ?? MEASURE.times(0.3, length);
   const colors = { ...SURFBOARD_COLORS, ...input.colors };
 
-  const level: Measure = M.times(0.5, deckLength);
-  const end: Measure = M.times(0.5, length);
-  const measured: Measure = M.less(end, gauge);
+  const level: Measure = MEASURE.times(0.5, deckLength);
+  const end: Measure = MEASURE.times(0.5, length);
+  const measured: Measure = MEASURE.less(end, gauge);
 
   const section = (
     z: Measure,
@@ -94,9 +94,9 @@ function buildBoard(
     thick: Measure,
     cut: Measure,
   ) =>
-    chamferedSection<string>("xy", z, M.times(0.5, across), M.times(0.5, thick), cut, {
+    chamferedSection<string>("xy", z, MEASURE.times(0.5, across), MEASURE.times(0.5, thick), cut, {
       x: 0,
-      other: M.plus(rise, M.times(0.5, thick)),
+      other: MEASURE.plus(rise, MEASURE.times(0.5, thick)),
     });
 
   const solids: Record<string, IStandingBodies.Solid> = {
@@ -107,7 +107,7 @@ function buildBoard(
       shape: {
         type: "loft",
         outer: [
-          section(M.times(-1, level), frontWidth, 0, thickness, railRound),
+          section(MEASURE.times(-1, level), frontWidth, 0, thickness, railRound),
           section(0, width, 0, thickness, railRound),
           section(level, rearWidth, 0, thickness, railRound),
         ],
@@ -121,9 +121,9 @@ function buildBoard(
       shape: {
         type: "loft",
         outer: [
-          section(M.times(-1, end), tipWidth, noseRocker, tipThickness, tipRound),
-          section(M.times(-1, measured), noseWidth, noseRise, gaugeThickness, gaugeRound),
-          section(M.times(-1, level), frontWidth, 0, thickness, railRound),
+          section(MEASURE.times(-1, end), tipWidth, noseRocker, tipThickness, tipRound),
+          section(MEASURE.times(-1, measured), noseWidth, noseRise, gaugeThickness, gaugeRound),
+          section(MEASURE.times(-1, level), frontWidth, 0, thickness, railRound),
         ],
       },
     },
@@ -154,17 +154,17 @@ function buildBoard(
     const sideFinInset: Measure = input.sideFinInset ?? SURFBOARD_FIN_REFERENCE.sideFinInset;
     const sideFinSpacing: Measure = input.sideFinSpacing ?? SURFBOARD_FIN_REFERENCE.sideFinSpacing;
     const finMass: Measure = input.finMass ?? SURFBOARD_FIN_REFERENCE.finMass;
-    const halfBase: Measure = M.times(0.5, finBase);
+    const halfBase: Measure = MEASURE.times(0.5, finBase);
 
     const finShape: IStandingBodies.ISolid["shape"] = {
       type: "extrusion",
       outer: [
-        { x: M.times(-1, halfBase), y: M.times(-1, finRoot) },
-        { x: halfBase, y: M.times(-1, finRoot) },
+        { x: MEASURE.times(-1, halfBase), y: MEASURE.times(-1, finRoot) },
+        { x: halfBase, y: MEASURE.times(-1, finRoot) },
         { x: halfBase, y: 0 },
-        { x: M.plus(M.less(finSweep, halfBase), finTip), y: finHeight },
-        { x: M.less(finSweep, halfBase), y: finHeight },
-        { x: M.times(-1, halfBase), y: 0 },
+        { x: MEASURE.plus(MEASURE.less(finSweep, halfBase), finTip), y: finHeight },
+        { x: MEASURE.less(finSweep, halfBase), y: finHeight },
+        { x: MEASURE.times(-1, halfBase), y: 0 },
       ],
       depth: finThickness,
     };
@@ -175,20 +175,20 @@ function buildBoard(
     }
     if (fins === "side" || fins === "thruster") {
       placements.push(
-        { id: "finLeft", x: M.times(-0.5, sideFinSpacing), inset: sideFinInset },
-        { id: "finRight", x: M.times(0.5, sideFinSpacing), inset: sideFinInset },
+        { id: "finLeft", x: MEASURE.times(-0.5, sideFinSpacing), inset: sideFinInset },
+        { id: "finRight", x: MEASURE.times(0.5, sideFinSpacing), inset: sideFinInset },
       );
     }
-    totalKg = M.plus(massKg, M.times(placements.length, finMass));
+    totalKg = MEASURE.plus(massKg, MEASURE.times(placements.length, finMass));
     for (const { id, x, inset } of placements) {
-      const fz: Measure = M.less(M.less(end, inset), halfBase);
+      const fz: Measure = MEASURE.less(MEASURE.less(end, inset), halfBase);
       solids[id] = {
         material: "composite",
         color: colors.fins,
         weight: { type: "measured", kg: finMass },
         shape: finShape,
         // Cast from below the board to the physical tail, including the rocker beyond the gauge.
-        at: [x, M.times(-1, length), fz],
+        at: [x, MEASURE.times(-1, length), fz],
         mount: { solid: "tail", project: { type: "enter", toward: [0, 1, 0] } },
         turn: SITE_FRAMES.OUT_NEG_Y_ALONG_POS_Z,
         drawing: dressOf(SPORT_DRESSES.surfboard, "fin-middle"),
@@ -202,17 +202,17 @@ function buildBoard(
       surface: { type: "rectangle", width: deckWidth, depth: deckLength },
     },
     rail: {
-      at: [M.times(0.5, width), M.times(0.5, thickness), 0],
+      at: [MEASURE.times(0.5, width), MEASURE.times(0.5, thickness), 0],
       turn: SITE_FRAMES.OUT_POS_Y_ALONG_POS_Z,
-      surface: { type: "span", length: deckLength, radius: M.times(0.5, thickness) },
+      surface: { type: "span", length: deckLength, radius: MEASURE.times(0.5, thickness) },
     },
     leftRail: {
-      at: [M.times(-0.5, width), railRound, 0],
+      at: [MEASURE.times(-0.5, width), railRound, 0],
       turn: SITE_FRAMES.OUT_POS_Y_ALONG_POS_Z,
       surface: { type: "span", length: deckLength, radius: railRound },
     },
     rightRail: {
-      at: [M.times(0.5, width), railRound, 0],
+      at: [MEASURE.times(0.5, width), railRound, 0],
       turn: [0, Math.SQRT1_2, 0, Math.SQRT1_2],
       surface: { type: "span", length: deckLength, radius: railRound },
     },
@@ -228,17 +228,17 @@ function buildBoard(
   const hasPalms = palmAhead !== undefined && palmSpacing !== undefined;
   if (hasPalms) {
     sites["leftPush"] = {
-      at: [M.times(-0.5, palmSpacing), thickness, M.times(-1, palmAhead)],
+      at: [MEASURE.times(-0.5, palmSpacing), thickness, MEASURE.times(-1, palmAhead)],
       surface: { type: "rectangle", width: palmWidth, depth: palmLength },
     };
     sites["rightPush"] = {
-      at: [M.times(0.5, palmSpacing), thickness, M.times(-1, palmAhead)],
+      at: [MEASURE.times(0.5, palmSpacing), thickness, MEASURE.times(-1, palmAhead)],
       surface: { type: "rectangle", width: palmWidth, depth: palmLength },
     };
   }
   if (input.frontFoot !== undefined) {
     sites["frontStance"] = {
-      at: [0, thickness, M.times(-1, input.frontFoot)],
+      at: [0, thickness, MEASURE.times(-1, input.frontFoot)],
       surface: { type: "rectangle", width: deckWidth, depth: footLength },
     };
   }

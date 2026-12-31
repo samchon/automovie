@@ -8,8 +8,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieKinematicsMotionPlaying as Playing } from "../../services/AutoMovieKinematicsMotionPlaying";
-import { AutoMovieKinematicsStagingPlaying as Staging } from "../../services/AutoMovieKinematicsStagingPlaying";
+import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
+import { AutoMovieKinematicsStagingPlaying } from "../../services/AutoMovieKinematicsStagingPlaying";
 import { acceptStaged } from "../test/acceptStaged";
 import { bindPasses } from "../test/bindPasses";
 import { playInLegs } from "../test/playInLegs";
@@ -57,8 +57,8 @@ const readOf = (staging: IAutoMovieStaging, work: (staging: IAutoMovieResolvedSt
 test("Keep earlier motion unchanged when extending only the idle tail through public playback", () => {
   const passes = bindPasses();
   let solves = 0;
-  const play = (end: number, before?: Staging.IPlayed) => {
-    const played = acceptStaged(Staging.play({
+  const play = (end: number, before?: AutoMovieKinematicsStagingPlaying.IPlayed) => {
+    const played = acceptStaged(AutoMovieKinematicsStagingPlaying.play({
       passes: { ...passes, solvePose: (...args) => { ++solves; return passes.solvePose(...args); } },
       continues: null, ...(before && { before }),
       rig: () => { throw new Error("The arm is declared in place."); },
@@ -83,7 +83,7 @@ test("Keep earlier motion unchanged when extending only the idle tail through pu
     for (const curve of motion.curves)
       for (const time of curve.times) if (time > 0 && time < 1.25) knots.add(time);
   const beforeReads = solves;
-  const readers = editions.map(({ motion }) => acceptStaged(Playing.prepare({ motion })));
+  const readers = editions.map(({ motion }) => acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion })));
   for (const second of [...knots].sort((a, b) => b - a)) {
     for (const side of ["left", "right"] as const) {
       if ((second === 0 && side === "left") || (second === 1.25 && side === "right")) continue;

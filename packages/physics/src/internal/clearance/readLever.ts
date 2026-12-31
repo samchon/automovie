@@ -50,7 +50,7 @@ export function readLever(
       AutoMovieGeometryMath.hypot(ax, ay, az),
       -(8 * (Number.EPSILON * aScale + Number.MIN_VALUE)),
     );
-    if (!(aLenLo > 0)) return upperHypot3(localX, localY, localZ);
+    if (aLenLo <= 0) return upperHypot3(localX, localY, localZ);
     const cx: number = localY * az - localZ * ay;
     const cy: number = localZ * ax - localX * az;
     const cz: number = localX * ay - localY * ax;
@@ -96,7 +96,7 @@ export function readLever(
     AutoMovieGeometryMath.hypot(ax, ay, az),
     -(32 * (Number.EPSILON * aScale + Number.MIN_VALUE)),
   );
-  if (!(aLenLo > 0)) return upperSum(upperHypot3(dx, dy, dz), rErr);
+  if (aLenLo <= 0) return upperSum(upperHypot3(dx, dy, dz), rErr);
   const cx: number = dy * az - dz * ay;
   const cy: number = dz * ax - dx * az;
   const cz: number = dx * ay - dy * ax;

@@ -108,7 +108,8 @@ export function askStatement(
         return askMeasure(staging, number, reader, asked, own, findings);
       // The cut changes the bounds, never the geometry of a site or the
       // stated comfort law. Replay a missing preparation at each use.
-      const prepared = plans.prepared ??= new Map();
+      plans.prepared ??= new Map();
+      const prepared = plans.prepared;
       const known = prepared.get(number);
       if (known) {
         findings.push(...known.findings);

@@ -37,7 +37,7 @@ export function tellLedJoints(
         number,
       );
       if (
-        (type !== "force" && type !== "impulse" && type !== "tie") || !(during.start <= during.end)
+        (type !== "force" && type !== "impulse" && type !== "tie") || during.start > during.end
       )
         return [];
       return [

@@ -3,7 +3,7 @@ import type {
   IAutoMoviePopulationPlacement,
 } from "@automovie/interface";
 
-import { atan2Binary64 } from "../binary64/binary64Operations";
+import { heading } from "../vectors/vector3/heading";
 import type { IPopulationCourse } from "./IPopulationCourse";
 import type { IPopulationPreparedLayouts } from "./IPopulationPreparedLayouts";
 import { courseDistance } from "./courseDistance";
@@ -32,10 +32,10 @@ export function preparePopulationHeading(
       : prepared.course(own.along);
     if (course === null) return (): number => 0;
     return (slot): number => {
-      const { x, z } = course.at(
+      const { direction } = course.at(
         courseDistance(own, course, slot, members),
-      ).direction;
-      return (atan2Binary64(x, z) * 180) / Math.PI + facing + turned;
+      );
+      return heading(direction) + facing + turned;
     };
   }
   function turns(own: IAutoMoviePopulationLayout): boolean {

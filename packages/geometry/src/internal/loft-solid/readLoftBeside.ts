@@ -274,12 +274,15 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
           }
         }
       }
-      if (!reading || !(reading.distance <
-        limit) || (cuts.length > 0 && isWithin(cuts, x, y, z)))
+      if (
+        !reading ||
+        reading.distance >= limit ||
+        (cuts.length > 0 && isWithin(cuts, x, y, z))
+      )
         continue;
       const joined: number = bare ? 0 : width;
       if (Math.abs(reading.distance) < joined && joined > fold) fold = joined;
-      if (!(reading.distance < skin)) continue;
+      if (reading.distance >= skin) continue;
       if (reading.distance === -Infinity) {
         best = bare
           ? { far: -Infinity, cell, width: joined, fold, bare: true, order }

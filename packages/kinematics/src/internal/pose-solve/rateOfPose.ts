@@ -153,7 +153,7 @@ export function rateOfPose(
         (side: number): number => (side === 0 ? 1 : 0),
       );
       const changes: readonly Float64Array[] = kept.map(({ change }) => change);
-      const balance = prepareBalance(changes, bends, free);
+      const balance = prepareBalance(changes, bends, free, undefined, problem.work);
       const eased: Float64Array = centre.map(
         (rate: number, unknown: number): number => (free[unknown] === 1
           ? rate
@@ -194,6 +194,7 @@ export function rateOfPose(
           balance,
           bends,
           free,
+          problem.work,
         );
         const gives: readonly boolean[] = kept.map(({ row, change }, index) =>
           row !== null && ((softness !== null && softness[index] !== 0) ||
@@ -211,6 +212,7 @@ export function rateOfPose(
               })),
               bends,
               free,
+              problem.work,
             );
         if (softness === null) return [rates, true, yields];
         // The direct balance treats every row as a peer. A weak lower
@@ -230,6 +232,8 @@ export function rateOfPose(
               { length: width },
               (_, place: number): number => free[place] ?? 1,
             ),
+            undefined,
+            problem.work,
           );
           const given: Float64Array = yielding.pull(yielding.load(right));
           const bent = eased.map(
@@ -247,7 +251,7 @@ export function rateOfPose(
     let turns = 0;
     for (;;) {
       const program = takeStaged(
-        rankRates(wanted, bends, centre, softness),
+        rankRates(wanted, bends, centre, softness, problem.work),
         findings,
       );
       if (program === null) return [centre, false, []];
@@ -301,6 +305,7 @@ export function rateOfPose(
         null,
         bends,
         free,
+        problem.work,
       );
       if (found === null) {
         const every = wanted.flatMap((rows, rank) =>
@@ -324,6 +329,7 @@ export function rateOfPose(
             all.filter(({ gives }, place) => gives || places.includes(place)),
             bends,
             free,
+            problem.work,
           ),
         ];
       }
@@ -354,11 +360,14 @@ export function rateOfPose(
   const ties: (readonly [number, number])[][] = [];
   if (settled && yields.length === 0) {
     const held = new Uint8Array(count);
+    // The Hermite intervals assume fixed neighbouring tangents. A joint
+    // fit can change those together and checks the resulting curves again.
+    // Only caller bounds and active stops survive that change of neighbours.
     const open = (i: number): boolean =>
       freedoms[i]!.coordinate >= 0 && !atLeast[i] && !atMost[i] &&
-      (!bounds ||
-        (bounds.least[i] === -Infinity &&
-        bounds.most[i] === Infinity));
+      (!props.rates ||
+        (props.rates.least[i] === -Infinity &&
+        props.rates.most[i] === Infinity));
     const mark = (change: Float64Array): void => {
       const terms: (readonly [number, number])[] = [];
       for (let i = 0; i < count; ++i) {

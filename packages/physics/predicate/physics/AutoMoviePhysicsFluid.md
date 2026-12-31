@@ -2,56 +2,68 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The reported outcomes apply only to earlier implementations. Physics lacks independent review and current consumer results. Check the first state consumed by replay at rest and with a nonuniform initial field. Count output and replay allocations separately.
+`initial(domain)` asks `src/internal/fluid-solver/simulateFluidDomain.ts` for step 0 and returns the authored depths, faces at rest, the volume of the depths and three empty ledgers. Every field comes from `domain.id`, `domain.grid`, `domain.depth` or the fixed clock, so any admitted basin is read alike and no branch knows a particular one. Geometry owns the shape of the basin and Kinematics the schedule.
 
-`@automovie/physics` owns shallow-water state initialization on an admitted `IAutoMovieFluidDomain` (`src/physics/AutoMoviePhysicsFluid.ts#initial`, delegating to `src/internal/fluid-solver/simulateFluidDomain.ts#simulateFluidDomain(domain, 0)`). The requested result is the resting `IAutoMovieFluidState` at step 0 with authored cell depths, zero staggered C-grid face velocities, initial volume `sum(depth[c] * cellX * cellZ)`, and zero volume ledgers, tracing every field directly to `domain.id`, `domain.grid`, `domain.depth`, and `domain.solver.fixedStepDuration`. It serves arbitrary admitted basins and length rescalings without subject-specific branches, leaving static basin geometry to `@automovie/geometry` and timing to `@automovie/kinematics`. Verified across full `src/physics/AutoMoviePhysicsFluid.test.ts` (`17/17`).
+The result is the state that the solver of Physics starts from, so it belongs here, and each of its fields is copied, summed or zero as that state requires. The static mode of `AutoMoviePhysicsFluid.prepare` takes its state from the same function and step.
 
-- satisfied: false
+`src/physics/AutoMoviePhysicsFluid.test.ts#restores the exact initial volume and resting faces around a solid cell after a seek` checks a nonuniform basin with one solid cell against a half cubic metre of water and the complete replay state at zero. The focused case passed.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied in `simulateFluidDomain.ts`: skips `IFluidReplay` typed-array allocation when `asked === 0` (`buffers === 0` guarded in `AutoMoviePhysicsFluid.test.ts`) and constructs step-0 state directly with 0 simulation steps.
-- Physical response: Reviewed and applied; resting step-0 readout uses closed-form volume summation with 0 simulation starts.
-- Coupling: Reviewed and inapplicable; single-domain initial snapshot has 0 coupled rigid/soft groups.
-- Collision pruning: Reviewed and inapplicable; 0 collision pairs, broadphase visits, or winding tests.
-- Continuous clearance: Reviewed and inapplicable; single-instant state snapshot.
-- Contact and convergence: Reviewed and inapplicable; 0 solver rounds.
-- Approximation: Reviewed and applied; exact copy of authored depths, exact zero velocities, and declared-order binary64 volume sum without overflow checks on unvalidated extreme depths.
-- Total cost: Reviewed and applied in `simulateFluidDomain.ts` (`O(cells + faceX + faceZ)` arithmetic with 3 output arrays and 0 transient `IFluidReplay` typed-array allocations on step 0, guarded directly in `AutoMoviePhysicsFluid.test.ts` `17/17`).
+- Requested work: Reviewed and applied. At step 0 `simulateFluidDomain` returns before it makes a replay, so no solver buffer exists and no step runs. "reads initial arrays directly and retains only the reachable clock without emitters" in `src/physics/AutoMoviePhysicsFluid.test.ts` states zero `Float64Array` constructions for `initial` and a positive count for a later step.
+- Physical response: Reviewed and applied. The state at rest is authored, so nothing is simulated.
+- Coupling: Reviewed and inapplicable. One domain is read and nothing reacts.
+- Collision pruning: Reviewed and inapplicable. There are no candidate pairs.
+- Continuous clearance: Reviewed and inapplicable. One instant is read.
+- Contact and convergence: Reviewed and inapplicable. There are no solver rounds.
+- Approximation: Reviewed and not used. Depths are copied exactly, and the volume is one binary64 sum in the order of the cells by `measureFluidVolume.ts`, which `replay` shares.
+- Total cost: Reviewed and applied. For `n` cells and `f` faces the call copies `n` depths, sums them once and fills `f` zeros. Binding `replay` for the same step would make `2n + 2f` numbers for its working and kept states before it copied the answer. These counts are read from the source, and no case counts the visited cells of `initial` alone.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`initial` constructs step-0 `IAutoMovieFluidState` directly without allocating transient `IFluidReplay` buffers or retaining replay history (multi-step callers use `replay` or `prepare`), with no global cache. Full `src/physics/AutoMoviePhysicsFluid.test.ts` (`17/17`) verifies step-0 buffer isolation (`initial.depth !== domain.depth`), zero replay allocations, and edit/undo parity against fresh `simulate(fresh, 0)`.
+Direct calculation is justified, because one state is asked once and later steps belong to `replay` and `prepare`. The answer owns its arrays, nothing is retained and there is no cache, so a call after an edit or its undo reads the domain as it then is. An admitted domain has no finding at step 0.
 
-- satisfied: false
+"replays drops from their actual birth depths after seeks and domain edits" compares `initial` after an edit and its undo with a fresh `simulate`. The focused check passed.
+
+- satisfied: true
 
 # src/physics/AutoMoviePhysicsFluid.ts#AutoMoviePhysicsFluid.prepareDrops
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Open proof for Physics on this revision. Compare a seek, reverse seek and restored time against a fresh replay. Include the birth-depth retention limit and confirm that no surface mesh is prepared.
+`src/internal/fluid-features/prepareDropsAt.ts` gives the living drops at a second of the domain clock. A second before the begin or behind the last solvable step gives the drops of the nearest step and a `range` finding. Emitters, depths and the clock are the caller's, no branch knows a particular basin or emitter, and no display mesh is made.
 
-`@automovie/physics` owns binding ballistic spray drop emitters to an admitted shallow-water domain clock (`src/physics/AutoMoviePhysicsFluid.ts#prepareDrops`, delegating to `src/internal/fluid-features/prepareDropsAt.ts`). The returned `(elapsed: number) => IAutoMovieStagingResult<IAutoMovieFluidDrops, IAutoMovieFluidDrops>` sampler evaluates living ballistic drops over solved emitter depths without building a display mesh, clamping out-of-range seconds (`elapsed < 0` or `state.step < asked`) to the nearest solved step alongside a `range` finding. Every calculation traces to `domain` and `elapsed`, serving arbitrary basins, emitter sets, and length/time/gravity rescalings without subject-specific branches. Verified across full `src/physics/AutoMoviePhysicsFluid.test.ts` (`17/17`).
+The domain is copied when it is bound. Steps are solved on demand, so an edit of a live domain could otherwise mix old depths with new sources and beds.
 
-- satisfied: false
+Physics owns the dynamics of fluids and particles. The drops need the depths at their births and nothing else of the grid, so the operation solves the steps and keeps those depths alone. `AutoMoviePhysicsFluid.prepare`, which the Compiler asks, gives the state, the surface and the drops together with the same solver and emitter law, and keeps whole states for them. "drops alone follow the same fixed steps across seeks, before the begin and behind the last step" in `src/internal/fluid-features/prepareFluidFeature.test.ts` compares the two.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied in `prepareDropsAt.ts`: skips display-mesh preparation (0 mesh vertices), deduplicates unique emitter cells (`uniqueEmitterCells`, `emitterCellSlot`), stores only emitter-cell depths per birth step inside bounded `birthDepths` reusing evicted `Float64Array` slots (`buffers === capacity` at `N = 128, 256`), and routes empty-emitter domains (`domain.emitters.length === 0`) to `prepareEmptyDrops` retaining only a single advancing `IFluidReplay` state with zero snapshot history or rewind strictly to detect numerical stops/reachable clock, dropping the state once `reached === end` (`buffers === 0` at step 0, `buffers === held` on repeat reads, numerical overflow stop reported).
-- Physical response: Reviewed and applied; drops follow closed-form ballistic flight from emitter birth depths, starting shallow-water stepping only to supply emitter depths and solved step limits.
-- Coupling: Reviewed and applied; spray drops are one-way coupled to emitter cell depths without feeding momentum back into the shallow-water domain (1 fluid domain, independent particles).
-- Collision pruning: Reviewed and inapplicable; 0 obstacle collision pairs or broadphase visits.
-- Continuous clearance: Reviewed and inapplicable; discrete-time drop sampling.
-- Contact and convergence: Reviewed and inapplicable; explicit fixed-step C-grid updates and closed-form projectile formulas perform 0 iterative contact rounds.
-- Approximation: Reviewed and applied; exact fixed-step replay and closed-form ballistic trajectories with explicit `range` findings on out-of-range or overflow-truncated seconds (no uncertified fit).
-- Total cost: Reviewed and applied in `prepareDropsAt.ts`: omits surface mesh buffers compared to `AutoMoviePhysicsFluid.prepare`, bounds `birthDepths` memory within `STEP_HISTORY_BYTES / 16` while reusing evicted buffers (`N = 128, 256` guarded in `AutoMoviePhysicsFluid.test.ts`), uses a single advancing state with zero history snapshots for empty-emitter domains, and releases replay state when the closure drops (`17/17`).
+- Requested work: Reviewed and applied. A drop needs the depth of its emitter's cell at its birth and nothing else of the grid. `prepareEmitterDepths.ts` therefore advances one state and adds one number for each distinct emitter cell and step. The table needs no solver buffer at step 0, and without emitters no depth is kept. The checkpoint alternative binds the replay at preparation. The solver still updates every active cell, because each depth depends on its neighbours.
+- Physical response: Reviewed and applied. Drops fly in closed form from the depth at their birth in `emitFluidDrops.ts`. The unknown depths need the shallow-water steps, which advance to the furthest requested step. Within the depth table each step runs at most once. When the clock exceeds the table budget an earlier seek can require replay from a checkpoint.
+- Coupling: Reviewed and applied. Drops take depth from the fluid and give no momentum back, so there is one group for the fluid and one independent particle for each drop.
+- Collision pruning: Reviewed and inapplicable. Drops meet no obstacle.
+- Continuous clearance: Reviewed and inapplicable. Drops are decoration at one instant.
+- Contact and convergence: Reviewed and inapplicable. The fixed steps are explicit and need no rounds.
+- Approximation: Reviewed and not used. Every asked step is solved, no depth is interpolated, and a drop starts from the depth of the step that holds its birth.
+- Total cost: Reviewed and applied. For `e` emitter cells, `n` cells, `f` faces and a furthest step `s`, the table takes at most `s` solver steps and keeps at most `e(s + 1)` numbers. Keeping whole states takes `(n + f + 4)(s + 1)`, which is always more, since `e` is at most `n`. A 6 by 4 basin with one emitter keeps 1 number for each step instead of 86. A read then costs one lookup for each living drop. Where the numbers of the whole clock exceed the 64 MiB of `STEP_HISTORY_BYTES`, `prepareFluidReader.ts` with its checkpoints and `prepareBirthDepths.ts` bound the memory and solve some steps again.
 
-- satisfied: false
+In `src/internal/fluid-features/prepareEmitterDepths.test.ts`, "keeps one depth for each distinct emitter cell and step where whole states keep every cell and face" counts the numbers that each further step adds, 2 for two emitter cells against 82 for the whole states, and "gives the depths of the whole states in any order and solves no step again" compares the values. "reuses evicted birth depth buffers for %i distinct emitter cells" counts the buffers under a clock that is too long for the table and expects none, with the same drops, under a short one. All three checks passed locally. The 82 numbers count depths and face velocities only. The four scalar fields of a full state are separate.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`prepareDrops` binds one `prepareFluidDomainReplay(domain)` (or single-state `prepareEmptyDrops` when `emitters.length === 0`), deduplicates emitter cells once (`uniqueEmitterCells`, `emitterCellSlot`), and binds `prepareFluidDrops(domain, depthAt)` once before reads. Repeated `elapsed` calls reuse the bounded replay history and evicted `birthDepths` buffers (`emitterCount` doubles per birth step instead of whole-grid copies, `buffers === capacity` at `N = 128, 256`), with no global cache. Full `src/physics/AutoMoviePhysicsFluid.test.ts` (`17/17`) verifies `reuses evicted birth depth buffers for %i distinct emitter cells` and `replays drops from their actual birth depths after seeks and domain edits` matching fresh `prepareDrops(fresh)` across seeks, edits, and restore.
+Emitters and their cells are bound once. Each step is solved at the first read that reaches it, and a backward seek or a repeated second solves none again within the table. `slotEmitterCells.ts` numbers the cells before the choice of storage. `prepareEmitterDepths.ts` passes the same slots to `prepareBirthDepths.ts` when the table would exceed the budget. `src/internal/fluid-features/prepareEmitterDepths.test.ts#indexes %i emitters once on either side of the depth budget` passed with eight and sixteen emitters at the exact limit and one step beyond. Each preparation read each column once. Fresh preparations doubled the reads. The table’s replay is released when the last reachable step or a stationary state is known. Each bound reader owns its copy and its table, so an edit asks for a new reader and an undo gives the depths of the first. There is no global cache.
 
-- satisfied: false
+Findings are made anew for each asked second from the step that was reached, so they do not depend on earlier reads.
+
+"replays drops from their actual birth depths after seeks and domain edits" compares seeks, an edit and its undo with fresh readers, and edits the domain between two reads of one bound reader. "reuses evicted birth depth buffers for %i distinct emitter cells" reads drops through checkpoints and compares them with the table. Both checks passed locally, including eviction at 128 and 256 distinct cells.
+
+- satisfied: true

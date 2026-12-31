@@ -4,11 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryCurveParentContext } from "../../geometry/curve/AutoMovieGeometryCurveParentContext";
+import { restoreCurveTransform } from "./restoreCurveTransform";
 
 /**
  * Carry a world point into a bone's frame.
  *
- * Throws for an unknown bone.
+ * Throws for an unknown bone or a translation difference outside binary64.
  */
 export function transformInverseCurveParentPoint(
   frames: Map<string, IAutoMovieCurveHierarchyFrame64>,
@@ -19,9 +20,16 @@ export function transformInverseCurveParentPoint(
   const frame: IAutoMovieCurveHierarchyFrame64 | undefined =
     frames.get(bone);
   if (frame === undefined) throw new Error("Unknown bone");
-  return context.inverseDirection(bone, [
-    point[0] - frame.translationMm[0],
-    point[1] - frame.translationMm[1],
-    point[2] - frame.translationMm[2],
-  ]);
+  const t: Readonly<AutoMovieVector3Tuple> = frame.translationMm;
+  // An overriding operation need not be linear, so its operand is not scaled.
+  return context.inverseDirection(
+    bone,
+    restoreCurveTransform(
+      point[0] - t[0],
+      point[1] - t[1],
+      point[2] - t[2],
+      1,
+      "Transformed curve point must remain finite",
+    ),
+  );
 }

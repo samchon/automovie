@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieStagingNumber } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
@@ -9,15 +9,15 @@ import { plainNumber } from "./plainNumber";
 export function readNumber(
   reading: IReading,
   entry: IReadingEntry,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   value: IAutoMovieStagingNumber,
-  bounds: Reading.INumberBounds,
-  drawKey?: (path: Reading.ReadingPath) => string | undefined,
+  bounds: AutoMovieGeometryRigReadingOperations.INumberBounds,
+  drawKey?: (path: AutoMovieGeometryRigReadingOperations.ReadingPath) => string | undefined,
 ): number {
   const plain: number | null = typeof value === "number"
     ? value
     : plainNumber(reading, entry, segments, value, undefined, drawKey);
   if (plain === null) return 0;
-  Reading.checkNumber(reading.report, segments, plain, bounds);
+  AutoMovieGeometryRigReadingOperations.checkNumber(reading.report, segments, plain, bounds);
   return plain;
 }

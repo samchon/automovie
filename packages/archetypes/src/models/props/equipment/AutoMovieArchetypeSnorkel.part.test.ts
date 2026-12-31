@@ -5,13 +5,13 @@ import { SNORKEL_BUILD } from "../../../internal/handheld-accessories/SNORKEL_BU
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeSnorkel as Snorkel } from "./AutoMovieArchetypeSnorkel";
+import { AutoMovieArchetypeSnorkel } from "./AutoMovieArchetypeSnorkel";
 
 test("keeps the snorkel mouthpiece fixed across barrel lengths and horizontal directions", () => {
   const way = { x: -0.768, y: -0.28, z: 0.576 };
   readObjects({
-    short: Snorkel.part({ length: 0.31, build: { way } }),
-    long: Snorkel.part({ length: 0.42, reach: 0.08, build: { way } }),
+    short: AutoMovieArchetypeSnorkel.part({ length: 0.31, build: { way } }),
+    long: AutoMovieArchetypeSnorkel.part({ length: 0.42, reach: 0.08, build: { way } }),
   }, ({ site }) => {
     for (const id of ["short", "long"]) {
       assertTriple(site(id, "wear").at, [0, 0, 0], id);
@@ -26,11 +26,11 @@ test("declares a snorkel with mouthpiece at origin and barrel rising along +Y", 
   const reach = 0.05;
   const wall = 0.5 * (0.022 - 0.019);
   const foot = 2 * SNORKEL_BUILD.way.y * reach - wall;
-  const part = Snorkel.part();
+  const part = AutoMovieArchetypeSnorkel.part();
   assertObjectPart(part, {
-    kg: Snorkel.REFERENCE.mass,
+    kg: AutoMovieArchetypeSnorkel.REFERENCE.mass,
     foot,
-    size: [undefined, Snorkel.REFERENCE.length - foot, undefined],
+    size: [undefined, AutoMovieArchetypeSnorkel.REFERENCE.length - foot, undefined],
     tolerance: 2e-3,
   });
   assert.deepEqual(Object.keys(part.sites!).sort(), ["top", "wear"]);
@@ -39,7 +39,7 @@ test("declares a snorkel with mouthpiece at origin and barrel rising along +Y", 
     assertTriple(site("snorkel", "wear").out, [0, 0, 1], "wear out");
     assertTriple(
       site("snorkel", "top").at,
-      [SNORKEL_BUILD.way.x * reach, Snorkel.REFERENCE.length, SNORKEL_BUILD.way.z * reach],
+      [SNORKEL_BUILD.way.x * reach, AutoMovieArchetypeSnorkel.REFERENCE.length, SNORKEL_BUILD.way.z * reach],
       "top",
     );
   });
@@ -51,9 +51,9 @@ test("weighs the barrel wall separately from its opening in each quadrant", () =
     for (const z of [-0.576, 0.576]) {
       const build = { way: { x, y: -0.28, z } };
       readObjects({
-        first: Snorkel.part({ ...tube, build }),
-        wide: Snorkel.part({ ...tube, build, diameter: 0.028 }),
-        thin: Snorkel.part({ ...tube, build, bore: 0.022 }),
+        first: AutoMovieArchetypeSnorkel.part({ ...tube, build }),
+        wide: AutoMovieArchetypeSnorkel.part({ ...tube, build, diameter: 0.028 }),
+        thin: AutoMovieArchetypeSnorkel.part({ ...tube, build, bore: 0.022 }),
       }, ({ site, weigh }) => {
         assertTriple(site("first", "top").at, [0.05 * x, 0.36, 0.05 * z], "barrel");
         assert.ok(weigh("wide").mass > weigh("first").mass);

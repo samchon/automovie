@@ -1,9 +1,9 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeBookcase as Bookcase } from "../../../models/furniture/AutoMovieArchetypeBookcase";
-import { AutoMovieArchetypeDrawerUnit as DrawerUnit } from "../../../models/furniture/AutoMovieArchetypeDrawerUnit";
-import { AutoMovieArchetypeHingedCabinet as HingedCabinet } from "../../../models/furniture/AutoMovieArchetypeHingedCabinet";
-import { AutoMovieArchetypeStorage as Storage } from "../../../models/furniture/AutoMovieArchetypeStorage";
+import { AutoMovieArchetypeBookcase } from "../../../models/furniture/AutoMovieArchetypeBookcase";
+import { AutoMovieArchetypeDrawerUnit } from "../../../models/furniture/AutoMovieArchetypeDrawerUnit";
+import { AutoMovieArchetypeHingedCabinet } from "../../../models/furniture/AutoMovieArchetypeHingedCabinet";
+import { AutoMovieArchetypeStorage } from "../../../models/furniture/AutoMovieArchetypeStorage";
 import { MOST_COPIES } from "../../authored-measures/MOST_COPIES";
 import { STORAGE_MODELS } from "../../storage-mechanisms/STORAGE_MODELS";
 import type { IPartContact } from "../mechanism/IPartContact";
@@ -28,37 +28,37 @@ import { times } from "../mechanism/times";
 import { hungDoor } from "./hungDoor";
 import { slidingDrawer } from "./slidingDrawer";
 
-type Dimension = Exclude<Storage.Dimension, "mass">;
+type Dimension = Exclude<AutoMovieArchetypeStorage.Dimension, "mass">;
 
 /** The figures of each named kind that its own family states, among them its empty mass. */
 function usual(
-  kind: Storage.Kind,
+  kind: AutoMovieArchetypeStorage.Kind,
 ): Readonly<{ mass: number } & Partial<Record<Dimension, number>>> {
   switch (kind) {
     case "wardrobe":
     case "locker":
-      return HingedCabinet.REFERENCE[kind];
+      return AutoMovieArchetypeHingedCabinet.REFERENCE[kind];
     case "chest":
     case "filingCabinet":
-      return DrawerUnit.REFERENCE[kind];
+      return AutoMovieArchetypeDrawerUnit.REFERENCE[kind];
     case "bookcase":
-      return Bookcase.REFERENCE;
+      return AutoMovieArchetypeBookcase.REFERENCE;
   }
 }
 
 /** The named kind whose reference gives the open sizes of a piece of stated parts. */
-function alike({ front, base }: Storage.IForm): Storage.Kind {
+function alike({ front, base }: AutoMovieArchetypeStorage.IForm): AutoMovieArchetypeStorage.Kind {
   if (front === "drawers") return "chest";
   if (front === "open") return "bookcase";
   return base === "legs" ? "locker" : "wardrobe";
 }
 
 /** Declare a hollow case on the floor, a base board or legs with doors, drawers or shelves. */
-export function declareStoragePart(params: Storage.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareStoragePart(params: AutoMovieArchetypeStorage.IPartParams = {}): IAutoMoviePartAssembly {
   const { kind = "bookcase", form: own, model, mass, drawers, shelves, drawings, ...stated } =
     params;
-  const form: Storage.IForm = own ?? Storage.FORMS[kind];
-  const like: Storage.Kind = own === undefined ? kind : alike(own);
+  const form: AutoMovieArchetypeStorage.IForm = own ?? AutoMovieArchetypeStorage.FORMS[kind];
+  const like: AutoMovieArchetypeStorage.Kind = own === undefined ? kind : alike(own);
   const listed: Partial<Record<string, Readonly<Record<string, object>>>> = STORAGE_MODELS;
   const { mass: empty, ...figures } = usual(like);
   // The published middle option of each catalogue, independent of property order.
@@ -67,9 +67,9 @@ export function declareStoragePart(params: Storage.IPartParams = {}): IAutoMovie
   const options = listed[like] ?? { only: {} };
   const size = sized<Dimension>(
     {
-      ...Storage.REFERENCE.locker,
-      ...Storage.REFERENCE.bookcase,
-      ...Storage.REFERENCE[like],
+      ...AutoMovieArchetypeStorage.REFERENCE.locker,
+      ...AutoMovieArchetypeStorage.REFERENCE.bookcase,
+      ...AutoMovieArchetypeStorage.REFERENCE[like],
       ...figures,
       ...options[model ?? standard[like]],
     },

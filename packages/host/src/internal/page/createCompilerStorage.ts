@@ -1,4 +1,5 @@
-import type { IAutoMovieCompilerStorage } from "@automovie/compiler";
+import type { IAutoMovieCompilerJobRequest, IAutoMovieCompilerStorage } from "@automovie/compiler";
+import type { AsyncLocalStorage } from "node:async_hooks";
 import { randomBytes } from "node:crypto";
 import {
   mkdir,
@@ -40,6 +41,7 @@ export function createCompilerStorage(
     readPageArchiveLimit(root),
   ),
   signal?: AbortSignal,
+  trials?: AsyncLocalStorage<IAutoMovieCompilerJobRequest.ITrial>,
 ): IAutoMovieCompilerStorage {
   const folder: string = readProductionLayout(root).cache("compiler");
   function file(address: string): string {
@@ -63,14 +65,21 @@ export function createCompilerStorage(
         throw error;
       }
       const header = { payload: false, ...(signal && { signal }) };
-      const current = await readObject(target, header, false);
+      const trial = trials?.getStore();
+      const current = await readObject(target, header, false, trial);
       if ((current?.generation ?? null) !== request.expected) return false;
-      await writeFile(stage, [randomBytes(GENERATION_BYTES), request.bytes], {
-        flag: "wx",
-        signal,
-      });
+      const release = trial?.reserve(GENERATION_BYTES);
+      try {
+        trial?.debit("traversed", GENERATION_BYTES + request.bytes.length);
+        await writeFile(stage, [randomBytes(GENERATION_BYTES), request.bytes], {
+          flag: "wx",
+          signal,
+        });
+      } finally {
+        release?.();
+      }
       // A trim can retire an object while the new bytes are being staged.
-      if (current && (await readObject(target, header, false))?.generation !== current.generation)
+      if (current && (await readObject(target, header, false, trial))?.generation !== current.generation)
         return false;
       signal?.throwIfAborted();
       await rename(stage, target);
@@ -96,7 +105,7 @@ export function createCompilerStorage(
   }
   return {
     read: (address) => readObject(file(address)),
-    readBounded: (address, options) => readObject(file(address), options),
+    readBounded: (address, options) => readObject(file(address), options, true, trials?.getStore()),
     async store(request: IAutoMovieCompilerStorage.IWrite): Promise<boolean> {
       const stored: boolean = await publish(request);
       if (stored) await trimmer.stored(GENERATION_BYTES + request.bytes.length);
@@ -114,11 +123,13 @@ function readObject(
   file: string,
   options: IAutoMovieCompilerStorage.IReadOptions,
   renew?: boolean,
+  trial?: IAutoMovieCompilerJobRequest.ITrial,
 ): Promise<IAutoMovieCompilerStorage.IReadResult | null>;
 async function readObject(
   file: string,
   { signal, maximumBytes, payload }: IAutoMovieCompilerStorage.IReadOptions = {},
   renew: boolean = true,
+  trial?: IAutoMovieCompilerJobRequest.ITrial,
 ): Promise<IAutoMovieCompilerStorage.IReadResult | null> {
   signal?.throwIfAborted();
   let handle: FileHandle;
@@ -128,14 +139,23 @@ async function readObject(
     if (readErrorCode(error) === "ENOENT") return null;
     throw error;
   }
+  let dropHead: (() => void) | undefined;
+  let dropBytes: (() => void) | undefined;
   try {
     const length: number = (await handle.stat()).size;
-    const head: Buffer = Buffer.alloc(Math.min(length, GENERATION_BYTES));
+    const header: number = Math.min(length, GENERATION_BYTES);
+    dropHead = trial?.reserve(header);
+    trial?.debit("traversed", header);
+    const head: Buffer = Buffer.alloc(header);
     await readBytes(handle, head, 0, signal);
     const generation: string = head.toString("hex");
     const size: number = length - head.length;
     const metadata: boolean = payload === false ||
       (maximumBytes !== undefined && size > maximumBytes);
+    if (!metadata) {
+      dropBytes = trial?.reserve(size);
+      trial?.debit("traversed", size);
+    }
     const bytes: Uint8Array | null = metadata ? null : new Uint8Array(size);
     if (bytes !== null) await readBytes(handle, bytes, head.length, signal);
     if (renew) {
@@ -148,7 +168,12 @@ async function readObject(
     signal?.throwIfAborted();
     return { generation, size, bytes };
   } finally {
-    await handle.close();
+    try {
+      await handle.close();
+    } finally {
+      dropHead?.();
+      dropBytes?.();
+    }
   }
 }
 

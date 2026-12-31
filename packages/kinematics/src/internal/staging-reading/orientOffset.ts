@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieFrameOffset,
   IAutoMovieRigidTransform,
@@ -9,8 +9,8 @@ import { orientRotation } from "./orientRotation";
 
 /** Prepare local axes before a symmetry or a shift acts in them. */
 export function orientOffset(
-  report: Reading.IReadingReport,
-  segments: Reading.ReadingPath,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   by: IAutoMovieFrameOffset.ITransform,
   read: ReadOperand,
 ): IAutoMovieRigidTransform {

@@ -11,6 +11,7 @@ import { tanBinary64 } from "../binary64/binary64Operations/tanBinary64";
 import { prepareAxisAngle } from "../rotation/quaternion";
 import { planRoute } from "../route-plan/planRoute";
 import { digestTestContent } from "../test/model/digestTestContent";
+import { createWaveLaw } from "../test/water/createWaveLaw";
 import type { ICompiledWaterBody } from "./ICompiledWaterBody";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { buildEnclosedRegion } from "./buildEnclosedRegion";
@@ -402,6 +403,7 @@ test("reads one water level for ground and route", (): void => {
   // 5. Work bound (#8829): two boats reading one swell prepare waves ONCE (not per boat/sample).
   const seaQuery = prepareWaterQuery({
     waters: [swellWater],
+    prepareWaves: createWaveLaw(),
     onWavesPrepared: () => {
       ++wavesPrepared;
     },

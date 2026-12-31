@@ -1,13 +1,13 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryRotationVectorOperations as Turns,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryRotationVectorOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { placeFrame } from "../frame-reading/placeFrame";
@@ -140,8 +140,8 @@ export function holdTarget(
       ? { x: 0, y: 0, z: 0, w: 1 }
       : FACES;
     rotation = moving === "b"
-      ? Q.multiply(a.rotation, Q.inverse(facing))
-      : Q.multiply(b.rotation, facing);
+      ? AutoMovieGeometryQuaternion.multiply(a.rotation, AutoMovieGeometryQuaternion.inverse(facing))
+      : AutoMovieGeometryQuaternion.multiply(b.rotation, facing);
   } else if (surfaces === null) {
     // The rotation vector belongs to A's frame. When A moves, remove
     // that relative turn before expressing the offset in the new frame.
@@ -149,12 +149,12 @@ export function holdTarget(
     const y = asked[4];
     const z = asked[5];
     if (x && y && z && x.least === x.most && y.least === y.most && z.least === z.most) {
-      const relative = Q.fromAxisAngleVector({
+      const relative = AutoMovieGeometryQuaternion.fromAxisAngleVector({
         x: x.least / DEGREE, y: y.least / DEGREE, z: z.least / DEGREE,
       });
       rotation = moving === "b"
-        ? Q.multiply(a.rotation, relative)
-        : Q.multiply(b.rotation, Q.inverse(relative));
+        ? AutoMovieGeometryQuaternion.multiply(a.rotation, relative)
+        : AutoMovieGeometryQuaternion.multiply(b.rotation, AutoMovieGeometryQuaternion.inverse(relative));
     }
   }
 
@@ -163,9 +163,9 @@ export function holdTarget(
   const base: IAutoMovieQuaternion = moving === "b" || rotation === null
     ? a.rotation
     : rotation;
-  const relative: Vector = Q.rotateVector(
-    Q.inverse(a.rotation),
-    V.subtract(b.position, a.position),
+  const relative: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+    AutoMovieGeometryQuaternion.inverse(a.rotation),
+    AutoMovieGeometryVector3.subtract(b.position, a.position),
   );
   const current: Float64Array | null = surfaces === null ? null : relativeValues(a, b, surfaces, false);
   const place = (axis: 0 | 1 | 2, part: "x" | "y" | "z"): number => {
@@ -177,15 +177,15 @@ export function holdTarget(
       ? bounded(range, value)
       : relative[part] + bounded(range, value) - value;
   };
-  const offset: Vector = Q.rotateVector(base, {
+  const offset: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(base, {
     x: place(0, "x"),
     y: place(1, "y"),
     z: place(2, "z"),
   });
   return {
     position: moving === "b"
-      ? V.add(a.position, offset)
-      : V.subtract(b.position, offset),
+      ? AutoMovieGeometryVector3.add(a.position, offset)
+      : AutoMovieGeometryVector3.subtract(b.position, offset),
     rotation,
   };
 }
@@ -200,7 +200,7 @@ function relativeValues(
   const { x, y, z, w } = a.rotation;
   const back: Float64Array = Float64Array.of(-x, -y, -z, w);
   const value: Float64Array = new Float64Array(6);
-  Turns.turnVector(
+  AutoMovieGeometryRotationVectorOperations.turnVector(
     back,
     0,
     b.position.x - a.position.x,
@@ -212,9 +212,9 @@ function relativeValues(
   if (withTurns) {
     const other: IAutoMovieQuaternion = surfaces === null
       ? b.rotation
-      : Q.multiply(b.rotation, FACES);
+      : AutoMovieGeometryQuaternion.multiply(b.rotation, FACES);
     const turn: Float64Array = new Float64Array(4);
-    Turns.multiplyTurns(back, 0, [other.x, other.y, other.z, other.w], 0, turn, 0);
+    AutoMovieGeometryRotationVectorOperations.multiplyTurns(back, 0, [other.x, other.y, other.z, other.w], 0, turn, 0);
     const vector: Float64Array = chooseTurn(turn, null);
     value[3] = vector[0]! * DEGREE;
     value[4] = vector[1]! * DEGREE;
@@ -223,7 +223,7 @@ function relativeValues(
   if (surfaces?.height !== null && surfaces?.height !== undefined) {
     const plane: IAutoMovieRigidTransform = surfaces.height.plane === "a" ? a : b;
     const frame: IAutoMovieRigidTransform = surfaces.height.plane === "a" ? b : a;
-    const at: IAutoMovieRigidTransform = Rigid.prepareRelative(plane)(frame);
+    const at: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareRelative(plane)(frame);
     value[1] = meetRound(null, surfaces.height.over, at).distance;
   }
   return value;
@@ -231,6 +231,6 @@ function relativeValues(
 
 /** A place and, where it is asked whole, an attitude in the world. */
 interface IHoldTarget {
-  readonly position: Vector;
+  readonly position: IAutoMovieVector3;
   readonly rotation: IAutoMovieQuaternion | null;
 }

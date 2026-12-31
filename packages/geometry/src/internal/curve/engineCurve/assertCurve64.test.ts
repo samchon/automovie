@@ -94,6 +94,22 @@ describe("assertCurve64", () => {
     assert.throws(() => assertCurve64(with_({ qInterval: [1, 1] })), /Invalid path interval/);
   });
 
+  test("admits a hybrid piece only with a unit axis and coefficients along it", () => {
+    const hybrid = (axis: [number, number, number], axisControls: number[]): IAutoMovieCurvePrimitive64 => ({
+      type: "bernstein",
+      name: "hybrid",
+      closed: false,
+      unit: "mm",
+      phaseUnit: "normalized",
+      phaseIntervals: [1],
+      pieces: [{ primitive: "rationalPlanePolynomialAxisBezier", degree: 1, homogeneousNumerator: [[1, 0, 0], [0, 1, 0]], weights: [1, 1], axis, axisControls }],
+    });
+    assert.equal(assertCurve64(hybrid([2 / 3, 1 / 3, 2 / 3], [0, 5])), 1);
+    for (const axis of [[0, 0, 2], [0, 0, 1 + 1e-12], [0, 0, 0]] as [number, number, number][])
+      assert.throws(() => assertCurve64(hybrid(axis, [0, 5])), /A unit axis required/);
+    assert.throws(() => assertCurve64(hybrid([0, 0, 1], [])), /Complete dense coefficients/);
+  });
+
   test("refuses a rational control cache whose quotient is not representable", () => {
     const curve: IAutoMovieCurvePrimitive64 = {
       type: "bernstein",

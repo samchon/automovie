@@ -6,19 +6,19 @@ import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeCymbal as Cymbal } from "./AutoMovieArchetypeCymbal";
+import { AutoMovieArchetypeCymbal } from "./AutoMovieArchetypeCymbal";
 
 // Two feet of 9 mm radius stand 216.5 mm to the sides and one 250 mm ahead. The plate of 16 in
 // ends 203.2 mm behind, and the bell 22 mm over it.
 test("stands the cymbal on its feet and rocks it to both limits", () =>
-  assertObjectPart(Cymbal.part(), {
+  assertObjectPart(AutoMovieArchetypeCymbal.part(), {
     kg: 3,
     size: [2 * (0.25 * Math.sin(Math.PI / 3) + 0.009), 0.872, 0.259 + 0.2032],
     tolerance: 1e-3,
   }));
 
 test("weighs a cymbal of stated sizes by its matter", () =>
-  readObjects({ same: Cymbal.part({ height: 0.85 }), wide: Cymbal.part({ diameter: 0.5 }) }, ({ weigh }) => {
+  readObjects({ same: AutoMovieArchetypeCymbal.part({ height: 0.85 }), wide: AutoMovieArchetypeCymbal.part({ diameter: 0.5 }) }, ({ weigh }) => {
     // The stated height is the reference one, so the matter has to give the reference mass.
     const { mass } = weigh("same");
     assert.ok(Math.abs(mass - 3) <= 0.03, `${mass} kg`);
@@ -26,7 +26,7 @@ test("weighs a cymbal of stated sizes by its matter", () =>
   }));
 
 test("rocks the plate of the cymbal with its bell on the felt", () =>
-  readObjects({ cymbal: Cymbal.part() }, ({ site }) => {
+  readObjects({ cymbal: AutoMovieArchetypeCymbal.part() }, ({ site }) => {
     assertTriple(site("cymbal", "edge").at, [0, 0.85, -0.2032], "edge level");
     assertTriple(site("cymbal", "bell").at, [0, 0.872, 0], "bell level");
     // It turns about the felt's top at 0.848 m.
@@ -49,7 +49,7 @@ test("rocks the plate of the cymbal with its bell on the felt", () =>
   }));
 
 test("sets the cymbal on its stated felt, mast and tripod and tips it about the felt", () => {
-  const cymbal = Cymbal.part({
+  const cymbal = AutoMovieArchetypeCymbal.part({
     diameter: 0.44, thickness: 0.003, height: 0.92, tilt: 10, kg: 3.6,
     bellRadius: 0.06, bellRise: 0.028, feltRadius: 0.025, felt: 0.012,
     mastRadius: 0.012, joint: 0.29, leg: 0.01, reach: 0.32,

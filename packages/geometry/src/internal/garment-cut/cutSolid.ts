@@ -51,12 +51,8 @@ export function cutSolid(
     0,
   );
   const resolvedMass: number = mass !== undefined
-    ? mass > 0 && mass < Infinity
-      ? mass
-      : 0
-    : density !== undefined && density > 0 && density < Infinity
-      ? volume * density
-      : 0;
+    ? Math.max(0, mass)
+    : volume * Math.max(0, density ?? 0);
   const placed: IAutoMovieTransform = of(
     { x: amount(offset?.x ?? 0), y: amount(offset?.y ?? 0), z: amount(offset?.z ?? 0) },
     turnXYZ(turn ?? {}),

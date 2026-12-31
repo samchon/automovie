@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSafe as Safe } from "../../../models/furniture/AutoMovieArchetypeSafe";
+import { AutoMovieArchetypeSafe } from "../../../models/furniture/AutoMovieArchetypeSafe";
 import { MOST_COPIES } from "../../authored-measures/MOST_COPIES";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartSolid } from "../mechanism/IPartSolid";
@@ -29,11 +29,11 @@ import { tubeSolid } from "../mechanism/tubeSolid";
  * The bolts hold the shut door until the lever has drawn them in, and the lock holds the lever
  * level until its combination is dialled.
  */
-export function declareSafePart(params: Safe.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareSafePart(params: AutoMovieArchetypeSafe.IPartParams = {}): IAutoMoviePartAssembly {
   const { hinge = "left", shelves: asked = 0, build, handleTurn, mass, drawings, ...stated } =
     params;
-  const { mass: usual, handleTurn: turn, ...reference } = Safe.REFERENCE;
-  const size = sized<Exclude<Safe.Dimension, "mass" | "handleTurn">>(reference, stated);
+  const { mass: usual, handleTurn: turn, ...reference } = AutoMovieArchetypeSafe.REFERENCE;
+  const size = sized<Exclude<AutoMovieArchetypeSafe.Dimension, "mass" | "handleTurn">>(reference, stated);
   const { height, width, depth, clearHeight, clearWidth, door, wall } = size;
   /** The hinge is on this side, and the free edge on the other. */
   const sign: 1 | -1 = hinge === "right" ? 1 : -1;
@@ -148,7 +148,7 @@ export function declareSafePart(params: Safe.IPartParams = {}): IAutoMoviePartAs
     },
     channels: [releasing("combination")],
     couplings: [
-      catching("door", "handle", times(build?.release ?? Safe.BUILD.release, thrown)),
+      catching("door", "handle", times(build?.release ?? AutoMovieArchetypeSafe.BUILD.release, thrown)),
       catching("handle", "combination"),
     ],
     totalKg: mass ?? usual,

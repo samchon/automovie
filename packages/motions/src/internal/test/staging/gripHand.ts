@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRigLink, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
@@ -54,8 +54,8 @@ export const RADII = [0.0368, 0.0398] as const;
 export function thumbGeometry(scale: number, radius: number) {
   const r = radius * 1000 / scale;
   const q = r + 8;
-  const sin = (angle: number) => Math3.sin(Math3.radians(angle));
-  const cos = (angle: number) => Math3.cos(Math3.radians(angle));
+  const sin = (angle: number) => AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(angle));
+  const cos = (angle: number) => AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(angle));
   const square = (x: number) => x * x;
   const b = (m: number) => r * cos(m) + 30 * sin(m);
   const c = (m: number, a: number) => (r * sin(m) - 30 * cos(m)) * cos(a) + 40 * sin(a);

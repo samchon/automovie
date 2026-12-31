@@ -10,7 +10,7 @@ import { humanBodyLawLimbInputs } from "../body-anatomy/body-law/humanBodyLawLim
 import { quantizeSkinWeightsU16 } from "../skin-rig/archive/quantizeSkinWeightsU16";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import type { IWeighAuthoredSkinRowsInput } from "./IWeighAuthoredSkinRowsInput";
-import { bindAuthoredSkinWeights } from "./weighAuthoredSkinRows";
+import { weighAuthoredSkinRows } from "./weighAuthoredSkinRows";
 
 const still = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -74,8 +74,8 @@ function shafts(
   };
 }
 
-function bind(input: IWeighAuthoredSkinRowsInput): ReturnType<typeof bindAuthoredSkinWeights> {
-  return bindAuthoredSkinWeights({ ...input, basePaletteCount: input.palette.length, pivotCarriers: [] });
+function bind(input: IWeighAuthoredSkinRowsInput): ReturnType<typeof weighAuthoredSkinRows> {
+  return weighAuthoredSkinRows({ ...input, basePaletteCount: input.palette.length, pivotCarriers: [] });
 }
 
 test.each([8, 16])("the hinge section and seam share one triangle survey across %i intervals", (stations) => {
@@ -461,7 +461,7 @@ for (const rows of [8, 16]) {
     const input = web(false, rows);
     const palette = ["leftFoot", "leftToes", "leftToe4Proximal", "leftToe5Proximal"];
     const rest = [input.rest[0]!, { ...input.rest[1]!, bone: "leftToes" }, ...input.rest.slice(1)];
-    const prepare = (plates: Int32Array) => bindAuthoredSkinWeights({
+    const prepare = (plates: Int32Array) => weighAuthoredSkinRows({
       ...input, palette, rest, plates,
       given: new Map([["leftToes", "leftToe4Proximal"]]),
       basePaletteCount: 2, pivotCarriers: [1, 1],

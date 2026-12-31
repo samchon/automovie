@@ -1,5 +1,5 @@
-import { AutoMovieGeometryExactPolynomialsOperations as Polynomials } from "@automovie/geometry";
-import type { AutoMovieCompilerSide } from "@automovie/interface";
+import { AutoMovieGeometryExactPolynomialsOperations } from "@automovie/geometry";
+import type { AutoMovieCompilerSide, IAutoMovieMotionInterval } from "@automovie/interface";
 
 import { seenSeconds } from "../motion-measuring/seenSeconds";
 import type { IFault } from "./IFault";
@@ -21,13 +21,17 @@ import { testParts } from "./testParts";
  * them. Check a possible excursion of a held place between two readings on the motion itself.
  * Where a time tolerance is stated, narrow each change of verdict to that time.
  * A fault reaches from the last reading that holds before it to the first one behind it.
- * A narrow excursion that misses all these readings can still escape the search.
+ *
+ * A proof of an interval is asked first, and what it covers needs no reading. The rest is read as above. A proof
+ * between two readings is asked behind them. Where neither covers the time between two readings that hold, it is halved
+ * further, down to `finest` and with at most as many readings again. A narrow excursion that misses all readings can
+ * still escape the search. Retain those passing gaps for each non-rolling relation.
  *
  * Where something is missing the search goes on with the next part, and what was found is
  * kept.
  */
 export function searchFaults(
-  { parts, side, read, time, held, within, kept = () => null }: ISearch,
+  { parts, side, read, time, held, within, between, finest = Infinity, kept = () => null }: ISearch,
 ): IFaults {
   const searched: readonly IPartFaults[] = testParts(parts, kept, searchPart);
   const faults: IFault[] = searched.flatMap(
@@ -54,42 +58,57 @@ export function searchFaults(
     let missing: string | null = null;
     const { start, end, still } = part;
     const samples: ISampled[] = [];
+    let open: Set<ISampled> | undefined;
+    let supported = true;
+    // Splitting replaces a gap by its left half at the same start and a
+    // right half at a new start. Only unsettled starts need storage.
+    const stop = (from: ISampled, to: ISampled): boolean => {
+      const proved = supported ? between!(from, to, part) : null;
+      if (proved === null) supported = false;
+      if (proved) open?.delete(from);
+      else (open ??= new Set()).add(from);
+      return proved !== false;
+    };
     const add = (found: ISampled): void => {
       const previous: ISampled | undefined = samples.at(-1);
       if (!still && time !== undefined && previous !== undefined &&
           (previous.weight > 1) !== (found.weight > 1)) {
-        const { between, lacks } = narrowChange(
+        const { between: narrowed, lacks } = narrowChange(
           previous,
           found,
           time,
           (second) => read(second, "right"),
         );
         missing ??= lacks;
-        samples.push(...between);
+        // Narrowing can create passing gaps on either side of a miss.
+        // Test their bounds with the readings already in hand.
+        if (held && between && narrowed.length) {
+          let from = previous;
+          for (const to of [...narrowed, found]) {
+            if (from.weight <= 1 && to.weight <= 1) stop(from, to);
+            from = to;
+          }
+        }
+        samples.push(...narrowed);
       }
       samples.push(found);
     };
-    const first = start < end && !still && !held && within
-      ? read(start, "right")
-      : undefined;
-    if (
-      first &&
-      typeof first !== "string" &&
-      first.weight <= 1 &&
-      within!(part, first)
-    )
-      return { faults: [], missing: null };
+    if (start < end && !still && !held && within) {
+      const opened: IOpenedPart = openPart(part, within, finest, read);
+      opened.samples.forEach(add);
+      return { faults: gatherFaults(samples), missing: missing ?? opened.missing };
+    }
+    const looks: ISampled[] = [];
+    let lost: string | null = null;
     for (const second of still
       ? new Set([start, end])
       : seenSeconds(part, [])) {
-      const found: ISampled | string = second === start && first !== undefined
-        ? first
-        : read(second, start === end ? side : second < end ? "right" : "left");
+      const found: ISampled | string = read(second, start === end ? side : second < end ? "right" : "left");
       if (typeof found === "string") {
-        missing ??= found;
+        lost ??= found;
         break;
       }
-      const last: ISampled | undefined = samples.at(-1);
+      const last: ISampled | undefined = looks.at(-1);
       if (
         held &&
         !still &&
@@ -99,20 +118,182 @@ export function searchFaults(
       ) {
         for (const peak of heldPeaks(last, found)) {
           const at: ISampled | string = read(peak, "right");
-          if (typeof at === "string") missing ??= at;
-          else add(at);
+          if (typeof at === "string") lost ??= at;
+          else looks.push(at);
         }
       }
-      add(found);
-      if (found.rows.length === 0) break;
+      looks.push(found);
+      // Slip starts at zero and a kept direction has no row at its own
+      // moment. Either can be the only constraint on the rest of a hold.
+      if (!held && found.rows.length === 0) break;
     }
+    const closed: IOpenedPart = held && !still && between
+      ? closeGaps(looks, stop, finest, read)
+      : { samples: looks, missing: null };
+    closed.samples.forEach(add);
+    missing ??= lost ?? closed.missing;
     const own: readonly IFault[] = gatherFaults(samples);
+    const unproved = open?.size ? passingGaps(samples, open) : undefined;
     return {
       faults: own,
       missing,
+      ...(unproved?.length ? { unproved } : {}),
       ...(held && own.length === 0 ? { positions: samples } : {}),
     };
   }
+}
+
+/**
+ * Read a moving part where nothing proves it.
+ *
+ * Its begin is read first, since where that misses nothing has to be proved. A proof is asked for the whole part, then
+ * for as many of the ordinary steps as it covers: half of them after a failure and twice as many after a success. Both
+ * ends of a step without a proof are read, so a reading that misses always has the ones beside it.
+ *
+ * @returns The readings, rising, and what was missing at the last one, if anything.
+ */
+function openPart(
+  part: IMovementPart,
+  within: NonNullable<ISearch["within"]>,
+  finest: number,
+  read: ISearch["read"],
+): IOpenedPart {
+  const seconds: readonly number[] = seenSeconds(part, []);
+  const last: number = seconds.length - 1;
+  const samples: Map<number, ISampled> = new Map();
+  let missing: string | null = null;
+  const look = (second: number): ISampled | null => {
+    const known: ISampled | undefined = samples.get(second);
+    if (known) return known;
+    const found: ISampled | string = read(second, second < part.end ? "right" : "left");
+    if (typeof found === "string") {
+      missing = found;
+      return null;
+    }
+    samples.set(second, found);
+    return found;
+  };
+  const answer = (): IOpenedPart => ({
+    samples: [...samples.values()].sort((a, b) => a.second - b.second),
+    missing,
+  });
+
+  const first: ISampled | null = look(part.start);
+  if (!first) return answer();
+  let proves: boolean = first.weight <= 1;
+  const isProved = (start: number, end: number): boolean => {
+    // Nothing proves a time that begins with a miss.
+    if (!proves || (samples.get(start)?.weight ?? 0) > 1) return false;
+    const found: boolean | null = within({ start, end }, first);
+    if (found === null) proves = false;
+    return found === true;
+  };
+  const open: (readonly [ISampled, ISampled])[] = [];
+  let size: number = last;
+  for (let index: number = 0; index < last;) {
+    const past: number = Math.min(index + size, last);
+    if (isProved(seconds[index]!, seconds[past]!)) {
+      index = past;
+      size *= 2;
+      continue;
+    }
+    if (proves && past - index > 1) {
+      size = Math.ceil((past - index) / 2);
+      continue;
+    }
+    size = 1;
+    const from: ISampled | null = look(seconds[index]!);
+    const to: ISampled | null = from && look(seconds[++index]!);
+    if (!from || !to) return answer();
+    if (proves && from.weight <= 1 && to.weight <= 1) open.push([from, to]);
+  }
+
+  // Without a proof more readings would only be other samples.
+  halveGaps(open, seconds.length, finest, look, (from, to) => isProved(from.second, to.second));
+  return answer();
+}
+
+/**
+ * Read a held part further where nothing proves the time between two of its readings that hold.
+ *
+ * @returns All readings, rising, and what was missing at the last new one, if anything.
+ */
+function closeGaps(
+  looks: readonly ISampled[],
+  stop: (from: ISampled, to: ISampled) => boolean,
+  finest: number,
+  read: ISearch["read"],
+): IOpenedPart {
+  const more: ISampled[] = [];
+  let missing: string | null = null;
+  const open: (readonly [ISampled, ISampled])[] = [];
+  for (let index: number = 1; index < looks.length; ++index) {
+    const [from, to]: readonly [ISampled, ISampled] = [looks[index - 1]!, looks[index]!];
+    if (from.weight <= 1 && to.weight <= 1 && !stop(from, to)) open.push([from, to]);
+  }
+  halveGaps(open, looks.length, finest, (second) => {
+    const found: ISampled | string = read(second, "right");
+    if (typeof found === "string") {
+      missing = found;
+      return null;
+    }
+    more.push(found);
+    return found;
+  }, stop);
+  return {
+    samples: more.length === 0 ? looks : [...looks, ...more].sort((a, b) => a.second - b.second),
+    missing,
+  };
+}
+
+/** A failing midpoint can replace an open gap. Keep only adjacent passing readings. */
+function passingGaps(samples: readonly ISampled[], open: ReadonlySet<ISampled>): IAutoMovieMotionInterval[] {
+  const gaps: { start: number; end: number }[] = [];
+  for (let i = 1; i < samples.length; ++i) {
+    const from = samples[i - 1]!;
+    const to = samples[i]!;
+    if (from.weight > 1 || to.weight > 1 || !open.has(from) || from.second >= to.second) continue;
+    const last = gaps.at(-1);
+    if (last?.end === from.second) last.end = to.second;
+    else gaps.push({ start: from.second, end: to.second });
+  }
+  return gaps;
+}
+
+/**
+ * Halve the times between two readings that hold until each has a proof, a miss or `finest` seconds.
+ *
+ * All of them are halved once before one is halved again. It ends where a reading is missing.
+ *
+ * @param left Greatest number of readings.
+ */
+function halveGaps(
+  open: readonly (readonly [ISampled, ISampled])[],
+  left: number,
+  finest: number,
+  look: (second: number) => ISampled | null,
+  isProved: (from: ISampled, to: ISampled) => boolean,
+): void {
+  while (open.length > 0 && left > 0) {
+    const next: (readonly [ISampled, ISampled])[] = [];
+    for (const [from, to] of open) {
+      const middle: number = from.second + (to.second - from.second) / 2;
+      if (to.second - from.second <= finest || middle <= from.second || middle >= to.second) continue;
+      if (left-- <= 0) break;
+      const between: ISampled | null = look(middle);
+      if (!between) return;
+      if (between.weight > 1) continue;
+      for (const half of [[from, between], [between, to]] as const)
+        if (!isProved(half[0], half[1])) next.push(half);
+    }
+    open = next;
+  }
+}
+
+/** What was read of a part, and what was missing there. */
+interface IOpenedPart {
+  readonly samples: readonly ISampled[];
+  readonly missing: string | null;
 }
 
 /**
@@ -218,7 +399,7 @@ function heldPeaks(a: ISampled, b: ISampled): readonly number[] {
     slope ??= [0, 0, 0, 0, 0, 0];
   }
   const coefficients: readonly number[] = slope!;
-  const roots: readonly number[] = Polynomials.rootsViewPolynomial(
+  const roots: readonly number[] = AutoMovieGeometryExactPolynomialsOperations.rootsViewPolynomial(
     coefficients,
   );
   const rate = (u: number): number => {
@@ -290,8 +471,22 @@ interface ISearch {
   /** A held contact also limits how far its position can drift. */
   readonly held?: boolean;
 
-  /** Whether the first reading and the curves prove the whole part. */
-  readonly within?: (part: IMovementPart, first: ISampled) => boolean;
+  /**
+   * Prove that every second of an interval inside a part holds. It answers `false` where it does not tell, and `null`
+   * where no shorter interval of the part would tell either. It also gets what was read at the begin of that part, which
+   * holds. Absent, everything is read.
+   */
+  readonly within?: (interval: IAutoMovieMotionInterval, first: ISampled) => boolean | null;
+
+  /**
+   * Prove that what is held stays within its tolerance between two readings of a part that both hold. It answers
+   * `false` where a shorter time can still be proved, and `null` where nothing in the part can. Absent, the readings
+   * and the peaks of a cubic between them decide.
+   */
+  readonly between?: (from: ISampled, to: ISampled, part: IMovementPart) => boolean | null;
+
+  /** Seconds below which an interval without a proof stays between its two readings. Absent, the ordinary ones suffice. */
+  readonly finest?: number;
 
   /** Gives the parts that stand from the last look. Absent, all are read. */
   readonly kept?: KeptPart;

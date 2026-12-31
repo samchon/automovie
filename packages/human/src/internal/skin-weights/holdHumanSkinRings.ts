@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -77,7 +77,7 @@ export function holdHumanSkinRings({ positions, indices, rest, holds, onTrunkPla
     )?.contour;
     const joined: boolean = limbs.some(([from, to]) => {
       const share: number = (from.y - height) / (from.y - to.y);
-      return share > 0 && share < 1 && findHumanSkinTape(contours, V.addScaled(from, V.subtract(to, from), share), LEVEL)?.contour === own;
+      return share > 0 && share < 1 && findHumanSkinTape(contours, AutoMovieGeometryVector3.addScaled(from, AutoMovieGeometryVector3.subtract(to, from), share), LEVEL)?.contour === own;
     });
     if (own && joined) found = true;
     return own && !joined ? own : null;
@@ -88,15 +88,15 @@ export function holdHumanSkinRings({ positions, indices, rest, holds, onTrunkPla
     to: IAutoMovieVector3,
     way: number,
   ): IHumanSkinContour | null => {
-    const up: IAutoMovieVector3 = V.normalize(V.subtract(to, from));
-    const front: IAutoMovieVector3 = V.normalize(
-      V.cross(V.cross(up, LEVEL.front), up),
+    const up: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract(to, from));
+    const front: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+      AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.cross(up, LEVEL.front), up),
     );
-    const point: IAutoMovieVector3 = V.addScaled(from, up, way);
+    const point: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(from, up, way);
     const own: IHumanSkinContour | undefined = findHumanSkinTape(
       cut(point, up),
       point,
-      { left: V.cross(up, front), front, up },
+      { left: AutoMovieGeometryVector3.cross(up, front), front, up },
     )?.contour;
     if (!own || own.points.every(({ z }) => z * from.z >= 0)) return own ?? null;
     found = true;

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -212,12 +212,12 @@ function sighted(
   rear: number,
 ): IObjectPart.IPiece["drawing"] {
   const sight = (wide: number, z: Measure) => ({
-    form: Sketch.bevel<string>({ width: wide, height: times(2, SIGHT), depth: 0.003, inset: 0.0003 }),
+    form: AutoMovieArchetypeSketch.bevel<string>({ width: wide, height: times(2, SIGHT), depth: 0.003, inset: 0.0003 }),
     offset: { x: 0, y: less(times(0.5, roof), SIGHT), z: less(z, times(0.5, length)) },
   });
-  return Sketch.group<string>([
+  return AutoMovieArchetypeSketch.group<string>([
     {
-      form: Sketch.bevel<string>({ width, height: less(roof, SIGHT), depth: length, inset: EDGE }),
+      form: AutoMovieArchetypeSketch.bevel<string>({ width, height: less(roof, SIGHT), depth: length, inset: EDGE }),
       offset: { x: 0, y: times(-0.5, SIGHT), z: 0 },
     },
     sight(0.016, rear),

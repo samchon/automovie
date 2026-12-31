@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { OWN_LONG_TOOL_INPUTS } from "../../../executable/cases/internal/OWN_LONG_TOOL_INPUTS";
 import { publishedParts } from "../../../executable/cases/internal/publishedParts";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
@@ -50,15 +50,15 @@ describe("AutoMovieArchetypeBroom", (): void => {
     );
     assert.ok(model.masses.bristles! < model.masses.head!, "the bristles are lighter than the wood");
     assert.deepEqual(
-      Object.keys(requireArchetypeFixture(compiler.model.product(publication, { type: "yields" }))).sort(),
-      publishedParts({ compiler, publication }, "bristles"),
+      Object.keys(requireArchetypeFixture(archetypeFamilyCompiler.model.product(publication, { type: "yields" }))).sort(),
+      publishedParts({ compiler: archetypeFamilyCompiler, publication }, "bristles"),
     );
   });
 
   test("reports an upper hand above the shaft or level with the lower", (): void => {
     for (const upperGripHeight of [OWN.length, OWN.lowerGripHeight]) {
       const faults = requireDrawnFaults(
-        compiler.model.compile(AutoMovieArchetypeBroom.create({ ...OWN, upperGripHeight })),
+        archetypeFamilyCompiler.model.compile(AutoMovieArchetypeBroom.create({ ...OWN, upperGripHeight })),
       );
       assert.ok(faults.some(({ segments }) => segments.includes("upperGripHeight")), `${upperGripHeight}`);
     }

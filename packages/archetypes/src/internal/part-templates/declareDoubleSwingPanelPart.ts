@@ -1,16 +1,16 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { AutoMovieArchetypePanel } from "../../models/architecture/building/AutoMovieArchetypePanel";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeLocalFrame } from "../../primitives/assembly/AutoMovieArchetypeLocalFrame";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeLeaves } from "../../templates/AutoMovieArchetypeLeaves";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { PART_FRAMES } from "./PART_FRAMES";
-import { AutoMovieArchetypeLeaves as Leaves } from "../../templates/AutoMovieArchetypeLeaves";
 import { asPartUse } from "./asPartUse";
-import { partFrame } from "./partFrame";
-import { partPort } from "./partPort";
+
+const IDENTITY = [0, 0, 0, 1] as const;
+const Y_TO_NEG_Y = [1, 0, 0, 0] as const;
 
 /**
  * Declare a frameless two-leaf opposite-signed swinging opening over an empty installation frame.
@@ -40,19 +40,21 @@ export function declareDoubleSwingPanelPart(
   const hingeY = sum(bottomGap, scaled(0.2, leafHeight));
   const negSwing = scaled(-1, swing);
 
-  const installFrame = A.frame(
+  const installFrame = AutoMovieArchetypePart.frame(
     {
-      mount: partPort([0, 0, 0], "base"),
-      leftJamb: partPort([leftJambX, hingeY, 0], "support"),
-      rightJamb: partPort(
-        [rightJambX, hingeY, 0],
-        "support",
-        PART_FRAMES.Y_TO_NEG_Y,
-      ),
+      mount: { frame: { xyz: [0, 0, 0], xyzw: IDENTITY }, accepts: "base" },
+      leftJamb: {
+        frame: { xyz: [leftJambX, hingeY, 0], xyzw: IDENTITY },
+        accepts: "support",
+      },
+      rightJamb: {
+        frame: { xyz: [rightJambX, hingeY, 0], xyzw: Y_TO_NEG_Y },
+        accepts: "support",
+      },
     },
     {
       passage: {
-        frame: partFrame([0, 0, 0]),
+        frame: { xyz: [0, 0, 0], xyzw: IDENTITY },
         surface: {
           type: "rectangle",
           width: openingWidth,
@@ -67,7 +69,7 @@ export function declareDoubleSwingPanelPart(
   const leftLeafUse =
     params.leftLeaf !== undefined
       ? asPartUse(params.leftLeaf)
-      : A.use(
+      : AutoMovieArchetypePart.use(
           leaf({
             width: leafWidth,
             height: leafHeight,
@@ -80,7 +82,7 @@ export function declareDoubleSwingPanelPart(
   const rightLeafUse =
     params.rightLeaf !== undefined
       ? asPartUse(params.rightLeaf)
-      : A.use(
+      : AutoMovieArchetypePart.use(
           leaf({
             width: leafWidth,
             height: leafHeight,
@@ -90,17 +92,17 @@ export function declareDoubleSwingPanelPart(
           }),
         );
 
-  const pair = Leaves.part({
+  const pair = AutoMovieArchetypeLeaves.part({
     base: "install", body: installFrame,
     leaves: {
       leftLeaf: {
-        part: leftLeafUse, at: A.ref("install", "leftJamb"), joinName: "leftSwing",
+        part: leftLeafUse, at: AutoMovieArchetypePart.ref("install", "leftJamb"), joinName: "leftSwing",
         joinPort: "hinge",
         demand: { mount: leftLeafUse.slot?.demand?.mount ?? "hinge" },
         swing: [negSwing, swing],
       },
       rightLeaf: {
-        part: rightLeafUse, at: A.ref("install", "rightJamb"), joinName: "rightSwing",
+        part: rightLeafUse, at: AutoMovieArchetypePart.ref("install", "rightJamb"), joinName: "rightSwing",
         joinPort: "hinge",
         demand: { mount: rightLeafUse.slot?.demand?.mount ?? "hinge" },
         swing: [negSwing, swing],
@@ -108,23 +110,27 @@ export function declareDoubleSwingPanelPart(
     },
   });
   // Supplied leaves can differ in material, shape or fittings.
-  const paired = params.leftLeaf === undefined && params.rightLeaf === undefined
-    ? { symmetries: sidesAlike([["leftSwing", "rightSwing"], ["leftPush", "rightPush"]]) }
+  const symmetries = params.leftLeaf === undefined && params.rightLeaf === undefined
+    ? [AutoMovieArchetypeLocalFrame.mirrorSides({
+        id: "sides",
+        across: "x",
+        pairs: [["leftSwing", "rightSwing"], ["leftPush", "rightPush"]],
+      })]
     : undefined;
   return {
     ...pair,
     ports: {
-      mount: A.ref("install", "mount"),
+      mount: AutoMovieArchetypePart.ref("install", "mount"),
     },
     sites: {
-      leftPush: A.ref("leftLeaf", "push"),
-      rightPush: A.ref("rightLeaf", "push"),
-      passage: A.ref("install", "passage"),
+      leftPush: AutoMovieArchetypePart.ref("leftLeaf", "push"),
+      rightPush: AutoMovieArchetypePart.ref("rightLeaf", "push"),
+      passage: AutoMovieArchetypePart.ref("install", "passage"),
     },
     ...(params.spring !== undefined
       ? {
           rig: {
-            ...paired,
+            ...(symmetries === undefined ? {} : { symmetries }),
             coordinates: [
               {
                 coordinate: { of: "leftSwing" },
@@ -148,6 +154,6 @@ export function declareDoubleSwingPanelPart(
             ],
           },
         }
-      : paired === undefined ? {} : { rig: paired }),
+      : symmetries === undefined ? {} : { rig: { symmetries } }),
   };
 }

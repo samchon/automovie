@@ -1,40 +1,39 @@
 import type {
-  IAutoMovieGarmentDeclaration as D,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieCompilerLocation,
   IAutoMovieGarmentSeam,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHeadwear as Head } from "../../models/garment/AutoMovieArchetypeHeadwear";
-import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeHeadwear } from "../../models/garment/AutoMovieArchetypeHeadwear";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
 import { garmentCount } from "../garment-pattern/garmentCount";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
-import { sewRuns } from "../garment-pattern/sewRuns";
 
 export function declareHeadwear(
   location: IAutoMovieCompilerLocation | undefined,
-  params: Head.IParams,
-): D {
+  params: AutoMovieArchetypeHeadwear.IParams,
+): IAutoMovieGarmentDeclaration {
   const { girth, band, crown, gores, allowance, density, fabric, spacing, brim, ears } = params;
-  const width: D.Coordinate = { at: 0, plus: { goreWidth: 1 } };
+  const width: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { goreWidth: 1 } };
   const sectors = garmentCount("gores", gores, 4);
   const gore = "gore{i}";
   const base = "band{i}";
   const joins = (next: string): IAutoMovieGarmentSeam[] => [
-    sewRuns(gore, gore, `gore${next}`, ["right"], ["left"]),
-    sewRuns(base, base, `band${next}`, ["right"], ["left"]),
-    sewRuns(`${base}.top`, base, gore, ["top"], ["base"]),
+    ...AutoMovieArchetypeGarment.sew({ id: gore, a: gore, b: `gore${next}`, runs: ["right"], others: ["left"] }).seams!,
+    ...AutoMovieArchetypeGarment.sew({ id: base, a: base, b: `band${next}`, runs: ["right"], others: ["left"] }).seams!,
+    ...AutoMovieArchetypeGarment.sew({ id: `${base}.top`, a: base, b: gore, runs: ["top"], others: ["base"] }).seams!,
   ];
-  const extension = (id: string, depth?: number): D.IGroupBody =>
+  const extension = (id: string, depth?: number): IAutoMovieGarmentDeclaration.IGroupBody =>
     depth === undefined ? {} : {
-      pieces: G.strip({
+      pieces: AutoMovieArchetypeGarment.strip({
         id, width: "goreWidth", length: depth, allowance,
         free: { left: "mouth", right: "mouth", bottom: "mouth" },
       }).pieces,
       openings: { [base]: { bottom: null } },
-      seams: [sewRuns(id, base, id, ["bottom"], ["top"])],
+      seams: AutoMovieArchetypeGarment.sew({ id, a: base, b: id, runs: ["bottom"], others: ["top"] }).seams!,
     };
   const right = extension("rightEar", ears);
-  return G.draft(location, {
+  return AutoMovieArchetypeGarment.draft(location, {
     id: "headwear",
     density,
     fabric,
@@ -56,7 +55,7 @@ export function declareHeadwear(
               { id: "left", from: { x: { at: 0, plus: { goreWidth: 0.5 } }, y: crown }, allowance },
             ],
           },
-          ...G.strip({
+          ...AutoMovieArchetypeGarment.strip({
             id: base, width: "goreWidth", length: band, allowance, fabric: params.bandFabric,
             free: { bottom: "mouth" },
           }).pieces,

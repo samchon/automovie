@@ -107,7 +107,7 @@ export function prepareWay(props: {
     const allowed: number = (resolution / 4) * ((end - start) / length);
     if (
       end - start <= shortest ||
-      !(middle > start && middle < end) ||
+      middle <= start || middle >= end ||
       panelWithin(start, end, whole, one, other, allowed)
     ) {
       if (leaves !== null) {

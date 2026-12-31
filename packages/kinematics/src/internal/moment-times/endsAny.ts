@@ -10,5 +10,5 @@ export function endsAny(
   const second: number = seconds[cut];
   // What waits for an end that never comes is still in force.
   return cuts.some(({ moment, from, to, begins }): boolean =>
-    moment === cut && seconds[begins ?? from] < second - tolerance && !(seconds[to] <= second));
+    moment === cut && seconds[begins ?? from] < second - tolerance && seconds[to] > second);
 }

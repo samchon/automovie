@@ -9,8 +9,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { Bounds } from "../path-playing/Bounds";
+import { chainBounds } from "../path-playing/chainBounds";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { ISurfaceChart } from "./ISurfaceChart";
+import { UNIT_CIRCLE } from "./UNIT_CIRCLE";
+import { boundPolynomial } from "./boundPolynomial";
+import { scaleBounds } from "./scaleBounds";
 import { tellWay } from "./tellWay";
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -61,6 +66,7 @@ export function chartLine(
       turn: () => [0],
       lift: () => ({ place: point, rate: zero }),
       up: () => ({ direction: UP, change: zero }),
+      bounds: () => ({ place: [0, 0, 0, 0, 0], up: [1, 0, 0, 0, 0] }),
       period: null,
       widest: null,
       breaks: [],
@@ -225,13 +231,15 @@ export function chartLine(
 
   const final: IStretch = stretches.at(-1)!;
 
-  /** The place, its rate and the turn at a coordinate, for each metre of it. */
-  const read = (
+  /**
+   * The stretch that holds a coordinate, the rounded join in it that does, or -1, and on which side
+   * of that join the coordinate lies.
+   */
+  const locate = (
     metres: number,
-  ): { readonly place: IAutoMovieVector3; readonly slope: IAutoMovieVector3; readonly turn: IAutoMovieQuaternion; readonly spin: IAutoMovieVector3 } => {
-    const at: number = closed
-      ? metres - whole * Math.floor(metres / whole)
-      : metres;
+  ): { readonly stretch: IStretch; readonly join: number; readonly side: 1 | -1; readonly rounds: number } => {
+    const rounds: number = closed ? Math.floor(metres / whole) : 0;
+    const at: number = metres - whole * rounds;
     let lo: number = 0;
     let hi: number = stretches.length;
     while (lo < hi) {
@@ -240,6 +248,29 @@ export function chartLine(
       else lo = mid + 1;
     }
     const stretch: IStretch = stretches[lo] ?? final;
+    const { begin, end, part, bend } = stretch;
+    if (bend) return { stretch, join: -1, side: 1, rounds };
+    const [came, goes]: readonly [number, number] = [
+      part === 0 ? (closed ? last : -1) : part - 1,
+      part < last || closed ? part : -1,
+    ];
+    if (came >= 0 && reaches[came]! > at - begin)
+      return { stretch, join: came, side: -1, rounds };
+    if (goes >= 0 && reaches[goes]! > end - at)
+      return { stretch, join: goes, side: 1, rounds };
+    return { stretch, join: -1, side: 1, rounds };
+  };
+
+  /**
+   * The place, its rate and the turn at a coordinate, for each metre of it, as they are on the side
+   * of the coordinate `toward`.
+   */
+  const read = (
+    metres: number,
+    toward: number = metres,
+  ): { readonly place: IAutoMovieVector3; readonly slope: IAutoMovieVector3; readonly turn: IAutoMovieQuaternion; readonly spin: IAutoMovieVector3 } => {
+    const { stretch, join, side, rounds } = locate(toward);
+    const at: number = metres - whole * rounds;
     const { from, way, turn } = straights[stretch.part]!;
     if (stretch.bend) {
       const { axis, angle, metres: length, arm: held } = stretch.bend;
@@ -264,28 +295,20 @@ export function chartLine(
       way,
       at - begins[stretch.part]!,
     );
-    const [came, goes]: readonly number[] = [
-      stretch.part === 0 ? (closed ? last : -1) : stretch.part - 1,
-      stretch.part < last || closed ? stretch.part : -1,
-    ];
-    const behind: number = came! >= 0
-      ? reaches[came!]! - (at - stretch.begin)
-      : 0;
-    const ahead: number = goes! >= 0 ? reaches[goes!]! - (stretch.end - at) : 0;
-    const [join, inside]: readonly [number, number] = behind > 0
-      ? [came!, behind]
-      : [goes!, ahead];
-    if (inside <= 0)
+    if (join < 0)
       return { place: spot, slope: way, turn, spin: { x: 0, y: 0, z: 0 } };
     // The same two cubics on either side of a rounded join, and a turn that is even over both.
     const reach: number = reaches[join]!;
+    const inside: number = Math.max(
+      0,
+      reach - (side < 0 ? at - stretch.begin : stretch.end - at),
+    );
     const change: IAutoMovieVector3 = V.subtract(
       straights[(join + 1) % straights.length]!.way,
       straights[join]!.way,
     );
     const { axis, angle } = bends[join]!;
     const spin: IAutoMovieVector3 = V.scale(axis, angle / (2 * reach));
-    const side: number = behind > 0 ? -1 : 1;
     return {
       place: V.addScaled(
         spot,
@@ -356,14 +379,39 @@ export function chartLine(
     locate: ({ along }) => metresAt(along),
     enter,
     turn: (place, direction) => [V.dot(direction, V.normalize(read(enter(place).at[0]!).slope))],
-    lift: ([at], [rate]) => {
-      const { place, slope } = read(at!);
+    lift: ([at], [rate], toward) => {
+      const { place, slope } = read(at!, toward?.[0]);
       return { place, rate: V.scale(slope, rate!) };
     },
-    up: ([at], [rate]) => {
-      const { turn, spin } = read(at!);
+    up: ([at], [rate], toward) => {
+      const { turn, spin } = read(at!, toward?.[0]);
       const direction: IAutoMovieVector3 = Q.rotateVector(turn, UP);
       return { direction, change: V.scale(V.cross(spin, direction), rate!) };
+    },
+    bounds: ([terms], from, to) => {
+      const moved: Bounds = boundPolynomial(terms!, from, to).sizes;
+      const middle: number = from + (to - from) / 2;
+      const { stretch: { bend }, join } = locate(
+        terms!.reduceRight((sum, one) => sum * middle + one, 0),
+      );
+      if (bend) {
+        const turned: Bounds = chainBounds(
+          UNIT_CIRCLE,
+          scaleBounds(moved, bend.angle / bend.metres),
+        );
+        return { place: scaleBounds(turned, V.length(bend.arm)), up: turned };
+      }
+      if (join < 0) return { place: moved, up: [1, 0, 0, 0, 0] };
+      const reach: number = reaches[join]!;
+      const change: number = V.distance(
+        straights[(join + 1) % straights.length]!.way,
+        straights[join]!.way,
+      );
+      return {
+        // The place is a cubic of the coordinate, whose slope lies between two unit directions.
+        place: chainBounds([0, 1, change / reach, change / (reach * reach), 0], moved),
+        up: chainBounds(UNIT_CIRCLE, scaleBounds(moved, bends[join]!.angle / (2 * reach))),
+      };
     },
     period: closed ? whole : null, widest: null,
     breaks: [...new Set(stretches.flatMap(({ begin, end, part, bend }) => {

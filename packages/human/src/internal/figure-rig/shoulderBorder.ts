@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryIllinois,
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -39,11 +39,11 @@ export function shoulderBorder(
     axes: axes!, border: border!, reach: farthest,
   });
   // The rays belong to the twist axis, against which one of both arms points.
-  const way: number = V.dot(axis, along);
+  const way: number = AutoMovieGeometryVector3.dot(axis, along);
   const rows = girdle?.coupling.rows ?? [{ angle: 0, follower: 0 }];
   const turned: (degrees: number) => IAutoMovieQuaternion = girdle
-    ? Q.prepareAxisAngle(girdle.axes[0]!.direction)
-    : () => Q.identity();
+    ? AutoMovieGeometryQuaternion.prepareAxisAngle(girdle.axes[0]!.direction)
+    : () => AutoMovieGeometryQuaternion.identity();
   // The humerus turns with the ball and with the girdle that follows it, so at most this many
   // degrees against the chest for each degree of the ball.
   const pace: number = 1 + rows.reduce((most, { angle, follower }, i) => {
@@ -62,10 +62,10 @@ export function shoulderBorder(
   // A path leaving this band needs at least 'band' degrees to reach
   // any border point again. Keep the original 0.01 degree rounding guard.
   const rate: number = Math.sqrt(1 + 4 * slope * slope);
-  const from: IAutoMovieVector3 = V.normalize(
-    V.addScaled(axis, pole, -V.dot(axis, pole)),
+  const from: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+    AutoMovieGeometryVector3.addScaled(axis, pole, -AutoMovieGeometryVector3.dot(axis, pole)),
   );
-  const across: IAutoMovieVector3 = V.cross(pole, from);
+  const across: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(pole, from);
   return {
     pole, from,
     rows: [0, 90, 180, 270].flatMap((start) => sampleLaw(start, start + 90, reach, ROW_MISS).slice(0, -1))
@@ -74,18 +74,18 @@ export function shoulderBorder(
 
   /** The greatest angle from the pole at an azimuth. */
   function reach(azimuth: number): number {
-    const outward: IAutoMovieVector3 = V.addScaled(
-      V.scale(from, M.cos(M.radians(azimuth))),
+    const outward: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
+      AutoMovieGeometryVector3.scale(from, AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(azimuth))),
       across,
-      M.sin(M.radians(azimuth)),
+      AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(azimuth)),
     );
     /** Where the humerus points against the chest at an angle from the pole. */
     const placedAt = (angle: number): IAutoMovieVector3 =>
       placed(
-        V.addScaled(
-          V.scale(pole, M.cos(M.radians(angle))),
+        AutoMovieGeometryVector3.addScaled(
+          AutoMovieGeometryVector3.scale(pole, AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(angle))),
           outward,
-          M.sin(M.radians(angle)),
+          AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(angle)),
         ),
       );
     for (let angle: number = LOOK; angle <= 180;) {
@@ -109,10 +109,10 @@ export function shoulderBorder(
 
   /** Where the humerus points against the chest for a direction that is stated in the frame of its ball. */
   function placed(direction: IAutoMovieVector3): IAutoMovieVector3 {
-    if (!girdle) return V.scale(Q.rotateVector(rotation, direction), way);
+    if (!girdle) return AutoMovieGeometryVector3.scale(AutoMovieGeometryQuaternion.rotateVector(rotation, direction), way);
     const raise: number = between(girdle.coupling.from, direction);
-    return V.scale(
-      Q.rotateVector(Q.multiply(turned(follower(raise)), rotation), direction),
+    return AutoMovieGeometryVector3.scale(
+      AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.multiply(turned(follower(raise)), rotation), direction),
       way,
     );
   }
@@ -130,24 +130,24 @@ export function shoulderBorder(
       band = Math.min(band, limit - 30, 150 - limit);
       slope = Math.max(slope, Math.abs(limit - previous));
       previous = limit;
-      const end: number = M.radians(limit);
-      const ray: IAutoMovieVector3 = V.addScaled(
-        V.scale(e1, M.cos(M.radians(azimuth))),
+      const end: number = AutoMovieGeometryMath.radians(limit);
+      const ray: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
+        AutoMovieGeometryVector3.scale(e1, AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(azimuth))),
         e2,
-        M.sin(M.radians(azimuth)),
+        AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(azimuth)),
       );
       // The integrals of cos sin and of sin sin over the ray, with the width of its sector.
-      sum = V.addScaled(sum, along, (1 - M.cos(2 * end)) / 4);
-      sum = V.addScaled(sum, ray, end / 2 - M.sin(2 * end) / 4);
+      sum = AutoMovieGeometryVector3.addScaled(sum, along, (1 - AutoMovieGeometryMath.cos(2 * end)) / 4);
+      sum = AutoMovieGeometryVector3.addScaled(sum, ray, end / 2 - AutoMovieGeometryMath.sin(2 * end) / 4);
     }
-    const mean: IAutoMovieVector3 = V.normalize(V.scale(sum, way));
+    const mean: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.scale(sum, way));
     const raise: number = between(
       girdle?.coupling.from ?? axis,
-      Q.rotateVector(Q.inverse(rotation), mean),
+      AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(rotation), mean),
     );
-    return V.normalize(
-      Q.rotateVector(
-        Q.inverse(Q.multiply(turned(follower(raise)), rotation)),
+    return AutoMovieGeometryVector3.normalize(
+      AutoMovieGeometryQuaternion.rotateVector(
+        AutoMovieGeometryQuaternion.inverse(AutoMovieGeometryQuaternion.multiply(turned(follower(raise)), rotation)),
         mean,
       ),
     );
@@ -164,6 +164,6 @@ const LOOK: number = 1;
 
 /** The angle between two unit directions, degrees. */
 function between(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-  const { x, y, z } = V.cross(a, b);
-  return M.degrees(M.atan2(M.hypot(x, y, z), V.dot(a, b)));
+  const { x, y, z } = AutoMovieGeometryVector3.cross(a, b);
+  return AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(AutoMovieGeometryMath.hypot(x, y, z), AutoMovieGeometryVector3.dot(a, b)));
 }

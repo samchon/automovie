@@ -12,6 +12,112 @@ import type { IFittedBefore } from "./IFittedBefore";
 import { fitCurve } from "./fitCurve";
 import { fitTurning } from "./fitTurning";
 
+test("a rounded quarter supplies the actual child midpoint beside a cut", () => {
+  const step = Number.EPSILON;
+  const start = 1;
+  const end = start + 7 * step;
+  const times: number[] = [];
+  const answer = fitCurve({
+    kind: "scalar", seconds: [start, end], tolerance: 0.001, name: "A short lift",
+    tell: ({ reason }) => assert.fail(reason),
+    read(second, side) {
+      assert.ok(second < end || (second === end && side === "left"));
+      const t = (second - start) / step;
+      times.push(t);
+      const rise = Math.max(0, t - 4);
+      return { success: true, value: { values: Float64Array.of(rise * rise), rates: Float64Array.of(2 * rise / step) } };
+    },
+  });
+  assert.ok(answer.success);
+  assert.deepEqual([...answer.value.times], [start, start + 4 * step, end]);
+  assert.equal(times.filter((t) => t === 6).length, 1);
+  const out = new Float64Array(1);
+  for (let i = 0; i <= 7; ++i) {
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(answer.value, start + i * step, "right", out);
+    assert.equal(out[0], [0, 0, 0, 0, 0, 1, 4, 9][i]);
+  }
+});
+
+test("a speed limit alone covers slow motion and leaves a faster excursion open", () => {
+  for (const speed of [0.002, 2]) {
+    const open: number[] = [];
+    const fitted = fitCurve({
+      kind: "scalar", seconds: [0, 1], tolerance: 0.001, shortest: 0.1,
+      name: "A moving coordinate", tell: ({ reason }) => assert.fail(reason),
+      bound: () => Float64Array.of(1, speed, Infinity, Infinity, Infinity),
+      open: (start, end) => { open.push(start, end); },
+      read: (t) => ({ success: true, value: {
+        values: Float64Array.of(0.002 * t), rates: Float64Array.of(0.002),
+      } }),
+    });
+    assert.ok(fitted.success);
+    if (speed === 0.002) {
+      assert.equal(fitted.value.times.length, 2);
+      assert.deepEqual(open, []);
+    } else assert.deepEqual(open, [0, 1]);
+  }
+});
+
+test("bounded acceleration covers velocity and its change only within their own budgets", () => {
+  for (const [rate, change, covered] of [[0.006, 0.05, true], [1e-7, 0.05, false], [0.006, 1e-7, false]] as const) {
+    const open: number[] = [];
+    const fitted = fitCurve({
+      kind: "scalar", seconds: [0, 1], tolerance: 0.001, shortest: 0.1, rate, change,
+      name: "A slow acceleration", tell: ({ reason }) => assert.fail(reason),
+      bound: () => Float64Array.of(1, 0.02, 0.02, Infinity, Infinity),
+      open: (start, end) => { open.push(start, end); },
+      read: (t) => ({ success: true, value: {
+        values: Float64Array.of(0.01 * t * t), rates: Float64Array.of(0.02 * t),
+      } }),
+    });
+    assert.ok(fitted.success);
+    if (covered) assert.equal(fitted.value.times.length, 2);
+    assert.deepEqual(open, covered ? [] : [0, 1]);
+  }
+});
+
+test("jerk bounds drift and change across a gap with loose acceleration bounds", () => {
+  for (const jerk of [0.001, 1e6]) {
+    const open: number[] = [];
+    const fitted = fitCurve({
+      kind: "scalar", seconds: [0, 1], tolerance: 0.001, shortest: 0.1, rate: 0.001, change: 0.001,
+      name: "Uniform acceleration", tell: ({ reason }) => assert.fail(reason),
+      bound: () => Float64Array.of(10, 20, 20, jerk, Infinity),
+      open: (start, end) => { open.push(start, end); },
+      read: (t) => ({ success: true, value: { values: Float64Array.of(10 * t * t), rates: Float64Array.of(20 * t) } }),
+    });
+    assert.ok(fitted.success);
+    if (jerk === 0.001) assert.equal(fitted.value.times.length, 2);
+    assert.deepEqual(open, jerk === 0.001 ? [] : [0, 1]);
+  }
+});
+
+test("a frame with bounded acceleration needs no fourth derivative for its position", () => {
+  let reads = 0;
+  const answer = fitCurve({
+    kind: "place", seconds: [0, 1], tolerance: 0.001, name: "A fast translation",
+    tell: ({ reason }) => assert.fail(reason),
+    open: () => assert.fail("The acceleration bounds all four gaps."),
+    bound: () => Float64Array.of(21, 21, 0.02, Infinity, Infinity),
+    read(second) {
+      ++reads;
+      return { success: true, value: {
+        values: Float64Array.of(20 * second, 0.01 * second * second, 0),
+        rates: Float64Array.of(20, 0.02 * second, 0),
+      } };
+    },
+  });
+  assert.ok(answer.success);
+  assert.equal(reads, 5);
+  assert.equal(answer.value.times.length, 2);
+  const out = new Float64Array(3);
+  for (let i = 0; i < 257; ++i) {
+    const at = (i + 0.5) / 257;
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(answer.value, at, "right", out);
+    assert.ok(Math.hypot(out[0]! - 20 * at, out[1]! - 0.01 * at * at, out[2]!) <= 0.001);
+  }
+});
+
 /** The components of a movement at one second with their change per second. */
 interface INumbers {
   readonly values: readonly number[];

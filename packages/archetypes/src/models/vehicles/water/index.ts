@@ -6,6 +6,7 @@ export * from "./AutoMovieArchetypeDinghy";
 export * from "./AutoMovieArchetypeDoubleScull";
 export * from "./AutoMovieArchetypeKayak";
 export * from "./AutoMovieArchetypeKayakPaddle";
+export * from "./AutoMovieArchetypeOar";
 export * from "./AutoMovieArchetypePullingBoat";
 export * from "./AutoMovieArchetypeRowboat";
 export * from "./AutoMovieArchetypeScenicShip";

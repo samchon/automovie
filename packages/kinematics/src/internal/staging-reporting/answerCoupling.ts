@@ -12,6 +12,7 @@ import { curveKnots } from "../motion-measuring/curveKnots";
 import { instantRange } from "../motion-measuring/instantRange";
 import { sampleSeen } from "../motion-measuring/sampleSeen";
 import { followTie } from "../stated-ties/followTie";
+import { prepareTieGround } from "../stated-ties/prepareTieGround";
 import { sampleTie } from "../stated-ties/sampleTie";
 import type { IReportBasis } from "./IReportBasis";
 import { answerSources } from "./answerSources";
@@ -36,11 +37,12 @@ export function answerCoupling(
     return [untestedAnswer(context.motion.interval, null, time)];
   const { interval, side } = time;
   const movement = { ...context, reads };
-  const followed: ReturnType<typeof followTie> = followTie(movement, number);
+  const ground = prepareTieGround(staging, number, context.weigh);
+  const followed: ReturnType<typeof followTie> = followTie(movement, number, ground);
   const read = (
     second: number,
     from: AutoMovieCompilerSide,
-  ): ISampled | string => sampleTie(movement, number, followed, second, from);
+  ): ISampled | string => sampleTie(movement, number, followed, second, from, ground);
   const first: ISampled | string = read(interval.start, side);
   if (typeof first === "string") return [untestedAnswer(interval, null, first)];
   const row: ISampledRow | undefined = first.rows[0];

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryArrayArchiveOperations as Archive } from "@automovie/geometry";
+import { AutoMovieGeometryArrayArchiveOperations } from "@automovie/geometry";
 import type { IAutoMovieMesh, IAutoMovieMeshMorphTarget } from "@automovie/interface";
 import { deflateSync, inflateSync } from "fflate/browser";
 import assert from "node:assert/strict";
@@ -39,7 +39,7 @@ test("stores short physical rows and target forms in one pass", (): void => {
         }),
       },
     };
-    const forms = new Map<ArrayBufferView, Archive.IForm>();
+    const forms = new Map<ArrayBufferView, AutoMovieGeometryArrayArchiveOperations.IForm>();
     const stored: IHumanStoredMesh = storeHumanMesh(mesh, forms);
     assert.deepEqual(restoreHumanMesh(stored).physicalVertices!.vertices, vertices);
     assert.deepEqual(stored.targets, targets);
@@ -58,14 +58,14 @@ test("three vertices can address the far end of a compressed run without wrappin
       vertices: [0, 4294967295, 4294967296],
     },
   };
-  const forms = new Map<ArrayBufferView, Archive.IForm>();
+  const forms = new Map<ArrayBufferView, AutoMovieGeometryArrayArchiveOperations.IForm>();
   const document = storeHumanMesh(mesh, forms);
   assert.deepEqual(document.physicalVertices!.vertices, Float64Array.of(0, 4294967295, 4294967296));
   const metadata = { producer: "physical rows" };
-  const bytes = Archive.writeArrayArchive({
+  const bytes = AutoMovieGeometryArrayArchiveOperations.writeArrayArchive({
     document, forms, metadata, maximumBytes: 4096, deflate: (array) => deflateSync(array),
   });
-  const stored = Archive.readArrayArchive({
+  const stored = AutoMovieGeometryArrayArchiveOperations.readArrayArchive({
     bytes, metadata, maximumArrayBytes: 4096, inflate: (array) => inflateSync(array),
   }).document as IHumanStoredMesh;
   const restored = restoreHumanMesh(stored);

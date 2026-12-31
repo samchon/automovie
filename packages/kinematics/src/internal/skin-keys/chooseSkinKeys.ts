@@ -23,13 +23,17 @@ import type { IDrawnRig } from "./IDrawnRig";
 import type { ISkinFold } from "./ISkinFold";
 import type { ISkinReaches } from "./ISkinReaches";
 import type { ISkinSteps } from "./ISkinSteps";
+import { boundMissRounding } from "./boundMissRounding";
 import { cutSkinMotion } from "./cutSkinMotion";
 import { cutSkinSteps } from "./cutSkinSteps";
+import { holdsBetween } from "./holdsBetween";
 import { limitSkinMiss } from "./limitSkinMiss";
 import { linkWay } from "./linkWay";
 import { listSkinFolds } from "./listSkinFolds";
+import { listUnprovenPictures } from "./listUnprovenPictures";
 import { measureSkinReaches } from "./measureSkinReaches";
 import { prepareDrawnRig } from "./prepareDrawnRig";
+import { sharesSurface } from "./sharesSurface";
 
 const PRODUCER: string = "AutoMovieKinematicsSkinKeys.choose";
 
@@ -41,9 +45,10 @@ const LEVER_SHARE: number = 1 / 50;
  * blend stays as near as the picture can show.
  *
  * The poses are read once for each picture. The choice of keys solves only those that it needs.
+ * The pictures at which nothing proves the blend are told as undecided, once for each skin.
  */
 export function chooseSkinKeys(
-  { motion: whole, body: number, model, prepared, interval }: AutoMovieKinematicsSkinKeys.IProps,
+  { motion: whole, body: number, model, prepared, interval, pictures: requested }: AutoMovieKinematicsSkinKeys.IProps,
 ): IAutoMovieStagingResult<readonly IAutoMovieSkinTrack[], readonly IAutoMovieSkinTrack[]> {
   if (!pointsAt(number, whole.bodies.length))
     return answerWith<readonly IAutoMovieSkinTrack[]>([], [
@@ -56,14 +61,16 @@ export function chooseSkinKeys(
         fix: "Name a body that the motion has.",
       }),
     ]);
-  const motion: IAutoMovieStagedMotion = isAlreadyCut(whole, number, interval)
+  // An interval cut ends on the incoming side. Requested pictures use
+  // the original outgoing piece even at the end of the requested window.
+  const motion: IAutoMovieStagedMotion = requested !== undefined || isAlreadyCut(whole, number, interval)
     ? whole
     : cutSkinMotion(whole, number, interval);
-  const body: IAutoMovieStagedBody = motion.bodies[0]!;
+  const body: IAutoMovieStagedBody = motion.bodies[requested === undefined ? 0 : number]!;
   const { rig, coordinates, still } = body;
   const { poser, skins, lost } = prepared ??
     AutoMovieGeometrySkinKeys.prepareModel(model);
-  const findings: readonly StagedFinding[] = lost.map((part) =>
+  const findings: StagedFinding[] = lost.map((part) =>
     stagedFinding(PRODUCER, {
       kind: "missing",
       segments: ["model", "parts", part],
@@ -84,7 +91,7 @@ export function chooseSkinKeys(
   const linkNumbers: ReadonlyMap<string, number> = new Map(
     links.map(({ id }, index) => [id, index]),
   );
-  const activeCurves: { readonly coordinate: number; readonly curve: IAutoMovieStagedCurve }[] = [];
+  const activeCurves: IActiveCurve[] = [];
   for (let coordinate: number = 0; coordinate < coordinates.length; ++coordinate) {
     const curveIndex: number = coordinates[coordinate]!;
     if (curveIndex >= 0) {
@@ -95,14 +102,22 @@ export function chooseSkinKeys(
   const stated: boolean = activeCurves.length > 0;
   // A held value may be written as many pieces. Equal ends alone
   // cannot rule out a fold between them or a rise on a later pass.
-  const constant: boolean = activeCurves.every(({ curve }) =>
-    !(curve.repeats?.rise[0]) && curve.coefficients.every(
+  const constant: boolean = requested === undefined && activeCurves.every(({ curve }) =>
+    !(curve.repeats?.rise[0]) &&
+    (curve.terminal === undefined || Object.is(curve.terminal[0], curve.coefficients[0])) &&
+    curve.coefficients.every(
       (value, index) => value === (index % 4 === 0 ? curve.coefficients[0] : 0),
     ),
   );
-  const parts: readonly IPictures[] = cutSkinSteps({
-    motion, body: 0, interval, longest: AutoMovieGeometryMotionSampling.FRAME_STEP,
-  }).map(readPictures);
+  const parts: readonly IPictures[] = requested === undefined
+    ? cutSkinSteps({
+        motion, body: 0, interval, longest: AutoMovieGeometryMotionSampling.FRAME_STEP,
+      }).map(readPictures)
+    : [...new Set(requested)].filter((second) =>
+        second >= interval.start && second <= interval.end &&
+        body.exists.some(({ start, end }) => start <= second && second <= end))
+      .sort((a, b) => a - b)
+      .map((second) => readPictures({ start: second, end: second, count: 0 }));
   const tracks: readonly IAutoMovieSkinTrack[] = skins.flatMap((skin) => {
     const track: IAutoMovieSkinTrack = solve(skin);
     return skin.split?.(track) ?? [track];
@@ -113,7 +128,13 @@ export function chooseSkinKeys(
   );
 
   function solve(skin: AutoMovieGeometrySkinKeys.ISkin): IAutoMovieSkinTrack {
-    const { mesh, rest, reach, reads } = skin;
+    const { reach } = skin;
+    let movers: readonly IActiveCurve[] | undefined;
+    let latest: ISolve | undefined;
+    let ended: ISolve | undefined;
+    // Exact pictures need no blend limits, fold signals or vertex error scan.
+    if (requested !== undefined) return { part: skin.part, reach, keys: parts.map(exposure) };
+    const { mesh, rest, reads } = skin;
     const levers: ISkinReaches = measureSkinReaches(mesh, rest);
     const linkOf = (id: string): number => linkNumbers.get(id)!;
     const most: number = sizeOf(mesh.positions) *
@@ -143,16 +164,92 @@ export function chooseSkinKeys(
       listSkinFolds(mesh, levers, linkOf, (link) => links[link]!.parent),
       new Set(reads),
     );
-    return { part: skin.part, reach, keys: parts.flatMap(choose) };
+
+    /** Seconds of the pictures at which nothing proves the blend, rising. */
+    const unproven: number[] = [];
+    const keys: readonly IAutoMovieSkinTrack.IKey[] = parts.flatMap(splitHolds);
+    if (unproven.length > 0)
+      findings.push(stagedFinding(PRODUCER, {
+        kind: "undecided",
+        severity: "warning",
+        segments: ["model", "parts", skin.part],
+        value: unproven.length,
+        expected: "A solved surface, or one that nothing moves, at every picture",
+        reason: `Between ${unproven[0]!} and ${unproven.at(-1)!} s the skin of "${skin.part}" is blended at ${unproven.length} pictures that were not solved. How far a contact or a fold leaves the blend there is estimated and not proven.`,
+        fix: `Ask for each second at which the surface has to be certain as an interval without length. It is solved at that second. An interval of at most ${AutoMovieGeometryMotionSampling.FRAME_STEP} s is solved at both of its ends.`,
+      }));
+    return { part: skin.part, reach, keys };
+
+    /** Prove an interval between requested pictures without adding a picture or sampling the gap. */
+    function exposure(part: IPictures, index: number): IAutoMovieSkinTrack.IKey {
+      const picture = part.pictureAt(0);
+      const { second, posed } = picture;
+      const surface = skin.shade(posed, solveAt(posed).surface);
+      const next = parts[index + 1];
+      if (skin.depends !== undefined && next &&
+        body.exists.some((life) => life.start <= second && next.end <= life.end)) {
+        movers ??= listMovers(skin);
+        if (holdsPose(movers, picture, next.pictureAt(0)))
+          return { second, surface, heldUntil: next.end };
+      }
+      return { second, surface };
+    }
+
+    /**
+     * A smooth stop needs no jump in value or velocity. Keep the ends of a
+     * constant run where a neighbouring picture moves. Equal pictures only
+     * suggest a run. Every intervening coefficient must confirm the hold.
+     */
+    function splitHolds(part: IPictures): readonly IAutoMovieSkinTrack.IKey[] {
+      const { count, pictureAt } = part;
+      if (count < 2 || skin.depends === undefined) return choose(part);
+      movers ??= listMovers(skin);
+      if (movers.length === 0) return choose(part);
+      const cuts = [0];
+      const held = new Set<number>();
+      let first = 0;
+      for (let next = 1; next <= count + 1; ++next) {
+        const from = pictureAt(first);
+        if (next <= count) {
+          const to = pictureAt(next);
+          if (from.values === to.values || movers.every(({ coordinate }) =>
+            Object.is(from.values[coordinate], to.values[coordinate]))) continue;
+        }
+        const last = next - 1;
+        if (last > first && (first > 0 || last < count) && holdsPose(movers, from, pictureAt(last))) {
+          held.add(first);
+          if (first > 0) cuts.push(first);
+          if (last < count) cuts.push(last);
+        }
+        first = next;
+      }
+      if (cuts.length === 1) return choose(part);
+      cuts.push(count);
+      return cuts.slice(1).flatMap((last, index) => {
+        const offset = cuts[index]!;
+        // The coefficients already cover the interior. No signals or
+        // fractional poses are needed there, only the two boundary keys.
+        const steps = held.has(offset) ? 1 : last - offset;
+        const selected = choose({
+          count: steps, end: pictureAt(last).second, pictureAt: (pose) => pictureAt(offset + pose * ((last - offset) / steps)),
+        });
+        // Both sides read the same pose. The outgoing key carries the hold.
+        return last === count ? selected : selected.slice(0, -1);
+      });
+    }
 
     /** Choose the keys of an interval without a jump, read from inside of it. */
     function choose(
-      { count, pictureAt }: IPictures,
+      { count, end, pictureAt }: IPictures,
     ): readonly IAutoMovieSkinTrack.IKey[] {
       // A body that stands has one surface.
       if (count === 0) {
         const { second, posed } = pictureAt(0);
-        return [{ second, surface: skin.shade(posed, skin.solve(posed)) }];
+        return [{
+          second,
+          ...(skin.depends !== undefined && end > second && { heldUntil: end }),
+          surface: skin.shade(posed, solveAt(posed).surface),
+        }];
       }
       // Turns count in radians, so that a turn and a slide weigh alike.
       const poses: readonly Float64Array[] = Array.from(
@@ -166,24 +263,62 @@ export function chooseSkinKeys(
           return numbers;
         },
       );
-      return AutoMovieGeometryMotionKeys.select(poses, (pose) => skin.solve(pictureAt(pose).posed), miss, 1)
-        .map(({ pose, value }) => {
-          const { second, posed } = pictureAt(pose);
-          return { second, surface: skin.shade(posed, value) };
-        });
+      // A fold, a touch or a driven shape can come and go between two solved pictures. Two
+      // pictures have none between them.
+      const signals: readonly Float64Array[] | undefined = count > 1 && skin.signals
+        ? poses.map((_, pose) => skin.signals!(pictureAt(pose).posed))
+        : undefined;
+      /** By how much rounding alone can part each solved surface from a blend of itself, by its pose. */
+      const solved: Map<number, number> = new Map();
+      // A fitted layer also depends on the wearer, riders and obstacles.
+      // A solver that does not list its inputs cannot certify a hold.
+      const holds = (from: number, to: number): boolean => {
+        if (skin.depends === undefined) return false;
+        movers ??= listMovers(skin);
+        return holdsPose(movers, pictureAt(from), pictureAt(to));
+      };
+      const bound = (from: number, to: number): number => holds(from, to) ? solved.get(from)! : Infinity;
+      const chosen = AutoMovieGeometryMotionKeys.select(poses, (pose) => {
+        const made: ISolve = solveAt(pictureAt(pose).posed);
+        if (pose === count) ended = made;
+        solved.set(pose, made.rounding);
+        return made.surface;
+      }, miss, 1, signals, bound);
+      for (const pose of listUnprovenPictures(chosen, solved.keys(), bound)) unproven.push(pictureAt(pose).second);
+      return chosen.map(({ pose, value }, index) => {
+        const { second, posed } = pictureAt(pose);
+        const next = chosen[index + 1];
+        // A certified error bound need not mean that the surface itself holds.
+        const until = next && holds(pose, next.pose) ? pictureAt(next.pose).second : undefined;
+        return {
+          second,
+          ...(until !== undefined && until > second && { heldUntil: until }),
+          surface: skin.shade(posed, value),
+        };
+      });
+    }
+
+    /** Solve a pose, or take the surface that is shown to be the same bit for bit. */
+    function solveAt(posed: IPicture["posed"]): ISolve {
+      const known: ISolve | undefined = [latest, ended].find((one) => one && sharesSurface(skin, one.posed, posed));
+      if (known !== undefined) return (latest = known);
+      const surface: AutoMovieGeometrySkinKeys.ISurface = skin.solve(posed);
+      return (latest = { posed, surface, rounding: requested === undefined ? boundMissRounding(miss, surface) : Infinity });
     }
   }
 
   /** Pose the rig of the model once at each second of an interval without a jump, for all skins that follow it. */
   function readPictures({ start, end, count }: ISkinSteps): IPictures {
     const pictures: Map<number, IPicture> = new Map();
-    if (constant && stated) count = 1;
+    if (start === end || !stated) count = 0;
+    else if (constant) count = 1;
     return {
-      count: stated ? count : 0,
+      end,
+      count,
       pictureAt: (pose) => {
         const known: IPicture | undefined = pictures.get(pose);
         if (known !== undefined) return known;
-        const second: number = pose === count
+        const second: number = count === 0 ? start : pose === count
           ? end
           : start + (pose * (end - start)) / count;
         const previous = pictures.get(pose - 1);
@@ -202,6 +337,20 @@ export function chooseSkinKeys(
     };
   }
 
+  /** The curves that can change what a skin reads, or all where it does not state that. */
+  function listMovers({ depends }: AutoMovieGeometrySkinKeys.ISkin): readonly IActiveCurve[] {
+    if (depends === undefined) return activeCurves;
+    const movers: ReadonlySet<number> = new Set(drawn.movers(depends));
+    return activeCurves.filter(({ coordinate }) => movers.has(coordinate));
+  }
+
+  /** Whether none of some curves moves at any instant between two pictures. */
+  function holdsPose(curves: readonly IActiveCurve[], from: IPicture, to: IPicture): boolean {
+    return curves.every(({ coordinate, curve }) =>
+      Object.is(from.values[coordinate], to.values[coordinate]) &&
+      holdsBetween(curve, from.second, to.second, from.values[coordinate]!));
+  }
+
   /** The value of each staged coordinate at one second. */
   function valuesAt(second: number, side: "left" | "right"): Float64Array {
     const values: Float64Array = still.slice();
@@ -213,8 +362,17 @@ export function chooseSkinKeys(
   }
 }
 
+/** The curve of a staged coordinate that has one. */
+interface IActiveCurve {
+  readonly coordinate: number;
+  readonly curve: IAutoMovieStagedCurve;
+}
+
 /** An interval without a jump in even steps. */
 interface IPictures {
+  /** Last second of this part, also when one key serves the whole part. */
+  readonly end: number;
+
   /** Number of the last picture, 0 when the body stands. */
   readonly count: number;
 
@@ -231,6 +389,15 @@ interface IPicture {
 
   /** The rig of the model with them. */
   readonly posed: ReturnType<IDrawnRig["pose"]>;
+}
+
+/** The surface of a skin at a pose. */
+interface ISolve {
+  readonly posed: IPicture["posed"];
+  readonly surface: AutoMovieGeometrySkinKeys.ISurface;
+
+  /** By how much rounding alone can part the surface from a blend of itself. */
+  readonly rounding: number;
 }
 
 /** Numbers of the coordinates between both sides of the folds, with further ones, rising. */

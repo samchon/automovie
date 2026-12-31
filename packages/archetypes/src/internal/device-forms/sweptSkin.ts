@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 
@@ -24,7 +24,7 @@ export function sweptSkin(
 ): IObjectPart.IPiece["drawing"] {
   const [low, high] = [sections[0]!.at, sections[sections.length - 1]!.at];
   const length: Measure = MEASURE.less(high, low);
-  return Sketch.sweep<string>({
+  return AutoMovieArchetypeSketch.sweep<string>({
     correspondence: "parameter",
     spine: {
       points: [

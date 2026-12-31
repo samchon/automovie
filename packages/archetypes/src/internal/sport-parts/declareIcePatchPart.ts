@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeIcePatch } from "../../models/sport/field/AutoMovieArchetypeIcePatch";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -34,7 +34,7 @@ export function declareIcePatchPart(
                 ? { type: "density", kgPerM3: MATERIAL_DENSITIES.ice }
                 : { type: "measured", kg: input.massKg },
             shape: { type: "box", width, height: thickness, depth: length },
-            at: [0, M.times(-0.5, thickness), 0],
+            at: [0, MEASURE.times(-0.5, thickness), 0],
             drawing: APPARATUS_DRESSES.sheetY,
           },
         },

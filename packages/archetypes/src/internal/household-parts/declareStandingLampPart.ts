@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
@@ -76,7 +76,7 @@ export function declareStandingLampPart(
           kgPerM3: FOOT,
           at: [0, scaled<string>(0.5, plate), 0],
         }),
-        drawing: Sketch.revolve<string>([
+        drawing: AutoMovieArchetypeSketch.revolve<string>([
           { x: 0, y: scaled<string>(-0.5, plate) },
           ...TURNED.map(([y, left]) => ({
             x: sum<string>(post, scaled<string>(left, difference<string>(base, post))),

@@ -7,7 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { modelForms } from "../model-form/modelForms";
-import { FORM_SAMPLE_LIMIT, prepareFormSamples } from "./prepareFormSamples";
+import { FORM_SAMPLE_LIMIT } from "./FORM_SAMPLE_LIMIT";
+import { prepareFormSamples } from "./prepareFormSamples";
 import { sampleRigForm } from "./sampleRigForm";
 
 /**

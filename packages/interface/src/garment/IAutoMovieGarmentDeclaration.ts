@@ -1,9 +1,11 @@
 import type { IAutoMovieCompilerNode } from "../compiler";
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieCountedGroup } from "../model/declaration/IAutoMovieCountedGroup";
+import type { IAutoMovieGarmentArithmetic } from "./IAutoMovieGarmentArithmetic";
 import type { IAutoMovieGarmentFabric } from "./IAutoMovieGarmentFabric";
 import type { IAutoMovieGarmentFinish } from "./IAutoMovieGarmentFinish";
 import type { IAutoMovieGarmentFold } from "./IAutoMovieGarmentFold";
+import type { IAutoMovieGarmentFunction } from "./IAutoMovieGarmentFunction";
 import type { IAutoMovieGarmentLeast } from "./IAutoMovieGarmentLeast";
 import type { IAutoMovieGarmentLeastBy } from "./IAutoMovieGarmentLeastBy";
 import type { IAutoMovieGarmentLimit } from "./IAutoMovieGarmentLimit";
@@ -20,6 +22,10 @@ import type { IAutoMovieGarmentSolid } from "./IAutoMovieGarmentSolid";
 import type { IAutoMovieGarmentSpan } from "./IAutoMovieGarmentSpan";
 import type { IAutoMovieGarmentSum } from "./IAutoMovieGarmentSum";
 import type { IAutoMovieGarmentTangent } from "./IAutoMovieGarmentTangent";
+import type { IAutoMovieGarmentTrigonometry } from "./IAutoMovieGarmentTrigonometry";
+import type { IAutoMovieGarmentWearerAngle } from "./IAutoMovieGarmentWearerAngle";
+import type { IAutoMovieGarmentWearerDistance } from "./IAutoMovieGarmentWearerDistance";
+import type { IAutoMovieGarmentWearerJoint } from "./IAutoMovieGarmentWearerJoint";
 
 /**
  * Everything a family states about one garment, as plain data in metres. The
@@ -167,14 +173,24 @@ export namespace IAutoMovieGarmentDeclaration {
   }
 
   /**
-   * Resolve references to earlier figures. A finding tells a missing value or a result that
-   * is not finite. That figure has no value then, and what reads it is left out of the cut.
+   * Resolve earlier figures and the requested wearer's landmarks in the
+   * same surface frame. Report missing inputs and invalid results at their
+   * operand paths in declaration order. A missing joint reports `reference`
+   * at `joint` or at `from` then `to`, below the figure's value and its
+   * enclosing layer's garment when dressed. Invalid projections report
+   * `range` at the formula. Omit only dependent cut entries.
    */
   export type Formula =
     | number
     | string
     | IAutoMovieGarmentSectionHeight
     | IAutoMovieGarmentSectionMeasure
+    | IAutoMovieGarmentWearerJoint
+    | IAutoMovieGarmentWearerDistance
+    | IAutoMovieGarmentWearerAngle
+    | IAutoMovieGarmentArithmetic
+    | IAutoMovieGarmentFunction
+    | IAutoMovieGarmentTrigonometry
     | IAutoMovieGarmentSum
     | IAutoMovieGarmentProduct
     | IAutoMovieGarmentQuotient

@@ -105,7 +105,7 @@ function solveTurnSecond(
   let lo: number = low;
   let hi: number = length;
   let t: number = span > 0 ? (length * target) / span : (lo + hi) / 2;
-  if (!(t > lo && t < hi)) t = (lo + hi) / 2;
+  if (t <= lo || t >= hi) t = (lo + hi) / 2;
   for (let iter: number = 0; iter < MAX_ITERATIONS; ++iter) {
     const value: number = t * (c1 + t * (c2 + t * c3)) - target;
     if (value === 0) return t;

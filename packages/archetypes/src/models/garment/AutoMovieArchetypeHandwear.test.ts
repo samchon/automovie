@@ -1,8 +1,8 @@
 import {
-  AutoMovieGeometryGarment as Garment,
-  AutoMovieGeometryGarmentPlacement as Placement,
+  AutoMovieGeometryGarment,
+  AutoMovieGeometryGarmentPlacement,
   AutoMovieGeometryMath,
-  AutoMovieGeometryLoftAssembly as Loft,
+  AutoMovieGeometryLoftAssembly,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple, IAutoMovieDressingSurface, IAutoMovieGarmentRing,
@@ -16,12 +16,12 @@ import { archetypeFamilyCompiler } from "../../executable/cases/internal/archety
 import { assertGarmentGirth } from "../../internal/test/archetypes/assertGarmentGirth";
 import { assertGarmentTranslation } from "../../internal/test/archetypes/assertGarmentTranslation";
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
-import { AutoMovieArchetypeDressing as D } from "./AutoMovieArchetypeDressing";
-import { AutoMovieArchetypeGarmentFabric as Fabric } from "./AutoMovieArchetypeGarmentFabric";
-import { AutoMovieArchetypeHandwear as Hand } from "./AutoMovieArchetypeHandwear";
+import { AutoMovieArchetypeDressing } from "./AutoMovieArchetypeDressing";
+import { AutoMovieArchetypeGarmentFabric } from "./AutoMovieArchetypeGarmentFabric";
+import { AutoMovieArchetypeHandwear } from "./AutoMovieArchetypeHandwear";
 
 const finger = { width: 0.021, length: 0.07, gusset: 0.01 };
-const params: Hand.IParams = {
+const params: AutoMovieArchetypeHandwear.IParams = {
   side: "right", kind: "full", palm: 0.1, thumbBase: 0.035,
   thumb: { width: 0.03, length: 0.055, gusset: 0.013 },
   fingers: [finger, { ...finger, length: 0.08 }, finger, { ...finger, length: 0.055 }],
@@ -32,7 +32,7 @@ it("joins the palm, back and gussets around each closed or open digit", () => {
   for (const side of ["left", "right"] as const)
     for (const kind of ["full", "fingerless", "mitten"] as const) {
       const fingers = kind === "mitten" ? [{ ...finger, width: 0.09 }] : params.fingers;
-      const cut = cutGarment(Hand.draft(undefined, { ...params, kind, side, fingers }));
+      const cut = cutGarment(AutoMovieArchetypeHandwear.draft(undefined, { ...params, kind, side, fingers }));
       assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
       const topology = cut.value.topology!;
       if (kind === "mitten") assertGarmentGirth(cut.value, "wrist", 2 * fingers[0]!.width);
@@ -64,7 +64,7 @@ it("joins the palm, back and gussets around each closed or open digit", () => {
 it("fits each diamond to its own stall and refuses a gusset as wide as the seam", () => {
   for (const gusset of [0.009, 0.024, 0.052]) {
     const thumb = { ...params.thumb, gusset };
-    const cut = cutGarment(Hand.draft(undefined, { ...params, thumb }));
+    const cut = cutGarment(AutoMovieArchetypeHandwear.draft(undefined, { ...params, thumb }));
     assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
     for (const [i, digit] of [thumb, ...params.fingers].entries()) {
       const name = i === 0 ? "thumb" : `finger${i - 1}`;
@@ -73,7 +73,7 @@ it("fits each diamond to its own stall and refuses a gusset as wide as the seam"
       assert.ok(Math.abs(AutoMovieGeometryMath.hypot(rise, digit.gusset) - digit.length) < 1e-8, name);
     }
   }
-  const draft = Hand.draft(undefined, {
+  const draft = AutoMovieArchetypeHandwear.draft(undefined, {
     ...params, thumb: { ...params.thumb, gusset: params.thumb.length },
   });
   assert.equal(draft.figures!.find(({ id }) => id === "thumb.gusset")!.value, 0.055);
@@ -94,7 +94,7 @@ it("matches unequal finger roots to the palm and locates each gusset on both han
     { ...finger, width: 0.018, root: -0.004 },
   ];
   for (const side of ["left", "right"] as const) {
-    const cut = cutGarment(Hand.draft(undefined, { ...params, side, fingers }));
+    const cut = cutGarment(AutoMovieArchetypeHandwear.draft(undefined, { ...params, side, fingers }));
     assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
     const { pattern, placements, topology } = cut.value;
     assert.ok(topology);
@@ -132,7 +132,7 @@ it("matches unequal finger roots to the palm and locates each gusset on both han
 it("keeps both faces of each free rim wide enough to turn around the hand or digit", () => {
   for (const side of ["left", "right"] as const)
     for (const spacing of [undefined, 0.04]) {
-      const cut = cutGarment(Hand.draft(undefined, { ...params, kind: "fingerless", side, spacing }));
+      const cut = cutGarment(AutoMovieArchetypeHandwear.draft(undefined, { ...params, kind: "fingerless", side, spacing }));
       assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
       const openings = {
         wrist: 0.168, "thumb.tip": 0.06, "finger0.tip": 0.042, "finger1.tip": 0.042,
@@ -148,17 +148,17 @@ it("keeps both faces of each free rim wide enough to turn around the hand or dig
 
 it.each([0.007, 0.0025])("holds only the wrist and wraps each open stall once around its own finger on two hand forms at %s m", (spacing) => {
   for (const side of ["left", "right"] as const) {
-    const cut = cutGarment(Hand.draft(undefined, { ...params, kind: "fingerless", side, spacing }));
+    const cut = cutGarment(AutoMovieArchetypeHandwear.draft(undefined, { ...params, kind: "fingerless", side, spacing }));
     assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
     const { topology, placements } = cut.value;
     assert.ok(topology);
     const wrist = topology.rims.find(({ names }) => names[0] === "wrist")!;
-    const held = Garment.heldParticles(cut.value, topology);
+    const held = AutoMovieGeometryGarment.heldParticles(cut.value, topology);
     assert.deepEqual(new Set(held.map(({ particle }) => particle)), new Set(wrist.particles));
     assert.ok(held.every(({ hold, below }) => hold.around === side + "Hand" && below === 0));
     const draws = new Set(topology.particles.flatMap((p, i) => wrist.particles.includes(p) ? [i] : []));
     for (const scale of [0.95, 1]) {
-      const rings = new Map<string, Placement.IGarmentRing>();
+      const rings = new Map<string, AutoMovieGeometryGarmentPlacement.IGarmentRing>();
       const axes = new Map<string, { x: number; radius: number }>();
       // The wrist and five fingers each supply a round section and their own long axis.
       for (const [part, opening, offset, base, radius] of [
@@ -171,7 +171,7 @@ it.each([0.007, 0.0025])("holds only the wrist and wraps each open stall once ar
       ] as const) {
         const x = offset * (side === "left" ? -1 : 1);
         axes.set(opening, { x, radius: scale * radius });
-        const ring = Placement.prepareGarmentRing({
+        const ring = AutoMovieGeometryGarmentPlacement.prepareGarmentRing({
           front: { x: 0, y: 0, z: 1 },
           line: [{ x, y: base, z: 0 }, { x, y: base + 0.1, z: 0 }],
           points: Array.from({ length: 24 }, (_, i) => ({
@@ -182,8 +182,8 @@ it.each([0.007, 0.0025])("holds only the wrist and wraps each open stall once ar
         assert.ok(ring);
         rings.set(side + part, ring);
       }
-      const places = Placement.placeGarment(topology, placements, { x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, rings);
-      assert.ok(Placement.wrapGarment({
+      const places = AutoMovieGeometryGarmentPlacement.placeGarment(topology, placements, { x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, rings);
+      assert.ok(AutoMovieGeometryGarmentPlacement.wrapGarment({
         topology, placements, rings, places, surfaces: [], held: draws, shut: [], gap: 0.0005, apart: 0.001,
       }));
       for (const { names, particles } of topology.rims) {
@@ -218,7 +218,7 @@ function assertWristSupport(
   topology: IAutoMovieGarmentTopology,
   places: Float64Array,
   held: readonly number[],
-  wrist: Placement.IGarmentRing,
+  wrist: AutoMovieGeometryGarmentPlacement.IGarmentRing,
 ): void {
   const skin: number[] = [], faces: number[] = [];
   const n = wrist.points.length;
@@ -287,7 +287,7 @@ function assertWristSupport(
 /** A palm with five separate fingers. The dimensions are independent of the glove chart. */
 function handForm(scale: number): IAutoMovieDressingSurface {
   const rings: Record<string, IAutoMovieGarmentRing> = {};
-  const children: Loft.IPart[] = [];
+  const children: AutoMovieGeometryLoftAssembly.IPart[] = [];
   for (const [name, x, base, tip, radius] of [
     ["rightHand", 0, 0, 0.1, 0.025],
     ["rightThumb", 0.05, 0.035, 0.085, 0.009],
@@ -314,7 +314,7 @@ function handForm(scale: number): IAutoMovieDressingSurface {
       : [section(base - 0.012, from), circle, section(tip - radius)];
     children.push({ type: "part", name, sketch: { rows, start, end: [x, tip, 0], detail: 0.003 } });
   }
-  const { positions, indices } = Loft.mesh({ type: "union", radius: 0.001, children });
+  const { positions, indices } = AutoMovieGeometryLoftAssembly.mesh({ type: "union", radius: 0.001, children });
   return {
     type: "surface", positions, indices, rings,
     joints: { wrist: { x: 0, y: 0, z: 0 }, knuckles: { x: 0, y: 0.1, z: 0 } },
@@ -323,11 +323,11 @@ function handForm(scale: number): IAutoMovieDressingSurface {
 
 it.each([0.95, 1])("carries the complete closed glove from its wrist on a hand of scale %s", (scale) => {
   const wearer = handForm(scale);
-  const fabric = Fabric.declare({ preset: "interlock", density: params.density, thickness: 0.001 });
-  const glove = Hand.draft(undefined, { ...params, spacing: 0.007, fabric });
-  const stack = D.draft(undefined, {
+  const fabric = AutoMovieArchetypeGarmentFabric.declare({ preset: "interlock", density: params.density, thickness: 0.001 });
+  const glove = AutoMovieArchetypeHandwear.draft(undefined, { ...params, spacing: 0.007, fabric });
+  const stack = AutoMovieArchetypeDressing.draft(undefined, {
     id: "hand", wearer,
-    layers: [D.layer({
+    layers: [AutoMovieArchetypeDressing.layer({
       id: "glove", garment: glove, at: { x: 0, y: 0, z: 0 },
       clearance: 0.0005, stretch: 0.5, fabric,
     })],
@@ -365,6 +365,6 @@ it.each([0.95, 1])("carries the complete closed glove from its wrist on a hand o
 });
 
 it("rejects a thumb root above the palm", () => {
-  const cut = cutGarment(Hand.draft(undefined, { ...params, thumbBase: 0.08 }));
+  const cut = cutGarment(AutoMovieArchetypeHandwear.draft(undefined, { ...params, thumbBase: 0.08 }));
   assert.ok(!cut.success && cut.errors.some((e) => e.path.includes("thumbBase")));
 });

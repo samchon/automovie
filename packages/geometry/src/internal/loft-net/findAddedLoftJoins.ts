@@ -11,6 +11,7 @@ import { projectLoftTriangleExact } from "../loft-solid/projectLoftTriangleExact
 import type { ILoftAddedJoin } from "./ILoftAddedJoin";
 import type { ILoftPairContext } from "./ILoftPairContext";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
+import type { ILoftTreeIndex } from "./ILoftTreeIndex";
 import { certifyLoftFaceSeparation } from "./certifyLoftFaceSeparation";
 import { loftNeighbourReach } from "./loftNeighbourReach";
 import { prepareLoftHoldMinima } from "./prepareLoftHoldMinima";
@@ -30,13 +31,15 @@ import { reachLoftFace } from "./reachLoftFace";
 export function findAddedLoftJoins(
   net: ILoftSkinNet & { readonly source?: Float64Array }, tree: ILoftComposition, positions: Float64Array,
   source?: Iterable<number>, cut?: Float64Array, view: ILoftFrame | null = null,
+  /** Index of the tree, where the caller has it. */
+  index?: ILoftTreeIndex,
 ) {
   const added: string[][] = [];
   const addedWitnesses: ILoftAddedJoin[] = [];
   const outsideWitnesses: ILoftAddedJoin[] = [];
   const result = { added, addedWitnesses, outsideWitnesses };
   if (net.parts.length < 2) return result;
-  const treeIndex = prepareLoftTreeIndex(tree);
+  const treeIndex: ILoftTreeIndex = index ?? prepareLoftTreeIndex(tree);
   const stands: readonly ILoftComposition.IPart[] = treeIndex.parts;
   const standIndices = new Map<ILoftComposition.IPart, number>();
   for (let i: number = 0; i < stands.length; ++i) standIndices.set(stands[i]!, i);

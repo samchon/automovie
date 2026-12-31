@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
@@ -322,9 +322,9 @@ export function createBoxArchetype(
     ];
     return {
       part: { path: ["box"] as const, feature },
-      form: Sketch.loft<Dimension>([
-        Sketch.section(0, ring),
-        Sketch.section(walls, ring),
+      form: AutoMovieArchetypeSketch.loft<Dimension>([
+        AutoMovieArchetypeSketch.section(0, ring),
+        AutoMovieArchetypeSketch.section(walls, ring),
       ]),
     };
   });
@@ -335,7 +335,7 @@ export function createBoxArchetype(
     depth,
     0.4,
   );
-  return Detail.apply(model, {
+  return AutoMovieArchetypeDetail.apply(model, {
     detail,
     drawings: [
       ...folds,

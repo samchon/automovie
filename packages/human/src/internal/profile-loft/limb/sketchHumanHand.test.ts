@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -24,15 +24,15 @@ const FINGERS = {
 
 /** Tape round a digit across the bones that meet in a joint. */
 function tape({ rows }: IHumanSkinSketch, [from, joint, to]: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple]): number {
-  const axis: AutoMovieVector3Tuple = V.unit(V.add(V.unit(V.sub(joint, from))!, V.unit(V.sub(to, joint))!))!;
-  const side: AutoMovieVector3Tuple = V.unit(V.cross(axis, Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]))!;
-  const front: AutoMovieVector3Tuple = V.cross(side, axis);
+  const axis: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.add(AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(joint, from))!, AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(to, joint))!))!;
+  const side: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(axis, Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]))!;
+  const front: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(side, axis);
   const cut: [number, number][] = rows.slice(1).flatMap((row, i) => row.flatMap((b, j): [number, number][] => {
     const a: AutoMovieVector3Tuple = rows[i]![j]!;
-    const [low, high]: [number, number] = [V.dot(V.sub(a, joint), axis), V.dot(V.sub(b, joint), axis)];
+    const [low, high]: [number, number] = [AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(a, joint), axis), AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(b, joint), axis)];
     if (low < 0 === high < 0) return [];
-    const point: AutoMovieVector3Tuple = V.add(a, V.scale(V.sub(b, a), low / (low - high)));
-    return [[V.dot(point, side), V.dot(point, front)]];
+    const point: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(a, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(b, a), low / (low - high)));
+    return [[AutoMovieGeometrySolidVector.dot(point, side), AutoMovieGeometrySolidVector.dot(point, front)]];
   }));
   return tapeHumanPoints(cut);
 }
@@ -46,7 +46,7 @@ test.each(["averageWoman", "averageMan"] as const)(
     const off: string[] = Object.entries(FINGERS).flatMap(([digit, { name: bone, girths }]) => {
       const [first, second, third]: AutoMovieVector3Tuple[] =
         ["Proximal", "Intermediate", "Distal"].map((joint) => joints[`left${bone}${joint}`]!);
-      const tip: AutoMovieVector3Tuple = V.add(third!, V.sub(third!, second!));
+      const tip: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(third!, AutoMovieGeometrySolidVector.sub(third!, second!));
       return ([[first!, second!, third!], [second!, third!, tip]] as const).flatMap((way, i) => {
         const [mean, deviation]: readonly [number, number] = girths[body.sex === "female" ? 0 : 1][i]!;
         const drawn: number = tape(digits[digit]!, way);

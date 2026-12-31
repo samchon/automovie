@@ -3,6 +3,12 @@
  *
  * @module
  */
+export type { IPlacedCore } from "../internal/model-runtime/IPlacedCore";
+export type { ISweepRoot } from "../internal/model-sweep/ISweepRoot";
+export { compareSweepRoots } from "../internal/model-sweep/compareSweepRoots";
+export { prepareBoxOverlaps } from "../internal/model-sweep/prepareBoxOverlaps";
+export { sweepEnclosure } from "../internal/model-sweep/sweepEnclosure";
+export { sweepFraction } from "../internal/model-sweep/sweepFraction";
 export type { ISeparation } from "../internal/shape-separation/ISeparation";
 export type { ISeparationCore } from "../internal/shape-separation/ISeparationCore";
 export type { ISeparationGap } from "../internal/shape-separation/ISeparationGap";
@@ -17,6 +23,7 @@ export { compareSeparationGaps } from "../internal/shape-separation/compareSepar
 export { compareSphereSeparations } from "../internal/shape-separation/compareSphereSeparations";
 export { createSeparation } from "../internal/shape-separation/createSeparation";
 export { createSeparationWorkspace } from "../internal/shape-separation/createSeparationWorkspace";
+export { farthestCoreDistance } from "../internal/shape-separation/farthestCoreDistance";
 export { prepareSeparationCore } from "../internal/shape-separation/prepareSeparationCore";
 export { prepareSeparationHull } from "../internal/shape-separation/prepareSeparationHull";
 export { prepareSeparationSet } from "../internal/shape-separation/prepareSeparationSet";

@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -182,7 +182,7 @@ export function declareDinghyHull({
   /** Both sides run smoothly over the chine under a rubbing strake along the rim. */
   const drawings = (): Drawing[] => ([1, -1] as const).map((sign) => ({
     part: sign > 0 ? "shell-left" : "shell-right",
-    form: Sketch.group<Dimension>([
+    form: AutoMovieArchetypeSketch.group<Dimension>([
       {
         form: smoothHull<Dimension>(
           run.map((at) => outer(sign, at)),
@@ -191,9 +191,9 @@ export function declareDinghyHull({
         ),
       },
       {
-        form: Sketch.loft<Dimension>(
+        form: AutoMovieArchetypeSketch.loft<Dimension>(
           run.map(({ z, half }) =>
-            Sketch.section<Dimension>(
+            AutoMovieArchetypeSketch.section<Dimension>(
               z,
               STRAKE.map(([out, up]) => ({
                 point: [

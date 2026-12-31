@@ -37,6 +37,22 @@ export namespace IAutoMovieViewAxis {
     ): IAutoMovieViewAxisJet.IJet | null;
 
     /**
+     * Read the stations where a drawing should place section planes.
+     *
+     * A curved axis marks its knots, a jointed axis the ends of its turns.
+     * A roll adds its start and end to the underlying marks. Level and parallel
+     * axes mark outline knots, coordinate reversals and bends that could hide
+     * between chord probes. Marks alone give no error bound for a rotating frame.
+     *
+     * @param from First drawn station in millimetres.
+     * @param to Last drawn station in millimetres, above from.
+     * @param deviation Millimetres that the chords of the drawing may miss.
+     * @returns Rising stations in millimetres in an array that the caller owns.
+     *   Some can lie outside the drawn range.
+     */
+    marks?(from: number, to: number, deviation: number): number[];
+
+    /**
      * Original authored metre declaration of a parallel axis, when supplied by
      * the parallel-axis factory.
      */
@@ -53,19 +69,6 @@ export namespace IAutoMovieViewAxis {
 
     /** World [x, y, z] axis position in millimetres at this knot. */
     point: AutoMovieVector3Tuple;
-  }
-
-  /**
-   * Source knot of a level-axis horizontal offset. Station is world height in
-   * millimetres, and the value is the corresponding horizontal coordinate in
-   * millimetres.
-   */
-  export interface IAxisKnot1 {
-    /** World height in millimetres, increasing across this offset's knots. */
-    station: number;
-
-    /** World X or Z in millimetres as specified by the containing offset curve. */
-    value: number;
   }
 
   /**

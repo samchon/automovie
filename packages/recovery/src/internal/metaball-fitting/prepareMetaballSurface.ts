@@ -4,7 +4,7 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
-  AutoMovieVector3Tuple as Point,
+  AutoMovieVector3Tuple,
 } from "@automovie/interface";
 import type { IAutoMovieRecoveryMeshIncidencePreparation } from "../contracts";
 
@@ -23,8 +23,8 @@ import { prepareMetaballQueries } from "./prepareMetaballQueries";
  * whose volume is negative points inward as a whole and is turned.
  */
 export function prepareMetaballSurface(
-  vertices: Point[],
-  triangles: Point[],
+  vertices: AutoMovieVector3Tuple[],
+  triangles: AutoMovieVector3Tuple[],
   exactCoordinateAliases: boolean,
   sign: 1 | -1,
   scale: number,
@@ -34,7 +34,7 @@ export function prepareMetaballSurface(
     { triangles: [], exactCoordinateAliases },
     vertices,
   );
-  const kept: Point[] = [];
+  const kept: AutoMovieVector3Tuple[] = [];
   for (const t of triangles) {
     const a: number | undefined = canon[t[0]];
     const b: number | undefined = canon[t[1]];
@@ -53,10 +53,10 @@ export function prepareMetaballSurface(
       vertices,
     );
   const { faceEdges, vertexFaces, edgeKey } = incidence;
-  const points: Point[] = new Array<Point>(vertexCount);
+  const points: AutoMovieVector3Tuple[] = new Array<AutoMovieVector3Tuple>(vertexCount);
   const positions: number[] = new Array<number>(3 * vertexCount);
   for (let i: number = 0; i < vertexCount; ++i) {
-    const v: Point = vertices[i]!;
+    const v: AutoMovieVector3Tuple = vertices[i]!;
     const px: number = v[0] * scale;
     const py: number = v[1] * scale;
     const pz: number = v[2] * scale;
@@ -65,7 +65,7 @@ export function prepareMetaballSurface(
     positions[3 * i + 1] = py;
     positions[3 * i + 2] = pz;
   }
-  const origin: Point = triCount === 0 ? [0, 0, 0] : points[kept[0]![0]]!;
+  const origin: AutoMovieVector3Tuple = triCount === 0 ? [0, 0, 0] : points[kept[0]![0]]!;
   const ox: number = origin[0];
   const oy: number = origin[1];
   const oz: number = origin[2];
@@ -78,10 +78,10 @@ export function prepareMetaballSurface(
   let miswound: number = 0;
   const inv3: number = 1 / 3;
   for (let i: number = 0; i < triCount; ++i) {
-    const [id0, id1, id2]: Point = kept[i]!;
-    const a: Point = points[id0]!;
-    const b: Point = points[id1]!;
-    const c: Point = points[id2]!;
+    const [id0, id1, id2]: AutoMovieVector3Tuple = kept[i]!;
+    const a: AutoMovieVector3Tuple = points[id0]!;
+    const b: AutoMovieVector3Tuple = points[id1]!;
+    const c: AutoMovieVector3Tuple = points[id2]!;
     const ax: number = a[0];
     const ay: number = a[1];
     const az: number = a[2];
@@ -220,9 +220,11 @@ export function prepareMetaballSurface(
     uvs: null,
     skin: null,
   };
-  if (
-    AutoMovieGeometryMeshCrossingQuery.prepareSelf(mesh)(mesh.positions).crossings.length
-  )
+  // The diagnostic states only that a crossing exists.
+  const { crossings } = AutoMovieGeometryMeshCrossingQuery.prepareSelf(mesh)(
+    mesh.positions, undefined, true,
+  );
+  if (crossings.length > 0)
     diagnostics.push("Self-crossing surface.");
   return {
     faces,

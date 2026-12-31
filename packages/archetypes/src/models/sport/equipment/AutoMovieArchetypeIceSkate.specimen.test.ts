@@ -6,12 +6,12 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeIceSkate as IceSkate } from "./AutoMovieArchetypeIceSkate";
+import { AutoMovieArchetypeIceSkate } from "./AutoMovieArchetypeIceSkate";
 
 test("A ground runner supports the boot between two holders and a flexing cuff", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = IceSkate.part({
+    const part = AutoMovieArchetypeIceSkate.part({
       foot: 0.3, blade: 0.28, width: 0.11, sole: 0.04, collar: 0.12,
       holder: 0.03, steel: 0.016, thickness: 0.004, wall: 0.006, quarter: 0.08,
       cuffLength: 0.14, cuffWidth: 0.09, toe: 0.06, flex: 32,

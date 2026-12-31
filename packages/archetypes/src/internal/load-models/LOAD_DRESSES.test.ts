@@ -2,13 +2,13 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
-import { AutoMovieArchetypeBarbell as Barbell } from "../../models/gym/AutoMovieArchetypeBarbell";
-import { AutoMovieArchetypeBench as Bench } from "../../models/gym/AutoMovieArchetypeBench";
-import { AutoMovieArchetypeDumbbell as Dumbbell } from "../../models/gym/AutoMovieArchetypeDumbbell";
-import { AutoMovieArchetypeKettlebell as Kettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
-import { AutoMovieArchetypeRack as Rack } from "../../models/gym/AutoMovieArchetypeRack";
+import { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
+import { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
+import { AutoMovieArchetypeDumbbell } from "../../models/gym/AutoMovieArchetypeDumbbell";
+import { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
+import { AutoMovieArchetypeRack } from "../../models/gym/AutoMovieArchetypeRack";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
 
 const sided = (...names: readonly string[]): string[] => names.flatMap((name) => [`${name}-left`, `${name}-right`]);
@@ -18,7 +18,7 @@ const most = (points: readonly IAutoMovieVector3[], axis: "x" | "y" | "z"): numb
 describe("high detail of bars, bells, benches and racks", (): void => {
   test("a barbell has its two rings 910 mm apart and a hub round each sleeve", (): void => {
     const drawn = assertDetailNear(
-      (options) => Barbell.create({ ...GYM_INPUTS.barbell, kind: "mens", load: 60, stack: 0.13, disc: 0.45, ...options }),
+      (options) => AutoMovieArchetypeBarbell.create({ ...GYM_INPUTS.barbell, kind: "mens", load: 60, stack: 0.13, disc: 0.45, ...options }),
       ["shaft", ...sided("sleeve", "discs")], 0.012,
     );
     // Below the knurl's radius the shaft is smooth: at the rings, beside the middle and nowhere else.
@@ -32,7 +32,7 @@ describe("high detail of bars, bells, benches and racks", (): void => {
 
   test("a dumbbell's grip swells between two collars", (): void => {
     const drawn = assertDetailNear(
-      (options) => Dumbbell.create({ ...GYM_INPUTS.dumbbell, ...options }), ["handle", ...sided("head")], 0.012,
+      (options) => AutoMovieArchetypeDumbbell.create({ ...GYM_INPUTS.dumbbell, ...options }), ["handle", ...sided("head")], 0.012,
     );
     const radius = (from: number, to: number): number => Math.max(...drawn("handle")
       .filter(({ x }) => Math.abs(x) >= from && Math.abs(x) <= to).map(({ y, z }) => Math.hypot(y, z)));
@@ -42,7 +42,7 @@ describe("high detail of bars, bells, benches and racks", (): void => {
 
   test("a kettlebell carries a flat face in front and behind", (): void => {
     const drawn = assertDetailNear(
-      (options) => Kettlebell.create({ ...GYM_INPUTS.kettlebell, ...options }), ["body", "handle", ...sided("horn")], 0.006,
+      (options) => AutoMovieArchetypeKettlebell.create({ ...GYM_INPUTS.kettlebell, ...options }), ["body", "handle", ...sided("horn")], 0.006,
     );
     const body = drawn("body");
     const front = most(body, "z");
@@ -52,7 +52,7 @@ describe("high detail of bars, bells, benches and racks", (): void => {
 
   test("a bench is upholstered and stands on rolled tube", (): void => {
     const drawn = assertDetailNear(
-      (options) => Bench.create({ ...GYM_INPUTS.adjustableBench, ...options }),
+      (options) => AutoMovieArchetypeBench.create({ ...GYM_INPUTS.adjustableBench, ...options }),
       ["back-pad", "seat-pad", "foot-front", "foot-rear", "spine", "post", "yoke", "axle-back", "axle-seat", ...sided("riser", "arm")],
       // The corner of a cushion 50 mm thick is rounded in all three directions by 0.0184.
       0.019,
@@ -63,7 +63,7 @@ describe("high detail of bars, bells, benches and racks", (): void => {
     assert.ok(most(pad.filter(({ y }) => y - low < 0.005), "x") < most(pad, "x") - 0.01);
     const legs = ["leg-left-front", "leg-left-back", "leg-right-front", "leg-right-back"];
     const flat = assertDetailNear(
-      (options) => Bench.create({ ...GYM_INPUTS.bench, ...options }, 1), ["pad", ...legs], 0.019,
+      (options) => AutoMovieArchetypeBench.create({ ...GYM_INPUTS.bench, ...options }, 1), ["pad", ...legs], 0.019,
     );
     for (const leg of legs) {
       const points = flat(leg);
@@ -80,7 +80,7 @@ describe("high detail of bars, bells, benches and racks", (): void => {
   test("a rack keeps its holes between rolled edges at the least and the greatest number of pins", (): void => {
     for (const pins of [1, 29]) {
       const drawn = assertDetailNear(
-        (options) => Rack.create({
+        (options) => AutoMovieArchetypeRack.create({
           ...GYM_INPUTS.rack, pins, safety: { height: 0.6, reach: 0.4, thickness: 0.03 }, ...options,
         }, 1),
         ["tie", ...sided("upright", "hook", "foot-front", "foot-rear", "safety")], 0.012,
@@ -99,8 +99,8 @@ describe("high detail of bars, bells, benches and racks", (): void => {
 
 test("Rack reports the original pins count before expanding its members", () => {
   for (const pins of [0, 2.5, 0x1_0000_0000]) {
-    const result = compiler.model.compile(
-      Rack.create({ ...GYM_INPUTS.rack, pin: 0, pins }, 1),
+    const result = archetypeFamilyCompiler.model.compile(
+      AutoMovieArchetypeRack.create({ ...GYM_INPUTS.rack, pin: 0, pins }, 1),
     );
     assert.ok(!result.success);
     assert.ok(result.errors.some(({ kind, segments, value }) =>

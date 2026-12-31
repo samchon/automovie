@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMeshRayQueryOperations,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerModel,
@@ -43,7 +43,7 @@ export function humanMaterialSite(
   try {
     const spec: HumanMaterialSiteSpec | undefined = HUMAN_MATERIAL_SITES[site];
     if (!spec) throw new Error(`Unknown material site ${site}.`);
-    const axis = unit(V.subtract(toward, origin));
+    const axis = unit(AutoMovieGeometryVector3.subtract(toward, origin));
     if (spec.kind === "knuckle") {
       // Continue the third metacarpal through the measured knuckle.
       const radius = surface.value.knuckleRadius;
@@ -52,7 +52,7 @@ export function humanMaterialSite(
         success: true,
         value: {
           bone,
-          point: V.addScaled(V.subtract(toward, origin), axis, radius),
+          point: AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.subtract(toward, origin), axis, radius),
           normal: axis,
           forward: tangent(down, axis),
         },
@@ -109,7 +109,7 @@ export function humanMaterialSite(
         success: true,
         value: {
           bone,
-          point: V.subtract(point, origin),
+          point: AutoMovieGeometryVector3.subtract(point, origin),
           normal: { ...down },
           forward: { ...forward },
         },
@@ -121,13 +121,13 @@ export function humanMaterialSite(
       );
       if (!hit) throw new Error(`Ray misses ${bone} for ${site}.`);
       return {
-        point: V.addScaled(start, direction, hit.distance),
+        point: AutoMovieGeometryVector3.addScaled(start, direction, hit.distance),
         triangle: hit.triangle,
       };
     }
     if (spec.kind === "region" || spec.kind === "palm") {
       if (!mesh.indices) throw new Error("Missing indexed material surface.");
-      let start: Point = V.prepareLerp(origin, toward)(0.5);
+      let start: Point = AutoMovieGeometryVector3.prepareLerp(origin, toward)(0.5);
       let ray: { origin: Point; direction: Point } = {
         origin: start,
         direction: down,
@@ -152,7 +152,7 @@ export function humanMaterialSite(
           (o, d) => exit(o, d).point,
         );
       }
-      const reference: Point = Math.abs(V.dot(axis, ray.direction)) > axial
+      const reference: Point = Math.abs(AutoMovieGeometryVector3.dot(axis, ray.direction)) > axial
         ? forward
         : axis;
       const hit = exit(ray.origin, ray.direction);
@@ -169,15 +169,15 @@ export function humanMaterialSite(
       };
       const a = vertex(0);
       const normal = unit(
-        V.cross(V.subtract(vertex(1), a), V.subtract(vertex(2), a)),
+        AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.subtract(vertex(1), a), AutoMovieGeometryVector3.subtract(vertex(2), a)),
       );
-      if (!(V.dot(normal, ray.direction) >
+      if (!(AutoMovieGeometryVector3.dot(normal, ray.direction) >
         0))
         throw new Error(`No outward exit for ${site}.`);
       const thumb = surface.value.thumb;
       if (
         thumb &&
-        V.dot(V.subtract(thumb.centre, hit.point), normal) + thumb.radius > 0
+        AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(thumb.centre, hit.point), normal) + thumb.radius > 0
       ) {
         const bearing = palmSupport(
           mesh.positions,
@@ -191,7 +191,7 @@ export function humanMaterialSite(
           success: true,
           value: {
             bone,
-            point: V.subtract(bearing.point, origin),
+            point: AutoMovieGeometryVector3.subtract(bearing.point, origin),
             normal: bearing.normal,
             forward: tangent(reference, bearing.normal),
           },
@@ -201,7 +201,7 @@ export function humanMaterialSite(
         success: true,
         value: {
           bone,
-          point: V.subtract(hit.point, origin),
+          point: AutoMovieGeometryVector3.subtract(hit.point, origin),
           normal,
           forward: tangent(reference, normal),
         },
@@ -211,14 +211,14 @@ export function humanMaterialSite(
       const tip: boolean = spec.tip;
       const normal = tip ? axis : tangent(down, axis);
       const point = exit(
-        tip ? origin : V.prepareLerp(origin, toward)(0.5),
+        tip ? origin : AutoMovieGeometryVector3.prepareLerp(origin, toward)(0.5),
         normal,
       ).point;
       return {
         success: true,
         value: {
           bone,
-          point: V.subtract(point, origin),
+          point: AutoMovieGeometryVector3.subtract(point, origin),
           normal,
           forward: tangent(tip ? down : axis, normal),
         },
@@ -237,13 +237,13 @@ export function humanMaterialSite(
 const axial: number = 0.9;
 
 function tangent(axis: Point, normal: Point): Point {
-  return unit(V.addScaled(axis, normal, -V.dot(axis, normal)));
+  return unit(AutoMovieGeometryVector3.addScaled(axis, normal, -AutoMovieGeometryVector3.dot(axis, normal)));
 }
 
 function unit(v: Point): Point {
-  const length = V.length(v);
+  const length = AutoMovieGeometryVector3.length(v);
   // Detects degenerate or overflowing material axis length.
   if (length <= 0 || length === Infinity)
     throw new Error("Degenerate material axis.");
-  return V.scale(v, 1 / length);
+  return AutoMovieGeometryVector3.scale(v, 1 / length);
 }

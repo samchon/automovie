@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWeightPlate } from "../../models/gym/AutoMovieArchetypeWeightPlate";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -64,9 +64,9 @@ function buildPlate(
     massKg = 25,
     material = "rubber",
   } = input;
-  const radius: Measure = M.times(0.5, diameter);
-  const hole: Measure = M.times(0.5, bore);
-  const [back, front]: Measure[] = [M.times(-0.5, thickness), M.times(0.5, thickness)];
+  const radius: Measure = MEASURE.times(0.5, diameter);
+  const hole: Measure = MEASURE.times(0.5, bore);
+  const [back, front]: Measure[] = [MEASURE.times(-0.5, thickness), MEASURE.times(0.5, thickness)];
   /** A piece as thick as the plate, which takes its share of the matter by volume. */
   const piece = (
     name: string,
@@ -90,8 +90,8 @@ function buildPlate(
     y: Measure,
     length: Measure,
   ): IStandingBodies.ISite => ({
-    at: [M.times(side, x), M.plus(radius, y), 0],
-    turn: turnedFrame("z", M.times(side, M.less(angle, 90))),
+    at: [MEASURE.times(side, x), MEASURE.plus(radius, y), 0],
+    turn: turnedFrame("z", MEASURE.times(side, MEASURE.less(angle, 90))),
     surface: { type: "rectangle", width: length, depth: thickness },
   });
   const solids: Record<string, IStandingBodies.IWeighed> = {};
@@ -114,10 +114,10 @@ function buildPlate(
       solids,
       piece("hub", roundRod(thickness, inner, inner, hole)),
       piece("rim", roundRod(thickness, radius, radius, outer)),
-      piece("webLower", web(M.less(half, rise), M.less(M.plus(180, rise), half))),
-      piece("webUpper", web(M.plus(180, rise, half), M.less(M.less(360, rise), half))),
+      piece("webLower", web(MEASURE.less(half, rise), MEASURE.less(MEASURE.plus(180, rise), half))),
+      piece("webUpper", web(MEASURE.plus(180, rise, half), MEASURE.less(MEASURE.less(360, rise), half))),
     );
-    const chord = M.times(2, halfChord);
+    const chord = MEASURE.times(2, halfChord);
     mouths["leftMouth"] = spoke(1, rise, mouthX, mouthY, chord);
     mouths["rightMouth"] = spoke(-1, rise, mouthX, mouthY, chord);
   }

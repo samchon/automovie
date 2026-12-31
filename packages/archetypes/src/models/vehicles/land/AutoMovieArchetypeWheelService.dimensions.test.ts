@@ -6,16 +6,16 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeWheelService as Service } from "./AutoMovieArchetypeWheelService";
+import { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
 
 test("a changed hub and wheel expose both sides of the seat and the tyre shoulders", () => {
   const sizes = { radius: 0.36, width: 0.22, pilotLength: 0.03, seatThickness: 0.03, shoulder: 0.02 };
-  readPart(Service.partHub({ ...sizes, carrierLength: 0.16, carrierDrop: 0.12, flangeThickness: 0.06 }), (hub) => {
+  readPart(AutoMovieArchetypeWheelService.partHub({ ...sizes, carrierLength: 0.16, carrierDrop: 0.12, flangeThickness: 0.06 }), (hub) => {
     assertTriple(hub.port("liftMount").at, [-0.14, 0.24, 0], "carrier underside");
     assertTriple(hub.port("mount").at, [0, 0.36, 0], "hub axis");
     assertTriple(hub.port("fastenerMount").at, [0.03, 0.36, 0], "pilot end");
   });
-  readPart(Service.partWheel(sizes), (wheel) => {
+  readPart(AutoMovieArchetypeWheelService.partWheel(sizes), (wheel) => {
     assertTriple(wheel.port("fastenerSeat").at, [0.03, 0.36, 0], "seat");
     assertTriple(wheel.port("leftGrip").at, [0.2, 0.36, 0.36], "left shoulder");
     assertTriple(wheel.port("rightGrip").at, [0.2, 0.36, -0.36], "right shoulder");
@@ -24,11 +24,11 @@ test("a changed hub and wheel expose both sides of the seat and the tyre shoulde
 
 test("the fastener head and wrench leave the stated hand clearance", () => {
   const sizes = { clampThickness: 0.014, fastenerHead: 0.026, width: 0.21, barStandoff: 0.06, gripPlace: 0.17 };
-  readPart(Service.partFastener(sizes), (bolt) => {
+  readPart(AutoMovieArchetypeWheelService.partFastener(sizes), (bolt) => {
     for (const turn of [0, 90, 360])
       assertTriple(bolt.port("drive", { turn }).at, [0.04, 0, 0], "drive face");
   });
-  readPart(Service.partWrench(sizes), (wrench) => {
+  readPart(AutoMovieArchetypeWheelService.partWrench(sizes), (wrench) => {
     // The 25 mm pilot and 40 mm head are inboard of the drive face.
     assertTriple(wrench.port("grip").at, [0.21 + 0.06 - 0.025 - 0.04, 0.17, 0], "hand");
     assertTriple(wrench.port("drive").at, [0, 0, 0], "socket");
@@ -36,7 +36,7 @@ test("the fastener head and wrench leave the stated hand clearance", () => {
 });
 
 test("the saddle of a service jack follows crank pitch through the upper stop", () => {
-  const jack = Service.partJack({ jackRise: 0.04, jackLift: 0.06, crankReach: 0.13, mass: 4 });
+  const jack = AutoMovieArchetypeWheelService.partJack({ jackRise: 0.04, jackLift: 0.06, crankReach: 0.13, mass: 4 });
   readPart(jack, (lift) => {
     assertNear(lift.weigh().mass, 4, "jack mass");
     assertNear(lift.port("grip").at[0], 0.13, "crank reach");
@@ -51,11 +51,11 @@ test("the saddle of a service jack follows crank pitch through the upper stop", 
 
 test("each service component keeps its weight and seats under a replacement drawing", () => {
   for (const [make, solid, port, mass] of [
-    [Service.partHub, "body-carrier", "fastenerMount", 13],
-    [Service.partWheel, "body-seat", "fastenerSeat", 20],
-    [Service.partFastener, "turn-head", "drive", 0.3],
-    [Service.partWrench, "body-back", "grip", 1.7],
-    [Service.partJack, "body-foot", "mount", 4],
+    [AutoMovieArchetypeWheelService.partHub, "body-carrier", "fastenerMount", 13],
+    [AutoMovieArchetypeWheelService.partWheel, "body-seat", "fastenerSeat", 20],
+    [AutoMovieArchetypeWheelService.partFastener, "turn-head", "drive", 0.3],
+    [AutoMovieArchetypeWheelService.partWrench, "body-back", "grip", 1.7],
+    [AutoMovieArchetypeWheelService.partJack, "body-foot", "mount", 4],
   ] as const) {
     const replacement = make({ mass, drawings: {
       [solid]: { type: "bevel", width: 0.04, height: 0.02, depth: 0.04, inset: 0.002 },

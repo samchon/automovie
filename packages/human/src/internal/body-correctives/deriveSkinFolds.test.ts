@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryQuaternion,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
 import type {
@@ -616,10 +616,10 @@ describe("static versus active tissue controls across flexion, combined movement
       const dqWithFolds = AutoMovieGeometrySkinning.prepareSkinMeshInto(foldMesh, hingeRest);
 
       const poseBones = (flexDeg: number, twistDeg: number): readonly IAutoMovieResolvedBone[] => {
-        const flexQ = Q.prepareAxisAngle({ x: 0, y: 0, z: 1 })(flexDeg);
-        const twistQ = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(twistDeg);
-        const lowerRot = Q.multiply(flexQ, twistQ);
-        const endPos = Q.rotateVector(lowerRot, { x: 0, y: -0.4, z: 0 });
+        const flexQ = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(flexDeg);
+        const twistQ = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(twistDeg);
+        const lowerRot = AutoMovieGeometryQuaternion.multiply(flexQ, twistQ);
+        const endPos = AutoMovieGeometryQuaternion.rotateVector(lowerRot, { x: 0, y: -0.4, z: 0 });
         return [
           hingeRest[0]!,
           { ...hingeRest[1]!, localRotation: lowerRot, worldRotation: lowerRot },

@@ -1,3 +1,12 @@
 export * from "./models";
+export { AutoMovieArchetypeBar } from "./primitives/shapes/AutoMovieArchetypeBar";
+export { AutoMovieArchetypeCord } from "./primitives/media/AutoMovieArchetypeCord";
+export { AutoMovieArchetypePart } from "./primitives/assembly/AutoMovieArchetypePart";
+export { AutoMovieArchetypeSketch } from "./primitives/shapes/AutoMovieArchetypeSketch";
+export { AutoMovieArchetypeSoundAbsorption } from "./primitives/physics/AutoMovieArchetypeSoundAbsorption";
+export { AutoMovieArchetypeUnits } from "./primitives/physics/AutoMovieArchetypeUnits";
+export { AutoMovieArchetypeDressing } from "./primitives/garment/AutoMovieArchetypeDressing";
+export { AutoMovieArchetypeGarmentClosure } from "./primitives/garment/AutoMovieArchetypeGarmentClosure";
+export { AutoMovieArchetypeGarmentFabric } from "./primitives/garment/AutoMovieArchetypeGarmentFabric";
 export * from "./primitives";
 export * from "./templates";

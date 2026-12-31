@@ -15,7 +15,7 @@ import { STAGE_FENCING_PROP_SABRE_EDGE } from "../../../internal/stage-prop-geom
 import { STAGE_PRACTICE_SWORD_PROP_EDGE } from "../../../internal/stage-prop-geometry/STAGE_PRACTICE_SWORD_PROP_EDGE";
 import { createStageBladePropArchetype } from "../../../internal/stage-prop-geometry/createStageBladePropArchetype";
 import { declareStageBladePropPart } from "../../../internal/stage-prop-parts/declareStageBladePropPart";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Declares a padded sword, for sport or the stage: a fencing foil, épée or
@@ -148,7 +148,7 @@ export namespace AutoMovieArchetypeStageBladeProp {
 
   /** A stage silhouette, specified size and model identity. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, Detail.IOptions {
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Mass of the complete prop in kilograms. */
     mass: number;

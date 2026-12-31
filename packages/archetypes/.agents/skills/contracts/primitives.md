@@ -2,16 +2,12 @@
 
 ## No hidden calculation
 
-Apply the [public API composition check](models.md#no-hidden-calculation) to each primitive and core operation. Trace each input to the public value or declaration it supplies. Vary it through an independent caller and check the effect.
+Adjudicate this clause strictly from actual source and all private helpers, tracing every parameter, choice, variant, control, table, callback and fallback to the emitted declaration without requiring tests, runtime runs or visual checks.
 
-For measures and materials, verify units, ranges, sources and the compiler's response to invalid values.
+Verify that primitives and their helpers in `src/internal/primitives/` compose only shared `@automovie/interface` declarations and other public primitives without cycles, never calling any template or another builder's private implementation.
 
-For sketches, distinguish passing supplied mesh data or symbolic profiles from sampling or meshing a shape locally.
+Identify where the primitive selects, names, structures and connects declarations, and name the compiler or engine owner responsible for evaluating each symbolic expression, shape, placement, fit, mass, joint, site, garment cut or physical response.
 
-For contacts, verify the local frame, dimensions, surface kind and permitted turns in the consuming assembly. Leave pose and alignment to the compiler.
+Verify that authored inputs, expressions and references pass unchanged to the compiler without local domain calculations, numeric solving, tolerances, heuristics, fallbacks, hidden input repairs or stores.
 
-For parts, follow the public names of ports, uses, keys, joints and seams. Bind or replace a part through that interface and check the resulting connections.
-
-Verify that appearance and drawing choices change only the requested surfaces and preserve physical inputs.
-
-For a partial result, combine valid and faulty requests. Check both the surviving changes and each finding. A coat for an unknown part must identify that part while valid coats take effect.
+Verify declaration-level efficiency: state shared dimensions, repetitions and symmetries once so inactive choices, omitted detail and repeated occurrences perform no redundant authoring work.

@@ -1,6 +1,7 @@
-import {
+import type {
   IAutoMovieProductionSoundEvent,
   IAutoMovieProductionSoundPlan,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import { absorbSound } from "../sound-propagation/absorbSound";
@@ -40,6 +41,7 @@ export function mixEvent(
     propagation: IAutoMovieProductionSoundEvent.IPropagation | undefined,
     sampleRate: number,
   ) => Float64Array = absorbSound,
+  work?: IAutoMovieWorkObserver,
 ): void {
   const propagation: IAutoMovieProductionSoundEvent.IPropagation | undefined = event.propagation;
   if (propagation?.boundary === "trimmed-at-segment") return;
@@ -52,29 +54,38 @@ export function mixEvent(
   const densityGain: number = event.densityGain;
   // Skip source synthesis and absorption when an event adds exact zero to every PCM sample (#8315).
   if (room === 0 || distGain === 0 || densityGain === 0) return;
-  const gains: Float64Array = new Float64Array(stage.channels);
-  stage.place(
-    event.direction ?? { x: event.pan, y: 0, z: -Math.sqrt(Math.max(0, 1 - event.pan * event.pan)) },
-    gains,
-  );
-  let hasAudibleChannel: boolean = false;
-  for (let channel: number = 0; channel < gains.length; ++channel) {
-    if (gains[channel] !== 0) {
-      hasAudibleChannel = true;
-      break;
+  const release: (() => void) | undefined = work?.reserve(stage.channels * Float64Array.BYTES_PER_ELEMENT);
+  try {
+    const gains: Float64Array = new Float64Array(stage.channels);
+    stage.place(
+      event.direction ?? { x: event.pan, y: 0, z: -Math.sqrt(Math.max(0, 1 - event.pan * event.pan)) },
+      gains,
+    );
+    let hasAudibleChannel: boolean = false;
+    for (let channel: number = 0; channel < gains.length; ++channel) {
+      if (gains[channel] !== 0) {
+        hasAudibleChannel = true;
+        break;
+      }
     }
-  }
-  if (!hasAudibleChannel) return;
-  const heard: Float64Array = absorb(
-    signal ?? renderEventSignal(event, sampleRate, room),
-    propagation,
-    sampleRate,
-  );
-  for (let index: number = 0; index < Math.min(heard.length, room); ++index) {
-    // Apply the declared equal-source density model before the master limiter,
-    // preserving source-relative levels rather than clipping individual masses.
-    const value: number = heard[index]! * distGain * densityGain;
-    for (let channel: number = 0; channel < gains.length; ++channel)
-      pcm[(start + index) * gains.length + channel]! += value * gains[channel]!;
+    if (!hasAudibleChannel) return;
+    const heard: Float64Array = absorb(
+      signal ?? renderEventSignal(event, sampleRate, room),
+      propagation,
+      sampleRate,
+    );
+    const count: number = Math.min(heard.length, room);
+    // Two source factors, then a gain and accumulation on each channel.
+    work?.debit("operations", count * (2 + 2 * gains.length));
+    work?.debit("traversed", count * (Float64Array.BYTES_PER_ELEMENT + gains.byteLength + 2 * gains.length * Float32Array.BYTES_PER_ELEMENT));
+    for (let index: number = 0; index < count; ++index) {
+      // Apply the declared equal-source density model before the master limiter,
+      // preserving source-relative levels rather than clipping individual masses.
+      const value: number = heard[index]! * distGain * densityGain;
+      for (let channel: number = 0; channel < gains.length; ++channel)
+        pcm[(start + index) * gains.length + channel]! += value * gains[channel]!;
+    }
+  } finally {
+    release?.();
   }
 }

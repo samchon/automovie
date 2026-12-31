@@ -41,9 +41,11 @@ import { noneVisible } from "./noneVisible";
 import { placeSlotExceptions } from "./placeSlotExceptions";
 import { prepareApplyFormationClipCadence } from "./prepareApplyFormationClipCadence";
 import { prepareFormationSpacingOffset } from "./prepareFormationSpacingOffset";
+import { preparePopulationCarries } from "./preparePopulationCarries";
 import { preparePopulationHeroes } from "./preparePopulationHeroes";
 import { preparePopulationMatrix } from "./preparePopulationMatrix";
 import { preparePopulationRepresentation } from "./preparePopulationRepresentation";
+import { preparePopulationStraying } from "./preparePopulationStraying";
 import { preparePopulationView } from "./preparePopulationView";
 import { showPopulationChunks } from "./showPopulationChunks";
 import { splitPopulationChunk } from "./splitPopulationChunk";
@@ -126,23 +128,33 @@ export function buildPopulation(
       const motions = input.motions ?? [];
       const slotMotions: readonly IAutoMovieFormationSlotMotion[] =
         input.slotMotions ?? [];
-      errors.push(...tellPopulationCues(population, motions, representations));
-      const moves: boolean = [...motions, ...slotMotions].some(
-        ({ formation }): boolean => formation === id,
+      // A timed hero leaves its slot to the crowd for a part of the shot.
+      const timed = population.heroes.filter(
+        ({ from, to }): boolean => from !== undefined || to !== undefined,
       );
+      const riders: readonly number[] = input.riders ?? [];
+      const moves: boolean =
+        timed.length !== 0 ||
+        riders.length !== 0 ||
+        [...motions, ...slotMotions].some(
+          ({ formation }): boolean => formation === id,
+        );
       const sampleMotion =
         AutoMovieGeometryPopulationFormation.prepareSampleFormationMotion(
           motions,
           id,
         );
       const places = sampleMotion.prepareSlots(population);
+      errors.push(
+        ...tellPopulationCues(population, motions, representations, places.room),
+      );
       const read: (slot: number) => IAutoMoviePopulationSlot =
         AutoMovieGeometryPopulationRuntime.preparePopulationSlot(
           population,
           places.rest,
         );
       const matrix: ReturnType<typeof preparePopulationMatrix> =
-        preparePopulationMatrix(population);
+        preparePopulationMatrix();
       const spaced: ReturnType<typeof prepareFormationSpacingOffset> =
         prepareFormationSpacingOffset(anchor, facingDeg);
       let spacing: IAutoMovieFormationMotionState.ISpacingScale = {
@@ -226,19 +238,17 @@ export function buildPopulation(
                 matrix: (slot): THREE.Matrix4 =>
                   matrix(
                     slot,
-                    slot.position,
+                    null,
                     restPoint.copy(slot.position).sub(anchor),
                     mirrored,
                   ),
                 own,
               }),
               members: moves
-                ? slots.map(
-                    (slot): IPopulationMember => ({
-                      slot,
-                      positionAt: places.prepareMember(slot.slot, slot.position),
-                    }),
-                  )
+                ? slots.map((slot): IPopulationMember => {
+                    const place = places.prepareMember(slot.slot, slot.position);
+                    return { slot, place, standing: place.stand(null) };
+                  })
                 : [],
               selected: null,
               removed: 0,
@@ -267,6 +277,8 @@ export function buildPopulation(
         chunks,
         slotMotions,
         id,
+        timed,
+        riders,
       );
       const placeHeroes: ReturnType<typeof preparePopulationHeroes> =
         preparePopulationHeroes(input);
@@ -313,6 +325,13 @@ export function buildPopulation(
       const value: IAutoMovieRenderPopulationObject = {
         object: root,
         stats,
+        straying: preparePopulationStraying({
+          anchor,
+          chunks,
+          exceptions,
+          riders,
+          motion: sampleMotion,
+        }),
         dispose(): void {
           if (disposed) {
             if (disposalFailure !== undefined) throw disposalFailure.error;
@@ -347,7 +366,7 @@ export function buildPopulation(
             throw error;
           }
         },
-        update(camera, viewportHeight, second, heroSources): void {
+        update(camera, viewportHeight, second, heroSources, carried): void {
           const t: number = second ?? 0;
           if (disposed) throw new Error(`Population "${id}" is disposed.`);
           const { motion, arrangement } = sampleMotion.sample(t);
@@ -388,11 +407,13 @@ export function buildPopulation(
           placeSlotExceptions(
             exceptions,
             t,
-            arrangement,
             rearranged,
             offset,
             turnOffset,
             matrix,
+            carried === undefined || carried.length === 0
+              ? undefined
+              : preparePopulationCarries(root, carried),
           );
 
           updateWorldPlacement(root, true);
@@ -409,7 +430,7 @@ export function buildPopulation(
             stats.visible[tier] = 0;
           stats.culled = 0;
           stats.removed = 0;
-          stats.visibleHeroes = placeHeroes(motion, frustum, heroSources);
+          stats.visibleHeroes = placeHeroes(motion, frustum, heroSources, t);
           showPopulationChunks(
             root,
             chunks,

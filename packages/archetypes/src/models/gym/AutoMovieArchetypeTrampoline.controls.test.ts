@@ -7,10 +7,10 @@ import { assertPieceColors } from "../../internal/test/archetypes/assertPieceCol
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeTrampoline as Trampoline } from "./AutoMovieArchetypeTrampoline";
+import { AutoMovieArchetypeTrampoline } from "./AutoMovieArchetypeTrampoline";
 
 test("puts the feet under the outside margin and keeps all four hem contact strips", () => {
-  const part = Trampoline.part({
+  const part = AutoMovieArchetypeTrampoline.part({
     width: 2, length: 4, margin: 0.36, railRadius: 0.04, height: 1.1,
     hemEdges: true, springs: { side: 6, end: 4, radius: 0.007 },
     colors: { frame: "#124563", bed: "#224564" },

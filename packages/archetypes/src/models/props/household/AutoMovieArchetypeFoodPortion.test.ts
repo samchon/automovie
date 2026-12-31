@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
@@ -27,7 +27,7 @@ test("a steak is met over its whole upper face and yields as its author measured
   assert.equal(model.id, "steak");
   assert.equal(model.properties?.mass, 0.6);
   assert.deepEqual(
-    requireArchetypeFixture(compiler.model.product(publication, { type: "yields" })),
+    requireArchetypeFixture(archetypeFamilyCompiler.model.product(publication, { type: "yields" })),
     { portion: squeeze },
   );
 });

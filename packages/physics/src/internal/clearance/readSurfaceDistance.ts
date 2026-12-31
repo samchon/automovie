@@ -56,6 +56,7 @@ import { writeWitness } from "./writeWitness";
  * An open mesh has no inside. A convex solid can still cut its faces.
  * Its signed depth is the deepest separation needed against any one face.
  *
+ * @param resolve Whether the caller needs the rounded distance to an admitted mesh face.
  * @returns Whether they are nearer than `within`.
  */
 export function readSurfaceDistance(
@@ -76,6 +77,7 @@ export function readSurfaceDistance(
     /** Metres within which the depth of a cut is asked. Absent, it is refined to the touch band. */
     readonly tolerance?: number;
   },
+  resolve: boolean = false,
 ): boolean {
   if (
     a.type === "convex" &&
@@ -99,15 +101,18 @@ export function readSurfaceDistance(
   const edge = TOUCH * (corners.reach + b.corners.reach);
   const touch = edge - radius;
   let initial: number | undefined;
-  out.under = out.over = 0;
-  if (a.type === "convex" && type === "apart" && b.solid.kind === "mesh") {
+  out.under = 0;
+  out.over = 0;
+  const face = resolve && a.type === "convex" && !spread && !a.enclosure ? type : undefined;
+  if (a.type === "convex" && b.solid.kind === "mesh" &&
+    (type === "apart" || face)) {
     // Keep both original placements until Geometry has compared the
     // supports. A rounded relative pose alone can erase the whole gap.
     const origin = b.corners.origin;
     initial = searchSurface(
       a.corners, atA, b.tree, atB, places, b.closed ? Math.max(within, touch + edge) : within,
       b.closed ? touch : -Infinity, work, origin ? undefined : options?.frontier,
-      origin ? undefined : options?.witness, out, origin,
+      origin ? undefined : options?.witness, out, origin, face,
     );
     ({ under: out.under, over: out.over } = work.searchError);
     if (!b.closed || (initial < Infinity && work.supportingFace)) {
@@ -118,13 +123,14 @@ export function readSurfaceDistance(
       }
       return true;
     }
-    // The closest sheet alone does not decide containment.
-    work.trialGap = undefined;
   }
   if (a.corners.local || b.corners.local) {
     // Rebase once for the whole tree walk, including containment scans,
-    // depth refinement and both witnesses. Frontiers belong to the old frame.
-    const poses = work.surfacePoses ??= new Float64Array(14);
+    // depth refinement and both witnesses. The rounded displacement
+    // cannot certify a projection in the original frames.
+    work.trialGap = undefined;
+    work.surfacePoses ??= new Float64Array(14);
+    const poses = work.surfacePoses;
     const restore = AutoMovieGeometrySeparationOperations.rebaseSeparation(
       { centre: a.corners.origin ?? a.corners.centre, local: !!a.corners.local }, places, atA,
       { centre: b.corners.origin ?? b.corners.centre, local: !!b.corners.local }, places, atB, poses,
@@ -143,6 +149,9 @@ export function readSurfaceDistance(
   }
   // Whether the hull cuts the surface has to be known however deep a pair may lie. So the
   // search reaches past a touch, or two flat solids in each other would not be looked at.
+  if (resolve && a.type === "surface" && a.solid.kind === "mesh" && b.solid.kind === "mesh") {
+    initial = searchSurfaces(a.tree, atA, b.tree, atB, places, Math.max(within, touch + edge), touch, work, out);
+  }
   const least: number = initial ?? search(
     places,
     atA,
@@ -159,6 +168,8 @@ export function readSurfaceDistance(
       corners.count <= 3) &&
       misplaced(places, atA, atB));
   if (!wrong && least === Infinity) return false;
+  // A wrong-side face cannot certify the depth in the whole solid.
+  if (wrong || spread > 0) work.trialGap = undefined;
   out.near = Math.max(least, -radius);
   // The signed face search returned its lower endpoint and stored both.
   // A containment check cannot collapse that interval to the lower one.

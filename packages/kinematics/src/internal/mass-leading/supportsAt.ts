@@ -54,7 +54,7 @@ export function supportsAt(
     readonly side: AutoMovieCompilerSide;
     readonly bearing: readonly IAutoMovieResolvedContact[];
   }>();
-  function placed(record: IMovement.IMass) {
+  function placed(record: BorneMass) {
     const known = readings.get(record);
     if (known) return known;
     const { bodies, phase } = record;
@@ -123,6 +123,9 @@ export function supportsAt(
     return support.success ? [{ record, support: support.value }] : [];
   });
 }
+
+/** A common mass outside a flight, which names the relations that bear it. */
+type BorneMass = Extract<IMovement.IMass, { readonly bearing: Int32Array }>;
 
 /** A common mass and what bears it. */
 interface ISupportAt {

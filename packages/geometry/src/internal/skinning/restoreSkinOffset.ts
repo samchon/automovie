@@ -1,3 +1,5 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { weldDistance } from "../mesh-topology/weldDistance";
 
 /**
@@ -7,15 +9,23 @@ import { weldDistance } from "../mesh-topology/weldDistance";
  * half turn, and no rest offset then moves it along the lost direction. The
  * offset is `transpose(A) (A transpose(A) + k)^-1 x`, which lengthens a direction
  * that `A` scales by `s` by `s / (s^2 + k)`. The damping `k` is the least that
- * keeps this within `MOST`, and so is zero for a blend that needs none.
+ * keeps this within `MOST`, and so is zero for a blend that needs none. An offset
+ * that would still be longer than `longest` takes the damping that gives it that
+ * length. No offset of that length comes nearer to the posed displacement.
  *
  * @param matrices Row-major 3 x 3 blends.
  * @param m Where the vertex's blend starts.
  * @param x The posed displacement's components.
  * @param offsets The rest offsets.
  * @param to Where the vertex's offset starts.
+ * @param longest The greatest length of what is added, above zero. Without it only `MOST` limits it.
+ * @returns How far the blended offset stays short of the posed displacement, in its unit. With
+ *   `y = (A transpose(A) + k)^-1 x` the offset gives `A transpose(A) y = x - k y`, so this is the
+ *   length of `k y`. It is zero where nothing is damped.
  * @reference Nakamura and Hanafusa 1986, "Inverse kinematic solutions with
  *   singularity robustness for robot manipulator control": the damped inverse.
+ * @reference Moré and Sorensen 1983, "Computing a trust region step", doi 10.1137/0904038:
+ *   the nearest answer of a limited length and Newton's steps on the inverse of its length.
  */
 export function restoreSkinOffset(
   matrices: Float64Array,
@@ -25,8 +35,9 @@ export function restoreSkinOffset(
   z: number,
   offsets: Float64Array,
   to: number,
-): void {
-  if (x === 0 && y === 0 && z === 0) return;
+  longest: number = Infinity,
+): number {
+  if (x === 0 && y === 0 && z === 0) return 0;
   const a: number = matrices[m]!;
   const b: number = matrices[m + 1]!;
   const c: number = matrices[m + 2]!;
@@ -45,27 +56,52 @@ export function restoreSkinOffset(
   const xy: number = a * d + b * e + c * f;
   const xz: number = a * g + b * h + c * i;
   const yz: number = d * g + e * h + f * i;
-  const damping: number = dampingOf(
+  let damping: number = dampingOf(
     leastRoot(
       x2 + y2 + z2,
       x2 * y2 - xy * xy + x2 * z2 - xz * xz + y2 * z2 - yz * yz,
       volume * volume,
     ),
   );
-  const xx: number = x2 + damping;
-  const yy: number = y2 + damping;
-  const zz: number = z2 + damping;
-  const p: number = yy * zz - yz * yz;
-  const q: number = xz * yz - xy * zz;
-  const r: number = xy * yz - xz * yy;
-  const scale: number = 1 / (xx * p + xy * q + xz * r);
-  const s: number = xy * xz - xx * yz;
-  const u: number = scale * (p * x + q * y + r * z);
-  const v: number = scale * (q * x + (xx * zz - xz * xz) * y + s * z);
-  const w: number = scale * (r * x + s * y + (xx * yy - xy * xy) * z);
-  offsets[to] = offsets[to]! + a * u + d * v + g * w;
-  offsets[to + 1] = offsets[to + 1]! + b * u + e * v + h * w;
-  offsets[to + 2] = offsets[to + 2]! + c * u + f * v + i * w;
+  while (true) {
+    const xx: number = x2 + damping;
+    const yy: number = y2 + damping;
+    const zz: number = z2 + damping;
+    const p: number = yy * zz - yz * yz;
+    const q: number = xz * yz - xy * zz;
+    const r: number = xy * yz - xz * yy;
+    const s: number = xy * xz - xx * yz;
+    const l: number = xx * zz - xz * xz;
+    const n: number = xx * yy - xy * xy;
+    const scale: number = 1 / (xx * p + xy * q + xz * r);
+    const u: number = scale * (p * x + q * y + r * z);
+    const v: number = scale * (q * x + l * y + s * z);
+    const w: number = scale * (r * x + s * y + n * z);
+    const ox: number = a * u + d * v + g * w;
+    const oy: number = b * u + e * v + h * w;
+    const oz: number = c * u + f * v + i * w;
+    const square: number = ox * ox + oy * oy + oz * oz;
+    if (square > longest * longest) {
+      // Newton's steps on the inverse of the length. That is concave in the damping, so they
+      // rise to the root and never pass it.
+      const ku: number = scale * (p * u + q * v + r * w);
+      const kv: number = scale * (q * u + l * v + s * w);
+      const kw: number = scale * (r * u + s * v + n * w);
+      const fall: number =
+        ox * (a * ku + d * kv + g * kw) +
+        oy * (b * ku + e * kv + h * kw) +
+        oz * (c * ku + f * kv + i * kw);
+      const more: number = (Math.sqrt(square) / longest - 1) * (square / fall);
+      if (more > weldDistance(damping + more)) {
+        damping += more;
+        continue;
+      }
+    }
+    offsets[to] = offsets[to]! + ox;
+    offsets[to + 1] = offsets[to + 1]! + oy;
+    offsets[to + 2] = offsets[to + 2]! + oz;
+    return damping === 0 ? 0 : damping * hypotBinary64(u, v, w);
+  }
 }
 
 /**
@@ -92,7 +128,7 @@ function leastRoot(sum: number, pairs: number, product: number): number {
   while (root * MOST * MOST < 1) {
     const value: number = product - root * (pairs - root * (sum - root));
     const slope: number = pairs - root * (2 * sum - 3 * root);
-    if (!(value > 0 && slope > 0)) return root;
+    if (value <= 0 || slope <= 0) return root;
     const next: number = root + value / slope;
     if (next - root <= weldDistance(next)) return next;
     root = next;
@@ -102,8 +138,13 @@ function leastRoot(sum: number, pairs: number, product: number): number {
 
 /**
  * How many times longer a rest offset may be than the posed displacement it
- * makes. A blend halfway across a joint scales its flattest direction by the
- * cosine of half the bend, and so is inverted exactly up to a bend of 172
- * degrees.
+ * makes, about 229.
+ *
+ * A blend halfway across a joint scales its flattest direction by the cosine of
+ * half the bend, which is zero at a half turn. A drawn rotation is the same as
+ * another within half a degree, so a joint that stands nearer than that to the
+ * half turn does not tell which way the lost direction points. The limit is the
+ * inverse of the scale half a degree before the half turn. Every bend up to there
+ * is inverted exactly.
  */
-const MOST: number = 16;
+const MOST: number = 1 / sinBinary64(Math.PI / 720);

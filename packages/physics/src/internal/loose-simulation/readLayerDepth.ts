@@ -1,4 +1,4 @@
-import { AutoMovieGeometryBinary64Operations as Binary } from "@automovie/geometry";
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 import type { IAutoMovieRigMaterial } from "@automovie/interface";
 
 import { comparePressure } from "./comparePressure";
@@ -29,12 +29,12 @@ export function readLayerDepth(
   const near = left?.depth ?? 0;
   if (comparePressure(force, area, from, face) === 0) return near;
   // Round depth once. Neither pressure nor the slope needs to fit in a double.
-  const [unit, load, contact, test, low, high, a, b] = Binary.finiteBinary64Grid([
+  const [unit, load, contact, test, low, high, a, b] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid([
     1, force, area, face, from, to, near, right.depth,
   ]);
   const width = (high! - low!) * contact!;
   const offset = load! * test! - low! * contact!;
-  const depth = Binary.roundDyadicQuotient(
+  const depth = AutoMovieGeometryBinary64Operations.roundDyadicQuotient(
     { significand: a! * width + (b! - a!) * offset, exponent: 0 },
     { significand: width * unit!, exponent: 0 },
   );

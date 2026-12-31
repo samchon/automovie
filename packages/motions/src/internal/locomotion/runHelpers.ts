@@ -52,18 +52,19 @@ export namespace runHelpers {
 
   /** The beats and the contacts of a run. */
   export function parts(
-    { body: person, stood, steps, by, first, leans, hips, lifts: clearance, passes: reach, heelLift: heel, arms: { ahead, back }, swings, trunk = null, heels }: AutoMovieMotionRun.IRun & AutoMovieMotionWalk.IStood,
+    { body: person, stood, steps, by, first, leans, hips, lifts: clearance, passes: reach, heelLift: heel, arms: { ahead, back }, swings, trunk: turned = null, heels }: AutoMovieMotionRun.IRun & AutoMovieMotionWalk.IStood,
   ): IParts {
     const limbs = limbsOf(person);
     const lifts = sharedNumber("@Passage/runLift", clearance);
     const passed = sharedNumber("@Passage/runPass", reach);
     const heelLift = sharedNumber("@Passage/runHeel", heel);
     const height = sharedNumber("@Passage/runHeight", hips.stands);
+    const trunk = turned === null ? null : turnedBy("@Passage/runTrunk", turned);
     const spreads = spreadsOf(person);
     /** A place of the way from where a frame was at the begin. */
     const wayFrom = (
       frame: IAutoMovieFrameReference,
-      place: sized.IPlace,
+      place: sized.IPlace<sized.INumber>,
     ): IAutoMovieFrameReference => shifted(frame, limbs.ways(by, place));
     /** Where a part of the body was at the begin, in the axes that the body then had. */
     const level = (part: IAutoMovieFrameReference): IAutoMovieFrameReference => levelAt(
@@ -76,8 +77,11 @@ export namespace runHelpers {
     const strides = steps.map(({ x = 0, z, turn = 0, stands, flies, trunk: own, swings: arms = swings }, i) => {
       const side = next;
       next = otherOf(side);
+      const id = `@Passage/runStep${i}`;
       return {
-        side, x, z, turn, flies, arms, trunk: own === undefined ? trunk : own,
+        side, flies, arms,
+        x: sharedNumber(`${id}.x`, x), z: sharedNumber(`${id}.z`, z), turn: sharedNumber(`${id}.turn`, turn),
+        trunk: own === undefined ? trunk : own === null ? null : turnedBy(`${id}.trunk`, own),
         stand: i === 0 ? stands : sum({ value: stands, factor: 0.5 }),
       };
     });
@@ -124,7 +128,7 @@ export namespace runHelpers {
     const hipsTurn = (
       index: number,
       sign: number,
-      pelvis: number,
+      pelvis: IAutoMovieStagingNumber,
     ): IAutoMovieMotionPlacing => ({
       frame: onPart(person),
       in: startRoot,
@@ -151,7 +155,7 @@ export namespace runHelpers {
     const chest = (
       index: number,
       sign: number,
-      left: number,
+      left: IAutoMovieStagingNumber,
     ): IAutoMovieMotionPlacing => ({
       frame: onPart(person, "chest"),
       in: held(onPart(person, "chest"), stood),
@@ -307,4 +311,15 @@ export namespace runHelpers {
       }),
     };
   }
+}
+
+/** Name both turns of a trunk, so that a takeoff and its landing refer to the same ones. */
+function turnedBy(
+  id: string,
+  { pelvis, chest }: AutoMovieMotionWalk.ITrunk<IAutoMovieStagingNumber>,
+): AutoMovieMotionWalk.ITrunk<IAutoMovieStagingNumber> {
+  return {
+    pelvis: sharedNumber(`${id}.pelvis`, pelvis),
+    chest: sharedNumber(`${id}.chest`, chest),
+  };
 }

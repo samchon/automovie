@@ -18,13 +18,15 @@ export function writeBallBox(
     && (poses[at + 3] !== 0 || poses[at + 4] !== 0 || poses[at + 5] !== 0);
   // Cover the two cross products before adding a possibly much larger origin.
   if (turned && radius < Infinity) {
-    turnDirection(poses, at, 1, x, y, z, offset);
     const size = Math.abs(x) + Math.abs(y) + Math.abs(z);
-    radius = upperSum(radius, 128 * (Number.EPSILON * size + Number.MIN_VALUE));
-    if (!Number.isFinite(offset[0]) || !Number.isFinite(offset[1]) || !Number.isFinite(offset[2]))
-      radius = Infinity;
+    // Every partial sum of a turn by a unit quaternion stays below eight times this size.
+    if (8 * size === Infinity) radius = Infinity;
+    else {
+      turnDirection(poses, at, 1, x, y, z, offset);
+      radius = upperSum(radius, 128 * (Number.EPSILON * size + Number.MIN_VALUE));
+    }
   }
-  if (!Number.isFinite(radius)) {
+  if (radius === Infinity) {
     boxes.fill(-Infinity, box, box + 3);
     boxes.fill(Infinity, box + 3, box + 6);
     return;

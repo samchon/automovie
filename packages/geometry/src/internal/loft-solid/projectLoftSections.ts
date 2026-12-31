@@ -32,6 +32,10 @@ export function projectLoftSections(
   const base: Point = enterLoftFrame(view, ...origin);
   const direction: Point = turn(view, axis);
   let ambiguous: boolean = false;
+  const box: Float64Array = new Float64Array(6);
+  const values: number[] = [];
+  const hits: Boundary[] = [];
+  const empty: Boundary[] = [];
 
   const project = ({ solid, frame, name }: ILoftComposition.IPart): Boundary[] => {
     const { sections, positions, bounds, nodes } = solid;
@@ -43,7 +47,7 @@ export function projectLoftSections(
     if (Math.abs(d[2]) > Math.abs(d[k]!)) k = 2;
     const depth: number = d[k]!;
     if (depth === 0) throw new RangeError("A projection line needs a direction.");
-    const hits: Boundary[] = [];
+    hits.length = 0;
     const emit = (t: number, exit: boolean): void => {
       hits.push({ t, exit: solid.reversed ? !exit : exit, part: name, cut: false });
     };
@@ -55,52 +59,67 @@ export function projectLoftSections(
       if (quotient === -Infinity) return -Number.MAX_VALUE;
       return adjacentFloat64(quotient, true);
     };
-    const intersects = (box: Float64Array, offset: number): boolean => {
-      let lo: number = -Infinity;
-      let hi: number = Infinity;
+    // Children inherit the interval clipped by the parent. An unchanged
+    // face would give the very same rounded endpoint. A negative node is
+    // the box of the current cell, whose corners also feed the exact solve.
+    const visit = (node: number, parent: number, lo: number, hi: number): void => {
+      const source: Float64Array = node < 0 ? box : bounds;
+      const offset: number = node < 0 ? 0 : 6 * node;
       for (let i: number = 0; i < 3; ++i) {
-        const start: number = box[offset + i]!;
-        const end: number = box[offset + i + 3]!;
+        const start: number = source[offset + i]!;
+        const end: number = source[offset + i + 3]!;
         const v: number = d[i]!;
         if (v === 0) {
-          if (p[i]! < start || p[i]! > end) return false;
+          if (p[i]! < start || p[i]! > end) return;
         } else {
-          const near: number = v > 0 ? -upper(p[i]!, start, v) : -upper(end, p[i]!, -v);
-          const far: number = v > 0 ? upper(end, p[i]!, v) : upper(p[i]!, start, -v);
-          lo = Math.max(lo, near);
-          hi = Math.min(hi, far);
-          if (lo > hi) return false;
+          if (parent < 0 || start !== bounds[parent + i]) {
+            if (v > 0) lo = Math.max(lo, -upper(p[i]!, start, v));
+            else hi = Math.min(hi, upper(p[i]!, start, -v));
+            if (lo > hi) return;
+          }
+          if (parent < 0 || end !== bounds[parent + i + 3]) {
+            if (v > 0) hi = Math.min(hi, upper(end, p[i]!, v));
+            else lo = Math.max(lo, -upper(end, p[i]!, -v));
+            if (lo > hi) return;
+          }
         }
       }
-      return true;
-    };
-    const box: Float64Array = new Float64Array(6);
-    const cell = (slot: number): void => {
-      if (sections[slot]! < 0) return;
-      for (let i: number = 0; i < 3; ++i) {
-        const a: number = positions[3 * sections[slot]! + i]!;
-        const b: number = positions[3 * sections[slot + 1]! + i]!;
-        const c: number = positions[3 * sections[slot + 2]! + i]!;
-        const e: number = positions[3 * sections[slot + 3]! + i]!;
-        box[i] = Math.min(a, b, c, e);
-        box[i + 3] = Math.max(a, b, c, e);
+      if (node < 0) {
+        if (!projectLoftCell(values, k, emit)) ambiguous = true;
+        return;
       }
-      if (intersects(box, 0) && !projectLoftCell(positions, sections, slot, p, d, k, emit))
-        ambiguous = true;
-    };
-    const visit = (node: number): void => {
-      if (!intersects(bounds, 6 * node)) return;
+      if (node === 0) {
+        for (let i: number = 0; i < 3; ++i) {
+          values[i] = p[i]!;
+          values[3 + i] = d[i]!;
+        }
+      }
       const first: number = nodes[2 * node]!;
       const second: number = nodes[2 * node + 1]!;
       if (second < 0) {
-        for (let i: number = first; i < first - second; ++i) cell(4 * i);
+        for (let slot: number = 4 * first; slot < 4 * (first - second); slot += 4) {
+          if (sections[slot]! < 0) continue;
+          for (let j: number = 0; j < 4; ++j) {
+            const from: number = 3 * sections[slot + j]!;
+            for (let i: number = 0; i < 3; ++i) values[6 + 3 * j + i] = positions[from + i]!;
+          }
+          for (let i: number = 0; i < 3; ++i) {
+            const a: number = values[6 + i]!;
+            const b: number = values[9 + i]!;
+            const c: number = values[12 + i]!;
+            const e: number = values[15 + i]!;
+            box[i] = Math.min(a, b, c, e);
+            box[i + 3] = Math.max(a, b, c, e);
+          }
+          visit(-1, offset, lo, hi);
+        }
       } else if (second > 0) {
-        visit(first);
-        visit(second);
+        visit(first, offset, lo, hi);
+        visit(second, offset, lo, hi);
       }
     };
-    visit(0);
-    if (!hits.length) return hits;
+    visit(0, -1, -Infinity, Infinity);
+    if (!hits.length) return empty;
     hits.sort((a, b) => a.t - b.t);
     const output: Boundary[] = [];
     let winding: number = 0;

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBoat as Boat } from "../../../models/vehicles/water/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../../../models/vehicles/water/AutoMovieArchetypeBoat";
 import type { IBoatForm } from "../../watercraft-geometry/IBoatForm";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartContact } from "../mechanism/IPartContact";
@@ -34,8 +34,8 @@ import { slabAlong } from "./slabAlong";
 export function declareBoatHullPart(
   { stern: end, rowing }: IBoatForm,
   seats: readonly IBoatSeat[],
-  size: Readonly<Record<Boat.PartDimension, PartMeasure>>,
-  drawings: Boat.IPartParams["drawings"],
+  size: Readonly<Record<AutoMovieArchetypeBoat.PartDimension, PartMeasure>>,
+  drawings: AutoMovieArchetypeBoat.IPartParams["drawings"],
   count: number,
 ): IAutoMoviePartAssembly {
   const { beam, length, depth, post, plank, rail, ledge, bottomBoard, floorBoard } = size;

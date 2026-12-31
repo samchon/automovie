@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeHeavyBag } from "../../models/gym/AutoMovieArchetypeHeavyBag";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -37,10 +37,10 @@ export function declareHeavyBagPart(
   const colors = { ...TRAINING_COLORS.heavyBag, ...input.colors };
   const dress = (piece: string) => dressOf(TRAINING_DRESSES.heavyBag, piece);
 
-  const radius: Measure = M.times(0.5, diameter);
+  const radius: Measure = MEASURE.times(0.5, diameter);
   const hung: Measure = chain?.length ?? 0;
-  const bagTop: Measure = M.times(-1, hung);
-  const bagBottom: Measure = M.less(bagTop, height);
+  const bagTop: Measure = MEASURE.times(-1, hung);
+  const bagBottom: Measure = MEASURE.less(bagTop, height);
 
   const solids: Record<string, IStandingBodies.Solid> = {
     bag: {
@@ -71,7 +71,7 @@ export function declareHeavyBagPart(
         solids,
         sites: {
           target: {
-            at: [0, M.less(bagTop, M.times(0.5, height)), radius],
+            at: [0, MEASURE.less(bagTop, MEASURE.times(0.5, height)), radius],
             turn: PART_FRAMES.Y_TO_POS_Z,
             surface: { type: "rectangle", width: diameter, depth: height },
           },
@@ -85,7 +85,7 @@ export function declareHeavyBagPart(
         child: "swung",
         at: [0, 0, 0],
         turn: PART_FRAMES.Y_TO_POS_X,
-        range: [M.times(-1, swingTravel), swingTravel],
+        range: [MEASURE.times(-1, swingTravel), swingTravel],
       },
       sway: {
         type: "hinge",
@@ -93,7 +93,7 @@ export function declareHeavyBagPart(
         child: "swayed",
         at: [0, 0, 0],
         turn: PART_FRAMES.Y_TO_POS_Z,
-        range: [M.times(-1, swingTravel), swingTravel],
+        range: [MEASURE.times(-1, swingTravel), swingTravel],
       },
       twist: {
         type: "hinge",
@@ -101,15 +101,15 @@ export function declareHeavyBagPart(
         child: "bag",
         at: [0, 0, 0],
         turn: PART_FRAMES.IDENTITY,
-        range: [M.times(-1, twistTravel), twistTravel],
+        range: [MEASURE.times(-1, twistTravel), twistTravel],
       },
     },
     totalKg: massKg,
   });
   if (chain === undefined) return bag;
   const count = { name: "strands", value: stated, least: 1, reason: "A strand carries the bag." };
-  const link = M.times(0.5, chain.diameter);
-  const rimRadius = M.less(radius, link);
+  const link = MEASURE.times(0.5, chain.diameter);
+  const rimRadius = MEASURE.less(radius, link);
   const bundle = declareStandingBodies({
     base: "strands",
     bodies: {
@@ -122,7 +122,7 @@ export function declareHeavyBagPart(
               color: colors.chain,
               share: 1,
               ...strutBetween([0, bagTop, rimRadius], [0, 0, 0], link),
-              turn: turnedFrame("y", M.over(M.times(360, { dimension: "{strand}" }), stated)),
+              turn: turnedFrame("y", MEASURE.over(MEASURE.times(360, { dimension: "{strand}" }), stated)),
               drawing: dress("chain"),
             },
           },
@@ -136,9 +136,9 @@ export function declareHeavyBagPart(
     groups: [{
       index: "bundle", count,
       atFirst: {
-        uses: { chain: A.use(bundle) },
+        uses: { chain: AutoMovieArchetypePart.use(bundle) },
         childPorts: { bag: { "mount/chain": placedPort({}) } },
-        joins: { chain: A.fixed(A.ref("bag", "mount/chain"), A.ref("chain", "base")) },
+        joins: { chain: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("bag", "mount/chain"), AutoMovieArchetypePart.ref("chain", "base")) },
       },
     }],
   };

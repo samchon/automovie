@@ -4,7 +4,7 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeServingTray as ServingTray } from "./AutoMovieArchetypeServingTray";
+import { AutoMovieArchetypeServingTray } from "./AutoMovieArchetypeServingTray";
 
 // The maker states width, depth and height; the mass is one estimate for all three.
 test.each([
@@ -12,11 +12,11 @@ test.each([
   ["grilltider", [0.4, 0.02, 0.3]],
   ["smula", [0.52, 0.03, 0.35]],
 ] as const)("lays the serving tray %s at its size and mass", (model, size) =>
-  assertObjectPart(ServingTray.part({ model }), { kg: 0.7, size }),
+  assertObjectPart(AutoMovieArchetypeServingTray.part({ model }), { kg: 0.7, size }),
 );
 
 test("carries a serving tray by both ends or on a flat hand", () =>
-  readObjects({ tray: ServingTray.part() }, ({ site }) => {
+  readObjects({ tray: AutoMovieArchetypeServingTray.part() }, ({ site }) => {
     for (const [name, side] of [
       ["leftGrip", 1],
       ["rightGrip", -1],
@@ -32,7 +32,7 @@ test("carries a serving tray by both ends or on a flat hand", () =>
 
 test("weighs an author's own serving tray by its boards", () =>
   readObjects(
-    { own: ServingTray.part({ width: 0.3, depth: 0.2, height: 0.04, wall: 0.01 }) },
+    { own: AutoMovieArchetypeServingTray.part({ width: 0.3, depth: 0.2, height: 0.04, wall: 0.01 }) },
     ({ weigh }) => {
       const kg: number = 800 * (0.3 * 0.2 * 0.04 - 0.28 * 0.18 * 0.03);
       assert.ok(Math.abs(weigh("own").mass - kg) <= 1e-9);

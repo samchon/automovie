@@ -3,7 +3,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeNematode } from "../../models/animals/wildlife/AutoMovieArchetypeNematode";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { scaled } from "../authored-measures/scaled";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { NEMATODE_COLORS } from "../nematode-geometry/NEMATODE_COLORS";
@@ -35,7 +35,7 @@ export function declareNematodePart(
         length: segLen,
         frontRadius: scaled(0.5, scaled(share, diameter)),
         backRadius: scaled(0.5, scaled(nextShare, diameter)),
-        share: M.over(1, count),
+        share: MEASURE.over(1, count),
         ...(i === 0 ? { drawing: input.drawing ?? ROUND_DRESSES.bar } : {}),
       };
     }),

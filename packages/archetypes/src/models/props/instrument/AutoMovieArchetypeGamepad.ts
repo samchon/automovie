@@ -91,6 +91,7 @@ export namespace AutoMovieArchetypeGamepad {
     | "buttonSouth"
     | "buttonWest"
     | "buttonEast"
+    | `${"dPadUp" | "dPadDown" | "dPadLeft" | "dPadRight" | "buttonNorth" | "buttonSouth" | "buttonWest" | "buttonEast"}Push`
     | "leftTrigger"
     | "rightTrigger"
     | "leftTriggerFace"

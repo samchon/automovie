@@ -10,7 +10,7 @@ import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { passedOn } from "../part-templates/mechanism/passedOn";
 import { deviceCase } from "./deviceCase";
-import { pressedKeyBank } from "./pressedKeys";
+import { pressedKeyBank } from "./pressedKeyBank";
 
 type Measure = IObjectPart.Measure;
 
@@ -33,17 +33,17 @@ export function declareRemotePart(
   const stroke: Measure = scaled<string>(build.travel, thickness);
   const field = remoteKeyField<string>(keys, width, height);
   // Local +Y points through the face and local -Z up the field.
-  const buttonAt = (name: string, x: Measure, y: Measure, diameter: number) => ({
+  const buttonAt = (name: string, site: string, x: Measure, y: Measure, diameter: number) => ({
     [`${name}Bank`]: pressedKeyBank(
       { at: [0, 0, face], turn: OBJECT_TURNS.Y_TO_POS_Z, width, depth: height },
       { height: stroke, stroke },
       { diameter: scaled<string>(scaled<never>(build.cap, diameter), width) },
-      [{ name, control: name, site: name, x, z: scaled<string>(-1, y) }],
+      [{ name, control: name, site, x, z: scaled<string>(-1, y) }],
     ),
   });
   const device = declareObjectPart({
     kg,
-    components: buttonAt("button", 0, scaled<string>(button.y, height), button.diameter),
+    components: buttonAt("button", "buttonPush", 0, scaled<string>(button.y, height), button.diameter),
     groups: [{
       count: field.rows,
       index: "row",
@@ -51,7 +51,7 @@ export function declareRemotePart(
         groups: [{
           count: field.columns,
           index: "column",
-          each: { components: buttonAt(field.id, field.x, field.y, keys.diameter) },
+          each: { components: buttonAt(field.id, field.site, field.x, field.y, keys.diameter) },
         }],
       },
     }],

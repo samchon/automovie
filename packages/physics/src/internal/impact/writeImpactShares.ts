@@ -1,8 +1,8 @@
 import {
-  AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
 import type { IImpactBody } from "./IImpactBody";
@@ -22,9 +22,9 @@ export function writeImpactShares(
   bodies: readonly AutoMoviePhysicsImpact.IBody[],
   prepared: readonly (IImpactBody | null)[],
   sides: readonly (readonly [side: AutoMoviePhysicsImpact.ISide, sign: number])[],
-  turn: Vector,
-  way: Vector,
-  origin: Vector,
+  turn: IAutoMovieVector3,
+  way: IAutoMovieVector3,
+  origin: IAutoMovieVector3,
   needHalf: boolean = true,
 ): IImpactShare[] {
   // The same translation on both sides contributes nothing to closing
@@ -36,18 +36,18 @@ export function writeImpactShares(
   return sides.filter(([{ body }]) => body >= 0).map(
     ([{ body, link, answers }, sign]) => {
       const { origin: own, linear, angular } = bodies[body].links[link];
-      const spin: Vector = V.scale(angular, Math3.radians(1));
-      const arm: Vector = V.subtract(own, origin);
-      const rotation: Vector = V.cross(arm, spin);
-      const base: Vector = V.add(drift ? V.subtract(linear, drift) : linear, rotation);
-      const turning: number = V.dot(turn, spin);
-      const relative: number = sign * (turning + V.dot(way, base));
+      const spin: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(angular, AutoMovieGeometryMath.radians(1));
+      const arm: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(own, origin);
+      const rotation: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(arm, spin);
+      const base: IAutoMovieVector3 = AutoMovieGeometryVector3.add(drift ? AutoMovieGeometryVector3.subtract(linear, drift) : linear, rotation);
+      const turning: number = AutoMovieGeometryVector3.dot(turn, spin);
+      const relative: number = sign * (turning + AutoMovieGeometryVector3.dot(way, base));
       const one: IImpactBody | null = prepared[body];
       const read: Float64Array = Float64Array.from(
         one?.movements ?? [],
         (move) =>
           move.link <= link && link <= move.last
-            ? sign * (V.dot(turn, move.turn) + V.dot(way, move.way))
+            ? sign * (AutoMovieGeometryVector3.dot(turn, move.turn) + AutoMovieGeometryVector3.dot(way, move.way))
             : 0,
       );
       const scale: number =
@@ -60,7 +60,7 @@ export function writeImpactShares(
       return {
         body,
         read,
-        speed: drift ? sign * (turning + V.dot(way, V.add(linear, rotation))) : relative,
+        speed: drift ? sign * (turning + AutoMovieGeometryVector3.dot(way, AutoMovieGeometryVector3.add(linear, rotation))) : relative,
         relative,
         scale,
         moved: null,

@@ -37,4 +37,47 @@ describe("rootsCubicBernstein64", () => {
     assert.deepEqual(rootsCubicBernstein64([1, 1, 1, 1]), []);
     assert.deepEqual(rootsCubicBernstein64([0, 0, 0, 0]), []);
   });
+
+  test("decides a value just below and just above fifteen roundings of the largest coefficient, at any size and sign", () => {
+    // The three levels of the evaluation round five times each, by half a unit in the last place.
+    const unit: number = 2 ** -53;
+    for (const scale of [1, 2 ** 1021, 2 ** -1000])
+      for (const sign of [1, -1]) {
+        const solve = (q: readonly number[]): number[] => rootsCubicBernstein64(q.map((value) => sign * scale * value));
+        // An end value of 14 or 16 roundings of one. The rest of the cubic stays near one.
+        const end = (value: number): number[] => [value * unit, 1, 1, 1];
+        for (const value of [14, -14]) {
+          assert.deepEqual(solve(end(value)), [0]);
+          assert.deepEqual(solve(end(value).reverse()), [1]);
+        }
+        assert.deepEqual(solve(end(16)), []);
+        assert.deepEqual(solve(end(16).reverse()), []);
+        const [first, ...others] = solve(end(-16));
+        assert.ok(others.length === 0 && first! >= 0 && first! < 1e-14, `${first}`);
+        const [last, ...rest] = solve(end(-16).reverse());
+        assert.ok(rest.length === 0 && last! <= 1 && last! > 1 - 1e-14, `${last}`);
+
+        // 12 (t - 1/2)^2 + d has its least value d at 1/2, and fifteen roundings of its end value 3 are 45 units.
+        const dip = (d: number): number[] => [3 + d * unit, -1 + d * unit, -1 + d * unit, 3 + d * unit];
+        for (const d of [40, -40]) {
+          const roots: number[] = solve(dip(d));
+          assert.ok(roots.length === 1 && Math.abs(roots[0]! - 0.5) <= 2 ** -50, `${roots}`);
+        }
+        assert.deepEqual(solve(dip(52)), []);
+        const pair: number[] = solve(dip(-52));
+        assert.ok(pair.length === 2 && pair[0]! < 0.5 && pair[1]! > 0.5, `${pair}`);
+        assert.ok(pair.every((t) => Math.abs(t - 0.5) < 1e-7), `${pair}`);
+
+        // x^3 - 3 k x for x = 2 t - 1 is zero at x = 0 and x^2 = 3 k. Between them it reaches 2 k^(3/2).
+        const wave = (k: number): number[] => [-1 + 3 * k, 1 + k, -1 - k, 1 - 3 * k];
+        // Eight units cannot part the three roots, which lie within 2^-17 of the middle.
+        const merged: number[] = solve(wave(2 ** -34));
+        assert.ok(merged.length === 1 && Math.abs(merged[0]! - 0.5) <= 2 ** -17, `${merged}`);
+        // Sixty-four units part them.
+        const parted: number[] = solve(wave(2 ** -32));
+        const offset: number = Math.sqrt(3) * 2 ** -17;
+        assert.equal(parted.length, 3);
+        [-offset, 0, offset].forEach((at, i) => assert.ok(Math.abs(parted[i]! - 0.5 - at) < 2 ** -18, `${parted}`));
+      }
+  });
 });

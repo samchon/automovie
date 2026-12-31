@@ -22,8 +22,12 @@ export function advance(
   sourcePath: readonly (string | number)[] = segments,
 ): ICursor {
   let { root, data, scope }: ICursor = from;
+  let ordinal: number | undefined;
   const sources: IAutoMovieCompilerLocation[] = [...from.sources];
   for (const segment of sourcePath) {
+    ordinal = typeof segment === "string" && data !== null && typeof data === "object"
+      ? root?.orders?.get(data)?.get(segment)
+      : undefined;
     // Named rows keep their authored path even if the array was reordered.
     const key = Array.isArray(data) && typeof segment === "string"
       ? selectChild(data, { id: segment }, selection)
@@ -72,6 +76,7 @@ export function advance(
     scope,
     sources,
     segments: [...from.segments, ...segments],
+    ...(ordinal !== undefined && { ordinal }),
     iterations: iteration === undefined
       ? from.iterations
       : [...from.iterations, iteration],

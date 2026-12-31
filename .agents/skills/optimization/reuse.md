@@ -7,9 +7,8 @@
 - Compare a single traversal, an index with constant-time lookups and a prepared query, including construction and storage. Discard local indexes at the end of the call or request.
 - Store a result only when repeated inputs save more work than keying, comparing, copying and maintaining the entry.
 - Move repeated preparation to the stage that owns its inputs and demand. Never cache misplaced work.
-- Cache calculation results across requests only in an `@automovie/compiler` session. Allow a reader bound to one snapshot to retain prepared data for its lifetime. Never use it as a store for other requests.
+- Cache calculation results across requests only in an `@automovie/compiler` session, never in a module-level cache, a `WeakMap`, a property of an input or a cache passed as a parameter. Allow a reader bound to one snapshot to retain prepared data for its lifetime without using it as a store for other requests.
 - Give each store one owner and a way to release it. Size the store for alternating inputs within the memory budget.
-- Never store in a module-level cache, a `WeakMap`, a property of an input or a cache passed as a parameter.
 - Reuse a scratch buffer across calls only if no call reads another call's data, no reference escapes and each nested call gets its own buffer.
 
 ## Key

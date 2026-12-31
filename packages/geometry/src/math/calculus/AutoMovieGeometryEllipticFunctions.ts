@@ -1,8 +1,4 @@
-import {
-  firstKind as firstKindElliptic,
-  prepareJacobi as prepareJacobiElliptic,
-  secondKind as secondKindElliptic,
-} from "../../internal/special-functions/ellipticIntegrals";
+import * as ellipticIntegrals from "../../internal/special-functions/ellipticIntegrals";
 
 /**
  * Complete elliptic integrals and the Jacobian elliptic functions of parameter
@@ -27,7 +23,7 @@ export namespace AutoMovieGeometryEllipticFunctions {
    * @throws {Error} For a negative `m1`, outside the domain.
    */
   export function firstKind(m1: number): number {
-    return firstKindElliptic(m1);
+    return ellipticIntegrals.firstKind(m1);
   }
 
   /**
@@ -38,7 +34,7 @@ export namespace AutoMovieGeometryEllipticFunctions {
    * @throws {Error} For `m` above 1, outside the domain.
    */
   export function secondKind(m: number): number {
-    return secondKindElliptic(m);
+    return ellipticIntegrals.secondKind(m);
   }
 
   /**
@@ -51,7 +47,7 @@ export namespace AutoMovieGeometryEllipticFunctions {
    *   that does not converge in its nine terms (`SF_ERROR_OVERFLOW`).
    */
   export function prepareJacobi(m: number): (u: number) => IJacobi {
-    return prepareJacobiElliptic(m);
+    return ellipticIntegrals.prepareJacobi(m);
   }
 
   /** The Jacobian elliptic functions at one argument. */

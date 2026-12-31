@@ -149,7 +149,7 @@ export function declareCameraPart(
       },
     },
     sites: {
-      button: {
+      buttonPush: {
         at: keyTop,
         surface: { type: "round", radius: keyRadius },
         matter: "aluminium",

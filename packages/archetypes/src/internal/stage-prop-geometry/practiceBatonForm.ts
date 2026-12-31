@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -39,7 +39,7 @@ export function practiceBatonForm<D extends string>(
       x: scaled<D>(scaled<D>(0.5, radius), diameter),
       y: sum<D>(scaled<D>(scaled<D>(0.5, side), length), scaled<D>(scaled<D>(scaled<D>(-0.5, side), rise), diameter)),
     }));
-  return Sketch.revolve<D>([
+  return AutoMovieArchetypeSketch.revolve<D>([
     ...end(-1),
     { x: scaled<D>(0.5, diameter), y: foot },
     ...Array.from({ length: RINGS }, (_, ring) =>

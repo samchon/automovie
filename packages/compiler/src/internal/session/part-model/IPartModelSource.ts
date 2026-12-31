@@ -1,14 +1,23 @@
-import type { IAutoMoviePartUse } from "@automovie/interface";
+import type { IAutoMovieCompilerModelProvider, IAutoMoviePartMount, IAutoMoviePartUse } from "@automovie/interface";
 
 import type { IDroppedExports } from "./IDroppedExports";
 import type { IPartGiven } from "./IPartGiven";
 import type { IPartModelKey } from "./IPartModelKey";
 import type { IPartOutline } from "./IPartOutline";
+import type { resolvePartDraw } from "./resolvePartDraw";
 
 type Scope = IPartModelKey["scope"];
 
 /** The registered part models that a tree refers to. */
 export interface IPartModelSource {
+  /** One session answer for equal draws, independent of their occurrence paths. */
+  readonly draw?: typeof resolvePartDraw;
+  readonly measure?: (
+    mount: IAutoMoviePartMount,
+    source: readonly (string | number)[],
+    names: readonly string[],
+  ) => IAutoMovieCompilerModelProvider.ICarrier["measured"] | undefined;
+
   /** Select an exact declaration, tracking each nearer miss for an unqualified reference. */
   readonly select?: (id: string, scope?: Scope) => IPartModelKey;
 

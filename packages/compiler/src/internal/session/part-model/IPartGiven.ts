@@ -2,6 +2,9 @@ import type { AutoMovieModelUnit } from "@automovie/interface";
 
 /** What an occurrence of a registered part model gives to it in place of its own statements. */
 export interface IPartGiven {
+  /** The referring use has already resolved its replacement draw. */
+  readonly resolved?: true;
+
   /** Quantities by name, each of which is the size. */
   readonly values: Readonly<Record<string, number>>;
 

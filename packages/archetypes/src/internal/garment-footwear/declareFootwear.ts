@@ -1,27 +1,26 @@
 import type {
-  IAutoMovieGarmentDeclaration as D,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieCompilerLocation,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFootwear as Foot } from "../../models/garment/AutoMovieArchetypeFootwear";
-import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeFootwear } from "../../models/garment/AutoMovieArchetypeFootwear";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
-import { sewRuns } from "../garment-pattern/sewRuns";
 
 /** On the right quarter X runs back from the toe, on the left it runs forward. */
 export function declareFootwear(
   location: IAutoMovieCompilerLocation | undefined,
-  params: Foot.IParams,
-): D {
+  params: AutoMovieArchetypeFootwear.IParams,
+): IAutoMovieGarmentDeclaration {
   const { length, width, height, vamp, tongue, allowance, density, fabric, spacing } = params;
   const strip = (
     id: string,
     depth: number,
-    cloth?: D.IPiece["fabric"],
-    free?: G.IStrip["free"],
-  ): G.IBlock =>
-    G.strip({ id, width, length: depth, allowance, fabric: cloth, free });
-  const quarter = (id: "left" | "right"): D.IPiece => {
+    cloth?: IAutoMovieGarmentDeclaration.IPiece["fabric"],
+    free?: AutoMovieArchetypeGarment.IStrip["free"],
+  ): AutoMovieArchetypeGarment.IBlock =>
+    AutoMovieArchetypeGarment.strip({ id, width, length: depth, allowance, fabric: cloth, free });
+  const quarter = (id: "left" | "right"): IAutoMovieGarmentDeclaration.IPiece => {
     const right: boolean = id === "right";
     const throat = { id: "throat", allowance, opening: "mouth" };
     const roof = { id: "vamp", allowance };
@@ -40,12 +39,12 @@ export function declareFootwear(
       ],
     };
   };
-  return G.draft(location, {
+  return AutoMovieArchetypeGarment.draft(location, {
     id: "footwear", density, fabric, spacing,
     figures: [{ id: "vamp", value: vamp }],
     parts: [
       strip("sole", length, params.sole),
-      G.panel(quarter("left")), G.panel(quarter("right")),
+      AutoMovieArchetypeGarment.panel(quarter("left")), AutoMovieArchetypeGarment.panel(quarter("right")),
       strip("toe", height),
       strip("counter", height, params.counter, { top: "mouth" }),
       strip("vamp", vamp),
@@ -53,17 +52,17 @@ export function declareFootwear(
       ...(params.fastenings ?? []),
     ],
     seams: [
-      sewRuns("toe", "sole", "toe", ["top"], ["bottom"]),
-      sewRuns("heel", "sole", "counter", ["bottom"]),
-      sewRuns("front", "toe", "vamp", ["top"], ["bottom"]),
-      sewRuns("tongue", "vamp", "tongue", ["top"], ["bottom"]),
+      ...AutoMovieArchetypeGarment.sew({ id: "toe", a: "sole", b: "toe", runs: ["top"], others: ["bottom"] }).seams!,
+      ...AutoMovieArchetypeGarment.sew({ id: "heel", a: "sole", b: "counter", runs: ["bottom"] }).seams!,
+      ...AutoMovieArchetypeGarment.sew({ id: "front", a: "toe", b: "vamp", runs: ["top"], others: ["bottom"] }).seams!,
+      ...AutoMovieArchetypeGarment.sew({ id: "tongue", a: "vamp", b: "tongue", runs: ["top"], others: ["bottom"] }).seams!,
       ...["left", "right"].flatMap((side) => {
         const opposite: string = side === "left" ? "right" : "left";
         return [
-          sewRuns(`${side}.sole`, "sole", side, [side], ["sole"]),
-          sewRuns(`${side}.toe`, "toe", side, [side], ["toe"]),
-          sewRuns(`${side}.heel`, "counter", side, [opposite], ["heel"]),
-          sewRuns(`${side}.vamp`, "vamp", side, [side], ["vamp"]),
+          ...AutoMovieArchetypeGarment.sew({ id: `${side}.sole`, a: "sole", b: side, runs: [side], others: ["sole"] }).seams!,
+          ...AutoMovieArchetypeGarment.sew({ id: `${side}.toe`, a: "toe", b: side, runs: [side], others: ["toe"] }).seams!,
+          ...AutoMovieArchetypeGarment.sew({ id: `${side}.heel`, a: "counter", b: side, runs: [opposite], others: ["heel"] }).seams!,
+          ...AutoMovieArchetypeGarment.sew({ id: `${side}.vamp`, a: "vamp", b: side, runs: [side], others: ["vamp"] }).seams!,
         ];
       }),
     ],

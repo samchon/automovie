@@ -7,7 +7,8 @@ import type { IVesselInputs } from "./IVesselInputs";
 import { VESSEL_BUILDS } from "./VESSEL_BUILDS";
 import { VESSEL_COLORS } from "./VESSEL_COLORS";
 import { declareVesselWell } from "./declareVesselWell";
-import { detailNotches, detailVesselWell } from "./detailVesselWell";
+import { detailNotches } from "./detailNotches";
+import { detailVesselWell } from "./detailVesselWell";
 import { drawVessel } from "./drawVessel";
 
 /** A ceramic bowl held from beneath in two hands. */

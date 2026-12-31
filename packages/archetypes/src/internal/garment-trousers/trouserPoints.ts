@@ -1,8 +1,8 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeTrousers } from "../../models/garment/AutoMovieArchetypeTrousers";
 import { thirdBetween } from "../garment-pattern/thirdBetween";
-import { waistDart } from "../garment-pattern/waistDart";
 import { trouserBlock } from "./trouserBlock";
 
 /**
@@ -16,16 +16,16 @@ import { trouserBlock } from "./trouserBlock";
  *   trouser block. The front lies there as the mirror image of ours
  */
 export function trouserPoints(
-  params: Trousers.IParams,
+  params: AutoMovieArchetypeTrousers.IParams,
   side: "left" | "right",
   face: "front" | "back",
 ): readonly Construction[] {
   const { rise } = params;
   const quarter = (
     side === "left" ? `${face}Left` : `${face}Right`
-  ) as keyof Trousers.IQuarters;
-  const block: Trousers.IBlock = trouserBlock(params);
-  const seam: Trousers.ICentre = block.centre[face];
+  ) as keyof AutoMovieArchetypeTrousers.IQuarters;
+  const block: AutoMovieArchetypeTrousers.IBlock = trouserBlock(params);
+  const seam: AutoMovieArchetypeTrousers.ICentre = block.centre[face];
   const id: string = `${side}.${face}`;
   const shin = { figure: `${side}.shin`, positive: true };
   const point = (id: string, x: Coordinate, y: Coordinate): Construction => ({
@@ -193,8 +193,8 @@ type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
  * curves takes handles of its own, `dartPoints`.
  */
 function waistHandles(
-  params: Trousers.IParams,
-  quarter: keyof Trousers.IQuarters,
+  params: AutoMovieArchetypeTrousers.IParams,
+  quarter: keyof AutoMovieArchetypeTrousers.IQuarters,
   id: string,
   fit: "" | ".fit",
 ): readonly Construction[] {
@@ -278,8 +278,8 @@ function handle(
  * the seams as above and a third of their own curve long.
  */
 function dartPoints(
-  params: Trousers.IParams,
-  quarter: keyof Trousers.IQuarters,
+  params: AutoMovieArchetypeTrousers.IParams,
+  quarter: keyof AutoMovieArchetypeTrousers.IQuarters,
   figures: string,
   fit: "" | ".fit",
 ): readonly Construction[] {
@@ -300,7 +300,7 @@ function dartPoints(
       "waistOutWhole",
       share(`${figures}.skinWaist`, 1 / 4),
     ),
-    ...waistDart({
+    ...AutoMovieArchetypeGarment.waistDart({
       name: (id) => `${id}${fit}`,
       turn: 1,
       curve: {

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPchip64 as Curve } from "@automovie/geometry";
+import { AutoMovieGeometryPchip64 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
@@ -30,7 +30,7 @@ export function carryHumanShoulder(
   for (let i = 1; i < n; ++i)
     if (!(angles[i]! > angles[i - 1]!)) return attachHumanProfile(sketch, profile);
   const knots: number[] = [angles[n - 1]! - 360, ...angles, first + 360, angles[1]! + 360];
-  const changes: Map<number, Curve> = new Map();
+  const changes: Map<number, AutoMovieGeometryPchip64> = new Map();
   let low: number = rows.length;
   let high: number = -1;
   for (let i = 1; i + 1 < rows.length && places[i]! <= profile.reach.to; ++i) {
@@ -40,7 +40,7 @@ export function carryHumanShoulder(
     const z: number[] = seated.map((point, k) => point[2] - original[k]![2]);
     // Periodic neighbours give both copies of the first meridian
     // identical secants. The last-to-first span has its true width.
-    changes.set(i, new Curve(knots, [z[n - 1]!, ...z, z[0]!, z[1]!]));
+    changes.set(i, new AutoMovieGeometryPchip64(knots, [z[n - 1]!, ...z, z[0]!, z[1]!]));
     low = Math.min(low, i - 1);
     high = i + 1;
   }
@@ -61,10 +61,10 @@ export function carryHumanShoulder(
       const end: number = Math.min(high, row + 2);
       const axis: number[] = places.slice(start, end + 1);
       const values: number[] = axis.map((_, i) => i + start === row ? depth : shift(i + start));
-      const slopes: number[] = Curve.slopes(axis, values);
+      const slopes: number[] = AutoMovieGeometryPchip64.slopes(axis, values);
       if (start === low) slopes[0] = 0;
       if (end === high) slopes[slopes.length - 1] = 0;
-      depth = new Curve(axis, values, slopes).at(place);
+      depth = new AutoMovieGeometryPchip64(axis, values, slopes).at(place);
     }
     return depth === 0 ? point : [point[0], point[1], point[2] + depth];
   };

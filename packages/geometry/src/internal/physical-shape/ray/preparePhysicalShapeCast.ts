@@ -31,13 +31,13 @@ export function preparePhysicalShapeCast(
     return (from, direction, reach) => {
       const along: IAutoMovieVector3 = { x: direction.x, y: direction.y, z: direction.z };
       const origin: IAutoMovieVector3 = { x: from.x, y: from.y, z: from.z };
-      const line = frame(origin, along);
+      const { from: start, along: way, line } = frame(origin, along);
       // The exact path retains the original direction. Compare reach in
       // metres only after clipping the interval in that parameter.
-      const limit: number = line.grid ? Infinity : reach;
-      let hit = span(line.from, line.along, limit, false, line.grid);
+      const limit: number = line ? Infinity : reach;
+      let hit = span(start, way, limit, false, line);
       if (hit && !hit.entry && hit.enter > 0 && rayPointCancels(origin, along, hit.enter))
-        hit = span(line.from, line.along, limit, true, line.grid);
+        hit = span(start, way, limit, true, line);
       const contact: AutoMovieGeometryPhysicalShapeRay.IContact | undefined =
         readRaySpan(hit, origin, along, reach);
       return (

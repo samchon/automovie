@@ -18,7 +18,9 @@ export interface IAutoMovieGeometryUnreadNamesInput {
   /**
    * Optional resolver for `"part-model"` references returning raw root occurrences.
    *
-   * Returns `null` when the referenced declaration is absent.
+   * Returns `null` when the referenced declaration is absent. What such a reference reads is
+   * unknown, so the names passed to it count as read. Without a resolver this holds for every
+   * reference.
    */
   readonly resolve?: (id: string) => IAutoMoviePartUse | null;
 

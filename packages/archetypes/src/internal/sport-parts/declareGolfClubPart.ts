@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGolfClub } from "../../models/sport/equipment/AutoMovieArchetypeGolfClub";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -88,16 +88,16 @@ function buildClub(
   back: "upright" | "leaning",
   colors: Readonly<Record<"grip" | "shaft" | "head", string>>,
 ): IAutoMoviePartAssembly {
-  const lean: Measure = M.less(90, lie);
-  const neck: Measure = M.plus(headHeight, hoselLength);
-  const held: Measure = M.less(length, gripLength);
-  const grip: Measure = M.times(0.5, gripDiameter);
-  const up = (height: Measure): IStandingBodies.Point => [0, M.plus(heel, height), 0];
+  const lean: Measure = MEASURE.less(90, lie);
+  const neck: Measure = MEASURE.plus(headHeight, hoselLength);
+  const held: Measure = MEASURE.less(length, gripLength);
+  const grip: Measure = MEASURE.times(0.5, gripDiameter);
+  const up = (height: Measure): IStandingBodies.Point => [0, MEASURE.plus(heel, height), 0];
   const steel = { material: "steel", color: colors.shaft, weight: { type: "allocated" } } as const;
   /** A run of the grip by shares of it, up from the end that the shaft goes into. */
   const taken = (middle: number, share: number): IStandingBodies.ISite =>
-    roundGrip(up(M.plus(held, M.times(middle, gripLength))), M.times(share, gripLength), grip);
-  const high = M.times(0.5, headHeight);
+    roundGrip(up(MEASURE.plus(held, MEASURE.times(middle, gripLength))), MEASURE.times(share, gripLength), grip);
+  const high = MEASURE.times(0.5, headHeight);
   const places = { head: { use: "head", name: "head" }, face: { use: "head", name: "face" } };
   return declareStandingBodies({
     base: "club",
@@ -106,13 +106,13 @@ function buildClub(
         solids: {
           hosel: {
             ...steel,
-            shape: roundRod(M.less(neck, high), M.times(0.5, hoselDiameter)),
+            shape: roundRod(MEASURE.less(neck, high), MEASURE.times(0.5, hoselDiameter)),
             at: up(high),
             drawing: dressOf(SPORT_DRESSES.golfClub, "hosel"),
           },
           shaft: {
             ...steel,
-            shape: roundRod(M.less(held, neck), M.times(0.5, shaftDiameter)),
+            shape: roundRod(MEASURE.less(held, neck), MEASURE.times(0.5, shaftDiameter)),
             at: up(neck),
           },
           grip: {
@@ -135,7 +135,7 @@ function buildClub(
       head: {
         body: "club",
         at: up(0),
-        turn: turnedFrame("z", M.times(-toe, lean)),
+        turn: turnedFrame("z", MEASURE.times(-toe, lean)),
         part: declareGolfHeadPart({
           width: headWidth, depth: headDepth, height: headHeight,
           loft, back, toe, lean, faceDepth, setback, color: colors.head, massKg: headKg,

@@ -7,11 +7,12 @@ import type {
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
-import { frameConstructionViews } from "../solid-construction/frameConstructionViews";
+import { mergeAxisMarks } from "../view-loft-inputs/mergeAxisMarks";
 import type { IDrawnLoop } from "./IDrawnLoop";
 import type { ISectionForm } from "./ISectionForm";
 import type { ISectionWall } from "./ISectionWall";
 import { divideLoftColumns } from "./divideLoftColumns";
+import { frameLoftAxis } from "./frameLoftAxis";
 import { prepareDrawnLoop } from "./prepareDrawnLoop";
 import { readSectionFrame } from "./readSectionFrame";
 
@@ -33,7 +34,10 @@ export function prepareLoftForm(
     return refuse("at least one loop required", "loops", 0);
   if (new Set(loft.loops.map((loop) => loop.name)).size !== loft.loops.length)
     return refuse("loop names are unique", "loops", loft.loops.map((loop) => loop.name));
-  const axis = frameConstructionViews(loft.axis);
+  const axis = frameLoftAxis(
+    loft.axis,
+    loft.loops.flatMap(({ sections }) => sections.map(({ station }) => station)),
+  );
   if (!axis.success) return axis;
   const walls: ISectionWall[] = [];
   for (const [l, loop] of loft.loops.entries()) {
@@ -68,7 +72,7 @@ export function prepareLoftForm(
       },
     );
     walls.push({
-      marks,
+      marks: mergeAxisMarks(axis.value, marks, deviation),
       hole: loop.hole === true,
       turn: turns.has(1) ? 1 : -1,
       outline: (at) => lines.map((line) => tips.get(at) ?? line(at)),
@@ -81,5 +85,6 @@ export function prepareLoftForm(
       round: loft.axis.type === "curved" || loft.axis.type === "jointed",
       frame: (at) => readSectionFrame(axis.value, at),
     },
+    ...(axis.warnings && { warnings: axis.warnings }),
   };
 }

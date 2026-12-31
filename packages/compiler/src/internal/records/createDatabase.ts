@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryPlainContentOperations as Plain,
+  AutoMovieGeometryPlainContentOperations,
   AutoMovieGeometryText,
 } from "@automovie/geometry";
 import type {
@@ -30,17 +30,21 @@ import type { ISourcePin } from "./ISourcePin";
 import type { IStore } from "./IStore";
 import type { ITrace } from "./ITrace";
 import { NO_OWNERS } from "./NO_OWNERS";
+import { changeOwners } from "./changeOwners";
 import { collectAdmissions } from "./collectAdmissions";
 import { createContext } from "./createContext";
 import { createStore } from "./createStore";
 import { describeSession } from "./describeSession";
 import { dropOverlays } from "./dropOverlays";
+import { forgetOwners } from "./forgetOwners";
 import type { DeclarationKinds } from "./inputs/DeclarationKinds";
 import type { IForest } from "./inputs/IForest";
 import type { IRoot } from "./inputs/IRoot";
+import type { IRootEdit } from "./inputs/IRootEdit";
 import type { InputKinds } from "./inputs/InputKinds";
 import { admitRoot } from "./inputs/admitRoot";
 import { emptyForest } from "./inputs/emptyForest";
+import { measureEdit } from "./inputs/measureEdit";
 import { snapshotRoot } from "./inputs/snapshotRoot";
 import { stage } from "./inputs/stage";
 import { layOver } from "./layOver";
@@ -50,6 +54,8 @@ import { observeWork } from "./observeWork";
 import { ownerForests } from "./ownerForests";
 import { register } from "./register";
 import { replaceOwners } from "./replaceOwners";
+import { requestTrial } from "./requestTrial";
+import { sampleSession } from "./sampleSession";
 import { trim } from "./trim";
 
 /**
@@ -146,17 +152,26 @@ export function createDatabase(
     }
     if (!current) return stale();
     const generation = current.production;
+    const trial = requestTrial(store);
+    trial?.debit("operations");
+    const meter = trial && measureEdit(trial);
+    if (trial) sampleSession(trial, store, memory);
     writing = true;
     try {
+      const edits: IRootEdit[] = [];
       const next: ReturnType<typeof stage> = stage(
         current,
         change,
         ++store.stamps,
+        edits,
+        meter,
       );
       if (closed || (store.codeVersion &&
           (snapshot(entry) !== current || current.production !== generation))) return stale();
       entries.set(entry, next.value);
       if (next.value !== current) {
+        if (Array.isArray(change) || current.admissions !== next.value.admissions) forgetOwners(store);
+        else changeOwners(store, edits, trial);
         store.isEdited = true;
         // An edition that nobody has asked counts for nothing.
         if (store.requests > store.editions.present)
@@ -176,6 +191,8 @@ export function createDatabase(
     } finally {
       writing = false;
       if (closed) clearStore();
+      meter?.release();
+      if (trial) sampleSession(trial, store, memory);
     }
   }
 
@@ -188,13 +205,16 @@ export function createDatabase(
         const pinned: IForest | undefined = pins.get(source);
         if (pinned) {
           pins.delete(source);
+          forgetOwners(store);
           store.isEdited = true;
           if (entries.get(entry) !== pinned) retireOverlays(pinned);
+          if (store.trial) sampleSession(requestTrial(store), store, memory);
         }
       },
     };
     const current: IForest | undefined = snapshot(entry);
     if (current) pins.set(source, current);
+    if (store.trial) sampleSession(requestTrial(store), store, memory);
     markHandle(store.handles, source);
     return source;
   }
@@ -213,9 +233,10 @@ export function createDatabase(
     locals: readonly IAutoMovieDeclaration[],
   ): IBinding {
     const admission: IAdmission = { errors: [], told: [] };
+    const trial = locals.length ? (active ? store.activeTrial : requestTrial(store)) : undefined;
     return bindRoots(
       source,
-      locals.flatMap((node) => take(source, [], node, admission) ?? []),
+      locals.flatMap((node) => take(source, [], node, admission, trial) ?? []),
       admission,
     );
   }
@@ -226,6 +247,7 @@ export function createDatabase(
     bound: readonly IRoot[],
     local: IAutoMovieDeclaration,
     { errors, told }: IAdmission,
+    trial: IStore["activeTrial"],
     segments: readonly (string | number)[] = [],
     current?: IForest,
   ): IRoot | undefined {
@@ -235,23 +257,30 @@ export function createDatabase(
     const known: InputKinds = new WeakMap();
     const name = admitRoot(local, segments, errors, store.brands, known);
     if (!name) return undefined;
-    const prior = base && matchLocalRoot(base, bound, local, known, name, current);
-    if (prior?.match !== undefined) return prior.match;
-    const beforeErrors: number = errors.length;
-    const localTold: IAdmission["told"] = [];
-    const root: IRoot = snapshotRoot(
-      kinds,
-      prior?.forest.collections ?? new Map(),
-      local,
-      segments,
-      errors,
-      localTold,
-      store.brands,
-      known,
-      name,
-    );
-    if (errors.length > beforeErrors) told.push(...localTold);
-    return root;
+    const meter = trial && measureEdit(trial);
+    try {
+      const prior = base && matchLocalRoot(base, bound, local, known, name, current, meter);
+      if (prior?.match !== undefined) return prior.match;
+      const beforeErrors: number = errors.length;
+      const localTold: IAdmission["told"] = [];
+      const root: IRoot = snapshotRoot(
+        kinds,
+        prior?.forest.collections ?? new Map(),
+        local,
+        segments,
+        errors,
+        localTold,
+        store.brands,
+        known,
+        name,
+        prior?.key,
+        meter,
+      );
+      if (errors.length > beforeErrors) told.push(...localTold);
+      return root;
+    } finally {
+      meter?.release();
+    }
   }
 
   function bindRoots(
@@ -298,9 +327,11 @@ export function createDatabase(
         ? structuredClone(admission.told)
         : [];
       const outer: IRequest | undefined = active;
+      const trial = outer ? store.activeTrial : requestTrial(store);
+      trial?.debit("operations");
       const declaration = site.local;
       const local = declaration &&
-        take(source, bound, declaration, { errors, told }, site.segments, outer?.frame?.forest);
+        take(source, bound, declaration, { errors, told }, trial, site.segments, outer?.frame?.forest);
       if (errors.length) {
         if (outer?.frame?.edges) outer.frame.reads.caught = true;
         for (let i: number = 0; i < store.traces.length; ++i)
@@ -334,6 +365,10 @@ export function createDatabase(
       };
       if (!outer) {
         active = request;
+        if (trial) {
+          store.activeTrial = trial;
+          sampleSession(trial, store, memory);
+        }
         store.peak = store.bytes;
         // After opening or complete eviction no answer predates this request.
         // The first sparse edit is still inside the undo grace period.
@@ -358,7 +393,8 @@ export function createDatabase(
       } catch (error) {
         if (request.refusal && error === request.refusal) {
           for (const trace of store.traces) trace.complete = false;
-          return { success: false, value: null, errors: [structuredClone(request.refusal)] };
+          // Clone the finding fields alone. Cloning the Error would lose them.
+          return { success: false, value: null, errors: [structuredClone({ ...request.refusal })] };
         }
         throw error;
       } finally {
@@ -382,7 +418,7 @@ export function createDatabase(
           errors: [...admission.errors],
           told: [...admission.told],
         };
-        const root = take(source, bound, local, next);
+        const root = take(source, bound, local, next, active ? store.activeTrial : requestTrial(store));
         return bindRoots(source, root ? [...bound, root] : bound, next, entryOwner ?? owner, plan);
       },
       withPlan(nextPlan: IRequestPlan | undefined): IBinding {
@@ -435,6 +471,7 @@ export function createDatabase(
           store.traces.pop();
           // The program can change after the last read, including inside a nested trace.
           if (collector.complete) {
+            let checked = false;
             try {
               for (const [observed, generation] of collector.sources) {
                 const current = snapshot(typeof observed === "string" ? observed : observed.entry);
@@ -451,10 +488,12 @@ export function createDatabase(
                   else if (previous !== generation) parent.complete = false;
                 }
               }
-            } catch (error) {
-              if (subscriber) subscriber.incompleteTrace = true;
-              if (parent) parent.complete = false;
-              throw error;
+              checked = true;
+            } finally {
+              if (!checked) {
+                if (subscriber) subscriber.incompleteTrace = true;
+                if (parent) parent.complete = false;
+              }
             }
           }
           if (subscriber && !collector.complete) subscriber.incompleteTrace = true;
@@ -477,7 +516,7 @@ export function createDatabase(
         inputTokens.sort(AutoMovieGeometryText.compareCodeUnits);
         recordDigests.sort(AutoMovieGeometryText.compareCodeUnits);
         const codeVersion: string = store.bundle ?? "";
-        const digest: string = Plain.digestPlainContent([
+        const digest: string = AutoMovieGeometryPlainContentOperations.digestPlainContent([
           codeVersion,
           store.providerIdentity.digest ?? "",
           inputTokens,
@@ -540,6 +579,7 @@ export function createDatabase(
       }
       // A cached overlay is only a shortcut for the next inline admission.
       // Give up the oldest ones before evicting an answer or its undo hint.
+      if (store.bytes > store.capacity) forgetOwners(store);
       if (store.bytes > store.capacity)
         for (const [base, owners] of overlayOwners) {
           releaseOverlays(base, owners);
@@ -548,12 +588,21 @@ export function createDatabase(
       trim(request, ownerForests(entries, pins));
     } finally {
       active = undefined;
+      if (store.ordinarySlots) delete store.ordinarySlots;
+      const trial = store.activeTrial;
+      if (store.trialCopies) {
+        for (const release of store.trialCopies.pending) release();
+        delete store.trialCopies;
+      }
+      if (trial) store.activeTrial = undefined;
       if (closed) clearStore();
+      if (trial) sampleSession(trial, store, memory, true);
     }
   }
 
   function clearStore(): void {
     overlayOwners.clear();
+    delete store.ownerIndex;
     store.records.clear();
     store.beside.clear();
     store.charges.clear();
@@ -562,12 +611,14 @@ export function createDatabase(
     store.partDigests.clear();
     store.queries.clear();
     store.handles = new WeakSet();
+    delete store.ownedViews;
     store.verifiedPlain = new WeakMap();
     store.immutable = new WeakSet();
     store.identities = new WeakMap();
     store.nextIdentity = 0;
     store.keptIds = 0;
     store.bytes = 0;
+    if (store.trialWorkspace) store.trialWorkspace = 0;
     store.peak = 0;
   }
 
@@ -583,6 +634,7 @@ export function createDatabase(
   function close(): void {
     idle();
     invalidate();
+    if (store.trial) sampleSession(requestTrial(store), store, memory);
   }
 
   function install<Key, Value, Kind extends string, Fallback>(

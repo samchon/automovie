@@ -12,7 +12,7 @@ import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { TERMINAL_KEYS } from "../payment-hardware/TERMINAL_KEYS";
-import { pressedKeyBank } from "./pressedKeys";
+import { pressedKeyBank } from "./pressedKeyBank";
 
 type Measure = IObjectPart.Measure;
 
@@ -123,7 +123,7 @@ export function declareCardTerminalPart(
         KEYS.map(({ name, column, back }) => ({
           name,
           control: name,
-          site: name,
+          site: `${name}Push`,
           x: scaled<string>(column, keyPitch),
           z: scaled<string>(difference<never>(2.5, back), keyPitch),
         })),

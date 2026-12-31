@@ -3,7 +3,7 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
@@ -38,7 +38,7 @@ export function declareSpokedRingPart(
   // Placing `inner` at `-(hubRadius + spokeLength / 2)` seats the spoke from hub wall to rim inner wall.
   const spokeInnerX = scaled(-1, sum(hubRadius, scaled(0.5, spokeLength)));
 
-  const hubBoss: IAutoMoviePartLeaf = A.leaf({
+  const hubBoss: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: {
         type: "tube",
@@ -58,7 +58,7 @@ export function declareSpokedRingPart(
     drawing: contouredRing(0.3),
   });
 
-  const rim: IAutoMoviePartLeaf = A.leaf({
+  const rim: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: {
         type: "tube",
@@ -88,7 +88,7 @@ export function declareSpokedRingPart(
     drawing: params.rimDrawing ?? contouredRing(0.85),
   });
 
-  const spoke: IAutoMoviePartLeaf = A.leaf({
+  const spoke: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: {
         type: "box",
@@ -108,19 +108,19 @@ export function declareSpokedRingPart(
   // Keep the public radial keys on the anchor. Geometry turns each port about the axle.
   const pitch = quotient<never>(360, spokeCount);
   const key = "spoke-{spoke}";
-  const spokeAnchor = A.frame({ center: partPort([0, 0, 0], "base") });
+  const spokeAnchor = AutoMovieArchetypePart.frame({ center: partPort([0, 0, 0], "base") });
 
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "hubBoss",
     uses: {
-      hubBoss: A.use(hubBoss),
-      rim: A.use(rim),
-      spokeRing: A.use(
-        A.assemble({
+      hubBoss: AutoMovieArchetypePart.use(hubBoss),
+      rim: AutoMovieArchetypePart.use(rim),
+      spokeRing: AutoMovieArchetypePart.use(
+        AutoMovieArchetypePart.assemble({
           base: "anchor",
           uses: {
-            anchor: A.use(spokeAnchor),
-            spokes: A.repeat(A.use(spoke), []),
+            anchor: AutoMovieArchetypePart.use(spokeAnchor),
+            spokes: AutoMovieArchetypePart.repeat(AutoMovieArchetypePart.use(spoke), []),
           },
           joins: {},
           groups: [{
@@ -136,29 +136,29 @@ export function declareSpokedRingPart(
                   [key]: partPort([0, 0, 0], "support", turnedFrame("y", scaled<string>({ dimension: "{spoke}" }, pitch))),
                 },
               },
-              joins: { [key]: A.fixed(A.ref("anchor", key), A.ref("spokes", "inner", key)) },
+              joins: { [key]: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("anchor", key), AutoMovieArchetypePart.ref("spokes", "inner", key)) },
             },
           }],
           ports: {
-            center: A.ref("anchor", "center"),
+            center: AutoMovieArchetypePart.ref("anchor", "center"),
           },
         }),
       ),
     },
     joins: {
-      rimJoin: A.fixed(A.ref("hubBoss", "center"), A.ref("rim", "center")),
-      spokesJoin: A.fixed(
-        A.ref("hubBoss", "center"),
-        A.ref("spokeRing", "center"),
+      rimJoin: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("hubBoss", "center"), AutoMovieArchetypePart.ref("rim", "center")),
+      spokesJoin: AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref("hubBoss", "center"),
+        AutoMovieArchetypePart.ref("spokeRing", "center"),
       ),
     },
     ports: {
-      seat: A.ref("hubBoss", "seat"),
-      tread: A.ref("hubBoss", "tread"),
-      mark: A.ref("rim", "mark"),
+      seat: AutoMovieArchetypePart.ref("hubBoss", "seat"),
+      tread: AutoMovieArchetypePart.ref("hubBoss", "tread"),
+      mark: AutoMovieArchetypePart.ref("rim", "mark"),
     },
     sites: {
-      grip: A.ref("rim", "grip"),
+      grip: AutoMovieArchetypePart.ref("rim", "grip"),
     },
   });
 }

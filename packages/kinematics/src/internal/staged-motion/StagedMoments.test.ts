@@ -1,9 +1,9 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagedMotion, IAutoMovieStagingNumber } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieKinematicsFramePlaying as Frames } from "../../services/AutoMovieKinematicsFramePlaying";
+import { AutoMovieKinematicsFramePlaying } from "../../services/AutoMovieKinematicsFramePlaying";
 import { carryMotion } from "../test/carryMotion";
 import { refuseStaged } from "../test/refuseStaged";
 import { StagedMoments } from "./StagedMoments";
@@ -19,9 +19,9 @@ test("two cycles cannot name the same held frame even when only one has the pass
     { statement: { path: ["hop", "lift"], passes: [0] }, second: 0.7 },
     { statement: { path: ["hop", "lift"], passes: [1] }, second: 1.7 },
   ];
-  const alone = Frames.prepare({ motion: base, frames: [body], tolerance: 0.001 });
+  const alone = AutoMovieKinematicsFramePlaying.prepare({ motion: base, frames: [body], tolerance: 0.001 });
   for (const instants of [times, [...times].reverse()]) {
-    const answer = Frames.prepare({
+    const answer = AutoMovieKinematicsFramePlaying.prepare({
       motion: { ...base, instants },
       frames: [held(lift(0)), body, held(lift(-1)), held(lift(1))], tolerance: 0.001,
     });
@@ -34,7 +34,7 @@ test("two cycles cannot name the same held frame even when only one has the pass
 
 test("the name of a group belongs to its cycle before the edge or inner name is read", () => {
   const base = carryMotion(7);
-  const report = Reading.openReport("moments");
+  const report = AutoMovieGeometryRigReadingOperations.openReport("moments");
   const moments = new StagedMoments({
     ...base,
     instants: [{ statement: { path: ["walk", "left", "lift"], passes: [0] }, second: 0.3 }],
@@ -47,7 +47,7 @@ test("the name of a group belongs to its cycle before the edge or inner name is 
 
 test("a cycle behind an outer group is outside the reader's scope", () => {
   const base = carryMotion(7);
-  const report = Reading.openReport("moments");
+  const report = AutoMovieGeometryRigReadingOperations.openReport("moments");
   const moments = new StagedMoments({
     ...base,
     groups: ["walk", "hop"].map((id) => ({
@@ -63,7 +63,7 @@ test("a cycle behind an outer group is outside the reader's scope", () => {
 
 test("a pass is named through the groups around its cycle, and what stands beside the passes is not", () => {
   const base = carryMotion(7);
-  const report = Reading.openReport("moments");
+  const report = AutoMovieGeometryRigReadingOperations.openReport("moments");
   const moments = new StagedMoments({
     ...base,
     groups: [["act"], ["act", "walk"], ["act", "hop"]].map((path) => ({
@@ -84,7 +84,7 @@ test("a pass is named through the groups around its cycle, and what stands besid
 });
 
 test("a number that only a staging knows leaves a moment of a motion out, told at its place", () => {
-  const report = Reading.openReport("moments");
+  const report = AutoMovieGeometryRigReadingOperations.openReport("moments");
   const moments = new StagedMoments({
     ...carryMotion(7), instants: [{ statement: { path: ["lift"], passes: [] }, second: 0.3 }],
   }, report);
@@ -103,7 +103,7 @@ test.each([1, 32, 64])("the reader indexes %i passes once and reads in either di
     },
     second: (pass + 1) / count,
   }));
-  const report = Reading.openReport("moments");
+  const report = AutoMovieGeometryRigReadingOperations.openReport("moments");
   const moments = new StagedMoments({ ...carryMotion(7), instants }, report);
   assert.equal(reads, 0);
   for (let pass = 0; pass < count; ++pass) {

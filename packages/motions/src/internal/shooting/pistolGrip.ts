@@ -27,9 +27,9 @@ export function pistolGrip(
 export namespace pistolGrip {
   /** Geometry of one hand's grip on a pistol. */
   export interface IHandGrip {
-    readonly radius: number;
+    readonly radius: IAutoMovieStagingNumber;
     readonly round: IAutoMovieStagingNumber;
-    readonly x?: number;
+    readonly x?: IAutoMovieStagingNumber;
   }
 
   /** Whose hand is on which pistol. */

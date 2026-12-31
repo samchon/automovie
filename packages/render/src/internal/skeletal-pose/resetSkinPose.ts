@@ -9,6 +9,7 @@ export function resetSkinPose(pose: ISkinPose): void {
   pose.skin = null;
   pose.restPosition = null;
   pose.posePosition = null;
+  pose.rounded = false;
   pose.poseMorphs = [];
   pose.poseSparseMorphLayout = null;
   pose.poseSparseMorphVersion = -1;

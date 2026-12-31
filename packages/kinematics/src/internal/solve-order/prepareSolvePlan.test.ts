@@ -3,9 +3,9 @@ import { AutoMoviePhysicsImpact } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieKinematicsLoadReading as Loads } from "../../services/AutoMovieKinematicsLoadReading";
+import { AutoMovieKinematicsLoadReading } from "../../services/AutoMovieKinematicsLoadReading";
 import type { AutoMovieKinematicsSolveOrder } from "../../services/AutoMovieKinematicsSolveOrder";
-import { AutoMovieKinematicsStagingReporting as Reporting } from "../../services/AutoMovieKinematicsStagingReporting";
+import { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import { findingsOf } from "../finding-placing/findingsOf";
@@ -442,10 +442,10 @@ function measureRide(height: number) {
           within: { least: force, most: force }, tolerance: 0.001 } },
     ],
   });
-  const [load] = Loads.prepare(carried).read(1, "left");
+  const [load] = AutoMovieKinematicsLoadReading.prepare(carried).read(1, "left");
   assert.ok(load?.type === "loaded");
   near(load.force.y, force, 1e-9, "accelerating payload");
-  const report = acceptStaged(Reporting.report({
+  const report = acceptStaged(AutoMovieKinematicsStagingReporting.report({
     ...carried, laid: null, masses: [], held: [], rounds: [], untested: [], assumed: [],
   }));
   assert.deepEqual(report.statements[carried.numberOf("bears")]!.answers.map(({ outcome }) => outcome.type), ["met"]);

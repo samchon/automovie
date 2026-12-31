@@ -4,7 +4,7 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeScenicBasket as ScenicBasket } from "./AutoMovieArchetypeScenicBasket";
+import { AutoMovieArchetypeScenicBasket } from "./AutoMovieArchetypeScenicBasket";
 
 test.each([
   [{}, 1, 0.4],
@@ -12,15 +12,15 @@ test.each([
   [{ piece: "lid", kg: 0.2 }, 0.2, 0.14 * 0.4],
   [{ kind: "woodenFishBasket", kg: 1.1 }, 1.1, 0.4],
 ] as const)("stands a basket of %j at its height and mass", (params, kg, height) =>
-  assertObjectPart(ScenicBasket.part(params), { kg, size: [undefined, height, undefined] }),
+  assertObjectPart(AutoMovieArchetypeScenicBasket.part(params), { kg, size: [undefined, height, undefined] }),
 );
 
 test("lifts the lid off and meets it again as its own piece", () =>
   readObjects(
     {
-      whole: ScenicBasket.part(),
-      open: ScenicBasket.part({ piece: "open" }),
-      lid: ScenicBasket.part({ piece: "lid" }),
+      whole: AutoMovieArchetypeScenicBasket.part(),
+      open: AutoMovieArchetypeScenicBasket.part({ piece: "open" }),
+      lid: AutoMovieArchetypeScenicBasket.part({ piece: "lid" }),
     },
     ({ site, weigh }) => {
       assertTriple(site("whole", "top").at, [0, 0.4, 0], "shut");

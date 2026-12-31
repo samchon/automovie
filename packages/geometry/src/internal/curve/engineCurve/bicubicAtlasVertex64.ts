@@ -13,7 +13,7 @@ import type {
   IAutoMovieBicubicAtlasVertex64,
 } from "../../../geometry/surface/IAutoMovieBicubicAtlasVertex64";
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
-import { scale as scale64 } from "../engineCurveMath64/scale";
+import { scale } from "../engineCurveMath64/scale";
 import { atlasSampleSide } from "./atlasSampleSide";
 
 /**
@@ -88,7 +88,7 @@ export function bicubicAtlasVertex64(
       throw new Error("resource-unprocessed: global vertex index exhausted");
     const result: IAutoMovieBicubicAtlas64.IVertex = {
       index: cursor.nextIndex++,
-      position: scale64(position, 0.001),
+      position: scale(position, 0.001),
     };
     chunk.positions.push(...result.position);
     chunk.normals.push(...value.normal);

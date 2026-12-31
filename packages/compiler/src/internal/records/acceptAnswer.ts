@@ -3,6 +3,7 @@ import type { IKept } from "./IKept";
 import type { IQuery } from "./IQuery";
 import type { IRecord } from "./IRecord";
 import type { IStore } from "./IStore";
+import { NO_OWNERS } from "./NO_OWNERS";
 import { charge } from "./charge";
 import { digestAnswer } from "./digestAnswer";
 import { equalValues } from "./equalValues";
@@ -11,6 +12,7 @@ import { isMutable } from "./isMutable";
 import { keepValue } from "./keepValue";
 import { measureValue } from "./measureValue";
 import { releaseKept } from "./releaseKept";
+import { replaceOwners } from "./replaceOwners";
 import { shareLists } from "./shareLists";
 
 /**
@@ -23,28 +25,29 @@ export function acceptAnswer(
   store: IStore,
   record: IRecord,
   answer: IAnswer,
-  previous: IAnswer | null = record.answer,
+  previous: Pick<IAnswer, "value"> | null = record.hint ?? record.answer,
   projected?: Pick<ReadonlySet<object>, "has">,
 ): IAnswer {
   const { query, answer: before }: IRecord = record;
   // A settled answer gives the same values at every read, so an equal one goes before anything
   // of it is walked for the store. Of any other one compare the snapshot. Comparing the raw
   // result first would call an accessor twice whenever this record actually changed.
-  if (before && query.settled && !query.opaque && equalValues(before, answer, query.frozen))
+  const debit = store.activeTrial?.debit;
+  if (before && query.settled && !query.opaque && equalValues(before, answer, query.frozen, debit))
     return before;
   const fresh: IFresh = query.opaque
     ? ownOpaque(store, answer, query, projected)
     : ownPlain(store, answer, query, previous);
   if (before && (query.opaque
-    ? equalObjects(query, before, fresh.answer)
+    ? equalObjects(query, before, fresh.answer, store.activeTrial)
     : !(query.settled && fresh.isAsBuilt) &&
-      equalValues(before, fresh.answer, query.frozen)))
+      equalValues(before, fresh.answer, query.frozen, debit)))
     return before;
   const spine: Set<object> | null = fresh.spine ?? null;
   const value = fresh.answer.value;
   const added = !query.opaque && value !== null && typeof value === "object" && !store.kept.has(value)
     ? value : undefined;
-  if (added) keepValue(store, added, fresh.valueOwners);
+  const installed = added ? keepValue(store, added, fresh.valueOwners) : undefined;
   const addedOpaque =
     query.opaque &&
     query.settled &&
@@ -64,10 +67,13 @@ export function acceptAnswer(
     try {
       same = record.digest === digestAnswer(store, fresh.answer, query.frozen);
     } catch (error) {
-      if (added) releaseKept(store, added);
+      if (added && installed) releaseKept(store, added, installed);
       throw error;
     }
   }
+  if (query.identity && !fresh.answer.success && value === null && store.capacity > 0 &&
+      previous?.value !== undefined && previous.value !== null)
+    keepHint(store, record, previous.value);
   record.spine = spine;
   if (!same) ++record.serial;
   record.digest = null;
@@ -80,6 +86,18 @@ export function acceptAnswer(
     store.opaqueKept.set(fresh.answer, owners);
   charge(store, record, "answer", owners);
   return fresh.answer;
+}
+
+/** Take the value before the old answer retires. Its findings and reads stay behind. */
+function keepHint(store: IStore, record: IRecord, value: unknown): void {
+  if (record.hint?.value === value) return;
+  const owners = new Map<object, number>();
+  // Kept plain and settled runtime roots already have their complete child links.
+  const bytes = inspectOpaque(store, value, (item, size) => owners.set(item, size));
+  const hint = { value, owners };
+  owners.set(hint, bytes + 16);
+  replaceOwners(store, record.hint?.owners ?? NO_OWNERS, owners);
+  record.hint = hint;
 }
 
 /** An answer as the session keeps it. */
@@ -98,10 +116,10 @@ interface IFresh {
 }
 
 /** Two runtime objects cannot be compared here, so only their computation can say that they are equal. */
-function equalObjects(query: IQuery, before: IAnswer, after: IAnswer): boolean {
+function equalObjects(query: IQuery, before: IAnswer, after: IAnswer, trial: IStore["activeTrial"]): boolean {
   return query.equals !== undefined && before.success && after.success &&
     before.value !== null && after.value !== null &&
-    equalValues({ ...before, value: null }, { ...after, value: null }) &&
+    equalValues({ ...before, value: null }, { ...after, value: null }, false, trial?.debit) &&
     query.equals(before.value, after.value);
 }
 
@@ -116,9 +134,9 @@ function ownOpaque(store: IStore, answer: IAnswer, query: IQuery, projected?: Pi
     let valueOwners: ReadonlyMap<object, number> | undefined = plain
       ? plain.owners : store.opaqueKept.get(raw);
     if (valueOwners !== undefined) {
-      // An unchanged settled answer has one complete owner table. Each
-      // borrowing record charges it independently until its own release.
-      const whole = query.settled ? store.opaqueKept.get(answer) : undefined;
+      // Only the producer can certify this exact wrapper. A new wrapper
+      // must expose every finding even when it forwards the same value.
+      const whole = store.opaqueKept.get(answer);
       if (whole) return { answer, owners: whole, valueOwners, isAsBuilt: true };
     }
     // A finding can point back into the value. Charge its slot, but walk the target
@@ -163,7 +181,7 @@ function ownPlain(
   store: IStore,
   answer: IAnswer,
   query: IQuery,
-  previous: IAnswer | null,
+  previous: Pick<IAnswer, "value"> | null,
 ): IFresh {
   const findings = { ...answer };
   const raw = findings.value;

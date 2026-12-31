@@ -8,13 +8,18 @@ import type { ILooseRuleCache } from "./ILooseRuleCache";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
+import type { ILooseTrees } from "./ILooseTrees";
+import { MAX_SYMBOLIC } from "./MAX_SYMBOLIC";
 import { bindSystemWorkspace } from "./bindSystemWorkspace";
+import { createLooseTrees } from "./createLooseTrees";
+import { keepElimination } from "./keepElimination";
 import { listHeld } from "./listHeld";
 import { listMeets } from "./listMeets";
 import { measurePieces } from "./measurePieces";
 import { ownsImpulse } from "./ownsImpulse";
 import { prepareMeshSpan } from "./prepareMeshSpan";
 import { prepareSystem } from "./prepareSystem";
+import { prepareTrees } from "./prepareTrees";
 import { prepareWeave } from "./prepareWeave";
 import { readBase } from "./readBase";
 import { readLooseRule } from "./readLooseRule";
@@ -26,6 +31,8 @@ import { spanEnd } from "./spanEnd";
  * A point that something led carries meets nothing, because nothing could move it away. A push of the first
  * second is that of the state in which the span begins. A hold with a point of a sheet or a volume is met by the small
  * steps and not in the system.
+ *
+ * A stepped span finds the search trees of the request ready, and builds here those that it is the first to need.
  *
  * @param parted Whether each hold has let go.
  * @param gone Statements of the ties that parted.
@@ -54,6 +61,7 @@ export function prepareSpan(
       solids.entries()
     ) {
       if (one.links?.links[solid]?.solids.length === 0) continue;
+        one.work?.debit("operations");
       const rule: ILooseRule = readLooseRule(
         contacts,
         part,
@@ -72,7 +80,8 @@ export function prepareSpan(
         continue;
       function add(item: number, a: number, b?: number): void {
         if (fixed.has(a) && (b === undefined || fixed.has(b))) return;
-        const points = pointsByItem[item] ??= b === undefined ? [a] : [a, b];
+        pointsByItem[item] ??= b === undefined ? [a] : [a, b];
+        const points = pointsByItem[item];
         pairs.push({ item, points, solid, cord, rule, slot: item * solids.length + solid });
       }
       if (!following || rule.kind !== "passes")
@@ -107,14 +116,19 @@ export function prepareSpan(
   const acts: readonly boolean[] = holds.map(
     ({ during }, hold) => parted[hold] === 0 && middle >= during.start && middle < during.end,
   );
-  type Mechanics = Pick<ILooseSpan, "system" | "arrange" | "meets" | "weave" | "outside" | "pushes">;
+  const trees: ILooseTrees = one.trees ?? createLooseTrees(one);
+  type Mechanics = Pick<ILooseSpan, "system" | "arrange" | "meets" | "weave" | "outside" | "pushes" | "release">;
   if (following) {
     // A lag span may later need reactions. Build only the missing operations.
     let full: Mechanics | undefined;
-    const mechanics = (): Mechanics => full ??= prepareMechanics();
+    const mechanics = (): Mechanics => {
+      full ??= prepareMechanics();
+      return full;
+    };
     return {
       start, end, pairs, base, shape: shaped ? shape : null,
-      meshes: prepareMeshSpan(one, middle, acts, base, ruleCache),
+      meshes: prepareMeshSpan(one, middle, acts, base, ruleCache, trees, false),
+      release() { full?.release?.(); },
       get system() { return mechanics().system; },
       get arrange() { return mechanics().arrange; },
       get meets() { return mechanics().meets; },
@@ -123,15 +137,18 @@ export function prepareSpan(
       get pushes() { return mechanics().pushes; },
     };
   }
+  const acting: Mechanics = prepareMechanics();
+  const meshes: ILooseSpan["meshes"] = prepareMeshSpan(one, middle, acts, base, ruleCache, trees, true);
+  prepareTrees(one, trees, { pairs, meets: acting.meets, weave: acting.weave, meshes }, { places, rigids: states }, start);
   return {
     start,
     end,
     pairs,
-    ...prepareMechanics(),
-    meshes: prepareMeshSpan(one, middle, acts, base, ruleCache),
+    ...acting,
+    meshes,
     base,
     shape: shaped ? shape : null,
-    solidTreeCache: { tree: null },
+    solidTreeCache: trees.solidTreeCache,
     searched: new Map(),
   };
 
@@ -151,7 +168,12 @@ export function prepareSpan(
           : {}),
       })),
     };
-    const system: ILooseSystem = prepareSystem(joined, strung, []);
+    function layOut(couplings: readonly ILooseCoupling[], key: string): ILooseSystem {
+      return prepareSystem(joined, strung, couplings, (sizes, conditions, joints) =>
+        keepElimination(trees.layouts, key, sizes, conditions, joints, one.storage),
+      );
+    }
+    const system: ILooseSystem = layOut([], "");
     const symbolic: Map<
       string,
       Omit<ILooseSystem, "values" | "right" | "forces" | "scratch">
@@ -160,22 +182,28 @@ export function prepareSpan(
     let activeSystem: ILooseSystem = system;
     function arrange(couplings: readonly ILooseCoupling[]): ILooseSystem {
       if (couplings.length === 0) {
+        if (activeSystem !== system) activeSystem.release?.();
         activeKey = "";
         activeSystem = system;
         return system;
       }
       const key: string = canonicalCouplingKey(couplings);
       if (key === activeKey) return activeSystem;
+      if (activeSystem !== system) activeSystem.release?.();
       let layout = symbolic.get(key);
       let next: ILooseSystem;
       if (layout !== undefined) {
         symbolic.delete(key);
         symbolic.set(key, layout);
-        next = bindSystemWorkspace(layout, masses.length);
+        next = bindSystemWorkspace(layout, masses.length, one.storage);
       } else {
-        next = prepareSystem(joined, strung, couplings);
-        const { values: _v, right: _r, forces: _f, scratch: _s, ...immutable } = next;
-        layout = immutable;
+        next = layOut(couplings, key);
+        // Reading a numeric getter would allocate storage just to discard it.
+        const { elimination, points, rigids, activeRigids, joints, relations, pulls, twists, holds } = next;
+        layout = {
+          elimination, points, rigids, joints, relations, pulls, twists, holds,
+          ...(activeRigids === undefined ? {} : { activeRigids }),
+        };
         if (symbolic.size >= MAX_SYMBOLIC) {
           const oldest: string | undefined = symbolic.keys().next().value;
           if (oldest !== undefined) symbolic.delete(oldest);
@@ -212,17 +240,18 @@ export function prepareSpan(
     );
     return {
       meets: listMeets(one, middle, undefined, ruleCache),
-      weave: prepareWeave(one, middle, ruleCache),
+      weave: prepareWeave(one, middle, ruleCache, trees),
       outside,
       pushes,
       system,
       arrange,
+      release() {
+        if (activeSystem !== system) activeSystem.release?.();
+        system.release?.();
+      },
     };
   }
 }
-
-/** Upper bound on retained symbolic elimination layouts per span to prevent O(N^2) sliding-contact retention. */
-const MAX_SYMBOLIC: number = 64;
 
 /** Canonical order- and duplicate-invariant key over couplings in O(C log C). */
 function canonicalCouplingKey(couplings: readonly ILooseCoupling[]): string {

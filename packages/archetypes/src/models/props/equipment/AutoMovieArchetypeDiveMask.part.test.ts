@@ -5,14 +5,14 @@ import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeDiveMask as DiveMask } from "./AutoMovieArchetypeDiveMask";
+import { AutoMovieArchetypeDiveMask } from "./AutoMovieArchetypeDiveMask";
 
 test("declares a diving mask centred on its lens at reference size and mass", () => {
-  const part = DiveMask.part();
+  const part = AutoMovieArchetypeDiveMask.part();
   assertObjectPart(part, {
-    kg: DiveMask.REFERENCE.mass,
-    foot: -0.5 * DiveMask.REFERENCE.height,
-    size: [undefined, DiveMask.REFERENCE.height, undefined],
+    kg: AutoMovieArchetypeDiveMask.REFERENCE.mass,
+    foot: -0.5 * AutoMovieArchetypeDiveMask.REFERENCE.height,
+    size: [undefined, AutoMovieArchetypeDiveMask.REFERENCE.height, undefined],
     tolerance: 2e-3,
   });
   assert.deepEqual(
@@ -21,24 +21,24 @@ test("declares a diving mask centred on its lens at reference size and mass", ()
   );
   return readObjects({ mask: part }, ({ site }) => {
     assertTriple(site("mask", "wear").out, [0, 0, -1], "wear out");
-    assertTriple(site("mask", "nose").at, [0, -0.5 * DiveMask.REFERENCE.height, DiveMask.REFERENCE.noseReach], "nose");
+    assertTriple(site("mask", "nose").at, [0, -0.5 * AutoMovieArchetypeDiveMask.REFERENCE.height, AutoMovieArchetypeDiveMask.REFERENCE.noseReach], "nose");
   });
 });
 
 test("declares a yielding limp strap when strap matter is given", () => {
-  const part = DiveMask.part({
+  const part = AutoMovieArchetypeDiveMask.part({
     matter: { stretch: 1e4, bend: 1e-3, twist: 1e-3, damping: 0.1, source: "silicone strap" },
   });
   assertObjectPart(part, {
-    kg: DiveMask.REFERENCE.mass,
-    foot: -0.5 * DiveMask.REFERENCE.height,
+    kg: AutoMovieArchetypeDiveMask.REFERENCE.mass,
+    foot: -0.5 * AutoMovieArchetypeDiveMask.REFERENCE.height,
     tolerance: 2e-3,
   });
   assert.ok("strap" in part.uses);
 });
 
 test("holds the strap outside a wider lens and seats the skirt behind it", () => {
-  const mask = DiveMask.part({
+  const mask = AutoMovieArchetypeDiveMask.part({
     width: 0.18, height: 0.092, lensDepth: 0.012, noseReach: 0.024,
     skirtDepth: 0.04, skirtThickness: 0.006, seatDepth: 0.032,
     strapHeight: 0.026, strapReach: 0.14, strapThickness: 0.004,

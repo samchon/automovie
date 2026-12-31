@@ -7,7 +7,8 @@ import type { ICrossingSlot } from "./ICrossingSlot";
  * one comes near is never placed vertex by vertex.
  *
  * Each axis of the world takes the extent along each axis of the frame by the size of its share,
- * which holds the turned box. The error of the vertices widens it. The part has a triangle.
+ * which holds the turned box. The error of the vertices widens it. The part has a triangle. An
+ * axis along which a place overflows has no end in either direction, so no pair is parted by it.
  *
  * @returns Whether the new box reaches beyond the previous one.
  *
@@ -20,16 +21,20 @@ export function boxCrossingPart({ place, extent, box, error }: ICrossingSlot): b
     // rounded coordinate, even when the local terms cancel the translation.
     let low: number = 0;
     let high: number = 0;
+    const origin: number = place[9 + axis]!;
+    let reach: number = Math.abs(origin);
     for (let from: number = 0; from < 3; ++from) {
       const share: number = place[3 * from + axis]!;
       const one: number = share * extent[from]!;
       const other: number = share * extent[from + 3]!;
       low += Math.min(one, other);
       high += Math.max(one, other);
+      reach += Math.max(Math.abs(one), Math.abs(other));
     }
-    const origin: number = place[9 + axis]!;
-    const min: number = lowerSum(low + origin, -error);
-    const max: number = upperSum(high + origin, error);
+    // The sizes find an overflow before opposite infinities meet in a sum.
+    const finite: boolean = reach < Infinity;
+    const min: number = finite ? lowerSum(low + origin, -error) : -Infinity;
+    const max: number = finite ? upperSum(high + origin, error) : Infinity;
     if (min < box[axis]! || max > box[axis + 3]!) expanded = true;
     box[axis] = min;
     box[axis + 3] = max;

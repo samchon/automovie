@@ -46,6 +46,8 @@ export namespace AutoMovieMotionJump {
     readonly plants: AutoMovieMotionWhen;
     /** Legs by which the swinging foot rises as it passes. */
     readonly lift: IAutoMovieStagingNumber;
+    /** Share of the mass over the foot that has just come down at `plants`. The rest is over the toe pads of the free foot, which still pushes. */
+    readonly landingShare: IAutoMovieStagingNumber;
     /** Hip and knee flexion in degrees for the free leg at `air`. */
     readonly airBends: { readonly hip: IAutoMovieStagingNumber; readonly knee: IAutoMovieStagingNumber };
   }
@@ -107,13 +109,15 @@ export namespace AutoMovieMotionJump {
     const start = step === undefined ? 0 : sharedNumber("@Passage/step", step.z);
     const ahead = sharedNumber("@Passage/ahead", advance);
     const lands = sum(start, ahead);
+    // The shares of both feet at `plants` come from one value.
+    const planted = step === undefined ? 0 : sharedNumber("@Passage/landingShare", step.landingShare);
     const bears = step === undefined ? SIDES : [otherOf(step.free)];
     const [first, ...others] = [
       beat("still", still),
       ...(step === undefined ? [] : [
         beat("loads", step.loads, { root: hipsAt({ x: null, y: null, z: null }), named: [massOver({ [`${step.free}Sole`]: 1 })], sets: "still" }),
         beat("passes", step.passes, { named: [footRaised(otherOf(step.free), legs({ y: step.lift, z: sum({ value: start, factor: 0.5 }) }))] }),
-        beat("plants", step.plants, { root: hipsAt({ x: null, y: null, z: null }), named: [massOver({ [`${step.free}ToePads`]: PLANTED.free, [`${bears[0]!}Sole`]: PLANTED.bears })] }),
+        beat("plants", step.plants, { root: hipsAt({ x: null, y: null, z: null }), named: [massOver({ [`${step.free}ToePads`]: sum(1, { value: planted, factor: -1 }), [`${bears[0]!}Sole`]: planted })] }),
       ]),
       beat("low", sinks, { root: hipsAt(legs({ y: low.hips.y, z: sum(start, low.hips.z) })), named: [chestAt(legs({ z: sum(start, low.chest.z) }))], sets: step === undefined ? "still" : null }),
       beat("takeoff", pushes),
@@ -141,9 +145,6 @@ export namespace AutoMovieMotionJump {
     });
   }
 }
-
-/** Shares of the mass at `plants`, while the free foot still pushes and the other one has just come down ahead of it. */
-const PLANTED = { free: 0.55, bears: 0.45 } as const;
 
 /** Degrees about each axis within which a body that turned in the air faces as it does after the whole turns. */
 const ROUND: IAutoMovieDirections = { turnX: bounded(12), turnY: bounded(12), turnZ: bounded(12) };

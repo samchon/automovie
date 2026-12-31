@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { test } from "vitest";
 
+import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import type { IScatteredField } from "./IScatteredField";
 import { prepareScatteredField } from "./prepareScatteredField";
 
@@ -11,6 +13,54 @@ const ROUNDING: number = 1e-12;
 
 /** Half the reach away the kernel has the share `(1/2)^5 (5/2 + 1) = 7/64`. */
 const HALF: number = 7 / 64;
+
+test("one site retains the rounded polynomial on a dyadic grid through the support boundary", (): void => {
+  const field: IScatteredField.ISolved = solve({ places: [[0, 0, 0]], reach: 1 }, [0], [[1, -2, 4]]);
+  // Expanded polynomial on the common integer grid. Converting its
+  // numerator rounds once, and division by a power of two is exact.
+  const n: bigint = 8192n;
+  const denominator: bigint = n * n * n * n * n * n;
+  for (let i: bigint = 0n; i < n; ++i) {
+    const s: bigint = i * i;
+    const exact: bigint = denominator - 15n * s * n * n * n * n + 40n * s * i * n * n * n
+      - 45n * s * s * n * n + 24n * s * s * i * n - 5n * s * s * s;
+    const expected: number = Number(exact) / Number(denominator);
+    const x: number = Number(i) / Number(n);
+    assert.deepEqual(field.at([x, 0, 0]), [expected, -2 * expected, 4 * expected]);
+  }
+  const before: number = adjacentFloat64(1, false);
+  assert.equal(field.at([0, before, 0])[0], adjacentFloat64(6, false) * powerOfTwo(-265));
+  assert.deepEqual(field.at([0, 1, 0]), [0, 0, 0]);
+  assert.deepEqual(field.at([0, adjacentFloat64(1, true), 0]), [0, 0, 0]);
+});
+
+test("a half-reach displacement survives extreme units and both direct norm limits", (): void => {
+  for (const exponent of [-1022, -391, -390, 0, 500, 501, 1023]) {
+    const reach: number = powerOfTwo(exponent);
+    const offset: number = reach / 4;
+    const field: IScatteredField.ISolved = solve({ places: [[offset, -offset, 0]], reach }, [0], [[64, 0, -128]]);
+    assert.deepEqual(field.at([offset, offset, 0]), [7, 0, -14]);
+    assert.deepEqual(field.at([offset, offset, reach]), [0, 0, 0]);
+  }
+  const tiny: number = Number.MIN_VALUE;
+  const field: IScatteredField.ISolved = solve({ places: [[0, 0, 0]], reach: 4 * tiny }, [0], [[64, 0, -128]]);
+  assert.deepEqual(field.at([0, 0, 2 * tiny]), [7, 0, -14]);
+});
+
+test.each([1, 2, 3, 4, 5])("opposite shifts at nearby places survive a %i-dimensional refit", (dimensions: number): void => {
+  // The sites are distinct at the pivot gate, but their opposite strengths
+  // amplify a one-ulp change in the off-diagonal kernel to 1/32 of a shift.
+  const places: number[][] = [0, 1.64e-8].map((x: number): number[] => [x, 0, 0, 0, 0].slice(0, dimensions));
+  const field: IScatteredField = value(prepareScatteredField({ places, reach: 1 }));
+  const still: IScatteredField.ISolved = value(field.solve([0, 1], [[0, 0, 0], [0, 0, 0]]));
+  const moved: IScatteredField.ISolved = value(field.solve([0, 1], [[0, 0, 1], [0, 0, -1]]));
+  const reset: IScatteredField.ISolved = value(field.solve([0, 1], [[0, 0, 0], [0, 0, 0]]));
+  for (const [i, point] of places.entries()) {
+    assert.deepEqual(still.at(point), [0, 0, 0]);
+    near(moved.at(point), [0, 0, i === 0 ? 1 : -1]);
+    assert.deepEqual(reset.at(point), [0, 0, 0]);
+  }
+});
 
 test("two places half a reach apart share their shifts as the two equations of the field say", (): void => {
   const field: IScatteredField.ISolved = solve({ places: [[0, 0, 0], [2, 0, 0]], reach: 4 }, [0, 1], [[3, 0, 1], [0, 5, 0]]);

@@ -1,14 +1,14 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartPort } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeSkin as Skin } from "../../../templates/AutoMovieArchetypeSkin";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeSkin } from "../../../templates/AutoMovieArchetypeSkin";
 
 /** Two accordion end boards with a drawn sleeve between their facing edges. */
 export function accordionBellows(): IAutoMoviePartAssembly {
   const point = (x: number, y: number, z: number): IAutoMoviePartPort => ({
     accepts: "both", frame: { xyz: [x, y, z], xyzw: [0, 0, 0, 1] },
   });
-  const board = (edge: number, guide: number) => A.leaf({
+  const board = (edge: number, guide: number) => AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 0.24, height: 0.02, depth: 0.16 },
       material: "wood", weight: { type: "density", kgPerM3: 500 },
@@ -21,21 +21,21 @@ export function accordionBellows(): IAutoMoviePartAssembly {
       farLeft: point(-0.12, edge, -0.08),
     },
   });
-  const skin = Skin.declare({
+  const skin = AutoMovieArchetypeSkin.declare({
     outcome: "drawn",
     web: {
       closed: true, material: "cloth", color: "#67212a",
       lines: ["nearLeft", "nearRight", "farRight", "farLeft"].map((corner) => [
-        { at: A.ref("lower", corner) }, { at: A.ref("upper", corner) },
+        { at: AutoMovieArchetypePart.ref("lower", corner) }, { at: AutoMovieArchetypePart.ref("upper", corner) },
       ]),
     },
   });
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "lower",
-    uses: { lower: A.use(board(0.01, 0.09)), upper: A.use(board(-0.01, -0.01)) },
-    joins: { extend: A.slide(A.ref("lower", "guide"), A.ref("upper", "guide"), [0, 0.16]) },
+    uses: { lower: AutoMovieArchetypePart.use(board(0.01, 0.09)), upper: AutoMovieArchetypePart.use(board(-0.01, -0.01)) },
+    joins: { extend: AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("lower", "guide"), AutoMovieArchetypePart.ref("upper", "guide"), [0, 0.16]) },
     controls: { extend: { joint: "extend" } },
-    ports: { lowerEdge: A.ref("lower", "nearLeft"), upperEdge: A.ref("upper", "nearLeft") },
+    ports: { lowerEdge: AutoMovieArchetypePart.ref("lower", "nearLeft"), upperEdge: AutoMovieArchetypePart.ref("upper", "nearLeft") },
     ...(skin.contact === "none" ? { webs: { bellows: skin.web } } : {}),
   });
 }

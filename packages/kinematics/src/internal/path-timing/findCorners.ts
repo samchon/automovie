@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
@@ -37,9 +37,9 @@ export function findCorners(
       let maxJump: number = 0;
       for (let c: number = 0; c < width; ++c) {
         const before: number = 4 * (width * (piece - 1) + c);
-        const slope: number = Cubic.cubicRate(coefficients, before, length);
+        const slope: number = AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, before, length);
         const jump: number = Math.abs(coefficients[before + 4 * width + 1]! - slope);
-        if (!(jump <= maxJump)) maxJump = jump;
+        if (jump > maxJump) maxJump = jump;
       }
       if (maxJump === 0) continue;
       if (greatest === undefined) {
@@ -48,7 +48,7 @@ export function findCorners(
         for (let span: number = 0; span < times.length - 1; ++span) {
           const spanLength: number = times[span + 1]! - times[span]!;
           for (let c: number = 0; c < width; ++c) {
-            const range = Cubic.cubicRange(
+            const range = AutoMovieGeometryCubicPieceOperations.cubicRange(
               coefficients,
               4 * (width * span + c),
               0,

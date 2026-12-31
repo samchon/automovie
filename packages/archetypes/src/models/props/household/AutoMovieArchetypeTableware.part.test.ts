@@ -6,7 +6,7 @@ import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { assertRoundMass } from "../../../internal/test/parts/assertRoundMass";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeTableware as Tableware } from "./AutoMovieArchetypeTableware";
+import { AutoMovieArchetypeTableware } from "./AutoMovieArchetypeTableware";
 
 // Sizes and masses of the makers. A round rim is drawn by a polygon.
 test.each([
@@ -19,11 +19,11 @@ test.each([
   [{ kind: "platter", model: "midas33" }, 0.78, [0.332, 0.038, 0.212]],
   [{ kind: "saucer" }, 0.106, [undefined, 0.014, undefined]],
 ] as const)("stands the tableware %j at its size and mass", (params, kg, size) =>
-  assertObjectPart(Tableware.part(params), { kg, size }),
+  assertObjectPart(AutoMovieArchetypeTableware.part(params), { kg, size }),
 );
 
 test("takes a plate of its own size on the floor of a plate", () =>
-  readObjects({ plate: Tableware.part() }, ({ compiler, site }) => {
+  readObjects({ plate: AutoMovieArchetypeTableware.part() }, ({ compiler, site }) => {
     const rig = compiler.model.product(
       { type: "reference", target: "part-model", id: "plate" },
       { type: "statedRig" },
@@ -41,7 +41,7 @@ test("takes a plate of its own size on the floor of a plate", () =>
   }));
 
 test("holds a dish by both ends of its rim", () =>
-  readObjects({ platter: Tableware.part({ kind: "platter" }) }, ({ site }) => {
+  readObjects({ platter: AutoMovieArchetypeTableware.part({ kind: "platter" }) }, ({ site }) => {
     for (const [name, side] of [
       ["leftEdge", 1],
       ["rightEdge", -1],
@@ -56,7 +56,7 @@ test("holds a dish by both ends of its rim", () =>
 test("weighs an author's own bowl-like dish by its matter", () =>
   readObjects(
     {
-      steep: Tableware.part({
+      steep: AutoMovieArchetypeTableware.part({
         diameter: 0.2,
         height: 0.05,
         foot: 0.12,
@@ -78,7 +78,7 @@ test("weighs an author's own bowl-like dish by its matter", () =>
 test.each([[0.22, 0.1], [0.2, 0.1], [0.22, 0.12]])(
   "changes the two spans of a platter foot independently at %s by %s m",
   (footLength, footWidth) => {
-    const platter = Tableware.part({ kind: "platter", footLength, footWidth, thickness: 0.004 });
+    const platter = AutoMovieArchetypeTableware.part({ kind: "platter", footLength, footWidth, thickness: 0.004 });
     readPartPieces(platter, (extent) => {
       const floor = extent("floor");
       assertTriple([floor.x.size, floor.y.size, floor.z.size], [footLength, 0.004, footWidth], "floor");

@@ -11,7 +11,9 @@
  * the blended `r` and `d` over the square of the length of `r`, whose change with
  * a weight is written out below. Another origin at `v` from the first adds
  * `cross(r, v)` to every dual part. The ways are summed in the frame of the
- * skeleton and brought to that of the mesh together.
+ * skeleton and brought to that of the mesh together. Where the rotations cancel,
+ * the length is 0 and one joint alone moves the vertex, so a change of the weights
+ * adds nothing.
  *
  * Tangents turn by the blend alone, which keeps the seams of a normal map.
  *
@@ -32,7 +34,7 @@ export const SKIN_NORMAL_GLSL: string = /* glsl */ `
 			automovieTurnDirection( automovieSkinRotation, vec3( 0.0, 0.0, 1.0 ) )
 		);
 		mat3 automovieSurface = automovieBlend;
-		if ( automovieSlopes > 0 ) {
+		if ( automovieSlopes > 0 && automovieSkinLength > 0.0 ) {
 			vec3 home = ( bindMatrix * vec4( skinHome, 1.0 ) ).xyz;
 			vec4 blendDual = automovieSkinDual + vec4( cross( automovieSkinRotation.xyz, home - automovieSkinOrigin ), 0.0 );
 			vec3 way = 2.0 * automovieDualShift( automovieSkinRotation, blendDual );

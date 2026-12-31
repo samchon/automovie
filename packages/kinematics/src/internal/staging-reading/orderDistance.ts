@@ -27,7 +27,7 @@ export function orderDistance(
         } else {
           const edge = durations[next];
           if (!edge || edge.to !== i || edge.from >= i || edge.least !== edge.most ||
-              !(Math.abs(edge.least) < Infinity)) break;
+              Math.abs(edge.least) === Infinity) break;
           const base = at(edge.from);
           const value = base + edge.least;
           if (value - edge.most > base) break;

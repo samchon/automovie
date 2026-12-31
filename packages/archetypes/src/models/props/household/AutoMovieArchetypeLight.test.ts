@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { LIGHT_INPUTS } from "../../../executable/cases/internal/LIGHT_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { assertDetailSelection } from "../../../internal/test/archetypes/assertDetailSelection";
@@ -72,7 +72,7 @@ const OWN: Readonly<
 };
 
 test("reports impossible fire-torch head and lantern fount or bail fits", (): void => {
-  const overHead = compiler.model.compile(
+  const overHead = archetypeFamilyCompiler.model.compile(
     AutoMovieArchetypeFireTorch.create({
       ...LIGHT_INPUTS.fireTorch,
       headLength: LIGHT_INPUTS.fireTorch.length,
@@ -84,7 +84,7 @@ test("reports impossible fire-torch head and lantern fount or bail fits", (): vo
     "fire torch head must leave positive shaft length",
   );
 
-  const overFount = compiler.model.compile(
+  const overFount = archetypeFamilyCompiler.model.compile(
     AutoMovieArchetypeLantern.create({
       ...LIGHT_INPUTS.lantern,
       fount: 0.25,
@@ -92,7 +92,7 @@ test("reports impossible fire-torch head and lantern fount or bail fits", (): vo
   );
   requireDrawnFaults(overFount, "fount and globe must fit within overall height");
 
-  const overWire = compiler.model.compile(
+  const overWire = archetypeFamilyCompiler.model.compile(
     AutoMovieArchetypeLantern.create({
       ...LIGHT_INPUTS.lantern,
       wire: 0.5,
@@ -278,9 +278,9 @@ test("leaves the light in a hollow open to where it shines, in the product and t
     lantern: AutoMovieArchetypeLight.PRODUCERS.lantern(LIGHT_INPUTS.lantern, 1),
   };
   for (const kind of AutoMovieArchetypeLight.KINDS) {
-    const own = requireArchetypeFixture(compiler.model.compile(OWN[kind](1))).model;
+    const own = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(OWN[kind](1))).model;
     for (const declaration of [named[kind], AutoMovieArchetypeLight.create(LIGHT_INPUTS[kind], 1)]) {
-      const selected = requireArchetypeFixture(compiler.model.compile(declaration)).model;
+      const selected = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(declaration)).model;
       assert.equal(selected.archetype, own.archetype, kind);
       assert.deepEqual(selected.dimensions, own.dimensions, kind);
       assert.deepEqual(selected.properties, own.properties, kind);
@@ -293,10 +293,10 @@ test("leaves the light in a hollow open to where it shines, in the product and t
       OWN[kind](1),
       AutoMovieArchetypeLight.create(SPECIMENS[kind]),
     ]) {
-      const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+      const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(declaration));
       const { model } = publication;
       const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication, {
+        archetypeFamilyCompiler.model.prepare(publication, {
           tables: ["extent", "crossings"],
           sites: [],
         }),
@@ -356,7 +356,7 @@ test("takes every size of a specimen, and reports parts that do not fit", (): vo
     [{ ...SPECIMENS.lantern, lift: 0.04 }, "stays in the ring"],
     [{ ...SPECIMENS.lantern, wall: 0.04 }, "hollow at its top"],
   ] as const) {
-    const faulty = compiler.model.compile(AutoMovieArchetypeLight.create(params));
+    const faulty = archetypeFamilyCompiler.model.compile(AutoMovieArchetypeLight.create(params));
     assert.ok(
       requireDrawnFaults(faulty).some((error) => error.reason.includes(reason)),
 
@@ -387,7 +387,7 @@ test("swings the pendant as one piece under the ceiling, and folds the lantern's
     [90, "swings below the ceiling"],
     [0, "swings below the ceiling"],
   ] as const) {
-    const faulty = compiler.model.compile(
+    const faulty = archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeLight.create({ ...SPECIMENS.pendant, sway }),
     );
     assert.ok(
@@ -503,7 +503,7 @@ test("holds a standing lamp by its free stem and stands a wick out of the candle
       1e-12,
     "the flame stands on the wick",
   );
-  const bare = compiler.model.compile(
+  const bare = archetypeFamilyCompiler.model.compile(
     AutoMovieArchetypeCandle.create({
       ...LIGHT_INPUTS.candle,
       wick: LIGHT_INPUTS.candle.length,
@@ -551,12 +551,12 @@ test("sets a lantern globe's opacity from the stated opacity parameter", (): voi
     { ...LIGHT_INPUTS.lantern, opacity: 0.4 },
     1,
   );
-  requireArchetypeFixture(compiler.model.compile(frosted));
+  requireArchetypeFixture(archetypeFamilyCompiler.model.compile(frosted));
   for (const [lamp, opacity] of [
     [stock, 0.15], [frosted, 0.4],
     [AutoMovieArchetypeLight.PRODUCERS.lantern({ ...LIGHT_INPUTS.lantern, opacity: 0.4 }, 1), 0.4],
   ] as const) {
-    const scene = requireArchetypeFixture(compiler.model.product(lamp, { type: "scene" }));
+    const scene = requireArchetypeFixture(archetypeFamilyCompiler.model.product(lamp, { type: "scene" }));
     const globe = scene.parts.filter(({ name }) => name === "globe");
     assert.ok(globe.length > 0);
     for (const part of globe)

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieGarmentFabric, IAutoMovieGarmentPattern, IAutoMovieGarmentTopology, IAutoMovieVector2 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -113,7 +113,7 @@ function bar(radius: number, sides: number, half: number): IGarmentObstacle {
   const positions: number[] = [-half, half].flatMap((x: number): number[] =>
     Array.from({ length: sides }, (_: unknown, k: number): number[] => {
       const turn: number = (2 * Math.PI * k) / sides;
-      return [x, radius * Math3.cos(turn), radius * Math3.sin(turn)];
+      return [x, radius * AutoMovieGeometryMath.cos(turn), radius * AutoMovieGeometryMath.sin(turn)];
     }).flat());
   const indices: number[] = Array.from({ length: sides }, (_: unknown, k: number): number[] => {
     const next: number = (k + 1) % sides;
@@ -196,14 +196,14 @@ test("every pair of copies meets where several pieces share one sewn corner", ()
   const gaps: Record<number, number> = {};
   for (const count of [2, 3, 4, 5, 6]) {
     // Petals round one corner, each half as wide as its share of the turn, stand 5 mm out from it.
-    const half: number = 0.05 * Math3.tan(Math.PI / (2 * count));
+    const half: number = 0.05 * AutoMovieGeometryMath.tan(Math.PI / (2 * count));
     const petals: IPiece[] = Array.from({ length: count }, (_: unknown, i: number): IPiece => {
       const turn: number = (2 * Math.PI * i) / count;
       const flat: IAutoMovieVector2[] = [{ x: 0, y: 0 }, { x: 0.05, y: -half }, { x: 0.05, y: half }];
       return {
         id: `petal-${i}`, flat, indices: [0, 1, 2],
         places: flat.map(({ x, y }: IAutoMovieVector2): [number, number, number] => [
-          (x + 0.005) * Math3.cos(turn) - y * Math3.sin(turn), 0, (x + 0.005) * Math3.sin(turn) + y * Math3.cos(turn),
+          (x + 0.005) * AutoMovieGeometryMath.cos(turn) - y * AutoMovieGeometryMath.sin(turn), 0, (x + 0.005) * AutoMovieGeometryMath.sin(turn) + y * AutoMovieGeometryMath.cos(turn),
         ]),
       };
     });
@@ -257,7 +257,7 @@ test("a tube that is a tenth too narrow lies on the bar in it and is drawn alike
   const radius: number = 0.1;
   const rows: number = 4;
   /** The way round the bar in the middle of the cloth that touches it. */
-  const round: number = 2 * sides * (radius * Math3.cos(Math.PI / sides) + knit.thickness) * Math3.tan(Math.PI / sides);
+  const round: number = 2 * sides * (radius * AutoMovieGeometryMath.cos(Math.PI / sides) + knit.thickness) * AutoMovieGeometryMath.tan(Math.PI / sides);
   const wide: number = round / 1.1 / sides;
   const flat: IAutoMovieVector2[] = Array.from({ length: (sides + 1) * rows }, (_: unknown, i: number): IAutoMovieVector2 => ({
     x: (i % (sides + 1)) * wide, y: Math.floor(i / (sides + 1)) * wide,
@@ -271,8 +271,8 @@ test("a tube that is a tenth too narrow lies on the bar in it and is drawn alike
     // It begins too wide, and its columns crowd on one side.
     places: flat.map(({ y }: IAutoMovieVector2, i: number): [number, number, number] => {
       const even: number = (2 * Math.PI * (i % (sides + 1))) / sides;
-      const turn: number = even + 0.2 * Math3.sin(even);
-      return [y, 1.05 * radius * Math3.cos(turn), 1.05 * radius * Math3.sin(turn)];
+      const turn: number = even + 0.2 * AutoMovieGeometryMath.sin(even);
+      return [y, 1.05 * radius * AutoMovieGeometryMath.cos(turn), 1.05 * radius * AutoMovieGeometryMath.sin(turn)];
     }),
   };
   const seams: number[][] = Array.from({ length: rows }, (_: unknown, row: number): number[] => [row * (sides + 1), row * (sides + 1) + sides]);
@@ -331,7 +331,7 @@ test("a cloth over a bar is drawn alike whether or not a tie joins two of its po
     const along: number = y - (rows * cell) / 2;
     const [side, over]: [number, number] = [Math.sign(along), Math.abs(along) - quarter];
     const turn: number = along / radius;
-    return over > 0 ? [x, -over, side * radius] : [x, radius * Math3.cos(turn), radius * Math3.sin(turn)];
+    return over > 0 ? [x, -over, side * radius] : [x, radius * AutoMovieGeometryMath.cos(turn), radius * AutoMovieGeometryMath.sin(turn)];
   }));
   // Nothing rubs, so the middle row is kept on the crest.
   const levels: IGarmentLevel[] = Array.from({ length: columns + 1 }, (_: unknown, column: number): IGarmentLevel => ({
@@ -369,7 +369,7 @@ test("a rest is sought once, whether it is found or the cloth runs off", (): voi
       const along: number = y - crest * cell;
       const over: number = Math.abs(along) - quarter;
       const turn: number = along / radius;
-      return over > 0 ? [x, -over, Math.sign(along) * radius] : [x, radius * Math3.cos(turn), radius * Math3.sin(turn)];
+      return over > 0 ? [x, -over, Math.sign(along) * radius] : [x, radius * AutoMovieGeometryMath.cos(turn), radius * AutoMovieGeometryMath.sin(turn)];
     }));
     let asked: number = 0;
     const solids = raiseObstacles([bar(0.04, 16, 0.2)], knit.thickness).map((solid) => ({

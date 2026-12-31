@@ -6,8 +6,9 @@
  * @param characters The characters written as codes.
  */
 export function escapeInspectionText(text: string, characters: string): string {
-  return [...text]
-    .map((character: string): string =>
+  return Array.from(
+    text,
+    (character: string): string =>
       characters.includes(character)
         ? [...new TextEncoder().encode(character)]
             .map(
@@ -16,6 +17,5 @@ export function escapeInspectionText(text: string, characters: string): string {
             )
             .join("")
         : character,
-    )
-    .join("");
+  ).join("");
 }

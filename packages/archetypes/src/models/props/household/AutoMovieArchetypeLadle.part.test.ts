@@ -6,11 +6,11 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeLadle as Ladle } from "./AutoMovieArchetypeLadle";
+import { AutoMovieArchetypeLadle } from "./AutoMovieArchetypeLadle";
 
 test("stands a ladle on its hook with its bowl open to the front", () => {
-  assertObjectPart(Ladle.part(), { kg: 0.218, size: [undefined, 0.32, undefined], tolerance: 1e-4 });
-  readObjects({ ladle: Ladle.part() }, ({ site, extent }) => {
+  assertObjectPart(AutoMovieArchetypeLadle.part(), { kg: 0.218, size: [undefined, 0.32, undefined], tolerance: 1e-4 });
+  readObjects({ ladle: AutoMovieArchetypeLadle.part() }, ({ site, extent }) => {
     const face = site("ladle", "face");
     assertTriple(face.at, [0, 0.275, 0], "middle of the bowl");
     assertTriple(face.out, [0, 0, 1], "the bowl opens to the front");
@@ -26,7 +26,7 @@ test("stands a ladle on its hook with its bowl open to the front", () => {
 
 test("keeps the hook of a ladle on the ground in any size", () =>
   readObjects(
-    { big: Ladle.part({ length: 0.45, bowl: 0.12, gripDiameter: 0.012, hook: 0.03 }) },
+    { big: AutoMovieArchetypeLadle.part({ length: 0.45, bowl: 0.12, gripDiameter: 0.012, hook: 0.03 }) },
     ({ site, extent }) => {
       const { min, max } = extent("big");
       assert.ok(Math.abs(min.y) <= 1e-4 && Math.abs(max.y - 0.45) <= 1e-4, `${min.y} ${max.y}`);
@@ -44,7 +44,7 @@ test.each([
 ] as const)("draws a %d m deep bowl from %d m sheet, span %d m and grip %d m", (
   bowlDepth, sheet, bowl, gripLength, rimY, gripY,
 ) => {
-  const ladle = Ladle.part({
+  const ladle = AutoMovieArchetypeLadle.part({
     length: 0.45, bowl, bowlDepth, sheet, gripDiameter: 0.012, hook: 0.03,
     gripLength,
   });

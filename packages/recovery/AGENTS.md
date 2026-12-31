@@ -9,5 +9,5 @@ Keep photos, marks and inference [on the user's device](.agents/skills/integrati
 | [Integration](.agents/skills/integration/SKILL.md) | Choose an operation or dependency, test public entries, handle photos or package assets |
 | [Measurement](.agents/skills/measurement/SKILL.md) | Define frames and scale, identify field sources, read silhouettes or portraits, or save evidence |
 | [Estimation](.agents/skills/estimation/SKILL.md) | Fit cameras, lenses or shapes, or grow a map |
-| [Reconstruction](.agents/skills/reconstruction/SKILL.md) | Recover sections, curves or metaballs, or replay coefficients |
+| [Reconstruction](.agents/skills/reconstruction/SKILL.md) | Recover sections, curves, charts or metaballs, or replay saved curves |
 | [Qualification](.agents/skills/qualification/SKILL.md) | Report a result, test field separation, validate a fit or regenerated model, train a correction or reproduce the face model |

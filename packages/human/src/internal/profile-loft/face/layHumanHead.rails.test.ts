@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieGeometryHermitePatch as Patch, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryHermitePatch, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { test } from "vitest";
 
@@ -49,9 +49,9 @@ function band(head: IHumanHead, [site, adjacent]: Rail, local: boolean): Surface
  * boundary derivative is per patch, independent of the output grid.
  * Reverse the two coordinates together to preserve outward winding.
  */
-function strips(read: Surface, n: number, reverse: boolean, shifted: boolean): Patch.IMesh {
+function strips(read: Surface, n: number, reverse: boolean, shifted: boolean): AutoMovieGeometryHermitePatch.IMesh {
   const at: Surface = reverse ? (u, v) => read(1 - u, -v) : read;
-  const curve = (row: boolean, start: number, side: number): Patch.ICurve => {
+  const curve = (row: boolean, start: number, side: number): AutoMovieGeometryHermitePatch.ICurve => {
     const positions: Point[] = [];
     const tangents: Point[] = [];
     for (let i = 0; i <= n; ++i) {
@@ -62,12 +62,12 @@ function strips(read: Surface, n: number, reverse: boolean, shifted: boolean): P
       positions.push(at(phase, v));
       const h = 1 / 1024;
       const across = (d: number) => row ? at(phase, v + d) : at(phase + d, v);
-      tangents.push(V.scale(V.sub(across(h), across(-h)), 0.5 / h));
+      tangents.push(AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(across(h), across(-h)), 0.5 / h));
     }
     return { positions, tangents };
   };
   const curves = [-1, 0, 1].map((v) => curve(true, v, 0));
-  const patches = [-1, 0].map((v, j): Patch.IPatch => {
+  const patches = [-1, 0].map((v, j): AutoMovieGeometryHermitePatch.IPatch => {
     const west = curves.push(curve(false, v, 0), curve(false, v, 1)) - 2;
     return {
       owner: 0, south: { curve: j }, north: { curve: j + 1 },
@@ -76,10 +76,10 @@ function strips(read: Surface, n: number, reverse: boolean, shifted: boolean): P
       phaseRange: reverse ? [1, 0] : [0, 1],
     };
   });
-  return Patch.evaluate({ parts: ["head"], curves, patches });
+  return AutoMovieGeometryHermitePatch.evaluate({ parts: ["head"], curves, patches });
 }
 
-function section(mesh: Patch.IMesh, phase: number): Point[] {
+function section(mesh: AutoMovieGeometryHermitePatch.IMesh, phase: number): Point[] {
   const points = new Map<number, Point>();
   for (let i = 0; i < mesh.positions.length / 3; ++i) {
     if (mesh.charts[2 * i + 1] !== phase) continue;
@@ -93,7 +93,7 @@ function section(mesh: Patch.IMesh, phase: number): Point[] {
  * intersection, including one behind the original skin. This comparison
  * reads neither patch coordinates nor the correspondence of the vertices.
  */
-function crossings(mesh: Patch.IMesh, point: Point, normal: Point): number[] {
+function crossings(mesh: AutoMovieGeometryHermitePatch.IMesh, point: Point, normal: Point): number[] {
   const at = (i: number): Point => {
     const k = 3 * mesh.indices[i]!;
     return [mesh.positions[k]!, mesh.positions[k + 1]!, mesh.positions[k + 2]!];
@@ -101,19 +101,19 @@ function crossings(mesh: Patch.IMesh, point: Point, normal: Point): number[] {
   const hits: number[] = [];
   for (let i = 0; i < mesh.indices.length; i += 3) {
     const a = at(i);
-    const b = V.sub(at(i + 1), a);
-    const c = V.sub(at(i + 2), a);
-    const offset = V.sub(point, a);
-    const across = V.cross(normal, c);
-    const area = V.dot(b, across);
+    const b = AutoMovieGeometrySolidVector.sub(at(i + 1), a);
+    const c = AutoMovieGeometrySolidVector.sub(at(i + 2), a);
+    const offset = AutoMovieGeometrySolidVector.sub(point, a);
+    const across = AutoMovieGeometrySolidVector.cross(normal, c);
+    const area = AutoMovieGeometrySolidVector.dot(b, across);
     if (area === 0) continue;
-    const u = V.dot(offset, across) / area;
-    const along = V.cross(offset, b);
-    const v = V.dot(normal, along) / area;
+    const u = AutoMovieGeometrySolidVector.dot(offset, across) / area;
+    const along = AutoMovieGeometrySolidVector.cross(offset, b);
+    const v = AutoMovieGeometrySolidVector.dot(normal, along) / area;
     // Shared triangle edges count once. The slack covers arithmetic
     // at a coincident edge and is independent of the skin budget.
     if (u < -1e-9 || v < -1e-9 || u + v > 1 + 1e-9) continue;
-    const hit = V.dot(c, along) / area;
+    const hit = AutoMovieGeometrySolidVector.dot(c, along) / area;
     if (hits.every((d) => Math.abs(d - hit) > 1e-8)) hits.push(hit);
   }
   return hits;
@@ -124,9 +124,9 @@ function witnesses(surface: Surface) {
   // the reversed traversal are judged on the same physical rays.
   return [-0.31, -0.07, 0.19, 0.43].map((v) => {
     const h = 1e-4;
-    const across = V.sub(surface(0.5 + h, v), surface(0.5 - h, v));
-    const along = V.sub(surface(0.5, v + h), surface(0.5, v - h));
-    return { point: surface(0.5, v), normal: V.unit(V.cross(across, along))! };
+    const across = AutoMovieGeometrySolidVector.sub(surface(0.5 + h, v), surface(0.5 - h, v));
+    const along = AutoMovieGeometrySolidVector.sub(surface(0.5, v + h), surface(0.5, v - h));
+    return { point: surface(0.5, v), normal: AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(across, along))! };
   });
 }
 
@@ -135,11 +135,11 @@ function profile(line: Point[]): number[] {
   const front = line.map((p) => p[2]);
   const result = [Math.min(...front), Math.max(...front)];
   for (let i = 1; i + 1 < line.length; ++i) {
-    const a = V.sub(line[i]!, line[i - 1]!);
-    const b = V.sub(line[i + 1]!, line[i]!);
-    const length = V.norm(a) + V.norm(b);
-    const turn = V.scale(V.sub(V.unit(b)!, V.unit(a)!), 2 / length);
-    result.push(...line[i]!, ...V.unit(V.add(a, b))!, ...turn);
+    const a = AutoMovieGeometrySolidVector.sub(line[i]!, line[i - 1]!);
+    const b = AutoMovieGeometrySolidVector.sub(line[i + 1]!, line[i]!);
+    const length = AutoMovieGeometrySolidVector.norm(a) + AutoMovieGeometrySolidVector.norm(b);
+    const turn = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(AutoMovieGeometrySolidVector.unit(b)!, AutoMovieGeometrySolidVector.unit(a)!), 2 / length);
+    result.push(...line[i]!, ...AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.add(a, b))!, ...turn);
     if (a[2] * b[2] <= 0) result.push(...line[i]!);
   }
   return result;
@@ -185,12 +185,12 @@ test.each(["averageWoman", "averageMan"] as const)(
             assert.ok(measured.every((x, i) => Math.abs(x - other[i]!) < 1e-6), label);
           } else forward = measured;
           for (let i = 0; i < line.length; ++i)
-            assert.ok(V.norm(V.sub(line[i]!, reference[i]!)) <= 1000 * HUMAN_SKIN_ACCURACY, label);
+            assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(line[i]!, reference[i]!)) <= 1000 * HUMAN_SKIN_ACCURACY, label);
           assert.ok(Math.abs(measured[1]! - expected[1]!) <= 1000 * HUMAN_SKIN_ACCURACY, label);
         }
         if (rail[0] === "jawMiddle" && local) {
           const shifted = section(strips(read, n, false, true), 0.5);
-          assert.ok(V.norm(V.sub(shifted[n]!, reference[n]!)) > 1000 * HUMAN_SKIN_ACCURACY);
+          assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(shifted[n]!, reference[n]!)) > 1000 * HUMAN_SKIN_ACCURACY);
         }
       }
     }

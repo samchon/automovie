@@ -25,7 +25,7 @@ import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -98,7 +98,7 @@ function propelled(name: string, { pushes, wheel }: { readonly pushes: number; r
         // A whole turn of the wheel later the same place of the rim comes under the hand.
         contacts: each.flatMap((count) => SIDES.map((side) => rim(side, -30, { from: `catch${count}`, to: `release${count}`, sets: count === 1 ? "begin" : null }, hoop))),
       }),
-      seen.moved(onPart("chair"), STAGE_START.id, at(`pushes/release${pushes}`, 0.95), { least: 5 }, AXES.ahead),
+      bodySeen.moved(onPart("chair"), STAGE_START.id, at(`pushes/release${pushes}`, 0.95), { least: 5 }, AXES.ahead),
     ],
   });
 }
@@ -125,7 +125,7 @@ function turned(): IStagedCase {
       }),
       propAct.passes("right hand rests", at("turns/released"), [propAct.comes(onPart("a", "rightPalm"), shifted(onPart("a"), { x: -0.17, y: 0.08, z: 0.28 }), 0.6)]),
       // It goes round the wheel that is held.
-      seen.moved(onPart("chair", "leftRimGrip"), "turns/caught", "turns/released", { most: 0.02 }),
+      bodySeen.moved(onPart("chair", "leftRimGrip"), "turns/caught", "turns/released", { most: 0.02 }),
     ],
   });
 }
@@ -186,7 +186,7 @@ function transferred(way: "out" | "in"): IStagedCase {
         ],
       }),
       propAct.passes("hands hang", at("goes over/settled"), [handHangs("left"), handHangs("right", 0)]),
-      seen.moved(onPart("a"), "goes over/lifted", "goes over/landed", { least: 0.35 }, way === "out" ? AXES.left : AXES.right),
+      bodySeen.moved(onPart("a"), "goes over/lifted", "goes over/landed", { least: 0.35 }, way === "out" ? AXES.left : AXES.right),
     ],
   });
 }
@@ -205,7 +205,7 @@ function sweepsCane(): IStagedCase {
       inHand.round("right", "cane", "grip", longCane.GRIP, { turn: 180 }), propAct.shapes("right closes", STAGE_START, "right", barGrip.closed(longCane.GRIP), 0.3, null),
       propAct.keeps("hand stays ahead", BEGIN, propAct.comes(onPart("a", "rightPalm"), shifted(onPart("a"), limbs.arms({ x: -0.14, y: 0.25, z: 0.6 })), 0.5, { ...propAct.ANYHOW, x: bounded(0.12), y: bounded(0.12), z: bounded(0.12) })),
       propAct.slides({ id: "sweeps", from: BEGIN, on: GROUND_TOP, end: tip, arrives: 0.8, tilt: 75, points: [point(0), point(1), ...Array.from({ length: sweeps - 1 }, (_, index) => point(index + 2))] }),
-      ...Array.from({ length: sweeps }, (_, index) => seen.past(tip, onPart("chair"), index % 2 === 0 ? AXES.left : AXES.right, at("sweeps/contact", (index + 1) * sweep), { least: 0.8 * aside })),
+      ...Array.from({ length: sweeps }, (_, index) => bodySeen.past(tip, onPart("chair"), index % 2 === 0 ? AXES.left : AXES.right, at("sweeps/contact", (index + 1) * sweep), { least: 0.8 * aside })),
     ],
   });
 }

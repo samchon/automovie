@@ -15,9 +15,9 @@ export function isSameStage(
     one.moments === other.moments &&
     one.bodies.length === other.bodies.length &&
     one.bodies.every((body, number) => {
-      const { fixed, from, id, layers, rig, simulates, settles, start, to } = other.bodies[number]!;
+      const { fixed, fittings, from, id, layers, rig, simulates, settles, start, to } = other.bodies[number]!;
       return body.rig === rig && body.id === id && body.fixed === fixed && body.from === from &&
-        body.simulates === simulates && body.settles === settles &&
+        body.simulates === simulates && body.fittings === fittings && body.settles === settles &&
         body.to === to && body.start === start && body.layers === layers;
     })
   );

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 /**
  * Read the turn from one direction to another about an axis at right angles to both, radians.
@@ -20,7 +20,7 @@ export function readFoldTurn(
   ey: number,
   ez: number,
 ): number {
-  return Math3.atan2(
+  return AutoMovieGeometryMath.atan2(
     ((py * qz - pz * qy) * ex + (pz * qx - px * qz) * ey + (px * qy - py * qx) * ez) / Math.sqrt(ex * ex + ey * ey + ez * ez),
     px * qx + py * qy + pz * qz,
   );

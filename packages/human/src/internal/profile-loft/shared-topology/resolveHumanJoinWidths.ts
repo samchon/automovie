@@ -1,30 +1,8 @@
-import { HUMAN_SKIN_JOINS as joins } from "../HUMAN_SKIN_JOINS";
+import { HUMAN_SKIN_JOINS } from "../HUMAN_SKIN_JOINS";
 import type { IHumanSkinNode } from "../IHumanSkinNode";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { prepareHumanJoinWidths } from "../prepareHumanJoinWidths";
-
-/**
- * Physical join widths (in mm) declared by `HUMAN_SKIN_ASSEMBLY` via `share * sketch.half`.
- */
-export interface IHumanJoinWidths {
-  readonly neck: number;
-  readonly shoulder: number;
-  readonly hip: number;
-  readonly groin: number;
-  readonly ankle: number;
-  readonly ear: number;
-  readonly earCut: number;
-  readonly nose: number;
-  readonly columella: number;
-  readonly noseWing: number;
-  readonly nostrilCut: number;
-  readonly lips: number;
-  readonly lids: number;
-  readonly thumb: number;
-  readonly fingers: number;
-  readonly toes: number;
-  readonly nailOf: (nailName: string) => number;
-}
+import type { IHumanJoinWidths } from "./IHumanJoinWidths";
 
 /** Read the actual blend widths in millimetres, including local refinement. */
 export function resolveHumanJoinWidths(
@@ -34,25 +12,27 @@ export function resolveHumanJoinWidths(
 ): IHumanJoinWidths {
   const own = (radius: IHumanSkinNode.IRadius): number => measure(radius, side).effective;
   const common = (radius: IHumanSkinNode.IRadius): number => measure(radius, "both").effective;
+  // An isolated head or limb has no widths for unrelated joins. Read
+  // each round only where it is used. The measurer caches by side and join.
   // The groin joins the two legs before they meet the pelvic floor.
   // Its round and the enclosing hip round each span both sides.
   return {
-    neck: common(joins.neck),
-    shoulder: own(joins.shoulder),
-    hip: common(joins.hip),
-    groin: common(joins.groin),
-    ankle: own(joins.ankle),
-    ear: own(joins.ear),
-    earCut: own(joins.earCut),
-    nose: common(joins.nose),
-    columella: common(joins.columella),
-    noseWing: own(joins.noseWing),
-    nostrilCut: own(joins.nostrilCut),
-    lips: common(joins.lips),
-    lids: own(joins.lids),
-    thumb: own(joins.thumb),
-    fingers: own(joins.fingers),
-    toes: own(joins.toes),
-    nailOf: (name: string): number => own(joins.nail(name)),
+    get neck() { return common(HUMAN_SKIN_JOINS.neck); },
+    get shoulder() { return own(HUMAN_SKIN_JOINS.shoulder); },
+    get hip() { return common(HUMAN_SKIN_JOINS.hip); },
+    get groin() { return common(HUMAN_SKIN_JOINS.groin); },
+    get ankle() { return own(HUMAN_SKIN_JOINS.ankle); },
+    get ear() { return own(HUMAN_SKIN_JOINS.ear); },
+    get earCut() { return own(HUMAN_SKIN_JOINS.earCut); },
+    get nose() { return common(HUMAN_SKIN_JOINS.nose); },
+    get columella() { return common(HUMAN_SKIN_JOINS.columella); },
+    get noseWing() { return own(HUMAN_SKIN_JOINS.noseWing); },
+    get nostrilCut() { return own(HUMAN_SKIN_JOINS.nostrilCut); },
+    get lips() { return common(HUMAN_SKIN_JOINS.lips); },
+    get lids() { return own(HUMAN_SKIN_JOINS.lids); },
+    get thumb() { return own(HUMAN_SKIN_JOINS.thumb); },
+    get fingers() { return own(HUMAN_SKIN_JOINS.fingers); },
+    get toes() { return own(HUMAN_SKIN_JOINS.toes); },
+    nailOf: (name: string): number => own(HUMAN_SKIN_JOINS.nail(name)),
   };
 }

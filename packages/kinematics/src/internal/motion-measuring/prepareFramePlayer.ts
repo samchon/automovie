@@ -172,7 +172,8 @@ export function prepareFramePlayer(
       const part: IAutoMovieResolvedFrameDerived = delayed[i]!;
       if (activeDelayed.has(part))
         return { type: "open", missing: "an acyclic delayed frame", halve: false };
-      const activeClock = (clock ??= delayClock(context.motion));
+      clock ??= delayClock(context.motion);
+      const activeClock = clock;
       const then = delayedSecond(
         part,
         second,
@@ -205,7 +206,7 @@ export function prepareFramePlayer(
       if (cached === undefined) {
         const then: number = context.schedule.seconds[part.moment]!;
         const { start, end } = context.motion.interval;
-        if (!(then >= start && then <= end)) {
+        if (then < start || then > end) {
           cached =
             { type: "open", missing: `the second of moment ${part.moment}`, halve: false };
         } else {

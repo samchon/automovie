@@ -1,6 +1,3 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
-import type { IAutoMovieStagedCurve } from "@automovie/interface";
-
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
 import { isFixedCurve } from "../influence/isFixedCurve";
 import { writeAttitude } from "../influence/writeAttitude";
@@ -8,9 +5,11 @@ import type { IFlightCase } from "./IFlightCase";
 import type { IFlightTouch } from "./IFlightTouch";
 import type { IFlightWay } from "./IFlightWay";
 import { PICTURE } from "./PICTURE";
+import { SPARE } from "./SPARE";
 import { STATE } from "./STATE";
 import { placeMove } from "./placeMove";
 import { prepareArc } from "./prepareArc";
+import { readConstantVelocity } from "./readConstantVelocity";
 import { readGap } from "./readGap";
 import { writeRoot } from "./writeRoot";
 
@@ -35,7 +34,7 @@ export function rollOnLevel(
   still: number,
   inertia: number,
   sliding: number,
-): { readonly kind: "slides" | "rolls"; readonly touch: IFlightTouch; readonly way: IFlightWay } | null {
+): { readonly kind: "slides" | "rolls"; readonly touch: IFlightTouch; readonly way: IFlightWay; readonly departs?: boolean } | null {
   const { body, gravity, mass, distance, angle } = given;
   const floor = given.solids[solid]!;
   const box = floor.solid;
@@ -97,6 +96,7 @@ export function rollOnLevel(
     const ax = -loss * (vx / speed);
     const az = -loss * (vz / speed);
     const turn = slides ? -1 / (share * radius) : 1 / radius;
+    given.work?.debit("operations");
     const way = prepareArc({
       state,
       start,
@@ -106,7 +106,24 @@ export function rollOnLevel(
     });
     const last = new Float64Array(STATE);
     way.read(to, last);
-    if (!onFace(last, to - start)) return null;
+    if (!onFace(last, to - start)) {
+      if (loss !== 0) return null;
+      // With no loss the relative way is straight. At the first edge, gravity cannot turn the ball
+      // around it when v_perp² > g r. The squared distance from the edge behind it is then
+      // r² + (v_perp² - g r) t² + g² t⁴ / 4 until the centre drops below the top of the box.
+      // By then its horizontal distance alone exceeds r. A corner can only add to the distance.
+      const crosses = (offset: number, half: number, rate: number): number =>
+        rate === 0 ? Infinity : (half - Math.sign(rate) * offset) / Math.abs(rate);
+      const x: number = crosses(state[0]! - frame[0]! - position.x, halfExtents.x, vx);
+      const z: number = crosses(state[2]! - frame[2]! - position.z, halfExtents.z, vz);
+      const edge: number = start + Math.min(x, z);
+      const across: number = x < z ? vx : vz;
+      if (edge <= start || edge >= to || across * across <= -gravity.y * radius * (1 + SPARE)) return null;
+      way.read(edge, last);
+      const touch = readGap(given, writeRoot(body, edge, last, 1), solid, edge);
+      if (Math.abs(touch.gap) > distance || touch.normal[1] < 1 - SPARE) return null;
+      return { kind: slides ? "slides" : "rolls", touch, way: { ...way, end: edge }, departs: true };
+    }
     const touch = readGap(
       given,
       writeRoot(body, to, last, 1),
@@ -301,6 +318,7 @@ export function rollOnLevel(
   const kax: number = ny * uz - nz * uy;
   const kay: number = nz * ux - nx * uz;
   const kaz: number = nx * uy - ny * ux;
+  given.work?.debit("operations");
   const way = prepareArc({
     state,
     start,
@@ -326,48 +344,4 @@ export function rollOnLevel(
       way: alphaMag === 0 ? way : { ...way, step: PICTURE },
     };
   return null;
-}
-
-/**
- * Read a single uninterrupted constant linear velocity covering `[start, end]`,
- * or `null` if the piece accelerates, ends before `end`, or jumps at `end` (e.g. a terminal step).
- */
-function readConstantVelocity(
-  curve: IAutoMovieStagedCurve,
-  start: number,
-  end: number,
-): { readonly vx: number; readonly vy: number; readonly vz: number } | null {
-  if (curve.width !== 3) return null;
-  const located = Cubic.locateCurvePiece(curve.times, start, "right", curve.repeats?.count);
-  if (located.outside) {
-    // Only constant over [start, end] if strictly before the first knot or at/past the final knot.
-    if (start < curve.times[0]!) return end < curve.times[0]! ? { vx: 0, vy: 0, vz: 0 } : null;
-    return { vx: 0, vy: 0, vz: 0 };
-  }
-  const { piece, pass } = located;
-  const pieceEnd: number = Cubic.curveKnotSecond(curve.times, piece + 1, pass);
-  if (pieceEnd < end) return null;
-  const { coefficients } = curve;
-  for (let axis: number = 0; axis < 3; ++axis) {
-    const base: number = 4 * (3 * piece + axis);
-    if (coefficients[base + 2] !== 0 || coefficients[base + 3] !== 0) return null;
-  }
-  const vx: number = coefficients[4 * (3 * piece) + 1]!;
-  const vy: number = coefficients[4 * (3 * piece + 1) + 1]!;
-  const vz: number = coefficients[4 * (3 * piece + 2) + 1]!;
-  if (end === pieceEnd) {
-    // Reject a discontinuous terminal, knot, or repeat-seam jump right at `end` by comparing
-    // the left and right limits directly (exact at any nonzero `start`).
-    const leftEnd: Float64Array = new Float64Array(3);
-    const rightEnd: Float64Array = new Float64Array(3);
-    Cubic.readStagedCurve(curve, end, "left", leftEnd);
-    Cubic.readStagedCurve(curve, end, "right", rightEnd);
-    if (
-      leftEnd[0] !== rightEnd[0] ||
-      leftEnd[1] !== rightEnd[1] ||
-      leftEnd[2] !== rightEnd[2]
-    )
-      return null;
-  }
-  return { vx, vy, vz };
 }

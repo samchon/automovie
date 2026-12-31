@@ -100,6 +100,99 @@ test("a retained query replaces both moved footprints in order and rebuilds unce
   }
 });
 
+test("borrows one tree for copied, inserted, removed and restored rows and answers with the current ones", () => {
+  type Row = { readonly name: string; readonly bounds: IAutoMovieWorldBounds };
+  const far = { min: { x: 50, y: 0, z: 0 }, max: { x: 51, y: 1, z: 1 } };
+  const tangent = { min: { x: 51, y: 1, z: 0 }, max: { x: 52, y: 2, z: 1 } };
+  const thin = { min: { x: 0.5, y: -1, z: -1 }, max: { x: 0.5, y: 5, z: 5 } };
+  const all = { min: { x: -3, y: -3, z: -3 }, max: { x: 60, y: 60, z: 60 } };
+  const scan = (rows: readonly Row[], query: IAutoMovieWorldBounds): Row[] => rows.filter(({ bounds }) =>
+    AXES.every((k) => bounds.min[k] <= query.max[k] && bounds.max[k] >= query.min[k]));
+  for (const n of [12, 13, 32, 64]) for (const dense of [false, true]) {
+    const rows: Row[] = boxes(n, dense).map((bounds, i) => ({ name: `row ${i}`, bounds }));
+    const moved = rows.map((row, i) => i === 1 ? { ...row, bounds: far } : row);
+    const probes = [far, tangent, thin, rows[1]!.bounds, rows[2]!.bounds, all];
+    const kept: { readonly read: () => (readonly Row[])[]; readonly found: (readonly Row[])[] }[] = [];
+    let lent: collisionIndex.IBase<Row> | undefined;
+    for (const version of [
+      rows,
+      moved,
+      [...moved.slice(0, 2), { name: "tangent", bounds: tangent }, ...moved.slice(2)],
+      [rows[0]!, ...rows.slice(3)],
+      [...rows, { name: "thin", bounds: thin }],
+      rows,
+    ]) {
+      // A rebuilt layout need not share row objects with the previous version.
+      const current = structuredClone(version);
+      // A version that nobody asked passes on the tree that it was lent.
+      const unread = collisionIndex.retained<Row>(() => assert.fail("no question was asked"), lent);
+      assert.equal(unread.base(), lent);
+      const index = collisionIndex.retained<Row>(() => current, unread.base());
+      const read = () => probes.map((probe) => index.within(probe));
+      const found = read();
+      for (const [i, probe] of probes.entries()) {
+        const expected = scan(current, probe);
+        assert.deepEqual(found[i], expected);
+        for (const [j, row] of expected.entries()) assert.equal(found[i]![j], row);
+      }
+      if (current.length <= 12) assert.equal(index.base(), undefined);
+      else if (lent) assert.equal(index.base(), lent, `${n} rows need no second tree`);
+      else assert.ok(index.base());
+      lent = index.base();
+      kept.push({ read, found });
+    }
+    if (n > 12) {
+      const shifted = rows.map(({ name, bounds: { min, max } }) => ({
+        name, bounds: { min: { ...min, x: min.x + 0.25 }, max: { ...max, x: max.x + 0.25 } },
+      }));
+      const index = collisionIndex.retained<Row>(() => shifted, lent);
+      assert.deepEqual(probes.map((probe) => index.within(probe)), probes.map((probe) => scan(shifted, probe)));
+      assert.ok(index.base());
+      assert.notEqual(index.base(), lent);
+    }
+    for (const { read, found } of kept) assert.deepEqual(read(), found);
+  }
+});
+
+test("checks each copied row once and rebuilds at half the rows or beyond one leaf", () => {
+  type Row = { readonly index: number; readonly bounds: IAutoMovieWorldBounds };
+  const all = { min: { x: -2, y: -2, z: -2 }, max: { x: 60, y: 60, z: 60 } };
+  const far = { min: { x: 50, y: 0, z: 0 }, max: { x: 51, y: 1, z: 1 } };
+  for (const n of [24, 48]) {
+    const rows: Row[] = boxes(n, false).map((bounds, index) => ({ bounds, index }));
+    const original = collisionIndex.retained(() => rows);
+    assert.deepEqual(original.within(all), rows);
+    const base = original.base();
+    assert.ok(base);
+    const limit = n === 24 ? 11 : 12;
+    for (const changed of [limit, limit + 1]) {
+      let reads = 0;
+      const current = rows.map(({ index, bounds }) => {
+        const { min, max } = index < changed ? far : bounds;
+        return { index, bounds: { min: { ...min, get x() { ++reads; return min.x; } }, max: { ...max } } };
+      });
+      const kept: ReturnType<typeof collisionIndex.retained<Row>> =
+        collisionIndex.retained<Row>(() => current, base);
+      assert.equal(reads, 0);
+      const found: readonly Row[] = kept.within(far);
+      const whole: readonly Row[] = kept.within(all);
+      const work = reads;
+      assert.deepEqual(found.map(({ index }) => index), rows.slice(0, changed).map(({ index }) => index));
+      assert.deepEqual(whole, current);
+      assert.equal(kept.base() === base, changed === limit);
+      // Compare every row once, then pack only replacements unless the tree must be rebuilt.
+      const bound = n + limit;
+      if (changed === limit) assert.ok(work <= bound);
+      else assert.ok(work <= n + changed);
+      reads = 0;
+      const fresh = collisionIndex(current);
+      assert.deepEqual(fresh(far), found);
+      assert.deepEqual(fresh(all), whole);
+      assert.deepEqual(original.within(far), []);
+    }
+  }
+});
+
 test("handles small counts, infinite bounds, and invalid bounds with exact declaration order", (): void => {
   for (const count of [0, 1, 5, 12, 13, 128]) {
     const rows = boxes(count, false);

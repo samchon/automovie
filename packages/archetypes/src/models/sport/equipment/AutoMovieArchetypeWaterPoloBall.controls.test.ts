@@ -6,10 +6,10 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertPieceColors } from "../../../internal/test/archetypes/assertPieceColors";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeWaterPoloBall as WaterPoloBall } from "./AutoMovieArchetypeWaterPoloBall";
+import { AutoMovieArchetypeWaterPoloBall } from "./AutoMovieArchetypeWaterPoloBall";
 
 test("keeps the authored ball mass and material at the chosen circumference", () => {
-  const part = WaterPoloBall.part({
+  const part = AutoMovieArchetypeWaterPoloBall.part({
     color: "#124563",
     game: "women", circumference: Math.PI * 0.21, massKg: 0.42, material: "leather",
   });

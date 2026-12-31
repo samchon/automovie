@@ -4,9 +4,9 @@ import type {
   IAutoMovieModelDrawing,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeHelicopter as Helicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
+import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -29,7 +29,7 @@ import { WHEEL_DRESS } from "./WHEEL_DRESS";
 /** Dress a helicopter: its hull, doors, rotor head, blades, skids and controls. */
 export function dressHelicopter(
   model: Model,
-  detail: Detail.TMode | undefined,
+  detail: AutoMovieArchetypeDetail.TMode | undefined,
   hull: IHull,
 ): Model {
   if (detail !== "high") return model;
@@ -45,9 +45,9 @@ export function dressHelicopter(
     { part: "tail-blade", form: airfoil },
   ]);
 }
-type Dimension = Helicopter.Dimension;
+type Dimension = AutoMovieArchetypeHelicopter.Dimension;
 type Value = IDetailForm.Length<Dimension>;
-type Model = IAutoMovieModelDeclaration<Helicopter.Affordance, Dimension>;
+type Model = IAutoMovieModelDeclaration<AutoMovieArchetypeHelicopter.Affordance, Dimension>;
 
 type Drawing = IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension>;
 
@@ -169,7 +169,7 @@ const along = (from: Value, to: Value, height: Value) => ({
 const engineBay = (
   { back, stern, floor, roof, half, boomHalf, boom }: IHull,
 ): Drawing["form"] =>
-  Sketch.sweep<Dimension>({
+  AutoMovieArchetypeSketch.sweep<Dimension>({
     spine: along(stern, back, 0),
     walls: "smooth",
     stations: [
@@ -190,7 +190,7 @@ const engineBay = (
 const tailboom = (
   { stern, tail, boom, boomHalf, boomTip }: IHull,
 ): Drawing["form"] =>
-  Sketch.sweep<Dimension>({
+  AutoMovieArchetypeSketch.sweep<Dimension>({
     spine: along(tail, stern, boom),
     stations: [
       { at: 0, section: oval(boomTip, boomTip, 0, 3) },
@@ -219,14 +219,14 @@ function fin(reach: Value): Drawing["form"] {
     [-0.93, 0.07],
     [-0.95, 0.03],
   ] as const;
-  const section = (station: number, share: number) => Sketch.section<Dimension>(
+  const section = (station: number, share: number) => AutoMovieArchetypeSketch.section<Dimension>(
     scaled(station, quantity("finThickness")),
     outline.map(([y, z]) => ({
       point: [scaled(scaled<never>(share, z), reach), scaled(scaled<never>(share, y), reach)] as const,
       corner: true,
     })),
   );
-  return Sketch.loft<Dimension>(
+  return AutoMovieArchetypeSketch.loft<Dimension>(
     [section(-0.5, 0.97), section(-0.2, 1), section(0.2, 1), section(0.5, 0.97)],
     {
       type: "straight",
@@ -260,7 +260,7 @@ function mast(roof: Value): Drawing["form"] {
     difference<Dimension>(quantity("height"), quantity("hubRadius")),
     roof,
   );
-  return Sketch.revolve<Dimension>(MAST.map(([radius, at]) =>
+  return AutoMovieArchetypeSketch.revolve<Dimension>(MAST.map(([radius, at]) =>
     ({ x: scaled(radius, quantity("mastRadius")), y: scaled(difference<never>(at, 0.5), length) })));
 }
 
@@ -285,7 +285,7 @@ function head(blades: number): {
   group: IAutoMovieModelDeclaration.IGroup<Dimension>;
 } {
   const radius = quantity<Dimension>("hubRadius");
-  const box = (width: number, height: number, depth: number) => Sketch.bevel<Dimension>(
+  const box = (width: number, height: number, depth: number) => AutoMovieArchetypeSketch.bevel<Dimension>(
     {
       width: scaled(width, radius),
       height: scaled(height, radius),
@@ -297,8 +297,8 @@ function head(blades: number): {
   type Scoped = Dimension | IAutoMovieCountedGroup.Index;
   const y = sum<Scoped>(90, { operator: "/", left: scaled<Scoped>(360, { dimension: "{blade}" }), right: blades });
   return {
-    form: Sketch.group<Dimension>([
-      { form: Sketch.revolve<Dimension>(HEAD.map(([x, y]) => ({ x: scaled(x, radius), y: scaled(y, radius) }))) },
+    form: AutoMovieArchetypeSketch.group<Dimension>([
+      { form: AutoMovieArchetypeSketch.revolve<Dimension>(HEAD.map(([x, y]) => ({ x: scaled(x, radius), y: scaled(y, radius) }))) },
     ]),
     group: {
       index: "blade",

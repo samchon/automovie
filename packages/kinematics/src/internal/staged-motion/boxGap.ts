@@ -3,13 +3,14 @@ import type { IAutoMovieStagedBound } from "@automovie/interface";
 
 /**
  * Downward-rounded positive gap between an upper minimum and a lower maximum,
- * returning 0 on overlap or non-finite inputs and staying finite on huge differences.
+ * returning 0 on overlap or for an empty box and staying finite on huge differences.
  */
 function directedGap(aboveLeast: number, belowMost: number): number {
-  if (!Number.isFinite(aboveLeast) || !Number.isFinite(belowMost)) return 0;
+  // An empty box runs from infinity to negative infinity and certifies no gap.
+  if (aboveLeast <= belowMost || aboveLeast === Infinity || belowMost === -Infinity) return 0;
   const raw: number = aboveLeast - belowMost;
-  if (!(raw > 0)) return 0;
-  if (!Number.isFinite(raw)) return Math.max(aboveLeast, -belowMost);
+  // The difference overflowed. The larger side alone is a lower bound.
+  if (raw === Infinity) return Math.max(aboveLeast, -belowMost);
   const lo: number = AutoMovieGeometryMath.adjacentFloat64(raw, false);
   return lo > 0 ? lo : 0;
 }
@@ -29,14 +30,14 @@ function axisGap(
 
 function lowerProduct(a: number, b: number): number {
   const p: number = a * b;
-  if (!(p > 0)) return 0;
+  if (p <= 0) return 0;
   const lo: number = AutoMovieGeometryMath.adjacentFloat64(p, false);
   return lo > 0 ? lo : 0;
 }
 
 function lowerSum(a: number, b: number): number {
   const s: number = a + b;
-  if (!(s > 0)) return 0;
+  if (s <= 0) return 0;
   const lo: number = AutoMovieGeometryMath.adjacentFloat64(s, false);
   return lo > 0 ? lo : 0;
 }
@@ -69,7 +70,7 @@ export function boxGap(
   const gy: number = gyOneAbove > gyOtherAbove ? gyOneAbove : gyOtherAbove;
   const gz: number = axisGap(one.least.z, one.most.z, other.least.z, other.most.z);
   const m: number = Math.max(gx, gy, gz);
-  if (!(m > 0)) return 0;
+  if (m <= 0) return 0;
   const separatedAxes: number = (gx > 0 ? 1 : 0) + (gy > 0 ? 1 : 0) + (gz > 0 ? 1 : 0);
   if (separatedAxes <= 1) return m;
   const scale = (g: number): number => {
@@ -91,7 +92,8 @@ export function boxGap(
     AutoMovieGeometryMath.adjacentFloat64(Math.sqrt(sumSq), false),
   );
   const prod: number = m * root;
-  if (!Number.isFinite(prod)) return m;
+  // The product overflowed. One axis alone is still a lower bound.
+  if (prod === Infinity) return m;
   const gap: number = AutoMovieGeometryMath.adjacentFloat64(prod, false);
   return gap > m ? gap : m;
 }

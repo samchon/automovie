@@ -14,10 +14,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
-import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
-import { AutoMovieArchetypeUnderwear as Underwear } from "./AutoMovieArchetypeUnderwear";
+import { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeUnderwear } from "./AutoMovieArchetypeUnderwear";
 
-const lower: Underwear.IBlockDraft = {
+const lower: AutoMovieArchetypeUnderwear.IBlockDraft = {
   measures: {
     waist: 0.76, hips: 0.96, seat: 1, upperLeg: 0.55, chest: 1, neck: 0.38,
     shoulderToShoulder: 0.42, shoulderSlopeFront: 20, shoulderSlopeBack: 20, hpsToBust: 0.28, hpsToWaistFront: 0.42, hpsToWaistBack: 0.42,
@@ -28,10 +28,10 @@ const lower: Underwear.IBlockDraft = {
   allowance: 0.006,
 };
 
-function draft(input: Underwear.IBlockDraft): IAutoMovieGarmentDeclaration {
-  return G.draft(undefined, {
+function draft(input: AutoMovieArchetypeUnderwear.IBlockDraft): IAutoMovieGarmentDeclaration {
+  return AutoMovieArchetypeGarment.draft(undefined, {
     id: "base", density: 0.2, spacing: 0.06,
-    parts: [Underwear.block("boxerBriefs", input, { id: "shorts" })],
+    parts: [AutoMovieArchetypeUnderwear.block("boxerBriefs", input, { id: "shorts" })],
   });
 }
 
@@ -56,9 +56,9 @@ test("briefs join the two split edges from centre to leg and leave the narrow gu
     waistToHips: 0.1061, waistToSeat: 0.2121, waistToUpperLeg: 0.2821,
     crossSeam: 0.7194, crossSeamFront: 0.3599,
   }]) {
-    const result = cutGarment(G.draft(undefined, {
+    const result = cutGarment(AutoMovieArchetypeGarment.draft(undefined, {
       id: "briefs", density: 0.2, spacing: 0.02,
-      parts: [Underwear.block("briefs", { ...lower, allowance: 0, measures })],
+      parts: [AutoMovieArchetypeUnderwear.block("briefs", { ...lower, allowance: 0, measures })],
     }));
     assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
     const { topology, solution } = result.value;
@@ -93,17 +93,17 @@ test("briefs join the two split edges from centre to leg and leave the narrow gu
 });
 
 test("close briefs keep the gusset parallel to the split at both default and stated widths", () => {
-  for (const gusset of [Underwear.CUTS.close.briefs.gusset, 0.08]) {
-    const result = cutGarment(G.draft(undefined, {
+  for (const gusset of [AutoMovieArchetypeUnderwear.CUTS.close.briefs.gusset, 0.08]) {
+    const result = cutGarment(AutoMovieArchetypeGarment.draft(undefined, {
       id: "briefs", density: 0.2, spacing: 0.02,
-      parts: [Underwear.block("briefs", {
+      parts: [AutoMovieArchetypeUnderwear.block("briefs", {
         ...lower, allowance: 0, fit: "close", cut: { briefs: { gusset } },
       })],
     }));
     assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
     const { solution, pattern, topology } = result.value;
     assert.ok(topology);
-    const half = lower.measures.crossSeam * gusset * Underwear.CUTS.close.briefs.width / 2;
+    const half = lower.measures.crossSeam * gusset * AutoMovieArchetypeUnderwear.CUTS.close.briefs.width / 2;
     for (const { id, edges } of pattern.panels) {
       const split = [...edges.find((edge) => edge.id === "split")!.points];
       const leg = [...edges.find((edge) => edge.id === "leg.crotch")!.points];
@@ -145,7 +145,7 @@ test("keeps a common waist while either thigh changes its own sewn opening", ():
 
 test.each(["left", "right"] as const)("cuts a 420 mm %s thigh without altering the opposite leg or the waist", (side: "left" | "right"): void => {
   const other: "left" | "right" = side === "left" ? "right" : "left";
-  function cut(thighs: Underwear.IThighs): IAutoMovieGarmentCut {
+  function cut(thighs: AutoMovieArchetypeUnderwear.IThighs): IAutoMovieGarmentCut {
     const result: ReturnType<typeof cutGarment> = cutGarment(draft({
       ...lower, measures: { ...lower.measures, thighs },
     }));
@@ -205,10 +205,10 @@ test("reads a different section of the dressing for each thigh", (): void => {
 
 test("names both leg supports independently of the trunk and of the block prefix", (): void => {
   for (const kind of ["boxerBriefs", "briefs"] as const) {
-    function cut(rings?: Underwear.IRings): ReturnType<typeof cutGarment> {
-      return cutGarment(G.draft(undefined, {
+    function cut(rings?: AutoMovieArchetypeUnderwear.IRings): ReturnType<typeof cutGarment> {
+      return cutGarment(AutoMovieArchetypeGarment.draft(undefined, {
         id: "set", density: 0.2,
-        parts: [Underwear.block(kind, { ...lower, rings }, { id: "bottom" })],
+        parts: [AutoMovieArchetypeUnderwear.block(kind, { ...lower, rings }, { id: "bottom" })],
       }));
     }
     const trunk: ReturnType<typeof cutGarment> = cut({ trunk: "body" });

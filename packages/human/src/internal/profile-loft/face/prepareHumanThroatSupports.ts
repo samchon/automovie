@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 interface ISupport {
@@ -23,7 +23,7 @@ export function prepareHumanThroatSupports(
   const low: AutoMovieVector3Tuple = throat(0);
   const room: number = cervical[1] - low[1];
   if (room <= span) return [];
-  const hold = (distance: number): number => U.smoothstepBetween(span, 2 * span, distance);
+  const hold = (distance: number): number => AutoMovieGeometryUnitStepOperations.smoothstepBetween(span, 2 * span, distance);
   const supports: ISupport[] = [
     { point: low, station: 0, label: "throat(0)", weight: hold(room) },
   ];
@@ -36,7 +36,7 @@ export function prepareHumanThroatSupports(
     const middle: number = (low[1] + Math.min(cervical[1], high[1])) / 2;
     let station: number = 0;
     let point: AutoMovieVector3Tuple = low;
-    const held: number = M.bracketedRoot((place) => {
+    const held: number = AutoMovieGeometryMath.bracketedRoot((place) => {
       if (place === 0) return low[1] - middle;
       if (place === 0.7) return high[1] - middle;
       station = place;

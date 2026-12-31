@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieRigCouplingSwing,
@@ -76,7 +76,7 @@ export function girdleLaw(
       ball: `${side}UpperArm`,
       follower: { of: id, axis: led },
       rows,
-      from: V.normalize(Q.rotateVector(Q.inverse(armBall(side).rotation), follow.from)),
+      from: AutoMovieGeometryVector3.normalize(AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(armBall(side).rotation), follow.from)),
     },
     whole: {
       type: "sum",

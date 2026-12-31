@@ -7,7 +7,7 @@ import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetai
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { portSites } from "../../internal/test/parts/portSites";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
 
 for (const [label, params, states] of [
@@ -47,11 +47,11 @@ for (const [label, params, states] of [
 test("declares pure part variants", () => {
   const session: AutoMovieCompiler = new AutoMovieCompiler();
   const changes = (root: IAutoMoviePartUse): boolean =>
-    requireArchetypeFixture(session.update(A.model("bow-part", root)));
+    requireArchetypeFixture(session.update(AutoMovieArchetypePart.model("bow-part", root)));
   const make = (params?: AutoMovieArchetypeBow.IPartParams): IAutoMoviePartUse =>
-    A.use(AutoMovieArchetypeBow.part(params));
+    AutoMovieArchetypePart.use(AutoMovieArchetypeBow.part(params));
   try {
-    requireArchetypeFixture(session.add(A.model("bow-part", make())));
+    requireArchetypeFixture(session.add(AutoMovieArchetypePart.model("bow-part", make())));
     assert.equal(changes(make()), false);
     for (const next of [
       () => make({ kind: "recurve", drawTravel: 0.58 }),

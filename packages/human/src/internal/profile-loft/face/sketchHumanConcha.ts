@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
@@ -23,7 +23,7 @@ export function sketchHumanConcha(
   end: AutoMovieVector3Tuple,
   detail: number,
 ): Readonly<Record<"ear" | "concha", IHumanSkinSketch>> {
-  const radius = ([x, y]: AutoMovieVector3Tuple): number => M.hypot(x - back, y - up);
+  const radius = ([x, y]: AutoMovieVector3Tuple): number => AutoMovieGeometryMath.hypot(x - back, y - up);
   let roof: number = floor + helix;
   let high: number = floor;
   for (const { section, rim } of rays) {
@@ -46,7 +46,7 @@ export function sketchHumanConcha(
     for (let k = 1; k <= WALL; ++k) {
       const t: number = k / (WALL + 1);
       const r: number = t * reach;
-      const rise: number = inner > 0 ? U.smoothstepBetween(inner, 0, r) : 0;
+      const rise: number = inner > 0 ? AutoMovieGeometryUnitStepOperations.smoothstepBetween(inner, 0, r) : 0;
       cover.push([r, z + (roof - z) * rise]);
     }
     const exit: AutoMovieVector2Tuple[] = [[inner, (z + top) / 2], [inner, top]];

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -30,7 +30,7 @@ test("a skin bound with bent limbs stands on the humanoid at the same clinical a
     const angles: createBentHumanSkin.IAngles = anglesOf(listed);
     const places = expected(angles);
     for (const bone of placeClinicalBones(rig, angles)) {
-      const gap: number = V.distance(places.get(bone.bone)!.position, bone.worldPosition);
+      const gap: number = AutoMovieGeometryVector3.distance(places.get(bone.bone)!.position, bone.worldPosition);
       assert.ok(gap < 1e-9, `${bone.bone} stands ${gap} m away in ${JSON.stringify(listed)}`);
     }
   }
@@ -67,7 +67,7 @@ test("the middle axis stays square to the others and the root and the face keep 
     const [middle, other] = rotationOrder !== "flexion-abduction-twist" && twistPlacement === "distal"
       ? [flexion, abduction] : [abduction, flexion];
     for (const outer of [other, twist])
-      assert.ok(Math.abs(V.dot(middle, outer)) < 1e-12, bone);
+      assert.ok(Math.abs(AutoMovieGeometryVector3.dot(middle, outer)) < 1e-12, bone);
   });
   assert.deepEqual(kept.sort(), ["hips", "jaw", "leftEye", "rightEye"]);
 });

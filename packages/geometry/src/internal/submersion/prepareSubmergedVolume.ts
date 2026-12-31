@@ -1,11 +1,12 @@
 import type { IAutoMovieRigSolid } from "@automovie/interface";
 
 import type { AutoMovieGeometryPhysics } from "../../physics/dynamics/AutoMovieGeometryPhysics";
-import { cosBinary64, hypotBinary64, sinBinary64 } from "../binary64/binary64Operations";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { finiteBinary64Grid } from "../binary64/finiteBinary64Grid";
 import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
 import { roundMotionKeyFraction } from "../exact-polynomials/motionKeyFraction/roundMotionKeyFraction";
 import { sectionMoments } from "./sectionMoments";
+import { submergeRound } from "./submergeRound";
 
 type ISubmergible = AutoMovieGeometryPhysics.ISubmergedVolume;
 
@@ -13,10 +14,9 @@ type ISubmergible = AutoMovieGeometryPhysics.ISubmergedVolume;
  * Prepare a solid for the volume that lies below a plane, or give `null` for one that has
  * no inside.
  *
- * A ball and a box each have exact closed forms. Every other solid is cut into tetrahedra from
- * its lowest corner using precomputed face-plane constants, and the part of each below the plane
- * is added with its sign, so a surface that is not convex counts right. A cylinder and a capsule
- * each lie between two such solids of flat faces, and the answer between theirs.
+ * A ball, a box, a cylinder and a capsule each have closed forms. A hull and a closed mesh are cut
+ * into tetrahedra from their lowest corner using precomputed face-plane constants, and the part of
+ * each below the plane is added with its sign, so a surface that is not convex counts right.
  */
 export function prepareSubmergedVolume(solid: IAutoMovieRigSolid): ISubmergible | null {
   switch (solid.kind) {
@@ -75,76 +75,13 @@ export function prepareSubmergedVolume(solid: IAutoMovieRigSolid): ISubmergible 
       return solid.closed
         ? submergeFaces(solid.positions, solid.indices)
         : null;
-    case "cylinder": {
-      const { radius, halfLength } = solid;
-      const directions: readonly (readonly [number, number])[] = ringDirections();
-      const indices: readonly number[] = latheIndices(2);
-      return between(
-        [radius, radius / cosBinary64(Math.PI / SIDES)],
-        (one) =>
-          lathe(
-            [
-              [one, -halfLength],
-              [one, halfLength],
-            ],
-            halfLength,
-            directions,
-            indices,
-          ),
-        (x, y, z) => radius * hypotBinary64(x, z) + halfLength * Math.abs(y),
-        2 * Math.PI * (radius * radius) * halfLength,
-      );
-    }
-    case "capsule": {
-      const { radius, halfLength } = solid;
-      const step: number = Math.PI / (2 * RINGS);
-      // A chord of a circle comes nearer to its centre by the cosine of half its angle, along the
-      // rings and across them.
-      const near: number = cosBinary64(Math.PI / SIDES) * cosBinary64(step / 2);
-      const directions: readonly (readonly [number, number])[] = ringDirections();
-      const meridian: readonly (readonly [number, number, number])[] = [-1, 1].flatMap(
-        (end: number) =>
-          Array.from(
-            { length: RINGS },
-            (_, ring: number): readonly [number, number, number] => {
-              const angle: number = step * (end < 0 ? ring + 1 - RINGS : ring);
-              return [
-                end,
-                cosBinary64(angle),
-                sinBinary64(angle),
-              ];
-            },
-          ),
-      );
-      const indices: readonly number[] = latheIndices(meridian.length);
-      return between(
-        [radius, radius / near],
-        (one) =>
-          lathe(
-            meridian.map(
-              ([end, cos, sin]): readonly [number, number] => [
-                one * cos,
-                end * halfLength + one * sin,
-              ],
-            ),
-            halfLength + one,
-            directions,
-            indices,
-          ),
-        (_x, y) => radius + halfLength * Math.abs(y),
-        Math.PI * (radius * radius) * (2 * halfLength + (4 * radius) / 3),
-      );
-    }
+    case "cylinder":
+    case "capsule":
+      return submergeRound(solid.radius, solid.halfLength, solid.kind === "capsule");
     case "terrain":
       return null;
   }
 }
-
-/** Sides of the solids inside and around a round one. */
-const SIDES: number = 64;
-
-/** Rings from the side of a capsule to each of its poles. */
-const RINGS: number = 8;
 
 /**
  * Exact cancellation-free closed-form submerged volume of an axis-aligned box
@@ -152,10 +89,11 @@ const RINGS: number = 8;
  */
 function submergeBox(hx: number, hy: number, hz: number): ISubmergible {
   const whole: number = 8 * hx * hy * hz;
-  const arm: number = hypotBinary64(hx, hy, hz);
   let section: ReturnType<typeof boxSection> | undefined;
   return {
-    arm,
+    get arm(): number {
+      return hypotBinary64(hx, hy, hz);
+    },
     below: (height, nx, ny, nz, gradient) => {
       if (gradient) clear(gradient);
       if (whole <= 0) return [0, 0];
@@ -214,100 +152,6 @@ function submergeBox(hx: number, hy: number, hz: number): ISubmergible {
   };
 }
 
-/**
- * What lies between a solid of flat faces inside of a round one and one around it. Where the
- * plane does not cut the round one, its own volume answers.
- *
- * @param radii The radius of the solid inside and of the one around.
- * @param reachOf How far the round one stands up and down from its origin along the plane's normal.
- * @param whole Volume of the round one.
- */
-function between(
-  radii: readonly [inside: number, around: number],
-  shape: (radius: number) => ISubmergible,
-  reachOf: (x: number, y: number, z: number) => number,
-  whole: number,
-): ISubmergible {
-  const [inner, outer]: readonly [ISubmergible, ISubmergible] = [
-    shape(radii[0]),
-    shape(radii[1]),
-  ];
-  return {
-    arm: outer.arm,
-    below: (height, x, y, z, gradient) => {
-      if (gradient) clear(gradient);
-      const reach: number = reachOf(x, y, z);
-      if (height >= reach) return [0, 0];
-      if (height <= -reach) return [whole, whole];
-      const low: number = inner.below(height, x, y, z, gradient)[0];
-      if (!gradient) return [low, outer.below(height, x, y, z)[1]];
-      const a = gradient[0]!, b = gradient[1]!, c = gradient[2]!, d = gradient[3]!;
-      const high: number = outer.below(height, x, y, z, gradient)[1];
-      gradient[0] = (a + gradient[0]!) / 2;
-      gradient[1] = (b + gradient[1]!) / 2;
-      gradient[2] = (c + gradient[2]!) / 2;
-      gradient[3] = (d + gradient[3]!) / 2;
-      return [low, high];
-    },
-  };
-}
-
-/** Unit horizontal directions of a `SIDES`-sided ring around `Y`. */
-function ringDirections(): readonly (readonly [number, number])[] {
-  return Array.from({ length: SIDES }, (_, side: number): readonly [number, number] => {
-    const angle: number = (2 * Math.PI * side) / SIDES;
-    return [
-      cosBinary64(angle),
-      sinBinary64(angle),
-    ];
-  });
-}
-
-/** Triangle indices of a `SIDES`-sided lathe with `ringCount` rings. */
-function latheIndices(ringCount: number): readonly number[] {
-  const indices: number[] = [];
-  const top: number = ringCount - 1;
-  for (let side: number = 0; side < SIDES; ++side) {
-    const own: number = 2 + ringCount * side;
-    const next: number = 2 + ringCount * ((side + 1) % SIDES);
-    indices.push(0, own, next, 1, next + top, own + top);
-    for (let ring: number = 0; ring < top; ++ring) {
-      const low: number = own + ring;
-      const high: number = low + 1;
-      const nextLow: number = next + ring;
-      const nextHigh: number = nextLow + 1;
-      indices.push(low, high, nextHigh, low, nextHigh, nextLow);
-    }
-  }
-  return indices;
-}
-
-/**
- * A solid of flat faces about `Y`, whose rings have the same number of sides.
- *
- * @param rings The radius and the height of each ring, from the lowest on.
- * @param half The height of its upper middle, and the depth of its lower one.
- */
-function lathe(
-  rings: readonly (readonly [radius: number, height: number])[],
-  half: number,
-  directions: readonly (readonly [number, number])[],
-  indices: readonly number[],
-): ISubmergible {
-  const positions = new Float64Array(3 * (2 + directions.length * rings.length));
-  positions[1] = -half;
-  positions[4] = half;
-  let offset: number = 6;
-  for (const [x, z] of directions)
-    for (const [radius, height] of rings) {
-      positions[offset] = radius * x;
-      positions[offset + 1] = height;
-      positions[offset + 2] = radius * z;
-      offset += 3;
-    }
-  return submergeFaces(positions, indices);
-}
-
 function submergeFaces(
   positions: ArrayLike<number>,
   indices: ArrayLike<number>,
@@ -317,16 +161,10 @@ function submergeFaces(
   const px = new Float64Array(vertexCount);
   const py = new Float64Array(vertexCount);
   const pz = new Float64Array(vertexCount);
-  let arm: number = 0;
   for (let i = 0; i < vertexCount; ++i) {
-    const x = positions[3 * i]!;
-    const y = positions[3 * i + 1]!;
-    const z = positions[3 * i + 2]!;
-    px[i] = x;
-    py[i] = y;
-    pz[i] = z;
-    const dist = hypotBinary64(x, y, z);
-    if (dist > arm) arm = dist;
+    px[i] = positions[3 * i]!;
+    py[i] = positions[3 * i + 1]!;
+    pz[i] = positions[3 * i + 2]!;
   }
   // Shift face precomputations by the first vertex to avoid far-origin cancellation.
   const ox = vertexCount > 0 ? px[0]! : 0;
@@ -400,7 +238,12 @@ function submergeFaces(
   };
   const heights = new Float64Array(vertexCount);
   return {
-    arm,
+    get arm(): number {
+      let arm: number = 0;
+      for (let i: number = 0; i < vertexCount; ++i)
+        arm = Math.max(arm, hypotBinary64(px[i]!, py[i]!, pz[i]!));
+      return arm;
+    },
     below: (height, x, y, z, gradient) => {
       if (gradient) clear(gradient);
       let least: number = Infinity;
@@ -471,9 +314,11 @@ function shareBelow4(h0: number, h1: number, h2: number, h3: number): number {
   return ac * ad + ad * bc * (1 - ac) + bc * bd * (1 - ad);
 }
 
-
 function clear(gradient: number[]): void {
-  gradient[0] = gradient[1] = gradient[2] = gradient[3] = 0;
+  gradient[3] = 0;
+  gradient[2] = 0;
+  gradient[1] = 0;
+  gradient[0] = 0;
 }
 
 /** Recover the sign before a rounded height assigns a vertex to the wrong side. */

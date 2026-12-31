@@ -10,6 +10,7 @@ import { collectionKind } from "./inputs/collectionKind";
 import { isArrayBuffer } from "./inputs/isArrayBuffer";
 import { inspectOpaque } from "./inspectOpaque";
 import { releaseRecord } from "./releaseRecord";
+import { replaceOwners } from "./replaceOwners";
 
 test.each([8, 12, 16])("attributes opaque warning visits for %i rows per actor", (count) => {
   for (const rigs of [[0], [0, 0], [0, 1]]) measureWarnings(count, rigs);
@@ -45,6 +46,7 @@ function measureWarnings(count: number, rigs: number[]): void {
   const answer = { success: true as const, value, warnings };
   const detached = structuredClone(warnings);
   let phase: string | undefined;
+  let handles = 0;
   function tag(item: unknown, path: string): void {
     if (typeof item !== "object" || item === null) return;
     let label = labels.get(item);
@@ -60,7 +62,9 @@ function measureWarnings(count: number, rigs: number[]): void {
     for (const [rig, rows] of sources) tag(rows, "rig." + rig);
     tag(value, "raw");
     Reflect.ownKeys = (item) => {
-      if (phase) {
+      // markHandle records a context before enumerating its bound operations.
+      if (phase && db.store.handles.has(item)) ++handles;
+      else if (phase) {
         const tag = labels.get(item);
         assert.ok(tag, "unclassified enumeration during " + phase);
         tag.first ??= phase;
@@ -120,6 +124,7 @@ function measureWarnings(count: number, rigs: number[]): void {
       assert.equal(events.filter((event) => event.paths.has("raw.motion")).length, raw, name);
     }
     assert.equal(ask("child"), answer);
+    assert.ok(handles > 0);
     check("child", repeats + 4, 0, 1);
     assert.equal(ask("whole"), answer);
     check("whole", 0, 0, 0);
@@ -221,6 +226,7 @@ test.each([8, 16])("inspects %i shared result and finding rows once and forwards
       name: "test.resultWithMeasurements",
       opaque: true,
       borrowable: true,
+      settled: true,
       execute() {
         const answer = {
           success: true as const,
@@ -275,12 +281,16 @@ test.each([8, 16])("inspects %i shared result and finding rows once and forwards
     const held = read(db, (context) => forward(context, { input: 0 }));
     assert.ok(held.success);
     assert.equal(scans, 2 * size);
-    assert.deepEqual(db.store.charges.get(payload), { references: size + 1, bytes: 256 });
+    // Each record owns the value. Only that value owns the payload.
+    assert.equal(db.store.charges.get(held.value)?.references, size + 1);
+    assert.equal(db.store.charges.get(held.value)?.children?.get(payload), 256);
+    assert.deepEqual(db.store.charges.get(payload), { references: 1, bytes: 256 });
     assert.deepEqual(db.store.charges.get(extra), { references: 1, bytes: 128 });
     const original = [...db.store.records.values()].find((item) => item.query.name === "test.resultWithMeasurements")!;
     releaseRecord(db.store, original);
     assert.equal(db.store.charges.has(extra), false);
-    assert.equal(db.store.charges.get(payload)?.references, size);
+    assert.equal(db.store.charges.get(held.value)?.references, size);
+    assert.deepEqual(db.store.charges.get(payload), { references: 1, bytes: 256 });
     assert.equal(db.store.opaqueKept.has(held.value), true);
     assert.equal(read(db, (context) => forward(context, { input: 0 })), held);
     assert.equal(scans, 2 * size);
@@ -345,7 +355,8 @@ function checkForwarding(settled: boolean, size: number): void {
     assert.equal(owners.length, 2);
     assert.deepEqual(owners[0]!.owners.answer, owners[1]!.owners.answer);
     assert.equal(owners[0]!.owners.answer === owners[1]!.owners.answer, settled);
-    assert.equal(db.store.opaqueKept.get(result.value)?.has(detail), false);
+    assert.equal(db.store.opaqueKept.has(result.value), settled);
+    if (settled) assert.equal(db.store.opaqueKept.get(result.value)!.has(detail), false);
     assert.deepEqual(db.store.charges.get(detail), { bytes: 128, references: 2 });
     releaseRecord(db.store, owners.find((record) => record.query.name === "test.settledWarnings")!);
     assert.deepEqual(db.store.charges.get(detail), { bytes: 128, references: 1 });
@@ -375,15 +386,21 @@ test("a new warning must expose a hidden handle even when the value and detail w
       },
     });
     const hidden = Symbol("source");
+    const source = db.register<null, typeof value, never>({
+      name: "test.stableValue", opaque: true, borrowable: true, settled: true,
+      execute: () => ({ success: true, value }),
+    });
     const answer = db.register<number, typeof value, "range">({
       name: "test.repeatedDetail",
       opaque: true,
       borrowable: true,
       execute(context, { input }) {
+        const held = source(context, { input: null });
+        assert.ok(held.success);
         if (input === 2) Object.defineProperty(detail, hidden, { value: context, configurable: true });
         return {
           success: true,
-          value,
+          value: held.value,
           warnings: [{
             domain: "compiler", producer: "test.repeatedDetail", kind: "range",
             severity: "warning", path: "", segments: [input], sources: [], iterations: [],
@@ -403,6 +420,105 @@ test("a new warning must expose a hidden handle even when the value and detail w
     Reflect.deleteProperty(detail, hidden);
     assert.equal(ask(0), first);
     assert.deepEqual([valueReads, detailReads], [1, 3]);
+  } finally {
+    db.close();
+  }
+});
+
+test("borrowable mutable values must expose later additions even under the same wrapper", () => {
+  const db = createDatabase({ brands: types });
+  try {
+    let scans = 0;
+    const value = new Proxy({ rows: new Map<number, object>() }, {
+      ownKeys(target) {
+        ++scans;
+        return Reflect.ownKeys(target);
+      },
+    });
+    const wrapper = { success: true as const, value };
+    const query = db.register<number, typeof value, never>({
+      name: "test.mutableValue", opaque: true, borrowable: true,
+      execute(context, { input }) {
+        if (input === 2) value.rows.set(input, context);
+        return wrapper;
+      },
+    });
+    const ask = (input: number) => read(db, (context) => query(context, { input }));
+    assert.equal(ask(0), wrapper);
+    assert.equal(ask(0), wrapper);
+    assert.equal(scans, 1);
+    assert.equal(ask(1), wrapper);
+    assert.equal(scans, 2);
+    assert.equal(db.store.opaqueKept.has(value), false);
+    assert.equal(db.store.opaqueKept.has(wrapper), false);
+    assert.throws(() => ask(2), /A query handle escaped/u);
+    assert.equal(scans, 3);
+  } finally {
+    db.close();
+  }
+});
+
+test("a direct owner table costs one link even after adoption by a nested answer", () => {
+  const db = createDatabase();
+  try {
+    const { store } = db;
+    const baseline = store.bytes;
+    const buffer = new ArrayBuffer(128);
+    const wrapper = { buffer };
+    const direct = new Map<object, number>([[wrapper, 8], [buffer, buffer.byteLength]]);
+    const nested = new Map<object, number>([[wrapper, 8]]);
+    const empty = new Map<object, number>();
+    const expected = baseline + 8 + 128 + 16;
+    store.opaqueKept.set(wrapper, direct);
+    replaceOwners(store, empty, direct);
+    assert.equal(store.bytes, expected);
+    assert.equal(store.charges.get(buffer)?.references, 1);
+    replaceOwners(store, empty, direct);
+    assert.equal(store.bytes, expected);
+    assert.equal(store.charges.get(buffer)?.references, 2);
+    replaceOwners(store, direct, nested);
+    assert.equal(store.bytes, expected);
+    assert.equal(store.charges.get(buffer)?.references, 2);
+    replaceOwners(store, direct, empty);
+    assert.equal(store.bytes, expected);
+    assert.equal(store.charges.get(buffer)?.references, 1);
+    replaceOwners(store, nested, empty);
+    assert.equal(store.bytes, baseline);
+    assert.equal(store.charges.has(buffer), false);
+    assert.equal(store.opaqueKept.has(wrapper), false);
+  } finally {
+    db.close();
+  }
+});
+
+test("a nested settled answer retains its backing after the last direct record leaves", () => {
+  const db = createDatabase();
+  try {
+    const payload = new ArrayBuffer(256);
+    const value = { payload };
+    const wrapper = { success: true as const, value };
+    const child = db.register<null, typeof value, never>({
+      name: "test.nestedChild", opaque: true, borrowable: true, settled: true,
+      execute: () => wrapper,
+    });
+    const parent = db.register<null, { nested: object }, never>({
+      name: "test.nestedParent", opaque: true, borrowable: true, settled: true,
+      execute: (context) => ({ success: true, value: { nested: child(context, { input: null }) } }),
+    });
+    const answer = read(db, (context) => parent(context, { input: null }));
+    assert.ok(answer.success);
+    assert.equal(answer.value.nested, wrapper);
+    const records = [...db.store.records.values()];
+    assert.equal(db.store.charges.get(wrapper)?.references, 2);
+    assert.equal(db.store.charges.get(value)?.references, 2);
+    assert.equal(db.store.charges.get(payload)?.references, 1);
+    releaseRecord(db.store, records.find((record) => record.answer === wrapper)!);
+    assert.equal(db.store.charges.get(wrapper)?.references, 1);
+    assert.equal(db.store.charges.get(value)?.references, 1);
+    assert.equal(db.store.charges.get(payload)?.bytes, 256);
+    releaseRecord(db.store, records.find((record) => record.answer === answer)!);
+    for (const item of [wrapper, value, payload]) assert.equal(db.store.charges.has(item), false);
+    assert.equal(db.store.opaqueKept.size, 0);
   } finally {
     db.close();
   }
@@ -843,6 +959,30 @@ test("avoids repeated brand throws across class instances and verified session s
       assert.equal(setThrows, count);
       assert.equal(abThrows, count);
       assert.equal(sabThrows, count);
+
+      // Two opaque providers can share records within a request, but a
+      // changed child still has to be inspected on the second publication.
+      const session = createDatabase();
+      try {
+        read(session, () => {
+          reset();
+          const first = inspectOpaque(session.store, freshNodes, () => {});
+          assert.equal(setThrows, count);
+          reset();
+          assert.equal(inspectOpaque(session.store, freshNodes, () => {}), first);
+          assert.equal(mapCalls + setCalls + abCalls + sabCalls, 0);
+          const hidden = new Map();
+          const forbidden = {};
+          session.store.handles.add(forbidden);
+          hidden.set(0, forbidden);
+          Object.setPrototypeOf(hidden, null);
+          Object.defineProperty(freshNodes.at(-1)!, "nested", { value: hidden });
+          assert.throws(() => inspectOpaque(session.store, freshNodes, () => {}), /escaped its request/u);
+        });
+        assert.equal(session.store.ordinarySlots, undefined);
+      } finally {
+        session.close();
+      }
     }
 
     // 4. Cross-realm Map, Set, ArrayBuffer and SharedArrayBuffer (both with and without `brands`)
@@ -904,6 +1044,7 @@ test("reuses kept opaque value owners across chained borrowable records without 
           name: "test.opaqueChild",
           opaque: true,
           borrowable: true,
+            settled: true,
           execute: () => {
             const table = new Map<string, number>([
               ["a", 1],
@@ -924,6 +1065,7 @@ test("reuses kept opaque value owners across chained borrowable records without 
           name: "test.opaqueParent",
           opaque: true,
           borrowable: true,
+            settled: true,
           execute: (context, { input }) => {
             const inner = child(context, { input: "same" });
             return {
@@ -953,7 +1095,8 @@ test("reuses kept opaque value owners across chained borrowable records without 
           db.store.bytes - bytesAfterChild < 4096,
           `expected shared payload charged once, delta=${db.store.bytes - bytesAfterChild}`,
         );
-        assert.equal(db.store.opaqueKept.size, parentCount + 1);
+        // Each settled result holds its value and its wrapper separately.
+        assert.equal(db.store.opaqueKept.size, 2 * (parentCount + 1));
       } finally {
         db.close();
       }
@@ -968,6 +1111,7 @@ test("reuses kept opaque value owners across chained borrowable records without 
         name: "test.opaqueEvict",
         opaque: true,
         borrowable: true,
+        settled: true,
         execute: () => ({ success: true, value: { bytes: new Uint8Array(256) } }),
       });
       const res = read(zeroDb, (context) => q(context, { input: "x" }));

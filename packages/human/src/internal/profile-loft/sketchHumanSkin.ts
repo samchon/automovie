@@ -95,7 +95,7 @@ export function sketchHumanSkin(
     face = {
       ...restFace,
       sketches: drawHumanOpenings(
-        drawHumanHead(laidHead, lids, restFace.mouth), laid, head, notes, forms,
+        drawHumanHead(laidHead, lids, restFace.mouth, accuracyMm), laid, head, notes, forms,
         parts?.ears, factories, accuracy ?? HUMAN_SKIN_ACCURACY, features,
       ),
     };
@@ -111,13 +111,18 @@ export function sketchHumanSkin(
     );
   }
   phase?.("human.sketchBody");
+  const drawn = sketchHumanBody(
+    joints, measures, trunk, face.sketches.head!, notes, fingers, body?.left ?? forms,
+    body?.right, readArms, legs, accuracyMm,
+  );
+  // The shoulder drawing replaces the radial wall. Keep the centre used
+  // by seatHumanHead with the in-process trunk, outside its serialized rows.
+  if (trunk.tube.over.centre)
+    Object.defineProperty(drawn.trunk!, "neckCentre", { value: trunk.tube.over.centre });
   return {
     ...(features && { features }),
     face,
     notes,
-    sketches: {
-      ...face.sketches,
-      ...sketchHumanBody(joints, measures, trunk, face.sketches.head!, notes, fingers, body?.left ?? forms, body?.right, readArms, legs),
-    },
+    sketches: { ...face.sketches, ...drawn },
   };
 }

@@ -8,8 +8,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieKinematicsBaseChecking as Checking } from "../../services/AutoMovieKinematicsBaseChecking";
-import type { AutoMovieKinematicsStretchOrder as Order } from "../../services/AutoMovieKinematicsStretchOrder";
+import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import type { AutoMovieKinematicsStretchOrder } from "../../services/AutoMovieKinematicsStretchOrder";
 import type { ITimed } from "../leg-solving/ITimed";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -39,7 +39,7 @@ function stage(from: string, to: string): IAutoMovieStaging {
   };
 }
 
-function miss(...bodies: number[]): Checking.IViolation {
+function miss(...bodies: number[]): AutoMovieKinematicsBaseChecking.IViolation {
   return {
     of: { type: "limit", body: ids[bodies[0]!]!, part: "tip", field: "clearance", limit: { value: 0, unit: "m" } },
     statement: -1, bodies: Int32Array.from(bodies), interval: { start: 0, end: 1 },
@@ -50,18 +50,18 @@ function miss(...bodies: number[]): Checking.IViolation {
 function select(
   timed: ITimed,
   current: readonly number[],
-  violations: readonly Checking.IViolation[],
+  violations: readonly AutoMovieKinematicsBaseChecking.IViolation[],
 ): readonly IAutoMovieResolvedSpan[] {
   const next: IAutoMovieResolvedStatement = timed.staging.statements.find(
     (one: IAutoMovieResolvedStatement): boolean => one.address.path.at(-1) === "early",
   )!;
-  function step(bodies: readonly number[], to: number): Order.IStep {
+  function step(bodies: readonly number[], to: number): AutoMovieKinematicsStretchOrder.IStep {
     return {
-      stretches: bodies.map((body: number): Order.IStretch => ({ body, from: next.from, to })),
+      stretches: bodies.map((body: number): AutoMovieKinematicsStretchOrder.IStretch => ({ body, from: next.from, to })),
       runs: [], after: new Int32Array(),
     };
   }
-  const steps: Order.IStep[] = [
+  const steps: AutoMovieKinematicsStretchOrder.IStep[] = [
     step(current, next.to),
     step(ids.flatMap((_: string, body: number): number[] => current.includes(body) ? [] : [body]), 1),
   ];
@@ -70,7 +70,7 @@ function select(
     statements: Int32Array.from(timed.staging.statements.flatMap(
       (one: IAutoMovieResolvedStatement, index: number): number[] => one.statement.type === "relation" ? [index] : [],
     )),
-    violations: Int32Array.from(violations, (_: Checking.IViolation, index: number): number => index),
+    violations: Int32Array.from(violations, (_: AutoMovieKinematicsBaseChecking.IViolation, index: number): number => index),
     unknowns: ids.map((_: string, body: number): IAutoMovieResolvedSpan["unknowns"][number] =>
       ({ body, root: false, coordinates: Int32Array.of(0) })),
   };
@@ -92,7 +92,7 @@ describe("A correction shared by successive contacts", (): void => {
       }],
     }, (timed) => {
       const statement = timed.staging.statements.findIndex((one) => one.address.path.at(-1) === "next");
-      const steps: Order.IStep[] = [{
+      const steps: AutoMovieKinematicsStretchOrder.IStep[] = [{
         stretches: [{ body: 1, from: 0, to: 1 }], runs: [], after: new Int32Array(),
       }];
       const [span] = cutSpans({ ...timed, steps }, 0, {
@@ -117,7 +117,7 @@ describe("A correction shared by successive contacts", (): void => {
         seconds: Float64Array.of(0, 2), violations: Int32Array.of(0), statements: Int32Array.of(statement),
         unknowns: [{ body: 1, root: false, coordinates: Int32Array.of(0) }],
       };
-      const steps: Order.IStep[] = [{
+      const steps: AutoMovieKinematicsStretchOrder.IStep[] = [{
         stretches: [{ body: 1, from: early.from, to: 1 }], runs: [], after: new Int32Array(),
       }];
       const solve = (end: number, cut: number | null) => cutSpans({ ...timed, steps, cut }, 0, {
@@ -134,7 +134,7 @@ describe("A correction shared by successive contacts", (): void => {
     withTimed(stage("start", "end"), (timed) => {
       const early = timed.staging.statements.find((one) => one.address.path.at(-1) === "early")!;
       const statement = timed.staging.statements.findIndex((one) => one.address.path.at(-1) === "next");
-      const steps: Order.IStep[] = [{ stretches: [{ body: 1, from: early.from, to: 1 }], runs: [], after: new Int32Array() }];
+      const steps: AutoMovieKinematicsStretchOrder.IStep[] = [{ stretches: [{ body: 1, from: early.from, to: 1 }], runs: [], after: new Int32Array() }];
       const solve = (found: number, cut: number | null, lock?: number) => [...cutSpans({ ...timed, steps, cut }, 0, {
         spans: [{
           interval: during, violated: during, worst: 0.5, seconds: Float64Array.of(0, found, 2),
@@ -189,7 +189,7 @@ describe("A correction shared by successive contacts", (): void => {
     withTimed(stage("start", "end"), (timed: ITimed): void => {
       const early = timed.staging.statements.find((one) => one.address.path.at(-1) === "early")!;
       const statement = timed.staging.statements.findIndex((one) => one.address.path.at(-1) === "next");
-      const steps: Order.IStep[] = [{
+      const steps: AutoMovieKinematicsStretchOrder.IStep[] = [{
         stretches: [{ body: 0, from: early.from, to: 1 }, { body: 1, from: early.from, to: 1 }],
         runs: [], after: new Int32Array(),
       }];

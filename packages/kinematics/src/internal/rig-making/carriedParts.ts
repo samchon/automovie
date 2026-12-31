@@ -8,6 +8,7 @@ import type {
 
 import type { IModelSource } from "./IModelSource";
 import { partPlace } from "./partPlace";
+import { weighsAtPlace } from "./weighsAtPlace";
 
 /**
  * Read the parts that lie on limp matter.
@@ -33,7 +34,7 @@ export function carriedParts(
     const solids: readonly IAutoMoviePhysicalShape[] = source.solids[part] ??
       [];
     const mass: number = source.masses[part] ?? 0;
-    const stiff: boolean = place !== null && solids.length > 0;
+    const stiff: boolean = weighsAtPlace(source, part);
     if (!stiff) spread += mass;
     if (place === null) continue;
     const reach: number = Math.max(0, ...solids.map(halfThickness));

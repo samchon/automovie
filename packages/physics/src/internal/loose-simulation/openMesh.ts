@@ -1,4 +1,4 @@
-import { AutoMovieGeometryDisjointSetOperations as DisjointSet } from "@automovie/geometry";
+import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
 
 import type { ILooseMesh } from "./ILooseMesh";
 import type { IMeshChange } from "./IMeshChange";
@@ -77,7 +77,7 @@ export function openMesh(
           if (first === undefined) beside.set(key, index);
           else links.push([first, index]);
         }
-      const groups: readonly number[] = DisjointSet.labelDisjointSet(
+      const groups: readonly number[] = AutoMovieGeometryDisjointSetOperations.labelDisjointSet(
         own.length,
         links,
       );

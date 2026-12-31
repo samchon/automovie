@@ -1,12 +1,34 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMoviePartAssembly, IAutoMoviePartGuide } from "@automovie/interface";
+
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
+import type { IAutoMovieArchetypeMounted } from "../../templates/IAutoMovieArchetypeMounted";
+import type { AutoMovieArchetypeLeaves } from "../../templates/AutoMovieArchetypeLeaves";
 import { mountParts } from "./mountParts";
-import type { IMountedPart } from "./IMountedPart";
-import type { AutoMovieArchetypeLeaves as Local } from "../../templates/AutoMovieArchetypeLeaves";
 
 /** Hinged leaves with separate travel and a rest coordinate at each pivot. */
-export function declareLeavesPart(input: Local.IInput): IAutoMoviePartAssembly {
-  const slots = new Map<string, IMountedPart>();
-  for (const [key, { swing, home, ...leaf }] of Object.entries(input.leaves))
-    slots.set(key, { ...leaf, joint: { type: "hinge", range: swing, ...(home === undefined ? {} : { home }) } });
-  return mountParts(input.base, input.body, Object.fromEntries(slots), input.publish ?? {});
+export function declareLeavesPart(input: AutoMovieArchetypeLeaves.IInput): IAutoMoviePartAssembly {
+  const slots: Record<string, IAutoMovieArchetypeMounted.IMoving> = {};
+  const guides: IAutoMoviePartGuide[] = [];
+  for (const [key, { swing, home, stops, guide, ...leaf }] of Object.entries(input.leaves)) {
+    slots[key] = {
+      ...leaf,
+      joint: {
+        type: "hinge",
+        range: swing,
+        ...(home === undefined ? {} : { home }),
+        ...(stops === undefined ? {} : { stops }),
+      },
+    };
+    if (guide !== undefined)
+      for (const copy of "use" in leaf.at ? [undefined] : Object.keys(leaf.at.copies))
+        guides.push({
+          a: guide.on,
+          b: AutoMovieArchetypePart.ref(key, guide.port, copy),
+          gap: guide.gap,
+        });
+  }
+  const assembly = mountParts(input.base, input.body, slots, input.publish ?? {});
+  return guides.length === 0
+    ? assembly
+    : { ...assembly, guides: [...(assembly.guides ?? []), ...guides] };
 }

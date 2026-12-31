@@ -6,7 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { BOWLING_PIN_FIGURES as listed } from "./BOWLING_PIN_FIGURES";
+import { BOWLING_PIN_FIGURES } from "./BOWLING_PIN_FIGURES";
 import { BOWLING_PIN_PROFILE } from "./BOWLING_PIN_PROFILE";
 
 type Size = Exclude<AutoMovieArchetypeBowlingPin.Dimension, "mass">;
@@ -23,10 +23,10 @@ export function bowlingPinStations<D extends string>(
   const heights = [0, size.bellyHeight, size.neckHeight, middle];
   const diameters = [size.baseDiameter, size.bellyDiameter, size.neckDiameter, size.headDiameter];
   const referenceHeights = [
-    0, listed.bellyHeight, listed.neckHeight, difference<D>(listed.height, half(listed.headDiameter)),
+    0, BOWLING_PIN_FIGURES.bellyHeight, BOWLING_PIN_FIGURES.neckHeight, difference<D>(BOWLING_PIN_FIGURES.height, half(BOWLING_PIN_FIGURES.headDiameter)),
   ];
   const referenceDiameters = [
-    listed.baseDiameter, listed.bellyDiameter, listed.neckDiameter, listed.headDiameter,
+    BOWLING_PIN_FIGURES.baseDiameter, BOWLING_PIN_FIGURES.bellyDiameter, BOWLING_PIN_FIGURES.neckDiameter, BOWLING_PIN_FIGURES.headDiameter,
   ];
   const between = (
     values: readonly Measure<D>[],

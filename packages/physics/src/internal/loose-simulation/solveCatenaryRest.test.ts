@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig, IAutoMovieRigLooseCord, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -342,11 +342,11 @@ describe("Analytical catenary and plumb-line rest initialization", (): void => {
     const solved = solveCatenaryRest(one, laid, status, {
       exp: (x) => {
         ++expCalls;
-        return Math3.exp(x);
+        return AutoMovieGeometryMath.exp(x);
       },
       log: (x) => {
         ++logCalls;
-        return Math3.log(x);
+        return AutoMovieGeometryMath.log(x);
       },
     });
     assert.equal(expCalls, 0, "2-link exact triangle must use 0 exp calls");
@@ -379,7 +379,7 @@ describe("Analytical catenary and plumb-line rest initialization", (): void => {
       let expCount: number = 0;
       const sinh = (x: number): number => {
         ++expCount;
-        const e: number = Math3.exp(x);
+        const e: number = AutoMovieGeometryMath.exp(x);
         return 0.5 * (e - 1 / e);
       };
       let low: number = 0;
@@ -391,7 +391,7 @@ describe("Analytical catenary and plumb-line rest initialization", (): void => {
       let z: number = 0.5 * (low + high);
       for (let iter: number = 0; iter < 50; ++iter) {
         ++expCount;
-        const e: number = Math3.exp(z);
+        const e: number = AutoMovieGeometryMath.exp(z);
         const inv: number = 1 / e;
         const f: number = 0.5 * (e - inv) - targetRatio * z;
         const df: number = 0.5 * (e + inv) - targetRatio;
@@ -421,11 +421,11 @@ describe("Analytical catenary and plumb-line rest initialization", (): void => {
       const solved = solveCatenaryRest(one, laid, undefined, {
         exp: (x) => {
           ++expCalls;
-          return Math3.exp(x);
+          return AutoMovieGeometryMath.exp(x);
         },
         log: (x) => {
           ++logCalls;
-          return Math3.log(x);
+          return AutoMovieGeometryMath.log(x);
         },
       });
       // Level pins reuse expZ/invZ with 0 extra exp calls and 0 extra tParam log calls:
@@ -468,11 +468,11 @@ describe("Analytical catenary and plumb-line rest initialization", (): void => {
     const uSolved = solveCatenaryRest(uOne, uLaid, undefined, {
       exp: (x) => {
         ++uExp;
-        return Math3.exp(x);
+        return AutoMovieGeometryMath.exp(x);
       },
       log: (x) => {
         ++uLog;
-        return Math3.log(x);
+        return AutoMovieGeometryMath.log(x);
       },
     });
     assert.ok(uExp <= 6, `unequal-height pins took ${uExp} exp calls`);

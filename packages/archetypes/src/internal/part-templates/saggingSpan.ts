@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { ISaggingSpan } from "./ISaggingSpan";
 import type { IStandingBodies } from "./IStandingBodies";
 import { PART_FRAMES } from "./PART_FRAMES";
@@ -31,19 +31,19 @@ export function saggingSpan(span: ISaggingSpan): {
     { side: -1, hand: "Right", way: `-${along}` },
   ] as const;
   const away = (side: 1 | -1, distance: IStandingBodies.Measure): IStandingBodies.Point => {
-    const offset: IStandingBodies.Measure = M.times(side, distance);
+    const offset: IStandingBodies.Measure = MEASURE.times(side, distance);
     return along === "x"
-      ? [M.plus(middle[0], offset), middle[1], middle[2]]
-      : [middle[0], middle[1], M.plus(middle[2], offset)];
+      ? [MEASURE.plus(middle[0], offset), middle[1], middle[2]]
+      : [middle[0], middle[1], MEASURE.plus(middle[2], offset)];
   };
-  const support: IStandingBodies.Measure = M.times(0.5, length);
+  const support: IStandingBodies.Measure = MEASURE.times(0.5, length);
   if (sag === undefined) {
-    const reach: IStandingBodies.Measure = M.plus(support, overhang ?? 0);
+    const reach: IStandingBodies.Measure = MEASURE.plus(support, overhang ?? 0);
     return {
       body: {
         solids: {
           [name]: {
-            ...rod(M.times(2, reach)),
+            ...rod(MEASURE.times(2, reach)),
             at: away(-1, reach),
             turn: AXES[sides[0].way],
             drawing: span.drawing,

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type {
   AutoMovieStagingUnit,
   IAutoMovieResolvedPose,
@@ -155,11 +155,11 @@ export function rigRows(
     for (const [index, coupling] of rig.couplings.entries()) {
       if (
         coupling.type !== "sum" ||
-        !Room.coordinatesOf(coupling).some((one) => columns[one]! >= 0)
+        !AutoMovieGeometryRigRoomOperations.coordinatesOf(coupling).some((one) => columns[one]! >= 0)
       )
         continue;
       const { coordinates, least, most } = coupling;
-      const { value, slopes }: Room.IRigFollow = Room.sumOf(coupling, values);
+      const { value, slopes }: AutoMovieGeometryRigRoomOperations.IRigFollow = AutoMovieGeometryRigRoomOperations.sumOf(coupling, values);
       add(
         rig.rig.couplings![index]!.id,
         "range",

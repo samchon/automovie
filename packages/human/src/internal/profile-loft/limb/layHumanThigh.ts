@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -60,31 +60,31 @@ export function layHumanThigh(
   // All bearings at a level start from the same point. Only the seat
   // and the level used for its tangent recur across the whole drawing.
   const tops = new Map<number, AutoMovieVector3Tuple>();
-  const sections = new Map<number, { origin: AutoMovieVector3Tuple; place: number | null }>();
+  const sections = new Map<number, { origin: AutoMovieVector3Tuple; place: number | null; gap: number }>();
   const half = (
     place: number,
     turn: number,
-    clear?: number,
+    tangent: boolean = false,
   ): AutoMovieVector3Tuple => {
     const top = place === seat ? tops.get(turn) : undefined;
     if (top) return top;
     let fixed = sections.get(place);
     if (!fixed) {
       const origin: AutoMovieVector3Tuple = [left, thigh.frame(place).origin[1], ahead];
-      fixed = { origin, place: trunk.placeOf(origin) };
+      fixed = { origin, place: trunk.placeOf(origin), gap: place === seat ? gap : plane(origin[1]) };
       if (place === seat || place === seat - NEAR) sections.set(place, fixed);
     }
     const { origin } = fixed;
     const { out, skin, wall }: ReturnType<typeof reachHumanHalf> = reachHumanHalf(
       trunk,
       origin,
-      clear ?? Math.max(apart, plane(origin[1])),
+      tangent && gap > 0 ? fixed.gap : Math.max(apart, fixed.gap),
       turn,
       fixed,
     );
-    const point = V.add(
+    const point = AutoMovieGeometrySolidVector.add(
       origin,
-      V.scale(
+      AutoMovieGeometrySolidVector.scale(
         out,
         roundHumanLess(
           skin,
@@ -118,7 +118,7 @@ export function layHumanThigh(
   const moreAt = (turn: number): AutoMovieVector3Tuple => {
     const known = more.get(turn);
     if (known) return known;
-    const own = V.sub(meet(turn), atTape(turn));
+    const own = AutoMovieGeometrySolidVector.sub(meet(turn), atTape(turn));
     more.set(turn, own);
     return own;
   };
@@ -136,7 +136,7 @@ export function layHumanThigh(
     if (known) return known;
     const seam = meet(turn);
     // Where the fold begins to hold the back, the front tangent fades out.
-    const loose = 1 - U.smoothstepBetween(
+    const loose = 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(
       0,
       runHumanFold.BACK[0],
       (ahead - seam[2]) / (ahead - fold.seat.back),
@@ -144,9 +144,9 @@ export function layHumanThigh(
     // A forward lean can put the lateral column behind the hip bone.
     // Carry its own tangent wherever the fold has released the skin.
     const front = atTape(90);
-    const limit = runHumanFold.RUN[1] * fold.seat.outside;
+    const limit = runHumanFold.RUN[1] * (fold.scale ?? 1) * fold.seat.outside;
     const outside = seam[0] <= front[0] ? 0 : seam[0] >= limit ? 1
-      : U.smoothstepBetween(front[0], limit, seam[0]);
+      : AutoMovieGeometryUnitStepOperations.smoothstepBetween(front[0], limit, seam[0]);
     if (loose === 0 && outside === 0) {
       const zero: Slope = [0, 0, 0];
       slopes.set(turn, zero);
@@ -189,7 +189,7 @@ export function layHumanThigh(
     const { origin } = thigh.frame(place);
     const clear = Math.max(apart, plane(origin[1]));
     const t = (place - tape) / span;
-    const weight = 1 - U.smoothstepBetween(0, 1, t);
+    const weight = 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, t);
     // At the sides the rising fold reaches this column above the tape.
     // Continue its tangent up to that meeting. Clamping there would
     // leave the position continuous but turn the normal at the tape.
@@ -197,7 +197,7 @@ export function layHumanThigh(
     const way = (place - tape) * remaining * remaining;
     const between = (turn: number): AutoMovieVector3Tuple => {
       const skin = place === tape ? atTape(turn) : place === tape + NEAR ? besideTape(turn) : thigh.at(place, turn);
-      const point = V.add(skin, V.scale(moreAt(turn), weight));
+      const point = AutoMovieGeometrySolidVector.add(skin, AutoMovieGeometrySolidVector.scale(moreAt(turn), weight));
       if (place === tape || run <= 0) return point;
       const [side, front] = slopeAt(turn);
       return [point[0] + side * way, point[1], point[2] + front * way];
@@ -254,7 +254,7 @@ export function layHumanThigh(
       Math.min(excess, HUMAN_WALL_CORNER * thigh.girdle),
     );
     return [
-      bone - led - U.smoothstepBetween(0, LED * thigh.girdle, excess) * (cut - led),
+      bone - led - AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, LED * thigh.girdle, excess) * (cut - led),
       point[1],
       point[2],
     ];
@@ -264,7 +264,7 @@ export function layHumanThigh(
   const wayAt = (turn: number): IWay => {
     const known: IWay | undefined = ways.get(turn);
     if (known) return known;
-    const [x, , z]: AutoMovieVector3Tuple = V.add(atTape(turn), moreAt(turn));
+    const [x, , z]: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(atTape(turn), moreAt(turn));
     const { rise, held }: ReturnType<typeof runHumanFold> = runHumanFold(
       fold,
       [x, z],
@@ -277,19 +277,15 @@ export function layHumanThigh(
     ];
     const span: number = (foot - seat) / NEAR;
     // Inside it leaves along the plane. The ends in the trunk stay apart from each other, and their upright way would open a gap below.
-    const over: AutoMovieVector3Tuple = half(
-      seat - NEAR,
-      turn,
-      gap > 0 ? planeAt(seat - NEAR) : clearAt(seat - NEAR),
-    );
+    const over: AutoMovieVector3Tuple = half(seat - NEAR, turn, true);
     const [leave, reach]: AutoMovieVector3Tuple[] = [
-      V.scale(V.sub(from, over), span),
-      V.scale(V.sub(below(foot + NEAR, turn), to), span),
+      AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(from, over), span),
+      AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(below(foot + NEAR, turn), to), span),
     ];
     // The attachment holds the crease even near the cleft. Its pull
     // on the mass above it fades towards the plane between the legs.
     // ESTIMATE: it carries the full arc at the inner end of the seat support.
-    const pull = held * U.smoothstepBetween(0, runHumanFold.RUN[0], x / fold.seat.outside);
+    const pull = held * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, runHumanFold.RUN[0], x / ((fold.scale ?? 1) * fold.seat.outside));
     const arc: ReturnType<typeof bendHumanThigh> = bendHumanThigh(
       from, to, leave!, reach!, pull, (t) => clearAt(seat + t * (foot - seat)),
     );
@@ -320,14 +316,14 @@ export function layHumanThigh(
       let extra = 0;
       if (Math.abs(offset) < depth) {
         const weight = roundWeight(offset, radius);
-        point = V.combine([
+        point = AutoMovieGeometrySolidVector.combine([
           [1, first ? from : to],
           [step, first ? leave : reach],
           [(first ? step * step : 0) - weight, upper],
           [(first ? 0 : step * step) + weight, lower],
         ]);
         if (depth !== radius) extra = (roundWeight(offset, depth) - weight) * (lower[2] - upper[2]);
-      } else point = V.combine([
+      } else point = AutoMovieGeometrySolidVector.combine([
         [1, first ? from : to],
         [step, first ? leave : reach],
         [step * step, first ? upper : lower],

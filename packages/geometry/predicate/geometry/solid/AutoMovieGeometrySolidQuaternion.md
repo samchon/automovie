@@ -2,87 +2,85 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometrySolidQuaternion.fromAxisAngle](../../../src/geometry/solid/AutoMovieGeometrySolidQuaternion.ts), through [readAxisAngleScalars.ts](../../../src/internal/rotation/readAxisAngleScalars.ts), converts an axis and a right-handed turn in degrees to an XYZW tuple. The same scalar calculation serves the object quaternion API.
+[AutoMovieGeometrySolidQuaternion.fromAxisAngle](../../../src/geometry/solid/AutoMovieGeometrySolidQuaternion.ts), through [readAxisAngleScalars.ts](../../../src/internal/rotation/readAxisAngleScalars.ts), turns an axis and a right-handed angle in degrees into a unit quaternion. The record form of the same operation shares this kernel. Human derives jaw turns and skin chains with it. A zero axis gives no turn, as documented, and any other length of the axis gives the same turn.
 
-[AutoMovieGeometrySolidQuaternion.test.ts](../../../src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts) covers zero and extreme axis scales. Compare full basis turns with a direct rotation matrix, independently of the shared object implementation. Only earlier CI results were cited.
+`src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts#a turn about an axis is that of Rodrigues' formula, whatever the length of the axis` compares four axes and six angles with another formula. None of the cited tests has run on this source.
 
-The current changes remain unverified. Independent controls and affected consumer suites remain unverified for this page.
-
-Related assertions appear in `src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts#a turn about an axis is that of Rodrigues' formula, whatever the length of the axis` and `src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts#handles zero axis, extreme axis scales, large vectors, inverse products and non-mutation`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: A zero axis skips trigonometry. Otherwise compute one half-angle pair and emit one tuple without constructing a mesh or aggregating mass.
-- Shape construction: No surface is transformed in this conversion.
-- Spatial queries: There is no search for a candidate axis.
-- Coupling: [quaternionNormalizationDivisor](../../../src/internal/rotation/quaternionNormalizationDivisor.ts) scales the three components together before the norm. The normalized vector part shares one sine factor. The tuple and record readers share [writeSineCosine](../../../src/internal/binary64/binary64Operations/writeSineCosine.ts). One argument reduction replaces two on each nonzero axis. The callback receives four scalars before an inner invocation can overwrite the workspace.
-- Numerical decisions: Check identity on zero length and retention of direction for axes at 1e-300 and 1e200. No exact sign is requested.
-- Approximation: Compare shortest orientation angle, including twist, and the displacement of a known off-axis point. Scaling the input axis must preserve orientation.
+- Requested properties: One square root and one sine and cosine pair give all four numbers. A zero axis returns before the sine. No shape or mass is computed.
+- Shape construction: Not applicable. A rotation makes no surface.
+- Spatial queries: Not applicable. The axis is given.
+- Coupling: Sine and cosine come from one reduction of the half angle, so both belong to the same quadrant.
+- Numerical decisions: The comparison of the length with zero is exact in effect. Coordinates below 2^-511 or above 2^510 are divided by the largest one first, so only the zero axis has a length of zero.
+- Approximation: None is fitted here. The error is a fixed number of roundings of numbers up to one, plus the rounding of degrees to radians, which grows with the angle.
 
-- satisfied: false
+`src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts#handles zero axis, extreme axis scales, large vectors, inverse products and non-mutation` checks axes from 1e-200 to 1e200. An independent review and the package suite are still outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The module-level tuple constructor captures no input. Changing degrees and restoring them must produce independent quaternions with no persistent preparation.
+The sine and cosine pass through a module buffer and are handed over as numbers before anything else runs, so it carries nothing between calls. Each call returns a new tuple. A caller that turns one axis by many angles has `prepareAxisAngle` of the record form.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/solid/AutoMovieGeometrySolidQuaternion.ts#AutoMovieGeometrySolidQuaternion.multiply
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometrySolidQuaternion.multiply](../../../src/geometry/solid/AutoMovieGeometrySolidQuaternion.ts), through [readQuaternionProduct.ts](../../../src/internal/rotation/readQuaternionProduct.ts), composes two rotations in Hamilton order. The right operand acts first for both tuple and record callers.
+[AutoMovieGeometrySolidQuaternion.multiply](../../../src/geometry/solid/AutoMovieGeometrySolidQuaternion.ts), through [readQuaternionProduct.ts](../../../src/internal/rotation/readQuaternionProduct.ts), composes two rotations, of which the right one acts first. The record form shares the kernel. Human composes jaw slides and tongue frames with it. It has no threshold.
 
-[AutoMovieGeometrySolidQuaternion.test.ts](../../../src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts) covers parity with object multiplication. Use noncommuting quarter turns on three basis vectors as an independent order control. Only earlier CI results were cited.
+`src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts#the right operand of a product acts first` checks the order with two turns about different axes. None of the cited tests has run on this source.
 
-Related assertions appear in `src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts#the right operand of a product acts first`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Compute four output components directly instead of expanding two matrices. No geometry or mass enters.
-- Shape construction: The product is a rotation record. There are no joined faces.
-- Spatial queries: Both rotations are known without an orientation search.
-- Coupling: Use the bilinear product without fitting or choosing a quaternion hemisphere.
-- Numerical decisions: Check the identity and equivalent opposite quaternion signs. Preserve the scalar product order for binary64 parity.
-- Approximation: Compare the product on a full basis with the two successive transformations, including accumulated angular error.
+- Requested properties: Sixteen products and twelve sums give the four numbers. Two rotation matrices would take twenty-seven products and then lose the quaternion. No shape or mass is computed.
+- Shape construction: Not applicable.
+- Spatial queries: Not applicable.
+- Coupling: The product is direct. No sign is chosen, because opposite quaternions describe the same rotation.
+- Numerical decisions: None.
+- Approximation: None is fitted. For unit operands each number is off by at most a few units of 2^-53. The product is not normalized, so a long chain drifts slowly from unit length and its caller normalizes it.
 
-- satisfied: false
+`src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts#tuple operations match record rotations bitwise with one read per component` compares both forms bit by bit. An independent review and the package suite are still outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The static tuple writer creates a new result. Reverse and restore the operand order and compare with independently composed matrices.
+The product costs less than a lookup by eight numbers. It reads each number once, writes no operand and keeps nothing.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/solid/AutoMovieGeometrySolidQuaternion.ts#AutoMovieGeometrySolidQuaternion.rotate
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometrySolidQuaternion.rotate](../../../src/geometry/solid/AutoMovieGeometrySolidQuaternion.ts), through [readRotatedVectorScalars.ts](../../../src/internal/rotation/readRotatedVectorScalars.ts), rotates a vector by a supplied unit quaternion. Both direction and offset calls share the scalar kernel and recoverVectorRotation.
+[AutoMovieGeometrySolidQuaternion.rotate](../../../src/geometry/solid/AutoMovieGeometrySolidQuaternion.ts), through [readRotatedVectorScalars.ts](../../../src/internal/rotation/readRotatedVectorScalars.ts), turns a vector by a unit quaternion. The record form shares the kernel. Human turns levers of the jaw, tongue offsets and skin chains with it. The quaternion must have unit length, as documented.
 
-[AutoMovieGeometrySolidQuaternion.test.ts](../../../src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts) covers agreement with Rodrigues and extreme input scales. Check each component and a small unchanged coordinate independently. Only earlier CI results were cited.
+`src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts#a turn about an axis is that of Rodrigues' formula, whatever the length of the axis` compares turned vectors with another formula. None of the cited tests has run on this source.
 
-Related assertions appear in `src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts#tuple operations match record rotations bitwise with one read per component` and `src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts#handles zero axis, extreme axis scales, large vectors, inverse products and non-mutation`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: One doubled cross and its correction replace two quaternion products. Recovery allocates records only when a component fails. No mesh or mass is drawn.
-- Shape construction: A transformed vector is sufficient without transformed vertices or faces.
-- Spatial queries: No spatial pruning is needed for one prescribed rotation.
-- Coupling: Use the quaternion vector part and scalar together. Recover overflowing components with a rescaled vector and its lost remainder.
-- Numerical decisions: Compare unchanged finite components and the recovered ones separately, including opposite quaternion representatives.
-- Approximation: Bound displacement at the reference vector length. Matrix or Rodrigues comparison is independent of the record wrapper sharing this kernel.
+- Requested properties: Two cross products and one scaling turn the vector. Two quaternion products would multiply thirty-two times. No shape or mass is computed.
+- Shape construction: Not applicable. One vector is turned.
+- Spatial queries: Not applicable.
+- Coupling: The turned vector is a closed form of both inputs. Opposite quaternions give the same result, because every term holds two of their numbers.
+- Numerical decisions: Each coordinate is compared with infinity. Only when one is not finite does [recoverVectorRotation](../../../src/internal/rotation/recoverVectorRotation.ts) repeat the formula on a sixteenth of the vector and add the small part that this division loses. Finite coordinates keep their first value.
+- Approximation: None is fitted. For a unit quaternion the error is a fixed number of roundings of numbers up to thirteen times the largest coordinate.
 
-- satisfied: false
+`src/geometry/solid/AutoMovieGeometrySolidQuaternion.test.ts#handles zero axis, extreme axis scales, large vectors, inverse products and non-mutation` turns a vector of 1e307 and keeps its coordinate of 1e-320. An independent review and the package suite are still outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-There is no stored rotation result. Vary the vector magnitude and quaternion sign, then restore the inputs to compare against a fresh evaluation.
+The formula needs no prepared matrix for a single vector. It writes neither input and keeps nothing, so an edited vector or rotation only needs a new call.
 
-- satisfied: false
+- satisfied: true

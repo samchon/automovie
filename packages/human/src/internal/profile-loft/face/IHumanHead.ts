@@ -7,6 +7,8 @@ import type { borderHumanJaw } from "./borderHumanJaw";
 
 /** Skin of one person's head without the nose, lids, lips and ears, in millimetres: left, up and forward. */
 export interface IHumanHead {
+  /** Fraction of the standard fitting tolerance used by this head and its openings. */
+  readonly precision?: number;
   /** False when the fitted field was refused. The unmeasured form is still drawable. */
   readonly mapped?: boolean;
   /** Skin by the form alone. `carry` takes its points to the person's own measures. */

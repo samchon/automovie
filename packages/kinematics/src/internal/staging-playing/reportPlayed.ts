@@ -12,8 +12,10 @@ import { AutoMovieKinematicsMovementWriting } from "../../services/AutoMovieKine
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
 import type { IMadeMovement } from "../leg-solving/IMadeMovement";
+import { bindWeights } from "../leg-solving/bindWeights";
 import { locateDeclared } from "../staging-reading/locateDeclared";
 import type { IPlayedStaging } from "./IPlayedStaging";
+import { isLaidMotion } from "./isLaidMotion";
 import { tellMissed } from "./tellMissed";
 
 /**
@@ -66,6 +68,7 @@ export function reportPlayed(
   const findings: AutoMovieKinematicsStepPlaying.IFinding[] = [];
   const passes: AutoMovieKinematicsStepPlaying.IPasses = {
     ...services,
+    ...bindWeights(services),
     tell: (finding) => findings.push(finding),
   };
   const { played, measured, loose } = reportBasis;
@@ -75,10 +78,7 @@ export function reportPlayed(
   };
   const { staging, schedule } = timed;
 
-  const isLaid: boolean =
-    loose.length === 0 &&
-    played.movement.corrections.length === 0 &&
-    played.movement.raised.length === 0;
+  const isLaid: boolean = isLaidMotion(played.movement, loose);
   const { bare, stops }: ReturnType<typeof writeLaid> = isLaid
     ? { bare: { success: true, value: motion }, stops: played.movement.made?.beforeStops }
     : needsLaid(timed, played.movement, loose)

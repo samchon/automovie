@@ -1,5 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieFrameReference,
   IAutoMovieModelProducts,
@@ -15,8 +15,9 @@ import type { IHumanCaptureTouch } from "./IHumanCaptureTouch";
 /** The compiled touch and its coordinates and link frames at the instant contact starts. */
 export function sampleHumanTouch(
   rig: IAutoMovieModelProducts["rig"], touch: IHumanCaptureTouch,
+  compiler?: AutoMovieCompiler,
 ): readonly [IAutoMovieStagedMotion, IAutoMovieStagedSamplePresent] {
-  const motion: IAutoMovieStagedMotion = compile(rig, touch);
+  const motion: IAutoMovieStagedMotion = compile(rig, touch, compiler);
   const sample = takeHumanProduct(
     `the pose of ${touch.by} on ${touch.on}`,
     AutoMovieKinematicsMotionPlaying.prepare({ motion }),
@@ -29,6 +30,7 @@ export function sampleHumanTouch(
 function compile(
   rig: IAutoMovieModelProducts["rig"],
   { on, by, hold, from }: IHumanCaptureTouch,
+  compiler?: AutoMovieCompiler,
 ): IAutoMovieStagedMotion {
   const site = (frame: string): IAutoMovieFrameReference => ({ type: "body", body: PERSON, frame });
   const instant = (id: string, second: number) =>
@@ -38,7 +40,7 @@ function compile(
     tolerance: { distance: 0.0005, angle: 0.5, time: 0.001 }, end: { type: "instant", id: "close" },
     bodies: [{
       id: PERSON, rig, fixed: true,
-      start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() }, values: from },
+      start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() }, values: from },
     }],
     statements: [
       instant("begin", 0), instant("contact", TOUCH), instant("close", 2 * TOUCH),
@@ -51,11 +53,11 @@ function compile(
       },
     ],
   };
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const session: AutoMovieCompiler = compiler ?? new AutoMovieCompiler();
   try {
-    return takeHumanProduct(`the touch of ${by} on ${on}`, compiler.staging.compile({ staging })).motion;
+    return takeHumanProduct(`the touch of ${by} on ${on}`, session.staging.compile({ staging })).motion;
   } finally {
-    compiler.close();
+    if (!compiler) session.close();
   }
 }
 

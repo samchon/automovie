@@ -10,6 +10,7 @@ import type {
 import { IAutoMovieGeometryIdentityFormationSlotState } from "../../constants/IAutoMovieGeometryIdentityFormationSlotState";
 import type { TellPopulation } from "../population-runtime/TellPopulation";
 import { refusePopulation } from "../population-runtime/refusePopulation";
+import { replacesWholeShot } from "../population-runtime/replacesWholeShot";
 import type { IFormationStageMarkSlot } from "./IFormationStageMarkSlot";
 import type { PopulationPointReader } from "./PopulationPointReader";
 import { createPreparedLayouts } from "./createPreparedLayouts";
@@ -29,7 +30,8 @@ export function compileFormationStageMarks(
 ): IAutoMovieFormationSlotMotion[] {
   if (sets.length === 0) return [];
   const heroes: Set<number> = new Set();
-  for (const hero of design.heroes ?? []) heroes.add(hero.slot);
+  for (const hero of design.heroes ?? [])
+    if (replacesWholeShot(hero)) heroes.add(hero.slot);
   const slots: Map<number, IFormationStageMarkSlot> = new Map();
   const ids: Set<string> = new Set();
   const motions: IAutoMovieFormationSlotMotion[] = [];

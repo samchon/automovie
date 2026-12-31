@@ -3,7 +3,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeLoad as Load } from "../../../models/furniture/AutoMovieArchetypeLoad";
+import { AutoMovieArchetypeLoad } from "../../../models/furniture/AutoMovieArchetypeLoad";
 import { LOAD_SACK_BUILD } from "../../furniture-geometry/LOAD_SACK_BUILD";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -25,14 +25,14 @@ import { tubeSolid } from "../mechanism/tubeSolid";
 type Size = Readonly<Record<"length" | "height" | "depth", PartMeasure>>;
 
 /** Declare an open crate with a hole through each end, or a filled sack taken by its ends. */
-export function declareLoadPart(params: Load.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareLoadPart(params: AutoMovieArchetypeLoad.IPartParams = {}): IAutoMoviePartAssembly {
   const { kind = "crate", build: own, edge, load = 0, mass, squeeze, drawings, ...stated } = params;
-  const { mass: usual, ...reference } = Load.REFERENCE[kind];
+  const { mass: usual, ...reference } = AutoMovieArchetypeLoad.REFERENCE[kind];
   const size: Size = sized<keyof Size>(reference, stated);
   const { length, height, depth } = size;
   const x: PartMeasure = times(0.5, length);
   const crate: boolean = kind === "crate";
-  const build = { ...Load.CRATE_BUILD, ...own };
+  const build = { ...AutoMovieArchetypeLoad.CRATE_BUILD, ...own };
   const { wall, hole } = build;
   const grip = (sign: 1 | -1) =>
     crate
@@ -111,7 +111,7 @@ export function declareLoadPart(params: Load.IPartParams = {}): IAutoMoviePartAs
 }
 
 /** A floor and two sides between two ends, each end of four boards round its hole. */
-function boards(size: Size, { wall, hole }: Load.ICrateBuild): Readonly<Record<string, IPartSolid>> {
+function boards(size: Size, { wall, hole }: AutoMovieArchetypeLoad.ICrateBuild): Readonly<Record<string, IPartSolid>> {
   const x: PartMeasure = times(0.5, size.length);
   const z: PartMeasure = times(0.5, size.depth);
   const lip: PartMeasure = minus(size.height, hole.drop);

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieStagingKeys, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { MAX_CYCLE_PASSES } from "./MAX_CYCLE_PASSES";
@@ -10,17 +10,17 @@ import { MAX_CYCLE_PASSES } from "./MAX_CYCLE_PASSES";
  */
 export function expandOscillation(
   source: IAutoMovieStagingKeys,
-  report: Reading.IReadingReport,
-  path: Reading.ReadingPath,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  path: AutoMovieGeometryRigReadingOperations.ReadingPath,
 ): IAutoMovieStagingKeys {
   const { oscillation, ...plain } = source;
   if (oscillation === undefined) return source;
   const { period, cycles, retention, settle } = oscillation;
   const before: number = report.errors.length;
-  const field: Reading.ReadingPath = [...path, "oscillation"];
-  Reading.checkNumber(report, [...field, "period"], period, { above: 0, unit: "s" });
-  Reading.checkNumber(report, [...field, "cycles"], cycles, { least: 1, most: MAX_CYCLE_PASSES, whole: true });
-  Reading.checkNumber(report, [...field, "retention"], retention, { above: 0, most: 1 });
+  const field: AutoMovieGeometryRigReadingOperations.ReadingPath = [...path, "oscillation"];
+  AutoMovieGeometryRigReadingOperations.checkNumber(report, [...field, "period"], period, { above: 0, unit: "s" });
+  AutoMovieGeometryRigReadingOperations.checkNumber(report, [...field, "cycles"], cycles, { least: 1, most: MAX_CYCLE_PASSES, whole: true });
+  AutoMovieGeometryRigReadingOperations.checkNumber(report, [...field, "retention"], retention, { above: 0, most: 1 });
   const first: IAutoMovieStagingKeys.IKey | undefined = source.keys[0];
   if (source.keys.length !== 1)
     conflict(["keys"], "One initial key", "An oscillation supplies all subsequent keys.");
@@ -61,8 +61,8 @@ export function expandOscillation(
   }
   return { ...plain, keys };
 
-  function conflict(place: Reading.ReadingPath, expected: string, reason: string): void {
-    Reading.addFinding(report, {
+  function conflict(place: AutoMovieGeometryRigReadingOperations.ReadingPath, expected: string, reason: string): void {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "conflict", segments: [...path, ...place], expected, reason,
       fix: "State one starting extremum or write the keys separately.",
     });

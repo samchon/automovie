@@ -4,7 +4,7 @@ import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoM
 import type { IFrameScene } from "../frame-reading/IFrameScene";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { StatementAsk } from "./StatementAsk";
-import type { prepareSolidOwners } from "./bodyOfSolid";
+import type { prepareSolidOwners } from "./prepareSolidOwners";
 import type { prepareSolidReader } from "./prepareSolidReader";
 
 /**

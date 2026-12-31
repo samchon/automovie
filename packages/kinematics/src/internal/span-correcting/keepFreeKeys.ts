@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -111,7 +111,7 @@ export function keepFreeKeys(
     );
     const returns: Set<number> = new Set<number>();
     for (const [at, statedRate] of times) {
-      const { piece } = Cubic.locateCurvePiece(curve.times, at, "right");
+      const { piece } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(curve.times, at, "right");
       const start: number = curve.times[piece]!;
       const end: number = curve.times[piece + 1]!;
       if (
@@ -119,9 +119,9 @@ export function keepFreeKeys(
         !held.some((one) => one.start < end && one.end > start) &&
         // A stated rate is independent of the value tolerance. A
         // correction that crosses zero can still change that rate.
-        (Math.abs(Cubic.cubicValue(curve.coefficients, 4 * piece, at - start)) > tolerance ||
+        (Math.abs(AutoMovieGeometryCubicPieceOperations.cubicValue(curve.coefficients, 4 * piece, at - start)) > tolerance ||
           (statedRate &&
-            Cubic.cubicRate(curve.coefficients, 4 * piece, at - start) !== 0))
+            AutoMovieGeometryCubicPieceOperations.cubicRate(curve.coefficients, 4 * piece, at - start) !== 0))
       )
         returns.add(at);
     }
@@ -135,14 +135,14 @@ export function keepFreeKeys(
       const to: boolean = returns.has(end);
       if (!from && !to) continue;
       const offset: number = 4 * i;
-      Cubic.writeCubicPiece(
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
         coefficients,
         offset,
         end - start,
         from ? 0 : coefficients[offset]!,
         from ? 0 : coefficients[offset + 1]!,
-        to ? 0 : Cubic.cubicValue(coefficients, offset, end - start),
-        to ? 0 : Cubic.cubicRate(coefficients, offset, end - start),
+        to ? 0 : AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, offset, end - start),
+        to ? 0 : AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, offset, end - start),
       );
     }
     changed ??= [...coordinates];

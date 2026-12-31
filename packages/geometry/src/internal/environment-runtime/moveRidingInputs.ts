@@ -43,9 +43,9 @@ export function moveRidingInputs(
     const { installation } = part;
     if (!installation) return { ...part, frame };
     // The wall cut and model travel together. The mount in model coordinates stays fixed.
-    const { translation, rotation } = installation.worldFrame;
+    const { translation, rotation, scale } = installation.worldFrame;
     const wall = apply({ position: translation, rotation });
-    const worldFrame = { translation: wall.position, rotation: wall.rotation };
+    const worldFrame = { translation: wall.position, rotation: wall.rotation, scale };
     return {
       ...part,
       frame,
@@ -53,7 +53,9 @@ export function moveRidingInputs(
         ...installation,
         worldFrame,
         mountWorldFrame: worldFrame,
-        modelWorldFrame: { translation: frame.position, rotation: frame.rotation },
+        modelWorldFrame: {
+          translation: frame.position, rotation: frame.rotation, scale: installation.modelWorldFrame.scale,
+        },
       },
     };
   }

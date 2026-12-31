@@ -2,6 +2,7 @@ import type { IAutoMovieMesh, IAutoMovieQuaternion, IAutoMovieResolvedBone } fro
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { ISkinHoldRule } from "./ISkinHoldRule";
 import { prepareSkinHold } from "./prepareSkinHold";
 import { prepareSkinMesh } from "./prepareSkinMesh";
 
@@ -42,9 +43,9 @@ const BONES = [
 ];
 
 /** The way back of every point at one bend. */
-const wayOf = (lines: typeof BONES, degrees: number): Float64Array => {
+const wayOf = (lines: typeof BONES, degrees: number, rule?: ISkinHoldRule): Float64Array => {
   const offsets: Float64Array = new Float64Array(POINTS.length);
-  prepareSkinHold(mesh(), lines, bones(0))(bones(degrees), offsets);
+  prepareSkinHold(mesh(), lines, bones(0), rule)(bones(degrees), offsets);
   return offsets;
 };
 
@@ -79,7 +80,8 @@ describe("prepareSkinHold", (): void => {
   });
 
   test("a joint without a bone asks for nothing and holds the way back small", (): void => {
-    const way = (lines: typeof BONES): number => Math.hypot(...wayOf(lines, 90).slice(0, 3));
+    const way = (lines: typeof BONES, rule?: ISkinHoldRule): number =>
+      Math.hypot(...wayOf(lines, 90, rule).slice(0, 3));
     assert.equal(way([]), 0);
     // The original boom ends at the pivot on this side. A brace from
     // the pivot to the rest point makes the point leave both bones.
@@ -87,5 +89,51 @@ describe("prepareSkinHold", (): void => {
     const brace = { joint: "boom", pieces: [{ from: { x: 0, y: 1, z: 0 }, to: { x: 0.2, y: 0.6, z: 0 } }] };
     assert.ok(way([post]) > 0);
     assert.ok(way([post]) < way([post, brace]) / 2);
+    // Half of a turn by 90 degrees takes the point 0.6 / sqrt(2) m from the post, which has half of it.
+    const plain: number = (0.6 / Math.SQRT2 - 0.2) / 2;
+    assert.ok(Math.abs(way([post]) - plain) < 1e-12);
+    // A power mean of exponent `p` over one excess of share 1/2 gives `(1/2)^(1/p)` of it.
+    for (const halvings of [1, 2])
+      assert.ok(Math.abs(way([post], { halvings }) - 2 * plain * 0.5 ** (2 ** halvings)) < 1e-12);
+  });
+
+  test("a piece whose squared length overflows or underflows holds a point as its ends say", (): void => {
+    const way = (length: number): number =>
+      Math.hypot(...wayOf(
+        [{ joint: "post", pieces: [{ from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: length, z: 0 } }] }], 90,
+      ).subarray(0, 3));
+    // Half of a turn by 90 degrees takes the point to this height, 0.6 / sqrt(2) m from the line of the post.
+    // The post has half of the point.
+    const height: number = 1 - 0.2 / Math.SQRT2;
+    const beside: number = (0.6 / Math.SQRT2 - 0.2) / 2;
+    for (const length of [1, 1e200]) assert.ok(Math.abs(way(length) - beside) < 1e-12, `${length}`);
+    // The shortest pieces are a point at the foot of the post.
+    const above: number = (Math.hypot(0.6 / Math.SQRT2, height) - Math.hypot(0.2, 0.6)) / 2;
+    for (const length of [0, 1e-200]) assert.ok(Math.abs(way(length) - above) < 1e-12, `${length}`);
+  });
+
+  test("a linear blend that a half turn collapses tells how far the way back stays short", (): void => {
+    // The half turn takes the first point to the joint, 0.4 m from the end of this post. At rest it is
+    // 0.2 m from it, and the post has half of the point.
+    const post = { joint: "post", pieces: [{ from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0.6, z: 0 } }] };
+    for (const [method, short] of [["linear", 0.1], ["dual-quaternion", 0]] as const) {
+      const skinned: IAutoMovieMesh = { ...mesh(), skin: { ...mesh().skin!, method } };
+      const hold = prepareSkinHold(skinned, [post, BONES[1]!], bones(0));
+      const offsets: Float64Array = new Float64Array(POINTS.length);
+      const answer: number = hold(bones(180), offsets);
+      assert.ok(Math.abs(answer - short) < 1e-12, `${method}: ${answer}`);
+      // Nothing in the plane of the turn can be reached by the collapsed blend.
+      if (method === "linear") assert.ok(Math.hypot(...offsets.subarray(0, 3)) < 1e-9);
+      assert.equal(hold(bones(0), new Float64Array(POINTS.length)), 0);
+    }
+  });
+
+  test("a pose takes the same way back after any other pose", (): void => {
+    const hold = prepareSkinHold(mesh(), BONES, bones(0));
+    for (const degrees of [90, 0, 60, -45, 90]) {
+      const offsets: Float64Array = new Float64Array(POINTS.length);
+      hold(bones(degrees), offsets);
+      assert.deepEqual(offsets, wayOf(BONES, degrees), `${degrees} degrees`);
+    }
   });
 });

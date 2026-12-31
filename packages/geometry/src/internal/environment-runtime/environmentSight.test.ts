@@ -196,6 +196,44 @@ function makeRegion(
 }
 
 describe("environmentSight D7", () => {
+  it.each([0, 10_000])("distinguishes looking into a solid from looking along its face at %i m", (x) => {
+    const box = makeBoxObstacle("block", { x: x - 1, y: -1, z: -1 }, { x: x + 1, y: 1, z: 1 });
+    const sphere: environmentSight.IObstacle = {
+      id: "ball", kind: "sphere", radius: 1, bounds: box.bounds, frame: box.frame,
+    };
+    for (const obstacle of [box, sphere]) {
+      for (const [start, end, offset, visible] of [
+        [0, 3, 0, false], [0, 0.5, 0, false], [1, -3, 0, false],
+        [1, 3, 0, true], [1, 1, 3, true], [1.01, 3, 0, true], [1.01, -3, 0, false],
+      ] as const) {
+        const eye = { x, y: start, z: 0 };
+        const target = { x, y: end, z: offset };
+        const [answer] = AutoMovieGeometryEnvironment.evaluateSights({
+          obstacles: [obstacle],
+          demands: [{ id: "point", from: ["eye"], to: ["target"], bound: "at-least", share: 1 }],
+          resolveRegion: ([id]) => {
+            const point = id === "eye" ? eye : target;
+            return makeRegion(null, { min: point, max: point });
+          },
+        });
+        assert.equal(answer!.primaryBlocker, visible ? null : obstacle.id);
+        assert.equal(answer!.verdict, visible ? "met" : "broken");
+        assert.deepEqual(answer!.bounds, { min: Number(visible), max: Number(visible) });
+      }
+      const eye = { x, y: 1, z: 0 };
+      const [area] = AutoMovieGeometryEnvironment.evaluateSights({
+        obstacles: [obstacle], gridSize: 2,
+        demands: [{ id: "area", from: ["eye"], to: ["target"], bound: "at-least", share: 1 }],
+        resolveRegion: ([id]) => id === "eye" ? makeRegion(null, { min: eye, max: eye }) : makeRegion(null, {
+          min: { x: x - 0.25, y: -3, z: -0.25 }, max: { x: x + 0.25, y: -3, z: 0.25 },
+        }),
+      });
+      assert.deepEqual(area!.bounds, { min: 0, max: 0 });
+      assert.equal(area!.primaryBlocker, obstacle.id);
+      assert.equal(area!.verdict, "broken");
+    }
+  });
+
   it("measures a demanded sight through openings", () => {
     // 1. Three rooms in a row (z = [0..4], [4..8], [8..12]) with doors in line along x = 0.
     const r1 = boxSpace("room1", -3, 3, 0, 3, 0, 4);

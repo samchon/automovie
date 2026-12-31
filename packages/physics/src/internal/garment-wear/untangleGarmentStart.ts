@@ -2,7 +2,7 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryTriangleGeometryOperations,
-  AutoMovieGeometryVectorsOperations as Vec,
+  AutoMovieGeometryVectorsOperations,
 } from "@automovie/geometry";
 
 import type { IBoxTree } from "../loose-simulation/IBoxTree";
@@ -262,29 +262,29 @@ export function untangleGarmentStart(props: {
       for (const i of [a, b, ...face]) torn[i] = true;
       const { point: hit, shares: weights } = piercing;
       const normal: number[] | null = unit(
-        Vec.cross(Vec.subtract(y, x), Vec.subtract(z, x)),
+        AutoMovieGeometryVectorsOperations.cross(AutoMovieGeometryVectorsOperations.subtract(y, x), AutoMovieGeometryVectorsOperations.subtract(z, x)),
       );
-      const along: number[] | null = unit(Vec.subtract(p, q));
+      const along: number[] | null = unit(AutoMovieGeometryVectorsOperations.subtract(p, q));
       if (!normal || !along) return;
-      const slope: number = Vec.dot(along, normal);
+      const slope: number = AutoMovieGeometryVectorsOperations.dot(along, normal);
       if (!slope) return;
       const way: number[] = [0, 0, 0];
       for (const wing of wings) {
-        const off: readonly [number, number, number] = Vec.subtract(
+        const off: readonly [number, number, number] = AutoMovieGeometryVectorsOperations.subtract(
           read(wing),
           hit,
         );
         const own: number[] | null = unit(
-          Vec.cross(Vec.subtract(q, p), Vec.subtract(read(wing), p)),
+          AutoMovieGeometryVectorsOperations.cross(AutoMovieGeometryVectorsOperations.subtract(q, p), AutoMovieGeometryVectorsOperations.subtract(read(wing), p)),
         );
-        let line: number[] | null = own && unit(Vec.cross(normal, own));
+        let line: number[] | null = own && unit(AutoMovieGeometryVectorsOperations.cross(normal, own));
         if (!line) continue;
         // The crossing runs from the edge into the face that hangs on it.
-        if (Vec.dot(Vec.cross(along, line), Vec.cross(along, off)) < 0)
+        if (AutoMovieGeometryVectorsOperations.dot(AutoMovieGeometryVectorsOperations.cross(along, line), AutoMovieGeometryVectorsOperations.cross(along, off)) < 0)
           line = line.map((
           v,
         ) => -v);
-        const turn: number = (2 * Vec.dot(along, line)) / slope;
+        const turn: number = (2 * AutoMovieGeometryVectorsOperations.dot(along, line)) / slope;
         for (let k: number = 0; k < 3; ++k)
           way[k]! += line[k]! - turn * normal[k]!;
       }

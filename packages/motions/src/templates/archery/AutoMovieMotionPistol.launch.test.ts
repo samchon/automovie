@@ -54,7 +54,7 @@ describe("A pistol in both hands of a person", (): void => {
     for (const [path, start, stop] of [
       ["held/way/holds", 0, 2],
       ["helped/way/holds", shown, 2],
-      ["fires/way/grips0", shown, launch],
+      ["fires/way/grips0/way/holds", shown, launch],
     ] as const) {
       const indices = played.motion.relations.flatMap(({ statement }, i) => statement.path.join("/") === "fires/way/" + path ? [i] : []);
       assert.equal(indices.length, 1, path);

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { quaternionAt } from "../frame-reading/quaternionAt";
@@ -14,7 +14,7 @@ export function placeClipSpot(
 ): IAutoMovieRigidTransform {
   if (link < 0) return at;
   const mirror: number = mirrors[link]!;
-  return Rigid.prepareCompose({ position: vectorAt(places, 3 * link), rotation: quaternionAt(turns, 4 * link) })(
+  return AutoMovieGeometryRigidTransform.prepareCompose({ position: vectorAt(places, 3 * link), rotation: quaternionAt(turns, 4 * link) })(
     mirror > 0
       ? at
       : {

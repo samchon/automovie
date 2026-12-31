@@ -5,11 +5,11 @@ import type { IPartReading } from "../../../internal/test/archetypes/IPartReadin
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeBoat as Boat } from "./AutoMovieArchetypeBoat";
-import { AutoMovieArchetypeCanoe as Canoe } from "./AutoMovieArchetypeCanoe";
-import { AutoMovieArchetypePullingBoat as PullingBoat } from "./AutoMovieArchetypePullingBoat";
-import { AutoMovieArchetypeRowboat as Rowboat } from "./AutoMovieArchetypeRowboat";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
+import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
+import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
+import { AutoMovieArchetypeRowboat } from "./AutoMovieArchetypeRowboat";
 
 const INCH: number = 0.0254;
 const POUND: number = 0.45359237;
@@ -51,7 +51,7 @@ function corner(
 }
 
 test("floats a bare hull on its waterline with its seats", (): void =>
-  readPart(Boat.part({ kind: "rowboat", oars: "none", ...HULL }), (boat) => {
+  readPart(AutoMovieArchetypeBoat.part({ kind: "rowboat", oars: "none", ...HULL }), (boat) => {
     assert.deepEqual(boat.sites(), [
       "bow",
       "gunwale",
@@ -77,7 +77,7 @@ test("floats a bare hull on its waterline with its seats", (): void =>
   }));
 
 test("rests each oar with its blade just under the water", (): void =>
-  readPart(Boat.part({ kind: "rowboat", ...HULL, ...OARS }), (boat) => {
+  readPart(AutoMovieArchetypeBoat.part({ kind: "rowboat", ...HULL, ...OARS }), (boat) => {
     for (const [side, sign, lock] of [["left", 1, 0.46], ["right", -1, 0.41]] as const) {
       const down: number = slope(1.5, 0.06, lock);
       boat.stands(
@@ -95,7 +95,7 @@ test("rests each oar with its blade just under the water", (): void =>
   }));
 
 test("turns, lifts and feathers each oar by itself", (): void =>
-  readPart(Boat.part({ kind: "rowboat", ...HULL, ...OARS }), (boat) => {
+  readPart(AutoMovieArchetypeBoat.part({ kind: "rowboat", ...HULL, ...OARS }), (boat) => {
     for (const [side, sign, lock] of [["left", 1, 0.46], ["right", -1, 0.41]] as const) {
       const other = side === "left" ? "right" : "left";
       const down: number = slope(1.5, 0.06, lock);
@@ -136,27 +136,27 @@ test("takes each read rowboat whole", (): void => {
     ["thamesSkiff", 168, 50, 85],
     ["whitehallSkiff", 186, 53.5, 95],
   ] as const)
-    readPart(Rowboat.part({ model, oars: "none" }), (boat) => {
+    readPart(AutoMovieArchetypeRowboat.part({ model, oars: "none" }), (boat) => {
       near(boat.weigh().mass, pounds * POUND, model);
       near(boat.port("stern").at[2], -0.5 * length * INCH, model);
       near(boat.port("gunwale").at[0], 0.5 * beam * INCH, model);
     });
-  assert.deepEqual(Rowboat.part(), Boat.part());
-  assert.deepEqual(Rowboat.part(), Rowboat.part({ model: "whitehallSkiff" }));
+  assert.deepEqual(AutoMovieArchetypeRowboat.part(), AutoMovieArchetypeBoat.part());
+  assert.deepEqual(AutoMovieArchetypeRowboat.part(), AutoMovieArchetypeRowboat.part({ model: "whitehallSkiff" }));
 });
 
 test("awaits the draft of a rowboat whose sheet gives none", (): void => {
-  const boat = Rowboat.part({ model: "whitehall17", oars: "none" });
+  const boat = AutoMovieArchetypeRowboat.part({ model: "whitehall17", oars: "none" });
   refusePart(boat, /draft/);
   // The use of the part gives it.
   readPart(
-    A.use(boat, { draw: { family: "boat", units: { draft: "m" }, fixed: { draft: 0.15 } } }),
+    AutoMovieArchetypePart.use(boat, { draw: { family: "boat", units: { draft: "m" }, fixed: { draft: 0.15 } } }),
     (drawn) => drawn.stands("gunwale", [27 * INCH, 22 * INCH - 0.15, 0]),
   );
 });
 
 test("seats a canoe's crew toward both of its raised ends", (): void =>
-  readPart(Canoe.part(), (canoe) => {
+  readPart(AutoMovieArchetypeCanoe.part(), (canoe) => {
     assert.deepEqual(canoe.sites(), HULL_SITES);
     // The Discovery 169 floats 4 in deep with its seats 8 in off its bottom.
     canoe.stands("thwart0", [0, 4 * INCH, 40 * INCH], [0, 1, 0]);
@@ -172,14 +172,14 @@ test("seats a canoe's crew toward both of its raised ends", (): void =>
 test("the Discovery offers its own layup and refuses a Prospector layup at both entries", () => {
   const model = "discovery169";
   // @ts-expect-error A skiff is not one of the canoe hulls.
-  refusePart(Boat.part({ kind: "canoe", model: "thamesSkiff" }), /model|thamesSkiff/);
+  refusePart(AutoMovieArchetypeBoat.part({ kind: "canoe", model: "thamesSkiff" }), /model|thamesSkiff/);
   // @ts-expect-error Stating every hull dimension cannot admit a canoe in the rowboat catalogue.
-  refusePart(Boat.part({ kind: "rowboat", ...HULL, model, oars: "none" }), /model|discovery169/);
+  refusePart(AutoMovieArchetypeBoat.part({ kind: "rowboat", ...HULL, model, oars: "none" }), /model|discovery169/);
   // @ts-expect-error A canoe cannot offer rowlocks.
-  refusePart(Boat.part({ kind: "canoe", oars: "fitted" }), /oars|fitted/);
+  refusePart(AutoMovieArchetypeBoat.part({ kind: "canoe", oars: "fitted" }), /oars|fitted/);
   for (const make of [
-    (layup: Boat.Layup) => Canoe.part({ model, layup }),
-    (layup: Boat.Layup) => Boat.part({ kind: "canoe", model, layup }),
+    (layup: AutoMovieArchetypeBoat.Layup) => AutoMovieArchetypeCanoe.part({ model, layup }),
+    (layup: AutoMovieArchetypeBoat.Layup) => AutoMovieArchetypeBoat.part({ kind: "canoe", model, layup }),
   ]) {
     readPart(make("polyethylene"), (canoe) => near(canoe.weigh().mass, 91 * POUND, model));
     refusePart(make("tuffStuff"), /layup|tuffStuff/);
@@ -190,19 +190,19 @@ test("weighs a canoe by its layup and seats it anywhere in the band", (): void =
   for (const [model, pounds] of [
     ["prospector16", 60], ["discovery169", 91], ["spiritII", 36.5], ["minnesotaII", 36.5],
   ] as const)
-    readPart(Canoe.part({ model }), (canoe) => near(canoe.weigh().mass, pounds * POUND, model));
+    readPart(AutoMovieArchetypeCanoe.part({ model }), (canoe) => near(canoe.weigh().mass, pounds * POUND, model));
   for (const [layup, pounds] of [["fiberglass", 64], ["tuffStuff", 54], ["aramidLite", 44]] as const)
-    readPart(Canoe.part({ model: "prospector16", layup }), (canoe) =>
+    readPart(AutoMovieArchetypeCanoe.part({ model: "prospector16", layup }), (canoe) =>
       near(canoe.weigh().mass, pounds * POUND, layup),
     );
   for (const inches of [7, 9])
-    readPart(Canoe.part({ seatHeight: inches * INCH }), (canoe) =>
+    readPart(AutoMovieArchetypeCanoe.part({ seatHeight: inches * INCH }), (canoe) =>
       canoe.stands("thwart0", [0, (inches - 4) * INCH, 40 * INCH]),
     );
 });
 
 test("rows a pulling boat with one oar a side at every thwart", (): void =>
-  readPart(PullingBoat.part(), (boat) => {
+  readPart(AutoMovieArchetypePullingBoat.part(), (boat) => {
     assert.equal(boat.sites().length, 4 + 5 + 5 * 4);
     for (let bench = 0; bench < 5; bench++) {
       const edge: number = (bench - 2) * 28 * INCH - 0.115;
@@ -217,7 +217,7 @@ test("rows a pulling boat with one oar a side at every thwart", (): void =>
   }));
 
 test("counts the thwarts that the author states", (): void =>
-  readPart(PullingBoat.part({ thwarts: 2, oars: "none" }), (boat) => {
+  readPart(AutoMovieArchetypePullingBoat.part({ thwarts: 2, oars: "none" }), (boat) => {
     assert.deepEqual(boat.sites(), HULL_SITES);
     boat.stands("thwart0", [0, 17 * INCH, -14 * INCH - 0.115]);
     boat.stands("thwart1", [0, 17 * INCH, 14 * INCH - 0.115]);
@@ -229,10 +229,10 @@ test("sizes a pulling boat, its thwarts and its oars as stated", (): void => {
     length: 6, beam: 1.8, depth: 0.7, draft: 0.25, mass: 640, transomWidth: 0.6,
     thwarts: 3, thwartRoom: 0.8, thwartBelow: 0.2,
   } as const;
-  readPart(PullingBoat.part({ ...hull, oars: "none" }), (boat) =>
+  readPart(AutoMovieArchetypePullingBoat.part({ ...hull, oars: "none" }), (boat) =>
     near(boat.weigh().mass, 640, "empty hull"));
   readPart(
-    PullingBoat.part({
+    AutoMovieArchetypePullingBoat.part({
       ...hull, oarLength: 3, oarInboard: 0.7, bladeLength: 0.5, bladeWidth: 0.12, oarSweep: 50,
     }),
     (boat) => {
@@ -258,7 +258,7 @@ test("builds a boat of the author's own form", (): void => {
   const form = { stern: "sharp", rowing: "sweeps" } as const;
   // A double-ended whaleboat with one oar a side.
   readPart(
-    Boat.part({ kind: "own", form, ...HULL, ...OARS, endHeight: 0.7, thwarts: 1 }),
+    AutoMovieArchetypeBoat.part({ kind: "own", form, ...HULL, ...OARS, endHeight: 0.7, thwarts: 1 }),
     (boat) => {
       boat.stands("stern", [0, 0.55, -1.95], [0, 1, 0]);
       boat.stands("bow", [0, 0.55, 1.95], [0, 1, 0]);
@@ -266,7 +266,7 @@ test("builds a boat of the author's own form", (): void => {
       near(corner(boat, "leftTip0", {}, 0.5, 0.06), 0, "upper corner of the blade");
     },
   );
-  refusePart(Boat.part({ kind: "own", form, ...HULL, ...OARS }), /endHeight/);
+  refusePart(AutoMovieArchetypeBoat.part({ kind: "own", form, ...HULL, ...OARS }), /endHeight/);
 });
 
 /** How many relations a declaration holds. */
@@ -275,19 +275,19 @@ function relations(thing: unknown): number {
 }
 
 test("states each size of a boat once, however long the relation that gives it", (): void => {
-  type Beam = Boat.IPartParams["beam"];
+  type Beam = AutoMovieArchetypeBoat.IPartParams["beam"];
   // The beam of twice its half, wrapped in eight additions of nothing.
   const wrapped = (count: number): Beam =>
     Array.from({ length: count }).reduce<NonNullable<Beam>>(
       (left) => ({ operator: "+", left, right: 0 }),
       { operator: "*", left: 2, right: { dimension: "half" } },
     );
-  const boat = (beam: Beam) => Boat.part({ kind: "rowboat", ...HULL, ...OARS, beam });
+  const boat = (beam: Beam) => AutoMovieArchetypeBoat.part({ kind: "rowboat", ...HULL, ...OARS, beam });
   assert.equal(relations(boat(wrapped(8))) - relations(boat(wrapped(0))), 8);
   // The laws of the oars, their angles and the solids read the size by its name.
   readPart(boat(1.2), (stated) =>
     readPart(
-      A.use(boat(wrapped(8)), {
+      AutoMovieArchetypePart.use(boat(wrapped(8)), {
         draw: { family: "boat", units: { half: "m" }, fixed: { half: 0.6 } },
       }),
       (bound) => {
@@ -299,17 +299,17 @@ test("states each size of a boat once, however long the relation that gives it",
 });
 
 test("refuses a boat whose sizes do not fit each other", (): void => {
-  refusePart(Boat.part({ kind: "rowboat", ...HULL, draft: 0.5 }), /gunwale stands over the water/);
+  refusePart(AutoMovieArchetypeBoat.part({ kind: "rowboat", ...HULL, draft: 0.5 }), /gunwale stands over the water/);
   refusePart(
-    Boat.part({ kind: "rowboat", ...HULL, ...OARS, oarInboard: 2.2 }),
+    AutoMovieArchetypeBoat.part({ kind: "rowboat", ...HULL, ...OARS, oarInboard: 2.2 }),
     /blade stands outboard of the lock/,
   );
 });
 
 test("refuses a hull with no plank and one whose mass is a length", (): void => {
-  refusePart(Boat.part({ kind: "rowboat", oars: "none", ...HULL, post: 0 }), /positive/);
+  refusePart(AutoMovieArchetypeBoat.part({ kind: "rowboat", oars: "none", ...HULL, post: 0 }), /positive/);
   refusePart(
-    A.use(Boat.part({ kind: "rowboat", oars: "none", ...HULL, mass: { dimension: "load" } }), {
+    AutoMovieArchetypePart.use(AutoMovieArchetypeBoat.part({ kind: "rowboat", oars: "none", ...HULL, mass: { dimension: "load" } }), {
       draw: { family: "boat", units: { load: "m" }, fixed: { load: 60 } },
     }),
     /kg/,

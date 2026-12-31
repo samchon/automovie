@@ -1,9 +1,9 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeFootballFlag } from "../../models/sport/equipment/AutoMovieArchetypeFootballFlag";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -33,16 +33,16 @@ export function declareFootballFlagPart(
   const colors = { ...SPORT_COLORS.footballFlag, ...input.colors };
 
   const strips = { dimension: "{strip.count}" };
-  const belt = A.use(
-    A.frame(
+  const belt = AutoMovieArchetypePart.use(
+    AutoMovieArchetypePart.frame(
       { base: placedPort({ accepts: "both" }), mount: placedPort({}) },
       { mount: { frame: placedPort({}).frame, surface: { type: "point" } } },
     ),
   );
   const count = { name: "lengths", value: lengths, least: 1, reason: "A flag hangs in one length at least." };
-  const mount = A.ref("belt", "mount");
+  const mount = AutoMovieArchetypePart.ref("belt", "mount");
   const drop: Measure = { operator: "/", left: length, right: strips };
-  const middle: Measure = M.times(-0.5, drop);
+  const middle: Measure = MEASURE.times(-0.5, drop);
   const strip = declareStandingBodies({
     base: "strip",
     bodies: {
@@ -51,7 +51,7 @@ export function declareFootballFlagPart(
           cloth: {
             material: "fabric",
             color: colors.flag,
-            weight: { type: "measured", kg: M.over(massKg, strips) },
+            weight: { type: "measured", kg: MEASURE.over(massKg, strips) },
             shape: { type: "box", width, height: drop, depth: thickness },
             at: [0, middle, 0],
             drawing: APPARATUS_DRESSES.sheetZ,
@@ -59,20 +59,20 @@ export function declareFootballFlagPart(
         },
         ports: {
           upper: { at: [0, 0, 0], turn: PART_FRAMES.Y_TO_POS_X, accepts: "base" },
-          lower: { at: [0, M.times(-1, drop), 0], turn: PART_FRAMES.Y_TO_POS_X },
+          lower: { at: [0, MEASURE.times(-1, drop), 0], turn: PART_FRAMES.Y_TO_POS_X },
         },
         sites: {
           // The middle of an even number of strips is the fold above the middle one.
           grip: {
             at: [0, middle, 0],
-            surface: { type: "span", length: drop, radius: M.times(0.5, thickness) },
+            surface: { type: "span", length: drop, radius: MEASURE.times(0.5, thickness) },
           },
           foldGrip: {
             at: [0, 0, 0],
-            surface: { type: "span", length: drop, radius: M.times(0.5, thickness) },
+            surface: { type: "span", length: drop, radius: MEASURE.times(0.5, thickness) },
           },
           tip: {
-            at: [0, M.times(-1, drop), 0],
+            at: [0, MEASURE.times(-1, drop), 0],
             turn: PART_FRAMES.Y_TO_NEG_Y,
             surface: { type: "point" },
           },
@@ -81,22 +81,22 @@ export function declareFootballFlagPart(
     },
   });
   const grip = (name: string): IAutoMoviePartAssembly.IGroupBody => {
-    const held = A.ref("strip", name, "{strip}");
+    const held = AutoMovieArchetypePart.ref("strip", name, "{strip}");
     return { ports: { grip: held }, sites: { grip: held } };
   };
-  const tip = A.ref("strip", "tip", "{strip}");
-  return A.assemble({
+  const tip = AutoMovieArchetypePart.ref("strip", "tip", "{strip}");
+  return AutoMovieArchetypePart.assemble({
     base: "belt",
     uses: { belt },
     joins: {},
-    ports: { base: A.ref("belt", "base"), mount },
+    ports: { base: AutoMovieArchetypePart.ref("belt", "base"), mount },
     sites: { mount },
     groups: [
       {
         index: "strip", count, first: 1,
         atFirst: {
           uses: {
-            strip: A.use(strip, {
+            strip: AutoMovieArchetypePart.use(strip, {
               course: {
                 count: lengths,
                 least: 1,
@@ -104,7 +104,7 @@ export function declareFootballFlagPart(
                 chain: {
                   from: "lower",
                   to: "upper",
-                  joint: { type: "hinge", range: [M.times(-1, fold), fold] },
+                  joint: { type: "hinge", range: [MEASURE.times(-1, fold), fold] },
                   control: "fold",
                 },
               },

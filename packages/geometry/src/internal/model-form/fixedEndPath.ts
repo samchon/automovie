@@ -20,7 +20,7 @@ export function fixedEndPath(
   const chord = subtract(to, from);
   const direction = normalize(pull);
   const reach = length(cross(chord, direction));
-  if (!(reach > 0) || length(cross(normalize(chord), direction)) === 0)
+  if (reach === 0 || length(cross(normalize(chord), direction)) === 0)
     throw new RangeError("The pull must be independent of the chord");
   const rise = dot(chord, direction);
   // The arm and slider base in the support plane are (reach, rise)
@@ -36,7 +36,7 @@ export function fixedEndPath(
     across: x,
     rise: y,
   }, travel / scale);
-  if (!(Math.abs(turn) < Math.PI / 2))
+  if (Math.abs(turn) >= Math.PI / 2)
     throw new RangeError("The fixed-end path would turn back at its root");
   const bend = rise + reach * tanBinary64(turn);
   const points: IAutoMovieVector3[] = [from];

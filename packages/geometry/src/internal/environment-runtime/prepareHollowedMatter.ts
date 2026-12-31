@@ -6,11 +6,18 @@ import type {
 
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { segmentPiercesTriangle } from "../mesh-crossing/segmentPiercesTriangle";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { weldDistance } from "../mesh-topology/weldDistance";
+import { planarRounding } from "../planar-area/planarRounding";
+import { placeInRing } from "../planar-outline/placeInRing";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { triangulatePlanarParts } from "../planar-region/triangulatePlanarParts";
+import { closestPreparedSegmentPoints } from "../segment-geometry/closestPreparedSegmentPoints";
+import { segmentFromEndpoints } from "../segment-geometry/segmentFromEndpoints";
+import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
 import { addScaled, boxCorners, cross, dot, normalize, subtract, toTuple } from "../vectors/vector3";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
@@ -18,13 +25,39 @@ import type { IHollowedMatter } from "./IHollowedMatter";
 import type { IRoomFace } from "./IRoomFace";
 import { collisionIndex } from "./collisionIndex";
 import { galleryRims } from "./galleryRims";
+import { roundedBounds } from "./roundedBounds";
 
-const EPS: number = 1e-6;
+/** Share of a grid cell within which a peak of the relief lies on the rim of its triangle. */
+const RIM_SHARE: number = 1e-6;
 const MAX_ROUGH_SUBDIV: number = 128;
+/**
+ * Range of the largest coordinate in which no difference of two overflows and the weld
+ * distance stays far above the smallest number.
+ */
+const LEAST_REACH: number = powerOfTwo(-1000);
+const MOST_REACH: number = powerOfTwo(1022);
+/** Share of the reach from which the square of a scaled edge stays above zero. */
+const EDGE_SHARE: number = powerOfTwo(-500);
 
 interface IBoundedTriangle {
   readonly tri: IHollowedMatter.ITriangle;
   readonly bounds: IAutoMovieWorldBounds;
+}
+
+/** A region's flat triangles, prepared to find those near a box. */
+interface IRegionTriangles {
+  readonly tris: readonly IBoundedTriangle[];
+  readonly bounds: IAutoMovieWorldBounds;
+  readonly index: ((query: IAutoMovieWorldBounds) => readonly IBoundedTriangle[]) | null;
+}
+
+/** What bounds the distance between two regions without comparing their triangles. */
+interface IRegionExtent {
+  readonly bounds: IAutoMovieWorldBounds;
+  /** Largest absolute coordinate. */
+  readonly reach: number;
+  /** Least nonzero edge, by its largest component. */
+  readonly shortestEdge: number;
 }
 
 /**
@@ -52,6 +85,7 @@ export function prepareHollowedMatter(props: {
     readonly center: IAutoMovieVector3;
     readonly radius?: number;
   }[];
+  /** Least matter between two regions. Every thinner pair is a fault when this returns. */
   readonly minThicknessMeters?: number;
 }): IHollowedMatter {
   const faults: EnvironmentFault[] = [];
@@ -147,7 +181,8 @@ export function prepareHollowedMatter(props: {
     for (const loop of boundary.loops) {
       const middle = centroidOf(loop);
       const found = (nearby ? nearby({ min: middle, max: middle }) : candidates).find(({ mouth, center }) => {
-        if (mouth.radius === undefined) return dist3(middle, center) <= EPS;
+        if (mouth.radius === undefined)
+          return dist3(middle, center) <= placeWeldDistance([center, ...loop]);
         const reach = mouth.radius + weldDistance(mouth.radius);
         return loop.every((point) => dist3(point, center) <= reach);
       });
@@ -161,7 +196,7 @@ export function prepareHollowedMatter(props: {
       faults.push(
         new EnvironmentFault(
           ["hollows", region.spaceId],
-          `Region "${region.spaceId}" breaks through "${props.hostId}" on ${bt.face} by ${Number(bt.excess.toFixed(6))} m outside any declared mouth`,
+          `Region "${region.spaceId}" breaks through "${props.hostId}" on ${bt.face} by ${Number(bt.excess.toPrecision(6))} m outside any declared mouth`,
           undefined,
           undefined,
           bt.excess,
@@ -173,39 +208,53 @@ export function prepareHollowedMatter(props: {
   for (const mouth of mouthList) mouthsOut.push({ id: mouth.id, spaceId: mouth.spaceId,
     center: mouth.center, openLoops: rims.get(mouth) ?? 0 });
 
-  // A local floor query has no pair output. A required minimum, unlike an optional
-  // table, can produce findings, so compute it before returning the result.
-  let measured: IHollowedMatter.ISeparation[] | undefined;
+  // Nobody may read the table, so its rows wait for the first read. A minimum can
+  // refuse a pair, so every pair that is not proved thick enough is measured now.
+  // The first read takes those rows and measures the others.
+  let table: IHollowedMatter.ISeparation[] | undefined;
+  const early = new Map<number, IHollowedMatter.ISeparation>();
+  const prepared = new Map<IEnvironmentRegionRecord, IRegionTriangles>();
+  function read(region: IEnvironmentRegionRecord): IRegionTriangles {
+    let cached: IRegionTriangles | undefined = prepared.get(region);
+    if (!cached) prepared.set(region, cached = boundRegionTriangles(flatTriangles(region)));
+    return cached;
+  }
+  function flatTriangles(region: IEnvironmentRegionRecord): IHollowedMatter.ITriangle[] {
+    return region.faces.flatMap((face) => physical.get(face)!);
+  }
+  function measure(a: IEnvironmentRegionRecord, b: IEnvironmentRegionRecord): IHollowedMatter.ISeparation {
+    const { distance, midpoint } = measureRegionSeparation(a, b, read);
+    return { firstSpaceId: a.spaceId, secondSpaceId: b.spaceId, thicknessMeters: distance, at: midpoint };
+  }
   function separations(): IHollowedMatter.ISeparation[] {
-    if (measured) return measured;
+    if (table) return table;
     const rows: IHollowedMatter.ISeparation[] = [];
-    const coarse = new Map<IEnvironmentRegionRecord, ReturnType<typeof build>>();
-    function build(region: IEnvironmentRegionRecord) {
-      const tris: IBoundedTriangle[] = [];
-      for (const f of region.faces) for (const tri of physical.get(f)!)
-        tris.push({ tri, bounds: triangleBounds3D(tri) });
-      return { tris, index: tris.length > 4 ? collisionIndex(tris) : null };
-    }
-    function read(region: IEnvironmentRegionRecord) {
-      let cached = coarse.get(region);
-      if (!cached) coarse.set(region, cached = build(region));
-      return cached;
-    }
-    for (const [i, a] of props.regions.entries()) {
-      for (let j = i + 1; j < props.regions.length; ++j) {
-        const b = props.regions[j]!;
-        const sep = measureRegionSeparation(a, b, read);
-        rows.push({ firstSpaceId: a.spaceId, secondSpaceId: b.spaceId, thicknessMeters: sep.distance, at: sep.midpoint });
-        if (props.minThicknessMeters !== undefined && sep.distance < props.minThicknessMeters)
-          faults.push(new EnvironmentFault(["hollows", a.spaceId, b.spaceId],
-            `Matter thickness between "${a.spaceId}" and "${b.spaceId}" is ${sep.distance} m, below required ${props.minThicknessMeters} m`,
-            undefined, undefined, sep.distance));
-      }
-    }
-    measured = rows;
+    for (const [i, a] of props.regions.entries())
+      for (let j: number = i + 1; j < props.regions.length; ++j)
+        rows.push(early.get(rows.length) ?? measure(a, props.regions[j]!));
+    early.clear();
+    prepared.clear();
+    table = rows;
     return rows;
   }
-  if (props.minThicknessMeters !== undefined) separations();
+  const minimum: number | undefined = props.minThicknessMeters;
+  if (minimum !== undefined && props.regions.length > 1) {
+    const extents = props.regions.map((region) => measureExtent(flatTriangles(region)));
+    let pair: number = 0;
+    for (const [i, a] of props.regions.entries())
+      for (let j: number = i + 1; j < props.regions.length; ++j, ++pair) {
+        if (isSurelyApart(extents[i] ?? null, extents[j] ?? null, minimum)) continue;
+        const b = props.regions[j]!;
+        const row = measure(a, b);
+        early.set(pair, row);
+        if (row.thicknessMeters < minimum)
+          faults.push(new EnvironmentFault(["hollows", a.spaceId, b.spaceId],
+            `Matter thickness between "${a.spaceId}" and "${b.spaceId}" is ${row.thicknessMeters} m, below required ${minimum} m`,
+            undefined, undefined, row.thicknessMeters));
+      }
+    // With no row left to measure, the table is complete and frees its preparation.
+    if (early.size === pair) separations();
+  }
 
   // Spatial AABB index over floor layers + per-layer 2D XZ triangle index so querying one
   // large rough gallery reads O(1) local triangles and zero triangles of distant galleries.
@@ -216,13 +265,13 @@ export function prepareHollowedMatter(props: {
     if (layer.bounds.max.y > maxFloorY) maxFloorY = layer.bounds.max.y;
     const xzTris = supports.get(layer.spaceId)!.map((tri) => ({
       tri,
-      bounds: triangleBoundsXZ(tri),
+      bounds: roundedBounds(triangleBoundsXZ(tri)),
     }));
     const triIndex = xzTris.length > 4 ? collisionIndex(xzTris) : null;
     return {
       index,
       layer,
-      bounds: layer.bounds,
+      bounds: roundedBounds(layer.bounds),
       xzTris,
       triIndex,
     };
@@ -237,13 +286,11 @@ export function prepareHollowedMatter(props: {
     const minY: number = point.y - 2.0;
     const maxY: number = point.y + 0.5;
     const probe: IAutoMovieWorldBounds = {
-      min: { x: point.x - EPS, y: minY, z: point.z - EPS },
-      max: { x: point.x + EPS, y: maxY, z: point.z + EPS },
+      min: { x: point.x, y: minY, z: point.z },
+      max: { x: point.x, y: maxY, z: point.z },
     };
-    const xzProbe: IAutoMovieWorldBounds = {
-      min: { x: point.x - EPS, y: 0, z: point.z - EPS },
-      max: { x: point.x + EPS, y: 0, z: point.z + EPS },
-    };
+    const place: IAutoMovieVector3 = { x: point.x, y: 0, z: point.z };
+    const xzProbe: IAutoMovieWorldBounds = { min: place, max: place };
     const candidates = layerIndex(probe);
     let best: { spaceId: string; height: number; dy: number } | null = null;
     let trianglesRead: number = 0;
@@ -257,7 +304,7 @@ export function prepareHollowedMatter(props: {
         if (yHit === null) continue;
         // Filter by actual triangle elevation so a sloped floor whose AABB overlaps the probe
         // elsewhere cannot return an out-of-window elevation.
-        if (yHit < minY - EPS || yHit > maxY + EPS) continue;
+        if (yHit < minY || yHit > maxY) continue;
         const dy: number = Math.abs(point.y - yHit);
         if (best === null || dy < best.dy) {
           best = { spaceId: item.layer.spaceId, height: yHit, dy };
@@ -270,8 +317,8 @@ export function prepareHollowedMatter(props: {
     // Fallback for tall spaces where the nearest floor below lies more than 2 m beneath `point.y`.
     if (minFloorY <= maxFloorY) {
       const columnProbe: IAutoMovieWorldBounds = {
-        min: { x: point.x - EPS, y: minFloorY - EPS, z: point.z - EPS },
-        max: { x: point.x + EPS, y: maxFloorY + EPS, z: point.z + EPS },
+        min: { x: point.x, y: minFloorY, z: point.z },
+        max: { x: point.x, y: maxFloorY, z: point.z },
       };
       let bestBelow: { spaceId: string; height: number; dy: number } | null = null;
       let bestAny: { spaceId: string; height: number; dy: number } | null = null;
@@ -283,7 +330,7 @@ export function prepareHollowedMatter(props: {
           const yHit: number | null = sampleTriangleHeightXZ(entry.tri, point.x, point.z);
           if (yHit === null) continue;
           const dy: number = Math.abs(point.y - yHit);
-          if (yHit <= point.y + EPS) {
+          if (yHit <= point.y) {
             if (bestBelow === null || dy < bestBelow.dy) {
               bestBelow = { spaceId: item.layer.spaceId, height: yHit, dy };
             }
@@ -318,14 +365,11 @@ function validateRoughnessBand(
   faults: EnvironmentFault[],
 ): IAutoMovieEnvironmentEnclosed.IRoughnessBand | null {
   if (band === undefined) return null;
-  if (
-    !(band.amplitude >= 0 && band.amplitude < Infinity) ||
-    !(band.wavelength > 0 && band.wavelength < Infinity)
-  ) {
+  if (band.amplitude < 0 || band.wavelength <= 0) {
     faults.push(
       new EnvironmentFault(
         path,
-        `Roughness requires finite amplitude >= 0 and wavelength > 0 (got amplitude=${band.amplitude}, wavelength=${band.wavelength})`,
+        `Roughness requires amplitude >= 0 and wavelength > 0 (got amplitude=${band.amplitude}, wavelength=${band.wavelength})`,
       ),
     );
     return null;
@@ -469,15 +513,15 @@ function triangulateFaceWithRoughness(
       const offset = subtract(d, a);
       let r = snap(divisions * dot(cross(offset, ac), face.normal) / det);
       let s = snap(divisions * dot(cross(ab, offset), face.normal) / det);
-      if (!(r >= -EPS && s >= -EPS && r + s <= divisions + EPS)) return false;
+      if (r < -RIM_SHARE || s < -RIM_SHARE || r + s > divisions + RIM_SHARE) return false;
       // An extremum on the rim is approached from inside, leaving the
       // shared seam undisturbed. Bound the shift by a fraction of a cycle.
-      if (r <= EPS || s <= EPS || r + s >= divisions - EPS) {
+      if (r <= RIM_SHARE || s <= RIM_SHARE || r + s >= divisions - RIM_SHARE) {
         r = Math.max(0, r) * (1 - weight / divisions) + weight / 3;
         s = Math.max(0, s) * (1 - weight / divisions) + weight / 3;
       }
       if (Number.isInteger(r) && Number.isInteger(s)) return true;
-      if (!(r > 0 && s > 0 && r + s < divisions)) return false;
+      if (r <= 0 || s <= 0 || r + s >= divisions) return false;
       const i = Math.floor(r);
       const j = Math.floor(s);
       const second = i + j < divisions - 1 && snap((r - i) + (s - j)) > 1;
@@ -581,8 +625,9 @@ function detectBreakthroughs(
     ["minZ", host.min.z - region.min.z, { x: (region.min.x + region.max.x) * 0.5, y: (region.min.y + region.max.y) * 0.5, z: host.min.z }],
     ["maxZ", region.max.z - host.max.z, { x: (region.min.x + region.max.x) * 0.5, y: (region.min.y + region.max.y) * 0.5, z: host.max.z }],
   ];
+  const weld: number = placeWeldDistance([host.min, host.max, region.min, region.max]);
   for (const [face, excess, pt] of checks) {
-    if (excess <= EPS) continue;
+    if (excess <= weld) continue;
     const corners = boxCornersOnFace(region, face, pt);
     const coveredByMouth = mouths.some((m) => {
       const r = m.radius ?? 0;
@@ -598,13 +643,52 @@ function boxCornersOnFace(region: IAutoMovieWorldBounds, face: string, pt: IAuto
   return boxCorners(region.min, region.max).map((p) => ({ ...p, [axis]: pt[axis] }));
 }
 
+function boundRegionTriangles(triangles: readonly IHollowedMatter.ITriangle[]): IRegionTriangles {
+  const tris: IBoundedTriangle[] = triangles.map((tri) => ({ tri, bounds: triangleBounds3D(tri) }));
+  return { tris, bounds: boundsOfTriangles(triangles), index: tris.length > 4 ? collisionIndex(tris) : null };
+}
+
+/** The box, reach and shortest edge of a region's triangles, or null without any. */
+function measureExtent(triangles: readonly IHollowedMatter.ITriangle[]): IRegionExtent | null {
+  if (triangles.length === 0) return null;
+  const bounds: IAutoMovieWorldBounds = boundsOfTriangles(triangles);
+  let shortestEdge: number = Infinity;
+  for (const { a, b, c } of triangles)
+    for (const [p, q] of [[a, b], [b, c], [c, a]] as const) {
+      const length: number = Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y), Math.abs(q.z - p.z));
+      if (length > 0 && length < shortestEdge) shortestEdge = length;
+    }
+  const { min, max } = bounds;
+  return {
+    bounds,
+    shortestEdge,
+    reach: Math.max(
+      Math.abs(min.x), Math.abs(min.y), Math.abs(min.z),
+      Math.abs(max.x), Math.abs(max.y), Math.abs(max.z),
+    ),
+  };
+}
+
+/**
+ * Whether measuring two regions can neither fall below `minimum` nor be refused.
+ *
+ * The nearest points lie on the triangles, so the gap between the boxes is a lower
+ * bound. The weld distance covers the rounding of the points and of both lengths. A
+ * measurement is refused when a difference overflows or an edge vanishes beside the
+ * largest difference, which is at most twice the reach.
+ */
+function isSurelyApart(a: IRegionExtent | null, b: IRegionExtent | null, minimum: number): boolean {
+  if (a === null || b === null) return false;
+  const reach: number = Math.max(a.reach, b.reach);
+  return reach >= LEAST_REACH && reach <= MOST_REACH &&
+    Math.min(a.shortestEdge, b.shortestEdge) >= EDGE_SHARE * reach &&
+    measureBoundsSeparation(a.bounds, b.bounds).distance - weldDistance(reach) >= minimum;
+}
+
 function measureRegionSeparation(
   a: IEnvironmentRegionRecord,
   b: IEnvironmentRegionRecord,
-  getCoarse: (region: IEnvironmentRegionRecord) => {
-    readonly tris: readonly IBoundedTriangle[];
-    readonly index: ((q: IAutoMovieWorldBounds) => readonly IBoundedTriangle[]) | null;
-  },
+  getCoarse: (region: IEnvironmentRegionRecord) => IRegionTriangles,
 ): { readonly distance: number; readonly midpoint: IAutoMovieVector3 } {
   const boxSep = measureBoundsSeparation(a.bounds, b.bounds);
   if (a.faces.length === 0 || b.faces.length === 0) {
@@ -626,7 +710,8 @@ function measureRegionSeparation(
 
   for (const ea of coarseA.tris) {
     if (bestDist === 0) break;
-    if (measureBoundsSeparation(ea.bounds, b.bounds).distance >= bestDist) continue;
+    // The box of the triangles themselves, since a declared one may not enclose them.
+    if (measureBoundsSeparation(ea.bounds, coarseB.bounds).distance >= bestDist) continue;
     const nearB: readonly IBoundedTriangle[] = coarseB.index
       ? coarseB.index({
           min: {
@@ -670,14 +755,15 @@ function triangleToTriangleClosest(
     }
   };
 
+  const weights: Float64Array = new Float64Array(3);
   // 1. Vertex of A to triangle B.
-  consider(ta.a, closestPointOnTriangle(ta.a, tb));
-  consider(ta.b, closestPointOnTriangle(ta.b, tb));
-  consider(ta.c, closestPointOnTriangle(ta.c, tb));
+  consider(ta.a, nearestTrianglePoint(ta.a, tb, weights));
+  consider(ta.b, nearestTrianglePoint(ta.b, tb, weights));
+  consider(ta.c, nearestTrianglePoint(ta.c, tb, weights));
   // 2. Vertex of B to triangle A.
-  consider(closestPointOnTriangle(tb.a, ta), tb.a);
-  consider(closestPointOnTriangle(tb.b, ta), tb.b);
-  consider(closestPointOnTriangle(tb.c, ta), tb.c);
+  consider(nearestTrianglePoint(tb.a, ta, weights), tb.a);
+  consider(nearestTrianglePoint(tb.b, ta, weights), tb.b);
+  consider(nearestTrianglePoint(tb.c, ta, weights), tb.c);
   // 3. Exact edge-to-edge closest points for skew triangles (9 edge pairs).
   const edgesA: readonly (readonly [IAutoMovieVector3, IAutoMovieVector3])[] = [
     [ta.a, ta.b],
@@ -698,118 +784,36 @@ function triangleToTriangleClosest(
       })) return { distance: 0, midpoint: bestMid };
     }
   }
-  for (const [a0, a1] of edgesA) {
-    for (const [b0, b1] of edgesB) {
-      const [p, q] = closestPointsOnSegments(a0, a1, b0, b1);
-      consider(p, q);
+  const segmentsB = edgesB.map(([start, end]) => segmentFromEndpoints(start, end));
+  for (const [start, end] of edgesA) {
+    const edge = segmentFromEndpoints(start, end);
+    for (const other of segmentsB) {
+      const { pointA, pointB } = closestPreparedSegmentPoints(edge, other);
+      consider(pointA, pointB);
     }
   }
   return { distance: bestDist, midpoint: bestMid };
 }
 
 /**
- * Exact closest points between two 3D line segments `[p1, q1]` and `[p2, q2]`
- * (Ericson, *Real-Time Collision Detection*, §5.1.9).
+ * The point of a triangle nearest `p`. A nearest corner keeps its coordinates, and
+ * any other point is laid off from a corner, so it stays in the plane of a face that
+ * faces an axis.
+ *
+ * @param weights Overwritten with the point's barycentric weights.
  */
-function closestPointsOnSegments(
-  p1: IAutoMovieVector3,
-  q1: IAutoMovieVector3,
-  p2: IAutoMovieVector3,
-  q2: IAutoMovieVector3,
-): readonly [IAutoMovieVector3, IAutoMovieVector3] {
-  const d1x: number = q1.x - p1.x;
-  const d1y: number = q1.y - p1.y;
-  const d1z: number = q1.z - p1.z;
-  const d2x: number = q2.x - p2.x;
-  const d2y: number = q2.y - p2.y;
-  const d2z: number = q2.z - p2.z;
-  const rx: number = p1.x - p2.x;
-  const ry: number = p1.y - p2.y;
-  const rz: number = p1.z - p2.z;
-
-  const a: number = d1x * d1x + d1y * d1y + d1z * d1z;
-  const e: number = d2x * d2x + d2y * d2y + d2z * d2z;
-  const f: number = d2x * rx + d2y * ry + d2z * rz;
-
-  let s: number = 0;
-  let t: number = 0;
-  if (a <= 0 && e <= 0) {
-    return [p1, p2];
-  }
-  if (a <= 0) {
-    t = Math.max(0, Math.min(1, f / e));
-  } else {
-    const c: number = d1x * rx + d1y * ry + d1z * rz;
-    if (e <= 0) {
-      s = Math.max(0, Math.min(1, -c / a));
-    } else {
-      const b: number = d1x * d2x + d1y * d2y + d1z * d2z;
-      const denom: number = a * e - b * b;
-      s = denom > 0 ? Math.max(0, Math.min(1, (b * f - c * e) / denom)) : 0;
-      t = (b * s + f) / e;
-      if (t < 0) {
-        t = 0;
-        s = Math.max(0, Math.min(1, -c / a));
-      } else if (t > 1) {
-        t = 1;
-        s = Math.max(0, Math.min(1, (b - c) / a));
-      }
-    }
-  }
-  return [
-    { x: p1.x + d1x * s, y: p1.y + d1y * s, z: p1.z + d1z * s },
-    { x: p2.x + d2x * t, y: p2.y + d2y * t, z: p2.z + d2z * t },
-  ];
-}
-
-function closestPointOnTriangle(
+function nearestTrianglePoint(
   p: IAutoMovieVector3,
-  tri: IHollowedMatter.ITriangle,
+  { a, b, c }: IHollowedMatter.ITriangle,
+  weights: Float64Array,
 ): IAutoMovieVector3 {
-  const ab = subtract(tri.b, tri.a);
-  const ac = subtract(tri.c, tri.a);
-  const ap = subtract(p, tri.a);
-  const d1: number = dot(ab, ap);
-  const d2: number = dot(ac, ap);
-  if (d1 <= 0 && d2 <= 0) return tri.a;
-
-  const bp = subtract(p, tri.b);
-  const d3: number = dot(ab, bp);
-  const d4: number = dot(ac, bp);
-  if (d3 >= 0 && d4 <= d3) return tri.b;
-
-  const vc: number = d1 * d4 - d3 * d2;
-  if (vc <= 0 && d1 >= 0 && d3 <= 0) {
-    const v: number = d1 / (d1 - d3);
-    return { x: tri.a.x + v * ab.x, y: tri.a.y + v * ab.y, z: tri.a.z + v * ab.z };
-  }
-
-  const cp = subtract(p, tri.c);
-  const d5: number = dot(ab, cp);
-  const d6: number = dot(ac, cp);
-  if (d6 >= 0 && d5 <= d6) return tri.c;
-
-  const vb: number = d5 * d2 - d1 * d6;
-  if (vb <= 0 && d2 >= 0 && d6 <= 0) {
-    const w: number = d2 / (d2 - d6);
-    return { x: tri.a.x + w * ac.x, y: tri.a.y + w * ac.y, z: tri.a.z + w * ac.z };
-  }
-
-  const va: number = d3 * d6 - d5 * d4;
-  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
-    const w: number = (d4 - d3) / (d4 - d3 + (d5 - d6));
-    const bc = subtract(tri.c, tri.b);
-    return { x: tri.b.x + w * bc.x, y: tri.b.y + w * bc.y, z: tri.b.z + w * bc.z };
-  }
-
-  const denom: number = 1 / (va + vb + vc);
-  const v: number = vb * denom;
-  const w: number = vc * denom;
-  return {
-    x: tri.a.x + ab.x * v + ac.x * w,
-    y: tri.a.y + ab.y * v + ac.y * w,
-    z: tri.a.z + ab.z * v + ac.z * w,
-  };
+  closestPointOnTriangle(p.x, p.y, p.z, a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, weights);
+  const v: number = weights[1]!;
+  const w: number = weights[2]!;
+  if (v === 1) return b;
+  if (w === 1) return c;
+  if (weights[0] === 0) return addScaled(b, subtract(c, b), w);
+  return addScaled(addScaled(a, subtract(b, a), v), subtract(c, a), w);
 }
 
 function measureBoundsSeparation(
@@ -831,25 +835,27 @@ function sampleTriangleHeightXZ(
   x: number,
   z: number,
 ): number | null {
-  const v0x: number = tri.c.x - tri.a.x;
-  const v0z: number = tri.c.z - tri.a.z;
-  const v1x: number = tri.b.x - tri.a.x;
-  const v1z: number = tri.b.z - tri.a.z;
-  const v2x: number = x - tri.a.x;
-  const v2z: number = z - tri.a.z;
-
-  const dot00: number = v0x * v0x + v0z * v0z;
-  const dot01: number = v0x * v1x + v0z * v1z;
-  const dot02: number = v0x * v2x + v0z * v2z;
-  const dot11: number = v1x * v1x + v1z * v1z;
-  const dot12: number = v1x * v2x + v1z * v2z;
-  const denom: number = dot00 * dot11 - dot01 * dot01;
-  if (Math.abs(denom) <= 1e-15) return null;
-  const inv: number = 1 / denom;
-  const u: number = (dot11 * dot02 - dot01 * dot12) * inv;
-  const v: number = (dot00 * dot12 - dot01 * dot02) * inv;
-  if (u >= -EPS && v >= -EPS && u + v <= 1 + EPS) {
-    return tri.a.y + u * (tri.c.y - tri.a.y) + v * (tri.b.y - tri.a.y);
-  }
-  return null;
+  const abx: number = tri.b.x - tri.a.x;
+  const abz: number = tri.b.z - tri.a.z;
+  const acx: number = tri.c.x - tri.a.x;
+  const acz: number = tri.c.z - tri.a.z;
+  const ab: number = hypotBinary64(abx, abz);
+  const ac: number = hypotBinary64(acx, acz);
+  if (ab === 0 || ac === 0) return null;
+  // Directions keep products of lengths out of the test and the shares.
+  const ux: number = abx / ab;
+  const uz: number = abz / ab;
+  const wx: number = acx / ac;
+  const wz: number = acz / ac;
+  const sine: number = ux * wz - uz * wx;
+  // The plan of an upright triangle is a line at any size.
+  if (sine * sine <= weldDistance(1)) return null;
+  // A seam between two triangles belongs to both, so rounding opens no gap along it.
+  const plan = [tri.a, tri.b, tri.c].map((p) => ({ x: p.x, y: p.z }));
+  if (placeInRing({ x, y: z }, plan, planarRounding(plan, "x", "y")) < 0) return null;
+  const apx: number = x - tri.a.x;
+  const apz: number = z - tri.a.z;
+  const alongAB: number = (apx * wz - apz * wx) / sine / ab;
+  const alongAC: number = (ux * apz - uz * apx) / sine / ac;
+  return tri.a.y + alongAC * (tri.c.y - tri.a.y) + alongAB * (tri.b.y - tri.a.y);
 }

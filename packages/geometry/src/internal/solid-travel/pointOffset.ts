@@ -2,14 +2,14 @@ import type { IAutoMovieRigSolid } from "@automovie/interface";
 
 import {
   MOTION_KEY_ZERO,
-  addMotionKeyFractions as add,
-  compareMotionKeyFractions as compare,
-  divideMotionKeyFractions as divide,
-  multiplyMotionKeyFractions as multiply,
-  scaleMotionKeyFraction as scale,
-  sqrtMotionKeyFraction as sqrt,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as fraction,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  divideMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  scaleMotionKeyFraction,
+  sqrtMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
   type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 
@@ -29,19 +29,19 @@ export function pointOffset(
     const x: IMotionKeyFraction = local[0]!;
     const y: IMotionKeyFraction = local[1]!;
     const z: IMotionKeyFraction = local[2]!;
-    const square: IMotionKeyFraction = add(multiply(x, x), multiply(z, z));
-    const radius: IMotionKeyFraction = fraction(shape.radius);
-    const excess: IMotionKeyFraction = subtract(square, multiply(radius, radius));
-    const height: IMotionKeyFraction = subtract(abs(y), fraction(shape.halfLength));
+    const square: IMotionKeyFraction = addMotionKeyFractions(multiplyMotionKeyFractions(x, x), multiplyMotionKeyFractions(z, z));
+    const radius: IMotionKeyFraction = toMotionKeyFraction(shape.radius);
+    const excess: IMotionKeyFraction = subtractMotionKeyFractions(square, multiplyMotionKeyFractions(radius, radius));
+    const height: IMotionKeyFraction = subtractMotionKeyFractions(abs(y), toMotionKeyFraction(shape.halfLength));
     let factor: IMotionKeyFraction = MOTION_KEY_ZERO;
     if (excess.numerator > 0n) {
-      const size: IMotionKeyFraction = compare(abs(x), abs(z)) > 0 ? abs(x) : abs(z);
-      const normalized: IMotionKeyFraction = divide(square, multiply(size, size));
-      const length: IMotionKeyFraction = multiply(size, fraction(sqrt(normalized, 0)));
-      factor = divide(excess, multiply(length, add(length, radius)));
+      const size: IMotionKeyFraction = compareMotionKeyFractions(abs(x), abs(z)) > 0 ? abs(x) : abs(z);
+      const normalized: IMotionKeyFraction = divideMotionKeyFractions(square, multiplyMotionKeyFractions(size, size));
+      const length: IMotionKeyFraction = multiplyMotionKeyFractions(size, toMotionKeyFraction(sqrtMotionKeyFraction(normalized, 0)));
+      factor = divideMotionKeyFractions(excess, multiplyMotionKeyFractions(length, addMotionKeyFractions(length, radius)));
     }
-    return [[multiply(x, factor), height.numerator <= 0n ? MOTION_KEY_ZERO :
-      y.numerator < 0n ? scale(height, -1n) : height, multiply(z, factor)], MOTION_KEY_ZERO];
+    return [[multiplyMotionKeyFractions(x, factor), height.numerator <= 0n ? MOTION_KEY_ZERO :
+      y.numerator < 0n ? scaleMotionKeyFraction(height, -1n) : height, multiplyMotionKeyFractions(z, factor)], MOTION_KEY_ZERO];
   }
   const offset: IMotionKeyFraction[] = [];
   let inside: IMotionKeyFraction | undefined;
@@ -49,13 +49,13 @@ export function pointOffset(
     const extent: number = shape.kind === "box" ? shape.halfExtents[key]
       : key === "y" ? shape.halfLength : 0;
     const x: IMotionKeyFraction = local[i]!;
-    const excess: IMotionKeyFraction = subtract(abs(x), fraction(extent));
-    offset.push(excess.numerator <= 0n ? MOTION_KEY_ZERO : x.numerator < 0n ? scale(excess, -1n) : excess);
-    if (inside === undefined || compare(inside, excess) < 0) inside = excess;
+    const excess: IMotionKeyFraction = subtractMotionKeyFractions(abs(x), toMotionKeyFraction(extent));
+    offset.push(excess.numerator <= 0n ? MOTION_KEY_ZERO : x.numerator < 0n ? scaleMotionKeyFraction(excess, -1n) : excess);
+    if (inside === undefined || compareMotionKeyFractions(inside, excess) < 0) inside = excess;
   }
   return [offset, inside!.numerator < 0n ? inside! : MOTION_KEY_ZERO];
 }
 
 function abs(value: IMotionKeyFraction): IMotionKeyFraction {
-  return value.numerator < 0n ? scale(value, -1n) : value;
+  return value.numerator < 0n ? scaleMotionKeyFraction(value, -1n) : value;
 }

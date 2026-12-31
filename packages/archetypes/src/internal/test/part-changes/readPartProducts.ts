@@ -8,7 +8,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
 import { asPartUse } from "../../part-templates/asPartUse";
 import type { IPartProducts } from "./IPartProducts";
 import { listPublicNames } from "./listPublicNames";
@@ -60,7 +60,7 @@ export function readPartProducts(
     ? asPartUse(thing as IAutoMoviePart | IAutoMoviePartUse)
     : null;
   if (use !== null) {
-    const root: IAutoMoviePartModel = A.model(ID, use);
+    const root: IAutoMoviePartModel = AutoMovieArchetypePart.model(ID, use);
     take(compiler.parts.replace([root]));
   }
   const source = model ?? ({ type: "reference", target: "part-model", id: ID } as const);
@@ -155,7 +155,7 @@ export function readPartProducts(
     fractures: take(compiler.model.product(source, { type: "fractures" })),
     limits: use !== null
       ? listStatedLimits(use)
-      : listStatedLimits({ part: A.frame({}), draw: model!.draw }),
+      : listStatedLimits({ part: AutoMovieArchetypePart.frame({}), draw: model!.draw }),
     dimensions: take(compiler.model.product(source, { type: "dimensions" })),
     errors,
     warnings,

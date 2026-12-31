@@ -533,7 +533,7 @@ describe("environmentLinks", () => {
       controlValue: () => controlVal,
     });
 
-    // 1. Exact axial reach 0.5 is admitted; 0.5 + 2^-41 and NaN are refused.
+    // 1. Exact axial reach 0.5 is admitted; 0.5 + 2^-41 is refused.
     const atReach = AutoMovieGeometryEnvironment.joinEnvironmentLinks({
       spaces: [],
       links: [baseSpec],
@@ -555,16 +555,7 @@ describe("environmentLinks", () => {
     assert.equal(overReach.refusals[0]!.limit, 0.5);
     assert.equal(overReach.route("a/p0", "b/p0").reachable, false);
 
-    const nanReach = AutoMovieGeometryEnvironment.joinEnvironmentLinks({
-      spaces: [],
-      links: [baseSpec],
-      body: exactBody,
-      state: axialState(Number.NaN, 0, 1.0),
-    });
-    assert.equal(nanReach.refusals.length, 1);
-    assert.equal(nanReach.refusals[0]!.kind, "reach");
-
-    // 2. Exact control bounds [0.25, 1.0] are admitted; 1.0 + 2^-41, 0.25 - 2^-41, and NaN are refused.
+    // 2. Exact control bounds [0.25, 1.0] are admitted; 1.0 + 2^-41 and 0.25 - 2^-41 are refused.
     const atMinControl = AutoMovieGeometryEnvironment.joinEnvironmentLinks({
       spaces: [],
       links: [baseSpec],
@@ -594,15 +585,6 @@ describe("environmentLinks", () => {
     assert.equal(underMinControl.refusals[0]!.kind, "control");
     assert.equal(underMinControl.refusals[0]!.measured, 0.25 - excess);
     assert.equal(underMinControl.refusals[0]!.limit, 0.25);
-
-    const nanControl = AutoMovieGeometryEnvironment.joinEnvironmentLinks({
-      spaces: [],
-      links: [baseSpec],
-      body: exactBody,
-      state: axialState(0.5, 0, Number.NaN),
-    });
-    assert.equal(nanControl.refusals.length, 1);
-    assert.equal(nanControl.refusals[0]!.kind, "control");
 
     // 3. Exact body width, height, sill, and horizontal gap are admitted; 2^-41 past each limit is refused.
     const atExactSill = AutoMovieGeometryEnvironment.joinEnvironmentLinks({

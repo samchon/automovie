@@ -7,7 +7,7 @@ import { afterAll, test } from "vitest";
 
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeBand as Band } from "./AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "./AutoMovieArchetypeBand";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -28,7 +28,7 @@ function door(): IAutoMovieModelPublication {
       draw: {
         family: "door",
         units: { force: "N" },
-        bands: { force: Band.value("N", 22, TEST_SOURCE) },
+        bands: { force: AutoMovieArchetypeBand.value("N", 22, TEST_SOURCE) },
       },
       parts: [
         { id: "jamb", shape: { type: "box", width: 0.05, height: 2.0, depth: 0.1 }, surface: "wood" },

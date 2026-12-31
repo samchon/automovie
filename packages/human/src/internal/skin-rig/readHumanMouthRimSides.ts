@@ -1,5 +1,8 @@
 import type { IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 
+import type { IHumanSurfaceNet } from "../profile-loft/IHumanSurfaceNet";
+import type { IHumanRim } from "../skin-net/IHumanRim";
+import { resolveHumanRim } from "../skin-net/resolveHumanRim";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import { splitHumanOpeningRim } from "./splitHumanOpeningRim";
 import { traceHumanOpeningRim } from "./traceHumanOpeningRim";
@@ -19,6 +22,8 @@ import { visitHumanRimEdges } from "./visitHumanRimEdges";
  * @param owners The surface owners' names.
  * @param positions Vertex positions.
  * @param notes Takes an entry for a rim that has no two paths. Every vertex is 0 then.
+ * @param net Directed construction rows, before texture duplication.
+ * @param onRim Receives material paths only when they cover the actual opening.
  * @returns +1 above, -1 below and 0 elsewhere, per vertex.
  */
 export function readHumanMouthRimSides(
@@ -27,6 +32,8 @@ export function readHumanMouthRimSides(
   owners: readonly string[],
   positions: ArrayLike<number>,
   notes?: IAutoMovieConstructionDiagnostic[],
+  net?: IHumanSurfaceNet,
+  onRim?: (rim: IHumanRim) => void,
 ): Int8Array {
   const sides: Int8Array = new Int8Array(coordinates.length / 3);
   const lining: Uint8Array = Uint8Array.from(owners, (name: string): number =>
@@ -37,6 +44,25 @@ export function readHumanMouthRimSides(
     indices,
     (v) => lining[coordinates[3 * v]!] === 0,
   );
+  if (net?.rims.lip) {
+    const rim = resolveHumanRim(net, "lip", sides.length);
+    const follows = (line: number[]): boolean => line.every((v, i) => {
+      const edges = links.get(v);
+      return edges?.length === 2 && (!i || edges.includes(line[i - 1]!));
+    });
+    if (rim && rim.upper.length + rim.lower.length === links.size + 2 &&
+      follows(rim.upper) && follows(rim.lower)) {
+      for (const v of rim.lower) sides[v] = -1;
+      for (const v of rim.upper) sides[v] = 1;
+      onRim?.(rim);
+      return sides;
+    }
+    notes?.push({
+      node: "mouth",
+      contract: "material rows cover the two lip edges in order",
+      detail: "The directed paths disagree with the lining. Used the triangles without inherited intervals.",
+    });
+  }
   if (!links.size) return sides;
   const paths: [number[], number[]] | null = splitHumanOpeningRim(
     positions,

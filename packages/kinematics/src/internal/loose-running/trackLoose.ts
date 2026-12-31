@@ -64,7 +64,8 @@ export function trackLoose(
   if (!followed.success)
     followed.errors.forEach((finding) => passes.tell(finding));
   if (followed.value === null) return [];
-  const { bends, placeAt } = followed.value;
+  const { bends, knots, placeAt, bound } = followed.value;
+  const cuts: readonly number[] = knots();
 
   const known: Map<string, ReturnType<ILooseFollowed["placeAt"]>> = new Map();
   const placesAt = (
@@ -99,8 +100,9 @@ export function trackLoose(
     ): readonly AutoMovieKinematicsFrameReading.ITrack[] => {
       const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({
         interval,
-        bends: [...seconds, ...bendsOf(staging, pieces, [frame.body]), ...bends],
+        bends: [...seconds, ...bendsOf(staging, pieces, [frame.body]), ...bends, ...cuts],
         read: (second, side) => motionOf(frame, second, side),
+        bound: (kind, start, end) => bound(frame, kind, start, end),
         tolerance: fineTolerance(staging.staging.tolerance),
         speeds: fineSpeeds(speeds),
         name: "A frame on a loose part",

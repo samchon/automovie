@@ -69,6 +69,7 @@ export function ellipseAxes(
     const vNorm: number = value / quarter;
     const reachedNorm: number =
       Math.sqrt(Math.max(0, vNorm - u)) * Math.sqrt(vNorm + u);
+    // A level perimeter gives no Newton step, so the bracket is halved.
     const next: number =
       rate > 0
         ? reachedNorm > 0
@@ -77,7 +78,7 @@ export function ellipseAxes(
               ((vNorm + 1) / vNorm) *
               (reachedNorm / (reachedNorm + wantedNorm))
           : y - miss / rate
-        : NaN;
+        : low;
     const clamped: number =
       next > low && next < high ? next : low + (high - low) / 2;
     if (clamped === low || clamped === high || clamped === y) break;

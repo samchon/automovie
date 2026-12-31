@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig, IAutoMovieRigLoose, IAutoMovieRigLooseSheet, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -12,6 +12,7 @@ import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseStep } from "./ILooseStep";
 import type { ILooseSweep } from "./ILooseSweep";
+import type { ILooseWorkspace } from "./ILooseWorkspace";
 import { createState } from "./createState";
 import { driveMeshes } from "./driveMeshes";
 import { holdMeshes } from "./holdMeshes";
@@ -20,6 +21,7 @@ import { moveRows } from "./moveRows";
 import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
 import { sweepMeshes } from "./sweepMeshes";
+import { withLooseWorkspace } from "./withLooseWorkspace";
 
 describe("holdMeshes basis parity, moveRows fast-path parity, and driveMeshes no-drag parity", (): void => {
   const zero = { x: 0, y: 0, z: 0 };
@@ -144,10 +146,10 @@ describe("holdMeshes basis parity, moveRows fast-path parity, and driveMeshes no
     const cyclic = Float64Array.of(0, 1, 0, 0, 0, 1, 1, 0, 0);
 
     for (const threshold of [
-      Math3.adjacentFloat64(3072, false),
+      AutoMovieGeometryMath.adjacentFloat64(3072, false),
       3072,
-      Math3.adjacentFloat64(3072, true),
-      Math3.adjacentFloat64(Math3.adjacentFloat64(3072, true), true),
+      AutoMovieGeometryMath.adjacentFloat64(3072, true),
+      AutoMovieGeometryMath.adjacentFloat64(AutoMovieGeometryMath.adjacentFloat64(3072, true), true),
     ]) {
       const runBasis = (directions: Float64Array) => {
         const hold: AutoMoviePhysicsLooseSimulation.IHold = {
@@ -266,9 +268,10 @@ describe("holdMeshes basis parity, moveRows fast-path parity, and driveMeshes no
     const gives = Float64Array.of(0.02);
     const lag: number = 0.3;
 
-    const run = (withZeroCarrier: boolean) => {
+    const run = (withZeroCarrier: boolean, workspace?: ILooseWorkspace) => {
       const places = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0);
       const sweep: ILooseSweep = {
+        workspace,
         length: H,
         places,
         before: places.slice(),
@@ -300,6 +303,25 @@ describe("holdMeshes basis parity, moveRows fast-path parity, and driveMeshes no
     assert.ok(Math.abs(fast.pull - generic.pull) <= 1e-13);
     assert.deepEqual(fast.places, generic.places);
     assert.deepEqual(fast.forces, generic.forces);
+
+    let live = 0, peak = 0, copies = 0;
+    withLooseWorkspace({
+      debit(resource, amount = 1) {
+        if (resource === "traversed") copies += amount;
+      },
+      reserve(bytes) {
+        live += bytes;
+        peak = Math.max(peak, live);
+        return () => { live -= bytes; };
+      },
+    }, (workspace) => {
+      assert.deepEqual(run(false, workspace), fast);
+      assert.equal(peak, 0);
+      assert.deepEqual(run(true, workspace), generic);
+      assert.equal(peak, (1 + 1 + 6 + 6) * 8);
+      assert.equal(copies, 2 * gives.byteLength);
+      assert.equal(live, 0);
+    });
 
     // Zero diagonal (all pinned and gives = 0) yields pull = 0 cleanly.
     const zeroSweep: ILooseSweep = {

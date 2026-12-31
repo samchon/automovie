@@ -13,7 +13,7 @@ import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import type { fingerBends } from "./fingerBends";
@@ -51,7 +51,7 @@ function snaps(): readonly IStagedCase[] {
     ]).flat();
     return handCase(`gesture-snap-${manner}`, {
       strokes: [first!, ...others], wears,
-      also: Array.from({ length: count }, (_, index) => seen.apart(`${side}MiddleTip`, `${side}ThumbTip`, `gesture/stroke${2 * index + 1}`, { least: limbs.arm(0.052) })),
+      also: Array.from({ length: count }, (_, index) => bodySeen.apart(`${side}MiddleTip`, `${side}ThumbTip`, `gesture/stroke${2 * index + 1}`, { least: limbs.arm(0.052) })),
     });
   };
   const near = limbs.reach(0.33, 0.16, 0.4);
@@ -81,7 +81,7 @@ function stretches(): readonly IStagedCase[] {
     return signCase(`gesture-stretch-${name}`, "stretch", {
       times, face, also: [
         playRows("sways", 0.3 + 0.6 + cycle / 2, [[0, { "spine.abduction": 0 }], [lasts / 4, { "spine.abduction": 5 }], [lasts / 2, { "spine.abduction": -5 }], [lasts / 4, { "spine.abduction": 0 }]]),
-        ...SIDES.map((side) => seen.past(`${side}Palm`, held(onPart("a", "head"), STAGE_START), AXES.up, "gesture/leaves", { least: limbs.arm(0.518) })),
+        ...SIDES.map((side) => bodySeen.past(`${side}Palm`, held(onPart("a", "head"), STAGE_START), AXES.up, "gesture/leaves", { least: limbs.arm(0.518) })),
       ],
     });
   };
@@ -134,7 +134,7 @@ function shoulderRolls(): readonly IStagedCase[] {
 /** Laced hands are pushed out until the knuckles crack, the palms away from the body, or one hand presses the fist of the other one. */
 function cracks(): readonly IStagedCase[] {
   const { near, ...push } = SIGNS.crackKnuckles;
-  const ahead = (least: number) => SIDES.map((side) => seen.past(`${side}Palm`, held(onPart("a", "chest"), STAGE_START), AXES.ahead, "gesture/leaves", { least }));
+  const ahead = (least: number) => SIDES.map((side) => bodySeen.past(`${side}Palm`, held(onPart("a", "chest"), STAGE_START), AXES.ahead, "gesture/leaves", { least }));
   return [
     signCase("gesture-crack-knuckles-fist", {
       near: {

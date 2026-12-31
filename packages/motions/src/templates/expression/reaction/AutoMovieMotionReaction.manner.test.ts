@@ -26,7 +26,7 @@ describe("Reactions under a manner", (): void => {
       cut: ["tipped", "lifts0", "rightSole"],
       act: (who, { swings }, stop) => [AutoMovieMotionReaction.stagger({
         ...stop, id: actOf(who), from: STAGE_START, body: who, notices: 0.2, way: { x: 0, z: -1 },
-        steps: [{ side: "right", goes: 0.35 }, { side: "left", goes: 0.45 }],
+        steps: [{ side: "right", goes: 0.35, until: null }, { side: "left", goes: 0.45, until: null }], opening: { left: "caught0", right: "tipped" },
         tips: 0.25, swings, settles: 0.4, tipShare: 0.35, lift: 0.06,
       })],
       holds: (played, who) => {

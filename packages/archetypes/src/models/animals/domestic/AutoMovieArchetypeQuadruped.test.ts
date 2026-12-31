@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -10,7 +10,7 @@ import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPa
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
-import { requireArchetypeFixture as take } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
 import { AutoMovieArchetypeFoal } from "../equid/AutoMovieArchetypeFoal";
 import { AutoMovieArchetypeHorse } from "../equid/AutoMovieArchetypeHorse";
@@ -35,7 +35,7 @@ function checkHead(
   bittedHeight?: number,
 ): void {
   const { reader, publication } = prepareArchetype(declaration, { tables: ["pose", "extent"] });
-  const rig = take(archetypeFamilyCompiler.model.product(publication, { type: "statedRig" }));
+  const rig = requireArchetypeFixture(archetypeFamilyCompiler.model.product(publication, { type: "statedRig" }));
   const muzzle = rig?.sites?.find(({ id }) => id === "muzzle")?.on;
   assert.ok(muzzle?.type === "link" && muzzle.id === "head");
   const length = Math.hypot(drop, ahead);
@@ -48,24 +48,24 @@ function checkHead(
   const neck = reader.joints.find(({ id }) => id === "neck");
   const joint = reader.joints.find(({ id }) => id === "head");
   assert.ok(neck && neck.parent === null && joint?.parent === neck.id);
-  const offset = Q.rotateVector(neck.rest.rotation, joint.rest.translation);
+  const offset = AutoMovieGeometryQuaternion.rotateVector(neck.rest.rotation, joint.rest.translation);
   const root = neck.rest.translation;
   const origin = { x: root.x + offset.x, y: root.y + offset.y, z: root.z + offset.z };
   for (const angle of [0, -20, 10]) {
     const state = { head: [angle, 0, 0] };
-    const pose = take(reader.read({ type: "pose", state }));
+    const pose = requireArchetypeFixture(reader.read({ type: "pose", state }));
     const site = (name: string) => pose.affordances.find(({ id }) => id === name)!.frame;
     const head = pose.parts.find(({ id }) => id === "head");
     assert.ok(head?.transform);
-    const axis = Q.rotateVector(head.transform.rotation, { x: 0, y: 1, z: 0 });
+    const axis = AutoMovieGeometryQuaternion.rotateVector(head.transform.rotation, { x: 0, y: 1, z: 0 });
     const pitch = Math.atan2(drop, ahead) + angle * Math.PI / 180;
     assertTriple([axis.x, axis.y, axis.z], [0, -Math.sin(pitch), Math.cos(pitch)], "head direction");
-    const hit = Q.rotateVector(head.transform.rotation, tip);
+    const hit = AutoMovieGeometryQuaternion.rotateVector(head.transform.rotation, tip);
     assertTriple([hit.x, hit.y, hit.z], [0, axis.y * (length + radius), axis.z * (length + radius)], "muzzle");
     const at = head.transform.translation;
     assertTriple([at.x, at.y, at.z],
       [origin.x, origin.y + axis.y * length / 2, origin.z + axis.z * length / 2], "head center");
-    const physical = take(reader.read({ type: "extent", parts: ["head"], geometry: "solids", along: axis, state }));
+    const physical = requireArchetypeFixture(reader.read({ type: "extent", parts: ["head"], geometry: "solids", along: axis, state }));
     near(physical.max - physical.min, length + 2 * radius, "physical length");
     if (detail === "high") {
       assert.equal(head.geometry.type, "mesh");
@@ -282,7 +282,7 @@ test("only the selected antler option binds tine counts and carries branches", (
     const animal = (antlers: boolean) => AutoMovieArchetypeDeer.create({
       cohort: "boso-adult-male", antlers, antlerForm: { tines },
     });
-    const bare = take(archetypeFamilyCompiler.model.compile(animal(false))).model;
+    const bare = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(animal(false))).model;
     assert.ok(!bare.parts.some(({ name }) => name?.includes("Antler")));
     assert.equal(bare.dimensions.tines, undefined);
     const result = archetypeFamilyCompiler.model.compile(animal(true));

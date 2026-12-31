@@ -12,7 +12,7 @@ import { WALL_CLOCK_COLORS } from "../../../internal/wall-clock/WALL_CLOCK_COLOR
 import { WALL_CLOCK_REFERENCE } from "../../../internal/wall-clock/WALL_CLOCK_REFERENCE";
 import { WALL_CLOCK_UNITS } from "../../../internal/wall-clock/WALL_CLOCK_UNITS";
 import { createWallClockArchetype } from "../../../internal/wall-clock/createWallClockArchetype";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a wall clock with three geared hands. */
 export namespace AutoMovieArchetypeWallClock {
@@ -105,7 +105,7 @@ export namespace AutoMovieArchetypeWallClock {
   >;
 
   /** Source location, optional scene ID and the measurements. */
-  export type IParams = Detail.IOptions & IMeasures & {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & IMeasures & {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

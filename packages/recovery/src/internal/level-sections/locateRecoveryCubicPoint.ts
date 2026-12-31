@@ -7,6 +7,8 @@ import type {
   AutoMovieVector3Tuple,
 } from "@automovie/interface";
 
+import { prepareRecoveryCubicJet } from "./prepareRecoveryCubicJet";
+
 /**
  * Find where along a cubic a point lies, at or after a given parameter.
  *
@@ -17,28 +19,27 @@ import type {
  * @param controls The cubic.
  * @param point A point on it, up to rounding.
  * @param from The least parameter to consider.
+ * @param jet The derivatives of these controls. Prepare them once to locate several
+ *   points.
  */
 export function locateRecoveryCubicPoint(
   controls: AutoMovieCubicBezierControls3,
   point: Readonly<AutoMovieVector3Tuple>,
   from: number,
+  jet: ReturnType<typeof prepareRecoveryCubicJet> = prepareRecoveryCubicJet(controls),
 ): number {
-  const polynomial: AutoMovieVector3Tuple[] = controls.map(
-    (p): AutoMovieVector3Tuple => [...p],
-  );
-  const tangentPoly: AutoMovieVector3Tuple[] =
-    AutoMovieGeometryBernsteinAlgebra64.tangent(polynomial);
-  const accelPoly: AutoMovieVector3Tuple[] =
-    AutoMovieGeometryBernsteinAlgebra64.tangent(tangentPoly);
+  const [polynomial, tangentPoly, accelPoly]: ReturnType<typeof prepareRecoveryCubicJet> = jet;
   const px: number = point[0];
   const py: number = point[1];
   const pz: number = point[2];
 
-  function alongAndSlope(t: number): readonly [number, number] {
-    const at: AutoMovieVector3Tuple = AutoMovieGeometryBernsteinAlgebra64.value(
+  function alongAndSlope(
+    t: number,
+    at: AutoMovieVector3Tuple = AutoMovieGeometryBernsteinAlgebra64.value(
       polynomial,
       t,
-    );
+    ),
+  ): readonly [number, number] {
     const vel: AutoMovieVector3Tuple = AutoMovieGeometryBernsteinAlgebra64.value(
       tangentPoly,
       t,
@@ -61,37 +62,40 @@ export function locateRecoveryCubicPoint(
     return [f, df];
   }
 
-  function away(t: number): number {
-    const at: AutoMovieVector3Tuple = AutoMovieGeometryBernsteinAlgebra64.value(
-      polynomial,
-      t,
-    );
-    return AutoMovieGeometryMath.hypot(at[0] - px, at[1] - py, at[2] - pz);
-  }
-
   const step: number = (1 - from) / SAMPLES;
   let nearest: number = 0;
   let least: number = Infinity;
+  // The curve at the nearest sample, where the search starts.
+  let place: AutoMovieVector3Tuple | undefined;
   for (let i: number = 0; i <= SAMPLES; i++) {
-    const distance: number = away(from + i * step);
+    const at: AutoMovieVector3Tuple = AutoMovieGeometryBernsteinAlgebra64.value(
+      polynomial,
+      from + i * step,
+    );
+    const distance: number = AutoMovieGeometryMath.hypot(at[0] - px, at[1] - py, at[2] - pz);
     if (distance < least) {
       least = distance;
       nearest = i;
+      place = at;
     }
   }
   let low: number = from + Math.max(0, nearest - 1) * step;
   let high: number =
     nearest === SAMPLES ? 1 : Math.min(1, from + (nearest + 1) * step);
   if (low >= high) return low;
-  if (nearest === 0 && alongAndSlope(from)[0] >= 0) return from;
+  if (nearest === 0 && alongAndSlope(from, place)[0] >= 0) return from;
   if (nearest === SAMPLES && alongAndSlope(1)[0] <= 0) return 1;
 
   // Safeguarded Newton-bisection on f(t) = (B(t) - P) · B'(t) = 0 to binary64
   // precision so nearby vertices on shared level seams preserve exact ordering.
   let cur: number = from + nearest * step;
-  if (cur <= low || cur >= high) cur = low + (high - low) / 2;
+  if (cur <= low || cur >= high) {
+    cur = low + (high - low) / 2;
+    place = undefined;
+  }
   for (let iter: number = 0; iter < 60; ++iter) {
-    const [f, df]: readonly [number, number] = alongAndSlope(cur);
+    const [f, df]: readonly [number, number] = alongAndSlope(cur, place);
+    place = undefined;
     if (f === 0) return cur;
     if (f < 0) low = cur;
     else high = cur;

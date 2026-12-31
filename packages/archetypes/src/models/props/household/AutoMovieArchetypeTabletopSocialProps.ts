@@ -27,7 +27,7 @@ import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "../../../internal/tabletop-soci
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "../../../internal/tabletop-social-props/TABLETOP_SOCIAL_PROPS_UNITS";
 import { createSingleCards } from "../../../internal/tabletop-social-props/createSingleCards";
 import { createTabletopSocialPropsArchetype } from "../../../internal/tabletop-social-props/createTabletopSocialPropsArchetype";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Declares things played with at a table: a deck of cards in one piece or card by
@@ -358,7 +358,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
 
   /** Source location, the number of cards and one card's measurements. */
   export interface ISingleCardsParams
-    extends Measures<SingleCardDimension>, Detail.IOptions, IColored {
+    extends Measures<SingleCardDimension>, AutoMovieArchetypeDetail.IOptions, IColored {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -448,7 +448,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   export const SIGN: Readonly<ISign> = CLOCK_SIGN;
 
   /** Parameters of any tabletop prop. */
-  export type IParams = Detail.IOptions & (
+  export type IParams = AutoMovieArchetypeDetail.IOptions & (
     | ICardDeckParams
     | ICardHandParams
     | ISingleCardParams

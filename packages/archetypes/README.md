@@ -47,19 +47,19 @@ This scarf uses the same strip twice. Each block gives the strip a distinct name
 
 ```ts
 import {
-  AutoMovieArchetypeGarment as Garment,
+  AutoMovieArchetypeGarment,
   AutoMovieArchetypeGarmentFabric,
 } from "@automovie/archetypes";
 
 const cloth = AutoMovieArchetypeGarmentFabric.declare({ preset: "interlock" });
-const half = Garment.strip({
+const half = AutoMovieArchetypeGarment.strip({
   id: "panel", width: 0.15, length: 1.5, allowance: 0.005,
   free: { top: "end", bottom: "end", left: "edge" },
 });
-const a = Garment.block({ id: "a", part: half });
-const b = Garment.block({ id: "b", part: half });
-const seam = Garment.join({ id: "centre", a: a.ports.right!, b: b.ports.right! });
-const scarf = Garment.draft(undefined, {
+const a = AutoMovieArchetypeGarment.block({ id: "a", part: half });
+const b = AutoMovieArchetypeGarment.block({ id: "b", part: half });
+const seam = AutoMovieArchetypeGarment.join({ id: "centre", a: a.ports.right!, b: b.ports.right! });
+const scarf = AutoMovieArchetypeGarment.draft(undefined, {
   id: "scarf", density: cloth.density, fabric: cloth, parts: [a, b, seam],
 });
 ```

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieGeometryLoftAssembly as Loft, AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
@@ -62,7 +62,7 @@ test("the sampled lid margins wind once around the pupil through both corners", 
   const charts: number[] = [];
   for (const turn of turns)
     for (let i: number = 0; i < count; ++i) charts.push(i / 4, turn);
-  const points: Float64Array = Loft.sample(ring, new Float64Array(charts));
+  const points: Float64Array = AutoMovieGeometryLoftAssembly.sample(ring, new Float64Array(charts));
 
   // On this open eye each projected margin turns clockwise about the
   // pupil. A single downward crossing of its horizontal rules out extra laps.
@@ -125,8 +125,8 @@ function adultFace(name: "averageWoman" | "averageMan") {
   const lid = lids[0];
   const sketch = drawHumanLids(head, lid);
   return {
-    head, lid, mouth, sketch, ring: Loft.prepareDistance(sketch),
-    cheek: Loft.prepareDistance(drawHumanHead(head, lids, mouth)),
+    head, lid, mouth, sketch, ring: AutoMovieGeometryLoftAssembly.prepareDistance(sketch),
+    cheek: AutoMovieGeometryLoftAssembly.prepareDistance(drawHumanHead(head, lids, mouth)),
   };
 }
 
@@ -161,7 +161,7 @@ test.each(["averageWoman", "averageMan"] as const)("both lid edges leave the pup
       charts[2 * i] = i / 4;
       charts[2 * i + 1] = edge;
     }
-    const rim = Loft.sample(sketch, charts);
+    const rim = AutoMovieGeometryLoftAssembly.sample(sketch, charts);
     for (const yaw of [-20, -10, 0, 10, 20]) {
       const angle = yaw * Math.PI / 180;
       const c = AutoMovieGeometryMath.cos(angle);
@@ -192,7 +192,7 @@ test.each(["averageWoman", "averageMan"] as const)("a vanishing crease leaves th
     };
     const absent = measured(0);
     const faint = measured(1e-6);
-    const change = (a: Loft.ISketch, b: Loft.ISketch): number => {
+    const change = (a: AutoMovieGeometryLoftAssembly.ISketch, b: AutoMovieGeometryLoftAssembly.ISketch): number => {
       assert.equal(a.rows.length, b.rows.length);
       let peak = 0;
       for (const [i, row] of a.rows.entries()) {
@@ -227,7 +227,7 @@ test.each(["averageWoman", "averageMan"] as const)("the pocket floor of %s canno
       return Infinity;
     },
   };
-  const shallow = Loft.prepareDistance(drawHumanHead(head, [high], mouth));
+  const shallow = AutoMovieGeometryLoftAssembly.prepareDistance(drawHumanHead(head, [high], mouth));
   assert.ok(calls > 0);
   let checked = 0;
   let inside = 0;

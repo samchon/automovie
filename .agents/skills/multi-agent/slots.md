@@ -13,7 +13,7 @@ As coordinator, ask the supervisor to start an owner as soon as all these condit
 - No existing owner holds the outcome or shares its cause, contract or files.
 - Both the owner cap and the authorized team size permit the assignment.
 
-Assign related work to the current owner. Request resumption only for an [eligible owner](every-role.md#authority) with ready work and available capacity. Transfer remaining authorized work from a retired or replaced owner to its successor.
+Assign related work to the current owner. Request resumption only for an [eligible owner](every-role.md) with ready work and available capacity. Transfer remaining authorized work from a retired or replaced owner to its successor.
 
 Keep only independent ready work active. Never split an outcome or start an agent solely to fill a vacancy.
 

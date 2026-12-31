@@ -3,7 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { AutoMovieArchetypeDrawbridge } from "../../models/architecture/structure/AutoMovieArchetypeDrawbridge";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { countLimit } from "../authored-measures/countLimit";
@@ -78,13 +78,13 @@ export function declareDrawbridgePart(
       raise: params.raise ?? DRAWBRIDGE_REFERENCE.raise,
     },
     ({ length, width, plank, beam, beamDepth, pin, raise, joint, planks }) => {
-      const radius = M.times(0.5, pin);
-      const run = M.less(length, pin);
-      const side = M.times(0.5, M.less(width, beam));
-      const plankDepth = M.less({ operator: "/", left: run, right: planks }, joint);
-      const beamCenterY = M.times(-1, M.plus(plank, M.times(0.5, beamDepth)));
-      const beamCenterZ = M.plus(pin, M.times(0.5, run));
-      const under = M.times(-1, M.plus(plank, beamDepth));
+      const radius = MEASURE.times(0.5, pin);
+      const run = MEASURE.less(length, pin);
+      const side = MEASURE.times(0.5, MEASURE.less(width, beam));
+      const plankDepth = MEASURE.less({ operator: "/", left: run, right: planks }, joint);
+      const beamCenterY = MEASURE.times(-1, MEASURE.plus(plank, MEASURE.times(0.5, beamDepth)));
+      const beamCenterZ = MEASURE.plus(pin, MEASURE.times(0.5, run));
+      const under = MEASURE.times(-1, MEASURE.plus(plank, beamDepth));
 
       const sillDrawing = dressOf(FITTING_DETAILS.drawbridge, "sill");
       const pinDrawing = dressOf(FITTING_DETAILS.drawbridge, "pin");
@@ -93,7 +93,7 @@ export function declareDrawbridgePart(
       const leafSolids: Record<string, IStandingBodies.Solid> = {
         pin: {
           shape: { type: "cylinder", radius, height: width },
-          at: [0, M.times(-1, radius), radius],
+          at: [0, MEASURE.times(-1, radius), radius],
           turn: facing("+x", "+y"),
           material: "wood",
           color: colors.pin,
@@ -118,7 +118,7 @@ export function declareDrawbridgePart(
         },
         rightBeam: {
           shape: { type: "box", width: beam, height: beamDepth, depth: run },
-          at: [M.times(-1, side), beamCenterY, beamCenterZ],
+          at: [MEASURE.times(-1, side), beamCenterY, beamCenterZ],
           material: "wood",
           color: colors.beams,
           weight: oakWeight,
@@ -154,7 +154,7 @@ export function declareDrawbridgePart(
         base: "sills",
         rig: { symmetries: sidesAlike([["leftCorner", "rightCorner"]]) },
         mounts: {
-          planks: { body: "leaf", part: deck, at: [0, M.times(-0.5, plank), pin] },
+          planks: { body: "leaf", part: deck, at: [0, MEASURE.times(-0.5, plank), pin] },
         },
         bodies: {
           sills: {
@@ -166,7 +166,7 @@ export function declareDrawbridgePart(
                   height: sill.height,
                   depth: sill.depth,
                 },
-                at: [0, M.times(-0.5, sill.height), M.times(-0.5, sill.depth)],
+                at: [0, MEASURE.times(-0.5, sill.height), MEASURE.times(-0.5, sill.depth)],
                 material: "wood",
                 color: colors.sills,
                 weight: oakWeight,
@@ -179,7 +179,7 @@ export function declareDrawbridgePart(
                   height: rest.height,
                   depth: rest.depth,
                 },
-                at: [0, M.less(under, M.times(0.5, rest.height)), M.less(length, M.times(0.5, rest.depth))],
+                at: [0, MEASURE.less(under, MEASURE.times(0.5, rest.height)), MEASURE.less(length, MEASURE.times(0.5, rest.depth))],
                 material: "wood",
                 color: colors.sills,
                 weight: oakWeight,
@@ -193,10 +193,10 @@ export function declareDrawbridgePart(
           leaf: {
             solids: leafSolids,
             sites: {
-              top: padSite([width, length], [0, 0, M.times(0.5, length)]),
+              top: padSite([width, length], [0, 0, MEASURE.times(0.5, length)]),
               toe: pointSite([0, 0, length]),
               leftCorner: pointSite([side, 0, length]),
-              rightCorner: pointSite([M.times(-1, side), 0, length]),
+              rightCorner: pointSite([MEASURE.times(-1, side), 0, length]),
             },
           },
         },
@@ -205,12 +205,12 @@ export function declareDrawbridgePart(
             type: "hinge",
             parent: "sills",
             child: "leaf",
-            at: [0, M.times(-1, radius), radius],
+            at: [0, MEASURE.times(-1, radius), radius],
             turn: facing("-x", "+z"),
             range: [0, raise],
           },
         },
-      }, { leaf: "leaf" });
+      }, { leaves: ["leaf"] });
     },
   );
 }

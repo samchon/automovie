@@ -1,9 +1,9 @@
-import { BASE64_ALPHABET as ALPHABET } from "./BASE64_ALPHABET";
+import { BASE64_ALPHABET } from "./BASE64_ALPHABET";
 
 /** ASCII byte codes for the 64-symbol RFC 4648 alphabet. */
 const CODES: Uint8Array = Uint8Array.from(
   { length: 64 },
-  (_: unknown, index: number): number => ALPHABET.charCodeAt(index),
+  (_: unknown, index: number): number => BASE64_ALPHABET.charCodeAt(index),
 );
 const EQUALS: number = 61;
 /** Groups of 3 input bytes (4 output chars) encoded per String.fromCharCode chunk (8 KB). */

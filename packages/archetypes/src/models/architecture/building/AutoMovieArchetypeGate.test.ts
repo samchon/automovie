@@ -8,7 +8,7 @@ import { openPartFixture } from "../../../internal/test/archetypes/openPartFixtu
 import { playOpening } from "../../../internal/test/archetypes/playOpening";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeGate as Gate } from "./AutoMovieArchetypeGate";
+import { AutoMovieArchetypeGate } from "./AutoMovieArchetypeGate";
 
 const tripod = {
   kind: "turnstile", sizes: "specimen", passage: 0.6, width: 0.24, height: 1.05, length: 0.8,
@@ -24,9 +24,22 @@ const wings = {
   colors: { cabinet: "#253545", metal: "#c0c4c8", wing: "#99ccff" },
 } as const;
 
+test("gate wings require their hinge mounts through the plural leaf assembly", () => {
+  const part = AutoMovieArchetypeGate.part(wings);
+  for (const name of ["leftWing", "rightWing"] as const) {
+    const use = part.uses[name];
+    assert.ok(use, name);
+    assert.deepEqual(use.slot?.demand, { mount: `joint/${name}` }, name);
+    const join = part.joins[name];
+    if (join === undefined || join.type !== "hinge") assert.fail(name);
+    assert.deepEqual(join.from, { use: "cabinets", name: `joint/${name}` }, name);
+    assert.deepEqual(join.to, { use: name, name: `joint/${name}` }, name);
+  }
+});
+
 test("places both gate mechanisms at the measured cabinet face", () => {
   for (const params of [tripod, wings]) {
-    const gate = prepareArchetype(Gate.create({ ...params, id: "entry" }, 9));
+    const gate = prepareArchetype(AutoMovieArchetypeGate.create({ ...params, id: "entry" }, 9));
     assert.equal(gate.model.id, "entry");
     const top = gate.site("top");
     assertTriple([top.x, top.y, top.z], [-(params.passage + params.width) / 2, params.height, 0], "top");
@@ -71,9 +84,9 @@ for (const target of ["model", "part-model"] as const) {
     [0, 0, 120, 0], [120, 0, 240, 120], [240, 0, 360, 240],
     [0, 1, 120, 120], [120, 1, 240, 240], [240, 1, 360, 360], [120, 1, 0, 120],
   ] as const)("turns the " + target + " tripod from %i with release %i towards %i", (start, release, goal, stop) => {
-    const fixture = openPartFixture({ turn: Gate.part(tripod) });
+    const fixture = openPartFixture({ turn: AutoMovieArchetypeGate.part(tripod) });
     try {
-      const model = Gate.create(tripod, 9);
+      const model = AutoMovieArchetypeGate.create(tripod, 9);
       const rig = target === "model"
         ? { type: "reference", target, id: model.id } as const
         : { type: "reference", target, id: "turn" } as const;
@@ -98,9 +111,9 @@ for (const target of ["model", "part-model"] as const) {
   });
 
   test.each([0, 1])("plays the two " + target + " wings with release %i", (release) => {
-    const fixture = openPartFixture({ pair: Gate.part(wings) });
+    const fixture = openPartFixture({ pair: AutoMovieArchetypeGate.part(wings) });
     try {
-      const model = Gate.create(wings, 9);
+      const model = AutoMovieArchetypeGate.create(wings, 9);
       const rig = target === "model"
         ? { type: "reference", target, id: model.id } as const
         : { type: "reference", target, id: "pair" } as const;

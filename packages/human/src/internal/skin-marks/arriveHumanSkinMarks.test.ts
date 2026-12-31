@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryMath as M, AutoMovieGeometryRandom as Random } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryRandom } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -11,7 +11,7 @@ function arrive(mean: number, until: number, seed: number): { readonly arrivals:
   let blocks: number = 0;
   arriveHumanSkinMarks(mean, until, (block) => {
     ++blocks;
-    return Random.philox4x32([block, 0, 0, 0], [seed, 0]).map((word) => (word + 0.5) / 4294967296);
+    return AutoMovieGeometryRandom.philox4x32([block, 0, 0, 0], [seed, 0]).map((word) => (word + 0.5) / 4294967296);
   }, (mark, arrival) => {
     assert.equal(mark, arrivals.length);
     arrivals.push(arrival);
@@ -36,7 +36,7 @@ test("the counts of many triangles have the mean, the spread and the empty share
     const counts: number[] = Array.from({ length: seeds }, (_, seed) => arrive(mean, 1, seed).arrivals.length);
     const average: number = counts.reduce((sum, count) => sum + count, 0) / seeds;
     const variance: number = counts.reduce((sum, count) => sum + (count - average) * (count - average), 0) / (seeds - 1);
-    const none: number = M.exp(-mean);
+    const none: number = AutoMovieGeometryMath.exp(-mean);
     // Four standard errors; the fourth moment of a Poisson law gives that of the variance.
     assert.ok(nclose(average, mean, 4 * Math.sqrt(mean / seeds)), `mean ${average} of ${mean}`);
     assert.ok(nclose(variance, mean, 4 * Math.sqrt((mean + 2 * mean * mean) / seeds)), `variance ${variance} of ${mean}`);
@@ -60,7 +60,7 @@ function searched(mean: number, count: number): number {
   for (let n: number = 1; n < count; ++n)
     for (let step: number = 0, low: number = 0, high: number = 1; step < 30; ++step) {
       const middle: number = (low + high) / 2;
-      let term: number = M.exp(-middle * mean);
+      let term: number = AutoMovieGeometryMath.exp(-middle * mean);
       let sum: number = term;
       ++terms;
       for (let k: number = 1; k <= n; ++k, ++terms) sum += term *= middle * mean / k;

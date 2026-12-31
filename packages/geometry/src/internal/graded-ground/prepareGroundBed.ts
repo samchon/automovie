@@ -3,6 +3,7 @@ import type { IAutoMovieHeightRule } from "@automovie/interface";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { footprintDoubleArea } from "../space-footprint/footprintDoubleArea";
 import { planeHeight } from "../surface-ground/planeHeight";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import type { IBedEdge } from "./IBedEdge";
 import type { IBedVerge } from "./IBedVerge";
 import type { IGroundBed } from "./IGroundBed";
@@ -20,7 +21,7 @@ export function prepareGroundBed(bed: IAutoMovieHeightRule.IBed): IGroundBed {
   const edges: readonly IBedEdge[] = polygon.map(
     (from: IAutoMovieHeightRule.IBedCorner, i: number): IBedEdge => {
       const to: IAutoMovieHeightRule.IBedCorner = polygon[(i + 1) % count]!;
-      const length: number = hypotBinary64(to.x - from.x, to.z - from.z);
+      const length: number = horizontalDistance(from, to);
       const tx: number = (to.x - from.x) / length;
       const tz: number = (to.z - from.z) / length;
       return { from, length, tx, tz, nx: tz, nz: -tx };

@@ -6,7 +6,7 @@
  * `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts src/internal/test/skin-rig/tellHumanThumb.ts averageWoman band=0.7 trapezium.place=0.1,trapezium.height=0.2`
  * from packages/human. `band` is the end of the thumb's band. Every other name is a swelling of the palm and its field.
  */
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
@@ -33,9 +33,9 @@ function tell(name: string, variants: readonly string[]): void {
   const bones: AutoMovieVector3Tuple[] = ["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"].map((joint) => joints[joint]!);
   const arm: ReturnType<typeof prepareHumanLimbTube> = prepareHumanLimbTube(layHumanShoulder(HUMAN_ARM_FORM, bones, body), bones, [0, 0, 1], body, undefined, undefined, true);
   const wrist: AutoMovieVector3Tuple = joints.leftHand!;
-  const hand: AutoMovieVector3Tuple = V.unit(V.sub(joints.leftMiddleProximal!, wrist))!;
-  const knuckles: AutoMovieVector3Tuple = V.sub(joints.leftIndexProximal!, joints.leftLittleProximal!);
-  const aside: AutoMovieVector3Tuple = V.unit(V.sub(knuckles, V.scale(hand, V.dot(knuckles, hand))))!;
+  const hand: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(joints.leftMiddleProximal!, wrist))!;
+  const knuckles: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(joints.leftIndexProximal!, joints.leftLittleProximal!);
+  const aside: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(knuckles, AutoMovieGeometrySolidVector.scale(hand, AutoMovieGeometrySolidVector.dot(knuckles, hand))))!;
   const turns: number[] = Array.from({ length: 60 }, (_, i) => 6 * i);
   for (const variant of ["", ...variants]) {
     const forms: { palm: IHumanLimbForm; thumb: IHumanDigitForm } = { palm: HUMAN_PALM_FORM, thumb: HUMAN_FINGER_FORMS.thumb! };
@@ -54,7 +54,7 @@ function tell(name: string, variants: readonly string[]): void {
     console.log(`${name} ${variant || "as stated"}`);
     for (const [way, axis] of [["side", aside], ["front", [0, 0, 1]]] as const) {
       const outs: { readonly out: number; readonly thumb: boolean }[] = Array.from({ length: 20 }, (_, i) => {
-        const sizes: number[] = parts.map((rows) => Math.max(...cutHumanArmRows(rows, V.add(wrist, V.scale(hand, STEP * (i - 4))), hand).map((point) => V.dot(V.sub(point, wrist), axis))));
+        const sizes: number[] = parts.map((rows) => Math.max(...cutHumanArmRows(rows, AutoMovieGeometrySolidVector.add(wrist, AutoMovieGeometrySolidVector.scale(hand, STEP * (i - 4))), hand).map((point) => AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(point, wrist), axis))));
         return { out: Math.max(...sizes), thumb: sizes[2]! >= Math.max(sizes[0]!, sizes[1]!) };
       });
       console.log(`  ${way}: ${outs.map(({ out, thumb }, i) => `${STEP * (i - 4)}${thumb ? "t" : ""} ${out.toFixed(1)}`).join(", ")}`);

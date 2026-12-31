@@ -74,7 +74,10 @@ export function findSurfaceOwners(
       return value;
     };
     if (path !== undefined) {
-      if (isAutoMovieSkinnedMesh(object)) object.computeBoundingBox();
+      if (isAutoMovieSkinnedMesh(object)) {
+        object.computeBoundingBox();
+        if (!object.decides("picture")) return;
+      }
       own(path, { object, ranges, topology, world: object.matrixWorld });
     } else if (isInstancedMesh(object))
       visitInstancePickSurfaces(

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrameFixed,
@@ -15,6 +15,8 @@ import { holdsPlace } from "../contact-resting/holdsPlace";
 import { readHold } from "../contact-resting/readHold";
 import type { IFittedBefore } from "../curve-writing/IFittedBefore";
 import type { IRootCurves } from "../curve-writing/IRootCurves";
+import { boundFrameCurves } from "../curve-writing/boundFrameCurves";
+import { boundRow } from "../curve-writing/boundRow";
 import { chainCurves } from "../curve-writing/chainCurves";
 import { cutCurve } from "../curve-writing/cutCurve";
 import { findCurveChange } from "../curve-writing/findCurveChange";
@@ -43,11 +45,16 @@ import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { delaysOfFrame } from "../frame-owners/delaysOfFrame";
 import { heldReadsOfFrame } from "../frame-owners/heldReadsOfFrame";
 import { holderLink } from "../frame-owners/holderLink";
+import type { IFrameRates } from "../least-work/IFrameRates";
+import { multiplyVariation } from "../least-work/multiplyVariation";
+import { shiftRates } from "../least-work/shiftRates";
+import { standRates } from "../least-work/standRates";
 import type { IMadeMovement } from "../leg-solving/IMadeMovement";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { nextSection } from "../leg-solving/nextSection";
+import type { RateBound } from "../mass-movement/RateBound";
 import type { IPieceChange } from "../piece-joining/IPieceChange";
 import { cutPieces } from "../piece-joining/cutPieces";
 import { findPieceChanges } from "../piece-joining/findPieceChanges";
@@ -223,9 +230,12 @@ export function carryRoots(
               end <= one.interval.end,
           )
         : undefined;
-    /** What was fitted before holds in each time in which nothing that it follows moves otherwise. */
+    /**
+     * What was fitted before holds in each time in which nothing that it follows moves otherwise. A fit tells
+     * nothing of the times that it takes over, so one with an open time or a finding is made anew.
+     */
     const fitted: IFittedBefore<IRootCurves> | undefined =
-      old?.root.seconds !== undefined && late.length === 0 && old.told.length === 0 &&
+      old?.root.seconds !== undefined && old.root.open === undefined && late.length === 0 && old.told.length === 0 &&
       !asked.some((one) => one.wait === undefined && isMoved(one))
         ? {
             seconds: old.root.seconds,
@@ -498,7 +508,11 @@ function layRoot(
       timed.schedule.seconds,
       number,
       had.value,
-    ) : { bends: [], at: () => restMotion(initial) };
+    ) : {
+      bends: [],
+      at: () => restMotion(initial),
+      rates: () => standRates(AutoMovieGeometryVector3.length(initial.position)),
+    };
     const [a, b] = relation.frames;
     const isFirst = a?.type === "fixed" && a.body === body &&
       (b?.type !== "fixed" || b.body !== body || a.link >= b.link);
@@ -545,6 +559,17 @@ function layRoot(
         carryMotion(restMotion(bearer), isFirst ? invertMotion(held) : held),
         restMotion(beside),
       );
+    /** Bound `local` over a part without a bend of the hold. */
+    const localRates = (part: IAutoMovieMotionInterval): RateBound => {
+      const held: IFrameRates | "shorter" = hold.rates(part);
+      if (held === "shorter") return held;
+      const { length } = AutoMovieGeometryVector3;
+      const place: Float64Array = isFirst ? multiplyVariation(held.turn, held.place) : held.place;
+      return shiftRates(
+        { place: shiftRates(standRates(length(bearer.position)), place).place, turn: held.turn },
+        Float64Array.of(length(beside.position), 0, 0, 0, 0),
+      );
+    };
     if (holder === -1 && (source.type === "derived" || source.body !== -1))
       return fitRoot({
         timed,
@@ -553,6 +578,7 @@ function layRoot(
         holder: WORLD_FRAME,
         within: source.type === "derived" ? source : linkFrame(source.body, source.link),
         own: (second, side, _, frame) => carryMotion(frame, local(hold.at(second, side))),
+        stated: localRates,
         bends: hold.bends,
         done,
         ...fittedBefore,
@@ -568,9 +594,13 @@ function layRoot(
         ),
       };
     }
-    return fitMotion({
+    // The least time of a piece can be too long for the bound of a fast hold.
+    const unproved: IAutoMovieMotionInterval[] = [];
+    const written: IAutoMovieStagingResult<IRootCurves> = fitMotion({
       interval,
       bends: hold.bends,
+      bound: boundRow(localRates),
+      open: (one) => void unproved.push(one),
       read: (second, side) => {
         const root: IMoving = local(hold.at(second, side));
         return {
@@ -582,6 +612,9 @@ function layRoot(
       name: `The root of ${id}`,
       tell: tellAt(passes, ["bodies", body]),
     });
+    return written.success && unproved[0] !== undefined
+      ? { ...written, value: { ...written.value, open: unproved[0] } }
+      : written;
   }
 
   const cut = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve =>
@@ -633,6 +666,7 @@ function layRoot(
         holder: bearing,
         within: WORLD_FRAME,
         own: (second, side) => readFrameCurves(place, attitude, second, side),
+        stated: (part) => boundFrameCurves(place, attitude, part),
         bends: [...place.times, ...attitude.times],
         done,
         ...fittedBefore,

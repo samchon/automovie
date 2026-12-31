@@ -13,6 +13,7 @@ import type {
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 
+import { ProductionReader } from "../reader/ProductionReader";
 import { masterMixedSound } from "../sound-limiting/masterMixedSound";
 import { prepareFilmSoundSources } from "../sound-planning/prepareFilmSoundSources";
 import { prepareProductionSoundSampler } from "../sound-planning/prepareProductionSoundSampler";
@@ -418,6 +419,7 @@ export function mixFilm(
     undefined,
     undefined,
     effectiveSources,
+    ProductionReader.soundWork(props.production),
   );
   take(mix);
   const master: ReturnType<typeof masterMixedSound> = masterMixedSound(

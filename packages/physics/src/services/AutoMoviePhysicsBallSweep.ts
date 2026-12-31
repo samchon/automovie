@@ -27,6 +27,14 @@ export namespace AutoMoviePhysicsBallSweep {
 
     /** World AABB for broadphase segment pruning of static obstacles (metres). */
     readonly bounds?: IAutoMovieWorldBounds;
+
+    /**
+     * Whether the link is one convex solid: a box, sphere, capsule, cylinder or
+     * hull. Two readings then bound the gap over the rest of a line. Never set
+     * it for a mesh, a terrain or several solids, whose gap can fall faster
+     * than that bound. Omitting it changes only the number of readings.
+     */
+    readonly convex?: boolean;
   }
 
   /** One deformable simplicial mesh (cord, sheet, or volume) at one posed instant. */
@@ -121,7 +129,12 @@ export namespace AutoMoviePhysicsBallSweep {
   export interface IHit {
     readonly type: "hit";
     readonly obstacle: string;
-    /** The distance or interpolation bound leaves contact unresolved. The safe share is zero at an unresolved origin. */
+    /**
+     * The distance or interpolation bound leaves contact unresolved. The safe
+     * share is zero at an unresolved origin. The unsafe share is one when the
+     * slack is finer than the spacing of the travel, so nothing beyond the safe
+     * share could be sampled.
+     */
     readonly undecided?: true;
     readonly safeFraction: number;
     readonly unsafeFraction: number;

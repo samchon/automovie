@@ -399,7 +399,7 @@ test.each(["relation", "outline", "model"] as const)(
     const target = "B/2";
     const keys = ["A", target];
     const location = (line: number) => ({ file: "market.ts", line, column: 4 });
-    function read(active: string[], bad: boolean, line: number, useTemplate = false) {
+    function read(active: string[], bad: boolean, line: number, useTemplate = false): IAutoMovieCompiledEnvironment {
       const bay = (selected: boolean): IAutoMoviePartSpace => ({
         type: "space", id: "stall", places: [], location: location(selected ? line : 2),
         layout: furnishedBay(selected && bad ? fault : undefined),
@@ -444,7 +444,8 @@ test.each(["relation", "outline", "model"] as const)(
       }
       const visible = new Set(shown.value.map(({ placement }) => placement));
       for (const key of active) {
-        const rows = result.value.placements.filter(({ path }) => path[1] === key);
+        const rows: readonly IAutoMovieEnvironment.IPlacement[] =
+          result.value.placements.filter(({ path }) => path[1] === key);
         const affected = failed && key === target;
         assert.ok(rows.every((row) => visible.has(row.id)));
         assert.ok(rows.some(({ path }) => path[2] === "unit" && path[3] === "other"));

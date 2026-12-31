@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { IBoundedProjection } from "./IBoundedProjection";
@@ -25,7 +25,7 @@ export interface IBoundedSupportSolver {
   ) => IBoundedProjection;
   readonly search: (
     question: Pick<IBearingQuestion, "contacts" | "force" | "twist" | "tolerance">,
-    about: Vector,
+    about: IAutoMovieVector3,
     length: number,
     farthest: number,
     witnesses?: boolean,

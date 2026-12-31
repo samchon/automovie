@@ -1,4 +1,4 @@
-import { createRowRig as shared } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieRig } from "@automovie/interface";
 
 /**
@@ -11,4 +11,4 @@ export const createRowRig: (
   id: string,
   hinges: readonly string[],
   limits?: { readonly speed?: number; readonly acceleration?: number },
-) => IAutoMovieRig = shared;
+) => IAutoMovieRig = testInputs.createRowRig;

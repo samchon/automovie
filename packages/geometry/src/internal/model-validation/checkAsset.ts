@@ -64,7 +64,9 @@ export function checkAsset(props: ICheckAssetProps): void {
     props.out.push(
       "type",
       props.path,
-      `asset "${props.asset}" is bound as an image but its bytes are not a readable PNG, JPEG, WebP or Radiance image`,
+      props.refusal === undefined
+        ? `asset "${props.asset}" is bound as an image but its bytes are not a readable PNG, JPEG, WebP or Radiance image`
+        : `cannot read texture asset "${props.asset}": ${props.refusal}`,
       props.asset,
     );
     return;

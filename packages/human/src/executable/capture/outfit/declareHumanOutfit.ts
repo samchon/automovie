@@ -5,7 +5,7 @@ import {
   AutoMovieArchetypeTrousers,
   AutoMovieArchetypeUnderwear,
 } from "@automovie/archetypes";
-import { AutoMovieGeometryMath as M, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieDressing,
   IAutoMovieDressingSurface,
@@ -54,18 +54,18 @@ export function declareHumanOutfit(
   const slope = { front: m.shoulderSlopeFront, back: m.shoulderSlopeBack };
   const shoulder: number = m.shoulderToShoulder / 2;
   // The side neck points stand level with the joint of the neck, and the tips lie below them by the slope that is seen.
-  const tip: number = neck.y - M.tan(M.radians(m.shoulderSlope)) * (shoulder - HALF_NECK);
+  const tip: number = neck.y - AutoMovieGeometryMath.tan(AutoMovieGeometryMath.radians(m.shoulderSlope)) * (shoulder - HALF_NECK);
   const armpit: number = tip - waist.y - m.waistToArmpit;
   const fork: number = m.waistToUpperLeg * 1.02;
 
   // A sleeve points between the bent elbow and wrist. Every top follows the same arm.
-  const aim: IAutoMovieVector3 = V.scale(V.add(elbow, hand), 0.5);
+  const aim: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(elbow, hand), 0.5);
   const armGirth: number = upperArmCircumference / 1000;
   const passage: number = handCircumference / 1000;
-  const lengthToWrist: number = V.distance(arm, elbow) + V.distance(elbow, hand) + 0.02;
-  const lowered: number = M.degrees(M.atan2(arm.y - aim.y, arm.z - aim.z));
-  const forward: number = M.degrees(M.asin((aim.x - arm.x) / V.distance(arm, aim)));
-  const reach: number = V.distance(arm, hand) - 0.05;
+  const lengthToWrist: number = AutoMovieGeometryVector3.distance(arm, elbow) + AutoMovieGeometryVector3.distance(elbow, hand) + 0.02;
+  const lowered: number = AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(arm.y - aim.y, arm.z - aim.z));
+  const forward: number = AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.asin((aim.x - arm.x) / AutoMovieGeometryVector3.distance(arm, aim)));
+  const reach: number = AutoMovieGeometryVector3.distance(arm, hand) - 0.05;
   type Top = Omit<AutoMovieArchetypeShirt.IParams, "stations" | "frontDrop">;
 
   /** What a shirt, a coat and a hoodie share, each wider and longer than the one below. */
@@ -100,7 +100,7 @@ export function declareHumanOutfit(
   }
   /** How far the sides of a garment's neck lie above the tips of its shoulders in front. */
   function rise(cut: Pick<Top, "left" | "halfNeck">): number {
-    return M.tan(M.radians(slope.front)) * (cut.left.shoulder - cut.halfNeck);
+    return AutoMovieGeometryMath.tan(AutoMovieGeometryMath.radians(slope.front)) * (cut.left.shoulder - cut.halfNeck);
   }
   /**
    * Buttons from above the hem to below the neck. One stands level with the bust, where the

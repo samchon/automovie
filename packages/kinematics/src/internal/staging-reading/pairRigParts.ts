@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieRigSymmetry } from "@automovie/interface";
 
 import type { IRigPairs } from "./IRigPairs";
@@ -10,9 +10,9 @@ import { describeRigPart } from "./describeRigPart";
  * Without `of` a pair holds in every namespace that knows both ids.
  */
 export function pairRigParts(
-  layout: Reading.IRigLayout,
-  report: Reading.IReadingReport,
-  segments: Reading.ReadingPath,
+  layout: AutoMovieGeometryRigReadingOperations.IRigLayout,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   { parts, preferred }: IAutoMovieRigSymmetry,
 ): IRigPairs {
   const { names } = layout;
@@ -33,18 +33,18 @@ export function pairRigParts(
   };
   const spaces: readonly (keyof IRigPairs)[] = ["frame", "coordinate", "end"];
   parts.forEach(({ from, to, of }, index: number): void => {
-    const place: Reading.ReadingPath = [...segments, "parts", index];
+    const place: AutoMovieGeometryRigReadingOperations.ReadingPath = [...segments, "parts", index];
     const meant: readonly (keyof IRigPairs)[] = of ? [of] : spaces.filter((
       space
     ): boolean => known[space].has(from) && known[space].has(to));
     if (meant.length === 0) {
       const lost: "from" | "to" = spaces.some((space): boolean => known[space].has(from)) ? "to" : "from";
-      Reading.refuseName(report, [...place, lost], lost === "from" ? from : to, "a part of the same kind as the other id", []);
+      AutoMovieGeometryRigReadingOperations.refuseName(report, [...place, lost], lost === "from" ? from : to, "a part of the same kind as the other id", []);
     }
     for (const space of meant) {
       const lost: "from" | "to" | null = known[space].has(from) === false ? "from" : known[space].has(to) === false ? "to" : null;
       if (lost !== null)
-        Reading.refuseName(report, [...place, lost], lost === "from" ? from : to, `a part of the kind ${space}`, known[space].keys());
+        AutoMovieGeometryRigReadingOperations.refuseName(report, [...place, lost], lost === "from" ? from : to, `a part of the kind ${space}`, known[space].keys());
       else if (
         pairs[space].has(from) || images[space].has(to)
       )
@@ -67,7 +67,7 @@ export function pairRigParts(
           refuse("reference", [...segments, "parts"], to, "An image for every part that is an image", `"${from}" maps onto "${to}", but nothing says where "${to}" goes.`, `Add the pair from "${to}".`);
   preferred?.forEach((id: string, index: number): void => {
     if (spaces.every((space): boolean => pairs[space].has(id) === false))
-      Reading.refuseName(report, [...segments, "preferred", index], id, "a part of one of the pairs", new Set(parts.map((
+      AutoMovieGeometryRigReadingOperations.refuseName(report, [...segments, "preferred", index], id, "a part of one of the pairs", new Set(parts.map((
         { from }
       ): string => from)));
   });
@@ -75,13 +75,13 @@ export function pairRigParts(
 
   function refuse(
     kind: "reference" | "duplicate",
-    place: Reading.ReadingPath,
+    place: AutoMovieGeometryRigReadingOperations.ReadingPath,
     value: string,
     expected: string,
     reason: string,
     fix: string
   ): void {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind,
       segments: place,
       value,

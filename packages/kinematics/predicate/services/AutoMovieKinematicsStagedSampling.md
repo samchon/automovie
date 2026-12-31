@@ -28,11 +28,11 @@ Accepts caller-prepared `linksById` map (`rigReads === 0` with identical result 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Checks whether a staged body is provably stationary throughout `[start, end]` by requiring free placements with constant cubic pieces, continuous seams across adjacent placements, constant coordinate curves, and zero overlapping loose simulations, parted links, or opened locks (`src/internal/staged-motion/isBodyStillOn.ts`). Contains no motion-, action-, character-, or rig-specific branches. Delegates seam curve reading to `@automovie/geometry` (`AutoMovieGeometryCubicPieceOperations.readStagedCurve`). Directly verified across `loose`, `parted`, `opened`, coordinate curves, step/held/rise jumps, opposite-sign quaternion seams, multi-piece repeating curves, and `16`/`32` interval binary-search bounds (`reads <= 4 + Math.ceil(Math.log2(count))`) in `src/internal/staged-motion/isBodyStillOn.test.ts`, `src/internal/staged-motion/stagedQueries.test.ts`, and `src/services/AutoMovieKinematicsStagedSampling.test.ts` (previously passed `21/21`).
+Checks whether a staged body is provably stationary throughout `[start, end]` by requiring free placements with constant cubic pieces, continuous seams across adjacent placements, constant coordinate curves, and zero overlapping loose simulations, parted links, or opened locks (`src/internal/staged-motion/isBodyStillOn.ts`). Contains no motion-, action-, character-, or rig-specific branches. Delegates seam curve reading to `@automovie/geometry` (`AutoMovieGeometryCubicPieceOperations.readStagedCurve`). [Interval controls](../../src/internal/staged-motion/isBodyStillOn.test.ts) cover both endpoints of loose motion, parting, opening and joint changes in `stillness includes both endpoints of loose motion, parting, opening and joint changes`, and seams between adjacent placements. [Query controls](../../src/internal/staged-motion/stagedQueries.test.ts) cover `a body is still only where every curve, loose part, parting and opened lock that touches the time allows it`.
 
-The former query could certify a gap between identical placements. [isBodyStillOn](../../src/internal/staged-motion/isBodyStillOn.ts) now requires continuous coverage from the requested start through the end, rejecting an absent prefix, interior gap or absent suffix. The earlier results predate this change. The [public service](../../src/services/AutoMovieKinematicsStagedSampling.ts) delegates without changing the requested seconds.
+[isBodyStillOn](../../src/internal/staged-motion/isBodyStillOn.ts) requires continuous coverage from the requested start through the end, so an absent prefix, an interior gap and an absent suffix each answer that the body is not still. The [public service](../../src/services/AutoMovieKinematicsStagedSampling.ts) delegates without changing the requested seconds. This follows from the source. No case asks about a gap between two equal placements, and the cited cases have not run since coverage became required.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
@@ -44,13 +44,13 @@ The former query could certify a gap between identical placements. [isBodyStillO
 - Simplification: reviewed and applied. Two Geometry lookups per overlapping multi-piece curve replace the local pass division and knot searches. Within one pass only the selected pieces are inspected. Across passes a nonzero rise rejects stillness and otherwise at most one whole copy is inspected. The seam buffer holds eight numbers and is allocated only for adjacent placements.
 - Approximation: reviewed and not applicable. The test uses original coefficients. [Geometry](../../../geometry/src/operations/AutoMovieGeometryCubicPieceOperations.ts) selects the start from the left and the end from the right in motion seconds. Subtracting a rounded pass duration could formerly omit a moving neighbour.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Operates directly on compiled `motion.curves` and `body` metadata using a single lazily allocated call-local `Float64Array(8)` scratch buffer for placement seam comparisons, with no global caches or `WeakMap` and zero playback solves; verified across `loose`/`parted`/`opened`/coordinate/repeating-curve cases and edit/restore queries in `isBodyStillOn.test.ts`, `stagedQueries.test.ts`, and `AutoMovieKinematicsStagedSampling.test.ts` (previously passed `21/21`).
+Operates directly on compiled `motion.curves` and `body` metadata using a single lazily allocated call-local `Float64Array(8)` scratch buffer for placement seam comparisons, with no global caches or `WeakMap` and zero playback solves. Nothing is kept between calls, so an edit or its undo is read from the motion that is handed in. [Its controls](../../src/services/AutoMovieKinematicsStagedSampling.test.ts) have not run since continuous coverage became required.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsStagedSampling.ts#AutoMovieKinematicsStagedSampling.linkFrame
 

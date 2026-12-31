@@ -3,7 +3,7 @@ import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { halvedBall } from "../ball-equipment/halvedBall";
-import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { carvedForm } from "../detail-forms/carvedForm";
@@ -121,15 +121,15 @@ const FOAM_BLOCK: IDetailForm.Dress = edgedForm("y", "y", 0.05, [
 
 /** The pad that a boot stands on: ribs across the board on a sheet. */
 const FOOTBED: IDetailForm.Dress = piecedForm(
-  { dress: A.sheetY, size: [1, 0.7, 1], at: [0, -0.15, 0] },
+  { dress: APPARATUS_DRESSES.sheetY, size: [1, 0.7, 1], at: [0, -0.15, 0] },
   ...Array.from({ length: 5 }, (_, rib): IDetailForm.IPiece => ({
-    dress: A.sheetY, size: [0.9, 0.4, 0.07], at: [0, 0.3, scaled<never>(0.17, difference<never>(rib, 2))],
+    dress: APPARATUS_DRESSES.sheetY, size: [0.9, 0.4, 0.07], at: [0, 0.3, scaled<never>(0.17, difference<never>(rib, 2))],
   })),
 );
 
 /** Toe and heel pieces of a ski binding: a housing over a plate, with the jaw toward the boot. */
 const binding = (boot: 1 | -1): IDetailForm.Dress => piecedForm(
-  { dress: A.sheetY, size: [1, 0.2, 1], at: [0, -0.4, 0] },
+  { dress: APPARATUS_DRESSES.sheetY, size: [1, 0.2, 1], at: [0, -0.4, 0] },
   {
     dress: carvedForm("z", [
       [0, 0.5, 0.5, 3],
@@ -141,7 +141,7 @@ const binding = (boot: 1 | -1): IDetailForm.Dress => piecedForm(
     size: [0.84, 0.8, 0.66],
     at: [0, 0.1, scaled<never>(-0.16, boot)],
   },
-  { dress: A.sheetZ, size: [1, 0.22, 0.2], at: [0, 0.12, scaled<never>(0.3, boot)] },
+  { dress: APPARATUS_DRESSES.sheetZ, size: [1, 0.22, 0.2], at: [0, 0.12, scaled<never>(0.3, boot)] },
 );
 
 /** A wheel of urethane: rounded lips, and a bearing sunk into either face. */
@@ -178,7 +178,7 @@ const BUSHINGS: IDetailForm.Dress = turnedForm([
 
 /** A truck under its plate: the hanger with its axle, on two bushings round a kingpin. */
 const TRUCK: IDetailForm.Dress = piecedForm(
-  { dress: A.sheetY, size: [0.42, 0.14, 1], at: [0, 0.43, 0] },
+  { dress: APPARATUS_DRESSES.sheetY, size: [0.42, 0.14, 1], at: [0, 0.43, 0] },
   { dress: BUSHINGS, size: [0.17, 0.56, 0.17], at: [0, 0.1, 0] },
   {
     dress: carvedForm("x", [
@@ -197,7 +197,7 @@ const SLATS: IDetailForm.Dress = piecedForm(...Array.from({ length: 5 }, (
   _,
   slat,
 ): IDetailForm.IPiece => ({
-  dress: A.sheetY, size: [0.17, 1, 1], at: [scaled<never>(0.2075, difference<never>(slat, 2)), 0, 0],
+  dress: APPARATUS_DRESSES.sheetY, size: [0.17, 1, 1], at: [scaled<never>(0.2075, difference<never>(slat, 2)), 0, 0],
 })));
 
 /** Which form draws each part of the implements of the sports. */
@@ -297,7 +297,7 @@ export const SPORT_DRESSES = {
     [0, 1, 1], [0.975, 1, 1], [0.9755, 1.14, 1.14], [0.996, 1.14, 1.14], [1, 1, 1],
   ])]],
   landingMat: [[/^(bed|leftPad|rightPad)$/, FOAM_BLOCK]],
-  padelCourt: [[/^\w+Post$/, A.tubeY]],
+  padelCourt: [[/^\w+Post$/, APPARATUS_DRESSES.tubeY]],
   poloMallet: [[/^head$/, turnedForm([
     [0, 0], [0.38, 0, 0.075], [0.71, 0, 0.29], [0.92, 0, 0.62], [1, 0, 1], [1, 0.3], [0.96, 0.305], [0.96, 0.33], [1, 0.335],
     [1, 0.665], [0.96, 0.67], [0.96, 0.695], [1, 0.7], [1, 1, -1], [0.92, 1, -0.62], [0.71, 1, -0.29], [0.38, 1, -0.075], [0, 1],
@@ -306,7 +306,7 @@ export const SPORT_DRESSES = {
     // The wall is rolled in at both ends.
     [0.55, 0], [0.9, 0, 0.12], [1, 0, 0.5], [1, 1, -0.5], [0.9, 1, -0.12], [0.55, 1], [0, 1, -0.4], [0, 0, 0.4],
   ])]],
-  runnerSled: [[/^deck$/, SLATS], [/^steeringBar$/, A.sheetY], [/Knee/, A.sheetZ]],
+  runnerSled: [[/^deck$/, SLATS], [/^steeringBar$/, APPARATUS_DRESSES.sheetY], [/Knee/, APPARATUS_DRESSES.sheetZ]],
   shot: [[/^shot$/, halvedBall([
     // A plug closes the hole that the shot is filled through.
     [0, 0], [0.24, 0], [0.26, 0.05], [0.28, 0.05], [0.3, 0.0461], [0.3827, 0.0761], [0.5, 0.134], [0.6088, 0.2066],
@@ -326,7 +326,7 @@ export const SPORT_DRESSES = {
   surfboard: [[/^fin/, workedEdge("z", [
     [0, 0.6], [0.15, 0.35], [0.35, 0.12], [0.5, 0], [0.65, 0.12], [0.85, 0.35], [1, 0.6],
   ])]],
-  throwingCircle: [[/^rim$/, easedRing], [/^stopFoot$/, A.sheetY]],
-  transitionRack: [[/^bar$/, A.beadedBar]],
-  vaultingTable: [[/^base$/, A.sheetY]],
+  throwingCircle: [[/^rim$/, easedRing], [/^stopFoot$/, APPARATUS_DRESSES.sheetY]],
+  transitionRack: [[/^bar$/, APPARATUS_DRESSES.beadedBar]],
+  vaultingTable: [[/^base$/, APPARATUS_DRESSES.sheetY]],
 } as const satisfies Readonly<Record<string, readonly IDetailForm.Row[]>>;

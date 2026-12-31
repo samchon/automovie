@@ -11,11 +11,19 @@ import type { IPathTree } from "../../path-tree/IPathTree";
 import { pathNode } from "../../path-tree/pathNode";
 import { pathValue } from "../../path-tree/pathValue";
 
+interface IContourWalk {
+  /** Points of the walk when its slits were cut. */
+  readonly prepared: AutoMovieVector3Tuple[];
+
+  /** The walk through every later source knot, made when it is first resolved. */
+  expanded?: AutoMovieVector3Tuple[];
+}
+
 /**
  * Freeze branch slit choices and expand them through shared refinements.
  *
  * Every prepare call must finish before the first resolve. Ring order and point
- * identities stay fixed.
+ * identities stay fixed, so a walk is expanded once. Callers must not change it.
  */
 export function planContourWalks64<R extends IAutoMoviePlanContourWalks64Ring>(
   owner: (point: AutoMovieVector3Tuple) => R | undefined,
@@ -28,8 +36,9 @@ export function planContourWalks64<R extends IAutoMoviePlanContourWalks64Ring>(
   ) => void,
 ): IAutoMoviePlanContourWalks64Plans<R> {
   /** Prepared walks by the ids of their rings in order. */
-  const walks: IPathTree<string, AutoMovieVector3Tuple[]> = { next: new Map() };
-  const indices: Map<R, Map<string, number>> = new Map();
+  const walks: IPathTree<string, IContourWalk> = { next: new Map() };
+  /** Point indices of the final rings, shared by all resolved walks. */
+  const settled: Map<R, Map<string, number>> = new Map();
   let resolving: boolean = false;
   function names(rings: R[], selection: number[]): string[] {
     return selection.map((index: number): string => rings[index].id);
@@ -41,26 +50,38 @@ export function planContourWalks64<R extends IAutoMoviePlanContourWalks64Ring>(
     const node = pathNode(walks, names(rings, selection));
     if (node.value) return;
     let points: AutoMovieVector3Tuple[] = rings[selection[0]!]!.points;
-    for (let i: number = 1; i < selection.length; i++)
+    for (let i: number = 1; i < selection.length; i++) {
+      // The last slit may have added more points to a ring than its own, and the
+      // next one must choose among the present edges. The rings still change.
+      if (i > 1) points = expand(points, new Map());
       points = AutoMovieGeometryContourSlit64.join(
         points,
         rings[selection[i]!]!.points,
         inserted,
       );
-    node.value = points;
+    }
+    node.value = { prepared: points };
   }
   function resolve(rings: R[], selection: number[]): AutoMovieVector3Tuple[] {
     if (selection.length === 1) {
       resolving = true;
       return rings[selection[0]!]!.points;
     }
-    const walk: AutoMovieVector3Tuple[] | undefined =
+    const known: IContourWalk | undefined =
       selection.length === 0
         ? undefined
         : pathValue(walks, names(rings, selection));
-    if (!walk)
+    if (!known)
       throw new Error("Branch contour walk was not prepared before emission");
     resolving = true;
+    known.expanded ??= expand(known.prepared, settled);
+    return known.expanded;
+  }
+  /** Follow each ring through every point it now holds. The indices serve while no ring changes. */
+  function expand(
+    walk: AutoMovieVector3Tuple[],
+    indices: Map<R, Map<string, number>>,
+  ): AutoMovieVector3Tuple[] {
     const output: AutoMovieVector3Tuple[] = [];
     for (let i: number = 0; i < walk.length; i++) {
       const p: AutoMovieVector3Tuple = walk[i]!;

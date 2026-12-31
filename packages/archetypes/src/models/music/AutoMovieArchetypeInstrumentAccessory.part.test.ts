@@ -8,18 +8,18 @@ import { requireArchetypeFixture } from "../../internal/test/archetypes/requireA
 import { assertMatterMass } from "../../internal/test/parts/assertMatterMass";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeInstrumentAccessory as Accessory } from "./AutoMovieArchetypeInstrumentAccessory";
+import { AutoMovieArchetypeInstrumentAccessory } from "./AutoMovieArchetypeInstrumentAccessory";
 
 // A band of 3 mm round a clear span of half a metre.
 test("arches the guitar strap part over its span", () =>
-  assertObjectPart(Accessory.part({ kind: "guitarStrap" }), {
+  assertObjectPart(AutoMovieArchetypeInstrumentAccessory.part({ kind: "guitarStrap" }), {
     kg: 0.12,
     size: [0.506, 0.453, 0.05],
     tolerance: 1e-4,
   }));
 
 test("follows a guitar strap from both narrow tabs to the padded crown", () => {
-  const strap = Accessory.part({
+  const strap = AutoMovieArchetypeInstrumentAccessory.part({
     kind: "guitarStrap", span: 0.6, drop: 0.4, thickness: 0.004, width: 0.06,
   });
   const fixture = openPartFixture({ strap: { part: strap, detail: "high" } });
@@ -54,13 +54,13 @@ test("follows a guitar strap from both narrow tabs to the padded crown", () => {
 });
 
 test("weighs a guitar strap part of stated sizes by its leather", () =>
-  assertMatterMass(Accessory.part({ kind: "guitarStrap", span: 0.5 }), 0.12));
+  assertMatterMass(AutoMovieArchetypeInstrumentAccessory.part({ kind: "guitarStrap", span: 0.5 }), 0.12));
 
 test("hangs both ends of the guitar strap part level at any drop", () =>
   readObjects(
     {
-      reference: Accessory.part({ kind: "guitarStrap" }),
-      long: Accessory.part({ kind: "guitarStrap", drop: 0.6 }),
+      reference: AutoMovieArchetypeInstrumentAccessory.part({ kind: "guitarStrap" }),
+      long: AutoMovieArchetypeInstrumentAccessory.part({ kind: "guitarStrap", drop: 0.6 }),
     },
     ({ site }) => {
       for (const [id, drop] of [["reference", 0.45], ["long", 0.6]] as const) {
@@ -74,7 +74,7 @@ test("hangs both ends of the guitar strap part level at any drop", () =>
 
 // A loop of 26 cm, a lead of 8 cm and a hook of 18 mm, and half a cord and half a wire.
 test("hangs the saxophone strap part from the nape", () =>
-  assertObjectPart(Accessory.part({ kind: "saxophoneStrap" }), {
+  assertObjectPart(AutoMovieArchetypeInstrumentAccessory.part({ kind: "saxophoneStrap" }), {
     kg: 0.06,
     size: [0.167, 0.36325, 0.0105],
     foot: -0.36325,
@@ -88,9 +88,9 @@ test("fits a saxophone strap to a wider loop, thicker cord and open hook", () =>
   } as const;
   const build = { hookMouth: 60, hookWire: 0.75, adjuster: { width: 4, height: 3, depth: 2 } };
   readObjects({
-    fitted: Accessory.part({ ...strap, build, kg: 0.08 }),
-    narrow: Accessory.part({ ...strap, build }),
-    wide: Accessory.part({ ...strap, build: { ...build, hookMouth: 120 } }),
+    fitted: AutoMovieArchetypeInstrumentAccessory.part({ ...strap, build, kg: 0.08 }),
+    narrow: AutoMovieArchetypeInstrumentAccessory.part({ ...strap, build }),
+    wide: AutoMovieArchetypeInstrumentAccessory.part({ ...strap, build: { ...build, hookMouth: 120 } }),
   }, ({ site, extent, weigh }) => {
     assertTriple(site("fitted", "neck").at, [0, -0.008, 0], "under the cord");
     assertTriple(site("fitted", "adjuster").at, [0, -0.304, 0], "below the loop");
@@ -103,13 +103,13 @@ test("fits a saxophone strap to a wider loop, thicker cord and open hook", () =>
 });
 
 test("weighs a saxophone strap part of stated sizes by its matter", () =>
-  assertMatterMass(Accessory.part({ kind: "saxophoneStrap", lead: 0.08 }), 0.06));
+  assertMatterMass(AutoMovieArchetypeInstrumentAccessory.part({ kind: "saxophoneStrap", lead: 0.08 }), 0.06));
 
 test("lowers the hook of the saxophone strap part with its lead alone", () =>
   readObjects(
     {
-      reference: Accessory.part({ kind: "saxophoneStrap" }),
-      long: Accessory.part({ kind: "saxophoneStrap", lead: 0.12 }),
+      reference: AutoMovieArchetypeInstrumentAccessory.part({ kind: "saxophoneStrap" }),
+      long: AutoMovieArchetypeInstrumentAccessory.part({ kind: "saxophoneStrap", lead: 0.12 }),
     },
     ({ site }) => {
       for (const [id, hook] of [["reference", -0.3525], ["long", -0.3925]] as const) {
@@ -122,14 +122,14 @@ test("lowers the hook of the saxophone strap part with its lead alone", () =>
 
 // High detail rounds the corners, so only the thickness is the same in both.
 test("lays the plectrum part flat", () =>
-  assertObjectPart(Accessory.part({ kind: "plectrum" }), {
+  assertObjectPart(AutoMovieArchetypeInstrumentAccessory.part({ kind: "plectrum" }), {
     kg: 0.0005,
     size: [undefined, 0.0008, undefined],
   }));
 
 test("cuts the plectrum to the stated outline and sets the pinch behind the tip", () =>
   readObjects({
-    pick: Accessory.part({
+    pick: AutoMovieArchetypeInstrumentAccessory.part({
       kind: "plectrum", length: 0.04, thickness: 0.0012, width: 0.03, kg: 0.0009,
       build: {
         outline: [{ out: 0.05, up: 0.5 }, { out: 0.45, up: -0.2 }, { out: 0.3, up: -0.5 }],
@@ -145,10 +145,10 @@ test("cuts the plectrum to the stated outline and sets the pinch behind the tip"
   }));
 
 test("weighs a plectrum part of stated sizes by its celluloid", () =>
-  assertMatterMass(Accessory.part({ kind: "plectrum", length: 0.03 }), 0.0005));
+  assertMatterMass(AutoMovieArchetypeInstrumentAccessory.part({ kind: "plectrum", length: 0.03 }), 0.0005));
 
 test("points the plectrum part away from the fingers that pinch it", () =>
-  readObjects({ it: Accessory.part({ kind: "plectrum" }) }, ({ site, extent }) => {
+  readObjects({ it: AutoMovieArchetypeInstrumentAccessory.part({ kind: "plectrum" }) }, ({ site, extent }) => {
     assertTriple(site("it", "pickTip").at, [0, 0.0004, 0.015], "tip");
     assertTriple(site("it", "pickTip").out, [0, 0, 1], "forward");
     assertTriple(site("it", "pick").at, [0, 0.0004, -0.0075], "fingers");
@@ -157,7 +157,7 @@ test("points the plectrum part away from the fingers that pinch it", () =>
     assertTriple([max.x + min.x, min.y, 0], [0, 0, 0], "alike on both sides, on the floor");
   }));
 
-test.each(Accessory.CHOICES.kind)(
+test.each(AutoMovieArchetypeInstrumentAccessory.CHOICES.kind)(
   "draws a distinct high-detail surface for %s while keeping low-detail physics invariant",
-  (kind) => assertPartDualDetail({ [kind]: Accessory.part({ kind }) }),
+  (kind) => assertPartDualDetail({ [kind]: AutoMovieArchetypeInstrumentAccessory.part({ kind }) }),
 );

@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { OTHER_KIND_REASON } from "../../../executable/cases/internal/OTHER_KIND_REASON";
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeClinicalMedical } from "./AutoMovieArchetypeClinicalMedical";
 
 const { REFERENCE, create, part } = AutoMovieArchetypeClinicalMedical;
@@ -17,10 +17,10 @@ const { REFERENCE, create, part } = AutoMovieArchetypeClinicalMedical;
 describe("AutoMovieArchetypeClinicalMedical", (): void => {
   test("hangs a measured tube from its yoke with the chestpiece on it", (): void => {
     const tube = { stretch: null, bend: 0.002, twist: 0.001, damping: 0.9, source: "Authored for this test." };
-    const publication = requireArchetypeFixture(compiler.model.compile(
+    const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(
       create({ kind: "stethoscope", ...REFERENCE.stethoscope, tube }),
     ));
-    const yields = requireArchetypeFixture(compiler.model.product(publication, { type: "yields" }));
+    const yields = requireArchetypeFixture(archetypeFamilyCompiler.model.product(publication, { type: "yields" }));
     const stem = yields.stem;
     assert.ok(stem?.type === "cord");
     // The chest is a turned body, whose bands the tube carries one by one.
@@ -73,11 +73,11 @@ test("binds the loose bandage to the roll and the stretcher canvas to all four g
     [{ kind: "stretcher", ...REFERENCE.stretcher }, "canvas",
       ["leftHeadGrip", "leftFootGrip", "rightHeadGrip", "rightFootGrip"]],
   ] as const) {
-    const model = requireArchetypeFixture(compiler.model.compile(create({ ...input, sheet })));
-    const yields = requireArchetypeFixture(compiler.model.product(model, { type: "yields" }));
+    const model = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(create({ ...input, sheet })));
+    const yields = requireArchetypeFixture(archetypeFamilyCompiler.model.product(model, { type: "yields" }));
     assert.deepEqual(yields, { [member]: { type: "sheet", along: "z", ...sheet, held } });
-    const rigid = requireArchetypeFixture(compiler.model.compile(create(input)));
-    assert.deepEqual(requireArchetypeFixture(compiler.model.product(rigid, { type: "yields" })), {});
+    const rigid = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(create(input)));
+    assert.deepEqual(requireArchetypeFixture(archetypeFamilyCompiler.model.product(rigid, { type: "yields" })), {});
   }
 });
 
@@ -88,10 +88,10 @@ test("rejects a prescribed drop for a measured stretcher sheet", () => {
 });
 
 test("lowers the patient with the canvas and leaves the pole grips level", () => {
-  const model = requireArchetypeFixture(compiler.model.compile(
+  const model = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(
     create({ kind: "stretcher", ...REFERENCE.stretcher, sag: 0.04 }),
   ));
-  const reader = requireArchetypeFixture(compiler.model.prepare(model, {
+  const reader = requireArchetypeFixture(archetypeFamilyCompiler.model.prepare(model, {
     tables: ["site"], sites: ["top", "leftHeadGrip"],
   }));
   const placement = {
@@ -118,8 +118,8 @@ for (const mode of ["model", "part"] as const) {
   const compile = (input: AutoMovieArchetypeClinicalMedical.IParams) => {
     const declaration = mode === "model"
       ? create(input)
-      : A.model("instrument", A.use(part({ ...input, kg: input.mass })));
-    return requireArchetypeFixture(compiler.model.compile(declaration));
+      : AutoMovieArchetypePart.model("instrument", AutoMovieArchetypePart.use(part({ ...input, kg: input.mass })));
+    return requireArchetypeFixture(archetypeFamilyCompiler.model.compile(declaration));
   };
 
   for (const [name, build, reason] of [
@@ -149,7 +149,7 @@ for (const mode of ["model", "part"] as const) {
       translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
     };
     const surface = (model: typeof syringe, seat: string, member: string) => {
-      const reader = requireArchetypeFixture(compiler.model.prepare(model, {
+      const reader = requireArchetypeFixture(archetypeFamilyCompiler.model.prepare(model, {
         tables: ["mesh", "site"], sites: [seat],
       }));
       const { frame } = requireArchetypeFixture(reader.read({ type: "site", id: seat, state: {}, placement }));
@@ -187,7 +187,7 @@ for (const mode of ["model", "part"] as const) {
       const model = compile({
         kind: "syringe", ...REFERENCE.syringe, build: { marks: [-0.2, 0.3], line },
       });
-      const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["mesh"], sites: [] }));
+      const reader = requireArchetypeFixture(archetypeFamilyCompiler.model.prepare(model, { tables: ["mesh"], sites: [] }));
       for (const [member, start] of [["mark0", -0.014], ["mark1", 0.021]] as const) {
         let low = Infinity;
         let high = -Infinity;
@@ -220,7 +220,7 @@ for (const mode of ["model", "part"] as const) {
     for (const input of instruments) {
       const mass = input.mass * 1.2;
       const model = compile({ ...input, mass });
-      const scene = requireArchetypeFixture(compiler.model.product(model, { type: "scene" }));
+      const scene = requireArchetypeFixture(archetypeFamilyCompiler.model.product(model, { type: "scene" }));
       assert.deepEqual(new Set(scene.materials.map(({ baseColor }) => baseColor.hex)),
         new Set(Object.values(input.colors)), input.kind);
       const paint = new Map(scene.materials.map(({ id, baseColor }) => [id, baseColor.hex]));
@@ -280,7 +280,7 @@ for (const mode of ["model", "part"] as const) {
       kind: "bandageRoll", diameter: 0.045, coreDiameter: 0.01,
       width: 0.05, tailLength: 0.05, tailThickness: 0.0008, mass: 0.03,
     });
-    const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["mesh"], sites: [] }));
+    const reader = requireArchetypeFixture(archetypeFamilyCompiler.model.prepare(model, { tables: ["mesh"], sites: [] }));
     const roll = cells(model.model.parts, "roll");
     for (const unwound of [0, 0.5, 1, 0]) {
       // Half the cloth occupies half the annulus. The last turn retains 5% of its radial depth.
@@ -315,7 +315,7 @@ for (const mode of ["model", "part"] as const) {
     for (const [model, member, width] of [
       [syringe, "needle", 0.0004], [meter, "probe", 0.004], [meter, "body", 0.02], [meter, "key", 0.009],
     ] as const) {
-      const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["mesh"], sites: [] }));
+      const reader = requireArchetypeFixture(archetypeFamilyCompiler.model.prepare(model, { tables: ["mesh"], sites: [] }));
       const pieces = cells(model.model.parts, member);
       let low = Infinity;
       let high = -Infinity;
@@ -342,10 +342,10 @@ test("draws the stethoscope bell around the stated waist in both high detail ass
   } as const;
   for (const instrument of [
     create({ ...settings, detail: "high" }),
-    A.model("scope", A.use(part(settings), { detail: "high" })),
+    AutoMovieArchetypePart.model("scope", AutoMovieArchetypePart.use(part(settings), { detail: "high" })),
   ]) {
-    const publication = requireArchetypeFixture(compiler.model.compile(instrument));
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["mesh"], sites: [] }));
+    const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(instrument));
+    const reader = requireArchetypeFixture(archetypeFamilyCompiler.model.prepare(publication, { tables: ["mesh"], sites: [] }));
     const visible = publication.model.materials.filter(({ opacity }) => opacity !== 0);
     const waist = new Set<number>();
     for (const member of cells(publication.model.parts, "chest")) {

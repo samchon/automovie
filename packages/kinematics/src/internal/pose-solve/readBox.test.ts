@@ -77,6 +77,25 @@ test("the reachable hinge branch beats the nearer mirror without moving either n
   assert.deepEqual(reach, { ...at(55), other: at(65), jointsOnly: true });
 });
 
+test("a joint ramps to its speed cap from the tangent on either side", () => {
+  const rig = drawChain("bar", [{ length: 1, freedom: { speed: 1, acceleration: 4 } }]);
+  const stated = stateBodies({ bodies: [{ rig, fixed: true }], statements: [] });
+  const zero = { x: 0, y: 0, z: 0 };
+  const at = (value: number): IAutoMovieResolvedPose => ({
+    bodies: [{ ...stated.pose.bodies[0]!, values: Float64Array.of(value),
+      velocity: { linear: zero, angular: zero }, rates: Float64Array.of(0.5) }],
+  });
+  for (const direction of [-1, 1] as const) {
+    const reach = { from: at(0), over: 1, direction, jointsOnly: true };
+    // Reaching +1 takes 1/8 second and loses 1/32 degree. Reversing to -1
+    // takes 3/8 second and loses 9/32 degree.
+    for (const [asked, found] of [[2, 31 / 32], [-2, -23 / 32], [0.5, 0.5]] as const) {
+      const problem = stateProblem(askPose(stated, { reach, near: at(direction * asked) }));
+      assert.equal(beginPose(problem).bodies[0]!.values[0], direction * found);
+    }
+  }
+});
+
 test("joint acceleration confines a short passage to its two tangents and keeps the passing rate", () => {
   const rig = drawChain("bar", [{ length: 1, freedom: { acceleration: 8 } }]);
   const stated = stateBodies({ bodies: [{ rig, fixed: true }], statements: [] });
@@ -159,6 +178,30 @@ test.each([-1, 1])("a reversing hinge admits one tangent for both cubic gaps, si
       assert.ok(Math.abs((6 * mean - 2 * rate) / h) <= 12 + 1e-10);
       assert.ok(Math.abs((6 * mean - 4 * rate) / h) <= 12 + 1e-10);
     }
+  }
+});
+
+test.each([-1, 1])("a ramp reaching the speed cap before the knot keeps the closest legal tangent, sign %i", (sign) => {
+  const rig = drawChain("arm", [{ length: 1, freedom: { acceleration: 4, speed: 3 } }]);
+  const stated = stateBodies({ bodies: [{ rig, fixed: true }], statements: [] });
+  const zero = { x: 0, y: 0, z: 0 };
+  const at = (angle: number): IAutoMovieResolvedPose => ({
+    bodies: [{ ...stated.pose.bodies[0]!, values: Float64Array.of(angle),
+      velocity: { linear: zero, angular: zero }, rates: Float64Array.of(0) }],
+  });
+  // The ramp reaches 3 at 0.75 s. Its area is 1.125 + 0.75 degrees.
+  // For one cubic the first acceleration requires v >= 3.625.
+  const near = at(sign * 1.875);
+  const reach = { jointsOnly: true, from: at(0), over: 1, direction: 1 } as const;
+  for (const cap of [3, 2.5]) {
+    const rates = cap === 3 ? null : { least: Float64Array.of(-cap), most: Float64Array.of(cap) };
+    const problem = stateProblem(askPose(stated, { near, reach, rates }));
+    const state = readState(problem, near);
+    const expected = sign * cap;
+    assert.deepEqual(ratesInReach(problem, state), { least: Float64Array.of(expected), most: Float64Array.of(expected) });
+    const pose = rateOfPose(problem, state, holdPose(problem, state), false).pose;
+    assert.ok(Math.abs(pose.bodies[0]!.rates![0]! - expected) < 1e-10);
+    assert.ok(Math.abs(6 * sign * 1.875 - 2 * expected) > 4, "the cubic still misses acceleration");
   }
 });
 

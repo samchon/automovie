@@ -101,16 +101,14 @@ export namespace AutoMovieArchetypeStairs {
    * Names the staged contacts on the flight.
    *
    * `step1` through `step<steps>` are ledges facing `-Z`, with the last at the
-   * first edge of the landing. `landing` covers the level top. `leftRail` and
-   * `rightRail`, when present, are sloped bars on `+X` and `-X`.
-   * `leftHandrail` and `rightHandrail` are the same bars as the line a hand
-   * glides along, from one tread before the first nosing to the landing.
+   * first edge of the landing. `landing` covers the level top. `leftHandrail`
+   * and `rightHandrail`, when present, are the sloped bars on `+X` and `-X` as
+   * the line a hand glides along, from one tread before the first nosing to the
+   * landing.
    */
   export type Affordance =
     | `step${number}`
     | "landing"
-    | "leftRail"
-    | "rightRail"
     | "leftHandrail"
     | "rightHandrail";
 

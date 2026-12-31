@@ -5,8 +5,8 @@ import type { IPartFixture } from "../../internal/test/archetypes/IPartFixture";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeSeat as Seat } from "./AutoMovieArchetypeSeat";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeSeat } from "./AutoMovieArchetypeSeat";
 
 const sine = (degrees: number): number => Math.sin((degrees * Math.PI) / 180);
 const cosine = (degrees: number): number => Math.cos((degrees * Math.PI) / 180);
@@ -16,7 +16,7 @@ const CORNERS = ["backTopDrape", "leftArm", "leftCornerSeat", "rightArm", "right
 
 test("stands every named seat on the floor with its own contacts", (): void => {
   const fixture: IPartFixture = openPartFixture(
-    Object.fromEntries(Seat.KINDS.map((kind) => [kind, Seat.part({ kind })])),
+    Object.fromEntries(AutoMovieArchetypeSeat.KINDS.map((kind) => [kind, AutoMovieArchetypeSeat.part({ kind })])),
   );
   try {
     for (const [kind, seat, front, top, mass, sites] of [
@@ -44,7 +44,7 @@ test("stands every named seat on the floor with its own contacts", (): void => {
 });
 
 test("swivels an office chair without a stop and leans its back up to 25 degrees", (): void =>
-  readPart(Seat.part({ kind: "office" }), (chair) => {
+  readPart(AutoMovieArchetypeSeat.part({ kind: "office" }), (chair) => {
     chair.stands("seat", [0, 0.45, 0.2275], [0, 1, 0]);
     for (const turn of [90, 450]) chair.shifts("seat", { swivel: turn }, [0.2275, 0, -0.2275]);
     // From the pin at 0.43 m the hand on the back stands 0.425 m up and 1.5 cm behind.
@@ -60,7 +60,7 @@ test("swivels an office chair without a stop and leans its back up to 25 degrees
   }));
 
 test("rests each foot of a bar stool on its half of the bar", (): void =>
-  readPart(Seat.part({ kind: "barStool" }), (stool) => {
+  readPart(AutoMovieArchetypeSeat.part({ kind: "barStool" }), (stool) => {
     // A leg stands a radius of 2 cm inside the rim of 16 cm, on the diagonal.
     const leg = 0.14 * Math.SQRT1_2;
     stool.stands("footrest", [0, 0.34, leg], [0, 1, 0]);
@@ -69,14 +69,14 @@ test("rests each foot of a bar stool on its half of the bar", (): void =>
   }));
 
 test("keeps the stated pan and footrest heights when drawing seat diagonals", () => {
-  const stool = Seat.part({
+  const stool = AutoMovieArchetypeSeat.part({
     kind: "barStool", seatHeight: 0.8, seatWidth: 0.4, leg: 0.06, footrestDrop: 0.38,
   });
   readPart(stool, (part) => {
     part.stands("seat", [0, 0.8, 0.2]);
     part.stands("footrest", [0, 0.42, 0.17 * Math.SQRT1_2]);
   });
-  const sofa = Seat.part({
+  const sofa = AutoMovieArchetypeSeat.part({
     kind: "sofa", seatHeight: 0.48, seatWidth: 0.6, seatDepth: 0.5, cornerGap: 0.01,
   });
   readPart(sofa, (part) => {
@@ -87,7 +87,7 @@ test("keeps the stated pan and footrest heights when drawing seat diagonals", ()
 });
 
 test("widens a shared seat by its places", (): void =>
-  readPart(Seat.part({ kind: "bench", places: 3 }), (bench) => {
+  readPart(AutoMovieArchetypeSeat.part({ kind: "bench", places: 3 }), (bench) => {
     bench.spans([-0.915, 0, -0.31], [0.915, 0.9125, 0.28]);
     bench.stands("frontLeftGrip", [0.885, 0.4375, 0.18], [0, -1, 0]);
     bench.stands("rearRightGrip", [-0.885, 0.4375, -0.18], [0, -1, 0]);
@@ -95,7 +95,7 @@ test("widens a shared seat by its places", (): void =>
   }));
 
 test("lifts a sofa on feet by the boards that hang under it", (): void =>
-  readPart(Seat.part({ kind: "sofa", footHeight: 0.1 }), (sofa) => {
+  readPart(AutoMovieArchetypeSeat.part({ kind: "sofa", footHeight: 0.1 }), (sofa) => {
     sofa.spans([-0.6, 0, -0.305], [0.6, 0.82, 0.275]);
     sofa.stands("frontLeftGrip", [0.45, 0.115, 0.26], [0, -1, 0]);
     sofa.stands("rearRightGrip", [-0.45, 0.115, -0.26], [0, -1, 0]);
@@ -113,7 +113,7 @@ test("lifts a sofa on feet by the boards that hang under it", (): void =>
 
 test("builds a wing chair without a name from its parts", (): void =>
   readPart(
-    Seat.part({ form: { ...Seat.FORMS.dining, name: "wing chair", arms: "panels" }, mass: 14 }),
+    AutoMovieArchetypeSeat.part({ form: { ...AutoMovieArchetypeSeat.FORMS.dining, name: "wing chair", arms: "panels" }, mass: 14 }),
     (chair) => {
       chair.spans([-0.29, 0, -0.245], [0.29, 0.83, 0.215]);
       assert.ok(Math.abs(chair.weigh().mass - 14) <= 1e-9);
@@ -124,12 +124,12 @@ test("builds a wing chair without a name from its parts", (): void =>
   ));
 
 test("keeps the seat, the support and the mass under a detailed pan", (): void => {
-  const part = Seat.part({
+  const part = AutoMovieArchetypeSeat.part({
     drawings: { "body-pan": { type: "bevel", width: 0.43, height: 0.04, depth: 0.43, inset: 0.01 } },
   });
   const read = (detail: "low" | "high") => {
     let result: unknown;
-    readPart(A.use(part, { detail }), (chair) => {
+    readPart(AutoMovieArchetypePart.use(part, { detail }), (chair) => {
       result = [chair.weigh(), chair.port("seat"), chair.port("base"), chair.sites()];
     });
     return result;
@@ -138,4 +138,4 @@ test("keeps the seat, the support and the mass under a detailed pan", (): void =
 });
 
 test("refuses a seat lower than its pan is thick", (): void =>
-  refusePart(Seat.part({ seatHeight: 0.03 }), /heights must increase/));
+  refusePart(AutoMovieArchetypeSeat.part({ seatHeight: 0.03 }), /heights must increase/));

@@ -22,7 +22,7 @@ import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { limbs } from "./limbs";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { floorWay } from "./floorWay";
 import { footing } from "./footing";
 import { onSides } from "./onSides";
@@ -74,7 +74,7 @@ function pulldown(lean: number, start: IPlace, effort: IPlace): IStagedCase {
     also: [
       ...leaning(lean),
       ...both((side) => [
-        ...LOWS.map((when) => seen.bent(`${side}LowerArm`, when, -5, 40)), ...TOPS.map((when) => seen.past(gripOf(side), "throat", AXES.up, when, { least: limbs.metre(-0.25), most: limbs.metre(0.05) })), ...TOPS.map((when) => seen.past(`${side}LowerArm`, `${side}UpperArm`, AXES.up, when, { most: limbs.metre(-0.12) })),
+        ...LOWS.map((when) => bodySeen.bent(`${side}LowerArm`, when, -5, 40)), ...TOPS.map((when) => bodySeen.past(gripOf(side), "throat", AXES.up, when, { least: limbs.metre(-0.25), most: limbs.metre(0.05) })), ...TOPS.map((when) => bodySeen.past(`${side}LowerArm`, `${side}UpperArm`, AXES.up, when, { most: limbs.metre(-0.12) })),
       ]),
       ...rises(effort[0] - start[0]),
     ],
@@ -95,9 +95,9 @@ function seatedRow(): IStagedCase {
     also: [
       ...leaning(0),
       ...both((side) => [
-        ...LOWS.map((when) => seen.bent(`${side}LowerArm`, when, -5, 40)),
+        ...LOWS.map((when) => bodySeen.bent(`${side}LowerArm`, when, -5, 40)),
         ...TOPS.flatMap((when) => [
-          seen.past(gripOf(side), "abdomen", AXES.ahead, when, { least: limbs.metre(-0.02), most: limbs.metre(0.15) }), seen.past(`${side}LowerArm`, `${side}UpperArm`, AXES.ahead, when, { most: limbs.metre(-0.08) }), seen.past(`${side}LowerArm`, `${side}UpperArm`, AXES[side], when, { least: limbs.metre(-0.1), most: limbs.metre(0.15) }),
+          bodySeen.past(gripOf(side), "abdomen", AXES.ahead, when, { least: limbs.metre(-0.02), most: limbs.metre(0.15) }), bodySeen.past(`${side}LowerArm`, `${side}UpperArm`, AXES.ahead, when, { most: limbs.metre(-0.08) }), bodySeen.past(`${side}LowerArm`, `${side}UpperArm`, AXES[side], when, { least: limbs.metre(-0.1), most: limbs.metre(0.15) }),
         ]),
       ]),
     ],
@@ -113,7 +113,7 @@ function pushdown(): IStagedCase {
     also: [
       ...leaning(0),
       ...both((side) => [
-        ...[...LOWS, ...TOPS].map((when) => seen.past(`${side}UpperArm`, `${side}LowerArm`, AXES.up, when, { least: limbs.metre(0.22) })), ...LOWS.map((when) => seen.bent(`${side}LowerArm`, when, 80, 120)), ...TOPS.map((when) => seen.bent(`${side}LowerArm`, when, -5, 30)),
+        ...[...LOWS, ...TOPS].map((when) => bodySeen.past(`${side}UpperArm`, `${side}LowerArm`, AXES.up, when, { least: limbs.metre(0.22) })), ...LOWS.map((when) => bodySeen.bent(`${side}LowerArm`, when, 80, 120)), ...TOPS.map((when) => bodySeen.bent(`${side}LowerArm`, when, -5, 30)),
       ]),
     ],
   });
@@ -134,9 +134,9 @@ function facePull(): IStagedCase {
     also: [
       ...leaning(0),
       ...both((side) => [
-        ...LOWS.map((when) => seen.bent(`${side}LowerArm`, when, -5, 40)), ...[...LOWS, ...TOPS].map((when) => seen.bent(`${side}LowerLeg`, when, 5, 25)),
+        ...LOWS.map((when) => bodySeen.bent(`${side}LowerArm`, when, -5, 40)), ...[...LOWS, ...TOPS].map((when) => bodySeen.bent(`${side}LowerLeg`, when, 5, 25)),
         ...TOPS.flatMap((when) => [
-          seen.past(gripOf(side), "chin", AXES.ahead, when, { least: 0, most: limbs.metre(0.15) }), seen.past(`${side}LowerArm`, `${side}UpperArm`, AXES.up, when, { least: limbs.metre(-0.1), most: limbs.metre(0.1) }), seen.past(`${side}LowerArm`, `${side}UpperArm`, AXES[side], when, { least: limbs.metre(0.12) }),
+          bodySeen.past(gripOf(side), "chin", AXES.ahead, when, { least: 0, most: limbs.metre(0.15) }), bodySeen.past(`${side}LowerArm`, `${side}UpperArm`, AXES.up, when, { least: limbs.metre(-0.1), most: limbs.metre(0.1) }), bodySeen.past(`${side}LowerArm`, `${side}UpperArm`, AXES[side], when, { least: limbs.metre(0.12) }),
         ]),
       ]),
     ],
@@ -167,7 +167,7 @@ function legPress(rest: typeof floorWay.lain): IStagedCase {
       seat: { height: 0.35, width: 0.45, depth: 0.35, thickness: 0.07 }, back: { length: 0.75, thickness: 0.07, lean: 40 },
       plate: { width: 0.75, height: 0.6, thickness: 0.005 }, pegs: { length: 0.3, diameter: 0.05, rise: 0.3 }, holds: { spacing: 0.56, height: 0.45, length: 0.12, diameter: HOLD },
     })), 0.24)],
-    also: [seen.moved("hips", "set/ready", ["set/ready", "set/rest2"], { most: 0.03 }), ...both((side) => [...LOWS.map((when) => seen.bent(`${side}LowerLeg`, when, 70, 110)), ...TOPS.map((when) => seen.bent(`${side}LowerLeg`, when, 3, 45))])],
+    also: [bodySeen.moved("hips", "set/ready", ["set/ready", "set/rest2"], { most: 0.03 }), ...both((side) => [...LOWS.map((when) => bodySeen.bent(`${side}LowerLeg`, when, 70, 110)), ...TOPS.map((when) => bodySeen.bent(`${side}LowerLeg`, when, 3, 45))])],
   });
 }
 
@@ -198,8 +198,8 @@ function proneCurl(): IStagedCase {
       seat: { height, width: 0.43, depth: 1.3, thickness: 0.05 }, pivot: { height: 0.56, ahead: 0.03 }, lever: { arm: 0.38, spacing: 0.52, start: 95, travel: 130, way: "raise" }, stack: { ...STACK, behind: 1.6 },
     }, 0.15, 180)],
     also: [
-      ...curled(5, 110), ...[...LOWS, ...TOPS].map((when) => seen.leans("hips", "neck", AXES.up, when, { least: 75, most: 105 })),
-      ...both((side) => [...LOWS, ...TOPS].flatMap((when) => [seen.past("hips", `${side}LowerLeg`, AXES.up, when, { least: limbs.metre(-0.1), most: limbs.metre(0.1) }), seen.past(`${side}Sole`, GROUND_TOP, AXES.up, when, { least: limbs.metre(0.1) })])),
+      ...curled(5, 110), ...[...LOWS, ...TOPS].map((when) => bodySeen.leans("hips", "neck", AXES.up, when, { least: 75, most: 105 })),
+      ...both((side) => [...LOWS, ...TOPS].flatMap((when) => [bodySeen.past("hips", `${side}LowerLeg`, AXES.up, when, { least: limbs.metre(-0.1), most: limbs.metre(0.1) }), bodySeen.past(`${side}Sole`, GROUND_TOP, AXES.up, when, { least: limbs.metre(0.1) })])),
     ],
   });
 }
@@ -217,7 +217,7 @@ function seatedCurl(rest: typeof floorWay.lain): IStagedCase {
     }, 0.4, 0, [{ of: "lever", value: 5 }])],
     also: [
       ...curled(...bends), ...leaning(15),
-      ...both((side) => [...LOWS, ...TOPS].flatMap((when) => [seen.past(`${side}UpperLeg`, `${side}LowerLeg`, AXES.up, when, { least: limbs.metre(-0.12), most: limbs.metre(0.12) }), seen.past(`${side}Sole`, GROUND_TOP, AXES.up, when, { least: limbs.metre(0.02) })])),
+      ...both((side) => [...LOWS, ...TOPS].flatMap((when) => [bodySeen.past(`${side}UpperLeg`, `${side}LowerLeg`, AXES.up, when, { least: limbs.metre(-0.12), most: limbs.metre(0.12) }), bodySeen.past(`${side}Sole`, GROUND_TOP, AXES.up, when, { least: limbs.metre(0.02) })])),
     ],
   });
 }
@@ -257,19 +257,19 @@ function rolled(side: AutoMovieBodySide, seated: boolean): IContact {
 /** What is seen of a curl of both legs. */
 function curled(start: number, effort: number): setCase.ISeen {
   return both((side) => [
-    ...LOWS.map((when) => seen.bent(`${side}LowerLeg`, when, start - 8, start + 8)), ...TOPS.map((when) => seen.bent(`${side}LowerLeg`, when, effort - 8, effort + 8)),
-    seen.apart(`${side}Foot`, onPart("machine", "roller"), ["set/ready", "set/rest2"], { most: 0.3 }), seen.moved(`${side}LowerLeg`, "set/ready", ["set/ready", "set/top1"], { most: 0.05 }),
+    ...LOWS.map((when) => bodySeen.bent(`${side}LowerLeg`, when, start - 8, start + 8)), ...TOPS.map((when) => bodySeen.bent(`${side}LowerLeg`, when, effort - 8, effort + 8)),
+    bodySeen.apart(`${side}Foot`, onPart("machine", "roller"), ["set/ready", "set/rest2"], { most: 0.3 }), bodySeen.moved(`${side}LowerLeg`, "set/ready", ["set/ready", "set/top1"], { most: 0.05 }),
   ]);
 }
 
 /** The trunk leans back by so many degrees at both ends of the way. */
 function leaning(degrees: number): setCase.ISeen {
-  return [...LOWS, ...TOPS].flatMap((when) => [seen.leans("hips", "neck", AXES.up, when, { least: Math.max(0, degrees - 10), most: degrees + 10 }), ...(degrees === 0 ? [] : [seen.past("neck", "hips", AXES.ahead, when, { most: 0 })])]);
+  return [...LOWS, ...TOPS].flatMap((when) => [bodySeen.leans("hips", "neck", AXES.up, when, { least: Math.max(0, degrees - 10), most: degrees + 10 }), ...(degrees === 0 ? [] : [bodySeen.past("neck", "hips", AXES.ahead, when, { most: 0 })])]);
 }
 
 /** The handle goes up by so many metres, or down where they are negative. */
 function rises(metres: number): setCase.ISeen {
-  return both((side) => setCase.TWICE.map((n) => seen.moved(gripOf(side), n === 1 ? "set/ready" : "set/rest1", `set/top${n}`, { least: limbs.metre(metres - 0.03), most: limbs.metre(metres + 0.03) }, AXES.up)));
+  return both((side) => setCase.TWICE.map((n) => bodySeen.moved(gripOf(side), n === 1 ? "set/ready" : "set/rest1", `set/top${n}`, { least: limbs.metre(metres - 0.03), most: limbs.metre(metres + 0.03) }, AXES.up)));
 }
 
 /** The seat bears the body from the begin, with both feet on the ground. */

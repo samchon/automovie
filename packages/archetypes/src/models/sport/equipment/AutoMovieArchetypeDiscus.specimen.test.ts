@@ -6,16 +6,16 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeSketch as Sketch } from "../../core/AutoMovieArchetypeSketch";
-import { AutoMovieArchetypeDiscus as Discus } from "./AutoMovieArchetypeDiscus";
+import { AutoMovieArchetypeSketch } from "../../core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeDiscus } from "./AutoMovieArchetypeDiscus";
 
 test("The discus keeps its measured rim and hook with a separate drawn profile", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const drawing = Sketch.revolve([
+    const drawing = AutoMovieArchetypeSketch.revolve([
       { x: 0, y: 0 }, { x: 0.015, y: 0.01 }, { x: 0, y: 0.02 },
     ]);
-    const part = Discus.part({
+    const part = AutoMovieArchetypeDiscus.part({
       diameter: 0.22, thickness: 0.044, flat: 0.055, rim: 0.006, hook: 0.035, drawing,
       massKg: 2.3,
       colors: { disc: "#125368", rim: "#235391" },

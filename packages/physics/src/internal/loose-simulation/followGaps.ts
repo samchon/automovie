@@ -1,4 +1,5 @@
 import { lowerSum } from "../clearance/lowerSum";
+import { upperSum } from "../clearance/upperSum";
 import { FOLLOWED } from "./FOLLOWED";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseGap } from "./ILooseGap";
@@ -28,7 +29,12 @@ export function followGaps(
     const followed = search && followSearch(one, search, poses);
     if (!followed || followed.moved > FOLLOWED * one.distance) again.push(meet);
     else if (followed.gap < near || lowerSum(search!.found.reading.near, -followed.moved) < near)
-      found.set(meet, { ...search!.found, gap: followed.gap });
+      found.set(meet, {
+        ...search!.found,
+        gap: followed.gap,
+        lower: lowerSum(search!.found.reading.near, -followed.moved),
+        upper: upperSum(search!.found.reading.far, followed.moved),
+      });
   }
   for (const gap of readMeetGaps(one, again, poses, near)) {
     found.set(gap.meet, gap);

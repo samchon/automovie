@@ -1,44 +1,23 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionOutlineParameter,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
 import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAxis";
-import type { IAutoMovieViewAxisJet } from "../../../geometry/loft/IAutoMovieViewAxisJet";
-import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
-import { AutoMovieGeometryViewAxisJet } from "../../../geometry/surface/AutoMovieGeometryViewAxisJet";
+import { admitChartDirections } from "./admitChartDirections";
+import { fixedAxis } from "./fixedAxis";
 
 /** Straight axis: the station-0 plane moved along its normal `v × u`. */
 export function straight(
-  sourceOrigin: AutoMovieVector3Tuple,
-  sourceU: AutoMovieVector3Tuple,
-  sourceV: AutoMovieVector3Tuple,
-): IAutoMovieViewAxis.IAxis {
-  const origin: AutoMovieVector3Tuple = [...sourceOrigin];
-  const u: AutoMovieVector3Tuple = [...sourceU];
-  const v: AutoMovieVector3Tuple = [...sourceV];
-  const w: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(v, u);
-  function at(station: number): IAutoMovieLoftSectionFrame {
-    return {
-      origin: AutoMovieGeometrySolidVector.add(
-        origin,
-        AutoMovieGeometrySolidVector.scale(w, station),
-      ),
-      u: [...u],
-      v: [...v],
-    };
-  }
-  return {
-    at,
-    jet: (
-      station: number,
-      parameter?: IAutoMovieConstructionOutlineParameter,
-    ): IAutoMovieViewAxisJet.IJet | null =>
-      AutoMovieGeometryViewAxisJet.parameter(
-        AutoMovieGeometryViewAxisJet.fixed(at(station), w, [0, 0, 0]),
-        parameter,
-        station,
-      ),
-  };
+  origin: AutoMovieVector3Tuple,
+  u: AutoMovieVector3Tuple,
+  v: AutoMovieVector3Tuple,
+): IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError, null> {
+  return (
+    admitChartDirections("straight", u, v) ?? {
+      success: true,
+      value: fixedAxis(origin, u, v),
+    }
+  );
 }

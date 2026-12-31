@@ -1,8 +1,8 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigReadingOperations as Reading,
-  AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMoviePhysicalShapeCapsule,
@@ -25,39 +25,39 @@ const NORMAL: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
  * @returns `null` with the fault in the report.
  */
 export function placeOnRound(
-  report: Reading.IReadingReport,
-  segments: Reading.ReadingPath,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   site: IAutoMovieRigidTransform,
   { kind, transform, radius, halfLength }: IAutoMovieRigSolidCylinder | IAutoMoviePhysicalShapeCapsule,
   along: number,
   across: number,
 ): IAutoMovieRigidTransform | null {
-  const solid: IAutoMovieRigidTransform = Rigid.prepareRelative(site)(
+  const solid: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareRelative(site)(
     transform,
   );
-  const axis: IAutoMovieVector3 = Q.rotateVector(solid.rotation, NORMAL);
+  const axis: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(solid.rotation, NORMAL);
   const way: IAutoMovieVector3 = { x: along, y: 0, z: across };
-  const height: number = -V.dot(solid.position, axis);
+  const height: number = -AutoMovieGeometryVector3.dot(solid.position, axis);
   if (
     kind === "cylinder" &&
-    Math.abs(Math.abs(axis.y) - 1) <= Reading.UNIT_TOLERANCE
+    Math.abs(Math.abs(axis.y) - 1) <= AutoMovieGeometryRigReadingOperations.UNIT_TOLERANCE
   ) {
-    const aside: IAutoMovieVector3 = V.subtract(way, solid.position);
-    if (V.length(V.addScaled(aside, axis, -V.dot(aside, axis))) <= radius)
-      return { position: way, rotation: Reading.IDENTITY.rotation };
+    const aside: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(way, solid.position);
+    if (AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.addScaled(aside, axis, -AutoMovieGeometryVector3.dot(aside, axis))) <= radius)
+      return { position: way, rotation: AutoMovieGeometryRigReadingOperations.IDENTITY.rotation };
     return beyond("The place lies beyond the rim of the flat end.");
   }
-  const out: IAutoMovieVector3 = V.scale(
-    V.addScaled(solid.position, axis, height),
+  const out: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+    AutoMovieGeometryVector3.addScaled(solid.position, axis, height),
     -1,
   );
-  const distance: number = V.length(out);
+  const distance: number = AutoMovieGeometryVector3.length(out);
   if (
     Math.abs(height) > halfLength ||
-    distance <= Reading.UNIT_TOLERANCE * radius ||
-    V.distance(V.scale(out, 1 / distance), NORMAL) > Reading.UNIT_TOLERANCE
+    distance <= AutoMovieGeometryRigReadingOperations.UNIT_TOLERANCE * radius ||
+    AutoMovieGeometryVector3.distance(AutoMovieGeometryVector3.scale(out, 1 / distance), NORMAL) > AutoMovieGeometryRigReadingOperations.UNIT_TOLERANCE
   ) {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "unsupported",
       segments,
       value: [along, across],
@@ -67,15 +67,15 @@ export function placeOnRound(
     });
     return null;
   }
-  const straight: number = V.dot(way, axis);
+  const straight: number = AutoMovieGeometryVector3.dot(way, axis);
   if (Math.abs(height + straight) > halfLength)
     return beyond(`The side of the ${kind} ends after ${halfLength - (straight > 0 ? height : -height)} m along its axis.`);
-  const turn: IAutoMovieQuaternion = Q.fromAxisAngleVector(
-    V.scale(axis, V.dot(way, V.cross(axis, NORMAL)) / radius),
+  const turn: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.fromAxisAngleVector(
+    AutoMovieGeometryVector3.scale(axis, AutoMovieGeometryVector3.dot(way, AutoMovieGeometryVector3.cross(axis, NORMAL)) / radius),
   );
   return {
-    position: V.addScaled(
-      V.subtract(Q.rotateVector(turn, out), out),
+    position: AutoMovieGeometryVector3.addScaled(
+      AutoMovieGeometryVector3.subtract(AutoMovieGeometryQuaternion.rotateVector(turn, out), out),
       axis,
       straight,
     ),
@@ -83,7 +83,7 @@ export function placeOnRound(
   };
 
   function beyond(reason: string): null {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "range",
       segments,
       value: [along, across],

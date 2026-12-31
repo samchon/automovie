@@ -1,7 +1,7 @@
 import type { IAutoMovieModelProducts } from "@automovie/interface";
 
 import type { IJointLaw } from "../articulated-rig/IJointLaw";
-import { collectStatedFollowers } from "./statedPoseCouplings";
+import { collectStatedFollowers } from "./collectStatedFollowers";
 
 /**
  * Count the coordinates of each joint that a pose may choose. A joint that follows others

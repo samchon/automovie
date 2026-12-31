@@ -8,8 +8,8 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRunner as Runner } from "../../../templates/AutoMovieArchetypeRunner";
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeRunner } from "../../../templates/AutoMovieArchetypeRunner";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
 import { MATERIAL_DENSITIES } from "../../authored-measures/MATERIAL_DENSITIES";
 import { sidesAlike } from "../../contact-surfaces/sidesAlike";
 import type { IDetailForm } from "../../detail-forms/IDetailForm";
@@ -36,10 +36,14 @@ import { defaultPartDrawing } from "./defaultPartDrawing";
  */
 export function declareMechanismPart(
   thing: IPartMechanism,
-  runner?: typeof Runner.part,
+  runner?: typeof AutoMovieArchetypeRunner.part,
 ): IAutoMoviePartAssembly {
-  const gear: Record<string, NonNullable<Runner.IInput["gear"][string]>> = {};
-  const mounts = new Map<string, Omit<(typeof gear)[string], "part">>();
+  const gear: Record<string, NonNullable<AutoMovieArchetypeRunner.IInput["gear"][string]>> = {};
+  const mounts = new Map<string, {
+    readonly at: IAutoMoviePartRef;
+    readonly demand: { readonly mount: string };
+    readonly joint: Omit<IAutoMoviePartAxis, "from" | "to">;
+  }>();
   const uses: Record<string, IAutoMoviePartUse> = {};
   const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
   const variants: IAutoMoviePartAssembly.IVariant[] = [];
@@ -55,7 +59,7 @@ export function declareMechanismPart(
     contacts[name] = {};
   }
   frames.body!.base = port({ at: [0, 0, 0], ...thing.base, accepts: "base" });
-  ports.base = A.ref("body", "base");
+  ports.base = AutoMovieArchetypePart.ref("body", "base");
 
   /** Joins what a member carries, by its joint or fixed. */
   const hang = (
@@ -64,10 +68,10 @@ export function declareMechanismPart(
     by: IPartJoint | Omit<IPartPlace, "accepts">,
     target: IAutoMoviePartRef,
   ): void => {
-    const source: IAutoMoviePartRef = A.ref(carrier, `${name}Mount`);
+    const source: IAutoMoviePartRef = AutoMovieArchetypePart.ref(carrier, `${name}Mount`);
     frames[carrier]![source.name] = port(by);
     if (!("type" in by)) {
-      joins[name] = A.fixed(source, target);
+      joins[name] = AutoMovieArchetypePart.fixed(source, target);
       return;
     }
     const { type, range, home, drive, travel } = by;
@@ -98,7 +102,7 @@ export function declareMechanismPart(
       frames[name]!.root = member.joint === undefined
         ? port({ at: [0, 0, 0], accepts: "base" })
         : port({ at: member.joint.at, turn: member.joint.turn, accepts: "base" });
-      hang(name, member.on ?? "body", by, A.ref(name, "root"));
+      hang(name, member.on ?? "body", by, AutoMovieArchetypePart.ref(name, "root"));
     }
     for (const [key, solid] of Object.entries(member.solids ?? {})) {
       const id: string = `${name}-${key}`;
@@ -118,9 +122,11 @@ export function declareMechanismPart(
         const mount = placedPort({ at, turn });
         local[site] = mount;
         localSites[site] = { ...surface, frame: mount.frame };
-        sites[site] = ports[site] = A.ref(id, site);
+        const ref: IAutoMoviePartRef = AutoMovieArchetypePart.ref(id, site);
+        ports[site] = ref;
+        sites[site] = ref;
       }
-      const solidPart: IAutoMoviePartLeaf = A.leaf({
+      const solidPart: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
         element: {
           shape: solid.shape,
           material: solid.material,
@@ -144,57 +150,57 @@ export function declareMechanismPart(
       const place: string = `solid-${key}`;
       if (solid.course !== undefined) {
         frames[name]![place] = port(solid);
-        uses[id] = A.use(repeatedRow(key, solidPart, solid.course, []));
-        joins[id] = A.fixed(A.ref(name, place), A.ref(id, "base"));
+        uses[id] = AutoMovieArchetypePart.use(repeatedRow(key, solidPart, solid.course, []));
+        joins[id] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(name, place), AutoMovieArchetypePart.ref(id, "base"));
         continue;
       }
-      const leaf = A.use(solidPart);
+      const leaf = AutoMovieArchetypePart.use(solidPart);
       if (solid.copies === undefined) {
         frames[name]![place] = port(solid);
         uses[id] = leaf;
-        joins[id] = A.fixed(A.ref(name, place), A.ref(id, "origin"));
+        joins[id] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(name, place), AutoMovieArchetypePart.ref(id, "origin"));
         continue;
       }
-      uses[id] = A.repeat(leaf, Object.keys(solid.copies).map((copy) => ({ key: copy })));
+      uses[id] = AutoMovieArchetypePart.repeat(leaf, Object.keys(solid.copies).map((copy) => ({ key: copy })));
       for (const [copy, at] of Object.entries(solid.copies)) {
         frames[name]![`${place}-${copy}`] = port({ at, turn: solid.turn, out: solid.out });
-        joins[`${id}-${copy}`] = A.fixed(
-          A.ref(name, `${place}-${copy}`),
-          A.ref(id, "origin", copy),
+        joins[`${id}-${copy}`] = AutoMovieArchetypePart.fixed(
+          AutoMovieArchetypePart.ref(name, `${place}-${copy}`),
+          AutoMovieArchetypePart.ref(id, "origin", copy),
         );
       }
     }
     for (const [key, { at, turn, ...surface }] of Object.entries(member.sites ?? {})) {
       const mount = placedPort({ at, turn });
       contacts[name]![key] = { ...surface, frame: mount.frame };
-      sites[key] = A.ref(name, key);
+      sites[key] = AutoMovieArchetypePart.ref(name, key);
       frames[name]![key] = mount;
-      ports[key] = A.ref(name, key);
+      ports[key] = AutoMovieArchetypePart.ref(name, key);
     }
     for (const [key, place] of Object.entries(member.ports ?? {})) {
       frames[name]![key] = port(place);
-      ports[key] = A.ref(name, key);
+      ports[key] = AutoMovieArchetypePart.ref(name, key);
     }
     for (const [key, { at, turn, ...tread }] of Object.entries(member.treads ?? {})) {
       frames[name]![key] = port({ at, turn });
-      bands[key] = rolling(name, A.ref(name, key), tread);
+      bands[key] = rolling(name, AutoMovieArchetypePart.ref(name, key), tread);
     }
   }
 
   for (const [name, fixture] of Object.entries(thing.fixtures ?? {})) {
     uses[name] = asPartUse(fixture.part);
-    hang(name, fixture.on ?? "body", fixture.by, A.ref(name, fixture.port ?? "base"));
+    hang(name, fixture.on ?? "body", fixture.by, AutoMovieArchetypePart.ref(name, fixture.port ?? "base"));
     for (const [key, own] of Object.entries(fixture.controls ?? {}))
-      controls[key] = typeof own === "string" ? A.ref(name, own) : { use: name, ...own };
+      controls[key] = typeof own === "string" ? AutoMovieArchetypePart.ref(name, own) : { use: name, ...own };
     for (const [key, own] of Object.entries(fixture.sites ?? {}))
-      sites[key] = typeof own === "string" ? A.ref(name, own) : { use: name, ...own };
+      sites[key] = typeof own === "string" ? AutoMovieArchetypePart.ref(name, own) : { use: name, ...own };
     for (const [key, own] of Object.entries(fixture.ports ?? {}))
-      ports[key] = typeof own === "string" ? A.ref(name, own) : { use: name, ...own };
+      ports[key] = typeof own === "string" ? AutoMovieArchetypePart.ref(name, own) : { use: name, ...own };
     for (const [key, own] of Object.entries(fixture.bands ?? {}))
-      bands[key] = typeof own === "string" ? A.ref(name, own) : { use: name, ...own };
+      bands[key] = typeof own === "string" ? AutoMovieArchetypePart.ref(name, own) : { use: name, ...own };
     if (fixture.tread !== undefined) {
       const { port: axle, ...tread } = fixture.tread;
-      bands[`${name}Road`] = rolling(name, A.ref(name, axle), tread);
+      bands[`${name}Road`] = rolling(name, AutoMovieArchetypePart.ref(name, axle), tread);
     }
   }
 
@@ -202,8 +208,8 @@ export function declareMechanismPart(
   for (const [name, outlet] of Object.entries(thing.outlets ?? {})) {
     const { on = "body", by, flow, speed, falls, material } = outlet;
     // A stand-in, of which only the place and the material are read.
-    uses[name] = A.use(
-      A.leaf({
+    uses[name] = AutoMovieArchetypePart.use(
+      AutoMovieArchetypePart.leaf({
         element: {
           shape: { type: "box", width: 0.001, height: 0.001, depth: 0.001 },
           material,
@@ -213,7 +219,7 @@ export function declareMechanismPart(
       }),
     );
     frames[on]![`${name}Outlet`] = port(outlet);
-    joins[name] = A.fixed(A.ref(on, `${name}Outlet`), A.ref(name, "origin"));
+    joins[name] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(on, `${name}Outlet`), AutoMovieArchetypePart.ref(name, "origin"));
     outputs.push({ channel: by, factor: flow, to: { type: "stream", part: name, speed, falls } });
   }
 
@@ -221,7 +227,7 @@ export function declareMechanismPart(
   for (const [name, { on = "body", light, ...place }] of Object.entries(thing.lights ?? {})) {
     const anchor: string = `light-${name}`;
     frames[on]![anchor] = port(place);
-    lights[name] = { ...light, at: A.ref(on, anchor) };
+    lights[name] = { ...light, at: AutoMovieArchetypePart.ref(on, anchor) };
   }
 
   const lines: Record<string, NonNullable<IAutoMoviePartAssembly["lines"]>[string]> = {};
@@ -230,7 +236,7 @@ export function declareMechanismPart(
       if ("port" in end) return end.port;
       const owner = end.on ?? "body";
       frames[owner]![key] = port({ at: end.at });
-      return A.ref(owner, key);
+      return AutoMovieArchetypePart.ref(owner, key);
     };
     lines[name] = {
       ...rest,
@@ -267,7 +273,7 @@ export function declareMechanismPart(
   }
 
   for (const name of Object.keys(thing.members))
-    uses[name] = A.use(A.frame(frames[name]!, contacts[name]!));
+    uses[name] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(frames[name]!, contacts[name]!));
   if (runner) {
     for (const [name, mount] of mounts) gear[name] = { ...mount, part: uses[name]! };
     const running = runner({ base: "body", body: uses.body!, gear });
@@ -277,7 +283,7 @@ export function declareMechanismPart(
   }
   for (const { id } of thing.channels ?? []) controls[id] = { channel: id };
 
-  const assembly: IAutoMoviePartAssembly = A.assemble({
+  const assembly: IAutoMoviePartAssembly = AutoMovieArchetypePart.assemble({
     base: "body",
     ...(thing.groups && {
       groups: thing.groups,

@@ -8,13 +8,13 @@ import type {
   IAutoMovieRecoveryTensorFamily,
 } from "../contracts";
 
-import { recoveryPrismOracle as prism } from "../test/recovery/recoveryPrismOracle";
+import { recoveryPrismOracle } from "../test/recovery/recoveryPrismOracle";
 import { realizeRecoveryTensorFamilies } from "./realizeRecoveryTensorFamilies";
 
 describe("realizeRecoveryTensorFamilies", (): void => {
   /** The prism with both squares republished on a normalized phase, controls unchanged. */
   function bundle(unsupported: boolean = false): IAutoMovieRecoveryTensorFamiliesInput {
-    const input: prism.Input = prism.makeInput(unsupported);
+    const input: recoveryPrismOracle.Input = recoveryPrismOracle.makeInput(unsupported);
     const normalize = (curve: IAutoMovieCubicBezierCurve64): IAutoMovieCubicBezierCurve64 => ({
       ...curve,
       phaseUnit: "normalized",
@@ -36,8 +36,8 @@ describe("realizeRecoveryTensorFamilies", (): void => {
     const ends = source.loft.sections.map((section) => section.loops[0].curve);
     const rows: IAutoMovieCubicBezierCurve64[] = [
       ...ends,
-      prism.ring(2 / 3, 0, "lower"),
-      prism.ring(4 / 3, 0, "upper"),
+      recoveryPrismOracle.ring(2 / 3, 0, "lower"),
+      recoveryPrismOracle.ring(4 / 3, 0, "upper"),
     ];
     return {
       id,
@@ -65,7 +65,7 @@ describe("realizeRecoveryTensorFamilies", (): void => {
   }
 
   test("realizes nothing for a bundle without families", (): void => {
-    const empty = realizeRecoveryTensorFamilies(prism.makeInput(false));
+    const empty = realizeRecoveryTensorFamilies(recoveryPrismOracle.makeInput(false));
     assert.deepEqual([empty.parts, empty.construction, [...empty.replacements], empty.reports], [[], [], [], []]);
   });
 

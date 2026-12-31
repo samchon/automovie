@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 
 import type { ICollection } from "./inputs/ICollection";
 
@@ -7,10 +7,10 @@ export function createIdDigester(): (collection: ICollection | undefined) => str
   let none: string | undefined;
   return (collection) => {
     if (!collection) {
-      none ??= Plain.digestPlainContent([]);
+      none ??= AutoMovieGeometryPlainContentOperations.digestPlainContent([]);
       return none;
     }
-    collection.ids ??= Plain.digestPlainContent([...collection.members.keys()]);
+    collection.ids ??= AutoMovieGeometryPlainContentOperations.digestPlainContent([...collection.members.keys()]);
     return collection.ids;
   };
 }

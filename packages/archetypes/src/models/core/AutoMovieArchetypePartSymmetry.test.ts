@@ -6,28 +6,28 @@ import { EQUID_INPUTS } from "../../executable/cases/internal/EQUID_INPUTS";
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../internal/test/archetypes/readPart";
-import { AutoMovieArchetypeQuadrupedEars as Ears } from "../animals/domestic/AutoMovieArchetypeQuadrupedEars";
-import { AutoMovieArchetypeHorse as Horse } from "../animals/equid/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeMyriapod as Myriapod } from "../animals/wildlife/AutoMovieArchetypeMyriapod";
-import { AutoMovieArchetypeGurney as Gurney } from "../furniture/AutoMovieArchetypeGurney";
-import { AutoMovieArchetypeHingedCabinet as Cabinet } from "../furniture/AutoMovieArchetypeHingedCabinet";
-import { AutoMovieArchetypeHospitalBed as HospitalBed } from "../furniture/AutoMovieArchetypeHospitalBed";
-import { AutoMovieArchetypeSeat as Seat } from "../furniture/AutoMovieArchetypeSeat";
-import { AutoMovieArchetypeCableMachine as Cable } from "../gym/AutoMovieArchetypeCableMachine";
-import { AutoMovieArchetypeExerciseBike as ExerciseBike } from "../gym/AutoMovieArchetypeExerciseBike";
-import { AutoMovieArchetypeSleeve as Sleeve } from "../gym/AutoMovieArchetypeSleeve";
-import { AutoMovieArchetypeWoodenDummy as Dummy } from "../gym/AutoMovieArchetypeWoodenDummy";
-import { AutoMovieArchetypeAircraft as Aircraft } from "../vehicles/air/AutoMovieArchetypeAircraft";
-import { AutoMovieArchetypeHelicopter as Helicopter } from "../vehicles/air/AutoMovieArchetypeHelicopter";
-import { AutoMovieArchetypeBicycle as Bicycle } from "../vehicles/land/AutoMovieArchetypeBicycle";
-import { AutoMovieArchetypeCar as Car } from "../vehicles/land/AutoMovieArchetypeCar";
-import { AutoMovieArchetypeCarriage as Carriage } from "../vehicles/land/AutoMovieArchetypeCarriage";
-import { AutoMovieArchetypeMotorcycle as Motorcycle } from "../vehicles/land/AutoMovieArchetypeMotorcycle";
-import { AutoMovieArchetypeTransitBus as TransitBus } from "../vehicles/land/AutoMovieArchetypeTransitBus";
-import { AutoMovieArchetypeWagon as Wagon } from "../vehicles/land/AutoMovieArchetypeWagon";
-import { AutoMovieArchetypeDoubleScull as DoubleScull } from "../vehicles/water/AutoMovieArchetypeDoubleScull";
-import { AutoMovieArchetypeRowboat as Rowboat } from "../vehicles/water/AutoMovieArchetypeRowboat";
-import { AutoMovieArchetypeScenicShip as ScenicShip } from "../vehicles/water/AutoMovieArchetypeScenicShip";
+import { AutoMovieArchetypeQuadrupedEars } from "../animals/domestic/AutoMovieArchetypeQuadrupedEars";
+import { AutoMovieArchetypeHorse } from "../animals/equid/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeMyriapod } from "../animals/wildlife/AutoMovieArchetypeMyriapod";
+import { AutoMovieArchetypeGurney } from "../furniture/AutoMovieArchetypeGurney";
+import { AutoMovieArchetypeHingedCabinet } from "../furniture/AutoMovieArchetypeHingedCabinet";
+import { AutoMovieArchetypeHospitalBed } from "../furniture/AutoMovieArchetypeHospitalBed";
+import { AutoMovieArchetypeSeat } from "../furniture/AutoMovieArchetypeSeat";
+import { AutoMovieArchetypeCableMachine } from "../gym/AutoMovieArchetypeCableMachine";
+import { AutoMovieArchetypeExerciseBike } from "../gym/AutoMovieArchetypeExerciseBike";
+import { AutoMovieArchetypeSleeve } from "../gym/AutoMovieArchetypeSleeve";
+import { AutoMovieArchetypeWoodenDummy } from "../gym/AutoMovieArchetypeWoodenDummy";
+import { AutoMovieArchetypeAircraft } from "../vehicles/air/AutoMovieArchetypeAircraft";
+import { AutoMovieArchetypeHelicopter } from "../vehicles/air/AutoMovieArchetypeHelicopter";
+import { AutoMovieArchetypeBicycle } from "../vehicles/land/AutoMovieArchetypeBicycle";
+import { AutoMovieArchetypeCar } from "../vehicles/land/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeCarriage } from "../vehicles/land/AutoMovieArchetypeCarriage";
+import { AutoMovieArchetypeMotorcycle } from "../vehicles/land/AutoMovieArchetypeMotorcycle";
+import { AutoMovieArchetypeTransitBus } from "../vehicles/land/AutoMovieArchetypeTransitBus";
+import { AutoMovieArchetypeWagon } from "../vehicles/land/AutoMovieArchetypeWagon";
+import { AutoMovieArchetypeDoubleScull } from "../vehicles/water/AutoMovieArchetypeDoubleScull";
+import { AutoMovieArchetypeRowboat } from "../vehicles/water/AutoMovieArchetypeRowboat";
+import { AutoMovieArchetypeScenicShip } from "../vehicles/water/AutoMovieArchetypeScenicShip";
 
 type Mirror = NonNullable<NonNullable<IAutoMoviePartAssembly["rig"]>["symmetries"]>[number];
 
@@ -49,7 +49,7 @@ function image(part: IAutoMoviePartAssembly, name: string, value: number): numbe
   return value * law.factor + law.offset;
 }
 
-for (const [name, make] of [["bicycle", Bicycle.part], ["exercise bike", ExerciseBike.part]] as const)
+for (const [name, make] of [["bicycle", AutoMovieArchetypeBicycle.part], ["exercise bike", AutoMovieArchetypeExerciseBike.part]] as const)
   test(`mirrors moving pedals of the ${name} without tipping them`, () => {
     const part = make();
     readPart(part, (bike) => {
@@ -66,7 +66,7 @@ for (const [name, make] of [["bicycle", Bicycle.part], ["exercise bike", Exercis
   });
 
 test("mirrors raised ear tips across opposed hinges", () => {
-  const ears = Ears.part({ length: 0.14, spacing: 0.12 });
+  const ears = AutoMovieArchetypeQuadrupedEars.part({ length: 0.14, spacing: 0.12 });
   readPart(ears, (head) => {
     const [x, y, z] = head.port("leftTip", { leftEar: 30 }).at;
     assertTriple([x, y, z], [0.06, 0.07 * Math.sqrt(3), 0.07], "bent ear");
@@ -77,7 +77,7 @@ test("mirrors raised ear tips across opposed hinges", () => {
 });
 
 test("mirrors a myriapod turn along every articulated segment", () => {
-  const part = Myriapod.part({ segments: 4 });
+  const part = AutoMovieArchetypeMyriapod.part({ segments: 4 });
   readPart(part, (body) => {
     const [x, y, z] = body.port("tail", { segment2: 10, segment3: 10, segment4: 10 }).at;
     assert.ok(Math.abs(x) > 0.001);
@@ -93,7 +93,7 @@ test("mirrors a myriapod turn along every articulated segment", () => {
   });
 });
 
-for (const [name, make] of [["gurney", Gurney.part], ["hospital bed", HospitalBed.part]] as const)
+for (const [name, make] of [["gurney", AutoMovieArchetypeGurney.part], ["hospital bed", AutoMovieArchetypeHospitalBed.part]] as const)
   test(`mirrors caster swivels but preserves rolling direction on the ${name}`, () => {
     const part = make();
     const mirror = symmetry(part);
@@ -107,15 +107,15 @@ for (const [name, make] of [["gurney", Gurney.part], ["hospital bed", HospitalBe
   });
 
 for (const [name, make, reversed] of [
-  ["bicycle", Bicycle.part, ["steering"]],
-  ["motorcycle", Motorcycle.part, ["steering"]],
-  ["car", Car.part, ["wheel", "frontLeftWheel", "frontRightWheel"]],
-  ["bus", TransitBus.part, ["wheel", "frontLeftWheel", "frontRightWheel"]],
-  ["wagon", Wagon.part, ["frontAxle"]],
-  ["carriage", Carriage.part, ["frontAxle"]],
-  ["ship", ScenicShip.part, ["helmWheel", "rudder"]],
-  ["helicopter", Helicopter.part, ["cyclicRoll", "mainRotor"]],
-  ["aircraft", Aircraft.part, ["leftAileron", "rightAileron", "rudder", "noseSteer", "propeller"]],
+  ["bicycle", AutoMovieArchetypeBicycle.part, ["steering"]],
+  ["motorcycle", AutoMovieArchetypeMotorcycle.part, ["steering"]],
+  ["car", AutoMovieArchetypeCar.part, ["wheel", "frontLeftWheel", "frontRightWheel"]],
+  ["bus", AutoMovieArchetypeTransitBus.part, ["wheel", "frontLeftWheel", "frontRightWheel"]],
+  ["wagon", AutoMovieArchetypeWagon.part, ["frontAxle"]],
+  ["carriage", AutoMovieArchetypeCarriage.part, ["frontAxle"]],
+  ["ship", AutoMovieArchetypeScenicShip.part, ["helmWheel", "rudder"]],
+  ["helicopter", AutoMovieArchetypeHelicopter.part, ["cyclicRoll", "mainRotor"]],
+  ["aircraft", AutoMovieArchetypeAircraft.part, ["leftAileron", "rightAileron", "rudder", "noseSteer", "propeller"]],
 ] as const)
   test(`mirrors the steering coordinates of the ${name}`, () => {
     const part = make();
@@ -130,7 +130,7 @@ for (const [name, make, reversed] of [
   });
 
 test("mirrors the blade hinges of a four-bladed helicopter", () => {
-  const part = Helicopter.part({ build: { mainRotor: { blades: 4, pitch: 12.5 } } });
+  const part = AutoMovieArchetypeHelicopter.part({ build: { mainRotor: { blades: 4, pitch: 12.5 } } });
   const { parts } = symmetry(part);
   assert.equal(parts.find(({ from }) => from === "mainBlade1")?.to, "mainBlade3");
   assert.equal(parts.find(({ from }) => from === "mainBlade3")?.to, "mainBlade1");
@@ -140,11 +140,11 @@ test("mirrors the blade hinges of a four-bladed helicopter", () => {
 });
 
 test("mirrors level oars and keeps the separate inclinations of stepped locks", () => {
-  for (const part of [Rowboat.part({ lockStep: 0.02 }), DoubleScull.part()]) {
+  for (const part of [AutoMovieArchetypeRowboat.part({ lockStep: 0.02 }), AutoMovieArchetypeDoubleScull.part()]) {
     assert.equal(mechanism(part).rig?.symmetries?.length ?? 0, 0);
     readPart(part, (boat) => assert.ok(boat.weigh().mass > 0));
   }
-  const level = Rowboat.part({ lockStep: 0 });
+  const level = AutoMovieArchetypeRowboat.part({ lockStep: 0 });
   assert.equal(symmetry(level).parts.find(({ from }) => from === "leftFeather")?.to, "rightFeather");
   readPart(level, (boat) => {
     const [x, y, z] = boat.port("leftTip", { leftFeather: 45 }).at;
@@ -153,21 +153,21 @@ test("mirrors level oars and keeps the separate inclinations of stepped locks", 
 });
 
 test("mirrors a common sleeve but makes no such promise about unlike loads", () => {
-  const leftSleeve = Sleeve.create({ length: 0.415, diameter: 0.05, collarWidth: 0.03, kg: 4 });
+  const leftSleeve = AutoMovieArchetypeSleeve.create({ length: 0.415, diameter: 0.05, collarWidth: 0.03, kg: 4 });
   const bar = (rightSleeve: IAutoMoviePartAssembly) =>
-    Sleeve.bar({ between: 1.31, shaftDiameter: 0.028, grip: 0.81, hand: 0.1, shaftKg: 12,
+    AutoMovieArchetypeSleeve.bar({ between: 1.31, shaftDiameter: 0.028, grip: 0.81, hand: 0.1, shaftKg: 12,
       leftSleeve, rightSleeve });
   assert.equal(image(bar(leftSleeve), "spinLeft", 30), -30);
-  const other = Sleeve.create({ length: 0.415, diameter: 0.05, collarWidth: 0.03, kg: 6 });
+  const other = AutoMovieArchetypeSleeve.create({ length: 0.415, diameter: 0.05, collarWidth: 0.03, kg: 6 });
   assert.equal(bar(other).rig?.symmetries?.length ?? 0, 0);
 });
 
 test("reverses upright swivels and preserves lateral hinges", () => {
-  const chair = Seat.part({ kind: "office" });
+  const chair = AutoMovieArchetypeSeat.part({ kind: "office" });
   const { mass, ...machine } = GYM_INPUTS.cableMachine.pulldown;
-  const cable = Cable.part({ ...machine, massKg: mass });
+  const cable = AutoMovieArchetypeCableMachine.part({ ...machine, massKg: mass });
   const { mass: weight, ...wood } = GYM_INPUTS.woodenDummy;
-  const dummy = Dummy.part({ ...wood, massKg: weight });
+  const dummy = AutoMovieArchetypeWoodenDummy.part({ ...wood, massKg: weight });
   assert.equal(image(chair, "swivel", 35), -35);
   assert.equal(image(cable, "swing", 25), -25);
   assert.equal(image(cable, "twist", -20), 20);
@@ -177,12 +177,12 @@ test("reverses upright swivels and preserves lateral hinges", () => {
 });
 
 test("distinguishes paired closures and stirrups from one-sided fittings", () => {
-  const bare = Horse.part();
-  const saddle = Horse.part({ tack: EQUID_INPUTS.equipment.sidesaddle });
-  const locker = Cabinet.part({ kind: "locker" });
-  const bus = TransitBus.part({ standingFittings: { straps: 3 } });
+  const bare = AutoMovieArchetypeHorse.part();
+  const saddle = AutoMovieArchetypeHorse.part({ tack: EQUID_INPUTS.equipment.sidesaddle });
+  const locker = AutoMovieArchetypeHingedCabinet.part({ kind: "locker" });
+  const bus = AutoMovieArchetypeTransitBus.part({ standingFittings: { straps: 3 } });
   assert.ok(symmetry(bare).parts.length > 0);
-  assert.equal(symmetry(Cabinet.part()).parts.find(({ from }) => from === "leftDoor")?.to,
+  assert.equal(symmetry(AutoMovieArchetypeHingedCabinet.part()).parts.find(({ from }) => from === "leftDoor")?.to,
     "rightDoor");
   for (const part of [saddle, locker, bus])
     assert.equal(mechanism(part).rig?.symmetries?.length ?? 0, 0);

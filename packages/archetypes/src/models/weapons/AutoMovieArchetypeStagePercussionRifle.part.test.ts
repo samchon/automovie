@@ -7,20 +7,20 @@ import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeStagePercussionRifle as Rifle } from "./AutoMovieArchetypeStagePercussionRifle";
+import { AutoMovieArchetypeStagePercussionRifle } from "./AutoMovieArchetypeStagePercussionRifle";
 
 const BREECH = 1.102 - 0.702;
 
 test.each([
-  ["bare", Rifle.part()],
-  ["capped", Rifle.part({ cap: true })],
+  ["bare", AutoMovieArchetypeStagePercussionRifle.part()],
+  ["capped", AutoMovieArchetypeStagePercussionRifle.part({ cap: true })],
 ] as const)("lays the percussion rifle %s at the length and mass of Met 1974.10", (_, part) =>
   // Its comb lies 2 cm over the barrel's line, and the stock is 12 cm deep.
   assertObjectPart(part, { kg: 3.6571, size: [0.045, undefined, 1.102], foot: 0.02 - 0.12 }),
 );
 
 test("gives the percussion rifle every place and control of its create", () => {
-  const part = Rifle.part({ cap: true });
+  const part = AutoMovieArchetypeStagePercussionRifle.part({ cap: true });
   assert.deepEqual(Object.keys(part.sites!).sort(), [
     "butt", "cock", "foreEnd", "grip", "hammer", "mouth", "nipple", "ramrod", "slingFront",
     "slingRear", "trigger", "triggerFace",
@@ -29,7 +29,7 @@ test("gives the percussion rifle every place and control of its create", () => {
 });
 
 test("places the cap, handholds, swivels and ramrod from the stated build", () => {
-  const gun = Rifle.part({
+  const gun = AutoMovieArchetypeStagePercussionRifle.part({
     length: 1.2, barrel: 0.8, depth: 0.12, width: 0.05, cap: true,
     build: {
       comb: 0.024, butt: 0.08, radius: 0.016, bore: 0.014, plug: 0.04,
@@ -61,7 +61,7 @@ test("places the cap, handholds, swivels and ramrod from the stated build", () =
 });
 
 test("draws the hammer off the nipple by its spur", () =>
-  readObjects({ gun: Rifle.part() }, ({ site }) => {
+  readObjects({ gun: AutoMovieArchetypeStagePercussionRifle.part() }, ({ site }) => {
     // The nipple's top stands 16 mm over the barrel's line, a centimetre ahead of the breech.
     const nipple = [-0.012, 0.016, BREECH + 0.01] as const;
     assertTriple(site("gun", "nipple").at, nipple, "nipple");
@@ -77,7 +77,7 @@ test("draws the hammer off the nipple by its spur", () =>
   }));
 
 test("draws the rifle's ramrod until its tail leaves the pipe", () =>
-  readObjects({ gun: Rifle.part() }, ({ site }) => {
+  readObjects({ gun: AutoMovieArchetypeStagePercussionRifle.part() }, ({ site }) => {
     // The rod reaches the breech plug, 3 cm ahead of the breech, and the pipe ends 2 cm behind the muzzle.
     const length: number = 0.702 - 0.03;
     const [x, y, z] = site("gun", "ramrod").at;
@@ -91,9 +91,9 @@ test("weighs a changed percussion rifle by its matter and a stated one as stated
   const trigger = (depth: number) => ({ build: { trigger: { width: 0.008, height: 0.02, depth } } });
   readObjects(
     {
-      stated: Rifle.part({ barrel: 0.8, kg: 4 }),
-      own: Rifle.part(trigger(0.006)),
-      deeper: Rifle.part(trigger(0.008)),
+      stated: AutoMovieArchetypeStagePercussionRifle.part({ barrel: 0.8, kg: 4 }),
+      own: AutoMovieArchetypeStagePercussionRifle.part(trigger(0.006)),
+      deeper: AutoMovieArchetypeStagePercussionRifle.part(trigger(0.008)),
     },
     ({ weigh }) => {
       assert.ok(Math.abs(weigh("stated").mass - 4) <= 1e-9);

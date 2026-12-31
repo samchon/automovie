@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRequest,
   IAutoMovieResult,
   IAutoMovieSequence,
   IAutoMovieSequenceDisplay,
@@ -49,6 +50,7 @@ export function layoutEdit(
   sequence: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence>,
   sources: ReadonlyMap<string, ISourceRange | null>,
   failures?: ReadonlyMap<number, IAutoMovieResult.IFailure<null, IFilmFinding>>,
+  debit?: IAutoMovieCompilerRequest["debit"],
 ): IFilmResult<IEdit, IEdit | null> {
   const found: IFindings = { errors: [], warnings: [] };
   const clock: IPreparedFrameClock | null = prepareFrameClock(sequence.rate);
@@ -80,6 +82,7 @@ export function layoutEdit(
   if (!sequence.entries.length)
     fault(-1, "entries", [], "The edit has no picture.", "Add a play or filled gap.");
   for (const [index, input] of sequence.entries.entries()) {
+    debit?.("operations");
     const { id } = input;
     const failure: IAutoMovieResult.IFailure<null, IFilmFinding> | undefined = failures?.get(
       index,
@@ -144,6 +147,7 @@ export function layoutEdit(
   const spans: ISpan[] = [];
   let cursor: IRatio = zero;
   for (const [i, entry] of laid.entries()) {
+    debit?.("occurrences");
     const { index } = entry;
     const start: IRatio = cursor;
     if (entry.type === "gap") {
@@ -253,7 +257,10 @@ export function layoutEdit(
         : exactFrameCount(clock, displayed);
       if (index === null) continue;
       const other: IRatio | undefined = boundaries.get(index);
-      if (!other) boundaries.set(index, time);
+      if (!other) {
+        debit?.("boundaries");
+        boundaries.set(index, time);
+      }
       else if (orderTime(other, time) !== 0n) fault(-1, "entries", displayed,
         "Distinct cuts identify one encoded boundary. Its frame shows the edit at the first of them.", "Use distinct boundary times.");
     }
@@ -266,7 +273,7 @@ export function layoutEdit(
     boundaries,
   };
   if (!sequence.layers?.length) return conclude<IEdit | null>(edit, found);
-  const layers: readonly ILayerSpan[] = gather(found, layoutLayers(sequence.layers, sources, edit, ids)) ??
+  const layers: readonly ILayerSpan[] = gather(found, layoutLayers(sequence.layers, sources, edit, ids, debit)) ??
     [];
   const layerRuns: ILayerSpan[][] = [];
   const layerBoundaries = new Map<number, IRatio>();
@@ -280,8 +287,14 @@ export function layoutEdit(
     const valid: boolean =
       span.start.n * span.end.d < span.end.n * span.start.d;
     if (valid) {
-      if (!layerBoundaries.has(span.entry.start)) layerBoundaries.set(span.entry.start, span.start);
-      if (!layerBoundaries.has(span.entry.end)) layerBoundaries.set(span.entry.end, span.end);
+      if (!layerBoundaries.has(span.entry.start)) {
+        debit?.("boundaries");
+        layerBoundaries.set(span.entry.start, span.start);
+      }
+      if (!layerBoundaries.has(span.entry.end)) {
+        debit?.("boundaries");
+        layerBoundaries.set(span.entry.end, span.end);
+      }
       validIntervals.push([span.start, span.end]);
       if (layerMinStart === undefined || orderTime(span.start, layerMinStart) < 0n)
         layerMinStart = span.start;

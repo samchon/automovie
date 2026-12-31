@@ -107,7 +107,9 @@ export function planImageProxy(props: IImageProxy.IPlanProps): IImageProxy.IPlan
     effectiveMaxRotationDeg,
     atlas.maxTemporalAngleStepDegrees ?? effectiveMaxRotationDeg,
   );
-  const maxRadialParallaxRatio: number = atlas.maxRadialParallaxRatio ?? 0.005;
+  const maxRadialParallaxRatio: number =
+    atlas.maxRadialParallaxRatio ??
+    AutoMovieGeometryTolerance.POLICY.maxRelativeSize;
   const radius: number = source.bounds.radius;
 
   const decisions: IImageProxy.IViewDecision[] = [];

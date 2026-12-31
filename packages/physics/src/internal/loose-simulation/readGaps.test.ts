@@ -6,7 +6,9 @@ import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhys
 import { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
 import { prepareClearanceReader } from "../clearance/prepareClearanceReader";
 import { createFindingReport } from "../findings/createFindingReport";
+import type { ILooseMeet } from "./ILooseMeet";
 import { LOOSE } from "./LOOSE";
+import { createLooseTrees } from "./createLooseTrees";
 import { createState } from "./createState";
 import { layStart } from "./layStart";
 import { prepareLoose } from "./prepareLoose";
@@ -50,6 +52,93 @@ describe("Clearance batch/direct diagnostics, finding-report deduplication, and 
       ["pairs", 0],
       ["pairs", 1],
     ]);
+  });
+
+  test.each([8, 16])("reuses %i exact rigid distances across frames and keeps the order of misses", (count): void => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: Array.from({ length: count + 1 }, (_, i) => ({
+        parent: -1, line: null, solids: [ball(0.125, String(i))],
+      })),
+    });
+    assert.ok(prepared.success);
+    const links = prepared.value;
+    const reader = prepareClearanceReader(links);
+    const batches: number[] = [];
+    const clearance = {
+      ...reader,
+      readBatch: (...args: Parameters<typeof reader.readBatch>) => {
+        batches.push(args[0].length);
+        return reader.readBatch(...args);
+      },
+    };
+    const report = createFindingReport("test.stationary");
+    const trees = createLooseTrees({
+      meshes: null, masses: new Float64Array(0), pieces: new Uint32Array(0), lengths: new Float64Array(0),
+    });
+    const one = { links, clearance, report, trees };
+    const poses = new Float64Array(7 * (count + 1));
+    for (let i: number = 0; i <= count; ++i) {
+      poses[7 * i] = i;
+      poses[7 * i + 6] = 1;
+    }
+    const rule = {
+      statement: -1, kind: "meets", friction: 0, sliding: 0, restitution: 0, guesses: [], stated: true,
+      ratio: 0, give: null, layers: [], sides: null, rolling: 0, still: null, resists: 0, breaks: null,
+    } as const;
+    const meets: ILooseMeet[] = Array.from({ length: count }, (_, a) => ({ a, b: a + 1, rule }));
+    const initial = readMeetGaps(one, meets, poses, 2);
+    assert.equal(initial.length, count);
+    assert.ok(initial.every(({ gap, reading }) => reading.exact && gap === 0.75));
+    for (let frame: number = 1; frame < count; ++frame)
+      assert.deepEqual(readMeetGaps(one, meets, poses.slice(), 2), initial);
+    assert.deepEqual(batches, [count]);
+
+    // Editing one link in place invalidates both ordered neighbours and no others.
+    for (const position of [1 + Number.EPSILON, 1]) {
+      poses[7] = position;
+      const edited = readMeetGaps(one, meets, poses, 2);
+      const fresh = readMeetGaps({ links, clearance: reader, report }, meets, poses, 2);
+      assert.deepEqual(edited, fresh);
+      assert.equal(edited[0].gap, position - 0.25);
+      assert.equal(edited[1].gap, 1.75 - position);
+    }
+    assert.deepEqual(batches, [count, 2, 2]);
+    const reversed = { a: 1, b: 0, rule };
+    const mixed = [meets[0], reversed, meets[1], { a: 0, b: count + 1, rule }];
+    const freshReport = createFindingReport("test.stationary");
+    assert.deepEqual(readMeetGaps(one, mixed, poses, 2),
+      readMeetGaps({ links, clearance: reader, report: freshReport }, mixed, poses, 2));
+    assert.deepEqual(report.findings, freshReport.findings);
+    assert.deepEqual(report.findings[0].segments.slice(0, 2), ["pairs", 3]);
+    readMeetGaps(one, meets, poses, 3);
+    readMeetGaps(one, meets, poses);
+    assert.deepEqual(batches, [count, 2, 2, 2, count, count]);
+    assert.equal(trees.rigidGaps?.size, count + 1);
+
+    // A new reader must remeasure. Its undecided reverse pair cannot be
+    // retained, and position one must survive compaction to a single miss.
+    const warnings = createFindingReport("test.partial");
+    const sizes: number[] = [];
+    const partial = {
+      ...reader,
+      readBatch: (...args: Parameters<typeof reader.readBatch>) => {
+        const [pairs, places, near, exhausted] = args;
+        sizes.push(pairs.length);
+        return reader.readBatch(pairs, places, near).map((entry, index) => {
+          if (!entry || pairs[index].a !== 1 || pairs[index].b !== 0) return entry;
+          exhausted?.(index, 0.0025);
+          return { ...entry, exact: false };
+        });
+      },
+    };
+    const changed = { ...one, clearance: partial, report: warnings };
+    readMeetGaps(changed, meets, poses, 3);
+    for (let i: number = 0; i < 2; ++i) {
+      const readings = readMeetGaps(changed, [meets[0], reversed, meets[1]], poses, 3);
+      assert.deepEqual(readings.map(({ reading }) => reading.exact), [true, false, true]);
+    }
+    assert.deepEqual(sizes, [count, 1, 1]);
+    assert.deepEqual(warnings.findings.map(({ segments }) => segments), [["pairs", 1]]);
   });
 
   test("readGaps forwards distinct bad pairs across successive calls without re-measuring valid pairs, keeps repeats once, and keeps readMeetGaps running", (): void => {

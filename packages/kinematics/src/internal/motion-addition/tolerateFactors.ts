@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieRigFactor,
@@ -10,10 +10,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
-import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { frameSlots } from "../frame-adding/frameSlots";
+import { FRAME_MOTION_PASSES } from "../frame-moving/FRAME_MOTION_PASSES";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { relativeMotion } from "../frame-moving/relativeMotion";
 import { numberFrames } from "../frame-reading/numberFrames";
@@ -221,12 +220,6 @@ function closedBound(work: IAdditionWork): number {
   return scaled;
 }
 
-const FRAME_MOTION_PASSES = {
-  sweepTree: AutoMovieKinematicsTreeSweep.sweep,
-  placeFrames: AutoMovieKinematicsFrameReading.place,
-  prepareSurfaces: <T>(stage: T): T => stage,
-};
-
 /** Add the worst displacements of all targets that move the same frame. */
 function frameLimit(
   props: Omit<AutoMovieKinematicsMotionAddition.IProps, "follows">,
@@ -261,9 +254,9 @@ function frameLimit(
       const moving = result.value[0]!;
       const axes = result.value[1]!;
       linear = relativeMotion(axes, moving).place.rates;
-      const turn = Q.rotateVector(
-        Q.inverse(axes.at.rotation),
-        V.subtract(moving.velocity.angular, axes.velocity.angular),
+      const turn = AutoMovieGeometryQuaternion.rotateVector(
+        AutoMovieGeometryQuaternion.inverse(axes.at.rotation),
+        AutoMovieGeometryVector3.subtract(moving.velocity.angular, axes.velocity.angular),
       );
       angular = [turn.x, turn.y, turn.z];
     }

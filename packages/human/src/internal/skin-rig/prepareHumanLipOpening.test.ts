@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryHarmonicFieldOperations,
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
   AutoMovieGeometrySurfaceTreeOperations,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
@@ -125,14 +125,14 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("prepareHumanLipOpening on a %s 
         const d = row[i + 4]!;
         // Transport the section frame with the rim and its backing.
         // The free lining must not define its own reference normal.
-        const along = V.sub(b, a);
+        const along = AutoMovieGeometrySolidVector.sub(b, a);
         const e = row[i + 2]!;
         const f = row[i + 5]!;
-        const normal = V.cross(along, V.sub(e, a));
-        if (V.dot(normal, V.cross(along, V.sub(c, a))) <= 0 ||
-            V.dot(normal, V.cross(V.sub(d, b), V.sub(c, b))) <= 0 ||
-            V.dot(normal, V.cross(V.sub(d, c), V.sub(e, c))) <= 0 ||
-            V.dot(normal, V.cross(V.sub(f, d), V.sub(e, d))) <= 0)
+        const normal = AutoMovieGeometrySolidVector.cross(along, AutoMovieGeometrySolidVector.sub(e, a));
+        if (AutoMovieGeometrySolidVector.dot(normal, AutoMovieGeometrySolidVector.cross(along, AutoMovieGeometrySolidVector.sub(c, a))) <= 0 ||
+            AutoMovieGeometrySolidVector.dot(normal, AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(d, b), AutoMovieGeometrySolidVector.sub(c, b))) <= 0 ||
+            AutoMovieGeometrySolidVector.dot(normal, AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(d, c), AutoMovieGeometrySolidVector.sub(e, c))) <= 0 ||
+            AutoMovieGeometrySolidVector.dot(normal, AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(f, d), AutoMovieGeometrySolidVector.sub(e, d))) <= 0)
           folded.push(i);
       }
       return { folded, visits };
@@ -153,7 +153,7 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("prepareHumanLipOpening on a %s 
       });
       const extension = field.solve(load, 3);
       field.vertices.forEach((v, r) => soft.set(extension.subarray(3 * r, 3 * r + 3), 3 * v));
-      const posed = points.map((p, v) => V.add(p, [soft[3 * v]!, soft[3 * v + 1]!, soft[3 * v + 2]!]));
+      const posed = points.map((p, v) => AutoMovieGeometrySolidVector.add(p, [soft[3 * v]!, soft[3 * v + 1]!, soft[3 * v + 2]!]));
       if (share === 0.13) {
         // The PP jaw setting with half the closure, between two sounds.
         const closure = new Float64Array(3 * seal.vertices.length);
@@ -165,13 +165,13 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("prepareHumanLipOpening on a %s 
       }
       const inverted = posed.slice();
       const end = posed[tip - 1]!;
-      inverted[tip] = V.add(end, V.sub(end, posed[tip + 1]!));
+      inverted[tip] = AutoMovieGeometrySolidVector.add(end, AutoMovieGeometrySolidVector.sub(end, posed[tip + 1]!));
       assert.deepEqual(rim(inverted), rim(posed));
       // Move the same free point beyond its support. The first two
       // triangles still face out, while the last one turns inside out.
       const beyond = posed.slice();
       const support = posed[tip + 1]!;
-      beyond[tip] = V.add(support, V.sub(support, end));
+      beyond[tip] = AutoMovieGeometrySolidVector.add(support, AutoMovieGeometrySolidVector.sub(support, end));
       assert.deepEqual(rim(beyond), rim(posed));
       for (const turn of [false, true]) {
         const intact = turn ? posed.map(rotate) : posed;
@@ -194,12 +194,12 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("prepareHumanLipOpening on a %s 
           const a = intact[cornerStrip + 3 + layer]!;
           const b = intact[tip + layer]!;
           const c = intact[cornerStrip + 1 + layer]!;
-          const centre = V.scale(V.add(V.add(a, b), c), 1 / 3);
-          const offset = V.scale(V.unit(V.cross(V.sub(b, a), V.sub(c, a)))!, 0.0001);
-          const front = V.add(centre, offset);
-          const side = V.add(b, offset);
+          const centre = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(AutoMovieGeometrySolidVector.add(a, b), c), 1 / 3);
+          const offset = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(b, a), AutoMovieGeometrySolidVector.sub(c, a)))!, 0.0001);
+          const front = AutoMovieGeometrySolidVector.add(centre, offset);
+          const side = AutoMovieGeometrySolidVector.add(b, offset);
           for (const crossing of [false, true]) {
-            const other = crossing ? V.sub(centre, offset) : V.add(a, offset);
+            const other = crossing ? AutoMovieGeometrySolidVector.sub(centre, offset) : AutoMovieGeometrySolidVector.add(a, offset);
             assert.equal(AutoMovieGeometrySurfaceTreeOperations.crossTriangles(
               [...a, ...b, ...c], 0, [...front, ...side, ...other], 0, new Float64Array(12),
             ), crossing);

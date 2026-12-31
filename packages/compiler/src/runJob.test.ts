@@ -183,8 +183,9 @@ test.each(["stale", "storage"])("delayed job publication reports a %s failure on
   using compiler: AutoMovieCompiler = new AutoMovieCompiler();
   const checks: number[] = [];
   let writes: number = 0;
+  const trial = AutoMovieCompiler.createJobTrial();
   const job: IAutoMovieCompilerJobRequest = {
-    name: "item", identity: "input", sdkIdentity: "build", maximumBytes: 1,
+    trial, name: "item", identity: "input", sdkIdentity: "build", maximumBytes: 1,
     storage: {
       read: async () => null,
       async store({ bytes, expected }): Promise<boolean> {
@@ -209,6 +210,9 @@ test.each(["stale", "storage"])("delayed job publication reports a %s failure on
   ]);
   assert.deepEqual(checks, [2]);
   assert.equal(writes, 1);
+  const { spent, live, reserved } = trial.usage();
+  assert.deepEqual([spent.publications, spent.verifications, spent.handouts], [1, 2, 0]);
+  assert.deepEqual([live, reserved], [0, 0]);
 });
 
 test("a thrown shared verifier leaves its independent peer a private snapshot", async (): Promise<void> => {
@@ -906,6 +910,7 @@ test.each([false, true])("verification copies stay charged until settlement with
   const abort = new AbortController();
   const steps: string[] = [];
   const job: IAutoMovieCompilerJobRequest = {
+    trial: AutoMovieCompiler.createJobTrial(),
     name: "verify", identity: "a", sdkIdentity: "sdk", maximumBytes: 1, storage,
     async run() {
       steps.push("run");
@@ -943,6 +948,11 @@ test.each([false, true])("verification copies stay charged until settlement with
   assert.ok(!cancelled.success && cancelled.errors[0]?.kind === "stale");
   await new Promise<void>((resolve) => setImmediate(resolve));
   const before = { steps: steps.slice(), writes: storage.calls.filter((call) => call === "store").length };
+  const pending = job.trial!.usage();
+  // A detached verifier still owns its copy after the first gate has
+  // opened for the follower. A surviving caller also holds the candidate.
+  assert.equal(pending.live, survives ? 2 : 1);
+  assert.equal(pending.reserved, survives ? 1 : 0);
   release.release();
   const [decision, published, next] = await Promise.all([shared, peer, queued]);
   assert.deepEqual(before, survives
@@ -956,6 +966,8 @@ test.each([false, true])("verification copies stay charged until settlement with
     assert.ok((await follower()).success);
   }
   assert.deepEqual(steps, ["run", "first", "peer", "follower"]);
+  assert.equal(job.trial!.usage().live, 0);
+  assert.equal(job.trial!.usage().reserved, 0);
   assert.deepEqual([...storage.objects.values()].map(({ bytes }) => [...bytes!]), [[1], [2, 3]]);
   assert.equal(storage.calls.filter((call) => call === "store").length, 2);
 });
@@ -966,6 +978,7 @@ test("closing while verifying detaches callers and prevents late publication", a
   const entered = createBarrier();
   const release = createBarrier();
   const job: IAutoMovieCompilerJobRequest = {
+    trial: AutoMovieCompiler.createJobTrial(),
     name: "close", identity: "a", sdkIdentity: "sdk", maximumBytes: 1, storage,
     async run() { return { identity: "a", bytes: Uint8Array.of(1) }; },
     async verify() {
@@ -983,4 +996,8 @@ test("closing while verifying detaches callers and prevents late publication", a
   assert.deepEqual(storage.calls, ["read"]);
   assert.deepEqual(final.map((row) => row.success ? "published" : row.errors[0]?.kind), ["stale", "stale"]);
   assert.deepEqual(settled, final);
+  const { spent } = job.trial!.usage();
+  assert.equal(spent.builds, 1);
+  assert.equal(spent.publications, 0);
+  assert.equal(spent.handouts, 0);
 });

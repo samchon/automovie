@@ -17,6 +17,7 @@ import { basesAt } from "../root-carrying/basesAt";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
 import { weighUnknowns } from "../target-solving/weighUnknowns";
 import type { IMovedFrame } from "./IMovedFrame";
+import { boundMoved } from "./boundMoved";
 import { movedAt } from "./movedAt";
 import { openForRaise } from "./openForRaise";
 import { stepsToRaise } from "./stepsToRaise";
@@ -206,6 +207,7 @@ export function raiseFrames(
         }),
       ),
       moved: (second, side) => movedAt(group, second, side),
+      bounds: boundMoved(group),
     };
   }
 }

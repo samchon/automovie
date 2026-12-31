@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryMeshTopologyOperations as Topology,
+  AutoMovieGeometryMeshTopologyOperations,
   type AutoMovieGeometryArrayArchiveOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieMesh } from "@automovie/interface";
@@ -75,7 +75,7 @@ export function storeHumanMesh(
     const { sources, vertices } = physicalVertices;
     if (vertices.length * 3 !== stored.positions.length)
       throw new Error("Missing physical rows for the stored mesh.");
-    const count: number = Topology.countPhysicalSources(sources)!;
+    const count: number = AutoMovieGeometryMeshTopologyOperations.countPhysicalSources(sources)!;
     const wide: boolean = count > 0x80000000 &&
       vertices.some((row) => row !== null && row > 0x7fffffff);
     const packed: Int32Array | Float64Array = wide

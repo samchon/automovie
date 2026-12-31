@@ -1,4 +1,4 @@
-import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { edgedForm } from "../detail-forms/edgedForm";
@@ -15,6 +15,6 @@ export const TARGET_DRESSES = {
     [/^body$/, edgedForm("z", "z", 0.1, [
       [0, 0.06], [0.05, 0], [0.32, 0], [0.33, 0.03], [0.34, 0], [0.65, 0], [0.66, 0.03], [0.67, 0], [0.95, 0], [1, 0.06],
     ])],
-    [/^leg(Left|Right)$/, A.cappedPost], [/^crossbar$/, ROUND_DRESSES.bar], [/^ledge$/, A.sheetY],
+    [/^leg(Left|Right)$/, APPARATUS_DRESSES.cappedPost], [/^crossbar$/, ROUND_DRESSES.bar], [/^ledge$/, APPARATUS_DRESSES.sheetY],
   ],
 } as const satisfies Readonly<Record<string, readonly IDetailForm.Row[]>>;

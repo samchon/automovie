@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   IAutoMovieContactReceipt,
   IAutoMoviePhysicalShapeSphere,
@@ -176,6 +177,69 @@ describe("readNativePhysicalGeometryContact", () => {
     const b = collider("b", 1.25);
     assert.equal(readNativePhysicalGeometryContact(a, b, 0), null);
     assert.equal(readNativePhysicalGeometryContact(a, b, 0, 0.5)?.separation, 0.25);
+  });
+
+  const BOX = {
+    kind: "box" as const, id: "cube", material: "solid", transform: SPHERE.transform,
+    halfExtents: { x: 0.5, y: 0.5, z: 0.5 },
+  };
+  const CAPSULE = { ...SPHERE, kind: "capsule" as const, halfLength: 1 };
+  for (const [name, one, two] of [
+    ["two spheres", SPHERE, SPHERE],
+    ["a capsule and a sphere", CAPSULE, SPHERE],
+    ["a sphere and a box", SPHERE, BOX],
+    ["two boxes", BOX, BOX],
+  ] as const)
+    test(`never states the depth of ${name} as less than it is`, () => {
+      // They overlap by 0.125 + shift metres. The next numbers beside 0.125 are 2^-55 above and 2^-56 below it.
+      for (const [shift, lower] of [
+        [2 ** -57, -0.125 - 2 ** -55],
+        [0, -0.125],
+        [-(2 ** -57), -0.125],
+      ] as const) {
+        const a = { ...collider("a", shift), shape: one };
+        const b = { ...collider("b", 0.875), shape: two };
+        for (const [first, second] of [[a, b], [b, a]] as const) {
+          const receipt = readNativePhysicalGeometryContact(first, second, 0);
+          assert.ok(receipt);
+          assert.equal(receipt.separation, -0.125);
+          assert.equal(receipt.separationLower, lower);
+          const { findings } = measureScene({
+            seconds: 0, tolerance: 0, maxComparisons: 4, refinement: "region",
+            parts: [first, second].map((part) => ({
+              id: part.body, geometry: { kind: "shape", basis: "displayed", collider: part },
+            })),
+          });
+          assert.deepEqual(findings.map((hit) => [hit.separation, hit.separationLower]), [[-0.125, lower]]);
+        }
+      }
+    });
+
+  test("prepared boxes and a kept reader give the receipt of a query without them", () => {
+    for (const [one, two] of [[SPHERE, SPHERE], [CAPSULE, BOX], [BOX, BOX]] as const) {
+      const boundsA = AutoMovieGeometryPhysics.preparePhysicalShapeBounds(one, true);
+      const boundsB = AutoMovieGeometryPhysics.preparePhysicalShapeBounds(two, true);
+      const reader = AutoMovieGeometryPhysics.prepareShapePairContact(one, two);
+      let asked: number = 0;
+      // Overlap, a gap within the prediction, one beyond it, and the first place again.
+      for (const [x, reads] of [[0.75, 1], [1.25, 1], [4, 0], [0.75, 1]] as const) {
+        const a = { ...collider("a", 0), shape: one };
+        const b = { ...collider("b", x), shape: two };
+        asked = 0;
+        const receipt = readNativePhysicalGeometryContact(a, b, 0, 0.5, {
+          a: boundsA(a.pose),
+          b: boundsB(b.pose),
+          read: () => {
+            ++asked;
+            return reader;
+          },
+        });
+        assert.equal(receipt?.separation ?? null, reads ? x - 1 : null);
+        assert.deepEqual(receipt, readNativePhysicalGeometryContact(a, b, 0, 0.5));
+        // Boxes that are apart already answer, so no reader has to exist.
+        assert.equal(asked, reads);
+      }
+    }
   });
 
   test("refuses a negative prediction before reading either shape", () => {

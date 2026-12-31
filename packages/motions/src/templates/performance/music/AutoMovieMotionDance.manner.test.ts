@@ -15,16 +15,22 @@ useStageCompiler();
 const { actOf, aside, secondOf, span } = checkVaried;
 
 describe("Dancing under a manner", (): void => {
-  test("a varied close after two steps leaves both landings on their written beats", () => {
+  test("a varied first step and close after two steps leave both landings on their written beats", () => {
     checkVaried({
       seconds: 2.5, body: (who) => aside(who, placeStrider(who)),
-      numbers: { closes: span(0.5, "two", "stood") },
+      numbers: {
+        closes: span(0.5, "two", "stood"),
+        ahead: {
+          mean: 0.1, spread: 0.02, error: 0.001001,
+          read: (played, who) => played.frame(who, "leftSole", secondOf(played, who, "one")).position.z - played.frame(who, "leftSole", 0).position.z,
+        },
+      },
       cut: ["off one", "mid one", "leftSole"],
-      act: (who, { closes }, stop) => [AutoMovieMotionDance.steps({
+      act: (who, { closes, ahead }, stop) => [AutoMovieMotionDance.steps({
         ...stop, id: actOf(who), from: STAGE_START, body: who, by: "scene", lift: 0.06, closes, endFacing: 0,
         opening: { left: "off one", right: "off two" },
         steps: [
-          { name: "one", at: 0.8, side: "left", until: null, foot: { z: 0.1 }, air: 0.4, bears: "Sole", facing: 0 },
+          { name: "one", at: 0.8, side: "left", until: null, foot: { z: ahead }, air: 0.4, bears: "Sole", facing: 0 },
           { name: "two", at: 1.6, side: "right", until: null, foot: { z: 0.1 }, air: 0.4, bears: "Sole", facing: 0 },
         ],
       })],
@@ -39,8 +45,10 @@ describe("Dancing under a manner", (): void => {
           assertNear(secondOf(played, who, beat), at, beat);
           assertNear(secondOf(played, who, "off " + beat), at - 0.4, "off " + beat);
           assert.ok(played.frame(who, foot, secondOf(played, who, "mid " + beat)).position.y > rest.y + 0.03);
+          // The left step is drawn. Its length is read above, and here it goes straight ahead and stays.
+          const landed = beat === "one" ? played.frame(who, foot, at).position.z : rest.z + 0.1;
           for (const second of [at, stood])
-            assertNear(distanceOf(played.frame(who, foot, second).position, { ...rest, z: rest.z + 0.1 }), 0, who + " " + foot);
+            assertNear(distanceOf(played.frame(who, foot, second).position, { ...rest, z: landed }), 0, who + " " + foot);
         }
       },
     });

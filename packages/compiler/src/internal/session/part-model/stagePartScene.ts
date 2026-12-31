@@ -560,7 +560,7 @@ export function stagePartScene(
         })
       : view.staging.compile({ staging: stated.value! });
   const moved =
-    kept.ridingSupports.length > 0 && withRidingSupports !== undefined
+    (standsFor.size > 0 || kept.ridingSupports.length > 0) && withRidingSupports !== undefined
       ? withRidingSupports(stated.value.id, kept.ridingSupports, runStaging)
       : runStaging();
   if (moved.warnings) warnings.push(...moved.warnings);

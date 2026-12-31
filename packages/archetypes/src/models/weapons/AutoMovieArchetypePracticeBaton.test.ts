@@ -7,7 +7,7 @@ import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartD
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypePracticeBaton } from "./AutoMovieArchetypePracticeBaton";
 
 for (const [model, length, hold, diameter] of [
@@ -29,7 +29,7 @@ for (const [model, length, hold, diameter] of [
       assertNear(site("baton", "face").at[1], length - 0.08, "face");
       assertNear(site("baton", "face").at[2], radius, "shaft");
     });
-    const fixture = openPartFixture({ high: A.use(baton, { detail: "high" }) });
+    const fixture = openPartFixture({ high: AutoMovieArchetypePart.use(baton, { detail: "high" }) });
     try {
       const scene = requireArchetypeFixture(
         fixture.compiler.model.product(

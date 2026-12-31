@@ -1,8 +1,9 @@
 import {
   AutoMovieGeometryPicture,
-  AutoMovieGeometryPlainContentOperations as Plain,
+  AutoMovieGeometryPlainContentOperations,
 } from "@automovie/geometry";
 
+import type { IAutoMovieCompilerJobRequest } from "../../session";
 import { readDigest } from "../motion-archive/readDigest";
 import type { IArchiveRow } from "./IArchiveRow";
 import type { IRead } from "./IRead";
@@ -11,12 +12,14 @@ import type { IRead } from "./IRead";
 export function readArchive(
   bytes: Uint8Array,
   onRefuse?: (reason: string) => void,
+  trial?: IAutoMovieCompilerJobRequest.ITrial,
 ): readonly IArchiveRow[] {
   if (bytes.length < 32) {
     onRefuse?.(`Refused stored archive of ${bytes.length} bytes: shorter than the 32-byte digest header.`);
     return [];
   }
   const rows: Uint8Array = bytes.subarray(32);
+  trial?.debit("operations", rows.byteLength);
   if (
     AutoMovieGeometryPicture.digestAutoMovieBytes(rows) !==
     readDigest(bytes, 0)
@@ -26,25 +29,58 @@ export function readArchive(
   }
   let decoded: unknown;
   try {
-    decoded = Plain.decodePlainContent(rows);
+    trial?.debit("traversed", rows.byteLength);
+    decoded = AutoMovieGeometryPlainContentOperations.decodePlainContent(rows);
   } catch (error) {
     onRefuse?.(`Refused stored archive of ${bytes.length} bytes: ${String(error)}.`);
     return [];
   }
-  if (!Array.isArray(decoded)) {
+  if (decoded === null || typeof decoded !== "object" ||
+      !("format" in decoded) || decoded.format !== 2 ||
+      !("reads" in decoded) || !Array.isArray(decoded.reads) ||
+      !("rows" in decoded) || !Array.isArray(decoded.rows)) {
     onRefuse?.(`Refused stored archive of ${bytes.length} bytes: malformed archive row table.`);
     return [];
   }
-  let accepted: IArchiveRow[] | undefined;
-  for (let index: number = 0; index < decoded.length; ++index) {
-    const row: unknown = decoded[index];
-    if (Object.hasOwn(decoded, index) && isArchiveRow(row)) accepted?.push(row);
-    else {
-      accepted ??= decoded.slice(0, index) as IArchiveRow[];
-      onRefuse?.(`Refused stored archive of ${bytes.length} bytes: malformed archive row table at index ${index}.`);
+  // Never compact the read table after a refusal. Every row referencing
+  // that slot must miss, and unrelated ordinals must keep their meaning.
+  const reads: Map<number, IRead> = new Map();
+  const table: readonly unknown[] = decoded.reads;
+  const entries: readonly unknown[] = decoded.rows;
+  let slots: number = 0;
+  for (const key of Object.keys(table)) {
+    trial?.debit("dependencies");
+    const index: number = Number(key);
+    if (Number.isSafeInteger(index) && String(index) === key && index >= 0 && index < table.length) {
+      ++slots;
+      const read: unknown = table[index];
+      if (isArchiveRead(read)) {
+        reads.set(index, read);
+        continue;
+      }
     }
+    onRefuse?.(`Refused malformed stored declaration read at ${key}.`);
   }
-  return accepted ?? decoded as IArchiveRow[];
+  if (slots !== table.length)
+    onRefuse?.(`Stored archive contains ${table.length - slots} missing declaration reads.`);
+  const accepted: IArchiveRow[] = [];
+  let visited: number = 0;
+  for (const key of Object.keys(entries)) {
+    trial?.debit("dependencies");
+    const index: number = Number(key);
+    const row: unknown = entries[index];
+    if (Number.isSafeInteger(index) && String(index) === key && index >= 0 && index < entries.length) {
+      ++visited;
+      if (isArchiveRow(row, reads, trial)) {
+        trial?.debit("dependencies", row.reads.length);
+        accepted.push({ ...row, reads: row.reads.map((ordinal) => reads.get(ordinal)!) });
+        continue;
+      }
+    }
+    onRefuse?.(`Refused stored archive of ${bytes.length} bytes: malformed archive row table at index ${key}.`);
+  }
+  if (visited !== entries.length) onRefuse?.("Stored archive contains missing answer rows.");
+  return accepted;
 }
 
 function everyDense<T>(
@@ -56,7 +92,11 @@ function everyDense<T>(
   return true;
 }
 
-function isArchiveRow(value: unknown): value is IArchiveRow {
+function isArchiveRow(
+  value: unknown,
+  table: ReadonlyMap<number, IRead>,
+  trial?: IAutoMovieCompilerJobRequest.ITrial,
+): value is Omit<IArchiveRow, "reads"> & { readonly reads: readonly number[] } {
   if (value === null || typeof value !== "object" || Array.isArray(value))
     return false;
   const row = value as Readonly<Record<string, unknown>>;
@@ -66,7 +106,10 @@ function isArchiveRow(value: unknown): value is IArchiveRow {
     (row.dependency === undefined ||
       (typeof row.dependency === "string" && /^sha256:[0-9a-f]{64}$/u.test(row.dependency))) &&
     Array.isArray(row.reads) &&
-    everyDense(row.reads, isArchiveRead) &&
+    everyDense(row.reads, (id): id is number => {
+      trial?.debit("dependencies");
+      return typeof id === "number" && Number.isSafeInteger(id) && id >= 0 && table.has(id);
+    }) &&
     row.answer instanceof Uint8Array
   );
 }

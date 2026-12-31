@@ -5,38 +5,38 @@ import { AutoMovieCompilerModel } from "@automovie/compiler";
 
 import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { assertGarmentTranslation } from "../../internal/test/archetypes/assertGarmentTranslation";
-import { AutoMovieArchetypeDressing as D } from "./AutoMovieArchetypeDressing";
-import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
-import { AutoMovieArchetypeGarmentFabric as F } from "./AutoMovieArchetypeGarmentFabric";
-import { AutoMovieArchetypePatch as P } from "./AutoMovieArchetypePatch";
-import { AutoMovieArchetypeDrape as S } from "./AutoMovieArchetypeDrape";
+import { AutoMovieArchetypeDressing } from "./AutoMovieArchetypeDressing";
+import { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarmentFabric } from "./AutoMovieArchetypeGarmentFabric";
+import { AutoMovieArchetypePatch } from "./AutoMovieArchetypePatch";
+import { AutoMovieArchetypeDrape } from "./AutoMovieArchetypeDrape";
 
 it.each([0, 0.002])("combines a patch and two independently placed sheets with ordered clearance and joint coverage at skin height %s", (z) => {
   const positions = [0,0,z, 1,0,z, 1,1,z, 0,1,z];
-  const fabric = F.declare({ preset: "interlock", thickness: 0.002 });
+  const fabric = AutoMovieArchetypeGarmentFabric.declare({ preset: "interlock", thickness: 0.002 });
   const base = { fabric, stretch: 0.05, clearance: 0.002, color: "#aabbcc" };
-  const patch = P.draft(undefined, {
+  const patch = AutoMovieArchetypePatch.draft(undefined, {
     density: fabric.density, cut: {
       id: "gauze", grain: { x: 0, y: 1 }, allowance: 0,
       shape: { type: "strip", width: 0.5, length: 0.9 },
       placement: { translation: { x: 0, y: 0, z: 0 } },
     },
   });
-  const panel = G.strip({ id: "front", width: 0.5, length: 0.9, allowance: 0,
+  const panel = AutoMovieArchetypeGarment.strip({ id: "front", width: 0.5, length: 0.9, allowance: 0,
     free: { top: "neck", left: "side", right: "side", bottom: "hem" } });
-  const sheet = S.draft(undefined, { density: fabric.density, cut: { panel: panel.pieces[0]!, straps: [], sites: [] } });
-  const outer = (id: string, x: number, z: number) => D.layer({
+  const sheet = AutoMovieArchetypeDrape.draft(undefined, { density: fabric.density, cut: { panel: panel.pieces[0]!, straps: [], sites: [] } });
+  const outer = (id: string, x: number, z: number) => AutoMovieArchetypeDressing.layer({
     ...base, id, garment: sheet, at: { x, y: 0.05, z },
     placements: { front: { translation: { x: 0, y: 0, z: 0 } } },
     passages: [{ opening: "neck", girth: 0.4 }],
   });
-  const stack = D.draft(undefined, {
+  const stack = AutoMovieArchetypeDressing.draft(undefined, {
     id: "stand", wearer: {
       type: "surface", positions, indices: [0,1,2, 0,2,3],
       joints: { base: { x: 0, y: 0, z }, up: { x: 0, y: 1, z }, side: { x: 1, y: 0, z } },
     },
     layers: [
-      D.layer({ ...base, id: "base", garment: patch, at: { x: 0.3, y: 0.5, z: 0.01 } }),
+      AutoMovieArchetypeDressing.layer({ ...base, id: "base", garment: patch, at: { x: 0.3, y: 0.5, z: 0.01 } }),
       [outer("inner", 0.25, 0.02), outer("outer", 0.45, 0.03)],
     ],
     coverage: {
@@ -78,7 +78,7 @@ it.each([0, 0.002])("combines a patch and two independently placed sheets with o
     assert.ok(nclose(gap.gap, gap.inner === "base" && gap.outer === "outer" ? 0.018 : 0.008, 1e-6));
   assertGarmentTranslation(fit.value, positions, report);
   // The inner sheet spans the 50 mm gap but has no share in this coverage request.
-  const shifted = D.draft(undefined, {
+  const shifted = AutoMovieArchetypeDressing.draft(undefined, {
     ...stack, id: "shifted", layers: [stack.layers[0]!, stack.layers[1]!, outer("outer", 0.6, 0.03)],
   });
   const changed = archetypeFamilyCompiler.model.product(shifted, { type: "fit" });
@@ -94,7 +94,7 @@ it.each([0, 0.002])("combines a patch and two independently placed sheets with o
   assert.ok(missed.regions[0]!.bare);
   assert.equal(missed.contacts!.length, 6);
   // Permit the middle sheet over the exact same skin, with the same layer positions.
-  const filled = archetypeFamilyCompiler.model.product(D.draft(undefined, {
+  const filled = archetypeFamilyCompiler.model.product(AutoMovieArchetypeDressing.draft(undefined, {
     ...shifted, id: "filled", coverage: {
       ...shifted.coverage!,
       regions: [{ ...shifted.coverage!.regions[0]!, by: ["base", "inner", "outer"] }],
@@ -114,7 +114,7 @@ it.each([0, 0.002])("combines a patch and two independently placed sheets with o
     const prior = missed.contacts!.find((contact) => contact.inner === inner && contact.outer === outer);
     assert.ok(prior && nclose(prior.gap, gap, 1e-6) && gap >= 0);
   }
-  const tight = archetypeFamilyCompiler.model.product(D.draft(undefined, { ...stack, id: "tight", layers: [
+  const tight = archetypeFamilyCompiler.model.product(AutoMovieArchetypeDressing.draft(undefined, { ...stack, id: "tight", layers: [
     { ...outer("outer", 0.45, 0.03), clearance: 0 },
   ] }), { type: "layers" });
   assert.ok(!tight.success && tight.errors.some((e) => e.path.includes("clearance")));
@@ -123,34 +123,34 @@ it.each([0, 0.002])("combines a patch and two independently placed sheets with o
 it("preserves a short sewing interval warning on the dressing and its posed report", () => {
   // The two squares start 10 mm apart. A single sewing frame cannot establish rest,
   // even when the joined cloth subsequently settles on the level stand.
-  const fabric = F.declare({
+  const fabric = AutoMovieArchetypeGarmentFabric.declare({
     preset: "interlock", density: 2, thickness: 0.001, warp: 200, weft: 200,
     shear: 20, bending: 1e-5, damping: 0.05, friction: 0.5,
   });
   const square = { width: 0.1, length: 0.1, allowance: 0 };
-  const a = G.strip({
+  const a = AutoMovieArchetypeGarment.strip({
     ...square, id: "a", free: { bottom: "edge", left: "edge", top: "edge" },
     placement: { translation: { x: 0, y: 0.02, z: 0.05 }, turn: { x: -90 } },
   });
-  const b = G.strip({
+  const b = AutoMovieArchetypeGarment.strip({
     ...square, id: "b", free: { bottom: "edge", right: "edge", top: "edge" },
     placement: { translation: { x: 0.11, y: 0.02, z: 0.05 }, turn: { x: -90 } },
   });
-  const garment = G.draft(undefined, {
+  const garment = AutoMovieArchetypeGarment.draft(undefined, {
     id: "sheet", density: fabric.density,
-    parts: [a, b, G.join({ id: "centre", a: a.ports.right!, b: b.ports.left! })],
+    parts: [a, b, AutoMovieArchetypeGarment.join({ id: "centre", a: a.ports.right!, b: b.ports.left! })],
   });
   const positions = [
     -0.2,-0.4,-0.2, -0.2,-0.4,0.2, -0.2,0,-0.2, -0.2,0,0.2,
     0.2,-0.4,-0.2, 0.2,-0.4,0.2, 0.2,0,-0.2, 0.2,0,0.2,
   ];
-  const stack = D.draft(undefined, {
+  const stack = AutoMovieArchetypeDressing.draft(undefined, {
     id: "brief", deviation: 0,
     wearer: {
       type: "surface", positions, joints: {},
       indices: [0,1,3, 0,3,2, 4,6,7, 4,7,5, 0,4,5, 0,5,1, 2,3,7, 2,7,6, 0,2,6, 0,6,4, 1,5,7, 1,7,3],
     },
-    layers: [D.layer({
+    layers: [AutoMovieArchetypeDressing.layer({
       id: "sample", garment, fabric, color: "#aabbcc", stretch: 0.1,
       at: { x: -0.105, y: 0, z: 0 }, clearance: 0.002, moves: { stitches: 1 / 60 },
     })],
@@ -173,17 +173,17 @@ it("preserves a short sewing interval warning on the dressing and its posed repo
 });
 
 it("changes a hold and clears a passage on one use without changing the shared tube", () => {
-  const tube = G.tube({ id: "sleeve", top: "arm", bottom: "wrist", width: 0.2, length: 0.24, allowance: 0 });
-  const garment = G.draft(undefined, {
+  const tube = AutoMovieArchetypeGarment.tube({ id: "sleeve", top: "arm", bottom: "wrist", width: 0.2, length: 0.24, allowance: 0 });
+  const garment = AutoMovieArchetypeGarment.draft(undefined, {
     id: "sleeve", density: 0.2, parts: [tube],
     holds: [{ opening: "arm", level: 0 }], passages: [{ opening: "wrist", girth: 0.18 }],
   });
   const layer = {
-    id: "one", garment, fabric: F.declare({ preset: "interlock" }), stretch: 0.05,
+    id: "one", garment, fabric: AutoMovieArchetypeGarmentFabric.declare({ preset: "interlock" }), stretch: 0.05,
     clearance: 0.002, color: "#aabbcc", at: { x: 0, y: 0, z: 0 },
   };
-  const second = D.layer({ ...layer, id: "two", holds: [{ opening: "wrist", level: 0.03 }], passages: [] });
-  const first = D.layer(layer);
+  const second = AutoMovieArchetypeDressing.layer({ ...layer, id: "two", holds: [{ opening: "wrist", level: 0.03 }], passages: [] });
+  const first = AutoMovieArchetypeDressing.layer(layer);
   assert.deepEqual(first.garment.holds, [{ opening: "arm", level: 0 }]);
   assert.deepEqual(first.garment.passages, [{ opening: "wrist", girth: 0.18 }]);
   assert.deepEqual(second.garment.passages, []);
@@ -198,10 +198,10 @@ it("changes a hold and clears a passage on one use without changing the shared t
 it("binds placements to the occupied columns of direct and referenced patch rows", () => {
   const compiler = new AutoMovieCompilerModel();
   try {
-    const fabric = F.declare({ preset: "interlock", thickness: 0.002 });
+    const fabric = AutoMovieArchetypeGarmentFabric.declare({ preset: "interlock", thickness: 0.002 });
     const rim = "rim.{i}";
     const pin = "centre.{i.row}.{i.column}";
-    const panel = G.strip({
+    const panel = AutoMovieArchetypeGarment.strip({
       id: "pad.{i.row}.{i.column}", width: "width.{i}", length: 0.2, allowance: 0,
       free: { top: rim, bottom: rim, left: rim, right: rim },
       placement: {
@@ -215,7 +215,7 @@ it("binds placements to the occupied columns of direct and referenced patch rows
       ...panel.pieces[0]!,
       points: [{ type: "point" as const, id: pin, x: 0.1, y: 0.1 }],
     }];
-    const pads = G.draft(undefined, {
+    const pads = AutoMovieArchetypeGarment.draft(undefined, {
       id: "pads", density: fabric.density, parts: [{
         id: "front", part: {
           figures: [{ id: "pitch", value: 0.3 }],
@@ -249,7 +249,7 @@ it("binds placements to the occupied columns of direct and referenced patch rows
       indices: [0,1,5, 0,5,4, 1,2,6, 1,6,5, 2,3,7, 2,7,6, 3,0,4, 3,4,7],
       sections: { "band.0": { x: 0, y: 0.5, z: 0 }, "band.1": { x: 0, y: 1.5, z: 0 } },
     };
-    const base = D.layer({
+    const base = AutoMovieArchetypeDressing.layer({
       id: "bib", garment: pads, fabric, color: "#aabbcc", placements, cutFor,
       stretch: 0.05, clearance: 0.002, at: { x: 0, y: 0, z: 0.01 },
     });
@@ -267,10 +267,10 @@ it("binds placements to the occupied columns of direct and referenced patch rows
         { type: "before" as const, from: ["origin"], to: ["up"], share: 0.575 },
       ] }],
     });
-    const shared = D.layer({ ...base, garment: reference });
+    const shared = AutoMovieArchetypeDressing.layer({ ...base, garment: reference });
     assert.deepEqual(shared.garment, reference);
     for (const layer of [base, shared]) {
-      const stack = D.draft(undefined, {
+      const stack = AutoMovieArchetypeDressing.draft(undefined, {
         id: "stand", wearer,
         layers: [{ ...layer, placements: { ...placements, "front.pad.1.1": frame(0.4, 0.4) } }],
       });
@@ -287,7 +287,7 @@ it("binds placements to the occupied columns of direct and referenced patch rows
         const outline = cut.outlines.find((o) => o.panel === id);
         assert.ok(outline && nclose(outline.grossArea, id === "front.pad.1.0" ? 0.05 : 0.04, 1e-10));
       }
-      const corrected = compiler.product(D.draft(undefined, {
+      const corrected = compiler.product(AutoMovieArchetypeDressing.draft(undefined, {
         ...stack, layers: [layer],
       }), { type: "layers" });
       assert.ok(corrected.success, corrected.success ? "" : JSON.stringify(corrected.errors));
@@ -295,7 +295,7 @@ it("binds placements to the occupied columns of direct and referenced patch rows
       assert.ok(nclose(bounds.min.x, 0.1, 1e-10) && nclose(bounds.min.y, 0.1, 1e-10));
       assert.ok(nclose(bounds.max.x, 0.6, 1e-10) && nclose(bounds.max.y, 0.6, 1e-10));
       // Replace only the first row. The last pad still uses its scoped pivot and row pitch.
-      const partial = D.draft(undefined, {
+      const partial = AutoMovieArchetypeDressing.draft(undefined, {
         id: "partial", wearer, layers: [[{
           ...layer, placements: { "front.pad.0.0": frame(0.05, 0.1), "front.pad.0.1": frame(0.35, 0.1) },
         }]],
@@ -332,16 +332,16 @@ it("binds placements to the occupied columns of direct and referenced patch rows
 it("keeps valid placement overrides and reports each unknown piece on its layer", () => {
   const compiler = new AutoMovieCompilerModel();
   try {
-    const fabric = F.declare({ preset: "interlock", thickness: 0.002 });
+    const fabric = AutoMovieArchetypeGarmentFabric.declare({ preset: "interlock", thickness: 0.002 });
     const frame = (x: number) => ({ translation: { x, y: 0, z: 0 } });
-    const patch = P.draft(undefined, {
+    const patch = AutoMovieArchetypePatch.draft(undefined, {
       density: fabric.density, cut: {
         id: "gauze", grain: { x: 0, y: 1 }, allowance: 0,
         shape: { type: "strip", width: 0.5, length: 0.9 }, placement: frame(0),
       },
     });
     assert.ok(compiler.add(patch).success);
-    const base = D.layer({
+    const base = AutoMovieArchetypeDressing.layer({
       id: "base", garment: patch, fabric, color: "#aabbcc",
       stretch: 0.05, clearance: 0.002, at: { x: 0, y: 0, z: 0.01 },
     });
@@ -351,14 +351,14 @@ it("keeps valid placement overrides and reports each unknown piece on its layer"
     };
     const reference = { type: "reference", target: "garment", id: patch.id, scope: [] } as const;
     for (const garment of [patch, reference]) {
-      const outer = (placements: D.IParams["placements"]) => {
+      const outer = (placements: AutoMovieArchetypeDressing.IParams["placements"]) => {
         const use = { ...base, id: "outer", at: { x: 0, y: 0, z: 0.03 }, placements };
-        return garment.type === "reference" ? D.layer({ ...use, garment }) : D.layer(use);
+        return garment.type === "reference" ? AutoMovieArchetypeDressing.layer({ ...use, garment }) : AutoMovieArchetypeDressing.layer(use);
       };
       const layer = outer({
         typo: frame(1), gauze: frame(0.12), "absent.port": frame(2), ["__proto__"]: frame(3),
       });
-      const stack = D.draft(undefined, {
+      const stack = AutoMovieArchetypeDressing.draft(undefined, {
         id: "stand", wearer, deviation: -0.001, layers: [base, layer],
       });
       const restored: typeof stack = JSON.parse(JSON.stringify(stack));
@@ -376,7 +376,7 @@ it("keeps valid placement overrides and reports each unknown piece on its layer"
       assert.deepEqual(fit.errors.map((e) => [e.kind, ...e.segments]), paths);
       assert.deepEqual(fit.warnings?.map((w) => w.segments), [["deviation"]]);
       assert.deepEqual(fit.value!.layers.map((l) => l.name), ["base", "outer"]);
-      const corrected = compiler.product(D.draft(undefined, {
+      const corrected = compiler.product(AutoMovieArchetypeDressing.draft(undefined, {
         ...stack, layers: [base, outer({ gauze: frame(0.18) })],
       }), { type: "layers" });
       assert.ok(corrected.success, corrected.success ? "" : JSON.stringify(corrected.errors));

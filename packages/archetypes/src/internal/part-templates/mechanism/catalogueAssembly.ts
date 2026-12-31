@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
 import { forwarded } from "./forwarded";
 import { passedOn } from "./passedOn";
 
@@ -16,11 +16,11 @@ export function catalogueAssembly<Name extends string>(
     const part = declare(option);
     return {
       when: { axis: "model", option },
-      uses: { selected: A.use(part) },
+      uses: { selected: AutoMovieArchetypePart.use(part) },
       ...forwarded("selected", part),
     };
   });
-  return passedOn(A.assemble({ base: "selected", uses: {}, joins: {}, variants }), {
+  return passedOn(AutoMovieArchetypePart.assemble({ base: "selected", uses: {}, joins: {}, variants }), {
     draw: {
       family,
       units: {},

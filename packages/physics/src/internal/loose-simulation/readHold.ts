@@ -19,7 +19,7 @@ export function readHold(
   second: number,
 ): IHoldReading {
   const [near, far]: readonly ILooseEndReading[] = [a, b].map((end) =>
-    readEnd(one, end, places, states, second),
+    readEnd(one, end, places, states, second, "left"),
   );
   const leaves: readonly ILooseEnd[] = [a, b].flatMap((end) =>
     leavesOf(end, true),

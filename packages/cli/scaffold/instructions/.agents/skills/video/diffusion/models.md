@@ -17,7 +17,7 @@ Use an edit request to change the submitted video. For a new video borrowing a c
 | Input | Look for |
 | --- | --- |
 | The coarse render | A layout-to-video or previs-to-video endpoint |
-| A rendered [channel](../../motion/shot.md#preserve-the-cue) | A control or adapter for that signal, such as depth, edges, pose or tracks |
+| A rendered [channel](../../motion/shot.md#preserve-the-cue) | A control or adapter for that signal |
 | Several channels | A weight and region mask per channel |
 | A base image checkpoint | A video model that accepts it with its adapters |
 | Geometry, material and lighting channels | A model whose full channel contract the render meets |

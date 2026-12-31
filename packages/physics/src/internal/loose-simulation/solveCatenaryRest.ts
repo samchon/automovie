@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseState } from "./ILooseState";
@@ -19,12 +19,12 @@ export function solveCatenaryRest(
   one: ILooseCase,
   state: ILooseState,
   status?: { exact: boolean },
-  math: Pick<typeof Math3, "exp" | "log"> = Math3,
+  math: Pick<typeof AutoMovieGeometryMath, "exp" | "log"> = AutoMovieGeometryMath,
 ): ILooseState {
   if (status) status.exact = false;
   const { cords, strung, solids, holds, bends, curls, laws, pushes, pieces, lengths, ties, props: { gravity, interval } } = one;
   if (cords.length === 0) return state;
-  const gMag: number = Math3.hypot(gravity.x, gravity.y, gravity.z);
+  const gMag: number = AutoMovieGeometryMath.hypot(gravity.x, gravity.y, gravity.z);
   if (gMag === 0) return state;
   const dx: number = gravity.x / gMag;
   const dy: number = gravity.y / gMag;
@@ -104,7 +104,7 @@ export function solveCatenaryRest(
       );
       const offset = looseEnd.site?.offset;
       const arm: number = offset
-        ? Math3.hypot(offset.x, offset.y, offset.z)
+        ? AutoMovieGeometryMath.hypot(offset.x, offset.y, offset.z)
         : 0;
       heldTargets.set(point, {
         place: [place[0] + arm * dx, place[1] + arm * dy, place[2] + arm * dz],
@@ -233,7 +233,7 @@ export function solveCatenaryRest(
       const rx: number = x1 - x0;
       const ry: number = y1 - y0;
       const rz: number = z1 - z0;
-      const spanDist: number = Math3.hypot(rx, ry, rz);
+      const spanDist: number = AutoMovieGeometryMath.hypot(rx, ry, rz);
       let totalLen: number = 0;
       for (let i: number = 0; i < segLengths.length; ++i)
         totalLen += segLengths[i]!;
@@ -254,7 +254,7 @@ export function solveCatenaryRest(
           const px: number = dx - dDotC * cx;
           const py: number = dy - dDotC * cy;
           const pz: number = dz - dDotC * cz;
-          const pMag: number = Math3.hypot(px, py, pz);
+          const pMag: number = AutoMovieGeometryMath.hypot(px, py, pz);
           const along: number = (l1 * l1 - l2 * l2 + spanDist * spanDist) / (2 * spanDist);
           const drop: number = Math.sqrt(Math.max(0, l1 * l1 - along * along));
           const midPt: number = chain[1]!;
@@ -283,7 +283,7 @@ export function solveCatenaryRest(
       const hx: number = rx - deltaY * upX;
       const hy: number = ry - deltaY * upY;
       const hz: number = rz - deltaY * upZ;
-      const dh: number = Math3.hypot(hx, hy, hz);
+      const dh: number = AutoMovieGeometryMath.hypot(hx, hy, hz);
       if (dh <= Math.min(1e-9, 1e-6 * one.distance)) {
         // Vertically aligned pins: hangs straight down then straight up.
         const downDist: number = 0.5 * (totalLen - deltaY);
@@ -351,7 +351,7 @@ export function solveCatenaryRest(
         : 0.5 * math.log((totalLen + deltaY) / (totalLen - deltaY));
       const xm: number = 0.5 * dh - aParam * tParam;
       // Scaling the horizontal offset can overflow near a vertical span.
-      if (Math3.overflowsBinary64(xm)) continue;
+      if (AutoMovieGeometryMath.overflowsBinary64(xm)) continue;
       if (!hasExpZ) {
         expZ = math.exp(z);
         invZ = 1 / expZ;
@@ -369,7 +369,7 @@ export function solveCatenaryRest(
           : aParam * 0.5 * (exp0 - inv0);
       const cosh0: number = deltaY === 0 ? coshZ : 0.5 * (exp0 + inv0);
       // The hyperbolic functions can overflow before the heights are subtracted.
-      if (Math3.overflowsBinary64(s0) || cosh0 === Infinity) continue;
+      if (AutoMovieGeometryMath.overflowsBinary64(s0) || cosh0 === Infinity) continue;
       const ux: number = hx / dh;
       const uy: number = hy / dh;
       const uz: number = hz / dh;
@@ -380,7 +380,7 @@ export function solveCatenaryRest(
       for (let i: number = 1; i < chain.length - 1; ++i) {
         cum += segLengths[i - 1]!;
         const v: number = (s0 + cum) / aParam;
-        const h: number = Math3.hypot(v, 1);
+        const h: number = AutoMovieGeometryMath.hypot(v, 1);
         // Branch on sign of v to prevent catastrophic cancellation when v << -1.
         const asinhV: number =
           v >= 0 ? math.log(v + h) : -math.log(-v + h);
@@ -388,7 +388,7 @@ export function solveCatenaryRest(
         // cosh(asinh(v)) = sqrt(v^2 + 1) = h avoids two exp() calls per interior point.
         const yi: number = aParam * (h - cosh0);
         // The offset from a very steep catenary can overflow.
-        if (Math3.overflowsBinary64(xi) || Math3.overflowsBinary64(yi)) {
+        if (AutoMovieGeometryMath.overflowsBinary64(xi) || AutoMovieGeometryMath.overflowsBinary64(yi)) {
           inReach = false;
           break;
         }
@@ -397,9 +397,9 @@ export function solveCatenaryRest(
         const pz: number = z0 + xi * uz + yi * upZ;
         // Translation by the first endpoint can overflow the world coordinates.
         if (
-          Math3.overflowsBinary64(px) ||
-          Math3.overflowsBinary64(py) ||
-          Math3.overflowsBinary64(pz)
+          AutoMovieGeometryMath.overflowsBinary64(px) ||
+          AutoMovieGeometryMath.overflowsBinary64(py) ||
+          AutoMovieGeometryMath.overflowsBinary64(pz)
         ) {
           inReach = false;
           break;

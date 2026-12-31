@@ -35,7 +35,7 @@ import type { ICartLimber } from "../../../internal/wheeled-carriages/ICartLimbe
 import type { ICartModels } from "../../../internal/wheeled-carriages/ICartModels";
 import type { ICartWagon } from "../../../internal/wheeled-carriages/ICartWagon";
 import { cartHarnessLines } from "../../../internal/wheeled-carriages/cartHarnessLines";
-import { AutoMovieArchetypeRunner as Runner } from "../../../templates/AutoMovieArchetypeRunner";
+import { AutoMovieArchetypeRunner } from "../../../templates/AutoMovieArchetypeRunner";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeCarriage } from "./AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeChariot } from "./AutoMovieArchetypeChariot";
@@ -1129,7 +1129,7 @@ export namespace AutoMovieArchetypeCart {
       case "wheelbarrow":
         return AutoMovieArchetypeWheelbarrow.part(params);
       case "rickshaw":
-        return declareCartPart(params, Runner.part);
+        return declareCartPart(params, AutoMovieArchetypeRunner.part);
       case "cart":
       case "chariot":
       case "limber":

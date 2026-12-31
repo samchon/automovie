@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { locateHumanThighBend } from "./locateHumanThighBend";
@@ -26,7 +26,7 @@ export function bendHumanThigh(
   readonly upper: AutoMovieVector3Tuple;
   readonly lower: AutoMovieVector3Tuple;
 } {
-  const change: AutoMovieVector3Tuple = V.sub(to, from);
+  const change: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(to, from);
   const bend = locateHumanThighBend(change, leave, reach, held);
   const rest: number = 1 - bend;
   if (wall) {
@@ -44,16 +44,16 @@ export function bendHumanThigh(
     leave,
     to,
     reach,
-    upper: V.scale(
-      V.combine([
+    upper: AutoMovieGeometrySolidVector.scale(
+      AutoMovieGeometrySolidVector.combine([
         [1, change],
         [-bend - rest / 2, leave],
         [-rest / 2, reach],
       ]),
       1 / bend,
     ),
-    lower: V.scale(
-      V.combine([
+    lower: AutoMovieGeometrySolidVector.scale(
+      AutoMovieGeometrySolidVector.combine([
         [1, change],
         [-bend / 2, leave],
         [-rest - bend / 2, reach],

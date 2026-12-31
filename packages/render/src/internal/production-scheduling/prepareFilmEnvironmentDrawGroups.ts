@@ -16,6 +16,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { IAutoMovieRenderFlamesObject } from "../../scene/lighting/IAutoMovieRenderFlamesObject";
 import { AutoMovieRenderMaterial } from "../../scene/material/AutoMovieRenderMaterial";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
@@ -34,6 +35,8 @@ import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
 import { flameNodeName } from "../semantic-mask/flameNodeName";
 import { prepareFlameRendering } from "../surface-shaders/prepareFlameRendering";
 import { applySceneMedia } from "../volumetric-lighting/applySceneMedia";
+import { findSharedPlay } from "./findSharedPlay";
+import { isHeldAtOrigin } from "./isHeldAtOrigin";
 
 const AUTOMATIC_LOD_ERRORS: readonly number[] = [0.005, 0.02];
 const AUTOMATIC_PROXY_ATLAS_SIZE: number = 64;
@@ -49,7 +52,12 @@ const IDENTITY_RIGID: IAutoMovieRigidTransform = {
  * and any unmounted environment draws (`IAutoMovieFilmView.draws`) from a
  * production reader's active film view directly into the production's scene
  * (#8760), automatically admitting camera-independent `#8763` certified model
- * LODs and cost-bounded `#8764` baked image proxies whenever profitable.
+ * LODs.
+ *
+ * An occurrence that pays for it also gets the handle of a `#8764` image proxy. The
+ * draws of the film never use it, because its picture depends on earlier draws. It
+ * serves a caller that hands the scene of the mount to `AutoMovieRenderScenePass.render`.
+ * The cameras of a play are read at its first occurrence that a picture can stand for.
  *
  * - Existing placements already present in the scene (registered via
  *   `SCENE_NODE_IDS` or `userData.automovieInstancePath`, excluding staged
@@ -80,6 +88,12 @@ export function prepareFilmEnvironmentDrawGroups(
     },
   ): void;
   diagnostics(): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
+  /**
+   * How far a drawn surface strays between two placed seconds, as
+   * `IPlacedSceneCollisionMotionProps.straying`: 0 for a mounted placement of a play that moves
+   * and changes none of them, and unknown for all else.
+   */
+  straying(way: AutoMovieRenderInspection.IPlacedSceneCollisionWay): number;
   dispose(): void;
 } {
   const playAt: ReturnType<typeof preparePlacedPlay> =
@@ -291,9 +305,8 @@ export function prepareFilmEnvironmentDrawGroups(
     return frames;
   }
 
-  function sampleEntryCameras(
-    entryId: string,
-  ): readonly Pick<IAutoMovieFilmView, "camera" | "projection">[] {
+  /** The seconds at which the cameras of a play are compared, none for a play of one frame. */
+  function listCameraSeconds(entryId: string): readonly number[] {
     if (typeof production.layerCamera !== "function") return [];
     const span: IAutoMovieSequenceDisplay.ISpan | undefined =
       playAt.named(entryId);
@@ -308,24 +321,36 @@ export function prepareFilmEnvironmentDrawGroups(
     const totalFrames: number = Math.max(1, Math.floor(duration * fps));
     if (totalFrames < 2) return [];
     const sampleCount: number = Math.min(totalFrames, MAX_PROXY_CAMERA_SAMPLES);
-    const cameras: Pick<IAutoMovieFilmView, "camera" | "projection">[] = [];
-    for (let i: number = 0; i < sampleCount; ++i) {
-      const t: number =
-        span.activeStart + ((i + 0.5) / sampleCount) * duration;
-      const read = production.layerCamera(entryId, t);
-      if (read.success && read.value !== null) cameras.push(read.value);
-    }
-    return cameras;
+    return Array.from(
+      { length: sampleCount },
+      (_, i: number): number =>
+        span.activeStart + ((i + 0.5) / sampleCount) * duration,
+    );
   }
 
+  function readProxyViews(
+    entryId: string,
+    seconds: readonly number[],
+    view: IAutoMovieFilmView,
+  ): IProxyViews {
+    const cameras: Pick<IAutoMovieFilmView, "camera" | "projection">[] = [];
+    for (const second of seconds) {
+      const read = production.layerCamera(entryId, second);
+      if (read.success && read.value !== null) cameras.push(read.value);
+    }
+    return {
+      cameras,
+      lightingDigest: cameras.length < 2 ? "" : viewLightingDigest(view),
+    };
+  }
+
+  /** What decides without a camera comes first, so a refusal there reads none. */
   function buildAutomaticProxySpec(
     occurrence: IEnvironmentDrawGroups.IOccurrence,
-    cameras: readonly Pick<IAutoMovieFilmView, "camera" | "projection">[],
-    lightingDigest: string,
     dynamicNodes: ReadonlySet<string>,
+    readViews: () => IProxyViews,
   ): Omit<IImageProxy.IPrepareProps, "original"> | undefined {
-    if (cameras.length < 2 || dynamicNodes.has(occurrence.path))
-      return undefined;
+    if (dynamicNodes.has(occurrence.path)) return undefined;
 
     let fullTriangles: number = 0;
     let reducedTriangles: number = 0;
@@ -440,6 +465,9 @@ export function prepareFilmEnvironmentDrawGroups(
     // Guard against degenerate or overflowed local bounding sphere before proxy projection.
     if (bounds.radius <= 0 || bounds.radius === Infinity) return undefined;
 
+    const { cameras, lightingDigest }: IProxyViews = readViews();
+    if (cameras.length < 2) return undefined;
+
     updateWorldPlacement(occurrence.group);
     const invWorld: THREE.Matrix4 = new THREE.Matrix4()
       .copy(occurrence.group.matrixWorld)
@@ -545,7 +573,6 @@ export function prepareFilmEnvironmentDrawGroups(
         maxParallaxAngleDegrees: 0.5,
         maxRollDegrees: 0.5,
         maxScaleRatio: 1.2,
-        maxRadialParallaxRatio: 0.005,
         maxAtlasBytes: AUTOMATIC_PROXY_ATLAS_SIZE * AUTOMATIC_PROXY_ATLAS_SIZE * 4,
       },
       bakePixels: (width: number, height: number): Uint8Array =>
@@ -857,12 +884,11 @@ export function prepareFilmEnvironmentDrawGroups(
       return { groups: null, visible: false };
     }
 
-    const sampledCameras = sampleEntryCameras(entryId);
-    // Avoid reading flame.mesh / serializing lighting when no proxy can be built (#9047).
-    const lightingDigest: string =
-      sampledCameras.length < 2 ? "" : viewLightingDigest(view);
+    const cameraSeconds: readonly number[] = listCameraSeconds(entryId);
     const dynamicNodes: Set<string> =
-      sampledCameras.length < 2 ? new Set() : collectDynamicNodes(view);
+      cameraSeconds.length < 2 ? new Set() : collectDynamicNodes(view);
+    // Read no camera and serialize no lighting while no proxy can be built (#9047).
+    let proxyViews: IProxyViews | undefined;
 
     // Build replacement BEFORE retiring previousGroups so shared templates stay refCount >= 1.
     const groups: IEnvironmentDrawGroups = prepareEnvironmentDrawGroups({
@@ -889,7 +915,7 @@ export function prepareFilmEnvironmentDrawGroups(
       // Automatically admit cost-bounded #8764 baked image proxies only when
       // genuine multi-frame Film camera tracks prove net profitability vs both
       // original and #8763 reduced meshes.
-      ...(sampledCameras.length < 2
+      ...(cameraSeconds.length < 2
         ? {}
         : {
             imageProxy: (
@@ -897,9 +923,9 @@ export function prepareFilmEnvironmentDrawGroups(
             ): Omit<IImageProxy.IPrepareProps, "original"> | undefined =>
               buildAutomaticProxySpec(
                 occurrence,
-                sampledCameras,
-                lightingDigest,
                 dynamicNodes,
+                (): IProxyViews =>
+                  (proxyViews ??= readProxyViews(entryId, cameraSeconds, view)),
               ),
           }),
     });
@@ -926,6 +952,7 @@ export function prepareFilmEnvironmentDrawGroups(
     }
     entryDrawModels.set(entryId, modelsByNode);
     entryLayoutKeys.set(entryId, layoutKey);
+    const lightingDigest: string = proxyViews?.lightingDigest ?? "";
     if (lightingDigest.length > 0) entryLightingDigests.set(entryId, lightingDigest);
     entryLastSeconds.set(entryId, seconds);
     touchEntryLru(entryId, groups);
@@ -952,7 +979,7 @@ export function prepareFilmEnvironmentDrawGroups(
     if (!entryTracksLayout.has(entryId)) {
       // Two matching samples cannot exclude a shorter intervening layout.
       const tracksLayout: boolean = view.environmentChanges ??
-        (view.environment != null || (stagedBodyObjects?.(entryId)?.size ?? 0) > 0);
+        (Boolean(view.environment) || (stagedBodyObjects?.(entryId)?.size ?? 0) > 0);
       entryTracksLayout.set(entryId, tracksLayout);
     }
     return { groups, visible: true };
@@ -1166,6 +1193,21 @@ export function prepareFilmEnvironmentDrawGroups(
     > {
       return lastDiagnostics;
     },
+    straying({ object, from, to }): number {
+      const entryId: string | null = findSharedPlay(playAt, from, to);
+      if (
+        entryId === null ||
+        entryTracksLayout.get(entryId) !== false ||
+        entryTracksRiding.get(entryId) !== false ||
+        entryTracksFlames.get(entryId) !== false
+      )
+        return Infinity;
+      const root: THREE.Object3D | undefined = mountedByEntry.get(entryId)?.root;
+      if (root === undefined || !isHeldAtOrigin(root)) return Infinity;
+      for (let at: THREE.Object3D | null = object; at !== null; at = at.parent)
+        if (at === root) return 0;
+      return Infinity;
+    },
     dispose(): void {
       if (disposed) return;
       disposed = true;
@@ -1210,4 +1252,10 @@ export function prepareFilmEnvironmentDrawGroups(
       restoreRenderModeState(ops);
     },
   };
+}
+
+/** What a play shows at its sampled seconds, and its light at the mount. */
+interface IProxyViews {
+  readonly cameras: readonly Pick<IAutoMovieFilmView, "camera" | "projection">[];
+  readonly lightingDigest: string;
 }

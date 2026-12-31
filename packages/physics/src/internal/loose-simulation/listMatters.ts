@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRigLooseCord,
   IAutoMovieRigLooseSheet,
@@ -209,7 +209,7 @@ function keepLoss<Matter extends { readonly id: string; readonly damping?: numbe
 ): Matter {
   const { id, damping } = matter;
   if (damping === undefined || (damping >= 0 && damping < 1)) return matter;
-  const nearest: number = damping >= 1 ? Math3.adjacentFloat64(1, false) : 0;
+  const nearest: number = damping >= 1 ? AutoMovieGeometryMath.adjacentFloat64(1, false) : 0;
   report.tell(
     "range",
     [damping, nearest],

@@ -2,14 +2,12 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
+import { readPartModel } from "../../../internal/test/archetypes/readPartModel";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
-import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
-import { readModelAndPart } from "../../../internal/test/archetypes/readModelAndPart";
-import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeMakeupItem as Makeup } from "./AutoMovieArchetypeMakeupItem";
+import { AutoMovieArchetypeMakeupItem } from "./AutoMovieArchetypeMakeupItem";
 
 type Point = readonly [number, number, number];
 
@@ -50,9 +48,9 @@ const brush = {
 for (const [belly, tip] of [[0.02, 0.008], [0.035, 0.008], [0.02, 0.014]] as const)
   test(`shapes a makeup brush with the belly at ${belly} and a ${tip} tip`, () => {
     const own = { ...brush, bristleBelly: belly, bristleTip: tip };
-    readModelAndPart(Makeup.create({ ...own, mass: 0.056 }), Makeup.part({ ...own, kg: 0.056 }),
-      ({ model, piece, site, source }) => {
-        assertNear(model.properties!.mass, 0.056, source);
+    readPartModel(AutoMovieArchetypeMakeupItem.part({ ...own, kg: 0.056 }),
+      ({ model, piece, site }) => {
+        assertNear(model.properties!.mass, 0.056, "brush");
         const section = profile(site("grip"), site("tip"), 0.14);
         const handle = piece("handle", brush.colors.handle);
         const wood = section(handle);
@@ -68,14 +66,12 @@ for (const [belly, tip] of [[0.02, 0.008], [0.035, 0.008], [0.02, 0.014]] as con
         assertNear(head.outer(0.14), tip / 2, "cut at tip");
         for (const points of [handle, bristles])
           assertNear(Math.min(...points.map(({ y }) => y)), 0, "rests on the table");
-        if (source === "part") {
-          const dome = head.samples.filter(({ along }) => along > 0.09 + belly + 1e-8 && along < 0.14 - 1e-8);
-          assert.ok(dome.length, "rounded between belly and tip");
-          for (const { along, radius } of dome) {
-            const x = (radius - tip / 2) / (0.018 - tip / 2);
-            const y = (along - 0.09 - belly) / (0.05 - belly);
-            assertNear(x * x + y * y, 1, "elliptical bristle outline");
-          }
+        const dome = head.samples.filter(({ along }) => along > 0.09 + belly + 1e-8 && along < 0.14 - 1e-8);
+        assert.ok(dome.length, "rounded between belly and tip");
+        for (const { along, radius } of dome) {
+          const x = (radius - tip / 2) / (0.018 - tip / 2);
+          const y = (along - 0.09 - belly) / (0.05 - belly);
+          assertNear(x * x + y * y, 1, "elliptical bristle outline");
         }
       });
   });
@@ -93,8 +89,8 @@ test("fits a mascara wand through the neck and seats its skirt above the tube sh
     kind: "mascaraTube", ...cap, tubeLength: 0.085, tubeDiameter: 0.022, neckLength: 0.013,
     colors: { tube: "#5f3045", mascara: "#190e15" }, mascara: { level: 0.6, density: 980 },
   } as const;
-  readModelAndPart(Makeup.create({ ...tube, mass: 0.024 }), Makeup.part({ ...tube, kg: 0.024 }),
-    ({ model, site, piece, source, outputs, fills }) => {
+  readPartModel(AutoMovieArchetypeMakeupItem.part({ ...tube, kg: 0.024 }),
+    ({ model, site, piece, outputs, fills }) => {
       assertNear(model.properties!.mass, 0.024, "tube without contents");
       assertTriple(site("wandSeat"), [0, 0.085, 0], "shoulder");
       assertTriple(site("tubeBody"), [0, 0.0425, 0], "tube grip");
@@ -104,15 +100,14 @@ test("fits a mascara wand through the neck and seats its skirt above the tube sh
         [0.006, 0.008, 0.098], "neck and mouth");
       const wall = piece("tube", tube.colors.tube);
       assertNear(Math.max(...wall.map(({ x }) => x)), 0.011, "tube outside");
-      const room = source === "create" ? "mascaraRoom" : "contents";
-      const paste = piece(room, tube.colors.mascara);
+      const paste = piece("room", tube.colors.mascara);
       const y = paste.map((point) => point.y);
       assertTriple([Math.min(...y), Math.max(...y), Math.max(...paste.map(({ x }) => x))],
         [0.002, 0.083, 0.009], "fill volume inside the walls");
       const [output, ...others] = outputs;
       assert.deepEqual(others, []);
       assert.ok(output?.to.type === "fill");
-      const cell = model.parts.find(({ name }) => name === room);
+      const cell = model.parts.find(({ name }) => name === "room");
       assert.deepEqual([output.channel, output.to.part, output.to.share, output.to.density, output.to.repose],
         ["filling", cell?.id, 0.6, 980, 90]);
       assert.equal(fills.length, 1);
@@ -120,7 +115,6 @@ test("fits a mascara wand through the neck and seats its skirt above the tube sh
       assert.equal(fill.part, cell?.id);
       assert.equal(fill.share, 0.6);
       assert.deepEqual(fill.channels, [{ id: "filling", factor: 1 }]);
-      // The contents occupy the polygonal room. Sum the triangles of its upper rim.
       const rim = paste.filter(({ x, y, z }) => y > 0.08299 && Math.hypot(x, z) > 0.00899)
         .sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x));
       const area = rim.reduce((sum, point, i) => {
@@ -135,7 +129,7 @@ test("fits a mascara wand through the neck and seats its skirt above the tube sh
         if (share > 0) assertNear(mass.centerOfMass.y, 0.002 + 0.0405 * share, "balance at " + share);
       }
     });
-  readModelAndPart(Makeup.create({ ...wand, tubeLength: 0.085, mass: 0.011 }), Makeup.part({ ...wand, kg: 0.011 }),
+  readPartModel(AutoMovieArchetypeMakeupItem.part({ ...wand, kg: 0.011 }),
     ({ model, site, piece }) => {
       assertNear(model.properties!.mass, 0.011, "wand");
       const seat = site("seat");
@@ -156,19 +150,19 @@ test("fits a mascara wand through the neck and seats its skirt above the tube sh
     });
 });
 
-test("reports both wand fit failures and preserves the measured hairs and tube length", () => {
-  const result = archetypeFamilyCompiler.model.compile(Makeup.create({
-    ...wand, tubeLength: 0.081, brushDiameter: 0.013, mass: 0.011,
-  }));
-  const faults = requireDrawnFaults(result);
-  assert.deepEqual(faults.map(({ reason }) => reason), [
-    "The rod and brush fit inside the shut tube.",
-    "The brush passes through the neck.",
-  ]);
-  assert.ok(result.value);
-  const { dimensions } = result.value.model;
-  assert.equal(dimensions.tubeLength, 0.081);
-  assert.equal(dimensions.brushDiameter, 0.013);
+test("a makeup brush or wand gives by its channel only when its way is stated", () => {
+  for (const [kind, way] of [["makeupBrush", 0.01], ["mascaraWand", 0.004]] as const) {
+    const stiff = kind === "makeupBrush"
+      ? AutoMovieArchetypeMakeupItem.part({ kind: "makeupBrush", ...AutoMovieArchetypeMakeupItem.REFERENCE.makeupBrush })
+      : AutoMovieArchetypeMakeupItem.part({ kind: "mascaraWand", ...AutoMovieArchetypeMakeupItem.REFERENCE.mascaraWand });
+    assert.equal(stiff.bends, undefined);
+    assert.equal(stiff.rig, undefined);
+    const giving = kind === "makeupBrush"
+      ? AutoMovieArchetypeMakeupItem.part({ kind: "makeupBrush", ...AutoMovieArchetypeMakeupItem.REFERENCE.makeupBrush, give: way })
+      : AutoMovieArchetypeMakeupItem.part({ kind: "mascaraWand", ...AutoMovieArchetypeMakeupItem.REFERENCE.mascaraWand, give: way });
+    assert.deepEqual(giving.rig?.channels?.map(({ id }) => id), ["lean"]);
+    assert.equal(giving.bends?.length, 1);
+  }
 });
 
 const pigment = { r: 0.49, g: 0.14, b: 0.21 };
@@ -177,34 +171,59 @@ for (const [kind, channel, head, tip, grip, give] of [
   ["mascaraWand", "mascara", "brush", "wandTip", "capGrip", 0.003],
 ] as const)
   test(`keeps the ${channel} coat on the ${kind} as its hairs bend in both directions`, () => {
-    const item = prepareArchetype(Makeup.create(kind === "makeupBrush"
-      ? { ...brush, mass: 0.056, give, powder: pigment }
-      : { ...wand, tubeLength: 0.085, mass: 0.011, give, mascara: pigment }),
-    { tables: ["pose"] });
-    const scene = requireArchetypeFixture(archetypeFamilyCompiler.model.product(item.publication, { type: "scene" }));
-    const target = scene.outputs?.find((output) => output.channel === channel)?.to;
-    assert.ok(target?.type === "material");
-    const coat = scene.materials.find(({ id }) => id === target.material);
-    assert.ok(coat);
-    const { r, g, b } = coat.baseColor;
-    assert.deepEqual({ r, g, b }, pigment);
-    assert.equal(coat.opacity, 0);
-    const origin = item.site(tip);
-    const hold = item.site(grip);
-    for (const lean of [-1, -0.5, 0, 0.5, 1]) {
-      const state = { lean: [lean] };
-      const end = item.site(tip, state);
-      const distance = Math.hypot(end.x - origin.x, end.y - origin.y, end.z - origin.z);
-      // The multi-hinge bend solves tip displacement to 0.4% of the requested travel.
-      if (Math.abs(lean) === 1)
-        assert.ok(Math.abs(distance - give) <= 0.004 * give, `tip travelled ${distance} m for ${give} m`);
-      else if (lean !== 0) assert.ok(distance > 0 && distance < give, "partial bend");
-      if (lean !== 0) assert.ok((end.y - origin.y) * lean < 0, "positive lean bends down");
-      assert.deepEqual(item.site(grip, state), hold);
-      const { parts } = requireArchetypeFixture(item.reader.read({ type: "pose", state }));
-      const hairs = parts.filter(({ name }) => name === head);
-      const coating: typeof parts = parts.filter(({ material }) => material === coat.id);
-      assert.ok(hairs.length > 0);
-      assert.deepEqual(coating.map(({ transform }) => transform), hairs.map(({ transform }) => transform));
+    const part = AutoMovieArchetypeMakeupItem.part(kind === "makeupBrush"
+      ? { ...brush, kg: 0.056, give, powder: pigment }
+      : { ...wand, kg: 0.011, give, mascara: pigment });
+    const fixture = openPartFixture({ item: part });
+    try {
+      const publication = requireArchetypeFixture(
+        fixture.compiler.model.compile({ target: "part-model", id: "item" }),
+      );
+      const scene = requireArchetypeFixture(
+        fixture.compiler.model.product(publication, { type: "scene" }),
+      );
+      const target = scene.outputs?.find((output) => output.channel === channel)?.to;
+      assert.ok(target?.type === "material");
+      const coat = scene.materials.find(({ id }) => id === target.material);
+      assert.ok(coat);
+      const { r, g, b } = coat.baseColor;
+      assert.deepEqual({ r, g, b }, pigment);
+      assert.equal(coat.opacity, 0);
+      const reader = requireArchetypeFixture(
+        fixture.compiler.model.prepare(publication, {
+          tables: ["mesh", "pose"],
+          sites: publication.model.affordances.map(({ id }) => id),
+        }),
+      );
+      const place = (
+        name: string,
+        state: Readonly<Record<string, readonly number[]>>,
+      ) => {
+        const result = reader.read({ type: "pose", state });
+        const pose = requireArchetypeFixture(result);
+        const spot = pose.affordances.find(({ id }) => id === name);
+        assert.ok(spot, name);
+        return spot.frame.translation;
+      };
+      const origin = place(tip, {});
+      const hold = place(grip, {});
+      for (const lean of [-1, -0.5, 0, 0.5, 1]) {
+        const state = { lean: [lean] };
+        const end = place(tip, state);
+        const distance = Math.hypot(end.x - origin.x, end.y - origin.y, end.z - origin.z);
+        if (Math.abs(lean) === 1)
+          assert.ok(Math.abs(distance - give) <= 0.004 * give, `tip travelled ${distance} m for ${give} m`);
+        else if (lean !== 0) assert.ok(distance > 0 && distance < give, "partial bend");
+        if (lean !== 0) assert.ok((end.y - origin.y) * lean < 0, "positive lean bends down");
+        const held = place(grip, state);
+        assert.deepEqual(held, hold);
+        const { parts } = requireArchetypeFixture(reader.read({ type: "pose", state }));
+        const hairs = parts.filter(({ name }) => name === head);
+        const coating: typeof parts = parts.filter(({ material }) => material === coat.id);
+        assert.ok(hairs.length > 0);
+        assert.deepEqual(coating.map(({ transform }) => transform), hairs.map(({ transform }) => transform));
+      }
+    } finally {
+      fixture.close();
     }
   });

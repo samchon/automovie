@@ -1,8 +1,10 @@
+import { segmentFromEndpoints } from "./segmentFromEndpoints";
 import { segmentShare } from "./segmentShare";
+import { solveClosestSegmentParameters } from "./solveClosestSegmentParameters";
 
 /**
  * The closest points of segment `p[i]`-`p[j]` and segment `q[k]`-`q[l]`, read
- * from packed coordinates without allocating (Ericson 2005, section 5.1.9,
+ * from packed coordinates (Ericson 2005, section 5.1.9,
  * `ClosestPtSegmentSegment`, as FCL ae86ecde7880 `closestPtSegmentSegment`
  * applies it). Parallel segments take the first one's start and a segment of
  * no length is read as its point.
@@ -13,7 +15,9 @@ import { segmentShare } from "./segmentShare";
  * @reference [FCL](https://github.com/flexible-collision-library/fcl): the closest
  * points of two segments
  * @param shares Receives the shares along the two segments, each 0 to 1.
- * @returns The squared distance between the two points.
+ * @param kind An edge pair excludes a segment collapsed to a point. Keep
+ *   its shares for the point query. Only the exceptional scaled solve allocates.
+ * @returns The squared distance, or Infinity for an excluded edge pair.
  */
 export function closestPackedSegments(
   p: Float64Array,
@@ -23,19 +27,17 @@ export function closestPackedSegments(
   k: number,
   l: number,
   shares: Float64Array,
+  kind: "segments" | "edges" = "segments",
 ): number {
-  const ux: number = p[j]! - p[i]!;
-  const uy: number = p[j + 1]! - p[i + 1]!;
-  const uz: number = p[j + 2]! - p[i + 2]!;
-  const vx: number = q[l]! - q[k]!;
-  const vy: number = q[l + 1]! - q[k + 1]!;
-  const vz: number = q[l + 2]! - q[k + 2]!;
-  const rx: number = p[i]! - q[k]!;
-  const ry: number = p[i + 1]! - q[k + 1]!;
-  const rz: number = p[i + 2]! - q[k + 2]!;
+  const bx = p[j], ax = p[i], by = p[j + 1], ay = p[i + 1], bz = p[j + 2], az = p[i + 2];
+  const dx = q[l], cx = q[k], dy = q[l + 1], cy = q[k + 1], dz = q[l + 2], cz = q[k + 2];
+  const ux: number = bx - ax, uy = by - ay, uz = bz - az;
+  const vx: number = dx - cx, vy = dy - cy, vz = dz - cz;
+  const rx = ax - cx, ry = ay - cy, rz = az - cz;
   const a: number = ux * ux + uy * uy + uz * uz;
   const e: number = vx * vx + vy * vy + vz * vz;
   const f: number = vx * rx + vy * ry + vz * rz;
+  let product: number = 0;
   let s: number = 0;
   let t: number = 0;
   if (a === 0) t = segmentShare(f, e);
@@ -44,7 +46,8 @@ export function closestPackedSegments(
     if (e === 0) s = segmentShare(-c, a);
     else {
       const b: number = ux * vx + uy * vy + uz * vz;
-      s = segmentShare(b * f - c * e, a * e - b * b);
+      product = a * e;
+      s = segmentShare(b * f - c * e, product - b * b);
       t = (b * s + f) / e;
       if (t < 0) {
         t = 0;
@@ -60,5 +63,33 @@ export function closestPackedSegments(
   const x: number = rx + ux * s - vx * t;
   const y: number = ry + uy * s - vy * t;
   const z: number = rz + uz * s - vz * t;
-  return x * x + y * y + z * z;
+  const square: number = x * x + y * y + z * z;
+  if (kind === "segments") return square;
+
+  // An exactly collapsed span has three zero components. Its squared
+  // length alone can also vanish on a short, nonzero edge.
+  const first: boolean = ux === 0 && uy === 0 && uz === 0;
+  const second: boolean = vx === 0 && vy === 0 && vz === 0;
+  const regular: boolean = first || second
+    ? (first || (a > 0 && a < Infinity)) && (second || (e > 0 && e < Infinity))
+    : product > 0 && product < Infinity;
+  if (regular && square < Infinity &&
+      (square > 0 || s !== 0 || t !== 0 || (rx === 0 && ry === 0 && rz === 0)))
+    return first || second ? Infinity : square;
+
+  // Rescale from the original endpoints before recomputing the witness.
+  const pair = solveClosestSegmentParameters(
+    segmentFromEndpoints({ x: ax, y: ay, z: az }, { x: bx, y: by, z: bz }),
+    segmentFromEndpoints({ x: cx, y: cy, z: cz }, { x: dx, y: dy, z: dz }),
+  );
+  s = pair?.s ?? 0;
+  shares[0] = s;
+  t = pair?.t ?? 0;
+  shares[1] = t;
+
+  if (first || second) return Infinity;
+  const mx = rx + s * ux - t * vx;
+  const my = ry + s * uy - t * vy;
+  const mz = rz + s * uz - t * vz;
+  return mx * mx + my * my + mz * mz;
 }

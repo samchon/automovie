@@ -4,7 +4,7 @@ import type { IAutoMovieRenderDrawSubject } from "@automovie/render";
 import { HUMAN_CAPTURE_PEOPLE } from "../../../executable/capture/HUMAN_CAPTURE_PEOPLE";
 import type { IHumanCaptureSkinHost } from "../../../executable/capture/IHumanCaptureSkinHost";
 import { createHumanCommissionedSubject } from "../../../executable/createHumanCommissionedSubject";
-import { subjects as shapeSubjects } from "../../../executable/shapeSubjects";
+import * as shapeSubjectsModule from "../../../executable/shapeSubjects";
 
 /** Compare the adult survey heads and their blinks at the limit of a vanishing crease. */
 export function subjects(): Readonly<Record<string, IAutoMovieRenderDrawSubject>> {
@@ -30,7 +30,7 @@ export namespace subjects {
             face: { ...source.head.face, eyePair: { left: eye, right: eye } },
           },
         };
-        offered[`${name}.shape.head`] = { create: () => shapeSubjects(parameters)["shape.head"]!.create() };
+        offered[`${name}.shape.head`] = { create: () => shapeSubjectsModule.subjects(parameters)["shape.head"]!.create() };
         // The revision seeds the lashes. The measurements distinguish the archives.
         offered[`${name}@lash-matrix`] = createHumanCommissionedSubject(
           name, "lash-matrix", { shape: `${sex}-average`, parameters }, undefined, undefined, host,

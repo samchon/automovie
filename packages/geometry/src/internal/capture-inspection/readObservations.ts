@@ -1,7 +1,7 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
-import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
-import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
+import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
+import { readCaptureRecordFields } from "../capture-journal/readCaptureRecordFields";
 import { readCaptureValues } from "../capture-journal/readCaptureValues";
 import { readCoverage } from "./readCoverage";
 import { readEpisode } from "./readEpisode";
@@ -12,7 +12,7 @@ import { readEpisode } from "./readEpisode";
 export function readObservations(
   value: unknown,
 ): IAutoMovieInspectionDiagnostics.IObservations | null {
-  const fields: IFields | null = fieldsOf(value);
+  const fields: ICaptureRecordFields | null = readCaptureRecordFields(value);
   if (fields === null) return null;
   const episodes: readonly IAutoMovieInspectionDiagnostics.IEpisode[] | null =
     readCaptureValues(fields.episodes, readEpisode);

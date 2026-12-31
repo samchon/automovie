@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCoat as Coat } from "../../models/garment/AutoMovieArchetypeCoat";
+import type { AutoMovieArchetypeCoat } from "../../models/garment/AutoMovieArchetypeCoat";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { coatGorge } from "./coatGorge";
 
@@ -17,7 +17,7 @@ import { coatGorge } from "./coatGorge";
  *   undercollar
  */
 export function coatNotchedCollar(
-  params: Coat.ITailored,
+  params: AutoMovieArchetypeCoat.ITailored,
   lap: IAutoMovieGarmentDeclaration.Coordinate,
 ): IAutoMovieGarmentDeclaration.IPiece {
   const { width, standHeight, lapel, notch } = params.collar;

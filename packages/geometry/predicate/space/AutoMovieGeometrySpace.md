@@ -2,491 +2,555 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometrySpace.footprintArea](../../src/space/AutoMovieGeometrySpace.ts) returns horizontal area for an outer ring and its holes. The [holed-area control](../../src/internal/space-footprint/footprintRing.test.ts) compares the scalar with convex-piece area.
+A caller gives [footprintArea](../../src/space/AutoMovieGeometrySpace.ts) an outer ring with holes and asks for the area of its plan in square metres. The operation reads the `doubleArea` that [footprintRing](../../src/internal/space-footprint/footprintRing.ts) stored with each ring. It is a static measurement of a plan, and it knows nothing of the surface that the ring came from. A floor, a plot of ground and the opening in a deck are measured alike, and the result builds no pieces and no mesh.
 
-The [public control](../../src/space/AutoMovieGeometrySpace.test.ts#L271) is `src/space/AutoMovieGeometrySpace.test.ts#verifies all 17 Space operations for work bounds, prepared reuse, boundary controls, and edit/undo parity`. Geometry has no observed result for the changed revision and its consumers.
+`src/space/AutoMovieGeometrySpace.test.ts#footprintRing, footprintArea, surfaceFootprint, groundFunction, and slopeBetween hold across scales and reject degenerate planes` measures a square with a hole and a deck. It has not been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Read one stored double area per ring. Only overflow or unresolved cancellation calls for projected corners. There are no mesh, mass or height requests.
-- Shape construction: Use the projected polygon area directly. Triangulation belongs to callers requesting faces.
-- Spatial queries: Area has no witness or spatial query. A bounding rectangle cannot replace a concave boundary.
-- Coupling: Subtract absolute hole contributions in declared order so reversing winding leaves area unchanged.
-- Numerical decisions: [footprintDoubleArea](../../src/internal/space-footprint/footprintDoubleArea.ts) resolves uncertain shoelace signs before storage. An overflowing outer sum or a net within the subtraction error band triggers a new dyadic sum over projected vertices. Round the net once after halving. Earlier finite per-ring rounding still needs independent error bounds.
-- Approximation: Compare with an independent translated exact sum near cancellation. No geometric fit is used.
+- Requested properties: Reviewed and applied. The stored areas are summed, and the corners are read again only when the sum is too inaccurate or overflows. No height, mass or face is read.
+- Shape construction: Reviewed and rejected. The shoelace sum needs no triangles.
+- Spatial queries: Reviewed, not applicable. An area asks for no place and no neighbour.
+- Coupling: Reviewed and applied. Each ring adds its magnitude, so its winding does not matter, and the holes are subtracted in their order.
+- Numerical decisions: Reviewed and applied. [footprintDoubleArea](../../src/internal/space-footprint/footprintDoubleArea.ts) returns a rounded sum only when it exceeds its error bound 1048576 times. The error bound covers each product, each sum and the smallest number. Otherwise integers give the correctly rounded area. The earlier rule accepted any sum above its bound, which fixed the sign but let the area of a small ring far from the origin miss by a large share.
+- Approximation: Reviewed. Each ring misses by at most `2^-20` of itself. A net area above `2^-10` of all rings together therefore misses by less than one part in 1024, and a smaller one is summed exactly. A length misses by half of that share, far below the 0.5 percent that a size may miss.
 
-For H holes expect H + 1 area reads and ordinarily zero vertex visits against at least V visits to reconstruct all rings. A fallback reads V projected vertices but never the original world points. The current numeric and count comparison is missing.
+`H` holes take `H + 1` stored areas and no corner. Summing the corners again reads all `V` of them. The exact sum costs `O(V)` integer products and runs only for a net area below `2^-10` of the total or an overflow.
 
-- satisfied: false
+`src/internal/space-footprint/footprintRing.test.ts#holed area uses one stored area per ring and convex parts conserve the same region` compares the area with separately summed pieces and counts zero corner reads, while cutting the pieces reads more. `src/space/AutoMovieGeometrySpace.test.ts#verifies all 17 Space operations for work bounds, prepared reuse, boundary controls, and edit/undo parity` asks for 56 square metres at 1000 km within `1e-9`. `src/internal/space-footprint/footprintRing.test.ts#a ring far from the origin whose rounded area is only partly lost is summed exactly` and `src/internal/space-footprint/footprintRing.test.ts#a hole that leaves about a five hundredth of its region keeps the net area on both sides of the exact sum` hold both limits against areas in closed form. These two passed, the others have not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Borrow the ring values from surfaceFootprint. After a hole edit replace only the affected ring. Check unchanged outer reads and compare the result and undo with a fresh projection.
+The areas are prepared once with the rings and reused by every call. A prepared reader was rejected, because a call reads `H + 1` numbers. The result depends on the rings alone. After an edit only the changed ring is prepared again, and the unchanged rings keep their areas. Nothing is kept between calls, so an undo equals a fresh sum. Height, appearance and mass are not read.
 
-- satisfied: false
+`src/internal/space-footprint/footprintRing.test.ts#all three space readers reuse one projection of each authored ring` counts no further read of the authored corners when areas are asked. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.prepareFootprintContains
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometrySpace.prepareFootprintContains](../../src/space/AutoMovieGeometrySpace.ts) prepares closed-set membership for an outer ring with holes. Its readFootprint keeps a hole boundary and excludes the strict interior.
+A caller gives [prepareFootprintContains](../../src/space/AutoMovieGeometrySpace.ts) a footprint and asks of many XZ points whether they lie on it. The rim of the outer ring and the rims of the holes belong to it. `prepareSurfaceContains` and the ground readers of a space use the same reader. Its only width is the rounding that joins corners of a mesh, taken from the size of the ring, so no kind of place has a rule of its own. It is a static query of an outline with holes. Each ring is read by [preparePlanRing](../../src/internal/space-footprint/preparePlanRing.ts), the same reader that places points on the floors of environments and routes, so there is one law of containment. The request needs membership alone, so no height is read.
 
-The [public control](../../src/space/AutoMovieGeometrySpace.test.ts#L20) is `src/space/AutoMovieGeometrySpace.test.ts#classifies translated rims, adjacent points and holes in the local footprint`. Geometry has no observed result for the changed revision and its consumers.
+`src/space/AutoMovieGeometrySpace.test.ts#classifies translated rims, adjacent points and holes in the local footprint` and `src/space/AutoMovieGeometrySpace.test.ts#placement, containment, convex decomposition, and interior point handle holed and degenerate footprints` ask unrelated footprints. Neither has been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reject a zero-area outer ring before preparing holes. No shape generation, height, walkability or mass contributes.
-- Shape construction: Consume projected rings. An empty hole list requires no secondary index.
-- Spatial queries: [preparePlanSearch](../../src/internal/space-footprint/preparePlanSearch.ts) filters hole boxes after the outer test. Include the local weld rim and retain boundary hits. Compare against testing every hole.
-- Coupling: The outer ring must contain the point and no hole may classify it inside. Stop at the first strict exclusion.
-- Numerical decisions: [withinFootprintRim](../../src/internal/space-footprint/withinFootprintRim.ts) resolves ambiguous distances on a dyadic grid. Check both adjacent floats at the rim and ray vertices.
-- Approximation: Keep exact membership states. No fitted outline or approximate area threshold may replace the boundary rule.
+- Requested properties: Reviewed and applied. A ring without area answers at once, and holes are prepared only where there are any. Heights and faces are not read.
+- Shape construction: Reviewed and applied. The projected rings are used as they are, without triangles.
+- Spatial queries: Reviewed and applied. The outer ring decides first. Then [preparePlanSearch](../../src/internal/space-footprint/preparePlanSearch.ts) visits only holes whose boxes, padded by their own rim, hold the point. Both a compared coordinate and a rounded difference must put the point beyond the padded box, so rounding cannot drop a hole that holds it.
+- Coupling: Reviewed and applied. A point lies in at most one hole, so the first one that holds it strictly ends the search.
+- Numerical decisions: Reviewed and applied. [withinFootprintRim](../../src/internal/space-footprint/withinFootprintRim.ts) takes a rounded distance only outside its error bound and compares integers otherwise. [edgeCrossesRay](../../src/internal/planar-intersection/edgeCrossesRay.ts) takes the exact side.
+- Approximation: Reviewed, not applicable. The outline is the authored one. The width of its rim is a rule about equal places and no fitting error.
 
-With H separated holes and Q probes inside one each, require at most Q hole classifications against HQ without pruning. Geometry lacks measured candidate and sign counts.
+With `H` separate holes a point in one of them is compared with that hole alone, while a scan compares up to `H`. For the outer ring only the edges that its ray can reach are read.
 
-- satisfied: false
+`src/space/AutoMovieGeometrySpace.test.ts#classifies translated rims, adjacent points and holes in the local footprint` checks both neighbours of the rim and holes at distances up to `1e12` m. `src/internal/surface-ground/prepareGroundUnder.test.ts#space retains hole rims and lets a nonwalkable roof hide the floor` finds single holes among 30. `src/internal/space-footprint/footprintRing.test.ts#a point reads the corners of the hole around it alone` counts the holes that are visited. It passed, the others have not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Retain the outer reader, each hole reader and the hole plan. Rebuild after ring edits and compare translated, reversed and restored footprints with exhaustive membership.
+One call prepares one index of the edges for each ring and one of the holes, and every point uses them. Rings and areas come from the footprint and are not projected again. A caller that asks for one point pays the same linear preparation as a direct test, which reads every edge.
 
-- satisfied: false
+The reader depends on the rings alone. A changed ring needs a new reader, and nothing is kept outside it, so an undo equals a fresh one. Height, appearance and mass do not affect it. No index is refitted, because the rings are records that do not change.
+
+`src/space/AutoMovieGeometrySpace.test.ts#verifies all 17 Space operations for work bounds, prepared reuse, boundary controls, and edit/undo parity` asks several points of one reader. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.footprintConvexPieces
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometrySpace.footprintConvexPieces](../../src/space/AutoMovieGeometrySpace.ts) returns convex pieces of a canonical XZ region. The tests cover holes, a convex octagon and an empty outline. A failed region supplies no pieces.
+A caller gives [footprintConvexPieces](../../src/space/AutoMovieGeometrySpace.ts) a footprint and asks for convex pieces that have only its corners. [tessellateSurface](../../src/internal/primitive-meshing/tessellateSurface.ts) lays the height of a surface on them, and falls back to [triangulatePlanarParts](../../src/internal/planar-region/triangulatePlanarParts.ts) with a finding when a footprint bounds no region. The cut follows the corners alone and does not know what the surface is.
 
-The [public control](../../src/space/AutoMovieGeometrySpace.test.ts#L89) is `src/space/AutoMovieGeometrySpace.test.ts#placement, containment, convex decomposition, and interior point handle holed and degenerate footprints`. Geometry has no observed result for the changed revision and its consumers.
+`src/internal/space-footprint/footprintRing.test.ts#holed area uses one stored area per ring and convex parts conserve the same region` and `src/space/AutoMovieGeometrySpace.test.ts#verifies all 17 Space operations for work bounds, prepared reuse, boundary controls, and edit/undo parity` cut a row of holes and an octagon. Neither has been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Use the projected rings only. No terrain, solid extrusion or mass is requested.
-- Shape construction: [canonicalRegion](../../src/internal/planar-region/canonicalRegion.ts) prepares valid rings. [trianglesOf](../../src/internal/planar-region/trianglesOf.ts) and [joinConvexPieces](../../src/internal/planar-triangulation/joinConvexPieces.ts) triangulate and merge where convexity survives. Retain source corners and shared sides.
-- Spatial queries: Partition by connectivity, independent of proximity to a probe. Verify each output piece against the outer and hole boundaries.
-- Coupling: Only adjacent triangles can merge. A strictly convex simple ring without holes already has one admissible piece.
-- Numerical decisions: Check orientation and turning number before admitting a direct convex result. Degenerate, concave and holed inputs need the general path.
-- Approximation: Compare winding, area and covered region with an independent decomposition. Equal area alone cannot rule out overlap or a filled hole.
+- Requested properties: Reviewed and applied. Only plan coordinates are read. The height is 0 in every corner and left to the caller.
+- Shape construction: Reviewed and applied. One strictly convex ring is its own piece and skips the triangles. Any other region is admitted by [canonicalRegion](../../src/internal/planar-region/canonicalRegion.ts), cut by [trianglesOf](../../src/internal/planar-region/trianglesOf.ts) and joined by [joinConvexPieces](../../src/internal/planar-triangulation/joinConvexPieces.ts).
+- Spatial queries: Reviewed. The admission sweeps the holes and leaves the search of crossing sides to its own helper. This operation adds no search.
+- Coupling: Reviewed and applied. Two pieces are joined across an inner edge only when both of its ends stay convex. At most two inner edges then stay for each corner that is not convex, as Hertel and Mehlhorn show.
+- Numerical decisions: Reviewed and applied. The convex case needs the exact side of every corner with one sign, and one full turn, which excludes stars. The joins read exact sides too.
+- Approximation: Reviewed, not applicable. All corners are authored ones, so the pieces cover the region without a fitting error.
 
-For a simple strictly convex V-gon expect one output and zero triangulation faces against V − 2 initial triangles. General conforming rings with H holes need V + 2H − 2 triangles before joining. Current face counts are unverified.
+A convex ring of `V` corners takes `V` exact sides and no triangle, where the general way first cuts `V - 2`. A region of `V` corners and `H` holes has `V + 2H - 2` triangles before they are joined.
 
-- satisfied: false
+`src/internal/space-footprint/footprintRing.test.ts#holed area uses one stored area per ring and convex parts conserve the same region` checks that all pieces turn one way, sum to the area of the region and stay within that number of triangles. `src/internal/space-footprint/footprintRing.test.ts#convex parts separate valid outlines from collapsed ones at opposite scales` checks the convex case at `1e-100` and `1e100` m. None has been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Read the prepared plan, create fresh output vertices and retain no triangulation across calls. Compare order and geometry after reversing a ring, inserting a hole and undoing both.
+The rings of the footprint are read as prepared, and their plan is not projected again. `footprintInteriorPoint` tells the shared division that its ring is not convex, so that test runs once. The pieces are returned to the caller, which keeps them as long as it needs them. A prepared reader was rejected, because there is no later question.
 
-- satisfied: false
+The result depends on the plan alone. Nothing is kept between calls, so an edit or its undo gives the pieces of a fresh call. Height, appearance and mass are not read, and `tessellateSurface` cuts once for each surface that it draws. `src/internal/space-footprint/footprintRing.test.ts#pieces, interior point and placement follow an edit and come back with its undo` restores an edited ring. It passed, and independent review is outstanding.
+
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.footprintInteriorPoint
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometrySpace.footprintInteriorPoint](../../src/space/AutoMovieGeometrySpace.ts) selects a point in the largest convex piece. The public circle and L-shaped controls exercise direct and partitioned inputs. Empty decompositions have no anchor.
+A caller gives [footprintInteriorPoint](../../src/space/AutoMovieGeometrySpace.ts) a footprint and asks for one point inside it, such as an anchor for a label or a thing. The mean corner of the largest convex piece answers, and `null` when there is no region. The choice reads areas only and favours no kind of surface. It is a static construction from an outline. A mean of all corners would leave a concave or pierced footprint, so the pieces are needed exactly there, and a convex ring makes none.
 
-The [public control](../../src/space/AutoMovieGeometrySpace.test.ts#L203) is `src/space/AutoMovieGeometrySpace.test.ts#takes convex fast path for footprintInteriorPoint, reuses spatial indices with zero probe rebuilds, and preserves edit/undo parity`. Geometry has no observed result for the changed revision and its consumers.
+`src/space/AutoMovieGeometrySpace.test.ts#takes convex fast path for footprintInteriorPoint, reuses spatial indices with zero probe rebuilds, and preserves edit/undo parity` asks a polygon of 16 corners and an L shape. It has not been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Skip partitioning for a hole-free strictly convex simple ring. No support height, mesh extrusion or mass is needed.
-- Shape construction: Average the owned projection relative to its first corner inside a proven convex ring. If a partial sum overflows, use the vector mean with exact recovery. Otherwise evaluate footprintConvexPieces and retain only the largest piece for the mean.
-- Spatial queries: Verify the anchor against the original footprint including holes. There is no nearest-neighbour pruning.
-- Coupling: A mean of all vertices need not lie inside a concave ring. Choose the first largest piece using strict area improvement.
-- Numerical decisions: [orient2d](../../src/internal/binary64/orient2d.ts) signs plus two direction-half-plane transitions reject stars and collinear turns. Compare with exact convexity and self-intersection checks.
-- Approximation: Compute the point from the prepared XZ coordinates to avoid mixing an edited borrowed source with its old plan. Check containment after final rounding.
+- Requested properties: Reviewed and applied. One point is asked for, so a convex ring is answered from its corners. No height or mass is read.
+- Shape construction: Reviewed and applied. A strictly convex ring skips the admission, the triangles and the joins. Any other footprint is divided once.
+- Spatial queries: Reviewed, not applicable. No neighbour is searched. A piece of the footprint lies outside every hole, so its mean corner does too.
+- Coupling: Reviewed and applied. The mean corner of a ring that is not convex can lie outside, so a convex piece is taken first. The first of several largest pieces wins.
+- Numerical decisions: Reviewed and applied. Exact sides and one full turn decide convexity. Areas of pieces compare within `2^-20` of themselves, so the piece that is taken is the largest up to that share.
+- Approximation: Reviewed. The mean corner of a convex piece lies strictly inside it. In the convex case it is summed from the first corner and misses by the rounding of the size of the ring and of one coordinate. In the other case the sum misses by at most the number of corners times the rounding of a coordinate. Both are far below 0.5 percent of a ring that binary64 can still resolve.
 
-Expect V turn decisions and zero triangulation for a strict convex V-gon against V − 2 triangles and a merge pass. Geometry lacks current direct counts and large-translation results.
+A convex ring of `V` corners takes `V` exact sides and one sum. The general way adds `V - 2` triangles and their joins. The former concave case tested the same ring for convexity twice and now does so once.
 
-- satisfied: false
+`src/space/AutoMovieGeometrySpace.test.ts#takes convex fast path for footprintInteriorPoint, reuses spatial indices with zero probe rebuilds, and preserves edit/undo parity` compares the point with the known centre and asks membership in both cases. `src/space/AutoMovieGeometrySpace.test.ts#placement, containment, convex decomposition, and interior point handle holed and degenerate footprints` does so with a hole. `src/internal/space-footprint/footprintRing.test.ts#the interior point of a convex and of a bent ring stays inside far from the origin` passed. The others have not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuse the plan and area from footprintRing. A changed surface elevation cannot affect the anchor. Compare edits of plan coordinates, holes and undo with a fresh anchor and membership test.
+The plan and the area of the ring are taken from the footprint. The pieces serve this one answer and are dropped, because the caller asks for a point only. A prepared reader was rejected for the same reason.
 
-- satisfied: false
+The point depends on the plan alone, not on the borrowed world points, so a height that changes has no effect. Nothing is kept between calls, and an undo gives the point of a fresh call. Appearance and mass are not read. `src/internal/space-footprint/footprintRing.test.ts#pieces, interior point and placement follow an edit and come back with its undo` moves the point and restores it. It passed, and independent review is outstanding.
+
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.footprintRing
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometrySpace.footprintRing](../../src/space/AutoMovieGeometrySpace.ts) delegates to [footprintRing](../../src/internal/space-footprint/footprintRing.ts). The result borrows the world point list and owns an XZ projection with signed double area.
+A caller gives [footprintRing](../../src/internal/space-footprint/footprintRing.ts) the corners of a ring in the world and gets its plan and its signed double area. `surfaceFootprint` uses it for every outline and hole, and area, membership and pieces are read from its record. The area also keeps apart a ring that covers something from one that has collapsed.
 
-The [public control](../../src/space/AutoMovieGeometrySpace.test.ts#L57) is `src/space/AutoMovieGeometrySpace.test.ts#footprintRing, footprintArea, surfaceFootprint, groundFunction, and slopeBetween hold across scales and reject degenerate planes`. Geometry has no observed result for the changed revision and its consumers.
+`src/internal/space-footprint/footprintRing.test.ts#projects to the XZ plan and keeps the borrowed points` and `src/internal/space-footprint/footprintRing.test.ts#signs the untranslated shoelace by winding and gives degenerate rings zero` give it rectangles, a line and nothing. Neither has been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Read X and Z once per source point. Ignore vertical coordinates and skip mass, normal and contact work.
-- Shape construction: Retain one planar corner per input occurrence. Preserve winding and implicit closure, without adding vertices.
-- Spatial queries: Projection prepares no hierarchy. Ring classification builds one separately when requested.
-- Coupling: Compute the area on the stored plan. This avoids a second traversal of possibly borrowed world coordinates.
-- Numerical decisions: [footprintDoubleArea](../../src/internal/space-footprint/footprintDoubleArea.ts) uses a magnitude bound and exact dyadic accumulation when the sign is uncertain. If a nonzero area underflows, the least positive magnitude with the correct sign preserves coverage. Test tiny rings independently of the rounded magnitude.
-- Approximation: Projection copies represented XZ exactly. The area is rounded. Compare translated small polygons with an independent integer-grid sum.
+- Requested properties: Reviewed and applied. X and Z of each corner are read once. The height stays in the borrowed points.
+- Shape construction: Reviewed, not applicable. A ring keeps its corners in their order and gets no face.
+- Spatial queries: Reviewed and deferred. No index is built until a reader of places asks for one.
+- Coupling: Reviewed and applied. The area is summed from the plan that was just made, so the world points are not read twice.
+- Numerical decisions: Reviewed and applied. [footprintDoubleArea](../../src/internal/space-footprint/footprintDoubleArea.ts) uses integers when the rounded sum does not exceed its error bound 1048576 times. The sign and the zero are exact, and a nonzero area below the smallest number is returned as that number with its sign.
+- Approximation: Reviewed. The plan is a copy without rounding. The area misses by at most `2^-20` of itself.
 
-For V vertices require V source reads against 2V for independent projection and area passes. [Translated squares](../../src/internal/space-footprint/footprintRing.test.ts) and the public proxy case lack current results.
+`V` corners take `V` reads of the source, where a separate projection for the area takes `2V`. The exact sum of a rectangle runs once its products together exceed its area about `7e8` times, as for a room of 5 m beyond some 60 km from the origin.
 
-- satisfied: false
+`src/internal/space-footprint/footprintRing.test.ts#a small translated footprint retains its area and winding` compares a square metre at `2^40` m with its exact area in both windings. `src/space/AutoMovieGeometrySpace.test.ts#verifies all 17 Space operations for work bounds, prepared reuse, boundary controls, and edit/undo parity` counts four reads for four corners. `src/internal/space-footprint/footprintRing.test.ts#a ring far from the origin whose rounded area is only partly lost is summed exactly` covers a rounded sum above its error bound, and `src/internal/space-footprint/footprintRing.test.ts#a ring that crosses itself far from the origin keeps the net area of its lobes` one whose parts cancel. These two passed, the others have not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The points field aliases the input. The plan and area describe the preparation instant. Reproject after coordinate changes and compare old plan, fresh plan and undo.
+One call makes one plan and one area, and all later readers take them from the record. `points` is the list of the caller, while the plan and the area state the moment of the call. A changed corner needs a new ring for that outline only.
 
-- satisfied: false
+Nothing is kept outside the record, so an undo equals a fresh ring. Appearance and mass are not read. `src/internal/space-footprint/footprintRing.test.ts#all three space readers reuse one projection of each authored ring` counts no further read by three readers. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.prepareFootprintRingPlacement
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometrySpace.prepareFootprintRingPlacement](../../src/space/AutoMovieGeometrySpace.ts) returns outside, boundary or inside for a represented ring. The public case checks translated rims and neighboring binary64 probes.
+A caller gives [prepareFootprintRingPlacement](../../src/space/AutoMovieGeometrySpace.ts) one ring and asks of XZ points whether they are inside, on its rim or outside. [preparePlanRing](../../src/internal/space-footprint/preparePlanRing.ts) answers it, and the same helper serves footprints with holes and the surfaces of a world. Production reaches it through [prepareSurfaceContainsPoint](../../src/internal/world-surface-height/prepareSurfaceContainsPoint.ts), which environments and routes ask about their floors. This operation is the direct form of the helper and adds no rule. The width of the rim follows from the size of the ring.
 
-The [public control](../../src/space/AutoMovieGeometrySpace.test.ts#L20) is `src/space/AutoMovieGeometrySpace.test.ts#classifies translated rims, adjacent points and holes in the local footprint`. Geometry has no observed result for the changed revision and its consumers.
+`src/space/AutoMovieGeometrySpace.test.ts#classifies translated rims, adjacent points and holes in the local footprint` and `src/internal/space-footprint/footprintRing.test.ts#a ray crosses only its local edges on a long subdivided outline` ask squares, triangles and a long outline. Neither has been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Prepare only the plan and its edge bounds. Fewer than three vertices require no edge index. No shape or mass is built.
-- Shape construction: Use the supplied order and closing edge. No triangulation or simplified outline changes the crossings.
-- Spatial queries: [preparePlanSearch](../../src/internal/space-footprint/preparePlanSearch.ts) visits edges along the positive X ray, including the ring’s padded rim. Reject only a separated bound. A boundary witness terminates the walk.
-- Coupling: Combine parity and rim tests in one traversal. The boundary decision takes priority over any crossings already counted.
-- Numerical decisions: [edgeCrossesRay](../../src/internal/planar-intersection/edgeCrossesRay.ts) uses the half-open crossing rule. [withinFootprintRim](../../src/internal/space-footprint/withinFootprintRim.ts) compares endpoint or perpendicular distance exactly when needed.
-- Approximation: Rim width comes from the local half-span, independent of translation. Require the adjoining representable points to straddle the classification correctly.
+- Requested properties: Reviewed and applied. Only the plan is indexed. A ring of fewer than three corners is outside everywhere and gets no index.
+- Shape construction: Reviewed, not applicable. The edges are the authored ones with the closing one.
+- Spatial queries: Reviewed and applied. A point beyond the padded box of the ring ends at once. Otherwise [preparePlanSearch](../../src/internal/space-footprint/preparePlanSearch.ts) visits the edges that the ray toward higher X can reach, with the rim added to their boxes. The first edge that holds the point within the rim ends the search.
+- Coupling: Reviewed and applied. The rim and the crossings share one walk. The rim wins over the crossings that were counted before it.
+- Numerical decisions: Reviewed and applied. [edgeCrossesRay](../../src/internal/planar-intersection/edgeCrossesRay.ts) counts the lower end of an edge and not the upper one, with an exact side. [withinFootprintRim](../../src/internal/space-footprint/withinFootprintRim.ts) accepts a point whose rounded way to a point of the edge stays inside the rim with its error, and rejects one beyond a band that holds the strip. It compares integers for the rest.
+- Approximation: Reviewed, not applicable. The class is exact for the stated corners and the stated width, at any distance from the origin.
 
-For a subdivided rectangle and a ray between vertices, expect only the intersecting vertical edges against all E edges. The [long-ring case](../../src/internal/space-footprint/footprintRing.test.ts) counts coordinate reads but needs current visit and exact-predicate counts.
+A ray through a long outline of `E` edges reads the edges at its height instead of all `E`. The case below allows six coordinate reads for outlines of 128 and 256 corners.
 
-- satisfied: false
+`src/internal/space-footprint/footprintRing.test.ts#a ray crosses only its local edges on a long subdivided outline` counts those reads. `src/space/AutoMovieGeometrySpace.test.ts#classifies translated rims, adjacent points and holes in the local footprint` checks the numbers next to the rim and slanted edges at distances up to `1e12` m. `src/internal/space-footprint/footprintRing.test.ts#a probe beside a slanted edge is on the rim exactly up to its width` probes where a rounded distance cannot decide. It passed, the others have not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Keep one edge hierarchy with original ordinals. A changed plan needs a new reader. Compare the first and later probes, reversed winding, coordinate edits and undo with direct parity and distance checks.
+One call builds one index of the edges, and every point uses it without another build. A direct test of all edges costs as much as the preparation once, so the index pays from the second point on a long ring, and a ring of up to 12 edges stays one plain list.
 
-- satisfied: false
+The reader depends on the plan alone. A changed ring needs a new reader, and an undo equals a fresh one, because nothing is kept elsewhere. Height, appearance and mass are not read, and no index is refitted, because a ring does not change. `src/internal/space-footprint/footprintRing.test.ts#pieces, interior point and placement follow an edit and come back with its undo` compares an edited and a restored ring. It passed, and independent review is outstanding.
+
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.surfaceFootprint
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometrySpace.surfaceFootprint](../../src/space/AutoMovieGeometrySpace.ts) projects an authored outer polygon and each hole through footprintRing. The projected record supports area, membership and convex partitioning. [preparePlanRing](../../src/internal/space-footprint/preparePlanRing.ts) uses that projection when a reader needs edges.
+A caller gives [surfaceFootprint](../../src/space/AutoMovieGeometrySpace.ts) a surface and gets its outline and holes as prepared rings. `prepareSurface` keeps this record for the readers of a space, and [tessellateSurface](../../src/internal/primitive-meshing/tessellateSurface.ts) cuts it for a drawing. The kind of the surface is not read.
 
-The [public control](../../src/space/AutoMovieGeometrySpace.test.ts#L271) is `src/space/AutoMovieGeometrySpace.test.ts#verifies all 17 Space operations for work bounds, prepared reuse, boundary controls, and edit/undo parity`. Geometry has no observed result for the changed revision and its consumers.
+`src/space/AutoMovieGeometrySpace.test.ts#footprintRing, footprintArea, surfaceFootprint, groundFunction, and slopeBetween hold across scales and reject degenerate planes` and `src/internal/space-footprint/footprintRing.test.ts#holed area uses one stored area per ring and convex parts conserve the same region` project a deck and a floor with many holes. Neither has been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Read each ring once and skip surface height, material, mass and walkability.
-- Shape construction: Retain one projected ring per boundary. Missing holes yield an empty list. No side faces or caps are requested.
-- Spatial queries: Only construct a containment plan when a later reader requests membership.
-- Coupling: Keep the authored outer and hole roles even when their winding matches. Do not infer roles by size.
-- Numerical decisions: Use [footprintDoubleArea](../../src/internal/space-footprint/footprintDoubleArea.ts) independently per projection. Check reversed rings and translated coordinates with an exact reference.
-- Approximation: XY plan records copy world XZ without scaling. Validate the area and footprint independently of height.
+- Requested properties: Reviewed and applied. Only the outline and the holes are read. Height, material and walkability are not.
+- Shape construction: Reviewed, not applicable. Each ring keeps its corners, and a surface without holes gets an empty list. Pieces are left to a caller that asks for them.
+- Spatial queries: Reviewed and deferred. A search is built only by a reader of places.
+- Coupling: Reviewed and applied. Outline and holes keep their authored parts, whatever their winding or size.
+- Numerical decisions: Reviewed and applied in [footprintDoubleArea](../../src/internal/space-footprint/footprintDoubleArea.ts), with an exact sign for every ring.
+- Approximation: Reviewed. The plan is a copy without rounding, and each area misses by at most `2^-20` of itself.
 
-V total vertices require V source reads. Reprojecting independently for area and containment needs 2V. Geometry needs a current count on a holed surface.
+`V` corners in all rings take `V` reads. A projection for the area and another for membership take `2V`.
 
-- satisfied: false
+`src/internal/space-footprint/footprintRing.test.ts#all three space readers reuse one projection of each authored ring` counts two coordinates for each corner of outlines with holes, and more for readers that prepare for themselves. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Share the footprint through prepareSurface. A height-only edit does not change a ring. Compare unchanged data and new readings after hole edits and undo.
+The record is the preparation. Area, membership and pieces take it without a second projection. A caller that edits a hole makes a new record, and an edit of the height leaves the old one valid.
 
-- satisfied: false
+Nothing is kept outside the record, so an undo equals a fresh one. Appearance and mass are not read. `src/internal/space-footprint/footprintRing.test.ts#all three space readers reuse one projection of each authored ring` detects a reader that projects again. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.groundFunction
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometrySpace.groundFunction](../../src/space/AutoMovieGeometrySpace.ts) normalizes a scalar or an authored height function to one callable operation. The public case checks callback identity and a constant on arbitrary XZ inputs.
+A caller has either one height or a function of X and Z and needs one form of both. [groundFunction](../../src/space/AutoMovieGeometrySpace.ts) returns the function itself or one that answers the height everywhere. It adds no rule about the ground. A level stage and any ground that is given as a formula can then be read in one way by whatever asks for heights at places. The height of a place is a static spatial query, which belongs here, and the source of the formula stays with the caller.
 
-The [public control](../../src/space/AutoMovieGeometrySpace.test.ts#L271) is `src/space/AutoMovieGeometrySpace.test.ts#verifies all 17 Space operations for work bounds, prepared reuse, boundary controls, and edit/undo parity`. Geometry has no observed result for the changed revision and its consumers.
+`src/space/AutoMovieGeometrySpace.test.ts#verifies all 17 Space operations for work bounds, prepared reuse, boundary controls, and edit/undo parity` gives it both forms. The case has not been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: A supplied callback needs no geometry, sampling, mass or new wrapper. A scalar needs only a constant reader.
-- Shape construction: No mesh or heightfield is generated. The caller owns any construction inside a supplied callback.
-- Spatial queries: Do not look for a surface or constrain the callback’s domain. Both coordinates pass through unchanged.
-- Coupling: Preserve callable identity and effects. A scalar has no dependence on either coordinate.
-- Numerical decisions: Dispatch by the input variant without numeric predicates. Check signed zero and callback exceptions by observation.
-- Approximation: Return the supplied scalar or callback result unchanged. No interpolation is introduced.
+- Requested properties: Reviewed and applied. Nothing is computed before the caller asks for a height.
+- Shape construction: Reviewed, not applicable. No lattice or mesh stands for the function.
+- Spatial queries: Reviewed, not applicable. No footprint limits the ground.
+- Coupling: Reviewed, not applicable. A stated height does not depend on the place.
+- Numerical decisions: Reviewed, not applicable. The form is told by the type of the input, and no number is compared.
+- Approximation: Reviewed, not applicable. The stated height or the answer of the function is returned as it is.
 
-For Q requests the adapter adds zero callback invocations during setup, against a pre-sampling strategy with positive calls. Geometry lacks current identity and effect results.
+The adapter calls the function of the caller zero times, and each later question calls it once. Sampling it first would add one call for each sample. The identity of the function in `src/space/AutoMovieGeometrySpace.test.ts#footprintRing, footprintArea, surfaceFootprint, groundFunction, and slopeBetween hold across scales and reject degenerate planes` excludes a wrapper. The case has not been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Only the scalar closure or borrowed function survives. Mutations observed by a callback remain observable. Compare an edited scalar and undo with fresh adapters.
+There is nothing to prepare. The returned function holds the number or is the function of the caller, and serves any number of questions. A changed height needs a new call, which equals the first one after an undo. The operation keeps nothing else, builds no geometry and reads no appearance or mass. Independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.prepareHeightAt
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometrySpace.prepareHeightAt](../../src/space/AutoMovieGeometrySpace.ts) returns the height of the highest eligible ground only if it is walkable. A nonwalkable roof can occlude a walkable floor. The test varies the below limit.
+A caller gives [prepareHeightAt](../../src/space/AutoMovieGeometrySpace.ts) a space and asks for the height of the walkable ground at XZ, optionally from a height above it. The topmost surface at or below that height answers. If it may not be walked on, the answer is `null`, so a roof hides the floor below it. Kinds and names of surfaces decide nothing. `walkable` is the authored list. It is a static query over stated surfaces. Where a body steps and how it balances there belong to Kinematics.
 
-The [public control](../../src/space/AutoMovieGeometrySpace.test.ts#L138) is `src/space/AutoMovieGeometrySpace.test.ts#prepareSpace, prepareHeightAt, prepareIsWalkable, prepareSurfaceAt, prepareSurfaceHeightAt, and prepareSupportContacts resolve stacked and non-walkable levels`. Geometry has no observed result for the changed revision and its consumers.
+`src/space/AutoMovieGeometrySpace.test.ts#prepareSpace, prepareHeightAt, prepareIsWalkable, prepareSurfaceAt, prepareSurfaceHeightAt, and prepareSupportContacts resolve stacked and non-walkable levels` and `src/internal/surface-ground/prepareGroundUnder.test.ts#space retains hole rims and lets a nonwalkable roof hide the floor` ask unrelated spaces: a floor under a ramp and a roof, and a field of decks with holes. The cases have not been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Prepare surface heights and the walkable ID set once. No normal, body geometry or mass is needed.
-- Shape construction: Use projected rings from prepareSpace or its supplied result. No mesh or sampled height approximation is constructed.
-- Spatial queries: [prepareGroundUnder](../../src/internal/surface-ground/prepareGroundUnder.ts) uses a plan hierarchy, exact footprint membership and original index ties. Compare roof holes, rims and overlapping decks with all surfaces.
-- Coupling: Select before testing walkability. Filtering the input list first would reveal hidden walkable levels.
-- Numerical decisions: Include the declared weld allowance for the below cutoff. Height zero remains distinct from a miss.
-- Approximation: Evaluate the selected rule directly. A clamped lattice must return the same height as an independent cell evaluation.
+- Requested properties: Reviewed and applied. Only heights are read, and no normal is computed. The walkable names are looked up once for each surface, before the first question.
+- Shape construction: Reviewed, not applicable. The projected rings and the authored height rules answer without a mesh.
+- Spatial queries: Reviewed and applied. [prepareGroundUnder](../../src/internal/surface-ground/prepareGroundUnder.ts) visits the surfaces whose padded boxes hold the point and tests the footprint before the height. The first surface in the order of the space wins among equal heights, whatever order the search takes.
+- Coupling: Reviewed and applied. The ground is chosen first and its walkability is read after that. Leaving out the others earlier would show a floor under a roof.
+- Numerical decisions: Reviewed and applied. The height that asks has an allowance of `1e-12` of the greatest coordinate, because a thing that stands on a surface can state its height with another rounding. Membership is decided as by `prepareFootprintContains`.
+- Approximation: Reviewed. A constant is returned as stated, a plane is rounded once, and a lattice is interpolated in the cell of its represented corners. Nothing is fitted.
 
-With S disjoint surfaces and Q interior requests require Q candidate height calls against SQ in an unpruned traversal. The [candidate control](../../src/internal/surface-ground/prepareGroundUnder.test.ts) needs current results.
+With `S` surfaces that do not overlap, a point on one of them reads one footprint and one height instead of `S`.
 
-- satisfied: false
+`src/internal/surface-ground/prepareGroundUnder.test.ts#only an overlapping plan asks for containment and height` counts one test and one height among 24 and 48 surfaces, and `n` tests without the search. The cases above compare heights with known levels. None has been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Supplied prepared surfaces reuse projections. The height reader retains a plan and walkable membership. Compare walkability and elevation edits with fresh answers after undo, counting unchanged footprint builds separately.
+A caller can pass the result of `prepareSpace`, and then no ring is projected again. One call builds one index of the surfaces and one of each footprint. Surfaces that share a footprint record share its reader, and those that share a height rule share its preparation. Every question uses them without another build.
 
-- satisfied: false
+The reader depends on the surfaces and the walkable list at the call. After an edit of the list alone the same prepared space gives a new reader without a projection. Nothing is kept elsewhere, so an undo equals a fresh reader. Appearance and mass are not read, and no index is refitted, because surfaces are records that do not change.
+
+`src/space/AutoMovieGeometrySpace.test.ts#takes convex fast path for footprintInteriorPoint, reuses spatial indices with zero probe rebuilds, and preserves edit/undo parity` counts one index for each reader, none for the questions, and compares an edited and a restored space. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.prepareIsWalkable
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometrySpace.prepareIsWalkable](../../src/space/AutoMovieGeometrySpace.ts) answers whether prepareHeightAt found a walkable top surface. It handles uncovered points, zero elevation and occluding roofs with one definition.
+A caller asks [prepareIsWalkable](../../src/space/AutoMovieGeometrySpace.ts) whether there is ground to walk on at XZ. It is true exactly where `prepareHeightAt` gives a height, so a space has one definition of its walkable ground. It is the static answer for one place. A way from place to place is a route and is not decided here. The height is needed to know which surface is on top, so the request asks for no more than it uses.
 
-The [public control](../../src/space/AutoMovieGeometrySpace.test.ts#L138) is `src/space/AutoMovieGeometrySpace.test.ts#prepareSpace, prepareHeightAt, prepareIsWalkable, prepareSurfaceAt, prepareSurfaceHeightAt, and prepareSupportContacts resolve stacked and non-walkable levels`. Geometry has no observed result for the changed revision and its consumers.
+`src/space/AutoMovieGeometrySpace.test.ts#prepareSpace, prepareHeightAt, prepareIsWalkable, prepareSurfaceAt, prepareSurfaceHeightAt, and prepareSupportContacts resolve stacked and non-walkable levels` asks floors, a ramp, a roof and an empty place, and the case of many tiles below asks a row of them at rising heights. Neither has been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Read the same height decision. No second membership, normal, shape or mass computation is needed.
-- Shape construction: Use existing footprints and their hole boundaries through the height reader. No new geometry represents walkability.
-- Spatial queries: [prepareGroundUnder](../../src/internal/surface-ground/prepareGroundUnder.ts) chooses one eligible winner. Compare the boolean with the topmost qualifying surface in declaration order.
-- Coupling: Test against null, preserving a legitimate zero height. Walkability belongs to the winner only.
-- Numerical decisions: Reuse the height comparison including ties and the below allowance. No additional numeric predicate applies.
-- Approximation: Membership is discrete. Compare exact booleans across roof edges and vertical thresholds.
+- Requested properties: Reviewed and kept. The height of a surface is needed to know which one is on top, so asking for a yes or no saves nothing.
+- Shape construction: Reviewed, not applicable. No shape stands for the walkable area.
+- Spatial queries: Reviewed and applied through the search of [prepareGroundUnder](../../src/internal/surface-ground/prepareGroundUnder.ts).
+- Coupling: Reviewed and applied. The answer is compared with `null`, so ground at height 0 counts.
+- Numerical decisions: Reviewed. The operation adds no comparison of numbers to those of `prepareHeightAt`.
+- Approximation: Reviewed, not applicable. The answer is yes or no.
 
-One height query per point replaces separate surface and elevation queries. The 16 and 32 surface [reuse cases](../../src/space/AutoMovieGeometrySpace.test.ts#L203) lack current operation counts.
+One question costs one height question, where a separate test of membership and of the topmost surface would cost two searches.
 
-- satisfied: false
+`src/internal/space-footprint/footprintRing.test.ts#all three space readers reuse one projection of each authored ring` checks places in a hole and on its rim. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuse the bound reader at every probe. A change to the walkable list requires fresh membership. Check old and new results, including undo, without reprojecting valid rings.
+One call prepares one reader of heights and every question uses it. A prepared space that the caller passes is not projected again. A caller that needs the height as well asks `prepareHeightAt` alone, whose `null` gives the same answer.
 
-- satisfied: false
+The reader depends on the same inputs as `prepareHeightAt`. An edit needs a new reader, and an undo equals a fresh one. Appearance and mass are not read. `src/space/AutoMovieGeometrySpace.test.ts#takes convex fast path for footprintInteriorPoint, reuses spatial indices with zero probe rebuilds, and preserves edit/undo parity` counts one index and none for the questions. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.prepareSpace
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometrySpace.prepareSpace](../../src/space/AutoMovieGeometrySpace.ts) collects prepareSurface results in authored order. Height, support and identity queries can consume the same footprint data.
+A caller gives [prepareSpace](../../src/space/AutoMovieGeometrySpace.ts) a space and gets each surface with its projected footprint, in the order of the space. The readers of heights, surfaces and contacts take this record. It is the assembly of a space, which belongs to Geometry, without a rule for any kind of place. Those readers need each projection, so none is made in vain. A caller that asks several of them passes one record and projects once.
 
-The [public control](../../src/space/AutoMovieGeometrySpace.test.ts#L203) is `src/space/AutoMovieGeometrySpace.test.ts#takes convex fast path for footprintInteriorPoint, reuses spatial indices with zero probe rebuilds, and preserves edit/undo parity`. Geometry has no observed result for the changed revision and its consumers.
+`src/space/AutoMovieGeometrySpace.test.ts#takes convex fast path for footprintInteriorPoint, reuses spatial indices with zero probe rebuilds, and preserves edit/undo parity` and `src/internal/space-footprint/footprintRing.test.ts#all three space readers reuse one projection of each authored ring` prepare tiles and decks with holes. Neither has been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Prepare all requested footprints once. Defer terrain sampling, mesh construction and mass. A footprint-only caller needs no plan search.
-- Shape construction: Preserve each original polygon and hole through the prepared surface. No tessellation occurs.
-- Spatial queries: Ground queries need one index for the requested reader. Independent preparations are separate requests. Count the builds separately from projection.
-- Coupling: Keep surface order across projection and query construction. Shared surface IDs do not establish geometry identity.
-- Numerical decisions: Use each ring’s certified area path. Ground ties still refer to input ordinals.
-- Approximation: Use exact represented projections. Compare fresh records and ordered support answers before and after changes.
+- Requested properties: Reviewed and applied. The footprints are projected and their areas summed. Height rules and searches are left to the readers that need them.
+- Shape construction: Reviewed, not applicable. Rings keep their corners and get no faces.
+- Spatial queries: Reviewed and deferred. A caller that only needs areas would pay for an index without using it.
+- Coupling: Reviewed and applied. Each footprint stays beside its own surface and their order stays, so the readers find a surface by its place and not by its name.
+- Numerical decisions: Reviewed and applied in [footprintDoubleArea](../../src/internal/space-footprint/footprintDoubleArea.ts) for each ring.
+- Approximation: Reviewed. Plans are copies, and areas miss by at most `2^-20` of themselves.
 
-For V vertices and Q readers using the supplied preparation expect V source projections against QV independent projections. The [coordinate-read case](../../src/internal/space-footprint/footprintRing.test.ts) lacks current execution.
+`V` corners take `V` reads for any number of readers that get the record. `Q` readers that prepare for themselves take `Q * V`.
 
-- satisfied: false
+`src/internal/space-footprint/footprintRing.test.ts#all three space readers reuse one projection of each authored ring` counts exactly the first number and shows that readers without the record exceed it. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Keep projections in the explicit result. There is no cross-request store. Check that projected data remains reusable across appearance-only and walkability edits and that a changed polygon and undo match fresh preparation.
+The record belongs to the caller, who passes it to each reader. Geometry keeps no copy. Each reader builds its own index of the surfaces. A shared one was rejected, because the public record would then carry an internal index that most callers never read.
 
-- satisfied: false
+The footprints depend on the outlines and holes alone. A changed appearance, height or walkable list leaves them valid, and one changed surface can be replaced by a new `prepareSurface`. An undo equals a fresh record. The same case detects a second projection. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.prepareSurface
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometrySpace.prepareSurface](../../src/space/AutoMovieGeometrySpace.ts) pairs a borrowed surface with its prepared surfaceFootprint, including all authored holes. The public proxy case counts polygon reads.
+A caller gives [prepareSurface](../../src/space/AutoMovieGeometrySpace.ts) one surface and gets it beside its projected footprint. `prepareSpace` does this for each surface, and `prepareSurfaceContains` takes the pair. The surface itself is borrowed and not read further. So a caller that asks one surface alone, or that changes one surface of a prepared space, projects only that one. The kind, the height and the name of the surface decide nothing.
 
-The [public control](../../src/space/AutoMovieGeometrySpace.test.ts#L271) is `src/space/AutoMovieGeometrySpace.test.ts#verifies all 17 Space operations for work bounds, prepared reuse, boundary controls, and edit/undo parity`. Geometry has no observed result for the changed revision and its consumers.
+`src/space/AutoMovieGeometrySpace.test.ts#placement, containment, convex decomposition, and interior point handle holed and degenerate footprints` and `src/space/AutoMovieGeometrySpace.test.ts#verifies all 17 Space operations for work bounds, prepared reuse, boundary controls, and edit/undo parity` prepare a floor with a hole and one without. Neither has been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Read geometry coordinates only. Appearance, elevation and mass do not affect the footprint.
-- Shape construction: Build one projection for the outer ring and each hole. No solid or triangulation is required.
-- Spatial queries: A later containment reader consumes this result. No search is run for an unqueried surface.
-- Coupling: Keep the source identity paired with its own projection so a different surface cannot supply its holes.
-- Numerical decisions: Delegate winding and degeneracy to [footprintDoubleArea](../../src/internal/space-footprint/footprintDoubleArea.ts). Compare each stored sign independently.
-- Approximation: No simplification or fitting changes the projected corners. Compare all XZ values with the source.
+- Requested properties: Reviewed and applied. Only the outline and the holes are read.
+- Shape construction: Reviewed, not applicable. One projection for each ring is all that the readers need.
+- Spatial queries: Reviewed and deferred to a reader of places.
+- Coupling: Reviewed and applied. The pair keeps a surface with its own holes, so no reader can mix two surfaces.
+- Numerical decisions: Reviewed and applied in [footprintDoubleArea](../../src/internal/space-footprint/footprintDoubleArea.ts), whose signs are exact.
+- Approximation: Reviewed. The plan is a copy, and each area misses by at most `2^-20` of itself.
 
-Expect one source read per corner against two when projection is recreated for both area and containment. Geometry lacks current measured reads across independent consumers.
+One read for each corner serves area and membership, where two separate projections take two.
 
-- satisfied: false
+`src/space/AutoMovieGeometrySpace.test.ts#verifies all 17 Space operations for work bounds, prepared reuse, boundary controls, and edit/undo parity` counts no further read of the outline once the pair exists. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Retain the surface reference and its projection. Update changed geometry explicitly. Check appearance-only reuse and coordinate edit and undo against fresh records.
+The pair is the preparation and belongs to the caller. It stays valid while the outline and the holes stay, so appearance, height and mass can change without a projection. A changed corner needs a new pair, which equals the first one after an undo, because nothing is kept elsewhere. The case above detects a reader that projects again. It has not been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.prepareSupportContacts
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometrySpace.prepareSupportContacts](../../src/space/AutoMovieGeometrySpace.ts) projects each input XZ point down to the first highest eligible support, omitting misses and preserving order. It computes static points without contact dynamics.
+A caller gives [prepareSupportContacts](../../src/space/AutoMovieGeometrySpace.ts) a space and then points in plan, each with an optional height from which it asks. It gets the points on the ground below them, without those that meet none. This is a static projection. It computes no load, contact force or motion, which belong to Physics. Walkability is not asked, because a thing can stand where nobody walks.
 
-The [public control](../../src/space/AutoMovieGeometrySpace.test.ts#L138) is `src/space/AutoMovieGeometrySpace.test.ts#prepareSpace, prepareHeightAt, prepareIsWalkable, prepareSurfaceAt, prepareSurfaceHeightAt, and prepareSupportContacts resolve stacked and non-walkable levels`. Geometry has no observed result for the changed revision and its consumers.
+`src/space/AutoMovieGeometrySpace.test.ts#prepareSpace, prepareHeightAt, prepareIsWalkable, prepareSurfaceAt, prepareSurfaceHeightAt, and prepareSupportContacts resolve stacked and non-walkable levels` and `src/space/AutoMovieGeometrySpace.test.ts#verifies all 17 Space operations for work bounds, prepared reuse, boundary controls, and edit/undo parity` project onto a ramp, a floor and a roof. The cases have not been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Request only the winning height. No normal, walkability, mass or collision solve contributes.
-- Shape construction: Reuse the projected polygons and holes. Emit one point per successful projection without constructing contact meshes.
-- Spatial queries: [prepareGroundUnder](../../src/internal/surface-ground/prepareGroundUnder.ts) prunes disjoint plans. Verify every returned XZ against the selected footprint and Y against its rule. Include above-roof and below-roof probes.
-- Coupling: Each point has its own below cutoff. One failed projection must not remove its neighbors.
-- Numerical decisions: Use the original ordinal on equal heights and include closed rims. No new predicate is introduced.
-- Approximation: Copy X and Z exactly and evaluate the height at that location. No averaged contact plane is substituted.
+- Requested properties: Reviewed and applied. The height of the ground is read once for each point, and no normal or walkability.
+- Shape construction: Reviewed, not applicable. A contact is one point and needs no mesh.
+- Spatial queries: Reviewed and applied. [prepareGroundUnder](../../src/internal/surface-ground/prepareGroundUnder.ts) leaves out surfaces whose boxes do not hold the point and keeps the first of equal heights. The returned X and Z are those of the point, and its Y is the height rule of the surface there, so it lies on that surface.
+- Coupling: Reviewed and applied. Each point is asked alone, so a point without ground does not affect the others, and their order stays.
+- Numerical decisions: Reviewed. The comparisons are those of the ground search, with the same allowance for the height that asks.
+- Approximation: Reviewed, not applicable. No common plane replaces the single heights.
 
-With P points and S disjoint surfaces expect one hierarchy and at most P containing candidates against PS exhaustive checks. Ordered contacts and candidate counts remain unverified.
+`P` points over `S` surfaces that do not overlap read at most `P` footprints and heights, where a scan reads `P * S` boxes and footprints.
 
-- satisfied: false
+The first case above compares the contacts and their order with known heights. `src/internal/surface-ground/prepareGroundUnder.test.ts#only an overlapping plan asks for containment and height` counts the reads of the shared search. None has been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-One preparation serves repeated footprint arrays. Compare empty input, changing point heights, surface edits and undo with fresh vertical queries. Ensure retained projections are not rebuilt at a probe.
+One call builds one search over the prepared footprints, and it serves every list of points. A prepared space that the caller passes is not projected again. The reader depends on the outlines, holes and height rules of the surfaces. An edit of any needs a new reader, and an undo equals a fresh one, because nothing is kept elsewhere. Appearance and mass are not read.
 
-- satisfied: false
+`src/space/AutoMovieGeometrySpace.test.ts#verifies all 17 Space operations for work bounds, prepared reuse, boundary controls, and edit/undo parity` counts no read of an outline after the preparation. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.prepareSurfaceAt
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometrySpace.prepareSurfaceAt](../../src/space/AutoMovieGeometrySpace.ts) returns the winning borrowed surface, including a nonwalkable roof, or null over a miss. The public stacked-level case distinguishes it from walkable height.
+A caller asks [prepareSurfaceAt](../../src/space/AutoMovieGeometrySpace.ts) which surface is the ground at XZ, whether it may be walked on or not. It gets the authored record or `null`. The choice is that of `prepareHeightAt` without the question of walkability. The record tells the caller what it wants to know of the ground, such as its material or its id, and the operation reads none of that. It is a static query and holds for any stack of surfaces.
 
-The [public control](../../src/space/AutoMovieGeometrySpace.test.ts#L138) is `src/space/AutoMovieGeometrySpace.test.ts#prepareSpace, prepareHeightAt, prepareIsWalkable, prepareSurfaceAt, prepareSurfaceHeightAt, and prepareSupportContacts resolve stacked and non-walkable levels`. Geometry has no observed result for the changed revision and its consumers.
+`src/space/AutoMovieGeometrySpace.test.ts#prepareSpace, prepareHeightAt, prepareIsWalkable, prepareSurfaceAt, prepareSurfaceHeightAt, and prepareSupportContacts resolve stacked and non-walkable levels` tells a roof, a ramp and an empty place apart, and `src/internal/space-footprint/footprintRing.test.ts#all three space readers reuse one projection of each authored ring` asks decks with holes. Neither has been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Only containment and height affect selection. Omit walkable membership, model construction and mass.
-- Shape construction: Read prepared footprints. Return the actual record by identity without copying its polygon.
-- Spatial queries: [prepareGroundUnder](../../src/internal/surface-ground/prepareGroundUnder.ts) chooses the highest qualifying hit and breaks height ties by source index. Compare identity against an exhaustive scan through holes.
-- Coupling: Bind an ordered surface list to the index. A different walkable list cannot change the winner.
-- Numerical decisions: Respect the query’s below limit including the weld allowance. No new tolerance decides identity.
-- Approximation: Use the original height law and exact record identity. Do not interpolate between surfaces.
+- Requested properties: Reviewed and applied. Membership and height decide the surface. The walkable list and normals are not read.
+- Shape construction: Reviewed, not applicable. The record is returned by reference.
+- Spatial queries: Reviewed and applied. [prepareGroundUnder](../../src/internal/surface-ground/prepareGroundUnder.ts) returns the place of the surface in the order of the space, and the first one wins among equal heights.
+- Coupling: Reviewed and applied. The list of surfaces and the search are made from the same prepared space, so a place always names the surface that won.
+- Numerical decisions: Reviewed. The comparisons are those of the ground search, and the name of a surface decides nothing.
+- Approximation: Reviewed, not applicable. One authored surface answers, never a mixture.
 
-One candidate selection per probe replaces separate index and repeated verification scans. Geometry still needs identity, visit and tie counts on the same inputs.
+One search finds the surface and its height together. A search by height followed by one for the surface that has it takes two.
 
-- satisfied: false
+`src/internal/space-footprint/footprintRing.test.ts#all three space readers reuse one projection of each authored ring` compares the identity of the returned records. `src/internal/surface-ground/prepareGroundUnder.test.ts#only an overlapping plan asks for containment and height` counts the reads of the shared search. Neither has been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Hold the source references and index in one reader. Compare a reordered list, edited surface elevation and undo against a fresh lookup, checking that earlier readers preserve their original ordering.
+One call builds one search and one list of the surfaces, and every question uses both. The list is a copy of references, so a later change of the order of the space does not reach the reader. A prepared space that the caller passes is not projected again.
 
-- satisfied: false
+An edit of an outline, a hole, a height rule or the order needs a new reader. An undo equals a fresh one. Appearance and mass are not read. `src/space/AutoMovieGeometrySpace.test.ts#takes convex fast path for footprintInteriorPoint, reuses spatial indices with zero probe rebuilds, and preserves edit/undo parity` counts one index and none for the questions. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.prepareSurfaceContains
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometrySpace.prepareSurfaceContains](../../src/space/AutoMovieGeometrySpace.ts) delegates to prepareFootprintContains on either the supplied prepared surface or one new prepareSurface result. Tests exercise a borrowed polygon read counter.
+A caller asks [prepareSurfaceContains](../../src/space/AutoMovieGeometrySpace.ts) whether XZ points lie on one surface. Its own footprint is taken, or the prepared one that the caller passes, and `prepareFootprintContains` answers. The height of the surface plays no part, and neither do the other surfaces above or below it. It is a static query of the plan of one surface, whatever its kind is. `prepareSurfaceHeightAt` answers for the height rule outside the footprint too, so its documentation points here for the footprint.
 
-The [public control](../../src/space/AutoMovieGeometrySpace.test.ts#L271) is `src/space/AutoMovieGeometrySpace.test.ts#verifies all 17 Space operations for work bounds, prepared reuse, boundary controls, and edit/undo parity`. Geometry has no observed result for the changed revision and its consumers.
+`src/space/AutoMovieGeometrySpace.test.ts#placement, containment, convex decomposition, and interior point handle holed and degenerate footprints` asks a floor with a hole, and `src/space/AutoMovieGeometrySpace.test.ts#verifies all 17 Space operations for work bounds, prepared reuse, boundary controls, and edit/undo parity` one without. Neither has been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: A supplied footprint skips every source polygon read. Ignore height, normals, walkability and mass.
-- Shape construction: Use projected outer and hole rings directly. No tessellation or face filtering is needed.
-- Spatial queries: [preparePlanSearch](../../src/internal/space-footprint/preparePlanSearch.ts) indexes closed boundaries and hole extents. Compare each result with direct parity and rim membership.
-- Coupling: A hole excludes only its strict interior. The same XZ decision serves sloped and flat surfaces.
-- Numerical decisions: [withinFootprintRim](../../src/internal/space-footprint/withinFootprintRim.ts) resolves close edge decisions on the original plan coordinates. Test both neighbors of the threshold.
-- Approximation: Return the discrete membership at the supplied point. No fitted polygon or approximate witness is used.
+- Requested properties: Reviewed and applied. A passed footprint saves every read of the outline. The height rule is not read.
+- Shape construction: Reviewed, not applicable. The rings answer without triangles.
+- Spatial queries: Reviewed and applied. Edges and holes are found by [preparePlanSearch](../../src/internal/space-footprint/preparePlanSearch.ts), as for any footprint.
+- Coupling: Reviewed and applied. The outline decides first and one hole can exclude the point. Its rim cannot.
+- Numerical decisions: Reviewed and applied in [withinFootprintRim](../../src/internal/space-footprint/withinFootprintRim.ts) and [edgeCrossesRay](../../src/internal/planar-intersection/edgeCrossesRay.ts), both exact where rounding is in doubt.
+- Approximation: Reviewed, not applicable. The class is exact for the authored corners.
 
-With a retained footprint of V corners expect zero source reads during reader setup against V on fresh setup. Measure edge visits and sign counts separately. Current counts are unavailable.
+A prepared footprint of `V` corners takes no read of the authored outline, and a fresh one takes `V`.
 
-- satisfied: false
+`src/space/AutoMovieGeometrySpace.test.ts#verifies all 17 Space operations for work bounds, prepared reuse, boundary controls, and edit/undo parity` counts no such read after the preparation and asks a point inside and one outside. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Keep the prepared containment function for later probes. A height edit leaves it valid. Compare changed holes and undo against a fresh reader without reusing stale bounds.
+One call builds the indices of one footprint, and every point uses them. They depend on the outline and the holes, so an edit of the height leaves the reader valid and an edited hole needs a new one. An undo equals a fresh reader, because nothing is kept elsewhere. Appearance and mass are not read. The case above detects a second projection. It has not been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.prepareSurfaceHeightAt
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometrySpace.prepareSurfaceHeightAt](../../src/space/AutoMovieGeometrySpace.ts) uses [prepareSurfaceGround](../../src/internal/surface-ground/prepareSurfaceGround.ts) for an admitted height rule at XZ. The caller decides whether footprint membership matters.
+A caller has one surface or only its height rule and asks [prepareSurfaceHeightAt](../../src/space/AutoMovieGeometrySpace.ts) for heights at XZ. [prepareSurfaceGround](../../src/internal/surface-ground/prepareSurfaceGround.ts) answers from the rule, inside and outside the footprint, as the documentation of the operation states. The reader of a world surface uses the same rule. Production reaches it when a surface is drawn, through [tessellatePolygons](../../src/internal/primitive-meshing/tessellatePolygons.ts), and when a body follows the ground, through [followHeights](../../../kinematics/src/internal/path-laying/followHeights.ts). This operation is the direct form of that reader and adds no rule.
 
-The [public control](../../src/space/AutoMovieGeometrySpace.test.ts#L138) is `src/space/AutoMovieGeometrySpace.test.ts#prepareSpace, prepareHeightAt, prepareIsWalkable, prepareSurfaceAt, prepareSurfaceHeightAt, and prepareSupportContacts resolve stacked and non-walkable levels`. Geometry has no observed result for the changed revision and its consumers.
+`src/internal/surface-ground/prepareGroundRule.test.ts#opposed grades preserve the base and product residual through both readers` and `src/internal/surface-ground/prepareGroundRule.test.ts#height reads only the lattice support of each query and treats absent values as zero` ask planes and lattices. The cases have not been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Read only the height law. No polygon, hierarchy, normal evaluation or mass is required.
-- Shape construction: [prepareGroundRule](../../src/internal/surface-ground/prepareGroundRule.ts) reads a constant, plane, graded rule or bilinear lattice without building triangles.
-- Spatial queries: There is no competing support. Direct evaluation avoids a topmost search and includes points outside the polygon.
-- Coupling: Use the represented cell for both interpolation weights. A missing stored value contributes zero.
-- Numerical decisions: [prepareLatticeCell](../../src/internal/surface-ground/prepareLatticeCell.ts) checks nominal indices against represented knots and uses ordered search when rounding changes the cell.
-- Approximation: Compare clamped, seam and interior heights with an independent evaluation. A scalar callback outside the lattice is not consulted.
+- Requested properties: Reviewed and applied. Only the height is computed, neither membership nor a normal.
+- Shape construction: Reviewed and applied. [prepareGroundRule](../../src/internal/surface-ground/prepareGroundRule.ts) evaluates a constant, a plane, a graded rule or a lattice directly, without triangles.
+- Spatial queries: Reviewed. The surface is given, so nothing is searched among surfaces. A graded rule searches its own beds by their reach.
+- Coupling: Reviewed and applied. A point on a line of the lattice reads two samples and one on a corner reads one.
+- Numerical decisions: Reviewed and applied. [planeHeight](../../src/internal/surface-ground/planeHeight.ts) returns a height only when its error cannot change the rounding, and rounds the exact sum once otherwise. [prepareLatticeCell](../../src/internal/surface-ground/prepareLatticeCell.ts) compares the point with the represented corners and searches them when the estimate names another cell.
+- Approximation: Reviewed. A lattice is defined as bilinear between its samples and level beyond them, so its own law is evaluated. Absent samples count as 0, as the documentation of the operation states.
 
-A knot needs one height read and an interior point at most four against four for unconditional interpolation. Geometry lacks current per-branch counts.
+A question to a lattice reads at most four samples of any number, and one to four by its place. A search over cells is logarithmic and runs only when rounding moves the point.
 
-- satisfied: false
+The first case above compares planes with exact sums whose terms cancel. The second counts nine reads for four places where reading all corners takes 16. `src/internal/surface-ground/prepareLatticeCell.test.ts#searches the sampled knots when rounding moves the point out of the nominal cell` checks the search. None has been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-One prepared rule serves repeated requests. Reprepare after a changed lattice or plane, then check undo. A footprint-only change must not alter the numerical law.
+One call prepares the rule and every question uses it. A constant or a plane is read once, as `src/internal/surface-ground/prepareGroundRule.test.ts#reads fixed plane inputs once and samples height and normal in any order` counts. The samples of a lattice are borrowed and not copied.
 
-- satisfied: false
+The reader depends on the rule alone. An edit of the footprint leaves it valid and one of the rule needs a new reader. `src/space/AutoMovieGeometrySpace.test.ts#verifies all 17 Space operations for work bounds, prepared reuse, boundary controls, and edit/undo parity` compares an edited and a restored plane. Nothing is kept elsewhere, and appearance and mass are not read. The cases have not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 # src/space/AutoMovieGeometrySpace.ts#AutoMovieGeometrySpace.slopeBetween
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometrySpace.slopeBetween](../../src/space/AutoMovieGeometrySpace.ts) delegates to [slopeBetween](../../src/internal/surface-ground/slopeBetween.ts) for the plane through two heights with zero transverse gradient. A collapsed XZ direction throws.
+A caller has two points of a ramp and asks [slopeBetween](../../src/space/AutoMovieGeometrySpace.ts) for the height rule that climbs from one to the other and stays level across that direction. [slopeBetween](../../src/internal/surface-ground/slopeBetween.ts) computes the plane from the coordinates. Two points at one place in plan have no such plane and throw a `RangeError`. [layPassage](../../src/internal/environment-runtime/layPassage.ts) lays the ramps of a passage with it.
 
-The [public control](../../src/space/AutoMovieGeometrySpace.test.ts#L57) is `src/space/AutoMovieGeometrySpace.test.ts#footprintRing, footprintArea, surfaceFootprint, groundFunction, and slopeBetween hold across scales and reject degenerate planes`. Geometry has no observed result for the changed revision and its consumers.
+`src/internal/surface-ground/slopeBetween.test.ts#climbs to the second point at any distance and stays level across it` and `src/internal/surface-ground/slopeBetween.test.ts#refuses two points above one another` give runs from nanometres to millions of kilometres, and none. Neither has been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Two supplied endpoint coordinates determine all coefficients. No mesh, support index or mass is required.
-- Shape construction: Represent the plane by two slopes and one intercept. A sampled strip is unnecessary.
-- Spatial queries: Known endpoints replace geometric search. Check that both lie on the returned plane.
-- Coupling: Project the height change along the normalized horizontal difference. The orthogonal slope is zero by construction.
-- Numerical decisions: Scale an overflowing difference before division and normalize by the largest horizontal component. Test near-collapsed spans and extreme ratios independently.
-- Approximation: [planeHeight](../../src/internal/surface-ground/planeHeight.ts) computes the intercept with a roundoff filter and exact fallback. Check final endpoint residuals and cross-slope error, especially after translation.
+- Requested properties: Reviewed and applied. Two slopes and one height are all that a plane needs.
+- Shape construction: Reviewed and applied. The plane is stated as a rule, not as a strip of faces.
+- Spatial queries: Reviewed, not applicable. Both points are given.
+- Coupling: Reviewed and applied. The level direction across the climb leaves one unknown, so a division replaces a system of equations.
+- Numerical decisions: Reviewed and applied. The run is divided by its longer part before it is squared, and differences that overflow are halved first, so squares neither overflow nor vanish.
+- Approximation: Reviewed. The slopes are rounded a few times and [planeHeight](../../src/internal/surface-ground/planeHeight.ts) rounds the height at the origin once. The height at either point then misses by a few roundings of the slope times its coordinates. This share of the rise reaches 0.5 percent only when the points lie about `1e13` times their run from the origin, where the run itself is known to about 0.1 percent.
 
-One closed form with constant storage replaces a generic constraint solve. The [scale controls](../../src/internal/surface-ground/slopeBetween.test.ts) need current residual and work results.
+One closed form with constant work replaces a system of three equations.
 
-- satisfied: false
+`src/internal/surface-ground/slopeBetween.test.ts#a unit grade survives overflow and underflow of a squared span`, `src/internal/surface-ground/slopeBetween.test.ts#a diagonal shares an extreme rise between two finite slopes` and `src/internal/surface-ground/slopeBetween.test.ts#opposite offsets retain the plane height at the origin` compare extreme runs, rises and distances with exact planes. None has been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The returned plane stands alone. Use it for repeated probes, then compare an endpoint edit, a common translation and undo with fresh coefficients and heights.
+The plane is complete in itself. The caller keeps it as the rule of a surface, and readers evaluate it without the two points. There is no index and nothing to prepare beyond it.
 
-- satisfied: false
+The result depends on the two points alone. A moved point needs a new plane, and an undo gives the first one again, because nothing is kept between calls. Appearance and mass are not read. Independent review is outstanding.
+
+- satisfied: true

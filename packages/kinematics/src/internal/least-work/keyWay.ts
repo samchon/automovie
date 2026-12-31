@@ -3,6 +3,7 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { IKeyWay } from "./IKeyWay";
 import { lengthOf } from "./lengthOf";
+import { turnVariation } from "./turnVariation";
 
 /**
  * Join two keys by the straight way between them: a line for a value and a place, one turn
@@ -28,6 +29,7 @@ export function keyWay(
       ),
       slope: apart,
     }),
+    rates: (share: Float64Array) => share.map((rate: number): number => rate * distance),
   };
   if (kind !== "attitude") return line;
 
@@ -40,6 +42,8 @@ export function keyWay(
   ): number => one + to[c]!)));
   const whole: number = sin(half);
   if (whole === 0) return { ...line, size: degrees(2 * half) };
+  /** Known once something asks for a bound. */
+  let farthest: number | null = null;
   return {
     size: degrees(2 * half),
     read: (share: number) => {
@@ -58,5 +62,27 @@ export function keyWay(
         ),
       };
     },
+    rates: (share: Float64Array) => {
+      farthest ??= farthestOf(from, to, cos(half), whole);
+      const reach: number = farthest;
+      return turnVariation(share.map((rate: number): number => rate * half))
+        .map((rate: number): number => rate * reach);
+    },
   };
+}
+
+/**
+ * Greatest length on the ellipse around which the four numbers of a turn go.
+ *
+ * It lies between the row at the begin and the one a quarter around behind it, and so does every change of the
+ * numbers by the angle.
+ */
+function farthestOf(from: readonly number[], to: readonly number[], cosine: number, sine: number): number {
+  const across: readonly number[] = from.map(
+    (one: number, c: number): number => (to[c]! - cosine * one) / sine,
+  );
+  const dot = (first: readonly number[], second: readonly number[]): number =>
+    first.reduce((sum: number, one: number, c: number): number => sum + one * second[c]!, 0);
+  const [a, b, both]: readonly [number, number, number] = [dot(from, from), dot(across, across), dot(from, across)];
+  return Math.sqrt((a + b + Math.sqrt((a - b) * (a - b) + 4 * both * both)) / 2);
 }

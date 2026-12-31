@@ -18,7 +18,8 @@ import { travelPlaces } from "./travelPlaces";
  * Along a path every copy reads the same turning points of the course from its own way on.
  * On any other course each goes through the places of the ones before it. One table for each
  * axis says where a copy is, so a chain costs a few coordinates for each link and no new kind
- * of joint.
+ * of joint. Of links with shared ends only the first one slides, and each other one is hinged
+ * to the front pin of the one before it.
  */
 export function makeTravels(making: IJointMaking): void {
   const { input, layout, issues, owners, riders, add } = making;
@@ -55,12 +56,15 @@ export function makeTravels(making: IJointMaking): void {
       const base: IAutoMovieModelAnchor | undefined = course.type === "places"
         ? course.places[0]
         : spec.at;
+      // Links with shared ends ride each other, so the pin between two of them never opens.
+      let ahead: string | undefined;
       for (let k: number = 0; k < count; ++k) {
         const { places, still } = travelPlaces(stationsOf(k), step);
+        const carrying: string | undefined = way?.chain && ahead;
         const joints: readonly IMadeJoint[] = followPlaces(
           {
             id: travels.id + copies.suffix(k),
-            parent: () => making.carrier(base),
+            parent: () => carrying ?? making.carrier(base),
             by: travels.by,
             ...(closed && { repeats: true }),
             path,
@@ -72,8 +76,10 @@ export function makeTravels(making: IJointMaking): void {
               issues.tell("model.assembly", "unsupported", path, reason, travels.id);
           },
         );
-        const last: string | undefined = joints.at(-1)?.id;
-        if (last === undefined || !add(joints, path)) continue;
+        // A link that keeps its angle to the one before it needs no joint of its own.
+        const last: string | undefined = joints.at(-1)?.id ?? carrying;
+        if (last === undefined || (joints.length > 0 && !add(joints, path))) continue;
+        ahead = last;
         for (const [i, name] of (spec.parts ?? []).entries()) {
           const id: string = copyPartName(spec, copies, name, k);
           if (!layout.placed.has(id)) continue;

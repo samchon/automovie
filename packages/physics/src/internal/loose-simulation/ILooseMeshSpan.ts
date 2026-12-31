@@ -10,9 +10,13 @@ import type { ILooseWall } from "./ILooseWall";
 import type { IPreparedSheetMatter } from "./IPreparedSheetMatter";
 import type { IPiercedCache } from "./IPiercedCache";
 import type { ISunkenCache } from "./ISunkenCache";
+import type { prepareSheetSupports } from "./prepareSheetSupports";
 
 /** What holds for sheets and volumes between two known seconds. */
 export interface ILooseMeshSpan {
+  /** World targets of sheets supported over this span. */
+  readonly supports?: ReturnType<typeof prepareSheetSupports>;
+
   /** Every point of theirs with every solid that it may meet (empty when broadphase builds active pairs on demand). */
   readonly pairs: readonly ILoosePair[];
 
@@ -94,8 +98,9 @@ export interface ILooseMeshSpan {
     prepared: IPreparedSheetMatter;
   } | null)[];
 
-  /** Span-scoped reusable refittable trees for `listPierced` and `listSunken`. */
+  /** Reusable refittable trees for `listPierced` over what may meet, and for it and `listSunken` over what passes. */
   readonly piercedCache?: IPiercedCache;
+  readonly passedCache?: IPiercedCache;
   readonly sunkenCache?: ISunkenCache;
 }
 export namespace ILooseMeshSpan {

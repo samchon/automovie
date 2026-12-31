@@ -10,7 +10,7 @@ export function readHumanDigitPoint(
   tube: IHumanLimbTube,
   nail: IHumanNail,
   law: layHumanDigitSkin.ILaw,
-): IHumanLimbTube["at"] {
+): (place: number, turn: number, bare?: AutoMovieVector3Tuple) => AutoMovieVector3Tuple {
   const offsets = HUMAN_DIGIT_TURNS.map(law.offsetAt);
   const distances = new Float64Array(offsets.length);
   const normals: (AutoMovieVector3Tuple | undefined)[] = [];
@@ -24,7 +24,8 @@ export function readHumanDigitPoint(
   // A stride probe or a single material address needs only one
   // normal. Batch the remaining bearings on a second bank request.
   const prepare = (place: number): void => {
-    turns.length = indices.length = 0;
+    indices.length = 0;
+    turns.length = 0;
     for (let i = 0; i < offsets.length; ++i) {
       if (i === first) continue;
       const distance: number = law.distance(share, offsets[i]!);
@@ -38,8 +39,7 @@ export function readHumanDigitPoint(
     for (let i = 0; i < indices.length; ++i) normals[indices[i]!] = row[i]!;
     prepared = true;
   };
-  return (place: number, turn: number): AutoMovieVector3Tuple => {
-    const bare = tube.at(place, turn);
+  return (place: number, turn: number, bare = tube.at(place, turn)): AutoMovieVector3Tuple => {
     if (!Object.is(station, place)) {
       station = place;
       share = law.shareAt(place);

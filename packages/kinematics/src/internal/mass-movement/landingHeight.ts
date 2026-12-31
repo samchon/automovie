@@ -1,10 +1,10 @@
 import {
-  AutoMovieGeometryBinary64Operations as Binary,
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 
-import type { AutoMovieKinematicsMassMovement as Movement } from "../../services/AutoMovieKinematicsMassMovement";
+import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { ILevelFrame } from "./ILevelFrame";
 import type { IMassPoint } from "./IMassPoint";
 
@@ -21,8 +21,8 @@ import type { IMassPoint } from "./IMassPoint";
  * check accounts for vertical motion and relative acceleration.
  */
 export function landingHeight(
-  reaches: readonly Movement.IReach[],
-  before: readonly Movement.IReach[] | undefined,
+  reaches: readonly AutoMovieKinematicsMassMovement.IReach[],
+  before: readonly AutoMovieKinematicsMassMovement.IReach[] | undefined,
   second: number,
   { place, rate }: IMassPoint,
   { enter }: Pick<ILevelFrame, "enter">,
@@ -36,7 +36,7 @@ export function landingHeight(
         one.bars[0] === bars[0] && one.bars[1] === bars[1])) continue;
     const position = new Float64Array(3);
     const velocity = new Float64Array(3);
-    Cubic.readStagedCurve(middle, second, "right", position, velocity);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(middle, second, "right", position, velocity);
     const centre = enter({ x: position[0]!, y: position[1]!, z: position[2]! });
     const speed = enter({ x: velocity[0]!, y: velocity[1]!, z: velocity[2]! });
     const x = place.x - centre.x;
@@ -57,12 +57,12 @@ export function landingHeight(
     // stay above the root because the polynomial is convex there.
     let bend = travel;
     if (curvature > 0) {
-      bend += Binary.powBinary64(curvature, 1 / 3);
+      bend += AutoMovieGeometryBinary64Operations.powBinary64(curvature, 1 / 3);
       if (travel > 0)
         for (let step = 0; step < 8; ++step) {
           const residual = bend * bend * (bend - travel) - curvature;
           const next = bend - residual / (bend * (3 * bend - 2 * travel));
-          if (!(next < bend)) break;
+          if (next >= bend) break;
           bend = next;
         }
     }
@@ -73,7 +73,7 @@ export function landingHeight(
     const square = Math.max(sine * sine, bend * bend);
     // Beyond a right angle the ordinary reach and pose checks must
     // decide an infeasible speed or transverse acceleration.
-    if (!(square > 0 && square <= 1)) continue;
+    if (square === 0 || square > 1) continue;
     const rise = a * a + b * b + 2 * a * b * Math.sqrt(1 - square) - x * x - z * z;
     if (rise > 0) high = Math.min(high, centre.y + Math.sqrt(rise));
   }

@@ -52,7 +52,7 @@ Stateless across calls; allocates a fresh record per call with no hidden cache. 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns defensive quaternion copying in `src/internal/rotation/quaternion/copy.ts` so callers isolating mutable rotation records share one owner. `AutoMovieGeometryQuaternion.test.ts` verifies distinct object identity and equal fields. Earlier checks passed in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts`.
+Geometry owns defensive quaternion copying in `src/internal/rotation/quaternion/copy.ts`. The input is any quaternion, and the result is a new record with the same four numbers. Whoever keeps it is safe from later edits of the source. The numbers are not normalized or checked, so nothing about their use is assumed. The public cases have not run on this revision.
 
 - satisfied: true
 
@@ -387,7 +387,9 @@ Stateless across requests with no caches; direct evaluation requires no preparat
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns Lie-algebra frame conjugation (`Ad_B(r) = B * r`) in `src/internal/rotation/conjugateAxisAngle.ts` for bone-aligned-to-world-aligned axis-angle transforms in Human deformation rigs and Kinematics without trigonometric conversion. `AutoMovieGeometryQuaternion.test.ts` verifies round-trips with `unconjugateAxisAngle` across four axes and three scales. Earlier checks passed in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts`.
+Geometry owns Lie-algebra frame conjugation (`Ad_B(r) = B * r`) in `src/internal/rotation/conjugateAxisAngle.ts` without trigonometric conversion.
+
+The inputs are the orientation of a frame and a rotation vector stated in that frame. The result is the same rotation, stated in the parent frame. Changing the frame of a rotation is algebra on two values, and it poses no joint. The function forwards to `rotateVector`, so the package holds this calculation once. Any orientation and any length of the vector are admitted.
 
 - satisfied: true
 
@@ -412,7 +414,9 @@ Stateless thin delegation to `rotateVector` with zero global, `WeakMap`, input-a
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns inverse Lie-algebra frame conjugation (`Ad_{B^T}(r) = B^T * r`) in `src/internal/rotation/unconjugateAxisAngle.ts` for world-to-bone axis-angle transforms without trigonometric conversion. `AutoMovieGeometryQuaternion.test.ts` checks round-trips against `conjugateAxisAngle` across four axes and scales `1e-3..1e3`. Earlier checks passed in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts`.
+Geometry owns inverse Lie-algebra frame conjugation (`Ad_{B^T}(r) = B^T * r`) in `src/internal/rotation/unconjugateAxisAngle.ts` without trigonometric conversion.
+
+The inputs are the orientation of a frame and a rotation vector stated in the parent frame. The result is the same rotation, stated in the frame itself, so the function undoes `conjugateAxisAngle`. It takes the shared `inverse` and `rotateVector` and holds no formula of its own. Any orientation and any length of the vector are admitted.
 
 - satisfied: true
 

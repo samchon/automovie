@@ -2,20 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`sharedNumber` names `@Gesture/overlap` by stroke index. The places and shape could otherwise receive different draws. A place’s own overlap still wins, and equal declarations on other strokes retain separate addresses. Compare the hand relative to the mark within 0.5% of arm span and constrained turns within 0.5°. `AutoMovieMotionGesture.test.ts` still needs that comparison through the moving join and cut.
+For each stroke, placed ends are `AutoMovieMotionReach.bring`, the shape of the hand is `AutoMovieMotionPosture.show`, and a shake is `AutoMovieMotionPosture.layOver`. Aims are `AutoMovieMotionReach.look` over the whole gesture, and returns are `bring`.
 
-`shown` shares the stroke arrival across `Reach.bring` and `Posture.show`. A place’s own approach overrides the stroke overlap for that place. An empty shape emits no posture. Each `Posture.layOver` runs from the stroke to its `left` cue. The first stroke anchors the stance and `returned` bounds the recovery by all arrivals. A cut between strokes must stop the additions without moving the planned cues. The combined moving joins remain unverified.
+`stroke0` counts from the begin and a later one from the moment at which the one before was left. All of these are authored durations. A stroke that does not last asks for its place at one moment.
 
-Composes strokes in turn on `stroke` and `left` moments, each with its places, shape and shakes, with aims held to the last `left` and the return after it. Places, shapes, shakes, times and aims are authored, and a `lasts` of 0 only states a passing stroke.
+An authored `overlap` is named once and given to every place and shape of that stroke as the overlap of its approach. The blend itself is left to the compiler. An approach that the author states for a place wins over it.
 
-`AutoMovieMotionGesture.test.ts` plays places, shapes, shakes, aims, returns, a stroke of joints alone and a `stance` with compiled `bearings`. `AutoMovieMotionExpressive.manner.test.ts` varies stroke and return times through `checkVaried` (both seeds, fresh replay, two table rows) and checks each place.
+In `src/templates/expression/expressive/AutoMovieMotionGesture.test.ts`, "ends, joints and what points meet at each stroke, stay together and leave together" fails if a stroke does not count from the end of the one before. "a stroke of joints alone stops or passes with overlap %s" fails if the overlap does not reach the shapes. "a place can stop its hand while the other passes through the same stroke" fails if the approach of a place loses to that of the stroke.
 
-Earlier CI passed all 11 cases in the two cited Motions test files. Those results predate the current test changes.
-
-In an earlier run, eight gesture cases passed in the two cited files. They check balance, posed joints and a passing stroke that carries its lift through 0.8 s and its tip through 0.5 s. An override stops the other tip. Reversals and holds stop. Motions still needs a passing full run.
-
-The varied reach case in `AutoMovieMotionExpressive.manner.test.ts` now orders `stroke0`, `left0`, `stroke1` and `end` while comparing the moving tip and rates. The earlier eight passes predate this check of the zero-hold second stroke.
-
-In `AutoMovieMotionExpressive.manner.test.ts`, the interruption falls between `left0` and `stroke1`, on the way from one stroke to the next. The second gesture must still reach both marks and return.
-
-- satisfied: false
+- satisfied: true

@@ -159,6 +159,8 @@ describe("Work with a tool that is held", (): void => {
     });
     if (bearing) assertRootBearing(played, "works", "arm", 0);
     for (const [name, second] of [["placed", 0.8], ["squeeze", 1.4], ["worked", 1.7], ["release", 2.1], ["end", 2.6]] as const) assertNear(played.second(`works/${name}`), second, name);
+    // The joint is still while the tool goes to its place and until the member is there.
+    for (const second of [0, 0.4, 0.8, 1.1, 1.4]) assertNear(played.value("tool", "trigger", second, undefined, "left"), 0, `the joint waits at ${second}`, 1e-6);
     for (const [second, value] of [[1.4, 0], [1.7, 30], [1.9, 30], [2.1, 30], [2.6, 0]] as const) assertNear(played.value("tool", "trigger", second), value, `joint at ${second}`, 0.5);
     for (const second of [0.8, 1.4, 1.9, 2.6]) assertNear(played.value("tool", "goes", second), 0.2, `the tool stays at ${second}`);
     for (const second of [1.4, 1.6, 1.9, 2.3, 2.6]) assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, played.frame("tool", "pad", second, "left").position), 0, `the member is there at ${second}`);

@@ -86,7 +86,7 @@ export function reachRow(
     jointPlace.value.at.position,
   );
   const far: number = length(way);
-  if (!(far > NEAR * most)) return null;
+  if (far <= NEAR * most) return null;
 
   const joint = moveFrameColumns(scene, from);
   if (!joint.success) return null;

@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
 import type { IFinding } from "../findings/IFinding";
@@ -28,24 +28,24 @@ import { tellImpact } from "./tellImpact";
 export function prepareImpactBody(
   source: AutoMoviePhysicsImpact.IBody,
   index: number,
-  origin: Vector,
+  origin: IAutoMovieVector3,
   told: IFinding[],
 ): IImpactBody | null {
   const { links, freedoms, root } = source;
   let movements: readonly IImpactMovement[] = [
     ...(root === "answers"
       ? [0, 1, 2, 3, 4, 5].map((axis) => {
-          const unit: Vector = V.create(axis % 3 === 0 ? 1 : 0, axis % 3 === 1 ? 1 : 0, axis % 3 === 2 ? 1 : 0);
+          const unit: IAutoMovieVector3 = AutoMovieGeometryVector3.create(axis % 3 === 0 ? 1 : 0, axis % 3 === 1 ? 1 : 0, axis % 3 === 2 ? 1 : 0);
           return {
             link: 0, last: links.length - 1, freedom: -1,
-            turn: axis < 3 ? unit : V.create(), way: axis < 3 ? V.create() : unit,
+            turn: axis < 3 ? unit : AutoMovieGeometryVector3.create(), way: axis < 3 ? AutoMovieGeometryVector3.create() : unit,
           };
         })
       : []),
     ...freedoms.flatMap(({ link, last, turns, axis, place, state }, freedom) => (state === "stiff" ? [] : [{
       link, last, freedom,
-      turn: turns ? axis : V.create(),
-      way: turns ? V.cross(V.subtract(place, origin), axis) : axis,
+      turn: turns ? axis : AutoMovieGeometryVector3.create(),
+      way: turns ? AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.subtract(place, origin), axis) : axis,
     }])),
   ];
   const unknown: number[] = [];

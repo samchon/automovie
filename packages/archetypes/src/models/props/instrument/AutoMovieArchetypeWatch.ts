@@ -112,7 +112,9 @@ export namespace AutoMovieArchetypeWatch {
     | "crownPinch"
     | "crown"
     | "minuteHand"
-    | "hourHand";
+    | "hourHand"
+    | "minuteHandTip"
+    | "hourHandTip";
 
   /**
    * `width` is the case's width, `height` its thickness and `depth` the strap's

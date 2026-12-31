@@ -25,7 +25,10 @@ export function ellipsePoints(family: string) {
       bindings[horizontal] = rx;
       bindings[vertical] = ry;
       bindings[bearing] = angle;
-      units[horizontal] = units[vertical] = units[x] = units[y] = "m";
+      units[y] = "m";
+      units[x] = "m";
+      units[vertical] = "m";
+      units[horizontal] = "m";
       units[bearing] = "degrees";
       laws[x] = { type: "projection", length: horizontal, angle: bearing, axis: "along" };
       laws[y] = { type: "projection", length: vertical, angle: bearing, axis: "across" };

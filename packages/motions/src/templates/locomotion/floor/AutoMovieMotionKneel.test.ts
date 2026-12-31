@@ -3,18 +3,23 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { at } from "../../../internal/statement/at";
+import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { courseGoals } from "../../../internal/test/staging/courseGoals";
+import { drawnAbout } from "../../../internal/test/staging/drawnAbout";
+import { numberOf } from "../../../internal/test/staging/numberOf";
 import { readSupports } from "../../../internal/test/staging/readSupports";
 import { secondsOf } from "../../../internal/test/staging/secondsOf";
+import { sharedDraws } from "../../../internal/test/staging/sharedDraws";
 import { kneelWays } from "../../../internal/whole-body/kneelWays";
 import { AutoMovieMotionKneel } from "./AutoMovieMotionKneel";
 
 const WHO = { from: STAGE_START, body: "a", ground: onPart("ground", "top"), still: 0.3 } as const;
+const { FORM, SHIFTS } = AutoMovieMotionKneel;
 /** What a kneel states besides its seconds: upright, with the hands on the thighs, down to stay. */
-const STAYS = { leans: 0, braced: true, rises: false } as const;
-const { SHIFTS } = AutoMovieMotionKneel;
+const STAYS = { leans: 0, form: FORM, braced: true, rises: false } as const;
 const TOES = ["leftToePads", "rightToePads"];
 const FEET = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
 
@@ -34,6 +39,9 @@ test("a crouch can state its own angles and choose whether the heels rise", () =
   assert.deepEqual(crouch({ knee: 75, leans: 45, flat: true }), crouch("half"));
   const custom = readSupports(crouch({ knee: 95, leans: 32, flat: false }), "a");
   assert.deepEqual(custom.sites("lowest"), TOES);
+  // The held pose is the one that it came down to.
+  assert.deepEqual(sharedDraws(crouch({ knee: drawnAbout(95), leans: drawnAbout(32), flat: false })),
+    new Map([[95, "@Passage/knee"], [32, "@Passage/lean"]]));
 });
 
 test.each(["half", "deep"] as const)("a %s crouch holds every support in the declared deck frame, including the returning heels", (low) => {
@@ -47,8 +55,8 @@ test.each(["half", "deep"] as const)("a %s crouch holds every support in the dec
   for (const contact of feet) {
     assert.ok(contact.type === "relation");
     assert.deepEqual(contact.a, ground);
-    assert.deepEqual(contact.hold?.x, { type: "kept", at: STAGE_START });
-    assert.deepEqual(contact.hold?.z, { type: "kept", at: STAGE_START });
+    assert.deepEqual(contact.hold?.x, { type: "kept", at: at("@Passage/begin") });
+    assert.deepEqual(contact.hold?.z, { type: "kept", at: at("@Passage/begin") });
     assert.deepEqual(contact.hold?.y, { type: "held", value: 0 });
   }
 });
@@ -85,6 +93,22 @@ test("a crouch has a beat for its rest and its rise only where they are asked fo
   assert.deepEqual(rises.beats, ["begin", "still", "lowest", "kept", "stood", "end"]);
   assert.deepEqual(rises.beats.map(rises.sites), [FEET, TOES, TOES, TOES, FEET, FEET]);
   assert.deepEqual(["lowest", "kept", "stood"].map(rises.delay), [0.6, 0.3, 0.7]);
+});
+
+test("both feet apart share the mass by the form, and a drawn form or lean is one on the way down and up", (): void => {
+  const kneel = (form: AutoMovieMotionKneel.IKneel["form"], leans: AutoMovieMotionKneel.IKneel["leans"]) => AutoMovieMotionKneel.kneel({
+    ...WHO, ...STAYS, id: "kneels", side: "right", on: "both", form, leans, rises: true,
+    seconds: { ...SHIFTS, step: 0.4, lower: 0.5, settle: 0.3, hold: 0 },
+  });
+  const { at: goalsAt } = courseGoals(kneel({ ...FORM, share: 0.4 }, 12), "a");
+  for (const beat of ["back", "up"])
+    assert.deepEqual(goalsAt(beat).flatMap(({ aim }) => aim.type === "frame" && aim.frame.type === "mass" && aim.in.type === "between"
+      ? [aim.in.members.map(({ frame, weight }) => [frame, numberOf(weight)])] : []),
+    [[[facing(onPart("a", "leftSole")), 0.6], [facing(onPart("a", "rightToePads")), 0.4]]], beat);
+  const drawn = kneel({ back: drawnAbout(0.95), steps: drawnAbout(0.065), follows: drawnAbout(0.16), share: drawnAbout(0.4) }, drawnAbout(12));
+  assert.deepEqual(sharedDraws(drawn), new Map([
+    [0.95, "@Passage/form.back"], [0.065, "@Passage/form.steps"], [0.16, "@Passage/form.follows"], [0.4, "@Passage/form.share"], [12, "@Passage/lean"],
+  ]));
 });
 
 test("a slower step back brings the knee and all that follows it later", (): void => {

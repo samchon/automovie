@@ -6,8 +6,12 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
+import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertCutDeclaration } from "../../../internal/test/staging/assertCutDeclaration";
+import { assertNear } from "../../../internal/test/staging/assertNear";
+import { clockOf } from "../../../internal/test/staging/clockOf";
+import { drawActs } from "../../../internal/test/staging/drawActs";
 import { findStatement } from "../../../internal/test/staging/findStatement";
 import { walkerSteps } from "../../../internal/test/staging/walkerSteps";
 import { AutoMovieMotionSocial } from "./AutoMovieMotionSocial";
@@ -126,6 +130,28 @@ test.each(["throw", "clasp", "peek"] as const)("%s waits for both returns from r
     assert.ok(aim.type === "frame");
     assert.deepEqual([aim.frame, aim.in], [end, target]);
   }
+});
+
+test("one drawn share of the flight sets the contact and the pose of both jumpers", () => {
+  const jump = (body: string): AutoMovieMotionSocial.IChestBump.IJump => {
+    const feet = [{ a: onPart("ground", "top"), b: onPart(body, "foot") }];
+    return { leaves: feet, lands: feet, turns: null, low: UNSTATED, air: UNSTATED };
+  };
+  const shares = [1, 2].map((seed) => {
+    const bump = AutoMovieMotionSocial.chestBump({
+      ...start, jumps: [jump("a"), jump("b")], meets: [{ a: onPart("a", "chest"), b: onPart("b", "chest") }],
+      crouches: 0.3, pushes: 0.2, flies: 0.4, dwell: 0.01, lasts: 0.5,
+      share: { type: "drawn", law: "even", mean: 0.5, deviation: 0.3, per: "occurrence", seed },
+    });
+    const { played, errors } = drawActs({ seconds: 1.5, bodies: [GROUND], statements: [clockOf(bump)] });
+    assert.deepEqual(errors, []);
+    const contact = played.second("greet/contact");
+    for (const path of ["jumps0/air", "jumps1/air", "meets0/contact"])
+      assertNear(played.second("greet/way/" + path), contact, path, 1e-6);
+    return (contact - played.second("greet/leave")) / 0.4;
+  });
+  for (const share of shares) assert.ok(share >= 0.2 && share <= 0.8, JSON.stringify(shares));
+  assert.notEqual(shares[0], shares[1], "each seed draws its own share");
 });
 
 test("changing the arm departure leaves the crowd path and its narrowing pose intact", () => {

@@ -6,10 +6,10 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeLight as Light } from "./AutoMovieArchetypeLight";
+import { AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
 
-test.each(Light.KINDS)("declares %s through Light.part with its light site", (kind) => {
-  const part = Light.part({ kind });
+test.each(AutoMovieArchetypeLight.KINDS)("declares %s through Light.part with its light site", (kind) => {
+  const part = AutoMovieArchetypeLight.part({ kind });
   assert.ok("light" in (part.sites ?? {}), `${kind} exposes light`);
   readObjects({ light: part }, ({ weigh, site }) => {
     assert.ok(weigh("light").mass > 0, `${kind} has positive mass`);
@@ -19,7 +19,7 @@ test.each(Light.KINDS)("declares %s through Light.part with its light site", (ki
 });
 
 test.each([0.003, 0.004])("stops the lantern bail on its %d m wire through Light.part", (wire) => {
-  const lantern = Light.part({ kind: "lantern", wire, fount: 0.085, bail: 0.37 });
+  const lantern = AutoMovieArchetypeLight.part({ kind: "lantern", wire, fount: 0.085, bail: 0.37 });
   const radius = wire / 2;
   const reach = 0.37 - radius - 0.085;
   const stop = 90 + Math.asin((0.085 - radius) / reach) * 180 / Math.PI;
@@ -35,8 +35,8 @@ test.each([0.003, 0.004])("stops the lantern bail on its %d m wire through Light
 
 test.each(["tableLamp", "floorLamp"] as const)("a thicker %s spoke adds metal at the same socket", (kind) =>
   readObjects({
-    thin: Light.part({ kind, spoke: 0.003 }),
-    thick: Light.part({ kind, spoke: 0.005 }),
+    thin: AutoMovieArchetypeLight.part({ kind, spoke: 0.003 }),
+    thick: AutoMovieArchetypeLight.part({ kind, spoke: 0.005 }),
   }, ({ site, weigh }) => {
     assert.deepEqual(site("thin", "light"), site("thick", "light"));
     assert.deepEqual(site("thin", "grip"), site("thick", "grip"));
@@ -46,7 +46,7 @@ test.each(["tableLamp", "floorLamp"] as const)("a thicker %s spoke adds metal at
 test.each(["tableLamp", "floorLamp"] as const)("the %s selector keeps the shade when a spoke count fails", (kind) => {
   const compiler = new AutoMovieCompiler();
   try {
-    const read = (spokes: number) => readPartProducts(compiler, Light.part({
+    const read = (spokes: number) => readPartProducts(compiler, AutoMovieArchetypeLight.part({
       kind, spokes, spoke: 0.004, shadeMass: 0.25,
     }));
     const pair = read(2);
@@ -76,9 +76,9 @@ test.each(["tableLamp", "floorLamp"] as const)("the %s selector keeps the shade 
 });
 
 test("the selector delivers measured candle and torch lengths and both pendant swings", () => {
-  const candle = Light.part({ kind: "candle", length: 0.18, wick: 0.008, diameter: 0.03 });
-  const torch = Light.part({ kind: "fireTorch", length: 0.92, headLength: 0.2, headDiameter: 0.075 });
-  const lamp = Light.part({ kind: "pendant", cord: 0.798, wall: 0.002, sway: 25 });
+  const candle = AutoMovieArchetypeLight.part({ kind: "candle", length: 0.18, wick: 0.008, diameter: 0.03 });
+  const torch = AutoMovieArchetypeLight.part({ kind: "fireTorch", length: 0.92, headLength: 0.2, headDiameter: 0.075 });
+  const lamp = AutoMovieArchetypeLight.part({ kind: "pendant", cord: 0.798, wall: 0.002, sway: 25 });
   readObjects({ candle, torch, lamp }, ({ site }) => {
     assertTriple(site("candle", "light").at, [0, 0.18, 0], "wick");
     assertTriple(site("torch", "grip").at, [0, 0.36, 0], "under the head");

@@ -9,14 +9,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareEnvironmentMedia as prepareEnvironmentMediaInternal } from "../internal/lighting/prepareEnvironmentMedia";
+import * as prepareEnvironmentMediaModule from "../internal/lighting/prepareEnvironmentMedia";
 import { listPlaybackGaps } from "../internal/presentation/listPlaybackGaps";
 import { placeRequest } from "../internal/presentation/placeRequest";
 import { readShownEntry } from "../internal/presentation/readShownEntry";
-import { prepareCrossingRoute as prepareCrossingRouteInternal } from "../internal/reader/prepareCrossingRoute";
-import { preparePlacePopulation as preparePlacePopulationInternal } from "../internal/reader/preparePlacePopulation";
-import { prepareWallReleases as prepareWallReleasesInternal } from "../internal/reader/prepareWallReleases";
-import { selectShotOccurrences as selectShotOccurrencesInternal } from "../internal/reader/selectShotOccurrences";
+import * as prepareCrossingRouteModule from "../internal/reader/prepareCrossingRoute";
+import * as preparePlacePopulationModule from "../internal/reader/preparePlacePopulation";
+import * as prepareWallReleasesModule from "../internal/reader/prepareWallReleases";
+import * as selectShotOccurrencesModule from "../internal/reader/selectShotOccurrences";
 
 /** Tell which frames, entries and pictures of a finished film were shown at a second. */
 export namespace AutoMovieFilmPresentation {
@@ -164,9 +164,9 @@ export namespace AutoMovieFilmPresentation {
    * joined by moving ports and timed controls (`#8813`).
    */
   export function prepareCrossingRoute(
-    props: prepareCrossingRouteInternal.IProps,
-  ): prepareCrossingRouteInternal.IHandle {
-    return prepareCrossingRouteInternal(props);
+    props: prepareCrossingRouteModule.prepareCrossingRoute.IProps,
+  ): prepareCrossingRouteModule.prepareCrossingRoute.IHandle {
+    return prepareCrossingRouteModule.prepareCrossingRoute(props);
   }
 
   /**
@@ -174,20 +174,21 @@ export namespace AutoMovieFilmPresentation {
    * draws demanded by a shot's active pass volumes (`#8819`).
    */
   export function selectShotOccurrences(
-    props: selectShotOccurrencesInternal.IProps,
-  ): selectShotOccurrencesInternal.IResult {
-    return selectShotOccurrencesInternal(props);
+    props: selectShotOccurrencesModule.selectShotOccurrences.IProps,
+  ): selectShotOccurrencesModule.selectShotOccurrences.IResult {
+    return selectShotOccurrencesModule.selectShotOccurrences(props);
   }
 
   /**
-   * Prepare timed releasable wall pieces once per shot without compiling
-   * sibling walls (`#8818`).
+   * Prepare the timed releasable wall pieces of a compiled environment once per
+   * shot, evaluating only the walls that hold an accepted piece (`#8818`).
+   *
+   * @returns The walls beside every error of the layout, or `null` without either.
    */
   export function prepareWallReleases(
-    decl: Parameters<typeof prepareWallReleasesInternal>[0],
-    onWallCompiled?: (wallId: string) => void,
-  ): prepareWallReleasesInternal.IHandle | null {
-    return prepareWallReleasesInternal(decl, onWallCompiled);
+    props: prepareWallReleasesModule.prepareWallReleases.IProps,
+  ): prepareWallReleasesModule.prepareWallReleases.IHandle | null {
+    return prepareWallReleasesModule.prepareWallReleases(props);
   }
 
   /**
@@ -195,9 +196,9 @@ export namespace AutoMovieFilmPresentation {
    * clear-area exclusions, and timed hero handoffs (`#8817`, `#8820`).
    */
   export function preparePlacePopulation(
-    props: preparePlacePopulationInternal.IProps,
-  ): preparePlacePopulationInternal.IResult {
-    return preparePlacePopulationInternal(props);
+    props: preparePlacePopulationModule.preparePlacePopulation.IProps,
+  ): preparePlacePopulationModule.preparePlacePopulation.IResult {
+    return preparePlacePopulationModule.preparePlacePopulation(props);
   }
 
   /**
@@ -205,8 +206,8 @@ export namespace AutoMovieFilmPresentation {
    * precipitation queries once per environment declaration.
    */
   export function prepareEnvironmentMedia(
-    decl: Parameters<typeof prepareEnvironmentMediaInternal>[0],
-  ): prepareEnvironmentMediaInternal.IHandle | null {
-    return prepareEnvironmentMediaInternal(decl);
+    decl: Parameters<typeof prepareEnvironmentMediaModule.prepareEnvironmentMedia>[0],
+  ): prepareEnvironmentMediaModule.prepareEnvironmentMedia.IHandle | null {
+    return prepareEnvironmentMediaModule.prepareEnvironmentMedia(decl);
   }
 }

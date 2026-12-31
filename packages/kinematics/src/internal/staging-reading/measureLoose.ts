@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryRigReadingOperations as Reading,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieRigLoose,
@@ -15,8 +15,8 @@ import type {
  * states its flat shape counts by that one, and each of its panels by its own density.
  */
 export function measureLoose(
-  report: Reading.IReadingReport,
-  segments: Reading.ReadingPath,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   part: Exclude<IAutoMovieRigLoose, IAutoMovieRigLooseJoints>,
 ): number {
   const { rest, density } = part;
@@ -31,7 +31,7 @@ export function measureLoose(
     );
     if (part.flat !== undefined) checkSides(pieces, part.flat.out);
     return density *
-      sum(pieces, "rest", (points: readonly number[]): number => V.distance(pointAt(points[0]!), pointAt(points[1]!)));
+      sum(pieces, "rest", (points: readonly number[]): number => AutoMovieGeometryVector3.distance(pointAt(points[0]!), pointAt(points[1]!)));
   }
   const [field, list, corners] = part.type === "sheet"
     ? ["triangles", part.triangles, 3] as const
@@ -53,7 +53,7 @@ export function measureLoose(
       const b: IAutoMovieVector3 = pointAt(list[base + 1]!);
       const c: IAutoMovieVector3 = pointAt(list[base + 2]!);
       const d: IAutoMovieVector3 = pointAt(list[base + 3]!);
-      return Math.abs(V.dot(V.subtract(b, a), V.cross(V.subtract(c, a), V.subtract(d, a)))) / 6;
+      return Math.abs(AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(b, a), AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.subtract(c, a), AutoMovieGeometryVector3.subtract(d, a)))) / 6;
     });
   const { thread, flat } = part;
   if (flat !== undefined && flat.length !== 2 * list.length)
@@ -64,9 +64,9 @@ export function measureLoose(
     for (let element: number = 0; element < elementCount; ++element) {
       const way: IAutoMovieVector3 = { x: thread[3 * element]!, y: thread[3 * element + 1]!, z: thread[3 * element + 2]! };
       if (
-        Reading.checkDirection(report, [...segments, "thread", 3 * element], way, false) && flat !== undefined
+        AutoMovieGeometryRigReadingOperations.checkDirection(report, [...segments, "thread", 3 * element], way, false) && flat !== undefined
       )
-        Reading.checkNumber(report, [...segments, "thread", 3 * element + 2], way.z, { least: -Reading.UNIT_TOLERANCE, most: Reading.UNIT_TOLERANCE });
+        AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "thread", 3 * element + 2], way.z, { least: -AutoMovieGeometryRigReadingOperations.UNIT_TOLERANCE, most: AutoMovieGeometryRigReadingOperations.UNIT_TOLERANCE });
     }
   let shares: Float64Array | null = null;
   if (part.panels !== undefined && part.panels.length > 0) {
@@ -99,7 +99,7 @@ export function measureLoose(
       b = { x: flat[base + 2]!, y: flat[base + 3]!, z: 0 };
       c = { x: flat[base + 4]!, y: flat[base + 5]!, z: 0 };
     }
-    return V.length(V.cross(V.subtract(b, a), V.subtract(c, a))) / 2;
+    return AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.subtract(b, a), AutoMovieGeometryVector3.subtract(c, a))) / 2;
   }, shares);
 
   /** Test the direction out of the flat side of each piece of a cord. */
@@ -119,9 +119,9 @@ export function measureLoose(
     }
     pieces.forEach(([from, to], piece: number): void => {
       const way: IAutoMovieVector3 = { x: out[3 * piece]!, y: out[3 * piece + 1]!, z: out[3 * piece + 2]! };
-      const along: IAutoMovieVector3 = V.subtract(pointAt(to!), pointAt(from!));
+      const along: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(pointAt(to!), pointAt(from!));
       if (
-        Reading.checkDirection(report, [...segments, "flat", "out", 3 * piece], way, false) && V.length(V.cross(way, along)) <= Reading.UNIT_TOLERANCE * V.length(along)
+        AutoMovieGeometryRigReadingOperations.checkDirection(report, [...segments, "flat", "out", 3 * piece], way, false) && AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(way, along)) <= AutoMovieGeometryRigReadingOperations.UNIT_TOLERANCE * AutoMovieGeometryVector3.length(along)
       )
         refuse(["flat", "out", 3 * piece], piece, "A direction across the piece", `The direction of piece ${piece} lies along it, so it names no side.`, "State the direction out of its flat side.");
     });
@@ -184,13 +184,13 @@ export function measureLoose(
   }
 
   function refuse(
-    place: Reading.ReadingPath,
+    place: AutoMovieGeometryRigReadingOperations.ReadingPath,
     value: number,
     expected: string,
     reason: string,
     fix: string,
   ): number {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "range",
       segments: [...segments, ...place],
       value,

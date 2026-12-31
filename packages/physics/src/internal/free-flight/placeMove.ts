@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 
@@ -13,8 +13,8 @@ export function placeMove(
   if (move instanceof Float64Array) {
     for (let axis = 0; axis < 7; ++axis) out[at + axis] = move[axis];
   } else {
-    Cubic.readStagedCurve(move.place, second, side, out, undefined, at);
-    Cubic.readStagedCurve(move.attitude, second, side, out, undefined, at + 3);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(move.place, second, side, out, undefined, at);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(move.attitude, second, side, out, undefined, at + 3);
   }
   const qx: number = out[at + 3];
   const qy: number = out[at + 4];

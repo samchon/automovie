@@ -4,11 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJellyfish } from "../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
-import { AutoMovieArchetypeChain as Chain } from "../../templates/AutoMovieArchetypeChain";
-import type { IMountedPart } from "../templates/IMountedPart";
+import { AutoMovieArchetypeChain } from "../../templates/AutoMovieArchetypeChain";
+import type { IAutoMovieArchetypeMounted } from "../../templates/IAutoMovieArchetypeMounted";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { difference } from "../authored-measures/difference";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { scaled } from "../authored-measures/scaled";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { JELLYFISH_BUILD } from "../jellyfish-geometry/JELLYFISH_BUILD";
@@ -16,7 +16,8 @@ import { JELLYFISH_COLORS } from "../jellyfish-geometry/JELLYFISH_COLORS";
 import { bearingPoint } from "../part-templates/bearingPoint";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeTurned } from "../../primitives/shapes/AutoMovieArchetypeTurned";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { PartMeasure } from "./PartMeasure";
 
 /**
@@ -36,6 +37,7 @@ export function declareJellyfishPart(
   const armLinks = { name: "armLinks", value: input.armLinks ?? 2, least: 1, most: MOST_COPIES, reason: "An arm needs a link." };
   const massKg = input.massKg ?? 0.35;
   const material: string = input.material ?? "tissue";
+  const colors = { ...JELLYFISH_COLORS, ...input.colors };
 
   const bellRadius = scaled(0.5, bellDiameter);
   const tentacleRadius = scaled(0.25, bellWall);
@@ -62,11 +64,11 @@ export function declareJellyfishPart(
     wall: bellWall,
     latitude: { from: 0, to: 90 },
   });
-  const bell: IAutoMoviePartLeaf = A.leaf({
+  const bell: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: bellShape(bellRadius, bellHeight),
       material,
-      color: JELLYFISH_COLORS.bell,
+      color: colors.bell,
       weight: { type: "allocated", share: 0.65 },
     },
     ports: bellPorts,
@@ -95,53 +97,53 @@ export function declareJellyfishPart(
     const link = "link{link}";
     const next = prefix + "Link{link}";
     const n = { dimension: "{strand.count}" };
-    const bearing = M.plus(90, scaled(360, M.over({ dimension: "{strand.previous}" }, n)));
+    const bearing = MEASURE.plus(90, scaled(360, MEASURE.over({ dimension: "{strand.previous}" }, n)));
     const root = kind === "tentacle"
       ? bearingPoint(bearing, rim, 0)
       : bearingPoint(bearing, scaled(0.35, bellRadius), scaled(0.15, bellHeight));
-    const linkLen = scaled(M.over(1, { dimension: "{link.count}" }), length);
-    const share = M.over(totalShare, M.times(n, { dimension: "{link.count}" }));
-    const section = A.leaf({
-      element: {
-        shape: {
-          type: "tube",
-          stations: [
-            { y: 0, outer: radius, inner: 0 },
-            { y: linkLen, outer: scaled(0.85, radius), inner: 0 },
-          ],
-        },
+    const linkLen = scaled(MEASURE.over(1, { dimension: "{link.count}" }), length);
+    const share = MEASURE.over(totalShare, MEASURE.times(n, { dimension: "{link.count}" }));
+    const turned = AutoMovieArchetypeTurned.solid({
+      stations: [
+        { y: 0, radius },
+        { y: linkLen, radius: scaled(0.85, radius) },
+      ],
+      matter: {
         material,
         color,
         weight: { type: "allocated", share },
       },
+      drawing: strandDrawing,
+    });
+    const section: IAutoMoviePartLeaf = {
+      ...turned,
       ports: {
         top: partPort([0, 0, 0], "base", PART_FRAMES.Y_TO_POS_X),
         end: partPort([0, linkLen, 0], "support", PART_FRAMES.Y_TO_POS_X),
       },
-      drawing: strandDrawing,
-    });
-    const strand = A.assemble({
+    };
+    const strand = AutoMovieArchetypePart.assemble({
       base: "root",
       uses: {
-        root: A.use(A.frame({
+        root: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
           base: partPort([0, 0, 0], "base"),
           pivot: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_X),
         })),
       },
       joins: {},
-      ports: { base: A.ref("root", "base") },
+      ports: { base: AutoMovieArchetypePart.ref("root", "base") },
       groups: [{
         count: links, index: "link", first: 1,
-        each: { uses: { [link]: A.use(section, { slot: { demand: { mount: "top" } } }) } },
+        each: { uses: { [link]: AutoMovieArchetypePart.use(section, { slot: { demand: { mount: "top" } } }) } },
         atFirst: {
-          joins: { [prefix]: A.hinge(A.ref("root", "pivot"), A.ref(link, "top"), "endless") },
+          joins: { [prefix]: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("root", "pivot"), AutoMovieArchetypePart.ref(link, "top"), "endless") },
           controls: { [prefix]: { joint: prefix } },
         },
         afterFirst: {
-          joins: { [next]: A.hinge(A.ref("link{link.previous}", "end"), A.ref(link, "top"), "endless") },
+          joins: { [next]: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("link{link.previous}", "end"), AutoMovieArchetypePart.ref(link, "top"), "endless") },
           controls: { [next]: { joint: next } },
         },
-        atLast: { ports: { tip: A.ref(link, "end") } },
+        atLast: { ports: { tip: AutoMovieArchetypePart.ref(link, "end") } },
       }],
     });
     // A strand with no valid link has no root, control or tip on the bell.
@@ -155,16 +157,16 @@ export function declareJellyfishPart(
             ...(kind === "tentacle" ? {
               childFormPorts: { bell: { 1: { [prefix + "Root"]: bearingPoint(bearing, closedRim, 0) } } },
             } : {}),
-            uses: { [prefix]: A.use(strand, { slot: { demand: { mount: "base" } } }) },
-            joins: { [prefix + "Mount"]: A.fixed(A.ref("bell", prefix + "Root"), A.ref(prefix, "base")) },
+            uses: { [prefix]: AutoMovieArchetypePart.use(strand, { slot: { demand: { mount: "base" } } }) },
+            joins: { [prefix + "Mount"]: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("bell", prefix + "Root"), AutoMovieArchetypePart.ref(prefix, "base")) },
             ports: {
-              ...(kind === "tentacle" ? { [prefix + "Root"]: A.ref(prefix, "base") } : {}),
-              [prefix + "Tip"]: A.ref(prefix, "tip"),
+              ...(kind === "tentacle" ? { [prefix + "Root"]: AutoMovieArchetypePart.ref(prefix, "base") } : {}),
+              [prefix + "Tip"]: AutoMovieArchetypePart.ref(prefix, "tip"),
             },
-            controls: { [prefix]: A.ref(prefix, prefix) },
+            controls: { [prefix]: AutoMovieArchetypePart.ref(prefix, prefix) },
             groups: [{
               count: links, index: "link", first: 1,
-              afterFirst: { controls: { [next]: A.ref(prefix, next) } },
+              afterFirst: { controls: { [next]: AutoMovieArchetypePart.ref(prefix, next) } },
             }],
           },
         }],
@@ -173,26 +175,26 @@ export function declareJellyfishPart(
   };
 
   // The dome is authored about local +Y. The animal swims toward +Z.
-  const centre = A.frame({
+  const centre = AutoMovieArchetypePart.frame({
     base: partPort([0, 0, 0], "base"),
     axis: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_Z),
   });
-  const branches: Record<string, IMountedPart> = {
-    bell: { part: bell, at: A.ref("centre", "axis"), demand: { mount: "base" }, joinName: "bellMount" },
+  const branches: Record<string, IAutoMovieArchetypeMounted> = {
+    bell: { part: bell, at: AutoMovieArchetypePart.ref("centre", "axis"), demand: { mount: "base" }, joinName: "bellMount" },
   };
-  const ports: Record<string, ReturnType<typeof A.ref>> = {
-    base: A.ref("centre", "base"),
-    margin: A.ref("bell", "margin"),
-    crown: A.ref("bell", "crown"),
+  const ports: Record<string, ReturnType<typeof AutoMovieArchetypePart.ref>> = {
+    base: AutoMovieArchetypePart.ref("centre", "base"),
+    margin: AutoMovieArchetypePart.ref("bell", "margin"),
+    crown: AutoMovieArchetypePart.ref("bell", "crown"),
   };
-  return A.assemble({
-    ...Chain.growth({ base: "centre", body: centre }, branches),
+  return AutoMovieArchetypePart.assemble({
+    ...AutoMovieArchetypeChain.growth({ base: "centre", body: centre }, branches),
     ports,
-    controls: { contraction: A.ref("bell", "contraction") },
+    controls: { contraction: AutoMovieArchetypePart.ref("bell", "contraction") },
     totalKg: massKg,
     groups: [
-      strands("tentacle", tentacles, tentacleLinks, tentacleLength, tentacleRadius, 0.2, JELLYFISH_COLORS.tentacles),
-      strands("arm", arms, armLinks, scaled(0.55, tentacleLength), armRadius, 0.15, JELLYFISH_COLORS.arms),
+      strands("tentacle", tentacles, tentacleLinks, tentacleLength, tentacleRadius, 0.2, colors.tentacles),
+      strands("arm", arms, armLinks, scaled(0.55, tentacleLength), armRadius, 0.15, colors.arms),
     ],
   });
 }

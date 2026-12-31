@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -10,7 +10,7 @@ export function placeHumanNeckMiddle(
   root: AutoMovieVector3Tuple,
   atlas: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple {
-  return V.combine([
+  return AutoMovieGeometrySolidVector.combine([
     [1 - SHARE, root],
     [SHARE, atlas],
   ]);
@@ -25,5 +25,5 @@ export namespace placeHumanNeckMiddle {
     root: AutoMovieVector3Tuple,
     middle: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple =>
-    V.add(root, V.scale(V.sub(middle, root), 1 / SHARE));
+    AutoMovieGeometrySolidVector.add(root, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(middle, root), 1 / SHARE));
 }

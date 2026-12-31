@@ -1,6 +1,6 @@
 # Encode time
 
-Use the compiler's segments, keys, evaluation times and rebasing. Keep authored boundaries fixed and apply the [clock rules](../../../docs/export.md#choose-a-clock) to each track.
+Use the compiler's segments, keys, evaluation times and rebasing. Never choose samples or move an authored boundary, and apply the [clock rules](../../../docs/export.md#choose-a-clock) to each track.
 
 At a jump, encode the right-hand limit at the jump time. Never shift a time to force key order.
 

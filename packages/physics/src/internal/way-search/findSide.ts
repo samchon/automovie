@@ -2,11 +2,14 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IClearanceReadout } from "../clearance/IClearanceReadout";
 import { boundPairWidth } from "../clearance/boundPairWidth";
+import type { IWayMiss } from "./IWayMiss";
 import type { IWayRun } from "./IWayRun";
 import type { IWaySearch } from "./IWaySearch";
+import type { IWaySide } from "./IWaySide";
 import { leanAlong } from "./leanAlong";
 import { listSides } from "./listSides";
 import { missAt } from "./missAt";
+import { placeDeclared } from "./placeDeclared";
 import { readLeans } from "./readLeans";
 import { readWayPair } from "./readWayPair";
 
@@ -18,12 +21,13 @@ import { readWayPair } from "./readWayPair";
  * those that keep all gaps is taken, or the one that misses least. Where it misses because
  * a turn does not shift evenly, it is pushed once more by what is missing.
  *
- * @returns `null` when no freedom brings the pair farther apart.
+ * @returns The departure with all that it misses there, or `null` when no freedom brings the
+ *   pair farther apart.
  */
 export function findSide(
   search: IWaySearch,
   run: IWayRun,
-): Float64Array | null {
+): IWaySide | null {
   const { ease, pairs, places, props, seconds, slack, work } = search;
   const { at, index, missing } = run.deepest;
   const { pair } = pairs[index]!;
@@ -32,7 +36,7 @@ export function findSide(
   // The way may keep its key over all of these seconds.
   const held: readonly number[] = seconds.slice(run.from, run.to + 1);
 
-  props.pose(second, none, places);
+  placeDeclared(search, at);
   const normal: Float64Array = readWayPair(search, index, 0).normal;
   const { pointA, pointB }: IClearanceReadout = work.best;
   const points: readonly [typeof pointA, typeof pointB] = [
@@ -44,7 +48,8 @@ export function findSide(
     pair.type === "inside" || pair.a.hull === null || pair.b.hull === null
       ? [normal]
       : listSides(search, run, normal, points);
-  props.pose(second, none, places);
+  // The sides were read from other seconds.
+  placeDeclared(search, at);
   const scratch: Float64Array = new Float64Array(3);
   const shifts: readonly number[] = sides.map((side) => slack + (side === normal
     ? missing
@@ -52,16 +57,21 @@ export function findSide(
   const leans: Float64Array = readLeans(search, index, second, none, points);
 
   let best: ISide | null = null;
+  /** The side whose pose stands in the places, or `null` when it is not known. */
+  let placed: ISide | null = null;
   for (const [number, side] of sides.entries()) {
-    const found: ISide | null = trySide(
+    placed = trySide(
       push(none, leans, side, shifts[number]!),
     );
-    if (found !== null && (best === null || isBetter(found, best)))
-      best = found;
+    if (placed !== null && (best === null || isBetter(placed, best)))
+      best = placed;
   }
-  if (best === null || best.missing === 0) return best?.departures ?? null;
+  if (best === null || best.missing === 0) return best;
 
-  props.pose(second, best.departures, places);
+  if (placed !== best) {
+    search.observer?.debit("operations");
+    props.pose(second, best.departures, places);
+  }
   const { near, normal: way } = readWayPair(search, index, 0);
   const pushed: ISide | null = near >= -slack
     ? null
@@ -77,7 +87,7 @@ export function findSide(
         ),
       );
   if (pushed !== null && isBetter(pushed, best)) best = pushed;
-  return best.missing < missing ? best.departures : null;
+  return best.missing < missing ? best : null;
 
   /** The least departure beyond a pose that shifts the points by some metres along a direction. */
   function push(
@@ -114,11 +124,15 @@ export function findSide(
 
   /** Read one pose, `null` where there is none. */
   function trySide(departures: Float64Array | null): ISide | null {
-    if (departures === null || !props.pose(second, departures, places))
-      return null;
+    if (departures === null) return null;
+    search.observer?.debit("operations");
+    if (!props.pose(second, departures, places)) return null;
+    const misses: readonly IWayMiss[] = missAt(search, second).map((one) => ({ ...one, at }));
     return {
+      at,
       departures,
-      missing: missAt(search, second).reduce(
+      misses,
+      missing: misses.reduce(
         (most, one) => Math.max(most, one.missing),
         0,
       ),
@@ -131,8 +145,7 @@ export function findSide(
 }
 
 /** A pose beside what is in the way. */
-interface ISide {
-  readonly departures: Float64Array;
+interface ISide extends IWaySide {
   /** Metres below the gap of the worst pair, 0 when all are kept. */
   readonly missing: number;
   /** Its squared departures by their costs. */

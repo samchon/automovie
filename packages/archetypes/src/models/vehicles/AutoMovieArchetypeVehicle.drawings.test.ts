@@ -6,34 +6,34 @@ import { test } from "vitest";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeHelicopter as Helicopter } from "./air/AutoMovieArchetypeHelicopter";
-import { AutoMovieArchetypeSpacecraft as Spacecraft } from "./air/AutoMovieArchetypeSpacecraft";
-import { AutoMovieArchetypeBicycle as Bicycle } from "./land/AutoMovieArchetypeBicycle";
-import { AutoMovieArchetypeCarriage as Carriage } from "./land/AutoMovieArchetypeCarriage";
-import { AutoMovieArchetypeChariot as Chariot } from "./land/AutoMovieArchetypeChariot";
-import { AutoMovieArchetypeHorseCart as HorseCart } from "./land/AutoMovieArchetypeHorseCart";
-import { AutoMovieArchetypeLimber as Limber } from "./land/AutoMovieArchetypeLimber";
-import { AutoMovieArchetypeMotorcycle as Motorcycle } from "./land/AutoMovieArchetypeMotorcycle";
-import { AutoMovieArchetypePram as Pram } from "./land/AutoMovieArchetypePram";
-import { AutoMovieArchetypeRickshaw as Rickshaw } from "./land/AutoMovieArchetypeRickshaw";
-import { AutoMovieArchetypeSeatbeltTongue as SeatbeltTongue } from "./land/AutoMovieArchetypeSeatbeltTongue";
-import { AutoMovieArchetypeShoppingTrolley as ShoppingTrolley } from "./land/AutoMovieArchetypeShoppingTrolley";
-import { AutoMovieArchetypeWagon as Wagon } from "./land/AutoMovieArchetypeWagon";
-import { AutoMovieArchetypeWheelbarrow as Wheelbarrow } from "./land/AutoMovieArchetypeWheelbarrow";
-import { AutoMovieArchetypeCableCar as CableCar } from "./rail/AutoMovieArchetypeCableCar";
-import { AutoMovieArchetypeRailCarriage as RailCarriage } from "./rail/AutoMovieArchetypeRailCarriage";
-import { AutoMovieArchetypeRailPlatform as RailPlatform } from "./rail/AutoMovieArchetypeRailPlatform";
-import { AutoMovieArchetypeBoat as Boat } from "./water/AutoMovieArchetypeBoat";
-import { AutoMovieArchetypeCanoe as Canoe } from "./water/AutoMovieArchetypeCanoe";
-import { AutoMovieArchetypeCanoePaddle as CanoePaddle } from "./water/AutoMovieArchetypeCanoePaddle";
-import { AutoMovieArchetypeDeck as Deck } from "./water/AutoMovieArchetypeDeck";
-import { AutoMovieArchetypeDinghy as Dinghy } from "./water/AutoMovieArchetypeDinghy";
-import { AutoMovieArchetypeDoubleScull as DoubleScull } from "./water/AutoMovieArchetypeDoubleScull";
-import { AutoMovieArchetypeKayak as Kayak } from "./water/AutoMovieArchetypeKayak";
-import { AutoMovieArchetypeKayakPaddle as KayakPaddle } from "./water/AutoMovieArchetypeKayakPaddle";
-import { AutoMovieArchetypePullingBoat as PullingBoat } from "./water/AutoMovieArchetypePullingBoat";
-import { AutoMovieArchetypeRowboat as Rowboat } from "./water/AutoMovieArchetypeRowboat";
-import { AutoMovieArchetypeScenicShip as ScenicShip } from "./water/AutoMovieArchetypeScenicShip";
+import { AutoMovieArchetypeHelicopter } from "./air/AutoMovieArchetypeHelicopter";
+import { AutoMovieArchetypeSpacecraft } from "./air/AutoMovieArchetypeSpacecraft";
+import { AutoMovieArchetypeBicycle } from "./land/AutoMovieArchetypeBicycle";
+import { AutoMovieArchetypeCarriage } from "./land/AutoMovieArchetypeCarriage";
+import { AutoMovieArchetypeChariot } from "./land/AutoMovieArchetypeChariot";
+import { AutoMovieArchetypeHorseCart } from "./land/AutoMovieArchetypeHorseCart";
+import { AutoMovieArchetypeLimber } from "./land/AutoMovieArchetypeLimber";
+import { AutoMovieArchetypeMotorcycle } from "./land/AutoMovieArchetypeMotorcycle";
+import { AutoMovieArchetypePram } from "./land/AutoMovieArchetypePram";
+import { AutoMovieArchetypeRickshaw } from "./land/AutoMovieArchetypeRickshaw";
+import { AutoMovieArchetypeSeatbeltTongue } from "./land/AutoMovieArchetypeSeatbeltTongue";
+import { AutoMovieArchetypeShoppingTrolley } from "./land/AutoMovieArchetypeShoppingTrolley";
+import { AutoMovieArchetypeWagon } from "./land/AutoMovieArchetypeWagon";
+import { AutoMovieArchetypeWheelbarrow } from "./land/AutoMovieArchetypeWheelbarrow";
+import { AutoMovieArchetypeCableCar } from "./rail/AutoMovieArchetypeCableCar";
+import { AutoMovieArchetypeRailCarriage } from "./rail/AutoMovieArchetypeRailCarriage";
+import { AutoMovieArchetypeRailPlatform } from "./rail/AutoMovieArchetypeRailPlatform";
+import { AutoMovieArchetypeBoat } from "./water/AutoMovieArchetypeBoat";
+import { AutoMovieArchetypeCanoe } from "./water/AutoMovieArchetypeCanoe";
+import { AutoMovieArchetypeCanoePaddle } from "./water/AutoMovieArchetypeCanoePaddle";
+import { AutoMovieArchetypeDeck } from "./water/AutoMovieArchetypeDeck";
+import { AutoMovieArchetypeDinghy } from "./water/AutoMovieArchetypeDinghy";
+import { AutoMovieArchetypeDoubleScull } from "./water/AutoMovieArchetypeDoubleScull";
+import { AutoMovieArchetypeKayak } from "./water/AutoMovieArchetypeKayak";
+import { AutoMovieArchetypeKayakPaddle } from "./water/AutoMovieArchetypeKayakPaddle";
+import { AutoMovieArchetypePullingBoat } from "./water/AutoMovieArchetypePullingBoat";
+import { AutoMovieArchetypeRowboat } from "./water/AutoMovieArchetypeRowboat";
+import { AutoMovieArchetypeScenicShip } from "./water/AutoMovieArchetypeScenicShip";
 
 interface IDrawingCase {
   readonly name: string;
@@ -45,35 +45,35 @@ interface IDrawingCase {
 }
 
 const cases: readonly IDrawingCase[] = [
-  { name: "fitted sweeps", solid: "body-thwart0", secondSolid: "leftFeather1-blade", make: PullingBoat.part },
-  { name: "Helicopter", solid: "body-roof", make: Helicopter.part },
-  { name: "Spacecraft", solid: "body-deck", make: Spacecraft.part },
-  { name: "CableCar", solid: "hanger-deck", make: CableCar.part },
-  { name: "RailPlatform", solid: "body-strip", make: RailPlatform.part },
-  { name: "RailCarriage", solid: "body-strip", make: (options) => RailCarriage.partPlatform(options) },
-  { name: "Bicycle", solid: "leftSpindle-pedal", make: Bicycle.part },
-  { name: "Pram", solid: "body-bassinet", make: Pram.part },
-  { name: "Motorcycle", solid: "body-seat", make: (options) => Motorcycle.part({ kind: "motorcycle", ...options }) },
-  { name: "SeatbeltTongue", solid: "body-grip", make: SeatbeltTongue.part },
-  { name: "Carriage", solid: "body-axle", make: Carriage.part },
-  { name: "Chariot", solid: "body-axle", make: Chariot.part },
-  { name: "HorseCart", solid: "body-axle", make: HorseCart.part },
-  { name: "Limber", solid: "body-axle", make: Limber.part },
-  { name: "Rickshaw", solid: "body-axle", make: Rickshaw.part },
-  { name: "Wagon", solid: "body-axle", make: Wagon.part },
-  { name: "ShoppingTrolley", solid: "body-handle", make: ShoppingTrolley.part },
-  { name: "Wheelbarrow", solid: "body-tray", make: Wheelbarrow.part },
-  { name: "Boat", solid: "leftFeather-blade", make: (options) => Boat.part({ kind: "rowboat", ...options }) },
-  { name: "Rowboat", solid: "body-floor", make: Rowboat.part },
-  { name: "Canoe", solid: "body-floor", make: Canoe.part },
-  { name: "PullingBoat", solid: "body-floor", make: (options) => PullingBoat.part({ thwarts: 2, length: 6, ...options }) },
-  { name: "Deck", solid: "body-plate", make: Deck.part },
-  { name: "Dinghy", solid: "daggerboard-board", make: Dinghy.part },
-  { name: "DoubleScull", solid: "body-fin", make: DoubleScull.part },
-  { name: "Kayak", solid: "body-seatPan", make: Kayak.part },
-  { name: "KayakPaddle", solid: "body-ferrule", make: KayakPaddle.part },
-  { name: "CanoePaddle", solid: "body-topGrip", make: CanoePaddle.part },
-  { name: "ScenicShip", solid: "body-sternRail", make: (options) => ScenicShip.part({ kind: "squareSail", ...options }) },
+  { name: "fitted sweeps", solid: "body-thwart0", secondSolid: "leftFeather1-blade", make: AutoMovieArchetypePullingBoat.part },
+  { name: "Helicopter", solid: "body-roof", make: AutoMovieArchetypeHelicopter.part },
+  { name: "Spacecraft", solid: "body-deck", make: AutoMovieArchetypeSpacecraft.part },
+  { name: "CableCar", solid: "hanger-deck", make: AutoMovieArchetypeCableCar.part },
+  { name: "RailPlatform", solid: "body-strip", make: AutoMovieArchetypeRailPlatform.part },
+  { name: "RailCarriage", solid: "body-strip", make: (options) => AutoMovieArchetypeRailCarriage.partPlatform(options) },
+  { name: "Bicycle", solid: "leftSpindle-pedal", make: AutoMovieArchetypeBicycle.part },
+  { name: "Pram", solid: "body-bassinet", make: AutoMovieArchetypePram.part },
+  { name: "Motorcycle", solid: "body-seat", make: (options) => AutoMovieArchetypeMotorcycle.part({ kind: "motorcycle", ...options }) },
+  { name: "SeatbeltTongue", solid: "body-grip", make: AutoMovieArchetypeSeatbeltTongue.part },
+  { name: "Carriage", solid: "body-axle", make: AutoMovieArchetypeCarriage.part },
+  { name: "Chariot", solid: "body-axle", make: AutoMovieArchetypeChariot.part },
+  { name: "HorseCart", solid: "body-axle", make: AutoMovieArchetypeHorseCart.part },
+  { name: "Limber", solid: "body-axle", make: AutoMovieArchetypeLimber.part },
+  { name: "Rickshaw", solid: "body-axle", make: AutoMovieArchetypeRickshaw.part },
+  { name: "Wagon", solid: "body-axle", make: AutoMovieArchetypeWagon.part },
+  { name: "ShoppingTrolley", solid: "body-handle", make: AutoMovieArchetypeShoppingTrolley.part },
+  { name: "Wheelbarrow", solid: "body-tray", make: AutoMovieArchetypeWheelbarrow.part },
+  { name: "Boat", solid: "leftFeather-blade", make: (options) => AutoMovieArchetypeBoat.part({ kind: "rowboat", ...options }) },
+  { name: "Rowboat", solid: "body-floor", make: AutoMovieArchetypeRowboat.part },
+  { name: "Canoe", solid: "body-floor", make: AutoMovieArchetypeCanoe.part },
+  { name: "PullingBoat", solid: "body-floor", make: (options) => AutoMovieArchetypePullingBoat.part({ thwarts: 2, length: 6, ...options }) },
+  { name: "Deck", solid: "body-plate", make: AutoMovieArchetypeDeck.part },
+  { name: "Dinghy", solid: "daggerboard-board", make: AutoMovieArchetypeDinghy.part },
+  { name: "DoubleScull", solid: "body-fin", make: AutoMovieArchetypeDoubleScull.part },
+  { name: "Kayak", solid: "body-seatPan", make: AutoMovieArchetypeKayak.part },
+  { name: "KayakPaddle", solid: "body-ferrule", make: AutoMovieArchetypeKayakPaddle.part },
+  { name: "CanoePaddle", solid: "body-topGrip", make: AutoMovieArchetypeCanoePaddle.part },
+  { name: "ScenicShip", solid: "body-sternRail", make: (options) => AutoMovieArchetypeScenicShip.part({ kind: "squareSail", ...options }) },
 ];
 
 for (const { name, solid, secondSolid, make } of cases)
@@ -121,7 +121,7 @@ for (const { name, solid, secondSolid, make } of cases)
 
 test("a fitted pulling boat reports unknown targets on either assembly", () => {
   for (const key of ["body-thwart12", "leftFeather12-blade"])
-    refusePart(PullingBoat.part({
+    refusePart(AutoMovieArchetypePullingBoat.part({
       drawings: { [key]: { type: "bevel", width: 0.14, height: 0.04, depth: 0.09, inset: 0.002 } },
     }), new RegExp(key));
 });

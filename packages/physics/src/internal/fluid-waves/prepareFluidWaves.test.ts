@@ -8,10 +8,10 @@ import type {
 
 import { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
 import { createExactSteepness } from "./createExactSteepness";
-import { prepareFluidWaves as prepareUnder } from "./prepareFluidWaves";
+import * as prepareFluidWavesModule from "./prepareFluidWaves";
 
 /** Waves under standard gravity. */
-const prepareFluidWaves = (waves: Parameters<typeof prepareUnder>[0]): ReturnType<typeof prepareUnder> => prepareUnder(waves, 9.80665);
+const prepareFluidWaves = (waves: Parameters<typeof prepareFluidWavesModule.prepareFluidWaves>[0]): ReturnType<typeof prepareFluidWavesModule.prepareFluidWaves> => prepareFluidWavesModule.prepareFluidWaves(waves, 9.80665);
 
 /** One wave with k = 1, bearing (0.6, 0.8), reach 0.5 and phase 30°. */
 const WAVE: IAutoMovieFluidWavesGerstner.IWave = {
@@ -34,6 +34,70 @@ function close(actual: number, expected: number, tolerance: number): void {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} vs ${expected}`);
 }
 
+test("certifies the measured force frame against a moving trochoid and refuses unresolved phases", () => {
+  for (const steepness of [0, 0.5]) {
+    const waves = gerstner([{ ...WAVE, direction: { x: 1, y: 0, z: 0 }, phase: 0, steepness }]);
+    const measured = prepareFluidWavesModule.prepareFluidWaves(waves, 4, true);
+    const ordinary = prepareFluidWavesModule.prepareFluidWaves(waves, 4);
+    assert.ok(measured.success && ordinary.success);
+    const { error, residual } = measured.value.spectrum();
+    assert.ok(error > 0 && error <= 0.75e-13);
+    assert.ok(residual <= 0.75e-13);
+    assert.equal(residual === 0, steepness === 0);
+    assert.ok(ordinary.value.spectrum().error > error);
+    for (const t of [2, 0, 0.25, 2]) {
+      const read = measured.value.frame(t);
+      for (const phase of [0.5, 1.25, 2.5]) {
+        // k = 1, omega = 2. The material point at phase + 2t has this phase at t.
+        const sine: number = Math.sin(phase);
+        const cosine: number = Math.cos(phase);
+        const x: number = phase + 2 * t - steepness * sine;
+        const sample = read(x, 0);
+        close(sample.height, 2 + 0.75 * cosine, error);
+        const dx: number = 1 - steepness * cosine;
+        const dy: number = -0.75 * sine;
+        const norm: number = Math.hypot(dx, dy);
+        // The inverse stretches by at most two. Both tangent and velocity
+        // change by at most two per radian, and the tangent length is >= 1/2.
+        const allowance: number = 8 * (residual + error);
+        close(sample.normal.x, -dy / norm, allowance);
+        close(sample.normal.y, dx / norm, allowance);
+        close(sample.velocity.x, 2 * steepness * cosine, allowance);
+        close(sample.velocity.y, 1.5 * sine, allowance);
+        assert.equal(sample.velocity.z, 0);
+      }
+    }
+    assert.throws(() => measured.value.frame(0)(1e6, 0), RangeError);
+    assert.ok(Math.abs(ordinary.value.frame(0)(1e6, 0).height - 2) <= 0.75);
+  }
+});
+
+test("keeps the measured sea within the force budget across the submerged corners", () => {
+  for (const choppiness of [1, 0.01]) {
+    const waves = sea({ seed: "wind-warn", wind: { x: 0, y: 0, z: 12 }, shortest: 0.3, count: 16, choppiness });
+    const measured = prepareFluidWavesModule.prepareFluidWaves(waves, 9.80665, true);
+    const ordinary = prepareFluidWaves(waves);
+    assert.ok(measured.success && ordinary.success);
+    assert.deepEqual(measured.warnings, ordinary.warnings);
+    const { error, residual, waves: modes } = measured.value.spectrum();
+    assert.ok(error > 0 && error <= 1e-13 * measured.value.crest);
+    assert.ok(residual > 0 && residual <= 1e-13 * measured.value.crest);
+    const reference = ordinary.value.spectrum();
+    assert.deepEqual(modes, reference.waves);
+    // At the first interior turning probe the horizontal residual alone
+    // used to pass, leaving too little precision for the height at (-.05,.05).
+    for (const second of [2, 0, 0.19098300562505255, 0.25, 0.75, 1.5, 2]) {
+      const frame = measured.value.frame(second);
+      for (const x of [-0.05, 0, 0.05])
+        for (const z of [-0.05, 0, 0.05]) {
+          const sample = frame(x, z);
+          assert.ok(sample.normal.y > 0);
+          close(sample.height, ordinary.value.at(x, z, second).height, error + reference.error);
+        }
+    }
+  }
+});
+
 test("moves the particle on its trochoid at the deep-water frequency", () => {
   const prepared = prepareFluidWaves(gerstner([WAVE]));
   assert.ok(prepared.success);
@@ -53,7 +117,7 @@ test("moves the particle on its trochoid at the deep-water frequency", () => {
 test("runs waves by the gravity that is given, and has none where nothing weighs", () => {
   for (const waves of [gerstner([WAVE]), gerstner([{ ...WAVE, length: 20 }])]) {
     const [earth, heavy] = [2, 8].map((gravity) => {
-      const prepared = prepareUnder(waves, gravity);
+      const prepared = prepareFluidWavesModule.prepareFluidWaves(waves, gravity);
       assert.ok(prepared.success);
       return prepared.value;
     });
@@ -62,7 +126,7 @@ test("runs waves by the gravity that is given, and has none where nothing weighs
       const [slow, fast] = [earth.particle(1, 2, t), heavy.particle(1, 2, t / 2)];
       for (const axis of ["x", "y", "z"] as const) close(fast[axis], slow[axis], 1e-12);
     }
-    const adrift = prepareUnder(waves, 0);
+    const adrift = prepareFluidWavesModule.prepareFluidWaves(waves, 0);
     assert.ok(!adrift.success);
     assert.equal(adrift.axis, "gravity");
   }
@@ -224,6 +288,28 @@ test.each([8, 16])("a wind sea draws %i spatial modes without discarded dispersi
   }
 });
 
+test.each([1, 2, 3])("gives %i waves the variance of the Phillips spectrum in their bands", (count) => {
+  for (const seed of ["wind", "bay"]) {
+    const prepared = prepareFluidWaves(sea({ count, seed, choppiness: 0 }));
+    assert.ok(prepared.success);
+    const scale: number = 9.80665 / 16;
+    // The integral of 0.00405 exp(-(s / k)²) / k³ up to a wavenumber.
+    const below = (k: number): number => (0.00405 * Math.exp(-((scale / k) ** 2))) / (2 * scale * scale);
+    const [lowest, highest] = [scale / Math.sqrt(746), Math.PI];
+    const bound = (band: number): number => lowest * (highest / lowest) ** (band / count);
+    const { waves } = prepared.value.spectrum();
+    assert.equal(waves.length, count);
+    for (const [band, { kx, kz, amplitude }] of waves.entries()) {
+      // The wind blows along X, and the energy goes with twice the squared cosine to it.
+      const cosine: number = Math.abs(kx) / Math.hypot(kx, kz);
+      const variance: number = (amplitude / (Math.SQRT2 * cosine)) ** 2 / 2;
+      const expected: number = below(bound(band + 1)) - below(bound(band));
+      // Eight nodes in each doubling keep the error below 1.5e-6 of the whole variance.
+      close(variance, expected, 1.5e-6 * below(highest));
+    }
+  }
+});
+
 test("lowers a wind sea to waves bounded by their crest", () => {
   const prepared = prepareFluidWaves(sea({ count: 8 }));
   assert.ok(prepared.success);
@@ -236,7 +322,7 @@ test("lowers a wind sea to waves bounded by their crest", () => {
 
 test("tells the greatest choppiness of a sea whose crests could fold, at any scale of length", () => {
   for (const scale of [1, 40]) {
-    const rough = (choppiness: number): ReturnType<typeof prepareUnder> => prepareUnder(
+    const rough = (choppiness: number): ReturnType<typeof prepareFluidWavesModule.prepareFluidWaves> => prepareFluidWavesModule.prepareFluidWaves(
       sea({ wind: { x: 0, y: 0, z: 12 * scale }, shortest: 0.3 * scale, choppiness }),
       9.80665 * scale,
     );

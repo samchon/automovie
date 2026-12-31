@@ -13,7 +13,7 @@ import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { LOADING_TOWER_UNITS } from "../../../internal/mounted-fixtures/LOADING_TOWER_UNITS";
 import { createLoadingTowerArchetype } from "../../../internal/mounted-fixtures/createLoadingTowerArchetype";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a timber tower on wheels with a gangway. */
 export namespace AutoMovieArchetypeLoadingTower {
@@ -106,7 +106,7 @@ export namespace AutoMovieArchetypeLoadingTower {
     extends
       Record<Exclude<Dimension, RunningDimension>, number>,
       Partial<Record<RunningDimension, number>>,
-      Detail.IOptions {
+      AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

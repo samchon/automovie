@@ -5,6 +5,7 @@ import {
   cbrtBinary64,
   cosBinary64,
 } from "../binary64/binary64Operations";
+import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
 import type { ICoursedSections } from "./ICoursedSections";
 import { PRISM_TETRAHEDRA } from "./PRISM_TETRAHEDRA";
 import { coursedSections } from "./coursedSections";
@@ -17,15 +18,15 @@ import { tetrahedronTurn } from "./tetrahedronTurn";
 /**
  * The extrusion whose outline has the size at which the solid has a mass.
  *
- * Every corner moves in a straight line as the outline grows, a wall's inner ones too, so the
- * volume is a polynomial of the third degree in the size and four readings give all of it.
- * The size is then found by halving until no number lies between.
+ * For fixed faces every corner moves in a straight line as the outline grows, a wall's
+ * inner ones too. The volume is at most cubic in the size. One to four readings give its
+ * coefficients. The first positive root is refined within a bracket.
  */
 export function weighedExtrusion(
   { weight, ...declared }: IAutoMovieModelShapeExtrusion,
   mass: number,
 ): IAutoMovieModelShapeExtrusion {
-  if (!weight || !(weight.density > 0 && mass > 0))
+  if (!weight || weight.density <= 0 || mass <= 0)
     throw new RangeError("A size is found from a positive mass and density");
   const shape: IAutoMovieModelShapeExtrusion = declared.rectangularHoles?.length || declared.holeGrid
     ? extrusionRings(declared)
@@ -38,8 +39,7 @@ export function weighedExtrusion(
     undefined) === (shape.course ===
     undefined) ||
     (depth !== undefined &&
-    !(depth >
-    0))
+    depth <= 0)
   )
     throw new RangeError("An extrusion has either a positive depth or a course");
   const course: IAutoMovieModelShapeExtrusion.ICourse = shape.course ??
@@ -198,7 +198,7 @@ function sizeOf(
   const c0: number = sign * (one - first + second - third);
   // Find the smallest positive local maximum (if any) where V'(s) = c1 + 2*c2*s + 3*c3*s^2 crosses from + to -.
   let peak: number = Infinity;
-  if (Math.abs(c3) > 1e-15 * Math.max(Math.abs(c2), Math.abs(c1), 1)) {
+  if (Math.abs(c3) > 1e-15 * Math.max(Math.abs(c2), Math.abs(c1))) {
     const discP: number = c2 * c2 - 3 * c1 * c3;
     if (discP >= 0) {
       const rootP: number = Math.sqrt(discP);
@@ -321,15 +321,29 @@ function solvePositiveCubicRoot(
   return best < Infinity ? best : 0;
 }
 
-/** The signed volume between all sections, by the prisms the cells are cut from. */
+/** The signed volume between sections, with the same outer faces as the assembled cells. */
 function volumeOf({ sections, faces }: ICoursedSections): number {
   let sum: number = 0;
   for (let i: number = 1; i < sections.length; ++i) {
     if (sections[i]!.begins) continue;
+    const before = sections[i - 1]!.points;
+    const after = sections[i]!.points;
+    // A single convex outline gives one hull per stretch. On a bend a tapered
+    // side can twist, so a fixed diagonal may cut away part of that hull.
+    if (faces.length === 1 && faces[0]!.some((a, j, face) => {
+      const b = face[(j + 1) % face.length]!;
+      return tetrahedronTurn([before[a]!, before[b]!, after[b]!, after[a]!]) !== 0;
+    })) {
+      const hull = buildPhysicalHullFaces([...before, ...after], false);
+      for (const { loop } of hull.faces)
+        for (let j = 2; j < loop.length; ++j)
+          sum += tetrahedronTurn([hull.centre, loop[0]!, loop[j - 1]!, loop[j]!]);
+      continue;
+    }
     for (const face of faces)
       for (
         const { points, turned } of
-        stretchPrisms(sections[i - 1]!.points, sections[i]!.points, face)
+        stretchPrisms(before, after, face)
       )
         for (const corners of PRISM_TETRAHEDRA)
           sum +=

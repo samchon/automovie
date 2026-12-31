@@ -3,26 +3,19 @@ import type {
   IAutoMovieCompilerModelProvider,
   IAutoMovieCompilerRegistry,
 } from "@automovie/interface";
-import { AutoMoviePhysicsGarment } from "@automovie/physics";
 
-import type { IPartModelQueries } from "./part-model/IPartModelQueries";
-import { partModelProvider } from "./part-model/partModelProvider";
-import { registerPartModelQueries } from "./part-model/registerPartModelQueries";
+import type { IServiceHost } from "./IServiceHost";
+import { coreProviders } from "./coreProviders";
 
-/** Bind the installed providers to one session's optional implementations. */
+/** The session supplies the part queries because a scoped registry cannot read snapshots. */
 export function modelProviders(
+  openPartModelQueries: IServiceHost["openPartModelQueries"],
   factories?: AutoMovieHumanModel.IFactories,
-  openPartModelQueries: (
-    registry: IAutoMovieCompilerRegistry,
-  ) => IPartModelQueries = registerPartModelQueries,
   scopeFactoryRegistry?: (
     registry: IAutoMovieCompilerRegistry,
   ) => IAutoMovieCompilerRegistry,
 ): readonly IAutoMovieCompilerModelProvider[] {
-  const human: IAutoMovieCompilerModelProvider = AutoMovieHumanModel.provider(
-    AutoMoviePhysicsGarment,
-    factories,
-  );
+  const human: IAutoMovieCompilerModelProvider = AutoMovieHumanModel.provider(factories);
   const scopedHuman: IAutoMovieCompilerModelProvider =
     scopeFactoryRegistry === undefined
       ? human
@@ -40,6 +33,6 @@ export function modelProviders(
         };
   return [
     scopedHuman,
-    partModelProvider(openPartModelQueries),
+    ...coreProviders(openPartModelQueries, AutoMovieHumanModel.measureWearer),
   ];
 }

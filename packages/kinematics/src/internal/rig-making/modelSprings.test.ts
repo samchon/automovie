@@ -57,19 +57,17 @@ describe("A hinge that stands for a bent beam", (): void => {
     assert.deepEqual(report.map(({ kind, severity, value }) => [kind, severity, value]), [["missing", "warning", "rod"]]);
   });
 
-  test("forwards range findings for invalid beam dimensions without dropping the joint", (): void => {
+  test("keeps the declared motion of a joint whose beam has invalid dimensions, and names the joint", (): void => {
     const invalid: IAutoMovieModelPlace = { id: "rod", kind: "hinge", frame, extent: null, beam: { ...beam, length: 0, radius: -0.02 } };
     const badSource = modelSource({ joints: [joint("rod", null, 3), joint("cap", "rod", 2)], affordances: [invalid] });
     const report: IRigFinding[] = [];
-    const { joints, loose } = modelSprings(badSource, AutoMovieGeometryRigReadingOperations.modelTree(badSource), [link("root", null), link("rod", point(1, 1)), link("cap", point(2, 0))], report);
-    assert.deepEqual(loose, [{ type: "joints", id: "root#springs", joints: ["rod"] }]);
-    const { motion } = joints[0]!;
-    assert.ok(motion.type === "axes");
-    assert.equal(motion.axes[0]!.stiffness, 0);
-    assert.equal(motion.axes[0]!.damping, undefined);
+    const tree = AutoMovieGeometryRigReadingOperations.modelTree(badSource);
+    const { joints, loose } = modelSprings(badSource, tree, [link("root", null), link("rod", point(1, 1)), link("cap", point(2, 0))], report);
+    assert.deepEqual(loose, []);
+    assert.deepEqual(joints, tree.joints);
     assert.deepEqual(
-      report.map(({ kind, severity, value }) => [kind, severity, value]),
-      [["range", "error", 0], ["range", "error", -0.02]],
+      report.map(({ kind, severity, segments, value }) => [kind, severity, segments, value]),
+      [0, -0.02].map((value) => ["range", "error", ["joints", "rod", "beam"], value]),
     );
   });
 });

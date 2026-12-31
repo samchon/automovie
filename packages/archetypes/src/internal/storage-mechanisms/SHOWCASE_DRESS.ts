@@ -1,5 +1,5 @@
 import type { IDetailForm } from "../detail-forms/IDetailForm";
-import { JOINERY_DRESSES as JOINERY } from "../detail-forms/JOINERY_DRESSES";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { carcass } from "../detail-forms/carcass";
 import { slabForm } from "../detail-forms/slabForm";
 
@@ -41,5 +41,5 @@ export const SHOWCASE_DRESS: readonly IDetailForm.Row[] = [
       ],
     ),
   ],
-  [/^(top|front|end-(left|right)|shelf)$/, JOINERY.board],
+  [/^(top|front|end-(left|right)|shelf)$/, JOINERY_DRESSES.board],
 ];

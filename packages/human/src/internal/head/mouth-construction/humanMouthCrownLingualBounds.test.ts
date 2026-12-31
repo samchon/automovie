@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanToothPlacement,
@@ -18,7 +18,7 @@ import { reflectHumanTooth } from "./reflectHumanTooth";
  * correspondence on the full build before counting the deduplicated one.
  */
 function counted(read: () => number[]) {
-  const builds = vi.spyOn(V, "cross");
+  const builds = vi.spyOn(AutoMovieGeometrySolidVector, "cross");
   try {
     const values = read();
     return { values, builds: builds.mock.calls.length };
@@ -63,7 +63,7 @@ function bruteForceCrownBounds(
     // evaluator on both paths would hide a repeated origin read.
     const rings: AutoMovieVector3Tuple[][] = crown.rows.map(
       ({ above, outline }) =>
-        outline.map(([side, front]): AutoMovieVector3Tuple => V.combine([
+        outline.map(([side, front]): AutoMovieVector3Tuple => AutoMovieGeometrySolidVector.combine([
           [1, placed.neck],
           [above, crown.axis],
           [side, crown.u],

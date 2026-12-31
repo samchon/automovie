@@ -1,3 +1,13 @@
+/**
+ * The nine real spherical harmonics of bands 0 to 2 along a unit direction.
+ *
+ * The normalizations are the published six decimals, which the shader repeats, so
+ * each term is within 1e-6 of the exact one.
+ *
+ * @param out Nine slots to overwrite, a new array where none is given.
+ * @reference Ramamoorthi & Hanrahan (2001), "An Efficient Representation for
+ *   Irradiance Environment Maps", SIGGRAPH 2001, equation 3.
+ */
 export function sphericalBasis(
   x: number,
   y: number,

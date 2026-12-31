@@ -1,6 +1,7 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieEnvironmentDeclaration,
+  IAutoMovieEnvironmentEntry,
   IAutoMovieEnvironmentPassage,
   IAutoMoviePartOpening,
   IAutoMovieEnvironmentContent,
@@ -143,9 +144,9 @@ const lift = {
     doors: { type: "model", model: { part: plainDoor() }, joints: ["swing"], aperture: "way" },
   } },
   rest: { stop: "low", doors: "closed" }, stops: { low: 0, high: 3 },
-  gap: 0.15, landingDepth: 1.5, build: { wall: 0.05, slab: 0.05, pit: 0.25, overhead: 0.5 },
+  gap: 0.15, landingDepth: 1.5, unlocking: 0.35, build: { wall: 0.05, slab: 0.05, pit: 0.25, overhead: 0.5 },
 } as const;
-const layout = { id: "hall", type: "environment", entries: [] } as const;
+const layout ={ id: "hall", type: "environment", entries: [] } as const;
 const openings = [environments.AutoMovieEnvironmentSite.opening({ ...installation, width: 1.1, height: 2 })];
 const extra = {
   layoutId: "east", seed: 4,
@@ -195,7 +196,14 @@ const orchard = {
   id: "orchard", type: "place", place: { offset: { x: 30, y: 0, z: 0 } },
   content: { type: "terrain", ...plantedParcel(4) },
 } as const;
-const gateEntries = { ...extra, entries: [...hallEntries, orchard, ...extra.entries] };
+const axes = { gate: ["closed", "open"] } as const;
+const gateEntries = {
+  ...extra, entries: [...hallEntries, orchard, ...extra.entries],
+  frame: transform, axes, choices: { gate: "open" },
+};
+const landscape = { entries: [...hallEntries, orchard], choices: { gate: "closed" }, seed: 19 };
+/** Stands only while the gate of its layout is open. */
+const mobile = { ...extra.entries[0]!, id: "mobile", when: { axis: "gate", option: "open" } } as const;
 const limits = [{
   id: "airlock", maxActive: 1, members: ["start", "end"].map((id) => ({
     thing: [id] as const, control: "swing", active: [10, 90] as const,
@@ -203,7 +211,14 @@ const limits = [{
 }];
 const screenSight = [{ id: "privacy", from: ["start"], to: ["end"], bound: "at-most", share: 0 }] as const;
 const walk = [{ id: "walk", from: ["start"], to: ["end"] }] as const;
-const axes = { gate: ["closed", "open"] } as const;
+
+/** Add the conditional entry to a layout space only when its choices are varied. */
+function gated<P extends { readonly entries?: readonly IAutoMovieEnvironmentEntry[] }>(
+  compose: (props: P) => IAutoMoviePartSpace,
+): (props: P, option?: string) => IAutoMoviePartSpace {
+  return (props, option) => compose(option === "choices"
+    ? { ...props, entries: [...props.entries ?? [], mobile] } : props);
+}
 
 function yard(props: Parameters<typeof environments.AutoMovieEnvironmentLayout.create>[0], option?: string) {
   const entries = [door("start", -3), door("end", 3)].map(({ placement }) => ({
@@ -214,7 +229,7 @@ function yard(props: Parameters<typeof environments.AutoMovieEnvironmentLayout.c
   return environments.AutoMovieEnvironmentLayout.create({
     ...props,
     entries: option === "seed" ? [orchard] : option === "choices"
-      ? [...props.entries, { ...extra.entries[0]!, id: "mobile", when: { axis: "gate", option: "open" } }]
+      ? [...props.entries, mobile]
       : ["sights", "links", "couplings", "controlLimits"].includes(option ?? "") ? entries : props.entries,
   });
 }
@@ -282,7 +297,7 @@ const CATALOG: Catalog = {
       "packages/motions/src/executable/cases/staged/places/placedBuilding.test.ts",
     ]),
     lift: composition(environments.AutoMovieEnvironmentLayout.lift, lift, {
-      unlocking: 0.25, runs: "tip", call: { model: { part: plainBox([0.05, 0.1, 0.02]) }, y: 1 },
+      runs: "tip", call: { model: { part: plainBox([0.05, 0.1, 0.02]) }, y: 1 },
     }, [
       "packages/motions/src/executable/cases/staged/places/nestedSpaces.test.ts",
       "packages/motions/src/executable/cases/staged/places/placedLift.test.ts",
@@ -362,18 +377,18 @@ const CATALOG: Catalog = {
     }, [
       "packages/motions/src/executable/cases/staged/places/nestedSpaces.test.ts",
     ]),
-    terrain: composition(environments.AutoMovieEnvironmentSite.terrain, { id: "bank", terrain, entries: [...hallEntries, orchard], seed: 19 }, { ...gateEntries, terrainId: "ground" }, [
+    terrain: composition(gated(environments.AutoMovieEnvironmentSite.terrain), { ...landscape, id: "bank", terrain }, { ...gateEntries, terrainId: "ground" }, [
       "packages/motions/src/executable/cases/staged/places/nestedSpaces.test.ts",
     ]),
-    passage: composition(environments.AutoMovieEnvironmentSite.passage, {
-      id: "route", entries: [...banks, ...hallEntries, orchard], seed: 19, passages: [{ id: "walk", passage }],
+    passage: composition(gated(environments.AutoMovieEnvironmentSite.passage), {
+      ...landscape, id: "route", entries: [...banks, ...landscape.entries], passages: [{ id: "walk", passage }],
     }, { ...gateEntries, entries: [...banks, ...gateEntries.entries] }),
   },
   AutoMovieEnvironmentStructure: {
-    building: composition(environments.AutoMovieEnvironmentStructure.building, { id: "house", building, entries: [...hallEntries, orchard], seed: 19 }, { ...gateEntries, buildingId: "west" }, [
+    building: composition(gated(environments.AutoMovieEnvironmentStructure.building), { ...landscape, id: "house", building }, { ...gateEntries, buildingId: "west" }, [
       "packages/motions/src/executable/cases/staged/places/nestedSpaces.test.ts",
     ]),
-    lift: composition(environments.AutoMovieEnvironmentStructure.lift, { id: "shaft", lift, entries: [...hallEntries, orchard], seed: 19 }, { ...gateEntries, liftId: "cab" }),
+    lift: composition(gated(environments.AutoMovieEnvironmentStructure.lift), { ...landscape, id: "shaft", lift }, { ...gateEntries, liftId: "cab" }),
   },
   AutoMovieEnvironmentRide: {
     trackedRide: composition(environments.AutoMovieEnvironmentRide.trackedRide, {
@@ -575,14 +590,19 @@ const CATALOG: Catalog = {
     }, {}),
   },
   AutoMovieEnvironmentGround: {
-    compose: composition(environments.AutoMovieEnvironmentGround.compose, {
-      id: "yard", terrain: plantedParcel(4), seed: 5,
+    compose: composition((props: environments.AutoMovieEnvironmentGround.IProps, option) =>
+      environments.AutoMovieEnvironmentGround.compose(option === "choices" ? {
+        ...props, landmarks: [...props.landmarks, {
+          point: { id: "mobile", at: { x: 3, z: 1 } }, by: ["foot"], content: mobile.content, when: mobile.when,
+        }],
+      } : props), {
+      id: "yard", terrain: plantedParcel(4), seed: 5, choices: { gate: "closed" },
       paths: [], landmarks: [{
         point: { id: "post", at: { x: 1, z: 1 } },
         by: ["foot"],
         content: { type: "object", model: { part: block } },
       }],
-    }, { seed: 19 }),
+    }, { seed: 19, frame: transform, axes, choices: { gate: "open" }, location }),
   },
   AutoMovieEnvironmentOpening: {
     betweenRooms: {
@@ -1488,14 +1508,11 @@ describe("environment catalog", (): void => {
           ? polygon : { ...base, [key]: value };
         const before: readonly unknown[] = stand(base, key);
         const after: readonly unknown[] = stand(changed, key);
-        if (["location", "layoutId", "minimumViewingDistance", "northBearingDeg", "controlLimits", "axes", "unlocking"].includes(key)) {
+        if (["location", "layoutId", "minimumViewingDistance", "northBearingDeg", "controlLimits", "axes"].includes(key)) {
           assert.deepEqual(after[1], before[1], "Rest geometry must stay fixed");
           if (key === "location") {
             assert.deepEqual(before[0], []);
             assert.deepEqual(after[0], [value]);
-          } else if (key === "unlocking") {
-            assert.deepEqual(before[0], Array(2).fill([-0.35, -0.175, 0.175, 0.35]));
-            assert.deepEqual(after[0], Array(2).fill([-0.25, -0.125, 0.125, 0.25]));
           } else {
             if (key === "layoutId") assert.notEqual(before[0], value);
             else assert.equal(before[0], undefined);
@@ -1515,7 +1532,13 @@ describe("environment catalog", (): void => {
           assert.deepEqual(after.slice(0, before.length), before);
           assert.deepEqual(after.slice(before.length).map((edge) => Array.isArray(edge) && edge[2]), [6, 6]);
         }
-        if (key === "choices") assert.deepEqual(after, [...before, ["mobile"]]);
+        if (key === "choices") {
+          // Passages are placed after the entries, so the new object need not be the last one.
+          const added = (path: unknown) => Array.isArray(path) && path.length === 1 && path[0] === "mobile";
+          assert.deepEqual(after.filter((path) => !added(path)), before);
+          assert.equal(after.filter(added).length, 1);
+          assert.equal(before.filter(added).length, 0);
+        }
         if (key === "lightSets") assert.deepEqual(after, ["night"]);
         if (key === "placement") assert.deepEqual(after, [value]);
         if (key === "ports") {

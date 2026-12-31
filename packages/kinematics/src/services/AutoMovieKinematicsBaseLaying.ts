@@ -73,7 +73,11 @@ export namespace AutoMovieKinematicsBaseLaying {
    * What a base states of a coordinate is exact, except for a damped pace that takes up a
    * rate beside its way. That one, a root in a moving frame, a turn at an even, a
    * fastest or a damped pace, a ring and the corners of a table are written in cubics
-   * within half the tolerance.
+   * within half the tolerance. The rates of what moves them prove this at every second,
+   * not only at those that were read. A projection and a frame between others can jump. A root
+   * in one of these has such rates wherever no jump is possible. Elsewhere, and on a hull, a
+   * mesh, a height grid or graded ground, it is written from single seconds, and an
+   * `undecided` warning names the time. So does any other fit whose rates leave it open.
    *
    * Where one base takes over from another, both are blended over its ramp with
    * continuous value and rate, turns by the shortest way. Before every base a

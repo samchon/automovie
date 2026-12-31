@@ -1,13 +1,14 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanRigFrame } from "../IHumanRigFrame";
 import type { HumanGirthMiss } from "./HumanGirthMiss";
 import type { IHumanGirths } from "./IHumanGirths";
+import type { IHumanLimbAngles } from "./IHumanLimbAngles";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbMeasures } from "./IHumanLimbMeasures";
 import type { IHumanLimbRest } from "./IHumanLimbRest";
@@ -34,14 +35,15 @@ import { turnHumanSection } from "./turnHumanSection";
 export function prepareHumanLimbFit(
   form: IHumanLimbForm, body: Partial<IHumanGirths>, miss?: HumanGirthMiss, first: number = 0, earlier?: IHumanLimbRest,
   back?: layHumanBack.IArc,
+  angles?: IHumanLimbAngles,
 ): (
   joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple, line?: AutoMovieVector3Tuple, guard?: boolean,
 ) => IHumanLimbTube {
   const posed: IHumanLimbForm = poseTrunkSpine(form, body);
   const measures: IHumanLimbMeasures = measureHumanLimb(posed, body);
   const fitted: IHumanLimbSkin = first
-    ? fitFrom(posed, measures, first, miss, earlier)
-    : fitHumanLimb(posed, measures, miss, earlier);
+    ? fitFrom(posed, measures, first, miss, earlier, angles)
+    : fitHumanLimb(posed, measures, miss, earlier, angles);
   const { reach, stations }: IHumanLimbForm = posed;
   const seat: number = reach.seat ?? reach.band?.to ?? reach.root;
   const nearest: number = stations.reduce(
@@ -105,8 +107,11 @@ export function prepareHumanLimbFit(
     // Once a frame leaves the tube its axes must survive later station changes.
     const into = turned?.into ?? (frame === raw ? raw.into : undefined);
     let privateFrame: IHumanRigFrame | undefined;
-    const destination = (): IHumanRigFrame => privateFrame ??= {
-      origin: [0, 0, 0], along: [0, 0, 0], front: [0, 0, 0], side: [0, 0, 0],
+    const destination = (): IHumanRigFrame => {
+      privateFrame ??= {
+        origin: [0, 0, 0], along: [0, 0, 0], front: [0, 0, 0], side: [0, 0, 0],
+      };
+      return privateFrame;
     };
     let cachedFramePlace: number | undefined;
     let cachedFrame: IHumanRigFrame | undefined;
@@ -139,7 +144,7 @@ export function prepareHumanLimbFit(
           Object.assign(exposeFrame, {
             ahead: (point: AutoMovieVector3Tuple, place: number): number =>
               Object.is(place, cachedFramePlace)
-                ? V.dot(cachedFrame!.along, V.sub(point, cachedFrame!.origin))
+                ? AutoMovieGeometrySolidVector.dot(cachedFrame!.along, AutoMovieGeometrySolidVector.sub(point, cachedFrame!.origin))
                 : ahead(point, place),
           }),
           first,
@@ -423,14 +428,14 @@ function poseTrunkSpine(
         const { place, front }: IHumanLimbForm.IStation = station;
         if (place <= seat || place >= end || front === 0) return station;
         const scale: number = place < highHip
-          ? 1 + (lumbar - 1) * U.smoothstepBetween(seat, highHip, place)
+          ? 1 + (lumbar - 1) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(seat, highHip, place)
           : place <= waist
             ? lumbar
             : place < chest
-              ? lumbar + (thoracic - lumbar) * U.smoothstepBetween(waist, chest, place)
+              ? lumbar + (thoracic - lumbar) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(waist, chest, place)
               : place <= notch
                 ? thoracic
-                : thoracic + (1 - thoracic) * U.smoothstepBetween(notch, end, place);
+                : thoracic + (1 - thoracic) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(notch, end, place);
         return scale === 1 ? station : { ...station, front: front * scale };
       },
     ),
@@ -448,8 +453,8 @@ function standSections(
     joints.at(-1)![1] < joints[0]![1] ? -1 : 1,
     0,
   ];
-  const ahead: AutoMovieVector3Tuple = V.unit([front[0], 0, front[2]])!;
-  const side: AutoMovieVector3Tuple = V.cross(along, ahead);
+  const ahead: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit([front[0], 0, front[2]])!;
+  const side: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(along, ahead);
   return (place) => ({
     origin: frame(place).origin,
     along,
@@ -462,6 +467,7 @@ function standSections(
 function fitFrom(
   form: IHumanLimbForm, { girths, owns = {}, sections = {}, chest, breast, swellings }: IHumanLimbMeasures, first: number, miss?: HumanGirthMiss,
   earlier?: IHumanLimbRest,
+  angles?: IHumanLimbAngles,
 ): IHumanLimbSkin {
   const later = <Size>(
     sizes: Readonly<Record<number, Size>>,
@@ -493,5 +499,6 @@ function fitFrom(
     },
     miss,
     earlier,
+    angles,
   );
 }

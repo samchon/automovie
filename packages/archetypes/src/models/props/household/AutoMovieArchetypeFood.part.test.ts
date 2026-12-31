@@ -7,7 +7,7 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { assertRoundMass } from "../../../internal/test/parts/assertRoundMass";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeFood as Food } from "./AutoMovieArchetypeFood";
+import { AutoMovieArchetypeFood } from "./AutoMovieArchetypeFood";
 
 const INCH: number = 0.0254;
 
@@ -21,12 +21,12 @@ test.each([
   [{ kind: "apple", model: "large" }, 0.223, [undefined, 3.25 * INCH + 0.015, undefined]],
   [{ kind: "drumstick" }, 0.13, [0.12, 0.045, 0.045]],
 ] as const)("lays the food %j on the origin at its size and mass", (params, kg, size) =>
-  assertObjectPart(Food.part(params), { kg, size, tolerance: 2e-4 }),
+  assertObjectPart(AutoMovieArchetypeFood.part(params), { kg, size, tolerance: 2e-4 }),
 );
 
 test("tears one half of a loaf away and leaves the other in the hand", () => {
-  assertObjectPart(Food.part({ tearTravel: 0.2 }), { kg: 0.6 });
-  readObjects({ loaf: Food.part({ tearTravel: 0.2 }) }, ({ site }) => {
+  assertObjectPart(AutoMovieArchetypeFood.part({ tearTravel: 0.2 }), { kg: 0.6 });
+  readObjects({ loaf: AutoMovieArchetypeFood.part({ tearTravel: 0.2 }) }, ({ site }) => {
     assertTriple(site("loaf", "tearGrip").at, [0.075, 0.08, 0], "whole");
     assertTriple(site("loaf", "tearGrip", { tear: 0.2 }).at, [0.275, 0.08, 0], "torn");
     assertTriple(site("loaf", "supportGrip", { tear: 0.2 }).at, [-0.075, 0.08, 0], "held");
@@ -37,14 +37,14 @@ test("tears one half of a loaf away and leaves the other in the hand", () => {
 });
 
 test("holds a drumstick by its bone away from the bite", () =>
-  readObjects({ leg: Food.part({ kind: "drumstick" }) }, ({ site }) => {
+  readObjects({ leg: AutoMovieArchetypeFood.part({ kind: "drumstick" }) }, ({ site }) => {
     assertTriple(site("leg", "grip").at, [0.045, 0.0225, 0], "bone");
     assertTriple(site("leg", "bite").at, [-0.06, 0.0225, 0], "meat");
   }));
 
 test("weighs an author's own apple as much as water", () =>
   readObjects(
-    { own: Food.part({ kind: "apple", diameter: 0.08, stalkLength: 0.01 }) },
+    { own: AutoMovieArchetypeFood.part({ kind: "apple", diameter: 0.08, stalkLength: 0.01 }) },
     ({ weigh }) =>
       assertRoundMass(
         weigh("own").mass,
@@ -56,7 +56,7 @@ test("length, height and width set the two halves of the loaf independently", ()
   for (const [length, height, width] of [
     [0.2, 0.08, 0.1], [0.24, 0.08, 0.1], [0.24, 0.09, 0.1], [0.24, 0.09, 0.12],
   ] as const) {
-    const loaf = Food.part({ kind: "bread", length, height, width, tearTravel: 0.08 });
+    const loaf = AutoMovieArchetypeFood.part({ kind: "bread", length, height, width, tearTravel: 0.08 });
     readObjects({ loaf }, ({ extent, site }) => {
       const { min, max } = extent("loaf");
       assertTriple([max.x - min.x, max.y - min.y, max.z - min.z], [length, height, width], "loaf");
@@ -71,13 +71,13 @@ test("length, height and width set the two halves of the loaf independently", ()
 
 test("a stalk and a knuckle retain their own diameters and lengths", () => {
   for (const stalkDiameter of [0.002, 0.003])
-    readPartPieces(Food.part({ kind: "apple", stalkLength: 0.018, stalkDiameter }), (extent) => {
+    readPartPieces(AutoMovieArchetypeFood.part({ kind: "apple", stalkLength: 0.018, stalkDiameter }), (extent) => {
       const stalk = extent("stalk");
       assertNear(stalk.x.size, stalkDiameter, "stalk diameter");
       assertNear(stalk.y.size, 0.018, "stalk length");
     });
   for (const [knuckleLength, knuckleDiameter] of [[0.04, 0.012], [0.05, 0.012], [0.05, 0.015]] as const) {
-    const leg = Food.part({ kind: "drumstick", length: 0.16, diameter: 0.05, knuckleLength, knuckleDiameter });
+    const leg = AutoMovieArchetypeFood.part({ kind: "drumstick", length: 0.16, diameter: 0.05, knuckleLength, knuckleDiameter });
     readPartPieces(leg, (extent) => {
       const bone = extent("knuckle");
       assertNear(bone.x.size, knuckleLength, "bare length");

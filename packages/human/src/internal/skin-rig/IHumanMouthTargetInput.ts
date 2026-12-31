@@ -65,6 +65,9 @@ export interface IHumanMouthTargetInput {
 
   /** Optional sub-stage profiler for lip parting, closure and jaw refinement. */
   onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
+
+  /** Consecutive jaw samples in degrees whose interior separation is unbounded by the pose reader. */
+  onUnresolvedClosure?: (angles: readonly number[], tolerance: number) => void;
 }
 
 interface IPosed {

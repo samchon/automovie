@@ -7,7 +7,7 @@ import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawn
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeSiegeEngine } from "./AutoMovieArchetypeSiegeEngine";
 
 const compiler = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024 });
@@ -16,7 +16,7 @@ afterAll(() => compiler.close());
 test("raises the pouch from the cocked arm to the release, and the counterweight's coupled hinge keeps it plumb", (): void => {
   const trebuchet = AutoMovieArchetypeSiegeEngine.part({ kind: "trebuchet" });
   const publication = requireArchetypeFixture(
-    compiler.model.compile(A.model("trebuchet", A.use(trebuchet, { seed: 11 }))),
+    compiler.model.compile(AutoMovieArchetypePart.model("trebuchet", AutoMovieArchetypePart.use(trebuchet, { seed: 11 }))),
   );
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, { tables: ["pose"], sites: [] }),
@@ -56,7 +56,7 @@ test("raises the pouch from the cocked arm to the release, and the counterweight
 test("reports an arm turned past its reach", (): void => {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
-      A.model("trebuchet-reach", A.use(AutoMovieArchetypeSiegeEngine.part({ kind: "trebuchet" }), { seed: 11 })),
+      AutoMovieArchetypePart.model("trebuchet-reach", AutoMovieArchetypePart.use(AutoMovieArchetypeSiegeEngine.part({ kind: "trebuchet" }), { seed: 11 })),
     ),
   );
   const reader = requireArchetypeFixture(
@@ -74,7 +74,7 @@ test("replaces the counterweight box hinge when pull is crew", (): void => {
     cocked: 30,
   });
   const crew = requireArchetypeFixture(
-    compiler.model.compile(A.model("crew-siege", A.use(mangonel, { seed: 11 }))),
+    compiler.model.compile(AutoMovieArchetypePart.model("crew-siege", AutoMovieArchetypePart.use(mangonel, { seed: 11 }))),
   );
   const reader = requireArchetypeFixture(
     compiler.model.prepare(crew, { tables: ["pose"], sites: [] }),
@@ -87,11 +87,11 @@ test("replaces the counterweight box hinge when pull is crew", (): void => {
 test("declares pure part variants", () => {
   const session: AutoMovieCompiler = new AutoMovieCompiler();
   const changes = (root: IAutoMoviePartUse): boolean =>
-    requireArchetypeFixture(session.update(A.model("siege-part", root)));
+    requireArchetypeFixture(session.update(AutoMovieArchetypePart.model("siege-part", root)));
   const make = (params?: AutoMovieArchetypeSiegeEngine.IPartParams): IAutoMoviePartUse =>
-    A.use(AutoMovieArchetypeSiegeEngine.part(params));
+    AutoMovieArchetypePart.use(AutoMovieArchetypeSiegeEngine.part(params));
   try {
-    requireArchetypeFixture(session.add(A.model("siege-part", make())));
+    requireArchetypeFixture(session.add(AutoMovieArchetypePart.model("siege-part", make())));
     assert.equal(changes(make()), false);
     for (const next of [
       () => make({ kind: "trebuchet", sling: "hung", totalKg: 6000 }),

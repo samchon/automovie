@@ -120,6 +120,9 @@ export function proveClearance(
   const pairBalls: Float64Array = new Float64Array(8 * totalBallSlots);
   let nextBallOffset: number = 0;
   let shapes: ReturnType<typeof prepareChangingShapes> | undefined;
+  /** Where the first row of each question stands among the tested pairs. */
+  const firstByPair: Map<string, number> | undefined =
+    !spent && pairs.length > 1 ? new Map() : undefined;
   for (let number: number = 0; number < pairs.length; ++number) {
     const pair = pairs[number]!;
     if (!isBounded) {
@@ -166,6 +169,16 @@ export function proveClearance(
     }
     faults[number] = null;
     if (spent) continue;
+    // Equal rows ask the same question. One walk answers each of them.
+    if (firstByPair !== undefined) {
+      const key: string = `${pair.type}/${pair.a}/${pair.b}/${pair.gap}`;
+      const known: number | undefined = firstByPair.get(key);
+      if (known !== undefined) {
+        testedIndex[number] = known;
+        continue;
+      }
+      firstByPair.set(key, tested.length);
+    }
     if (props.shapes && !shapes)
       shapes = prepareChangingShapes(links, props.shapes, slack, (error) => {
         errors.push(error);

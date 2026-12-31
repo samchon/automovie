@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigSolidMesh,
@@ -35,7 +35,7 @@ function closedCylinder(radius: number, halfHeight: number, sides: number): IAut
     const y: number = row === 0 ? -halfHeight : halfHeight;
     for (let col: number = 0; col < sides; ++col) {
       const angle: number = (2 * Math.PI * col) / sides;
-      positions.push(radius * Math3.cos(angle), y, radius * Math3.sin(angle));
+      positions.push(radius * AutoMovieGeometryMath.cos(angle), y, radius * AutoMovieGeometryMath.sin(angle));
     }
   }
   const bottomCenter: number = 2 * sides;
@@ -109,11 +109,11 @@ describe("pressFacets bridging and grazing closed-surface triangles", (): void =
     for (const flip of [false, true] as const) {
       for (let step: number = 0; step < 8; ++step) {
         const theta: number = (2 * Math.PI * (step + 0.2)) / 8;
-        const nx: number = Math3.cos(theta);
-        const nz: number = Math3.sin(theta);
+        const nx: number = AutoMovieGeometryMath.cos(theta);
+        const nz: number = AutoMovieGeometryMath.sin(theta);
         const tx: number = -nz;
         const tz: number = nx;
-        const apothem: number = cylRadius * Math3.cos(Math.PI / 20);
+        const apothem: number = cylRadius * AutoMovieGeometryMath.cos(Math.PI / 20);
         const rCut: number = apothem - 0.001;
         const halfSpan: number = 0.045;
         const p0x: number = rCut * nx - halfSpan * tx;

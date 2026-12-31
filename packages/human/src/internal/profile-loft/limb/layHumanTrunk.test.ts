@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures, IAutoMovieHumanParameters } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, describe, test, vi } from "vitest";
@@ -30,6 +30,20 @@ const CALLIPER: number = 0.1;
 const BUDGET: number = 2;
 const TURNS: readonly number[] = [-90, -45, 0, 45, 90];
 
+test("the fitted chest retains a stated projection and fold when the upright tape moves the apex", () => {
+  const body = humanBodyAnatomyResolve(F1_PARAMETERS);
+  const joints = humanCanonicalJointsOf(F1_PARAMETERS);
+  const original = layHumanTrunk(joints, body).tube;
+  const first = original.mound!;
+  const breastFoldHeight = original.frame(first.place - first.fold).origin[1] + 1;
+  const breastProjection = first.height + 1;
+  const { tube } = layHumanTrunk(joints, { ...body, breastFoldHeight, breastProjection });
+  const { place, fold, direction } = tube.mound!;
+  assert.ok(Math.abs(tube.frame(place - fold).origin[1] - breastFoldHeight) < CALLIPER);
+  assert.ok(Math.abs(tube.bust!(place, direction) - breastProjection) < CALLIPER);
+  assert.equal(tube.bust!(place - fold, direction), 0);
+});
+
 test("the rear diagonals of a broad neck narrow from cervicale to the atlas before the head is seated", () => {
   const { params } = HUMAN_TEST_PEOPLE.heavyMan;
   const body = humanBodyAnatomyResolve(params);
@@ -38,7 +52,7 @@ test("the rear diagonals of a broad neck narrow from cervicale to the atlas befo
   const { form, tube } = layHumanTrunk(joints, body, [], undefined, floor);
   const start = form.stations.find(({ level }) => level === "cervicale")!.place;
   const root = joints.neck!;
-  const axis = V.sub(joints.atlas!, root);
+  const axis = AutoMovieGeometrySolidVector.sub(joints.atlas!, root);
   // A tilted section has a different height on each bearing. Measure
   // from the joint line at the height of the skin, across the fitted
   // section as well as above it. A caliper cannot resolve a smaller roll.
@@ -86,13 +100,13 @@ test.each(["averageWoman", "averageMan", "luiza", "karim"] as const)(
           const b = prior[i]!;
           const c = points[i]!;
           const d = points[i - 1]!;
-          const up = V.sub(b, a);
-          const next = V.sub(c, d);
-          const lower = V.sub(d, a);
-          const upper = V.sub(c, b);
+          const up = AutoMovieGeometrySolidVector.sub(b, a);
+          const next = AutoMovieGeometrySolidVector.sub(c, d);
+          const lower = AutoMovieGeometrySolidVector.sub(d, a);
+          const upper = AutoMovieGeometrySolidVector.sub(c, b);
           const sign = Math.min(
-            V.cross(up, lower)[0], V.cross(up, upper)[0],
-            V.cross(next, lower)[0], V.cross(next, upper)[0],
+            AutoMovieGeometrySolidVector.cross(up, lower)[0], AutoMovieGeometrySolidVector.cross(up, upper)[0],
+            AutoMovieGeometrySolidVector.cross(next, lower)[0], AutoMovieGeometrySolidVector.cross(next, upper)[0],
           );
           if (sign < least) {
             least = sign;
@@ -103,12 +117,12 @@ test.each(["averageWoman", "averageMan", "luiza", "karim"] as const)(
       }
       const arc = [0];
       for (let i = 1; i <= intervals; ++i)
-        arc.push(arc[i - 1]! + V.norm(V.sub(points[i]!, points[i - 1]!)));
+        arc.push(arc[i - 1]! + AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(points[i]!, points[i - 1]!)));
       let start = 0;
       let end = 1;
       const at = (i: number, distance: number) => {
         const part = (distance - arc[i]!) / (arc[i + 1]! - arc[i]!);
-        return V.combine([[1 - part, points[i]!], [part, points[i + 1]!]]);
+        return AutoMovieGeometrySolidVector.combine([[1 - part, points[i]!], [part, points[i + 1]!]]);
       };
       let peak = 0;
       let where = 0;
@@ -119,16 +133,16 @@ test.each(["averageWoman", "averageMan", "luiza", "karim"] as const)(
         while (arc[start + 1]! < d - 1) ++start;
         while (arc[end + 1]! < d + 1) ++end;
         const p = points[i]!;
-        const before = V.sub(p, at(start, d - 1));
-        const after = V.sub(at(end, d + 1), p);
+        const before = AutoMovieGeometrySolidVector.sub(p, at(start, d - 1));
+        const after = AutoMovieGeometrySolidVector.sub(at(end, d + 1), p);
         const rise = (before[1] + after[1]) / 2;
         assert.ok(rise > 0);
         for (const side of [prior, nextLine]) {
-          const across = V.sub(p, side[i]!);
-          const a = V.cross(across, before);
-          const b = V.cross(across, after);
-          assert.ok(V.norm(a) > 0 && V.norm(b) > 0);
-          const change = AutoMovieGeometryMath.atan2(V.norm(V.cross(a, b)), V.dot(a, b)) * 180 / (Math.PI * rise);
+          const across = AutoMovieGeometrySolidVector.sub(p, side[i]!);
+          const a = AutoMovieGeometrySolidVector.cross(across, before);
+          const b = AutoMovieGeometrySolidVector.cross(across, after);
+          assert.ok(AutoMovieGeometrySolidVector.norm(a) > 0 && AutoMovieGeometrySolidVector.norm(b) > 0);
+          const change = AutoMovieGeometryMath.atan2(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.cross(a, b)), AutoMovieGeometrySolidVector.dot(a, b)) * 180 / (Math.PI * rise);
           if (change > peak) {
             peak = change;
             where = place(i);
@@ -392,9 +406,9 @@ describe.each([
     const turned: string[] = rows.slice(1).flatMap((far, i) => far.slice(1).flatMap((next, k) => {
       const [a, b, c]: AutoMovieVector3Tuple[] = [rows[i]![k]!, rows[i]![k + 1]!, far[k]!];
       // Upwards by onwards from the left side to the front is outwards.
-      const out: AutoMovieVector3Tuple = V.cross(V.sub(c!, a!), V.sub(next, c!));
-      const inside: AutoMovieVector3Tuple = V.scale(V.add(rows[i]![(k + 36) % 72]!, far[(k + 36) % 72]!), 0.5);
-      return V.dot(out, V.sub(V.scale(V.add(a!, b!), 0.5), inside)) > 0 ? [] : [`${5 * k} degrees at ${a!.map((one) => one.toFixed(1)).join(", ")}`];
+      const out: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(c!, a!), AutoMovieGeometrySolidVector.sub(next, c!));
+      const inside: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(rows[i]![(k + 36) % 72]!, far[(k + 36) % 72]!), 0.5);
+      return AutoMovieGeometrySolidVector.dot(out, AutoMovieGeometrySolidVector.sub(AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(a!, b!), 0.5), inside)) > 0 ? [] : [`${5 * k} degrees at ${a!.map((one) => one.toFixed(1)).join(", ")}`];
     }));
     assert.deepEqual(turned, [], `${turned.length} faces, stations at ${form.stations.map(({ place }) => place.toFixed(3)).join(", ")}`);
   });

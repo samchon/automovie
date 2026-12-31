@@ -9,18 +9,21 @@ import type {
 
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { creaseMesh } from "../mesh-building/creaseMesh";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { triangulatePlanarGraph } from "../planar-triangulation/triangulatePlanarGraph";
+import type { IDrawnLine } from "../section-form/IDrawnLine";
 import type { IDrawnLoop } from "../section-form/IDrawnLoop";
 import { divideLoftColumns } from "../section-form/divideLoftColumns";
 import { prepareDrawnLoop } from "../section-form/prepareDrawnLoop";
 import { readSectionFrame } from "../section-form/readSectionFrame";
-import { frameConstructionViews } from "../solid-construction/frameConstructionViews";
 import type { ISweepPlace } from "../sweep-form/ISweepPlace";
 import type { ISweepRow } from "../sweep-form/ISweepRow";
 import { divideSweepRows } from "../sweep-form/divideSweepRows";
 import { add, dot, scale, subtract } from "../vectors/vector3";
+import { mergeAxisMarks } from "../view-loft-inputs/mergeAxisMarks";
 import { checkSeamWalls } from "./checkSeamWalls";
+import { prepareLoftAxes } from "./prepareLoftAxes";
 
 /**
  * Mesh a loft while optionally omitting authorized internal end caps, enforcing shared
@@ -28,6 +31,8 @@ import { checkSeamWalls } from "./checkSeamWalls";
  * Hermite transition strictly inside the editable strip at either end.
  *
  * The wall outside the strips is that of the unmodified loft.
+ *
+ * @param axisOf The axes that the request has prepared.
  */
 export function meshLoftWithSeam(
   loft: IAutoMovieConstructionLoft,
@@ -50,13 +55,12 @@ export function meshLoftWithSeam(
     /** Optional UV policy (`"continuous"` aligns V continuously by station; `"split"` uses local `[0, 1]`). */
     readonly uvMode?: "split" | "continuous";
   },
+  axisOf: ReturnType<typeof prepareLoftAxes> = prepareLoftAxes(),
 ): IAutoMovieMesh {
-  const axisResult = frameConstructionViews(loft.axis);
-  if (!axisResult.success) {
-    throw new RangeError(
-      axisResult.errors[0]?.reason ?? `Invalid axis on loft "${loft.name}".`,
-    );
-  }
+  // The proof of the seam has told the warnings of this axis already.
+  const axisResult = axisOf(loft);
+  if (!axisResult.success)
+    throw new RangeError(axisResult.errors.map(({ reason }) => reason).join(" "));
   const axis = axisResult.value;
   const deviation: number = DRAWN_DEVIATION / 2;
   const round: boolean = loft.axis.type === "curved" || loft.axis.type === "jointed";
@@ -118,7 +122,7 @@ export function meshLoftWithSeam(
 
     const overriddenPhases: readonly number[] | undefined =
       options.loopPhases?.get(loop.name);
-    const chosen: ((station: number) => IAutoMovieVector2)[] = [];
+    const chosen: IDrawnLine[] = [];
     const phases: readonly number[] =
       overriddenPhases !== undefined && overriddenPhases.length >= 3
         ? overriddenPhases
@@ -137,51 +141,50 @@ export function meshLoftWithSeam(
     });
 
     const lines: ((station: number) => IAutoMovieVector2)[] = phases.map(
-      (phase: number, index: number): ((station: number) => IAutoMovieVector2) => strips.reduce((baseLine, { end, bend, s0, s1 }) => {
-        const span: number = s1 - s0;
-        const h: number = Math.min(1e-5, span * 1e-3);
-        const pStart: IAutoMovieVector2 = baseLine(s0);
-        const pEnd: IAutoMovieVector2 = baseLine(s1);
-        const pStartNext: IAutoMovieVector2 = baseLine(s0 + h);
-        const pEndPrev: IAutoMovieVector2 = baseLine(s1 - h);
-        const change: IAutoMovieVector2 = bend(phase);
-        const [atStart, atEnd] = end === "first" ? [1, 0] : [0, 1];
-        const slopeStart: IAutoMovieVector2 = {
-          x: (pStartNext.x - pStart.x) / h + atStart! * change.x,
-          y: (pStartNext.y - pStart.y) / h + atStart! * change.y,
-        };
-        const slopeEnd: IAutoMovieVector2 = {
-          x: (pEnd.x - pEndPrev.x) / h + atEnd! * change.x,
-          y: (pEnd.y - pEndPrev.y) / h + atEnd! * change.y,
-        };
-        return (station: number): IAutoMovieVector2 => {
-          if (station <= s0 || station >= s1) return baseLine(station);
-          // Cubic Hermite interpolation confined strictly to (s0, s1).
-          const t: number = (station - s0) / span;
-          const t2: number = t * t;
-          const t3: number = t2 * t;
-          const h00: number = 2 * t3 - 3 * t2 + 1;
-          const h10: number = (t3 - 2 * t2 + t) * span;
-          const h01: number = -2 * t3 + 3 * t2;
-          const h11: number = (t3 - t2) * span;
-          return {
-            x: h00 * pStart.x + h10 * slopeStart.x + h01 * pEnd.x + h11 * slopeEnd.x,
-            y: h00 * pStart.y + h10 * slopeStart.y + h01 * pEnd.y + h11 * slopeEnd.y,
+      (phase: number, index: number): ((station: number) => IAutoMovieVector2) => {
+        // The strips of one loop never overlap, so both ends of each lie on the plain line.
+        const own: IDrawnLine = chosen[index] ?? drawn.line(phase);
+        return strips.reduce<(station: number) => IAutoMovieVector2>((baseLine, { end, bend, s0, s1 }) => {
+          const span: number = s1 - s0;
+          const pStart: IAutoMovieVector2 = own(s0);
+          const pEnd: IAutoMovieVector2 = own(s1);
+          const change: IAutoMovieVector2 = bend(phase);
+          const bent = (station: number, share: number): IAutoMovieVector2 => {
+            const { x, y } = own.slope(station);
+            return { x: x + share * change.x, y: y + share * change.y };
           };
-        };
-      }, chosen[index] ?? drawn.line(phase)),
+          const slopeStart: IAutoMovieVector2 = bent(s0, end === "first" ? 1 : 0);
+          const slopeEnd: IAutoMovieVector2 = bent(s1, end === "first" ? 0 : 1);
+          return (station: number): IAutoMovieVector2 => {
+            if (station <= s0 || station >= s1) return baseLine(station);
+            // Cubic Hermite interpolation confined strictly to (s0, s1).
+            const t: number = (station - s0) / span;
+            const t2: number = t * t;
+            const t3: number = t2 * t;
+            const h00: number = 2 * t3 - 3 * t2 + 1;
+            const h10: number = (t3 - 2 * t2 + t) * span;
+            const h01: number = -2 * t3 + 3 * t2;
+            const h11: number = (t3 - t2) * span;
+            return {
+              x: h00 * pStart.x + h10 * slopeStart.x + h01 * pEnd.x + h11 * slopeEnd.x,
+              y: h00 * pStart.y + h10 * slopeStart.y + h01 * pEnd.y + h11 * slopeEnd.y,
+            };
+          };
+        }, own);
+      },
     );
 
     const outlineAt = (at: number): IAutoMovieVector2[] =>
       lines.map((line) => tips.get(at) ?? line(at));
 
-    // Rows at the quarters of each strip show how its wall bends.
-    const rowMarks: number[] = [
+    // Rows at the quarters of each strip show how its wall bends. Those at the marks of the axis
+    // show a bend that lies between two sections.
+    const rowMarks: number[] = mergeAxisMarks(axis, [
       ...new Set([
         ...marks,
         ...strips.flatMap(({ s0, s1 }) => [s0, 0.75 * s0 + 0.25 * s1, 0.5 * (s0 + s1), 0.25 * s0 + 0.75 * s1, s1]),
       ]),
-    ].sort((a, b) => a - b);
+    ].sort((a, b) => a - b), deviation);
     const onto = (end: "first" | "last"): readonly IAutoMovieVector3[] | undefined => {
       const place = ends.find((candidate) => candidate.end === end && candidate.onto)?.onto;
       return place && phases.map(place);
@@ -312,7 +315,7 @@ interface IRim {
 
 function hasStation(set: ReadonlySet<number>, station: number): boolean {
   for (const s of set) {
-    if (Math.abs(s - station) <= 1e-9) return true;
+    if (Math.abs(s - station) <= weldDistance(Math.max(1, Math.abs(s)))) return true;
   }
   return false;
 }

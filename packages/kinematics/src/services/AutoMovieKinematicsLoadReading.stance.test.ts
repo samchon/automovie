@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieRig,
@@ -79,14 +79,14 @@ describe("Load of the contacts of a body that stands still on several feet", ():
       assert.ok(load?.type === "loaded");
       // The ground pushes and never pulls.
       assert.ok(load.force.y > 0);
-      force = V.add(force, load.force);
-      moment = V.add(moment, V.add(load.moment, V.cross(V.subtract(load.point, centre), load.force)));
+      force = AutoMovieGeometryVector3.add(force, load.force);
+      moment = AutoMovieGeometryVector3.add(moment, AutoMovieGeometryVector3.add(load.moment, AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.subtract(load.point, centre), load.force)));
     }
     // Statics of a body at rest: the forces add to its weight, and turn it about no axis.
     assert.ok(Math.abs(force.y - weight) < 0.01 * weight);
     assert.ok(Math.hypot(force.x, force.z) < 0.01 * weight);
     // One hundredth of the weight on a lever of the 1.6 metres between the feet.
-    assert.ok(V.length(moment) < 0.01 * weight * 1.6);
+    assert.ok(AutoMovieGeometryVector3.length(moment) < 0.01 * weight * 1.6);
   });
 
   test("both sides of a body that is its own mirror image bear the same", (): void => {

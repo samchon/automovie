@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IMassPoint } from "./IMassPoint";
 import type { solveMassLean } from "./solveMassLean";
@@ -22,10 +22,10 @@ export function settledMassLean(
   const { seconds, speed, load } = next;
   if (!load || !prior.load) return false;
   const start = difference(before(0).place, after(0).place);
-  if (!(start <= limit)) return false;
+  if (start > limit) return false;
   const end = difference(before(seconds).place, after(seconds).place);
   const edge = Math.max(start, end);
-  if (!(edge <= limit)) return false;
+  if (edge > limit) return false;
   const bend = difference(prior.load[2], load[2]);
   const rate = upper(difference(prior.load[1], load[1]) + upper(seconds * bend));
   const force = upper(difference(prior.load[0], load[0]) + upper(seconds * rate));
@@ -37,7 +37,7 @@ export function settledMassLean(
 type IPiece = Parameters<typeof solveMassLean>[0][number];
 
 /** The one-norm bounds every projection without a rounded square root. */
-function difference(a: Vector, b: Vector): number {
+function difference(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
   const x = upper(Math.abs(a.x - b.x));
   const y = upper(Math.abs(a.y - b.y));
   const z = upper(Math.abs(a.z - b.z));

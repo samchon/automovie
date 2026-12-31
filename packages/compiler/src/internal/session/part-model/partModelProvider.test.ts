@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
+import { createBarrierStaging } from "../../test/createBarrierStaging";
 import { createSession } from "../createSession";
 import { productionServices } from "../productionServices";
 import type { IPartModelQueries } from "./IPartModelQueries";
@@ -56,6 +57,47 @@ function openRig(capacity?: number) {
 }
 
 const source = { target: "part-model", id: "tank" } as const;
+
+test.each([8, 16])("reads %i painted models for skins before completing their public bodies", (count) => {
+  const runs: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    observe({ type, name }) {
+      if (type === "execute") runs.push(name);
+    },
+  });
+  const executions = (query: string): number => runs.filter((name) => name === query).length;
+  const models = Array.from({ length: count }, (_, i): IAutoMoviePartModel => ({
+    type: "part-model",
+    id: "block-" + i,
+    root: { part: { ...BLOCK, element: { ...BLOCK.element, weight: { type: "measured", kg: i + 1 } } } },
+  }));
+  assert.ok(compiler.parts.replace(models).success);
+  assert.ok(compiler.add(createBarrierStaging()).success);
+  const asked = { staging: "barrier", body: "barrier", interval: { start: 0.5, end: 1 } };
+  for (const { id } of models) {
+    const input = { ...asked, model: { target: "part-model", id } } as const;
+    const tracks = compiler.staging.skins(input);
+    assert.ok(tracks.success);
+    assert.deepEqual(tracks.value, []);
+    assert.deepEqual(compiler.staging.skins(input), tracks);
+  }
+  assert.equal(executions("stagingCompilation.skins.model"), count);
+  assert.equal(executions("partModel.appearance"), count);
+  assert.equal(executions("partModel.bodyMass"), 0);
+  assert.equal(executions("partModel.finishMass"), 0);
+  assert.equal(executions("partModel.mass"), 0);
+  for (const [i, { id }] of models.entries()) {
+    const display = compiler.parts.appearance(id);
+    assert.ok(display.success && display.value.body !== null);
+    assert.equal(display.value.body.mass, i + 1);
+    const scene = compiler.model.product({ target: "part-model", id }, { type: "scene" });
+    assert.ok(scene.success);
+    assert.deepEqual(scene.value, display.value);
+  }
+  assert.equal(executions("partModel.compile"), count);
+  assert.equal(executions("partModel.finishMass"), count);
+  assert.equal(executions("partModel.mass"), 0);
+});
 
 test.each(["pilot", "bore"] as const)("a mounted wheel with a %s hub publishes its rolling radius through the rig reader (#8795)", (role) => {
   const fit = (kind: "pilot" | "bore") => ({
@@ -1608,4 +1650,139 @@ describe("partModelProvider fills, lines and beams", () => {
       2,
     );
   });
+});
+
+test("outer coats override repeated referenced leaves without touching physical queries", () => {
+  const runs: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    observe({ type, name }) { if (type === "execute") runs.push(name); },
+  });
+  const tile: IAutoMoviePartModel = {
+    type: "part-model", id: "tile", root: {
+      part: {
+        type: "assembly", base: "face", joins: {},
+        uses: { face: { part: BLOCK, coats: { ".": { opacity: 0.75, roughness: 0.25 } } } },
+      },
+    },
+  };
+  const rack: IAutoMoviePartModel = {
+    type: "part-model", id: "rack", root: { part: {
+      type: "assembly", base: "base", joins: {},
+      uses: {
+        base: { part: BLOCK },
+        tile: {
+          part: { type: "reference", target: "part-model", id: tile.id },
+          copies: [
+            { key: "left", frame: { xyz: [-1, 0, 0], xyzw: [0, 0, 0, 1] } },
+            { key: "right", frame: { xyz: [1, 0, 0], xyzw: [0, 0, 0, 1] } },
+          ],
+        },
+      },
+    } },
+  };
+  assert.ok(compiler.parts.replace([rack, tile]).success);
+  const ref = { target: "part-model", id: rack.id } as const;
+  const initial = compiler.model.compile(ref);
+  const before = compiler.parts.appearance(rack.id);
+  const solids = compiler.model.product(ref, { type: "solids" });
+  assert.ok(initial.success && before.success && solids.success);
+  runs.length = 0;
+  assert.ok(compiler.parts.update({
+    ...rack, root: { ...rack.root, coats: {
+      unknownZ: "#ff0000",
+      "tile[left]/face": { color: "#112233", metallic: 0.5 },
+      "tile/face": { color: "#445566", roughness: 0.125 },
+      unknownA: "#ff00ff",
+    } },
+  }).success);
+  const painted = compiler.parts.appearance(rack.id);
+  const published = compiler.model.compile(ref);
+  assert.ok(!painted.success && painted.value && !published.success && published.value);
+  assert.deepEqual(published.errors.map((finding) => finding.segments.slice(-2)), [
+    ["coats", "unknownZ"], ["coats", "unknownA"],
+  ]);
+  assert.deepEqual(published.value.model.materials, painted.value.materials);
+  const left = painted.value.materials.find((entry) => entry.baseColor.hex === "#112233");
+  const right = painted.value.materials.find((entry) => entry.baseColor.hex === "#445566");
+  assert.ok(left && right);
+  assert.equal(left.metallic, 0.5);
+  assert.equal(right.metallic, 0);
+  for (const finish of [left, right]) {
+    assert.equal(finish.opacity, 0.75);
+    assert.equal(finish.roughness, 0.125);
+  }
+  assert.deepEqual(painted.value.body, before.value.body);
+  assert.deepEqual(compiler.model.product(ref, { type: "solids" }), solids);
+  assert.ok(runs.includes("partModel.look"));
+  for (const name of ["compile", "forms", "surface", "drawing", "mass", "bodyMass", "finishMass"])
+    assert.equal(runs.filter((run) => run === "partModel." + name).length, 0, name);
+
+  // The same canonical declaration can place its errors in another order.
+  const pin = compiler.pin();
+  runs.length = 0;
+  try {
+    assert.ok(compiler.parts.update({
+      ...rack, root: { ...rack.root, coats: {
+        unknownA: "#ff00ff",
+        "tile/face": { color: "#445566", roughness: 0.125 },
+        "tile[left]/face": { color: "#112233", metallic: 0.5 },
+        unknownZ: "#ff0000",
+      } },
+    }).success);
+    const changed = compiler.model.compile(ref);
+    const saved = pin.model.compile(ref);
+    assert.ok(!changed.success && !saved.success);
+    assert.deepEqual(changed.errors.map((item) => item.segments.at(-1)), ["unknownA", "unknownZ"]);
+    assert.deepEqual(saved.errors, published.errors);
+    assert.equal(changed.value?.key, published.value.key);
+    assert.ok(!runs.includes("partModel.look") && !runs.includes("partModel.compile"));
+  } finally {
+    pin.release();
+  }
+});
+
+test("an active mount tracks its carrier while deferred laws run only on demand", () => {
+  const runs: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    observe({ type, name }) { if (type === "execute") runs.push(name); },
+  });
+  const support = (height: number): IAutoMoviePartModel => ({
+    type: "part-model", id: "support", root: { part: {
+      ...BLOCK, sites: {
+        contact: { frame: { xyz: [0, height, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
+      },
+    } },
+  });
+  const mounted: IAutoMoviePartModel = {
+    type: "part-model", id: "mounted", root: {
+      part: BLOCK,
+      acoustic: "wood",
+      attach: {
+        wearer: { type: "reference", target: "part-model", id: "support" },
+        target: "site", id: "contact",
+        frame: { xyz: [0, 0.125, 0], xyzw: [0, 0, 0, 1] },
+      },
+    },
+  };
+  assert.ok(compiler.parts.replace([support(0.0625), mounted]).success);
+  const ref = { target: "part-model", id: mounted.id } as const;
+  const request = { ports: ["base"], controls: [] };
+  const first = compiler.parts.prepare(ref.id, request);
+  assert.ok(first.success);
+  assert.deepEqual(first.value.pose({}).value?.ports.base?.xyz, [0, 0.1875, 0]);
+  assert.ok(!runs.includes("partModel.mass") && !runs.includes("partModel.surface"));
+  const publication = compiler.model.compile(ref);
+  assert.ok(publication.success);
+  assert.ok(!runs.includes("partModel.law"));
+  for (let i = 0; i < 2; ++i)
+    assert.equal(compiler.model.product(ref, { type: "acoustic" }).value, "wood");
+  assert.equal(runs.filter((name) => name === "partModel.law").length, 1);
+  assert.equal(compiler.model.product(publication.value, { type: "acoustic" }).value, "wood");
+  assert.ok(compiler.parts.update(support(0.03125)).success);
+  const second = compiler.model.prepare(ref, { tables: [], sites: [], parts: request });
+  assert.ok(second.success);
+  assert.deepEqual(second.value.pose({}).value?.ports.base?.xyz, [0, 0.15625, 0]);
+  assert.deepEqual(first.value.pose({}).value?.ports.base?.xyz, [0, 0.1875, 0]);
+  first.value.close();
+  second.value.close();
 });

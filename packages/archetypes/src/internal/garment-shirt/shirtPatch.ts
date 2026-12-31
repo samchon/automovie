@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
@@ -11,10 +11,10 @@ import { shirtPocket } from "./shirtPocket";
  * The chest pocket, a patch sewn to the left front by its sides and its bottom.
  * It is drawn in the chart of that front, so both read the same corners.
  */
-export function shirtPatch(params: Shirt.IDraft, attachedWaist: boolean): IGarmentPart {
+export function shirtPatch(params: AutoMovieArchetypeShirt.IDraft, attachedWaist: boolean): IGarmentPart {
   const { depth, left } = params;
   const { seam, hem } = params.allowance;
-  const pocket: Shirt.IPocket = chestPocket(params);
+  const pocket: AutoMovieArchetypeShirt.IPocket = chestPocket(params);
   // An estimate: the sewn edges are turned once, and the mouth twice. It changes how thick
   // and stiff the rim of the pocket is.
   const { pocket: sewn = 2, pocketMouth: mouth = 3 } = params.plies ?? {};

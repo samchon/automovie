@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryIllinois,
-  AutoMovieGeometryUnitStepOperations as U,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -179,7 +179,7 @@ export function layHumanNeckBase(
 
   const before = (point: AutoMovieVector3Tuple, place: number): number => {
     const { origin, front } = frame(place);
-    return V.dot(front, V.sub(point, origin));
+    return AutoMovieGeometrySolidVector.dot(front, AutoMovieGeometrySolidVector.sub(point, origin));
   };
   /** Where a straight line meets the section of a place, before the bones. */
   const cross = (
@@ -188,11 +188,11 @@ export function layHumanNeckBase(
     place: number,
   ): number =>
     before(
-      V.add(
+      AutoMovieGeometrySolidVector.add(
         start,
-        V.scale(
+        AutoMovieGeometrySolidVector.scale(
           line,
-          -frame.ahead(start, place) / V.dot(frame(place).along, line),
+          -frame.ahead(start, place) / AutoMovieGeometrySolidVector.dot(frame(place).along, line),
         ),
       ),
       place,
@@ -209,7 +209,7 @@ export function layHumanNeckBase(
   /** The straight way of the nape in the section of a place. */
   const behind = (place: number): number => cross(
     nape,
-    V.sub(hollow, nape),
+    AutoMovieGeometrySolidVector.sub(hollow, nape),
     place,
   );
   const levels: Readonly<Record<IHumanLimbForm.Level, number>> = {
@@ -325,7 +325,7 @@ export function layHumanNeckBase(
   // as much gain in proportion as the chin can take away. The chin
   // still bounds the depth, and both tapes still set the two radii.
   const flare = body.neckBaseCircumference / body.neckCircumference - 1;
-  const shortfall = floor ? 1 - U.smoothstepBetween(0, WIDER, flare) : 0;
+  const shortfall = floor ? 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, WIDER, flare) : 0;
   const drop = body.cervicaleHeight - body.sideNeckPointHeight;
   const lowChin = layHumanNeckBase.chinDrop(body, floor);
   const proportion = stem.ratio * (1 + (1 - FLATTEST) * Math.max(shortfall, lowChin));
@@ -387,7 +387,7 @@ export function layHumanNeckBase(
       const usual: IHumanLimbForm.IStation = sectionOf(proportion);
       const at: IHumanLimbTube["at"] = stand(usual);
       if (!floor) return { section: usual, own: at };
-      const most: number = cross(notch, V.sub(floor.end, notch), stem.place);
+      const most: number = cross(notch, AutoMovieGeometrySolidVector.sub(floor.end, notch), stem.place);
       const past = (skin: IHumanLimbTube["at"]): number => before(skin(stem.place, 90), stem.place) -
         most;
       const overUsual: number = past(at);
@@ -441,7 +441,7 @@ export function layHumanNeckBase(
     };
     const measured = prior && Object.is(prior.size, size) ? prior.measured : read();
     const { section, neck, fore } = measured;
-    const throat: AutoMovieVector3Tuple = V.sub(fore, notch);
+    const throat: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(fore, notch);
     /** The straight way of the throat in the section of a place. */
     const ahead = (place: number): number => cross(notch, throat, place);
 
@@ -481,7 +481,7 @@ export function layHumanNeckBase(
     const offset = retreat();
     const turnFrom = suprasternale + (beside - suprasternale) / 4;
     const middleOf = (place: number): number => offset === 0 ? centre(place) :
-      centre(place) - offset * U.smoothstepBetween(turnFrom, sideNeck, place) * U.smoothstepBetween(stem.place, sideNeck, place);
+      centre(place) - offset * AutoMovieGeometryUnitStepOperations.smoothstepBetween(turnFrom, sideNeck, place) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(stem.place, sideNeck, place);
 
     /** Height of the side of a section. */
     const heightOf = (place: number): number => {
@@ -492,6 +492,7 @@ export function layHumanNeckBase(
     const outline = runHumanNeckMeridian(
       { shoulder: body.biacromialBreadth / 2, base: asked, neck },
       { shoulder: baseHeight, base: body.sideNeckPointHeight, neck: Math.max(heightOf(stem.place), body.sideNeckPointHeight + LEVEL) },
+      body.trapeziusSlope,
     );
     const { most, base: wide } = outline;
     if (prior && prior.measured === measured && Object.is(prior.wide, wide)) return prior;
@@ -550,10 +551,10 @@ export function layHumanNeckBase(
       if (!floor) return 0;
       const { origin, front } = frame(ridge);
       const middle: AutoMovieVector3Tuple = [0, body.sideNeckPointHeight, origin[2] + front[2] * middleOf(ridge)];
-      const [, up, depth] = V.sub(middle, nape);
+      const [, up, depth] = AutoMovieGeometrySolidVector.sub(middle, nape);
       if (depth <= 0) return 0;
       const corner = placeHumanNeckTape(floor, [notch, fore], [nape, middle]);
-      const [, height, forward] = V.sub(corner, nape);
+      const [, height, forward] = AutoMovieGeometrySolidVector.sub(corner, nape);
       return Math.max(0, (up * forward - depth * height) / (up * up + depth * depth));
     };
     const full = fill();
@@ -569,7 +570,7 @@ export function layHumanNeckBase(
       const part: number = Math.max(0, 1 - neck * neck / (breadth * breadth));
       const back = behindSquare - part * SHOULDER.behind;
       const collar = full === 0 ? 0 : full *
-        U.smoothstepBetween(suprasternale, bottom, place) * U.smoothstepBetween(stem.place, top, place);
+        AutoMovieGeometryUnitStepOperations.smoothstepBetween(suprasternale, bottom, place) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(stem.place, top, place);
       return {
         square: collar === 0 ? back : Math.min(HUMAN_SQUARE_LIMITS[1], back + collar),
         squareAhead: square - part * SHOULDER.ahead,
@@ -687,6 +688,7 @@ export function layHumanNeckBase(
     return {
       laid,
       measured,
+      limited: outline.limited,
       depthRate,
       size,
       wide,
@@ -713,6 +715,9 @@ export function layHumanNeckBase(
     ROUNDS,
   );
   const drawn: IDrawn = fit.drawn;
+  if (drawn.limited !== undefined)
+    miss?.("trapeziusSlope", drawn.ridge, body.trapeziusSlope!, drawn.limited,
+      "A convex shoulder shares the tangent of the neck.", "degrees");
   residuals?.(
     drawn.girth === null ? Infinity : Math.abs(drawn.girth - body.neckCircumference) / TAPE,
     drawn.base === null ? Infinity : Math.abs(drawn.base - body.neckBaseCircumference) / TAPE,
@@ -753,7 +758,7 @@ export namespace layHumanNeckBase {
    */
   export function chinDrop(body: Pick<IPoints, "cervicaleHeight" | "sideNeckPointHeight">, floor?: IFloor): number {
     const fall = body.cervicaleHeight - body.sideNeckPointHeight;
-    return floor && fall > 0 ? U.smoothstepBetween(0, fall, body.sideNeckPointHeight - floor.end[1]) : 0;
+    return floor && fall > 0 ? AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, fall, body.sideNeckPointHeight - floor.end[1]) : 0;
   }
 
   export interface IEffort {
@@ -779,6 +784,7 @@ interface IOwn {
 
 /** A neck drawn round one own section. */
 interface IDrawn {
+  readonly limited?: number;
   readonly depthRate: readonly [number, number];
   readonly measured: IOwn;
   readonly point: AutoMovieVector3Tuple;

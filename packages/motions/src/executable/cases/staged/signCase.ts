@@ -1,4 +1,4 @@
-import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingNumber, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { SIGNS } from "../../../internal/sign/SIGNS";
 import { at } from "../../../internal/statement/at";
@@ -7,7 +7,7 @@ import { assure } from "../../../internal/test/staging/assure";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionSign } from "../../../templates/expression/expressive/AutoMovieMotionSign";
 import { SIDES } from "../../../internal/whole-body/SIDES";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { standingCase } from "./standingCase";
 
@@ -29,7 +29,7 @@ export function signCase(name: string, sign: AutoMovieMotionSign.Name | AutoMovi
       ...said(), ...(both === undefined ? {} : { both }), ...(face === undefined ? {} : { face }),
     }),
     ...SIDES.filter((one) => !moves(one)).map((one) =>
-      seen.moved(`${one}Palm`, STAGE_START.id, "gesture/shown", { most: 0.05 })),
+      bodySeen.moved(`${one}Palm`, STAGE_START.id, "gesture/shown", { most: 0.05 })),
     ...also,
   ]);
 }
@@ -45,7 +45,7 @@ export namespace signCase {
 function hasPoses(choice: Pick<AutoMovieMotionSign.IGive, "sign" | "times">): choice is AutoMovieMotionSign.IPhrase.ISaid {
   const { sign, times } = choice;
   if (times.passes === 0 && times.ends === undefined && times.keep === 1) return true;
-  const given: AutoMovieMotionSign.ISign = typeof sign === "string" ? SIGNS[sign] : sign;
+  const given: AutoMovieMotionSign.ISign<IAutoMovieStagingNumber> = typeof sign === "string" ? SIGNS[sign] : sign;
   return given.far !== undefined;
 }
 

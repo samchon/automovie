@@ -6,12 +6,12 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeLandingMat as LandingMat } from "./AutoMovieArchetypeLandingMat";
+import { AutoMovieArchetypeLandingMat } from "./AutoMovieArchetypeLandingMat";
 
 test("The landing bed and two pads leave an opening for the box", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = LandingMat.part({
+    const part = AutoMovieArchetypeLandingMat.part({
       kind: "poleVault", frontPads: true, width: 6.4, length: 5.2, height: 0.95,
       padLength: 1.8, boxGap: 0.8,
       massKg: 475,

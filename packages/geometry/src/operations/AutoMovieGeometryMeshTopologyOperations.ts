@@ -9,4 +9,5 @@ export { countPhysicalSources } from "../internal/mesh-topology/physicalMeshPart
 export { preparePhysicalSources } from "../internal/mesh-topology/physicalMeshPartition/preparePhysicalSources";
 export { triangleIndicesFailure } from "../internal/mesh-topology/triangleIndicesFailure";
 export { triangleIndicesOf } from "../internal/mesh-topology/triangleIndicesOf";
+export { weldDistance } from "../internal/mesh-topology/weldDistance";
 export { selectTriangleRegion } from "../internal/triangle-regions/selectTriangleRegion";

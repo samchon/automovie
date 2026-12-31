@@ -112,6 +112,144 @@ describe("footprintRing", () => {
     assert.equal(AutoMovieGeometrySpace.footprintArea({ outer: ring, holes: [] }), 1);
   });
 
+  test("a ring far from the origin whose rounded area is only partly lost is summed exactly", () => {
+    let lost: number = 0;
+    for (let i: number = 0; i < 8; ++i) {
+      const [x, z]: readonly [number, number] = [1e7 + 0.1 * i, 1.1e7 - 0.3 * i];
+      const [right, far]: readonly [number, number] = [x + 30.3 + i / 7, z + 30.7 - i / 9];
+      const corners = [at(x, z), at(right, z), at(right, far), at(x, far)];
+      // Differences of near numbers are exact, so this rounds once.
+      const exact: number = 2 * (right - x) * (far - z);
+      const { doubleArea } = footprintRing(corners);
+      assert.ok(Math.abs(doubleArea - exact) <= 2 ** -20 * exact, `${doubleArea} is not ${exact}`);
+      const rounded: number = corners.reduce((sum, a, at) => {
+        const b = corners[(at + 1) % 4]!;
+        return sum + (a.x * b.z - b.x * a.z);
+      }, 0);
+      // The sum exceeds its own error, which is about one square metre here, and still misses more than allowed.
+      assert.ok(Math.abs(rounded) > 100);
+      if (Math.abs(rounded - exact) > 2 ** -20 * exact) ++lost;
+    }
+    assert.ok(lost > 0);
+  });
+
+  test("a ring that crosses itself far from the origin keeps the net area of its lobes", () => {
+    const offset: number = 2 ** 40;
+    // Lobes of equal size cancel, and the others leave the difference that the corners give near the origin.
+    for (const [local, doubled] of [
+      [[[0, 0], [2, 2], [2, 0], [0, 2]], 0],
+      [[[0, 0], [2, 2], [2, 0], [0, 3]], 2],
+      [[[0, 3], [2, 0], [2, 2], [0, 0]], -2],
+    ] as const) {
+      const ring = footprintRing(local.map(([x, z]) => at(offset + x, offset + z)));
+      assert.equal(ring.doubleArea, doubled);
+      assert.equal(AutoMovieGeometrySpace.footprintArea({ outer: ring, holes: [] }), Math.abs(doubled) / 2);
+    }
+  });
+
+  test("a hole that leaves about a five hundredth of its region keeps the net area on both sides of the exact sum", () => {
+    const [x, z, right, far]: readonly [number, number, number, number] = [1e7 + 0.1, 1.1e7 + 0.3, 1e7 + 1000.4, 1.1e7 + 1001.1];
+    const box = (top: number) => footprintRing([at(x, z), at(right, z), at(right, top), at(x, top)]);
+    const outer = box(far);
+    // The rounded difference counts above 2^-10 of all doubled rings, which a strip of 2^-8 of the height gives.
+    for (const part of [1.1, 0.9]) {
+      const top: number = far - (part * (far - z)) / 256;
+      const hole = box(top);
+      const exact: number = (right - x) * (far - top);
+      const share: number = exact / (Math.abs(outer.doubleArea) + Math.abs(hole.doubleArea));
+      assert.equal(share > 2 ** -10, part > 1);
+      const area: number = AutoMovieGeometrySpace.footprintArea({ outer, holes: [hole] });
+      assert.ok(Math.abs(area - exact) <= (part > 1 ? 2 ** -10 : 1e-12) * exact, `${area} is not ${exact}`);
+    }
+  });
+
+  test("a probe beside a slanted edge is on the rim exactly up to its width", () => {
+    const place = AutoMovieGeometrySpace.prepareFootprintRingPlacement(footprintRing([at(0, 0), at(3, 1), at(1, 4)]));
+    // Half of the greater side of the box is 2.
+    const rim: number = 2e-12;
+    const whole = (value: number): bigint => BigInt(value * 2 ** 110);
+    const seen = new Set<string>();
+    for (const side of [1, -1])
+      for (let step: number = -40; step <= 40; ++step) {
+        const x: number = 1.5 + side * rim / Math.sqrt(10) + step * 2 ** -52;
+        const y: number = 0.5 - side * rim * 3 / Math.sqrt(10);
+        // The square of the distance from the edge along (3, 1) is the square of this product over 10.
+        const cross: bigint = 3n * whole(y) - whole(x);
+        const near: boolean = cross * cross <= 10n * whole(rim) * whole(rim);
+        const expected: string = near ? "boundary" : cross > 0n ? "inside" : "outside";
+        assert.equal(place(x, y), expected, `${side}, ${step}`);
+        seen.add(expected);
+      }
+    assert.equal(seen.size, 3);
+  });
+
+  test("a point reads the corners of the hole around it alone", () => {
+    for (const n of [16, 32]) {
+      const reads: number[] = Array.from({ length: n }, () => 0);
+      const square = (x: number, z: number, size: number) => [at(x, z), at(x + size, z), at(x + size, z + size), at(x, z + size)];
+      const region = {
+        outer: footprintRing([at(0, 0), at(4 * n, 0), at(4 * n, 4), at(0, 4)]),
+        holes: reads.map((_, i) => {
+          const ring = footprintRing(square(4 * i + 1, 1, 2));
+          return { ...ring, plan: ring.plan.map(({ x, y }) => ({ get x() { ++reads[i]!; return x; }, y })) };
+        }),
+      };
+      const contains = AutoMovieGeometrySpace.prepareFootprintContains(region);
+      for (const i of [0, n / 2, n - 1]) {
+        reads.fill(0);
+        assert.equal(contains(4 * i + 2, 2.1), false);
+        assert.ok(reads[i]! > 0);
+        assert.ok(reads.every((count, hole) => hole === i || count === 0));
+        reads.fill(0);
+        assert.equal(contains(4 * i + 0.5, 2.1), true);
+        assert.ok(reads.every((count) => count === 0));
+      }
+    }
+  });
+
+  test("the interior point of a convex and of a bent ring stays inside far from the origin", () => {
+    const offset: number = 2 ** 40;
+    const inside = (local: readonly (readonly [number, number])[]) => {
+      const point = AutoMovieGeometrySpace.footprintInteriorPoint({
+        outer: footprintRing(local.map(([x, z]) => at(offset + x / 16, offset + z / 16))), holes: [],
+      });
+      assert.ok(point !== null);
+      return [16 * (point.x - offset), 16 * (point.z - offset)] as const;
+    };
+    const [x, z] = inside([[0, 0], [3, 0], [0, 3]]);
+    assert.ok(x > 0 && z > 0 && x + z < 3, `${x}, ${z}`);
+    const [u, v] = inside([[0, 0], [4, 0], [4, 1], [1, 1], [1, 4], [0, 4]]);
+    assert.ok(u > 0 && v > 0 && Math.min(u, v) < 1 && Math.max(u, v) < 4, `${u}, ${v}`);
+  });
+
+  test("pieces, interior point and placement follow an edit and come back with its undo", () => {
+    const points = [[0, 0], [4, 0], [4, 1], [1, 1], [1, 4], [0, 4]].map(([x, z]) => ({ x: x!, y: 0, z: z! }));
+    const read = () => {
+      const footprint = { outer: footprintRing(points), holes: [] };
+      const place = AutoMovieGeometrySpace.prepareFootprintRingPlacement(footprint.outer);
+      return {
+        pieces: AutoMovieGeometrySpace.footprintConvexPieces(footprint),
+        point: AutoMovieGeometrySpace.footprintInteriorPoint(footprint),
+        places: [place(3, 0.5), place(3, 1), place(3, 2)],
+        place,
+      };
+    };
+    const before = read();
+    assert.deepEqual(before.places, ["inside", "boundary", "outside"]);
+    points[2]!.z = 3;
+    points[3]!.z = 3;
+    const edited = read();
+    assert.deepEqual(edited.places, ["inside", "inside", "inside"]);
+    assert.notDeepEqual(edited.pieces, before.pieces);
+    assert.notDeepEqual(edited.point, before.point);
+    // What was prepared before the edit keeps its own ring.
+    assert.equal(before.place(3, 2), "outside");
+    points[2]!.z = 1;
+    points[3]!.z = 1;
+    const undone = read();
+    assert.deepEqual([undone.pieces, undone.point, undone.places], [before.pieces, before.point, before.places]);
+  });
+
   test("a ray crosses only its local edges on a long subdivided outline", () => {
     for (const n of [64, 128]) {
       const side = Array.from({ length: n }, (_, z) => at(0, z));

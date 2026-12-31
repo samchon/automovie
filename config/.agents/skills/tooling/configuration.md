@@ -4,6 +4,6 @@ Vary a setting only for a requirement that applies to the whole package. Never e
 
 ## Lint
 
-Set `format.severity` to `"off"`. Allow `pnpm format` to rewrite files without failing lint.
+Keep the shared `format` block with `format.severity` set to `"off"`.
 
 Enable `deterministicPow` for [deterministic arithmetic](../../../../.agents/skills/development/implementation.md#determinism) in Compiler, Geometry, Physics, Kinematics, Film and Human. Exclude the type-only Interface.

@@ -5,6 +5,7 @@ import type {
 
 import type { IMovedBody } from "./IMovedBody";
 import type { IWrench } from "./IWrench";
+import type { IWrenchSpread } from "./IWrenchSpread";
 
 /** A body in motion with what has to act on each of its links for it to move so. */
 export interface IWeighedBody {
@@ -24,4 +25,10 @@ export interface IWeighedBody {
 
   /** For each link the force and the moment that its own mass needs, with its weight borne. */
   readonly wrenches: readonly IWrench[];
+
+  /**
+   * How far the sum of `wrenches` over the attached links can be from here at any second of the span over which
+   * the links were read, its moment about `centre` where that is here. Absent for one second alone.
+   */
+  readonly spread?: IWrenchSpread;
 }

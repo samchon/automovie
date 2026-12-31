@@ -55,6 +55,12 @@ export interface IRecord {
   /** Null before the first run and after it was dropped. */
   answer: IAnswer | null;
 
+  /** Last usable value across a failed edit. Never part of the answer or its proof. */
+  hint?: {
+    readonly value: unknown;
+    readonly owners: ReadonlyMap<object, number>;
+  };
+
   /** What the answer was when it was dropped. Null when nobody can tell. */
   digest: string | null;
 

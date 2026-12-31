@@ -12,46 +12,46 @@ import { prepareArchetype } from "../../../internal/test/archetypes/prepareArche
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeBin as Bin } from "./AutoMovieArchetypeBin";
-import { AutoMovieArchetypeBoard as Board } from "./AutoMovieArchetypeBoard";
-import { AutoMovieArchetypeBollard as Bollard } from "./AutoMovieArchetypeBollard";
-import { AutoMovieArchetypeCrosstie as Crosstie } from "./AutoMovieArchetypeCrosstie";
-import { AutoMovieArchetypeCrowdBarrier as CrowdBarrier } from "./AutoMovieArchetypeCrowdBarrier";
-import { AutoMovieArchetypeFireHydrant as FireHydrant } from "./AutoMovieArchetypeFireHydrant";
-import { AutoMovieArchetypeFloorHazardPatch as FloorHazardPatch } from "./AutoMovieArchetypeFloorHazardPatch";
-import { AutoMovieArchetypeKerb as Kerb } from "./AutoMovieArchetypeKerb";
-import { AutoMovieArchetypeLadder as Ladder } from "./AutoMovieArchetypeLadder";
-import { AutoMovieArchetypeLampPost as LampPost } from "./AutoMovieArchetypeLampPost";
-import { AutoMovieArchetypeLoadingTower as LoadingTower } from "./AutoMovieArchetypeLoadingTower";
-import { AutoMovieArchetypePayStation as PayStation } from "./AutoMovieArchetypePayStation";
-import { AutoMovieArchetypeRopeStanchions as RopeStanchions } from "./AutoMovieArchetypeRopeStanchions";
-import { AutoMovieArchetypeSandbag as Sandbag } from "./AutoMovieArchetypeSandbag";
-import { AutoMovieArchetypeSignPost as SignPost } from "./AutoMovieArchetypeSignPost";
-import { AutoMovieArchetypeTrafficCone as TrafficCone } from "./AutoMovieArchetypeTrafficCone";
-import { AutoMovieArchetypeValve as Valve } from "./AutoMovieArchetypeValve";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBin } from "./AutoMovieArchetypeBin";
+import { AutoMovieArchetypeBoard } from "./AutoMovieArchetypeBoard";
+import { AutoMovieArchetypeBollard } from "./AutoMovieArchetypeBollard";
+import { AutoMovieArchetypeCrosstie } from "./AutoMovieArchetypeCrosstie";
+import { AutoMovieArchetypeCrowdBarrier } from "./AutoMovieArchetypeCrowdBarrier";
+import { AutoMovieArchetypeFireHydrant } from "./AutoMovieArchetypeFireHydrant";
+import { AutoMovieArchetypeFloorHazardPatch } from "./AutoMovieArchetypeFloorHazardPatch";
+import { AutoMovieArchetypeKerb } from "./AutoMovieArchetypeKerb";
+import { AutoMovieArchetypeLadder } from "./AutoMovieArchetypeLadder";
+import { AutoMovieArchetypeLampPost } from "./AutoMovieArchetypeLampPost";
+import { AutoMovieArchetypeLoadingTower } from "./AutoMovieArchetypeLoadingTower";
+import { AutoMovieArchetypePayStation } from "./AutoMovieArchetypePayStation";
+import { AutoMovieArchetypeRopeStanchions } from "./AutoMovieArchetypeRopeStanchions";
+import { AutoMovieArchetypeSandbag } from "./AutoMovieArchetypeSandbag";
+import { AutoMovieArchetypeSignPost } from "./AutoMovieArchetypeSignPost";
+import { AutoMovieArchetypeTrafficCone } from "./AutoMovieArchetypeTrafficCone";
+import { AutoMovieArchetypeValve } from "./AutoMovieArchetypeValve";
 
 /** Install on an elevated surface with local +Z pointing in world +X. */
 function mounted(part: IAutoMoviePartAssembly, ports: string[], controls: string[] = []) {
   const pad = partPort([1, 0.2, 3], "support", [0, Math.SQRT1_2, 0, Math.SQRT1_2]);
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "floor",
-    uses: { floor: A.use(A.frame({ pad })), item: A.use(part) },
-    joins: { fixed: A.fixed(A.ref("floor", "pad"), A.ref("item", "base")) },
-    ports: Object.fromEntries(ports.map((key) => [key, A.ref("item", key)])),
-    controls: Object.fromEntries(controls.map((key) => [key, A.ref("item", key)])),
+    uses: { floor: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ pad })), item: AutoMovieArchetypePart.use(part) },
+    joins: { fixed: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("floor", "pad"), AutoMovieArchetypePart.ref("item", "base")) },
+    ports: Object.fromEntries(ports.map((key) => [key, AutoMovieArchetypePart.ref("item", key)])),
+    controls: Object.fromEntries(controls.map((key) => [key, AutoMovieArchetypePart.ref("item", key)])),
   });
 }
 
 test("rotates both edges of a crosstie and the light on a post with the mounting surface", () => {
-  const tie = Crosstie.part({ length: 2.7, height: 0.15, width: 0.21, mass: 98 });
+  const tie = AutoMovieArchetypeCrosstie.part({ length: 2.7, height: 0.15, width: 0.21, mass: 98 });
   readPart(mounted(tie, ["top", "edge"]), (part) => {
     part.stands("top", [1.105, 0.35, 3], [0, 1, 0]);
     part.stands("edge", [1.21, 0.35, 3], [0, 1, 0]);
     assertTriple(part.port("edge").along, [0, 0, -1], "length axis");
     part.spans([1, 0.2, 1.65], [1.21, 0.35, 4.35]);
   });
-  const post = LampPost.part({
+  const post = AutoMovieArchetypeLampPost.part({
     height: 4, base: 0.32, baseHeight: 0.4, diameter: 0.18, top: 0.12,
     head: 0.64, headHeight: 0.6, mass: 43,
   });
@@ -62,20 +62,20 @@ test("rotates both edges of a crosstie and the light on a post with the mounting
 });
 
 test("aligns neighbouring barrier rails while keeping their feet on the same ground", () => {
-  const fence = CrowdBarrier.part({ height: 1.2, length: 2.2, tube: 0.04, foot: 0.7, mass: 21 });
-  const row = A.assemble({
+  const fence = AutoMovieArchetypeCrowdBarrier.part({ height: 1.2, length: 2.2, tube: 0.04, foot: 0.7, mass: 21 });
+  const row = AutoMovieArchetypePart.assemble({
     base: "road",
     uses: {
-      road: A.use(A.frame({
+      road: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
         west: partPort([-1.1, 0, 0], "support"), east: partPort([1.1, 0, 0], "support"),
       })),
-      west: A.use(fence), east: A.use(fence),
+      west: AutoMovieArchetypePart.use(fence), east: AutoMovieArchetypePart.use(fence),
     },
     joins: {
-      west: A.fixed(A.ref("road", "west"), A.ref("west", "base")),
-      east: A.fixed(A.ref("road", "east"), A.ref("east", "base")),
+      west: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("road", "west"), AutoMovieArchetypePart.ref("west", "base")),
+      east: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("road", "east"), AutoMovieArchetypePart.ref("east", "base")),
     },
-    ports: { west: A.ref("west", "rail"), east: A.ref("east", "rail") },
+    ports: { west: AutoMovieArchetypePart.ref("west", "rail"), east: AutoMovieArchetypePart.ref("east", "rail") },
   });
   readPart(row, (part) => {
     part.spans([-2.2, 0, 0], [2.2, 1.2, 0.7]);
@@ -88,7 +88,7 @@ test("aligns neighbouring barrier rails while keeping their feet on the same gro
 
 test("preserves top height across the smallest and largest published bollard pipes", () => {
   for (const [model, inches] of [["R-1007-04", 4.5], ["R-1007-10", 10.75]] as const)
-    readPart(Bollard.part({ model }), (post) => {
+    readPart(AutoMovieArchetypeBollard.part({ model }), (post) => {
       const r = inches * 0.0254 / 2;
       post.spans([-r, 0, -r], [r, 0.9144, r]);
       post.stands("top", [0, 0.9144, 0], [0, 1, 0]);
@@ -98,7 +98,7 @@ test("preserves top height across the smallest and largest published bollard pip
 
 test("removes the tray lip from a plain board without shifting the writing face", () => {
   for (const tray of [true, false])
-    readPart(Board.part({
+    readPart(AutoMovieArchetypeBoard.part({
       form: { name: "notice", tray, color: "#534523" }, width: 1.6, height: 0.9, depth: 0.025,
       mount: 0.8, mass: 26, ...(tray ? { tray: 0.08, trayHeight: 0.02 } : {}),
     }), (part) => {
@@ -110,7 +110,7 @@ test("removes the tray lip from a plain board without shifting the writing face"
 });
 
 test("keeps the wheelie bin handle and wheel contacts fixed while the lid swings", () => {
-  const bin = Bin.part({
+  const bin = AutoMovieArchetypeBin.part({
     kind: "wheelieBin", model: "240L", wall: 0.006, bar: 0.032,
     wheelWidth: 0.05, axle: 0.018, lidTravel: 110,
   });
@@ -147,7 +147,7 @@ test("lets a hydrant nut turn past the limited version without moving any outlet
     height: 0.92, diameter: 0.21, mass: 154, nut: 0.058, nutHeight: 0.06, nozzleHeight: 0.54,
     pumperBore: 0.11, pumperReach: 0.24, hoseBore: 0.07, hoseReach: 0.22,
   };
-  readPart(FireHydrant.part(size), (part) => {
+  readPart(AutoMovieArchetypeFireHydrant.part(size), (part) => {
     for (const nut of [-720, 810]) {
       assertTriple(part.port("pumper", { nut }).at, [0, 0.54, 0.24], "pumper");
       assertTriple(part.port("leftHoseMouth", { nut }).at, [0.22, 0.54, 0], "left");
@@ -155,12 +155,12 @@ test("lets a hydrant nut turn past the limited version without moving any outlet
       part.shifts("nut", { nut }, [0, 0, 0]);
     }
   });
-  readPart(FireHydrant.part({ ...size, nutTurn: 540 }), (part) => part.refuses({ nut: 810 }, { nut: -720 }));
+  readPart(AutoMovieArchetypeFireHydrant.part({ ...size, nutTurn: 540 }), (part) => part.refuses({ nut: 810 }, { nut: -720 }));
 });
 
 test("sets a triangular sign forward of its post by the blank thickness", () => {
   for (const blankThickness of [0.006, 0.014])
-    readPart(SignPost.part({
+    readPart(AutoMovieArchetypeSignPost.part({
       source: "specimen", head: 1, height: 2.2, blankThickness, diameter: 0.08, mass: 15,
       outline: [{ x: -0.4, y: -0.2 }, { x: 0.4, y: -0.2 }, { x: 0, y: 0.5 }],
     }), (part) => {
@@ -175,7 +175,7 @@ test("joins touching traffic cone collars without a zero-height shell between th
     wall: 0.008, mass: 5.4,
     collars: [{ below: 0.125, height: 0.125 }, { below: 0.25, height: 0.125 }],
   } as const;
-  const cone = prepareArchetype(TrafficCone.create(size));
+  const cone = prepareArchetype(AutoMovieArchetypeTrafficCone.create(size));
   const strips = cone.model.parts.filter(({ id }) => id.startsWith("cone-"));
   assert.equal(strips.length, 4);
   const edges = strips.map(({ id }) => archetypeExtent(cone.reader, "y", [id]))
@@ -185,7 +185,7 @@ test("joins touching traffic cone collars without a zero-height shell between th
     assertNear(high, expected[i]!, "top of strip");
     assertNear(low, expected[i + 1]!, "bottom of strip");
   }
-  readPart(TrafficCone.part(size), (part) => {
+  readPart(AutoMovieArchetypeTrafficCone.part(size), (part) => {
     assertNear(part.weigh().mass, 5.4, "mass with adjoining collars");
     assertNear(part.port("top").at[1], 0.9, "top with adjoining collars");
   });
@@ -193,7 +193,7 @@ test("joins touching traffic cone collars without a zero-height shell between th
 
 test("omits or separates the cone collars without altering its tip", () => {
   for (const collars of [[], [{ below: 0.1, height: 0.12 }, { below: 0.35, height: 0.08 }]]) {
-    const cone = TrafficCone.part({
+    const cone = AutoMovieArchetypeTrafficCone.part({
       source: "specimen", height: 0.9, base: 0.45, baseHeight: 0.06, foot: 0.36, tip: 0.07,
       wall: 0.008, mass: 5.4, collars, colors: { collar: "#dfdfdf" },
     });
@@ -229,7 +229,7 @@ test("omits or separates the cone collars without altering its tip", () => {
 
 test("changes the tread of an unbedded kerb and stops a bag at its last upright edge", () => {
   for (const batterWidth of [0.02, 0.06])
-    readPart(Kerb.part({
+    readPart(AutoMovieArchetypeKerb.part({
       form: { name: "raised", bedded: false }, length: 1.2, height: 0.16,
       depth: 0.2, batterWidth, batterHeight: 0.11, mass: 92,
     }), (part) => {
@@ -238,31 +238,31 @@ test("changes the tread of an unbedded kerb and stops a bag at its last upright 
       part.stands("edge", [0, 0.16, 0.2 - batterWidth]);
     });
   for (const mass of [18, 28])
-    readPart(Sandbag.part({ width: 0.36, edge: 0.079, height: 0.16, mass }), (part) => {
+    readPart(AutoMovieArchetypeSandbag.part({ width: 0.36, edge: 0.079, height: 0.16, mass }), (part) => {
       assertNear(part.weigh().mass, mass, "fill");
       part.stands("edge", [0, 0.16, 0.281]);
       part.stands("top", [0, 0.16, 0.18]);
     });
-  refusePart(Sandbag.part({ width: 0.36, edge: 0.08, height: 0.16 }), /edge|height/);
+  refusePart(AutoMovieArchetypeSandbag.part({ width: 0.36, edge: 0.08, height: 0.16 }), /edge|height/);
 });
 
 test("rejects a horizontal ladder, a mismatched bin and an overlong rope grip", () => {
-  refusePart(Ladder.part({
+  refusePart(AutoMovieArchetypeLadder.part({
     kind: "leaning", lean: 1, rungs: 7, spacing: 0.28, width: 0.46, rungDiameter: 0.03, mass: 9,
   }), /lean|rises from its foot/);
-  refusePart(Bin.part({ kind: "wheelieBin", model: "2yd" }), /2yd|model/);
+  refusePart(AutoMovieArchetypeBin.part({ kind: "wheelieBin", model: "2yd" }), /2yd|model/);
   const run = { length: 1.8, post: 0.08, sag: 0.18, height: 1.1, ropeDiameter: 0.04 };
   for (const gripLength of [0.2, 1.72])
-    readPart(RopeStanchions.part({ ...run, gripLength }), (part) => {
+    readPart(AutoMovieArchetypeRopeStanchions.part({ ...run, gripLength }), (part) => {
       assertNear(part.port("rope").at[1], 0.9, "grip");
       assertNear(part.port("leftEnd").at[0], 0.86, "attachment");
     });
-  refusePart(RopeStanchions.part({ ...run, gripLength: 1.73 }), /grip span fits between the posts/);
+  refusePart(AutoMovieArchetypeRopeStanchions.part({ ...run, gripLength: 1.73 }), /grip span fits between the posts/);
 });
 
 test("lowers a rope grip and its lowest surface together between fixed posts", () => {
   for (const sag of [0.08, 0.2]) {
-    const rope = RopeStanchions.part({
+    const rope = AutoMovieArchetypeRopeStanchions.part({
       height: 1.1, length: 2, post: 0.08, base: 0.38, ropeDiameter: 0.04, gripLength: 0.1, sag,
     });
     const fixture = openPartFixture({ rope });
@@ -283,7 +283,7 @@ test("lowers a rope grip and its lowest surface together between fixed posts", (
 });
 
 test("raises the valve gate one stem lead per turn and stops at the full bore", () => {
-  const valve = Valve.part({
+  const valve = AutoMovieArchetypeValve.part({
     source: "specimen", height: 0.48, bore: 0.08, wheel: 0.32, pipeLength: 0.65,
     pipeWall: 0.008, bodyDiameter: 0.2, bodyLength: 0.23, bonnetDiameter: 0.13,
     bonnetHeight: 0.25, gateThickness: 0.03, stemLead: 0.008, stemDiameter: 0.024,
@@ -299,7 +299,7 @@ test("raises the valve gate one stem lead per turn and stops at the full bore", 
 });
 
 test("keeps all boarding surfaces fixed as each tower wheel turns alone", () => {
-  readPart(LoadingTower.part(), (part) => {
+  readPart(AutoMovieArchetypeLoadingTower.part(), (part) => {
     for (const wheel of ["left-front-wheel", "left-rear-wheel", "right-front-wheel", "right-rear-wheel"])
       for (const angle of [-90, 45, 360])
         for (const [name, expected] of [
@@ -311,7 +311,7 @@ test("keeps all boarding surfaces fixed as each tower wheel turns alone", () => 
 });
 
 test("presses only one pay station key in the moved cabinet frame", () => {
-  const pay = PayStation.part({
+  const pay = AutoMovieArchetypePayStation.part({
     sizes: "specimen", width: 0.52, height: 1.3, depth: 0.42, mass: 84,
     build: { spacer: 0.12, button: { radius: 0.013, proud: 0.005, travel: 0.003 } },
   });
@@ -325,7 +325,7 @@ test("presses only one pay station key in the moved cabinet frame", () => {
 });
 
 test("keeps the print on the outside of both folding panels on a rotated floor", () => {
-  const sign = FloorHazardPatch.part({
+  const sign = AutoMovieArchetypeFloorHazardPatch.part({
     kind: "wetFloorSign", height: 0.689, panel: 0.012, spread: 0.512, width: 0.33,
     build: { rise: 0.05, rod: 0.009, cap: 0.03 },
   });
@@ -364,7 +364,7 @@ test("keeps the print on the outside of both folding panels on a rotated floor",
 
 test("keeps every spoke radial as each handwheel turns through a quarter revolution", () => {
   for (const spokes of [3, 5]) {
-    const valve = Valve.part({
+    const valve = AutoMovieArchetypeValve.part({
       source: "specimen", height: 0.48, bore: 0.08, wheel: 0.32, pipeLength: 0.65,
       pipeWall: 0.008, bodyDiameter: 0.2, bodyLength: 0.23, bonnetDiameter: 0.13,
       bonnetHeight: 0.25, gateThickness: 0.03, stemLead: 0.008, stemDiameter: 0.024,
@@ -405,7 +405,7 @@ test("keeps every spoke radial as each handwheel turns through a quarter revolut
 });
 
 test("matches tower wheel axes exactly and rejects a band on the parallel rear axle", () => {
-  const tower = LoadingTower.part();
+  const tower = AutoMovieArchetypeLoadingTower.part();
   const fixture = openPartFixture({ tower });
   try {
     const ref = { target: "part-model", id: "tower" } as const;
@@ -458,18 +458,18 @@ test("matches tower wheel axes exactly and rejects a band on the parallel rear a
   refusePart(check(rear.at), /on link "left-rear-wheel" is not carried by turning joint "left-front-wheel"/);
 
   // Keep the original hinge and solid on the same link. Offset only the tread axis by 1 mm.
-  const flange = A.frame({
+  const flange = AutoMovieArchetypePart.frame({
     mount: partPort([0, 0, 0], "base"),
     hub: partPort([0, 0, 0], "support"),
     offset: partPort([0.001, 0, 0]),
   });
-  const hub = A.assemble({
+  const hub = AutoMovieArchetypePart.assemble({
     base: "flange",
-    uses: { flange: A.use(flange), wheel: part.uses[key]! },
-    joins: { hub: A.fixed(A.ref("flange", "hub"), A.ref("wheel", "joint/" + key)) },
-    ports: { ["joint/" + key]: A.ref("flange", "mount"), offset: A.ref("flange", "offset") },
+    uses: { flange: AutoMovieArchetypePart.use(flange), wheel: part.uses[key]! },
+    joins: { hub: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("flange", "hub"), AutoMovieArchetypePart.ref("wheel", "joint/" + key)) },
+    ports: { ["joint/" + key]: AutoMovieArchetypePart.ref("flange", "mount"), offset: AutoMovieArchetypePart.ref("flange", "offset") },
   });
-  refusePart(check(A.ref(key, "offset"), A.use(hub)), /perpendicular separation .* exceeds coaxialGap 0 m/);
+  refusePart(check(AutoMovieArchetypePart.ref(key, "offset"), AutoMovieArchetypePart.use(hub)), /perpendicular separation .* exceeds coaxialGap 0 m/);
 });
 
 test("locates a translated sign face independently of its post", () => {
@@ -477,10 +477,10 @@ test("locates a translated sign face independently of its post", () => {
     source: "specimen", diameter: 0.08, head: 0.8, height: 2, blankThickness: 0.01, mass: 14,
     outline: [{ x: -0.25, y: 0.15 }, { x: 0.75, y: 0.15 }, { x: 0.1, y: 0.9 }],
   } as const;
-  const sign = prepareArchetype(SignPost.create(size));
+  const sign = prepareArchetype(AutoMovieArchetypeSignPost.create(size));
   assertNear(archetypeExtent(sign.reader, "y", ["post"]).high, 2.6, "top of the post");
   assertNear(archetypeExtent(sign.reader, "y", ["sign"]).low, 2, "bottom of the blank");
-  readPart(SignPost.part(size), (post) => {
+  readPart(AutoMovieArchetypeSignPost.part(size), (post) => {
     post.stands("face", [0.2, 2.3, 0.05], [0, 0, 1]);
     post.stands("post", [0, 1, 0], [0, 0, 1]);
     post.spans([-0.2, 0, -0.04], [0.6, 2.6, 0.05]);

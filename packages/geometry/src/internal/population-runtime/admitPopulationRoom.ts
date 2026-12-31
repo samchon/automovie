@@ -92,7 +92,7 @@ export function admitPopulationRoom(
     (block, index): IAutoMoviePopulationBlock[] => {
       const asked: number = index === last ? left : Math.min(left, block.count);
       left -= asked;
-      if (!(asked >= 1)) return [];
+      if (asked < 1) return [];
       // A grid larger than its block is no fault of the block's count.
       const count: number = measure(
         block.layout,

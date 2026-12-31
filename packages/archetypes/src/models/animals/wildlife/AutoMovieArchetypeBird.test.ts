@@ -4,11 +4,11 @@ import { test } from "vitest";
 import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
 import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
-import { AutoMovieArchetypeBird as Bird } from "./AutoMovieArchetypeBird";
+import { AutoMovieArchetypeBird } from "./AutoMovieArchetypeBird";
 
 for (const [length, span] of [[0.3, 0.67], [0.36, 0.5]] as const)
   test(`profiled wings retain symmetric span for ${span} m bird without changing physical parts`, () => {
-    const bird = Bird.part({ length, span, stroke: 90, tuck: 135 });
+    const bird = AutoMovieArchetypeBird.part({ length, span, stroke: 90, tuck: 135 });
     assertPartDualDetail({ bird });
     for (const angle of [-90, 0, 90]) {
       assertPartDetail(bird, {

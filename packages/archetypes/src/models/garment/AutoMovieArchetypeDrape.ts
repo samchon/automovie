@@ -1,36 +1,36 @@
 import type {
-  IAutoMovieGarmentDeclaration as D,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieCompilerLocation,
   IAutoMovieGarmentSite,
 } from "@automovie/interface";
 
 import { declareSling } from "../../internal/garment-cover/declareSling";
-import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
 
 /** Shoulder-supported sheets and strapped mounts. Add hardware on the named sites. */
 export namespace AutoMovieArchetypeDrape {
   export interface IParams {
-    readonly panel: D.IPiece;
-    readonly straps: readonly G.IStrap[];
+    readonly panel: IAutoMovieGarmentDeclaration.IPiece;
+    readonly straps: readonly AutoMovieArchetypeGarment.IStrap[];
     readonly sites: readonly IAutoMovieGarmentSite[];
   }
 
-  export function sling(params: IParams): G.IBlock {
+  export function sling(params: IParams): AutoMovieArchetypeGarment.IBlock {
     return declareSling(params);
   }
 
   export interface IDraft {
     readonly cut: IParams;
     readonly density: number;
-    readonly fabric?: D["fabric"];
+    readonly fabric?: IAutoMovieGarmentDeclaration["fabric"];
     readonly spacing?: number;
   }
 
   export function draft(
     location: IAutoMovieCompilerLocation | undefined,
     params: IDraft,
-  ): D {
-    return G.draft(location, {
+  ): IAutoMovieGarmentDeclaration {
+    return AutoMovieArchetypeGarment.draft(location, {
       id: params.cut.panel.id,
       density: params.density,
       fabric: params.fabric,

@@ -7,13 +7,13 @@ import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeHeavyBag as HeavyBag } from "./AutoMovieArchetypeHeavyBag";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeHeavyBag } from "./AutoMovieArchetypeHeavyBag";
 
 test("Four chain strands share the suspended mass and reach opposite points on the rim", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = HeavyBag.part({
+    const part = AutoMovieArchetypeHeavyBag.part({
       height: 1.4, diameter: 0.4, swingTravel: 42, twistTravel: 105,
       chain: { length: 0.35, diameter: 0.012, mass: 2.4, strands: 4 },
       massKg: 49,
@@ -62,20 +62,20 @@ test("Four chain strands share the suspended mass and reach opposite points on t
       assertNear(piece("chain0").x.size, 0.012, "link diameter");
     });
     const chainSizes = { length: 0.35, diameter: 0.012, mass: 2.4 };
-    const one = readPartProducts(compiler, HeavyBag.part({ chain: { ...chainSizes, strands: 1 }, massKg: 49 }));
+    const one = readPartProducts(compiler, AutoMovieArchetypeHeavyBag.part({ chain: { ...chainSizes, strands: 1 }, massKg: 49 }));
     assert.deepEqual(one.errors, []);
     const links = Object.entries(one.masses!).filter(([id]) => /chain\d/.test(id));
     assert.equal(links.length, 1);
     assert.ok(links[0]![0].includes("chain0"));
     assertNear(links[0]![1], 2.4, "one strand carries the chain mass");
     assertNear(one.weight!.mass, 49, "bag with one strand");
-    const direct = readPartProducts(compiler, HeavyBag.part({ massKg: 49 }));
+    const direct = readPartProducts(compiler, AutoMovieArchetypeHeavyBag.part({ massKg: 49 }));
     assert.deepEqual(direct.errors, []);
     assert.ok(Object.keys(direct.solids!).every((id) => !/chain\d/.test(id)));
     assertNear(direct.weight!.mass, 49, "bag without chain");
     for (const strands of [0, 1.5]) {
-      const broken = HeavyBag.part({ chain: { ...chainSizes, strands } });
-      const result = compiler.model.compile(A.model("invalid", A.use(broken)));
+      const broken = AutoMovieArchetypeHeavyBag.part({ chain: { ...chainSizes, strands } });
+      const result = compiler.model.compile(AutoMovieArchetypePart.model("invalid", AutoMovieArchetypePart.use(broken)));
       assert.ok(!result.success);
       assert.ok(result.errors.some(({ kind, segments, value }) =>
         kind === "range" && segments.at(-1) === "strands" && value === strands,

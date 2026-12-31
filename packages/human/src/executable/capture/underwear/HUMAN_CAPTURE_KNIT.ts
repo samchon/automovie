@@ -1,4 +1,19 @@
 import type { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
+import type { IAutoMovieStagingResult } from "@automovie/interface";
+import { AutoMoviePhysicsClothProperties } from "@automovie/physics";
+
+/** Areal density of the jersey, kg/m². */
+const DENSITY: number = 0.2;
+
+/** ESTIMATE: flexural rigidity of the jersey from a bending length of 10 mm, N·m. */
+const BENDING: IAutoMovieStagingResult<number> = AutoMoviePhysicsClothProperties.flexuralRigidity({
+  density: DENSITY,
+  gravity: 9.81,
+  bendingLength: 0.01,
+});
+if (!BENDING.success)
+  throw new Error(`Cannot resolve the bending of the capture knit: ${BENDING.errors.map(({ reason }) =>
+    reason).join(" ")}`, { cause: BENDING.errors });
 
 /**
  * The cloth and the resolution a capture fits its sports set with.
@@ -12,9 +27,8 @@ export const HUMAN_CAPTURE_KNIT: Omit<AutoMovieArchetypeUnderwear.IParams, "meas
 } = {
   support: {
     fabric: {
-      id: "knit", density: 0.2, thickness: 0.001, warp: 80, weft: 40,
-      // ESTIMATE: bending rigidity in N m from mass per area times gravity times length cubed.
-      shear: 5, bending: 0.2 * 9.81 * (0.01 * 0.01 * 0.01), damping: 0,
+      id: "knit", density: DENSITY, thickness: 0.001, warp: 80, weft: 40,
+      shear: 5, bending: BENDING.value, damping: 0,
       // ESTIMATE: retain the dimensionless contact coefficient used by the solver.
       friction: 0.5,
     },

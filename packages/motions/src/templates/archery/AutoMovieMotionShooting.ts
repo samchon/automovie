@@ -9,12 +9,11 @@ import type {
 
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
-import { approached } from "../../internal/statement/approached";
+import { ZERO } from "../../internal/statement/ZERO";
 import { brought } from "../../internal/statement/brought";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
 import { follows } from "../../internal/statement/follows";
-import { joined } from "../../internal/statement/joined";
 import { labelled } from "../../internal/statement/labelled";
 import { presented } from "../../internal/statement/presented";
 import { returned } from "../../internal/statement/returned";
@@ -24,7 +23,6 @@ import { sharedMoment } from "../../internal/statement/sharedMoment";
 import { sharedNumber } from "../../internal/statement/sharedNumber";
 import { stated } from "../../internal/statement/stated";
 import { stood } from "../../internal/statement/stood";
-import { windowOf } from "../../internal/statement/windowOf";
 import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionBend } from "../../primitives/act/IAutoMovieMotionBend";
 import type { IAutoMovieMotionJoin } from "../../primitives/act/IAutoMovieMotionJoin";
@@ -119,16 +117,16 @@ export namespace AutoMovieMotionShooting {
       const relations: StatementDraft[] = [];
       const approaches: StatementDraft[] = [];
       for (const [index, pair] of pairs.entries()) {
-        const { a: hand, b: nock, begin, drawn, hold: grasp, tolerance: limits, ...join } = pair;
-        const interval = during(at("contact"), holds);
+        const { drawn, ...grips } = pair;
         const id = `draws${index}`;
         // The join alone can lead the hand to the string when the same hold continues.
-        if (join.lead === 0 && drawn === undefined) {
-          relations.push(joined(id, interval, hand, nock, {
-            ...join, hold: grasp, tolerance: limits, begin: approached(begin, at("begin")),
+        if (grips.lead === 0 && drawn === undefined) {
+          relations.push(AutoMovieMotionContact.hold({
+            ...grips, id, location, from: at("begin"), arrives: at("contact"), lasts: holds, stance: UNSTATED,
           }));
           continue;
         }
+        const { a: hand, b: nock, begin, hold: grasp, tolerance: limits, ...join } = grips;
         const name = `@Shooting/draw${index}`;
         const a = sharedFrame(`${name}.a`, hand);
         const b = sharedFrame(`${name}.b`, nock);
@@ -138,20 +136,19 @@ export namespace AutoMovieMotionShooting {
           Object.entries(limits).flatMap(([field, value]) =>
             value === undefined ? [] : [[field, sharedNumber(`${name}.${field}`, value)]]),
         );
-        // The frame goal owns the approach. The contact still owns its physical edge.
-        approaches.push({
-          type: "goal",
-          id: `meets${index}`,
-          when: windowOf(at("contact")),
-          aim: stated({ type: "frame" as const, in: b, frame: a, hold, tolerance }),
-          approach: { from: at("begin"), ...begin?.approach },
-        });
-        relations.push(joined(id, interval, a, b, {
-          ...join,
+        // The target owns the approach. The contact still owns its physical edge.
+        approaches.push(AutoMovieMotionReach.bring(stated({
+          id: `meets${index}`, location, from: at("begin"), end: a, target: b,
+          hold: { turnX: ZERO, turnY: ZERO, turnZ: ZERO, ...hold },
+          tolerance, approach: begin?.approach, arrives: at("contact"), stance: UNSTATED,
+        })));
+        relations.push(AutoMovieMotionContact.hold(stated({
+          ...join, id, location, from: at("contact"), a, b,
           hold: drawn === undefined ? hold : drawn,
           tolerance,
           begin: begin === undefined ? undefined : stated({ ...begin, approach: undefined }),
-        }));
+          lasts: holds, stance: UNSTATED,
+        })));
       }
       return {
         moments: [comes("contact", at("begin"), meets), comes("drawn", at("contact"), pulls), comes("end", at("drawn"), lasts)],
@@ -291,23 +288,9 @@ export namespace AutoMovieMotionShooting {
   export function shoot(props: IShoot): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, (
-      { keeps, trigger, breaks, lock, drives: inputs, shots, kicks, springs, recovers, stance },
+      { keeps, trigger, breaks, lock, drives, shots, kicks, springs, recovers, stance },
     ) => {
       const back = returned(location, at("launch"), recovers, own);
-      // Consecutive literal bends share one clock. A varied bend keeps its own statement
-      // and coordinate path so it draws exactly as it would in a separate posture.
-      const postures: StatementDraft[] = [];
-      const drives = inputs.map((bend) => ({ ...bend }));
-      for (let index = 0; index < drives.length;) {
-        const id = `drives${index}`;
-        const first = drives[index++]!;
-        const bends: [IAutoMovieMotionBend, ...IAutoMovieMotionBend[]] = [first];
-        if (literalBend(first))
-          while (index < drives.length && literalBend(drives[index]!)) bends.push(drives[index++]!);
-        postures.push(AutoMovieMotionPosture.show({
-          id, location, from: at("break"), bends, arrives: at("launch"), lasts: 0,
-        }));
-      }
       return {
         moments: [comes("break", at("begin"), breaks), follows("launch", at("break"), lock), back.end],
         lasting: borne(stance, at("end")),
@@ -320,12 +303,16 @@ export namespace AutoMovieMotionShooting {
             ...trigger.by, id: "pulls", location, from: at("begin"), arrives: trigger.meets, coordinate: trigger.coordinate, pace: trigger.pace, lasts: 0, stance: UNSTATED,
             values: [{ value: trigger.pulled, when: at("break") }, { value: trigger.released, when: trigger.releases }],
           })]),
-          ...postures,
+          ...drives.map((
+            bend: IAutoMovieMotionBend,
+            index: number,
+          ): StatementDraft =>
+            AutoMovieMotionPosture.show({ id: `drives${index}`, location, from: at("break"), bends: [bend], arrives: at("launch"), lasts: 0 })),
           ...shots.flatMap((
             { grip, thing, leaves }: IShoot.IShot,
             index: number,
           ): readonly StatementDraft[] => [
-            ...(grip === null ? [] : [joined(`grips${index}`, during(at("begin"), at("launch")), grip.a, grip.b, grip)]),
+            ...(grip === null ? [] : [AutoMovieMotionContact.hold({ ...grip, id: `grips${index}`, location, from: at("begin"), lasts: at("launch"), stance: UNSTATED })]),
             ...(leaves === null ? [] : [AutoMovieMotionStrike.send({ id: `shots${index}`, location, from: at("launch"), thing, leaves })]),
           ]),
           ...kicks.map((
@@ -343,8 +330,4 @@ export namespace AutoMovieMotionShooting {
       };
     });
   }
-}
-
-function literalBend(bend: IAutoMovieMotionBend): boolean {
-  return typeof bend.value === "number" && typeof bend.spread !== "object";
 }

@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -246,15 +246,15 @@ test("a shared shoulder keeps each arm's own tape", () => {
 
 test("the seat turns no face over", () => {
   const normal = (grid: typeof seated, i: number, j: number, di: number, dj: number) =>
-    V.cross(V.sub(grid[i + di]![j]!, grid[i]![j]!), V.sub(grid[i]![(j + dj + 48) % 48]!, grid[i]![j]!));
+    AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(grid[i + di]![j]!, grid[i]![j]!), AutoMovieGeometrySolidVector.sub(grid[i]![(j + dj + 48) % 48]!, grid[i]![j]!));
   for (let i = 0; i < rows.length; ++i) for (let j = 0; j < 48; ++j)
     for (const di of [-1, 1]) for (const dj of [-1, 1])
-      if (rows[i + di]) assert.ok(V.dot(normal(rows, i, j, di, dj), normal(seated, i, j, di, dj)) > 0, `${rows[i]![j]}`);
+      if (rows[i + di]) assert.ok(AutoMovieGeometrySolidVector.dot(normal(rows, i, j, di, dj), normal(seated, i, j, di, dj)) > 0, `${rows[i]![j]}`);
 });
 
 test("finer rows and columns lay the same shoulder", () => {
   const fine = seat(2).seated;
   seated.forEach((row, i) => row.forEach((point, k) => {
-    if (Math.abs(rows[i]![k]![2]) > 30 && skin.weight(point) === 1) assert.ok(V.norm(V.sub(point, fine[2 * i]![2 * k]!)) < 0.5, `${point} and ${fine[2 * i]![2 * k]}`);
+    if (Math.abs(rows[i]![k]![2]) > 30 && skin.weight(point) === 1) assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(point, fine[2 * i]![2 * k]!)) < 0.5, `${point} and ${fine[2 * i]![2 * k]}`);
   }));
 });

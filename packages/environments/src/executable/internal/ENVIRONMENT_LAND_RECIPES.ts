@@ -116,6 +116,7 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
           rest: { stop: "middle", doors: "open" },
           gap: 0.035,
           landingDepth: 1.6,
+          unlocking: 0.35,
           build: { wall: 0.05, slab: 0.05, pit: 0.05, overhead: 2.1 },
         }),
       },

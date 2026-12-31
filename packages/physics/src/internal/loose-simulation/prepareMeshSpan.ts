@@ -4,17 +4,23 @@ import { upperSum } from "../clearance/upperSum";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCross } from "./ILooseCross";
 import type { ILooseEnd } from "./ILooseEnd";
+import type { ILooseMeshOrder } from "./ILooseMeshOrder";
 import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import type { ILoosePair } from "./ILoosePair";
 import type { ILooseRule } from "./ILooseRule";
 import type { ILooseRuleCache } from "./ILooseRuleCache";
+import type { ILooseTrees } from "./ILooseTrees";
 import type { ILooseWall } from "./ILooseWall";
 import { liesOver } from "./liesOver";
 import { listHeld } from "./listHeld";
 import { orderMesh } from "./orderMesh";
 import { prepareFacetQueries } from "./prepareFacetQueries";
 import { readLooseRule } from "./readLooseRule";
+import { prepareSheetSupports } from "./prepareSheetSupports";
 import { shapeMeshes } from "./shapeMeshes";
+
+/** A cord is solved in the system and has no order here. */
+const UNORDERED: ILooseMeshOrder = { cells: [], threads: [], branches: [] };
 
 /**
  * Prepare what sheets and volumes meet, what holds them and in which order they are solved between two known
@@ -27,6 +33,8 @@ import { shapeMeshes } from "./shapeMeshes";
  * @param middle Second between both, at which the statements are read.
  * @param acts Whether each hold acts.
  * @param base Rest places of all points at a second.
+ * @param trees What the spans of the request share. A matter whose held points are those of the last span keeps its order.
+ * @param steps Whether the span is stepped. Then what reads the triangles against solids is prepared here, before the first step.
  * @returns `null` without a sheet or a volume.
  */
 export function prepareMeshSpan(
@@ -34,7 +42,9 @@ export function prepareMeshSpan(
   middle: number,
   acts: readonly boolean[],
   base: (second: number) => Float64Array,
-  ruleCache?: ILooseRuleCache,
+  ruleCache: ILooseRuleCache | undefined,
+  { shapes, orders: ordered, solidTreeCache, searchCache, sheetMatterCache, piercedCache, passedCache, sunkenCache }: ILooseTrees,
+  steps: boolean,
 ): ILooseMeshSpan | null {
   const { props: { contacts }, cords, matters, meshes, solids, holds, ties, links, radii, strung } = one;
   if (!meshes) return null;
@@ -82,6 +92,7 @@ export function prepareMeshSpan(
       solids.entries()
     ) {
       if (links?.links[solid]?.solids.length === 0) continue;
+      one.work?.debit("operations");
       // A statement names whole parts, so of the materials only the numbers of the rule differ.
       const runs: readonly ILooseWall[] = materials.map(
         ({ material, friction }, kind) => ({
@@ -154,6 +165,7 @@ export function prepareMeshSpan(
       ++second
     ) {
       const b = matters[second];
+      one.work?.debit("operations");
       function ruleOf(own: number, other: number): ILooseRule {
       const read: ILooseRule = withFriction(readLooseRule(
         contacts,
@@ -210,26 +222,35 @@ export function prepareMeshSpan(
 
   let facets: ReturnType<typeof prepareFacetQueries> | undefined;
   function queries(): ReturnType<typeof prepareFacetQueries> {
-    return facets ??= one.facets?.() ?? prepareFacetQueries(one, one.clearance);
+    facets ??= one.facets?.() ?? prepareFacetQueries(one, one.clearance);
+    return facets;
   }
-  const orders = matters.map((matter, number) => {
-    if (number < cords.length) return { cells: [], threads: [], branches: [] };
+  const pressed: ReturnType<typeof prepareFacetQueries> | null = steps && walls.size > 0 ? queries() : null;
+  const work: ILooseMeshSpan["work"] | null = pressed?.solids.some((shape) => shape !== null)
+    ? pressed.work
+    : null;
+  const solved: readonly Pick<NonNullable<ReturnType<typeof ordered.get>>, "order" | "reversed">[] = matters.map((matter, number) => {
+    if (number < cords.length) return { order: UNORDERED, reversed: UNORDERED };
     const own: ReadonlySet<number> = new Set(
       [...held].filter((point) => point >= matter.first && point < matter.first + matter.count).map(
         (point) => point - matter.first,
       ),
     );
-    return orderMesh(
+    const known = ordered.get(number);
+    if (known && known.held.size === own.size && [...own].every((point) => known.held.has(point))) return known;
+    const order: ILooseMeshOrder = orderMesh(
       matter,
       own,
       meshes.sheets.find((sheet) => sheet.matter === number)?.sheet.threads ?? [],
     );
+    const made = {
+      held: own,
+      order,
+      reversed: { ...order, cells: [...order.cells].reverse(), threads: [...order.threads].reverse() },
+    };
+    ordered.set(number, made);
+    return made;
   });
-  const reversedOrders = orders.map((order) => ({
-    ...order,
-    cells: [...order.cells].reverse(),
-    threads: [...order.threads].reverse(),
-  }));
   let cachedPairs: readonly ILoosePair[] | null = null;
   return {
     get pairs(): readonly ILoosePair[] {
@@ -241,6 +262,7 @@ export function prepareMeshSpan(
         const matter: number = one.owners[point]!;
         const kind: number = meshes.kinds[point]!;
         for (let solid: number = 0; solid < solidCount; ++solid) {
+          one.work?.debit("operations");
           const whole: ILooseWall | undefined = walls.get(
             matter * solidCount + solid,
           );
@@ -266,6 +288,7 @@ export function prepareMeshSpan(
     pairCount,
     lightness,
     led: ledFlags,
+    supports: steps ? prepareSheetSupports(one, middle, ledFlags) : undefined,
     maxRadius,
     walls,
     crosses,
@@ -274,41 +297,15 @@ export function prepareMeshSpan(
     holds: others,
     pairsHeld,
     get solids() { return queries().solids; },
-    get work() { return queries().work; },
-    orders,
-    reversedOrders,
-    shape: shapeMeshes(one, base),
-    solidTreeCache: { tree: null },
-    searchCache: {
-      facetTree: null,
-      edgeTree: null,
-      facetBoxes: new Float64Array(2 * meshes.facets.length),
-      edgeBoxes: new Float64Array(3 * meshes.edges.length),
-      pointBoxes: new Float64Array(6 * meshes.points.length),
-      matterCount: -1,
-      matterFacetIds: [],
-      matterFacetTrees: [],
-      matterFacetBoxes: [],
-      matterFacetWide: [],
-      matterEdgeIds: [],
-      matterEdgeTrees: [],
-      matterEdgeBoxes: [],
-      matterEdgeLong: [],
-    },
-    sheetMatterCache: meshes.sheets.map(() => null),
-    piercedCache: {
-      facets: null,
-      edges: null,
-      crosses: null,
-      sideVerts: new Uint32Array(0),
-      lineVerts: new Uint32Array(0),
-      around: new Float64Array(0),
-      along: new Float64Array(0),
-      tree: null,
-    },
-    sunkenCache: {
-      trees: new Map(),
-      spots: new Float64Array(0),
-    },
+    get work() { return work ?? queries().work; },
+    orders: solved.map(({ order }) => order),
+    reversedOrders: solved.map(({ reversed }) => reversed),
+    shape: shapeMeshes(one, base, shapes, ledFlags),
+    solidTreeCache,
+    searchCache,
+    sheetMatterCache,
+    piercedCache,
+    passedCache,
+    sunkenCache,
   };
 }

@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { test } from "vitest";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
-import { humanSkinGenerator, intersectHumanSkinStrip } from "./intersectHumanSkinStrip";
+import { humanSkinGenerator } from "./humanSkinGenerator";
+import { intersectHumanSkinStrip } from "./intersectHumanSkinStrip";
 import { traceHumanConchaJoin } from "./traceHumanConchaJoin";
 
 test("a chord reaches the ruled saddle at xy in either direction and respects the closing span", () => {
@@ -18,7 +19,7 @@ test("a chord reaches the ruled saddle at xy in either direction and respects th
   });
   for (const sign of [-1, 1]) {
     const hit = cross([0.25, 0.6, -sign], [0.25, 0.6, sign])!;
-    assert.ok(V.distance(hit.point, [0.25, 0.6, 0.15]) < 1e-12);
+    assert.ok(AutoMovieGeometrySolidVector.distance(hit.point, [0.25, 0.6, 0.15]) < 1e-12);
     assert.ok(Math.abs(hit.station - 0.6) < 1e-12);
     assert.ok(Math.abs(hit.share - 0.25 / 4) < 1e-12);
     const first = cross([0.25, 0.6, -4 * sign], [0.25, 0.6, 4 * sign])!;
@@ -38,7 +39,7 @@ test("a chord reaches the ruled saddle at xy in either direction and respects th
 function circle(count: number, radius: number, at: (x: number, y: number) => AutoMovieVector3Tuple) {
   return Array.from({ length: count }, (_, i) => {
     const turn = 2 * Math.PI * i / count;
-    return at(radius * M.sin(turn), -radius * M.cos(turn));
+    return at(radius * AutoMovieGeometryMath.sin(turn), -radius * AutoMovieGeometryMath.cos(turn));
   });
 }
 
@@ -53,7 +54,7 @@ function bore(offset: number): IHumanSkinSketch {
   return {
     detail: 1, start: centre(-4), end: centre(4),
     rows: [-3, -2, -1, 0, 1, 2].map((z) =>
-      circle(16, 2, (x, y) => V.add(centre(z), [x, y, 0]))),
+      circle(16, 2, (x, y) => AutoMovieGeometrySolidVector.add(centre(z), [x, y, 0]))),
   };
 }
 
@@ -70,7 +71,7 @@ test.each([12, 24])("all %i oblique entrance sites lie on both surfaces in eithe
         const [x, y, z] = site.point;
         const local: AutoMovieVector3Tuple = [right ? -x : x, y, z];
         assert.ok(Math.abs(z - 0.1 * (local[0] - y)) < 1e-10);
-        assert.ok(V.distance(local, humanSkinGenerator(canal, 16 * site.share)(site.station)) < 1e-10);
+        assert.ok(AutoMovieGeometrySolidVector.distance(local, humanSkinGenerator(canal, 16 * site.share)(site.station)) < 1e-10);
         assert.equal(join.floor[0]![i]!.station, 7);
         for (const rows of [join.floor, join.bore])
           for (let r = 1; r < rows.length; ++r)

@@ -37,7 +37,7 @@ export function linearForms(
   const forms: IModelForm[] = [];
   if (shape.type === "path") {
     if (shape.helix && (shape.section || shape.inner !== undefined ||
-        shape.radius === undefined || !(shape.radius > 0)))
+        shape.radius === undefined || shape.radius <= 0))
       throw new RangeError("A helix needs a solid round bar");
     const points: IAutoMovieVector3[] = pathPoints(shape);
     if (points.length < (shape.closed ? 3 : 2))
@@ -59,13 +59,14 @@ export function linearForms(
         const r = i >= count || taper === 1
           ? radius
           : radius * (taper * ((count - i) / count) + i / count);
-        if (!(r > 0 && r < Infinity)) throw new RangeError("Unrepresentable helical bar radius");
+        // A tapered radius can underflow to zero or overflow.
+        if (r <= 0 || r === Infinity) throw new RangeError("Unrepresentable helical bar radius");
         forms.push(betweenForm(points[i - 1]!, points[i]!, r, round));
       }
       return forms;
     }
     if (inner !== undefined) {
-      if (!Number.isFinite(inner) || inner < 0 || inner >= radius)
+      if (inner < 0 || inner >= radius)
         throw new RangeError("Path inner radius must be at least 0 and less than radius");
       if (inner > 0 && round)
         throw new RangeError("Only round bars with flat ends can have a bore");
@@ -128,19 +129,17 @@ export function linearForms(
       const width: number = shape.width;
       const thickness: number = shape.thickness;
       if (
-        !Number.isFinite(width) ||
-        width <= 0 ||
-        !Number.isFinite(thickness) ||
-        thickness <= 0 ||
-        !(height > 0)
+        width <= 0 || width === Infinity ||
+        thickness <= 0 || thickness === Infinity ||
+        height === 0 || height === Infinity
       )
         throw new RangeError("A curved plate requires positive finite dimensions");
-      if (!Number.isFinite(sagitta) || sagitta <= 0 || sagitta > width / 2)
+      if (sagitta <= 0 || sagitta > width / 2)
         throw new RangeError("Plate sagitta must be positive and at most half the width");
       const halfWidth: number = width / 2;
       const outerRadius: number = (sagitta * sagitta + halfWidth * halfWidth) / (2 * sagitta);
       const innerRadius: number = outerRadius - thickness;
-      if (!(innerRadius > 0))
+      if (innerRadius <= 0)
         throw new RangeError("Plate thickness must be less than the outer arc radius");
       const halfDeg: number = (2 * atan2Binary64(sagitta, halfWidth)) * (180 / Math.PI);
       const lineMid: IAutoMovieVector3 = scale(add(a, b), 0.5);
@@ -193,41 +192,34 @@ export function linearForms(
       shape.clear !== undefined
     )
       throw new RangeError("A walled strut cannot combine with radius, section, length, rim, round, vanish, or clear");
-    if (!(height > 0 && height < Infinity))
+    if (height === 0 || height === Infinity)
       throw new RangeError("A walled strut requires distinct endpoints");
     const fromOuter: number = shape.wall.from.outer;
     const fromInner: number = shape.wall.from.inner ?? 0;
     const toOuter: number = shape.wall.to.outer;
     const toInner: number = shape.wall.to.inner ?? 0;
     if (
-      !Number.isFinite(fromOuter) ||
-      !(fromOuter > 0) ||
-      !Number.isFinite(fromInner) ||
-      fromInner < 0 ||
-      fromInner >= fromOuter ||
-      !Number.isFinite(toOuter) ||
-      !(toOuter > 0) ||
-      !Number.isFinite(toInner) ||
-      toInner < 0 ||
-      toInner >= toOuter
+      fromInner < 0 || fromInner >= fromOuter || fromOuter === Infinity ||
+      toInner < 0 || toInner >= toOuter || toOuter === Infinity
     )
       throw new RangeError("Walled strut radii must be finite with 0 <= inner < outer");
     let extend: number = 0;
     if (shape.wall.overlap !== undefined) {
       const { normal, depth } = shape.wall.overlap;
       const nLen: number = length(normal);
-      if (!(nLen > 0 && nLen < Infinity))
+      if (nLen === 0 || nLen === Infinity)
         throw new RangeError("Walled strut overlap requires a finite nonzero plane normal");
-      if (!Number.isFinite(depth) || depth < 0)
+      if (depth < 0 || depth === Infinity)
         throw new RangeError("Walled strut overlap depth must be finite and nonnegative");
       const dirUnit: IAutoMovieVector3 = scale(direction, 1 / height);
       const nUnit: IAutoMovieVector3 = scale(normal, 1 / nLen);
       const cosTheta: number = Math.abs(dot(dirUnit, nUnit));
-      if (!(cosTheta > 0))
+      if (cosTheta === 0)
         throw new RangeError("Walled strut overlap plane normal must have a nonzero axial component");
       const sinTheta: number = length(cross(dirUnit, nUnit));
       extend = (fromOuter * sinTheta) / cosTheta + depth;
-      if (!Number.isFinite(extend) || extend < 0)
+      // A nearly tangent plane overflows the quotient.
+      if (extend === Infinity)
         throw new RangeError("Walled strut overlap extension overflowed binary64");
     }
     const start: IAutoMovieVector3 =
@@ -284,7 +276,8 @@ export function linearForms(
     if (shape.length.radii <= 0)
       throw new RangeError("A radial length must be positive");
     span = profile * shape.length.radii;
-    if (!(span > 0 && span < Infinity))
+    // The product can underflow to zero or overflow.
+    if (span <= 0 || span === Infinity)
       throw new RangeError("A radial length must be finite and positive");
     b = add(a, scale(direction, span / height));
   }
@@ -292,7 +285,7 @@ export function linearForms(
     if (shape.round || span <= 0)
       throw new RangeError("A rim needs a flat-ended straight bar");
     const absDy: number = Math.abs(direction.y);
-    if (!(absDy > 0))
+    if (absDy === 0)
       throw new RangeError("No finite strut rim meets the specified level");
     let offset: number;
     if (typeof profile === "number") {
@@ -311,7 +304,8 @@ export function linearForms(
       offset = (halfVert * height) / absDy;
     }
     const totalTrim: number = shape.rim === "both" ? 2 * offset : offset;
-    if (!Number.isFinite(offset) || totalTrim >= span)
+    // A nearly level bar overflows the offset, which then exceeds the span as well.
+    if (totalTrim >= span)
       throw new RangeError("No finite strut rim meets the specified level");
     if (shape.rim === "from" || shape.rim === "both")
       a = add(a, scale(direction, offset / height));

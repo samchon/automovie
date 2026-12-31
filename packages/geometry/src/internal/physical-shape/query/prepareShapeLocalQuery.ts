@@ -14,16 +14,16 @@ import { prepareReadPhysicalHullFacesPoint } from "../../convex-hull/physical-hu
 import { prepareSolveHullSegment } from "../../convex-hull/physical-hull/prepareSolveHullSegment";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
 import { weldDistance } from "../../mesh-topology/weldDistance";
-import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse";
-import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
+import * as inverseModule from "../../rotation/quaternion/inverse";
+import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import type { IPreparedClosestSegment } from "../../segment-geometry/IPreparedClosestSegment";
 import { prepareClosestSegment } from "../../segment-geometry/prepareClosestSegment";
 import { solveClosestSegmentParameters } from "../../segment-geometry/solveClosestSegmentParameters";
-import { add as addVector3 } from "../../vectors/vector3/add";
-import { length as lengthVector3 } from "../../vectors/vector3/length";
-import { normalize as normalizeVector3 } from "../../vectors/vector3/normalize";
-import { scale as scaleVector3 } from "../../vectors/vector3/scale";
-import { subtract as subtractVector3 } from "../../vectors/vector3/subtract";
+import { add } from "../../vectors/vector3/add";
+import { length } from "../../vectors/vector3/length";
+import { normalize } from "../../vectors/vector3/normalize";
+import { scale } from "../../vectors/vector3/scale";
+import { subtract } from "../../vectors/vector3/subtract";
 import type { IPhysicalShapeFrame } from "../frame/IPhysicalShapeFrame";
 import type { IPhysicalShapeQuery } from "./IPhysicalShapeQuery";
 import type { PhysicalShapeQueryWidening } from "./PhysicalShapeQueryWidening";
@@ -66,7 +66,7 @@ export function prepareShapeLocalQuery(
   let boxMinimumBuilt: boolean = localShape.kind !== "box";
   return ({ centre, rotation }) => {
     const inverse: IAutoMovieQuaternion =
-      inverseQuaternion(rotation);
+      inverseModule.inverse(rotation);
     const ix: number = inverse.x;
     const iy: number = inverse.y;
     const iz: number = inverse.z;
@@ -86,14 +86,14 @@ export function prepareShapeLocalQuery(
       b: IAutoMovieVector3,
       widening: PhysicalShapeQueryWidening | undefined,
     ): ILocated {
-      const la: IAutoMovieVector3 = rotateVectorQuaternion(
+      const la: IAutoMovieVector3 = rotateVector(
         inverse,
-        subtractVector3(a, centre),
+        subtract(a, centre),
       );
       const lb: IAutoMovieVector3 =
         a === b
           ? la
-          : rotateVectorQuaternion(inverse, subtractVector3(b, centre));
+          : rotateVector(inverse, subtract(b, centre));
       const dx: number = lb.x - la.x;
       const dy: number = lb.y - la.y;
       const dz: number = lb.z - la.z;
@@ -135,7 +135,7 @@ export function prepareShapeLocalQuery(
             };
           },
           rise,
-          lengthVector3(la) + lengthVector3(lb),
+          length(la) + length(lb),
         );
       }
       return {
@@ -219,17 +219,17 @@ export function prepareShapeLocalQuery(
           );
           const normal: IAutoMovieVector3 =
             closest.distance > roundWeld
-              ? normalizeVector3(subtractVector3(closest.pointA, closest.pointB))
-              : rotateVectorQuaternion(rotation, {
+              ? normalize(subtract(closest.pointA, closest.pointB))
+              : rotateVector(rotation, {
                   x: 1,
                   y: 0,
                   z: 0,
                 });
           return {
             distance: closest.distance - radius!,
-            point: addVector3(
+            point: add(
               closest.pointB,
-              scaleVector3(normal, radius!),
+              scale(normal, radius!),
             ),
             normal,
             at: closest.pointA,
@@ -239,15 +239,15 @@ export function prepareShapeLocalQuery(
         const found: ILocal = solid.local(at.point);
         return {
           distance: found.distance - at.widened,
-          point: addVector3(
+          point: add(
             centre,
-            rotateVectorQuaternion(rotation, found.point),
+            rotateVector(rotation, found.point),
           ),
-          normal: rotateVectorQuaternion(rotation, found.normal),
-          at: addVector3(
+          normal: rotateVector(rotation, found.normal),
+          at: add(
             a,
-            scaleVector3(
-              subtractVector3(b, a),
+            scale(
+              subtract(b, a),
               at.parameter,
             ),
           ),
@@ -268,8 +268,8 @@ function prepareRoundEnds(
 ) => readonly [IAutoMovieVector3, IAutoMovieVector3] {
   const own: IAutoMovieVector3 = { x: 0, y: halfLength, z: 0 };
   return (centre, rotation) => {
-    const axis: IAutoMovieVector3 = rotateVectorQuaternion(rotation, own);
-    return [subtractVector3(centre, axis), addVector3(centre, axis)];
+    const axis: IAutoMovieVector3 = rotateVector(rotation, own);
+    return [subtract(centre, axis), add(centre, axis)];
   };
 }
 
@@ -475,7 +475,7 @@ function prepareBox(h: IAutoMovieVector3): ISolid {
       return {
         distance: outside,
         point,
-        normal: scaleVector3(subtractVector3(p, point), 1 / outside),
+        normal: scale(subtract(p, point), 1 / outside),
       };
     },
   };
@@ -494,16 +494,16 @@ function prepareRound(half: number, radius: number): ISolid {
     local: (p) => {
       const y: number = Math.min(half, Math.max(-half, p.y));
       const offset: IAutoMovieVector3 = { x: p.x - 0, y: p.y - y, z: p.z - 0 };
-      const away: number = lengthVector3(offset);
+      const away: number = length(offset);
       const normal: IAutoMovieVector3 =
         away > weldDistance(half + radius)
-          ? normalizeVector3(offset)
+          ? normalize(offset)
           : { x: 1, y: 0, z: 0 };
       return {
         distance: away - radius,
-        point: addVector3(
+        point: add(
           { x: 0, y, z: 0 },
-          scaleVector3(normal, radius),
+          scale(normal, radius),
         ),
         normal,
       };

@@ -60,6 +60,7 @@ export function holdMeshes(
   const { places, states, lightness, forces, length } = sweep;
   const square: number = length * length;
   for (let n: number = 0; n < numbers.length; ++n) {
+    sweep.workspace?.work.debit("operations");
     const hold: number = numbers[n]!;
     const spec = one.holds[hold]!;
     const { statement, a, b, over, directions, turns, rows, breaks } = spec;
@@ -391,12 +392,15 @@ function pullRows(
         const [all, key, width]: readonly [Map<number, Float64Array>, number, number] = point < 0
           ? [bodies, node, 6]
           : [points, point, 3];
+        sweep.workspace?.work.debit("operations");
+        if (!all.has(key)) sweep.workspace?.doubles(width * count);
         const sum: Float64Array = all.get(key) ??
           new Float64Array(width * count);
         all.set(key, sum);
         for (let k: number = 0; k < width; ++k) sum[width * row + k] += own[k];
       }
   const list: readonly number[] = [...points.keys()];
+  sweep.workspace?.doubles((3 * list.length + count + 1) * count);
   const moves: Float64Array = new Float64Array(3 * list.length * count);
   for (const [k, point] of list.entries())
     for (let row: number = 0; row < count; ++row)

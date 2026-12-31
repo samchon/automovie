@@ -1,4 +1,4 @@
-import { offsetFrom as build } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type {
   IAutoMovieFrameOffset,
   IAutoMovieFrameReference,
@@ -12,5 +12,5 @@ export function offsetFrom(
   position: IAutoMovieVector3,
   rotation?: IAutoMovieQuaternion,
 ): IAutoMovieFrameOffset {
-  return build(from, position, rotation);
+  return testInputs.offsetFrom(from, position, rotation);
 }

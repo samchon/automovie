@@ -1,4 +1,4 @@
-import type { IAutoMovieVector2 as Point, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
 
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
@@ -15,13 +15,13 @@ import { measureFaceArea3d } from "./measureFaceArea3d";
  * threshold. Keep the two polygons in their respective planes.
  */
 export function clipEnclosedPanel(
-  points: readonly Vector[],
-  stated: Vector | undefined,
-  wallNormal: Vector,
-  origin: Vector,
+  points: readonly IAutoMovieVector3[],
+  stated: IAutoMovieVector3 | undefined,
+  wallNormal: IAutoMovieVector3,
+  origin: IAutoMovieVector3,
   width: number,
   height: number,
-): { normal: Vector; pieces: Vector[][]; gaps: Vector[][] } | null {
+): { normal: IAutoMovieVector3; pieces: IAutoMovieVector3[][]; gaps: IAutoMovieVector3[][] } | null {
   if (points.length < 3) return null;
   const axis = { x: wallNormal.z, y: 0, z: -wallNormal.x };
   const up = { x: 0, y: 1, z: 0 };
@@ -41,11 +41,11 @@ export function clipEnclosedPanel(
   const depths = local.map((p) => dot(p, wallNormal));
   // No hinge or jamb connects a detached panel to this wall.
   if (Math.min(...depths) > tolerance || Math.max(...depths) < -tolerance) return null;
-  const wallPoint = ({ x, y }: Point): Vector => addScaled(addScaled(origin, axis, x), up, y);
+  const wallPoint = ({ x, y }: IAutoMovieVector2): IAutoMovieVector3 => addScaled(addScaled(origin, axis, x), up, y);
   const snap = (v: number, span: number) =>
     Math.abs(v) <= tolerance ? 0 : Math.abs(v - span) <= tolerance ? span : v;
   const polygon = local.map((p) => ({ x: snap(dot(p, axis), width), y: snap(p.y, height) }));
-  const strip = (left: number, right: number): Point[] => [
+  const strip = (left: number, right: number): IAutoMovieVector2[] => [
     { x: left, y: 0 }, { x: right, y: 0 }, { x: right, y: height }, { x: left, y: height },
   ];
   const wall = strip(0, width);
@@ -53,13 +53,13 @@ export function clipEnclosedPanel(
     // Seen edge-on the leaf is a segment. Clip its material in its own plane
     // and separate the two approaches at that segment without dividing by depth.
     const along = dot(normal, axis);
-    const across = (p: Point) => along * p.x + normal.y * p.y;
+    const across = (p: IAutoMovieVector2) => along * p.x + normal.y * p.y;
     const section = polygon.map((p, i) => ({ x: depths[i]!, y: normal.y * p.x - along * p.y }));
     if (planarRingFailure(section, "Panel")) return null;
     let leaf = local;
     for (const distance of [
-      (p: Vector) => dot(p, axis), (p: Vector) => width - dot(p, axis),
-      (p: Vector) => p.y, (p: Vector) => height - p.y,
+      (p: IAutoMovieVector3) => dot(p, axis), (p: IAutoMovieVector3) => width - dot(p, axis),
+      (p: IAutoMovieVector3) => p.y, (p: IAutoMovieVector3) => height - p.y,
     ]) {
       leaf = clipPlanarPolygonEdge(leaf, distance, -tolerance, (a, b, da, db) =>
         addScaled(a, subtract(b, a), (da + tolerance) / (da - db)));
@@ -77,7 +77,7 @@ export function clipEnclosedPanel(
     return { normal, pieces: [leaf.map((p) => addScaled(origin, p, 1))], gaps };
   }
 
-  const onPanel = (p: Point): Vector => {
+  const onPanel = (p: IAutoMovieVector2): IAutoMovieVector3 => {
     const flat = wallPoint(p);
     return addScaled(flat, wallNormal, dot(normal, subtract(points[0]!, flat)) / depth);
   };
@@ -98,7 +98,7 @@ export function clipEnclosedPanel(
   const limits = [0, width];
   if (panel.left > 0 && panel.right < width && panel.bottom > 0 && panel.top < height)
     limits.splice(1, 0, panel.left, panel.right);
-  const gaps: Vector[][] = [];
+  const gaps: IAutoMovieVector3[][] = [];
   for (let i = 1; i < limits.length; ++i) {
     const space = combinePlanarRegions([{ outer: strip(limits[i - 1]!, limits[i]!) }], covered.value, "difference");
     if (!space.success) return null;

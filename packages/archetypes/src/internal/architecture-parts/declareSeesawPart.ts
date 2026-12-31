@@ -2,10 +2,10 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { AutoMovieArchetypeSeesaw } from "../../models/architecture/structure/AutoMovieArchetypeSeesaw";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { SEESAW_FIT } from "../mounted-fixtures/SEESAW_FIT";
-import { SEESAW_REFERENCE as REF } from "../mounted-fixtures/SEESAW_REFERENCE";
+import { SEESAW_REFERENCE } from "../mounted-fixtures/SEESAW_REFERENCE";
 import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
 import { SEESAW_UNITS } from "../mounted-fixtures/SEESAW_UNITS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -82,21 +82,21 @@ export function declareSeesawPart(
       ],
     },
     {
-      pivot: params.pivot ?? REF.pivot,
-      length: params.length ?? REF.length,
-      postWidth: params.postWidth ?? REF.postWidth,
-      beamWidth: params.beamWidth ?? REF.beamWidth,
-      beamDepth: params.beamDepth ?? REF.beamDepth,
-      seatWidth: params.seatWidth ?? REF.seatWidth,
-      seatDepth: params.seatDepth ?? REF.seatDepth,
-      seatThickness: params.seatThickness ?? REF.seatThickness,
-      handleRise: params.handleRise ?? REF.handleRise,
-      handleInset: params.handleInset ?? REF.handleInset,
-      handleDiameter: params.handleDiameter ?? REF.handleDiameter,
-      gripOffset: params.gripOffset ?? REF.gripOffset,
-      gripLength: params.gripLength ?? REF.gripLength,
-      mass: params.mass ?? REF.mass,
-      beamMass: params.beamMass ?? REF.beamMass,
+      pivot: params.pivot ?? SEESAW_REFERENCE.pivot,
+      length: params.length ?? SEESAW_REFERENCE.length,
+      postWidth: params.postWidth ?? SEESAW_REFERENCE.postWidth,
+      beamWidth: params.beamWidth ?? SEESAW_REFERENCE.beamWidth,
+      beamDepth: params.beamDepth ?? SEESAW_REFERENCE.beamDepth,
+      seatWidth: params.seatWidth ?? SEESAW_REFERENCE.seatWidth,
+      seatDepth: params.seatDepth ?? SEESAW_REFERENCE.seatDepth,
+      seatThickness: params.seatThickness ?? SEESAW_REFERENCE.seatThickness,
+      handleRise: params.handleRise ?? SEESAW_REFERENCE.handleRise,
+      handleInset: params.handleInset ?? SEESAW_REFERENCE.handleInset,
+      handleDiameter: params.handleDiameter ?? SEESAW_REFERENCE.handleDiameter,
+      gripOffset: params.gripOffset ?? SEESAW_REFERENCE.gripOffset,
+      gripLength: params.gripLength ?? SEESAW_REFERENCE.gripLength,
+      mass: params.mass ?? SEESAW_REFERENCE.mass,
+      beamMass: params.beamMass ?? SEESAW_REFERENCE.beamMass,
     },
     (q) => {
       const {
@@ -116,16 +116,16 @@ export function declareSeesawPart(
         mass,
         beamMass,
       } = q;
-      const halfLen = M.times(0.5, length);
-      const halfDepth = M.times(0.5, beamDepth);
-      const postH = M.less(pivot, halfDepth);
-      const seatTopY = M.plus(M.plus(pivot, halfDepth), seatThickness);
-      const barY = M.plus(seatTopY, handleRise);
-      const handlePostH = M.plus(seatThickness, handleRise);
-      const radius = M.times(0.5, handleDiameter);
-      const halfSpan = M.plus(gripOffset, M.times(0.5, gripLength));
-      const inboard = M.plus(seatDepth, handleInset);
-      const postMass = M.less(mass, beamMass);
+      const halfLen = MEASURE.times(0.5, length);
+      const halfDepth = MEASURE.times(0.5, beamDepth);
+      const postH = MEASURE.less(pivot, halfDepth);
+      const seatTopY = MEASURE.plus(MEASURE.plus(pivot, halfDepth), seatThickness);
+      const barY = MEASURE.plus(seatTopY, handleRise);
+      const handlePostH = MEASURE.plus(seatThickness, handleRise);
+      const radius = MEASURE.times(0.5, handleDiameter);
+      const halfSpan = MEASURE.plus(gripOffset, MEASURE.times(0.5, gripLength));
+      const inboard = MEASURE.plus(seatDepth, handleInset);
+      const postMass = MEASURE.less(mass, beamMass);
 
       const beamSolids: Record<string, IStandingBodies.Solid> = {
         beam: {
@@ -145,9 +145,9 @@ export function declareSeesawPart(
       const beamSites: Record<string, IStandingBodies.ISite> = {};
 
       for (const { seat, bar, left, right, end } of ENDS) {
-        const seatCenterZ = M.times(end, M.less(halfLen, M.times(0.5, seatDepth)));
-        const seatFrontZ = M.times(end, M.less(halfLen, seatDepth));
-        const handleZ = M.times(end, M.less(halfLen, inboard));
+        const seatCenterZ = MEASURE.times(end, MEASURE.less(halfLen, MEASURE.times(0.5, seatDepth)));
+        const seatFrontZ = MEASURE.times(end, MEASURE.less(halfLen, seatDepth));
+        const handleZ = MEASURE.times(end, MEASURE.less(halfLen, inboard));
 
         beamSolids[seat] = {
           shape: {
@@ -156,20 +156,20 @@ export function declareSeesawPart(
             height: seatThickness,
             depth: seatDepth,
           },
-          at: [0, M.plus(M.plus(pivot, halfDepth), M.times(0.5, seatThickness)), seatCenterZ],
+          at: [0, MEASURE.plus(MEASURE.plus(pivot, halfDepth), MEASURE.times(0.5, seatThickness)), seatCenterZ],
           material: "plastic",
           color: colors.seat,
           share: 1,
         };
         beamSolids[`${bar}Post`] = {
           shape: { type: "cylinder", radius, height: handlePostH },
-          at: [0, M.plus(M.plus(pivot, halfDepth), M.times(0.5, handlePostH)), handleZ],
+          at: [0, MEASURE.plus(MEASURE.plus(pivot, halfDepth), MEASURE.times(0.5, handlePostH)), handleZ],
           material: "steel",
           color: colors.handle,
           share: 0.3,
         };
         beamSolids[bar] = {
-          shape: { type: "cylinder", radius, height: M.times(2, halfSpan) },
+          shape: { type: "cylinder", radius, height: MEASURE.times(2, halfSpan) },
           at: [0, barY, handleZ],
           turn: facing("+x", "+y"),
           material: "steel",
@@ -187,13 +187,13 @@ export function declareSeesawPart(
         beamSites[left] = gripSite(
           gripLength,
           radius,
-          [M.times(-end, gripOffset), barY, handleZ],
+          [MEASURE.times(-end, gripOffset), barY, handleZ],
           facing(end > 0 ? "+z" : "-z", "+x"),
         );
         beamSites[right] = gripSite(
           gripLength,
           radius,
-          [M.times(end, gripOffset), barY, handleZ],
+          [MEASURE.times(end, gripOffset), barY, handleZ],
           facing(end > 0 ? "+z" : "-z", "+x"),
         );
       }
@@ -212,7 +212,7 @@ export function declareSeesawPart(
                   height: postH,
                   depth: postWidth,
                 },
-                at: [0, M.times(0.5, postH), 0],
+                at: [0, MEASURE.times(0.5, postH), 0],
                 material: "steel",
                 color: colors.post,
                 weight: { type: "measured", kg: postMass },
@@ -234,7 +234,7 @@ export function declareSeesawPart(
             turn: facing("+x", "+z"),
             range: [-90, 90],
             stops: ENDS.map(({ end }) => ({
-              point: [0, postH, M.times(end, halfLen)],
+              point: [0, postH, MEASURE.times(end, halfLen)],
               plane: { at: [0, 0, 0] },
             })),
           },

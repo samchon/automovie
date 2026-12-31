@@ -1,8 +1,8 @@
-import { type AutoMovieGeometryLoftAssembly as Assembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple as Point } from "@automovie/interface";
+import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-type Net = Pick<Assembly.INet, "count" | "view" | "heights" | "starts" | "near" | "places" | "parts" | "crossings">;
-type Land = NonNullable<Assembly.ICarryTrace["land"]>;
+type Net = Pick<AutoMovieGeometryLoftAssembly.INet, "count" | "view" | "heights" | "starts" | "near" | "places" | "parts" | "crossings">;
+type Land = NonNullable<AutoMovieGeometryLoftAssembly.ICarryTrace["land"]>;
 
 interface INeighbour {
   readonly part: string;
@@ -15,15 +15,15 @@ interface ILanding {
   readonly independent: number;
   readonly neighbours: readonly INeighbour[];
   readonly firstCrossing: Net["crossings"][number] | null;
-  readonly foot: Point;
-  readonly normal: Point;
+  readonly foot: AutoMovieVector3Tuple;
+  readonly normal: AutoMovieVector3Tuple;
   readonly height: number;
   readonly along: number;
   readonly round: number;
   readonly raised: number;
-  readonly from: Point;
-  readonly point: Point;
-  readonly landedNormal: Point;
+  readonly from: AutoMovieVector3Tuple;
+  readonly point: AutoMovieVector3Tuple;
+  readonly landedNormal: AutoMovieVector3Tuple;
   readonly toRestored: number;
   readonly toRaised: number;
   readonly toSlid: number;
@@ -40,7 +40,7 @@ interface IFace {
 }
 
 interface ITrace {
-  readonly trace: Required<Pick<Assembly.ICarryTrace, "cut" | "land">>;
+  readonly trace: Required<Pick<AutoMovieGeometryLoftAssembly.ICarryTrace, "cut" | "land">>;
   count(): number;
   coordinate(vertex: number, axis: number): number;
   read(vertex: number, final: Float64Array): ILanding;
@@ -94,19 +94,19 @@ export function traceHumanNetLanding(net: Net, cut: Float64Array): ITrace {
       }
     }
     const k = STRIDE * id;
-    const at = (offset: number): Point => [
+    const at = (offset: number): AutoMovieVector3Tuple => [
       vertex === id ? values[k + offset]! : -values[k + offset]!, values[k + offset + 1]!, values[k + offset + 2]!,
     ];
-    const mesh = (positions: Float64Array): Point =>
+    const mesh = (positions: Float64Array): AutoMovieVector3Tuple =>
       [positions[3 * vertex]!, positions[3 * vertex + 1]!, positions[3 * vertex + 2]!];
-    const foot: Point = at(0);
-    const normal: Point = at(3);
+    const foot: AutoMovieVector3Tuple = at(0);
+    const normal: AutoMovieVector3Tuple = at(3);
     const height: number = net.heights[id]!;
-    const restored: Point = V.add(foot, V.scale(normal, height));
+    const restored: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(foot, AutoMovieGeometrySolidVector.scale(normal, height));
     const raised: number = values[k + 8]!;
-    const lifted: Point = V.add(foot, V.scale(normal, raised));
-    const from: Point = at(9);
-    const point: Point = [coordinate(vertex, 0), coordinate(vertex, 1), coordinate(vertex, 2)];
+    const lifted: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(foot, AutoMovieGeometrySolidVector.scale(normal, raised));
+    const from: AutoMovieVector3Tuple = at(9);
+    const point: AutoMovieVector3Tuple = [coordinate(vertex, 0), coordinate(vertex, 1), coordinate(vertex, 2)];
     const neighbours: INeighbour[] = Array.from(net.near.subarray(net.starts[id]!, net.starts[id + 1]!), (part, i) => {
       const offset: number = 4 * (net.starts[id]! + i);
       return { part: net.parts[part]!, hold: net.places[offset + 2]!, fold: net.places[offset + 3]! };
@@ -117,28 +117,28 @@ export function traceHumanNetLanding(net: Net, cut: Float64Array): ITrace {
       raised, from, point, landedNormal: at(15),
       // The first comparisons isolate interpolation at the foot from the
       // spread on the target part. A different wearer can also change the foot.
-      toRestored: V.distance(mesh(cut), restored),
-      toRaised: V.distance(restored, lifted),
-      toSlid: V.distance(lifted, from),
-      toLanded: V.distance(from, point),
-      toOpened: V.distance(point, mesh(final)),
+      toRestored: AutoMovieGeometrySolidVector.distance(mesh(cut), restored),
+      toRaised: AutoMovieGeometrySolidVector.distance(restored, lifted),
+      toSlid: AutoMovieGeometrySolidVector.distance(lifted, from),
+      toLanded: AutoMovieGeometrySolidVector.distance(from, point),
+      toOpened: AutoMovieGeometrySolidVector.distance(point, mesh(final)),
     };
   };
   const face = (vertices: readonly number[], final: Float64Array, normals: Float64Array): IFace => {
     const corners: ILanding[] = vertices.map((vertex) => read(vertex, final));
     const [a, b, c] = corners;
-    const area: Point = V.cross(V.sub(b!.point, a!.point), V.sub(c!.point, a!.point));
+    const area: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(b!.point, a!.point), AutoMovieGeometrySolidVector.sub(c!.point, a!.point));
     // Hold one factor fixed at landing to separate a displacement that
     // inverts the face from a change of the normals used to judge it.
-    const at = (source: Float64Array, { vertex }: ILanding): Point =>
+    const at = (source: Float64Array, { vertex }: ILanding): AutoMovieVector3Tuple =>
       [source[3 * vertex]!, source[3 * vertex + 1]!, source[3 * vertex + 2]!];
     const origin = at(final, a!);
-    const opened = V.cross(V.sub(at(final, b!), origin), V.sub(at(final, c!), origin));
+    const opened = AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(at(final, b!), origin), AutoMovieGeometrySolidVector.sub(at(final, c!), origin));
     return {
-      corners, landedDots: corners.map(({ landedNormal }) => V.dot(area, landedNormal)),
-      positionsOnly: corners.map(({ landedNormal }) => V.dot(opened, landedNormal)),
-      normalsOnly: corners.map((corner) => V.dot(area, at(normals, corner))),
-      openedDots: corners.map((corner) => V.dot(opened, at(normals, corner))),
+      corners, landedDots: corners.map(({ landedNormal }) => AutoMovieGeometrySolidVector.dot(area, landedNormal)),
+      positionsOnly: corners.map(({ landedNormal }) => AutoMovieGeometrySolidVector.dot(opened, landedNormal)),
+      normalsOnly: corners.map((corner) => AutoMovieGeometrySolidVector.dot(area, at(normals, corner))),
+      openedDots: corners.map((corner) => AutoMovieGeometrySolidVector.dot(opened, at(normals, corner))),
     };
   };
   return { trace: { cut, land }, count: (): number => count, coordinate, read, face };

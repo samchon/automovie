@@ -11,6 +11,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { sameInput } from "../span-recalling/sameInput";
 import { adoptState } from "./adoptState";
 import { goingOn } from "./goingOn";
 
@@ -65,6 +66,22 @@ function near(state: IAutoMovieStagedState, expected: IAutoMovieStagedState): vo
 }
 
 describe("adoptState", (): void => {
+  test("continuing a clock accepts reordered record fields and rejects changed rig data", () => {
+    const prior = admit("hour");
+    const state = stateOf(prior);
+    const { rig, ...resolved } = prior;
+    const { id, ...declaration } = rig;
+    const reordered = { ...resolved, rig: { ...declaration, id } };
+    assert.notDeepEqual(Object.keys(reordered.rig), Object.keys(rig));
+    assert.equal(sameInput(prior, reordered), false);
+    assert.deepEqual(goingOn({ clock: reordered }, state), { goesOn: ["clock"] });
+    for (const changed of [
+      { ...reordered, rig: { ...reordered.rig, id: "other" } },
+      { ...reordered, rig: { ...reordered.rig, links: [...rig.links].reverse() } },
+    ]) assert.deepEqual(goingOn({ clock: changed }, state), {});
+    assert.deepEqual(goingOn({ clock: reordered }, state), { goesOn: ["clock"] });
+  });
+
   for (const count of [16, 32]) {
     test(`names ${count} continuing bodies before reading poses and never remaps a partial pose`, () => {
       const before = stateOf(admit("hour"));

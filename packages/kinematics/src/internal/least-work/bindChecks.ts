@@ -17,7 +17,7 @@ import { prepareCheck } from "./prepareCheck";
  * @param seen The looks of the other play, or nothing.
  */
 export function bindChecks(
-  { checkBase }: Pick<IPasses, "checkBase">,
+  { checkBase, weighRig }: Pick<IPasses, "checkBase" | "weighRig">,
   seen: ReadonlyMap<string, ILast> = new Map(),
 ): IBoundChecks {
   let known: IPreparedCheck | null = null;
@@ -47,7 +47,7 @@ export function bindChecks(
         known.reads !== props.reads ||
         !isSameStage(known.staging, props.staging)
       )
-        known = prepareCheck(props, known);
+        known = prepareCheck(props, known, weighRig);
       const name: string = `${place}/${order++}`;
       const namedSeen: ILast | undefined = seen.get(name);
       const tailSeen: ILast | undefined = props.last === null || keptBodies !== undefined

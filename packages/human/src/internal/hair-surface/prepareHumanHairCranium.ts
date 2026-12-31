@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryMeshRayQueryOperations as Ray,
+  AutoMovieGeometryMeshRayQueryOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -102,7 +102,7 @@ export function prepareHumanHairCranium(
     normals: null,
     uvs: null,
   };
-  const caster: IAutoMovieDetailedMeshRayCaster = Ray.createMeshRayCaster(
+  const caster: IAutoMovieDetailedMeshRayCaster = AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster(
     surface,
   );
   function reach(

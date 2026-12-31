@@ -72,7 +72,7 @@ export function pressMatter(
   const { most, compliance } = sides[first ? 0 : 1];
   if (
     most === Infinity || compliance <= 0 || depth <= most ||
-    (Number.isFinite(result.force) && comparePressure(result.force, part, most, compliance) <= 0)
+    (result.force < Infinity && comparePressure(result.force, part, most, compliance) <= 0)
   )
     return result;
   // Past the cap the layer and firm backing carry the remaining depth.

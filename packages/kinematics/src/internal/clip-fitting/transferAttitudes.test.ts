@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieRigJointMotion, IAutoMovieTrack } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -11,6 +11,7 @@ import { playClipFit } from "../test/clip-fitting/playClipFit";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { atMoment } from "../test/trial/atMoment";
 import { watchHost } from "../test/watchHost";
+import type { IClipTouch } from "./IClipTouch";
 import { boundClipTurns } from "./boundClipTurns";
 import { checkClipClock } from "./checkClipClock";
 import { compareClipSizes } from "./compareClipSizes";
@@ -21,6 +22,7 @@ import { prepareClipFrames } from "./prepareClipFrames";
 import { prepareClipJoints } from "./prepareClipJoints";
 import { prepareClipLinks } from "./prepareClipLinks";
 import { prepareClipNeighbours } from "./prepareClipNeighbours";
+import { prepareHoldSamples } from "./prepareHoldSamples";
 import { readCarrierTravel } from "./readCarrierTravel";
 import { readClipRange } from "./readClipRange";
 import { readRigNumber } from "./readRigNumber";
@@ -36,7 +38,7 @@ import { writeClipStatements } from "./writeClipStatements";
 const x = { x: 1, y: 0, z: 0 };
 const axis = { x: 0, y: -1, z: 0 };
 const freedom = { rest: 0, range: { least: -90, most: 90 } };
-const rest = { translation: TRIAL_ORIGIN.position, rotation: Q.identity(), scale: { x: 1, y: 1, z: 1 } };
+const rest = { translation: TRIAL_ORIGIN.position, rotation: AutoMovieGeometryQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } };
 const ball = (most: number): IAutoMovieRigJointMotion => ({
   type: "ball", axis, side: x, x: freedom, y: freedom, twist: freedom,
   border: { pole: axis, from: x, rows: [{ at: 0, most }] },
@@ -50,7 +52,7 @@ function request(motion: IAutoMovieRigJointMotion, track: IAutoMovieTrack): Auto
     links: [{ id: "root", parent: null, rest }, { id: "hand", parent: "root", rest }],
     clip: { id: "turn", name: null, duration: 1, loop: "none", tracks: [track] },
     map: {
-      place: { in: { type: "world" }, root: TRIAL_ORIGIN, turn: Q.identity() },
+      place: { in: { type: "world" }, root: TRIAL_ORIGIN, turn: AutoMovieGeometryQuaternion.identity() },
       pairs: [{ from: "hand", to: "part-0", align: "attitude" }],
       slides: motion.type === "axes" ? [{ from: "hand", to: "part-0", scale: 1 }] : [],
       chains: [], channels: [], ends: [], contacts: [], scale: 1, pace: 1,
@@ -72,7 +74,7 @@ test.each([16, 32])("turn refinement bounds one-sided winding rows over %i recor
       channel: { kind: "node", node: "hand", path: "rotation" }, interpolation: "linear", times,
       values: times.flatMap((_, i) => {
         const half = -sign * i * Math.PI / 360;
-        return [M.sin(half), 0, 0, M.cos(half)];
+        return [AutoMovieGeometryMath.sin(half), 0, 0, AutoMovieGeometryMath.cos(half)];
       }),
     });
     assert.deepEqual(readClipRange(props.rig, 0, () => null), range);
@@ -273,7 +275,7 @@ test.each([16, 32])("coordinate naming shares a single interpolation bracket for
 
 test.each([16, 32])("turn refinement shares the first control levels across %i cubic restrictions", (count) => {
   const empty = new Float64Array();
-  const identity = Q.identity();
+  const identity = AutoMovieGeometryQuaternion.identity();
   const frame = { time: 0, jumps: false, places: empty, turns: empty, mirrors: empty, numbers: empty };
   const fits = boundClipTurns([], identity, frame, 1, identity);
   let reads = 0;
@@ -298,7 +300,7 @@ test.each([16, 32])("key reduction reads each of %i source clocks once through a
   const keys = { poses, rates, kept: frames.map((_, i) => i), angle: 0, distance: 0 };
   const tolerance = { distance: 0.001, time: 0.001, angle: 0.1 };
   const exact = checkClipClock(frames, keys, 0, 1, tolerance, []);
-  const shifted = checkClipClock(frames, keys, M.pow(2, 42), 1, tolerance, []);
+  const shifted = checkClipClock(frames, keys, AutoMovieGeometryMath.pow(2, 42), 1, tolerance, []);
   assert.deepEqual(exact, { drift: 0, unresolved: false, inserts: new Map() });
   assert.deepEqual(shifted, { drift: 1 / 4096, unresolved: true, inserts: new Map() });
   assert.equal(reads, 2 * count);
@@ -306,7 +308,7 @@ test.each([16, 32])("key reduction reads each of %i source clocks once through a
 
 test.each([16, 32])("turn refinement prepares the same playback controls once for %i restrictions", (count) => {
   const empty = new Float64Array();
-  const identity = Q.identity();
+  const identity = AutoMovieGeometryQuaternion.identity();
   const frame = { time: 0, jumps: false, places: empty, turns: empty, mirrors: empty, numbers: empty };
   const fits = boundClipTurns([], identity, frame, 1, identity);
   let reads = 0;
@@ -568,8 +570,8 @@ test.each([16, 32])("turn refinement leaves the distant tail of %i intervals alo
     const frame = read(t, false);
     return { ...frame, get turns() { if (i > count / 2) ++visits; return frame.turns; } };
   });
-  const result = guardClipTurns(frames, read, { link: 0, share: 1, sources: [0, 0], rest: Q.identity() },
-    links, read(0, false), Q.identity(), false, 0.2);
+  const result = guardClipTurns(frames, read, { link: 0, share: 1, sources: [0, 0], rest: AutoMovieGeometryQuaternion.identity() },
+    links, read(0, false), AutoMovieGeometryQuaternion.identity(), false, 0.2);
   assert.ok(result.frames.length > frames.length && !result.unresolved);
   assert.ok(visits > 0 && visits <= count, String(visits));
 });
@@ -687,17 +689,17 @@ test("coordinate naming visits the rig once for both eight and sixteen emitted k
 
 test("the fitted base and start obey the measured swing and twist at the clipped pose", () => {
   for (const [around, limit] of [[x, 10], [axis, 5]] as const) {
-    const q = turnAbout(around, M.radians(30));
+    const q = turnAbout(around, AutoMovieGeometryMath.radians(30));
     const row = [q.x, q.y, q.z, q.w];
     const props = request(ball(10), {
       channel: { kind: "node", node: "hand", path: "rotation" },
       interpolation: "linear", times: [0, 1], values: [...row, ...row],
     });
     const fit = acceptStaged(AutoMovieKinematicsClipFitting.fit(props));
-    const wanted = turnAbout(around, M.radians(limit));
+    const wanted = turnAbout(around, AutoMovieGeometryMath.radians(limit));
     const play = playClipFit(fit, props.rig);
     for (const second of [0, 0.5, 1])
-      assert.ok(M.degrees(Q.angle(play(second)("part-0").rotation, wanted)) < 0.001);
+      assert.ok(AutoMovieGeometryMath.degrees(AutoMovieGeometryQuaternion.angle(play(second)("part-0").rotation, wanted)) < 0.001);
     assert.ok(fit.start.values?.some(({ value }) => Math.abs(Number(value) - limit) < 1e-9));
     assert.ok(fit.report.clipped.some(({ most }) => Math.abs(most - (30 - limit)) < 1e-9));
     assert.ok(fit.report.residual.some(({ most }) => Math.abs(most - (30 - limit)) < 0.001));
@@ -705,7 +707,7 @@ test("the fitted base and start obey the measured swing and twist at the clipped
 });
 
 test("a measured border can admit a diagonal swing outside the original ellipse", () => {
-  const q = turnAbout({ x: Math.SQRT1_2, y: 0, z: Math.SQRT1_2 }, M.radians(100));
+  const q = turnAbout({ x: Math.SQRT1_2, y: 0, z: Math.SQRT1_2 }, AutoMovieGeometryMath.radians(100));
   const row = [q.x, q.y, q.z, q.w];
   const props = request(ball(110), {
     channel: { kind: "node", node: "hand", path: "rotation" },
@@ -713,12 +715,12 @@ test("a measured border can admit a diagonal swing outside the original ellipse"
   });
   const fit = acceptStaged(AutoMovieKinematicsClipFitting.fit(props));
   assert.deepEqual(fit.report.residual, []);
-  assert.ok(M.degrees(Q.angle(playClipFit(fit, props.rig)(0.5)("part-0").rotation, q)) < 0.001);
+  assert.ok(AutoMovieGeometryMath.degrees(AutoMovieGeometryQuaternion.angle(playClipFit(fit, props.rig)(0.5)("part-0").rotation, q)) < 0.001);
 });
 
 test("a spherical linear turn preserves axial roll at an unmoving tip and a small swing", () => {
   for (const [around, degrees] of [[axis, 112], [x, 0.01]] as const) {
-    const q = turnAbout(around, M.radians(degrees));
+    const q = turnAbout(around, AutoMovieGeometryMath.radians(degrees));
     const props = request(ball(90), {
       channel: { kind: "node", node: "root", path: "rotation" },
       interpolation: "linear", times: [0, 1], values: [0, 0, 0, 1, q.x, q.y, q.z, q.w],
@@ -726,14 +728,14 @@ test("a spherical linear turn preserves axial roll at an unmoving tip and a smal
     const fit = acceptStaged(AutoMovieKinematicsClipFitting.fit(props));
     const read = playClipFit(fit, props.rig);
     for (const t of [1, 0, 0.75, 0.125, 0.5, 0.125]) {
-      const turn = M.radians(degrees * t);
+      const turn = AutoMovieGeometryMath.radians(degrees * t);
       const pose = read(t);
       const tip = pose("tip").position;
       const link = pose("part-0").rotation;
       const expected = turnAbout(around, turn);
-      assert.ok(M.degrees(Q.angle(link, expected)) <= props.tolerance.angle);
+      assert.ok(AutoMovieGeometryMath.degrees(AutoMovieGeometryQuaternion.angle(link, expected)) <= props.tolerance.angle);
       const swing = around === x ? turn : 0;
-      assert.ok(M.hypot(tip.x, tip.y + M.cos(swing), tip.z + M.sin(swing)) <= M.radians(props.tolerance.angle));
+      assert.ok(AutoMovieGeometryMath.hypot(tip.x, tip.y + AutoMovieGeometryMath.cos(swing), tip.z + AutoMovieGeometryMath.sin(swing)) <= AutoMovieGeometryMath.radians(props.tolerance.angle));
     }
   }
 });
@@ -750,12 +752,12 @@ test("a measured border leaves the antiparallel twist to the previous branch", (
     const [solution] = solveJointAngles(motion, reversed, [false, false, false], [0, 0, twist]);
     assert.deepEqual(solution!.open, [false, false, true]);
     assert.equal(solution!.angles[2], twist);
-    assert.ok(Q.angle(turnClipJoint(motion, solution!.angles), reversed) < 1e-7);
+    assert.ok(AutoMovieGeometryQuaternion.angle(turnClipJoint(motion, solution!.angles), reversed) < 1e-7);
   }
 });
 
 test("a spherical linear turn agrees at quarters even if its midpoint was exact", () => {
-  const q = turnAbout(x, M.radians(160));
+  const q = turnAbout(x, AutoMovieGeometryMath.radians(160));
   for (const sign of [1, -1]) {
     const props = request(ball(90), {
       channel: { kind: "node", node: "root", path: "rotation" },
@@ -769,7 +771,7 @@ test("a spherical linear turn agrees at quarters even if its midpoint was exact"
     const play = playClipFit(fit, props.rig);
     for (const second of [0.25, 0.75]) {
       const played = play(second)("base").rotation;
-      assert.ok(M.degrees(Q.angle(played, turnAbout(x, M.radians(second * 160)))) <= props.tolerance.angle);
+      assert.ok(AutoMovieGeometryMath.degrees(AutoMovieGeometryQuaternion.angle(played, turnAbout(x, AutoMovieGeometryMath.radians(second * 160)))) <= props.tolerance.angle);
     }
   }
 });
@@ -854,6 +856,108 @@ test("a slide controlled by a later joint leaves only the unfilled distance to t
   assert.equal(last.find(({ of }) => of === "part-1")!.value, 0.25);
   assert.equal(last.find(({ of, axis }) => of === "part-0" && axis === "x1")!.value, 0.75);
   assert.deepEqual(fit.report.omitted, []);
+});
+
+/**
+ * An arm of 1 m and 2 m in the plane of x and y. The channel `drive` turns the outer joint,
+ * and that one turns the inner joint, which stands before it. `plain` leads no joint.
+ */
+function driven(track: IAutoMovieTrack, ...others: readonly IAutoMovieTrack[]): AutoMovieKinematicsClipFitting.IProps {
+  const props = request(ball(90), track);
+  const range = { least: -2, most: 2 };
+  const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: {
+    ...createChain([1, 2], () => ({
+      type: "axes", axes: [{ id: "swing", motion: "turn", direction: { x: 0, y: 0, z: 1 }, ...freedom }],
+    })),
+    channels: ["drive", "plain", "echo"].map((id) => ({ id, unit: "1", range, rest: 0 })),
+    couplings: [{
+      type: "table", id: "inner", leader: { of: "part-1" }, follower: { of: "part-0" },
+      rows: [{ leader: -90, follower: 45 }, { leader: 0, follower: 0 }, { leader: 20, follower: -5 }, { leader: 90, follower: -40 }],
+    }, {
+      type: "table", id: "outer", leader: { of: "drive" }, follower: { of: "part-1" },
+      rows: [{ leader: -2, follower: -20 }, { leader: 0, follower: 0 }, { leader: 0.5, follower: 30 }, { leader: 2, follower: 45 }],
+    }, {
+      type: "table", id: "shade", leader: { of: "plain" }, follower: { of: "echo" },
+      rows: [{ leader: -2, follower: -1 }, { leader: 2, follower: 1 }],
+    }],
+  } }));
+  const tracks = [track, ...others];
+  return {
+    ...props, rig, clip: { ...props.clip, duration: track.times.at(-1)!, tracks },
+    map: {
+      ...props.map, pairs: [], channels: tracks.map(({ channel }) => {
+        assert.ok(channel.kind === "node");
+        return { node: channel.node, path: "weights", component: 0, to: channel.node, factor: 1, offset: 0, error: 2 };
+      }),
+    },
+    // So wide that no error of the body or of a channel keeps a key.
+    tolerance: { distance: 100, angle: 180, time: 0.001 },
+  };
+}
+
+/** Each key of a channel has the rate before it, its value and the rate behind it. */
+const weights = (node: string, times: number[], values: number[]): IAutoMovieTrack => ({
+  channel: { kind: "node", node, path: "weights" }, interpolation: "cubicspline", times, values,
+});
+
+test("key reduction keeps the key of a channel that leads a joint and drops one that leads none", () => {
+  const props = driven(
+    weights("drive", [0, 2, 6], [0, 0, 0, 0.25, 1, 0.25, -0.5, 0, -0.5]),
+    weights("plain", [0, 3, 6], [0, 0, 0, 0, 1, 0, 0, 0, 0]),
+  );
+  const fit = acceptStaged(AutoMovieKinematicsClipFitting.fit(props));
+  const base = fit.statements.find((statement) => statement.type === "base");
+  assert.ok(base?.type === "base");
+  // The recorded cubics of the leader themselves, so its followers miss nothing between the keys.
+  assert.deepEqual(base.keys.map(({ at, values }) => {
+    const drive = values.find(({ of }) => of === "drive");
+    return [at.type === "instant" ? at.offset : null, drive?.value, drive?.rate];
+  }), [[0, 0, 0], [2, 1, 0.25], [6, 0, -0.5]]);
+});
+
+test("a standing hold follows a channel through two joints although all joints stand still at both keys", () => {
+  const track = weights("drive", [0, 2], [0, 0, 1, -3, 0, 0]);
+  const props = driven(track);
+  const empty = new Float64Array();
+  const frames = [0, 2].map((time) => ({
+    time, jumps: false, places: empty, turns: empty, mirrors: empty, numbers: Float64Array.of(0),
+  }));
+  const poses = frames.map(() => ({
+    root: Float64Array.of(0, 0, 0, 0, 0, 0, 1), values: new Float64Array(props.rig.coordinates.length),
+  }));
+  const keys = keyClipPoses(props, frames, poses, () => assert.fail("unexpected sweep"), () => assert.fail("unexpected sweep"),
+    [0, 1], undefined, undefined, undefined, undefined, [{ track, component: 0, width: 1, error: 2 }]);
+  const during = { start: 0, end: 2 };
+  const touch: IClipTouch = {
+    entry: {
+      id: "rests", a: { type: "world" }, meet: "frames", chain: "chain", carrier: "root",
+      point: { link: "root", at: TRIAL_ORIGIN }, support: { link: null, at: TRIAL_ORIGIN },
+      stands: TRIAL_ORIGIN, when: { type: "stated", spans: [during] },
+    },
+    point: { link: 0, at: TRIAL_ORIGIN }, support: { link: -1, at: TRIAL_ORIGIN },
+    site: "tip", link: 2, frame: { ...TRIAL_ORIGIN, position: { x: 0, y: -2, z: 0 } }, ratio: 1,
+  };
+  const sample = prepareHoldSamples(props, [], [touch], frames, keys, 1, undefined,
+    readCarrierTravel(props.map, prepareClipLinks(props), 2, false, 1, props.tolerance.distance));
+  const still = { ...TRIAL_ORIGIN, position: { x: 0, y: -3, z: 0 } };
+  const seen: (readonly [x: number, y: number, z: number, seconds: number])[] = [];
+  sample(0, 0, still, still, ({ position: { x, y, z } }, seconds) => { seen.push([x, y, z, seconds]); });
+
+  // With rates of 1 and -3 over 2 s the channel has 2u(1-u)(1+2u). That is 9/16, 1 and 15/16 at
+  // the quarters. The outer table gives 30 + 10(d - 1/2) degrees and the inner one -5 - (b - 20)/2.
+  const tip = (inner: number, outer: number): readonly [number, number] => {
+    const a = AutoMovieGeometryMath.radians(inner);
+    const b = AutoMovieGeometryMath.radians(inner + outer);
+    return [AutoMovieGeometryMath.sin(a) + 2 * AutoMovieGeometryMath.sin(b), -AutoMovieGeometryMath.cos(a) - 2 * AutoMovieGeometryMath.cos(b)];
+  };
+  const expected = [
+    [...tip(-10.3125, 30.625), 0, 0], [...tip(-12.1875, 34.375), 0, 0],
+    [0, -3, 0, 1 / 3], [...tip(-12.5, 35), 0, 4 / 3], [0, -3, 0, 1 / 3],
+  ];
+  assert.equal(seen.length, expected.length, JSON.stringify(seen));
+  for (const [i, row] of expected.entries())
+    for (const [k, value] of row.entries())
+      assert.ok(Math.abs(seen[i]![k]! - value) < 1e-12, JSON.stringify({ i, k, value, seen: seen[i] }));
 });
 
 test("chains and stars retain parent order with one parent read per declaration", () => {

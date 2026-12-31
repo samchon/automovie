@@ -19,8 +19,8 @@ Publish readiness only after the canvas copy. Observe the first visible frame se
 
 ### Authorized timing
 
-For each new request, measure from input to the first visible frame showing that selection or edit. Keep the original start time for shared requests. Timestamp the build result as soon as it becomes available and the canvas copy when it completes. Label later observations by their actual endpoints.
+Measure each new request from input to the first visible frame showing that selection or edit. Keep the original start time for shared requests. Timestamp the build result when available and the canvas copy on completion; label later observations by their actual endpoints.
 
-Report both intervals ending at the canvas copy. Start `frameMs` at input and `displayMs` when the on-device result becomes available. Never infer first visibility from either interval.
+Report `frameMs` from input to canvas copy and `displayMs` from on-device result availability to canvas copy. Never infer first visibility from either interval.
 
 Measure construction from parameters through the complete neutral mesh with final normals separately from fitting clothes and displaying the figure. Never sum nested query times.

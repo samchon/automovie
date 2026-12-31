@@ -4,12 +4,12 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeScenicStandard as Standard } from "./AutoMovieArchetypeScenicStandard";
+import { AutoMovieArchetypeScenicStandard } from "./AutoMovieArchetypeScenicStandard";
 
-const ref = Standard.REFERENCE;
+const ref = AutoMovieArchetypeScenicStandard.REFERENCE;
 
-test.each(Standard.KINDS)("stands the %s standard on its staff at its reference size and mass", (kind) => {
-  const part = Standard.part({ kind });
+test.each(AutoMovieArchetypeScenicStandard.KINDS)("stands the %s standard on its staff at its reference size and mass", (kind) => {
+  const part = AutoMovieArchetypeScenicStandard.part({ kind });
   assertObjectPart(part, {
     kg: ref.mass,
     size: [ref.headSpan, ref.length, ref.shaftDiameter + ref.faceDepth],
@@ -22,7 +22,7 @@ test.each(Standard.KINDS)("stands the %s standard on its staff at its reference 
 });
 
 test("places grip below the head and face ahead of the staff", () =>
-  readObjects({ standard: Standard.part({ kind: "banner" }) }, ({ site }) => {
+  readObjects({ standard: AutoMovieArchetypeScenicStandard.part({ kind: "banner" }) }, ({ site }) => {
     const topY: number = ref.length - 0.5 * ref.shaftDiameter;
     const clear: number = topY - ref.headSpan;
     assertTriple(site("standard", "grip").at, [0, 0.5 * clear, 0], "staff grip");
@@ -35,7 +35,7 @@ test("places grip below the head and face ahead of the staff", () =>
 
 test("leaves the staff below the head free for the hand", () =>
   readObjects({
-    standard: Standard.part({
+    standard: AutoMovieArchetypeScenicStandard.part({
       kind: "banner", length: 2, shaftDiameter: 0.04, headSpan: 0.68, faceDepth: 0.002,
       crossbarDiameter: 0.03,
     }),

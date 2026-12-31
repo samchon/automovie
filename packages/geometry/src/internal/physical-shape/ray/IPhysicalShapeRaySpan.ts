@@ -19,6 +19,6 @@ export interface IPhysicalShapeRaySpan {
   /** The exact exit is negative even when it can round to zero. */
   behind?: boolean;
 
-  /** The outward unit normal of the surface at the entry. */
-  normal: IAutoMovieVector3;
+  /** The outward unit normal of the surface at the entry. An exact one is worked out on its first reading. */
+  readonly normal: IAutoMovieVector3;
 }

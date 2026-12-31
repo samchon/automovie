@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWheelbarrow as Wheelbarrow } from "../../../models/vehicles/land/AutoMovieArchetypeWheelbarrow";
+import type { AutoMovieArchetypeWheelbarrow } from "../../../models/vehicles/land/AutoMovieArchetypeWheelbarrow";
 import { CART_BANDS } from "../../wheeled-carriages/CART_BANDS";
 import { CART_BARROW_CONSTRAINTS } from "../../wheeled-carriages/CART_BARROW_CONSTRAINTS";
 import { CART_COLORS } from "../../wheeled-carriages/CART_COLORS";
@@ -38,7 +38,7 @@ const TYRE = heft(0.2);
  * the two handles at its back.
  */
 export function declareWheelbarrowPart(
-  params: Wheelbarrow.IPartParams = {},
+  params: AutoMovieArchetypeWheelbarrow.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { colors, drawings, ...stated } = params;
   const paint: CartPaint = { ...CART_COLORS, ...colors };
@@ -54,7 +54,7 @@ export function declareWheelbarrowPart(
 
 function barrow(
   paint: CartPaint,
-  drawings: Wheelbarrow.IPartParams["drawings"],
+  drawings: AutoMovieArchetypeWheelbarrow.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const S = CART_SIZE;
   const { trayHeight, sheet, frameTube, handleHeight, gripLength, trayFloorWidth } = S;

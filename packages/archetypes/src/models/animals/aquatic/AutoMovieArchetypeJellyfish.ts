@@ -11,7 +11,7 @@ import { JELLYFISH_COLORS } from "../../../internal/jellyfish-geometry/JELLYFISH
 import { JELLYFISH_REFERENCE } from "../../../internal/jellyfish-geometry/JELLYFISH_REFERENCE";
 import { JELLYFISH_UNITS } from "../../../internal/jellyfish-geometry/JELLYFISH_UNITS";
 import { createJellyfishArchetype } from "../../../internal/jellyfish-geometry/createJellyfishArchetype";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { declareJellyfishPart } from "../../../internal/animal-parts/declareJellyfishPart";
 
@@ -80,7 +80,7 @@ export namespace AutoMovieArchetypeJellyfish {
   export type DrawKey = Dimension | "arms" | "armLinks" | "tentacles" | "tentacleLinks";
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends Record<Dimension, number>, Detail.IOptions {
+  export interface IParams extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -201,6 +201,8 @@ export namespace AutoMovieArchetypeJellyfish {
     readonly armLinks?: number;
     readonly massKg?: PartMeasure;
     readonly material?: string;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     /** A rigid drawing cannot follow the bell. Leave it out for high detail. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }

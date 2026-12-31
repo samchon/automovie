@@ -16,7 +16,7 @@ type Path = readonly (string | number)[];
  * this evaluation. A failed statement is left out with what can only be read through
  * it, and the rest is built.
  */
-export class ModelIssues {
+export class ModelIssues extends Error {
   public readonly errors: Finding[] = [];
   public readonly warnings: Finding[] = [];
   /** The finding for which each part was left out. */
@@ -28,7 +28,8 @@ export class ModelIssues {
     id: string, severity: "errors" | "warnings", kind: IAutoMovieModelReader.Finding,
     segments: Path, reason: string,
   ): boolean {
-    const known = (this.formFindings ??= new Set<string>());
+    this.formFindings ??= new Set<string>();
+    const known = this.formFindings;
     const key: string = JSON.stringify([id, severity, kind, segments, reason]);
     if (known.has(key)) return false;
     known.add(key);
@@ -98,7 +99,7 @@ export class ModelIssues {
         producer,
         "reference",
         segments,
-        `The ${error.what} ${error.id} is left out.`,
+        error.message,
         error.id,
         error.cause,
       );

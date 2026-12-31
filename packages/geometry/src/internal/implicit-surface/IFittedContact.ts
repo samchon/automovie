@@ -13,6 +13,9 @@ export interface IFittedContact {
   /** The rest positions they were fitted to, `[x, y, z, ...]` in metres. */
   readonly positions: ArrayLike<number>;
 
+  /** Rest normals used to fit the regions, if supplied. */
+  readonly normals?: ArrayLike<number> | null;
+
   /** The links at rest. */
   readonly rest: readonly IAutoMovieResolvedBone[];
 

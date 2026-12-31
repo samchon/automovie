@@ -1,12 +1,10 @@
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
-import {
-  type IHumanJoinSite,
-  humanJoinSite,
-  humanSkinGenerator,
-  intersectHumanSkinStrip,
-} from "./intersectHumanSkinStrip";
+import type { IHumanJoinSite } from "./IHumanJoinSite";
+import { humanJoinSite } from "./humanJoinSite";
+import { humanSkinGenerator } from "./humanSkinGenerator";
+import { intersectHumanSkinStrip } from "./intersectHumanSkinStrip";
 
 /**
  * Trim the floor at the bore. The entrance is eccentric and inclined,
@@ -31,7 +29,7 @@ export function traceHumanConchaJoin(
   const notes: IAutoMovieConstructionDiagnostic[] = [];
   const count = concha.rows[0]!.length;
   const sides = earCanal.rows[0]!.length;
-  const cross = intersectHumanSkinStrip(earCanal);
+  const cross = intersectHumanSkinStrip(earCanal, "exit");
   const node = right ? "earCanal.right" : "earCanal";
   const rim = floor.length - 1;
   for (const column of columns) {
@@ -48,15 +46,23 @@ export function traceHumanConchaJoin(
       }
       from = to;
     }
-    if (!cut || !(entry < rim && cut.station > 0)) {
+    const end = earCanal.rows.length;
+    if (!cut || entry >= rim || cut.station <= 0 || cut.station >= end) {
       notes.push({
         node, contract: "the meatus crosses the conchal floor before the ear wall",
-        detail: `No exposed entrance at concha column ${column}.`,
+        detail: cut
+          ? `At column ${column}, floor station ${entry} must precede ${rim} and canal station ${cut.station} must lie strictly between 0 and ${end}.`
+          : `No exposed entrance at concha column ${column}.`,
       });
+      // Retain the corresponding ray, but never label a pole contact
+      // with the address of the regular mouth or collapse the floor
+      // courses onto a failed contact at the rim.
+      entry = 0;
+      cut = undefined;
     }
     const share = cut?.share ?? column / count;
     const canal = humanSkinGenerator(earCanal, share * sides);
-    const station = cut && cut.station > 0 ? cut.station : 3;
+    const station = cut?.station ?? Math.min(3, end - 1);
     // Keep the rounded foot stations where they remain exposed.
     // Let the last retained station move continuously with the cut.
     const foot = Math.min(4, Math.max(0, rim - entry - 1));
@@ -65,8 +71,13 @@ export function traceHumanConchaJoin(
         : rim - foot + (entry - rim + foot) * (j - foot) / (floor.length - foot);
       floor[j]!.push(humanJoinSite(concha, read(u), u, column / count, right));
     }
+    // The canal narrows at its deep end. Keep its authored courses
+    // fixed until the entrance comes within one interval of them.
+    const mouth = bore.length - 1;
+    const fixed = Math.max(0, Math.min(mouth - 1, station - 1));
     for (let j = 0; j < bore.length; ++j) {
-      const u = station * (bore.length - 1 - j) / (bore.length - 1);
+      const r = mouth - j;
+      const u = r <= fixed ? r : station - (station - fixed) * j / (mouth - fixed);
       bore[j]!.push(humanJoinSite(earCanal, j === 0 && cut ? cut.point : canal(u), u, share, right));
     }
   }

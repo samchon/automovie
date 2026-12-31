@@ -4,15 +4,15 @@ import { test } from "vitest";
 import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeDragged as Dragged } from "./AutoMovieArchetypeDragged";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeDragged } from "./AutoMovieArchetypeDragged";
 
 test("stands every ground-drawn load on the floor with its contacts and mass", (): void => {
   const fixture: IPartFixture = openPartFixture({
-    plough: Dragged.part({ kind: "plough" }),
-    harrow: Dragged.part({ kind: "harrow" }),
-    log: Dragged.part({ kind: "log" }),
-    sledge: Dragged.part({ kind: "sledge" }),
+    plough: AutoMovieArchetypeDragged.part({ kind: "plough" }),
+    harrow: AutoMovieArchetypeDragged.part({ kind: "harrow" }),
+    log: AutoMovieArchetypeDragged.part({ kind: "log" }),
+    sledge: AutoMovieArchetypeDragged.part({ kind: "sledge" }),
   });
   try {
     for (const [kind, mass, expectedSites] of [
@@ -32,7 +32,7 @@ test("stands every ground-drawn load on the floor with its contacts and mass", (
 });
 
 test("places a plough's grips and a sledge's bed at authored sizes and preserves low/high detail", (): void => {
-  const part = Dragged.part({
+  const part = AutoMovieArchetypeDragged.part({
     kind: "sledge",
     length: 2.2,
     width: 0.9,
@@ -45,7 +45,7 @@ test("places a plough's grips and a sledge's bed at authored sizes and preserves
   });
   const read = (detail: "low" | "high") => {
     let result: unknown;
-    readPart(A.use(part, { detail }), (sledge) => {
+    readPart(AutoMovieArchetypePart.use(part, { detail }), (sledge) => {
       assert.ok(Math.abs(sledge.port("inside").at[1] - 0.35) <= 1e-6);
       assert.ok(Math.abs(sledge.port("coupling").at[2] - 1.1) <= 1e-6);
       assert.ok(Math.abs(sledge.weigh().mass - 95) <= 1e-5);

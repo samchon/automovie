@@ -8,7 +8,7 @@ import type { IClearanceSolid } from "./IClearanceSolid";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { createClearanceWorkspace } from "./createClearanceWorkspace";
 import { prepareClearancePart } from "./prepareClearancePart";
-import { turnsAboutLine } from "./turnsInItself";
+import { turnsAboutLine } from "./turnsAboutLine";
 
 /**
  * Hold the parts of solids that are proven more than once, and the buffers for each set of links.

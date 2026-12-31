@@ -2,7 +2,7 @@ import type { IAutoMovieEnvironmentEnclosed, IAutoMovieVector3 } from "@automovi
 import assert from "node:assert/strict";
 import { it } from "vitest";
 
-import { AutoMovieGeometryEnvironment as Environment } from "../../environment/AutoMovieGeometryEnvironment";
+import { AutoMovieGeometryEnvironment } from "../../environment/AutoMovieGeometryEnvironment";
 import { preparePoint } from "../rigid-transforms/rigidTransform";
 import { digestTestContent } from "../test/model/digestTestContent";
 import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
@@ -33,14 +33,14 @@ it("locates points in a joined hall and tunnel", () => {
     const air = prepareEnvironmentAir({ regions: [record] });
     const descriptors = [{ spaceId: record.spaceId, path: record.path, bounds: record.bounds,
       faces: record.faces.map((f) => ({ ...f, openings: [] })) }];
-    const locator = Environment.prepareRoomLocator(descriptors);
+    const locator = AutoMovieGeometryEnvironment.prepareRoomLocator(descriptors);
     assert.ok(Math.abs(locator.measure("hall")!.volumeCubicMeters - 72) < 1e-10);
     for (const [x, z, expected] of [[2, 8, "hall"], [0.5, 2, "hall"], [0.5, 8, null], [2, 4, "hall"]] as const) {
       const point = world({ x, y: 1.5, z });
       assert.equal(regionAtPoint([record], point)?.spaceId ?? null, expected);
       assert.equal(air.mediumAt(point).spaceId, expected);
       assert.equal(locator.at(point)?.spaceId ?? null, expected);
-      assert.deepEqual(Environment.roomOfPoint(descriptors, point), locator.at(point));
+      assert.deepEqual(AutoMovieGeometryEnvironment.roomOfPoint(descriptors, point), locator.at(point));
     }
     const ray = air.intervalsAlongRay(world({ x: 2, y: 1.5, z: 1 }), world({ x: 2, y: 1.5, z: 9 }));
     assert.equal(ray.intervals.length, 1);
@@ -58,11 +58,11 @@ it("keeps both arms of a concave room and excludes its pillar and notch", () => 
   }).record;
   const regions = [{ spaceId: "el", path: record.path, bounds: record.bounds,
     faces: record.faces.map((face) => ({ ...face, openings: [] })) }];
-  const locator = Environment.prepareRoomLocator(regions);
+  const locator = AutoMovieGeometryEnvironment.prepareRoomLocator(regions);
   for (const [x, z, inside] of [[4,1,true],[1,4,true],[4,4,false],[1,1,false]] as const) {
     const point = { x, y: 1, z };
     assert.equal(locator.at(point) !== null, inside);
-    assert.deepEqual(locator.at(point), Environment.roomOfPoint(regions, point));
+    assert.deepEqual(locator.at(point), AutoMovieGeometryEnvironment.roomOfPoint(regions, point));
   }
 });
 
@@ -142,7 +142,7 @@ it("follows a closing part on an enclosed side", () => {
     if (x) assert.equal(room.openSides[0]!.outline![0]!.x, 0);
     assert.equal(state.portals.find((p) => p.id === "stage/room/sides/panel")?.width ?? 0, x);
     const rooms = [{...room,faces:room.faces.map((face) => ({...face,openings:[]}))}];
-    const hit = Environment.prepareRoomLocator(rooms).at({x:1,y:1,z:1});
+    const hit = AutoMovieGeometryEnvironment.prepareRoomLocator(rooms).at({x:1,y:1,z:1});
     assert.deepEqual(hit,{spaceId:"stage/room",enclosed:x === 0});
     state.anchors.push({path:["eye"],frame:environmentFrame({x:0.5,y:1,z:-1})},
       {path:["target"],frame:environmentFrame({x:0.5,y:1,z:1})});

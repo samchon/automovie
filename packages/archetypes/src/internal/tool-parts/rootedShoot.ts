@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -100,7 +100,7 @@ function leafOf(leaf: {
   const slope: Measure = scaled<string>(side, form.leafRise);
   const root: Measure = scaled<string>(side, from);
   const base: Measure = scaled<string>(scaled<string>(-0.5, side), length);
-  const knot = (along: number, across: Measure): Sketch.ISection["outline"][number] => {
+  const knot = (along: number, across: Measure): AutoMovieArchetypeSketch.ISection["outline"][number] => {
     const out: Measure = scaled<string>(side, scaled<string>(sum<string>(along, -0.5), length));
     const aside: Measure = scaled<string>(across, width);
     return { point: axis === "z" ? [aside, out] : [out, aside], corner: true };
@@ -122,9 +122,9 @@ function leafOf(leaf: {
         ? { out: [0, 1, scaled<string>(-1, slope)], along: [1, 0, 0] }
         : { out: [scaled<string>(-1, slope), 1, 0], along: [1, slope, 0] },
     }),
-    drawing: Sketch.loft<string>([
-      Sketch.section<string>(scaled<string>(-0.5, thickness), turned),
-      Sketch.section<string>(scaled<string>(0.5, thickness), turned),
+    drawing: AutoMovieArchetypeSketch.loft<string>([
+      AutoMovieArchetypeSketch.section<string>(scaled<string>(-0.5, thickness), turned),
+      AutoMovieArchetypeSketch.section<string>(scaled<string>(0.5, thickness), turned),
     ]),
   };
 }

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClinicalMedical as Clinical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
+import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -11,7 +11,7 @@ type Length<D extends string> = IAutoMovieModelDeclaration.IExpression<D>;
 export function stretcherEnds<D extends string>(
   length: Length<D>,
   handle: Length<D>,
-  build: Clinical.IStretcherBuild,
+  build: AutoMovieArchetypeClinicalMedical.IStretcherBuild,
 ) {
   const grip = scaled(build.gripLength, handle);
   const bare = scaled(0.25, difference(handle, grip));

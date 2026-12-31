@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedMoment,
   IAutoMovieResolvedRig,
@@ -10,6 +10,7 @@ import type {
 
 import type { AutoMovieKinematicsStatementResolving } from "../../services/AutoMovieKinematicsStatementResolving";
 import type { IReading } from "./IReading";
+import type { IReadingEntry } from "./IReadingEntry";
 import { addressKey } from "./addressKey";
 import { answerReading } from "./answerReading";
 import { createReading } from "./createReading";
@@ -24,6 +25,7 @@ import { readStatement } from "./readStatement";
 import { readWinding } from "./readWinding";
 import { recallDecisions } from "./recallDecisions";
 import { recallParts } from "./recallParts";
+import { settleWindings } from "./settleWindings";
 import { tieMoments } from "./tieMoments";
 
 /** Read one more statement with the names and the moments of a staging that was read. */
@@ -56,6 +58,7 @@ function prepare(
   const { moments } = reading;
   listStatements(reading, staging.staging.statements, ["statements"]);
   const { moments: original, durations, statements } = staging;
+  settleWindings.recall(reading, statements);
   recall({ moments: original, durations, statements }, moments.length);
   for (let i = moments.length; i < original.length; ++i) moments.push(original[i]!);
   for (const duration of durations) reading.durations.push(duration);
@@ -137,9 +140,9 @@ function sameOwner(
 function readAgainst(
   base: IReading,
   statement: IAutoMovieStagingStatement,
-): { readonly report: Reading.IReadingReport; readonly value: IAutoMovieResolvedStatement } {
+): { readonly report: AutoMovieGeometryRigReadingOperations.IReadingReport; readonly value: IAutoMovieResolvedStatement } {
   const { top, report: initial } = base;
-  const report: Reading.IReadingReport = {
+  const report: AutoMovieGeometryRigReadingOperations.IReadingReport = {
     producer: initial.producer,
     errors: [...initial.errors],
     warnings: [...initial.warnings],
@@ -152,14 +155,14 @@ function readAgainst(
     openSet: undefined, cycleMembers: undefined, offsetTies: undefined,
     mannerTargets: undefined, pendingManners: undefined,
   };
-  const segments: Reading.ReadingPath = ["statement"];
+  const segments: AutoMovieGeometryRigReadingOperations.ReadingPath = ["statement"];
   if (
     statement.type === "group" ||
     statement.type === "cycle" ||
     statement.type === "choice" ||
     statement.type === "instant"
   ) {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "unsupported",
       segments: [...segments, "type"],
       value: statement.type,
@@ -170,7 +173,7 @@ function readAgainst(
     return { report, value: undefined as never };
   }
   if (statement.type === "relation" && statement.except !== undefined) {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "unsupported",
       segments: [...segments, "except"],
       expected: "A relation that holds in one time",
@@ -182,19 +185,8 @@ function readAgainst(
   }
   const node = statement.type === "keys" && statement.oscillation !== undefined
     ? expandOscillation(statement, report, segments)
-    : readWinding(statement);
-  if (node === null) {
-    Reading.addFinding(report, {
-      kind: "missing",
-      segments: [...segments, "aim", "turns", "count"],
-      expected: "An active whole-turn goal",
-      reason: "These headings differ by at most a half turn, so there is no supplemental goal to resolve.",
-      fix: "State a count of zero to ask explicitly for the short arc.",
-    });
-    return { report, value: undefined as never };
-  }
-  base.order = null;
-  const read: IAutoMovieResolvedStatement | null = readStatement(reading, {
+    : statement;
+  const entry: IReadingEntry = {
     node,
     segments,
     address: { path: [statement.id], passes: [] },
@@ -206,7 +198,20 @@ function readAgainst(
     inside: [],
     open: false,
     cycle: null,
-  });
+  };
+  base.order = null;
+  const isStated: boolean = readWinding(reading, entry);
+  if (!isStated)
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
+      kind: "missing",
+      segments: [...segments, "aim", "turns", "count"],
+      expected: "An active whole-turn goal",
+      reason: "These headings differ by at most a half turn, so there is no supplemental goal to resolve.",
+      fix: "State a count of zero to ask explicitly for the short arc.",
+    });
+  const read: IAutoMovieResolvedStatement | null = isStated
+    ? readStatement(reading, entry)
+    : null;
   const { order } = reading;
   if (order && order.reading.moments.length === base.moments.length &&
       order.reading.durations.length === base.durations.length)

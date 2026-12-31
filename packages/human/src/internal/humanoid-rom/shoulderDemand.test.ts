@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
@@ -9,31 +9,31 @@ test("both sides of every stored ray bracket Chen's boundary within one milliont
   const { HUMAN_SHOULDER_BORDER } = await import("./HUMAN_SHOULDER_BORDER");
   // Chen 1986, Tables 3.1 and 3.3. Rotate the measured frame about
   // its vertical and lateral axes, then sum the five powers directly.
-  const polar = M.radians(79.08);
-  const bearing = M.radians(59.29);
+  const polar = AutoMovieGeometryMath.radians(79.08);
+  const bearing = AutoMovieGeometryMath.radians(59.29);
   const means = [1.49896, -0.09266, -0.24693, -0.29213, 0.18903, 0.58438, 0.45450, 0.00604, -0.43012, -0.46720];
   const variances = [0.03091, 0.00232, 0.01395, 0.02770, 0.04548, 0.04255, 0.01727, 0.08065, 0.04394, 0.09848];
   for (const [ray, end] of HUMAN_SHOULDER_BORDER.left.entries()) {
-    const azimuth = M.radians(ray);
+    const azimuth = AutoMovieGeometryMath.radians(ray);
     const margin = (swing: number): number => {
-      const angle = M.radians(swing);
-      const x = M.sin(angle) * M.sin(azimuth);
-      const y = M.cos(angle);
-      const z = -M.sin(angle) * M.cos(azimuth);
-      const radial = x * M.cos(bearing) + y * M.sin(bearing);
-      const around = M.atan2(y * M.cos(bearing) - x * M.sin(bearing),
-        radial * M.cos(polar) - z * M.sin(polar));
-      const axial = radial * M.sin(polar) + z * M.cos(polar);
+      const angle = AutoMovieGeometryMath.radians(swing);
+      const x = AutoMovieGeometryMath.sin(angle) * AutoMovieGeometryMath.sin(azimuth);
+      const y = AutoMovieGeometryMath.cos(angle);
+      const z = -AutoMovieGeometryMath.sin(angle) * AutoMovieGeometryMath.cos(azimuth);
+      const radial = x * AutoMovieGeometryMath.cos(bearing) + y * AutoMovieGeometryMath.sin(bearing);
+      const around = AutoMovieGeometryMath.atan2(y * AutoMovieGeometryMath.cos(bearing) - x * AutoMovieGeometryMath.sin(bearing),
+        radial * AutoMovieGeometryMath.cos(polar) - z * AutoMovieGeometryMath.sin(polar));
+      const axial = radial * AutoMovieGeometryMath.sin(polar) + z * AutoMovieGeometryMath.cos(polar);
       let mean = 0;
       let variance = 0;
       let power = 1;
       for (let i = 0; i < means.length; i += 2) {
-        const odd = power * M.sin(around);
+        const odd = power * AutoMovieGeometryMath.sin(around);
         mean += power * means[i]! + odd * means[i + 1]!;
         variance += power * power * variances[i]! + odd * odd * variances[i + 1]!;
-        power *= M.cos(around);
+        power *= AutoMovieGeometryMath.cos(around);
       }
-      return axial - M.cos(mean + Math.sqrt(variance));
+      return axial - AutoMovieGeometryMath.cos(mean + Math.sqrt(variance));
     };
     assert.ok(margin(end - 1e-6) > 0 && margin(end + 1e-6) < 0, String(ray));
     assert.equal(HUMAN_SHOULDER_BORDER.right[(ray + 180) % 360], end);

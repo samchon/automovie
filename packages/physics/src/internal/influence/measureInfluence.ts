@@ -1,4 +1,4 @@
-import { AutoMovieGeometryGravity as Gravity } from "@automovie/geometry";
+import { AutoMovieGeometryGravity, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
@@ -7,15 +7,33 @@ import type {
 
 import type { AutoMoviePhysicsInfluenceMeasuring } from "../../services/AutoMoviePhysicsInfluenceMeasuring";
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
+import { upperSum } from "../clearance/upperSum";
 import type { IFinding } from "../findings/IFinding";
 import { answerWith } from "../findings/answerWith";
 import { createFinding } from "../findings/createFinding";
+import { SPARE } from "../free-flight/SPARE";
 import { FRAME } from "./FRAME";
+import { FRAME_BOUNDS } from "./FRAME_BOUNDS";
+import { FRAME_RATES } from "./FRAME_RATES";
+import type { IEntryBound } from "./IEntryBound";
 import type { IForceFit } from "./IForceFit";
+import type { IFrameBound } from "./IFrameBound";
+import type { IFrameRates } from "./IFrameRates";
 import type { IFrameShares } from "./IFrameShares";
-import { findRise } from "./findRise";
+import type { IInfluenceBound } from "./IInfluenceBound";
+import type { ILinkBounds } from "./ILinkBounds";
+import type { IPassing } from "./IPassing";
+import type { IRateMiss } from "./IRateMiss";
+import type { IRateTime } from "./IRateTime";
+import type { IWrenchRates } from "./IWrenchRates";
+import { boundLinks } from "./boundLinks";
+import { boundMove } from "./boundMove";
+import { boundMoveRates } from "./boundMoveRates";
+import { findImmersion } from "./findImmersion";
+import { findPassing } from "./findPassing";
 import { fitForces } from "./fitForces";
 import { listFrameSeconds } from "./listFrameSeconds";
+import { missOfRates } from "./missOfRates";
 import { orderInterval } from "./orderInterval";
 import { prepareInfluences } from "./prepareInfluences";
 import { readBodyFrames } from "./readBodyFrames";
@@ -29,6 +47,25 @@ import { writeForceCurves } from "./writeForceCurves";
 export function measureInfluence(
   props: AutoMoviePhysicsInfluenceMeasuring.IProps,
 ): IAutoMovieStagingResult<AutoMoviePhysicsInfluenceMeasuring.IMeasured, AutoMoviePhysicsInfluenceMeasuring.IMeasured> {
+  // A distant wave may admit only the ordinary precision. Rebuild its bounds
+  // and all dependent curves together so no reading uses another sea's proof.
+  let refused: RangeError | undefined;
+  try {
+    return measureAtPrecision(props, (error) => {
+      refused = error;
+      throw error;
+    });
+  } catch (error) {
+    if (refused === undefined || error !== refused) throw error;
+    return measureAtPrecision(props, undefined, refused.message);
+  }
+}
+
+function measureAtPrecision(
+  props: AutoMoviePhysicsInfluenceMeasuring.IProps,
+  precisionFailure?: (error: RangeError) => never,
+  refusal?: string,
+): ReturnType<typeof measureInfluence> {
   const { roots, laws, gravity } = props;
   const told: IFinding[] = [];
   const tolerance: number = props.tolerance > 0
@@ -69,6 +106,7 @@ export function measureInfluence(
     0,
     undefined,
     sample,
+    precisionFailure,
   );
 
   const root: Float64Array = new Float64Array(FRAME);
@@ -102,6 +140,15 @@ export function measureInfluence(
     }
     return frames;
   }
+  /** For each body that laws share, the rates of its links over the first time that was asked, which is that of a whole cubic. */
+  const rated: Map<number, { readonly from: number; readonly to: number; readonly links: (link: number) => IFrameRates }> = new Map();
+  function rateBody(body: number, from: number, to: number): (link: number) => IFrameRates {
+    const known = rated.get(body);
+    if (known && known.from === from && known.to === to) return known.links;
+    const links = boundLinks(bodies[body]!, boundMoveRates(roots[body]!, from, to), from, to, FRAME_RATES);
+    if (known === undefined && uses[body]! > 1) rated.set(body, { from, to, links });
+    return links;
+  }
   /** The mass by which the error of the forces on a body counts. */
   const counted: Map<number, number> = new Map();
   function massOf(body: number): number {
@@ -132,11 +179,14 @@ export function measureInfluence(
   /** How many bodies are in each fluid. */
   const surrounded: Map<number, number> = new Map();
   const partings: Map<number, number> = new Map();
-  for (const { body, source, reads, edges, law } of influences) {
+  /** Ties of which it is told already that their parting is not decided. */
+  const undecided: Set<number> = new Set();
+  for (const { body, source, reads, others, law } of influences) {
     const { body: number, links } = bodies[body];
     const { inside, parts, entry } = law;
-    const limit: number = tolerance * massOf(body) * Gravity.STANDARD;
-    const extent: number = reaches[body] ??= bodyReach(links);
+    const limit: number = tolerance * massOf(body) * AutoMovieGeometryGravity.STANDARD;
+    reaches[body] ??= bodyReach(links);
+    const extent: number = reaches[body];
     const lever: number = readLever(number, extent, laws[source]);
     const own: AutoMoviePhysicsInfluencePreparing.ILaw = laws[source];
     // A body without any extent is turned by a stated moment alone, whose own size counts then.
@@ -154,19 +204,25 @@ export function measureInfluence(
     /** The first reading at which the centre of a field was within a link without a volume. */
     const within: (readonly [link: number, second: number])[] = [];
     let wrench: Float64Array | undefined;
-    /** How far a tie is pulled beyond its limit, and how deep the body is in a fluid, by the seconds that were read. */
+    /**
+     * How far a tie is pulled beyond its limit, how deep the centre of a field is within a link and how deep the body is in a
+     * fluid, by the seconds that were read.
+     */
+    const centres = inside ? new Map<number, number>() : null;
     const pulls = parts ? new Map<number, number>() : null;
     const depths = entry ? new Map<number, number>() : null;
+    const entryBound: IEntryBound | null = entry && entry.bound();
     const read = (second: number, out: Float64Array): void => {
       ++sample.epoch;
       const placed: readonly Float64Array[] = place(second, reads);
       if (inside && within.length === 0) {
-        const [link, depth] = inside(second, placed);
+        const [link, depth] = inside.read(second, placed);
+        centres!.set(second, depth);
         if (depth > 0) within.push([link, second]);
       }
       if (parts && known === undefined)
         pulls!.set(second, parts.pull(second, placed) - parts.most);
-      if (entry) depths!.set(second, -entry(second, placed));
+      if (entry) depths!.set(second, -entry.read(second, placed));
       (wrench ??= new Float64Array(6 * links.length)).fill(0);
       law.act(second, placed, wrench);
       for (const [index, link] of law.links.entries())
@@ -188,10 +244,15 @@ export function measureInfluence(
         (curve) => listFrameSeconds(curve, first, last),
       ),
     );
+    const shaped: readonly number[] = others.flatMap(({ during: { start: from, end: to }, frame, curve }) => [
+      from,
+      to,
+      ...[frame, curve].flatMap((one) => listFrameSeconds(one, Math.max(first, from), Math.min(last, to))),
+    ]);
 
     const knots: readonly number[] = [
       first,
-      ...[...new Set([...law.seconds, ...moved, ...edges])].filter((second) => second > first && second < last).sort((
+      ...[...new Set([...law.seconds, ...moved, ...shaped])].filter((second) => second > first && second < last).sort((
         a,
         b,
       ) => a - b),
@@ -202,9 +263,63 @@ export function measureInfluence(
       coefficients: [new Float64Array(24 * law.links.length)],
       marks: [],
       miss: null,
+      open: null,
+    });
+    const { rates } = law;
+    /** The frames of the bodies at the ends of the times that are bounded, which no reading writes over. */
+    const posed: Map<number, readonly Float64Array[]> = new Map();
+    function pose(second: number): readonly Float64Array[] {
+      const saved: readonly Float64Array[] | undefined = posed.get(second);
+      if (saved !== undefined) return saved;
+      const placed: readonly Float64Array[] = place(second, reads);
+      const copies: Float64Array[] = [];
+      for (const one of reads) copies[one] = placed[one]!.slice();
+      posed.set(second, copies);
+      return copies;
+    }
+    function motion(from: number, to: number): IRateTime {
+      // Each pass over the fit or the entry marks can drop older endpoints.
+      for (const second of posed.keys()) if (second < from) posed.delete(second);
+      ++sample.epoch;
+      const seconds: number = to - from;
+      const moving: Map<number, (link: number) => IFrameRates> = new Map();
+      return {
+        from, to, seconds,
+        begun: pose(from),
+        ended: pose(to),
+        links: (one, link) => {
+          let linkRates: ((link: number) => IFrameRates) | undefined = moving.get(one);
+          if (linkRates === undefined) {
+            linkRates = rateBody(one, from, to);
+            moving.set(one, linkRates);
+          }
+          return linkRates(link);
+        },
+      };
+    }
+    /** Bound how far a cubic misses the forces between two seconds, over what is allowed. */
+    const missOf: ((from: number, to: number) => IRateMiss) | null = rates && ((from, to) => {
+      const seconds: number = to - from;
+      const wrenches: readonly IWrenchRates[] = rates(motion(from, to));
+      let magnitude: number = 0;
+      let [smooth, rough, chord]: [number, number, number] = [0, 0, 0];
+      for (const [index, { force, moment }] of wrenches.entries())
+        for (const [group, value] of [force, moment].entries()) {
+          const allowed: number = limits[2 * index + group]!;
+          // What nothing limits is no error.
+          if (allowed === Infinity) continue;
+          const missed: IRateMiss = missOfRates(value, seconds);
+          magnitude = Math.max(magnitude, ((value.terms[0]! + value.rest) / allowed) * (1 + SPARE));
+          const bend: number = value.terms[2] ?? Infinity;
+          const off: number = bend === Infinity ? Infinity : bend * seconds * seconds / 4 + 2 * value.rest;
+          chord = Math.max(chord, (off / allowed) * (1 + SPARE));
+          if (missed.smooth > 0) smooth = Math.max(smooth, missed.smooth / allowed);
+          if (missed.rough > 0) rough = Math.max(rough, missed.rough / allowed);
+        }
+      return { smooth, rough, chord, magnitude };
     });
     let fit: IForceFit = last > first
-      ? fitForces(read, 6 * law.links.length, knots, signs, limits)
+      ? fitForces(read, 6 * law.links.length, knots, signs, limits, missOf)
       : nothing();
 
     const { marks } = fit;
@@ -218,39 +333,101 @@ export function measureInfluence(
       });
       surrounded.set(source, (surrounded.get(source) ?? 0) + 1);
     }
-    if (parts && known === undefined && last > first) {
-      const over = (second: number): number => {
-        const saved = pulls!.get(second);
-        if (saved !== undefined) return saved;
-        ++sample.epoch;
-        return parts.pull(second, place(second, reads)) - parts.most;
+    /** Bound a value of the law between two marks, with the movements that are given. */
+    const boundBy = (
+      bound: IInfluenceBound | null,
+      offset: number,
+    ): ((from: number, to: number) => number) | null => bound && ((from, to) => {
+      ++sample.epoch;
+      const placed: readonly Float64Array[] = place(from, reads);
+      const moving: Map<number, (link: number) => IFrameBound> = new Map();
+      const linkBounds: ILinkBounds = (one, link) => {
+        let linkBound: ((link: number) => IFrameBound) | undefined = moving.get(one);
+        if (linkBound === undefined) {
+          linkBound = boundLinks(bodies[one]!, boundMove(roots[one]!, from, to), from, to, FRAME_BOUNDS);
+          moving.set(one, linkBound);
+        }
+        return linkBound(link);
       };
-      const second: number | null = over(first) > 0
-        ? first
-        : findRise(over, marks);
+      return upperSum(bound(from, to, placed, linkBounds), -offset);
+    });
+    if (parts && known === undefined && last > first) {
+      const { second, open }: IPassing = findPassing(
+        (at) => {
+          const saved = pulls!.get(at);
+          if (saved !== undefined) return saved;
+          ++sample.epoch;
+          return parts.pull(at, place(at, reads)) - parts.most;
+        },
+        boundBy(parts.bound, parts.most),
+        marks,
+      );
+      if (open !== null && !undecided.has(source)) {
+        undecided.add(source);
+        told.push(createFinding(PRODUCER, "undecided", [law.statement, open, parts.most], "a pull that is proved to stay within what the tie bears", `Behind second ${open} it is not proved that the pull of statement ${law.statement} stays within ${parts.most} newtons between the seconds that were read. The tie parts ${second === null ? "at none of them" : `at second ${second}, and nothing shows that it does before`}.`, "Give its ends movements that are known, or let it bear more than the greatest pull.", "warning"));
+      }
       if (second !== null) {
         partings.set(source, second);
         fit = second > first ? cutFit(fit, second) : nothing();
       }
     }
+    if (inside && within.length === 0 && last > first) {
+      const { second, open }: IPassing = findPassing(
+        (at) => {
+          const saved = centres!.get(at);
+          if (saved !== undefined) return saved;
+          ++sample.epoch;
+          return inside.read(at, place(at, reads))[1];
+        },
+        boundBy(inside.bound, 0),
+        marks,
+      );
+      if (second !== null) {
+        ++sample.epoch;
+        within.push([inside.read(second, place(second, reads))[0], second]);
+      } else if (open !== null)
+        told.push(createFinding(PRODUCER, "undecided", [law.statement, number, open], "a centre that is proved to stay outside of what bounds no volume", `Behind second ${open} it is not proved that the centre of the field of statement ${law.statement} stays outside of the links of body ${number} whose solids bound no volume. It is outside of them at every second that was read.`, "Close the meshes of the body, or give the field a movement that is known.", "warning"));
+    }
     if (entry) {
-      const second: number | null = findRise(
+      const crossing = (kind: keyof IEntryBound): ((from: number, to: number) => number) | null => {
+        const bound = boundBy(entryBound && entryBound[kind], 0);
+        const { depth } = entry;
+        if (!depth || !bound) return bound;
+        return (from, to) => {
+          const quick: number = bound(from, to);
+          if (quick <= 0) return quick;
+          const last: number = AutoMovieGeometryMath.adjacentFloat64(to, false);
+          if (last <= from) return quick;
+          const [least, greatest] = depth(motion(from, last));
+          return Math.min(quick, kind === "sinks" ? greatest : -least);
+        };
+      };
+      const { second, open, dry } = findImmersion(
         (one) => {
           const saved = depths!.get(one);
           if (saved !== undefined) return saved;
           ++sample.epoch;
-          return -entry(one, place(one, reads));
+          return -entry.read(one, place(one, reads));
         },
+        crossing("sinks"),
+        crossing("rises"),
         marks,
-        ENTRY_EVENT_WIDTH,
       );
       if (second !== null)
         entered.push({ second, statement: law.statement, body: number });
+      if (open !== null)
+        told.push(createFinding(PRODUCER, "undecided", [law.statement, number, open], "a first touch of the surface that is proved to be the first", `Behind second ${open} it is not proved that body ${number} does not touch the fluid of statement ${law.statement} between the seconds that were read. ${dry === undefined ? "" : `It was first found outside at second ${dry}. `}${second === null ? "It comes into it at none of them" : `It is found to come into it at second ${second}, and nothing shows that it does not before`}.`, "Give the surface a movement that is known, or keep the body clear of it.", "warning"));
     }
     for (const [link, second] of within)
       told.push(createFinding(PRODUCER, "missing", [law.statement, number, link, second], "solids that bound a volume", `The centre of the field of statement ${law.statement} is within link ${link} of body ${number} at second ${second}, and no solid of that link bounds a volume, so nothing tells how its mass is spread. It is assumed to lie at the centre of mass.`, "Close a mesh of the link, or give it a solid with a volume."));
     if (fit.miss)
       told.push(createFinding(PRODUCER, "missed", [law.statement, number, fit.miss.second, fit.miss.error], "an error of 1 as a multiple of the allowed one", `The force of statement ${law.statement} on body ${number} is missed by ${fit.miss.error} times the allowed error near second ${fit.miss.second}. The nearest curve is given.`, "Allow a greater error, or smooth what jumps there."));
+    if (fit.open !== null) {
+      const detail: string = (fit.unproved && fit.unproved.error < Infinity
+        ? ` The error bound up to second ${fit.unproved.end} is ${fit.unproved.error} times the tolerance.` : "") +
+        (refusal && own.type === "fluid" && own.waves ? ` The ordinary wave precision was used. ${refusal}` : "");
+      told.push(createFinding(PRODUCER, "undecided", [law.statement, number, fit.open], "a force that is proved to stay within the tolerance", `Behind second ${fit.open} it is not proved that the curves for statement ${law.statement} on body ${number} stay within the tolerance.${detail} The fit there meets it by an estimate alone.`, "Give everything that the statement reads a movement that is known, smooth what jumps there, or allow a greater error.", "warning"));
+    }
 
     const curves: readonly IAutoMovieStagedCurve[] = writeForceCurves(
       fit,
@@ -340,21 +517,17 @@ const PRODUCER: string = "AutoMoviePhysicsInfluenceMeasuring.measure";
 /** Producer name for findings reported by {@link measureInfluence}. */
 const FALLBACK_TOLERANCE: number = 1 / 1000;
 
-/**
- * Sided fluid-entry event time bracket (`2^-42` s ≈ 0.23 ps), keeping entry
- * surface height accurate within `1e-12` m independently of the smooth force
- * cubic's knot width.
- */
-const ENTRY_EVENT_WIDTH: number = 1 / 4_398_046_511_104;
-
 /** Keep the pieces of a fit up to a second behind its begin. What was missed behind it is no fault any more. */
 function cutFit(
-  { times, coefficients, marks, miss }: IForceFit,
+  fit: IForceFit,
   second: number,
 ): IForceFit {
+  const { times, coefficients, marks, miss, open }: IForceFit = fit;
   const count: number = times.findIndex((time) => time >= second);
-  if (count < 0) return { times, coefficients, marks, miss };
+  if (count < 0) return fit;
   return {
+    open: open !== null && open < second ? open : null,
+    unproved: fit.unproved && fit.unproved.end <= second ? fit.unproved : undefined,
     times: [...times.slice(0, count), second],
     coefficients: coefficients.slice(0, count),
     marks: marks.filter((mark) => mark < second),

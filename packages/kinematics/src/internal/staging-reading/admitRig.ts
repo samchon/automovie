@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedCoordinate,
   IAutoMovieResolvedLink,
@@ -378,16 +378,16 @@ function remapCoupling(
 
 /** One reading. Its value counts only when the report has no error. */
 interface IRead {
-  readonly report: Reading.IReadingReport;
+  readonly report: AutoMovieGeometryRigReadingOperations.IReadingReport;
   readonly value: IAutoMovieResolvedRig;
 }
 
 /** Test a whole rig as it stands and write it with numbers in place of names. */
 function readRig(rig: IAutoMovieRig): IRead {
-  const report: Reading.IReadingReport = Reading.openReport(
+  const report: AutoMovieGeometryRigReadingOperations.IReadingReport = AutoMovieGeometryRigReadingOperations.openReport(
     "AutoMovieKinematicsRigAdmission.admit",
   );
-  const { layout, coordinates, couplings, shares }: Reading.IRigLaws = Reading.readRigLaws(
+  const { layout, coordinates, couplings, shares }: AutoMovieGeometryRigReadingOperations.IRigLaws = AutoMovieGeometryRigReadingOperations.readRigLaws(
     rig,
     report,
   );

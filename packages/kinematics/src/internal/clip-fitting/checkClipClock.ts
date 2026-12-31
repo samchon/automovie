@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieTolerance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { quaternionAt } from "../frame-reading/quaternionAt";
@@ -52,19 +52,19 @@ export function checkClipClock(
     const l = rates[j]!;
     const r = rates[i]!;
     const arrival = r.incomingTravel ?? r.travel;
-    const speed = Math.max(M.norm(l.travel), M.norm(arrival)) / pace;
+    const speed = Math.max(AutoMovieGeometryMath.norm(l.travel), AutoMovieGeometryMath.norm(arrival)) / pace;
     const middle = (axis: number) => 3 * (b[axis]! - a[axis]!) / h -
       (l.travel[axis]! + arrival[axis]!) / pace;
-    const bound = Math.max(speed, M.hypot(middle(0), middle(1), middle(2)));
+    const bound = Math.max(speed, AutoMovieGeometryMath.hypot(middle(0), middle(1), middle(2)));
     // A normalized quaternion's angular speed is bounded by twice
     // the raw derivative over its minimum norm. Project all controls
     // on the midpoint direction of the shorter hemisphere.
-    const turn = Q.angle(quaternionAt(a, 3), quaternionAt(b, 3));
-    const omega = Math.max(M.norm(l.turning), M.norm(r.turning)) / pace;
-    const lower = M.cos(turn / 4) - h * omega / 6;
-    const derivative = 6 * M.sin(turn / 4) / h + omega;
+    const turn = AutoMovieGeometryQuaternion.angle(quaternionAt(a, 3), quaternionAt(b, 3));
+    const omega = Math.max(AutoMovieGeometryMath.norm(l.turning), AutoMovieGeometryMath.norm(r.turning)) / pace;
+    const lower = AutoMovieGeometryMath.cos(turn / 4) - h * omega / 6;
+    const derivative = 6 * AutoMovieGeometryMath.sin(turn / 4) / h + omega;
     if (lower <= 0 || (2 * derivative * miss + Math.abs(end - start - h) * omega) >
-        lower * M.radians(tolerance.angle)) unresolved = true;
+        lower * AutoMovieGeometryMath.radians(tolerance.angle)) unresolved = true;
     // In addition to time displacement, the Hermite velocity weights
     // change by at most a quarter of the change of duration.
     const change = Math.abs(end - start - h);
@@ -81,8 +81,8 @@ export function checkClipClock(
     // Restrict the source cubic to the first and last representable
     // interior instants. Between them the value and derivative at both
     // ends reproduce that cubic. No staging instant lies in either gap.
-    const last = error === 0 ? end : M.adjacentFloat64(end, false);
-    const first = before === 0 ? start : M.adjacentFloat64(start, true);
+    const last = error === 0 ? end : AutoMovieGeometryMath.adjacentFloat64(end, false);
+    const first = before === 0 ? start : AutoMovieGeometryMath.adjacentFloat64(start, true);
     const guards = [];
     for (const t of new Set([first, last])) {
       if (t <= start || t >= end) continue;

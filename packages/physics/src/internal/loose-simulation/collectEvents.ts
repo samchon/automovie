@@ -5,6 +5,7 @@ import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseMeet } from "./ILooseMeet";
 import type { ILooseRule } from "./ILooseRule";
+import type { ILooseWorkspace } from "./ILooseWorkspace";
 import { SAME } from "./SAME";
 import { collectLaps } from "./collectLaps";
 import { leavesOf } from "./leavesOf";
@@ -14,12 +15,14 @@ import { readRigidFrame } from "./readRigidFrame";
 /**
  * List what happened, and the pairs that met without a statement.
  *
- * Of the many touches of two parts the first one is an event, and so is each impact of two
- * solids. What a touch hands over is what its first step does. A part that comes apart is on both sides of its event.
+ * Sum strikes over all solids of each ordered part pair in the step.
+ * Without a strike, the first touch reports the force integrated over
+ * that step. A part that comes apart is on both sides of its event.
  */
 export function collectEvents(
   one: ILooseCase,
   frames: readonly ILooseFrame[],
+  storage?: ILooseWorkspace,
 ): Pick<AutoMoviePhysicsLooseSimulation.ISimulated, "events" | "assumed"> {
   const { matters, movers, solids, rigids, shifts } = one;
   const events: AutoMoviePhysicsLooseSimulation.IEvent[] = [];
@@ -56,6 +59,7 @@ export function collectEvents(
   }
   function matterId(cord: number): number {
     if (!matterPartIds) {
+      storage?.bytes(matters.length * Int32Array.BYTES_PER_ELEMENT);
       matterPartIds = new Int32Array(matters.length).fill(-1);
       matterParts = new Array(matters.length);
     }
@@ -70,6 +74,7 @@ export function collectEvents(
   }
   function solidId(solid: number): number {
     if (!solidPartIds) {
+      storage?.bytes(solids.length * Int32Array.BYTES_PER_ELEMENT);
       solidPartIds = new Int32Array(solids.length).fill(-1);
       solidParts = new Array(solids.length);
     }
@@ -191,6 +196,7 @@ export function collectEvents(
       steps.entries()
     ) {
       if (touches.length > 0) {
+        one.work?.debit("operations", touches.length);
         const stepTouches: Map<number, {
           readonly metKey: number;
           readonly a: AutoMoviePhysicsLooseSimulation.IPart;
@@ -231,6 +237,7 @@ export function collectEvents(
       }
 
       if (strikes.length > 0 || hits.length > 0) {
+        one.work?.debit("operations", strikes.length + hits.length);
         const struck: Map<number, {
           readonly meet: ILooseMeet;
           readonly a: AutoMoviePhysicsLooseSimulation.IPart;
@@ -297,6 +304,7 @@ export function collectEvents(
           state.places,
           state.rigids,
           second,
+          "left",
         ).place;
         events.push({
           second,

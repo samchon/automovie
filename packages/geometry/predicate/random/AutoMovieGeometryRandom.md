@@ -2,24 +2,28 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns deterministic seeded 2D multi-octave fractal gradient noise in `src/internal/gradient-noise/createFractalNoise2.ts` without caller-specific rules. Earlier checks verified repeatability, seed independence, `[-1, 1]` bounds over 10,000 samples, continuity across zero planes, aperiodicity, and `GRADIENT_NOISE_2_BOUND` / `octaves` / `roughness` refusals in `src/random/AutoMovieGeometryRandom.test.ts`.
+Geometry owns deterministic seeded 2D multi-octave fractal gradient noise in `src/internal/gradient-noise/createFractalNoise2.ts` without caller-specific rules.
+
+The inputs are a seed, the number of octaves and their roughness, and then any points of a plane. The result is one value from -1 to 1 at each point, the same on every machine. Seeded draws are Geometry's work, and the field has no unit and no subject. Terrain needs the slope as well, so `src/internal/graded-ground/prepareGroundRelief.ts` reads `createFractalNoise2Slope.ts`. This reader gives the same values without computing that slope.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `createFractalNoise2.ts`; prepares per-octave gradient noise readers and amplitude normalization once at setup so each `(x, y)` probe evaluates only the requested `octaves` with zero setup overhead.
-- Shape construction: Reviewed and inapplicable; 2D scalar noise field.
-- Spatial queries: Reviewed and inapplicable; lattice noise evaluation.
-- Coupling: Reviewed and applied over `createGradientNoise2`.
-- Numerical decisions: Reviewed and applied; enforces `GRADIENT_NOISE_2_BOUND = 2^25`, positive integer `octaves`, and `roughness in (0, 1)`, previously verified in `AutoMovieGeometryRandom.test.ts`.
-- Approximation: Reviewed and inapplicable; exact octave summation.
+- Requested properties: The reader returns the value and computes no slope. `prepareNoiseOctaves.ts` prepares one reader per octave and the sum of the amplitudes, so a point costs only its octaves.
+- Shape construction: Inapplicable to a noise field.
+- Spatial queries: Inapplicable. Each octave finds its lattice cell by rounding down.
+- Coupling: The octaves add in closed form.
+- Numerical decisions: `octaves` must be a positive integer and `roughness` must lie between zero and one. A coordinate whose finest lattice index would pass `2^25` is refused. Frequencies are powers of two, so scaling a coordinate rounds nothing.
+- Approximation: The noise is defined by this sum. It adds the octaves in the same order as `createFractalNoise2Slope`, over octave values from the same operations, so both give the same bits. The last step limits the value to `[-1, 1]`.
+
+The public cases have not run on this revision, and no case compares the two readers.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across creation calls; prepares per-octave seeds and weights once and reuses them across all `(x, y)` probes (`AutoMovieGeometryRandom.test.ts`). Builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+Each created reader prepares its octave seeds and the sum of the amplitudes once. Each octave keeps the four gradients of the lattice cell that it read last and draws them again only when the cell changes. The gradients follow from the seed and the cell alone, so the order of the points changes no value. Two readers share nothing.
 
 - satisfied: true
 
@@ -27,24 +31,28 @@ Stateless across creation calls; prepares per-octave seeds and weights once and 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns deterministic seeded 3D multi-octave fractal gradient noise in `src/internal/gradient-noise/createFractalNoise3.ts` without caller-specific rules. Earlier checks verified repeatability, `[-1, 1]` bounds over 10,000 samples, continuity across zero planes, aperiodicity, and `GRADIENT_NOISE_3_BOUND` / `octaves` / `roughness` refusals in `src/random/AutoMovieGeometryRandom.test.ts`.
+Geometry owns deterministic seeded 3D multi-octave fractal gradient noise in `src/internal/gradient-noise/createFractalNoise3.ts` without caller-specific rules.
+
+The inputs are a seed, the number of octaves and their roughness, and then any points in space. The result is one value from -1 to 1 at each point. A field through space needs no flat map of a surface, so it has no seams there. It takes its octaves from the same preparation as the field over a plane, and nothing in it names a material or a scale.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `createFractalNoise3.ts`; prepares per-octave 3D noise readers and normalization once during creation so each `(x, y, z)` sample runs only the octave loop.
-- Shape construction: Reviewed and inapplicable; 3D scalar noise field.
-- Spatial queries: Reviewed and inapplicable; lattice noise evaluation.
-- Coupling: Reviewed and applied over `createGradientNoise3`.
-- Numerical decisions: Reviewed and applied; enforces `GRADIENT_NOISE_3_BOUND = 2^16`, positive integer `octaves`, and `roughness in (0, 1)`, previously verified in `AutoMovieGeometryRandom.test.ts`.
-- Approximation: Reviewed and inapplicable; exact octave summation.
+- Requested properties: The reader returns one value. `prepareNoiseOctaves.ts` prepares one reader per octave and the sum of the amplitudes, so a point costs only its octaves.
+- Shape construction: Inapplicable to a noise field.
+- Spatial queries: Inapplicable. Each octave finds its lattice cell by rounding down.
+- Coupling: The octaves add in closed form.
+- Numerical decisions: `octaves` must be a positive integer and `roughness` must lie between zero and one. A coordinate whose finest lattice index would pass `2^16` is refused. Frequencies are powers of two, so scaling a coordinate rounds nothing.
+- Approximation: The noise is defined by this sum. The last step limits the value to `[-1, 1]`.
+
+The public cases have not run on this revision.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across creation calls; reuses prepared octave readers across all 3D point probes (`AutoMovieGeometryRandom.test.ts`). Builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+Each created reader prepares its octave seeds and the sum of the amplitudes once. Each octave keeps the eight gradients of the lattice cell that it read last and draws them again only when the cell changes. The gradients follow from the seed and the cell alone, so the order of the points changes no value. Two readers share nothing.
 
 - satisfied: true
 
@@ -52,24 +60,28 @@ Stateless across creation calls; reuses prepared octave readers across all 3D po
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns deterministic seeded 2D gradient noise in `src/internal/gradient-noise/createGradientNoise2.ts` without caller-specific rules. Earlier checks verified repeatability, seed independence, `[-1, 1]` bounds, exact `0` at 1,000 integer lattice points, continuity, aperiodicity, and `GRADIENT_NOISE_2_BOUND` / `Infinity` / `MAX_VALUE` refusals in `src/random/AutoMovieGeometryRandom.test.ts`.
+Geometry owns deterministic seeded 2D gradient noise in `src/internal/gradient-noise/createGradientNoise2.ts` without caller-specific rules.
+
+The input is a seed, and then any points of a plane. The result is one smooth value from -1 to 1 at each point, with one scale of detail. `createFractalNoise2.ts` adds such fields for its octaves. `packages/human/src/internal/skin-appearance/furrowHumanLips.ts` reads value noise, which is another function with other values at the same seed, so the two repeat nothing.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `createGradientNoise2.ts`; parses the 16-hex seed key once at setup and evaluates 4 lattice corners per `(x, y)` probe with quintic fade.
-- Shape construction: Reviewed and inapplicable; 2D lattice noise.
-- Spatial queries: Reviewed and inapplicable; constant 4-corner lookup.
-- Coupling: Reviewed and applied via integer lattice hashing and bilinear interpolation.
-- Numerical decisions: Reviewed and applied; enforces `GRADIENT_NOISE_2_BOUND = 2^25` so integer lattice flooring stays exact, previously verified in `AutoMovieGeometryRandom.test.ts`.
-- Approximation: Reviewed and inapplicable; exact gradient noise definition.
+- Requested properties: The reader blends the four corners of one cell with the quintic fade of Perlin 2002 and computes no slope.
+- Shape construction: Inapplicable to a noise field.
+- Spatial queries: Inapplicable. Rounding down gives the cell.
+- Coupling: The blend is a closed form.
+- Numerical decisions: A coordinate beyond `2^25` is refused. The counter of a corner is then a whole number below `2^53`, so no two corners share one. At a lattice point both offsets are zero, and the value is exactly zero.
+- Approximation: The noise is defined by this blend. It takes the corners in the same order as `createGradientNoise2Slope`, so both give the same bits. The last step limits the value to `[-1, 1]`.
+
+The public cases have not run on this revision, and no case compares the two readers.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across creation calls; parses key words once and reuses them across all `(x, y)` probes (`AutoMovieGeometryRandom.test.ts`). Builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+`prepareNoiseCorners2.ts` prepares the seed once for a reader. It keeps the four gradients of the lattice cell read last and draws four new ones only when the cell changes. The gradients follow from the seed and the cell alone, so the order of the points changes no value. The slope reader uses the same preparation.
 
 - satisfied: true
 
@@ -77,24 +89,28 @@ Stateless across creation calls; parses key words once and reuses them across al
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns deterministic seeded 3D gradient noise in `src/internal/gradient-noise/createGradientNoise3.ts` without caller-specific rules. Earlier checks verified repeatability, seed independence, `[-1, 1]` bounds, exact `0` at 1,000 integer lattice points, continuity, aperiodicity, and `GRADIENT_NOISE_3_BOUND` / `Infinity` / `MAX_VALUE` refusals in `src/random/AutoMovieGeometryRandom.test.ts`.
+Geometry owns deterministic seeded 3D gradient noise in `src/internal/gradient-noise/createGradientNoise3.ts` without caller-specific rules.
+
+The input is a seed, and then any points in space. The result is one smooth value from -1 to 1 at each point, with one scale of detail. `createFractalNoise3.ts` adds such fields for its octaves. `packages/human/src/internal/skin-appearance/mottleHumanSkin.ts` blends layers of value noise, which is another function with other values at the same seed, so the two repeat nothing.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `createGradientNoise3.ts`; parses the 16-hex seed once at setup and evaluates 8 lattice corners per `(x, y, z)` probe with quintic fade.
-- Shape construction: Reviewed and inapplicable; 3D lattice noise.
-- Spatial queries: Reviewed and inapplicable; constant 8-corner lookup.
-- Coupling: Reviewed and applied via integer lattice hashing and trilinear interpolation.
-- Numerical decisions: Reviewed and applied; enforces `GRADIENT_NOISE_3_BOUND = 2^16` so integer lattice flooring stays exact, previously verified in `AutoMovieGeometryRandom.test.ts`.
-- Approximation: Reviewed and inapplicable; exact gradient noise definition.
+- Requested properties: The reader blends the eight corners of one cell with the quintic fade of Perlin 2002 and returns one value.
+- Shape construction: Inapplicable to a noise field.
+- Spatial queries: Inapplicable. Rounding down gives the cell.
+- Coupling: The blend is a closed form.
+- Numerical decisions: A coordinate beyond `2^16` is refused. The counter of a corner is then a whole number of at most about `2.25e15`, below `2^53`, so no two corners share one. The gradients are uniform on the unit sphere. At a lattice point all offsets are zero, and the value is exactly zero.
+- Approximation: The noise is defined by this blend. The last step limits the value to `[-1, 1]`.
+
+The public cases have not run on this revision.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across creation calls; reuses parsed seed words across all 3D probes (`AutoMovieGeometryRandom.test.ts`). Builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+Each created reader prepares its seed once. It keeps the eight gradients of the lattice cell read last and draws eight new ones only when the cell changes. The gradients follow from the seed and the cell alone, so the order of the points changes no value. Two readers share nothing.
 
 - satisfied: true
 
@@ -102,7 +118,7 @@ Stateless across creation calls; reuses parsed seed words across all 3D probes (
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns counter-based deterministic random streams (`IAutoMovieRandom`, backed by Philox4x32-10 and FNV-1a child derivation) in `src/internal/counter-random/createRandom.ts` without caller-specific rules. Earlier checks verified order-free forward/reverse seekability up to `2^40`, `[0, 1)` unit interval, and independent repeatable child streams in `src/random/AutoMovieGeometryRandom.test.ts`.
+Geometry owns counter-based deterministic random streams (`IAutoMovieRandom`, backed by Philox4x32-10 and FNV-1a child derivation) in `src/internal/counter-random/createRandom.ts` without caller-specific rules. Film draws flames and noise with it in `packages/film/src/internal/lighting/prepareFlameSurface.ts` and `sound-rendering/noiseStream.ts`, and Kinematics draws staged numbers in `packages/kinematics/src/internal/staging-reading/drawNumber.ts`.
 
 - satisfied: true
 
@@ -127,7 +143,7 @@ Stateless across creation and index queries (pure function of `(seed, index)` wi
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns domain-separated 64-bit seed derivation (`FNV-1a` over UTF-8 bytes separated by `0xff`) in `src/internal/counter-random/deriveSeed.ts` without caller-specific rules. Earlier checks passed against independent 64-bit FNV-1a reference digests across boundary splits (`"ab"+"c"` vs `"a"+"bc"`), 262,144-byte fields, supplementary pairs across chunk edges, lone surrogates, and empty fields in `src/random/AutoMovieGeometryRandom.test.ts`.
+Geometry owns domain-separated 64-bit seed derivation (`FNV-1a` over UTF-8 bytes separated by `0xff`) in `src/internal/counter-random/deriveSeed.ts` without caller-specific rules. Film names its streams with it in `packages/film/src/internal/room-tone/createRoomToneLoop.ts`, Human its textures in `packages/human/src/internal/skin-appearance/paintHumanTexture.ts`, and Kinematics its staged draws in `packages/kinematics/src/internal/staging-reading/drawScatter.ts`.
 
 - satisfied: true
 
@@ -152,18 +168,20 @@ Stateless across requests (`AutoMovieGeometryRandom.test.ts`). Direct streaming 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns deriving an exact 52-bit integer draw seed (`parseInt(deriveSeed(String(seed), ...ids).slice(0, 13), 16)`) in `src/random/AutoMovieGeometryRandom.ts` without caller-specific rules. Earlier checks verified safe-integer `< 2^52` bounds, domain-separator distinctness, and exact 13-hex-digit parity with `deriveSeed` in `src/random/AutoMovieGeometryRandom.test.ts`.
+Geometry owns deriving an exact 52-bit integer draw seed (`parseInt(deriveSeed(String(seed), ...ids).slice(0, 13), 16)`) in `src/internal/counter-random/deriveNumericSeed.ts` without caller-specific rules. The Compiler derives the seed of each part with it in `packages/compiler/src/internal/session/part-model/bindPartTree.ts`. Geometry reads the same core in `src/internal/part-model/findUnreadNames.ts` and `bindPartSpaceQuantities.ts`.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `AutoMovieGeometryRandom.ts`; delegates directly to `deriveSeed` and extracts the leading 52 bits (`13` hex nibbles) without duplicating hashing logic.
+- Requested properties: Reviewed and applied in `src/internal/counter-random/deriveNumericSeed.ts`; delegates directly to `deriveSeed` and extracts the leading 52 bits (`13` hex nibbles) without duplicating hashing logic.
 - Shape construction: Reviewed and inapplicable; integer seed derivation.
 - Spatial queries: Reviewed and inapplicable; hash wrapper.
 - Coupling: Reviewed and applied over `deriveSeed`.
-- Numerical decisions: Reviewed and applied; 13 hex digits fit strictly inside IEEE-754 safe integers (`< 2^52`), previously verified in `AutoMovieGeometryRandom.test.ts`.
-- Approximation: Reviewed and inapplicable; exact bit truncation of `deriveSeed`.
+- Numerical decisions: Thirteen hexadecimal digits hold 52 bits, so the number is whole and exact in binary64.
+- Approximation: Inapplicable. The number is the first 52 bits of `deriveSeed`.
+
+The parity cases have not run on this revision.
 
 - satisfied: true
 
@@ -177,7 +195,7 @@ Stateless across requests (`AutoMovieGeometryRandom.test.ts`). Direct wrapper bu
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns 64-bit FNV-1a hashing over any byte iterable in `src/internal/counter-random/hashFnv1a64.ts` without caller-specific rules. Earlier checks passed against FNV-1a reference hashes for `""`, `"a"`, `"foobar"`, and low-8-bit masking (`[0x161]`) in `src/random/AutoMovieGeometryRandom.test.ts`.
+Geometry owns 64-bit FNV-1a hashing over any byte iterable in `src/internal/counter-random/hashFnv1a64.ts` without caller-specific rules. `deriveSeed` runs on it, Film names a mix with it in `packages/film/src/internal/film-sound/mixFilm.ts`, and Human addresses skin with it in `packages/human/src/internal/skin-marks/addressHumanSkinTriangles.ts`.
 
 - satisfied: true
 
@@ -202,7 +220,7 @@ Stateless across requests (`AutoMovieGeometryRandom.test.ts`). Direct streaming 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns the 10-round Philox4x32 counter-based block cipher (`Salmon et al. 2011`) in `src/internal/counter-random/philox4x32.ts` without caller-specific rules. Earlier checks passed against published Random123 zero, all-ones, and pi test vectors in `src/random/AutoMovieGeometryRandom.test.ts`.
+Geometry owns the 10-round Philox4x32 counter-based block cipher (`Salmon et al. 2011`) in `src/internal/counter-random/philox4x32.ts` without caller-specific rules. `createRandom` runs on it, and Human draws skin marks and wrinkles with it in `packages/human/src/internal/skin-marks/drawHumanSkinMarks.ts` and `skin-relief/layHumanWrinkleCurves.ts`.
 
 - satisfied: true
 

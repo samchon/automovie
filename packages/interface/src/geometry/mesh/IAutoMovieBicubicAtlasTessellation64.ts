@@ -38,9 +38,9 @@ export namespace IAutoMovieBicubicAtlasTessellation64 {
      */
     boundaryBindings?: readonly IBoundaryBinding[];
     /**
-     * Positive finite analytic-field to piecewise-linear Taylor estimate
-     * request in millimetres; not an outward-rounded distance or
-     * source-fidelity certificate.
+     * Permitted distance between a patch and its faces, millimetres. A cell is
+     * accepted when its error bound keeps it, rounding included. It says nothing
+     * about the source that the patch stands for.
      *
      * @exclusiveMinimum 0
      */
@@ -163,9 +163,8 @@ export namespace IAutoMovieBicubicAtlasTessellation64 {
     /** Patches with at least one unprocessed region. */
     omittedPatches: number;
     /**
-     * True when no planned retained cell exceeds toleranceMm, even if cells or
-     * whole patches were omitted. It does not include a completeness or
-     * outward-rounding guarantee.
+     * True when the error bound of every planned retained cell keeps toleranceMm,
+     * even if cells or whole patches were omitted.
      */
     approximationQualified: boolean;
     /**

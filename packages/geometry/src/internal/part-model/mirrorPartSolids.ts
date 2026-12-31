@@ -36,6 +36,12 @@ export function mirrorPartSolids(
       if (solid.kind !== "hull") {
         return { ...solid, transform };
       }
+      const capsule = solid.affineCapsule;
+      const affineCapsule = capsule && {
+        ...capsule,
+        a: { ...capsule.a, [across]: -capsule.a[across] },
+        b: { ...capsule.b, [across]: -capsule.b[across] },
+      };
       if (
         cell !== null &&
         cell !== undefined &&
@@ -47,18 +53,21 @@ export function mirrorPartSolids(
         return {
           ...solid,
           transform,
+          ...(affineCapsule && { affineCapsule }),
           points: mirroredCell.points,
           ...(mirroredCell.hull !== undefined ? { hull: mirroredCell.hull } : {}),
         };
       }
       const { points, hull } = mirrorPartHull(
         solid.points,
-        solid.hull ?? cell?.hull,
+        // The hull of the cell describes the points of the cell alone.
+        solid.hull ?? (solid.points === cell?.points ? cell.hull : undefined),
         across,
       );
       return {
         ...solid,
         transform,
+        ...(affineCapsule && { affineCapsule }),
         points,
         ...(hull !== undefined ? { hull } : {}),
       };

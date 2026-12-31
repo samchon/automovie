@@ -1,4 +1,4 @@
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 
 /**
@@ -16,9 +16,9 @@ export function roundHalfEllipse(
   aside: IStandingBodies.Measure,
   out: IStandingBodies.Measure,
 ])[] {
-  const corner: IStandingBodies.Measure = M.over(1, M.cosine(22.5));
+  const corner: IStandingBodies.Measure = MEASURE.over(1, MEASURE.cosine(22.5));
   return [0, 45, 90, 135, 180].map((angle) => [
-    M.times(M.times(corner, M.cosine(angle)), across),
-    M.times(M.times(corner, M.sine(angle)), depth),
+    MEASURE.times(MEASURE.times(corner, MEASURE.cosine(angle)), across),
+    MEASURE.times(MEASURE.times(corner, MEASURE.sine(angle)), depth),
   ]);
 }

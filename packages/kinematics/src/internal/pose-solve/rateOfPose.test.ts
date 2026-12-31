@@ -158,6 +158,40 @@ test("bounds of rates change nothing while the rates keep them, and else another
   assert.ok(Math.abs(rise - 1) <= 1e-6, `${rise} m/s`);
 });
 
+test("temporary neighbour limits preserve a contact pair for the joint curve fit", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const rig = drawChain("arm", [
+    { length: 1, freedom: { acceleration: 40 } },
+    { length: 1, freedom: { acceleration: 40 } },
+  ]);
+  const stated = stateBodies({
+    bodies: [{ fixed: true, rig }],
+    statements: [wishFrame({
+      id: "planted", of: { type: "body", body: "arm", frame: "tip" },
+      hold: { z: 0 }, when: LASTING,
+    })],
+  });
+  const near = { bodies: stated.pose.bodies.map((one) => ({
+    ...one, velocity: { linear: zero, angular: zero }, rates: Float64Array.of(0, 0),
+  })) };
+  const reach = {
+    jointsOnly: true, from: near, over: 0.5, direction: 1,
+    other: { from: near, over: 0.5, direction: -1 },
+  } as const;
+  const solve = (rates: AutoMovieKinematicsPoseSolve.IRates | null) =>
+    acceptStaged(AutoMovieKinematicsPoseSolve.solve(askPose(stated, { near, reach, rates })));
+  const together = solve(null);
+  assert.equal(together.freeRates, undefined);
+  const [row] = together.rateTies ?? [];
+  assert.ok(row);
+  assert.deepEqual(row.map(([column]) => column), [0, 1]);
+  // At full extension the shoulder has twice the lever of the elbow.
+  assert.ok(Math.abs(row[0]![1] / row[1]![1] - 2) < 1e-12);
+  const fixed = solve({ least: Float64Array.of(0, -Infinity), most: Float64Array.of(0, Infinity) });
+  assert.equal(fixed.rateTies, undefined);
+  assert.deepEqual(fixed.pose, together.pose);
+});
+
 test("a short lever in a weaker wish cannot loosen the planted tip", (): void => {
   const zero = { x: 0, y: 0, z: 0 };
   const stated = stateBodies({

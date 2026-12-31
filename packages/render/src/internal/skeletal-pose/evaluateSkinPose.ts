@@ -15,9 +15,9 @@ import { prepareSkinPoseSkin } from "./prepareSkinPoseSkin";
 import { readPackedSkinAttribute } from "./readPackedSkinAttribute";
 import { readSkinAttributeVersion } from "./readSkinAttributeVersion";
 import { refreshSkinPosePalette } from "./refreshSkinPosePalette";
+import { roundSkinPose } from "./roundSkinPose";
 import { sameSkinPoseMorphs } from "./sameSkinPoseMorphs";
 import { sameSparseMorphWeights } from "./sameSparseMorphWeights";
-import { skinGpuRelativeError } from "./skinGpuRelativeError";
 
 /**
  * Bring the pose's vertices to the current key: the skin, the joint table, the
@@ -27,8 +27,10 @@ import { skinGpuRelativeError } from "./skinGpuRelativeError";
  *
  * Each vertex is morphed, through three's own query for its dense morph
  * targets, then blended linearly or as a dual quaternion over all its
- * influences. The posed box, the radius about its centre and the GPU
- * rounding padding at the largest coordinate follow from the cache.
+ * influences. The posed box and the radius about its centre follow from the
+ * cache. `roundSkinPose` gives the padding for the rounding of the GPU and
+ * tells whether the pose is decided, also where only the frame of the mesh and
+ * its joints moved.
  */
 export function evaluateSkinPose(
   pose: ISkinPose,
@@ -75,8 +77,10 @@ export function evaluateSkinPose(
           ? pose.poseMorphsRelative === relative &&
             sameSkinPoseMorphs(pose.poseMorphs, targets, influences)
           : pose.poseMorphs.length === 0))
-  )
+  ) {
+    if (!pose.rounded) roundSkinPose(pose, skin);
     return;
+  }
 
   pose.posePosition = { attribute: position, version };
   if (sparseMorphing) {
@@ -106,7 +110,7 @@ export function evaluateSkinPose(
 
   if (pose.posed.length !== count * 3) pose.posed = new Float32Array(count * 3);
   const posed: Float32Array = pose.posed;
-  const { firsts, joints, weights, widest }: ISkinPoseSkin = skin;
+  const { firsts, joints, weights }: ISkinPoseSkin = skin;
   const dual: boolean = mesh.method === "dual-quaternion";
   const packed: THREE.TypedArray | null = readPackedSkinAttribute(position, 3);
   const deltaFirsts: Uint32Array | null = sparseMorphing
@@ -125,6 +129,15 @@ export function evaluateSkinPose(
   let maxX: number = -Infinity;
   let maxY: number = -Infinity;
   let maxZ: number = -Infinity;
+  let shortest: number = 1;
+  // The reach and the box of the morphed rest points, which the blends start from.
+  let restSquared: number = 0;
+  let lowX: number = Infinity;
+  let lowY: number = Infinity;
+  let lowZ: number = Infinity;
+  let highX: number = -Infinity;
+  let highY: number = -Infinity;
+  let highZ: number = -Infinity;
   for (let v: number = 0; v < count; ++v) {
     const at: number = v * 3;
     let px: number;
@@ -164,7 +177,7 @@ export function evaluateSkinPose(
       py += dy;
       pz += dz;
     }
-    blendSkinVertex(
+    const length: number = blendSkinVertex(
       t,
       joints,
       weights,
@@ -178,6 +191,14 @@ export function evaluateSkinPose(
       posed,
       at,
     );
+    if (length < shortest) shortest = length;
+    restSquared = Math.max(restSquared, px * px + py * py + pz * pz);
+    if (px < lowX) lowX = px;
+    if (px > highX) highX = px;
+    if (py < lowY) lowY = py;
+    if (py > highY) highY = py;
+    if (pz < lowZ) lowZ = pz;
+    if (pz > highZ) highZ = pz;
     const x: number = posed[at]!;
     const y: number = posed[at + 1]!;
     const z: number = posed[at + 2]!;
@@ -194,7 +215,7 @@ export function evaluateSkinPose(
     pose.extent.max.set(maxX, maxY, maxZ);
   }
 
-  // Radius about the box centre and the error scale, from the cache.
+  // Radius about the box centre, from the cache.
   const cx: number = (minX + maxX) / 2;
   const cy: number = (minY + maxY) / 2;
   const cz: number = (minZ + maxZ) / 2;
@@ -207,9 +228,10 @@ export function evaluateSkinPose(
     if (squared > farthest) farthest = squared;
   }
   pose.radius = count === 0 ? 0 : Math.sqrt(farthest);
-  pose.padding =
-    count === 0
-      ? 0
-      : Math.max(-minX, maxX, -minY, maxY, -minZ, maxZ, 0) *
-        skinGpuRelativeError(widest);
+  pose.reach = {
+    shortest,
+    rest: Math.sqrt(restSquared),
+    side: count === 0 ? 0 : Math.max(highX - lowX, highY - lowY, highZ - lowZ),
+  };
+  roundSkinPose(pose, skin);
 }

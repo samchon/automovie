@@ -12,15 +12,15 @@ import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { tallyPartColors } from "../../internal/test/archetypes/tallyPartColors";
 import { turnParent } from "../../internal/test/part-changes/turnParent";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeBattleRope as BattleRope } from "./AutoMovieArchetypeBattleRope";
-import { AutoMovieArchetypeBoxingGlove as BoxingGlove } from "./AutoMovieArchetypeBoxingGlove";
-import { AutoMovieArchetypeClimbingRope as ClimbingRope } from "./AutoMovieArchetypeClimbingRope";
-import { AutoMovieArchetypeHeavyBag as HeavyBag } from "./AutoMovieArchetypeHeavyBag";
-import { AutoMovieArchetypeJumpRope as JumpRope } from "./AutoMovieArchetypeJumpRope";
-import { AutoMovieArchetypeResistanceBand as ResistanceBand } from "./AutoMovieArchetypeResistanceBand";
-import { AutoMovieArchetypeSuspensionTrainer as SuspensionTrainer } from "./AutoMovieArchetypeSuspensionTrainer";
-import { AutoMovieArchetypeWoodenDummy as WoodenDummy } from "./AutoMovieArchetypeWoodenDummy";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBattleRope } from "./AutoMovieArchetypeBattleRope";
+import { AutoMovieArchetypeBoxingGlove } from "./AutoMovieArchetypeBoxingGlove";
+import { AutoMovieArchetypeClimbingRope } from "./AutoMovieArchetypeClimbingRope";
+import { AutoMovieArchetypeHeavyBag } from "./AutoMovieArchetypeHeavyBag";
+import { AutoMovieArchetypeJumpRope } from "./AutoMovieArchetypeJumpRope";
+import { AutoMovieArchetypeResistanceBand } from "./AutoMovieArchetypeResistanceBand";
+import { AutoMovieArchetypeSuspensionTrainer } from "./AutoMovieArchetypeSuspensionTrainer";
+import { AutoMovieArchetypeWoodenDummy } from "./AutoMovieArchetypeWoodenDummy";
 
 const near = (
   actual: number,
@@ -34,7 +34,7 @@ const near = (
   );
 
 test("cuts a semicircle without straight legs and rejects an undersized reach", () => {
-  const rope = JumpRope.part({
+  const rope = AutoMovieArchetypeJumpRope.part({
     handleLength: 0.16, gripDiameter: 0.026, stock: 1.4, cord: 0.004,
     swing: { separation: 0.8 }, colors: { handles: "#267544", cord: "#a35917" },
   });
@@ -53,16 +53,16 @@ test("cuts a semicircle without straight legs and rejects an undersized reach", 
   } finally {
     fixture.close();
   }
-  refusePart(JumpRope.part({ swing: { separation: 0.8, reach: 0.39 } }), /reach|halfSpan/);
+  refusePart(AutoMovieArchetypeJumpRope.part({ swing: { separation: 0.8, reach: 0.39 } }), /reach|halfSpan/);
 });
 
 test("distinguishes the two flat band runs from the two round tubes and their handles", () => {
-  const tube = ResistanceBand.part({
+  const tube = AutoMovieArchetypeResistanceBand.part({
     kind: "tube", diameter: 0.014, length: 1.4, strap: 0.1, strapDiameter: 0.008,
     handleLength: 0.15, handleDiameter: 0.04, stretch: 0.6, massKg: 0.54,
     colors: { handles: "#456874", band: "#942738" },
   });
-  const loop = ResistanceBand.part({
+  const loop = AutoMovieArchetypeResistanceBand.part({
     kind: "loop", length: 0.8, opening: 0.05, width: 0.04, thickness: 0.003,
     massKg: 0.32, colors: { band: "#ab2479" },
   });
@@ -102,7 +102,7 @@ test("distinguishes the two flat band runs from the two round tubes and their ha
 });
 
 test("takes up just the web above each measured yoke", () => {
-  const trainer = SuspensionTrainer.part({
+  const trainer = AutoMovieArchetypeSuspensionTrainer.part({
     height: 2.5, anchor: 0.2, length: 1.3, spread: 0.5, webbing: 0.04, thickness: 0.004,
     yoke: 0.16, handleLength: 0.18, handleDiameter: 0.04, cradle: 0.18,
     colors: { handles: "#346689", straps: "#674838" },
@@ -140,7 +140,7 @@ test("takes up just the web above each measured yoke", () => {
 });
 
 test("moves the two battle rope ends independently under a turned anchor", () => {
-  const rope = BattleRope.part({ diameter: 0.04, hand: 0.2, massKg: 12 });
+  const rope = AutoMovieArchetypeBattleRope.part({ diameter: 0.04, hand: 0.2, massKg: 12 });
   const moved = turnParent(rope, { xyz: [1, 2, 3], xyzw: [0.5, 0.5, 0.5, 0.5] });
   const fixture = openPartFixture({ rope, moved });
   try {
@@ -162,7 +162,7 @@ test("moves the two battle rope ends independently under a turned anchor", () =>
     assert.deepEqual(product.errors, []);
     assert.equal(product.lines!.length, 2);
     for (const line of product.lines!) near(line.radius!, 0.02, line.id);
-    const model = A.model("battle", A.use(rope));
+    const model = AutoMovieArchetypePart.model("battle", AutoMovieArchetypePart.use(rope));
     const moments = requireArchetypeFixture(compiler.model.product(model, { type: "moments" }));
     assert.ok(Object.values(moments).some(({ inertia }) => inertia.x > 0 && inertia.y > 0 && inertia.z > 0));
     for (const { inertia } of Object.values(moments))
@@ -173,7 +173,7 @@ test("moves the two battle rope ends independently under a turned anchor", () =>
 });
 
 test("declares battle rope, climbing rope, jump rope, resistance band and suspension trainer", () => {
-  readPart(BattleRope.part(), (rope) => {
+  readPart(AutoMovieArchetypeBattleRope.part(), (rope) => {
     near(rope.weigh().mass, 11.34, "battle rope mass");
     assert.deepEqual(rope.sites(), ["anchor", "leftGrip", "rightGrip"]);
     const rest = rope.port("leftGrip").at;
@@ -181,24 +181,24 @@ test("declares battle rope, climbing rope, jump rope, resistance band and suspen
     assert.ok(drawn[2] > rest[2], "draw brings handle toward anchor");
   });
 
-  readPart(ClimbingRope.part(), (rope) => {
+  readPart(AutoMovieArchetypeClimbingRope.part(), (rope) => {
     near(rope.weigh().mass, 3.6, "climbing rope mass");
     assert.deepEqual(rope.sites(), ["anchor", "line"]);
     rope.stands("anchor", [0, 5, 0], [0, 1, 0]);
     rope.refuses({ swing: 95 });
   });
 
-  readPart(ClimbingRope.part({ anchor: 3, length: 4.5 }), (longRope) => {
+  readPart(AutoMovieArchetypeClimbingRope.part({ anchor: 3, length: 4.5 }), (longRope) => {
     near(longRope.weigh().mass, 3.6, "tailing climbing rope mass");
     assert.deepEqual(longRope.sites(), ["anchor", "line"]);
   });
 
-  readPart(JumpRope.part(), (straight) => {
+  readPart(AutoMovieArchetypeJumpRope.part(), (straight) => {
     near(straight.weigh().mass, 0.15, "straight jump rope mass");
     assert.deepEqual(straight.sites(), ["leftGrip", "rightGrip"]);
   });
 
-  readPart(JumpRope.part({ swing: { separation: 0.7, reach: 1.1 } }), (swung) => {
+  readPart(AutoMovieArchetypeJumpRope.part({ swing: { separation: 0.7, reach: 1.1 } }), (swung) => {
     near(swung.weigh().mass, 0.15, "swung jump rope mass");
     assert.deepEqual(swung.sites(), ["cordTop", "leftGrip", "rightGrip"]);
     const top = swung.port("cordTop").at;
@@ -206,7 +206,7 @@ test("declares battle rope, climbing rope, jump rope, resistance band and suspen
     assert.ok(low[1] < 0 && top[1] > 1, "ropeTurn swings loop under handles");
   });
 
-  readPart(ResistanceBand.part({ opening: 0.04 }), (loop) => {
+  readPart(AutoMovieArchetypeResistanceBand.part({ opening: 0.04 }), (loop) => {
     near(loop.weigh().mass, 0.4, "loop band mass");
     assert.deepEqual(loop.sites(), ["far", "farLoop", "near", "nearLoop", "tread"]);
     const rest = loop.port("far").at;
@@ -215,13 +215,13 @@ test("declares battle rope, climbing rope, jump rope, resistance band and suspen
     loop.refuses({ stretch: 1.6 });
   });
 
-  readPart(ResistanceBand.part({ kind: "tube" }), (tube) => {
+  readPart(AutoMovieArchetypeResistanceBand.part({ kind: "tube" }), (tube) => {
     near(tube.weigh().mass, 0.35, "tube band mass");
     assert.deepEqual(tube.sites(), ["leftGrip", "rightGrip", "tread"]);
     tube.refuses({ leftStretch: 1.6 });
   });
 
-  readPart(SuspensionTrainer.part(), (trx) => {
+  readPart(AutoMovieArchetypeSuspensionTrainer.part(), (trx) => {
     near(trx.weigh().mass, 1, "suspension trainer mass");
     assert.deepEqual(trx.sites(), ["hang", "leftCradle", "leftGrip", "rightCradle", "rightGrip"]);
     trx.stands("hang", [0, 2.4, 0], [0, 1, 0]);
@@ -230,7 +230,7 @@ test("declares battle rope, climbing rope, jump rope, resistance band and suspen
 
 test("declares heavy bag, boxing glove and wooden dummy with mounts and controls", () => {
   readPart(
-    HeavyBag.part({
+    AutoMovieArchetypeHeavyBag.part({
       chain: { length: 0.4, diameter: 0.01, mass: 2, strands: 4 },
     }),
     (bag) => {
@@ -241,14 +241,14 @@ test("declares heavy bag, boxing glove and wooden dummy with mounts and controls
     },
   );
 
-  readPart(BoxingGlove.part({ hand: "right", weight: "12oz" }), (glove) => {
+  readPart(AutoMovieArchetypeBoxingGlove.part({ hand: "right", weight: "12oz" }), (glove) => {
     assert.ok(glove.weigh().mass > 0.33 && glove.weigh().mass < 0.35, "12oz glove mass");
     assert.deepEqual(glove.sites(), ["face", "wear"]);
   });
 
   readPart(
-    WoodenDummy.part({
-      mount: { ...WoodenDummy.REFERENCE.mount, give: 0.03 },
+    AutoMovieArchetypeWoodenDummy.part({
+      mount: { ...AutoMovieArchetypeWoodenDummy.REFERENCE.mount, give: 0.03 },
       play: 3,
     }),
     (dummy) => {
@@ -264,13 +264,13 @@ test("declares heavy bag, boxing glove and wooden dummy with mounts and controls
 
 test("keeps mass, places and size of rope, bag, glove and dummy parts in high detail", () =>
   assertHighDetailKeeps({
-    battleRope: BattleRope.part(),
-    climbingRope: ClimbingRope.part(),
-    jumpRope: JumpRope.part({ swing: { separation: 0.7, reach: 1.1 } }),
-    loopBand: ResistanceBand.part({ opening: 0.04 }),
-    tubeBand: ResistanceBand.part({ kind: "tube" }),
-    suspensionTrainer: SuspensionTrainer.part(),
-    heavyBag: HeavyBag.part({ chain: { length: 0.4, diameter: 0.01, mass: 2 } }),
-    boxingGlove: BoxingGlove.part({ hand: "left" }),
-    woodenDummy: WoodenDummy.part({ mount: WoodenDummy.REFERENCE.mount }),
+    battleRope: AutoMovieArchetypeBattleRope.part(),
+    climbingRope: AutoMovieArchetypeClimbingRope.part(),
+    jumpRope: AutoMovieArchetypeJumpRope.part({ swing: { separation: 0.7, reach: 1.1 } }),
+    loopBand: AutoMovieArchetypeResistanceBand.part({ opening: 0.04 }),
+    tubeBand: AutoMovieArchetypeResistanceBand.part({ kind: "tube" }),
+    suspensionTrainer: AutoMovieArchetypeSuspensionTrainer.part(),
+    heavyBag: AutoMovieArchetypeHeavyBag.part({ chain: { length: 0.4, diameter: 0.01, mass: 2 } }),
+    boxingGlove: AutoMovieArchetypeBoxingGlove.part({ hand: "left" }),
+    woodenDummy: AutoMovieArchetypeWoodenDummy.part({ mount: AutoMovieArchetypeWoodenDummy.REFERENCE.mount }),
   }));

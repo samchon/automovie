@@ -4,11 +4,11 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeLaceUpShoe as Shoe } from "./AutoMovieArchetypeLaceUpShoe";
+import { AutoMovieArchetypeLaceUpShoe } from "./AutoMovieArchetypeLaceUpShoe";
 
 test("stands a lace-up shoe on its sole at its reference footprint and mass with hinged toes", () => {
-  const ref = Shoe.REFERENCE;
-  const part = Shoe.part();
+  const ref = AutoMovieArchetypeLaceUpShoe.REFERENCE;
+  const part = AutoMovieArchetypeLaceUpShoe.part();
   assertObjectPart(part, {
     kg: ref.mass,
     size: [ref.width, undefined, ref.length],
@@ -28,7 +28,7 @@ test("stands a lace-up shoe on its sole at its reference footprint and mass with
 
 test("places the laces and heel relative to a longer sole and a moved toe hinge", () =>
   readObjects({
-    shoe: Shoe.part({
+    shoe: AutoMovieArchetypeLaceUpShoe.part({
       length: 0.3, width: 0.12, ball: 0.06, heelDepth: 0.05, heelWidth: 0.1,
       rows: 4, eyeletBack: 0.03, eyeletPitch: 0.015, eyeletReach: 0.026,
       railEnds: 0.03, railReach: 0.05, railWidth: 0.012, tabWidth: 0.008,

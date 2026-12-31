@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeMirror as Mirror } from "../../../models/architecture/interior/AutoMovieArchetypeMirror";
+import { AutoMovieArchetypeMirror } from "../../../models/architecture/interior/AutoMovieArchetypeMirror";
 import { authoredLimits } from "../../authored-measures/authoredLimits";
 import { MIRROR_WALL_FIT } from "../../mounted-fixtures/MIRROR_WALL_FIT";
 import { standingMirrorFit } from "../../mounted-fixtures/standingMirrorFit";
@@ -26,27 +26,27 @@ import { piercedBoard } from "./piercedBoard";
 const SILVERED = { color: "#c9ccd0", opacity: 1 } as const;
 
 /** Declare a framed mirror on the wall at `Z = 0`, or one on the floor that hangs between posts. */
-export function declareMirrorPart(params: Mirror.IPartParams): IAutoMoviePartAssembly {
+export function declareMirrorPart(params: AutoMovieArchetypeMirror.IPartParams): IAutoMoviePartAssembly {
   return params.kind === "wall" ? wallMirror(params) : standingMirror(params);
 }
 
 /** A glass that lies flush in its frame. */
-function wallMirror(params: Mirror.IWallPartParams): IAutoMoviePartAssembly {
+function wallMirror(params: AutoMovieArchetypeMirror.IWallPartParams): IAutoMoviePartAssembly {
   const { kind: _kind, size: model, mass, drawings, ...stated } = params;
-  const size = sized<Mirror.Dimension>(
+  const size = sized<AutoMovieArchetypeMirror.Dimension>(
     {
-      ...middled<Mirror.Dimension>(Mirror.BANDS.wall),
-      ...Mirror.SIZES.wall![model ?? "24x36"],
-      bottom: Mirror.REFERENCE.wall.bottom,
+      ...middled<AutoMovieArchetypeMirror.Dimension>(AutoMovieArchetypeMirror.BANDS.wall),
+      ...AutoMovieArchetypeMirror.SIZES.wall![model ?? "24x36"],
+      bottom: AutoMovieArchetypeMirror.REFERENCE.wall.bottom,
       glass: FIXTURE_SIZES.mirror.glass,
     },
-    { ...stated, mass: mass ?? Mirror.REFERENCE.wall.mass },
+    { ...stated, mass: mass ?? AutoMovieArchetypeMirror.REFERENCE.wall.mass },
   );
-  return declareDrawnPart<Mirror.Dimension>(
+  return declareDrawnPart<AutoMovieArchetypeMirror.Dimension>(
     {
       family: "mirror",
-      units: Mirror.UNITS,
-      limits: authoredLimits<Mirror.Dimension>(Mirror.UNITS, {
+      units: AutoMovieArchetypeMirror.UNITS,
+      limits: authoredLimits<AutoMovieArchetypeMirror.Dimension>(AutoMovieArchetypeMirror.UNITS, {
         width: "The frame has a width.",
         height: "The frame has a height.",
         bottom: "The glass hangs above the floor.",
@@ -64,8 +64,8 @@ function wallMirror(params: Mirror.IWallPartParams): IAutoMoviePartAssembly {
 
 /** The frame opening and reflecting face share the same clear spans. */
 function wallAssembly(
-  size: Readonly<Record<Mirror.Dimension, PartMeasure>>,
-  drawings: Mirror.IPartOptions["drawings"],
+  size: Readonly<Record<AutoMovieArchetypeMirror.Dimension, PartMeasure>>,
+  drawings: AutoMovieArchetypeMirror.IPartOptions["drawings"],
 ): IAutoMoviePartAssembly {
   const { width, height, bottom, frame, offset, glass } = size;
   const x: PartMeasure = times(0.5, width);
@@ -106,23 +106,23 @@ const SIDES = [
 ] as const;
 
 /** A glass on a board that hangs by two pins, or stands fixed where no tilt is stated. */
-function standingMirror(params: Mirror.IChevalPartParams): IAutoMoviePartAssembly {
+function standingMirror(params: AutoMovieArchetypeMirror.IChevalPartParams): IAutoMoviePartAssembly {
   const { kind: _kind, tilt, mass, build, drawings, ...stated } = params;
-  const frame = { ...Mirror.BUILD, ...build };
-  const size = sized<Mirror.Dimension>(
+  const frame = { ...AutoMovieArchetypeMirror.BUILD, ...build };
+  const size = sized<AutoMovieArchetypeMirror.Dimension>(
     {
-      ...middled<Mirror.Dimension>(Mirror.BANDS.cheval),
-      panel: Mirror.REFERENCE.cheval.panel,
-      foot: Mirror.REFERENCE.cheval.foot,
+      ...middled<AutoMovieArchetypeMirror.Dimension>(AutoMovieArchetypeMirror.BANDS.cheval),
+      panel: AutoMovieArchetypeMirror.REFERENCE.cheval.panel,
+      foot: AutoMovieArchetypeMirror.REFERENCE.cheval.foot,
       glass: FIXTURE_SIZES.mirror.glass,
     },
-    { ...stated, mass: mass ?? Mirror.REFERENCE.cheval.mass, tilt },
+    { ...stated, mass: mass ?? AutoMovieArchetypeMirror.REFERENCE.cheval.mass, tilt },
   );
-  return declareDrawnPart<Mirror.Dimension>(
+  return declareDrawnPart<AutoMovieArchetypeMirror.Dimension>(
     {
       family: "mirror",
-      units: Mirror.UNITS,
-      limits: authoredLimits<Mirror.Dimension>(Mirror.UNITS, {
+      units: AutoMovieArchetypeMirror.UNITS,
+      limits: authoredLimits<AutoMovieArchetypeMirror.Dimension>(AutoMovieArchetypeMirror.UNITS, {
         width: "The stand has a width.",
         height: "The stand has a height.",
         depth: "The feet have a depth.",
@@ -143,10 +143,10 @@ function standingMirror(params: Mirror.IChevalPartParams): IAutoMoviePartAssembl
 
 /** Mount the panel between its two pins, fixed when the author omits tilt. */
 function standingAssembly(
-  size: Readonly<Record<Mirror.Dimension, PartMeasure>>,
-  params: Mirror.IChevalPartParams,
-  { play, pin, rail }: Mirror.IBuild,
-  drawings: Mirror.IPartOptions["drawings"],
+  size: Readonly<Record<AutoMovieArchetypeMirror.Dimension, PartMeasure>>,
+  params: AutoMovieArchetypeMirror.IChevalPartParams,
+  { play, pin, rail }: AutoMovieArchetypeMirror.IBuild,
+  drawings: AutoMovieArchetypeMirror.IPartOptions["drawings"],
 ): IAutoMoviePartAssembly {
   const { width, height, depth, panel, foot, glass } = size;
   const tilt = params.tilt === undefined ? undefined : size.tilt;

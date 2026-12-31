@@ -5,6 +5,7 @@ import type {
 
 import type { IFluidReplay } from "./IFluidReplay";
 import { advanceFluidReplay } from "./advanceFluidReplay";
+import { measureFluidVolume } from "./measureFluidVolume";
 
 /**
  * Replay a caller-admitted fluid domain from its authored depths and still
@@ -23,8 +24,6 @@ export function simulateFluidDomain(
 ): IAutoMovieFluidState {
   const columns: number = domain.grid.columns;
   const rows: number = domain.grid.rows;
-  const cells: number = columns * rows;
-  const area: number = domain.grid.cellX * domain.grid.cellZ;
   const faceX: number = (columns + 1) * rows;
   const faceZ: number = columns * (rows + 1);
   const asked: number = Math.min(
@@ -32,9 +31,10 @@ export function simulateFluidDomain(
     domain.solver.maxSteps,
   );
   const depth = asked === 0 ? Array.from(domain.depth) : Float64Array.from(domain.depth);
-  let initialVolume: number = 0;
-  for (let cell: number = 0; cell < cells; ++cell)
-    initialVolume += depth[cell]! * area;
+  const initialVolume: number = measureFluidVolume(
+    depth,
+    domain.grid.cellX * domain.grid.cellZ,
+  );
   if (Array.isArray(depth))
     return {
       domain: domain.id,

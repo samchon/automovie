@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryTolerance as Tolerance,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryTolerance,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
@@ -126,9 +126,9 @@ function solveSnelsonTensegrity(
   function ringPoint(index: number, angleOffset: number, y: number): IAutoMovieVector3 {
     const phi: number = baseAngle + angleOffset + (2 * Math.PI * index) / 3;
     return {
-      x: cx + radius * Math3.cos(phi),
+      x: cx + radius * AutoMovieGeometryMath.cos(phi),
       y,
-      z: cz + radius * Math3.sin(phi),
+      z: cz + radius * AutoMovieGeometryMath.sin(phi),
     };
   }
   const bottom: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] = [
@@ -344,17 +344,17 @@ describe("F21: rest shapes that depend on tension", (): void => {
       const startBottom: IAutoMovieVector3[] = [0, 1, 2].map((k) => {
         const phi: number = baseAngle + (2 * Math.PI * k) / 3;
         return {
-          x: startCx + startRadius * Math3.cos(phi),
+          x: startCx + startRadius * AutoMovieGeometryMath.cos(phi),
           y: 0,
-          z: startCz + startRadius * Math3.sin(phi),
+          z: startCz + startRadius * AutoMovieGeometryMath.sin(phi),
         };
       });
       const startTopRaw: IAutoMovieVector3[] = [0, 1, 2].map((k) => {
         const phi: number = baseAngle + startTwist + (2 * Math.PI * k) / 3;
         return {
-          x: startCx + startRadius * Math3.cos(phi),
+          x: startCx + startRadius * AutoMovieGeometryMath.cos(phi),
           y: startHeight,
-          z: startCz + startRadius * Math3.sin(phi),
+          z: startCz + startRadius * AutoMovieGeometryMath.sin(phi),
         };
       });
       // Adjust each rod's top endpoint along its starting rod direction so its rest length equals ref.rodLength.
@@ -568,18 +568,18 @@ describe("F21: rest shapes that depend on tension", (): void => {
         (settledTop[0]!.x + settledTop[1]!.x + settledTop[2]!.x) / 3;
       const tCenterZ: number =
         (settledTop[0]!.z + settledTop[1]!.z + settledTop[2]!.z) / 3;
-      const bAngle: number = Math3.atan2(
+      const bAngle: number = AutoMovieGeometryMath.atan2(
         settledBottom[0]!.z - bCenterZ,
         settledBottom[0]!.x - bCenterX,
       );
-      const tAngle: number = Math3.atan2(
+      const tAngle: number = AutoMovieGeometryMath.atan2(
         settledTop[0]!.z - tCenterZ,
         settledTop[0]!.x - tCenterX,
       );
       let twistRad: number = tAngle - bAngle;
       while (twistRad < -Math.PI) twistRad += 2 * Math.PI;
       while (twistRad > Math.PI) twistRad -= 2 * Math.PI;
-      const twistDegrees: number = Math3.degrees(twistRad);
+      const twistDegrees: number = AutoMovieGeometryMath.degrees(twistRad);
 
       // Verify independent nodal force equilibrium at each free top node using the cable law + rod compression.
       function cableForce(
@@ -661,7 +661,7 @@ describe("F21: rest shapes that depend on tension", (): void => {
     );
     for (let k: number = 0; k < 3; ++k) {
       assert.equal(
-        Tolerance.withinPosition(
+        AutoMovieGeometryTolerance.withinPosition(
           base.settledBottom[k]!,
           base.ref.bottom[k]!,
           shortestMember,
@@ -670,7 +670,7 @@ describe("F21: rest shapes that depend on tension", (): void => {
         `bottom node ${k} exceeded 0.5% of shortest member (${shortestMember} m)`,
       );
       assert.equal(
-        Tolerance.withinPosition(
+        AutoMovieGeometryTolerance.withinPosition(
           base.settledTop[k]!,
           base.ref.top[k]!,
           shortestMember,
@@ -696,7 +696,7 @@ describe("F21: rest shapes that depend on tension", (): void => {
     const scaled = runTensegrity(3, 5, 2);
     for (let k: number = 0; k < 3; ++k) {
       assert.equal(
-        Tolerance.withinPosition(
+        AutoMovieGeometryTolerance.withinPosition(
           scaled.settledBottom[k]!,
           {
             x: 3 * base.settledBottom[k]!.x,
@@ -709,7 +709,7 @@ describe("F21: rest shapes that depend on tension", (): void => {
         `scaled bottom node ${k} did not rescale by length factor 3`,
       );
       assert.equal(
-        Tolerance.withinPosition(
+        AutoMovieGeometryTolerance.withinPosition(
           scaled.settledTop[k]!,
           {
             x: 3 * base.settledTop[k]!.x,
@@ -734,7 +734,7 @@ describe("F21: rest shapes that depend on tension", (): void => {
     const s0: number = (4 * sag) / span;
     const exactParabolicArcLength: number =
       ((span * span) / (8 * sag)) *
-      (s0 * Math.sqrt(1 + s0 * s0) + Math3.log(s0 + Math.sqrt(1 + s0 * s0)));
+      (s0 * Math.sqrt(1 + s0 * s0) + AutoMovieGeometryMath.log(s0 + Math.sqrt(1 + s0 * s0)));
     const segmentLength: number = exactParabolicArcLength / segments;
     const segmentLengths: readonly number[] = Array.from(
       { length: segments },
@@ -907,7 +907,7 @@ describe("F21: rest shapes that depend on tension", (): void => {
     );
     for (let i: number = 0; i <= segments; ++i) {
       assert.equal(
-        Tolerance.withinPosition(
+        AutoMovieGeometryTolerance.withinPosition(
           settledDeck.nodes[i]!,
           deckRef.nodes[i]!,
           segmentLength,
@@ -945,7 +945,7 @@ describe("F21: rest shapes that depend on tension", (): void => {
     const settledWalkers = settleBridge(walkerLoads);
     for (let i: number = 0; i <= segments; ++i) {
       assert.equal(
-        Tolerance.withinPosition(
+        AutoMovieGeometryTolerance.withinPosition(
           settledWalkers.nodes[i]!,
           walkersRef.nodes[i]!,
           segmentLength,
@@ -1088,7 +1088,7 @@ describe("F21: rest shapes that depend on tension", (): void => {
         z: catBlock.places[catOffset + 3 * i + 2]!,
       };
       assert.equal(
-        Tolerance.withinPosition(actual, catenaryRef.nodes[i]!, segmentLength),
+        AutoMovieGeometryTolerance.withinPosition(actual, catenaryRef.nodes[i]!, segmentLength),
         true,
         `catenary node ${i} exceeded 0.5% of segment length`,
       );
@@ -1231,17 +1231,17 @@ describe("F21: rest shapes that depend on tension", (): void => {
       const startBottom: IAutoMovieVector3[] = [0, 1, 2].map((k) => {
         const phi: number = baseAngle + (2 * Math.PI * k) / 3;
         return {
-          x: startCx + startRadius * Math3.cos(phi),
+          x: startCx + startRadius * AutoMovieGeometryMath.cos(phi),
           y: 0,
-          z: startCz + startRadius * Math3.sin(phi),
+          z: startCz + startRadius * AutoMovieGeometryMath.sin(phi),
         };
       });
       const startTopRaw: IAutoMovieVector3[] = [0, 1, 2].map((k) => {
         const phi: number = baseAngle + startTwist + (2 * Math.PI * k) / 3;
         return {
-          x: startCx + startRadius * Math3.cos(phi),
+          x: startCx + startRadius * AutoMovieGeometryMath.cos(phi),
           y: startHeight,
-          z: startCz + startRadius * Math3.sin(phi),
+          z: startCz + startRadius * AutoMovieGeometryMath.sin(phi),
         };
       });
 
@@ -1480,7 +1480,7 @@ describe("F21: rest shapes that depend on tension", (): void => {
     );
     for (let k: number = 0; k < 3; ++k) {
       assert.equal(
-        Tolerance.withinPosition(
+        AutoMovieGeometryTolerance.withinPosition(
           settledBottom[k]!,
           baseCase.ref.bottom[k]!,
           shortestMember,
@@ -1489,7 +1489,7 @@ describe("F21: rest shapes that depend on tension", (): void => {
         `free-rod bottom node ${k} exceeded 0.5% of shortest member`,
       );
       assert.equal(
-        Tolerance.withinPosition(
+        AutoMovieGeometryTolerance.withinPosition(
           settledTop[k]!,
           baseCase.ref.top[k]!,
           shortestMember,
@@ -1508,13 +1508,13 @@ describe("F21: rest shapes that depend on tension", (): void => {
     const tCenterZ: number =
       (settledTop[0]!.z + settledTop[1]!.z + settledTop[2]!.z) / 3;
     let twistRad: number =
-      Math3.atan2(settledTop[0]!.z - tCenterZ, settledTop[0]!.x - tCenterX) -
-      Math3.atan2(settledBottom[0]!.z - bCenterZ, settledBottom[0]!.x - bCenterX);
+      AutoMovieGeometryMath.atan2(settledTop[0]!.z - tCenterZ, settledTop[0]!.x - tCenterX) -
+      AutoMovieGeometryMath.atan2(settledBottom[0]!.z - bCenterZ, settledBottom[0]!.x - bCenterX);
     while (twistRad < -Math.PI) twistRad += 2 * Math.PI;
     while (twistRad > Math.PI) twistRad -= 2 * Math.PI;
     assert.ok(
-      Math.abs(Math3.degrees(twistRad) - 30) <= 0.5,
-      `settled free-rod twist ${Math3.degrees(twistRad)} deg must be within 0.5 deg of 30 deg`,
+      Math.abs(AutoMovieGeometryMath.degrees(twistRad) - 30) <= 0.5,
+      `settled free-rod twist ${AutoMovieGeometryMath.degrees(twistRad)} deg must be within 0.5 deg of 30 deg`,
     );
 
     const supportReaction: IAutoMovieVector3 = readAnchorForce(settled.value, 3);
@@ -1557,7 +1557,7 @@ describe("F21: rest shapes that depend on tension", (): void => {
     );
     for (let k: number = 0; k < 3; ++k) {
       assert.equal(
-        Tolerance.withinPosition(
+        AutoMovieGeometryTolerance.withinPosition(
           scaledEnds.bottom[k]!,
           {
             x: 3 * settledBottom[k]!.x,
@@ -1570,7 +1570,7 @@ describe("F21: rest shapes that depend on tension", (): void => {
         `scaled free-rod bottom node ${k} did not rescale by 3`,
       );
       assert.equal(
-        Tolerance.withinPosition(
+        AutoMovieGeometryTolerance.withinPosition(
           scaledEnds.top[k]!,
           {
             x: 3 * settledTop[k]!.x,

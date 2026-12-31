@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { HumanQuadManifoldBuilder } from "./HumanQuadManifoldBuilder";
@@ -22,17 +22,17 @@ export function fitHumanJoin(
 ): void {
   const a: AutoMovieVector3Tuple = builder.getPosition(start);
   const b: AutoMovieVector3Tuple = builder.getPosition(end);
-  const chord: AutoMovieVector3Tuple = V.sub(b, a);
-  const span: number = V.norm(chord);
-  const entering: AutoMovieVector3Tuple = V.sub(a, before);
-  const leaving: AutoMovieVector3Tuple = V.sub(after, b);
-  const left: number = V.norm(entering);
-  const right: number = V.norm(leaving);
+  const chord: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(b, a);
+  const span: number = AutoMovieGeometrySolidVector.norm(chord);
+  const entering: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(a, before);
+  const leaving: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(after, b);
+  const left: number = AutoMovieGeometrySolidVector.norm(entering);
+  const right: number = AutoMovieGeometrySolidVector.norm(leaving);
   // A zero-length neighbour supplies no direction. Use the secant there.
-  const da: AutoMovieVector3Tuple = left === 0 ? chord : V.scale(entering, span / left);
-  const db: AutoMovieVector3Tuple = right === 0 ? chord : V.scale(leaving, span / right);
+  const da: AutoMovieVector3Tuple = left === 0 ? chord : AutoMovieGeometrySolidVector.scale(entering, span / left);
+  const db: AutoMovieVector3Tuple = right === 0 ? chord : AutoMovieGeometrySolidVector.scale(leaving, span / right);
   if (band) builder.addJoinMeridian(band,
-    [a, V.add(a, V.scale(da, 1 / 3)), V.sub(b, V.scale(db, 1 / 3)), b], [start, ...interior, end], true);
+    [a, AutoMovieGeometrySolidVector.add(a, AutoMovieGeometrySolidVector.scale(da, 1 / 3)), AutoMovieGeometrySolidVector.sub(b, AutoMovieGeometrySolidVector.scale(db, 1 / 3)), b], [start, ...interior, end], true);
   for (let i: number = 0; i < interior.length; ++i) {
     const t: number = (i + 1) / (interior.length + 1);
     const s: number = 1 - t;

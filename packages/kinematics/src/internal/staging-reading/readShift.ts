@@ -1,6 +1,6 @@
 import {
-  type AutoMovieGeometryRigReadingOperations as Reading,
-  AutoMovieGeometryVector3 as V,
+  type AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
@@ -18,7 +18,7 @@ import { readVector } from "./readVector";
 export function readShift(
   reading: IReading,
   entry: IReadingEntry,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   shift: IAutoMovieFrameOffset.IShift,
 ): Readonly<Partial<Record<"x" | "y" | "z", number>>> {
   return readShift.axes(shift, segments, (value, path) => readNumber(reading, entry, path, value, {}));
@@ -27,7 +27,7 @@ export function readShift(
 /** Resolve the same displacement in a staging and in a written motion. */
 readShift.axes = function axes(
   shift: IAutoMovieFrameOffset.IShift,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   read: ReadOperand,
 ): Readonly<Partial<IAutoMovieVector3>> {
   const plain: Partial<Record<"x" | "y" | "z", number>> = {};
@@ -55,9 +55,9 @@ readShift.fold = function fold(
   const { x = 0, y = 0, z = 0, along: { direction, distance } } = shift;
   // Scale once so that a displacement equal to the direction's length
   // reproduces its components exactly. Normalize first at extreme scales.
-  const length = V.length(direction);
+  const length = AutoMovieGeometryVector3.length(direction);
   const scale = distance / length;
   return Math.abs(scale) < Infinity && scale !== 0
-    ? V.addScaled({ x, y, z }, direction, scale)
-    : V.addScaled({ x, y, z }, V.normalize(direction), distance);
+    ? AutoMovieGeometryVector3.addScaled({ x, y, z }, direction, scale)
+    : AutoMovieGeometryVector3.addScaled({ x, y, z }, AutoMovieGeometryVector3.normalize(direction), distance);
 };

@@ -1,0 +1,7 @@
+# src/templates/architecture/AutoMovieArchetypeEscalator.ts#AutoMovieArchetypeEscalator.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/AutoMovieArchetypeEscalator/declareEscalatorPart.ts#declareEscalatorPart`, which composes public primitives only. The truss is a `AutoMovieArchetypeBlock.part` leaf and both handrails are `AutoMovieArchetypeBar.straight` leaves fixed with `AutoMovieArchetypePart.fixed`; landings, curves and grips are `AutoMovieArchetypeContact` sites built with `AutoMovieArchetypeLocalFrame` projections, and the `run` channel is a forwarded public channel control. Left and right handrail grip contacts use separate `-X` and `+X` frames with matching bounds. Authored measures, symbolic expressions and invalid values pass straight to those declarations without local solving, fitting, tolerance, randomness or repair. The geometry, mass and compiler owners evaluate the emitted part declaration, joins and exports. `src/templates/architecture/AutoMovieArchetypeEscalator.test.ts` covers structural capabilities, symbolic preservation, faulty value preservation and mirrored use; execution and independent review remain unverified here.
+
+- satisfied: true

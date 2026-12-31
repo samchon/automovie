@@ -25,7 +25,7 @@ Correct a wrong pose in the declaration or compiler service that produced it. Ne
 - Invalidate each affected skinned mesh's pose after writing bones or morph influences outside the pose writer.
 - Restore rest vertices when a contact ends.
 
-Move a staged fluid's surface only with the waves listed in its motion. Use the same waves for floating objects.
+Move a staged fluid's surface only with the waves listed in its motion; add no separate surface waves.
 
 ## Passes and seeks
 

@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryFrameRuleOperations as Rule } from "@automovie/geometry";
+import type { AutoMovieGeometryFrameRuleOperations } from "@automovie/geometry";
 
 import type { IFrameScene } from "./IFrameScene";
 
@@ -10,7 +10,7 @@ export function placeLink(
   body: number,
   link: number,
   velocityOnly: boolean = false,
-): Rule.IFramePlace | null {
+): AutoMovieGeometryFrameRuleOperations.IFramePlace | null {
   const swept = scene.links[body] ?? null;
   if (swept === null) return null;
   const frames: Float64Array = swept.frames;

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryDisjointSetOperations as Sets } from "@automovie/geometry";
+import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMoviePhysicsLooseGrouping } from "../../services/AutoMoviePhysicsLooseGrouping";
@@ -110,7 +110,7 @@ export function groupLoose(
       links.push([one, other]);
     return true;
   });
-  const labels: readonly number[] = Sets.labelDisjointSet(
+  const labels: readonly number[] = AutoMovieGeometryDisjointSetOperations.labelDisjointSet(
     members.length,
     links,
   );

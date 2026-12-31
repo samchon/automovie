@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeBarrel as Barrel } from "./AutoMovieArchetypeBarrel";
+import { AutoMovieArchetypeBarrel } from "./AutoMovieArchetypeBarrel";
 
 const INCH = 0.0254;
 const POUND = 0.45359237;
@@ -15,7 +15,7 @@ test("stands each listed drum and a keg at its height and tare", (): void => {
     [{ kind: "keg" }, 0.1905, 0.6, 12],
     [{ kind: "keg", height: 0.597, diameter: 0.379, mass: 11 }, 0.1895, 0.597, 11],
   ] as const)
-    readPart(Barrel.part(params), (barrel) => {
+    readPart(AutoMovieArchetypeBarrel.part(params), (barrel) => {
       assert.ok(Math.abs(barrel.weigh().mass - mass) <= 1e-6);
       assert.deepEqual(barrel.sites(), ["leftGrip", "rightGrip", "top"]);
       barrel.stands("top", [0, height, 0], [0, 1, 0]);
@@ -25,7 +25,7 @@ test("stands each listed drum and a keg at its height and tare", (): void => {
 });
 
 test("adds what stands in a barrel to its tare and lowers its centre", (): void =>
-  readPart(Barrel.part({ kind: "keg", contents: { mass: 20, depth: 0.2 } }), (keg) => {
+  readPart(AutoMovieArchetypeBarrel.part({ kind: "keg", contents: { mass: 20, depth: 0.2 } }), (keg) => {
     const { mass, centre } = keg.weigh();
     assert.ok(Math.abs(mass - 32) <= 1e-9);
     // The shell is even about 0.3 m, and the contents stand 10 cm over a head of 1.8 mm.
@@ -33,4 +33,4 @@ test("adds what stands in a barrel to its tare and lowers its centre", (): void 
   }));
 
 test("refuses contents of a barrel without a depth", (): void =>
-  refusePart(Barrel.part({ contents: { mass: 5, depth: 0 } }), /heights must increase/));
+  refusePart(AutoMovieArchetypeBarrel.part({ contents: { mass: 5, depth: 0 } }), /heights must increase/));

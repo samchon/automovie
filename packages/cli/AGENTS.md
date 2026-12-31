@@ -1,6 +1,6 @@
 # CLI
 
-Limit `automovie` to installing the scaffold, printing its version and forwarding production commands to the production's `@automovie/host`. Keep production command names, options and defaults out of `src/`.
+Limit `automovie` to installing the scaffold, printing its version and launcher help, and forwarding production commands to the production's `@automovie/host`. Keep production command names, options and defaults out of `src/`.
 
 Follow the [runtime import rules](../../.agents/skills/development/implementation.md#determinism). Keep the launcher's dependencies usable without a production install.
 

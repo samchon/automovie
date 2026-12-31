@@ -2,8 +2,8 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMoviePhysicsClearancePreparing as Preparing } from "../../services/AutoMoviePhysicsClearancePreparing";
-import { AutoMoviePhysicsClearanceProof as Proof } from "../../services/AutoMoviePhysicsClearanceProof";
+import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
+import { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
 
 /**
  * A sphere goes past a second on a straight line, or at the end of an arm
@@ -16,21 +16,21 @@ function passage(
   { scale = 1, sign = 1, across = 0, reverse = false, duration = 1, shift = 0, middle = 0.5, most = 2 } = {},
 ) {
   const radius = scale / 8;
-  const link = (parent: number, y: number): Preparing.ILink => ({
+  const link = (parent: number, y: number): AutoMoviePhysicsClearancePreparing.ILink => ({
     parent, line: null,
     solids: [{
       kind: "sphere", id: "ball", material: "stone", radius,
       transform: { position: { x: 0, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
     }],
   });
-  const bodies = Preparing.prepare({ links: [
+  const bodies = AutoMoviePhysicsClearancePreparing.prepare({ links: [
     { parent: -1, line: null, solids: [] },
     link(-1, 0),
     link(0, arm * scale * sign),
   ] });
   assert.ok(bodies.success);
   let poses = 0;
-  const told = Proof.prove({
+  const told = AutoMoviePhysicsClearanceProof.prove({
     bodies: bodies.value,
     pairs: [{ type: "apart", a: reverse ? 2 : 1, b: reverse ? 1 : 2, gap: 0 }],
     domain: [{ from: 0, to: duration }], slack: scale / 65536,

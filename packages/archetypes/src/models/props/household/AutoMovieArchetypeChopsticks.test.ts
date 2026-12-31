@@ -11,7 +11,7 @@ import type {
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
@@ -30,10 +30,10 @@ describe("AutoMovieArchetypeChopsticks", (): void => {
   let reader: IAutoMovieModelReader;
   beforeAll(() => {
     publication = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeChopsticks.create({})),
+      archetypeFamilyCompiler.model.compile(AutoMovieArchetypeChopsticks.create({})),
     );
     reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, {
+      archetypeFamilyCompiler.model.prepare(publication, {
         tables: ["extent", "pose"],
         sites: [],
       }),

@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArchetypeJumpPit";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -40,9 +40,9 @@ export function declareJumpPitPart(
     sandDepth = 0.3,
   } = input;
   const colors = { ...TRACK_COLORS.jumpPit, ...input.colors };
-  const length: IStandingBodies.Measure = M.less(reach, gap);
-  const near: IStandingBodies.Measure = M.times(-0.5, boardWidth);
-  const far: IStandingBodies.Measure = M.times(0.5, M.plus(gap, reach));
+  const length: IStandingBodies.Measure = MEASURE.less(reach, gap);
+  const near: IStandingBodies.Measure = MEASURE.times(-0.5, boardWidth);
+  const far: IStandingBodies.Measure = MEASURE.times(0.5, MEASURE.plus(gap, reach));
   return declareStandingBodies({
     base: "pit",
     bodies: {
@@ -53,7 +53,7 @@ export function declareJumpPitPart(
             color: colors.board,
             weight: { type: "density", kgPerM3: MATERIAL_DENSITIES.pine },
             shape: { type: "box", width: boardLength, height: boardDepth, depth: boardWidth },
-            at: [0, M.times(-0.5, boardDepth), near],
+            at: [0, MEASURE.times(-0.5, boardDepth), near],
             drawing: dressOf(TRACK_DRESSES.jumpPit, "board"),
           },
           sand: {
@@ -61,7 +61,7 @@ export function declareJumpPitPart(
             color: colors.sand,
             weight: { type: "density", kgPerM3: SAND_DENSITY },
             shape: { type: "box", width, height: sandDepth, depth: length },
-            at: [0, M.times(-0.5, sandDepth), far],
+            at: [0, MEASURE.times(-0.5, sandDepth), far],
           },
         },
         sites: {

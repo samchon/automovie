@@ -19,12 +19,39 @@ interface IBody {
 type Parts = Readonly<Record<"nose" | "noseTip" | "noseWing" | "noseRim" | "columella", IHumanSkinSketch>> &
   Partial<Readonly<Record<"noseWing.right" | "noseRim.right", IHumanSkinSketch>>>;
 
+type Course = Pick<Parts, "nose" | "noseWing" | "noseWing.right" | "columella">;
+
+/** Carry the full ridge and tip through one section sequence on the head grid. */
+export function partHumanNose(
+  nose: IHumanNose,
+  detail: number,
+  ridge: readonly IHumanNasalSection[],
+  tip: readonly IHumanNasalSection[],
+  start: AutoMovieVector2Tuple,
+  end: AutoMovieVector2Tuple,
+  septum: IBody,
+  left: IBody,
+  right: IBody | undefined,
+  drawing: "course",
+): Course;
+
 /**
  * Part the measured nasal course at the turn into the lobule. The overlap
  * runs from the tangent section through the next two angular stations.
  * Both buried ends close inside the other solid. The outer stations,
  * including pronasale and the return under the tip, keep their positions.
  */
+export function partHumanNose(
+  nose: IHumanNose,
+  detail: number,
+  ridge: readonly IHumanNasalSection[],
+  tip: readonly IHumanNasalSection[],
+  start: AutoMovieVector2Tuple,
+  end: AutoMovieVector2Tuple,
+  septum: IBody,
+  left: IBody,
+  right?: IBody,
+): Parts;
 export function partHumanNose(
   { place, half }: IHumanNose,
   detail: number,
@@ -35,7 +62,8 @@ export function partHumanNose(
   septum: IBody,
   left: IBody,
   right?: IBody,
-): Parts {
+  drawing?: "course",
+): Parts | Course {
   const axis = ({ profile }: IHumanNasalSection): number =>
     (profile[0]![1] + profile[profile.length / 2]![1]) / 2;
   const pole = (section: IHumanNasalSection): AutoMovieVector3Tuple =>
@@ -49,6 +77,28 @@ export function partHumanNose(
       profile: section.profile.map(([left, ahead]): AutoMovieVector2Tuple =>
         [left * (1 - share), ahead + share * (centre - ahead)]),
     };
+  };
+  const transverse = ({ level, profile }: IHumanNasalSection): AutoMovieVector3Tuple[] =>
+    profile.map(([aside, out]) => place(aside, level, out));
+  const centre = ({ level, profile }: IHumanNasalSection, ahead: number = level): AutoMovieVector3Tuple =>
+    place((profile[0]![0] + profile[profile.length / 2]![0]) / 2, ahead,
+      (profile[0]![1] + profile[profile.length / 2]![1]) / 2);
+  const body = ({ sections, ends }: IBody): IHumanSkinSketch => ({
+    detail,
+    start: centre(sections[0]!, ends[0]),
+    end: centre(sections.at(-1)!, ends[1]),
+    rows: sections.map(transverse),
+  });
+  if (drawing === "course") return {
+    nose: {
+      detail, half,
+      start: place(0, ...start),
+      rows: [...ridge, ...tip].map(project),
+      end: place(0, ...end),
+    },
+    columella: body(septum),
+    noseWing: body(left),
+    ...(right && { "noseWing.right": body(right) }),
   };
   // Two full sections straddle the contact. The opposite operand
   // withdraws inside each one before closing on the median plane.
@@ -64,17 +114,6 @@ export function partHumanNose(
     rows: [inset(tip[0]!, 0.55), inset(tip[1]!, 0.025), ...tip.slice(2)].map(project),
     end: place(0, ...end),
   };
-  const transverse = ({ level, profile }: IHumanNasalSection): AutoMovieVector3Tuple[] =>
-    profile.map(([aside, out]) => place(aside, level, out));
-  const centre = ({ level, profile }: IHumanNasalSection, ahead: number = level): AutoMovieVector3Tuple =>
-    place((profile[0]![0] + profile[profile.length / 2]![0]) / 2, ahead,
-      (profile[0]![1] + profile[profile.length / 2]![1]) / 2);
-  const body = ({ sections, ends }: IBody): IHumanSkinSketch => ({
-    detail,
-    start: centre(sections[0]!, ends[0]),
-    end: centre(sections.at(-1)!, ends[1]),
-    rows: sections.map(transverse),
-  });
   const rim = ({ sections }: IBody): IHumanSkinSketch => ({
     detail,
     start: centre(sections[0]!),

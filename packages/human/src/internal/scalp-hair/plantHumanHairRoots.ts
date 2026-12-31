@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanPreparedSkin,
@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { resolveHumanHeadCharts } from "../hair-surface/resolveHumanHeadCharts";
-import { HUMAN_HAIRLINE_SOFTNESS as SOFT } from "./HUMAN_HAIRLINE_SOFTNESS";
+import { HUMAN_HAIRLINE_SOFTNESS } from "./HUMAN_HAIRLINE_SOFTNESS";
 import type { IHumanHairRandom } from "./IHumanHairRandom";
 import type { IHumanHairRoots } from "./IHumanHairRoots";
 import { createHumanHairRandom } from "./createHumanHairRandom";
@@ -135,7 +135,7 @@ export function plantHumanHairRoots(
       place[1] = py;
       place[2] = pz;
       const edge: number = hairline(place);
-      if (keep >= U.smoothstepBetween(-REACH, SOFT, edge)) continue;
+      if (keep >= AutoMovieGeometryUnitStepOperations.smoothstepBetween(-REACH, HUMAN_HAIRLINE_SOFTNESS, edge)) continue;
       places.push(px, py, pz);
       const nx: number = wa * nax + wb * nbx + s * ncx;
       const ny: number = wa * nay + wb * nby + s * ncy;

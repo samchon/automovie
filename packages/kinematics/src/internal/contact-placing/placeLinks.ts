@@ -10,12 +10,12 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import type { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { linkChain } from "../motion-measuring/linkChain";
 import { refuseWay } from "../path-laying/refuseWay";
 import { findPieces } from "../pose-joining/findPieces";
 import { findPoseHolder } from "../pose-joining/findPoseHolder";
+import type { IContactSource } from "./IContactSource";
 import type { IPlacedLinks } from "./IPlacedLinks";
 import { readContactSide } from "./readContactSide";
 
@@ -34,7 +34,7 @@ const WORLD: IAutoMovieRigidTransform = {
  * @param within Bodies whose place already waits for this one.
  */
 export function placeLinks(
-  props: AutoMovieKinematicsContactPlacing.IProps, body: number, links: readonly number[], second: number, within: readonly number[] = [],
+  props: IContactSource, body: number, links: readonly number[], second: number, within: readonly number[] = [],
 ): IAutoMovieStagingResult<IPlacedLinks> {
   if (body === -1)
     return { success: true, value: { values: new Float64Array(0), links: links.map(() => WORLD) } };

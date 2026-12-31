@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import type { ILooseEndAlong } from "./ILooseEndAlong";
 
@@ -10,9 +10,10 @@ import type { ILooseEndAlong } from "./ILooseEndAlong";
 export function readAlong(
   { at, reaches }: ILooseEndAlong,
   second: number,
+  side: "left" | "right",
 ): { readonly reach: ILooseEndAlong.IReach; readonly share: number } {
   const length: Float64Array = new Float64Array(1);
-  Cubic.readStagedCurve(at, second, "left", length);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(at, second, side, length);
   const reach: ILooseEndAlong.IReach = reaches.find(
     ({ to }) => length[0] <= to,
   ) ?? reaches[reaches.length - 1];

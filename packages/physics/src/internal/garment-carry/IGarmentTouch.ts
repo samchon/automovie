@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryMeshFollow as Mesh } from "@automovie/geometry";
+import type { AutoMovieGeometryMeshFollow } from "@automovie/geometry";
 import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
 
 import type { IGarmentRise } from "./IGarmentRise";
@@ -58,5 +58,5 @@ interface ISurface {
   readonly positions: ArrayLike<number>;
   readonly indices: Uint32Array;
   readonly offsets: Float64Array | undefined;
-  readonly boxes: IAutoMovieMeshQueryHierarchy<Mesh.IEntry>;
+  readonly boxes: IAutoMovieMeshQueryHierarchy<AutoMovieGeometryMeshFollow.IEntry>;
 }

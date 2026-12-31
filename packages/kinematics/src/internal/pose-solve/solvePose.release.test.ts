@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryRigidTransform as T,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -37,7 +37,7 @@ function overhang(p: Point, points: readonly Point[]): number {
     const z = b.z - a.z;
     if (x === 0 && z === 0) continue;
     const share = Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.z - a.z) * z) / (x * x + z * z)));
-    least = Math.min(least, M.hypot(p.x - a.x - share * x, p.z - a.z - share * z));
+    least = Math.min(least, AutoMovieGeometryMath.hypot(p.x - a.x - share * x, p.z - a.z - share * z));
     if (side(a, b, p) >= 0 && points.some((c) =>
       side(a, b, c) > 0 && side(b, c, p) >= 0 && side(c, a, p) >= 0)) return 0;
   }
@@ -46,7 +46,7 @@ function overhang(p: Point, points: readonly Point[]): number {
 
 test("the side of the support triangle can be nearer than either end", (): void => {
   const points = [{ x: -0.125, z: 0 }, { x: -0.125, z: 0.375 }, { x: 0.175, z: 0.375 }];
-  const expected = (0.375 * 0.275 - 0.3 * 0.01) / M.hypot(0.375, 0.3);
+  const expected = (0.375 * 0.275 - 0.3 * 0.01) / AutoMovieGeometryMath.hypot(0.375, 0.3);
   assert.ok(Math.abs(overhang({ x: 0.15, z: 0.01 }, points) - expected) < 1e-12);
   assert.equal(overhang({ x: 0, z: 0.25 }, points), 0);
   assert.ok(Math.abs(overhang({ x: 0.205, z: 0.415 }, points) - 0.05) < 1e-12);
@@ -67,8 +67,8 @@ for (const [h, mass] of [[1.75, 70], [1.55, 52]] as const) for (const lift of [2
       ["rightToes", { x: -x, y: 0, z: z + 0.73 * foot - 0.5 * stride }],
     ] as const;
     const front = bendSeatedLeg(h, root.y - 0.039 * h, z + 0.25 * foot - root.z);
-    const cos = M.cos(M.radians(lift));
-    const sin = M.sin(M.radians(lift));
+    const cos = AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(lift));
+    const sin = AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(lift));
     const back = bendSeatedLeg(h,
       root.y - 0.012 * h - 0.027 * h * cos - 0.48 * foot * sin,
       contacts[2][1].z - root.z + 0.027 * h * sin - 0.48 * foot * cos);
@@ -98,7 +98,7 @@ for (const [h, mass] of [[1.75, 70], [1.55, 52]] as const) for (const lift of [2
       }
       const pose = solved?.pose ?? stated.pose;
       const body = pose.bodies[0]!;
-      assert.ok(V.distance(body.root.position, root) < 1e-8);
+      assert.ok(AutoMovieGeometryVector3.distance(body.root.position, root) < 1e-8);
       const resolved = stated.staging.bodies[0]!.rig;
       for (const { of, axis, value } of values) {
         const i = resolved.coordinates.findIndex((one) => one.of === of && one.axis === axis);
@@ -106,13 +106,13 @@ for (const [h, mass] of [[1.75, 70], [1.55, 52]] as const) for (const lift of [2
       }
       // The mass needs every link, even when no statement asks for a frame.
       const { frames } = acceptStaged(sweepTree({ rig: resolved, pose: body, want: {} }));
-      const point = (id: string) => T.preparePoint(frameOfLink(frames, resolved.links.findIndex((link) => link.id === id)));
+      const point = (id: string) => AutoMovieGeometryRigidTransform.preparePoint(frameOfLink(frames, resolved.links.findIndex((link) => link.id === id)));
       const support: Point[] = [];
       for (const [id, mark] of contacts) {
         const site = rig.sites!.find((one) => one.id === id)!;
         assert.equal(site.on.type, "link");
         const place = point(site.on.id)(site.on.frame.position);
-        assert.ok(V.distance(place, mark) < 1e-8, `${id} at ${JSON.stringify(place)}`);
+        assert.ok(AutoMovieGeometryVector3.distance(place, mark) < 1e-8, `${id} at ${JSON.stringify(place)}`);
         for (const sign of [-1, 1]) {
           const edge = place.x + sign * 0.0275 * h;
           support.push({ x: edge, z: place.z });

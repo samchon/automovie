@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { preparePhysicalShapeSpan } from "../physical-shape-reads/preparePhysicalShapeSpan";
 import { rotateVector } from "../rotation/quaternion";
 import { sumRemainder } from "../scalar-arithmetic/sumRemainder";
@@ -16,7 +17,7 @@ export function contactFitDepth(
   fit: IAutoMovieModelFit.IDeclared,
   direction: IAutoMovieVector3,
   first: IAutoMovieTransform | undefined,
-  named: (name: string) => readonly IModelPiece[],
+  named: (name: string) => readonly (IModelPiece | Pick<IModelPiece, "part">)[],
   solids: ReadonlyMap<string, readonly IAutoMoviePhysicalShape[]>,
 ): number {
   if (fit.depth !== undefined || fit.parts.length !== 2 || fit.parts[0] === fit.parts[1])
@@ -24,23 +25,25 @@ export function contactFitDepth(
   if (!first) throw new RangeError("A contact fit needs a placed first part");
   const origin = first.translation;
   const size = Math.max(Math.abs(direction.x), Math.abs(direction.y), Math.abs(direction.z));
-  if (!Number.isFinite(size) || size === 0)
+  if (size === 0 || size === Infinity)
     throw new RangeError("A contact fit needs a finite nonzero direction");
   const axis = normalize(rotateVector(first.rotation, normalize(direction)));
   const pose = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
   function limit(name: string, high: boolean): [number, number] {
     let result = high ? -Infinity : Infinity;
     let tail = 0;
-    for (const { part, element, form, frame } of named(name)) {
-      const placed = solids.get(part.id);
+    for (const piece of named(name)) {
+      const placed = solids.get(piece.part.id);
       if (placed) {
         for (const solid of placed) project(solid);
-      } else if (!element.drawn && form.solid) {
+      } else if ("form" in piece && !piece.element.drawn && piece.form.solid) {
+        const { frame } = piece;
         // Assembly without body properties still has the local construction solids.
-        project({ ...form.solid, transform: { position: frame.translation, rotation: frame.rotation } });
+        project({ ...piece.form.solid, transform: { position: frame.translation, rotation: frame.rotation } });
       }
     }
-    if (!Number.isFinite(result))
+    // The bound stays infinite where no solid exists or the projection overflowed.
+    if (overflowsBinary64(result))
       throw new RangeError("A contact fit needs a finite solid on each side");
     return [result, tail];
 
@@ -63,6 +66,7 @@ export function contactFitDepth(
   const [end, beyond] = limit(fit.parts[0]!, true);
   const [start, before] = limit(fit.parts[1]!, false);
   const depth = Math.max(0, (end - start) + (beyond - before));
-  if (!Number.isFinite(depth)) throw new RangeError("The contact depth exceeds the finite range");
+  // The difference of two finite projections can overflow.
+  if (depth === Infinity) throw new RangeError("The contact depth exceeds the finite range");
   return depth;
 }

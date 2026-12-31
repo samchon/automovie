@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { recoveryStereoChart as chart } from "../test/recovery/recoveryStereoChart";
+import { recoveryStereoChart } from "../test/recovery/recoveryStereoChart";
 import { triangulateRecoveryCameraPoint } from "./triangulateRecoveryCameraPoint";
 
 test(
@@ -10,21 +10,21 @@ test(
     function solve(
       first: [number, number],
       second: [number, number],
-      ratio: number = chart.minimumRatio,
+      ratio: number = recoveryStereoChart.minimumRatio,
     ): ReturnType<typeof triangulateRecoveryCameraPoint> {
       return triangulateRecoveryCameraPoint(
         first,
         second,
-        chart.first,
-        chart.second,
-        chart.pose,
+        recoveryStereoChart.first,
+        recoveryStereoChart.second,
+        recoveryStereoChart.pose,
         ratio,
-        chart.budget.maxSingularSweeps,
+        recoveryStereoChart.budget.maxSingularSweeps,
       );
     }
     const front: ReturnType<typeof solve> = solve(
-      chart.firstPixel,
-      chart.secondPixel,
+      recoveryStereoChart.firstPixel,
+      recoveryStereoChart.secondPixel,
     );
     const back: ReturnType<typeof solve> = solve([1, -5], [-1, -3]);
     assert.ok(
@@ -43,7 +43,7 @@ test(
           nclose(
             value,
             [1, 2, 4, 4, 4, 0, 0, Math.atan2(Math.sqrt(17), 19)][index]!,
-            chart.projectionTolerance,
+            recoveryStereoChart.projectionTolerance,
           ),
         ),
       "calibrated front point and angle",
@@ -58,33 +58,33 @@ test(
           back.firstDepth,
           back.secondDepth,
         ].every((value: number, index: number): boolean =>
-          nclose(value, [1, 2, -4, -4, -4][index]!, chart.projectionTolerance),
+          nclose(value, [1, 2, -4, -4, -4][index]!, recoveryStereoChart.projectionTolerance),
         ),
       "finite point behind both cameras",
     );
-    assert.equal(solve(chart.firstPixel, [-7, 5]), null, "point at infinity");
+    assert.equal(solve(recoveryStereoChart.firstPixel, [-7, 5]), null, "point at infinity");
     assert.equal(
-      solve(chart.firstPixel, chart.secondPixel, 1),
+      solve(recoveryStereoChart.firstPixel, recoveryStereoChart.secondPixel, 1),
       null,
       "rank below floor",
     );
     assert.equal(
       triangulateRecoveryCameraPoint(
-        chart.firstPixel,
-        chart.secondPixel,
+        recoveryStereoChart.firstPixel,
+        recoveryStereoChart.secondPixel,
         {
-          ...chart.first,
+          ...recoveryStereoChart.first,
           matrix: [
             Number.MAX_VALUE,
             0,
             Number.MAX_VALUE,
-            ...chart.first.matrix.slice(3),
+            ...recoveryStereoChart.first.matrix.slice(3),
           ],
         },
-        chart.second,
-        chart.pose,
-        chart.minimumRatio,
-        chart.budget.maxSingularSweeps,
+        recoveryStereoChart.second,
+        recoveryStereoChart.pose,
+        recoveryStereoChart.minimumRatio,
+        recoveryStereoChart.budget.maxSingularSweeps,
       ),
       null,
       "forward projection overflow transfers no point",

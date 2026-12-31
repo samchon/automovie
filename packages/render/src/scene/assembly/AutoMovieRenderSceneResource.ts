@@ -1,7 +1,7 @@
 import type * as THREE from "three";
 
-import type { IPrimaryFailure as IPrimaryFailureInternal } from "../../internal/render-modes/IPrimaryFailure";
-import { collectOwnedResources as collectOwnedResourcesInternal } from "../../internal/scene-assembly/collectOwnedResources";
+import type * as iPrimaryFailure from "../../internal/render-modes/IPrimaryFailure";
+import * as collectOwnedResourcesModule from "../../internal/scene-assembly/collectOwnedResources";
 import { constructOwnedSceneResources } from "../../internal/scene-assembly/constructOwnedSceneResources";
 import { createResourceRetirement } from "../../internal/scene-assembly/createResourceRetirement";
 import { createSceneSubtreeRetirement } from "../../internal/scene-assembly/createSceneSubtreeRetirement";
@@ -17,7 +17,7 @@ export namespace AutoMovieRenderSceneResource {
   }
 
   /** The failure that started a retirement, reported before cleanup failures. */
-  export type IPrimaryFailure = IPrimaryFailureInternal;
+  export type IPrimaryFailure = iPrimaryFailure.IPrimaryFailure;
 
   /**
    * Release the renderer and propagate disposal failures.
@@ -40,7 +40,7 @@ export namespace AutoMovieRenderSceneResource {
     group: THREE.Object3D,
     ownTextures?: boolean,
   ): readonly IOwnedResource[] {
-    return collectOwnedResourcesInternal(group, ownTextures);
+    return collectOwnedResourcesModule.collectOwnedResources(group, ownTextures);
   }
 
   /**

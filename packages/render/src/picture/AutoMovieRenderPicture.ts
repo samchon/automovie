@@ -5,13 +5,13 @@ import type {
   IAutoMovieRasterPoint,
 } from "@automovie/interface";
 
-import { compareRasters as compareRastersInternal } from "../internal/raster-processing/compareRasters";
-import { decodeRasterPng as decodeRasterPngInternal } from "../internal/raster-processing/decodeRasterPng";
-import { encodeRasterPng as encodeRasterPngInternal } from "../internal/raster-processing/encodeRasterPng";
-import { encodeSamplePng as encodeSamplePngInternal } from "../internal/raster-processing/encodeSamplePng";
-import { hashRasterImage as hashRasterImageInternal } from "../internal/raster-processing/hashRasterImage";
+import * as compareRastersModule from "../internal/raster-processing/compareRasters";
+import * as decodeRasterPngModule from "../internal/raster-processing/decodeRasterPng";
+import * as encodeRasterPngModule from "../internal/raster-processing/encodeRasterPng";
+import * as encodeSamplePngModule from "../internal/raster-processing/encodeSamplePng";
+import * as hashRasterImageModule from "../internal/raster-processing/hashRasterImage";
 import { readRasterLabelBox } from "../internal/raster-processing/readRasterLabelBox";
-import { stampRasterLabel as stampRasterLabelInternal } from "../internal/raster-processing/stampRasterLabel";
+import * as stampRasterLabelModule from "../internal/raster-processing/stampRasterLabel";
 import type { IAutoMovieRenderRasterHost } from "./IAutoMovieRenderRasterHost";
 
 /** Operations on the canonical picture and raster records. */
@@ -55,7 +55,7 @@ export namespace AutoMovieRenderPicture {
     after: IAutoMovieRasterImage,
     tolerance?: number,
   ): IAutoMovieRasterComparison {
-    return compareRastersInternal(before, after, tolerance);
+    return compareRastersModule.compareRasters(before, after, tolerance);
   }
 
   /** Decode PNG bytes to top-down 8-bit RGBA picture data. */
@@ -63,7 +63,7 @@ export namespace AutoMovieRenderPicture {
     bytes: Uint8Array,
     host?: Pick<IAutoMovieRenderRasterHost, "inflate" | "crc32">,
   ): Promise<IAutoMovieRasterImage> {
-    return decodeRasterPngInternal(bytes, host);
+    return decodeRasterPngModule.decodeRasterPng(bytes, host);
   }
 
   /** Encode a picture as RGB PNG, or straight-alpha RGBA when requested. */
@@ -71,7 +71,7 @@ export namespace AutoMovieRenderPicture {
     raster: IAutoMovieRasterImage,
     options?: IPngOptions,
   ): Promise<Uint8Array> {
-    return encodeRasterPngInternal(raster, options);
+    return encodeRasterPngModule.encodeRasterPng(raster, options);
   }
 
   /**
@@ -82,7 +82,7 @@ export namespace AutoMovieRenderPicture {
     picture: ISamplePicture,
     host?: Pick<IAutoMovieRenderRasterHost, "deflate" | "crc32">,
   ): Promise<Uint8Array> {
-    return encodeSamplePngInternal(picture, host);
+    return encodeSamplePngModule.encodeSamplePng(picture, host);
   }
 
   /** Hash the size and RGB bytes of a picture as `sha256:` plus lowercase hex. */
@@ -90,7 +90,7 @@ export namespace AutoMovieRenderPicture {
     image: IAutoMovieRasterImage,
     host?: Pick<IAutoMovieRenderRasterHost, "digestSha256">,
   ): string {
-    return hashRasterImageInternal(image, host);
+    return hashRasterImageModule.hashRasterImage(image, host);
   }
 
   /**
@@ -118,7 +118,7 @@ export namespace AutoMovieRenderPicture {
     scale: number,
     at?: IAutoMovieRasterPoint,
   ): void {
-    stampRasterLabelInternal(raster, text, scale, at);
+    stampRasterLabelModule.stampRasterLabel(raster, text, scale, at);
   }
 
   /** Options for `encodeRasterPng`. */

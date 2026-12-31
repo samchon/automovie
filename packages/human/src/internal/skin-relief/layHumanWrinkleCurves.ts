@@ -2,7 +2,7 @@ import {
   AutoMovieGeometryCurveMath64,
   AutoMovieGeometryMath,
   AutoMovieGeometryRandom,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -102,7 +102,7 @@ export function layHumanWrinkleCurves(
           );
           half.push([
             s * side,
-            y + middle + (offset - middle) * U.smoothstepBetween(3, 16, s) + arch * g -
+            y + middle + (offset - middle) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(3, 16, s) + arch * g -
               0.0006 * s * s * k * 0.5,
           ]);
         }

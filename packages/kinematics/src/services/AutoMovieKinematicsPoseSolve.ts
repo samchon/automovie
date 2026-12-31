@@ -8,6 +8,7 @@ import type {
   IAutoMovieStagingOutcome,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import { solvePose } from "../internal/pose-solve/solvePose";
@@ -342,8 +343,9 @@ export namespace AutoMovieKinematicsPoseSolve {
    */
   export function solve(
     props: IProps,
+    work?: IAutoMovieWorkObserver,
   ): IAutoMovieStagingResult<ISolved, ISolved> {
-    return solvePose(props);
+    return solvePose(props, work);
   }
 
   /**

@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
-import { AutoMovieKinematicsStagedSampling as Sampling } from "../../services/AutoMovieKinematicsStagedSampling";
+import { AutoMovieKinematicsStagedSampling } from "../../services/AutoMovieKinematicsStagedSampling";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import { acceptStaged } from "../test/acceptStaged";
@@ -75,7 +75,7 @@ describe("Queries on the sample of a staged motion", (): void => {
       }] }],
     } }));
     reads = 0;
-    const nearest = Sampling.prepareNearestSolid(rig);
+    const nearest = AutoMovieKinematicsStagedSampling.prepareNearestSolid(rig);
     const here = (x: number) => nearest(present([x, 0, 0, 0, 0, 0, 1], null), ORIGIN);
     near(here(1)!.distance, 1, 1e-12, "first corner");
     assert.ok(reads > 0);
@@ -88,13 +88,13 @@ describe("Queries on the sample of a staged motion", (): void => {
     for (const size of [0.001, 1, 1000]) {
       // A wheel that rolls without slip has a still lowest point and a top at twice its speed.
       const wheel = present([0, 0.5 * size, 0, 0, 0, 0, 1], [size, 0, 0, 0, 0, -360 / Math.PI]);
-      nearVector(Sampling.pointVelocity(wheel, 0, ORIGIN), ORIGIN, 1e-12 * size, "lowest point");
-      nearVector(Sampling.pointVelocity(wheel, 0, { x: 0, y: size, z: 0 }), { x: 2 * size, y: 0, z: 0 }, 1e-12 * size, "top");
+      nearVector(AutoMovieKinematicsStagedSampling.pointVelocity(wheel, 0, ORIGIN), ORIGIN, 1e-12 * size, "lowest point");
+      nearVector(AutoMovieKinematicsStagedSampling.pointVelocity(wheel, 0, { x: 0, y: size, z: 0 }), { x: 2 * size, y: 0, z: 0 }, 1e-12 * size, "top");
     }
     // Of two links, the second is read from its own numbers.
     const two = present([9, 9, 9, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1], [7, 7, 7, 7, 7, 7, 1, 0, 0, 0, 90, 0]);
-    nearVector(Sampling.pointVelocity(two, 1, { x: 0.5, y: 1, z: 0 }), { x: 1, y: 0, z: -Math.PI / 4 }, 1e-12, "second link");
-    assert.equal(Sampling.pointVelocity(present([0, 0, 0, 0, 0, 0, 1], null), 0, ORIGIN), null);
+    nearVector(AutoMovieKinematicsStagedSampling.pointVelocity(two, 1, { x: 0.5, y: 1, z: 0 }), { x: 1, y: 0, z: -Math.PI / 4 }, 1e-12, "second link");
+    assert.equal(AutoMovieKinematicsStagedSampling.pointVelocity(present([0, 0, 0, 0, 0, 0, 1], null), 0, ORIGIN), null);
   });
 
   test("a side that a rule makes lies and moves as the links that carry it", (): void => {
@@ -120,17 +120,17 @@ describe("Queries on the sample of a staged motion", (): void => {
       ["world", fixed(-1, frame(1, 2, 3)), { x: 1, y: 2, z: 3 }, 0],
     ];
     for (const [name, side, place, speed] of rows) {
-      const lies: IAutoMovieVector3 | null = Sampling.sidePlace(motion, sample, side);
+      const lies: IAutoMovieVector3 | null = AutoMovieKinematicsStagedSampling.sidePlace(motion, sample, side);
       if (place === null) assert.equal(lies, null, name);
       else nearVector(lies, place, 1e-12, `place of ${name}`);
-      const moves: IAutoMovieVector3 | null = Sampling.sideVelocity(motion, sample, side, ORIGIN);
+      const moves: IAutoMovieVector3 | null = AutoMovieKinematicsStagedSampling.sideVelocity(motion, sample, side, ORIGIN);
       if (speed === null) assert.equal(moves, null, name);
       else nearVector(moves, { x: speed, y: 0, z: 0 }, 1e-12, `velocity of ${name}`);
     }
     // A member that is not there leaves no mean of the others.
     const gone = { bodies: [sample.bodies[0]!, { type: "absent" } as const] };
-    assert.equal(Sampling.sidePlace(motion, gone, between), null);
-    assert.equal(Sampling.sideVelocity(motion, gone, between, ORIGIN), null);
+    assert.equal(AutoMovieKinematicsStagedSampling.sidePlace(motion, gone, between), null);
+    assert.equal(AutoMovieKinematicsStagedSampling.sideVelocity(motion, gone, between, ORIGIN), null);
   });
 
   test("a side on a loose part lies in the mean of its points and moves with the nearest one", (): void => {
@@ -144,22 +144,22 @@ describe("Queries on the sample of a staged motion", (): void => {
       looseSpeeds: [Float32Array.of(9, 0, 0, 0, -4, 0, 0, -1, 0)], cells: [null],
     };
     const hem: IAutoMovieResolvedFrame = { type: "loose", body: 0, site: 0, transform: frame(0, 0, 0) };
-    assert.deepEqual(Sampling.sidePlace(motion, { bodies: [state] }, hem), { x: 2, y: 0, z: 0 });
-    assert.deepEqual(Sampling.sideVelocity(motion, { bodies: [state] }, hem, { x: 1.9, y: 0, z: 0 }), { x: 0, y: -4, z: 0 });
-    assert.deepEqual(Sampling.sideVelocity(motion, { bodies: [state] }, hem, { x: 2.9, y: 0, z: 0 }), { x: 0, y: -1, z: 0 });
-    assert.equal(Sampling.sideVelocity(motion, { bodies: [{ ...state, looseSpeeds: null }] }, hem, ORIGIN), null);
-    assert.deepEqual(Sampling.nearestLoosePoint(state.loose[0], { x: 0, y: 1, z: 0 }), { index: 0, distance: 1 });
-    assert.equal(Sampling.nearestLoosePoint(undefined, ORIGIN), null);
+    assert.deepEqual(AutoMovieKinematicsStagedSampling.sidePlace(motion, { bodies: [state] }, hem), { x: 2, y: 0, z: 0 });
+    assert.deepEqual(AutoMovieKinematicsStagedSampling.sideVelocity(motion, { bodies: [state] }, hem, { x: 1.9, y: 0, z: 0 }), { x: 0, y: -4, z: 0 });
+    assert.deepEqual(AutoMovieKinematicsStagedSampling.sideVelocity(motion, { bodies: [state] }, hem, { x: 2.9, y: 0, z: 0 }), { x: 0, y: -1, z: 0 });
+    assert.equal(AutoMovieKinematicsStagedSampling.sideVelocity(motion, { bodies: [{ ...state, looseSpeeds: null }] }, hem, ORIGIN), null);
+    assert.deepEqual(AutoMovieKinematicsStagedSampling.nearestLoosePoint(state.loose[0], { x: 0, y: 1, z: 0 }), { index: 0, distance: 1 });
+    assert.equal(AutoMovieKinematicsStagedSampling.nearestLoosePoint(undefined, ORIGIN), null);
   });
 
   test("the solid nearest to a point is found wherever its link stands, and carries a projected side", (): void => {
     for (const size of [0.01, 1, 100]) {
       const rig: IAutoMovieResolvedRig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: chain(size) }));
-      const find: Sampling.SolidReader = Sampling.prepareNearestSolid(rig);
+      const find: AutoMovieKinematicsStagedSampling.SolidReader = AutoMovieKinematicsStagedSampling.prepareNearestSolid(rig);
       const at = (y: number, z: number): IAutoMovieVector3 => ({ x: 0, y: y * size, z: z * size });
       const upright = present([0, size, 0, 0, 0, 0, 1, 0, 0.6 * size, 0, 0, 0, 0, 1], [1, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0]);
       assert.equal(find(upright, at(1.2, 0))?.solid.id, "top");
-      const below: Sampling.INearestSolid | null = find(upright, at(0.4, 0.2));
+      const below: AutoMovieKinematicsStagedSampling.INearestSolid | null = find(upright, at(0.4, 0.2));
       assert.equal(below?.link, 1);
       near(below.distance, 0.1 * size, 1e-9 * size, "distance to the lower ball");
       // Turned by half a turn about X, the lower solid stands behind the axis.
@@ -169,9 +169,9 @@ describe("Queries on the sample of a staged motion", (): void => {
       const laid = derived({ type: "projected" }, [], [0]);
       const motion = { bodies: [{ rig }] } as unknown as Pick<IAutoMovieStagedMotion, "bodies">;
       let searches: number = 0;
-      const search: Sampling.SolidSearch = (): Sampling.SolidReader => (++searches, find);
-      assert.deepEqual(Sampling.sideVelocity(motion, { bodies: [upright] }, laid, at(1.2, 0), search), { x: 1, y: 0, z: 0 });
-      assert.deepEqual(Sampling.sideVelocity(motion, { bodies: [upright] }, laid, at(0.4, 0.2), search), { x: 0, y: 0, z: 3 });
+      const search: AutoMovieKinematicsStagedSampling.SolidSearch = (): AutoMovieKinematicsStagedSampling.SolidReader => (++searches, find);
+      assert.deepEqual(AutoMovieKinematicsStagedSampling.sideVelocity(motion, { bodies: [upright] }, laid, at(1.2, 0), search), { x: 1, y: 0, z: 0 });
+      assert.deepEqual(AutoMovieKinematicsStagedSampling.sideVelocity(motion, { bodies: [upright] }, laid, at(0.4, 0.2), search), { x: 0, y: 0, z: 3 });
       assert.equal(searches, 2);
     }
   });
@@ -189,11 +189,11 @@ describe("Queries on the sample of a staged motion", (): void => {
     for (const [y, w] of [[0, 1], [Math.SQRT1_2, Math.SQRT1_2]] as const) {
       const sample = present([5, 0, 0, 0, y, 0, w], [0, 0, 0, 0, 90, 0]);
       // The square of the speed is the mean of (w x)^2 over the length: w^2 4 / 3.
-      near(Sampling.bodySpeed(rig, sample)!, Math.PI / Math.sqrt(3), 1e-12, "speed of the rod");
-      assert.equal(Sampling.bodySpeed(rig, sample, links), Sampling.bodySpeed(rig, sample));
+      near(AutoMovieKinematicsStagedSampling.bodySpeed(rig, sample)!, Math.PI / Math.sqrt(3), 1e-12, "speed of the rod");
+      assert.equal(AutoMovieKinematicsStagedSampling.bodySpeed(rig, sample, links), AutoMovieKinematicsStagedSampling.bodySpeed(rig, sample));
     }
-    assert.equal(Sampling.bodySpeed(rod(false), present([0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 0, 0])), null);
-    assert.equal(Sampling.bodySpeed(rig, present([0, 0, 0, 0, 0, 0, 1], null)), null);
+    assert.equal(AutoMovieKinematicsStagedSampling.bodySpeed(rod(false), present([0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 0, 0])), null);
+    assert.equal(AutoMovieKinematicsStagedSampling.bodySpeed(rig, present([0, 0, 0, 0, 0, 0, 1], null)), null);
   });
 
   test.each([16, 32])("zero slopes do not hide a step, held jump or rise over %i passes", (count) => {
@@ -202,7 +202,7 @@ describe("Queries on the sample of a staged motion", (): void => {
     const turn = standCurve("attitude", [0, 0, 0, 1], whole);
     const one = standCurve("scalar", [3], { start: 0, end: 1 });
     const still = (curve: IAutoMovieStagedMotion["curves"][number], start: number, end: number) =>
-      Sampling.isBodyStillOn({ curves: [at, turn, curve] }, {
+      AutoMovieKinematicsStagedSampling.isBodyStillOn({ curves: [at, turn, curve] }, {
         placements: [{ type: "free", interval: whole, place: 0, attitude: 1 }],
         loose: [], coordinates: Int32Array.of(2),
       }, start, end);
@@ -231,11 +231,11 @@ describe("Queries on the sample of a staged motion", (): void => {
         standCurve("attitude", [0, 0, 0, 1], whole), standCurve("scalar", [15], whole), lineCurve("scalar", 1, 2, [15], [30]),
       ],
     };
-    type Body = Parameters<typeof Sampling.isBodyStillOn>[1];
+    type Body = Parameters<typeof AutoMovieKinematicsStagedSampling.isBodyStillOn>[1];
     const placed = (place: number): IAutoMovieStagedBody["placements"] => [{ type: "free", interval: whole, place, attitude: 2 }];
     const body: Body = { placements: placed(0), loose: [], coordinates: Int32Array.of(3, -1) };
     const still = (change: Partial<Body>, start: number, end: number): boolean =>
-      Sampling.isBodyStillOn(motion, { ...body, ...change }, start, end);
+      AutoMovieKinematicsStagedSampling.isBodyStillOn(motion, { ...body, ...change }, start, end);
     assert.equal(still({}, 0, 2), true);
     assert.equal(still({ placements: [] }, 0, 2), false);
     assert.equal(still({ placements: placed(1) }, 0, 2), false);

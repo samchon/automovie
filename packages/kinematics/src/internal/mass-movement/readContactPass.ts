@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryRigRoomOperations,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
@@ -10,7 +10,7 @@ import type {
   IAutoMovieResolvedPose,
   IAutoMovieRigFreedom,
   IAutoMovieStagedCurve,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
@@ -80,25 +80,25 @@ export function readContactPass(
   if (!strength && statesCoordinate(source, body, spin, interval))
     return undefined;
 
-  const { direction }: { readonly direction: Vector } = motion.axes.at(-1)!;
+  const { direction }: { readonly direction: IAutoMovieVector3 } = motion.axes.at(-1)!;
   const spinAt = (
     stretch: IAutoMovieMotionInterval,
     second: number,
-  ): Vector | null => {
+  ): IAutoMovieVector3 | null => {
     const placed: IPlaceState | string = placeFixed(
       staging,
       pieces,
       {
         body,
         link,
-        transform: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() },
+        transform: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
       },
       second,
       second < stretch.end ? "right" : "left",
     );
     return typeof placed === "string"
       ? null
-      : Q.rotateVector(placed.at.rotation, direction);
+      : AutoMovieGeometryQuaternion.rotateVector(placed.at.rotation, direction);
   };
   /** The direction and both forces are drawn over the same seconds, so each lever is placed once. */
   const levers: Map<string, ILever | null> = new Map();
@@ -118,12 +118,12 @@ export function readContactPass(
     second: number,
   ): ILever | null => {
     const seen = seeRolling(source, pair, stretch, second);
-    const axis: Vector | null = spinAt(stretch, second);
+    const axis: IAutoMovieVector3 | null = spinAt(stretch, second);
     if (!seen || !axis) return null;
-    const way: Vector = V.cross(axis, V.scale(seen.up, roundBorne ? 1 : -1));
-    const part: number = V.length(way);
+    const way: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(axis, AutoMovieGeometryVector3.scale(seen.up, roundBorne ? 1 : -1));
+    const part: number = AutoMovieGeometryVector3.length(way);
     return part > FLAT
-      ? { along: V.scale(way, 1 / part), arm: seen.radius * part }
+      ? { along: AutoMovieGeometryVector3.scale(way, 1 / part), arm: seen.radius * part }
       : null;
   };
   const { angle, time } = source.tolerance ?? staging.staging.tolerance;
@@ -151,7 +151,7 @@ export function readContactPass(
     "right",
     new Map(),
   );
-  const axis: Vector | null = spinAt(interval, interval.start);
+  const axis: IAutoMovieVector3 | null = spinAt(interval, interval.start);
   if (typeof pose === "string" || !axis) {
     undecided?.();
     return undefined;
@@ -162,12 +162,12 @@ export function readContactPass(
     return undefined;
   }
   const { frames } = swept.value;
-  const origin: Vector = {
+  const origin: IAutoMovieVector3 = {
     x: frames[7 * link]!,
     y: frames[7 * link + 1]!,
     z: frames[7 * link + 2]!,
   };
-  const masses = weighFilled(rig, pose.values);
+  const masses = weighFilled(rig, pose.values, source.weigh?.(rig).masses);
   const inertia: number = measureSpinInertia(
     rig,
     masses,
@@ -194,7 +194,7 @@ export function readContactPass(
   const allowed: number = DRAWN * masses.reduce((
     sum,
     { mass },
-  ) => sum + mass, 0) * V.length(staging.staging.gravity) ||
+  ) => sum + mass, 0) * AutoMovieGeometryVector3.length(staging.staging.gravity) ||
     DRAWN;
   const draw = (raises: boolean): IAutoMovieStagedCurve | null => drawStraight(
     (stretch, second) => {
@@ -234,7 +234,7 @@ const FLAT: number = 1e-6;
 /** A lever of a round side at one second. */
 interface ILever {
   /** Unit direction along the plane in which a force on the borne side takes from the turn. */
-  readonly along: Vector;
+  readonly along: IAutoMovieVector3;
 
   /** Metres from the axis to the line of that force. */
   readonly arm: number;

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -66,7 +66,7 @@ function softGrip(
   const tang = sum(quantityOf("handleLength"), scaled(-1, length));
   const middle = shearGripHeight(grip);
   const [butt, front] = [grip[0]!, grip.at(-1)!];
-  return Sketch.sweep<Dimension>({
+  return AutoMovieArchetypeSketch.sweep<Dimension>({
     correspondence: "parameter",
     spine: {
       points: [sum(tang, length), tang].map((back) => ({ x: 0, y: 0, z: scaled(-1, back) })),

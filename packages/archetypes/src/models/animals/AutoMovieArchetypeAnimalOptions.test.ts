@@ -8,32 +8,32 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
-import { requireArchetypeFixture as take } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { tallyPartColors } from "../../internal/test/archetypes/tallyPartColors";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeCat as Cat } from "./domestic/AutoMovieArchetypeCat";
-import { AutoMovieArchetypeDog as Dog } from "./domestic/AutoMovieArchetypeDog";
-import { AutoMovieArchetypeDonkey as Donkey } from "./domestic/AutoMovieArchetypeDonkey";
-import { AutoMovieArchetypeMule as Mule } from "./domestic/AutoMovieArchetypeMule";
-import { AutoMovieArchetypeOx as Ox } from "./domestic/AutoMovieArchetypeOx";
-import { AutoMovieArchetypeQuadrupedBody as Body } from "./domestic/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedEars as Ears } from "./domestic/AutoMovieArchetypeQuadrupedEars";
-import { AutoMovieArchetypeQuadrupedEquipment as Equipment } from "./domestic/AutoMovieArchetypeQuadrupedEquipment";
-import { AutoMovieArchetypeQuadrupedLead as Lead } from "./domestic/AutoMovieArchetypeQuadrupedLead";
-import { AutoMovieArchetypeEquid as Equid } from "./equid/AutoMovieArchetypeEquid";
-import { AutoMovieArchetypeGroomingBrush as Brush } from "./equid/AutoMovieArchetypeGroomingBrush";
-import { AutoMovieArchetypeHalter as Halter } from "./equid/AutoMovieArchetypeHalter";
-import { AutoMovieArchetypeHobble as Hobble } from "./equid/AutoMovieArchetypeHobble";
-import { AutoMovieArchetypeHorse as Horse } from "./equid/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeLoadMount as LoadMount } from "./equid/AutoMovieArchetypeLoadMount";
-import { AutoMovieArchetypeLungeWhip as LungeWhip } from "./equid/AutoMovieArchetypeLungeWhip";
-import { AutoMovieArchetypePony as Pony } from "./equid/AutoMovieArchetypePony";
-import { AutoMovieArchetypeCamel as Camel } from "./wildlife/AutoMovieArchetypeCamel";
-import { AutoMovieArchetypeDeer as Deer } from "./wildlife/AutoMovieArchetypeDeer";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCat } from "./domestic/AutoMovieArchetypeCat";
+import { AutoMovieArchetypeDog } from "./domestic/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeDonkey } from "./domestic/AutoMovieArchetypeDonkey";
+import { AutoMovieArchetypeMule } from "./domestic/AutoMovieArchetypeMule";
+import { AutoMovieArchetypeOx } from "./domestic/AutoMovieArchetypeOx";
+import { AutoMovieArchetypeQuadrupedBody } from "./domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedEars } from "./domestic/AutoMovieArchetypeQuadrupedEars";
+import { AutoMovieArchetypeQuadrupedEquipment } from "./domestic/AutoMovieArchetypeQuadrupedEquipment";
+import { AutoMovieArchetypeQuadrupedLead } from "./domestic/AutoMovieArchetypeQuadrupedLead";
+import { AutoMovieArchetypeEquid } from "./equid/AutoMovieArchetypeEquid";
+import { AutoMovieArchetypeGroomingBrush } from "./equid/AutoMovieArchetypeGroomingBrush";
+import { AutoMovieArchetypeHalter } from "./equid/AutoMovieArchetypeHalter";
+import { AutoMovieArchetypeHobble } from "./equid/AutoMovieArchetypeHobble";
+import { AutoMovieArchetypeHorse } from "./equid/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeLoadMount } from "./equid/AutoMovieArchetypeLoadMount";
+import { AutoMovieArchetypeLungeWhip } from "./equid/AutoMovieArchetypeLungeWhip";
+import { AutoMovieArchetypePony } from "./equid/AutoMovieArchetypePony";
+import { AutoMovieArchetypeCamel } from "./wildlife/AutoMovieArchetypeCamel";
+import { AutoMovieArchetypeDeer } from "./wildlife/AutoMovieArchetypeDeer";
 
 type Triple = IPartFixture.Triple;
-type AnimalParams = Omit<Body.IAnimalPartParams, "colors">;
+type AnimalParams = Omit<AutoMovieArchetypeQuadrupedBody.IAnimalPartParams, "colors">;
 
 const X: Triple = [1, 0, 0];
 const Y: Triple = [0, 1, 0];
@@ -54,7 +54,7 @@ const withParts = (
 /** What is drawn of a part in one color, or under one name, along any direction. */
 const drawn = (fixture: IPartFixture, id: string, pick: string | RegExp) => {
   const ref = { type: "reference", target: "part-model", id } as const;
-  const scene = take(fixture.compiler.model.product(ref, { type: "scene" }));
+  const scene = requireArchetypeFixture(fixture.compiler.model.product(ref, { type: "scene" }));
   const painted = new Set(
     scene.materials.filter(({ baseColor }) => baseColor.hex === pick).map((entry) => entry.id),
   );
@@ -62,9 +62,9 @@ const drawn = (fixture: IPartFixture, id: string, pick: string | RegExp) => {
     typeof pick === "string" ? painted.has(piece.material!) : pick.test(piece.id),
   );
   assert.ok(pieces.length > 0, `${id} draws no ${pick}: ${scene.parts.map((p) => p.id).join(" ")}`);
-  const reader = take(fixture.compiler.model.prepare(ref, { tables: ["mesh"], sites: [] }));
+  const reader = requireArchetypeFixture(fixture.compiler.model.prepare(ref, { tables: ["mesh"], sites: [] }));
   const meshes = pieces.map(
-    ({ id: part }) => take(reader.read({ type: "mesh", part, state: {} })).mesh.positions,
+    ({ id: part }) => requireArchetypeFixture(reader.read({ type: "mesh", part, state: {} })).mesh.positions,
   );
   return (along: Triple): { size: number; middle: number } => {
     let [low, high] = [Infinity, -Infinity];
@@ -82,17 +82,17 @@ const near = (actual: number, expected: number, what: string, tolerance: number 
   assert.ok(Math.abs(actual - expected) <= tolerance, `${what}: ${actual} instead of ${expected}`);
 
 const KINDS = {
-  cat: Cat.part,
-  dog: Dog.part,
-  horse: Horse.part,
-  equid: Equid.part,
-  ox: Ox.part,
-  camel: Camel.part,
-  deer: Deer.part,
+  cat: AutoMovieArchetypeCat.part,
+  dog: AutoMovieArchetypeDog.part,
+  horse: AutoMovieArchetypeHorse.part,
+  equid: AutoMovieArchetypeEquid.part,
+  ox: AutoMovieArchetypeOx.part,
+  camel: AutoMovieArchetypeCamel.part,
+  deer: AutoMovieArchetypeDeer.part,
 } satisfies Record<string, (params?: AnimalParams) => IAutoMoviePartAssembly>;
 
 const box = (thickness: number, kg: number, color: string): IAutoMoviePartLeaf =>
-  LoadMount.loadBox({ length: 0.1, height: 0.08, thickness, kg, color });
+  AutoMovieArchetypeLoadMount.loadBox({ length: 0.1, height: 0.08, thickness, kg, color });
 
 for (const [kind, make] of Object.entries(KINDS))
   test(`a ${kind} takes a stated height, girth, mass, build, tack and three attachments`, () => {
@@ -186,9 +186,9 @@ for (const [name, make, targets] of [
   ...Object.entries(KINDS).map(
     ([kind, part]) => [kind, (drawing: Drawing) => part({ drawing }), [/trunk.*bar0/]] as const,
   ),
-  ["halter", (drawing: Drawing) => Halter.part({ drawing }), [/noseband/]],
-  ["hobble", (drawing: Drawing) => Hobble.part({ drawing }), [/leftCuff/, /rightCuff/]],
-  ["whip", (drawing: Drawing) => LungeWhip.part({ drawing }), [/stock/]],
+  ["halter", (drawing: Drawing) => AutoMovieArchetypeHalter.part({ drawing }), [/noseband/]],
+  ["hobble", (drawing: Drawing) => AutoMovieArchetypeHobble.part({ drawing }), [/leftCuff/, /rightCuff/]],
+  ["whip", (drawing: Drawing) => AutoMovieArchetypeLungeWhip.part({ drawing }), [/stock/]],
 ] as const)
   test(`a drawing stated for the ${name} replaces its own surface in high detail alone`, () => {
     const part = (inset: number): IAutoMoviePartAssembly =>
@@ -201,7 +201,7 @@ for (const [name, make, targets] of [
         large: { part: part(0.002), detail: "high" },
       },
       (fixture) => {
-        const appearance = (id: string) => take(fixture.compiler.parts.appearance(id)).parts;
+        const appearance = (id: string) => requireArchetypeFixture(fixture.compiler.parts.appearance(id)).parts;
         assert.deepEqual(appearance("low"), appearance("plain"));
         const [small, large] = [appearance("small"), appearance("large")];
         assert.equal(large.length, small.length);
@@ -225,9 +225,9 @@ type Drawing = IAutoMoviePartLeaf["drawing"];
 
 test("a donkey, a mule and a pony stand at their reference girths and ears", () => {
   for (const [name, make, girth, ear] of [
-    ["donkey", Donkey.part, 1.212, 0.28],
-    ["mule", Mule.part, 1.4785, 0.24],
-    ["pony", Pony.part, 1.6256, undefined],
+    ["donkey", AutoMovieArchetypeDonkey.part, 1.212, 0.28],
+    ["mule", AutoMovieArchetypeMule.part, 1.4785, 0.24],
+    ["pony", AutoMovieArchetypePony.part, 1.6256, undefined],
   ] as const)
     withParts(
       { stock: make(), same: make({ girth }), wide: make({ girth: 1.1 * girth }) },
@@ -246,7 +246,7 @@ test("a donkey, a mule and a pony stand at their reference girths and ears", () 
 
 test("both measured mule cohorts wear the same stated plates through a nod", () => {
   for (const [withersHeight, girth, massKg] of [[1.304, 1.4785, 275.36], [1.3528, 1.5258, 298.88]] as const) {
-    withParts({ mule: Mule.part({ withersHeight, girth, massKg, earLength: 0.26 }) }, (fixture) => {
+    withParts({ mule: AutoMovieArchetypeMule.part({ withersHeight, girth, massKg, earLength: 0.26 }) }, (fixture) => {
       for (const name of ["leftEar", "rightEar"]) {
         const root = fixture.port("mule", name);
         const ear = drawn(fixture, "mule", new RegExp(name));
@@ -271,9 +271,9 @@ test("an ox, a camel and a deer are led by a collar from either side", () => {
     colors: { collar: "#102034", lead: "#102035" },
   };
   for (const [name, make, handHeight] of [
-    ["ox", Ox.part, 1],
-    ["camel", Camel.part, 1.8],
-    ["deer", Deer.part, 0.8],
+    ["ox", AutoMovieArchetypeOx.part, 1],
+    ["camel", AutoMovieArchetypeCamel.part, 1.8],
+    ["deer", AutoMovieArchetypeDeer.part, 0.8],
   ] as const)
     withParts(
       {
@@ -307,7 +307,7 @@ test("an ox, a camel and a deer are led by a collar from either side", () => {
 
 test("an ox carries ears of the stated length and radius", () => {
   withParts(
-    { ox: Ox.part({ ears: { length: 0.3, radius: 0.02 }, colors: { ears: "#102036" } }) },
+    { ox: AutoMovieArchetypeOx.part({ ears: { length: 0.3, radius: 0.02 }, colors: { ears: "#102036" } }) },
     (fixture) => {
       const ears = drawn(fixture, "ox", "#102036");
       // Each root lies one radius inside a skull 0.1693 m wide.
@@ -328,7 +328,7 @@ test("a camel paints its coat, tail, humps and pack in the stated colors", () =>
   };
   withParts(
     {
-      camel: Camel.part({
+      camel: AutoMovieArchetypeCamel.part({
         colors: { coat: "#102043", tail: "#102044" },
         humps: [{ radius: 0.1, behind: 0.25, rise: 0.05, color: "#102045" }, { radius: 0.08, behind: -0.25 }],
         equipment,
@@ -361,8 +361,8 @@ test("a deer grows antlers of every stated size", () => {
   };
   withParts(
     {
-      straight: Deer.part({ antlerForm: form }),
-      splayed: Deer.part({ antlerForm: { ...form, rootLean: 90 } }),
+      straight: AutoMovieArchetypeDeer.part({ antlerForm: form }),
+      splayed: AutoMovieArchetypeDeer.part({ antlerForm: { ...form, rootLean: 90 } }),
     },
     (fixture) => {
       const poll = fixture.port("straight", "head").at;
@@ -392,7 +392,7 @@ test("a deer grows antlers of every stated size", () => {
 
 test("a pair of ears takes its plate's width, thickness and material", () => {
   const sizes = { length: 0.2, width: 0.07, plateThickness: 0.02, spacing: 0.1 };
-  withParts({ hide: Ears.part(sizes), wool: Ears.part({ ...sizes, material: "wool" }) }, (fixture) => {
+  withParts({ hide: AutoMovieArchetypeQuadrupedEars.part(sizes), wool: AutoMovieArchetypeQuadrupedEars.part({ ...sizes, material: "wool" }) }, (fixture) => {
     const { min, max } = fixture.extent("hide");
     near(max.x, 0.05 + 0.07 / 2, "half the spacing and half a plate to the left");
     near(min.x, -max.x, "as far to the right");
@@ -406,18 +406,18 @@ test("a pair of ears takes its plate's width, thickness and material", () => {
 /** Every matter that a part's solids are made of, each once. */
 const materials = (fixture: IPartFixture, id: string): readonly (string | null)[] => {
   const ref = { type: "reference", target: "part-model", id } as const;
-  const solids = take(fixture.compiler.model.product(ref, { type: "solids" }));
+  const solids = requireArchetypeFixture(fixture.compiler.model.product(ref, { type: "solids" }));
   return [
     ...new Set(Object.values(solids).flatMap((all) => all.map((solid) => solid.material ?? null))),
   ].sort();
 };
 
 test("an equid places the nursing and aim sites along its own trunk and wears the stated ears", () => {
-  const mare = Equid.part({
+  const mare = AutoMovieArchetypeEquid.part({
     udder: { station: 0.25, drop: 0.12 }, earLength: 0.22,
     body: { track: { shoulders: 0.13 } }, aims: { aimBarrel: 0.5, aimShoulder: 0.75 },
   });
-  withParts({ stock: Equid.part(), mare, high: A.use(mare, { detail: "high" }) }, (fixture) => {
+  withParts({ stock: AutoMovieArchetypeEquid.part(), mare, high: AutoMovieArchetypePart.use(mare, { detail: "high" }) }, (fixture) => {
     assert.ok(!fixture.sites("stock").includes("udder"));
     assert.notEqual(fixture.port("stock", "leftForeHumerus").at[0], 1.72 * 0.13);
     for (const id of ["mare", "high"]) {
@@ -439,8 +439,8 @@ test("a bare quadruped separates foot material, mass, girth and neck travel", ()
   const own = { withersHeight: 1.6, girth: 1.9, massKg: 540, material: "leather", footMaterial: "rubber",
     build: { ranges: { neck: { flexion: { least: -7, most: 9 } } } } };
   withParts({
-    plain: Body.part(own), wide: Body.part({ ...own, girth: 2.09 }),
-    light: Body.part({ ...own, massKg: 510 }), hard: Body.part({ ...own, footMaterial: "wood" }),
+    plain: AutoMovieArchetypeQuadrupedBody.part(own), wide: AutoMovieArchetypeQuadrupedBody.part({ ...own, girth: 2.09 }),
+    light: AutoMovieArchetypeQuadrupedBody.part({ ...own, massKg: 510 }), hard: AutoMovieArchetypeQuadrupedBody.part({ ...own, footMaterial: "wood" }),
   }, (fixture) => {
     const flank = (id: string) => fixture.port(id, "leftFlank").at[0];
     near(flank("wide"), 1.1 * flank("plain"), "girth");
@@ -448,7 +448,7 @@ test("a bare quadruped separates foot material, mass, girth and neck travel", ()
     near(fixture.weigh("light").mass, 510, "light");
     near(fixture.weigh("plain").mass, 540, "plain");
     for (const [id, foot] of [["plain", "rubber"], ["hard", "wood"]] as const) {
-      const solids = take(fixture.compiler.model.product(
+      const solids = requireArchetypeFixture(fixture.compiler.model.product(
         { type: "reference", target: "part-model", id }, { type: "solids" },
       ));
       const digits = Object.entries(solids).filter(([part]) => /Pastern/.test(part));
@@ -466,12 +466,12 @@ test("a bare quadruped separates foot material, mass, girth and neck travel", ()
 test("a loose lead keeps the grip on the rope with its own span and radius", () => {
   for (const [side, sign] of [["left", 1], ["right", -1]] as const)
     for (const [leadLength, leadRadius] of [[1, 0.008], [2, 0.008], [2, 0.012]] as const)
-      readObjects({ rope: Lead.part({
+      readObjects({ rope: AutoMovieArchetypeQuadrupedLead.part({
         side, leadLength, leadRadius, width: 0.05, thickness: 0.01, neckRadius: 0.09, massKg: 0.4, material: "nylon",
       }) }, (fixture) => {
         near(fixture.weigh("rope").mass, 0.4, "lead mass");
         assert.deepEqual(materials(fixture, "rope"), ["nylon", "rope"]);
-        const sites = take(fixture.compiler.model.product(
+        const sites = requireArchetypeFixture(fixture.compiler.model.product(
           { type: "reference", target: "part-model", id: "rope" }, { type: "affordances" },
         ));
         const line = sites.find(({ id }) => id === "lead")?.surface;
@@ -495,7 +495,7 @@ test("each pack rail meets the pad and the suspended hook as pad sizes change", 
   const yoke = { width: 0.9, radius: 0.04, hookOpening: 0.06, massKg: 4 };
   for (const size of [pack, { ...pack, length: 0.68 }, { ...pack, width: 0.4 },
     { ...pack, thickness: 0.06 }, { ...pack, halfSpan: 0.33 }])
-    withParts({ frame: Equipment.part({ pack: size, yoke, material: "oak" }) }, (fixture) => {
+    withParts({ frame: AutoMovieArchetypeQuadrupedEquipment.part({ pack: size, yoke, material: "oak" }) }, (fixture) => {
       near(fixture.weigh("frame").mass, 10, "complete frame");
       assert.deepEqual(materials(fixture, "frame"), ["oak", "steel"]);
       for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
@@ -523,7 +523,7 @@ test("each pack rail meets the pad and the suspended hook as pad sizes change", 
 test("a halter fits a longer head with wider straps and opens no further than stated", () => {
   readObjects(
     {
-      halter: Halter.part({
+      halter: AutoMovieArchetypeHalter.part({
         length: 0.6, radius: 0.12, strapWidth: 0.04, strapThickness: 0.006,
         openAngle: 90, massKg: 0.8, material: "nylon",
       }),
@@ -553,8 +553,8 @@ test("a halter fits a longer head with wider straps and opens no further than st
 test("a hobble and a lunge whip are made of the stated material and radii", () => {
   withParts(
     {
-      hobble: Hobble.part({ material: "nylon" }),
-      whip: LungeWhip.part({
+      hobble: AutoMovieArchetypeHobble.part({ material: "nylon" }),
+      whip: AutoMovieArchetypeLungeWhip.part({
         handleRadius: 0.02, stockRadius: 0.008, lashRadius: 0.005, popperRadius: 0.002, material: "wood",
       }),
     },
@@ -576,19 +576,19 @@ test("a hobble and a lunge whip are made of the stated material and radii", () =
 test("a pack box states its faces, matter, weight, fit and drawing", () => {
   const sizes = { length: 0.45, height: 0.35, thickness: 0.2, kg: 12 };
   const drawing = { type: "bevel", width: 0.4, height: 0.2, depth: 0.3, inset: 0.01 } as const;
-  const boxed = LoadMount.loadBox({
+  const boxed = AutoMovieArchetypeLoadMount.loadBox({
     ...sizes,
     material: "leather",
     color: "#102046",
     weight: { type: "density", kgPerM3: 500 },
   });
-  const shaped = LoadMount.loadBox({ ...sizes, drawing });
-  const held = A.assemble({
+  const shaped = AutoMovieArchetypeLoadMount.loadBox({ ...sizes, drawing });
+  const held = AutoMovieArchetypePart.assemble({
     base: "box",
-    uses: { box: A.use(boxed) },
+    uses: { box: AutoMovieArchetypePart.use(boxed) },
     joins: {},
-    ports: { base: A.ref("box", "base") },
-    sites: { rest: A.ref("box", "rest"), grip: A.ref("box", "grip") },
+    ports: { base: AutoMovieArchetypePart.ref("box", "base") },
+    sites: { rest: AutoMovieArchetypePart.ref("box", "rest"), grip: AutoMovieArchetypePart.ref("box", "grip") },
   });
   readObjects({ held }, ({ site }) => {
     for (const [name, y] of [["rest", -1], ["grip", 1]] as const) {
@@ -598,7 +598,7 @@ test("a pack box states its faces, matter, weight, fit and drawing", () => {
     }
   });
   withParts(
-    { boxed, stock: LoadMount.loadBox(sizes), shaped, high: { part: shaped, detail: "high" } },
+    { boxed, stock: AutoMovieArchetypeLoadMount.loadBox(sizes), shaped, high: { part: shaped, detail: "high" } },
     (fixture) => {
       near(fixture.weigh("boxed").mass, 500 * 0.45 * 0.35 * 0.2, "by density");
       assert.deepEqual(materials(fixture, "boxed"), ["leather"]);
@@ -614,11 +614,11 @@ test("a pack box states its faces, matter, weight, fit and drawing", () => {
     },
   );
   const mount = (spec: string) =>
-    LoadMount.part({
+    AutoMovieArchetypeLoadMount.part({
       halfSpan: 0.28,
       padLength: 0.55,
       loadFit: { spec: "pack-pin", radius: 0.02, clearance: [0, 0.002] },
-      leftLoad: LoadMount.loadBox({ ...sizes, fit: { spec, radius: 0.021, clearance: [0, 0.002] } }),
+      leftLoad: AutoMovieArchetypeLoadMount.loadBox({ ...sizes, fit: { spec, radius: 0.021, clearance: [0, 0.002] } }),
     });
   withParts({ mount: mount("pack-pin") }, (fixture) =>
     assertNear(fixture.weigh("mount").mass, 12, "a load that fits"));
@@ -626,23 +626,23 @@ test("a pack box states its faces, matter, weight, fit and drawing", () => {
 });
 
 test("brush, hobble and whip publish their fitted faces at the measured ports", () => {
-  const brush = Brush.part({
+  const brush = AutoMovieArchetypeGroomingBrush.part({
     model: "specimen", length: 0.18, width: 0.09, bristle: 0.028, backThickness: 0.016, massKg: 0.22,
   });
-  const held = A.assemble({
+  const held = AutoMovieArchetypePart.assemble({
     base: "brush",
-    uses: { brush: A.use(brush) },
+    uses: { brush: AutoMovieArchetypePart.use(brush) },
     joins: {},
-    ports: { base: A.ref("brush", "base"), top: A.ref("brush", "top") },
-    sites: { grip: A.ref("brush", "grip"), face: A.ref("brush", "face") },
+    ports: { base: AutoMovieArchetypePart.ref("brush", "base"), top: AutoMovieArchetypePart.ref("brush", "top") },
+    sites: { grip: AutoMovieArchetypePart.ref("brush", "grip"), face: AutoMovieArchetypePart.ref("brush", "face") },
   });
   readObjects({
     brush: held,
-    hobble: Hobble.part({ cannon: 0.035, strap: 0.48, cuffThickness: 0.004 }),
-    whip: LungeWhip.part({ handle: 0.32, handleRadius: 0.019, shaft: 1.65, stockRadius: 0.008 }),
+    hobble: AutoMovieArchetypeHobble.part({ cannon: 0.035, strap: 0.48, cuffThickness: 0.004 }),
+    whip: AutoMovieArchetypeLungeWhip.part({ handle: 0.32, handleRadius: 0.019, shaft: 1.65, stockRadius: 0.008 }),
   }, ({ compiler, site, port, weigh }) => {
     const contact = (id: string, name: string) => {
-      const places = take(compiler.model.product(
+      const places = requireArchetypeFixture(compiler.model.product(
         { type: "reference", target: "part-model", id }, { type: "affordances" },
       ));
       const entry = places.find((item) => item.id === name);

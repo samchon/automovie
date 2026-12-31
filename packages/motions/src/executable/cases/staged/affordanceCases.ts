@@ -15,7 +15,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { gripOf } from "./gripOf";
 import { partModel } from "./partModel";
@@ -52,7 +52,7 @@ function opened(): IStagedCase {
       }),
       propAct.home(at("presses/end"), "right", 0.6),
       // The hand is between half a metre and one metre from the hinges.
-      seen.moved("rightPalm", "presses/value0", "swings/end", { least: 0.5 * AutoMovieGeometryMath.sin(angle), most: AutoMovieGeometryMath.sin(angle) }, AXES.back),
+      bodySeen.moved("rightPalm", "presses/value0", "swings/end", { least: 0.5 * AutoMovieGeometryMath.sin(angle), most: AutoMovieGeometryMath.sin(angle) }, AXES.back),
     ],
   });
 }

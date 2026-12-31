@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { test } from "vitest";
 
-import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
+import { humanApproximation } from "../../test/skin-rig/humanApproximation";
 import { prepareHumanHeadLookup } from "./prepareHumanHeadLookup";
 
 test("the oblique nasal support uses the same frontal net and returns a point on the measured cheek", () => {
@@ -38,8 +38,8 @@ test.each([8, 16])("resolve %i curved forehead sites with one surface step per c
     const lookup = prepareHumanHeadLookup((place, turn) => {
       ++reads;
       const latitude = (place - 1.9) * 1.1;
-      const parallel = radius * M.cos(latitude);
-      return [parallel * M.cos(M.radians(turn)), radius * M.sin(latitude), parallel * M.sin(M.radians(turn))];
+      const parallel = radius * AutoMovieGeometryMath.cos(latitude);
+      return [parallel * AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(turn)), radius * AutoMovieGeometryMath.sin(latitude), parallel * AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(turn))];
     }, "front");
     assert.equal(reads, 0);
     lookup.at(radius, 0);
@@ -50,13 +50,13 @@ test.each([8, 16])("resolve %i curved forehead sites with one surface step per c
     // The sphere gives both the final depth and the outward normal independently.
     let peak = 0;
     for (let i = 0; i < count; ++i) {
-      const y = radius * M.sin(0.044 * Math.floor(i / 4));
-      const x = Math.sqrt(radius * radius - y * y) * M.cos(M.radians(61 + 4 * (i % 4)));
+      const y = radius * AutoMovieGeometryMath.sin(0.044 * Math.floor(i / 4));
+      const x = Math.sqrt(radius * radius - y * y) * AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(61 + 4 * (i % 4)));
       const z = Math.sqrt(radius * radius - x * x - y * y);
       const depth = lookup.at(x, y);
       const [dx, dy] = lookup.slope(x, y);
-      assert.ok(within.position([x, y, depth], [x, y, z], radius));
-      assert.ok(within.direction([-dx, -dy, 1], [x, y, z]));
+      assert.ok(humanApproximation.position([x, y, depth], [x, y, z], radius));
+      assert.ok(humanApproximation.direction([-dx, -dy, 1], [x, y, z]));
       peak = Math.max(peak, Math.abs(depth - z));
     }
     // Keep the skin's independent submillimetre requirement as well.
@@ -86,8 +86,8 @@ test("a look at a round skin stops where its miss is no longer read", () => {
   // A ball of 85 mm, as round as a head, with its place up the side and its direction round the axis.
   const { at: lookup, slope } = prepareHumanHeadLookup((place, turn): AutoMovieVector3Tuple => {
     ++reads;
-    const [up, round] = [(place - 1.9) * 1.1, M.radians(turn)];
-    return [85 * M.cos(up) * M.cos(round), 85 * M.sin(up), 85 * M.cos(up) * M.sin(round)];
+    const [up, round] = [(place - 1.9) * 1.1, AutoMovieGeometryMath.radians(turn)];
+    return [85 * AutoMovieGeometryMath.cos(up) * AutoMovieGeometryMath.cos(round), 85 * AutoMovieGeometryMath.sin(up), 85 * AutoMovieGeometryMath.cos(up) * AutoMovieGeometryMath.sin(round)];
   }, "front");
   lookup(20, 10);
   const spent: number[] = [];

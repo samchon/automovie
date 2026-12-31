@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSkirt as Skirt } from "../../models/garment/AutoMovieArchetypeSkirt";
+import type { AutoMovieArchetypeSkirt } from "../../models/garment/AutoMovieArchetypeSkirt";
 import { skirtBlock } from "./skirtBlock";
 
 /**
@@ -18,8 +18,8 @@ import { skirtBlock } from "./skirtBlock";
  * `hipArc` and `waistArc`, which `declareSkirt` states before them.
  */
 export function skirtTop(
-  draft: Skirt.IBlockDraft,
-  quarter: Skirt.IBlockQuarter,
+  draft: AutoMovieArchetypeSkirt.IBlockDraft,
+  quarter: AutoMovieArchetypeSkirt.IBlockQuarter,
   face: "front" | "back",
   side: "left" | "right",
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {

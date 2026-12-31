@@ -35,6 +35,17 @@ export interface IAutoMovieContactReceipt {
    * or spawns an impact.
    */
   separation: number;
+  /**
+   * The signed separation that `separation` rounds to nearest, rounded down
+   * instead, metres. It is negative inside.
+   *
+   * Compare a depth with a limit by the negation of this value. The depth
+   * exceeds a binary64 limit exactly when that negation does, while
+   * `separation` can round onto the limit and is for display. Omitted when the
+   * producer supplies no such bound, as solver episodes do. An omission leaves
+   * the comparison undecided and is no zero depth.
+   */
+  separationLower?: number;
   /** Peak compression, metres, for the provider's local appearance response. */
   compression: number;
   /**

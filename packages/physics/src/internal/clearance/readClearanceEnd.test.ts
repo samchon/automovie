@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMoviePhysicsClearance } from "../../services/AutoMoviePhysicsClearance";
-import { AutoMoviePhysicsClearancePreparing as Preparing } from "../../services/AutoMoviePhysicsClearancePreparing";
-import { AutoMoviePhysicsClearanceProof as Proof } from "../../services/AutoMoviePhysicsClearanceProof";
-import { AutoMoviePhysicsClearanceReading as Reading } from "../../services/AutoMoviePhysicsClearanceReading";
+import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
+import { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
+import { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
 import type { IClearancePair } from "./IClearancePair";
 import { createClearanceWorkspace } from "./createClearanceWorkspace";
 import { prepareClearancePart } from "./prepareClearancePart";
@@ -18,7 +18,7 @@ const sphere = (radius: number): IAutoMovieRigSolid => ({
 });
 
 function endpoints(left: IAutoMovieRigSolid, right: IAutoMovieRigSolid) {
-  const prepared = Preparing.prepare({
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({
     links: [left, right].map((solid) => ({ parent: -1, line: null, solids: [solid] })),
   });
   assert.ok(prepared.success);
@@ -56,7 +56,7 @@ test("a rejected face projection retains both endpoints without leaking them to 
   });
   for (const a of [0, 1]) {
     const { read, places, bodies, visits, direct } = choose(a);
-    const pairs: Proof.IPair[] = [{ type: "apart", a, b: 1 - a, gap: 1 }];
+    const pairs: AutoMoviePhysicsClearanceProof.IPair[] = [{ type: "apart", a, b: 1 - a, gap: 1 }];
     const prepared = AutoMoviePhysicsClearance.prepare({ bodies, pairs });
     // The sphere and the box's long enclosing ball overlap. The actual
     // clearance at the flat face is 1 + shift, exactly on a 2^-54 grid.
@@ -68,7 +68,7 @@ test("a rejected face projection retains both endpoints without leaking them to 
       const low = shift >= Number.EPSILON ? 1 + Number.EPSILON : 1;
       const high = shift === low - 1 ? low : low + Number.EPSILON;
       assert.deepEqual([end.near, end.far, end.breach], [low - 1, high - 1, null]);
-      const row = Reading.read({ bodies, places, near: 0, pairs });
+      const row = AutoMoviePhysicsClearanceReading.read({ bodies, places, near: 0, pairs });
       assert.ok(row.success);
       assert.deepEqual([row.value[0]!.distance, row.value[0]!.near, row.value[0]!.far, row.value[0]!.exact],
         [low, low, high, false]);
@@ -90,13 +90,13 @@ test("ordered dynamic proofs resolve both ends once per link after an edit and u
     kind: "box", id: "bar", material: "steel", transform, halfExtents: { x: 0.5, y: 4, z: 1 },
   };
   const { bodies, places } = endpoints(sphere(0.5), bar)(0);
-  const prove = Proof.prepare()(bodies);
+  const prove = AutoMoviePhysicsClearanceProof.prepare()(bodies);
   const original = [bar];
   const wider = [{ ...bar, halfExtents: { x: 0.75, y: 4, z: 1 } }];
   places[0] = -Number.EPSILON;
   for (const solids of [original, wider, original]) {
     const calls: number[] = [];
-    const asked: Proof.IAsked = {
+    const asked: AutoMoviePhysicsClearanceProof.IAsked = {
       pairs: [0, 1].map((a) => ({ type: "apart", a, b: 1 - a, gap: 1 })),
       domain: [{ from: 0, to: 1 }],
       slack: 1e-8, resolution: Float64Array.of(0.01), until: "whole", most: 2,
@@ -117,7 +117,7 @@ test("ordered dynamic proofs resolve both ends once per link after an edit and u
       assert.equal(row.type, solids === original ? "clear" : "below");
       if (solids === original) assert.equal(row.least, 1 + Number.EPSILON);
     }
-    assert.deepEqual(answer, Proof.prove({ bodies, ...asked }));
+    assert.deepEqual(answer, AutoMoviePhysicsClearanceProof.prove({ bodies, ...asked }));
   }
 });
 

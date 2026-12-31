@@ -8,7 +8,7 @@ import { buildPart } from "../../../internal/test/archetypes/buildPart";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeVendingMachine as VendingMachine } from "./AutoMovieArchetypeVendingMachine";
+import { AutoMovieArchetypeVendingMachine } from "./AutoMovieArchetypeVendingMachine";
 
 const FRONT = 0.4065;
 
@@ -17,7 +17,7 @@ test("stands either listed vending machine about the origin with its controls on
     [{}, 0.895],
     [{ model: "Merchant 6" }, 1.18],
   ] as const)
-    readPart(VendingMachine.part(params), (machine) => {
+    readPart(AutoMovieArchetypeVendingMachine.part(params), (machine) => {
       const x = 0.5 * width;
       machine.spans([-x, 0, -FRONT], [x, 1.83, FRONT]);
       assert.ok(Math.abs(machine.weigh().mass - 300) <= 1e-6);
@@ -39,7 +39,7 @@ test("stands either listed vending machine about the origin with its controls on
 });
 
 test("swings the flap of a vending machine into its bin", (): void =>
-  readPart(VendingMachine.part(), (machine) => {
+  readPart(AutoMovieArchetypeVendingMachine.part(), (machine) => {
     // The flap hangs by its upper inner edge at 0.45 m and is 0.197 m tall and 1 cm thick.
     machine.stands("flapFace", [-0.095, 0.3515, FRONT], [0, 0, 1]);
     const [sine, cosine] = [Math.sin((70 * Math.PI) / 180), Math.cos((70 * Math.PI) / 180)];
@@ -52,7 +52,7 @@ test("swings the flap of a vending machine into its bin", (): void =>
   }));
 
 test("presses each key of a vending machine flush with its front", (): void =>
-  readPart(VendingMachine.part(), (machine) => {
+  readPart(AutoMovieArchetypeVendingMachine.part(), (machine) => {
     machine.stands("key1Face", [0.2925, 1.245, FRONT], [0, 0, 1]);
     machine.shifts("key1Face", { key1: 0.002 }, [0, 0, -0.002]);
     machine.shifts("key2Face", { key1: 0.002 }, [0, 0, 0]);
@@ -61,14 +61,14 @@ test("presses each key of a vending machine flush with its front", (): void =>
 
 test("empties the trays of a vending machine without goods", (): void =>
   readPart(
-    VendingMachine.part({
+    AutoMovieArchetypeVendingMachine.part({
       build: { goods: { columns: 0, width: 0.06, height: 0.14, depth: 0.04 } },
     }),
     (machine) => machine.stands("tray1", [-0.11, 0.62, -0.07]),
   ));
 
 test("refuses a vending machine narrower than its controls", (): void =>
-  refusePart(VendingMachine.part({ width: 0.3 }), /positive/));
+  refusePart(AutoMovieArchetypeVendingMachine.part({ width: 0.3 }), /positive/));
 
 test("places every keyed packet on its tray and removes the goods when either count vanishes", () => {
   const compiler = new AutoMovieCompiler();
@@ -81,10 +81,10 @@ test("places every keyed packet on its tray and removes the goods when either co
       [2, 1.5, []],
       [-1, 3, []],
     ] as const) {
-      const machine = VendingMachine.part({
+      const machine = AutoMovieArchetypeVendingMachine.part({
         width: 1,
         build: {
-          trays: { ...VendingMachine.BUILD.trays, count: levels },
+          trays: { ...AutoMovieArchetypeVendingMachine.BUILD.trays, count: levels },
           goods: { columns: lanes, width: 0.06, height: 0.14, depth: 0.04 },
         },
       });

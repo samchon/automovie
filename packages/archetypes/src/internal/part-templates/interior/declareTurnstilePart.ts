@@ -4,9 +4,9 @@ import type {
   IAutoMoviePartFrameFacing,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeContact as Contact } from "../../../primitives/AutoMovieArchetypeContact";
-import { AutoMovieArchetypeTurnstile as Turnstile } from "../../../models/architecture/interior/AutoMovieArchetypeTurnstile";
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeTurnstile } from "../../../models/architecture/interior/AutoMovieArchetypeTurnstile";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
 import { quotient } from "../../authored-measures/quotient";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
@@ -16,7 +16,7 @@ import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
 import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
-import { AutoMovieArchetypeDrive as Drive } from "../../../templates/AutoMovieArchetypeDrive";
+import { AutoMovieArchetypeDrive } from "../../../templates/AutoMovieArchetypeDrive";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
 import { heft } from "../mechanism/heft";
@@ -29,7 +29,7 @@ import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 
-type Shared = Exclude<Turnstile.Shared, "mass">;
+type Shared = Exclude<AutoMovieArchetypeTurnstile.Shared, "mass">;
 
 const SIDES = [
   ["left", 1],
@@ -42,7 +42,7 @@ const IDENTITY_FRAME = {
 };
 
 /** Declare a gate across a passage along `Z`, which a person enters from `-Z`. */
-export function declareTurnstilePart(params: Turnstile.IPartParams): IAutoMoviePartAssembly {
+export function declareTurnstilePart(params: AutoMovieArchetypeTurnstile.IPartParams): IAutoMoviePartAssembly {
   return params.kind === "tripod" ? tripod(params) : flap(params);
 }
 
@@ -50,9 +50,9 @@ export function declareTurnstilePart(params: Turnstile.IPartParams): IAutoMovieP
  * Three arms on a hub that leans out of the cabinet and down, half a right angle, so one of them
  * lies level across the passage while the other two hang.
  */
-function tripod(params: Turnstile.ITripodPartParams): IAutoMoviePartAssembly {
+function tripod(params: AutoMovieArchetypeTurnstile.ITripodPartParams): IAutoMoviePartAssembly {
   const { kind: _kind, farCabinet = false, mass, drawings, ...stated } = params;
-  const size = sized<Shared | Turnstile.Tripod>(Turnstile.REFERENCE.tripod, stated);
+  const size = sized<Shared | AutoMovieArchetypeTurnstile.Tripod>(AutoMovieArchetypeTurnstile.REFERENCE.tripod, stated);
   const { passageWidth, armHeight, hubReach, armLength } = size;
   const cabinets = cabinetsOf(size, farCabinet ? ["left", "right"] : ["right"]);
   const radius: PartMeasure = times(0.5, size.hubDiameter);
@@ -77,11 +77,11 @@ function tripod(params: Turnstile.ITripodPartParams): IAutoMoviePartAssembly {
   const armDrawing = drawings?.["barrierArm-arm0"] ?? drawings?.["barrierArm-arm"];
   const hubDrawing = drawings?.["barrierArm-hub"];
   const headDrawing = drawings?.["barrierArm-head"];
-  const singleArm: IAutoMoviePartAssembly = A.assemble({
+  const singleArm: IAutoMoviePartAssembly = AutoMovieArchetypePart.assemble({
     base: "root",
     uses: {
-      root: A.use(
-        A.frame({
+      root: AutoMovieArchetypePart.use(
+        AutoMovieArchetypePart.frame({
           base: { frame: IDENTITY_FRAME, accepts: "base" },
           mount: {
             frame: {
@@ -93,8 +93,8 @@ function tripod(params: Turnstile.ITripodPartParams): IAutoMoviePartAssembly {
           },
         }),
       ),
-      bar: A.use(
-        A.leaf({
+      bar: AutoMovieArchetypePart.use(
+        AutoMovieArchetypePart.leaf({
           element: {
             shape: { type: "cylinder", radius: bar, height: armLength },
             material: "stainlessSteel",
@@ -109,7 +109,7 @@ function tripod(params: Turnstile.ITripodPartParams): IAutoMoviePartAssembly {
             armBar: { frame: armBarFrame, accepts: "support" },
           },
           sites: {
-            armBar: Contact.of({
+            armBar: AutoMovieArchetypeContact.of({
               frame: armBarFrame,
               shape: { type: "grip", length: minus(armLength, radius), radius: bar },
             }),
@@ -119,21 +119,21 @@ function tripod(params: Turnstile.ITripodPartParams): IAutoMoviePartAssembly {
       ),
     },
     joins: {
-      bar: A.fixed(A.ref("root", "mount"), A.ref("bar", "origin")),
+      bar: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("root", "mount"), AutoMovieArchetypePart.ref("bar", "origin")),
     },
     ports: {
-      base: A.ref("root", "base"),
-      armBar: A.ref("bar", "armBar"),
+      base: AutoMovieArchetypePart.ref("root", "base"),
+      armBar: AutoMovieArchetypePart.ref("bar", "armBar"),
     },
     sites: {
-      armBar: A.ref("bar", "armBar"),
+      armBar: AutoMovieArchetypePart.ref("bar", "armBar"),
     },
   });
-  const rotor: IAutoMoviePartAssembly = A.assemble({
+  const rotor: IAutoMoviePartAssembly = AutoMovieArchetypePart.assemble({
     base: "pivot",
     uses: {
-      pivot: A.use(
-        A.frame({
+      pivot: AutoMovieArchetypePart.use(
+        AutoMovieArchetypePart.frame({
           base: { frame: IDENTITY_FRAME, accepts: "base" },
           shaft: {
             frame: { xyz: [0, times(-0.5, hubLength), 0], xyzw: [0, 0, 0, 1] },
@@ -142,8 +142,8 @@ function tripod(params: Turnstile.ITripodPartParams): IAutoMoviePartAssembly {
           head: { frame: IDENTITY_FRAME, accepts: "support" },
         }),
       ),
-      hub: A.use(
-        A.leaf({
+      hub: AutoMovieArchetypePart.use(
+        AutoMovieArchetypePart.leaf({
           element: {
             shape: { type: "cylinder", radius, height: hubLength },
             material: "stainlessSteel",
@@ -154,8 +154,8 @@ function tripod(params: Turnstile.ITripodPartParams): IAutoMoviePartAssembly {
           ...(hubDrawing === undefined ? {} : { drawing: hubDrawing }),
         }),
       ),
-      head: A.use(
-        A.leaf({
+      head: AutoMovieArchetypePart.use(
+        AutoMovieArchetypePart.leaf({
           element: {
             shape: { type: "sphere", radius },
             material: "stainlessSteel",
@@ -166,7 +166,7 @@ function tripod(params: Turnstile.ITripodPartParams): IAutoMoviePartAssembly {
           ...(headDrawing === undefined ? {} : { drawing: headDrawing }),
         }),
       ),
-      arms: A.use(singleArm, {
+      arms: AutoMovieArchetypePart.use(singleArm, {
         course: {
           shape: { type: "circle" },
           count: 3,
@@ -175,53 +175,53 @@ function tripod(params: Turnstile.ITripodPartParams): IAutoMoviePartAssembly {
       }),
     },
     joins: {
-      hub: A.fixed(A.ref("pivot", "shaft"), A.ref("hub", "origin")),
-      head: A.fixed(A.ref("pivot", "head"), A.ref("head", "origin")),
+      hub: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("pivot", "shaft"), AutoMovieArchetypePart.ref("hub", "origin")),
+      head: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("pivot", "head"), AutoMovieArchetypePart.ref("head", "origin")),
     },
     ports: {
-      base: A.ref("pivot", "base"),
-      armBar: A.ref("arms", "armBar", "arm0"),
+      base: AutoMovieArchetypePart.ref("pivot", "base"),
+      armBar: AutoMovieArchetypePart.ref("arms", "armBar", "arm0"),
     },
     sites: {
-      armBar: A.ref("arms", "armBar", "arm0"),
+      armBar: AutoMovieArchetypePart.ref("arms", "armBar", "arm0"),
     },
   });
   const baseCabinets: IAutoMoviePartAssembly = declareMechanismPart({
     members: { body: cabinets },
     drawings,
   });
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "frame",
     uses: {
-      frame: A.use(
-        A.frame({
+      frame: AutoMovieArchetypePart.use(
+        AutoMovieArchetypePart.frame({
           base: { frame: IDENTITY_FRAME, accepts: "base" },
           cabinets: { frame: IDENTITY_FRAME, accepts: "support" },
           hubAxis: { frame: hubFrame, accepts: "support" },
         }),
       ),
-      cabinets: A.use(baseCabinets),
-      rotor: A.use(rotor),
+      cabinets: AutoMovieArchetypePart.use(baseCabinets),
+      rotor: AutoMovieArchetypePart.use(rotor),
     },
     joins: {
-      cabinets: A.fixed(A.ref("frame", "cabinets"), A.ref("cabinets", "base")),
+      cabinets: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "cabinets"), AutoMovieArchetypePart.ref("cabinets", "base")),
       barrierArm: {
         type: "hinge",
-        from: A.ref("frame", "hubAxis"),
-        to: A.ref("rotor", "base"),
+        from: AutoMovieArchetypePart.ref("frame", "hubAxis"),
+        to: AutoMovieArchetypePart.ref("rotor", "base"),
         range: [0, 360],
       },
     },
     ports: {
-      base: A.ref("frame", "base"),
-      cardReader: A.ref("cabinets", "cardReader"),
-      passageCorridor: A.ref("cabinets", "passageCorridor"),
-      armBar: A.ref("rotor", "armBar"),
+      base: AutoMovieArchetypePart.ref("frame", "base"),
+      cardReader: AutoMovieArchetypePart.ref("cabinets", "cardReader"),
+      passageCorridor: AutoMovieArchetypePart.ref("cabinets", "passageCorridor"),
+      armBar: AutoMovieArchetypePart.ref("rotor", "armBar"),
     },
     sites: {
-      cardReader: A.ref("cabinets", "cardReader"),
-      passageCorridor: A.ref("cabinets", "passageCorridor"),
-      armBar: A.ref("rotor", "armBar"),
+      cardReader: AutoMovieArchetypePart.ref("cabinets", "cardReader"),
+      passageCorridor: AutoMovieArchetypePart.ref("cabinets", "passageCorridor"),
+      armBar: AutoMovieArchetypePart.ref("rotor", "armBar"),
     },
     controls: {
       barrierArm: { joint: "barrierArm" },
@@ -253,15 +253,15 @@ function tripod(params: Turnstile.ITripodPartParams): IAutoMoviePartAssembly {
         }),
       ],
     },
-    totalKg: mass ?? Turnstile.REFERENCE.tripod.mass,
+    totalKg: mass ?? AutoMovieArchetypeTurnstile.REFERENCE.tripod.mass,
   });
 }
 
 /** Two leaves that meet across the passage, each on a post beside its cabinet. */
-function flap(params: Turnstile.IFlapPartParams): IAutoMoviePartAssembly {
+function flap(params: AutoMovieArchetypeTurnstile.IFlapPartParams): IAutoMoviePartAssembly {
   const { kind: _kind, build, mass, drawings, ...stated } = params;
-  const { swing } = { ...Turnstile.BUILD, ...build };
-  const size = sized<Shared | Turnstile.Flap>(Turnstile.REFERENCE.flap, stated);
+  const { swing } = { ...AutoMovieArchetypeTurnstile.BUILD, ...build };
+  const size = sized<Shared | AutoMovieArchetypeTurnstile.Flap>(AutoMovieArchetypeTurnstile.REFERENCE.flap, stated);
   const { passageWidth, leafHeight, leafClearance: low, postDiameter, bearingHeight } = size;
   const radius: PartMeasure = times(0.5, postDiameter);
   const axis: PartMeasure = minus(times(0.5, passageWidth), radius);
@@ -317,13 +317,16 @@ function flap(params: Turnstile.IFlapPartParams): IAutoMoviePartAssembly {
     },
     channels: [releasing("release")],
     couplings: ["leftPaddleLeaf", "rightPaddleLeaf"].map((follower) =>
-      Drive.catchAtHome({ id: `${follower}Catch`, leader: "release", follower }),
+      AutoMovieArchetypeDrive.hold({
+        id: `${follower}Catch`, held: follower,
+        while: [{ by: "release", from: 0, to: 0 }],
+      }),
     ),
     pairs: [
       ["leftPaddleLeaf", "rightPaddleLeaf"],
       ["leftLeafFace", "rightLeafFace"],
     ],
-    totalKg: mass ?? Turnstile.REFERENCE.flap.mass,
+    totalKg: mass ?? AutoMovieArchetypeTurnstile.REFERENCE.flap.mass,
     drawings,
   });
 }

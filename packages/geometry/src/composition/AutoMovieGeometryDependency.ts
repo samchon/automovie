@@ -4,7 +4,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { labelDenseDependencyCycles } from "../internal/dependency/labelDenseDependencyCycles";
+import { captureDependencyInputs } from "../internal/dependency/captureDependencyInputs";
+import { coupleDependencies } from "../internal/dependency/coupleDependencies";
 import { prepareDependencyPlan } from "../internal/dependency/prepareDependencyPlan";
 import { labelDisjointSet } from "../internal/disjoint-set/labelDisjointSet";
 
@@ -13,15 +14,16 @@ export namespace AutoMovieGeometryDependency {
   /**
    * Capture a tree of plain measurement records, arrays and scalar values.
    * Preserve each unchanged branch of a prior capture, including the distinction
-   * between missing fields and explicit undefined. Keep live readers, cyclic
-   * references, class instances and effects outside this data boundary.
+   * between missing fields and explicit undefined. A record whose keys come in
+   * another order is a changed branch. Keep live readers, cyclic references,
+   * class instances and effects outside this data boundary.
    *
    * @param input Admitted data with enumerable string keys.
    * @param prior The last immutable capture for this consumer.
    * @returns An immutable snapshot detached from the caller's mutable records.
    */
   export function capture<T>(input: T, prior?: Readonly<T>): Readonly<T> {
-    return captureValue(input, prior) as Readonly<T>;
+    return captureDependencyInputs(input, prior) as Readonly<T>;
   }
 
   /**
@@ -62,10 +64,7 @@ export namespace AutoMovieGeometryDependency {
   export function couple(
     prerequisites: readonly (readonly number[])[],
   ): readonly number[] {
-    const consumers: number[][] = prerequisites.map((): number[] => []);
-    for (const [slot, row] of prerequisites.entries())
-      for (const required of row) consumers[required]!.push(slot);
-    return labelDenseDependencyCycles(prerequisites, consumers);
+    return coupleDependencies(prerequisites);
   }
 
   /**
@@ -82,31 +81,5 @@ export namespace AutoMovieGeometryDependency {
     links: Iterable<readonly [number, number]>,
   ): readonly number[] {
     return labelDisjointSet(size, links);
-  }
-
-  function captureValue(input: unknown, prior: unknown): unknown {
-    if (typeof input !== "object" || input === null) return input;
-    const array: boolean = Array.isArray(input);
-    if (!array && Object.getPrototypeOf(input) !== Object.prototype)
-      throw new TypeError("Expected plain dependency inputs");
-    const before = typeof prior === "object" && prior !== null && Object.isFrozen(prior) &&
-      Array.isArray(prior) === array ? prior : undefined;
-    const keys: string[] = Object.keys(input);
-    let same: boolean = before !== undefined && keys.length === Object.keys(before).length &&
-      (!array || (input as unknown[]).length === (before as unknown[]).length);
-    const next: object = array ? new Array((input as unknown[]).length) : {};
-    for (const key of keys) {
-      const old: unknown = before === undefined
-        ? undefined
-        : Reflect.get(before, key);
-      const value: unknown = captureValue(Reflect.get(input, key), old);
-      if (same && (!Object.hasOwn(before!, key) ||
-        !Object.is(old, value)))
-        same = false;
-      if (key === "__proto__")
-        Object.defineProperty(next, key, { value, enumerable: true });
-      else Reflect.set(next, key, value);
-    }
-    return same ? before : Object.freeze(next);
   }
 }

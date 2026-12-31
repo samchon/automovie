@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /** Share of the descent where the two quadratics meet, before applying the wall of the other thigh. */
@@ -22,7 +22,7 @@ export function locateHumanThighBend(
   const down = change[1];
   const fold = down === 0
     ? 0.5
-    : 1 - Math.min(0.5, Math.max(CLOSE, 2 * TIGHT * V.norm([change[0], 0, change[2]]) / (down * down)));
+    : 1 - Math.min(0.5, Math.max(CLOSE, 2 * TIGHT * AutoMovieGeometrySolidVector.norm([change[0], 0, change[2]]) / (down * down)));
   return free + held * (fold - free);
 }
 /** ESTIMATE: each side of the turn spans at least this share of the distance from seat to fold. */

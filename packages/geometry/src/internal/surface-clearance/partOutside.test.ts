@@ -3,11 +3,13 @@ import type {
   IAutoMovieModelPart,
   IAutoMovieRigidTransform,
   IAutoMovieRigSolid,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { drawPartForm } from "../part-model/drawPartForm";
+import { INDEPENDENT_OUTSIDE } from "./INDEPENDENT_OUTSIDE";
 import { measureDrawnClearance } from "./measureDrawnClearance";
 import { partOutside } from "./partOutside";
 import { prepareOutside } from "./prepareOutside";
@@ -104,6 +106,44 @@ test("two solids retain the face bound when the vertices lie in separate solids"
   const part = drawing([0, 0, 0, 3, 0, 0, 0, 0.25, 0], [0, 1, 2]);
   assert.equal(partOutside(part, STILL, solids), 2);
   assert.equal(partOutside(part, STILL, []), Infinity);
+});
+
+test.each([8, 16])("removes covered faces while keeping shared corners of %i pairs", (count) => {
+  const points: number[] = [];
+  const faces: number[] = [];
+  for (let i = 0; i < count; ++i) {
+    const y = i / (2 * count);
+    points.push(0, y, 0, 0, y, 0.25, 0.25, y, 0, 3, y, 0);
+    const a = 4 * i;
+    faces.push(a, a + 1, a + 2, a + 1, a + 2, a + 3);
+  }
+  const part = drawing(points, Uint32Array.from(faces));
+  for (const centers of [[0, 3, 1.5], [3, 1.5, 0], [3, 1.5, 5]]) {
+    const visits: number[] = [];
+    const solids = centers.map((x, index) => {
+      visits.push(0);
+      const measure = prepareOutside({
+        ...ball, transform: { ...STILL, position: { x, y: 0, z: 0 } },
+      })!;
+      const distance = (point: IAutoMovieVector3): number => {
+        visits[index] = visits[index]! + 1;
+        return measure(point);
+      };
+      Object.defineProperty(distance, INDEPENDENT_OUTSIDE, { value: distance });
+      return { id: String(index), distance };
+    });
+    const active = partOutside(part, STILL, solids);
+    const remaining = (centers[0] === 0 ? 3 : 4) * count;
+    assert.deepEqual(visits, [4 * count, remaining, remaining]);
+    visits.fill(0);
+    // Plain callbacks must retain every call in the dense calculation.
+    const dense = partOutside(part, STILL, solids.map(({ id, distance }) => ({
+      id, distance: (point: IAutoMovieVector3) => distance(point),
+    })));
+    assert.deepEqual(visits, [4 * count, 4 * count, 4 * count]);
+    assert.equal(active, dense);
+    assert.ok(active > 0);
+  }
 });
 
 test("faces referencing unavailable vertices leave the drawing offset unknown", () => {

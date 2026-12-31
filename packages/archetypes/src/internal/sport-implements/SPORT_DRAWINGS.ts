@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeVaultingTable } from "../../models/sport/court/AutoMovieArchetypeVaultingTable";
 import type { AutoMovieArchetypeDiscus } from "../../models/sport/equipment/AutoMovieArchetypeDiscus";
 import type { AutoMovieArchetypeGolfTee } from "../../models/sport/equipment/AutoMovieArchetypeGolfTee";
@@ -44,7 +44,7 @@ function plate<D extends string>(
   edge: readonly (readonly [at: number, inset: number])[],
   outline: (inset: number) => Point<D>[],
 ): IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, D>["form"] {
-  return Sketch.sweep<D>({
+  return AutoMovieArchetypeSketch.sweep<D>({
     correspondence: "parameter",
     spine: {
       points: [
@@ -109,7 +109,7 @@ const DISCUS = (() => {
   return [{
     part: "disc",
     // A plate is let into the middle of each side, and the wood is cut back beside the metal rim.
-    form: Sketch.revolve<D>([
+    form: AutoMovieArchetypeSketch.revolve<D>([
       { x: 0, y: scaled(0.04, thickness) }, { x: scaled(0.7, flat), y: scaled(0.04, thickness) },
       { x: scaled(0.74, flat), y: 0 }, { x: flat, y: 0 },
       { x: scaled(0.996, seat), y: difference(middle, half) }, { x: scaled(0.996, seat), y: sum(middle, half) },
@@ -132,7 +132,7 @@ const GOLF_TEE = (() => {
     {
       part: "tee",
       // The shank runs into the cup in one hollow curve.
-      form: Sketch.revolve<D>(([[-1, 0], [0, 0], [0.35, 0.1], [0.6, 0.28], [0.8, 0.58], [1, 1]] as const).map((
+      form: AutoMovieArchetypeSketch.revolve<D>(([[-1, 0], [0, 0], [0.35, 0.1], [0.6, 0.28], [0.8, 0.58], [1, 1]] as const).map((
         [up, out],
       ) => ({
         x: out === 0 ? stem : sum(stem, scaled(out, swell)),
@@ -141,7 +141,7 @@ const GOLF_TEE = (() => {
     },
     {
       part: "lip",
-      form: Sketch.revolve<D>([
+      form: AutoMovieArchetypeSketch.revolve<D>([
         { x: brim, y: 0 }, { x: head, y: scaled(0.7, lip) }, { x: difference(head, scaled(0.2, width)), y: lip },
         { x: difference(head, scaled(0.8, width)), y: lip }, { x: difference(head, width), y: scaled(0.8, lip) },
         { x: seat, y: 0 }, { x: brim, y: 0 },

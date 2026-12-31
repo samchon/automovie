@@ -105,7 +105,7 @@ export function joinSectionChains(
             break;
           if (other.owner < 0) continue;
           const gap: number = hypotBinary64(source.x - other.point[0], source.y - other.point[1]);
-          if (!(gap <= bound)) continue;
+          if (gap > bound) continue;
           offer(source, other, gap);
           offer(other, source, gap);
         }

@@ -1,14 +1,14 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInhaler as Inhaler } from "../../models/props/equipment/AutoMovieArchetypeInhaler";
+import type { AutoMovieArchetypeInhaler } from "../../models/props/equipment/AutoMovieArchetypeInhaler";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 
 /** Fit the canister and the mouthpiece to the same sleeve in both declarations. */
 export function inhalerFits(
-  build: Inhaler.IBuild,
-): readonly IAutoMovieModelConstraint<Exclude<Inhaler.Dimension, "mass">>[] {
+  build: AutoMovieArchetypeInhaler.IBuild,
+): readonly IAutoMovieModelConstraint<Exclude<AutoMovieArchetypeInhaler.Dimension, "mass">>[] {
   const { wall, sleeve, canister, mouthpiece } = build;
   const twiceWall = scaled<never>(2, wall);
   return [

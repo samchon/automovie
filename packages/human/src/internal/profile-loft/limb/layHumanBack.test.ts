@@ -1,4 +1,4 @@
-import { AutoMovieGeometryIllinois, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryIllinois, AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
@@ -28,7 +28,7 @@ const course = (back: (place: number) => number | undefined): AutoMovieVector3Tu
 });
 
 const lengthOf = (points: readonly AutoMovieVector3Tuple[]): number =>
-  points.slice(1).reduce((sum, point, i) => sum + V.norm(V.sub(point, points[i]!)), 0);
+  points.slice(1).reduce((sum, point, i) => sum + AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(point, points[i]!)), 0);
 
 describe("layHumanBack", (): void => {
   test("a back below its rise needs no length trial and an unbracketed tape reads both ends once", () => {

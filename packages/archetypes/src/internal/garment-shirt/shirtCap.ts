@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
 
 /**
  * The cap of a sleeve cut in two along its centre line, `X = 0`, from the
@@ -20,7 +20,7 @@ import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/Auto
  *   girth
  */
 export function shirtCap(
-  cap: Shirt.ICap,
+  cap: AutoMovieArchetypeShirt.ICap,
   girth: string,
   tall: string,
   face: "front" | "back",

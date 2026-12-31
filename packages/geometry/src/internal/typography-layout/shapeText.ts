@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { CODE_POINT_COUNT } from "./CODE_POINT_COUNT";
 import type { IFontFace } from "./IFontFace";
 import { layoutText } from "./layoutText";
 import { regionsOfGlyph } from "./regionsOfGlyph";
@@ -64,13 +65,13 @@ export function shapeText<Form>(
   // inspect the rounding actually incurred instead of rejecting the text.
   const translation: number = extent === 0 ? 0 : 4 * (Number.EPSILON * extent + Number.MIN_VALUE);
   const reserve: number = Math.min(tolerance / 4, translation);
-  const known = new Map<string, readonly Form[]>();
+  const known = new Map<number, readonly Form[]>();
   const outlines = translation > reserve || extent > Number.MAX_VALUE / 2
-    ? new Map<string, readonly IAutoMoviePlanarRegion[]>()
+    ? new Map<number, readonly IAutoMoviePlanarRegion[]>()
     : undefined;
   const placed: { x: number; y: number; forms: readonly Form[] }[] = [];
   for (const { font, codePoint, x, y } of instances) {
-    const key: string = `${font},${codePoint}`;
+    const key: number = font * CODE_POINT_COUNT + codePoint;
     let forms: readonly Form[] | undefined = known.get(key);
     if (forms === undefined) {
       forms = formGlyph(faces[font]!, codePoint, key);
@@ -103,7 +104,7 @@ export function shapeText<Form>(
   }
   return { placed, errors };
 
-  function formGlyph(face: IFontFace, codePoint: number, key: string): readonly Form[] {
+  function formGlyph(face: IFontFace, codePoint: number, key: number): readonly Form[] {
     const { glyph, index } = face.glyphs.get(codePoint)!;
     const path: string = `${face.path}.glyphs[${index}].contours`;
     const regions: ReturnType<typeof regionsOfGlyph> = regionsOfGlyph(

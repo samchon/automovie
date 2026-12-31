@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScissors } from "../../models/props/tool/AutoMovieArchetypeScissors";
-import { AutoMovieArchetypeShear as Shear } from "../../models/props/tool/AutoMovieArchetypeShear";
+import { AutoMovieArchetypeShear } from "../../models/props/tool/AutoMovieArchetypeShear";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -20,7 +20,7 @@ export function declareScissorsPart(
     [params.bowHeight, params.screw, params.fingerHandle, params.thumbHandle],
   );
   const outer: IObjectPart.Measure = sum<string>(scaled<string>(0.5, size.ring), size.bow);
-  return Shear.create({
+  return AutoMovieArchetypeShear.create({
     bladeLength: size.blade,
     bladeWidth: size.bladeWidth,
     thickness: size.thickness,

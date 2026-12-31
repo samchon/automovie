@@ -41,7 +41,7 @@ export function findActiveBlendDetail(
     // Clamp against the cell's own participating `finest` detail (never an unrelated
     // distant part elsewhere in `node`, such as fine eyelids in a full-head tree).
     const target: number = resolveLoftBlendDetail(node.detail, finest);
-    if (!(target < best) || !(side > target)) return;
+    if (target >= best || side <= target) return;
 
     const room: number = 2 * LOFT_ROOM * target;
     const band: number = Math.max(node.radius, room);

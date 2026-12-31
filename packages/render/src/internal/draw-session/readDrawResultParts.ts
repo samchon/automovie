@@ -345,7 +345,8 @@ function acquireDeepReadBuffer(
   downsampler: IDrawDownsampler,
   length: number,
 ): Uint16Array {
-  const pool: Uint16Array[] = (downsampler.deepReadBuffers ??= []);
+  downsampler.deepReadBuffers ??= [];
+  const pool: Uint16Array[] = downsampler.deepReadBuffers;
   if (downsampler.deepReadLength !== length) {
     pool.splice(0);
     downsampler.deepReadLength = length;

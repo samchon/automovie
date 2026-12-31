@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -102,7 +102,7 @@ function dryer(
   return [
     {
       part: "housing",
-      form: Sketch.revolve<Dimension>([
+      form: AutoMovieArchetypeSketch.revolve<Dimension>([
         lip,
         row(intake, scaled<never>(0.06, shoulder)),
         row(round(0.45), scaled<never>(0.3, shoulder)),

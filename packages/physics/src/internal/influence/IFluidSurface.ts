@@ -1,5 +1,6 @@
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { IFrameReader } from "./IFrameReader";
+import type { IWaveChange } from "./IWaveChange";
 
 /** The surface that carries a fluid. */
 export interface IFluidSurface {
@@ -13,4 +14,7 @@ export interface IFluidSurface {
   readonly wave:
     | ((second: number, place: readonly number[], frame: Float64Array) => void)
     | null;
+
+  /** Prepares how fast the waves can change, or gives `null` where nothing bounds that. Absent where nobody tells. */
+  readonly change?: () => IWaveChange | null;
 }

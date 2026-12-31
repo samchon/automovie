@@ -133,7 +133,8 @@ export function cutHostOpening(props: {
   const thickness = projected && normal && named
     ? named.thickness / Math.abs(normal.z) : host.thickness;
   const cutDepth: number = props.opening.cutDepth ?? host.thickness;
-  if (cutDepth < thickness || !Number.isFinite(thickness)) {
+  // A wall parallel to the cut overflows the quotient, and no depth pierces it.
+  if (cutDepth < thickness || thickness === Infinity) {
     const missingDepth: number = thickness - cutDepth;
     faults.push(
       new EnvironmentFault(

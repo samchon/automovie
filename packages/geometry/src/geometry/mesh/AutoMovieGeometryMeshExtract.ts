@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../../internal/binary64/binary64Operations";
-import { projectParallelSections as projectParallelSectionsInternal } from "../../internal/mesh-building/projectParallelSections";
+import * as projectParallelSectionsModule from "../../internal/mesh-building/projectParallelSections";
 import { encloseSectionChains } from "../../internal/mesh-section/encloseSectionChains";
 import { prepareSectionTriangles } from "../../internal/mesh-section/prepareSectionTriangles";
 import { sectionCoordinate } from "../../internal/mesh-section/sectionCoordinate";
@@ -52,7 +52,7 @@ export namespace AutoMovieGeometryMeshExtract {
     readonly firstAxis: IProjectedSectionInterval[][];
     readonly secondAxis: IProjectedSectionInterval[][];
   } {
-    return projectParallelSectionsInternal(vertices, faces, cuts, axis);
+    return projectParallelSectionsModule.projectParallelSections(vertices, faces, cuts, axis);
   }
 
   /** What a section reading takes besides its stations. */
@@ -97,6 +97,16 @@ export namespace AutoMovieGeometryMeshExtract {
     ): IAutoMovieMeshSectionCut;
   }
 
+  /** A captured mesh, which can restrict its sections to other owners. */
+  export interface IUprightCapture extends IUpright {
+    /**
+     * Read the same capture with another owner selection. Both readers share the
+     * coordinates, bounds and triangle index, so no vertex is projected again.
+     * Without owner charts every selection takes the whole mesh.
+     */
+    select(include: (owner: string) => boolean): IUprightCapture;
+  }
+
   /**
    * Capture an admitted Y-up triangle mesh in metres. The returned reader owns
    * its coordinates and indices. A restricted section includes only triangles
@@ -111,7 +121,7 @@ export namespace AutoMovieGeometryMeshExtract {
     mesh: Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "indices"> &
       Partial<Pick<IAutoMovieConstructionRealization.IMesh, "coordinates" | "owners">>,
     include?: (owner: string) => boolean,
-  ): IUpright {
+  ): IUprightCapture {
     return prepareAlong(
       mesh,
       [
@@ -138,12 +148,11 @@ export namespace AutoMovieGeometryMeshExtract {
       Partial<Pick<IAutoMovieConstructionRealization.IMesh, "coordinates" | "owners">>,
     axes: IAutoMovieMeshSectionFrame["axes"],
     include?: (owner: string) => boolean,
-  ): IUpright {
+  ): IUprightCapture {
     const positions: Float64Array = new Float64Array(mesh.positions.length);
     const heights: Float64Array = new Float64Array(positions.length / 3);
     const [nx, ny, nz] = axes[1];
     const vertical: boolean = nx === 0 && ny === 1 && nz === 0;
-    let reach: number = 0;
     for (let i: number = 0; i < heights.length; ++i) {
       const offset: number = 3 * i;
       const x: number = mesh.positions[offset]! * 1000;
@@ -152,7 +161,6 @@ export namespace AutoMovieGeometryMeshExtract {
       positions[offset] = x;
       positions[offset + 1] = y;
       positions[offset + 2] = z;
-      reach = Math.max(reach, Math.abs(x), Math.abs(y), Math.abs(z));
       // The dot product determines the sign of a zero projection.
       heights[i] = vertical && y !== 0 ? y : x * nx + y * ny + z * nz;
     }
@@ -160,14 +168,14 @@ export namespace AutoMovieGeometryMeshExtract {
     const frameAxes: IAutoMovieMeshSectionFrame["axes"] = [
       [...axes[0]], [nx, ny, nz], [...axes[2]],
     ];
-    let mask: Uint8Array | undefined;
-    if (include !== undefined && mesh.coordinates !== undefined && mesh.owners !== undefined) {
-      const selected: boolean[] = mesh.owners.map(include);
-      mask = new Uint8Array(heights.length);
-      for (let i: number = 0; i < mask.length; ++i)
-        mask[i] = selected[mesh.coordinates[3 * i]!] ? 1 : 0;
+    let chart: IOwnerChart | undefined;
+    if (mesh.coordinates !== undefined && mesh.owners !== undefined) {
+      const vertices: Float64Array = new Float64Array(heights.length);
+      for (let i: number = 0; i < vertices.length; ++i)
+        vertices[i] = mesh.coordinates[3 * i]!;
+      chart = { owners: [...mesh.owners], vertices };
     }
-    return upright(positions, indices, heights, frameAxes, weldDistance(reach), mask);
+    return upright(positions, indices, heights, frameAxes, chart, include);
   }
 
   /**
@@ -231,21 +239,11 @@ export namespace AutoMovieGeometryMeshExtract {
     const oz: number = frame.origin[2];
     const positions = mesh.positions;
     const height: Float64Array = new Float64Array(positions.length / 3);
-    let reach: number = 0;
     for (let v: number = 0; v < height.length; ++v) {
       const o: number = 3 * v;
-      const x: number = positions[o]!;
-      const y: number = positions[o + 1]!;
-      const z: number = positions[o + 2]!;
-      const ax: number = x < 0 ? -x : x;
-      const ay: number = y < 0 ? -y : y;
-      const az: number = z < 0 ? -z : z;
-      if (ax > reach) reach = ax;
-      if (ay > reach) reach = ay;
-      if (az > reach) reach = az;
-      height[v] = (x - ox) * nx + (y - oy) * ny + (z - oz) * nz;
+      height[v] = (positions[o]! - ox) * nx + (positions[o + 1]! - oy) * ny +
+        (positions[o + 2]! - oz) * nz;
     }
-    const near: number = weldDistance(reach);
     const triangles = sectionReader(mesh.indices, height);
     return (
       stations: readonly number[],
@@ -253,7 +251,7 @@ export namespace AutoMovieGeometryMeshExtract {
     ): IAutoMovieMeshSectionCut[] =>
       stations.length === 0
         ? []
-        : outlineWithHeights(mesh, frame, stations, axis, height, options, near, triangles(stations.length));
+        : outlineWithHeights(mesh, frame, stations, axis, height, options, triangles(stations.length));
   }
 
   /** A single cut scans directly. Build the index once when a second cut is requested. */
@@ -276,9 +274,9 @@ export namespace AutoMovieGeometryMeshExtract {
     indices: Uint32Array,
     heights: Float64Array,
     axes: IAutoMovieMeshSectionFrame["axes"],
-    near: number,
-    mask?: Uint8Array,
-  ): IUpright {
+    chart: IOwnerChart | undefined,
+    include: ((owner: string) => boolean) | undefined,
+  ): IUprightCapture {
     const [across, up, along] = axes;
     let floor: number = Infinity;
     let crown: number = -Infinity;
@@ -294,49 +292,66 @@ export namespace AutoMovieGeometryMeshExtract {
     for (let i: number = 0; i < heights.length; ++i) heights[i] = heights[i]! - floor;
     const span: number = crown - floor;
     const triangles = sectionReader(indices, heights);
-    const last: {
-      cut: IAutoMovieMeshSectionCut;
-      directions: readonly (readonly [number, number])[];
-      bridge: number;
-    }[] = [];
-    function cut(
-      height: number,
-      selected: boolean,
-      directions: IOutlineOptions["directions"] = [],
-      bridge: number = 0,
-    ): IAutoMovieMeshSectionCut {
-      // A face crosses only when its minimum is below and its maximum at or above.
-      if (height <= 0 || height > span) return emptySection(height);
-      const slot: number = selected && mask !== undefined ? 1 : 0;
-      const prior: (typeof last)[number] | undefined = last[slot];
-      if (
-        prior !== undefined &&
-        Object.is(height, prior.cut.station) &&
-        Object.is(bridge, prior.bridge) &&
-        directions.length === prior.directions.length &&
-        directions.every(([x, y], i) =>
-          Object.is(x, prior.directions[i]![0]) && Object.is(y, prior.directions[i]![1])
+    return view(include);
+
+    /** Read the capture for one owner selection, with its own last cuts. */
+    function view(admit: ((owner: string) => boolean) | undefined): IUprightCapture {
+      let mask: Uint8Array | undefined;
+      if (admit !== undefined && chart !== undefined) {
+        const selected: boolean[] = chart.owners.map((owner: string): boolean => admit(owner));
+        mask = new Uint8Array(chart.vertices.length);
+        for (let i: number = 0; i < mask.length; ++i)
+          mask[i] = selected[chart.vertices[i]!] ? 1 : 0;
+      }
+      const last: {
+        cut: IAutoMovieMeshSectionCut;
+        directions: readonly (readonly [number, number])[];
+        bridge: number;
+      }[] = [];
+      function cut(
+        height: number,
+        selected: boolean,
+        directions: IOutlineOptions["directions"] = [],
+        bridge: number = 0,
+      ): IAutoMovieMeshSectionCut {
+        // A face crosses only when its minimum is below and its maximum at or above.
+        if (height <= 0 || height > span) return emptySection(height);
+        const slot: number = selected && mask !== undefined ? 1 : 0;
+        const prior: (typeof last)[number] | undefined = last[slot];
+        if (
+          prior !== undefined &&
+          Object.is(height, prior.cut.station) &&
+          Object.is(bridge, prior.bridge) &&
+          directions.length === prior.directions.length &&
+          directions.every(([x, y], i) =>
+            Object.is(x, prior.directions[i]![0]) && Object.is(y, prior.directions[i]![1])
+          )
         )
-      )
-        return cloneSectionCut(prior.cut);
-      const result: IAutoMovieMeshSectionCut = outlineWithHeights(
-        { positions, indices },
-        frame,
-        [height],
-        1,
-        heights,
-        { directions, bridge },
-        near,
-        triangles(1),
-        selected ? mask : undefined,
-      )[0]!;
-      last[slot] = {
-        cut: result, bridge,
-        directions: directions.map(([x, y]): [number, number] => [x, y]),
-      };
-      return cloneSectionCut(result);
+          return cloneSectionCut(prior.cut);
+        const result: IAutoMovieMeshSectionCut = outlineWithHeights(
+          { positions, indices },
+          frame,
+          [height],
+          1,
+          heights,
+          { directions, bridge },
+          triangles(1),
+          selected ? mask : undefined,
+        )[0]!;
+        last[slot] = {
+          cut: result, bridge,
+          directions: directions.map(([x, y]): [number, number] => [x, y]),
+        };
+        return cloneSectionCut(result);
+      }
+      return { floor, crown, cut, select: view };
     }
-    return { floor, crown, cut };
+  }
+
+  /** The owner names of a captured mesh and the owner ordinal of each vertex. */
+  interface IOwnerChart {
+    readonly owners: readonly string[];
+    readonly vertices: Float64Array;
   }
 
   function emptySection(station: number): IAutoMovieMeshSectionCut {
@@ -351,7 +366,6 @@ export namespace AutoMovieGeometryMeshExtract {
     axis: 0 | 1 | 2,
     height: Float64Array,
     { directions: requested = [], jump: admitted, bridge = 0 }: IOutlineOptions,
-    near: number,
     triangles?: (station: number) => number[],
     mask?: Uint8Array,
   ): IAutoMovieMeshSectionCut[] {
@@ -371,6 +385,8 @@ export namespace AutoMovieGeometryMeshExtract {
       (station: number): IAutoMovieMeshSectionCut => {
         // Crossing points by the edge they lie on, and each triangle's segment between two edges.
         const point: Map<number, AutoMovieVector3Tuple> = new Map();
+        // Largest endpoint coordinate of a crossed edge.
+        let largest: number = 0;
         const segments: [number, number][] = [];
         const wide = packed ? undefined : new Map<number, Map<number, number>>();
         function edge(i: number, j: number): number {
@@ -421,10 +437,17 @@ export namespace AutoMovieGeometryMeshExtract {
               const px: number = positions[pi]!;
               const py: number = positions[pi + 1]!;
               const pz: number = positions[pi + 2]!;
+              const qx: number = positions[pj]!;
+              const qy: number = positions[pj + 1]!;
+              const qz: number = positions[pj + 2]!;
+              largest = Math.max(
+                largest, Math.abs(px), Math.abs(py), Math.abs(pz),
+                Math.abs(qx), Math.abs(qy), Math.abs(qz),
+              );
               point.set(key, [
-                sectionCoordinate(px, positions[pj]!, w),
-                sectionCoordinate(py, positions[pj + 1]!, w),
-                sectionCoordinate(pz, positions[pj + 2]!, w),
+                sectionCoordinate(px, qx, w),
+                sectionCoordinate(py, qy, w),
+                sectionCoordinate(pz, qz, w),
               ]);
             }
             if (nodeCount === 0) {
@@ -444,6 +467,11 @@ export namespace AutoMovieGeometryMeshExtract {
           frame.origin,
           scale(n, station),
         );
+        // Places round at the size of the crossed edges and of the centre
+        // subtracted from them. Other parts of the mesh change neither.
+        const near: number = weldDistance(Math.max(
+          largest, Math.abs(centre[0]), Math.abs(centre[1]), Math.abs(centre[2]),
+        ));
         const extremes: IAutoMovieMeshExtract.IExtreme[] = [];
         for (const d of directions) {
           let best: IAutoMovieMeshExtract.IExtreme | null = null;

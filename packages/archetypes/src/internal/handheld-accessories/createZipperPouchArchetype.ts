@@ -16,7 +16,8 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { ZIPPER_POUCH_COLORS } from "./ZIPPER_POUCH_COLORS";
-import { ZIPPER_POUCH_LIPS as LIPS, ZIPPER_POUCH_SIZE } from "./ZIPPER_POUCH_SIZE";
+import { ZIPPER_POUCH_LIPS } from "./ZIPPER_POUCH_LIPS";
+import { ZIPPER_POUCH_SIZE } from "./ZIPPER_POUCH_SIZE";
 
 type Dimension = AutoMovieArchetypeZipperPouch.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
@@ -127,7 +128,7 @@ export function createZipperPouchArchetype(
         // Within the front lips, whatever the pouch's depth.
         brace: scaled(0.32, DEPTH),
         lip: scaled(
-          quotient<never>(1, LIPS),
+          quotient<never>(1, ZIPPER_POUCH_LIPS),
           difference<Dimension>(WIDTH, scaled(2, quantity("seam"))),
         ),
       },
@@ -241,7 +242,7 @@ export function createZipperPouchArchetype(
         parts: [lip],
         at: { part: null, offset: { x: scaled(-1, LIP), y: HEIGHT } },
         course: { type: "line", along: "x", align: "min" },
-        count: LIPS,
+        count: ZIPPER_POUCH_LIPS,
         spacing: LIP,
         // The copies keep the names `lip-<index>-<sign>` and `hinge-lip-<index>-<sign>`.
         separator: gap,

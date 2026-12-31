@@ -3,12 +3,12 @@ import { test } from "vitest";
 
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeLoad as Load } from "./AutoMovieArchetypeLoad";
+import { AutoMovieArchetypeLoad } from "./AutoMovieArchetypeLoad";
 
 const SITES = ["leftGrip", "rightGrip", "top"];
 
 test("takes a crate by the lip over the hole of either end", (): void =>
-  readPart(Load.part(), (crate) => {
+  readPart(AutoMovieArchetypeLoad.part(), (crate) => {
     crate.spans([-0.3, 0, -0.2], [0.3, 0.28, 0.2]);
     assert.ok(Math.abs(crate.weigh().mass - 2.5) <= 1e-9);
     assert.deepEqual(crate.sites(), SITES);
@@ -21,7 +21,7 @@ test("takes a crate by the lip over the hole of either end", (): void =>
 test("weighs what lies in a crate beside the crate", (): void => {
   const height = (load: number): number => {
     let centre = NaN;
-    readPart(Load.part({ load }), (crate) => {
+    readPart(AutoMovieArchetypeLoad.part({ load }), (crate) => {
       const weight = crate.weigh();
       assert.ok(Math.abs(weight.mass - 2.5 - load) <= 1e-9);
       centre = weight.centre[1];
@@ -35,7 +35,7 @@ test("weighs what lies in a crate beside the crate", (): void => {
 });
 
 test("takes a filled sack by its two ends", (): void =>
-  readPart(Load.part({ kind: "sack" }), (sack) => {
+  readPart(AutoMovieArchetypeLoad.part({ kind: "sack" }), (sack) => {
     sack.spans([-0.2065, 0, -0.205], [0.2065, 0.15, 0.205]);
     assert.ok(Math.abs(sack.weigh().mass - 25) <= 1e-9);
     assert.deepEqual(sack.sites(), SITES);
@@ -45,11 +45,11 @@ test("takes a filled sack by its two ends", (): void =>
   }));
 
 test("refuses a crate too low for its holes and a sack too thin for its edges", (): void => {
-  refusePart(Load.part({ height: 0.06 }), /positive/);
-  refusePart(Load.part({ kind: "sack", edge: 0.08 }), /positive/);
+  refusePart(AutoMovieArchetypeLoad.part({ height: 0.06 }), /positive/);
+  refusePart(AutoMovieArchetypeLoad.part({ kind: "sack", edge: 0.08 }), /positive/);
 });
 
 test("the crate rejects negative contents and a filled sack rejects a second load", () => {
-  refusePart(Load.part({ kind: "crate", load: -1 }), /Crate contents mass must not be negative/);
-  refusePart(Load.part({ kind: "sack", load: 1 }), /A filled sack carries its contents in mass/);
+  refusePart(AutoMovieArchetypeLoad.part({ kind: "crate", load: -1 }), /Crate contents mass must not be negative/);
+  refusePart(AutoMovieArchetypeLoad.part({ kind: "sack", load: 1 }), /A filled sack carries its contents in mass/);
 });

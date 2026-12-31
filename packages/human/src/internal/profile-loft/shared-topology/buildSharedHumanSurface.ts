@@ -1,50 +1,28 @@
-import {
-  AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, type AutoMovieGeometryMeshCrossingQuery,
-  AutoMovieGeometrySolidVector as V,
-} from "@automovie/geometry";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieConstructionDiagnostic,
-} from "@automovie/interface";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 
-import { HUMAN_SKIN_ASSEMBLY } from "../HUMAN_SKIN_ASSEMBLY";
-import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import type { IHumanSurface } from "../IHumanSurface";
-import { composeHumanSkin, isSelfSymmetricSketch } from "../composeHumanSkin";
 import { HUMAN_FINGER_FORMS } from "../limb/HUMAN_FINGER_FORMS";
 import { HUMAN_TOE_FORMS } from "../limb/HUMAN_TOE_FORMS";
-import { humanReliefPlaces } from "../limb/humanReliefPlaces";
-import { prepareHumanJoinWidths } from "../prepareHumanJoinWidths";
-import { HumanQuadManifoldBuilder } from "./HumanQuadManifoldBuilder";
-import type { IHumanJoinSections } from "./IHumanJoinSections";
-import { HEAD_COLS, buildHeadManifold } from "./buildHeadManifold";
-import {
-  buildArmWithHand,
-  buildLegWithFoot,
-  reverseLoop,
-} from "./buildLimbManifolds";
-import { findRowByPlace } from "./findRowByPlace";
-import { certifyHumanContour } from "./certifyHumanContour";
-import { fitHumanJoin } from "./fitHumanJoin";
-import { independentHumanSides } from "./independentHumanSides";
-import { mapHumanShoulder } from "./mapHumanShoulder";
-import { mapHumanTrunkBearings } from "./mapHumanTrunkBearings";
-import { mixPoint } from "./mixPoint";
-import { placeHumanTrunkRows } from "./placeHumanTrunkRows";
-import { projectHumanSection } from "./projectHumanSection";
-import { resolveHumanJoinWidths } from "./resolveHumanJoinWidths";
-import { resolveHumanSectionWall } from "./resolveHumanSectionWall";
+import { HEAD_COLS } from "./HEAD_COLS";
+import { HumanSkinManifold } from "./HumanSkinManifold";
+import type { IManifoldVertexSample } from "./IManifoldVertexSample";
+import { buildSkinArm } from "./buildSkinArm";
+import { buildSkinHead } from "./buildSkinHead";
+import { buildSkinLeg } from "./buildSkinLeg";
+import { measureSkinRounds } from "./measureSkinRounds";
+import { packSketchRowSlab } from "./packSketchRowSlab";
+import { projectCollarOntoSmoothUnion } from "./projectCollarOntoSmoothUnion";
 import { resolveSketchPlaces } from "./resolveSketchPlaces";
+import { reverseLoop } from "./reverseLoop";
 import { sampleSketchInto } from "./sampleSketchInto";
 import { sampleSketchStation } from "./sampleSketchStation";
-import { sketchRingCenter } from "./sketchRingCenter";
-import { traceHumanExposure } from "./traceHumanExposure";
+import { skinStationCentre } from "./skinStationCentre";
 
-const TRUNK_COLS: number = HEAD_COLS; // 64
-const TRUNK_ROWS: number = 56;
-const AXILLA: number = 34;
-const ACROMION: number = AXILLA + 8;
+const TRUNK_COLS: number = HEAD_COLS;
+
+const TRUNK_ROWS: number = 30;
 
 const SINGLE_PARTS = [
   "trunk",
@@ -54,24 +32,7 @@ const SINGLE_PARTS = [
   "lips",
   "lipSlit",
   "mouth.sac",
-  "noseTip",
-  "spinalGroove",
-  "umbilicus",
 ] as const;
-
-function digitParts(forms: Readonly<Record<string, unknown>>): string[] {
-  const digits: string[] = Object.keys(forms);
-  return [...digits, ...digits.map((name) => `${name}Nail`),
-    ...digits.flatMap((name) => [`${name}Extensor`, `${name}Crease`])];
-}
-
-const ARM_PARTS: readonly string[] = [
-  "arm", "olecranon", "thenarPad", "cubitalCrease", ...digitParts(HUMAN_FINGER_FORMS),
-];
-const LEG_PARTS: readonly string[] = [
-  "leg", "patella", "infrapatellarHollow", "foot", "navicular", "archRecess",
-  ...digitParts(HUMAN_TOE_FORMS),
-];
 
 const PAIRED_PARTS = [
   "noseWing",
@@ -80,22 +41,19 @@ const PAIRED_PARTS = [
   "nostril",
   "ear",
   "earHollow",
-  "concha",
-  "earCanal",
-  "conchaBack",
-  "helix",
-  "helixGroove",
-  "noseRim",
-  "scapula",
-  "costalMargin",
-  ...ARM_PARTS,
-  ...LEG_PARTS,
+  "arm",
+  ...Object.keys(HUMAN_FINGER_FORMS),
+  ...Object.keys(HUMAN_FINGER_FORMS).map((name) => `${name}Nail`),
+  "leg",
+  "foot",
+  ...Object.keys(HUMAN_TOE_FORMS),
+  ...Object.keys(HUMAN_TOE_FORMS).map((name) => `${name}Nail`),
 ] as const;
 
 const REQUIRED_BASE_PARTS: readonly string[] = [...SINGLE_PARTS, ...PAIRED_PARTS];
 
 /** Check whether `sketches` contains every required anatomical part of the full human skin. */
-export function hasCompleteHumanSketches(
+function hasCompleteHumanSketches(
   sketches: Readonly<Record<string, IHumanSkinSketch>>,
 ): boolean {
   for (let i: number = 0; i < REQUIRED_BASE_PARTS.length; ++i) {
@@ -104,86 +62,65 @@ export function hasCompleteHumanSketches(
   return true;
 }
 
-/** Join the exposed anatomical charts on a common physical vertex table. */
+/** Stitch the skin directly from its section grids and bounded joining slabs. */
 export function buildSharedHumanSurface(
-  source: Readonly<Record<string, IHumanSkinSketch>>,
+  sketches: Readonly<Record<string, IHumanSkinSketch>>,
   deferNormals: boolean,
-  quads?: Map<number, readonly [number, number, number, number]>,
-  meridians?: Map<string, AutoMovieVector3Tuple[][]>,
-  accuracyMetres?: number,
   phase?: (name: string) => void,
-  onClearance?: (inspect: ReturnType<typeof AutoMovieGeometryMeshCrossingQuery.prepareSelf>) => void,
   notes: IAutoMovieConstructionDiagnostic[] = [],
 ): IHumanSurface | Omit<IHumanSurface, "normals"> {
-  phase?.("human.composeSkin");
-  if (!hasCompleteHumanSketches(source)) {
-    const missing: string[] = REQUIRED_BASE_PARTS.filter((name) => source[name] === undefined);
-    throw new RangeError(`Missing parts of the skin: ${missing.join(", ")}.`);
+  if (!hasCompleteHumanSketches(sketches)) {
+    const missing = REQUIRED_BASE_PARTS.filter((name) => sketches[name] === undefined);
+    throw new RangeError("Missing parts of the skin: " + missing.join(", ") + ".");
   }
-  const sketches = independentHumanSides(source, PAIRED_PARTS);
-  // Evaluate the same complete composition as the general contourer.
-  // Its ordered cuts act on the merged tissue in the drawing frame.
-  // The anatomical net below specifies correspondence and search fibres.
-  const measure = prepareHumanJoinWidths(sketches);
-  const { tree, mirror, used, notes: findings } = composeHumanSkin(HUMAN_SKIN_ASSEMBLY, sketches, measure);
-  notes.push(...findings);
-  for (const node of Object.keys(sketches))
-    if (!used.has(node)) notes.push({
-      node,
-      contract: "every part in the skin",
-      detail: "The part was sketched, and the assembly of the skin does not name it.",
-    });
-
-  phase?.("human.prepareField");
-  const field = AutoMovieGeometryLoftAssembly.prepareProjection(tree, mirror, "columns");
   phase?.("human.buildCharts");
   const parts: string[] = [];
   const partIndex: Map<string, number> = new Map();
   const mirrorOwnerTable: number[] = [];
+  const used: Set<string> = new Set();
 
   for (const name of SINGLE_PARTS) {
     const id: number = parts.length;
     partIndex.set(name, id);
     parts.push(name);
     mirrorOwnerTable.push(id);
+    used.add(name);
   }
   for (const name of PAIRED_PARTS) {
     const leftId: number = parts.length;
     partIndex.set(name, leftId);
     parts.push(name);
+    used.add(name);
     const rightName: string = `${name}.right`;
     const rightId: number = parts.length;
     partIndex.set(rightName, rightId);
     parts.push(rightName);
     mirrorOwnerTable.push(rightId, leftId);
+    if (sketches[rightName] !== undefined) used.add(rightName);
   }
   const mirrorOwner = (owner: number): number => mirrorOwnerTable[owner] ?? owner;
 
-  // Reserve the complete body once. Each digit has one plate section
-  // for every bed drawing and one return for every front drawing.
-  let capacity: number = 2 * HEAD_COLS * 64 + 2 * TRUNK_COLS * TRUNK_ROWS
-    + 2 * (2 * 40 * (50 + 66) + 28 * 48);
-  for (const name of [...Object.keys(HUMAN_FINGER_FORMS), ...Object.keys(HUMAN_TOE_FORMS)]) {
-    for (const suffix of ["", ".right"]) {
-      const plate = sketches[`${name}Nail${suffix}`] ?? sketches[`${name}Nail`]!;
-      const digit = sketches[name + suffix] ?? sketches[name]!;
-      capacity += 16 * 10 + 1 + (plate.nail ? (plate.rows.length + 1) *
-        (plate.nail.turns[0]!.length - 3 + digit.rows[0]!.length / 2) : 0);
+  for (const name of Object.keys(sketches)) {
+    if (!used.has(name)) {
+      notes.push({
+        node: name,
+        contract: "every part in the skin",
+        detail: "The part was sketched, and the assembly of the skin does not name it.",
+      });
     }
   }
-  const sections: IHumanJoinSections = {
-    field, notes, accuracyMm: 1000 * (accuracyMetres ?? HUMAN_SKIN_ACCURACY),
-  };
-  const builder = new HumanQuadManifoldBuilder(quads, meridians, capacity,
-    (point) => field(point).distance - sections.accuracyMm);
+
+  const builder: HumanSkinManifold = new HumanSkinManifold();
   const seamVertices: Set<number> = new Set();
-  const widths = resolveHumanJoinWidths(sketches, "left", measure);
-  const rightWidths = Object.keys(sketches).some((name) => name.endsWith(".right"))
-    ? resolveHumanJoinWidths(sketches, "right", measure) : widths;
-  const central: boolean = mirror !== undefined || SINGLE_PARTS.every((name) => isSelfSymmetricSketch(sketches[name]!));
+  const widths = measureSkinRounds(sketches);
   const neckCollar: number[] = [];
+  const shoulderCollarL: number[] = [];
+  const shoulderCollarR: number[] = [];
+  const hipCollarL: number[] = [];
+  const hipCollarR: number[] = [];
+
   // 1. Build the head complex (head + ears/earHollow + 48-station lids/globes + lips/slit/mouth.sac + 3D nose/nostrils).
-  const headNeckLoop: number[] = buildHeadManifold(
+  const headNeckLoop: number[] = buildSkinHead(
     builder,
     sketches,
     partIndex,
@@ -191,291 +128,161 @@ export function buildSharedHumanSurface(
     seamVertices,
     widths,
     neckCollar,
-    rightWidths,
-    central,
-    notes,
-    sections,
   );
 
+  // 2. Build the trunk (26 x 64) from FULL outer hip/trochanter belt up to FULL neck cylinder,
+  // with symmetric 40-vertex left & right shoulder/axilla holes.
   const trunkSketch: IHumanSkinSketch = sketches.trunk!;
+  const legSketchL: IHumanSkinSketch = sketches.leg!;
   const trunkPlaces: readonly number[] = resolveSketchPlaces(trunkSketch);
   const trunkR: number = trunkSketch.rows.length;
   const trunkC: number = trunkSketch.rows[0]!.length;
   const trunkOwner: number = partIndex.get("trunk")!;
-  const bearings: Float64Array = mapHumanTrunkBearings(trunkSketch, TRUNK_COLS);
-  const angles = trunkSketch.bearings;
-  if (angles && 2 * (angles.length - 1) === trunkC) {
-    // A fibre arriving from a neighbouring chart reports a fractional
-    // source column. The torso itself is addressed by physical azimuth.
-    builder.setColumnPhases(trunkOwner, Float64Array.from({ length: trunkC }, (_, k) => {
-      const phase = (angles[Math.min(k, trunkC - k)]! + 90) / 360;
-      return k <= trunkC / 2 ? phase : 1 - phase;
-    }));
-  }
-  const raw: readonly number[] = trunkSketch.places ?? trunkPlaces;
-  const profile = trunkSketch.profile;
-  const rTrunkStart: number = findRowByPlace(raw, profile?.reach.root ?? 0.196);
-  const last: number = findRowByPlace(raw, profile?.reach.to ?? raw.at(-1)!);
-  // Keep the oblique neck tape intact. Depart for the jaw independently
-  // along each meridian, before either buried cap can enter the strip.
-  const neck: Float64Array = new Float64Array(TRUNK_COLS);
-  let rTrunkNeck: number = last;
-  const ptBuf: Float64Array = new Float64Array(3);
-  for (let c: number = 0; c < TRUNK_COLS; ++c) {
-    const jaw = builder.getPosition(headNeckLoop[c]!);
-    const place = profile?.placeOf?.(jaw);
-    const frame = place == null ? undefined : profile?.frame?.(place);
-    // Intersect the descending neck generator with the transported
-    // departure plane. A nearest-row cut jumps across oblique sections.
-    let r: number = place == null ? last : Math.min(last, findRowByPlace(raw, place));
-    let upper: number = r;
-    let above: number = 0;
-    for (; r > rTrunkStart; r = Math.ceil(r) - 1) {
-      if (profile) ptBuf.set(profile.at(sampleSketchStation(raw, r), c * 360 / TRUNK_COLS - 90));
-      else sampleSketchInto(trunkSketch, r, bearings[c]!, false, ptBuf, 0);
-      const height: number = frame
-        ? (ptBuf[0]! - jaw[0]) * frame.along[0] + (ptBuf[1]! - jaw[1]) * frame.along[1]
-          + (ptBuf[2]! - jaw[2]) * frame.along[2]
-        : ptBuf[1]! - jaw[1];
-      if (height <= 0) {
-        if (above > 0) r += (upper - r) * -height / (above - height);
-        break;
-      }
-      above = height;
-      upper = r;
-    }
-    neck[c] = r;
-    rTrunkNeck = Math.min(rTrunkNeck, r);
-  }
 
-  // The neck can leave the jaw at a different height on every ray.
-  // Distribute the excess over the material interval above the last
-  // intact tape. A fixed number of sample rows would change the slope
-  // whenever the drawing inserted a section near the throat.
-  const nominal: number = sampleSketchStation(raw, rTrunkNeck);
-  let collar: number = trunkSketch.suprasternale !== undefined && trunkSketch.suprasternale < nominal
-    ? trunkSketch.suprasternale : sampleSketchStation(raw, Math.max(rTrunkStart, rTrunkNeck - 1));
-  const carried: readonly number[] = profile?.tapes ?? [];
-  if (carried.length) {
-    const lastTape: number | undefined = carried.findLast((tape) => tape < nominal);
-    if (lastTape !== undefined) collar = lastTape;
+  const headNeckPts: AutoMovieVector3Tuple[] = headNeckLoop.map((v) => builder.getPosition(v));
+  let neckY: number = 0;
+  let minHeadNeckY: number = Infinity;
+  for (const p of headNeckPts) {
+    neckY += p[1];
+    if (p[1] < minHeadNeckY) minHeadNeckY = p[1];
   }
-  // A high occiput and a low throat do not cover the same part of
-  // the neck. Retain the oblique guide under a detached chin, where
-  // there is air between the two surfaces on this section.
-  const exposedNeck = traceHumanExposure(sections, trunkSketch, "trunk", ["head"], false, "collar");
-  const guard: number = findRowByPlace(raw, collar);
-  for (let c = 0; c < TRUNK_COLS; ++c) {
-    if (mirror && c > TRUNK_COLS / 2) neck[c] = neck[TRUNK_COLS - c]!;
-    else neck[c] = exposedNeck(bearings[c]!, neck[c]!, guard) ?? neck[c]!;
-    rTrunkNeck = Math.min(rTrunkNeck, neck[c]!);
-  }
-  const departure: number = sampleSketchStation(raw, rTrunkNeck);
-  const neckPlaces: Float64Array = Float64Array.from(neck, (row) => sampleSketchStation(raw, row));
+  neckY /= headNeckPts.length;
 
   const crotchFloor: AutoMovieVector3Tuple = trunkSketch.start
     ? [0, trunkSketch.start[1], trunkSketch.start[2]]
-    : sketchRingCenter(trunkSketch, 0, false);
+    : skinStationCentre(trunkSketch, 0, false);
 
-  // Read the two armholes independently. Outside either support the
-  // torso keeps its measured stations, even on an asymmetric edit.
-  const flank = (rightSide: boolean) => {
-    // The middle of the oval stays on the same material generator
-    // through the lower and upper turns. Invert that generator only.
-    const column = bearings[rightSide ? TRUNK_COLS - 15 : 15]!;
-    const height = (row: number): number => {
-      sampleSketchInto(trunkSketch, row, column, false, ptBuf, 0);
-      return ptBuf[1]!;
-    };
-    return (targetY: number, low: number, high: number): number => {
-      let upper: number = Math.min(trunkR - 1, high);
-      let top: number = height(upper);
-      if (targetY >= top) return upper;
-      // Descend from the neck so a folded lower profile cannot steal
-      // the material address of the chest on this side.
-      while (upper > low) {
-        const lower: number = Math.max(low, Math.ceil(upper) - 1);
-        const bottom: number = height(lower);
-        if (bottom <= targetY)
-          return lower + (upper - lower) * ((targetY - bottom) / (top - bottom));
-        top = bottom;
-        upper = lower;
-      }
-      return low;
-    };
-  };
-  const shoulder = (armSketchRef: IHumanSkinSketch, width: number, rightSide: boolean) => {
-    const axis: AutoMovieVector3Tuple = [rightSide ? -1 : 1, 0, 0];
-    const arm: string = rightSide ? "arm.right" : "arm";
-    // The exit of the flank and the next entry into this upper arm
-    // enclose the free part of the axilla. Compare them on one line
-    // through the inner generator. Extrema at unrelated heights or
-    // depths cannot decide whether this particular section is clear.
-    const exposed = (point: AutoMovieVector3Tuple): boolean => {
-      const [x, y, z] = point;
-      const origin: AutoMovieVector3Tuple = [0, y, z];
-      const projection = projectHumanSection(field.project, origin, axis, x + width, sections.accuracyMm);
-      const { boundaries } = projection;
-      const entry: number = boundaries.findIndex((wall) => !wall.exit && !wall.cut && wall.t > 0 && wall.part === arm);
-      if (entry < 0) return false;
-      const previous = boundaries[entry - 1];
-      const near = resolveHumanSectionWall(sections, projection, entry, origin, axis, width);
-      if (!near || near.part !== arm) return false;
-      const outer = Math.min(x, near.t);
-      let inner = 0;
-      if (previous && previous.t > 0) {
-        if (!previous.exit || previous.cut) return false;
-        const flank = resolveHumanSectionWall(sections, projection, entry - 1, origin, axis, width);
-        if (!flank || flank.part === arm) return false;
-        inner = Math.max(0, flank.t);
-      }
-      if (outer <= inner) return false;
-      const probe: number = outer - (width > 0 ? Math.min(width, outer - inner) : outer - inner) / 2;
-      return field([axis[0] * probe, y, z]).distance > sections.accuracyMm;
-    };
-    const armPlacesRef: readonly number[] = resolveSketchPlaces(armSketchRef);
-    const [acromion, crest] = armSketchRef.deltoid ?? [1.004, 1.092];
-    const rArmRef = findRowByPlace(armPlacesRef, acromion);
-    let armMinY = Infinity;
-    let armMaxY = -Infinity;
-    for (let c = 0; c < armSketchRef.rows[0]!.length; ++c) {
-      sampleSketchInto(armSketchRef, rArmRef, c, false, ptBuf, 0);
-      armMinY = Math.min(armMinY, ptBuf[1]!);
-      armMaxY = Math.max(armMaxY, ptBuf[1]!);
+  // Find trunk's FULL outer hip breadth (matching leg top outer width at leg row 2) so trunkPelvisLoop
+  // NEVER pinches inward into trunk's closed bottom cap (eliminates bilateral pelvis-to-thigh mannequin notch!).
+  const legTopRow = legSketchL.rows[Math.min(legSketchL.rows.length - 1, 2)]!;
+  let legTopMaxX: number = 0;
+  for (let c: number = 0; c < legTopRow.length; ++c) {
+    const p = legTopRow[c]!;
+    if (p[0] > legTopMaxX) legTopMaxX = p[0];
+  }
+  const hipTargetMaxX: number = 0.94 * legTopMaxX;
+  let rTrunkStart: number = 6;
+  for (let r: number = 1; r < Math.floor(trunkR * 0.45); ++r) {
+    const row = trunkSketch.rows[r]!;
+    let rowMaxX: number = 0;
+    for (let c: number = 0; c < row.length; ++c) {
+      if (row[c]![0] > rowMaxX) rowMaxX = row[c]![0];
     }
-    const axilla: number = armSketchRef.profile?.tapes?.find((p) => p > crest && p < 1.5) ?? 1.18;
-    const elbow: number = armSketchRef.profile?.tapes?.find((p) => Math.abs(p - 1.998) < 0.04) ?? 1.998;
-    let axillaPlace: number = axilla;
-    let clear: boolean = false;
-    const support = (row: number) => {
-      const i: number = Math.floor(row);
-      const t: number = row - i;
-      const ring = armSketchRef.rows[i]!;
-      const next = armSketchRef.rows[i + 1];
-      let low: number = Infinity;
-      let inner: AutoMovieVector3Tuple | undefined;
-      for (let k: number = 0; k < ring.length; ++k) {
-        const p = !next || !t ? ring[k]! : mixPoint(ring[k]!, next[k]!, t);
-        if (p[1] < low) low = p[1];
-        if (!inner || p[0] < inner[0]) inner = p;
-      }
-      return { low, inner: inner! };
-    };
-    // Locate the last hidden and first clear supports on a single
-    // ruling. The fitted crossing must not depend on refinement rows.
-    const stop = findRowByPlace(armPlacesRef, elbow);
-    let low: number = findRowByPlace(armPlacesRef, axilla);
-    const first: number = low;
-    let before = support(low);
-    while (low < stop) {
-      if (low === first && exposed(before.inner)) {
-        axillaPlace = sampleSketchStation(armPlacesRef, low);
-        armMinY = Math.min(armMinY, before.low);
-        clear = true;
-        break;
-      }
-      armMinY = Math.min(armMinY, before.low);
-      let high = Math.min(stop, Math.floor(low) + 1);
-      let after = support(high);
-      if (exposed(after.inner)) {
-        while (V.distance(before.inner, after.inner) > sections.accuracyMm) {
-          const middle = (low + high) / 2;
-          if (middle === low || middle === high) break;
-          const candidate = support(middle);
-          if (exposed(candidate.inner)) {
-            high = middle;
-            after = candidate;
-          } else {
-            low = middle;
-            before = candidate;
-          }
-        }
-        if (high < stop) {
-          axillaPlace = sampleSketchStation(armPlacesRef, high);
-          armMinY = Math.min(armMinY, after.low);
-          clear = true;
-        }
-        break;
-      }
-      low = high;
-      before = after;
+    if (rowMaxX >= hipTargetMaxX) {
+      rTrunkStart = r;
+      break;
     }
-    if (!clear) notes.push({
-      node: arm, contract: "the inner arm clears the flank before the elbow",
-      detail: `No open axillary section from station ${axilla} to the elbow at ${sections.accuracyMm} mm. Kept the axillary tape.`,
-    });
-    const findTrunkRowAtY = flank(rightSide);
-    const rTrunkAxilla: number = findTrunkRowAtY(
-      armMinY - width,
-      rTrunkStart + 4,
-      rTrunkNeck - 6,
-    );
-    const rTrunkAcromion: number = findTrunkRowAtY(
-      armMaxY + width,
-      rTrunkAxilla + 2,
-      rTrunkNeck - 2,
-    );
-    return { low: rTrunkAxilla, high: rTrunkAcromion, axillaPlace };
+  }
+
+  // Stop trunk at FULL neck cylinder width strictly BELOW head's lowest neck ring Y (eliminates neck foldback!).
+  const neckTargetY: number = Math.min(minHeadNeckY - 6, neckY - Math.max(8, Math.min(16, widths.neck * 0.4)));
+  let rTrunkNeck: number = trunkR - 2;
+  const rNeckSearchStart: number = Math.min(trunkR - 2, Math.ceil(rTrunkStart) + 4);
+  let prevCenterY: number = skinStationCentre(trunkSketch, rNeckSearchStart - 1, false)[1];
+  for (let r: number = rNeckSearchStart; r < trunkR; ++r) {
+    const row = trunkSketch.rows[r]!;
+    let rowMaxX: number = 0;
+    let cy: number = 0;
+    for (let c: number = 0; c < row.length; ++c) {
+      if (row[c]![0] > rowMaxX) rowMaxX = row[c]![0];
+      cy += row[c]![1];
+    }
+    cy /= row.length;
+    if (cy >= neckTargetY) {
+      const span: number = cy - prevCenterY;
+      rTrunkNeck = span > 1e-6 ? (r - 1) + (neckTargetY - prevCenterY) / span : r;
+      break;
+    }
+    prevCenterY = cy;
+  }
+  // Ensure trunk top ring never enters trunk's pinched top cap (where maxX drops abruptly near top of neck).
+  let fullNeckMaxX: number = 0;
+  const neckSampleR: number = Math.max(rNeckSearchStart, Math.min(trunkR - 2, Math.floor(rTrunkNeck) - 2));
+  for (const p of trunkSketch.rows[neckSampleR]!) if (p[0] > fullNeckMaxX) fullNeckMaxX = p[0];
+  while (rTrunkNeck > rNeckSearchStart + 2) {
+    const rr: number = Math.min(trunkR - 1, Math.ceil(rTrunkNeck));
+    let rx: number = 0;
+    for (const p of trunkSketch.rows[rr]!) if (p[0] > rx) rx = p[0];
+    if (rx >= 0.8 * fullNeckMaxX) break;
+    rTrunkNeck -= 0.5;
+  }
+
+  // Dynamically anchor trunk shoulder hole rows `r=16` (axilla floor) and `r=24` (deltoid/acromion top)
+  // directly to `armSketch`'s actual physical shoulder vertical span (invariant across all body builds & child!).
+  const armSketchRef: IHumanSkinSketch = sketches.arm!;
+  const armPlacesRef: readonly number[] = resolveSketchPlaces(armSketchRef);
+  let rArmRef: number = Math.min(armSketchRef.rows.length - 1, 10);
+  for (let r: number = 0; r < armPlacesRef.length; ++r) {
+    if (armPlacesRef[r]! >= 0.96) {
+      rArmRef = r;
+      break;
+    }
+  }
+  let armMinY: number = Infinity;
+  let armMaxY: number = -Infinity;
+  for (const p of armSketchRef.rows[rArmRef]!) {
+    if (p[1] < armMinY) armMinY = p[1];
+    if (p[1] > armMaxY) armMaxY = p[1];
+  }
+  const findTrunkRowAtY = (targetY: number, minR: number, maxR: number): number => {
+    let prevY: number = skinStationCentre(trunkSketch, Math.floor(minR), false)[1];
+    for (let r: number = Math.floor(minR) + 1; r <= Math.ceil(maxR) && r < trunkR; ++r) {
+      const cy: number = skinStationCentre(trunkSketch, r, false)[1];
+      if (cy >= targetY) {
+        const span: number = cy - prevY;
+        const rf: number = span > 1e-6 ? (r - 1) + (targetY - prevY) / span : r;
+        return Math.max(minR, Math.min(maxR, rf));
+      }
+      prevY = cy;
+    }
+    return maxR;
   };
-  const left = shoulder(sketches.arm!, widths.shoulder, false);
-  const right = central && !sketches["arm.right"] && !sketches["scapula.right"] && !sketches["costalMargin.right"]
-    ? left : shoulder(sketches["arm.right"] ?? sketches.arm!, rightWidths.shoulder, true);
-  // A change of one shoulder must not move the other side or the two
-  // median rails. The costal and scapular anchors bound the socket.
-  const lastCourse: number = TRUNK_ROWS - 1;
-  const half: number = TRUNK_COLS / 2;
-  const tapes: readonly number[] = profile?.tapes ?? [];
-  const navel: IHumanSkinSketch = sketches.umbilicus!;
-  const mound = profile?.mound;
-  const reliefSections = (...features: (IHumanSkinSketch | undefined)[]) =>
-    humanReliefPlaces(...features.filter((feature): feature is IHumanSkinSketch => feature !== undefined));
-  const median = (sketch: IHumanSkinSketch, neighbour: string): Float64Array => {
-    return placeHumanTrunkRows(raw, [[0, rTrunkStart], [lastCourse, rTrunkNeck]], [
-      sketch.relief?.place, sketches[neighbour]?.relief?.place, sketches[neighbour + ".right"]?.relief?.place,
-      ...(sketch === navel && mound && mound.height > 0 ? [mound.place, mound.place - mound.fold] : []),
-      ...tapes,
-      ...reliefSections(sketch, sketches[neighbour], sketches[neighbour + ".right"]),
-    ], notes);
-  };
-  const posterior: Float64Array = median(sketches.spinalGroove!, "scapula");
-  const anterior: Float64Array = median(navel, "costalMargin");
-  const frontStations: number[] = Array.from(anterior);
-  const backStations: number[] = Array.from(posterior);
-  const frontCourse = (place: number): number => findRowByPlace(frontStations, findRowByPlace(raw, place));
-  // Through the fold, follow the measured material meridian even where
-  // the same horizontal plane crosses the profile more than once.
-  const bust = mound && mound.height > 0 ? {
-    column: (mound.direction + 90) * TRUNK_COLS / 360,
-    bottom: frontCourse(mound.place - mound.fold),
-    apex: frontCourse(mound.place),
-    top: frontCourse(mound.place + mound.upper),
-  } : undefined;
-  const rail = (socket: typeof left, suffix: string) => {
-    const scapula = sketches["scapula" + suffix] ?? sketches.scapula;
-    const costal = sketches["costalMargin" + suffix] ?? sketches.costalMargin;
-    const blade = scapula?.relief;
-    const rib = costal?.relief;
-    const rows: Float64Array = placeHumanTrunkRows(raw, [
-      [0, rTrunkStart], [AXILLA, socket.low], [ACROMION, socket.high], [lastCourse, rTrunkNeck],
-    ], [blade?.place, rib?.place, ...tapes, ...reliefSections(scapula, costal)], notes);
-    const bladeRow: number = blade ? findRowByPlace(backStations, findRowByPlace(raw, blade.place)) : AXILLA;
-    const ribRow: number = rib ? frontCourse(rib.place) : AXILLA;
-    const column = (relief: IHumanSkinSketch["relief"], edge: number): number => relief
-      ? ((relief.bearing + 90) % 360) * TRUNK_COLS / 360 : edge;
-    const back: number = column(blade, 9);
-    const front: number = column(rib, 21);
-    const rearKnot: number = Math.round(back);
-    const frontKnot: number = Math.round(front);
-    return {
-      rows, back, front, bladeRow, ribRow,
-      rearKnot: rearKnot > 0 && rearKnot < 9 ? rearKnot : 9,
-      frontKnot: frontKnot > 21 && frontKnot < half ? frontKnot : 21,
-    };
-  };
-  const leftRail = rail(left, "");
-  const rightRail = left === right ? leftRail : rail(right, ".right");
-  const opposite: Int32Array | undefined = central && leftRail === rightRail
-    ? new Int32Array(TRUNK_COLS + 1) : undefined;
+  let axillaPlace: number = 1.18;
+  // The axillary fold ends where the inner arm clears the flank. Advance
+  // only if the usual upper-arm section still lies inside the chest.
+  for (let r: number = rArmRef; r + 1 < armPlacesRef.length && armPlacesRef[r]! < 2; ++r) {
+    const place: number = armPlacesRef[r]!;
+    if (place < 1.18) continue;
+    let low: number = Infinity;
+    let inner: number = Infinity;
+    for (const p of armSketchRef.rows[r]!) {
+      if (p[1] < low) low = p[1];
+      if (p[0] < inner) inner = p[0];
+    }
+    const row: number = Math.round(findTrunkRowAtY(low, rTrunkStart, rTrunkNeck));
+    let flank: number = 0;
+    for (const p of trunkSketch.rows[row]!) flank = Math.max(flank, p[0]);
+    if (inner > flank + widths.shoulder / 6) break;
+    axillaPlace = armPlacesRef[r + 1]!;
+    armMinY = Math.min(armMinY, low);
+  }
+  const rTrunkAxilla: number = findTrunkRowAtY(
+    armMinY - widths.shoulder,
+    rTrunkStart + 4,
+    rTrunkNeck - 6,
+  );
+  const rTrunkAcromion: number = findTrunkRowAtY(
+    armMaxY + widths.shoulder,
+    rTrunkAxilla + 2,
+    rTrunkNeck - 2,
+  );
+  const trunkRowMap: Float64Array = new Float64Array(TRUNK_ROWS);
+  const trunkAnchors: readonly (readonly [number, number])[] = [
+    [0, rTrunkStart],
+    [16, rTrunkAxilla],
+    [24, rTrunkAcromion],
+    [TRUNK_ROWS - 1, rTrunkNeck],
+  ];
+  for (let s: number = 0; s < trunkAnchors.length - 1; ++s) {
+    const [g0, v0] = trunkAnchors[s]!;
+    const [g1, v1] = trunkAnchors[s + 1]!;
+    const span: number = Math.max(1, g1 - g0);
+    for (let g: number = g0; g <= g1; ++g) {
+      trunkRowMap[g] = v0 + ((g - g0) / span) * (v1 - v0);
+    }
+  }
+
+  const ptBuf: Float64Array = new Float64Array(3);
   const { grid: trunkGrid, bottomLoop: trunkPelvisLoop, topLoop: trunkNeckLoop, holeLoops: trunkHoles } =
     builder.buildCylinderGrid(
       TRUNK_ROWS,
@@ -483,61 +290,35 @@ export function buildSharedHumanSurface(
       [
         // 8-row x 12-col dynamically anchored shoulder holes (perimeter = 40 === ARM_COLS),
         // centered 1 col posteriorly (c0=9..21 / 43..55) so anterior rim stays cleanly off the lateral breast!
-        { id: "shoulder.left", r0: AXILLA, r1: ACROMION, c0: 9, c1: 21 },
-        { id: "shoulder.right", r0: AXILLA, r1: ACROMION, c0: 43, c1: 55 },
+        { id: "shoulder.left", r0: 16, r1: 24, c0: 9, c1: 21 },
+        { id: "shoulder.right", r0: 16, r1: 24, c0: 43, c1: 55 },
       ],
-      (r, c): number => {
-        const side: number = Math.min(c, TRUNK_COLS - c);
-        if (opposite && side !== c) return builder.reflectTrunk(opposite[side * 2]!);
-        const support = side === c ? leftRail : rightRail;
-        const { material, lateral } = mapHumanShoulder(
-          r, side, AXILLA, lastCourse, support.back, support.bladeRow, support.front, support.ribRow,
-        );
-        const centre: Float64Array = side < 9 ? posterior : anterior;
-        const weight: number = side < 9 ? Math.max(0, (side - support.rearKnot) / (9 - support.rearKnot))
-          : side > 21 ? Math.max(0, (support.frontKnot - side) / (support.frontKnot - 21)) : 1;
-        const at = (k: number): number => weight === 1 ? support.rows[k]!
-          : centre[k]! + weight * (support.rows[k]! - centre[k]!);
-        const a: number = Math.floor(material);
-        const b: number = Math.ceil(material);
-        const row: number = at(a) + (at(b) - at(a)) * (material - a);
-        let column: number = lateral;
-        if (bust && side > 21 && side < half && r > support.ribRow && r < bust.top) {
-          // The front has two meridians per base column. Interpolate
-          // complete ordered maps so the neighbouring rays cannot cross.
-          const knot: number = Math.round(2 * bust.column) / 2;
-          if (knot > 21 && knot < half) {
-            const influence: number = Math.min((side - 21) / (knot - 21), (half - side) / (half - knot));
-            const target: number = side + influence * (bust.column - knot);
-            const amount: number = Math.min(1, (r - support.ribRow) / Math.max(1, bust.bottom - support.ribRow),
-              (bust.top - r) / Math.max(1, bust.top - bust.apex));
-            column += amount * (target - column);
-          }
+      (r, c): IManifoldVertexSample => {
+        const rf: number = trunkRowMap[r]!;
+        const share: number = c / TRUNK_COLS;
+        const colF: number = share * trunkC;
+        sampleSketchInto(trunkSketch, rf, colF, false, ptBuf, 0);
+        let x: number = ptBuf[0]!;
+        let y: number = ptBuf[1]!;
+        let z: number = ptBuf[2]!;
+        if (r === TRUNK_ROWS - 1) {
+          const headPt: AutoMovieVector3Tuple = headNeckPts[c]!;
+          // Smoothly guide trunk's top ring horizontally toward head's aligned neck column while keeping y strictly below headPt[1]!
+          x = x + 0.45 * (headPt[0] - x);
+          y = Math.min(headPt[1] - 3.5, 0.65 * y + 0.35 * headPt[1]);
+          z = z + 0.45 * (headPt[2] - z);
+        } else if (r === TRUNK_ROWS - 2) {
+          const headPt: AutoMovieVector3Tuple = headNeckPts[c]!;
+          x = x + 0.18 * (headPt[0] - x);
+          z = z + 0.18 * (headPt[2] - z);
         }
-        const meridian: number = side === c ? column : TRUNK_COLS - column;
-        const c0: number = Math.floor(meridian);
-        const c1: number = (c0 + 1) % TRUNK_COLS;
-        const top: number = neckPlaces[c0]! + (meridian - c0) * (neckPlaces[c1]! - neckPlaces[c0]!);
-        const place: number = sampleSketchStation(raw, row);
-        const rf: number = place <= collar || departure === collar ? row
-          : findRowByPlace(raw, place + (top - departure) * ((place - collar) / (departure - collar)));
-        const share: number = meridian / TRUNK_COLS;
-        if (profile) {
-          const point: AutoMovieVector3Tuple = profile.at(sampleSketchStation(raw, rf), share * 360 - 90);
-          ptBuf.set(point);
-          if (side === 0 || side === TRUNK_COLS / 2) ptBuf[0] = 0;
-        } else {
-          const halfTurn = Math.min(share, 1 - share);
-          const u = angles ? findRowByPlace(angles, halfTurn * 360 - 90) : halfTurn * trunkC;
-          sampleSketchInto(trunkSketch, rf, share <= 0.5 ? u : trunkC - u, false, ptBuf, 0);
-        }
-        const v: number = builder.addVertexXYZ(ptBuf[0]!, ptBuf[1]!, ptBuf[2]!, trunkOwner,
-          sampleSketchStation(trunkPlaces, rf), share);
-        if (opposite) opposite[side * 2] = v;
-        return v;
+        return {
+          pos: [x, y, z],
+          owner: trunkOwner,
+          station: sampleSketchStation(trunkPlaces, rf, false),
+          share,
+        };
       },
-      true,
-      (r) => r <= ACROMION,
     );
   for (let r: number = 0; r < TRUNK_ROWS; ++r) {
     for (let c: number = 0; c <= TRUNK_COLS / 2; ++c) {
@@ -546,28 +327,50 @@ export function buildSharedHumanSurface(
       const b: number = trunkGrid[r * TRUNK_COLS + mc]!;
       if (a >= 0 && b >= 0) {
         builder.pairMirror(a, b);
+        if (r >= TRUNK_ROWS - 4) {
+          neckCollar.push(a);
+          if (r >= TRUNK_ROWS - 2) {
+            seamVertices.add(a);
+            seamVertices.add(b);
+          }
+        }
+        if (r <= 3) {
+          hipCollarL.push(a);
+          if (b !== a) hipCollarR.push(b);
+          if (r <= 1) {
+            seamVertices.add(a);
+            seamVertices.add(b);
+          }
+        }
+        // Include 1-ring trunk halo around shoulder hole in shoulder smooth-union collar!
+        if (
+          ((r === 15 || r === 25) && c >= 8 && c <= 22) ||
+          ((c === 8 || c === 22) && r >= 15 && r <= 25)
+        ) {
+          shoulderCollarL.push(a);
+          if (b !== a) shoulderCollarR.push(b);
+          seamVertices.add(a);
+          seamVertices.add(b);
+        }
       }
     }
   }
 
-  builder.recordBoundary("shoulder", trunkHoles.get("shoulder.left")!);
-  builder.recordBoundary("shoulder.right", trunkHoles.get("shoulder.left")!.map((v) => builder.getMirror(v)));
   const weldedHeadNeck: number[] = reverseLoop(headNeckLoop);
   builder.stitchLoops(trunkNeckLoop, weldedHeadNeck);
-  builder.recordBoundary("neck", headNeckLoop);
-  for (let c: number = 0; c < TRUNK_COLS; ++c) {
-    const at = (back: number): number => trunkGrid[(TRUNK_ROWS - 1 - back) * TRUNK_COLS + c]!;
-    fitHumanJoin(builder, builder.getPosition(at(2)), at(1),
-      [at(0), headNeckLoop[c]!], neckCollar[HEAD_COLS + c]!,
-      builder.getPosition(neckCollar[2 * HEAD_COLS + c]!), "neck");
-  }
+  for (const v of trunkNeckLoop) seamVertices.add(v);
+  for (const v of weldedHeadNeck) seamVertices.add(v);
+
   // 3. Stitch Left & Right Arms + Hands + 5 Fingers + 5 Nails into shoulder holes.
-  const symmetricArms: boolean = central && leftRail === rightRail &&
-    ARM_PARTS.every((name) => sketches[`${name}.right`] === undefined);
+  const symmetricArms: boolean =
+    sketches["arm.right"] === undefined &&
+    Object.keys(HUMAN_FINGER_FORMS).every(
+      (f) => sketches[`${f}.right`] === undefined && sketches[`${f}Nail.right`] === undefined,
+    );
   {
     const vStart: number = builder.vertexCount;
     const tStart: number = builder.triangleCount;
-    buildArmWithHand(
+    buildSkinArm(
       builder,
       "left",
       trunkHoles.get("shoulder.left")!,
@@ -575,86 +378,99 @@ export function buildSharedHumanSurface(
       partIndex,
       seamVertices,
       widths,
-      left.axillaPlace,
-      sections,
+      axillaPlace,
+      shoulderCollarL,
     );
     if (symmetricArms) {
       for (const v of trunkHoles.get("shoulder.left")!)
         builder.setPositionXYZ(builder.getMirror(v), -builder.getX(v), builder.getY(v), builder.getZ(v));
       builder.mirrorRegion(vStart, tStart, mirrorOwner);
     } else {
-      buildArmWithHand(
+      const rightStart: number = builder.vertexCount;
+      buildSkinArm(
         builder,
         "right",
         builder.beginRightRegion(trunkHoles.get("shoulder.left")!),
         sketches,
         partIndex,
         seamVertices,
-        rightWidths,
-        right.axillaPlace,
-        sections,
+        widths,
+        axillaPlace,
+        shoulderCollarR,
       );
       builder.endRightRegion();
+      if (sketches["arm.right"] === undefined) {
+        // A distal edit leaves the proximal rows in the same order.
+        for (const v of shoulderCollarL)
+          if (v >= vStart) builder.pairMirror(v, v + rightStart - vStart);
+      }
     }
   }
-  // The two hips share one median return, with one pole and independent
-  // anterior and posterior arcs. Carry the material station through the
-  // arc inversion. The buried side wall supplies neither arc.
-  const floorPlace: number = profile?.reach.round?.[0]?.to ?? raw[0]!;
-  const seat: number = sampleSketchStation(raw, rTrunkStart);
-  const returnArc = (front: boolean): number[] => {
-    const path: AutoMovieVector3Tuple[] = [crotchFloor];
-    const stations: number[] = [floorPlace];
-    const lengths: number[] = [0];
-    const bearing: number = front ? 90 : -90;
-    for (let i: number = 0; i <= Math.ceil(rTrunkStart); ++i) {
-      const row: number = Math.min(i, rTrunkStart);
-      const place: number = sampleSketchStation(raw, row);
-      if (place < floorPlace || place > seat) continue;
-      if (profile) ptBuf.set(profile.at(place, bearing));
-      else sampleSketchInto(trunkSketch, row, front ? trunkC / 2 : 0, false, ptBuf, 0);
-      const previous: AutoMovieVector3Tuple = path.at(-1)!;
-      const span: number = AutoMovieGeometryMath.hypot(ptBuf[1]! - previous[1], ptBuf[2]! - previous[2]);
-      if (span === 0) continue;
-      path.push([0, ptBuf[1]!, ptBuf[2]!]);
-      lengths.push(lengths.at(-1)! + span);
-      stations.push(place);
-    }
-    // Four edges in each direction close the 32-edge half pelvis
-    // against the 40-edge leg. The pole and seat are shared vertices.
-    if (path.length < 2) throw new RangeError("The pelvic floor has no return to the hip section.");
-    const ids: number[] = [];
-    let i: number = 1;
-    for (let k: number = 1; k < 4; ++k) {
-      const target: number = lengths.at(-1)! * (k / 4);
-      while (i + 1 < path.length && lengths[i]! < target) ++i;
-      const t: number = (target - lengths[i - 1]!) / (lengths[i]! - lengths[i - 1]!);
-      const place: number = stations[i - 1]! + t * (stations[i]! - stations[i - 1]!);
-      const a: AutoMovieVector3Tuple = path[i - 1]!;
-      const b: AutoMovieVector3Tuple = path[i]!;
-      const point: AutoMovieVector3Tuple = profile ? profile.at(place, bearing)
-        : [0, a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])];
-      ids.push(builder.addVertexXYZ(0, point[1], point[2], trunkOwner, place, front ? 0.5 : 0));
-    }
-    return ids;
-  };
-  const anteriorArc: number[] = returnArc(true);
-  const pole: number = builder.addVertexXYZ(0, crotchFloor[1], crotchFloor[2], trunkOwner, floorPlace, 0);
-  const perinealBridge: number[] = [...anteriorArc.reverse(), pole, ...returnArc(false)];
-  for (const v of perinealBridge) builder.pairMirror(v, v);
+
+  // 4. Split trunk bottom pelvis loop into left & right 40-vertex hip loops via an 8-edge anatomical
+  // midline perineal curve smoothly arc-length-interpolated along `trunkSketch`'s lower midline.
+  const frontColTrunk: number = trunkC / 2;
+  const backColTrunk: number = 0;
+  // Build dense midline polyline from front pelvis -> crotch floor -> back pelvis, then sample at equal arc lengths.
+  const midPolyY: number[] = [];
+  const midPolyZ: number[] = [];
+  const samplesPerHalf: number = 12;
+  for (let i: number = 0; i <= samplesPerHalf; ++i) {
+    const rf: number = rTrunkStart * (1 - i / samplesPerHalf);
+    sampleSketchInto(trunkSketch, rf, frontColTrunk, false, ptBuf, 0);
+    midPolyY.push(ptBuf[1]!);
+    midPolyZ.push(ptBuf[2]!);
+  }
+  midPolyY.push(crotchFloor[1]);
+  midPolyZ.push(crotchFloor[2]);
+  for (let i: number = 0; i <= samplesPerHalf; ++i) {
+    const rf: number = rTrunkStart * (i / samplesPerHalf);
+    sampleSketchInto(trunkSketch, rf, backColTrunk, false, ptBuf, 0);
+    midPolyY.push(ptBuf[1]!);
+    midPolyZ.push(ptBuf[2]!);
+  }
+  const cumArc: number[] = [0];
+  for (let i: number = 1; i < midPolyY.length; ++i) {
+    cumArc.push(
+      cumArc[i - 1]! + AutoMovieGeometryMath.hypot(midPolyY[i]! - midPolyY[i - 1]!, midPolyZ[i]! - midPolyZ[i - 1]!),
+    );
+  }
+  const totalMidArc: number = cumArc[cumArc.length - 1]!;
+  const perinealBridge: number[] = [];
+  for (let step: number = 1; step < 8; ++step) {
+    const target: number = (step / 8) * totalMidArc;
+    let seg: number = 0;
+    while (seg + 1 < cumArc.length - 1 && cumArc[seg + 1]! < target) ++seg;
+    const span: number = cumArc[seg + 1]! - cumArc[seg]!;
+    const frac: number = span > 1e-9 ? (target - cumArc[seg]!) / span : 0;
+    const py: number = midPolyY[seg]! + frac * (midPolyY[seg + 1]! - midPolyY[seg]!);
+    const pz: number = midPolyZ[seg]! + frac * (midPolyZ[seg + 1]! - midPolyZ[seg]!);
+    const pv: number = builder.addVertexXYZ(0, py, pz, trunkOwner, trunkPlaces[0] ?? 0, 0);
+    builder.pairMirror(pv, pv);
+    perinealBridge.push(pv);
+  }
 
   const leftHipLoop: number[] = [];
-  for (let c: number = 0; c <= half; ++c) leftHipLoop.push(trunkPelvisLoop[c]!);
+  for (let c: number = 0; c <= 32; ++c) leftHipLoop.push(trunkPelvisLoop[c]!);
   for (const v of perinealBridge) leftHipLoop.push(v);
-  builder.recordPath("floor", [trunkPelvisLoop[TRUNK_COLS / 2]!, ...perinealBridge, trunkPelvisLoop[0]!]);
-  builder.recordBoundary("hip", leftHipLoop);
-  builder.recordBoundary("hip.right", leftHipLoop.map((v) => builder.getMirror(v)));
-  const symmetricLegs: boolean = central &&
-    LEG_PARTS.every((name) => sketches[`${name}.right`] === undefined);
+
+  for (const v of perinealBridge) {
+    seamVertices.add(v);
+    hipCollarL.push(v);
+  }
+
+  const thighStartL: number = hipCollarL.length;
+  const thighStartR: number = hipCollarR.length;
+  const symmetricLegs: boolean =
+    sketches["leg.right"] === undefined &&
+    sketches["foot.right"] === undefined &&
+    Object.keys(HUMAN_TOE_FORMS).every(
+      (t) => sketches[`${t}.right`] === undefined && sketches[`${t}Nail.right`] === undefined,
+    );
   {
     const vStart: number = builder.vertexCount;
     const tStart: number = builder.triangleCount;
-    buildLegWithFoot(
+    buildSkinLeg(
       builder,
       "left",
       leftHipLoop,
@@ -662,31 +478,236 @@ export function buildSharedHumanSurface(
       partIndex,
       seamVertices,
       widths,
-      trunkGrid,
-      sections,
+      hipCollarL,
     );
     if (symmetricLegs) {
       builder.mirrorRegion(vStart, tStart, mirrorOwner);
     } else {
-      buildLegWithFoot(
+      const rightStart: number = builder.vertexCount;
+      buildSkinLeg(
         builder,
         "right",
         builder.beginRightRegion(leftHipLoop),
         sketches,
         partIndex,
         seamVertices,
-        rightWidths,
-        trunkGrid,
-        sections,
+        widths,
+        hipCollarR,
       );
       builder.endRightRegion();
+      if (sketches["leg.right"] === undefined) {
+        // A distal edit leaves the proximal rows in the same order.
+        for (const v of hipCollarL)
+          if (v >= vStart) builder.pairMirror(v, v + rightStart - vStart);
+      }
     }
   }
-  const allSymmetric: boolean = mirror !== undefined && symmetricArms && symmetricLegs;
-  phase?.("human.contour");
-  const slopes = builder.contour(field, partIndex, mirrorOwner, allSymmetric, notes, accuracyMetres, sketches);
+
+  for (const v of [...seamVertices]) {
+    const mv: number = builder.getMirror(v);
+    if (mv >= 0) seamVertices.add(mv);
+  }
+  builder.smoothVertices(seamVertices, 2, 0.3);
+
+  // The arm and leg already have a continuous bridge. Only apply the
+  // rounding depth of the cubic minimum at a shared zero (width / 6).
+  // Projecting farther can move the bridge onto the opposing inner thigh
+  // or onto the buried shoulder cap.
+  const shoulderDepth: number = widths.shoulder / 6;
+  const hipDepth: number = widths.hip / 6;
+  const sameShoulders: boolean = sketches["arm.right"] === undefined;
+  const sameHips: boolean = sketches["leg.right"] === undefined;
+  const projectedSeams: Set<number> = new Set();
+  for (const list of [neckCollar, shoulderCollarL, shoulderCollarR, hipCollarL, hipCollarR]) {
+    for (const v of list) {
+      projectedSeams.add(v);
+      const mv: number = builder.getMirror(v);
+      if (mv >= 0) projectedSeams.add(mv);
+    }
+  }
+  const workingNormals = builder.computeWorkingNormals(projectedSeams);
+  {
+    const headSketch: IHumanSkinSketch = sketches.head!;
+    const trunkNeckSlab = packSketchRowSlab(
+      trunkSketch,
+      Math.max(0, Math.floor(rTrunkNeck) - 14),
+      trunkR - 1,
+      false,
+      trunkOwner,
+    );
+    const headNeckSlab = packSketchRowSlab(
+      headSketch,
+      0,
+      Math.min(headSketch.rows.length - 1, 20),
+      false,
+      partIndex.get("head")!,
+    );
+    projectCollarOntoSmoothUnion(
+      builder,
+      neckCollar,
+      workingNormals,
+      trunkNeckSlab,
+      headNeckSlab,
+      widths.neck,
+      widths.neck / 6,
+      true,
+    );
+  }
+  // Always project shoulder & hip collars (even when a distal override disables symmetry,
+  // so a toe/finger edit can never alter the hip or shoulder!).
+  {
+    const armSketchL: IHumanSkinSketch = sketches.arm!;
+    const shR0: number = Math.max(0, Math.floor(rTrunkAxilla) - 6);
+    const shR1: number = Math.min(trunkR - 1, Math.ceil(rTrunkAcromion) + 6);
+    const trunkShoulderSlab = packSketchRowSlab(trunkSketch, shR0, shR1, false, trunkOwner);
+    const armShoulderSlabL = packSketchRowSlab(
+      armSketchL,
+      0,
+      Math.min(armSketchL.rows.length - 1, 28),
+      false,
+      partIndex.get("arm")!,
+    );
+    projectCollarOntoSmoothUnion(
+      builder,
+      shoulderCollarL,
+      workingNormals,
+      trunkShoulderSlab,
+      armShoulderSlabL,
+      widths.shoulder,
+      shoulderDepth,
+      sameShoulders,
+    );
+    if (!sameShoulders) {
+      const armSketchR: IHumanSkinSketch = sketches["arm.right"] ?? armSketchL;
+      const armShoulderSlabR = packSketchRowSlab(
+        armSketchR,
+        0,
+        Math.min(armSketchR.rows.length - 1, 28),
+        true,
+        partIndex.get("arm.right")!,
+      );
+      projectCollarOntoSmoothUnion(
+        builder,
+        shoulderCollarR,
+        workingNormals,
+        trunkShoulderSlab,
+        armShoulderSlabR,
+        widths.shoulder,
+        shoulderDepth,
+        false,
+        undefined,
+        0,
+        false,
+        true,
+      );
+    }
+  }
+  {
+    const legSketchR: IHumanSkinSketch = sketches["leg.right"] ?? legSketchL;
+    const trunkPelvisSlab = packSketchRowSlab(
+      trunkSketch,
+      0,
+      Math.min(trunkR - 1, Math.ceil(rTrunkStart) + 14),
+      false,
+      trunkOwner,
+    );
+    const legLeftHipSlab = packSketchRowSlab(
+      legSketchL,
+      0,
+      Math.min(legSketchL.rows.length - 1, 20),
+      false,
+      partIndex.get("leg")!,
+    );
+    const legRightHipSlab = packSketchRowSlab(
+      legSketchR,
+      0,
+      Math.min(legSketchR.rows.length - 1, 20),
+      true,
+      partIndex.get("leg.right")!,
+    );
+    // Exact HUMAN_SKIN_ASSEMBLY order: union(hip, trunk, pair(leg, groin)) -> blendBCFirst = true!
+    projectCollarOntoSmoothUnion(
+      builder,
+      hipCollarL,
+      workingNormals,
+      trunkPelvisSlab,
+      legLeftHipSlab,
+      widths.hip,
+      hipDepth,
+      sameHips,
+      legRightHipSlab,
+      widths.groin,
+      true,
+    );
+    if (!sameHips) {
+      projectCollarOntoSmoothUnion(
+        builder,
+        hipCollarR,
+        workingNormals,
+        trunkPelvisSlab,
+        legRightHipSlab,
+        widths.hip,
+        hipDepth,
+        false,
+        legLeftHipSlab,
+        widths.groin,
+        true,
+        true,
+      );
+    }
+  }
+
+  // The pelvis and thigh caps both turn inward before their intersection.
+  // Carry the exposed flank between the full-width rings, leaving the
+  // medial saddle and the front and back of the joint on their own lofts.
+  // Four trunk rings and the first four appended thigh rings span seven
+  // edges. The central eight columns carry full weight, fading over eight
+  // more columns on each side of that arc.
+  const lateralColumn: number = TRUNK_COLS / 4;
+  for (const right of [false, true]) {
+    const collar: number[] = right && !symmetricLegs ? hipCollarR : hipCollarL;
+    const start: number = right && !symmetricLegs ? thighStartR : thighStartL;
+    for (let c: number = lateralColumn - 11; c < lateralColumn + 12; ++c) {
+      const u: number = Math.min(1, (12 - Math.abs(c - lateralColumn)) / 8);
+      const weight: number = u * u * (3 - 2 * u);
+      const column: number = right ? TRUNK_COLS - c : c;
+      const at = (i: number): number => {
+        if (i < 4) return trunkGrid[(3 - i) * TRUNK_COLS + column]!;
+        const v: number = collar[start + (i - 4) * leftHipLoop.length + c]!;
+        return right && symmetricLegs ? builder.getMirror(v) : v;
+      };
+      const a: number = at(0);
+      const b: number = at(7);
+      if (builder.getY(a) <= builder.getY(b)) continue;
+      for (let i: number = 1; i < 7; ++i) {
+        const v: number = at(i);
+        const t: number = i / 7;
+        const x: number = builder.getX(v);
+        const y: number = builder.getY(v);
+        const z: number = builder.getZ(v);
+        builder.setPositionXYZ(
+          v,
+          x + weight * (builder.getX(a) + t * (builder.getX(b) - builder.getX(a)) - x),
+          y + weight * (builder.getY(a) + t * (builder.getY(b) - builder.getY(a)) - y),
+          z + weight * (builder.getZ(a) + t * (builder.getZ(b) - builder.getZ(a)) - z),
+        );
+      }
+    }
+  }
+
+  // Final light smoothing pass on projected join collars to eliminate any residual micro-ripples.
+  builder.smoothVertices(projectedSeams, 2, 0.25);
+
+  const allSymmetric: boolean =
+    symmetricArms &&
+    symmetricLegs &&
+    sketches["noseWing.right"] === undefined &&
+    sketches["lids.right"] === undefined &&
+    sketches["globe.right"] === undefined &&
+    sketches["nostril.right"] === undefined &&
+    sketches["ear.right"] === undefined &&
+    sketches["earHollow.right"] === undefined;
+
   phase?.("human.finalize");
-  const mesh = builder.finalize(parts, notes, deferNormals, allSymmetric);
-  certifyHumanContour(mesh, slopes, field, accuracyMetres ?? HUMAN_SKIN_ACCURACY, notes, onClearance);
-  return mesh;
+  return builder.finalize(parts, notes.slice(), deferNormals, allSymmetric);
 }

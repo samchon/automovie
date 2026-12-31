@@ -1,17 +1,19 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryRigPoseOperations as RigPose,
-  AutoMovieGeometryRigRoomOperations as RigRoom,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigPoseOperations,
+  AutoMovieGeometryRigRoomOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieStagingUnit,
   IAutoMovieGeometryError,
+  IAutoMovieMeshMorphTarget,
   IAutoMovieResolvedCoordinate,
   IAutoMovieRigCoordinate,
   IAutoMovieRigPose,
 } from "@automovie/interface";
 
 import { ROW_MISS } from "../figure-rig/ROW_MISS";
+import { activateHumanCalves } from "../muscle-bellies/activateHumanCalves";
 import { humanResultFailure } from "../result/humanResultFailure";
 import { spreadHumanFaceChannels } from "./spreadHumanFaceChannels";
 
@@ -26,8 +28,24 @@ import { spreadHumanFaceChannels } from "./spreadHumanFaceChannels";
  * warning.
  */
 export function prepareAdmitHumanSkinPose(
-  { rig, numberOf, inspect }: RigPose.IPreparedRigPoser,
+  { rig, numberOf, inspect }: AutoMovieGeometryRigPoseOperations.IPreparedRigPoser,
+  targets?: readonly IAutoMovieMeshMorphTarget[],
 ): ISkinPoseReader {
+  // The rig is prepared before sampling the shins. A registered or
+  // reduced skin may have a channel with no corresponding displacement.
+  const missing: number[] = [];
+  if (targets)
+    for (const { id } of activateHumanCalves.channels) {
+      const slot = numberOf({ of: id });
+      if (slot < 0) continue;
+      // Match the channel spelling used by the shape reader. An exact
+      // target, even an empty one, takes precedence over case variants.
+      const exact = targets.some(({ name }) => name === id);
+      const key = id.toLowerCase();
+      if (!targets.some(({ name, positions }) =>
+        (exact ? name === id : name.toLowerCase() === key) && positions.some((delta) => delta !== 0)))
+        missing.push(slot);
+    }
   function keyOf(name: IAutoMovieRigCoordinate): number | string {
     const number: number = numberOf(name);
     // Unresolved coordinates still have distinct names in findings and snapshots.
@@ -36,12 +54,12 @@ export function prepareAdmitHumanSkinPose(
   const has = (coordinate: IAutoMovieRigCoordinate): boolean => numberOf(coordinate) >=
     0;
   /** What the channels of the face move, with the coupling by which they do. */
-  const driven: ReadonlyMap<number, RigRoom.RigCoupling> = new Map(
-    rig.couplings.flatMap((coupling): [number, RigRoom.RigCoupling][] => {
+  const driven: ReadonlyMap<number, AutoMovieGeometryRigRoomOperations.RigCoupling> = new Map(
+    rig.couplings.flatMap((coupling): [number, AutoMovieGeometryRigRoomOperations.RigCoupling][] => {
       const follower: number | undefined =
-        RigRoom.followersOf(coupling).find((one) => rig.coordinates[one]!.link >= 0);
+        AutoMovieGeometryRigRoomOperations.followersOf(coupling).find((one) => rig.coordinates[one]!.link >= 0);
       return follower !== undefined &&
-        RigRoom.leadersOf(coupling, follower).some((one) => rig.coordinates[one]!.link < 0)
+        AutoMovieGeometryRigRoomOperations.leadersOf(coupling, follower).some((one) => rig.coordinates[one]!.link < 0)
         ? [[follower, coupling]]
         : [];
     }),
@@ -69,7 +87,7 @@ export function prepareAdmitHumanSkinPose(
     let { root }: IAutoMovieRigPose = pose;
     if (root !== null) {
       const { x, y, z, w } = root.rotation;
-      if (M.hypot(x, y, z, w) < 1e-6) {
+      if (AutoMovieGeometryMath.hypot(x, y, z, w) < 1e-6) {
         warn(
           "The root has a rotation of no length. It is drawn upright.",
           "$input.root.rotation",
@@ -139,6 +157,14 @@ export function prepareAdmitHumanSkinPose(
           `a value from ${least} to ${most}`,
         );
     }
+    for (const slot of missing)
+      if (settled[slot]! > 0)
+        warn(
+          `This skin has no sampled displacement for "${rig.coordinates[slot]!.of}". Its activation cannot move the surface.`,
+          "$input.values",
+          settled[slot],
+          "a fitted calf target on this skin",
+        );
     if (driven.size > 0) {
       const stated: Set<number> = new Set();
       for (const { coordinate } of values) {
@@ -146,17 +172,17 @@ export function prepareAdmitHumanSkinPose(
         if (driven.has(number)) stated.add(number);
       }
       for (const one of stated) {
-        const coupling: RigRoom.RigCoupling = driven.get(one)!;
-        const { least, most } = RigRoom.roomOf(rig, one, settled);
+        const coupling: AutoMovieGeometryRigRoomOperations.RigCoupling = driven.get(one)!;
+        const { least, most } = AutoMovieGeometryRigRoomOperations.roomOf(rig, one, settled);
         const asked: number =
           Math.min(
             most,
             Math.max(
               least,
-              RigRoom.followerOf(rig, coupling, one, settled)!.value,
+              AutoMovieGeometryRigRoomOperations.followerOf(rig, coupling, one, settled)!.value,
             ),
           );
-        const drivers: readonly number[] = RigRoom.leadersOf(coupling, one)
+        const drivers: readonly number[] = AutoMovieGeometryRigRoomOperations.leadersOf(coupling, one)
           .filter((leader) => settled[leader] !== rig.coordinates[leader]!.rest);
         if (
           drivers.length > 0 &&
@@ -182,7 +208,7 @@ interface ISkinPoseReader {
 interface IAdmittedPose {
   readonly drawn: IAutoMovieRigPose;
   readonly warnings: IAutoMovieGeometryError[];
-  readonly place: () => RigPose.IPosedRig;
+  readonly place: () => AutoMovieGeometryRigPoseOperations.IPosedRig;
 }
 
 function nameOf({ of, axis }: IAutoMovieResolvedCoordinate): string {

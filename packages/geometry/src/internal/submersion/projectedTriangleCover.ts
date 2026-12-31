@@ -5,7 +5,14 @@ import { roundMotionKeyFraction } from "../exact-polynomials/motionKeyFraction/r
 import { measureTuplePlanarArea } from "../planar-area/measureTuplePlanarArea";
 import { intersectConvexPolygons } from "../planar-intersection/intersectConvexPolygons";
 
-/** Integrate normal motion over the part of each moving edge inside the fixed triangle. */
+/**
+ * Measure the area that two triangles share.
+ *
+ * Its gradient integrates the normal motion over the part of each moving edge inside
+ * the fixed triangle.
+ *
+ * @returns Square metres, or Infinity where the clipping exceeds binary64.
+ */
 export function projectedTriangleCover(
   moving: readonly AutoMovieVector2Tuple[],
   fixed: readonly AutoMovieVector2Tuple[],
@@ -18,7 +25,7 @@ export function projectedTriangleCover(
     for (let i: number = 0; i < 6; ++i) gradient[i] = 0;
     if (common.success) boundaryVariation(moving, fixed, gradient);
   }
-  if (!common.success) return Number.NaN;
+  if (!common.success) return Infinity;
   return common.value.length < 3 ? 0 : Math.abs(measureTuplePlanarArea(common.value));
 }
 

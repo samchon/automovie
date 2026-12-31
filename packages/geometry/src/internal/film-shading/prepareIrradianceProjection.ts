@@ -155,7 +155,8 @@ function project(
       if (!safe || exceptional.sums !== undefined || (weight !== 0 && Math.abs(weight) < LOW)) {
         // Snapshot the ordinary prefix once. Accumulate the remaining
         // products without rounding, including the final band scaling.
-        const sums = exceptional.sums ??= coefficients.map(toMotionKeyFraction);
+        exceptional.sums ??= coefficients.map(toMotionKeyFraction);
+        const sums = exceptional.sums;
         const w: IMotionKeyFraction = toMotionKeyFraction(weight);
         for (let c: number = 0; c < 3; ++c) {
           const value: number = c === 0 ? r : c === 1 ? g : b;

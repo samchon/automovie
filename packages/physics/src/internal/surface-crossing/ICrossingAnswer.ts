@@ -13,5 +13,5 @@ export type ICrossingAnswer =
       /** Metres of the line along which the surfaces cross. */
       readonly line: number;
     } & ICrossingDepth)
-  /** A place lies so near to the limit that the error decides. */
+  /** A place lies so near to the limit that the error decides, or places overflow. */
   | { readonly type: "open" };

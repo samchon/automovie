@@ -4,8 +4,9 @@ import type { IStore } from "./IStore";
 import { chargeMetadata } from "./chargeMetadata";
 
 /** Release only materialized metadata. A slice can outlive its original answer. */
-export function releaseKept(store: IStore, owner: object): void {
-  const kept: IKept | undefined = store.kept.get(owner);
+export function releaseKept(store: IStore, owner: object, installed?: IKept): void {
+  // A failed encoder lookup cannot also be the prerequisite for rollback.
+  const kept: IKept | undefined = installed ?? store.kept.get(owner);
   if (!kept) return;
   store.kept.delete(owner);
   if (kept.encoding) chargeMetadata(store, kept.encoding);

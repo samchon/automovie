@@ -6,12 +6,12 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeCue as Cue } from "./AutoMovieArchetypeCue";
+import { AutoMovieArchetypeCue } from "./AutoMovieArchetypeCue";
 
 test("A cue fits the ferrule, leather and threaded joint to the two grips", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = Cue.part({
+    const part = AutoMovieArchetypeCue.part({
       length: 1.5, buttLength: 0.75, joint: 0.022, collar: 0.025, pin: 0.009,
       taper: 0.32, ferrule: 0.02, leather: 0.005, butt: 0.032, tip: 0.012,
       massKg: 0.55,

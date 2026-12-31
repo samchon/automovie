@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -123,7 +123,7 @@ export function bakeHumanHairLocks(
           for (const { aside, end, taper } of copies) {
             const progress: number = share * end;
             if (progress >= 1) continue;
-            const mass: number = breadth * (1 - U.smoothstepBetween(taper, 1, progress));
+            const mass: number = breadth * (1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(taper, 1, progress));
             const place: number = middle + aside * spread * (0.45 + 0.55 * share);
             // Under a texel the weight goes to the two that it lies between.
             const half: number = Math.max(1, mass) / 2;
@@ -174,14 +174,14 @@ export function bakeHumanHairLocks(
         card.rails[3 * card.columns * (backRow + 1) - 3]!) / 2 - centre[0];
       const mid2: number = (card.rails[3 * card.columns * backRow + 2]! +
         card.rails[3 * card.columns * (backRow + 1) - 1]!) / 2 - centre[2];
-      const backShare: number = U.smoothstepBetween(0.004, 0.073, -(mid0 + 0.01)) *
-        (1 - U.smoothstepBetween(0.055, 0.125, Math.abs(mid2)));
+      const backShare: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.004, 0.073, -(mid0 + 0.01)) *
+        (1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.055, 0.125, Math.abs(mid2)));
       const rim: number = (0.19 -
         0.1 * backShare) *
         (0.65 +
-        0.35 * U.smoothstepBetween(0, 0.15, t));
-      const entered: number = 0.42 + 0.58 * U.smoothstepBetween(0, entry, t);
-      const left: number = 1 - U.smoothstepBetween(0.84, 1, t);
+        0.35 * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 0.15, t));
+      const entered: number = 0.42 + 0.58 * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, entry, t);
+      const left: number = 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.84, 1, t);
       for (let column: number = 0; column < w; ++column) {
         const at: number = CELL * (w * row + column);
         const to: number = 4 * (SIZE * (y + row) + x + column);
@@ -214,7 +214,7 @@ export function bakeHumanHairLocks(
         for (let c: number = 0; c < 3; ++c)
           shade[to +
           c] = encodeHumanSrgb(shine * (cells[at + 7 + c]! / mass));
-        const inside: number = U.smoothstepBetween(0, rim, places[column]! / w);
+        const inside: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, rim, places[column]! / w);
         shade[to + 3] = humanHairOpacityByte(depth, inside, entered, left, grain[column]!);
         const cosine: number = cells[at + 3]! / mass;
         const sine: number = cells[at + 4]! / mass;
@@ -328,9 +328,9 @@ function streak(
     column: number,
   ): number => {
     const u: number = start + print * (column + 0.5);
-    return grainAt(u) * (1 - U.smoothstepBetween(0.55, 1.3, print)) +
-      0.85 * grainAt(0.38 * u) * (1 - U.smoothstepBetween(1.35, 3, print)) +
-      0.46 * grainAt(0.13 * u) * (1 - U.smoothstepBetween(3, 7, print));
+    return grainAt(u) * (1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.55, 1.3, print)) +
+      0.85 * grainAt(0.38 * u) * (1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(1.35, 3, print)) +
+      0.46 * grainAt(0.13 * u) * (1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(3, 7, print));
   });
 }
 
@@ -338,7 +338,7 @@ function streak(
 function grainAt(u: number): number {
   const at: number = Math.floor(u);
   const [a, b]: number[] = [hash(at), hash(at + 1)];
-  return a! + (b! - a!) * U.smoothstepBetween(0.06, 0.94, u - at) - 0.5;
+  return a! + (b! - a!) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.06, 0.94, u - at) - 0.5;
 }
 
 /**

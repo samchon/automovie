@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { MUG_INPUTS } from "../../../executable/cases/internal/MUG_INPUTS";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { assertArchetypeDetail } from "../../../internal/test/archetypes/assertArchetypeDetail";
@@ -9,7 +9,7 @@ import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPa
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeDrinkware } from "./AutoMovieArchetypeDrinkware";
 
 function close(actual: number, expected: number, label: string): void {
@@ -139,7 +139,7 @@ for (const params of [
     const rimDiameter =
       params.kind === "wineGlass" ? ref.rimDiameter! : params.diameter;
 
-    const fixture = openPartFixture({ high: A.use(vessel, { detail: "high" }) });
+    const fixture = openPartFixture({ high: AutoMovieArchetypePart.use(vessel, { detail: "high" }) });
     try {
       const scene = requireArchetypeFixture(
         fixture.compiler.model.product(
@@ -188,7 +188,7 @@ test("a bottle keeps its measured opening under the rolled mouth", () => {
   const ref = AutoMovieArchetypeDrinkware.REFERENCE.beerBottle;
   const height = AutoMovieArchetypeDrinkware.MODELS.beerBottle!.oi30416.height!;
   const radius = ref.neckDiameter! / 2;
-  const fixture = openPartFixture({ high: A.use(bottle, { detail: "high" }) });
+  const fixture = openPartFixture({ high: AutoMovieArchetypePart.use(bottle, { detail: "high" }) });
   try {
     const scene = requireArchetypeFixture(
       fixture.compiler.model.product(
@@ -282,7 +282,7 @@ test("a stemmed glass holds its drink inside both bows of the bowl", () => {
       }));
       assert.equal(count, 2, "one hollow wall at either side of the belly");
     }
-    const rooms = requireArchetypeFixture(compiler.model.product(publication, { type: "fills" }));
+    const rooms = requireArchetypeFixture(archetypeFamilyCompiler.model.product(publication, { type: "fills" }));
     assert.equal(rooms.length, 1);
     const [room] = rooms;
     assert.ok(room && room.share > 0 && room.share < 1);

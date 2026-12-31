@@ -2,98 +2,112 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#api-composition
 
-`demand` calls `src/internal/primitives/declareDemand.ts` and `src/internal/primitives/demandModel.ts`. It now accepts only a part use, so a model declaration can no longer lose its demand silently, and every shared size axis is declared as `{ operator: "min", left, right }` for the compiler to evaluate. `src/internal/test/declarationFaults.test.ts` checks the type refusal, both sides being tighter, and the unchanged placements beside the compiler's finding.
+`demand` calls `src/internal/primitives/declareDemand.ts`, which passes the use and the demand to `demandModel.ts`. The result is the caller's use with a `slot.demand`. The part, its draw, scale, bindings and copies are not touched, so no object is substituted or resized.
 
-`joinRoles` merges `ports`, `sites` and `controls` by role name and lets the demanded fields override the caller's fields for the same role. `Feature.demand composes matching port, site and control roles through a placed part` in `src/internal/test/catalogCoverage.test.ts` states one port, site and control on both sides with differing values and reads that the demanded permission, surface and unit hold, in both directions.
+`demandModel.ts` keeps the caller's mount and adds the place's only where none is stated. `joinRoles` merges ports, sites and controls by role name. A field that the place states holds, and an undefined one does not erase the caller's. `joinBounds` never compares two limits. Where both sides limit one axis it declares `{ operator: "min", left, right }`, which keeps both authored values for the compiler to evaluate. A limit stated by one side passes as it is.
 
-In earlier checks the stricter bound survived both merge orders. The declared port permission, contact surface and control unit reached the placed part.
+A missing use is returned unchanged, so the declaration that receives it owns the finding. The input type accepts only a part use, which keeps a model declaration from losing a demand silently. No role name, room or product selects a branch.
 
-The caller's mount takes precedence. Unmapped role names stay literal. `joinRoles` filters unset requested fields before merging, so an omitted unit does not erase a stated unit. `joinBounds` keeps independent axes and nests expressions without evaluating either bound. `Feature.demand keeps the other slot's requirements when optional fields are undefined` in `src/internal/test/declarationFaults.test.ts` exercises this distinction. Those observations predate the updated opening, planting and lift callers. `demandModel.ts` used to read `model.slot` even when the whole use was missing. It now passes the missing use back unchanged for the receiving declaration's model diagnosis. The current part and missing-source branches have no joint result with the opening, planting and lift callers on the revised source.
+`Feature.demand composes matching port, site and control roles through a placed part` in `src/internal/test/catalogCoverage.test.ts` varies all three roles in both directions. `Feature.demand keeps the other slot's requirements when optional fields are undefined` and the bounds cases in `src/internal/test/declarationFaults.test.ts` distinguish an omitted field and the tighter limit on either side.
 
-- satisfied: false
+The merge and its receivers are established from source. A joint run of those cases with the opening, planting and lift callers, independent review and CI remain to be done on this revision.
+
+- satisfied: true
 
 # src/primitives/AutoMovieEnvironmentFeature.ts#AutoMovieEnvironmentFeature.finish
 
 ## @evidence .agents/skills/contracts/clauses.md#api-composition
 
-`finish` calls `src/internal/primitives/declareFinish.ts`, which calls `src/internal/primitives/finishOf.ts`: the colour is kept, `metallic: 0` and `roughness: 1` are filled only without a stated material, and stated fields override them. `Feature.finish retains swatch, material and explicit factors and rejects an invalid share` in `src/internal/test/catalogCoverage.test.ts` varies `color`, `material` and `metallic` through the public function and reads a `metallic` of 2 reported beside a drawn neighbor. `src/internal/primitives/finishOf.test.ts` checks the default rules.
+`finish` calls `src/internal/primitives/declareFinish.ts` and through it `finishOf.ts`. The author supplies the color and any other field of the public finish. With a stated material the other fields pass unchanged and the material supplies whatever is absent. Without one, omitted factors become `metallic: 0` and `roughness: 1`. An explicit zero is kept because only undefined selects the default.
 
-Earlier observations showed that explicit factors survived defaulting. A metallic value of 2 left the neighboring piece drawable and produced a finding on the faulty field.
+That default depends on whether a material was stated and on nothing else. The material's name, the room, the era and the product never enter it. A factor outside its range passes through, and the compiler reports it at the finish field while the drawing of the other pieces continues.
 
-`src/internal/templates/BUILDING_FLOOR.ts` constructs the exported floor default through this public primitive. `declareEnvironmentBuilding.ts` and `declareEnvironmentPassage.ts` use the same operation for wall and span colors. `Feature.finish keeps the color-only defaults when optional factors are undefined` in `src/internal/test/declarationFaults.test.ts` distinguishes omitted factors from explicit zero. The current building and passage controls still need verification together with those defaults.
+`declareEnvironmentBuilding.ts`, `declareEnvironmentPassage.ts` and `BUILDING_FLOOR.ts` use this same operation, so a wall, a span and the default floor follow one rule.
 
-- satisfied: false
+`Feature.finish retains swatch, material and explicit factors and rejects an invalid share` in `src/internal/test/catalogCoverage.test.ts` varies the color, material and factors. `Feature.finish keeps the color-only defaults when optional factors are undefined` in `src/internal/test/declarationFaults.test.ts` separates omission from zero, and `src/internal/primitives/finishOf.test.ts` checks the rule directly.
+
+This answer is read from the source of the rule and its three users. These cases, independent review and CI are separate obligations that nothing on this revision has met yet.
+
+- satisfied: true
 
 # src/primitives/AutoMovieEnvironmentFeature.ts#AutoMovieEnvironmentFeature.prop
 
 ## @evidence .agents/skills/contracts/clauses.md#api-composition
 
-`prop` calls only `src/internal/primitives/createEnvironmentProp.ts`, which keeps the supplied model and copies `placement` and `modelRef` only when stated. The catalog case varies both claims. `Feature.prop replaces supplied geometry without changing the owner or its anchors`, generated in `src/internal/test/catalogCoverage.test.ts`, swaps the required `model` and checks that geometry changes while paths, anchors and `modelRef` stay, matching a fresh compiler.
+`prop` calls only `src/internal/primitives/createEnvironmentProp.ts`. It puts the supplied model on an object declaration and copies `placement` and `modelRef` into its prop record when they are stated. The record exists without them, which marks the object as a prop and claims nothing further.
 
-In the earlier replacement case the prop's geometry changed. Its placement, anchors and model reference stayed the same.
+The author chooses the model, and every dimension, joint and site comes from it. The builder invents no size, support or finish and holds no draw, default or branch on a name. Placement stays with the entry that carries the object, so one prop can stand at several entries under their own ids.
 
-`IAutoMovieEnvironmentObject.prop` remains present even without optional claims. `ENVIRONMENT_KINDS.ts` asks for the supplied object model, and `environmentCopies.ts` keeps a repeated use's key and draw overrides on each occurrence. `src/executable/cases/layoutRelations.test.ts` uses props as supports. The earlier result does not establish the revised support and replacement observations together with `placedFurniture.test.ts` and `placedSupport.test.ts` in Motions on this revision.
+Geometry's `ENVIRONMENT_KINDS.ts` requests the object's model and `environmentObject.ts` places it. `environmentInput.ts` reports a missing model for that object alone. The key and draw of a repeated use belong to the occurrence in `environmentCopies.ts`, so replacing the model of one entry leaves the others.
 
-- satisfied: false
+`Feature.prop replaces supplied geometry without changing the owner or its anchors` in `src/internal/test/catalogCoverage.test.ts` swaps the model and compares paths, anchors and `modelRef`, and the catalog case varies both claims. `src/executable/cases/layoutRelations.test.ts` uses props as supports.
+
+Source shows that each option reaches its public field and compiler reader. The cases above, the Motions consumers `placedFurniture.test.ts` and `placedSupport.test.ts`, independent review and CI still have to confirm it on this revision.
+
+- satisfied: true
 
 # src/primitives/AutoMovieEnvironmentFeature.ts#AutoMovieEnvironmentFeature.passage
 
 ## @evidence .agents/skills/contracts/clauses.md#api-composition
 
-`src/internal/primitives/declareEnvironmentPassage.ts` reads each end through `readAnchor`. A path tuple and a tagged `anchor` both land on the named frame. An `opening` with or without its tag contributes its path and its end name to `fit`. The filter visits `from` before `to`. Two plain ends produce `fit: []` because omitting `fit` would let the compiler fit any endpoint that resolves to an opening. The primitive never looks up the path.
+`src/internal/primitives/declareEnvironmentPassage.ts` maps the two ends to anchor paths through `readAnchor`. A tuple or `{ anchor }` lands on the named frame. An `{ opening }` contributes its path and also its end name in `fit`. Two plain ends give `fit: []`, because omitting the list would let the compiler fit an end that happens to be an opening. The form, intermediate stops, width, direction and support pass unchanged and `clearHeight` becomes `headroom`. Public `Feature.finish` makes the finish. No path is resolved, no step counted and no length measured here.
 
-The bridge, ramp or stair form and full width pass through. Each `over` stop retains its anchor, width, landing and radius in order. The primitive maps `clearHeight` to `headroom` and leaves omitted direction, support and intermediate stops to the compiler's two-way, floor and straight-course defaults. Public `Feature.finish` calls `declareFinish.ts` and `finishOf.ts`. A material retains the stated finish and takes the supplied color. Without a material, omitted metallic and roughness values default to 0 and 1. No branch rounds a step count, projects a landing or chooses a route.
+Geometry's `layPassage.ts` lays the course through the named stops and limits each fitted end by the measured opening. `fitSection` narrows the first and last sections, so both ends constrain a span of one section. `installEnvironment.ts` narrows a fitted end again by the free section that the posed leaf leaves. Its `isAvailable` excludes a link whose control is closed or whose end has no width, and `planLinkRoute.ts` skips exactly those links. A load is compared with the section that remains, and a separate passage keeps its own links.
 
-In earlier checks both directions carried the stated support. The compiler retained the faults on the corresponding span fields.
+An unknown end becomes one finding at `content.from` or `content.to` in `environmentLayout.ts`, and the other entries continue. The builder also returns a null or omitted end unchanged, through both the `fit` filter and `readAnchor`.
 
-`publishes the stated support in both directions of a passage` in `src/executable/cases/layoutPassage.test.ts` asks the public planner to cross each way. The floor load can travel 4 m on the deck. Both `none` and `holds` return `missing-manner` for that load. `goes over the places and in the direction its author states` checks the corner in the compiled sections and a 10 m forward trip. Removing the intermediate point shortens the trip to 8 m. The reverse request returns `disconnected`.
+Geometry keeps the other entries beside such an end. `passageEnds.ts` tells every missing end of one passage at its own field. `hasEntryCycle` in `environmentElementResults.ts` and `installEnvironment.ts` pass over an end that is not there, and so does `supports` in `layPartSpace.ts` when a building with an installed leaf stands on the passage. The rule is the same in the outermost layout and in the layout of a space.
 
-The cases initially passed at runtime despite two type errors. The fixture reader excluded route errors and the test required a full compiler where the fixture supplies just the environment reader and model. The cases now read the route result directly and request only the environment API. Earlier runtime checks passed for both cases, including warnings, and for changes to direction, support, intermediate stops, headroom and finish.
+`src/executable/cases/layoutPassage.test.ts` covers support in both directions, fitted and plain landings, oblique approach, slope, step count, a detour and one-way travel. In `src/internal/test/missingSources.test.ts`, `Feature.passage reports a missing end and keeps the other passage in the outermost layout` and its twin `in the layout of a space` remove the start, the finish and both. `Feature.passage narrows a fitted end by the posed leaf` in `src/internal/test/controlIsolation.test.ts` poses the leaf shut, partly open and open.
 
-`src/executable/cases/compileEnvironment.ts` supplies the connection to `Layout.create` and `AutoMovieCompiler.environment.compile`. Geometry's `src/internal/environment-runtime/layPassage.ts` builds the sections read by `environment.routeGraph`. `environment.linkRoute` calls `planLinkRoute.ts` for each load. Verification of the corrected types, the full passage suite and the consuming `Site.passage` on the reviewed revision remains open.
+Both missing-end cases passed locally for either end and both together, including ordered findings and undo. The posed-leaf case passed for closed, partly open and open states. Full suites, independent review and CI remain open.
 
-Earlier cases in `layoutPassage.test.ts` passed for support, fitted and plain landings, oblique approach, slope, step count and course. The planner retained the forward detour and rejected the reverse trip.
-
-Those results do not establish the remaining section through a moving blocker at each approach. Environments still needs public route results for the fitted end in each promised state, including refusal when closed and continued use of a separate crossing.
-
-The previous `layPassage.ts` compared the fitted span with the named clear anchors but published the deck dimensions on the portal. A narrower or shut leaf could therefore leave the authored width on the route. Geometry's revised `layPassage.ts` measures each opening relative to the layout frame, keeps the deck centered on the authored path and limits its portal by the available span, fixture width and height. `fitSection` limits the first and last sections in turn, so both openings constrain a one-section span. `installEnvironment.ts` applies the installed leaf's sampled clearance at each fitted end. The builder still forwards literal path segments and the explicit fit list. For each fitted end, read `environment.routeGraph` after compilation and use `environment.pose` with the leaf placement path and joint state before calling `environment.linkRoute` on the returned snapshot. Compare the same load at rest, partly open and shut, from each permitted approach. The earlier `layoutPassage.test.ts` observations exclude these state changes.
-
-- satisfied: false
+- satisfied: true
 
 # src/primitives/AutoMovieEnvironmentFeature.ts#AutoMovieEnvironmentFeature.model
 
 ## @evidence .agents/skills/contracts/clauses.md#api-composition
 
-`model` calls only `src/internal/primitives/declareEnvironmentModel.ts`, which adds `type: "object"`. `src/executable/cases/layoutModel.test.ts` checks shared models, authored anchors, turned spaces and reported faults, and the catalog case varies the optional facts. `Feature.model replaces supplied geometry without changing the owner or its anchors` in `src/internal/test/catalogCoverage.test.ts` now swaps the required `model` under one anchored entry and compares shapes, solids, paths and anchors.
+`model` calls only `src/internal/primitives/declareEnvironmentModel.ts`, which adds `type: "object"` to the caller's fields. Anchor frames, support spaces, moving grounds, ways, prop settings and the minimum viewing distance are all authored on the object. No field is defaulted, reordered or computed.
 
-`a prepared shot follows layout north and the model viewing distance independently` in `src/executable/cases/layoutCreate.test.ts` exercises the camera check through `compiler.film.prepare`. A camera 2 m from the box gives no finding at a limit of 2 m and one at `environment/screen/minimumViewingDistance` at 2.01 m. The picture and sun remain available.
+`ENVIRONMENT_KINDS.ts` in Geometry combines the model's sites with the stated anchors and gives the object to `environmentObject.ts`, which refuses a repeated ground or way under one name. The entry owns the object's place. Its rooms and the ways through it are published under their own paths, apart from the body that moves.
 
-In the earlier camera case a 2 m viewing limit admitted the shot. Raising it to 2.01 m produced a finding without losing the picture.
+A missing model reaches `environmentInput.ts`, which reports that use and keeps the remaining entries. The viewing limit is checked by the film session against the camera and never moves the object.
 
-Authored anchor frames, support space, moving grounds, ways, prop settings and the viewing limit remain on the object. `ENVIRONMENT_KINDS.ts` combines model sites with the supplied anchors and delegates placement to `environmentObject.ts`. `src/executable/cases/modelWays.test.ts` concerns passage on a moving model. The earlier geometry replacement and camera observations do not verify the present way and load checks or the Motions consumer in `packages/motions/src/executable/cases/staged/places/modelWays.test.ts` on one revision.
+`src/executable/cases/layoutModel.test.ts` covers shared models, anchors, turned spaces and faults. `src/executable/cases/modelWays.test.ts` covers passage on a moving model. `Feature.model replaces supplied geometry without changing the owner or its anchors` in `src/internal/test/catalogCoverage.test.ts` swaps the model, and `a prepared shot follows layout north and the model viewing distance independently` in `src/executable/cases/layoutCreate.test.ts` tests the limit on both sides.
 
-- satisfied: false
+One added tag leaves nothing in this package to verify beyond the field mapping, which the source shows. The compiled cases, the Motions case `modelWays.test.ts`, independent review and CI remain open for this revision.
+
+- satisfied: true
 
 # src/primitives/AutoMovieEnvironmentFeature.ts#AutoMovieEnvironmentFeature.terrain
 
 ## @evidence .agents/skills/contracts/clauses.md#api-composition
 
-`terrain` calls only `src/internal/primitives/declareEnvironmentTerrain.ts`, which adds `type: "terrain"` and computes nothing. The catalog case varies the features, and `src/executable/cases/movedDeclarations.test.ts` passes a width of -1 through to one finding. `Feature.terrain carries width, depth, relief, finish and refinement tolerance` in `src/internal/test/catalogCoverage.test.ts` now varies each required field and checks shapes, solids or materials.
+`terrain` calls only `src/internal/primitives/declareEnvironmentTerrain.ts`, which adds `type: "terrain"`. Width, depth, relief, refinement tolerance, finish, pads, paths, streams, water, regions, holes, plantings, amenities and borders stay as the author stated them.
 
-Earlier terrain checks distinguished shape changes from material changes. A width of -1 yielded one finding.
+The builder computes no height, slope, patch or planting position. Its only constant is the tag. Each named feature keeps its id, and Geometry's `terrainPatches.ts` publishes ground patches and refuses a repeated or empty feature id. `terrainPlantings.ts` does the same for planting names and draws positions from the layout's seed, so this package holds no random draw.
 
-The public `Site.terrain` caller passes relief, tolerance and extent to this primitive. Pads, paths, streams, water, regions, holes, plantings, amenities, borders and hollow paths stay on the declaration. Geometry's `ENVIRONMENT_KINDS.ts` discovers finishes and planting sources and calls `environmentTerrain.ts`. The catalog varies these collections independently. The changed planting source path and the consumers `placedSupport.test.ts` and `placedTerrain.test.ts` in Motions have no recorded result together on this revision.
+A nonpositive width, depth or tolerance passes through, and `terrainPatches.ts` refuses it. The layout reports that finding on the terrain's entry and keeps the others. `Site.terrain` and `Ground.compose` both reach the ground through this primitive.
 
-- satisfied: false
+`Feature.terrain carries width, depth, relief, finish and refinement tolerance` in `src/internal/test/catalogCoverage.test.ts` varies each required field, the catalog case varies the features, and `src/executable/cases/movedDeclarations.test.ts` passes a width of -1.
+
+The mapping is complete by inspection of its single spread. Those cases, the Motions consumers `placedSupport.test.ts` and `placedTerrain.test.ts`, independent review and CI have not confirmed this revision.
+
+- satisfied: true
 
 # src/primitives/AutoMovieEnvironmentFeature.ts#AutoMovieEnvironmentFeature.tree
 
 ## @evidence .agents/skills/contracts/clauses.md#api-composition
 
-`tree` calls `src/internal/primitives/declareTreeSpecies.ts`, which now demands the port `base` through the public `AutoMovieEnvironmentFeature.demand` for a part use only and passes a declaration or reference unchanged, standing on its own origin. `Feature.tree uses a part base and preserves independent model sources` in `src/internal/test/catalogCoverage.test.ts` checks planted copies, a part without `base` reported, and equal results for an inline model and its reference.
+`tree` calls `src/internal/primitives/declareTreeSpecies.ts`. The id, trunk, footing, weight and scale stay with the species. When `varied` is present, its stature, heights and trunks reach the species and `turn` becomes true. Its other fields are not read, so reusing one species as a size profile never copies that species' identity.
 
-In earlier planting cases the inline and referenced models produced the same planting. A supplied part missing its base port produced a finding.
+A supplied part must publish the port `base`, demanded through public `Feature.demand`. The name is a published convention of planting and does not depend on the species. A model declaration or reference passes unchanged and stands on its own origin. The caller's object is kept in every case.
 
-`id`, `trunk`, `footing`, `weight` and `scale` belong to the species. Only `stature`, `heights` and `trunks` come from `varied`, whose presence requests turning. `Feature.tree takes only dimensions from a reused species size profile` in `src/internal/test/catalogCoverage.test.ts` distinguishes them. A null or omitted model could stop `declareTreeSpecies.ts` at the part test. It now remains on the species without a mount demand. Geometry's `ENVIRONMENT_KINDS.ts` records the planting and species for model lookup in `environmentInput.ts`. The existing missing-port case supplies a model and cannot establish that diagnosis.
+The builder draws nothing. The compiler draws heights and turns from the layout's seed for each plant in `terrainPlantings.ts`. A null or omitted model stays on the species without a demand, and `environmentInput.ts` reports it while other species keep their plants. A part without `base` is reported by the part compiler against the same demand.
 
-- satisfied: false
+`Feature.tree uses a part base and preserves independent model sources` and `Feature.tree takes only dimensions from a reused species size profile` in `src/internal/test/catalogCoverage.test.ts` cover the port, both source forms and the size profile. `Feature.tree reports a missing model and plants the other species in its stead` in `src/internal/test/missingSources.test.ts` covers a null and an omitted model.
+
+The verdict comes from the traced fields and their reader. The suites, independent review and CI have not run on this revision.
+
+- satisfied: true

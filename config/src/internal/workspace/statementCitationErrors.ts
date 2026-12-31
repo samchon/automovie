@@ -1,34 +1,11 @@
-import { EvidenceMarkdownAdapter, type IEvidenceDeclaration, type IEvidenceInventory } from "@wrtnlabs/evidence";
+import { EvidenceMarkdownAdapter, type IEvidenceInventory } from "@wrtnlabs/evidence";
 import { createHash } from "node:crypto";
 import * as path from "node:path";
 import type { API } from "typescript/sync";
 
+import { PLACE_TARGET } from "./PLACE_TARGET.ts";
+import { predicateAnswers } from "./predicateAnswers.ts";
 import { testCitationErrors } from "./testCitationErrors.ts";
-
-const placeTarget = ".agents/skills/contracts/clauses.md#api-composition";
-
-/** Comments may attach to a heading. Only the heading's own host starts at its physical site. */
-export function predicateAnswers(
-  inventory: IEvidenceInventory,
-): { declaration: IEvidenceDeclaration; heading: boolean; place: boolean }[] {
-  const sources = new Map(inventory.sources.map(({ physicalPath, content }) => [physicalPath, content]));
-  const hosts = new Map(inventory.hosts.map((host) => [host.id, host]));
-  const headings = new Map(inventory.units
-    .filter(({ symbol }) => symbol === "h2" || symbol === "h3" || symbol === "h4")
-    .flatMap(({ sites }) => sites.map((site) => [site.id, site.range.start.offset] as const)));
-  return inventory.declarations.map((declaration) => {
-    const { hostId, location, target, satisfied } = declaration;
-    const host = hosts.get(hostId);
-    const heading = !!host?.siteId && host.file === location.file &&
-      headings.get(host.siteId) === host.range.start.offset;
-    // Only Environments prescribes the exact H2. Other packages may use any supported answer heading.
-    const place = heading && target === placeTarget && typeof satisfied === "boolean" &&
-      host.range.start.offset === location.range?.start.offset &&
-      sources.get(location.file)?.slice(host.range.start.offset, host.range.end.offset)
-        .split(/\r?\n/u, 1)[0] === "## @evidence " + placeTarget;
-    return { declaration, heading, place };
-  });
-}
 
 /** Use the checker's Markdown grammar for heading boundaries, examples, inline code and HTML reviews. */
 async function markdown(content: string): Promise<IEvidenceInventory> {
@@ -131,8 +108,8 @@ export async function statementCitationErrors(
   const errors: string[] = [];
   const clauses = new Map<number, string>();
   for (const { declaration, heading, place } of predicateAnswers(inventory)) {
-    if (declaration.target === placeTarget && !place)
-      errors.push("Expected place answer under ## @evidence " + placeTarget + " ending with one standalone status");
+    if (declaration.target === PLACE_TARGET && !place)
+      errors.push("Expected place answer under ## @evidence " + PLACE_TARGET + " ending with one standalone status");
     else if (heading && declaration.satisfied === true)
       clauses.set(declaration.location.range!.start.line, declaration.reason);
   }
@@ -147,7 +124,7 @@ export async function statementCitationErrors(
     for (const { declaration, heading, place } of predicateAnswers(await markdown(indexed))) {
       const line = declaration.location.range!.start.line;
       if (!heading || declaration.satisfied !== true) continue;
-      if (clauses.has(line) || (bare.has(line) && (declaration.target !== placeTarget || place)))
+      if (clauses.has(line) || (bare.has(line) && (declaration.target !== PLACE_TARGET || place)))
         clauses.set(line, declaration.reason);
     }
   }

@@ -2,7 +2,7 @@
 
 State each field's unit, reference frame, sign convention and clock. Distinguish film seconds, local seconds, local phase and sample index.
 
-- Name both clocks when a rate relates two timelines, as in film seconds per production second.
+- Name both clocks when a rate relates two timelines.
 - Name the source and destination frames of each rotation.
 - Let readers choose the side of an instant when a value or rate can differ across it.
 

@@ -11,13 +11,12 @@ import { statementInterval } from "../schedule-setting/statementInterval";
  * Tell whether goals settle the whole way of a borne root, so that no mass has to find it.
  *
  * The way goes through the poses of these goals. That is so where the root has a stated place at
- * both ends of the time, by its start or by a goal that holds it along all three axes. A mass
- * would only lead that place, so its attitude does not matter here.
+ * both ends of the time and at each second at which its contacts change, by its start or by a goal that
+ * holds it along all three axes. A mass would only lead that place, so its attitude does not matter here.
  *
- * The poses hear the borders of a mass at rest. These are known where the same contacts bear the
- * body all along, and where it shares no force with another body that moves by itself. A flight, a
- * step and partners that hold each other need the way of the mass, and behind the last goal
- * nothing is stated.
+ * Between two such places the same contacts bear the body, so whether they do is known for each of them by
+ * itself. That is judged on the finished movement, and a body that tips over is led by its mass after all. A
+ * flight and partners that hold each other need the way of the mass, and behind the last goal nothing is stated.
  *
  * @param interval A time in which nothing else gives the root its place.
  */
@@ -50,10 +49,12 @@ export function isRootSettled(
     Array.from(phases[phase]!.relations).filter((relation) =>
       ownersOf(relation).includes(one),
     );
-  const first: readonly number[] = touching(during[0]!, body);
+  let before: readonly number[] = touching(during[0]!, body);
   return during.every((phase) => {
     const now: readonly number[] = touching(phase, body);
-    return now.length === first.length && now.every((relation) => first.includes(relation)) &&
+    const isSame: boolean = now.length === before.length && now.every((relation) => before.includes(relation));
+    before = now;
+    return (isSame || isPlaced(phases[phase]!.interval.start)) &&
       holders.some((held) => held.body === body && held.phase === phase && held.relations.length > 0) &&
       now.every((relation) => ownersOf(relation).every((other) => other === body || staysOut(phase, other)));
   });

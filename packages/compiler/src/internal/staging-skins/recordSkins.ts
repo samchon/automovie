@@ -10,11 +10,12 @@ import type {
   IAutoMovieStagingDemand,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import { AutoMovieKinematicsSkinKeys } from "@automovie/kinematics";
+import { AutoMovieKinematicsSkinKeys, AutoMovieKinematicsTieCarrying } from "@automovie/kinematics";
 
 import type { ICompilationInput } from "../motion-archive/ICompilationInput";
 import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
 import { queryFindings } from "../rig-reading/queryFindings";
+import type { IPartModelQueries } from "../session/part-model/IPartModelQueries";
 import type { ISkinInput } from "./ISkinInput";
 
 /**
@@ -34,6 +35,7 @@ export function recordSkins(
     input: ICompilationInput,
   ) => IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null>,
   hasFit: (target: string) => boolean = () => false,
+  openParts?: () => IPartModelQueries,
 ): (
   context: IAutoMovieCompilerQueryContext,
   input: ISkinInput,
@@ -49,19 +51,30 @@ export function recordSkins(
     settled: true,
     identity: identify,
     compute(context, { staging, body, interval }) {
-      const priorDemand: IAutoMovieStagingDemand | undefined = staging.demand;
+      const { horizon: prefix, ...prior } = staging.demand ?? {};
       const validEnd: boolean =
         interval.end >= 0 && interval.end < Infinity && interval.end >= interval.start;
       // Always request full link/coordinate coverage for `body` through `interval.end` so an
       // empty, unrelated, partial, or shorter caller demand never turns skin deformation into rest.
       // This request goes straight to the motion record. Keep its normalized zero.
-      const horizon: number | undefined = validEnd ? Math.max(0, interval.end) : priorDemand?.horizon;
+      const horizon: number | undefined = validEnd ? Math.max(0, interval.end) : prefix;
+      // A prefix ends on the incoming side of a jump. A single picture needs
+      // the outgoing side unless the caller asks for the incoming one there.
+      // Leave invalid points for motion admission to diagnose.
+      const point: IAutoMovieStagingDemand.IPoint | undefined =
+        validEnd && interval.start === interval.end &&
+        (!prior.point || (Number.isFinite(prior.point.second) && prior.point.second >= 0))
+          ? {
+              second: Math.max(0, interval.end),
+              ...(prior.point?.second === interval.end && prior.point.side === "left" && { side: "left" as const }),
+            }
+          : undefined;
       const narrowed: ICompilationInput = {
         ...staging,
         demand: {
-          ...(priorDemand ?? {}),
+          ...prior,
           outputs: [{ body }],
-          ...(horizon !== undefined ? { horizon } : {}),
+          ...(point ? { point } : horizon !== undefined ? { horizon } : {}),
         },
       };
       const compiled = readMotion(context, narrowed);
@@ -102,11 +115,32 @@ export function recordSkins(
             ],
             warnings,
           );
-        return skinAnswer(
-          AutoMovieKinematicsSkinKeys.cut({ motion, body: number, interval }),
-          errors,
-          warnings,
-        );
+        // A zero-length cut of a curve always takes its right limit. Read
+        // the requested side before cutting, including a terminal jump, and
+        // leave one still pose for the solver instead of two coincident keys.
+        let release: (() => void) | undefined;
+        try {
+          let source = motion;
+          if (point) {
+            const side = point.second === motion.interval.end ? "left" : point.side ?? "right";
+            const still = AutoMovieKinematicsTieCarrying.valuesAt(motion, number, point.second, side);
+            const bodies = motion.bodies.slice();
+            const work = context.work?.();
+            const bytes = still.length * Int32Array.BYTES_PER_ELEMENT;
+            work?.debit("operations", still.length);
+            work?.debit("traversed", bytes);
+            release = work?.reserve(bytes);
+            bodies[number] = { ...bodies[number]!, still, coordinates: new Int32Array(still.length).fill(-1) };
+            source = { ...motion, bodies };
+          }
+          return skinAnswer(
+            AutoMovieKinematicsSkinKeys.cut({ motion: source, body: number, interval }),
+            errors,
+            warnings,
+          );
+        } finally {
+          release?.();
+        }
       }
       return nullAnswer(
         [
@@ -126,6 +160,19 @@ export function recordSkins(
       );
     },
   });
+  // Only a fitted scene needs to separate the wearer from its layers. The
+  // solver closes over these inputs, so keep it in the session's opaque store.
+  const installWearer = () => records.record<
+    SkinSource, AutoMovieGeometrySkinKeys.IModel, AutoMovieStagingFindingKind
+  >({
+    name: `${NAME}.wearer`,
+    opaque: true,
+    borrowable: true,
+    compute: (_context, source) => ({
+      success: true, value: AutoMovieGeometrySkinKeys.prepareModel(source),
+    }),
+  });
+  let wearer: ReturnType<typeof installWearer> | undefined;
   const prepare = records.record<
     ISkinInput["model"],
     IDrawnModel,
@@ -138,12 +185,15 @@ export function recordSkins(
     borrowable: true,
     compute(context, model) {
       const models = context.request!.model;
-      const drawn = models.product(model, { type: "scene" });
+      // Skin keys use the painted mesh and its bindings, without the scene's body.
+      const drawn = openParts && typeof model === "object" && model.target === "part-model"
+        ? context.request!.run({ selection: model }, (query) =>
+            openParts().appearance(query, { id: model.id, scope: model.scope }))
+        : models.product(model, { type: "scene" });
       if (drawn.value === null) {
         const { errors, warnings } = queryFindings([drawn]);
         return nullAnswer(errors, warnings);
       }
-      const prepared: AutoMovieGeometrySkinKeys.IModel = AutoMovieGeometrySkinKeys.prepareModel(drawn.value);
       // Query the registered stretch-fit product only for declaration kinds that declare it.
       const fitResult = typeof model === "object" && hasFit(model.target)
         ? models.product(model as never, { type: "fit" })
@@ -152,6 +202,14 @@ export function recordSkins(
       const { errors, warnings } = queryFindings(
         fitResult ? [drawn, fitResult] : [drawn],
       );
+      // A refused fit still leaves the wearer's own skins available.
+      const base = fitResult && drawn.value.rig
+        ? (wearer ??= installWearer())(context, skinSource(drawn.value))
+        : undefined;
+      if (base && !base.success)
+        return nullAnswer([...errors, ...base.errors], [...warnings, ...(base.warnings ?? [])]);
+      const prepared: AutoMovieGeometrySkinKeys.IModel =
+        base?.value ?? AutoMovieGeometrySkinKeys.prepareModel(drawn.value);
       return skinAnswer(
         {
           model: drawn.value,
@@ -159,7 +217,7 @@ export function recordSkins(
           ...(fit && { fit }),
         },
         errors,
-        warnings,
+        base?.warnings?.length ? [...warnings, ...base.warnings] : warnings,
       );
     },
   });
@@ -204,6 +262,25 @@ export function recordSkins(
 
 type SkinFinding = IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>;
 
+type SkinSource = Parameters<typeof AutoMovieGeometrySkinKeys.prepareModel>[0];
+
+/**
+ * Geometry prepares a solver only for a free mesh with contact, strain or
+ * correctives. Keep every such mesh in part order, even on a garment. The
+ * current full scene still supplies the hanging cloth, riders and obstacles.
+ */
+function skinSource({ rig, outputs, parts }: SkinSource): SkinSource {
+  return {
+    ...(rig && { rig }),
+    ...(outputs && { outputs }),
+    parts: parts.filter(({ attachedBone, geometry }) => {
+      if (attachedBone !== null || geometry.type !== "mesh") return false;
+      const { skin, contact } = geometry.mesh;
+      return skin !== null && !skin.binds && !!(contact || skin.strain || skin.correctives);
+    }),
+  };
+}
+
 /** A model with what its skins are solved by. The fit lies here so that the session counts what it holds. */
 type IDrawnModel = Required<Pick<AutoMovieKinematicsSkinKeys.IProps, "model" | "prepared">> & {
   readonly fit?: IAutoMovieGarmentStretchFit;
@@ -237,12 +314,14 @@ function nullAnswer(
 }
 
 function identify(
-  { staging: { id, scope }, body, interval: { start, end } }: Omit<ISkinInput, "model">,
+  { staging: { id, scope, demand }, body, interval: { start, end } }: Omit<ISkinInput, "model">,
 ): string {
   return JSON.stringify([
     scopedDeclarationKey(id, scope),
     body,
     start,
     end,
+    // Opposite limits are two reusable answers, even when asked alternately.
+    ...(start === end && demand?.point?.second === start && demand.point.side === "left" ? ["left"] : []),
   ]);
 }

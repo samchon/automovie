@@ -1,20 +1,20 @@
-import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
 
 /** Opposite side seams leave the two ends independent. */
 export function declareTube(
-  { id, width, front, back, top, bottom, ...strip }: G.ITube,
-): G.IBlock {
-  const face = (name: string, placement?: G.IStrip["placement"]): G.IBlock =>
-    G.strip({
+  { id, width, front, back, top, bottom, ...strip }: AutoMovieArchetypeGarment.ITube,
+): AutoMovieArchetypeGarment.IBlock {
+  const face = (name: string, placement?: AutoMovieArchetypeGarment.IStrip["placement"]): AutoMovieArchetypeGarment.IBlock =>
+    AutoMovieArchetypeGarment.strip({
       ...strip,
       id: `${id}.${name}`,
       width: `${id}.half`,
       placement,
       free: { top, bottom },
     }, ["bottom", "top"]);
-  const a: G.IBlock = face("front", front);
-  const b: G.IBlock = face("back", back);
-  const end = (key: string): G.IPort => ({
+  const a: AutoMovieArchetypeGarment.IBlock = face("front", front);
+  const b: AutoMovieArchetypeGarment.IBlock = face("back", back);
+  const end = (key: string): AutoMovieArchetypeGarment.IPort => ({
     spans: [...a.ports[key]!.spans, ...b.ports[key]!.spans],
     runs: [...a.ports[key]!.runs, ...b.ports[key]!.runs],
   });
@@ -22,7 +22,7 @@ export function declareTube(
     figures: [{ id: `${id}.half`, value: { type: "product", values: [width, 0.5] } }],
     pieces: [...a.pieces, ...b.pieces],
     seams: ["left", "right"].flatMap((key, i) =>
-      G.join({ id: `${id}.${key}`, a: a.ports[key]!, b: b.ports[i ? "left" : "right"]! }).seams!),
+      AutoMovieArchetypeGarment.join({ id: `${id}.${key}`, a: a.ports[key]!, b: b.ports[i ? "left" : "right"]! }).seams!),
     limits: [...a.limits!, ...b.limits!],
     ports: { top: end("top"), bottom: end("bottom") },
   };

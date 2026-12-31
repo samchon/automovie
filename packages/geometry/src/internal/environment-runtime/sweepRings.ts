@@ -1,55 +1,39 @@
 import type { IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
 
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
-import { cross, dot, normalize, subtract } from "../vectors/vector3";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
+import type { IMitredRing } from "../sweep-form/IMitredRing";
+import { mitreRings } from "../sweep-form/mitreRings";
+import { dot, subtract } from "../vectors/vector3";
 
-const EPS: number = 1e-12;
-
-/** Carry the section along the path with the same basis at each shared station. */
+/**
+ * Carry a section along the path, with X to the right of the way and Y up.
+ *
+ * Corners are mitred, so both stretches at a corner keep the whole section. The path is
+ * straight between its stations, so one ring at each of them holds the walls exactly.
+ *
+ * @param path Stations that stand apart by more than their weld distance.
+ * @param reversed Hears of each station whose corner would be longer than a stretch beside it,
+ *   and of each one whose corner runs past the corner before it and folds the stretch between.
+ */
 export function sweepRings(
   path: readonly IAutoMovieVector3[],
   section: readonly IAutoMovieVector2[],
-): IAutoMovieVector3[][] {
-  const rings: IAutoMovieVector3[][] = [];
-  let prevTangent: IAutoMovieVector3 = normalize(subtract(path[1]!, path[0]!));
-  const seedUp: IAutoMovieVector3 =
-    Math.abs(prevTangent.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
-  let right: IAutoMovieVector3 = normalize(cross(prevTangent, seedUp));
-  let up: IAutoMovieVector3 = normalize(cross(right, prevTangent));
-
-  for (let i = 0; i < path.length; ++i) {
-    const origin: IAutoMovieVector3 = path[i]!;
-    const tangent: IAutoMovieVector3 =
-      i === 0
-        ? prevTangent
-        : i === path.length - 1
-          ? normalize(subtract(path[i]!, path[i - 1]!))
-          : normalize(subtract(path[i + 1]!, path[i - 1]!));
-    if (i > 0) {
-      // Minimum-twist parallel transport of (right, up) from prevTangent to tangent.
-      const proj: number = dot(right, tangent);
-      const nextRight: IAutoMovieVector3 = {
-        x: right.x - proj * tangent.x,
-        y: right.y - proj * tangent.y,
-        z: right.z - proj * tangent.z,
-      };
-      const len: number = hypotBinary64(
-        hypotBinary64(nextRight.x, nextRight.y),
-        nextRight.z,
-      );
-      if (len > EPS) {
-        right = { x: nextRight.x / len, y: nextRight.y / len, z: nextRight.z / len };
-        up = normalize(cross(right, tangent));
-      }
-      prevTangent = tangent;
+  reversed?: (station: number) => void,
+): IMitredRing[] {
+  // Mitred rings count X to the left of the way.
+  let sharp: Set<number> | undefined;
+  const rings: IMitredRing[] = mitreRings(
+    path, section.map(({ x, y }) => ({ x: -x, y })), undefined,
+    (station) => (sharp ??= new Set()).add(station),
+  );
+  if (reversed) {
+    const near: number = placeWeldDistance(path);
+    for (let i: number = 1; i < rings.length; ++i) {
+      const before: readonly IAutoMovieVector3[] = rings[i - 1]!.points;
+      const { points, frame } = rings[i]!;
+      if (sharp?.has(i) || points.some((point, k) =>
+        dot(subtract(point, before[k]!), frame.normal) < -near)) reversed(i);
     }
-    rings.push(
-      section.map((pt) => ({
-        x: origin.x + right.x * pt.x + up.x * pt.y,
-        y: origin.y + right.y * pt.x + up.y * pt.y,
-        z: origin.z + right.z * pt.x + up.z * pt.y,
-      })),
-    );
   }
   return rings;
 }

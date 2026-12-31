@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieRigJoint, IAutoMovieRigSite } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -16,7 +16,7 @@ test("end targets and overlap allowances share one traversal of the resting link
     id, child: id, parent: i ? "chest" : "hips",
     get frame() {
       ++frames;
-      return { position: { x: i / 4, y: 1 - i, z: 0 }, rotation: Q.identity() };
+      return { position: { x: i / 4, y: 1 - i, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() };
     },
     motion: { type: "axes", axes: [] },
   }));
@@ -24,7 +24,7 @@ test("end targets and overlap allowances share one traversal of the resting link
     carrier: { bone: id, parent, origin: { x: 0, y: 0, z: 0 } },
     shapes: [{
       kind: "sphere", material: "skin", radius: 0.25, id,
-      transform: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() },
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
     }],
   }));
   const sites: IAutoMovieRigSite[] = ["left", "right"].flatMap((side) =>
@@ -35,7 +35,7 @@ test("end targets and overlap allowances share one traversal of the resting link
           return side + part;
         },
         on: { type: "link", id: side + "Hand", frame: {
-          position: { x: 1 / 8, y: 0, z: 0 }, rotation: Q.identity(),
+          position: { x: 1 / 8, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity(),
         } },
         surface: { type: "point" },
       })),

@@ -8,6 +8,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieSuppliedModel,
 } from "../model";
+import type { IAutoMoviePartModel } from "../part-model";
 import type { IAutoMovieRigPose } from "../rig/IAutoMovieRigPose";
 import type { IAutoMovieDressingSurface } from "./IAutoMovieDressingSurface";
 import type { IAutoMovieGarmentCoverage } from "./IAutoMovieGarmentCoverage";
@@ -28,13 +29,15 @@ export interface IAutoMovieDressing extends IAutoMovieCompilerNode {
     | IAutoMovieCompilerUse<
         | IAutoMovieGeneratorInputs[Exclude<keyof IAutoMovieGeneratorInputs, "garment" | "dressing">]
         | IAutoMovieModelDeclaration
+        | IAutoMoviePartModel
         | IAutoMovieSuppliedModel
       >;
   /**
    * Articulation of the wearer for fitting, by the rig of its skin. A few values
    * open the space needed for a garment without changing skin or cloth
-   * thickness. Omit for bind rest. Only a person and a skin take one: a stated surface, and
-   * that of any other body, are dressed as they stand, and a warning tells it.
+   * thickness. Omit for bind rest. A carrier with a skin rig uses these
+   * coordinates. Report an unavailable rig and keep the supplied surface
+   * in its stated pose.
    */
   readonly stance?: readonly IAutoMovieRigPose.IValue[];
   /**

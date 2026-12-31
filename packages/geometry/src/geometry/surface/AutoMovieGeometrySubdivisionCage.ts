@@ -10,8 +10,14 @@ export namespace AutoMovieGeometrySubdivisionCage {
   /**
    * Fit optional limit-surface targets and perform Catmull-Clark subdivision.
    *
+   * An edge that does not join exactly two faces is a crease. Only the named
+   * vertices are pinned, and an edge between two of them still smooths.
+   *
    * @returns Subdivided triangle mesh, per-vertex owners/charts/physical IDs,
    *   extraordinary-vertex & shrinkage diagnostics, and deterministic evaluation counts.
+   * @throws RangeError for an empty cage, a negative or fractional level, a
+   *   face with an unknown vertex, owners, charts or targets that do not match
+   *   the vertices, or positions beyond the representable range.
    */
   export function evaluate(input: IInput): IMesh {
     return evaluateSubdivisionCage(input);

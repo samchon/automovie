@@ -1,10 +1,9 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieStagingStatement } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 import { frameBodyIds } from "./frameBodyIds";
 import { isLaterPass } from "./isLaterPass";
-import { listNodes } from "./listNodes";
 
 /**
  * Refuse each body that nothing places: no start, no relation, no way, no base with a root
@@ -18,10 +17,8 @@ import { listNodes } from "./listNodes";
 export function checkPlaced(
   { staging, report, entries }: IReading,
   goesOn: readonly string[],
+  nodes: readonly IAutoMovieStagingStatement[],
 ): void {
-  const nodes: readonly IAutoMovieStagingStatement[] = listNodes(
-    staging.statements,
-  );
   const known: ReadonlySet<string> = new Set([
     ...goesOn,
     ...staging.bodies.flatMap(({ id, start }): readonly string[] => (start === undefined ? [] : [id])),
@@ -39,7 +36,7 @@ export function checkPlaced(
       known.has(node.body) === false &&
       address.passes.some(isLaterPass) === false
     )
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "missing", segments: [...segments, "root", "in"], expected: "The frame in which the places are stated",
         reason: `"${node.body}" has neither a way nor a start from which the places could count.`, fix: "Name the frame, or state where the body begins.",
         remedy: { at: [...segments, "root", "in"], to: { type: "world" } },
@@ -53,7 +50,7 @@ export function checkPlaced(
   })]);
   staging.bodies.forEach(({ id, start }, index: number): void => {
     if (start === undefined && placed.has(id) === false)
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "missing", segments: ["bodies", index, "start"], value: id, expected: "A start, a relation, a way or a base with a root",
         reason: `Nothing places "${id}".`, fix: "State where it begins, or what bears it.",
       });

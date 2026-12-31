@@ -2,8 +2,8 @@ import type { IAutoMoviePhysicalShape, IAutoMovieQuaternion, IAutoMovieRigSolidC
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import { AutoMovieGeometryQuaternion as Q } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { createRandom } from "../counter-random/createRandom";
 import type { ISeparation } from "./ISeparation";
 import type { ISeparationCore } from "./ISeparationCore";
@@ -28,7 +28,7 @@ const at = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z })
 const base = { id: "solid", material: "wood", transform: { position: at(0, 0, 0), rotation: STILL } };
 /** A hull of points, with a disc about `axis` and a ball around each. */
 const round = (points: readonly IAutoMovieVector3[], axis: IAutoMovieVector3, disc: number, radius: number): ISolid["reach"] => (way) =>
-  Math.max(...points.map((point) => V.dot(point, way))) + disc * V.length(V.cross(axis, way)) + radius;
+  Math.max(...points.map((point) => AutoMovieGeometryVector3.dot(point, way))) + disc * AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(axis, way)) + radius;
 const cylinder = (halfLength: number, radius: number): ISolid => {
   const shape: IAutoMovieRigSolidCylinder = { ...base, kind: "cylinder", halfLength, radius };
   return { core: prepareSeparationCore(shape), reach: round([at(0, -halfLength, 0), at(0, halfLength, 0)], at(0, 1, 0), radius, 0) };
@@ -45,7 +45,7 @@ const sphere = (radius: number): ISolid => other({ ...base, kind: "sphere", radi
 const capsule = (halfLength: number, radius: number): ISolid =>
   other({ ...base, kind: "capsule", halfLength, radius }, [at(0, -halfLength, 0), at(0, halfLength, 0)], radius);
 const place = (solid: ISolid, position: IAutoMovieVector3 = at(0, 0, 0), rotation: IAutoMovieQuaternion = STILL): IPlaced => ({ solid, position, rotation });
-const about = (x: number, y: number, z: number, degrees: number): IAutoMovieQuaternion => Q.prepareAxisAngle(at(x, y, z))(degrees);
+const about = (x: number, y: number, z: number, degrees: number): IAutoMovieQuaternion => AutoMovieGeometryQuaternion.prepareAxisAngle(at(x, y, z))(degrees);
 const pack = ({ position: p, rotation: q }: IPlaced): Float64Array => Float64Array.of(p.x, p.y, p.z, q.x, q.y, q.z, q.w);
 
 function separate(a: IPlaced, b: IPlaced, within: number = Infinity): ISeparation | null {
@@ -54,11 +54,11 @@ function separate(a: IPlaced, b: IPlaced, within: number = Infinity): ISeparatio
 }
 /** World reach of a placed solid. */
 const reachOf = ({ solid, position, rotation }: IPlaced, way: IAutoMovieVector3): number =>
-  V.dot(position, way) + solid.reach(Q.rotateVector(Q.inverse(rotation), way));
+  AutoMovieGeometryVector3.dot(position, way) + solid.reach(AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(rotation), way));
 
 const near = (actual: number, expected: number, tolerance: number = 1e-12): void =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not ${expected}`);
-const nearPoint = (actual: IAutoMovieVector3, expected: IAutoMovieVector3, tolerance: number = 1e-9): void => near(V.distance(actual, expected), 0, tolerance);
+const nearPoint = (actual: IAutoMovieVector3, expected: IAutoMovieVector3, tolerance: number = 1e-9): void => near(AutoMovieGeometryVector3.distance(actual, expected), 0, tolerance);
 
 /** Directions spread evenly over the sphere (Fibonacci lattice). */
 const DIRECTIONS: readonly IAutoMovieVector3[] = Array.from({ length: 2000 }, (_, i) => {
@@ -71,10 +71,10 @@ const DIRECTIONS: readonly IAutoMovieVector3[] = Array.from({ length: 2000 }, (_
  * both solids: the answer's own direction leaves exactly its distance, and no other one more.
  */
 function verify(a: IPlaced, b: IPlaced, read: ISeparation): void {
-  const gap = (way: IAutoMovieVector3): number => -reachOf(b, V.scale(way, -1)) - reachOf(a, way);
-  near(V.length(read.normal), 1);
+  const gap = (way: IAutoMovieVector3): number => -reachOf(b, AutoMovieGeometryVector3.scale(way, -1)) - reachOf(a, way);
+  near(AutoMovieGeometryVector3.length(read.normal), 1);
   near(gap(read.normal), read.distance, 1e-9);
-  nearPoint(read.pointB, V.add(read.pointA, V.scale(read.normal, read.distance)));
+  nearPoint(read.pointB, AutoMovieGeometryVector3.add(read.pointA, AutoMovieGeometryVector3.scale(read.normal, read.distance)));
   for (const way of DIRECTIONS) {
     assert.ok(gap(way) <= read.distance + 1e-9, `${gap(way)} is more than ${read.distance}`);
     inside(a, read.pointA, way);
@@ -82,7 +82,7 @@ function verify(a: IPlaced, b: IPlaced, read: ISeparation): void {
   }
 
   function inside(placed: IPlaced, point: IAutoMovieVector3, way: IAutoMovieVector3): void {
-    const projection: number = V.dot(point, way);
+    const projection: number = AutoMovieGeometryVector3.dot(point, way);
     const limit: number = reachOf(placed, way);
     if (projection <= limit + 1e-9) return;
     const { position, rotation, solid: { core } } = placed;
@@ -97,7 +97,7 @@ const random = createRandom("fedcba9876543210");
 let drawn: number = 0;
 const between = (low: number, high: number): number => low + (high - low) * random.float(drawn++);
 const somewhere = (size: number): IAutoMovieVector3 => at(between(-size, size), between(-size, size), between(-size, size));
-const turned = (): IAutoMovieQuaternion => Q.prepareAxisAngle(V.normalize(somewhere(1)))(between(-180, 180));
+const turned = (): IAutoMovieQuaternion => AutoMovieGeometryQuaternion.prepareAxisAngle(AutoMovieGeometryVector3.normalize(somewhere(1)))(between(-180, 180));
 const ROUND: Readonly<Record<string, () => ISolid>> = {
   cylinder: () => cylinder(between(0.02, 0.3), between(0.02, 0.2)),
   coin: () => cylinder(between(0.001, 0.005), between(0.05, 0.3)),
@@ -132,15 +132,15 @@ describe("separateRoundCores", () => {
       const a = place(cylinder(between(0.02, 0.3), between(0.02, 0.2)), somewhere(0.25), turned());
       const b = place(kinds[Math.floor(between(0, kinds.length))]!(), somewhere(0.25), turned());
       const read = separate(a, b)!;
-      const velocity = somewhere(1), spin = V.normalize(somewhere(1)), rate = between(-1, 1);
-      const moved = (time: number): number => separate(a, place(b.solid, V.add(b.position, V.scale(velocity, time)),
-        Q.multiply(Q.prepareAxisAngle(spin)(rate * time * 180 / Math.PI), b.rotation)))!.distance;
+      const velocity = somewhere(1), spin = AutoMovieGeometryVector3.normalize(somewhere(1)), rate = between(-1, 1);
+      const moved = (time: number): number => separate(a, place(b.solid, AutoMovieGeometryVector3.add(b.position, AutoMovieGeometryVector3.scale(velocity, time)),
+        AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.prepareAxisAngle(spin)(rate * time * 180 / Math.PI), b.rotation)))!.distance;
       const after = (moved(step) - read.distance) / step, before = (read.distance - moved(-step)) / step;
       // Two ways out of one depth make a kink, which has no single slope.
       if (Math.abs(after - before) > 1e-3) continue;
       ++smooth;
-      const arm = V.subtract(read.pointB, b.position);
-      near(V.dot(read.normal, V.add(velocity, V.cross(V.scale(spin, rate), arm))), (after + before) / 2, 1e-4);
+      const arm = AutoMovieGeometryVector3.subtract(read.pointB, b.position);
+      near(AutoMovieGeometryVector3.dot(read.normal, AutoMovieGeometryVector3.add(velocity, AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.scale(spin, rate), arm))), (after + before) / 2, 1e-4);
     }
     assert.ok(smooth > 180, `${smooth} of 200 are smooth`);
   });

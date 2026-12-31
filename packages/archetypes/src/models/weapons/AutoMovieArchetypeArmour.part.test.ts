@@ -5,17 +5,17 @@ import { readPartProducts } from "../../internal/test/part-changes/readPartProdu
 
 import { checkPartDetailCoverage } from "../../executable/cases/internal/checkPartDetailCoverage";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
-import { AutoMovieArchetypeArmour as Armour } from "./AutoMovieArchetypeArmour";
+import { AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 
 test.each([
-  ["openHelmet", Armour.part({ kind: "openHelmet" }), 2.2, []],
-  ["closedHelmet", Armour.part({ kind: "closedHelmet" }), 2.2, ["visor"]],
-  ["brimmedHelmet", Armour.part({ kind: "brimmedHelmet" }), 2.2, []],
-  ["cuirass", Armour.part({ kind: "cuirass" }), 2.2, ["open"]],
-  ["mail", Armour.part({ kind: "mail" }), 2.2, []],
-  ["gauntlet", Armour.part({ kind: "gauntlet" }), 2.2, ["fingers", "thumb"]],
-  ["vambrace", Armour.part({ kind: "vambrace" }), 2.2, ["open"]],
-  ["greave", Armour.part({ kind: "greave" }), 2.2, ["open"]],
+  ["openHelmet", AutoMovieArchetypeArmour.part({ kind: "openHelmet" }), 2.2, []],
+  ["closedHelmet", AutoMovieArchetypeArmour.part({ kind: "closedHelmet" }), 2.2, ["visor"]],
+  ["brimmedHelmet", AutoMovieArchetypeArmour.part({ kind: "brimmedHelmet" }), 2.2, []],
+  ["cuirass", AutoMovieArchetypeArmour.part({ kind: "cuirass" }), 2.2, ["open"]],
+  ["mail", AutoMovieArchetypeArmour.part({ kind: "mail" }), 2.2, []],
+  ["gauntlet", AutoMovieArchetypeArmour.part({ kind: "gauntlet" }), 2.2, ["fingers", "thumb"]],
+  ["vambrace", AutoMovieArchetypeArmour.part({ kind: "vambrace" }), 2.2, ["open"]],
+  ["greave", AutoMovieArchetypeArmour.part({ kind: "greave" }), 2.2, ["open"]],
 ] as const)(
   "compiles %s at both low and high detail with equal mass, sites and articulations",
   (kind, part, kg, bare) => {
@@ -34,13 +34,13 @@ test.each([
 );
 
 test("exposes wear, mail yokes and kind-specific controls", () => {
-  assert.deepEqual(Object.keys(Armour.part({ kind: "mail" }).sites!).sort(), [
+  assert.deepEqual(Object.keys(AutoMovieArchetypeArmour.part({ kind: "mail" }).sites!).sort(), [
     "backYoke",
     "frontYoke",
     "wear",
   ]);
-  assert.deepEqual(Object.keys(Armour.part({ kind: "closedHelmet" }).controls!), ["visor"]);
-  assert.deepEqual(Object.keys(Armour.part({ kind: "gauntlet" }).controls!).sort(), [
+  assert.deepEqual(Object.keys(AutoMovieArchetypeArmour.part({ kind: "closedHelmet" }).controls!), ["visor"]);
+  assert.deepEqual(Object.keys(AutoMovieArchetypeArmour.part({ kind: "gauntlet" }).controls!).sort(), [
     "fingers",
     "thumb",
   ]);
@@ -48,17 +48,17 @@ test("exposes wear, mail yokes and kind-specific controls", () => {
 
 test("holds the measured mail at both yokes and leaves a plate rigid", () => {
   const mail = { fabric: { bending: 0.00003, shear: 35 }, source: "mail fixture" };
-  const shirt = Armour.part({
+  const shirt = AutoMovieArchetypeArmour.part({
     kind: "mail", width: 0.44, depth: 0.32, height: 0.68, kg: 7.2, mail: { ...mail, wall: 0.003 },
   });
   const compiler = new AutoMovieCompiler();
   try {
-    for (const rigid of [Armour.part({ kind: "mail" }), Armour.part({ kind: "cuirass" })]) {
+    for (const rigid of [AutoMovieArchetypeArmour.part({ kind: "mail" }), AutoMovieArchetypeArmour.part({ kind: "cuirass" })]) {
       const result = readPartProducts(compiler, rigid);
       assert.deepEqual(result.errors, []);
       assert.deepEqual(result.yields, {});
     }
-    for (const model of [shirt, Armour.create({ kind: "mail", build: { mail } })]) {
+    for (const model of [shirt, AutoMovieArchetypeArmour.create({ kind: "mail", build: { mail } })]) {
       const result = readPartProducts(compiler, model);
       assert.deepEqual(result.errors, []);
       assert.ok(result.yields);

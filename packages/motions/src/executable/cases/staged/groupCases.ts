@@ -13,7 +13,7 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { FACES } from "../../../internal/expression/FACES";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { companyCase } from "./companyCase";
 import { digitBends } from "./digitBends";
@@ -62,20 +62,20 @@ const REACTIONS: Readonly<Record<IPerson, IReaction>> = {
   // Both fists go up and shake.
   cheer: {
     waits: 0.18, arrives: 0.4, lasts: 0.9, shows: FACES.grin, palms: [{ x: 0.27, y: 1.88, z: 0.14 }, { x: 0.27, y: 1.8, z: 0.18 }, { x: 0.27, y: 1.88, z: 0.14 }],
-    seen: (person, moment) => seen.past(onPart(person, "leftPalm"), onPart(person, "head"), AXES.up, moment, { least: limbs.metre(0.1, person) }),
+    seen: (person, moment) => bodySeen.past(onPart(person, "leftPalm"), onPart(person, "head"), AXES.up, moment, { least: limbs.metre(0.1, person) }),
   },
   deject: {
     waits: 0.22, arrives: 0.75, lasts: 0.8, shows: { "chest.flexion": 14, "neck.flexion": 10, "head.flexion": 16, ...FACES.defeated }, palms: null, turnsAway: true,
-    seen: (person, moment) => seen.moved(onPart(person, "head"), STAGE_START.id, moment, { most: limbs.metre(-0.005, person) }, AXES.up),
+    seen: (person, moment) => bodySeen.moved(onPart(person, "head"), STAGE_START.id, moment, { most: limbs.metre(-0.005, person) }, AXES.up),
   },
   startle: {
     waits: 0.15, arrives: 0.18, lasts: 0.7, shows: { "chest.flexion": -5, "head.flexion": -5, ...FACES.alert }, palms: [{ x: 0.2, y: 1.36, z: 0.28 }],
-    seen: (person, moment) => seen.moved(onPart(person, "head"), STAGE_START.id, moment, { most: limbs.metre(-0.01, person) }, AXES.ahead),
+    seen: (person, moment) => bodySeen.moved(onPart(person, "head"), STAGE_START.id, moment, { most: limbs.metre(-0.01, person) }, AXES.ahead),
   },
   // The hands are before the face and the trunk is rounded behind them.
   brace: {
     waits: 0.2, arrives: 0.3, lasts: 0.9, shows: { "chest.flexion": 10, "head.flexion": 6, ...FACES.exasperated }, palms: [{ x: 0.11, y: 1.52, z: 0.32 }], turnsAway: true,
-    seen: (person, moment) => seen.apart(onPart(person, "leftPalm"), onPart(person, "noseBridge"), moment, { most: limbs.metre(0.35, person) }),
+    seen: (person, moment) => bodySeen.apart(onPart(person, "leftPalm"), onPart(person, "noseBridge"), moment, { most: limbs.metre(0.35, person) }),
   },
 };
 
@@ -98,7 +98,7 @@ function answers(person: IPerson, { waits, arrives, lasts, shows, palms, turnsAw
     }),
     ...(palms === null ? [] : [...hand("left", palms), ...hand("right", palms)]),
     // Nobody moves before the own time has come.
-    seen.moved(onPart(person, "head"), STAGE_START.id, [STAGE_START.id, `${moved}/begin`], { most: 0.001 }), shown(person, `${moved}/key1`),
+    bodySeen.moved(onPart(person, "head"), STAGE_START.id, [STAGE_START.id, `${moved}/begin`], { most: 0.001 }), shown(person, `${moved}/key1`),
   ];
 }
 

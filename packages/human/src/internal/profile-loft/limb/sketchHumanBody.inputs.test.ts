@@ -2,7 +2,7 @@ import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanParameters } from "@au
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
+import { humanApproximation } from "../../test/skin-rig/humanApproximation";
 import { HUMAN_CAPTURE_PEOPLE } from "../../../executable/capture/HUMAN_CAPTURE_PEOPLE";
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { M_FINISHED_PARAMETERS } from "../../../executable/capture/people/M_FINISHED_PARAMETERS";
@@ -81,7 +81,7 @@ test.each(["left", "right"] as const)("the %s knee joint and its skin tape rise 
   };
   const { joints, stated, sketches } = drawSurvey(person);
   const opposite = side === "left" ? "right" : "left";
-  assert.ok(within.size(joints[side + "LowerLeg"]![1] - joints[opposite + "LowerLeg"]![1], rise));
+  assert.ok(humanApproximation.size(joints[side + "LowerLeg"]![1] - joints[opposite + "LowerLeg"]![1], rise));
   const partial = drawHumanTestBody(person, undefined, "leg");
   for (const own of ["left", "right"] as const) {
     const key = own === "left" ? "leg" : "leg.right";
@@ -97,7 +97,7 @@ test.each(["left", "right"] as const)("the %s knee joint and its skin tape rise 
       return t >= 0 && t <= 1 && Math.abs(y - height) < 1e-9;
     }), `${own} knee tape missing at ${height}`);
     const girth = tapeHumanPoints(sliceHumanSkin(height, [leg.rows], []));
-    assert.ok(within.size(girth, stated.kneeCircumference), JSON.stringify({ own, height, girth }));
+    assert.ok(humanApproximation.size(girth, stated.kneeCircumference), JSON.stringify({ own, height, girth }));
     assert.deepEqual(partial.sketches[key]?.places, leg.places);
   }
   assert.deepEqual(sketches["foot.right"], sketches.foot);
@@ -126,7 +126,7 @@ test.each(INPUTS.filter(([name]) => !MEASURED.has(name)))("the sections of %s ha
     if (typeof value !== "number")
       return !HUMAN_SKETCH_MEASURES.has(key) && typeof value === "string" && value.trim().length > 0
         ? [] : [`${key}: ${asked.toFixed(1)} asked, ${value} read`];
-    return !within.size(value, asked)
+    return !humanApproximation.size(value, asked)
       ? [`${key}: ${asked.toFixed(1)} asked, ${value.toFixed(1)} read`]
       : [];
   });

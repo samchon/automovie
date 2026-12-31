@@ -9,6 +9,7 @@ import type {
   IAutoMovieStagingVelocity,
   IAutoMovieTolerance,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import { flyBody } from "../internal/free-flight/flyBody";
@@ -332,23 +333,39 @@ export namespace AutoMoviePhysicsFlight {
    *
    * Every request has a flight. Of wishes that contradict each other the first in the
    * text counts. Each one that the flight does not do is told with the number that would
-   * do, and so is each number that nobody stated and that was assumed for it. Only the
-   * latter leaves the answer a success.
+   * do, and the answer is no success then. Each number that nobody stated and that was
+   * assumed for it is a warning.
    *
    * Under its weight alone the body runs a parabola, and it turns evenly from its attitude at the begin to
    * the wanted one, by the stated whole turns. So one that draws itself in turns no faster. Forces that
    * depend on place, speed or time are followed from picture to picture, and what they carry the end off is
-   * added to the aim, for at most sixteen flights. What is missed then is told.
+   * added to the aim, for at most sixteen flights. What is missed then is told. Where these steps are estimated to
+   * miss by more than a tenth of the error, the free flight is found once more in shorter ones, and what may then still
+   * be off by more than the whole error is told.
    *
    * It looks for a touch in steps as long as the gap allows. A ball bounces with the stated share of its speed, and slides,
-   * rolls and comes to rest on whatever bears it, also on an edge, a round ground or a floor that moves.
+   * rolls and comes to rest on whatever bears it, also on an edge, a round ground or a floor that moves. Where the length of
+   * a step on a surface or through a solid changes the way, the body is followed again in half of the steps, and in still
+   * shorter ones when both ways lie too far apart. What may then be off by more than the whole error is told. Steps are not
+   * shortened without end. A shortest one that a force still changes too much, or that is not proved to meet no ridge and no slot
+   * of the triangles below a ball, is taken and told as an error.
+   *
+   * Two lengths of the steps that agree do not prove the flight. Where a bound of the forces does not prove it either, one warning
+   * tells that the flight is an estimate. The bound can continue through separate tie releases and impacts, through solids that
+   * slow a ball and along a flat face with a known translation. On a convex feature it can bound a slide without friction or an
+   * established roll while the load and grip suffice. A possible grazing touch, overlapping changes of law or a loss of support
+   * can leave the flight undecided.
    *
    * The same request gives the same flight to the last bit. The cost grows with the touches, and with the pictures
    * in which such a force acts or a ball lies on something.
+   *
+   * @param work Observe fresh integration steps, gap queries, solver attempts and temporary buffers
+   *   for this call. The caller observes dispatches to outside laws separately.
    */
   export function fly(
     props: IProps,
+    work?: IAutoMovieWorkObserver,
   ): IAutoMovieStagingResult<IFlight, IFlight> {
-    return flyBody(props);
+    return flyBody(props, work);
   }
 }

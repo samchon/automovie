@@ -3,7 +3,7 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeTablet as Tablet } from "./AutoMovieArchetypeTablet";
+import { AutoMovieArchetypeTablet } from "./AutoMovieArchetypeTablet";
 
 /** The key's stroke, 8 % of the 7 mm of the case, metres. */
 const STROKE: number = 0.00056;
@@ -13,7 +13,7 @@ const STROKE: number = 0.00056;
 test.each([["wifi", 0.477], ["cellular", 0.481]] as const)(
   "stands the tablet %s at its maker's size and mass",
   (model, kg) =>
-    assertObjectPart(Tablet.part({ model }), {
+    assertObjectPart(AutoMovieArchetypeTablet.part({ model }), {
       kg,
       size: [0.1795, 0.2486 + STROKE, 0.007],
       tolerance: 2e-4,
@@ -21,7 +21,7 @@ test.each([["wifi", 0.477], ["cellular", 0.481]] as const)(
 );
 
 test("presses the tablet's power key flush with its top edge", () =>
-  readObjects({ tablet: Tablet.part() }, ({ site }) => {
+  readObjects({ tablet: AutoMovieArchetypeTablet.part() }, ({ site }) => {
     const x: number = 0.36 * 0.1795;
     const pressed = { topButton: STROKE };
     assertTriple(site("tablet", "topButtonPush").at, [x, 0.2486 + STROKE, 0], "key at rest");

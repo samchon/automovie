@@ -173,7 +173,8 @@ export function prepareCaptureCoverage(
         if (at.type === "second") {
           // All matching rows share one instant, including off-grid repeats.
           observed = 1;
-          from = to = at.second;
+          to = at.second;
+          from = to;
           break;
         }
         frames?.add(time.frame!);

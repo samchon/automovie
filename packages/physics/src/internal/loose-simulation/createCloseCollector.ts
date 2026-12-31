@@ -8,6 +8,7 @@ import type { ILooseGlue } from "./ILooseGlue";
 import type { ILooseRun } from "./ILooseRun";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSweep } from "./ILooseSweep";
+import type { ILooseWatch } from "./ILooseWatch";
 import { contactOffset } from "./contactOffset";
 import { meshFeaturesApart } from "./meshFeaturesApart";
 import { measureOnChart } from "./measureOnChart";
@@ -23,6 +24,15 @@ export function createCloseCollector(
   const { matters, owners, rest, meshes } = one;
   const { facets, edges: lines, components, charts } = meshes!;
   const close: ILooseClose[] = [];
+  let words: number[] | undefined;
+  let pair: number = 0;
+
+  // Only the first distance test is independent of lips, glue and rest shape.
+  // Each word covers 32 consecutive calls, including folded and accepted pairs.
+  function reject(index: number): void {
+    const word: number = Math.floor(index / 32);
+    words![word] = (words![word] ?? 0) | (1 << (index % 32));
+  }
   /** Points that lie in each other since a cut parted them. */
   const rawLips = swept?.lips ?? [];
   const lips: ReadonlySet<string> | null =
@@ -104,6 +114,12 @@ export function createCloseCollector(
 
   return {
     close,
+    record(places: Float64Array): ILooseWatch["apart"] {
+      if (before !== places || way === Infinity) return undefined;
+      pair = 0;
+      words = [];
+      return { words, way, radii };
+    },
     addCorner(
       point: number,
       facet: number,
@@ -114,7 +130,11 @@ export function createCloseCollector(
       const b: number = facets[3 * facet + 1]!;
       const c: number = facets[3 * facet + 2]!;
       const reach: number = upperSum(upperSum(radii[point]!, Math.max(radii[a]!, radii[b]!, radii[c]!)), 2 * way);
-      if (distSq > reach * reach && meshFeaturesApart(before, point, a, b, c, true, weights, reach)) return;
+      const index: number = words ? pair++ : 0;
+      if (distSq > reach * reach && meshFeaturesApart(before, point, a, b, c, true, weights, reach)) {
+        if (words && distSq < Infinity) reject(index);
+        return;
+      }
       if (
         stuck !== null &&
         stuck.has(`${point}/${[a, b, c].sort((p, q) => p - q).join()}`)
@@ -133,6 +153,7 @@ export function createCloseCollector(
       const c: number = lines[2 * other]!;
       const d: number = lines[2 * other + 1]!;
       const reach: number = upperSum(upperSum(Math.max(radii[a]!, radii[b]!), Math.max(radii[c]!, radii[d]!)), 2 * way);
+      const index: number = words ? pair++ : 0;
       if (distSq === Infinity) {
         // A folded edge belongs to point contact. A finite separation
         // whose square overflowed still needs a separating bound.
@@ -142,7 +163,10 @@ export function createCloseCollector(
           before[3 * i + 2] === before[3 * j + 2];
         if (folded(a, b) || folded(c, d)) return;
       }
-      if (distSq > reach * reach && meshFeaturesApart(before, a, b, c, d, false, weights, reach)) return;
+      if (distSq > reach * reach && meshFeaturesApart(before, a, b, c, d, false, weights, reach)) {
+        if (words && distSq < Infinity) reject(index);
+        return;
+      }
       const first: number = weights[0]!;
       const second: number = weights[1]!;
       add([a, b, c, d], [1 - first, first, second - 1, -second], 2, weights);

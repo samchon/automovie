@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMov
 import type { IQuadrupedFitting } from "../animal-parts/IQuadrupedFitting";
 import { pointAgainst } from "../animal-parts/pointAgainst";
 import { turnAgainst } from "../animal-parts/turnAgainst";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { splayedFrame } from "../part-templates/splayedFrame";
 import type { ITackBearer } from "./ITackBearer";
@@ -21,14 +21,14 @@ export function declareLeadFitting(
 ): IQuadrupedFitting {
   const { diameter, ring, hand } = fit.lead;
   const { head, withers } = figure;
-  const halter: IStandingBodies.Point = [M.times(ring.x, withers), 0, M.times(ring.z, withers)];
+  const halter: IStandingBodies.Point = [MEASURE.times(ring.x, withers), 0, MEASURE.times(ring.z, withers)];
   const [x, y, z] = pointAgainst(head.lean, halter);
   // The rope's way from the hand to the ring, which lies above it.
-  const [dx, dy, dz] = [M.less(halter[0], hand.x), M.times(-1, hand.y), M.less(halter[2], hand.z)];
-  const upright: IStandingBodies.Measure = M.root(M.plus(M.times(dy, dy), M.times(dz, dz)));
+  const [dx, dy, dz] = [MEASURE.less(halter[0], hand.x), MEASURE.times(-1, hand.y), MEASURE.less(halter[2], hand.z)];
+  const upright: IStandingBodies.Measure = MEASURE.root(MEASURE.plus(MEASURE.times(dy, dy), MEASURE.times(dz, dz)));
   const rope = splayedFrame(
-    M.arctangent(M.over(dz, dy)),
-    M.times(-1, M.arctangent(M.over(dx, upright))),
+    MEASURE.arctangent(MEASURE.over(dz, dy)),
+    MEASURE.times(-1, MEASURE.arctangent(MEASURE.over(dx, upright))),
   );
   return {
     on: {
@@ -40,7 +40,7 @@ export function declareLeadFitting(
               turns: [...rope.turns, { axis: "z", degrees: 90 }, { axis: "x", degrees: 180 }],
             },
             holds: { turnX: { type: "open" } },
-            surface: { type: "span", length: grip, radius: M.times(0.5, diameter) },
+            surface: { type: "span", length: grip, radius: MEASURE.times(0.5, diameter) },
             material: "fabric",
           },
         },
@@ -48,7 +48,7 @@ export function declareLeadFitting(
       head: {
         sites: {
           leadRing: {
-            at: [x, M.plus(head.length, y), z],
+            at: [x, MEASURE.plus(head.length, y), z],
             turn: turnAgainst(head.lean),
             holds: {},
             surface: { type: "point" },

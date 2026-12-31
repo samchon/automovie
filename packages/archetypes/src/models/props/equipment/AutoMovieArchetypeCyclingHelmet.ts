@@ -12,7 +12,7 @@ import { WORN_PROP_DRAW_UNITS } from "../../../internal/wearable-geometry/WORN_P
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
 import { createCyclingHelmetArchetype } from "../../../internal/wearable-geometry/createCyclingHelmetArchetype";
 import { declareCyclingHelmetPart } from "../../../internal/wearable-geometry/declareCyclingHelmetPart";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a cycling helmet with side grips and a crown seat. */
 export namespace AutoMovieArchetypeCyclingHelmet {
@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypeCyclingHelmet {
   export const COLORS: Readonly<Record<Colored, string>> = CYCLING_HELMET_COLORS;
 
   /** Spans in metres, mass in kilograms and any grip share relative to height. */
-  export interface IParams extends Detail.IOptions {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
 

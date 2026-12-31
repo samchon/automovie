@@ -22,7 +22,9 @@ import { subtractTime } from "../edit-clock/subtractTime";
 import type { IStages } from "../staged/IStages";
 import { prepareStages } from "../staged/prepareStages";
 import type { IShotReader } from "./IShotReader";
+import type { ITextureUses } from "./ITextureUses";
 import { ProductionReader } from "./ProductionReader";
+import { collectTextureUses } from "./collectTextureUses";
 import { continuity } from "./continuity";
 import { cutView } from "./cutView";
 import { filmInterval } from "./filmInterval";
@@ -33,6 +35,7 @@ import { playEvents } from "./playEvents";
 import { preparePlay } from "./preparePlay";
 import type { resolveShotScreenLayers } from "./resolveShotScreenLayers";
 import { sameScene } from "./sameScene";
+import { shareFontFindings } from "./shareFontFindings";
 
 /**
  * Prepare every play of an edit for reading.
@@ -46,9 +49,20 @@ export function prepareProduction(
   queries: ReturnType<typeof filmQueries>,
   bound: IBoundEdit,
   found: IFindings = { errors: [], warnings: [] },
+  checkRevision?: IStages["checkRevision"],
 ): IFilmResult<ProductionReader, ProductionReader | null> {
   const { edit, sequence } = bound;
-  const stages: IStages = prepareStages(request);
+  const stages: IStages = prepareStages(
+    request,
+    queries.populationModel?.bind(undefined, request),
+    checkRevision,
+  );
+  const admitFonts: ReturnType<typeof shareFontFindings> = shareFontFindings(
+    sequence.ledger,
+  );
+  const textures: ITextureUses | undefined = sequence.ledger
+    ? collectTextureUses()
+    : undefined;
   const plays: Map<string, IShotReader> = new Map();
   const playDependencies: Map<string, IAutoMovieCompilerDependency[]> =
     new Map();
@@ -98,9 +112,12 @@ export function prepareProduction(
     let list: IAutoMovieCompilerDependency[] | undefined =
       playDependencies.get(entryId);
     if (list === undefined) {
-      list = [...(bound.entryDependencies?.get(entryId) ?? [])];
+      const initial = bound.entryDependencies?.get(entryId);
+      if (initial?.length) request.debit?.("dependencies", initial.length);
+      list = [...(initial ?? [])];
       playDependencies.set(entryId, list);
     }
+    if (extra.length) request.debit?.("dependencies", extra.length);
     for (const dep of extra) list.push(dep);
   }
   function prepare(span: ISpan): IShotReader | null {
@@ -118,6 +135,8 @@ export function prepareProduction(
               span,
               undefined,
               knownShots,
+              admitFonts,
+              textures,
             ),
           ),
         )
@@ -132,6 +151,8 @@ export function prepareProduction(
               span,
               undefined,
               knownShots,
+              admitFonts,
+              textures,
             ),
           ),
           dependencies: [] as readonly IAutoMovieCompilerDependency[],
@@ -268,6 +289,8 @@ export function prepareProduction(
     found,
     stages,
     playDependencies,
+    textures?.snapshot(),
+    request.work,
   );
   // A finding's value or cause can refer to a declaration used by the
   // reader. Give the first caller the same isolation as every later caller.

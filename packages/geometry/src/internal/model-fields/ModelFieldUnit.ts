@@ -12,10 +12,9 @@ export type ModelFieldUnit =
   | AutoMovieModelUnit
   | "1/m"
   | "1/s"
-  | "s"
-  | "m/s"
   | "m/s2"
   | "kg/s2"
+  | "s2/kg"
   | "kg/m/s2"
   | "kg*m3/s2"
   | null;

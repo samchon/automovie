@@ -413,7 +413,7 @@ test("certifies chord deviation across every subinterval and bisects curvature o
     tilt: 0,
     endTilt: 0,
   };
-  const singularTable = {
+  const singularTable: NonNullable<ReturnType<typeof spatialPathTable>> = {
     length: 1,
     closed: false,
     closure: 0,
@@ -426,8 +426,10 @@ test("certifies chord deviation across every subinterval and bisects curvature o
       high: 1,
       tangent: { x: 1, y: 0, z: 0 },
       normal: { x: 0, y: 1, z: 0 },
+      // The curve lies in the plane of x and z.
+      twist: 0,
     }],
-  } as unknown as NonNullable<ReturnType<typeof spatialPathTable>>;
+  };
   const overflowFaults: string[] = [];
   const bounded = carrierBends(
     singularTable,

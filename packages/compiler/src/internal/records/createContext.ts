@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
@@ -8,6 +8,9 @@ import type {
 
 import type { IFrame } from "./IFrame";
 import type { IRequest } from "./IRequest";
+import type { IWorkspaceContext } from "./IWorkspaceContext";
+import { RESERVE_COPY } from "./RESERVE_COPY";
+import { WORKSPACE } from "./WORKSPACE";
 import { digestIds } from "./digestIds";
 import type { ICollection } from "./inputs/ICollection";
 import type { IForest } from "./inputs/IForest";
@@ -17,6 +20,8 @@ import { rootKey } from "./inputs/rootKey";
 import { markHandle } from "./markHandle";
 import { observeWork } from "./observeWork";
 import { projectMember } from "./projectMember";
+import { reserveCopy } from "./reserveCopy";
+import { sampleWorking } from "./sampleWorking";
 
 /** Give a computation its access to the declarations. It is valid as long as its frame is the running one. */
 export function createContext(
@@ -35,6 +40,7 @@ export function createContext(
     type: Type, id: string, scope?: readonly IAutoMovieCompilerOwner[],
   ): IAutoMovieCompilerQueryContext.IMember<Extract<IAutoMovieDeclaration, Record<"type", Type>>> | undefined {
     check();
+    store.activeTrial?.debit("dependencies");
     const collection: string = collectionKey(type, scope);
     const root: string = rootKey(kinds, scope?.[0] ?? { type, id });
     const node: IMember | undefined = frame.forest.collections.get(collection)?.members.get(
@@ -75,6 +81,7 @@ export function createContext(
     type: Type, scope?: readonly IAutoMovieCompilerOwner[],
   ): readonly IAutoMovieCompilerQueryContext.IMember<Extract<IAutoMovieDeclaration, Record<"type", Type>>>[] {
     check();
+    store.activeTrial?.debit("dependencies");
     const collection: string = collectionKey(type, scope);
     const group: ICollection | undefined = frame.forest.collections.get(
       collection,
@@ -125,6 +132,7 @@ export function createContext(
   }
   function observe<T>(name: string, operation: () => T): T {
     check();
+    store.activeTrial?.debit("operations");
     if (!store.observe) return operation();
     return observeWork(
       store,
@@ -137,17 +145,37 @@ export function createContext(
       operation,
     );
   }
-  const context: IAutoMovieCompilerQueryContext = {
+  const context: IWorkspaceContext = {
     member,
     index,
     observe,
+    ...(store.trial && {
+      [WORKSPACE](answer: object, bytes: number) {
+        check();
+        const held = store.charges.get(answer);
+        if (!held || held.workspace === bytes) return;
+        store.trialWorkspace = (store.trialWorkspace ?? 0) + bytes - (held.workspace ?? 0);
+        held.workspace = bytes;
+        sampleWorking(store);
+      },
+    }),
+    ...(store.activeTrial && {
+      [RESERVE_COPY](bytes: number) {
+        check();
+        return reserveCopy(store, bytes);
+      },
+      work() {
+        check();
+        return store.activeTrial;
+      },
+    }),
     digest(value: unknown): string {
       check();
       if (value !== null && typeof value === "object") {
         const kept = store.kept.get(value);
         if (kept !== undefined) return kept.contentDigest;
       }
-      return Plain.digestPlainContent(value);
+      return AutoMovieGeometryPlainContentOperations.digestPlainContent(value);
     },
     size(value: unknown): number {
       check();
@@ -155,7 +183,7 @@ export function createContext(
         const kept = store.kept.get(value);
         if (kept !== undefined) return kept.encodedSize;
       }
-      return Plain.encodePlainContent(value).bytes.length;
+      return AutoMovieGeometryPlainContentOperations.encodePlainContent(value).bytes.length;
     },
     service<Input, Output>(
       name: string,
@@ -177,6 +205,6 @@ export function createContext(
       },
     });
   }
-  markHandle(store.handles, context);
+  markHandle(store.handles, context, store.activeTrial);
   return context;
 }

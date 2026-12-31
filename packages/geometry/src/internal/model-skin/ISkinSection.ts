@@ -5,6 +5,7 @@ import type {
 
 export interface ISkinSection {
   center: IAutoMovieVector3;
+  middle?: readonly [number, number];
   normal?: IAutoMovieVector3;
   across: number;
   along: number;

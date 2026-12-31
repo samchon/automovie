@@ -1,5 +1,5 @@
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { strutBetween } from "../part-templates/strutBetween";
 
@@ -26,13 +26,13 @@ export function declareOpenHook(
   readonly face: Point;
 } {
   /** From the lower bar's middle to the axis of an upright. */
-  const half = M.plus(M.times(0.5, opening), radius);
-  const rear = M.times(-1, half);
-  const top = M.plus(radius, depth);
+  const half = MEASURE.plus(MEASURE.times(0.5, opening), radius);
+  const rear = MEASURE.times(-1, half);
+  const top = MEASURE.plus(radius, depth);
   const from = (up: IStandingBodies.Measure, ahead: IStandingBodies.Measure): Point => [
     middle[0],
-    M.plus(middle[1], up),
-    M.plus(middle[2], ahead),
+    MEASURE.plus(middle[1], up),
+    MEASURE.plus(middle[2], ahead),
   ];
   const bar = (start: Point, end: Point): IStandingBodies.IWeighed => ({
     ...strutBetween(place(start), place(end), radius),

@@ -1,8 +1,8 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeTrousers } from "../../models/garment/AutoMovieArchetypeTrousers";
 import { pocketMouths } from "../garment-pattern/pocketMouths";
-import { slantedBag } from "../garment-pattern/slantedBag";
 
 /**
  * The mouth of a quarter's pocket, by the shares of `mouths`, and the corners of its bag.
@@ -24,12 +24,12 @@ import { slantedBag } from "../garment-pattern/slantedBag";
  * @param depth Length of the bag.
  */
 export function trouserPockets(
-  params: Trousers.IParams,
+  params: AutoMovieArchetypeTrousers.IParams,
   side: "left" | "right",
   face: "front" | "back",
   depth: Coordinate,
 ): readonly Construction[] {
-  const mouths: Trousers.IMouths = pocketMouths(params.mouths);
+  const mouths: AutoMovieArchetypeTrousers.IMouths = pocketMouths(params.mouths);
   const clear: Coordinate = { at: 0, plus: { "pocket.clear": 1 } };
   const fit: string = face === "front" ? ".fit" : "";
   const inner: string = `waistIn${fit}`;
@@ -113,7 +113,12 @@ export function trouserPockets(
           of: [{ measure: "x", from: { x: 0, y: 0 }, to: "pocketTop", times: 1 }],
         },
       },
-      ...slantedBag("", depth, 1),
+      ...AutoMovieArchetypeGarment.slantedBag({
+        prefix: "",
+        depth,
+        sign: 1,
+        clear: { at: 0, plus: { "pocket.clear": 1 } },
+      }),
     ];
   }
   const { centre, below } = mouths.back;

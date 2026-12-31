@@ -9,7 +9,7 @@ import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent"
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeLongGun } from "./AutoMovieArchetypeLongGun";
 
 const compiler = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024 });
@@ -29,7 +29,7 @@ function pieceParts(model: IAutoMovieModelPublication.IRest, piece: string): str
 test("takes the Kar 98k's printed length and barrel whole", (): void => {
   const rifle = AutoMovieArchetypeLongGun.part({ kind: "rifle", model: "kar98k" });
   const publication = requireArchetypeFixture(
-    compiler.model.compile(A.model("kar98k", A.use(rifle, { seed: 3 }))),
+    compiler.model.compile(AutoMovieArchetypePart.model("kar98k", AutoMovieArchetypePart.use(rifle, { seed: 3 }))),
   );
   const muzzle = publication.model.affordances.find(
     (site) => site.id === "mouth",
@@ -54,7 +54,7 @@ test("ends every receiver where the barrel starts, the barrel its drawn length t
   for (const kind of AutoMovieArchetypeLongGun.KINDS) {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        A.model(`long-${kind}`, A.use(AutoMovieArchetypeLongGun.part({ kind }), { seed: 4 })),
+        AutoMovieArchetypePart.model(`long-${kind}`, AutoMovieArchetypePart.use(AutoMovieArchetypeLongGun.part({ kind }), { seed: 4 })),
       ),
     );
     const reader = requireArchetypeFixture(
@@ -91,7 +91,7 @@ test("builds a specimen by its author's own figures", (): void => {
     build: { barrelRadius: 0.009, stockHeight: 0.12, foreEndDiameter: 0.042 },
   });
   const publication = requireArchetypeFixture(
-    compiler.model.compile(A.model("lever-specimen", A.use(specimen))),
+    compiler.model.compile(AutoMovieArchetypePart.model("lever-specimen", AutoMovieArchetypePart.use(specimen))),
   );
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
@@ -111,7 +111,7 @@ test("builds a specimen by its author's own figures", (): void => {
 test("draws a musket's ramrod out of its front pipe", (): void => {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
-      A.model("musket", A.use(AutoMovieArchetypeLongGun.part({ kind: "musket" }), { seed: 5 })),
+      AutoMovieArchetypePart.model("musket", AutoMovieArchetypePart.use(AutoMovieArchetypeLongGun.part({ kind: "musket" }), { seed: 5 })),
     ),
   );
   const reader = requireArchetypeFixture(
@@ -160,7 +160,7 @@ test("carries a carbine's butt and a shotgun's fore-end on their slides", (): vo
   ]) {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        A.model(`slide-${kind}`, A.use(AutoMovieArchetypeLongGun.part({ kind }), { seed: 2 })),
+        AutoMovieArchetypePart.model(`slide-${kind}`, AutoMovieArchetypePart.use(AutoMovieArchetypeLongGun.part({ kind }), { seed: 2 })),
       ),
     );
     const reader = requireArchetypeFixture(

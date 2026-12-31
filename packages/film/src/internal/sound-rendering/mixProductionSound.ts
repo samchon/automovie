@@ -11,6 +11,7 @@ import {
   type IAutoMovieRenderedProductionSound,
   type IAutoMovieResult,
   type IAutoMovieSoundPlace,
+  type IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { IRoomEchoes } from "../early-reflections/IRoomEchoes";
@@ -23,6 +24,7 @@ import { levelProductionDialogueLine } from "../sound-mixing/levelProductionDial
 import { productionScoreDuckingEnvelope } from "../sound-mixing/productionScoreDuckingEnvelope";
 import { prepareFilmSoundSources } from "../sound-planning/prepareFilmSoundSources";
 import { resolveSoundSource } from "../sound-planning/resolveSoundSource";
+import type { IAbsorptionWork } from "../sound-propagation/IAbsorptionWork";
 import { prepareSoundAbsorption } from "../sound-propagation/prepareSoundAbsorption";
 import type { ISoundRooms } from "../sound-rooms/ISoundRooms";
 import { prepareSoundRooms } from "../sound-rooms/prepareSoundRooms";
@@ -67,7 +69,25 @@ export function mixProductionSound(
   fourier?: IFourier,
   sourceSampler?: resolveSoundSource.ISampler,
   preparedSources?: IAutoMovieMixFilmSound.ISourcePreparation,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieResult<IMixedProductionSound, IAutoMovieConstraintError> {
+  const scope: IAbsorptionWork | undefined = work && { observer: work, releases: [] };
+  try {
+    return mix(props, fourier, sourceSampler, preparedSources, scope);
+  } finally {
+    // Room sends can first use a filter when the final bus is mixed.
+    if (scope) for (const release of scope.releases) release();
+  }
+}
+
+function mix(
+  props: IAutoMovieRenderProductionSound.IProps,
+  fourier?: IFourier,
+  sourceSampler?: resolveSoundSource.ISampler,
+  preparedSources?: IAutoMovieMixFilmSound.ISourcePreparation,
+  scope?: IAbsorptionWork,
+): IAutoMovieResult<IMixedProductionSound, IAutoMovieConstraintError> {
+  const work: IAutoMovieWorkObserver | undefined = scope?.observer;
   const errors: IAutoMovieConstraintError[] = [];
   const warnings: IAutoMovieConstraintError[] = [
     ...silentEvents(props.plan.events),
@@ -215,8 +235,12 @@ export function mixProductionSound(
   const reference: number = law?.kind === "inverse-distance-v1"
     ? law.referenceMeters
     : 1;
-  const absorb: ReturnType<typeof prepareSoundAbsorption> =
-    prepareSoundAbsorption(fourier);
+  // The float and integer views of a kernel key share one binary64 slot.
+  if (scope) scope.releases.push(scope.observer.reserve(Float64Array.BYTES_PER_ELEMENT));
+  const readAbsorption: ReturnType<typeof prepareSoundAbsorption> = prepareSoundAbsorption(fourier);
+  const absorb: ReturnType<typeof prepareSoundAbsorption> = scope
+    ? (samples, propagation, rate) => readAbsorption(samples, propagation, rate, scope)
+    : readAbsorption;
   const passThrough = (samples: Float64Array): Float64Array => samples;
   /** The sound of one source, made once for its direct way, its echoes and its room. */
   function signalOf(event: IAutoMovieProductionSoundEvent): Float64Array {
@@ -228,6 +252,7 @@ export function mixProductionSound(
         sampleFrames - eventStartSample(event, plan.sampleRate, sampleAtFrame),
       ),
       recordingOf(event),
+      work,
     );
   }
   for (const [index, event] of plan.events.entries()) {
@@ -266,6 +291,7 @@ export function mixProductionSound(
           at,
           signal,
           absorbSignal,
+          work,
         );
       }
       if (response.success && !fault && response.value.path === "same-room")
@@ -291,7 +317,7 @@ export function mixProductionSound(
             pcm,
             1,
             stage,
-            applyTransmissionBands(rawSignal, 1, plan.sampleRate, bands),
+            applyTransmissionBands(rawSignal, 1, plan.sampleRate, bands, work),
           );
         } else {
           heard(pcm, response.value.transmissionGain!, stage, rawSignal);
@@ -308,11 +334,11 @@ export function mixProductionSound(
       event.listener,
     );
     function direct(signal: Float64Array): void {
-      mixEvent(pcm, plan.sampleRate, event, sampleAtFrame, stage, signal, absorb);
+      mixEvent(pcm, plan.sampleRate, event, sampleAtFrame, stage, signal, absorb, work);
       if (echoes)
         mixEventEchoes(pcm, plan.sampleRate, event, echoes,
           (event.propagation && law) ?? { kind: "inverse-distance-v1", referenceMeters: 1 },
-          sampleAtFrame, stage, signal);
+          sampleAtFrame, stage, signal, work);
     }
     const reverberates: boolean = rooms.send(home, `$input.plan.events[${index}].sound.room`,
       event.sound?.referenceMeters ?? reference,
@@ -326,7 +352,7 @@ export function mixProductionSound(
             arrivalTimeSeconds: event.propagation.arrivalTimeSeconds, boundary: event.propagation.boundary,
             distanceGain: gain, highFrequencyGain: null,
           } }),
-        }, sampleAtFrame, roomStage, signal, absorb);
+        }, sampleAtFrame, roomStage, signal, absorb, work);
       }, echoes?.order);
     if (!reverberates) direct(signalOf(event));
   }
@@ -753,7 +779,7 @@ export function mixProductionSound(
       }
     }
   }
-  rooms.mix(pcm);
+  rooms.mix(pcm, work);
   if (pcm.length === 0)
     errors.push(productionSoundFinding(
       "range", "$input.plan.totalFrames", plan.totalFrames, "A film of at least one frame",

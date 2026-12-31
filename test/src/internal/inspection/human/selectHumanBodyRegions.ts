@@ -1,4 +1,5 @@
-import type { IHumanInspectionRegion, IHumanInspectionView } from "./IHumanInspectionView.ts";
+import type { IHumanInspectionRegion } from "./IHumanInspectionRegion.ts";
+import type { IHumanInspectionView } from "./IHumanInspectionView.ts";
 
 type Side = "left" | "right";
 type Bounds = { left: number; top: number; right: number; bottom: number };
@@ -51,9 +52,10 @@ export function selectHumanBodyRegions(view: IHumanInspectionView): readonly IHu
     const { source, visible, x, y } = point;
     if (visible !== true || !Number.isFinite(x) || !Number.isFinite(y) ||
       x < 0 || x >= view.width || y < 0 || y >= view.height) continue;
-    const match = /^(?:boundary\/point\/)?([a-zA-Z]+(?:\.[a-zA-Z]+)*)\/\d+\/\d+$/u.exec(source);
+    const match = /^(?:boundary\/point\/)?([a-zA-Z][a-zA-Z.]*)\/\d+\/\d+$/u.exec(source);
     if (!match) continue;
     const name = match[1]!;
+    if (name.endsWith(".") || name.includes("..")) continue;
     const box = bounds.get(name);
     if (!box) bounds.set(name, { left: x, top: y, right: x, bottom: y });
     else {

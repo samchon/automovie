@@ -45,8 +45,9 @@ export function projectPartStructure(
     use.part.type === "reference"
       ? use.part
       : projectPartValue(use.part, expand);
-  if (projectedPart === use.part) return use;
-  return { ...use, part: projectedPart };
+  if (projectedPart === use.part && use.coats === undefined) return use;
+  const { coats: _coats, ...structural } = use;
+  return { ...structural, part: projectedPart };
 }
 
 function projectPartValue(part: IAutoMoviePart, expand?: Expand): IAutoMoviePart {
@@ -116,9 +117,17 @@ function projectLeafStructure(leaf: IAutoMoviePartLeaf): IAutoMoviePartLeaf {
     let layersChanged: boolean = false;
     const structuralLayers: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLayer, string>[] = [];
     for (const layer of leaf.layers) {
+      // A face override needs a group. On the whole leaf, keep whether
+      // colour and roughness were stated so missing-look findings survive.
+      const face = (layer.faces?.length ?? 0) > 0;
+      const swatch = face || layer.color !== undefined ? STRUCTURAL_COLOR_SENTINEL : undefined;
+      const roughness = layer.roughness !== undefined ? STRUCTURAL_ROUGHNESS_SENTINEL : undefined;
+      const finish = {
+        ...(swatch !== undefined && { color: swatch }),
+        ...(roughness !== undefined && { roughness }),
+        ...(layer.opacity !== undefined && { opacity: 1 }),
+      };
       if (layer.type === "cover") {
-        const hasFaces: boolean =
-          layer.faces !== undefined && layer.faces.length > 0;
         const normalizedCover: IAutoMovieModelDeclaration.IBind<
           IAutoMoviePartLayer.ICover,
           string
@@ -129,10 +138,10 @@ function projectLeafStructure(leaf: IAutoMoviePartLeaf): IAutoMoviePartLeaf {
           substance: layer.substance,
           ...(layer.faces !== undefined ? { faces: layer.faces } : {}),
           ...(layer.when !== undefined ? { when: layer.when } : {}),
-          ...(hasFaces ? { color: STRUCTURAL_COLOR_SENTINEL } : {}),
+          ...finish,
         };
         if (
-          layer.color !== (hasFaces ? STRUCTURAL_COLOR_SENTINEL : undefined) ||
+          layer.color !== swatch ||
           layer.roughness !== undefined ||
           layer.opacity !== undefined ||
           layer.emissive !== undefined ||
@@ -150,10 +159,10 @@ function projectLeafStructure(leaf: IAutoMoviePartLeaf): IAutoMoviePartLeaf {
           order: layer.order,
           ...(layer.faces !== undefined ? { faces: layer.faces } : {}),
           ...(layer.when !== undefined ? { when: layer.when } : {}),
-          color: STRUCTURAL_COLOR_SENTINEL,
+          ...finish,
         };
         if (
-          layer.color !== STRUCTURAL_COLOR_SENTINEL ||
+          layer.color !== swatch ||
           layer.material !== undefined ||
           layer.roughness !== undefined ||
           layer.opacity !== undefined ||

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import { cubicLevels } from "../least-work/cubicLevels";
 import { rootsBetween } from "../path-laying/rootsBetween";
@@ -26,8 +26,8 @@ export function shareTurns(
       0,
       seconds / 2,
       seconds,
-      ...Cubic.cubicTurns(part, 0, 0, seconds),
-      ...Cubic.cubicTurns(change, 0, 0, seconds),
+      ...AutoMovieGeometryCubicPieceOperations.cubicTurns(part, 0, 0, seconds),
+      ...AutoMovieGeometryCubicPieceOperations.cubicTurns(change, 0, 0, seconds),
       ...[part, change, rest].flatMap((row) => cubicLevels(row, seconds, 0)),
     ];
   }
@@ -39,10 +39,10 @@ export function shareTurns(
   const near: number = seconds > 0 ? Math.min(1e-5, Math.max(0, time) / seconds) : 1e-5;
   const points = new Set<number>([0, 1]);
   for (const part of additions) {
-    for (const at of Cubic.cubicTurns(part, 0, 0, 1)) points.add(at);
+    for (const at of AutoMovieGeometryCubicPieceOperations.cubicTurns(part, 0, 0, 1)) points.add(at);
     for (const at of cubicLevels(part, 1, 0)) points.add(at);
   }
-  for (const at of Cubic.cubicTurns(correction, 0, 0, 1)) points.add(at);
+  for (const at of AutoMovieGeometryCubicPieceOperations.cubicTurns(correction, 0, 0, 1)) points.add(at);
   const cuts = [...points].sort((a, b) => a - b);
   const capped = new Float64Array(4);
   for (let index = 1; index < cuts.length; ++index) {
@@ -51,7 +51,7 @@ export function shareTurns(
     const middle = from + (to - from) / 2;
     const whole = [0, 0, 0, 0];
     for (const part of additions) {
-      const sign = Math.sign(Cubic.cubicValue(part, 0, middle));
+      const sign = Math.sign(AutoMovieGeometryCubicPieceOperations.cubicValue(part, 0, middle));
       for (let power = 0; power < 4; ++power)
         whole[power] = whole[power]! + sign * part[power]!;
     }

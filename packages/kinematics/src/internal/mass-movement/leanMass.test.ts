@@ -1154,6 +1154,37 @@ describe("leanMass analytical load parabola", (): void => {
     const atRelease = centred[2]!.read(1.55, "left");
     const dcm = atRelease.place.x + atRelease.rate.x / omega;
     assert.ok(Math.abs(dcm) <= world.close, `expected terminal DCM near 0, got ${dcm}`);
+    // Insert two additional points on the toe edge without changing the support rectangle.
+    // Averaging the six vertices would move its centre by 1/12 metre along Z.
+    const same = buildCourse(false);
+    const uneven = leanMass({
+      ...same,
+      stretches: same.stretches.map((stretch, index) => index !== 2 ? stretch : {
+        ...stretch,
+        source: {
+          ...stretch.source,
+          contacts: contacts.map((contact, i) => i > 1 ? contact : {
+            ...contact,
+            at: {
+              ...contact.at,
+              corners: [...contact.at.corners, { x: i === 0 ? 0.03 : -0.03, y: 0, z: 0.25 }],
+            },
+          }),
+        },
+      }),
+    }, world, () => []);
+    for (const [index, second, side] of [
+      [1, 1.05, "left"], [2, 1.05, "right"], [2, 1.3, "right"], [2, 1.55, "left"],
+    ] as const) {
+      const expected = centred[index]!.read(second, side);
+      const actual = uneven[index]!.read(second, side);
+      for (const axis of ["x", "z"] as const) {
+        assert.ok(Math.abs(expected.place[axis] - actual.place[axis]) <= world.close);
+        assert.ok(Math.abs(expected.rate[axis] - actual.rate[axis]) <= world.close);
+      }
+    }
+    const toe = uneven[2]!.read(1.55, "left");
+    assert.ok(Math.abs(toe.place.z + toe.rate.z / omega) <= world.close);
     assert.ok(
       atRelease.place.x > 0 && atRelease.rate.x < 0,
       `expected body still converging toward centroid 0 with negative velocity, got ${JSON.stringify(atRelease)}`,

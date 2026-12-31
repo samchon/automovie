@@ -276,11 +276,12 @@ export namespace AutoMovieArchetypeCannon {
 
   /**
    * What an author states of a kind's build. A row of it, such as a carriage,
-   * takes the kind's own value where the author states none.
+   * takes the kind's own value where the author states none. A number or an
+   * expression is stated whole.
    */
   export type IOwnBuild<K extends Kind> = {
-    readonly [P in keyof IKindBuilds[K]]?: IKindBuilds[K][P] extends number
-      ? number
+    readonly [P in keyof IKindBuilds[K]]?: IKindBuilds[K][P] extends IAutoMovieModelDeclaration.IExpression<never>
+      ? IKindBuilds[K][P]
       : Readonly<Partial<IKindBuilds[K][P]>>;
   };
 

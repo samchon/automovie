@@ -34,7 +34,11 @@ export function certifyLoftChildGaps(
       const lower = lowerBoundLoftUnionTree(child, (leaf) => bounds.get(leaf) ?? Infinity);
       for (const other of earlier) {
         const detail = resolveLoftBlendDetail(part.detail, Math.min(cell, other.cell));
-        if (!(lower + other.lower >= 2 * LOFT_ROOM * detail)) return null;
+        if (
+          Math.min(lower, other.lower) === -Infinity ||
+          lower + other.lower < 2 * LOFT_ROOM * detail
+        )
+          return null;
       }
       earlier.push({ cell, lower });
       largest = Math.max(largest, cell);

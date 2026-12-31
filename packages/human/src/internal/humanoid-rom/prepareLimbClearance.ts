@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
@@ -27,17 +27,17 @@ export function prepareLimbClearance(
     const pieces: number = Math.ceil(1 + Math.abs(high - low));
     for (let piece: number = 0; piece < pieces; ++piece) {
       const share: number = piece / pieces;
-      const turn: number = M.radians(azimuth + share);
-      const swing: number = M.radians(low + share * (high - low));
-      const outward: IAutoMovieVector3 = V.addScaled(
-        V.scale(from, M.cos(turn)),
+      const turn: number = AutoMovieGeometryMath.radians(azimuth + share);
+      const swing: number = AutoMovieGeometryMath.radians(low + share * (high - low));
+      const outward: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
+        AutoMovieGeometryVector3.scale(from, AutoMovieGeometryMath.cos(turn)),
         across,
-        M.sin(turn),
+        AutoMovieGeometryMath.sin(turn),
       );
-      const { x, y, z } = V.addScaled(
-        V.scale(along, M.cos(swing)),
+      const { x, y, z } = AutoMovieGeometryVector3.addScaled(
+        AutoMovieGeometryVector3.scale(along, AutoMovieGeometryMath.cos(swing)),
         outward,
-        M.sin(swing),
+        AutoMovieGeometryMath.sin(swing),
       );
       ends.push(x, y, z);
     }
@@ -48,7 +48,7 @@ export function prepareLimbClearance(
     for (let i: number = 0; i < table.length; i += 3)
       nearest =
         Math.max(nearest, x * table[i]! + y * table[i + 1]! + z * table[i + 2]!);
-    return M.degrees(M.atan2(Math.sqrt(Math.max(0, 1 - nearest * nearest)), nearest)) -
+    return AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(Math.sqrt(Math.max(0, 1 - nearest * nearest)), nearest)) -
       SLACK;
   };
 }

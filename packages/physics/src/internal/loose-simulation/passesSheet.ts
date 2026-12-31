@@ -1,4 +1,4 @@
-import type { AutoMovieGeometrySpatialSearchOperations as Search } from "@automovie/geometry";
+import type { AutoMovieGeometrySpatialSearchOperations } from "@automovie/geometry";
 
 /**
  * Whether a straight way leads from one side of a surface of triangles to the other.
@@ -17,7 +17,7 @@ import type { AutoMovieGeometrySpatialSearchOperations as Search } from "@automo
  *   on zero edge signs by a fixed coordinate order
  */
 export function passesSheet(
-  { box, leftChild, rightChild, first, span, corner }: Search.IRayHierarchy,
+  { box, leftChild, rightChild, first, span, corner }: AutoMovieGeometrySpatialSearchOperations.IRayHierarchy,
   from: readonly [number, number, number],
   to: readonly [number, number, number],
 ): boolean {

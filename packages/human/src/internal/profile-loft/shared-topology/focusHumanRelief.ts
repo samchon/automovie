@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 
@@ -13,12 +13,12 @@ export function focusHumanRelief(
 ): (turn: number) => number {
   let shift: number = Infinity;
   for (let k: number = 0; k < count; ++k) {
-    const delta: number = M.shortestDegrees(mark.bearing - angle(k));
+    const delta: number = AutoMovieGeometryMath.shortestDegrees(mark.bearing - angle(k));
     if (Math.abs(delta) < Math.abs(shift)) shift = delta;
   }
   const span: number = Math.max(mark.width, 2 * Math.abs(shift));
   return (turn: number): number => {
-    const d: number = Math.abs(M.shortestDegrees(turn - mark.bearing + shift));
+    const d: number = Math.abs(AutoMovieGeometryMath.shortestDegrees(turn - mark.bearing + shift));
     return (turn + shift * Math.max(0, 1 - d / span) + 360) % 360;
   };
 }

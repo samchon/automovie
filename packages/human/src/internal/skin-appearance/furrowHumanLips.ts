@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 
 import type { IHumanLipRelief } from "./IHumanLipRelief";
@@ -33,9 +33,9 @@ export function furrowHumanLips(seed: number): IHumanLipRelief {
     const rate: number = 4 + 6 * rand();
     for (let y: number = Math.ceil(begin); y < end; ++y) {
       const t: number = (y - begin) / (end - begin);
-      const envelope: number = U.smoothstepBetween(0, 0.24, t) *
+      const envelope: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 0.24, t) *
         (1 -
-        U.smoothstepBetween(0.58, 1, t));
+        AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.58, 1, t));
       const drift: number = AutoMovieGeometryMath.sin(phase + t * rate);
       const centre: number = x +
         bend * t +
@@ -108,12 +108,12 @@ export function furrowHumanLips(seed: number): IHumanLipRelief {
     const x: number = across * WIDTH;
     const h: number = Math.abs(place) * HALF;
     // The seam, the border and the corners stay level.
-    const fade: number = U.smoothstepBetween(0, 12, Math.min(h, HALF - h)) *
-      U.smoothstepBetween(0, 52, Math.min(x, WIDTH - x));
+    const fade: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 12, Math.min(h, HALF - h)) *
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 52, Math.min(x, WIDTH - x));
     if (fade === 0) return LEVEL;
     const away: number = Math.abs(place);
-    const core: number = U.smoothstepBetween(0.025, 0.19, away) *
-      U.smoothstepBetween(0, 0.3, 1 - away);
+    const core: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.025, 0.19, away) *
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 0.3, 1 - away);
     const y: number = place > 0 ? HALF - h : HALF + h;
     const wave = (sx: number, sy: number, stage: number): number => 2 * noiseHumanIris(x / sx, y / sy, seed + stage) -
       1;
@@ -134,11 +134,11 @@ export function furrowHumanLips(seed: number): IHumanLipRelief {
     );
     const group: number = wave(10, 8, 4);
     const fine: number = wave(3, 4, 5);
-    const flake: number = U.smoothstepBetween(0.47, 0.94, 0.48 * group + 0.63 * fine + 0.23 * wave(7, 39, 6)) *
-      U.smoothstepBetween(21, 60, h);
+    const flake: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.47, 0.94, 0.48 * group + 0.63 * fine + 0.23 * wave(7, 39, 6)) *
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(21, 60, h);
     return [
       fade * core * DEPTH * Math.max(-1, Math.min(1, 1.34 * roll + 0.048 * fine + 0.058 * group + 0.22 * flake)),
-      fade * U.smoothstepBetween(0, 0.14, 1 - away) * PIGMENT *
+      fade * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 0.14, 1 - away) * PIGMENT *
         (0.14 * wave(32, 24, 3) + 0.12 * group + 0.075 * fine - 0.28 * roll + 0.31 * Math.max(0, -roll) - 0.24 * flake),
     ];
   };

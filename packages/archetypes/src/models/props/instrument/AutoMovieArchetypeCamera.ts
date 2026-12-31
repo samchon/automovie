@@ -14,7 +14,7 @@ import { CAMERA_MODELS } from "../../../internal/handheld-electronics/CAMERA_MOD
 import { CAMERA_UNITS } from "../../../internal/handheld-electronics/CAMERA_UNITS";
 import { createCameraArchetype } from "../../../internal/handheld-electronics/createCameraArchetype";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Constructs a compact camera with a shutter key that presses, a glass lens in
@@ -106,6 +106,7 @@ export namespace AutoMovieArchetypeCamera {
    */
   export type Affordance =
     | "button"
+    | "buttonPush"
     | "grip"
     | "lens"
     | "face"
@@ -113,7 +114,7 @@ export namespace AutoMovieArchetypeCamera {
     | "viewfinder";
 
   /** A maker's camera or one of the author's own sizes. */
-  export type IParams = Detail.IOptions & (IPublishedParams | ISpecimenParams);
+  export type IParams = AutoMovieArchetypeDetail.IOptions & (IPublishedParams | ISpecimenParams);
 
   /** Optional scene ID and a whole compact-camera catalogue entry. */
   export interface IPublishedParams extends ICommonParams {

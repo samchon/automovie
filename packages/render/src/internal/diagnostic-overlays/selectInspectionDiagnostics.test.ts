@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { IAutoMovieInspectionDiagnostics as Diagnostics } from "@automovie/interface";
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import { reduceInspectionEpisodes } from "./reduceInspectionEpisodes";
 import { selectInspectionDiagnostics } from "./selectInspectionDiagnostics";
 
 const pair = ["dancer/hand", "wall"] as const;
 const obligation = { check: "collision", key: "dancer-wall", required: true, paths: pair };
-const present: Diagnostics.IFinding = {
+const present: IAutoMovieInspectionDiagnostics.IFinding = {
   check: obligation.check,
   key: obligation.key,
   paths: pair,
@@ -20,7 +20,7 @@ const present: Diagnostics.IFinding = {
 };
 
 /** Selected and unselected obligations at two independently authored film samples. */
-function audit(): Diagnostics.IAudit {
+function audit(): IAutoMovieInspectionDiagnostics.IAudit {
   return reduceInspectionEpisodes([
     {
       scope: "wide",
@@ -122,7 +122,7 @@ void test("selects the same evidence from a record read from its file and keeps 
 });
 
 void test("gives each coverage range the outcome of its own samples when the policy splits a continuing episode", () => {
-  const sample = (frame: number, required: boolean, findings: readonly Diagnostics.IFinding[]): Diagnostics => ({
+  const sample = (frame: number, required: boolean, findings: readonly IAutoMovieInspectionDiagnostics.IFinding[]): IAutoMovieInspectionDiagnostics => ({
     scope: "shot",
     time: { filmTime: frame / 24, outputFrame: frame },
     coverage: [{ ...obligation, required, success: true }],
@@ -130,7 +130,7 @@ void test("gives each coverage range the outcome of its own samples when the pol
   });
   // Frames 5 to 8 alternate optional and required checks; frames 6 and 7 see
   // the penetration, so one episode spans four one-frame coverage ranges.
-  const observations: Diagnostics.IAudit = reduceInspectionEpisodes([
+  const observations: IAutoMovieInspectionDiagnostics.IAudit = reduceInspectionEpisodes([
     sample(5, false, []),
     sample(6, true, [present]),
     sample(7, false, [present]),
@@ -149,9 +149,9 @@ void test("gives each coverage range the outcome of its own samples when the pol
 });
 
 void test("retains the witness's film time and checks coverage at the enclosing sample", () => {
-  const sample: Diagnostics.ITime = { filmTime: 2, outputFrame: 48 };
-  const witness: Diagnostics.ITime = { filmTime: 6.625 };
-  const observations: Diagnostics.IAudit = reduceInspectionEpisodes([{
+  const sample: IAutoMovieInspectionDiagnostics.ITime = { filmTime: 2, outputFrame: 48 };
+  const witness: IAutoMovieInspectionDiagnostics.ITime = { filmTime: 6.625 };
+  const observations: IAutoMovieInspectionDiagnostics.IAudit = reduceInspectionEpisodes([{
     scope: "wide",
     time: sample,
     coverage: [{ ...obligation, success: true }],

@@ -18,7 +18,8 @@ export function prepareRepeatSelection(root: IAutoMoviePartSpace) {
     if (repeat.keys !== undefined || typeof repeat.count === "number" ||
         (repeat.count === undefined && (!repeat.span ||
           (typeof repeat.span.length === "number" && typeof repeat.span.spacing === "number")))) return repeat;
-    let space: IAutoMoviePartSpace = bound ??= bindPartSpaceQuantities(root).space;
+    bound ??= bindPartSpaceQuantities(root).space;
+    let space: IAutoMoviePartSpace = bound;
     for (let i = 0; i <= index; ++i) {
       const child: IAutoMoviePartSpace.IChild | undefined = space.children?.find(({ name }) => name === path[i]);
       if (!child) break;

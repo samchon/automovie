@@ -3,8 +3,8 @@ import { AutoMovieGeometryMath, AutoMovieGeometrySpatialSearchOperations } from 
 import type { ICrossingForm } from "./ICrossingForm";
 
 /**
- * Prepare the form of a surface: weld the vertices that share a place, list its edges and the
- * pieces that hang together, and divide its triangles into a tree.
+ * Prepare the form of a surface: weld the vertices that share a place, list its edges, its rims
+ * and the pieces that hang together, and divide its triangles into a tree.
  *
  * Vertices are welded where they are given first and stay welded, so a seam that a deformation
  * would open stays shut. A triangle with two corners in one place bounds nothing and is left out.
@@ -27,7 +27,9 @@ export function prepareCrossingForm(
 
   const edges: number[] = [];
   const edgeKey = AutoMovieGeometryMath.createMeshEdgeKey(count);
-  const known: Set<number | string> = new Set();
+  const known: Map<number | string, number> = new Map();
+  /** How much more often each edge is run through from its lower vertex than from its higher one. */
+  const balance: number[] = [];
   const owned: Int32Array = new Int32Array(indices.length).fill(-1);
   const starts: Uint32Array = new Uint32Array(count + 1);
   for (let i: number = 0; i < indices.length; ++i) {
@@ -36,9 +38,15 @@ export function prepareCrossingForm(
     const low: number = Math.min(from, to);
     const high: number = Math.max(from, to);
     const key: number | string = edgeKey(low, high);
-    if (known.has(key)) continue;
-    known.add(key);
-    owned[i] = edges.length / 2;
+    const way: number = from === low ? 1 : -1;
+    const held: number | undefined = known.get(key);
+    if (held !== undefined) {
+      balance[held]! += way;
+      continue;
+    }
+    known.set(key, balance.length);
+    owned[i] = balance.length;
+    balance.push(way);
     edges.push(low, high);
     ++starts[low + 1]!;
     ++starts[high + 1]!;
@@ -74,6 +82,7 @@ export function prepareCrossingForm(
     indices,
     edges: Uint32Array.from(edges),
     owned,
+    rims: Uint32Array.from(balance.keys()).filter((edge: number): boolean => balance[edge] !== 0),
     starts,
     neighbours,
     links,

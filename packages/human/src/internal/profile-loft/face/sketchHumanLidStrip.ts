@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryPchip64 } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryPchip64 } from "@automovie/geometry";
 
 interface IGuide {
   readonly column: number;
@@ -29,7 +29,7 @@ export function sketchHumanLidStrip(
       if (value === target) return { column: i + 3, offset: off };
       // One nanometre resolves the position along
       // the guide well inside the skin's physical accuracy.
-      const offset = M.bracketedRoot((d) => distance(d) - target, previous, off, 1e-6);
+      const offset = AutoMovieGeometryMath.bracketedRoot((d) => distance(d) - target, previous, off, 1e-6);
       return { column: i + 2 + (offset - previous) / (off - previous), offset };
     };
     if (!entry && prior < under && value >= under) entry = crossing(under);

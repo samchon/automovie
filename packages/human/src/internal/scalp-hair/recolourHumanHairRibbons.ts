@@ -14,8 +14,10 @@ export function recolourHumanHairRibbons(
     for (let axis: number = 0; axis < 3; ++axis) {
       const value: number = points[i + axis]!;
       const corner: number = 2 * i + axis;
-      colors[corner] = colors[corner + 3] = value;
-      colors[back + corner] = colors[back + corner + 3] = value;
+      colors[corner + 3] = value;
+      colors[corner] = value;
+      colors[back + corner + 3] = value;
+      colors[back + corner] = value;
     }
   return colors;
 }

@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { AutoMovieGeometrySolidVector as V } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { ILoftFacing } from "./ILoftFacing";
 import type { ILoftSolidSketch } from "./ILoftSolidSketch";
 
@@ -18,8 +18,8 @@ export function measureLoftFacing(
   const normals: AutoMovieVector3Tuple[][] = rows.map((row, r) => row.map((
     _,
     j,
-  ) => V.unit(V.cross(
-    V.sub(beside(r, j + 1), beside(r, j - 1)), V.sub(beside(r + 1, j), beside(r - 1, j)),
+  ) => AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(
+    AutoMovieGeometrySolidVector.sub(beside(r, j + 1), beside(r, j - 1)), AutoMovieGeometrySolidVector.sub(beside(r + 1, j), beside(r - 1, j)),
   )) ?? [0, 0, 0]));
   return rows.map((row, r) =>
     row.map((point, j) => {
@@ -29,8 +29,8 @@ export function measureLoftFacing(
         [[r, j - 1], [r, j + 1], [r - 1, j], [r + 1, j]] as const
       ) {
         if (start && end && (s < 0 || s >= n)) continue;
-        const far: number = V.distance(point, beside(s, k));
-        const turn: number = V.distance(
+        const far: number = AutoMovieGeometrySolidVector.distance(point, beside(s, k));
+        const turn: number = AutoMovieGeometrySolidVector.distance(
           normals[r]![j]!,
           normals[(s + n) % n]![(k + m) % m]!,
         );

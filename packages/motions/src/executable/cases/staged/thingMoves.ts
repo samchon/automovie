@@ -10,7 +10,7 @@ import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assure } from "../../../internal/test/staging/assure";
 import { AutoMovieMotionTravel } from "../../../primitives/passage/AutoMovieMotionTravel";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { GROUND_TOP } from "./GROUND_TOP";
 import { levelOf } from "./levelOf";
 import { promised } from "./promised";
@@ -66,7 +66,7 @@ export function thingMoves({ thing, marks, faces = "keyed", turns = {}, ramp, ro
       keys: Object.entries(keys).map(([joint, values]) => ({ joint: jointOf(joint), pace: keyPace, values })),
       beats: beats.map(({ joints, stops, ramp, ...beat }) => ({ ...beat, ramp: ramp ?? beat.period / 2, ...(stops === undefined ? {} : { to: stops }), joints: Object.entries(joints).map(([joint, size]) => ({ ...jointOf(joint), size })) })),
     }),
-    ...(first === undefined || stays ? keyChecks : [seen.apart(frame, shifted(held(frame, STAGE_START), { x, y, z }), at(STAGE_START.id, end), { most: 0.05 })]),
+    ...(first === undefined || stays ? keyChecks : [bodySeen.apart(frame, shifted(held(frame, STAGE_START), { x, y, z }), at(STAGE_START.id, end), { most: 0.05 })]),
     ...Object.entries(turns).flatMap(([joint, turn]) => typeof turn === "number" ? [] : [
       promised(`${id} ${joint} reaches peak`, here(), at(STAGE_START.id, lasts ?? end),
         { type: "coordinate", coordinate: { body: id, ...jointOf(joint) } },

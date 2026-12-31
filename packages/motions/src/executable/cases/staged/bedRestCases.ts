@@ -13,7 +13,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { floorWay } from "./floorWay";
 import { GIVES } from "./GIVES";
@@ -43,7 +43,7 @@ export function bedRestCases(): readonly IStagedCase[] {
     rests("floor-lie-on-surface-side", 1.6 + RISES, () => [rises(at("lies/end")), ...back()], 1),
     rests("floor-turn-over-on-surface", 0.6 + ROLLS + 0.5 + 2 * ROLLS + 1, () => [
       rolls("rolls", at("lies/held"), [-90, 0], [ASIDE, MIDDLE], 0.5, false), rolls("turns", at("rolls/end"), [0, 180], [MIDDLE, MIDDLE + 0.12], 1, true), rollWay.onSide("left", "turns/on90"), rollWay.level("turns/rested"), rollWay.faces("down", "turns/rested"),
-      seen.past("hips", BED, AXES.left, "turns/rested", { least: limbs.metre(-0.35), most: limbs.metre(0.35) }),
+      bodySeen.past("hips", BED, AXES.left, "turns/rested", { least: limbs.metre(-0.35), most: limbs.metre(0.35) }),
     ]),
   ];
 }
@@ -71,7 +71,7 @@ function rests(name: string, seconds: number, does: companyCase.ICompany["does"]
       placeModel({ declaration: partModel("bed", AutoMovieArchetypePlatformBed.part({ kind: "single", height: HEIGHT, mass: 40, thickness: 0.2, squeeze: GIVES.mattress })), at: { x: CENTRE, y: 0, z: 0 }, fixed: true }),
       placeSitter({ id: "a", person, on: { x: EDGE, y: HEIGHT, z: Z }, facing: -90 }),
     ],
-    does: () => [lies(stays), rollWay.onSide("right", "lies/aside"), rollWay.level("lies/held", 25), seen.past("hips", "neck", AXES.ahead, "lies/held", { least: limbs.leg(0.377) }), ...does()],
+    does: () => [lies(stays), rollWay.onSide("right", "lies/aside"), rollWay.level("lies/held", 25), bodySeen.past("hips", "neck", AXES.ahead, "lies/held", { least: limbs.leg(0.377) }), ...does()],
   });
 }
 
@@ -110,7 +110,7 @@ function rises(from: IAutoMovieInstantReference): IAutoMovieStagingGroup {
 }
 
 function back(): IStagedCase.IStage["statements"] {
-  return [seen.moved("hips", STAGE_START.id, "rises/quiet", { most: limbs.leg(0.053) }), seen.leans("hips", "neck", AXES.up, "rises/quiet", { most: 15 })];
+  return [bodySeen.moved("hips", STAGE_START.id, "rises/quiet", { most: limbs.leg(0.053) }), bodySeen.leans("hips", "neck", AXES.up, "rises/quiet", { most: 15 })];
 }
 
 /** A region lies on the mattress. The seat slides over it, and the others stay where they came down. */

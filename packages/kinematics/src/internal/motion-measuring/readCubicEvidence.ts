@@ -18,7 +18,7 @@ export function readCubicEvidence(
   start: number,
   seconds: number,
 ): ICubicEvidence["raw"] | undefined {
-  if (!(seconds > 0) || curve.length !== 4) return undefined;
+  if (seconds <= 0 || curve.length !== 4) return undefined;
   const row: ICubicEvidence | undefined = ranges.get(
     `${body}/${coordinate}/${start}/${order}`,
   );

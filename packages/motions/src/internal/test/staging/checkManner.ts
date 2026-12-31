@@ -35,7 +35,12 @@ export function checkManner<Name extends string>({ seconds, gravity, props = [],
         ...named, ...beside,
         AutoMovieMotionVariation.manner({ id: "mood", body: "named", during: during(STAGE_START, null), of: [named[0].id], seed }),
       ],
-    });
+    }, ({ motion, report }) => JSON.stringify({
+      seed,
+      rounds: report.rounds,
+      beats: motion.instants.flatMap(({ statement: { path }, second }) =>
+        path.length === 2 && (path[0] === named[0].id || path[0] === beside[0].id) ? [[path.join("/"), second]] : []),
+    }));
     const readings = PAIR.map((id) => {
       holds(played, id);
       return read(played, id);

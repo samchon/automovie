@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanLimbTube } from "./IHumanLimbTube";
@@ -34,28 +34,7 @@ export function drapeHumanBust(
   if (rise <= 0) return at;
   const medial: number = Math.min(half, 90 - direction);
   if (medial <= 0 || half <= 0) return at;
-  const amplitude: number = Math.min(height / (2 * rise) / (4 * 27 / 3125), 9);
-  if (supports) {
-    // The central meridian has the greatest descent. Its height is
-    // proportional to 1 - s - amplitude * s³(1 - s)². Keep both turns
-    // of a returning profile, and the intervening steepest tangent.
-    // A shallow mound has no such pair and needs no extra stations.
-    const slope = (s: number): number => 1 + amplitude * s * s * (1 - s) * (3 - 5 * s);
-    const steepest: number = (6 + Math.sqrt(6)) / 10;
-    if (slope(steepest) < 0) {
-      const turn = (positive: number, negative: number): number => {
-        // Bisect adjacent representable stations so a near-double
-        // root remains on its own branch of the vertical profile.
-        for (;;) {
-          const next: number = (positive + negative) / 2;
-          if (next === positive || next === negative) return place - fold * next;
-          if (slope(next) < 0) negative = next;
-          else positive = next;
-        }
-      };
-      supports.push(turn(1, steepest), place - fold * steepest, turn(0.6, steepest));
-    }
-  }
+  const amplitude: number = Math.min((mound.sag ?? height / 2) / rise / (4 * 27 / 3125), 9);
   const wall = (station: number, turn: number): Point => {
     const point: Point = at(station, turn);
     if (station <= bottom) return point;
@@ -70,10 +49,38 @@ export function drapeHumanBust(
     ];
   };
   const footprint = (turn: number): number => {
-    const offset: number = 90 - Math.abs(M.shortestDegrees(turn - 90)) - direction;
+    const offset: number = 90 - Math.abs(AutoMovieGeometryMath.shortestDegrees(turn - 90)) - direction;
     const u: number = offset / (offset > 0 ? medial : half);
     return 1 - u * u;
   };
+  if (supports) {
+    // At a fixed bearing, s = down / sqrt(support). Differentiating
+    // the displaced station leaves support^(3/2) in the slope.
+    // The two turning points move towards one another on the sides.
+    const steepest: number = (6 + Math.sqrt(6)) / 10;
+    const spans = new Set<number>([1]);
+    for (const bearing of bearings) {
+      const support = footprint(bearing);
+      if (support > 0) spans.add(Math.sqrt(support));
+    }
+    for (const span of spans) {
+      const rate = amplitude * span * span * span;
+      const slope = (s: number): number => 1 + rate * s * s * (1 - s) * (3 - 5 * s);
+      if (slope(steepest) >= 0) continue;
+      const turn = (positive: number, negative: number): number => {
+        // Both brackets are in [0.6, 1], with at most 53 binary
+        // subdivisions before adjacent values. Keep each branch.
+        for (let i = 0; i < 53; ++i) {
+          const next: number = (positive + negative) / 2;
+          if (next === positive || next === negative) break;
+          if (slope(next) < 0) negative = next;
+          else positive = next;
+        }
+        return place - fold * span * positive;
+      };
+      supports.push(turn(1, steepest), place - fold * span * steepest, turn(0.6, steepest));
+    }
+  }
   // Each material meridian has one attachment to the intact rib ring.
   // Prepare its basis once, including the two attachment samples.
   const basis = (turn: number) => {

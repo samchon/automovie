@@ -7,7 +7,11 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertJoined } from "../../../internal/test/staging/assertJoined";
 import { assertMovingCut } from "../../../internal/test/staging/assertMovingCut";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { assertOutlastingBearing } from "../../../internal/test/staging/assertOutlastingBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { drawnAbout } from "../../../internal/test/staging/drawnAbout";
+import { findStatement } from "../../../internal/test/staging/findStatement";
+import { sharedDraws } from "../../../internal/test/staging/sharedDraws";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeJawedReacher } from "../../../internal/test/staging/placeJawedReacher";
@@ -74,6 +78,24 @@ describe("One holder that keeps one thing and puts another one down", (): void =
       assertJoined(played, body, [null, part], ["sorts/retained", "sorts/stowed", "sorts/selected", "sorts/settled", "sorts/leaves"]);
   });
 
+  test("a drawn end calls off every part of the act at one moment", (): void => {
+    const until = { ...STAGE_START, offset: drawnAbout(1.5) };
+    const opening = [{ coordinate: { body: "arm", of: "jaw" }, value: 0.1 }] as const;
+    const act = AutoMovieMotionSelectiveSetDown.stage({
+      id: "sorts", from: STAGE_START, until, takes: takes("kept", 0.15, { x: 0.1, y: 0.85, z: 0.6 }), stowed: 0.8,
+      stows: { to: { a: onPart("palm", "tip"), b: onPart("kept", "bottom") }, overlap: 0.1, holds: null, closes: null, stance: UNSTATED },
+      selects: {
+        ...takes("put", -0.15, { x: -0.1, y: 0.85, z: 0.6 }),
+        closes: { on: { bodies: ["put"] }, depth: 0, opens: opening, parts: null, members: [{ solid: { body: "arm", part: "jaw" }, by: [{ body: "arm", of: "jaw" }], later: 0, spread: 0.001 }] },
+      },
+      sets: { place: { a: onTable(0), b: onPart("put", "bottom"), clear: 0.04 }, arrives: 0.8, releases: 0.1, opens: { bends: opening, arrives: 0.1 }, returns: null, stays: null, stance: UNSTATED },
+    });
+    const name = "@SelectiveSetDown/cut.offset";
+    assert.deepEqual(sharedDraws(act), new Map([[1.5, name]]));
+    for (const part of ["takes", "stows", "selects", "closes", "sets"])
+      assert.deepEqual(findStatement(act, `${part}/way`, "group").until, { ...STAGE_START, offset: { type: "shared", id: name, number: until.offset } }, part);
+  });
+
   test.each(["holds", "opens", "parts", "cut"] as const)("a jaw of the holder closes on each thing, and what keeps the first one lets it go in the end, %s", (mode): void => {
     const returns = mode !== "holds";
     const opening = [{ coordinate: { body: "arm", of: "jaw" }, value: 0.1 }] as const;
@@ -125,16 +147,17 @@ describe("One holder that keeps one thing and puts another one down", (): void =
     });
     assertNear(played.second("sorts/end"), returns ? 5.4 : 5, "end");
     if (returns) {
-      if (mode === "parts") assertNear(played.second("sorts/way/selects/way/closes/end"), 5, "own parting finishes at release");
-      else assertNear(played.second("sorts/way/closes/end"), 4.9, "the jaw can open when support begins");
-      assertNear(played.second("sorts/way/selects/way/takes/end"), 5, "the grip lasts through the release");
+      if (mode === "parts") assertNear(played.second("sorts/selects/way/closes/end"), 5, "own parting finishes at release");
+      else assertNear(played.second("sorts/closes/end"), 4.9, "the jaw can open when support begins");
+      assertNear(played.second("sorts/selects/way/takes/end"), 5, "the grip lasts through the release");
       assertNear(played.value("arm", "jaw", 5), 0.1, "jaw opens before retreat");
       if (mode === "cut") {
         assertMovingCut(played, "arm", "tip", 5.2);
+        assertOutlastingBearing(played, "sorts/sets", "arm", 0);
         assert.ok(distanceOf(played.frame("arm", "tip", 5.4).position, back) > 0.001, "retreat was interrupted");
       } else {
         assertNear(distanceOf(played.frame("arm", "tip", 5.4).position, back), 0, "free hand returns");
-        assertNear(played.second("sorts/way/sets/way/places/end"), 5.45, "table holds beyond the return");
+        assertNear(played.second("sorts/sets/way/places/end"), 5.45, "table holds beyond the return");
       }
     }
     for (const side of ["left", "right"] as const) {

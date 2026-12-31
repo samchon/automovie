@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryIllinois,
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -56,6 +56,7 @@ const FREE: number = 0.4;
  * @param clear Way from the middle of the body to the plane at which the thigh ends.
  * @param way Way from the seat down to the fold.
  * @param girth Tape round one thigh at the fold.
+ * @param length Observed horizontal span of one attachment from the midline.
  */
 export function shapeHumanFold(
   trunk: IHumanLimbTube,
@@ -63,6 +64,7 @@ export function shapeHumanFold(
   clear: number,
   way: number,
   girth: number,
+  length?: number,
 ): IHumanFold {
   const level = { place: trunk.placeOf(seat) };
   const bone: IPoint = [seat[0], seat[2]];
@@ -91,6 +93,7 @@ export function shapeHumanFold(
     ...boundsOf(halves.map(({ out, half }) => from(bone, out, half))),
     inside: clear,
   };
+  const scale: number = length === undefined ? 1 : Math.min(length / hip.outside, 1) / runHumanFold.reach;
   /**
    * The oval goes on inside from the skin before and behind the bone. The hip stands out farther at its middle, before the pubis and
    * beside the cleft. An oval as deep as that rose from the front of the thigh to a ridge beside the groin.
@@ -104,7 +107,7 @@ export function shapeHumanFold(
     out,
     half,
     radius: reachHumanOval(inner, bone, out) * fillGroin(inner, out),
-    weight: U.smoothstepBetween(0, JOIN, -out[0] * half / (bone[0] - clear)),
+    weight: AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, JOIN, -out[0] * half / (bone[0] - clear)),
   });
   const rays = halves.map(oval);
   /** Skin at the size of the hip. Outside the bone it is that of the hip. @param flat 1 for the half of the hip at the plane and 0 for the oval. */
@@ -121,10 +124,10 @@ export function shapeHumanFold(
     const points: IPoint[] = rays.map(skinAt(flat));
     const own: IBounds = boundsOf(points);
     // Only the scale of the back changes through the second solve.
-    const release = (left: number): number => FREE * U.smoothstepBetween(
+    const release = (left: number): number => FREE * AutoMovieGeometryUnitStepOperations.smoothstepBetween(
       runHumanFold.RUN[0],
       runHumanFold.RUN[1],
-      left / hip.outside,
+      left / (scale * hip.outside),
     );
     const weights = points.map(([x, z]) => z > bone[1] ? 0 : release(x));
     const fitTo = (to: IBounds) => {
@@ -247,6 +250,7 @@ export function shapeHumanFold(
     back: fitted.reduce((low, point) => Math.min(low, point[1]), Infinity),
     flat,
     seat: { ...hip, flat: 1 },
+    ...(length !== undefined && { scale }),
     trials,
     at,
   };

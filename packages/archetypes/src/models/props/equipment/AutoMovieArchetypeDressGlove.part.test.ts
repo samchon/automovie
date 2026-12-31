@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 
@@ -9,13 +9,13 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeDressGlove as Glove } from "./AutoMovieArchetypeDressGlove";
+import { AutoMovieArchetypeDressGlove } from "./AutoMovieArchetypeDressGlove";
 
-test.each(Glove.CHOICES.kind)(
+test.each(AutoMovieArchetypeDressGlove.CHOICES.kind)(
   "stands a %s dress glove on its cuff at its reference height and mass",
   (kind) => {
-    const ref = Glove.REFERENCE[kind];
-    const part = Glove.part({ kind, side: "right" });
+    const ref = AutoMovieArchetypeDressGlove.REFERENCE[kind];
+    const part = AutoMovieArchetypeDressGlove.part({ kind, side: "right" });
     assertObjectPart(part, {
       kg: ref.mass,
       size: [undefined, ref.cuffLength + ref.handLength, ref.palmDepth],
@@ -31,8 +31,8 @@ test.each(Glove.CHOICES.kind)(
 test("mirrors left and right gloves along X", () =>
   readObjects(
     {
-      left: Glove.part({ kind: "leather", side: "left" }),
-      right: Glove.part({ kind: "leather", side: "right" }),
+      left: AutoMovieArchetypeDressGlove.part({ kind: "leather", side: "left" }),
+      right: AutoMovieArchetypeDressGlove.part({ kind: "leather", side: "right" }),
     },
     ({ site }) => {
       assertTriple(site("left", "cuffMouth").out, [0, -1, 0], "cuffMouth out");
@@ -43,7 +43,7 @@ test("mirrors left and right gloves along X", () =>
 
 test("binds measured cloth to the palm and all five finger stalls", () => {
   const sheet = { fabric: { bending: 0.00003, shear: 36 }, source: "cloth test" };
-  const measured = partYields(Glove.part({ kind: "knit", sheet }));
+  const measured = partYields(AutoMovieArchetypeDressGlove.part({ kind: "knit", sheet }));
   const panels = ["palm", "digit1", "digit2", "digit3", "digit4", "digit5"];
   const names = new Set(Object.keys(measured).map((key) => key.split(":")[0]));
   assert.deepEqual(names, new Set(panels));
@@ -54,17 +54,17 @@ test("binds measured cloth to the palm and all five finger stalls", () => {
     assert.ok(value.held.length > 0, key);
     assert.equal(value.along, "y");
   }
-  assert.deepEqual(Object.keys(partYields(Glove.part({ kind: "knit" }))), []);
+  assert.deepEqual(Object.keys(partYields(AutoMovieArchetypeDressGlove.part({ kind: "knit" }))), []);
 });
 
 test("both hands support the glove palm and each finger at wear", () => {
   const sheet = { fabric: { bending: 0.00003, shear: 36 }, source: "glove specimen" };
-  for (const kind of Glove.CHOICES.kind)
+  for (const kind of AutoMovieArchetypeDressGlove.CHOICES.kind)
     for (const side of ["left", "right"] as const) {
-      const glove = Glove.part({ kind, side, sheet });
-      const { publication } = prepareArchetype(Glove.create({ ...Glove.REFERENCE[kind], kind, side, sheet }));
+      const glove = AutoMovieArchetypeDressGlove.part({ kind, side, sheet });
+      const { publication } = prepareArchetype(AutoMovieArchetypeDressGlove.create({ ...AutoMovieArchetypeDressGlove.REFERENCE[kind], kind, side, sheet }));
       readObjects({ glove }, ({ site }) => {
-        const laws = requireArchetypeFixture(compiler.model.product(publication, { type: "yields" }));
+        const laws = requireArchetypeFixture(archetypeFamilyCompiler.model.product(publication, { type: "yields" }));
         assert.deepEqual(Object.keys(laws).sort(), ["digit1", "digit2", "digit3", "digit4", "digit5", "palm"]);
         for (const law of Object.values(laws)) {
           assert.equal(law.type, "sheet");
@@ -79,7 +79,7 @@ test("both hands support the glove palm and each finger at wear", () => {
 
 test("places the index pull from the cuff and the chosen finger shortening", () =>
   readObjects({
-    glove: Glove.part({
+    glove: AutoMovieArchetypeDressGlove.part({
       side: "right", handLength: 0.2, cuffLength: 0.07,
       palmWidth: 0.096, palmDepth: 0.04, thickness: 0.002,
       build: { short: { index: 1, middle: 0, ring: 0.8, little: 2.5 } },

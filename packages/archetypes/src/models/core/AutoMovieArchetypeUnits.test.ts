@@ -8,7 +8,7 @@ import { openPartFixture } from "../../internal/test/archetypes/openPartFixture"
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeCar } from "../vehicles/land/AutoMovieArchetypeCar";
 import { AutoMovieArchetypeBow } from "../weapons/AutoMovieArchetypeBow";
-import { AutoMovieArchetypePart as A } from "./AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "./AutoMovieArchetypePart";
 import { AutoMovieArchetypeUnits } from "./AutoMovieArchetypeUnits";
 
 const compiler = new AutoMovieCompiler();
@@ -30,7 +30,7 @@ test("the mounted tyre spans the rim and both metric sidewalls", () => {
   ] as const) {
     const car = requireArchetypeFixture(
       compiler.model.compile(
-        A.model("car", A.use(AutoMovieArchetypeCar.part(spec), { seed: 3 })),
+        AutoMovieArchetypePart.model("car", AutoMovieArchetypePart.use(AutoMovieArchetypeCar.part(spec), { seed: 3 })),
       ),
     );
     const tyreParts = car.model.parts

@@ -8,16 +8,9 @@
 
 ## Texture edits
 
-Keep prepared readers for built-in layers in the compiler session. Match the immutable skin, pigmentation, finish, resolution and the base used for scalp hair or attachments. Track custom attachment factories and the earlier layers they read separately. Keep callbacks out of layer results.
-
-Reuse chart indices, texture coordinates, normals, density and tangent frames only for the same prepared body, resolution and presence of pigmentation. Discard pixel ownership after painting. Reuse a finished map only while its inputs and chart layout agree.
-
-Change one trait at a time. Compare split rows, map bytes, image identifiers, seam colors and ordered findings with a fresh bake. Count chart, color and grain builds and expression target reads separately.
-
-- Change color alone and require unchanged relief. Change only a pattern's relief and require unchanged albedo.
-- Change an iris color and preserve scleral tissue and body pixels. Refresh any image identifier derived from the changed pigment. Trace seed, vessel and redness changes through both scleras and the color shared with the lids.
-
-When only oiliness changes, update reflection strength and reuse the finished roughness map. Verify that no second roughness image is allocated. Compare strength bytes with a full bake across skin, nails and the padding around texture charts.
+- Keep prepared readers for built-in layers in the compiler session, keyed by immutable skin, pigmentation, finish, resolution and scalp-hair or attachment base. Track custom attachment factories and the earlier layers they read separately, and keep callbacks out of layer results.
+- Reuse prepared chart data and finished maps only while inputs and chart layout agree. Discard transient pixel ownership after painting.
+- Decouple independent appearance traits so single-trait edits rebuild only affected maps and match a fresh bake: separate color from relief, keep iris pigment separate from scleral and body pixels (refreshing pigment-derived image IDs and propagating vascular and redness changes across both scleras and shared lid color), and update oiliness reflection strength without allocating a second roughness map.
 
 ## Hair
 

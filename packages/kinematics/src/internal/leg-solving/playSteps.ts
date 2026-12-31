@@ -21,7 +21,9 @@ import { measureClearance } from "../edge-passing/measureClearance";
 import { needsSolids } from "../edge-passing/needsSolids";
 import { prepareSolids } from "../edge-passing/prepareSolids";
 import { findingsOf } from "../finding-placing/findingsOf";
+import { stagingFinding } from "../finding-placing/stagingFinding";
 import { tellAt } from "../finding-placing/tellAt";
+import type { IKeptFlight } from "../flight-timing/IKeptFlight";
 import { timeFlights } from "../flight-timing/timeFlights";
 import { bindStarts } from "../frame-moving/bindStarts";
 import { groundTracks } from "../frame-moving/groundTracks";
@@ -47,6 +49,7 @@ import { nameSwings } from "../span-correcting/nameSwings";
 import { bindPoses } from "../target-solving/bindPoses";
 import { leadTargets } from "../target-solving/leadTargets";
 import { prepareTargetBodies } from "../target-solving/prepareTargetBodies";
+import { prepareTargetTimes } from "../target-solving/prepareTargetTimes";
 import { recallPoses } from "../target-solving/recallPoses";
 import type { ICorrected } from "./ICorrected";
 import type { ILegAsked } from "./ILegAsked";
@@ -54,6 +57,7 @@ import type { ILook } from "./ILook";
 import type { ILooked } from "./ILooked";
 import type { ILooks } from "./ILooks";
 import type { IMovement } from "./IMovement";
+import type { IMovementScore } from "./IMovementScore";
 import type { IOpenedLeg } from "./IOpenedLeg";
 import type { IPassState } from "./IPassState";
 import type { IPasses } from "./IPasses";
@@ -65,6 +69,7 @@ import { beginChanged } from "./beginChanged";
 import { checkMovement } from "./checkMovement";
 import { collectHeld } from "./collectHeld";
 import { compareScores } from "./compareScores";
+import { findReached } from "./findReached";
 import { firstWay } from "./firstWay";
 import { holdFindings } from "./holdFindings";
 import { moveRound } from "./moveRound";
@@ -80,6 +85,7 @@ import { settleKept } from "./settleKept";
 import { settleSeconds } from "./settleSeconds";
 import { settleStep } from "./settleStep";
 import { startBodies } from "./startBodies";
+import { tellUnprovedContacts } from "./tellUnprovedContacts";
 import { tellUnplaced } from "./tellUnplaced";
 import { untestedCheck } from "./untestedCheck";
 import { valueOrBefore } from "./valueOrBefore";
@@ -115,6 +121,9 @@ import { valueOrBefore } from "./valueOrBefore";
  * that no longer hold. The ways between its poses ask first, before its masses, and what its
  * corrected joints need asks after them. A flight asks with the ways, because its fall gives its time.
  *
+ * A finished movement that has led a body to something loose that ran without it, or has drawn something loose out
+ * to what it did not know of, is played again too, at the same seconds and with both together.
+ *
  * It always gives a movement. A part of the work that finds nothing is told at its body, and the work goes
  * on with the movement as it was before that part.
  *
@@ -149,6 +158,8 @@ export function playSteps(
     enterClearance(name);
   };
   let replay: ReturnType<typeof replayLoads> | undefined;
+  // Rests, starts and strikes change frames and never the moments of a statement, so both plays share the sweep.
+  let targetTimes: prepareTargetTimes.ITimes | undefined;
   const independent = new Map<number, {
     readonly before: IMark;
     readonly after: IMovement;
@@ -187,6 +198,8 @@ export function playSteps(
     corrections: [],
     masses: [],
   };
+  const unordered: ITimed = timed;
+  const { pieces: laidPieces } = movement;
   timed = valueOrBefore(
     timed.passes,
     [],
@@ -330,7 +343,7 @@ export function playSteps(
     assumed: [],
   }, before);
   if (first.type === "again") return first;
-  if (first.loaded === null) return first.close();
+  if (first.loaded === null) return settle(first);
   // The steps before the first one that did not know its loads would come out as they are.
   const mark: IProgress = first.before(first.loaded.step);
   const { loads } = first.played.movement.outside;
@@ -347,10 +360,45 @@ export function playSteps(
     first.played.looked,
   );
   if (second.type === "again") return second;
-  const [one, other] = [first, second].map(({ played }) =>
-    scoreMovement(timed.staging, played.checked),
+  const score: IMovementScore = scoreMovement(timed.staging, second.played.checked);
+  return settle(
+    compareScores(scoreMovement(timed.staging, first.played.checked, undefined, score), score) < 0 ? first : second,
   );
-  return (compareScores(one!, other!) < 0 ? first : second).close();
+
+  /** Take a movement, or play once more when something came to a loose thing in it that ran without it. */
+  function settle(passed: IPassed): IPlayedSteps | IRetimed {
+    const reached: ReturnType<typeof findReached> = findReached({
+      timed: unordered,
+      requests: timed.requests,
+      laid: laidPieces,
+      finished: passed.played.movement,
+      state,
+    });
+    if (reached === null) return passed.close();
+    const { looked } = passed.played;
+    if (reached.isOrdered && solve !== null)
+      return {
+        type: "again",
+        timed: declared,
+        state: reached.state,
+        ...(looked !== null && { looked }),
+        looks,
+      };
+    const { bodies } = timed.staging;
+    for (const { body, beside } of reached.missed) {
+      const near: string = beside.map((one) => bodies[one]!.id).join(", ");
+      declared.passes.tell(stagingFinding({
+        kind: "undecided",
+        severity: "warning",
+        segments: ["bodies", body],
+        value: near,
+        expected: "Loose things that run with everything that comes near them",
+        reason: `In the solved movement ${near} and something loose of ${bodies[body]!.id} can be at one place. It was run without them, and no other round lets it wait for them. Whether they touch is not known.`,
+        fix: "Keep these bodies apart, or state a meeting or a relation between them.",
+      }));
+    }
+    return passed.close();
+  }
 
   /** Play all steps from one of them on. What an earlier play has seen helps the first of them. */
   function playFrom(
@@ -508,6 +556,8 @@ export function playSteps(
 
       const stood: ITimed = timed;
       const toldBefore: number = told.length;
+      /** Flights that were timed before, those of all legs or else those of the leads of this step. */
+      const flown: IKeptFlight[] = stood.passes.flights?.timed ?? [];
       /** Lead the step through its targets and move its masses over that way. */
       const lead = (
         part: string,
@@ -520,6 +570,7 @@ export function playSteps(
           step,
           knots,
           heard,
+          targetTimes ??= prepareTargetTimes(stood),
         );
         const { targets, plans } = led;
         ({ timed } = led);
@@ -532,7 +583,7 @@ export function playSteps(
         // Time flights immediately once target poses exist, before liftOverEdges/leadAround, so retiming never wastes edge passes.
         const flights: ReturnType<typeof timeFlights> = solve === null
           ? { success: true, value: [] }
-          : timeFlights(timed, led.movement.pieces, step);
+          : timeFlights(timed, led.movement.pieces, step, flown);
         findingsOf(flights).forEach((finding) => timed.passes.tell(finding));
         const settled: IRetiming = madeOr(
           step,
@@ -744,6 +795,7 @@ export function playSteps(
       },
       close: () => {
         told.forEach((one) => declared.passes.tell(...one));
+        tellUnprovedContacts(declared, checked.answers.requirements, end);
         return loaded === null
           ? played
           : {

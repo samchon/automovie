@@ -1,0 +1,189 @@
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
+import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { buildAssembly } from "./buildAssembly";
+
+type Measure = IAutoMovieModelDeclaration.IExpression<string>;
+type Part = Parameters<typeof buildAssembly>[0]["parts"][string];
+
+/** Declare a long gun with its barrel, stock, action and trigger controls. */
+export function declareLongGunPart(input: {
+  readonly kind?: "carbine" | "shotgun" | "musket" | "rifle" | "leverAction";
+  readonly model?: string;
+  readonly length?: Measure;
+  readonly barrel?: Measure;
+  readonly kg?: Measure;
+  readonly colors?: Readonly<Partial<Record<string, string>>>;
+  readonly [key: string]: unknown;
+} = {}): IAutoMoviePartAssembly {
+  const kind = input.kind ?? "carbine";
+  const defaults = {
+    carbine: { length: 0.7747, mass: 3.13, barrel: 0.4064 },
+    shotgun: { length: 1.0033, mass: 3.18, barrel: 0.7112 },
+    musket: { length: 1.473, mass: 4.54, barrel: 0.811 },
+    rifle: { length: 1.1049, mass: 4.082, barrel: 0.5969 },
+    leverAction: { length: 0.9811, mass: 3.402, barrel: 0.508 },
+  }[kind]!;
+  const length = input.length ?? defaults.length;
+  const barrel = input.barrel ?? defaults.barrel;
+  const halfBarrel = AutoMovieArchetypeMeasure.product([0.5, barrel]);
+  const stockLength = AutoMovieArchetypeMeasure.difference(length, barrel);
+  const stockColor = input.colors?.stock ?? "#6b4a2f";
+  const steel = input.colors?.steel ?? "#2c2f33";
+  const parts: Record<string, Part> = {
+    barrel: {
+      shape: { type: "tube", stations: [{ y: 0, outer: 0.011 }, { y: barrel, outer: 0.011 }] },
+      frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "x", degrees: 90 }]),
+      material: "steel", color: steel, weight: { type: "allocated" },
+    },
+    stock: {
+      shape: { type: "box", width: 0.04, height: 0.11, depth: stockLength },
+      at: [0, -0.075, AutoMovieArchetypeMeasure.product([0.5, stockLength])],
+      material: "wood", color: stockColor, weight: { type: "allocated" },
+    },
+    foreEnd: {
+      shape: { type: "box", width: 0.05, height: 0.05, depth: AutoMovieArchetypeMeasure.product([0.2, barrel]) },
+      at: [0, -0.015, AutoMovieArchetypeMeasure.product([0.6, barrel])],
+      material: "wood", color: stockColor, weight: { type: "allocated" },
+    },
+    trigger: {
+      shape: { type: "box", width: 0.008, height: 0.02, depth: 0.006 },
+      at: [0, -0.05, AutoMovieArchetypeMeasure.product([0.35, length])],
+      material: "steel", color: steel, weight: { type: "allocated" },
+      motion: { type: "slide", range: [0, 0.006], control: "trigger" },
+    },
+  };
+  const sites: Record<string, IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartLeaf.ISurface, string>> = {
+    butt: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, -0.075, 0], []) }),
+    foreEnd: AutoMovieArchetypeContact.grip({
+      frame: AutoMovieArchetypeLocalFrame.facing([0, -0.015, AutoMovieArchetypeMeasure.product([0.6, barrel])], [0, -1, 0], [0, 0, 1]),
+      length: AutoMovieArchetypeMeasure.product([0.2, barrel]),
+      radius: 0.025,
+    }),
+    grip: AutoMovieArchetypeContact.grip({
+      frame: AutoMovieArchetypeLocalFrame.facing([0, -0.075, AutoMovieArchetypeMeasure.product([0.3, stockLength])], [0, -1, 0], [0, 0, 1]),
+      length: 0.1,
+      radius: 0.02,
+    }),
+    mouth: AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.facing([0, 0, barrel], [0, 0, 1], [0, 1, 0]),
+    }),
+    sight: AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.turns([0, 0.016, AutoMovieArchetypeMeasure.product([0.1, barrel])], []),
+    }),
+    frontSight: AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.turns([0, 0.016, AutoMovieArchetypeMeasure.product([0.96, barrel])], []),
+    }),
+    trigger: AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.turns([0, -0.05, AutoMovieArchetypeMeasure.product([0.35, length])], []),
+    }),
+    triggerFace: AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.facing([0, -0.05, AutoMovieArchetypeMeasure.product([0.35, length])], [0, 0, 1], [0, 1, 0]),
+    }),
+  };
+  if (kind === "carbine") {
+    parts.action = {
+      shape: { type: "box", width: 0.03, height: 0.02, depth: 0.08 },
+      at: [0, -0.02, AutoMovieArchetypeMeasure.product([0.9, barrel])],
+      material: "steel", color: steel, weight: { type: "allocated" },
+      motion: { type: "hinge", range: [0, 90], control: "action" },
+    };
+    parts.stockRelease = {
+      shape: { type: "box", width: 0.01, height: 0.01, depth: 0.02 },
+      at: [0, -0.05, AutoMovieArchetypeMeasure.product([0.8, stockLength])],
+      material: "steel", color: steel, weight: { type: "allocated" },
+      motion: { type: "hinge", range: [0, 45], control: "stockRelease" },
+    };
+    parts.stockSlide = {
+      shape: { type: "box", width: 0.01, height: 0.02, depth: 0.08 },
+      at: [0, -0.08, AutoMovieArchetypeMeasure.product([0.5, stockLength])],
+      material: "steel", color: steel, weight: { type: "allocated" },
+      motion: { type: "slide", range: [0, 0.0825], control: "stock" },
+    };
+    sites.action = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, -0.02, AutoMovieArchetypeMeasure.product([0.9, barrel])], []) });
+    sites.chamber = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, 0, AutoMovieArchetypeMeasure.product([0.9, barrel])], []) });
+    sites.ejection = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0.01, 0, AutoMovieArchetypeMeasure.product([0.9, barrel])], []) });
+    sites.stock = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, -0.075, 0], []) });
+  } else if (kind === "shotgun") {
+    parts.pump = {
+      shape: { type: "box", width: 0.05, height: 0.05, depth: 0.15 },
+      at: [0, -0.015, AutoMovieArchetypeMeasure.product([0.6, barrel])],
+      material: "wood", color: stockColor, weight: { type: "allocated" },
+      motion: { type: "slide", range: [0, 0.09], control: "pump" },
+    };
+    sites.action = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, 0, AutoMovieArchetypeMeasure.product([0.95, barrel])], []) });
+    sites.chamber = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, 0, AutoMovieArchetypeMeasure.product([0.95, barrel])], []) });
+    sites.ejection = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0.01, 0, AutoMovieArchetypeMeasure.product([0.95, barrel])], []) });
+    sites.pump = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, -0.015, AutoMovieArchetypeMeasure.product([0.6, barrel])], []) });
+  } else if (kind === "musket") {
+    parts.cock = {
+      shape: { type: "box", width: 0.01, height: 0.025, depth: 0.015 },
+      at: [-0.03, 0.02, AutoMovieArchetypeMeasure.product([0.3, barrel])],
+      material: "steel", color: steel, weight: { type: "allocated" },
+      motion: { type: "hinge", range: [0, 50], control: "cock" },
+    };
+    parts.frizzen = {
+      shape: { type: "box", width: 0.015, height: 0.02, depth: 0.01 },
+      at: [-0.03, 0.02, AutoMovieArchetypeMeasure.product([0.32, barrel])],
+      material: "steel", color: steel, weight: { type: "allocated" },
+      motion: { type: "hinge", range: [0, 60], control: "frizzen" },
+    };
+    parts.ramrod = {
+      shape: { type: "tube", stations: [{ y: 0, outer: 0.006 }, { y: barrel, outer: 0.006 }] },
+      frame: AutoMovieArchetypeLocalFrame.turns([0, -0.045, 0], [{ axis: "x", degrees: 90 }]),
+      material: "steel", color: steel, weight: { type: "allocated" },
+      motion: { type: "slide", range: [0, 0.3], control: "ramrod" },
+    };
+    for (const name of ["bayonet", "bayonetEntry", "cock", "frizzen", "pan", "pipe", "ramrod", "spur"]) {
+      sites[name] = AutoMovieArchetypeContact.point({
+        frame: AutoMovieArchetypeLocalFrame.turns([-0.03, 0.02, AutoMovieArchetypeMeasure.product([0.3, barrel])], []),
+      });
+    }
+    sites.bayonetEntry = AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.facing([0, 0, AutoMovieArchetypeMeasure.sum([barrel, 0.12])], [0, 0, 1], [0, 1, 0]),
+    });
+  } else if (kind === "rifle") {
+    parts.bolt = {
+      shape: { type: "tube", stations: [{ y: 0, outer: 0.012 }, { y: 0.12, outer: 0.012 }] },
+      frame: AutoMovieArchetypeLocalFrame.facing([0, 0, AutoMovieArchetypeMeasure.product([0.9, barrel])], [0, 0, 1], [1, 0, 0]),
+      material: "steel", color: steel, weight: { type: "allocated" },
+      motion: { type: "hinge", range: [0, 70], control: "bolt" },
+    };
+    parts.boltSlide = {
+      shape: { type: "box", width: 0.02, height: 0.02, depth: 0.02 },
+      at: [0.02, 0, AutoMovieArchetypeMeasure.product([0.9, barrel])],
+      material: "steel", color: steel, weight: { type: "allocated" },
+      motion: { type: "slide", range: [0, 0.09], control: "boltSlide" },
+    };
+    for (const name of ["bolt", "boltSlide", "chamber", "magazine"]) {
+      sites[name] = AutoMovieArchetypeContact.point({
+        frame: AutoMovieArchetypeLocalFrame.turns([0, 0, AutoMovieArchetypeMeasure.product([0.9, barrel])], []),
+      });
+    }
+  } else {
+    parts.lever = {
+      shape: { type: "box", width: 0.01, height: 0.01, depth: 0.1 },
+      at: [0, -0.07, AutoMovieArchetypeMeasure.product([0.95, barrel])],
+      material: "steel", color: steel, weight: { type: "allocated" },
+      motion: { type: "hinge", range: [0, 60], control: "lever" },
+    };
+    parts.hammer = {
+      shape: { type: "box", width: 0.01, height: 0.02, depth: 0.02 },
+      at: [0, 0.05, AutoMovieArchetypeMeasure.product([0.95, barrel])],
+      material: "steel", color: steel, weight: { type: "allocated" },
+      motion: { type: "hinge", range: [0, 40], control: "hammer" },
+    };
+    for (const name of ["action", "chamber", "ejection", "hammer", "lever"]) {
+      sites[name] = AutoMovieArchetypeContact.point({
+        frame: AutoMovieArchetypeLocalFrame.turns([0, 0, AutoMovieArchetypeMeasure.product([0.95, barrel])], []),
+      });
+    }
+  }
+  return buildAssembly({
+    parts,
+    sites,
+    totalKg: input.kg ?? defaults.mass,
+  });
+}

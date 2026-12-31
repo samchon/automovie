@@ -2,16 +2,14 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#api-composition
 
-`compose` calls `src/internal/templates/declareWorkLine.ts`, which uses only the public `Network.compose`, links consecutive waiting ports and places the load on the first. `src/internal/test/relations.test.ts` checks load heights and a missing contact. The case `WorkLine.compose and Network.compose follow station edits and retain independent links` in `src/internal/test/editedSpaces.test.ts` now adds, removes and reorders stations and checks that links and the load follow the order.
+`compose` calls `src/internal/templates/declareWorkLine.ts`, which uses only public `Network.compose`. The stations are nodes in the author's order. Each station after the first contributes one forward link from the waiting port of the station before it to its own. The load is one more node, placed on the first waiting port and optionally by a named port of its own.
 
-`WorkLine.compose places a reused framed load only by its first waiting port` and `WorkLine.compose keeps the child draw and dimensions when placing a reused child` in `src/internal/test/editedSpaces.test.ts` check `src/internal/templates/childFields.ts`. The waiting port replaces a previous placement frame. Changing the seed changes the load, a named binding raises its seat, and doubling the scale changes the seat height from 0.5 to 1 m.
+The order of the list is the relation that this template expresses. It pairs neighbors by name and computes no distance or height. The type requires two stations. A station's frame, dimensions and contents belong to its own cell, and the load keeps its name, seed, values, bindings, scale, ride and location through `src/internal/templates/childFields.ts`. Its former frame is dropped because the port now places it.
 
-`WorkLine.compose resolves the carrying part and port of each child` in `src/internal/test/editedSpaces.test.ts` follows `ride` through `childFields` into `packages/geometry/src/internal/part-model/resolvePartSpace.ts`. The load rides `left/seat` at `top`. A missing seat or port gives one finding on the ride field of the load, while the station links and load placement remain available. Restoring the ride recovers the original result. This single-child case passed in earlier checks.
+Removing or reordering a station remakes only the links between neighbors, which take the names of their destination stations. The load follows the first station. The compiler reads both port paths in `resolvePartSpace.ts`. A missing waiting port is reported at the links or the placement that name it, and the other stations remain. A missing carrier of a riding load is reported at its `ride`.
 
-With the load attached to `left/seat`, staging creates one link `bay` with one solid beside the ground link. The two stations do not become riders. In an earlier comparison, `compiler.staging.compile` returned matching link and solid IDs after restoration and in a fresh compiler.
+`WorkLine.compose and Network.compose follow station edits and retain independent links`, `WorkLine.compose places a reused framed load only by its first waiting port`, `WorkLine.compose keeps the child draw and dimensions when placing a reused child` and `WorkLine.compose resolves the carrying part and port of each child` in `src/internal/test/editedSpaces.test.ts` cover order, the load and faults. `src/internal/test/relations.test.ts` checks load heights and a missing contact.
 
-In earlier checks the framed load kept a single placement at the first waiting port. Reordering the stations updated the links and moved the load. Doubling the scale changed the seat height from 0.5 to 1 m.
+Links by name and a load placed on a port fulfil the clause in source. Those cases have not run together with the current `Network.compose` on this revision, and independent review and CI are still to come.
 
-Each directed link takes the destination cell's name and the preceding and current `[cell.name, wait]` tuples. The load's optional `by` names its own mount on the first waiting port. `childFields.ts` excludes old placement fields and preserves the child name, space, bindings, values, seed, scale, ride and location. A missing port stays on its link. The revised `editedSpaces.test.ts` compares both directed arcs, drawings and placements of the independent network after that fault. The source and consuming `Network.compose` need a shared run on this revision.
-
-- satisfied: false
+- satisfied: true

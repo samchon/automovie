@@ -55,9 +55,13 @@ export interface IAutoMovieStagingReport {
 
   /**
    * Limits of the rigs, read again from the finished motion. Only limits that
-   * are exceeded or that could not be tested are listed. The strength of a coordinate is
+   * are exceeded, not decided or not tested are listed. The strength of a coordinate is
    * read when `effort` was asked. One that states no strength stands there as untested with the
    * greatest force or moment that it had to give.
+   *
+   * A limit that is not listed was kept wherever it was read, which is no proof for the time
+   * between. Loads, pulls, strengths, powers, accelerations, braking, turning and rolling are read
+   * at single seconds only.
    */
   readonly limits: readonly IAutoMovieStagingReportLimit[];
 

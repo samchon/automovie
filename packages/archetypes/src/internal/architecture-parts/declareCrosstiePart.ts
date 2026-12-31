@@ -1,7 +1,7 @@
 import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeCrosstie as Crosstie } from "../../models/architecture/structure/AutoMovieArchetypeCrosstie";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { AutoMovieArchetypeCrosstie } from "../../models/architecture/structure/AutoMovieArchetypeCrosstie";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
 import { TIE_SIZES } from "../mounted-fixtures/TIE_SIZES";
@@ -14,7 +14,7 @@ import { dressOf } from "../sport-parts/dressOf";
 import { edgeSite } from "./edgeSite";
 import { padSite } from "./padSite";
 
-type Dimension = Crosstie.Dimension;
+type Dimension = AutoMovieArchetypeCrosstie.Dimension;
 
 const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
   height: "m",
@@ -25,12 +25,12 @@ const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
 
 /** Declare a timber railway crosstie as a reusable part. */
 export function declareCrosstiePart(
-  params: Crosstie.IPartParams = {},
+  params: AutoMovieArchetypeCrosstie.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { section, tieLength, colors: chosen, ...stated } = params;
   const color: string = chosen?.tie ?? FIXTURE_COLORS.crosstie.tie;
   const defaults: Readonly<Partial<Record<Dimension, number>>> = {
-    ...Crosstie.REFERENCE,
+    ...AutoMovieArchetypeCrosstie.REFERENCE,
     ...TIE_SIZES.section[section ?? "7x9in"],
     ...TIE_SIZES.length[tieLength ?? "8ft6in"],
   };
@@ -54,7 +54,7 @@ export function declareCrosstiePart(
             solids: {
               crosstie: {
                 shape: { type: "box", width: length, height, depth: width },
-                at: [0, M.times(0.5, height), M.times(0.5, width)],
+                at: [0, MEASURE.times(0.5, height), MEASURE.times(0.5, width)],
                 material: "wood",
                 color,
                 weight: { type: "allocated" },
@@ -62,7 +62,7 @@ export function declareCrosstiePart(
               },
             },
             sites: {
-              top: padSite([length, width], [0, height, M.times(0.5, width)], facing("+y")),
+              top: padSite([length, width], [0, height, MEASURE.times(0.5, width)], facing("+y")),
               edge: edgeSite(length, [0, height, width], facing("+y", "+x")),
             },
           },

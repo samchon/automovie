@@ -271,6 +271,41 @@ test("a spreading without a start reads the first shifts once, and one with a st
   far.shifts.forEach((shift, id) => assert.ok(Math.abs(shift - bare.shifts[id]!) < 1e-3));
 });
 
+test("a face without a size that was stiffened eases again where a start moves its corners alike", () => {
+  // The last vertex stands where the second does, so the second face is a line.
+  const prepare = () => {
+    const work: string[] = [];
+    const solve = prepareLoftSpread({
+      count: 4, indices: new Uint32Array([0, 1, 2, 1, 3, 2]), owners: new Int32Array(4),
+      girths: new Float64Array(4).fill(1),
+      positions: new Float64Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0]),
+      ways: () => [[1, 0, 0], [0, 1, 0]],
+      observe: (kind, vertices) => { work.push(`${kind}:${vertices}`); },
+    });
+    return {
+      work,
+      ask: (id: number) => {
+        const [wishes, weights]: [Float64Array, Float64Array] = [new Float64Array(8), new Float64Array(4)];
+        wishes[2 * id] = 0.25;
+        weights[id] = 1;
+        return solve({
+          wishes, weights, least: 0, start: new Float64Array(8),
+          holds: Float64Array.from({ length: 12 }, (_, i) => i % 3 === 1 ? 0 : 1),
+        });
+      },
+    };
+  };
+  const [used, fresh] = [prepare(), prepare()];
+  used.ask(0);
+  // Its corners part, so it is summed again with more stiffness.
+  assert.ok(used.work.filter((step) => step.startsWith("sum")).length > 1);
+  used.work.length = 0;
+  // A face that stayed stiff would need fewer rounds than one of a new net.
+  assert.deepEqual(used.ask(2), fresh.ask(2));
+  assert.deepEqual(used.work, fresh.work);
+  assert.ok(fresh.work.filter((step) => step.startsWith("sum")).length > 1);
+});
+
 test("an unmatched diagonal across the mirror pulls both ends with equal energy", () => {
   // The triangle (1,0), (1,2), (-1,0) has area 2. Its first vertex also
   // stands at the reflected end, so it gets 2/6 of the area twice.

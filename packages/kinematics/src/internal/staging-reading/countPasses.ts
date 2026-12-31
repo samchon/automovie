@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieStagingCycle } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
@@ -18,12 +18,12 @@ export function countPasses(
   reading: IReading,
   entry: IReadingEntry,
   { from, period: { least } }: IAutoMovieStagingCycle,
-  distances = prepareBounds(reading),
+  distanceOf = prepareBounds(reading),
 ): number | null {
   const { report } = reading;
   const { segments, node } = entry;
   if (least === undefined) {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "missing",
       segments: [...segments, "period", "least"],
       value: node.id,
@@ -37,9 +37,9 @@ export function countPasses(
   const until: number = findStop(reading, entry);
   const begin: number = findMoment(reading, entry, from, [...segments, "from"]);
   // What only a later pass asks for says nothing about the time, because that pass may never run.
-  const greatest: number = -distances(until)[begin]!;
+  const greatest: number = -distanceOf(until, begin);
   if (greatest === Infinity) {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "missing",
       segments: [...segments, "until", "at"],
       value: node.id,
@@ -56,10 +56,10 @@ export function countPasses(
     least,
     { above: 0, unit: "s" },
   );
-  if (!(length > 0)) return null;
+  if (length <= 0) return null;
   const count: number = Math.max(1, Math.ceil(greatest / length));
   if (!Number.isSafeInteger(count) || count > MAX_CYCLE_PASSES) {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "range",
       segments: [...segments, "period", "least"],
       value: count,

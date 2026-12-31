@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryRigidTransform,
-  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryRigReadingOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
@@ -39,7 +39,7 @@ export function assumedPlace(
   return keptSeconds(resolved, seconds, time.interval.start).flatMap(
     (second) => {
       const { start, end } = motion.interval;
-      if (!(second >= start && second <= end)) return [];
+      if (second < start || second > end) return [];
       const holding = statementsAt(second).filter(
         (one) => one.number !== number,
       );
@@ -72,7 +72,7 @@ export function assumedPlace(
 /** Whether a relation states a number for every direction. */
 function isStated({ statement }: IAutoMovieResolvedStatement): boolean {
   if (statement.type !== "relation") return false;
-  return Reading.DIRECTION_NAMES.every((direction) => {
+  return AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.every((direction) => {
     const stated = statement.hold?.[direction];
     return stated === undefined || stated.type === "held";
   });

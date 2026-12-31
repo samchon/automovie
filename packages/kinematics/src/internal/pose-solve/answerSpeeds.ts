@@ -16,7 +16,7 @@ import { readOpponents } from "./readOpponents";
  * keep what they have, and what presses then is what held it back.
  */
 export function answerSpeeds(
-  { speeds, findings }: IPoseProblem,
+  { speeds, findings, work }: IPoseProblem,
   asked: readonly (readonly IRateRow[])[],
   weights: Float64Array,
   rates: Float64Array,
@@ -112,7 +112,7 @@ export function answerSpeeds(
     }
     stronger[rank] = peerRows;
     const program = takeStaged(
-      rankRates([...stronger, wish], weights, rates),
+      rankRates([...stronger, wish], weights, rates, null, work),
       findings,
     );
     answers.push({

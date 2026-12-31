@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryBinary64Operations as Binary,
-  AutoMovieGeometryExactPolynomialsOperations as Exact,
-  AutoMovieGeometryMath as M,
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryExactPolynomialsOperations,
+  AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type { IAutoMovieTrack } from "@automovie/interface";
 
@@ -32,7 +32,7 @@ export function visitClipReflections(
       const right = cubic ? values[i + 6]! : 0;
       // Clear the denominator of each inner Bernstein control and
       // compare before rounding the duration or subtracting the keys.
-      const sign = Binary.binary64SumProductsSign;
+      const sign = AutoMovieGeometryBinary64Operations.binary64SumProductsSign;
       const first = sign([[3, a], [end, left], [-start, left]]);
       const last = sign([[3, b], [start, right], [-end, right]]);
       if (first !== undefined && last !== undefined &&
@@ -42,13 +42,13 @@ export function visitClipReflections(
       const l = h * left;
       const r = h * right;
       // Do not form differences of overflowing tangent products.
-      if ([d, l, r, 3 * d, 2 * l].some(M.overflowsBinary64)) {
+      if ([d, l, r, 3 * d, 2 * l].some(AutoMovieGeometryMath.overflowsBinary64)) {
         uncertain?.();
         continue;
       }
       const c = cubic ? Float64Array.of(a, l, 3 * d - 2 * l - r, -2 * d + l + r)
         : Float64Array.of(a, d, 0, 0);
-      if (c.some(M.overflowsBinary64)) {
+      if (c.some(AutoMovieGeometryMath.overflowsBinary64)) {
         uncertain?.();
         continue;
       }
@@ -58,7 +58,7 @@ export function visitClipReflections(
         sign([[end], [-start], [-h]]) !== 0 || sign([[h, left], [-l]]) !== 0 ||
         sign([[h, right], [-r]]) !== 0 || sign([[3, d], [-2, l], [-r], [-c[2]!]]) !== 0 ||
         sign([[-2, d], [l], [r], [-c[3]!]]) !== 0))) uncertain?.();
-      const roots = Exact.encloseCubicLevel(c, 1, 0);
+      const roots = AutoMovieGeometryExactPolynomialsOperations.encloseCubicLevel(c, 1, 0);
       const at = (u: number) => u === 0 ? start : u === 1 ? end : start + h * u;
       const cut = (time: number, before: boolean, after: boolean) => {
         if (time < 0 || time > duration || before === after) return;

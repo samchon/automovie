@@ -1,6 +1,6 @@
-import { AutoMovieGeometryEnvironment } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironment,
@@ -23,12 +23,12 @@ import { causedFinding } from "../diagnostics/causedFinding";
 import { conclude } from "../diagnostics/conclude";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { gather } from "../diagnostics/gather";
-import { placementMatches } from "../reader/placementMatches";
 import { restObstacles } from "../reader/restObstacles";
 import type { ICameraLinks } from "./ICameraLinks";
 import type { IStagedScene } from "./IStagedScene";
 import type { IStages } from "./IStages";
 import { prepareCameraLinks } from "./prepareCameraLinks";
+import { prepareReplacementLookup } from "./prepareReplacementLookup";
 
 /**
  * Play the compiled staging of a scene and follow every frame that a shot names in it.
@@ -46,14 +46,16 @@ import { prepareCameraLinks } from "./prepareCameraLinks";
  */
 export function prepareStagedScene(
   request: Pick<IAutoMovieCompilerRequest, "staging">,
-  stages: Pick<IStages, "motion">,
+  stages: Pick<IStages, "motion" | "replacements" | "checkRevision">,
   { shot, staging }: { readonly shot: IBinding["shot"]; readonly staging: IBinding.IPlayed },
   inputs: Pick<ReturnType<typeof frameInputs>, "frames" | "regions"> &
     Partial<Pick<ReturnType<typeof frameInputs>, "environmentTargets">>,
   placements: readonly IAutoMovieEnvironment.IPlacement[],
   room: {
     readonly radius: number;
-    readonly world: () => IFilmResult<IAutoMovieEnvironmentCollisionWorld, IAutoMovieEnvironmentCollisionWorld | null>;
+    readonly layoutAt?: (second: number, side?: AutoMovieCompilerSide) => IAutoMovieCompiledEnvironment | null;
+    readonly world: (layout?: IAutoMovieCompiledEnvironment | null) =>
+      IFilmResult<IAutoMovieEnvironmentCollisionWorld, IAutoMovieEnvironmentCollisionWorld | null>;
   } | null,
   resolveEnvironmentPoints?: (
     path: readonly [string, ...string[]],
@@ -136,15 +138,17 @@ export function prepareStagedScene(
     { readonly body: number; readonly from: number }
   > = new Map();
   const pickups = new Map<number, number | null>();
-  let resolvePath: ReturnType<typeof AutoMovieGeometryEnvironment.prepareReplacementPaths> | undefined;
+  let lookup: ReturnType<typeof prepareReplacementLookup> | undefined;
+  const accepted = compiled.motion.replacements;
+  const bound = accepted && new Map(accepted.map((row) => [row.body, row] as const));
   for (const [body, replacement] of replaces) {
-    const { path, iterations, from } = replacement;
-    let found = placements.find((item) => placementMatches(item, replacement));
-    if (!found && space && iterations.length) {
-      resolvePath ??= AutoMovieGeometryEnvironment.prepareReplacementPaths(space);
-      const occurrence = resolvePath(replacement);
-      found = placements.find((item) => placementMatches(item, { path: occurrence, iterations }));
-    }
+    const claim = bound?.get(body);
+    // Compiler has already reported rejected claims. They must not hide a rest shape.
+    if (bound && !claim) continue;
+    const { from } = replacement;
+    const { path, iterations } = claim ?? replacement;
+    lookup ??= (stages.replacements ?? prepareReplacementLookup)(placements, bound ? undefined : space);
+    const found = claim && !grounds.has(claim.ground) ? undefined : lookup(claim ?? replacement);
     if (found) {
       if (from === undefined) {
         unconditionalPlaced.set(body, found);
@@ -176,22 +180,25 @@ export function prepareStagedScene(
       "Name an existing placement with its passes, or leave the body to stand for itself."));
   }
   // Most shots only look, so the first question for a distance prepares what is in the way.
-  let known: ReturnType<IStagedScene["links"]> | undefined;
-  function links(): ReturnType<IStagedScene["links"]> {
+  const preparedLinks = new Map<IAutoMovieCompiledEnvironment | null, ReturnType<IStagedScene["links"]>>();
+  function links(second?: number, side?: AutoMovieCompilerSide): ReturnType<IStagedScene["links"]> {
+    const layout = second === undefined ? null : room?.layoutAt?.(second, side) ?? null;
+    const known = preparedLinks.get(layout);
     if (known) return known;
     const said: IFindings = { errors: [], warnings: [] };
     const world: IAutoMovieEnvironmentCollisionWorld | null = room &&
-      gather(said, room.world());
+      gather(said, room.world(layout));
     // Unconditional replacements leave static rest obstacles; timed replacements keep
     // their static obstacle until the single resolved takeover instant (#9052).
-    known = conclude<ICameraLinks | null>(room && gather(said, prepareCameraLinks(motion, {
+    const result = conclude<ICameraLinks | null>(room && gather(said, prepareCameraLinks(motion, {
       radius: room.radius,
       tolerance,
       obstacles: world ? restObstacles(world, unconditionalPlaced) : [],
       left: world ? grounds : new Set(),
       ...(timedObstacles.size > 0 ? { timedObstacles } : {}),
     })), said);
-    return known;
+    preparedLinks.set(layout, result);
+    return result;
   }
 
   const hasEnvironmentTargets: boolean =
@@ -222,6 +229,22 @@ export function prepareStagedScene(
   }
   // Few films ask for loads, so the first question prepares them.
   let borne: ReturnType<typeof request.staging.prepareLoads> | undefined;
+  function openLoads(): ReturnType<typeof request.staging.prepareLoads> {
+    const stale = stages.checkRevision?.();
+    if (stale) return { success: false, value: null, errors: [stale] };
+    const result = request.staging.prepareLoads(played);
+    // A host can replace its production while the compiler is preparing it.
+    const changed = stages.checkRevision?.();
+    if (!changed) return result;
+    if (!result.success && result.errors.some(({ kind }) => kind === "stale"))
+      return { ...result, value: null };
+    return {
+      success: false,
+      value: null,
+      errors: result.success ? [changed] : [...result.errors, changed],
+      ...(result.warnings && { warnings: result.warnings }),
+    };
+  }
   return conclude<IStagedScene | null>(
     {
       motion,
@@ -250,7 +273,7 @@ export function prepareStagedScene(
         return bodies ? { ...sample, bodies } : sample;
       },
       loads: (second, side): ReturnType<IStagedScene["loads"]> => {
-        borne ??= request.staging.prepareLoads(played);
+        borne ??= openLoads();
         return borne.success
           ? { ...borne, value: borne.value.read({ second, side }) }
           : {

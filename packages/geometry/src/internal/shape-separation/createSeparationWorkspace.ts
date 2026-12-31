@@ -35,6 +35,7 @@ export function createSeparationWorkspace(
     certified: false,
     under: 0,
     over: 0,
+    several: false,
     sphere: { near: 0, far: 0, distance: 0 },
     simplex: createHullSegmentWorkspace(),
     relative: new Float64Array(12),

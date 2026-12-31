@@ -12,7 +12,7 @@ import type { StationeryDrawDimension } from "../../../internal/handheld-accesso
 import { createBookArchetype } from "../../../internal/handheld-accessories/createBookArchetype";
 import { declareBookPart } from "../../../internal/household-parts/declareBookPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a closed book with independently moving cover and leaf. */
 export namespace AutoMovieArchetypeBook {
@@ -70,7 +70,7 @@ export namespace AutoMovieArchetypeBook {
   export const COLORS: Readonly<Record<Colored, string>> = BOOK_COLORS;
 
   /** Measurements for one physical specimen. */
-  export interface IParams extends Record<Dimension, number>, Detail.IOptions {
+  export interface IParams extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
 

@@ -27,11 +27,19 @@ export interface IHumanSkinSketch extends AutoMovieGeometryLoftAssembly.ISketch 
   readonly relief?: { readonly place: number; readonly bearing: number; readonly width: number };
   /** Inner and outer strip limits per lid ray in fractional source columns. */
   readonly lidJoin?: readonly { readonly inner: number; readonly outer: number }[];
+  /** Measured eye joint in the drawing frame, independent of socket wall edits. */
+  readonly socketCentre?: AutoMovieVector3Tuple;
   /** Source ear bearing of the helix crest at each longitudinal station. */
   readonly helixTurns?: readonly number[];
   /** Unburied fit and transported neck frame during construction. */
   readonly profile?: Pick<IHumanLimbTube, "at" | "reach" | "tapes"> &
     Partial<Pick<IHumanLimbTube, "frame" | "placeOf" | "mound">> & {
+      /** Fitted trunk meridians at both ends of the upright tape, in bones and degrees. */
+      readonly bustTape?: {
+        readonly place: number;
+        readonly turn: number;
+        readonly side: { readonly place: number; readonly turn: number };
+      };
       /** Palm at a combined arm station and fractional sketch column, in millimetres. */
       readonly palmAt?: (place: number, column: number) => AutoMovieVector3Tuple;
     };
@@ -44,6 +52,8 @@ export interface IHumanSkinSketch extends AutoMovieGeometryLoftAssembly.ISketch 
   };
   /** Measured place of the sternal notch in bones, before the assembly gives the turn its shared address. */
   readonly suprasternale?: number;
+  /** Centre of the fitted neck rays at a trunk station, in millimetres, before shoulder seating. */
+  readonly neckCentre?: (place: number) => AutoMovieVector3Tuple;
   /** Half the breadth of the part where it joins its neighbour. A part without it gives no measure to a join. */
   readonly half?: number;
 }

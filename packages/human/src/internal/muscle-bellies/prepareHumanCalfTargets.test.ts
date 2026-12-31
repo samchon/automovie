@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryRigPoseOperations as RigPose } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieMeshMorphTarget,
@@ -11,6 +11,7 @@ import { test } from "vitest";
 import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import { HUMAN_CALF_BELLIES } from "./HUMAN_CALF_BELLIES";
 import type { IHumanMuscleBelly } from "./IHumanMuscleBelly";
+import { activateHumanCalves } from "./activateHumanCalves";
 import { liftHumanMuscleBelly } from "./liftHumanMuscleBelly";
 import { prepareHumanCalfTargets } from "./prepareHumanCalfTargets";
 import { prepareHumanCalfTransfer } from "./prepareHumanCalfTransfer";
@@ -187,6 +188,23 @@ test.each([1, 2])("both calves share one surface fan at scale %s", (scale: numbe
   assert.deepEqual(prepareHumanCalfTargets(skin), both.targets);
 });
 
+test("a missing left shin cannot suppress the other leg and a stale pairing cannot mirror a resized calf", () => {
+  const skin = legs(1, 0.043);
+  const count = AROUND * (ALONG + 1);
+  const paired = Int32Array.from({ length: 2 * count }, (_, i) =>
+    (i < count ? count : -count) + i - i % AROUND + (AROUND - i % AROUND) % AROUND);
+  const single = {
+    ...skin,
+    positions: Array.from(skin.positions).slice(3 * count),
+    normals: Array.from(skin.normals).slice(3 * count),
+    indices: Array.from(skin.indices).filter((v) => v >= count).map((v) => v - count),
+  };
+  const right = prepareHumanCalfTargets(single);
+  assert.equal(right.length, HUMAN_CALF_BELLIES.length);
+  assert.deepEqual(prepareHumanCalfTargets(single, undefined, new Int32Array(count).fill(-1)), right);
+  assert.deepEqual(prepareHumanCalfTargets(skin, undefined, paired), prepareHumanCalfTargets(skin));
+});
+
 test("the raised heel thickens the back of the calf and adds no volume", (): void => {
   const skin: ReturnType<typeof legs> = legs(1);
   const targets: IAutoMovieMeshMorphTarget[] = prepareHumanCalfTargets(skin);
@@ -265,6 +283,7 @@ test("calf targets rest at zero even when the bound skin ankle is slightly plant
     rig: {
       type: "rig",
       id: "calf-rest-test",
+      channels: activateHumanCalves.channels,
       links: [
         { id: "hips", mass: null, solids: [] },
         { id: "leftLowerLeg", mass: null, solids: [] },
@@ -321,11 +340,57 @@ test("calf targets rest at zero even when the bound skin ankle is slightly plant
       rightFoot: { flexion: { neutral: plantarRest, sign: 1 } },
     },
   });
-  const poser: RigPose.IRigPoser = RigPose.prepareRigPoser(legRig(plantarRest));
-  const weightsOf: (posed: RigPose.IPosedRig) => number[] =
-    RigPose.prepareShapeWeights(targets, poser);
+  const poser: AutoMovieGeometryRigPoseOperations.IRigPoser = AutoMovieGeometryRigPoseOperations.prepareRigPoser(legRig(plantarRest));
+  const weightsOf: (posed: AutoMovieGeometryRigPoseOperations.IPosedRig) => number[] =
+    AutoMovieGeometryRigPoseOperations.prepareShapeWeights(targets, poser);
 
   assert.deepEqual(weightsOf(poser.rest), [0, 0, 0, 0, 0, 0]);
+  const voluntary = activateHumanCalves(targets);
+  const active = AutoMovieGeometryRigPoseOperations.prepareShapeWeights(voluntary, poser);
+  // At a full heel raise the two measured knee endpoints determine
+  // each belly's effort. The opposite knee takes the other endpoint.
+  const order = ["gastrocnemius_medial", "gastrocnemius_lateral", "soleus"];
+  const names = ["left", "right"].flatMap((side) =>
+    order.map((muscle) => side + "LowerLeg_" + muscle + "_activation"));
+  assert.deepEqual(activateHumanCalves.channels.map(({ id }) => id), names);
+  const surface = legs(1);
+  const columns = targets.map((target) => dense(target, surface.positions.length));
+  for (const bent of ["left", "right"]) {
+    const pose = [
+      { coordinate: { of: "leftFoot", axis: "flexion" }, value: -40 },
+      { coordinate: { of: "rightFoot", axis: "flexion" }, value: -40 },
+      { coordinate: { of: bent + "LowerLeg", axis: "flexion" }, value: 90 },
+    ];
+    const straight = [1, 1, 0.72], flexed = [0.28, 0.28, 1];
+    const passive = bent === "left" ? [...flexed, ...straight] : [...straight, ...flexed];
+    for (const [channel, of] of names.entries()) {
+      const efforts = active(poser.pose({ root: null, values: [...pose, { coordinate: { of }, value: 0.5 }] }));
+      const shifts = new Array<number>(surface.positions.length).fill(0);
+      for (const [i, base] of passive.entries()) {
+        const sum = efforts[2 * i]! + efforts[2 * i + 1]!;
+        assert.ok(Math.abs(sum - (i === channel ? (1 + base) / 2 : base)) < 1e-12, of);
+        assert.deepEqual(voluntary[2 * i + 1]!.indices, targets[i]!.indices);
+        assert.equal(voluntary[2 * i + 1]!.positions, targets[i]!.positions);
+        for (let j = 0; j < shifts.length; ++j) shifts[j]! += sum * columns[i]![j]!;
+      }
+      assert.ok(Math.abs(swept(surface, shifts, false)) < 0.01 * swept(surface, shifts, true), of);
+    }
+  }
+  assert.ok(active(poser.rest).every((weight) => weight === 0));
+  for (const flexion of [plantarRest, -20, -40]) {
+    const foot = { coordinate: { of: "leftFoot", axis: "flexion" }, value: flexion };
+    const driven = weightsOf(poser.pose({ root: null, values: [foot] }));
+    for (const value of [0, 0.5, 1]) {
+      const values = [foot, { coordinate: { of: "leftLowerLeg_gastrocnemius_medial_activation" }, value }];
+      const efforts = active(poser.pose({ root: null, values }));
+      for (const [i, passive] of driven.entries()) {
+        const sum = efforts[2 * i]! + efforts[2 * i + 1]!;
+        const expected = i === 0 ? passive + (1 - passive) * value : passive;
+        assert.ok(Math.abs(sum - expected) < 1e-12);
+        assert.equal(voluntary[2 * i]!.positions, voluntary[2 * i + 1]!.positions);
+      }
+    }
+  }
   assert.deepEqual(
     weightsOf(
       poser.pose({
@@ -392,9 +457,9 @@ test("calf targets rest at zero even when the bound skin ankle is slightly plant
         rightFoot: { flexion: { neutral: edgeRest, sign: 1 } },
       },
     });
-    const edgePoser: RigPose.IRigPoser = RigPose.prepareRigPoser(legRig(edgeRest));
+    const edgePoser: AutoMovieGeometryRigPoseOperations.IRigPoser = AutoMovieGeometryRigPoseOperations.prepareRigPoser(legRig(edgeRest));
     assert.deepEqual(
-      RigPose.prepareShapeWeights(edgeTargets, edgePoser)(edgePoser.rest),
+      AutoMovieGeometryRigPoseOperations.prepareShapeWeights(edgeTargets, edgePoser)(edgePoser.rest),
       [0, 0, 0, 0, 0, 0],
     );
   }

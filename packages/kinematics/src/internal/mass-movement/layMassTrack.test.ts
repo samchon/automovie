@@ -4,7 +4,7 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieKinematicsMassMovement as Movement } from "../../services/AutoMovieKinematicsMassMovement";
+import { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { refuseStaged } from "../test/refuseStaged";
 import type { IMassCourse } from "./IMassCourse";
@@ -18,14 +18,14 @@ test("a distant free body cannot erase a force knot from an independent group", 
     kind: "place", width: 3, times: Float64Array.of(0, 0.2, 1), coefficients: new Float64Array(24),
   };
   force.coefficients[12] = 1;
-  const group = (x: number, body: number): Movement.IGroup => ({
+  const group = (x: number, body: number): AutoMovieKinematicsMassMovement.IGroup => ({
     bodies: Int32Array.of(body), start: { centre: { ...zero, x }, velocity: zero }, end: null, wishes: [],
     phases: [{ phase: 0, interval, mass: 1, contacts: [], inner: null,
       applied: body ? [] : [{ statement: 0, force, moment: null }] }],
   });
   const local = group(0, 0);
   const remote = group(1048576, 1);
-  const read = (groups: Movement.IGroup[]) => Movement.move({
+  const read = (groups: AutoMovieKinematicsMassMovement.IGroup[]) => AutoMovieKinematicsMassMovement.move({
     groups, holds: [], gravity: { ...zero, y: -9.81 }, tolerance: 0.001,
   }).value.groups[groups.indexOf(local)]!.masses[0]!.centre;
   const alone = read([local]);
@@ -35,7 +35,7 @@ test("a distant free body cannot erase a force knot from an independent group", 
 
 test.each([[0.3, 0.3], [1, 0.3], [1, -0.05]])("a mass wanted at %s s %s m ahead presses inside its soles, and goes on where they bring it too late", (second, ahead): void => {
   const [height, tolerance]: readonly [number, number] = [0.9, 1e-3];
-  const sole = (relation: number, middle: number): Movement.IContact => ({
+  const sole = (relation: number, middle: number): AutoMovieKinematicsMassMovement.IContact => ({
     moves: null,
     at: {
       relation, normal: { x: 0, y: 1, z: 0 }, friction: 1, most: null, share: null, force: null, habit: null, pull: null,
@@ -43,7 +43,7 @@ test.each([[0.3, 0.3], [1, 0.3], [1, -0.05]])("a mass wanted at %s s %s m ahead 
     },
   });
   const cuts: readonly number[] = [0, second + 0.1, 2];
-  const { value } = Movement.move({
+  const { value } = AutoMovieKinematicsMassMovement.move({
     gravity: { x: 0, y: -9.81, z: 0 }, tolerance, holds: [],
     groups: [{
       bodies: Int32Array.of(0), end: null, start: { centre: { x: 0, y: height, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },
@@ -76,7 +76,7 @@ test.each([[0.3, 0.3], [1, 0.3], [1, -0.05]])("a mass wanted at %s s %s m ahead 
 
 test("a mass that sets off for its first step and gets lower presses inside its soles", (): void => {
   const [height, tolerance]: readonly [number, number] = [0.52, 1e-3];
-  const sole = (relation: number, x: number, z: number): Movement.IContact => ({
+  const sole = (relation: number, x: number, z: number): AutoMovieKinematicsMassMovement.IContact => ({
     moves: null,
     at: {
       relation, normal: { x: 0, y: 1, z: 0 }, friction: 1, most: null, share: null, force: null, habit: null, pull: null,
@@ -84,8 +84,8 @@ test("a mass that sets off for its first step and gets lower presses inside its 
     },
   });
   const [left, right, landed] = [sole(0, 0.1, 0), sole(1, -0.1, 0), sole(2, -0.1, 0.32)];
-  const plan: readonly (readonly [end: number, ...contacts: Movement.IContact[]])[] = [[0.35, left, right], [0.74, left], [1.045, left, landed], [1.5, landed]];
-  const { value } = Movement.move({
+  const plan: readonly (readonly [end: number, ...contacts: AutoMovieKinematicsMassMovement.IContact[]])[] = [[0.35, left, right], [0.74, left], [1.045, left, landed], [1.5, landed]];
+  const { value } = AutoMovieKinematicsMassMovement.move({
     gravity: { x: 0, y: -9.81, z: 0 }, tolerance, holds: [],
     groups: [{
       bodies: Int32Array.of(0), end: null, start: { centre: { x: 0, y: height, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },
@@ -100,7 +100,7 @@ test("a mass that sets off for its first step and gets lower presses inside its 
     const { load, centre } = masses.find(({ interval }) => second <= interval.end)!;
     const [place, force]: readonly (readonly number[])[] = [centre, load!.force].map((curve) => evaluateStagedCurve(curve, second));
     const [x, z] = [0, 2].map((axis) => place![axis]! - (place![1]! * force![axis]!) / force![1]!);
-    const own = plan.find(([end]) => second <= end)!.slice(1).flatMap((one) => (one as Movement.IContact).at.corners);
+    const own = plan.find(([end]) => second <= end)!.slice(1).flatMap((one) => (one as AutoMovieKinematicsMassMovement.IContact).at.corners);
     // Seen from above, soles one behind the other span no more than the box around them. Between them it is wider than what bears.
     const isInside: boolean = (["x", "z"] as const).every((axis) => {
       const places: readonly number[] = own.map((corner) => corner[axis]);
@@ -113,7 +113,7 @@ test("a mass that sets off for its first step and gets lower presses inside its 
 });
 
 /** One sole from 0.125 m behind the origin to 0.2 m ahead of it. */
-const SOLE: Movement.IContact = {
+const SOLE: AutoMovieKinematicsMassMovement.IContact = {
   moves: null,
   at: {
     relation: 0, normal: { x: 0, y: 1, z: 0 }, friction: 1, most: null, share: null, force: null, habit: null, pull: null,
@@ -125,10 +125,10 @@ const SOLE: Movement.IContact = {
 function lead(
   [height, ahead]: readonly [height: number, ahead: number],
   [up, on]: readonly [up: number, on: number],
-  phases: readonly Pick<Movement.IPhase, "interval" | "contacts" | "reaches">[],
+  phases: readonly Pick<AutoMovieKinematicsMassMovement.IPhase, "interval" | "contacts" | "reaches">[],
   wish: readonly [second: number, ahead: number] | null,
 ): (second: number) => readonly [height: number, ahead: number, press: number | null] {
-  const { value } = Movement.move({
+  const { value } = AutoMovieKinematicsMassMovement.move({
     gravity: { x: 0, y: -9.81, z: 0 }, tolerance: 1e-3, holds: [],
     groups: [{
       bodies: Int32Array.of(0), end: null, start: { centre: { x: 0, y: height, z: ahead }, velocity: { x: 0, y: up, z: on } },
@@ -153,7 +153,7 @@ test.each([-1, 1])("a free final support can catch an incoming velocity of eithe
   // A constant pressure at v / sqrt(g / h) can catch this movement.
   // Fixing the last pressure to zero forces a different initial velocity.
   const interval = { start: 0, end: 0.05 };
-  const { masses } = Movement.move({
+  const { masses } = AutoMovieKinematicsMassMovement.move({
     gravity: { x: 0, y: -9.81, z: 0 }, tolerance: 1e-4, holds: [],
     groups: [{
       bodies: Int32Array.of(0), end: null, wishes: [],
@@ -191,7 +191,7 @@ test("a mass that goes aside on its way is never higher than its legs reach", ()
 
 test.each([0.32, 0.5])("a mass that walks with steps of %s m presses on its soles to within half of the tolerance", (stride): void => {
   const [height, tolerance, both, swing]: readonly number[] = [0.52, 1e-3, 0.3, 0.4];
-  const sole = (relation: number, z: number): Movement.IContact => ({
+  const sole = (relation: number, z: number): AutoMovieKinematicsMassMovement.IContact => ({
     moves: null,
     at: {
       relation, normal: { x: 0, y: 1, z: 0 }, friction: 1, most: null, share: null, force: null, habit: null, pull: null,
@@ -208,7 +208,7 @@ test.each([0.32, 0.5])("a mass that walks with steps of %s m presses on its sole
     ];
   });
   plan.push({ end: plan[plan.length - 1]!.end + 1, contacts: [soles[4]!, soles[5]!] });
-  const { value } = Movement.move({
+  const { value } = AutoMovieKinematicsMassMovement.move({
     gravity: { x: 0, y: -9.81, z: 0 }, tolerance: tolerance!, holds: [],
     groups: [{
       bodies: Int32Array.of(0), end: null, start: { centre: { x: 0, y: height!, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },
@@ -238,7 +238,7 @@ test.each([0.32, 0.5])("a mass that walks with steps of %s m presses on its sole
 
 test("a mass that sinks in little time rests on its sole with a third of its weight all the way", (): void => {
   const [mass, way, stands]: readonly [number, number, number] = [60, 0.180997, 1.5];
-  const { value } = Movement.move({
+  const { value } = AutoMovieKinematicsMassMovement.move({
     gravity: { x: 0, y: -9.81, z: 0 }, tolerance: 1e-3, holds: [],
     groups: [{
       bodies: Int32Array.of(0), end: null, start: { centre: { x: 0, y: 1, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },
@@ -261,7 +261,7 @@ test.each([0.2, 1])("a mass that lands with little room under it is stopped wher
   // Two bars of 0.3 m that fold to 0.205 m, and a fall from 0.52 m.
   const [folded, fallen, end]: readonly [number, number, number] = [0.205, 0.2, 2];
   const lands = 0.52 - (9.81 * fallen * fallen) / 2;
-  const borne = (start: number, stop: number): Pick<Movement.IPhase, "interval" | "contacts" | "reaches"> => ({
+  const borne = (start: number, stop: number): Pick<AutoMovieKinematicsMassMovement.IPhase, "interval" | "contacts" | "reaches"> => ({
     interval: { start, end: stop }, contacts: [SOLE],
     reaches: [{ span: 0.6, folded, fixed: true, middle: { kind: "place", width: 3, times: Float64Array.of(start, stop), coefficients: new Float64Array(12) } }],
   });
@@ -311,7 +311,7 @@ test("a mass that is wanted where it lands and nowhere later comes back there on
 });
 
 test("a sole under a travelling mass releases and catches it without a sideways impulse", (): void => {
-  const { value } = Movement.move({
+  const { value } = AutoMovieKinematicsMassMovement.move({
     gravity: { x: 0, y: -9.81, z: 0 }, tolerance: 1e-3, holds: [],
     groups: [{
       bodies: Int32Array.of(0), end: null,
@@ -365,7 +365,7 @@ test("two calculated seconds of one bend make no piece of their own, and what se
     kind: "place", width: 3, times: Float64Array.of(0, bend, bend + gap, 1),
     coefficients: Float64Array.from({ length: 36 }, (_, index) => (index === 13 ? twist / 2 : index === 24 ? (twist / 2) * gap : index === 25 ? twist : 0)),
   };
-  const { value } = Movement.move({
+  const { value } = AutoMovieKinematicsMassMovement.move({
     gravity: { x: 0, y: -9.81, z: 0 }, tolerance: 1e-3, holds: [],
     groups: [{
       bodies: Int32Array.of(0), end: null, start: { centre: { x: 0, y: 1, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },
@@ -385,8 +385,8 @@ test("two calculated seconds of one bend make no piece of their own, and what se
 test("an untargeted release integrates only the departing trajectory", (): void => {
   const zero = { x: 0, y: 0, z: 0 };
   const up = { x: 0, y: 1, z: 0 };
-  const start: Movement.IState = { centre: up, velocity: zero };
-  const support: Movement.IPhase = {
+  const start: AutoMovieKinematicsMassMovement.IState = { centre: up, velocity: zero };
+  const support: AutoMovieKinematicsMassMovement.IPhase = {
     phase: 0, interval: { start: 0, end: 1 }, mass: 2, applied: [], inner: null,
     contacts: [{
       moves: null,
@@ -413,12 +413,12 @@ test("an untargeted release integrates only the departing trajectory", (): void 
         return coefficients;
       },
     };
-    const release: Movement.IPhase = {
+    const release: AutoMovieKinematicsMassMovement.IPhase = {
       ...support, phase: 2, interval: { start: 1, end: 2 }, contacts: [],
       pushes: [{ statement: 1, impulse: { x: 2, y: 8, z: 0 }, at: up }],
       applied: [{ statement: 2, force, moment: null }],
     };
-    const phases: readonly Movement.IPhase[] = [
+    const phases: readonly AutoMovieKinematicsMassMovement.IPhase[] = [
       support,
       { ...support, phase: 1, interval: { start: 1, end: 1 } },
       release,
@@ -427,7 +427,7 @@ test("an untargeted release integrates only the departing trajectory", (): void 
     for (const height of [null, 1, 2]) {
       const end = height === null ? null : { centre: { x: 0, y: 3, z: 0 }, velocity: zero };
       reads = 0;
-      const answer = Movement.move({
+      const answer = AutoMovieKinematicsMassMovement.move({
         groups: [{
           phases, start, end, bodies: Int32Array.of(7),
           wishes: height === 1 ? [{ second: 1, statement: 3, rank: 0, weight: 1, along: [{ direction: up, place: 1 }] }] : [],

@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryGarment,
-  AutoMovieGeometryGarmentPlacement as Placement,
+  AutoMovieGeometryGarmentPlacement,
   AutoMovieGeometryMeshInspectionOperations,
-  AutoMovieGeometryGravity as Gravity,
+  AutoMovieGeometryGravity,
 } from "@automovie/geometry";
 import type {
   IAutoMovieArchetypeError,
@@ -119,12 +119,12 @@ export function wearGarment(
     else tell(`moves.${key}`, stated, "a cloth moves for a time above 0, so it is worn as it comes to rest");
   }
 
-  let rings: Map<string, Placement.IGarmentRing> | undefined;
+  let rings: Map<string, AutoMovieGeometryGarmentPlacement.IGarmentRing> | undefined;
   const placements: IAutoMovieGarmentCut["placements"] = placeAll();
   for (const [i, { around }] of cut.holds.entries())
     if (around !== undefined)
       hasRing(`holds[${i}].around`, around, "Nothing holds the opening");
-  const placed: Float64Array = Placement.placeGarment(
+  const placed: Float64Array = AutoMovieGeometryGarmentPlacement.placeGarment(
     topology,
     placements,
     at,
@@ -214,7 +214,7 @@ export function wearGarment(
   const heights: ReadonlySet<number> = new Set(
     levels.map(({ particle }) => particle),
   );
-  const wrapped: boolean = rings !== undefined && Placement.wrapGarment({
+  const wrapped: boolean = rings !== undefined && AutoMovieGeometryGarmentPlacement.wrapGarment({
     topology,
     placements,
     rings,
@@ -298,7 +298,7 @@ export function wearGarment(
       solids,
       levels,
       { ties: listGarmentTies(topology, fastened) },
-      gravity ?? Gravity.down(),
+      gravity ?? AutoMovieGeometryGravity.down(),
       moves.weight,
       stretch,
       measured,
@@ -366,7 +366,7 @@ export function wearGarment(
     if (!rings) {
       rings = new Map();
       for (const [other, ring] of Object.entries(wearer.rings ?? {})) {
-        const prepared: Placement.IGarmentRing | null = Placement.prepareGarmentRing(ring);
+        const prepared: AutoMovieGeometryGarmentPlacement.IGarmentRing | null = AutoMovieGeometryGarmentPlacement.prepareGarmentRing(ring);
         if (prepared) rings.set(other, prepared);
       }
     }

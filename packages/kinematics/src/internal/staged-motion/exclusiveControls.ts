@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentControlLimit,
   IAutoMovieMotionInterval,
@@ -41,14 +41,19 @@ export function exclusiveControls(
       readonly set: IActiveSet;
     }[] = [];
 
+    const played: {
+      readonly member: IAutoMovieEnvironmentControlLimit.IMember;
+      readonly source: IAutoMovieStagedCurve | number;
+    }[] = [];
     for (const member of limit.members) {
       const source = readOnce(member);
-      if (source === null || source === undefined) {
-        unresolved.push({ limit, member });
-        continue;
-      }
+      if (source === null || source === undefined) unresolved.push({ limit, member });
+      else played.push({ member, source });
+    }
+    const near: number = instantWidth(interval, played.map(({ source }) => source));
+    for (const { member, source } of played) {
       const [least, most] = member.active;
-      const set = activeSet(source, least, most, interval);
+      const set = activeSet(source, least, most, interval, near);
       if (set.opens.length > 0 || set.points.length > 0)
         resolved.push({ member, set });
     }
@@ -64,7 +69,7 @@ export function exclusiveControls(
     rawTimes.sort((a, b) => a - b);
     const grid: number[] = [];
     for (const t of rawTimes) {
-      if (grid.length === 0 || t - grid[grid.length - 1]! > TIME_EPS)
+      if (grid.length === 0 || t - grid[grid.length - 1]! > near)
         grid.push(t);
     }
     if (grid.length === 0) continue;
@@ -75,7 +80,7 @@ export function exclusiveControls(
       let hi = grid.length - 1;
       while (lo < hi) {
         const mid = (lo + hi) >>> 1;
-        if (grid[mid]! < t - TIME_EPS) lo = mid + 1;
+        if (grid[mid]! < t - near) lo = mid + 1;
         else hi = mid;
       }
       if (lo > 0 && Math.abs(grid[lo - 1]! - t) < Math.abs(grid[lo]! - t))
@@ -122,7 +127,7 @@ export function exclusiveControls(
         connected &&
         prev !== undefined &&
         prev.limit === limit &&
-        Math.abs(prev.interval.end - start) <= TIME_EPS &&
+        Math.abs(prev.interval.end - start) <= near &&
         sameMembers(prev.activeMembers, activeMembers)
       ) {
         breaches[breaches.length - 1] = {
@@ -217,7 +222,27 @@ interface IActiveSet {
   readonly points: readonly number[];
 }
 
-const TIME_EPS: number = 1e-12;
+/**
+ * How far two readings of one instant can lie apart in seconds by the writing of its number.
+ *
+ * With `s` for the greatest second of the window and the longest piece together, a piece that is read begins and ends
+ * within `s`. The begin of a pass, the shift by it and the sum of both lose three units of roundoff of `s`. A root is
+ * found to two units of a share, and its share of the scaled piece is exact. Laying it behind the begin of the piece
+ * loses one more. So one reading is off by six units and two by twelve. Eight times the step of 1 are sixteen.
+ */
+function instantWidth(
+  { start, end }: IAutoMovieMotionInterval,
+  sources: readonly (IAutoMovieStagedCurve | number)[],
+): number {
+  let longest: number = 0;
+  for (const source of sources) {
+    if (typeof source === "number") continue;
+    const { times } = source;
+    for (let piece: number = 0; piece < times.length - 1; ++piece)
+      longest = Math.max(longest, times[piece + 1]! - times[piece]!);
+  }
+  return 8 * Number.EPSILON * (Math.max(Math.abs(start), Math.abs(end)) + longest);
+}
 
 function memberKey(member: IAutoMovieEnvironmentControlLimit.IMember): string {
   return `${member.thing.join("\0")}\x1f${member.control}`;
@@ -243,8 +268,9 @@ function activeSet(
   least: number,
   most: number,
   window: IAutoMovieMotionInterval,
+  near: number,
 ): IActiveSet {
-  if (!(least <= most) || window.end < window.start)
+  if (least > most || window.end < window.start)
     return { opens: [], points: [] };
 
   if (typeof source === "number") {
@@ -258,7 +284,7 @@ function activeSet(
 
   const scratch = new Float64Array(source.width);
   const readExact = (second: number): number => {
-    Cubic.readStagedCurve(source, second, "right", scratch);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(source, second, "right", scratch);
     return scratch[0]!;
   };
 
@@ -281,7 +307,7 @@ function activeSet(
   const opens: IAutoMovieMotionInterval[] = [];
   const points: number[] = [];
   const checkPoint = (second: number): void => {
-    if (second < window.start - TIME_EPS || second > window.end + TIME_EPS) return;
+    if (second < window.start - near || second > window.end + near) return;
     const clamped = Math.min(window.end, Math.max(window.start, second));
     const v = readExact(clamped);
     if (v >= least && v <= most) points.push(clamped);
@@ -309,6 +335,9 @@ function activeSet(
   if (passSpan > 0 && window.end > firstTime && window.start < lastTime) {
     const firstPass = Math.max(0, Math.floor((window.start - firstTime) / passSpan));
     const lastPass = Math.min(passes - 1, Math.floor((window.end - firstTime) / passSpan));
+    // Passes that do not rise ask the same cubics for the same levels.
+    const alike: Map<number, readonly number[]> | null =
+      rise0 === 0 && lastPass > firstPass ? new Map() : null;
     for (let pass = firstPass; pass <= lastPass; ++pass) {
       const offset = pass * passSpan;
       const shift = pass * rise0;
@@ -328,7 +357,7 @@ function activeSet(
         const u0 = t0 - pStart;
         const u1 = t1 - pStart;
         const at = 4 * source.width * piece;
-        const range = Cubic.cubicRange(coefficients, at, u0, u1);
+        const range = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, at, u0, u1);
         if (range.greatest < low || range.least > high) continue;
         if (range.least >= low && range.greatest <= high) {
           opens.push({ start: t0, end: t1 });
@@ -340,23 +369,18 @@ function activeSet(
         const c2 = coefficients[at + 2]!;
         const c3 = coefficients[at + 3]!;
         const cuts: number[] = [u0, u1];
-        const boundaryRoots: number[] = [];
-        if (range.least <= low && range.greatest >= low)
-          collectCubicRoots(c0 - low, c1, c2, c3, u0, u1, boundaryRoots);
-        if (range.least <= high && range.greatest >= high)
-          collectCubicRoots(c0 - high, c1, c2, c3, u0, u1, boundaryRoots);
-
-        // Include interior roots (exact crossings) and interior critical points
-        // (isolated tangent touches like 1 - (t - 0.5)^2 hitting [1, 1]).
-        for (const r of boundaryRoots) {
-          cuts.push(r);
-          points.push(pStart + r);
-        }
-        const crits: number[] = [];
-        collectCriticalPoints(c1, c2, c3, u0, u1, crits);
-        for (const u of crits) {
-          const val = c0 + u * (c1 + u * (c2 + u * c3)) + shift;
-          if (val >= least && val <= most) {
+        // A level that is only touched, like 1 by 1 - (t - 0.5)^2, is active for that instant alone.
+        const duration = times[piece + 1]! - times[piece]!;
+        for (const [side, level] of (low === high ? [low] : [low, high]).entries()) {
+          if (range.least > level || range.greatest < level) continue;
+          const key = 2 * piece + side;
+          let roots = alike?.get(key);
+          if (roots === undefined) {
+            roots = levelSeconds(coefficients, at, level, duration);
+            alike?.set(key, roots);
+          }
+          for (const u of roots) {
+            if (u <= u0 + near || u >= u1 - near) continue;
             cuts.push(u);
             points.push(pStart + u);
           }
@@ -366,7 +390,7 @@ function activeSet(
         for (let k = 0; k + 1 < cuts.length; ++k) {
           const a = cuts[k]!;
           const b = cuts[k + 1]!;
-          if (b - a <= TIME_EPS) continue;
+          if (b - a <= near) continue;
           const mid = (a + b) / 2;
           const v = c0 + mid * (c1 + mid * (c2 + mid * c3));
           if (v >= low && v <= high)
@@ -384,7 +408,7 @@ function activeSet(
     const lastH = times[pieceCount]! - times[pieceCount - 1]!;
     const baseTail = terminal !== undefined
       ? terminal[0]!
-      : Cubic.cubicValue(coefficients, lastAt, lastH);
+      : AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, lastAt, lastH);
     const v = baseTail + (passes - 1) * rise0;
     if (v >= least && v <= most && window.end > tailStart)
       opens.push({ start: tailStart, end: window.end });
@@ -393,106 +417,32 @@ function activeSet(
   points.sort((a, b) => a - b);
   const uniquePoints: number[] = [];
   for (const pt of points) {
-    if (uniquePoints.length === 0 || pt - uniquePoints[uniquePoints.length - 1]! > TIME_EPS)
+    if (uniquePoints.length === 0 || pt - uniquePoints[uniquePoints.length - 1]! > near)
       uniquePoints.push(pt);
   }
   return { opens, points: uniquePoints };
 }
 
-/** Append every real critical point of `f'(u) = c1 + 2*c2*u + 3*c3*u^2 = 0` inside `(u0, u1)`. */
-function collectCriticalPoints(
-  c1: number,
-  c2: number,
-  c3: number,
-  u0: number,
-  u1: number,
-  out: number[],
-): void {
-  const scale = Math.max(1, Math.abs(c1), Math.abs(c2), Math.abs(c3));
-  if (Math.abs(c3) <= 1e-15 * scale) {
-    if (Math.abs(c2) > 1e-15 * scale) {
-      const r = -c1 / (2 * c2);
-      if (r > u0 + TIME_EPS && r < u1 - TIME_EPS) out.push(r);
-    }
-    return;
-  }
-  const a = 3 * c3;
-  const b = 2 * c2;
-  const disc = b * b - 4 * a * c1;
-  if (disc < 0) return;
-  const s = Math.sqrt(disc);
-  for (const r of [(-b - s) / (2 * a), (-b + s) / (2 * a)])
-    if (r > u0 + TIME_EPS && r < u1 - TIME_EPS) out.push(r);
-}
-
 /**
- * Append every real root of `c0 + c1*u + c2*u^2 + c3*u^3 = 0` inside `(u0, u1)`
- * by splitting at exact derivative critical points and bisecting monotonic
- * brackets to near machine precision.
+ * Seconds from the begin of a piece at which its cubic crosses or touches a level. Some can lie behind its end.
+ *
+ * The cubic is asked over the least power of two that holds the piece, taken as a unit interval. Every power weighs
+ * what it adds there, and scaling by a power of two rounds nothing. Only the level is taken from the first
+ * coefficient with a rounding, so each root is that of a level at most half a step of that difference away.
  */
-function collectCubicRoots(
-  c0: number,
-  c1: number,
-  c2: number,
-  c3: number,
-  u0: number,
-  u1: number,
-  out: number[],
-): void {
-  const f = (u: number): number => c0 + u * (c1 + u * (c2 + u * c3));
-  const scale = Math.max(1, Math.abs(c0), Math.abs(c1), Math.abs(c2), Math.abs(c3));
-
-  if (Math.abs(c3) <= 1e-15 * scale) {
-    if (Math.abs(c2) <= 1e-15 * scale) {
-      if (Math.abs(c1) > 1e-15 * scale) {
-        const r = -c0 / c1;
-        if (r > u0 + TIME_EPS && r < u1 - TIME_EPS) out.push(r);
-      }
-      return;
-    }
-    const disc = c1 * c1 - 4 * c2 * c0;
-    if (disc < 0) return;
-    const s = Math.sqrt(disc);
-    for (const r of [(-c1 - s) / (2 * c2), (-c1 + s) / (2 * c2)])
-      if (r > u0 + TIME_EPS && r < u1 - TIME_EPS) out.push(r);
-    return;
-  }
-
-  const pts: number[] = [u0, u1];
-  collectCriticalPoints(c1, c2, c3, u0, u1, pts);
-  pts.sort((x, y) => x - y);
-
-  for (let i = 0; i + 1 < pts.length; ++i) {
-    let lo = pts[i]!;
-    let hi = pts[i + 1]!;
-    let flo = f(lo);
-    let fhi = f(hi);
-    if (flo === 0) {
-      if (lo > u0 + TIME_EPS && lo < u1 - TIME_EPS) out.push(lo);
-      continue;
-    }
-    if (fhi === 0) {
-      if (hi > u0 + TIME_EPS && hi < u1 - TIME_EPS) out.push(hi);
-      continue;
-    }
-    if ((flo < 0 && fhi < 0) || (flo > 0 && fhi > 0)) continue;
-    for (let iter = 0; iter < 60 && hi - lo > 1e-13 * (1 + Math.abs(lo) + Math.abs(hi)); ++iter) {
-      const mid = (lo + hi) / 2;
-      const fmid = f(mid);
-      if (fmid === 0) {
-        lo = mid;
-        hi = mid;
-        break;
-      }
-      if ((flo < 0 && fmid < 0) || (flo > 0 && fmid > 0)) {
-        lo = mid;
-        flo = fmid;
-      } else {
-        hi = mid;
-        fhi = fmid;
-      }
-    }
-    const root = (lo + hi) / 2;
-    if (root > u0 + TIME_EPS && root < u1 - TIME_EPS) out.push(root);
-  }
+function levelSeconds(
+  coefficients: Float64Array,
+  at: number,
+  level: number,
+  duration: number,
+): readonly number[] {
+  let span: number = AutoMovieGeometryMath.pow(2, Math.ceil(Math.log2(duration)));
+  // The logarithm can round down to a power below the duration.
+  if (span < duration) span *= 2;
+  return AutoMovieGeometryMath.polynomialUnitRoots([
+    coefficients[at]! - level,
+    coefficients[at + 1]! * span,
+    coefficients[at + 2]! * span * span,
+    coefficients[at + 3]! * span * span * span,
+  ]).map((share) => share * span);
 }

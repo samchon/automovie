@@ -3,7 +3,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSnake } from "../../models/animals/wildlife/AutoMovieArchetypeSnake";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { SNAKE_COLORS } from "../snake-geometry/SNAKE_COLORS";
 import type { PartMeasure } from "./PartMeasure";
@@ -33,7 +33,7 @@ export function declareSnakePart(
       length: segLen,
       frontRadius: i === 0 && input.headRadius !== undefined ? input.headRadius : radii[i]!,
       backRadius,
-      share: M.over(1, count),
+      share: MEASURE.over(1, count),
       color: i === 0 ? SNAKE_COLORS.head : SNAKE_COLORS.body,
       ...(i === 0
         ? {

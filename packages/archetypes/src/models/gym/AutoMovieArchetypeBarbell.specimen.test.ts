@@ -6,12 +6,12 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeBarbell as Barbell } from "./AutoMovieArchetypeBarbell";
+import { AutoMovieArchetypeBarbell } from "./AutoMovieArchetypeBarbell";
 
 test("The right sleeve spins independently while the shaft carries both hands", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = Barbell.part({
+    const part = AutoMovieArchetypeBarbell.part({
       hand: 0.135, diameter: 0.03, shaftKg: 8.2,
       massKg: 21,
     });

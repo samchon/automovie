@@ -14,20 +14,20 @@ import { openPartFixture } from "../../../internal/test/archetypes/openPartFixtu
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypePanel as P } from "./AutoMovieArchetypePanel";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePanel } from "./AutoMovieArchetypePanel";
 
 test("preserves physics, sites, and joints while adding distinct high-detail panels", () => {
   assertPartDualDetail({
-    pivot: P.pivot(),
-    doubleSwing: P.doubleSwing(),
-    slide: P.slide(),
+    pivot: AutoMovieArchetypePanel.pivot(),
+    doubleSwing: AutoMovieArchetypePanel.doubleSwing(),
+    slide: AutoMovieArchetypePanel.slide(),
   });
 });
 
 test("aligns both guides and turns a supplied panel about either jamb", () => {
   for (const [hingeSide, x] of [["left", 0.48], ["right", -0.48]] as const) {
-    const leaf = P.leaf({
+    const leaf = AutoMovieArchetypePanel.leaf({
       width: 1, height: 2, thickness: 0.04, hingeSide, material: "steel",
       weight: { type: "measured", kg: 19 },
     });
@@ -35,13 +35,13 @@ test("aligns both guides and turns a supplied panel about either jamb", () => {
       hingeSide, openingWidth: 1, openingHeight: 2.1, bottomGap: 0.1,
       thickness: 0.04, range: [-90, 90] as const, guideGap: 0.0005,
     };
-    const pivot = P.pivot({ ...params, leaf });
+    const pivot = AutoMovieArchetypePanel.pivot({ ...params, leaf });
     readPart({
       ...pivot,
       ports: {
         ...pivot.ports,
-        hinge: A.ref("leaf", "hinge"),
-        guide: A.ref("leaf", "guide"),
+        hinge: AutoMovieArchetypePart.ref("leaf", "hinge"),
+        guide: AutoMovieArchetypePart.ref("leaf", "guide"),
       },
     }, (panel) => {
       panel.spans([-0.5, 0.1, -0.02], [0.5, 2.1, 0.02]);
@@ -55,15 +55,15 @@ test("aligns both guides and turns a supplied panel about either jamb", () => {
       panel.refuses({ swing: 91 }, { swing: -91 });
     });
     const missing = { ...leaf, ports: { hinge: leaf.ports!.hinge! } };
-    refusePart(P.pivot({ ...params, leaf: missing }), /guide/);
-    readPart(P.pivot({ ...params, leaf: missing, guideGap: null }), (panel) => {
+    refusePart(AutoMovieArchetypePanel.pivot({ ...params, leaf: missing }), /guide/);
+    readPart(AutoMovieArchetypePanel.pivot({ ...params, leaf: missing, guideGap: null }), (panel) => {
       assert.ok(Math.abs(panel.weigh().mass - 19) <= 1e-9);
     });
   }
 });
 
 test("leaves the requested jamb and meeting gaps between opposing panel leaves", () => {
-  const pair = P.doubleSwing({
+  const pair = AutoMovieArchetypePanel.doubleSwing({
     openingWidth: 1.5, leafHeight: 1.2, bottomGap: 0.4, thickness: 0.04,
     jambGap: 0.02, meetingGap: 0.06, swing: 75, material: "wood",
   });
@@ -71,8 +71,8 @@ test("leaves the requested jamb and meeting gaps between opposing panel leaves",
     ...pair,
     ports: {
       ...pair.ports,
-      left: A.ref("leftLeaf", "hinge"),
-      right: A.ref("rightLeaf", "hinge"),
+      left: AutoMovieArchetypePart.ref("leftLeaf", "hinge"),
+      right: AutoMovieArchetypePart.ref("rightLeaf", "hinge"),
     },
   }, (panels) => {
     panels.spans([-0.73, 0.4, -0.02], [0.73, 1.6, 0.02]);
@@ -87,12 +87,12 @@ test("leaves the requested jamb and meeting gaps between opposing panel leaves",
 });
 
 test("slides the carrier to the stated stop without changing its height", () => {
-  const slide = P.slide({
+  const slide = AutoMovieArchetypePanel.slide({
     openingWidth: 1.2, openingHeight: 2, thickness: 0.05, travel: 1.4, material: "steel",
   });
   readPart({
     ...slide,
-    ports: { ...slide.ports, centre: A.ref("leaf", "carrier") },
+    ports: { ...slide.ports, centre: AutoMovieArchetypePart.ref("leaf", "carrier") },
   }, (panel) => {
     panel.spans([-0.6, 0, -0.025], [0.6, 2, 0.025]);
     panel.stands("centre", [0, 1, 0]);
@@ -113,12 +113,12 @@ test("fits an offset frame and carries the panel face on either jamb with a repl
       },
     } as const;
     const params = { hingeSide, openingWidth: 1, openingHeight: 2.1, thickness: 0.04, bottomGap: 0.1 };
-    refusePart(P.pivot({ ...params, frame: A.frame(ports, sites) }), /guide/);
-    const frame = A.frame({ ...ports, guide: partPort([jamb, 1.7, 0], "both", turn) }, sites);
-    const leaf = P.leaf({ width: 1, height: 2, thickness: 0.04, hingeSide, drawing: roundedBox(0.16) });
+    refusePart(AutoMovieArchetypePanel.pivot({ ...params, frame: AutoMovieArchetypePart.frame(ports, sites) }), /guide/);
+    const frame = AutoMovieArchetypePart.frame({ ...ports, guide: partPort([jamb, 1.7, 0], "both", turn) }, sites);
+    const leaf = AutoMovieArchetypePanel.leaf({ width: 1, height: 2, thickness: 0.04, hingeSide, drawing: roundedBox(0.16) });
     const fixture = openPartFixture({
-      stock: { part: P.pivot({ ...params, frame }), detail: "high" },
-      custom: { part: P.pivot({ ...params, frame, leaf }), detail: "high" },
+      stock: { part: AutoMovieArchetypePanel.pivot({ ...params, frame }), detail: "high" },
+      custom: { part: AutoMovieArchetypePanel.pivot({ ...params, frame, leaf }), detail: "high" },
     });
     try {
       const geometry = (id: string) =>
@@ -146,7 +146,7 @@ test("fits an offset frame and carries the panel face on either jamb with a repl
 
 test("keeps an independently supplied right leaf upright and opens both meeting edges towards the traveller", () => {
   const panel = (side: "left" | "right", x: number, kg: number) => {
-    const leaf = P.leaf({
+    const leaf = AutoMovieArchetypePanel.leaf({
       width: 0.7, height: 1.2, thickness: 0.04, hingeSide: side, weight: { type: "measured", kg },
     });
     return { ...leaf, ports: { ...leaf.ports, meeting: partPort([x, 0, 0]) } };
@@ -156,15 +156,15 @@ test("keeps an independently supplied right leaf upright and opens both meeting 
     jambGap: 0.02, meetingGap: 0.06, swing: 75,
     rightLeaf: panel("right", 0.35, 15),
   };
-  readPart(P.doubleSwing(params), (pair) => {
+  readPart(AutoMovieArchetypePanel.doubleSwing(params), (pair) => {
     pair.spans([-0.73, 0.4, -0.02], [0.73, 1.6, 0.02]);
     assertNear(pair.weigh().mass, 35.16, "one default leaf and one replacement");
   });
-  const pair = P.doubleSwing({ ...params, leftLeaf: panel("left", -0.35, 17) });
+  const pair = AutoMovieArchetypePanel.doubleSwing({ ...params, leftLeaf: panel("left", -0.35, 17) });
   readPart({
     ...pair,
     ports: {
-      ...pair.ports, left: A.ref("leftLeaf", "meeting"), right: A.ref("rightLeaf", "meeting"),
+      ...pair.ports, left: AutoMovieArchetypePart.ref("leftLeaf", "meeting"), right: AutoMovieArchetypePart.ref("rightLeaf", "meeting"),
     },
   }, (doors) => {
     assertNear(doors.weigh().mass, 32, "two independently weighed replacements");
@@ -184,9 +184,9 @@ test("keeps an independently supplied right leaf upright and opens both meeting 
 });
 
 test("slides an independent panel by its offset carrier and identifies a missing carrier", () => {
-  const panel = P.leaf({ width: 0.9, height: 2, thickness: 0.05, weight: { type: "measured", kg: 23 } });
+  const panel = AutoMovieArchetypePanel.leaf({ width: 0.9, height: 2, thickness: 0.05, weight: { type: "measured", kg: 23 } });
   const params = { openingWidth: 1, openingHeight: 2.2, travel: 1.2 };
-  refusePart(P.slide({ ...params, leaf: panel }), /carrier/);
+  refusePart(AutoMovieArchetypePanel.slide({ ...params, leaf: panel }), /carrier/);
   const leaf = {
     ...panel,
     ports: {
@@ -194,8 +194,8 @@ test("slides an independent panel by its offset carrier and identifies a missing
       centre: partPort([0, 0, 0]),
     },
   };
-  const slide = P.slide({ ...params, leaf });
-  readPart({ ...slide, ports: { ...slide.ports, centre: A.ref("leaf", "centre") } }, (door) => {
+  const slide = AutoMovieArchetypePanel.slide({ ...params, leaf });
+  readPart({ ...slide, ports: { ...slide.ports, centre: AutoMovieArchetypePart.ref("leaf", "centre") } }, (door) => {
     assertNear(door.weigh().mass, 23, "supplied panel");
     door.stands("centre", [-0.1, 1, 0]);
     for (const open of [0.6, 1.2]) door.shifts("centre", { open }, [open, 0, 0]);
@@ -205,14 +205,14 @@ test("slides an independent panel by its offset carrier and identifies a missing
 
 test("keeps the guide and carrier aligned when the opening turns with its parent", () => {
   const turn = [0, Math.SQRT1_2, 0, Math.SQRT1_2] as const;
-  const hall = A.frame({
+  const hall = AutoMovieArchetypePart.frame({
     jamb: partPort([2, 0.3, -1], "support", turn),
     track: partPort([5, 0.3, 2], "support", turn),
   });
-  const slide = P.slide({
+  const slide = AutoMovieArchetypePanel.slide({
     openingWidth: 1, openingHeight: 2.2, travel: 1.2,
     leaf: {
-      ...P.leaf({ width: 0.9, height: 2, thickness: 0.05 }),
+      ...AutoMovieArchetypePanel.leaf({ width: 0.9, height: 2, thickness: 0.05 }),
       ports: {
         carrier: partPort([0.1, 0.1, 0], "base", PART_FRAMES.Y_TO_POS_X_ROLL),
         centre: partPort([0, 0, 0]),
@@ -220,32 +220,32 @@ test("keeps the guide and carrier aligned when the opening turns with its parent
     },
   });
   for (const [hingeSide, sign] of [["left", 1], ["right", -1]] as const) {
-    const leaf = P.leaf({ hingeSide, width: 1, height: 2, thickness: 0.04 });
-    const pivot = P.pivot({
+    const leaf = AutoMovieArchetypePanel.leaf({ hingeSide, width: 1, height: 2, thickness: 0.04 });
+    const pivot = AutoMovieArchetypePanel.pivot({
       hingeSide, openingWidth: 1, openingHeight: 2.1, bottomGap: 0.1, thickness: 0.04, range: [0, 90],
       leaf: {
         ...leaf,
         ports: { ...leaf.ports, face: partPort([0, 0, 0.02], "both", PART_FRAMES.Y_TO_POS_Z) },
       },
     });
-    const doors = A.assemble({
+    const doors = AutoMovieArchetypePart.assemble({
       base: "hall",
       uses: {
-        hall: A.use(hall),
-        pivot: A.use({
+        hall: AutoMovieArchetypePart.use(hall),
+        pivot: AutoMovieArchetypePart.use({
           ...pivot,
-          ports: { ...pivot.ports, face: A.ref("leaf", "face"), guide: A.ref("leaf", "guide") },
+          ports: { ...pivot.ports, face: AutoMovieArchetypePart.ref("leaf", "face"), guide: AutoMovieArchetypePart.ref("leaf", "guide") },
         }),
-        slide: A.use({ ...slide, ports: { ...slide.ports, centre: A.ref("leaf", "centre") } }),
+        slide: AutoMovieArchetypePart.use({ ...slide, ports: { ...slide.ports, centre: AutoMovieArchetypePart.ref("leaf", "centre") } }),
       },
       joins: {
-        hinged: A.fixed(A.ref("hall", "jamb"), A.ref("pivot", "mount")),
-        sliding: A.fixed(A.ref("hall", "track"), A.ref("slide", "mount")),
+        hinged: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("hall", "jamb"), AutoMovieArchetypePart.ref("pivot", "mount")),
+        sliding: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("hall", "track"), AutoMovieArchetypePart.ref("slide", "mount")),
       },
       ports: {
-        face: A.ref("pivot", "face"), guide: A.ref("pivot", "guide"), centre: A.ref("slide", "centre"),
+        face: AutoMovieArchetypePart.ref("pivot", "face"), guide: AutoMovieArchetypePart.ref("pivot", "guide"), centre: AutoMovieArchetypePart.ref("slide", "centre"),
       },
-      controls: { swing: A.ref("pivot", "swing"), open: A.ref("slide", "open") },
+      controls: { swing: AutoMovieArchetypePart.ref("pivot", "swing"), open: AutoMovieArchetypePart.ref("slide", "open") },
     });
     for (const detail of ["low", "high"] as const)
       readPart({ part: doors, detail }, (assembly) => {
@@ -267,7 +267,7 @@ test("keeps the guide and carrier aligned when the opening turns with its parent
 
 test.each(["yaw", "tilt"] as const)("turns a guide-mounted leaf around the local hinge after %s", (orientation) => {
   const yaw = orientation === "yaw";
-  const hall = A.frame({
+  const hall = AutoMovieArchetypePart.frame({
     jamb: partPort([2, 0.3, -1], "support",
       yaw ? { turns: [{ axis: "y", degrees: 90 }] } : PART_FRAMES.Y_TO_POS_Z),
   });
@@ -275,27 +275,27 @@ test.each(["yaw", "tilt"] as const)("turns a guide-mounted leaf around the local
   const installed = (x: number, y: number, z: number): [number, number, number] =>
     yaw ? [2 + z, 0.3 + y, -1 - x] : [2 + x, 0.3 - z, -1 + y];
   for (const [hingeSide, sign] of [["left", 1], ["right", -1]] as const) {
-    const leaf = P.leaf({ width: 1, height: 2, thickness: 0.04, hingeSide });
-    const supplied = A.use(leaf, { slot: { demand: { mount: "guide" } } });
-    const pivot = P.pivot({
+    const leaf = AutoMovieArchetypePanel.leaf({ width: 1, height: 2, thickness: 0.04, hingeSide });
+    const supplied = AutoMovieArchetypePart.use(leaf, { slot: { demand: { mount: "guide" } } });
+    const pivot = AutoMovieArchetypePanel.pivot({
       openingWidth: 1, openingHeight: 2.1, bottomGap: 0.1, thickness: 0.04,
       hingeSide, range: [-90, 90], leaf: supplied,
     });
     assert.deepEqual(pivot.uses.leaf, supplied);
-    assert.deepEqual(pivot.joins.swing?.to, A.ref("leaf", "hinge"));
-    const mounted = A.assemble({
+    assert.deepEqual(pivot.joins.swing?.to, AutoMovieArchetypePart.ref("leaf", "hinge"));
+    const mounted = AutoMovieArchetypePart.assemble({
       base: "hall",
       uses: {
-        hall: A.use(hall),
-        panel: A.use({
+        hall: AutoMovieArchetypePart.use(hall),
+        panel: AutoMovieArchetypePart.use({
           ...pivot,
-          ports: { ...pivot.ports, hinge: A.ref("leaf", "hinge"), guide: A.ref("leaf", "guide") },
+          ports: { ...pivot.ports, hinge: AutoMovieArchetypePart.ref("leaf", "hinge"), guide: AutoMovieArchetypePart.ref("leaf", "guide") },
         }),
       },
-      joins: { mount: A.fixed(A.ref("hall", "jamb"), A.ref("panel", "mount")) },
-      controls: { open: A.ref("panel", "swing") },
-      ports: { hinge: A.ref("panel", "hinge"), guide: A.ref("panel", "guide") },
-      sites: { push: A.ref("panel", "push") },
+      joins: { mount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("hall", "jamb"), AutoMovieArchetypePart.ref("panel", "mount")) },
+      controls: { open: AutoMovieArchetypePart.ref("panel", "swing") },
+      ports: { hinge: AutoMovieArchetypePart.ref("panel", "hinge"), guide: AutoMovieArchetypePart.ref("panel", "guide") },
+      sites: { push: AutoMovieArchetypePart.ref("panel", "push") },
     });
     const fixture = openPartFixture({ receiver: mounted });
     try {
@@ -331,7 +331,7 @@ test("publishes each panel's return coefficients and releases only sprung joints
   for (const spring of [undefined, { stiffness: 18, damping: 3 }, { stiffness: 24, damping: 3 },
     { stiffness: 24, damping: 5 }]) {
     const options = spring ? { spring } : {};
-    const fixture = openPartFixture({ pivot: P.pivot(options), pair: P.doubleSwing(options) });
+    const fixture = openPartFixture({ pivot: AutoMovieArchetypePanel.pivot(options), pair: AutoMovieArchetypePanel.doubleSwing(options) });
     try {
       for (const [id, group, names] of [
         ["pivot", "leaf", ["swing"]],
@@ -383,21 +383,21 @@ test("centres a panel cut on its opening with and without a sill", () => {
       },
       openings: [{
         path: ["hall", "ground", "door"], mount: "mount", controls: ["open"],
-        use: A.use(P.slide({ openingWidth: 2, openingHeight: 2 })), cut,
+        use: AutoMovieArchetypePart.use(AutoMovieArchetypePanel.slide({ openingWidth: 2, openingHeight: 2 })), cut,
       }],
     };
     return AutoMovieGeometryModel.resolvePartSpace({ space });
   };
-  const plain = install(P.cutProfile(1.5, 2));
+  const plain = install(AutoMovieArchetypePanel.cutProfile(1.5, 2));
   assert.ok(plain.success, JSON.stringify(plain.success || plain.errors));
   const level = plain.value.openings[0]!;
   assert.deepEqual(level.cut, [[-0.75, 0], [0.75, 0], [0.75, 2], [-0.75, 2]]);
-  const offset = install(P.cutProfile({ dimension: "opening" }, 1, { dimension: "sill" }));
+  const offset = install(AutoMovieArchetypePanel.cutProfile({ dimension: "opening" }, 1, { dimension: "sill" }));
   assert.ok(offset.success, JSON.stringify(offset.success || offset.errors));
   const raised = offset.value.openings[0]!;
   assert.deepEqual(raised.cut, [[-1, 0.75], [1, 0.75], [1, 1.75], [-1, 1.75]]);
   assert.deepEqual(raised.worldFrame, level.worldFrame);
-  const invalid = install(P.cutProfile(-1, 0));
+  const invalid = install(AutoMovieArchetypePanel.cutProfile(-1, 0));
   assert.ok(!invalid.success);
   assert.deepEqual(invalid.errors.map(({ kind, segments, value }) => [kind, segments, value]), [
     ["range", ["openings", 0, "cut", "width"], -1],
@@ -407,21 +407,21 @@ test("centres a panel cut on its opening with and without a sill", () => {
 });
 
 test("retains the supplied panel's slot requirements when adding a hinge", () => {
-  const leaf = P.leaf({ width: 0.8, height: 2, thickness: 0.04 });
-  const use = A.use(leaf, {
+  const leaf = AutoMovieArchetypePanel.leaf({ width: 0.8, height: 2, thickness: 0.04 });
+  const use = AutoMovieArchetypePart.use(leaf, {
     slot: { demand: { sites: { latchPad: { surface: "patch" } } } },
   });
-  refusePart(P.pivot({ leaf: use, guideGap: null }), /latchPad/);
-  refusePart(P.doubleSwing({ leftLeaf: use }), /latchPad/);
-  refusePart(P.doubleSwing({ rightLeaf: use }), /latchPad/);
-  const absent = A.use(leaf, { slot: { demand: { mount: "alignmentPin" } } });
-  refusePart(P.pivot({ leaf: absent, guideGap: null }), /alignmentPin/);
-  refusePart(P.doubleSwing({ leftLeaf: absent }), /alignmentPin/);
-  refusePart(P.doubleSwing({ rightLeaf: absent }), /alignmentPin/);
-  const guide = A.use(leaf, { slot: { demand: { mount: "guide" } } });
-  const pair = P.doubleSwing({ leftLeaf: guide, rightLeaf: guide });
+  refusePart(AutoMovieArchetypePanel.pivot({ leaf: use, guideGap: null }), /latchPad/);
+  refusePart(AutoMovieArchetypePanel.doubleSwing({ leftLeaf: use }), /latchPad/);
+  refusePart(AutoMovieArchetypePanel.doubleSwing({ rightLeaf: use }), /latchPad/);
+  const absent = AutoMovieArchetypePart.use(leaf, { slot: { demand: { mount: "alignmentPin" } } });
+  refusePart(AutoMovieArchetypePanel.pivot({ leaf: absent, guideGap: null }), /alignmentPin/);
+  refusePart(AutoMovieArchetypePanel.doubleSwing({ leftLeaf: absent }), /alignmentPin/);
+  refusePart(AutoMovieArchetypePanel.doubleSwing({ rightLeaf: absent }), /alignmentPin/);
+  const guide = AutoMovieArchetypePart.use(leaf, { slot: { demand: { mount: "guide" } } });
+  const pair = AutoMovieArchetypePanel.doubleSwing({ leftLeaf: guide, rightLeaf: guide });
   for (const [name, join] of [["leftLeaf", "leftSwing"], ["rightLeaf", "rightSwing"]] as const) {
     assert.deepEqual(pair.uses[name], guide);
-    assert.deepEqual(pair.joins[join]?.to, A.ref(name, "hinge"));
+    assert.deepEqual(pair.joins[join]?.to, AutoMovieArchetypePart.ref(name, "hinge"));
   }
 });

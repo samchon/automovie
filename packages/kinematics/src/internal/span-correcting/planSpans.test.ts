@@ -218,6 +218,28 @@ describe("Choosing the next solves of one step", (): void => {
     assert.deepEqual(secondsOf([known], [{ second: 1.199, statements: [0] }]), [[1.199, 1.206]]);
   });
 
+  test("a wider fade leaves a covered miss eligible for subdivision after growth ends", () => {
+    const known = solvedOf(spanAt(0, 1));
+    const found = {
+      ...spanAt(0, 1.1, 0), worst: 0.4, violated: { start: 0.3, end: 0.6 }, seconds: Float64Array.of(0.4),
+    };
+    const plan = planSpans([known], [found], checkedAt(0.4), false, IDS);
+    assert.equal(plan.grown, false);
+    assert.deepEqual(plan.ended, []);
+    assert.equal(plan.works?.[0]!.span, known.span);
+    assert.deepEqual(plan.works?.[0]!.between, [0.4]);
+    for (const wider of [
+      { ...found, seconds: Float64Array.of(0.4, 1.05) },
+      { ...found, violated: { start: 0.3, end: 1.05 } },
+      { ...found, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }] },
+      { ...found, statements: Int32Array.of(0, 1) },
+    ]) {
+      const blocked = planSpans([known], [wider], checkedAt(0.4), false, IDS);
+      assert.equal(blocked.works, null);
+      assert.equal(blocked.ended.length, 1);
+    }
+  });
+
   test("when no growth is left it is told, and other spans are still halved", (): void => {
     const known: ISpanWork = solvedOf(spanAt(0, 1));
     const other: ISpanWork = solvedOf(spanAt(4, 5));

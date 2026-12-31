@@ -9,7 +9,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionTouch } from "../../../templates/interaction/touch/AutoMovieMotionTouch";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { sideOfPart } from "../../../internal/whole-body/sideOfPart";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { fingerBends } from "./fingerBends";
 import { playRows } from "./playRows";
@@ -54,7 +54,7 @@ export function touchCase(name: string, { touches, wears, back = 0.5, also = [],
     return [
       ...acts,
       ...(wears === undefined ? [] : [playRows.once("wears", BEGIN, wears, [comes, shown - comes, back])]),
-      ...(used === undefined ? [] : SIDES.flatMap((side) => used.has(side) ? [] : [seen.moved(`${side}Palm`, STAGE_START.id, "touch0/contact", { most: 0.05 })])),
+      ...(used === undefined ? [] : SIDES.flatMap((side) => used.has(side) ? [] : [bodySeen.moved(`${side}Palm`, STAGE_START.id, "touch0/contact", { most: 0.05 })])),
       ...also,
     ];
   }, stands);

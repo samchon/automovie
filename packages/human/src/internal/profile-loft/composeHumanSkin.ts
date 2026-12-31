@@ -1,19 +1,14 @@
-import { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
+import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type { IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 
+import { HUMAN_SKIN_MIDDLE } from "./HUMAN_SKIN_MIDDLE";
+import { HUMAN_SKIN_RIGHT } from "./HUMAN_SKIN_RIGHT";
 import type { IHumanSkinNode } from "./IHumanSkinNode";
 import type { IHumanSkinSketch } from "./IHumanSkinSketch";
+import { areReflectedSubtrees } from "./areReflectedSubtrees";
+import { isSelfSymmetricSketch } from "./isSelfSymmetricSketch";
 import { prepareHumanJoinWidths } from "./prepareHumanJoinWidths";
 import { resolveSketchPlaces } from "./shared-topology/resolveSketchPlaces";
-
-/** The plane between left and right, and the place of a left part on the right side. */
-const MIDDLE: AutoMovieGeometryLoftAssembly.IPlane = {
-  point: [0, 0, 0],
-  normal: [1, 0, 0],
-};
-const RIGHT: AutoMovieGeometryLoftAssembly.IPlace = AutoMovieGeometryLoftAssembly.reflection(
-  MIDDLE,
-);
 
 type Side = "left" | "right" | "both";
 type IMeasuredWidth = ReturnType<ReturnType<typeof prepareHumanJoinWidths>>;
@@ -94,7 +89,7 @@ export function composeHumanSkin(
         type: "part",
         name: mirrored ? right(node) : node,
         sketch: find(own),
-        places: mirrored ? [RIGHT] : [],
+        places: mirrored ? [HUMAN_SKIN_RIGHT] : [],
       };
     }
     if (node.type === "pair") {
@@ -114,8 +109,7 @@ export function composeHumanSkin(
         const rightWidth: IMeasuredWidth = measureWidth(node.radius, "right");
         if (
           leftWidth.effective !== rightWidth.effective ||
-          leftWidth.requested !== rightWidth.requested ||
-          leftWidth.detail !== rightWidth.detail
+          leftWidth.requested !== rightWidth.requested
         ) {
           notes.push(...leftWidth.notes, ...rightWidth.notes);
           const leftNode: AutoMovieGeometryLoftAssembly.INode = {
@@ -132,10 +126,15 @@ export function composeHumanSkin(
           };
         }
         notes.push(...leftWidth.notes);
+        for (const note of rightWidth.notes)
+          if (!leftWidth.notes.some((left) => left.node === note.node && left.detail === note.detail)) notes.push(note);
+        // Refining one drawing cannot turn one paired union or cut into
+        // two successive rounds. Keep the finer sampling at equal widths.
+        const detail = Math.min(leftWidth.detail ?? Infinity, rightWidth.detail ?? Infinity);
         return {
           ...node,
           radius: leftWidth.effective,
-          ...(leftWidth.detail !== undefined && { detail: leftWidth.detail }),
+          ...(detail !== Infinity && { detail }),
           children: node.children.map((child) => compose(child, side)),
         };
       }
@@ -160,15 +159,12 @@ export function composeHumanSkin(
     // Emit the symmetry plane only when no `.right` override exists AND every
     // node in the composed tree (including cutters, widths and unpaired leaves)
     // is certified to be its own reflection across x = 0.
-    mirror: mirrorAllowed ? MIDDLE : undefined,
+    mirror: mirrorAllowed ? HUMAN_SKIN_MIDDLE : undefined,
   };
 }
 
-/** Coordinate tolerance in millimetres for certifying a sketch's exact reflection across x = 0. */
-const MIRROR_TOLERANCE: number = 1e-6;
-
 /**
- * Certify that a composed loft tree is invariant under reflection across x = 0 (`MIDDLE`),
+ * Certify that a composed loft tree is invariant under reflection across x = 0 (`HUMAN_SKIN_MIDDLE`),
  * including cutters, blend widths, paired reflections and every unpaired central leaf.
  */
 function isMirrorSymmetricNode(node: AutoMovieGeometryLoftAssembly.INode): boolean {
@@ -184,147 +180,6 @@ function isMirrorSymmetricNode(node: AutoMovieGeometryLoftAssembly.INode): boole
     return true;
   }
   return node.children.every(isMirrorSymmetricNode);
-}
-
-/** Check whether `right` is the exact `RIGHT`-reflected twin of `left` with identical sketches and widths. */
-function areReflectedSubtrees(
-  left: AutoMovieGeometryLoftAssembly.INode,
-  right: AutoMovieGeometryLoftAssembly.INode,
-): boolean {
-  if (left.type !== right.type) return false;
-  if (left.type === "part" && right.type === "part") {
-    return (
-      left.sketch === right.sketch &&
-      (left.places?.length ?? 0) === 0 &&
-      right.places?.length === 1 &&
-      right.places[0] === RIGHT
-    );
-  }
-  if (left.type !== "part" && right.type !== "part") {
-    return (
-      left.radius === right.radius &&
-      left.detail === right.detail &&
-      left.children.length === right.children.length &&
-      left.children.every((child, i) => areReflectedSubtrees(child, right.children[i]!))
-    );
-  }
-  return false;
-}
-
-/**
- * Certify that an unpaired sketch is its own reflection across x = 0, including
- * its points, sharp `corners`, and axial `turns`.
- *
- * Accepts both (a) ring-symmetric lofts (start/end on x = 0 with a consistent involutive
- * point reflection across every ring, preserving `corners` and `turns`) and (b) row-mirrored
- * sweeps (such as lips/lipSlit where `start = reflect(end)`, `rows[r] = reflect(rows[n - 1 - r])`,
- * and `turns` match across mirrored rows).
- */
-export function isSelfSymmetricSketch(sketch: AutoMovieGeometryLoftAssembly.ISketch): boolean {
-  const { start, end, rows, corners, turns } = sketch;
-  if (rows.length === 0) return false;
-  const pointReflected = (
-    a: readonly [number, number, number],
-    b: readonly [number, number, number],
-  ): boolean =>
-    Math.abs(a[0] + b[0]) <= MIRROR_TOLERANCE &&
-    Math.abs(a[1] - b[1]) <= MIRROR_TOLERANCE &&
-    Math.abs(a[2] - b[2]) <= MIRROR_TOLERANCE;
-
-  // Case A: each ring is individually symmetric across x = 0 via one consistent involution.
-  const tipsOnMidplane: boolean =
-    (start === undefined || Math.abs(start[0]) <= MIRROR_TOLERANCE) &&
-    (end === undefined || Math.abs(end[0]) <= MIRROR_TOLERANCE);
-  if (tipsOnMidplane) {
-    const firstRow = rows[0]!;
-    const m: number = firstRow.length;
-    // A reflected closed ring reverses its traversal. One counterpart
-    // determines every edge and its mate. An unordered point permutation
-    // could pass a coordinate check while connecting different neighbours.
-    const mirrorOf = new Int32Array(m);
-    const offset = firstRow.findIndex((point) => pointReflected(firstRow[0]!, point));
-    let ringInvolutionOk = offset >= 0;
-    for (let i = 0; i < m; ++i) mirrorOf[i] = (offset + m - i) % m;
-    for (let r: number = 0; r < rows.length && ringInvolutionOk; ++r) {
-      const row = rows[r]!;
-      if (row.length !== m) {
-        ringInvolutionOk = false;
-        break;
-      }
-      for (let i: number = 0; i < m; ++i) {
-        const partner = mirrorOf[i]!;
-        if (partner >= i && !pointReflected(row[i]!, row[partner]!)) {
-          ringInvolutionOk = false;
-          break;
-        }
-      }
-    }
-    if (ringInvolutionOk && corners !== undefined && corners.length > 0) {
-      const cornerSet: Set<number> = new Set(corners);
-      for (const c of corners) {
-        const mc: number | undefined = mirrorOf[c];
-        if (mc === undefined || !cornerSet.has(mc)) {
-          ringInvolutionOk = false;
-          break;
-        }
-      }
-    }
-    if (ringInvolutionOk && turns !== undefined && turns.length > 0) {
-      const rowTurns: Map<number, Set<number>> = new Map();
-      for (const turn of turns) {
-        let set: Set<number> | undefined = rowTurns.get(turn.row);
-        if (set === undefined) {
-          set = new Set();
-          rowTurns.set(turn.row, set);
-        }
-        for (const p of turn.points) set.add(p);
-      }
-      for (const pts of rowTurns.values()) {
-        for (const p of pts) {
-          const mp: number | undefined = mirrorOf[p];
-          if (mp === undefined || !pts.has(mp)) {
-            ringInvolutionOk = false;
-            break;
-          }
-        }
-        if (!ringInvolutionOk) break;
-      }
-    }
-    if (ringInvolutionOk) return true;
-  }
-
-  // Case B: rows sweep across x = 0 so row r reflects onto row n - 1 - r and start reflects onto end.
-  const tipsMirrored: boolean =
-    (start === undefined && end === undefined) ||
-    (start !== undefined && end !== undefined && pointReflected(start, end));
-  if (!tipsMirrored) return false;
-  for (let r: number = 0; r <= Math.floor((rows.length - 1) / 2); ++r) {
-    const aRow = rows[r]!;
-    const bRow = rows[rows.length - 1 - r]!;
-    if (aRow.length !== bRow.length) return false;
-    for (let i: number = 0; i < aRow.length; ++i) {
-      if (!pointReflected(aRow[i]!, bRow[i]!)) return false;
-    }
-  }
-  if (turns !== undefined && turns.length > 0) {
-    const rowTurns: Map<number, Set<number>> = new Map();
-    for (const turn of turns) {
-      let set: Set<number> | undefined = rowTurns.get(turn.row);
-      if (set === undefined) {
-        set = new Set();
-        rowTurns.set(turn.row, set);
-      }
-      for (const p of turn.points) set.add(p);
-    }
-    for (const [r, pts] of rowTurns.entries()) {
-      const mirroredPts: Set<number> | undefined = rowTurns.get(rows.length - 1 - r);
-      if (mirroredPts === undefined) return false;
-      for (const p of pts) {
-        if (!mirroredPts.has(p)) return false;
-      }
-    }
-  }
-  return true;
 }
 
 /**

@@ -4,16 +4,17 @@ import type {
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
-import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
 import type { IRoomFace } from "./IRoomFace";
 import type { IRoomOpenSide } from "./IRoomOpenSide";
+import { boundRoomFaces } from "./boundRoomFaces";
 import { collisionIndex } from "./collisionIndex";
 import { environmentFrame } from "./environmentFrame";
-import { measureRegionVolume } from "./measureRegionVolume";
+import { measureRoomAcoustics } from "./measureRoomAcoustics";
 import { prepareRegionContains } from "./prepareRegionContains";
 import { prepareRegionParents } from "./prepareRegionParents";
 import { regionAtPoint } from "./regionAtPoint";
+import { roundedBounds } from "./roundedBounds";
 
 interface IAcousticsSummary {
   readonly enclosed: boolean;
@@ -79,7 +80,7 @@ export function prepareRoomLocator(
       path: region.path,
       inside: region.inside ?? null,
       declarationIndex: index,
-      bounds: region.bounds ?? facesBounds(faces()),
+      bounds: region.bounds ?? boundRoomFaces(faces()),
       frame: region.frame ?? environmentFrame(),
       get faces() { return faces(); },
       openSides,
@@ -107,43 +108,29 @@ export function prepareRoomLocator(
     entry.contains ??= prepareRegionContains(record);
     return entry.contains(point);
   };
-  const spatial = records.length > 0 ? collisionIndex(records) : null;
+  // A point on a wall can lie beside the bounds by the rounding that `regionAtPoint` admits.
+  const spatial = records.length > 0
+    ? collisionIndex(records.map((record) => ({ record, bounds: roundedBounds(record.bounds) })))
+    : null;
 
   const ensureSummary = (entry: ILazyRegionEntry): IAcousticsSummary => {
     if (entry.summary !== null) return entry.summary;
-    const hasOpenSides: boolean = entry.record.openSides.length > 0;
-    const measured = measureRegionVolume(entry.record.faces, {
-      skipVolume: hasOpenSides,
-    });
-    const enclosed: boolean = !hasOpenSides && measured.volumeCubicMeters > 0;
+    entry.summary = Object.freeze(
+      measureRoomAcoustics(entry.record.faces, entry.record.openSides),
+    );
     entry.enclosedKnown = true;
-    entry.enclosedValue = enclosed;
-    entry.summary = Object.freeze({
-      enclosed,
-      volumeCubicMeters: enclosed ? measured.volumeCubicMeters : 0,
-      surfaceSquareMeters: measured.surfaceSquareMeters,
-      faces: entry.record.faces,
-      openSides: entry.record.openSides,
-    });
+    entry.enclosedValue = entry.summary.enclosed;
     return entry.summary;
   };
 
   return {
     at: (point) => {
       if (!spatial) return null;
-      const scale: number = Math.max(
-        1,
-        Math.abs(point.x),
-        Math.abs(point.y),
-        Math.abs(point.z),
-      );
-      const eps: number = weldDistance(scale);
-      const nearby: readonly IEnvironmentRegionRecord[] = spatial({
-        min: { x: point.x - eps, y: point.y - eps, z: point.z - eps },
-        max: { x: point.x + eps, y: point.y + eps, z: point.z + eps },
-      });
+      const nearby = spatial({ min: point, max: point });
       if (nearby.length === 0) return null;
-      const hit: IEnvironmentRegionRecord | null = regionAtPoint(nearby, point, parents, contains);
+      const hit: IEnvironmentRegionRecord | null = regionAtPoint(
+        nearby.map(({ record }) => record), point, parents, contains,
+      );
       if (!hit) return null;
       const entry = byIndex[hit.declarationIndex]!;
       const enclosed: boolean = entry.enclosedKnown
@@ -156,31 +143,5 @@ export function prepareRoomLocator(
       if (!entry) return null;
       return ensureSummary(entry);
     },
-  };
-}
-
-function facesBounds(faces: readonly IRoomFace[]): IAutoMovieWorldBounds {
-  let minX: number = Infinity;
-  let minY: number = Infinity;
-  let minZ: number = Infinity;
-  let maxX: number = -Infinity;
-  let maxY: number = -Infinity;
-  let maxZ: number = -Infinity;
-  for (const face of faces) {
-    for (const p of face.outline) {
-      if (p.x < minX) minX = p.x;
-      if (p.y < minY) minY = p.y;
-      if (p.z < minZ) minZ = p.z;
-      if (p.x > maxX) maxX = p.x;
-      if (p.y > maxY) maxY = p.y;
-      if (p.z > maxZ) maxZ = p.z;
-    }
-  }
-  if (minX === Infinity) {
-    return { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } };
-  }
-  return {
-    min: { x: minX, y: minY, z: minZ },
-    max: { x: maxX, y: maxY, z: maxZ },
   };
 }

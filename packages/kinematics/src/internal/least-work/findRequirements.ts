@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryExactPolynomialsOperations as Polynomial } from "@automovie/geometry";
+import type { AutoMovieGeometryExactPolynomialsOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -42,7 +42,7 @@ export function findRequirements(
   wantedOf: ReturnType<typeof prepareWantedPlaces> = prepareWantedPlaces(props),
 ): readonly IFindings[] {
   const { staging, schedule, pieces, interval: looked } = props;
-  const { rigs, statements, parts }: IPreparedCheck = props.prepared ??
+  const { rigs, statements, parts, weigh }: IPreparedCheck = props.prepared ??
     prepareCheck(props);
   let drafted: IAutoMovieStagedMotion | undefined;
   const draft = (): IAutoMovieStagedMotion => {
@@ -60,6 +60,7 @@ export function findRequirements(
     measureContext ??= createContext(
       { staging, schedule, motion: draft(), tracks: props.tracks ?? [] },
       null,
+      weigh,
     );
     return measureContext;
   };
@@ -88,11 +89,15 @@ export function findRequirements(
       name,
       one,
     );
-    return whole ?? {
-      ...tellFaults(one, window, test(window, firstPart(sources.map((
-        { part },
-      ) => part)))),
-      asked: { name, interval: one.interval, anchors: one.anchors },
+    const found = whole ?? tellFaults(one, window, test(window, firstPart(sources.map(({ part }) => part))));
+    // A retained answer can have a new statement number, or lose its last
+    // unproved part when the played window ends earlier.
+    const statement = one.statement >= 0 && staging.statements[one.statement]!.statement.type === "relation" &&
+      found.parts?.some((part) => part.unproved?.length) ? one.statement : undefined;
+    if (whole && whole.asked?.statement === statement) return whole;
+    return {
+      ...found,
+      asked: { name, interval: one.interval, anchors: one.anchors, ...(statement !== undefined && { statement }) },
     };
   };
   const nameOf: ReturnType<typeof nameRequirements> = nameRequirements();
@@ -108,7 +113,7 @@ export function findRequirements(
           readonly rows: Float64Array;
           readonly width: number;
           readonly seconds: number;
-          readonly borders: readonly Polynomial.IGridRoot[];
+          readonly borders: readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[];
         }[]
       >();
       const look: IRigRequirement.ILook = {

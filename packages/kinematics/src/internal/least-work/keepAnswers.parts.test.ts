@@ -2,8 +2,8 @@ import type { IAutoMovieMotionInterval, IAutoMovieResolvedFrameDerived, IAutoMov
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieKinematicsBaseChecking as Checking } from "../../services/AutoMovieKinematicsBaseChecking";
-import { AutoMovieKinematicsSurfacePreparing as Surfaces } from "../../services/AutoMovieKinematicsSurfacePreparing";
+import { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { AutoMovieKinematicsSurfacePreparing } from "../../services/AutoMovieKinematicsSurfacePreparing";
 import { standCurve } from "../curve-writing/standCurve";
 import { acceptStaged } from "../test/acceptStaged";
 import { movingTrack } from "../test/movingTrack";
@@ -29,7 +29,7 @@ const SWING: number = 0.1;
  * Two arms 2 m apart that stand upright, each held at its tip until a second. The first one swings aside by
  * a degree from some seconds on.
  */
-function look(end: number, off: number, ...swings: readonly number[]): Checking.IProps {
+function look(end: number, off: number, ...swings: readonly number[]): AutoMovieKinematicsBaseChecking.IProps {
   const { staging, schedule, reads } = timeStaging({
     ...TRIAL_SETTING, id: "arms", end: atMoment("end"),
     bodies: ["first", "second"].map((id, index) =>
@@ -57,10 +57,10 @@ function look(end: number, off: number, ...swings: readonly number[]): Checking.
 }
 
 /** Check a movement first and behind another one, and tell what was tested anew behind it. */
-function recheck(before: Checking.IProps, now: Checking.IProps): IRechecked {
-  const checked: Checking.IChecked = acceptStaged(Checking.check(before));
-  const cold: Checking.IChecked = acceptStaged(Checking.check(now));
-  const warm: Checking.IChecked = acceptStaged(Checking.check({ ...now, last: { ...before, checked } }));
+function recheck(before: AutoMovieKinematicsBaseChecking.IProps, now: AutoMovieKinematicsBaseChecking.IProps): IRechecked {
+  const checked: AutoMovieKinematicsBaseChecking.IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check(before));
+  const cold: AutoMovieKinematicsBaseChecking.IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check(now));
+  const warm: AutoMovieKinematicsBaseChecking.IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...now, last: { ...before, checked } }));
   assert.deepEqual(warm, cold);
   const known: ReadonlySet<unknown> = new Set(checked.answers.requirements.flatMap(({ parts = [] }) => parts));
   return {
@@ -100,7 +100,7 @@ describe("What a look behind another one tests", (): void => {
       old === one ? { ...old, frames: [one.frames[0]!, frame] } : old) };
     const asked = { name: "tracked", interval: input.interval, anchors: [] };
     const prior = { asked, untested: [], violations: [] };
-    const checked = acceptStaged(Checking.check(input));
+    const checked = acceptStaged(AutoMovieKinematicsBaseChecking.check(input));
     const early = movingTrack(frame, { x: 1, y: 0, z: 0 }, { start: 0, end: 1 });
     const late = movingTrack(frame, { x: 2, y: 0, z: 0 }, { start: 1, end: 3 });
     const last = {
@@ -156,10 +156,10 @@ describe("What a look behind another one tests", (): void => {
   });
 
   test("is nothing when only the solids of the same rigs are held ready anew", (): void => {
-    const plain: Checking.IProps = look(10, 3, 1);
+    const plain: AutoMovieKinematicsBaseChecking.IProps = look(10, 3, 1);
     /** The same bodies, whose solids a caller gives by readers that it makes for each look. */
-    const lent = (): Checking.IProps => ({ ...plain, staging: {
-      ...plain.staging, bodies: plain.staging.bodies.map((body) => ({ ...body, lines: () => Surfaces.lines(body.rig), gaps: () => Surfaces.gaps(body.rig) })),
+    const lent = (): AutoMovieKinematicsBaseChecking.IProps => ({ ...plain, staging: {
+      ...plain.staging, bodies: plain.staging.bodies.map((body) => ({ ...body, lines: () => AutoMovieKinematicsSurfacePreparing.lines(body.rig), gaps: () => AutoMovieKinematicsSurfacePreparing.gaps(body.rig) })),
     } });
     for (const before of [plain, lent()]) {
       const { checked, warm } = recheck(before, lent());
@@ -169,12 +169,12 @@ describe("What a look behind another one tests", (): void => {
   });
 
   test("is nothing that a look at the same place of another play has tested alike, whatever came before it", (): void => {
-    const asked: Checking.IProps = look(10, 3, 1, 2);
-    const other: Checking.IChecked = acceptStaged(Checking.check(asked));
-    const lead: Checking.IProps = look(10, 3, 5);
-    const last: Checking.ILast = { ...lead, checked: acceptStaged(Checking.check(lead)) };
+    const asked: AutoMovieKinematicsBaseChecking.IProps = look(10, 3, 1, 2);
+    const other: AutoMovieKinematicsBaseChecking.IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check(asked));
+    const lead: AutoMovieKinematicsBaseChecking.IProps = look(10, 3, 5);
+    const last: AutoMovieKinematicsBaseChecking.ILast = { ...lead, checked: acceptStaged(AutoMovieKinematicsBaseChecking.check(lead)) };
     for (const before of [null, last]) {
-      const warm: Checking.IChecked = acceptStaged(Checking.check({ ...asked, last: before, beside: [{ ...asked, checked: other }] }));
+      const warm: AutoMovieKinematicsBaseChecking.IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...asked, last: before, beside: [{ ...asked, checked: other }] }));
       assert.ok(warm.answers.requirements.length > 0);
       for (const [index, one] of warm.answers.requirements.entries()) assert.equal(one, other.answers.requirements[index]);
       assert.deepEqual(warm, other);
@@ -183,11 +183,11 @@ describe("What a look behind another one tests", (): void => {
 
   test("takes one part from another play and the next one from the look before it", (): void => {
     // Of a swing at 1 s and one at 2 s the other play has seen only the first one, and the look before only the second one.
-    const now: Checking.IProps = look(10, 3, 1, 2);
-    const [beside, last] = [look(10, 3, 1), look(10, 3, 2)].map((one): Checking.ILast => ({ ...one, checked: acceptStaged(Checking.check(one)) }));
-    const warm: Checking.IChecked = acceptStaged(Checking.check({ ...now, last: last!, beside: [beside!] }));
-    assert.deepEqual(warm, acceptStaged(Checking.check(now)));
-    const partsOf = ({ checked }: Pick<Checking.ILast, "checked">): readonly unknown[] => checked.answers.requirements.flatMap(({ parts = [] }) => parts);
+    const now: AutoMovieKinematicsBaseChecking.IProps = look(10, 3, 1, 2);
+    const [beside, last] = [look(10, 3, 1), look(10, 3, 2)].map((one): AutoMovieKinematicsBaseChecking.ILast => ({ ...one, checked: acceptStaged(AutoMovieKinematicsBaseChecking.check(one)) }));
+    const warm: AutoMovieKinematicsBaseChecking.IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...now, last: last!, beside: [beside!] }));
+    assert.deepEqual(warm, acceptStaged(AutoMovieKinematicsBaseChecking.check(now)));
+    const partsOf = ({ checked }: Pick<AutoMovieKinematicsBaseChecking.ILast, "checked">): readonly unknown[] => checked.answers.requirements.flatMap(({ parts = [] }) => parts);
     const known: ReadonlySet<unknown> = new Set([beside!, last!].flatMap(partsOf));
     const swings: readonly number[] = warm.answers.requirements
       .filter(({ asked: named }) => /^\d/.test(named!.name))
@@ -200,7 +200,7 @@ describe("What a look behind another one tests", (): void => {
  * Two arms held together at their tips for ten seconds, with a push on the second one from 3 s on. There
  * the hinge of the first one begins to turn at once, or its root to move.
  */
-function pushed(type: "impulse" | "force", moves: "hinge" | "root", loose?: readonly number[]): Checking.IProps {
+function pushed(type: "impulse" | "force", moves: "hinge" | "root", loose?: readonly number[]): AutoMovieKinematicsBaseChecking.IProps {
   const end: number = 10;
   const { staging, schedule, reads } = timeStaging({
     ...TRIAL_SETTING, id: "arms", end: atMoment("end"),
@@ -239,9 +239,9 @@ function pushed(type: "impulse" | "force", moves: "hinge" | "root", loose?: read
 
 test("a saved look keeps the blow that explains a jump until the blow is removed", (): void => {
   const still = pushed("force", "hinge");
-  const hit: Checking.IProps = { ...still, blows: [{ second: 3, bodies: [1] }] };
-  const checkBase = (_unit: string, props: Checking.IProps) => Checking.check(props);
-  const play = (props: Checking.IProps, seen?: ReturnType<typeof bindChecks>["looks"]) => {
+  const hit: AutoMovieKinematicsBaseChecking.IProps = { ...still, blows: [{ second: 3, bodies: [1] }] };
+  const checkBase = (_unit: string, props: AutoMovieKinematicsBaseChecking.IProps) => AutoMovieKinematicsBaseChecking.check(props);
+  const play = (props: AutoMovieKinematicsBaseChecking.IProps, seen?: ReturnType<typeof bindChecks>["looks"]) => {
     const bound = bindChecks({ checkBase }, seen);
     const checked = acceptStaged(bound.checkBase("arm", props));
     return { checked, looks: bound.looks };
@@ -256,7 +256,7 @@ test("a saved look keeps the blow that explains a jump until the blow is removed
 });
 
 test("a jump of speed is judged again when what may cause it changes on a body that hangs together with it", (): void => {
-  const told = (props: Checking.IProps): number => acceptStaged(Checking.check(props)).violations.length;
+  const told = (props: AutoMovieKinematicsBaseChecking.IProps): number => acceptStaged(AutoMovieKinematicsBaseChecking.check(props)).violations.length;
   const [blow, press] = (["impulse", "force"] as const).map((type) => pushed(type, "hinge"));
   assert.ok(told(press!) > told(blow!), "only a blow lets the hinge change its speed at once");
   recheck(blow!, press!);
@@ -264,7 +264,7 @@ test("a jump of speed is judged again when what may cause it changes on a body t
 });
 
 test("a jump of a root is judged again when a simulation moves it no more", (): void => {
-  const told = (props: Checking.IProps): number => acceptStaged(Checking.check(props)).violations.length;
+  const told = (props: AutoMovieKinematicsBaseChecking.IProps): number => acceptStaged(AutoMovieKinematicsBaseChecking.check(props)).violations.length;
   const [free, other, led] = [[0], [1], undefined].map((loose) => pushed("force", "root", loose));
   assert.ok(told(led!) > told(free!), "a simulation may change the speed of what it moves");
   recheck(free!, led!);
@@ -274,7 +274,7 @@ test("a jump of a root is judged again when a simulation moves it no more", (): 
 
 /** What a look found behind another one, and what of it was not taken over. */
 interface IRechecked {
-  readonly checked: Checking.IChecked;
-  readonly warm: Checking.IChecked;
+  readonly checked: AutoMovieKinematicsBaseChecking.IChecked;
+  readonly warm: AutoMovieKinematicsBaseChecking.IChecked;
   readonly tested: readonly { readonly name: string; readonly start: number; readonly end: number }[];
 }

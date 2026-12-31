@@ -22,7 +22,7 @@ Add detail or a [control channel](../../motion/shot.md#preserve-the-cue) only wh
 Combine only roles the endpoint accepts together.
 
 - Send hint video as edit source or as a reference for named features (blocking, camera).
-- Render controls with the hint in the [receiver's format](../../motion/shot.md#align-the-controls). Match crop, camera, bounds and anchors. Supply readable blockouts for gray-layout adapters. Use the built-in material channel for base color only.
+- Render controls with the hint in the [receiver's format](../../motion/shot.md#align-the-controls). Match crop, camera, bounds and anchors. Supply readable blockouts for gray-layout adapters. Use the built-in albedo pass for base color only.
 - Bind canon references as elements where supported and check restrictions on photorealistic subjects.
 - Use [shot frames](../../image/render-control.md#shot-frames) as first or last frame anchors.
 - Continue motion from [accepted takes](#chaining-requests).

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDoubleScull as DoubleScull } from "../../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
+import type { AutoMovieArchetypeDoubleScull } from "../../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
 import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartContact } from "../mechanism/IPartContact";
@@ -34,16 +34,16 @@ const MATERIAL = "epoxyGlassFibre";
  * rower: a seat that slides toward the bow and two footplates astern of it.
  */
 export function declareScullShellPart(
-  { cockpit, aft, fore, post, section, fin, place, rigger }: DoubleScull.IBuild,
-  size: Readonly<Record<DoubleScull.Dimension, PartMeasure>>,
+  { cockpit, aft, fore, post, section, fin, place, rigger }: AutoMovieArchetypeDoubleScull.IBuild,
+  size: Readonly<Record<AutoMovieArchetypeDoubleScull.Dimension, PartMeasure>>,
   totalKg: PartMeasure,
-  drawings: DoubleScull.IPartParams["drawings"],
+  drawings: AutoMovieArchetypeDoubleScull.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const { length, beam, rim, wall, seatHeight, seatDepth, slideTravel } = size;
   const bottom: PartMeasure = times(-1, size.draft);
   const side: PartMeasure = times(0.5, beam);
   const middle = (way: -1 | 1): Section => [product(times(way, cockpit), length), side, 0, bottom];
-  const quarter = (way: -1 | 1, { along, half, keel }: DoubleScull.IQuarter): Section => [
+  const quarter = (way: -1 | 1, { along, half, keel }: AutoMovieArchetypeDoubleScull.IQuarter): Section => [
     product(times(way, along), length),
     times(half, beam),
     0,

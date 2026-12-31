@@ -13,8 +13,8 @@ import { listPublicNames } from "../../internal/test/part-changes/listPublicName
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { portSites } from "../../internal/test/parts/portSites";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeLongGun as LongGun } from "./AutoMovieArchetypeLongGun";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeLongGun } from "./AutoMovieArchetypeLongGun";
 
 const INCH = 0.0254;
 const POUND = 0.45359237;
@@ -25,7 +25,7 @@ const PLACES = ["butt", "foreEnd", "frontSight", "grip", "mouth", "sight", "trig
 
 /** A musket without the place ahead of its muzzle from which a bayonet comes. */
 function musketAlone(): IAutoMoviePartAssembly {
-  const musket: IAutoMoviePartAssembly = LongGun.part({ kind: "musket" });
+  const musket: IAutoMoviePartAssembly = AutoMovieArchetypeLongGun.part({ kind: "musket" });
   const { bayonetEntry: _ahead, ...sites } = musket.sites!;
   return { ...musket, sites };
 }
@@ -33,19 +33,19 @@ function musketAlone(): IAutoMoviePartAssembly {
 // Colt's sheet, the shotgun's and the lever action's published guns, Museums Victoria ST 21813, TM
 // 9-1270 and War Department 1943. Each grip ends 13 cm under the barrel's line.
 test.each([
-  ["r0977hb", LongGun.part(), 3.13, 30.5 * INCH, { stock: { stockRelease: 1 } }],
-  ["r0979", LongGun.part({ model: "r0979" }), 2.95, 30.5 * INCH, { stock: { stockRelease: 1 } }],
-  ["shotgun", LongGun.part({ kind: "shotgun" }), 3.18, 39.5 * INCH, {}],
+  ["r0977hb", AutoMovieArchetypeLongGun.part(), 3.13, 30.5 * INCH, { stock: { stockRelease: 1 } }],
+  ["r0979", AutoMovieArchetypeLongGun.part({ model: "r0979" }), 2.95, 30.5 * INCH, { stock: { stockRelease: 1 } }],
+  ["shotgun", AutoMovieArchetypeLongGun.part({ kind: "shotgun" }), 3.18, 39.5 * INCH, {}],
   ["shortLand", musketAlone(), 4.54, 1.473, {}],
-  ["kar98k", LongGun.part({ kind: "rifle" }), 9 * POUND, 43.5 * INCH, { boltSlide: { bolt: 70 } }],
+  ["kar98k", AutoMovieArchetypeLongGun.part({ kind: "rifle" }), 9 * POUND, 43.5 * INCH, { boltSlide: { bolt: 70 } }],
   [
     "m1903",
-    LongGun.part({ kind: "rifle", model: "m1903" }),
+    AutoMovieArchetypeLongGun.part({ kind: "rifle", model: "m1903" }),
     8.69 * POUND,
     43.46 * INCH,
     { boltSlide: { bolt: 70 } },
   ],
-  ["leverAction", LongGun.part({ kind: "leverAction" }), 7.5 * POUND, 38.625 * INCH, {}],
+  ["leverAction", AutoMovieArchetypeLongGun.part({ kind: "leverAction" }), 7.5 * POUND, 38.625 * INCH, {}],
 ] as const)("lays the long gun %s at its record's length and mass", (_, part, kg, length, after) =>
   assertObjectPart(part, { kg, size: [undefined, undefined, length], foot: -0.13, after }),
 );
@@ -67,7 +67,7 @@ test("gives each long gun every place and control of its create", () => {
     ],
   ] as const;
   for (const [kind, sites, controls] of cases) {
-    const part = LongGun.part({ kind });
+    const part = AutoMovieArchetypeLongGun.part({ kind });
     readObjects({ gun: part }, (fixture) =>
       assert.deepEqual([...fixture.sites("gun")].sort(), [...PLACES, ...sites].sort(), kind),
     );
@@ -77,7 +77,7 @@ test("gives each long gun every place and control of its create", () => {
 
 test("aims a long gun along its sights over the breech and the muzzle", () =>
   readObjects(
-    { carbine: LongGun.part(), musket: LongGun.part({ kind: "musket" }) },
+    { carbine: AutoMovieArchetypeLongGun.part(), musket: AutoMovieArchetypeLongGun.part({ kind: "musket" }) },
     ({ site }) => {
       assertTriple(site("carbine", "sight").at, [0, 0.06604, 16 * INCH], "carbine's rear");
       assertTriple(site("carbine", "frontSight").at, [0, 0.06604, 30.5 * INCH], "carbine's front");
@@ -92,7 +92,7 @@ test("aims a long gun along its sights over the breech and the muzzle", () =>
 
 test("carries a carbine's butt on its stock and draws a shotgun's block by its pump", () =>
   readObjects(
-    { carbine: LongGun.part(), shotgun: LongGun.part({ kind: "shotgun" }) },
+    { carbine: AutoMovieArchetypeLongGun.part(), shotgun: AutoMovieArchetypeLongGun.part({ kind: "shotgun" }) },
     ({ site }) => {
       const travel: number = (33.75 - 30.5) * INCH;
       const out = { stockRelease: 1, stock: travel };
@@ -108,7 +108,7 @@ test("carries a carbine's butt on its stock and draws a shotgun's block by its p
   ));
 
 test("draws a rifle's bolt with its handle all the way up and in no other place", () =>
-  readObjects({ rifle: LongGun.part({ kind: "rifle" }) }, ({ compiler, site }) => {
+  readObjects({ rifle: AutoMovieArchetypeLongGun.part({ kind: "rifle" }) }, ({ compiler, site }) => {
     // The bolt is 12 cm long behind the barrel, and its handle stands 2 cm ahead of its tail.
     const root: number = (43.5 - 23.4) * INCH - 0.12 + 0.02;
     const held: number = 0.06 - 0.25 * (0.06 - 0.009);
@@ -140,7 +140,7 @@ test("draws a rifle's bolt with its handle all the way up and in no other place"
   }));
 
 test("lays a lever action's hammer back by its lever and leaves it cocked", () =>
-  readObjects({ gun: LongGun.part({ kind: "leverAction" }) }, ({ site }) => {
+  readObjects({ gun: AutoMovieArchetypeLongGun.part({ kind: "leverAction" }) }, ({ site }) => {
     const breech: number = (38.625 - 20.25) * INCH;
     const foot: number = breech - 0.06;
     const [sine, cosine] = [Math.sin(40 * DEGREE), Math.cos(40 * DEGREE)];
@@ -153,7 +153,7 @@ test("lays a lever action's hammer back by its lever and leaves it cocked", () =
   }));
 
 test("keeps the pan fixed while the cock and frizzen turn and holds full cock until release", () => {
-  const gun = LongGun.part({ kind: "musket" });
+  const gun = AutoMovieArchetypeLongGun.part({ kind: "musket" });
   const rest = { cock: 0, trigger: 0 };
   const drawn = { cock: 50, trigger: 0 };
   readObjects({ gun }, ({ site }) => {
@@ -170,18 +170,18 @@ test("keeps the pan fixed while the cock and frizzen turn and holds full cock un
 });
 
 test("locates the supporting hand along a drawn barrel at the rearmost pipe", () => {
-  const musket = LongGun.part({
+  const musket = AutoMovieArchetypeLongGun.part({
     kind: "musket", length: 1.5, barrel: { dimension: "barrel" },
     lock: { rod: { pipe: 0.04, pipes: 4 } },
   });
   for (const [barrel, hold] of [[1, 0.74], [1.2, 0.59]] as const)
-    readPart(A.use(portSites(musket), {
+    readPart(AutoMovieArchetypePart.use(portSites(musket), {
       draw: { family: "musket", units: { barrel: "m" }, fixed: { barrel } },
     }), (part) => assert.ok(Math.abs(part.port("site:foreEnd").at[2] - hold) < 1e-9));
 });
 
 test("fits a rib only in the space between the barrel and its ramrod pipes", () => {
-  const musket = (below: number, pipes = 4) => LongGun.part({
+  const musket = (below: number, pipes = 4) => AutoMovieArchetypeLongGun.part({
     kind: "musket",
     build: { barrelRadius: 0.015625 },
     lock: { rod: { band: 0.0078125, below, pipes } },
@@ -204,7 +204,7 @@ test("fits a rib only in the space between the barrel and its ramrod pipes", () 
 });
 
 test("draws a musket's ramrod until its tail leaves the front pipe", () =>
-  readObjects({ gun: LongGun.part({ kind: "musket" }) }, ({ site }) => {
+  readObjects({ gun: AutoMovieArchetypeLongGun.part({ kind: "musket" }) }, ({ site }) => {
     // The rod is as long as the barrel, and a hand takes the 9 cm ahead of the front pipe.
     const [x, y, z] = site("gun", "ramrod", { ramrod: 1.068 - 0.09 }).at;
     assertTriple([x, y, z + 0.045 - 1.068], site("gun", "pipe").at, "tail");
@@ -213,9 +213,9 @@ test("draws a musket's ramrod until its tail leaves the front pipe", () =>
 test("weighs a changed long gun by its matter and a stated one as stated", () =>
   readObjects(
     {
-      stated: LongGun.part({ kind: "rifle", length: 1, kg: 3.5 }),
-      own: LongGun.part({ kind: "rifle", build: { foreEndLength: 0.2 } }),
-      longer: LongGun.part({ kind: "rifle", build: { foreEndLength: 0.25 } }),
+      stated: AutoMovieArchetypeLongGun.part({ kind: "rifle", length: 1, kg: 3.5 }),
+      own: AutoMovieArchetypeLongGun.part({ kind: "rifle", build: { foreEndLength: 0.2 } }),
+      longer: AutoMovieArchetypeLongGun.part({ kind: "rifle", build: { foreEndLength: 0.25 } }),
     },
     ({ weigh }) => {
       assert.ok(Math.abs(weigh("stated").mass - 3.5) <= 1e-9);

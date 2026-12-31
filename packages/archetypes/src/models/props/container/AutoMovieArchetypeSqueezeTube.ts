@@ -19,7 +19,7 @@ import { SQUEEZE_TUBE_COLORS } from "../../../internal/handheld-accessories/SQUE
 import { createSqueezeTubeArchetype } from "../../../internal/handheld-accessories/createSqueezeTubeArchetype";
 import type { IObjectPart } from "../../../internal/object-parts/IObjectPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs an Alltub squeeze tube with a body grip and rotating cap. */
 export namespace AutoMovieArchetypeSqueezeTube {
@@ -68,7 +68,7 @@ export namespace AutoMovieArchetypeSqueezeTube {
   export const COLORS: Readonly<Record<Colored, string>> = SQUEEZE_TUBE_COLORS;
 
   /** Measured inputs for the selected specimen. */
-  export interface IParams extends Detail.IOptions {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     mass: number;

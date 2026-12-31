@@ -89,6 +89,6 @@ export namespace AutoMovieCompilerRigReading {
    * are materialized lazily only when requested (`options.drawn !== false`).
    */
   export function install(props: IProps): IRead {
-    return installRigReading(props);
+    return installRigReading(props).rig;
   }
 }

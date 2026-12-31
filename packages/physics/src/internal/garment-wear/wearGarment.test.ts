@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryGarmentPlacement as Placement,
+  AutoMovieGeometryGarmentPlacement,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type { IAutoMovieGarmentCut, IAutoMovieGarmentSolver, IAutoMovieGarmentSupport, IAutoMovieGarmentTopology, IAutoMovieStagingResult } from "@automovie/interface";
@@ -396,7 +396,7 @@ test("a piece turns about the garment's Y, X and Z axes in that order", () => {
   /** Where one metre below and one metre beside the pivot go, as metres to the left, up and to the front. */
   const turned = (turn: IAutoMovieGarmentCut.IPlacement["turn"]): number[] => {
     // The wearer's left is +X, so the front is +Z.
-    const placed = Placement.placeGarment({ flat: [{ x: 1, y: 1 }, { x: 2, y: 2 }], panels: ["sleeve", "sleeve"] },
+    const placed = AutoMovieGeometryGarmentPlacement.placeGarment({ flat: [{ x: 1, y: 1 }, { x: 2, y: 2 }], panels: ["sleeve", "sleeve"] },
       { sleeve: { pivot: { x: 1, y: 2 }, translation: { x: 0, y: 0, z: 0 }, turn } }, { x: 0, y: 0, z: 0 }, left);
     return Array.from(placed, (value) => Math.round(value * 1e9) / 1e9 + 0);
   };

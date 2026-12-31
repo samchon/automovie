@@ -17,17 +17,18 @@ import { readOpponents } from "./readOpponents";
  * @param wish All rows of the wish in that rank.
  */
 export function opposeWish(
-  { props, freedoms }: IPoseProblem,
+  problem: IPoseProblem,
   state: IPoseState,
   rank: number,
   wish: readonly IPoseRow[],
 ): IAutoMovieStagingResult<readonly IAutoMovieStagingOpponent[]> {
+  const { props, freedoms } = problem;
   const { ease, box } = state;
   const size: number = freedoms.length;
   if (size === 0) return { success: true, value: [] };
   const { statements } = props.staging;
   const { statement: own } = wish[0]!;
-  const pressed = pressWish({ freedoms }, state, rank, wish);
+  const pressed = pressWish(problem, state, rank, wish);
   if (!pressed.success) return pressed;
   const { room, stronger, program } = pressed.value;
   if (

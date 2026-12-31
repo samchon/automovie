@@ -47,7 +47,7 @@ export namespace IHumanLimbForm {
   export interface IStation {
     readonly place: number;
     /** Girth at the level as a sum of shares of the person's girths. A girth that is taken here has the share 1. Towards a free end it is that of the skin before it closes. */
-    readonly girth: Readonly<Partial<Record<HumanLimbTape | "headCircumference", number>>>;
+    readonly girth: Readonly<Partial<Record<HumanLimbTape | "headCircumference" | "proximalElbowGirth", number>>>;
     /** The tape is the least one from the level on over this way, as that of the ankle is. */
     readonly least?: number;
     /** The person's own girth at the level. Where it is stated, it takes the place of the sum. */

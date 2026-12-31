@@ -266,7 +266,8 @@ function groundGap(
   let least: number = Infinity;
   for (const solid of part.solids) {
     if (solid.type === "convex" && solid.corners.offsets !== undefined) {
-      const { radius } = solid.corners;
+      // The turned offsets were rounded, so the solid may reach farther than they do.
+      const radius: number = upperSum(solid.corners.radius, solid.corners.turnError ?? 0);
       const centre = solid.corners.origin ?? solid.corners.centre;
       const offsets = solid.corners.corners ?? solid.corners.offsets;
       for (let at: number = 0; at < offsets.length; at += 3) {
@@ -287,7 +288,8 @@ function groundGap(
         if (gap < least) least = gap;
       }
     } else if (solid.type === "convex") {
-      const { vertices, radius } = solid.corners;
+      const { vertices } = solid.corners;
+      const radius: number = upperSum(solid.corners.radius, solid.corners.turnError ?? 0);
       for (let at: number = 0; at < vertices.length; at += 3) {
         planeOffset(plane, places, atLink, vertices[at]!, vertices[at + 1]!, vertices[at + 2]!, scratch, bounds);
         const gap: number = lowerSum(bounds[0]!, -radius);

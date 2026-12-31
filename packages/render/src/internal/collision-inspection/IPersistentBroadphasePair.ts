@@ -1,4 +1,7 @@
-import type { IAutoMovieSceneCollision } from "@automovie/interface";
+import type {
+  IAutoMoviePreparePhysicalGeometry,
+  IAutoMovieSceneCollision,
+} from "@automovie/interface";
 import type { AutoMoviePhysicsSurfaceGap } from "@automovie/physics";
 
 import type { CollisionHitResolution } from "./CollisionHitResolution";
@@ -18,4 +21,13 @@ export interface IPersistentBroadphasePair {
    * while it holds. Such a pair is clear.
    */
   proof: AutoMoviePhysicsSurfaceGap.IProof | null;
+  /**
+   * The reader of the two shapes, prepared by the first exact contact. It holds while both
+   * proxies keep the `shapeBounds` named here, and depends on no pose.
+   */
+  reader?: {
+    readonly a: IPersistentBodyProxy["shapeBounds"];
+    readonly b: IPersistentBodyProxy["shapeBounds"];
+    readonly read: IAutoMoviePreparePhysicalGeometry.IPairReader;
+  };
 }

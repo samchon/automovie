@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { IAutoMovieStagedMotion, IAutoMovieStagedSample, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -28,9 +28,9 @@ function audit(size: number, position: (index: number) => [number, number]) {
   let accesses = 0;
   const corners = outline.map(() => [] as IAutoMovieVector3[]);
   const rigid = {
-    ...Rigid,
-    preparePoint(transform: Parameters<typeof Rigid.preparePoint>[0]) {
-      const place = Rigid.preparePoint(transform);
+    ...AutoMovieGeometryRigidTransform,
+    preparePoint(transform: Parameters<typeof AutoMovieGeometryRigidTransform.preparePoint>[0]) {
+      const place = AutoMovieGeometryRigidTransform.preparePoint(transform);
       let corner = 0;
       return (point: IAutoMovieVector3) => {
         const p = place(point);

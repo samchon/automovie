@@ -44,6 +44,9 @@ export function pressSolids(
     gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
   const slow: number = 2 * weight * RISES * tolerance;
+  sweep.workspace?.doubles(places.length);
+  one.work?.debit("traversed", 2 * places.byteLength);
+  one.work?.debit("operations", 2 * pairs.length + glues.length);
   const read: Float64Array = places.slice();
   const stuck: ReadonlySet<number> = new Set(
     glues.flatMap(({ point, solid }) => (solid < 0

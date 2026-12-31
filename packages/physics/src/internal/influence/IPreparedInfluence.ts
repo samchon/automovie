@@ -1,4 +1,5 @@
 import type { IInfluenceLaw } from "./IInfluenceLaw";
+import type { IInfluenceOther } from "./IInfluenceOther";
 
 /** One influence on one body of a request. */
 export interface IPreparedInfluence {
@@ -11,8 +12,8 @@ export interface IPreparedInfluence {
   /** Places of the bodies whose frames it reads. */
   readonly reads: readonly number[];
 
-  /** Seconds at which another one begins or ceases to take its place. */
-  readonly edges: readonly number[];
+  /** The other laws that shape it, such as a fluid that fills its place first or a field that pulls it. */
+  readonly others: readonly IInfluenceOther[];
 
   /** What it does. */
   readonly law: IInfluenceLaw;

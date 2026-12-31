@@ -10,4 +10,7 @@ export interface IArcCell {
   readonly high: number;
   readonly tangent: IAutoMovieVector3;
   readonly normal: IAutoMovieVector3;
+
+  /** Radians about the heading, gained evenly over the cell on top of the shortest turn. */
+  readonly twist: number;
 }

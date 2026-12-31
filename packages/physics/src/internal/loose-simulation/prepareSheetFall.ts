@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPriorityQueueOperations as Queue } from "@automovie/geometry";
+import { AutoMovieGeometryPriorityQueueOperations } from "@automovie/geometry";
 import type { IAutoMovieRigLooseSheet } from "@automovie/interface";
 
 /**
@@ -76,7 +76,7 @@ export function prepareSheetFall(
   const parts: { readonly own: readonly number[]; readonly reach: number }[] = [];
   const ways: Float64Array = new Float64Array(nodeCount).fill(Infinity);
   const known: Uint8Array = new Uint8Array(nodeCount);
-  const heap = Queue.createBinaryMinHeap<{ readonly node: number; readonly distance: number }>(
+  const heap = AutoMovieGeometryPriorityQueueOperations.createBinaryMinHeap<{ readonly node: number; readonly distance: number }>(
     (a, b) => a.distance < b.distance || (a.distance === b.distance && a.node < b.node),
   );
   for (let first: number = 0; first < nodeCount; ++first) {

@@ -9,17 +9,17 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeScenicBasket as Basket } from "../container/AutoMovieArchetypeScenicBasket";
-import { AutoMovieArchetypeCookingPot as Pot } from "../household/AutoMovieArchetypeCookingPot";
-import { AutoMovieArchetypeForestAxe as Axe } from "./AutoMovieArchetypeForestAxe";
-import { AutoMovieArchetypePackingTools as Packing } from "./AutoMovieArchetypePackingTools";
-import { AutoMovieArchetypeRake as Rake } from "./AutoMovieArchetypeRake";
-import { AutoMovieArchetypeShovel as Shovel } from "./AutoMovieArchetypeShovel";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeScenicBasket } from "../container/AutoMovieArchetypeScenicBasket";
+import { AutoMovieArchetypeCookingPot } from "../household/AutoMovieArchetypeCookingPot";
+import { AutoMovieArchetypeForestAxe } from "./AutoMovieArchetypeForestAxe";
+import { AutoMovieArchetypePackingTools } from "./AutoMovieArchetypePackingTools";
+import { AutoMovieArchetypeRake } from "./AutoMovieArchetypeRake";
+import { AutoMovieArchetypeShovel } from "./AutoMovieArchetypeShovel";
 
 test("an invalid tine count leaves the rake head and grip without a working face", () =>
   assertAuthoredCount({
-    part: (tines) => Rake.part({ tines, kg: 1.1 }),
+    part: (tines) => AutoMovieArchetypeRake.part({ tines, kg: 1.1 }),
     input: "tines",
     least: 2,
     built: (count) => count,
@@ -30,7 +30,7 @@ test("an invalid tine count leaves the rake head and grip without a working face
 
 test("the rake keeps its outer span when pitch or tine count changes", () => {
   for (const [tines, tineGap] of [[4, 1], [4, 2], [8, 2]] as const) {
-    const rake = Rake.part({ tines, tineGap, width: 0.44 });
+    const rake = AutoMovieArchetypeRake.part({ tines, tineGap, width: 0.44 });
     readObjects({ rake }, ({ compiler, site }) => {
       const model = requireArchetypeFixture(compiler.parts.appearance("rake"));
       const width = 0.44 / (tines + (tines - 1) * tineGap);
@@ -50,7 +50,7 @@ test("the rake keeps its outer span when pitch or tine count changes", () => {
 });
 
 test("the shovel fork moves both arms without moving the bar or shaft", () => {
-  const shovel = (forkHeight: number) => Shovel.part({
+  const shovel = (forkHeight: number) => AutoMovieArchetypeShovel.part({
     length: 1.2, gripHeight: 0.12, crossbar: 0.11, barDiameter: 0.024,
     armThickness: 0.012, armDepth: 0.016, forkHeight,
   });
@@ -70,7 +70,7 @@ test("the shovel fork moves both arms without moving the bar or shaft", () => {
 });
 
 test("bow moves the handle grip while only wood responds to its density", () => {
-  const axe = (bow: number, handleDensity: number) => Axe.part({ bow, handleDensity });
+  const axe = (bow: number, handleDensity: number) => AutoMovieArchetypeForestAxe.part({ bow, handleDensity });
   readObjects({
     plain: axe(0, 700), heavy: axe(0, 900), bent: axe(0.03, 700), dense: axe(0.03, 900),
   }, ({ weigh, site }) => {
@@ -87,11 +87,11 @@ test("only an installed pot or basket lid can come loose", () => {
   const compiler = new AutoMovieCompiler();
   try {
     const loose = (part: IAutoMoviePartAssembly) => requireArchetypeFixture(
-      compiler.model.product(A.model("vessel", A.use(part)), { type: "statedRig" }),
+      compiler.model.product(AutoMovieArchetypePart.model("vessel", AutoMovieArchetypePart.use(part)), { type: "statedRig" }),
     )?.loose ?? [];
-    for (const covered of [Pot.part({ lid: true }), Basket.part()])
+    for (const covered of [AutoMovieArchetypeCookingPot.part({ lid: true }), AutoMovieArchetypeScenicBasket.part()])
       assert.deepEqual(loose(covered), [{ type: "joints", id: "looseLid", joints: ["lid"] }]);
-    for (const open of [Pot.part({ lid: false }), Basket.part({ piece: "open" }), Basket.part({ piece: "lid" })])
+    for (const open of [AutoMovieArchetypeCookingPot.part({ lid: false }), AutoMovieArchetypeScenicBasket.part({ piece: "open" }), AutoMovieArchetypeScenicBasket.part({ piece: "lid" })])
       assert.deepEqual(loose(open), []);
   } finally {
     compiler.close();
@@ -103,8 +103,8 @@ for (const detail of ["low", "high"] as const)
     const compiler = new AutoMovieCompiler();
     try {
       for (const teeth of [5, 10]) {
-        const part = Packing.part({ kind: "packingTapeDispenser", rollWidth: 0.05, teeth });
-        const model = requireArchetypeFixture(compiler.model.compile(A.model("tape", A.use(part, { detail }))));
+        const part = AutoMovieArchetypePackingTools.part({ kind: "packingTapeDispenser", rollWidth: 0.05, teeth });
+        const model = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePart.model("tape", AutoMovieArchetypePart.use(part, { detail }))));
         const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["mesh"], sites: [] }));
         const points: [number, number][] = [];
         for (const { id } of model.model.parts) {

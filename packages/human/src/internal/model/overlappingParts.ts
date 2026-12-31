@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometrySeparationOperations,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMoviePhysicalShape,
@@ -109,19 +109,19 @@ export function overlappingParts(
     for (const index of order) {
       const { origin } = parts[index]!;
       const parent: number = parents[index]!;
-      const own: IAutoMovieQuaternion = turn(index) ?? Q.identity();
+      const own: IAutoMovieQuaternion = turn(index) ?? AutoMovieGeometryQuaternion.identity();
       const carrier = frames[parent];
       const frame = carrier === undefined
         ? { position: origin, rotation: own }
         : {
-            position: V.add(
+            position: AutoMovieGeometryVector3.add(
               carrier.position,
-              Q.rotateVector(
+              AutoMovieGeometryQuaternion.rotateVector(
                 carrier.rotation,
-                V.subtract(origin, parts[parent]!.origin),
+                AutoMovieGeometryVector3.subtract(origin, parts[parent]!.origin),
               ),
             ),
-            rotation: Q.multiply(carrier.rotation, own),
+            rotation: AutoMovieGeometryQuaternion.multiply(carrier.rotation, own),
           };
       frames[index] = frame;
       const { position: p, rotation: r } = frame;

@@ -34,7 +34,7 @@ export function trimPrefixForPoint(
   const { schedule, staging } = timed;
   const first: number = schedule.seconds[0]!;
   if (
-    !(end > first) ||
+    end <= first ||
     opened.length > 0 ||
     ties !== undefined ||
     loose.some(({ parts }) => parts.length > 0) ||
@@ -49,8 +49,8 @@ export function trimPrefixForPoint(
     side === "right"
       ? target
       : Math.max(first, target - staging.staging.tolerance.time);
-  if (!(seam > first && seam < end)) return null;
-  if (side === "left" && !(seam < target)) return null;
+  if (seam <= first || seam >= end) return null;
+  if (side === "left" && seam >= target) return null;
 
   const kept: IAutoMovieResolvedPieces[] = [];
   for (const piece of pieces) {

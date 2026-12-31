@@ -20,7 +20,6 @@ import type { IHollowedMatter } from "./IHollowedMatter";
 import { environmentFrame } from "./environmentFrame";
 import { environmentMaterial } from "./environmentMaterial";
 import { hostPrisms } from "./hostPrisms";
-import { sweepCells } from "./sweepCells";
 
 /** Carry the original floor rules and finishes onto the host. Draw each region once. */
 export function applyHollowedHostCutouts(
@@ -48,8 +47,9 @@ export function applyHollowedHostCutouts(
       cells.push(...hostPrisms({ outer: planOuter, holes: planHoles }, ({ x, y }) =>
         [world({ x, y: yRange[0], z: y }), world({ x, y: yRange[1], z: y })]));
     }
-    if (cells && spec?.sweep && region.faces.some((face) => face.id.includes("/sweep/")))
-      cells.push(...sweepCells(spec.sweep, region.frame));
+    const cutSweep = cells && builder.sweepCuts?.get(spaceId);
+    if (cells && cutSweep && region.faces.some((face) => face.id.includes("/sweep/")))
+      cells.push(...cutSweep());
     if (host && cells && envelope) {
       // Convex cell projections preserve reentrant boundaries and pillars.
       // A host bounding box cannot tell which side of a notch they occupy.

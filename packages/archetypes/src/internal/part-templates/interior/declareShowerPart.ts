@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeShower as Shower } from "../../../models/architecture/interior/AutoMovieArchetypeShower";
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeShower } from "../../../models/architecture/interior/AutoMovieArchetypeShower";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
 import { MOST_COPIES } from "../../authored-measures/MOST_COPIES";
 import { countLimit } from "../../authored-measures/countLimit";
 import type { IPartFixture } from "../mechanism/IPartFixture";
@@ -25,7 +25,7 @@ import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 
-type Dimension = Exclude<Shower.Dimension, "mass">;
+type Dimension = Exclude<AutoMovieArchetypeShower.Dimension, "mass">;
 
 const IDENTITY_FRAME = {
   xyz: [0, 0, 0] as const,
@@ -36,12 +36,12 @@ const IDENTITY_FRAME = {
  * Declare a shower stall with its back at `Z = 0` and its entry toward `+Z`, a wall seat on `+X`
  * and the valve and the head on `-X`.
  */
-export function declareShowerPart(params: Shower.IPartParams = {}): IAutoMoviePartAssembly {
-  const { mass = Shower.REFERENCE.mass, stream, build, drawings, ...stated } = params;
-  const { threads, ring } = { ...Shower.BUILD, ...build };
+export function declareShowerPart(params: AutoMovieArchetypeShower.IPartParams = {}): IAutoMoviePartAssembly {
+  const { mass = AutoMovieArchetypeShower.REFERENCE.mass, stream, build, drawings, ...stated } = params;
+  const { threads, ring } = { ...AutoMovieArchetypeShower.BUILD, ...build };
   const size = sized<Dimension>(
     // The stem of a pressure-balance cartridge turns about 150 degrees.
-    { ...middled<Shower.Dimension>(Shower.BANDS), ...Shower.REFERENCE, valveTurn: 150 },
+    { ...middled<AutoMovieArchetypeShower.Dimension>(AutoMovieArchetypeShower.BANDS), ...AutoMovieArchetypeShower.REFERENCE, valveTurn: 150 },
     stated,
   );
   const { interior, wall, threshold, wallHeight, seatDepth, armRadius, headRadius } = size;
@@ -60,11 +60,11 @@ export function declareShowerPart(params: Shower.IPartParams = {}): IAutoMoviePa
   const arm: PartMeasure = plus(spray, size.headThickness, armRadius);
   const fixtures: Record<string, IPartFixture> = {};
   if (stream !== undefined) {
-    const nozzle: IAutoMoviePartAssembly = A.assemble({
+    const nozzle: IAutoMoviePartAssembly = AutoMovieArchetypePart.assemble({
       base: "anchor",
       uses: {
-        anchor: A.use(
-          A.frame({
+        anchor: AutoMovieArchetypePart.use(
+          AutoMovieArchetypePart.frame({
             base: { frame: IDENTITY_FRAME, accepts: "base" },
             tip: {
               frame: { xyz: [{ dimension: "radius" }, 0, 0], xyzw: [0, 0, 0, 1] },
@@ -72,8 +72,8 @@ export function declareShowerPart(params: Shower.IPartParams = {}): IAutoMoviePa
             },
           }),
         ),
-        jet: A.use(
-          A.leaf({
+        jet: AutoMovieArchetypePart.use(
+          AutoMovieArchetypePart.leaf({
             element: {
               shape: { type: "box", width: 0.001, height: 0.001, depth: 0.001 },
               material: stream.material ?? "water",
@@ -84,9 +84,9 @@ export function declareShowerPart(params: Shower.IPartParams = {}): IAutoMoviePa
         ),
       },
       joins: {
-        jet: A.fixed(A.ref("anchor", "tip"), A.ref("jet", "origin")),
+        jet: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("anchor", "tip"), AutoMovieArchetypePart.ref("jet", "origin")),
       },
-      ports: { base: A.ref("anchor", "base") },
+      ports: { base: AutoMovieArchetypePart.ref("anchor", "base") },
     });
     const sprayRing = declareDrawnPart<"threads" | "radius">(
       {
@@ -95,16 +95,16 @@ export function declareShowerPart(params: Shower.IPartParams = {}): IAutoMoviePa
         limits: { threads: countLimit(1, "Water runs in a thread.", MOST_COPIES) },
       },
       { threads, radius: times(ring, headRadius) },
-      ({ threads: count }) => A.assemble({
+      ({ threads: count }) => AutoMovieArchetypePart.assemble({
         base: "center",
         uses: {
-          center: A.use(A.frame({ base: { frame: IDENTITY_FRAME, accepts: "base" } })),
-          water: A.use(nozzle, {
+          center: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ base: { frame: IDENTITY_FRAME, accepts: "base" } })),
+          water: AutoMovieArchetypePart.use(nozzle, {
             course: { shape: { type: "circle" }, count, least: 0 },
           }),
         },
         joins: {},
-        ports: { base: A.ref("center", "base") },
+        ports: { base: AutoMovieArchetypePart.ref("center", "base") },
         controls: {
           pouring: { channel: "pouring", enabled: { operator: ">", left: count, right: 0 } },
         },

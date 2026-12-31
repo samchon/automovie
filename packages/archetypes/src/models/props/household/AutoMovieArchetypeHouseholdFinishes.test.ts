@@ -8,13 +8,11 @@ import { AutoMovieArchetypeChoppingBlock } from "../equipment/AutoMovieArchetype
 import { AutoMovieArchetypeToothbrush } from "../equipment/AutoMovieArchetypeToothbrush";
 import { AutoMovieArchetypeCloth } from "./AutoMovieArchetypeCloth";
 import { AutoMovieArchetypeComb } from "./AutoMovieArchetypeComb";
-import { AutoMovieArchetypeCompactMirror } from "./AutoMovieArchetypeCompactMirror";
 import { AutoMovieArchetypeFoodPortion } from "./AutoMovieArchetypeFoodPortion";
 import { AutoMovieArchetypeSpoon } from "./AutoMovieArchetypeSpoon";
 import { AutoMovieArchetypeTabletopSocialProps } from "./AutoMovieArchetypeTabletopSocialProps";
 import { AutoMovieArchetypeUmbrella } from "./AutoMovieArchetypeUmbrella";
 
-const { clamshellCompact, handMirror } = AutoMovieArchetypeCompactMirror.REFERENCE;
 const { matchbox, matchStick } = AutoMovieArchetypeTabletopSocialProps.REFERENCE;
 
 /** Models with their glossiest part and their dullest one. */
@@ -27,8 +25,6 @@ const FINISHED: readonly [IAutoMovieModelDeclaration<string, string>, string, st
   [AutoMovieArchetypeChoppingBlock.create({ radius: 0.2, height: 0.5, mass: 30 }), "round", "round"],
   [AutoMovieArchetypeComb.create(CARE_INPUTS.comb), "spine", "tooth"],
   [AutoMovieArchetypeToothbrush.create(CARE_INPUTS.toothbrush), "handle", "tuft1"],
-  [AutoMovieArchetypeCompactMirror.create({ kind: "clamshellCompact", ...clamshellCompact }), "mirror", "pan"],
-  [AutoMovieArchetypeCompactMirror.create({ kind: "handMirror", ...handMirror }), "glass", "frame"],
   [AutoMovieArchetypeUmbrella.create({ model: "classic", ...AutoMovieArchetypeUmbrella.REFERENCE }), "shaft", "canopy"],
   [AutoMovieArchetypeTabletopSocialProps.create({ kind: "matchbox", ...matchbox }), "sleeve", "strikeStrip"],
   [AutoMovieArchetypeTabletopSocialProps.create({ kind: "matchStick", ...matchStick }), "stick", "head"],

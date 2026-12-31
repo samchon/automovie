@@ -20,14 +20,18 @@ export async function runResolvedArchive(
   options: Pick<
     IPageArchivePreparationProps,
     "output" | "scriptFile" | "signal" | "stages" | "stderr" | "timeoutMs"
-  >,
+  > & { readonly trial?: IAutoMovieCompilerJobRequest.ITrial },
 ): ReturnType<IAutoMovieCompilerJobRequest["run"]> {
   if (!bundle.success) return { stage: "build", message: bundle.message };
-  const { output, signal } = options;
+  const { trial, ...request } = options;
+  const { output, signal } = request;
   signal?.throwIfAborted();
+  let release: (() => void) | undefined;
   try {
+    trial?.debit("operations");
     const report: IPageArchiveOutcome = await runPageArchivePreparation({
-      ...options,
+      ...request,
+      ...(trial && { trial }),
       root: bundle.root,
       entry: RESOLVED_ARCHIVE_ENTRY,
       spec: { producer, preparation },
@@ -49,10 +53,13 @@ export async function runResolvedArchive(
         !acceptablePageArchiveSize(info.size)
       )
         return { stage: "report", message: "The size of the archive does not match the bounded report." };
+      release = trial?.reserve(info.size);
+      trial?.debit("traversed", info.size);
       const bytes: Uint8Array<ArrayBuffer> = new Uint8Array(info.size);
       let offset = 0;
       while (offset < bytes.length) {
         signal?.throwIfAborted();
+        trial?.debit("operations");
         const { bytesRead } = await file.read(bytes, offset, bytes.length - offset, offset);
         if (bytesRead === 0)
           return { stage: "report", message: "The archive is incomplete." };
@@ -67,6 +74,10 @@ export async function runResolvedArchive(
       await file.close();
     }
   } finally {
-    await rm(output, { force: true });
+    try {
+      await rm(output, { force: true });
+    } finally {
+      release?.();
+    }
   }
 }

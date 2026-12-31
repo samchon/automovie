@@ -159,9 +159,10 @@ export function prepareStretchLimit(
             const stop: number = contiguous ? 0 : Math.min(end, PACKED_FACES);
             for (let start: number = 0; start < stop; start += PAGE_SIZE) {
               const index: number = start / PAGE_SIZE;
-              const page: Float64Array = pages[index] ??= new Float64Array(
+              pages[index] ??= new Float64Array(
                 stride * Math.min(PAGE_SIZE, area.length - start),
               );
+              const page: Float64Array = pages[index];
               const until: number = Math.min(stop, start + PAGE_SIZE);
               for (; packed < until; ++packed)
                 gather(triangles[packed]!, page, stride * (packed - start));

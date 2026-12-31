@@ -9,6 +9,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
 import type { AutoMovieKinematicsStretchOrder } from "../../services/AutoMovieKinematicsStretchOrder";
 import { drawRig } from "../test/drawRig";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -23,6 +24,57 @@ import type { ILegAsked } from "./ILegAsked";
 import type { IOpenedLeg } from "./IOpenedLeg";
 import type { ITimed } from "./ITimed";
 import { playSteps } from "./playSteps";
+
+test("the retained contact check distinguishes an unproved gap from a measured miss and a proved hold", () => {
+  const run = (width: number, move: number, beside?: AutoMovieKinematicsStepPlaying.ILooks, end?: number) => {
+    const bound = (offset: number) => ({ keys: [
+      { at: atMoment("begin"), value: offset, rate: 0 },
+      { at: atMoment("mid"), value: offset + move / 2, rate: 0 },
+      { at: atMoment("end"), value: offset + move, rate: 0 },
+    ] });
+    return withTimed({
+      ...TRIAL_SETTING, id: "bearing", end: atMoment("end"),
+      bodies: [placeBody("post", drawRig([-1]), {}, true)],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 1 / 30), momentAt("mid", 1 / 60),
+        {
+          type: "relation", id: "pin", meet: "frames", a: { type: "world" }, b: onBody("post"),
+          during: spanOf(atMoment("begin"), atMoment("end")),
+          hold: { x: { type: "bounded", least: bound(-width), most: bound(width) } },
+        },
+      ],
+    }, (timed) => {
+      const told: Parameters<ITimed["passes"]["tell"]>[] = [];
+      const result = AutoMovieKinematicsStepPlaying.play({
+        ...timed, passes: { ...timed.passes, tell: (...args) => told.push(args) },
+      }, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null,
+      end === undefined ? null : {
+        open: (): IOpenedLeg => ({
+          moment: 0, bodies: new Set(timed.staging.bodies.keys()), state: null, finished: null, loose: [],
+        }),
+        ends: () => end,
+      }, null, beside);
+      assert.equal(result.type, "played");
+      const gaps = told.filter(([one]) => one.kind === "undecided" && one.reason.includes("between readings"));
+      return { checked: result.checked, looks: result.looks, gaps };
+    });
+  };
+  // Coincident moving limits leave no interval of strict order for the bound.
+  const first = run(0, 0.0001);
+  assert.deepEqual(first.checked.violations, []);
+  assert.deepEqual(first.checked.untested, []);
+  assert.deepEqual(first.gaps.map(([one, second]) => [one.severity, one.segments, one.value, second]), [
+    ["warning", ["statements", 3], [0, 1 / 30], 0],
+  ]);
+  assert.deepEqual(run(0, 0.0001, first.looks, 1 / 40).gaps.map(([one]) => one.value), [[0, 1 / 40]]);
+  assert.deepEqual(run(0, 0.0001, first.looks).gaps, first.gaps);
+  const proved = run(0.001, 0.0001, first.looks);
+  assert.deepEqual(proved.gaps, []);
+  assert.deepEqual(proved.checked.violations, []);
+  const missed = run(0.001, 0.02, proved.looks);
+  assert.ok(missed.checked.violations.some(({ of }) => of.type === "statement" && of.statement.path[0] === "pin"));
+  assert.deepEqual(run(0, 0.0001, missed.looks).gaps, first.gaps);
+});
 
 interface IProgress {
   readonly first: number;

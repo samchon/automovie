@@ -9,7 +9,7 @@ import type {
 import assert from "node:assert/strict";
 import { types } from "node:util";
 
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
 import { asPartUse } from "../../part-templates/asPartUse";
 import type { IPartFixture } from "./IPartFixture";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
@@ -46,7 +46,7 @@ export function openPartFixture(
   try {
     requireArchetypeFixture(
       compiler.parts.replace(
-        Object.entries(parts).map(([id, part]) => A.model(id, asPartUse(part))),
+        Object.entries(parts).map(([id, part]) => AutoMovieArchetypePart.model(id, asPartUse(part))),
       ),
     );
   } catch (error) {

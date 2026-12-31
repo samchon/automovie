@@ -5,7 +5,7 @@ import { archetypeFamilyCompiler } from "../../../executable/cases/internal/arch
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
-import { AutoMovieArchetypeHat as Hat } from "./AutoMovieArchetypeHat";
+import { AutoMovieArchetypeHat } from "./AutoMovieArchetypeHat";
 
 test("fits a tapered hat from either crown measure and either brim measure", () => {
   const base = {
@@ -14,7 +14,7 @@ test("fits a tapered hat from either crown measure and either brim measure", () 
   } as const;
   for (const crown of [{ headRound: 0.2 * Math.PI }, { depth: 0.2 }]) {
     for (const edge of [{ brim: 0.06 }, { width: 0.32 }, { width: 0.32, brim: 0.06 }]) {
-      const hat = prepareArchetype(Hat.create({ ...base, ...crown, ...edge }));
+      const hat = prepareArchetype(AutoMovieArchetypeHat.create({ ...base, ...crown, ...edge }));
       assertNear(archetypeExtent(hat.reader, "x", ["brim"]).size, 0.32, "outer brim");
       assertNear(archetypeExtent(hat.reader, "x", ["top"]).size, 0.16, "tapered top");
       assertNear(archetypeExtent(hat.reader, "y", ["top"]).low, 0.116, "inside top");
@@ -27,7 +27,7 @@ test("fits a tapered hat from either crown measure and either brim measure", () 
       assertNear(hat.affordance("grip").aperture!, 0.004, "one ply");
     }
     const conflict = archetypeFamilyCompiler.model.compile(
-      Hat.create({ ...base, ...crown, width: 0.32, brim: 0.08 }),
+      AutoMovieArchetypeHat.create({ ...base, ...crown, width: 0.32, brim: 0.08 }),
     );
     assert.ok(!conflict.success);
     assert.ok(conflict.errors.some(({ reason, path }) => /brim/iu.test(reason + path)));
@@ -40,7 +40,7 @@ test("places both cap pinches at the selected station of an arched visor", () =>
     [0, 0.077, 0.017, 0.077 * Math.sqrt(3)],
     [1, 0.055 * Math.sqrt(3), 0.002, 0.055],
   ] as const) {
-    const cap = prepareArchetype(Hat.create({
+    const cap = prepareArchetype(AutoMovieArchetypeHat.create({
       style: "baseballCap", height: 0.12, thickness: 0.004, mass: 0.15,
       depth: 0.18, visorLength: 0.08, build: { side: 0.4, arch: 0.25, pinch, outline, palm: 0.5 },
     }));
@@ -59,7 +59,7 @@ test("places both cap pinches at the selected station of an arched visor", () =>
 });
 
 test("pinches both plies of the turned cuff below the beanie dome", () => {
-  const hat = prepareArchetype(Hat.create({
+  const hat = prepareArchetype(AutoMovieArchetypeHat.create({
     style: "beanie", height: 0.2, thickness: 0.004, mass: 0.1,
     depth: 0.2, cuffHeight: 0.05, build: { lip: 0.4, palm: 0.3 },
   }));

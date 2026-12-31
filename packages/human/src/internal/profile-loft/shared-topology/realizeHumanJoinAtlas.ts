@@ -1,4 +1,4 @@
-import { AutoMovieGeometryBicubicAtlasOperations as Atlas } from "@automovie/geometry";
+import { AutoMovieGeometryBicubicAtlasOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBicubicAtlasGeometry,
@@ -22,7 +22,7 @@ export function realizeHumanJoinAtlas(
   stepMm: number,
   maxDepth: number,
 ): {
-  readonly surface: ReturnType<typeof Atlas.realizeBicubicAtlas64>;
+  readonly surface: ReturnType<typeof AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64>;
   readonly bounds: readonly ReturnType<typeof boundHumanPatch>[];
 } {
   const n: number = lines.length;
@@ -52,7 +52,7 @@ export function realizeHumanJoinAtlas(
       const { x, y, z } = controls[id]!;
       return [x * 1000, y * 1000, z * 1000];
     }), tolerance * 1000, stepMm, maxDepth));
-  const surface = Atlas.realizeBicubicAtlas64({
+  const surface = AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64({
     type: "bicubic-atlas", topologyDomain: name, controls, patches, boundaryAuthorities,
     boundaryBindings, tolerance, maxCells, maxVertices: 4 * maxCells,
   }, { retainTriangleParameters: true, retainPatchCoefficients: true });

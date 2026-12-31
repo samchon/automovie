@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 
 import type { IHumanCanalLight } from "./IHumanCanalLight";
@@ -87,7 +87,7 @@ export function shadeHumanCanals(
       const dSq: number = dx * dx + dy * dy + dz * dz;
       if (dSq < depthSq) depthSq = dSq;
     }
-    const access: number = U.smoothstepBetween(
+    const access: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(
       HIDDEN,
       OPEN,
       radiusSq / (radiusSq + depthSq),

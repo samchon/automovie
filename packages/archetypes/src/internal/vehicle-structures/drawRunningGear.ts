@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelDrawing,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { scaled } from "../authored-measures/scaled";
 import { roundSection } from "../container-geometry/roundSection";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
@@ -20,7 +20,7 @@ import { roundedPanel } from "../table-geometry/roundedPanel";
  */
 export function drawRunningGear<Id extends string, D extends string>(
   model: IAutoMovieModelDeclaration<Id, D>,
-  detail: Detail.TMode | undefined,
+  detail: AutoMovieArchetypeDetail.TMode | undefined,
 ): IAutoMovieModelDeclaration<Id, D> {
   if (detail !== "high") return model;
   const drawings: IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, D>[] = [];
@@ -47,7 +47,7 @@ export function drawRunningGear<Id extends string, D extends string>(
       );
       drawings.push({
         part: id,
-        form: Sketch.loft<D>([
+        form: AutoMovieArchetypeSketch.loft<D>([
           roundSection(scaled(-0.5, height), end),
           roundSection(0, radius),
           roundSection(scaled(0.5, height), end),
@@ -58,5 +58,5 @@ export function drawRunningGear<Id extends string, D extends string>(
       drawings.push({ part: id, form: { type: "truncate", share: 1 / 8 } });
     }
   }
-  return Detail.apply(model, { detail, drawings });
+  return AutoMovieArchetypeDetail.apply(model, { detail, drawings });
 }

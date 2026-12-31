@@ -1,5 +1,4 @@
-import type { IAutoMovieEnvironmentRoomFace } from "@automovie/interface";
-
+import type { IRoomFace } from "./IRoomFace";
 import type { IRoomOpenSide } from "./IRoomOpenSide";
 import { measureRegionVolume } from "./measureRegionVolume";
 
@@ -10,14 +9,14 @@ import { measureRegionVolume } from "./measureRegionVolume";
  * Skips volume triple-product accumulation when `openSides.length > 0` already
  * proves the region is not enclosed.
  */
-export function measureRoomAcoustics(
-  faces: readonly IAutoMovieEnvironmentRoomFace[],
+export function measureRoomAcoustics<Face extends IRoomFace>(
+  faces: readonly Face[],
   openSides: readonly IRoomOpenSide[] = [],
 ): {
   readonly enclosed: boolean;
   readonly volumeCubicMeters: number;
   readonly surfaceSquareMeters: number;
-  readonly faces: readonly IAutoMovieEnvironmentRoomFace[];
+  readonly faces: readonly Face[];
   readonly openSides: readonly IRoomOpenSide[];
 } {
   const hasOpenSides: boolean = openSides.length > 0;

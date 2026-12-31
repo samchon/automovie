@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJumpRope";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -75,12 +75,12 @@ function build(
   const massKg: Measure = input.massKg ?? 0.15;
   const colors = { ...TRAINING_COLORS.jumpRope, ...input.colors };
 
-  const thin: Measure = M.times(0.5, cord);
-  const thick: Measure = M.times(0.5, gripDiameter);
+  const thin: Measure = MEASURE.times(0.5, cord);
+  const thick: Measure = MEASURE.times(0.5, gripDiameter);
   const handleDress = dressOf(TRAINING_DRESSES.jumpRope, "leftHandle");
 
   if (input.swing === undefined) {
-    const inner: Measure = M.times(0.5, stock);
+    const inner: Measure = MEASURE.times(0.5, stock);
     const level: Measure = thick;
     return declareStandingBodies({
       base: "rope",
@@ -91,7 +91,7 @@ function build(
               material: "composite",
               color: colors.cord,
               weight: { type: "allocated" },
-              ...strutBetween([M.times(-1, inner), level, 0], [inner, level, 0], thin),
+              ...strutBetween([MEASURE.times(-1, inner), level, 0], [inner, level, 0], thin),
             },
             leftHandle: {
               material: "composite",
@@ -107,19 +107,19 @@ function build(
               color: colors.handles,
               weight: { type: "allocated" },
               shape: roundRod(handleLength, thick),
-              at: [M.times(-1, inner), level, 0],
+              at: [MEASURE.times(-1, inner), level, 0],
               turn: PART_FRAMES.Y_TO_NEG_X_ROLL,
               drawing: handleDress,
             },
           },
           sites: {
             leftGrip: {
-              at: [M.plus(inner, M.times(0.5, handleLength)), level, 0],
+              at: [MEASURE.plus(inner, MEASURE.times(0.5, handleLength)), level, 0],
               surface: { type: "span", length: handleLength, radius: thick },
               holds: { turnX: { type: "open" } },
             },
             rightGrip: {
-              at: [M.times(-1, M.plus(inner, M.times(0.5, handleLength))), level, 0],
+              at: [MEASURE.times(-1, MEASURE.plus(inner, MEASURE.times(0.5, handleLength))), level, 0],
               surface: { type: "span", length: handleLength, radius: thick },
               holds: { turnX: { type: "open" } },
             },
@@ -136,7 +136,7 @@ function build(
   const halfSpan: Measure = { dimension: "halfSpan" };
   const hasLegs: boolean = input.swing.reach !== undefined;
   const reach: Measure = { dimension: "reach" };
-  const leg: Measure = hasLegs ? M.less(reach, halfSpan) : 0;
+  const leg: Measure = hasLegs ? MEASURE.less(reach, halfSpan) : 0;
 
   const loopSolids: Record<string, IStandingBodies.Solid> = {
     cordArc: {
@@ -166,7 +166,7 @@ function build(
       color: colors.cord,
       weight: { type: "allocated" },
       shape: roundRod(leg, thin),
-      at: [M.times(-1, halfSpan), 0, 0],
+      at: [MEASURE.times(-1, halfSpan), 0, 0],
     };
   }
 
@@ -189,19 +189,19 @@ function build(
             color: colors.handles,
             weight: { type: "allocated" },
             shape: roundRod(handleLength, thick),
-            at: [M.times(-1, halfSpan), 0, 0],
+            at: [MEASURE.times(-1, halfSpan), 0, 0],
             turn: PART_FRAMES.Y_TO_NEG_X_ROLL,
             drawing: handleDress,
           },
         },
         sites: {
           leftGrip: {
-            at: [M.plus(halfSpan, M.times(0.5, handleLength)), 0, 0],
+            at: [MEASURE.plus(halfSpan, MEASURE.times(0.5, handleLength)), 0, 0],
             surface: { type: "span", length: handleLength, radius: thick },
             holds: { turnX: { type: "open" } },
           },
           rightGrip: {
-            at: [M.times(-1, M.plus(halfSpan, M.times(0.5, handleLength))), 0, 0],
+            at: [MEASURE.times(-1, MEASURE.plus(halfSpan, MEASURE.times(0.5, handleLength))), 0, 0],
             surface: { type: "span", length: handleLength, radius: thick },
             holds: { turnX: { type: "open" } },
           },
@@ -211,7 +211,7 @@ function build(
         solids: loopSolids,
         sites: {
           cordTop: {
-            at: [0, M.plus(reach, thin), 0],
+            at: [0, MEASURE.plus(reach, thin), 0],
             surface: { type: "point" },
           },
         },

@@ -1,4 +1,5 @@
 import { turnVector } from "../influence/turnVector";
+import type { IBoxTree } from "./IBoxTree";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseClose } from "./ILooseClose";
 import type { ILooseRun } from "./ILooseRun";
@@ -9,9 +10,9 @@ import type { ILooseState } from "./ILooseState";
 import type { ILooseSweep } from "./ILooseSweep";
 import type { ISheetRelaxing } from "./ISheetRelaxing";
 import { boundLooseLinks } from "./boundLooseLinks";
-import { buildBoxTree } from "./buildBoxTree";
 import { contactOffset } from "./contactOffset";
 import { createCloseCollector } from "./createCloseCollector";
+import { fitBoxTree } from "./fitBoxTree";
 import { keepLeans } from "./keepLeans";
 import { listPierced } from "./listPierced";
 import { measurePair } from "./measurePair";
@@ -266,6 +267,8 @@ export function solveSheetRest(
   let poses: Float64Array | undefined;
   /** Six numbers for the box of each solid. */
   let boxes: Float64Array = NONE;
+  /** The tree of the request, fitted to these boxes. The solids stand, so it is fitted once. */
+  let tree: IBoxTree | undefined;
   for (let look: number = 0; look < LOOKS && budget.left >= 0; ++look) {
     // What gets faster goes by the square of the time. A step that was held back tells nothing about the way of the next one.
     // What a tie draws together goes as far as the tie lets it, whatever way the last step went.
@@ -293,10 +296,12 @@ export function solveSheetRest(
       gapOf(one, pushOf(one)),
     );
     // What a solid bears it also holds along itself, by its push from the step before.
-    const leaning: readonly ISheetRelaxing.IGap[] = beside.map((one) => ({
-      ...gapOf(one, one.push ?? 0),
-      ...(one.friction > 0 && { rub: { most: one.friction * (one.push ?? 0), pull: one.pull ??= new Float64Array(3) } }),
-    }));
+    const leaning: readonly ISheetRelaxing.IGap[] = beside.map((one) => {
+      const gap = gapOf(one, one.push ?? 0);
+      if (!(one.friction > 0)) return gap;
+      one.pull ??= new Float64Array(3);
+      return { ...gap, rub: { most: one.friction * (one.push ?? 0), pull: one.pull } };
+    });
     const bearing: readonly ISheetRelaxing.IGap[] = [...selves, ...leaning];
     let gain: number = 0;
     /** How much of its way a step may go. */
@@ -663,11 +668,11 @@ export function solveSheetRest(
     if (one.links && solids.length > 0) {
       // nameRestHindrance admitted one sheet and fixed supports. Only
       // the positions of its point balls change between contact queries.
-      if (!poses) {
+      if (!poses || !tree) {
         poses = placeLooseLinks(one, now, state.rigids, start);
         boxes = boundLooseLinks(one, now, state.rigids, start, poses, solids.length);
+        tree = fitBoxTree(span!.solidTreeCache, boxes);
       }
-      const tree = span!.solidTreeCache.tree ??= buildBoxTree(boxes);
       const { pairs: near, readings } = readWalls(
         one,
         span!,

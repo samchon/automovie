@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedLink,
   IAutoMovieResolvedRig,
@@ -17,7 +17,7 @@ export function readClipMotion(
   const { joint, first }: IAutoMovieResolvedLink = rig.links[link]!;
   const { frame, motion }: IAutoMovieRigJoint = rig.rig.joints![joint]!;
   if (motion.type === "ball") {
-    const across: IAutoMovieVector3 = V.cross(motion.axis, motion.side);
+    const across: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(motion.axis, motion.side);
     const turn = (
       kind: "swing-x" | "swing-y" | "twist",
       axis: IAutoMovieVector3,
@@ -65,7 +65,7 @@ function chooseThree(axes: readonly IAutoMovieVector3[]): ReadonlySet<number> {
     for (let b: number = a + 1; b < axes.length; ++b)
       for (let c: number = b + 1; c < axes.length; ++c) {
         const volume: number = Math.abs(
-          V.dot(axes[a]!, V.cross(axes[b]!, axes[c]!)),
+          AutoMovieGeometryVector3.dot(axes[a]!, AutoMovieGeometryVector3.cross(axes[b]!, axes[c]!)),
         );
         if (volume <= greatest + CLIP_DEGENERATE) continue;
         greatest = volume;

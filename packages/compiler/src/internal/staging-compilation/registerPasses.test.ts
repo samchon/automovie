@@ -1,4 +1,8 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { nclose } from "@automovie/config";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryPlainContentOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRecords,
@@ -10,29 +14,41 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieKinematicsApproachLaying,
-  AutoMovieKinematicsBaseChecking as Checking,
+  AutoMovieKinematicsBaseChecking,
   AutoMovieKinematicsBaseLaying,
   AutoMovieKinematicsClearanceMeasuring,
+  AutoMovieKinematicsPathLaying,
   AutoMovieKinematicsPoseSolve,
   AutoMovieKinematicsReach,
   AutoMovieKinematicsRigAdmission,
   AutoMovieKinematicsStagingOpening,
   AutoMovieKinematicsSurfacePreparing,
 } from "@automovie/kinematics";
-import { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceProof } from "@automovie/physics";
+import {
+  AutoMoviePhysicsClearancePreparing,
+  AutoMoviePhysicsClearanceProof,
+  AutoMoviePhysicsFlight,
+  AutoMoviePhysicsLooseFollowing,
+  AutoMoviePhysicsLooseSimulation,
+  AutoMoviePhysicsWaySearch,
+  type AutoMoviePhysicsInfluencePreparing,
+} from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
+import { createJobTrial } from "../job/createJobTrial";
 import { createDatabase } from "../records/createDatabase";
 import { freezePlain } from "../records/freezePlain";
 import { readStaging } from "../staging/readStaging";
 import { query } from "../test/query";
 import { read } from "../test/read";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { onBody } from "../test/trial/onBody";
 import { stageLimbWalk } from "../test/trial/stageLimbWalk";
 import { watchStaging } from "../test/watchStaging";
 import { borrowSurfaces } from "./borrowSurfaces";
+import { measureFlightForces } from "./measureFlightForces";
 import { registerPasses } from "./registerPasses";
 import { registerSurfaces } from "./registerSurfaces";
 
@@ -162,7 +178,10 @@ const approachInput = (angle: number): AutoMovieKinematicsApproachLaying.IProps 
 });
 
 /** The passes in a session of their own, with what it tells of each. */
-function open(onRead?: () => void) {
+function open(
+  onRead?: () => void,
+  trial?: ReturnType<typeof createJobTrial> | (() => ReturnType<typeof createJobTrial> | undefined),
+) {
   const events: { readonly type: string; readonly name: string }[] = [];
   const db = createDatabase({ observe: ({ type, name }) => void events.push({ type, name }) });
   const records = AutoMovieCompilerRecording.create({ registry: db });
@@ -198,7 +217,7 @@ function open(onRead?: () => void) {
         return definition.compute(context, { ...input, props: { ...props, staging: observed } }, before);
       },
     }),
-  });
+  }, typeof trial === "function" ? trial : trial && (() => trial));
   return {
     ask: <Value>(question: (passes: ReturnType<typeof register>) => Value): Value =>
       read(db, (context: IAutoMovieCompilerQueryContext) => question(register(context))),
@@ -217,6 +236,628 @@ const openStaging = (session: ReturnType<typeof open>, angle: number) => {
 };
 
 describe("The recorded passes of a compilation", (): void => {
+  test("a recorded flight charges only the active request on a fresh arc", () => {
+    const first = createJobTrial({ attempts: 1 });
+    const next = createJobTrial();
+    let active = first;
+    const session = open(undefined, () => active);
+    try {
+      const fly = (speed: number) => {
+        const input: AutoMoviePhysicsFlight.IProps = {
+          body: {
+            body: 0, mass: 1, solids: [],
+            shape: [{
+              second: 0, centre: origin.position, inner: origin.position,
+              inertia: Float64Array.of(1, 1, 1, 0, 0, 0),
+            }],
+          },
+          gravity: { x: 0, y: -9.81, z: 0 }, outside: null, interval: { start: 0, end: 1 / 60 },
+          tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+          start: { place: origin.position, attitude: still, velocity: { x: speed, y: 0, z: 0 }, turning: origin.position },
+          wishes: [], solids: [],
+        };
+        const answer = session.ask((passes) => passes.fly("arc", input));
+        assert.ok(answer.success);
+        assert.deepEqual(answer, AutoMoviePhysicsFlight.fly(input));
+      };
+      fly(1);
+      const spent = first.usage();
+      // One aim and one walk, with a single free step.
+      assert.deepEqual([spent.spent.attempts, spent.spent.operations, spent.allocated, spent.exceeded],
+        [2, 1, 0, "attempts"]);
+      active = next;
+      const unused = next.usage();
+      fly(1);
+      assert.deepEqual(next.usage(), unused);
+      fly(2);
+      assert.equal(next.usage().spent.attempts, 2);
+      assert.equal(next.usage().spent.operations, 1);
+      assert.deepEqual(first.usage(), spent);
+      assert.deepEqual([session.count("execute", "flight"), session.count("reuse", "flight")], [2, 1]);
+    } finally {
+      session.close();
+    }
+  });
+
+  test.each([1, 2])("a free loose root charges each of %i steps and reuses the recorded run", (steps) => {
+    const rig = AutoMovieKinematicsRigAdmission.admit({ rig: createBlockRig({
+      id: "block", half: { x: 0.5, y: 0.5, z: 0.5 }, mass: 1, sites: [],
+    }) });
+    assert.ok(rig.success);
+    const input: AutoMoviePhysicsLooseSimulation.IProps = {
+      bodies: [{ body: 0, rig: rig.value, loose: [], pieces: null, shape: [{
+        second: 0, centre: origin.position, inner: origin.position,
+        inertia: Float64Array.of(1 / 6, 1 / 6, 1 / 6, 0, 0, 0),
+      }] }],
+      interval: { start: 0, end: steps / 60 }, gravity: { x: 0, y: -9.81, z: 0 }, most: 1e8,
+      start: [{
+        part: { body: 0, link: null, loose: null },
+        places: Float64Array.of(0, 0, 0, 0, 0, 0, 1), speeds: Float64Array.of(1, 0, 0, 0, 0, 0),
+        memory: new Float64Array(0), rest: null,
+      }],
+      tolerance: { distance: 0.001, time: 0.001, angle: 0.1 },
+      led: [], holds: [], changes: [], laws: [], contacts: [],
+    };
+    const bytes = 13 * Float64Array.BYTES_PER_ELEMENT;
+    const trial = createJobTrial({ live: bytes - 1 });
+    const session = open(undefined, trial);
+    try {
+      const run = () => session.ask((passes) => passes.simulateLoose("block", structuredClone(input)));
+      const actual = run();
+      assert.ok(actual.success);
+      assert.deepEqual(actual, AutoMoviePhysicsLooseSimulation.simulate(input));
+      const usage = trial.usage();
+      assert.deepEqual([usage.spent.operations, usage.allocated, usage.peak.live, usage.live, usage.exceeded],
+        [steps, steps * bytes, bytes, 0, "live"]);
+      assert.deepEqual(run(), actual);
+      assert.deepEqual(trial.usage(), usage);
+      assert.deepEqual([session.count("execute", "loose"), session.count("reuse", "loose")], [1, 1]);
+    } finally {
+      session.close();
+    }
+  });
+
+  test.each([1, 1 / 60])("lag charges its own point scratch once across trials for %s seconds", (end) => {
+    const rig = AutoMovieKinematicsRigAdmission.admit({ rig: {
+      type: "rig", id: "line", materials: [{ id: "rope" }], links: [{ id: "root", mass: null, solids: [] }],
+      loose: [{
+        type: "cord", id: "tail", closed: false, radius: 0.004, density: 0.1, stretch: null,
+        bend: 0, twist: 0, material: "rope", fixed: [{ link: "root", points: Uint32Array.of(0) }],
+        rest: Float64Array.of(0, 0, 0, 0, -0.5, 0, 0, -1, 0),
+      }],
+    } });
+    assert.ok(rig.success);
+    const interval = { start: 0, end };
+    const input: AutoMoviePhysicsLooseFollowing.IProps = {
+      bodies: [{ body: 0, rig: rig.value, loose: [0], pieces: {
+        body: 0, interval, holder: -1, coordinates: [], still: new Float64Array(0),
+        place: { kind: "place", width: 3, times: Float64Array.of(0, 1),
+          coefficients: Float64Array.of(0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) },
+        attitude: { kind: "attitude", width: 4, times: Float64Array.of(0, 1),
+          coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0) },
+      } }],
+      gravity: { x: 0, y: -9.81, z: 0 }, interval, start: "settled", led: [], contacts: [], laws: [], changes: [],
+      tolerance: { distance: 0.001, time: 0.001, angle: 0.1 },
+    };
+    const first = createJobTrial();
+    let active = first;
+    const session = open(undefined, () => active);
+    try {
+      const readLag = () => session.ask((passes) => passes.followLoose("line", input));
+      const actual = readLag();
+      assert.ok(actual.success);
+      assert.deepEqual(actual, AutoMoviePhysicsLooseFollowing.follow(input));
+      const before = first.usage();
+      // The carrier frame, its values and rates overlap seven error rows for three points.
+      const bytes = (18 + 14 + 7 * 3) * Float64Array.BYTES_PER_ELEMENT;
+      assert.deepEqual([before.allocated, before.peak.live, before.live], [bytes, bytes, 0]);
+      assert.ok(before.spent.operations > 0);
+      if (end === 1 / 60) assert.equal(before.spent.operations, 1 + 3 * (1 + 2));
+      active = createJobTrial();
+      const empty = active.usage();
+      assert.deepEqual(readLag(), actual);
+      assert.deepEqual(active.usage(), empty);
+      assert.deepEqual(first.usage(), before);
+      assert.deepEqual([session.count("execute", "lag"), session.count("reuse", "lag")], [1, 1]);
+    } finally {
+      session.close();
+    }
+  });
+
+  test("a detour charges candidate searches only when the declared way misses", () => {
+    const ball = { id: "ball", kind: "sphere" as const, material: "wood", radius: 0.1, transform: origin };
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [0, 1].map(() => ({ parent: -1, line: null, solids: [ball] })),
+    });
+    assert.ok(prepared.success);
+    const seconds = Array.from({ length: 21 }, (_, index) => index / 20);
+    for (const blocked of [false, true]) {
+      const trial = createJobTrial({ attempts: 0 });
+      const session = open(undefined, trial);
+      let poses = 0;
+      const input: AutoMoviePhysicsWaySearch.IProps = {
+        bodies: prepared.value, seconds, freedoms: [{ cost: 1 }], slack: 0.001,
+        stages: [{ until: Infinity, pairs: [{ type: "apart", a: 0, b: 1, gap: 0.05 }] }],
+        pose(second, departure, out) {
+          ++poses;
+          out.set([second, departure[0]!, 0, 0, 0, 0, 1, 0.5, blocked ? 0 : 1, 0, 0, 0, 0, 1]);
+          return true;
+        },
+        lean(_second, _departure, link, _point, out) {
+          out.fill(0);
+          if (link === 0) out[1] = 1;
+        },
+        hold() {},
+      };
+      try {
+        const actual = session.ask((passes) => passes.findWay(input));
+        const calls = poses;
+        assert.ok(actual.success);
+        assert.deepEqual(actual, AutoMoviePhysicsWaySearch.find(input));
+        assert.equal(poses, 2 * calls);
+        assert.equal(actual.value.left, null);
+        assert.equal(actual.value.departures.length > 0, blocked);
+        const { spent, exceeded } = trial.usage();
+        assert.equal(exceeded, blocked ? "attempts" : null);
+        assert.equal(spent.attempts, (blocked ? 1 : 0) + spent.renewals);
+        if (blocked) assert.ok(calls > seconds.length && spent.operations >= calls);
+        else {
+          assert.equal(calls, seconds.length);
+          assert.equal(spent.operations, 2 * calls);
+        }
+      } finally {
+        session.close();
+      }
+    }
+  });
+
+  test.each([1, 4])("a live force and its %i prediction steps share a trial without duplicating samples", (steps) => {
+    const trial = createJobTrial({ live: 447 });
+    const session = open(undefined, trial);
+    let reads = 0;
+    let bounds = 0;
+    const outside: AutoMoviePhysicsInfluencePreparing.IReader = {
+      even: false, jumps: [], pushes: [], limits: [], release: () => outside,
+      read(_second, _state, out) { ++reads; out.fill(0); },
+      changes: { knots: [], read() {
+        ++bounds;
+        return { force: { terms: [0, 0, 0], rest: 0 }, moment: { terms: [0, 0, 0], rest: 0 } };
+      } },
+      varies: { knots: [], read() {
+        ++bounds;
+        return { force: 0, moment: 0, driving: { force: 0, moment: 0 } };
+      } },
+    };
+    const input: AutoMoviePhysicsFlight.IProps = {
+      body: {
+        body: 0, mass: 1, solids: [],
+        shape: [{
+          second: 0, centre: origin.position, inner: origin.position,
+          inertia: Float64Array.of(1, 1, 1, 0, 0, 0),
+        }],
+      },
+      outside, gravity: origin.position, interval: { start: 0, end: steps / 60 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      start: { place: origin.position, attitude: still, velocity: { x: 1, y: 0, z: 0 }, turning: origin.position },
+      wishes: [], solids: [],
+    };
+    try {
+      const actual = session.ask((passes) => passes.fly("moving", input));
+      assert.ok(actual.success);
+      assert.equal(reads, 2 * steps);
+      const usage = trial.usage();
+      assert.equal(usage.spent.operations, steps + 7 * reads + bounds);
+      assert.equal(usage.spent.attempts, steps + 2);
+      assert.equal(usage.spent.traversed, 48 * reads);
+      // Two poses, one box and two predictor buffers are live together.
+      const peak = (6 + 15 + 9 + 13 + 13) * Float64Array.BYTES_PER_ELEMENT;
+      assert.deepEqual([usage.peak.live, usage.allocated, usage.live, usage.exceeded], [peak, steps * peak, 0, "live"]);
+      assert.deepEqual(actual, AutoMoviePhysicsFlight.fly(input));
+      assert.equal(reads, 4 * steps);
+    } finally {
+      session.close();
+    }
+  });
+
+  test("a departure charges only sampled impulses, limits and available bounds", () => {
+    const trial = createJobTrial();
+    const state = new Float64Array(13);
+    const out = new Float64Array(6);
+    const pace = { speed: 0, turning: 0, acceleration: 0, twist: 0 };
+    const apart = { place: 0, turn: 0, speed: 0, turning: 0 };
+    const source: AutoMoviePhysicsInfluencePreparing.IReader = {
+      even: false, jumps: [1],
+      pushes: [{ statement: 2, second: 1, read(_input, force) { force[0] = this.statement; } }],
+      limits: [{
+        statement: 3, type: "parts", over(second) { return this.statement - second; },
+        bound: { knots: [1], most: () => 3, range: (from, to) => [3 - to, 3 - from] },
+      }],
+      size: { knots: [], most: () => 4 },
+      release: () => source,
+      read: () => assert.fail("unsampled"),
+    };
+    const measured = measureFlightForces(source, trial);
+    assert.equal(measured.size!.range, undefined);
+    assert.equal(measured.pushes[0]!.varies, undefined);
+    assert.equal(measured.changes, undefined);
+    assert.equal(trial.usage().spent.operations, 0);
+    const limit = measured.limits[0]!;
+    assert.equal(limit.over(1, state), 2);
+    assert.deepEqual(limit.bound!.range!(1, 2, state, pace, apart), [1, 2]);
+    assert.equal(measured.size!.most(1, 2, state, pace), 4);
+    measured.pushes[0]!.read(state, out);
+    assert.equal(out[0], 2);
+    assert.equal(trial.usage().spent.operations, 10);
+    assert.equal(trial.usage().spent.traversed, 48);
+  });
+
+  test("force and impulse bounds charge each requested proof before dispatch", () => {
+    const trial = createJobTrial({ operations: 2 });
+    const begin = new Float64Array(13);
+    const end = new Float64Array(13);
+    const pace = { speed: 1, turning: 0, acceleration: 0, twist: 0 };
+    const apart = { place: 1, turn: 0, speed: 0, turning: 0 };
+    const way = { place: [1], turn: [0] };
+    const size = { force: 2, moment: 0 };
+    const variation = { ...size, driving: size };
+    const change = { force: { terms: [2], rest: 0 }, moment: { terms: [0], rest: 0 } };
+    const source: AutoMoviePhysicsInfluencePreparing.IReader = {
+      even: false, jumps: [1], limits: [],
+      read: () => assert.fail("unsampled force"),
+      release: () => source,
+      varies: {
+        knots: [1],
+        read(from, to, input, speed, separation) {
+          assert.equal(this, source.varies);
+          assert.deepEqual([from, to], [0, 1]);
+          assert.equal(input, begin);
+          assert.equal(speed, pace);
+          assert.equal(separation, apart);
+          assert.equal(trial.usage().spent.operations, 1);
+          return variation;
+        },
+      },
+      changes: {
+        knots: [1],
+        read(from, to, first, last, path) {
+          assert.equal(this, source.changes);
+          assert.deepEqual([from, to], [0, 0.5]);
+          assert.equal(first, begin);
+          assert.equal(last, end);
+          assert.equal(path, way);
+          assert.equal(trial.usage().spent.operations, 2);
+          return change;
+        },
+      },
+      pushes: [{
+        statement: 2, second: 1,
+        read: () => assert.fail("unsampled impulse"),
+        varies(input, separation) {
+          assert.equal(this, source.pushes[0]);
+          assert.equal(input, end);
+          assert.equal(separation, apart);
+          assert.equal(trial.usage().exceeded, "operations");
+          return size;
+        },
+      }],
+    };
+    const measured = measureFlightForces(source, trial);
+    assert.equal(measured.varies!.knots, source.varies!.knots);
+    assert.equal(measured.changes!.knots, source.changes!.knots);
+    assert.equal(measured.varies!.read(0, 1, begin, pace, apart), variation);
+    assert.equal(measured.changes!.read(0, 0.5, begin, end, way), change);
+    assert.equal(measured.pushes[0]!.varies!(end, apart), size);
+    assert.equal(trial.usage().spent.operations, 3);
+    assert.equal(trial.usage().spent.traversed, 0);
+  });
+
+  test("a released force reader charges before each sample, even a failed one", () => {
+    const trial = createJobTrial({ traversed: 48 });
+    const state = new Float64Array(13);
+    const force = new Float64Array(6);
+    const after: AutoMoviePhysicsInfluencePreparing.IReader = {
+      even: true, limits: [], jumps: [], pushes: [],
+      release: () => after,
+      read(second, input, out) {
+        assert.equal(second, 2);
+        assert.equal(input, state);
+        assert.equal(out, force);
+        assert.equal(trial.usage().spent.operations, 16);
+        assert.equal(trial.usage().exceeded, "traversed");
+        throw new Error("failed force");
+      },
+    };
+    const first = measureFlightForces({
+      ...after,
+      read(_second, _state, out) {
+        assert.equal(trial.usage().spent.traversed, 48);
+        out.fill(1);
+      },
+      release(statement) {
+        assert.equal(statement, 7);
+        return after;
+      },
+    }, trial);
+    first.read(1, state, force);
+    assert.deepEqual([...force], [1, 1, 1, 1, 1, 1]);
+    const next = first.release(7);
+    assert.equal(next.release(8), next);
+    assert.throws(() => next.read(2, state, force), /failed force/);
+    assert.equal(trial.usage().spent.traversed, 96);
+    assert.equal(trial.usage().allocated, 0);
+  });
+
+  test.each([false, true])("departures with equal reader bounds keep their own force, trajectory and findings (trial %s)", (metered) => {
+    const input = (force: number | null, conflict = false): AutoMoviePhysicsFlight.IProps => {
+      const outside: AutoMoviePhysicsInfluencePreparing.IReader | null = force === null ? null : {
+        even: true, limits: [], jumps: [], pushes: [],
+        release: () => outside!,
+        read(_second, _state, out) {
+          out.fill(0);
+          out[0] = force;
+        },
+      };
+      return {
+        outside, gravity: origin.position, interval: { start: 0, end: 1 },
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        body: {
+          body: 0, mass: 2, solids: [],
+          shape: [{
+            second: 0, centre: origin.position, inner: origin.position,
+            inertia: Float64Array.of(1, 1, 1, 0, 0, 0),
+          }],
+        },
+        start: { place: origin.position, attitude: still, velocity: null, turning: origin.position },
+        wishes: [{
+          type: "place", statement: 0, second: 1,
+          at: { kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: Float64Array.of(4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) },
+        }, ...(conflict ? [
+          { type: "speed" as const, statement: 1, least: 3, most: 3 },
+          { type: "speed" as const, statement: 2, least: 0, most: 0 },
+        ] : [])],
+        solids: [],
+      };
+    };
+    const trial = createJobTrial();
+    const session = open(undefined, metered ? trial : undefined);
+    try {
+      const ask = (force: number | null, conflict = false) =>
+        session.ask((passes) => passes.fly("block/0/leaves", input(force, conflict)));
+      const plain = ask(null);
+      assert.ok(plain.success);
+      for (const force of [4, -4, 4]) {
+        const before = trial.usage().spent.traversed;
+        const actual = ask(force);
+        assert.equal(trial.usage().spent.traversed - before, metered ? 48 : 0);
+        assert.deepEqual(actual, AutoMoviePhysicsFlight.fly(input(force)));
+        assert.ok(actual.success);
+        // A two-kilogram block must cover four metres in one second.
+        assert.ok(nclose(actual.value.start.linear.x, 4 - force / 4, 1e-9));
+        const halfway = new Float64Array(3);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(actual.value.pieces.place!, 0.5, "right", halfway);
+        assert.ok(nclose(halfway[0]!, 2 - force / 16, 1e-9));
+      }
+      const refused = ask(4, true);
+      assert.ok(!refused.success && refused.errors.some(({ kind }) => kind === "conflict"));
+      assert.deepEqual(refused, AutoMoviePhysicsFlight.fly(input(4, true)));
+      assert.deepEqual(ask(null), plain);
+      assert.equal(session.count("service", "flight"), 4);
+      assert.equal(session.count("execute", "flight"), 1);
+      assert.equal(session.count("reuse", "flight"), 1);
+    } finally {
+      session.close();
+    }
+  });
+
+  test.each([false, true])("fitted sheet supports read the current target and never enter a content key (trial %s)", (metered) => {
+    const trial = createJobTrial();
+    const rest = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 0, 1);
+    const rig = AutoMovieKinematicsRigAdmission.admit({ rig: {
+      type: "rig", id: "panel", materials: [{ id: "cloth" }],
+      links: [{ id: "root", mass: null, solids: [] }],
+      loose: [{
+        type: "sheet", id: "sleeve", material: "cloth", fixed: [], damping: 0,
+        thickness: 0.001, density: 0.3, stretch: 100, shear: 40, bend: 0,
+        rest, triangles: Uint32Array.of(0, 1, 2),
+      }],
+    } });
+    assert.ok(rig.success);
+    const interval = { start: 0, end: 0.125 };
+    let samples = 0;
+    const input = (rate?: number): AutoMoviePhysicsLooseSimulation.IProps => ({
+      bodies: [{
+        body: 0, rig: rig.value, loose: [0], shape: [],
+        pieces: {
+          body: 0, interval, holder: -1, place: null, attitude: null,
+          coordinates: [], still: new Float64Array(0),
+        },
+      }],
+      interval, gravity: origin.position, start: [], most: 1e8,
+      tolerance: { distance: 0.001, time: 0.001, angle: 0.1 },
+      led: [], holds: [], changes: [], laws: [], contacts: [],
+      ...(rate === undefined ? {} : { supports: [{
+        statement: 0, body: 0, part: 0, during: interval,
+        read(second) {
+          ++samples;
+          return Number.isFinite(rate)
+            ? rest.map((value, index) => index % 3 === 1 ? value + rate * second : value)
+            : null;
+        },
+      }] }),
+    });
+    const session = open(undefined, metered ? trial : undefined);
+    try {
+      const ask = (rate?: number) =>
+        session.ask((passes) => passes.simulateLoose("sheet", input(rate)));
+      const plain = ask();
+      assert.ok(plain.success);
+      for (const rate of [1, -1, 1]) {
+        samples = 0;
+        const before = trial.usage().spent;
+        const moved = ask(rate);
+        const count = samples;
+        assert.ok(count > 0);
+        const reference = createJobTrial();
+        assert.deepEqual(moved, AutoMoviePhysicsLooseSimulation.simulate(input(rate), reference));
+        assert.equal(samples, 2 * count);
+        const after = trial.usage();
+        const inner = reference.usage().spent;
+        assert.equal(after.live, 0);
+        assert.equal(after.spent.operations - before.operations,
+          metered ? inner.operations + count * (1 + rest.length) : 0);
+        assert.equal(after.spent.traversed - before.traversed,
+          metered ? inner.traversed + count * rest.byteLength : 0);
+        assert.ok(moved.success);
+        const blocks = moved.value.loose[0]!;
+        assert.equal(blocks.at(-1)!.interval.end, interval.end);
+        for (const { places, interval: span } of blocks) {
+            for (let k = 0; k < rest.length; ++k) {
+              const last: number = places[places.length - rest.length + k]!;
+              const expected: number = rest[k]! + (k % 3 === 1 ? rate * span.end : 0);
+              assert.ok(nclose(last, expected, 0.001),
+                `Expected coordinate ${k} = ${expected} at ${span.end} s, saw ${last} over ${blocks.length} blocks`);
+            }
+        }
+      }
+      const lost = ask(NaN);
+      assert.ok(!lost.success && lost.errors.some(({ kind }) => kind === "missing"));
+      const settled = trial.usage();
+      assert.equal(settled.live, 0);
+      assert.deepEqual(ask(), plain);
+      assert.deepEqual(trial.usage(), settled);
+      assert.equal(session.count("service", "loose"), 4);
+      assert.equal(session.count("execute", "loose"), 1);
+      assert.equal(session.count("reuse", "loose"), 1);
+    } finally {
+      session.close();
+    }
+  });
+
+  test("a way over a hanging cord depends on its length and the mass it carries", () => {
+    const over = (mass: number | null, half: number): AutoMovieKinematicsPathLaying.IProps => ({
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      way: {
+        type: "course", seconds: null, keys: null, surface: null, solid: null,
+        start: {
+          at: { position: { x: 0, y: 1, z: -4 }, rotation: still },
+          along: { x: 0, y: 0, z: 1 }, bend: null, rate: null,
+        },
+        course: {
+          type: "route", frame: { type: "world" }, in: { type: "world" }, attitude: { type: "free" },
+          pieces: [{ kind: "straight", length: 4 }],
+        },
+        heights: {
+          grounds: [], span: 1,
+          decks: [{
+            id: "bridge", width: 1, mass,
+            cord: {
+              from: { x: 0, y: 0, z: -4 }, to: { x: 0, y: 0, z: 4 }, lengths: [half, half],
+              density: 0.1, stretch: null, bend: 0, gravity: { x: 0, y: -9.8, z: 0 }, loads: [],
+            },
+          }],
+        },
+      },
+    });
+    const session = open();
+    try {
+      const ask = (mass: number | null, half: number) =>
+        session.ask((passes) => passes.layWay("bridge", over(mass, half)));
+      const counts = () => [session.count("execute", "way"), session.count("reuse", "way")];
+      const first = ask(100, 5);
+      assert.ok(!first.success && first.value);
+      assert.deepEqual(first.errors.map(({ kind }) => kind), ["undecided"]);
+      // Each half spans four metres horizontally with five metres of cord.
+      const begin = new Float64Array(3);
+      const middle = new Float64Array(3);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(first.value.place, 0, "right", begin);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(first.value.place, 1, "left", middle);
+      assert.ok(nclose(middle[1]! - begin[1]!, -3, 0.001));
+      assert.deepEqual(ask(100, 5), first);
+      assert.deepEqual(counts(), [1, 1]);
+      for (const [mass, length, cause, executions] of [
+        [null, 5, "missing", 2], [100, 4, "conflict", 3],
+      ] as const) {
+        const edited = ask(mass, length);
+        assert.ok(!edited.success && edited.value);
+        assert.deepEqual(edited.errors.map(({ kind }) => kind), [cause, "uncalculated"]);
+        assert.deepEqual(edited, AutoMovieKinematicsPathLaying.lay(over(mass, length)));
+        assert.deepEqual(counts(), [executions, executions - 1]);
+        assert.deepEqual(ask(100, 5), first);
+        assert.deepEqual(counts(), [executions, executions]);
+      }
+    } finally {
+      session.close();
+    }
+  });
+
+  test("moving a distant third body leaves the cart's hanging deck way alone", () => {
+    const base = hingedStaging(0);
+    const bridge: IAutoMovieRig = {
+      type: "rig", id: "bridge",
+      materials: [{ id: "rope", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
+      links: [{ id: "posts", mass: null, solids: [] }],
+      loose: [{
+        type: "cord", id: "rope", material: "rope", closed: false, radius: 0.05,
+        density: 0.1, stretch: null, bend: 0, twist: 0, damping: 0.5,
+        rest: Float64Array.of(0, 0, -5, 0, 0, 0, 0, 0, 5),
+        fixed: [{ link: "posts", points: Uint32Array.of(0, 2), at: Float64Array.of(0, 0, -4, 0, 0, 4) }],
+      }],
+    };
+    const cart = createBlockRig({ id: "cart", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 100, sites: [] });
+    const stage = (x: number): IAutoMovieStaging => ({
+      ...base, id: "crossing",
+      bodies: [
+        { id: "bridge", rig: bridge, fixed: true, start: { in: { type: "world" }, place: origin } },
+        { id: "cart", rig: cart, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0.1, z: -4 }, rotation: still } } },
+        { id: "arm", rig: HINGED, fixed: true, start: { in: { type: "world" }, place: { position: { x, y: 0, z: 0 }, rotation: still } } },
+      ],
+      statements: [
+        ...base.statements.slice(0, 2),
+        {
+          type: "path", id: "crosses", pace: { type: "eased" },
+          during: { type: "interval", from: { type: "instant", id: "start" }, to: { type: "instant", id: "stop" } },
+          course: {
+            type: "route", frame: onBody("cart"), in: { type: "world" }, attitude: { type: "free" },
+            pieces: [{ kind: "straight", length: 4 }], onto: ["bridge"],
+          },
+        },
+      ],
+    });
+    const run = (positions: readonly number[]) => {
+      let executions = 0;
+      let decks = 0;
+      const { compile, database } = watchStaging({
+        observe({ type, name }) {
+          if (name === "stagingCompilation.way" && type === "execute") ++executions;
+        },
+        watch: (passes) => ({
+          layWay(unit, props) {
+            if (props.way.type === "course" && props.way.heights?.decks?.some(
+              (deck) => deck.id === "bridge" && deck.mass === 100,
+            )) ++decks;
+            return passes.layWay(unit, props);
+          },
+        }),
+      });
+      try {
+        const answers = positions.map((x) => {
+          const answer = read(database, (context) => compile(context, { staging: stage(x) }));
+          assert.ok(answer.value);
+          assert.ok(decks > 0);
+          assert.equal(executions, 1);
+          return answer;
+        });
+        return answers;
+      } finally {
+        database.close();
+      }
+    };
+    const [original, edited, undo] = run([20, 25, 20]);
+    assert.notDeepEqual(edited, original);
+    assert.deepEqual(edited, run([25])[0]);
+    assert.deepEqual(undo, original);
+  });
+
   test.each([false, true])("equal supplied digests retain distinct admissions in reverse order %s", (reverse) => {
     const db = createDatabase();
     try {
@@ -397,6 +1038,44 @@ describe("The recorded passes of a compilation", (): void => {
     }
   });
 
+  test("a bound pose and a custom reach count only their own solver work", () => {
+    const first = createJobTrial();
+    const next = createJobTrial({ attempts: 0 });
+    let active: ReturnType<typeof createJobTrial> | undefined;
+    const session = open(undefined, () => active);
+    try {
+      const input = poseInput(openStaging(session, 30).staging, Float64Array.of(0));
+      input.part.statements[0] = input.staging.statements.findIndex(({ statement }) => statement.type === "goal");
+      const reference = createJobTrial();
+      const answer = AutoMovieKinematicsPoseSolve.solve(structuredClone(input), reference);
+      assert.ok(answer.success);
+      const { spent, allocated } = reference.usage();
+      assert.ok(spent.attempts > 0 && spent.operations > 0);
+      assert.ok(allocated >= Float64Array.BYTES_PER_ELEMENT);
+      active = first;
+      const run = (question: AutoMovieKinematicsPoseSolve.IProps) =>
+        session.ask((passes) => passes.solvePose("hinge", question));
+      assert.deepEqual(run(input), answer);
+      const before = first.usage();
+      assert.deepEqual(before.spent, spent);
+      assert.deepEqual([before.allocated, before.live], [allocated, 0]);
+      active = next;
+      const empty = next.usage();
+      assert.deepEqual(run(structuredClone(input)), answer);
+      assert.deepEqual(next.usage(), empty);
+      const boundReach: typeof AutoMovieKinematicsReach.bound = (props) => AutoMovieKinematicsReach.bound(props);
+      assert.deepEqual(run({ ...input, boundReach }), answer);
+      const after = next.usage();
+      assert.deepEqual(after.spent, spent);
+      assert.deepEqual([after.allocated, after.live, after.exceeded], [allocated, 0, "attempts"]);
+      assert.deepEqual(first.usage(), before);
+      assert.deepEqual([session.count("execute", "pose"), session.count("reuse", "pose"), session.count("service", "pose")],
+        [1, 1, 1]);
+    } finally {
+      session.close();
+    }
+  });
+
   test("a pose is solved once for its unit, whoever asks, and again when what it reads has changed", (): void => {
     const session = open();
     try {
@@ -572,9 +1251,9 @@ describe("The recorded passes of a compilation", (): void => {
       const { staging, reads } = openStaging(session, 30);
       const schedule = session.ask((passes) =>
         passes.cutPhases({ staging, seconds: Float64Array.of(0, 2, 0, 2), missed: [] }).value);
-      const base = Checking.prepare({ staging, reads, schedule });
+      const base = AutoMovieKinematicsBaseChecking.prepare({ staging, reads, schedule });
       const visits: number[] = [];
-      const prepared: Checking.IPrepared = {
+      const prepared: AutoMovieKinematicsBaseChecking.IPrepared = {
         ...base,
         parts: (props, rig, statement) => base.parts(props,
           (body) => { visits.push(-1 - body); return rig(body); },
@@ -583,13 +1262,13 @@ describe("The recorded passes of a compilation", (): void => {
       const movement = session.ask((passes) => passes.layBase("arm", { staging, schedule, carried: [] }));
       assert.ok(movement.success && movement.value.length > 0);
       for (const pieces of [[], movement.value]) {
-        const input: Checking.IProps = {
+        const input: AutoMovieKinematicsBaseChecking.IProps = {
           staging, reads, schedule, masses: [], pieces, wanted: [], clearances: [],
           interval: { start: 0, end: 2 }, last: null,
         };
-        const cold = Checking.check(input);
+        const cold = AutoMovieKinematicsBaseChecking.check(input);
         assert.ok(cold.success);
-        let last: Checking.ILast | null = null;
+        let last: AutoMovieKinematicsBaseChecking.ILast | null = null;
         for (let request = 0; request < 2; ++request)
           session.ask((passes) => {
             for (let round = 0; round < 3; ++round) {
@@ -597,7 +1276,7 @@ describe("The recorded passes of a compilation", (): void => {
               assert.ok(result.success);
               assert.deepEqual(result.value, cold.value);
               assert.deepEqual(visits.splice(0), round === 0 ? [-1, 0, 1, 2] : []);
-              const checked: Checking.IChecked = round === 1
+              const checked: AutoMovieKinematicsBaseChecking.IChecked = round === 1
                 ? { ...result.value, violations: result.value.violations.slice() }
                 : result.value;
               last = { ...input, checked };
@@ -918,7 +1597,7 @@ describe("The recorded passes of a compilation", (): void => {
       });
       const first = damaged("first");
       const second = damaged("second");
-      const identified = { ...first, digest: Plain.digestPlainContent(first.rig) };
+      const identified = { ...first, digest: AutoMovieGeometryPlainContentOperations.digestPlainContent(first.rig) };
       const groups = [
         [a.value, b.value, a.value],
         [a.value, b.value, a.value],

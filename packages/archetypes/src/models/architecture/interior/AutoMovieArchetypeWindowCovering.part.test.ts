@@ -8,10 +8,10 @@ import { openPartFixture } from "../../../internal/test/archetypes/openPartFixtu
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeWindowCovering as Covering } from "./AutoMovieArchetypeWindowCovering";
+import { AutoMovieArchetypeWindowCovering } from "./AutoMovieArchetypeWindowCovering";
 
 test("gathers the rings of a curtain evenly as its leading hems draw apart", (): void =>
-  readPart(Covering.part({ kind: "curtain" }), (rod) => {
+  readPart(AutoMovieArchetypeWindowCovering.part({ kind: "curtain" }), (rod) => {
     assert.ok(Math.abs(rod.weigh().mass - 2) <= 1e-9);
     // The rings hang one and a half rod diameters under the axis of the rod.
     for (const [side, sign] of [
@@ -37,14 +37,14 @@ test("gathers the rings of a curtain evenly as its leading hems draw apart", ():
   }));
 
 test("hangs a curtain on as many rings as its spacings ask for", (): void =>
-  readPart(Covering.part({ kind: "curtain", spacings: 4 }), (rod) => {
+  readPart(AutoMovieArchetypeWindowCovering.part({ kind: "curtain", spacings: 4 }), (rod) => {
     // Five hooks, a draw edge and a foot on either side, and the wand.
     assert.equal(rod.sites().length, 15);
     rod.shifts("leftHook1", { track: 0.4 }, [0.3, 0, 0]);
   }));
 
 test("hangs the cloth of a curtain from evenly spaced eyelets and drapes when cloth is stated", (): void => {
-  readPart(Covering.part({ kind: "curtainPanel" }), (cloth) => {
+  readPart(AutoMovieArchetypeWindowCovering.part({ kind: "curtainPanel" }), (cloth) => {
     cloth.spans([-0.45, -2, -0.0005], [0.45, 0, 0.0005]);
     // 1.8 square metres of 250 g each.
     assert.ok(Math.abs(cloth.weigh().mass - 0.45) <= 1e-9);
@@ -57,7 +57,7 @@ test("hangs the cloth of a curtain from evenly spaced eyelets and drapes when cl
   });
 
   const fabric = { bending: 1.5e-5, warp: 400, weft: 320, shear: 25, damping: 0.02 } as const;
-  const draped = Covering.part({
+  const draped = AutoMovieArchetypeWindowCovering.part({
     kind: "curtainPanel",
     width: 1.1,
     length: 2.2,
@@ -79,7 +79,7 @@ test("hangs the cloth of a curtain from evenly spaced eyelets and drapes when cl
 });
 
 test("honours custom curtain fittings, mass, stackPitch, blind build and drawing overrides", (): void => {
-  const customCurtain = Covering.part({
+  const customCurtain = AutoMovieArchetypeWindowCovering.part({
     kind: "curtain",
     mass: 3.2,
     mountHeight: 2.4,
@@ -105,7 +105,7 @@ test("honours custom curtain fittings, mass, stackPitch, blind build and drawing
   });
   assertPartDetail(customCurtain, { ports: ["leftHook0", "wand"], label: "curtain-custom" });
 
-  const customBlind = Covering.part({
+  const customBlind = AutoMovieArchetypeWindowCovering.part({
     kind: "blinds",
     mass: 4.1,
     slatCount: 6,
@@ -124,7 +124,7 @@ test("honours custom curtain fittings, mass, stackPitch, blind build and drawing
 });
 
 test("picks up the slats of a blind one after another, the lowest first", (): void =>
-  readPart(Covering.part({ kind: "blinds" }), (blind) => {
+  readPart(AutoMovieArchetypeWindowCovering.part({ kind: "blinds" }), (blind) => {
     assert.ok(Math.abs(blind.weigh().mass - 3) <= 1e-9);
     blind.stands("bottomBar", [0, 1.01, 0.025], [0, 0, 1]);
     blind.stands("liftCord", [-0.56, 1.44, 0.0375], [0, 0, 1]);
@@ -146,7 +146,7 @@ test("picks up the slats of a blind one after another, the lowest first", (): vo
   }));
 
 test("tilts every slat of a blind with its wand", (): void =>
-  readPart(Covering.part({ kind: "blinds", slatCount: 6 }), (blind) => {
+  readPart(AutoMovieArchetypeWindowCovering.part({ kind: "blinds", slatCount: 6 }), (blind) => {
     for (const tilt of [-75, 0, 75])
       for (let slat = 0; slat < 6; ++slat)
         assert.ok(Math.abs(blind.follows(`slat${slat}`, "slatTilt", tilt) - tilt) <= 1e-9);
@@ -154,10 +154,10 @@ test("tilts every slat of a blind with its wand", (): void =>
   }));
 
 test("refuses a blind too short for the stack of its slats", (): void =>
-  refusePart(Covering.part({ kind: "blinds", drop: 0.1 }), /range/i));
+  refusePart(AutoMovieArchetypeWindowCovering.part({ kind: "blinds", drop: 0.1 }), /range/i));
 
 test("routes live lift and ladder cord lines between the blind's moving members", (): void => {
-  const fixture: IPartFixture = openPartFixture({ blind: Covering.part({ kind: "blinds" }) });
+  const fixture: IPartFixture = openPartFixture({ blind: AutoMovieArchetypeWindowCovering.part({ kind: "blinds" }) });
   try {
     const scene = requireArchetypeFixture(
       fixture.compiler.model.product(

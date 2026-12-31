@@ -41,15 +41,16 @@ import { contactsOfLoose } from "./contactsOfLoose";
 import { drivesOfLoose } from "./drivesOfLoose";
 import { endsOfLoose } from "./endsOfLoose";
 import { expressRunRoots } from "./expressRunRoots";
+import { fittedSupports } from "./fittedSupports";
 import { holdsOfLoose } from "./holdsOfLoose";
 import { ledOfLoose } from "./ledOfLoose";
 import { locksOfLoose } from "./locksOfLoose";
 import { loopsOpened } from "./loopsOpened";
 import { looseCoordinates } from "./looseCoordinates";
-import { moverOfLoose } from "./moverOfLoose";
 import { movesOfLoose } from "./movesOfLoose";
 import { placeBegun } from "./placeBegun";
 import { releaseWindows } from "./releaseWindows";
+import { simulatedFrom } from "./simulatedFrom";
 import { strandsOfLoose } from "./strandsOfLoose";
 
 type IContact = AutoMoviePhysicsLooseSimulation.IContact;
@@ -64,11 +65,12 @@ const FRAME_LENGTH: number = 1 / 60;
  * Run the loose things of one request up to a second.
  *
  * It is cut only where something comes free, where something is led again, where a
- * relation begins that keeps a place, and where a common mass that holds something
- * gets other bodies. These follow from the whole life of the request and never from
+ * relation begins that keeps a place, where a common mass that holds something
+ * gets other bodies, and where something first needs forces. These follow from the whole life of the request and never from
  * the asked seconds, so a run in several parts gives what one gives.
  *
- * A part that only follows by its lag gets one pass for each sixtieth of a second and no simulation.
+ * As long as nothing needs forces, by `simulatedFrom`, the parts only follow by their lag. That takes one pass for each
+ * sixtieth of a second and no simulation. The simulation then goes on from where they are and how they move.
  *
  * A part begins in the shape in which its rig lays it, at what holds it. Everything comes to rest before the
  * first second only where a body asks for it, unless something is on its way then: a free body, a loose joint that
@@ -104,9 +106,7 @@ export function simulateLoose(
     end: seconds[request.to]!,
   };
   const isStill: boolean = life.start === life.end;
-  const lags: boolean = request.members.every(
-    ({ part }) => moverOfLoose(timed, part) === "lag",
-  );
+  const forced: number = request.forced ?? simulatedFrom(timed, request.members);
   // Retiming a release can put it before the cut. Without an earlier run, take the
   // state at the handoff instead of simulating over the finished leg.
   const begin: number = before?.interval.end ?? Math.max(life.start, from);
@@ -122,6 +122,9 @@ export function simulateLoose(
   const allEvents: ILooseRun["events"][number][] = [];
   const allOpened: NonNullable<ILooseRun["opened"]>[number][] = [];
   const allParted: Set<string> = new Set(before?.parted ?? []);
+  const supports = request.members.some(({ part }) => staging.bodies[part.body]!.fittings?.length)
+    ? fittedSupports(timed, pieces, request.members, interval, tell)
+    : [];
   let endStates: ILooseRun["end"] = before?.end ?? [];
   let fits: string = before?.fits ?? "";
   let kept: ILooseRun["kept"] = before?.kept ?? [];
@@ -129,6 +132,7 @@ export function simulateLoose(
     ? [life.start, life.end]
     : secondsWithin(life, [
         ...bordersOf(timed, request),
+        forced,
         ...releaseWindows(timed, request.members, life).slice(1).map((
           { start },
         ) => start),
@@ -145,6 +149,7 @@ export function simulateLoose(
       ({ from, to }) => seconds[from]! <= stage.start && stage.end <= seconds[to]!,
     );
     if (members.length === 0) continue;
+    const lags: boolean = stage.start < forced;
     const heard: ITimed = {
       ...timed,
       passes,
@@ -297,6 +302,8 @@ export function simulateLoose(
       parts: members.map(({ part: { body, loose } }) => `${body}/${loose}`),
       // A made frame is named by its place among them, whatever the staging counts.
       solids: led.map(({ body, link, solid }) => `${isMade(body) ? `made ${body - staging.bodies.length}` : body}/${link}/${solid?.id ?? ""}`),
+      // A simulation goes on from the places and the speeds of what followed, and from nothing else of it.
+      ...(lags && { follows: true }),
     };
     const fitsOf = (holds: readonly string[]): string => JSON.stringify(
       { ...names, holds } satisfies IFits,
@@ -383,6 +390,9 @@ export function simulateLoose(
         })
       : heard.passes.simulateLoose(name, {
           ...common,
+          ...(supports.length > 0 && { supports: supports.filter(({ during, body, part }) =>
+            during.start < asked.end && during.end > asked.start &&
+            members.some((one) => one.part.body === body && one.part.loose === part)) }),
           start: settles
             ? given.length === 0
               ? ("settled" as const)
@@ -517,6 +527,9 @@ interface IFits {
   readonly parts: readonly string[];
   readonly holds: readonly string[];
   readonly solids: readonly string[];
+
+  /** Whether the parts followed by their lag. Absent, they were simulated. */
+  readonly follows?: boolean;
 }
 
 /**
@@ -538,7 +551,7 @@ function bordersOf(
       const ends = isWay ? frames : frames.slice(0, 2);
       const during: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
       if (
-        !(during.start <= during.end) || !ends.some((frame) => movesFrame(staging, frame, moves))
+        during.start > during.end || !ends.some((frame) => movesFrame(staging, frame, moves))
       )
         return [];
       const keeps: boolean = isHold && Object.values(holdOf(staging, number)).some((

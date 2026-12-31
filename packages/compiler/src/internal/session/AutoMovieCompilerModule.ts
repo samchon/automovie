@@ -19,7 +19,7 @@ import type {
 import { finding } from "../diagnostics/finding";
 import type { ISession } from "./ISession";
 import type { IView } from "./IView";
-import { createSession } from "./createSession";
+import type { createSession } from "./createSession";
 import { productionServices } from "./productionServices";
 
 /** One editable declaration module, shared by all views of an entry. */
@@ -32,6 +32,7 @@ export abstract class AutoMovieCompilerModule {
 
   protected constructor(
     props: AutoMovieCompiler.IProps | AutoMovieCompilerModule,
+    start: typeof createSession,
   ) {
     if (props instanceof AutoMovieCompilerModule) {
       this.session = props.session;
@@ -40,7 +41,7 @@ export abstract class AutoMovieCompilerModule {
       this.viewKind = "family";
       this.viewState = props.viewState;
     } else {
-      this.session = createSession(props, productionServices);
+      this.session = start(props, productionServices);
       this.entry = "";
       this.binding = this.session.open(this.entry);
       this.viewKind = "root";

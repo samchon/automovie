@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
@@ -54,10 +54,10 @@ export function frameCuts(
         let at = start;
         while (at < end) {
           const next = Math.min(end, nextCurveKnot(curve, at));
-          if (!(at < next)) break;
+          if (next <= at) break;
           if (turns) {
             const { times, coefficients, repeats, width } = curve;
-            const spot = Cubic.locateCurvePiece(
+            const spot = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
               times,
               at,
               "right",
@@ -69,7 +69,7 @@ export function frameCuts(
               for (let i = 0; i < width; ++i)
                 for (
                   const root of
-                  Cubic.cubicTurns(coefficients, 4 * (spot.piece * width + i), first, last)
+                  AutoMovieGeometryCubicPieceOperations.cubicTurns(coefficients, 4 * (spot.piece * width + i), first, last)
                 ) {
                   const second = at + (root - first);
                   if (at < second && second < next) cuts.add(second);

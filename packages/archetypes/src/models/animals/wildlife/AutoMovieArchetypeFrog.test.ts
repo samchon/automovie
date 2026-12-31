@@ -2,10 +2,10 @@ import { test } from "vitest";
 
 import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
 import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
-import { AutoMovieArchetypeFrog as Frog } from "./AutoMovieArchetypeFrog";
+import { AutoMovieArchetypeFrog } from "./AutoMovieArchetypeFrog";
 
 test("Frog selects a detailed trunk without changing physical parts", () => {
-  const frog = Frog.part({ length: 0.09, massKg: Frog.REFERENCE.mass });
+  const frog = AutoMovieArchetypeFrog.part({ length: 0.09, massKg: AutoMovieArchetypeFrog.REFERENCE.mass });
   assertPartDualDetail({ frog });
   assertPartDetail(frog, {
     ports: ["base"],

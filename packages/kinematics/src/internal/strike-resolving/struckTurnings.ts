@@ -14,8 +14,8 @@ import { readPose } from "../frame-moving/readPose";
 import type { IStop } from "../joint-keeping/IStop";
 import type { ITimed } from "../leg-solving/ITimed";
 import { inertiaOfMasses } from "../mass-leading/inertiaOfMasses";
-import { joinMasses } from "../mass-leading/joinMasses";
-import { sweepMasses } from "../mass-leading/sweepMasses";
+import { massCentre } from "../mass-leading/massCentre";
+import { sweepMassValues } from "../mass-leading/sweepMassValues";
 import { impactGroup } from "./impactGroup";
 import { impactsAt } from "./impactsAt";
 import type { prepareIncoming } from "./prepareIncoming";
@@ -65,13 +65,9 @@ export function struckTurnings(
     if (!pose.success || pose.value.bodies.length === 0) continue;
     // Sweep the left pose once to supply both the joined centre (preserving zero-mass semantics)
     // and the rigid inertia tensor without duplicating tree sweeps (#8143).
-    const swept: ReturnType<typeof sweepMasses> = sweepMasses(
-      passes,
-      staging,
-      pose.value.bodies,
-    );
+    const swept = sweepMassValues(passes, staging, pose.value.bodies, "inertia", (one) => one.inertia!);
     if (!swept.success) continue;
-    const mass = joinMasses(swept.value, pose.value.bodies);
+    const mass = massCentre(swept.value);
     const inertia: Float64Array = inertiaOfMasses(
       swept.value,
       pose.value.bodies,
@@ -94,8 +90,8 @@ export function struckTurnings(
       { x: zx, y: yz, z: zz },
     ];
     const whole: number = dot(x, cross(y, z));
-    // A body without an extent or with nonfinite/singular inertia has no turning that a push could change.
-    const invertible: boolean = Number.isFinite(whole) && whole > 0;
+    // A body without an extent, or whose determinant overflowed, has no turning that a push could change.
+    const invertible: boolean = whole > 0 && whole < Infinity;
     if (!invertible) continue;
     const change: IAutoMovieVector3 = scale(
       {
@@ -105,12 +101,9 @@ export function struckTurnings(
       },
       AutoMovieGeometryMath.degrees(1) / whole,
     );
-    if (
-      !Number.isFinite(change.x) ||
-      !Number.isFinite(change.y) ||
-      !Number.isFinite(change.z)
-    )
-      continue;
+    const turns: boolean = Math.abs(change.x) < Infinity &&
+      Math.abs(change.y) < Infinity && Math.abs(change.z) < Infinity;
+    if (!turns) continue;
     found.set(second, {
       change: AutoMovieGeometryQuaternion.rotateVector(rotation, change),
       angular: null,

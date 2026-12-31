@@ -55,7 +55,7 @@ export function fitsMasses(
         !isAt ||
         edges.some(({ normal, most }) => {
           const projection = AutoMovieGeometryVector3.dot(there, normal);
-          return interior ? !(projection < most - near) : projection > most + near;
+          return interior ? projection >= most - near : projection > most + near;
         })
       )
         return { success: true, value: false };

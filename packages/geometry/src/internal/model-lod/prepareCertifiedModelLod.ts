@@ -1,4 +1,6 @@
 import type {
+  IAutoMovieGeometry,
+  IAutoMovieMaterial,
   IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMovieModelPart,
@@ -13,12 +15,23 @@ import {
 } from "../exact-polynomials/motionKeyFraction";
 import type { IReducedMeshCertificate } from "../mesh-reduction/IReducedMeshCertificate";
 import { digestSha256Bytes } from "../picture-encoding/digestSha256Bytes";
+import type { IKnownPart } from "../plain-content/IKnownPart";
 import { encodePlainContent } from "../plain-content/encodePlainContent";
-import { prepareRenderModelInventory } from "../render-inventory/measureRenderModel";
+import { prepareRenderModelInventory } from "../render-inventory/prepareRenderModelInventory";
+import type { IAttributeSurface } from "./IAttributeSurface";
 import type { ICertifiedModelLod } from "./ICertifiedModelLod";
 import type { ICertifiedModelLodRequest } from "./ICertifiedModelLodRequest";
 import type { ICertifiedModelLodTier } from "./ICertifiedModelLodTier";
 import { findAttributeViolatingVertices } from "./findAttributeViolatingVertices";
+import { listImageTurns } from "./listImageTurns";
+import { prepareAttributeSurface } from "./prepareAttributeSurface";
+
+/**
+ * Candidates tried for one group at one threshold. Each one locks the vertices whose
+ * attributes the candidate before it lost. The limit bounds work alone: a group that
+ * still loses an attribute keeps its finer or full geometry.
+ */
+const ATTEMPTS: number = 4;
 
 interface IRepresentative {
   readonly index: number;
@@ -29,20 +42,34 @@ interface IRepresentative {
 interface IPreparedGroup extends IRepresentative {
   readonly groupIdx: number;
   readonly mesh: IAutoMovieMesh;
+  readonly source: IAttributeSurface;
+  readonly imageTurns: ReadonlyMap<number, number>;
   readonly indexCount: number;
   readonly reducer: AutoMovieGeometryMeshReduction.IPrepared;
+}
+
+/** The coarsest geometry certified so far for one group. */
+interface IReducedGroup {
+  readonly geometry: IAutoMovieGeometry;
+  readonly indexCount: number;
+  readonly certificate: IReducedMeshCertificate;
 }
 
 /**
  * Prepare camera-independent certified LOD variants for a model (#8763).
  *
- * - Skips all reduction and certification work when `expectedUses < minUses` so
- *   single-use unprofitable models stay full with zero preparation cost.
+ * - Reduces nothing when `expectedUses < minUses`. Such a model stays full, and only its
+ *   cost, bounds and digest are measured, because the result reports them.
  * - Snapshots per-part iterable locks and face groups once up front across all tiers.
  * - Separates repeated parts whenever scale, locked vertices, or face groups differ,
  *   while sharing one reduction/certification per compatible group.
- * - Verifies per-vertex color, normal, UV, moreUvs, and reliefWeight preservation on
- *   all removed vertices (locking any attribute-bearing interior vertices before accepting).
+ * - Bounds the color, normal and reliefWeight over the whole surface, and every coordinate
+ *   set that the material of the part reads an image by. A set that no image reads is
+ *   compared at removed vertices alone. Vertices whose loss breaks a limit are locked.
+ *   A caller that gives the part another material has to prepare it again.
+ * - Keeps the geometry of a finer tier for a group that cannot be reduced further at a
+ *   coarser threshold, so no tier has more triangles than a finer one. A threshold that
+ *   reduces no group further adds no tier.
  * - Keeps skinned, morph-target, non-indexed, or uncertified parts at full original
  *   geometry so semantic, picking, contact, and physical originals stay intact.
  */
@@ -76,38 +103,62 @@ export function prepareCertifiedModelLod(
     partGroups.push(rawGroups === undefined ? undefined : groups.get(rawGroups));
   }
 
-  const digest: string = digestSha256Bytes(
-    encodePlainContent({
-      id: model.id,
-      parts: model.parts.map((part, idx) => ({
-        id: part.id,
-        material: part.material,
-        attachedBone: part.attachedBone,
-        transform: part.transform,
-        geometry: part.geometry,
-        lockedVertices: partLocks[idx],
-        faceGroups: partGroups[idx] ?? null,
-      })),
-      errors: sortedErrors,
-    }).bytes,
+  // A part without a declared material is drawn without an image.
+  const turnsByMaterial: Map<string, ReadonlyMap<number, number>> = new Map(
+    model.materials.map(
+      (material: IAutoMovieMaterial): [string, ReadonlyMap<number, number>] => [
+        material.id,
+        listImageTurns(material),
+      ],
+    ),
   );
+  function imageTurnsOf(part: IAutoMovieModelPart): ReadonlyMap<number, number> {
+    return (part.material === null ? undefined : turnsByMaterial.get(part.material)) ?? new Map();
+  }
+
+  // Digests of the large arrays that this request has read. The source digest, the
+  // group keys and every tier name an array by its digest and hash its bytes once.
+  const known: Map<object, IKnownPart> = new Map();
+  function digestOf(value: object): string {
+    const { bytes, parts } = encodePlainContent(value, undefined, known);
+    for (const { item, digest: name } of parts)
+      if (name !== null) known.set(item, { digest: name });
+    return digestSha256Bytes(bytes);
+  }
+
+  // A repeated part has the content of its representative, whose arrays stand for both.
+  const sources: readonly IAutoMovieGeometry[] = model.parts.map(
+    (_part: IAutoMovieModelPart, i: number): IAutoMovieGeometry =>
+      model.parts[repeats[i]!]!.geometry,
+  );
+  const digest: string = digestOf({
+    id: model.id,
+    parts: model.parts.map((part, idx) => ({
+      id: part.id,
+      material: part.material,
+      attachedBone: part.attachedBone,
+      transform: part.transform,
+      geometry: sources[idx],
+      lockedVertices: partLocks[idx],
+      faceGroups: partGroups[idx] ?? null,
+      imageTurns: [...imageTurnsOf(part)],
+    })),
+    errors: sortedErrors,
+  });
 
   // Group parts by (repeated geometry+material, scale bounds, locked vertices, face groups).
   const groupKeyToIndex = new Map<string, number>();
   const partGroupIndex: Int32Array = new Int32Array(model.parts.length);
   const groupRepresentatives: IRepresentative[] = [];
   for (let i: number = 0; i < model.parts.length; ++i) {
-    const part: IAutoMovieModelPart = model.parts[i]!;
-    const { maxScale, minScale } = partScaleRange(part);
-    const key: string = digestSha256Bytes(
-      encodePlainContent({
-        rep: repeats[i],
-        maxScale,
-        minScale,
-        locks: partLocks[i],
-        groups: partGroups[i] ?? null,
-      }).bytes,
-    );
+    const { maxScale, minScale } = partScaleRange(model.parts[i]!);
+    const key: string = digestOf({
+      rep: repeats[i],
+      maxScale,
+      minScale,
+      locks: partLocks[i],
+      groups: partGroups[i] ?? null,
+    });
     let groupIdx: number | undefined = groupKeyToIndex.get(key);
     if (groupIdx === undefined) {
       groupIdx = groupRepresentatives.length;
@@ -117,27 +168,33 @@ export function prepareCertifiedModelLod(
     partGroupIndex[i] = groupIdx;
   }
 
-  if (!(minUses >= 2 && expectedUses >= minUses && expectedUses < Infinity)) {
+  const tiers: ICertifiedModelLodTier[] = [];
+  let attempted: number = 0;
+  function answer(reason: ICertifiedModelLod["reason"]): ICertifiedModelLod {
     return {
-      eligible: false,
-      reason: "unprofitable",
+      eligible: reason === "certified",
+      reason,
       original: model,
       digest,
       bounds,
       originalTriangles: originalCost.triangles,
       originalBytes: originalCost.geometryBytes,
       uniquePartCount: groupRepresentatives.length,
-      uniquePartsReduced: 0,
-      tiers: [],
+      uniquePartsReduced: attempted,
+      tiers,
     };
   }
+
+  const reusable: boolean = minUses >= 2 && expectedUses >= minUses;
+  if (!reusable) return answer("unprofitable");
 
   const reducibleGroups: IPreparedGroup[] = [];
   for (let g: number = 0; sortedErrors.length > 0 && g < groupRepresentatives.length; ++g) {
     const rep: IRepresentative = groupRepresentatives[g]!;
-    const { geometry } = model.parts[rep.index]!;
+    const part: IAutoMovieModelPart = model.parts[rep.index]!;
+    const { geometry } = part;
     // A singular normal transform cannot certify a shading bound.
-    if (!(rep.minScale > 0 && rep.maxScale < Infinity) || geometry.type !== "mesh")
+    if (rep.minScale === 0 || rep.maxScale === Infinity || geometry.type !== "mesh")
       continue;
     const { mesh } = geometry;
     const { indices } = mesh;
@@ -149,6 +206,8 @@ export function prepareCertifiedModelLod(
       ...rep,
       groupIdx: g,
       mesh,
+      source: prepareAttributeSurface(mesh.positions, indices),
+      imageTurns: imageTurnsOf(part),
       indexCount: indices.length,
       reducer: AutoMovieGeometryMeshReduction.prepare({
         positions: mesh.positions,
@@ -160,107 +219,46 @@ export function prepareCertifiedModelLod(
       }),
     });
   }
+  if (reducibleGroups.length === 0) return answer("no_reducible_parts");
 
-  if (reducibleGroups.length === 0) {
-    return {
-      eligible: false,
-      reason: "no_reducible_parts",
-      original: model,
-      digest,
-      bounds,
-      originalTriangles: originalCost.triangles,
-      originalBytes: originalCost.geometryBytes,
-      uniquePartCount: groupRepresentatives.length,
-      uniquePartsReduced: 0,
-      tiers: [],
-    };
-  }
-
-  const tiers: ICertifiedModelLodTier[] = [];
-  let totalUniqueReduced: number = 0;
-
+  // Thresholds ascend, so an entry that met a finer one also meets those that follow.
+  const reducedByGroup = new Map<number, IReducedGroup>();
   for (const error of sortedErrors) {
-    const reducedMeshByGroup = new Map<
-      number,
-      {
-        readonly mesh: IAutoMovieMesh;
-        readonly certificate: IReducedMeshCertificate;
-      }
-    >();
-
+    let changed: boolean = false;
     for (const group of reducibleGroups) {
-      const { groupIdx, mesh, indexCount, minScale, maxScale, reducer } = group;
+      const { groupIdx, maxScale } = group;
       const localError: number = maxScale === 1 ? error : roundMotionKeyFraction(
         divideMotionKeyFractions(toMotionKeyFraction(error), toMotionKeyFraction(maxScale)),
         -1,
       );
       if (localError === 0) continue;
-      const initial = reducer.reduceCertified(localError);
-      ++totalUniqueReduced;
-      if (!initial.reduced || !initial.certificate.certified) continue;
-      if (initial.reduced.indices.length >= indexCount) continue;
-
-      let reduced = initial.reduced;
-      let certificate = initial.certificate;
-
-      // Verify per-vertex color, normal, UV, moreUvs, and reliefWeight preservation on all removed vertices.
-      let attrCheck = findAttributeViolatingVertices(
-        mesh,
-        reduced.vertices,
-        reduced.indices,
-        certificate.maxNormalAngleDegrees,
+      ++attempted;
+      const next: IReducedGroup | null = reduceGroup(
+        group,
+        error,
         localError,
+        reducedByGroup.get(groupIdx)?.indexCount ?? group.indexCount,
       );
-      if (attrCheck.violating.length > 0) {
-        const retry = reducer.reduceCertified(localError, attrCheck.violating);
-        if (
-          !retry.reduced ||
-          !retry.certificate.certified ||
-          retry.reduced.indices.length >= indexCount
-        )
-          continue;
-        attrCheck = findAttributeViolatingVertices(
-          mesh,
-          retry.reduced.vertices,
-          retry.reduced.indices,
-          retry.certificate.maxNormalAngleDegrees,
-          localError,
-        );
-        if (attrCheck.violating.length > 0) continue;
-        reduced = retry.reduced;
-        certificate = retry.certificate;
-      }
-
-      const forwardError: number = scaledUpper(certificate.forwardError, maxScale);
-      const reverseError: number = scaledUpper(certificate.reverseError, maxScale);
-      const twoSidedError: number = Math.max(
-        forwardError, reverseError, scaledUpper(certificate.twoSidedError, maxScale),
-      );
-      if (!(twoSidedError <= error)) continue;
-      const localNormalDeg: number = Math.max(
-        certificate.maxNormalAngleDegrees,
-        attrCheck.maxVertexNormalAngleDegrees,
-      );
-      const worldNormalDeg: number = scaleNormalAngleDegrees(
-        localNormalDeg,
-        minScale,
-        maxScale,
-      );
-      const scaledCertificate: IReducedMeshCertificate = {
-        ...certificate,
-        requestedError: error,
-        forwardError,
-        reverseError,
-        twoSidedError,
-        maxNormalAngleDegrees: worldNormalDeg,
-      };
-      reducedMeshByGroup.set(groupIdx, {
-        mesh: compactMeshAttributes(mesh, reduced.vertices, reduced.indices),
-        certificate: scaledCertificate,
-      });
+      if (next === null) continue;
+      reducedByGroup.set(groupIdx, next);
+      changed = true;
     }
+    if (!changed) continue;
 
-    if (reducedMeshByGroup.size === 0) continue;
+    let reducedPartCount: number = 0;
+    const tierParts: IAutoMovieModelPart[] = model.parts.map(
+      (part: IAutoMovieModelPart, idx: number): IAutoMovieModelPart => {
+        const entry = reducedByGroup.get(partGroupIndex[idx]!);
+        if (entry === undefined) return part;
+        ++reducedPartCount;
+        return { ...part, geometry: entry.geometry };
+      },
+    );
+    const tierModel: IAutoMovieModel = { ...model, parts: tierParts };
+    // A reduced geometry has fewer triangles and no more vertices than the one it replaces,
+    // so its buffer is smaller. The bytes of the model can still grow, because parts that
+    // shared one buffer need two where only one of them is reduced.
+    const tierCost = inventory.measureTier(tierModel);
 
     let forwardError: number = 0;
     let reverseError: number = 0;
@@ -268,56 +266,16 @@ export function prepareCertifiedModelLod(
     let maxNormalAngleDegrees: number = 0;
     let lockedVertexCount: number = 0;
     let subdivisions: number = 0;
-    let reducedPartCount: number = 0;
-    const countedGroups = new Set<number>();
+    for (const { certificate: own } of reducedByGroup.values()) {
+      forwardError = Math.max(forwardError, own.forwardError);
+      reverseError = Math.max(reverseError, own.reverseError);
+      twoSidedError = Math.max(twoSidedError, own.twoSidedError);
+      maxNormalAngleDegrees = Math.max(maxNormalAngleDegrees, own.maxNormalAngleDegrees);
+      lockedVertexCount += own.lockedVertexCount;
+      subdivisions += own.subdivisions;
+    }
 
-    const tierParts: IAutoMovieModelPart[] = model.parts.map(
-      (part: IAutoMovieModelPart, idx: number): IAutoMovieModelPart => {
-        const groupIdx: number = partGroupIndex[idx]!;
-        const entry = reducedMeshByGroup.get(groupIdx);
-        if (!entry) return part;
-        ++reducedPartCount;
-        if (!countedGroups.has(groupIdx)) {
-          countedGroups.add(groupIdx);
-          if (entry.certificate.forwardError > forwardError)
-            forwardError = entry.certificate.forwardError;
-          if (entry.certificate.reverseError > reverseError)
-            reverseError = entry.certificate.reverseError;
-          if (entry.certificate.twoSidedError > twoSidedError)
-            twoSidedError = entry.certificate.twoSidedError;
-          if (entry.certificate.maxNormalAngleDegrees > maxNormalAngleDegrees)
-            maxNormalAngleDegrees = entry.certificate.maxNormalAngleDegrees;
-          lockedVertexCount += entry.certificate.lockedVertexCount;
-          subdivisions += entry.certificate.subdivisions;
-        }
-        return {
-          ...part,
-          geometry: {
-            type: "mesh",
-            mesh: entry.mesh,
-          },
-        };
-      },
-    );
-
-    const tierModel: IAutoMovieModel = {
-      ...model,
-      parts: tierParts,
-    };
-    const tierCost = inventory.measureTier(tierModel);
-    if (
-      tierCost.triangles >= originalCost.triangles ||
-      tierCost.geometryBytes >= originalCost.geometryBytes
-    ) continue;
-
-    // Include full tier geometry alongside source digest so any geometry/attribute change invalidates.
-    const tierDigest: string = digestSha256Bytes(
-      encodePlainContent({
-        digest,
-        error,
-        parts: tierParts.map((part) => part.geometry),
-      }).bytes,
-    );
+    // The source digest covers everything but the reduced geometry of this tier.
     const certificate: IReducedMeshCertificate = {
       certified: true,
       reason: "certified",
@@ -331,7 +289,14 @@ export function prepareCertifiedModelLod(
       reducedTriangleCount: tierCost.triangles,
       subdivisions,
       bounds,
-      digest: tierDigest,
+      digest: digestOf({
+        digest,
+        error,
+        parts: sources.map(
+          (source: IAutoMovieGeometry, idx: number): IAutoMovieGeometry =>
+            reducedByGroup.get(partGroupIndex[idx]!)?.geometry ?? source,
+        ),
+      }),
     };
     tiers.push({
       error,
@@ -345,18 +310,70 @@ export function prepareCertifiedModelLod(
     });
   }
 
-  return {
-    eligible: tiers.length > 0,
-    reason: tiers.length > 0 ? "certified" : "no_certified_tiers",
-    original: model,
-    digest,
-    bounds,
-    originalTriangles: originalCost.triangles,
-    originalBytes: originalCost.geometryBytes,
-    uniquePartCount: groupRepresentatives.length,
-    uniquePartsReduced: totalUniqueReduced,
-    tiers,
-  };
+  return answer(tiers.length > 0 ? "certified" : "no_certified_tiers");
+}
+
+/**
+ * Reduce one group below a number of indices with every attribute preserved, or give
+ * null when no candidate does so.
+ */
+function reduceGroup(
+  { mesh, source, imageTurns, minScale, maxScale, reducer }: IPreparedGroup,
+  error: number,
+  localError: number,
+  most: number,
+): IReducedGroup | null {
+  const lost: Set<number> = new Set();
+  for (let attempt: number = 0; attempt < ATTEMPTS; ++attempt) {
+    const { reduced, certificate } = reducer.reduceCertified(
+      localError,
+      lost.size > 0 ? lost : undefined,
+    );
+    if (reduced === null || reduced.indices.length >= most) return null;
+    const { certified, violating, maxNormalAngleDegrees } = findAttributeViolatingVertices(
+      mesh,
+      source,
+      reduced.vertices,
+      reduced.indices,
+      certificate.maxNormalAngleDegrees,
+      localError,
+      imageTurns,
+    );
+    if (!certified) {
+      const locked: number = lost.size;
+      for (const vertex of violating) lost.add(vertex);
+      // The same locks give the same candidate again.
+      if (lost.size === locked) return null;
+      continue;
+    }
+
+    const forwardError: number = scaledUpper(certificate.forwardError, maxScale);
+    const reverseError: number = scaledUpper(certificate.reverseError, maxScale);
+    const twoSidedError: number = Math.max(
+      forwardError, reverseError, scaledUpper(certificate.twoSidedError, maxScale),
+    );
+    if (twoSidedError > error) return null;
+    return {
+      geometry: {
+        type: "mesh",
+        mesh: compactMeshAttributes(mesh, reduced.vertices, reduced.indices),
+      },
+      indexCount: reduced.indices.length,
+      certificate: {
+        ...certificate,
+        requestedError: error,
+        forwardError,
+        reverseError,
+        twoSidedError,
+        maxNormalAngleDegrees: scaleNormalAngleDegrees(
+          Math.max(certificate.maxNormalAngleDegrees, maxNormalAngleDegrees),
+          minScale,
+          maxScale,
+        ),
+      },
+    };
+  }
+  return null;
 }
 
 function collectUvSeamLocks(
@@ -431,7 +448,7 @@ function scaleNormalAngleDegrees(
 ): number {
   if (localDeg === 0 || minScale === maxScale) return localDeg;
   // Normalizing the inverse-transpose map stretches any spherical arc
-  // by at most its condition number. Bound the entire arc, even past 90°.
+  // by at most its condition number. Bound the entire arc, even past 90 degrees.
   return Math.min(180, roundMotionKeyFraction(
     divideMotionKeyFractions(
       multiplyMotionKeyFractions(toMotionKeyFraction(localDeg), toMotionKeyFraction(maxScale)),

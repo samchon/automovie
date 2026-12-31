@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryMeshBuildingOperations as Mesh,
-  AutoMovieGeometryTriangleGeometryOperations as Triangle,
+  AutoMovieGeometryMeshBuildingOperations,
+  AutoMovieGeometryTriangleGeometryOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -66,7 +66,7 @@ export function registerHumanEye(
     });
   }
   profile.push({ x: 0, y: apex / 1000 });
-  const mesh: ReturnType<typeof Mesh.revolveMeridians> = Mesh.revolveMeridians({
+  const mesh: ReturnType<typeof AutoMovieGeometryMeshBuildingOperations.revolveMeridians> = AutoMovieGeometryMeshBuildingOperations.revolveMeridians({
     profile,
     segments,
   });
@@ -125,7 +125,7 @@ export function registerHumanEye(
         a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, c: AutoMovieVector3Tuple,
         x: number, scale: number,
       ): void => {
-        Triangle.closestPointOnTriangle(
+        AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
           0,
           centre[1],
           centre[2],

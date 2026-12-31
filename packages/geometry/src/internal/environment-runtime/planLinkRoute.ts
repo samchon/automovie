@@ -20,6 +20,7 @@ import {
 import { preparePhysicalShapeBoundsFromFrame } from "../physical-bounds/preparePhysicalShapeBoundsFromFrame";
 import { createBinaryMinHeap } from "../priority-queue/createBinaryMinHeap";
 import { createIndexMinHeap } from "../priority-queue/createIndexMinHeap";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import { UnresolvedWaterDepth } from "./UnresolvedWaterDepth";
 import { prepareLinkRouteGraph } from "./prepareLinkRouteGraph";
 import { routeTurnRadius } from "./routeTurnRadius";
@@ -489,10 +490,10 @@ export function planLinkRoute(
           const rise = Math.abs(b.y - a.y);
           if (section.kind === "tread" || (a.x === b.x && a.z === b.z))
             riser = Math.max(riser, rise);
-          else grade = Math.max(grade, rise / hypotBinary64(b.x - a.x, b.z - a.z));
+          else grade = Math.max(grade, rise / horizontalDistance(a, b));
         }
         if (trackGap && sup === "none" && gap) {
-          const metres = hypotBinary64(b.x - a.x, b.z - a.z);
+          const metres = horizontalDistance(a, b);
           gap = metres < Infinity ? addMotionKeyFractions(gap, toMotionKeyFraction(metres)) : null;
         }
         secLen += step;

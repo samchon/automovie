@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 
 /**
@@ -43,11 +43,11 @@ export function growHumanVessels(
       const square: number = x * x + y * y;
       if (square < 23 || square > 18 * 18) break;
       if (field) {
-        const taper: number = U.smoothstepBetween(0, 0.55, 1 - d / length);
+        const taper: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 0.55, 1 - d / length);
         const radius: number = (FINEST + width * (0.24 + 0.58 * taper)) / pixel;
         const gain: number = taper *
           Math.min(1, 25 * width) *
-          (level === 2 ? U.smoothstepBetween(0, 2.5, d) : 1);
+          (level === 2 ? AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 2.5, d) : 1);
         const u: number = x / pixel + size / 2;
         const v: number = y / pixel + size / 2;
         const span: number = Math.ceil(1.65 * radius);

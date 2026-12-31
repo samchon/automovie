@@ -49,15 +49,16 @@ test.each(["smallWoman", "largeMan"] as const)("external ear profiles draw both 
   assert.deepEqual(calls, ["left", "right"]);
   assert.deepEqual(result.landmarks, baseline.landmarks);
   assert.deepEqual(Object.keys(result.sketches), [
-    "head", "ear", "earHollow", "concha", "helix", "conchaBack", "earCanal",
-    "ear.right", "earHollow.right", "concha.right", "helix.right", "conchaBack.right", "earCanal.right", "lids", "globe",
-    "nose", "noseWing", "columella", "nostril", "noseTip", "noseRim", "lips", "lipSlit",
+    "head", "ear", "earHollow", "concha", "helix", "helixGroove", "conchaBack", "earCanal",
+    "ear.right", "earHollow.right", "concha.right", "helix.right", "helixGroove.right", "conchaBack.right", "earCanal.right",
+    "lids", "globe", "nose", "noseTip", "columella", "noseWing", "noseRim", "nostril", "lips", "lipSlit",
   ]);
   assert.deepEqual(notes.filter((note) => note.contract === "rim").map((note) => note.node), ["ear.right"]);
   for (const [id, sketch] of Object.entries(baseline.sketches))
     assert.deepEqual(result.sketches[id], sketch);
   assert.notDeepEqual(result.sketches["ear.right"], baseline.sketches.ear);
   assert.notDeepEqual(result.sketches["helix.right"], baseline.sketches.helix);
+  assert.notDeepEqual(result.sketches["helixGroove.right"]!.rows, baseline.sketches.helixGroove!.rows);
   assert.notDeepEqual(result.sketches["conchaBack.right"], baseline.sketches.conchaBack);
   assert.deepEqual(result.sketches["earCanal.right"]!.rows, baseline.sketches.earCanal!.rows);
   assert.equal(traced, result.sketches["ear.right"]!.rows[0]!.length);
@@ -75,6 +76,22 @@ test.each(["smallWoman", "largeMan"] as const)("external ear profiles draw both 
   assert.deepEqual(failed.filter(({ node }) => node.startsWith("ear")).map(({ node, contract }) => [node, contract]),
     [["ear", "requested ear profile"], ...notes.filter(({ node }) => node.startsWith("ear")).map(({ node, contract }) => [node, contract])]);
   assert.match(failed.find(({ contract }) => contract === "requested ear profile")!.detail, /studio@one.*Missing pinna section/);
+  const altered: IAutoMovieConstructionDiagnostic[] = [];
+  const restored = drawHumanFace(joints, measures, head, neck, altered, undefined,
+    { left: selection, right: selection }, { ears: { studio: {
+      ...studio,
+      prepare(input) {
+        if (input.side === "right") return studio.prepare(input);
+        const plate = input.anatomical();
+        assert.equal(plate, input.anatomical());
+        Object.assign(plate.middle, { 0: Number.NaN });
+        Object.assign(plate, { helix: Number.NaN });
+        return plate;
+      },
+    } } }, 0.00025);
+  assert.deepEqual(restored.sketches, result.sketches);
+  assert.deepEqual(altered.map(({ node, contract }) => [node, contract]), failed.map(({ node, contract }) => [node, contract]));
+  assert.match(altered.find(({ contract }) => contract === "requested ear profile")!.detail, /studio@one.*positive breadth/u);
   const delayed: IAutoMovieConstructionDiagnostic[] = [];
   let tracedUntil = 0;
   const sampled = drawHumanFace(joints, measures, head, neck, delayed, undefined,

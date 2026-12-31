@@ -5,6 +5,8 @@ import { test } from "vitest";
 
 import { judgeSource } from "../condition-judging/judgeSource";
 import { stagedFinding } from "../staged-motion/stagedFinding";
+import { drawChain } from "../test/drawChain";
+import { drawWheel } from "../test/drawWheel";
 import { playStated } from "../test/playStated";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
@@ -13,6 +15,50 @@ import { createContext } from "./createContext";
 import { measureMotion } from "./measureMotion";
 import { sourceSolids } from "./sourceSolids";
 import { traceMotion } from "./traceMotion";
+
+test("a solid gap can ignore spin only for a centred sphere", () => {
+  const set = (body: number) => ({
+    parts: [{ body, links: Int32Array.of(1), solids: new Int32Array() }], carried: false,
+  });
+  for (const kind of ["sphere", "box"] as const) {
+    const played = playStated({
+      end: 1, statements: [],
+      bodies: [
+        { id: "spin", rig: drawWheel({ kind, radius: 0.1 }), values: { hub: [0, 180] } },
+        { id: "still", rig: drawWheel({ kind: "sphere", radius: 0.1 }), place: [0, 1, 0] },
+      ],
+    });
+    const source = sourceSolids(createContext(played, null), set(0), set(1), false, { start: 0, end: 1 });
+    const rates = source.proof!.rates(0, 1);
+    if (kind === "sphere") assert.equal(rates?.[1], 0);
+    else assert.equal(rates, null);
+  }
+});
+
+test("a solid gap on a turning carrier reads only the relative slide", () => {
+  const ball = {
+    kind: "sphere", id: "ball", material: "steel", radius: 0.1,
+    transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  } as const;
+  const rig = drawChain("chain", [
+    { length: 1, solids: [ball] },
+    { length: 1, solids: [{ ...ball, id: "tip" }], motion: { type: "axes", axes: [{
+      id: "slide", motion: "slide", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0,
+    }] } },
+  ]);
+  const played = playStated({
+    end: 1, statements: [],
+    bodies: [{ id: "arm", rig, values: { "joint-1": [0, 120], "joint-2": [0, 0.004] } }],
+  });
+  const set = (link: number) => ({
+    parts: [{ body: 0, links: Int32Array.of(link), solids: new Int32Array() }], carried: false,
+  });
+  const source = sourceSolids(createContext(played, null), set(1), set(2), false, { start: 0, end: 1 });
+  const rates = source.proof!.rates(0, 1);
+  assert.ok(rates && rates[1]! >= 0.004 && rates[1]! <= 0.004 + 1e-12);
+  const middle = source.read(0.5, "right");
+  assert.ok(middle.type !== "open" && Math.abs(middle.first - 0.802) < 1e-12);
+});
 
 for (const upper of [true, false])
   test(`a solid gap whose rounded value ties a ${upper ? "maximum" : "minimum"} retains its signed miss`, () => {

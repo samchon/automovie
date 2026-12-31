@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieCompilerStorage,
@@ -234,12 +234,12 @@ describe("Round 2 compiler hardening guards (P0 #1, #3, #4, #5; P1 #6-#9; P2 #11
         probeDigest(context, { input: { payload: callerPayload, map: callerMap, arr: callerArr } }),
       );
       assert.ok(before.success);
-      const expectedDigest = Plain.digestPlainContent({
+      const expectedDigest = AutoMovieGeometryPlainContentOperations.digestPlainContent({
         payload: { n: "x" },
         map: new Map([["a", { v: 1 }], ["b", { v: 2 }]]),
         arr: [1, 2],
       });
-      const expectedSize = Plain.encodePlainContent({
+      const expectedSize = AutoMovieGeometryPlainContentOperations.encodePlainContent({
         payload: { n: "x" },
         map: new Map([["a", { v: 1 }], ["b", { v: 2 }]]),
         arr: [1, 2],
@@ -479,11 +479,11 @@ describe("Round 2 compiler hardening guards (P0 #1, #3, #4, #5; P1 #6-#9; P2 #11
     const badPayloads: readonly Uint8Array[] = [
       writeArchive(sparseRows as unknown as readonly typeof validRow[]),
       writeArchive([{ ...validRow, reads: sparseReads as unknown as typeof validRow.reads }]),
-      writeArchive([{ ...validRow, answer: Plain.encodePlainContent({ success: false, value: null, errors: [null] }).bytes }]),
-      writeArchive([{ ...validRow, answer: Plain.encodePlainContent({ success: true, value: 7, warnings: [null] }).bytes }]),
+      writeArchive([{ ...validRow, answer: AutoMovieGeometryPlainContentOperations.encodePlainContent({ success: false, value: null, errors: [null] }).bytes }]),
+      writeArchive([{ ...validRow, answer: AutoMovieGeometryPlainContentOperations.encodePlainContent({ success: true, value: 7, warnings: [null] }).bytes }]),
       writeArchive([{
         ...validRow,
-        answer: Plain.encodePlainContent({
+        answer: AutoMovieGeometryPlainContentOperations.encodePlainContent({
           success: false,
           value: null,
           errors: [{
@@ -619,7 +619,7 @@ describe("Round 2 compiler hardening guards (P0 #1, #3, #4, #5; P1 #6-#9; P2 #11
 
     for (const badAnswer of malformedAnswers) {
       const badBytes = writeArchive([
-        { ...validRow, answer: Plain.encodePlainContent(badAnswer).bytes },
+        { ...validRow, answer: AutoMovieGeometryPlainContentOperations.encodePlainContent(badAnswer).bytes },
       ]);
 
       // 1. Cold session refuses malformed row, warns once, rebuilds once, repairs storage, and restores cleanly at 0 runs.
@@ -644,7 +644,7 @@ describe("Round 2 compiler hardening guards (P0 #1, #3, #4, #5; P1 #6-#9; P2 #11
     const badWarmBytes = writeArchive([
       {
         ...validRow,
-        answer: Plain.encodePlainContent({ success: true, value: 7, warnings: [validFinding("error")] }).bytes,
+        answer: AutoMovieGeometryPlainContentOperations.encodePlainContent({ success: true, value: 7, warnings: [validFinding("error")] }).bytes,
       },
     ]);
     const sWarm = createStorage();
@@ -805,7 +805,7 @@ describe("Round 2 compiler hardening guards (P0 #1, #3, #4, #5; P1 #6-#9; P2 #11
         });
         const out = read(db, (context) => inspect(context, { input: "k" }));
         assert.ok(out.success);
-        assert.deepEqual(out.value, [Plain.encodePlainContent({ v: 42 }).bytes.length, Plain.digestPlainContent({ v: 42 })]);
+        assert.deepEqual(out.value, [AutoMovieGeometryPlainContentOperations.encodePlainContent({ v: 42 }).bytes.length, AutoMovieGeometryPlainContentOperations.digestPlainContent({ v: 42 })]);
         assert.equal(getterReads, 1);
       };
       checkOrder(true);

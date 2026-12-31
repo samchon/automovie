@@ -7,16 +7,16 @@ import { assertPartPlay } from "../../internal/test/archetypes/assertPartPlay";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeBow as Bow } from "./AutoMovieArchetypeBow";
-import { AutoMovieArchetypeHandgun as Handgun } from "./AutoMovieArchetypeHandgun";
-import { AutoMovieArchetypeStagePercussionRifle as Rifle } from "./AutoMovieArchetypeStagePercussionRifle";
+import { AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
+import { AutoMovieArchetypeHandgun } from "./AutoMovieArchetypeHandgun";
+import { AutoMovieArchetypeStagePercussionRifle } from "./AutoMovieArchetypeStagePercussionRifle";
 
 test("keeps the stage trigger face toward the finger throughout its slide", () =>
   readObjects({
-    pistol: Handgun.part({ triggerTravel: 0.012 }),
-    rifle: Rifle.part({ cap: true }),
-    cranequin: Bow.part({ kind: "crossbow", spanning: "cranequin" }),
-    stirrup: Bow.part({ kind: "crossbow", spanning: "stirrup", triggerTravel: 0.012 }),
+    pistol: AutoMovieArchetypeHandgun.part({ triggerTravel: 0.012 }),
+    rifle: AutoMovieArchetypeStagePercussionRifle.part({ cap: true }),
+    cranequin: AutoMovieArchetypeBow.part({ kind: "crossbow", spanning: "cranequin" }),
+    stirrup: AutoMovieArchetypeBow.part({ kind: "crossbow", spanning: "stirrup", triggerTravel: 0.012 }),
   }, ({ site }) => {
     for (const [id, travel] of [["pistol", 0.012], ["rifle", 0.006]] as const) {
       const [x, y, z] = site(id, "trigger").at;
@@ -39,11 +39,11 @@ test("keeps the stage trigger face toward the finger throughout its slide", () =
   }));
 
 test.each([
-  ["longbow", Bow.part({ kind: "longbow" }), 0.9, -0.9, []],
-  ["recurve", Bow.part({ kind: "recurve" }), 0.9, -0.9, []],
-  ["horseBow", Bow.part({ kind: "horseBow" }), 0.9, -0.9, []],
-  ["crossbow-cranequin", Bow.part({ kind: "crossbow", spanning: "cranequin" }), 2.8, -0.425, ["trigger", "crank"]],
-  ["crossbow-stirrup", Bow.part({ kind: "crossbow", spanning: "stirrup" }), 2.8, -0.425, ["trigger"]],
+  ["longbow", AutoMovieArchetypeBow.part({ kind: "longbow" }), 0.9, -0.9, []],
+  ["recurve", AutoMovieArchetypeBow.part({ kind: "recurve" }), 0.9, -0.9, []],
+  ["horseBow", AutoMovieArchetypeBow.part({ kind: "horseBow" }), 0.9, -0.9, []],
+  ["crossbow-cranequin", AutoMovieArchetypeBow.part({ kind: "crossbow", spanning: "cranequin" }), 2.8, -0.425, ["trigger", "crank"]],
+  ["crossbow-stirrup", AutoMovieArchetypeBow.part({ kind: "crossbow", spanning: "stirrup" }), 2.8, -0.425, ["trigger"]],
 ] as const)(
   "compiles %s at both low and high detail with coupled limbs and distinct high drawing",
   (label, part, kg, foot, bare) => {
@@ -62,7 +62,7 @@ test.each([
 );
 
 test("bends both limbs as the string is drawn back", () => {
-  const bow = Bow.part({ kind: "longbow", drawTravel: 0.55, limbFlex: 28 });
+  const bow = AutoMovieArchetypeBow.part({ kind: "longbow", drawTravel: 0.55, limbFlex: 28 });
   readObjects({ bow }, ({ site }) => {
     const restTip = site("bow", "upperLimb").at;
     const drawnTip = site("bow", "upperLimb", { string: 0.55 }).at;
@@ -81,7 +81,7 @@ test("bends both limbs as the string is drawn back", () => {
 });
 
 test("the cranequin draws the string with the crank and lets it stay back", () => {
-  const bow = Bow.part({ kind: "crossbow", spanning: "cranequin", drawTravel: 0.24 });
+  const bow = AutoMovieArchetypeBow.part({ kind: "crossbow", spanning: "cranequin", drawTravel: 0.24 });
   const start = { string: 0, crank: 0 };
   const wound = { string: 0.024, crank: 1080 };
   assertPartPlay(bow, [start, wound, { ...wound, crank: 0 }]);
@@ -90,7 +90,7 @@ test("the cranequin draws the string with the crank and lets it stay back", () =
 
 for (const spanning of ["stirrup", "cranequin"] as const)
   test(`the ${spanning} crossbow catches at full draw until the trigger is pressed`, () => {
-    const bow = Bow.part({ kind: "crossbow", spanning, drawTravel: 0.24, triggerTravel: 0.012 });
+    const bow = AutoMovieArchetypeBow.part({ kind: "crossbow", spanning, drawTravel: 0.24, triggerTravel: 0.012 });
     const rest = { string: 0, trigger: 0 };
     const drawn = { string: 0.24, trigger: 0 };
     assertPartPlay(bow, [rest, drawn, { ...drawn, trigger: 0.012 }, { ...rest, trigger: 0.012 }]);
@@ -98,7 +98,7 @@ for (const spanning of ["stirrup", "cranequin"] as const)
   });
 
 test("draws two taut strands from the limb tips to the moving nock", () => {
-  const bow = Bow.part({ kind: "longbow", length: 1.8, drawTravel: 0.55, limbFlex: 28 });
+  const bow = AutoMovieArchetypeBow.part({ kind: "longbow", length: 1.8, drawTravel: 0.55, limbFlex: 28 });
   for (const side of ["upper", "lower"]) {
     const limb = `${side}Limb`;
     const line = bow.lines?.[`${side}String`];

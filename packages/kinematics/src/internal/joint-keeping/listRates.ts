@@ -29,7 +29,7 @@ export function listRates(
   ): readonly IRateRun[] => {
     if (path.type !== "path" || path.course.type !== "rate") return [];
     const interval: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
-    if (!(interval.start < interval.end)) return [];
+    if (interval.start >= interval.end) return [];
     const { rate: scalar } = path.course;
     // Both moments of the interval stand before those of the keys.
     const keys: Int32Array = typeof scalar === "number" ? new Int32Array(0) : moments.subarray(2, 2 + scalar.keys.length);

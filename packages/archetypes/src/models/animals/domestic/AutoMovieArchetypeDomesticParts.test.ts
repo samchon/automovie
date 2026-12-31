@@ -7,7 +7,7 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { assertHighDetailKeeps } from "../../../internal/test/archetypes/assertHighDetailKeeps";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeCat } from "./AutoMovieArchetypeCat";
 import { AutoMovieArchetypeDonkey } from "./AutoMovieArchetypeDonkey";
 import { AutoMovieArchetypeMule } from "./AutoMovieArchetypeMule";
@@ -19,30 +19,30 @@ import { AutoMovieArchetypeQuadrupedLead } from "./AutoMovieArchetypeQuadrupedLe
 test("registers loose quadruped equipment as part assemblies", () => {
   const session: AutoMovieCompiler = new AutoMovieCompiler();
   const changes = (id: string, root: IAutoMoviePartUse): boolean =>
-    requireArchetypeFixture(session.update(A.model(id, root)));
+    requireArchetypeFixture(session.update(AutoMovieArchetypePart.model(id, root)));
 
   try {
     const entries: readonly (readonly [string, IAutoMoviePartUse])[] = [
-      ["dom-ears", A.use(AutoMovieArchetypeQuadrupedEars.part())],
+      ["dom-ears", AutoMovieArchetypePart.use(AutoMovieArchetypeQuadrupedEars.part())],
       [
         "dom-equipment",
-        A.use(
+        AutoMovieArchetypePart.use(
           AutoMovieArchetypeQuadrupedEquipment.part({
             yoke: { width: 0.7, radius: 0.04, massKg: 4 },
             pack: { length: 0.55, width: 0.3, thickness: 0.04, halfSpan: 0.28, massKg: 6 },
           }),
         ),
       ],
-      ["dom-lead", A.use(AutoMovieArchetypeQuadrupedLead.part())],
+      ["dom-lead", AutoMovieArchetypePart.use(AutoMovieArchetypeQuadrupedLead.part())],
     ];
 
     for (const [id, root] of entries) {
-      requireArchetypeFixture(session.add(A.model(id, root)));
+      requireArchetypeFixture(session.add(AutoMovieArchetypePart.model(id, root)));
       assert.equal(changes(id, root), false);
     }
 
     const right = (): IAutoMoviePartUse =>
-      A.use(AutoMovieArchetypeQuadrupedLead.part({ side: "right", leadLength: 2.0 }));
+      AutoMovieArchetypePart.use(AutoMovieArchetypeQuadrupedLead.part({ side: "right", leadLength: 2.0 }));
     assert.equal(changes("dom-lead", right()), true);
     assert.equal(changes("dom-lead", right()), false);
   } finally {

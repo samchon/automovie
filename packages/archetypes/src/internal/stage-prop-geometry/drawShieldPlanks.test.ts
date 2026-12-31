@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeShield as Shield } from "../../models/weapons/AutoMovieArchetypeShield";
+import { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
 import { assertDetailSelection } from "../test/archetypes/assertDetailSelection";
 import { assertNear } from "../test/archetypes/assertNear";
 
@@ -9,7 +9,7 @@ test.each([["bound", 0.406], ["plain", 0.41]] as const)(
   "cuts the wooden shield planks to the %s rim and leaves a round hand opening",
   (edge, radius) => {
     const { after } = assertDetailSelection(
-      (options) => Shield.create({ kind: "round", diameter: 0.82, mass: 4.2, edge, ...options }, 1),
+      (options) => AutoMovieArchetypeShield.create({ kind: "round", diameter: 0.82, mass: 4.2, edge, ...options }, 1),
       "board",
       [],
     );

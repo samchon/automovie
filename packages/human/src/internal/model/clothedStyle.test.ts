@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieArchetypeDressing as Dressing, AutoMovieArchetypePatch as Patch } from "@automovie/archetypes";
+import { AutoMovieArchetypeDressing, AutoMovieArchetypePatch } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import type {
@@ -14,7 +14,7 @@ import type {
 import { test } from "vitest";
 
 import { takeHumanProduct } from "../../executable/takeHumanProduct";
-import { AutoMovieHumanParameters as Human } from "../../index";
+import { AutoMovieHumanParameters } from "../../index";
 
 // Two rigid patches on a closed measuring stand. All distances except its
 // width are dyadic metres so the draw buffer can preserve zero extension.
@@ -22,10 +22,10 @@ const FABRIC: IAutoMovieGarmentFabric = {
   id: "synthetic", density: 1, thickness: 1 / 512, warp: 1, weft: 1, shear: 1, bending: 1, damping: 0, friction: 0.5,
 };
 
-function panel(id: string, z: number, width: number, spacing?: number): Dressing.ILayer {
-  return Dressing.layer({
+function panel(id: string, z: number, width: number, spacing?: number): AutoMovieArchetypeDressing.ILayer {
+  return AutoMovieArchetypeDressing.layer({
     id, at: { x: 0, y: 0, z }, fabric: FABRIC, clearance: 1 / 256, stretch: 0, color: "#5f4678",
-    garment: Patch.draft(undefined, {
+    garment: AutoMovieArchetypePatch.draft(undefined, {
       density: FABRIC.density, spacing,
       cut: {
         id, allowance: 0, grain: { x: 0, y: 1 }, shape: { type: "strip", width, length: 5 / 8 },
@@ -54,8 +54,8 @@ function stand(width: number): IAutoMovieDressingSurface {
   };
 }
 
-function stack(wearer: IAutoMovieDressingSurface, layers: readonly Dressing.ILayer[]): IAutoMovieDressing {
-  return Dressing.draft(undefined, {
+function stack(wearer: IAutoMovieDressingSurface, layers: readonly AutoMovieArchetypeDressing.ILayer[]): IAutoMovieDressing {
+  return AutoMovieArchetypeDressing.draft(undefined, {
     id: "stack", wearer, layers,
     coverage: {
       standoff: { minimum: 1 / 256, maximum: 1 / 32 },
@@ -78,7 +78,7 @@ function span(lines: readonly IAutoMovieHumanSharedSkeleton.ILine[]): number {
 
 test("two shoulder designs size the same layered stand and preserve its coverage through direct seeks", (): void => {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  const { parameters, massKg } = Human.fromRecord({ sex: "male", measures: { stature: 1790 } });
+  const { parameters, massKg } = AutoMovieHumanParameters.fromRecord({ sex: "male", measures: { stature: 1790 } });
   function measure(input: IAutoMovieHumanParameters): IAutoMovieModelProducts.ISkinPreparation {
     const read = compiler.model.product({
       type: "skin", id: "trial", detail: "coordinates",
@@ -100,7 +100,7 @@ test("two shoulder designs size the same layered stand and preserve its coverage
     const ordinary = base.parameters.body.anatomy.biacromialBreadth;
     const wider = broad.parameters.body.anatomy.biacromialBreadth;
     assert.ok(ordinary && wider && wider > ordinary);
-    const layers: readonly Dressing.ILayer[] = [panel("lining", 1 / 128, 5 / 8), panel("shell", 1 / 64, 5 / 8)];
+    const layers: readonly AutoMovieArchetypeDressing.ILayer[] = [panel("lining", 1 / 128, 5 / 8), panel("shell", 1 / 64, 5 / 8)];
     for (const breadth of [ordinary, wider]) {
       const width: number = breadth / 1000;
       const surface = stand(width);
@@ -241,9 +241,11 @@ test("stored dressing layers keep the panel stack, findings and colour independe
       },
     });
     try {
+      const { garment } = inner;
+      assert.ok("pieces" in garment);
       const layers = [{
         ...inner, color,
-        garment: { ...inner.garment, pieces: inner.garment.pieces.map((piece) => ({ ...piece, plies })) },
+        garment: { ...garment, pieces: garment.pieces.map((piece) => ({ ...piece, plies })) },
       }, outer];
       const declaration = { ...stack(body, layers), deviation: -1 / 256 };
       const result = compiler.model.product(declaration, { type: "fit" });
@@ -333,7 +335,7 @@ test("the layer after a rejected middle panel retains its identity, coverage and
     const insert = panel("insert", 3 / 256, 5 / 8);
     const last = panel("shell", 1 / 64, 5 / 8);
     const rejected = { ...insert, color: "invalid" };
-    function read(middle: Dressing.ILayer) {
+    function read(middle: AutoMovieArchetypeDressing.ILayer) {
       const result = compiler.model.product(stack(body, [first, middle, last]), { type: "fit" });
       assert.ok(result.value);
       const fit = result.value;
@@ -405,7 +407,7 @@ test("an uncovered neutral stand retains both rounded stretch failures and all c
 test("a layered stand reports an undersized lining, missing shell and rounded stretch separately", (): void => {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   const surface = stand(1 / 2);
-  function refusal(layers: readonly Dressing.ILayer[]) {
+  function refusal(layers: readonly AutoMovieArchetypeDressing.ILayer[]) {
     const result = compiler.model.product(stack(surface, layers), { type: "dressed" });
     assert.ok(!result.success && result.value && result.value.report && !result.value.report.success);
     assert.deepEqual(result.errors[0]!.segments, ["coverage"]);

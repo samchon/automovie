@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryPicture,
-  AutoMovieGeometryPlainContentOperations as Plain,
+  AutoMovieGeometryPlainContentOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -75,7 +75,7 @@ test.each([[8, 0], [16, 0], [8, 2]] as const)("indexing %i levels and %i sibling
   const db = createDatabase();
   const { store } = db;
   const leaf = Object.freeze(new Array<number>(160).fill(0.25));
-  assert.ok(Plain.encodePlainContent(leaf).bytes.length >= Plain.PLAIN_LARGE);
+  assert.ok(AutoMovieGeometryPlainContentOperations.encodePlainContent(leaf).bytes.length >= AutoMovieGeometryPlainContentOperations.PLAIN_LARGE);
   const chain = Array.from({ length: depth }).reduce<object>(
     (child) => Object.freeze({ child }), leaf,
   );
@@ -103,7 +103,7 @@ test.each([[8, 0], [16, 0], [8, 2]] as const)("indexing %i levels and %i sibling
       };
       const version = versionOf({ root: answer.value }, store);
       parts.get = get;
-      const encoded = Plain.encodePlainContent({ root }, undefined, new Map());
+      const encoded = AutoMovieGeometryPlainContentOperations.encodePlainContent({ root }, undefined, new Map());
       assert.equal(version, `content:${AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes)}`);
       counts.push([probes, [...parts.values()].reduce((n, part) => n + part.inner.length, 0)]);
       return [...store.records.values()].find((record) => record.key.input === index)!;
@@ -273,7 +273,7 @@ for (const capacity of [Infinity, 0])
 
           // An empty lookup still uses the canonical compact encoding for nested parts.
           const record = [...db.store.records.values()].find((r) => r.query.name === "consume");
-          const { bytes } = Plain.encodePlainContent(key, undefined, new Map());
+          const { bytes } = AutoMovieGeometryPlainContentOperations.encodePlainContent(key, undefined, new Map());
           assert.equal(record?.version, `content:${AutoMovieGeometryPicture.digestAutoMovieBytes(bytes)}`);
 
           const second = share(context, { input: a });

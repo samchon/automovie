@@ -28,6 +28,7 @@ import { shiftHumanMeasure } from "./shiftHumanMeasure";
  * @param only Output names in the requested order. Omit for every survey row.
  * @param given Known measures, mm, and the mass in kg.
  * @param ageYears Age of the person, whose means are those of growing people below eighteen.
+ * @param limited Receives the effective input to the skeletal estimate when growth and stature put a measure outside survey support.
  */
 export function estimateHumanMeasures<Name extends HumanMeasureName = HumanMeasureName>(
   given: Readonly<Partial<Record<HumanMeasureName, number>>>,
@@ -35,6 +36,7 @@ export function estimateHumanMeasures<Name extends HumanMeasureName = HumanMeasu
   ageYears?: number,
   system: ReturnType<typeof prepareHumanMeasureSystem> = prepareHumanMeasureSystem(),
   only?: readonly Name[],
+  limited?: (name: HumanMeasureName, effective: number) => void,
 ): Readonly<Record<Name, IHumanMeasureEstimate>> {
   const { rows: measures, byName } = HUMAN_MEASURE_ROWS[sex];
   const wanted = only ? only.map((name) => byName[name]) : measures;
@@ -63,8 +65,10 @@ export function estimateHumanMeasures<Name extends HumanMeasureName = HumanMeasu
     const stated = given[name];
     if (stated === undefined) continue;
     sites.push(name);
-    const value = stated - shiftHumanMeasure(name, sex, given.stature, ageYears, links);
+    const shift: number = shiftHumanMeasure(name, sex, given.stature, ageYears, links);
+    const value: number = stated - shift;
     const hold = needBones ? holdHumanMeasure(name, value, sex, given.stature, links) : value;
+    if (hold !== value) limited?.(name, hold + shift);
     // Until a measurement passes the survey edge both right sides coincide.
     if (needFlesh && hold !== value && !held) held = right.slice();
     for (let i = 0; i < size; ++i) {

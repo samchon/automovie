@@ -2,15 +2,15 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { createRecoveryMapInput } from "../test/recovery/createRecoveryMapInput";
-import { recoveryStereoChart as chart } from "../test/recovery/recoveryStereoChart";
+import { recoveryStereoChart } from "../test/recovery/recoveryStereoChart";
 import { measureRecoveryCameraMotion } from "./measureRecoveryCameraMotion";
 
 test("compares ordered support without serializing it and keeps the final tail", (): void => {
   const { seedBudget, seedPolicy } = createRecoveryMapInput();
   const counts: number[] = [];
   for (const size of [8, 16]) {
-    const first = Array.from({ length: size }, () => chart.firstPixel);
-    const second = Array.from({ length: size }, () => chart.secondPixel);
+    const first = Array.from({ length: size }, () => recoveryStereoChart.firstPixel);
+    const second = Array.from({ length: size }, () => recoveryStereoChart.secondPixel);
     let serialized: number = 0;
     const indices = new Proxy(Array.from({ length: size }, (_, i) => i), {
       get(target, key, receiver) {
@@ -19,7 +19,7 @@ test("compares ordered support without serializing it and keeps the final tail",
       },
     });
     const measure = (support: number[]) => measureRecoveryCameraMotion(
-      chart.fundamental, support, first, second, [chart.first, chart.second], seedPolicy, seedBudget,
+      recoveryStereoChart.fundamental, support, first, second, [recoveryStereoChart.first, recoveryStereoChart.second], seedPolicy, seedBudget,
     );
     const exact = measure(indices);
     assert.ok(exact.pose && exact.supportKept);

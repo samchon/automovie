@@ -1,8 +1,8 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
@@ -58,22 +58,22 @@ export function rollAxle(
   const radius = surface.radius + (surface.disc?.radius ?? 0);
   const slack = 64 * Number.EPSILON;
   if (
-    !(radius > 0) || V.length(V.cross(axis, position)) > slack * radius ||
-    (surface.disc && V.length(V.cross(axis, Q.rotateVector(rotation, surface.disc.axis))) > slack) ||
-    surface.points.some((point) => V.length(V.cross(axis, Q.rotateVector(rotation, point))) > slack * radius)
+    radius <= 0 || AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(axis, position)) > slack * radius ||
+    (surface.disc && AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(axis, AutoMovieGeometryQuaternion.rotateVector(rotation, surface.disc.axis))) > slack) ||
+    surface.points.some((point) => AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(axis, AutoMovieGeometryQuaternion.rotateVector(rotation, point))) > slack * radius)
   ) return null;
   const base = placeFixed(staging, pieces, flat, start, "right");
   const hub = placeFixed(staging, pieces, round, start, "right");
   if (typeof base === "string" || typeof hub === "string") return null;
-  const normal = Q.rotateVector(base.at.rotation, { x: 0, y: 1, z: 0 });
-  const axle = Q.rotateVector(hub.at.rotation, Q.rotateVector(Q.inverse(rotation), axis));
+  const normal = AutoMovieGeometryQuaternion.rotateVector(base.at.rotation, { x: 0, y: 1, z: 0 });
+  const axle = AutoMovieGeometryQuaternion.rotateVector(hub.at.rotation, AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(rotation), axis));
   if (
-    Math.abs(V.dot(axle, normal)) > slack ||
-    Math.abs(V.dot(V.subtract(hub.at.position, base.at.position), normal) - radius) >
+    Math.abs(AutoMovieGeometryVector3.dot(axle, normal)) > slack ||
+    Math.abs(AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(hub.at.position, base.at.position), normal) - radius) >
       staging.staging.tolerance.distance
   ) return null;
-  const tangent = V.cross(axle, normal);
-  const along = V.scale(tangent, 1 / V.length(tangent));
+  const tangent = AutoMovieGeometryVector3.cross(axle, normal);
+  const along = AutoMovieGeometryVector3.scale(tangent, 1 / AutoMovieGeometryVector3.length(tangent));
   const { times, coefficients: source } = place;
   const coefficients = new Float64Array(4 * (times.length - 1));
   let moving = false;
@@ -81,15 +81,16 @@ export function rollAxle(
     if (i > 0) {
       const duration = times[i]! - times[i - 1]!;
       for (let c = 12 * i; c < 12 * i + 12; c += 4)
-        if (Cubic.cubicValue(source, c - 12, duration) !== source[c]) return null;
-      coefficients[4 * i] = Cubic.cubicValue(coefficients, 4 * i - 4, duration);
+        if (AutoMovieGeometryCubicPieceOperations.cubicValue(source, c - 12, duration) !== source[c]) return null;
+      coefficients[4 * i] = AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 4 * i - 4, duration);
     }
     for (let power = 1; power <= 3; ++power) {
       const c = 12 * i + power;
       const change = { x: source[c]!, y: source[c + 4]!, z: source[c + 8]! };
-      if (V.length(V.cross(along, change)) > slack * V.length(change)) return null;
-      const degrees = AutoMovieGeometryMath.degrees(V.dot(along, change) / radius);
-      if (!(Math.abs(degrees) < Infinity)) return null;
+      if (AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(along, change)) > slack * AutoMovieGeometryVector3.length(change)) return null;
+      const degrees = AutoMovieGeometryMath.degrees(AutoMovieGeometryVector3.dot(along, change) / radius);
+      // A quotient by a very small radius can pass the range of a number.
+      if (Math.abs(degrees) === Infinity) return null;
       coefficients[4 * i + power] = degrees;
       if (degrees !== 0) moving = true;
     }

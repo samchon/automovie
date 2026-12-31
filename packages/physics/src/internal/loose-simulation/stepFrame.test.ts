@@ -2,6 +2,7 @@ import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigSolid,
   IAutoMovieStagedCurve,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -11,20 +12,66 @@ import { createFindingReport } from "../findings/createFindingReport";
 import { STATE } from "../free-flight/STATE";
 import { collectLoads } from "./collectLoads";
 import { createState } from "./createState";
+import { findMeshCrossing } from "./findMeshCrossing";
+import { findRigidCrossing } from "./findRigidCrossing";
 import { fitReach } from "./fitReach";
+import { fitRows } from "./fitRows";
 import { flyFrame } from "./flyFrame";
 import { layStart } from "./layStart";
+import { measurePassing } from "./measurePassing";
+import { placeLooseLinks } from "./placeLooseLinks";
 import { prepareLoose } from "./prepareLoose";
+import { prepareNearing } from "./prepareNearing";
+import { preparePointTravel } from "./preparePointTravel";
 import { prepareSpan } from "./prepareSpan";
+import { readMeetGaps } from "./readMeetGaps";
 import { readMomenta } from "./readMomenta";
+import { readMover } from "./readMover";
+import { readPairs } from "./readPairs";
+import { searchMeshes } from "./searchMeshes";
 import { stepFrame } from "./stepFrame";
+import { storeStates } from "./storeStates";
+import { tellContactFit } from "./tellContactFit";
+import { tellFaults } from "./tellFaults";
+import { tellImpulseDrift } from "./tellImpulseDrift";
+import { tellMassDrift } from "./tellMassDrift";
 import { turnsEvenly } from "./turnsEvenly";
 import { unpackMemory } from "./unpackMemory";
+import { withLooseWorkspace } from "./withLooseWorkspace";
 
 describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guards", (): void => {
   const zero = { x: 0, y: 0, z: 0 };
   const still = { x: 0, y: 0, z: 0, w: 1 };
   const always = { start: -1, end: 100 };
+
+  test("a rejected fit costs one candidate and one probe and reuses its coefficients", () => {
+    const rows = [0, 1, 0].map((x) => Float64Array.of(x, 0));
+    const stopped = new Error("interrupted fit");
+    let operations = 0, live = 0, peak = 0, stop = Infinity;
+    const work: IAutoMovieWorkObserver = {
+      debit(resource, count = 1) {
+        if (resource === "operations") operations += count;
+        if (operations === stop) throw stopped;
+      },
+      reserve(bytes) {
+        live += bytes;
+        peak = Math.max(peak, live);
+        return () => { live -= bytes; };
+      },
+    };
+    const fit = () => withLooseWorkspace(work, (workspace) =>
+      fitRows([0, 1, 2], rows, (_found, _row, error) => error[0] < 0.01, undefined, workspace));
+    const result = fit();
+    assert.deepEqual([...result.times], [0, 1, 2]);
+    assert.deepEqual(result.pieces.map((piece) => [...piece]), [[0, 0, 3, -2], [1, 0, -3, 2]]);
+    assert.equal(operations, 4);
+    assert.equal(peak, 8 * (3 + 2 * 4));
+    assert.equal(live, 0);
+    stop = 3;
+    operations = 0;
+    assert.throws(fit, (error) => error === stopped);
+    assert.equal(live, 0);
+  });
 
   function stillCurve(kind: IAutoMovieStagedCurve["kind"], values: readonly number[]): IAutoMovieStagedCurve {
     return {
@@ -59,7 +106,7 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
     };
   }
 
-  function makePinnedTriangleRig(): IAutoMovieResolvedRig {
+  function makePinnedTriangleRig(pins: Uint32Array = Uint32Array.of(0, 1, 2)): IAutoMovieResolvedRig {
     return {
       rig: {
         type: "rig",
@@ -79,7 +126,7 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
             material: "linen",
             damping: 0.1,
             rest: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 0, 1),
-            fixed: [{ link: "root", points: Uint32Array.of(0, 1, 2) }],
+            fixed: [{ link: "root", points: pins }],
           },
         ],
       },
@@ -95,6 +142,466 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
       mass: null,
     };
   }
+
+  test.each([8, 16])("retains all %i mesh steps of a translating clamp before fitting", (count): void => {
+    const end: number = count / 960;
+    const place = stillCurve("place", [0, 0, 0]);
+    place.coefficients[2] = 1;
+    const one = prepareLoose(createFindingReport("moving-clamp"), {
+      bodies: [{
+        body: 0, rig: makePinnedTriangleRig(), loose: [0], shape: [],
+        pieces: {
+          body: 0, interval: { start: 0, end }, holder: -1, place,
+          attitude: stillCurve("attitude", [0, 0, 0, 1]), coordinates: [], still: new Float64Array(0),
+        },
+      }],
+      led: [], holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end }, start: [], most: 1e9,
+    });
+    const state = createState(one, layStart(one, 0), 0, one.rest);
+    const span = prepareSpan(one, 0, end, state);
+    const frame = stepFrame(one, span, state, 0, end, false, { left: 1e9 });
+    assert.ok(frame && !frame.fault);
+    assert.equal(frame.steps.length, count);
+    assert.equal(frame.states.length, count + 1);
+    let operations = 0, live = 0, peak = 0;
+    const work: IAutoMovieWorkObserver = {
+      debit(resource, n = 1) {
+        if (resource === "operations") operations += n;
+      },
+      reserve(bytes) {
+        live += bytes;
+        peak = Math.max(peak, live);
+        return () => { live -= bytes; };
+      },
+    };
+    const fitted = storeStates({ ...one, work }, [[frame]], one, null);
+    assert.deepEqual(fitted, storeStates(one, [[frame]], one, null));
+    assert.ok(operations >= 2 * (count + 1), "every state is read and tested");
+    assert.ok(peak >= 2 * 3 * 3 * Float32Array.BYTES_PER_ELEMENT);
+    assert.equal(live, 0);
+    for (const [i, sample] of frame.states.entries()) {
+      const t: number = i / 960;
+      assert.ok(Math.abs(sample.second - t) <= Number.EPSILON);
+      assert.ok(Math.abs(sample.places[0] - t * t) <= Number.EPSILON);
+      assert.ok(Math.abs(sample.speeds[0] - 2 * t) <= Number.EPSILON);
+    }
+  });
+
+  test.each([false, true])("the incoming motion of tied sheets bounds their common centre, pinned %s", (pinned) => {
+    const base = makePinnedTriangleRig();
+    const sheet = base.rig.loose![0];
+    assert.ok(sheet.type === "sheet");
+    const rig = { ...base, rig: { ...base.rig, loose: [{
+      ...sheet, triangles: Uint32Array.of(0, 1, 2, 3, 4, 5),
+      rest: Float64Array.of(...sheet.rest, 0, 1, 0, 1, 1, 0, 0, 1, 1),
+      fixed: pinned ? sheet.fixed : [], ties: Uint32Array.of(0, 3, 1, 4, 2, 5),
+    }] } };
+    const h = 1 / 128;
+    const one = prepareLoose(createFindingReport("mass-interval"), {
+      bodies: [{
+        body: 0, rig, loose: [0], shape: [],
+        pieces: {
+          body: 0, interval: always, holder: -1, place: stillCurve("place", [0, 0, 0]),
+          attitude: stillCurve("attitude", [0, 0, 0, 1]), coordinates: [], still: new Float64Array(0),
+        },
+      }],
+      led: [], holds: [], contacts: [], changes: [], laws: [], gravity: { ...zero, y: -8 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end: 3 * h }, start: [], most: 1e9,
+    });
+    assert.equal(one.holds.length, 3);
+    const state = createState(one, layStart(one, 0), 0, one.rest);
+    const span = prepareSpan(one, 0, 3 * h, state);
+    const frame = stepFrame(one, span, state, 0, h, false, { left: 1e9 });
+    assert.ok(frame);
+    for (const incoming of [0, 2]) {
+      const report = createFindingReport("centre-controls");
+      const states = [0, h, h, 3 * h].map((second, i) => {
+        const places = one.rest.slice(), speeds = new Float64Array(places.length);
+        for (let k = 1; k < places.length; k += 3) {
+          places[k] -= 4 * second * second;
+          speeds[k] = -8 * second + (i === 1 ? incoming : 0);
+        }
+        return { ...frame.states[0], second, places, speeds };
+      });
+      tellMassDrift({ ...one, report }, [{ ...frame, states, end: 3 * h }]);
+      if (pinned || !incoming) assert.deepEqual(report.findings, []);
+      else {
+        // Endpoints match the parabola. At the first midpoint the
+        // velocity error alone displaces the common centre by h v / 8.
+        assert.ok(h * incoming / 8 > one.distance);
+        assert.equal(report.findings.length, 1);
+        const [finding] = report.findings;
+        assert.equal(finding.kind, "undecided");
+        assert.ok(Array.isArray(finding.value));
+        assert.equal(finding.value[0], h);
+        assert.ok(Math.abs(finding.value[1] - h * incoming / 3) < Number.EPSILON);
+      }
+    }
+  });
+
+  test("a rigid pair sliding past a narrow gap is clear but a returning cubic can cross it", (): void => {
+    const inertia = Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0);
+    const one = prepareLoose(createFindingReport("sliding-box"), {
+      bodies: [0, 1].map((body) => ({
+        body, rig: makeBoxRig(`box${body}`, 1, true), loose: [],
+        shape: [{ second: 0, centre: zero, inertia, inner: zero }], pieces: null,
+      })),
+      led: [], holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end: 1 }, start: [], most: 1e9,
+    });
+    const state = createState(one, layStart(one, 0), 0, one.rest);
+    const rows = state.rigids;
+    rows.set([0, 0, 0, 0, 0, 0, 1], 0);
+    rows.set([0.201, 0, 0, 0, 0, 0, 1, 0, 0.012, 0], STATE);
+    const span = prepareSpan(one, 0, 1, state);
+    const gaps = readMeetGaps(one, span.meets, placeLooseLinks(one, state.places, rows, 0));
+    assert.equal(gaps.length, 1);
+    const after = rows.slice();
+    after[STATE + 1] = 0.012;
+    const surfaces = new Float64Array(2);
+    assert.ok(findRigidCrossing(one, gaps, [], rows, after, 0, 1, surfaces, { left: 0 }));
+    assert.equal(findRigidCrossing(one, gaps, [], rows, after, 0, 1, surfaces), null);
+    // x(t) = 0.201 - 0.016 t (1 - t) penetrates by 3 mm halfway.
+    rows[STATE + 7] = -0.016;
+    after[STATE + 7] = 0.016;
+    assert.ok(findRigidCrossing(one, gaps, [], rows, after, 0, 1, surfaces));
+  });
+
+  test("a common turn preserves a narrow gap unless a centre also approaches", () => {
+    const inertia = Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0);
+    const end = 1 / 320;
+    const one = prepareLoose(createFindingReport("common-turn"), {
+      bodies: [0, 1].map((body) => ({
+        body, rig: makeBoxRig(`box${body}`, 1, true), loose: [],
+        shape: [{ second: 0, centre: zero, inertia, inner: zero }], pieces: null,
+      })),
+      led: [], holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+      tolerance: { distance: 0.0001, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end }, start: [], most: 1e9,
+    });
+    const state = createState(one, layStart(one, 0), 0, one.rest);
+    // Both centres translate at 10 m/s. The second orbits the first at
+    // 2 rad/s. The facing planes are 50 micrometres apart throughout.
+    const radius = 0.20005;
+    function pose(t: number): Float64Array {
+      const x = radius * Math.cos(2 * t), y = radius * Math.sin(2 * t);
+      const attitude = [0, 0, Math.sin(t), Math.cos(t)];
+      return Float64Array.of(
+        10 * t, 0, 0, ...attitude, 10, 0, 0, 0, 0, 2,
+        10 * t + x, y, 0, ...attitude, 10 - 2 * y, 2 * x, 0, 0, 0, 2,
+      );
+    }
+    const before = pose(0), after = pose(end);
+    const span = prepareSpan(one, 0, end, { ...state, rigids: before });
+    const gaps = readMeetGaps(one, span.meets, placeLooseLinks(one, state.places, before, 0));
+    assert.equal(gaps.length, 1);
+    const surfaces = Float64Array.of(0.002, 0.002);
+    const read = () => findRigidCrossing(one, gaps, [], before, after, 0, end, surfaces);
+    assert.equal(read(), null);
+    // An added -0.8 t (1 - t/T) in world x moves it inward by
+    // 0.625 mm at the middle, with identical endpoint positions.
+    before[STATE + 7] -= 0.8;
+    after[STATE + 7] += 0.8;
+    assert.ok(read());
+  });
+
+  test("a box can leave contact and return, including before a new endpoint response", (): void => {
+    const inertia = Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0);
+    const one = prepareLoose(createFindingReport("returning-box"), {
+      bodies: [0, 1].map((body) => ({
+        body, rig: makeBoxRig(`box${body}`, 1, true), loose: [],
+        shape: [{ second: 0, centre: zero, inertia, inner: zero }], pieces: null,
+      })),
+      led: [], holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end: 1 }, start: [], most: 1e9,
+    });
+    const state = createState(one, layStart(one, 0), 0, one.rest);
+    const rows = state.rigids;
+    rows.set([0, 0, 0, 0, 0, 0, 1], 0);
+    const surfaces = new Float64Array(2);
+    const stopped = new Error("interrupted interval");
+    let live = 0, peak = 0, operations = 0, interrupt = false;
+    const observed: typeof one = {
+      ...one,
+      work: {
+        reserve(bytes) {
+          live += bytes;
+          peak = Math.max(peak, live);
+          return () => { live -= bytes; };
+        },
+        debit(resource, count = 1) {
+          if (resource === "operations") operations += count;
+          if (interrupt && live > 0) throw stopped;
+        },
+      },
+    };
+    for (const direction of [1, -1]) {
+      // The tangent term is 32 t(1-t)(1-2t) mm, or its negative.
+      // At the quarters it is +3 and -3 mm. The chord adds at most 0.1 mm to the gap.
+      rows.set([0.2 - direction * 0.0001, 0, 0, 0, 0, 0, 1, direction * 0.032, 0, 0], STATE);
+      const after = rows.slice();
+      after[STATE] = 0.1999;
+      const span = prepareSpan(one, 0, 1, state);
+      const gaps = readMeetGaps(one, span.meets, placeLooseLinks(one, state.places, rows, 0));
+      assert.equal(gaps.length, 1);
+      const hits = [{ meet: gaps[0]!.meet }];
+      const budget = { left: 1e9 };
+      const read = () => findRigidCrossing(observed, gaps, hits, rows, after, 0, 1, surfaces, budget);
+      operations = 0;
+      assert.ok(read());
+      const probes = (1e9 - budget.left) / 4000;
+      assert.ok(probes > 0 && probes <= 31);
+      assert.equal(operations, 1 + 3 * probes);
+      assert.equal(peak, (14 + 26 + 15 + 9 + 2 + 56) * 8);
+      assert.equal(live, 0);
+      interrupt = true;
+      assert.throws(read, (error) => error === stopped);
+      assert.equal(live, 0);
+      interrupt = false;
+      // The chord alone never uses the permitted millimetre.
+      rows[STATE + 7] = 0;
+      after[STATE + 7] = 0;
+      operations = 0;
+      assert.equal(read(), null);
+      assert.equal(operations, 1);
+    }
+    // A shallow initial overlap without a response can deepen before
+    // separation. Searching only after separation misses this excursion.
+    rows[STATE] = 0.1999;
+    rows[STATE + 7] = -0.032;
+    const after = rows.slice();
+    after[STATE] = 0.2001;
+    const gaps = readMeetGaps(one, prepareSpan(one, 0, 1, state).meets, placeLooseLinks(one, state.places, rows, 0));
+    assert.ok(findRigidCrossing(one, gaps, [], rows, after, 0, 1, surfaces));
+  });
+
+  test("free roots include both surface errors and a sliding link in their sweep", (): void => {
+    const inertia = Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0);
+    const one = prepareLoose(createFindingReport("surface-travel"), {
+      bodies: [0, 1].map((body) => ({
+        body, rig: makeBoxRig(`box${body}`, 1, true), loose: [],
+        shape: [{ second: 0, centre: zero, inertia, inner: zero }], pieces: null,
+      })),
+      led: [], holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end: 1 }, start: [], most: 1e9,
+    });
+    const state = createState(one, layStart(one, 0), 0, one.rest);
+    const items = { first: 0, last: 0, rigids: true };
+    const to = { ...state, flown: [0.00075, 0.00075] };
+    assert.equal(prepareNearing(one, state, 0, 1, items)(to), 0.0015);
+    // x(t) = 0.04 t(1-t) returns to the origin after travelling 10 mm out.
+    const place = stillCurve("place", [0, 0, 0]);
+    place.coefficients.set([0, 0.04, -0.04, 0]);
+    const shifted = {
+      ...one,
+      solids: one.solids.map((solid) => solid.rigid === 0 ? { ...solid, shift: 0 } : solid),
+      shifts: [{ rigid: 0, link: 1, move: { place, attitude: stillCurve("attitude", [0, 0, 0, 1]) } }],
+    };
+    const surfaces = new Float64Array(2);
+    const sweep = prepareNearing(shifted, state, 0, 1, items, surfaces)(to);
+    assert.ok(surfaces[0] >= 0.01075);
+    assert.equal(surfaces[1], 0.00075);
+    assert.ok(sweep >= 0.0115);
+  });
+
+  test("the interior turn of either box can cross a gap with equal endpoint poses", (): void => {
+    const inertia = Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0);
+    const one = prepareLoose(createFindingReport("turning-box"), {
+      bodies: [0, 1].map((body) => ({
+        body, rig: makeBoxRig(`box${body}`, 1, true), loose: [],
+        shape: [{ second: 0, centre: zero, inertia, inner: zero }], pieces: null,
+      })),
+      led: [], holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end: 1 }, start: [], most: 1e9,
+    });
+    const state = createState(one, layStart(one, 0), 0, one.rest);
+    const rows = state.rigids;
+    rows.set([0, 0, 0, 0, 0, 0, 1], 0);
+    rows.set([0.22, 0, 0, 0, 0, 0, 1], STATE);
+    const span = prepareSpan(one, 0, 1, state);
+    const gaps = readMeetGaps(one, span.meets, placeLooseLinks(one, state.places, rows, 0));
+    assert.equal(gaps.length, 1);
+    assert.ok(Math.abs(gaps[0].gap - 0.02) <= one.distance);
+    // qz(t) = (omega/2) t(1-t)(1-2t), qw(t) = 1. At one
+    // quarter their ratio is tan(pi/8), giving a 45 degree turn.
+    // The corner on the x axis then lies inside the other box.
+    assert.ok(0.1 * Math.SQRT2 > 0.22 - 0.1);
+    for (const rotating of [-1, 0, 1]) {
+      const rigids = rows.slice();
+      if (rotating >= 0) rigids[STATE * rotating + 12] = 64 * (Math.SQRT2 - 1) / 3;
+      const same = { ...state, rigids };
+      const surfaces = new Float64Array(2);
+      const travel = prepareNearing(one, same, 0, 1, { first: 0, last: 0, rigids: true }, surfaces)(same);
+      const open = findRigidCrossing(one, gaps, [], rigids, rigids, 0, 1, surfaces);
+      if (rotating < 0) {
+        assert.equal(travel, 0);
+        assert.equal(open, null);
+      } else {
+        assert.ok(open && open.way > 1);
+        assert.deepEqual([open.a, open.b], [0, 1]);
+        assert.ok(travel >= 0.1 * (Math.SQRT2 - 1));
+      }
+    }
+  });
+
+  test.each([false, true])("a self-crossing outside the chord watch, edge pair %s", (edges) => {
+    const base = makePinnedTriangleRig();
+    const sheet = base.rig.loose![0];
+    assert.ok(sheet.type === "sheet");
+    const h = 3 / 32;
+    // In the first layout point 3 is inside the projection of the
+    // lower face. In the second only the projected edges intersect.
+    const upper = edges
+      ? [-0.25, h, 0.25, 1.25, h, 0.25, 1.25, h, 0.375]
+      : [0.25, h, 0.25, 0.375, h, 0.25, 0.25, h, 0.375];
+    const rig = { ...base, rig: { ...base.rig, loose: [{
+      ...sheet, triangles: Uint32Array.of(0, 1, 2, 3, 4, 5), fixed: [],
+      rest: Float64Array.of(...sheet.rest, ...upper),
+    }] } };
+    const side = [{ body: 0, link: null, loose: 0 }];
+    const one = prepareLoose(createFindingReport("self-crossing"), {
+      bodies: [{
+        body: 0, rig, loose: [0], shape: [],
+        pieces: {
+          body: 0, interval: always, holder: -1, place: stillCurve("place", [0, 0, 0]),
+          attitude: stillCurve("attitude", [0, 0, 0, 1]), coordinates: [], still: new Float64Array(0),
+        },
+      }],
+      led: [], holds: [], changes: [], laws: [], gravity: zero,
+      contacts: [{ statement: 0, during: always, a: side, b: side,
+        response: { type: "meets", friction: 0, restitution: 0 }, resists: null, breaks: null }],
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end: 1 }, start: [], most: 1e9,
+    });
+    const from = createState(one, layStart(one, 0), 0, one.rest);
+    const meshes = prepareSpan(one, 0, 1, from).meshes!;
+    assert.equal(meshes.crosses.size, 1);
+    const given = { one, meshes, from, sweep: { before: from.places }, radii: from.swept!.radii, glues: [] };
+    const watch = searchMeshes(one, meshes, from.places, one.distance);
+    assert.equal(watch.corners.length + watch.edges.length, 0);
+    const known = { watch, drift: 0, way: 0, close: [] };
+    const rates = new Float64Array(from.speeds.length);
+    rates[10] = rates[13] = rates[16] = -1;
+    const motion = { initial: rates, final: rates, start: 0, end: 1 };
+    const budget = { left: one.props.most };
+    const open = findMeshCrossing(given, from.places, motion, 0, known, budget);
+    // y(t) = 3/32 - t(1-t)(1-2t). Factoring out t - 1/4
+    // leaves the first root of 16t² - 20t + 3.
+    const first = (5 - Math.sqrt(13)) / 8;
+    assert.ok(open?.passes);
+    assert.ok(open.value <= first && open.value + one.time >= first);
+    assert.ok(budget.left < one.props.most);
+    const wide = searchMeshes(one, meshes, from.places, 0.5);
+    assert.deepEqual(findMeshCrossing(given, from.places, motion, 0, { ...known, watch: wide },
+      { left: one.props.most }), open);
+    rates[1] = rates[4] = rates[7] = -1;
+    const still = { left: one.props.most };
+    assert.equal(findMeshCrossing(given, from.places, motion, 0, known, still), null);
+    assert.equal(still.left, one.props.most);
+  });
+
+  function sweptTriangle(x: number, radius: number = 0.005, height: number = 0.05, drop: number = 0.2) {
+    const end: number = 1 / 960;
+    const place = stillCurve("place", [x, height, 0.25]);
+    place.coefficients[5] = -drop / end;
+    const report = createFindingReport("swept-facet");
+    const one = prepareLoose(report, {
+      bodies: [{
+        body: 0, rig: makePinnedTriangleRig(Uint32Array.of(0)), loose: [0], shape: [],
+        pieces: {
+          body: 0, interval: { start: 0, end }, holder: -1, place: stillCurve("place", [0, 0, 0]),
+          attitude: stillCurve("attitude", [0, 0, 0, 1]), coordinates: [], still: new Float64Array(0),
+        },
+      }],
+      led: [{
+        body: 1, link: 0, material: { id: "stone", friction: 0.5, restitution: 0 },
+        solid: { kind: "sphere", id: "ball", radius, material: "stone", transform: { position: zero, rotation: still } },
+        move: { place, attitude: stillCurve("attitude", [0, 0, 0, 1]) },
+      }],
+      holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end }, start: [], most: 1e9,
+    });
+    const state = createState(one, layStart(one, 0), 0, one.rest);
+    const span = prepareSpan(one, 0, end, state);
+    return { end, one, report, span, state };
+  }
+
+  test("a sphere grazes the edge of a sheet in less than one radius of travel", (): void => {
+    // The closest edge point is (0, 0, 1/4). Both ends clear the
+    // sheet but the midpoint lies 1.5 mm inside the combined radii.
+    const radius = 0.125, height = 0.025;
+    assert.ok(2 * height < radius);
+    assert.ok(0.124 ** 2 + height ** 2 > (radius + 0.0005) ** 2);
+    for (const x of [-0.124, -0.25]) {
+      const { end, one, span, state } = sweptTriangle(x, radius, height, 2 * height);
+      const frame = stepFrame(one, span, state, 0, end, false, { left: 1e9 });
+      assert.ok(frame);
+      assert.equal(frame.steps.length, 1);
+      assert.equal(frame.steps[0].touches.length, 0);
+      if (x === -0.124) {
+        assert.deepEqual(frame.steps[0].facetPassing, { facet: 0, solid: 0 });
+        assert.equal(frame.fault?.passes, true);
+      } else {
+        assert.equal(frame.steps[0].facetPassing, undefined);
+        assert.equal(frame.fault, null);
+      }
+    }
+  });
+
+  test("a point can pass through the sphere and return to the same side", (): void => {
+    const { one, span, state, end } = sweptTriangle(0.25);
+    const pair = span.meshes!.pairs.find(({ item }) => item === 1);
+    assert.ok(pair);
+    const mover = one.movers[one.carriers[0]];
+    const frames = [[readMover(mover, null, 0, "right"), readMover(mover, null, end, "left")]] as const;
+    const readings = readPairs(one, [pair], state.places, state.rigids, end);
+    const first = readPairs(one, [pair], state.places, state.rigids, 0)[0];
+    const a = first.normal, b = readings[0].normal;
+    assert.ok(first.near > 0.75 && readings[0].near > 0.75);
+    assert.ok(a.x * b.x + a.y * b.y + a.z * b.z > 0);
+    const bound = prepareNearing(one, state, 0, end, { first: 0, last: 3, rigids: false });
+    for (const returns of [false, true]) {
+      const speeds = state.speeds.slice();
+      // The end tangent contributes -h v/8 at the midpoint. This puts
+      // (1,0,0) at the sphere centre (1/4,-1/20,1/4) at that instant.
+      if (returns) speeds.set([6 / end, 0.4 / end, -2 / end], 3);
+      const after = { ...state, speeds };
+      const motion = preparePointTravel(one, state, after, frames, 0, end);
+      const passing = measurePassing(one, [pair], readings, state, () => motion, frames, 0, 0, bound(after), { left: 1e9 });
+      assert.equal(passing > 1, returns);
+    }
+  });
+
+  test("reports a possible passage through a triangle away from every corner", (): void => {
+    for (const x of [0.25, 2]) {
+      // The centre crosses y = 0 at one quarter of the step. At
+      // x = z = 1/4 its barycentric weights are (1/2, 1/4, 1/4).
+      // Both endpoints and the midpoint are clear by at least 0.045 m.
+      const { end, one, report, span, state } = sweptTriangle(x);
+      const frame = stepFrame(one, span, state, 0, end, false, { left: 1e9 });
+      assert.ok(frame);
+      assert.equal(frame.steps.length, 1);
+      assert.equal(frame.steps[0].touches.length, 0);
+      tellFaults(one, [frame]);
+      const errors = report.findings.filter(({ kind }) => kind === "undecided");
+      if (x === 0.25) {
+        assert.deepEqual(frame.steps[0].facetPassing, { facet: 0, solid: 0 });
+        assert.equal(errors.length, 1);
+        assert.match(errors[0].reason, /triangle 0 may have passed through solid 0/);
+      } else {
+        assert.equal(frame.steps[0].facetPassing, undefined);
+        assert.deepEqual(errors, []);
+      }
+    }
+  });
 
   test("pairs TR-BDF2 equal halves with 4h/3 and 2h/3 rigid load weights alongside h mesh loads and preserves momentum", (): void => {
     // Non-flown rigid (held on Y to led stand body 9) + pinned triangle mesh in a single nominal mesh substep (1/960 s).
@@ -302,6 +809,9 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
     const mf = stepFrame(meshCase, mSpan, mState, 0, frameDt, false, { left: 1e9 });
     assert.ok(mf !== null);
     assert.equal(mf.steps.length, 16, "16 nominal 960 Hz mesh turns per 1/60 s");
+    assert.equal(mf.states.length, 17);
+    assert.equal(new Set(mf.states.map(({ places }) => places.buffer)).size, 1);
+    assert.equal(new Set(mf.states.map(({ speeds }) => speeds.buffer)).size, 1);
 
     // 4. Initial impulse takes 1 full first turn (no TR-BDF2 startup split) and imparts J once.
     const impulseCase = prepareLoose(createFindingReport("guardC-impulse"), {
@@ -622,6 +1132,184 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
     assert.ok(Math.abs(speed * struck[0]!.second - gap) <= one.distance + 1e-9, `after ${speed * struck[0]!.second} m`);
     const apart: number = frame.state.rigids[STATE]! - frame.state.rigids[0]!;
     assert.ok(apart >= 0.2 - one.distance - 1e-9, `${apart} m between their middles`);
+
+    // At a bilateral impact a loss of d metres by the first mass
+    // balances a gain of d/1000 by the other. A common drift in y
+    // survives the sum, even when every increment is below tolerance
+    // and both bodies return to their expected centre at the end.
+    const origin = frame.states[0];
+    for (const drift of [0, 0.0004]) {
+      const report = createFindingReport("centre-of-mass");
+      const states = [0, 1, 2, 3, 2, 1, 0].map((count, i) => {
+        const second = i * end / 6;
+        const rigids = origin.rigids.slice();
+        const lost = speed * Math.max(0, second - gap / speed);
+        rigids[0] += speed * second - lost;
+        rigids[STATE] += lost / 1000;
+        rigids[1] = rigids[STATE + 1] = count * drift;
+        return { ...origin, rigids, second };
+      });
+      tellMassDrift({ ...one, report }, [{ ...frame, states }]);
+      if (!drift) assert.deepEqual(report.findings, []);
+      else {
+        assert.equal(report.findings.length, 1);
+        const [finding] = report.findings;
+        assert.equal(finding.kind, "undecided");
+        assert.ok(Array.isArray(finding.value));
+        assert.equal(finding.value[0], states[3].second);
+        assert.ok(Math.abs(finding.value[1] - 3 * drift) <= 4 * Number.EPSILON);
+      }
+    }
+
+    // At that impact move the stored roots towards one another. Each
+    // individual miss is less than the allowance. Their sum can exceed it.
+    const impact = struck[0]!;
+    const hit = impact.hits.find(({ strikes }) => strikes);
+    assert.ok(hit);
+    const meet = { ...hit.meet, rule: { ...hit.meet.rule, give: null, layers: [] } };
+    // Equal and opposite mass errors are invisible to the group sum.
+    // Send one newton second from the first box to the second, then
+    // reverse that transfer in two steps of constant force. The first
+    // centre has successive x speeds -1, 0, 1, 1, 1, 1, 1 m/s.
+    const h = 1 / 1024;
+    const initial = origin.rigids.slice();
+    initial[7] = 0;
+    assert.deepEqual([meet.a, meet.b], [0, 1]);
+    for (const [drift, rate] of [[0, 0], [0.0004, 0], [0, 16]]) {
+      const report = createFindingReport("reaction-transport");
+      const rows = [0, -0.5, 0, 1, 2, 3, 4].map((offset, i) => {
+        const rigids = initial.slice();
+        const shift = Math.min(i, 6 - i) * drift;
+        rigids[0] += offset * h;
+        rigids[STATE] -= offset * h / 1000;
+        rigids[1] += shift;
+        rigids[STATE + 1] -= shift / 1000;
+        rigids[7] = Math.min(1, i - 1);
+        rigids[STATE + 7] = -rigids[7] / 1000;
+        const balance = i === 1 ? { far: 0, reach: h / 2, rate: h }
+          : i === 2 ? { far: -1 / 3, reach: 2 * h / 3, rate: 2 * h / 3 }
+          : { far: 0, reach: h, rate: h };
+        const force = i === 1 || i === 2 ? 1 / h : 0;
+        return {
+          ...impact, second: (i + 1) * h, length: h, balance, state: { ...impact.state, rigids },
+          hits: i > 2 ? [] : [{ ...hit, meet, strikes: i === 0, force: [force, 0, 0] as const }],
+          strikes: i === 0 ? [{ ...impact.strikes[0], meet, impulse: [1, 0, 0] as const }] : [],
+        };
+      });
+      // Opposite incoming y momenta cancel exactly in the centre.
+      // The first position at h/2 misses by h v / 8, even though the
+      // strike leaves a perfect outgoing rate and both positions agree.
+      const incoming = initial.slice();
+      incoming[8] = rate;
+      incoming[STATE + 8] = -rate / 1000;
+      const states = [{ ...origin, rigids: initial }, { ...origin, second: h, rigids: incoming },
+        ...rows.map(({ second, state }) =>
+        ({ ...origin, second, rigids: state.rigids }))];
+      const sequence = [{ ...frame, states, steps: rows, state: rows.at(-1)!.state, end: 7 * h }];
+      tellMassDrift({ ...one, report }, sequence);
+      assert.deepEqual([...report.findings], []);
+      tellImpulseDrift({ ...one, report }, sequence, initial);
+      if (!rate && !drift) {
+        // A support trial repeats the load without moving the boxes.
+        // The next contact inherits the displacement error once, even
+        // though the stop has projected both velocities to zero.
+        const force = 0.0004 / (h * h);
+        const state = { ...impact.state, rigids: initial };
+        const load = { ...hit, meet, strikes: false, force: [0, force, 0] as const };
+        const first = { ...rows[0], hits: [load], strikes: [], state };
+        const last = { ...first, second: 4 * h, hits: [{ ...load, turns: true, force: [0, 0, 0] as const }] };
+        const sample = (second: number) => ({ ...origin, second, rigids: initial });
+        const resting = { ...frame, state, steps: [first], stopped: true as const };
+        const history = tellImpulseDrift({ ...one, report }, [
+          { ...frame, state, steps: [first], states: [sample(0), sample(h)], end: h },
+          { ...resting, start: h, end: 2 * h, states: [sample(h), sample(2 * h)] },
+          { ...resting, start: 2 * h, end: 3 * h, states: [sample(2 * h), sample(3 * h)] },
+          { ...frame, state, steps: [last], states: [sample(3 * h), sample(4 * h)], start: 3 * h, end: 4 * h },
+        ], initial);
+        const after = history?.get(last.hits[0]);
+        assert.ok(after !== undefined && Math.abs(after - 0.0004 * (1 + 1 / 1000)) < 1e-12);
+        assert.deepEqual([...report.findings], []);
+
+        // A new friction state after lift-off. A 0.4 mm centre error
+        // and 0.2 mm of fitting leave just 0.4 mm for this contact.
+        const row = rows[4];
+        row.state.rigids[1] += 0.0004;
+        const pieces = [0, 1].map((body) => {
+          const at = STATE * body;
+          const values = row.state.rigids;
+          const place = Array.from(values.subarray(at, at + 3));
+          place[1] += 0.0001;
+          return {
+            body, interval: { start: 0, end: 7 * h }, holder: -1,
+            place: stillCurve("place", place),
+            attitude: stillCurve("attitude", Array.from(values.subarray(at + 3, at + 7))),
+            coordinates: [], still: new Float64Array(0),
+          };
+        });
+        for (const depth of [0.0003, 0.0005]) {
+          const reentry = { ...row, hits: [{ ...hit, meet, depth, turns: true, strikes: false, force: [0, 0, 0] as const }] };
+          const steps = rows.map((step) => step === row ? reentry : step);
+          const track = { ...sequence[0], steps };
+          const check = createFindingReport("re-entry");
+          const errors = tellImpulseDrift({ ...one, report: check }, [track], initial);
+          assert.deepEqual([...check.findings], []);
+          tellContactFit({ ...one, report: check }, [{ ...track, steps: [reentry] }], [], pieces, undefined, errors);
+          if (depth < 0.0004) assert.deepEqual(check.findings, []);
+          else {
+            assert.equal(check.findings.length, 1);
+            const [finding] = check.findings;
+            assert.equal(finding.kind, "undecided");
+            assert.ok(Array.isArray(finding.value));
+            assert.equal(finding.value[0], 5 * h);
+            assert.ok(Math.abs(finding.value[1] - 0.0011) < 1e-12);
+          }
+        }
+      }
+      if (rate) {
+        assert.ok(h * rate / 8 > one.distance);
+        assert.equal(report.findings.length, 1);
+        const [finding] = report.findings;
+        assert.equal(finding.kind, "undecided");
+        assert.ok(Array.isArray(finding.value));
+        assert.deepEqual(finding.value.slice(0, 2), [h, 0]);
+        assert.ok(Math.abs(finding.value[2] - h * rate / 3) <= 4 * Number.EPSILON);
+      } else if (!drift) assert.deepEqual(report.findings, []);
+      else {
+        assert.equal(report.findings.length, 1);
+        const [finding] = report.findings;
+        assert.equal(finding.kind, "undecided");
+        assert.ok(Array.isArray(finding.value));
+        assert.deepEqual(finding.value.slice(0, 2), [4 * h, 0]);
+        assert.ok(Math.abs(finding.value[2] - 3 * drift) <= 4 * Number.EPSILON);
+      }
+    }
+
+    const steps = [{ ...impact, hits: [{ ...hit, meet, depth: 0 }] }];
+    for (const share of [0.375, 0.625]) {
+      const report = createFindingReport("both-roots");
+      const pieces = [0, 1].map((body) => {
+        const at = STATE * body;
+        const values = impact.state.rigids;
+        const place = Array.from(values.subarray(at, at + 3));
+        place[0] += (body ? -1 : 1) * share * one.distance;
+        return {
+          body, interval: { start: 0, end }, holder: -1,
+          place: stillCurve("place", place),
+          attitude: stillCurve("attitude", Array.from(values.subarray(at + 3, at + 7))),
+          coordinates: [], still: new Float64Array(0),
+        };
+      });
+      tellContactFit({ ...one, report }, [{ ...frame, steps }], [], pieces);
+      if (share < 0.5) assert.deepEqual(report.findings, []);
+      else {
+        assert.equal(report.findings.length, 1);
+        const [finding] = report.findings;
+        assert.equal(finding.kind, "undecided");
+        assert.ok(Array.isArray(finding.value));
+        assert.equal(finding.value[0], impact.second);
+        assert.ok(Math.abs(finding.value[1] - 2 * share * one.distance) <= 4 * Number.EPSILON);
+      }
+    }
   });
 
   test.each([1.05, 1.3, 1.5, 1.77, 1.95])("a hold parts under a load that grows in step %d after few tries", (at): void => {

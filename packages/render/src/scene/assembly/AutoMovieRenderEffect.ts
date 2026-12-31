@@ -2,7 +2,7 @@ import type { IAutoMovieCompiledEffect } from "@automovie/interface";
 import type * as THREE from "three";
 
 import { statelessMotion } from "../../internal/compiler-services/statelessMotion";
-import { buildInstancedEffect as buildInstancedEffectInternal } from "../../internal/formation-instancing/buildInstancedEffect";
+import * as buildInstancedEffectModule from "../../internal/formation-instancing/buildInstancedEffect";
 import type { IAutoMovieRenderEffectViewerObject } from "../viewer/IAutoMovieRenderEffectViewerObject";
 
 /** Public operations for Auto Movie Render Effect. */
@@ -23,7 +23,7 @@ export namespace AutoMovieRenderEffect {
     effect: IAutoMovieCompiledEffect,
     resolve?: (id: string) => THREE.Material | undefined,
   ): IAutoMovieRenderEffectViewerObject {
-    return buildInstancedEffectInternal(
+    return buildInstancedEffectModule.buildInstancedEffect(
       statelessMotion().physics,
       effect,
       resolve,

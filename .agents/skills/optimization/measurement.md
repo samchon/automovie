@@ -22,13 +22,12 @@ Measure peak host and device memory separately. Verify quality and observable re
 
 ## Judge the change
 
-Prove each optimization with permanent unit tests of [accuracy](../development/testing/unit.md#expectations) and [work](../development/testing/unit.md#work-count-guards) on the same inputs.
+Prove each optimization with permanent unit tests of [accuracy](../development/testing/unit.md#expectations) and [work](../development/testing/unit.md#work-count-guards) on the same inputs; report gains without a work-count test as unproven.
 
-- Use builds from one commit plus each version's changes alone. Follow the development skill's build and revision rules. Never build from a tree others are changing.
+- Compare versions under [judging on HEAD](../development/testing/running.md#judging-on-head), never building from a tree others are changing.
 - Compare all changes together against one baseline with the same inputs, workload, settings and checks. Separate each change's costs and savings by stage, including cold preparation, first read, repeated reads and edits.
 - Record allocations, peak live bytes and retained bytes separately. Include transient buffers and tables. Never infer peak usage from heap samples before and after a run.
-- Respect the consumer's time and memory limits. Report estimates separately from measured costs. If a change shifts cost downstream, repair that stage in the same change. When authorized to commit, commit both together.
+- Respect the consumer's time and memory limits. Report estimates separately from measured costs. If a change shifts cost downstream, repair that stage in the same change.
 - Keep every proven net saving that meets the requirements, however small or infrequent, even with more code. Reject added work or code without a net benefit.
-- Report gains as unproven without a work-count test.
-- Claim a speedup or slowdown only when matched runs show a difference beyond run-to-run variation. Use profiles to explain cost. Compare elapsed times from runs without instrumentation.
+- When timing or profiling is explicitly ordered, claim a speedup or slowdown only when matched runs show a difference beyond run-to-run variation, use profiles to explain cost and compare elapsed times from runs without instrumentation.
 - Claim minimal work only with a lower bound proving no sufficient method can do less.

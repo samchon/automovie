@@ -39,6 +39,9 @@ export interface IHumanMixTargetInput {
 
   shape: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape>;
 
+  /** Share of a posed change that the skin blend cannot reproduce at this row. */
+  onMiss?: (vertex: number, share: number) => void;
+
   /** Optional sub-stage profiler for mix-target mirror reuse and solve counts. */
   onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
 }

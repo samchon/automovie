@@ -82,6 +82,14 @@ export function humanBodyAnatomyPrepare(
     params.body.ageYears,
     system,
     demand === "measures" ? (given.buttockHeight === undefined ? SEAT : BODY) : undefined,
+    notes && ((name: HumanMeasureName, effective: number): void => {
+      const unit: string = name === "mass" ? "kg" : "mm";
+      notes.push({
+        node: "body",
+        contract: name === "mass" ? "bodyFatPercentage" : name,
+        detail: `${name} of ${known[name]} ${unit} is outside the survey range for this build. Its influence on inferred skeletal dimensions stops at ${effective} ${unit}.`,
+      });
+    }),
   );
   function likely(name: HumanMeasureName): number {
     return estimate[name].value;
@@ -201,10 +209,11 @@ const SEAT: readonly HumanMeasureName[] = [...BODY, "ankleHeight"];
 /** Positive-only stated body fields that must be finite positive numbers when present. */
 const POSITIVE_BODY_FIELDS: readonly (keyof IAutoMovieHumanBodyAnatomy)[] = [
   ...BODY,
-  ...HUMAN_STATED_MEASURES,
+  ...HUMAN_STATED_MEASURES.filter((site) =>
+    site !== "trapeziusSlope" && site !== "breastSag" && site !== "breastUpperFullness"),
   "wristSkinBreadth",
   "wristDepth",
-  "bodyFatPercentage",
+  "buttockHeight",
 ];
 
 /** Refuse invalid stated numeric body measures instead of silently replacing them with estimates. */
@@ -212,10 +221,23 @@ function validateStatedBodyAnatomy(given: IAutoMovieHumanBodyAnatomy): void {
   for (const name of POSITIVE_BODY_FIELDS) {
     const value = given[name];
     if (value === undefined || (typeof value === "number" &&
-      value > 0))
+      value > 0 && value < Infinity))
       continue;
     throw new RangeError(
       `humanBodyAnatomyPrepare: stated ${name} must be a positive finite number; got ${String(value)}.`,
     );
   }
+  const sag = given.breastSag;
+  if (sag !== undefined && !(typeof sag === "number" && sag >= 0 && sag < Infinity))
+    throw new RangeError(`humanBodyAnatomyPrepare: stated breastSag must be a nonnegative finite distance, got ${String(sag)}.`);
+  const slope = given.trapeziusSlope;
+  if (slope !== undefined && !(typeof slope === "number" && slope >= 0 && slope <= 90))
+    throw new RangeError(`humanBodyAnatomyPrepare: stated trapeziusSlope must be in [0, 90], got ${String(slope)}.`);
+  const fullness = given.breastUpperFullness;
+  if (fullness !== undefined && !(typeof fullness === "number" && fullness >= 0 && fullness <= 100))
+    throw new RangeError(`humanBodyAnatomyPrepare: stated breastUpperFullness must be in [0, 100], got ${String(fullness)}.`);
+  // A stated percentage can be zero even though a section length cannot.
+  const fat: number | undefined = given.bodyFatPercentage;
+  if (fat === undefined || (typeof fat === "number" && fat >= 0 && fat <= 100)) return;
+  throw new RangeError(`humanBodyAnatomyPrepare: stated bodyFatPercentage must be in [0, 100], got ${String(fat)}.`);
 }

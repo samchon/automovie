@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -64,7 +64,7 @@ const thigh: IHumanLimbTube = layHumanThigh(own, trunk, fold, [SEAT, TAPE, FREE]
 
 const TURNS: readonly number[] = Array.from({ length: 24 }, (_, i) => 15 * i);
 /** How far apart two points lie. */
-const apart = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number => V.norm(V.sub(a, b));
+const apart = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number => AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(a, b));
 /** Point of the fold in a direction from the bone. Its sides are drawn out or in, so its own points stand beside their directions. */
 function foldTowards(turn: number, section: IHumanFold = fold): readonly [number, number] {
   const [cos, sin]: [number, number] = [AutoMovieGeometryMath.cos(turn * Math.PI / 180), AutoMovieGeometryMath.sin(turn * Math.PI / 180)];
@@ -96,7 +96,7 @@ test.each([[0.25, true], [0.49, true], [0.5, true], [0.51, false], [0.75, false]
     const original = skin.at(TAPE, 180);
     const actual = moved.at(TAPE, 180);
     assert.equal(humanApproximation.position(actual, original, diameter), pass);
-    assert.equal(humanApproximation.position(V.sub(actual, original), [0, 0, 0], diameter), pass);
+    assert.equal(humanApproximation.position(AutoMovieGeometrySolidVector.sub(actual, original), [0, 0, 0], diameter), pass);
     assert.equal(humanApproximation.size(diameter - shift, diameter), pass);
     assert.equal(humanApproximation.size(shift, 0, diameter), pass);
     assert.equal(humanApproximation.angle(-180 + error, 180), pass);
@@ -130,8 +130,8 @@ test.each([520, 560])("the finished %d mm thigh fits without taping the flat hip
   for (let i: number = 0; i < count / 2; ++i) {
     const opposite: number = i + count / 2;
     assert.ok(humanApproximation.direction(
-      V.sub(points[opposite]!, points[i]!),
-      V.sub(reference[opposite]!, reference[i]!),
+      AutoMovieGeometrySolidVector.sub(points[opposite]!, points[i]!),
+      AutoMovieGeometrySolidVector.sub(reference[opposite]!, reference[i]!),
     ));
   }
   // Cauchy's perimeter formula integrates projected widths over a
@@ -169,16 +169,16 @@ test.each([8, 16])("the rising fold shares one tangent and outward normal with t
     for (let i = 0; i < count; ++i) {
       const turn = 206 + 50 * (i + 0.5) / count;
       const at = skin.at(tape, turn);
-      const along = V.sub(skin.at(tape, turn + 0.1), skin.at(tape, turn - 0.1));
-      const radial = V.sub(at, own.frame(tape).origin);
+      const along = AutoMovieGeometrySolidVector.sub(skin.at(tape, turn + 0.1), skin.at(tape, turn - 0.1));
+      const radial = AutoMovieGeometrySolidVector.sub(at, own.frame(tape).origin);
       const normals = ([-1, 1] as const).map((sign) => {
         const near = skin.at(tape + sign * step, turn);
         const far = skin.at(tape + 2 * sign * step, turn);
-        const tangent = V.scale(V.sub(far, near), sign);
-        const normal = V.unit(V.cross(tangent, along));
-        const gap = apart(V.sub(near, V.scale(tangent, sign)), at);
+        const tangent = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(far, near), sign);
+        const normal = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(tangent, along));
+        const gap = apart(AutoMovieGeometrySolidVector.sub(near, AutoMovieGeometrySolidVector.scale(tangent, sign)), at);
         assert.ok(gap < distance / 100, `gap ${gap} mm at ${turn}`);
-        assert.ok(normal && V.dot(normal, radial) > 0, `reversal at ${turn}`);
+        assert.ok(normal && AutoMovieGeometrySolidVector.dot(normal, radial) > 0, `reversal at ${turn}`);
         return { tangent, normal };
       });
       const [above, below] = normals;
@@ -473,7 +473,7 @@ test("the skin runs through the seat, the tape and the end of the fold without a
   for (const place of [SEAT, TAPE, FREE]) for (const turn of TURNS) {
     const [before, at, after]: AutoMovieVector3Tuple[] = [place - step, place, place + step].map((one) => thigh.at(one, turn));
     // The skin goes 0.4 mm along the bone in a step, and a hundredth of that is a turn of half a degree.
-    assert.ok(apart(V.sub(at!, before!), V.sub(after!, at!)) < 4e-3, `${place} at ${turn}: ${apart(V.sub(at!, before!), V.sub(after!, at!))}`);
+    assert.ok(apart(AutoMovieGeometrySolidVector.sub(at!, before!), AutoMovieGeometrySolidVector.sub(after!, at!)) < 4e-3, `${place} at ${turn}: ${apart(AutoMovieGeometrySolidVector.sub(at!, before!), AutoMovieGeometrySolidVector.sub(after!, at!))}`);
   }
 });
 
@@ -562,7 +562,7 @@ test("the buried medial wall stays apart while the outer seat keeps its tangent"
       const before = leaning.at(-step, turn);
       const at = leaning.at(SEAT, turn);
       const after = leaning.at(step, turn);
-      assert.ok(apart(V.sub(at, before), V.sub(after, at)) < 4e-3 * step / 0.001);
+      assert.ok(apart(AutoMovieGeometrySolidVector.sub(at, before), AutoMovieGeometrySolidVector.sub(after, at)) < 4e-3 * step / 0.001);
     }
   }
 });

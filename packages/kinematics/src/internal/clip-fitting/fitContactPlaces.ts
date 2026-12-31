@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieDirection,
   IAutoMovieDirections,
@@ -144,10 +144,10 @@ export function fitContactPlaces(
       (site.x - ownX) * (position.x - x) + (site.z - ownZ) * (position.z - z));
     const across = sum(({ position }, site) =>
       (site.x - ownX) * (position.z - z) - (site.z - ownZ) * (position.x - x));
-    const angle: number = M.atan2(across, along);
+    const angle: number = AutoMovieGeometryMath.atan2(across, along);
 
-    const cosine = M.cos(angle);
-    const sine = M.sin(angle);
+    const cosine = AutoMovieGeometryMath.cos(angle);
+    const sine = AutoMovieGeometryMath.sin(angle);
     const results = new Map<readonly ISample[], Map<number, IClipHold>>();
     group.forEach((span, order) => {
       const gx: number = layout.places[order]!.x - ownX;
@@ -173,7 +173,7 @@ export function fitContactPlaces(
       let slide = 0;
       let lift = 0;
       for (const { position } of own) {
-        slide = Math.max(slide, M.hypot(openX ? 0 : position.x - place.x, openZ ? 0 : position.z - place.z));
+        slide = Math.max(slide, AutoMovieGeometryMath.hypot(openX ? 0 : position.x - place.x, openZ ? 0 : position.z - place.z));
         lift = Math.max(lift, Math.abs(position.y - height));
       }
       if (!openX && !openZ)

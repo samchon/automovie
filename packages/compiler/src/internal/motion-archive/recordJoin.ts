@@ -25,7 +25,7 @@ export function recordJoin(records: IAutoMovieCompilerRecords): (
     // Held by the session alone. In a stored result it would stand for the earlier motion,
     // whose change behind the join must leave that result right.
     opaque: true,
-    key: ({ motion: { history: _history, ...motion }, second }) => [motion, second],
+    key: ({ motion, second }) => [motion, second],
     compute(_context, continues) {
       const { state, findings }: IJoin = readJoin(continues);
       return {
@@ -40,10 +40,13 @@ export function recordJoin(records: IAutoMovieCompilerRecords): (
   });
   return (context, continues) => {
     if (!continues) return readJoin(continues);
-    const { bodies, relations, findings }: IKeptJoin = ask(
-      context,
-      continues,
-    ).value;
+    // A retained record can own its input as well as its key. Keep the
+    // caller's chain out of both, including on a miss or a later revalidation.
+    const { history: _history, ...motion } = continues.motion;
+    const { bodies, relations, findings }: IKeptJoin = ask(context, {
+      motion,
+      second: continues.second,
+    }).value;
     const { start, end } = continues.motion.interval;
     const effectiveSecond: number =
       continues.second >= start ? Math.min(continues.second, end) : start;

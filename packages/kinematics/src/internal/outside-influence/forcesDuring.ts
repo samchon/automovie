@@ -52,7 +52,7 @@ export function forcesDuring(
       if (single !== null ? body !== single : !bodySet!.has(body)) continue;
       const start: number = Math.max(interval.start, force.times[0]!);
       const end: number = Math.min(interval.end, force.times.at(-1)!);
-      if (!(start < end)) continue;
+      if (start >= end) continue;
       const time: IAutoMovieMotionInterval = { start, end };
       result.push({
         statement,

@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { cutLength } from "./cutLength";
-import { cutStation } from "./cutStation";
+import { prepareCutStation } from "./prepareCutStation";
 
 /** The two legs of a dart on an edge, both from the edge to the tip. */
 export function cutLegs(
@@ -17,11 +17,8 @@ export function cutLegs(
     (edge) => edge.id === dart.edge,
   )!.points;
   const length: number = cutLength(points);
-  const p: IAutoMovieVector2 = dart.from === 0
-    ? points[0]!
-    : cutStation(points, dart.from * length);
-  const q: IAutoMovieVector2 = dart.to === 1
-    ? points[points.length - 1]!
-    : cutStation(points, dart.to * length);
+  const at: (distance: number) => IAutoMovieVector2 = prepareCutStation(points);
+  const p: IAutoMovieVector2 = at(dart.from * length);
+  const q: IAutoMovieVector2 = at(dart.to * length);
   return [{ points: [p, dart.apex] }, { points: [q, dart.apex] }];
 }

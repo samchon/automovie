@@ -6,63 +6,63 @@ import { openPartFixture } from "../../../internal/test/archetypes/openPartFixtu
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeAtm as Atm } from "./AutoMovieArchetypeAtm";
-import { AutoMovieArchetypeBar as Bar } from "./AutoMovieArchetypeBar";
-import { AutoMovieArchetypeBoard as Board } from "./AutoMovieArchetypeBoard";
-import { AutoMovieArchetypeClimbingHold as ClimbingHold } from "./AutoMovieArchetypeClimbingHold";
-import { AutoMovieArchetypeHandhold as Handhold } from "./AutoMovieArchetypeHandhold";
-import { AutoMovieArchetypePayStation as PayStation } from "./AutoMovieArchetypePayStation";
-import { AutoMovieArchetypeRopeStanchions as RopeStanchions } from "./AutoMovieArchetypeRopeStanchions";
-import { AutoMovieArchetypeSwitch as Switch } from "./AutoMovieArchetypeSwitch";
-import { AutoMovieArchetypeValve as Valve } from "./AutoMovieArchetypeValve";
+import { AutoMovieArchetypeAtm } from "./AutoMovieArchetypeAtm";
+import { AutoMovieArchetypeBar } from "./AutoMovieArchetypeBar";
+import { AutoMovieArchetypeBoard } from "./AutoMovieArchetypeBoard";
+import { AutoMovieArchetypeClimbingHold } from "./AutoMovieArchetypeClimbingHold";
+import { AutoMovieArchetypeHandhold } from "./AutoMovieArchetypeHandhold";
+import { AutoMovieArchetypePayStation } from "./AutoMovieArchetypePayStation";
+import { AutoMovieArchetypeRopeStanchions } from "./AutoMovieArchetypeRopeStanchions";
+import { AutoMovieArchetypeSwitch } from "./AutoMovieArchetypeSwitch";
+import { AutoMovieArchetypeValve } from "./AutoMovieArchetypeValve";
 
 test("preserves physical measures and distinct high-detail surfaces across mounted fixtures", (): void => {
   assertPartDualDetail({
-    highBar: Bar.part({ kind: "high" }),
-    grabBar: Bar.part({ kind: "grab", wall: "side" }),
-    railBar: Bar.part({ kind: "rail" }),
-    whiteboard: Board.part({ kind: "whiteboard" }),
-    noticeBoard: Board.part({ kind: "noticeBoard" }),
-    climbingHold: ClimbingHold.part(),
-    poleHandhold: Handhold.part({ kind: "pole" }),
-    strapHandhold: Handhold.part({ kind: "strap" }),
-    rockerSwitch: Switch.part({ kind: "rocker" }),
-    callButton: Switch.part({ kind: "button" }),
-    valve4in: Valve.part({ model: "4in" }),
-    atm: Atm.part(),
-    payStation: PayStation.part(),
-    ropeStanchions: RopeStanchions.part(),
-    saggingRopeStanchions: RopeStanchions.part({ sag: 0.25 }),
+    highBar: AutoMovieArchetypeBar.part({ kind: "high" }),
+    grabBar: AutoMovieArchetypeBar.part({ kind: "grab", wall: "side" }),
+    railBar: AutoMovieArchetypeBar.part({ kind: "rail" }),
+    whiteboard: AutoMovieArchetypeBoard.part({ kind: "whiteboard" }),
+    noticeBoard: AutoMovieArchetypeBoard.part({ kind: "noticeBoard" }),
+    climbingHold: AutoMovieArchetypeClimbingHold.part(),
+    poleHandhold: AutoMovieArchetypeHandhold.part({ kind: "pole" }),
+    strapHandhold: AutoMovieArchetypeHandhold.part({ kind: "strap" }),
+    rockerSwitch: AutoMovieArchetypeSwitch.part({ kind: "rocker" }),
+    callButton: AutoMovieArchetypeSwitch.part({ kind: "button" }),
+    valve4in: AutoMovieArchetypeValve.part({ model: "4in" }),
+    atm: AutoMovieArchetypeAtm.part(),
+    payStation: AutoMovieArchetypePayStation.part(),
+    ropeStanchions: AutoMovieArchetypeRopeStanchions.part(),
+    saggingRopeStanchions: AutoMovieArchetypeRopeStanchions.part({ sag: 0.25 }),
   });
 });
 
 test("places bars, boards, climbing holds and rope stanchions at their authored landmarks", (): void => {
-  readPart(Bar.part({ kind: "grab", wall: "rear", height: 0.9, diameter: 0.04 }), (part) => {
+  readPart(AutoMovieArchetypeBar.part({ kind: "grab", wall: "rear", height: 0.9, diameter: 0.04 }), (part) => {
     assert.deepEqual(part.sites(), ["bar"]);
     part.stands("bar", [0, 0.88, 0], [0, 1, 0]);
     assert.ok(Math.abs(part.weigh().mass - 2.5) <= 1e-6);
   });
 
-  readPart(Board.part({ kind: "blackboard", size: "4x8ft" }), (part) => {
+  readPart(AutoMovieArchetypeBoard.part({ kind: "blackboard", size: "4x8ft" }), (part) => {
     assert.deepEqual(part.sites(), ["face", "top"]);
     assert.ok(Math.abs(part.weigh().mass - 24) <= 1e-6);
   });
 
-  readPart(Board.part({ kind: "noticeBoard" }), (part) => {
+  readPart(AutoMovieArchetypeBoard.part({ kind: "noticeBoard" }), (part) => {
     assert.deepEqual(part.sites(), ["face"]);
     assert.ok(Math.abs(part.weigh().mass - 8) <= 1e-6);
   });
 
-  readPart(ClimbingHold.part(), (part) => {
-    const { rise, depth, mass } = ClimbingHold.REFERENCE;
+  readPart(AutoMovieArchetypeClimbingHold.part(), (part) => {
+    const { rise, depth, mass } = AutoMovieArchetypeClimbingHold.REFERENCE;
     assert.deepEqual(part.sites(), ["grip", "toe"]);
     part.stands("grip", [0, rise, depth], [0, 0, 1]);
     part.stands("toe", [0, rise, 0.5 * depth], [0, 1, 0]);
     assert.ok(Math.abs(part.weigh().mass - mass) <= 1e-6);
   });
 
-  readPart(RopeStanchions.part({ sag: 0.2 }), (part) => {
-    const { height, ropeDiameter, base, mass } = RopeStanchions.REFERENCE;
+  readPart(AutoMovieArchetypeRopeStanchions.part({ sag: 0.2 }), (part) => {
+    const { height, ropeDiameter, base, mass } = AutoMovieArchetypeRopeStanchions.REFERENCE;
     assert.deepEqual(part.sites(), ["leftEnd", "leftPost", "rightEnd", "rightPost", "rope"]);
     part.stands("rope", [0, height - 0.5 * ropeDiameter - 0.2, 0.5 * base], [0, 1, 0]);
     assert.ok(Math.abs(part.weigh().mass - mass) <= 1e-6);
@@ -70,7 +70,7 @@ test("places bars, boards, climbing holds and rope stanchions at their authored 
 });
 
 test("articulates handhold straps, wall switches, gate valves and service cabinets", (): void => {
-  readPart(Handhold.part({ kind: "strap", strap: "625 mm, 125 g" }), (part) => {
+  readPart(AutoMovieArchetypeHandhold.part({ kind: "strap", strap: "625 mm, 125 g" }), (part) => {
     assert.deepEqual(part.sites(), ["rail", "strap"]);
     assert.ok(Math.abs(part.weigh().mass - 0.125) <= 1e-6);
     const rest = part.port("strap").at;
@@ -79,13 +79,13 @@ test("articulates handhold straps, wall switches, gate valves and service cabine
     part.refuses({ swing: 90 }, { swing: -90 });
   });
 
-  readPart(Switch.part({ kind: "button" }), (part) => {
+  readPart(AutoMovieArchetypeSwitch.part({ kind: "button" }), (part) => {
     assert.deepEqual(part.sites(), ["press"]);
     part.shifts("press", { press: 0.002 }, [0, 0, -0.002]);
     part.refuses({ press: 0.003 }, { press: -0.001 });
   });
 
-  readPart(Switch.part({ kind: "rocker" }), (part) => {
+  readPart(AutoMovieArchetypeSwitch.part({ kind: "rocker" }), (part) => {
     assert.deepEqual(part.sites(), ["lower", "upper"]);
     const upRest = part.port("upper").at;
     const upPressed = part.port("upper", { press: 4 }).at;
@@ -93,7 +93,7 @@ test("articulates handhold straps, wall switches, gate valves and service cabine
     part.refuses({ press: 10 }, { press: -10 });
   });
 
-  readPart(Valve.part({ model: "4in" }), (part) => {
+  readPart(AutoMovieArchetypeValve.part({ model: "4in" }), (part) => {
     assert.deepEqual(part.sites(), ["wheel"]);
     assert.ok(Math.abs(part.weigh().mass - 65) <= 1e-6);
     // One full 360-degree turn lifts the geared gate by stemLead = 0.008 m.
@@ -102,14 +102,14 @@ test("articulates handhold straps, wall switches, gate valves and service cabine
     part.refuses({ wheel: -1 }, { wheel: 5000 });
   });
 
-  readPart(Atm.part(), (part) => {
+  readPart(AutoMovieArchetypeAtm.part(), (part) => {
     assert.ok(Math.abs(part.weigh().mass - 325) <= 1e-6);
     part.shifts("key5Face", { key5: 0.002 }, [0, -0.002, 0]);
     part.shifts("key1Face", { key5: 0.002 }, [0, 0, 0]);
     part.refuses({ key5: 0.003 }, { key5: -0.001 });
   });
 
-  readPart(PayStation.part(), (part) => {
+  readPart(AutoMovieArchetypePayStation.part(), (part) => {
     assert.ok(Math.abs(part.weigh().mass - 75) <= 1e-6);
     part.shifts("keyOkFace", { keyOk: 0.002 }, [0, 0, -0.002]);
     part.shifts("keyCancelFace", { keyOk: 0.002 }, [0, 0, 0]);
@@ -130,7 +130,7 @@ test("stops either end of a rocker at the wall and honours a shallower tilt", ()
   } as const;
   // Each end is 50 mm from the pivot and 25 mm from the wall at rest.
   for (const [tilt, limit] of [[45, 30], [20, 20]] as const) {
-    readPart(Switch.part({ ...rocker, tilt }), (part) => {
+    readPart(AutoMovieArchetypeSwitch.part({ ...rocker, tilt }), (part) => {
       part.stands("upper", [0, 1.225, 0.033], [0, 0, 1]);
       part.stands("lower", [0, 1.175, 0.033], [0, 0, 1]);
       assert.ok(Math.abs(part.weigh().mass - 0.12) <= 1e-9);
@@ -144,13 +144,13 @@ test("stops either end of a rocker at the wall and honours a shallower tilt", ()
 });
 
 test("places ATM slots at their stated distance on either side and presses each key independently", (): void => {
-  const keypad = { ...Atm.BUILD.keypad, height: 0.8, travel: 0.003 };
+  const keypad = { ...AutoMovieArchetypeAtm.BUILD.keypad, height: 0.8, travel: 0.003 };
   const slots = {
-    ...Atm.BUILD.slots,
-    cardReader: { ...Atm.BUILD.slots.cardReader, fromKey: 0.25, y: 0.95 },
-    cash: { ...Atm.BUILD.slots.cash, fromKey: 0.2, y: 0.8 },
+    ...AutoMovieArchetypeAtm.BUILD.slots,
+    cardReader: { ...AutoMovieArchetypeAtm.BUILD.slots.cardReader, fromKey: 0.25, y: 0.95 },
+    cash: { ...AutoMovieArchetypeAtm.BUILD.slots.cash, fromKey: 0.2, y: 0.8 },
   };
-  readPart(Atm.part({
+  readPart(AutoMovieArchetypeAtm.part({
     sizes: "specimen", width: 0.85, height: 1.6, depth: 0.7, mass: 295,
     build: { keypad, slots },
   }), (part) => {
@@ -167,17 +167,17 @@ test("places ATM slots at their stated distance on either side and presses each 
 });
 
 test("refuses impossible mounted fixture dimensions", (): void => {
-  refusePart(ClimbingHold.part({ rise: 0 }), /positive|rise/);
-  refusePart(Switch.part({ kind: "button", faceDepth: 0.001, travel: 0.005 }), /plate|travel|faceDepth/);
-  refusePart(RopeStanchions.part({ height: 0.5, sag: 0.6 }), /ground|sag/);
-  refusePart(RopeStanchions.part({ length: 1.0, post: 0.08, gripLength: 1.2 }), /grip|posts/);
-  refusePart(Valve.part({ spokes: 0 }), /spoke/);
+  refusePart(AutoMovieArchetypeClimbingHold.part({ rise: 0 }), /positive|rise/);
+  refusePart(AutoMovieArchetypeSwitch.part({ kind: "button", faceDepth: 0.001, travel: 0.005 }), /plate|travel|faceDepth/);
+  refusePart(AutoMovieArchetypeRopeStanchions.part({ height: 0.5, sag: 0.6 }), /ground|sag/);
+  refusePart(AutoMovieArchetypeRopeStanchions.part({ length: 1.0, post: 0.08, gripLength: 1.2 }), /grip|posts/);
+  refusePart(AutoMovieArchetypeValve.part({ spokes: 0 }), /spoke/);
 });
 
 test("honours custom rope stanchion dimensions, gripLength and colors", (): void => {
   const colors = { base: "#112233", post: "#445566", rope: "#991122" } as const;
   const fixture = openPartFixture({
-    stanchions: RopeStanchions.part({
+    stanchions: AutoMovieArchetypeRopeStanchions.part({
       base: 0.42,
       height: 1.1,
       length: 2.1,
@@ -221,8 +221,8 @@ test("honours custom rope stanchion dimensions, gripLength and colors", (): void
 test("honours custom valve models, specimen source, spoke count, size, mass and colors", (): void => {
   const colors = { body: "#223344", stem: "#556677", wheel: "#cc2211" } as const;
   const fixture = openPartFixture({
-    valve6in: Valve.part({ model: "6in", spokes: 6 }),
-    specimen: Valve.part({
+    valve6in: AutoMovieArchetypeValve.part({ model: "6in", spokes: 6 }),
+    specimen: AutoMovieArchetypeValve.part({
       model: "4in",
       source: "specimen",
       bore: 0.08,

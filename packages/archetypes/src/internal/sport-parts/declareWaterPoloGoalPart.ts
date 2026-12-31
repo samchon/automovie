@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWaterPoloGoal } from "../../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { COURT_COLORS } from "../field-and-court/COURT_COLORS";
 import { COURT_DRESSES } from "../field-and-court/COURT_DRESSES";
 import { WATER_POLO_GOAL_BANDS } from "../field-and-court/WATER_POLO_GOAL_BANDS";
@@ -37,21 +37,21 @@ export function declareWaterPoloGoalPart(
   const colors = { ...COURT_COLORS.waterPoloGoal, ...input.colors };
   const dress = (piece: string) => dressOf(COURT_DRESSES.waterPoloGoal, piece);
 
-  const halfBar: Measure = M.times(0.5, bar);
-  const postX: Measure = M.plus(M.times(0.5, width), halfBar);
-  const negPostX: Measure = M.times(-1, postX);
-  const crownY: Measure = M.plus(height, halfBar);
-  const span: Measure = M.plus(width, M.times(2, bar));
-  const behindZ: Measure = M.times(-1, bar);
-  const backZ: Measure = M.times(-1, depth);
-  const floatDepth: Measure = M.plus(depth, bar);
-  const floatZ: Measure = M.times(-0.5, depth);
+  const halfBar: Measure = MEASURE.times(0.5, bar);
+  const postX: Measure = MEASURE.plus(MEASURE.times(0.5, width), halfBar);
+  const negPostX: Measure = MEASURE.times(-1, postX);
+  const crownY: Measure = MEASURE.plus(height, halfBar);
+  const span: Measure = MEASURE.plus(width, MEASURE.times(2, bar));
+  const behindZ: Measure = MEASURE.times(-1, bar);
+  const backZ: Measure = MEASURE.times(-1, depth);
+  const floatDepth: Measure = MEASURE.plus(depth, bar);
+  const floatZ: Measure = MEASURE.times(-0.5, depth);
   const buoy = build.float;
   const stay = build.stay;
-  const twine: Measure = M.times(2, build.cord);
+  const twine: Measure = MEASURE.times(2, build.cord);
 
-  const drop: Measure = M.less(height, build.rear);
-  const run: Measure = M.less(depth, bar);
+  const drop: Measure = MEASURE.less(height, build.rear);
+  const run: Measure = MEASURE.less(depth, bar);
   const topSlope: Measure = { dimension: "netLength" };
   const topTilt: Measure = { dimension: "netTilt" };
 
@@ -72,7 +72,7 @@ export function declareWaterPoloGoalPart(
       color: colors.frame,
       weight: { type: "allocated" },
       shape: { type: "box", width: span, height: bar, depth: bar },
-      at: [0, crownY, M.times(-1, halfBar)],
+      at: [0, crownY, MEASURE.times(-1, halfBar)],
       drawing: dress("crossbar"),
     },
     rearRail: {
@@ -85,27 +85,27 @@ export function declareWaterPoloGoalPart(
       material: "fabric",
       color: colors.net,
       weight: { type: "allocated" },
-      shape: { type: "box", width: M.times(2, postX), height: twine, depth: topSlope },
-      at: [0, M.times(0.5, M.plus(height, build.rear)), M.times(-0.5, M.plus(bar, depth))],
-      turn: turnedFrame("x", M.times(-1, topTilt)),
+      shape: { type: "box", width: MEASURE.times(2, postX), height: twine, depth: topSlope },
+      at: [0, MEASURE.times(0.5, MEASURE.plus(height, build.rear)), MEASURE.times(-0.5, MEASURE.plus(bar, depth))],
+      turn: turnedFrame("x", MEASURE.times(-1, topTilt)),
     },
     netBack: {
       material: "fabric",
       color: colors.net,
       weight: { type: "allocated" },
-      shape: { type: "box", width: M.times(2, postX), height: build.rear, depth: twine },
-      at: [0, M.times(0.5, build.rear), backZ],
+      shape: { type: "box", width: MEASURE.times(2, postX), height: build.rear, depth: twine },
+      at: [0, MEASURE.times(0.5, build.rear), backZ],
     },
   };
 
   for (const [name, side] of [["left", 1], ["right", -1]] as const) {
-    const px: Measure = M.times(side, postX);
+    const px: Measure = MEASURE.times(side, postX);
     solids[`post-${name}`] = {
       material: "composite",
       color: colors.frame,
       weight: { type: "allocated" },
       shape: { type: "box", width: bar, height, depth: bar },
-      at: [px, M.times(0.5, height), M.times(-1, halfBar)],
+      at: [px, MEASURE.times(0.5, height), MEASURE.times(-1, halfBar)],
       drawing: dress(`post-${name}`),
     };
     solids[`float-${name}`] = {
@@ -113,7 +113,7 @@ export function declareWaterPoloGoalPart(
       color: colors.frame,
       weight: { type: "allocated" },
       shape: { type: "box", width: buoy.width, height: buoy.height, depth: floatDepth },
-      at: [M.plus(px, M.times(side, buoy.out)), M.times(-1, buoy.sink), floatZ],
+      at: [MEASURE.plus(px, MEASURE.times(side, buoy.out)), MEASURE.times(-1, buoy.sink), floatZ],
       drawing: dress(`float-${name}`),
     };
     solids[`topStay-${name}`] = {
@@ -149,27 +149,27 @@ export function declareWaterPoloGoalPart(
 
   const { mesh } = input;
   if (input.hemEdges === true || mesh !== undefined) {
-    const deep: Measure = M.times(4, stay.radius);
+    const deep: Measure = MEASURE.times(4, stay.radius);
     sites["hemCrossbar"] = {
       at: [0, height, behindZ],
-      surface: { type: "rectangle", width: M.times(2, postX), depth: deep },
+      surface: { type: "rectangle", width: MEASURE.times(2, postX), depth: deep },
     };
     sites["hemRail"] = {
       at: [0, build.rear, backZ],
-      surface: { type: "rectangle", width: M.times(2, postX), depth: deep },
+      surface: { type: "rectangle", width: MEASURE.times(2, postX), depth: deep },
     };
     for (const [label, side] of [["Left", 1], ["Right", -1]] as const) {
-      const px: Measure = M.times(side, postX);
+      const px: Measure = MEASURE.times(side, postX);
       sites[`hemPost${label}`] = {
-        at: [px, M.times(0.5, height), behindZ],
+        at: [px, MEASURE.times(0.5, height), behindZ],
         surface: { type: "rectangle", width: deep, depth: height },
       };
       sites[`hemTop${label}`] = {
-        at: [px, M.times(0.5, M.plus(height, build.rear)), M.times(-0.5, M.plus(bar, depth))],
+        at: [px, MEASURE.times(0.5, MEASURE.plus(height, build.rear)), MEASURE.times(-0.5, MEASURE.plus(bar, depth))],
         surface: { type: "rectangle", width: deep, depth: topSlope },
       };
       sites[`hemRear${label}`] = {
-        at: [px, M.times(0.5, build.rear), backZ],
+        at: [px, MEASURE.times(0.5, build.rear), backZ],
         surface: { type: "rectangle", width: deep, depth: build.rear },
       };
     }
@@ -179,9 +179,9 @@ export function declareWaterPoloGoalPart(
     along: "y" as const,
     undo: turnedFrame("y", -90),
     hems: {
-      [`hemPost${name}`]: [bar, M.times(0.5, height), 0],
-      [`hemTop${name}`]: [M.times(0.5, M.plus(bar, depth)), M.times(0.5, M.plus(height, build.rear)), 0],
-      [`hemRear${name}`]: [depth, M.times(0.5, build.rear), 0],
+      [`hemPost${name}`]: [bar, MEASURE.times(0.5, height), 0],
+      [`hemTop${name}`]: [MEASURE.times(0.5, MEASURE.plus(bar, depth)), MEASURE.times(0.5, MEASURE.plus(height, build.rear)), 0],
+      [`hemRear${name}`]: [depth, MEASURE.times(0.5, build.rear), 0],
     } as const,
   });
   const wing = (x: Measure) => [
@@ -215,8 +215,8 @@ export function declareWaterPoloGoalPart(
         along: "z",
         undo: turnedFrame("x", topTilt),
         hems: {
-          hemCrossbar: [0, 0, M.times(0.5, topSlope)],
-          hemRail: [0, 0, M.times(-0.5, topSlope)],
+          hemCrossbar: [0, 0, MEASURE.times(0.5, topSlope)],
+          hemRail: [0, 0, MEASURE.times(-0.5, topSlope)],
           hemTopLeft: [postX, 0, 0],
           hemTopRight: [negPostX, 0, 0],
         },
@@ -224,7 +224,7 @@ export function declareWaterPoloGoalPart(
       netBack: {
         along: "y",
         hems: {
-          hemRail: [0, M.times(0.5, build.rear), 0],
+          hemRail: [0, MEASURE.times(0.5, build.rear), 0],
           hemRearLeft: [postX, 0, 0],
           hemRearRight: [negPostX, 0, 0],
         },

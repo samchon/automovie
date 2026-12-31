@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDrawing,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -40,7 +40,7 @@ export function drawSwordCup(
   return [
     {
       part: "guard",
-      form: Sketch.revolve<Dimension>([
+      form: AutoMovieArchetypeSketch.revolve<Dimension>([
         { x: 0, y: scaled<Dimension>(-1, guardHeight) },
         ...[...BOWL].reverse().map(wall(guardHeight)),
         { x: inside, y: shoulder },

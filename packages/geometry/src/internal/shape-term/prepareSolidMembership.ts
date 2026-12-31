@@ -1,9 +1,9 @@
-import type { IAutoMovieSolidCombination as Solid } from "@automovie/interface";
+import type { IAutoMovieSolidCombination } from "@automovie/interface";
 
 import { partitionMeshOrdinals } from "../spatial-search/partitionMeshOrdinals";
 import type { ISolidRegion } from "./ISolidRegion";
 
-type Test = Solid.IReader["contains"];
+type Test = IAutoMovieSolidCombination.IReader["contains"];
 
 /** Median splits on the widest spread of cell centres. Both children own ties. */
 export function prepareSolidMembership(regions: readonly ISolidRegion[]): Test {
@@ -17,7 +17,7 @@ export function prepareSolidMembership(regions: readonly ISolidRegion[]): Test {
   const order = new Int32Array(regions.length);
   for (let i = 0; i < order.length; ++i) order[i] = i;
   const test = build(0, order.length);
-  return (point) => point.every(Number.isFinite) && test(point);
+  return test;
 
   function centre(i: number, axis: number): number {
     const region = regions[i]!;
@@ -25,7 +25,13 @@ export function prepareSolidMembership(regions: readonly ISolidRegion[]): Test {
   }
 
   function build(start: number, end: number): Test {
-    if (end - start === 1) return regions[order[start]!]!.contains;
+    if (end - start === 1) {
+      const { min, max, contains } = regions[order[start]!]!;
+      // The bounds enclose the region, so its exact test runs only within them.
+      return (point) => point[0] >= min[0] && point[0] <= max[0] &&
+        point[1] >= min[1] && point[1] <= max[1] &&
+        point[2] >= min[2] && point[2] <= max[2] && contains(point);
+    }
     let axis = 0, widest = -1;
     for (let d = 0; d < 3; ++d) {
       let lo = Infinity, hi = -Infinity;

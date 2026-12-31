@@ -4,12 +4,11 @@ import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGr
 import { OPEN } from "../../../internal/statement/OPEN";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { onPart } from "../../../internal/statement/onPart";
-import type { walkSteps } from "../../../internal/test/walkSteps";
-import type { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
 import { barGrip } from "./barGrip";
 import { inHand } from "./inHand";
 import { partModel } from "./partModel";
 import { propAct } from "./propAct";
+import type { walkWay } from "./walkWay";
 
 /** A flight of four treads before the person `a`, who goes up from the floor or down from its landing. */
 export namespace stairWay {
@@ -45,7 +44,7 @@ export namespace stairWay {
   }
 
   /** The steps over the flight, with the middle of a sole over the middle of each tread, and how the body goes with them. */
-  export function climb({ down = false, each = false, first = "right" }: IClimb = {}): Pick<AutoMovieMotionWalk.IWalk, "by" | "on" | "lifts" | "leans"> & Pick<walkSteps.ITimes, "steps" | "seconds"> {
+  export function climb({ down = false, each = false, first = "right" }: IClimb = {}): Required<Pick<walkWay.IWalk, "by" | "on" | "lifts" | "leans" | "steps" | "seconds">> {
     const treads = Array.from({ length: COUNT }, (_, index) => ({ y: (down ? -1 : 1) * (index + 1) * RISER, z: AHEAD + (index + 0.5) * TREAD }));
     const places = each ? treads.flatMap((place) => [place, place]) : [...treads, treads.at(-1)!];
     return {
@@ -57,7 +56,7 @@ export namespace stairWay {
   /** A hand closes round a rail and glides along it until a moment: the act `rail`. */
   export function rails(hand: AutoMovieBodySide, from: IAutoMovieInstantReference, until: string | null): readonly IAutoMovieStagingGroup[] {
     // The rail of the left side of the flight is on the right of somebody who comes down.
-    const { a, b, hold } = barGrip.join(hand, { on: onPart("stairs", "leftRail"), radius: RAIL, turn: 180 });
+    const { a, b, hold } = barGrip.join(hand, { on: onPart("stairs", "leftHandrail"), radius: RAIL, turn: 180 });
     return propAct.steadies("rail", hand, from, { a, b, hold: { ...hold, x: OPEN } }, 0.5, until);
   }
 

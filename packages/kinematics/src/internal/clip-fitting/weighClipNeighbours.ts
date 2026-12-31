@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IClipNeighbour } from "./IClipNeighbour";
 
@@ -26,7 +26,7 @@ export function weighClipNeighbours(
     return [k / (h * (k - h)), -h / (k * (k - h))];
   // Shifting by 640 puts even the smallest subnormal above 2^-435
   // and the greatest finite offset below 2^385 on their respective paths.
-  const scale = M.pow(2, magnitude < 1 ? 640 : -640);
+  const scale = AutoMovieGeometryMath.pow(2, magnitude < 1 ? 640 : -640);
   const a = h * scale;
   const b = k * scale;
   const gap = b - a;

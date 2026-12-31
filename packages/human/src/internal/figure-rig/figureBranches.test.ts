@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 
 import { AutoMovieCompiler } from "@automovie/compiler";
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigPoseOperations as Pose,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigPoseOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieHumanBranch,
@@ -16,9 +16,9 @@ import type {
 } from "@automovie/interface";
 import { beforeAll, describe, test } from "vitest";
 
-import { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
+import { AutoMovieHumanGarmentWearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 import { AutoMovieHumanModel } from "../../model/AutoMovieHumanModel";
-import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { garmentWearer } from "../garment-wearer/garmentWearer";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { placePolygonPart } from "../test/polygon/placePolygonPart";
@@ -26,7 +26,7 @@ import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeCon
 import { admitFigureBranches } from "./admitFigureBranches";
 
 const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const root = { position: origin, rotation: Q.identity() };
+const root = { position: origin, rotation: AutoMovieGeometryQuaternion.identity() };
 const turn = { id: "fold", direction: { x: 0, y: 1, z: 0 }, range: { least: -45, most: 80 } };
 
 function ring(at: number, size: number, offset: number = 0): IAutoMovieHumanBranch.ISection {
@@ -52,22 +52,22 @@ test("a membrane cannot reverse across its attachment between valid spans", () =
 
 const horn: IAutoMovieHumanBranch = {
   id: "crown", anchor: "head",
-  frame: { position: { x: 0.04, y: 0.08, z: 0 }, rotation: Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90) },
+  frame: { position: { x: 0.04, y: 0.08, z: 0 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90) },
   sections: [ring(0, 0.02), ring(0.05, 0.014, 0.008), ring(0.1, 0.001, 0.025)],
 };
 const tail: IAutoMovieHumanBranch = {
   id: "base", anchor: "hips", turns: [turn],
-  frame: { position: { x: 0, y: 0, z: -0.09 }, rotation: Q.prepareAxisAngle(turn.direction)(180) },
+  frame: { position: { x: 0, y: 0, z: -0.09 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle(turn.direction)(180) },
   sections: [ring(0, 0.03), ring(0.08, 0.025, 0.01), ring(0.16, 0.02)],
 };
 const tip: IAutoMovieHumanBranch = {
   id: "tip", anchor: "base", turns: [turn],
-  frame: { position: { x: 0, y: 0, z: 0.16 }, rotation: Q.identity() },
+  frame: { position: { x: 0, y: 0, z: 0.16 }, rotation: AutoMovieGeometryQuaternion.identity() },
   sections: [ring(0, 0.02), ring(0.19, 0.004, -0.02)],
 };
 const wing: IAutoMovieHumanBranch = {
   id: "port", pair: "starboard", anchor: "chest",
-  frame: { position: { x: 0.1, y: 0.1, z: -0.08 }, rotation: Q.prepareAxisAngle(turn.direction)(90) },
+  frame: { position: { x: 0.1, y: 0.1, z: -0.08 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle(turn.direction)(90) },
   sections: [ring(0, 0.02), ring(0.3, 0.01)],
   membrane: { corner: 0, edge: [{ x: 0.13, y: 0 }, { x: 0.08, y: 0 }] },
   mass: { mass: 0.3, moments: { x: 0.002, y: 0.002, z: 0.001 },
@@ -120,7 +120,7 @@ test("polygon carriers and modules retain their parent frames and every surface 
       const { corners } = placePolygonPart(drawing.value, id);
       assert.equal(corners.length, part.indices.length);
       for (const [i, index] of part.indices.entries())
-        assert.ok(V.distance(corners[i]!, {
+        assert.ok(AutoMovieGeometryVector3.distance(corners[i]!, {
           x: part.positions[3 * index]!, y: part.positions[3 * index + 1]!, z: part.positions[3 * index + 2]!,
         }) < 1e-12, id);
     }
@@ -207,9 +207,9 @@ test("attachment positions follow an edit without requiring static modules or a 
       const changed = second.attachments!.find((part) => part.bone === bone)!;
       assert.deepEqual(changed.surfaces, surfaces);
       assert.deepEqual(changed.frame.rotation, frame.rotation);
-      const shift = V.subtract(changed.frame.position, frame.position);
+      const shift = AutoMovieGeometryVector3.subtract(changed.frame.position, frame.position);
       // Both generations share the same local drawing and the same metre bound.
-      assert.ok(V.distance(shift, { ...origin, x: bone === "branch/fixture.8" ? 0 : 0.125 }) <= 1e-12);
+      assert.ok(AutoMovieGeometryVector3.distance(shift, { ...origin, x: bone === "branch/fixture.8" ? 0 : 0.125 }) <= 1e-12);
     }
     assert.equal(executions.filter((name) => name === "human.polygonAttachments").length, 2);
     assert.ok(compiler.update(added).success);
@@ -283,7 +283,7 @@ test("polygon contact ownership rejects a parent cycle before placing either lin
   const joints = links.map(({ id }, i) => ({
     id, child: id, parent: links[1 - i]!.id,
     motion: { type: "axes" as const, axes: [] },
-    frame: { rotation: Q.identity(), position: {
+    frame: { rotation: AutoMovieGeometryQuaternion.identity(), position: {
       get x(): number {
         // One full parent path per link suffices even without sharing paths.
         assert.ok(++reads <= links.length * links.length, "Repeated cyclic contact path");
@@ -319,12 +319,12 @@ test("restored wearer obstacles omit decoration and follow only the active revis
   const shell = { ...wing, id: "rib.2", anchor: "leftToes", pair: "flange" };
   const drawing = { ...horn, id: "pointer", anchor: shell.id, decorative: true };
   const input = createHumanTubeConstruction(0.75, { contact: false, branches: [drawing, shell] });
-  const prepared = Skin.prepare(input);
-  const identity = Skin.identity(input);
-  const archive = Skin.encode(prepared, identity, 64 * 1024 * 1024);
-  const restored = Skin.decode(archive, identity, archive.length);
+  const prepared = AutoMovieHumanPreparedSkin.prepare(input);
+  const identity = AutoMovieHumanPreparedSkin.identity(input);
+  const archive = AutoMovieHumanPreparedSkin.encode(prepared, identity, 64 * 1024 * 1024);
+  const restored = AutoMovieHumanPreparedSkin.decode(archive, identity, archive.length);
   const snapshots = [prepared, restored].map((skin) => {
-    const mounted = Wearer.prepare(skin);
+    const mounted = AutoMovieHumanGarmentWearer.prepare(skin);
     if (!mounted.success) assert.fail(JSON.stringify(mounted.errors));
     const wearer = mounted.value;
     const shellId = "branch/rib.2";
@@ -380,10 +380,10 @@ test("restored wearer obstacles omit decoration and follow only the active revis
 });
 
 describe("wearer surface ownership", () => {
-  let skin: ReturnType<typeof Skin.prepare>;
+  let skin: ReturnType<typeof AutoMovieHumanPreparedSkin.prepare>;
   const id = "branch/brace.3/sheet";
   beforeAll(() => {
-    skin = Skin.prepare(createHumanTubeConstruction(1.25, {
+    skin = AutoMovieHumanPreparedSkin.prepare(createHumanTubeConstruction(1.25, {
       contact: false, branches: [{ ...wing, id: "brace.3", pair: "clamp" }, { ...horn, decorative: true }],
     }));
   });
@@ -398,7 +398,7 @@ describe("wearer surface ownership", () => {
         : fault === "carrier" ? [{ ...part, bone: "branch/clamp" }]
         : [{ ...part, mesh: { ...part.mesh, ...(fault === "rows"
             ? { positions: Array.from(part.mesh.positions).slice(3) } : { indices }) } }];
-      const result = Wearer.prepare({ ...skin, mouthMeshes: [...pieces, ...other] });
+      const result = AutoMovieHumanGarmentWearer.prepare({ ...skin, mouthMeshes: [...pieces, ...other] });
       assert.ok(!result.success);
       assert.equal(result.value, null);
       assert.ok(result.errors.some(({ path, value, reason }) =>
@@ -407,8 +407,8 @@ describe("wearer surface ownership", () => {
   );
 
   test("surfaces follow their declared link even in reverse storage order", () => {
-    const original = Wearer.prepare(skin);
-    const reversed = Wearer.prepare({ ...skin, mouthMeshes: [...skin.mouthMeshes].reverse() });
+    const original = AutoMovieHumanGarmentWearer.prepare(skin);
+    const reversed = AutoMovieHumanGarmentWearer.prepare({ ...skin, mouthMeshes: [...skin.mouthMeshes].reverse() });
     assert.ok(original.success && reversed.success);
     assert.ok(original.value.neutral.obstacles?.some((part) => part.id === id));
     assert.deepEqual(reversed.value.neutral.obstacles, original.value.neutral.obstacles);
@@ -424,7 +424,7 @@ describe("contact profile ownership", () => {
   const ids = links.map(({ id }) => id);
   const joint = (parent: string, child: string, x: number, angle: number = 0) => ({
     id: child, child, parent, motion: { type: "axes" as const, axes: [] },
-    frame: { position: { x, y: 0, z: 0 }, rotation: Q.prepareAxisAngle({ x: 0, y: 0, z: 1 })(angle) },
+    frame: { position: { x, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(angle) },
   });
   const first = joint("base", "pivot", 1);
   const second = joint("pivot", "roller", 1);
@@ -477,18 +477,18 @@ test.each(["smallMan", "averageMan"] as const)("branches follow the adapted rig 
     assert.equal(rig.sites!.find(({ id }) => id === "branch/port/site")?.on.id, "branch/port");
     assert.ok(rig.symmetries![0]!.parts.some(({ from, to }) => from === "branch/crown" && to === "branch/crest"));
     assert.equal(rig.links.find(({ id }) => id === "branch/starboard")!.mass!.products.y, -0.0001);
-    const poser = Pose.prepareRigPoser({ rig, root });
+    const poser = AutoMovieGeometryRigPoseOperations.prepareRigPoser({ rig, root });
     const values = [
       { coordinate: { of: "head", axis: "twist" }, value: 19 },
       { coordinate: { of: "chest", axis: "flexion" }, value: 8 },
       { coordinate: { of: "leftUpperArm", axis: "y" }, value: -56 },
       { coordinate: { of: "leftUpperLeg", axis: "flexion" }, value: 38 },
     ];
-    const placed = (active: Pose.IRigPoser, extra = 0) => new Map(Pose.linkBones(active.rig,
+    const placed = (active: AutoMovieGeometryRigPoseOperations.IRigPoser, extra = 0) => new Map(AutoMovieGeometryRigPoseOperations.linkBones(active.rig,
       active.pose({ root: null, values: [...values, ...extra ? ["base", "port", "starboard"].map((branch) => ({
         coordinate: { of: "branch/" + branch, axis: "fold" }, value: extra,
       })) : []] }).frames).map((bone) => [bone.bone, bone]));
-    const before = placed(Pose.prepareRigPoser({ rig: base, root }));
+    const before = placed(AutoMovieGeometryRigPoseOperations.prepareRigPoser({ rig: base, root }));
     const after = placed(poser);
     const folded = placed(poser, 120);
     for (const [id, bone] of before) {
@@ -497,10 +497,10 @@ test.each(["smallMan", "averageMan"] as const)("branches follow the adapted rig 
     }
     for (const joint of rig.joints!.slice(base.joints!.length)) {
       const parent = folded.get(joint.parent)!;
-      const expected = V.add(parent.worldPosition, Q.rotateVector(parent.worldRotation, joint.frame.position));
-      assert.ok(V.distance(expected, folded.get(joint.child)!.worldPosition) < 1e-12);
+      const expected = AutoMovieGeometryVector3.add(parent.worldPosition, AutoMovieGeometryQuaternion.rotateVector(parent.worldRotation, joint.frame.position));
+      assert.ok(AutoMovieGeometryVector3.distance(expected, folded.get(joint.child)!.worldPosition) < 1e-12);
     }
-    assert.ok(V.distance(after.get("branch/tip")!.worldPosition, folded.get("branch/tip")!.worldPosition) > 0.1);
+    assert.ok(AutoMovieGeometryVector3.distance(after.get("branch/tip")!.worldPosition, folded.get("branch/tip")!.worldPosition) > 0.1);
     const posed = poser.pose({ root: null, values: [{ coordinate: { of: "branch/port", axis: "fold" }, value: 120 }] });
     assert.equal(poser.valueOf({ of: "branch/port", axis: "fold" })!(posed), 80);
     const surfaces = (id: string) => rig.links.find((link) => link.id === id)!.solids as readonly IAutoMovieRigSolidMesh[];
@@ -529,8 +529,8 @@ test("paired branches follow opposite limbs and their own children during a unil
     const rig = rigOf(compiler, {
       type: "human", id: "limbs", parameters: HUMAN_TEST_PEOPLE.averageMan.params, branches: fins,
     });
-    const poser = Pose.prepareRigPoser({ rig, root });
-    const place = (angle: number) => new Map(Pose.linkBones(poser.rig, poser.pose({
+    const poser = AutoMovieGeometryRigPoseOperations.prepareRigPoser({ rig, root });
+    const place = (angle: number) => new Map(AutoMovieGeometryRigPoseOperations.linkBones(poser.rig, poser.pose({
       root: null, values: [{ coordinate: { of: "leftUpperArm", axis: "y" }, value: angle }],
     }).frames).map((bone) => [bone.bone, bone]));
     const before = place(0);
@@ -571,10 +571,10 @@ test("paired branches place each polygon root on the matching anatomical pivot",
 
 test("paired branches bind to opposite skin joints and retain that choice through storage", () => {
   const input = createHumanTubeConstruction(1, { contact: false, branches: fins });
-  const skin = Skin.prepare(input);
-  const identity = Skin.identity(input);
-  const bytes = Skin.encode(skin, identity, 64 * 1024 * 1024);
-  for (const prepared of [skin, Skin.decode(bytes, identity, bytes.length)]) {
+  const skin = AutoMovieHumanPreparedSkin.prepare(input);
+  const identity = AutoMovieHumanPreparedSkin.identity(input);
+  const bytes = AutoMovieHumanPreparedSkin.encode(skin, identity, 64 * 1024 * 1024);
+  for (const prepared of [skin, AutoMovieHumanPreparedSkin.decode(bytes, identity, bytes.length)]) {
     const instance = prepared.instantiate();
     try {
       const left = instance.partPositions("branch/lastL").slice();
@@ -663,16 +663,16 @@ test("branches require usable axes, masses, sections and membrane spans", () => 
     [2, "sections", 1, "at"], [3, "sections", 0, "outline"], [3, "membrane", "edge", 0],
   ]);
   assert.deepEqual(result.value.map(({ id }) => id), ["crown"]);
-  assert.deepEqual(result.value[0]!.turns![0]!.direction, V.normalize({ x: 1, y: 1, z: 0 }));
+  assert.deepEqual(result.value[0]!.turns![0]!.direction, AutoMovieGeometryVector3.normalize({ x: 1, y: 1, z: 0 }));
 });
 
 test("branch poses, normalized bindings and shared membrane edges survive a reverse seek and archive", () => {
   const construction = createHumanTubeConstruction(1, { contact: false, branches: parts });
-  const prepared = Skin.prepare(construction);
-  const identity = Skin.identity(construction);
-  const bytes = Skin.encode(prepared, identity, 64 * 1024 * 1024);
-  const restored = Skin.decode(bytes, identity, bytes.length);
-  assert.throws(() => Skin.decode(bytes, Skin.identity(createHumanTubeConstruction()), bytes.length));
+  const prepared = AutoMovieHumanPreparedSkin.prepare(construction);
+  const identity = AutoMovieHumanPreparedSkin.identity(construction);
+  const bytes = AutoMovieHumanPreparedSkin.encode(prepared, identity, 64 * 1024 * 1024);
+  const restored = AutoMovieHumanPreparedSkin.decode(bytes, identity, bytes.length);
+  assert.throws(() => AutoMovieHumanPreparedSkin.decode(bytes, AutoMovieHumanPreparedSkin.identity(createHumanTubeConstruction()), bytes.length));
   const samples: Float64Array[] = [];
   for (const skin of [prepared, restored]) {
     for (const piece of skin.mouthMeshes.filter(({ name }) => name.startsWith("branch/"))) {

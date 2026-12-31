@@ -1,5 +1,7 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
+import type { IDrawnLine } from "./IDrawnLine";
+
 /** The lines of a loop along its stations, in metres. */
 export interface IDrawnLoop {
   /** Rising stations of its sections and of the points of its guides. */
@@ -12,7 +14,7 @@ export interface IDrawnLoop {
   column(phase: number): IDrawnColumn;
 
   /** The line of a phase through its marks. */
-  line(phase: number): (station: number) => IAutoMovieVector2;
+  line(phase: number): IDrawnLine;
 }
 
 interface IDrawnColumn {
@@ -20,5 +22,5 @@ interface IDrawnColumn {
   readonly points: readonly IAutoMovieVector2[];
 
   /** Prepare the line only if subdivision accepts the column. */
-  readonly line: (station: number) => IAutoMovieVector2;
+  readonly line: IDrawnLine;
 }

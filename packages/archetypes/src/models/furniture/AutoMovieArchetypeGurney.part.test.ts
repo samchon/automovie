@@ -4,8 +4,8 @@ import { test } from "vitest";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeGurney as Gurney } from "./AutoMovieArchetypeGurney";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeGurney } from "./AutoMovieArchetypeGurney";
 
 const INCH = 0.0254;
 /** The middle of its height range, and the way from there to either end. */
@@ -15,7 +15,7 @@ const SIDE = 13 * INCH;
 const END = 42.5 * INCH;
 
 test("raises and lowers the litter of a stretcher over its published range", (): void =>
-  readPart(Gurney.part(), (gurney) => {
+  readPart(AutoMovieArchetypeGurney.part(), (gurney) => {
     assert.ok(Math.abs(gurney.weigh().mass - 100) <= 1e-9);
     assert.deepEqual(gurney.sites(), ["leftSide", "rightSide", "top"]);
     gurney.stands("top", [0, LITTER + 0.14, 0], [0, 1, 0]);
@@ -29,7 +29,7 @@ test("raises and lowers the litter of a stretcher over its published range", ():
   }));
 
 test("turns and rolls each caster of a stretcher until the brake holds it", (): void =>
-  readPart(Gurney.part(), (gurney) => {
+  readPart(AutoMovieArchetypeGurney.part(), (gurney) => {
     // The plate of 3.6 cm over a caster ends at the side of the frame.
     const track = SIDE - 0.036;
     for (const [caster, x, z] of [
@@ -56,7 +56,7 @@ test("turns and rolls each caster of a stretcher until the brake holds it", (): 
   }));
 
 test("drops the siderails of a stretcher built with them", (): void =>
-  readPart(Gurney.part({ build: { siderail: { rise: 0.2, thickness: 0.03 } } }), (gurney) => {
+  readPart(AutoMovieArchetypeGurney.part({ build: { siderail: { rise: 0.2, thickness: 0.03 } } }), (gurney) => {
     assert.deepEqual(gurney.sites(), [
       "leftRailGrip",
       "leftSide",
@@ -75,7 +75,7 @@ test("drops the siderails of a stretcher built with them", (): void =>
 test("binds the litter of a stretcher to a length and refuses an angle", (): void => {
   const source = { type: "estimate", reason: "a ward of the test" } as const;
   const set = (unit: "m" | "degrees") =>
-    A.use(Gurney.part({ litter: { dimension: "bench" } }), {
+    AutoMovieArchetypePart.use(AutoMovieArchetypeGurney.part({ litter: { dimension: "bench" } }), {
       draw: {
         family: "ward",
         units: { bench: unit },
@@ -91,4 +91,4 @@ test("binds the litter of a stretcher to a length and refuses an angle", (): voi
 });
 
 test("refuses a stretcher whose columns have no length", (): void =>
-  refusePart(Gurney.part({ build: { lowest: 0.09 } }), /heights must increase/));
+  refusePart(AutoMovieArchetypeGurney.part({ build: { lowest: 0.09 } }), /heights must increase/));

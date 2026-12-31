@@ -1,11 +1,11 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieRigJointMotion } from "@automovie/interface";
 
 import type { IRigPairs } from "./IRigPairs";
 
 /** Say what a part is, so that two parts of one description can change places. */
 export function describeRigPart(
-  { rig, names }: Reading.IRigLayout,
+  { rig, names }: AutoMovieGeometryRigReadingOperations.IRigLayout,
   space: keyof IRigPairs,
   id: string,
 ): string {

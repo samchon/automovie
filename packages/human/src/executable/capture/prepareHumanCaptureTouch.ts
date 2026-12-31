@@ -31,20 +31,20 @@ export function prepareHumanCaptureTouch(
   let figure: IAutoMovieModelProducts["rig"] | undefined;
   let links: ReturnType<typeof prepareHumanTouchLinks> | undefined;
   return (touch): readonly IAutoMovieRigPose.IValue[] => {
-    const rig: IAutoMovieModelProducts["rig"] = (figure ??= figureOf(parameters));
-    const [motion, sample] = sampleHumanTouch(rig, touch);
-    return readHumanTouchValues(motion.bodies[0]!.rig, sample.values, (links ??= prepareHumanTouchLinks(rig))(touch));
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    try {
+      const rig: IAutoMovieModelProducts["rig"] = (figure ??= figureOf(parameters, compiler));
+      const [motion, sample] = sampleHumanTouch(rig, touch, compiler);
+      return readHumanTouchValues(motion.bodies[0]!.rig, sample.values, (links ??= prepareHumanTouchLinks(rig))(touch));
+    } finally {
+      compiler.close();
+    }
   };
 }
 
-function figureOf(parameters: IAutoMovieHumanParameters): IAutoMovieModelProducts["rig"] {
+function figureOf(parameters: IAutoMovieHumanParameters, compiler: AutoMovieCompiler): IAutoMovieModelProducts["rig"] {
   const person: IAutoMovieHumanInput = { type: "human", id: PERSON, parameters };
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  try {
-    return takeHumanProduct("the person's rig", compiler.model.product(person, { type: "rig" }));
-  } finally {
-    compiler.close();
-  }
+  return takeHumanProduct("the person's rig", compiler.model.product(person, { type: "rig" }));
 }
 
 const PERSON: string = "person";

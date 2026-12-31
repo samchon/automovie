@@ -1,12 +1,20 @@
 import type { IAnswer } from "./IAnswer";
 import type { IArchiveRow } from "./IArchiveRow";
 import type { IBasis } from "./IBasis";
+import type { IRead } from "./IRead";
 import type { IRecord } from "./IRecord";
+import type { createReadTable } from "./createReadTable";
 
 /** The answers of an earlier process, and those that are asked for while a result is kept. */
 export interface IArchive {
   /** First live generation read for each entry contributing to this result. */
   readonly sources: Map<string, object | number>;
+
+  /** One ordinal space for matching stored rows with current answers. */
+  readonly table: ReturnType<typeof createReadTable>;
+
+  /** A shared read is checked once in a given immutable forest. */
+  checked?: { readonly stamp: number; readonly results: Map<IRead, boolean> };
 
   /** What was stored, by `archiveKey`. Two entries can ask one input with other declarations. */
   readonly saved: ReadonlyMap<string, IArchiveRow[]>;

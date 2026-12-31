@@ -125,6 +125,36 @@ test.each(["smallWoman", "largeMan"] as const)("section builders compose indepen
   assert.deepEqual(notes.map((note) => note.contract), ["ordered section joins"]);
 });
 
+test("a failed trunk selection replays once while a valid left arm survives a failed right arm", () => {
+  const { params } = HUMAN_TEST_PEOPLE.smallWoman;
+  const measures = humanBodyAnatomyResolve(params);
+  const joints = humanCanonicalJointsOf(params);
+  const calls: string[] = [];
+  const studio: IAutoMovieHumanPartFactories.ISections = {
+    revision: "a",
+    prepare: ({ selection, side, stations }) => {
+      calls.push(side ?? selection.region);
+      if (side !== "left") throw new RangeError("No ordered radius.");
+      return { stations: stations.map((row) => ({ ...row, front: row.front + 0.1 })) };
+    },
+  };
+  const factories = { sections: { studio } };
+  const trunk = { region: "chest", factory: "studio", revision: "a" } as const;
+  const arm = { ...trunk, region: "upperArm" } as const;
+  const sectionNotes: IAutoMovieConstructionDiagnostic[] = [];
+  const sectionStarts: number[] = [];
+  prepareHumanSections(joints, measures, undefined, [trunk], factories, 0.25, sectionNotes, { record: sectionStarts });
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const parts = prepareHumanSections(joints, measures, undefined, [arm, trunk], factories, 0.25, notes,
+    { replay: { sectionStarts, sectionNotes: Object.freeze(sectionNotes) } });
+  assert.deepEqual(calls, ["chest", "left", "right"]);
+  assert.deepEqual(notes.map(({ node }) => node), ["upperArm.right", "chest"]);
+  assert.match(notes[0]!.detail, /studio@a on right upperArm.*No ordered radius/);
+  assert.equal(sectionNotes.length, 1);
+  assert.ok(parts.left.arm);
+  assert.equal(parts.right?.arm, undefined);
+});
+
 test("registered sections enforce revisions before shared reads and detached lookup", () => {
   const shared = AutoMovieCompiler.createSharedStore({ version: "sections" });
   const choice = { region: "lowerArm", side: "right", factory: "studio", revision: "a" } as const;

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
@@ -7,6 +7,8 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
+import { cutAtPartings } from "../frame-moving/cutAtPartings";
+import { readsMass } from "../least-work/readsMass";
 import { holdsAt } from "../staged-motion/holdsAt";
 import type { IRelationSide } from "./IRelationSide";
 import { listMovingPieces } from "./listMovingPieces";
@@ -23,7 +25,8 @@ export function listContactSpans(
 ): readonly IContactSpan[] {
   const { body, bodies, frame, link } = target;
   const group: Int32Array = Int32Array.from(bodies);
-  const moving = group.length ? listMovingPieces(staging, pieces, group) : [];
+  // The bound of a chain counts a link as off all along the entry that names it.
+  const moving = group.length ? cutAtPartings(listMovingPieces(staging, pieces, group)) : [];
   const shifted: number[] = [];
   const clocks = new Map<number, Set<number>>();
   // Held frames use a single pose. A delayed frame carries the source
@@ -35,6 +38,8 @@ export function listContactSpans(
       let members = clocks.get(offset);
       if (!members) clocks.set(offset, members = new Set());
       for (const member of relationBodies(one.of[0]!)) members.add(member);
+      // What a mass carries can change from phase to phase, so every body that it weighs in one of them cuts it.
+      if (readsMass(one)) for (const member of target.weighed ?? []) members.add(member);
     }
     for (const child of one.of) delayed(child, offset);
   }
@@ -135,7 +140,7 @@ function jointSpeed(
   stretch: IAutoMovieMotionInterval,
 ): number {
   const { times, coefficients, repeats } = curve;
-  const { piece, seconds, outside } = Cubic.locateCurvePiece(
+  const { piece, seconds, outside } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
     times,
     stretch.start,
     "right",
@@ -144,12 +149,12 @@ function jointSpeed(
   if (outside) return 0;
   const offset: number = 4 * piece;
   const length: number = stretch.end - stretch.start;
-  const first: number = Cubic.cubicRate(coefficients, offset, seconds);
+  const first: number = AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, offset, seconds);
   const control: number = first +
     length * (coefficients[offset +
     2]! +
     3 * seconds * coefficients[offset +
     3]!);
-  const last: number = Cubic.cubicRate(coefficients, offset, seconds + length);
+  const last: number = AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, offset, seconds + length);
   return Math.max(Math.abs(first), Math.abs(control), Math.abs(last));
 }

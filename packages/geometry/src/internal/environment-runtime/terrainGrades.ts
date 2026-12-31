@@ -6,6 +6,7 @@ import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { closestPreparedSegmentPoints } from "../segment-geometry/closestPreparedSegmentPoints";
 import { prepareClosestSegment } from "../segment-geometry/prepareClosestSegment";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import { collisionIndex } from "./collisionIndex";
 
 // The prepared cut and fill give the limiting heights from an entire bed.
@@ -50,7 +51,7 @@ export function terrainGrades(
   for (const [i, a] of beds.entries()) for (const b of nearby(a.bounds)) {
     const j = b.index;
     if (j >= i) continue;
-    const gap = hypotBinary64(a.bed.reach.x - b.bed.reach.x, a.bed.reach.z - b.bed.reach.z) -
+    const gap = horizontalDistance(a.bed.reach, b.bed.reach) -
       a.bed.reach.radius - b.bed.reach.radius - a.bed.margin - b.bed.margin;
     if (gap > 0 && Math.max(a.bed.reach.highest - b.bed.reach.lowest, b.bed.reach.highest - a.bed.reach.lowest)
       <= gap * Math.min(a.bed.cut.rate, a.bed.fill.rate, b.bed.cut.rate, b.bed.fill.rate)) continue;

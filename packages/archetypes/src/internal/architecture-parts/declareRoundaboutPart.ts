@@ -1,12 +1,12 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRoundabout } from "../../models/architecture/structure/AutoMovieArchetypeRoundabout";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { countLimit } from "../authored-measures/countLimit";
 import { ROUNDABOUT_FIT } from "../mounted-fixtures/ROUNDABOUT_FIT";
-import { ROUNDABOUT_REFERENCE as REF } from "../mounted-fixtures/ROUNDABOUT_REFERENCE";
+import { ROUNDABOUT_REFERENCE } from "../mounted-fixtures/ROUNDABOUT_REFERENCE";
 import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
 import { ROUNDABOUT_UNITS } from "../mounted-fixtures/ROUNDABOUT_UNITS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -56,16 +56,16 @@ export function declareRoundaboutPart(
       constraints: ROUNDABOUT_FIT.constraints,
     },
     {
-      radius: params.radius ?? REF.radius,
-      height: params.height ?? REF.height,
-      deck: params.deck ?? REF.deck,
-      spindleRadius: params.spindleRadius ?? REF.spindleRadius,
-      inboard: params.inboard ?? REF.inboard,
-      barHeight: params.barHeight ?? REF.barHeight,
-      barDiameter: params.barDiameter ?? REF.barDiameter,
-      gripLength: params.gripLength ?? REF.gripLength,
-      mass: params.mass ?? REF.mass,
-      discMass: params.discMass ?? REF.discMass,
+      radius: params.radius ?? ROUNDABOUT_REFERENCE.radius,
+      height: params.height ?? ROUNDABOUT_REFERENCE.height,
+      deck: params.deck ?? ROUNDABOUT_REFERENCE.deck,
+      spindleRadius: params.spindleRadius ?? ROUNDABOUT_REFERENCE.spindleRadius,
+      inboard: params.inboard ?? ROUNDABOUT_REFERENCE.inboard,
+      barHeight: params.barHeight ?? ROUNDABOUT_REFERENCE.barHeight,
+      barDiameter: params.barDiameter ?? ROUNDABOUT_REFERENCE.barDiameter,
+      gripLength: params.gripLength ?? ROUNDABOUT_REFERENCE.gripLength,
+      mass: params.mass ?? ROUNDABOUT_REFERENCE.mass,
+      discMass: params.discMass ?? ROUNDABOUT_REFERENCE.discMass,
       bars: params.bars ?? ROUNDABOUT_FIT.bars,
     },
     (q) => {
@@ -82,10 +82,10 @@ export function declareRoundaboutPart(
         discMass,
         bars,
       } = q;
-      const spindleH = M.less(height, deck);
-      const across = M.times(2, radius);
-      const barR = M.times(0.5, barDiameter);
-      const spindleMass = M.less(mass, discMass);
+      const spindleH = MEASURE.less(height, deck);
+      const across = MEASURE.times(2, radius);
+      const barR = MEASURE.times(0.5, barDiameter);
+      const spindleMass = MEASURE.less(mass, discMass);
 
       const contacts = {
         bar: { use: "bars", name: "bar", each: "copy" as const },
@@ -99,7 +99,7 @@ export function declareRoundaboutPart(
             solids: {
               post: {
                 shape: { type: "cylinder", radius: barR, height: barHeight },
-                at: [0, M.times(0.5, barHeight), barReach],
+                at: [0, MEASURE.times(0.5, barHeight), barReach],
                 material: "steel",
                 color: colors.bar,
                 share: 0.4,
@@ -110,7 +110,7 @@ export function declareRoundaboutPart(
               bar: gripSite(
                 gripLength,
                 barR,
-                [0, M.less(barHeight, M.times(0.5, gripLength)), barReach],
+                [0, MEASURE.less(barHeight, MEASURE.times(0.5, gripLength)), barReach],
                 facing("+z", "+y"),
               ),
               foot: { at: foot, surface: { type: "round", radius: barR } },
@@ -130,7 +130,7 @@ export function declareRoundaboutPart(
                   radius: spindleRadius,
                   height: spindleH,
                 },
-                at: [0, M.times(0.5, spindleH), 0],
+                at: [0, MEASURE.times(0.5, spindleH), 0],
                 material: "steel",
                 color: colors.spindle,
                 weight: { type: "measured", kg: spindleMass },
@@ -142,7 +142,7 @@ export function declareRoundaboutPart(
             solids: {
               platform: {
                 shape: { type: "cylinder", radius, height: deck },
-                at: [0, M.less(height, M.times(0.5, deck)), 0],
+                at: [0, MEASURE.less(height, MEASURE.times(0.5, deck)), 0],
                 material: "steel",
                 color: colors.platform,
                 share: 6,

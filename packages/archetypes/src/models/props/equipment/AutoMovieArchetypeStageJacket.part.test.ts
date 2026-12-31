@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 
@@ -10,11 +10,11 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeStageJacket as Jacket } from "./AutoMovieArchetypeStageJacket";
+import { AutoMovieArchetypeStageJacket } from "./AutoMovieArchetypeStageJacket";
 
 test("declares a short-sleeve stage jacket centred on its upper back with zip slider and all 17 sites", () => {
-  const ref = Jacket.REFERENCE;
-  const part = Jacket.part();
+  const ref = AutoMovieArchetypeStageJacket.REFERENCE;
+  const part = AutoMovieArchetypeStageJacket.part();
   assertObjectPart(part, {
     kg: ref.mass!,
     foot: -ref.length!,
@@ -49,12 +49,12 @@ test("declares a short-sleeve stage jacket centred on its upper back with zip sl
 });
 
 test("supports yielding cloth sheet on fronts and sleeves", () => {
-  const part = Jacket.part({
+  const part = AutoMovieArchetypeStageJacket.part({
     sheet: { fabric: { bending: 1e-4 }, source: "stage cotton" },
   });
   assertObjectPart(part, {
-    kg: Jacket.REFERENCE.mass!,
-    foot: -Jacket.REFERENCE.length!,
+    kg: AutoMovieArchetypeStageJacket.REFERENCE.mass!,
+    foot: -AutoMovieArchetypeStageJacket.REFERENCE.length!,
     bare: ["zip"],
     tolerance: 2e-3,
   });
@@ -63,8 +63,8 @@ test("supports yielding cloth sheet on fronts and sleeves", () => {
 
 test("binds measured cloth to body, sleeve and pocket panels", () => {
   const sheet = { fabric: { bending: 0.00003, shear: 36 }, source: "cloth test" };
-  const measured = partYields(Jacket.part({ sheet }));
-  readObjects({ jacket: Jacket.part({ sheet, zipTravel: 0.12 }) }, ({ site }) => {
+  const measured = partYields(AutoMovieArchetypeStageJacket.part({ sheet }));
+  readObjects({ jacket: AutoMovieArchetypeStageJacket.part({ sheet, zipTravel: 0.12 }) }, ({ site }) => {
     const left = site("jacket", "leftPocket").at;
     assert.ok(left[0] > 0);
     for (const zip of [0, 0.06, 0.12]) {
@@ -72,7 +72,7 @@ test("binds measured cloth to body, sleeve and pocket panels", () => {
       assertTriple(site("jacket", "rightPocket", { zip }).at, [-left[0], left[1], left[2]], "right pocket");
     }
   });
-  readPartPieces(Jacket.part({ sheet, zipTravel: 0.12 }), (extent) => {
+  readPartPieces(AutoMovieArchetypeStageJacket.part({ sheet, zipTravel: 0.12 }), (extent) => {
     const start = extent("zipPull").y.low;
     for (const zip of [0.06, 0.12])
       assert.ok(Math.abs(extent("zipPull", { zip }).y.low - start - zip) < 1e-9);
@@ -95,16 +95,16 @@ test("binds measured cloth to body, sleeve and pocket panels", () => {
     assert.ok(value.held.length > 0, key);
     assert.equal(value.along, /pocket-(top|bottom)/.test(key) ? "x" : "y");
   }
-  assert.deepEqual(Object.keys(partYields(Jacket.part({}))), []);
+  assert.deepEqual(Object.keys(partYields(AutoMovieArchetypeStageJacket.part({}))), []);
 });
 
 test("the model suspends each of the ten lining panels at its own pocket", () => {
   const sheet = { fabric: { bending: 0.00003, shear: 36 }, source: "lining specimen" };
   const size = { width: 0.39, depth: 0.3, length: 0.48, sleeveWidth: 0.19, sleeveLength: 0.04,
     zipTravel: 0.15, mass: 0.46 };
-  const model = prepareArchetype(Jacket.create({ ...size, sheet }));
-  readObjects({ part: Jacket.part({ sheet }) }, () => {
-    const laws = requireArchetypeFixture(compiler.model.product(model.publication, { type: "yields" }));
+  const model = prepareArchetype(AutoMovieArchetypeStageJacket.create({ ...size, sheet }));
+  readObjects({ part: AutoMovieArchetypeStageJacket.part({ sheet }) }, () => {
+    const laws = requireArchetypeFixture(archetypeFamilyCompiler.model.product(model.publication, { type: "yields" }));
     assert.equal(Object.keys(laws).length, 24);
     for (const side of ["left", "right"] as const)
       for (const panel of ["top", "bottom", "back", "left", "right"]) {
@@ -119,7 +119,7 @@ test("the model suspends each of the ten lining panels at its own pocket", () =>
 
 test("locates the collar, two pockets and rear seams on independently sized panels", () =>
   readObjects({
-    coat: Jacket.part({
+    coat: AutoMovieArchetypeStageJacket.part({
       width: 0.4, depth: 0.3, length: 0.5, sleeveLength: 0.05,
       wall: 0.01, backRoom: 0.1, frontWidth: 0.16, shoulderSeam: 0.165,
       collarHeight: 0.04, collarDiameter: 0.03, collarLength: 0.065,

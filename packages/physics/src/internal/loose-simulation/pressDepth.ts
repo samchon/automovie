@@ -218,7 +218,8 @@ export function pressDepth(
   const { value } = AutoMovieGeometryIllinois.search(
     (own) => {
       const residual = residualAt(own);
-      return Number.isFinite(residual) ? residual : null;
+      // A push that overflowed has no residual to search with.
+      return residual > -Infinity && residual < Infinity ? residual : null;
     },
     lo,
     hi,

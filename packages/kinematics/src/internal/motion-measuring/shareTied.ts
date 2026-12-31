@@ -14,14 +14,14 @@ import { prepareTransfers } from "./prepareTransfers";
  * comes to it, because something else holds it.
  *
  * @param loads What each coordinate of the body has to give, newtons or newton metres.
- * @returns `Infinity` when no share bears them.
+ * @returns `Infinity` when no share bears them, and `null` when the numbers are too large or too small to tell.
  */
 export function shareTied(
   loads: Float64Array,
   strengths: readonly ICoordinateStrength[],
   ties: readonly IGearTie[],
   transfers?: ReturnType<typeof prepareTransfers>,
-): number {
+): number | null {
   let size = 0;
   for (const { coordinate } of strengths)
     size =
@@ -92,7 +92,7 @@ function shareOne(
   strengths: readonly ICoordinateStrength[],
   { coordinates, factors }: IGearTie,
   size: number,
-): number {
+): number | null {
   const lines: (readonly [at: number, slope: number])[] = [[0, 0]];
   const total = new Map<number, number>();
   for (const [index, coordinate] of coordinates.entries())

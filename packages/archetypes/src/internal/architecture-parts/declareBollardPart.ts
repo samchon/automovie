@@ -1,7 +1,7 @@
 import type { IAutoMovieModelLimit, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBollard as Bollard } from "../../models/architecture/structure/AutoMovieArchetypeBollard";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeBollard } from "../../models/architecture/structure/AutoMovieArchetypeBollard";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -17,7 +17,7 @@ import { STREET_FIXTURE_UNITS } from "../street-fixtures/STREET_FIXTURE_UNITS";
 import { roundSite } from "./roundSite";
 import { gripSite } from "./gripSite";
 
-type Dimension = Bollard.Dimension;
+type Dimension = AutoMovieArchetypeBollard.Dimension;
 
 const UNITS = {
   diameter: STREET_FIXTURE_UNITS.diameter,
@@ -33,7 +33,7 @@ const LIMITS: Readonly<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
 
 /** Declare a ground-standing steel bollard as a reusable part. */
 export function declareBollardPart(
-  params: Bollard.IPartParams = {},
+  params: AutoMovieArchetypeBollard.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { model, source = "published", colors: chosen, ...stated } = params;
   const published =
@@ -50,7 +50,7 @@ export function declareBollardPart(
     },
     sized<Dimension>(published, stated),
     ({ diameter, height, mass }) => {
-      const radius = M.times(0.5, diameter);
+      const radius = MEASURE.times(0.5, diameter);
       return declareStandingBodies({
         base: "body",
         bodies: {
@@ -68,7 +68,7 @@ export function declareBollardPart(
               post: gripSite(
                 height,
                 radius,
-                [0, M.times(0.5, height), 0],
+                [0, MEASURE.times(0.5, height), 0],
                 facing("+z", "+y"),
               ),
               top: { ...roundSite(radius, [0, height, 0]), width: diameter, depth: diameter },

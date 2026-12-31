@@ -1,4 +1,4 @@
-import { AutoMovieGeometryDenseLinearAlgebraOperations as Dense } from "@automovie/geometry";
+import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geometry";
 
 import { probeHumanSize } from "./probeHumanSize";
 
@@ -80,7 +80,7 @@ export function settleHumanSizes(
     };
     let next: { readonly sizes: readonly number[]; readonly misses: readonly number[] } | undefined;
     for (let attempt: number = 0; attempt < TRIES && !next; ++attempt) {
-      const solve = Dense.prepareDenseCholesky(
+      const solve = AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseCholesky(
         rows,
         rows.map((row, i) => damping * row[i]!),
         scratch,

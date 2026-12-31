@@ -1,3 +1,4 @@
+import type { ILooseJoint } from "./ILooseJoint";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseWatch } from "./ILooseWatch";
 
@@ -8,4 +9,12 @@ export interface ILooseKnown {
 
   /** What may meet, or `null` when nobody has searched it. */
   watch: ILooseWatch | null;
+
+  /** Static dependencies and the last reduced system for the same span. */
+  independent?: {
+    readonly span: ILooseSpan;
+    readonly leaves: readonly ILooseJoint[];
+    readonly contacts: ReadonlySet<number>;
+    reduced?: ILooseSpan;
+  };
 }

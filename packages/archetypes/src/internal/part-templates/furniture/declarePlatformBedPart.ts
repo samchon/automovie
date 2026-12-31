@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePlatformBed as PlatformBed } from "../../../models/furniture/AutoMovieArchetypePlatformBed";
+import { AutoMovieArchetypePlatformBed } from "../../../models/furniture/AutoMovieArchetypePlatformBed";
 import { BED_BANDS } from "../../bed-geometry/BED_BANDS";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { blockSolid } from "../mechanism/blockSolid";
@@ -18,13 +18,13 @@ import { bedContacts } from "./bedContacts";
 
 /** Declare a mattress on a base before a headboard, on feet where their height is stated. */
 export function declarePlatformBedPart(
-  params: PlatformBed.IPartParams = {},
+  params: AutoMovieArchetypePlatformBed.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { kind = "single", build: own, footHeight, mass, squeeze, drawings, ...stated } = params;
-  const build = { ...PlatformBed.BUILD, ...own };
-  const { mass: usual, thickness } = PlatformBed.REFERENCE[kind];
+  const build = { ...AutoMovieArchetypePlatformBed.BUILD, ...own };
+  const { mass: usual, thickness } = AutoMovieArchetypePlatformBed.REFERENCE[kind];
   const { width, length, height } = BED_BANDS[kind];
-  const size = sized<Exclude<PlatformBed.Dimension, "mass" | "footHeight">>(
+  const size = sized<Exclude<AutoMovieArchetypePlatformBed.Dimension, "mass" | "footHeight">>(
     {
       width: middling(width!),
       length: middling(length!),

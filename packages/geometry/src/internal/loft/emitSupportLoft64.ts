@@ -180,7 +180,8 @@ export function emitSupportLoft64(
           maximumBoundaryDefectMeters,
           defect,
         );
-        if (!(defect < Infinity && defect <= roundoff + previous.roundoff))
+        // The allowance can overflow beside the defect it bounds.
+        if (defect === Infinity || defect > roundoff + previous.roundoff)
           return refuseGeometry(
             "surface",
             "unresolved-support-boundary: algebraic incidence exceeds roundoff allowance",
@@ -277,7 +278,7 @@ export function emitSupportLoft64(
             const normal = plan.normals[k]!;
             const slack: number = normal[0] * x + normal[1] * z - offsets[k]!;
             const incident: boolean = k === curve.pair[0] || k === curve.pair[1];
-            if (!((incident ? Math.abs(slack) : slack) <= allowance))
+            if ((incident ? Math.abs(slack) : slack) > allowance)
               return reject(refuseGeometry(
                 "surface",
                 "unresolved-support-boundary: emitted corner violates its support section",

@@ -9,15 +9,15 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { portSites } from "../../../internal/test/parts/portSites";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as Part } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeNecklace as Necklace } from "./AutoMovieArchetypeNecklace";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeNecklace } from "./AutoMovieArchetypeNecklace";
 
-test.each(Necklace.KINDS)(
+test.each(AutoMovieArchetypeNecklace.KINDS)(
   "declares a %s necklace lying in XZ at its published mass and sites",
   (kind) => {
     const mass = kind === "chain" ? 0.025 : 0.503;
     const disc = kind === "chain" ? 0.012 : 0.0806;
-    const part = Necklace.part({ kind });
+    const part = AutoMovieArchetypeNecklace.part({ kind });
     assertObjectPart(part, {
       kg: mass,
       foot: -0.5 * disc,
@@ -34,7 +34,7 @@ test.each(Necklace.KINDS)(
 test("supports yielding cord matter and forward wear/face sockets", () => {
   const mass = 0.503;
   const disc = 0.0806;
-  const part = Necklace.part({
+  const part = AutoMovieArchetypeNecklace.part({
     kind: "ribbon",
     matter: { stretch: 1e3, bend: 1e-4, twist: 1e-4, damping: 0.05, source: "silk ribbon" },
   });
@@ -47,9 +47,9 @@ test("supports yielding cord matter and forward wear/face sockets", () => {
 });
 
 test("solves the same ellipse for numeric and bound perimeter and breadth at both details", () => {
-  const numeric = portSites(Necklace.part({ kind: "chain", length: 0.5, breadth: 0.2 }));
+  const numeric = portSites(AutoMovieArchetypeNecklace.part({ kind: "chain", length: 0.5, breadth: 0.2 }));
   const bound = portSites(
-    Necklace.part({
+    AutoMovieArchetypeNecklace.part({
       kind: "chain",
       length: quantity("perimeter"),
       breadth: quantity("width"),
@@ -95,7 +95,7 @@ test("solves the same ellipse for numeric and bound perimeter and breadth at bot
       assert.ok(mouth !== undefined && mouth.surface?.type === "patch" && mouth.surface.outline.length === 4);
       const zs = mouth.surface.outline.map(({ z }) => z);
       const mouthDepth = Math.max(...zs) - Math.min(...zs);
-      const thread = Necklace.SIZES.chain.thread!;
+      const thread = AutoMovieArchetypeNecklace.SIZES.chain.thread!;
       const disc = 0.012;
       // For a = 0.10 m and perimeter 0.50 m, exact semi-depth b is ~0.05604 m (not 0.5/pi - 0.1 = 0.05915 m).
       const semiDepth = (mouthDepth + 2 * thread) / 2;
@@ -125,15 +125,15 @@ test("solves the same ellipse for numeric and bound perimeter and breadth at bot
     assert.ok(clasp !== undefined && clasp.axes.length === 1, "clasp has one hinge axis");
     const [claspAxis] = clasp.axes;
     assert.ok(claspAxis !== undefined && claspAxis.range !== null, "clasp has a bounded range");
-    assert.deepEqual(claspAxis.range, [0, Necklace.FORMS.chain.clasp!.opening]);
+    assert.deepEqual(claspAxis.range, [0, AutoMovieArchetypeNecklace.FORMS.chain.clasp!.opening]);
     const reader = requireArchetypeFixture(
       fixture.compiler.parts.prepare("numericLow", { ports: [], controls: ["clasp"] }),
     );
     try {
       const posed = requireArchetypeFixture(
-        reader.pose({ clasp: Necklace.FORMS.chain.clasp!.opening }),
+        reader.pose({ clasp: AutoMovieArchetypeNecklace.FORMS.chain.clasp!.opening }),
       );
-      assert.equal(posed.values["clasp"], Necklace.FORMS.chain.clasp!.opening);
+      assert.equal(posed.values["clasp"], AutoMovieArchetypeNecklace.FORMS.chain.clasp!.opening);
     } finally {
       reader.close();
     }
@@ -146,11 +146,11 @@ test("reports a perimeter shorter than twice the breadth instead of clamping the
   const compiler = new AutoMovieCompiler();
   try {
     const taken = compiler.parts.replace([
-      Part.model("tooShortNumeric", Part.use(Necklace.part({ kind: "chain", length: 0.35, breadth: 0.2 }))),
-      Part.model(
+      AutoMovieArchetypePart.model("tooShortNumeric", AutoMovieArchetypePart.use(AutoMovieArchetypeNecklace.part({ kind: "chain", length: 0.35, breadth: 0.2 }))),
+      AutoMovieArchetypePart.model(
         "tooShortBound",
-        Part.use(
-          Necklace.part({
+        AutoMovieArchetypePart.use(
+          AutoMovieArchetypeNecklace.part({
             kind: "chain",
             length: quantity("perimeter"),
             breadth: quantity("width"),
@@ -185,8 +185,8 @@ test("moves the clasp hinge with the chosen body and weighs the pendant thicknes
     form: { clasp: { body: 0.15, gate: 0.05, hinge: -0.25, tip: 0.4, opening: 50 } },
   } as const;
   readObjects({
-    thin: Necklace.part({ ...chain, discThickness: 0.001 }),
-    thick: Necklace.part({ ...chain, discThickness: 0.003 }),
+    thin: AutoMovieArchetypeNecklace.part({ ...chain, discThickness: 0.001 }),
+    thick: AutoMovieArchetypeNecklace.part({ ...chain, discThickness: 0.003 }),
   }, ({ port, weigh }) => {
     assertTriple(port("thin", "joint:clasp").at, [-0.005, 0.003, 0], "hinge");
     assert.ok(weigh("thick").mass > weigh("thin").mass);

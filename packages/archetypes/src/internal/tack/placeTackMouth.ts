@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 
 import type { ITackWearer } from "./ITackWearer";
 
@@ -12,11 +12,11 @@ export function placeTackMouth(
   d: Pick<ITackWearer, "body" | "withersHeight">,
   x: IAutoMovieModelDeclaration.IBind<number, string>,
 ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string> {
-  const mouth = M.times(d.body.head.mouth, d.withersHeight);
+  const mouth = MEASURE.times(d.body.head.mouth, d.withersHeight);
   return {
     part: "head",
     align: { y: "max" },
     axes: "model",
-    offset: { x, y: mouth, z: M.times(-1, mouth) },
+    offset: { x, y: mouth, z: MEASURE.times(-1, mouth) },
   };
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 import { AutoMovieArchetypeScenicBasket } from "../../../index";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
@@ -92,7 +92,7 @@ describe("AutoMovieArchetypeScenicBasket", () => {
       assert.ok(group);
       assert.equal(group.count.value, value);
       assert.equal(group.count.least, input === "coils" ? 1 : 3);
-      const result = compiler.model.compile(declaration);
+      const result = archetypeFamilyCompiler.model.compile(declaration);
       const faults = requireDrawnFaults(result);
       assert.deepEqual(faults.map((fault) => [fault.segments.at(-1), fault.value]), [[input, value]]);
       assert.ok(result.value);

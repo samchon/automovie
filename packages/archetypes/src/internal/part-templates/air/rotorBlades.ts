@@ -1,4 +1,4 @@
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { IPartJoint } from "../mechanism/IPartJoint";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -35,7 +35,7 @@ export function rotorBlades(
   range: IPartJoint["range"],
 ): IAutoMoviePartAssembly.IGroupBody {
   const { name, count, length, chord, thickness, weight } = blade;
-  const part = A.leaf({
+  const part = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: thickness, height: length, depth: chord },
       material: "aluminium",
@@ -51,18 +51,18 @@ export function rotorBlades(
   const key = `${name}{blade}`;
   const turn = turning(rotor.axis, { operator: "/", left: times(360, index), right: count }, first);
   return {
-    uses: { [key]: A.use(part) },
+    uses: { [key]: AutoMovieArchetypePart.use(part) },
     childPorts: { [rotor.name]: { [`${key}Mount`]: partPort(rotor.hub, "support", turn) } },
     joins: {
       [key]: {
         type: "hinge",
-        from: A.ref(rotor.name, `${key}Mount`),
-        to: A.ref(key, "root"),
+        from: AutoMovieArchetypePart.ref(rotor.name, `${key}Mount`),
+        to: AutoMovieArchetypePart.ref(key, "root"),
         range,
         drive: "follower",
       },
     },
     controls: { [key]: { joint: key } },
-    ports: { [`${key}Tip`]: A.ref(key, "tip"), [`${key}Edge`]: A.ref(key, "edge") },
+    ports: { [`${key}Tip`]: AutoMovieArchetypePart.ref(key, "tip"), [`${key}Edge`]: AutoMovieArchetypePart.ref(key, "edge") },
   };
 }

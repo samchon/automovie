@@ -106,11 +106,11 @@ export function standsWithin(
     const ha: number = evalH(a);
     const hb: number = evalH(b);
     // Only a root where h crosses from negative to positive is a local minimum of S(u).
-    if (!(ha < 0 && hb > 0)) continue;
+    if (ha >= 0 || hb <= 0) continue;
     let lo: number = a;
     let hi: number = b;
     let u: number = a - (ha * (b - a)) / (hb - ha);
-    if (!(u > lo && u < hi)) u = (lo + hi) / 2;
+    if (u <= lo || u >= hi) u = (lo + hi) / 2;
     const stopWidth: number =
       4 * Number.EPSILON * Math.max(1, Math.abs(lo), Math.abs(hi));
     for (let iter: number = 0; iter < NEWTON_STEPS; ++iter) {

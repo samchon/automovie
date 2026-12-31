@@ -15,6 +15,95 @@ function constant(start: number, end: number, speed: AutoMovieVector3Tuple): IAu
 }
 
 describe("measureCurveLength64", () => {
+  test("encloses a narrow speed pulse missed by both rules and reports limited and missing bounds", () => {
+    // Integral of 6s(1-s) over the unit interval is one.
+    const h: number = 1 / 128;
+    const piece: IAutoMovieMeasureCurveLength64.IPiece = {
+      domain: { start: 0, end: 1 },
+      derivative: (t) => {
+        const s: number = t / h;
+        return [s < 1 ? 6 * s * (1 - s) / h : 0, 0, 0];
+      },
+    };
+    let reads: number = 0;
+    const bounded = (maxPanels: number) => {
+      reads = 0;
+      return AutoMovieGeometryCurve.measureCurveLength64([{
+        ...piece,
+        speedBounds: {
+          maxPanels,
+          read(a, b) {
+            ++reads;
+            assert.ok(0 <= a && a < b && b <= 1);
+            if (a >= h) return [0, 0];
+            const speed = (t: number): number => piece.derivative(t)[0];
+            const left: number = speed(a);
+            const right: number = speed(b);
+            return [Math.min(left, right), a <= h / 2 && b >= h / 2 ? 1.5 / h : Math.max(left, right)];
+          },
+        },
+      }], 0.02);
+    };
+    const result = bounded(512);
+    assert.equal(result.accuracy, "proven");
+    assert.ok(result.errorBoundMm !== null && result.errorBoundMm <= 0.02);
+    assert.ok(Math.abs(result.lengthMm - 1) <= result.errorBoundMm);
+    assert.ok(reads <= 2 * 512 - 1);
+    const limited = bounded(1);
+    assert.equal(reads, 1);
+    assert.equal(limited.accuracy, "undecided");
+    assert.ok(limited.errorBoundMm !== null && limited.errorBoundMm >= 1);
+    const sample = AutoMovieGeometryCurve.measureCurveLength64([piece], 0.02);
+    assert.deepEqual([sample.lengthMm, sample.differenceMm, sample.accuracy, sample.errorBoundMm], [0, 0, "sampled", null]);
+    assert.deepEqual(bounded(512), result);
+  });
+
+  test("bounds the final length across pieces and distinguishes an unavailable interval", () => {
+    const piece: IAutoMovieMeasureCurveLength64.IPiece = {
+      ...constant(0, 2, [3, 4, 0]),
+      speedBounds: { maxPanels: 1, read: () => [5, 5] },
+    };
+    const result = AutoMovieGeometryCurve.measureCurveLength64([piece, piece], 1e-12);
+    assert.equal(result.accuracy, "proven");
+    assert.ok(result.errorBoundMm !== null && Math.abs(20 - result.lengthMm) <= result.errorBoundMm);
+    const partial = AutoMovieGeometryCurve.measureCurveLength64([piece, {
+      ...piece, speedBounds: { maxPanels: 2, read: () => null },
+    }], 1e-12);
+    assert.deepEqual([partial.accuracy, partial.errorBoundMm], ["undecided", null]);
+    assert.equal(partial.lengthMm, result.lengthMm);
+    for (const [maxPanels, low, high] of [[0, 1, 2], [1.5, 1, 2], [1, -1, 2], [1, 3, 2]] as const)
+      assert.throws(() => AutoMovieGeometryCurve.measureCurveLength64([{
+        ...piece, speedBounds: { maxPanels, read: () => [low, high] },
+      }], 1e-12), /panel|speed bound/i);
+  });
+
+  test("checks the interval limit inclusively and keeps the checked derivative findings", () => {
+    const [finding] = refuseGeometry("measurement", "Warning at the first endpoint.", {
+      path: "piece.derivative",
+    }).errors;
+    const warning: IAutoMovieGeometryError = { ...finding!, severity: "warning" };
+    const piece: IAutoMovieMeasureCurveLength64.ICheckedPiece<IAutoMovieGeometryError> = {
+      domain: { start: -1, end: 0 },
+      derivative: (t) => t === -1
+        ? { success: true, value: [0, 0, 0], warnings: [warning] }
+        : { success: true, value: [0, 0, 0] },
+      speedBounds: { maxPanels: 1, read: () => [0, 1] },
+    };
+    for (const limit of [1 - Number.EPSILON / 2, 1, 1 + Number.EPSILON]) {
+      const result = AutoMovieGeometryCurve.measureCurveLength64([piece], limit, true);
+      const value = requireGeometryValue(result);
+      assert.equal(value.errorBoundMm, 1);
+      assert.equal(value.accuracy, limit < 1 ? "undecided" : "proven");
+      assert.deepEqual(result.warnings, [warning]);
+    }
+    // An overflowing upper product cannot prove a finite error.
+    const huge = AutoMovieGeometryCurve.measureCurveLength64([{
+      ...constant(0, 2, [0, 0, 0]),
+      speedBounds: { maxPanels: 1, read: () => [0, Number.MAX_VALUE] },
+    }], 1);
+    assert.deepEqual([huge.accuracy, huge.errorBoundMm], ["undecided", null]);
+  });
+
   test("integrates a constant speed over its domain", () => {
     // |(3, 4, 0)| = 5 over a width of 2, plus |(0, 0, 1)| over 3.
     const measured = requireGeometryValue(measureCurveLength64([
@@ -81,7 +170,9 @@ describe("measureCurveLength64", () => {
     const fifteen = requireGeometryValue(measureCurveLength64([{ domain: { start: 0, end: 1 }, derivative: (t: number): AutoMovieVector3Tuple => [t ** 15, 0, 0] }], 1e-9));
     assert.ok(nclose(fifteen.lengthMm, 1 / 16, ulps(1 / 16, 64)), `${fifteen.lengthMm}`);
     assert.ok(fifteen.differenceMm <= ulps(1 / 16, 64), `${fifteen.differenceMm}`);
-    assert.deepEqual(requireGeometryValue(measureCurveLength64([constant(0, 1, [0, 0, 0])], 1e-9)), { lengthMm: 0, differenceMm: 0 });
+    assert.deepEqual(requireGeometryValue(measureCurveLength64([constant(0, 1, [0, 0, 0])], 1e-9)), {
+      lengthMm: 0, differenceMm: 0, accuracy: "sampled", errorBoundMm: null,
+    });
   });
 
   test("refuses a chart too narrow for its quadrature nodes and rethrows the derivative's own exception", () => {

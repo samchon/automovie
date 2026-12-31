@@ -42,6 +42,14 @@ export interface IAutoMovieModelShapeLoft {
   inner?: readonly IAutoMovieModelShapeLoft.Section[];
 
   /**
+   * Solid floor of a closed hollow wall, in metres from its first section
+   * towards its last. Leave a positive cavity. Omit for an open bottom.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly floorThickness?: number;
+
+  /**
    * Openings from the first section to the last, in place of `inner`: the eye of an axe, the
    * bores of a block. Each is as many sections as `outer`, with equal point counts among
    * themselves, and lies in the plane of the outer one, inside it and apart from the others.

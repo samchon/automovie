@@ -4,14 +4,14 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { createPhotoFace } from "../../internal/test/createPhotoFace";
-import { createPhotoHead as baseline } from "../../internal/test/createPhotoHead";
+import { createPhotoHead } from "../../internal/test/createPhotoHead";
 import { FACE_SPANS } from "../../internal/photo-runtime/face-fit/FACE_SPANS";
 import type { IFaceModel } from "../../internal/photo-runtime/face-fit/faceModel";
 import type { IPhotoFace } from "../runtime/structures/IPhotoFace";
 import type { IPhotoFaceFit } from "./IPhotoFaceFit";
 import { fitPhotoFace } from "./fitPhotoFace";
 import { MEDIAPIPE_FACE_SITES } from "../../internal/photo-runtime/face-fit/MEDIAPIPE_FACE_SITES";
-import { AutoMovieRecoveryHumanPhoto as Photo } from "../AutoMovieRecoveryHumanPhoto";
+import { AutoMovieRecoveryHumanPhoto } from "../AutoMovieRecoveryHumanPhoto";
 import { HUMAN_PHOTO_FACE } from "../HUMAN_PHOTO_FACE";
 import type { IPhotoPartOptions } from "../IPhotoPartOptions";
 
@@ -35,7 +35,7 @@ const FIELDS: string[] = [
 ];
 
 test("a frontal portrait recovers its pose, mirrored widths, alare and laterality under roll and small turns", () => {
-  const head: IAutoMovieHumanHeadIdentity = baseline();
+  const head: IAutoMovieHumanHeadIdentity = createPhotoHead();
   const fit: IPhotoFaceFit = fitPhotoFace(head, createPhotoFace({ yaw: 4, pitch: -3, roll: 20 }));
   near(fit.pose?.yaw, 4);
   near(fit.pose?.pitch, -3);
@@ -61,7 +61,7 @@ test("a frontal portrait recovers its pose, mirrored widths, alare and lateralit
 });
 
 test("a measured scale restores the frontal cheek chord of a turned face", () => {
-  const fit: IPhotoFaceFit = fitPhotoFace(baseline(), createPhotoFace({ yaw: 4, pitch: -3, roll: 15 }), 1 / 3);
+  const fit: IPhotoFaceFit = fitPhotoFace(createPhotoHead(), createPhotoFace({ yaw: 4, pitch: -3, roll: 15 }), 1 / 3);
   assert.deepEqual(fit.scale, { type: "measured", mmPerPixel: 1 / 3 });
   // 14 cm at 30 pixels per centimetre and a third of a millimetre per pixel.
   near(fit.head.faceWidth, 140);
@@ -70,7 +70,7 @@ test("a measured scale restores the frontal cheek chord of a turned face", () =>
 });
 
 test("the frontal tolerance and lip contact are inclusive bounds and refused fields keep the baseline", () => {
-  const head: IAutoMovieHumanHeadIdentity = baseline();
+  const head: IAutoMovieHumanHeadIdentity = createPhotoHead();
   assert.equal(fitPhotoFace(head, createPhotoFace({ yaw: -4.99, pitch: 4.99 })).estimates.length, 9);
   for (const turned of [{ yaw: 5.01 }, { pitch: -5.01 }]) {
     const fit: IPhotoFaceFit = fitPhotoFace(head, createPhotoFace(turned), 1 / 3);
@@ -129,7 +129,7 @@ test("learned corrections run once and only for a frontal portrait with closed l
     },
     enabled: [true, false, false, true, false, false],
   };
-  const fit: IPhotoFaceFit = fitPhotoFace(baseline(), createPhotoFace(), undefined, model);
+  const fit: IPhotoFaceFit = fitPhotoFace(createPhotoHead(), createPhotoFace(), undefined, model);
   assert.equal(reads, 1);
   // Each corrected span is its projection over one minus the 0.25 lost fraction.
   near(fit.head.face.eyePair.left.palpebralFissureLength, FISSURE / 0.75);
@@ -137,7 +137,7 @@ test("learned corrections run once and only for a frontal portrait with closed l
   near(fit.head.face.nose.height, 61 / 0.75);
   assert.deepEqual(fit.estimates.filter((entry) => entry.learned).map((entry) => entry.field),
     ["face.eyePair.left.palpebralFissureLength", "face.nose.height"]);
-  const record = await Photo.portraitEvidence(author(fit), fit);
+  const record = await AutoMovieRecoveryHumanPhoto.portraitEvidence(author(fit), fit);
   assert.ok(record);
   assert.deepEqual(record.fields.filter(({ source }) => source === "corrected").map(({ field }) => field),
     ["face.eyePair.left.palpebralFissureLength", "face.nose.height"]);
@@ -146,50 +146,50 @@ test("learned corrections run once and only for a frontal portrait with closed l
     [createPhotoFace({ lipGap: 0.5 }), "lips"], [createPhotoFace({ yaw: 8 }), "view"],
   ];
   for (const [face, reason] of refusals) {
-    const refused: IPhotoFaceFit = fitPhotoFace(baseline(), face, undefined, model);
+    const refused: IPhotoFaceFit = fitPhotoFace(createPhotoHead(), face, undefined, model);
     assert.ok(!refused.estimates.some((entry) => entry.learned));
     assert.equal(reasons(refused)["face.nose.height"], reason);
   }
   assert.equal(reads, 1);
 });
 
-function author(fit: IPhotoFaceFit): Photo.IAdmission {
+function author(fit: IPhotoFaceFit): AutoMovieRecoveryHumanPhoto.IAdmission {
   const parameters = { head: fit.head, body: { anatomy: {} } };
   return { parameters, identity: JSON.stringify({ parameters }) };
 }
 
 test("a local portrait record preserves scale and omissions and expires on edit", async () => {
   for (const scale of [undefined, 1 / 3, 10]) {
-    const fit = fitPhotoFace(baseline(), createPhotoFace(), scale);
+    const fit = fitPhotoFace(createPhotoHead(), createPhotoFace(), scale);
     const original = author(fit);
-    const record = await Photo.portraitEvidence(original, fit);
+    const record = await AutoMovieRecoveryHumanPhoto.portraitEvidence(original, fit);
     assert.ok(record);
     assert.equal(record.scale, scale === undefined ? "assumed" : "measured");
     assert.ok(record.fields.some(({ field, source }) =>
       field === "face.mouth.upperVermilionHeight" && source === "depth"));
     assert.doesNotMatch(record.document, /mmPerPixel|lipGap|pose|marks|points|value|head\.faceWidth/);
-    assert.deepEqual(await Photo.portraitEvidence(original, record.document), record);
+    assert.deepEqual(await AutoMovieRecoveryHumanPhoto.portraitEvidence(original, record.document), record);
     const edited = author({ ...fit, head: { ...fit.head, mandibularWidth: fit.head.mandibularWidth + 1 } });
-    assert.equal(await Photo.portraitEvidence(edited, record.document), null);
-    const partial = await Photo.portraitEvidence(edited, record.document, original);
+    assert.equal(await AutoMovieRecoveryHumanPhoto.portraitEvidence(edited, record.document), null);
+    const partial = await AutoMovieRecoveryHumanPhoto.portraitEvidence(edited, record.document, original);
     assert.ok(partial);
     assert.deepEqual(partial.fields, record.fields.filter(({ field }) => field !== "mandibularWidth"));
-    assert.deepEqual(await Photo.portraitEvidence(edited, partial.document), partial);
-    assert.equal(await Photo.portraitEvidence(original, partial.document), null);
+    assert.deepEqual(await AutoMovieRecoveryHumanPhoto.portraitEvidence(edited, partial.document), partial);
+    assert.equal(await AutoMovieRecoveryHumanPhoto.portraitEvidence(original, partial.document), null);
     const resized = author({ ...fit, head: { ...fit.head, faceWidth: fit.head.faceWidth + 1 } });
-    const kept = await Photo.portraitEvidence(resized, record.document, original);
+    const kept = await AutoMovieRecoveryHumanPhoto.portraitEvidence(resized, record.document, original);
     // Values read at the assumed width go with it. What the photo could not show stays recorded.
     assert.deepEqual(kept?.fields.map(({ field }) => field),
       record.fields.filter(({ field, source }) => field !== "faceWidth" && (scale !== undefined || source === "depth"))
         .map(({ field }) => field));
-    assert.equal(await Photo.portraitEvidence(edited, record.document.replace("depth", "scale"), original), null);
-    assert.equal(await Photo.portraitEvidence(edited, fit), null);
-    assert.equal(await Photo.portraitEvidence(original, record.document.replace("depth", "scale")), null);
+    assert.equal(await AutoMovieRecoveryHumanPhoto.portraitEvidence(edited, record.document.replace("depth", "scale"), original), null);
+    assert.equal(await AutoMovieRecoveryHumanPhoto.portraitEvidence(edited, fit), null);
+    assert.equal(await AutoMovieRecoveryHumanPhoto.portraitEvidence(original, record.document.replace("depth", "scale")), null);
   }
 });
 
 test("unusable scales, missing landmarks and out-of-range chords keep the baseline without clipping", () => {
-  const head: IAutoMovieHumanHeadIdentity = baseline();
+  const head: IAutoMovieHumanHeadIdentity = createPhotoHead();
   for (const scale of [null, 0, -1]) {
     const fit: IPhotoFaceFit = fitPhotoFace(head, createPhotoFace(), scale);
     assert.equal(fit.scale, null);
@@ -225,11 +225,11 @@ test("unusable scales, missing landmarks and out-of-range chords keep the baseli
 
 test("another detector with other point numbers gives the same head", () => {
   const face: IPhotoFace = createPhotoFace({ yaw: 4, roll: 12 });
-  const plain: IPhotoFaceFit = fitPhotoFace(baseline(), face, 1 / 3);
+  const plain: IPhotoFaceFit = fitPhotoFace(createPhotoHead(), face, 1 / 3);
   const points: IPhotoFace["points"] = [...face.points].reverse();
   const sites: Record<string, number[]> = Object.fromEntries(Object.entries(MEDIAPIPE_FACE_SITES).map(
     ([name, indices]): [string, number[]] => [name, indices.map((index) => points.length - 1 - index)]));
-  assert.deepEqual(fitPhotoFace(baseline(), { ...face, points }, 1 / 3, undefined, { sites }), plain);
+  assert.deepEqual(fitPhotoFace(createPhotoHead(), { ...face, points }, 1 / 3, undefined, { sites }), plain);
 });
 
 test("separates perspective and width", () => {
@@ -302,7 +302,7 @@ test("separates perspective and width", () => {
     enabled: [true],
   };
 
-  const head: IAutoMovieHumanHeadIdentity = baseline();
+  const head: IAutoMovieHumanHeadIdentity = createPhotoHead();
   const neutralSites = buildFace3D(1);
   const farFace: IPhotoFace = projectPinhole(neutralSites, 300);
   const closeFace: IPhotoFace = projectPinhole(neutralSites, 40);

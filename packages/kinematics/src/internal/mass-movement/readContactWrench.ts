@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IContactWrench } from "./IContactWrench";
@@ -21,18 +21,18 @@ export function readContactWrench(
     "mass" | "gravity" | "acceleration" | "turning" | "force" | "moment"
   >,
 ): IContactWrench {
-  const zero: Vector = { x: 0, y: 0, z: 0 };
-  const all: Vector = V.subtract(
-    V.scale(V.subtract(acceleration, gravity), mass),
+  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const all: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+    AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(acceleration, gravity), mass),
     force,
   );
-  const length: number = V.length(all);
+  const length: number = AutoMovieGeometryVector3.length(all);
   // Scale the summands before addition. Two finite terms may have an
   // unrepresentable sum even though the residual is well resolved.
-  const forceNoise = mass * (ROUNDING * V.length(acceleration) +
-    ROUNDING * V.length(gravity)) + ROUNDING * V.length(force);
-  const turned: Vector = V.subtract(turning, moment);
-  const about: Vector = V.length(turned) <= ROUNDING * V.length(turning) + ROUNDING * V.length(moment)
+  const forceNoise = mass * (ROUNDING * AutoMovieGeometryVector3.length(acceleration) +
+    ROUNDING * AutoMovieGeometryVector3.length(gravity)) + ROUNDING * AutoMovieGeometryVector3.length(force);
+  const turned: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(turning, moment);
+  const about: IAutoMovieVector3 = AutoMovieGeometryVector3.length(turned) <= ROUNDING * AutoMovieGeometryVector3.length(turning) + ROUNDING * AutoMovieGeometryVector3.length(moment)
     ? zero
     : turned;
   if (length < Infinity && length <= forceNoise)
@@ -46,19 +46,19 @@ export function readContactWrench(
   const normal = Number.MIN_VALUE / Number.EPSILON;
   if (square < normal || square === Infinity || length * scale < normal ||
       scale > Number.MAX_VALUE / 3 / length) {
-    const axis = V.normalize(all);
+    const axis = AutoMovieGeometryVector3.normalize(all);
     const unit = { x: about.x / scale, y: about.y / scale, z: about.z / scale };
-    const arm = V.cross(axis, unit);
+    const arm = AutoMovieGeometryVector3.cross(axis, unit);
     const ratio = scale / length;
     const shift = ratio === Infinity
       ? { x: arm.x * scale / length, y: arm.y * scale / length, z: arm.z * scale / length }
-      : V.scale(arm, ratio);
-    return { force: all, moment: about, shift, twist: V.dot(axis, unit) * scale };
+      : AutoMovieGeometryVector3.scale(arm, ratio);
+    return { force: all, moment: about, shift, twist: AutoMovieGeometryVector3.dot(axis, unit) * scale };
   }
   return {
     force: all,
     moment: about,
-    shift: V.scale(V.cross(all, about), 1 / square),
-    twist: V.dot(all, about) / length,
+    shift: AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.cross(all, about), 1 / square),
+    twist: AutoMovieGeometryVector3.dot(all, about) / length,
   };
 }

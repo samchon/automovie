@@ -26,7 +26,7 @@ export function projectParallelSections(
   readonly secondAxis: { readonly left: number; readonly right: number }[][];
 } {
   for (let i: number = 1; i < cuts.length; ++i) {
-    if (!(cuts[i]! > cuts[i - 1]!)) {
+    if (cuts[i]! <= cuts[i - 1]!) {
       throw new RangeError("Expected strictly ascending section cut coordinates.");
     }
   }

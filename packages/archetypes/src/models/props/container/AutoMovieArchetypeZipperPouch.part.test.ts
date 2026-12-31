@@ -6,13 +6,13 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeZipperPouch as ZipperPouch } from "./AutoMovieArchetypeZipperPouch";
+import { AutoMovieArchetypeZipperPouch } from "./AutoMovieArchetypeZipperPouch";
 
 test("holds only the four measured pouch panels between the base and the mouth", () => {
   const sheet = { fabric: { bending: 0.000015, damping: 0.05 }, source: "panel test" };
-  assertObjectPart(ZipperPouch.part({ sheet }), { kg: 0.06, size: [0.21, undefined, 0.1] });
+  assertObjectPart(AutoMovieArchetypeZipperPouch.part({ sheet }), { kg: 0.06, size: [0.21, undefined, 0.1] });
   for (const cloth of [sheet, undefined]) {
-    const part = ZipperPouch.part({ sheet: cloth });
+    const part = AutoMovieArchetypeZipperPouch.part({ sheet: cloth });
     const result = AutoMovieGeometryModel.assemblePart({ id: "pouch", root: { part } });
     assert.ok(result.success, JSON.stringify(result.success ? null : result.errors));
     const yields = Object.values(result.value.model.yields);
@@ -29,8 +29,8 @@ test("holds only the four measured pouch panels between the base and the mouth",
 });
 
 test("parts a pouch's lips one pair after the other behind its tab", () => {
-  assertObjectPart(ZipperPouch.part(), { kg: 0.06, size: [0.21, undefined, 0.1] });
-  readObjects({ pouch: ZipperPouch.part() }, ({ compiler, site }) => {
+  assertObjectPart(AutoMovieArchetypeZipperPouch.part(), { kg: 0.06, size: [0.21, undefined, 0.1] });
+  readObjects({ pouch: AutoMovieArchetypeZipperPouch.part() }, ({ compiler, site }) => {
     const lips = [1, 2, 3, 4].map((index) => `frontLip${index}`);
     const reader = requireArchetypeFixture(
       compiler.parts.prepare("pouch", {

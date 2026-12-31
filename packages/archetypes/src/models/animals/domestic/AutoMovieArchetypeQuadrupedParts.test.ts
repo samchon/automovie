@@ -10,16 +10,16 @@ import { openPartFixture } from "../../../internal/test/archetypes/openPartFixtu
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { tallyPartColors } from "../../../internal/test/archetypes/tallyPartColors";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
-import { AutoMovieArchetypeFoal as Foal } from "../equid/AutoMovieArchetypeFoal";
-import { AutoMovieArchetypeHorse as Horse } from "../equid/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeCamel as Camel } from "../wildlife/AutoMovieArchetypeCamel";
-import { AutoMovieArchetypeDeer as Deer } from "../wildlife/AutoMovieArchetypeDeer";
-import { AutoMovieArchetypeDog as Dog } from "./AutoMovieArchetypeDog";
-import { AutoMovieArchetypeOx as Ox } from "./AutoMovieArchetypeOx";
-import { AutoMovieArchetypeQuadruped as Quadruped } from "./AutoMovieArchetypeQuadruped";
-import { AutoMovieArchetypeQuadrupedBody as Body } from "./AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeFoal } from "../equid/AutoMovieArchetypeFoal";
+import { AutoMovieArchetypeHorse } from "../equid/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeCamel } from "../wildlife/AutoMovieArchetypeCamel";
+import { AutoMovieArchetypeDeer } from "../wildlife/AutoMovieArchetypeDeer";
+import { AutoMovieArchetypeDog } from "./AutoMovieArchetypeDog";
+import { AutoMovieArchetypeOx } from "./AutoMovieArchetypeOx";
+import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
 const near = (
   actual: number,
@@ -47,7 +47,7 @@ const withParts = (
 const LIMBS = ["leftFore", "rightFore", "leftHind", "rightHind"] as const;
 
 /** The published height at the withers of each kind, metres, and its whole mass, kilograms. */
-const KINDS: Readonly<Record<Quadruped.Kind, readonly [withers: number, mass: number]>> = {
+const KINDS: Readonly<Record<AutoMovieArchetypeQuadruped.Kind, readonly [withers: number, mass: number]>> = {
   horse: [1.72, 640],
   pony: [1.2954, 327.5],
   donkey: [1.1262, 151.4],
@@ -99,9 +99,9 @@ function checkContactFrames({ compiler }: IPartFixture, id: string): void {
 
 test("stands every kind of animal level on its own four soles", () => {
   withParts(
-    Object.fromEntries(Quadruped.KINDS.map((kind) => [kind, Quadruped.part({ kind })])),
+    Object.fromEntries(AutoMovieArchetypeQuadruped.KINDS.map((kind) => [kind, AutoMovieArchetypeQuadruped.part({ kind })])),
     (fixture) => {
-      for (const kind of Quadruped.KINDS) {
+      for (const kind of AutoMovieArchetypeQuadruped.KINDS) {
         checkContactFrames(fixture, kind);
         const [withers, mass] = KINDS[kind];
         near(fixture.weigh(kind).mass, mass, `${kind} mass`, 1e-6 * mass);
@@ -130,7 +130,7 @@ test("stands every kind of animal level on its own four soles", () => {
 });
 
 test("lays a horse's bones out by its measured proportions", () => {
-  withParts({ horse: Horse.part() }, (fixture) => {
+  withParts({ horse: AutoMovieArchetypeHorse.part() }, (fixture) => {
     const at = (port: string) => fixture.port("horse", port).at;
     // Over the 1.72 m at the withers: the back 0.95, a trunk of 0.813, and the poll 0.27 above
     // the back and 0.27 ahead of the shoulder joints.
@@ -152,7 +152,7 @@ test("lays a horse's bones out by its measured proportions", () => {
 });
 
 test("swings the far end of a hanging bone back and a raised one ahead", () => {
-  withParts({ horse: Horse.part() }, (fixture) => {
+  withParts({ horse: AutoMovieArchetypeHorse.part() }, (fixture) => {
     const move = (port: string, control: string): readonly number[] => {
       const [rest, moved] = [
         fixture.port("horse", port).at,
@@ -161,7 +161,7 @@ test("swings the far end of a hanging bone back and a raised one ahead", () => {
       return moved.map((value, k) => value - rest[k]!);
     };
     for (const limb of LIMBS)
-      for (const bone of Body.BONES[limb]) {
+      for (const bone of AutoMovieArchetypeQuadrupedBody.BONES[limb]) {
         const [aside, , ahead] = move(limb, bone);
         near(aside!, 0, `${bone} stays in its plane`);
         // The hind digit points ahead, so its sole swings down and back too.
@@ -196,7 +196,7 @@ test("mirrors a gait by the values of the other side", () => {
     tailAbduction: 15,
     leftEarTwist: 30,
   };
-  const symmetry = Horse.part().rig!.symmetries![0]!;
+  const symmetry = AutoMovieArchetypeHorse.part().rig!.symmetries![0]!;
   const inverted: ReadonlySet<string> = new Set(
     symmetry.values?.map(({ coordinate }) => coordinate.of),
   );
@@ -209,7 +209,7 @@ test("mirrors a gait by the values of the other side", () => {
       inverted.has(control) ? -value : value,
     ]),
   );
-  withParts({ horse: Horse.part(), dog: Dog.part() }, (fixture) => {
+  withParts({ horse: AutoMovieArchetypeHorse.part(), dog: AutoMovieArchetypeDog.part() }, (fixture) => {
     for (const id of ["horse", "dog"])
       for (const port of [...LIMBS, "head", "tailTip", "leftEar", "leftForeHoof"]) {
         const across: string = port.replace(/^(left|right)/, (side) =>
@@ -229,7 +229,7 @@ test("mirrors a gait by the values of the other side", () => {
 });
 
 test("lifts one foot and leaves the planted ones where they stand", () => {
-  withParts({ dog: Dog.part() }, (fixture) => {
+  withParts({ dog: AutoMovieArchetypeDog.part() }, (fixture) => {
     const lift = { leftForeHumerus: -10, leftForeRadius: -15, leftForeCannon: 30 };
     assert.ok(fixture.port("dog", "leftFore", lift).at[1] > 0.01, "lifted");
     for (const limb of LIMBS.slice(1))
@@ -239,7 +239,7 @@ test("lifts one foot and leaves the planted ones where they stand", () => {
 
 test("keeps one animal as it stands when the other grows", () => {
   withParts(
-    { mare: Horse.part(), foal: Foal.part(), wall: Horse.part({ saddleBehind: 0.45 }) },
+    { mare: AutoMovieArchetypeHorse.part(), foal: AutoMovieArchetypeFoal.part(), wall: AutoMovieArchetypeHorse.part({ saddleBehind: 0.45 }) },
     (fixture) => {
       const read = (id: string) => ({
         sole: fixture.port(id, "leftFore", { leftForeCannon: 20 }),
@@ -247,7 +247,7 @@ test("keeps one animal as it stands when the other grows", () => {
         mass: fixture.weigh(id),
       });
       const [mare, foal] = [read("mare"), read("foal")];
-      const grown = A.model("mare", A.use(Horse.part({ withersHeight: 1.892, massKg: 700 })));
+      const grown = AutoMovieArchetypePart.model("mare", AutoMovieArchetypePart.use(AutoMovieArchetypeHorse.part({ withersHeight: 1.892, massKg: 700 })));
       assert.ok(fixture.compiler.parts.update(grown).success);
       assert.deepEqual(read("foal"), foal);
       assertTriple(
@@ -266,8 +266,8 @@ const BAND = { type: "estimate", reason: "a range round the size of a warmblood"
 
 test("takes the middle and both ends of a drawn height and girth", () => {
   const drawn = (values?: Readonly<Record<string, number>>) =>
-    A.use(
-      Horse.part({ withersHeight: quantity("height"), girth: quantity("girth") }),
+    AutoMovieArchetypePart.use(
+      AutoMovieArchetypeHorse.part({ withersHeight: quantity("height"), girth: quantity("girth") }),
       {
         draw: {
           family: "horse",
@@ -288,7 +288,7 @@ test("takes the middle and both ends of a drawn height and girth", () => {
       high: drawn({ height: 1.8 }),
       slim: drawn({ girth: 1.8 }),
       wide: drawn({ girth: 2.1 }),
-      plain: Horse.part({ withersHeight: 1.65, girth: 1.95 }),
+      plain: AutoMovieArchetypeHorse.part({ withersHeight: 1.65, girth: 1.95 }),
     },
     (fixture) => {
       for (const [id, height] of [["middle", 1.65], ["low", 1.5], ["high", 1.8], ["slim", 1.65]] as const) {
@@ -365,7 +365,7 @@ const TACK = {
 } satisfies Record<string, AutoMovieArchetypeEquid.ITack>;
 
 test("hangs a stirrup from the measured drop and stops it at its limits", () => {
-  withParts({ horse: Horse.part({ tack: TACK.saddle }) }, (fixture) => {
+  withParts({ horse: AutoMovieArchetypeHorse.part({ tack: TACK.saddle }) }, (fixture) => {
     const back: number = 0.95 * 1.72;
     const iron = (side: "left" | "right", values?: Readonly<Record<string, number>>) =>
       fixture.port("horse", `${side}Stirrup`, values);
@@ -423,11 +423,11 @@ const CONTACTS: Readonly<Record<keyof typeof TACK | "bare", readonly string[]>> 
 
 test("offers every bone and every contact of the tack that an animal wears", () => {
   const udder = { station: 0.3, drop: 0.15 };
-  const parts: Record<string, IAutoMoviePartAssembly> = { bare: Horse.part({ udder }) };
+  const parts: Record<string, IAutoMoviePartAssembly> = { bare: AutoMovieArchetypeHorse.part({ udder }) };
   for (const [name, tack] of Object.entries(TACK)) {
-    parts[name] = Horse.part({ tack });
+    parts[name] = AutoMovieArchetypeHorse.part({ tack });
     // The whole of the dog and two pads made for a horse.
-    parts[`${name}/dog`] = Dog.part({ tack, massKg: 70 });
+    parts[`${name}/dog`] = AutoMovieArchetypeDog.part({ tack, massKg: 70 });
   }
   withParts(parts, (fixture) => {
     for (const [id, part] of Object.entries(parts)) {
@@ -442,7 +442,7 @@ test("offers every bone and every contact of the tack that an animal wears", () 
             for (const contact of group) assert.ok(!sites.has(contact), contact);
       for (const contact of CONTACTS[name as keyof typeof CONTACTS])
         assert.ok(sites.has(contact), `${id} has no ${contact}`);
-      for (const bone of ["hindquarters", "neck", "head", ...Body.TAIL, ...LIMBS.flatMap((limb) => Body.BONES[limb])])
+      for (const bone of ["hindquarters", "neck", "head", ...AutoMovieArchetypeQuadrupedBody.TAIL, ...LIMBS.flatMap((limb) => AutoMovieArchetypeQuadrupedBody.BONES[limb])])
         assert.ok(part.controls?.[bone] !== undefined, `${id} has no ${bone}`);
       for (const bone of kind === undefined ? ["jaw", "lip"] : [])
         assert.ok(part.controls?.[bone] !== undefined, `${id} has no ${bone}`);
@@ -460,10 +460,10 @@ test("tells the measured Huskies apart and leads one by its collar", () => {
   const collar = { width: 0.03, thickness: 0.004, leadLength: 1.2, leadRadius: 0.005 };
   withParts(
     {
-      pet: Dog.part({ cohort: "pet" }),
-      show: Dog.part({ cohort: "show" }),
-      sled: Dog.part({ cohort: "sled", collar }),
-      right: Dog.part({ collar: { ...collar, side: "right", handHeight: 0.9 } }),
+      pet: AutoMovieArchetypeDog.part({ cohort: "pet" }),
+      show: AutoMovieArchetypeDog.part({ cohort: "show" }),
+      sled: AutoMovieArchetypeDog.part({ cohort: "sled", collar }),
+      right: AutoMovieArchetypeDog.part({ collar: { ...collar, side: "right", handHeight: 0.9 } }),
     },
     (fixture) => {
       // The height of the back is that of the tail's base in the table.
@@ -520,9 +520,9 @@ test("gives an ox its horns, the places of a roper's loop, a yoke and a pack", (
   const yoke = { width: 1, radius: 0.04, neckAt: 0.2, clearance: 0.05, hook: HOOK };
   withParts(
     {
-      ox: Ox.part({ equipment: { yoke, pack: FRAME } }),
-      polled: Ox.part({ horns: false }),
-      long: Ox.part({ horns: { length: 0.6, lean: 90 } }),
+      ox: AutoMovieArchetypeOx.part({ equipment: { yoke, pack: FRAME } }),
+      polled: AutoMovieArchetypeOx.part({ horns: false }),
+      long: AutoMovieArchetypeOx.part({ horns: { length: 0.6, lean: 90 } }),
     },
     (fixture) => {
       assert.ok(!fixture.sites("polled").includes("horns"));
@@ -560,20 +560,20 @@ test("gives an ox its horns, the places of a roper's loop, a yoke and a pack", (
 test("lays a camel's humps along its back and passes a pack over them", () => {
   withParts(
     {
-      one: Camel.part({ cohort: "maur5" }),
-      two: Camel.part({
+      one: AutoMovieArchetypeCamel.part({ cohort: "maur5" }),
+      two: AutoMovieArchetypeCamel.part({
         humps: [
           { radius: 0.12, behind: -0.2 },
           { radius: 0.1, behind: 0.25, rise: 0.05 },
         ],
       }),
-      none: Camel.part({ humps: [] }),
-      pack: Camel.part({ humps: [{ radius: 0.12, behind: 0 }], equipment: { pack: FRAME } }),
-      rear: Camel.part({
+      none: AutoMovieArchetypeCamel.part({ humps: [] }),
+      pack: AutoMovieArchetypeCamel.part({ humps: [{ radius: 0.12, behind: 0 }], equipment: { pack: FRAME } }),
+      rear: AutoMovieArchetypeCamel.part({
         humps: [{ radius: 0.12, behind: -0.2 }, { radius: 0.1, behind: 0.2, rise: 0.06 }],
         equipment: { pack: FRAME },
       }),
-      front: Camel.part({
+      front: AutoMovieArchetypeCamel.part({
         humps: [{ radius: 0.14, behind: -0.2 }, { radius: 0.1, behind: 0.2 }],
         equipment: { pack: FRAME },
       }),
@@ -639,11 +639,11 @@ test("lays a camel's humps along its back and passes a pack over them", () => {
 test("crowns a stag to the measured width and leaves a hind bare", () => {
   withParts(
     {
-      stag: Deer.part(),
-      hind: Deer.part({ cohort: "boso-adult-female" }),
-      horned: Deer.part({ cohort: "boso-adult-female", antlers: true, antlerForm: { tines: 0 } }),
-      shed: Deer.part({ antlers: false }),
-      wide: Deer.part({ antlerForm: { tipWidth: 0.6 } }),
+      stag: AutoMovieArchetypeDeer.part(),
+      hind: AutoMovieArchetypeDeer.part({ cohort: "boso-adult-female" }),
+      horned: AutoMovieArchetypeDeer.part({ cohort: "boso-adult-female", antlers: true, antlerForm: { tines: 0 } }),
+      shed: AutoMovieArchetypeDeer.part({ antlers: false }),
+      wide: AutoMovieArchetypeDeer.part({ antlerForm: { tipWidth: 0.6 } }),
     },
     (fixture) => {
       near(fixture.weigh("hind").mass, 39.5, "hind mass");
@@ -667,9 +667,9 @@ test("crowns a stag to the measured width and leaves a hind bare", () => {
 });
 
 test("refuses an impossible antler spread and invalid numbers of tines", () => {
-  refusePart(Deer.part({ antlerForm: { tipWidth: 1.4 } }), /perpendicular offset exceeds/);
+  refusePart(AutoMovieArchetypeDeer.part({ antlerForm: { tipWidth: 1.4 } }), /perpendicular offset exceeds/);
   for (const tines of [2.5, -1, 0x100000000])
-    refusePart(Deer.part({ antlerForm: { tines } }), /tines/);
+    refusePart(AutoMovieArchetypeDeer.part({ antlerForm: { tines } }), /tines/);
 });
 
 test("tells coat, tail, horns and tack apart by color", () => {
@@ -678,16 +678,16 @@ test("tells coat, tail, horns and tack apart by color", () => {
   const collar = { width: 0.03, thickness: 0.004, leadLength: 1.2, leadRadius: 0.005 };
   withParts(
     {
-      horse: Horse.part({ colors: { coat, tail } }),
-      ridden: Horse.part({
+      horse: AutoMovieArchetypeHorse.part({ colors: { coat, tail } }),
+      ridden: AutoMovieArchetypeHorse.part({
         colors: { coat, tail },
         tack: { saddle: RIDING, colors: { saddle: leather, metal: steel } },
       }),
-      ox: Ox.part({ colors: { coat, tail, horns, ears: coat } }),
-      polled: Ox.part({ colors: { coat, tail, ears: coat }, horns: false }),
-      stag: Deer.part({ colors: { coat, tail, antlers: horns } }),
-      dog: Dog.part({ colors: { coat, tail }, collar: { ...collar, colors: { collar: leather, lead: steel } } }),
-      plain: Horse.part(),
+      ox: AutoMovieArchetypeOx.part({ colors: { coat, tail, horns, ears: coat } }),
+      polled: AutoMovieArchetypeOx.part({ colors: { coat, tail, ears: coat }, horns: false }),
+      stag: AutoMovieArchetypeDeer.part({ colors: { coat, tail, antlers: horns } }),
+      dog: AutoMovieArchetypeDog.part({ colors: { coat, tail }, collar: { ...collar, colors: { collar: leather, lead: steel } } }),
+      plain: AutoMovieArchetypeHorse.part(),
     },
     (fixture) => {
       const paint = (id: string) => tallyPartColors(fixture, id);
@@ -714,16 +714,16 @@ test("tells coat, tail, horns and tack apart by color", () => {
 
 test("keeps mass, bones and contacts in high detail", () => {
   const parts = {
-    horse: Horse.part({ tack: TACK.trick }),
-    dog: Dog.part({ tack: TACK.harness }),
-    deer: Deer.part(),
-    camel: Camel.part(),
+    horse: AutoMovieArchetypeHorse.part({ tack: TACK.trick }),
+    dog: AutoMovieArchetypeDog.part({ tack: TACK.harness }),
+    deer: AutoMovieArchetypeDeer.part(),
+    camel: AutoMovieArchetypeCamel.part(),
   };
   withParts(
     Object.fromEntries(
       Object.entries(parts).flatMap(([name, part]) => [
-        [name, A.use(part)],
-        [`${name}/high`, A.use(part, { detail: "high" })],
+        [name, AutoMovieArchetypePart.use(part)],
+        [`${name}/high`, AutoMovieArchetypePart.use(part, { detail: "high" })],
       ]),
     ),
     (fixture) => {

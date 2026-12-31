@@ -1,6 +1,6 @@
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { turnedForm } from "../detail-forms/turnedForm";
@@ -48,15 +48,15 @@ const ROLLER: IDetailForm.Dress = {
 
 /** Sleeves with their plates. */
 const LOADED: readonly IDetailForm.Row[] = [
-  [/^sleeve-/, A.barSleeve],
-  [/^discs-/, A.loadPlate],
+  [/^sleeve-/, APPARATUS_DRESSES.barSleeve],
+  [/^discs-/, APPARATUS_DRESSES.loadPlate],
 ];
 
 /** Which form draws each part of the strength equipment. */
 export const STRENGTH_DRESSES = {
   battleRope: [
     [/^bight$/, windings(10, 0.88)],
-    [/^handle-/, A.grip],
+    [/^handle-/, APPARATUS_DRESSES.grip],
   ],
   curlBar: [[/^(middle|inner-|outer-)/, KNURLED_LENGTH], ...LOADED],
   trapBar: [[/^(handle-|high-)/, KNURLED_LENGTH], ...LOADED],
@@ -87,7 +87,7 @@ export const STRENGTH_DRESSES = {
   ],
   foamRoller: [[/^roller$/, ROLLER]],
   landmine: [
-    [/^plate$/, A.sheetY],
+    [/^plate$/, APPARATUS_DRESSES.sheetY],
     [/^arm$/, bar],
     [/^tube$/, easedRing],
     [
@@ -107,26 +107,26 @@ export const STRENGTH_DRESSES = {
   ],
   legPress: [
     ...SEATED_DRESS,
-    [/^foot-plate$/, A.treadBack],
-    [/^pegs$/, A.beadedBar],
-    [/^discs-/, A.loadPlate],
+    [/^foot-plate$/, APPARATUS_DRESSES.treadBack],
+    [/^pegs$/, APPARATUS_DRESSES.beadedBar],
+    [/^discs-/, APPARATUS_DRESSES.loadPlate],
     [
       /^(spine|cross|rail|leg|skid|runner|seat-post|back-post|hold-bar)/,
-      A.tubeY,
+      APPARATUS_DRESSES.tubeY,
     ],
   ],
   suspensionTrainer: [
-    [/^handle-/, A.grip],
+    [/^handle-/, APPARATUS_DRESSES.grip],
     [/^loop$/, bar],
   ],
   resistanceBand: [
-    [/^handle-/, A.grip],
+    [/^handle-/, APPARATUS_DRESSES.grip],
     [/^bend-/, easedRing],
   ],
-  weightPlate: [[/^(disc|hub|rim)$/, A.loadPlate]],
+  weightPlate: [[/^(disc|hub|rim)$/, APPARATUS_DRESSES.loadPlate]],
   wristRoller: [
     [/^middle$/, bar],
-    [/^grip-/, A.grip],
+    [/^grip-/, APPARATUS_DRESSES.grip],
     [/^clip$/, bar],
   ],
 } as const satisfies Readonly<Record<string, readonly IDetailForm.Row[]>>;

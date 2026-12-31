@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeControl as Control } from "../../../models/architecture/interior/AutoMovieArchetypeControl";
+import { AutoMovieArchetypeControl } from "../../../models/architecture/interior/AutoMovieArchetypeControl";
 import { authoredLimits } from "../../authored-measures/authoredLimits";
 import { CONTROL_LEVER_FIT } from "../../mounted-fixtures/CONTROL_LEVER_FIT";
 import { FIXTURE_SIZES } from "../../mounted-fixtures/FIXTURE_SIZES";
@@ -32,24 +32,24 @@ const STOP = {
 } as const;
 
 /** Declare a ball lever or a selector dial on a panel in the `XY` plane, toward `+Z`. */
-export function declareControlPart(params: Control.IPartParams): IAutoMoviePartAssembly {
+export function declareControlPart(params: AutoMovieArchetypeControl.IPartParams): IAutoMoviePartAssembly {
   return params.kind === "lever" ? lever(params) : dial(params);
 }
 
 /** A lever on a shaft, whose arm points up at rest and rises off the panel to its ball. */
-function lever(params: Control.ILeverPartParams): IAutoMoviePartAssembly {
+function lever(params: AutoMovieArchetypeControl.ILeverPartParams): IAutoMoviePartAssembly {
   const { kind: _kind, lever: model, turn, reverse, mass, drawings, ...stated } = params;
-  const listed = Control.LEVERS[model ?? "100"];
-  const size = sized<Control.Dimension>(
-    { ...listed, height: middling(Control.BANDS.height), rise: FIXTURE_SIZES.lever.rise },
+  const listed = AutoMovieArchetypeControl.LEVERS[model ?? "100"];
+  const size = sized<AutoMovieArchetypeControl.Dimension>(
+    { ...listed, height: middling(AutoMovieArchetypeControl.BANDS.height), rise: FIXTURE_SIZES.lever.rise },
     { ...stated, mass, turn, reverse },
   );
-  return declareDrawnPart<Control.Dimension>(
+  return declareDrawnPart<AutoMovieArchetypeControl.Dimension>(
     {
       family: "control",
-      units: Control.UNITS,
+      units: AutoMovieArchetypeControl.UNITS,
       limits: {
-        ...authoredLimits<Control.Dimension>(Control.UNITS, {
+        ...authoredLimits<AutoMovieArchetypeControl.Dimension>(AutoMovieArchetypeControl.UNITS, {
           height: "The lever's shaft stands above the floor.",
           length: "The arm reaches from the shaft to the ball.",
           knob: "The ball has a diameter.",
@@ -76,10 +76,10 @@ function lever(params: Control.ILeverPartParams): IAutoMoviePartAssembly {
 
 /** A missing pair of stops allows free rotation. One stated stop closes the other end at rest. */
 function leverAssembly(
-  size: Readonly<Record<Control.Dimension, PartMeasure>>,
+  size: Readonly<Record<AutoMovieArchetypeControl.Dimension, PartMeasure>>,
   turn: PartMeasure | undefined,
   reverse: PartMeasure | undefined,
-  drawings: Control.IPartOptions["drawings"],
+  drawings: AutoMovieArchetypeControl.IPartOptions["drawings"],
 ): IAutoMoviePartAssembly {
   const { height, length, bore, rise } = size;
   const half: PartMeasure = times(0.5, bore);
@@ -126,20 +126,20 @@ function leverAssembly(
 }
 
 /** A round head with a bar across it, upright at rest. */
-function dial(params: Control.IDialPartParams): IAutoMoviePartAssembly {
-  const { kind: _kind, mass = Control.SELECTOR.mass, build, drawings, ...stated } = params;
-  const { bezel, barLength, barWidth } = { ...Control.DIAL, ...build };
-  const { head: across, proud: out, turn: way } = Control.SELECTOR;
-  const size = sized<Control.Dimension>(
-    { height: middling(Control.BANDS.height), head: across, proud: out, turn: way, reverse: way },
+function dial(params: AutoMovieArchetypeControl.IDialPartParams): IAutoMoviePartAssembly {
+  const { kind: _kind, mass = AutoMovieArchetypeControl.SELECTOR.mass, build, drawings, ...stated } = params;
+  const { bezel, barLength, barWidth } = { ...AutoMovieArchetypeControl.DIAL, ...build };
+  const { head: across, proud: out, turn: way } = AutoMovieArchetypeControl.SELECTOR;
+  const size = sized<AutoMovieArchetypeControl.Dimension>(
+    { height: middling(AutoMovieArchetypeControl.BANDS.height), head: across, proud: out, turn: way, reverse: way },
     { ...stated, mass },
   );
-  return declareDrawnPart<Control.Dimension>(
+  return declareDrawnPart<AutoMovieArchetypeControl.Dimension>(
     {
       family: "control",
-      units: Control.UNITS,
+      units: AutoMovieArchetypeControl.UNITS,
       limits: {
-        ...authoredLimits<Control.Dimension>(Control.UNITS, {
+        ...authoredLimits<AutoMovieArchetypeControl.Dimension>(AutoMovieArchetypeControl.UNITS, {
           height: "The selector stands above the floor.",
           head: "The head has a diameter.",
           proud: "The head stands off the panel.",

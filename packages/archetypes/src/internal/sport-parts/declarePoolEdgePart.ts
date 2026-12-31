@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMovieArchetypePoolEdge";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { COURT_COLORS } from "../field-and-court/COURT_COLORS";
@@ -42,9 +42,9 @@ export function declarePoolEdgePart(
   const massKg: Measure = input.massKg ?? 3050;
   const colors = { ...COURT_COLORS.poolEdge, ...input.colors };
 
-  const wallH: Measure = M.plus(freeboard, poolDepth);
-  const waterY: Measure = M.times(-1, freeboard);
-  const restY: Measure = M.less(waterY, ledgeDepth);
+  const wallH: Measure = MEASURE.plus(freeboard, poolDepth);
+  const waterY: Measure = MEASURE.times(-1, freeboard);
+  const restY: Measure = MEASURE.less(waterY, ledgeDepth);
 
   const solids: Record<string, IStandingBodies.Solid> = {
     wall: {
@@ -52,7 +52,7 @@ export function declarePoolEdgePart(
       color: colors.wall,
       weight: { type: "allocated" },
       shape: { type: "box", width, height: wallH, depth: deck },
-      at: [0, M.times(-0.5, wallH), M.times(-0.5, deck)],
+      at: [0, MEASURE.times(-0.5, wallH), MEASURE.times(-0.5, deck)],
       drawing: APPARATUS_DRESSES.sheetY,
     },
     restLedge: {
@@ -60,7 +60,7 @@ export function declarePoolEdgePart(
       color: colors.wall,
       weight: { type: "allocated" },
       shape: { type: "box", width, height: ledge, depth: ledgeWidth },
-      at: [0, M.less(restY, M.times(0.5, ledge)), M.times(0.5, ledgeWidth)],
+      at: [0, MEASURE.less(restY, MEASURE.times(0.5, ledge)), MEASURE.times(0.5, ledgeWidth)],
     },
   };
 
@@ -71,11 +71,11 @@ export function declarePoolEdgePart(
       surface: { type: "point" },
     },
     deckFace: {
-      at: [0, 0, M.times(-0.5, deck)],
+      at: [0, 0, MEASURE.times(-0.5, deck)],
       surface: { type: "rectangle", width, depth: deck },
     },
     wall: {
-      at: [0, M.times(-0.5, wallH), 0],
+      at: [0, MEASURE.times(-0.5, wallH), 0],
       turn: PART_FRAMES.Y_TO_POS_Z,
       surface: { type: "rectangle", width, depth: wallH },
     },
@@ -103,31 +103,31 @@ export function declarePoolEdgePart(
     const grip: Measure = input.grip ?? 0.03;
     const handRoom: Measure = input.handRoom ?? 0.08;
 
-    const rise: Measure = M.less(platformHeight, freeboard);
-    const halfSize: Measure = M.times(0.5, platformSize);
-    const halfSlab: Measure = M.times(0.5, slab);
+    const rise: Measure = MEASURE.less(platformHeight, freeboard);
+    const halfSize: Measure = MEASURE.times(0.5, platformSize);
+    const halfSlab: Measure = MEASURE.times(0.5, slab);
 
-    const setback: Measure = M.plus(grip, handRoom);
-    const sole: Measure = M.less(platformSize, setback);
-    const behindZ: Measure = M.times(-0.5, M.plus(platformSize, setback));
-    const pedHeight: Measure = M.less(rise, M.times(0.5, slab));
-    const handY: Measure = M.less(gripHeight, freeboard);
-    const gripR: Measure = M.times(0.5, grip);
-    const barZ: Measure = M.times(-0.5, grip);
+    const setback: Measure = MEASURE.plus(grip, handRoom);
+    const sole: Measure = MEASURE.less(platformSize, setback);
+    const behindZ: Measure = MEASURE.times(-0.5, MEASURE.plus(platformSize, setback));
+    const pedHeight: Measure = MEASURE.less(rise, MEASURE.times(0.5, slab));
+    const handY: Measure = MEASURE.less(gripHeight, freeboard);
+    const gripR: Measure = MEASURE.times(0.5, grip);
+    const barZ: Measure = MEASURE.times(-0.5, grip);
 
     solids["pedestal"] = {
       material: "composite",
       color: colors.pedestal,
       weight: { type: "allocated" },
       shape: { type: "box", width: platformSize, height: pedHeight, depth: sole },
-      at: [0, M.times(0.5, pedHeight), behindZ],
+      at: [0, MEASURE.times(0.5, pedHeight), behindZ],
     };
     solids["top"] = {
       material: "composite",
       color: colors.platform,
       weight: { type: "allocated" },
       shape: { type: "box", width: platformSize, height: slab, depth: platformSize },
-      at: [0, rise, M.times(-1, halfSize)],
+      at: [0, rise, MEASURE.times(-1, halfSize)],
       origin: [0, halfSlab, 0],
       turn: turnedFrame("x", slope),
       sites: {
@@ -146,7 +146,7 @@ export function declarePoolEdgePart(
       material: "steel",
       color: colors.grip,
       weight: { type: "allocated" },
-      ...strutBetween([M.times(-1, halfSize), handY, barZ], [halfSize, handY, barZ], gripR),
+      ...strutBetween([MEASURE.times(-1, halfSize), handY, barZ], [halfSize, handY, barZ], gripR),
     };
 
     sites["backstrokeGrip"] = {

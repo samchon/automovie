@@ -51,11 +51,15 @@ export function prepareImplicitContactSmoothing(
   const BELT: number = 2;
 
   /**
-   * Four damped Jacobi sweeps grade a contact step smoothly across four rings
-   * around the contact patch while keeping the diffusion strictly 1-Lipschitz.
+   * A neighbour average with eigenvalue q multiplies a mode by 1 - w(1 - q).
+   * For modes retaining at most half a peak (q from -1 to 1/2), balancing
+   * the two endpoint magnitudes gives w = 4/5 and a factor of at most 3/5.
+   * Four is the first pass count that brings that factor below the retained
+   * centre weight 1/5. This sets the reach of the linear filter. The obstacle
+   * and seam constraints still apply on each pass.
    */
   const PASSES: number = 4;
-  const DAMPING: number = 0.8;
+  const DAMPING: number = 4 / 5;
   const KEEP: number = 1 - DAMPING;
 
   const {

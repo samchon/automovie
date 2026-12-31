@@ -1,7 +1,7 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IMassBurden } from "./IMassBurden";
@@ -27,7 +27,7 @@ import { prepareMassCarry } from "./prepareMassCarry";
 import { readMassLeads } from "./readMassLeads";
 import { sortSeconds } from "./sortSeconds";
 
-const NONE: Vector = { x: 0, y: 0, z: 0 };
+const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /** A level way that nothing reads. */
 const STILL: IMassPoint = { place: NONE, rate: NONE };
@@ -45,7 +45,7 @@ export function layMassCourse(
   burdens: (
     second: number,
     side: AutoMovieCompilerSide,
-    centre: Vector,
+    centre: IAutoMovieVector3,
   ) => readonly IMassBurden[],
 ): IMassLaid {
   const { stretches, base } = course;
@@ -273,7 +273,7 @@ export function layMassCourse(
         ],
         read: (second, side, bearer) => {
           const [a, b] = [level.read(second, side, bearer), height.read(second, side, bearer)];
-          return { place: V.add(a.place, b.place), rate: V.add(a.rate, b.rate) };
+          return { place: AutoMovieGeometryVector3.add(a.place, b.place), rate: AutoMovieGeometryVector3.add(a.rate, b.rate) };
         },
       },
       leans.map((lean) => lean !== null),

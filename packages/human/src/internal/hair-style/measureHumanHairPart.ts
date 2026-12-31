@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -26,19 +26,19 @@ function reach(
   from: AutoMovieVector3Tuple,
   to: AutoMovieVector3Tuple,
 ): number {
-  const axis: AutoMovieVector3Tuple = V.cross(from, to);
-  const size: number = V.norm(axis);
-  if (size < 1e-9) return Math.min(V.distance(at, from), V.distance(at, to));
+  const axis: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(from, to);
+  const size: number = AutoMovieGeometrySolidVector.norm(axis);
+  if (size < 1e-9) return Math.min(AutoMovieGeometrySolidVector.distance(at, from), AutoMovieGeometrySolidVector.distance(at, to));
   // The nearest place of the whole circle counts when it lies between the ends.
-  const off: number = V.dot(at, axis) / size;
+  const off: number = AutoMovieGeometrySolidVector.dot(at, axis) / size;
   const [x, y, z]: number[] = at.map(
     (value: number, i: number): number => value - off * axis[i]! / size,
   );
   const flat: AutoMovieVector3Tuple = [x!, y!, z!];
   if (
-    V.dot(V.cross(from, flat), axis) < 0 ||
-    V.dot(V.cross(flat, to), axis) < 0
+    AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.cross(from, flat), axis) < 0 ||
+    AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.cross(flat, to), axis) < 0
   )
-    return Math.min(V.distance(at, from), V.distance(at, to));
-  return AutoMovieGeometryMath.hypot(off, 1 - V.norm(flat));
+    return Math.min(AutoMovieGeometrySolidVector.distance(at, from), AutoMovieGeometrySolidVector.distance(at, to));
+  return AutoMovieGeometryMath.hypot(off, 1 - AutoMovieGeometrySolidVector.norm(flat));
 }

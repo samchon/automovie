@@ -7,8 +7,8 @@ import { openPartFixture } from "../../internal/test/archetypes/openPartFixture"
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeSleeve as Sleeve } from "./AutoMovieArchetypeSleeve";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeSleeve } from "./AutoMovieArchetypeSleeve";
 
 const near = (actual: number, expected: number, what: string): void =>
   assert.ok(
@@ -18,17 +18,17 @@ const near = (actual: number, expected: number, what: string): void =>
 
 /** A plate of 5 kg, 25 mm thick. */
 const plate = (boreDiameter: number, fitSpec?: string) =>
-  Sleeve.plate({ outerDiameter: 0.45, boreDiameter, thickness: 0.025, kg: 5, fitSpec });
+  AutoMovieArchetypeSleeve.plate({ outerDiameter: 0.45, boreDiameter, thickness: 0.025, kg: 5, fitSpec });
 
-const sleeve = (...plates: readonly Sleeve.IPlateInstall[]): IAutoMoviePartAssembly =>
-  Sleeve.create({ length: 0.415, diameter: 0.05, collarWidth: 0.03, kg: 4, plates });
+const sleeve = (...plates: readonly AutoMovieArchetypeSleeve.IPlateInstall[]): IAutoMoviePartAssembly =>
+  AutoMovieArchetypeSleeve.create({ length: 0.415, diameter: 0.05, collarWidth: 0.03, kg: 4, plates });
 
 /** A bar of 20 kg, 12 of them in the shaft. */
 const barbell = (
-  left: readonly Sleeve.IPlateInstall[],
-  right: readonly Sleeve.IPlateInstall[],
+  left: readonly AutoMovieArchetypeSleeve.IPlateInstall[],
+  right: readonly AutoMovieArchetypeSleeve.IPlateInstall[],
 ): IAutoMoviePartAssembly =>
-  Sleeve.bar({
+  AutoMovieArchetypeSleeve.bar({
     between: 1.31,
     shaftDiameter: 0.028,
     grip: 0.81,
@@ -38,8 +38,8 @@ const barbell = (
     rightSleeve: sleeve(...right),
   });
 
-const INNER: Sleeve.IPlateInstall = { key: "inner", part: plate(0.0504) };
-const OUTER: Sleeve.IPlateInstall = { key: "outer", part: plate(0.0504) };
+const INNER: AutoMovieArchetypeSleeve.IPlateInstall = { key: "inner", part: plate(0.0504) };
+const OUTER: AutoMovieArchetypeSleeve.IPlateInstall = { key: "outer", part: plate(0.0504) };
 
 test("distinguishes installed weights and loose plates", () => {
   const fixture = openPartFixture({
@@ -48,7 +48,7 @@ test("distinguishes installed weights and loose plates", () => {
     loose: INNER.part,
   });
   const update = (id: string, part: IAutoMoviePartAssembly): boolean =>
-    requireArchetypeFixture(fixture.compiler.update(A.model(id, A.use(part))));
+    requireArchetypeFixture(fixture.compiler.update(AutoMovieArchetypePart.model(id, AutoMovieArchetypePart.use(part))));
   try {
     near(fixture.weigh("full").mass, 30, "a bar of 20 kg with two plates of 5 kg");
     assertTriple(fixture.weigh("full").centre, [0, 0, 0], "evenly loaded");

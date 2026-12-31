@@ -21,6 +21,12 @@ export interface IAutoMovieSweep {
    * By default the axes follow the spine without adding twist. With
    * `"fixed"`, the origin still follows the spine but the axes keep their
    * initial directions. Station rotations apply in either mode.
+   *
+   * With `"fixed"` or any station rotation, each step between two drawn rings must
+   * advance along the plane normal, X cross Y, of at least one of them. Otherwise the
+   * walls are flat or face inwards. The sweep mesh is then returned with an error that
+   * names the first such place on the spine, and a model form with that sweep returns no
+   * drawing. Only the drawn rings are compared, not the spine between them.
    */
   orientation?: "transported" | "fixed";
 

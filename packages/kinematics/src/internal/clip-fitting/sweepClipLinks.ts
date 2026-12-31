@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -39,23 +39,23 @@ export function sweepClipLinks(
     if (!link.used) return;
     const { translation, rotation, scale }: IAutoMovieTransform = local(link);
     let place: IAutoMovieVector3 = translation;
-    let turn: IAutoMovieQuaternion = Q.normalize(rotation);
+    let turn: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(rotation);
     let size: IAutoMovieVector3 = scale;
     if (link.parent >= 0) {
       const above: IAutoMovieQuaternion = quaternionAt(turns, 4 * link.parent);
       const wide: IAutoMovieVector3 = vectorAt(scales, 3 * link.parent);
-      place = V.add(
+      place = AutoMovieGeometryVector3.add(
         vectorAt(places, 3 * link.parent),
-        Q.rotateVector(above, { x: wide.x * place.x, y: wide.y * place.y, z: wide.z * place.z }),
+        AutoMovieGeometryQuaternion.rotateVector(above, { x: wide.x * place.x, y: wide.y * place.y, z: wide.z * place.z }),
       );
-      turn = Q.normalize(Q.multiply(above, mirrorClipTurn(turn, mirrors[link.parent]!)));
+      turn = AutoMovieGeometryQuaternion.normalize(AutoMovieGeometryQuaternion.multiply(above, mirrorClipTurn(turn, mirrors[link.parent]!)));
       size = { x: wide.x * size.x, y: wide.y * size.y, z: wide.z * size.z };
     }
     const [x, y, z]: readonly boolean[] = [size.x < 0, size.y < 0, size.z < 0];
     const isMirrored: boolean = (x !== y) !== z;
     // What is left of the signs beside a mirror along `+X` turns by half about the axis that keeps its own.
     if (y || z)
-      turn = Q.multiply(turn, { x: y && z ? 1 : 0, y: z && !y ? 1 : 0, z: y && !z ? 1 : 0, w: 0 });
+      turn = AutoMovieGeometryQuaternion.multiply(turn, { x: y && z ? 1 : 0, y: z && !y ? 1 : 0, z: y && !z ? 1 : 0, w: 0 });
     size = { x: isMirrored ? -Math.abs(size.x) : Math.abs(size.x), y: Math.abs(size.y), z: Math.abs(size.z) };
     mirrors[index] = isMirrored ? -1 : 1;
     places.set([place.x, place.y, place.z], 3 * index);

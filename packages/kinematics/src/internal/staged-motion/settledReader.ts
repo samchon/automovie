@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieNumberSum,
   IAutoMovieStagingNumber,
@@ -16,14 +16,14 @@ import type { SettledRange } from "./SettledRange";
  *   none, which it tells. Absent, a place in a range has no value either.
  */
 export function settledReader(
-  report: Reading.IReadingReport,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
   rangeOf?: SettledRange,
 ): ReadOperand {
   return read;
 
   function read(
     value: IAutoMovieStagingNumber,
-    segments: Reading.ReadingPath,
+    segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   ): number | null {
     if (typeof value === "number") return value;
     if (value.type === "sum")
@@ -41,7 +41,7 @@ export function settledReader(
       );
       return share === null ? null : range[0] + share * (range[1] - range[0]);
     }
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "unsupported",
       segments,
       expected: "A number",

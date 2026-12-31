@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -21,10 +21,10 @@ export function aimHumanPalm(
       bones.find(({ bone }: IAutoMovieResolvedBone): boolean => bone === side + name)?.worldPosition);
   if (hand === undefined || index === undefined || little === undefined)
     return null;
-  const normal: IAutoMovieVector3 = V.cross(
-    V.subtract(index, hand),
-    V.subtract(little, index),
+  const normal: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(
+    AutoMovieGeometryVector3.subtract(index, hand),
+    AutoMovieGeometryVector3.subtract(little, index),
   );
-  if (V.dot(normal, normal) === 0) return null;
-  return V.scale(V.normalize(normal), side === "right" ? 1 : -1);
+  if (AutoMovieGeometryVector3.dot(normal, normal) === 0) return null;
+  return AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.normalize(normal), side === "right" ? 1 : -1);
 }

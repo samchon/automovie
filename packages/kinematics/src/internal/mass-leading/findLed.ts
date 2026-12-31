@@ -8,7 +8,7 @@ import { isRootSettled } from "./isRootSettled";
  * The times in which the root of a body moves as its mass does, in order of time.
  *
  * These are all times in which nothing gives its root a place, but those whose way goals settle
- * from end to end. The mass is found over all of such a time at once, because what comes later
+ * from end to end, with a stated place wherever the contacts change. The mass is found over all of such a time at once, because what comes later
  * decides how it sets off.
  *
  * @param sections Root sections of this plan with the declared bases applied.

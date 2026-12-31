@@ -1,8 +1,8 @@
-import type { AutoMovieArchetypeHoodie as Hoodie } from "../../models/garment/AutoMovieArchetypeHoodie";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeHoodie } from "../../models/garment/AutoMovieArchetypeHoodie";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
-import { sewRuns } from "../garment-pattern/sewRuns";
 
 const SIDES = [
   ["left", "Left"],
@@ -15,7 +15,7 @@ const SIDES = [
  * as they hang, so their inner side shows.
  */
 export function hoodString(
-  strings: Hoodie.IStrings,
+  strings: AutoMovieArchetypeHoodie.IStrings,
   /** The hood is around the head. */
   up: boolean,
 ): Required<Pick<IGarmentPart, "figures" | "pieces" | "seams" | "folds" | "sites" | "limits">> {
@@ -49,13 +49,13 @@ export function hoodString(
       };
     }),
     seams: SIDES.map(([side]) =>
-      sewRuns(
-        `${side}.string`,
-        `${side}.string`,
-        `${side}.hood`,
-        ["top"],
-        ["eyelet"],
-      ),
+      AutoMovieArchetypeGarment.sew({
+        id: `${side}.string`,
+        a: `${side}.string`,
+        b: `${side}.hood`,
+        runs: ["top"],
+        others: ["eyelet"],
+      }).seams![0]!,
     ),
     folds: SIDES.map(([side]) => ({
       id: `${side}.string`,

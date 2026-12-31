@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import {
   AutoMovieGeometrySceneGraphOperations,
-  AutoMovieGeometrySolidVector as V,
-  AutoMovieGeometrySpatialSearchOperations as Search,
-  AutoMovieGeometrySurfaceTreeOperations as Surface,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometrySpatialSearchOperations,
+  AutoMovieGeometrySurfaceTreeOperations,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieMeshMorphTarget } from "@automovie/interface";
 import { describe, test } from "vitest";
@@ -336,39 +336,39 @@ test.each(["averageWoman", "averageMan"] as const)("the measured slit of %s keep
   const point = (array: Float64Array, v: number): AutoMovieVector3Tuple => [
     array[3 * v]!, array[3 * v + 1]!, array[3 * v + 2]!,
   ];
-  const normal = ([a, b, c]: AutoMovieVector3Tuple[]) => V.cross(V.sub(b!, a!), V.sub(c!, a!));
+  const normal = ([a, b, c]: AutoMovieVector3Tuple[]) => AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(b!, a!), AutoMovieGeometrySolidVector.sub(c!, a!));
   // Opening and sealing leave the index buffer fixed. Distinguish
   // an unpaired edge from an intersection between unrelated faces.
   const edges = edgeFaults(indices, positions.length / 3);
   assert.equal(edges.edges * 2, indices.length);
   assert.equal(edges.unpaired, 0);
-  const tree = Search.buildRayHierarchy(positions, indices);
+  const tree = AutoMovieGeometrySpatialSearchOperations.buildRayHierarchy(positions, indices);
   const crossings: unknown[] = [];
   const witness = new Float64Array(12);
   const inspect = (stage: string, skin: Float64Array) => {
-    if (skin !== positions) Surface.poseRayHierarchy(tree, skin, indices);
+    if (skin !== positions) AutoMovieGeometrySurfaceTreeOperations.poseRayHierarchy(tree, skin, indices);
     let count = 0;
     let first: unknown;
     const groups = new Map<string, { count: number; undo: number }>();
     let collapsed = 0;
     for (let t = 0; t < indices.length; t += 3) {
       const tri = normal([point(skin, indices[t]!), point(skin, indices[t + 1]!), point(skin, indices[t + 2]!)]);
-      if (!(V.dot(tri, tri) > 0)) ++collapsed;
+      if (!(AutoMovieGeometrySolidVector.dot(tri, tri) > 0)) ++collapsed;
     }
-    Surface.visitRayHierarchyPairs(tree, tree, 0, (i, j) => {
+    AutoMovieGeometrySurfaceTreeOperations.visitRayHierarchyPairs(tree, tree, 0, (i, j) => {
       if (i >= j) return true;
       const a = 3 * tree.order[i]!;
       const b = 3 * tree.order[j]!;
       for (let k = 0; k < 3; ++k)
         for (let h = 0; h < 3; ++h)
           if (indices[a + k] === indices[b + h]) return true;
-      if (!Surface.crossTriangles(tree.corner, 9 * i, tree.corner, 9 * j, witness)) return true;
+      if (!AutoMovieGeometrySurfaceTreeOperations.crossTriangles(tree.corner, 9 * i, tree.corner, 9 * j, witness)) return true;
       ++count;
       // Remove just the height of the common curve at each vertex.
       // A crossing left in this chart also involves the closing law,
       // even if the measured seam itself happens to be straight.
       const pair = [a, b].map((t) => Array.from(indices.subarray(t, t + 3), (id) => {
-        const [x, y, z] = V.scale(point(skin, id), 1000);
+        const [x, y, z] = AutoMovieGeometrySolidVector.scale(point(skin, id), 1000);
         const side = Math.min(1, Math.abs(z) / mouth.half);
         const line = mouth.middle(side);
         const raw = 1000 * positions[3 * id + 1]! - line;
@@ -383,7 +383,7 @@ test.each(["averageWoman", "averageMan"] as const)("the measured slit of %s keep
         direction < 0 ? "opposite" : direction > 0 ? "same" : "end",
         flat.some((p) => p.side > HUMAN_LIP_SLIT_END) ? "corner" : "inside",
         flat.some((p) => p.behind > mouth.slit.open.from) ? "rear" : "front",
-        Surface.crossTriangles(chart, 0, chart, 9, witness) ? "flat" : "curved",
+        AutoMovieGeometrySurfaceTreeOperations.crossTriangles(chart, 0, chart, 9, witness) ? "flat" : "curved",
       ].join(" ");
       const group = groups.get(key) ?? { count: 0, undo: 0 };
       ++group.count;
@@ -400,7 +400,7 @@ test.each(["averageWoman", "averageMan"] as const)("the measured slit of %s keep
             const at = 3 * id + 1;
             triangles[3 * k + 1] = skin[at]! + share * (positions[at]! - skin[at]!);
           }
-          if (Surface.crossTriangles(triangles, 0, triangles, 9, witness)) crossed = share;
+          if (AutoMovieGeometrySurfaceTreeOperations.crossTriangles(triangles, 0, triangles, 9, witness)) crossed = share;
           else free = share;
         }
         group.undo = Math.max(group.undo, free);
@@ -420,27 +420,27 @@ test.each(["averageWoman", "averageMan"] as const)("the measured slit of %s keep
     const ids = [indices[i]!, indices[i + 1]!, indices[i + 2]!];
     if (!ids.some((v) => positions[3 * v + 1] !== sealed[3 * v + 1])) continue;
     const original = ids.map((v) => point(positions, v));
-    const centre = V.combine(original.map((p) => [1 / 3, p]));
+    const centre = AutoMovieGeometrySolidVector.combine(original.map((p) => [1 / 3, p]));
     const side = Math.abs(1000 * centre[2]) / mouth.half;
     if (side > 1 || mouth.contact(side)[1] - centre[0] * 1000 > mouth.slit.behind(side) * mouth.slit.open.from) continue;
     ++moved;
     const rest = normal(original);
-    if (V.dot(rest, V.combine(ids.map((v) => [1, point(normals, v)]))) <= 0) ++raw;
+    if (AutoMovieGeometrySolidVector.dot(rest, AutoMovieGeometrySolidVector.combine(ids.map((v) => [1, point(normals, v)]))) <= 0) ++raw;
     const chord = normal(ids.map((v) => point(sealed, v)));
     // Transport a shrinking triangle about the centroid through the
     // same seal. Unlike the normal at rest it turns with the tangent.
     const compare = (scale: number) => {
-      const tiny = Float64Array.from(original.flatMap((p) => V.add(centre, V.scale(V.sub(p, centre), scale))));
+      const tiny = Float64Array.from(original.flatMap((p) => AutoMovieGeometrySolidVector.add(centre, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(p, centre), scale))));
       sealHumanLips(mouth, tiny, HUMAN_MOUTH_CLOSED);
       const tangent = normal([0, 1, 2].map((v) => point(tiny, v)));
-      return V.dot(tangent, chord) / (V.norm(tangent) * V.norm(chord));
+      return AutoMovieGeometrySolidVector.dot(tangent, chord) / (AutoMovieGeometrySolidVector.norm(tangent) * AutoMovieGeometrySolidVector.norm(chord));
     };
     const dot = compare(1 / 64);
     if (!(dot > 0)) folds.push({
       dot, finer: compare(1 / 128), ids, parts: ids.map((v) => parts[owners[v]!]),
-      centre: V.scale(centre, 1000), side, twiceArea: V.norm(chord) * 1e6,
-      before: original.map((p) => V.scale(p, 1000)),
-      after: ids.map((v) => V.scale(point(sealed, v), 1000)),
+      centre: AutoMovieGeometrySolidVector.scale(centre, 1000), side, twiceArea: AutoMovieGeometrySolidVector.norm(chord) * 1e6,
+      before: original.map((p) => AutoMovieGeometrySolidVector.scale(p, 1000)),
+      after: ids.map((v) => AutoMovieGeometrySolidVector.scale(point(sealed, v), 1000)),
     });
   }
   const issues = notes.filter(({ node, contract }) =>
@@ -532,16 +532,16 @@ test.each(["averageWoman", "averageMan"] as const)("the measured slit of %s keep
     const points = to.map((v) => point(posed, v));
     const segments = points.slice(1).map((b, i) => {
       const a = points[i]!;
-      const ab = V.sub(b, a);
-      return { a, ab, squared: V.dot(ab, ab), low: Math.min(a[2], b[2]), high: Math.max(a[2], b[2]) };
+      const ab = AutoMovieGeometrySolidVector.sub(b, a);
+      return { a, ab, squared: AutoMovieGeometrySolidVector.dot(ab, ab), low: Math.min(a[2], b[2]), high: Math.max(a[2], b[2]) };
     });
     return from.filter((v) => {
       const p = point(posed, v);
       return !segments.some(({ a, ab, squared, low, high }) => {
         if (p[2] + limit < low || p[2] - limit > high) return false;
-        const ap = V.sub(p, a);
-        const t = squared ? Math.min(1, Math.max(0, V.dot(ap, ab) / squared)) : 0;
-        return V.norm(V.sub(ap, V.scale(ab, t))) <= limit;
+        const ap = AutoMovieGeometrySolidVector.sub(p, a);
+        const t = squared ? Math.min(1, Math.max(0, AutoMovieGeometrySolidVector.dot(ap, ab) / squared)) : 0;
+        return AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(ap, AutoMovieGeometrySolidVector.scale(ab, t))) <= limit;
       });
     });
   }

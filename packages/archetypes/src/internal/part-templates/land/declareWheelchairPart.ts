@@ -6,7 +6,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWheelchair as Wheelchair } from "../../../models/vehicles/land/AutoMovieArchetypeWheelchair";
+import type { AutoMovieArchetypeWheelchair } from "../../../models/vehicles/land/AutoMovieArchetypeWheelchair";
 import { difference } from "../../authored-measures/difference";
 import { scaled } from "../../authored-measures/scaled";
 import { WHEELCHAIR_COLORS } from "../../wheeled-carriages/WHEELCHAIR_COLORS";
@@ -46,11 +46,11 @@ import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 import { trailingCastor } from "./trailingCastor";
 
-type Dimension = Wheelchair.Dimension;
+type Dimension = AutoMovieArchetypeWheelchair.Dimension;
 type Drawn = Dimension | "seatPitch" | "seatDrop" | "seatRear" | "casterDrop" | "braceRise"
   | "backPitch" | "caneRise" | "caneSetback";
 type Size = Readonly<Record<Drawn, PartMeasure>>;
-type Paint = Readonly<Record<Wheelchair.Colored, string>>;
+type Paint = Readonly<Record<AutoMovieArchetypeWheelchair.Colored, string>>;
 
 const SIDES = [["left", 1], ["right", -1]] as const;
 
@@ -140,7 +140,7 @@ function constraintsOf(
  * Self-propelled chairs carry handrims on their rear wheels; wheel locks hold each rear wheel
  * without removing its spin coordinate; removable armrests slide out of side sockets.
  */
-export function declareWheelchairPart(params: Wheelchair.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareWheelchairPart(params: AutoMovieArchetypeWheelchair.IPartParams = {}): IAutoMoviePartAssembly {
   const {
     kind = "selfPropelled",
     model,
@@ -158,8 +158,8 @@ export function declareWheelchairPart(params: Wheelchair.IPartParams = {}): IAut
   const paint: Paint = { ...WHEELCHAIR_COLORS, ...colors };
   const models = WHEELCHAIR_RECIPE_MODELS[kind];
   const ranges = WHEELCHAIR_RECIPE_RANGES[kind];
-  const keys = Object.keys(models) as Wheelchair.Model[];
-  const reference: Wheelchair.IKindModels = { selfPropelled: "sErgo125-400-7", transport: "ergo2-410-7" };
+  const keys = Object.keys(models) as AutoMovieArchetypeWheelchair.Model[];
+  const reference: AutoMovieArchetypeWheelchair.IKindModels = { selfPropelled: "sErgo125-400-7", transport: "ergo2-410-7" };
   const chosenKey = model === "specimen" ? undefined : model ?? reference[kind];
   const listed = chosenKey === undefined ? {} : models[chosenKey];
   const range = chosenKey === undefined ? undefined : ranges[chosenKey];
@@ -233,7 +233,7 @@ function wheelchair(
     rimStays: number;
   }>,
   paint: Paint,
-  drawings: Wheelchair.IPartParams["drawings"],
+  drawings: AutoMovieArchetypeWheelchair.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const { rims, locks, swingAway, mounted, wheelSpokes, rimStays } = options;
   const wheel: PartMeasure = times(0.5, S.wheelDiameter);

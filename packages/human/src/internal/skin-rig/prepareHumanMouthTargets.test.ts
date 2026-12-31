@@ -154,6 +154,29 @@ describe("prepareHumanMouthTargets", (): void => {
     assert.equal(new Set(probes).size, probes.length);
   });
 
+  test("a peak between all jaw probes stays in an explicitly unresolved interval", () => {
+    const fall = lift("fall", -1, -0.0001);
+    const height = (angle: number): number => Math.max(0, 1 - Math.abs(angle - 1));
+    let uncovered = false;
+    prepareHumanMouthTargets({
+      accuracy: HUMAN_SKIN_ACCURACY, positions: SHEETS.positions, face: [], shape, seal: SEAL,
+      onUnresolvedClosure: (angles, tolerance) => {
+        assert.ok(SEAL.separation(mix([fall, height(1)])) > tolerance);
+        uncovered = angles.some((angle, i) => angle < 1 && angles[i + 1]! > 1);
+      },
+      jaw: {
+        full: 24, limit: 24, corrective: { name: "jaw_open_corrective", positions: [], indices: [], normals: [] },
+        pose: (angle, active) => ({
+          skin: Float64Array.from(mix(...active, [fall, height(angle)])),
+          turnBack: (_, shift, out) => {
+            for (let i = 0; i < 3; ++i) out[i] = shift[i]!;
+          },
+        }),
+      },
+    });
+    assert.ok(uncovered);
+  });
+
   test.each([false, true])("a final jaw correction reports only a remaining excess, limited travel %s", (limited) => {
     const notes: IAutoMovieConstructionDiagnostic[] = [];
     const prepare: (input: IHumanMouthTargetInput, notes: IAutoMovieConstructionDiagnostic[]) =>

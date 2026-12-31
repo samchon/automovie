@@ -39,7 +39,7 @@ Record revision and coverage. Tabulate each unit's locator and all failures or `
 
 After complete classification, have the author repair upheld findings together or object on factual grounds. As classifier, judge the effect on the recipient and recheck changed and dependent passages. Revise a ruling only if text, source layers, sources or requirements change.
 
-End classification at zero failures. Keep the pass open for independent review.
+Close classification only when no upheld failure remains. Keep the pass open for independent review.
 
 ## Findings and decisions
 

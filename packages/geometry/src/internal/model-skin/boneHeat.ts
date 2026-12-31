@@ -23,8 +23,8 @@ import { solveCoverHeat } from "./solveCoverHeat";
  * the thickness of a limb. Where a thin limb leaves a thick body, the bones of the body lie
  * much deeper than the limb is thick, and `d` would carry the turn of the limb across the
  * whole body. So `d` counts at a joint no more than the segment that turns there is thick,
- * and may grow by a quarter of the way from the joint. Every vertex reads every joint, so
- * the heat has no step where the nearest bone changes.
+ * and may grow with the way from the joint by the share that the caller states for it. Every
+ * vertex reads every joint, so the heat has no step where the nearest bone changes.
  *
  * `Δ` is the cotangent Laplacian that the paper takes from Meyer et al. 2003. Every row is
  * multiplied by its vertex's area, which makes the system symmetric. The area is a third of
@@ -155,12 +155,14 @@ export function boneHeat(
   const jointY: Float64Array = new Float64Array(jointCount);
   const jointZ: Float64Array = new Float64Array(jointCount);
   const jointR: Float64Array = new Float64Array(jointCount);
+  const jointGrowth: Float64Array = new Float64Array(jointCount);
   for (let j: number = 0; j < jointCount; ++j) {
     const joint = joints[j]!;
     jointX[j] = joint.at.x;
     jointY[j] = joint.at.y;
     jointZ[j] = joint.at.z;
     jointR[j] = joint.radius;
+    jointGrowth[j] = joint.growth ?? 0;
   }
 
   const group = 8;
@@ -169,7 +171,7 @@ export function boneHeat(
     ? prepareHeatBounds(barFromX, barFromY, barFromZ, { dx: barDx, dy: barDy, dz: barDz })
     : undefined;
   const jointBound = many && jointCount >= 2 * group
-    ? prepareHeatBounds(jointX, jointY, jointZ, { radius: jointR, widening: WIDENING })
+    ? prepareHeatBounds(jointX, jointY, jointZ, { radius: jointR, growth: jointGrowth })
     : undefined;
   const projected = barBound && new Int32Array(barCount);
 
@@ -488,7 +490,7 @@ export function boneHeat(
       const dy: number = vy - jointY[j]!;
       const dz: number = vz - jointZ[j]!;
       const candidate: number = jointR[j]! +
-        WIDENING * Math.sqrt(dx * dx + dy * dy + dz * dz);
+        jointGrowth[j]! * Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (candidate < spread) spread = candidate;
       return spread;
     }
@@ -543,9 +545,3 @@ function siftDown(
   }
   heap[i] = bar;
 }
-
-/**
- * How much the spread of heat may grow with the way from a joint. Own: at one quarter, the
- * share of a limb falls to a fifth of itself within twice the thickness of the limb.
- */
-const WIDENING: number = 0.25;

@@ -10,7 +10,7 @@ Choose one direct 3D route and verify output streams against the profile.
 - For a separately finished mix, set only `delivery.audio.path` and verify played lines and cues against the screenplay.
 - For an internal mix, supply `sound`, `eventSound` or both. `eventSound: true` mixes events as heard from each shot camera.
 
-For the internal mix, [classify each take](acquisition.md#eligibility-for-dialogue-lines) before placing lines and cues. Bind each eligible line to its speaker, file and receipt. Allow each line its full duration from its start frame until the next line or film end.
+For the internal mix, [classify each take](acquisition.md#take-adoption) before placing lines and cues. Bind each eligible line to its speaker, file and receipt. Allow each line its full duration from its start frame until the next line or film end.
 
 Use `scoreDucking` under spoken lines and seeded `roomTone` where a scene lacks recorded ambience.
 

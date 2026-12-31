@@ -1,0 +1,7 @@
+# src/templates/architecture/AutoMovieArchetypeBin.ts#AutoMovieArchetypeBin.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/AutoMovieArchetypeBin/declareBinPart.ts#declareBinPart`, which composes public primitives only. The bin body, lid and twin wheel blocks are declared with `AutoMovieArchetypeBlock.part`, fixed with public joins, and expose named port and contact declarations built with `AutoMovieArchetypeLocalFrame` and `AutoMovieArchetypeContact`. Shared allocated matter and the assembly `totalKg` state mass once. Lid, mouth, grip, wheel and pocket contacts use frames and bounds facing their matching `+Y`, `-Z`, `-X` and `+X` named ports. Authored measures, symbolic expressions and invalid values pass straight to those declarations without local solving, fitting, tolerance, randomness or repair. The geometry, mass and compiler owners evaluate the emitted part declaration, joins and exports. `src/templates/architecture/AutoMovieArchetypeBin.test.ts` covers structural capabilities, symbolic preservation, faulty value preservation and mirrored use; execution and independent review remain unverified here.
+
+- satisfied: true

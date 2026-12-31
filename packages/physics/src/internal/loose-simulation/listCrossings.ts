@@ -1,5 +1,5 @@
 import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple as Place } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { ILooseCrossing } from "./ILooseCrossing";
 import { listCubicRoots } from "./listCubicRoots";
@@ -20,17 +20,17 @@ export function listCrossings(
   to: IEdge,
 ): readonly ILooseCrossing[] {
   const found: ILooseCrossing[] = [];
-  function placeAt(point: number, share: number): Place {
+  function placeAt(point: number, share: number): AutoMovieVector3Tuple {
     return along(
       (axis) => before[3 * point + axis] + share * (after[3 * point + axis] - before[3 * point + axis]),
     );
   }
-  function endAt(end: 0 | 1, share: number): Place {
+  function endAt(end: 0 | 1, share: number): AutoMovieVector3Tuple {
     return along(
       (axis) => from[end][axis] + share * (to[end][axis] - from[end][axis]),
     );
   }
-  function mix(values: readonly Place[], weights: readonly number[]): Place {
+  function mix(values: readonly AutoMovieVector3Tuple[], weights: readonly number[]): AutoMovieVector3Tuple {
     return along((axis) =>
       values.reduce((sum, value, k) => sum + weights[k] * value[axis], 0),
     );
@@ -38,14 +38,14 @@ export function listCrossings(
   function restOf(
     points: readonly number[],
     weights: readonly number[],
-  ): Place {
+  ): AutoMovieVector3Tuple {
     return mix(
       points.map((point) => along((axis) => rest[3 * point + axis])),
       weights,
     );
   }
-  const ends: readonly Place[] = [...from, ...to];
-  const [low, high]: readonly Place[] = [Math.min, Math.max].map((most) =>
+  const ends: readonly AutoMovieVector3Tuple[] = [...from, ...to];
+  const [low, high]: readonly AutoMovieVector3Tuple[] = [Math.min, Math.max].map((most) =>
     along((axis) => most(...ends.map((end) => end[axis]))),
   );
   /** Whether some points in a row stay beside the way of the edge along one axis. */
@@ -86,7 +86,7 @@ export function listCrossings(
   for (const { points, cells: own } of sides.values()) {
     if (misses(points, 0, 2)) continue;
     const [a, b]: readonly [number, number] = points;
-    function lie(share: number): readonly [Place, Place, Place, Place] {
+    function lie(share: number): readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple] {
       return [
         placeAt(a, share),
         placeAt(b, share),
@@ -110,14 +110,14 @@ export function listCrossings(
     ];
     for (const end of [0, 1] as const)
       for (const share of listCubicRoots((at) => {
-        const [a, b, c]: readonly Place[] = points.map((point) => placeAt(point, at));
+        const [a, b, c]: readonly AutoMovieVector3Tuple[] = points.map((point) => placeAt(point, at));
         return dot(cross(less(b, a), less(c, a)), less(endAt(end, at), a));
       })) {
-        const [a, b, c]: readonly Place[] = points.map((point) =>
+        const [a, b, c]: readonly AutoMovieVector3Tuple[] = points.map((point) =>
           placeAt(point, share),
         );
-        const place: Place = endAt(end, share);
-        const normal: Place = cross(less(b, a), less(c, a));
+        const place: AutoMovieVector3Tuple = endAt(end, share);
+        const normal: AutoMovieVector3Tuple = cross(less(b, a), less(c, a));
         const whole: number = dot(normal, normal);
         const [v, w]: readonly number[] = [
           dot(cross(less(place, a), less(c, a)), normal) / whole,
@@ -131,7 +131,7 @@ export function listCrossings(
 }
 
 /** Two ends of a straight edge, metres in the world. */
-type IEdge = readonly [Place, Place];
+type IEdge = readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple];
 
 /** The mesh of a part as an edge meets it over a step. */
 interface IPassed {
@@ -154,16 +154,16 @@ interface IPassed {
 const { cross, dot, sub: less } = AutoMovieGeometrySolidVector;
 
 /** A place of three values, each by the number of its axis. */
-function along(read: (axis: number) => number): Place {
+function along(read: (axis: number) => number): AutoMovieVector3Tuple {
   return [read(0), read(1), read(2)];
 }
 
 /** Shares of the nearest places of two lines that are not parallel. */
 function nearest(
-  a: Place,
-  b: Place,
-  c: Place,
-  d: Place,
+  a: AutoMovieVector3Tuple,
+  b: AutoMovieVector3Tuple,
+  c: AutoMovieVector3Tuple,
+  d: AutoMovieVector3Tuple,
 ): readonly [number, number] {
   const [u, v, off] = [less(b, a), less(d, c), less(a, c)];
   const [uu, uv, vv, uo, vo]: readonly number[] = [

@@ -79,7 +79,15 @@ export function layStart(
   layJoints(one, turns, rigids, second);
 
   const places: Float64Array = new Float64Array(3 * masses.length);
-  for (const { index, declared, first, count, mesh } of matters) {
+  for (const { index, part, declared, first, count, mesh } of matters) {
+    const fit = one.props.supports?.find(({ body, part: sheet, during, closes = 0 }) =>
+      part.body === body && part.loose === sheet &&
+      during.start + closes <= second && second < during.end);
+    const fitted: Float64Array | null | undefined = fit?.read(second, "after");
+    if (fitted && fitted.length === declared.rest.length) {
+      places.set(blendPoints(mesh, fitted), 3 * first);
+      continue;
+    }
     const { body } = bodies[index];
     const root: Float64Array | null = readRootFrame(
       one,
@@ -262,7 +270,7 @@ export function layStart(
         whole += pieceLen;
         if (pieceLen > 0 && pieceLen < minPiece) minPiece = pieceLen;
       }
-      if (!(whole > 0)) continue;
+      if (whole <= 0) continue;
       const deep: number = Math.sqrt(Math.max(0, whole * whole - apart * apart)) /
         2;
       const down: readonly number[] = sag(chord, apart, [

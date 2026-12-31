@@ -147,11 +147,15 @@ export function emitHumanHairRibbons(
       normals[plus] = ROUND * lx + SIDE * bx;
       normals[plus + 1] = ROUND * ly + SIDE * by;
       normals[plus + 2] = ROUND * lz + SIDE * bz;
-      for (let c: number = 0; c < 3; ++c)
-        colors[minus + c] = colors[plus + c] = colours[at + c]!;
+      for (let c: number = 0; c < 3; ++c) {
+        const value = colours[at + c]!;
+        colors[minus + c] = value;
+        colors[plus + c] = value;
+      }
       uvs[2 * left] = 0;
       uvs[2 * left + 2] = 1;
-      uvs[2 * left + 1] = uvs[2 * left + 3] = k / (points - 1);
+      uvs[2 * left + 3] = k / (points - 1);
+      uvs[2 * left + 1] = uvs[2 * left + 3]!;
       if (k > 0) {
         indices[entry++] = left - 2;
         indices[entry++] = left - 1;

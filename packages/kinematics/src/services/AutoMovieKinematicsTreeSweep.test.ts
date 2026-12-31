@@ -9,6 +9,7 @@ import { FOUR_LEGGED_RIG } from "../internal/test/FOUR_LEGGED_RIG";
 import { GROUND_RIG } from "../internal/test/GROUND_RIG";
 import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
+import { drawChain } from "../internal/test/drawChain";
 import { AutoMovieKinematicsRigAdmission } from "./AutoMovieKinematicsRigAdmission";
 import { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
 
@@ -157,6 +158,132 @@ describe("One pass over a body", (): void => {
         assert.ok(Math.abs(read - value) < 1e-10 * Math.max(1, Math.abs(value)) * (rig.mass ?? 1), `${rig.rig.id} ${read} ${value}`);
       });
     }
+  });
+
+  test.each([4, 8])("partial mass requests share one reduction for %i joints", (count) => {
+    const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({
+      rig: drawChain("chain", Array.from({ length: count }, () => ({ length: 0.25 }))),
+    }));
+    const base = pose(rig, (_, i) => 10 - 3 * i);
+    const zero = { x: 0, y: 0, z: 0 };
+    const linear = { x: 1, y: -2, z: 3 };
+    const angular = { x: 12, y: 19, z: -6 };
+    const rates = Float64Array.from(base.values, (_, i) => i % 2 ? -7 : 9);
+    for (const cut of [false, true]) {
+      const first = count / 2;
+      const active = cut ? first : count + 1;
+      const moving = {
+        ...base, rates, velocity: { linear, angular },
+        ...(cut && { parted: [{ link: first, frame: base.root, velocity: null }] }),
+      };
+      let tensors = 0;
+      const masses: IAutoMovieRigMass[] = rig.links.map(() => ({
+        mass: 2, centre: { x: 0, y: 0.125, z: 0 }, products: zero,
+        get moments() { ++tensors; return { x: 2, y: 1, z: 2 }; },
+      }));
+      const read = (mass: NonNullable<AutoMovieKinematicsTreeSweep.IWant["mass"]>, at: IAutoMovieResolvedPose.IBody = moving) => {
+        tensors = 0;
+        const swept = AutoMovieKinematicsTreeSweep.sweep({ rig, pose: at, masses, want: { mass } });
+        assert.equal(swept.warnings, undefined);
+        return acceptStaged(swept);
+      };
+      const whole = read(true).mass!;
+      assert.equal(tensors, active);
+      assert.equal(whole.mass, 2 * active);
+      const common = { mass: whole.mass, centre: whole.centre };
+      const centre = read("centre");
+      assert.equal(tensors, 0);
+      assert.equal(centre.mass, null);
+      assert.deepEqual(centre.centre, common);
+      const still = read("action", { ...moving, rates: new Float64Array(count), velocity: null });
+      assert.equal(tensors, 0);
+      assert.deepEqual(still.action, { ...common, velocity: zero, turning: zero });
+      const speeds = [linear.x, linear.y, linear.z, angular.x, angular.y, angular.z, ...rates];
+      const times = (matrix: Float64Array) => {
+        const row = (i: number) => speeds.reduce((sum, speed, col) => sum + speed * matrix[i * speeds.length + col]!, 0);
+        return { x: row(0), y: row(1), z: row(2) };
+      };
+      const action = { ...common, velocity: times(whole.derivative), turning: times(whole.turning) };
+      const inertia = { ...common, turning: Float64Array.from({ length: 9 }, (_, i) =>
+        whole.turning[Math.floor(i / 3) * speeds.length + 3 + i % 3]!) };
+      for (const mode of ["inertia", "action", "actionInertia"] as const) {
+        const result = read(mode);
+        assert.equal(tensors, active);
+        assert.equal(result.mass, null);
+        assert.deepEqual(result.inertia, mode === "action" ? undefined : inertia);
+        assert.deepEqual(result.action, mode === "inertia" ? undefined : action);
+      }
+      const bare = AutoMovieKinematicsTreeSweep.sweep({ rig, pose: moving, want: { mass: "actionInertia" } });
+      const points = AutoMovieKinematicsTreeSweep.sweep({ rig, pose: moving, want: { mass: true, velocities: true } });
+      assert.deepEqual(bare.warnings, points.warnings);
+      const movingPoints = acceptStaged(bare);
+      const fullPoints = acceptStaged(points).mass!;
+      assert.equal(movingPoints.action!.mass, 0);
+      assert.deepEqual(movingPoints.action!.centre, fullPoints.centre);
+      assert.deepEqual(movingPoints.action!.velocity, fullPoints.velocity);
+      assert.deepEqual(movingPoints.action!.turning, zero);
+      assert.deepEqual(movingPoints.inertia!.turning, new Float64Array(9));
+    }
+  });
+
+  test("a sliding action needs no tensor even beside a frame derivative", () => {
+    const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: BALL_AND_SLIDE_RIG }));
+    let tensors = 0;
+    const masses = rig.links.map(({ id }) => {
+      const own = BALL_AND_SLIDE_RIG.links.find((link) => link.id === id)!.mass!;
+      return { ...own, get moments() { ++tensors; return own.moments; } };
+    });
+    const derivatives = Int32Array.of(rig.links.length - 1);
+    const linear = { x: 2, y: -3, z: -1 };
+    const still = { x: 0, y: 0, z: 0 };
+    for (const rotate of [false, true]) {
+      const angular = rotate ? { x: 3, y: -5, z: 9 } : still;
+      const rates = Float64Array.from(rig.coordinates, ({ motion }) => !rotate && motion === "slide" ? 0.7 : 0);
+      const at = { ...pose(rig), velocity: { linear, angular }, rates };
+      const request = { rig, masses, pose: at };
+      const want = { derivatives, velocities: true };
+      const whole = acceptStaged(AutoMovieKinematicsTreeSweep.sweep({ ...request, want: { ...want, mass: true } }));
+      tensors = 0;
+      const partial = acceptStaged(AutoMovieKinematicsTreeSweep.sweep({ ...request, want: { ...want, mass: "action" } }));
+      assert.equal(tensors, rotate ? masses.length : 0);
+      assert.deepEqual(partial.derivatives, whole.derivatives);
+      assert.deepEqual(partial.velocities, whole.velocities);
+      assert.deepEqual(partial.action!.velocity, whole.mass!.velocity);
+      const speeds = [linear.x, linear.y, linear.z, angular.x, angular.y, angular.z, ...rates];
+      const row = (i: number) => speeds.reduce((sum, speed, col) =>
+        sum + speed * whole.mass!.turning[i * speeds.length + col]!, 0);
+      assert.deepEqual(partial.action!.turning, { x: row(0), y: row(1), z: row(2) });
+      assert.notDeepEqual(partial.action!.turning, still);
+      const alone = acceptStaged(AutoMovieKinematicsTreeSweep.sweep({ ...request, want: { mass: "action" } }));
+      assert.deepEqual(alone.action, partial.action);
+    }
+  });
+
+  test("a nested sweep cannot change the outer selection of links", () => {
+    const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: TWO_LEGGED_RIG }));
+    const base = pose(rig);
+    const last = rig.links.length - 1;
+    const want = { links: Int32Array.of(last), derivatives: Int32Array.of(last) };
+    const expected = acceptStaged(AutoMovieKinematicsTreeSweep.sweep({ rig, pose: base, want }));
+    let nested = false;
+    const outer = acceptStaged(AutoMovieKinematicsTreeSweep.sweep({
+      rig, want, pose: {
+        ...base,
+        get root() {
+          if (!nested) {
+            nested = true;
+            const inner = acceptStaged(AutoMovieKinematicsTreeSweep.sweep({
+              rig, pose: base, want: { links: Int32Array.of(0) },
+            }));
+            assert.ok(Number.isNaN(inner.frames[7 * last]));
+          }
+          return base.root;
+        },
+      },
+    }));
+    assert.ok(nested);
+    assert.ok(Number.isFinite(outer.frames[7 * last]));
+    assert.deepEqual(outer, expected);
   });
 
   test("a box that turns about its centre has the momentum of a box", (): void => {

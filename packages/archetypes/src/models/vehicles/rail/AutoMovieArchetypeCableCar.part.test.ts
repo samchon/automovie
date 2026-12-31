@@ -3,10 +3,10 @@ import { test } from "vitest";
 
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeCableCar as CableCar } from "./AutoMovieArchetypeCableCar";
+import { AutoMovieArchetypeCableCar } from "./AutoMovieArchetypeCableCar";
 
 test("hangs the cabin of a cable car under its cable", (): void =>
-  readPart(CableCar.part(), (car) => {
+  readPart(AutoMovieArchetypeCableCar.part(), (car) => {
     // The leaves slide outside a wall 1 m from the middle, and the grip is 0.168 m high.
     car.spans([-1, -4.4, -1.2], [1.05, 0.084, 1.2]);
     assert.ok(Math.abs(car.weigh().mass - 650) <= 1e-6);
@@ -17,7 +17,7 @@ test("hangs the cabin of a cable car under its cable", (): void =>
   }));
 
 test("swings the cabin of a cable car along the cable", (): void =>
-  readPart(CableCar.part(), (car) => {
+  readPart(AutoMovieArchetypeCableCar.part(), (car) => {
     for (const hanger of [-45, 45]) {
       const sine = Math.sign(hanger) * Math.SQRT1_2;
       car.shifts("frontSeat", { hanger }, [
@@ -31,7 +31,7 @@ test("swings the cabin of a cable car along the cable", (): void =>
   }));
 
 test("parts the leaves of a cable car's door by one control", (): void =>
-  readPart(CableCar.part({ doorWidth: 1 }), (car) => {
+  readPart(AutoMovieArchetypeCableCar.part({ doorWidth: 1 }), (car) => {
     car.stands("frontDoorMark", [1.05, -3.3, 0]);
     car.shifts("frontDoorMark", { frontDoor: 0.5 }, [0, 0, 0.5]);
     car.shifts("rearDoorMark", { frontDoor: 0.5 }, [0, 0, -0.5]);
@@ -40,4 +40,4 @@ test("parts the leaves of a cable car's door by one control", (): void =>
   }));
 
 test("refuses a cable car whose walls reach its roof", (): void =>
-  refusePart(CableCar.part({ sill: 2.2 }), /positive/));
+  refusePart(AutoMovieArchetypeCableCar.part({ sill: 2.2 }), /positive/));

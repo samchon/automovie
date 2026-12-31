@@ -8,14 +8,13 @@ import type {
   IAutoMoviePartPort,
 } from "@automovie/interface";
 
-import { MEASURE as M } from "../../internal/authored-measures/MEASURE";
+import { MEASURE } from "../../internal/authored-measures/MEASURE";
 import { scaled } from "../../internal/authored-measures/scaled";
 import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
-import { declareArticulatedPart } from "../../internal/part-templates/declareArticulatedPart";
-import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
 import { partFrame } from "../../internal/part-templates/partFrame";
 import { partPort } from "../../internal/part-templates/partPort";
-import { AutoMovieArchetypePart as Part } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBlock } from "../../primitives/shapes/AutoMovieArchetypeBlock";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { WEAPON_RACK_BANDS } from "../../internal/costume-fittings/WEAPON_RACK_BANDS";
@@ -221,32 +220,44 @@ export namespace AutoMovieArchetypeWeaponRack {
     };
     const slot = "slot{slot.next}";
     const rail = "rail{slot.next}";
-    const offset = M.less({ dimension: "{slot}" }, M.times(0.5, M.less(slots, 1)));
-    const fraction = M.over(M.times(0.8, offset), M.most(1, M.less(slots, 1)));
+    const offset = MEASURE.less({ dimension: "{slot}" }, MEASURE.times(0.5, MEASURE.less(slots, 1)));
+    const fraction = MEASURE.over(MEASURE.times(0.8, offset), MEASURE.most(1, MEASURE.less(slots, 1)));
     const x = scaled<string>(fraction, width);
-    const baseBoard: IAutoMoviePartLeaf = declareSolidPart({
-      shape: { type: "box", width, height: 0.03, depth },
-      material,
-      weight: params.weight ?? { type: "measured", kg: params.kg ?? 14 },
+    const baseBoard: IAutoMoviePartLeaf = {
+      ...AutoMovieArchetypeBlock.part({
+        width,
+        height: 0.03,
+        depth,
+        matter: {
+          material,
+          weight: params.weight ?? { type: "measured", kg: params.kg ?? 14 },
+        },
+        drawing: WEAPON_RACK_DRESS[0]![1],
+      }),
       ports: basePorts,
-      drawing: WEAPON_RACK_DRESS[0]![1],
-    });
+    };
 
-    const topRail: IAutoMoviePartLeaf = declareSolidPart({
-      shape: { type: "box", width, height: 0.04, depth: 0.04 },
-      material,
-      weight: { type: "drawing" },
+    const topRail: IAutoMoviePartLeaf = {
+      ...AutoMovieArchetypeBlock.part({
+        width,
+        height: 0.04,
+        depth: 0.04,
+        matter: {
+          material,
+          weight: { type: "drawing" },
+        },
+        drawing: WEAPON_RACK_DRESS[2]![1],
+      }),
       ports: {
         mount: partPort([0, scaled(-1, height), 0], "base"),
       },
-      drawing: WEAPON_RACK_DRESS[2]![1],
-    });
+    };
 
-    const rack: IAutoMoviePartAssembly = declareArticulatedPart({
+    const rack: IAutoMoviePartAssembly = AutoMovieArchetypePart.assemble({
       base: "baseBoard",
-      parts: { baseBoard, topRail },
-      joins: { supportRail: Part.fixed(Part.ref("baseBoard", "railMount"), Part.ref("topRail", "mount")) },
-      ports: { base: Part.ref("baseBoard", "base") },
+      uses: { baseBoard: AutoMovieArchetypePart.use(baseBoard), topRail: AutoMovieArchetypePart.use(topRail) },
+      joins: { supportRail: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("baseBoard", "railMount"), AutoMovieArchetypePart.ref("topRail", "mount")) },
+      ports: { base: AutoMovieArchetypePart.ref("baseBoard", "base") },
     });
     return {
       ...rack,
@@ -271,8 +282,8 @@ export namespace AutoMovieArchetypeWeaponRack {
               },
             },
           },
-          ports: { [slot]: Part.ref("baseBoard", slot) },
-          sites: { [slot]: Part.ref("baseBoard", slot), [rail]: Part.ref("topRail", rail) },
+          ports: { [slot]: AutoMovieArchetypePart.ref("baseBoard", slot) },
+          sites: { [slot]: AutoMovieArchetypePart.ref("baseBoard", slot), [rail]: AutoMovieArchetypePart.ref("topRail", rail) },
         },
       }],
     };

@@ -1,5 +1,5 @@
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieGeometryMeshRayQueryOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
@@ -36,9 +36,9 @@ export function assertArchetypeSurface(
   id: string,
   top: "upright" | IAutoMovieVector3,
 ): void {
-  const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+  const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(declaration));
   const { model } = publication;
-  const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
+  const reader = requireArchetypeFixture(archetypeFamilyCompiler.model.prepare(publication, {
     tables: ["mesh"], sites: [],
   }));
   const label: string = `${model.name} ${id}`;

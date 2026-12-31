@@ -10,10 +10,10 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { AutoMovieKinematicsFramePlaying as Frames } from "../../../services/AutoMovieKinematicsFramePlaying";
-import { AutoMovieKinematicsMovementWriting as Writing } from "../../../services/AutoMovieKinematicsMovementWriting";
-import type { AutoMovieKinematicsPoseSolve as PoseSolve } from "../../../services/AutoMovieKinematicsPoseSolve";
-import { AutoMovieKinematicsStagingReporting as Reporting } from "../../../services/AutoMovieKinematicsStagingReporting";
+import { AutoMovieKinematicsFramePlaying } from "../../../services/AutoMovieKinematicsFramePlaying";
+import { AutoMovieKinematicsMovementWriting } from "../../../services/AutoMovieKinematicsMovementWriting";
+import type { AutoMovieKinematicsPoseSolve } from "../../../services/AutoMovieKinematicsPoseSolve";
+import { AutoMovieKinematicsStagingReporting } from "../../../services/AutoMovieKinematicsStagingReporting";
 import type { IPasses } from "../../leg-solving/IPasses";
 import type { IPlayed } from "../../leg-solving/IPlayed";
 import { playSteps } from "../../leg-solving/playSteps";
@@ -176,7 +176,7 @@ export function playSupport(
   assert.equal(played.type, "played");
   trace?.("rounds", { unit: timed.staging.staging.id, rounds: played.rounds });
   const read = (horizon: number): playSupport.IRead => {
-    const written = Writing.write(played.timed, played.movement, { name: "bear", loose: [], end: horizon });
+    const written = AutoMovieKinematicsMovementWriting.write(played.timed, played.movement, { name: "bear", loose: [], end: horizon });
     if (!written.success) findings.push(...written.errors);
     const motion = written.value;
     assert.ok(motion, JSON.stringify(findings));
@@ -192,7 +192,7 @@ export function playSupport(
       links.push(name);
       frames.push(offsetFrom(onBody("pair", frame), { x: 0, y, z }));
     }
-    const reader = acceptStaged(Frames.prepare({ motion, frames, tolerance: tolerance.distance }));
+    const reader = acceptStaged(AutoMovieKinematicsFramePlaying.prepare({ motion, frames, tolerance: tolerance.distance }));
     return {
       motion,
       at: (second, side = "right") => {
@@ -209,7 +209,7 @@ export function playSupport(
   return {
     ...full, read, calls, work: () => calls.solvePose + calls.moveMass + calls.layBase, findings, solves, joins, failed, attempts,
     checked: played.checked, held: played.held,
-    report: () => acceptStaged(Reporting.report({
+    report: () => acceptStaged(AutoMovieKinematicsStagingReporting.report({
       staging: played.timed.staging, schedule: played.timed.schedule, motion: full.motion,
       tracks: played.tracks, masses: played.movement.masses, laid: null,
       held: played.held, rounds: played.rounds, untested: played.checked.untested,
@@ -265,7 +265,7 @@ export namespace playSupport {
   }
 
   /** Named frames of one sample. */
-  export type ISample = (name: string) => Frames.IFrame;
+  export type ISample = (name: string) => AutoMovieKinematicsFramePlaying.IFrame;
 
   /** A written motion and its prepared reader. */
   export interface IRead {
@@ -281,7 +281,7 @@ export namespace playSupport {
     readonly near?: IAutoMovieResolvedPose;
     readonly at?: number | null;
     readonly active?: readonly string[];
-    readonly solved: PoseSolve.ISolved;
+    readonly solved: AutoMovieKinematicsPoseSolve.ISolved;
   }
 
   /** The actual joint inputs after resolving the two sides of a contact. */

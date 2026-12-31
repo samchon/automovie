@@ -60,6 +60,7 @@ describe("Additions on frames over a finished movement", (): void => {
     looks: readonly number[] = [],
     height: (second: number) => number = () => LIFT,
     speed: (second: number, side: "left" | "right") => number = () => 0,
+    bounds?: AutoMovieKinematicsMotionAddition.IRaisedBounds,
   ): Raised => {
     const { staging, seconds, unknowns, pose, numbers } = stated;
     const interval: IAutoMovieMotionInterval = { start: 0, end: END };
@@ -75,7 +76,7 @@ describe("Additions on frames over a finished movement", (): void => {
         coordinates: staging.bodies[0]!.rig.coordinates.map(() => null), still: pose.bodies[0]!.values,
       }],
       parts: [{
-        interval, keys, looks, ramp: RAMP,
+        interval, keys, looks, ramp: RAMP, ...(bounds && { bounds }),
         part: { statements: new Int32Array(), unknowns, after: new Int32Array() },
         costs: new Float64Array(unknowns.reduce((sum, { root, coordinates }) => sum + (root ? 6 : 0) + coordinates.length, 0)).fill(1),
         moved: (second, side) => [{
@@ -211,6 +212,76 @@ describe("Additions on frames over a finished movement", (): void => {
     assert.ok(bendOf(1.2 * free, [1, 2, 3]) > 1e-3);
     assert.ok(bendOf(1.2 * free, [1.5, 2, 2.5]) < 1e-6, "the same bend between two near keys");
     assert.ok(bendOf(2.4 * free, [1.5, 2, 2.5]) > 1e-3);
+  });
+
+  describe("Between the seconds that are looked at", (): void => {
+    /** A lift that is nothing at both ends, in the middle and at both quarters: it rises from 1.05 s to 1.25 s and falls until 1.45 s. */
+    const [MIDDLE, HALF] = [1.25, 0.2];
+    const shareOf = (second: number): number => Math.max(0, 1 - Math.abs(second - MIDDLE) / HALF);
+    const hidden = (second: number): number => LIFT * shareOf(second) ** 2 * (3 - 2 * shareOf(second));
+    const hiddenSpeed = (second: number): number => (Math.sign(MIDDLE - second) * 6 * LIFT * shareOf(second) * (1 - shareOf(second))) / HALF;
+    /** The greatest rates of these two cubics. A cubic has no fourth one. */
+    const boundsOf = (known: boolean): AutoMovieKinematicsMotionAddition.IRaisedBounds => ({
+      knots: [MIDDLE - HALF, MIDDLE, MIDDLE + HALF],
+      rates: (start, end) => [known
+        ? {
+            place: Float64Array.of(2, ...(start >= MIDDLE - HALF && end <= MIDDLE + HALF
+              ? [(1.5 * LIFT) / HALF, (6 * LIFT) / HALF ** 2, (12 * LIFT) / HALF ** 3]
+              : [0, 0, 0]), 0),
+            turn: Float64Array.of(1, 0, 0, 0, 0),
+          }
+        : null],
+    });
+    const kindsOf = ({ warnings = [] }: Raised): readonly string[] => warnings.map(({ kind }) => kind);
+
+    test("a lift that every look misses is found where its rates are bounded, also beside a held link of a turning root", (): void => {
+      const held: AutoMovieKinematicsMotionAddition.IRaising["held"] = [{ body: 0, link: 1, interval: { start: 0, end: END } }];
+      for (const fixed of [true, false]) {
+        const stated = build(fixed);
+        const { distance } = stated.staging.staging.tolerance;
+        // Without a bound nobody learns that there is a lift.
+        const blind = raise(stated, fixed ? [] : held, [], [], hidden, hiddenSpeed);
+        assert.deepEqual([blind.value, kindsOf(blind)], [[], []]);
+        const raised = raise(stated, fixed ? [] : held, [], [], hidden, hiddenSpeed, boundsOf(true));
+        assert.deepEqual(raised.warnings ?? [], []);
+        for (let index: number = 0; index <= 4_096; ++index) {
+          const second: number = (index / 4_096) * END;
+          isNear(shiftOf(stated, raised, second, "tip"), hidden(second), distance);
+          if (!fixed) isNear(shiftOf(stated, raised, second, "link-1"), 0, distance);
+        }
+      }
+    });
+
+    test("a lift without derivative bounds uses the original target at its bends and keeps the warning", () => {
+      const stated = build(true);
+      const raised = raise(stated, [], [], [], hidden, hiddenSpeed, boundsOf(false));
+      assert.ok(raised.success);
+      assert.deepEqual(kindsOf(raised), ["undecided"]);
+      for (let index = 0; index <= 4096; ++index) {
+        const second = (index / 4096) * END;
+        isNear(shiftOf(stated, raised, second, "tip"), hidden(second), stated.staging.staging.tolerance.distance);
+      }
+    });
+
+    test("what nothing bounds is told once at the addition and changes no curve", (): void => {
+      const stated = build(true);
+      const plain = raise(stated, []);
+      const open = raise(stated, [], undefined, undefined, undefined, undefined, boundsOf(false));
+      assert.deepEqual(open.value, plain.value);
+      assert.deepEqual(kindsOf(plain), []);
+      assert.deepEqual((open.warnings ?? []).map(({ kind, segments, value }) => [kind, segments, value]),
+        [["undecided", ["statements", stated.numbers.get("sways")], `0 to ${END} s`]]);
+    });
+
+    test("an addition that is told as followed in part is not told again as open", (): void => {
+      const stated = build(true);
+      const still: AutoMovieKinematicsMotionAddition.IRaisedBounds = {
+        knots: [], rates: () => [{ place: Float64Array.of(2, 0, 0, 0, 0), turn: Float64Array.of(1, 0, 0, 0, 0) }],
+      };
+      const raised = raise(stated, [{ body: 0, link: LINKS, interval: { start: 1, end: 2 } }], [0.5, 1.5, 3], [], undefined, undefined, still);
+      assert.deepEqual(kindsOf(raised), ["conflict"]);
+      assert.deepEqual(raised.value, raise(stated, [{ body: 0, link: LINKS, interval: { start: 1, end: 2 } }], [0.5, 1.5, 3]).value);
+    });
   });
 
   test("a held link stays and what carries on behind it follows the addition", (): void => {

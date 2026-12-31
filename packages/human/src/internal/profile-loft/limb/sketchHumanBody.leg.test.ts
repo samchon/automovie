@@ -2,7 +2,7 @@ import type { IAutoMovieHumanParameters } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
-import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
+import { humanApproximation } from "../../test/skin-rig/humanApproximation";
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
@@ -24,7 +24,7 @@ const EDGE: number = 10 / 30;
 
 function checkSizes(sizes: readonly IHumanTestLeg.ISize[], detail: () => string): void {
   const wrong: string[] = sizes.flatMap(({ name, asked, drawn }) =>
-    (!within.size(drawn, asked) ? [`${name} ${(drawn - asked).toFixed(1)}`] : []));
+    (!humanApproximation.size(drawn, asked) ? [`${name} ${(drawn - asked).toFixed(1)}`] : []));
   assert.deepEqual(wrong, [], wrong.length ? detail() : undefined);
 }
 

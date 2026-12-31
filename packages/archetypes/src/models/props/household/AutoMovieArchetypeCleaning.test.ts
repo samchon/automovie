@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { ACCESSORY_INPUTS } from "../../../executable/cases/internal/ACCESSORY_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
@@ -33,7 +33,7 @@ test("a sponge wipes with its whole underside, is held at mid-height and yields 
   near(grip.frame.translation.y, (y.low + y.high) / 2, "the grip at mid-height");
   near(grip.aperture ?? 0, y.size, "the grip through the thickness");
   assert.deepEqual(
-    requireArchetypeFixture(compiler.model.product(publication, { type: "yields" })),
+    requireArchetypeFixture(archetypeFamilyCompiler.model.product(publication, { type: "yields" })),
     { sponge: squeeze },
   );
 });

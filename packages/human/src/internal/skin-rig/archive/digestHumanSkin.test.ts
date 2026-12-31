@@ -10,6 +10,15 @@ describe("digestHumanSkin", (): void => {
   const construction: IRegisteredHumanConstruction = createHumanTubeConstruction();
   const { mesh, frames, options }: typeof construction = construction;
 
+  test("a different direction or parent order changes the binding identity", () => {
+    const key = (path: Int32Array): string => {
+      const source = { ...mesh, net: { rims: {}, splits: [path] } };
+      return digestHumanSkin({ ...construction, mesh: source });
+    };
+    assert.notEqual(key(Int32Array.of(0, 1, 2)), key(Int32Array.of(2, 1, 0)));
+    assert.notEqual(key(Int32Array.of(0, 1, 2)), digestHumanSkin(construction));
+  });
+
   test("keys every prepared input and ignores the observers", (): void => {
     const identity: string = digestHumanSkin(construction);
     assert.equal(

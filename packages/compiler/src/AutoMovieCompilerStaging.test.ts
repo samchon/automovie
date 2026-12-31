@@ -1,6 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerFilm,
+  IAutoMovieProductionReader,
   IAutoMovieStagingChangeSet,
   IAutoMovieStagingGroup,
   IAutoMovieEnvironmentDeclaration,
@@ -33,6 +35,7 @@ import { productionServices } from "./internal/session/productionServices";
 import { createStorage } from "./internal/test/createStorage";
 import { read } from "./internal/test/read";
 import { cubeModel, saloonModel } from "./internal/test/saloonRooms";
+import { stillFilm } from "./internal/test/stillFilm";
 import { createRowRig } from "./internal/test/trial/createRowRig";
 import { stageLimbWalk } from "./internal/test/trial/stageLimbWalk";
 import { evaluateEnvironmentAxisChanges } from "./internal/staging-compilation/evaluateEnvironmentAxisChanges";
@@ -966,6 +969,289 @@ describe("Stagings of a session", (): void => {
     } finally {
       compiler.close();
     }
+  });
+
+  describe("the first load of each play of a named staging", () => {
+    const cargo = blockRig("cargo", 0.1, 2);
+    const base = released(cargo, "open");
+    const first = base.statements.find((row) => row.type === "relation");
+    assert.ok(first);
+    const other: typeof first = {
+      ...first, id: "rests",
+      a: { type: "body", body: "support", frame: "over" },
+      b: { type: "body", body: "parcel", frame: "under" },
+    };
+    const clock = base.statements.filter((row) => row.type === "instant");
+    const stage: IAutoMovieStaging = {
+      ...base,
+      bodies: [
+        ...base.bodies,
+        { id: "support", rig: blockRig("shelf", 0.5, 5), fixed: true,
+          start: { in: { type: "world" }, place: { ...origin, position: { x: 3, y: 0, z: 0 } } } },
+        { id: "parcel", rig: blockRig("package", 0.1, 7),
+          start: { in: { type: "body", body: "support", frame: "over" }, place: origin } },
+      ],
+      statements: [...clock, first, other],
+    };
+    const sequence = stillFilm(100, 0);
+    const play = sequence.entries[0];
+    assert.ok(play?.type === "play" && play.shot.type === "shot");
+    const shot = play.shot;
+    const film: IAutoMovieSequence = {
+      ...sequence,
+      entries: ["a", "b"].map((id) => ({
+        ...play, id, shot: {
+          ...shot, id: `shot-${id}`,
+          scene: { type: "scene", id: `scene-${id}`, name: null, environment: null,
+            staging: { type: "reference", target: "staging", id: stage.id } },
+        },
+      })),
+    };
+
+    function prepare(source: IAutoMovieCompilerFilm): IAutoMovieProductionReader {
+      const result = source.prepare(film.id);
+      assert.ok(result.success);
+      return result.value;
+    }
+
+    function stale(reader: IAutoMovieProductionReader, id: string) {
+      const result = reader.stagingLoads(id, 1, "left");
+      assert.ok(!result.success);
+      assert.equal(result.value, null);
+      assert.deepEqual(result.errors.map(({ kind, causes }) =>
+        [kind, causes?.map((cause) => [cause.domain, cause.kind])]), [["stale", [["compiler", "stale"]]]]);
+      assert.deepEqual(reader.stagingLoads(id, 1, "right"), result);
+      return result;
+    }
+
+    function reference(input: IAutoMovieStaging, reversed: boolean) {
+      using fresh = new AutoMovieCompiler();
+      assert.ok(fresh.replace([cargo, input, film]).success);
+      const reader = prepare(fresh.film);
+      const staged = reader.staging("a");
+      assert.ok(staged.success);
+      const { relations, bodies } = staged.value.motion;
+      const expected = [
+        { statement: "stands", owner: "above", x: 0, mass: 2 },
+        { statement: "rests", owner: "parcel", x: 3, mass: 7 },
+      ];
+      if (reversed) expected.reverse();
+      const active = reader.stagingLoads("a", 1, "left");
+      const inactive = reader.stagingLoads("a", 1, "right");
+      assert.ok(active.success && inactive.success);
+      assert.deepEqual(inactive.value, [null, null]);
+      assert.equal(active.value.length, expected.length);
+      assert.equal(relations.length, expected.length);
+      for (const [slot, { statement, owner, x, mass }] of expected.entries()) {
+        const relation = relations[slot]!;
+        assert.deepEqual(relation.statement.path, [statement]);
+        assert.ok(relation.b.type === "fixed");
+        assert.equal(bodies[relation.b.body]?.id, owner);
+        const load = active.value[slot];
+        assert.ok(load?.type === "loaded");
+        assert.ok(Math.abs(load.point.x - x) < input.tolerance.distance);
+        assert.ok(Math.abs(load.force.y + mass * input.gravity.y) < 0.02);
+      }
+      return { active, inactive, relations };
+    }
+
+    for (const [change, next] of [
+      ["order", { ...stage, statements: [...clock, other, first] }],
+      ["gravity", { ...stage, gravity: { ...stage.gravity, y: -5 } }],
+    ] as const) test(`keeps the original relation slots across a change of ${change} and undo`, () => {
+      const before = reference(stage, false);
+      const after = reference(next, change === "order");
+      assert.notDeepEqual(before.active.value, after.active.value);
+      using compiler = new AutoMovieCompiler();
+      assert.ok(compiler.replace([cargo, stage, film]).success);
+      const one = prepare(compiler.film);
+      const two = prepare(compiler.film);
+      const untouched = prepare(compiler.film);
+      const pin = compiler.pin();
+      const pinned = prepare(pin.film);
+      assert.deepEqual(one.stagingLoads("a", 1, "left"), before.active);
+      assert.deepEqual(two.stagingLoads("b", 1, "right"), before.inactive);
+      const edit = compiler.update(next);
+      assert.ok(edit.success && edit.value);
+      const retained = compiler.film.prepare(one);
+      assert.ok(retained.success);
+      const refused = stale(retained.value, "b");
+      assert.deepEqual(stale(one, "b"), refused);
+      stale(two, "a");
+      stale(pinned, "a");
+      const original = pin.staging.loads({ staging: stage.id, second: 1, side: "left" });
+      assert.ok(original.success);
+      assert.deepEqual(original.value, before.active.value);
+      pin.release();
+      const current = prepare(compiler.film);
+      assert.deepEqual(current.stagingLoads("a", 1, "right"), after.inactive);
+      assert.deepEqual(current.stagingLoads("a", 1, "left"), after.active);
+      assert.deepEqual(current.staging("a").value?.motion.relations, after.relations);
+      const undo = compiler.update(stage);
+      assert.ok(undo.success && undo.value);
+      assert.deepEqual(stale(one, "b"), refused);
+      stale(untouched, "a");
+      stale(current, "b");
+      assert.deepEqual(prepare(compiler.film).stagingLoads("b", 1, "left"), before.active);
+      compiler.close();
+      assert.deepEqual(one.staging("b").value?.motion.relations, before.relations);
+      assert.deepEqual(one.stagingLoads("a", 1, "right"), before.inactive);
+      assert.deepEqual(two.stagingLoads("b", 1, "left"), before.active);
+      assert.deepEqual(current.stagingLoads("a", 1, "left"), after.active);
+      assert.deepEqual(stale(one, "b"), refused);
+      stale(untouched, "b");
+    });
+
+    test("distinguishes no change, a refused add, an unrelated edit and a released pin", () => {
+      using compiler = new AutoMovieCompiler();
+      using fresh = new AutoMovieCompiler({ capacity: 0 });
+      assert.ok(compiler.replace([cargo, stage, film]).success);
+      assert.ok(fresh.replace(structuredClone([cargo, stage, film])).success);
+      const live = prepare(compiler.film);
+      const control = prepare(fresh.film);
+      const pin = compiler.pin();
+      const saved = prepare(pin.film);
+      const releasedReader = prepare(pin.film);
+      const unchanged = compiler.update(structuredClone(stage));
+      assert.ok(unchanged.success && !unchanged.value);
+      assert.deepEqual(fresh.update(stage), unchanged);
+      const duplicate = compiler.add(stage);
+      assert.ok(!duplicate.success && duplicate.value === false);
+      assert.deepEqual(fresh.add(stage), duplicate);
+      const active = live.stagingLoads("a", 1, "left");
+      assert.ok(active.success);
+      assert.deepEqual(control.stagingLoads("a", 1, "left"), active);
+      assert.deepEqual(saved.stagingLoads("b", 1, "left"), active);
+      const added = compiler.add(ball);
+      assert.ok(added.success && added.value);
+      stale(live, "b");
+      stale(saved, "a");
+      const direct = pin.staging.loads({ staging: stage.id, second: 1, side: "left" });
+      assert.ok(direct.success);
+      assert.deepEqual(direct.value, active.value);
+      const pinnedAgain = prepare(pin.film);
+      const inactive = pinnedAgain.stagingLoads("a", 1, "right");
+      assert.ok(inactive.success);
+      assert.deepEqual(inactive.value, [null, null]);
+      pin.release();
+      stale(pinnedAgain, "b");
+      stale(releasedReader, "a");
+      assert.deepEqual(pinnedAgain.stagingLoads("a", 1, "left"), active);
+      assert.deepEqual(saved.stagingLoads("b", 1, "left"), active);
+      assert.deepEqual(live.stagingLoads("a", 1, "left"), active);
+    });
+
+    test("a refused replacement that records new admission findings changes the generation", () => {
+      using compiler = new AutoMovieCompiler();
+      using fresh = new AutoMovieCompiler({ capacity: 0 });
+      assert.ok(compiler.replace([cargo, stage, film]).success);
+      assert.ok(fresh.replace(structuredClone([cargo, stage, film])).success);
+      const reader = prepare(compiler.film);
+      const control = prepare(fresh.film);
+      const invalid = { ...stage, extra: Symbol("invalid") };
+      const refused = compiler.update(invalid);
+      assert.ok(!refused.success && refused.value === true);
+      assert.deepEqual(fresh.update(invalid), refused);
+      const result = stale(reader, "a");
+      assert.deepEqual(stale(control, "a"), result);
+      assert.equal(compiler.update(stage).value, true);
+      assert.deepEqual(stale(reader, "a"), result);
+      stale(reader, "b");
+      assert.ok(prepare(compiler.film).stagingLoads("a", 1, "left").success);
+    });
+
+    test("closing before an active sample keeps only the plays opened on the inactive side", () => {
+      const before = reference(stage, false);
+      const work: string[] = [];
+      using compiler = new AutoMovieCompiler({
+        capacity: 1,
+        observe({ type, name }) {
+          if (name === "stagingCompilation.loadReader") work.push(type);
+        },
+      });
+      assert.ok(compiler.replace([cargo, stage, film]).success);
+      const live = prepare(compiler.film);
+      const pin = compiler.pin();
+      const saved = prepare(pin.film);
+      const unopened = prepare(compiler.film);
+      assert.equal(work.length, 0);
+      assert.deepEqual(live.stagingLoads("a", 1, "right"), before.inactive);
+      assert.deepEqual(saved.stagingLoads("b", 1, "right"), before.inactive);
+      assert.ok(work.includes("execute"));
+      work.length = 0;
+      compiler.close();
+      assert.deepEqual(live.stagingLoads("a", 1, "left"), before.active);
+      assert.deepEqual(saved.stagingLoads("b", 1, "left"), before.active);
+      stale(live, "b");
+      stale(saved, "a");
+      stale(unopened, "a");
+      assert.equal(work.length, 0);
+      pin.release();
+    });
+
+    test("a host closing an entry during the revision lookup prevents the first load", () => {
+      let closeView: (() => void) | undefined;
+      using compiler = new AutoMovieCompiler({
+        identity: () => {
+          const close = closeView;
+          closeView = undefined;
+          close?.();
+          return {
+            compilerDigest: "bundle", productionDigest: "one", runtime: "node", platform: "win32", architecture: "x64",
+          };
+        },
+      });
+      assert.ok(compiler.replace([cargo, stage, film]).success);
+      const view = compiler.open("");
+      const reader = prepare(view.film);
+      closeView = () => view.close();
+      const result = stale(reader, "a");
+      assert.match(result.errors[0]!.causes![0]!.reason, /closed or released/u);
+      assert.ok(prepare(compiler.film).stagingLoads("a", 1, "left").success);
+    });
+
+    test("a host production replacement invalidates only unopened plays", () => {
+      let productionDigest = "one";
+      using compiler = new AutoMovieCompiler({
+        identity: () => ({
+          compilerDigest: "bundle", productionDigest, runtime: "node", platform: "win32", architecture: "x64",
+        }),
+      });
+      assert.ok(compiler.replace([cargo, stage, film]).success);
+      const reader = prepare(compiler.film);
+      const active = reader.stagingLoads("a", 1, "left");
+      assert.ok(active.success);
+      productionDigest = "two";
+      const refusal = stale(reader, "b");
+      productionDigest = "one";
+      assert.deepEqual(prepare(compiler.film).stagingLoads("a", 1, "left"), active);
+      assert.deepEqual(stale(reader, "b"), refusal);
+      assert.deepEqual(reader.stagingLoads("a", 1, "left"), active);
+    });
+
+    test("a host replacement during a pinned first preparation cannot publish the old answer", () => {
+      let productionDigest = "one";
+      using compiler = new AutoMovieCompiler({
+        identity: () => ({
+          compilerDigest: "bundle", productionDigest, runtime: "node", platform: "win32", architecture: "x64",
+        }),
+        observe({ type, name }) {
+          if (type === "execute" && name === "stagingCompilation.loadReader") productionDigest = "two";
+        },
+      });
+      assert.ok(compiler.replace([cargo, stage, film]).success);
+      const pin = compiler.pin();
+      try {
+        const reader = prepare(pin.film);
+        assert.equal(productionDigest, "one");
+        const result = stale(reader, "a");
+        assert.equal(productionDigest, "two");
+        assert.deepEqual(stale(reader, "a"), result);
+        assert.ok(pin.staging.loads({ staging: stage.id, second: 1, side: "left" }).success);
+      } finally {
+        pin.release();
+      }
+    });
   });
 
   test("a load reader and a pin keep the old mass after an edit and an eviction, while live loads follow it", (): void => {

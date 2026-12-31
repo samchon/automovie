@@ -2,71 +2,71 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import { test } from "vitest";
 
 import { assertPartColorChange } from "../../../internal/test/parts/assertPartColorChange";
-import { AutoMovieArchetypeAshtray as Ashtray } from "./AutoMovieArchetypeAshtray";
-import { AutoMovieArchetypeBlanket as Blanket } from "./AutoMovieArchetypeBlanket";
-import { AutoMovieArchetypeBook as Book } from "./AutoMovieArchetypeBook";
-import { AutoMovieArchetypeCandle as Candle } from "./AutoMovieArchetypeCandle";
-import { AutoMovieArchetypeChopsticks as Chopsticks } from "./AutoMovieArchetypeChopsticks";
-import { AutoMovieArchetypeClayWorkpiece as ClayWorkpiece } from "./AutoMovieArchetypeClayWorkpiece";
-import { AutoMovieArchetypeCleaning as Cleaning } from "./AutoMovieArchetypeCleaning";
-import { AutoMovieArchetypeComb as Comb } from "./AutoMovieArchetypeComb";
-import { AutoMovieArchetypeCompactMirror as CompactMirror } from "./AutoMovieArchetypeCompactMirror";
-import { AutoMovieArchetypeCookingPot as CookingPot } from "./AutoMovieArchetypeCookingPot";
-import { AutoMovieArchetypeFood as Food } from "./AutoMovieArchetypeFood";
-import { AutoMovieArchetypeFoodPortion as FoodPortion } from "./AutoMovieArchetypeFoodPortion";
-import { AutoMovieArchetypeFork as Fork } from "./AutoMovieArchetypeFork";
-import { AutoMovieArchetypeFryingPan as FryingPan } from "./AutoMovieArchetypeFryingPan";
-import { AutoMovieArchetypeHammock as Hammock } from "./AutoMovieArchetypeHammock";
-import { AutoMovieArchetypeHandkerchief as Handkerchief } from "./AutoMovieArchetypeHandkerchief";
-import { AutoMovieArchetypeLadle as Ladle } from "./AutoMovieArchetypeLadle";
-import { AutoMovieArchetypeLighter as Lighter } from "./AutoMovieArchetypeLighter";
-import { AutoMovieArchetypePendantLamp as PendantLamp } from "./AutoMovieArchetypePendantLamp";
-import { AutoMovieArchetypePillow as Pillow } from "./AutoMovieArchetypePillow";
-import { AutoMovieArchetypePotteryWheel as PotteryWheel } from "./AutoMovieArchetypePotteryWheel";
-import { AutoMovieArchetypeSculptingStand as SculptingStand } from "./AutoMovieArchetypeSculptingStand";
-import { AutoMovieArchetypeServingTray as ServingTray } from "./AutoMovieArchetypeServingTray";
-import { AutoMovieArchetypeSpoon as Spoon } from "./AutoMovieArchetypeSpoon";
-import { AutoMovieArchetypeStandingLamp as StandingLamp } from "./AutoMovieArchetypeStandingLamp";
-import { AutoMovieArchetypeTableware as Tableware } from "./AutoMovieArchetypeTableware";
-import { AutoMovieArchetypeTissue as Tissue } from "./AutoMovieArchetypeTissue";
-import { AutoMovieArchetypeTissueBox as TissueBox } from "./AutoMovieArchetypeTissueBox";
-import { AutoMovieArchetypeUmbrella as Umbrella } from "./AutoMovieArchetypeUmbrella";
-import { AutoMovieArchetypeVacuumCleaner as VacuumCleaner } from "./AutoMovieArchetypeVacuumCleaner";
-import { AutoMovieArchetypeWallClock as WallClock } from "./AutoMovieArchetypeWallClock";
+import { AutoMovieArchetypeAshtray } from "./AutoMovieArchetypeAshtray";
+import { AutoMovieArchetypeBlanket } from "./AutoMovieArchetypeBlanket";
+import { AutoMovieArchetypeBook } from "./AutoMovieArchetypeBook";
+import { AutoMovieArchetypeCandle } from "./AutoMovieArchetypeCandle";
+import { AutoMovieArchetypeChopsticks } from "./AutoMovieArchetypeChopsticks";
+import { AutoMovieArchetypeClayWorkpiece } from "./AutoMovieArchetypeClayWorkpiece";
+import { AutoMovieArchetypeCleaning } from "./AutoMovieArchetypeCleaning";
+import { AutoMovieArchetypeComb } from "./AutoMovieArchetypeComb";
+import { AutoMovieArchetypeCompactMirror } from "./AutoMovieArchetypeCompactMirror";
+import { AutoMovieArchetypeCookingPot } from "./AutoMovieArchetypeCookingPot";
+import { AutoMovieArchetypeFood } from "./AutoMovieArchetypeFood";
+import { AutoMovieArchetypeFoodPortion } from "./AutoMovieArchetypeFoodPortion";
+import { AutoMovieArchetypeFork } from "./AutoMovieArchetypeFork";
+import { AutoMovieArchetypeFryingPan } from "./AutoMovieArchetypeFryingPan";
+import { AutoMovieArchetypeHammock } from "./AutoMovieArchetypeHammock";
+import { AutoMovieArchetypeHandkerchief } from "./AutoMovieArchetypeHandkerchief";
+import { AutoMovieArchetypeLadle } from "./AutoMovieArchetypeLadle";
+import { AutoMovieArchetypeLighter } from "./AutoMovieArchetypeLighter";
+import { AutoMovieArchetypePendantLamp } from "./AutoMovieArchetypePendantLamp";
+import { AutoMovieArchetypePillow } from "./AutoMovieArchetypePillow";
+import { AutoMovieArchetypePotteryWheel } from "./AutoMovieArchetypePotteryWheel";
+import { AutoMovieArchetypeSculptingStand } from "./AutoMovieArchetypeSculptingStand";
+import { AutoMovieArchetypeServingTray } from "./AutoMovieArchetypeServingTray";
+import { AutoMovieArchetypeSpoon } from "./AutoMovieArchetypeSpoon";
+import { AutoMovieArchetypeStandingLamp } from "./AutoMovieArchetypeStandingLamp";
+import { AutoMovieArchetypeTableware } from "./AutoMovieArchetypeTableware";
+import { AutoMovieArchetypeTissue } from "./AutoMovieArchetypeTissue";
+import { AutoMovieArchetypeTissueBox } from "./AutoMovieArchetypeTissueBox";
+import { AutoMovieArchetypeUmbrella } from "./AutoMovieArchetypeUmbrella";
+import { AutoMovieArchetypeVacuumCleaner } from "./AutoMovieArchetypeVacuumCleaner";
+import { AutoMovieArchetypeWallClock } from "./AutoMovieArchetypeWallClock";
 
 const cases: readonly [string, (color: string) => IAutoMoviePartAssembly][] = [
-  ["Ashtray", (color) => Ashtray.part({ color })],
-  ["Blanket", (color) => Blanket.part({ color })],
-  ["Book cover", (color) => Book.part({ colors: { cover: color } })],
-  ["Candle wax", (color) => Candle.part({ colors: { wax: color } })],
-  ["Chopsticks sticks", (color) => Chopsticks.part({ colors: { sticks: color } })],
-  ["ClayWorkpiece", (color) => ClayWorkpiece.part({ color })],
-  ["Cleaning", (color) => Cleaning.part({ color })],
-  ["Comb teeth", (color) => Comb.part({ colors: { teeth: color } })],
-  ["CompactMirror frame", (color) => CompactMirror.part({ kind: "handMirror", colors: { frame: color } })],
-  ["CookingPot body", (color) => CookingPot.part({ colors: { body: color } })],
-  ["Food apple", (color) => Food.part({ kind: "apple", colors: { apple: color } })],
-  ["Food bread", (color) => Food.part({ colors: { bread: color } })],
-  ["FoodPortion", (color) => FoodPortion.part({ color })],
-  ["Fork tines", (color) => Fork.part({ colors: { tines: color } })],
-  ["FryingPan pan", (color) => FryingPan.part({ colors: { pan: color } })],
-  ["Hammock cloth", (color) => Hammock.part({ colors: { cloth: color } })],
-  ["Handkerchief", (color) => Handkerchief.part({ color })],
-  ["Ladle bowl", (color) => Ladle.part({ colors: { bowl: color } })],
-  ["Lighter body", (color) => Lighter.part({ colors: { body: color } })],
-  ["PendantLamp shade", (color) => PendantLamp.part({ colors: { shade: color } })],
-  ["Pillow", (color) => Pillow.part({ color })],
-  ["PotteryWheel stand", (color) => PotteryWheel.part({ colors: { stand: color } })],
-  ["SculptingStand disc", (color) => SculptingStand.part({ colors: { disc: color } })],
-  ["ServingTray", (color) => ServingTray.part({ color })],
-  ["Spoon bowl", (color) => Spoon.part({ colors: { bowl: color } })],
-  ["StandingLamp shade", (color) => StandingLamp.part({ colors: { shade: color } })],
-  ["Tableware", (color) => Tableware.part({ color })],
-  ["Tissue sheet", (color) => Tissue.part({ colors: { sheet: color } })],
-  ["TissueBox carton", (color) => TissueBox.part({ colors: { carton: color } })],
-  ["Umbrella handle", (color) => Umbrella.part({ colors: { handle: color } })],
-  ["VacuumCleaner body", (color) => VacuumCleaner.part({ colors: { body: color } })],
-  ["WallClock dial", (color) => WallClock.part({ colors: { dial: color } })],
+  ["Ashtray", (color) => AutoMovieArchetypeAshtray.part({ color })],
+  ["Blanket", (color) => AutoMovieArchetypeBlanket.part({ color })],
+  ["Book cover", (color) => AutoMovieArchetypeBook.part({ colors: { cover: color } })],
+  ["Candle wax", (color) => AutoMovieArchetypeCandle.part({ colors: { wax: color } })],
+  ["Chopsticks sticks", (color) => AutoMovieArchetypeChopsticks.part({ colors: { sticks: color } })],
+  ["ClayWorkpiece", (color) => AutoMovieArchetypeClayWorkpiece.part({ color })],
+  ["Cleaning", (color) => AutoMovieArchetypeCleaning.part({ color })],
+  ["Comb teeth", (color) => AutoMovieArchetypeComb.part({ colors: { teeth: color } })],
+  ["CompactMirror frame", (color) => AutoMovieArchetypeCompactMirror.part({ kind: "handMirror", colors: { frame: color } })],
+  ["CookingPot body", (color) => AutoMovieArchetypeCookingPot.part({ colors: { body: color } })],
+  ["Food apple", (color) => AutoMovieArchetypeFood.part({ kind: "apple", colors: { apple: color } })],
+  ["Food bread", (color) => AutoMovieArchetypeFood.part({ colors: { bread: color } })],
+  ["FoodPortion", (color) => AutoMovieArchetypeFoodPortion.part({ color })],
+  ["Fork tines", (color) => AutoMovieArchetypeFork.part({ colors: { tines: color } })],
+  ["FryingPan pan", (color) => AutoMovieArchetypeFryingPan.part({ colors: { pan: color } })],
+  ["Hammock cloth", (color) => AutoMovieArchetypeHammock.part({ colors: { cloth: color } })],
+  ["Handkerchief", (color) => AutoMovieArchetypeHandkerchief.part({ color })],
+  ["Ladle bowl", (color) => AutoMovieArchetypeLadle.part({ colors: { bowl: color } })],
+  ["Lighter body", (color) => AutoMovieArchetypeLighter.part({ colors: { body: color } })],
+  ["PendantLamp shade", (color) => AutoMovieArchetypePendantLamp.part({ colors: { shade: color } })],
+  ["Pillow", (color) => AutoMovieArchetypePillow.part({ color })],
+  ["PotteryWheel stand", (color) => AutoMovieArchetypePotteryWheel.part({ colors: { stand: color } })],
+  ["SculptingStand disc", (color) => AutoMovieArchetypeSculptingStand.part({ colors: { disc: color } })],
+  ["ServingTray", (color) => AutoMovieArchetypeServingTray.part({ color })],
+  ["Spoon bowl", (color) => AutoMovieArchetypeSpoon.part({ colors: { bowl: color } })],
+  ["StandingLamp shade", (color) => AutoMovieArchetypeStandingLamp.part({ colors: { shade: color } })],
+  ["Tableware", (color) => AutoMovieArchetypeTableware.part({ color })],
+  ["Tissue sheet", (color) => AutoMovieArchetypeTissue.part({ colors: { sheet: color } })],
+  ["TissueBox carton", (color) => AutoMovieArchetypeTissueBox.part({ colors: { carton: color } })],
+  ["Umbrella handle", (color) => AutoMovieArchetypeUmbrella.part({ colors: { handle: color } })],
+  ["VacuumCleaner body", (color) => AutoMovieArchetypeVacuumCleaner.part({ colors: { body: color } })],
+  ["WallClock dial", (color) => AutoMovieArchetypeWallClock.part({ colors: { dial: color } })],
 ];
 
 test.each(cases)("%s carries the requested finish on the drawn parts in both detail modes", (_, part) => {

@@ -2,7 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
 import { buildPart } from "../../../internal/test/archetypes/buildPart";
@@ -76,7 +76,7 @@ describe("AutoMovieArchetypeWindowCovering", (): void => {
       assert.ok(!model.model.affordances.some(({ id }) => id === "eyelet4"));
     });
     const invalid = { ...cloth, spacings: 2.5 };
-    const result = compiler.model.compile(AutoMovieArchetypeWindowCovering.create(invalid));
+    const result = archetypeFamilyCompiler.model.compile(AutoMovieArchetypeWindowCovering.create(invalid));
     assert.ok(
       !result.success && result.errors.some(
         (error) => error.segments.includes("spacings") || error.reason.includes("spacings"),

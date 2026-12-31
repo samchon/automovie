@@ -8,9 +8,11 @@ import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { drawnAbout } from "../../../internal/test/staging/drawnAbout";
 import { findStatement } from "../../../internal/test/staging/findStatement";
 import { numberOf } from "../../../internal/test/staging/numberOf";
 import { secondsOf } from "../../../internal/test/staging/secondsOf";
+import { sharedDraws } from "../../../internal/test/staging/sharedDraws";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionSign } from "./AutoMovieMotionSign";
 
@@ -115,6 +117,37 @@ describe("Signs by their names", (): void => {
     assert.deepEqual([places, fingers], [4, 2]);
   });
 
+  test("a drawn quantity of a sign has one name at every visit and in both hands", (): void => {
+    const palm = (out: number, up: number, ahead: number) => ({
+      ...PALM, out: drawnAbout(out), up: drawnAbout(up), ahead: drawnAbout(ahead), fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 },
+    });
+    const times = { arrives: 0.25, passes: 3, ends: "far", lasts: 0.25, back: 0.25, cycle: 0.5, keep: 1, overlap: 0.2 } as const;
+    assert.deepEqual(sharedDraws(AutoMovieMotionSign.give({
+      ...START, id: "waves", times: { ...times, keep: drawnAbout(0.7) },
+      sign: {
+        near: { lead: { at: palm(0.2, 0.1, 0.4), fingers: { Index: [drawnAbout(10), drawnAbout(20), drawnAbout(30), drawnAbout(5)] } }, bends: { "head.abduction": drawnAbout(4) } },
+        far: { lead: { at: palm(0.3, 0.15, 0.45), fingers: { Index: [drawnAbout(70), drawnAbout(60), drawnAbout(40), drawnAbout(6)] } }, bends: { "head.abduction": drawnAbout(-8) } },
+        both: true, face: { smile: drawnAbout(0.6) }, times: { arrives: 0.25, lasts: 0.25 },
+      },
+    })), new Map([
+      [0.2, "@Sign/near0.lead.out"], [0.1, "@Sign/near0.lead.up"], [0.4, "@Sign/near0.lead.ahead"],
+      [10, "@Sign/near0.lead.Index.base"], [20, "@Sign/near0.lead.Index.middle"], [30, "@Sign/near0.lead.Index.end"], [5, "@Sign/near0.lead.Index.spread"],
+      [0.3, "@Sign/far0.lead.out"], [0.15, "@Sign/far0.lead.up"], [0.45, "@Sign/far0.lead.ahead"],
+      [70, "@Sign/far0.lead.Index.base"], [60, "@Sign/far0.lead.Index.middle"], [40, "@Sign/far0.lead.Index.end"], [6, "@Sign/far0.lead.Index.spread"],
+      [4, "@Sign/near0.bend0"], [-8, "@Sign/far0.bend0"], [0.6, "@Sign/face0.0"], [0.7, "@Sign/keep0"],
+    ]));
+    // The group `way` has the label of the act around it, so its statements reach the period of that act through `..`.
+    const drawn = AutoMovieMotionSign.give({
+      ...START, id: "waves", times: { ...times, cycle: drawnAbout(0.5) },
+      sign: {
+        near: { lead: { fingers: { Index: [10, 20, 30] } } }, far: { lead: { fingers: { Index: [70, 60, 40] } } },
+        times: { arrives: 0.25, lasts: 0.25 },
+      },
+    });
+    assert.deepEqual(sharedDraws(drawn.statements.filter(({ type }) => type === "instant")), new Map([[0.5, "@Sign/cycle0"]]));
+    assert.deepEqual(sharedDraws(findStatement(drawn, "way", "group")), new Map([[0.5, "@Sign/../cycle0"]]));
+  });
+
   test.each([8, 16])("Declare sign channel inheritance and return decay explicitly, %i passes", (passes) => {
     let reads = 0;
     const times = { arrives: 0.25, passes, cycle: 0.5, ends: "far", lasts: 0.25, back: 0.25, keep: 1, overlap: 0.2 } as const;
@@ -139,35 +172,34 @@ describe("Signs by their names", (): void => {
     assert.equal(reads, old * 3);
     assert.equal(old, 1);
     for (const [group, angle] of [[first, 3], [changed, 5]] as const) {
-      const cycle = findStatement(group, "way/bends0/way/pass", "cycle");
-      assert.deepEqual(cycle.until, { type: "passes", count: passes });
-      const statements = cycle.members.flatMap((member) => member.statements);
-      assert.equal(statements.length, 1);
-      const [stroke] = statements;
-      assert.ok(stroke?.type === "keys");
-      assert.deepEqual(stroke.pace, { type: "keyed" });
-      const zero = [{ of: "head", axis: "flexion", value: 0 }];
-      assert.deepEqual(stroke.keys.map(({ values }) => values), [
-        zero,
-        [{ of: "head", axis: "flexion", value: { type: "sum", terms: [{ value: 7, factor: [] }] } }],
-        zero,
-      ]);
-      assert.deepEqual(stroke.keys.map(({ at }) => at.type), ["edge", "between", "edge"]);
       const steady = findStatement(group, "way/shows/way/plays", "keys");
-      assert.deepEqual(steady.keys.map(({ values }) => numberOf(values.find(({ of }) => of === "neck")!.value)), [0, angle, angle, 0, 0, 0]);
-      const { keys } = findStatement(group, "way/bendsExit/way/plays", "keys");
-      const head = keys.map(({ values }) => values.find(({ of }) => of === "head")!.value);
-      assert.deepEqual(head.slice(0, 3).map((value) => numberOf(value)), [0, 7, 7]);
-      for (let i = 0; i < 2 * passes + 2; i++) {
-        const value = head[3 + i]!;
+      assert.deepEqual(steady.keys.map(({ values }) => values.map(({ of }) => of)), steady.keys.map(() => ["neck"]));
+      assert.deepEqual(steady.keys.map(({ values }) => numberOf(values[0]!.value)), [0, angle, angle, 0, 0, 0]);
+      // One curve keys every visit of both signs, so the head never leaves one statement for another.
+      const { keys, pace } = findStatement(group, "way/changes/way/plays", "keys");
+      assert.deepEqual(pace, { type: "keyed" });
+      assert.deepEqual(keys.map(({ values }) => values.map(({ of, axis }) => [of, axis])), keys.map(() => [["head", "flexion"]]));
+      const head = keys.map(({ values }) => values[0]!.value);
+      // A sign visits both poses once more than its passes and then rests in the far one.
+      const visits = 2 * passes + 2;
+      assert.equal(head.length, 1 + 2 * (visits + 1) + 1);
+      assert.deepEqual([head[0], head.at(-1)], [0, 0]);
+      const second = secondsOf(group);
+      for (let i = 0; i < visits; i++) {
+        const [first, next] = [1 + i, 1 + visits + 1 + i] as const;
+        assert.deepEqual(head[first], i % 2 === 0 ? 0 : { type: "sum", terms: [{ value: 7, factor: [] }] });
         const power = Math.floor(i / 2);
-        assert.deepEqual(value, {
+        assert.deepEqual(head[next], {
           type: "sum", terms: [{ value: i % 2 === 0 ? 6 : -4, factor: [] }],
           ...(power === 0 ? {} : { by: [{ terms: [{ value: 0.75 }], power }] }),
         });
+        assert.equal(second(`way/changes/key${first}`), 0.25 + i * 0.25);
+        assert.equal(second(`way/changes/key${next}`), 1 + passes * 0.5 + i * 0.25);
       }
-      assert.deepEqual(head.slice(-2), [head.at(-3), 0]);
-      assert.equal(secondsOf(group)("end"), 1.75 + passes);
+      for (const rest of [1 + visits, 2 + 2 * visits]) assert.deepEqual(head[rest], head[rest - 1]);
+      assert.equal(second(`way/changes/key${1 + visits}`), second("leaves0"));
+      assert.equal(second(`way/changes/key${2 + 2 * visits}`), second("leaves1"));
+      assert.equal(second("end"), 1.75 + passes);
     }
   });
 
@@ -182,21 +214,24 @@ describe("Signs by their names", (): void => {
       for (const signs of [[head, neck], [neck, head]] as const) {
         const phrase = say(signs);
         const second = secondsOf(phrase);
+        const { body, keys } = findStatement(phrase, "way/shows/way/plays", "keys");
+        assert.equal(body, "a");
+        assert.ok(!idsOf(findStatement(phrase, "way", "group")).includes("changes"));
+        const visits = 2 * passes + 2;
         for (const [index, sign] of signs.entries()) {
-          const name = "bends" + index;
-          const hold = findStatement(phrase, "way/" + name + "Hold", "keys");
-          assert.equal(hold.body, "a");
-          assert.deepEqual(hold.keys.map((key) => key.at), [at("@Sign/shown" + index), at("@Sign/" + name + "/end")]);
-          for (const key of hold.keys) {
-            assert.equal(key.values.length, 1);
-            const value = key.values[0]!;
-            assert.equal(value.of, sign === head ? "neck" : "head");
-            assert.equal(value.axis, "flexion");
-            assert.equal(numberOf(value.value), sign === head ? 3 : 0);
+          const first = 1 + index * (visits + 1);
+          for (let i = 0; i <= visits; i++) {
+            // Both joints have a value at every key. The one this sign does not move keeps its own.
+            const values = Object.fromEntries(keys[first + i]!.values.map(({ of, axis, value }) => [`${of}.${axis}`, numberOf(value)]));
+            const far = i % 2 === 1 || i === visits;
+            assert.deepEqual(values, sign === head
+              ? { "neck.flexion": 3, "head.flexion": far ? 7 : 0 }
+              : { "neck.flexion": far ? 5 : 0, "head.flexion": 0 }, `sign ${index} at visit ${i}`);
           }
-          const end = second("way/" + name + "/end");
-          assert.equal(end - second("shown" + index), passes * times.cycle);
-          assert.equal(second("leaves" + index) - end, times.cycle / 2 + times.lasts);
+          const last = second(`way/shows/key${first + visits - 1}`);
+          assert.equal(second(`way/shows/key${first}`), second("shown" + index));
+          assert.equal(last - second("shown" + index), (passes + 0.5) * times.cycle);
+          assert.equal(second("leaves" + index) - last, times.lasts);
         }
       }
       assert.deepEqual(say([head, head]), before);

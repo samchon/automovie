@@ -70,7 +70,7 @@ export function auditContactSamples(
         while (cutIndex < interiorCuts.length && interiorCuts[cutIndex]! <= cursor) ++cutIndex;
         const openRead = speed.read(cursor, "right");
         // Guard overflowed material speed before integrating.
-        if (openRead.type !== "open" && openRead.first >= 0 && openRead.first < Infinity) {
+        if (openRead.type !== "open" && openRead.first < Infinity) {
           before = openRead.first;
           if (before > peakSpeed) {
             peakSpeed = before;
@@ -85,7 +85,7 @@ export function auditContactSamples(
               ++cutIndex;
               if (nextCut === nextGrid) ++index;
               const leftRead = speed.read(nextCut, "left");
-              if (leftRead.type === "open" || !(leftRead.first >= 0 && leftRead.first < Infinity)) {
+              if (leftRead.type === "open" || leftRead.first === Infinity) {
                 reason = leftRead.type === "open" ? leftRead.missing : "Missing material speed.";
                 break;
               }
@@ -95,7 +95,7 @@ export function auditContactSamples(
                 worstSecond = nextCut;
               }
               const rightRead = speed.read(nextCut, "right");
-              if (rightRead.type === "open" || !(rightRead.first >= 0 && rightRead.first < Infinity)) {
+              if (rightRead.type === "open" || rightRead.first === Infinity) {
                 reason = rightRead.type === "open" ? rightRead.missing : "Missing material speed.";
                 break;
               }
@@ -110,7 +110,7 @@ export function auditContactSamples(
             if (nextGrid < end) {
               ++index;
               const value = speed.read(nextGrid, "right");
-              if (value.type === "open" || !(value.first >= 0 && value.first < Infinity)) {
+              if (value.type === "open" || value.first === Infinity) {
                 reason = value.type === "open" ? value.missing : "Missing material speed.";
                 break;
               }
@@ -124,7 +124,7 @@ export function auditContactSamples(
               continue;
             }
             const closeRead = speed.read(end, "left");
-            if (closeRead.type === "open" || !(closeRead.first >= 0 && closeRead.first < Infinity)) {
+            if (closeRead.type === "open" || closeRead.first === Infinity) {
               reason = closeRead.type === "open" ? closeRead.missing : "Missing material speed.";
               break;
             }
@@ -185,7 +185,7 @@ function unreadContactIntervals(
   const activeSpans: Map<number, { start: number; end: number }[]> = new Map();
   const queue: { readonly body: number; readonly start: number; readonly end: number }[] = [];
   const addSpan = (body: number, spanStart: number, spanEnd: number): void => {
-    if (!(spanEnd > spanStart)) return;
+    if (spanEnd <= spanStart) return;
     let list = activeSpans.get(body);
     if (!list) {
       list = [];
@@ -202,7 +202,7 @@ function unreadContactIntervals(
       if (piece.body !== item.body || piece.holder < 0) continue;
       const overlapStart = Math.max(item.start, piece.interval.start);
       const overlapEnd = Math.min(item.end, piece.interval.end);
-      if (!(overlapEnd > overlapStart)) continue;
+      if (overlapEnd <= overlapStart) continue;
       const carrierStmt = context.staging.statements[piece.holder];
       if (!carrierStmt) continue;
       for (const carrierBody of carrierStmt.bodies) {

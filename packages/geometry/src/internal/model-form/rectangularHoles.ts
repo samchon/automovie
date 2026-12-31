@@ -33,7 +33,7 @@ export function rectangularHoles(
     const span = { left: x - width / 2, right: x + width / 2 };
     const start = y - height / 2;
     const end = y + height / 2;
-    if (!(span.left < span.right && start < end) ||
+    if (span.left >= span.right || start >= end ||
         span.left === -Infinity || span.right === Infinity || start === -Infinity || end === Infinity)
       throw new RangeError("An opening needs two distinct sides on each axis");
     xs.push(span.left, span.right);

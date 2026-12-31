@@ -887,7 +887,9 @@ function solveCoupledShares(
     }
     if (!runSimplex(totalVars)) return null;
     const phase1Opt: number = -tab[objOff + totalVars]!;
-    if (!(phase1Opt <= room + tolerance)) return null;
+    // Pivots that overflow leave no comparable optimum, and that proves no plan.
+    const isFeasible: boolean = phase1Opt <= room + tolerance;
+    if (!isFeasible) return null;
     // Pivot out any zero-valued basic artificial variables before Phase II.
     for (let r: number = 0; r < mRows; ++r) {
       if (basis[r]! < numX + mRows) continue;

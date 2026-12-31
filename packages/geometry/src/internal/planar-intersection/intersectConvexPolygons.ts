@@ -5,7 +5,7 @@ import type {
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { measureTuplePlanarArea } from "../planar-area/measureTuplePlanarArea";
-import { mixGroundHeight as interpolate } from "../surface-ground/mixGroundHeight";
+import { mixGroundHeight } from "../surface-ground/mixGroundHeight";
 
 /**
  * Clip two convex XY polygons in one unit, retaining the subject's winding.
@@ -86,9 +86,9 @@ export function intersectConvexPolygons(
           const t: number =
             fromDistance / scale / (fromDistance / scale - toDistance / scale);
           const x: number =
-            dx === 0 ? ax : interpolate(previous[0], current[0], t);
+            dx === 0 ? ax : mixGroundHeight(previous[0], current[0], t);
           const y: number =
-            dy === 0 ? ay : interpolate(previous[1], current[1], t);
+            dy === 0 ? ay : mixGroundHeight(previous[1], current[1], t);
           // Own edge crossing interpolation can overflow binary64.
           if (Math.abs(x) === Infinity || Math.abs(y) === Infinity)
             return refuseGeometry(

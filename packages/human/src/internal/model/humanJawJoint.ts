@@ -85,12 +85,13 @@ export function humanJawJoint(
     const sectionNotes: IAutoMovieConstructionDiagnostic[] = [];
     let features: ReturnType<typeof prepareHumanFeatures>;
     let laid: IHumanHead;
+    const accuracyMm: number = 1000 * construction.accuracy;
     if (readLayout !== undefined) {
       const shared: IHumanHeadLayout = readLayout({
         joints,
         measures,
         head,
-        accuracyMm: 1000 * construction.accuracy,
+        accuracyMm,
         ...(selections.length ? { features: selections } : {}),
         ...(sections.length ? { trunkSections: sections } : {}),
       });
@@ -106,16 +107,19 @@ export function humanJawJoint(
         joints,
         measures,
         head,
-        1000 * construction.accuracy,
+        accuracyMm,
         profiles,
       );
       const trunk: IHumanLimbForm | undefined = sections.length
-        ? prepareHumanSections(joints, measures, undefined, sections, factories, 1000 * construction.accuracy, sectionNotes).left.trunk
+        ? prepareHumanSections(joints, measures, undefined, sections, factories, accuracyMm, sectionNotes).left.trunk
         : undefined;
       const floor: ReturnType<typeof floorHumanChin> = floorHumanChin(
         readHumanJoint(joints, "leftEye"),
         measures,
         head,
+        undefined,
+        undefined,
+        readHumanJoint(joints, "rightEye"),
       );
       laid = layHumanHead(
         joints,
@@ -124,6 +128,8 @@ export function humanJawJoint(
         layHumanTrunk(joints, measures, [], trunk, floor).neck,
         notes,
         prepareHumanHeadForm(features),
+        undefined,
+        accuracyMm,
       );
     }
     const { stomion, landmarks: { labraleSuperius } } = laid;

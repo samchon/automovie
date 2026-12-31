@@ -317,7 +317,7 @@ export function roomViews(
   });
   if (!chosen.success)
     throw new AggregateError(chosen.errors.map(({ path, reason }) =>
-      new EnvironmentFault(path.split(".").slice(1), reason)));
+      new EnvironmentFault(path.split(".").slice(1), reason)), "Cannot select the room views.");
   return {
     ...chosen.value,
     unread: chosen.value.unread.map(({ triangle, point, area }) => ({

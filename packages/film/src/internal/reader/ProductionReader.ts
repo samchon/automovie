@@ -1,9 +1,11 @@
 import type {
   AutoMovieCompilerSide,
   AutoMovieFilmFindingKind,
+  IAutoMovieAssetLedger,
   IAutoMovieCompilerDependency,
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerRequest,
   IAutoMovieFilmCutMeasure,
   IAutoMovieFilmFiller,
   IAutoMovieFilmStack,
@@ -12,6 +14,7 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionReader,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { IBoundEdit } from "../binding/IBoundEdit";
@@ -104,6 +107,7 @@ function freezeSchedule(value: unknown): void {
 }
 
 export class ProductionReader implements IAutoMovieProductionReader {
+  readonly #work: IAutoMovieCompilerRequest["work"];
   private readonly preparation: IFindings;
   private mix: IAutoMovieMixFilmSound.IEventPreparation | undefined;
   private cachedSchedule: ReturnType<typeof scheduleEdit> | undefined;
@@ -112,6 +116,8 @@ export class ProductionReader implements IAutoMovieProductionReader {
   public readonly sequenceId: string;
   public readonly rate: IAutoMovieProductionFrameRate;
   public readonly duration: number;
+  public readonly ledger?: IAutoMovieAssetLedger;
+  public readonly textures?: NonNullable<IAutoMovieProductionReader["textures"]>;
 
   public get layout(): IAutoMovieProductionReader["layout"] {
     return structuredClone(this.bound.edit.display);
@@ -163,8 +169,15 @@ export class ProductionReader implements IAutoMovieProductionReader {
     return this.cachedSchedule;
   }
 
+  /** Use the trial active when a mix starts, even if the reader predates it. */
+  public static soundWork(production?: IAutoMovieProductionReader): IAutoMovieWorkObserver | undefined {
+    return production && #work in production
+      ? production.#work?.()
+      : undefined;
+  }
+
   public sound(): IAutoMovieMixFilmSound.IEventPreparation {
-    this.mix ??= productionSound(this);
+    this.mix ??= productionSound(this, ProductionReader.soundWork(this));
     return structuredClone(this.mix);
   }
 
@@ -180,7 +193,11 @@ export class ProductionReader implements IAutoMovieProductionReader {
       string,
       readonly IAutoMovieCompilerDependency[]
     >,
+    textures?: IAutoMovieProductionReader["textures"],
+    work?: IAutoMovieCompilerRequest["work"],
   ) {
+    this.#work = work;
+    if (textures) this.textures = textures;
     this.preparation = structuredClone(preparationFindings);
     this.sequenceId = bound.edit.display.id;
     for (
@@ -190,6 +207,8 @@ export class ProductionReader implements IAutoMovieProductionReader {
       this.indices.set(span.entry.entryId, i);
     this.rate = Object.freeze({ ...bound.edit.display.rate });
     this.duration = bound.edit.display.duration;
+    if (bound.sequence.ledger)
+      this.ledger = structuredClone(bound.sequence.ledger) as IAutoMovieAssetLedger;
   }
 
   public entryIndex(entryId: string): number | undefined {

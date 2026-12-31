@@ -2,13 +2,13 @@ import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import {
   type IMotionKeyFraction,
-  addMotionKeyFractions as add,
-  divideMotionKeyFractions as divide,
-  multiplyMotionKeyFractions as multiply,
-  roundMotionKeyFraction as round,
-  scaleMotionKeyFraction as scale,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as exact,
+  addMotionKeyFractions,
+  divideMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
+  scaleMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 
 // Interpolate before rounding so opposite extremes and closely spaced
@@ -22,14 +22,14 @@ export function contactMidpoint(
     const middle: number = (a + b) / 2;
     return axis === "x" ? { x: middle, y: from.y } : { x: from.x, y: middle };
   }
-  const middle: IMotionKeyFraction = scale(add(exact(a), exact(b)), 1n, 2n);
-  const along: number = round(middle);
+  const middle: IMotionKeyFraction = scaleMotionKeyFraction(addMotionKeyFractions(toMotionKeyFraction(a), toMotionKeyFraction(b)), 1n, 2n);
+  const along: number = roundMotionKeyFraction(middle);
   let across: number = from[other];
   if (from[other] !== to[other]) {
-    const start: IMotionKeyFraction = exact(from[axis]);
-    const parameter: IMotionKeyFraction = divide(subtract(middle, start), subtract(exact(to[axis]), start));
-    const base: IMotionKeyFraction = exact(across);
-    across = round(add(base, multiply(parameter, subtract(exact(to[other]), base))));
+    const start: IMotionKeyFraction = toMotionKeyFraction(from[axis]);
+    const parameter: IMotionKeyFraction = divideMotionKeyFractions(subtractMotionKeyFractions(middle, start), subtractMotionKeyFractions(toMotionKeyFraction(to[axis]), start));
+    const base: IMotionKeyFraction = toMotionKeyFraction(across);
+    across = roundMotionKeyFraction(addMotionKeyFractions(base, multiplyMotionKeyFractions(parameter, subtractMotionKeyFractions(toMotionKeyFraction(to[other]), base))));
   }
   return axis === "x" ? { x: along, y: across } : { x: across, y: along };
 }

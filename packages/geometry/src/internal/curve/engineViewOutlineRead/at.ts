@@ -6,7 +6,8 @@ import type {
 import { AutoMovieGeometryNaturalSpline } from "../../../geometry/curve/AutoMovieGeometryNaturalSpline";
 import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
-import { derivative as derivativeViewHermite } from "../engineViewHermite/derivative";
+import { derivative } from "../engineViewHermite/derivative";
+import { outsideParameter } from "../engineViewParameter/outsideParameter";
 import type { IOutlineStation } from "./IOutlineStation";
 import { applyOutlineStation } from "./applyOutlineStation";
 import { readOutlinePolynomial } from "./readOutlinePolynomial";
@@ -24,7 +25,7 @@ export function at(
   );
   const { bottom, top }: IAutoMovieViewOutline.IEnds = outline.ends;
   if (mapped === null)
-    return refuseGeometry("measurement", `station ${station} overflows inside the source parameter domain`);
+    return refuseGeometry("measurement", outsideParameter(outline.parameter!, station).message);
   const { x, change }: IOutlineStation = mapped;
   const pole: boolean = station === bottom || station === top;
   const polynomial: [number, number, number] | null = pole
@@ -37,7 +38,7 @@ export function at(
       ? [polynomial[1], polynomial[2]]
       : outline.hermite === undefined
         ? AutoMovieGeometryNaturalSpline.derivative(outline.spline, x)
-        : derivativeViewHermite(outline.hermite, x);
+        : derivative(outline.hermite, x);
   let stationJet: [number, number] | null = null;
   let stationJetStatus: IAutoMovieViewOutline.IReading["stationJetStatus"] =
     pole ? "singular-pole" : "singular-parameter";

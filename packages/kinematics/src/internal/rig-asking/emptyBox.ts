@@ -101,7 +101,7 @@ export function emptyBox(
     const reach: number = AutoMovieGeometryMath.hypot(x.most - x.least, y.most - y.least) /
       2;
     // Beyond half a turn any direction is in reach.
-    if (!(reach < 180)) return false;
+    if (reach >= 180) return false;
     const { angle, most } = AutoMovieGeometryRigRoomOperations.borderAround(
       ball,
       (x.least + x.most) / 2,

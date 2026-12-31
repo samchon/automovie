@@ -443,7 +443,7 @@ export function solveSecond(
   const movesMass = joinedMasses.length && order.value.parts.length > 1 &&
     !rows.length && !carriedHolders.size && !order.value.carried.length &&
     solids === null && joinedMasses.every(({ bodies }) => bodies.length === 1)
-    ? props.plan?.movesMass ?? prepareMassWriters()
+    ? props.plan?.movesMass ?? prepareMassWriters(passes.weighRig)
     : undefined;
   const resolvedOrder: IAutoMovieResolvedOrder =
     rows.length === 0 && (joinedMasses.length === 0 || order.value.parts.length < 2)

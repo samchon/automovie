@@ -44,16 +44,20 @@ export namespace AutoMoviePhysicsFlightTiming {
    * answer, because a flight cannot be hurried afterwards.
    *
    * A speed that is given beside forces that depend on the state is flown, and the body arrives
-   * where that flight gets to the place, or where it is nearest to it.
+   * where that flight gets to the place, or where it is nearest to it. When the flight is bounded in steps, the error of the
+   * place must also establish the first arrival within the tolerance of time. A warning tells where it cannot.
    *
    * It is the flight of the parabola. Where other forces act, it is the one with which their flight gets there, and the
-   * preferred time is that of the parabola with the slowest begin.
+   * preferred time is that of the parabola with the slowest begin. Such a flight is followed in steps. Where only the agreement
+   * of two lengths of the steps supports it, and no bound of the forces, a warning tells that. A flight that may be off by more
+   * than counts as met is an error, and so is one that still misses its place after sixteen tries.
    *
    * It reads the wishes without a second. When all places have one, the last of these
    * seconds is the time. A place that no admitted speed reaches gets the time of the
    * nearest speed that does, and is told with that speed. When nothing tells where the
-   * flight ends, a time is assumed and told. The cost is that of a formula for
-   * each wish, or of a few flights when forces depend on speed.
+   * flight ends, a time is assumed and told. Under a height that is the one after which the body is as high
+   * as at its begin, and a speed of the begin that is given decides it instead of the height. Where a force changes on the way,
+   * that flight is followed too. The cost is that of a formula for each wish, or of a few flights when forces depend on speed.
    */
   export function time(props: IProps): IAutoMovieStagingResult<ITime, ITime> {
     return timeFlight(props);

@@ -1,10 +1,11 @@
 import {
   AutoMovieGeometryIllinois,
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanBodyMeasures,
 } from "@automovie/interface";
 
@@ -14,6 +15,7 @@ import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLAN
 import type { IHumanMeasurePlane } from "../../measure-landmarks/IHumanMeasurePlane";
 import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
 import { HUMAN_SHOULDER_TURN } from "./HUMAN_SHOULDER_TURN";
+import type { IHumanGirths } from "./IHumanGirths";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import { frameHumanLimb } from "./frameHumanLimb";
 import { lineHumanShoulder } from "./lineHumanShoulder";
@@ -47,12 +49,14 @@ const ARMPIT: readonly [number, number] = [1.06, 1.36];
  * @param form Arm whose stations are, in turn, that over the joint, that of the deltoid, that of the axillary girth, one between and that of the upper arm's girth.
  * @param joints The clavicle's joint with the breastbone, the shoulder, the elbow and the wrist, in millimetres: left, up and forward.
  * @param ridge The trunk's fitted width and slope at the side neck point. An isolated arm estimates the half width from a round neck.
+ * @param notes Bounds that prevent the relaxed deltoid from reaching its requested half breadth.
  */
 export function layHumanShoulder(
   form: IHumanLimbForm,
   joints: readonly AutoMovieVector3Tuple[],
   body: IMeasures,
   ridge?: IHumanLimbForm.IShoulder,
+  notes?: IAutoMovieConstructionDiagnostic[],
 ): IHumanLimbForm {
   const armpit: number = form.stations.findIndex(
     ({ girth }) => girth.axillaryArmCircumference === 1,
@@ -68,7 +72,7 @@ export function layHumanShoulder(
   );
   // Half way down the bone the sections stand square to it. The side axis of a limb that runs down points to the body.
   const { along, side, front }: ReturnType<typeof frame> = frame(1.5);
-  const outer: AutoMovieVector3Tuple = V.scale(side, -1);
+  const outer: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(side, -1);
   const placeOf = (
     point: AutoMovieVector3Tuple,
     [from, to]: readonly [number, number],
@@ -80,14 +84,44 @@ export function layHumanShoulder(
   ) =>
     ({ ...station, ratio: station.ratio * (sex && body.sex ? sex[body.sex] : 1) }));
   const upper: IHumanLimbForm.IStation = stations[middle]!;
+  // The epicondyles lie at the distal end of the humerus. Project the
+  // point on that bone into the curved section family, as at the stylion.
+  // Keep an authored intervening section or the mid-arm tape of a short
+  // humerus when the adult survey interval would overlap it.
+  const joint: IHumanLimbForm.IStation | undefined = stations[middle + 1];
+  const humerus: number = AutoMovieGeometrySolidVector.distance(elbow, shoulder);
+  if (body.proximalElbowGirth !== undefined && joint?.girth.elbowCircumference === 1 &&
+    joint.calipers?.[0] === "elbowSkinBreadth" && humerus > 0) {
+    const across: number = 2 - 50 / humerus;
+    const low: number = upper.place + APART;
+    const high: number = joint.place - APART;
+    if (low < across && across < high) {
+      const point: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(elbow, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(shoulder, elbow), 50 / humerus));
+      const place: number = placeOf(point, [low, high]);
+      if (low < place && place < high) {
+        // ESTIMATE. Neither survey gives calipers here. Interpolate the
+        // unmarked section between the sex-specific arm and joint forms.
+        // Only this tape has a new scale in the coupled square-tape fit.
+        const t: number = (place - upper.place) / (joint.place - upper.place);
+        const between = (a: number, b: number): number => a + t * (b - a);
+        stations.splice(middle + 1, 0, {
+          place, across, girth: { proximalElbowGirth: 1 },
+          ratio: between(upper.ratio, joint.ratio),
+          square: between(upper.square, joint.square),
+          side: between(upper.side, joint.side),
+          front: between(upper.front, joint.front),
+        });
+      }
+    }
+  }
   // The stylion offset is a physical length. Project the actual survey
   // point into the fitted frame before the forearm runs on under the palm.
   if (form === HUMAN_ARM_FORM && joints.length > 3) {
     const index: number = stations.findIndex(({ girth }) => girth.wristCircumference === 1);
-    const bone: AutoMovieVector3Tuple = V.sub(joints[3]!, elbow);
-    const length: number = V.norm(bone);
+    const bone: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(joints[3]!, elbow);
+    const length: number = AutoMovieGeometrySolidVector.norm(bone);
     if (index > 0 && length > HUMAN_ARM_BONES_STYLION_WRIST) {
-      const stylion: AutoMovieVector3Tuple = V.sub(joints[3]!, V.scale(bone, HUMAN_ARM_BONES_STYLION_WRIST / length));
+      const stylion: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(joints[3]!, AutoMovieGeometrySolidVector.scale(bone, HUMAN_ARM_BONES_STYLION_WRIST / length));
       const from: number = stations[index - 1]!.place + APART;
       const to: number = stations[index + 1]!.place - APART;
       const place: number = placeOf(stylion, [from, to]);
@@ -98,13 +132,13 @@ export function layHumanShoulder(
   // The station follows the curved centreline, the tape the straight bone.
   if (form === HUMAN_ARM_FORM && joints.length > 3 && body.forearmLength !== undefined &&
     (body.forearmBreadth !== undefined || body.forearmDepth !== undefined)) {
-    const bone = V.sub(joints[3]!, elbow);
-    const share = 1 - (0.8 * body.forearmLength + HUMAN_ARM_BONES_STYLION_WRIST) / V.norm(bone);
+    const bone = AutoMovieGeometrySolidVector.sub(joints[3]!, elbow);
+    const share = 1 - (0.8 * body.forearmLength + HUMAN_ARM_BONES_STYLION_WRIST) / AutoMovieGeometrySolidVector.norm(bone);
     const index = stations.findIndex(({ section }) => section === "forearm");
     const from = stations[index - 1]!.place + APART;
     const to = stations[index + 1]!.place - APART;
     if (2 + share > from && 2 + share < to) {
-      const point = V.add(elbow, V.scale(bone, share));
+      const point = AutoMovieGeometrySolidVector.add(elbow, AutoMovieGeometrySolidVector.scale(bone, share));
       stations[index] = { ...stations[index]!, place: placeOf(point, [from, to]), across: 2 + share };
     }
   }
@@ -119,7 +153,7 @@ export function layHumanShoulder(
       { ...stations[armpit - 1]!, place: (stations[armpit - 2]!.place + place) / 2 };
     // The place counts on the middle line, which leaves the bone, and the tape lies where the armpit does on the bone.
     stations[armpit] =
-      { ...stations[armpit]!, place, across: 1 + V.dot(along, V.sub(point, shoulder)) / V.norm(V.sub(elbow, shoulder)) };
+      { ...stations[armpit]!, place, across: 1 + AutoMovieGeometrySolidVector.dot(along, AutoMovieGeometrySolidVector.sub(point, shoulder)) / AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(elbow, shoulder)) };
     stations[armpit +
       1] =
       { ...stations[armpit + 1]!, place: (place + upper.place) / 2 };
@@ -137,7 +171,7 @@ export function layHumanShoulder(
         cervicaleForward: body.cervicaleForward,
         biacromialBreadth,
       });
-  const acromion: AutoMovieVector3Tuple = V.sub(
+  const acromion: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
     [biacromialBreadth / 2, acromialHeight, forward],
     shoulder,
   );
@@ -155,13 +189,12 @@ export function layHumanShoulder(
       stations[i] = { ...station, girth: { axillaryArmCircumference: station.girth.axillaryArmCircumference! * scale } };
     }
   }
-  const offset: number = V.dot(acromion, front);
+  const offset: number = AutoMovieGeometrySolidVector.dot(acromion, front);
   /** Where the line starts, along the humerus from its joint and out from it. */
   const [from, start]: [number, number] = [
-    V.dot(acromion, along),
-    V.dot(acromion, outer),
+    AutoMovieGeometrySolidVector.dot(acromion, along),
+    AutoMovieGeometrySolidVector.dot(acromion, outer),
   ];
-  const humerus: number = V.norm(V.sub(elbow, shoulder));
   const to: number = (upper.place - 1) * humerus;
   const end: number = upperArmCircumference / (2 *
     Math.PI) *
@@ -174,17 +207,26 @@ export function layHumanShoulder(
     Math.PI) * 2 /
     (1 +
     under);
-  const cap: number = Math.max(
-    Math.min(
-      bideltoidBreadth / 2 - shoulder[0],
-      own + DELTOID * biacromialBreadth,
-    ),
-    start,
-    end,
-  );
+  const requested: number = bideltoidBreadth / 2 - shoulder[0];
+  const cap: number = Math.max(Math.min(requested, own + DELTOID * biacromialBreadth), start, end);
+  if (cap !== requested && notes) {
+    const bound = cap === start ? "acromion" : cap === end ? "upper arm" : "estimated deltoid thickness";
+    notes.push({
+      node: "arm",
+      contract: "the relaxed deltoid guide reaches half the bideltoidBreadth",
+      detail: `The ${bound} limits the guide to ${(shoulder[0] + cap).toFixed(2)} mm from the midline. Requested ${(bideltoidBreadth / 2).toFixed(2)} mm, residual ${(cap - requested).toFixed(2)} mm.`,
+    });
+  }
   // Along a hanging arm, where the acromion lies over the joint. The muscle keeps its place on the humerus of a raised one.
   const over: number = acromialHeight - shoulder[1];
-  const level: number = Math.max(from, CAP * (humerus + over) - over);
+  const descent: number = body.deltoidHeight ?? CAP * (humerus + over);
+  const earliest = body.deltoidHeight !== undefined && start !== cap ? from + LEVEL : from;
+  const level: number = Math.max(earliest, Math.min(to - LEVEL, descent - over));
+  if (body.deltoidHeight !== undefined && level !== descent - over)
+    notes?.push({
+      node: "arm", contract: "the deltoid crest lies between the acromion and the upper arm tape",
+      detail: `Requested deltoidHeight ${descent} mm. The crest is ${level + over} mm down, residual ${level + over - descent} mm.`,
+    });
   // ESTIMATE: carry the centre of the deltoid along the humerus. The form gives its depth at
   // the joint, the usual crest and the armpit. A crest moved nearer the joint still covers more
   // of the head behind it. Read the three depths before adding the acromial offset at the root.
@@ -213,9 +255,9 @@ export function layHumanShoulder(
     const down: number = Math.min(1, Math.max(0, (way - level) / (to - level)));
     // Carry the depth of the starting point on the same parabola. At
     // the widest section both offsets level out in the humeral plane.
-    return V.add(
+    return AutoMovieGeometrySolidVector.add(
       shoulder,
-      V.combine([
+      AutoMovieGeometrySolidVector.combine([
         [way, along],
         [offset * up * up, front],
         [
@@ -231,7 +273,7 @@ export function layHumanShoulder(
     const station: IHumanLimbForm.IStation = stations[index]!;
     const { place } = station;
     const { origin, along: normal, side: inner, front: local } = frame(place);
-    const outside: number = V.dot(inner, V.sub(origin, planePoint(arc, from, to, normal, origin, firstPoint, lastPoint, true)));
+    const outside: number = AutoMovieGeometrySolidVector.dot(inner, AutoMovieGeometrySolidVector.sub(origin, planePoint(arc, from, to, normal, origin, firstPoint, lastPoint, true)));
     // ESTIMATE: the deltoid over the humeral head carries the depth of
     // its acromial attachment down the same parabola as the outer line.
     // Take its share at the joint (way zero), not at the slanting plane's
@@ -254,9 +296,17 @@ export function layHumanShoulder(
     stations[armpit]!.place - 2 * APART,
   ]);
   stations[armpit - 2] = { ...stations[armpit - 2]!, place: first };
-  stations[armpit -
-    1] =
-    { ...stations[armpit - 1]!, place: placeOf(arc(level), [first + APART, stations[armpit]!.place - APART]) };
+  const peak = arc(level);
+  const place = placeOf(peak, [first + APART, stations[armpit]!.place - APART]);
+  stations[armpit - 1] = { ...stations[armpit - 1]!, place };
+  if (body.deltoidHeight !== undefined && notes) {
+    const gap = frame.ahead(peak, place);
+    if (Math.abs(gap) > LEVEL)
+      notes.push({
+        node: "arm", contract: "the deltoid section passes through the stated crest",
+        detail: `The ordered section misses the crest at deltoidHeight ${descent} mm by ${gap.toFixed(3)} mm along its normal.`,
+      });
+  }
   for (let i: number = armpit - 2; i < middle; ++i) layOutside(i);
   const half = ridge?.half ?? (neckCircumference === undefined ? undefined : neckCircumference / (2 * Math.PI));
   if (sideNeckPointHeight === undefined || sideNeckPointHeight <= acromialHeight || half === undefined)
@@ -295,8 +345,8 @@ export function layHumanShoulder(
   for (let i: number = 0; i < armpit - 2; ++i) {
     const { place }: IHumanLimbForm.IStation = stations[i]!;
     const { origin, along: normal, side: inner } = frame(place);
-    const a = V.dot(normal, V.sub(startPoint, origin));
-    const b = V.dot(normal, V.sub(endPoint, origin));
+    const a = AutoMovieGeometrySolidVector.dot(normal, AutoMovieGeometrySolidVector.sub(startPoint, origin));
+    const b = AutoMovieGeometrySolidVector.dot(normal, AutoMovieGeometrySolidVector.sub(endPoint, origin));
     const cut = (): AutoMovieVector3Tuple => {
       if (Math.abs(a) <= LEVEL) return startPoint;
       if (Math.abs(b) <= LEVEL) return endPoint;
@@ -308,13 +358,13 @@ export function layHumanShoulder(
         // and the ceiling slope above over the entire span. Two accepted
         // roots may differ by at most a tenth of a millimetre in height.
         const least = Math.abs(b - a) - Math.abs(curve);
-        const most = Math.abs(V.dot(inner, V.sub(endPoint, startPoint))) + Math.abs(inner[0] * bend);
+        const most = Math.abs(AutoMovieGeometrySolidVector.dot(inner, AutoMovieGeometrySolidVector.sub(endPoint, startPoint))) + Math.abs(inner[0] * bend);
         if (least > 0 && 2 * LEVEL * most <= 0.1 * least) {
           const rise = curve === 0 ? -a / slope
             : -2 * a / (slope + Math.sign(b) * Math.sqrt(slope * slope - 4 * curve * a));
           if (rise > 0 && rise < 1) {
             const point = lineAt(rise);
-            if (Math.abs(V.dot(normal, V.sub(point, origin))) <= LEVEL) return point;
+            if (Math.abs(AutoMovieGeometrySolidVector.dot(normal, AutoMovieGeometrySolidVector.sub(point, origin))) <= LEVEL) return point;
           }
         }
       }
@@ -322,7 +372,7 @@ export function layHumanShoulder(
     };
     // The tape changes the radius and the deltoid can stand past the
     // bare ellipse. Apply the limit to the fitted skin in fitHumanLimb.
-    stations[i] = { ...stations[i]!, ceiling: -V.dot(inner, V.sub(cut(), origin)) };
+    stations[i] = { ...stations[i]!, ceiling: -AutoMovieGeometrySolidVector.dot(inner, AutoMovieGeometrySolidVector.sub(cut(), origin)) };
   }
   return { ...form, stations };
 }
@@ -344,7 +394,7 @@ function planePoint(
     }
     return point;
   };
-  const distance = (way: number) => V.dot(normal, V.sub(read(way), origin));
+  const distance = (way: number) => AutoMovieGeometrySolidVector.dot(normal, AutoMovieGeometrySolidVector.sub(read(way), origin));
   const way = AutoMovieGeometryIllinois.root(distance, from, to, LEVEL, SEARCHES);
   if (way !== null) return read(way);
   return (outward ? distance(from) > 0 : distance(from) < 0) ? first : last;
@@ -369,5 +419,5 @@ const SEARCHES: number = 40;
 
 type IMeasures = Partial<Pick<IAutoMovieHumanBodyMeasures,
   "axillaHeight" | "acromialHeight" | "biacromialBreadth" | "bideltoidBreadth" | "axillaryArmCircumference" | "upperArmCircumference"
-  | "forearmLength" | "forearmBreadth" | "forearmDepth"
-  | "sideNeckPointHeight" | "neckCircumference" | "cervicaleForward" | "sex">>;
+  | "forearmLength" | "forearmBreadth" | "forearmDepth" | "deltoidHeight"
+  | "sideNeckPointHeight" | "neckCircumference" | "cervicaleForward" | "sex">> & Pick<IHumanGirths, "proximalElbowGirth">;

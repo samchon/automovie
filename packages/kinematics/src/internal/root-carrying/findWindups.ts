@@ -84,7 +84,7 @@ export function findWindups(
         ? part.interval.end - edge
         : edge - part.interval.start;
     const h: number = Math.min(limit, rawSpan);
-    if (!(h > 1e-6)) return ZERO;
+    if (h <= 1e-6) return ZERO;
     const wMid = angularOf(part, edge + dir * (h / 2), inward);
     const wEnd = angularOf(part, edge + dir * h, outward);
     if (wMid === null || wEnd === null) return ZERO;
@@ -109,7 +109,7 @@ export function findWindups(
       const [inAir, onGround] = [angularOf(part, edge, flying!), angularOf(beside, edge, borne!)];
       if (inAir === null || onGround === null) return [];
       const longest: number = Math.min((end - start) / 2, roomFrom(index + sign, edge, sign));
-      if (!(longest > 0)) return [];
+      if (longest <= 0) return [];
       onEdge?.({ second: edge, sign, flight: part });
       const rawLack: IAutoMovieVector3 = subtract(inAir, onGround);
       const rawLackLen: number = vecLength(rawLack);

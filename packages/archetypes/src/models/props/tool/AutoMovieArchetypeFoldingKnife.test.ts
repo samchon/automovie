@@ -6,7 +6,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { publishedParts } from "../../../executable/cases/internal/publishedParts";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
@@ -58,7 +58,7 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
     // The ground blade is published as its convex cells.
     assert.deepEqual(
       [...hinge.parts!].sort(),
-      [...publishedParts({ compiler, publication }, "blade"), "stud"].sort(),
+      [...publishedParts({ compiler: archetypeFamilyCompiler, publication }, "blade"), "stud"].sort(),
     );
 
     const held = archetypeExtent(reader, "z", HANDLE);

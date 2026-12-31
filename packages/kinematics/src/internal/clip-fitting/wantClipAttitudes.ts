@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { quaternionAt } from "../frame-reading/quaternionAt";
@@ -21,21 +21,21 @@ export function wantClipAttitudes(
   compared: IClipFrame,
   axes: IAutoMovieQuaternion,
 ): readonly IAutoMovieQuaternion[] {
-  const back: IAutoMovieQuaternion = Q.inverse(axes);
+  const back: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(axes);
   if (share >= 1) {
     if (below < 0) {
-      const identityRest: IAutoMovieQuaternion = Q.normalize(rest);
+      const identityRest: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(rest);
       return frames.map(() => identityRest);
     }
-    const tail: IAutoMovieQuaternion = Q.multiply(
-      Q.multiply(Q.inverse(quaternionAt(compared.turns, 4 * below)), back),
+    const tail: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+      AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.inverse(quaternionAt(compared.turns, 4 * below)), back),
       rest,
     );
     const offset: number = 4 * below;
     return frames.map((frame) =>
-      Q.normalize(
-        Q.multiply(
-          Q.multiply(axes, quaternionAt(frame.turns, offset)),
+      AutoMovieGeometryQuaternion.normalize(
+        AutoMovieGeometryQuaternion.multiply(
+          AutoMovieGeometryQuaternion.multiply(axes, quaternionAt(frame.turns, offset)),
           tail,
         ),
       ),
@@ -43,21 +43,21 @@ export function wantClipAttitudes(
   }
   const tailAbove: IAutoMovieQuaternion | null = above < 0
     ? null
-    : Q.multiply(Q.inverse(quaternionAt(compared.turns, 4 * above)), back);
+    : AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.inverse(quaternionAt(compared.turns, 4 * above)), back);
   const tailBelow: IAutoMovieQuaternion | null = below < 0
     ? null
-    : Q.multiply(Q.inverse(quaternionAt(compared.turns, 4 * below)), back);
+    : AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.inverse(quaternionAt(compared.turns, 4 * below)), back);
   const offsetAbove: number = 4 * above;
   const offsetBelow: number = 4 * below;
-  const identity: IAutoMovieQuaternion = Q.identity();
+  const identity: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity();
   return frames.map((frame) => {
     const turnAbove: IAutoMovieQuaternion = tailAbove === null
       ? identity
-      : Q.multiply(Q.multiply(axes, quaternionAt(frame.turns, offsetAbove)), tailAbove);
+      : AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.multiply(axes, quaternionAt(frame.turns, offsetAbove)), tailAbove);
     const turnBelow: IAutoMovieQuaternion = tailBelow === null
       ? identity
-      : Q.multiply(Q.multiply(axes, quaternionAt(frame.turns, offsetBelow)), tailBelow);
-    const turn: IAutoMovieQuaternion = Q.prepareSlerp(turnAbove, turnBelow)(share);
-    return Q.normalize(Q.multiply(turn, rest));
+      : AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.multiply(axes, quaternionAt(frame.turns, offsetBelow)), tailBelow);
+    const turn: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareSlerp(turnAbove, turnBelow)(share);
+    return AutoMovieGeometryQuaternion.normalize(AutoMovieGeometryQuaternion.multiply(turn, rest));
   });
 }

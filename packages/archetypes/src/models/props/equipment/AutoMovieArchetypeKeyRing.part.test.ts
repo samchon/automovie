@@ -10,12 +10,12 @@ import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertD
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeKeyRing as KeyRing } from "./AutoMovieArchetypeKeyRing";
+import { AutoMovieArchetypeKeyRing } from "./AutoMovieArchetypeKeyRing";
 
 test("keeps the bare ring at zero and adds one independent swing per key", () => {
-  const empty = KeyRing.part({ keyCount: 0 });
-  const single = KeyRing.part({ keyCount: 1 });
-  readObjects({ empty, single, many: KeyRing.part() }, ({ compiler, sites, site, weigh }) => {
+  const empty = AutoMovieArchetypeKeyRing.part({ keyCount: 0 });
+  const single = AutoMovieArchetypeKeyRing.part({ keyCount: 1 });
+  readObjects({ empty, single, many: AutoMovieArchetypeKeyRing.part() }, ({ compiler, sites, site, weigh }) => {
     for (const [id, controls] of [
       ["empty", []],
       ["single", ["key0"]],
@@ -49,7 +49,7 @@ const [HANGS, TIP] = [0.0139, 0.0139 + 0.055 - 0.00176];
 
 // Four keys of 2 mm fan out at 10 and 30 degrees to either side, 22 mm wide along the ring's axis.
 test("hangs four keys on the ring and swings each of them to both limits", () =>
-  assertObjectPart(KeyRing.part(), {
+  assertObjectPart(AutoMovieArchetypeKeyRing.part(), {
     kg: 0.04,
     size: [
       2 * (TIP * Math.sin(radians(30)) + 0.001 * Math.cos(radians(30))),
@@ -61,7 +61,7 @@ test("hangs four keys on the ring and swings each of them to both limits", () =>
   }));
 
 test("swings one key about the wire while its neighbour hangs still", () =>
-  readObjects({ ring: KeyRing.part({ keyCount: 2 }) }, ({ site }) => {
+  readObjects({ ring: AutoMovieArchetypeKeyRing.part({ keyCount: 2 }) }, ({ site }) => {
     const [across, down] = [Math.sin(radians(10)), Math.cos(radians(10))];
     assertTriple(site("ring", "key0Blade").at, [-TIP * across, -TIP * down, 0], "first at rest");
     const swung = { key0: 60 };
@@ -78,7 +78,7 @@ test("swings one key about the wire while its neighbour hangs still", () =>
 test.each([[0.024, 0.009], [0.020, 0.009], [0.024, 0.006]] as const)(
   "keeps bows of width %s and blades of width %s apart between stops",
   (keyWidth, bladeWidth) => {
-    const bunch = KeyRing.part({
+    const bunch = AutoMovieArchetypeKeyRing.part({
       keyCount: 2, keyStep: 60, swingTravel: 60, ringDiameter: 0.05,
       keyLength: 0.065, keyWidth, bowLength: 0.026, holeDiameter: 0.008,
       holeSetback: 0.002, bladeRoot: 0.001, bladeWidth, cornerRadius: 0.005,
@@ -98,7 +98,7 @@ test.each([[0.024, 0.009], [0.020, 0.009], [0.024, 0.006]] as const)(
 test("draws the length of a key and the ring", () => {
   // The pinch stands in the middle of the solid between the hole of 7.48 mm and the shoulder.
   const pinch: number = 0.00748 + (0.022 - 0.00176 - 0.00748) / 2;
-  assertDrawnSizes((drawn) => KeyRing.part({ ...drawn, keyCount: 1 }), {
+  assertDrawnSizes((drawn) => AutoMovieArchetypeKeyRing.part({ ...drawn, keyCount: 1 }), {
     keyLength: {
       band: trialBand(0.04, 0.07),
       read: ({ site }) => site("key0Bow")[1] - site("key0Blade")[1] + pinch + 0.00176,
@@ -116,7 +116,7 @@ test("weighs each key by its steel", () =>
     Object.fromEntries(
       [1, 2].map((keyCount) => [
         `keys${keyCount}`,
-        KeyRing.part({
+        AutoMovieArchetypeKeyRing.part({
           keyCount,
           // A blank without cuts, whose area is its length times its width.
           blade: [
@@ -145,7 +145,7 @@ test("hangs another key on every place of the ring", () => {
       blade: { at: [0.04, 0, 0], surface: { type: "point" } },
     },
   });
-  readObjects({ ring: KeyRing.part({ key: tag, keyCount: 1 }) }, ({ site, weigh }) => {
+  readObjects({ ring: AutoMovieArchetypeKeyRing.part({ key: tag, keyCount: 1 }) }, ({ site, weigh }) => {
     assertTriple(site("ring", "key0Bow").at, [0, -HANGS - 0.005, 0], "upper end of the tag");
     assertTriple(site("ring", "key0Blade", { key0: 60 }).at, [
       0,
@@ -161,7 +161,7 @@ test("hangs another key on every place of the ring", () => {
 
 test("places the bow pinch and blade tip from the stated play and hole setback", () =>
   readObjects({
-    bunch: KeyRing.part({
+    bunch: AutoMovieArchetypeKeyRing.part({
       keyCount: 1, ringDiameter: 0.04, wireDiameter: 0.002, play: 0.0005,
       keyLength: 0.065, keyWidth: 0.024, bowLength: 0.026, holeDiameter: 0.008,
       holeSetback: 0.002, bladeRoot: 0.001, bladeWidth: 0.009, cornerRadius: 0.005,

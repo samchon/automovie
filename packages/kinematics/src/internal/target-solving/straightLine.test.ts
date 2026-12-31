@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -68,16 +68,16 @@ test("the line joins both ends with their own speeds and asks one step for its t
       for (const key of ["original", "place"] as const)
         for (const axis of ["x", "y", "z"] as const)
           assert.ok(Object.is(drawn[index]![key][axis], wanted[key][axis]), `${key}.${axis} at ${second} s with ${JSON.stringify(time)}`);
-      assert.ok(Object.is(drawn[index]!.beside(V.scale(wanted.place, 1.1)), wanted.beside(V.scale(wanted.place, 1.1))));
+      assert.ok(Object.is(drawn[index]!.beside(AutoMovieGeometryVector3.scale(wanted.place, 1.1)), wanted.beside(AutoMovieGeometryVector3.scale(wanted.place, 1.1))));
     }
 
     // The line has the place and the speed of the frame at each end, whatever the step has there.
     for (const [second, inside, side] of [[START, 1, "right"], [END, 5, "left"]] as const) {
       const seen = acceptStaged(seeFrame(timed, pieces, statement, second, side));
       const [end, beside] = [drawn[seconds.indexOf(second)]!, drawn[inside]!];
-      assert.ok(V.distance(end.place, seen.place) <= 1e-12, `place at ${second} s with ${JSON.stringify(time)}`);
-      const speed = V.scale(V.subtract(beside.place, end.place), 1 / (seconds[inside]! - second));
-      assert.ok(V.distance(speed, seen.rate) <= 1e-4, `${JSON.stringify({ time, second, speed, rate: seen.rate })}`);
+      assert.ok(AutoMovieGeometryVector3.distance(end.place, seen.place) <= 1e-12, `place at ${second} s with ${JSON.stringify(time)}`);
+      const speed = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(beside.place, end.place), 1 / (seconds[inside]! - second));
+      assert.ok(AutoMovieGeometryVector3.distance(speed, seen.rate) <= 1e-4, `${JSON.stringify({ time, second, speed, rate: seen.rate })}`);
     }
   });
 });

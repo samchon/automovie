@@ -29,7 +29,9 @@ const PAIRED: ReadonlySet<string> = new Set(["clearance", "margin"]);
 /**
  * Read every limit of every rig again from the finished motion.
  *
- * Only what is exceeded, not decided or not tested is told, in order of body, part and time.
+ * Only what is exceeded, not decided or not tested is told, in order of body, part and time. A limit
+ * that is kept is left out whether a bound or only its samples show it, as `limits` of the report
+ * states.
  *
  * @param checked What the work before could not test and what it found missed. A limit that is
  * read here has its own answer, so only the others are told from there, and a miss where the reading

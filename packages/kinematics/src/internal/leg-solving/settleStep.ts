@@ -24,10 +24,12 @@ import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import type { ICorrected } from "./ICorrected";
 import type { ILooked } from "./ILooked";
 import type { IMovement } from "./IMovement";
+import type { IMovementScore } from "./IMovementScore";
 import type { IRetimed } from "./IRetimed";
 import type { IRetiming } from "./IRetiming";
 import type { IRound } from "./IRound";
 import type { ITimed } from "./ITimed";
+import { compareScores } from "./compareScores";
 import { isSameWay } from "./isSameWay";
 import { moveRound } from "./moveRound";
 import { relayCorrections } from "./relayCorrections";
@@ -91,6 +93,7 @@ export function settleStep(
   > = runRounds<IStepRound>({
     play,
     tell: declared.passes.tell,
+    ...(declared.passes.debit && { debit: declared.passes.debit }),
   });
   if (!settled.success) return settled;
   if (settled.value.type === "again")
@@ -183,15 +186,19 @@ export function settleStep(
       return { success: true, value: { ...stretched.next, look: corrected.value.look } };
     timing.findings.forEach((finding) => timed.passes.tell(finding));
 
+    // Nothing of this movement changes any more. One that is no better ends the rounds, so nobody reads what a repair
+    // of it would be asked with.
+    const score: IMovementScore = scoreMovement(timed.staging, checked, undefined, best?.score);
+    if (best !== null && compareScores(score, best.score) >= 0)
+      return { success: true, value: { ...best, score } };
+
     const tipped: ReturnType<typeof findTipped> = findTipped(
       timed,
       step,
       checked,
       lists.masses,
     );
-    const isLedAnew: boolean = tipped.asked.some(
-      (one) => one.isLed && !lists.masses.includes(one),
-    );
+    const { isLedAnew } = tipped;
     const isMoved: boolean = tipped.violations.some(({ bodies }) =>
       movement.masses.some((mass) =>
         mass.bodies.some((body) => bodies.includes(body)),
@@ -210,7 +217,7 @@ export function settleStep(
     return {
       success: true,
       value: {
-        score: scoreMovement(timed.staging, checked),
+        score,
         lists: {
           masses: tipped.asked,
           gaps: pairs.gaps,
@@ -223,7 +230,7 @@ export function settleStep(
           isLedAnew,
         },
         open: [
-          ...(isMoved || isAsked ? [{ kind: "momentum", misses: scoreMovement(timed.staging, checked, isUnborne) } as const] : []),
+          ...(isMoved || isAsked || isLedAnew ? [{ kind: "momentum", misses: scoreMovement(timed.staging, checked, isUnborne) } as const] : []),
           ...(pairs.grown ? [{ kind: "clearance", misses: scoreMovement(timed.staging, checked, (
             miss,
           ) => isTooNear(timed.staging, miss)) } as const] : []),

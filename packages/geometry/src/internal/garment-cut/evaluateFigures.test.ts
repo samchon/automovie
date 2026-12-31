@@ -1,4 +1,4 @@
-import type { IAutoMovieGarmentDeclaration as Garment } from "@automovie/interface";
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -7,7 +7,7 @@ import { evaluateFigures } from "./evaluateFigures";
 const garment = { name: "band", pieces: [], seams: [], density: null };
 
 test("a ratio checks both operands and keeps independent figures after a failed division", () => {
-  const ratio = (numerator: Garment.Formula, denominator: Garment.Formula): Garment.Formula =>
+  const ratio = (numerator: IAutoMovieGarmentDeclaration.Formula, denominator: IAutoMovieGarmentDeclaration.Formula): IAutoMovieGarmentDeclaration.Formula =>
     ({ type: "quotient", numerator, denominator });
   const result = evaluateFigures({
     garment: { ...garment, figures: [
@@ -36,7 +36,7 @@ test("a formula that overflows on its way has no value and says so", () => {
     { type: "product", values: [1e308, 1e308, 0] },
     { type: "sum", values: [{ type: "sum", values: [1e308, 1e308, -1e308] }, 1] },
     { type: "sum", values: [{ type: "product", values: [1e200, 1e200] }, { type: "product", values: [-1e200, 1e200] }] },
-  ] satisfies Garment.Formula[]) {
+  ] satisfies IAutoMovieGarmentDeclaration.Formula[]) {
     const result = evaluateFigures({
       garment: { ...garment, figures: [{ id: "width", value }, { id: "kept", value: { type: "product", values: [1e154, 1e154, 0] } }] },
       sections: {},
@@ -50,7 +50,7 @@ test("a formula that overflows on its way has no value and says so", () => {
 
 test("a measurement that figures share is read once per cut", () => {
   let reads = 0;
-  let value: Garment.Formula = { type: "section", section: "waist", arc: "frontLeft" };
+  let value: IAutoMovieGarmentDeclaration.Formula = { type: "section", section: "waist", arc: "frontLeft" };
   for (let i = 0; i < 10; ++i) value = { type: "sum", values: [value, value] };
   for (const length of [0.125, 0.25]) {
     const result = evaluateFigures({
@@ -68,7 +68,7 @@ test("a measurement that figures share is read once per cut", () => {
 });
 
 test("shared faults keep each path and a later declaration can resolve the reference", () => {
-  const pair: Garment.Formula = { type: "sum", values: ["width", 1] };
+  const pair: IAutoMovieGarmentDeclaration.Formula = { type: "sum", values: ["width", 1] };
   const result = evaluateFigures({
     garment: { ...garment, figures: [
       { id: "early", value: { type: "sum", values: [pair, pair] } },

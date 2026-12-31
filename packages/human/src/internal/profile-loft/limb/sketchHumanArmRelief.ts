@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
@@ -27,7 +27,7 @@ export function sketchHumanArmRelief(
   const joint: number = arm.rest?.stations.find(({ girth }) => girth.elbowCircumference === 1)?.place
     ?? armForm.stations.find(({ girth }) => girth.elbowCircumference === 1)?.place ?? 2;
   const height: number = elbowBreadth * bone.height / 5;
-  const thickness: number = V.distance(palm.at(pad.place, 90), palm.at(pad.place, 270));
+  const thickness: number = AutoMovieGeometrySolidVector.distance(palm.at(pad.place, 90), palm.at(pad.place, 270));
   const thenar: IHumanSkinSketch = projectHumanRelief(palm,
     [Math.max(pad.place - pad.above, palm.reach.band?.to ?? palm.reach.from), pad.place + pad.below, pad.place],
     pad.direction, pad.width, thickness * pad.height / 16, -pad.width / 2);

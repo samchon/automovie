@@ -12,7 +12,7 @@ import type { ObstacleDimension } from "../../../internal/mounted-fixtures/Obsta
 import { createRopeStanchionsArchetype } from "../../../internal/mounted-fixtures/createRopeStanchionsArchetype";
 import { fixtureDrawObstacle } from "../../../internal/mounted-fixtures/fixtureDrawObstacle";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares two standing posts with a rope between them. */
 export namespace AutoMovieArchetypeRopeStanchions {
@@ -91,7 +91,7 @@ export namespace AutoMovieArchetypeRopeStanchions {
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, Detail.IOptions {
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     readonly location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;

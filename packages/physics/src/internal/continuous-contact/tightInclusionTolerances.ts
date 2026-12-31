@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { upperSum } from "../clearance/upperSum";
 import type { ITightInclusionTolerances } from "./ITightInclusionTolerances";
@@ -15,7 +15,7 @@ function relative(a0: number, a1: number, b0: number, b1: number): number {
 }
 
 /** Measure the edge directly, before subtracting a possibly distant other feature. */
-function width(a: Vector, b: Vector): number {
+function width(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
   return Math.max(
     upperSum(Math.max(a.x, b.x), -Math.min(a.x, b.x)),
     upperSum(Math.max(a.y, b.y), -Math.min(a.y, b.y)),
@@ -32,7 +32,7 @@ function limit(distance: number, speed: number, cap: number): number {
   let ratio: number;
   if (divisor === Infinity) {
     const share = distance / speed;
-    if (!(share > 0)) return 0;
+    if (share <= 0) return 0;
     ratio = AutoMovieGeometryMath.adjacentFloat64(share, false) / 3;
   } else ratio = distance / divisor;
   if (ratio > cap) return cap;
@@ -42,14 +42,14 @@ function limit(distance: number, speed: number, cap: number): number {
 const AXES = ["x", "y", "z"] as const;
 
 function computeVertexFaceTolerances(
-  v0: Vector,
-  f00: Vector,
-  f10: Vector,
-  f20: Vector,
-  v1: Vector,
-  f01: Vector,
-  f11: Vector,
-  f21: Vector,
+  v0: IAutoMovieVector3,
+  f00: IAutoMovieVector3,
+  f10: IAutoMovieVector3,
+  f20: IAutoMovieVector3,
+  v1: IAutoMovieVector3,
+  f01: IAutoMovieVector3,
+  f11: IAutoMovieVector3,
+  f21: IAutoMovieVector3,
   distanceTolerance: number,
   maxTimeTolerance: number = 1,
   maxCoordTolerance: number = 1,
@@ -78,14 +78,14 @@ function computeVertexFaceTolerances(
 }
 
 function computeEdgeEdgeTolerances(
-  ea00: Vector,
-  ea10: Vector,
-  eb00: Vector,
-  eb10: Vector,
-  ea01: Vector,
-  ea11: Vector,
-  eb01: Vector,
-  eb11: Vector,
+  ea00: IAutoMovieVector3,
+  ea10: IAutoMovieVector3,
+  eb00: IAutoMovieVector3,
+  eb10: IAutoMovieVector3,
+  ea01: IAutoMovieVector3,
+  ea11: IAutoMovieVector3,
+  eb01: IAutoMovieVector3,
+  eb11: IAutoMovieVector3,
   distanceTolerance: number,
   maxTimeTolerance: number = 1,
   maxCoordTolerance: number = 1,

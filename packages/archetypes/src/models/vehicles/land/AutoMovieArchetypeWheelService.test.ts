@@ -6,7 +6,7 @@ import { describe, test } from "vitest";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { AutoMovieArchetypeLugWrench } from "./AutoMovieArchetypeLugWrench";
 import { AutoMovieArchetypeServiceJack } from "./AutoMovieArchetypeServiceJack";
@@ -17,9 +17,9 @@ import { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService
 import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 
 function build(input: IAutoMovieModelDeclaration) {
-  const publication = requireArchetypeFixture(compiler.model.compile(input));
+  const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(input));
   const { model } = publication;
-  const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
+  const reader = requireArchetypeFixture(archetypeFamilyCompiler.model.prepare(publication, {
     tables: ["direction", "extent", "pose", "state"],
     sites: model.affordances.map(({ id }) => id),
   }));

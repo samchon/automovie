@@ -4,8 +4,8 @@ import { deserialize, serialize } from "node:v8";
 import { describe, test } from "vitest";
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryMeshInspectionOperations as Mesh,
-  AutoMovieGeometryModelValidationOperations as Validation,
+  AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometryModelValidationOperations,
   AutoMovieGeometrySkinKeys,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -90,7 +90,7 @@ test("Retain isolated and joined head and toe defects across grid changes", () =
     const inspect = (start: number, end: number) => {
       const strip = indices.slice(6 * across * start, 6 * across * end);
       let reads = 0;
-      const defects = Mesh.measureMeshDefects({
+      const defects = AutoMovieGeometryMeshInspectionOperations.measureMeshDefects({
         positions,
         indices: new Proxy(strip, { get(data, key) {
           if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
@@ -351,7 +351,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.equal(bodyTargets.size, prepared.bodyMesh.targets?.length, "two targets share a name");
 
     // Passes full engine model validation (including skin weights, correctives and driven targets).
-    const validation = Validation.validateModel({
+    const validation = AutoMovieGeometryModelValidationOperations.validateModel({
       model: prepared.model,
     });
     assert.equal(
@@ -701,12 +701,39 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
           });
           return { direct, posed, placed, turned };
         }
-        const fresh = sample(Mesh.prepareMorphTargetShape(mesh));
+        const fresh = sample(AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape(mesh));
         if (moved.length) assert.ok(fresh.placed > 0 && fresh.turned > 0);
         assert.deepEqual(sample(shared), fresh);
         assert.deepEqual(builds, [mesh.indices.length]);
       }
     }
+  });
+
+  test("fresh and kept hinge contacts report measured and unknown intervals once per side", () => {
+    let kept: Buffer | undefined;
+    let contacts = 0;
+    const prepare = () => AutoMovieHumanPreparedSkin.prepare(synthetic({
+      keep: <I, O>(stage: string, run: (input: I) => O, input: I): O => {
+        if (stage !== "contact") return run(input);
+        if (kept) return deserialize(kept) as O;
+        ++contacts;
+        const answer = run(input);
+        const sample = { from: 10, to: 20, tolerance: 0.00025 };
+        const result = { ...answer, missed: [
+          { ...sample, bone: "leftLowerArm", distance: 0.00125 },
+          { ...sample, bone: "rightLowerArm", distance: Infinity },
+        ] };
+        kept = serialize(result);
+        return result;
+      },
+    })).constructionDiagnostics.filter(({ contract }) => contract.includes("baked contact"));
+    const fresh = prepare();
+    assert.equal(fresh.length, 2);
+    assert.match(fresh[0]!.detail, /10 and 20 degrees.*leftLowerArm.*sampled or estimated.*1\.25 mm.*0\.25 mm/u);
+    assert.match(fresh[0]!.detail, /error at other angles is unknown/u);
+    assert.match(fresh[1]!.detail, /rightLowerArm.*no angle was sampled.*unknown.*0\.25 mm/u);
+    assert.deepEqual(prepare(), fresh);
+    assert.equal(contacts, 1);
   });
 
   test("a preparation that finds its stages kept gives the same archive", (): void => {

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerRequest,
   IAutoMovieFilmView,
   IAutoMovieResolvedCamera,
   IAutoMovieRigidTransform,
@@ -49,6 +50,7 @@ export function preparePlacement(
   projection: IAutoMovieFilmView.IProjection,
   origin: number,
   interval: readonly [number, number],
+  currentWork?: IAutoMovieCompilerRequest["work"],
 ): IFilmResult<IPlacementReader, IPlacementReader | null> {
   type IComposition =
     | { readonly type: "single"; readonly region: string; readonly gate: ISingleGate }
@@ -81,6 +83,7 @@ export function preparePlacement(
     goal: Extract<IStation, { type: "single" | "pair" }>,
     gateProjection: IAutoMovieFilmView.IProjection,
   ): IComposition | null {
+    currentWork?.()?.debit("attempts");
     if (goal.type === "pair") {
       const pair: IPairGate | null = preparePair(gateProjection, goal);
       return pair ? { type: "pair", regions: goal.regions, gate: pair } : null;
@@ -270,6 +273,7 @@ export function preparePlacement(
     const count: number = activeOwn.length;
     const resolved: (IRead | null)[] = new Array<IRead | null>(count).fill(null);
     // Ordered two-pass O(K) search: nearest valid key before i, else nearest after i (#8314).
+    currentWork?.()?.debit("operations", 2 * count);
     let prev: IRead | null = null;
     for (let i: number = 0; i < count; ++i) {
       const entry: IRead | null = activeOwn[i]!;
@@ -506,6 +510,7 @@ export function preparePlacement(
               return entry;
             }
             for (let j: number = i - 1; j >= 0; --j) {
+              currentWork?.()?.debit("operations");
               const prev: IRead | null = getOwn(j);
               if (prev !== null) {
                 fallbackCache[i] = prev;
@@ -513,6 +518,7 @@ export function preparePlacement(
               }
             }
             for (let j: number = i + 1; j < keys.length; ++j) {
+              currentWork?.()?.debit("operations");
               const next: IRead | null = getOwn(j);
               if (next !== null) {
                 fallbackCache[i] = next;

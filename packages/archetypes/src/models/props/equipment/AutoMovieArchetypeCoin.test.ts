@@ -2,7 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { assertArchetypeDetail } from "../../../internal/test/archetypes/assertArchetypeDetail";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
@@ -18,7 +18,7 @@ const coin = (
   });
 
 const compiles = (declaration: IAutoMovieModelDeclaration): boolean =>
-  compiler.model.compile(declaration).success;
+  archetypeFamilyCompiler.model.compile(declaration).success;
 
 describe("AutoMovieArchetypeCoin", (): void => {
   test("builds the reference and every standard coin", (): void => {

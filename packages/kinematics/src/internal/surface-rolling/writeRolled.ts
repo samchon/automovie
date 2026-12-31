@@ -24,6 +24,7 @@ import type { IRollView } from "./IRollView";
 import { REST_VELOCITY } from "./REST_VELOCITY";
 import { placeFixed } from "./placeFixed";
 import { slopeRows } from "./slopeRows";
+import { staysNear } from "./staysNear";
 
 /**
  * Write what rolling adds to a body as corrections of its pieces, or say what is missing.
@@ -122,7 +123,8 @@ export function writeRolled({
           tolerance,
           time,
         );
-        return typeof few === "string" ? dense : few;
+        // The fit compares three places of a piece, so the whole of it is compared here.
+        return typeof few === "string" || !staysNear(dense, few, tolerance) ? dense : few;
       };
 
       const coordinates: readonly (IAutoMovieStagedCurve | null)[] =

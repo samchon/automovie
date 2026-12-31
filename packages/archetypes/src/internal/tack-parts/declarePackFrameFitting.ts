@@ -3,7 +3,7 @@ import type { IQuadrupedFigure } from "../animal-parts/IQuadrupedFigure";
 import type { IQuadrupedFitting } from "../animal-parts/IQuadrupedFitting";
 import { tintedFitting } from "../animal-parts/tintedFitting";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
@@ -51,26 +51,26 @@ export function declarePackFrameFitting(
   });
   const bend = measureBarrelBend(figure);
   /** The pad's middle beside the median plane, and its rail over the floor. */
-  const out: Measure = M.plus(barrel.across, clearance, M.times(0.5, thickness));
-  const rail: Measure = M.plus(barrel.axis, M.times(0.5, width), railRadius);
+  const out: Measure = MEASURE.plus(barrel.across, clearance, MEASURE.times(0.5, thickness));
+  const rail: Measure = MEASURE.plus(barrel.axis, MEASURE.times(0.5, width), railRadius);
   /** Straight in from the rail to the barrel's skin: level beside its upright flank. */
-  const aside: Measure = M.less(out, bend.beside);
-  const above: Measure = M.most(0, M.less(rail, bend.height));
-  const bridge: Measure = M.plus(back, hump, clearance, railRadius);
-  const ends = [["Back", M.times(-0.5, length)], ["Front", M.times(0.5, length)]] as const;
+  const aside: Measure = MEASURE.less(out, bend.beside);
+  const above: Measure = MEASURE.most(0, MEASURE.less(rail, bend.height));
+  const bridge: Measure = MEASURE.plus(back, hump, clearance, railRadius);
+  const ends = [["Back", MEASURE.times(-0.5, length)], ["Front", MEASURE.times(0.5, length)]] as const;
   // In a bearing's own frame X runs along the trunk and Y points from
   // the shoulder's centre to the rail. The same frame covers a flat flank.
   const bearing = declareDrawnPart<"aside" | "above" | "contact" | "reach">({
     family: "packBearing",
     units: { aside: "m", above: "m", contact: "m", reach: "m" },
     laws: { reach: { type: "distance", offsets: ["aside", "above"] } },
-  }, { aside, above, contact: M.plus(bend.radius, railRadius) }, ({ contact, reach }) =>
+  }, { aside, above, contact: MEASURE.plus(bend.radius, railRadius) }, ({ contact, reach }) =>
     declareStandingBodies({
       base: "support",
       bodies: {
         support: {
           solids: {
-            bearing: bar([M.times(-0.5, length), contact, 0], [M.times(0.5, length), contact, 0]),
+            bearing: bar([MEASURE.times(-0.5, length), contact, 0], [MEASURE.times(0.5, length), contact, 0]),
             ...Object.fromEntries(ends.map(([end, z]) => [
               `link${end}`, bar([z, contact, 0], [z, reach, 0]),
             ])),
@@ -80,18 +80,18 @@ export function declarePackFrameFitting(
     }),
   );
   const sides = ([["left", 1], ["right", -1]] as const).map(([side, sign]) => {
-    const at = (x: Measure, y: Measure, z: Measure): Point => [M.times(sign, x), y, z];
+    const at = (x: Measure, y: Measure, z: Measure): Point => [MEASURE.times(sign, x), y, z];
     const load = declareOpenHook(
       `${side}Hook`,
       hook,
       at(out, rail, 0),
       // Against the pad's outer face.
-      at(M.plus(out, M.times(0.5, thickness), hook.radius), rail, 0),
+      at(MEASURE.plus(out, MEASURE.times(0.5, thickness), hook.radius), rail, 0),
     );
     return {
       mount: [`${side}Bearing`, {
         part: bearing,
-        at: at(bend.beside, M.least(rail, bend.height), 0),
+        at: at(bend.beside, MEASURE.least(rail, bend.height), 0),
         turn: { along: [0, 0, 1], out: at(aside, above, 0) },
       }] as const,
       solids: {
@@ -100,7 +100,7 @@ export function declarePackFrameFitting(
           at: at(out, barrel.axis, 0),
           ...wood,
         },
-        [`${side}Rail`]: bar(at(out, rail, M.times(-0.5, length)), at(out, rail, M.times(0.5, length))),
+        [`${side}Rail`]: bar(at(out, rail, MEASURE.times(-0.5, length)), at(out, rail, MEASURE.times(0.5, length))),
         ...Object.fromEntries(
           ends.map(([end, z]) => [
             `${side}Post${end}`, bar(at(out, rail, z), at(out, bridge, z)),
@@ -123,7 +123,7 @@ export function declarePackFrameFitting(
           ...Object.fromEntries(
             ends.map(([end, z]): [string, IStandingBodies.Solid] => [
               `bridge${end}`,
-              bar([M.times(-1, out), bridge, z], [out, bridge, z]),
+              bar([MEASURE.times(-1, out), bridge, z], [out, bridge, z]),
             ]),
           ),
         },

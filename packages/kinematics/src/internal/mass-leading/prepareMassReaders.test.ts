@@ -28,9 +28,11 @@ import { turnBy } from "../test/trial/turnBy";
 import { layWays } from "../way-playing/layWays";
 import { inertiaOf } from "./inertiaOf";
 import { inertiaOfMasses } from "./inertiaOfMasses";
+import { joinMasses } from "./joinMasses";
 import { ledInStep } from "./ledInStep";
 import { moveMasses } from "./moveMasses";
 import { prepareMassReaders } from "./prepareMassReaders";
+import { sweepMasses } from "./sweepMasses";
 
 test("the same supports share mass readings only at the same signed time and side", (): void => {
   const { staging, pieces } = createContext(playSquat(), null);
@@ -46,6 +48,7 @@ test("the same supports share mass readings only at the same signed time and sid
   const prepare = prepareMassReaders({ staging, passes }, pieces);
   const read = prepare([1]);
   assert.equal(prepare(Int32Array.of(1)), read);
+  assert.equal(prepare([1, 1]), read);
   assert.notEqual(prepare([0, 1]), prepare([1, 0]));
   for (const second of [-0, 0, 1, -0, 1, 0])
     for (const side of ["left", "right"] as const) {
@@ -58,6 +61,19 @@ test("the same supports share mass readings only at the same signed time and sid
   const next = prepareMassReaders({ staging, passes }, pieces);
   assert.equal(valueOf(next([1])(0.5, "right")).mass.velocity.y, -0.1875);
   assert.equal(calls, 7);
+});
+
+test("a missing root prevents a partial reading of the common mass", (): void => {
+  const { staging, pieces } = createContext(playSquat(), null);
+  const prepare = prepareMassReaders(
+    { staging, passes: bindPasses() },
+    pieces.filter(({ body }) => body !== 1),
+  );
+  const result = prepare([1, 0])(0.5, "right");
+  assert.ok(!result.success);
+  assert.equal(result.errors[0]!.kind, "missing");
+  assert.deepEqual(result.errors[0]!.segments, ["bodies", 1]);
+  assert.equal(result.errors[0]!.value, 0.5);
 });
 
 test("the inertia of a common mass follows from its reading, without another sweep", (): void => {
@@ -74,12 +90,19 @@ test("the inertia of a common mass follows from its reading, without another swe
   // The poses come in the order of the bodies asked, and so do their masses.
   for (const bodies of [[1], [0, 1], [1, 0]]) {
     calls = 0;
-    const { pose, masses } = valueOf(prepareMassReaders({ staging, passes }, pieces)(bodies)(0.5, "right"));
+    const { pose, masses, mass } = valueOf(prepareMassReaders({ staging, passes }, pieces)(bodies)(0.5, "right"));
     assert.deepEqual(pose.bodies.map(({ body }) => body), bodies);
     const inertia: Float64Array = inertiaOfMasses(masses, pose.bodies, 1);
     assert.equal(calls, bodies.length);
     assert.deepEqual(inertia, valueOf(inertiaOf(passes, staging, pose, 1)));
     assert.equal(calls, 2 * bodies.length);
+    const full = valueOf(sweepMasses(base, staging, pose.bodies));
+    assert.deepEqual(mass, joinMasses(full, pose.bodies));
+    assert.deepEqual(inertia, inertiaOfMasses(full, pose.bodies, 1));
+    for (const [index, one] of masses.entries()) {
+      assert.equal(one.turning.length, 9);
+      assert.ok(full[index]!.turning.length + full[index]!.derivative.length > one.turning.length);
+    }
   }
 });
 

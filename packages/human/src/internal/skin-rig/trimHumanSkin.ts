@@ -1,19 +1,18 @@
 import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 
+import type { IHumanSurfaceNet } from "../profile-loft/IHumanSurfaceNet";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 
 type Source = IAutoMovieConstructionRealization.IMesh | IRegisteredHumanConstruction.IPacked["mesh"];
-type Geometry = Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "indices"> &
-  Pick<IRegisteredHumanConstruction.IPacked["mesh"], "boundaries" | "openBoundaries">;
-interface ITrimmed extends IAutoMovieConstructionRealization.IMesh {
+type Correspondence = Pick<IRegisteredHumanConstruction.IPacked["mesh"],
+  "boundaries" | "openBoundaries" | "partners" | "net">;
+type Geometry = Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "indices"> & Correspondence;
+interface ITrimmed extends IAutoMovieConstructionRealization.IMesh, Correspondence {
   /** Owner, station from 0 to 1 along the owner's span, and phase. */
   readonly normalizedCoordinates: Float64Array;
   /** Minimum and maximum retained station per owner, both zero without a vertex. */
   readonly stationSpans: Float64Array;
-  readonly partners?: Int32Array;
-  readonly boundaries?: Readonly<Record<string, Int32Array>>;
-  readonly openBoundaries?: ReadonlySet<string>;
   normalize(owner: number, station: number): number;
 }
 
@@ -66,6 +65,9 @@ export function trimHumanSkin(
       for (let i = 0; i < indices.length; ++i) indices[i] = rows[source.indices[i]!]!;
     }
   }
+  const sourcePartners = "partners" in source ? source.partners : undefined;
+  if (sourcePartners && sourcePartners.length !== count)
+    throw new RangeError("The sagittal partner table does not cover the source mesh.");
   const retainedCount = compact?.vertices.length ?? count;
   const positions = new Array<number>(3 * retainedCount);
   const coordinates = onRemap === "geometry" ? undefined : new Array<number>(positions.length);
@@ -77,7 +79,13 @@ export function trimHumanSkin(
   // Take position and chart together in retained order. Only retained
   // stations contribute to the span, even on a folded or split seam.
   for (let v = 0; v < retainedCount; ++v) {
-    const from = 3 * (compact ? compact.vertices[v]! : v);
+    const raw = compact ? compact.vertices[v]! : v;
+    if (sourcePartners) {
+      const mate = sourcePartners[raw]!;
+      if (mate !== -1 && sourcePartners[mate] !== raw)
+        throw new RangeError(`The sagittal partner of physical row ${raw} is not reciprocal.`);
+    }
+    const from = 3 * raw;
     const i = 3 * v;
     const owner = source.coordinates[from]!;
     if (!Number.isInteger(owner) || owner < 0 || owner >= materials.length || !(owner in materials))
@@ -102,21 +110,57 @@ export function trimHumanSkin(
         throw new RangeError(`Open boundary ${name} has no physical rows.`);
   // Fissures have distinct, sometimes coincident, opposing rows. A nearest
   // point lookup would silently splice the two sides during compaction.
-  if (paths && retainedCount === count)
-    for (const [name, path] of Object.entries(paths))
-      for (const row of path)
-        if (row < 0 || row >= count)
-          throw new RangeError(`Boundary ${name} lost physical row ${row} during trim.`);
-  const remap = compact?.rows;
-  const boundaries = !paths || !remap || retainedCount === count ? paths : Object.fromEntries(
-    Object.entries(paths).map(([name, path]) => [name, path.map((row) => {
-      const retained = remap[row];
-      if (retained === undefined || retained < 0)
+  const remap = retainedCount === count ? undefined : compact?.rows;
+  function transfer(name: string, path: Int32Array): Int32Array {
+    const result: Int32Array = remap ? new Int32Array(path.length) : path;
+    for (let i = 0; i < path.length; ++i) {
+      const row: number = path[i]!;
+      const retained = remap ? remap[row] : row;
+      if (retained === undefined || retained < 0 || retained >= retainedCount)
         throw new RangeError(`Boundary ${name} lost physical row ${row} during trim.`);
-      return retained;
-    })]),
-  );
-  const geometry = { positions, indices, ...(boundaries && { boundaries }), ...(openBoundaries && { openBoundaries }) };
+      if (remap) result[i] = retained;
+    }
+    return result;
+  }
+  const boundaries = paths && remap ? Object.fromEntries(
+    Object.entries(paths).map(([name, path]) => [name, transfer(name, path)]),
+  ) : paths;
+  if (paths && !remap) for (const [name, path] of Object.entries(paths)) transfer(name, path);
+  let net: IHumanSurfaceNet | undefined = "net" in source ? source.net : undefined;
+  if (net) {
+    // Both endpoints and every interior row define the interval. A
+    // shorter path would assign different fractions to surviving rows.
+    const rims: Record<string, readonly [Int32Array, Int32Array]> = {};
+    for (const [name, [upper, lower]] of Object.entries(net.rims)) {
+      const a = transfer(name, upper), b = transfer(name, lower);
+      if (remap) rims[name] = [a, b];
+    }
+    const splits: Int32Array[] = [];
+    for (const path of net.splits) {
+      const ids = transfer("split", path);
+      if (remap) splits.push(ids);
+    }
+    const cuts = net.cuts?.map((cut) => {
+      const edges = transfer("cut " + cut.owner, cut.edges);
+      return remap ? { ...cut, edges } : cut;
+    });
+    if (remap) net = { rims, splits, ...(cuts && { cuts }) };
+  }
+  let partners: Int32Array | undefined;
+  if (sourcePartners) {
+    if (!remap || !compact) partners = sourcePartners;
+    else {
+      partners = new Int32Array(retainedCount).fill(-1);
+      for (let v = 0; v < retainedCount; ++v) {
+        const other: number = sourcePartners[compact.vertices[v]!]!;
+        if (other >= 0) partners[v] = remap[other] ?? -1;
+      }
+    }
+  }
+  const geometry = {
+    positions, indices, ...(boundaries && { boundaries }), ...(openBoundaries && { openBoundaries }),
+    ...(net && { net }), ...(partners && { partners }),
+  };
   if (!coordinates || !spans || onRemap === "geometry" || !compact) return geometry;
   const { vertices, rows } = compact;
   const retainedSpans = spans;
@@ -127,23 +171,6 @@ export function trimHumanSkin(
   const normalizedCoordinates = new Float64Array(coordinates);
   for (let i = 0; i < coordinates.length; i += 3)
     normalizedCoordinates[i + 1] = normalize(coordinates[i]!, coordinates[i + 1]!);
-  const sourcePartners: Int32Array | undefined = (
-    source as { readonly partners?: Int32Array }
-  ).partners;
-  let partners: Int32Array | undefined;
-  if (sourcePartners !== undefined && sourcePartners.length === count) {
-    if (vertices.length === count) partners = sourcePartners;
-    else {
-      partners = new Int32Array(vertices.length).fill(-1);
-      for (let v = 0; v < vertices.length; ++v) {
-        const oldPartner: number = sourcePartners[vertices[v]!]!;
-        if (oldPartner >= 0) {
-          const mapped: number = rows[oldPartner]!;
-          if (mapped >= 0) partners[v] = mapped;
-        }
-      }
-    }
-  }
   onRemap?.(vertices.length === count ? null : rows);
   return {
     ...geometry,
@@ -153,7 +180,6 @@ export function trimHumanSkin(
     stationSpans: Float64Array.from(
       spans.flatMap(({ from, to }) => (from > to ? [0, 0] : [from, to])),
     ),
-    ...(partners !== undefined && { partners }),
     normalize,
   };
 }

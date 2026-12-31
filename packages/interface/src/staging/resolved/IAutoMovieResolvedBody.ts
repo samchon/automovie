@@ -20,10 +20,13 @@ export interface IAutoMovieResolvedBody {
   readonly pickup?: number;
 
   /**
-   * Numbers of the loose parts that shall be simulated. One that is not among them is simulated
-   * only where a statement asks for its forces, and loose joints never. Absent, none is named.
+   * Numbers of loose parts simulated throughout their lives. An unnamed sheet can begin
+   * simulation at a fitting or when a statement requires forces. Absent, none is named.
    */
   readonly simulates?: readonly number[];
+
+  /** Resolved supports in declaration order. Absent or empty when none apply. */
+  readonly fittings?: readonly IAutoMovieResolvedBody.IFitting[];
 
   /** Whether its simulated parts come to rest before they begin. Absent, they do not. */
   readonly settles?: boolean;
@@ -48,6 +51,27 @@ export interface IAutoMovieResolvedBody {
   readonly to: number;
 }
 export namespace IAutoMovieResolvedBody {
+  /** The same sheet remains in the simulation on both sides of each support boundary. */
+  export interface IFitting {
+    /** Index of the sheet in the rig's loose parts. */
+    readonly part: number;
+
+    /** Layer id in the declaration supplying this rig. */
+    readonly layer: string;
+
+    /** Index of the body whose pose places the layer in world metres. */
+    readonly carrier: number;
+
+    /** First staging moment, included. */
+    readonly from: number;
+
+    /** Last staging moment, excluded. */
+    readonly to: number;
+
+    /** Seconds from the first moment to full support. Omission means zero. */
+    readonly closes?: number;
+  }
+
   /** The state in which a body begins, for every coordinate of its rig. */
   export interface IStart {
     /** The frame that places the root link. */

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeDie } from "../../models/props/equipment/AutoMovieArchetypeDie";
 import { quantity } from "../authored-measures/quantity";
 
@@ -9,7 +9,7 @@ export function drawDie(): AutoMovieArchetypeDetail.ISelection<Dimension>["drawi
   return [
     {
       part: "cube",
-      form: Sketch.padded<Dimension>({
+      form: AutoMovieArchetypeSketch.padded<Dimension>({
         width: side,
         height: side,
         depth: side,

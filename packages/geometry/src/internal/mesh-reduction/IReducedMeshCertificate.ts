@@ -15,6 +15,7 @@ export interface IReducedMeshCertificate {
   readonly forwardError: number;
   readonly reverseError: number;
   readonly twoSidedError: number;
+  /** Greatest angle between matched face normals, accurate to 1e-12 degrees. */
   readonly maxNormalAngleDegrees: number;
   readonly lockedVertexCount: number;
   readonly sourceTriangleCount: number;

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -31,7 +31,7 @@ describe("prepareArc scalar playback parity", (): void => {
     close(out[10]!, 0.3 + dt * 0.1);
     close(out[11]!, -0.4 - dt * 0.2);
     close(out[12]!, 0.2 + dt * 0.05);
-    const expectedTurn = Q.fromAxisAngleVector({
+    const expectedTurn = AutoMovieGeometryQuaternion.fromAxisAngleVector({
       x: dt * (0.3 + 0.5 * dt * 0.1),
       y: dt * (-0.4 - 0.5 * dt * 0.2),
       z: dt * (0.2 + 0.5 * dt * 0.05),
@@ -58,18 +58,18 @@ describe("prepareArc scalar playback parity", (): void => {
     const pace = (6 * share * (1 - share)) / 2;
     close(out[0]!, 1 + dt * 2 + ease * shift[0]);
     close(out[7]!, 2 + pace * shift[0]);
-    const outer = Q.fromAxisAngleVector({ x: dt * sway[0], y: dt * sway[1], z: dt * sway[2] });
-    const inner = Q.fromAxisAngleVector({
+    const outer = AutoMovieGeometryQuaternion.fromAxisAngleVector({ x: dt * sway[0], y: dt * sway[1], z: dt * sway[2] });
+    const inner = AutoMovieGeometryQuaternion.fromAxisAngleVector({
       x: dt * (0.3 - sway[0] + 0.5 * dt * 0.1),
       y: dt * (-0.4 - sway[1] - 0.5 * dt * 0.2),
       z: dt * (0.2 - sway[2] + 0.5 * dt * 0.05),
     });
-    const combined = Q.multiply(outer, inner);
+    const combined = AutoMovieGeometryQuaternion.multiply(outer, inner);
     close(out[3]!, combined.x);
     close(out[4]!, combined.y);
     close(out[5]!, combined.z);
     close(out[6]!, combined.w);
-    const rotRate = Q.rotateVector(outer, {
+    const rotRate = AutoMovieGeometryQuaternion.rotateVector(outer, {
       x: 0.3 - sway[0] + dt * 0.1,
       y: -0.4 - sway[1] - dt * 0.2,
       z: 0.2 - sway[2] + dt * 0.05,

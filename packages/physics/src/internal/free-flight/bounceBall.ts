@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVectorsOperations as Vec } from "@automovie/geometry";
+import { AutoMovieGeometryVectorsOperations } from "@automovie/geometry";
 
 import type { IImpactContact } from "../impact/IImpactContact";
 import { prepareContact } from "../impact/prepareContact";
@@ -35,7 +35,7 @@ export function bounceBall(
     -ball! * normal[1],
     -ball! * normal[2],
   ];
-  const spin: readonly [number, number, number] = Vec.cross(
+  const spin: readonly [number, number, number] = AutoMovieGeometryVectorsOperations.cross(
     state.subarray(10, 13),
     arm,
   );
@@ -53,7 +53,7 @@ export function bounceBall(
   const n: readonly [number, number, number] = [nVec.x, nVec.y, nVec.z];
   const t1: readonly [number, number, number] = [t1Vec.x, t1Vec.y, t1Vec.z];
   const t2: readonly [number, number, number] = [t2Vec.x, t2Vec.y, t2Vec.z];
-  const closing: number = Vec.dot(passing, n);
+  const closing: number = AutoMovieGeometryVectorsOperations.dot(passing, n);
   if (closing >= 0) return { state, impulse: none };
   const friction: number = readSliding(response);
   const invMass: number = 1 / mass;
@@ -67,15 +67,15 @@ export function bounceBall(
     body.read(second, shape);
     writeAttitude(state[3], state[4], state[5], state[6], turn, 0);
     const inertia: Float64Array = turnInertia(shape, 6, turn);
-    const lever1: readonly [number, number, number] = Vec.cross(arm, t1);
-    const lever2: readonly [number, number, number] = Vec.cross(arm, t2);
+    const lever1: readonly [number, number, number] = AutoMovieGeometryVectorsOperations.cross(arm, t1);
+    const lever2: readonly [number, number, number] = AutoMovieGeometryVectorsOperations.cross(arm, t2);
     turned1 = solveInertia(inertia, lever1);
     turned2 = solveInertia(inertia, lever2);
-    block[4] = invMass + Vec.dot(lever1, turned1);
-    const mixed: number = Vec.dot(lever1, turned2);
+    block[4] = invMass + AutoMovieGeometryVectorsOperations.dot(lever1, turned1);
+    const mixed: number = AutoMovieGeometryVectorsOperations.dot(lever1, turned2);
     block[5] = mixed;
     block[7] = mixed;
-    block[8] = invMass + Vec.dot(lever2, turned2);
+    block[8] = invMass + AutoMovieGeometryVectorsOperations.dot(lever2, turned2);
   }
   const contact: IImpactContact = prepareContact(0, block, 0, {
     friction,
@@ -84,7 +84,7 @@ export function bounceBall(
   });
   const [pn, pt1, pt2] = solveTouch(
     contact,
-    [closing, Vec.dot(passing, t1), Vec.dot(passing, t2)],
+    [closing, AutoMovieGeometryVectorsOperations.dot(passing, t1), AutoMovieGeometryVectorsOperations.dot(passing, t2)],
     -response.restitution * closing,
     null,
   );

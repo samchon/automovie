@@ -13,7 +13,7 @@ import { SWIM_FIN_REFERENCE } from "../../../internal/wearable-geometry/SWIM_FIN
 import { SWIM_FIN_UNITS } from "../../../internal/wearable-geometry/SWIM_FIN_UNITS";
 import { createSwimFinArchetype } from "../../../internal/wearable-geometry/createSwimFinArchetype";
 import { declareSwimFinPart } from "../../../internal/wearable-geometry/declareSwimFinPart";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a rubber swimming fin that holds the whole foot. */
 export namespace AutoMovieArchetypeSwimFin {
@@ -123,7 +123,7 @@ export namespace AutoMovieArchetypeSwimFin {
     extends
       Record<BladeDimension, number>,
       Partial<Record<ShapeDimension, number>>,
-      Detail.IOptions {
+      AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

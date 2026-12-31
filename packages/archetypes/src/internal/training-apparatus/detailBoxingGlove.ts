@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeBoxingGlove } from "../../models/gym/AutoMovieArchetypeBoxingGlove";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -29,7 +29,7 @@ export function detailBoxingGlove(
     length: Length,
     rows: readonly (readonly [at: number, size: Length, power: number])[],
   ) =>
-    Sketch.sweep<Dimension>({
+    AutoMovieArchetypeSketch.sweep<Dimension>({
       correspondence: "parameter",
       spine: {
         points: [-0.5, 0.5].map((side) => ({

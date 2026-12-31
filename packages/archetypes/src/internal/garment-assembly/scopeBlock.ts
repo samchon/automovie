@@ -1,19 +1,19 @@
 import type {
-  IAutoMovieGarmentDeclaration as D,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentSolid,
   IAutoMovieGarmentSpan,
-  IAutoMovieGarmentSite as Site,
+  IAutoMovieGarmentSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
 import { garmentGroupBodies } from "./garmentGroupBodies";
 import { scopeFormula } from "./scopeFormula";
 
 /** Qualify declarations and references by their owning namespace. */
-export function scopeBlock({ id, part, ports }: G.IComponent): G.IBlock {
+export function scopeBlock({ id, part, ports }: AutoMovieArchetypeGarment.IComponent): AutoMovieArchetypeGarment.IBlock {
   const local = (key: string): string => `${id}.${key}`;
   // Visit the declared templates only. The compiler decides which members exist.
-  const bodies: D.IGroupBody[] = [part];
+  const bodies: IAutoMovieGarmentDeclaration.IGroupBody[] = [part];
   for (const body of bodies)
     for (const group of body.groups ?? []) {
       for (const [, entry] of garmentGroupBodies(group)) if (entry) bodies.push(entry);
@@ -45,12 +45,12 @@ export function scopeBlock({ id, part, ports }: G.IComponent): G.IBlock {
         if (key !== null) openings.add(family(key));
   }
   const opening = (key: string): string => openings.has(family(key)) ? local(key) : key;
-  const amount = (value: D.Amount): D.Amount => typeof value === "string"
+  const amount = (value: IAutoMovieGarmentDeclaration.Amount): IAutoMovieGarmentDeclaration.Amount => typeof value === "string"
     ? figure(value)
     : value;
   const outline = (points: IAutoMovieGarmentSolid.IPlate["outer"]): IAutoMovieGarmentSolid.IPlate["outer"] =>
     points.map((p) => "center" in p ? p : { x: amount(p.x), y: amount(p.y) });
-  const when = (value?: D.IPresence): D.IPresence | undefined =>
+  const when = (value?: IAutoMovieGarmentDeclaration.IPresence): IAutoMovieGarmentDeclaration.IPresence | undefined =>
     value && { ...value, figure: figure(value.figure) };
   // A group can add its own points and runs to a chart supplied by the caller.
   // Keep references to that chart's original declarations in the caller's scope.
@@ -70,7 +70,7 @@ export function scopeBlock({ id, part, ports }: G.IComponent): G.IBlock {
   };
   const pointName = chartName("points");
   const runName = chartName("runs");
-  const coord = (value: D.Coordinate, panel: string): D.Coordinate =>
+  const coord = (value: IAutoMovieGarmentDeclaration.Coordinate, panel: string): IAutoMovieGarmentDeclaration.Coordinate =>
     typeof value === "number" ? value : {
       ...value,
       plus: value.plus && Object.fromEntries(Object.entries(value.plus).map((
@@ -80,7 +80,7 @@ export function scopeBlock({ id, part, ports }: G.IComponent): G.IBlock {
         ? { ...m, at: pointName(panel, m.at), times: amount(m.times) }
         : { ...m, from: point(m.from, panel), to: point(m.to, panel), times: amount(m.times) }),
     };
-  const point = (value: D.Point, panel: string): D.Point =>
+  const point = (value: IAutoMovieGarmentDeclaration.Point, panel: string): IAutoMovieGarmentDeclaration.Point =>
     typeof value === "string"
       ? pointName(panel, value)
       : { x: coord(value.x, panel), y: coord(value.y, panel) };
@@ -91,13 +91,13 @@ export function scopeBlock({ id, part, ports }: G.IComponent): G.IBlock {
       edge: runName(s.panel, s.edge),
       when: when(s.when),
     });
-  const run = (r: D.IRunName): D.IRunName =>
+  const run = (r: IAutoMovieGarmentDeclaration.IRunName): IAutoMovieGarmentDeclaration.IRunName =>
     ({ piece: piece(r.piece), run: runName(r.piece, r.run), when: when(r.when) });
-  const port = (p: G.IPort): G.IPort => ({
+  const port = (p: AutoMovieArchetypeGarment.IPort): AutoMovieArchetypeGarment.IPort => ({
     spans: p.spans.map(span),
     runs: p.runs.map(run),
   });
-  const line = <T extends { readonly piece: string; readonly points: readonly D.Point[] }>(
+  const line = <T extends { readonly piece: string; readonly points: readonly IAutoMovieGarmentDeclaration.Point[] }>(
     l: T,
   ): T =>
     ({
@@ -105,7 +105,7 @@ export function scopeBlock({ id, part, ports }: G.IComponent): G.IBlock {
       piece: piece(l.piece),
       points: l.points.map((p) => point(p, l.piece)),
     });
-  const at = (where: Site.ILine | Site.IRun): Site.ILine | Site.IRun =>
+  const at = (where: IAutoMovieGarmentSite.ILine | IAutoMovieGarmentSite.IRun): IAutoMovieGarmentSite.ILine | IAutoMovieGarmentSite.IRun =>
     where.type === "line"
       ? line(where)
       : {
@@ -113,7 +113,7 @@ export function scopeBlock({ id, part, ports }: G.IComponent): G.IBlock {
           piece: piece(where.piece),
           run: runName(where.piece, where.run),
         };
-  const edge = (where: Site.IStop["at"]): Site.IStop["at"] => where.type !== "mark"
+  const edge = (where: IAutoMovieGarmentSite.IStop["at"]): IAutoMovieGarmentSite.IStop["at"] => where.type !== "mark"
     ? at(where)
     : {
         ...where,
@@ -121,19 +121,19 @@ export function scopeBlock({ id, part, ports }: G.IComponent): G.IBlock {
         point: point(where.point, where.piece),
         toward: point(where.toward, where.piece),
       };
-  const station = (s: D.IClosureSite): D.IClosureSite =>
+  const station = (s: IAutoMovieGarmentDeclaration.IClosureSite): IAutoMovieGarmentDeclaration.IClosureSite =>
     ({ panel: piece(s.panel), point: point(s.point, s.panel) });
   const chart = (panel: string) => {
-    const xy = (v: D.Point): D.Point => point(v, panel);
-    const c = (v: D.Coordinate): D.Coordinate => coord(v, panel);
-    const optional = (v?: D.Coordinate): D.Coordinate | undefined => v === undefined ? undefined : c(v);
+    const xy = (v: IAutoMovieGarmentDeclaration.Point): IAutoMovieGarmentDeclaration.Point => point(v, panel);
+    const c = (v: IAutoMovieGarmentDeclaration.Coordinate): IAutoMovieGarmentDeclaration.Coordinate => coord(v, panel);
+    const optional = (v?: IAutoMovieGarmentDeclaration.Coordinate): IAutoMovieGarmentDeclaration.Coordinate | undefined => v === undefined ? undefined : c(v);
     const pair = (
-      v: readonly [D.Point, D.Point],
-    ): readonly [D.Point, D.Point] => [xy(v[0]), xy(v[1])];
-    const bend = (b: D.Bend): D.Bend => typeof b === "string" || "x" in b ? xy(b)
+      v: readonly [IAutoMovieGarmentDeclaration.Point, IAutoMovieGarmentDeclaration.Point],
+    ): readonly [IAutoMovieGarmentDeclaration.Point, IAutoMovieGarmentDeclaration.Point] => [xy(v[0]), xy(v[1])];
+    const bend = (b: IAutoMovieGarmentDeclaration.Bend): IAutoMovieGarmentDeclaration.Bend => typeof b === "string" || "x" in b ? xy(b)
       : "middle" in b ? { middle: xy(b.middle) } : pair(b);
-    const curve = (v: D.ICurve): D.ICurve => ({ from: xy(v.from), to: xy(v.to), bend: bend(v.bend) });
-    const construction = (v: D.Construction): D.Construction => {
+    const curve = (v: IAutoMovieGarmentDeclaration.ICurve): IAutoMovieGarmentDeclaration.ICurve => ({ from: xy(v.from), to: xy(v.to), bend: bend(v.bend) });
+    const construction = (v: IAutoMovieGarmentDeclaration.Construction): IAutoMovieGarmentDeclaration.Construction => {
       const base = { id: local(v.id), when: when(v.when) };
       switch (v.type) {
         case "point":
@@ -156,19 +156,19 @@ export function scopeBlock({ id, part, ports }: G.IComponent): G.IBlock {
           return { ...v, ...base, curve: curve(v.curve), length: optional(v.length), fraction: optional(v.fraction) };
       }
     };
-    const leg = (v: D.ILeg): D.ILeg =>
+    const leg = (v: IAutoMovieGarmentDeclaration.ILeg): IAutoMovieGarmentDeclaration.ILeg =>
       ({ ...v, through: v.through?.map(xy), bend: v.bend === undefined ? undefined : bend(v.bend) });
-    const lip = (v: D.ILip): D.ILip =>
+    const lip = (v: IAutoMovieGarmentDeclaration.ILip): IAutoMovieGarmentDeclaration.ILip =>
       ({ ...v, ...leg(v), id: local(v.id), opening: v.opening && opening(v.opening) });
-    const stitch = (r: D.IRun): D.IRun => ({
+    const stitch = (r: IAutoMovieGarmentDeclaration.IRun): IAutoMovieGarmentDeclaration.IRun => ({
       ...r, ...leg(r), id: local(r.id), from: xy(r.from), when: when(r.when),
       along: r.along && curve(r.along), opening: r.opening && opening(r.opening),
     });
     return { xy, c, optional, construction, stitch, leg, lip };
   };
-  const panel = (p: D.IPiece): D.IPiece => {
+  const panel = (p: IAutoMovieGarmentDeclaration.IPiece): IAutoMovieGarmentDeclaration.IPiece => {
     const { xy, c, optional, construction, stitch, leg, lip } = chart(p.id);
-    const place: D.IPlacement | undefined = p.placement;
+    const place: IAutoMovieGarmentDeclaration.IPlacement | undefined = p.placement;
     return {
       ...p, id: local(p.id), points: p.points?.map(construction),
       runs: p.runs.map(stitch),
@@ -192,9 +192,9 @@ export function scopeBlock({ id, part, ports }: G.IComponent): G.IBlock {
       },
     };
   };
-  const qualifyPorts = (entries: G.IBlock["ports"]): G.IBlock["ports"] =>
+  const qualifyPorts = (entries: AutoMovieArchetypeGarment.IBlock["ports"]): AutoMovieArchetypeGarment.IBlock["ports"] =>
     Object.fromEntries(Object.entries(entries).map(([key, p]) => [key, port(p)]));
-  const group = (g: D.IGroup): D.IGroup => ({
+  const group = (g: IAutoMovieGarmentDeclaration.IGroup): IAutoMovieGarmentDeclaration.IGroup => ({
     ...g,
     count: { ...g.count, name: local(g.count.name) },
     ...Object.fromEntries(garmentGroupBodies(g).map(([key, entry]) => [key, entry && qualify(entry)])),
@@ -204,7 +204,7 @@ export function scopeBlock({ id, part, ports }: G.IComponent): G.IBlock {
     })),
     cycle: g.cycle?.map(qualify),
   });
-  const qualify = (body: D.IGroupBody): D.IGroupBody => ({
+  const qualify = (body: IAutoMovieGarmentDeclaration.IGroupBody): IAutoMovieGarmentDeclaration.IGroupBody => ({
     groups: body.groups?.map(group),
     ports: ports === undefined && body.ports ? qualifyPorts(body.ports) : undefined,
     points: body.points && Object.fromEntries(Object.entries(body.points).map(([id, points]) =>
@@ -220,7 +220,7 @@ export function scopeBlock({ id, part, ports }: G.IComponent): G.IBlock {
     pieces: body.pieces?.map(panel),
     seams: body.seams?.map((s) => ({ ...s, id: local(s.id), a: s.a.map(span), b: s.b.map(span) })),
     closures: body.closures?.map((v) => ({ id: local(v.id), left: station(v.left), right: station(v.right) })),
-    sites: body.sites?.map((s): Site => {
+    sites: body.sites?.map((s): IAutoMovieGarmentSite => {
       const base = { id: local(s.id), when: when(s.when) };
       switch (s.type) {
         case "ledge":
@@ -254,8 +254,8 @@ export function scopeBlock({ id, part, ports }: G.IComponent): G.IBlock {
       } : s.shape,
     })),
   });
-  const inherited: G.IBlock["ports"] = ports ??
-    ("ports" in part ? (part as G.IBlock).ports : {});
+  const inherited: AutoMovieArchetypeGarment.IBlock["ports"] = ports ??
+    ("ports" in part ? (part as AutoMovieArchetypeGarment.IBlock).ports : {});
   const scoped = qualify(part);
   return {
     figures: scoped.figures,

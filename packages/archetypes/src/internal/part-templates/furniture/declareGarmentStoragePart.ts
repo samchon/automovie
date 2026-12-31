@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarmentStorage as GarmentStorage } from "../../../models/furniture/AutoMovieArchetypeGarmentStorage";
+import { AutoMovieArchetypeGarmentStorage } from "../../../models/furniture/AutoMovieArchetypeGarmentStorage";
 import { difference } from "../../authored-measures/difference";
 import { nonzero } from "../../authored-measures/nonzero";
 import type { IPartContact } from "../mechanism/IPartContact";
@@ -24,22 +24,22 @@ import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 import { wireArc } from "../mechanism/wireArc";
 
-type Dimension = Exclude<GarmentStorage.Dimension, "mass">;
+type Dimension = Exclude<AutoMovieArchetypeGarmentStorage.Dimension, "mass">;
 type Size = Readonly<Record<Dimension, PartMeasure>>;
 
 /** Declare a shaped clothes hanger, or a garment rack on two feet. */
 export function declareGarmentStoragePart(
-  params: GarmentStorage.IPartParams = {},
+  params: AutoMovieArchetypeGarmentStorage.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { kind = "clothesHanger", build: own, mass, drawings, ...stated } = params;
-  const { mass: usual, ...reference } = GarmentStorage.REFERENCE[kind];
+  const { mass: usual, ...reference } = AutoMovieArchetypeGarmentStorage.REFERENCE[kind];
   const size: Size = sized<Dimension>(
-    { shoulderStock: times(1.7, stated.stock ?? GarmentStorage.REFERENCE.clothesHanger.stock), ...reference },
+    { shoulderStock: times(1.7, stated.stock ?? AutoMovieArchetypeGarmentStorage.REFERENCE.clothesHanger.stock), ...reference },
     stated,
   );
   return declareMechanismPart({
     ...(kind === "clothesHanger"
-      ? hanger(size, { ...GarmentStorage.BUILD, ...own })
+      ? hanger(size, { ...AutoMovieArchetypeGarmentStorage.BUILD, ...own })
       : { members: { body: rack(size) }, pairs: [["leftPost", "rightPost"]] as const }),
     totalKg: mass ?? usual,
     drawings,
@@ -49,7 +49,7 @@ export function declareGarmentStoragePart(
 /** Two sloping arms over a trouser bar, under a hook whose curl opens toward `-X`. */
 function hanger(
   size: Size,
-  { arm, support }: GarmentStorage.IHangerBuild,
+  { arm, support }: AutoMovieArchetypeGarmentStorage.IHangerBuild,
 ): Pick<IPartMechanism, "members" | "groups" | "counts" | "pairs"> {
   const { width, height, thickness, stock, hookRadius } = size;
   const half: PartMeasure = times(0.5, width);
@@ -98,7 +98,7 @@ function hanger(
     ),
   };
   const groups = arm.slice(1).map((outer, index): IAutoMoviePartAssembly.IGroup => {
-    const inner: GarmentStorage.IArmSection = arm[index]!;
+    const inner: AutoMovieArchetypeGarmentStorage.IArmSection = arm[index]!;
     const deep: PartMeasure = times(0.5, plus(tall(inner), tall(outer)));
     const run: PartMeasure = times(minus(outer.out, inner.out), half);
     const fall: PartMeasure = times(minus(outer.fall, inner.fall), drop);

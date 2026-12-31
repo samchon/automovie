@@ -24,12 +24,13 @@ import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoM
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { feetAfterCarry } from "./feetAfterCarry";
 import { graspOf } from "./graspOf";
+import { inTurn } from "./inTurn";
 import { laidOn } from "./laidOn";
 import { limbs } from "./limbs";
 import { passengerLanding } from "./passengerLanding";
@@ -118,11 +119,11 @@ function borne(name: string, { holds, at: place, hold, bends, lift = 1, walks }:
       AutoMovieMotionReach.bring({ id: "carries", location: here(), from: at("holds/closed"), end: onPart("b"), target: place, hold: hold ?? { turnX: LEVEL, turnY: LEVEL, turnZ: LEVEL }, arrives: lift, stays: up, stance: UNSTATED }),
       AutoMovieMotionPosture.show({ id: "hangs", location: here(), from: at("holds/closed"), bends, arrives: at("carries/arrival"), lasts: at("carries/end") }),
       ...(walks === undefined ? [bears("a", at("lands/arrival"), null, ["a"], "a stands")] : [AutoMovieMotionWalk.walk({
-        id: "goes", location: here(), from: at("carries/arrival"), stood: STAGE_START, body: "a", by: "scene", steps: walks,
+        id: "goes", location: here(), from: at("carries/arrival"), stood: STAGE_START, body: "a", by: "scene", ...inTurn(walks),
         seconds: 0.5, loads: walkSteps.LOAD, shared: walkSteps.SHARED, lifts: 0.055, on: AutoMovieMotionWalk.ROLLS, arms: null, carries: ["b"],
       })]),
       ...passengerLanding("b", at("carries/end"), down, walks?.at(-1)?.z),
-      seen.moved(onPart("b", "leftSole"), STAGE_START.id, "carries/arrival", { least: limbs.metre(0.05, "b") }, AXES.up),
+      bodySeen.moved(onPart("b", "leftSole"), STAGE_START.id, "carries/arrival", { least: limbs.metre(0.05, "b") }, AXES.up),
     ],
   });
 }
@@ -155,7 +156,7 @@ function seatedOnHands(): IStagedCase {
       AutoMovieMotionReach.bring({ id: "carries", location: here(), from: at("holds/closed"), end: onPart("b"), target: seat, arrives: lift, stays: up, stance: UNSTATED }),
       AutoMovieMotionPosture.show({ id: "hangs", location: here(), from: at("holds/closed"), bends: legs(90, 90), arrives: at("carries/arrival"), lasts: at("carries/end") }),
       ...passengerLanding("b", at("carries/end"), down),
-      seen.past(onPart("b", "leftKnee"), onPart("b"), AXES.ahead, "carries/arrival", { least: limbs.metre(0.2, "b") }),
+      bodySeen.past(onPart("b", "leftKnee"), onPart("b"), AXES.ahead, "carries/arrival", { least: limbs.metre(0.2, "b") }),
     ],
   });
 }
@@ -178,7 +179,7 @@ function dragged(): IStagedCase {
       ...SIDES.map((side) => AutoMovieMotionContact.rest({
         id: `${side} heel trails`, location: here(), from: at("holds/closed"), arrives: 0, lasts: null, a: GROUND_TOP, b: onPart("b", `${side}Heel`), hold: { x: OPEN, z: OPEN, ...OPEN_TURNS }, stance: UNSTATED,
       })),
-      seen.moved(hips, STAGE_START.id, "drags/end", { least: 1 }, AXES.back),
+      bodySeen.moved(hips, STAGE_START.id, "drags/end", { least: 1 }, AXES.back),
     ],
   });
 }

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 
 /**
  * A push of one move of a part against another, such as a lever that lays a hammer back.
@@ -20,7 +20,7 @@ export function pushedBy(
     id: `${pushed.of}Push`,
     terms: [
       { coordinate: { of: pushed.of }, factor: 1 },
-      { coordinate: { of: by.of }, factor: M.times(-1, M.over(pushed.stroke, by.stroke)) },
+      { coordinate: { of: by.of }, factor: MEASURE.times(-1, MEASURE.over(pushed.stroke, by.stroke)) },
     ],
     range: { least: 0, most: pushed.stroke },
   };

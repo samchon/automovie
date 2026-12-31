@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { measureHumanLidTurn } from "../eye-rig/measureHumanLidTurn";
@@ -32,8 +32,8 @@ export function sampleHumanLashShafts(
       const { seat, path }: typeof root = root;
       const now: AutoMovieVector3Tuple = readHumanLashSeat(positions, root);
       const turn: AutoMovieVector3Tuple = measureHumanLidTurn(
-        V.sub(seat, eye),
-        V.sub(now, eye),
+        AutoMovieGeometrySolidVector.sub(seat, eye),
+        AutoMovieGeometrySolidVector.sub(now, eye),
       );
       at = placeHumanLashShaft(path, turn, now, points, at);
     }

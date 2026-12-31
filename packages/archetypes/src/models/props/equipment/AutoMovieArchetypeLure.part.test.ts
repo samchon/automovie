@@ -5,17 +5,17 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { assertPartColorChange } from "../../../internal/test/parts/assertPartColorChange";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeLure as Lure } from "./AutoMovieArchetypeLure";
+import { AutoMovieArchetypeLure } from "./AutoMovieArchetypeLure";
 
 test("applies the selected finish to the drawn parts at both detail levels", () =>
-  assertPartColorChange((color) => Lure.part({ colors: { hooks: color } })));
+  assertPartColorChange((color) => AutoMovieArchetypeLure.part({ colors: { hooks: color } })));
 
-const ref = Lure.REFERENCE;
+const ref = AutoMovieArchetypeLure.REFERENCE;
 
 test("declares the fishing lure with swinging hooks and eye at +Z", () => {
-  const part = Lure.part();
+  const part = AutoMovieArchetypeLure.part();
   const minY: number =
-    -Lure.BUILD.hangs.frontHook.down * ref.thickness - 0.35 * ref.length - 0.05 * ref.thickness;
+    -AutoMovieArchetypeLure.BUILD.hangs.frontHook.down * ref.thickness - 0.35 * ref.length - 0.05 * ref.thickness;
   assertObjectPart(part, {
     kg: ref.mass,
     size: [undefined, undefined, ref.length],
@@ -31,7 +31,7 @@ test("declares the fishing lure with swinging hooks and eye at +Z", () => {
 
 test("hangs the hooks below the two stated eyes on the body", () =>
   readObjects({
-    lure: Lure.part({
+    lure: AutoMovieArchetypeLure.part({
       length: 0.1, thickness: 0.02, lip: 0.015, hook: 0.025, wire: 0.001,
       build: {
         points: 2,

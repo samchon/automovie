@@ -83,7 +83,7 @@ export function stanceWays({ body, stood }: standsOn.IStanding) {
     const other: AutoMovieBodySide = otherOf(side);
     const { x = 0, z = 0 } = to;
     /** The hips so far down, and between the foot that stays and the one that has stepped after a share of the step. The trunk is left to the throw or the blow. */
-    const between = (part: number) => ({
+    const between = (part: IAutoMovieStagingNumber) => ({
       bears: {
         [`${other}ToePads`]: sum(1, { value: part, factor: -1 }),
         [`${side}Sole`]: part,
@@ -150,7 +150,7 @@ export namespace stanceWays {
     readonly first: AutoMovieBodySide;
 
     /** Leg lengths above the ground at each lift. */
-    readonly lift: number;
+    readonly lift: IAutoMovieStagingNumber;
 
     readonly seconds: ISeconds<Duration>;
 
@@ -200,13 +200,13 @@ export namespace stanceWays {
     readonly sinks: sized.ILength;
 
     /** How far they have come from the one foothold to the other one at `over`. 0.5, the weight is on both feet. */
-    readonly share: number;
+    readonly share: IAutoMovieStagingNumber;
 
     /** Leg lengths above the ground at `passes`. */
-    readonly lift: number;
+    readonly lift: IAutoMovieStagingNumber;
 
     /** Share of the distance between footholds covered by the hips at `plants`. */
-    readonly landingShare: number;
+    readonly landingShare: IAutoMovieStagingNumber;
   }
 }
 

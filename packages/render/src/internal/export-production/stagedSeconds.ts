@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
@@ -40,19 +40,19 @@ export function stagedSeconds(
     const count: number = repeats?.count ?? 1;
     const first: number = lowerBound(
       count,
-      (pass) => Cubic.curveKnotSecond(times, last, pass) >= start,
+      (pass) => AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, last, pass) >= start,
     );
     // The rounded end of one pass and the next beginning can be distinct keys.
     for (let pass: number = first; pass < count; ++pass) {
-      if (Cubic.curveKnotSecond(times, 0, pass) > end) break;
-      const from: number = Cubic.curveKnotSecond(times, 0, pass) < start
+      if (AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, 0, pass) > end) break;
+      const from: number = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, 0, pass) < start
         ? lowerBound(
             times.length,
-            (knot) => Cubic.curveKnotSecond(times, knot, pass) >= start,
+            (knot) => AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, knot, pass) >= start,
           )
         : 0;
       for (let knot: number = from; knot <= last; ++knot) {
-        const second: number = Cubic.curveKnotSecond(times, knot, pass);
+        const second: number = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, knot, pass);
         if (second > end) break;
         // At a joint between passes the next beginning owns the change.
         // A rise can make even a previously invisible difference visible.
@@ -108,10 +108,10 @@ function jumpsAt(
 ): boolean {
   const piece: number = knot === 0 ? times.length - 2 : knot - 1;
   const previous: number = knot === 0 ? pass - 1 : pass;
-  const t: number = second - Cubic.curveKnotSecond(times, piece, previous);
+  const t: number = second - AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, piece, previous);
   for (let component: number = 0; component < width; ++component) {
     const rise: number = repeats?.rise[component] ?? 0;
-    const left: number = Cubic.cubicValue(coefficients, 4 * (width * piece + component), t) +
+    const left: number = AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 4 * (width * piece + component), t) +
       previous * rise;
     const right: number = coefficients[4 *
       (width * knot +

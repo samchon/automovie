@@ -5,9 +5,8 @@ import type {
   IAutoMovieLayoutText,
 } from "@automovie/interface";
 
+import { CODE_POINT_COUNT } from "./CODE_POINT_COUNT";
 import type { IFontFace } from "./IFontFace";
-
-const KERNING_STRIDE: number = 0x110000;
 
 /** The font of a text and then its fallbacks, in the order they are asked. */
 export function fontFaces({
@@ -30,7 +29,7 @@ export function fontFaces({
     const kerning: Map<number, number> = new Map();
     for (let k: number = 0; k < kernList.length; ++k) {
       const pair: IAutoMovieFontKerning = kernList[k]!;
-      kerning.set(pair.left * KERNING_STRIDE + pair.right, pair.value);
+      kerning.set(pair.left * CODE_POINT_COUNT + pair.right, pair.value);
     }
     result[order] = {
       path: order === 0 ? "$input.font" : `$input.fallbacks[${order - 1}]`,

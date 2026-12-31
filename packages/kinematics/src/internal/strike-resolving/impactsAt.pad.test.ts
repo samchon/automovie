@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRig, IAutoMovieRigLink, IAutoMovieStaging } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -30,8 +30,8 @@ const HIT = 0.9;
 const ZERO = TRIAL_ORIGIN.position;
 const tip = {
   x: 0,
-  y: 0.6 + 0.5 * (M.sin(M.radians(10)) + M.sin(M.radians(-60))),
-  z: 0.5 * (M.cos(M.radians(10)) + M.cos(M.radians(-60))),
+  y: 0.6 + 0.5 * (AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(10)) + AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(-60))),
+  z: 0.5 * (AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(10)) + AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(-60))),
 };
 
 /** Two 0.5 m bars meet a one kilogram pad with the rounded cap of the second bar. */

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieModelReader,
   IAutoMoviePartSpace,
@@ -14,7 +15,7 @@ import { partSpaceRepeatCount } from "./partSpaceRepeatCount";
  * `floor(span.length / span.spacing)` with an exact comparison at integer boundaries.
  */
 export function expandPartSpaceRepeat(
-  repeat: IAutoMoviePartSpace.IChildRepeat,
+  repeat: IAutoMovieCompilerQueryContext.IData<IAutoMoviePartSpace.IChildRepeat>,
   sourcePath: readonly (string | number)[],
   mode: "all" | "compact" = "all",
 ): {
@@ -67,7 +68,8 @@ export function expandPartSpaceRepeat(
   return {
     generated: { count, prefix },
     get keys(): readonly string[] {
-      return keys ??= enumerate();
+      keys ??= enumerate();
+      return keys;
     },
     errors,
   };

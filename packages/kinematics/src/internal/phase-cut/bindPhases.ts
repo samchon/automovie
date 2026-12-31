@@ -95,6 +95,7 @@ function isBody(
     Object.is(one.rig, other.rig) &&
     Object.is(one.fixed, other.fixed) &&
     Object.is(one.simulates, other.simulates) &&
+    Object.is(one.fittings, other.fittings) &&
     Object.is(one.settles, other.settles) &&
     Object.is(one.layers, other.layers) &&
     Object.is(one.start, other.start) &&

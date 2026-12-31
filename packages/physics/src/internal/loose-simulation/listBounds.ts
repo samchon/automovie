@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigJointMotion,
@@ -41,7 +41,7 @@ export function listBounds(
   }
   for (const [coordinate, { motion, link }] of rig.coordinates.entries()) {
     if (numbers[coordinate] < 0) continue;
-    const room: Room.IRigRoom = Room.roomOf(rig, coordinate, values);
+    const room: AutoMovieGeometryRigRoomOperations.IRigRoom = AutoMovieGeometryRigRoomOperations.roomOf(rig, coordinate, values);
     const kind: IAutoMovieRigJointMotion = rig.rig.joints![rig.links[link].joint].motion;
     const value: number = values[coordinate];
     const swings: boolean = motion === "swing-x" || motion === "swing-y";
@@ -61,9 +61,9 @@ export function listBounds(
     const other: number = rig.coordinates.findIndex(
       (one) => one.link === link && one.motion === "swing-y",
     );
-    const { share, angle, slopes, dent }: Room.ISwingShare = Room.swingOf(
+    const { share, angle, slopes, dent }: AutoMovieGeometryRigRoomOperations.ISwingShare = AutoMovieGeometryRigRoomOperations.swingOf(
       kind,
-      { x: room, y: Room.roomOf(rig, other, values) },
+      { x: room, y: AutoMovieGeometryRigRoomOperations.roomOf(rig, other, values) },
       value,
       values[other],
     );
@@ -87,9 +87,9 @@ export function listBounds(
     for (const line of pushing) add(coordinate, (1 - 1 / share) * angle, line);
   }
   for (const number of slack) {
-    const coupling: Room.RigCoupling = engaged.couplings[number];
+    const coupling: AutoMovieGeometryRigRoomOperations.RigCoupling = engaged.couplings[number];
     if (coupling.type === "loop" || coupling.type === "latch") continue;
-    const { value, slopes: read }: Room.IRigFollow = Room.slackOf(
+    const { value, slopes: read }: AutoMovieGeometryRigRoomOperations.IRigFollow = AutoMovieGeometryRigRoomOperations.slackOf(
       engaged,
       coupling,
       values,

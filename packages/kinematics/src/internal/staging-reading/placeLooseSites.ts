@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryRigReadingOperations as Reading,
-  AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
@@ -30,7 +30,7 @@ const STILL: IAutoMovieRigidTransform = {
  */
 export function placeLooseSites(
   rig: IAutoMovieResolvedRig,
-  layout: Reading.IRigLayout,
+  layout: AutoMovieGeometryRigReadingOperations.IRigLayout,
 ): readonly IAutoMovieResolvedSite[] {
   if (rig.sites.every(({ loose }): boolean => loose < 0)) return rig.sites;
   const { frames } = sweepFrames(
@@ -58,14 +58,14 @@ export function placeLooseSites(
     readers.set(site.loose, place);
     const position: IAutoMovieVector3 = on.points.reduce(
       (sum: IAutoMovieVector3, { index: point, weight }): IAutoMovieVector3 =>
-        V.addScaled(sum, place(point), weight),
+        AutoMovieGeometryVector3.addScaled(sum, place(point), weight),
       STILL.position,
     );
     return {
       ...site,
       carried: {
         link,
-        transform: Rigid.prepareRelative(linkFrame(frames, link))({
+        transform: AutoMovieGeometryRigidTransform.prepareRelative(linkFrame(frames, link))({
           position,
           rotation: on.rotation ?? STILL.rotation,
         }),
@@ -86,7 +86,7 @@ export function placeLooseSites(
     let shift: IAutoMovieVector3 = STILL.position;
     for (const { link, points, at: places } of part.fixed) {
       const linkIndex: number = layout.places[layout.names.frames.get(link)!.index]!;
-      const stand: (local: IAutoMovieVector3) => IAutoMovieVector3 = Rigid.preparePoint(
+      const stand: (local: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieGeometryRigidTransform.preparePoint(
         linkFrame(frames, linkIndex),
       );
       points.forEach((point: number, number: number): void => {
@@ -95,10 +95,10 @@ export function placeLooseSites(
           ? rest
           : stand(at(places, number));
         held.set(point, own);
-        shift = V.add(shift, V.subtract(own, rest));
+        shift = AutoMovieGeometryVector3.add(shift, AutoMovieGeometryVector3.subtract(own, rest));
       });
     }
     return (point: number): IAutoMovieVector3 => held.get(point) ??
-      V.addScaled(at(part.rest, point), shift, 1 / held.size);
+      AutoMovieGeometryVector3.addScaled(at(part.rest, point), shift, 1 / held.size);
   }
 }

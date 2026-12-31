@@ -1,6 +1,7 @@
 import type { AutoMovieGeometrySheetMeshOperations } from "@automovie/geometry";
 import type {
   IAutoMovieModelYieldSheet,
+  IAutoMovieRigLooseMatter,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -27,13 +28,28 @@ export interface ILaidSheet {
   /** Three point numbers for each triangle, piece after piece. */
   readonly triangles: Uint32Array;
 
-  /** Kilograms of its own solids. */
-  readonly mass: number;
+  /** What holds it, in the order of the declaration. */
+  readonly holds: readonly ILaidSheet.IHold[];
+
+  /** Kilograms for each square metre, with what is spread over it. */
+  readonly density: number;
+
+  /** What lies on it, with the points that carry it. */
+  readonly carries: readonly IAutoMovieRigLooseMatter.ICarried[];
 
   /** Id of its material. */
   readonly material: string;
 }
 export namespace ILaidSheet {
+  /** One hold of a sheet. */
+  export interface IHold {
+    /** The link to which the points stay fast. */
+    readonly link: string;
+
+    /** Numbers of the points in it, rising. Two holds that meet share some. */
+    readonly points: readonly number[];
+  }
+
   /** One flat piece of a sheet. */
   export interface IPiece {
     /** Its plane. */

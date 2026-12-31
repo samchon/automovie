@@ -17,27 +17,26 @@ import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { comparePartProducts } from "../../../internal/test/part-changes/comparePartProducts";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeBicycle as Bicycle } from "../../../models/vehicles/land/AutoMovieArchetypeBicycle";
-import { AutoMovieArchetypeCello as Cello } from "../../../models/music/AutoMovieArchetypeCello";
-import { AutoMovieArchetypeDoor as Door } from "../../../models/architecture/building/AutoMovieArchetypeDoor";
-import { AutoMovieArchetypeFish as Fish } from "../../../models/animals/aquatic/AutoMovieArchetypeFish";
-import { AutoMovieArchetypeFlower as Flower } from "../../../models/nature/AutoMovieArchetypeFlower";
-import { AutoMovieArchetypeJellyfish as Jellyfish } from "../../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
-import { AutoMovieArchetypePanel as Panel } from "../../../models/architecture/building/AutoMovieArchetypePanel";
-import { AutoMovieArchetypeRowingMachine as RowingMachine } from "../../../models/gym/AutoMovieArchetypeRowingMachine";
-import { AutoMovieArchetypeShrub as Shrub } from "../../../models/nature/AutoMovieArchetypeShrub";
-import { AutoMovieArchetypeSquid as Squid } from "../../../models/animals/aquatic/AutoMovieArchetypeSquid";
-import { AutoMovieArchetypeTent as Tent } from "../../../models/nature/AutoMovieArchetypeTent";
-import { AutoMovieArchetypeTree as Tree } from "../../../models/nature/AutoMovieArchetypeTree";
-import { AutoMovieArchetypeUmbrella as Umbrella } from "../../../models/props/household/AutoMovieArchetypeUmbrella";
-import { AutoMovieArchetypeViolin as Violin } from "../../../models/music/AutoMovieArchetypeViolin";
-import { AutoMovieArchetypeWheelModule as WheelModule } from "../../../models/vehicles/land/AutoMovieArchetypeWheelModule";
-import { AutoMovieArchetypeWindow as Window } from "../../../models/architecture/building/AutoMovieArchetypeWindow";
-import { AutoMovieArchetypePart as Part } from "../../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeGurney as Gurney } from "../../../models/furniture/AutoMovieArchetypeGurney";
-import { AutoMovieArchetypeKeyBank as Bank } from "../../../models/music/AutoMovieArchetypeKeyBank";
-import { AutoMovieArchetypeUprightPiano as Piano } from "../../../models/music/AutoMovieArchetypeUprightPiano";
-import { AutoMovieArchetypeRickshaw as Rickshaw } from "../../../models/vehicles/land/AutoMovieArchetypeRickshaw";
+import { AutoMovieArchetypeBicycle } from "../../../models/vehicles/land/AutoMovieArchetypeBicycle";
+import { AutoMovieArchetypeCello } from "../../../models/music/AutoMovieArchetypeCello";
+import { AutoMovieArchetypeDoor } from "../../../models/architecture/building/AutoMovieArchetypeDoor";
+import { AutoMovieArchetypeFish } from "../../../models/animals/aquatic/AutoMovieArchetypeFish";
+import { AutoMovieArchetypeFlower } from "../../../models/nature/AutoMovieArchetypeFlower";
+import { AutoMovieArchetypeJellyfish } from "../../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
+import { AutoMovieArchetypePanel } from "../../../models/architecture/building/AutoMovieArchetypePanel";
+import { AutoMovieArchetypeRowingMachine } from "../../../models/gym/AutoMovieArchetypeRowingMachine";
+import { AutoMovieArchetypeShrub } from "../../../models/nature/AutoMovieArchetypeShrub";
+import { AutoMovieArchetypeSquid } from "../../../models/animals/aquatic/AutoMovieArchetypeSquid";
+import { AutoMovieArchetypeTent } from "../../../models/nature/AutoMovieArchetypeTent";
+import { AutoMovieArchetypeTree } from "../../../models/nature/AutoMovieArchetypeTree";
+import { AutoMovieArchetypeUmbrella } from "../../../models/props/household/AutoMovieArchetypeUmbrella";
+import { AutoMovieArchetypeViolin } from "../../../models/music/AutoMovieArchetypeViolin";
+import { AutoMovieArchetypeWheelModule } from "../../../models/vehicles/land/AutoMovieArchetypeWheelModule";
+import { AutoMovieArchetypeWindow } from "../../../models/architecture/building/AutoMovieArchetypeWindow";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeGurney } from "../../../models/furniture/AutoMovieArchetypeGurney";
+import { AutoMovieArchetypeUprightPiano } from "../../../models/music/AutoMovieArchetypeUprightPiano";
+import { AutoMovieArchetypeRickshaw } from "../../../models/vehicles/land/AutoMovieArchetypeRickshaw";
 import type { IArchetypeMigrationFixture } from "../IArchetypeMigrationFixture";
 import { archetypeMigrationFixtures } from "../archetypeMigrationFixtures";
 import { GARMENT_ROUTES } from "./GARMENT_ROUTES";
@@ -142,7 +141,7 @@ function assertFixtureBindings(
 
 /** A box whose high detail is one turned piece that reaches every side of it. */
 function turnedBox(): IAutoMoviePart {
-  return Part.leaf({
+  return AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 0.2, height: 0.1, depth: 0.2 },
       weight: { type: "density", kgPerM3: 500 },
@@ -180,7 +179,7 @@ describe("archetype catalog migration coverage", (): void => {
     try {
       const read = (detail: "low" | "high"): IAutoMovieModel => {
         requireArchetypeFixture(
-          compiler.parts.replace([Part.model("box", Part.use(turnedBox(), { detail }))]),
+          compiler.parts.replace([AutoMovieArchetypePart.model("box", AutoMovieArchetypePart.use(turnedBox(), { detail }))]),
         );
         return requireArchetypeFixture(compiler.parts.appearance("box"));
       };
@@ -224,7 +223,7 @@ describe("archetype catalog migration coverage", (): void => {
       [9018, "Shell", ["Cello", "Violin"]],
       [9019, "Leaves", ["Door", "Panel", "Window"]],
       [9020, "Rotor", ["WheelModule"]],
-      [9021, "KeyField", ["KeyBank", "UprightPiano"]],
+      [9021, "KeyField", ["UprightPiano"]],
     ] as const) {
       const group = routes.filter((row) => row.template === template);
       assert.deepEqual(
@@ -250,7 +249,7 @@ describe("archetype catalog migration coverage", (): void => {
     assert.throws(() => assertFixtureBindings(wheel, { ...part, controls: {} }, joints), /wheel-module-composed.spin/);
     assert.throws(() => assertFixtureBindings(wheel, {
       ...part,
-      controls: { spin: Part.ref("wheel", "spin") },
+      controls: { spin: AutoMovieArchetypePart.ref("wheel", "spin") },
     }, joints), /wheel-module-composed.spin/);
     assert.throws(() => assertFixtureBindings(wheel, part, [...joints, "wheel:spin"]), /Physical joints/);
   });
@@ -369,14 +368,14 @@ describe("archetype catalog migration coverage", (): void => {
   });
 
   test("Prove consumer migration with independent control and detail perturbations", () => {
-    readPart(Gurney.part({ thickness: 0.18 }), (bed) => {
+    readPart(AutoMovieArchetypeGurney.part({ thickness: 0.18 }), (bed) => {
       bed.stands("top", [0, 0.8755, 0], [0, 1, 0]);
       bed.shifts("top", { lift: 0.1 }, [0, 0.1, 0]);
       bed.locks({ brake: 1 }, { brake: 1, caster1Roll: 10 });
     });
     const detail = checkPartDetailCoverage([{
       key: "lost-detail", owner: "AC36", target: "AC36:Box",
-      build: () => Part.leaf({
+      build: () => AutoMovieArchetypePart.leaf({
         element: {
           shape: { type: "box", width: 0.1, height: 0.04, depth: 0.2 },
           material: "wood", weight: { type: "measured", kg: 0.4 },
@@ -390,22 +389,22 @@ describe("archetype catalog migration coverage", (): void => {
 
   test("keeps the public surface of KeyField presets", () => {
     const routes = subjectRoutes(readArchetypeMigration().inventory).filter((row) => row.template === "KeyField");
-    assert.deepEqual(routes.map(({ calls }) => [...calls].sort()), [["create", "key", "pedal"], ["create", "part"]]);
+    assert.deepEqual(routes.map(({ calls }) => [...calls].sort()), [["create", "part"]]);
     const compiler = new AutoMovieCompiler();
     // Independent structural reference: one fixed connection per copy, with no parent axis.
     const fixedBank = (bank: IAutoMoviePartAssembly) => {
       const { copies, part } = bank.uses.keys!;
       assert.ok(copies);
       const names = (role: string) => Object.fromEntries(
-        copies.map(({ key }) => [key, Part.ref("keys", role, key)]),
+        copies.map(({ key }) => [key, AutoMovieArchetypePart.ref("keys", role, key)]),
       );
-      return Part.assemble({
-        base: "bed", uses: { bed: bank.uses.bed!, keys: Part.repeat(Part.use(part), copies) },
+      return AutoMovieArchetypePart.assemble({
+        base: "bed", uses: { bed: bank.uses.bed!, keys: AutoMovieArchetypePart.repeat(AutoMovieArchetypePart.use(part), copies) },
         joins: Object.fromEntries(copies.map(({ key }) => [
-          "key:" + key, Part.fixed(Part.ref("bed", "slot:" + key), Part.ref("keys", "base", key)),
+          "key:" + key, AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("bed", "slot:" + key), AutoMovieArchetypePart.ref("keys", "base", key)),
         ])),
-        ports: { base: Part.ref("bed", "base") },
-        sites: { ...names("face"), keybed: Part.ref("bed", "keybed") },
+        ports: { base: AutoMovieArchetypePart.ref("bed", "base") },
+        sites: { ...names("face"), keybed: AutoMovieArchetypePart.ref("bed", "keybed") },
         controls: names("press"),
       });
     };
@@ -428,15 +427,8 @@ describe("archetype catalog migration coverage", (): void => {
       }
     };
     try {
-      const bank = Bank.create({
-        bedWidth: 0.12, bedDepth: 0.14,
-        keyPart: Bank.key({ width: 0.02, length: 0.1, height: 0.014, stroke: 0.01, kg: 0.04 }),
-        keys: [{ key: "A0", x: -0.015, seed: 23 }, { key: "B0", x: 0.015, seed: 29 }],
-      });
-      compare(fixedBank(bank), bank, "A0");
-
       const build = { keys: 3, pedals: 1 } as const;
-      const piano = Piano.part({ build, kg: 228 });
+      const piano = AutoMovieArchetypeUprightPiano.part({ build, kg: 228 });
       const uses = { ...piano.uses };
       for (const name of ["whiteKeyRight", "blackKey", "whiteKeyLeft"]) {
         const row = uses[name]!;
@@ -446,11 +438,11 @@ describe("archetype catalog migration coverage", (): void => {
       compare({ ...piano, uses }, piano, "key1");
 
       // The drawn piano publishes its sliders as joints. The part forwards the child controls.
-      const { mass, ...sizes } = Piano.REFERENCE;
+      const { mass, ...sizes } = AutoMovieArchetypeUprightPiano.REFERENCE;
       for (const [keys, lowest, pedals] of [[61, 36, 1], [88, 21, 3]] as const) {
         const setup = { ...sizes, build: { keys, lowest, pedals } };
-        const drawn = readPartProducts(compiler, Piano.create({ ...setup, mass }, 23));
-        const assembled = readPartProducts(compiler, Piano.part({ ...setup, kg: mass }));
+        const drawn = readPartProducts(compiler, AutoMovieArchetypeUprightPiano.create({ ...setup, mass }, 23));
+        const assembled = readPartProducts(compiler, AutoMovieArchetypeUprightPiano.part({ ...setup, kg: mass }));
         const names = [
           ...Array.from({ length: keys }, (_, i) => "key" + (i + 1)),
           "lid", "topLid", "damperPedalHinge",
@@ -488,7 +480,7 @@ describe("archetype catalog migration coverage", (): void => {
 
     // The tips stand 1.6 m ahead of the axle. Both hands centre 60 mm behind them.
     for (const spacing of [0.5, 0.6]) {
-      const part = Rickshaw.part({
+      const part = AutoMovieArchetypeRickshaw.part({
         model: "specimen", length: 2.1, width: 1.05, wheelDiameter: 1,
         shaftSpacing: spacing, gripLength: 0.12, gripHeight: 0.83,
         hood: { radius: 0.55, height: 0.25, cover: 110 },
@@ -501,7 +493,7 @@ describe("archetype catalog migration coverage", (): void => {
         cart.refuses({ hood: -1 });
       });
     }
-    readPart(Gurney.part(), (bed) => {
+    readPart(AutoMovieArchetypeGurney.part(), (bed) => {
       const raised = { lift: 0.1, caster1Roll: 90 };
       bed.shifts("caster1RollMark", raised, [0, -0.1, -0.1]);
       bed.shifts("top", raised, [0, 0.1, 0]);
@@ -1018,9 +1010,9 @@ describe("archetype catalog migration coverage", (): void => {
         let actualIds: string[];
 
         if (record.type === "leaf" || record.type === "assembly") {
-          const partModel = Part.model(
+          const partModel = AutoMovieArchetypePart.model(
             `fixture-${fixture.id}`,
-            Part.use(produced as IAutoMoviePart),
+            AutoMovieArchetypePart.use(produced as IAutoMoviePart),
           );
           const compiledAffordances = compiler.model.product(partModel, {
             type: "affordances",
@@ -1112,7 +1104,7 @@ describe("archetype catalog migration coverage", (): void => {
             )
               continue;
             const placedPart = compiler.model.product(
-              Part.model(`fixture-${fixture.id}-${place.name}`, place.use),
+              AutoMovieArchetypePart.model(`fixture-${fixture.id}-${place.name}`, place.use),
               { type: "affordances" },
             );
             assert.equal(
@@ -1199,12 +1191,12 @@ function directMounts(
     const { slot, ...use } = uses[child]!;
     assert.deepEqual(slot?.demand, { mount }, id);
     uses[child] = use;
-    const from = Part.ref(parent, socket);
-    const to = Part.ref(child, mount);
+    const from = AutoMovieArchetypePart.ref(parent, socket);
+    const to = AutoMovieArchetypePart.ref(child, mount);
     const axis = joins[id]!;
     assert.ok(axis.type === "fixed" || axis.type === "hinge", id);
-    joins[id] = axis.type === "fixed" ? Part.fixed(from, to)
-      : Part.hinge(from, to, axis.range, { drive: axis.drive, home: axis.home });
+    joins[id] = axis.type === "fixed" ? AutoMovieArchetypePart.fixed(from, to)
+      : AutoMovieArchetypePart.hinge(from, to, axis.range, { drive: axis.drive, home: axis.home });
   }
   return { ...preset, uses, joins };
 }
@@ -1225,8 +1217,8 @@ function compareAt(
   before: IAutoMoviePartAssembly,
   state: Readonly<Record<string, number>> = {},
 ) {
-  const original = readPartProducts(compiler, Part.use(before, { seed: 23 }), state);
-  const next = readPartProducts(compiler, Part.use(preset, { seed: 23 }), state);
+  const original = readPartProducts(compiler, AutoMovieArchetypePart.use(before, { seed: 23 }), state);
+  const next = readPartProducts(compiler, AutoMovieArchetypePart.use(preset, { seed: 23 }), state);
   for (const [product, changes] of Object.entries(comparePartProducts(original, next)))
     assert.deepEqual(changes, [], product);
   return next;
@@ -1249,7 +1241,7 @@ function comparePreset(
       assert.ok(bad.errors.some((error) => error.kind === "range" &&
         Object.values(refused).some((value) => value === error.value)), JSON.stringify(bad.errors));
       assert.deepEqual(bad.solids, valid.solids);
-      readPart(Part.use(preset, { seed: 23 }), (thing) => thing.refuses(refused));
+      readPart(AutoMovieArchetypePart.use(preset, { seed: 23 }), (thing) => thing.refuses(refused));
     }
     return valid;
   } finally {
@@ -1277,7 +1269,7 @@ describe("keeps the public surface of Drive presets", () => {
   test("Umbrella moves each pair through the same arc", () => {
     stockGroup("Drive", ["Umbrella", "Bicycle", "RowingMachine"], 9015);
     for (const open of [false, true]) {
-      const part = Umbrella.part({ open, build: { ribs: 6 }, kg: 0.66 });
+      const part = AutoMovieArchetypeUmbrella.part({ open, build: { ribs: 6 }, kg: 0.66 });
       const product = comparePreset(part, directFollowers(part), { runner: 0.05 }, { runner: -0.01 });
       assert.ok(Math.abs(product.weight!.mass - 0.66) < 1e-8);
       for (const row of ["rib", "stretcher"])
@@ -1318,7 +1310,7 @@ describe("keeps the public surface of Drive presets", () => {
   });
 
   test("Bicycle pedals counter the crank in either direction", () => {
-    const part = Bicycle.part({ steeringLock: 25, spokes: 8, gears: [{ chainring: 40, sprocket: 20 }] });
+    const part = AutoMovieArchetypeBicycle.part({ steeringLock: 25, spokes: 8, gears: [{ chainring: 40, sprocket: 20 }] });
     const product = comparePreset(part, directFollowers(part), { crank: 90, steering: 25 }, { steering: 26 });
     assert.equal(product.controls?.leftSpindle, -90);
     readPart(part, (ride) => {
@@ -1336,8 +1328,8 @@ describe("keeps the public surface of Drive presets", () => {
   });
 
   test("RowingMachine leaves the handle, seat and optional fan independent", () => {
-    const part = RowingMachine.part({
-      fan: RowingMachine.REFERENCE.fan,
+    const part = AutoMovieArchetypeRowingMachine.part({
+      fan: AutoMovieArchetypeRowingMachine.REFERENCE.fan,
       length: 2.5, seatHeight: 0.5, seatThickness: 0.0625, handleRise: 0.3125,
       handleInset: 0.5625, caseDepth: 0.5,
     });
@@ -1346,8 +1338,8 @@ describe("keeps the public surface of Drive presets", () => {
     assert.ok(chain);
     comparePreset(part, { ...part, lines: { chain: {
       ...chain,
-      from: { at: Part.ref("handle", "line/anchor"), offset: [0, 0.75, 0.6875] },
-      to: { at: Part.ref("frame", "line/anchor"), offset: [0, 0.75, 0.75] },
+      from: { at: AutoMovieArchetypePart.ref("handle", "line/anchor"), offset: [0, 0.75, 0.6875] },
+      to: { at: AutoMovieArchetypePart.ref("frame", "line/anchor"), offset: [0, 0.75, 0.75] },
     } } },
       { handleTravel: 0.55, seatTravel: 0.8, fan: 90 }, { seatTravel: 0.81 });
     readPart(part, (machine) => {
@@ -1357,7 +1349,7 @@ describe("keeps the public surface of Drive presets", () => {
       }
       machine.refuses({ handleTravel: 1.2 });
     });
-    readPart(RowingMachine.part(), (machine) => machine.omits("fan"));
+    readPart(AutoMovieArchetypeRowingMachine.part(), (machine) => machine.omits("fan"));
   });
 });
 
@@ -1407,7 +1399,7 @@ describe("keeps the public surface of Skin presets", () => {
           const latitude = (j - 3) * Math.PI / 6;
           const radius = 0.5 * width * Math.cos(latitude);
           return {
-            at: Part.ref("stem" + Math.floor(i / 4) + "/crown", "origin"),
+            at: AutoMovieArchetypePart.ref("stem" + Math.floor(i / 4) + "/crown", "origin"),
             offset: [radius * Math.sin(bearing), 0.46 * Math.sin(latitude), radius * Math.cos(bearing)] as const,
           };
         });
@@ -1418,7 +1410,7 @@ describe("keeps the public surface of Skin presets", () => {
   test("Shrub binds four meridians per sector without moving the adjacent stem", () => {
     stockGroup("Skin", ["Shrub", "Tent"], 9016);
     for (const width of [1, 1.4]) {
-      const part = Shrub.part({ width, height: 1, form: { stems: 4 }, massKg: 7 });
+      const part = AutoMovieArchetypeShrub.part({ width, height: 1, form: { stems: 4 }, massKg: 7 });
       const { covers, ...bare } = AutoMovieGeometryModel.expandPartGroups(part, (e) => assert.fail(e.reason));
       assert.deepEqual(covers!.crown!.parts, ["stem0/crown", "stem1/crown", "stem2/crown", "stem3/crown"]);
       assert.equal(covers!.crown!.meridians, 4);
@@ -1431,7 +1423,7 @@ describe("keeps the public surface of Skin presets", () => {
         const rigid = readPartProducts(compiler, bare);
         assert.deepEqual(rigid.solids, next.solids);
         assert.deepEqual(rigid.weight, next.weight);
-        requireArchetypeFixture(compiler.parts.replace([Part.model("shrub", Part.use(part))]));
+        requireArchetypeFixture(compiler.parts.replace([AutoMovieArchetypePart.model("shrub", AutoMovieArchetypePart.use(part))]));
         const reader = requireArchetypeFixture(compiler.parts.prepare("shrub", { ports: [], controls: ["stem0"] }));
         try {
           assert.ok(reader.webs);
@@ -1464,7 +1456,7 @@ describe("keeps the public surface of Skin presets", () => {
     }
   });
   test("Shrub reports the incompatible meridian while retaining its sectors", () => {
-    const part = Shrub.part({ width: 1, height: 1, form: { stems: 4 }, massKg: 7 });
+    const part = AutoMovieArchetypeShrub.part({ width: 1, height: 1, form: { stems: 4 }, massKg: 7 });
     const { covers, ...bare } = AutoMovieGeometryModel.expandPartGroups(part, (e) => assert.fail(e.reason));
     assert.ok(covers?.crown);
     const crown = shrubWeb(1);
@@ -1481,7 +1473,7 @@ describe("keeps the public surface of Skin presets", () => {
     }
   });
   test("Tent keeps rigid, colliding flaps independent of drawn and yielding skins", () => {
-    const tent = Tent.part({ massKg: 4 });
+    const tent = AutoMovieArchetypeTent.part({ massKg: 4 });
     assert.equal(tent.webs, undefined);
     const drawn = tent.uses.drawn!;
     assert.ok(drawn.part.type === "assembly");
@@ -1489,7 +1481,7 @@ describe("keeps the public surface of Skin presets", () => {
     const joins = { ...drawn.part.joins };
     for (const flap of ["frontLeftFlap", "frontRightFlap", "backLeftFlap", "backRightFlap"]) {
       const port = "joint/" + flap;
-      joins[flap] = Part.hinge(Part.ref("tent", port), Part.ref(flap, port), [0, 90]);
+      joins[flap] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("tent", port), AutoMovieArchetypePart.ref(flap, port), [0, 90]);
     }
     const before = { ...tent, uses: {
       ...tent.uses, drawn: { ...drawn, part: { ...drawn.part, joins } },
@@ -1507,10 +1499,10 @@ describe("keeps the public surface of Skin presets", () => {
 describe("keeps the public surface of Growth presets", () => {
   test("Tree attaches an ordered row to the trunk and permits a bare trunk", () => {
     stockGroup("Growth", ["Tree", "Flower", "Fish", "Squid", "Jellyfish"], 9017);
-    const trunk = Tree.part({ branches: 0 });
+    const trunk = AutoMovieArchetypeTree.part({ branches: 0 });
     assert.deepEqual(AutoMovieGeometryModel.expandPartGroups(trunk, (e) => assert.fail(e.reason)).controls, {});
     for (const branches of [1, 3]) {
-      const part = Tree.part({ branches, dbh: 0.4, branchLength: 2, branchBend: 18 });
+      const part = AutoMovieArchetypeTree.part({ branches, dbh: 0.4, branchLength: 2, branchBend: 18 });
       const edges = Array.from({ length: branches }, (_, i) => {
         const id = "branch" + i + "Bend";
         return [id, "trunk", "joint/" + id, "branch" + i, "joint/" + id] as const;
@@ -1522,7 +1514,7 @@ describe("keeps the public surface of Growth presets", () => {
     }
   });
   test("Flower carries the bow through three equal links", () => {
-    const part = Flower.part({ height: 0.5 });
+    const part = AutoMovieArchetypeFlower.part({ height: 0.5 });
     const edges = ["stem", "stemBend", "stemBend2", "stemBend3"].map((id, i) =>
       [id, i ? "stem" + (i - 1) : "ground", "joint/" + id, "stem" + i, "joint/" + id] as const);
     const product = comparePreset(part, directChild(part, "drawn", edges), { stemBend: 30 }, { stemBend: 31 });
@@ -1530,7 +1522,7 @@ describe("keeps the public surface of Growth presets", () => {
     assert.ok(Math.abs(product.weight!.mass - 0.00213) < 1e-8);
   });
   test("Fish keeps the fixed fins and both signed pectoral roots", () => {
-    const fish = Fish.part({ finBeat: 25, pectoralLength: 0.05 });
+    const fish = AutoMovieArchetypeFish.part({ finBeat: 25, pectoralLength: 0.05 });
     const expanded = AutoMovieGeometryModel.expandPartGroups(fish, (e) => assert.fail(e.reason));
     const before = directMounts(expanded, [
       ["bodyMount", "anchor", "bodyMount", "body", "base"],
@@ -1544,7 +1536,7 @@ describe("keeps the public surface of Growth presets", () => {
   });
   test("Squid keeps independent fin and limb roots as the count changes", () => {
     for (const arms of [0, 4]) {
-      const squid = Squid.part({ arms });
+      const squid = AutoMovieArchetypeSquid.part({ arms });
       const expanded = AutoMovieGeometryModel.expandPartGroups(squid, (e) => assert.fail(e.reason));
       const armNames = Array.from({ length: arms }, (_, i) => "arm" + (i + 1));
       const limbs = ["leftTentacle", "rightTentacle", ...armNames];
@@ -1565,9 +1557,9 @@ describe("keeps the public surface of Growth presets", () => {
     const compiler = new AutoMovieCompiler();
     try {
       for (const [field, part] of [
-        ["branches", Tree.part({ branches: 1.5 })],
-        ["arms", Squid.part({ arms: 1.5 })],
-        ["tentacleLinks", Jellyfish.part({ tentacleLinks: 1.5 })],
+        ["branches", AutoMovieArchetypeTree.part({ branches: 1.5 })],
+        ["arms", AutoMovieArchetypeSquid.part({ arms: 1.5 })],
+        ["tentacleLinks", AutoMovieArchetypeJellyfish.part({ tentacleLinks: 1.5 })],
       ] as const) {
         const bad = readPartProducts(compiler, part);
         assert.ok(bad.errors.some((error) => error.kind === "range" &&
@@ -1581,7 +1573,7 @@ describe("keeps the public surface of Growth presets", () => {
   test("Jellyfish keeps the bell and a keyed strand as its length changes", () => {
     type Station = IAutoMovieModelDeclaration.IBind<IAutoMovieModelShapeTube.IStation, string>;
     for (const tentacleLinks of [1, 3]) {
-      const part = Jellyfish.part({ tentacles: 1, arms: 0, tentacleLinks });
+      const part = AutoMovieArchetypeJellyfish.part({ tentacles: 1, arms: 0, tentacleLinks });
       readPart(part, (animal) => {
         animal.stands("tentacle1Root", [0.094, 0, 0]);
         animal.stands("tentacle1Tip", [0.094, 0, -0.45]);
@@ -1629,8 +1621,8 @@ describe("keeps the public surface of Shell presets", () => {
       const waist = name === "Cello" ? 0.24 : 0.11;
       const make = (across: number, depth: number) => {
         const build = { plate: 0.05, soundHole: { across, width: 0.04, length: 0.17 } };
-        return name === "Cello" ? Cello.part({ kind: "cello", bodyDepth: depth, waist, build, kg })
-          : Violin.part({ rib: 0.9 * depth, waist, build, kg });
+        return name === "Cello" ? AutoMovieArchetypeCello.part({ kind: "cello", bodyDepth: depth, waist, build, kg })
+          : AutoMovieArchetypeViolin.part({ rib: 0.9 * depth, waist, build, kg });
       };
       const base = name === "Cello" ? 0.11 : 0.034;
       for (const [across, depth] of [[0.32, base], [0.32, base + 0.002], [0.28, base + 0.002]] as const) {
@@ -1669,41 +1661,41 @@ describe("keeps the public surface of Leaves presets", () => {
     for (const [hingeSide, openingWidth, pivotX] of [
       ["left", 1, 0.478], ["left", 1.2, 0.578], ["right", 1.2, -0.578],
     ] as const) {
-      const panel = Panel.pivot({ openingWidth, hingeSide });
+      const panel = AutoMovieArchetypePanel.pivot({ openingWidth, hingeSide });
       const before = directMounts(panel, [["swing", "frame", "jamb", "leaf", "hinge"]]);
       const product = comparePreset(panel, before, { swing: 110 }, { swing: 111 });
       const { x, y, z } = product.bounds!.size;
       assertTriple([x, y, z], [openingWidth, 2.09, 0.044], "closed panel");
-      const probe = { ...panel, ports: { ...panel.ports, pivot: Part.ref("leaf", "hinge") } };
+      const probe = { ...panel, ports: { ...panel.ports, pivot: AutoMovieArchetypePart.ref("leaf", "hinge") } };
       readPart(probe, (p) => {
         assert.ok(p.sites().includes("push"));
         p.stands("pivot", [pivotX, 0.428, 0]);
         p.shifts("pivot", { swing: 90 }, [0, 0, 0]);
       });
     }
-    const pair = Panel.doubleSwing({ swing: 80 });
+    const pair = AutoMovieArchetypePanel.doubleSwing({ swing: 80 });
     comparePreset(pair, directMounts(pair, [
       ["leftSwing", "install", "leftJamb", "leftLeaf", "hinge"],
       ["rightSwing", "install", "rightJamb", "rightLeaf", "hinge"],
     ]), { leftSwing: 80, rightSwing: -80 }, { rightSwing: -81 });
-    const supplied = Part.use(Panel.leaf(), { slot: { demand: { mount: "guide" } } });
-    assert.deepEqual(Panel.pivot({ leaf: supplied }).uses.leaf, supplied);
-    assert.deepEqual(Panel.doubleSwing({ leftLeaf: supplied }).uses.leftLeaf, supplied);
-    assert.equal(Panel.slide().joins.open?.type, "slide");
+    const supplied = AutoMovieArchetypePart.use(AutoMovieArchetypePanel.leaf(), { slot: { demand: { mount: "guide" } } });
+    assert.deepEqual(AutoMovieArchetypePanel.pivot({ leaf: supplied }).uses.leaf, supplied);
+    assert.deepEqual(AutoMovieArchetypePanel.doubleSwing({ leftLeaf: supplied }).uses.leftLeaf, supplied);
+    assert.equal(AutoMovieArchetypePanel.slide().joins.open?.type, "slide");
   });
   test("Door preserves the leaf and the slide alternative", () => {
-    const part = Door.part({ hardware: "plate", swing: 80, hinge: "left" });
+    const part = AutoMovieArchetypeDoor.part({ hardware: "plate", swing: 80, hinge: "left" });
     comparePreset(part, directChild(part, "drawn", [
       ["hinge", "frame", "joint/hinge", "leaf", "joint/hinge"],
     ]), { hinge: 80 }, { hinge: 81 });
-    assert.ok(Door.part({ kind: "sliding" }).controls?.slide);
+    assert.ok(AutoMovieArchetypeDoor.part({ kind: "sliding" }).controls?.slide);
   });
   test("rejects a negative door width and a sash travelling past the wall", () => {
     const compiler = new AutoMovieCompiler();
     try {
       for (const [part, field] of [
-        [Door.part({ width: -0.5 }), "width"],
-        [Window.part({ kind: "casement", swing: 250 }), "swing"],
+        [AutoMovieArchetypeDoor.part({ width: -0.5 }), "width"],
+        [AutoMovieArchetypeWindow.part({ kind: "casement", swing: 250 }), "swing"],
       ] as const) {
         const bad = readPartProducts(compiler, part);
         assert.ok(bad.errors.some((error) => error.path.includes(field)), JSON.stringify(bad.errors));
@@ -1713,11 +1705,11 @@ describe("keeps the public surface of Leaves presets", () => {
     }
   });
   test("Window keeps a casement hinge and a sliding sash", () => {
-    const part = Window.part({ kind: "casement", swing: 80 });
+    const part = AutoMovieArchetypeWindow.part({ kind: "casement", swing: 80 });
     comparePreset(part, directChild(part, "drawn", [
       ["sash", "frame", "joint/sash", "sash", "joint/sash"],
     ]), { sash: 80 }, { sash: 81 });
-    const slide = Window.part({ kind: "sliding" }).uses.drawn!.part;
+    const slide = AutoMovieArchetypeWindow.part({ kind: "sliding" }).uses.drawn!.part;
     assert.ok(slide.type === "assembly" && slide.joins.sash?.type === "slide");
   });
 });
@@ -1731,12 +1723,12 @@ describe("keeps the public surface of Rotor presets", () => {
     stockGroup("Rotor", ["WheelModule"], 9020);
     const masses: number[] = [];
     for (const [spokes, outerRadius] of [[4, 0.35], [8, 0.35], [8, 0.4]] as const) {
-      const wheel = WheelModule.spokedRing({ spokes, outerRadius });
+      const wheel = AutoMovieArchetypeWheelModule.spokedRing({ spokes, outerRadius });
       const ring = wheel.uses.spokeRing!.part;
       assert.ok(ring.type === "assembly");
       assert.equal(ring.uses.spokes!.copies?.length, spokes);
       const ports = Object.fromEntries(Array.from({ length: spokes }, (_, i) => [
-        "radial" + i, Part.ref("anchor", "spoke-" + i),
+        "radial" + i, AutoMovieArchetypePart.ref("anchor", "spoke-" + i),
       ]));
       readPart({ ...ring, ports }, (rows) => {
         for (let i = 0; i < spokes; ++i) {
@@ -1745,7 +1737,7 @@ describe("keeps the public surface of Rotor presets", () => {
             [Math.cos(angle), 0, -Math.sin(angle)], "spoke " + i);
         }
       });
-      const part = WheelModule.compose({ wheel, band: null });
+      const part = AutoMovieArchetypeWheelModule.compose({ wheel, band: null });
       const before = directChild(part, "hub", mounts);
       const product = comparePreset(part, before, { spin: 90 });
       assert.equal(product.joints?.length, 1);
@@ -1765,8 +1757,8 @@ describe("keeps the public surface of Rotor presets", () => {
     const compiler = new AutoMovieCompiler();
     try {
       const read = (boreRadius: number) => {
-        const part = WheelModule.compose({
-          hub: WheelModule.hub({ fit }), wheel: WheelModule.tyre({ boreRadius, fit }),
+        const part = AutoMovieArchetypeWheelModule.compose({
+          hub: AutoMovieArchetypeWheelModule.hub({ fit }), wheel: AutoMovieArchetypeWheelModule.tyre({ boreRadius, fit }),
         });
         return compareAt(compiler, part, directChild(part, "hub", mounts));
       };

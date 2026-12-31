@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
+import type { AutoMovieArchetypeTrousers } from "../../models/garment/AutoMovieArchetypeTrousers";
 import { garmentDifference } from "../garment-pattern/garmentDifference";
 import { sectionArc } from "../garment-pattern/sectionArc";
 import { trouserBlock } from "./trouserBlock";
@@ -40,7 +40,7 @@ const QUARTERS = [
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): the wider of two
  *   sections governs the seat
  */
-export function trouserFigures(params: Trousers.IParams): readonly Figure[] {
+export function trouserFigures(params: AutoMovieArchetypeTrousers.IParams): readonly Figure[] {
   const { rise, depth } = params;
   const block = trouserBlock(params);
   return [
@@ -111,7 +111,7 @@ export function trouserFigures(params: Trousers.IParams): readonly Figure[] {
       ];
     }),
     ...(["left", "right"] as const).flatMap((side): Figure[] => {
-      const leg: Trousers.ILeg = params[side];
+      const leg: AutoMovieArchetypeTrousers.ILeg = params[side];
       return [
         // Without the wearer's own side no length fits the corner.
         ...(params.side === undefined ? [{ id: `${side}.corner`, value: "corner" }] : []),

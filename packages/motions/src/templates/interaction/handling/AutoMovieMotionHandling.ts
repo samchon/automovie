@@ -1,12 +1,11 @@
 import type {
   IAutoMovieDirection,
   IAutoMovieDirections,
+  IAutoMovieEnvironmentCoupling,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
-  IAutoMovieStagingCouplingDirection,
   IAutoMovieStagingCouplingMember,
   IAutoMovieStagingGroup,
-  IAutoMovieStagingInterval,
   IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
@@ -17,23 +16,18 @@ import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { after } from "../../../internal/statement/after";
-import { approached } from "../../../internal/statement/approached";
 import { brought } from "../../../internal/statement/brought";
 import { closesBehind } from "../../../internal/statement/closesBehind";
 import { comes } from "../../../internal/statement/comes";
 import { comesLast } from "../../../internal/statement/comesLast";
-import { during } from "../../../internal/statement/during";
 import { follows } from "../../../internal/statement/follows";
-import { joined } from "../../../internal/statement/joined";
 import { labelled } from "../../../internal/statement/labelled";
-import { located } from "../../../internal/statement/located";
 import { sharedApproach } from "../../../internal/statement/sharedApproach";
 import { sharedDirections } from "../../../internal/statement/sharedDirections";
 import { sharedFrame } from "../../../internal/statement/sharedFrame";
 import { sharedNumber } from "../../../internal/statement/sharedNumber";
 import { standing } from "../../../internal/statement/standing";
 import { stood } from "../../../internal/statement/stood";
-import { wished } from "../../../internal/statement/wished";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieMotionStance";
@@ -45,7 +39,7 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { AutoMovieMotionFrame } from "../../AutoMovieMotionFrame";
 
 const own = labelled("Handling");
-const { act, at, borne, lasts, leading } = own;
+const { act, at, borne, edge, lasts, leading } = own;
 
 /**
  * Things that are taken, moved, used and put down.
@@ -63,7 +57,7 @@ export namespace AutoMovieMotionHandling {
      *
      * @minimum 0
      */
-    readonly clear: number;
+    readonly clear: IAutoMovieStagingNumber;
   }
 
   /** How a holder lets go. */
@@ -344,55 +338,36 @@ export namespace AutoMovieMotionHandling {
         comes("contact", at("begin"), arrives), comes("home", at("contact"), home.arrives), follows("leaves", at("home"), dwell), comes("end", at("leaves"), out.arrives),
       ],
       lasting: [
-        ...(pushes === null ? [] : [deposited(pushes)]),
+        // The stay at home begins only if the tool came there, so an interrupted drive leaves no deposit.
+        ...(pushes === null ? [] : [inPassage("stays", location, edge("way/goes/way/arrives", "begin"), pushes.holds, pushes, { type: "held", value: pushes.stays })]),
         ...borne(stance, at("end")),
       ],
       way: [
-        joined("guides", during(at("contact"), at("end")), guide.a, guide.b, { ...guide, begin: approached(guide.begin, at("begin")) }),
+        AutoMovieMotionContact.hold({ ...guide, id: "guides", location, from: at("begin"), arrives: at("contact"), lasts: at("end"), stance: UNSTATED }),
         // The bore leaves depth free. At entry alone the tip is level with the mouth.
         ...([guide.hold?.x, guide.hold?.y, guide.hold?.z].some((axis) => axis?.type === "open") ? [
-          wished("mouth", at("contact"), {
-            end: guide.b, target: guide.a,
+          brought("mouth", location, at("begin"), {
+            end: guide.b, target: guide.a, arrives: at("contact"), stance: UNSTATED,
             hold: {
               x: guide.hold?.x?.type === "open" ? ZERO : OPEN,
               y: guide.hold?.y?.type === "open" ? ZERO : OPEN,
               z: guide.hold?.z?.type === "open" ? ZERO : OPEN,
             },
             ...(guide.begin?.approach === undefined ? {} : { approach: guide.begin.approach }),
-          }, at("begin")),
+          }),
         ] : []),
         ...(pushes === null ? [] : [
-          inPassage("waits", during(at("begin"), at("contact")), pushes, { type: "held", value: pushes.waits }),
-          inPassage("rides", during(at("contact"), at("home")), pushes, { type: "open" }),
-          followed("driven", during(at("contact"), at("home")), { relation: at("rides").id, direction: pushes.along }, { type: "direction", relation: at("guides").id, direction: pushes.along }, pushes.rows.map(({ tool, thing }: IRam.IDepth): IFollowed => ({ at: tool, value: thing }))),
+          inPassage("waits", location, at("begin"), at("contact"), pushes, { type: "held", value: pushes.waits }),
+          inPassage("rides", location, at("contact"), at("home"), pushes, { type: "open" }),
+          ...following("driven", location, at("contact"), at("home"), { type: "direction", relation: at("guides/way/holds").id, direction: pushes.along }, {
+            [pushes.along]: pushes.rows.map(({ tool, thing }: IRam.IDepth): IFeed.IRow => ({ at: tool, value: thing })),
+          }),
         ]),
         brought("goes", location, at("contact"), { ...home, arrives: at("home") }, at("leaves")),
         brought("returns", location, at("leaves"), { ...out, arrives: at("end") }),
         ...stood(leading("contact", arrives, at("home")), at("contact"), stance),
       ],
     }));
-
-    // The deposit survives withdrawal only if the drive reached home.
-    function deposited(pushes: IRam.IPushed): StatementDraft {
-      const stays = inPassage("stays", during(at("home"), pushes.holds), pushes, {
-        type: "held",
-        value: pushes.stays,
-      });
-      if (props.until === undefined) return stays;
-      return {
-        type: "choice",
-        id: "deposit",
-        at: at("home"),
-        groups: [
-          {
-            id: "arrived",
-            when: { type: "active", statement: at("way/rides").id },
-            statements: located(location, [stays]),
-          },
-          { id: "interrupted", statements: [] },
-        ],
-      };
-    }
   }
 
   /** A thing that a moving member takes out of one place and leaves in another. */
@@ -453,6 +428,7 @@ export namespace AutoMovieMotionHandling {
    *   thing stays there.
    */
   export function feed(props: IFeed): IAutoMovieStagingGroup {
+    const { location } = props;
     return act(props, (
       { thing: moving, rest, into: destination, by, hold, tracks, takes, arrives, lasts: stays },
     ) => {
@@ -462,13 +438,12 @@ export namespace AutoMovieMotionHandling {
       return {
         moments: [comes("takes", at("begin"), takes), comes("home", at("takes"), arrives), ...moments],
         way: [
-          ...(rest === null ? [] : [joined("waits", during(at("begin"), at("takes")), rest, thing, { lead: 1 })]),
-          joined("rides", during(at("takes"), at("home")), into, thing, { hold, lead: 1 }),
-          ...Object.entries(tracks).flatMap(([direction, rows]): readonly StatementDraft[] =>
-            rows === undefined
-              ? []
-              : [followed(`by ${direction}`, during(at("takes"), at("home")), { relation: at("rides").id, direction: direction as keyof IAutoMovieDirections }, by, rows)]),
-          ...(stays === 0 ? [] : [joined("stays", during(at("home"), end), into, thing, { hold: AutoMovieMotionFrame.kept(at("home")), lead: 1 })]),
+          ...(rest === null ? [] : [AutoMovieMotionContact.hold({ id: "waits", location, from: at("begin"), a: rest, b: thing, lead: 1, lasts: at("takes"), stance: UNSTATED })]),
+          AutoMovieMotionContact.hold({ id: "rides", location, from: at("takes"), a: into, b: thing, hold, lead: 1, lasts: at("home"), stance: UNSTATED }),
+          ...following("driven", location, at("takes"), at("home"), by, tracks),
+          ...(stays === 0 ? [] : [AutoMovieMotionContact.hold({
+            id: "stays", location, from: at("home"), a: into, b: thing, hold: AutoMovieMotionFrame.kept(at("home")), lead: 1, lasts: end, stance: UNSTATED,
+          })]),
         ],
       };
     });
@@ -700,44 +675,42 @@ export namespace AutoMovieMotionHandling {
     };
   }
 
-  /** A direction that follows the value of a member through rows, straight between two of them. */
-  function followed(
+  /** The directions of the hold `rides` that follow a member through rows, straight between two of them. */
+  function following(
     id: string,
-    interval: IAutoMovieStagingInterval,
-    follower: Omit<IAutoMovieStagingCouplingDirection, "type">,
+    location: IAutoMovieMotionStart["location"],
+    from: IAutoMovieInstantReference,
+    lasts: IAutoMovieInstantReference,
     by: IAutoMovieStagingCouplingMember,
-    rows: readonly IFollowed[],
-  ): StatementDraft {
-    return {
-      type: "coupling",
-      id,
-      during: interval,
-      tie: {
-        type: "table",
-        leader: by,
-        follower: { type: "direction", ...follower },
-        rows: rows.map((row: IFollowed) => ({ leader: row.at, follower: row.value })),
-      },
-    };
-  }
-
-  /** One row: the value of the member and that of what follows it. */
-  interface IFollowed {
-    readonly at: number;
-    readonly value: number;
+    tracks: Readonly<Partial<Record<keyof IAutoMovieDirections, readonly IFeed.IRow[]>>>,
+  ): readonly IAutoMovieStagingGroup[] {
+    const leader = { thing: [id], joint: "by" };
+    const couplings: IAutoMovieEnvironmentCoupling[] = [];
+    const members: AutoMovieMotionPosture.IFollow.IMember[] = [];
+    for (const [name, rows] of Object.entries(tracks)) {
+      if (rows === undefined) continue;
+      const direction = name as keyof IAutoMovieDirections;
+      const follower = { thing: [id], joint: direction };
+      couplings.push({ type: "table", leader, follower, rows: rows.map(({ at: row, value }: IFeed.IRow) => ({ leader: row, follower: value })) });
+      members.push({ joint: follower, as: { type: "direction", relation: at("rides/way/holds").id, direction } });
+    }
+    return couplings.length === 0 ? [] : [AutoMovieMotionPosture.follow({
+      id, location, from, lasts, couplings, members: [{ joint: leader, as: by }, ...members],
+    })];
   }
 
   /** The thing in its passage, with what holds along it. */
   function inPassage(
     id: "waits" | "rides" | "stays",
-    interval: IAutoMovieStagingInterval,
+    location: IAutoMovieMotionStart["location"],
+    from: IAutoMovieInstantReference,
+    lasts: IAutoMovieInstantReference | null,
     { guide, along }: IRam.IPushed,
     held: IAutoMovieDirection,
-  ): StatementDraft {
-    const { a, b, ...contact } = passageJoin(id, guide);
-    return joined(id, interval, a, b, {
-      ...contact,
-      hold: { ...contact.hold, [along]: held },
+  ): IAutoMovieStagingGroup {
+    const contact = passageJoin(id, guide);
+    return AutoMovieMotionContact.hold({
+      ...contact, id, location, from, lasts, stance: UNSTATED, hold: { ...contact.hold, [along]: held },
     });
   }
 

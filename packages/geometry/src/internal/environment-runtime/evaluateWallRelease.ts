@@ -1,22 +1,24 @@
 import type {
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentWall,
+  IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
   IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
+import { extrudedForms } from "../model-form/extrudedForms";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
+import { planarRegionFailure } from "../planar-region/planarRegionFailure";
 import { preparePoint } from "../rigid-transforms/rigidTransform";
-import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IReleasedWallPiece } from "./IReleasedWallPiece";
 import { environmentFrame } from "./environmentFrame";
 import { environmentShape } from "./environmentShape";
 import { faceRectangle } from "./faceRectangle";
-
-const EPS: number = 1e-9;
+import { stationPathKey } from "./stationPathKey";
 
 interface IRect2D {
   readonly left: number;
@@ -31,9 +33,12 @@ interface IRect2D {
  * sibling wall (#8818).
  *
  * - Rejects any release that extends outside the wall, crosses an opening, or
- *   overlaps an earlier accepted release, naming both ids.
- * - Preserves exact volume conservation (`uncut = remaining + sum(pieces)`) and
- *   piece mass (`volume * densityKgPerM3`).
+ *   overlaps an earlier accepted release, naming both ids, and one without an
+ *   area beyond rounding. Reports every independent fault of a release.
+ * - Cuts each accepted outline through the whole wall. The wall keeps
+ *   `uncut - sum(areas) * wallThickness`, which equals `uncut - sum(pieces)`
+ *   unless a piece states its own thickness.
+ * - Measures piece mass as `area * thickness * densityKgPerM3`.
  * - Before the replacement instant: uncut wall face area (zero inner seam),
  *   static piece obstacle/mass intact, opening portal closed.
  * - At/after the replacement instant: static piece removed so the staged body
@@ -56,23 +61,28 @@ export function evaluateWallRelease(props: {
   const basePath: readonly (string | number)[] = props.basePath ?? ["walls", props.wallId, "releases"];
   const faults: EnvironmentFault[] = [];
   const pieces: IReleasedWallPiece[] = [];
-  const acceptedRings: { readonly id: string; readonly ring: readonly IAutoMovieVector2[] }[] = [];
 
   const uncutArea: number = Math.abs(measurePlanarArea(props.wallOutline));
   const uncutVolume: number = uncutArea * props.wallThickness;
-  let totalPieceVolume: number = 0;
+  let cutArea: number = 0;
+
+  // An edge shared with the wall or another cut can part by its weld distance along its length.
+  const { left, right, bottom, top } = faceRectangle(props.wallOutline);
+  const reach: number = Math.max(Math.abs(left), Math.abs(right), Math.abs(bottom), Math.abs(top));
+  const sliver: number = weldDistance(reach) * 2 * (right - left + top - bottom);
 
   const preparedOpenings = props.openings.map((opening) => ({
     id: opening.id,
     ring: opening.ring,
     rect: faceRectangle(opening.ring),
   }));
-  const acceptedRects: { readonly id: string; readonly ring: readonly IAutoMovieVector2[]; readonly rect: IRect2D }[] = [];
 
   const seen = new Set<string>();
   const validReleases: {
     readonly spec: IAutoMovieEnvironmentWall.IRelease;
     readonly rect: IRect2D;
+    /** The outline is its own bounding rectangle. */
+    readonly exact: boolean;
     readonly area: number;
     readonly thickness: number;
     readonly volume: number;
@@ -89,122 +99,100 @@ export function evaluateWallRelease(props: {
       continue;
     }
     seen.add(spec.id);
-    const area: number = Math.abs(measurePlanarArea(spec.outline));
-    if (!(area > EPS)) {
+    const known: number = faults.length;
+    const outline: IAutoMovieVector2[] = [...spec.outline];
+    const flaw = planarRegionFailure({ outer: outline }, `wall release "${spec.id}"`);
+    if (flaw !== null) {
       faults.push(
         new EnvironmentFault(
           [...basePath, spec.id, "outline"],
-          `Wall release "${spec.id}" must have positive face area`,
+          `Wall release "${spec.id}" has no usable outline: ${flaw.errors[0]!.reason}`,
         ),
       );
-      continue;
     }
-
     const thickness: number = spec.thickness ?? props.wallThickness;
-    if (!(thickness > 0 && thickness < Infinity)) {
+    if (thickness <= 0) {
       faults.push(
         new EnvironmentFault(
           [...basePath, spec.id, "thickness"],
-          `Wall release "${spec.id}" thickness must be finite and positive`,
+          `Wall release "${spec.id}" thickness must be positive`,
         ),
       );
-      continue;
     }
-    if (
-      spec.densityKgPerM3 !== undefined &&
-      !(spec.densityKgPerM3 >= 0 && spec.densityKgPerM3 < Infinity)
-    ) {
+    if (spec.densityKgPerM3 !== undefined && spec.densityKgPerM3 <= 0) {
       faults.push(
         new EnvironmentFault(
           [...basePath, spec.id, "densityKgPerM3"],
-          `Wall release "${spec.id}" density must be finite and non-negative`,
+          `Wall release "${spec.id}" density must be positive`,
+        ),
+      );
+    }
+    // Without a sound outline, its relation to the wall and the other cuts has no meaning.
+    if (flaw !== null) continue;
+    // Such an outline would pass every comparison below, wherever it lies.
+    const area: number = Math.abs(measurePlanarArea(outline));
+    if (area <= sliver) {
+      faults.push(
+        new EnvironmentFault(
+          [...basePath, spec.id, "outline"],
+          `Wall release "${spec.id}" encloses no more area than the rounding of wall "${props.wallId}"`,
         ),
       );
       continue;
     }
 
+    /** Whether the rule leaves more of the outline than rounding can, or cannot be decided. */
+    const leaves = (ring: readonly IAutoMovieVector2[], rule: "difference" | "intersection"): boolean => {
+      const met = combinePlanarRegions([{ outer: outline }], [{ outer: [...ring] }], rule);
+      return !met.success || planarRegionsArea(met.value) > sliver;
+    };
+
     // Reject releases that extend outside the host wall outline.
-    const outside = combinePlanarRegions(
-      [{ outer: [...spec.outline] }],
-      [{ outer: [...props.wallOutline] }],
-      "difference",
-    );
-    if (!outside.success || planarRegionsArea(outside.value) > EPS) {
+    if (leaves(props.wallOutline, "difference")) {
       faults.push(
         new EnvironmentFault(
           [...basePath, spec.id, "outline"],
           `Wall release "${spec.id}" extends outside wall "${props.wallId}" and is refused`,
         ),
       );
-      continue;
     }
 
-    const specRect: IRect2D = faceRectangle(spec.outline);
+    const { exact, ...rect } = faceRectangle(outline);
 
     // Reject any release that crosses an opening/door, naming BOTH ids (with 2D AABB pre-filter).
-    let crossedOpening: string | null = null;
     for (const opening of preparedOpenings) {
-      if (!rectsOverlap(specRect, opening.rect)) continue;
-      const hit = combinePlanarRegions(
-        [{ outer: [...spec.outline] }],
-        [{ outer: [...opening.ring] }],
-        "intersection",
-      );
-      if (!hit.success || planarRegionsArea(hit.value) > EPS) {
-        crossedOpening = opening.id;
-        break;
-      }
-    }
-    if (crossedOpening !== null) {
+      if (!rectsOverlap(rect, opening.rect) || !leaves(opening.ring, "intersection")) continue;
       faults.push(
         new EnvironmentFault(
           [...basePath, spec.id],
-          `Wall release "${spec.id}" crosses opening "${crossedOpening}" and is refused`,
+          `Wall release "${spec.id}" crosses opening "${opening.id}" and is refused`,
         ),
       );
-      continue;
     }
 
     // Reject any release that overlaps an already accepted release, naming BOTH ids.
-    let crossedRelease: string | null = null;
-    for (const prev of acceptedRects) {
-      if (!rectsOverlap(specRect, prev.rect)) continue;
-      const hit = combinePlanarRegions(
-        [{ outer: [...spec.outline] }],
-        [{ outer: [...prev.ring] }],
-        "intersection",
-      );
-      if (!hit.success || planarRegionsArea(hit.value) > EPS) {
-        crossedRelease = prev.id;
-        break;
-      }
-    }
-    if (crossedRelease !== null) {
+    for (const prev of validReleases) {
+      if (!rectsOverlap(rect, prev.rect) || !leaves(prev.spec.outline, "intersection")) continue;
       faults.push(
         new EnvironmentFault(
           [...basePath, spec.id],
-          `Wall release "${spec.id}" overlaps release "${crossedRelease}" and is refused`,
+          `Wall release "${spec.id}" overlaps release "${prev.spec.id}" and is refused`,
         ),
       );
-      continue;
     }
+    if (faults.length > known) continue;
 
-    const volume: number = area * thickness;
-    totalPieceVolume += volume;
-    validReleases.push({ spec, rect: specRect, area, thickness, volume });
-    acceptedRings.push({ id: spec.id, ring: spec.outline });
-    acceptedRects.push({ id: spec.id, ring: spec.outline, rect: specRect });
+    cutArea += area;
+    validReleases.push({ spec, rect, exact, area, thickness, volume: area * thickness });
   }
 
-  const remainingWallVolume: number = Math.max(0, uncutVolume - totalPieceVolume);
+  // A piece can state its own thickness, but its cut always goes through the wall. The cuts lie
+  // in the wall without a common area, so only rounding can take their sum past the uncut area.
+  const remainingWallVolume: number = Math.max(0, uncutArea - cutArea) * props.wallThickness;
 
-  // Transform piece centers, world bounds, and portal frames with `wallFrame`, and prebuild
-  // static rest collision shapes once using exact local half-extents (zero rebuilds in `atInstant`).
+  // Place each piece once with `wallFrame`. Its rest shapes are built when an instant first needs them.
   const toWorld = preparePoint(props.wallFrame);
-  const axisX: IAutoMovieVector3 = rotateVector(props.wallFrame.rotation, { x: 1, y: 0, z: 0 });
-  const axisY: IAutoMovieVector3 = rotateVector(props.wallFrame.rotation, { x: 0, y: 1, z: 0 });
-  const axisZ: IAutoMovieVector3 = rotateVector(props.wallFrame.rotation, { x: 0, y: 0, z: 1 });
-  const staticShapes: IAutoMovieEnvironmentCollisionShape[] = [];
+  const restShapes: (() => readonly IAutoMovieEnvironmentCollisionShape[])[] = [];
 
   for (const item of validReleases) {
     const { rect } = item;
@@ -218,27 +206,43 @@ export function evaluateWallRelease(props: {
     const halfW: number = (rect.right - rect.left) * 0.5;
     const halfH: number = (rect.top - rect.bottom) * 0.5;
     const halfT: number = item.thickness * 0.5;
-    const extX: number = Math.abs(axisX.x) * halfW + Math.abs(axisY.x) * halfH + Math.abs(axisZ.x) * halfT;
-    const extY: number = Math.abs(axisX.y) * halfW + Math.abs(axisY.y) * halfH + Math.abs(axisZ.y) * halfT;
-    const extZ: number = Math.abs(axisX.z) * halfW + Math.abs(axisY.z) * halfH + Math.abs(axisZ.z) * halfT;
-    const pieceId: string = `${props.wallId}/releases/${item.spec.id}`;
+    const pieceId: string = `${props.wallId}/releases/${stationPathKey([item.spec.id])}`;
+    const base = { id: item.spec.id, material: "", transform: environmentFrame() };
+    const outer: IAutoMovieVector2[] = item.spec.outline.map(({ x, y }) => ({ x: x - cx, y: y - cy }));
+    const place = (solid: IAutoMoviePhysicalShape, index: number): IAutoMovieEnvironmentCollisionShape =>
+      environmentShape(pieceId, item.spec.id, index, pieceFrame, solid, true, null);
+    // The hull of an outline has the bounds of the piece, but fills the notch of a concave one.
+    const whole: IAutoMovieEnvironmentCollisionShape = place(
+      item.exact
+        ? { ...base, kind: "box", halfExtents: { x: halfW, y: halfH, z: halfT } }
+        : {
+            ...base,
+            kind: "hull",
+            points: [-halfT, halfT].flatMap((z) => outer.map(({ x, y }) => ({ x, y, z }))),
+          },
+      0,
+    );
+    let rest: readonly IAutoMovieEnvironmentCollisionShape[] | undefined = item.exact ? [whole] : undefined;
+    restShapes.push(() => {
+      rest ??= extrudedForms({ type: "extrusion", depth: item.thickness, outer })
+        .map(({ solid, frame }, index) => place({
+          ...solid!,
+          id: item.spec.id,
+          transform: { position: frame.translation, rotation: frame.rotation },
+        }, index));
+      return rest;
+    });
+
+
+
+
+
     pieces.push({
       id: pieceId,
       wallId: props.wallId,
       releaseId: item.spec.id,
       frame: pieceFrame,
-      bounds: {
-        min: {
-          x: piecePos.x - extX,
-          y: piecePos.y - extY,
-          z: piecePos.z - extZ,
-        },
-        max: {
-          x: piecePos.x + extX,
-          y: piecePos.y + extY,
-          z: piecePos.z + extZ,
-        },
-      },
+      bounds: whole.bounds,
       outline: item.spec.outline,
       areaSquareMeters: item.area,
       uncutWallFaceAreaSquareMeters: uncutArea,
@@ -258,23 +262,6 @@ export function evaluateWallRelease(props: {
         height: rect.top - rect.bottom,
       },
     });
-    staticShapes.push(
-      environmentShape(
-        pieceId,
-        item.spec.id,
-        0,
-        pieceFrame,
-        {
-          id: item.spec.id,
-          material: "",
-          kind: "box",
-          halfExtents: { x: halfW, y: halfH, z: halfT },
-          transform: environmentFrame(),
-        },
-        true,
-        null,
-      ),
-    );
   }
 
   const atInstant = (
@@ -299,7 +286,7 @@ export function evaluateWallRelease(props: {
         releasedArea += piece.areaSquareMeters;
       } else {
         activePieceIds.push(piece.id);
-        obstacles.push(staticShapes[i]!);
+        obstacles.push(...restShapes[i]!());
       }
       if (piece.massKg !== null) totalMassKg += piece.massKg;
     }
@@ -320,19 +307,14 @@ export function evaluateWallRelease(props: {
     uncutWallVolumeCubicMeters: uncutVolume,
     remainingWallVolumeCubicMeters: remainingWallVolume,
     pieces,
-    acceptedRings,
+    acceptedRings: validReleases.map(({ spec }) => ({ id: spec.id, ring: spec.outline })),
     faults,
     atInstant,
   };
 }
 
 function rectsOverlap(a: IRect2D, b: IRect2D): boolean {
-  return (
-    a.left <= b.right + EPS &&
-    a.right >= b.left - EPS &&
-    a.bottom <= b.top + EPS &&
-    a.top >= b.bottom - EPS
-  );
+  return a.left < b.right && a.right > b.left && a.bottom < b.top && a.top > b.bottom;
 }
 
 function planarRegionsArea(
@@ -363,7 +345,10 @@ export namespace evaluateWallRelease {
     readonly releasedPieceIds: readonly string[];
     /** Open route/sight portals at `second`. */
     readonly openPortals: readonly IReleasedWallPiece["portal"][];
-    /** Exactly one obstacle per piece (static rest piece before `from`, staged body at/after `from`). */
+    /**
+     * What stands in the way of others, piece by piece: the convex parts of a piece at rest
+     * before `from`, its staged body at/after `from`. A convex piece has one part.
+     */
     readonly pieceObstacles: readonly IAutoMovieEnvironmentCollisionShape[];
     /** Exactly one mass across pieces on both sides of the release instant. */
     readonly pieceMassKg: number;

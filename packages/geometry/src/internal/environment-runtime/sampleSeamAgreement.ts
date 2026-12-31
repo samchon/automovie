@@ -3,16 +3,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
+import type { prepareBorderGround } from "./prepareBorderGround";
+import { refineBorderStations } from "./refineBorderStations";
 import { terrainBorderStations } from "./terrainBorderStations";
 
 /**
- * Sample height agreement between two ground rules across the ENTIRE shared border
- * interval `[start, end]` without endpoint shortcuts (#8816).
+ * Compare the heights of two ground rules along their whole shared border `[start, end]`
+ * (#8816).
  *
- * For affine rules (`constant` / `plane`) both endpoints are exact; for nonlinear
- * rules (`heightfield` / `graded` / `noise`) stations are sampled strictly along the
- * 1D border segment (independent of parcel interior extent).
+ * The difference of two affine rules is greatest at an end. Otherwise the border is read at
+ * every feature of both rules and in the middle between two of them. With `grounds`, a stretch
+ * is halved until each graded ground keeps to its line as closely as a mesh drawn from it,
+ * so a difference that no place reads stays within what the two drawings leave unseen.
  */
 export function sampleSeamAgreement(props: {
   readonly start: IAutoMovieVector3;
@@ -22,6 +25,8 @@ export function sampleSeamAgreement(props: {
   readonly heightA: (x: number, z: number) => number;
   readonly heightB: (x: number, z: number) => number;
   readonly eps: number;
+  /** The grounds of both rules, which bound the heights between the places that are read. */
+  readonly grounds?: readonly [prepareBorderGround.IReader, prepareBorderGround.IReader];
   readonly onSample?: (point: IAutoMovieVector3) => void;
 }): {
   readonly agrees: boolean;
@@ -29,37 +34,44 @@ export function sampleSeamAgreement(props: {
   readonly worstPoint: IAutoMovieVector3;
   readonly samplesChecked: number;
 } {
-  const { start, end, ruleA, ruleB, heightA, heightB, eps, onSample } = props;
-  const span: number = hypotBinary64(end.x - start.x, end.z - start.z);
-  const affineA: boolean = ruleA.kind === "constant" || ruleA.kind === "plane";
-  const affineB: boolean = ruleB.kind === "constant" || ruleB.kind === "plane";
-
-  let steps: number = 1;
-  if (!affineA || !affineB) {
-    const stepSize: number = Math.min(
-      borderStepOf(ruleA),
-      borderStepOf(ruleB),
-    );
-    steps = Math.max(4, Math.min(256, Math.ceil(span / stepSize)));
-  }
+  const { start, end, ruleA, ruleB, heightA, heightB, eps, grounds, onSample } = props;
+  const place = (t: number): prepareBorderGround.IPlace => ({
+    x: start.x + (end.x - start.x) * t,
+    z: start.z + (end.z - start.z) * t,
+  });
 
   let maxHeightDiff: number = 0;
   let worstPoint: IAutoMovieVector3 = start;
   let samplesChecked: number = 0;
-
-  for (const t of terrainBorderStations(start, end, ruleA, ruleB, steps)) {
-    const x: number = start.x + (end.x - start.x) * t;
-    const z: number = start.z + (end.z - start.z) * t;
+  const read = (t: number): void => {
+    const { x, z } = place(t);
     const ha: number = heightA(x, z);
-    const hb: number = heightB(x, z);
     const samplePoint: IAutoMovieVector3 = { x, y: ha, z };
     onSample?.(samplePoint);
     ++samplesChecked;
-    const diff: number = Math.abs(ha - hb);
+    const diff: number = Math.abs(ha - heightB(x, z));
     if (diff > maxHeightDiff) {
       maxHeightDiff = diff;
       worstPoint = samplePoint;
     }
+  };
+
+  const features: readonly number[] = terrainBorderStations(start, end, ruleA, ruleB);
+  const bounded = grounds?.filter(({ tolerance }) => tolerance < Infinity) ?? [];
+  const stations: readonly number[] = bounded.length
+    ? refineBorderStations(
+        features,
+        (from, to) => {
+          const [a, b] = [place(from), place(to)];
+          return bounded.every(({ stray, tolerance }) => stray(a, b) <= tolerance);
+        },
+        eps / horizontalDistance(start, end),
+      )
+    : features;
+  const affine: boolean = [ruleA, ruleB].every(({ kind }) => kind === "constant" || kind === "plane");
+  for (const [i, t] of stations.entries()) {
+    if (i && !affine) read((stations[i - 1]! + t) / 2);
+    read(t);
   }
 
   return {
@@ -68,18 +80,4 @@ export function sampleSeamAgreement(props: {
     worstPoint,
     samplesChecked,
   };
-}
-
-function borderStepOf(rule: IAutoMovieHeightRule): number {
-  if (rule.kind === "heightfield") {
-    const cell: number = Math.min(rule.spacingX, rule.spacingZ);
-    return cell > 0 ? cell : 1;
-  }
-  if (rule.kind === "graded") {
-    if (rule.relief.kind === "noise" && rule.relief.wavelength > 0) {
-      return rule.relief.wavelength * 0.25;
-    }
-    return 1;
-  }
-  return Infinity;
 }

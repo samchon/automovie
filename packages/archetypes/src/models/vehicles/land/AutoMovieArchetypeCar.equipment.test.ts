@@ -7,7 +7,7 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeCar as Car } from "./AutoMovieArchetypeCar";
+import { AutoMovieArchetypeCar } from "./AutoMovieArchetypeCar";
 
 const cockpit = { transmission: "manual", start: "key", parkingBrake: "lever" } as const;
 
@@ -17,7 +17,7 @@ test("car pedals keep their foot order on either side and move independently", (
     const params = {
       drive, cockpit, occupantOffset: 0.38, footOffset: 0.1, pedalTravel: 0.06, pedalPlane: 60,
     };
-    readPart(Car.part(params), (car) => {
+    readPart(AutoMovieArchetypeCar.part(params), (car) => {
       const pedals = ["accelerator", "brakePedal", "clutchPedal"];
       for (const [index, pedal] of pedals.entries()) {
         const face = pedal + "Face";
@@ -30,7 +30,7 @@ test("car pedals keep their foot order on either side and move independently", (
         car.refuses({ [pedal]: -0.001 }, { [pedal]: 0.061 });
       }
     });
-    readPart(Car.part({ ...params, cockpit: { ...cockpit, transmission: "automatic" } }), (car) => {
+    readPart(AutoMovieArchetypeCar.part({ ...params, cockpit: { ...cockpit, transmission: "automatic" } }), (car) => {
       assert.deepEqual(car.sites().filter((id) => /PedalFace$/.test(id)), ["brakePedalFace"]);
       assertNear(car.port("brakePedalFace").at[0], x, "automatic brake");
       car.omits("clutchPedal");
@@ -40,13 +40,13 @@ test("car pedals keep their foot order on either side and move independently", (
 
 test("car belt guides face inwards and each button presses flush with its own buckle", () => {
   const belt = {
-    ...Car.BUILD.belt, guideHeight: 0.84, rest: 0.23,
-    button: { ...Car.BUILD.belt.button, press: 0.004 },
-    rear: { ...Car.BUILD.belt.rear, apart: 0.17 },
+    ...AutoMovieArchetypeCar.BUILD.belt, guideHeight: 0.84, rest: 0.23,
+    button: { ...AutoMovieArchetypeCar.BUILD.belt.button, press: 0.004 },
+    rear: { ...AutoMovieArchetypeCar.BUILD.belt.rear, apart: 0.17 },
   };
-  readPart(Car.part({
+  readPart(AutoMovieArchetypeCar.part({
     cockpit, drive: "right", floorHeight: 0.3, width: 1.9,
-    build: { belt, pillar: { ...Car.BUILD.pillar, inset: 0.085 } },
+    build: { belt, pillar: { ...AutoMovieArchetypeCar.BUILD.pillar, inset: 0.085 } },
   }), (car) => {
     for (const [seat, side] of [
       ["driver", -1], ["passenger", 1], ["rearLeft", 1], ["rearRight", -1],
@@ -71,8 +71,8 @@ test("car belt guides face inwards and each button presses flush with its own bu
     }
   });
   for (const [part, seats] of [
-    [Car.part({ kind: "van", cockpit }), ["driver", "passenger"]],
-    [Car.part(), []],
+    [AutoMovieArchetypeCar.part({ kind: "van", cockpit }), ["driver", "passenger"]],
+    [AutoMovieArchetypeCar.part(), []],
   ] as const)
     readPart(part, (car) => {
       const ends = ["Anchor", "LowerAnchor", "Tongue", "Buckle", "Release"];
@@ -84,10 +84,10 @@ test("car belt guides face inwards and each button presses flush with its own bu
 
 test("car signal grip drops for a positive throw and the key stops at its own angle", () => {
   const build = {
-    stalk: { ...Car.BUILD.stalk, tip: 0.18, grip: 0.06, swing: 30 },
-    ignition: { ...Car.BUILD.ignition, turn: 65 },
+    stalk: { ...AutoMovieArchetypeCar.BUILD.stalk, tip: 0.18, grip: 0.06, swing: 30 },
+    ignition: { ...AutoMovieArchetypeCar.BUILD.ignition, turn: 65 },
   };
-  readPart(Car.part({ cockpit, build }), (car) => {
+  readPart(AutoMovieArchetypeCar.part({ cockpit, build }), (car) => {
     car.port("base", { ignition: 65 });
     car.refuses({ ignition: -1 }, { ignition: 66 }, { turnSignalStalk: -31 }, { turnSignalStalk: 31 });
     for (const angle of [-30, -15, 15, 30]) {
@@ -100,10 +100,10 @@ test("car signal grip drops for a positive throw and the key stops at its own an
 
 test("car side mirrors ride the opening doors while the rearview glass stays fixed", () => {
   const build = {
-    doorMirror: { ...Car.BUILD.doorMirror, outside: 0.18 },
-    mirror: { ...Car.BUILD.mirror, below: 0.16 },
+    doorMirror: { ...AutoMovieArchetypeCar.BUILD.doorMirror, outside: 0.18 },
+    mirror: { ...AutoMovieArchetypeCar.BUILD.mirror, below: 0.16 },
   };
-  readPart(Car.part({ cockpit, width: 1.8, height: 1.5, drive: "right", build }), (car) => {
+  readPart(AutoMovieArchetypeCar.part({ cockpit, width: 1.8, height: 1.5, drive: "right", build }), (car) => {
     const rear = car.port("rearviewMirror");
     assertTriple(rear.out, [0, 0, -1], "rear glass");
     assertNear(rear.at[1], 1.3025, "glass centred under the housing's top edge");
@@ -118,7 +118,7 @@ test("car side mirrors ride the opening doors while the rearview glass stays fix
       }
     }
   });
-  readPart(Car.part({ build }), (car) => assert.deepEqual(car.sites().filter((id) => id.endsWith("Mirror")), []));
+  readPart(AutoMovieArchetypeCar.part({ build }), (car) => assert.deepEqual(car.sites().filter((id) => id.endsWith("Mirror")), []));
 });
 
 test("car engine occupies the stated share of the clear bay and leaves both end gaps", () => {
@@ -126,7 +126,7 @@ test("car engine occupies the stated share of the clear bay and leaves both end 
     width: 1.9, frontWheelhouse: 0.45, beltHeight: 1, bonnetDrop: 0.1, floorHeight: 0.3,
     build: { engine: { width: 0.6, height: 0.75, gap: 0.08 } },
   };
-  const fixture = openPartFixture({ motor: Car.part(params), empty: Car.part({ ...params, engine: false }) });
+  const fixture = openPartFixture({ motor: AutoMovieArchetypeCar.part(params), empty: AutoMovieArchetypeCar.part({ ...params, engine: false }) });
   try {
     const bounds = (id: string, name: string) => {
       const scene = requireArchetypeFixture(fixture.compiler.parts.appearance(id));

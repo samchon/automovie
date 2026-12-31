@@ -102,8 +102,6 @@ export function prepareSoundRooms(
   function ensureSpatialRegions(): void {
     if (locatorPrepared) return;
     locatorPrepared = true;
-    const locatorRegions: AutoMovieGeometryEnvironment.IRoomRegionDescriptor[] =
-      [];
     for (const [id, held] of rooms.entries()) {
       const candidate: IAutoMovieSoundRoom | null = held.room;
       if (
@@ -134,22 +132,20 @@ export function prepareSoundRooms(
           behind: null,
         });
       }
-      if (!allValid || geoFaces.length === 0) continue;
-      locatorRegions.push({
+      if (
+        !allValid ||
+        geoFaces.length === 0 ||
+        !AutoMovieGeometryEnvironment.measureRoomFacesVolume(geoFaces).enclosed
+      ) {
+        continue;
+      }
+      enclosedRegionsById.set(id, {
         spaceId: id,
         path: [id],
         inside: null,
         bounds: boundsOfSoundFaces(geoFaces),
         faces: geoFaces,
       });
-    }
-    if (locatorRegions.length === 0) return;
-    const probeLocator: AutoMovieGeometryEnvironment.IRoomLocator =
-      AutoMovieGeometryEnvironment.prepareRoomLocator(locatorRegions);
-    for (const region of locatorRegions) {
-      if (probeLocator.measure(region.spaceId)?.enclosed === true) {
-        enclosedRegionsById.set(region.spaceId, region);
-      }
     }
   }
   function locatorForEligible(
@@ -249,44 +245,63 @@ export function prepareSoundRooms(
       responses.set(key, bus);
       bus.sends.push((samples): void => add(samples, 1 / Math.sqrt(directToDiffuseRatio!)));
     },
-    mix: (pcm): void => {
+    mix: (pcm, work): void => {
       const width: number = channels.length;
       const outputs: number = plan.channels;
       const frames: number = pcm.length / outputs;
       let samples: Float32Array<ArrayBuffer> | undefined;
-      for (
-        const { seconds, bands, size, sends } of
-        [...[...rooms.values()].map((
-        { bus },
-      ): IBus => bus), ...responses.values()]
-      ) {
-        if (!sends.length) continue;
-        if (samples) samples.fill(0);
-        else samples = new Float32Array(frames * width);
-        for (const send of sends) send(samples);
-        let first: number = 0;
-        while (first < samples.length && samples[first] === 0) ++first;
-        if (first === samples.length) continue;
-        let last: number = samples.length - 1;
-        while (samples[last] === 0) --last;
-        const start: number = Math.floor(first / width);
-        const end: number = Math.floor(last / width);
-        const tail: ILateTail = prepareLateTail(seconds, bands, plan.sampleRate, width, meanFreeSeconds(size, seconds));
-        const wet: Float32Array<ArrayBuffer> = new Float32Array((Math.min(frames - 1, end + tail.frames) + 1 - start) * width);
-        tail.add(samples.subarray(start * width), 0, end - start, wet, 1);
-        const wetFrames: number = wet.length / width;
+      let releaseBus: (() => void) | undefined;
+      try {
         for (
-          let frame: number = 0, wetBase: number = 0, outBase: number = start * outputs;
-          frame < wetFrames;
-          ++frame
+          const { seconds, bands, size, sends } of
+          [...[...rooms.values()].map(({ bus }): IBus => bus), ...responses.values()]
         ) {
-          for (let c: number = 0; c < width; ++c) {
-            const at: number = outBase + channels[c]!;
-            pcm[at] = pcm[at]! + wet[wetBase + c]!;
+          if (!sends.length) continue;
+          if (samples) {
+            work?.debit("traversed", samples.byteLength);
+            samples.fill(0);
+          } else {
+            releaseBus = work?.reserve(frames * width * Float32Array.BYTES_PER_ELEMENT);
+            samples = new Float32Array(frames * width);
           }
-          wetBase += width;
-          outBase += outputs;
+          for (const send of sends) {
+            work?.debit("operations");
+            send(samples);
+          }
+          let first: number = 0;
+          while (first < samples.length && samples[first] === 0) ++first;
+          if (first === samples.length) continue;
+          let last: number = samples.length - 1;
+          while (samples[last] === 0) --last;
+          const start: number = Math.floor(first / width);
+          const end: number = Math.floor(last / width);
+          const tail: ILateTail = prepareLateTail(seconds, bands, plan.sampleRate, width, meanFreeSeconds(size, seconds), work);
+          const length: number = (Math.min(frames - 1, end + tail.frames) + 1 - start) * width;
+          const releaseWet: (() => void) | undefined = work?.reserve(length * Float32Array.BYTES_PER_ELEMENT);
+          try {
+            const wet: Float32Array<ArrayBuffer> = new Float32Array(length);
+            tail.add(samples.subarray(start * width), 0, end - start, wet, 1, work);
+            work?.debit("operations", length);
+            work?.debit("traversed", 3 * wet.byteLength);
+            const wetFrames: number = wet.length / width;
+            for (
+              let frame: number = 0, wetBase: number = 0, outBase: number = start * outputs;
+              frame < wetFrames;
+              ++frame
+            ) {
+              for (let c: number = 0; c < width; ++c) {
+                const at: number = outBase + channels[c]!;
+                pcm[at] = pcm[at]! + wet[wetBase + c]!;
+              }
+              wetBase += width;
+              outBase += outputs;
+            }
+          } finally {
+            releaseWet?.();
+          }
         }
+      } finally {
+        releaseBus?.();
       }
     },
   };

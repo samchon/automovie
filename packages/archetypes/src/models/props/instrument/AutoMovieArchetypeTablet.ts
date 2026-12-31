@@ -14,7 +14,7 @@ import { TABLET_COLORS } from "../../../internal/handheld-electronics/TABLET_COL
 import { TABLET_MODELS } from "../../../internal/handheld-electronics/TABLET_MODELS";
 import { createTabletArchetype } from "../../../internal/handheld-electronics/createTabletArchetype";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
 
 /**
@@ -104,7 +104,7 @@ export namespace AutoMovieArchetypeTablet {
     | "topButtonPush";
 
   /** A maker's tablet or one of the author's own sizes. */
-  export type IParams = Detail.IOptions & (IPublishedParams | ISpecimenParams);
+  export type IParams = AutoMovieArchetypeDetail.IOptions & (IPublishedParams | ISpecimenParams);
 
   /** Optional scene ID and Wi-Fi or cellular configuration. */
   export interface IPublishedParams extends ICommonParams {

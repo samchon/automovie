@@ -12,6 +12,7 @@ const { Module, createRequire }: typeof import("node:module") = require(
   "node:module",
 );
 const path: typeof import("node:path") = require("node:path");
+const { promisify }: typeof import("node:util") = require("node:util");
 
 interface ICompilableModule extends NodeJS.Module {
   _compile(code: string, filename: string): void;
@@ -424,24 +425,17 @@ async function readTree(
   entries: readonly string[],
   selected?: readonly string[],
 ): Promise<Map<string, string>> {
-  const git = (args: readonly string[], input: string): Promise<Buffer> => new Promise(
-    (resolve, reject): void => {
-      const child = execFile(
-        "git",
-        args,
-        {
-          cwd: root,
-          encoding: "buffer",
-          maxBuffer: 1024 ** 3,
-          windowsHide: true,
-        },
-        (error, output): void => (error === null
-          ? resolve(output)
-          : reject(error)),
-      );
-      child.stdin!.end(input);
-    },
-  );
+  const execute = promisify(execFile);
+  async function git(args: readonly string[], input: string): Promise<Buffer> {
+    const result = execute("git", args, {
+      cwd: root,
+      encoding: "buffer",
+      maxBuffer: 1024 ** 3,
+      windowsHide: true,
+    });
+    result.child.stdin!.end(input);
+    return (await result).stdout;
+  }
   const listed: Buffer = await git(
     [
       "ls-tree",

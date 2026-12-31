@@ -1,7 +1,7 @@
 import type { IAutoMovieCountedGroup, IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMyriapod } from "../../models/animals/wildlife/AutoMovieArchetypeMyriapod";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
@@ -63,9 +63,9 @@ export function createMyriapodArchetype(
     }],
   }, segment, paint);
   // Along a segment, local +Y runs aft and local +Z up.
-  const form = Sketch.loft<AutoMovieArchetypeMyriapod.DrawKey>(
+  const form = AutoMovieArchetypeSketch.loft<AutoMovieArchetypeMyriapod.DrawKey>(
     PLATE_RUN.map(({ at, share }) =>
-      Sketch.section(
+      AutoMovieArchetypeSketch.section(
         scaled(at, segment),
         PLATE_SECTION.map(({ across, up, corner }) => ({
           point: [

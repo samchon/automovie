@@ -1,5 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieHumanSkinPreparationStage, IAutoMovieMesh } from "@automovie/interface";
+import { types } from "node:util";
 
 import { prepareHumanSkinSurface } from "../internal/model/prepareHumanSkinSurface";
 import type { IHumanStageKeeper } from "../internal/skin-rig/IHumanStageKeeper";
@@ -55,7 +56,7 @@ export function prepareArchive(
     observer.onContactProgress = (part: string): void =>
       report("bind.contact", { part, elapsed: performance.now() - start });
   }
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler({ brands: types });
   try {
     const preparation = takeHumanProduct("the skin's preparation", compiler.model.product({
       type: "skin", id: revision, detail: contact ? "contact" : "coordinates",

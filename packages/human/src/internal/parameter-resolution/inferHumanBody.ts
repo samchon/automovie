@@ -18,6 +18,7 @@ import { HUMAN_PARAMETER_FIELDS } from "./HUMAN_PARAMETER_FIELDS";
 import { HUMAN_PARAMETER_SCHEMA_VERSION } from "./HUMAN_PARAMETER_SCHEMA_VERSION";
 import { humanBodyParameterConstraints } from "./humanBodyParameterConstraints";
 import { humanParameterError } from "./humanParameterError";
+import { noteUnusualHumanMeasures } from "./noteUnusualHumanMeasures";
 
 /**
  * Infer missing sites from all admitted observations and the mass together. Without a sex or
@@ -48,7 +49,18 @@ export function inferHumanBody(
     known =
       readHumanMeasures({ body: { anatomy: observed } }, { notes: shoulderNotes });
   }
+  // Preserve the actual support of the solve. Mass may already have
+  // been converted from BMI using a preliminary stature estimate.
+  const limits: Partial<Record<HumanMeasureName, number>> = {};
+  const estimates: ReturnType<typeof estimateHumanMeasures> | null =
+    covariates === null || sex === undefined ||
+      (selected !== undefined && (observed[selected] !== undefined || !Object.hasOwn(HUMAN_MEASURE_TABLE.female, selected)))
+      ? null
+      : estimateHumanMeasures(known, sex, covariates.ageYears, system,
+          selected === undefined ? undefined : [selected as HumanMeasureName],
+          notes && ((name, effective): void => { limits[name] = effective; }));
   if (notes !== undefined) {
+    notes.push(...noteUnusualHumanMeasures(observed, covariates, path, limits, known.mass));
     for (const diagnostic of shoulderNotes) {
       notes.push({
         ...humanParameterError(
@@ -62,12 +74,6 @@ export function inferHumanBody(
       });
     }
   }
-  const estimates: ReturnType<typeof estimateHumanMeasures> | null =
-    covariates === null || sex === undefined ||
-      (selected !== undefined && (observed[selected] !== undefined || !Object.hasOwn(HUMAN_MEASURE_TABLE.female, selected)))
-      ? null
-      : estimateHumanMeasures(known, sex, covariates.ageYears, system,
-          selected === undefined ? undefined : [selected as HumanMeasureName]);
   const anatomy: IAutoMovieHumanBodyAnatomy = { ...observed };
   const inferred: AutoMovieHumanParameters.IPrediction[] = [];
   const missing: AutoMovieHumanParameters.IUnresolved[] = [];

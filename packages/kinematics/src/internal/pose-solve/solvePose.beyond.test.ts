@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRig, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -78,7 +78,7 @@ describe("A place that no pose can reach is told as such, and the chain stretche
         values = Array.from(solved.pose.bodies[0]!.values);
         const told = `${y} m, ${values.join(" ")} after ${solved.rounds} rounds`;
         assert.deepEqual(solved.answers.map(({ outcome }) => outcome.type), ["met", "met", "met"], told);
-        near(values[1]!, sign * M.acos((y * y - 5) / 4) * DEGREE, 0.1, told);
+        near(values[1]!, sign * AutoMovieGeometryMath.acos((y * y - 5) / 4) * DEGREE, 0.1, told);
         const held = index === 3;
         if (held) assert.deepEqual(values, before);
         assert.ok(solved.rounds <= (held ? 0 : 1), told);
@@ -103,7 +103,7 @@ describe("A place that no pose can reach is told as such, and the chain stretche
     const [way, whole]: readonly [number, number] = [40 / DEGREE, 1.2];
     const solved = solve(
       drawChain("rope", lengths.map((length) => ({ length }))), lengths.map(() => 0.5),
-      [wishFrame({ id: "far", of: onBody("rope", "tip"), hold: { y: (whole + 0.1) * M.cos(way), z: (whole + 0.1) * M.sin(way) } })],
+      [wishFrame({ id: "far", of: onBody("rope", "tip"), hold: { y: (whole + 0.1) * AutoMovieGeometryMath.cos(way), z: (whole + 0.1) * AutoMovieGeometryMath.sin(way) } })],
     );
     const { values } = solved.pose.bodies[0]!;
     const told: string = `${values[0]} ${values[1]} ${values[100]} ${values[199]}, ${solved.stopped} after ${solved.rounds} rounds`;

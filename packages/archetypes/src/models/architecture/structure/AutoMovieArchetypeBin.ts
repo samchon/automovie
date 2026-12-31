@@ -14,7 +14,7 @@ import { BIN_UNITS } from "../../../internal/mounted-fixtures/BIN_UNITS";
 import { createBinArchetype } from "../../../internal/mounted-fixtures/createBinArchetype";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import { BIN_MODELS } from "../../../internal/street-fixtures/BIN_MODELS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a waste container with a hinged lid, on two wheels or as a dumpster. */
 export namespace AutoMovieArchetypeBin {
@@ -160,7 +160,7 @@ export namespace AutoMovieArchetypeBin {
   > = BIN_MODELS;
 
   /** The parameters: the kind, and the model if fixed. */
-  export type IParams = Detail.IOptions & (IWheelieBinParams | IDumpsterParams);
+  export type IParams = AutoMovieArchetypeDetail.IOptions & (IWheelieBinParams | IDumpsterParams);
 
   /** A wheelie bin with one of its litre-rated models. */
   export interface IWheelieBinParams

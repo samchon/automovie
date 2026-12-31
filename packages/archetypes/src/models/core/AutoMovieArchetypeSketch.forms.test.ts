@@ -1,10 +1,10 @@
-import { AutoMovieGeometryMeshInspectionOperations as Inspection } from "@automovie/geometry";
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type { IAutoMovieMesh, IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
-import { AutoMovieArchetypeDetail, AutoMovieArchetypeSketch as Sketch } from "../../index";
+import { AutoMovieArchetypeDetail, AutoMovieArchetypeSketch } from "../../index";
 import { assertArchetypeDetail } from "../../internal/test/archetypes/assertArchetypeDetail";
 
 type Form = IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.IForm, never>;
@@ -26,7 +26,7 @@ function surface(form: Form) {
   const { geometry } = parts[0]!;
   assert.ok(geometry.type === "mesh");
   const mesh = geometry.mesh;
-  const topology = Inspection.inspectMeshTopology(mesh);
+  const topology = AutoMovieGeometryMeshInspectionOperations.inspectMeshTopology(mesh);
   assert.equal(topology.boundaryEdges, 0);
   assert.equal(topology.nonManifoldEdges, 0);
   const points: [number, number, number][] = [];
@@ -44,10 +44,10 @@ function refuses(form: Form, reason: RegExp): void {
 }
 
 test("a single knot closes the pointed end of a loft", () => {
-  const tip = Sketch.section(0.6, [{ point: [0, 0] }]);
+  const tip = AutoMovieArchetypeSketch.section(0.6, [{ point: [0, 0] }]);
   assert.deepEqual(tip, { station: 0.6, outline: [{ point: [0, 0] }] });
-  const { points, volume } = surface(Sketch.loft([
-    Sketch.section(0, [{ corner: true, point: [-0.2, -0.2] }, { corner: true, point: [0.2, -0.2] },
+  const { points, volume } = surface(AutoMovieArchetypeSketch.loft([
+    AutoMovieArchetypeSketch.section(0, [{ corner: true, point: [-0.2, -0.2] }, { corner: true, point: [0.2, -0.2] },
       { corner: true, point: [0.2, 0.2] }, { corner: true, point: [-0.2, 0.2] }]),
     tip,
   ]));
@@ -63,7 +63,7 @@ test("a sweep follows the size at either end and refuses a collapsed spine", () 
       { x: -half, y: -half }, { x: half, y: -half }, { x: 0, y: half },
     ] },
   });
-  const form = (length: number) => Sketch.sweep({
+  const form = (length: number) => AutoMovieArchetypeSketch.sweep({
     correspondence: "parameter",
     spine: { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: length, z: 0 }], normal: { x: 1, y: 0, z: 0 } },
     stations: [station(0, 0.2), station(1, 0.1)],
@@ -81,8 +81,8 @@ test("a sweep follows the size at either end and refuses a collapsed spine", () 
 
 test("a quarter revolution closes on its two radial faces", () => {
   const profile = [{ x: 0.25, y: 0 }, { x: 0.25, y: 0.6 }];
-  const complete = Sketch.revolve(profile);
-  const segment = Sketch.revolve(profile, { from: 0, to: 90 });
+  const complete = AutoMovieArchetypeSketch.revolve(profile);
+  const segment = AutoMovieArchetypeSketch.revolve(profile, { from: 0, to: 90 });
   assert.deepEqual(complete, { type: "revolve", profile });
   assert.deepEqual(segment, { type: "revolve", profile, arc: { from: 0, to: 90 } });
   const full = surface(complete);
@@ -99,7 +99,7 @@ test("a quarter revolution closes on its two radial faces", () => {
 test("a bevel cuts equal distances from all twelve edges", () => {
   for (const width of [0.4, 0.8])
     for (const inset of [0.01, 0.04]) {
-      const form = Sketch.bevel({ width, height: 0.6, depth: 0.2, inset });
+      const form = AutoMovieArchetypeSketch.bevel({ width, height: 0.6, depth: 0.2, inset });
       assert.deepEqual(form, { type: "bevel", width, height: 0.6, depth: 0.2, inset });
       const { points, has } = surface(form);
       for (const x of [-1, 1])
@@ -115,7 +115,7 @@ test("a bevel cuts equal distances from all twelve edges", () => {
 
 test("a block padded along Z keeps its crown within the stated length", () => {
   const size = { width: 0.4, height: 0.2, depth: 0.6, along: "z" as const, round: 0.02, crown: 0.04 };
-  const form = Sketch.padded(size);
+  const form = AutoMovieArchetypeSketch.padded(size);
   assert.deepEqual(form, { type: "padded", ...size });
   const { points } = surface(form);
   const span = (z: number) =>
@@ -123,24 +123,24 @@ test("a block padded along Z keeps its crown within the stated length", () => {
   assert.ok(Math.abs(span(-0.3) - 0.18) < 1e-9);
   assert.ok(Math.abs(span(0.26) - 0.18) < 1e-9);
   assert.ok(span(0.3) >= 0 && span(0.3) < 0.01);
-  refuses(Sketch.padded({ ...size, round: 0.11 }), /rims|corners|radius/i);
-  refuses(Sketch.padded({ ...size, crown: 0.58 }), /crown/i);
+  refuses(AutoMovieArchetypeSketch.padded({ ...size, round: 0.11 }), /rims|corners|radius/i);
+  refuses(AutoMovieArchetypeSketch.padded({ ...size, crown: 0.58 }), /crown/i);
 });
 
 test("a tube cuts a sharp mitre by default and rejects impossible runs", () => {
   const first = { toward: { x: 0, y: 1, z: 0 }, length: 0.4 };
   const last = { toward: { x: 1, y: 0, z: 0 }, length: 0.3 };
   const bend = { start: { x: 0, y: 0, z: 0 }, radius: 0.02, runs: [first, last] };
-  const form = Sketch.tube(bend);
+  const form = AutoMovieArchetypeSketch.tube(bend);
   assert.deepEqual(form, { type: "tube", ...bend });
   const { points } = surface(form);
   const joint = points.filter(([x, y]) => Math.abs(x + y - 0.4) < 1e-9);
   assert.ok(joint.length >= 4);
   for (const [x, , z] of joint) assert.ok(Math.abs(Math.hypot(x, z) - 0.02) < 1e-9);
   const vertical = (y: number) => ({ ...last, toward: { x: 0, y, z: 0 } });
-  refuses(Sketch.tube({ ...bend, runs: [first, vertical(2)] }), /unit direction/i);
-  refuses(Sketch.tube({ ...bend, runs: [first, vertical(-1)] }), /reverse/i);
-  refuses(Sketch.tube({ ...bend, setback: 0.35 }), /setback/i);
+  refuses(AutoMovieArchetypeSketch.tube({ ...bend, runs: [first, vertical(2)] }), /unit direction/i);
+  refuses(AutoMovieArchetypeSketch.tube({ ...bend, runs: [first, vertical(-1)] }), /reverse/i);
+  refuses(AutoMovieArchetypeSketch.tube({ ...bend, setback: 0.35 }), /setback/i);
 });
 
 const tetrahedron: IAutoMovieMesh = {
@@ -149,12 +149,12 @@ const tetrahedron: IAutoMovieMesh = {
 };
 
 test("a group offsets each body before turning its local reach", () => {
-  const form = Sketch.mesh(tetrahedron);
+  const form = AutoMovieArchetypeSketch.mesh(tetrahedron);
   const bodies = [
     { form, offset: { x: 1 }, turn: { z: 90 }, reach: { x: 0.4 } },
     { form, offset: { y: -1 }, turn: { x: -90 }, reach: { y: 0.5 } },
   ];
-  const group = Sketch.group(bodies);
+  const group = AutoMovieArchetypeSketch.group(bodies);
   assert.deepEqual(group, { type: "group", bodies });
   const { has } = surface(group);
   assert.ok(has(1, 0.4, 0) && has(1, 0.7, 0) && has(0.8, 0.4, 0));
@@ -162,10 +162,10 @@ test("a group offsets each body before turning its local reach", () => {
 });
 
 test("a supplied mesh preserves its vertices and winding and reports a missing vertex", () => {
-  const form = Sketch.mesh(tetrahedron);
+  const form = AutoMovieArchetypeSketch.mesh(tetrahedron);
   assert.deepEqual(form, { type: "mesh", mesh: tetrahedron });
   const { mesh } = surface(form);
   assert.deepEqual(Array.from(mesh.positions), tetrahedron.positions);
   assert.deepEqual(Array.from(mesh.indices!), tetrahedron.indices);
-  refuses(Sketch.mesh({ ...tetrahedron, indices: [0, 2, 4] }), /index|indices|vertex/i);
+  refuses(AutoMovieArchetypeSketch.mesh({ ...tetrahedron, indices: [0, 2, 4] }), /index|indices|vertex/i);
 });

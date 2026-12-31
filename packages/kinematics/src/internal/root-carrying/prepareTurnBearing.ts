@@ -18,7 +18,10 @@ import { inertiaOfMasses } from "../mass-leading/inertiaOfMasses";
 import type { massDuring } from "../mass-leading/massDuring";
 import type { prepareMassReaders } from "../mass-leading/prepareMassReaders";
 import { readMass } from "../mass-leading/readMass";
+import type { IMovingContact } from "../mass-movement/IMovingContact";
 import { limitsOfLoad } from "../mass-movement/limitsOfLoad";
+import { placeContactAt } from "../mass-movement/placeContactAt";
+import { prepareContactMotions } from "../mass-movement/prepareContactMotions";
 import type { BearsTurn } from "./BearsTurn";
 
 /**
@@ -83,6 +86,8 @@ export function prepareTurnBearing(
     }
     return spin;
   };
+  let bind: ReturnType<typeof prepareContactMotions> | undefined;
+  let unavailable = false;
   const bears: BearsTurn = ({ contacts }, second, { edge, sign }, change) => {
     const side: AutoMovieCompilerSide = sign > 0 ? "right" : "left";
     const record: IAutoMovieResolvedMass | null = recordAt(second, side);
@@ -106,11 +111,21 @@ export function prepareTurnBearing(
       read(record.load.moment),
       readMass(record, second, side),
     ];
+    // Even on a fixed base the pad can tip onto an edge or a single corner.
+    unavailable = false;
+    const bearing = contacts.map((contact: IMovingContact) => {
+      if (!contact.patches) return placeContactAt(contact, second, side);
+      bind ??= prepareContactMotions(() => { unavailable = true; });
+      return placeContactAt(bind(contact), second, side);
+    }).filter((contact) => contact !== null);
+    if (unavailable || !bearing.length) return true;
     const isBorne = (more: IAutoMovieVector3): boolean =>
-      limitsOfLoad({ force, moment: AutoMovieGeometryVector3.add(moment, more) }, centre, contacts.map((
-        { at },
-      ) => at), { body: "", part: "" }).length ===
-        0;
+      limitsOfLoad(
+        { force, moment: AutoMovieGeometryVector3.add(moment, more) },
+        centre,
+        bearing,
+        { body: "", part: "" },
+      ).length === 0;
     return isBorne(momentOf(spin, change)) || !isBorne({ x: 0, y: 0, z: 0 });
   };
 

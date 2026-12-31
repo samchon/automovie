@@ -3,7 +3,7 @@ import type { IAutoMovieRigSolid } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieKinematicsClearanceMeasuring as Measuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { viewPieces } from "../motion-measuring/viewPieces";
 import { acceptStaged } from "../test/acceptStaged";
 import { drawChain } from "../test/drawChain";
@@ -50,7 +50,7 @@ function pass(radius: number, margin: number, short: number, arm: number, sign: 
       },
     ],
   });
-  const prepared = acceptStaged(Measuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
+  const prepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
   const pieces = viewPieces(staging, motion);
   const measure = (end: number, start: number = 0) => acceptStaged(measureClearances({
     staging, schedule, pieces, prepared, moving: [{ body: 1, interval: { start, end } }], later: [], last: null,
@@ -89,7 +89,7 @@ test.each([8, 16])("a swinging pad asks for exact proof only once across %i reta
     };
     const moving = [{ body: 1, interval: { start: 0, end: 2 * MIDDLE } }];
     const props = { ...input, ground, moving, later: [], last: null };
-    const measured = acceptStaged(Measuring.measure(props));
+    const measured = acceptStaged(AutoMovieKinematicsClearanceMeasuring.measure(props));
     const expected = short < 0 ? 0 : 1;
     assert.equal(proofs, expected);
     assert.equal(measured.length, 1);
@@ -100,7 +100,7 @@ test.each([8, 16])("a swinging pad asks for exact proof only once across %i reta
     if (short > 0) assert.ok(worst !== null && Math.abs(least - distance(worst)) <= 1e-6);
     const lastSearch = { ...props, measured };
     for (let i = 0; i < count; ++i)
-      assert.deepEqual(acceptStaged(Measuring.measure({ ...props, lastSearch })), measured);
+      assert.deepEqual(acceptStaged(AutoMovieKinematicsClearanceMeasuring.measure({ ...props, lastSearch })), measured);
     assert.equal(proofs, expected);
   }
 });

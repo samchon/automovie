@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 
 /** Keep just the base frame if the stated profile cannot support the chain. */
@@ -11,7 +11,7 @@ export function profiledAnimalPart(
   const { base, totalKg, uses, joins, ports, sites, controls, rig } = assembly;
   const { [base]: root, ...members } = uses;
   const { base: origin, ...contacts } = ports!;
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base,
     uses: { [base]: root! },
     joins: {},

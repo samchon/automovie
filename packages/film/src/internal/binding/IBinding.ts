@@ -5,6 +5,7 @@ import type {
   IAutoMovieCompilerStaging,
   IAutoMovieDeclaration,
   IAutoMovieSceneMedium,
+  IAutoMovieScenePopulation,
   IAutoMovieSceneSky,
   IAutoMovieShot,
   IAutoMovieShotBound,
@@ -37,6 +38,8 @@ export interface IBinding {
   readonly sceneSky?: IAutoMovieSceneSky;
   /** Participating air media authored on the shot's scene, if any (#8924). */
   readonly sceneMedia?: readonly IAutoMovieSceneMedium[];
+  /** Crowds authored on the shot's scene, if any (#8817). */
+  readonly scenePopulations?: readonly IBinding.IPopulation[];
   /** Every body of the staging that has a picture. */
   readonly models: readonly {
     readonly id: string;
@@ -52,6 +55,13 @@ export namespace IBinding {
     IAutoMovieCompilerModel.ISource,
     IAutoMovieCompilerSelection<IAutoMovieDeclaration["type"]>
   >["target"];
+
+  /** A crowd as it is declared, with the declarations behind its model ids. */
+  export interface IPopulation {
+    readonly declared: IAutoMovieCompilerQueryContext.IData<IAutoMovieScenePopulation>;
+    /** Declared models by the ids of the design. An id without a declaration is absent. */
+    readonly models: ReadonlyMap<string, IAutoMovieCompilerSelection<IBinding.Subject>>;
+  }
 
   /** A scene from which a later one goes on. */
   export interface IEarlier {

@@ -9,14 +9,14 @@ import { readPart } from "../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeSleeve as Sleeve } from "./AutoMovieArchetypeSleeve";
-import { AutoMovieArchetypeTrapBar as TrapBar } from "./AutoMovieArchetypeTrapBar";
+import { AutoMovieArchetypeSleeve } from "./AutoMovieArchetypeSleeve";
+import { AutoMovieArchetypeTrapBar } from "./AutoMovieArchetypeTrapBar";
 
 test("turns both loaded sleeves independently around the measured welded frame", () => {
   const load = (boreDiameter: number) => ({
-    key: "disc", part: Sleeve.plate({ outerDiameter: 0.32, boreDiameter, thickness: 0.03, kg: 6 }),
+    key: "disc", part: AutoMovieArchetypeSleeve.plate({ outerDiameter: 0.32, boreDiameter, thickness: 0.03, kg: 6 }),
   });
-  const part = TrapBar.part({
+  const part = AutoMovieArchetypeTrapBar.part({
     colors: { frame: "#124563", sleeves: "#224564" },
     between: 1.4, flat: 0.6, spacing: 0.68, width: 0.8, handleDiameter: 0.036,
     frameKg: 18, massKg: 24, material: "aluminium", sleeve: 0.046, collar: 0.03, loadable: 0.35,
@@ -63,5 +63,5 @@ test("turns both loaded sleeves independently around the measured welded frame",
       assert.deepEqual(bar.port(other, state), bar.port(other));
     }
   });
-  refusePart(TrapBar.part({ sleeve: 0.046, leftPlates: [load(0.045)] }), /clearance/iu);
+  refusePart(AutoMovieArchetypeTrapBar.part({ sleeve: 0.046, leftPlates: [load(0.045)] }), /clearance/iu);
 });

@@ -1,12 +1,12 @@
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
-  IAutoMovieRigMass,
 } from "@automovie/interface";
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IMeasuringGround } from "../statement-measuring/IMeasuringGround";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
+import type { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { IStatedTie } from "./IStatedTie";
 
 /** Invariant topology and sweep metadata prepared once for a stated coupling. */
@@ -41,12 +41,6 @@ export interface ITieGround {
   /** Prebuilt per-body sweep plan when `!hasMassFrames`, else `null`. */
   readonly staticSweepPlan: readonly (IMeasuringGround.ISweepBody | undefined)[] | null;
 
-  /** Per-tie memoized link-mass tables and their findings for mass frames. */
-  readonly massesCache: Map<
-    number,
-    {
-      readonly masses: readonly IAutoMovieRigMass[];
-      readonly findings: readonly StagedFinding[];
-    }
-  >;
+  /** Weighs the links of each rig once, for all seconds at which the tie is read. */
+  readonly weigh: ReturnType<typeof prepareWeights>;
 }

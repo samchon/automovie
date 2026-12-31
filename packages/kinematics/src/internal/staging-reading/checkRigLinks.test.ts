@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryRigReadingOperations,
   AutoMovieGeometrySurfaceLineOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieRigSolidMesh } from "@automovie/interface";
@@ -30,8 +30,8 @@ test("admission checks each surface without preparing the line reader", () => {
       indices: Uint32Array.of(0, 1, end), closed: false,
     };
     const rig = { ...block, links: [{ ...block.links[0]!, solids: [hull, mesh] }] };
-    const report = Reading.openReport("AutoMovieKinematicsRigAdmission.admit");
-    const { layout } = Reading.readRigLaws(rig, report);
+    const report = AutoMovieGeometryRigReadingOperations.openReport("AutoMovieKinematicsRigAdmission.admit");
+    const { layout } = AutoMovieGeometryRigReadingOperations.readRigLaws(rig, report);
     vertices = 0;
     transforms = 0;
     checkRigLinks(layout, report);
@@ -57,8 +57,8 @@ test("admission checks empty and zero-area meshes before reading any surface", (
     },
     indices: empty ? new Uint32Array() : Uint32Array.of(0, 1, 2),
   }));
-  const report = Reading.openReport("AutoMovieKinematicsRigAdmission.admit");
-  const { layout } = Reading.readRigLaws({ ...block, links: [{ ...block.links[0]!, solids }] }, report);
+  const report = AutoMovieGeometryRigReadingOperations.openReport("AutoMovieKinematicsRigAdmission.admit");
+  const { layout } = AutoMovieGeometryRigReadingOperations.readRigLaws({ ...block, links: [{ ...block.links[0]!, solids }] }, report);
   visits = 0;
   checkRigLinks(layout, report);
   assert.equal(visits, 2);

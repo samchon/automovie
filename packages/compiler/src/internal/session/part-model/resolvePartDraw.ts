@@ -1,11 +1,15 @@
 import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerRegistry,
+  IAutoMovieCompilerModelProvider,
+  IAutoMovieCompiledModel,
   IAutoMovieModelChoice,
   IAutoMovieModelDraw,
   IAutoMovieModelOption,
   IAutoMovieModelReader,
 } from "@automovie/interface";
+
+import { setOwnProperty } from "../../records/setOwnProperty";
 
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
 
@@ -25,6 +29,7 @@ export function resolvePartDraw(
   seed: number | undefined,
   stated: Readonly<Record<string, number>>,
   explicitChoices?: Readonly<Record<string, string>>,
+  measured?: IAutoMovieCompilerModelProvider.ICarrier["measured"],
 ): IResolvedPartDraw {
   const mergedChoices =
     explicitChoices !== undefined && Object.keys(explicitChoices).length > 0 && draw.choices !== undefined
@@ -32,7 +37,7 @@ export function resolvePartDraw(
       : draw.choices;
   const effectiveDraw: IAutoMovieModelDraw =
     mergedChoices === draw.choices ? draw : { ...draw, choices: mergedChoices };
-  const drawn = AutoMovieGeometryModel.resolveDraw({ ...effectiveDraw, seed, fixed: stated });
+  const drawn = AutoMovieGeometryModel.resolveDraw({ ...effectiveDraw, seed, fixed: stated }, measured, "axis");
   const errors: Finding[] = [];
   const warnings: Finding[] = [...(drawn.warnings ?? [])];
   if (!drawn.success)
@@ -42,9 +47,10 @@ export function resolvePartDraw(
       else errors.push(error);
   const values: Record<string, number> = {};
   for (const [name, value] of Object.entries(drawn.value?.dimensions ?? {}))
-    if (value !== undefined) values[name] = value;
+    if (value !== undefined) setOwnProperty(values, name, value);
   return {
     values,
+    provenance: drawn.value?.provenance ?? { units: draw.units, models: {}, bands: {}, figures: {} },
     choices: drawn.value?.provenance.models ?? {},
     errors,
     warnings,
@@ -66,27 +72,29 @@ function applyChoiceOverrides(
         const sub = applyChoiceOverrides(opt.choices, overrides);
         if (sub !== opt.choices) {
           optionsChanged = true;
-          nextOptions[optName] = { ...opt, choices: sub };
+          setOwnProperty(nextOptions, optName, { ...opt, choices: sub });
           continue;
         }
       }
-      nextOptions[optName] = opt;
+      setOwnProperty(nextOptions, optName, opt);
     }
     if (hasOverride || optionsChanged) {
       changed = true;
-      out[axis] = {
+      setOwnProperty(out, axis, {
         ...choice,
         ...(hasOverride ? { value: overrides[axis] } : {}),
         ...(optionsChanged ? { options: nextOptions } : {}),
-      };
+      });
     } else {
-      out[axis] = choice;
+      setOwnProperty(out, axis, choice);
     }
   }
   return changed ? out : choices;
 }
 
 interface IResolvedPartDraw {
+  readonly provenance: IAutoMovieCompiledModel.IProvenance;
+
   /** Every size that has a value, by name. */
   readonly values: Readonly<Record<string, number>>;
 

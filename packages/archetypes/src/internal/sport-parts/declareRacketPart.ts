@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { ellipsePoint } from "../object-parts/ellipsePoint";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -102,23 +102,23 @@ export function declareRacketPart(
   const headLength: Measure = input.headLength ?? ref.headLength ?? fb.headLength;
   const length: Measure =
     input.length ??
-    (build === "blade" ? M.plus(headLength, handleLength) : (ref.length ?? fb.length));
+    (build === "blade" ? MEASURE.plus(headLength, handleLength) : (ref.length ?? fb.length));
   const thickness: Measure = input.thickness ?? fb.thickness;
   const gripDiameter: Measure =
     input.gripDiameter ??
     (input.gripCircumference !== undefined
-      ? M.over(input.gripCircumference, Math.PI)
+      ? MEASURE.over(input.gripCircumference, Math.PI)
       : bands.gripCircumference !== undefined && "minimum" in bands.gripCircumference
-        ? M.over(bandMiddle(bands.gripCircumference), Math.PI)
+        ? MEASURE.over(bandMiddle(bands.gripCircumference), Math.PI)
         : (ref.gripDiameter ?? fb.gripDiameter));
   const rimWidth: Measure = input.rimWidth ?? ref.rimWidth ?? fb.rimWidth;
   const neckRadius: Measure =
-    input.neckRadius ?? (throat === "shaft" ? M.times(0.5, thickness) : fb.neckRadius);
+    input.neckRadius ?? (throat === "shaft" ? MEASURE.times(0.5, thickness) : fb.neckRadius);
   const shoulder: Measure = input.shoulderAngle ?? ref.shoulderAngle ?? 45;
   const gauge: Measure = input.stringGauge ?? ref.stringGauge ?? 0.0013;
-  const rubber: Measure = input.rubberThickness ?? M.times(1 / 3, thickness);
+  const rubber: Measure = input.rubberThickness ?? MEASURE.times(1 / 3, thickness);
   const pitch: Measure = input.holePitch ?? ref.holePitch ?? 0.022;
-  const holeRadius: Measure = M.times(0.5, input.holeDiameter ?? ref.holeDiameter ?? 0.011);
+  const holeRadius: Measure = MEASURE.times(0.5, input.holeDiameter ?? ref.holeDiameter ?? 0.011);
   const mains = input.mains ?? sport.mains ?? 16;
   const crosses = input.crosses ?? sport.crosses ?? 19;
   const holeRings: number = input.holeRings ?? 3;
@@ -129,17 +129,17 @@ export function declareRacketPart(
       : (ref.mass ?? fb.mass));
   const colors = { ...RACQUET_COLORS.racket, ...input.colors };
 
-  const gripRadius: Measure = M.times(0.5, gripDiameter);
-  const radii = { x: M.times(0.5, headWidth), y: M.times(0.5, headLength) };
-  const bottom: Measure = M.times(-1, radii.y);
-  const middle: Measure = M.less(length, radii.y);
-  const foot: Measure = M.less(handleLength, middle);
+  const gripRadius: Measure = MEASURE.times(0.5, gripDiameter);
+  const radii = { x: MEASURE.times(0.5, headWidth), y: MEASURE.times(0.5, headLength) };
+  const bottom: Measure = MEASURE.times(-1, radii.y);
+  const middle: Measure = MEASURE.less(length, radii.y);
+  const foot: Measure = MEASURE.less(handleLength, middle);
 
   const crown: IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, string> = {
     center: { x: 0, y: 0 },
     radii,
-    from: M.less(shoulder, 90),
-    to: M.less(270, shoulder),
+    from: MEASURE.less(shoulder, 90),
+    to: MEASURE.less(270, shoulder),
     segments: (3 * SEGMENTS) / 4,
   };
   const oval: IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, string> = {
@@ -151,27 +151,27 @@ export function declareRacketPart(
   };
   const opening: IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, string> = {
     center: { x: 0, y: 0 },
-    radii: { x: M.less(radii.x, rimWidth), y: M.less(radii.y, rimWidth) },
+    radii: { x: MEASURE.less(radii.x, rimWidth), y: MEASURE.less(radii.y, rimWidth) },
     from: 0,
     to: 360,
     segments: SEGMENTS,
   };
   const armed: Outline = [
     crown,
-    { x: M.times(-1, neckRadius), y: foot },
+    { x: MEASURE.times(-1, neckRadius), y: foot },
     { x: neckRadius, y: foot },
   ];
-  const fork: Measure = M.plus(foot, M.times(2, rimWidth));
+  const fork: Measure = MEASURE.plus(foot, MEASURE.times(2, rimWidth));
   const gap: Outline = [
     {
-      center: { x: 0, y: M.times(-0.5, rimWidth) },
+      center: { x: 0, y: MEASURE.times(-0.5, rimWidth) },
       radii,
-      from: M.less(270, M.times(0.5, shoulder)),
-      to: M.plus(270, M.times(0.5, shoulder)),
+      from: MEASURE.less(270, MEASURE.times(0.5, shoulder)),
+      to: MEASURE.plus(270, MEASURE.times(0.5, shoulder)),
       segments: SEGMENTS / 8,
     },
-    { x: M.times(0.5, neckRadius), y: fork },
-    { x: M.times(-0.5, neckRadius), y: fork },
+    { x: MEASURE.times(0.5, neckRadius), y: fork },
+    { x: MEASURE.times(-0.5, neckRadius), y: fork },
   ];
   const body: Outline = throat === "split" ? armed : [oval];
   const gaps: Outline[] = throat === "split" ? [gap] : [];
@@ -188,7 +188,7 @@ export function declareRacketPart(
       weight: { type: "allocated" },
       // The wooden scales of a table tennis bat are flatter than the nominal grip.
       shape: build === "blade"
-        ? { type: "box", width: gripDiameter, height: handleLength, depth: M.times(0.8, gripDiameter) }
+        ? { type: "box", width: gripDiameter, height: handleLength, depth: MEASURE.times(0.8, gripDiameter) }
         : {
             type: "tube",
             stations: [
@@ -198,15 +198,15 @@ export function declareRacketPart(
             segments: built.flats,
             radii: "face",
           },
-      ...(build === "blade" ? { at: [0, M.times(0.5, handleLength), 0] as const } : {}),
+      ...(build === "blade" ? { at: [0, MEASURE.times(0.5, handleLength), 0] as const } : {}),
       drawing: dressOf(RACQUET_DRESSES[build], "handle"),
     },
   };
 
   if (throat === "shaft") {
-    const shaftTop: Measure = M.plus(
+    const shaftTop: Measure = MEASURE.plus(
       middle,
-      M.plus(bottom, build === "strung" ? M.times(0.5, rimWidth) : neckRadius),
+      MEASURE.plus(bottom, build === "strung" ? MEASURE.times(0.5, rimWidth) : neckRadius),
     );
     solids["throat"] = {
       material: "composite",
@@ -244,7 +244,7 @@ export function declareRacketPart(
       shape: {
         type: "extrusion",
         outer: [opening],
-        depth: M.times(2, gauge),
+        depth: MEASURE.times(2, gauge),
       },
       at: [0, middle, 0],
     };
@@ -256,7 +256,7 @@ export function declareRacketPart(
       at: [0, middle, 0],
     };
   } else if (build === "blade") {
-    const wood: Measure = M.less(thickness, M.times(2, rubber));
+    const wood: Measure = MEASURE.less(thickness, MEASURE.times(2, rubber));
     solids["head"] = {
       material: "wood",
       color: colors.blade,
@@ -265,7 +265,7 @@ export function declareRacketPart(
         type: "extrusion",
         outer: [
           crown,
-          { x: M.times(-1, gripRadius), y: bottom },
+          { x: MEASURE.times(-1, gripRadius), y: bottom },
           { x: gripRadius, y: bottom },
         ],
         depth: wood,
@@ -273,7 +273,7 @@ export function declareRacketPart(
       at: [0, middle, 0],
       drawing: headDrawing,
     };
-    const sideOffset: Measure = M.times(0.5, M.plus(wood, rubber));
+    const sideOffset: Measure = MEASURE.times(0.5, MEASURE.plus(wood, rubber));
     solids["frontRubber"] = {
       material: "rubber",
       color: colors.frontRubber,
@@ -286,7 +286,7 @@ export function declareRacketPart(
       color: colors.backRubber,
       weight: { type: "allocated" },
       shape: { type: "extrusion", outer: [crown], depth: rubber },
-      at: [0, middle, M.times(-1, sideOffset)],
+      at: [0, middle, MEASURE.times(-1, sideOffset)],
     };
   } else {
     solids["head"] = {
@@ -306,9 +306,9 @@ export function declareRacketPart(
   }
 
   const sites: Record<string, IStandingBodies.ISite> = {
-    grip: roundGrip([0, M.times(0.5, handleLength), 0], handleLength, gripRadius),
+    grip: roundGrip([0, MEASURE.times(0.5, handleLength), 0], handleLength, gripRadius),
     face: {
-      at: [0, middle, build === "strung" ? gauge : M.times(0.5, thickness)],
+      at: [0, middle, build === "strung" ? gauge : MEASURE.times(0.5, thickness)],
       turn: PART_FRAMES.Y_TO_POS_Z,
       surface: { type: "rectangle", width: headWidth, depth: headLength },
     },
@@ -322,14 +322,14 @@ export function declareRacketPart(
   if (throat === "split") {
     const joint = ellipsePoint("racketThroat", radii.y, radii.x, shoulder);
     const armBottom: Measure = handleLength;
-    const armTop: Measure = M.less(middle, joint.x);
-    const armRun: Measure = M.less(armTop, armBottom);
-    const armX: Measure = M.times(-0.5, M.plus(neckRadius, joint.y));
-    const across: Measure = M.less(neckRadius, joint.y);
+    const armTop: Measure = MEASURE.less(middle, joint.x);
+    const armRun: Measure = MEASURE.less(armTop, armBottom);
+    const armX: Measure = MEASURE.times(-0.5, MEASURE.plus(neckRadius, joint.y));
+    const across: Measure = MEASURE.less(neckRadius, joint.y);
     sites["throat"] = roundGrip(
-      [armX, M.plus(armBottom, M.times(0.5, armRun)), 0],
+      [armX, MEASURE.plus(armBottom, MEASURE.times(0.5, armRun)), 0],
       { dimension: "armLength" },
-      M.times(0.25, M.plus(rimWidth, thickness)),
+      MEASURE.times(0.25, MEASURE.plus(rimWidth, thickness)),
       { out: [0, 0, -1], along: [across, armRun, 0] },
     );
     arm = (part) => joint.bind(passedOn(part, {

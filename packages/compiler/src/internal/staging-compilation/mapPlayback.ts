@@ -23,11 +23,16 @@ export function mapPlayback<From extends Plan, To extends Plan>(
   convert: (timed: From) => To,
 ): Playback<To> {
   const { legs, reportBasis, ...rest } = played;
+  const final = reportBasis.type === "played" ? convert(reportBasis.timed) : undefined;
   return {
     ...rest,
     reportBasis: reportBasis.type === "standing"
       ? reportBasis
-      : { ...reportBasis, timed: convert(reportBasis.timed) },
-    ...(legs && { legs: legs.map((leg) => ({ ...leg, timed: convert(leg.timed) })) }),
+      : { ...reportBasis, timed: final! },
+    ...(legs && { legs: legs.map((leg) => ({
+      ...leg,
+      timed: reportBasis.type === "played" && leg.timed === reportBasis.timed
+        ? final! : convert(leg.timed),
+    })) }),
   };
 }

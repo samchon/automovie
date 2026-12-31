@@ -6,14 +6,16 @@ import { rigFinding } from "./rigFinding";
 /**
  * Name the balls whose border was not stated between the ranges of their two swings.
  *
- * A model states the range of each turn alone. The ball takes a quarter of an ellipse
- * between them, which is a guess wherever a swing has an end.
+ * Without a stated border the ball takes a quarter of an ellipse between the range of one
+ * swing and that of the other, which is a guess wherever a swing has an end.
  */
 export function assumedBorders(
   joints: readonly IAutoMovieRigJoint[],
 ): readonly IRigFinding[] {
   const assumed: readonly string[] = joints
-    .filter(({ motion }) => motion.type === "ball" && (motion.x.range !== null || motion.y.range !== null))
+    .filter(({ motion }) =>
+      motion.type === "ball" && motion.border === undefined &&
+      (motion.x.range !== null || motion.y.range !== null))
     .map(({ id }) => id);
   return assumed.length === 0 ? [] : [rigFinding({
     kind: "unsupported",

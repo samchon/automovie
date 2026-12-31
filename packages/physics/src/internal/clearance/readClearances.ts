@@ -42,10 +42,9 @@ export function readClearances(
   ) {
     let selectionValid: boolean = true;
     if (activeSelection !== undefined) {
-      const declaredLen: number = declared.length;
       for (let i: number = 0; i < activeSelection.length; ++i) {
         const idx: number = activeSelection[i]!;
-        if (!(idx >= 0 && idx < declaredLen && (idx | 0) === idx) || prepared.invalid?.has(idx)) {
+        if (declared[idx] === undefined || prepared.invalid?.has(idx)) {
           selectionValid = false;
           break;
         }

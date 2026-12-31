@@ -1,8 +1,9 @@
 import {
   AutoMovieGeometryMath,
-  type AutoMovieGeometrySparseQuadratic as Quadratic,
+  type AutoMovieGeometrySparseQuadratic,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IActiveProjectionState } from "./IActiveProjectionState";
 import type { IBearingQuestion } from "./IBearingQuestion";
@@ -32,12 +33,12 @@ import { projectContactBlocks } from "./projectContactBlocks";
 export function solveActiveProjection(
   question: IBearingQuestion,
   line: ILevelPoint,
-  about: Vector,
+  about: IAutoMovieVector3,
   length: number,
   targetX: number,
   targetZ: number,
   system: IBoundedValues,
-  matrix: Quadratic.IMatrix,
+  matrix: AutoMovieGeometrySparseQuadratic.IMatrix,
   state: IActiveProjectionState,
 ): {
   readonly result: IBoundedProjection;
@@ -187,7 +188,7 @@ export function solveActiveProjection(
 
 /** The greatest entry of each row, and its length. */
 /** The immutable CSC plan identifies the ordered slots, never their values. */
-function sameMatrix(a: Quadratic.IMatrix, b: Quadratic.IMatrix): boolean {
+function sameMatrix(a: AutoMovieGeometrySparseQuadratic.IMatrix, b: AutoMovieGeometrySparseQuadratic.IMatrix): boolean {
   if (a.start !== b.start || a.index !== b.index || a.rows !== b.rows ||
       a.columns !== b.columns || a.value.length !== b.value.length) return false;
   for (let at = 0; at < a.value.length; ++at)
@@ -196,7 +197,7 @@ function sameMatrix(a: Quadratic.IMatrix, b: Quadratic.IMatrix): boolean {
 }
 
 function multiply(
-  { rows, columns, start, index, value }: Quadratic.IMatrix,
+  { rows, columns, start, index, value }: AutoMovieGeometrySparseQuadratic.IMatrix,
   x: Float64Array,
 ): Float64Array {
   const ax: Float64Array = new Float64Array(rows);
@@ -219,12 +220,12 @@ function multiply(
 function verifyFiveChecks(
   question: IBearingQuestion,
   line: ILevelPoint,
-  about: Vector,
+  about: IAutoMovieVector3,
   length: number,
   targetX: number,
   targetZ: number,
   system: IBoundedValues,
-  matrix: Quadratic.IMatrix,
+  matrix: AutoMovieGeometrySparseQuadratic.IMatrix,
   sizes: ReturnType<typeof measureSupportRowSizes>,
   x: Float64Array,
   ax: Float64Array,
@@ -389,7 +390,7 @@ function verifyFiveChecks(
 
   const scale: number = Math.max(
     length,
-    AutoMovieGeometryMath.hypot(line.x - about.x, line.z - about.z),
+    AutoMovieGeometryVector3.horizontalDistance(line, about),
   );
   // Strictly preserve `question.near` AND bound induced positional error `posErr`
   // in metres so large-coordinate moment residuals (e.g. `x = ±65536`, `target = 2^-15`,

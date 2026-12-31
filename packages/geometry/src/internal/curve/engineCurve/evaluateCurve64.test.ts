@@ -100,6 +100,30 @@ describe("evaluateCurve64", () => {
     );
   });
 
+  test("admits the selected rational piece once for an evaluation", () => {
+    let reads: number = 0;
+    const weights: number[] = new Proxy([1, 2, 1], {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/.test(key)) reads += 1;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const arc: IAutoMovieCurvePrimitive64 = {
+      type: "bernstein",
+      name: "arc",
+      closed: false,
+      unit: "mm",
+      phaseUnit: "normalized",
+      phaseIntervals: [1],
+      pieces: [{ primitive: "rationalBezier", degree: 2, homogeneousNumerator: [[1, 0, 0], [2, 2, 0], [0, 1, 0]], weights }],
+    };
+    // At the middle the numerator is (5 / 4, 5 / 4) over 3 / 2.
+    const { point } = evaluateCurve64(arc, 0.5);
+    [5 / 6, 5 / 6, 0].forEach((value, axis) => assert.ok(Math.abs(point[axis]! - value) <= 1e-15, `${point}`));
+    // One read of the three weights admits them and one evaluates them.
+    assert.equal(reads, 6);
+  });
+
   test("refuses a negative or out-of-chart parameter", () => {
     assert.throws(() => evaluateCurve64(polyline, -1), /nonnegative curve parameter/);
     assert.throws(() => evaluateCurve64(polyline, 4), /Unresolved parameter partition/);

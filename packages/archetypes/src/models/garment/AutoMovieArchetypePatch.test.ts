@@ -4,15 +4,15 @@ import { it } from "vitest";
 import { nclose } from "@automovie/config";
 
 import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
-import { AutoMovieArchetypeDressing as D } from "./AutoMovieArchetypeDressing";
-import { AutoMovieArchetypeGarmentFabric as F } from "./AutoMovieArchetypeGarmentFabric";
+import { AutoMovieArchetypeDressing } from "./AutoMovieArchetypeDressing";
+import { AutoMovieArchetypeGarmentFabric } from "./AutoMovieArchetypeGarmentFabric";
 import { assertGarmentTranslation } from "../../internal/test/archetypes/assertGarmentTranslation";
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
-import { AutoMovieArchetypePatch as P } from "./AutoMovieArchetypePatch";
-import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypePatch } from "./AutoMovieArchetypePatch";
+import { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
 
 it("cuts a single free perimeter without inventing a skin hold", () => {
-  const shapes: P.IParams["shape"][] = [
+  const shapes: AutoMovieArchetypePatch.IParams["shape"][] = [
     { type: "strip", width: 0.02, length: 0.1 },
     { type: "cross", width: 0.02, length: 0.1 },
     { type: "x", width: 0.02, length: 0.1 },
@@ -22,7 +22,7 @@ it("cuts a single free perimeter without inventing a skin hold", () => {
     { type: "outline", points: [{ x: 0, y: 0 }, { x: 0.1, y: 0 }, { x: 0, y: 0.1 }] },
   ];
   for (const shape of shapes) {
-    const cut = cutGarment(P.draft(undefined, { density: 0.15, cut: {
+    const cut = cutGarment(AutoMovieArchetypePatch.draft(undefined, { density: 0.15, cut: {
       id: shape.type, shape, allowance: 0.001, grain: { x: 0, y: 1 },
     } }));
     assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
@@ -67,23 +67,23 @@ it("passes a patch's coverage request to the dressing without moving its rim", (
     ] }] }],
   };
   const placement = { translation: { x: 0.08, y: 0.23, z: 0.012 } };
-  const block = P.patch({
+  const block = AutoMovieArchetypePatch.patch({
     id: "pad", grain: { x: 1, y: 0 }, allowance: 0, coverage, placement,
     shape: { type: "strip", width: 0.06, length: 0.1 },
   });
-  const fabric = F.declare({ preset: "interlock", thickness: 0.001 });
-  const garment = G.draft(undefined, { id: "bandage", parts: [block], density: fabric.density });
+  const fabric = AutoMovieArchetypeGarmentFabric.declare({ preset: "interlock", thickness: 0.001 });
+  const garment = AutoMovieArchetypeGarment.draft(undefined, { id: "bandage", parts: [block], density: fabric.density });
   const cut = cutGarment(garment);
   assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
   assert.deepEqual(block.coverage, coverage);
   const positions = [0,0,0, 1,0,0, 1,1,0, 0,1,0];
-  const fit = archetypeFamilyCompiler.model.product(D.draft(undefined, {
+  const fit = archetypeFamilyCompiler.model.product(AutoMovieArchetypeDressing.draft(undefined, {
     id: "stand", coverage: block.coverage,
     wearer: {
       type: "surface", positions, indices: [0,1,2, 0,2,3],
       joints: { base: { x: 0, y: 0, z: 0 }, side: { x: 1, y: 0, z: 0 }, up: { x: 0, y: 1, z: 0 } },
     },
-    layers: [D.layer({
+    layers: [AutoMovieArchetypeDressing.layer({
       garment, fabric, id: "bandage", color: "#aa9988", clearance: 0.002, stretch: 0.05,
       at: { x: 0, y: 0, z: 0 },
     })],
@@ -106,7 +106,7 @@ it("passes a patch's coverage request to the dressing without moving its rim", (
 });
 
 it("measures a shifted patch against the same target at both standoff limits", () => {
-  const fabric = F.declare({ preset: "interlock", thickness: 0.001 });
+  const fabric = AutoMovieArchetypeGarmentFabric.declare({ preset: "interlock", thickness: 0.001 });
   const positions = [0,0,0, 1,0,0, 1,1,0, 0,1,0];
   const coverage = {
     standoff: { minimum: 0.005, maximum: 0.02 },
@@ -115,19 +115,19 @@ it("measures a shifted patch against the same target at both standoff limits", (
       { type: "before" as const, from: ["base"], to: [joint], share: 0.6 },
     ]) }] }],
   };
-  const pad = P.patch({
+  const pad = AutoMovieArchetypePatch.patch({
     id: "pad", grain: { x: 0, y: 1 }, allowance: 0, coverage,
     shape: { type: "strip", width: 0.3, length: 0.3 },
     placement: { translation: { x: 0, y: 0, z: 0 } },
   });
-  const garment = G.draft(undefined, { id: "pad", parts: [pad], density: fabric.density });
+  const garment = AutoMovieArchetypeGarment.draft(undefined, { id: "pad", parts: [pad], density: fabric.density });
   for (const [x, z, missing] of [[0.5, 0.012, 0], [0.6, 0.012, 0.01], [0.5, 0.003, 0.04], [0.5, 0.025, 0.04]] as const) {
-    const stack = D.draft(undefined, {
+    const stack = AutoMovieArchetypeDressing.draft(undefined, {
       id: "stand", coverage: pad.coverage, wearer: {
         type: "surface", positions, indices: [0,1,2, 0,2,3],
         joints: { base: { x: 0, y: 0, z: 0 }, side: { x: 1, y: 0, z: 0 }, up: { x: 0, y: 1, z: 0 } },
       },
-      layers: [D.layer({
+      layers: [AutoMovieArchetypeDressing.layer({
         garment, fabric, id: "pad", color: "#aa9988", clearance: 0.002, stretch: 0.05, at: { x, y: 0.5, z },
       })],
     });
@@ -162,8 +162,8 @@ it("exposes every radial edge through a scoped port", () => {
     { type: "star", radius: 0.05, inner: 0.02, tips: 5 },
     { type: "disc", radius: 0.05, segments: 7 },
   ] as const) {
-    const part = P.patch({ id: "seal", grain: { x: 1, y: 0 }, allowance: 0, shape });
-    const block = G.block({ id: "badge", part });
+    const part = AutoMovieArchetypePatch.patch({ id: "seal", grain: { x: 1, y: 0 }, allowance: 0, shape });
+    const block = AutoMovieArchetypeGarment.block({ id: "badge", part });
     const expanded = AutoMovieCompiler.expandGarmentGroups(block);
     assert.ok(expanded.success, expanded.success ? "" : JSON.stringify(expanded.errors));
     const { ports, pieces } = expanded.value;
@@ -173,14 +173,14 @@ it("exposes every radial edge through a scoped port", () => {
     assert.equal(pieces[0]!.runs.length, count);
     for (const [i, edge] of pieces[0]!.runs.entries()) {
       const key = `edge${i}`;
-      const port: G.IPort = ports[key]!;
+      const port: AutoMovieArchetypeGarment.IPort = ports[key]!;
       assert.equal(edge.id, `badge.${key}`);
       assert.equal(edge.from, `badge.corner${i}`);
       assert.deepEqual(port.runs.map(({ piece, run }) => [piece, run]), [["badge.seal", edge.id]]);
       assert.deepEqual(port.spans.map(({ panel, edge, from, to }) => [panel, edge, from, to]),
         [["badge.seal", edge.id, 0, 1]]);
     }
-    const cut = cutGarment(G.draft(undefined, { id: "mark", density: 0.15, parts: [block] }));
+    const cut = cutGarment(AutoMovieArchetypeGarment.draft(undefined, { id: "mark", density: 0.15, parts: [block] }));
     assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
     assert.equal(cut.value.pattern.panels[0]!.edges.length, count);
     assert.deepEqual([...new Set(cut.value.topology!.rims[0]!.names)], ["badge.seal.rim"]);
@@ -189,8 +189,8 @@ it("exposes every radial edge through a scoped port", () => {
 
 it("keeps a valid patch beside a rejected scoped disc", () => {
   const base = { id: "seal", grain: { x: 1, y: 0 }, allowance: 0 };
-  const disc = (segments: number) => P.patch({ ...base, shape: { type: "disc", radius: 0.05, segments } });
-  const draft = G.draft(undefined, {
+  const disc = (segments: number) => AutoMovieArchetypePatch.patch({ ...base, shape: { type: "disc", radius: 0.05, segments } });
+  const draft = AutoMovieArchetypeGarment.draft(undefined, {
     id: "pair", density: 0.15,
     parts: [{ id: "bad", part: disc(2.5) }, { id: "good", part: disc(6) }],
   });
@@ -204,15 +204,15 @@ it("keeps a valid patch beside a rejected scoped disc", () => {
 });
 
 it("reports a star without recessed valleys", () => {
-  const patch = P.patch({ id: "badge", grain: { x: 1, y: 0 }, allowance: 0,
+  const patch = AutoMovieArchetypePatch.patch({ id: "badge", grain: { x: 1, y: 0 }, allowance: 0,
     shape: { type: "star", radius: 0.03, inner: 0.04, tips: 6 } });
-  const cut = cutGarment(G.draft(undefined, { id: "mark", parts: [patch], density: 0.1 }));
+  const cut = cutGarment(AutoMovieArchetypeGarment.draft(undefined, { id: "mark", parts: [patch], density: 0.1 }));
   assert.ok(!cut.success && cut.errors.some((e) => e.path.includes("badge.inner")));
 });
 
 it("rejects a fractional tip count before laying out a star", () => {
   for (const tips of [4.5, 2, 2 ** 32]) {
-    const draft = P.draft(undefined, { density: 0.2, cut: {
+    const draft = AutoMovieArchetypePatch.draft(undefined, { density: 0.2, cut: {
       id: "seal", grain: { x: 1, y: 0 }, allowance: 0,
       shape: { type: "star", radius: 0.05, inner: 0.02, tips },
     } });

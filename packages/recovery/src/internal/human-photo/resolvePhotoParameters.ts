@@ -4,32 +4,32 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieRecoveryHumanPhoto as Photo } from "../../photo/AutoMovieRecoveryHumanPhoto";
+import type { AutoMovieRecoveryHumanPhoto } from "../../photo/AutoMovieRecoveryHumanPhoto";
 import { assemblePhotoParameters } from "./assemblePhotoParameters";
 import { assumePhotoStature } from "./assumePhotoStature";
 
 /** Resolve what Human admits of the input, and hand its findings on beside it. */
 export function resolvePhotoParameters<Estimate>(
-  input: Photo.IResolution | string,
-  human: Photo.IHuman<Estimate>,
+  input: AutoMovieRecoveryHumanPhoto.IResolution | string,
+  human: AutoMovieRecoveryHumanPhoto.IHuman<Estimate>,
 ): IAutoMovieResult<
-  Photo.IPreview<Estimate>,
+  AutoMovieRecoveryHumanPhoto.IPreview<Estimate>,
   IAutoMovieAdmissionError<"human">,
-  Photo.IPreview<Estimate> | null
+  AutoMovieRecoveryHumanPhoto.IPreview<Estimate> | null
 > {
   type Preview = IAutoMovieResult<
-    Photo.IPreview<Estimate>,
+    AutoMovieRecoveryHumanPhoto.IPreview<Estimate>,
     IAutoMovieAdmissionError<"human">,
-    Photo.IPreview<Estimate> | null
+    AutoMovieRecoveryHumanPhoto.IPreview<Estimate> | null
   >;
   function preview(
     checked: IAutoMovieResult<
-      Photo.IAdmission,
+      AutoMovieRecoveryHumanPhoto.IAdmission,
       IAutoMovieAdmissionError<"human">,
-      Photo.IAdmission | null
+      AutoMovieRecoveryHumanPhoto.IAdmission | null
     >,
   ): Preview {
-    function measure(author: Photo.IAdmission): Photo.IPreview<Estimate> {
+    function measure(author: AutoMovieRecoveryHumanPhoto.IAdmission): AutoMovieRecoveryHumanPhoto.IPreview<Estimate> {
       const { parameters } = author;
       return {
         parameters,
@@ -46,7 +46,7 @@ export function resolvePhotoParameters<Estimate>(
   }
   if (typeof input === "string")
     return preview(human.AutoMovieHumanParameters.decode(input, "auto"));
-  const { measurement, prior }: Photo.IResolution = input;
+  const { measurement, prior }: AutoMovieRecoveryHumanPhoto.IResolution = input;
   function resolve(parameters: IAutoMovieHumanParameters): Preview {
     return prior === undefined
       ? preview(human.AutoMovieHumanParameters.admit(parameters))
@@ -84,7 +84,7 @@ export function resolvePhotoParameters<Estimate>(
       ...beside,
     };
   // The author record and the survey evidence keep what the photos told alone.
-  const value: Photo.IPreview<Estimate> = {
+  const value: AutoMovieRecoveryHumanPhoto.IPreview<Estimate> = {
     ...told.value,
     parameters: scaled.value.parameters,
     measures: scaled.value.measures,

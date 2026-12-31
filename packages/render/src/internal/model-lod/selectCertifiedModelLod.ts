@@ -18,7 +18,7 @@ const DEFAULT_MAX_NORMAL_ANGLE_DEGREES: number = 0.5;
  * - Never calls `camera.updateProjectionMatrix()`, preserving custom cropped
  *   and shifted projections bit-for-bit.
  * - Honors moved parents via `updateWorldPlacement`, non-unit meters-to-world
- *   scaling via `mesh.matrixWorld` column norms, zoom-between-choices via
+ *   scaling of lengths and of normal angles, zoom-between-choices via
  *   optional `nextCamera`, shading normal limits, motion deformation margins,
  *   silhouette ownership, alpha holes, adjacent tiers and promotion budgets.
  * - Always falls back to full resolution (tier 0) whenever certification fails
@@ -158,6 +158,7 @@ export function selectCertifiedModelLod(
     let focalLengthX: number = primaryView!.focalLengthX;
     let focalLengthY: number = primaryView!.focalLengthY;
     let maxStretch: number = stretch1;
+    let maxTurn: number = upperBoundConditionNumber(toCamera1);
 
     if (nextView !== null) {
       const toCamera2: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(
@@ -177,20 +178,24 @@ export function selectCertifiedModelLod(
       focalLengthX = Math.max(focalLengthX, nextView.focalLengthX);
       focalLengthY = Math.max(focalLengthY, nextView.focalLengthY);
       maxStretch = Math.max(maxStretch, stretch2);
+      maxTurn = Math.max(maxTurn, upperBoundConditionNumber(toCamera2));
     }
 
     // Scale local-space geometric error by the conservative operator-norm upper
     // bound of cameraInverseWorld * meshWorld (honoring parent non-uniform scale
-    // composed with child rotation/shear and camera scale).
-    const scaledCert: AutoMovieGeometryMeshReduction.ICertificate =
-      maxStretch === 1
-        ? cert
-        : {
-            ...cert,
-            forwardError: cert.forwardError * maxStretch,
-            reverseError: cert.reverseError * maxStretch,
-            twoSidedError: cert.twoSidedError * maxStretch,
-          };
+    // composed with child rotation/shear and camera scale). The inverse transpose
+    // that carries the normals stretches an arc by at most the condition number.
+    // The tier bounds the turn between the vertices too, the certificate does not.
+    const scaledCert: AutoMovieGeometryMeshReduction.ICertificate = {
+      ...cert,
+      forwardError: cert.forwardError * maxStretch,
+      reverseError: cert.reverseError * maxStretch,
+      twoSidedError: cert.twoSidedError * maxStretch,
+      maxNormalAngleDegrees:
+        tier.maxNormalAngleDegrees === 0
+          ? 0
+          : Math.min(180, tier.maxNormalAngleDegrees * maxTurn),
+    };
 
     const view: AutoMovieGeometryMeshReduction.IProjectedErrorView = {
       projection: primaryView!.projection,
@@ -360,6 +365,52 @@ function upperBoundOperatorNorm(matrix: THREE.Matrix4): number {
   const normInf: number = Math.max(a00 + a01 + a02, a10 + a11 + a12, a20 + a21 + a22);
   const holder: number = Math.sqrt(norm1 * normInf);
   return Math.min(frob, holder);
+}
+
+/**
+ * Upper bound of the greatest singular value of the 3x3 linear part over its
+ * least, or `Infinity` when the part is too close to singular to tell.
+ *
+ * Gershgorin discs bound the eigenvalues of the Gram matrix `G`. They are exact
+ * where the scale follows the axes, and one for a rotation. Elsewhere the least
+ * eigenvalue is also at least `4 * det(G) / trace(G)^2`, because the product of
+ * the other two is at most the square of their mean.
+ */
+function upperBoundConditionNumber(matrix: THREE.Matrix4): number {
+  const e = matrix.elements;
+  const linear: readonly number[] = [
+    e[0]!, e[1]!, e[2]!, e[4]!, e[5]!, e[6]!, e[8]!, e[9]!, e[10]!,
+  ];
+  // Unit entries keep the products below within range.
+  const largest: number = linear.reduce(
+    (most: number, entry: number): number => Math.max(most, Math.abs(entry)),
+    0,
+  );
+  const [ax, ay, az, bx, by, bz, cx, cy, cz] = linear.map(
+    (entry: number): number => entry / largest,
+  ) as [number, number, number, number, number, number, number, number, number];
+  const aa: number = ax * ax + ay * ay + az * az;
+  const bb: number = bx * bx + by * by + bz * bz;
+  const cc: number = cx * cx + cy * cy + cz * cz;
+  const ab: number = Math.abs(ax * bx + ay * by + az * bz);
+  const bc: number = Math.abs(bx * cx + by * cy + bz * cz);
+  const ca: number = Math.abs(cx * ax + cy * ay + cz * az);
+  const trace: number = aa + bb + cc;
+  // Each sum above takes fewer than sixteen roundings of at most the trace.
+  const rounding: number = 16 * Number.EPSILON * trace;
+  const volume: number = Math.max(
+    0,
+    Math.abs(
+      ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx),
+    ) - rounding * Math.sqrt(trace),
+  );
+  const greatest: number =
+    Math.min(trace, Math.max(aa + ab + ca, bb + ab + bc, cc + bc + ca)) + rounding;
+  const least: number = Math.max(
+    Math.min(aa - ab - ca, bb - ab - bc, cc - bc - ca) - rounding,
+    (4 * volume * volume) / (trace * trace) * (1 - 16 * Number.EPSILON),
+  );
+  return least > 0 ? Math.sqrt(greatest / least) : Infinity;
 }
 
 function extractCameraMetrics(

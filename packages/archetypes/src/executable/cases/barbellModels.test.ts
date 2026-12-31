@@ -5,19 +5,19 @@ import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent"
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
 import { GYM_INPUTS } from "./internal/GYM_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 
 describe("a barbell", (): void => {
   test("keeps its mass and its shaft between the collars at every grip", (): void => {
     for (const grip of [0.6, 1.07, 1.2]) {
-      const publication = requireArchetypeFixture(compiler.model.compile(
+      const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypeBarbell.create({
           ...GYM_INPUTS.barbell, kind: "mens", grip, load: 20, disc: 0.45, stack: 0.08,
         }, 1),
       ));
       const barbell = publication.model;
       assert.ok(Math.abs(barbell.properties!.mass - 60) < 1e-9, `mass at ${grip}`);
-      const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
+      const reader = requireArchetypeFixture(archetypeFamilyCompiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
       const { low, high } = archetypeExtent(reader, "x",
         barbell.parts.map(({ id }) => id).filter((id) => id.startsWith("shaft")),
       );

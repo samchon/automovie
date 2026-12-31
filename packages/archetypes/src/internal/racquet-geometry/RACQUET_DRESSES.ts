@@ -1,7 +1,7 @@
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { carvedForm } from "../detail-forms/carvedForm";
@@ -51,6 +51,6 @@ export const RACQUET_DRESSES = {
     [1, 0.72], [1.03, 0.73], [1.03, 0.93], [1, 0.94], [1, 0.97], [0.95, 1],
   ])]],
   tableTennisTable: [
-    [/^top$/, A.sheetY], [/^post-/, ROUND_DRESSES.bar], [/^clamp-/, A.sheetY], [/^leg-/, A.tubeY],
+    [/^top$/, APPARATUS_DRESSES.sheetY], [/^post-/, ROUND_DRESSES.bar], [/^clamp-/, APPARATUS_DRESSES.sheetY], [/^leg-/, APPARATUS_DRESSES.tubeY],
   ],
 } as const satisfies Readonly<Record<string, readonly IDetailForm.Row[]>>;

@@ -18,7 +18,8 @@ import { passedOn } from "../part-templates/mechanism/passedOn";
 import { SCARF_LOOK } from "./SCARF_LOOK";
 import { SCARF_TURNS } from "./SCARF_TURNS";
 import { rollSection } from "./rollSection";
-import { FLAT_SCARF_DRAW, scarfDraw } from "./scarfDraw";
+import { FLAT_SCARF_DRAW } from "./FLAT_SCARF_DRAW";
+import { scarfDraw } from "./scarfDraw";
 
 type Measure = IObjectPart.Measure;
 

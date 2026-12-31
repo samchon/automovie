@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Angle } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -109,12 +109,12 @@ test.each([0.4, 0.5].flatMap((duration) => [false, true].flatMap((loaded) =>
   assert.equal(played.checked.violations.length, 0, details());
   for (let i = 0; i <= 128; ++i) {
     const t = 0.6 + (end - 0.6) * i / 128;
-    const first = Angle.radians(evaluateStagedCurve(a, t)[0]!);
-    const last = first + Angle.radians(evaluateStagedCurve(b, t)[0]!);
-    const height = 0.6 * (Angle.cos(first) + Angle.cos(last));
+    const first = AutoMovieGeometryMath.radians(evaluateStagedCurve(a, t)[0]!);
+    const last = first + AutoMovieGeometryMath.radians(evaluateStagedCurve(b, t)[0]!);
+    const height = 0.6 * (AutoMovieGeometryMath.cos(first) + AutoMovieGeometryMath.cos(last));
     assert.ok(Math.abs(height - 0.2) <= 0.001, JSON.stringify({ t, height }) + details());
     if (loaded && t <= 1.1) {
-      const depth = 0.6 * (Angle.sin(first) + Angle.sin(last));
+      const depth = 0.6 * (AutoMovieGeometryMath.sin(first) + AutoMovieGeometryMath.sin(last));
       const loadDepth = acceptStaged(readPose({
         passes: timed.passes, staging: timed.staging, bodies: [1],
         pieces: played.movement.pieces, second: t, side: "right",

@@ -1,4 +1,4 @@
-import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
@@ -42,7 +42,7 @@ function headOf({ neck, atlas }: Readonly<Record<string, AutoMovieVector3Tuple>>
     detail: 5, start: at(-0.1), end: at(2.7),
     rows: [0, 1, 2].map((share) => Array.from({ length: 24 }, (_, i): AutoMovieVector3Tuple => {
       const turn: number = 2 * Math.PI * i / 24;
-      return V.add(at(share), [52 * AutoMovieGeometryMath.cos(turn), 0, 52 * AutoMovieGeometryMath.sin(turn)]);
+      return AutoMovieGeometrySolidVector.add(at(share), [52 * AutoMovieGeometryMath.cos(turn), 0, 52 * AutoMovieGeometryMath.sin(turn)]);
     })),
   };
 }
@@ -138,7 +138,7 @@ describe.each(Object.entries({ F1: F1_PARAMETERS, "average woman": F_AVERAGE_PAR
       const { trunk, arm, leg } = layout();
       const far: string[] = Object.entries({ trunk, arm, leg }).flatMap(([part, sketch]) => sketch!.rows.slice(1).flatMap((row, i) => row.flatMap((point, k) => {
         const near: AutoMovieVector3Tuple = sketch!.rows[i]![k]!;
-        const way: number = V.norm(V.sub(point, near));
+        const way: number = AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(point, near));
         return way < 39 ? [] : [`${part} row ${i + 1}, point ${k}: ${way.toFixed(1)} mm from ${near.map((one) => one.toFixed(1)).join(", ")} to ${point.map((one) => one.toFixed(1)).join(", ")}`];
       })));
       assert.deepEqual(far, []);
@@ -217,17 +217,17 @@ describe.each(Object.entries({ F1: F1_PARAMETERS, "average woman": F_AVERAGE_PAR
       // even with a continuous silhouette. Either diagonal may be cut.
       const normal = (grid: typeof rows, i: number, k: number, j: number, l: number) => {
         const from = grid[i]![k]!;
-        return V.cross(V.sub(grid[j]![k]!, from), V.sub(grid[i]![l]!, from));
+        return AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(grid[j]![k]!, from), AutoMovieGeometrySolidVector.sub(grid[i]![l]!, from));
       };
       for (const [i, row] of rows.entries()) for (const [k, point] of row.entries()) {
         for (const j of [i - 1, i + 1]) if (rows[j]) for (const l of [(k + 1) % row.length, (k + row.length - 1) % row.length]) {
           const raw = hand.arm.rows;
           if (point[2] === raw[i]![k]![2] && row[l]![2] === raw[i]![l]![2] && rows[j]![k]![2] === raw[j]![k]![2]) continue;
-          assert.ok(V.dot(normal(raw, i, k, j, l), normal(rows, i, k, j, l)) > 0, `arm face at ${i}/${k} towards ${j}/${l}`);
+          assert.ok(AutoMovieGeometrySolidVector.dot(normal(raw, i, k, j, l), normal(rows, i, k, j, l)) > 0, `arm face at ${i}/${k} towards ${j}/${l}`);
         }
       }
       const groove = (k: number, sign: 1 | -1): number => {
-        const course = rows.filter((row) => V.dot(V.sub(pit.point, row[k]!), pit.normal) > 0).map((row) => {
+        const course = rows.filter((row) => AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(pit.point, row[k]!), pit.normal) > 0).map((row) => {
           const point: AutoMovieVector3Tuple = row[k]!;
           return Math.max(sign * (point[2] - middle[2]), over(point, sign));
         });

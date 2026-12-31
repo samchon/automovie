@@ -1,4 +1,4 @@
-import { facingInto as build } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieFrameOffset, IAutoMovieFrameReference } from "@automovie/interface";
 
 import { turnBy } from "./turnBy";
@@ -10,5 +10,5 @@ import { turnBy } from "./turnBy";
  * turn about +Z one of them agrees with the other, and both +Z run the same way.
  */
 export function facingInto(site: IAutoMovieFrameReference): IAutoMovieFrameOffset {
-  return build(turnBy, site);
+  return testInputs.facingInto(turnBy, site);
 }

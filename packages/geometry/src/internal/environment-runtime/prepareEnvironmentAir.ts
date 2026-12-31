@@ -9,6 +9,7 @@ import type {
 
 import { expBinary64 } from "../binary64/binary64Operations/expBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { inPlanarRegion } from "../planar-region/inPlanarRegion";
 import { inverse, preparePoint } from "../rigid-transforms/rigidTransform";
@@ -19,8 +20,7 @@ import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
 import { collisionIndex } from "./collisionIndex";
 import { prepareRegionParents } from "./prepareRegionParents";
 import { prepareRegionContains } from "./prepareRegionContains";
-
-const EPS: number = 1e-9;
+import { roundedBounds } from "./roundedBounds";
 
 interface IPreparedAirRegion {
   readonly index: number;
@@ -46,6 +46,8 @@ interface IPreparedPortalSpill {
   readonly bounds: IAutoMovieWorldBounds;
   readonly origin: IAutoMovieVector3;
   readonly reach: number;
+  /** Distance that rounding can add to a point at `reach`. */
+  readonly rounding: number;
 }
 
 interface ISweepEvent {
@@ -164,9 +166,11 @@ export function prepareEnvironmentAir(props: {
   for (const portal of props.portals ?? []) {
     if (portal.open === false) continue;
     const owner = preparedBySpaceId.get(portal.spaceId);
-    if (!owner || !owner.resolvedMedium || !(owner.portalReach > 0)) continue;
+    if (!owner || !owner.resolvedMedium || owner.portalReach === 0) continue;
     const reach: number = owner.portalReach;
     const c = portal.frame.position;
+    const min: IAutoMovieVector3 = { x: c.x - reach, y: c.y - reach, z: c.z - reach };
+    const max: IAutoMovieVector3 = { x: c.x + reach, y: c.y + reach, z: c.z + reach };
     spills.push({
       index: spills.length,
       id: portal.id,
@@ -174,15 +178,27 @@ export function prepareEnvironmentAir(props: {
       medium: owner.resolvedMedium,
       origin: c,
       reach,
-      bounds: {
-        min: { x: c.x - reach, y: c.y - reach, z: c.z - reach },
-        max: { x: c.x + reach, y: c.y + reach, z: c.z + reach },
-      },
+      rounding: placeWeldDistance([min, max]),
+      bounds: { min, max },
     });
   }
 
-  const regionIndex = prepared.length > 0 ? collisionIndex(prepared) : null;
-  const spillIndex = spills.length > 0 ? collisionIndex(spills) : null;
+  // Each index reaches as far as the test that follows it, so it loses no point on a wall.
+  const regionIndex = prepared.length > 0
+    ? collisionIndex(prepared.map((region) => ({ region, bounds: roundedBounds(region.bounds) })))
+    : null;
+  const spillIndex = spills.length > 0
+    ? collisionIndex(spills.map((spill) => {
+        const { rounding, bounds: { min, max } } = spill;
+        return {
+          spill,
+          bounds: {
+            min: { x: min.x - rounding, y: min.y - rounding, z: min.z - rounding },
+            max: { x: max.x + rounding, y: max.y + rounding, z: max.z + rounding },
+          },
+        };
+      }))
+    : null;
 
   const isAncestor = (anc: IPreparedAirRegion, desc: IPreparedAirRegion): boolean =>
     anc.index !== desc.index && anc.tin < desc.tin && desc.tout <= anc.tout;
@@ -218,46 +234,51 @@ export function prepareEnvironmentAir(props: {
   };
 
   const chooseRegionAt = (
-    candidates: readonly IPreparedAirRegion[],
     point: IAutoMovieVector3,
     onRegionVisited?: (spaceId: string) => void,
   ): IPreparedAirRegion | null => {
     const hits: IPreparedAirRegion[] = [];
-    for (const c of candidates) {
-      onRegionVisited?.(c.record.spaceId);
-      if (pointInBounds(point, c.bounds) && c.contains(point)) {
-        hits.push(c);
-      }
+    for (const { region } of regionIndex ? regionIndex({ min: point, max: point }) : []) {
+      onRegionVisited?.(region.record.spaceId);
+      if (region.contains(point)) hits.push(region);
     }
     return pickWinningRegion(hits);
+  };
+
+  /** The region's own air comes first, then the earliest spill of another region, then the ambient air. */
+  const locateMedium = (
+    point: IAutoMovieVector3,
+    onRegionVisited?: (spaceId: string) => void,
+  ): {
+    readonly spaceId: string | null;
+    readonly bounds: IAutoMovieWorldBounds | null;
+    readonly medium: IAutoMovieMedium | null;
+  } => {
+    const hit = chooseRegionAt(point, onRegionVisited);
+    if (spillIndex !== null && (hit === null || hit.resolvedMedium === null)) {
+      for (const { spill } of spillIndex({ min: point, max: point })) {
+        if (hit !== null && spill.spaceId === hit.record.spaceId) continue;
+        const d: number = hypotBinary64(
+          hypotBinary64(point.x - spill.origin.x, point.y - spill.origin.y),
+          point.z - spill.origin.z,
+        );
+        if (d <= spill.reach + spill.rounding) {
+          return { spaceId: spill.spaceId, bounds: spill.bounds, medium: spill.medium };
+        }
+      }
+    }
+    if (hit !== null) {
+      return { spaceId: hit.record.spaceId, bounds: hit.bounds, medium: hit.resolvedMedium };
+    }
+    return { spaceId: null, bounds: null, medium: ambient };
   };
 
   const mediumAt = (
     point: IAutoMovieVector3,
     onRegionVisited?: (spaceId: string) => void,
   ): { readonly spaceId: string | null; readonly medium: IAutoMovieMedium | null } => {
-    const queryBox: IAutoMovieWorldBounds = { min: point, max: point };
-    const candidates = regionIndex ? regionIndex(queryBox) : [];
-    const hit = chooseRegionAt(candidates, point, onRegionVisited);
-    if (hit !== null && hit.resolvedMedium !== null) {
-      return { spaceId: hit.record.spaceId, medium: hit.resolvedMedium };
-    }
-    if (spillIndex !== null) {
-      for (const spill of spillIndex(queryBox)) {
-        if (hit !== null && spill.spaceId === hit.record.spaceId) continue;
-        const d: number = hypotBinary64(
-          hypotBinary64(point.x - spill.origin.x, point.y - spill.origin.y),
-          point.z - spill.origin.z,
-        );
-        if (d <= spill.reach + weldDistance(1 + spill.reach)) {
-          return { spaceId: spill.spaceId, medium: spill.medium };
-        }
-      }
-    }
-    if (hit !== null) {
-      return { spaceId: hit.record.spaceId, medium: hit.resolvedMedium };
-    }
-    return { spaceId: null, medium: ambient };
+    const { spaceId, medium } = locateMedium(point, onRegionVisited);
+    return { spaceId, medium };
   };
 
   const mediaFor = (
@@ -267,36 +288,14 @@ export function prepareEnvironmentAir(props: {
     readonly bounds: IAutoMovieWorldBounds | null;
     readonly medium: IAutoMovieMedium;
   }[] => {
-    const queryBox: IAutoMovieWorldBounds = { min: cameraPoint, max: cameraPoint };
-    const candidates = regionIndex ? regionIndex(queryBox) : [];
-    const hit = chooseRegionAt(candidates, cameraPoint);
-    if (hit !== null && hit.resolvedMedium !== null) {
-      return [{ spaceId: hit.record.spaceId, bounds: hit.bounds, medium: hit.resolvedMedium }];
-    }
-    if (spillIndex !== null) {
-      for (const spill of spillIndex(queryBox)) {
-        if (hit !== null && spill.spaceId === hit.record.spaceId) continue;
-        const d: number = hypotBinary64(
-          hypotBinary64(cameraPoint.x - spill.origin.x, cameraPoint.y - spill.origin.y),
-          cameraPoint.z - spill.origin.z,
-        );
-        if (d <= spill.reach + weldDistance(1 + spill.reach)) {
-          return [{ spaceId: spill.spaceId, bounds: spill.bounds, medium: spill.medium }];
-        }
-      }
-    }
-    if (hit !== null) return [];
-    return ambient
-      ? [{ spaceId: null, bounds: null, medium: ambient }]
-      : [];
+    const { spaceId, bounds, medium } = locateMedium(cameraPoint);
+    return medium === null ? [] : [{ spaceId, bounds, medium }];
   };
 
   const precipitationAt = (
     point: IAutoMovieVector3,
   ): IAutoMovieEnvironmentEnclosed.IAir["precipitation"] | null => {
-    const queryBox: IAutoMovieWorldBounds = { min: point, max: point };
-    const candidates = regionIndex ? regionIndex(queryBox) : [];
-    const hit = chooseRegionAt(candidates, point);
+    const hit = chooseRegionAt(point);
     if (hit !== null) {
       return hit.covered ? null : hit.precipitation;
     }
@@ -306,9 +305,8 @@ export function prepareEnvironmentAir(props: {
         min: { x: point.x, y: point.y, z: point.z },
         max: { x: point.x, y: maxCoverY, z: point.z },
       };
-      for (const above of regionIndex(column)) {
+      for (const { region: above } of regionIndex(column)) {
         if (!above.covered) continue;
-        if (above.record.bounds.max.y < point.y - EPS) continue;
         if (collectRegionRaySpans(above, point, { x: 0, y: 1, z: 0 },
           Math.max(0, above.bounds.min.y - point.y), above.bounds.max.y - point.y, 0).length) return null;
       }
@@ -325,7 +323,7 @@ export function prepareEnvironmentAir(props: {
     const dy: number = to.y - from.y;
     const dz: number = to.z - from.z;
     const length: number = hypotBinary64(hypotBinary64(dx, dy), dz);
-    if (!(length > 0)) {
+    if (length === 0) {
       return { intervals: [], length: 0, transmittance: 1, regionsVisited: 0 };
     }
     const dir: IAutoMovieVector3 = { x: dx / length, y: dy / length, z: dz / length };
@@ -349,7 +347,7 @@ export function prepareEnvironmentAir(props: {
     const events: ISweepEvent[] = [];
     let regionsVisited: number = 0;
 
-    for (const candidate of broadCandidates) {
+    for (const { region: candidate } of broadCandidates) {
       const slab = intersectRayBox(from, dir, length, candidate.bounds);
       if (slab === null) continue;
       ++regionsVisited;
@@ -363,9 +361,9 @@ export function prepareEnvironmentAir(props: {
       }
     }
 
-    for (const spill of spillIndex ? spillIndex(rayBox) : []) {
+    for (const { spill } of spillIndex ? spillIndex(rayBox) : []) {
       const hit = intersectRaySphere(from, dir, length, spill.origin, spill.reach);
-      if (hit === null || !(hit[1] - hit[0] > spanEps)) continue;
+      if (hit === null || hit[1] - hit[0] <= spanEps) continue;
       events.push(
         { t: hit[0], delta: 1, kind: "spill", spill },
         { t: hit[1], delta: -1, kind: "spill", spill },
@@ -379,7 +377,7 @@ export function prepareEnvironmentAir(props: {
     const intervals: IEnvironmentAirQuery.IInterval[] = [];
 
     const appendInterval = (t0: number, t1: number): void => {
-      if (!(t1 - t0 > spanEps)) return;
+      if (t1 - t0 <= spanEps) return;
       const regionHit = pickWinningRegion([...activeRegions]);
       let spaceId: string | null = null;
       let medium: IAutoMovieMedium | null = ambient;
@@ -466,23 +464,6 @@ export function prepareEnvironmentAir(props: {
   };
 
   return { intervalsAlongRay, mediumAt, mediaFor, precipitationAt, faults };
-}
-
-function pointInBounds(
-  p: IAutoMovieVector3,
-  b: IAutoMovieWorldBounds,
-): boolean {
-  const tolX: number = weldDistance(Math.max(Math.abs(b.min.x), Math.abs(b.max.x), b.max.x - b.min.x));
-  const tolY: number = weldDistance(Math.max(Math.abs(b.min.y), Math.abs(b.max.y), b.max.y - b.min.y));
-  const tolZ: number = weldDistance(Math.max(Math.abs(b.min.z), Math.abs(b.max.z), b.max.z - b.min.z));
-  return (
-    p.x >= b.min.x - tolX &&
-    p.x <= b.max.x + tolX &&
-    p.y >= b.min.y - tolY &&
-    p.y <= b.max.y + tolY &&
-    p.z >= b.min.z - tolZ &&
-    p.z <= b.max.z + tolZ
-  );
 }
 
 function intersectRayBox(
@@ -574,7 +555,7 @@ function collectRegionRaySpans(
   slabEnd: number,
   spanEps: number,
 ): readonly (readonly [number, number])[] {
-  if (!(slabEnd - slabStart > spanEps)) return [];
+  if (slabEnd - slabStart <= spanEps) return [];
   const origin = candidate.toLocal(worldOrigin);
   const dir = candidate.toLocalDir(worldDir);
   const { planOuter, planHoles, yRange } = candidate.record;
@@ -596,7 +577,7 @@ function collectRegionRaySpans(
       }
       if (ty0 > tLo) tLo = ty0;
       if (ty1 < tHi) tHi = ty1;
-      if (!(tHi - tLo > spanEps)) return [];
+      if (tHi - tLo <= spanEps) return [];
     }
     splits.length = 0;
     splits.push(tLo, tHi);
@@ -626,7 +607,7 @@ function collectRegionRaySpans(
     for (let i: number = 0; i + 1 < splits.length; ++i) {
       const a: number = splits[i]!;
       const b: number = splits[i + 1]!;
-      if (!(b - a > spanEps)) continue;
+      if (b - a <= spanEps) continue;
       const midT: number = (a + b) * 0.5;
       if (
         inPlanarRegion(
@@ -661,7 +642,7 @@ function collectRegionRaySpans(
   for (let i: number = 0; i + 1 < splits.length; ++i) {
     const a: number = splits[i]!;
     const b: number = splits[i + 1]!;
-    if (!(b - a > spanEps)) continue;
+    if (b - a <= spanEps) continue;
     const midT: number = (a + b) * 0.5;
     const mid: IAutoMovieVector3 = {
       x: worldOrigin.x + worldDir.x * midT,

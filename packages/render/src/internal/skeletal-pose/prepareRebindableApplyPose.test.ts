@@ -120,7 +120,8 @@ describe("prepareRebindableApplyPose", (): void => {
     const { skinRig, spine, writer: { apply, rebind } } = bare();
     apply({ root: null, values: [] });
     near(spine.position.toArray(), [0, 1, 0]);
-    rebind({ ...skinRig, rig: createTubeRig({ x: 0, y: 1.5, z: 0 }).rig });
+    const next: IAutoMovieSkinRig = { ...skinRig, rig: createTubeRig({ x: 0, y: 1.5, z: 0 }).rig };
+    rebind(next, AutoMovieGeometryRigPoseOperations.prepareRigPoser(next));
     apply({ root: null, values: [] });
     near(spine.position.toArray(), [0, 1.5, 0]);
   });

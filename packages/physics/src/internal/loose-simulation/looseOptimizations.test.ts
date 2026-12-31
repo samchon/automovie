@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import type { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 import { prepareFrameRule } from "../influence/prepareFrameRule";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCross } from "./ILooseCross";
@@ -57,7 +57,7 @@ function buildGridMesh(nx: number, ny: number): { readonly mesh: ILooseMesh; rea
   return { mesh, rest };
 }
 
-function cubeCore(half: number): Separation.ISeparationCore {
+function cubeCore(half: number): AutoMovieGeometrySeparationOperations.ISeparationCore {
   const h: number = half;
   const vertices: Float64Array = Float64Array.of(
     -h, -h, -h,  h, -h, -h,  h,  h, -h, -h,  h, -h,
@@ -81,7 +81,7 @@ function cubeCore(half: number): Separation.ISeparationCore {
     1, 2, 6, 5,
   );
   const starts: Uint32Array = Uint32Array.of(0, 4, 8, 12, 16, 20, 24);
-  return { count: 8, vertices, faces, loops, starts, radius: 0 } as unknown as Separation.ISeparationCore;
+  return { count: 8, vertices, faces, loops, starts, radius: 0 } as unknown as AutoMovieGeometrySeparationOperations.ISeparationCore;
 }
 
 describe("loose-simulation optimization guards (LM4, LC5, LC10, LC11, LC14, LC19)", (): void => {

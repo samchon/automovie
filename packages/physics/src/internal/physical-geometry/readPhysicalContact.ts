@@ -4,12 +4,6 @@ import type {
   IAutoMoviePreparePhysicalGeometry,
 } from "@automovie/interface";
 
-interface IGap {
-  near: number;
-  far: number;
-  distance: number;
-}
-
 /**
  * Read one witness and the directed gap of the same placed pair.
  *
@@ -20,8 +14,8 @@ export function readPhysicalContact(
   a: IAutoMoviePreparePhysicalGeometry.ICollider,
   b: IAutoMoviePreparePhysicalGeometry.ICollider,
   prediction: number,
-  gap: IGap = { near: 0, far: 0, distance: 0 },
-  read: ReturnType<typeof AutoMovieGeometryPhysics.prepareShapePairContact> =
+  gap: IAutoMoviePreparePhysicalGeometry.IGap = { near: 0, far: 0, distance: 0 },
+  read: IAutoMoviePreparePhysicalGeometry.IPairReader =
     AutoMovieGeometryPhysics.prepareShapePairContact(a.shape, b.shape),
 ): IAutoMoviePhysicalShapePairContact | null {
   const hit: IAutoMoviePhysicalShapePairContact | null =

@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryQuaternion as Rotation,
-  AutoMovieGeometryVector3 as Vector,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieRig,
@@ -67,8 +67,8 @@ function provesShort(outcome: AutoMovieKinematicsPoseSolve.IAnswer["outcome"], b
 }
 
 function match(target: IAutoMovieRigidTransform, actual: IAutoMovieRigidTransform): void {
-  const gap = Vector.distance(actual.position, target.position);
-  const turn = Rotation.angle(actual.rotation, target.rotation) * 180 / Math.PI;
+  const gap = AutoMovieGeometryVector3.distance(actual.position, target.position);
+  const turn = AutoMovieGeometryQuaternion.angle(actual.rotation, target.rotation) * 180 / Math.PI;
   assert.ok(gap < 1e-12 && turn <= 0.01, JSON.stringify({ gap, turn, target, actual }));
 }
 
@@ -87,7 +87,7 @@ describe("Limb goals and their independent limits", (): void => {
     // changes the attitude of the hand but leaves its position unchanged.
     const target = {
       position: { x: 1.7, y: 0.9, z: 0.3 },
-      rotation: Rotation.multiply(turnBy("y", 90), turnBy("x", 35)),
+      rotation: AutoMovieGeometryQuaternion.multiply(turnBy("y", 90), turnBy("x", 35)),
     };
     const actor = () => createWalker({ pole: { x: 1, y: 0, z: 0 } });
     const { solve, frame, stated } = request(actor(), reach("wrist", target));
@@ -116,12 +116,12 @@ describe("Limb goals and their independent limits", (): void => {
     assert.ok(meets(still));
     assert.deepEqual(still.pose, stated.pose);
     const entered = placePart(stated.staging, stated.pose, "a", "front");
-    assert.equal(Vector.distance(entered.position, frame(still, "front").position), 0);
+    assert.equal(AutoMovieGeometryVector3.distance(entered.position, frame(still, "front").position), 0);
     const to = { x: 1.9, y: 0.25, z: 0.1 };
     const changed = request(createWalker(), goalOnPlace("move", atMoment("start"), onBody("a", "ankle"), to));
     const moved = changed.solve();
     assert.ok(meets(moved), JSON.stringify(moved.answers));
-    assert.ok(Vector.distance(changed.frame(moved, "ankle").position, to) <= changed.stated.staging.staging.tolerance.distance);
+    assert.ok(AutoMovieGeometryVector3.distance(changed.frame(moved, "ankle").position, to) <= changed.stated.staging.staging.tolerance.distance);
   });
 
   test("missing reach is measured independently of the demand and the bound on a material point", (): void => {
@@ -132,7 +132,7 @@ describe("Limb goals and their independent limits", (): void => {
       const { solve, frame } = request(rig, { ...goal, required });
       const result = solve();
       const point = frame(result, "ankle").position;
-      assert.ok(Math.abs(Vector.distance(point, over) - 0.3) <= 1e-14, JSON.stringify({ point, over }));
+      assert.ok(Math.abs(AutoMovieGeometryVector3.distance(point, over) - 0.3) <= 1e-14, JSON.stringify({ point, over }));
       assert.ok(!meets(result));
       assert.ok(result.answers.some(({ outcome }) => provesShort(outcome, 0.3)));
     }
@@ -175,7 +175,7 @@ describe("Limb goals and their independent limits", (): void => {
     for (const direction of [-1, 1]) for (const pole of [true, false]) for (const entered of [true, false]) {
       const target = {
         position: { x: 1.7, y: 0.9, z: 0.3 },
-        rotation: Rotation.multiply(turnBy("y", 90), turnBy("x", 35 * direction)),
+        rotation: AutoMovieGeometryQuaternion.multiply(turnBy("y", 90), turnBy("x", 35 * direction)),
       };
       const rig = createWalker(pole ? { pole: { x: 1, y: 0, z: 0 } } : {});
       const values = [
@@ -191,8 +191,8 @@ describe("Limb goals and their independent limits", (): void => {
       })));
       const actual = base.frame(solved, "wrist");
       samples.push({
-        direction, pole, entered, distance: Vector.distance(target.position, actual.position),
-        angle: Rotation.angle(actual.rotation, target.rotation) * 180 / Math.PI,
+        direction, pole, entered, distance: AutoMovieGeometryVector3.distance(target.position, actual.position),
+        angle: AutoMovieGeometryQuaternion.angle(actual.rotation, target.rotation) * 180 / Math.PI,
         met: meets(solved), limits: solved.limits, rounds: solved.rounds, stopped: solved.stopped,
       });
     }
@@ -222,7 +222,7 @@ describe("Limb goals and their independent limits", (): void => {
       const goal = goalOnPlace("far", atMoment("start"), onBody("a", "ankle"), point);
       const result = request(createWalker(pole ? { side: { x: 0, y: 0, z: 1 } } : {}), { ...goal, required });
       const solved = result.solve();
-      const distance = Vector.distance(point, result.frame(solved, "ankle").position);
+      const distance = AutoMovieGeometryVector3.distance(point, result.frame(solved, "ankle").position);
       samples.push({ required, pole, distance, answers: solved.answers, limits: solved.limits });
     }
     assert.ok(samples.every(({ distance, answers }) => Math.abs(distance - 0.3) <= 1e-14 &&
@@ -239,7 +239,7 @@ describe("Limb goals and their independent limits", (): void => {
       const { solve, frame, stated } = request(rig, ...goals);
       const result = solve();
       const missed = result.answers.filter(({ outcome }) => outcome.type !== "met");
-      return { distance: Vector.distance(frame(result, "sole").position, target.position),
+      return { distance: AutoMovieGeometryVector3.distance(frame(result, "sole").position, target.position),
         expected: stated.numbers.get("nearer"), missed, count: result.answers.length };
     });
     assert.ok(samples.every(({ distance, expected, missed, count }) => Math.abs(distance - 0.3) <= 1e-14 &&
@@ -252,7 +252,7 @@ describe("Limb goals and their independent limits", (): void => {
     const samples = [false, true].map((locked) => {
       const { solve, frame, stated } = request(createWalker({ locked }), goalOnPlace("up", atMoment("start"), onBody("a", "ankle"), goal));
       const solved = solve();
-      return { locked, gap: Vector.distance(goal, frame(solved, "ankle").position), met: meets(solved),
+      return { locked, gap: AutoMovieGeometryVector3.distance(goal, frame(solved, "ankle").position), met: meets(solved),
         limits: solved.limits, answers: solved.answers, tolerance: stated.staging.staging.tolerance.distance };
     });
     // The goal states no tolerance of its own, so that of the staging holds.

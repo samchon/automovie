@@ -1,6 +1,6 @@
 import type {
   AutoMovieModelUnit,
-  IAutoMovieCompilerLocation,
+  IAutoMovieColor,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -12,44 +12,10 @@ import { COMPACT_MIRROR_COLORS } from "../../../internal/compact-mirror/COMPACT_
 import { COMPACT_MIRROR_REFERENCE } from "../../../internal/compact-mirror/COMPACT_MIRROR_REFERENCE";
 import { COMPACT_MIRROR_UNITS } from "../../../internal/compact-mirror/COMPACT_MIRROR_UNITS";
 import { HAND_MIRROR_BUILD } from "../../../internal/compact-mirror/HAND_MIRROR_BUILD";
-import { createClamshellCompact } from "../../../internal/compact-mirror/createClamshellCompact";
-import { createHandMirror } from "../../../internal/compact-mirror/createHandMirror";
-import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { declareCompactMirrorPart } from "../../../internal/household-parts/declareCompactMirrorPart";
-import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a pocket compact mirror and a handled vanity mirror. */
 export namespace AutoMovieArchetypeCompactMirror {
-  /**
-   * Declare a handheld mirror standing on the floor at Y zero.
-   *
-   * The `clamshellCompact` kind is shut, hinged at its `-Z` edge, its mirror on
-   * the inside of the lid. The `handMirror` kind lies on its back, the glass
-   * facing up and the handle along `+Z`.
-   *
-   * @param params The required kind, source location, optional scene ID and
-   *   that kind's authored dimensions.
-   * @param seed Decides nothing here, since no size is drawn.
-   * @returns A model declaration for the compiler.
-   */
-  export function create(
-    params: AutoMovieArchetypeCompactMirror.IParams,
-    seed?: number,
-  ): IAutoMovieModelDeclaration<
-    AutoMovieArchetypeCompactMirror.Affordance,
-    AutoMovieArchetypeCompactMirror.Dimension
-  > {
-    const { detail, ...own } = params;
-    return dressModel<Affordance, Dimension>(
-      own.kind === "clamshellCompact"
-        ? createClamshellCompact(own, seed)
-        : createHandMirror(own, seed),
-      detail,
-      PROP_DETAILS.mirror,
-    );
-  }
-
   /**
    * The two kinds of mirror:
    *
@@ -64,6 +30,8 @@ export namespace AutoMovieArchetypeCompactMirror {
    * - `lidHinge`: a compact's lid hinge behind its back edge.
    * - `baseGrip`: a compact's hold across its base from below.
    * - `lidTab`: a compact's tab that lifts the lid.
+   * - `pan`: the top of a compact's powder pan.
+   * - `worn`: the channel that bares the powder on the pan, from 0 to 1.
    * - `grip`: a hand mirror's handle.
    * - `face`: the reflecting surface, `+Y` out of the glass.
    */
@@ -71,6 +39,8 @@ export namespace AutoMovieArchetypeCompactMirror {
     | "lidHinge"
     | "baseGrip"
     | "lidTab"
+    | "pan"
+    | "worn"
     | "grip"
     | "face";
 
@@ -211,49 +181,6 @@ export namespace AutoMovieArchetypeCompactMirror {
   /** The colors where the author states none; all of them are authored. */
   export const COLORS: Readonly<IColors> = COMPACT_MIRROR_COLORS;
 
-  /** Either kind's parameters. */
-  export type IParams = (ICompactParams | IHandMirrorParams) &
-    AutoMovieArchetypeDetail.IOptions;
-
-  /** The pocket compact's parameters. */
-  export interface ICompactParams extends Record<CompactDimension, number> {
-    /** Selects the pocket compact. */
-    kind: "clamshellCompact";
-
-    /** What the compact is made to, over {@link BUILDS}. */
-    build?: Partial<IClamshellBuild>;
-
-    /** What differs from {@link COLORS}, as `#rrggbb`. */
-    colors?: Readonly<Partial<Record<ClamshellColored, string>>>;
-
-    /** Source position of the authored model declaration. */
-    location?: IAutoMovieCompilerLocation;
-
-    /** Scene object ID, defaulting to `compactMirror`. */
-    id?: string;
-  }
-
-  /** The hand mirror's parameters. */
-  export interface IHandMirrorParams extends Record<
-    HandMirrorDimension,
-    number
-  > {
-    /** Selects the hand mirror. */
-    kind: "handMirror";
-
-    /** What the mirror is made to, over {@link BUILDS}. */
-    build?: Partial<IHandMirrorBuild>;
-
-    /** What differs from {@link COLORS}, as `#rrggbb`. */
-    colors?: Readonly<Partial<Record<HandMirrorColored, string>>>;
-
-    /** Source position of the authored model declaration. */
-    location?: IAutoMovieCompilerLocation;
-
-    /** Scene object ID, defaulting to `compactMirror`. */
-    id?: string;
-  }
-
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {
     kind: kindsOf<Kind>({
@@ -276,6 +203,12 @@ export namespace AutoMovieArchetypeCompactMirror {
 
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<ClamshellColored, string>>>;
+
+    /**
+     * Linear colour of the powder that covers the pan. The channel `worn` then bares the
+     * pan again, from 0 to 1. The pan is bare when absent.
+     */
+    readonly powder?: Pick<IAutoMovieColor, "r" | "g" | "b">;
 
     /** Mass, kilograms. Absent, the compact of {@link REFERENCE} has its own and any other one weighs by its materials. */
     readonly kg?: number;
@@ -306,7 +239,8 @@ export namespace AutoMovieArchetypeCompactMirror {
    * Declare a mirror that lies on the origin.
    *
    * - `clamshellCompact`: shut, with `lidHinge` behind its `-Z` edge, `baseGrip` under the
-   *   base, `lidTab` in front and the mirror's `face` inside the lid.
+   *   base, `lidTab` in front, `pan` on the powder pan and the mirror's `face` inside the
+   *   lid. A stated `powder` covers the pan and adds the control `worn`.
    * - `handMirror`: on its back, its `face` up and its `grip` along `+Z`.
    *
    * @param params The kind and what differs from {@link REFERENCE} and {@link BUILDS}.

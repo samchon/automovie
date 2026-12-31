@@ -6,9 +6,9 @@ import type {
   IAutoMovieCubicBezierCurve64,
 } from "@automovie/interface";
 
-import { contourLoftBoundaryOracle as B } from "../contourLoftBoundaryOracle";
+import { contourLoftBoundaryOracle } from "../contourLoftBoundaryOracle";
 
-const { intervalTriangles, aligned }: typeof B = B;
+const { intervalTriangles, aligned }: typeof contourLoftBoundaryOracle = contourLoftBoundaryOracle;
 
 /**
  * Loft a section with a curve that has no span, and with one whose phase intervals do not match its

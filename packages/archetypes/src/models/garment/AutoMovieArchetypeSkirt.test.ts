@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
-import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
 import { AutoMovieArchetypeSkirt } from "./AutoMovieArchetypeSkirt";
 
 const QUARTER: AutoMovieArchetypeSkirt.IQuarter = {
@@ -87,16 +87,16 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
     const input = draft({ zip: [0.25, 0.75], frontRight: { ...QUARTER, hip: 0.19 } });
     const skirt = AutoMovieArchetypeSkirt.block(input, { id: "shell", attachedWaist: true });
     const order = ["frontLeft", "backLeft", "backRight", "frontRight"] as const;
-    const band = order.map((id) => G.strip({
+    const band = order.map((id) => AutoMovieArchetypeGarment.strip({
       id, width: 0.19, length: 0.04, allowance: 0.005, free: { top: "waist" },
     }));
-    const cut = cutGarment(G.draft(undefined, {
+    const cut = cutGarment(AutoMovieArchetypeGarment.draft(undefined, {
       id: "banded", density: input.density, spacing: input.spacing,
       parts: [
         skirt, ...band,
         ...order.flatMap((q, i) => [
-          G.join({ id: q, a: band[i]!.ports.bottom!, b: skirt.ports[`waist.${q}`]! }),
-          G.join({ id: `side.${q}`, a: band[i]!.ports.right!, b: band[(i + 1) % order.length]!.ports.left! }),
+          AutoMovieArchetypeGarment.join({ id: q, a: band[i]!.ports.bottom!, b: skirt.ports[`waist.${q}`]! }),
+          AutoMovieArchetypeGarment.join({ id: `side.${q}`, a: band[i]!.ports.right!, b: band[(i + 1) % order.length]!.ports.left! }),
         ]),
       ],
       holds: [{ opening: "waist" }],

@@ -1,8 +1,8 @@
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import {
-  addMotionKeyFractions as add,
-  toMotionKeyFraction as fraction,
+  addMotionKeyFractions,
+  toMotionKeyFraction,
   type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import type { ITraveller } from "./ITraveller";
@@ -19,6 +19,6 @@ export function placedCentre(
   const origin: readonly IMotionKeyFraction[] =
     linearCentre(traveller, { x: 0, y: 0, z: 0 }, time, time)![0];
   if (offset.x === 0 && offset.y === 0 && offset.z === 0) return origin;
-  return rotateFractions(rotation, [offset.x, offset.y, offset.z].map(fraction), false)
-    .map((value, i) => add(origin[i]!, value));
+  return rotateFractions(rotation, [offset.x, offset.y, offset.z].map(toMotionKeyFraction), false)
+    .map((value, i) => addMotionKeyFractions(origin[i]!, value));
 }

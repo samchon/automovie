@@ -7,12 +7,12 @@ import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeLeverMachine as LeverMachine } from "./AutoMovieArchetypeLeverMachine";
+import { AutoMovieArchetypeLeverMachine } from "./AutoMovieArchetypeLeverMachine";
 
 test("The rear guide rods and cable carry a split stack behind the back pad", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = LeverMachine.part({
+    const part = AutoMovieArchetypeLeverMachine.part({
       tube: 0.08, seat: { height: 0.5, width: 0.44, depth: 0.54, thickness: 0.06 },
       back: { length: 0.6, thickness: 0.07, lean: 30 },
       holds: { spacing: 0.62, height: 0.65, length: 0.18, diameter: 0.036 },

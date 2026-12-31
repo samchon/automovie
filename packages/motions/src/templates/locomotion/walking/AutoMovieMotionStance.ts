@@ -7,7 +7,7 @@ import type {
 
 import { standingAt } from "../../../internal/locomotion/standingAt";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { at as moment } from "../../../internal/statement/at";
+import * as atModule from "../../../internal/statement/at";
 import { after } from "../../../internal/statement/after";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { facing } from "../../../internal/statement/facing";
@@ -62,7 +62,7 @@ export namespace AutoMovieMotionStance {
     { body, lasts, stood, balanced, ...start }: IStill,
   ): IAutoMovieStagingGroup {
     const origin = stood === undefined
-      ? moment("@Contact/begin")
+      ? atModule.at("@Contact/begin")
       : sharedMoment("@Contact/stood", stood);
     const bears = (part: string): IAutoMovieMotionJoin => {
       const { a, b, hold } = foothold({
@@ -102,7 +102,8 @@ export namespace AutoMovieMotionStance {
   }
 
   /**
-   * Step into a stance, one foot after the other, and stay in it.
+   * Step into a stance, one foot after the other, and stay in it. Arms and hands are free for further
+   * acts, such as a guard or a load.
    *
    * @returns The act with the moments `begin`, `still`, `loads`, at which the first foot leaves, `lift0`
    *   and `set0`, at which it lands, for a second foot also `loads1`, `lift1` and `set1`, then
@@ -117,7 +118,7 @@ export namespace AutoMovieMotionStance {
       ...(left === undefined ? {} : { left: landing("left", left) }),
       ...(right === undefined ? {} : { right: landing("right", right) }),
       first,
-      lift,
+      lift: sharedNumber("@Passage/lift", lift),
       seconds,
       pose: {
         hips: {
@@ -126,6 +127,7 @@ export namespace AutoMovieMotionStance {
           ...(z === undefined ? {} : { z: chest === undefined && z !== null ? sharedNumber("@Passage/hips.z", z) : z }),
         },
         ...(chest === undefined ? {} : { chest }),
+        // A pose has to name arms. `beatsOf` leaves them to whoever leads the hands.
         arms: HANGING,
       },
     });
@@ -156,13 +158,16 @@ export namespace AutoMovieMotionStance {
    *   `plants`, `over` and `end`.
    */
   export function step(
-    { id, location, from, until, body, stood: origin, to, sinks, ...goes }: IStep,
+    { id, location, from, until, body, stood: origin, to, sinks, share, landingShare, ...goes }: IStep,
   ): IAutoMovieStagingGroup {
     const stood = standingAt(from, origin);
     const { still: waits, positions, contacts, balanced } = stanceWays({ body, stood }).step({
       ...goes,
       to: landing(goes.side, to),
       sinks: sharedNumber("@Passage/sinks", sinks),
+      // The shares of both feet come from one value at each beat.
+      share: sharedNumber("@Passage/share", share),
+      landingShare: sharedNumber("@Passage/landingShare", landingShare),
     });
     return AutoMovieMotionPassage.course({
       id,

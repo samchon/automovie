@@ -2,7 +2,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import { addVolume } from "../motion-measuring/addVolume";
-import { relativePlacement } from "../motion-measuring/relateFrames";
+import { relativePlacement } from "../motion-measuring/relativePlacement";
 import { addWarnings } from "../staged-answers/addWarnings";
 import type { IComparedRow } from "./IComparedRow";
 import type { IMeasuringScene } from "./IMeasuringScene";

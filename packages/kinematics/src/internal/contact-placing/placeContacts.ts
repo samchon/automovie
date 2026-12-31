@@ -7,11 +7,14 @@ import type { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovie
 import { isSameFrame } from "../frame-moving/isSameFrame";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
+import { prepareWeights } from "../tree-sweep/prepareWeights";
+import type { IContactSource } from "./IContactSource";
 import type { IContactSpan } from "./IContactSpan";
 import type { ISettledContact } from "./ISettledContact";
 import type { IStandingContact } from "./IStandingContact";
 import type { RelationDirection } from "./RelationDirection";
 import type { RelationStatement } from "./RelationStatement";
+import { findContactSides } from "./findContactSides";
 import { indexContacts } from "./indexContacts";
 import { listContactSpans } from "./listContactSpans";
 import { listDirections } from "./listDirections";
@@ -27,10 +30,14 @@ import { startContact } from "./startContact";
  * begins. The others follow in the order of their statements, and each goes beside what is
  * settled. A contact that goes on under another statement keeps its place, so it gives way for the
  * time of both.
+ *
+ * Several contacts can be placed at the same common mass, so one request weighs the links of each
+ * rig once. A mass that is assumed is told where the statement that reads it is solved, not here.
  */
 export function placeContacts(
-  props: AutoMovieKinematicsContactPlacing.IProps,
+  given: AutoMovieKinematicsContactPlacing.IProps,
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsContactPlacing.IPlace[], readonly AutoMovieKinematicsContactPlacing.IPlace[]> {
+  const props: IContactSource = { ...given, weigh: prepareWeights() };
   const { staging, schedule } = props;
   const { statements } = staging;
   const spans: readonly IContactSpan[] = listContactSpans(props);
@@ -64,14 +71,19 @@ export function placeContacts(
     );
     if (standing) held.push({ span: row, standing });
   };
-  const open: readonly IRow[] = rows.filter((row) => {
+  const open: IOpenRow[] = [];
+  for (const row of rows) {
+    const span: IContactSpan = row.spans[0]!;
+    const sides = findContactSides(staging, span.statement);
     const place: AutoMovieKinematicsContactPlacing.IPlace | null = startContact(
       props,
-      row.spans[0]!,
+      span,
+      sides,
+      directionsOf(span.statement),
     );
     if (place) settle(row, { place, heading: null });
-    return place === null;
-  });
+    else open.push({ ...row, sides });
+  }
   if (open.length === 1) {
     // Fast path for a single open row: avoid endpoint sorting and index allocation.
     const row = open[0]!;
@@ -86,7 +98,7 @@ export function placeContacts(
       )
         beside.push(one.standing);
     }
-    settle(row, placeContact(props, span, beside, findings));
+    settle(row, placeContact(props, span, beside, findings, row.sides));
     told.push(...findings.map((one) => [span.statement, one] as const));
   } else if (open.length > 1) {
     const endpoints: number[] = [];
@@ -103,7 +115,7 @@ export function placeContacts(
       const hits: readonly number[] = index.query(row.from, row.to);
       const beside: readonly IStandingContact[] = hits.map((id) => held[id]!.standing);
       const beforeCount = held.length;
-      settle(row, placeContact(props, span, beside, findings));
+      settle(row, placeContact(props, span, beside, findings, row.sides));
       if (rowIndex + 1 < open.length && held.length > beforeCount)
         index.insert(beforeCount, row.from, row.to);
       told.push(...findings.map((one) => [span.statement, one] as const));
@@ -186,6 +198,12 @@ interface IRow {
   /** Seconds from the begin of its first one to the end of its last one. */
   readonly from: number;
   readonly to: number;
+}
+
+/** One in which no body begins, so that its place is chosen. */
+interface IOpenRow extends IRow {
+  /** The sides of its first contact. */
+  readonly sides: ReturnType<typeof findContactSides>;
 }
 
 /** Coarse equality key compatible with `isSameFrame` for bucketing join candidates. */

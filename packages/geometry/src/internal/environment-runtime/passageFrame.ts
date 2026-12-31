@@ -1,7 +1,7 @@
 import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { prepareCompose, prepareLocalPoint } from "../rigid-transforms/rigidTransform";
+import { heading } from "../vectors/vector3/heading";
 import { environmentFrame } from "./environmentFrame";
 
 /** Face along the first usable leg in the support layer, preserving the world anchor. */
@@ -22,7 +22,6 @@ export function passageFrame(
     break;
   }
   next ??= local(end);
-  const angle: number = atan2Binary64(next.x - from.x, next.z - from.z);
-  const frame = environmentFrame(from, angle * 180 / Math.PI);
+  const frame = environmentFrame(from, heading({ x: next.x - from.x, z: next.z - from.z }));
   return layer ? { position: start, rotation: prepareCompose(layer)(frame).rotation } : frame;
 }

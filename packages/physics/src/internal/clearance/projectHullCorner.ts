@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 
 const ZERO = new Float64Array(3);
 
@@ -8,7 +8,7 @@ const ZERO = new Float64Array(3);
  * plane preserve offsets that a rounded plane constant would erase.
  */
 export function projectHullCorner(
-  wall: Separation.ISeparationCore,
+  wall: AutoMovieGeometrySeparationOperations.ISeparationCore,
   vertex: Float64Array,
   centre: Float64Array | undefined,
   radius: number,
@@ -16,15 +16,15 @@ export function projectHullCorner(
   atA: number,
   atB: number,
   turns?: Float64Array,
-): Separation.ISphereSeparationGrid | undefined {
+): AutoMovieGeometrySeparationOperations.ISphereSeparationGrid | undefined {
   const offsets = wall.source ?? wall.corners ?? wall.offsets!;
-  const { grid, scale } = Separation.sphereSeparationGrid(
+  const { grid, scale } = AutoMovieGeometrySeparationOperations.sphereSeparationGrid(
     places, atB, places, atA, ZERO, 0, vertex, 0,
     0, radius, false, wall.origin ?? wall.centre, centre, offsets,
     undefined, undefined, wall.turns, turns,
   );
   const start = grid.length - offsets.length;
-  let best: Separation.ISphereSeparationGrid | undefined;
+  let best: AutoMovieGeometrySeparationOperations.ISphereSeparationGrid | undefined;
   for (let face = 0; face + 1 < wall.starts.length; ++face) {
     const first = wall.starts[face]!, last = wall.starts[face + 1]!;
     const a = start + 3 * wall.loops[first]!;
@@ -37,11 +37,11 @@ export function projectHullCorner(
       let dot = 0n;
       for (let k = 0; k < 3; ++k) dot += n[k]! * (grid[a + k]! - grid[6 + k]!);
       const r = grid[2]! * norm;
-      const candidate: Separation.ISphereSeparationGrid = {
+      const candidate: AutoMovieGeometrySeparationOperations.ISphereSeparationGrid = {
         grid: [1n, r, 0n], scale, radius: r, squared: dot * dot * norm, denominator: norm,
         interior: dot < 0n, ...(dot === 0n && { direction: n }),
       };
-      if (!best || Separation.compareSeparationGaps(candidate, best) < 0) {
+      if (!best || AutoMovieGeometrySeparationOperations.compareSeparationGaps(candidate, best) < 0) {
         best = candidate;
         for (let k = 0; k < 3; ++k) {
           const p = grid[6 + k]! * norm;

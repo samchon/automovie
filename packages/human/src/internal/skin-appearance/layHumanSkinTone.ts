@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type { IAutoMovieHumanPreparedSkin, IAutoMovieMesh } from "@automovie/interface";
 
 import { HUMAN_LID_OWNERS } from "../eye-rig/HUMAN_LID_OWNERS";
@@ -99,7 +99,7 @@ export function layHumanSkinTone(
       // Inner posterior palpebral conjunctiva (touching the eyeball behind the lid).
       const inner: number = turn > 0.5
         ? 1
-        : 1 - U.smoothstepBetween(0, LID_INNER_FADE_SHARE * front, turn);
+        : 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, LID_INNER_FADE_SHARE * front, turn);
       if (inner > 0) {
         factors[dst] = factors[dst]! + inner * (conjRatio0 - factors[dst]!);
         factors[dst +
@@ -121,7 +121,7 @@ export function layHumanSkinTone(
           (1 -
             inner) *
             (1 -
-            U.smoothstepBetween(LID_MARGIN_START_SHARE * front, LID_MARGIN_END_SHARE * front, turn));
+            AutoMovieGeometryUnitStepOperations.smoothstepBetween(LID_MARGIN_START_SHARE * front, LID_MARGIN_END_SHARE * front, turn));
         if (margin > 0) {
           factors[dst] = factors[dst]! * (1 + margin * (mucosa0 - 1));
           factors[dst + 1] = factors[dst + 1]! * (1 + margin * (mucosa1 - 1));
@@ -141,7 +141,7 @@ export function layHumanSkinTone(
           ((turn < front ? LID_LASH_INNER_WIDTH_SHARE : LID_LASH_OUTER_WIDTH_SHARE) *
           front);
         const lashBand: number =
-          U.smoothstepBetween(LID_INNER_FADE_SHARE * front, LID_LASH_RAMP_END_SHARE * front, turn) *
+          AutoMovieGeometryUnitStepOperations.smoothstepBetween(LID_INNER_FADE_SHARE * front, LID_LASH_RAMP_END_SHARE * front, turn) *
           AutoMovieGeometryMath.exp(-(u * u));
         const lidShade: number = 1 -
           (isUpper ? UPPER_LASH_DEPTH : LOWER_LASH_DEPTH) * cornerFade * lashBand;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
   AutoMovieGeometryTolerance,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
@@ -59,7 +59,7 @@ const TRUNK: Parameters<typeof seatHumanHead>[1] = {
   reach: { from: 0, root: 1, tip: TIP, to: 5, depth: 0 }, at,
   placeOf: ([, y]) => y / BONE,
   frame: (place) => ({ origin: [0, BONE * place, 0], front: [0, 0, 1], side: [1, 0, 0], along: [0, 1, 0] }),
-  bearing: ([x, , z]) => ({ direction: AutoMovieGeometryMath.atan2(z, x) * 180 / Math.PI, out: V.unit([x, 0, z])! }),
+  bearing: ([x, , z]) => ({ direction: AutoMovieGeometryMath.atan2(z, x) * 180 / Math.PI, out: AutoMovieGeometrySolidVector.unit([x, 0, z])! }),
   over: ([x, y, z]) => AutoMovieGeometryMath.hypot(x, z) - radiusOf(y / BONE, AutoMovieGeometryMath.atan2(z, x)),
 };
 
@@ -67,7 +67,7 @@ const TRUNK: Parameters<typeof seatHumanHead>[1] = {
 function wayTo(point: AutoMovieVector3Tuple): number {
   let least: number = Infinity;
   for (let place: number = 2.4; place <= 3.4; place += 0.01) for (let turn: number = -180; turn < 180; turn += 3)
-    least = Math.min(least, V.norm(V.sub(at(place, turn), point)));
+    least = Math.min(least, AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(at(place, turn), point)));
   return least;
 }
 
@@ -82,7 +82,7 @@ test("the root of the head begins as deep under every skin of the trunk as the j
   const shallow: string[] = first!.map(wayTo).flatMap((way, i) => (way < HUMAN_HEAD_REACH.depth * NECK - NET ? [`${way.toFixed(2)} mm in the direction ${TURNS[i]}`] : []));
   assert.deepEqual(shallow, []);
   // The point that closes the root lies inside the ring, round which its faces go once.
-  const turned: number[] = first!.map((point, i) => V.cross(V.sub(point, start!), V.sub(first![(i + 1) % first!.length]!, start!))[1]);
+  const turned: number[] = first!.map((point, i) => AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(point, start!), AutoMovieGeometrySolidVector.sub(first![(i + 1) % first!.length]!, start!))[1]);
   assert.ok(turned.every((one) => one < 0), `${turned.map((one) => one.toFixed(2)).join(" ")}`);
 });
 
@@ -90,12 +90,12 @@ test("the jaw and the floor under the chin stay where they stand off the neck", 
   // Half a neck's radius before the skin, both under and over the place at which the neck of the trunk ends.
   const stand = (place: number): AutoMovieVector3Tuple[] => TURNS.map((turn) => {
     const point: AutoMovieVector3Tuple = at(place, turn);
-    return V.add(point, V.scale(TRUNK.bearing(point, place).out, NECK / 2));
+    return AutoMovieGeometrySolidVector.add(point, AutoMovieGeometrySolidVector.scale(TRUNK.bearing(point, place).out, NECK / 2));
   });
   const rows: AutoMovieVector3Tuple[][] = [TURNS.map((turn) => at(FIRST, turn)), stand(TIP - 0.2), stand(TIP + 0.05), stand(TIP + 0.3)];
   const { rows: [, ...seated] } = seatHumanHead({ detail: 1, rows }, TRUNK, NECK, NECK);
   // ESTIMATE: a tenth of a millimetre is not seen.
-  for (const [i, row] of seated.entries()) for (const [k, point] of row.entries()) assert.ok(V.norm(V.sub(point, rows[i + 1]![k]!)) < 0.1, `row ${i}: ${point} for ${rows[i + 1]![k]}`);
+  for (const [i, row] of seated.entries()) for (const [k, point] of row.entries()) assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(point, rows[i + 1]![k]!)) < 0.1, `row ${i}: ${point} for ${rows[i + 1]![k]}`);
 });
 
 test.each([0, 100])("a root straddling the end plane still closes entirely inside one neck section at offset %i", (offset) => {
@@ -121,20 +121,20 @@ test.each([0, 100])("a root straddling the end plane still closes entirely insid
     assert.ok(Math.abs(point[1] - centre[1]) < 1e-9);
     assert.ok(wayTo(point) >= HUMAN_HEAD_REACH.depth * NECK - NET);
     const next = row[(i + 1) % row.length]!;
-    assert.ok(V.cross(V.sub(point, centre), V.sub(next, centre))[1] < 0);
+    assert.ok(AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(point, centre), AutoMovieGeometrySolidVector.sub(next, centre))[1] < 0);
   }
 });
 
 test("a doubly wound projection still makes one closing fan", () => {
   const row = TURNS.map((turn) => at(FIRST, 2 * turn + 90));
   const { rows, start } = seatHumanHead({ detail: 1, rows: [row] }, TRUNK, NECK, NECK);
-  const rays = rows[0]!.map((p) => V.sub(p, start!));
+  const rays = rows[0]!.map((p) => AutoMovieGeometrySolidVector.sub(p, start!));
   let angle = 0;
   for (const [i, ray] of rays.entries()) {
     const next = rays[(i + 1) % rays.length]!;
-    const sine = -V.cross(ray, next)[1];
+    const sine = -AutoMovieGeometrySolidVector.cross(ray, next)[1];
     assert.ok(sine > 0);
-    angle += AutoMovieGeometryMath.atan2(sine, V.dot(ray, next));
+    angle += AutoMovieGeometryMath.atan2(sine, AutoMovieGeometrySolidVector.dot(ray, next));
   }
   assert.ok(Math.abs(angle - 2 * Math.PI) < 1e-9);
 });
@@ -147,7 +147,7 @@ test("the root of the head leaves the skin of the neck without a slope", (): voi
     const off: number = TRUNK.over(point, place);
     assert.ok(off < 0 && off > -0.02 * DEEP.back, `${off.toFixed(2)} mm`);
   }
-  for (const [i, point] of on!.entries()) assert.ok(V.norm(V.sub(point, at(TIP, TURNS[i]!))) < 1e-9);
+  for (const [i, point] of on!.entries()) assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(point, at(TIP, TURNS[i]!))) < 1e-9);
 });
 
 test("the buried nape leaves the straight neck without adding curvature at the join", () => {
@@ -217,7 +217,7 @@ test.each([12, 24])("one projection seats each of %i columns against an eccentri
   };
   const [, row] = seatHumanHead({ detail: 1, rows: [root, above] }, trunk, NECK, NECK).rows;
   for (const [i, point] of row!.entries())
-    if (i === 0 || i >= n / 2) assert.ok(V.norm(V.sub(point, reference[i]!)) < 1e-9);
+    if (i === 0 || i >= n / 2) assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(point, reference[i]!)) < 1e-9);
   assert.deepEqual(row![n / 4], above[n / 4]);
   assert.ok(reads <= n);
 });
@@ -280,7 +280,7 @@ test.each([0, 5, 10])("a rising nape with %i mm initial offset advances no more 
     const place = TRUNK.reach.to - (rise - up) / BONE;
     const point = at(place, turn);
     const gap = offset + up * up / (2 * rise);
-    return V.add(point, V.scale(TRUNK.bearing(point, place).out, gap));
+    return AutoMovieGeometrySolidVector.add(point, AutoMovieGeometrySolidVector.scale(TRUNK.bearing(point, place).out, gap));
   }));
   const seated = seatHumanHead({ detail: 1, rows: [root, ...rows] }, TRUNK, NECK, NECK);
   const back = seated.rows.slice(1).map((row) => row[0]![2]);
@@ -295,7 +295,7 @@ test.each([12, 24])("the nape of a parallel offset leaves the fitted section onl
   // velocity profile. Its integral on each half is 0.8 mm.
   const ring = (place: number, gap: number) => Array.from({ length: count }, (_, i) => {
     const p = at(place, 360 * i / count - 90);
-    return V.add(p, V.scale(TRUNK.bearing(p, place).out, gap));
+    return AutoMovieGeometrySolidVector.add(p, AutoMovieGeometrySolidVector.scale(TRUNK.bearing(p, place).out, gap));
   });
   const rows = [ring(FIRST, 0), ...[8, 4, 0].map((below) => ring(TRUNK.reach.to - below / BONE, 1.6))];
   let samples = 0;
@@ -328,7 +328,7 @@ test.each(["parallel", "diverging"] as const)("the side leaves the neck for the 
     const point = at(place, turn);
     const scale = 1 + up / NECK;
     const gap = profile === "parallel" ? 3 : 3 * NECK / 8 * (scale * scale);
-    return V.add(point, V.scale(TRUNK.bearing(point, place).out, gap));
+    return AutoMovieGeometrySolidVector.add(point, AutoMovieGeometrySolidVector.scale(TRUNK.bearing(point, place).out, gap));
   }));
   const seated = seatHumanHead({ detail: 1, rows: [root, ...rows] }, TRUNK, NECK, NECK);
   // The oblique tape rises behind the ear. Keep the same 10 mm
@@ -354,14 +354,14 @@ test.each([-1, 1])("a neck section meeting the side from direction %i leaves no 
   const place = (TIP + TRUNK.reach.to) / 2;
   const rows = [-3, 0, 3].map((up) => TURNS.map((turn) => {
     const point = at(place + up / BONE, turn);
-    return V.add(point, V.scale(TRUNK.bearing(point, place).out, sign * up / 2));
+    return AutoMovieGeometrySolidVector.add(point, AutoMovieGeometrySolidVector.scale(TRUNK.bearing(point, place).out, sign * up / 2));
   }));
   const seated = seatHumanHead({ detail: 1, rows: [root, ...rows] }, TRUNK, NECK, NECK);
   const side = TURNS.indexOf(0);
   const line = seated.rows.slice(1).map((row) => row[side]!);
-  const a = V.sub(line[1]!, line[0]!);
-  const b = V.sub(line[2]!, line[1]!);
-  const turn = AutoMovieGeometryMath.atan2(V.norm(V.cross(a, b)), V.dot(a, b)) * 180 / Math.PI;
+  const a = AutoMovieGeometrySolidVector.sub(line[1]!, line[0]!);
+  const b = AutoMovieGeometrySolidVector.sub(line[2]!, line[1]!);
+  const turn = AutoMovieGeometryMath.atan2(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.cross(a, b)), AutoMovieGeometrySolidVector.dot(a, b)) * 180 / Math.PI;
   assert.ok(turn < 17, JSON.stringify({ turn, line }));
   assert.deepEqual(line[1], rows[1]![side]);
 });
@@ -398,7 +398,7 @@ function meridianOf({ rows }: Parameters<typeof seatHumanHead>[0], column: numbe
   const line = rows.map((row) => row[column]!);
   const along = [0];
   for (let i = 1; i < line.length; ++i)
-    along.push(along[i - 1]! + V.norm(V.sub(line[i]!, line[i - 1]!)));
+    along.push(along[i - 1]! + AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(line[i]!, line[i - 1]!)));
   const at = (distance: number): AutoMovieVector3Tuple => {
     let i = 0;
     let j = along.length - 1;
@@ -409,7 +409,7 @@ function meridianOf({ rows }: Parameters<typeof seatHumanHead>[0], column: numbe
       else j = middle;
     }
     const t = (distance - along[i]!) / (along[j]! - along[i]!);
-    return V.combine([[1 - t, line[i]!], [t, line[j]!]]);
+    return AutoMovieGeometrySolidVector.combine([[1 - t, line[i]!], [t, line[j]!]]);
   };
   return { line, along, at };
 }
@@ -426,9 +426,9 @@ test.each(["averageWoman", "averageMan", "luiza", "karim", "caio", "oscar", "jun
       const i = line.findIndex((point) => point[1] >= joints.atlas![1]);
       assert.ok(i > 0);
       const points = Array.from({ length: 15 }, (_, k) => at(along[i]! + 3 * (k - 7)));
-      const ways = points.slice(1).map((p, k) => V.unit(V.sub(p, points[k]!))!);
+      const ways = points.slice(1).map((p, k) => AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(p, points[k]!))!);
       const turns = ways.slice(1).map((w, k) =>
-        AutoMovieGeometryMath.atan2(V.norm(V.cross(w, ways[k]!)), V.dot(w, ways[k]!)) * 180 / Math.PI);
+        AutoMovieGeometryMath.atan2(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.cross(w, ways[k]!)), AutoMovieGeometrySolidVector.dot(w, ways[k]!)) * 180 / Math.PI);
       return { turns, points };
     };
     // From the median to 30 degrees behind the ear in the 6 degree
@@ -447,7 +447,7 @@ test.each(["averageWoman", "averageMan", "luiza", "karim", "caio", "oscar", "jun
         const p = row[column]!;
         if (Math.abs(p[1] - atlas.origin[1]) > 36) return [];
         const place = tube.placeOf(p);
-        const distance = V.dot(atlas.along, V.sub(atlas.origin, p));
+        const distance = AutoMovieGeometrySolidVector.dot(atlas.along, AutoMovieGeometrySolidVector.sub(atlas.origin, p));
         let contact: AutoMovieVector3Tuple | undefined;
         const gap = place === null ? null : tube.over(p, place, (skin) => { contact = skin; });
         return [{ p, distance, gap, contact, seated: seated.rows[i]![column] }];
@@ -463,10 +463,10 @@ function normalTurn(
   before: AutoMovieVector3Tuple,
   after: AutoMovieVector3Tuple,
 ): number {
-  const first = V.cross(across, before);
-  const last = V.cross(across, after);
-  assert.ok(V.norm(first) > 0 && V.norm(last) > 0);
-  return AutoMovieGeometryMath.atan2(V.norm(V.cross(first, last)), V.dot(first, last)) * 180 / Math.PI;
+  const first = AutoMovieGeometrySolidVector.cross(across, before);
+  const last = AutoMovieGeometrySolidVector.cross(across, after);
+  assert.ok(AutoMovieGeometrySolidVector.norm(first) > 0 && AutoMovieGeometrySolidVector.norm(last) > 0);
+  return AutoMovieGeometryMath.atan2(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.cross(first, last)), AutoMovieGeometrySolidVector.dot(first, last)) * 180 / Math.PI;
 }
 
 test("travel across a flat neck section does not turn its normal", () => {
@@ -496,24 +496,24 @@ test.each(["luiza", "karim", "averageWoman", "averageMan"] as const)(
       let peak = 0;
       let index = 0;
       for (const [i, p] of line.entries()) {
-        if (V.dot(V.sub(p, low.origin), low.along) < 2 ||
-          V.dot(V.sub(p, high.origin), high.along) > -2) continue;
+        if (AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, low.origin), low.along) < 2 ||
+          AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, high.origin), high.along) > -2) continue;
         // Read the turn of the meridian over 2 mm of arc. Within
         // it, measure the change of surface normal by height on
         // each adjacent strip. A column can also travel along
         // the row without turning the skin at all.
         const row = seated.rows[i]!;
         for (const step of [2, 1]) {
-          const before = V.sub(p, at(along[i]! - step));
-          const after = V.sub(at(along[i]! + step), p);
+          const before = AutoMovieGeometrySolidVector.sub(p, at(along[i]! - step));
+          const after = AutoMovieGeometrySolidVector.sub(at(along[i]! + step), p);
           const span = step === 2 ? step : (before[1] + after[1]) / 2;
           assert.ok(span > 0);
           // A 4 mm minimum round is 15 degrees per millimetre.
           const turn = step === 2
-            ? AutoMovieGeometryMath.atan2(V.norm(V.cross(before, after)), V.dot(before, after)) * 180 / (span * Math.PI)
+            ? AutoMovieGeometryMath.atan2(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.cross(before, after)), AutoMovieGeometrySolidVector.dot(before, after)) * 180 / (span * Math.PI)
             : Math.max(
-              normalTurn(V.sub(p, row[column - 1]!), before, after),
-              normalTurn(V.sub(row[column + 1]!, p), before, after),
+              normalTurn(AutoMovieGeometrySolidVector.sub(p, row[column - 1]!), before, after),
+              normalTurn(AutoMovieGeometrySolidVector.sub(row[column + 1]!, p), before, after),
             ) / span;
           if (turn > peak) [peak, index] = [turn, i];
         }
@@ -537,22 +537,22 @@ test.each(["luiza", "karim", "averageWoman", "averageMan"] as const)(
       const chord = (direction: number) => {
         let near = place;
         let far = stations.get(turn)![index + direction]!;
-        while (V.norm(V.sub(head.at(far, turn), point)) < 1) {
+        while (AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(head.at(far, turn), point)) < 1) {
           const next = far + (far - place);
           assert.ok(next > head.tube.reach.from && next < head.tube.reach.to && next !== far);
           far = next;
         }
         for (let i = 0; i < 24; ++i) {
           const mid = (near + far) / 2;
-          if (V.norm(V.sub(head.at(mid, turn), point)) < 1) near = mid;
+          if (AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(head.at(mid, turn), point)) < 1) near = mid;
           else far = mid;
         }
-        return V.scale(V.sub(head.at(far, turn), point), direction);
+        return AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(head.at(far, turn), point), direction);
       };
       const before = chord(-1);
       const after = chord(1);
       const continuous = [-1, 1].map((side) =>
-        2 * normalTurn(V.sub(raw.rows[index]![column + side]!, point), before, after) / (before[1] + after[1]));
+        2 * normalTurn(AutoMovieGeometrySolidVector.sub(raw.rows[index]![column + side]!, point), before, after) / (before[1] + after[1]));
       faults.push({ column, peak, place, continuous, samples });
     }
     assert.ok(!faults.length, JSON.stringify({ low, high, tip, faults }));
@@ -570,7 +570,7 @@ test.each(["luiza", "karim", "kojo", "oscar", "jun"] as const)("the seated neck 
     const hits: { point: AutoMovieVector3Tuple; a: AutoMovieVector3Tuple; b: AutoMovieVector3Tuple }[] = [];
     const edge = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple) => {
       if ((a[1] > level) === (b[1] > level)) return;
-      const point = V.add(a, V.scale(V.sub(b, a), (level - a[1]) / (b[1] - a[1])));
+      const point = AutoMovieGeometrySolidVector.add(a, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(b, a), (level - a[1]) / (b[1] - a[1])));
       if (!hits.length || point[0] > hits[0]!.point[0]) hits[0] = { point, a, b };
     };
     for (const [i, row] of rows.entries()) for (const [j, a] of row.entries()) {
@@ -598,8 +598,8 @@ test.each(["luiza", "karim", "kojo", "oscar", "jun"] as const)("the seated neck 
   // Compare the two one-sided tangents at the measured back
   // point before either sketch is sampled or the head is seated.
   const back = own.at(cervicale, -90);
-  const incoming = V.unit(V.sub(back, own.at(cervicale - 1e-6, -90)))!;
-  const outgoing = V.unit(V.sub(own.at(cervicale + 1e-6, -90), back))!;
+  const incoming = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(back, own.at(cervicale - 1e-6, -90)))!;
+  const outgoing = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(own.at(cervicale + 1e-6, -90), back))!;
   const base = tapeHumanNeckBase(own.at, {
     cervicale,
     sideNeck: body.sideNeckPointHeight,
@@ -629,16 +629,16 @@ test.each(["luiza", "karim", "kojo", "oscar", "jun"] as const)("the seated neck 
     let best: Cut | undefined;
     let unburied: Cut | undefined;
     const shortest = squareHumanNeckTape((normal) => {
-      const front = V.cross([1, 0, 0], normal);
+      const front = AutoMovieGeometrySolidVector.cross([1, 0, 0], normal);
       const cut = ({ rows, start, end }: typeof raw): [number, number][] => {
         const points: [number, number][] = [];
-        const above = (a: AutoMovieVector3Tuple) => V.dot(normal, V.sub(a, point));
+        const above = (a: AutoMovieVector3Tuple) => AutoMovieGeometrySolidVector.dot(normal, AutoMovieGeometrySolidVector.sub(a, point));
         const edge = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple) => {
           const low = above(a);
           const high = above(b);
           if ((low < 0) === (high < 0)) return;
-          const p = V.add(a, V.scale(V.sub(b, a), low / (low - high)));
-          points.push([p[0], V.dot(p, front)]);
+          const p = AutoMovieGeometrySolidVector.add(a, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(b, a), low / (low - high)));
+          points.push([p[0], AutoMovieGeometrySolidVector.dot(p, front)]);
         };
         rows.forEach((row, i) => row.forEach((a, j) => {
           const k = (j + 1) % row.length;
@@ -677,9 +677,9 @@ test.each(["luiza", "karim", "kojo", "oscar", "jun"] as const)("the seated neck 
     assert.ok(readings.some((r) => r.seated !== null), JSON.stringify({ point, flip, readings }));
     const asked = body.neckCircumference;
     const contacts = ({ normal, points }: Cut) => {
-      const front = V.cross([1, 0, 0], normal);
+      const front = AutoMovieGeometrySolidVector.cross([1, 0, 0], normal);
       // The cut stores absolute coordinates on both tangent axes.
-      const origin = V.scale(normal, V.dot(point, normal));
+      const origin = AutoMovieGeometrySolidVector.scale(normal, AutoMovieGeometrySolidVector.dot(point, normal));
       // Report where the seated outline supports the tape outside
       // the original unburied neck, with each point's trunk station.
       return Array.from({ length: 13 }, (_, k) => {
@@ -687,7 +687,7 @@ test.each(["luiza", "karim", "kojo", "oscar", "jun"] as const)("the seated neck 
         const dot = ([x, z]: [number, number]) => x * AutoMovieGeometryMath.cos(angle) + z * AutoMovieGeometryMath.sin(angle);
         if (!points.length) return null;
         const [x, z] = points.reduce((left, right) => dot(left) >= dot(right) ? left : right);
-        const at = V.add(origin, V.add([x, 0, 0], V.scale(front, z)));
+        const at = AutoMovieGeometrySolidVector.add(origin, AutoMovieGeometrySolidVector.add([x, 0, 0], AutoMovieGeometrySolidVector.scale(front, z)));
         const place = own.placeOf(at);
         return { angle: 15 * (k - 6), at, place, gap: place === null ? null : own.over(at, place) };
       });
@@ -695,13 +695,13 @@ test.each(["luiza", "karim", "kojo", "oscar", "jun"] as const)("the seated neck 
     // At a low chin the oblique tape crosses the plane of the
     // collar. Compare the two supporting arcs on the same rays.
     const support = (normal: AutoMovieVector3Tuple) => {
-      const collar = V.sub(base.middle, base.back);
+      const collar = AutoMovieGeometrySolidVector.sub(base.middle, base.back);
       const rise = collar[1] / collar[2];
       return Array.from({ length: 13 }, (_, k) => {
         const turn = 15 * k - 90;
-        const offset = (place: number) => V.dot(normal, V.sub(own.at(place, turn), point));
+        const offset = (place: number) => AutoMovieGeometrySolidVector.dot(normal, AutoMovieGeometrySolidVector.sub(own.at(place, turn), point));
         const above = (place: number) => {
-          const delta = V.sub(own.at(place, turn), base.back);
+          const delta = AutoMovieGeometrySolidVector.sub(own.at(place, turn), base.back);
           return delta[1] - rise * delta[2];
         };
         const cut = (f: (place: number) => number) => {
@@ -717,10 +717,10 @@ test.each(["luiza", "karim", "kojo", "oscar", "jun"] as const)("the seated neck 
     const fits = AutoMovieGeometryTolerance.withinSize(shortest, asked);
     assert.ok(fits, fits ? undefined :
       JSON.stringify({ asked, point, flip, shortest, readings, notes, tip, coarse, fine, base, wall, hidden,
-        junction: { back, incoming, outgoing, jump: V.norm(V.sub(incoming, outgoing)) },
+        junction: { back, incoming, outgoing, jump: AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(incoming, outgoing)) },
         support: best && support(best.normal), contacts: best && contacts(best), unburied: unburied && contacts(unburied) }));
   }
-  assert.ok(V.norm(V.sub(incoming, outgoing)) < 1e-3, JSON.stringify({ back, incoming, outgoing }));
+  assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(incoming, outgoing)) < 1e-3, JSON.stringify({ back, incoming, outgoing }));
   // The fitting budget is half of a tailor's 0.5 mm. Halving
   // the spacing cannot spend more than the other half.
   assert.ok(coarse.shortest !== null && fine.shortest !== null &&

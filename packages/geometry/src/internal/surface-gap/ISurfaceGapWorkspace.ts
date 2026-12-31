@@ -48,7 +48,7 @@ export interface ISurfaceGapWorkspace {
   dimension: number;
   /** Single places that were counted, three numbers each. */
   readonly spots: number[];
-  /** Whether as near a place has another normal. */
+  /** Whether as near a place, or as short a way out, has another normal, as far as the last reading looked. */
   several: boolean;
   /** Ways in which A may leave B, four numbers each: the metres after which it is out, then the unit direction. */
   readonly exits: number[];

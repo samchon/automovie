@@ -1,7 +1,7 @@
 import type { IAutoMoviePart, IAutoMoviePartUse } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { SLEEVE_FRAMES } from "./SLEEVE_FRAMES";
 
@@ -18,12 +18,12 @@ export function sleevedBar(
   left: IAutoMoviePart | IAutoMoviePartUse,
   right: IAutoMoviePart | IAutoMoviePartUse,
 ): Pick<IStandingBodies, "mounts" | "exports"> {
-  const half: IStandingBodies.Measure = M.times(0.5, between);
+  const half: IStandingBodies.Measure = MEASURE.times(0.5, between);
   const places = {
-    leftSleeveMount: A.ref("leftSleeve", "mount"),
-    rightSleeveMount: A.ref("rightSleeve", "mount"),
-    leftEnd: A.ref("leftSleeve", "end"),
-    rightEnd: A.ref("rightSleeve", "end"),
+    leftSleeveMount: AutoMovieArchetypePart.ref("leftSleeve", "mount"),
+    rightSleeveMount: AutoMovieArchetypePart.ref("rightSleeve", "mount"),
+    leftEnd: AutoMovieArchetypePart.ref("leftSleeve", "end"),
+    rightEnd: AutoMovieArchetypePart.ref("rightSleeve", "end"),
   };
   return {
     mounts: {
@@ -31,7 +31,7 @@ export function sleevedBar(
       rightSleeve: {
         body: "bar",
         part: right,
-        at: [M.times(-1, half), 0, 0],
+        at: [MEASURE.times(-1, half), 0, 0],
         turn: SLEEVE_FRAMES.right,
       },
     },
@@ -39,8 +39,8 @@ export function sleevedBar(
       ports: places,
       sites: places,
       controls: {
-        spinLeft: A.ref("leftSleeve", "spin"),
-        spinRight: A.ref("rightSleeve", "spin"),
+        spinLeft: AutoMovieArchetypePart.ref("leftSleeve", "spin"),
+        spinRight: AutoMovieArchetypePart.ref("rightSleeve", "spin"),
       },
     },
   };

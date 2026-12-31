@@ -153,9 +153,8 @@ export function walkRolling({
     );
   }
 
-  const endTime: number = cuts.at(-1)!;
+  const duration: number = cuts.at(-1)! - cuts[0]!;
   let maxReach: number = here.reach;
-  let turnedSoFar: number = 0;
   const radBudgetFor = (reach: number): number => {
     if (turnBudget === undefined) return 0;
     const extent: number =
@@ -168,23 +167,17 @@ export function walkRolling({
       ? Math.min(turnBudget.angle, turnBudget.distance / extent)
       : turnBudget.angle;
   };
-  const turnLimitFor = (currentSpin: number, atSecond: number, reach: number): number => {
+  const turnLimitFor = (currentSpin: number, reach: number): number => {
     if (turnBudget === undefined) return TURN;
     const budget: number = radBudgetFor(reach);
-    if (!(budget > 0)) return 0;
-    const elapsed = atSecond - cuts[0]!;
-    // A transient peak is not sustained for the rest of the movement.
-    // Project from the greater of current and mean observed turn rates.
-    const projectedSpin = elapsed > 0 ? Math.max(currentSpin, turnedSoFar / elapsed) : currentSpin;
-    const estTotalTurn: number = Math.max(
-      Math.PI / 2,
-      turnedSoFar + projectedSpin * Math.max(0, endTime - atSecond),
-    );
-    // Allocate half the caller's rotation/rim budget to RK2 integration (leaving half for writeRolled's
-    // fitCurve) and scale by cumulative and projected remaining rotation.
+    if (budget <= 0) return 0;
+    // A step that turns by `a` errs by `a^3 / 6`. At this limit that is the share of the budget
+    // which its time has of the whole walk, times pi / 4. So all steps together stay within the
+    // budget, however the turn is spread over the time.
+    const wholeTurn: number = Math.max(Math.PI / 2, currentSpin * duration);
     return Math.min(
       MAX_TURN,
-      Math.sqrt((3 * budget * (Math.PI / 2)) / estTotalTurn),
+      Math.sqrt((3 * budget * (Math.PI / 2)) / wholeTurn),
     );
   };
   const stretches: IRollView[][] = [[view(cuts[0]!, here)]];
@@ -248,7 +241,7 @@ export function walkRolling({
 
       const still: Float64Array = before.move(headings.map((): number => 0));
       const spin: number = 2 * lengthOf(still.subarray(3, 7));
-      const initialLimit: number = turnLimitFor(spin, second, before.reach);
+      const initialLimit: number = turnLimitFor(spin, before.reach);
       const rawEnd = Math.min(to, second + stepSize,
         initialLimit > 0 && spin > 0 ? second + initialLimit / spin : to);
       let end: number = rawEnd > second && rawEnd <= to ? rawEnd : to;
@@ -278,7 +271,6 @@ export function walkRolling({
           if (turnBudget !== undefined || stepSpin > 0) {
             const limit: number = turnLimitFor(
               stepSpin,
-              second,
               Math.max(before.reach, there.reach),
             );
             const deltaSpin: number = AutoMovieGeometryVector3.length(
@@ -339,7 +331,6 @@ export function walkRolling({
             if (endSpin > stepSpin) stepSpin = endSpin;
             const limit: number = turnLimitFor(
               stepSpin,
-              second,
               Math.max(before.reach, there.reach, reachedHere.reach),
             );
             const endDeltaSpin: number = Math.max(
@@ -412,7 +403,6 @@ export function walkRolling({
           if (turnBudget !== undefined || stepSpin > 0) {
             const limit: number = turnLimitFor(
               stepSpin,
-              second,
               Math.max(before.reach, there.reach),
             );
             const deltaSpin: number = AutoMovieGeometryVector3.length(
@@ -460,8 +450,6 @@ export function walkRolling({
           break;
         }
       }
-      turnedSoFar += stepSpin * length;
-
       stepSize = end === to ? Infinity : 2 * length;
       second = end;
       const isCut: boolean = ends && end === to;
@@ -506,7 +494,7 @@ export function walkRolling({
 }
 
 /** Returned when binary64 clock precision prevents meeting the requested rolling step budget. */
-export interface IWalkUndecided {
+interface IWalkUndecided {
   readonly undecided: string;
   readonly second: number;
   readonly end: number;

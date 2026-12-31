@@ -5,22 +5,22 @@ import { describe, test } from "vitest";
 
 import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeCellFront as CellFront } from "./AutoMovieArchetypeCellFront";
-import { AutoMovieArchetypeDoor as Door } from "./AutoMovieArchetypeDoor";
-import { AutoMovieArchetypeGate as Gate } from "./AutoMovieArchetypeGate";
-import { AutoMovieArchetypeHatch as Hatch } from "./AutoMovieArchetypeHatch";
-import { AutoMovieArchetypeSaloonDoor as SaloonDoor } from "./AutoMovieArchetypeSaloonDoor";
-import { AutoMovieArchetypeSectionalDoor as SectionalDoor } from "./AutoMovieArchetypeSectionalDoor";
-import { AutoMovieArchetypeWall as Wall } from "./AutoMovieArchetypeWall";
-import { AutoMovieArchetypeWindow as Window } from "./AutoMovieArchetypeWindow";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCellFront } from "./AutoMovieArchetypeCellFront";
+import { AutoMovieArchetypeDoor } from "./AutoMovieArchetypeDoor";
+import { AutoMovieArchetypeGate } from "./AutoMovieArchetypeGate";
+import { AutoMovieArchetypeHatch } from "./AutoMovieArchetypeHatch";
+import { AutoMovieArchetypeSaloonDoor } from "./AutoMovieArchetypeSaloonDoor";
+import { AutoMovieArchetypeSectionalDoor } from "./AutoMovieArchetypeSectionalDoor";
+import { AutoMovieArchetypeWall } from "./AutoMovieArchetypeWall";
+import { AutoMovieArchetypeWindow } from "./AutoMovieArchetypeWindow";
 
 describe("building opening and wall part families (AC32)", () => {
   test("preserves physics, sites, and joints while adding distinct high-detail geometry", () => {
     assertPartDualDetail({
-      saloonDoor: SaloonDoor.part({ size: "32in" }),
-      "door-lever": Door.part({ kind: "hinged", hinge: "right", hardware: "lever" }),
-      "door-lever-deadbolt": Door.part({
+      saloonDoor: AutoMovieArchetypeSaloonDoor.part({ size: "32in" }),
+      "door-lever": AutoMovieArchetypeDoor.part({ kind: "hinged", hinge: "right", hardware: "lever" }),
+      "door-lever-deadbolt": AutoMovieArchetypeDoor.part({
         kind: "hinged",
         hinge: "left",
         hardware: "lever",
@@ -32,20 +32,20 @@ describe("building opening and wall part families (AC32)", () => {
           turn: 90,
         },
       }),
-      "door-knob": Door.part({ kind: "hinged", hinge: "right", hardware: "knob" }),
-      "door-plate": Door.part({ kind: "hinged", hinge: "right", hardware: "plate" }),
-      "door-sliding": Door.part({ kind: "sliding", hinge: "right" }),
-      "window-casement": Window.part({ kind: "casement", sillHeight: 0.914 }),
-      "window-hung": Window.part({ kind: "hung", sillHeight: 0.914 }),
-      "window-sliding-hole": Window.part({ kind: "sliding" }),
-      hatch: Hatch.part(),
-      sectionalDoor: SectionalDoor.part(),
-      "gate-turnstile": Gate.part({ kind: "turnstile", lane: "508" }),
-      "gate-speedGate": Gate.part({ kind: "speedGate", lane: "615" }),
-      cellFront: CellFront.part(),
-      "wall-full": Wall.part({ kind: "full" }),
-      "wall-low": Wall.part({ kind: "low" }),
-      "wall-breach": Wall.part({
+      "door-knob": AutoMovieArchetypeDoor.part({ kind: "hinged", hinge: "right", hardware: "knob" }),
+      "door-plate": AutoMovieArchetypeDoor.part({ kind: "hinged", hinge: "right", hardware: "plate" }),
+      "door-sliding": AutoMovieArchetypeDoor.part({ kind: "sliding", hinge: "right" }),
+      "window-casement": AutoMovieArchetypeWindow.part({ kind: "casement", sillHeight: 0.914 }),
+      "window-hung": AutoMovieArchetypeWindow.part({ kind: "hung", sillHeight: 0.914 }),
+      "window-sliding-hole": AutoMovieArchetypeWindow.part({ kind: "sliding" }),
+      hatch: AutoMovieArchetypeHatch.part(),
+      sectionalDoor: AutoMovieArchetypeSectionalDoor.part(),
+      "gate-turnstile": AutoMovieArchetypeGate.part({ kind: "turnstile", lane: "508" }),
+      "gate-speedGate": AutoMovieArchetypeGate.part({ kind: "speedGate", lane: "615" }),
+      cellFront: AutoMovieArchetypeCellFront.part(),
+      "wall-full": AutoMovieArchetypeWall.part({ kind: "full" }),
+      "wall-low": AutoMovieArchetypeWall.part({ kind: "low" }),
+      "wall-breach": AutoMovieArchetypeWall.part({
         kind: "full",
         length: 1.6,
         height: 1.0,
@@ -61,11 +61,11 @@ describe("building opening and wall part families (AC32)", () => {
     const compiler = new AutoMovieCompiler();
     try {
       const models = [
-        A.model("saloon", A.use(SaloonDoor.part({ size: "36in", mass: 9.5 }))),
-        A.model(
+        AutoMovieArchetypePart.model("saloon", AutoMovieArchetypePart.use(AutoMovieArchetypeSaloonDoor.part({ size: "36in", mass: 9.5 }))),
+        AutoMovieArchetypePart.model(
           "door-lock",
-          A.use(
-            Door.part({
+          AutoMovieArchetypePart.use(
+            AutoMovieArchetypeDoor.part({
               kind: "hinged",
               hinge: "right",
               hardware: "lever",
@@ -80,12 +80,12 @@ describe("building opening and wall part families (AC32)", () => {
             }),
           ),
         ),
-        A.model("door-slide", A.use(Door.part({ kind: "sliding", hinge: "left", mass: 32 }))),
-        A.model(
+        AutoMovieArchetypePart.model("door-slide", AutoMovieArchetypePart.use(AutoMovieArchetypeDoor.part({ kind: "sliding", hinge: "left", mass: 32 }))),
+        AutoMovieArchetypePart.model(
           "win-hung",
-          A.use(Window.part({ kind: "hung", sillHeight: 0.9, travel: 0.4, mass: 42 })),
+          AutoMovieArchetypePart.use(AutoMovieArchetypeWindow.part({ kind: "hung", sillHeight: 0.9, travel: 0.4, mass: 42 })),
         ),
-        A.model("roof-hatch", A.use(Hatch.part({ mass: 68 }))),
+        AutoMovieArchetypePart.model("roof-hatch", AutoMovieArchetypePart.use(AutoMovieArchetypeHatch.part({ mass: 68 }))),
       ];
       const replaced = compiler.parts.replace(models);
       assert.equal(
@@ -154,11 +154,11 @@ describe("building opening and wall part families (AC32)", () => {
     const compiler = new AutoMovieCompiler();
     try {
       const models = [
-        A.model("sectional", A.use(SectionalDoor.part())),
-        A.model("turnstile", A.use(Gate.part({ kind: "turnstile", lane: "508" }))),
-        A.model("speed", A.use(Gate.part({ kind: "speedGate", lane: "915" }))),
-        A.model("cell", A.use(CellFront.part({ width: 0.9, mass: 7.5 }))),
-        A.model("low-wall", A.use(Wall.part({ kind: "low" }))),
+        AutoMovieArchetypePart.model("sectional", AutoMovieArchetypePart.use(AutoMovieArchetypeSectionalDoor.part())),
+        AutoMovieArchetypePart.model("turnstile", AutoMovieArchetypePart.use(AutoMovieArchetypeGate.part({ kind: "turnstile", lane: "508" }))),
+        AutoMovieArchetypePart.model("speed", AutoMovieArchetypePart.use(AutoMovieArchetypeGate.part({ kind: "speedGate", lane: "915" }))),
+        AutoMovieArchetypePart.model("cell", AutoMovieArchetypePart.use(AutoMovieArchetypeCellFront.part({ width: 0.9, mass: 7.5 }))),
+        AutoMovieArchetypePart.model("low-wall", AutoMovieArchetypePart.use(AutoMovieArchetypeWall.part({ kind: "low" }))),
       ];
       const replaced = compiler.parts.replace(models);
       assert.equal(
@@ -229,8 +229,8 @@ describe("building opening and wall part families (AC32)", () => {
     try {
       assert.equal(
         compiler.parts.replace([
-          A.model("bad-door", A.use(Door.part({ width: -0.5 }))),
-          A.model("bad-win", A.use(Window.part({ kind: "casement", swing: 250 }))),
+          AutoMovieArchetypePart.model("bad-door", AutoMovieArchetypePart.use(AutoMovieArchetypeDoor.part({ width: -0.5 }))),
+          AutoMovieArchetypePart.model("bad-win", AutoMovieArchetypePart.use(AutoMovieArchetypeWindow.part({ kind: "casement", swing: 250 }))),
         ]).success,
         true,
       );
@@ -255,10 +255,10 @@ describe("building opening and wall part families (AC32)", () => {
         keyway: "#111111",
       } as const;
       const models = [
-        A.model(
+        AutoMovieArchetypePart.model(
           "door-custom-lever",
-          A.use(
-            Door.part({
+          AutoMovieArchetypePart.use(
+            AutoMovieArchetypeDoor.part({
               kind: "hinged",
               hinge: "right",
               hardware: "lever",
@@ -280,10 +280,10 @@ describe("building opening and wall part families (AC32)", () => {
             }),
           ),
         ),
-        A.model(
+        AutoMovieArchetypePart.model(
           "door-nominal",
-          A.use(
-            Door.part({
+          AutoMovieArchetypePart.use(
+            AutoMovieArchetypeDoor.part({
               kind: "hinged",
               hinge: "right",
               hardware: "lever",
@@ -296,10 +296,10 @@ describe("building opening and wall part families (AC32)", () => {
             }),
           ),
         ),
-        A.model(
+        AutoMovieArchetypePart.model(
           "door-sliding-force",
-          A.use(
-            Door.part({
+          AutoMovieArchetypePart.use(
+            AutoMovieArchetypeDoor.part({
               kind: "sliding",
               hinge: "right",
               width: 1.1,
@@ -312,7 +312,7 @@ describe("building opening and wall part families (AC32)", () => {
             }),
           ),
         ),
-        A.model("door-bad-force", A.use(Door.part({ force: -5 }))),
+        AutoMovieArchetypePart.model("door-bad-force", AutoMovieArchetypePart.use(AutoMovieArchetypeDoor.part({ force: -5 }))),
       ];
       assert.equal(compiler.parts.replace(models).success, true);
 
@@ -372,8 +372,8 @@ describe("building opening and wall part families (AC32)", () => {
       );
       const nomW = (2 * 12 + 10) * 0.0254;
       const nomH = 7 * 12 * 0.0254;
-      assert.equal(nclose(nomExtent.max.x - nomExtent.min.x, nomW + 2 * Door.BUILD.jamb, 1e-4), true);
-      assert.equal(nclose(nomExtent.max.y - nomExtent.min.y, nomH + Door.BUILD.jamb, 1e-4), true);
+      assert.equal(nclose(nomExtent.max.x - nomExtent.min.x, nomW + 2 * AutoMovieArchetypeDoor.BUILD.jamb, 1e-4), true);
+      assert.equal(nclose(nomExtent.max.y - nomExtent.min.y, nomH + AutoMovieArchetypeDoor.BUILD.jamb, 1e-4), true);
       const nomDoor = requireArchetypeFixture(
         compiler.parts.prepare("door-nominal", { ports: ["pull"], controls: [] }),
       );
@@ -390,10 +390,10 @@ describe("building opening and wall part families (AC32)", () => {
     const compiler = new AutoMovieCompiler();
     try {
       for (const [id, part] of [
-        ["bad-turnstile-lane", Gate.part({ kind: "turnstile", lane: "915" })],
-        ["bad-speed-lane", Gate.part({ kind: "speedGate", lane: "508" })],
+        ["bad-turnstile-lane", AutoMovieArchetypeGate.part({ kind: "turnstile", lane: "915" })],
+        ["bad-speed-lane", AutoMovieArchetypeGate.part({ kind: "speedGate", lane: "508" })],
       ] as const) {
-        assert.equal(compiler.parts.replace([A.model(id, A.use(part))]).success, true);
+        assert.equal(compiler.parts.replace([AutoMovieArchetypePart.model(id, AutoMovieArchetypePart.use(part))]).success, true);
         const prepared = compiler.parts.prepare(id, { ports: [], controls: [] });
         assert.equal(prepared.success, false, `${id} should reject wrong-kind lane`);
         assert.ok(
@@ -410,10 +410,10 @@ describe("building opening and wall part families (AC32)", () => {
     const compiler = new AutoMovieCompiler();
     try {
       const models = [
-        A.model(
+        AutoMovieArchetypePart.model(
           "turnstile-specimen",
-          A.use(
-            Gate.part({
+          AutoMovieArchetypePart.use(
+            AutoMovieArchetypeGate.part({
               kind: "turnstile",
               sizes: "specimen",
               passage: 0.6,
@@ -429,10 +429,10 @@ describe("building opening and wall part families (AC32)", () => {
             }),
           ),
         ),
-        A.model(
+        AutoMovieArchetypePart.model(
           "speed-custom",
-          A.use(
-            Gate.part({
+          AutoMovieArchetypePart.use(
+            AutoMovieArchetypeGate.part({
               kind: "speedGate",
               sizes: "specimen",
               passage: 0.8,

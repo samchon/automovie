@@ -5,7 +5,7 @@ import * as fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
-import { setImmediate as scheduleImmediate } from "node:timers";
+import * as nodeTimers from "node:timers";
 import { setImmediate } from "node:timers/promises";
 import { test } from "vitest";
 
@@ -44,7 +44,7 @@ test.each([["load", "SIGINT"], ["load", "SIGTERM"], ["resource", "SIGINT"], ["re
         (listener: (typeof prior)[number]): boolean => !prior.includes(listener),
       );
       // The abort must settle before the deferred producer gets its next turn.
-      timer = scheduleImmediate((): void => {
+      timer = nodeTimers.setImmediate((): void => {
         expired = true;
         settle?.();
       });
@@ -120,11 +120,11 @@ test.each(["SIGINT", "SIGTERM"] as const)(
       await fs.cp(path.join(process.cwd(), "src/internal/test/export"), root, { recursive: true });
       await fs.writeFile(path.join(root, "entry.mjs"), [
         'import { channel } from "node:diagnostics_channel";',
-        'import { exportSource as base } from "./exportSource";',
+        'import * as exportSourceModule from "./exportSource";',
         'export { exportRequest } from "./exportRequest";',
         'const events = channel("automovie.test.export.acquire");',
         'export const exportSource = { acquire(request) {',
-        '  const generation = base.acquire(request);',
+        '  const generation = exportSourceModule.exportSource.acquire(request);',
         '  setImmediate(() => events.publish("acquired"));',
         '  return { ...generation, release() { events.publish("release"); generation.release(); } };',
         '} };',

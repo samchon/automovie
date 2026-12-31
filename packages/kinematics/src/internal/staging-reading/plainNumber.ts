@@ -1,9 +1,9 @@
 import {
-  AutoMovieGeometryBinary64Operations as Binary,
+  AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryMath,
-  AutoMovieGeometryRigReadingOperations as Reading,
-  AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieNumberSum,
@@ -24,13 +24,13 @@ import { drawNumber } from "./drawNumber";
 import { entryFrameNames } from "./entryFrameNames";
 import { evaluateSum } from "./evaluateSum";
 import { findManners } from "./findManners";
+import { numberBodyIds } from "./numberBodyIds";
 import { ownMomentKey } from "./ownMomentKey";
 import { readShared } from "./readShared";
 import { readTableRows } from "./readTableRows";
 import { resolveBodyFrame } from "./resolveBodyFrame";
 import { resolveCoordinate } from "./resolveCoordinate";
 import { restFrame } from "./restFrame";
-import { numberBodyIds } from "./statementBodyIds";
 
 /**
  * Compute a number from what it depends on: a range, a length, the weight, a value of a
@@ -41,15 +41,15 @@ import { numberBodyIds } from "./statementBodyIds";
 export function plainNumber(
   reading: IReading,
   entry: IReadingEntry,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   value: Exclude<IAutoMovieStagingNumber, number>,
   origin?: IDrawOrigin,
-  drawKey?: (path: Reading.ReadingPath) => string | undefined,
+  drawKey?: (path: AutoMovieGeometryRigReadingOperations.ReadingPath) => string | undefined,
 ): number | null {
   const { report, staging } = reading;
   const resolveOperand = (
     operand: IAutoMovieStagingNumber,
-    path: Reading.ReadingPath,
+    path: AutoMovieGeometryRigReadingOperations.ReadingPath,
   ): number | null =>
     typeof operand === "number"
       ? operand
@@ -65,7 +65,7 @@ export function plainNumber(
         pass,
       );
       if (amount !== null && value.positive &&
-          !Reading.checkNumber(report, [...segments, "number"], amount, { above: 0 }))
+          !AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "number"], amount, { above: 0 }))
         return null;
       return amount;
     }
@@ -134,7 +134,7 @@ export function plainNumber(
         );
         return share === null
           ? null
-          : share * V.distance(restPlace(from), restPlace(to));
+          : share * AutoMovieGeometryVector3.distance(restPlace(from), restPlace(to));
       }
       refuse(
         "unsupported",
@@ -150,10 +150,10 @@ export function plainNumber(
         value.length,
         [...segments, "length"],
       );
-      const fall: number = V.length(staging.gravity);
+      const fall: number = AutoMovieGeometryVector3.length(staging.gravity);
       if (
         length === null ||
-        Reading.checkNumber(report, [...segments, "length"], length, { above: 0, unit: "m" }) === false
+        AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "length"], length, { above: 0, unit: "m" }) === false
       )
         return null;
       if (fall > 0) {
@@ -185,7 +185,7 @@ export function plainNumber(
   function restPlace(
     { body, link, transform }: Extract<IAutoMovieResolvedFrame, { readonly type: "fixed" }>,
   ): IAutoMovieVector3 {
-    return Rigid.preparePoint(restFrame(reading, body, link))(
+    return AutoMovieGeometryRigidTransform.preparePoint(restFrame(reading, body, link))(
       transform.position,
     );
   }
@@ -199,7 +199,7 @@ export function plainNumber(
     if (!data.positions) {
       const positions = rows.map(({ at }) => at);
       // A refusal belongs to its field. Only a successful proof can be shared.
-      if (!Reading.checkRising(report, [...segments, "rows"], "at", positions, 1)) return null;
+      if (!AutoMovieGeometryRigReadingOperations.checkRising(report, [...segments, "rows"], "at", positions, 1)) return null;
       data.positions = positions;
     }
     const { positions } = data;
@@ -259,7 +259,7 @@ export function plainNumber(
         // clearing its positive denominator, without rounding the products.
         if (
           other - result === 2 * error &&
-          Binary.binary64SumProductsSign([
+          AutoMovieGeometryBinary64Operations.binary64SumProductsSign([
             [2, high.at, low.value], [-2, at, low.value],
             [2, at, high.value], [-2, low.at, high.value],
             [-high.at, result], [-high.at, other],
@@ -286,7 +286,7 @@ export function plainNumber(
     reason: string,
     fix: string,
   ): void {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind,
       segments: [...segments, field],
       expected,

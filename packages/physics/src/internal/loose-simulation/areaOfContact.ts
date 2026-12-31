@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { ILoosePressed } from "./ILoosePressed";
 
@@ -73,7 +73,7 @@ export function areaOfContact(
     } else {
       const wide: number = Math.sqrt(depth * (2 * radius - depth));
       const rest: number = radius - depth;
-      const long: number = radius * radius * Math3.atan2(wide, rest) - wide * rest;
+      const long: number = radius * radius * AutoMovieGeometryMath.atan2(wide, rest) - wide * rest;
       cylArea = long / depth;
       cylGrowth = (2 * wide - cylArea) / depth;
     }

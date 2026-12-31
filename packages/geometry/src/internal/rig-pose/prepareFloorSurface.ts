@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 
 /**
  * Prepare the distance from a plane with its relief to a point, along the normal of the plane.
@@ -15,7 +15,7 @@ import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeome
 export function prepareFloorSurface(
   { normal: out, offset, relief }: IAutoMovieSkinFloor.IPlane,
 ): (places: ArrayLike<number>, at: number) => number {
-  const normal: IAutoMovieVector3 = V.normalize(out);
+  const normal: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(out);
   const along = (
     { x, y, z }: IAutoMovieVector3,
     p: ArrayLike<number>,
@@ -26,12 +26,12 @@ export function prepareFloorSurface(
     offset;
   if (relief === undefined) return plane;
   const { corner, step, columns, heights } = relief;
-  const u: IAutoMovieVector3 = V.scale(
-    V.normalize(V.addScaled(relief.along, normal, -V.dot(relief.along, normal))),
+  const u: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+    AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.addScaled(relief.along, normal, -AutoMovieGeometryVector3.dot(relief.along, normal))),
     1 / step,
   );
-  const v: IAutoMovieVector3 = V.cross(normal, u);
-  const [startU, startV] = [V.dot(corner, u), V.dot(corner, v)];
+  const v: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(normal, u);
+  const [startU, startV] = [AutoMovieGeometryVector3.dot(corner, u), AutoMovieGeometryVector3.dot(corner, v)];
   const [lastU, lastV] = [columns - 1, heights.length / columns - 1];
   return (p, at): number => {
     const a: number = Math.max(0, Math.min(lastU, along(u, p, at) - startU));

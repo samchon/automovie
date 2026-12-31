@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRunner as Runner } from "../../../templates/AutoMovieArchetypeRunner";
-import { AutoMovieArchetypeGurney as Gurney } from "../../../models/furniture/AutoMovieArchetypeGurney";
+import type { AutoMovieArchetypeRunner } from "../../../templates/AutoMovieArchetypeRunner";
+import { AutoMovieArchetypeGurney } from "../../../models/furniture/AutoMovieArchetypeGurney";
 import { BED_BANDS } from "../../bed-geometry/BED_BANDS";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { boxSolid } from "../mechanism/boxSolid";
@@ -18,15 +18,15 @@ import { bedContacts } from "./bedContacts";
 import { careRails } from "./careRails";
 import { careUndercarriage } from "./careUndercarriage";
 
-type Dimension = Exclude<Gurney.Dimension, "mass">;
+type Dimension = Exclude<AutoMovieArchetypeGurney.Dimension, "mass">;
 
 /** Declare a stretcher whose litter lifts, with siderails where its build has them. */
 export function declareGurneyPart(
-  params: Gurney.IPartParams = {},
-  runner?: typeof Runner.part,
+  params: AutoMovieArchetypeGurney.IPartParams = {},
+  runner?: typeof AutoMovieArchetypeRunner.part,
 ): IAutoMoviePartAssembly {
   const { build: own, mass, drawings, ...stated } = params;
-  const build = { ...Gurney.BUILD, ...own };
+  const build = { ...AutoMovieArchetypeGurney.BUILD, ...own };
   const listed: Record<string, PartMeasure> = {};
   for (const [name, figure] of Object.entries(BED_BANDS.gurney)) listed[name] = middling(figure);
   const size = sized<Dimension>(listed, stated);
@@ -100,7 +100,7 @@ export function declareGurneyPart(
             ["leftRailRelease", "rightRailRelease"],
           ] as const)),
     ],
-    totalKg: mass ?? Gurney.REFERENCE.mass,
+    totalKg: mass ?? AutoMovieArchetypeGurney.REFERENCE.mass,
     drawings,
   }, runner);
 }

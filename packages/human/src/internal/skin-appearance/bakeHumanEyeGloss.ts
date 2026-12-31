@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 
 import { HUMAN_GLOBE_FRONT } from "./HUMAN_GLOBE_FRONT";
 import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
@@ -35,7 +35,7 @@ export function bakeHumanEyeGloss(
       const aside: number = x + 0.5 - half;
       const r: number = scale * Math.sqrt(aside * aside + up * up);
       const green: number =
-        Math.round(255 * (film + (1 - film) * U.smoothstepBetween(1, 1.12, r)));
+        Math.round(255 * (film + (1 - film) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(1, 1.12, r)));
       pixels[row + 3 * x + 1] = green;
       pixels[row + 3 * (size - 1 - x) + 1] = green;
     }

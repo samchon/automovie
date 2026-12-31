@@ -1,7 +1,7 @@
 import { slug } from "github-slugger";
 import type { Nodes, Root } from "mdast";
 import { fromMarkdown } from "mdast-util-from-markdown";
-import { toString as markdownText } from "mdast-util-to-string";
+import { toString } from "mdast-util-to-string";
 import path from "node:path";
 
 /** A tree of instruction files, with `/`-separated paths from its root. */
@@ -150,7 +150,7 @@ function broken(
         if (node.type === "heading")
           ids.add(
             unique(
-              markdownText(node, {
+              toString(node, {
                 includeHtml: false,
                 includeImageAlt: false,
               }),

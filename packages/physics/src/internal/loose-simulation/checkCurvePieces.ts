@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 /**
@@ -14,10 +14,10 @@ export function checkCurvePieces(
 ): boolean {
   const count: number = repeats?.count ?? 1;
   const last: number = times.length - 2;
-  if (end <= start || end <= times[0]! || start >= Cubic.curveKnotSecond(times, last + 1, count - 1))
+  if (end <= start || end <= times[0]! || start >= AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, last + 1, count - 1))
     return true;
-  const a = Cubic.locateCurvePiece(times, start, "right", count);
-  const b = Cubic.locateCurvePiece(times, end, "left", count);
+  const a = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, start, "right", count);
+  const b = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, end, "left", count);
   if (a.pass === b.pass) return visit(a.piece, b.piece, a.pass, b.pass);
   return visit(a.piece, last, a.pass, a.pass) &&
     (a.pass + 1 === b.pass || visit(0, last, a.pass + 1, b.pass - 1)) &&

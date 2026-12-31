@@ -19,12 +19,11 @@ export function keepCoveredLetters(
       new Set(glyphs.map(({ codePoint }: IAutoMovieFontGlyph): number => codePoint)),
   );
   function covered(letters: string): boolean {
-    return sets.some((set: ReadonlySet<number>): boolean =>
-      [...letters].every(
-        (letter: string): boolean =>
-          UNDRAWN.test(letter) || set.has(letter.codePointAt(0)!),
-      ),
-    );
+    return sets.some((set: ReadonlySet<number>): boolean => {
+      for (const letter of letters)
+        if (!UNDRAWN.test(letter) && !set.has(letter.codePointAt(0)!)) return false;
+      return true;
+    });
   }
   const missing: Set<string> = new Set();
   const kept: string = text.replace(
@@ -34,13 +33,11 @@ export function keepCoveredLetters(
         covered(cluster.normalize("NFC")) || covered(cluster.normalize("NFD"))
       )
         return cluster;
-      return [...cluster]
-        .filter((letter: string): boolean => {
-          if (covered(letter)) return true;
-          missing.add(letter);
-          return false;
-        })
-        .join("");
+      let retained: string = "";
+      for (const letter of cluster)
+        if (covered(letter)) retained += letter;
+        else missing.add(letter);
+      return retained;
     },
   );
   return { text: kept, missing: [...missing] };

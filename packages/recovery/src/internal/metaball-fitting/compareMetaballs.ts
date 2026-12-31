@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import type {
   IAutoMovieRecoveryError,
-  IAutoMovieRecoveryMetaball as Artifact,
+  IAutoMovieRecoveryMetaball,
   IAutoMovieRecoveryRegistration,
   IAutoMovieRecoveryResult,
 } from "../contracts";
@@ -25,12 +25,12 @@ import { prepareMetaballSurface } from "./prepareMetaballSurface";
  * tolerance without a meaning is assumed and told in the diagnostics.
  */
 export function compareMetaballs(
-  source: Artifact.ISource,
-  replay: Artifact.IReplay,
+  source: IAutoMovieRecoveryMetaball.ISource,
+  replay: IAutoMovieRecoveryMetaball.IReplay,
   given: number,
-): IAutoMovieRecoveryResult<Artifact.IComparison[]> {
+): IAutoMovieRecoveryResult<IAutoMovieRecoveryMetaball.IComparison[]> {
   const operator: IAutoMovieRecoveryResult<never>["operator"] = "metaball-comparison-v1";
-  const rows: Artifact.IComparison[] = [];
+  const rows: IAutoMovieRecoveryMetaball.IComparison[] = [];
   const found: IAutoMovieRecoveryError.IAdmission[] = [];
   const { toleranceMm } = settleRecoverySettings(
     { toleranceMm: given },
@@ -42,7 +42,7 @@ export function compareMetaballs(
   const { artifact } = replay;
   const { exactCoordinateAliases, sourceOrientationSign } = artifact.policy;
 
-  const outputs: Map<string, Artifact.ISurface> = new Map(
+  const outputs: Map<string, IAutoMovieRecoveryMetaball.ISurface> = new Map(
     replay.parts.map((p) => [p.id, p]),
   );
   try {
@@ -63,11 +63,11 @@ export function compareMetaballs(
         outputs.size !== replay.parts.length)
       return terminateRecovery(operator, "refused", ["Registration or output IDs disagree."]);
     diagnostics.push(...registration.diagnostics, ...expected.diagnostics);
-    const components: Map<string, Artifact.IComponent> = new Map(
+    const components: Map<string, IAutoMovieRecoveryMetaball.IComponent> = new Map(
       source.components.map((c, index) => [registration.ids[index]!, c]),
     );
     interface IGeometry {
-      row: Artifact.IComparison;
+      row: IAutoMovieRecoveryMetaball.IComparison;
       mesh: IAutoMovieMesh;
       low: number[];
       high: number[];
@@ -80,7 +80,7 @@ export function compareMetaballs(
       return false;
     }
     const geometries: IGeometry[] = [];
-    const saved: Map<string, Artifact.IPart> = new Map();
+    const saved: Map<string, IAutoMovieRecoveryMetaball.IPart> = new Map();
     for (const [index, part] of artifact.parts.entries())
       saved.set(expected.ids[index]!, part);
     const ids: Set<string> = new Set([
@@ -89,9 +89,9 @@ export function compareMetaballs(
       ...saved.keys(),
     ]);
     for (const id of ids) {
-      const component: Artifact.IComponent | undefined = components.get(id);
-      const part: Artifact.IPart | undefined = saved.get(id);
-      const output: Artifact.ISurface | undefined = outputs.get(id);
+      const component: IAutoMovieRecoveryMetaball.IComponent | undefined = components.get(id);
+      const part: IAutoMovieRecoveryMetaball.IPart | undefined = saved.get(id);
+      const output: IAutoMovieRecoveryMetaball.ISurface | undefined = outputs.get(id);
       const topology: string[] = [];
       let original: IMetaballSurface | undefined;
       let generated: IMetaballSurface | undefined;
@@ -119,7 +119,7 @@ export function compareMetaballs(
           topology.push("Mesh: " + String(error));
         }
       }
-      const row: Artifact.IComparison = {
+      const row: IAutoMovieRecoveryMetaball.IComparison = {
         id,
         topology,
         sourceToMesh: measureMetaballDeviation(original, generated, toleranceMm),

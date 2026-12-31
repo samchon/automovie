@@ -1,31 +1,32 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySeparationOperations as Separation,
+  AutoMovieGeometrySeparationOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieRigSolidCylinder,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { cylinderPad } from "./cylinderPad";
+import { cylinderSpread } from "./cylinderSpread";
+
 /**
- * Lay a prism around a cylinder. Its sides touch the round one along their middle
- * lines, so nothing of the cylinder stands out, and its edges stand out by
- * `radius * (1 / cos(pi / sides) - 1)`.
+ * Lay a prism around a cylinder. The middle lines of its sides lie outside the round one
+ * by more than rounding can move them, so nothing of the cylinder stands out. Its edges
+ * stand out by no more than {@link cylinderSpread}.
  *
- * @param sides How many flat sides it has, 3 at least.
+ * @param sides How many flat sides it has, 4 at least.
  */
 export function encloseCylinder(
   { transform, radius, halfLength }: IAutoMovieRigSolidCylinder,
   sides: number,
-): Separation.ISeparationCore {
-  const cosine: number = AutoMovieGeometryMath.adjacentFloat64(
-    AutoMovieGeometryMath.cos(Math.PI / sides),
-    false,
-  );
+): AutoMovieGeometrySeparationOperations.ISeparationCore {
+  // The spread holds three allowances. Two widen the prism, so that its flat sides stay
+  // outside after rounding, and the last one is left for its corners.
   const outer: number =
     radius === 0
       ? 0
-      : AutoMovieGeometryMath.adjacentFloat64(radius / cosine, true);
+      : radius + (cylinderSpread(radius, sides) - cylinderPad(radius));
   const corners: IAutoMovieVector3[] = [];
   const normals: IAutoMovieVector3[] = [];
   const loops: number[][] = [];
@@ -46,7 +47,7 @@ export function encloseCylinder(
   const around: number[] = Array.from({ length: sides }, (_, side) => 2 * side);
   loops.push(around, around.map((corner) => corner + 1).reverse());
   normals.push({ x: 0, y: -1, z: 0 }, { x: 0, y: 1, z: 0 });
-  return Separation.assembleSeparationCore(
+  return AutoMovieGeometrySeparationOperations.assembleSeparationCore(
     transform,
     corners,
     loops,

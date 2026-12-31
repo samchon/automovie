@@ -1,0 +1,7 @@
+# src/templates/architecture/AutoMovieArchetypeKitchenSink.ts#AutoMovieArchetypeKitchenSink.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/AutoMovieArchetypeKitchenSink/declareKitchenSinkPart.ts#declareKitchenSinkPart`, which composes public primitives only. The cabinet, worktop and tap are `AutoMovieArchetypeBlock.part` leaves joined by `AutoMovieArchetypePart.fixed`; ledge, bowl, tap, lift and mouth contacts are `AutoMovieArchetypeContact` sites using `AutoMovieArchetypeLocalFrame` projections. The `pouring` channel is emitted only when the authored stream is present and carries the authored flow without evaluation. Authored measures, symbolic expressions and invalid values pass straight to those declarations without local solving, fitting, tolerance, randomness or repair. The geometry, mass and compiler owners evaluate the emitted part declaration, joins and exports. `src/templates/architecture/AutoMovieArchetypeKitchenSink.test.ts` covers structural capabilities, symbolic preservation, faulty value preservation and mirrored use; execution and independent review remain unverified here.
+
+- satisfied: true

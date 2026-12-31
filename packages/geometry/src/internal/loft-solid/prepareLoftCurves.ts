@@ -104,6 +104,7 @@ export function prepareLoftCurves(sketch: ILoftSolidSketch) {
     readonly starts: Float64Array;
     readonly ends: Float64Array;
   } | null | undefined)[] = new Array(n);
+  /** The solved curve round one sketch and the way of the common phase along it, or null for a single place. */
   const prepareRow = (station: number) => {
     const existing = preparedRows[station];
     if (existing !== undefined) return existing;
@@ -183,7 +184,7 @@ export function prepareLoftCurves(sketch: ILoftSolidSketch) {
     phases,
     lines,
     owned,
-    round,
+    prepareRow,
     outline,
   };
 }

@@ -4,17 +4,17 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { assertRoundMass } from "../../../internal/test/parts/assertRoundMass";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeBeverageSingleUse as Beverage } from "./AutoMovieArchetypeBeverageSingleUse";
+import { AutoMovieArchetypeBeverageSingleUse } from "./AutoMovieArchetypeBeverageSingleUse";
 
 test("opens a can by its tab and leaves the flap down when the tab comes back", () => {
-  assertObjectPart(Beverage.part(), {
+  assertObjectPart(AutoMovieArchetypeBeverageSingleUse.part(), {
     kg: 0.015,
     size: [0.066, 0.12, 0.066],
     tolerance: 5e-4,
     // Only the drawn flap goes with it.
     bare: ["mouthFlap"],
   });
-  readObjects({ can: Beverage.part() }, ({ site }) => {
+  readObjects({ can: AutoMovieArchetypeBeverageSingleUse.part() }, ({ site }) => {
     // The tab lies 1.2 mm over the plate, which is 4 mm under the rim, and ends 22 mm behind.
     const foot: number = 0.116 + 1.5 * 0.0008;
     assertTriple(site("can", "tabEdge").at, [0, foot + 0.0004, -0.022], "tab down");
@@ -30,18 +30,18 @@ test("opens a can by its tab and leaves the flap down when the tab comes back", 
 
 test("lays a cup's lid on its rim and stands a straw in it", () => {
   const straw = { diameter: 0.006, length: 0.18 } as const;
-  assertObjectPart(Beverage.part({ kind: "takeawayCup" }), { kg: 0.02 });
-  assertObjectPart(Beverage.part({ kind: "takeawayLid" }), { kg: 0.003, foot: -0.4 * 0.012 });
+  assertObjectPart(AutoMovieArchetypeBeverageSingleUse.part({ kind: "takeawayCup" }), { kg: 0.02 });
+  assertObjectPart(AutoMovieArchetypeBeverageSingleUse.part({ kind: "takeawayLid" }), { kg: 0.003, foot: -0.4 * 0.012 });
   readObjects(
     {
-      cup: Beverage.part({ kind: "takeawayCup" }),
-      wider: Beverage.part({ kind: "takeawayCup", lowerDiameter: 0.076, lid: false }),
-      open: Beverage.part({ kind: "takeawayCup", lid: false }),
-      straw: Beverage.part({ kind: "takeawayCup", straw }),
-      lid: Beverage.part({ kind: "takeawayLid" }),
-      given: Beverage.part({
+      cup: AutoMovieArchetypeBeverageSingleUse.part({ kind: "takeawayCup" }),
+      wider: AutoMovieArchetypeBeverageSingleUse.part({ kind: "takeawayCup", lowerDiameter: 0.076, lid: false }),
+      open: AutoMovieArchetypeBeverageSingleUse.part({ kind: "takeawayCup", lid: false }),
+      straw: AutoMovieArchetypeBeverageSingleUse.part({ kind: "takeawayCup", straw }),
+      lid: AutoMovieArchetypeBeverageSingleUse.part({ kind: "takeawayLid" }),
+      given: AutoMovieArchetypeBeverageSingleUse.part({
         kind: "takeawayCup",
-        lid: Beverage.part({ kind: "takeawayLid", rimDiameter: 0.09 }),
+        lid: AutoMovieArchetypeBeverageSingleUse.part({ kind: "takeawayLid", rimDiameter: 0.09 }),
       }),
     },
     ({ site, weigh }) => {

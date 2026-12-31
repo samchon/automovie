@@ -9,7 +9,7 @@ import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMov
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { gaitOf } from "./gaitOf";
@@ -109,5 +109,5 @@ function escorted(name: string, side: AutoMovieBodySide, holds: IHolds): IStaged
 }
 
 function gone(person: string, when: string, metres: number): ReturnType<typeof promised> {
-  return seen.moved(onPart(person), STAGE_START.id, when, { least: metres }, AXES.ahead);
+  return bodySeen.moved(onPart(person), STAGE_START.id, when, { least: metres }, AXES.ahead);
 }

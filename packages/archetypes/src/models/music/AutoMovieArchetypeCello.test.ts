@@ -2,8 +2,8 @@ import type { IAutoMovieModelPart } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
-import { AutoMovieArchetypeCello, AutoMovieArchetypePart as A } from "../../index";
+import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { AutoMovieArchetypeCello, AutoMovieArchetypePart } from "../../index";
 import { assertArchetypeDetail } from "../../internal/test/archetypes/assertArchetypeDetail";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetail";
@@ -31,7 +31,7 @@ test("only a winding narrower than the bow stick needs a fit", () => {
     });
     const winding = bow.fits?.find(({ parts }) => parts.includes("winding"));
     assert.deepEqual(winding?.enabled, { operator: ">", left: 1, right: windingBore });
-    const scene = requireArchetypeFixture(compiler.model.product(bow, { type: "scene" }));
+    const scene = requireArchetypeFixture(archetypeFamilyCompiler.model.product(bow, { type: "scene" }));
     const ids = (name: string) => scene.parts.filter((part) => part.name === name).map(({ id }) => id);
     const stick = ids("stick");
     assert.ok(stick.length > 0 && ids("winding").length > 0);
@@ -77,7 +77,7 @@ test("the shaped neck is as long as stated while the pegs turn", () => {
     state: { string2Peg: 90, string3Peg: -180 },
     label: "Cello",
   });
-  const fixture = openPartFixture({ high: A.use(cello, { detail: "high" }) });
+  const fixture = openPartFixture({ high: AutoMovieArchetypePart.use(cello, { detail: "high" }) });
   try {
     const scene = requireArchetypeFixture(
       fixture.compiler.model.product(
@@ -107,7 +107,7 @@ test("the bow's button keeps the size its author states throughout its turn", ()
       label: `CelloBow ${screwTurn}`,
     });
   }
-  const fixture = openPartFixture({ high: A.use(bow, { detail: "high" }) });
+  const fixture = openPartFixture({ high: AutoMovieArchetypePart.use(bow, { detail: "high" }) });
   try {
     const scene = requireArchetypeFixture(
       fixture.compiler.model.product(

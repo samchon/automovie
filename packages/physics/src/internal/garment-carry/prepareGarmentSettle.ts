@@ -14,8 +14,10 @@ import { prepareGarmentCharts } from "../garment-wear/prepareGarmentCharts";
 import { untangleGarmentStart } from "../garment-wear/untangleGarmentStart";
 import type { IGarmentFaceLimit } from "./IGarmentFaceLimit";
 import type { IGarmentTouch } from "./IGarmentTouch";
+import { layGarmentChart } from "./layGarmentChart";
 import { limitGarmentFace } from "./limitGarmentFace";
 import { prepareCarriedSheet } from "./prepareCarriedSheet";
+import type { prepareGarmentCarriers } from "./prepareGarmentCarriers";
 import { prepareGarmentFaceLimit } from "./prepareGarmentFaceLimit";
 import { prepareGarmentRows } from "./prepareGarmentRows";
 
@@ -31,9 +33,13 @@ import { prepareGarmentRows } from "./prepareGarmentRows";
  * @param props.tolerance Maximum movement in metres for the sheet to be at rest.
  * @param props.chart Particles of the cloth on the neutral skin.
  * @param props.anchors Receives the neutral skin face that carries each particle.
+ * @param props.middle The skin without its thickness, on which it carries. Absent where no thickness changes over it, so
+ *   that the face in contact carries as well.
+ * @param props.choose The face that has to carry what lies between some particles, where the cloth states one.
  * @param props.indices Particle triples of its faces.
  * @param props.flat Place of each corner of each face on its flat pattern, in
  *   the order of `indices`.
+ * @param props.charts Name of the pattern piece of each face.
  * @param props.stretch Greatest admitted extension of the fabric over that.
  * @param props.thickness Nominal and local full thicknesses in the draw order.
  * @param props.held Particles of the openings that are held where the skin carries them.
@@ -51,8 +57,11 @@ export function prepareGarmentSettle(props: {
   readonly tolerance?: number;
   readonly chart: Float64Array;
   readonly anchors?: Uint32Array;
+  readonly middle?: IGarmentTouch;
+  readonly choose?: ReturnType<typeof prepareGarmentCarriers>["choose"];
   readonly indices: ArrayLike<number>;
   readonly flat: readonly IAutoMovieVector2[];
+  readonly charts?: readonly string[];
   readonly stretch: number;
   readonly thickness?: IAutoMovieGarmentSolver.IThickness;
   readonly held: readonly number[];
@@ -69,18 +78,17 @@ export function prepareGarmentSettle(props: {
 } {
   const { chart, indices } = props;
   const count: number = chart.length / 3;
-  const charts = prepareGarmentCharts(
-    indices,
-    count,
-    (corner) => props.flat[corner]!,
-  );
+  const laid = layGarmentChart(chart, indices, props.flat, props.charts);
+  const places = laid.stated ? props.flat : laid.flat;
+  const charts = prepareGarmentCharts(indices, count, (corner) => places[corner]!, laid.piece);
   const { edges, folds, row } = pairParticles(indices, count);
   const seams: number = edges.length / 2;
   const sides: Uint32Array = Uint32Array.from([...edges, ...props.ties.flat()]);
   // Distances across a hinge distinguish bending from rigid motion.
   const pairs = Uint32Array.from([...sides, ...folds]);
   const lengths = measurePairs(chart, pairs);
-  const sheet = prepareCarriedSheet(props, chart, sides);
+  // A wrong number of places reaches the sheet as it is, which tells it and takes the rest places.
+  const sheet = prepareCarriedSheet({ ...props, flat: laid.stated ? laid.flat : props.flat }, chart, sides);
 
   // Reserve one ply beyond the requested gap for the rise between samples.
   // Distinguish a displacement to one part in a thousand of that band.
@@ -96,7 +104,7 @@ export function prepareGarmentSettle(props: {
     const face: IGarmentFaceLimit | null = prepareGarmentFaceLimit(
       chart,
       [indices[i]!, indices[i + 1]!, indices[i + 2]!],
-      [props.flat[i]!, props.flat[i + 1]!, props.flat[i + 2]!],
+      [laid.flat[i]!, laid.flat[i + 1]!, laid.flat[i + 2]!],
       AIM * props.stretch,
     );
     limits.push(face);
@@ -119,6 +127,8 @@ export function prepareGarmentSettle(props: {
   const partsOf = (i: number): number => i < count ? 1 : i < middle ? 2 : 3;
   const spot: Float64Array = new Float64Array(3);
   const place: Float64Array = new Float64Array(8);
+  /** The same on the skin without its thickness. */
+  const beneath: Float64Array = new Float64Array(8);
   const normal = place.subarray(3, 6);
   /** The corners of a face, and what stands out farthest through it, as `IGarmentTouch.rise` writes it. */
   const [corners, top]: [Float64Array, Float64Array] = [
@@ -192,7 +202,19 @@ export function prepareGarmentSettle(props: {
       let room: number = touch.near(face, x, y, z, place);
       if (room !== Infinity) face = place[7]!;
       const reach = target(i);
-      if (solid && room > 0 && room < Math.max(reach, reach + place[6]! + plyAt(i))) {
+      const stated = solid ? props.choose?.(samples.subarray(3 * i, 3 * i + partsOf(i)), x, y, z) : undefined;
+      /** Whether the side of the cloth tells the face, and not its distance alone. */
+      let told = false;
+      if (stated !== undefined) {
+        const clearance = room > 0 && room !== Infinity ? reach + Math.max(0, place[6]!) : 0;
+        const [near, original] = [face, planeDistance()];
+        face = stated;
+        const wall = room;
+        room = touch.near(face, x, y, z, place);
+        // Other skin was worn inside its clearance, as the wall across a slot is. It keeps that distance.
+        if (wall < clearance && (room === Infinity || place[7] !== near))
+          (opposite ??= new Map()).set(i, { touch, face: near, gap: original });
+      } else if (solid && room > 0 && room < Math.max(reach, reach + place[6]! + plyAt(i))) {
         // An adjacent surface may be nearer at the middle of a face even
         // outside the clearance. Find the inner support throughout the same
         // distance that the contact plane below can hold the cloth off.
@@ -212,12 +234,7 @@ export function prepareGarmentSettle(props: {
           z) * nz >
           0
         ) {
-          const original = (x -
-            place[0]!) * place[3]! +
-            (y -
-            place[1]!) * place[4]! +
-            (z -
-            place[2]!) * place[5]!;
+          const original = planeDistance();
           const clearance = reach + Math.max(0, place[6]!);
           const step = reach / AutoMovieGeometryMath.hypot(nx, ny, nz);
           const inner = touch.own(x - step * nx, y - step * ny, z - step * nz);
@@ -237,19 +254,22 @@ export function prepareGarmentSettle(props: {
               // different face of that side may own the closest point.
               face = place[7]!;
               room = distance;
+              told = true;
             } else room = touch.near(face, x, y, z, place);
           }
         }
       }
-      if (solid && i < count && props.anchors) props.anchors[i] = face;
+      if (solid && i < count && props.anchors) props.anchors[i] = stated ?? carrierOf(face, told);
+      if (room === Infinity && stated !== undefined) {
+        // Past the free edge of its own part, other skin still obstructs the cloth.
+        own[i] = face;
+        gaps[i] = reach + plyAt(i);
+        continue;
+      }
       if (room === Infinity || (!solid && room <= 0)) continue;
       own[i] = face;
       // A cloth that is worn closer stays as close, by the plane that it is pushed off.
-      rooms[i] =
-        (spot[0]! -
-        place[0]!) * place[3]! + (spot[1]! -
-        place[1]!) * place[4]! + (spot[2]! -
-        place[2]!) * place[5]!;
+      rooms[i] = planeDistance();
       gaps[i] = Math.min(reach + place[6]! + plyAt(i), rooms[i]!);
       if (i >= middle)
         rise.gaps[i -
@@ -286,7 +306,26 @@ export function prepareGarmentSettle(props: {
   // Only a cloth that crosses itself ever needs a local pass.
   let incident: ReturnType<typeof prepareGarmentRows> | undefined;
   let connected: ReturnType<typeof prepareGarmentRows> | undefined;
-  return { addLayer, settle, tolerance: converged, errors: sheet.errors };
+  // Chart identifiers precede the sheet measurements. Reversal needs the measured triangles.
+  const errors: readonly IAutoMovieGeometryError[] = [...laid.identifiers, ...sheet.errors, ...laid.reversals];
+  return { addLayer, settle, tolerance: converged, errors };
+
+  /** Metres of the sample that was located last over the plane that was read last. */
+  function planeDistance(): number {
+    return (spot[0]! - place[0]!) * place[3]! + (spot[1]! - place[1]!) * place[4]! + (spot[2]! - place[2]!) * place[5]!;
+  }
+
+  /**
+   * The face that carries the particle that was located last. A thickness changes what it touches and not the skin under
+   * it, so a wall that was told apart is followed to its nearest place there, and otherwise all of the skin is asked.
+   */
+  function carrierOf(face: number, told: boolean): number {
+    const { middle: bare } = props;
+    if (!bare) return face;
+    const [x, y, z] = [spot[0]!, spot[1]!, spot[2]!];
+    const from = told ? face : bare.own(x, y, z);
+    return bare.near(from, x, y, z, beneath) === Infinity ? from : beneath[7]!;
+  }
 
   function addLayer(touch: IGarmentTouch, gap: number): void {
     under.push(prepare({ touch, gap, solid: false }));
@@ -377,12 +416,12 @@ export function prepareGarmentSettle(props: {
       for (const face of [triangle, other])
         for (let corner: number = 0; corner < 3; ++corner)
           near.add(indices[3 * face + corner]!);
-    const rows = incident ??= prepareGarmentRows(count, indices, 3);
-    for (const face of rows(near))
+    incident ??= prepareGarmentRows(count, indices, 3);
+    for (const face of incident(near))
       for (let corner: number = 0; corner < 3; ++corner)
         near.add(indices[3 * face + corner]!);
     const all: number[] = [];
-    for (const face of rows(near))
+    for (const face of incident(near))
       for (let corner: number = 0; corner < 3; ++corner)
         all.push(indices[3 * face + corner]!);
     return all;

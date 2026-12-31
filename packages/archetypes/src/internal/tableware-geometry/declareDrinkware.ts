@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -187,12 +187,12 @@ export function declareDrinkware(
     bearing,
     scaled(0.25, difference(bearing, stemmed ? top : heel)),
   );
-  return Detail.apply(model, {
+  return AutoMovieArchetypeDetail.apply(model, {
     detail: params.detail,
     drawings: [
       {
         part: stemmed ? "foot" : "bottom",
-        form: Sketch.revolve<Dimension>([
+        form: AutoMovieArchetypeSketch.revolve<Dimension>([
           { x: heel, y: scaled(-0.5, wall) },
           { x: shoulder, y: 0 },
           { x: top, y: scaled(0.5, wall) },

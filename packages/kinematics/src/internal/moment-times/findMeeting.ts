@@ -182,9 +182,10 @@ export function findMeeting(
           let high: number = metLeft > 0 ? second : met;
           let highLeft: number = metLeft > 0 ? left : metLeft;
           let highRead = metLeft > 0 ? read : there;
+          // Without a tolerance the bracket narrows to a few steps of its seconds, where a reading tells no more.
           const limit: number = tolerance > 0
             ? tolerance / 4
-            : 1e-12 * Math.max(1, Math.abs(high));
+            : 4 * Number.EPSILON * Math.max(Math.abs(low), Math.abs(high));
           // Illinois regula falsi halves the stale side's weight when consecutive probes land
           // on the same side, collapsing both endpoints superlinearly into `high - low <= limit`.
           let lowWeight: number = 1;
@@ -194,11 +195,13 @@ export function findMeeting(
             const weightedLow: number = lowWeight * lowLeft;
             const weightedHigh: number = highWeight * highLeft;
             const denom: number = weightedLow - weightedHigh;
-            let probe: number = denom > 0 && Math.abs(sideCount) < 4
+            const middle: number = low + (high - low) / 2;
+            const secant: number = denom > 0 && Math.abs(sideCount) < 4
               ? low + (high - low) * (weightedLow / denom)
-              : low + (high - low) / 2;
-            if (!(low < probe && probe < high)) probe = low + (high - low) / 2;
-            if (!(low < probe && probe < high)) break;
+              : middle;
+            // A secant that leaves the bracket or overflows gives way to the middle.
+            const probe: number = low < secant && secant < high ? secant : middle;
+            if (probe <= low || probe >= high) break;
             const probed = readTarget(probe);
             if (!probed.success) {
               return answer(

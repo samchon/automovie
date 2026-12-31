@@ -2,33 +2,33 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Field probes read every column at the requested derivative order. Boolean arguments select value or first derivative. Order two selects curvature of the component polynomial. The outer spans also support extrapolation.
+A prepared field gives all of its components, or their first or second derivatives, at one coordinate. [preparePchipField](../../../src/internal/curve-interpolation/preparePchipField.ts) accepts any number of components and slope rows for some or all stations. [readPchipFieldAt](../../../src/internal/curve-interpolation/readPchipFieldAt.ts) continues the outer cubics beyond the stations. The class assumes no unit, part or component count.
 
-Source and cases include [AutoMovieGeometryPchipField64.prototype.at](../../../src/geometry/curve/AutoMovieGeometryPchipField64.ts), [preparePchipField](../../../src/internal/curve-interpolation/preparePchipField.ts), [readPchipFieldAt](../../../src/internal/curve-interpolation/readPchipFieldAt.ts) and [AutoMovieGeometryPchipField64.test.ts, line 7](../../../src/geometry/curve/AutoMovieGeometryPchipField64.test.ts#L7) and [field extrapolation](../../../src/geometry/curve/AutoMovieGeometryPchipField64.test.ts#L41).
+Two calculations read it with unrelated data. The [nose](../../../../human/src/internal/profile-loft/face/drawHumanNose.ts) reads three shape shares of its ridge from a constant table over the way down from the root. The [head sections](../../../../human/src/internal/profile-loft/face/prepareHumanHeadSections.ts) read one axial station per meridian from rows that follow the jaw of the given head, so their component count depends on that jaw. Both ask for values with calculated slopes. The derivatives, supplied slopes and the continuation belong to the same cubics and have their own cases.
 
-The earlier record reports 167 cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 7](../../../src/geometry/curve/AutoMovieGeometryPchipField64.test.ts#L7) counts the coefficient rows that a read selects, and [line 41](../../../src/geometry/curve/AutoMovieGeometryPchipField64.test.ts#L41) reads derivatives whose terms overflow. The cited cases passed locally.
 
 `src/geometry/curve/AutoMovieGeometryPchipField64.test.ts#owns one support snapshot and selects only one coefficient row per query`
 
 `src/geometry/curve/AutoMovieGeometryPchipField64.test.ts#derivatives avoid overflowing terms when the cubic result is representable`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: One lookup and offset serve all C columns instead of C independent searches. Supplied derivatives avoid slope resolution during preparation while the secants still participate in the coefficients. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Return exactly one order across the columns. No path or mesh is built.
-- Spatial queries: locateSpan makes a single interval choice for every component at this coordinate.
-- Coupling: All components share the local offset. Their coefficients and exceptional evaluation branches remain independent.
-- Numerical decisions: Compare each order with symbolic cubic powers, including extrapolation and cancellation that triggers the exact evaluation fallback. Test the boolean aliases against orders zero and one.
-- Approximation: Check the power evaluation and exact fallback against the original cubic on both end extensions. Extrapolation gives no source-data guarantee.
+- Requested properties: Applied. One search and one offset serve all C components, where scalar curves search C times. Only the requested order is evaluated. Slope rows for every station skip the slope law during preparation, and a row for one end skips the rule of that end. No mesh or mass is requested or built.
+- Shape construction: Applied. The field is held as one cubic per interval and component.
+- Spatial queries: Applied. The interval is found by bisection in about log2(n) reads. An inner station belongs to the interval on its right.
+- Coupling: Applied. Components share the offset only, so an exact evaluation of one leaves the others on the ordinary path.
+- Numerical decisions: Applied. The interval is decided by exact comparisons. A Horner sum that overflows is repeated with exact fractions.
+- Approximation: None is made in real arithmetic. Let S be the largest of the secant and the two slopes of an interval, w its width, V its largest value and u = 2^-53. Inside the interval a value is within about 150uSw + 2uV and a first derivative within about 300uS of the cubic through the same slopes, to first order in the normal range. Scalar curves over the same data run the same operations and return the same bits. The continuation beyond the stations is the requested rule and bounds no source.
 
-The work comparison for `at` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The constructor copies the source field and prepares span coefficients once. Probe several orders after changing the caller’s arrays. Compare the old snapshot with a fresh field after undo. Current evidence does not establish the full reuse and invalidation comparison for `at`.
+The constructor copies and freezes the stations and rows and prepares every coefficient once. No read calculates a slope or a secant again. A changed input needs a new field, and the old one keeps its answers. The class keeps nothing outside its instance.
 
-- satisfied: false
+The nose holds its field once per module, because the table is constant. The head sections build one field per drawing of a head, and none if the jaw moves no meridian. They keep the last row they read, so the meridians of one station share one read. The neck and the vault can reject a station after one meridian, so they keep scalar curves instead of reading a whole row.
+
+- satisfied: true

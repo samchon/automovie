@@ -1,9 +1,9 @@
 import { sum } from "../authored-measures/sum";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeMotorcycle as Motorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
+import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -21,9 +21,9 @@ import { lens } from "./lens";
 
 /** Dress a motorcycle or a scooter, whose bodies differ by whether a board carries the feet. */
 export function dressMotorcycle(
-  model: IAutoMovieModelDeclaration<Motorcycle.Affordance, Motorcycle.Dimension>,
-  detail: Detail.TMode | undefined,
-): IAutoMovieModelDeclaration<Motorcycle.Affordance, Motorcycle.Dimension> {
+  model: IAutoMovieModelDeclaration<AutoMovieArchetypeMotorcycle.Affordance, AutoMovieArchetypeMotorcycle.Dimension>,
+  detail: AutoMovieArchetypeDetail.TMode | undefined,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeMotorcycle.Affordance, AutoMovieArchetypeMotorcycle.Dimension> {
   if (detail !== "high") return model;
   const board: boolean = model.parts.some(({ id }) => id === "floorboard");
   return dressModel(model, detail, board ? SCOOTER : MOTORCYCLE, () => [
@@ -101,13 +101,13 @@ const SCOOTER: readonly IDetailForm.Row[] = [
 ];
 
 /** A bar with a ribbed rubber grip behind its flange at each end. */
-function handlebar(): IDetailForm.Form<Motorcycle.Dimension> {
-  const radius = scaled(0.5, quantity<Motorcycle.Dimension>("gripDiameter"));
-  const half = scaled(0.5, quantity<Motorcycle.Dimension>("width"));
-  const grip = quantity<Motorcycle.Dimension>("gripLength");
+function handlebar(): IDetailForm.Form<AutoMovieArchetypeMotorcycle.Dimension> {
+  const radius = scaled(0.5, quantity<AutoMovieArchetypeMotorcycle.Dimension>("gripDiameter"));
+  const half = scaled(0.5, quantity<AutoMovieArchetypeMotorcycle.Dimension>("width"));
+  const grip = quantity<AutoMovieArchetypeMotorcycle.Dimension>("gripLength");
   const rows = GRIP.map(([share, along]) =>
     ({ x: scaled(share, radius), y: difference(half, scaled(along, grip)) }));
-  return Sketch.revolve<Motorcycle.Dimension>([
+  return AutoMovieArchetypeSketch.revolve<AutoMovieArchetypeMotorcycle.Dimension>([
     ...rows.map(({ x, y }) => ({ x, y: scaled(-1, y) })),
     ...[...rows].reverse(),
   ]);

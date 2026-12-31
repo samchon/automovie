@@ -54,7 +54,7 @@ export namespace IHumanoidSurfaceRegion {
     bone: string;
 
     /** A child joint to interpolate toward, or the colliders' bounds centre. */
-    toward: string | "centre";
+    toward: string;
 
     /** Share of the way toward the child joint. */
     share: number;

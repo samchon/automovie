@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
-import { difference as sub } from "../authored-measures/difference";
-import { scaled as mul } from "../authored-measures/scaled";
-import { sum as add } from "../authored-measures/sum";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
-import { AutoMovieArchetypeDrive as Drive } from "../../templates/AutoMovieArchetypeDrive";
+import { AutoMovieArchetypeDrive } from "../../templates/AutoMovieArchetypeDrive";
 import { BLINDS_BUILD } from "./BLINDS_BUILD";
 import { WINDOW_COVERING_COLORS } from "./WINDOW_COVERING_COLORS";
 import { drawWindowCovering } from "./drawWindowCovering";
@@ -49,15 +49,15 @@ export function createVenetianBlindsArchetype(
   const wandLength = { dimension: "wandLength" } as const;
   const wandDiameter = { dimension: "wandDiameter" } as const;
   const cordLength = { dimension: "cordLength" } as const;
-  const cordRadius = mul<Dimension>(0.5, { dimension: "cordDiameter" });
+  const cordRadius = scaled<Dimension>(0.5, { dimension: "cordDiameter" });
   const tasselLength = { dimension: "tasselLength" } as const;
   const tasselDiameter = { dimension: "tasselDiameter" } as const;
-  const tasselRadius = mul<Dimension>(0.5, tasselDiameter);
-  const fitting = mul<Dimension>(build.fitting, headHeight);
-  const run = sub(sub<Dimension>(drop, headHeight), bottomHeight);
+  const tasselRadius = scaled<Dimension>(0.5, tasselDiameter);
+  const fitting = scaled<Dimension>(build.fitting, headHeight);
+  const run = difference(difference<Dimension>(drop, headHeight), bottomHeight);
   const stackPitch = { dimension: "stackPitch" } as const;
-  const barTop = add(
-    sub<Dimension>({ dimension: "mountHeight" }, drop),
+  const barTop = sum(
+    difference<Dimension>({ dimension: "mountHeight" }, drop),
     bottomHeight,
   );
 
@@ -65,7 +65,7 @@ export function createVenetianBlindsArchetype(
     parent: {
       part: "head-rail",
       align: { x: side === 1 ? "max" : "min", y: "min", z: "max" },
-      offset: { x: mul(-side, mul(build.inset, headHeight)) },
+      offset: { x: scaled(-side, scaled(build.inset, headHeight)) },
     },
     child: { part: id, align: { y: "min", z: "min" } },
   });
@@ -92,9 +92,9 @@ export function createVenetianBlindsArchetype(
         id: "wand",
         shape: {
           type: "strut",
-          radius: mul(0.5, wandDiameter),
+          radius: scaled(0.5, wandDiameter),
           from: wandEnd,
-          to: { ...wandEnd, offset: { y: mul(-1, wandLength) } },
+          to: { ...wandEnd, offset: { y: scaled(-1, wandLength) } },
         },
         surface: "plastic",
         color: colors.handles,
@@ -104,8 +104,8 @@ export function createVenetianBlindsArchetype(
         shape: {
           type: "tube",
           stations: build.tassel.map(({ at, width: share }) => ({
-            y: mul(at, tasselLength),
-            outer: mul(share, tasselRadius),
+            y: scaled(at, tasselLength),
+            outer: scaled(share, tasselRadius),
           })),
         },
         surface: "plastic",
@@ -115,10 +115,10 @@ export function createVenetianBlindsArchetype(
     lines: [
       ...LADDER.map(
         ({ id, side, edge }): Node<IAutoMovieModelLine> => {
-          const at = { x: mul(side, mul(build.ladder, width)), z: mul(mul<never>(0.5, edge), slatDepth) };
+          const at = { x: scaled(side, scaled(build.ladder, width)), z: scaled(scaled<never>(0.5, edge), slatDepth) };
           return {
             id,
-            radius: mul(build.ladderCord, cordRadius),
+            radius: scaled(build.ladderCord, cordRadius),
             color: colors.cords,
             from: { part: "head-rail", align: { y: "min" }, offset: at },
             to: { part: "bottom-bar", align: { y: "max" }, offset: at },
@@ -151,7 +151,7 @@ export function createVenetianBlindsArchetype(
         parent: {
           part: "cord-lock",
           align: { y: "min" },
-          offset: { y: mul(-1, cordLength) },
+          offset: { y: scaled(-1, cordLength) },
         },
         child: { part: "tassel", align: { y: "max" } },
       },
@@ -167,7 +167,7 @@ export function createVenetianBlindsArchetype(
           plane: {
             part: "head-rail",
             align: { y: "min" },
-            offset: { y: mul(sub<Dimension>(-1, { dimension: "slatCount" }), stackPitch) },
+            offset: { y: scaled(difference<Dimension>(-1, { dimension: "slatCount" }), stackPitch) },
           },
         },
         carries: ["bottom-bar"],
@@ -234,7 +234,7 @@ export function createVenetianBlindsArchetype(
           },
         ],
         couplings: [
-          Drive.follow<Dimension>({ id: "slatGear", leader: "slatTilt", follower: "slat" }),
+          AutoMovieArchetypeDrive.follow({ id: "slatGear", leader: "slatTilt", follower: "slat" }),
           {
             // A slat hangs still until the stack below reaches it.
             type: "pickup",
@@ -250,7 +250,7 @@ export function createVenetianBlindsArchetype(
     ],
     rig: {
       couplings: [
-        Drive.follow<Dimension>({ id: "cordPullGear", leader: "lift", follower: "cordPull" }),
+        AutoMovieArchetypeDrive.follow({ id: "cordPullGear", leader: "lift", follower: "cordPull" }),
         {
           type: "pickup",
           id: "barPickup",

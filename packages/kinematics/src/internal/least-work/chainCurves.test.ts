@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -51,10 +51,10 @@ test.each([0, 2])("a final pass rises by %d and keeps both rates at every turn",
   const rate = new Float64Array(1);
   for (let pass = 4; pass >= 0; --pass) {
     for (const side of ["left", "right"] as const) {
-      Cubic.readStagedCurve(joined, 1.5 + pass, side, value, rate);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(joined, 1.5 + pass, side, value, rate);
       assert.equal(value[0], 2 + pass * rise);
       assert.equal(rate[0], side === "left" ? 2 : 2 * (rise - 1));
-      Cubic.readStagedCurve(joined, 2 + pass, side, value, rate);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(joined, 2 + pass, side, value, rate);
       assert.equal(value[0], 1 + (pass + 1) * rise);
       assert.equal(rate[0], side === "left" ? 2 * (rise - 1) : pass === 4 ? 0 : 2);
     }

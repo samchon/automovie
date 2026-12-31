@@ -62,7 +62,7 @@ function solidCircularSection(
       if (station.y < minY) minY = station.y;
       if (station.y > maxY) maxY = station.y;
     }
-    if (!(maxY > minY)) return null;
+    if (maxY <= minY) return null;
     return {
       axis: { x: 0, y: 1, z: 0 },
       radius,

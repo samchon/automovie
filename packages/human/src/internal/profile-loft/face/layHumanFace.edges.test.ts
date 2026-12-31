@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { beforeAll, test } from "vitest";
 
@@ -133,7 +133,7 @@ test.each(["averageWoman", "averageMan"] as const)("the cheek of %s continues pa
         Array.from({ length: 12 }, (_, i) => top - 3 * i - subnasale[1]).map((up) =>
           `${up.toFixed(0)}:${at(left, up).toFixed(1)}/${(lay(name).head.front(left, up + subnasale[1]) - subnasale[2]).toFixed(1)}`).join(" ")}; held ${
         (["orbitale", "subpupil", "alarBase", "noseSide", "noseWall", "cheekFront"] as const).map((site) =>
-          `${site} ${V.sub(lay(name).head.landmarks[site], subnasale).map((mm) => mm.toFixed(1)).join()}`).join(" ")}`);
+          `${site} ${AutoMovieGeometrySolidVector.sub(lay(name).head.landmarks[site], subnasale).map((mm) => mm.toFixed(1)).join()}`).join(" ")}`);
       if (y <= alarBase[1]) break;
     }
   }
@@ -209,7 +209,7 @@ test.each(["averageWoman", "averageMan"] as const)("the fold beside the nose of 
   const held = (["alarBase", "lipFront", "lipSide", "mouthSide", "cheekFront", "subpupil", "buccal", "cheekbone", "jowl", "jawMiddle"] as const)
     .map((site) => {
       const { place, direction } = HUMAN_HEAD_SITES.landmarks[site];
-      return `${site} ${V.sub(landmarks[site], subnasale).map((mm) => mm.toFixed(1)).join()} moved ${V.sub(landmarks[site], tube.at(place, direction)).map((mm) => mm.toFixed(1)).join()}`;
+      return `${site} ${AutoMovieGeometrySolidVector.sub(landmarks[site], subnasale).map((mm) => mm.toFixed(1)).join()} moved ${AutoMovieGeometrySolidVector.sub(landmarks[site], tube.at(place, direction)).map((mm) => mm.toFixed(1)).join()}`;
     }).join(" ") + [-1, -5, -9].map((up) => ` at ${up} by 1 from 20: ${Array.from({ length: 20 }, (_, i) =>
       (front(20 + i, subnasale[1] + up) - subnasale[2]).toFixed(1)).join(" ")}`).join();
   assert.deepEqual(found, [], `Held from the subnasale: ${held}. ${found.join("; ")}`);
@@ -283,7 +283,7 @@ test.each(["averageWoman", "averageMan", "caio"] as const)("the inner brow of %s
     };
     // Compare one-millimetre secants at the visible ledge and on
     // either side. A dark band alone cannot identify a change of slope.
-    const slopes = [12, 15, 18, 21].map((up) => V.sub(read(up + 0.5), read(up - 0.5)));
+    const slopes = [12, 15, 18, 21].map((up) => AutoMovieGeometrySolidVector.sub(read(up + 0.5), read(up - 0.5)));
     const depths = Array.from({ length: 8 }, (_, i) => read(39 - 3 * i));
     return { left, slopes, depths, ledge: read(15) };
   });
@@ -303,36 +303,36 @@ test.each(["averageWoman", "averageMan"] as const)("the forehead of %s runs on o
   const { glabella } = landmarks;
   // The form and the skin over it in the directions of the inner half of the brow, by their places.
   const forms: string = [78, 72].map((turn) => `${turn}: ${Array.from({ length: 9 }, (_, i) => 2.14 + 0.03 * i).map((place) =>
-    `${place.toFixed(2)} ${[tube, { at }].map((skin) => V.sub(skin.at(place, turn), [0, eye, glabella[2]]).map((mm) => mm.toFixed(1)).join()).join(" to ")}`).join("; ")}`).join(" and ");
+    `${place.toFixed(2)} ${[tube, { at }].map((skin) => AutoMovieGeometrySolidVector.sub(skin.at(place, turn), [0, eye, glabella[2]]).map((mm) => mm.toFixed(1)).join()).join(" to ")}`).join("; ")}`).join(" and ");
   const found: string[] = [21, 27, 33].flatMap((left): string[] => {
     const line: number[] = Array.from({ length: 8 }, (_, i) => glabella[2] - front(left, eye + 39 - 3 * i));
     // The hair of the brow lies 20 mm over the pupil. ESTIMATE: 4 mm down to there are the slope of a forehead and the ridge of a brow, and more is a hollow over the eye.
     return Math.max(...line) - Math.min(...line) < 4 ? [] : [`${left} aside, behind the glabella from 39 over the pupil down by 3: ${line.map((back) => back.toFixed(1)).join(" ")}`];
   });
   assert.deepEqual(found, [], `Aside, over the pupil and before the glabella: ${(["glabella", "superciliare", "supraorbitale", "browHead"] as const).map((site) =>
-    `${site} ${V.sub(landmarks[site], [0, eye, glabella[2]]).map((mm) => mm.toFixed(1)).join()}`).join(" ")}. ${found.join("; ")}. Form to skin at ${forms}`);
+    `${site} ${AutoMovieGeometrySolidVector.sub(landmarks[site], [0, eye, glabella[2]]).map((mm) => mm.toFixed(1)).join()}`).join(" ")}. ${found.join("; ")}. Form to skin at ${forms}`);
 });
 
 test.each(["averageWoman", "averageMan"] as const)("the temple of %s goes down from the vault to the cheekbone without a step", (name: Name): void => {
   const { head: { at, tube, landmarks } } = lay(name);
   const forms: string = [30, 50].map((turn) => `${turn}: ${Array.from({ length: 12 }, (_, i) => 2.05 + 0.03 * i).map((place) =>
-    `${place.toFixed(2)} ${[tube, { at }].map((skin) => V.sub(skin.at(place, turn), landmarks.glabella).map((mm) => mm.toFixed(1)).join()).join(" to ")}`).join("; ")}`).join(" and ");
+    `${place.toFixed(2)} ${[tube, { at }].map((skin) => AutoMovieGeometrySolidVector.sub(skin.at(place, turn), landmarks.glabella).map((mm) => mm.toFixed(1)).join()).join(" to ")}`).join("; ")}`).join(" and ");
   const found: string[] = [10, 20, 30, 40, 50].flatMap((direction): string[] => {
     // The skin in one direction from the edge of the orbit up onto the vault, by steps of 6 mm along it.
     const line: AutoMovieVector3Tuple[] = [at(2.05, direction)];
     for (let place: number = 2.05; place < 2.6; place += 0.002) {
       const point: AutoMovieVector3Tuple = at(place, direction);
-      if (V.norm(V.sub(point, line.at(-1)!)) >= 6) line.push(point);
+      if (AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(point, line.at(-1)!)) >= 6) line.push(point);
     }
-    const out = (([x, , z]) => V.unit([x, 0, z]))(V.sub(line.at(-1)!, landmarks.opisthocranion))!;
+    const out = (([x, , z]) => AutoMovieGeometrySolidVector.unit([x, 0, z]))(AutoMovieGeometrySolidVector.sub(line.at(-1)!, landmarks.opisthocranion))!;
     const leans: number[] = line.slice(1).map((point, i) => {
-      const way: AutoMovieVector3Tuple = V.sub(point, line[i]!);
-      return AutoMovieGeometryMath.atan2(V.dot(way, out), way[1]) * 180 / Math.PI;
+      const way: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(point, line[i]!);
+      return AutoMovieGeometryMath.atan2(AutoMovieGeometrySolidVector.dot(way, out), way[1]) * 180 / Math.PI;
     });
     const turns: number[] = leans.slice(1).map((lean, i) => leans[i]! - lean);
     // ESTIMATE: the line over the temple is a round of 35 mm at least, by 10 degrees over 6 mm. A narrower one lies there like the rim of a helmet.
     return turns.every((turn) => Math.abs(turn) < 10) ? []
-      : [`${direction} degrees up from ${line[0]!.map((mm) => mm.toFixed(0)).join()}: turns ${turns.map((turn) => turn.toFixed(0)).join(" ")}; ${line.map((point) => `${(point[1] - landmarks.glabella[1]).toFixed(0)},${V.dot(V.sub(point, line[0]!), out).toFixed(1)}`).join(" ")}`];
+      : [`${direction} degrees up from ${line[0]!.map((mm) => mm.toFixed(0)).join()}: turns ${turns.map((turn) => turn.toFixed(0)).join(" ")}; ${line.map((point) => `${(point[1] - landmarks.glabella[1]).toFixed(0)},${AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(point, line[0]!), out).toFixed(1)}`).join(" ")}`];
   });
   assert.deepEqual(found, [], `Form to skin from the glabella at ${forms}`);
 });
@@ -340,21 +340,21 @@ test.each(["averageWoman", "averageMan"] as const)("the temple of %s goes down f
 test.each(["averageWoman", "averageMan"] as const)("the hollow over the eye of %s has no pit at its inner end", (name: Name): void => {
   const { head: { front, landmarks, at, tube }, lids: [{ eye }] } = lay(name);
   const forms: string = [84, 78, 74].map((turn) => `${turn}: ${Array.from({ length: 11 }, (_, i) => 2 + 0.02 * i).map((place) =>
-    `${place.toFixed(2)} ${[tube, { at }].map((skin) => V.sub(skin.at(place, turn), [0, eye[1], landmarks.glabella[2]]).map((mm) => mm.toFixed(1)).join()).join(" to ")}`).join("; ")}`).join(" and ");
+    `${place.toFixed(2)} ${[tube, { at }].map((skin) => AutoMovieGeometrySolidVector.sub(skin.at(place, turn), [0, eye[1], landmarks.glabella[2]]).map((mm) => mm.toFixed(1)).join()).join(" to ")}`).join("; ")}`).join(" and ");
   const line = (left: number): number[] => Array.from({ length: 10 }, (_, i) => front(left, eye[1] + 30 - 2.5 * i) - landmarks.glabella[2]);
   const steepest = (left: number): number => Math.max(...line(left).slice(1).map((ahead, i) => AutoMovieGeometryMath.atan2(line(left)[i]! - ahead, 2.5) * 180 / Math.PI));
   const lefts: number[] = [14, 17, 20, 23, 26, 29, 32, 36, 40, 44];
   // ESTIMATE: where the skin under the brow looks down by more than 50 degrees the hollow is dark in any light from above, and reads as a frown.
   assert.ok(lefts.every((left) => steepest(left) < 50), `From 30 over the pupil down by 2.5, behind the glabella: ${lefts.map((left) =>
     `${left} aside ${steepest(left).toFixed(0)} degrees: ${line(left).map((ahead) => ahead.toFixed(1)).join(" ")}`).join("; ")}. Held over the pupil: ${(["noseRoot", "sellion", "browHead", "supraorbitale", "orbitSide", "zygofrontale", "frontotemporale"] as const).map((site) =>
-    `${site} ${V.sub(landmarks[site], [0, eye[1], landmarks.glabella[2]]).map((mm) => mm.toFixed(1)).join()}`).join(" ")}. Form to skin at ${forms}`);
+    `${site} ${AutoMovieGeometrySolidVector.sub(landmarks[site], [0, eye[1], landmarks.glabella[2]]).map((mm) => mm.toFixed(1)).join()}`).join(" ")}. Form to skin at ${forms}`);
 });
 
 test.each(["averageWoman", "averageMan"] as const)("the cheek of %s is round from the nose to the side of the face", (name: Name): void => {
   const { head: { front, landmarks, tube } } = lay(name);
   const { cheekbone, subnasale } = landmarks;
   const forms: string = [40, 45, 50].flatMap((turn) => [1.93, 1.955, 1.98].map((place) =>
-    `${place}/${turn} ${V.sub(tube.at(place, turn), subnasale).map((mm) => mm.toFixed(1)).join()}`)).join(" ");
+    `${place}/${turn} ${AutoMovieGeometrySolidVector.sub(tube.at(place, turn), subnasale).map((mm) => mm.toFixed(1)).join()}`)).join(" ");
   const found: string[] = [14, 7, 0, -7, -14, -21, -28].flatMap((over): string[] => {
     const line: number[] = Array.from({ length: 10 }, (_, i) => front(18 + 4 * i, cheekbone[1] + over) - subnasale[2]);
     const turns: number[] = turnsOf(line, 4);
@@ -363,7 +363,7 @@ test.each(["averageWoman", "averageMan"] as const)("the cheek of %s is round fro
       : [`${over} over the cheekbone, from 18 aside by 4: ${line.map((ahead) => ahead.toFixed(1)).join(" ")}; turns ${turns.map((turn) => turn.toFixed(0)).join(" ")}`];
   });
   assert.deepEqual(found, [], `Held from the subnasale: ${(["cheekbone", "malar", "zygion", "buccal", "masseter", "jawMiddle", "gonion"] as const).map((site) =>
-    `${site} ${V.sub(landmarks[site], subnasale).map((mm) => mm.toFixed(1)).join()}`).join(" ")}. Form at ${forms}`);
+    `${site} ${AutoMovieGeometrySolidVector.sub(landmarks[site], subnasale).map((mm) => mm.toFixed(1)).join()}`).join(" ")}. Form at ${forms}`);
 });
 
 test.each(["averageWoman", "averageMan"] as const)("the skin round the mouth of %s is found without a jump",(name: Name): void => {
@@ -451,7 +451,7 @@ test.each(["averageWoman", "averageMan"] as const)("the rigid chin of %s has one
         const b = row[j - 1]!;
         if (b[0] < left) continue;
         const t = (left - a[0]) / (b[0] - a[0]);
-        return V.sub(V.add(a, V.scale(V.sub(b, a), t)), menton);
+        return AutoMovieGeometrySolidVector.sub(AutoMovieGeometrySolidVector.add(a, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(b, a), t)), menton);
       }
       assert.fail(JSON.stringify({ name, left }));
     });
@@ -478,7 +478,7 @@ test.each(["averageWoman", "averageMan"] as const)("the rigid chin of %s has one
   const { faceLandmarks } = registerHumanSkinFace(
     own.face(), joints, measures.sex, HUMAN_SKIN_ACCURACY, identity.face.mouth.dentition,
   );
-  const points = cuts.flat().map((p) => V.add(p, menton));
+  const points = cuts.flat().map((p) => AutoMovieGeometrySolidVector.add(p, menton));
   const count = points.length;
   const positions = points.flatMap(([left, up, ahead]) => [ahead / 1000, up / 1000, -left / 1000]);
   const weights: number[] = Array.from({ length: 2 * count }, (_, i) => i % 2 ? 0 : 1);
@@ -552,8 +552,8 @@ test.each(["averageWoman", "averageMan"] as const)("the wing of the nose of %s e
       const hit = crossHumanLoft(field, start, nose.out, nose.rim, tolerance);
       assert.ok(hit.resolved && Math.abs(hit.reading.distance) <= tolerance,
         `${name} alar fibre at ${sign * left} mm, residual ${hit.reading.distance} mm`);
-      assert.ok(V.dot(hit.reading.normal, nose.out) > 0);
-      return samples[0]![i]! - V.dot(V.sub(hit.point, start), nose.out);
+      assert.ok(AutoMovieGeometrySolidVector.dot(hit.reading.normal, nose.out) > 0);
+      return samples[0]![i]! - AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(hit.point, start), nose.out);
     });
     samples.push(heights);
   }
@@ -870,19 +870,19 @@ test.each(["averageWoman", "averageMan"] as const)("the border of the jaw of %s 
     const places = [0.75];
     for (let place: number = 0.75; place < 1.8; place += 0.002) {
       const point: AutoMovieVector3Tuple = at(place, direction);
-      if (V.norm(V.sub(point, line.at(-1)!)) >= 3) {
+      if (AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(point, line.at(-1)!)) >= 3) {
         line.push(point);
         places.push(place);
       }
     }
-    const ways: AutoMovieVector3Tuple[] = line.slice(1).map((point, i) => V.unit(V.sub(point, line[i]!))!);
+    const ways: AutoMovieVector3Tuple[] = line.slice(1).map((point, i) => AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(point, line[i]!))!);
     // Out over a border the skin turns by positive degrees, in a fold by negative ones.
-    const turns: number[] = ways.slice(1).map((way, i) => AutoMovieGeometryMath.atan2(V.dot(V.cross(ways[i]!, way), [-sin, 0, cos]), V.dot(ways[i]!, way)) * 180 / Math.PI);
+    const turns: number[] = ways.slice(1).map((way, i) => AutoMovieGeometryMath.atan2(AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.cross(ways[i]!, way), [-sin, 0, cos]), AutoMovieGeometrySolidVector.dot(ways[i]!, way)) * 180 / Math.PI);
     const border: number = Math.max(...turns.slice(4).map((_, i) => turns.slice(i, i + 5).reduce((sum, turn) => sum + turn, 0)));
     // ESTIMATE: a border that turns by less than 30 degrees over 15 mm is not seen from the side. Beside the angle the neck lies nearly as far out as the jaw,
     // and the border runs out there. A fold as round as 10 mm turns by 17 over 3 mm, and a border as round as 6 mm by 29.
     if ((direction < 35 || border > 30) && turns.every((turn) => turn > -17 && turn < 29)) return [];
-    const shifts = places.map((place, i) => V.norm(V.sub(line[i]!, carry(tube.at(place, direction)))));
+    const shifts = places.map((place, i) => AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(line[i]!, carry(tube.at(place, direction)))));
     const first = turns.findIndex((turn) => turn <= -17 || turn >= 29);
     const chords = first < 0 ? [] : line.slice(first, first + 3);
     return [`${direction} degrees, border ${border}, first bad turn ${first}, points ${JSON.stringify(chords)}: turns ${turns.map((turn) => turn.toFixed(3)).join(" ")}; ${line.map(([x, y, z]) => `${(x * cos + z * sin).toFixed(0)},${y.toFixed(0)}`).join(" ")}. ` +
@@ -979,7 +979,7 @@ test.each(["averageWoman", "averageMan"] as const)("both diagonals of the mouth 
     const bare = corners.map(([r, c]) => before(r, c));
     const sunk = corners.map(([r, c]) => rows[r]![c]!);
     const signs = (points: AutoMovieVector3Tuple[]) => points.map((p, k) =>
-      V.cross(V.sub(points[(k + 1) % 4]!, p), V.sub(points[(k + 2) % 4]!, p))[2]);
+      AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(points[(k + 1) % 4]!, p), AutoMovieGeometrySolidVector.sub(points[(k + 2) % 4]!, p))[2]);
     const a = signs(bare);
     const b = signs(sunk);
     if (!a.every((value, k) => value > 0 && b[k] === value))
@@ -998,9 +998,9 @@ test.each([16, 32])("the cheek normals over the jaw turn evenly along %i meridia
     // The same 18 mm cheek radius in the other direction. Track the
     // normal, since a crease slanted across a row can escape a single
     // horizontal cut. Measure spacing on the final skin in mm.
-    const normal = (read: typeof at, p: number, t: number) => V.unit(V.cross(
-      V.sub(read(p + 0.001, t), read(p - 0.001, t)),
-      V.sub(read(p, t + 0.125), read(p, t - 0.125)),
+    const normal = (read: typeof at, p: number, t: number) => AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(
+      AutoMovieGeometrySolidVector.sub(read(p + 0.001, t), read(p - 0.001, t)),
+      AutoMovieGeometrySolidVector.sub(read(p, t + 0.125), read(p, t - 0.125)),
     ))!;
     const start = (masseter.place + jawSide.place) / 2;
     const step = (zygion.place - start) / 16;
@@ -1013,8 +1013,8 @@ test.each([16, 32])("the cheek normals over the jaw turn evenly along %i meridia
         const p = start + step * i;
         const here = at(p, t);
         const next = normal(at, p, t);
-        const angle = AutoMovieGeometryMath.atan2(V.norm(V.cross(last, next)), V.dot(last, next));
-        const bend = angle * (180 / Math.PI) * 4 / V.norm(V.sub(here, before));
+        const angle = AutoMovieGeometryMath.atan2(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.cross(last, next)), AutoMovieGeometrySolidVector.dot(last, next));
+        const bend = angle * (180 / Math.PI) * 4 / AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(here, before));
         assert.ok(bend >= 0 && bend < Infinity);
         if (bend > worst.bend) worst = { turn: t, place: p, bend };
         before = here;
@@ -1059,7 +1059,7 @@ test.each([16, 32])("the cheek between the ramus and the arch keeps a round over
         return { turn, place, point: at(place, turn) };
       });
       const chords = points.slice(1).map(({ point }, j) => {
-        const [x, , z] = V.sub(point, points[j]!.point);
+        const [x, , z] = AutoMovieGeometrySolidVector.sub(point, points[j]!.point);
         return { angle: AutoMovieGeometryMath.atan2(x, z), length: AutoMovieGeometryMath.hypot(x, z) };
       });
       for (let j = 1; j < chords.length; ++j) {
@@ -1092,9 +1092,9 @@ test.each(["averageWoman", "averageMan", "caio", "luiza", "karim", "heavyMan"] a
       const turn = jawSide.direction * i / 8;
       for (const [stage, read] of [["form", tube.at], ["fitted", at]] as const) {
         const here = read(p, turn);
-        const lower = V.unit(V.sub(here, read(p - 1e-6, turn)))!;
-        const upper = V.unit(V.sub(read(p + 1e-6, turn), here))!;
-        const jump = V.norm(V.sub(lower, upper));
+        const lower = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(here, read(p - 1e-6, turn)))!;
+        const upper = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(read(p + 1e-6, turn), here))!;
+        const jump = AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(lower, upper));
         if (!(jump < 0.001)) failures.push({ stage, turn, here, jump });
       }
     }
@@ -1124,19 +1124,19 @@ test.each(["averageWoman", "averageMan", "caio", "luiza", "karim", "heavyMan"] a
     for (let i = 15; i <= 59; ++i) {
       for (let j = 12; j <= 48; ++j) {
         const here = grid[i]![j]!;
-        const n = V.unit(V.cross(
-          V.sub(grid[i + 1]![j]!, grid[i - 1]![j]!),
-          V.sub(grid[i]![j + 1]!, grid[i]![j - 1]!),
+        const n = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(
+          AutoMovieGeometrySolidVector.sub(grid[i + 1]![j]!, grid[i - 1]![j]!),
+          AutoMovieGeometrySolidVector.sub(grid[i]![j + 1]!, grid[i]![j - 1]!),
         ))!;
         for (const { di, dj, spans } of checks) {
           const tilt = (step: number, sign: number, mm: number) => {
             for (let k = step; ; k += sign) {
               const point = grid[i + k * di]?.[j + k * dj];
               if (!point) return undefined;
-              const v = V.sub(point, here);
-              const length = V.norm(v);
+              const v = AutoMovieGeometrySolidVector.sub(point, here);
+              const length = AutoMovieGeometrySolidVector.norm(v);
               if (length >= mm)
-                return { k, rate: AutoMovieGeometryMath.atan2(V.dot(n, v), V.norm(V.cross(n, v))) / length };
+                return { k, rate: AutoMovieGeometryMath.atan2(AutoMovieGeometrySolidVector.dot(n, v), AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.cross(n, v))) / length };
             }
           };
           let low = -1;
@@ -1182,9 +1182,9 @@ test.each(["averageWoman", "averageMan", "heavyMan", "caio", "luiza", "karim"] a
   // Take both derivatives on the head itself, independently of the
   // displaced sketch rows. Compare neighboring normals per millimetre
   // of actual travel in the same posterior band as the diagonal test.
-  const normal = (read: typeof at, p: number, t: number) => V.unit(V.cross(
-    V.sub(read(p + 0.001, t), read(p - 0.001, t)),
-    V.sub(read(p, t + 0.125), read(p, t - 0.125)),
+  const normal = (read: typeof at, p: number, t: number) => AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(
+    AutoMovieGeometrySolidVector.sub(read(p + 0.001, t), read(p - 0.001, t)),
+    AutoMovieGeometrySolidVector.sub(read(p, t + 0.125), read(p, t - 0.125)),
   ))!;
   const sample = (p: number, t: number) => {
     const point = at(p, t);
@@ -1196,8 +1196,8 @@ test.each(["averageWoman", "averageMan", "heavyMan", "caio", "luiza", "karim"] a
   const peak = new Map<string, { bend: number; a: Site; b: Site }>();
   const compare = (axis: string, a: Site | undefined, b: Site | undefined) => {
     if (!a || !b) return;
-    const angle = AutoMovieGeometryMath.atan2(V.norm(V.cross(a.n, b.n)), V.dot(a.n, b.n));
-    const bend = angle * (180 / Math.PI) / V.norm(V.sub(a.point, b.point));
+    const angle = AutoMovieGeometryMath.atan2(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.cross(a.n, b.n)), AutoMovieGeometrySolidVector.dot(a.n, b.n));
+    const bend = angle * (180 / Math.PI) / AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(a.point, b.point));
     assert.ok(bend >= 0 && bend < Infinity);
     if (bend > (peak.get(axis)?.bend ?? -1)) peak.set(axis, { bend, a, b });
   };
@@ -1235,9 +1235,9 @@ test.each(["averageWoman", "averageMan", "heavyMan", "caio", "luiza", "karim"] a
       if (point[1] < gonion[1] - 30 || point[1] > gonion[1] + 10 ||
         point[2] < gonion[2] - 30 || point[2] > gonion[2] + 5) continue;
       ++checked;
-      const sign = (read: typeof at) => V.cross(
-        V.sub(read(place + 0.00125, turn), read(place - 0.00125, turn)),
-        V.sub(read(place, turn + 0.15), read(place, turn - 0.15)),
+      const sign = (read: typeof at) => AutoMovieGeometrySolidVector.cross(
+        AutoMovieGeometrySolidVector.sub(read(place + 0.00125, turn), read(place - 0.00125, turn)),
+        AutoMovieGeometrySolidVector.sub(read(place, turn + 0.15), read(place, turn - 0.15)),
       )[0];
       const deployed = sign(at);
       if (deployed > 0) continue;
@@ -1261,7 +1261,7 @@ test.each(["averageWoman", "averageMan", "caio", "luiza", "karim"] as const)("Lo
   const reversed: string[] = [];
   const inverted = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, c: AutoMovieVector3Tuple, d: AutoMovieVector3Tuple) => {
     for (const [p, q, r] of [[a, c, b], [b, c, d], [a, c, d], [a, d, b]] as const)
-      if (V.cross(V.sub(q, p), V.sub(r, p))[0] <= 0) return true;
+      if (AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(q, p), AutoMovieGeometrySolidVector.sub(r, p))[0] <= 0) return true;
     return false;
   };
   let checked = 0;
@@ -1330,11 +1330,11 @@ test.each(["averageWoman", "averageMan", "heavyMan", "caio", "luiza", "karim"] a
       const [v, w]: [number, number] = [((ahead - az) * (cy - ay) - (up - ay) * (cz - az)) / area, ((bz - az) * (up - ay) - (by - ay) * (ahead - az)) / area];
       const x: number = a + v * (b - a) + w * (c - a);
       if (v < 0 || w < 0 || v + w > 1 || x < (most?.point[0] ?? 0)) continue;
-      most = { point: [x, up, ahead], normal: V.unit(V.combine([1 - v - w, v, w].map((share, k): [number, AutoMovieVector3Tuple] => [share, read(normals, ids[k]!, 1)])))! };
+      most = { point: [x, up, ahead], normal: AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.combine([1 - v - w, v, w].map((share, k): [number, AutoMovieVector3Tuple] => [share, read(normals, ids[k]!, 1)])))! };
     }
     return most;
   };
-  const degrees = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number => AutoMovieGeometryMath.acos(Math.min(1, V.dot(a, b))) * 180 / Math.PI;
+  const degrees = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number => AutoMovieGeometryMath.acos(Math.min(1, AutoMovieGeometrySolidVector.dot(a, b))) * 180 / Math.PI;
   // Include the whole diagonal behind the angle as well as the
   // border forward of it. Keep every original millimetre sample.
   const net = Array.from({ length: 23 }, (_, i) => Array.from({ length: 57 }, (_, k) => skin(gonion[1] + 4 - 2 * i, gonion[2] - 30 + k)));
@@ -1356,7 +1356,7 @@ test.each(["averageWoman", "averageMan", "heavyMan", "caio", "luiza", "karim"] a
     ({ point, normal, beforeSeat: raw(point), head: head(point), trunk: torso(point), joined: blend(point) }));
   // The section of the head whose border lies nearest to that place, by equal shares of its way from the neck over the border.
   const { head: { at } } = own.face();
-  const off = (turn: number): number => Math.min(...Array.from({ length: 21 }, (_, k) => V.norm(V.sub(at(1.1 + 0.02 * k, turn), samples[0]!.point))));
+  const off = (turn: number): number => Math.min(...Array.from({ length: 21 }, (_, k) => AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(at(1.1 + 0.02 * k, turn), samples[0]!.point))));
   const turn = Array.from({ length: 61 }, (_, k) => -90 + 3 * k)
     .map((bearing) => ({ bearing, distance: off(bearing) }))
     .reduce((best, next) => next.distance < best.distance ? next : best).bearing;

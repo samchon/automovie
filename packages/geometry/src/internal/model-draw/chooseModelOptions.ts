@@ -7,6 +7,7 @@ import type {
   IAutoMovieModelReader,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { familyFinding } from "../family/familyFinding";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IModelMeasure } from "./IModelMeasure";
@@ -259,7 +260,8 @@ export function chooseModelOptions(
           const value: number = typeof expression === "number"
             ? expression
             : modelBound(expression, unit, constants).value;
-          if (!Number.isFinite(value)) throw new RangeError("A figure must be finite.");
+          // The arithmetic of a figure can overflow.
+          if (overflowsBinary64(value)) throw new RangeError("A figure must be finite.");
           figures.set(key, value);
         } catch (error) {
           if (!(error instanceof RangeError)) throw error;

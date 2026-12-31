@@ -62,7 +62,7 @@ export function checkVaried<Name extends string>({ seconds, gravity, props = [],
       }
     }
     if (cut && value === 1) {
-      const [from, to, part = null, share = 0.5] = cut;
+      const [from, to, part = null, share = 0.5, children = []] = cut;
       const begin = checkVaried.secondOf(played, "named", from);
       const end = checkVaried.secondOf(played, "named", to);
       const second = begin + share * (end - begin);
@@ -70,12 +70,22 @@ export function checkVaried<Name extends string>({ seconds, gravity, props = [],
       const until = { type: "instant", id: "cut" } as const;
       const stopped = act("named", tables, { until });
       const [lead, ...companions] = named;
-      const statements = lead.statements.map((one) => one.type === "group" && one.id === "way" ? { ...one, until } : one);
+      const wayOf = (statements: readonly IAutoMovieStagingStatement[]) => statements.map((one) =>
+        one.type === "group" && one.id === "way" ? { ...one, until } : one);
+      const given = lead.statements.flatMap((one) => one.type === "group" && children.includes(one.id) ? [one.id] : []);
+      assert.deepEqual(given.sort(), [...children].sort(), "each listed child act occurs once");
+      const statements = lead.statements.map((one) => {
+        if (one.type !== "group") return one;
+        if (children.includes(one.id)) return { ...one, statements: wayOf(one.statements) };
+        // An act that leaves all motion to its children has nothing of its own to call off.
+        const calledOff = one.id === "way" && (children.length === 0 || one.statements.length !== 0);
+        return calledOff ? { ...one, until } : one;
+      });
       assert.notDeepEqual(statements, lead.statements, "an uninterrupted way");
-      assert.deepEqual(stopped, [{ ...lead, statements }, ...companions], "only the named way is cut");
+      assert.deepEqual(stopped, [{ ...lead, statements }, ...companions], "only the named ways are cut");
       const interrupted = assertCutParity.replayCut(() => play(stopped, [{ type: "instant", id: "cut", at: { type: "second", second } }]));
       assertNear(interrupted.second("cut"), second, "authored interruption", 1e-6);
-      assertCutParity.movingAct(played, interrupted, named[0].id, "named", part, to);
+      assertCutParity.movingAct(played, interrupted, named[0].id, "named", part, to, children);
       assertNear(interrupted.second(cue.id), played.second(cue.id), "independent cue", 0.001);
       holds(interrupted, "beside");
       const other = read(interrupted, "beside");
@@ -100,8 +110,11 @@ export namespace checkVaried {
       stop?: Pick<IAutoMovieMotionStart, "until">,
     ) => readonly [IAutoMovieStagingGroup, ...IAutoMovieStagingStatement[]];
 
-    /** Interrupt the first performer within this named movement. The other keeps playing. */
-    readonly cut?: readonly [from: string, to: string, part?: string | null, share?: number];
+    /**
+     * Interrupt the first performer within this named movement. The other keeps playing.
+     * `children` are the acts beside its own way that it calls off too.
+     */
+    readonly cut?: readonly [from: string, to: string, part?: string | null, share?: number, children?: readonly string[]];
 
     readonly numbers: Readonly<Record<Name, INumber>>;
   }

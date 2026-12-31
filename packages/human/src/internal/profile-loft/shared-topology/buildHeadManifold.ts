@@ -1,24 +1,24 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 
 import { HUMAN_LID_RING } from "../../eye-rig/HUMAN_LID_RING";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
-import { isSelfSymmetricSketch } from "../composeHumanSkin";
-import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import { HUMAN_LIP_STATIONS } from "../face/HUMAN_LIP_STATIONS";
 import { intersectHumanSkinStrip } from "../face/intersectHumanSkinStrip";
 import { traceHumanAlarJoin } from "../face/traceHumanAlarJoin";
-import { traceHumanHelixGroove } from "../face/traceHumanHelixGroove";
 import { traceHumanConchaJoin } from "../face/traceHumanConchaJoin";
-import {
-  HumanQuadManifoldBuilder,
-  type IQuadGridHole,
-} from "./HumanQuadManifoldBuilder";
-import type { IHumanJoinWidths } from "./resolveHumanJoinWidths";
+import { traceHumanHelixGroove } from "../face/traceHumanHelixGroove";
+import { isSelfSymmetricSketch } from "../isSelfSymmetricSketch";
+import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
+import { turnHumanSection } from "../limb/turnHumanSection";
+import { HEAD_COLS } from "./HEAD_COLS";
+import type { HumanQuadManifoldBuilder } from "./HumanQuadManifoldBuilder";
 import type { IHumanJoinSections } from "./IHumanJoinSections";
+import type { IHumanJoinWidths } from "./IHumanJoinWidths";
+import type { IQuadGridHole } from "./IQuadGridHole";
 import { alignSketchColumnsToLoop } from "./alignSketchColumnsToLoop";
-import { fitHumanJoin } from "./fitHumanJoin";
 import { findRowByPlace } from "./findRowByPlace";
+import { fitHumanJoin } from "./fitHumanJoin";
 import { mapHumanHelix } from "./mapHumanHelix";
 import { placeHumanPassage } from "./placeHumanPassage";
 import { placeHumanPinnaRim } from "./placeHumanPinnaRim";
@@ -31,23 +31,30 @@ import { sketchRingCenter } from "./sketchRingCenter";
 import { traceHumanSlit } from "./traceHumanSlit";
 import { traceHumanVestibule } from "./traceHumanVestibule";
 
-export const HEAD_COLS: number = 64;
 const HEAD_ROWS: number = 48;
 
-/** Find the left-half `(rMin, rMax, cMin, cMax)` bounding indices of `feature` on `headSketch`. */
+interface IHeadWindow {
+  readonly rMin: number;
+  readonly rMax: number;
+  readonly cMin: number;
+  readonly cMax: number;
+}
+
+/** Find the extent of a feature on its own half of the head. */
 function findFeatureOnHead(
   headSketch: IHumanSkinSketch,
   feature: IHumanSkinSketch,
   padMm: number = 1.5,
   right: boolean = false,
-): { rMin: number; rMax: number; cMin: number; cMax: number } {
+  firstRow: number = 0,
+): IHeadWindow | undefined {
   let x0: number = Infinity;
   let x1: number = -Infinity;
   let y0: number = Infinity;
   let y1: number = -Infinity;
   let z0: number = Infinity;
   let z1: number = -Infinity;
-  for (let r: number = 0; r < feature.rows.length; ++r) {
+  for (let r: number = firstRow; r < feature.rows.length; ++r) {
     const row = feature.rows[r]!;
     for (let c: number = 0; c < row.length; ++c) {
       const p = row[c]!;
@@ -86,7 +93,7 @@ function findFeatureOnHead(
       }
     }
   }
-  if (rMax < rMin) return { rMin: 0, rMax: hR - 1, cMin: 0, cMax: halfC };
+  if (rMax < rMin) return undefined;
   return { rMin, rMax, cMin, cMax };
 }
 
@@ -152,7 +159,8 @@ export function buildHeadManifold(
   widths: IHumanJoinWidths,
   neckCollarVertices?: number[],
   rightWidths: IHumanJoinWidths = widths,
-  central: boolean = true,
+  central: boolean = (!sketches.columella || isSelfSymmetricSketch(sketches.columella)) &&
+    (!sketches.noseTip || isSelfSymmetricSketch(sketches.noseTip)),
   notes: IAutoMovieConstructionDiagnostic[] = [],
   sections?: IHumanJoinSections,
 ): number[] {
@@ -161,9 +169,7 @@ export function buildHeadManifold(
   const headRCount: number = headSketch.rows.length;
   const headCCount: number = headSketch.rows[0]!.length;
   const headOwner: number = partIndex.get("head")!;
-  const symmetricBase = central && (!sketches.columella || isSelfSymmetricSketch(sketches.columella)) &&
-    (!sketches.noseTip || isSelfSymmetricSketch(sketches.noseTip));
-  builder.setReflectionPhases(partIndex);
+  builder.setReflectionPhases(partIndex, sketches);
 
   // Each margin includes the full set of contact stations and shares its two
   // ends with the other margin. The side of the opening spans four rows.
@@ -183,8 +189,43 @@ export function buildHeadManifold(
 
   // Dynamically anchor head grid rows and columns to the exact 3D physical positions of
   // neck, lips, nostrils, eyes (globe/lids), ears, and crown on `headSketch`.
-  const lipBox = findFeatureOnHead(headSketch, sketches.lips!, 1.0);
   const halfHC: number = headCCount / 2;
+  const sites = HUMAN_HEAD_SITES.landmarks;
+  // A missing intersection with the sampled head gives no extent.
+  // Keep its guide local to the anatomical attachment. The original
+  // operand still participates in every solid and clearance query.
+  function windowFor(
+    name: "ear" | "lips" | "globe" | "lids", padding: number, right: boolean, neck: number = 0,
+  ): IHeadWindow {
+    const node: string = right ? name + ".right" : name;
+    const feature: IHumanSkinSketch = sketches[node] ?? sketches[name]!;
+    const found: IHeadWindow | undefined = findFeatureOnHead(
+      headSketch, feature, padding, right, name === "globe" ? 2 : 0,
+    );
+    if (found && (name !== "ear" || (found.rMin > neck && found.rMin < found.rMax &&
+        found.rMax < headRCount - 1 && found.cMax < halfHC))) return found;
+    const [bottom, top, back, front] = name === "ear"
+      ? [sites.mastoid, sites.frontotemporale, sites.mastoid, sites.jawSide] as const
+      : name === "lips"
+      ? [sites.sublabiale, sites.lipSide, sites.mouthSide, sites.stomion] as const
+      : [sites.orbitale, sites.supraorbitale, sites.orbitSide, sites.noseRoot] as const;
+    const column = (turn: number): number => {
+      const bearing: number = turn > 180 ? turn - 360 : turn;
+      return headSketch.bearings ? findRowByPlace(headSketch.bearings, bearing) : halfHC * (bearing + 90) / 180;
+    };
+    const extent: string = found
+      ? `Rows ${found.rMin} to ${found.rMax}, columns ${found.cMin} to ${found.cMax} cannot enclose the ear between neck and crown.`
+      : `No head samples inside the feature bounds with ${padding} mm padding.`;
+    notes.push({
+      node, contract: "a facial attachment has support on its own side of the head",
+      detail: `${extent} Used the landmark interval ${bottom.place} to ${top.place} for the guide. Attachment unresolved.`,
+    });
+    return {
+      rMin: findRowByPlace(headPlaces, bottom.place), rMax: findRowByPlace(headPlaces, top.place),
+      cMin: column(back.direction), cMax: column(front.direction),
+    };
+  }
+  const lipBox: IHeadWindow = windowFor("lips", 1, false);
 
   // First visible throat section. The two fold addresses are independent.
   const rHeadNeck: number = Math.min(
@@ -211,15 +252,20 @@ export function buildHeadManifold(
   const folds: [number, number][] = [];
   if (rHeadNeck < throat && throat < lipR0) folds.push([2, throat]);
   if (Math.max(rHeadNeck, throat) < jaw && jaw < lipR0) folds.push([9, jaw]);
+  // Jaw and cheek refinement inserts unequal intervals. Interpolate
+  // their material places before mixing the facial and auricular rails.
+  function headStations(anchors: readonly (readonly [number, number])[]): Float64Array {
+    return buildMonotonicMap(HEAD_ROWS, anchors.map(([course, row]) =>
+      [course, sampleSketchStation(headPlaces, row)] as const));
+  }
   // The paired drawings are each expressed in a left frame. Compare
   // them with their own half of the head before placing either rim.
   const anchors = (right: boolean) => {
-    const box = (name: string, padding: number) => findFeatureOnHead(
-      headSketch, (right ? sketches[name + ".right"] : undefined) ?? sketches[name]!, padding, right,
-    );
-    const eyeBox = box("globe", 2.5);
-    const lidBox = box("lids", 1);
-    const earBox = box("ear", 1.5);
+    // The two posterior courses of a custom socket can extend well
+    // beyond the analytic globe. Only its anterior wall seats a lid.
+    const eyeBox: IHeadWindow = windowFor("globe", 2.5, right);
+    const lidBox: IHeadWindow = windowFor("lids", 1, right);
+    const earBox: IHeadWindow = windowFor("ear", 1.5, right, rHeadNeck);
     const eyeR0: number = Math.max(nosR1 + 0.6, Math.min(eyeBox.rMin, lidBox.rMin + 1));
     const eyeR1: number = Math.min(
       headRCount - 5,
@@ -229,7 +275,7 @@ export function buildHeadManifold(
     const crown4: number = Math.max(crownMid + 0.5, headRCount - 4);
     const crown3: number = Math.max(crown4 + 0.3, headRCount - 3);
     const crown2: number = Math.max(crown3 + 0.3, headRCount - 2);
-    const headRowMap: Float64Array = buildMonotonicMap(HEAD_ROWS, [
+    const faceStations: Float64Array = headStations([
       [0, rHeadNeck],
       ...folds,
       [17, lipR0],
@@ -248,7 +294,7 @@ export function buildHeadManifold(
     const earC0: number = Math.max(1, earBox.cMin - 0.5);
     const earC1: number = Math.max(earC0 + 1.0, earBox.cMax + 0.5);
     const templeSpan: number = Math.max(1, lipBox.cMin - earC1);
-    const earRowMap: Float64Array = buildMonotonicMap(HEAD_ROWS, [
+    const earStations: Float64Array = headStations([
       [0, rHeadNeck],
       ...folds.filter(([, row]) => row < earBox.rMin),
       [19, earBox.rMin],
@@ -282,10 +328,16 @@ export function buildHeadManifold(
       [mouthLeft, lipBox.cMin - 1],
       [HEAD_COLS / 2, halfHC],
     ]);
-    return { headRowMap, earRowMap, orbitCols, mouthCols, earC1, eyeC0, templeSpan };
+    const toRow = (station: number): number => findRowByPlace(headPlaces, station);
+    const faceRows: Float64Array = Float64Array.from(faceStations, toRow);
+    const earRows: Float64Array = Float64Array.from(earStations, toRow);
+    return { faceStations, earStations, faceRows, earRows, orbitCols, mouthCols, earC1, eyeC0, templeSpan };
   };
   const leftAnchors = anchors(false);
-  const rightAnchors = central && !sketches["ear.right"] && !sketches["globe.right"] && !sketches["lids.right"]
+  // A unilateral septal edit needs its own nasal columns. It does not
+  // change the skull on which the ears and eye sockets are seated.
+  const rightAnchors = !sketches["ear.right"] && !sketches["globe.right"] && !sketches["lids.right"] &&
+    (central || isSelfSymmetricSketch(headSketch))
     ? leftAnchors : anchors(true);
   const columnAt = (table: Float64Array, c: number): number => {
     const lateral = Math.min(c, HEAD_COLS - c);
@@ -294,10 +346,8 @@ export function buildHeadManifold(
     return c <= HEAD_COLS / 2 ? col : headCCount - col;
   };
 
-  // Build exact azimuth-matched column map for head's lower neck row (`rHeadNeck`) so `c = 0..32`
-  // sweeps uniformly from back (`-Z`) through left (`+X`) to front (`+Z`), aligning 1-to-1 with trunk's neck!
-  // The facial columns are denser than the nape. A centroid of the
-  // sampled ring would shift every bearing towards the chin.
+  // A drawing without its fitted neck retains the sagittal midpoint.
+  // A vertex average would give the dense facial grid too much weight.
   const poles: Float64Array = new Float64Array(6);
   sampleSketchInto(headSketch, rHeadNeck, 0, false, poles, 0);
   sampleSketchInto(headSketch, rHeadNeck, halfHC, false, poles, 3);
@@ -308,32 +358,70 @@ export function buildHeadManifold(
   ];
   const neckProfile = sketches.trunk?.profile;
   const place: number | null | undefined = neckProfile?.placeOf?.(neckCenter);
-  const frame = place == null ? undefined : neckProfile?.frame?.(place);
+  const frame = place === null || place === undefined ? undefined : neckProfile?.frame?.(place);
   const halfCols: number = HEAD_COLS / 2;
-  const neckColumns = (right: boolean): Float64Array => {
-    const angles: number[] = [0];
-    const point: Float64Array = new Float64Array(3);
-    for (let hc: number = 1; hc < halfHC; ++hc) {
-      sampleSketchInto(headSketch, rHeadNeck, right ? headCCount - hc : hc, false, point, 0);
-      const ray: AutoMovieVector3Tuple = [
-        point[0]! - neckCenter[0], point[1]! - neckCenter[1], point[2]! - neckCenter[2],
-      ];
-      const side: number = (right ? -1 : 1) * (frame ? V.dot(ray, frame.side) : ray[0]);
-      const front: number = frame ? V.dot(ray, frame.front) : ray[2];
-      // A returning column cannot advance the azimuth. Keep its
-      // first crossing until the next generator passes that bearing.
-      const angle: number = AutoMovieGeometryMath.atan2(Math.max(0, side), -front);
-      angles.push(Math.max(angles.at(-1)!, angle));
-    }
-    angles.push(Math.PI);
+  // The throat and nape lie in different transported sections. Follow
+  // the fitted ray at the departure and on both courses that supply the
+  // head tangent. A fixed head column can turn across that ray.
+  const centreAt = sketches.trunk?.neckCentre;
+  const neckColumns = (right: boolean, row: number): Float64Array => {
     const columns: Float64Array = new Float64Array(halfCols + 1);
-    for (let c: number = 1; c < halfCols; ++c)
-      columns[c] = findRowByPlace(angles, c / halfCols * Math.PI);
     columns[halfCols] = halfHC;
+    const authored = (where: string): Float64Array => {
+      notes.push({
+        node: "neck", contract: "the seated head winds once around the fitted neck",
+        detail: `No ordered ${right ? "right" : "left"} crossing at head row ${row}, ${where}. Kept the authored bearings.`,
+      });
+      for (let k: number = 1; k < halfCols; ++k)
+        columns[k] = headSketch.bearings
+          ? findRowByPlace(headSketch.bearings, k * 180 / halfCols - 90) : k * halfHC / halfCols;
+      return columns;
+    };
+    const x: Float64Array = new Float64Array(halfHC + 1);
+    const y: Float64Array = new Float64Array(halfHC + 1);
+    const point: Float64Array = new Float64Array(3);
+    for (let hc: number = 0; hc <= halfHC; ++hc) {
+      sampleSketchInto(headSketch, row, right ? headCCount - hc : hc, false, point, 0);
+      const skin: AutoMovieVector3Tuple = [point[0]!, point[1]!, point[2]!];
+      // Beyond the atlas the last section continues along its axis.
+      const station: number | undefined = centreAt && neckProfile?.placeOf
+        ? neckProfile.placeOf(skin) ?? neckProfile.reach.to : undefined;
+      const section = station === undefined ? frame : neckProfile?.frame?.(station);
+      const origin = station === undefined ? neckCenter : centreAt!(station);
+      const ray: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(skin, origin);
+      const side: number = (right ? -1 : 1) * (section ? AutoMovieGeometrySolidVector.dot(ray, section.side) : ray[0]);
+      x[hc] = hc === 0 || hc === halfHC ? 0 : side;
+      y[hc] = section ? AutoMovieGeometrySolidVector.dot(ray, section.front) : ray[2];
+      // A reversal between two requested rays can escape a search for
+      // their first crossings. Check every source chord in its own half.
+      if ((hc > 0 && hc < halfHC && side <= 0) ||
+        (hc > 0 && x[hc - 1]! * y[hc]! <= y[hc - 1]! * x[hc]!))
+        return authored(`source column ${hc}`);
+    }
+    // Intersect each ray with the first advancing chord in the common
+    // section coordinates. The chord fraction is the source column fraction.
+    let high: number = 1;
+    for (let c: number = 1; c < halfCols; ++c) {
+      const { sin, cos } = turnHumanSection(c * 180 / halfCols - 90);
+      const across = (i: number): number => y[i]! * cos - x[i]! * sin;
+      while (high < halfHC && across(high) < 0) ++high;
+      const before: number = across(high - 1);
+      const after: number = across(high);
+      const column: number = before < 0 && after >= 0 ? high - 1 + before / (before - after) : 0;
+      if (column <= columns[c - 1]! || column >= halfHC)
+        return authored(`bearing ${c * 180 / halfCols - 90} degrees`);
+      columns[c] = column;
+    }
     return columns;
   };
-  const leftNeck: Float64Array = neckColumns(false);
-  const rightNeck: Float64Array = central ? leftNeck : neckColumns(true);
+  const collar = (right: boolean, rows: Float64Array): Float64Array[] => {
+    const lower = neckColumns(right, rHeadNeck);
+    return centreAt && rHeadNeck < throat && throat < lipR0
+      ? [lower, neckColumns(right, rows[1]!), neckColumns(right, rows[2]!)]
+      : [lower, lower, lower];
+  };
+  const leftNeck = collar(false, leftAnchors.faceRows);
+  const rightNeck = central ? leftNeck : collar(true, rightAnchors.faceRows);
 
   const ptBuf = new Float64Array(6);
   const addBase = (r: number, c: number, sample: INasalSample): number => {
@@ -349,7 +437,7 @@ export function buildHeadManifold(
     const phase: number = right && part !== "noseWing" ? ((part === "columella" ? 1.5 : 1) - share) % 1 : share;
     // Paired wings have a left drawing on each side. The septum and
     // lobule are complete rings with their own right-hand columns.
-    if (right && part !== "noseWing" && !symmetricBase)
+    if (right && part !== "noseWing" && !central)
       sampleSketchInto(sketch, section, phase * sketch.rows[0]!.length, false, ptBuf, 0);
     else sampleSketchInto(sketch, section, bearing, right, ptBuf, 0);
     if (r === 24 && lateral === 30) {
@@ -369,7 +457,7 @@ export function buildHeadManifold(
     holes,
     (r, c): number => {
       const lateral: number = Math.min(c, HEAD_COLS - c);
-      const { headRowMap, earRowMap, orbitCols, mouthCols, earC1, eyeC0, templeSpan } =
+      const { faceStations, earStations, faceRows, earRows, orbitCols, mouthCols, earC1, eyeC0, templeSpan } =
         c <= halfCols ? leftAnchors : rightAnchors;
       const sample = NASAL_BASE[r - 24]?.[lateral - 26];
       if (sample !== undefined) return addBase(r, c, sample);
@@ -385,7 +473,7 @@ export function buildHeadManifold(
       // original columns so a mouth edit cannot move the columella.
       const cheek: number = Math.max(0, Math.min(1, (28 - lateral) / (28 - mouthLeft)));
       const headCol = columnAt(orbitCols, c);
-      const neckColMap: Float64Array = c <= halfCols ? leftNeck : rightNeck;
+      const neckColMap: Float64Array = (c <= halfCols ? leftNeck : rightNeck)[Math.min(2, r)]!;
       const neckCol = columnAt(neckColMap, c);
       const faceCol: number = headCol + mouthWeight * cheek * (mouthCol - headCol);
       let colF: number = neckCol + colBlend * (faceCol - neckCol);
@@ -419,20 +507,21 @@ export function buildHeadManifold(
       const cheekToOrbit: number = Math.max(0, Math.min(1, (r - 20) / 4));
       const earWeight = Math.max(0, Math.min(1, (r - 9) / 10)) * (side + cheekToOrbit * (temple - side));
       const sill = r === 23 && lateral >= 27;
-      const rowF: number = sill
-        ? 0.5 * (headRowMap[22]! + headRowMap[23]!)
-        : headRowMap[r]! + earWeight * (earRowMap[r]! - headRowMap[r]!);
+      let station: number = sill
+        ? 0.5 * (faceStations[22]! + faceStations[23]!)
+        : faceStations[r]! + earWeight * (earStations[r]! - faceStations[r]!);
+      const rowF: number = station === faceStations[r] ? faceRows[r]!
+        : station === earStations[r] ? earRows[r]! : findRowByPlace(headPlaces, station);
       const share: number = colF / headCCount;
       sampleSketchInto(headSketch, rowF, colF, false, ptBuf, 0);
       let px: number = ptBuf[0]!;
       let py: number = ptBuf[1]!;
       let pz: number = ptBuf[2]!;
       let owner: number = headOwner;
-      let station: number = sampleSketchStation(headPlaces, rowF, false);
       let outShare: number = share;
 
       if (sill) {
-        sampleSketchInto(headSketch, headRowMap[22]!, colF, false, ptBuf, 0);
+        sampleSketchInto(headSketch, faceRows[22]!, colF, false, ptBuf, 0);
         py = Math.min(py, ptBuf[1]! + widths.nose / 2);
       }
       // The cheek and bridge have different station planes. Select the
@@ -454,8 +543,9 @@ export function buildHeadManifold(
         if (visible) {
           [px, py, pz] = wall?.point ?? point;
           owner = partIndex.get("nose")!;
-          station = section;
-          const phase: number = column / nose.rows[0]!.length;
+          const source: number = wall?.reading.station ?? section;
+          station = nose.places ? sampleSketchStation(nose.places, source) : source;
+          const phase: number = wall?.reading.share ?? column / nose.rows[0]!.length;
           outShare = phase < 0 ? 1 + phase : phase;
         }
       }
@@ -740,16 +830,32 @@ export function buildHeadManifold(
     // and above and below the cornea. Continue each meridian from its own
     // latitude to the equator instead of inserting a full anterior ring.
     const eqRow: number = 2;
-    // The temporal side is wider. Its ring centroid is not the eye joint.
+    // Keep the measured eye fixed when a custom socket moves its rear
+    // pole. The temporal pocket also makes a ring centroid unsuitable.
     const back: AutoMovieVector3Tuple = globeSketch.start!;
-    const gcx: number = mirrorGlobe ? -back[0] : back[0];
-    const gcy: number = back[1];
-    const gcz: number = globeSketch.rows[eqRow]![0]![2];
+    const socket: AutoMovieVector3Tuple = globeSketch.socketCentre ??
+      [back[0], back[1], globeSketch.rows[eqRow]![0]![2]];
+    const gcx: number = mirrorGlobe ? -socket[0] : socket[0];
+    const gcy: number = socket[1];
+    const gcz: number = socket[2];
     const globeCentre: AutoMovieVector3Tuple = [gcx, gcy, gcz];
     const globePart: string = isRight ? "globe.right" : "globe";
     const marginPts: AutoMovieVector3Tuple[] = prevLoop.map((v) => builder.getPosition(v));
     const backMargin: number[] = prevLoop;
     const globeCols: Float64Array = alignSketchColumnsToLoop(globeSketch, eqRow, marginPts, mirrorGlobe);
+    // Every anterior guide follows one ray from its own lid margin
+    // to the same equatorial sample. Evaluate both endpoints once.
+    const equator: Float64Array = new Float64Array(3 * m);
+    const radii: Float64Array = new Float64Array(2 * m);
+    for (let k: number = 0; k < m; ++k) {
+      const offset: number = 3 * k;
+      sampleSketchInto(globeSketch, eqRow, globeCols[k]!, mirrorGlobe, equator, offset);
+      const [mx, my, mz] = marginPts[k]!;
+      radii[2 * k] = AutoMovieGeometryMath.hypot(mx - gcx, my - gcy, mz - gcz);
+      radii[2 * k + 1] = AutoMovieGeometryMath.hypot(
+        equator[offset]! - gcx, equator[offset + 1]! - gcy, equator[offset + 2]! - gcz,
+      );
+    }
     // The rear rings are 30 degrees apart. Their chords cut through the
     // tear film on a 12 mm globe. Bisect each arc, including the polar
     // cap, and lift its midpoint by the inverse cosine of 15 degrees.
@@ -763,26 +869,27 @@ export function buildHeadManifold(
       const nextLoop: number[] = new Array<number>(m);
       for (let k: number = 0; k < m; ++k) {
         const col: number = globeCols[k]!;
-        sampleSketchInto(globeSketch, row, col, mirrorGlobe, ptBuf, 0);
-        let x: number = ptBuf[0]!;
-        let y: number = ptBuf[1]!;
-        let z: number = ptBuf[2]!;
+        if (rear) sampleSketchInto(globeSketch, row, col, mirrorGlobe, ptBuf, 0);
+        const coordinates: Float64Array = rear ? ptBuf : equator;
+        const offset: number = rear ? 0 : 3 * k;
+        let x: number = coordinates[offset]!;
+        let y: number = coordinates[offset + 1]!;
+        let z: number = coordinates[offset + 2]!;
         if (i < frontRows) {
           const [mx, my, mz] = marginPts[k]!;
           const t: number = i / frontRows;
           const dx: number = mx + t * (x - mx) - gcx;
           const dy: number = my + t * (y - my) - gcy;
           const dz: number = mz + t * (z - mz) - gcz;
-          const radius: number = (1 - t) * AutoMovieGeometryMath.hypot(mx - gcx, my - gcy, mz - gcz)
-            + t * AutoMovieGeometryMath.hypot(x - gcx, y - gcy, z - gcz);
+          const radius: number = (1 - t) * radii[2 * k]! + t * radii[2 * k + 1]!;
           const scale: number = radius / AutoMovieGeometryMath.hypot(dx, dy, dz);
           x = gcx + scale * dx;
           y = gcy + scale * dy;
           z = gcz + scale * dz;
         } else if (rear % 2 !== 0) {
           if (row < 0) {
-            x = (x + gcx) / 2;
-            y = (y + gcy) / 2;
+            x = (x + (mirrorGlobe ? -back[0] : back[0])) / 2;
+            y = (y + back[1]) / 2;
             z = (z + back[2]) / 2;
           }
           x = gcx + midpointScale * (x - gcx);
@@ -797,7 +904,9 @@ export function buildHeadManifold(
         const reading = wall?.reading;
         nextLoop[k] = builder.addVertex({
           pos: wall?.point ?? guide, owner: globeOwner,
-          station: reading?.part === globePart ? reading.station : station,
+          station: globeSketch.places
+            ? sampleSketchStation(globeSketch.places, reading?.part === globePart ? reading.station : station)
+            : reading?.part === globePart ? reading.station : station,
           share: reading?.part === globePart ? reading.share : col / globeSketch.rows[0]!.length,
         });
       }
@@ -807,7 +916,9 @@ export function buildHeadManifold(
       builder.stitchLoops(prevLoop, nextLoop);
       prevLoop = nextLoop;
     }
-    const globeApex: number = builder.addVertexXYZ(mirrorGlobe ? -back[0] : back[0], back[1], back[2], globeOwner, 0, 0);
+    const globeApex: number = builder.addVertexXYZ(
+      mirrorGlobe ? -back[0] : back[0], back[1], back[2], globeOwner, globeSketch.places?.[0] ?? 0, 0,
+    );
     builder.capLoop(prevLoop, globeApex);
 
     if (symmetricEyes) builder.mirrorRegion(vStart, tStart, mirrorOwner);
@@ -948,8 +1059,8 @@ export function buildHeadManifold(
     };
     recordSheets("lip", prevLoop);
 
-    const lining = intersectHumanSkinStrip(sacSketch);
-    const channels = traceHumanSlit(slitSketch, m, lining);
+    const lining = intersectHumanSkinStrip(sacSketch, "entry");
+    const { courses: channels, entries } = traceHumanSlit(slitSketch, m, lining);
     let approach: number[] = prevLoop;
     for (const course of channels) {
       const nextLoop = course.map(({ point, station, share }) =>
@@ -961,7 +1072,7 @@ export function buildHeadManifold(
       prevLoop = nextLoop;
     }
 
-    const vestibule = traceHumanVestibule(sacSketch, slitSketch, lining,
+    const vestibule = traceHumanVestibule(sacSketch, slitSketch, lining, entries,
       prevLoop.map((v) => builder.getPosition(v)), notes, sections?.accuracyMm);
     const slitEnd: number[] = prevLoop;
     const intervals: number = Math.max(4, sacR - 1);
@@ -986,10 +1097,10 @@ export function buildHeadManifold(
           // through it with one tangent even where the slit is oblique.
           const v = junction[k]!;
           const p = builder.getPosition(v);
-          const tangent = V.sub(builder.getPosition(prevLoop[k]!), builder.getPosition(slitEnd[k]!));
+          const tangent = AutoMovieGeometrySolidVector.sub(builder.getPosition(prevLoop[k]!), builder.getPosition(slitEnd[k]!));
           fitHumanJoin(builder, builder.getPosition(approach[k]!), slitEnd[k]!, [], v,
-            V.add(p, tangent), "vestibule.entry");
-          fitHumanJoin(builder, V.sub(p, tangent), v, [], prevLoop[k]!,
+            AutoMovieGeometrySolidVector.add(p, tangent), "vestibule.entry");
+          fitHumanJoin(builder, AutoMovieGeometrySolidVector.sub(p, tangent), v, [], prevLoop[k]!,
             builder.getPosition(nextLoop[k]!), "vestibule");
         }
       }
@@ -1017,7 +1128,7 @@ export function buildHeadManifold(
   }
 
   // 3. Stitch Left & Right Recessed Nostril Pockets (12-vertex holes).
-  const symmetricNostrils: boolean = symmetricBase && widths.nostrilCut === rightWidths.nostrilCut &&
+  const symmetricNostrils: boolean = central && widths.nostrilCut === rightWidths.nostrilCut &&
     leftAnchors === rightAnchors && sketches["noseWing.right"] === undefined &&
     sketches["noseRim.right"] === undefined && sketches["nostril.right"] === undefined;
   for (const side of (symmetricNostrils ? ["left"] : ["left", "right"]) as readonly ("left" | "right")[]) {
@@ -1039,7 +1150,7 @@ export function buildHeadManifold(
     let prevLoop: number[] = holeLoop;
     if (rim && wingSketch && sketches.columella && partIndex.has(isRight ? "noseRim.right" : "noseRim")) {
       const join = traceHumanAlarJoin(nostrilSketch, rim, wingSketch, sketches.columella, isRight, m,
-        sketches.noseTip, (isRight ? rightWidths : widths).nostrilCut);
+        sketches.noseTip, (isRight ? rightWidths : widths).nostrilCut, sketches.nose);
       notes.push(...join.notes);
       const margin = join.margin.map(({ point, part, station, share }) => {
         const name = isRight && (part === "noseRim" || part === "noseWing") ? part + ".right" : part;
@@ -1051,8 +1162,10 @@ export function buildHeadManifold(
       const passage = placeHumanPassage(sections, nostrilSketch, isRight ? "nostril.right" : "nostril",
         isRight, join.lining);
       for (const [row, course] of join.lining.entries()) {
-        const loop = course.map(({ station, share }, k) =>
-          builder.addVertex({ pos: passage(row, k), owner: nostrilOwner, station, share }));
+        const loop = course.map((_, k) => {
+          const { point, station, share } = passage(row, k);
+          return builder.addVertex({ pos: point, owner: nostrilOwner, station, share });
+        });
         builder.stitchLoops(prevLoop, loop);
         if (row === 0) {
           builder.recordBoundary(isRight ? "nostril.right" : "nostril", loop);
@@ -1146,7 +1259,7 @@ export function buildHeadManifold(
 
   // The hollow clears the skull behind each ear. The concha cuts the
   // pinna itself and the canal turns farther into the conchal floor.
-  const skull = sections && intersectHumanSkinStrip(headSketch);
+  const skull = sections && intersectHumanSkinStrip(headSketch, "entry");
   const symmetricEars: boolean = rightAnchors === leftAnchors && ["ear", "earHollow", "concha", "conchaBack", "earCanal", "helix", "helixGroove"]
     .every((name) => sketches[name + ".right"] === undefined);
   for (const side of (symmetricEars ? ["left"] : ["left", "right"]) as readonly ("left" | "right")[]) {
@@ -1247,11 +1360,11 @@ export function buildHeadManifold(
       const rim: number = holeLoop[k]!;
       const hp = holePts[k]!;
       const entry = builder.getPosition(rootRings[0]![k]!);
-      const gap: number = V.distance(hp, entry);
+      const gap: number = AutoMovieGeometrySolidVector.distance(hp, entry);
       const trim: number = gap > 0 ? gap / (gap + width) : 0;
       const q = sections && skull && rootRow > 21.5
         ? placeHumanPinnaRim(sections, skull, earSketch, earCols[k]!, 21.5, isRight, hp, width)
-        : V.add(hp, V.scale(V.sub(entry, hp), trim));
+        : AutoMovieGeometrySolidVector.add(hp, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(entry, hp), trim));
       builder.setPosition(rim, q);
       if (symmetricEars) builder.setPositionXYZ(builder.getMirror(rim), -q[0], q[1], q[2]);
       fitHumanJoin(builder, builder.outsidePoint(rim) ?? hp, rim,
@@ -1286,9 +1399,10 @@ export function buildHeadManifold(
         for (const [row, course] of courses.entries()) {
           // Keep the shared concha crossing. Only the deeper courses
           // lie entirely inside the canal.
-          const loop = course.map(({ point, station, share }, k) => builder.addVertex({
-            pos: name === "earCanal" && row > 0 ? bore(row, k) : point, owner, station, share,
-          }));
+          const loop = course.map((site, k) => {
+            const { point, station, share } = name === "earCanal" && row > 0 ? bore(row, k) : site;
+            return builder.addVertex({ pos: point, owner, station, share });
+          });
           if (course === join.floor[1]) {
             registerHumanRim(builder, isRight ? "concha.join.right" : "concha.join",
               bowlApproach, bowlRim, prevLoop, loop);

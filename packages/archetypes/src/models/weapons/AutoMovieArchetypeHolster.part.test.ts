@@ -14,13 +14,13 @@ import { listPublicNames } from "../../internal/test/part-changes/listPublicName
 import { turnParent } from "../../internal/test/part-changes/turnParent";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeHolster as Holster } from "./AutoMovieArchetypeHolster";
-import { AutoMovieArchetypeSword as Sword } from "./AutoMovieArchetypeSword";
+import { AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
+import { AutoMovieArchetypeSword } from "./AutoMovieArchetypeSword";
 
 const INCH = 0.0254;
 
 test("hangs the holster from a thicker belt loop at an explicit ride", () => {
-  const holster = Holster.part({
+  const holster = AutoMovieArchetypeHolster.part({
     ride: -0.03, exposed: 0.04, depth: 0.16, width: 0.08, thickness: 0.05,
     wall: 0.004, loopThickness: 0.012, loopHeight: 0.07, loopWidth: 0.045,
   });
@@ -35,7 +35,7 @@ test("hangs the holster from a thicker belt loop at an explicit ride", () => {
 });
 
 test.each(["sheath", "scabbard"] as const)("keeps the opening through the lip of a %s", (kind) => {
-  const carrier = Holster.part({
+  const carrier = AutoMovieArchetypeHolster.part({
     kind, length: 0.5, thickness: 0.03, width: 0.08, wall: 0.004, throat: 0.05, throatLip: 0.008,
   });
   readPartPieces(carrier, (extent) => {
@@ -49,7 +49,7 @@ test.each(["sheath", "scabbard"] as const)("keeps the opening through the lip of
 });
 
 test("fits a wider flap above the box and places both belt loops on its back", () => {
-  const box = Holster.part({
+  const box = AutoMovieArchetypeHolster.part({
     kind: "pouch", length: 0.2, thickness: 0.05, depth: 0.17, width: 0.22,
     wall: 0.004, flapThickness: 0.006, flapOpen: 115, build: { belt: 0.12, strap: 0.04, sheet: 0.001 },
   });
@@ -79,13 +79,13 @@ test("fits a wider flap above the box and places both belt loops on its back", (
 // The scabbard stands 15 mm longer and 20 mm wider than the Knight's blade, its throat 6 mm more. The
 // box is the 1841 manual's with its loops at its back.
 test.each([
-  ["holster", Holster.part(), 0.22, [0.05, 0.22, 0.07], -0.19],
-  ["scabbard", Holster.part({ kind: "scabbard" }), 0.45, [0.026, 0.815, 0.0784], 0],
-  ["sheath", Holster.part({ kind: "sheath" }), 0.1, [0.022, 0.34, 0.051], 0],
-  ["quiver", Holster.part({ kind: "quiver" }), 0.65, [0.09, 0.5, 0.09], 0],
+  ["holster", AutoMovieArchetypeHolster.part(), 0.22, [0.05, 0.22, 0.07], -0.19],
+  ["scabbard", AutoMovieArchetypeHolster.part({ kind: "scabbard" }), 0.45, [0.026, 0.815, 0.0784], 0],
+  ["sheath", AutoMovieArchetypeHolster.part({ kind: "sheath" }), 0.1, [0.022, 0.34, 0.051], 0],
+  ["quiver", AutoMovieArchetypeHolster.part({ kind: "quiver" }), 0.65, [0.09, 0.5, 0.09], 0],
   [
     "pouch",
-    Holster.part({ kind: "pouch" }),
+    AutoMovieArchetypeHolster.part({ kind: "pouch" }),
     0.45,
     [1.6 * INCH + 0.011, 5.8 * INCH + 0.004, 8.5 * INCH],
     0,
@@ -97,12 +97,12 @@ test.each([
 test("gives each carrier every place and control of its create", () => {
   const slots = (count: number) => Array.from({ length: count }, (_, k) => `slot${k + 1}`);
   const cases = [
-    ["holster", Holster.part(), ["belt", "mount"], []],
-    ["strapped holster", Holster.part({ strap: {} }), ["belt", "mount", "snap"], ["snap"]],
-    ["scabbard", Holster.part({ kind: "scabbard" }), ["belt", "mouth"], []],
-    ["sheath", Holster.part({ kind: "sheath" }), ["belt", "mouth"], []],
-    ["quiver", Holster.part({ kind: "quiver" }), ["belt", "mount", "strap", ...slots(12)], []],
-    ["pouch", Holster.part({ kind: "pouch" }), ["belt", "lid", "strap", ...slots(20)], ["lid"]],
+    ["holster", AutoMovieArchetypeHolster.part(), ["belt", "mount"], []],
+    ["strapped holster", AutoMovieArchetypeHolster.part({ strap: {} }), ["belt", "mount", "snap"], ["snap"]],
+    ["scabbard", AutoMovieArchetypeHolster.part({ kind: "scabbard" }), ["belt", "mouth"], []],
+    ["sheath", AutoMovieArchetypeHolster.part({ kind: "sheath" }), ["belt", "mouth"], []],
+    ["quiver", AutoMovieArchetypeHolster.part({ kind: "quiver" }), ["belt", "mount", "strap", ...slots(12)], []],
+    ["pouch", AutoMovieArchetypeHolster.part({ kind: "pouch" }), ["belt", "lid", "strap", ...slots(20)], ["lid"]],
   ] as const;
   for (const [name, part, sites, controls] of cases) {
     readObjects({ carrier: part }, (fixture) =>
@@ -114,7 +114,7 @@ test("gives each carrier every place and control of its create", () => {
 
 test("lowers a holster's mouth with its ride and swings its strap away from the wearer", () =>
   readObjects(
-    { mid: Holster.part({ strap: {} }), low: Holster.part({ model: "lowRide" }) },
+    { mid: AutoMovieArchetypeHolster.part({ strap: {} }), low: AutoMovieArchetypeHolster.part({ model: "lowRide" }) },
     ({ site }) => {
       // The butt stands 5 cm over the mouth, and the pouch begins at the front of the loop.
       assertTriple(site("mid", "mount").at, [0.025, -0.05, 0], "mid ride");
@@ -130,12 +130,12 @@ test("lowers a holster's mouth with its ride and swings its strap away from the 
 test("makes a scabbard 15 mm longer than the blade of its sword", () =>
   readObjects(
     {
-      crecy: Sword.part({ kind: "longsword", model: "crecy" }),
-      crecyScabbard: Holster.part({ kind: "scabbard", blade: "crecy" }),
-      katana: Sword.part({ kind: "katana" }),
-      katanaScabbard: Holster.part({ kind: "scabbard", blade: "katana" }),
-      dagger: Sword.part({ kind: "dagger" }),
-      daggerScabbard: Holster.part({ kind: "sheath", blade: "dagger" }),
+      crecy: AutoMovieArchetypeSword.part({ kind: "longsword", model: "crecy" }),
+      crecyScabbard: AutoMovieArchetypeHolster.part({ kind: "scabbard", blade: "crecy" }),
+      katana: AutoMovieArchetypeSword.part({ kind: "katana" }),
+      katanaScabbard: AutoMovieArchetypeHolster.part({ kind: "scabbard", blade: "katana" }),
+      dagger: AutoMovieArchetypeSword.part({ kind: "dagger" }),
+      daggerScabbard: AutoMovieArchetypeHolster.part({ kind: "sheath", blade: "dagger" }),
     },
     ({ site }) => {
       for (const blade of ["crecy", "katana", "dagger"]) {
@@ -150,14 +150,14 @@ test("makes a scabbard 15 mm longer than the blade of its sword", () =>
 test("keeps the carrier when a slot count or a row is refused", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const quiver = buildPart(compiler, Holster.part({ kind: "quiver", slots: 1.5 }));
+    const quiver = buildPart(compiler, AutoMovieArchetypeHolster.part({ kind: "quiver", slots: 1.5 }));
     assert.deepEqual(quiver.told, [["slots", 1.5]]);
     assert.deepEqual(quiver.sites, ["belt", "mount", "strap"]);
-    const full = buildPart(compiler, Holster.part({ kind: "pouch", slots: 21 }));
+    const full = buildPart(compiler, AutoMovieArchetypeHolster.part({ kind: "pouch", slots: 21 }));
     assert.deepEqual(full.told, [["slots", 21]]);
     assert.deepEqual(full.sites, ["belt", "lid", "strap"]);
-    const { tins } = Holster.BOX_BUILD;
-    const partial = buildPart(compiler, Holster.part({
+    const { tins } = AutoMovieArchetypeHolster.BOX_BUILD;
+    const partial = buildPart(compiler, AutoMovieArchetypeHolster.part({
       kind: "pouch",
       slots: 1,
       build: {
@@ -175,7 +175,7 @@ test("keeps the carrier when a slot count or a row is refused", () => {
 });
 
 test("stands the arrows apart on a quiver's bottom", () =>
-  readObjects({ quiver: Holster.part({ kind: "quiver" }) }, ({ site }) => {
+  readObjects({ quiver: AutoMovieArchetypeHolster.part({ kind: "quiver" }) }, ({ site }) => {
     const places = Array.from({ length: 12 }, (_, k) => site("quiver", `slot${k + 1}`).at);
     places.forEach(([x, y, z], k) => {
       assert.ok(Math.abs(y - 0.003) <= 1e-9 && Math.hypot(x, z) < 0.042, `slot${k + 1}`);
@@ -188,9 +188,9 @@ test("stands the arrows apart on a quiver's bottom", () =>
 test("fills a cartridge box's tins by rows and opens its lid over its back", () =>
   readObjects(
     {
-      box: Holster.part({ kind: "pouch" }),
-      half: Holster.part({ kind: "pouch", slots: 10 }),
-      odd: Holster.part({ kind: "pouch", slots: 7 }),
+      box: AutoMovieArchetypeHolster.part({ kind: "pouch" }),
+      half: AutoMovieArchetypeHolster.part({ kind: "pouch", slots: 10 }),
+      odd: AutoMovieArchetypeHolster.part({ kind: "pouch", slots: 7 }),
     },
     ({ site, sites, weigh }) => {
       const floor: number = (5.8 - 2.7) * INCH;
@@ -214,9 +214,9 @@ test("fills a cartridge box's tins by rows and opens its lid over its back", () 
 test("weighs a changed carrier by its matter and a stated one as stated", () =>
   readObjects(
     {
-      stated: Holster.part({ kind: "quiver", diameter: 0.1, kg: 0.7 }),
-      own: Holster.part({ kind: "quiver", length: 0.5 }),
-      longer: Holster.part({ kind: "quiver", length: 0.6 }),
+      stated: AutoMovieArchetypeHolster.part({ kind: "quiver", diameter: 0.1, kg: 0.7 }),
+      own: AutoMovieArchetypeHolster.part({ kind: "quiver", length: 0.5 }),
+      longer: AutoMovieArchetypeHolster.part({ kind: "quiver", length: 0.6 }),
     },
     ({ weigh }) => {
       assert.ok(Math.abs(weigh("stated").mass - 0.7) <= 1e-9);
@@ -227,19 +227,19 @@ test("weighs a changed carrier by its matter and a stated one as stated", () =>
   ));
 
 test("the model and part fill the same columns when one tin ends partway through the order", () => {
-  const original = Holster.BOX_BUILD.tins;
+  const original = AutoMovieArchetypeHolster.BOX_BUILD.tins;
   const build = {
     tins: {
       ...original,
       tins: original.tins.map((tin, index) => ({ ...tin, rows: index === 0 ? 1 : 2 })),
     },
   };
-  const model = prepareArchetype(Holster.create({
+  const model = prepareArchetype(AutoMovieArchetypeHolster.create({
     ...COSTUME_INPUTS.pouch, kind: "pouch", slots: 5, build,
   }, 3));
   assert.deepEqual(model.model.affordances.map(({ id }) => id).filter((id) => id.startsWith("slot")).sort(),
     ["slot1", "slot2", "slot3", "slot4", "slot5"]);
-  readObjects({ box: Holster.part({ kind: "pouch", slots: 5, build, thickness: model.model.dimensions.thickness! }) }, ({ site }) => {
+  readObjects({ box: AutoMovieArchetypeHolster.part({ kind: "pouch", slots: 5, build, thickness: model.model.dimensions.thickness! }) }, ({ site }) => {
     for (const slot of ["slot1", "slot2", "slot3", "slot4", "slot5"] as const) {
       const measured = model.site(slot);
       const [x, , z] = site("box", slot).at;

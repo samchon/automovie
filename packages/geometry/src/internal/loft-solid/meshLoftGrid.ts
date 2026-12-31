@@ -3,6 +3,7 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { prepareMeshSelfContact } from "../mesh-crossing/prepareMeshSelfContact";
 import { weldMeshVertices } from "../mesh-topology/physicalMeshPartition/weldMeshVertices";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
+import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftMesh } from "./ILoftMesh";
 import { leaveLoftFrame } from "./leaveLoftFrame";
@@ -22,7 +23,8 @@ const SHORT: number = cosBinary64(20 * DEG2RAD);
  * know their normals and charts already.
  *
  * The mesh keeps the fewest rings, and the fewest samples round all of them, that
- * hold the bend of the skin.
+ * hold the bend of the skin. Every sample that goes stays within a detail of the edge or
+ * of a face of the cell that replaces it.
  *
  * @returns Null where these faces bound no body by themselves: an edge that does not
  *   join two faces, a face turned over against the skin, or faces that cross. The
@@ -108,16 +110,44 @@ export function meshLoftGrid(
     for (let k: number = 0; k < count; ++k) if (!test(k)) return false;
     return true;
   };
-  const rows: number[] = pick(open ? -1 : 0, rings, (r, next) =>
-    every(wide, (c) => follows(r, next, (k) => at(k, c))),
-  );
-  if (open) rows.shift();
+  const spans = (r: number, next: number): boolean => every(wide, (c) => follows(r, next, (k) => at(k, c)));
+  const chosen: number[] = pick(open ? -1 : 0, rings, spans);
   // No edge runs past a corner, where two columns meet, or past a point that all rings share.
   const sharp: boolean[] = Array.from({ length: wide }, (_, c) =>
     every(rings, (r) => alike(at(r, c), at(r, c + 1))) || every(rings, (r) => alike(at(r, c), at(r, c + wide - 1)))
     || every(rings, (r) => alike(at(0, c), at(r, c))));
   const columns: number[] = pick(0, wide, (c, next) =>
     !sharp[next - 1] && every(rings, (r) => follows(c, next, (k) => at(r, k))));
+  // The chords hold the samples on the borders of a cell. Those inside it are measured against its two faces,
+  // because a twisted cell can leave them although every chord holds.
+  const weights: Float64Array = new Float64Array(3);
+  const apart = (o: number, a: number, b: number, c: number): number => closestPointOnTriangle(
+    samples[o]!, samples[o + 1]!, samples[o + 2]!, samples[a]!, samples[a + 1]!, samples[a + 2]!,
+    samples[b]!, samples[b + 1]!, samples[b + 2]!, samples[c]!, samples[c + 1]!, samples[c + 2]!, weights,
+  );
+  const covers = (r: number, next: number): boolean => every(columns.length, (i) => {
+    const [c, beside]: [number, number] = [columns[i]!, columns[i + 1] ?? wide];
+    const [p00, p01, p11, p10]: [number, number, number, number] =
+      [3 * at(r, c), 3 * at(r, beside), 3 * at(next, beside), 3 * at(next, c)];
+    for (let k: number = r + 1; k < next; ++k) for (let j: number = c + 1; j < beside; ++j) {
+      const o: number = 3 * at(k, j);
+      if (Math.min(apart(o, p00, p01, p11), apart(o, p00, p11, p10)) > detail * detail) return false;
+    }
+    return true;
+  });
+  const rows: number[] = [];
+  /** Keep the first ring of a span, and halve the span until its faces hold every sample. */
+  const settle = (r: number, next: number, held: boolean): void => {
+    if (next - r === 1 || (held || spans(r, next)) && covers(r, next)) {
+      rows.push(r);
+      return;
+    }
+    const middle: number = (r + next) >> 1;
+    settle(r, middle, false);
+    settle(middle, next, false);
+  };
+  chosen.forEach((r, i) => settle(r, chosen[i + 1] ?? rings, true));
+  if (open) rows.shift();
 
   // A part no larger than one detail keeps too little to bound a body.
   if (rows.length === 0 || columns.length < 3) return null;
@@ -265,7 +295,8 @@ export function meshLoftGrid(
   }
   const { crossings } = prepareMeshSelfContact({
     positions: Array.from(positions), normals: null, uvs: null, indices: Array.from(indices), skin: null,
-  })(positions);
+  })(positions, undefined, true);
+  // One crossing is enough to leave the part to the contour.
   if (crossings.length > 0) return null;
   return {
     positions,

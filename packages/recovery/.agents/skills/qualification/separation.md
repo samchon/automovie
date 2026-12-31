@@ -11,7 +11,7 @@ Bound the smallest residual that nuisance changes can leave. Never decide separa
 - Compute the lower bound by dual projection.
 - Compute the upper bound by bounded least squares.
 
-With no two-sided measurements or no known precision threshold, leave detectability undecided. Otherwise use the bounds on the original weighted rows.
+With no two-sided measurements or no known precision threshold, leave detectability undecided.
 
 | Bound | Decision |
 | --- | --- |

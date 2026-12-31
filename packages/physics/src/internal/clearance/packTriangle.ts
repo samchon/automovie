@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySeparationOperations as Separation,
+  AutoMovieGeometrySeparationOperations,
 } from "@automovie/geometry";
 
 /**
@@ -11,7 +11,7 @@ import {
 export function packTriangle(
   corners: Float64Array,
   at: number,
-): Separation.ISeparationCore {
+): AutoMovieGeometrySeparationOperations.ISeparationCore {
   const ax: number = corners[at]!, ay: number = corners[at +
     1]!, az: number = corners[at +
     2]!;
@@ -35,7 +35,7 @@ export function packTriangle(
     by * cx;
   const length: number = AutoMovieGeometryMath.hypot(x, y, z);
   const normal = { x: x / length, y: y / length, z: z / length };
-  return Separation.assembleSeparationCore(
+  return AutoMovieGeometrySeparationOperations.assembleSeparationCore(
     { position: { x: ax, y: ay, z: az }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
     [
       { x: 0, y: 0, z: 0 },

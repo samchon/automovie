@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 
@@ -20,9 +20,9 @@ export function distinctFindings(
     else {
       const names = prior instanceof Set
         ? prior
-        : new Set([Plain.digestPlainContent(prior)]);
+        : new Set([AutoMovieGeometryPlainContentOperations.digestPlainContent(prior)]);
       if (prior !== names) found.set(place, names);
-      const name = Plain.digestPlainContent(finding);
+      const name = AutoMovieGeometryPlainContentOperations.digestPlainContent(finding);
       if (names.has(name)) continue;
       names.add(name);
     }

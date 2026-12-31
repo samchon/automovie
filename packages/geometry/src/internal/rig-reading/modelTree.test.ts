@@ -2,7 +2,7 @@ import type { IAutoMovieModelProducts } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieGeometryRigReadingOperations as Reading } from "../../index";
+import { AutoMovieGeometryRigReadingOperations } from "../../index";
 import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 
 const rest = {
@@ -25,19 +25,19 @@ function joint(z: number, reach: number): IAutoMovieModelProducts.IJoint {
 test("the ball range and its offsets count the same way at the threshold", () => {
   for (const z of [-1, 1]) {
     const source = { entity: null, joints: [joint(z, 85)] };
-    const tree = Reading.modelTree(source);
+    const tree = AutoMovieGeometryRigReadingOperations.modelTree(source);
     const motion = tree.joints[0]!.motion;
     assert.equal(motion.type, "ball");
     assert.deepEqual(motion.y.range, z > 0 ? { least: -10, most: 85 } : { least: -85, most: 10 });
-    const rig: Reading.IOpenRig = {
+    const rig: AutoMovieGeometryRigReadingOperations.IOpenRig = {
       type: "rig", id: "pair", ends: [], joints: tree.joints,
       links: ["root", "a", "b", "a#x", "b#x", "a#x#y", "b#x#y"].map(
         (id) => ({ id, solids: [], mass: null }),
       ),
     };
-    assert.equal(Reading.chartSymmetries({ get joints(): never { throw Error(); } }, rig), rig);
+    assert.equal(AutoMovieGeometryRigReadingOperations.chartSymmetries({ get joints(): never { throw Error(); } }, rig), rig);
     const parts = [{ from: "a", to: "b" }, { from: "a#x", to: "b" }];
-    const result = Reading.chartSymmetries(source, {
+    const result = AutoMovieGeometryRigReadingOperations.chartSymmetries(source, {
       ...rig,
       symmetries: [{
         id: "reflect", parts,
@@ -57,7 +57,7 @@ test("the ball range and its offsets count the same way at the threshold", () =>
           i === 1 ? { ...axis, range: [-10, reach] } : axis),
       };
       for (const item of [lower, upper])
-        assert.equal(Reading.modelTree({ entity: null, joints: [item] }).joints[0]!.motion.type,
+        assert.equal(AutoMovieGeometryRigReadingOperations.modelTree({ entity: null, joints: [item] }).joints[0]!.motion.type,
           reach < 85 ? "axes" : "ball");
     }
   }
@@ -68,12 +68,12 @@ test("a held axis survives coupling and a supplied motion takes precedence", () 
     ...joint(1, 85), axes: [{ ...joint(1, 85).axes[0]!, range: [0, 0] }],
   };
   const source = { entity: null, joints: [held] };
-  const plain = Reading.modelTree(source).joints[0]!.motion;
+  const plain = AutoMovieGeometryRigReadingOperations.modelTree(source).joints[0]!.motion;
   assert.deepEqual(plain, { type: "axes", axes: [] });
-  const moving = Reading.modelTree(source, new Set(["a"])).joints[0]!.motion;
+  const moving = AutoMovieGeometryRigReadingOperations.modelTree(source, new Set(["a"])).joints[0]!.motion;
   assert.equal(moving.type, "axes");
   assert.equal(moving.axes.length, 1);
-  const tree = Reading.modelTree({
+  const tree = AutoMovieGeometryRigReadingOperations.modelTree({
     entity: null, joints: [held, { ...joint(1, 85), parent: "a", id: "b", motion: plain }],
   });
   assert.equal(tree.joints[1]!.motion, plain);

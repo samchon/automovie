@@ -1,139 +1,121 @@
 import type {
+  IAutoMovieErrorBase,
   IAutoMovieFluidWavesGerstner,
   IAutoMovieFluidWavesSea,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { adjacentFloat64, expBinary64, hypotBinary64 } from "../binary64/binary64Operations";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import {
   type IMotionKeyFraction,
-  MOTION_KEY_ONE,
   MOTION_KEY_ZERO,
-  addMotionKeyFractions as add,
-  compareMotionKeyFractions as compare,
-  toMotionKeyFraction as exact,
+  addMotionKeyFractions,
+  toMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import { rotateVector } from "../rotation/quaternion";
-import { drawSpectralWaves } from "../spectral-field/drawSpectralWaves";
-import { readWaterWaveHeight } from "./readWaterWaveHeight";
+import { EnvironmentFault } from "./EnvironmentFault";
 
-const GRAVITY = 9.80665;
-const TURN = 2 * Math.PI;
-
-/** Prepare a static water query in the horizontal axes of its occurrence. */
-export function prepareWaterWaves(
-  source: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea,
-  frame: IAutoMovieRigidTransform,
-): prepareWaterWaves.IField | null {
-  const axis = rotateVector(frame.rotation, { x: 1, y: 0, z: 0 });
-  const size = hypotBinary64(axis.x, axis.z);
-  if (!size || !Number.isFinite(source.level)) return null;
-  const modes: prepareWaterWaves.IMode[] = [];
-  let crest = MOTION_KEY_ZERO;
-  let steepness = MOTION_KEY_ZERO;
-  let gradient = 0;
-  let contraction = 0;
-  const up = (n: number): number => n === 0 ? 0 :
-    n < Number.MAX_VALUE ? adjacentFloat64(n, true) : Infinity;
-  // The norm has less than three ulps of error.
-  const norm = (x: number, z: number): number => up(up(up(hypotBinary64(x, z))));
-  const waves = source.type === "sea" ? windBand(source) : source.waves;
-  if (!waves.length) return null;
-  for (const wave of waves) {
-    const { direction, length, amplitude, steepness: s, phase = 0 } = wave;
-    const k = TURN / length;
-    const scale = Math.max(Math.abs(direction.x), Math.abs(direction.z));
-    if (!(k > 0 && scale > 0 && amplitude > 0 && s >= 0 && s < 1) ||
-        !Number.isFinite(k + amplitude) || !Number.isFinite(phase)) return null;
-    const x = direction.x / scale;
-    const z = direction.z / scale;
-    const divisor = hypotBinary64(x, z);
-    const dx = x / divisor;
-    const dz = z / divisor;
-    const kx = k * dx;
-    const kz = k * dz;
-    const sx = (s / k) * dx;
-    const sz = (s / k) * dz;
-    if (s && !sx && !sz) return null;
-    crest = add(crest, exact(amplitude));
-    steepness = add(steepness, exact(s));
-    const magnitude = norm(kx, kz);
-    gradient = up(gradient + up(magnitude * amplitude));
-    contraction = up(contraction + up(magnitude * norm(sx, sz)));
-    modes.push({
-      kx, kz, sx, sz, amplitude, omega: Math.sqrt(GRAVITY) * Math.sqrt(k),
-      phase: ((phase % 360) * Math.PI) / 180,
-    });
+/**
+ * Place the surface that a wave law gives in the horizontal axes of one water.
+ *
+ * How waves run is physics, so the caller supplies the law. Waves without a law, waves that
+ * the law refuses and waves without a heading are told, and no field is given. A warning of
+ * the law is told beside the field.
+ */
+export function prepareWaterWaves(props: {
+  readonly source: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea;
+  readonly frame: IAutoMovieRigidTransform;
+  readonly law: prepareWaterWaves.Law | undefined;
+  /** Address of the waves in the environment. */
+  readonly segments: readonly string[];
+  readonly tell: (fault: EnvironmentFault) => void;
+}): prepareWaterWaves.IField | null {
+  const { source, frame, law, segments, tell } = props;
+  if (law === undefined) {
+    tell(new EnvironmentFault(
+      segments, "No wave law was supplied to the reader of this water, so its waves are not known.",
+      undefined, "Prepare the water with a law for its waves.",
+    ));
+    return null;
   }
-  if (compare(steepness, MOTION_KEY_ONE) >= 0 || !Number.isFinite(gradient)) return null;
-  const margin = contraction < 1 ? adjacentFloat64(1 - contraction, false) : 0;
-  const slope = margin > 0 ? up(gradient / margin) : Infinity;
-  const displaced = steepness.numerator !== 0n;
+  const axis = rotateVector(frame.rotation, { x: 1, y: 0, z: 0 });
+  const size: number = hypotBinary64(axis.x, axis.z);
+  if (size === 0) {
+    tell(new EnvironmentFault(
+      segments, "The X axis of this water stands upright, so its waves have no heading.",
+      undefined, "Turn the place of the water so that its X axis is not vertical.",
+    ));
+    return null;
+  }
+  const prepared = law(source);
+  for (const { reason, fix } of [
+    ...(prepared.success ? [] : prepared.errors),
+    ...(prepared.warnings ?? []),
+  ])
+    tell(new EnvironmentFault(segments, reason, undefined, fix));
+  if (!prepared.success) return null;
+
+  const surface: prepareWaterWaves.ISurface = prepared.value;
+  let bound: number | undefined;
+  let height: ((x: number, z: number) => number) | undefined;
+  let spectrum: prepareWaterWaves.ISpectrum | undefined;
+  let bounds: prepareWaterWaves.IBounds | undefined;
+  const spectrumOf = (): prepareWaterWaves.ISpectrum => {
+    spectrum ??= surface.spectrum();
+    return spectrum;
+  };
   return {
-    modes: displaced ? modes : cancelOpposites(modes, waves),
-    crest, displaced, slope,
     x: frame.position.x, z: frame.position.z, dx: axis.x / size, dz: axis.z / size,
-    read: readWaterWaveHeight(modes, displaced, slope, margin),
+    read: (x, z, second) => {
+      if (height === undefined || bound !== second) {
+        height = surface.height(second);
+        bound = second;
+      }
+      return height(x, z);
+    },
+    error: () => spectrumOf().error,
+    bounds: () => {
+      bounds ??= boundWaves(spectrumOf(), source);
+      return bounds;
+    },
   };
 }
 
-// Physics uses the same spatial draw and direction-weighted Phillips band.
-// Round the stored wavelength and degree phase before packing the modes.
-function windBand(sea: IAutoMovieFluidWavesSea): IAutoMovieFluidWavesGerstner.IWave[] {
-  const speed = hypotBinary64(sea.wind.x, sea.wind.z);
-  const inverseScale = GRAVITY / speed / speed;
-  const highest = TURN / sea.shortest;
-  const lowest = inverseScale / Math.sqrt(746);
-  if (!(lowest > 0 && highest > lowest && Number.isFinite(highest / lowest)) ||
-      !Number.isSafeInteger(sea.count) || sea.count < 1 || sea.count > 0xffffffff ||
-      !(sea.choppiness >= 0 && sea.choppiness <= 1)) return [];
-  const dx = sea.wind.x / speed;
-  const dz = sea.wind.z / speed;
-  const modes: IAutoMovieFluidWavesGerstner.IWave[] = [];
-  let total = 0;
-  for (const mode of drawSpectralWaves({
-    lowest, highest, count: sea.count, seed: sea.seed, spread: 90,
-    direction: { x: dx, y: 0, z: dz },
-    density: (k) => {
-      const ratio = inverseScale / k;
-      return 0.00405 * expBinary64(-(ratio * ratio)) / k / k / k;
-    },
-  }, true)) {
-    const k = hypotBinary64(mode.vector.x, mode.vector.z);
-    const alignment = Math.abs(dx * (mode.vector.x / k) + dz * (mode.vector.z / k));
-    const amplitude = mode.amplitude * Math.SQRT2 * alignment;
-    if (amplitude === 0) continue;
-    total += amplitude * k;
-    modes.push({
-      direction: mode.vector, length: TURN / k, amplitude, steepness: amplitude * k,
-      phase: mode.phase * 180 / Math.PI,
-    });
-  }
-  if (!Number.isFinite(total)) return [];
-  const factor = Math.min(sea.choppiness, 0.5 / total);
-  for (const mode of modes) mode.steepness *= factor;
-  return modes;
+function boundWaves(
+  { waves, displaced, slope, error }: prepareWaterWaves.ISpectrum,
+  source: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea,
+): prepareWaterWaves.IBounds {
+  let crest: IMotionKeyFraction = MOTION_KEY_ZERO;
+  for (const { amplitude } of waves) crest = addMotionKeyFractions(crest, toMotionKeyFraction(amplitude));
+  return {
+    // Only stated phases can oppose each other exactly.
+    modes: displaced || source.type === "sea" ? waves : cancelOpposites(waves, source.waves),
+    crest, displaced, slope, error,
+  };
 }
 
 function cancelOpposites(
-  modes: prepareWaterWaves.IMode[],
+  modes: readonly prepareWaterWaves.IMode[],
   waves: readonly IAutoMovieFluidWavesGerstner.IWave[],
-): prepareWaterWaves.IMode[] {
+): readonly prepareWaterWaves.IMode[] {
   if (modes.length < 2) return modes;
   const unmatched = new Map<string, number[]>();
   const cancelled = new Set<number>();
   for (const [i, mode] of modes.entries()) {
-    const degrees = waves[i]!.phase ?? 0;
-    const key = (angle: number) => [mode.kx, mode.kz, mode.omega, mode.amplitude, angle].join("/");
-    const opposite = (turn: number) => degrees + turn - turn === degrees && degrees + turn - degrees === turn
-      ? unmatched.get(key(degrees + turn))?.pop() : undefined;
-    const prior = opposite(180) ?? opposite(-180);
+    const degrees: number = waves[i]!.phase ?? 0;
+    const key = (angle: number): string =>
+      [mode.kx, mode.kz, mode.omega, mode.amplitude, angle].join("/");
+    const opposite = (turn: number): number | undefined =>
+      degrees + turn - turn === degrees && degrees + turn - degrees === turn
+        ? unmatched.get(key(degrees + turn))?.pop() : undefined;
+    const prior: number | undefined = opposite(180) ?? opposite(-180);
     if (prior !== undefined) {
       cancelled.add(prior);
       cancelled.add(i);
     } else {
-      const name = key(degrees);
-      const bucket = unmatched.get(name);
+      const name: string = key(degrees);
+      const bucket: number[] | undefined = unmatched.get(name);
       if (bucket) bucket.push(i);
       else unmatched.set(name, [i]);
     }
@@ -142,25 +124,72 @@ function cancelOpposites(
 }
 
 export namespace prepareWaterWaves {
+  /** One wave, whose height is `amplitude * cos(kx * x + kz * z + phase - omega * second)`. */
   export interface IMode {
+    /** Wavenumbers along the water's own X and Z, radians per metre. */
     readonly kx: number;
     readonly kz: number;
-    readonly sx: number;
-    readonly sz: number;
+    /** Angular frequency, radians per second. */
     readonly omega: number;
+    /** Phase, radians. */
     readonly phase: number;
+    /** Metres above rest. */
     readonly amplitude: number;
   }
 
-  export interface IField {
+  /** The waves of a surface and what bounds its height between two places. */
+  export interface ISpectrum {
+    /** Whether a wave also moves the water sideways, so that the height is no plain sum of cosines. */
+    readonly displaced: boolean;
+    /** Upper bound of the rise per horizontal metre, or `Infinity` where none is certified. */
+    readonly slope: number;
+    /** Greatest error of a height that is read, metres. */
+    readonly error: number;
+    /** The waves in the order of their statement. */
+    readonly waves: readonly IMode[];
+  }
+
+  /** The surface that a law gives for the waves of one water, in that water's own horizontal axes. */
+  export interface ISurface {
+    /**
+     * Bind one second, and give the metres above the mean level of the waves at a place.
+     *
+     * Both calls may throw a `RangeError` where binary64 cannot resolve the height.
+     */
+    readonly height: (second: number) => (x: number, z: number) => number;
+    /**
+     * The waves themselves, asked at most once for each water: when a depth along a path is
+     * bounded, or when adding the level of the water rounds a height.
+     */
+    readonly spectrum: () => ISpectrum;
+  }
+
+  /** How stated waves run. The level of the statement is left to the reader of the water. */
+  export type Law = (
+    waves: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea,
+  ) => IAutoMovieResult<ISurface, IAutoMovieErrorBase, unknown>;
+
+  export interface IBounds {
+    /** Waves left after stated opposites cancel. */
     readonly modes: readonly IMode[];
+    /** Exact sum of the amplitudes, metres. */
     readonly crest: IMotionKeyFraction;
     readonly slope: number;
     readonly displaced: boolean;
+    readonly error: number;
+  }
+
+  export interface IField {
+    /** World origin and unit X axis of the water in the horizontal plane. */
     readonly x: number;
     readonly z: number;
     readonly dx: number;
     readonly dz: number;
-    readonly read: (x: number, z: number, second: number, base: number) => number;
+    /** Metres above the mean level at a place in the water's own axes. */
+    readonly read: (x: number, z: number, second: number) => number;
+    /** Greatest error of a height that `read` gives, metres. */
+    readonly error: () => number;
+    /** Prepared at the first question for a depth. */
+    readonly bounds: () => IBounds;
   }
 }

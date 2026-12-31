@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryRotationOperations,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -31,13 +31,13 @@ export function measureClipTurning(
     order,
   ) => {
     if (from !== anchor || !inverse) {
-      inverse = Q.inverse(turn(from));
+      inverse = AutoMovieGeometryQuaternion.inverse(turn(from));
       anchor = from;
     }
     const here = inverse;
-    const vector: IAutoMovieVector3 = AutoMovieGeometryRotationOperations.rotationVectorLog(Q.multiply(turn(there), here));
+    const vector: IAutoMovieVector3 = AutoMovieGeometryRotationOperations.rotationVectorLog(AutoMovieGeometryQuaternion.multiply(turn(there), here));
     // Over the seam of a recording that repeats, the whole pass has turned.
-    const carried: IAutoMovieVector3 = from === index ? vector : Q.rotateVector(Q.multiply(turn(index), here), vector);
-    return V.addScaled(sum, carried, weights[order]!);
+    const carried: IAutoMovieVector3 = from === index ? vector : AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.multiply(turn(index), here), vector);
+    return AutoMovieGeometryVector3.addScaled(sum, carried, weights[order]!);
   }, { x: 0, y: 0, z: 0 });
 }

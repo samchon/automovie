@@ -9,7 +9,9 @@ import * as AutoMovieGeometryBinary64Operations from "../../operations/AutoMovie
 import type * as AutoMovieGeometryGradedGroundOperations from "../../operations/AutoMovieGeometryGradedGroundOperations";
 import * as AutoMovieGeometrySurfaceGroundOperations from "../../operations/AutoMovieGeometrySurfaceGroundOperations";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { cap } from "../loft/engineLoftTopology/cap";
 import { buildMeshQueryHierarchy } from "../mesh-query-hierarchy/buildMeshQueryHierarchy";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import type { IBedEdge } from "./IBedEdge";
 import type { IGroundDivision } from "./IGroundDivision";
 import type { IGroundFace } from "./IGroundFace";
@@ -62,7 +64,7 @@ export function tessellateGround(
     for (const [i, a] of line.points.entries()) {
       const b = line.points[i + 1] ?? (line.closed ? line.points[0] : undefined);
       if (!b) continue;
-      const length = hypotBinary64(b.x - a.x, b.z - a.z);
+      const length = horizontalDistance(a, b);
       if (!length) continue;
       const dx = (a.z - b.z) * line.falloffWidth / length;
       const dz = (b.x - a.x) * line.falloffWidth / length;
@@ -288,9 +290,7 @@ export function tessellateGround(
       sumX / corners.length,
       sumZ / corners.length,
     );
-    vertices.forEach((vertex: number, i: number): void => {
-      mesh.indices.push(middle, vertex, vertices[(i + 1) % vertices.length]!);
-    });
+    cap(mesh.indices, vertices, middle, false);
   }
 
   function vertexOf(
@@ -399,7 +399,7 @@ function createBorder(
     precomputed ??
     ring.map((from: Corner, i: number): IClipEdge => {
       const to: Corner = ring[(i + 1) % ring.length]!;
-      const length: number = hypotBinary64(to.x - from.x, to.z - from.z);
+      const length: number = horizontalDistance(from, to);
       return { from, nx: (to.z - from.z) / length, nz: (from.x - to.x) / length };
     });
   return { of, ring, edges, box: boxOf(ring) };

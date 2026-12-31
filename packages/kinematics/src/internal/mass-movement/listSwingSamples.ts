@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IMassStretch } from "./IMassStretch";
 import type { IMassTrack } from "./IMassTrack";
@@ -26,14 +26,14 @@ export function listSwingSamples(
   const { frame, fall, tolerance, fine } = world;
   const drive = sortSeconds([begin, ...level.seconds.filter((t) => begin < t && t < end), end], 0);
   const knots = [...drive, ...height.seconds.filter((t) => begin < t && t < end)];
-  const drop = V.mean(contacts.flatMap(({ at }) => at.corners.map(frame.enter))).y - initialHeight;
+  const drop = AutoMovieGeometryVector3.mean(contacts.flatMap(({ at }) => at.corners.map(frame.enter))).y - initialHeight;
   if (drop <= 0 || fall <= 0) return knots;
   const speed = Math.sqrt(fall / drop);
-  const pivotAt = (second: number): Vector | null => {
+  const pivotAt = (second: number): IAutoMovieVector3 | null => {
     const corners = placeStretchContacts(stretch, second, "right").flatMap(
       ({ corners }) => corners.map(frame.enter),
     );
-    return corners.length ? V.mean(corners) : null;
+    return corners.length ? AutoMovieGeometryVector3.mean(corners) : null;
   };
   const pivot = pivotAt(begin);
   if (!pivot) {
@@ -61,7 +61,7 @@ export function listSwingSamples(
       place.x - axis.x, place.z - axis.z, rate.x / speed, rate.z / speed,
     );
     if (amplitude === 0) continue;
-    const reach = amplitude + AutoMovieGeometryMath.hypot(axis.x - pivot.x, axis.z - pivot.z);
+    const reach = amplitude + AutoMovieGeometryVector3.horizontalDistance(axis, pivot);
     const square = radius * radius;
     // Squaring a long arm can overflow before subtracting two radii.
     if (square === Infinity || reach >= radius) {

@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IHangingContact } from "./IHangingContact";
 import type { ILineStop } from "./ILineStop";
 
-/** Fixed per-side support geometry prepared once across outer updates of `hangSupportedSpan`. */
+/** Fixed per-side support geometry prepared once across outer updates of `hangBetween`. */
 export interface IPreparedHangingContact {
   /** Original contact record with its round support. */
   readonly contact: IHangingContact;

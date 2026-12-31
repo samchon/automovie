@@ -14,7 +14,7 @@ import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { facing } from "../rigid-transforms/transform/facing";
 import {
   multiply,
-  normalize as normalizeQuaternion,
+  normalize,
 } from "../rotation/quaternion";
 import { addScaled, dot, subtract } from "../vectors/vector3";
 import type { IWrapSection } from "./IWrapSection";
@@ -133,7 +133,7 @@ export function drapeForms(
         { x: nx, y: 0, z: nz },
         { x: dx, y: 0, z: dz },
       ).rotation;
-      prevRot = normalizeQuaternion(multiply(planeRot, localRot));
+      prevRot = normalize(multiply(planeRot, localRot));
       prevNx = nx;
       prevNz = nz;
     }

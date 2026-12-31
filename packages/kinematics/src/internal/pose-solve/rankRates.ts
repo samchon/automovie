@@ -1,8 +1,9 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieStagingResult, IAutoMovieWorkObserver } from "@automovie/interface";
 
 import { AutoMovieKinematicsRankedProgram } from "../../services/AutoMovieKinematicsRankedProgram";
 import type { IRateRow } from "./IRateRow";
 import { softenRows } from "./softenRows";
+import { withPoseScratch } from "./withPoseScratch";
 
 /**
  * Find the rates nearest to some others that serve rows by their ranks.
@@ -17,6 +18,7 @@ export function rankRates(
   weights: Float64Array,
   centre: Float64Array,
   softness: Float64Array | null = null,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieStagingResult<AutoMovieKinematicsRankedProgram.IStep> {
   const rows: readonly IRateRow[] = asked.flat();
   const plain: readonly Float64Array[] = rows.map(
@@ -27,41 +29,44 @@ export function rankRates(
     : softenRows(plain, softness);
   const size: number = wide[0]?.length ?? weights.length;
   const about = (change: Float64Array): number => {
+    if (work && change.length) {
+      work.debit("operations", change.length);
+      work.debit("traversed", 2 * change.byteLength);
+    }
     let sum: number = 0;
     for (let unknown: number = 0; unknown < change.length; ++unknown)
       sum += change[unknown]! * centre[unknown]!;
     return sum;
   };
-  let first: number = 0;
-  return AutoMovieKinematicsRankedProgram.solve({
-    size,
-    weights: size === weights.length
-      ? weights
-      : Float64Array.from(
-          { length: size },
-          (_, place: number): number => weights[place] ?? 1,
-        ),
-    start: null,
-    rounds: Math.max(200, 10 * (size + rows.length)),
-    ranks: asked.map(
-      (own: readonly IRateRow[]): AutoMovieKinematicsRankedProgram.IRank => {
-        const matrix: Float64Array = new Float64Array(size * own.length);
-        const lower = new Float64Array(own.length);
-        const upper = new Float64Array(own.length);
-        own.forEach(({ change, least, most }, index: number): void => {
-          matrix.set(wide[first + index]!, size * index);
-          const value: number = about(change);
+  return withPoseScratch(work, (allocate) => {
+    let first = 0;
+    const costs = size === weights.length ? weights : allocate(size);
+    if (costs !== weights) {
+      costs.set(weights);
+      costs.fill(1, weights.length);
+    }
+    return AutoMovieKinematicsRankedProgram.solve({
+      size,
+      weights: costs,
+      start: null,
+      rounds: Math.max(200, 10 * (size + rows.length)),
+      ranks: asked.map((own): AutoMovieKinematicsRankedProgram.IRank => {
+        const matrix = allocate(size * own.length);
+        const lower = allocate(own.length);
+        const upper = allocate(own.length);
+        const factors = allocate(own.length);
+        own.forEach(({ change, least, most, weight }, index) => {
+          const row = wide[first + index]!;
+          if (work && row.length) work.debit("traversed", 2 * row.byteLength);
+          matrix.set(row, size * index);
+          const value = about(change);
           lower[index] = least - value;
           upper[index] = most - value;
+          factors[index] = weight;
         });
         first += own.length;
-        return {
-          matrix,
-          weights: Float64Array.from(own, ({ weight }): number => weight),
-          lower,
-          upper,
-        };
-      },
-    ),
+        return { matrix, weights: factors, lower, upper };
+      }),
+    }, work);
   });
 }

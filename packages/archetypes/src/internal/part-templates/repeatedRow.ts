@@ -4,7 +4,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { placedPort } from "./placedPort";
 
 /**
@@ -26,14 +26,14 @@ export function repeatedRow(
   const contacts = Object.fromEntries(
     places.map((name) => [name, { use, name, each: "copy" as const }]),
   );
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "anchor",
     uses: {
-      anchor: A.use(A.frame({ base: placedPort({ accepts: "base" }) })),
-      [use]: A.use(part, { course }),
+      anchor: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ base: placedPort({ accepts: "base" }) })),
+      [use]: AutoMovieArchetypePart.use(part, { course }),
     },
     joins: {},
-    ports: { base: A.ref("anchor", "base"), ...contacts },
+    ports: { base: AutoMovieArchetypePart.ref("anchor", "base"), ...contacts },
     sites: contacts,
     ...(rig === undefined ? {} : { rig }),
   });

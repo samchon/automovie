@@ -1,6 +1,6 @@
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import type { IBedEdge } from "./IBedEdge";
 import type { IGroundDivision } from "./IGroundDivision";
 
@@ -40,7 +40,7 @@ export function subtractBed(
     } else {
       from = area[i]!;
       const to: IAutoMovieHeightRule.IBedCorner = area[(i + 1) % area.length]!;
-      const length: number = hypotBinary64(to.x - from.x, to.z - from.z);
+      const length: number = horizontalDistance(from, to);
       nx = (to.z - from.z) / length;
       nz = (from.x - to.x) / length;
     }

@@ -57,7 +57,7 @@ export function passesOnWays(
     if (run === undefined) continue;
     runs.set(cycle, run);
     const { covered, end, next: start } = run;
-    if (!(start < end)) continue;
+    if (start >= end) continue;
     const reached: number | null = secondCovered(
       covered,
       start,

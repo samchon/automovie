@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
  * Find the first speed with which a run whose forces are known gets to a place.
@@ -13,30 +13,30 @@ import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
  * @returns `null` where the end hardly answers, as after a whole swing.
  */
 export function solveMassRate(
-  target: Vector,
-  still: Vector,
-  columns: readonly (readonly [axis: Vector, answer: Vector])[],
+  target: IAutoMovieVector3,
+  still: IAutoMovieVector3,
+  columns: readonly (readonly [axis: IAutoMovieVector3, answer: IAutoMovieVector3])[],
   seconds: number,
-): Vector | null {
-  const miss: Vector = V.subtract(target, still);
+): IAutoMovieVector3 | null {
+  const miss: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(target, still);
   const size: number = columns.reduce(
-    (sum, [, one]) => sum + V.dot(one, one),
+    (sum, [, one]) => sum + AutoMovieGeometryVector3.dot(one, one),
     0,
   );
   if (Math.sqrt(size) < DEAF * seconds) return null;
   const [first, second] = columns;
-  const turn: number = second ? V.length(V.cross(first![1], second[1])) : 0;
+  const turn: number = second ? AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(first![1], second[1])) : 0;
   if (second && turn > FLAT * size) {
-    const [one, other]: readonly [Vector, Vector] = [first![1], second[1]];
-    const up: Vector = V.cross(one, other);
-    return V.addScaled(
-      V.scale(first![0], V.dot(V.cross(miss, other), up) / (turn * turn)),
+    const [one, other]: readonly [IAutoMovieVector3, IAutoMovieVector3] = [first![1], second[1]];
+    const up: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(one, other);
+    return AutoMovieGeometryVector3.addScaled(
+      AutoMovieGeometryVector3.scale(first![0], AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.cross(miss, other), up) / (turn * turn)),
       second[0],
-      V.dot(V.cross(one, miss), up) / (turn * turn),
+      AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.cross(one, miss), up) / (turn * turn),
     );
   }
-  return columns.reduce<Vector>(
-    (sum, [axis, one]) => V.addScaled(sum, axis, V.dot(one, miss) / size),
+  return columns.reduce<IAutoMovieVector3>(
+    (sum, [axis, one]) => AutoMovieGeometryVector3.addScaled(sum, axis, AutoMovieGeometryVector3.dot(one, miss) / size),
     { x: 0, y: 0, z: 0 },
   );
 }

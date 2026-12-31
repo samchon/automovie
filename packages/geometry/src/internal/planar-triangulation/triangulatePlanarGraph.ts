@@ -90,38 +90,38 @@ export function triangulatePlanarGraph(
     for (let k: number = 0; k < drawn.length; ++k) result.held.push(drawn[k]!);
   }
 
-  const visited: Set<number> = new Set();
   const edgeQueue: number[] = [a * PLANAR_EDGE_STRIDE + b];
   const stateQueue: number[] = [0];
+  // The mesh has no reader after the flood, so each triangle leaves it when it is reached.
   const across: Map<number, number> = mesh.across;
   while (edgeQueue.length > 0) {
     const edge: number = edgeQueue.pop()!;
     const state: number = stateQueue.pop()!;
-    if (visited.has(edge)) continue;
+    const tip: number | undefined = across.get(edge);
+    if (tip === undefined) continue;
     const from: number = Math.floor(edge / PLANAR_EDGE_STRIDE);
     const to: number = edge - from * PLANAR_EDGE_STRIDE;
-    const tip: number = across.get(edge)!;
     if (state !== 0) result.triangles.push(leastFirst(from, to, tip));
 
     const s0: number = edge;
     const s1: number = to * PLANAR_EDGE_STRIDE + tip;
     const s2: number = tip * PLANAR_EDGE_STRIDE + from;
-    visited.add(s0);
-    visited.add(s1);
-    visited.add(s2);
+    across.delete(s0);
+    across.delete(s1);
+    across.delete(s2);
 
     const b0: number = to * PLANAR_EDGE_STRIDE + from;
-    if (across.has(b0) && !visited.has(b0)) {
+    if (across.has(b0)) {
       edgeQueue.push(b0);
       stateQueue.push(parts.has(s0) ? 1 - state : state);
     }
     const b1: number = tip * PLANAR_EDGE_STRIDE + to;
-    if (across.has(b1) && !visited.has(b1)) {
+    if (across.has(b1)) {
       edgeQueue.push(b1);
       stateQueue.push(parts.has(s1) ? 1 - state : state);
     }
     const b2: number = from * PLANAR_EDGE_STRIDE + tip;
-    if (across.has(b2) && !visited.has(b2)) {
+    if (across.has(b2)) {
       edgeQueue.push(b2);
       stateQueue.push(parts.has(s2) ? 1 - state : state);
     }

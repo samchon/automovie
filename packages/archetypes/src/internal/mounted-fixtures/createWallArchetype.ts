@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -160,7 +160,7 @@ export function createWallArchetype(
   if (params.detail !== "high") return model;
   // A formed concrete slab has a shallow reveal under the coping. Keep the
   // full thickness of the top where a hand or a seated figure bears on it.
-  return Detail.apply(model, {
+  return AutoMovieArchetypeDetail.apply(model, {
     detail: params.detail,
     drawings: [{
       part: "wall",

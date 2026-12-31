@@ -20,4 +20,4 @@ For cuts, held outcomes, later entrances or loose appearance guidance, derive en
 
 ## Control images
 
-For shapes the model renders poorly by default (hands, feet, paws or hooves, for example), add a neutral entity render beside its canon reference. Apply it loosely under [control channels](../motion/shot.md#preserve-the-cue).
+For shapes the model renders poorly by default, add a neutral entity render beside its canon reference. Apply it loosely under [control channels](../motion/shot.md#preserve-the-cue).

@@ -79,11 +79,7 @@ export function reduceClipKeys(
         if (!isFailed(start, end)) {
           let ok = error(start, end, current) <= 1;
           for (let at = start + 1; ok && at < end; ++at) {
-            if (at === current) continue;
-            if (!(error(start, end, at) <= 1)) {
-              ok = false;
-              break;
-            }
+            if (at !== current) ok = error(start, end, at) <= 1;
           }
           if (ok) {
             kept.delete(current);

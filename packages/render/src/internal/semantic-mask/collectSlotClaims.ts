@@ -5,14 +5,17 @@ import { populationNodeName } from "./populationNodeName";
 
 /**
  * One claim for each member of each population. A hero is a node of the scene,
- * whose colour it has.
+ * whose colour it has. The slot of a timed hero has a claim too, for the seconds
+ * in which it stands in the crowd.
  */
 export function collectSlotClaims(subject: IAutoMovieRenderContent): IClaim[] {
   return (subject.populations ?? []).flatMap((
     { id, count, heroes },
   ): IClaim[] => {
     const nodes: ReadonlySet<number> = new Set(
-      heroes.map(({ slot }): number => slot),
+      heroes
+        .filter(({ from, to }): boolean => from === undefined && to === undefined)
+        .map(({ slot }): number => slot),
     );
     const owner: string = populationNodeName(id);
     const claims: IClaim[] = [];

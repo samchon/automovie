@@ -24,7 +24,7 @@ import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { chargedShot } from "./chargedShot";
 import { companyCase } from "./companyCase";
 import { digitBends } from "./digitBends";
@@ -77,7 +77,7 @@ function madeReady(): IStagedCase {
       propAct.drives({
         id: "cocks", from: at("raises/shown"), join: { a: onPart("rifle", "hammer"), b: facing(onPart("a", "rightThumbPad")), hold: propAct.nearly(60) }, joint: ["rifle", "cock"], arrives: 0.3, values: [[COCKED, 0.35]], lasts: 0.1,
       }),
-      ...pointed(ALONE, "raises/shown", READY.rise), seen.apart("rightThumbPad", onPart("rifle", "hammer"), "cocks/value0", { most: 0.015 }),
+      ...pointed(ALONE, "raises/shown", READY.rise), bodySeen.apart("rightThumbPad", onPart("rifle", "hammer"), "cocks/value0", { most: 0.015 }),
     ],
   });
 }
@@ -89,7 +89,7 @@ function presented(name: string, side: AutoMovieBodySide): IStagedCase {
     seconds: 2.6, persons: [placed(soldier)], things: () => [rifle(soldier, COCKED)],
     does: () => [
       ...hasRifle(soldier), jointKept("rifle", "trigger", 0), jointKept("rifle", "cock", COCKED), brought(soldier, AIM, "raises", BEGIN, 1.2), ...pointed(soldier, "raises/shown", 0),
-      seen.apart(onPart("rifle", "butt"), `${side}UpperArm`, "raises/shown", { most: 0.14 }), seen.apart(onPart("rifle", "foreEnd"), `${otherOf(side)}Palm`, "raises/shown", { most: 0.05 }),
+      bodySeen.apart(onPart("rifle", "butt"), `${side}UpperArm`, "raises/shown", { most: 0.14 }), bodySeen.apart(onPart("rifle", "foreEnd"), `${otherOf(side)}Palm`, "raises/shown", { most: 0.05 }),
     ],
   });
 }
@@ -112,7 +112,7 @@ function laidIn(): IStagedCase {
         ],
         works: [], lasts: 1.2, returns: [], stance: UNSTATED,
       }),
-      ...pointed(ALONE, "raises/shown", 0), seen.apart(onPart("rifle", "butt"), pocket, "raises/shown", { most: 0.005 }),
+      ...pointed(ALONE, "raises/shown", 0), bodySeen.apart(onPart("rifle", "butt"), pocket, "raises/shown", { most: 0.005 }),
     ],
   });
 }
@@ -167,10 +167,10 @@ function fires(soldier: ISoldier, id: string, from: IAutoMovieInstantReference, 
     AutoMovieMotionReach.bring({ ...back(shot === "none" ? 0.24 : 0.1), id: `${id} stays`, location: here(), from: at(`${id}/end`), stays: null, stance: UNSTATED }),
     { ...after(soon, launch, 0.05), location: here() },
     ...(shot === "none"
-      ? [seen.moved(muzzle, `${id}/launch`, `${id}/end`, { most: -0.03 }, AXES.up)]
-      : [seen.moved(onPart(thing, "butt"), `${id}/launch`, soon, { most: -0.001 }, AXES.ahead)]),
+      ? [bodySeen.moved(muzzle, `${id}/launch`, `${id}/end`, { most: -0.03 }, AXES.up)]
+      : [bodySeen.moved(onPart(thing, "butt"), `${id}/launch`, soon, { most: -0.001 }, AXES.ahead)]),
     ...(shot === "shown"
-      ? [chargedShot({ shot: ballId, muzzle, radius: BALL.diameter / 2, speed: BALL.speed, leaves: launch }), seen.moved(onPart(ballId, "body"), `${id}/launch`, soon, { least: 12 }, AXES.ahead)]
+      ? [chargedShot({ shot: ballId, muzzle, radius: BALL.diameter / 2, speed: BALL.speed, leaves: launch }), bodySeen.moved(onPart(ballId, "body"), `${id}/launch`, soon, { least: 12 }, AXES.ahead)]
       : []),
   ];
 }

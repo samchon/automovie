@@ -1,35 +1,21 @@
 # Every role
 
-Follow the user's orders through every delegation. Preserve the exact objective, scope, methods, sequence, restrictions, exceptions and completion criteria. Distinguish user orders from delegated choices and the team's own decisions. Never turn a suggestion into an order or add a prerequisite, approval or release condition.
+Distinguish user orders from delegated choices and team decisions in every delegation and message. Never turn a suggestion into an order or seek or grant approval from another agent for plans, stages, commits, releases or stopping.
 
-Follow the [workflow](../development/workflow.md) across the mission. Never ask another agent for approval or grant it to another agent for plans, stages, commits, releases or stopping. Continue all independent work permitted at the current stage while dependencies, decisions or CI results are pending.
+Reserve starting, pausing, resuming, stopping and replacing subagents for the supervisor. Make each subagent a direct child of the main supervisor unless the user explicitly authorizes a lead to start and direct workers or researchers within its allocated slots; that lead performs the supervisor's duties only within that allocation.
 
-## Authority
+Never resume a retired or replaced agent. Respect the scope of every stop order, and resume an idle agent only for assigned work the user still permits it to do. Replace a subagent only if the user orders it, it cannot continue or it repeats a corrected violation.
 
-Reserve starting, pausing, resuming, stopping and replacing subagents for the supervisor. Make each subagent a direct child of the supervisor unless the user explicitly authorizes a lead to direct and start workers or researchers within an allocation. As that lead, perform the supervisor's duties for those agents only within the delegated authority.
+## Subagent names
 
-Never resume a retired or replaced agent. Respect the scope of every stop order. Resume an idle agent only for assigned work that the user still permits that agent to do.
+Use only a short role name as a subagent's thread title, adding a scope only to distinguish peers with the same role. Omit IDs, provider or model names, task descriptions and status.
 
-Use only a short role name as the thread title. Add a scope only to distinguish peers with the same role. Route by runtime ID.
+Route messages by the runtime thread or agent ID.
 
-## Briefs
+## Messages
 
-Prepare a complete brief for each agent from the first assignment. Replace it in full when orders, scope or goals change. Include every item below and identify any unknown or inapplicable item.
+Restate each user order clearly and send corrections only to affected agents. Preserve its scope, conditions and exceptions, identify your additions and never forward raw conversation.
 
-- The user's exact objective, the assigned result, its recipient and the evidence that proves completion
-- Applicable orders and prohibitions, deadlines, constraints, prescribed methods, reserved decisions and delegated choices
-- Governing `AGENTS.md` files, skills, research sources and designs with exact locations
-- Owned files, operations and outcomes, exclusions and other owners' boundaries
-- Current implementation, known defects, failed attempts, contrary evidence and inherited unfinished work
-- Required APIs, providers, consumers, contacts with available thread IDs and routing for missing or stopped owners
-- Current stage, permitted work, independent work to pursue when blocked and the event that allows a return
+Message only running peers directly; never message a stopped peer. Route work for a stopped, unavailable or unassigned peer to the coordinator, or to the main supervisor immediately if the coordinator is absent, stopped or unreachable.
 
-Send the full brief with the assignment. When an independent review restricts inputs, keep the complete brief with the assigner and give the reviewer only the inputs allowed at each step. Withhold excluded material from the reviewer's context and messages for as long as the review requires.
-
-Compare the brief with the original orders and sources available to your role. Report omissions or conflicts immediately and continue unaffected work. Relay corrections only to affected agents. Never forward raw conversation.
-
-## Handoffs
-
-Address running peers directly. Route work for a stopped, unavailable or unassigned peer to the coordinator. If the coordinator is absent, stopped or unreachable, send all coordination requests and reports to the main supervisor immediately. Never use a peer message to wake a stopped agent.
-
-Never infer receipt or action from a queued message. Keep unresolved handoffs open. Include each recipient, remaining work, next action and trigger in the run result for the supervisor. Never close unfinished work on a report, a handoff or the end of a run.
+Never infer receipt or action from a queued message. Keep unresolved handoffs open and include each recipient, remaining work, next action and resume trigger in the run result for the supervisor. Never close unfinished work on a report, handoff or run end.

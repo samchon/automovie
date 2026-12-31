@@ -141,13 +141,6 @@ export function declareRamp(
       spacing: { most: build.posts },
     });
     sites.push(
-      {
-        id: `${side}Rail`,
-        symmetry: "round",
-        at: { part: `rail-${side}`, axes: "model", facing },
-        aperture: diameter,
-        length: { between: [low, high] },
-      },
       // The glide line of a hand along the sloped bar, foot to head.
       {
         id: `${side}Handrail`,
@@ -160,7 +153,7 @@ export function declareRamp(
   }
   return {
     type: "model",
-    ...(rail === "both" ? { rig: { symmetries: sidesAlike([["leftRail", "rightRail"], ["leftHandrail", "rightHandrail"]]) } } : {}),
+    ...(rail === "both" ? { rig: { symmetries: sidesAlike([["leftHandrail", "rightHandrail"]]) } } : {}),
     id,
     location,
     name: "ramp",

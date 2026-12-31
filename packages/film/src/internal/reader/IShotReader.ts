@@ -12,6 +12,8 @@ import type { ICameraSample } from "../camera/ICameraSample";
 import type { frameInputs } from "../camera/frameInputs";
 import type { ContactEdges } from "../contact-foley/ContactEdges";
 import type { IStagedScene } from "../staged/IStagedScene";
+import type { prepareRidingPlaces } from "./prepareRidingPlaces";
+import type { prepareStagePoses } from "./prepareStagePoses";
 import type { resolveShotScreenLayers } from "./resolveShotScreenLayers";
 
 /** A prepared shot, with what moves in its scene. */
@@ -22,6 +24,10 @@ export interface IShotReader {
   readonly staged: IStagedScene;
   readonly inputs: ReturnType<typeof frameInputs>;
   readonly stage: IAutoMovieFilmView["environment"];
+  /** Read the same posed layout and its findings with an existing staging sample. */
+  readonly posedStageAt?: ReturnType<typeof prepareStagePoses>["resolvePosedStageAt"];
+  /** The retained carrier bindings for the selected layout. */
+  ridingAt?(second: number, side?: AutoMovieCompilerSide): prepareRidingPlaces.IPrepared | null;
   /**
    * Active retained environment snapshot at a staging second, reflecting any
    * active timed set choices and posed opening/side states without mutating
@@ -46,6 +52,8 @@ export interface IShotReader {
     readonly position: IAutoMovieVector3 | null;
     readonly sweep: IAutoMovieCompilerFilm.ISweep | null;
   }[];
+  /** Layout findings already included when preparing the push grid. */
+  readonly pushLinks?: ReadonlySet<ReturnType<IStagedScene["links"]>>;
   /** The push that placed the camera, absent before the first station. */
   pushAt(second: number, side?: AutoMovieCompilerSide): IShotReader["pushes"][number] | undefined;
   /** What the model of each subject of a contact tells of its sound. What it does not tell is undefined. */

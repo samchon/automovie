@@ -77,11 +77,12 @@ export function readPosedCollisionPart(
   }
   let bounds: IAutoMovieSubjectBox | undefined;
   for (const skin of skins) {
-    const held: IAutoMovieSubjectBox | "budget" | null = readSkinnedDisplayEnvelope(
+    const held: IAutoMovieSubjectBox | "budget" | "undecided" | null = readSkinnedDisplayEnvelope(
       skin,
       admit,
     );
     if (held === "budget") return COLLISION_BOUND_BUDGET_REASON;
+    if (held === "undecided") return "undecided-skin";
     if (held === null) return "no-displayed-geometry";
     bounds =
       bounds === undefined

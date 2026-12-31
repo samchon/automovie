@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Binary } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 type Range = readonly [number, number];
 
@@ -70,11 +70,11 @@ function rounding(size: number): number {
 }
 
 function lower(value: number): number {
-  return value <= -Number.MAX_VALUE ? -Infinity : Binary.adjacentFloat64(value, false);
+  return value <= -Number.MAX_VALUE ? -Infinity : AutoMovieGeometryMath.adjacentFloat64(value, false);
 }
 
 function upper(value: number): number {
-  return value >= Number.MAX_VALUE ? Infinity : Binary.adjacentFloat64(value, true);
+  return value >= Number.MAX_VALUE ? Infinity : AutoMovieGeometryMath.adjacentFloat64(value, true);
 }
 
 function difference(a: number, b: number): Range {

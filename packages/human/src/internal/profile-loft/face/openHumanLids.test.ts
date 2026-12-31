@@ -1,4 +1,4 @@
-import { AutoMovieGeometryLoftAssembly as Loft, AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanEye } from "@automovie/interface";
 import { describe, test } from "vitest";
@@ -275,7 +275,7 @@ describe("openHumanLids", () => {
         // intermediate sections on each side of the two closest rows.
         for (let i = -2; i <= 1; i += 0.5)
           for (let j = 0; j < 64; ++j) charts.push(half + i, j / 64);
-        return Loft.sample(sketch, Float64Array.from(charts));
+        return AutoMovieGeometryLoftAssembly.sample(sketch, Float64Array.from(charts));
       };
       const step = 1e-6;
       assert.ok(beyond(limit - step) && !beyond(limit + step));
@@ -291,13 +291,13 @@ describe("openHumanLids", () => {
     // At 69 mm between pupils the first wall reaches the globe near
     // the equator. A second axial step used to leave it again.
     const eye = { palpebralFissureLength: 31, palpebralFissureHeight: 10, canthalTilt: 0 };
-    const mirror = Loft.reflection({ point: [0, 0, 0], normal: [1, 0, 0] });
+    const mirror = AutoMovieGeometryLoftAssembly.reflection({ point: [0, 0, 0], normal: [1, 0, 0] });
     for (const side of ["left", "right"] as const) {
       const lid = openHumanLids([34.5, 1600, 80], "male", {
         face: { intercanthalWidth: 32, eyePair: { left: eye, right: eye } },
       }, side);
       const pocket = drawHumanEyePocket(lid);
-      const distance = Loft.prepareDistance({
+      const distance = AutoMovieGeometryLoftAssembly.prepareDistance({
         type: "part", name: "globe", sketch: pocket, ...(side === "right" && { places: [mirror] }),
       });
       const signed = (point: AutoMovieVector3Tuple) =>

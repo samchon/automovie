@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieKinematicsReach as Reach } from "../../services/AutoMovieKinematicsReach";
-import { AutoMovieKinematicsRigAdmission as Admission } from "../../services/AutoMovieKinematicsRigAdmission";
+import { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReach";
+import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
 import { WORLD } from "../frame-moving/WORLD";
 import { reachOf } from "../mass-leading/reachOf";
 import { BALL_AND_SLIDE_RIG } from "../test/BALL_AND_SLIDE_RIG";
@@ -19,12 +19,12 @@ test("one sweep gives the individual widened bounds in either direction", () => 
     BALL_AND_SLIDE_RIG,
     drawChain("short", [{ length: 0.4 }, { length: 1e-13 }, { length: 1.3 }]),
   ]) {
-    const rig = acceptStaged(Admission.admit({ rig: model }));
+    const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: model }));
     const values = Float64Array.from(rig.coordinates, ({ rest }) => rest);
     for (const from of [0, 1, rig.links.length - 1]) {
       const bounds = chainBounds(rig, from);
       for (const link of rig.links.keys()) {
-        const answer = acceptStaged(Reach.bound({
+        const answer = acceptStaged(AutoMovieKinematicsReach.bound({
           rig, from: { link: from, transform: WORLD.at },
           to: { link, transform: WORLD.at }, values, free: null,
         }));
@@ -37,7 +37,7 @@ test("one sweep gives the individual widened bounds in either direction", () => 
 test("a folded short link can extend a long chain in either direction", () => {
   for (const length of [2, 2147483648, 4294967296])
     for (const gap of [0, length / 549755813888, length / 274877906944]) {
-      const rig = acceptStaged(Admission.admit({
+      const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({
         rig: drawChain("fold", [
           { length }, { length: gap },
           { length: -gap, freedom: { range: { least: -180, most: 180 } } },
@@ -52,7 +52,7 @@ test("a folded short link can extend a long chain in either direction", () => {
       assert.equal(reached, length + 2 * gap);
       for (const from of [0, 4]) {
         const link = 4 - from;
-        const bound = acceptStaged(Reach.bound({
+        const bound = acceptStaged(AutoMovieKinematicsReach.bound({
           rig, from: { link: from, transform: WORLD.at }, to: { link, transform: WORLD.at }, values, free: null,
         }));
         assert.ok(bound.least <= reached && reached <= bound.most);
@@ -63,13 +63,13 @@ test("a folded short link can extend a long chain in either direction", () => {
 
 test("solid reach includes the radii and leaves a supplied reach reader in charge", () => {
   const passes = bindPasses();
-  const rig = acceptStaged(Admission.admit({ rig: FOUR_LEGGED_RIG }));
+  const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: FOUR_LEGGED_RIG }));
   let calls = 0;
   const direct = reachOf({
     ...passes,
     boundReach: (props) => {
       ++calls;
-      return Reach.bound(props);
+      return AutoMovieKinematicsReach.bound(props);
     },
   }, rig);
   assert.equal(calls, rig.links.length);
@@ -78,7 +78,7 @@ test("solid reach includes the radii and leaves a supplied reach reader in charg
 
 test("each additional link contributes one rest value to the common sweep", () => {
   for (const count of [32, 64]) {
-    const rig = acceptStaged(Admission.admit({
+    const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({
       rig: drawChain("many", Array.from({ length: count }, () => ({ length: 0.5 }))),
     }));
     let reads = 0;

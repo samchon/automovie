@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { isDeepStrictEqual } from "node:util";
 
-import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanHeadIdentity, IAutoMovieHumanParameters } from "@automovie/interface";
 import { test } from "vitest";
 
@@ -156,17 +156,17 @@ test.each(["smallWoman", "largeMan"] as const)("the skin under the chin has the 
 
     // C is on the measured ray and on the neck extrapolated through
     // the round. Locate the latter independently by its height.
-    const distance = V.dot(V.sub(cervical, menton), goal.way);
+    const distance = AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(cervical, menton), goal.way);
     assert.ok(distance >= goal.shortest - 1e-6);
-    assert.ok(apart(cervical, V.add(menton, V.scale(goal.way, distance))) < 1e-6);
+    assert.ok(apart(cervical, AutoMovieGeometrySolidVector.add(menton, AutoMovieGeometrySolidVector.scale(goal.way, distance))) < 1e-6);
     const neck = (place: number) => face.neck.at(place, 90);
     const station = AutoMovieGeometryMath.bracketedRoot((p) => neck(p)[1] - cervical[1], 0, 2, 1e-9);
     assert.ok(apart(neck(station), cervical) < 1000 * HUMAN_SKIN_ACCURACY);
 
     // The tangent halfway round bisects the directions of the two
     // tangents at C. A sharp corner fails on at least one side.
-    const rising = V.unit(V.sub(neck(station + 1e-5), neck(station - 1e-5)))!;
-    const middle = V.unit(V.sub(rising, goal.way))!;
+    const rising = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(neck(station + 1e-5), neck(station - 1e-5)))!;
+    const middle = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(rising, goal.way))!;
     const centre = skin(start.place);
     // A one-sided Hermite return pinned at C leaves with the floor's
     // tangent. With a nonzero turn it cannot also meet the measured
@@ -174,21 +174,21 @@ test.each(["smallWoman", "largeMan"] as const)("the skin under the chin has the 
     const first = station / 2;
     const free = neck(first);
     const reach = apart(cervical, free);
-    const entry = V.unit(V.sub(neck(first + 1e-5), neck(first - 1e-5)))!;
+    const entry = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(neck(first + 1e-5), neck(first - 1e-5)))!;
     const pinned = (t: number) => {
       const s = 1 - t;
-      return V.combine([
+      return AutoMovieGeometrySolidVector.combine([
         [s * s * (1 + 2 * t), free], [t * s * s * reach, entry],
         [t * t * (1 + 2 * s), cervical], [s * t * t * reach, goal.way],
       ]);
     };
     assert.ok(apart(pinned(0), free) < 1e-6 && apart(pinned(1), cervical) < 1e-6);
-    const out = V.unit(V.sub(cervical, pinned(1 - 1e-6)))!;
-    assert.ok(apart(V.unit(V.sub(pinned(1e-6), free))!, entry) < 1e-3);
-    assert.ok(apart(out, V.scale(goal.way, -1)) < 1e-3);
+    const out = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(cervical, pinned(1 - 1e-6)))!;
+    assert.ok(apart(AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(pinned(1e-6), free))!, entry) < 1e-3);
+    assert.ok(apart(out, AutoMovieGeometrySolidVector.scale(goal.way, -1)) < 1e-3);
     assert.ok(apart(out, middle) > 1e-3, "the pinned return must expose the tangent conflict");
     for (const h of [-1e-6, 1e-6]) {
-      const tangent = V.unit(V.scale(V.sub(skin(start.place + h), centre), 1 / h))!;
+      const tangent = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(skin(start.place + h), centre), 1 / h))!;
       assert.ok(apart(tangent, middle) < 1e-3, JSON.stringify({ tangent, middle, cervical, station }));
     }
 
@@ -223,17 +223,17 @@ test.for([...Object.keys(HUMAN_TEST_PEOPLE), "eli", "alex"] as (keyof typeof HUM
   const { head: { tube, landmarks } } = lay(params);
   // No measure names a place for the mastoid or the nape, so they only follow.
   const ways = Object.entries(HUMAN_HEAD_SITES.landmarks).filter(([site]) => site !== "mastoid" && site !== "nape").map(([site, { place, direction }]) =>
-    ({ site, way: V.sub(landmarks[site as keyof typeof landmarks], tube.at(place, direction)) })).sort((a, b) => V.norm(b.way) - V.norm(a.way));
+    ({ site, way: AutoMovieGeometrySolidVector.sub(landmarks[site as keyof typeof landmarks], tube.at(place, direction)) })).sort((a, b) => AutoMovieGeometrySolidVector.norm(b.way) - AutoMovieGeometrySolidVector.norm(a.way));
   const { height }: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(params);
   const reach: number = height / 2;
   // The widest gap that the map has to cross runs over the back of the vault, from the vertex to the opisthocranion.
   const { vertex, opisthocranion } = HUMAN_HEAD_SITES.landmarks;
   const gap: number = apart(tube.at(vertex.place, vertex.direction), tube.at(opisthocranion.place, opisthocranion.direction));
-  await annotate(`head ${height.toFixed(1)} mm, gap over the vault ${gap.toFixed(1)}, 1.5 of it ${(1.5 * gap).toFixed(1)}; longest way ${ways[0]!.site} ${V.norm(ways[0]!.way).toFixed(1)}, 4.3 of it ${(4.3 * V.norm(ways[0]!.way)).toFixed(1)}`);
+  await annotate(`head ${height.toFixed(1)} mm, gap over the vault ${gap.toFixed(1)}, 1.5 of it ${(1.5 * gap).toFixed(1)}; longest way ${ways[0]!.site} ${AutoMovieGeometrySolidVector.norm(ways[0]!.way).toFixed(1)}, 4.3 of it ${(4.3 * AutoMovieGeometrySolidVector.norm(ways[0]!.way)).toFixed(1)}`);
   // The map reaches farther than half the head, so what holds for that shorter reach holds for the map.
   assert.ok(1.5 * gap >= reach, `the map reaches ${(1.5 * gap).toFixed(1)} mm`);
   // The kernel (1 - d)^5 (5d + 1) falls by 2.458 a reach where it is steepest, at a fifth of it, and three axes may add up to the root of three of that.
-  assert.ok(2.458 * Math.sqrt(3) * V.norm(ways[0]!.way) < reach,
+  assert.ok(2.458 * Math.sqrt(3) * AutoMovieGeometrySolidVector.norm(ways[0]!.way) < reach,
     `reach ${reach.toFixed(0)} mm; left, up and forward: ${ways.map(({ site, way }) => `${site} ${way.map((part) => part.toFixed(1)).join(",")}`).join("; ")}`);
 });
 
@@ -270,7 +270,7 @@ test.each(["averageWoman", "averageMan"] as const)("the nose of %s has an unders
   const section = (point: AutoMovieVector3Tuple): string => {
     const wing = AutoMovieGeometryLoftAssembly.prepareDistance(sketches.noseWing!);
     const samples = [-0.25, 0, 0.25].map((dx) => {
-      const at = V.add(point, [dx, 0, 0]);
+      const at = AutoMovieGeometrySolidVector.add(point, [dx, 0, 0]);
       return [at[0], body(at), opened(at), ridge(at), wing(at)];
     });
     return `left, joined, cut, ridge, wing in mm ${JSON.stringify(samples)}. ${describe(point)}`;
@@ -298,23 +298,23 @@ test.each(["averageWoman", "averageMan"] as const)("the nose of %s has an unders
   // The passage has flesh all round it: the columella, the tip, the wing and the lip. A wall is at least a millimetre thick. The free edges
   // of columella and wing lie at two heights, so their walls are read a quarter of the length inside.
   const rim: readonly AutoMovieVector3Tuple[] = cut.rows[3]!;
-  const middle: AutoMovieVector3Tuple = V.scale(rim.reduce<AutoMovieVector3Tuple>((sum, point) => V.add(sum, point), [0, 0, 0]), 1 / rim.length);
+  const middle: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(rim.reduce<AutoMovieVector3Tuple>((sum, point) => AutoMovieGeometrySolidVector.add(sum, point), [0, 0, 0]), 1 / rim.length);
   const bare: number[] = rim.flatMap((point, i) => {
-    const [left, up, forward]: AutoMovieVector3Tuple = V.add(point, V.scale(V.unit(V.sub(point, middle))!, 1));
+    const [left, up, forward]: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(point, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(point, middle))!, 1));
     return flesh(left, up - subnasale[1], forward - subnasale[2]) ? [] : [i];
   });
   assert.deepEqual(bare, [], "places of the rim without a wall");
   // A tenth of the length over the opening the wing has the round rim of the cut on both of its sides. A thinner one is torn into rags.
   const over: readonly AutoMovieVector3Tuple[] = cut.rows[2]!;
-  const centre: AutoMovieVector3Tuple = V.scale(over.reduce<AutoMovieVector3Tuple>((sum, point) => V.add(sum, point), [0, 0, 0]), 1 / over.length);
+  const centre: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(over.reduce<AutoMovieVector3Tuple>((sum, point) => AutoMovieGeometrySolidVector.add(sum, point), [0, 0, 0]), 1 / over.length);
   const thin: string[] = over.flatMap((point): string[] => {
-    const out: AutoMovieVector3Tuple = V.unit(V.sub(point, centre))!;
-    return out[0] < 0.5 || body(V.add(point, V.scale(out, 1.5))) < 0 ? [] : [V.sub(point, subnasale).map((one) => one.toFixed(1)).join()];
+    const out: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(point, centre))!;
+    return out[0] < 0.5 || body(AutoMovieGeometrySolidVector.add(point, AutoMovieGeometrySolidVector.scale(out, 1.5))) < 0 ? [] : [AutoMovieGeometrySolidVector.sub(point, subnasale).map((one) => one.toFixed(1)).join()];
   });
   assert.deepEqual(thin, [], "places of the opening beside which the wing is thinner than 1.5 mm");
   assert.ok(!flesh(middle[0], middle[1] - subnasale[1], middle[2] - subnasale[2]), "the nostril is open");
   // The way round the opening gives the square to its plane, which rises as the underside does.
-  const square: AutoMovieVector3Tuple = rim.reduce<AutoMovieVector3Tuple>((sum, point, i) => V.add(sum, V.cross(point, rim[(i + 1) % rim.length]!)), [0, 0, 0]);
+  const square: AutoMovieVector3Tuple = rim.reduce<AutoMovieVector3Tuple>((sum, point, i) => AutoMovieGeometrySolidVector.add(sum, AutoMovieGeometrySolidVector.cross(point, rim[(i + 1) % rim.length]!)), [0, 0, 0]);
   const opening: number = AutoMovieGeometryMath.atan2(Math.abs(square[2]), Math.abs(square[1])) * 180 / Math.PI;
   assert.ok(Math.abs(opening - rise) < spread, `the opening rises ${opening.toFixed(1)} degrees, the underside of the survey ${rise.toFixed(1)}`);
   const { widest, up: wide, z: deep } = [2, 4, 6, 8, 10].flatMap((up) => [1, -1, -3, -5, -7].map((z) => ({ widest: side(up, z), up, z })))
@@ -704,9 +704,9 @@ test.each(["averageWoman", "heavyMan", "eli"] as const)("a glabella that stands 
     return rise(eurion.place, tube.reach.to).flatMap((place) => [90, 45, 0, 270].map((turn) => ({ place, turn, form: tube.at(place, turn), skin: carry(tube.at(place, turn)) })));
   });
   const moves = before!.map(({ place, turn, form, skin }, i) =>
-    ({ place, turn, form: V.sub(after![i]!.form, form), skin: V.sub(after![i]!.skin, skin) })).sort((a, b) => V.norm(b.skin) - V.norm(a.skin));
+    ({ place, turn, form: AutoMovieGeometrySolidVector.sub(after![i]!.form, form), skin: AutoMovieGeometrySolidVector.sub(after![i]!.skin, skin) })).sort((a, b) => AutoMovieGeometrySolidVector.norm(b.skin) - AutoMovieGeometrySolidVector.norm(a.skin));
   // A calliper reads a tenth of a millimetre.
-  assert.ok(V.norm(moves[0]!.skin) < 1.1, `the vault moves by ${V.norm(moves[0]!.skin).toFixed(4)} mm\n${[90, 45, 0, 270].map((turn) => {
+  assert.ok(AutoMovieGeometrySolidVector.norm(moves[0]!.skin) < 1.1, `the vault moves by ${AutoMovieGeometrySolidVector.norm(moves[0]!.skin).toFixed(4)} mm\n${[90, 45, 0, 270].map((turn) => {
     const { place, form, skin } = moves.find((move) => move.turn === turn)!;
     return `at ${place.toFixed(2)}/${turn} the form by ${form.map((part) => part.toFixed(2)).join(",")}, the skin by ${skin.map((part) => part.toFixed(2)).join(",")}`;
   }).join("\n")}`);
@@ -731,7 +731,7 @@ test.each(Object.keys(HUMAN_TEST_PEOPLE) as (keyof typeof HUMAN_TEST_PEOPLE)[])(
   assert.deepEqual(lost, []);
   const last: readonly AutoMovieVector3Tuple[] = rows.at(-1)!;
   // A sketch starts behind and has its foremost point halfway round. Its points lie closer in front, so their mean is not its middle.
-  const middle: AutoMovieVector3Tuple = V.scale(V.add(last[0]!, last[last.length / 2]!), 0.5);
+  const middle: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(last[0]!, last[last.length / 2]!), 0.5);
   // That sketch lies so near to the end that the vault is flat in it to the eye.
   assert.ok(apart(end!, middle) < 1, `${end!.join()} over ${middle.join()}`);
 });
@@ -1041,7 +1041,7 @@ function earPoints(ear: ReturnType<typeof shapeHumanEar>): AutoMovieVector3Tuple
 
 function lidPoints(lid: Laid["lids"][0]): AutoMovieVector3Tuple[] {
   return [
-    ...(["upper", "lower"] as const).flatMap((side) => [0, 0.25, 0.5, 0.75, 1].map((share): AutoMovieVector3Tuple => V.add(lid.eye, lid.margin(share, side)))),
+    ...(["upper", "lower"] as const).flatMap((side) => [0, 0.25, 0.5, 0.75, 1].map((share): AutoMovieVector3Tuple => AutoMovieGeometrySolidVector.add(lid.eye, lid.margin(share, side)))),
     [lid.crease.height, lid.crease.depth, lid.axial],
   ];
 }
@@ -1137,7 +1137,7 @@ function bends(points: readonly Flat[]): number[] {
 }
 
 function apart(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-  return V.norm(V.sub(a, b));
+  return AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(a, b));
 }
 
 /** The skin from the menton to the throat: millimetres behind the menton and below it. */
@@ -1160,7 +1160,7 @@ function behind({ head }: Laid): string {
   const [, height, ahead] = head.landmarks.opisthocranion;
   return [2.58, 2.3, 2, 1.85, 1.7, 1.6, 1.52, 1.45, 1.38, 1.3, 1.2, 1.12, 1, 0.8, 0.5, 0].map((place): string => {
     const from: AutoMovieVector3Tuple = head.tube.at(place, 270);
-    const [, up, on] = V.sub(head.carry(from), from);
+    const [, up, on] = AutoMovieGeometrySolidVector.sub(head.carry(from), from);
     return `${place}: ${(from[2] - ahead).toFixed(1)},${(height - from[1]).toFixed(1)} by ${on.toFixed(1)},${up.toFixed(1)}`;
   }).join("  ");
 }

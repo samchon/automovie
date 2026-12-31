@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
@@ -59,22 +59,13 @@ export function prepareGuides(
         );
         continue;
       }
-      if (!isFiniteVector(guide.center)) {
-        report.tell(
-          "range",
-          [body, part!, guideIndex],
-          "finite centre coordinates in metres",
-          `Guide ${guideIndex} of cord "${cord.cord.id}" of body ${body} has a nonfinite centre. It is left out.`,
-          "State finite x, y and z metres for the guide centre.",
-        );
-        continue;
-      }
-      if (!isFiniteScalar(guide.radius) || !(guide.radius > contactRadius)) {
+      const isRound: boolean = guide.radius > contactRadius && guide.radius < Infinity;
+      if (!isRound) {
         report.tell(
           "range",
           [body, part!, guideIndex, guide.radius],
-          `a radius greater than ${contactRadius} metres`,
-          `Guide ${guideIndex} of cord "${cord.cord.id}" of body ${body} has radius ${guide.radius} metres, which does not exceed the cord contact radius ${contactRadius} metres. It is left out.`,
+          `a radius greater than ${contactRadius} metres and below Infinity`,
+          `Guide ${guideIndex} of cord "${cord.cord.id}" of body ${body} has radius ${guide.radius} metres, which is not between the cord contact radius ${contactRadius} metres and Infinity. It is left out.`,
           "State a centreline wrap radius greater than the cord contact radius.",
         );
         continue;
@@ -86,9 +77,9 @@ export function prepareGuides(
           report.tell(
             "range",
             [body, part!, guideIndex],
-            "a finite nonzero axis direction",
-            `Guide ${guideIndex} of cord "${cord.cord.id}" of body ${body} has a zero or nonfinite axis. It is left out.`,
-            "Give a finite nonzero axis vector, or null for a spherical guide.",
+            "an axis direction with a length",
+            `Guide ${guideIndex} of cord "${cord.cord.id}" of body ${body} has an axis whose length is 0 or overflows. It is left out.`,
+            "Give a nonzero axis vector, or null for a spherical guide.",
           );
           continue;
         }
@@ -96,36 +87,26 @@ export function prepareGuides(
       }
       let unitSide: IAutoMovieVector3 | null = null;
       if (guide.side !== null) {
-        if (!isFiniteVector(guide.side)) {
+        let sx: number = guide.side.x;
+        let sy: number = guide.side.y;
+        let sz: number = guide.side.z;
+        if (unitAxis !== null) {
+          const along: number = sx * unitAxis.x + sy * unitAxis.y + sz * unitAxis.z;
+          sx -= along * unitAxis.x;
+          sy -= along * unitAxis.y;
+          sz -= along * unitAxis.z;
+        }
+        const sideLen: number = AutoMovieGeometryMath.hypot(sx, sy, sz);
+        if (sideLen > 1e-12 && sideLen < Infinity) {
+          unitSide = { x: sx / sideLen, y: sy / sideLen, z: sz / sideLen };
+        } else {
           report.tell(
             "range",
             [body, part!, guideIndex],
-            "a finite passing-side direction",
-            `Guide ${guideIndex} of cord "${cord.cord.id}" of body ${body} has a nonfinite passing side. The shorter way is taken.`,
-            "Give a finite nonzero direction orthogonal to the guide axis, or null.",
+            "a passing-side direction across the guide axis",
+            `Guide ${guideIndex} of cord "${cord.cord.id}" of body ${body} has a passing side that is zero or parallel to its axis, or whose length overflows. The shorter way is taken.`,
+            "Give a nonzero direction orthogonal to the guide axis, or null.",
           );
-        } else {
-          let sx: number = guide.side.x;
-          let sy: number = guide.side.y;
-          let sz: number = guide.side.z;
-          if (unitAxis !== null) {
-            const along: number = sx * unitAxis.x + sy * unitAxis.y + sz * unitAxis.z;
-            sx -= along * unitAxis.x;
-            sy -= along * unitAxis.y;
-            sz -= along * unitAxis.z;
-          }
-          const sideLen: number = Math3.hypot(sx, sy, sz);
-          if (sideLen > 1e-12 && isFiniteScalar(sideLen)) {
-            unitSide = { x: sx / sideLen, y: sy / sideLen, z: sz / sideLen };
-          } else {
-            report.tell(
-              "range",
-              [body, part!, guideIndex],
-              "a passing-side direction across the guide axis",
-              `Guide ${guideIndex} of cord "${cord.cord.id}" of body ${body} has a passing side that is zero or parallel to its axis. The shorter way is taken.`,
-              "Give a nonzero direction orthogonal to the guide axis, or null.",
-            );
-          }
         }
       }
 
@@ -133,7 +114,7 @@ export function prepareGuides(
       let sliding: number = 0;
       if (guide.drive !== undefined) {
         const rawFriction: number = guide.drive.friction;
-        if (!isFiniteScalar(rawFriction) || rawFriction < 0) {
+        if (!isCoefficient(rawFriction)) {
           report.tell(
             "range",
             [body, part!, guideIndex, rawFriction],
@@ -146,7 +127,7 @@ export function prepareGuides(
           const rawSliding: number | undefined = guide.drive.sliding;
           if (rawSliding === undefined) {
             sliding = friction;
-          } else if (!isFiniteScalar(rawSliding) || rawSliding < 0) {
+          } else if (!isCoefficient(rawSliding)) {
             report.tell(
               "range",
               [body, part!, guideIndex, rawSliding],
@@ -215,25 +196,23 @@ export function prepareGuides(
   return out;
 }
 
-function isFiniteScalar(value: number): boolean {
-  return value > -Infinity && value < Infinity;
+/** A guide may touch without a load, and only a bounded coefficient then gives no friction. */
+function isCoefficient(value: number): boolean {
+  return value >= 0 && value < Infinity;
 }
 
-function isFiniteVector(v: IAutoMovieVector3): boolean {
-  return isFiniteScalar(v.x) && isFiniteScalar(v.y) && isFiniteScalar(v.z);
-}
-
+/** Give a direction the length 1, or `null` where its length is 0 or overflowed. */
 function normalizeVector(v: IAutoMovieVector3): IAutoMovieVector3 | null {
-  if (!isFiniteVector(v)) return null;
-  const len: number = Math3.hypot(v.x, v.y, v.z);
-  if (!(len > 0) || !isFiniteScalar(len)) return null;
-  return { x: v.x / len, y: v.y / len, z: v.z / len };
+  const len: number = AutoMovieGeometryMath.hypot(v.x, v.y, v.z);
+  return len > 0 && len < Infinity
+    ? { x: v.x / len, y: v.y / len, z: v.z / len }
+    : null;
 }
 
 function normalizeTuple(v: readonly number[]): IAutoMovieVector3 {
   const x: number = v[0]!;
   const y: number = v[1]!;
   const z: number = v[2]!;
-  const len: number = Math3.hypot(x, y, z);
+  const len: number = AutoMovieGeometryMath.hypot(x, y, z);
   return len > 0 ? { x: x / len, y: y / len, z: z / len } : { x: 0, y: 1, z: 0 };
 }

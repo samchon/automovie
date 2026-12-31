@@ -62,6 +62,27 @@ describe("refreshSkinPosePalette", (): void => {
     assert.deepEqual([pose.posePosition, pose.enclosure], [null, undefined]);
   });
 
+  test("keeps the pose of a mesh that moves with its bones, but not what follows from their place in the world", (): void => {
+    const { pose } = rigged();
+    const used: Int32Array = Int32Array.of(1, 2);
+    refreshSkinPosePalette(pose, used);
+    const sentinel = { attribute: new THREE.Float32BufferAttribute([0, 0, 0], 3), version: 0 };
+    pose.posePosition = sentinel;
+    pose.enclosure = true;
+    pose.rounded = true;
+    refreshSkinPosePalette(pose, used);
+    assert.deepEqual([pose.enclosure, pose.rounded], [true, true]);
+    for (const bone of pose.mesh.skeleton.bones) {
+      bone.position.x += 256;
+      bone.updateMatrixWorld(true);
+    }
+    pose.mesh.bindMatrixInverse.makeTranslation(-256, 0, 0);
+    refreshSkinPosePalette(pose, used);
+    assert.equal(jointX(pose, 2), 2);
+    assert.equal(pose.posePosition, sentinel);
+    assert.deepEqual([pose.enclosure, pose.rounded], [undefined, false]);
+  });
+
   test("rewrites every weighted joint after the method changed", (): void => {
     const { pose } = rigged();
     refreshSkinPosePalette(pose, Int32Array.of(1));

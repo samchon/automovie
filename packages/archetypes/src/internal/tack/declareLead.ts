@@ -1,6 +1,6 @@
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
 import type { ITackForm } from "./ITackForm";
 import type { ITackWearer } from "./ITackWearer";
@@ -23,8 +23,8 @@ export function declareLead(
   const halter: ITackForm.Bound<IAutoMovieModelAnchor> = {
     ...nose,
     offset: {
-      x: M.times(ring.x, d.withersHeight),
-      z: M.times(ring.z, d.withersHeight),
+      x: MEASURE.times(ring.x, d.withersHeight),
+      z: MEASURE.times(ring.z, d.withersHeight),
     },
   };
   const out = { x: 1, y: 0, z: 0 };
@@ -73,11 +73,11 @@ export function declareLead(
         from: {
           part: null,
           contact: "lead",
-          overhang: M.times(0.5, grip),
+          overhang: MEASURE.times(0.5, grip),
         },
         to: halter,
         ...(length === undefined ? {} : { length }),
-        radius: M.times(0.5, diameter),
+        radius: MEASURE.times(0.5, diameter),
         color,
         share: 0,
       },

@@ -8,12 +8,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
-import { difference as sub } from "../authored-measures/difference";
-import { scaled as mul } from "../authored-measures/scaled";
-import { sum as add } from "../authored-measures/sum";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
-import { AutoMovieArchetypeDrive as Drive } from "../../templates/AutoMovieArchetypeDrive";
+import { AutoMovieArchetypeDrive } from "../../templates/AutoMovieArchetypeDrive";
 import { CURTAIN_BUILD } from "./CURTAIN_BUILD";
 import { WINDOW_COVERING_COLORS } from "./WINDOW_COVERING_COLORS";
 import { drawWindowCovering } from "./drawWindowCovering";
@@ -48,9 +48,9 @@ export function createCurtainArchetype(
   const drawTravel = { dimension: "drawTravel" } as const;
   const wandLength = { dimension: "wandLength" } as const;
   const wandDiameter = { dimension: "wandDiameter" } as const;
-  const rodRadius = mul<Dimension>(0.5, rodDiameter);
-  const rodEnd = mul<Dimension>(0.5, { dimension: "width" });
-  const wandRadius = mul<Dimension>(0.5, wandDiameter);
+  const rodRadius = scaled<Dimension>(0.5, rodDiameter);
+  const rodEnd = scaled<Dimension>(0.5, { dimension: "width" });
+  const wandRadius = scaled<Dimension>(0.5, wandDiameter);
   const { ring: ringRadius, tube, finial, bracket } = {
     ...CURTAIN_BUILD.fittings,
     ...params.fittings,
@@ -58,13 +58,13 @@ export function createCurtainArchetype(
   const spacings = params.spacings ?? CURTAIN_BUILD.spacings;
   // The rings hang from the rod's top; the hem and the cloth begin at their
   // lowest point.
-  const ringY = sub<Dimension>(
+  const ringY = difference<Dimension>(
     mountHeight,
-    mul(sub<Dimension>(sub<Dimension>(ringRadius, tube), 0.5), rodDiameter),
+    scaled(difference<Dimension>(difference<Dimension>(ringRadius, tube), 0.5), rodDiameter),
   );
-  const hookY = sub<Dimension>(
+  const hookY = difference<Dimension>(
     mountHeight,
-    mul(sub<Dimension>(mul<Dimension>(2, ringRadius), 0.5), rodDiameter),
+    scaled(difference<Dimension>(scaled<Dimension>(2, ringRadius), 0.5), rodDiameter),
   );
 
   const parts = SIDES.flatMap(
@@ -84,15 +84,15 @@ export function createCurtainArchetype(
         id: `${name}-ring`,
         shape: {
           type: "torus",
-          radius: mul(ringRadius, rodDiameter),
-          tube: mul(tube, rodDiameter),
+          radius: scaled(ringRadius, rodDiameter),
+          tube: scaled(tube, rodDiameter),
         },
         surface: "aluminium",
         color: colors.rings,
       },
       {
         id: `${name}-finial`,
-        shape: { type: "sphere", radius: mul(finial, rodDiameter) },
+        shape: { type: "sphere", radius: scaled(finial, rodDiameter) },
         surface: "aluminium",
         color: colors.rod,
       },
@@ -100,17 +100,17 @@ export function createCurtainArchetype(
         id: `${name}-bracket`,
         shape: {
           type: "strut",
-          radius: mul(bracket, rodDiameter),
+          radius: scaled(bracket, rodDiameter),
           from: {
             part: null,
-            offset: { x: mul(way, rodEnd), y: mountHeight },
+            offset: { x: scaled(way, rodEnd), y: mountHeight },
           },
           to: {
             part: null,
             offset: {
-              x: mul(way, rodEnd),
+              x: scaled(way, rodEnd),
               y: mountHeight,
-              z: mul(-1, wallGap),
+              z: scaled(-1, wallGap),
             },
           },
         },
@@ -129,10 +129,10 @@ export function createCurtainArchetype(
     >[] => [
       placeAt(
         `${name}-hem`,
-        { x: mul(mul<never>(0.5, way), hemWidth), y: hookY },
+        { x: scaled(scaled<never>(0.5, way), hemWidth), y: hookY },
         { y: "max" },
       ),
-      placeAt(`${name}-finial`, { x: mul(way, rodEnd), y: mountHeight }),
+      placeAt(`${name}-finial`, { x: scaled(way, rodEnd), y: mountHeight }),
       {
         parent: { part: null, turn: { z: 90 } },
         child: { part: `${name}-ring` },
@@ -142,7 +142,7 @@ export function createCurtainArchetype(
   /** The leading ring of a side, whose frame runs outward. */
   const lead = (way: 1 | -1) => ({
     part: null,
-    offset: { x: mul<Dimension>(way, hemWidth), y: ringY },
+    offset: { x: scaled<Dimension>(way, hemWidth), y: ringY },
     facing: { out: { x: 0, y: 1, z: 0 }, along: { x: way, y: 0, z: 0 } },
   });
   const joints = SIDES.map(
@@ -163,9 +163,9 @@ export function createCurtainArchetype(
         type: "line",
         along: "x",
         align: "min",
-        length: sub<Dimension>({ dimension: "panelWidth" }, hemWidth),
+        length: difference<Dimension>({ dimension: "panelWidth" }, hemWidth),
       },
-      count: add<Dimension>({ dimension: "spacings" }, 1),
+      count: sum<Dimension>({ dimension: "spacings" }, 1),
       joints: [
         {
           id: `${name}Ring`,
@@ -199,7 +199,7 @@ export function createCurtainArchetype(
           at: {
             part: `${name}-ring`,
             axes: "model",
-            offset: { y: sub(hookY, ringY) },
+            offset: { y: difference(hookY, ringY) },
             facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
           },
         },
@@ -247,7 +247,7 @@ export function createCurtainArchetype(
         type: "clear",
         things: SIDES.map(({ name }) => `${name}-ring`),
         normal: { x: 0, y: 0, z: 1 },
-        offset: mul(-1, wallGap),
+        offset: scaled(-1, wallGap),
       },
     ],
     parts: [
@@ -258,7 +258,7 @@ export function createCurtainArchetype(
           radius: rodRadius,
           from: {
             part: null,
-            offset: { x: mul(-1, rodEnd), y: mountHeight },
+            offset: { x: scaled(-1, rodEnd), y: mountHeight },
           },
           to: { part: null, offset: { x: rodEnd, y: mountHeight } },
         },
@@ -274,7 +274,7 @@ export function createCurtainArchetype(
           from: { ...wandEnd, offset: { z: wandRadius } },
           to: {
             ...wandEnd,
-            offset: { y: mul(-1, wandLength), z: wandRadius },
+            offset: { y: scaled(-1, wandLength), z: wandRadius },
           },
         },
         surface: "plastic",
@@ -284,7 +284,7 @@ export function createCurtainArchetype(
     connections,
     joints,
     repeats: rings,
-    rig: { couplings: [Drive.follow<Dimension>({ id: "trackRightGear", leader: "track", follower: "trackRight" })] },
+    rig: { couplings: [AutoMovieArchetypeDrive.follow({ id: "trackRightGear", leader: "track", follower: "trackRight" })] },
     sites: touching([
       ...sites,
       {

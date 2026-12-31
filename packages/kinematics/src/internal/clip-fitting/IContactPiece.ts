@@ -1,6 +1,6 @@
-import type { AutoMovieGeometryOutwardIntervalOperations as O } from "@automovie/geometry";
+import type { AutoMovieGeometryOutwardIntervalOperations } from "@automovie/geometry";
 
-type Range = O.IOutwardInterval;
+type Range = AutoMovieGeometryOutwardIntervalOperations.IOutwardInterval;
 
 /** Enclosures on one side of every source key, in the support frame. */
 export interface IContactPiece {

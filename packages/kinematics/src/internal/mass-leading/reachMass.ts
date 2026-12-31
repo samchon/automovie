@@ -224,7 +224,7 @@ export function reachMass(
         continue;
       const arm = V.subtract(rig.rig.joints![link.joint]!.frame.position, from);
       const length = V.length(arm);
-      if (!(length > 0)) continue;
+      if (length === 0) continue;
       const axis = V.scale(arm, 1 / length);
       const along = -V.dot(from, axis);
       if (along === 0) continue;

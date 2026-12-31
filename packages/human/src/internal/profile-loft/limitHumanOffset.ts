@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanSkinPoint } from "./IHumanSkinPoint";
@@ -18,10 +18,10 @@ export function limitHumanOffset(
   depth: number,
 ): number {
   return beside.reduce((least, other) => {
-    const way: AutoMovieVector3Tuple = V.sub(at, other.at);
-    const closes: number = V.dot(way, V.sub(out, other.out));
+    const way: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(at, other.at);
+    const closes: number = AutoMovieGeometrySolidVector.dot(way, AutoMovieGeometrySolidVector.sub(out, other.out));
     return closes > 0
-      ? Math.min(least, CLOSE * V.dot(way, way) / closes)
+      ? Math.min(least, CLOSE * AutoMovieGeometrySolidVector.dot(way, way) / closes)
       : least;
   }, depth);
 }

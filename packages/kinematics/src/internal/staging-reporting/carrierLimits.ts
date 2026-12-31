@@ -91,18 +91,17 @@ export function carrierLimits(
       unit: AutoMovieStagingUnit,
       [least, most]: readonly [number, number],
       read: (borne: IBorne, resolution: number) => IMeasureSource,
-    ): readonly IAskedLimit[] =>
-      limit === undefined
-        ? []
-        : [{
-            ...askLimit(own.link, field, limit, unit, (interval) => {
-              const source: IMeasureSource = sourceParts(
-                borneOver(interval).map((borne) => ({ interval: borne.interval, source: read(borne, READ * limit) })),
-              );
-              return [askWithin(source, least * limit, most * limit, 0, READ * limit)];
-            }),
-            without: flights ??= loads.flightsOf(number, basis.masses),
-          }];
+    ): readonly IAskedLimit[] => {
+      if (limit === undefined) return [];
+      const asked = askLimit(own.link, field, limit, unit, (interval) => {
+        const source: IMeasureSource = sourceParts(
+          borneOver(interval).map((borne) => ({ interval: borne.interval, source: read(borne, READ * limit) })),
+        );
+        return [askWithin(source, least * limit, most * limit, 0, READ * limit)];
+      });
+      flights ??= loads.flightsOf(number, basis.masses);
+      return [{ ...asked, without: flights }];
+    };
     const travel = (of: "gain" | "roll") => (
       { seen }: IBorne,
     ): IMeasureSource =>

@@ -51,7 +51,7 @@ export function surfaceMoments(
         yz += own / 12 * p.y * p.z;
       }
     }
-  if (!(area > 0))
+  if (area <= 0)
     return {
       area: 0, centroid: origin,
       unit: { x: 0, y: 0, z: 0 }, inertiaRotation: { x: 0, y: 0, z: 0, w: 1 },

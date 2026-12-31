@@ -1,12 +1,12 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
@@ -38,7 +38,7 @@ export function placeContactAt(
     const own = motions[1] && displacement(motions[1], second, side);
     if ((motions[0] && !base) || (motions[1] && !own)) return null;
     const bearer: ISitePlace = base
-      ? { ...sites[0], at: Rigid.prepareCompose(base)(sites[0].at) }
+      ? { ...sites[0], at: AutoMovieGeometryRigidTransform.prepareCompose(base)(sites[0].at) }
       : sites[0];
     const other = sites[1];
     // A translation error of the posed limb is a missed pin. It cannot
@@ -47,20 +47,20 @@ export function placeContactAt(
       ? { ...other, at: placeFace(contact.patches.placement, base, own) }
       : contact.patches.pinned
         ? { ...other, at: {
-            position: base ? Rigid.preparePoint(base)(other.at.position) : other.at.position,
-            rotation: own ? Q.multiply(own.rotation, other.at.rotation) : other.at.rotation,
+            position: base ? AutoMovieGeometryRigidTransform.preparePoint(base)(other.at.position) : other.at.position,
+            rotation: own ? AutoMovieGeometryQuaternion.multiply(own.rotation, other.at.rotation) : other.at.rotation,
           } }
-        : own ? { ...other, at: Rigid.prepareCompose(own)(other.at) } : other;
+        : own ? { ...other, at: AutoMovieGeometryRigidTransform.prepareCompose(own)(other.at) } : other;
     const area = outlineContactArea(bearer, face, tolerance);
     if (typeof area !== "string") return { ...at, ...area };
     // A separated patch exerts no force. Retain its bearing face solely
     // to measure how far an externally moved centre has left the edge.
     if (missed && bearer.site?.surface.type === "patch") {
-      const place = Rigid.preparePoint(bearer.at);
+      const place = AutoMovieGeometryRigidTransform.preparePoint(bearer.at);
       missed({
         ...at,
         corners: bearer.site.surface.outline.map(({ x, z }) => place({ x, y: 0, z })),
-        normal: Rigid.prepareDirection(bearer.at)({ x: 0, y: 1, z: 0 }),
+        normal: AutoMovieGeometryRigidTransform.prepareDirection(bearer.at)({ x: 0, y: 1, z: 0 }),
         habit: null,
       });
     }
@@ -69,12 +69,12 @@ export function placeContactAt(
   if (!contact.moves) return at;
   const frame = displacement(contact.moves, second, side);
   if (!frame) return null;
-  const move: (point: Vector) => Vector = Rigid.preparePoint(frame);
+  const move: (point: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieGeometryRigidTransform.preparePoint(frame);
   return {
     ...at,
     corners: at.corners.map(move),
     habit: at.habit && at.habit.map(move),
-    normal: at.normal && Q.rotateVector(frame.rotation, at.normal),
+    normal: at.normal && AutoMovieGeometryQuaternion.rotateVector(frame.rotation, at.normal),
   };
 }
 
@@ -85,18 +85,18 @@ function placeFace(
   base: IAutoMovieRigidTransform | null,
   own: IAutoMovieRigidTransform | null,
 ): IAutoMovieRigidTransform {
-  const under = base ? Rigid.prepareCompose(base)(bearing) : bearing;
-  const over = own ? Rigid.prepareCompose(own)(borne) : borne;
+  const under = base ? AutoMovieGeometryRigidTransform.prepareCompose(base)(bearing) : bearing;
+  const over = own ? AutoMovieGeometryRigidTransform.prepareCompose(own)(borne) : borne;
   const a = reversed ? over : under;
   const b = reversed ? under : over;
-  const actual = directionsBetween(a, Rigid.prepareCompose(b)(facing));
+  const actual = directionsBetween(a, AutoMovieGeometryRigidTransform.prepareCompose(b)(facing));
   for (const [index, value] of held.entries())
     if (value !== null) actual[index] = value;
   const between = frameFromDirections(actual);
   const resolved = reversed
-    ? Rigid.prepareCompose(Rigid.prepareCompose(under)(facing))(Rigid.inverse(between))
-    : Rigid.prepareCompose(Rigid.prepareCompose(under)(between))(Rigid.inverse(facing));
-  return Rigid.prepareCompose(resolved)(offset);
+    ? AutoMovieGeometryRigidTransform.prepareCompose(AutoMovieGeometryRigidTransform.prepareCompose(under)(facing))(AutoMovieGeometryRigidTransform.inverse(between))
+    : AutoMovieGeometryRigidTransform.prepareCompose(AutoMovieGeometryRigidTransform.prepareCompose(under)(between))(AutoMovieGeometryRigidTransform.inverse(facing));
+  return AutoMovieGeometryRigidTransform.prepareCompose(resolved)(offset);
 }
 
 function displacement(
@@ -106,12 +106,12 @@ function displacement(
 ): IAutoMovieRigidTransform | null {
   if (transport) return prepareContactTransport(transport, interval)(second, side)?.at ?? null;
   const values: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
-  if (place) Cubic.readStagedCurve(place, second, side, values, undefined, 0);
+  if (place) AutoMovieGeometryCubicPieceOperations.readStagedCurve(place, second, side, values, undefined, 0);
   if (attitude)
-    Cubic.readStagedCurve(attitude, second, side, values, undefined, 3);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(attitude, second, side, values, undefined, 3);
   const { position, rotation: turned }: IAutoMovieRigidTransform = readLinkFrame(
     values,
     0,
   );
-  return { position, rotation: Q.normalize(turned) };
+  return { position, rotation: AutoMovieGeometryQuaternion.normalize(turned) };
 }

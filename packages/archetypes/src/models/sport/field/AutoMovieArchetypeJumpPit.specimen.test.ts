@@ -5,7 +5,7 @@ import { test } from "vitest";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeJumpPit as JumpPit } from "./AutoMovieArchetypeJumpPit";
+import { AutoMovieArchetypeJumpPit } from "./AutoMovieArchetypeJumpPit";
 
 test("The board and compressible sand have separate depths below takeoff", () => {
   const compiler = new AutoMovieCompiler();
@@ -14,7 +14,7 @@ test("The board and compressible sand have separate depths below takeoff", () =>
       area: 0.01, rows: [{ force: 75, depth: 0.003 }, { force: 150, depth: 0.006 }],
       greatest: 0.008,
     };
-    const part = JumpPit.part({
+    const part = AutoMovieArchetypeJumpPit.part({
       kind: "longJump", boardLength: 1.3, boardWidth: 0.24, boardDepth: 0.12,
       gap: 2, reach: 11, width: 3, sandDepth: 0.34, pressed,
       colors: { board: "#125368", sand: "#235391" },

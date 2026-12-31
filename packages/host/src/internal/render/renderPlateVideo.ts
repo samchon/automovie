@@ -87,7 +87,10 @@ async function deliver(
   const draw = session.frame;
   let closing: Promise<void> | undefined;
   const active = (): boolean => closing === undefined && session.frame === draw && loaded.attached();
-  const close = (): Promise<void> => closing ??= session.close();
+  const close = (): Promise<void> => {
+    closing ??= session.close();
+    return closing;
+  };
   return finishRender(async () => {
     let inputs: IRenderInputs | undefined;
     let checkpoint: AutoMovieHostRender.ICheckpoint | undefined;

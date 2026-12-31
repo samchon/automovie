@@ -19,10 +19,15 @@ import { loadSweepSpine } from "./loadSweepSpine";
 import { mitreRings } from "./mitreRings";
 import { readKnotShare } from "./readKnotShare";
 
-/** Read a sweep's path as a curve through its points or as straight lengths between them. */
+/**
+ * Read a sweep's path as a curve through its points or as straight lengths between them.
+ *
+ * @param fixed Whether every section keeps the axes of the start, so a curve carries none.
+ */
 export function prepareSweepSpine(
   input: IAutoMovieSweepSpine,
-): IAutoMovieResult<ISweepSpine, IAutoMovieGeometryError, null> {
+  fixed: boolean = false,
+):IAutoMovieResult<ISweepSpine, IAutoMovieGeometryError, null> {
   const points: IAutoMovieVector3[] = [];
   let sources: number[] | undefined;
   for (const [i, point] of input.points.entries()) {
@@ -45,17 +50,18 @@ export function prepareSweepSpine(
       return refuseGeometry("surface", error.message, { path: `$input.spine.points[${i}]`, value: point });
     }
   }
-  return transport({ ...input, points }, sources);
+  return transport({ ...input, points }, sources, fixed);
 }
 
 function transport(
   spine: Parameters<typeof loadSweepSpine>[0],
   sources: readonly number[] | undefined,
+  fixed: boolean,
 ): IAutoMovieResult<ISweepSpine, IAutoMovieGeometryError, null> {
   if (spine.corners !== "mitred") {
-    const loaded = loadSweepSpine(spine, true, sources);
+    const loaded = loadSweepSpine(spine, fixed ? "start" : true, sources);
     if (!loaded.success) return loaded;
-    const { length, frame } = loaded.value;
+    const { length, point, frame } = loaded.value;
     return {
       ...loaded,
       value: {
@@ -63,6 +69,7 @@ function transport(
         // Points that fall together share one place.
         points: chordShares(spine.points).filter((at, k, all) => k === 0 || at > all[k - 1]!),
         round: true,
+        point,
         frame,
         next: () => null,
       },
@@ -95,19 +102,24 @@ function transport(
   const points: number[] = rings.map(({ along }, k) =>
     k + 1 === rings.length ? 1 : along / length,
   );
+  /** Write the place at `u` and return the ring whose frame belongs to it. */
+  const place = (u: number, out: Float64Array, at: number): number => {
+    const [k, share] = readKnotShare(points, u);
+    const from: IAutoMovieVector3 = rings[k]!.frame.origin;
+    const to: IAutoMovieVector3 = rings[Math.min(k + 1, rings.length - 1)]!.frame.origin;
+    out[at] = from.x + (to.x - from.x) * share;
+    out[at + 1] = from.y + (to.y - from.y) * share;
+    out[at + 2] = from.z + (to.z - from.z) * share;
+    // The frame of a ring belongs to the length that ends there.
+    return share === 0 ? k : k + 1;
+  };
   return { success: true, ...(warnings.length && { warnings }), value: {
     length,
     points,
     round: false,
+    point: place,
     frame: (u, out, at): void => {
-      const [k, share] = readKnotShare(points, u);
-      // The frame of a ring belongs to the length that ends there.
-      const { frame: { x, y, normal } } = rings[share === 0 ? k : k + 1]!;
-      const from: IAutoMovieVector3 = rings[k]!.frame.origin;
-      const to: IAutoMovieVector3 = rings[Math.min(k + 1, rings.length - 1)]!.frame.origin;
-      out[at] = from.x + (to.x - from.x) * share;
-      out[at + 1] = from.y + (to.y - from.y) * share;
-      out[at + 2] = from.z + (to.z - from.z) * share;
+      const { frame: { x, y, normal } } = rings[place(u, out, at)]!;
       out[at + 3] = x.x;
       out[at + 4] = x.y;
       out[at + 5] = x.z;

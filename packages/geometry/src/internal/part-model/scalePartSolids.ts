@@ -45,6 +45,13 @@ export function scalePartSolids(
             halfExtents: scaleVec(solid.halfExtents),
           };
         case "hull": {
+          const capsule = solid.affineCapsule;
+          const affineCapsule = capsule && {
+            a: scaleVec(capsule.a),
+            b: scaleVec(capsule.b),
+            radii: scaleVec(capsule.radii),
+            excess: capsule.excess * factor,
+          };
           if (
             cell !== null &&
             cell !== undefined &&
@@ -56,18 +63,21 @@ export function scalePartSolids(
             return {
               ...solid,
               transform,
+              ...(affineCapsule && { affineCapsule }),
               points: scaledCell.points,
               ...(scaledCell.hull !== undefined ? { hull: scaledCell.hull } : {}),
             };
           }
           const { points, hull } = scalePartHull(
             solid.points,
-            solid.hull ?? cell?.hull,
+            // The hull of the cell describes the points of the cell alone.
+            solid.hull ?? (solid.points === cell?.points ? cell.hull : undefined),
             factor,
           );
           return {
             ...solid,
             transform,
+            ...(affineCapsule && { affineCapsule }),
             points,
             ...(hull !== undefined ? { hull } : {}),
           };

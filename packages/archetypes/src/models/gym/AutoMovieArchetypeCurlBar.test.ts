@@ -8,11 +8,11 @@ import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeCurlBar } from "./AutoMovieArchetypeCurlBar";
-import { AutoMovieArchetypeSleeve as Sleeve } from "./AutoMovieArchetypeSleeve";
+import { AutoMovieArchetypeSleeve } from "./AutoMovieArchetypeSleeve";
 
 const { mass: barMass, ...barRest } = GYM_INPUTS.curlBar;
 const bar = { ...barRest, massKg: barMass } as const;
-const disc = Sleeve.plate({ outerDiameter: 0.28, boreDiameter: 0.0504, thickness: 0.05, kg: 10 });
+const disc = AutoMovieArchetypeSleeve.plate({ outerDiameter: 0.28, boreDiameter: 0.0504, thickness: 0.05, kg: 10 });
 
 describe("AutoMovieArchetypeCurlBar", (): void => {
   test("builds bare and loaded curl bars with slanted grips and spinning sleeves", (): void => {

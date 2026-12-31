@@ -1,11 +1,11 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedContact,
   IAutoMovieStagedCurve,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
@@ -45,16 +45,16 @@ export function readContactForces(
   let values: Float64Array | undefined;
   const sample = (curve: IAutoMovieStagedCurve): Float64Array => {
     values ??= new Float64Array(3);
-    Cubic.readStagedCurve(curve, span.begin, span.side ?? "right", values);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, span.begin, span.side ?? "right", values);
     return values;
   };
-  const direct = (curve: IAutoMovieStagedCurve): Vector => {
+  const direct = (curve: IAutoMovieStagedCurve): IAutoMovieVector3 => {
     if (instant) {
       const one = sample(curve);
-      return V.normalize(turn.enter({ x: one[0]!, y: one[1]!, z: one[2]! }));
+      return AutoMovieGeometryVector3.normalize(turn.enter({ x: one[0]!, y: one[1]!, z: one[2]! }));
     }
     const { x, y, z }: ILevelPolynomials = cutLevelCurve(curve, span, turn);
-    return V.normalize({
+    return AutoMovieGeometryVector3.normalize({
       x: readPolynomial(x, at),
       y: readPolynomial(y, at),
       z: readPolynomial(z, at),

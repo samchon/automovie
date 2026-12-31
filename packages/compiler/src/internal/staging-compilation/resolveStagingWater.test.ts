@@ -19,6 +19,8 @@ import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { prepareEnvironmentWaves } from "../session/prepareEnvironmentWaves";
+import { resolveStagingWater } from "./resolveStagingWater";
 
 const STILL = { x: 0, y: 0, z: 0 };
 const QUARTER = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
@@ -219,14 +221,9 @@ for (const waves of [
     assert.notDeepEqual(manual, sample(compiler, point, null));
     const prepared = AutoMoviePhysicsFluidWaves.prepare(waves, 9.80665);
     assert.ok(prepared.success);
-    const query = AutoMovieGeometryEnvironment.prepareWaterQuery({ waters: [{
-      id: "yard/bank/water/pool", path: SELECTED.water.path, frame, restLevel: 1,
-      levelAnchor: { x: 2, y: 1, z: 6 }, regionSpaceId: null, unbounded: false,
-      bedDepth: 2, waves, medium: MEDIUM,
-      outline: [{ x: 3, y: 1.5 }, { x: 5, y: 1.5 }, { x: 5, y: 2.5 }, { x: 3, y: 2.5 }],
-      bounds: { min: { x: 3.5, y: -1, z: 1 }, max: { x: 4.5, y: 1, z: 3 } },
-    }] });
-    assert.deepEqual(query.faults, []);
+    const query = AutoMovieGeometryEnvironment.prepareWaterQuery({
+      waters: [turnedPool(waves)], prepareWaves: prepareEnvironmentWaves,
+    });
     for (const second of [0, 0.1, 0.625, 0]) {
       const particle: IAutoMovieVector3 = prepared.value.particle(4, 2, second);
       const x: number = 2 + particle.z;
@@ -250,5 +247,85 @@ for (const waves of [
       }
     }
     assert.equal(query.wavesPreparedCount, 1);
+    assert.deepEqual(query.faults, []);
   });
+}
+
+test("tells a sea that would fold once, and moves the body as the sea of the told choppiness does", () => {
+  const rough = {
+    type: "sea", seed: "bay", wind: { x: 4, y: 0, z: 0 }, shortest: 0.1, count: 32, choppiness: 1, level: 0.375,
+  } as const;
+  const limit = AutoMoviePhysicsFluidWaves.prepare(rough, 9.80665).warnings?.[0]?.feasible?.maximum;
+  assert.ok(typeof limit === "number" && limit > 0 && limit < 1, String(limit));
+  using compiler = new AutoMovieCompiler();
+  const point = { x: 4, y: 1.375, z: 2 };
+  const float = (waves: Waves) => {
+    assert.ok(compiler.replace([pool(false, waves)]).success);
+    const { warnings = [] } = compiler.staging.motion({ staging: buoyTrial(point, SELECTED) });
+    return {
+      told: warnings.filter(({ reason }) => reason.includes("fold over")).length,
+      frames: sample(compiler, point, SELECTED),
+    };
+  };
+  const limited = float(rough);
+  const stated = float({ ...rough, choppiness: limit });
+  assert.deepEqual([limited.told, stated.told], [1, 0]);
+  assert.deepEqual(limited.frames, stated.frames);
+});
+
+test.each([2, 4])("admits the waves of one water once for %i statements, and refuses them once without gravity", (count) => {
+  let admitted: number = 0;
+  let environments: number = 0;
+  const waves = {
+    type: "gerstner" as const, level: 0.375, waves: [{
+      length: 2, direction: { x: 1, y: 0, z: 0 }, steepness: 0.5,
+      get amplitude(): number {
+        ++admitted;
+        return 0.125;
+      },
+    }],
+  };
+  const trial = buoyTrial(STILL, SELECTED);
+  const float = trial.statements.at(-1);
+  assert.ok(float?.type === "influence");
+  const statements = Array.from({ length: count }, (_, i) => ({ ...float, id: `float-${i}` }));
+  const resolve = (staging: IAutoMovieStaging) => resolveStagingWater(staging, () => {
+    ++environments;
+    return { success: true, value: [turnedPool(waves)] };
+  });
+  /** The world height of each surface, and whether it moves. */
+  const surfaces = (staging: IAutoMovieStaging | null) => staging?.statements.map((statement) => {
+    assert.ok(statement.type === "influence" && statement.law.type === "fluid");
+    const { surface, waves: moving } = statement.law;
+    assert.ok(surface.type === "offset");
+    return [surface.by.position.y, moving !== undefined];
+  });
+
+  const together = resolve({ ...trial, statements });
+  assert.ok(together.success);
+  assert.deepEqual([admitted, environments], [1, 1]);
+  assert.deepEqual(surfaces(together.value), statements.map(() => [1.375, true]));
+  // A staging for each statement admits the same waves as often as there are statements.
+  for (const statement of statements) assert.ok(resolve({ ...trial, statements: [statement] }).success);
+  assert.deepEqual([admitted, environments], [1 + count, 1 + count]);
+
+  const weightless = resolve({ ...trial, gravity: STILL, statements });
+  assert.ok(!weightless.success);
+  assert.deepEqual(weightless.errors.map(({ segments, value }) => [segments, value]), [[["gravity"], 0]]);
+  // Waves that nobody can run leave the water at its rest level.
+  assert.deepEqual(surfaces(weightless.value), statements.map(() => [1, false]));
+});
+
+/** The pool of a turned bank as the environment compiles it. */
+function turnedPool(
+  waves: NonNullable<Waves>,
+): Parameters<typeof AutoMovieGeometryEnvironment.prepareWaterQuery>[0]["waters"][number] {
+  return {
+    id: "yard/bank/water/pool", path: SELECTED.water.path, restLevel: 1,
+    frame: { position: { x: 2, y: 0, z: 6 }, rotation: QUARTER },
+    levelAnchor: { x: 2, y: 1, z: 6 }, regionSpaceId: null, unbounded: false,
+    bedDepth: 2, waves, medium: MEDIUM,
+    outline: [{ x: 3, y: 1.5 }, { x: 5, y: 1.5 }, { x: 5, y: 2.5 }, { x: 3, y: 2.5 }],
+    bounds: { min: { x: 3.5, y: -1, z: 1 }, max: { x: 4.5, y: 1, z: 3 } },
+  };
 }

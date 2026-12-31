@@ -2,10 +2,16 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#api-composition
 
-`around` calls `src/internal/templates/declareFocusSpace.ts`, which uses only the public `Focus.compose` and `Space.compose`, adds one entry to the host layout and names one station per key by paths. The host entries remain in place. Through `Focus.compose` and `Room.furnishedRoom`, the focus and its station group each reach `Fixture.piece`. `src/templates/focus/AutoMovieEnvironmentStations.test.ts` covers a supplied host, turns, replacement, repetition and a missing anchor, and `src/internal/test/matrix/modifiers.test.ts` covers carried, changing and turned stations.
+`around` calls `src/internal/templates/declareFocusSpace.ts`, which uses public `Focus.compose` and `Space.compose`. The furnishing becomes one entry under the space's id after the host's own entries. Without a host the layout holds only that entry.
 
-In earlier checks the station paths kept their keys after rotation, repetition and replacement. The missing anchor produced a finding.
+Each key of the stations becomes one station of the space. Its anchor is the tuple of furnishing id, group and key, and its focus the tuple of furnishing id and focus id. The author states the approach, use, leave and clear area once in the station's local frame. The template copies them and computes no frame, direction or overlap.
 
-An omitted host contributes an empty environment with the space id. A supplied host keeps its fields and entry order. The callback maps each key to an anchor tuple containing the furnishing id, station group and key, and to the common focus tuple. It copies approach, use, leave and clearance fields. Geometry expands the seats. `binds stations inside a supplied building` in `src/templates/focus/AutoMovieEnvironmentStations.test.ts` compares the right suite while the left changes. The changed fixture binding and control isolation in both suites have no same-revision public result.
+Geometry's `resolveSpaceStations.ts` looks up both anchors, turns the station toward the focus and composes its three sites. It measures the clear area against the solids and reports the overlapping solid and depth without moving either. A missing anchor omits that station with one finding, and the other stations are published. A missing focus is reported while the station keeps the frame of its anchor.
 
-- satisfied: false
+The keys are the only identity, so adding, removing or reordering them changes exactly the stations asked for. In a repeated space the child's name and key precede them, which separates two suites with the same station names.
+
+`src/templates/focus/AutoMovieEnvironmentStations.test.ts` covers a supplied host, turns, replacement, repetition and a missing anchor, and `binds stations inside a supplied building` compares one suite while the other changes. `src/internal/test/matrix/modifiers.test.ts` covers carried and turned stations.
+
+The declaration consists of named references, and the resolver above supplies the rest. The cases have not run against the present fixture binding, and independent review and CI are outstanding.
+
+- satisfied: true

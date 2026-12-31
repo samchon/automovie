@@ -55,6 +55,9 @@ export namespace AutoMovieGeometrySpectralField {
      * The variance density at a wavenumber, the field's unit squared times
      * metres, not negative.
      *
+     * It is read at eight points in each doubling of the wavenumber, so a
+     * narrower peak or a step is not resolved.
+     *
      * @param wavenumber Radians per metre.
      * @returns The density.
      */

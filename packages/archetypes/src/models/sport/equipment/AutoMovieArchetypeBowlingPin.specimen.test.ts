@@ -6,12 +6,12 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeBowlingPin as BowlingPin } from "./AutoMovieArchetypeBowlingPin";
+import { AutoMovieArchetypeBowlingPin } from "./AutoMovieArchetypeBowlingPin";
 
 test("The measured pin narrows between its belly and its head", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = BowlingPin.part({
+    const part = AutoMovieArchetypeBowlingPin.part({
       height: 0.39, baseDiameter: 0.052, bellyDiameter: 0.124, bellyHeight: 0.12,
       neckDiameter: 0.048, neckHeight: 0.25, headDiameter: 0.066,
       massKg: 1.55,

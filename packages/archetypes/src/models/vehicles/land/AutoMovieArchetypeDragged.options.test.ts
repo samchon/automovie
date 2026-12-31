@@ -10,20 +10,20 @@ import { prepareArchetype } from "../../../internal/test/archetypes/prepareArche
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeDragged as Dragged } from "./AutoMovieArchetypeDragged";
+import { AutoMovieArchetypeDragged } from "./AutoMovieArchetypeDragged";
 
 test("drawn harrow refuses a fractional number of tines on each bar", () => {
   const harrow = {
     kind: "harrow", mass: 95, width: 1.2, length: 1.6, height: 0.18,
     barWidth: 0.05, barHeight: 0.06, tines: { bars: 3, each: 2.5 },
   } as const;
-  assertArchetypeFault(Dragged.create(harrow), /each/);
-  refusePart(Dragged.part(harrow), /each/);
+  assertArchetypeFault(AutoMovieArchetypeDragged.create(harrow), /each/);
+  refusePart(AutoMovieArchetypeDragged.part(harrow), /each/);
 });
 
 test("drawn harrow puts two iron tines through each of three wooden bars down to the ground", () => {
   const colors = { metal: "#363041", wood: "#bd9050" };
-  const harrow = (bars: number, each: number) => Dragged.part({
+  const harrow = (bars: number, each: number) => AutoMovieArchetypeDragged.part({
     kind: "harrow", width: 1.2, length: 1.6, height: 0.18,
     barWidth: 0.05, barHeight: 0.06, tines: { bars, each }, colors,
   });
@@ -55,7 +55,7 @@ test("drawn harrow puts two iron tines through each of three wooden bars down to
 
 test("drawn plough puts the two handles behind the share and the hitch ahead of it", () => {
   const sizes = { kind: "plough", length: 2.4, height: 0.55, handleHeight: 1.05, handleSpread: 0.74 } as const;
-  const { model, site } = prepareArchetype(Dragged.create({ ...sizes, width: 0.25, mass: 60 }));
+  const { model, site } = prepareArchetype(AutoMovieArchetypeDragged.create({ ...sizes, width: 0.25, mass: 60 }));
   assertNear(model.properties!.mass, 60, "plough");
   for (const [name, x, y, z] of [
     ["leftGrip", 0.37, 1.05, -1.2], ["rightGrip", -0.37, 1.05, -1.2], ["coupling", 0, 0.55, 1.2],
@@ -63,11 +63,11 @@ test("drawn plough puts the two handles behind the share and the hitch ahead of 
     const point = site(name);
     assertTriple([point.x, point.y, point.z], [x, y, z], name);
   }
-  readPart(Dragged.part(sizes), (plough) => {
+  readPart(AutoMovieArchetypeDragged.part(sizes), (plough) => {
     plough.stands("leftGrip", [0.37, 1.05, -1.2]);
     plough.stands("rightGrip", [-0.37, 1.05, -1.2]);
     plough.stands("coupling", [0, 0.55, 1.2]);
     plough.stands("share", [0, 0, 0], [0, 1, 0]);
   });
-  refusePart(Dragged.part({ ...sizes, handleSpread: 0 }), /handleSpread/);
+  refusePart(AutoMovieArchetypeDragged.part({ ...sizes, handleSpread: 0 }), /handleSpread/);
 });

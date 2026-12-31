@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieDirections,
@@ -115,11 +115,11 @@ export function writeClipStatements(
   const event = (i: number) => frames[i - 1]?.jumps === true;
   const point = (i: number, velocity = rates[i]!.travel) => ({
     place: vectorAt(poses[i]!.root, 0),
-    velocity: V.scale(vectorAt(velocity, 0), 1 / pace),
+    velocity: AutoMovieGeometryVector3.scale(vectorAt(velocity, 0), 1 / pace),
   });
   const attitude = (i: number) => ({
     rotation: quaternionAt(poses[i]!.root, 3),
-    rate: V.scale(vectorAt(rates[i]!.turning, 0), M.degrees(1) / pace),
+    rate: AutoMovieGeometryVector3.scale(vectorAt(rates[i]!.turning, 0), AutoMovieGeometryMath.degrees(1) / pace),
   });
   const movedAt = (i: number) => event(i) && rates[i]!.travel.some((v, axis) =>
     v !== rates[i - 1]!.travel[axis] || poses[i]!.root[axis] !== poses[i - 1]!.root[axis]);
@@ -177,9 +177,9 @@ export function writeClipStatements(
           if (keys[i + 1]?.time === time) return [];
           const prior = keys[i - 1];
           return [{
-            at: instant(time), place, velocity: V.scale(velocity, 1 / pace),
-            ...(prior?.time === time && (V.distance(place, prior.place) || V.distance(velocity, prior.velocity))
-              ? { incoming: { place: prior.place, velocity: V.scale(prior.velocity, 1 / pace) } } : {}),
+            at: instant(time), place, velocity: AutoMovieGeometryVector3.scale(velocity, 1 / pace),
+            ...(prior?.time === time && (AutoMovieGeometryVector3.distance(place, prior.place) || AutoMovieGeometryVector3.distance(velocity, prior.velocity))
+              ? { incoming: { place: prior.place, velocity: AutoMovieGeometryVector3.scale(prior.velocity, 1 / pace) } } : {}),
           }];
         }),
         attitude: { type: "free" },

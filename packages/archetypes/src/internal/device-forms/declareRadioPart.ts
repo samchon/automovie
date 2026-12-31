@@ -152,7 +152,7 @@ export function declareRadioPart(
       },
       ...Object.fromEntries(
         knobs.map(({ name, x, top, diameter }) => [
-          name,
+          `${name}Grip`,
           {
             at: [x, top, 0],
             surface: { type: "round", radius: scaled<string>(0.5, diameter) },

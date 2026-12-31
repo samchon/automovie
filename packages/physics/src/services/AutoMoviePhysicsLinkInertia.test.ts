@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieCombinePhysicalMassProperties,
   IAutoMovieRigMass,
@@ -125,7 +125,7 @@ describe("Composite link mass and inertia aggregation", (): void => {
           mass: 1,
           centerOfMass: { x: 0, y: 0, z: 0 },
           inertia: { x: 1, y: 2, z: 3 },
-          inertiaRotation: { x: 0, y: 0, z: Math3.sin(half), w: Math3.cos(half) },
+          inertiaRotation: { x: 0, y: 0, z: AutoMovieGeometryMath.sin(half), w: AutoMovieGeometryMath.cos(half) },
         },
       ],
     });
@@ -165,7 +165,7 @@ describe("Composite link mass and inertia aggregation", (): void => {
 
   test("aggregates and rescales nonzero off-diagonal products under 3-axis offsets and rotations", (): void => {
     const half: number = Math.PI / 8;
-    const rotZ45 = { x: 0, y: 0, z: Math3.sin(half), w: Math3.cos(half) };
+    const rotZ45 = { x: 0, y: 0, z: AutoMovieGeometryMath.sin(half), w: AutoMovieGeometryMath.cos(half) };
     function pair(sL: number, sM: number): IAutoMovieRigMass {
       return AutoMoviePhysicsLinkInertia.combine({
         parts: [
@@ -211,8 +211,8 @@ describe("Composite link mass and inertia aggregation", (): void => {
 
   test("rotates part principal axes about X and Y and handles non-empty zero-mass parts", (): void => {
     const half: number = Math.PI / 8;
-    const s: number = Math3.sin(half);
-    const c: number = Math3.cos(half);
+    const s: number = AutoMovieGeometryMath.sin(half);
+    const c: number = AutoMovieGeometryMath.cos(half);
     const rotX = AutoMoviePhysicsLinkInertia.combine({
       parts: [
         {

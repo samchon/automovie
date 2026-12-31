@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { countLimit } from "../authored-measures/countLimit";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
@@ -42,10 +42,10 @@ export function createDeerArchetype(
         fragments: ({ scale }) => antlers
           ? [declareDeerAntlers({
               ...DEER_ANTLER_FORM,
-              curve: M.times(DEER_ANTLER_FORM.curve, scale),
-              tipWidth: M.times(DEER_ANTLER_FORM.tipWidth, scale),
-              baseLong: M.times(DEER_ANTLER_FORM.baseLong, scale),
-              baseShort: M.times(DEER_ANTLER_FORM.baseShort, scale),
+              curve: MEASURE.times(DEER_ANTLER_FORM.curve, scale),
+              tipWidth: MEASURE.times(DEER_ANTLER_FORM.tipWidth, scale),
+              baseLong: MEASURE.times(DEER_ANTLER_FORM.baseLong, scale),
+              baseShort: MEASURE.times(DEER_ANTLER_FORM.baseShort, scale),
               ...params.antlerForm,
             }, params.colors?.antlers ?? DEER_COLORS.antlers)]
           : [],

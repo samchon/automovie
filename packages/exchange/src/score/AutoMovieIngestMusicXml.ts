@@ -1,9 +1,9 @@
 import type { IAutoMovieScore } from "@automovie/interface";
 
 import { decodeMusicXmlScore } from "../internal/musicxml/decodeMusicXmlScore";
-import type { IGraceTimingContext as IScoreGraceTimingContext } from "../internal/score/IGraceTimingContext";
-import type { IGraceTimingDecision as IScoreGraceTimingDecision } from "../internal/score/IGraceTimingDecision";
-import type { IGraceTimingPolicy as IScoreGraceTimingPolicy } from "../internal/score/IGraceTimingPolicy";
+import type * as iGraceTimingContext from "../internal/score/IGraceTimingContext";
+import type * as iGraceTimingDecision from "../internal/score/IGraceTimingDecision";
+import type * as iGraceTimingPolicy from "../internal/score/IGraceTimingPolicy";
 import type { IKeyedScoreReading } from "../internal/score/IKeyedScoreReading";
 import type { IScoreReading } from "../internal/score/IScoreReading";
 import { restateScore } from "../internal/score/restateScore";
@@ -17,13 +17,13 @@ export namespace AutoMovieIngestMusicXml {
   export type IKeyedScore = IKeyedScoreReading;
 
   /** Literal score facts passed to a caller-supplied grace-note timing policy. */
-  export type IGraceTimingContext = IScoreGraceTimingContext;
+  export type IGraceTimingContext = iGraceTimingContext.IGraceTimingContext;
 
   /** Caller-supplied placement and tick duration for an unstated grace step. */
-  export type IGraceTimingDecision = IScoreGraceTimingDecision;
+  export type IGraceTimingDecision = iGraceTimingDecision.IGraceTimingDecision;
 
   /** Caller-supplied timing policy for grace notes omitting format timing attributes. */
-  export type IGraceTimingPolicy = IScoreGraceTimingPolicy;
+  export type IGraceTimingPolicy = iGraceTimingPolicy.IGraceTimingPolicy;
 
   /** Options for keyed projection, separating caller-owned performance timing from decoding. */
   export interface IReadOptions extends IAutoMovieScore.IOptions {

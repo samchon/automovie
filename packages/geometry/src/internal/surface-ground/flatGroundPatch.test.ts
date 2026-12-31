@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 
 import {
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometrySurfaceGroundOperations as SurfaceGround,
+  AutoMovieGeometrySurfaceGroundOperations,
 } from "../../index";
 
 const BOUNDARY = [
@@ -25,7 +25,7 @@ describe("AutoMovieGeometrySurfaceGroundOperations.flatGroundPatch", (): void =>
       boundary: BOUNDARY,
       holes: [],
     };
-    const levelPatch = SurfaceGround.flatGroundPatch(level);
+    const levelPatch = AutoMovieGeometrySurfaceGroundOperations.flatGroundPatch(level);
     assert.ok(levelPatch !== null);
     assert.deepEqual(levelPatch.frame.position, { x: 2, y: 1.5, z: 1 });
     assert.equal(levelPatch.surface.type, "patch");
@@ -38,7 +38,7 @@ describe("AutoMovieGeometrySurfaceGroundOperations.flatGroundPatch", (): void =>
       key: "ramp",
       rule: { kind: "plane", originHeight: 1, slopeX: 0.75, slopeZ: 0 },
     };
-    const rampPatch = SurfaceGround.flatGroundPatch(ramp);
+    const rampPatch = AutoMovieGeometrySurfaceGroundOperations.flatGroundPatch(ramp);
     assert.ok(rampPatch !== null);
     // Midpoint (x=2, z=1): height = 1 + 0.75 * 2 = 2.5.
     assert.ok(Math.abs(rampPatch.frame.position.y - 2.5) < 1e-12);
@@ -72,6 +72,6 @@ describe("AutoMovieGeometrySurfaceGroundOperations.flatGroundPatch", (): void =>
         ],
       ],
     };
-    assert.equal(SurfaceGround.flatGroundPatch(holed), null);
+    assert.equal(AutoMovieGeometrySurfaceGroundOperations.flatGroundPatch(holed), null);
   });
 });

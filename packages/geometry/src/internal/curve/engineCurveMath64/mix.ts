@@ -5,8 +5,8 @@ import { mixCoordinate } from "./mixCoordinate";
 
 /** Interpolate `a + (b - a) t` without clamping. */
 export function mix(
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
+  a: Readonly<AutoMovieVector3Tuple>,
+  b: Readonly<AutoMovieVector3Tuple>,
   t: number,
 ): AutoMovieVector3Tuple {
   if (t === 0) return clone(a);

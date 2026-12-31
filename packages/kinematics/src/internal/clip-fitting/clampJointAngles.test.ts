@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieQuaternion, IAutoMovieRigRange, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -15,9 +15,9 @@ describe("The angles of a joint inside its ranges", (): void => {
     state = (state * 16807) % 2147483647;
     return state / 2147483647;
   };
-  const direction = (): IAutoMovieVector3 => V.normalize(V.create(draw() - 0.5, draw() - 0.5, draw() - 0.5));
+  const direction = (): IAutoMovieVector3 => AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.create(draw() - 0.5, draw() - 0.5, draw() - 0.5));
   const joint = (axes: readonly IAutoMovieVector3[], ball: boolean): IClipMotion => ({
-    link: 1, frame: { position: V.create(0, 0, 0), rotation: Q.identity() }, ball, slides: [],
+    link: 1, frame: { position: AutoMovieGeometryVector3.create(0, 0, 0), rotation: AutoMovieGeometryQuaternion.identity() }, ball, slides: [],
     turns: axes.map((axis, coordinate) => ({ coordinate, axis, spare: false })),
   });
 
@@ -32,7 +32,7 @@ describe("The angles of a joint inside its ranges", (): void => {
       const free: readonly number[] = solveJointAngles(motion, wanted, none, motion.turns.map(() => 0))[0]!.angles
         .map((angle) => angle - 360 * Math.round(angle / 360));
       const { angles, cut } = clampJointAngles(motion, wanted, none, free, (index) => ranges[index]!);
-      const missing = (values: readonly number[]): number => Q.angle(turnClipJoint(motion, values), wanted);
+      const missing = (values: readonly number[]): number => AutoMovieGeometryQuaternion.angle(turnClipJoint(motion, values), wanted);
 
       const inside = (values: readonly number[]): boolean => values.every((value, index) => value >= ranges[index]!.least && value <= ranges[index]!.most);
       assert.ok(inside(angles));
@@ -54,22 +54,22 @@ describe("The angles of a joint inside its ranges", (): void => {
   });
 
   test("a ball shortens its swing along itself onto its border and stops its twist at its bound", (): void => {
-    const motion: IClipMotion = joint([V.create(1, 0, 0), V.create(0, 0, -1), V.create(0, -1, 0)], true);
+    const motion: IClipMotion = joint([AutoMovieGeometryVector3.create(1, 0, 0), AutoMovieGeometryVector3.create(0, 0, -1), AutoMovieGeometryVector3.create(0, -1, 0)], true);
     const bounds: readonly number[] = [60, 30, 45];
     const range = (index: number): IAutoMovieRigRange => ({ least: -bounds[index]!, most: bounds[index]! });
     const bring = (asked: readonly number[]) => clampJointAngles(motion, turnClipJoint(motion, asked), [false, false, false], asked, range);
 
     const { angles, cut } = bring([80, 20, -70]);
     // The border is the ellipse of both bounds.
-    const length: number = M.hypot(80 / 60, 20 / 30);
+    const length: number = AutoMovieGeometryMath.hypot(80 / 60, 20 / 30);
     [80 / length, 20 / length, -45].forEach((value, index) => assert.ok(Math.abs(angles[index]! - value) < 1e-9));
     [80 - 80 / length, 20 - 20 / length, 25].forEach((value, index) => assert.ok(Math.abs(cut[index]! - value) < 1e-9));
     assert.deepEqual(bring([30, -10, 40]), { angles: [30, -10, 40], cut: [0, 0, 0] });
   });
 
   test("tilted ball border clips along ray to box without 53-step bisection", (): void => {
-    const pole = V.normalize(V.create(0.7, 0.7, 0));
-    const from = V.normalize(V.create(-0.7, 0.7, 0));
+    const pole = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.create(0.7, 0.7, 0));
+    const from = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.create(-0.7, 0.7, 0));
     // Uniform 40-degree cone around tilted pole; holdSwing pulls a clamped candidate outside bounds.x.
     const rawRows = [
       { at: 0, most: 40 },
@@ -86,18 +86,18 @@ describe("The angles of a joint inside its ranges", (): void => {
     });
     const motion: IClipMotion = {
       link: 1,
-      frame: { position: V.create(0, 0, 0), rotation: Q.identity() },
+      frame: { position: AutoMovieGeometryVector3.create(0, 0, 0), rotation: AutoMovieGeometryQuaternion.identity() },
       ball: true,
       slides: [],
       turns: [
-        { coordinate: 0, axis: V.create(1, 0, 0), spare: false },
-        { coordinate: 1, axis: V.create(0, 0, -1), spare: false },
-        { coordinate: 2, axis: V.create(0, -1, 0), spare: false },
+        { coordinate: 0, axis: AutoMovieGeometryVector3.create(1, 0, 0), spare: false },
+        { coordinate: 1, axis: AutoMovieGeometryVector3.create(0, 0, -1), spare: false },
+        { coordinate: 2, axis: AutoMovieGeometryVector3.create(0, -1, 0), spare: false },
       ],
       limits: {
         type: "ball",
-        axis: V.create(0, 1, 0),
-        side: V.create(1, 0, 0),
+        axis: AutoMovieGeometryVector3.create(0, 1, 0),
+        side: AutoMovieGeometryVector3.create(1, 0, 0),
         x: { range: { least: -20, most: 10 }, rest: 0 },
         y: { range: { least: -10, most: 60 }, rest: 45 },
         twist: { range: { least: -45, most: 45 }, rest: 0 },

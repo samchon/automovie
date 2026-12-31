@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 
@@ -45,15 +45,15 @@ export function sameSupportContacts(
   return true;
 }
 
-function sameVector(a: Vector | null, b: Vector | null): boolean {
+function sameVector(a: IAutoMovieVector3 | null, b: IAutoMovieVector3 | null): boolean {
   if (a === b) return true;
   if (a === null || b === null) return false;
   return Object.is(a.x, b.x) && Object.is(a.y, b.y) && Object.is(a.z, b.z);
 }
 
 function sameVectors(
-  a: readonly Vector[] | null,
-  b: readonly Vector[] | null,
+  a: readonly IAutoMovieVector3[] | null,
+  b: readonly IAutoMovieVector3[] | null,
 ): boolean {
   if (a === b) return true;
   if (a === null || b === null || a.length !== b.length) return false;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import type { Profiler } from "node:inspector/promises";
 import path from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
+import { setTimeout } from "node:timers/promises";
 
 import { splitCpuSamples } from "./splitCpuSamples.ts";
 import { locateSource } from "./locateSource.ts";
@@ -49,7 +49,7 @@ async function capture({ url, folder, maps, roots }: streamCpuProfile.ISettings 
     process.send!("ready");
     for (let index = 0; ; ++index) {
       try {
-        await delay(10000, undefined, { signal: done.signal });
+        await setTimeout(10000, undefined, { signal: done.signal });
       } catch (error) {
         if (!done.signal.aborted) throw error;
       }

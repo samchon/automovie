@@ -13,7 +13,7 @@ import { VALVE_MODELS } from "../../../internal/plumbing-fixtures/VALVE_MODELS";
 import { VALVE_UNITS } from "../../../internal/plumbing-fixtures/VALVE_UNITS";
 import { createValve } from "../../../internal/plumbing-fixtures/createValve";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A gate valve on a pipe, whose handwheel lifts the gate. */
 export namespace AutoMovieArchetypeValve {
@@ -134,7 +134,7 @@ export namespace AutoMovieArchetypeValve {
     extends
       Partial<Record<Published, number>>,
       Record<Exclude<Dimension, Published>, number>,
-      Detail.IOptions {
+      AutoMovieArchetypeDetail.IOptions {
     /**
      * `published`, when absent, is a model read. `specimen` is a valve the
      * author measured, who then states its bore, height and wheel.

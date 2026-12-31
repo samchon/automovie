@@ -10,6 +10,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { findingsOf } from "../internal/finding-placing/findingsOf";
 import { modelSource } from "../internal/test/modelSource";
 import { AutoMovieKinematicsRigMaking } from "./AutoMovieKinematicsRigMaking";
 
@@ -29,6 +30,41 @@ function triangle(id: string, positions: number[], given: Partial<IAutoMovieMode
 }
 
 describe("AutoMovieKinematicsRigMaking public controls", (): void => {
+  test("partModel applies the motion allowance to the final scaled occurrence", () => {
+    const part: IAutoMoviePartLeaf = {
+      type: "leaf",
+      ports: {},
+      element: {
+        shape: { type: "box", width: 0.2, height: 0.2, depth: 0.001 },
+        weight: { type: "measured", kg: 0.01 },
+        color: "#808080",
+        roughness: 0.5,
+      },
+      yields: {
+        type: "sheet", along: "x", source: "test", fabric: { bending: 0.005 },
+        accuracy: { traction: 12, compliance: 0.01, tangentVariation: 3, nodalError: 0.00075 },
+      },
+    };
+    const make = (scale: number) => {
+      const assembled = AutoMovieGeometryModel.assemblePart({ id: "square", root: { part, scale } });
+      if (!assembled.success) assert.fail(JSON.stringify(assembled.errors));
+      return AutoMovieKinematicsRigMaking.partModel(assembled.value);
+    };
+    // The full square allows 1 mm. At half scale only 0.5 mm is available.
+    const full = make(1);
+    if (!full.success) assert.fail(JSON.stringify(full.errors));
+    const [sheet] = full.value.loose ?? [];
+    assert.ok(sheet?.type === "sheet" && sheet.triangles.length > 0);
+    assert.deepEqual(full.warnings ?? [], []);
+    const small = make(0.5);
+    assert.equal(small.success, false);
+    assert.deepEqual(small.errors.map(({ producer, kind, value }) => [producer, kind, value]), [
+      ["AutoMoviePhysicsSheetMechanics.cellLength", "undecided", 0.00075],
+    ]);
+    assert.equal(small.value.loose, undefined);
+    assert.deepEqual(make(1), full);
+  });
+
   test("solid converts box, hull, and ground shapes preserving hull points and material fallback", (): void => {
     const hullPoints = [
       { x: 0, y: 0, z: 0 },
@@ -212,6 +248,36 @@ describe("AutoMovieKinematicsRigMaking public controls", (): void => {
       ),
       staticRig,
     );
+  });
+
+  test("model tells a drag without a side once, and carries the drag and the rolling of a single ball", (): void => {
+    const compile = (...parts: readonly string[]) => {
+      const made = AutoMovieKinematicsRigMaking.model(modelSource({
+        fixedParts: parts,
+        solids: Object.fromEntries(parts.map((id) => [id, [{
+          kind: "sphere", id, material: "felt", radius: 0.1, transform: STILL,
+        } satisfies IAutoMovieRigSolid]])),
+        drag: { coefficient: 0.5, area: 0.02 },
+        outcome: { rolling: 0.03, embed: 0.1 },
+      }));
+      assert.ok(made.value !== null);
+      const told = findingsOf(made);
+      return {
+        flow: made.value.links[0]!.flow,
+        rolling: made.value.materials?.find(({ id }) => id === "felt")?.rolling,
+        drags: told.filter(({ expected }) => expected.includes("drag was measured")).map(({ severity, kind }) => [severity, kind]),
+        impacts: told.map(({ value }) => value).filter((value) => typeof value === "string" && value.includes("embed")),
+      };
+    };
+    const one = compile("ball");
+    // 0.5 over 0.02 square metres, spread over the disc of the ball. Its rolling is a length on that radius.
+    assert.ok(nclose(one.flow!.drag! * Math.PI * 0.01, 0.01, 0.00001));
+    assert.ok(nclose(one.rolling!, 0.003, 0.000003));
+    assert.deepEqual([one.drags, one.impacts], [[], ["embed"]]);
+    // Two balls are no single one, so both measurements are lost, and each of them is told once.
+    const two = compile("ball", "twin");
+    assert.deepEqual([two.flow, two.rolling], [undefined, undefined]);
+    assert.deepEqual([two.drags, two.impacts], [[["warning", "missing"]], ["rolling, embed"]]);
   });
 
   test("model and partModel compile clean rigs, reuse supplied fills and zero-home joints, and keep edit/restore parity", (): void => {

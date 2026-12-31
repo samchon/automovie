@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBearing } from "./IBearing";
 import type { ISupportContact } from "./ISupportContact";
@@ -7,8 +7,8 @@ import type { ISupportContact } from "./ISupportContact";
 /** Prepare the forces of one contact about the mean of all. */
 export function prepareBearing(
   { point, normal, friction, pull }: ISupportContact,
-  middle: Vector,
-  arm: Vector = {
+  middle: IAutoMovieVector3,
+  arm: IAutoMovieVector3 = {
     x: point.x - middle.x,
     y: point.y - middle.y,
     z: point.z - middle.z,

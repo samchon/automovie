@@ -85,9 +85,12 @@ export function heldGarmentParticles(
           if (onRim.has(particle)) continue;
           let level = distances?.get(i);
           if (level === undefined) {
-            const read = section.read ??= prepareBand(
+            section.read ??= prepareBand(
               section.runs, rows.get(id)!.length, deepest.get(opening)!, distances !== undefined,
             );
+            const read = section.read;
+
+
             level = read(topology.flat[i]!);
             distances?.set(i, level);
           }
@@ -123,7 +126,8 @@ export function heldGarmentParticles(
       positions[6 * i + 3] = end.x;
       positions[6 * i + 4] = end.y;
       indices[3 * i] = 2 * i;
-      indices[3 * i + 1] = indices[3 * i + 2] = 2 * i + 1;
+      indices[3 * i + 2] = 2 * i + 1;
+      indices[3 * i + 1] = indices[3 * i + 2]!;
     }
     const search = prepareNearestSurfaceSearch(buildRayHierarchy(positions, indices, probes === 1));
     const query = new Float64Array(3);

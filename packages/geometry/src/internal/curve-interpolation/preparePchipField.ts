@@ -34,6 +34,10 @@ export function preparePchipField(
       throw new Error("PCHIP derivatives need one row per station");
     resolved = derivatives.rows.map(copyRow);
   } else {
+    const start: number[] | undefined =
+      derivatives?.start === undefined ? undefined : copyRow(derivatives.start);
+    const end: number[] | undefined =
+      derivatives?.end === undefined ? undefined : copyRow(derivatives.end);
     for (let i: number = 0; i < widths.length; ++i)
       m.push(y[i]!.map((value: number, k: number): number =>
         pchipSecant(value, y[i + 1]![k]!, widths[i]!),
@@ -43,11 +47,9 @@ export function preparePchipField(
     const slopes: number[] = new Array<number>(x.length);
     for (let k: number = 0; k < dimension; ++k) {
       for (let i: number = 0; i < widths.length; ++i) secants[i] = m[i]![k]!;
-      resolvePchipSlopes(widths, secants, slopes);
+      resolvePchipSlopes(widths, secants, slopes, start?.[k], end?.[k]);
       for (let i: number = 0; i < slopes.length; ++i) resolved[i]![k] = slopes[i]!;
     }
-    if (derivatives?.start !== undefined) resolved[0] = copyRow(derivatives.start);
-    if (derivatives?.end !== undefined) resolved[x.length - 1] = copyRow(derivatives.end);
   }
   return {
     derivatives: resolved,

@@ -10,12 +10,12 @@ import type {
   IAutoMovieRecoveryAnalyticRealizationInput,
 } from "../contracts";
 
-import { recoveryPrismOracle as prism } from "../test/recovery/recoveryPrismOracle";
+import { recoveryPrismOracle } from "../test/recovery/recoveryPrismOracle";
 import { realizeRecoveryAnalyticDomains } from "./realizeRecoveryAnalyticDomains";
 
 describe("realizeRecoveryAnalyticDomains", (): void => {
   /** Two saved square rings at y = 0 and y = 2 mm, one closed group between them. */
-  const saved: prism.Input = prism.makeInput(false);
+  const saved: recoveryPrismOracle.Input = recoveryPrismOracle.makeInput(false);
   const [lowerSection, upperSection] = saved.loft.sections;
   const lower: IAutoMovieCubicBezierCurve64 = lowerSection.loops[0].curve;
   const upper: IAutoMovieCubicBezierCurve64 = upperSection.loops[0].curve;

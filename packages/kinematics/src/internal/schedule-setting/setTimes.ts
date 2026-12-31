@@ -387,7 +387,7 @@ function runSetTimes(
       : undefined;
     if (end && (end.x !== 0 || end.y !== 0 || end.z !== 0)) return;
     const { from, to } = settled.statements[way.statement]!;
-    if (!(schedule.seconds[to]! > schedule.seconds[from]!)) return;
+    if (schedule.seconds[to]! <= schedule.seconds[from]!) return;
     const name: string = `${from}/${to}`;
     for (const { body, coordinate, curve } of joints!) {
       const { times, coefficients } = curve;

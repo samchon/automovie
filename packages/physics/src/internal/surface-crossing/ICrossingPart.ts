@@ -10,6 +10,12 @@ export interface ICrossingPart extends ICrossingForm {
   /** Metres by which a vertex may be wrong. */
   readonly error: number;
 
+  /**
+   * Metres by which rounding may misplace a posed vertex, or a place between two of them, at the
+   * present place.
+   */
+  rounding: number;
+
   /** The label of each vertex, or `null` when it has none. */
   readonly labels: ArrayLike<number> | null;
 

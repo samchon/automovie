@@ -1,11 +1,11 @@
-import type { IAutoMovieGarmentDeclaration as D } from "@automovie/interface";
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
 
 /** A mirror reverses the order of the two runs beside a dart. */
-export function trouserPanels(panels: readonly D.IPiece[]): G.IBlock["ports"] {
-  const waist = (panel: D.IPiece): G.IPort => {
-    const edges = G.panel(panel).ports;
+export function trouserPanels(panels: readonly IAutoMovieGarmentDeclaration.IPiece[]): AutoMovieArchetypeGarment.IBlock["ports"] {
+  const waist = (panel: IAutoMovieGarmentDeclaration.IPiece): AutoMovieArchetypeGarment.IPort => {
+    const edges = AutoMovieArchetypeGarment.panel(panel).ports;
     const waistRuns = panel.runs
       .filter(({ id }) => id.startsWith("waistband"))
       .map(({ id }) => edges[id]!);

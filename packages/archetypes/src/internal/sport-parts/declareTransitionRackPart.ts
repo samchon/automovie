@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTransitionRack } from "../../models/sport/equipment/AutoMovieArchetypeTransitionRack";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -27,12 +27,12 @@ export function declareTransitionRackPart(
   const massKg: Measure = input.massKg ?? 15;
   const colors = { ...SPORT_COLORS.transitionRack, ...input.colors };
 
-  const barR: Measure = M.times(0.5, barDiameter);
-  const legR: Measure = M.times(0.5, legDiameter);
-  const axisY: Measure = M.less(height, barR);
-  const halfLen: Measure = M.times(0.5, length);
+  const barR: Measure = MEASURE.times(0.5, barDiameter);
+  const legR: Measure = MEASURE.times(0.5, legDiameter);
+  const axisY: Measure = MEASURE.less(height, barR);
+  const halfLen: Measure = MEASURE.times(0.5, length);
   // Foot z offset where leg ray stops at y = legR: spread * (axisY - legR) / axisY.
-  const footSpread: Measure = M.times(spread, M.over(M.less(axisY, legR), axisY));
+  const footSpread: Measure = MEASURE.times(spread, MEASURE.over(MEASURE.less(axisY, legR), axisY));
 
   const solids: Record<string, IStandingBodies.Solid> = {
     bar: {
@@ -42,7 +42,7 @@ export function declareTransitionRackPart(
       shape: {
         type: "tube",
         stations: [
-          { y: M.times(-1, halfLen), outer: barR },
+          { y: MEASURE.times(-1, halfLen), outer: barR },
           { y: halfLen, outer: barR },
         ],
       },
@@ -56,7 +56,7 @@ export function declareTransitionRackPart(
     { end: "left", xSign: -1 },
     { end: "right", xSign: 1 },
   ] as const) {
-    const x: Measure = M.times(xSign, halfLen);
+    const x: Measure = MEASURE.times(xSign, halfLen);
     for (const { way, zSign } of [
       { way: "front", zSign: 1 },
       { way: "back", zSign: -1 },
@@ -69,7 +69,7 @@ export function declareTransitionRackPart(
           type: "strut",
           radius: legR,
           round: true,
-          from: { part: null, offset: { x, y: legR, z: M.times(zSign, footSpread) } },
+          from: { part: null, offset: { x, y: legR, z: MEASURE.times(zSign, footSpread) } },
           to: { part: null, offset: { x, y: axisY, z: 0 } },
         },
       };

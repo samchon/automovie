@@ -1,11 +1,11 @@
 import { AutoMovieGeometryMetaball } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
-  AutoMovieVector3Tuple as Point,
+  AutoMovieVector3Tuple,
 } from "@automovie/interface";
 import type {
   IAutoMovieRecoveryError,
-  IAutoMovieRecoveryMetaball as Artifact,
+  IAutoMovieRecoveryMetaball,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
 } from "../contracts";
@@ -22,8 +22,8 @@ import { parseMetaballArtifact } from "./parseMetaballArtifact";
 /** Replay each part independently and retain every partial extraction finding. */
 export function reconstructMetaballs(
   json: string,
-  options: AutoMovieGeometryMetaball.IOptions & Pick<IAutoMovieRecoveryOptions, "cancelled">,
-): IAutoMovieRecoveryResult<Artifact.IReplay> {
+  options: Omit<AutoMovieGeometryMetaball.IOptions, "retain"> & Pick<IAutoMovieRecoveryOptions, "cancelled">,
+): IAutoMovieRecoveryResult<IAutoMovieRecoveryMetaball.IReplay> {
   const operator: IAutoMovieRecoveryResult<never>["operator"] = "metaball-replay-v1";
   const stop: IRecoveryCancellation = {
     probe: options.cancelled,
@@ -33,11 +33,11 @@ export function reconstructMetaballs(
   try {
     const diagnostics: string[] = [];
     const findings: IAutoMovieRecoveryError[] = [];
-    const artifact: Artifact = parseMetaballArtifact(json, diagnostics);
-    const result: Artifact.IReplay = { artifact, parts: [] };
+    const artifact: IAutoMovieRecoveryMetaball = parseMetaballArtifact(json, diagnostics);
+    const result: IAutoMovieRecoveryMetaball.IReplay = { artifact, parts: [] };
     let cancelled: boolean = false;
     for (const part of artifact.parts) {
-      const row: Artifact.ISurface = {
+      const row: IAutoMovieRecoveryMetaball.ISurface = {
         id: part.id,
         mesh: null,
         extraction: [],
@@ -58,8 +58,9 @@ export function reconstructMetaballs(
       const prepared: AutoMovieGeometryMetaball.IPrepared = AutoMovieGeometryMetaball.prepare(
         part.field,
       );
+      // Each field is extracted once and then dropped.
       const extracted: ReturnType<typeof prepared.extract> = prepared.extract(
-        options,
+        { ...options, retain: false },
       );
       if (!extracted.success)
         for (const e of extracted.errors) {
@@ -80,7 +81,7 @@ export function reconstructMetaballs(
       row.mesh = mesh;
       if (mesh?.indices?.length) {
         let maximum: number = 0;
-        const p: Point = [0, 0, 0];
+        const p: AutoMovieVector3Tuple = [0, 0, 0];
         const pos = mesh.positions;
         const idx = mesh.indices;
         const idxLen: number = idx.length;
@@ -110,7 +111,7 @@ export function reconstructMetaballs(
         if (finding.severity === "warning") priorWarnings.push(finding);
         else priorErrors.push(finding);
       const cancel = recoveryCancellation(operator);
-      return interruptedRecovery<Artifact.IReplay>(operator, {
+      return interruptedRecovery<IAutoMovieRecoveryMetaball.IReplay>(operator, {
         success: false,
         value: result,
         errors: [...priorErrors, ...cancel.errors],

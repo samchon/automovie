@@ -2,23 +2,49 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IClosure } from "./IClosure";
+import { closureOpening } from "./closureOpening";
 import { closureRows } from "./closureRows";
 
 const RADIAN: number = Math.PI / 180;
 
+/**
+ * Bound the opening of a loop on a straight way.
+ *
+ * @param bow The farthest that `miss` leaves a straight line within a quarter of the way, 0 for a linear `miss`.
+ */
+function openingOf(
+  miss: IClosure["miss"], met: number, bow: IClosure["opening"] = () => 0,
+): IClosure["opening"] {
+  return (from, to) => closureOpening(miss, from, to, bow(from, to), met);
+}
+
+/** The farthest that `amplitude * sin(angle)` leaves a straight line within a quarter of a way. */
+function sineBow(amplitude: number): IClosure["opening"] {
+  return ([from], [to]) => (amplitude * ((to - from) * RADIAN) ** 2) / 128;
+}
+
 /** A crank on the origin whose rod keeps a slider, with the slider's travel toward the crank. */
 function crankAndSlider(crank: number, rod: number, travel: number): IClosure & { readonly count: () => number } {
   let readings: number = 0;
+  const met: number = 1e-12 * (crank + rod);
+  const miss = (angle: number, slide: number): number => {
+    ++readings;
+    return Math.hypot(crank * Math.cos(angle * RADIAN) - (crank + rod - slide), crank * Math.sin(angle * RADIAN)) - rod;
+  };
   return {
-    miss: (angle, slide) => {
-      ++readings;
-      return Math.hypot(crank * Math.cos(angle * RADIAN) - (crank + rod - slide), crank * Math.sin(angle * RADIAN)) - rod;
-    },
+    miss,
+    // The second derivative of a distance is at most the acceleration and the squared speed over the distance.
+    opening: openingOf(miss, met, ([from, start], [to, end]) => {
+      const turn: number = Math.abs(to - from) * RADIAN;
+      const speed: number = crank * turn + Math.abs(end - start);
+      const nearest: number = rod - met - speed / 2;
+      return nearest > 0 ? (crank * turn ** 2 + speed ** 2 / nearest) / 128 : Infinity;
+    }),
     ends: [0, travel],
     within: 1e-6,
-    met: 1e-12 * (crank + rod),
+    met,
     most: Infinity,
-    probe: 1e-5,
+    probe: [1e-5, 1e-5],
     count: () => readings,
   };
 }
@@ -38,12 +64,15 @@ function assertClosed({ miss, within, met }: IClosure, rows: readonly IClosure.R
 describe("The rows of a closed loop", () => {
   test("an explicit follower needs only the three interior checks per straight span", () => {
     let calls: number = 0;
+    const base: IClosure = crankAndSlider(0.05, 0.15, 90);
+    const miss = (driver: number, followed: number): number => {
+      ++calls;
+      return followed - driver / 2;
+    };
     const loop = {
-      ...crankAndSlider(0.05, 0.15, 90),
-      miss: (driver: number, followed: number): number => {
-        ++calls;
-        return followed - driver / 2;
-      },
+      ...base,
+      miss,
+      opening: openingOf(miss, base.met),
       solve: (driver: number): number => driver / 2,
     };
     const { rows, stops } = closureRows(loop);
@@ -56,12 +85,14 @@ describe("The rows of a closed loop", () => {
     assert.ok(calls <= 32, `expected <= 32 probes on linear linkage, got ${calls}`);
     // Positive control: setting maxStep = 90 / 32 matches prior 32-span probe count (100 probes).
     let oldCalls: number = 0;
+    const oldMiss = (driver: number, followed: number): number => {
+      ++oldCalls;
+      return followed - driver / 2;
+    };
     const oldLoop = {
       ...loop,
-      miss: (driver: number, followed: number): number => {
-        ++oldCalls;
-        return followed - driver / 2;
-      },
+      miss: oldMiss,
+      opening: openingOf(oldMiss, base.met),
       maxStep: 90 / 32,
     };
     const oldResult = closureRows(oldLoop);
@@ -105,6 +136,8 @@ describe("The rows of a closed loop", () => {
     const turned: IClosure = {
       ...loop,
       miss: (angle, way) => loop.miss(angle + 30, way + slide),
+      opening: ([from, start], [to, end]) =>
+        loop.opening([from + 30, start + slide], [to + 30, end + slide]),
       ends: [-30, 60],
     };
     const { rows, stops } = closureRows(turned);
@@ -112,22 +145,30 @@ describe("The rows of a closed loop", () => {
     assert.deepEqual([rows[0]![0], rows.at(-1)![0]], [-30, 60]);
     assert.ok(rows.some(([at, followed]) => at === 0 && followed === 0));
     assertClosed(turned, rows);
-    const swapped: IClosure = { ...loop, miss: (way, angle) => loop.miss(angle, way), ends: [0, 0.05], most: 5 };
+    const swapped: IClosure = {
+      ...loop,
+      miss: (way, angle) => loop.miss(angle, way),
+      opening: ([from, start], [to, end]) => loop.opening([start, from], [end, to]),
+      ends: [0, 0.05],
+      most: 5,
+    };
     assert.deepEqual(closureRows(swapped), { rows: [[0, 0]], stops: [0] });
   });
 
   test("a subnormal travel terminates in bounded probes without duplicating zero", () => {
     let calls: number = 0;
+    const miss = (a: number, b: number): number => {
+      if (++calls > 200) throw new Error(`closureRows did not terminate (${calls} probes)`);
+      return b - a;
+    };
     const subnormal: IClosure = {
-      miss: (a, b) => {
-        if (++calls > 200) throw new Error(`closureRows did not terminate (${calls} probes)`);
-        return b - a;
-      },
+      miss,
+      opening: openingOf(miss, 1e-12),
       ends: [0, Number.MIN_VALUE],
       within: 0.001,
       met: 1e-12,
       most: Infinity,
-      probe: 1e-5,
+      probe: [1e-5, 1e-5],
     };
     const { rows, stops } = closureRows(subnormal);
     assert.deepEqual(stops, []);
@@ -137,23 +178,31 @@ describe("The rows of a closed loop", () => {
     assert.ok(Math.abs(rows[1]![1] - Number.MIN_VALUE) <= subnormal.met);
     assert.ok(calls <= 20, `${calls} probes`);
     // Positive control: ordinary travel still follows to end = 1.
-    const ordinary = closureRows({ ...subnormal, miss: (a, b) => b - a, ends: [0, 1] });
+    const difference = (a: number, b: number): number => b - a;
+    const ordinary = closureRows({
+      ...subnormal,
+      miss: difference,
+      opening: openingOf(difference, subnormal.met),
+      ends: [0, 1],
+    });
     assert.equal(ordinary.rows.at(-1)![0], 1);
   });
 
   test("closureRows reuses rest-slope probes instead of sampling (0, ±probe) twice", () => {
     const probe: number = 1e-5;
     let restFollowProbes: number = 0;
+    const miss = (a: number, b: number): number => {
+      if (a === 0 && Math.abs(b) === probe) ++restFollowProbes;
+      return b - 0.5 * a;
+    };
     const loop: IClosure = {
-      miss: (a, b) => {
-        if (a === 0 && Math.abs(b) === probe) ++restFollowProbes;
-        return b - 0.5 * a;
-      },
+      miss,
+      opening: openingOf(miss, 1e-12),
       ends: [0, 0.2],
       within: 1e-3,
       met: 1e-12,
       most: Infinity,
-      probe,
+      probe: [probe, probe],
     };
     const { rows, stops } = closureRows(loop);
     assert.deepEqual(stops, []);
@@ -166,13 +215,15 @@ describe("The rows of a closed loop", () => {
   test("preserves coarse dyadic stations as exact settled knots under adaptive subdivision", () => {
     // 2 * sin(theta) over [0, 30 deg] triggers adaptive subdivision past small angles while
     // retaining exact knots at end / 2 = 15 deg (settled within met = 1e-12).
+    const miss = (angle: number, rise: number): number => 2 * Math.sin(angle * RADIAN) - rise;
     const loop: IClosure = {
-      miss: (angle, rise) => 2 * Math.sin(angle * RADIAN) - rise,
+      miss,
+      opening: openingOf(miss, 2e-12, sineBow(2)),
       ends: [0, 30],
       within: 1e-6,
       met: 2e-12,
       most: Infinity,
-      probe: 1e-5,
+      probe: [1e-5, 1e-5],
     };
     const { rows, stops } = closureRows(loop);
     assert.deepEqual(stops, []);
@@ -184,15 +235,17 @@ describe("The rows of a closed loop", () => {
 
   test("does not alias a multi-turn sine oscillation over [0, 5760] degrees", () => {
     // With 8 spans and quarter probes alone, 5760/8 = 720 deg puts every quarter at a multiple of 180 deg.
+    const miss = (angle: number, rise: number): number => Math.sin(angle * RADIAN) - rise;
     for (const withSolve of [true, false] as const) {
       const loop: IClosure = {
-        miss: (angle, rise) => Math.sin(angle * RADIAN) - rise,
+        miss,
+        opening: openingOf(miss, 2e-12, sineBow(1)),
         ...(withSolve ? { solve: (angle: number): number => Math.sin(angle * RADIAN) } : {}),
         ends: [0, 5760],
         within: 1e-2,
         met: 2e-12,
         most: Infinity,
-        probe: 1e-5,
+        probe: [1e-5, 1e-5],
       };
       const { rows, stops } = closureRows(loop);
       assert.deepEqual(stops, []);

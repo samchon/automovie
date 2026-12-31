@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryUnitStepOperations as U,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometrySolidVector,
   type AutoMovieGeometryLoftAssembly,
 } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple } from "@automovie/interface";
@@ -36,7 +36,7 @@ export function drawHumanEarHollow(
   const columns: readonly (readonly AutoMovieVector2Tuple[])[] = traced.map(({
     section, outward, low: earLow, base: foot, rim, root,
   }): AutoMovieVector2Tuple[] => {
-    const far = (point: AutoMovieVector3Tuple): number => V.dot(outward, V.sub(point, middle));
+    const far = (point: AutoMovieVector3Tuple): number => AutoMovieGeometrySolidVector.dot(outward, AutoMovieGeometrySolidVector.sub(point, middle));
 
     // Exact back-shell polyline of the traced ear section from outermost radial extent down to the buried bottom.
     const rz: readonly (readonly [r: number, z: number])[] = section.map((
@@ -60,7 +60,7 @@ export function drawHumanEarHollow(
       return least === Infinity ? rz.at(-1)![0] : least;
     };
 
-    const over: number = U.smoothstepBetween(0, 1, (ear.head(foot[0], foot[1]) - foot[2]) / (CLEAR * wide) + 1);
+    const over: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, (ear.head(foot[0], foot[1]) - foot[2]) / (CLEAR * wide) + 1);
     const low: number = Math.max(earLow + margin, Math.min(middle[2], foot[2]) - over * UNDER * wide);
     const wall = (radius: number, z: number): number => {
       const cap = Math.max(0, backRadiusAt(z) - margin);

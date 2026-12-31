@@ -46,8 +46,10 @@ export interface IAutoMovieSweepSpine {
 
   /**
    * Round corners follow the curve through the points. Mitred corners join straight
-   * lengths in the plane that halves the turn, as a handrail or a frame does, and leave
-   * the end tangents without effect. Omission selects round.
+   * lengths in the plane that halves the turn, as a handrail or a frame does. Where the
+   * sweep keeps its orientation fixed, they join in the section's own plane at the
+   * corner instead, because the same section runs through both lengths. Mitred corners
+   * leave the end tangents without effect. Omission selects round.
    */
   corners?: "round" | "mitred";
 }

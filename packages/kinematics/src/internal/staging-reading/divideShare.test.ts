@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -16,7 +16,7 @@ test("sharing a start respects opposite limits and a joint with no weight", () =
     [[[0, 1], [0, 2]], [1, 0], 4, null, null],
   ] as const) {
     for (const order of [[0, 1], [1, 0]]) {
-      const report = Reading.openReport("start");
+      const report = AutoMovieGeometryRigReadingOperations.openReport("start");
       const result = divideShare(report, ["value"], {
         ...rig,
         coordinates: ranges.map(([least, most], index) => ({ ...rig.coordinates[index]!, least, most })),

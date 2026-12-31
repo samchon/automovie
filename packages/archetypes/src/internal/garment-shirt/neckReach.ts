@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
 
 /**
  * The figure `<side>.neckReach`, below which the length of what is sewn to one side of the
@@ -8,7 +8,7 @@ import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/Auto
  * the torso and out to the shoulder.
  */
 export function neckReach(
-  params: Pick<Shirt.IDraft, "left" | "right" | "torso">,
+  params: Pick<AutoMovieArchetypeShirt.IDraft, "left" | "right" | "torso">,
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
   return (["left", "right"] as const).map((side) => ({
     id: `${side}.neckReach`,

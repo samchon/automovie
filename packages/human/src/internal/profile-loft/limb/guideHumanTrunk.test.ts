@@ -1,4 +1,4 @@
-import { AutoMovieGeometryIllinois, AutoMovieGeometryMath as M, AutoMovieGeometryTolerance } from "@automovie/geometry";
+import { AutoMovieGeometryIllinois, AutoMovieGeometryMath, AutoMovieGeometryTolerance } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
@@ -143,7 +143,7 @@ test("the two median tangents leave the waist tape level with at most one readin
       radius: (place, turn) => {
         if (place === 0) ++reads;
         const angle = turn * Math.PI / 180;
-        return place <= 2 ? 120 / M.hypot(M.sin(angle), ratio * M.cos(angle)) : 60;
+        return place <= 2 ? 120 / AutoMovieGeometryMath.hypot(AutoMovieGeometryMath.sin(angle), ratio * AutoMovieGeometryMath.cos(angle)) : 60;
       },
     };
     const drawn = guideHumanTrunk(skin, form, frame, 0, false);
@@ -154,7 +154,7 @@ test("the two median tangents leave the waist tape level with at most one readin
       const turn = 360 * i / count;
       const angle = turn * Math.PI / 180;
       const radius = drawn.radius(place, turn);
-      return [radius * M.cos(angle), radius * M.sin(angle)] as const;
+      return [radius * AutoMovieGeometryMath.cos(angle), radius * AutoMovieGeometryMath.sin(angle)] as const;
     }));
     const step = 1e-5;
     const slope = (tape(step) - tape(-step)) / (2 * step);
@@ -218,7 +218,7 @@ test("a projecting abdomen crosses the parabolic limit without a jump or a lost 
   assert.equal(deep(0), 150);
   assert.equal(deep(200), 150);
   assert.equal(deep(300), 150 - edge - 1);
-  const lean = (y: number) => M.atan2(deep(y + 1) - deep(y - 1), 2);
+  const lean = (y: number) => AutoMovieGeometryMath.atan2(deep(y + 1) - deep(y - 1), 2);
   for (let y = 1; y <= 264; ++y)
     assert.ok(Math.abs(lean(y + 35) - lean(y)) <= 35 * rate, String(y));
 });

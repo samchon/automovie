@@ -7,12 +7,12 @@ import type {
   IAutoMovieRecoveryTensorReport,
 } from "../contracts";
 
-import { recoveryPrismOracle as prism } from "../test/recovery/recoveryPrismOracle";
+import { recoveryPrismOracle } from "../test/recovery/recoveryPrismOracle";
 import { describeRecoveryNamedDomains } from "./describeRecoveryNamedDomains";
 import { reconstructRecovery } from "./reconstructRecovery";
 
 describe("describeRecoveryNamedDomains", (): void => {
-  const bundle: prism.Input = prism.makeInput(false);
+  const bundle: recoveryPrismOracle.Input = recoveryPrismOracle.makeInput(false);
   const result: IAutoMovieRecoveryReconstruction = reconstructRecovery(bundle);
 
   /** A declared family bounded by both saved squares; its geometry is not read here. */

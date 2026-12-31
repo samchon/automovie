@@ -10,9 +10,9 @@ import { roundMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { normalizationScale } from "../vectors/vector3/normalizationScale";
-import type { IProxySourceDescriptor } from "./IProxySourceDescriptor";
 import type { IProxyViewCertification } from "./IProxyViewCertification";
 import type { IProxyViewRequest } from "./IProxyViewRequest";
+import type { IProxyViewSource } from "./IProxyViewSource";
 
 const OUTWARD_SCALE: number = 1 + 16 * Number.EPSILON;
 const LOW: number = powerOfTwo(-128);
@@ -33,7 +33,7 @@ interface IBasis {
  * change, and camera roll. Always retains exact geometry when uncertain or invalid.
  */
 export function certifyProxyView(
-  source: IProxySourceDescriptor,
+  source: IProxyViewSource,
   view: IProxyViewRequest,
 ): IProxyViewCertification {
   const reject = (
@@ -63,20 +63,13 @@ export function certifyProxyView(
   const maxAngleDegrees: number =
     view.maxAngleDegrees ?? AutoMovieGeometryTolerance.POLICY.maxRotationDegrees;
   // Canonical policy cap: overrides may only tighten, never relax POLICY.maxRotationDegrees (0.5 deg).
-  if (
+  const bounded: boolean =
     maxAngleDegrees >= 0 &&
     maxAngleDegrees <= AutoMovieGeometryTolerance.POLICY.maxRotationDegrees &&
     view.maxParallaxPixels >= 0 &&
-    view.maxParallaxPixels < Infinity &&
-    view.focalLengthX > 0 &&
-    view.focalLengthX < Infinity &&
-    view.focalLengthY > 0 &&
-    view.focalLengthY < Infinity
-  ) {
-    // Admissible rotation and parallax bounds.
-  } else {
-    return reject("invalid_view");
-  }
+    isPositiveScale(view.focalLengthX) &&
+    isPositiveScale(view.focalLengthY);
+  if (!bounded) return reject("invalid_view");
 
   const bakedBasis: IBasis | null = buildBasis(view.bakedDirection, view.bakedUp);
   const viewBasis: IBasis | null = buildBasis(view.viewDirection, view.viewUp);
@@ -85,32 +78,21 @@ export function certifyProxyView(
   // Full 3D orientation angle between baked and query camera frames (captures both direction and roll).
   const totalAngleRad: number = rotationAngleBetweenBases(bakedBasis, viewBasis);
   const angleDegrees: number = totalAngleRad === 0 ? 0 : totalAngleRad * RAD2DEG;
-  if (!(totalAngleRad <= maxAngleDegrees * DEG2RAD))
+  if (totalAngleRad > maxAngleDegrees * DEG2RAD)
     return reject("angle_exceeded", angleDegrees);
 
   const chord: number = frameDisplacement(bakedBasis, viewBasis);
   if (chord > 0 && maxAngleDegrees === 0) return reject("angle_exceeded", angleDegrees);
   const focal: number = Math.max(view.focalLengthX, view.focalLengthY);
   const radius: number = source.bounds.sphere.radius;
-  if (!(radius >= 0 && radius < Infinity)) return reject("source_ineligible");
+  // The outward radius of extreme coordinates can overflow and then bounds nothing.
+  if (radius === Infinity) return reject("source_ineligible");
   let parallaxPixels: number;
   if (view.projection === "perspective") {
-    const zMinView: number | undefined = view.minDepth;
-    const zMinBake: number | undefined = view.bakedDepth;
-    if (
-      zMinView !== undefined &&
-      zMinBake !== undefined &&
-      zMinView > 0 &&
-      zMinView < Infinity &&
-      zMinBake > 0 &&
-      zMinBake < Infinity
-    ) {
-      // Admissible positive minimum depths for bake and query views.
-    } else {
+    const { minDepth, bakedDepth } = view;
+    if (!isPositiveScale(minDepth) || !isPositiveScale(bakedDepth))
       return reject("no_depth_bound", angleDegrees, Infinity);
-    }
-
-    parallaxPixels = boundParallax(focal, radius, chord, view.maxParallaxPixels, zMinView, zMinBake);
+    parallaxPixels = boundParallax(focal, radius, chord, view.maxParallaxPixels, minDepth, bakedDepth);
   } else {
     parallaxPixels = boundParallax(focal, radius, chord, view.maxParallaxPixels);
   }
@@ -126,6 +108,11 @@ export function certifyProxyView(
   return reject("parallax_exceeded", angleDegrees, parallaxPixels);
 }
 
+/** Whether a focal length or a depth is stated and can enter the exact parallax bound. */
+function isPositiveScale(value: number | undefined): value is number {
+  return value !== undefined && value > 0 && value < Infinity;
+}
+
 function buildBasis(
   dir: IAutoMovieVector3,
   up: IAutoMovieVector3,
@@ -134,7 +121,7 @@ function buildBasis(
   const u: number = normalizationScale(up) || 1;
   const dLen: number = hypotBinary64(dir.x / d, dir.y / d, dir.z / d);
   const uLen: number = hypotBinary64(up.x / u, up.y / u, up.z / u);
-  if (!(dLen > 0 && uLen > 0)) return null;
+  if (dLen === 0 || uLen === 0) return null;
   const dx: number = dir.x / d / dLen;
   const dy: number = dir.y / d / dLen;
   const dz: number = dir.z / d / dLen;
@@ -147,11 +134,7 @@ function buildBasis(
   const oy: number = y - uDotD * dy;
   const oz: number = z - uDotD * dz;
   const oLen: number = hypotBinary64(ox, oy, oz);
-  if (oLen > 1e-12 && oLen < Infinity) {
-    // Non-parallel up vector.
-  } else {
-    return null;
-  }
+  if (oLen <= 1e-12) return null;
   const ux: number = ox / oLen;
   const uy: number = oy / oLen;
   const uz: number = oz / oLen;

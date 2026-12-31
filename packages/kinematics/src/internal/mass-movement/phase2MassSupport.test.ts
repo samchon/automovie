@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -155,7 +155,7 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
       }),
       undefined,
     );
-    const tiltedNormal = V.normalize({ x: 0.2, y: 0.98, z: 0 });
+    const tiltedNormal = AutoMovieGeometryVector3.normalize({ x: 0.2, y: 0.98, z: 0 });
     assert.equal(
       measureFlatSupport({
         ...question,
@@ -163,7 +163,7 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
           { ...lowFloor, normal: tiltedNormal },
           { ...highStep, normal: tiltedNormal },
         ],
-        force: V.scale(tiltedNormal, 200),
+        force: AutoMovieGeometryVector3.scale(tiltedNormal, 200),
       }),
       undefined,
     );
@@ -1657,7 +1657,7 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
           { x: -0.3, y: 0, z: 0.2 },
         ],
         habit: null,
-        normal: V.normalize({ x: 0.1, y: 0.99, z: 0 }),
+        normal: AutoMovieGeometryVector3.normalize({ x: 0.1, y: 0.99, z: 0 }),
         friction: 0.5,
         most: null,
         pull: 0,
@@ -1673,7 +1673,7 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
           { x: 0.2, y: 0.35, z: 0.2 },
         ],
         habit: null,
-        normal: V.normalize({ x: -0.1, y: 0.99, z: 0 }),
+        normal: AutoMovieGeometryVector3.normalize({ x: -0.1, y: 0.99, z: 0 }),
         friction: 0.5,
         most: null,
         pull: 0,
@@ -1727,7 +1727,7 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
         relation: 0,
         corners: [{ x: -0.4, y: 0, z: 0 }],
         habit: null,
-        normal: V.normalize({ x: 0.25, y: 0.96, z: 0 }),
+        normal: AutoMovieGeometryVector3.normalize({ x: 0.25, y: 0.96, z: 0 }),
         friction: 0.6,
         most: null,
         pull: 0,
@@ -1738,7 +1738,7 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
         relation: 1,
         corners: [{ x: 0.4, y: 0.3, z: 0 }],
         habit: null,
-        normal: V.normalize({ x: -0.25, y: 0.96, z: 0 }),
+        normal: AutoMovieGeometryVector3.normalize({ x: -0.25, y: 0.96, z: 0 }),
         friction: 0.6,
         most: null,
         pull: 0,

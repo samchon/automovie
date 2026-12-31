@@ -5,13 +5,13 @@ import { prepareArchetype } from "../../../internal/test/archetypes/prepareArche
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeAccessoryWearable as Belt } from "./AutoMovieArchetypeAccessoryWearable";
+import { AutoMovieArchetypeAccessoryWearable } from "./AutoMovieArchetypeAccessoryWearable";
 
 test("lays a belt flat on y = 0 at its reference length and mass with a hinged pin", () => {
-  const part = Belt.part();
+  const part = AutoMovieArchetypeAccessoryWearable.part();
   assertObjectPart(part, {
-    kg: Belt.REFERENCE.mass,
-    size: [Belt.REFERENCE.length, undefined, Belt.REFERENCE.buckleWidth],
+    kg: AutoMovieArchetypeAccessoryWearable.REFERENCE.mass,
+    size: [AutoMovieArchetypeAccessoryWearable.REFERENCE.length, undefined, AutoMovieArchetypeAccessoryWearable.REFERENCE.buckleWidth],
     tolerance: 2e-3,
   });
   assert.deepEqual(
@@ -28,10 +28,10 @@ test("lays a belt flat on y = 0 at its reference length and mass with a hinged p
 });
 
 test("supports yielding leather strap sheet", () => {
-  const part = Belt.part({
+  const part = AutoMovieArchetypeAccessoryWearable.part({
     sheet: { fabric: { bending: 1e-2 }, source: "leather strap" },
   });
-  assertObjectPart(part, { kg: Belt.REFERENCE.mass, tolerance: 2e-3 });
+  assertObjectPart(part, { kg: AutoMovieArchetypeAccessoryWearable.REFERENCE.mass, tolerance: 2e-3 });
   assert.ok("strap" in part.uses);
 });
 
@@ -41,10 +41,10 @@ test("locates the wear origin below the buckle bar for a round or oval waist", (
     [{ breadth: 0.31, depth: 0.22 }, 0.22],
   ] as const) {
     const buckle = { bar: 1.25, round: 0.5 };
-    const belt = prepareArchetype(Belt.create({ ...Belt.REFERENCE, waist, buckle }));
+    const belt = prepareArchetype(AutoMovieArchetypeAccessoryWearable.create({ ...AutoMovieArchetypeAccessoryWearable.REFERENCE, waist, buckle }));
     const center = belt.site("wear");
     assertTriple([center.x, center.y, center.z], [0.4775, -depth / 2, 0], "model wear");
-    readObjects({ belt: Belt.part({ waist, buckle }) }, ({ site }) => {
+    readObjects({ belt: AutoMovieArchetypeAccessoryWearable.part({ waist, buckle }) }, ({ site }) => {
       assertTriple(site("belt", "wear").at, [0.4775, -depth / 2, 0], "part wear");
       assertTriple(site("belt", "wear").out, [0, 0, 1], "waist axis");
     });
@@ -53,7 +53,7 @@ test("locates the wear origin below the buckle bar for a round or oval waist", (
 
 test("keeps the tongue and keeper on the strap as the pin rises", () =>
   readObjects({
-    belt: Belt.part({
+    belt: AutoMovieArchetypeAccessoryWearable.part({
       length: 1.1, width: 0.04, buckleWidth: 0.06, thickness: 0.004, pinTravel: 100,
       buckle: { bar: 1.5 }, loop: { behind: 0.5, width: 1.5, height: 4 },
       tongue: { tip: 0.4, taper: 0.9 },

@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieCubicBezierCurve64, IAutoMovieCurveGrid64 } from "@automovie/interface";
+import type {
+  AutoMovieCubicBezierControls3,
+  AutoMovieVector3Tuple,
+  IAutoMovieCubicBezierCurve64,
+  IAutoMovieCurveGrid64,
+} from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { restrictBernsteinVector } from "../../bernstein-polynomials/restrictBernsteinVector";
 import { quarterArcSpan } from "../../test/engine/quarterArcSpan";
 import { sampleSimplex } from "../../test/engine/sampleSimplex";
 import { TURNED_FRAMES } from "../../test/engine/TURNED_FRAMES";
@@ -24,6 +30,26 @@ const path = (z: number, scale: number = 1): IAutoMovieCubicBezierCurve64 => ({
       [3 * scale, 0, z],
     ],
   ],
+});
+// Straight spans between the points, one phase width each.
+const polyline = (
+  name: string,
+  points: readonly AutoMovieVector3Tuple[],
+  phaseIntervals: number[] = [1],
+): IAutoMovieCubicBezierCurve64 => ({
+  ...path(0),
+  name,
+  phaseIntervals,
+  spans: phaseIntervals.map((_: number, i: number): AutoMovieCubicBezierControls3 => {
+    const start: AutoMovieVector3Tuple = points[i]!;
+    const end: AutoMovieVector3Tuple = points[i + 1]!;
+    const at = (share: number): AutoMovieVector3Tuple => [
+      start[0] + (end[0] - start[0]) * share,
+      start[1] + (end[1] - start[1]) * share,
+      start[2] + (end[2] - start[2]) * share,
+    ];
+    return [at(0), at(1 / 3), at(2 / 3), [end[0], end[1], end[2]]];
+  }),
 });
 const input: IAutoMovieCurveGrid64.IInput = {
   name: "curve-grid",
@@ -175,7 +201,239 @@ describe("tessellate", () => {
       `expected <= 12 station array reads, got ${stationReads}`,
     );
   });
+
+  test("samples every original span boundary and keeps the spacing on uneven phases", () => {
+    // The first path covers 9 of its 10 mm in a tenth of its phase.
+    const paths: IAutoMovieCubicBezierCurve64[] = [
+      polyline("a", [[0, 0, 0], [9, 0, 0], [10, 0, 0]], [0.1, 0.9]),
+      polyline("b", [[0, 0, 5], [5, 0, 5], [10, 0, 5]], [1 / 3, 2 / 3]),
+      polyline("c", [[0, 4, 6], [10, 4, 6]]),
+    ];
+    const resolutionMm: number = 0.5;
+    const result = tessellate({ ...input, paths, stations: [0, 1, 1.5], resolutionMm, maxVertices: 100000 });
+    assert.ok(result.success);
+    const { parameters, mesh } = result.value;
+    for (const boundary of [0, 0.1, 1 / 3, 1]) assert.ok(parameters.path.includes(boundary), `${boundary}`);
+    assert.equal(result.value.counts.commonSpans, 3);
+    const columns: number = parameters.path.length;
+    const at = (row: number, column: number): number[] =>
+      Array.from(mesh.positions.slice(3 * (row * columns + column), 3 * (row * columns + column) + 3));
+    const gap = (a: number[], b: number[]): number =>
+      AutoMovieGeometryMath.hypot(b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!);
+    const limit: number = 0.001 * resolutionMm * (1 + 1e-12);
+    for (let row: number = 0; row < parameters.station.length; ++row)
+      for (let column: number = 0; column < columns; ++column) {
+        if (column > 0) assert.ok(gap(at(row, column - 1), at(row, column)) <= limit, `path ${row}, ${column}`);
+        if (row > 0) assert.ok(gap(at(row - 1, column), at(row, column)) <= limit, `station ${row}, ${column}`);
+      }
+    followsMeshRows(result.value, [0, 1, 1.5]);
+  });
+
+  test("takes three samples of a straight 3 mm path at 1 mm", () => {
+    const result = tessellate(input);
+    assert.ok(result.success);
+    assert.deepEqual(result.value.parameters.path, [0, 1 / 3, 2 / 3, 1]);
+  });
+
+  test("closes a periodic grid without a repeated row and fits a budget of exactly its vertices", () => {
+    const periodic: IAutoMovieCurveGrid64.IInput = {
+      ...input,
+      stations: [0, 1, 2],
+      period: 3,
+      paths: ([[0, 0], [10, 0], [0, 10]] as const).map(([y, z], i: number) =>
+        polyline(`side-${i}`, [[0, y, z], [3, y, z]]),
+      ),
+      resolutionMm: 2,
+      maxVertices: 4096,
+    };
+    const result = tessellate(periodic);
+    assert.ok(result.success);
+    const { parameters, counts, mesh, boundaries } = result.value;
+    const [rows, columns] = [parameters.station.length, parameters.path.length];
+    assert.ok(parameters.station.every((station: number): boolean => station < 3));
+    assert.equal(counts.vertices, rows * columns);
+    assert.equal(counts.triangles + counts.omittedZeroAreaTriangles, 2 * rows * (columns - 1));
+    assert.deepEqual(boundaries.stationLast, boundaries.stationFirst);
+    followsMeshRows(result.value, [0, 1, 2]);
+    const exact = tessellate({ ...periodic, maxVertices: counts.vertices });
+    assert.ok(exact.success);
+    assert.deepEqual(exact.value.mesh.positions, mesh.positions);
+    refuses(tessellate({ ...periodic, maxVertices: counts.vertices - 1 }), /exceeds vertex budget/);
+  });
+
+  test("refuses station widths that overflow or round away", () => {
+    const wide = tessellate({ ...input, stations: [-Number.MAX_VALUE, Number.MAX_VALUE] });
+    refuses(wide, /Station intervals must have representable widths/);
+    assert.equal(!wide.success && wide.errors[0]!.path, "$input.stations");
+    // Adjacent numbers are 2 apart there, so the end of the period rounds down to the last station.
+    const start: number = 2 ** 53;
+    const closed = tessellate({
+      ...input, stations: [start, start + 2, start + 4], period: 5, paths: [path(0), path(1), path(2)],
+    });
+    refuses(closed, /Station intervals must have representable widths/);
+    assert.equal(!closed.success && closed.errors[0]!.path, "$input.period");
+  });
+
+  test("names the interval whose secant or end slope leaves binary64", () => {
+    const big: number = Number.MAX_VALUE;
+    const steep: RegExp = /Path changes per station unit must be representable/;
+    const row = (name: string, y: number): IAutoMovieCubicBezierCurve64 => polyline(name, [[0, y, 0], [3, y, 0]]);
+    const bent = (name: string, z: number): IAutoMovieCubicBezierCurve64 =>
+      polyline(name, [[0, 0, 0], [1, 0, 0], [2, 0, z]], [0.5, 0.5]);
+    // The last case changes by 2^480 mm. Its open secants are 2^981, and the closing one is 2^1032.
+    const far: number = 2 ** 480;
+    for (const [patch, address, interval] of [
+      [{ stations: [-1, 0, 1e-310], paths: [row("a", 0), row("b", 1), row("c", 2)] }, "$input.stations", 1],
+      [{ stations: [0, 1e-310], paths: [bent("a", 0), bent("b", 1)] }, "$input.stations", 0],
+      // Secants of 0.9 and 0.1 of the limit give an end slope of 1.5 * 0.9 - 0.5 * 0.1 = 1.3.
+      [{ stations: [0, 1, 2], paths: [row("a", 0), row("b", 0.9 * big), row("c", big)] }, "$input.stations", 0],
+      [{ stations: [0, 1, 2], paths: [row("a", 0), row("b", 0.1 * big), row("c", big)] }, "$input.stations", 1],
+      [
+        {
+          stations: [-(2 ** -500), -(2 ** -501), 0],
+          period: 2 ** -500 + 2 ** -552,
+          paths: [row("a", 0), row("b", far), polyline("c", [[0, 0, far], [3, 0, far]])],
+        },
+        "$input.period",
+        2,
+      ],
+    ] as [Partial<IAutoMovieCurveGrid64.IInput>, string, number][]) {
+      const result = tessellate({ ...input, ...patch });
+      refuses(result, steep);
+      if (result.success) return;
+      assert.equal(result.errors[0]!.path, address);
+      const value = result.errors[0]!.value as { interval: number; paths: string[] };
+      const names: string[] = patch.paths!.map(({ name }): string => name);
+      assert.equal(value.interval, interval);
+      assert.deepEqual(value.paths, [names[interval], names[(interval + 1) % names.length]]);
+    }
+  });
+
+  test("keeps partials over widths whose reciprocal overflows and refuses a path partial that overflows", () => {
+    // The paths rise by 2^-1000 mm over a station width of 2^-1030, and their first span covers
+    // 3 * 2^-1000 mm in a phase of 2^-1030.
+    const tiny: number = 2 ** -1030;
+    const step: number = 2 ** -1000;
+    const phases: number[] = [tiny, 1];
+    const result = tessellate({
+      ...input,
+      stations: [0, tiny],
+      paths: [
+        polyline("a", [[0, 0, 0], [3 * step, 0, 0], [3, 0, 0]], phases),
+        polyline("b", [[0, 0, step], [3 * step, 0, step], [3, 0, step]], phases),
+      ],
+    });
+    assert.ok(result.success);
+    const { stationFirst, pathStart } = result.value.boundaries;
+    const near = (actual: number, expected: number): void =>
+      assert.ok(Math.abs(actual / expected - 1) <= 1e-12, `${actual} of ${expected}`);
+    for (const partial of stationFirst.stationPartials) near(partial[2], 0.001 * 2 ** 30);
+    for (const partial of pathStart.pathPartials) near(partial[0], 0.003 * 2 ** 30);
+
+    // Partials are in metres. A first span of 1 mm gives 0.001 * 2^1030, which is 2^6 * 0.001 = 0.064 of 2^1024.
+    // A span of 32 mm gives 2.048 of it.
+    const covering = (distance: number) => tessellate({
+      ...input,
+      resolutionMm: distance,
+      paths: [0, 1].map((z: number) =>
+        polyline(`path-${z}`, [[0, 0, z], [distance, 0, z], [2 * distance, 0, z]], phases),
+      ),
+    });
+    const kept = covering(1);
+    assert.ok(kept.success);
+    for (const partial of kept.value.boundaries.pathStart.pathPartials) near(partial[0], 0.064 * 2 ** 1023 * 2);
+    const refused = covering(32);
+    refuses(refused, /Path partials must be representable/);
+    if (refused.success) return;
+    assert.equal(refused.errors[0]!.path, "$input.paths");
+    assert.deepEqual(refused.errors[0]!.value, { span: [0, tiny], station: 0 });
+  });
+
+  test("keeps faces whose rounded area vanishes and draws none along a line", () => {
+    const small = tessellate({ ...input, paths: [path(0, 1e-200), path(1e-200, 1e-200)], resolutionMm: 1e-200 });
+    assert.ok(small.success);
+    const cells = ({ parameters }: IAutoMovieCurveGrid64.IResult): number =>
+      (parameters.station.length - 1) * (parameters.path.length - 1);
+    assert.equal(small.value.counts.omittedZeroAreaTriangles, 0);
+    assert.equal(small.value.counts.triangles, 2 * cells(small.value));
+    assert.ok(small.value.counts.minimumTriangleAreaMm2 > 0);
+    // Every vertex keeps the ratio 1 : 2 : 4 exactly.
+    const line = tessellate({
+      ...input,
+      paths: [polyline("a", [[0, 0, 0], [3, 6, 12]]), polyline("b", [[1, 2, 4], [4, 8, 16]])],
+      resolutionMm: 5,
+    });
+    assert.ok(line.success);
+    assert.equal(line.value.counts.triangles, 0);
+    assert.equal(line.value.counts.omittedZeroAreaTriangles, 2 * cells(line.value));
+  });
+
+  test("divides a path span once per seam however many common spans it holds", () => {
+    for (const count of [8, 16]) {
+      let reads: number = 0;
+      const controls: [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple] =
+        [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0]];
+      const span = new Proxy(controls, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      const points: AutoMovieVector3Tuple[] = Array.from({ length: count + 1 }, (_, i: number): AutoMovieVector3Tuple => [
+        (3 * i) / count, 0, 1,
+      ]);
+      const result = tessellate({
+        ...input,
+        paths: [{ ...path(0), spans: [span] }, polyline("b", points, new Array<number>(count).fill(1 / count))],
+        maxVertices: 4096,
+      });
+      assert.ok(result.success);
+      assert.equal(result.value.counts.commonSpans, count);
+      // Only the first cut reads the span itself, each control for one blend on either side.
+      assert.ok(reads <= 8, `${reads}`);
+      reads = 0;
+      for (let i: number = 0; i < count; ++i)
+        restrictBernsteinVector(span, i / count, (i + 1) / count);
+      assert.ok(reads > 8, `${reads}`);
+    }
+  });
+
+  test("keeps the spacing of a straight strip over a station width of two to the power 1023", () => {
+    const width: number = 2 ** 1023;
+    const result = tessellate({ ...input, stations: [0, width], paths: [path(0), path(3)] });
+    assert.ok(result.success);
+    const edge = result.value.boundaries.pathStart.positions;
+    assert.equal(edge.length, 4);
+    for (const [k, point] of edge.entries()) {
+      assert.ok(Math.abs(point[2] - k * 0.001) <= 1e-18);
+      assert.equal(result.value.parameters.station[k]! / width, k / 3);
+    }
+  });
+
+  test("publishes the straight strip's boundary rate over the smallest station width", () => {
+    const result = tessellate({
+      ...input, stations: [0, Number.MIN_VALUE], paths: [path(0), path(3 * 2 ** -74)],
+    });
+    assert.ok(result.success);
+    const expected: number = 0.003 * 2 ** 1000;
+    for (const edge of [result.value.boundaries.stationFirst, result.value.boundaries.stationLast])
+      for (const partial of edge.stationPartials)
+        assert.ok(Math.abs(partial[2] / expected - 1) <= 1e-12);
+  });
 });
+
+/** Every path's construction line is the mesh row of its own station. */
+function followsMeshRows(result: IAutoMovieCurveGrid64.IResult, stations: readonly number[]): void {
+  const columns: number = result.parameters.path.length;
+  stations.forEach((station: number, j: number): void => {
+    const row: number = result.parameters.station.indexOf(station);
+    assert.ok(row >= 0, `${station}`);
+    assert.deepEqual(
+      result.construction.lines[j]!.points.flat(),
+      result.mesh.positions.slice(3 * row * columns, 3 * (row + 1) * columns),
+    );
+  });
+}
 
 function refuses(result: ReturnType<typeof tessellate>, reason: RegExp): void {
   assert.ok(!result.success);

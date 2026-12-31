@@ -1,6 +1,8 @@
-import { AutoMovieGeometryConvexHullOperations as Hull } from "@automovie/geometry";
+import { AutoMovieGeometryConvexHullOperations } from "@automovie/geometry";
 import type { IAutoMovieRigSolid } from "@automovie/interface";
 
+import type { ISolidFaces } from "./ISolidFaces";
+import { listSolidFaces } from "./listSolidFaces";
 import { measureVolume } from "./measureVolume";
 
 /** Measure displacement without placing the solid or computing its projected area. */
@@ -27,7 +29,7 @@ export function measureSolid(
     return { volume: area * (2 * solid.halfLength + (4 / 3) * round) };
   }
   if (solid.kind !== "mesh" && !centre) {
-    const { faces } = Hull.readPhysicalShapeHull(solid);
+    const { faces } = AutoMovieGeometryConvexHullOperations.readPhysicalShapeHull(solid);
     if (faces.length === 0) return { volume: 0 };
     const first = faces[0]!.loop[0];
     if (first === undefined) return { volume: 0 };
@@ -55,16 +57,7 @@ export function measureSolid(
     }
     return { volume };
   }
-  const positions = solid.kind === "mesh"
-    ? solid.positions
-    : Hull.readPhysicalShapeHull(solid).faces.flatMap(({ loop }) =>
-        loop.slice(2).flatMap((corner, index) =>
-          [loop[0], loop[index + 1], corner].flatMap(({ x, y, z }) => [x, y, z]),
-        ),
-      );
-  const indices = solid.kind === "mesh" ? solid.indices : undefined;
-  const [volume, x, y, z] = measureVolume(positions, indices, centre);
-  return centre
-    ? { volume, positions, ...(indices && { indices }), middle: [x, y, z] }
-    : { volume };
+  const faces: ISolidFaces = listSolidFaces(solid);
+  const [volume, x, y, z] = measureVolume(faces.positions, faces.indices, centre);
+  return centre ? { volume, ...faces, middle: [x, y, z] } : { volume };
 }

@@ -5,8 +5,8 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as Part } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeLiddedCase as LiddedCase } from "./AutoMovieArchetypeLiddedCase";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeLiddedCase } from "./AutoMovieArchetypeLiddedCase";
 
 const UNLOCKED = { leftLatch: 120, rightLatch: 120 } as const;
 
@@ -16,11 +16,11 @@ test.each([
   ["thon60", 10.5, [0.614, 0.414, 0.417]],
   ["flyht120", 25.6, [1.22, 0.42, 0.423]],
 ] as const)("stands the maker's case %s at its size and mass", (model, kg, size) =>
-  assertObjectPart(LiddedCase.part({ model }), { kg, size, after: { lid: UNLOCKED } }),
+  assertObjectPart(AutoMovieArchetypeLiddedCase.part({ model }), { kg, size, after: { lid: UNLOCKED } }),
 );
 
 test("raises the lid about its back edge only with both latches down", () =>
-  readObjects({ box: LiddedCase.part() }, ({ compiler, site }) => {
+  readObjects({ box: AutoMovieArchetypeLiddedCase.part() }, ({ compiler, site }) => {
     const { at } = site("box", "lidGrip");
     assertTriple(at, [0, 0.4105, 0.207], "shut");
     assertTriple(
@@ -38,7 +38,7 @@ test("raises the lid about its back edge only with both latches down", () =>
   }));
 
 test("weighs an author's own case by its boards and takes other handles", () => {
-  const handle: IAutoMoviePartLeaf = Part.leaf({
+  const handle: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 0.12, height: 0.02, depth: 0.03 },
       material: "steel",
@@ -52,8 +52,8 @@ test("weighs an author's own case by its boards and takes other handles", () => 
   const own = { width: 0.5, height: 0.3, depth: 0.4, wall: 0.01 } as const;
   readObjects(
     {
-      plain: LiddedCase.part(own),
-      held: LiddedCase.part({ ...own, leftHandle: handle, rightHandle: handle }),
+      plain: AutoMovieArchetypeLiddedCase.part(own),
+      held: AutoMovieArchetypeLiddedCase.part({ ...own, leftHandle: handle, rightHandle: handle }),
     },
     ({ site, weigh }) => {
       const difference: number = weigh("held").mass - weigh("plain").mass;

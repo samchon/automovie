@@ -12,7 +12,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import type { ICorrectionFacts as IInternalCorrectionFacts } from "../internal/staging-reporting/ICorrectionFacts";
+import type * as iCorrectionFacts from "../internal/staging-reporting/ICorrectionFacts";
 import { reportStaging } from "../internal/staging-reporting/reportStaging";
 import type { AutoMovieKinematicsBaseChecking } from "./AutoMovieKinematicsBaseChecking";
 import type { AutoMovieKinematicsClearanceMeasuring } from "./AutoMovieKinematicsClearanceMeasuring";
@@ -115,7 +115,7 @@ export namespace AutoMovieKinematicsStagingReporting {
   }
 
   /** Raw correction excursion facts carried across incremental reports. */
-  export type ICorrectionFacts = IInternalCorrectionFacts;
+  export type ICorrectionFacts = iCorrectionFacts.ICorrectionFacts;
 
   /** What was asked of one coordinate before it stopped at the end of its range. */
   export interface IUnstopped {

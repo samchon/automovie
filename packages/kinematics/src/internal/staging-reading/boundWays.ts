@@ -19,7 +19,8 @@ export function boundWays(reading: IReading, statements: IAutoMovieResolvedState
     (ties ??= tieMoments(reading))(from, to);
   let events: Set<number> | undefined;
   function atEvent(moment: number): boolean {
-    const { representative } = ties ??= tieMoments(reading);
+    ties ??= tieMoments(reading);
+    const { representative } = ties;
     if (events === undefined) {
       events = new Set<number>();
       for (const entry of reading.numbered)

@@ -4,18 +4,17 @@ Apply these conventions to `packages/` and all public SDKs, including moved or r
 
 ## Names
 
-Prefix public top-level names with `AutoMovie` and the singular PascalCase package name, such as `AutoMovieMotion` for `motions`, unless its `AGENTS.md` specifies another prefix. Prefix interfaces, other public object contracts and object unions with `I`. Keep string-literal union names plain.
+Prefix public top-level names with `AutoMovie` and the singular PascalCase package name unless the package instructions specify another prefix. Prefix interfaces, other public object contracts and object unions with `I`. Keep string-literal union names plain.
 
 ## Layout
 
 - Follow dependency order from `@automovie/interface` through `@automovie/geometry`, `@automovie/physics`, `@automovie/kinematics` and `@automovie/film`. Assemble them in `@automovie/compiler`. Never import `@automovie/human` or `@automovie/compiler` in those five packages.
 - In shipped code for `@automovie/motions`, `@automovie/archetypes` and `@automovie/environments`, import only `@automovie/interface`.
 - Never name `@automovie/archetypes` in `@automovie/environments` or vice versa, even in types, tests, examples or manifests.
-- Import shipped workspace implementations only from public package roots. Use explicitly exported tooling entries for their intended purpose, including `@automovie/host/executable` for CLI dispatch, `@automovie/config/test-inputs` for tests and `@automovie/config/source` for unpublished scripts. Never reach into another package's source tree. Promote helpers needed by higher layers to the lower package's public API.
+- Import workspace packages only through their public package roots or explicitly exported subpaths for their intended purpose. Never reach into another package's source tree. Promote helpers needed by higher layers to the lower package's public API.
 - Export all SDK operations and their types at the package entry point. Group public declarations by topic under `src/` and operations in classes or namespaces, one block per owner.
-- Keep one exported declaration per non-test file. Delegate all public operation logic to package-private functions.
-- Write package-private code as plain functions, constants and types in `src/internal/`, one declaration per file. Never group them in namespaces, classes or exported objects.
-- Use the internal directories required by each package's declaration layers. Otherwise group private code by shared algorithms and data without mirroring the public tree.
+- Keep one exported identity per non-test file outside `index.ts` barrels. Delegate all public operation logic to package-private functions.
+- Write package-private code in `src/internal/` as plain functions, constants and types, one declaration per file, never grouped in namespaces, classes or exported objects; use required declaration-layer directories, otherwise group by shared algorithms and data without mirroring the public tree.
 - Route re-exports between folders through their `index.ts` files.
 
 ## Declarations
@@ -25,13 +24,11 @@ Prefix public top-level names with `AutoMovie` and the singular PascalCase packa
 - Name object types. Give each object variant in a union a named interface with a literal discriminant, in its own file for a public union.
 - Discriminate success and failure by a `success` boolean. Use `type` for all other variant tags, including distinctions within a single `success` branch, except for [existing Interface discriminants](../../../packages/interface/.agents/skills/types/ownership.md#public-declarations).
 - Refer to an exported type by its own declaration, and write a string-literal union plainly, never derived from a tuple.
-- Place default parameters last.
-- Merge duplicate imports from one module.
-- Parenthesize a non-null assertion before `===` or `==`.
+- Place default parameters last, merge duplicate imports from one module and parenthesize a non-null assertion before `===` or `==`.
 
 ## Results and errors
 
-- Return findings with the result. Withhold a result only when none exists, such as for missing input, or when the author requires strictness.
+- Return findings with the result. Withhold a result only when none exists or when the author requires strictness.
 - Draw even imperfect results with their findings in views permitted by the [capture safeguards](../visual-debugging/capture.md#human-subjects). Continue computing and reporting results when omitting a view.
 - Report missed targets or limits with measured errors.
 - Expose missing design choices as authored parameters.
@@ -48,8 +45,8 @@ Report all independent static errors at each offending input's source in documen
 
 Follow the [writing rules](../prompting/documentation.md) in public and private declarations alike.
 
-Open with one short line. After a blank line, detail only what the name, type and signature leave unsaid, such as units, frames, clocks, the derivation of a constant or tolerance, effects and failures. Distinguish measurements, fitted values and conventions.
+Open with one short line. After a blank line, detail only what the name, type and signature leave unsaid: units, frames, clocks, constant or tolerance derivations, effects and failures. Distinguish measurements, fitted values and conventions.
 
-Express each field constraint exactly with a typia JSDoc tag such as `@minItems`, `@pattern` or `@exclusiveMinimum`. Derive bounds only from the contract, never types, examples, defaults or measurements.
+Express each field constraint exactly with a typia JSDoc tag. Derive bounds only from the contract, never types, examples, defaults or measurements.
 
 Record a decided exclusion, with its reopening condition, in the JSDoc of the closest type or the package's `AGENTS.md`.

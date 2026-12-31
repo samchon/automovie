@@ -3,7 +3,7 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeGardenTool as GardenTool } from "./AutoMovieArchetypeGardenTool";
+import { AutoMovieArchetypeGardenTool } from "./AutoMovieArchetypeGardenTool";
 
 test.each([
   ["handTrowel", 0.18, [0.075, 0.032, 0.305]],
@@ -12,11 +12,11 @@ test.each([
   ["seedlingPlug", 0.28, [undefined, undefined, undefined]],
   ["nurseryPot", 0.02, [0.09, 0.085, 0.09]],
 ] as const)("stands a %s on the ground at its size and mass", (kind, kg, size) =>
-  assertObjectPart(GardenTool.part({ kind }), { kg, size }),
+  assertObjectPart(AutoMovieArchetypeGardenTool.part({ kind }), { kg, size }),
 );
 
 test("opens the cutting blade with its own grip while the hook stands still", () =>
-  readObjects({ shears: GardenTool.part({ kind: "pruningShears", opening: 30 }) }, ({ site }) => {
+  readObjects({ shears: AutoMovieArchetypeGardenTool.part({ kind: "pruningShears", opening: 30 }) }, ({ site }) => {
     // Each grip is held 115 % of the spread of 18 mm aside and 90 mm behind the bolt.
     for (const pivot of [0, 30]) {
       const turn: number = (pivot * Math.PI) / 180;
@@ -38,9 +38,9 @@ test("opens the cutting blade with its own grip while the hook stands still", ()
 test("plants the same root ball in a pot and out of it", () =>
   readObjects(
     {
-      pot: GardenTool.part({ kind: "nurseryPot", potHeight: 0.1, potWall: 0.002 }),
-      seedling: GardenTool.part({ kind: "seedling", potHeight: 0.1, potWall: 0.002 }),
-      plug: GardenTool.part({ kind: "seedlingPlug" }),
+      pot: AutoMovieArchetypeGardenTool.part({ kind: "nurseryPot", potHeight: 0.1, potWall: 0.002 }),
+      seedling: AutoMovieArchetypeGardenTool.part({ kind: "seedling", potHeight: 0.1, potWall: 0.002 }),
+      plug: AutoMovieArchetypeGardenTool.part({ kind: "seedlingPlug" }),
     },
     ({ site }) => {
       assertTriple(site("pot", "potInside").at, [0, 0.002, 0], "floor");

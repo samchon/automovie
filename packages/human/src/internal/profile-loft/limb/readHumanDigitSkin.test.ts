@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
@@ -52,7 +52,7 @@ function digitsOf(name: "averageWoman" | "averageMan"): readonly IDigit[] {
   const { palm, digits } = sketchHumanHand(joints, body, []);
   const [wrist, middle, index, little] = ["leftHand", "leftMiddleProximal", "leftIndexProximal", "leftLittleProximal"]
     .map((joint) => joints[joint]!);
-  const back = V.cross(V.sub(index!, little!), V.sub(middle!, wrist!));
+  const back = AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(index!, little!), AutoMovieGeometrySolidVector.sub(middle!, wrist!));
   const handScale = Math.min(1.2, Math.max(0.7, body.handCircumference / 186));
   const fingers = Object.entries(HUMAN_FINGER_FORMS).map(([finger, form]): IDigit => ({
     name: finger, form, detail: HUMAN_DIGIT_DETAIL * handScale, whole: digits[finger]!,
@@ -124,9 +124,9 @@ describe.each(["averageWoman", "averageMan"] as const)("a single point of the di
         const row: number = base + i / mesh.rings * (last - base);
         const chord = sampleSketchGrid(whole, row, column);
         const turn: number = 7.5 * column;
-        offsets.push(V.distance(chord, plain.at(sampleSketchStation(places, row), turn)));
+        offsets.push(AutoMovieGeometrySolidVector.distance(chord, plain.at(sampleSketchStation(places, row), turn)));
         const spread: number = other + i / mesh.rings * (plain.places.length - 1 - other);
-        moved.push(V.distance(chord, plain.at(sampleSketchStation(plain.places, spread), turn)));
+        moved.push(AutoMovieGeometrySolidVector.distance(chord, plain.at(sampleSketchStation(plain.places, spread), turn)));
       }
       const all: number = countReads(tube, (counted) => drawHumanDigit(form, counted, detail));
       const single: number = countReads(tube, (counted) => {

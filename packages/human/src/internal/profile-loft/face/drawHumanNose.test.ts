@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { test } from "vitest";
 
@@ -12,9 +12,8 @@ import { keepHumanSkinParts } from "../keepHumanSkinParts";
 import type { IHumanNose } from "./IHumanNose";
 import { drawHumanNose } from "./drawHumanNose";
 import { drawHumanNostril } from "./drawHumanNostril";
-import { humanSkinGenerator } from "./intersectHumanSkinStrip";
+import { humanSkinGenerator } from "./humanSkinGenerator";
 import { layHumanNose } from "./layHumanNose";
-import { partHumanNose } from "./partHumanNose";
 import { traceHumanAlarJoin } from "./traceHumanAlarJoin";
 
 /**
@@ -32,7 +31,7 @@ function lay(name: Name): IHumanNose {
   const { sex, width, rise, run, root } = NOSES[name];
   return layHumanNose(
     { sellion: [0, root, -4], subnasale: [0, 0, 0], pronasale: [0, rise, run] }, sex,
-    { width, height: root, protrusion: M.hypot(rise, run) }, (left) => -0.045 * left * left,
+    { width, height: root, protrusion: AutoMovieGeometryMath.hypot(rise, run) }, (left) => -0.045 * left * left,
   );
 }
 
@@ -41,11 +40,11 @@ const PARTS = keepHumanSkinParts(HUMAN_SKIN_ASSEMBLY, new Set(["nose", "noseTip"
 
 test.each(["woman", "man"] as const)("the %s alar edge and lining follow each tilted passage in both halves", (name) => {
   const nose = lay(name);
-  const parts = partHumanNose(nose, drawHumanNose(nose));
+  const parts = drawHumanNose(nose);
   const passage = drawHumanNostril(nose);
   const n = passage.rows[0]!.length;
   const trace = (source: IHumanSkinSketch, right: boolean, count: number) =>
-    traceHumanAlarJoin(source, parts.noseRim!, parts.noseWing!, parts.columella!, right, count, parts.noseTip);
+    traceHumanAlarJoin(source, parts.noseRim, parts.noseWing, parts.columella, right, count, parts.noseTip, undefined, parts.nose);
   for (const count of [12, 24]) {
     const left = trace(passage, false, count);
     const right = trace(passage, true, count);
@@ -62,18 +61,19 @@ test.each(["woman", "man"] as const)("the %s alar edge and lining follow each ti
       const b = right.margin[i]!;
       assert.deepEqual(b.point, [-a.point[0], a.point[1], a.point[2]]);
       assert.equal(a.part, b.part);
+      assert.ok(b.part !== "nostril" && b.part !== "nostril.right");
       const part = parts[b.part]!;
       const at = humanSkinGenerator(part, b.share * part.rows[0]!.length);
-      const central = b.part === "columella" || b.part === "noseTip";
-      assert.ok(V.distance(at(b.station), central ? b.point : a.point) < 1e-9);
+      const central = b.part === "columella" || b.part === "noseTip" || b.part === "nose";
+      assert.ok(AutoMovieGeometrySolidVector.distance(at(b.station), central ? b.point : a.point) < 1e-9);
       const along = humanSkinGenerator(passage, ray);
-      assert.ok(V.distance(a.point, left.lining[0]![i]!.point) > 0);
+      assert.ok(AutoMovieGeometrySolidVector.distance(a.point, left.lining[0]![i]!.point) > 0);
       let previous = -1;
       for (const [j, course] of left.lining.entries()) {
         const site = course[i]!;
         assert.ok(site.station > previous);
         assert.equal(site.share, ray / n);
-        assert.ok(V.distance(site.point, along(site.station)) < 1e-10);
+        assert.ok(AutoMovieGeometrySolidVector.distance(site.point, along(site.station)) < 1e-10);
         const [x, y, z] = site.point;
         assert.deepEqual(right.lining[j]![i]!.point, [-x, y, z]);
         previous = site.station;
@@ -92,7 +92,7 @@ test.each(["woman", "man"] as const)("the %s alar edge and lining follow each ti
 test.each(["woman", "man"] as const)("the %s lobule carries the tip and each vestibule removes real tissue", (name) => {
   const nose = lay(name);
   const whole = drawHumanNose(nose);
-  const pieces = partHumanNose(nose, { ...whole, nostril: drawHumanNostril(nose) });
+  const pieces = { ...whole, nostril: drawHumanNostril(nose) };
   const read = (names: string[]) => {
     const node = keepHumanSkinParts(HUMAN_SKIN_ASSEMBLY, new Set(names))!;
     const { tree, mirror } = composeHumanSkin(node, pieces);
@@ -131,7 +131,7 @@ test.each(["woman", "man"] as const)("the %s lobule carries the tip and each ves
 
 /** The outermost skin at shares of the length ahead of the subnasale and over the underside. */
 function prepareSide(nose: IHumanNose, sketches: Readonly<Record<string, IHumanSkinSketch>>): (ahead: number, over: number) => number {
-  const { tree, mirror } = composeHumanSkin(PARTS, partHumanNose(nose, sketches));
+  const { tree, mirror } = composeHumanSkin(PARTS, sketches);
   const read = AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror);
   return (ahead, over) => {
     const at = (left: number): number => read(nose.place(left, ahead * nose.long, -over * nose.long));
@@ -160,7 +160,7 @@ test.each(["woman", "man"] as const)("the groove over the wing of a %s runs out 
     // The deepest hollow on the section of the side, square to the chord over it.
     const deep: number = Math.max(...line.flatMap((from, i) => line.slice(i + 2).map((to, k) => {
       const lean: number = (to - from) / (k + 2);
-      return Math.max(...line.slice(i + 1, i + 2 + k).map((left, at) => from + lean * (at + 1) - left)) / M.hypot(1, lean / (0.05 * nose.long));
+      return Math.max(...line.slice(i + 1, i + 2 + k).map((left, at) => from + lean * (at + 1) - left)) / AutoMovieGeometryMath.hypot(1, lean / (0.05 * nose.long));
     })));
     return deep > least && deep < most ? []
       : [`${ahead}: ${deep.toFixed(2)} deep, aside from 0.1 of the length up by 0.05: ${line.map((left) => left.toFixed(1)).join(" ")}`];
@@ -174,12 +174,12 @@ test.each(["woman", "man"] as const)("the underside of the columella of a %s run
   const flat = ([, y, z]: AutoMovieVector3Tuple): readonly [ahead: number, out: number] =>
     [y * nose.out[2] - z * nose.out[1], y * nose.out[1] + z * nose.out[2]];
   const radius: number = 0.4 * nose.long;
-  const [middle, pole] = flat(parts.nose.end!);
+  const [middle, pole] = flat(parts.noseTip.end!);
   // The two sections between the nostrils. The seventh point of an oval is its lowest.
   for (const row of parts.columella.rows.slice(3, 5)) {
     const [ahead, out] = flat(row[6]!);
     // The line through the subnasale and this point passes the middle of the ball at its radius.
-    const away: number = Math.abs(ahead * (pole - radius) - out * middle) / M.hypot(ahead, out);
+    const away: number = Math.abs(ahead * (pole - radius) - out * middle) / AutoMovieGeometryMath.hypot(ahead, out);
     assert.ok(nclose(away, radius, 1e-9), `${away} for ${radius}`);
   }
 });
@@ -187,7 +187,7 @@ test.each(["woman", "man"] as const)("the underside of the columella of a %s run
 /** Bound as in the case of the columella in `layHumanFace.edges.test.ts`: a round of 4 mm turns by 14 degrees over a millimetre. */
 test.each(["woman", "man"] as const)("the underside of a %s goes over from the columella into the tip without a step", (name): void => {
   const nose = lay(name);
-  const { tree, mirror } = composeHumanSkin(PARTS, partHumanNose(nose, drawHumanNose(nose)));
+  const { tree, mirror } = composeHumanSkin(PARTS, drawHumanNose(nose));
   const read = AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror);
   const step: number = 0.05 * nose.long;
   const found: string[] = [0, 0.1, 0.2].flatMap((share): string[] => {
@@ -200,7 +200,7 @@ test.each(["woman", "man"] as const)("the underside of a %s goes over from the c
       }
       throw new Error(`No underside at ${share}, ${i}`);
     });
-    const leans: number[] = line.slice(1).map((out, i) => M.atan2(out - line[i]!, step) * 180 / Math.PI);
+    const leans: number[] = line.slice(1).map((out, i) => AutoMovieGeometryMath.atan2(out - line[i]!, step) * 180 / Math.PI);
     const turns: number[] = leans.slice(1).map((lean, i) => lean - leans[i]!);
     return turns.every((turn) => Math.abs(turn) < 14 * step) ? []
       : [`${share} of half the width aside: ${line.map((out) => out.toFixed(2)).join(" ")}; turns ${turns.map((turn) => turn.toFixed(0)).join(" ")}`];
@@ -252,12 +252,12 @@ test.each(["woman", "man"] as const)("the %s ridge uses one median projection fo
   assert.equal(reads.length, new Set(reads).size);
   // The unobstructed tip and the buried column end are elliptic in
   // the nose frame. Compare every bearing with a direct evaluation.
-  for (const row of [drawn.nose.rows.at(-1)!, drawn.columella.rows.at(-1)!]) {
+  for (const row of [drawn.noseTip.rows.at(-1)!, drawn.columella.rows.at(-1)!]) {
     const diameter = Math.max(...row.map(([x]) => x)) - Math.min(...row.map(([x]) => x));
-    const tip = row === drawn.nose.rows.at(-1);
+    const tip = row === drawn.noseTip.rows.at(-1);
     for (const [i, [x]] of row.entries()) {
       const angle = 2 * Math.PI * i / row.length;
-      const expected = tip ? M.sin(angle) : M.cos(angle);
+      const expected = tip ? AutoMovieGeometryMath.sin(angle) : AutoMovieGeometryMath.cos(angle);
       assert.ok(Math.abs(2 * x / diameter - expected) < 1e-12);
     }
   }
@@ -276,7 +276,7 @@ test("the nasal wall return flattens into a shallow cheek without steepening the
     const nose = layHumanNose(
       { sellion: [0, root, 2.5], subnasale: [0, 0, 0], pronasale: [0, rise, run] },
       "male",
-      { width, height: root, protrusion: M.hypot(rise, run) },
+      { width, height: root, protrusion: AutoMovieGeometryMath.hypot(rise, run) },
       (left) => -cheekDrop * left * left,
     );
     const { nose: ridgeSketch } = drawHumanNose(nose);
@@ -289,10 +289,10 @@ test("the nasal wall return flattens into a shallow cheek without steepening the
       const behind: number = -cheekDrop * x * x - 5;
       const before: number = run + 5;
       assert.ok(read([x, up, behind]) < 0 && read([x, up, before]) > 0, `No ridge crossing at x=${x}`);
-      return M.bracketedRoot((z) => read([x, up, z]), behind, before, 0.005);
+      return AutoMovieGeometryMath.bracketedRoot((z) => read([x, up, z]), behind, before, 0.005);
     };
     const leanAt = (x: number, step: number): number =>
-      M.atan2(surfaceZ(x - step) - surfaceZ(x + step), 2 * step) * 180 / Math.PI;
+      AutoMovieGeometryMath.atan2(surfaceZ(x - step) - surfaceZ(x + step), 2 * step) * 180 / Math.PI;
     return {
       base,
       midHalf: leanAt(0.5 * base, 0.5),

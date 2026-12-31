@@ -15,5 +15,7 @@ export interface IHumanStageMeshReport {
   readonly nonManifoldVertices: number;
   readonly reversedFaces: number;
   readonly selfIntersections: number;
+  /** Maximum drift in metres of a referenced point outside the edited band. */
+  readonly outside?: { readonly row: number; readonly distance: number };
   readonly findings: readonly IHumanStageWitnessFinding[];
 }

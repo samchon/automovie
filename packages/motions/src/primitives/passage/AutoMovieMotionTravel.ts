@@ -19,10 +19,12 @@ import { ORIGIN } from "../../internal/statement/ORIGIN";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { UP } from "../../internal/statement/UP";
 import { after } from "../../internal/statement/after";
+import { carried } from "../../internal/statement/carried";
 import { clockNumber } from "../../internal/statement/clockNumber";
 import { during } from "../../internal/statement/during";
 import { follows } from "../../internal/statement/follows";
 import { held } from "../../internal/statement/held";
+import { isMoment } from "../../internal/statement/isMoment";
 import { joined } from "../../internal/statement/joined";
 import { labelled } from "../../internal/statement/labelled";
 import { leaning } from "../../internal/statement/leaning";
@@ -32,6 +34,7 @@ import { shifted } from "../../internal/statement/shifted";
 import { stated } from "../../internal/statement/stated";
 import { sum } from "../../internal/statement/sum";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
+import type { IAutoMovieMotionCarrier } from "../act/IAutoMovieMotionCarrier";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
 import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../pose/AutoMovieMotionPosture";
@@ -43,8 +46,8 @@ const { act, at, edge, lasts } = labelled("Travel");
  *
  * Nothing holds it up and nothing drives it: air, water, road and rail bear it because the way
  * says so, as in animation. Birds, fish, aircraft, spacecraft, ships, cars, trains, lifts and
- * falling leaves are other ways with other parts that move in time with them. A body that goes
- * on feet is moved by `AutoMovieMotionPassage` or `AutoMovieMotionLegs`.
+ * falling leaves are other ways with other parts that move in time with them. The feet of a body
+ * that goes on them are stated by `AutoMovieMotionPassage` or `AutoMovieMotionLegs`.
  */
 export namespace AutoMovieMotionTravel {
   /** What goes, and how. */
@@ -56,9 +59,9 @@ export namespace AutoMovieMotionTravel {
     readonly frame: IAutoMovieFrameReference;
 
     /**
-     * Where it is at stated seconds, counted from where it was at the begin. The first one is at
-     * second 0, and a single one says that it stays, whatever would move it. `null`, its way is
-     * stated elsewhere, such as by a leader that it follows.
+     * Where it is at stated seconds or moments, counted from where it was at the begin. The first
+     * one is at second 0, and a single one says that it stays, whatever would move it. `null`, its
+     * way is stated elsewhere, such as by a leader that it follows.
      *
      * @minItems 1
      */
@@ -93,8 +96,8 @@ export namespace AutoMovieMotionTravel {
 
   /** A place on the way, and degrees: nose up, to the left, and over to the right side. */
   export interface IMark extends leaning.IAngles<IAutoMovieStagingNumber>, IAutoMovieFrameOffset.IShift {
-    /** Seconds since the begin. */
-    readonly at: IAutoMovieStagingNumber;
+    /** Seconds since the begin, or the moment at which it is there, such as a beat. */
+    readonly at: IAutoMovieStagingNumber | IAutoMovieInstantReference;
 
     /** Metres per second there. Absent, it follows from the neighbours. */
     readonly velocity?: IAutoMovieStagingVector3;
@@ -198,7 +201,9 @@ export namespace AutoMovieMotionTravel {
         if (typeof mark.at === "number") return [second(mark.at), mark];
         // Position, attitude and the path's end must name the same draw.
         const id: string = `mark${index}`;
-        clocks.push(after(id, begin, clockNumber(`@Travel/${id}.at`, mark.at)));
+        clocks.push(isMoment(mark.at)
+          ? after(id, mark.at, 0)
+          : after(id, begin, clockNumber(`@Travel/${id}.at`, mark.at)));
         return [at(id), mark];
       };
       const stations: readonly (readonly [IAutoMovieInstantReference, IMark])[] = !marks
@@ -276,6 +281,34 @@ export namespace AutoMovieMotionTravel {
             });
           }),
         ],
+      };
+    });
+  }
+
+  /** A course beside parts that move by themselves. */
+  export interface ICarry extends IAutoMovieMotionStart {
+    /** The way, its pace and how far it may be missed. */
+    readonly carrier: IAutoMovieMotionCarrier;
+
+    /** How long the way takes. `null`, to the end of the staging. */
+    readonly lasts: AutoMovieMotionWhen | null;
+  }
+
+  /**
+   * Lead a frame along any course while other acts move its parts.
+   *
+   * The course may be points in any frame, a rate, a route or a way on a surface. A swimmer behind
+   * the strokes, a dancer on a turntable and a boat under its rowers are other courses. `go`
+   * states the marks of a way itself.
+   *
+   * @returns The act with `begin` and, for a finite duration, `end`.
+   */
+  export function carry(props: ICarry): IAutoMovieStagingGroup {
+    return act(props, ({ carrier, lasts: stays }) => {
+      const { moments, end } = lasts("begin", stays);
+      return {
+        moments,
+        way: [carried(carrier, during(at("begin"), end))],
       };
     });
   }

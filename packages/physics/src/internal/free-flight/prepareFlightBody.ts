@@ -1,6 +1,9 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
+import { upperHypot3 } from "../clearance/upperHypot3";
+import { boundCurveMotion } from "../influence/boundCurveMotion";
 import type { IFlightBody } from "./IFlightBody";
 
 /**
@@ -50,7 +53,7 @@ export function prepareFlightBody(
   ) => {
     const out: Float64Array = new Float64Array(48);
     for (let k: number = 0; k < 12; ++k)
-      Cubic.writeCubicPiece(out, 4 * k, second - shape[piece].second, rows[piece][k], rate(piece, k), rows[piece + 1][k], rate(piece + 1, k));
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(out, 4 * k, second - shape[piece].second, rows[piece][k], rate(piece, k), rows[piece + 1][k], rate(piece + 1, k));
     return out;
   });
   const still = (row: Float64Array, out: Float64Array): void => {
@@ -71,34 +74,58 @@ export function prepareFlightBody(
     }
     return lo - 1;
   }
+  /** Three numbers of each piece alone. */
+  const take = (first: number): IAutoMovieStagedCurve => ({
+    kind: "place",
+    width: 3,
+    times,
+    coefficients: Float64Array.from(pieces.flatMap((piece) => [...piece.subarray(4 * first, 4 * first + 12)])),
+  });
+  const centre: IAutoMovieStagedCurve = take(0);
+  /** The inertia, with its three products behind the diagonal. */
+  const [diagonal, products]: readonly [IAutoMovieStagedCurve, IAutoMovieStagedCurve] = [take(3), take(6)];
   return {
     firm,
     stands: () => firm,
-    centreSpeed: (from, to): number => {
-      if (!last || to <= times[0]! || from >= times[last]!) return 0;
-      let fastest: number = 0;
-      for (let i = pieceAt(from); i < last && times[i]! < to; ++i) {
-        // The Bernstein hull bounds the whole piece, including any interior
-        // extremum of its quadratic velocity. Outside the table it is still.
-        const seconds = times[i + 1]! - times[i]!;
-        let square: number = 0;
-        for (let axis = 0; axis < 3; ++axis) {
-          const rate = Cubic.cubicHullBounds(pieces[i]!, 4 * axis, seconds).maxAbsRate;
-          square += rate * rate;
-        }
-        fastest = Math.max(fastest, square);
+    seconds: last === 0 ? [] : [...times],
+    boundCentre: (from, to) => {
+      let [speed, acceleration]: [number, number] = [0, 0];
+      // Outside the table it is still.
+      let at: number = last === 0 ? to : Math.max(from, times[0]!);
+      const until: number = Math.min(to, times[last]!);
+      while (at < until) {
+        const end: number = Math.min(until, times[pieceAt(at) + 1]!);
+        const own: ReturnType<typeof boundCurveMotion> = boundCurveMotion(centre, at, end);
+        speed = Math.max(speed, own.speed);
+        acceleration = Math.max(acceleration, own.acceleration);
+        at = end;
       }
-      return Math.sqrt(fastest);
+      return { speed, acceleration };
+    },
+    boundRates: (from, to) => {
+      // Outside the table it is still.
+      if (last === 0 || from < times[0]! || from >= times[last]!) return { centre: [0, 0, 0], inertia: [0, 0] };
+      const [moved, axes, crossed]: readonly ReturnType<typeof boundCurveMotion>[] = [centre, diagonal, products]
+        .map((curve) => boundCurveMotion(curve, from, to));
+      return {
+        centre: [moved!.speed, moved!.acceleration / 2, moved!.cubic],
+        // Each product stands on both sides of the diagonal.
+        inertia: [
+          upperHypot3(axes!.speed, crossed!.speed, crossed!.speed),
+          upperHypot3(axes!.acceleration, crossed!.acceleration, crossed!.acceleration) / 2,
+        ],
+      };
     },
     read: (second, out): void => {
-      if (last === 0 || second <= times[0]!) return still(rows[0]!, out);
+      // At the first entry the movement behind it counts already.
+      if (last === 0 || second < times[0]!) return still(rows[0]!, out);
       if (second >= times[last]!) return still(rows[last]!, out);
       const piece = pieceAt(second);
       const seconds: number = second - times[piece]!;
       const coeffs: Float64Array = pieces[piece]!;
       for (let k: number = 0; k < 12; ++k) {
-        out[k < 3 ? k : k + 3] = Cubic.cubicValue(coeffs, 4 * k, seconds);
-        if (k < 3) out[k + 3] = Cubic.cubicRate(coeffs, 4 * k, seconds);
+        out[k < 3 ? k : k + 3] = AutoMovieGeometryCubicPieceOperations.cubicValue(coeffs, 4 * k, seconds);
+        if (k < 3) out[k + 3] = AutoMovieGeometryCubicPieceOperations.cubicRate(coeffs, 4 * k, seconds);
       }
     },
   };

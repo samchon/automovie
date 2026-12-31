@@ -77,6 +77,7 @@ export function partSurfaces(
   }
   move(least);
   gatherNearestSurfaces(a, b, findNearestSurfaces(a, b, Infinity, work), work);
+  work.several ||= several;
   const { normal: { x: nx, y: ny, z: nz }, pointA } = best;
   let [x, y, z]: [number, number, number] = [
     -least[0]! / shortest,

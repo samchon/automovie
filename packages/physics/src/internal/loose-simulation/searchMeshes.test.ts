@@ -99,6 +99,30 @@ describe("What is near among loose matter", (): void => {
     assert.equal(read([0, 0, 0, 1, 0, 0, 0, 0, 3, 1, 0, 3])[2], 9);
   });
 
+  test("nearestShares reads each endpoint once for ordinary, folded and scaled edges", (): void => {
+    const shares = new Float64Array(2);
+    for (const scale of [1, 2 ** -600, 2 ** 600]) {
+      for (const folded of [false, true]) {
+        // The two lines intersect halfway along the first and one
+        // quarter along the second. Fold the latter onto that point.
+        const points = Float64Array.of(
+          -scale, 0, 0, scale, 0, 0,
+          0, folded ? 0 : -scale, 0, 0, folded ? 0 : 3 * scale, 0,
+        );
+        const reads = new Uint32Array(points.length);
+        const seen = new Proxy(points, {
+          get(source, key) {
+            if (typeof key === "string" && Number.isInteger(Number(key))) ++reads[Number(key)];
+            return Reflect.get(source, key, source);
+          },
+        });
+        assert.equal(nearestShares(seen, 0, 1, 2, 3, shares), folded ? Infinity : 0);
+        assert.deepEqual([...shares], [0.5, folded ? 0 : 0.25]);
+        assert.deepEqual(reads, new Uint32Array(points.length).fill(1));
+      }
+    }
+  });
+
   test("a piece without a length has no distance, in either order, but still a nearest place", (): void => {
     const shares: Float64Array = new Float64Array(2);
     const line: readonly number[] = [0, 0, 0, 4, 0, 0];

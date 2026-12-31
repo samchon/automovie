@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import type { IQuadrupedProportionsRay } from "../quadruped-anatomy/IQuadrupedProportionsRay";
 import type { QuadrupedProportion } from "../quadruped-anatomy/QuadrupedProportion";
@@ -11,7 +11,7 @@ import { barTowards } from "./barTowards";
 type Measure = IStandingBodies.Measure;
 
 /** The saddle's middle behind the shoulder joints over the height at the withers, estimated. */
-const SADDLE: Measure = M.over(0.45, 1.72);
+const SADDLE: Measure = MEASURE.over(0.45, 1.72);
 
 /**
  * Lay a species' proportions out at one animal's height and girth.
@@ -29,19 +29,19 @@ export function measureQuadrupedFigure({
   "body" | "withersHeight" | "girth" | "radii" | "saddleBehind"
 >): IQuadrupedFigure {
   const directions: IQuadrupedFigure.IBars = { units: {}, laws: {}, bindings: {} };
-  const tall = (share: Measure): Measure => M.times(share, withers);
+  const tall = (share: Measure): Measure => MEASURE.times(share, withers);
 
   // The oval is a stadium of the measured proportion, and its outline is the girth.
   const { across, along } = body.section;
   const wide = { operator: ">", left: across, right: along } as const;
   const deep = { operator: ">", left: along, right: across } as const;
-  const span: Measure = M.most(across, along);
-  const flat: Measure = M.over(M.least(across, along), span);
-  const perimeter: Measure = M.plus(M.times(M.times(2, Math.PI), flat), M.times(4, M.less(1, flat)));
+  const span: Measure = MEASURE.most(across, along);
+  const flat: Measure = MEASURE.over(MEASURE.least(across, along), span);
+  const perimeter: Measure = MEASURE.plus(MEASURE.times(MEASURE.times(2, Math.PI), flat), MEASURE.times(4, MEASURE.less(1, flat)));
   const major: Measure = { operator: "/", left: girth, right: perimeter };
-  const halfWidth: Measure = M.times(M.over(across, span), major);
-  const halfDepth: Measure = M.times(M.over(along, span), major);
-  const radius: Measure = M.times(flat, major);
+  const halfWidth: Measure = MEASURE.times(MEASURE.over(across, span), major);
+  const halfDepth: Measure = MEASURE.times(MEASURE.over(along, span), major);
+  const radius: Measure = MEASURE.times(flat, major);
 
   /** The quantities that a species names instead of a number. */
   const named: Readonly<Record<string, Measure>> = {
@@ -65,16 +65,16 @@ export function measureQuadrupedFigure({
     line: Readonly<IQuadrupedProportionsRay> | Readonly<{ rise: Measure; ahead: Measure }>,
   ): IQuadrupedFigure.IBar => {
     if ("length" in line)
-      return { lean: M.less(90, line.pitch), length: size(line.length), radius: size(radius) };
+      return { lean: MEASURE.less(90, line.pitch), length: size(line.length), radius: size(radius) };
     const { lean, length } = barTowards(directions, name, line.rise, line.ahead);
-    return { lean, length: M.times(length, withers), radius: size(radius) };
+    return { lean, length: MEASURE.times(length, withers), radius: size(radius) };
   };
 
   const trunk: Measure = body.lengths.breast === true
-    ? M.less(tall(body.lengths.trunk), halfDepth)
+    ? MEASURE.less(tall(body.lengths.trunk), halfDepth)
     : tall(body.lengths.trunk);
-  const axis: Measure = M.less(tall(body.back), halfDepth);
-  const rump: Measure = M.less(tall(body.buttock), trunk);
+  const axis: Measure = MEASURE.less(tall(body.back), halfDepth);
+  const rump: Measure = MEASURE.less(tall(body.buttock), trunk);
 
   const radiiOf: readonly QuadrupedProportion[] = [
     body.bones.upperLimb,
@@ -100,15 +100,15 @@ export function measureQuadrupedFigure({
     if (chain !== undefined) {
       // One factor stretches a source rig's bars from the joint to the floor.
       const lines = chain.offsets.map(({ ahead, down }, index) =>
-        barTowards(directions, `${end}Bar${index}`, M.times(-1, down), ahead));
-      const down: Measure = M.plus(...chain.offsets.map((offset) => offset.down));
+        barTowards(directions, `${end}Bar${index}`, MEASURE.times(-1, down), ahead));
+      const down: Measure = MEASURE.plus(...chain.offsets.map((offset) => offset.down));
       const { ahead } = chain.offsets[3];
-      const reach: Measure = M.less(
+      const reach: Measure = MEASURE.less(
         tall(chain.joint),
-        M.times(M.over(M.most(ahead, M.times(-1, ahead)), lines[3]!.length), digit),
+        MEASURE.times(MEASURE.over(MEASURE.most(ahead, MEASURE.times(-1, ahead)), lines[3]!.length), digit),
       );
       return stands(
-        lines.map(({ lean, length }) => ({ lean, length: M.times(M.over(length, down), reach) })),
+        lines.map(({ lean, length }) => ({ lean, length: MEASURE.times(MEASURE.over(length, down), reach) })),
         tall(chain.joint),
         ahead,
       );
@@ -116,13 +116,13 @@ export function measureQuadrupedFigure({
     const lengths: readonly Measure[] = body.lengths[end] ?? [0, 0, 0, 0];
     const stance: readonly number[] = body.stance[end] ?? [0, 0, 0, 0];
     return stands(
-      lengths.map((length, k) => ({ lean: M.less(180, stance[k]!), length: tall(length) })),
-      M.plus(
-        M.times(
-          M.plus(...lengths.map((length, k) => M.times(length, M.cosine(stance[k]!)))),
+      lengths.map((length, k) => ({ lean: MEASURE.less(180, stance[k]!), length: tall(length) })),
+      MEASURE.plus(
+        MEASURE.times(
+          MEASURE.plus(...lengths.map((length, k) => MEASURE.times(length, MEASURE.cosine(stance[k]!)))),
           withers,
         ),
-        M.times(M.sine(M.most(stance[3]!, M.times(-1, stance[3]!))), digit),
+        MEASURE.times(MEASURE.sine(MEASURE.most(stance[3]!, MEASURE.times(-1, stance[3]!))), digit),
       ),
       stance[3]!,
     );
@@ -137,7 +137,7 @@ export function measureQuadrupedFigure({
     body.tail.radius,
     "length" in body.tail
       ? body.tail
-      : { rise: M.times(-1, body.tail.drop), ahead: M.times(-1, body.tail.back) },
+      : { rise: MEASURE.times(-1, body.tail.drop), ahead: MEASURE.times(-1, body.tail.back) },
   );
   return {
     directions,
@@ -146,24 +146,24 @@ export function measureQuadrupedFigure({
     back: tall(body.back),
     barrel: {
       across: halfWidth, along: halfDepth, wide, deep, axis, trunk, rump, radius,
-      level: M.times(wide, M.less(halfWidth, radius)),
-      upright: M.times(deep, M.less(halfDepth, radius)),
+      level: MEASURE.times(wide, MEASURE.less(halfWidth, radius)),
+      upright: MEASURE.times(deep, MEASURE.less(halfDepth, radius)),
     },
-    saddle: M.less(M.times(0.5, trunk), saddleBehind ?? tall(SADDLE)),
+    saddle: MEASURE.less(MEASURE.times(0.5, trunk), saddleBehind ?? tall(SADDLE)),
     track: "flank" in body.track
-      ? M.times(body.track.flank, halfWidth)
+      ? MEASURE.times(body.track.flank, halfWidth)
       : tall(body.track.shoulders),
     hump: tall(body.withers),
-    neckRoot: tall(M.less(body.back, body.neck.root)),
+    neckRoot: tall(MEASURE.less(body.back, body.neck.root)),
     neck: bar(
       "neck",
       body.neck.radius,
-      "length" in poll ? poll : { rise: M.plus(poll.rise, body.neck.root), ahead: poll.ahead },
+      "length" in poll ? poll : { rise: MEASURE.plus(poll.rise, body.neck.root), ahead: poll.ahead },
     ),
     head: bar(
       "nose",
       body.head.radius,
-      "length" in nose ? nose : { rise: M.times(-1, nose.drop), ahead: nose.ahead },
+      "length" in nose ? nose : { rise: MEASURE.times(-1, nose.drop), ahead: nose.ahead },
     ),
     tail: {
       ...tail,
@@ -172,16 +172,16 @@ export function measureQuadrupedFigure({
     dock: typeof dock === "number"
       // Equally far up and back from the centre of the rump's rounded end.
       ? {
-          behind: M.plus(rump, M.times(M.less(dock, 1), halfDepth)),
-          above: M.times(dock, halfDepth),
+          behind: MEASURE.plus(rump, MEASURE.times(MEASURE.less(dock, 1), halfDepth)),
+          above: MEASURE.times(dock, halfDepth),
         }
       : {
           behind: tall(dock.behind),
-          above: M.less(M.plus(hind.height, tall(dock.rise)), axis),
+          above: MEASURE.less(MEASURE.plus(hind.height, tall(dock.rise)), axis),
         },
     scapula: {
-      lean: M.less(180, blade.slope),
-      length: tall(M.times(blade.length, M.less(1, blade.centre))),
+      lean: MEASURE.less(180, blade.slope),
+      length: tall(MEASURE.times(blade.length, MEASURE.less(1, blade.centre))),
       radius: size(body.bones.upperLimb),
     },
     fore,

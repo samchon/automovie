@@ -35,8 +35,8 @@ export namespace IProvenSeam {
     readonly meet: (phase: number) => number;
 
     /**
-     * The place of the other ring in the frame of this part, for the side that is drawn onto
-     * it across the distance which the seam allows. Absent, this side keeps its own ring.
+     * The place of the other ring in the stated loft of this part, for the side that is drawn
+     * onto it across the distance which the seam allows. Absent, this side keeps its own ring.
      */
     readonly onto?: (phase: number) => IAutoMovieVector3;
 

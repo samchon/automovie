@@ -1,5 +1,6 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieRigMass } from "@automovie/interface";
+import { AutoMoviePhysicsLinkInertia } from "@automovie/physics";
 
 import { leastPrincipalValue } from "./leastPrincipalValue";
 
@@ -13,15 +14,11 @@ const NOTHING = {
  * Test whether some matter can have this mass and this inertia. Where none can, the link is
  * read as a point of this mass.
  *
- * No principal moment exceeds the sum of the two others exactly when half the trace times
- * the unit matrix, less the inertia, has no negative principal value. A factorization
- * without exchange of rows decides that, with no iteration for the principal moments.
- *
- * @reference [Drake](https://github.com/RobotLocomotion/drake): rotational inertia triangle-inequality and positive-semidefinite checks.
+ * Physics decides which inertia is possible. The principal moments are only measured for one that is not.
  */
 export function checkRigMass(
-  report: Reading.IReadingReport,
-  segments: Reading.ReadingPath,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   declared: IAutoMovieRigMass,
 ): void {
   const { mass, moments, products } = declared;
@@ -31,7 +28,7 @@ export function checkRigMass(
     note: "Its mass is read as gathered in its centre.",
   };
   if (
-    Reading.checkNumber(report, [...segments, "mass"], mass, { least: 0, unit: "kg" }) ===
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "mass"], mass, { least: 0, unit: "kg" }) ===
     false
   )
     return;
@@ -44,7 +41,7 @@ export function checkRigMass(
     products.z,
   ];
   if (mass === 0 && inertia.some((entry: number): boolean => entry !== 0)) {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "range",
       segments: [...segments, "moments"],
       value: inertia,
@@ -55,34 +52,15 @@ export function checkRigMass(
     });
     return;
   }
-  // Factor in units of the largest component so the trace and products cannot
-  // overflow, and a change of length unit cannot hide an impossible inertia.
-  const scale = Math.max(...inertia.map(Math.abs));
-  if (scale === 0) return;
-  const x = moments.x / scale;
-  const y = moments.y / scale;
-  const z = moments.z / scale;
+  if (AutoMoviePhysicsLinkInertia.isRigid(declared)) return;
+  // Half the trace times the unit matrix, less the inertia, has half of what each principal moment lacks to the sum
+  // of the two others. A moment below 0 also puts the greatest one above that sum. Units of the largest component
+  // keep the trace from an overflow.
+  const scale: number = Math.max(...inertia.map(Math.abs));
+  const [x, y, z, yz, zx, xy] = inertia.map((entry) => entry / scale) as [number, number, number, number, number, number];
   const half: number = (x + y + z) / 2;
-  const [xx, yy, zz] = [half - x, half - y, half - z];
-  const [yz, zx, xy] = [
-    -products.x / scale,
-    -products.y / scale,
-    -products.z / scale,
-  ];
-  const slack: number = Reading.ROUNDING * half;
-  const first: number = xx + slack;
-  const second: number = yy + slack - (xy * xy) / first;
-  const cross: number = yz - (xy * zx) / first;
-  const third: number = zz + slack -
-    (zx *
-    zx) / first -
-    (cross *
-    cross) / second;
-  if (first > 0 && second > 0 && third > 0) return;
-  const miss: number = -2 *
-    leastPrincipalValue([xx, yy, zz, yz, zx, xy]) *
-    scale;
-  Reading.addFinding(report, {
+  const miss: number = -2 * leastPrincipalValue([half - x, half - y, half - z, -yz, -zx, -xy]) * scale;
+  AutoMovieGeometryRigReadingOperations.addFinding(report, {
     kind: "range",
     segments: [...segments, "moments"],
     value: inertia,

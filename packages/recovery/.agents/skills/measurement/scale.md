@@ -9,10 +9,8 @@ For human body measurements, use supplied stature before the mean stature measur
 | Reference | Known length between registered sites in the measured plane | Metric lengths in that plane |
 | Stature | Stature and the view's vertex-to-floor span | Lengths relative to that stature |
 | Relative | The model's own height | Ratios only |
-| Assumed | The author's explicit baseline width or seed, or the expected height of an unscaled person | A preview with every length labeled as assumed |
+| Assumed | The author's explicit baseline width or seed, or Human's expected height for an unscaled full-body preview | A preview with every length labeled as assumed |
 
 Never use a span to measure the scale it sets or a ruler at unknown depth to establish scale.
-
-Without a metric anchor, report ratios. For a full-body preview of an unscaled person, use only the height Human expects. Label that height and every dependent measure as assumed.
 
 Omit and name an invalid reference. Never label a substitute scale as that reference. When a reference changes, invalidate every estimate derived from it.

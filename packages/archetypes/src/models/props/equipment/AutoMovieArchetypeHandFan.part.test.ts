@@ -8,18 +8,18 @@ import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertD
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeHandFan as HandFan } from "./AutoMovieArchetypeHandFan";
+import { AutoMovieArchetypeHandFan } from "./AutoMovieArchetypeHandFan";
 
 // The rivet stands 7 mm over the blades' feet and one blade's thickness past the 21 blades.
 test("stands the closed folding fan on its feet and opens it", () =>
-  assertObjectPart(HandFan.part(), {
+  assertObjectPart(AutoMovieArchetypeHandFan.part(), {
     kg: 0.05,
     size: [0.036, 0.237, 0.022],
     tolerance: 2e-4,
   }));
 
 test("opens the last blade of the folding fan and the middle one by half as much", () =>
-  readObjects({ fan: HandFan.part() }, ({ site }) => {
+  readObjects({ fan: AutoMovieArchetypeHandFan.part() }, ({ site }) => {
     const open = { spread: 90 };
     assertTriple(site("fan", "tip", open).at, [-0.23, 0.007, 0.02], "last blade");
     // The face stands at the middle of the leaf, from 92 mm to 230 mm from the rivet.
@@ -29,7 +29,7 @@ test("opens the last blade of the folding fan and the middle one by half as much
   }));
 
 test("draws the radius and the width of the folding fan", () =>
-  assertDrawnSizes((drawn) => HandFan.part({ ...drawn, ribs: 3 }), {
+  assertDrawnSizes((drawn) => AutoMovieArchetypeHandFan.part({ ...drawn, ribs: 3 }), {
     radius: { band: trialBand(0.18, 0.28), read: ({ extent }) => extent.max.y - 0.007 },
     leafWidth: {
       band: trialBand(0.03, 0.05),
@@ -39,7 +39,7 @@ test("draws the radius and the width of the folding fan", () =>
 
 // The blade of 110 mm radius stands on the handle of 120 mm.
 test("stands the paddle fan on its handle", () => {
-  const fan = HandFan.part({ kind: "paddle" });
+  const fan = AutoMovieArchetypeHandFan.part({ kind: "paddle" });
   assertObjectPart(fan, { kg: 0.06, size: [0.22, 0.34, 0.018], tolerance: 2e-3 });
   readObjects({ fan }, ({ site }) => {
     const face = site("fan", "face");
@@ -50,7 +50,7 @@ test("stands the paddle fan on its handle", () => {
 });
 
 test("draws the handle and the blade of the paddle fan", () =>
-  assertDrawnSizes((drawn) => HandFan.part({ ...drawn, kind: "paddle" }), {
+  assertDrawnSizes((drawn) => AutoMovieArchetypeHandFan.part({ ...drawn, kind: "paddle" }), {
     handleLength: {
       band: trialBand(0.1, 0.16),
       read: ({ site }) => 2 * site("face")[1] - site("tip")[1],
@@ -64,9 +64,9 @@ test("draws the handle and the blade of the paddle fan", () =>
 test("weighs the fans of the reference sizes by their matter", () =>
   readObjects(
     {
-      folding: HandFan.part({ ribs: 21 }),
-      paddle: HandFan.part({ kind: "paddle", thickness: 0.003 }),
-      told: HandFan.part({ ribs: 9, kg: 0.03 }),
+      folding: AutoMovieArchetypeHandFan.part({ ribs: 21 }),
+      paddle: AutoMovieArchetypeHandFan.part({ kind: "paddle", thickness: 0.003 }),
+      told: AutoMovieArchetypeHandFan.part({ ribs: 9, kg: 0.03 }),
     },
     ({ weigh }) => {
       for (const [id, kg] of [["folding", 0.05], ["paddle", 0.06], ["told", 0.03]] as const) {
@@ -77,7 +77,7 @@ test("weighs the fans of the reference sizes by their matter", () =>
   ));
 
 test("opens two guards without an intermediate blade and rejects a fractional rib", () => {
-  const fan = (ribs: number) => HandFan.create({ ...HandFan.REFERENCE.folding, kind: "folding", ribs });
+  const fan = (ribs: number) => AutoMovieArchetypeHandFan.create({ ...AutoMovieArchetypeHandFan.REFERENCE.folding, kind: "folding", ribs });
   const { site } = prepareArchetype(fan(2));
   const tip = site("tip", { spread: [90] });
   assertTriple([tip.x, tip.y, tip.z], [-0.23, 0.007, 0.001], "outer guard");

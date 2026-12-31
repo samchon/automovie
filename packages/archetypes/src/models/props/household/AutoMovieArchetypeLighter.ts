@@ -17,7 +17,7 @@ import type { SmokingPropDrawModel } from "../../../internal/handheld-accessorie
 import { createLighterArchetype } from "../../../internal/handheld-accessories/createLighterArchetype";
 import { declareLighterPart } from "../../../internal/household-parts/declareLighterPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a pocket lighter with its wheel and button. */
 export namespace AutoMovieArchetypeLighter {
@@ -108,7 +108,7 @@ export namespace AutoMovieArchetypeLighter {
    * sizes may be stated on any lighter.
    */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, Detail.IOptions {
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `smoking` when absent. */

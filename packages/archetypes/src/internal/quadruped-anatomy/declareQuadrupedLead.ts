@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -29,8 +29,8 @@ export function declareQuadrupedLead(
   const colors = { ...QUADRUPED_LEAD_COLORS, ...lead.colors };
   const neckRadius = quantity("neckRadius");
   const outer = sum(neckRadius, lead.thickness);
-  const half = M.times(0.5, lead.width);
-  const behind = M.times(-1, half);
+  const half = MEASURE.times(0.5, lead.width);
+  const behind = MEASURE.times(-1, half);
   const from: IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string> = {
     part: "neck",
     align: place,
@@ -67,7 +67,7 @@ export function declareQuadrupedLead(
                   until: {
                     about: { x: 0, y: 0, z: across },
                     point: {
-                      x: M.times(0.5, M.times(across, lead.leadLength)),
+                      x: MEASURE.times(0.5, MEASURE.times(across, lead.leadLength)),
                       y: 0,
                       z: 0,
                     },
@@ -75,7 +75,7 @@ export function declareQuadrupedLead(
                     within: { min: -90, max: 90 },
                   },
                 }),
-            reach: { x: M.times(across, lead.leadLength) },
+            reach: { x: MEASURE.times(across, lead.leadLength) },
           },
         },
       },

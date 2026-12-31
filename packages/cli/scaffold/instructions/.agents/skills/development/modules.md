@@ -10,11 +10,9 @@ Sample scheduled motion [by time](../motion/playback.md#sample-the-shot). Contin
 
 ## Places
 
-Choose [objects](../3d-modeling/archetypes.md) for their supports, contacts and travel. Select a place in `@automovie/environments` by the relations between objects. For custom places, follow the [package guide](sdk.md#declarations).
+Select a place in `@automovie/environments` by object relations and build it under [environments](../3d-modeling/environments.md) with [installed models](../3d-modeling/archetypes.md), [found](../3d-modeling/sources.md) or [generated](../3d-modeling/diffusion/SKILL.md) assets. For custom places, follow the [package guide](sdk.md#declarations). Cite named item frames for entrances, seats and targets.
 
 When adapting `src/examples/teaRoom.ts`, supply a table as the focus and a seat for four keyed stations to `AutoMovieEnvironmentFocus.compose`. Keep the keys when changing furniture. For an empty room, omit the furniture.
-
-Build places under [environments](../3d-modeling/environments.md). For pieces defined by appearance, you may use [found](../3d-modeling/sources.md) or [generated](../3d-modeling/diffusion/SKILL.md) assets. Cite named item frames for entrances, seats and targets.
 
 Merge published space views before the production's own so production views of the same name override them. Actors on overlapping floors or crossing supports must cite the bearing walkable surface at each moment.
 

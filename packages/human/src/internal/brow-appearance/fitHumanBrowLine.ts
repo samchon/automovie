@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -143,7 +143,7 @@ function measureBrowRobustness(
     if (rows && data) rows.head = data;
   }
   if (jawHalf <= 0) return sexPrior ?? 0;
-  const jawScore: number = U.smoothstepBetween(
+  const jawScore: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(
     5.45,
     6.1,
     (2 * jawHalf) / eyeWidth,
@@ -183,12 +183,12 @@ function measureBrowRobustness(
         lArm.worldPosition.z - rArm.worldPosition.z,
       );
       const hipY: number = (lLeg.worldPosition.y + rLeg.worldPosition.y) / 2;
-      const maturity: number = U.smoothstepBetween(
+      const maturity: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(
         20,
         27,
         (eye.y - hipY) / eyeWidth,
       );
-      const bodyScore: number = U.smoothstepBetween(
+      const bodyScore: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(
         1.88,
         2.12,
         shoulderWidth / hipWidth,

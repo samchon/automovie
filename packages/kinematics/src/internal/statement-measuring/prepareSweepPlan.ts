@@ -4,7 +4,7 @@ import { landingLinks } from "../frame-reading/landingLinks";
 import { massGroup } from "../frame-reading/massGroup";
 import type { IMeasuringGround } from "./IMeasuringGround";
 import type { StatementAsk } from "./StatementAsk";
-import { visitSolidLinks } from "./bodyOfSolid";
+import { visitSolidLinks } from "./visitSolidLinks";
 import { framesOfAsk } from "./framesOfAsk";
 
 /**

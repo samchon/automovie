@@ -6,15 +6,18 @@ import { sealHumanLips } from "./sealHumanLips";
 export function sealHumanMeshLips(
   mouth: Parameters<typeof sealHumanLips>[0],
   positions: Float64Array,
-  paired?: Pick<IHumanSurface, "owners" | "parts" | "boundaries">,
+  paired?: Pick<IHumanSurface, "owners" | "parts" | "boundaries" | "net">,
 ): void {
   // The shared rings already meet point for point. Flattening their outer
   // rolls against the analytic contact can turn the chords inside out.
   // Only the cutter's inner walls still carry its construction clearance.
   if (paired) {
     const slit = paired.parts.indexOf("lipSlit");
-    const upper = paired.boundaries?.["lip.upper"];
-    const lower = paired.boundaries?.["lip.lower"];
+    // Use one ordered pair throughout. Only an isolated drawing can
+    // supply the two source paths without a material net.
+    const [upper, lower] = paired.net
+      ? paired.net.rims.lip ?? []
+      : [paired.boundaries?.["lip.upper"], paired.boundaries?.["lip.lower"]];
     if (slit < 0 || !upper || !lower || upper.length < 3 || upper.length !== lower.length)
       throw new RangeError("Paired lips require the slit and two complete contact paths.");
     const owners = paired.owners;

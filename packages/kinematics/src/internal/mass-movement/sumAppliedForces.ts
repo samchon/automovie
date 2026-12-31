@@ -1,14 +1,14 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { IWrench } from "../motion-measuring/IWrench";
 import { readVectorCurve } from "./readVectorCurve";
 
-const ZERO: Vector = { x: 0, y: 0, z: 0 };
+const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /**
  * Sum what is applied at one second, with the moment about a centre, all in the world.
@@ -19,20 +19,20 @@ export function sumAppliedForces(
   applied: readonly AutoMovieKinematicsMassMovement.IApplied[],
   second: number,
   side: AutoMovieCompilerSide,
-  centre: Vector,
-  fixed?: (force: Vector) => void,
+  centre: IAutoMovieVector3,
+  fixed?: (force: IAutoMovieVector3) => void,
 ): IWrench {
-  let [force, moment]: [Vector, Vector] = [ZERO, ZERO];
+  let [force, moment]: [IAutoMovieVector3, IAutoMovieVector3] = [ZERO, ZERO];
   for (const one of applied) {
-    const push: Vector = readVectorCurve(one.force, second, side);
-    force = V.add(force, push);
+    const push: IAutoMovieVector3 = readVectorCurve(one.force, second, side);
+    force = AutoMovieGeometryVector3.add(force, push);
     if (one.moment)
-      moment = V.add(moment, readVectorCurve(one.moment, second, side));
+      moment = AutoMovieGeometryVector3.add(moment, readVectorCurve(one.moment, second, side));
     if (one.at) {
       fixed?.(push);
-      moment = V.add(
+      moment = AutoMovieGeometryVector3.add(
         moment,
-        V.cross(V.subtract(readVectorCurve(one.at, second, side), centre), push),
+        AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.subtract(readVectorCurve(one.at, second, side), centre), push),
       );
     }
   }

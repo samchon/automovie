@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryPlainContentOperations as Plain,
+  AutoMovieGeometryPlainContentOperations,
 } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import type {
@@ -40,6 +40,7 @@ import { stillFilm } from "../test/stillFilm";
 import type { ISession } from "./ISession";
 import { createSession } from "./createSession";
 import { modelProviders } from "./modelProviders";
+import { registerPartModelQueries } from "./part-model/registerPartModelQueries";
 import { productionServices } from "./productionServices";
 
 test.each(["optional", "required", "absent"])("staging uses the generator's %s drawn reader", (mode) => {
@@ -332,7 +333,7 @@ function samples(film: IAutoMovieCompilerFilm, reader: IAutoMovieProductionReade
   const next: ReturnType<typeof reader.frame> = reader.frame(1);
   const events: ReturnType<typeof film.events> = film.events(reader);
   assert.ok(first.success && next.success && events.success);
-  return Plain.digestPlainContent([first, next, reader.batch([1, 0, 1, 0.25, -1]), events]);
+  return AutoMovieGeometryPlainContentOperations.digestPlainContent([first, next, reader.batch([1, 0, 1, 0.25, -1]), events]);
 }
 
 function exposure(reader: IAutoMovieProductionReader): number {
@@ -916,16 +917,19 @@ test("modelProviders and scoped generators forward injected host.assemble cleanl
 
   // 1. Scoped Human wrapper in `modelProviders` forwards both scoped registry and `host` verbatim.
   let scopedRegistryUsed: boolean = false;
-  const scopedProviders = modelProviders(
-    undefined,
-    undefined,
-    (registry: IAutoMovieCompilerRegistry) => {
-      scopedRegistryUsed = true;
-      return registry;
-    },
-  );
   const scopedSession: ISession = createSession({ shared }, productionServices);
   try {
+    const scopedProviders = modelProviders(
+      (registry) => registerPartModelQueries({
+        register: registry.register,
+        seen: scopedSession.database.seen,
+      }),
+      undefined,
+      (registry) => {
+        scopedRegistryUsed = true;
+        return registry;
+      },
+    );
     const viewFactory = scopedProviders[0]!.install(
       scopedSession.database.scopeRegistry(""),
       makeHost("ok"),

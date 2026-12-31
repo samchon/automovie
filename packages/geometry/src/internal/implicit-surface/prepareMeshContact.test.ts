@@ -13,6 +13,7 @@ import { prepareSkinMeshInto } from "../skinning/prepareSkinMeshInto";
 import { buildTestCapsules } from "../test/implicit-surface/buildTestCapsules";
 import { fitImplicitRegion } from "./fitImplicitRegion";
 import { prepareImplicitContact } from "./prepareImplicitContact";
+import { prepareImplicitRegionIndex } from "./prepareImplicitRegionIndex";
 import { prepareMeshContact } from "./prepareMeshContact";
 
 function turn(
@@ -166,7 +167,7 @@ describe("prepareMeshContact", () => {
         indices: source.indices,
         restNormals: source.normals,
       });
-    const { vertices, shifts }: AutoMovieGeometryImplicitSkinning.IProjection =
+    const { vertices, shifts, short }: AutoMovieGeometryImplicitSkinning.IProjection =
       project(press, expected);
     assert.ok(vertices.some((v: number): boolean => v >= count));
     for (let i: number = 0; i < vertices.length; ++i)
@@ -184,10 +185,11 @@ describe("prepareMeshContact", () => {
       assert.ok(Math.abs(out[3 * v + 1]!) <= 1e-9);
       assert.ok(Math.abs(out[3 * v + 2]! - source.positions[3 * v + 2]! - spacing + LIFT) <= 1e-9);
     }
-    place.project(press, out);
+    const placed = place.project(press, out);
+    assert.ok(Math.abs((placed?.short ?? 0) - (short ?? 0)) <= 1e-9);
     for (let i: number = 0; i < out.length; ++i)
       assert.ok(Math.abs(out[i]! - expected[i]!) <= 1e-9);
-    place.project(rest, out);
+    assert.equal(place.project(rest, out), undefined);
     for (let i: number = 0; i < out.length; ++i)
       assert.ok(Math.abs(out[i]! - source.positions[i]!) <= 1e-9);
     // The blend keeps the third direction alone, so the displacement at rest gives a shift along it and no other.
@@ -202,7 +204,50 @@ describe("prepareMeshContact", () => {
       if (Math.hypot(x!, y!) > 1e-8 * Math.abs(z!)) ++flat;
     }
     assert.ok(flat > 0);
-    assert.deepEqual(pressed.missed, { load: 0, stretched: false, leaned: false, flat });
+    // What the contact holds back is the same distance as that of the projection alone.
+    const { short: held = 0, ...others } = pressed.missed!;
+    assert.deepEqual(others, { load: 0, stretched: false, leaned: false, flat });
+    assert.ok(Math.abs(held - (short ?? 0)) <= 1e-9);
+  });
+
+  test("takes a push back through a blend a tenth of a degree before a half turn, and lands on it", (): void => {
+    const source: IAutoMovieMesh = mesh("linear");
+    for (let v: number = count; v < 2 * count; ++v) {
+      source.skin!.weights[4 * v] = 0.5;
+      source.skin!.weights[4 * v + 1] = 0.5;
+    }
+    const spacing: number = 2 * buildTestCapsules.RADIUS - 0.008;
+    const left: number = (0.1 * Math.PI) / 180;
+    // The axis leans, so that a push upwards has a part along the directions that the blend all but loses.
+    const press: IAutoMovieResolvedBone[] = [
+      rest[0]!,
+      bone("mast", [0, 0, spacing], rest[1]!.worldRotation),
+      bone("boom", [0.05, 0, spacing], turn([0, Math.sin(0.3), Math.cos(0.3)], Math.PI - left)),
+    ];
+    const { vertices, positions, shifts, missed }: AutoMovieGeometryImplicitSkinning.IDisplacement =
+      prepareMeshContact(source, rest).instantiate()(press);
+    // The inverse exists, so no shift counts as one along a lost direction.
+    assert.equal(missed?.flat ?? 0, 0);
+    // The mean of both turns scales the plane across the axis by the sine of half of what is left.
+    const least: number = Math.sin(left / 2);
+    let longest: number = 0;
+    for (let i: number = 0; i < vertices.length; ++i) {
+      const [way, shift]: number[] = [positions, shifts].map((list): number => Math.hypot(...list.subarray(3 * i, 3 * i + 3)));
+      assert.ok(least * way! <= (1 + 1e-9) * shift!, `${way} for ${shift}`);
+      if (shift! > 0) longest = Math.max(longest, way! / shift!);
+    }
+    assert.ok(longest > 100, `${longest}`);
+    const expected: Float64Array = prepareSkinMeshInto(source, rest)(press, new Float64Array(6 * count)).slice();
+    for (let i: number = 0; i < shifts.length; ++i) {
+      const at: number = 3 * vertices[Math.floor(i / 3)]! + (i % 3);
+      expected[at] = expected[at]! + shifts[i]!;
+    }
+    const landed: Float64Array = prepareSkinMeshInto({
+      ...source,
+      targets: [{ name: "contact", indices: [...vertices], positions: [...positions], normals: null }],
+    }, rest)(press, new Float64Array(6 * count), [1]);
+    for (let i: number = 0; i < landed.length; ++i)
+      assert.ok(Math.abs(landed[i]! - expected[i]!) <= 1e-9, `[${i}]: ${landed[i]} against ${expected[i]}`);
   });
 
   for (const method of ["linear", "dual-quaternion"] as const)
@@ -879,5 +924,183 @@ describe("prepareMeshContact", () => {
     // Old prepareMeshContact ran rest.findIndex per region carrier (300 reads);
     // indexing rest bones once reads each bone name at most twice (<= 48).
     assert.ok(boneReads <= 2 * regionCount, `expected <= ${2 * regionCount} rest.bone reads, got ${boneReads}`);
+  });
+
+  test("a clearance and a pair edited over one region index answer as over an index of their own", (): void => {
+    const source: IAutoMovieMesh = mesh("linear");
+    const contact = source.contact!;
+    const index = prepareImplicitRegionIndex({
+      regions: contact.regions, restPositions: source.positions, vertexRegions: contact.vertexRegions,
+      indices: source.indices, restNormals: source.normals,
+    });
+    const read = (edit: Partial<typeof contact>, over?: typeof index): AutoMovieGeometryImplicitSkinning.IDisplacement =>
+      prepareMeshContact({ ...source, contact: { ...contact, ...edit } }, rest, { index: over }).instantiate()(posed);
+    const first: AutoMovieGeometryImplicitSkinning.IDisplacement = read({}, index);
+    const wider: AutoMovieGeometryImplicitSkinning.IDisplacement = read({ clearance: 2e-3 }, index);
+    assert.deepEqual(wider, read({ clearance: 2e-3 }));
+    assert.notDeepEqual(wider.shifts, first.shifts);
+    assert.equal(read({ pairs: [] }, index).vertices.length, 0);
+    assert.deepEqual(read({ pairs: [[1, 0]] }, index), read({ pairs: [[1, 0]] }));
+    // The index is left as it was.
+    assert.deepEqual(read({}, index), first);
+    assert.deepEqual(read({}), first);
+  });
+
+  test("a contact that skips the targets refuses a target weight, and a pose without contact reads none", (): void => {
+    const source: IAutoMovieMesh = mesh("linear");
+    source.targets = [{ name: "sink", indices: [count], positions: [0, 0, -0.01], normals: null }];
+    const project: AutoMovieGeometryImplicitSkinning.IProjectMeshContact =
+      prepareMeshContact(source, rest, { skipTargets: true }).instantiate();
+    assert.throws(() => project(posed, [1]), RangeError);
+    assert.throws(() => project(posed, [0], undefined, (): number[] => [0.5]), RangeError);
+    const far: IAutoMovieResolvedBone[] = [
+      rest[0]!, bone("mast", [0, 0, 1], rest[1]!.worldRotation), bone("boom", [0.05, 0, 1], rest[2]!.worldRotation),
+    ];
+    assert.equal(project(far, [1]).vertices.length, 0);
+    // A refused pose leaves nothing behind.
+    assert.deepEqual(project(posed, [0]), prepareMeshContact(source, rest).instantiate()(posed, [0]));
+  });
+
+  /** A strained skin in contact, with an expression that lowers the upper tube by up to 2 mm. */
+  function expressive(): () => AutoMovieGeometryImplicitSkinning.IMeshContact {
+    const base: IAutoMovieMesh = mesh("dual-quaternion");
+    const source: IAutoMovieMesh = {
+      ...base,
+      targets: [{
+        name: "sink", indices: Array.from({ length: count }, (_, i): number => count + i),
+        positions: Array.from({ length: 3 * count }, (_, i): number => i % 3 === 2 ? -0.002 : 0), normals: null,
+      }],
+      skin: {
+        ...base.skin!, strain: { maximum: 2, radii: [0, 0.02, 0.02] },
+        // Every other vertex of the upper tube leans more on the boom, which strains the faces between them.
+        weights: Array.from(base.skin!.weights, (weight, i): number =>
+          i >= 4 * count && i % 8 === 0 ? 0.3 : i >= 4 * count && i % 8 === 1 ? 0.7 : weight),
+      },
+    };
+    const { regions, vertexRegions } = source.contact!;
+    const index = prepareImplicitRegionIndex({
+      regions, vertexRegions, restPositions: source.positions, indices: source.indices, restNormals: source.normals,
+    });
+    return () => prepareMeshContact(source, rest, { index });
+  }
+
+  test("two projectors in turn with other expression weights answer as fresh ones after a strain solve", (): void => {
+    const prepare = expressive();
+    const read = (
+      project: AutoMovieGeometryImplicitSkinning.IProjectMeshContact, weight: number,
+    ): AutoMovieGeometryImplicitSkinning.IDisplacement => project(posed, [0], undefined, (): number[] => [weight]);
+    const weights: readonly number[] = [0, 1, 0.25];
+    const fresh = weights.map((weight) => read(prepare().instantiate(), weight));
+    assert.ok(fresh.every(({ vertices }) => vertices.length > 0));
+    assert.notDeepEqual(fresh[0]!.shifts, fresh[1]!.shifts);
+    const prepared: AutoMovieGeometryImplicitSkinning.IMeshContact = prepare();
+    const [first, second] = [prepared.instantiate(), prepared.instantiate()];
+    for (const at of [0, 1, 2, 0]) {
+      assert.deepEqual(read(first, weights[at]!), fresh[at], `weight ${weights[at]}`);
+      assert.deepEqual(read(second, weights[2 - at]!), fresh[2 - at], `weight ${weights[2 - at]} beside`);
+    }
+  });
+
+  test("a reader of positions that changes its expression after a strain solve answers as a fresh one", (): void => {
+    const prepare = expressive();
+    const read = (
+      reader: AutoMovieGeometryImplicitSkinning.IMeshPlacement, driven: number, resolved: number,
+    ) => {
+      const positions: Float64Array = new Float64Array(6 * count).fill(7);
+      const jacobians: Float64Array = new Float64Array(18 * count).fill(7);
+      return { missed: reader.project(posed, positions, [driven], [resolved], jacobians), positions, jacobians };
+    };
+    // The strain solve sees the driven weight alone. The rest is added to its surface.
+    const steps = [[0, 0], [0, 1], [0, 0.25], [1, 1]] as const;
+    const fresh = steps.map(([driven, resolved]) => read(prepare().instantiatePositions(), driven, resolved));
+    for (const at of [1, 2]) assert.notDeepEqual(fresh[at]!.positions, fresh[0]!.positions);
+    const kept: AutoMovieGeometryImplicitSkinning.IMeshPlacement = prepare().instantiatePositions();
+    for (const at of [0, 1, 0, 2, 3, 1, 0])
+      assert.deepEqual(read(kept, steps[at]![0], steps[at]![1]), fresh[at], `step ${at}`);
+  });
+
+  test("the surface before contact has its fold and its stated weight at closed places", (): void => {
+    // The point hangs on the mast, a fan of four points round it on the chassis.
+    const source: IAutoMovieMesh = {
+      positions: [0, 0.3, 0, 1, 0, 0, 0, 0, 1, -1, 0, 0, 0, 0, -1],
+      indices: [0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 1, 4],
+      normals: null,
+      uvs: null,
+      targets: [{ name: "rise", indices: [0], positions: [0, 0.1, 0], normals: null }],
+      skin: {
+        joints: ["chassis", "mast"], influences: 1, boneIndices: [1, 0, 0, 0, 0], weights: [1, 1, 1, 1, 1],
+        strain: { maximum: 2, radii: [0, 0] },
+        correctives: {
+          moved: [0],
+          folds: [{
+            center: { x: 0, y: 0.3, z: 0 }, radius: { x: 1, y: 1, z: 1 }, plateau: 0, share: 0.5, passes: 1, from: 0.1, to: 1,
+            swings: [{ bone: "mast", parent: "chassis", axis: { x: 0, y: 1, z: 0 }, toward: { x: -1, y: 0, z: 0 } }],
+          }],
+        },
+      },
+    };
+    const [still, bent] = [0, Math.PI / 2].map((angle): IAutoMovieResolvedBone[] => [
+      bone("chassis", [0, 0, 0], turn([0, 0, 1], 0)), bone("mast", [0, 0, 0], turn([0, 0, 1], angle)),
+    ]) as [IAutoMovieResolvedBone[], IAutoMovieResolvedBone[]];
+    const place: AutoMovieGeometryImplicitSkinning.IMeshPlacement =
+      prepareMeshContact(source, still).instantiatePositions();
+    for (const [posture, weight] of [[bent, 0.5], [still, 0.5], [bent, 1], [bent, 0]] as const) {
+      const out: Float64Array = new Float64Array(15).fill(7);
+      assert.equal(place.skin(posture, out, [weight]), undefined);
+      // A quarter turn takes +Y to -X. The fold is whole there and takes the point, where it stands without its
+      // expression, half of the 0.3 m to the middle of the fan.
+      const height: number = 0.3 + 0.1 * weight;
+      const expected: number[] = [
+        ...(posture === bent ? [0.15 - height, 0, 0] : [0, height, 0]), ...Array.from(source.positions).slice(3),
+      ];
+      for (const [i, value] of expected.entries())
+        assert.ok(Math.abs(out[i]! - value) < 1e-12, `${weight}, ${i}: ${out[i]} against ${value}`);
+    }
+  });
+
+  test("two readers of positions in turn answer as fresh ones, through correctives, weights and refusals", (): void => {
+    const bare: IAutoMovieMesh = mesh("linear");
+    bare.targets = [{ name: "sink", indices: [count], positions: [0, 0, -0.01], normals: null }];
+    // Seen from the mast, the boom turns its x axis by 0.149 radians down, which is past the whole fold.
+    const source: IAutoMovieMesh = {
+      ...bare,
+      skin: {
+        ...bare.skin!,
+        correctives: {
+          moved: Array.from({ length: count }, (_, i: number): number => count + i),
+          folds: [{
+            center: { x: 0, y: 0, z: LIFT }, radius: { x: 1, y: 1, z: 1 }, plateau: 0, share: 0.5, passes: 1, from: 0.01, to: 0.1,
+            swings: [{ bone: "boom", parent: "mast", axis: { x: 1, y: 0, z: 0 }, toward: { x: 0, y: 0, z: -1 } }],
+          }],
+        },
+      },
+    };
+    const { regions, vertexRegions } = source.contact!;
+    const index = prepareImplicitRegionIndex({
+      regions, vertexRegions, restPositions: source.positions, indices: source.indices, restNormals: source.normals,
+    });
+    type Reader = AutoMovieGeometryImplicitSkinning.IMeshPlacement;
+    const open = (one: IAutoMovieMesh): Reader => prepareMeshContact(one, rest, { index }).instantiatePositions();
+    const read = (reader: Reader, by: keyof Reader, bones: IAutoMovieResolvedBone[], weight: number) => {
+      const positions: Float64Array = new Float64Array(6 * count).fill(7);
+      return { missed: reader[by](bones, positions, [weight]), positions };
+    };
+    const steps = [[posed, 0], [rest, 1], [posed, 1]] as const;
+    for (const by of ["skin", "project"] as const) {
+      const fresh = steps.map(([bones, weight]) => read(open(source), by, bones, weight));
+      assert.notDeepEqual(fresh[0]!.positions, fresh[2]!.positions);
+      assert.notDeepEqual(fresh[0]!.positions, read(open(bare), by, posed, 0).positions);
+      const prepared: AutoMovieGeometryImplicitSkinning.IMeshContact = prepareMeshContact(source, rest, { index });
+      const [first, second]: Reader[] = [prepared.instantiatePositions(), prepared.instantiatePositions()];
+      for (const at of [0, 1, 2, 0]) {
+        const other: number = 2 - at;
+        assert.deepEqual(read(first!, by, steps[at]![0], steps[at]![1]), fresh[at], `${by}, step ${at}`);
+        assert.deepEqual(read(second!, by, steps[other]![0], steps[other]![1]), fresh[other], `${by}, step ${other} beside`);
+        const kept: Float64Array = new Float64Array(6 * count).fill(7);
+        for (const size of [0, 18 * count - 1, 18 * count + 1])
+          assert.throws(() => first!.project(posed, kept, undefined, undefined, new Float64Array(size)), RangeError);
+        assert.ok(kept.every((value) => value === 7));
+      }
+    }
   });
 });

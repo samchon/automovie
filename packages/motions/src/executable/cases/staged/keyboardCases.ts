@@ -5,7 +5,7 @@ import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
-import { AutoMovieMotionFrame as Frame } from "../../../templates/AutoMovieMotionFrame";
+import { AutoMovieMotionFrame } from "../../../templates/AutoMovieMotionFrame";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -13,7 +13,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
@@ -77,7 +77,7 @@ function pedalled(): IStagedCase {
         ends: [
           { a: seatOf.TOP, b: onPart("a", "seat"), hold: placeOnSeat.LEANS }, ...placeOnSeat.soles({ left: GROUND_TOP }),
           // The foot tips over its heel, which stays.
-          { a: GROUND_TOP, b: onPart("a", "rightHeel"), hold: { ...Frame.kept(STAGE_START), turnX: OPEN } },
+          { a: GROUND_TOP, b: onPart("a", "rightHeel"), hold: { ...AutoMovieMotionFrame.kept(STAGE_START), turnX: OPEN } },
         ],
       }),
       curved(), ...played(),
@@ -95,7 +95,7 @@ function plucked(): IStagedCase {
     things: () => [placeModel({ declaration: partModel("harp", AutoMovieArchetypeHarp.part()), at: { x: -0.12, y: 0, z: 0.2 }, fixed: true })],
     does: () => [
       curved(), AutoMovieMotionHandling.play({ id: "plays", location: here(), from: STAGE_START, voices: [first!, ...others], supports: [], stance: UNSTATED }),
-      ...NOTES.map(({ pitch, digit }) => seen.apart(`right${digit}Pad`, onPart("harp", `string${pitch}`), at(`plays/way/${digit}/end`, 0.15), { least: 0.004 })),
+      ...NOTES.map(({ pitch, digit }) => bodySeen.apart(`right${digit}Pad`, onPart("harp", `string${pitch}`), at(`plays/way/${digit}/end`, 0.15), { least: 0.004 })),
     ],
   }));
 }

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMeshTopologyOperations as Topology } from "@automovie/geometry";
+import { AutoMovieGeometryMeshTopologyOperations } from "@automovie/geometry";
 import type { IAutoMovieMesh, IAutoMovieMeshSkin } from "@automovie/interface";
 
 import type { IHumanStoredMesh } from "./IHumanStoredMesh";
@@ -18,7 +18,7 @@ export function restoreHumanMesh(stored: IHumanStoredMesh): IAutoMovieMesh {
   )
     throw new Error("Missing physical rows for the restored mesh.");
   const count = physicalVertices
-    ? Topology.countPhysicalSources(physicalVertices.sources)!
+    ? AutoMovieGeometryMeshTopologyOperations.countPhysicalSources(physicalVertices.sources)!
     : 0;
   return {
     ...stored,

@@ -22,7 +22,7 @@ import { BEGIN } from "./BEGIN";
 import { CHEST_START } from "./CHEST_START";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { floorTool } from "./floorTool";
 import { gripOf } from "./gripOf";
@@ -73,7 +73,7 @@ function snips(): IStagedCase {
       propAct.keeps("comes", BEGIN, propAct.comes(onPart("scissors"), outAt({ x: -0.12, y: -0.12, z: 0.35 }, AXES.left, AXES.ahead, CHEST_START), 0.7, within(10))),
       jointKept("scissors", "pivot", 0, { until: at("snips/contact") }),
       propAct.drives({ id: "snips", from: at("comes/arrival"), join: { a: thumb, b: facing(onPart("a", "rightThumbPad")), hold: ANYHOW }, joint: ["scissors", "pivot"], arrives: 0.2, values: [[25, 0.3], [25, 0.1], [0, 0.3]], lasts: 0.2 }),
-      seen.apart(finger, thumb, "snips/value0", { least: 0.05 }), seen.apart(finger, thumb, "snips/value2", { most: 0.035 }), seen.moved("rightPalm", "snips/contact", "snips/value2", { most: limbs.arm(0.034) }),
+      bodySeen.apart(finger, thumb, "snips/value0", { least: 0.05 }), bodySeen.apart(finger, thumb, "snips/value2", { most: 0.035 }), bodySeen.moved("rightPalm", "snips/contact", "snips/value2", { most: limbs.arm(0.034) }),
     ],
   });
 }
@@ -88,7 +88,7 @@ function pinches(): IStagedCase {
       propAct.keeps("comes", BEGIN, propAct.comes(onPart("chopsticks"), outAt({ x: -0.14, y: -0.2, z: 0.25 }, AXES.down, { x: 0.3, y: -0.4, z: 0.85 }, CHEST_START), 0.7, within(15))),
       jointKept("chopsticks", "pinch", 0, { until: at("pinches/contact") }),
       propAct.drives({ id: "pinches", from: at("comes/arrival"), join: { a: index, b: facing(onPart("a", "rightIndexPad")), hold: ANYHOW }, joint: ["chopsticks", "pinch"], arrives: 0.2, values: [[closed, 0.3], [closed, 0.3], [0, 0.4]], lasts: 0.2 }),
-      seen.moved(index, "pinches/contact", "pinches/value0", { least: 0.004 }), seen.moved(index, "pinches/contact", "pinches/value2", { most: 0.003 }),
+      bodySeen.moved(index, "pinches/contact", "pinches/value0", { least: 0.004 }), bodySeen.moved(index, "pinches/contact", "pinches/value2", { most: 0.003 }),
     ],
   });
 }
@@ -107,7 +107,7 @@ function cuts(): IStagedCase {
       ...inHand.grips("right", "knife", "grip", 0.00475), ...inHand.grips("left", "fork", "grip", 0.00475, { turn: 180 }),
       propAct.keeps("fork comes", BEGIN, propAct.comes(tines, outAt({ x: 0.02, y: workBench.TOP + 0.01, z: 0.42 }, { x: 0, y: -0.8, z: 0.6 }, { x: 0, y: 0.6, z: 0.8 }), 0.8, nearly(10))),
       propAct.leads("cuts", BEGIN, blade, [[drawn(0.02, 0), 0.8], [drawn(0.01, 0.04), 0.8]], within(20)),
-      seen.moved(tines, "cuts/arrival0", "cuts/arrival1", { most: 0.005 }),
+      bodySeen.moved(tines, "cuts/arrival0", "cuts/arrival1", { most: 0.005 }),
     ],
   });
 }
@@ -123,7 +123,7 @@ function scoops(): IStagedCase {
       ...inHand.grips("right", "spoon", "grip", 0.00475), thingStays("crumb", at("scoops/arrival1")),
       propAct.leads("scoops", BEGIN, bowl, [[place(0.012, -0.03, 12), 0.8], [place(0.008, 0, 12), 0.5], [place(0.09, 0, 0), 0.4]], within(8)),
       propAct.joins("crumb rides", at("scoops/arrival1"), { a: facing(onPart("crumb", "bottom")), b: outAt({ x: 0, y: 0.13, z: 0 }, AXES.ahead, AXES.up, onPart("spoon")) }, null),
-      seen.moved(onPart("crumb"), "scoops/arrival1", "scoops/arrival2", { least: 0.07 }, AXES.up),
+      bodySeen.moved(onPart("crumb"), "scoops/arrival1", "scoops/arrival2", { least: 0.07 }, AXES.up),
     ],
   });
 }
@@ -153,7 +153,7 @@ function opens(name: "jar" | "bottle", vessel: IRound, lid: Omit<IRound, "length
         // It begins with the lid seated at 30 degrees to the right.
         tie: { type: "sum", terms: [{ coordinate: { type: "direction", relation: "on the thread", direction: "y" }, factor: 1 }, { coordinate: { type: "direction", relation: "on the thread", direction: "turnY" }, factor: -PITCH / 360 }], range: { least: (PITCH * 30) / 360, most: (PITCH * 30) / 360 } },
       },
-      seen.apart(rim, mouth, ["opens/arrival1", "opens/arrival2"], { most: 0.005 }), seen.apart(rim, mouth, "opens/arrival3", { least: 0.035 }),
+      bodySeen.apart(rim, mouth, ["opens/arrival1", "opens/arrival2"], { most: 0.005 }), bodySeen.apart(rim, mouth, "opens/arrival3", { least: 0.035 }),
     ],
   });
 }
@@ -194,7 +194,7 @@ function turnsFastener(name: string, degrees: number, seconds: number, throws: 1
           turns("turns again", "sets back/arrival1", -half - degrees, 2 * degrees), turnedTo("turns again/value0", 2 * degrees),
           propAct.leads("leaves", at("turns again/end"), socket, [[over(clear, half - 2 * degrees), 0.3]], within(5)), jointKept("nut", "turn", 2 * degrees, { from: at("turns again/end") }),
         ]),
-      seen.apart(socket, nut, "leaves/arrival0", { least: clear - 0.005 }),
+      bodySeen.apart(socket, nut, "leaves/arrival0", { least: clear - 0.005 }),
     ],
   });
 }
@@ -209,7 +209,7 @@ function cranksJack(): IStagedCase {
       jointKept("jack", "turn", 0, { until: at("cranks/contact") }), propAct.shapes("grips", BEGIN, "right", barGrip.closed(REFERENCE.crankGripRadius), 0.7, at("cranks/end")),
       propAct.drives({ id: "cranks", from: BEGIN, join: barGrip.join("right", { on: onPart("jack", "grip"), radius: REFERENCE.crankGripRadius, turn: 180 }), joint: ["jack", "turn"], arrives: 0.7, values: [[turned, 0.9]], lasts: 0.1 }),
       propAct.home(at("cranks/end"), "right", 0.6), jointKept("jack", "turn", turned, { from: at("cranks/end") }),
-      seen.moved(onPart("jack", "mount"), "cranks/contact", "cranks/value0", { least: rises - 0.002, most: rises + 0.002 }, AXES.up),
+      bodySeen.moved(onPart("jack", "mount"), "cranks/contact", "cranks/value0", { least: rises - 0.002, most: rises + 0.002 }, AXES.up),
     ],
   });
 }

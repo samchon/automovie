@@ -1,4 +1,4 @@
-import { CARTOON_LINE_RULES as RULES } from "./CARTOON_LINE_RULES";
+import { CARTOON_LINE_RULES } from "./CARTOON_LINE_RULES";
 import { writeGlslFloat } from "./writeGlslFloat";
 
 /** Read the picture of bodies and the width of the line on a subject. */
@@ -66,8 +66,8 @@ vec4 mark( const in ivec2 offset ) {
 }
 float pixelAt( const in float depth ) { return uPixel.x + uPixel.y * depth; }
 float strokeAt( const in float depth ) { return min( uWidth, uStroke / pixelAt( depth ) ); }
-float sigmaOf( const in float width ) { return max( 0.5 * width, ${writeGlslFloat(RULES.sigma)} ); }
-int filterReach( const in float sigma ) { return int( ceil( ${writeGlslFloat(RULES.span)} * sigma ) ); }
+float sigmaOf( const in float width ) { return max( 0.5 * width, ${writeGlslFloat(CARTOON_LINE_RULES.sigma)} ); }
+int filterReach( const in float sigma ) { return int( ceil( ${writeGlslFloat(CARTOON_LINE_RULES.span)} * sigma ) ); }
 /** Depth of the nearest body that a line over this pixel can belong to. */
 float depthNear() {
   vec2 centre = body( ivec2( 0 ) );
@@ -79,7 +79,7 @@ float depthNear() {
   }
   return depth;
 }
-float widthAt( const in float depth ) { return max( strokeAt( depth ), ${writeGlslFloat(RULES.finest)} ); }
+float widthAt( const in float depth ) { return max( strokeAt( depth ), ${writeGlslFloat(CARTOON_LINE_RULES.finest)} ); }
 float widthNear() { return widthAt( depthNear() ); }
 /** A mark weighs the length of line in its pixel, from 1 to the root of 2, over 2. */
 const float MARK = 2.0;
@@ -161,7 +161,7 @@ export const CARTOON_LINE_SHADERS: Readonly<
   Record<"edges" | "hold" | "spread" | "stroke", string>
 > = {
   edges: /* glsl */ `${COMMON}
-const float SURE = ${writeGlslFloat(RULES.sure)};
+const float SURE = ${writeGlslFloat(CARTOON_LINE_RULES.sure)};
 /** The nearer lip of a gap in one body. On a tie keep the first side. */
 float gap( const in ivec2 way, const in vec2 c, const in float width, const in float lap ) {
   int most = int( max( 1.0, floor( width ) ) );
@@ -223,7 +223,7 @@ float crease( const in vec4 c, const in vec4 n, const in ivec2 o, const in float
   vec4 a = facet( - o ), b = facet( 2 * o );
   if ( a.g != c.g || b.g != c.g || dot( c.ba - n.ba, vec2( 1.0, 0.618 ) ) < 0.0 ) return 0.0;
   float share = ( turn( c, n, pixel ) - max( turn( a, c, pixel ), turn( n, b, pixel ) ) ) / uCrease;
-  return max( 0.0, 1.0 + ${writeGlslFloat(RULES.growth)} * ( share - 1.0 ) );
+  return max( 0.0, 1.0 + ${writeGlslFloat(CARTOON_LINE_RULES.growth)} * ( share - 1.0 ) );
 }
 
 void main() {
@@ -235,7 +235,7 @@ void main() {
   float owner = slot;
   float pixel = pixelAt( c.r );
   float limit = uStep * ink( slot ).a * pixel;
-  float lap = ${writeGlslFloat(RULES.lap)} * limit;
+  float lap = ${writeGlslFloat(CARTOON_LINE_RULES.lap)} * limit;
   bool flat_ = fract( c.g ) == 0.5;
   bool plain = fract( c.g ) == 0.0;
   float best = 0.0, hard = 0.0;
@@ -304,17 +304,17 @@ vec2 around() {
  */
 float follow( const in vec2 start, const in float width ) {
   const vec2 AROUND[ 8 ] = vec2[ 8 ]( vec2( 1, 0 ), vec2( 0, 1 ), vec2( - 1, 0 ), vec2( 0, - 1 ), vec2( 1, 1 ), vec2( 1, - 1 ), vec2( - 1, - 1 ), vec2( - 1, 1 ) );
-  float most = min( ${writeGlslFloat(RULES.hold)} * width, ${writeGlslFloat(RULES.walk)} );
+  float most = min( ${writeGlslFloat(CARTOON_LINE_RULES.hold)} * width, ${writeGlslFloat(CARTOON_LINE_RULES.walk)} );
   vec2 way = start, place = vec2( 0.0 );
   float sum = 0.0, gone = 0.0;
-  for ( int k = 0; k < ${RULES.walk} && gone < most; k ++ ) {
+  for ( int k = 0; k < ${CARTOON_LINE_RULES.walk} && gone < most; k ++ ) {
     vec2 at = round( place ), go = vec2( 0.0 );
     float best = 0.0, strength = 0.0;
     for ( int o = 0; o < 8; o ++ ) {
       float ahead = dot( normalize( AROUND[ o ] ), way );
       if ( ahead <= max( 0.5, best ) ) continue;
       vec4 one = mark( ivec2( at + AROUND[ o ] ) );
-      if ( one.a > 0.0 || one.r < ${writeGlslFloat(RULES.held[0] / 2)} ) continue;
+      if ( one.a > 0.0 || one.r < ${writeGlslFloat(CARTOON_LINE_RULES.held[0] / 2)} ) continue;
       best = ahead;
       go = AROUND[ o ];
       // A start that runs across the way belongs to a scribble.
@@ -326,7 +326,7 @@ float follow( const in vec2 start, const in float width ) {
       sum += pace * strength;
       gone += pace;
       place = at + go;
-      way = normalize( ${writeGlslFloat(RULES.stiff)} * way + go / pace );
+      way = normalize( ${writeGlslFloat(CARTOON_LINE_RULES.stiff)} * way + go / pace );
     } else {
       gone += 1.0;
       place += way;
@@ -337,11 +337,11 @@ float follow( const in vec2 start, const in float width ) {
 
 /** The mean of both sides. A long line holds to its end, where only one side has any. */
 float held( const in float one, const in float other ) {
-  return max( 0.5 * ( one + other ), ${writeGlslFloat(RULES.end)} * max( one, other ) );
+  return max( 0.5 * ( one + other ), ${writeGlslFloat(CARTOON_LINE_RULES.end)} * max( one, other ) );
 }
 
 float reaches( const in vec2 way, const in float width ) {
-  for ( float k = 1.0; k <= ceil( ${writeGlslFloat(RULES.bridge)} * width ); k ++ ) {
+  for ( float k = 1.0; k <= ceil( ${writeGlslFloat(CARTOON_LINE_RULES.bridge)} * width ); k ++ ) {
     vec4 found = sampleMark( ivec2( round( k * way ) ) );
     if ( found.r >= 0.25 ) {
       #ifdef MATERIAL_INK
@@ -362,7 +362,7 @@ float reaches( const in vec2 way, const in float width ) {
 bool weaker( const in vec4 own, const in vec2 way, const in float width ) {
   if ( own.r == 0.0 ) return false;
   vec2 across = vec2( - way.y, way.x );
-  float most = ceil( ( own.a == 0.0 ? ${writeGlslFloat(RULES.beside)} : 1.0 ) * width );
+  float most = ceil( ( own.a == 0.0 ? ${writeGlslFloat(CARTOON_LINE_RULES.beside)} : 1.0 ) * width );
   for ( float k = - most; k <= most; k ++ ) {
     ivec2 at = ivec2( round( k * across ) );
     if ( at == ivec2( 0 ) ) continue;
@@ -383,7 +383,7 @@ void main() {
     float owner = abs( sampleMark( ivec2( 0 ) ).a );
     float depth = owner == centre.g ? centre.r : depthNear();
     float projected = min( ink( owner ).a, uStroke / pixelAt( depth ) );
-    width = max( projected, ${writeGlslFloat(RULES.finest)} );
+    width = max( projected, ${writeGlslFloat(CARTOON_LINE_RULES.finest)} );
   #endif
   vec2 way = around();
   bool less = weaker( own, way, width );
@@ -403,7 +403,7 @@ void main() {
       }
     }
     if ( open_ > 0.0 )
-      keep = open_ * smoothstep( ${writeGlslFloat(RULES.held[0])}, ${writeGlslFloat(RULES.held[1])}, held( follow( way, width ), follow( - way, width ) ) );
+      keep = open_ * smoothstep( ${writeGlslFloat(CARTOON_LINE_RULES.held[0])}, ${writeGlslFloat(CARTOON_LINE_RULES.held[1])}, held( follow( way, width ), follow( - way, width ) ) );
   }
   float slant = max( abs( way.x ), abs( way.y ) );
   fragColor = vec4( keep / ( MARK * ( slant == 0.0 ? 1.0 : slant ) ) );
@@ -445,7 +445,7 @@ vec4 around( const in float ring, out float owner ) {
   }
   return found;
 }
-float hole( const in float mass ) { return smoothstep( ${writeGlslFloat(RULES.hole - RULES.soft.hole)}, ${writeGlslFloat(RULES.hole + RULES.soft.hole)}, mass ); }
+float hole( const in float mass ) { return smoothstep( ${writeGlslFloat(CARTOON_LINE_RULES.hole - CARTOON_LINE_RULES.soft.hole)}, ${writeGlslFloat(CARTOON_LINE_RULES.hole + CARTOON_LINE_RULES.soft.hole)}, mass ); }
 
 void main() {
   AT = ivec2( gl_FragCoord.xy ) + ivec2( uTile );
@@ -453,14 +453,14 @@ void main() {
   float depth = depthNear();
   float rim;
   // The middle of a hole takes its width from the bodies around it.
-  if ( centre.g == 0.0 && depth == 1e9 ) depth = around( ${writeGlslFloat(RULES.rim * RULES.wide)} * uWidth, rim ).w;
+  if ( centre.g == 0.0 && depth == 1e9 ) depth = around( ${writeGlslFloat(CARTOON_LINE_RULES.rim * CARTOON_LINE_RULES.wide)} * uWidth, rim ).w;
   float width = widthAt( depth );
   #ifdef MATERIAL_INK
   vec4 start = gather( ivec2( 0, 1 ) );
   float sum = start.r;
   float owner = start.g;
   float projected = start.b;
-  if ( owner != 0.0 ) width = max( projected, ${writeGlslFloat(RULES.finest)} );
+  if ( owner != 0.0 ) width = max( projected, ${writeGlslFloat(CARTOON_LINE_RULES.finest)} );
   float sigma = sigmaOf( width );
   #else
   float sigma = sigmaOf( width );
@@ -473,25 +473,25 @@ void main() {
   float distance_ = sigma * sqrt( max( 0.0, - 2.0 * log( max( 1e-6, MARK * sum ) ) ) );
   float line = 1.0 - smoothstep( 0.5 * width - 0.5, 0.5 * width + 0.5, distance_ );
 
-  float ring = max( ${writeGlslFloat(RULES.rim)} * width, ${writeGlslFloat(RULES.disc)} );
+  float ring = max( ${writeGlslFloat(CARTOON_LINE_RULES.rim)} * width, ${writeGlslFloat(CARTOON_LINE_RULES.disc)} );
   vec4 found = around( ring, rim );
   #ifdef MATERIAL_INK
     float edge = line;
     line = 0.0;
     if ( rim != 0.0 && ink( rim ).a != uWidth ) {
-      width = max( min( ink( rim ).a, uStroke / pixelAt( found.w ) ), ${writeGlslFloat(RULES.finest)} );
-      ring = max( ${writeGlslFloat(RULES.rim)} * width, ${writeGlslFloat(RULES.disc)} );
+      width = max( min( ink( rim ).a, uStroke / pixelAt( found.w ) ), ${writeGlslFloat(CARTOON_LINE_RULES.finest)} );
+      ring = max( ${writeGlslFloat(CARTOON_LINE_RULES.rim)} * width, ${writeGlslFloat(CARTOON_LINE_RULES.disc)} );
       found = around( ring, rim );
     }
   #endif
   // Across a straight rim the share changes by 2 / pi over one radius.
   float half_ = 0.3183 * width / ring;
-  if ( found.y > ${writeGlslFloat(RULES.open)} )
-    line = max( line, 1.0 - smoothstep( half_, half_ + ${writeGlslFloat(RULES.soft.rim)}, abs( found.x - 0.5 ) ) );
+  if ( found.y > ${writeGlslFloat(CARTOON_LINE_RULES.open)} )
+    line = max( line, 1.0 - smoothstep( half_, half_ + ${writeGlslFloat(CARTOON_LINE_RULES.soft.rim)}, abs( found.x - 0.5 ) ) );
   // A gap narrower than a line cannot be drawn, so it closes.
   if ( centre.g >= 0.0 ) line = max( line, hole( found.x ) );
-  if ( centre.g == 0.0 ? depth < 1e9 : centre.g > 0.0 && found.x > ${writeGlslFloat(RULES.within)} ) {
-    ring *= ${writeGlslFloat(RULES.wide)};
+  if ( centre.g == 0.0 ? depth < 1e9 : centre.g > 0.0 && found.x > ${writeGlslFloat(CARTOON_LINE_RULES.within)} ) {
+    ring *= ${writeGlslFloat(CARTOON_LINE_RULES.wide)};
     float outer;
     found = around( ring, outer );
     if ( rim == 0.0 ) rim = outer;
@@ -500,7 +500,7 @@ void main() {
       line = max( line, hole( found.x ) );
     // The outline of a small hole in any body leaves less of it than a line is wide.
     if ( centre.g == 0.0 )
-      line = max( line, 1.0 - smoothstep( ${writeGlslFloat(RULES.pore - RULES.soft.pore)}, ${writeGlslFloat(RULES.pore + RULES.soft.pore)}, found.y ) );
+      line = max( line, 1.0 - smoothstep( ${writeGlslFloat(CARTOON_LINE_RULES.pore - CARTOON_LINE_RULES.soft.pore)}, ${writeGlslFloat(CARTOON_LINE_RULES.pore + CARTOON_LINE_RULES.soft.pore)}, found.y ) );
   }
 
   #ifdef MATERIAL_INK
@@ -509,10 +509,10 @@ void main() {
       owner = rim;
       projected = min( ink( rim ).a, uStroke / pixelAt( depth ) );
     }
-    line = max( line, edge ) * min( 1.0, projected / ${writeGlslFloat(RULES.finest)} );
+    line = max( line, edge ) * min( 1.0, projected / ${writeGlslFloat(CARTOON_LINE_RULES.finest)} );
     fragColor = vec4( mix( vec3( 1.0 ), ink( owner ).rgb, line ), 1.0 );
   #else
-    line *= min( 1.0, strokeAt( depth ) / ${writeGlslFloat(RULES.finest)} );
+    line *= min( 1.0, strokeAt( depth ) / ${writeGlslFloat(CARTOON_LINE_RULES.finest)} );
     fragColor = vec4( mix( vec3( 1.0 ), uColor, line ), 1.0 );
   #endif
 }

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { STATE } from "../free-flight/STATE";
@@ -31,7 +31,8 @@ import { readBase } from "./readBase";
  * Rigid bodies hold their states about their centres of mass now and one step before, both
  * momenta, the place of their rest, what their joints pull, and the
  * coordinates of these now, before and where friction holds them, and where a drive is at its bound. Behind them stand the pairs
- * of solids that were let go, and the points at which their solids touch.
+ * of solids that were let go, and the points at which their solids touch. Only groups that
+ * used the gravity approximation append rows of child offset, frequency and rate error.
  */
 export function packMemory(
   one: ILooseCase,
@@ -98,7 +99,7 @@ export function packMemory(
       ]),
     };
   });
-  const degrees: number = Math3.degrees(1);
+  const degrees: number = AutoMovieGeometryMath.degrees(1);
   return [...lines, ...groups.map((
     { index, part, first, count: own, joint, joints, coordinate, coordinates },
   ): AutoMoviePhysicsLooseSimulation.IState => {
@@ -118,6 +119,12 @@ export function packMemory(
       b,
     ) => a - b);
     const spots: readonly ILooseSpot[] = state.spots.filter(({ a }) => owns(a));
+    const errors: number[] = [];
+    if (joints && state.swingErrors)
+      for (let k: number = 0; k < own; ++k) {
+        const error = state.swingErrors.get(first + k);
+        if (error !== undefined) errors.push(k, error?.frequency ?? 0, error?.speed ?? 0);
+      }
     const parted = hinges.slice(joint, joint + joints).flatMap((
       { child, freedoms, off },
     ) => (off ? [{ link: bodies[child].link, values: Float64Array.from(off.values, (
@@ -141,6 +148,7 @@ export function packMemory(
         loosed.length, ...loosed, spots.length, ...spots.flatMap((
           { a, b, id, kind, slip, foot, sunk, slides },
         ) => [a, b, id, SPOTS.indexOf(kind), ...slip, ...foot, sunk, Number(slides)]),
+        ...(errors.length ? [errors.length / 3, ...errors] : []),
       ]),
     };
   })];

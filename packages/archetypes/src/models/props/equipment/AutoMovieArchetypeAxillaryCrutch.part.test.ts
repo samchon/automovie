@@ -11,20 +11,20 @@ import { assertPlantedOnGround } from "../../../internal/test/equipment-parts/as
 import { prepareMobilityAid } from "../../../internal/test/equipment-parts/prepareMobilityAid";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeAxillaryCrutch as Crutch } from "./AutoMovieArchetypeAxillaryCrutch";
+import { AutoMovieArchetypeAxillaryCrutch } from "./AutoMovieArchetypeAxillaryCrutch";
 
 // The middle of 45 to 61 in is 1.3462 m, and the pad is wider and deeper than everything below it.
 test("stands the underarm crutch on its foot at the middle length", () =>
-  assertObjectPart(Crutch.part(), { kg: 1, size: [0.06, 1.3462, 0.18], tolerance: 2e-4 }));
+  assertObjectPart(AutoMovieArchetypeAxillaryCrutch.part(), { kg: 1, size: [0.06, 1.3462, 0.18], tolerance: 2e-4 }));
 
 test("draws the published lengths of the underarm crutch under its pad", () =>
-  assertDrawnSizes((drawn) => Crutch.part(drawn), {
-    length: { band: Crutch.BANDS.length, read: ({ site }) => site("pad")[1] },
+  assertDrawnSizes((drawn) => AutoMovieArchetypeAxillaryCrutch.part(drawn), {
+    length: { band: AutoMovieArchetypeAxillaryCrutch.BANDS.length, read: ({ site }) => site("pad")[1] },
   }));
 
 test("keeps the handgrip of the underarm crutch at its own height", () =>
   readObjects(
-    { short: Crutch.part({ length: 1.2 }), long: Crutch.part({ length: 1.5, gripHeight: 0.9 }) },
+    { short: AutoMovieArchetypeAxillaryCrutch.part({ length: 1.2 }), long: AutoMovieArchetypeAxillaryCrutch.part({ length: 1.5, gripHeight: 0.9 }) },
     ({ site }) => {
       for (const [id, height, length] of [["short", 0.81, 1.2], ["long", 0.9, 1.5]] as const) {
         const grip = site(id, "grip");
@@ -39,7 +39,7 @@ test("keeps the handgrip of the underarm crutch at its own height", () =>
 
 test("weighs the underarm crutch by its matter and its tubes by their wall", () =>
   readObjects(
-    { same: Crutch.part({ length: 1.3462 }), thin: Crutch.part({ tubeWall: 0.0015 }) },
+    { same: AutoMovieArchetypeAxillaryCrutch.part({ length: 1.3462 }), thin: AutoMovieArchetypeAxillaryCrutch.part({ tubeWall: 0.0015 }) },
     ({ weigh }) => {
       const { mass } = weigh("same");
       assert.ok(Math.abs(mass - 1) <= 0.03, `${mass} kg`);
@@ -48,7 +48,7 @@ test("weighs the underarm crutch by its matter and its tubes by their wall", () 
   ));
 
 test("bears on the ground only while the underarm crutch is planted", () =>
-  assertPlantedOnGround(Crutch.part()));
+  assertPlantedOnGround(AutoMovieArchetypeAxillaryCrutch.part()));
 
 test("fits the underarm crutch pad to the rails above a separately sized handgrip", () => {
   const sizes = {
@@ -56,7 +56,7 @@ test("fits the underarm crutch pad to the rails above a separately sized handgri
     padDepth: 0.07, padHeight: 0.05, padWidth: 0.2, splitHeight: 0.46, railHeight: 0.61,
   };
   const colors = { frame: "#455367", handgrip: "#141e1b", pad: "#8e754b" };
-  const { reader, model } = prepareMobilityAid(Crutch.create({ ...sizes, mass: 1.1, colors }), 1.1, colors, {
+  const { reader, model } = prepareMobilityAid(AutoMovieArchetypeAxillaryCrutch.create({ ...sizes, mass: 1.1, colors }), 1.1, colors, {
     frame: ["shaft", "frontFork", "backFork", "frontRail", "backRail"],
     handgrip: ["handgrip"],
     pad: ["pad"],
@@ -71,7 +71,7 @@ test("fits the underarm crutch pad to the rails above a separately sized handgri
   assert.equal(stationerySite(model, "grip").length, 0.12);
   assert.equal(stationerySite(model, "pad").width, 0.07);
   assert.equal(stationerySite(model, "pad").depth, 0.2);
-  const crutch = Crutch.part({ ...sizes, kg: 1.1 });
+  const crutch = AutoMovieArchetypeAxillaryCrutch.part({ ...sizes, kg: 1.1 });
   readPartPieces(crutch, (piece) => {
     assertNear(piece("shaft").y.high, 0.46, "shaft top");
     assertNear(piece("shaft").x.size, 0.024, "shaft width");

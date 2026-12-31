@@ -58,12 +58,12 @@ export function stateAssemblyCoupling(
         }
       }
       if (invalidCount) return null;
-      return renameCoupling(coupling, (name) => coordinate(name, path), id);
+      return renamed(coupling);
     }
     case "table":
     case "rod":
     case "swing":
-      return renameCoupling(coupling, (name) => coordinate(name, path), id);
+      return renamed(coupling);
     case "stroke": {
       const [leader, follower] = [coupling.leader, coupling.follower].map(single);
       const whole: number | undefined = names.range(leader!)?.[1];
@@ -85,7 +85,7 @@ export function stateAssemblyCoupling(
       const { value, within, holds } = coupling;
       const leader: string = single(coupling.leader);
       const range: readonly [number, number] | null = names.range(leader);
-      if (range === null || !(range[0] < range[1]))
+      if (range === null || range[0] >= range[1])
         throw new RangeError(`${coupling.leader.of} leads by a formula and must be a joint or a channel with a range`);
       return {
         type: "table",
@@ -137,12 +137,18 @@ export function stateAssemblyCoupling(
       lack("joint, share or channel", name, place);
   }
 
+  function renamed(row: IAutoMovieRigCoupling): IAutoMovieRigCoupling {
+    const name = (one: string): string => coordinate(one, path);
+    return renameCoupling(row, name, id, name, names.axis);
+  }
+
   function at(one: IAutoMovieRigCoordinate, place: Path): IAutoMovieRigCoordinate {
-    return { ...one, of: coordinate(one.of, place) };
+    const axis: string | undefined = one.axis ?? names.axis?.(one.of);
+    return { ...one, of: coordinate(one.of, place), ...(axis !== undefined && { axis }) };
   }
 
   /** A joint of one axis or a channel, which alone have a range to go by. */
-  function single({ of, axis }: IAutoMovieRigCoordinate): string {
+  function single({ of, axis = names.axis?.(of) }: IAutoMovieRigCoordinate): string {
     if (axis !== undefined)
       throw new RangeError(`${of} is read by its axis ${axis}, and a ${coupling.type} needs a joint of one axis or a channel`);
     return coordinate(of, path);

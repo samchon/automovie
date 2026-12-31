@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 
 import type { IKept } from "./IKept";
 import type { IOwnedInput } from "./IOwnedInput";
@@ -108,7 +108,7 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
 
   function own(item: object): unknown {
     if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) {
-      const copy: unknown = ownBinary(item);
+      const copy: unknown = ownBinary(item, store);
       const buffer: ArrayBufferLike | undefined = ArrayBuffer.isView(copy)
         ? copy.buffer
         : copy instanceof ArrayBuffer
@@ -120,7 +120,7 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
     }
     if (item instanceof Map) {
       const copy: Map<unknown, unknown> = new Map();
-      for (const key of [...item.keys()].sort(Plain.comparePlainKeys))
+      for (const key of [...item.keys()].sort(AutoMovieGeometryPlainContentOperations.comparePlainKeys))
         copy.set(visit(key), visit(item.get(key)));
       objects.add(copy);
       return copy;

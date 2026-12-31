@@ -27,18 +27,8 @@ export function sampleProceduralPiece(
   }
   const source: number | typeof stream = points.length === 1 ? seed : stream;
   let fixed: IAutoMovieSampleProceduralSurface.IResult | undefined;
-  let probes: Map<string, IAutoMovieSampleProceduralSurface.IResult> | undefined;
-  function ordinate(value: number): string {
-    return Object.is(value, -0) ? "-0" : String(value);
-  }
-  function address(point: AutoMovieGeometryMaterial.IPiecePoint): string {
-    return `${ordinate(point.uv.u)}:${ordinate(point.uv.v)}:${ordinate(point.offset)}`;
-  }
   return points.map((point): IAutoMovieSampleProceduralSurface.IResult => {
-    const key: string | undefined = probes === undefined ? undefined : address(point);
-    const held: IAutoMovieSampleProceduralSurface.IResult | undefined =
-      key === undefined ? fixed : probes!.get(key);
-    if (held !== undefined) return { ...held, color: { ...held.color } };
+    if (fixed !== undefined) return { ...fixed, color: { ...fixed.color } };
     const sample: IAutoMovieSampleProceduralSurface.IResult = surfaceSample(
       surface,
       () => {
@@ -50,10 +40,6 @@ export function sampleProceduralPiece(
     // If no branch read the first position, no position can change either
     // the chosen branches or their result for this surface.
     if (mapPoint === undefined) fixed = sample;
-    else if (points.length > 1) {
-      probes ??= new Map();
-      probes.set(key ?? address(point), sample);
-    }
     return sample;
   });
 }

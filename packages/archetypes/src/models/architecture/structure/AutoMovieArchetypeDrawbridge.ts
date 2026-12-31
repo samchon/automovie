@@ -18,7 +18,7 @@ import { DRAWBRIDGE_UNITS } from "../../../internal/drawbridge/DRAWBRIDGE_UNITS"
 import { createDrawbridgeArchetype } from "../../../internal/drawbridge/createDrawbridgeArchetype";
 import { declareDrawbridgeWay } from "../../../internal/drawbridge/declareDrawbridgeWay";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a timber drawbridge whose one leaf turns up about its heel. */
 export namespace AutoMovieArchetypeDrawbridge {
@@ -114,7 +114,7 @@ export namespace AutoMovieArchetypeDrawbridge {
 
   /** Any size in place of the estimated one, and what the author chooses besides. */
   export interface IParams
-    extends Partial<Record<Exclude<Dimension, "joint">, number>>, Detail.IOptions {
+    extends Partial<Record<Exclude<Dimension, "joint">, number>>, AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 

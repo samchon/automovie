@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeBarrel as Barrel } from "../../../models/furniture/AutoMovieArchetypeBarrel";
+import { AutoMovieArchetypeBarrel } from "../../../models/furniture/AutoMovieArchetypeBarrel";
 import { catalogueSizing } from "../../authored-measures/catalogueSizing";
 import { BARREL_BANDS } from "../../furniture-geometry/BARREL_BANDS";
 import { BARREL_DRUMS } from "../../furniture-geometry/BARREL_DRUMS";
@@ -21,18 +21,18 @@ import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 
 /** Declare an upright drum or keg closed by two heads, with what stands in it. */
-export function declareBarrelPart(params: Barrel.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareBarrelPart(params: AutoMovieArchetypeBarrel.IPartParams = {}): IAutoMoviePartAssembly {
   const { kind = "steelDrum", model, mass, contents, drawings, ...stated } = params;
   const stock = {
     diameter: middling(BARREL_BANDS[kind].diameter!),
-    wall: Barrel.WALLS[kind],
+    wall: AutoMovieArchetypeBarrel.WALLS[kind],
   };
   const drum = kind === "steelDrum" ? catalogueSizing(
     "steelDrum", model ?? "DWG20459",
     { diameter: "m", height: "m", wall: "m", mass: "kg" },
     BARREL_DRUMS.steelDrum, { ...stated, mass }, stock,
   ) : undefined;
-  const tare: PartMeasure = drum?.size.mass ?? mass ?? Barrel.REFERENCE.keg.mass;
+  const tare: PartMeasure = drum?.size.mass ?? mass ?? AutoMovieArchetypeBarrel.REFERENCE.keg.mass;
   const size = drum?.size ?? sized<"diameter" | "height" | "wall">(
     { ...stock, height: middling(BARREL_BANDS.keg.height!) }, stated,
   );

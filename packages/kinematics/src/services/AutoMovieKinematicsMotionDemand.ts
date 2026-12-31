@@ -81,7 +81,11 @@ export namespace AutoMovieKinematicsMotionDemand {
    * no curve and stands at its rest value. A demand never changes the value of what is
    * read: a body that is not shown but that pushes one that is belongs to it.
    *
-   * A clearance needs both participants, including obstacles outside the picture.
+   * A clearance needs both participants, including obstacles outside the picture. Without one,
+   * a body that falls or swings by its own mechanics can meet solids that no statement names.
+   * Which bodies do so is known only from the seconds, so this answer leaves such meetings out,
+   * and `AutoMovieKinematicsStagingPlaying.play` adds them once it has set its clock.
+   *
    * Where a balance is asked, joints that together move the centre of the mass by less
    * than a tenth of the tolerance are left out.
    *

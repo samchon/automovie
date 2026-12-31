@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
+import type { AutoMovieArchetypeTrousers } from "../../models/garment/AutoMovieArchetypeTrousers";
 import { PENELOPE_RAISE } from "../garment-pattern/PENELOPE_RAISE";
 
 /**
@@ -8,7 +8,7 @@ import { PENELOPE_RAISE } from "../garment-pattern/PENELOPE_RAISE";
  *   options of its trouser block, and the waist to the hip bone, 125 over 250 mm of its
  *   women's body. Its men's body has 130 over 270
  */
-export const TITAN_BLOCK: Trousers.IBlock = {
+export const TITAN_BLOCK: AutoMovieArchetypeTrousers.IBlock = {
   /** Reach of the fork past the centre line that places the leg's axis, of the seat. */
   fork: 0.25,
 

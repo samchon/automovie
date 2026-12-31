@@ -5,11 +5,10 @@ export interface ICrossingRecord {
   /** Metres to which the verdict is asked. */
   readonly tolerance: number;
 
-  /** Original error allowances for resolving ties without rounding their sum. */
-  readonly errorA: number;
-  readonly errorB: number;
-
-  /** Upper bound on their sum, in metres. */
+  /**
+   * Metres by which the vertices of both surfaces together may misstate a depth, by their stated
+   * errors and by the rounding of their places.
+   */
   readonly error: number;
 
   /** The place farthest beyond what is admitted, or `null`. */

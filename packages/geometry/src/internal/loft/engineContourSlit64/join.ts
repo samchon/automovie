@@ -8,7 +8,13 @@ import { exactSlitInterior } from "./exactSlitInterior";
 import { slitCoordinate } from "./slitCoordinate";
 import { slitShare } from "./slitShare";
 
-/** Open two oriented loops along the first closest segment pair in walk order. */
+/**
+ * Open two oriented loops along the first closest segment pair in walk order.
+ *
+ * @param inserted Told of each new point inside the edge from `a` to `b`. It may
+ * move the point and add it, with others, to the loop. The walk holds the point
+ * itself and the loop as it was before.
+ */
 export function join(
   a: AutoMovieVector3Tuple[],
   b: AutoMovieVector3Tuple[],
@@ -28,15 +34,31 @@ export function join(
   const grid: bigint[] = finiteBinary64Grid(values);
   const units: bigint = grid[0]!;
   const base: number = 1 + 3 * a.length;
-  const boxes: Float64Array = new Float64Array(6 * b.length);
   function bounds(p: number, q: number, box: Float64Array, offset: number): void {
     for (let k: number = 0; k < 3; ++k) {
       box[offset + k] = Math.min(values[p + k]!, values[q + k]!);
       box[offset + k + 3] = Math.max(values[p + k]!, values[q + k]!);
     }
   }
-  for (let j: number = 0; j < b.length; ++j)
-    bounds(base + 3 * j, base + 3 * ((j + 1) % b.length), boxes, 6 * j);
+  // Boxes over halved runs of consecutive edges of the second walk. A run
+  // comes before its two halves, so the leaves keep the walk order.
+  const boxes: Float64Array = new Float64Array(6 * (2 * b.length - 1));
+  function enclose(node: number, low: number, high: number): void {
+    if (high - low === 1) {
+      bounds(base + 3 * low, base + 3 * (high % b.length), boxes, 6 * node);
+      return;
+    }
+    const middle: number = Math.floor((low + high) / 2);
+    const left: number = node + 1;
+    const right: number = node + 2 * (middle - low);
+    enclose(left, low, middle);
+    enclose(right, middle, high);
+    for (let k: number = 0; k < 3; ++k) {
+      boxes[6 * node + k] = Math.min(boxes[6 * left + k]!, boxes[6 * right + k]!);
+      boxes[6 * node + k + 3] = Math.max(boxes[6 * left + k + 3]!, boxes[6 * right + k + 3]!);
+    }
+  }
+  enclose(0, 0, b.length);
 
   let ai: number = 0, bi: number = 0;
   let ta: bigint = 0n, tb: bigint = 0n, divisor: bigint = 1n;
@@ -49,10 +71,22 @@ export function join(
     bounds(p, q, box, 0);
     const x: bigint[] = [grid[q]! - grid[p]!, grid[q + 1]! - grid[p + 1]!, grid[q + 2]! - grid[p + 2]!];
     const xx: bigint = x[0]! * x[0]! + x[1]! * x[1]! + x[2]! * x[2]!;
-    pairs: for (let j: number = 0; j < b.length && best !== 0n; ++j) {
+    // Walk order keeps the first of equal pairs.
+    function visit(node: number, low: number, high: number): void {
+      if (best === 0n) return;
+      const offset: number = 6 * node;
       for (let k: number = 0; k < 3; ++k)
-        if (-upperSum(boxes[6 * j + k + 3]!, -box[k]!) > reach ||
-            -upperSum(box[k + 3]!, -boxes[6 * j + k]!) > reach) continue pairs;
+        if (-upperSum(boxes[offset + k + 3]!, -box[k]!) > reach ||
+            -upperSum(box[k + 3]!, -boxes[offset + k]!) > reach) return;
+      if (high - low === 1) {
+        meet(low);
+        return;
+      }
+      const middle: number = Math.floor((low + high) / 2);
+      visit(node + 1, low, middle);
+      visit(node + 2 * (middle - low), middle, high);
+    }
+    function meet(j: number): void {
       const r: number = base + 3 * j;
       const s: number = base + 3 * ((j + 1) % b.length);
       let yy: bigint = 0n, xy: bigint = 0n, xz: bigint = 0n, yz: bigint = 0n, zz: bigint = 0n;
@@ -101,6 +135,7 @@ export function join(
       const pair = exactSlitInterior(xx, yy, xy, xz, yz);
       if (pair) offer(...pair);
     }
+    visit(0, 0, b.length);
   }
 
   function open(
@@ -114,8 +149,10 @@ export function join(
     const point: AutoMovieVector3Tuple = [0, 0, 0];
     for (let k: number = 0; k < 3; ++k)
       point[k] = slitCoordinate(grid[start + 3 * edge + k]!, grid[start + 3 * next + k]!, n, divisor, units);
+    // The report can add the point to this very ring, so the walk is copied first.
+    const walk: AutoMovieVector3Tuple[] = [point, ...ring.slice(edge + 1), ...ring.slice(0, edge + 1), point];
     inserted(point, ring[edge]!, ring[next]!, roundMotionKeyFraction({ numerator: n, denominator: divisor }));
-    return [point, ...ring.slice(edge + 1), ...ring.slice(0, edge + 1), point];
+    return walk;
   }
   return [...open(a, 1, ai, ta), ...open(b, base, bi, tb)];
 }

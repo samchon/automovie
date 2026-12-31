@@ -9,7 +9,7 @@ import { POTTERY_WHEEL_COLORS } from "../../../internal/handheld-accessories/POT
 import { createPotteryWheelArchetype } from "../../../internal/handheld-accessories/createPotteryWheelArchetype";
 import { declarePotteryWheelPart } from "../../../internal/household-parts/declarePotteryWheelPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a potter's wheel with the clay that is thrown on it. */
 export namespace AutoMovieArchetypePotteryWheel {
@@ -77,7 +77,7 @@ export namespace AutoMovieArchetypePotteryWheel {
   export const COLORS: Readonly<Record<Colored, string>> = POTTERY_WHEEL_COLORS;
 
   /** Source location, own sizes, own colours and scene id. */
-  export interface IParams extends Detail.IOptions {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
 

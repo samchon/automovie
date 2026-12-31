@@ -1,7 +1,12 @@
-import { prepareSegment } from "../keyframeSearch/prepareSegment";
+import { prepareSegmentSweep } from "../keyframeSearch/prepareSegmentSweep";
 import type { IPreparedTrackClock } from "./IPreparedTrackClock";
 
-/** Own a copy of a track's key times and prepare its segment search and spans. */
+/**
+ * Own a copy of a track's key times and prepare its segment search and spans.
+ *
+ * Playback mostly stays in one segment between samples, so the search keeps
+ * its last segment. The answer does not depend on the order of the samples.
+ */
 export function prepareTrackClock(
   times: readonly number[],
 ): IPreparedTrackClock {
@@ -11,7 +16,7 @@ export function prepareTrackClock(
     spans[lo] = owned[lo + 1]! - owned[lo]!;
   return {
     times: owned,
-    segmentAt: prepareSegment(
+    segmentAt: prepareSegmentSweep(
       owned.length,
       (i: number): number => owned[i]!,
       "previous",

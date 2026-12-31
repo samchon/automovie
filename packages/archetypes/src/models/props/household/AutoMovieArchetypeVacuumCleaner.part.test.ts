@@ -3,10 +3,10 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeVacuumCleaner as VacuumCleaner } from "./AutoMovieArchetypeVacuumCleaner";
+import { AutoMovieArchetypeVacuumCleaner } from "./AutoMovieArchetypeVacuumCleaner";
 
 test("stands a cleaner on its head and wheels", () =>
-  assertObjectPart(VacuumCleaner.part(), {
+  assertObjectPart(AutoMovieArchetypeVacuumCleaner.part(), {
     kg: 5,
     // Over the wheels' axles, up to the loop and from there to the front of the canister.
     size: [0.3 + 2 * 1.1 * 0.03, 0.08 + 0.0175 + 0.85 + 0.15 + 0.015, 0.22 + 0.1225],
@@ -14,7 +14,7 @@ test("stands a cleaner on its head and wheels", () =>
   }));
 
 test("leans the wand of a cleaner back with its loop and its trigger", () =>
-  readObjects({ cleaner: VacuumCleaner.part() }, ({ site, port }) => {
+  readObjects({ cleaner: AutoMovieArchetypeVacuumCleaner.part() }, ({ site, port }) => {
     const [y, z]: readonly [number, number] = [0.0975, -0.055];
     assertTriple(site("cleaner", "grip").at, [0, y + 1, z - 0.075], "loop upright");
     const lean: number = (70 * Math.PI) / 180;
@@ -39,7 +39,7 @@ test("leans the wand of a cleaner back with its loop and its trigger", () =>
   }));
 
 test("carries a longer trigger stroke along the partly leaned wand", () =>
-  readObjects({ cleaner: VacuumCleaner.part({ triggerTravel: 0.01 }) }, ({ site }) => {
+  readObjects({ cleaner: AutoMovieArchetypeVacuumCleaner.part({ triggerTravel: 0.01 }) }, ({ site }) => {
     const tilted = { neckHinge: 30 };
     const rest = site("cleaner", "powerTriggerPush", tilted).at;
     for (const powerTrigger of [0.005, 0.01]) {

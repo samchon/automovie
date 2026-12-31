@@ -4,11 +4,11 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeCompactMirror as Mirror } from "./AutoMovieArchetypeCompactMirror";
+import { AutoMovieArchetypeCompactMirror } from "./AutoMovieArchetypeCompactMirror";
 
 test("lays a shut compact on its base and opens its lid", () => {
-  assertObjectPart(Mirror.part(), { kg: 0.09, size: [undefined, 0.0228, undefined] });
-  readObjects({ compact: Mirror.part() }, ({ site }) => {
+  assertObjectPart(AutoMovieArchetypeCompactMirror.part(), { kg: 0.09, size: [undefined, 0.0228, undefined] });
+  readObjects({ compact: AutoMovieArchetypeCompactMirror.part() }, ({ site }) => {
     assertTriple(site("compact", "face").out, [0, -1, 0], "mirror in the shut lid");
     // Opened by 150 degrees, the mirror looks up and 30 degrees to the front.
     assertTriple(
@@ -35,7 +35,7 @@ test("lays a shut compact on its base and opens its lid", () => {
 });
 
 test("opens the lid of a compact as far as its build says", () =>
-  readObjects({ flat: Mirror.part({ build: { opening: 180 } }) }, ({ site }) =>
+  readObjects({ flat: AutoMovieArchetypeCompactMirror.part({ build: { opening: 180 } }) }, ({ site }) =>
     assertTriple(
       site("flat", "face", { lidHinge: 180 }).out,
       [0, 1, 0],
@@ -43,7 +43,7 @@ test("opens the lid of a compact as far as its build says", () =>
     )));
 
 test("lays a hand mirror on its back with its handle to the front", () => {
-  const part = Mirror.part({ kind: "handMirror" });
+  const part = AutoMovieArchetypeCompactMirror.part({ kind: "handMirror" });
   assertObjectPart(part, { kg: 0.25, size: [undefined, 0.012, undefined] });
   readObjects({ mirror: part }, ({ site, extent }) => {
     // The glass lies on a back of three quarters of the thickness.

@@ -1,11 +1,15 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieRigCouplingTable } from "@automovie/interface";
-import type { AutoMovieArchetypeDrive as Drive } from "../../templates/AutoMovieArchetypeDrive";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieRigCouplingTable,
+} from "@automovie/interface";
 
-/** The table and the catch share one declared tooth spacing. */
+import type { AutoMovieArchetypeDrive } from "../../templates/AutoMovieArchetypeDrive";
+
+/** A ratchet advances one tooth per working stroke. */
 export function declareDriveStep(
-  pair: Drive.IPair,
-  stroke: number,
-  tooth: Drive.ITooth,
+  pair: AutoMovieArchetypeDrive.IPair,
+  stroke: IAutoMovieModelDeclaration.IBind<number, string>,
+  tooth: AutoMovieArchetypeDrive.ITooth,
 ): IAutoMovieModelDeclaration.IBind<IAutoMovieRigCouplingTable, string> {
   return {
     type: "table",

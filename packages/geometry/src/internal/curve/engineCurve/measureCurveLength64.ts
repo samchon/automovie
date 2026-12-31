@@ -1,5 +1,4 @@
 import {
-  type IAutoMovieCurveLengthMeasurement64,
   type IAutoMovieError,
   type IAutoMovieGeometryError,
   type IAutoMovieMeasureCurveLength64,
@@ -7,18 +6,17 @@ import {
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
-import { measure as measureCurveLengthQuadrature64 } from "../engineCurveLengthQuadrature64/measure";
+import { measure } from "../engineCurveLengthQuadrature64/measure";
 
 /**
  * Measure a curve's length in millimetres to a permitted deviation.
  *
- * Each piece is halved until halving moves the length by no more than its share
- * of the deviation. The remaining difference is returned with the length. Invalid arithmetic produces a measurement finding.
+ * Report the observed difference separately from any interval proof.
  */
 export function measureCurveLength64<ErrorT extends IAutoMovieError = never>(
   pieces: readonly (IAutoMovieMeasureCurveLength64.IPiece | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>)[],
   deviationMm: number,
-): IAutoMovieResult<IAutoMovieCurveLengthMeasurement64, ErrorT | IAutoMovieGeometryError, null> {
+): IAutoMovieResult<IAutoMovieMeasureCurveLength64.IMeasurement, ErrorT | IAutoMovieGeometryError, null> {
   if (deviationMm <= 0)
     return reject("Curve length needs a positive permitted deviation", "$input.deviationMm", deviationMm);
   if (pieces.length === 0)
@@ -26,6 +24,9 @@ export function measureCurveLength64<ErrorT extends IAutoMovieError = never>(
 
   // Closed derivative charts are admitted before either numerical observation.
   for (const piece of pieces) {
+    const limit: number | undefined = piece.speedBounds?.maxPanels;
+    if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 1))
+      return reject("A speed bound needs a positive integer panel limit", "$input.pieces.speedBounds.maxPanels", limit);
     const {
       start: a,
       end: b,
@@ -34,7 +35,7 @@ export function measureCurveLength64<ErrorT extends IAutoMovieError = never>(
     if (b <= a || b - a === Infinity)
       return reject("Curve length needs increasing representable domains", "$input.pieces.domain", piece.domain);
   }
-  const estimate = measureCurveLengthQuadrature64(
+  const estimate = measure(
     pieces,
     deviationMm,
     true,
@@ -43,6 +44,8 @@ export function measureCurveLength64<ErrorT extends IAutoMovieError = never>(
   if (!estimate.success) return estimate;
   const warnings = estimate.warnings;
   const measured = estimate.value;
+  if (measured.invalidSpeedBounds)
+    return reject("Expected nonnegative ordered speed bounds", "$input.pieces.speedBounds", undefined, warnings);
   if (measured.overflowedDerivative)
     return reject(
       "Curve length original world derivatives or speed overflow",
@@ -67,9 +70,13 @@ export function measureCurveLength64<ErrorT extends IAutoMovieError = never>(
   // Detects overflow of this code's own integration, not an invalid input.
   if (measured.lengthMm === Infinity)
     return reject("Curve speed integration overflow", "$input.pieces", undefined, warnings);
-  const value: IAutoMovieCurveLengthMeasurement64 = {
+  const value: IAutoMovieMeasureCurveLength64.IMeasurement = {
     lengthMm: measured.lengthMm,
     differenceMm: measured.differenceMm,
+    errorBoundMm: measured.errorBoundMm,
+    accuracy: measured.errorBoundMm !== null && measured.errorBoundMm <= deviationMm
+      ? "proven"
+      : pieces.some((piece) => piece.speedBounds === undefined) ? "sampled" : "undecided",
   };
   return { ...estimate, value };
 

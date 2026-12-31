@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeSpringboard } from "../../models/gym/AutoMovieArchetypeSpringboard";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -37,9 +37,9 @@ export function declareSpringboardPart(
     front = rule("front"),
     crest = rule("crest"),
     arch = rule("arch"),
-    deck = M.times(SPRINGBOARD_SHARES.deck, front),
+    deck = MEASURE.times(SPRINGBOARD_SHARES.deck, front),
     base = SPRINGBOARD_SHARES.thickness,
-    baseLength = M.less(length, M.times(SPRINGBOARD_SHARES.base, crest)),
+    baseLength = MEASURE.less(length, MEASURE.times(SPRINGBOARD_SHARES.base, crest)),
     spring = SPRINGBOARD_SHARES.spring,
     springs: stated = SPRINGBOARD_SHARES.springs,
     rows = SPRINGBOARD_SHARES.rows,
@@ -49,32 +49,32 @@ export function declareSpringboardPart(
   } = input;
   const springs = { dimension: "{spring.count}" };
   const colors = { ...TRAINING_COLORS.springboard, ...input.colors };
-  const back: Measure = M.times(-0.5, length);
+  const back: Measure = MEASURE.times(-0.5, length);
   const face = (drop: Measure) => [
-    { x: 0, y: M.less(front, drop) },
+    { x: 0, y: MEASURE.less(front, drop) },
     { bow: { x: 0, y: arch } },
-    { x: crest, y: M.less(height, drop) },
-    { x: length, y: M.less(height, drop) },
+    { x: crest, y: MEASURE.less(height, drop) },
+    { x: length, y: MEASURE.less(height, drop) },
   ];
   const ports: Record<string, IAutoMoviePartLeaf.IPort> = {};
   const sites: Record<string, NonNullable<IAutoMoviePartLeaf["sites"]>[string]> = {};
   const lines: Record<string, NonNullable<IAutoMoviePartAssembly["lines"]>[string]> = {};
-  const x = M.times(M.less(M.over(M.plus({ dimension: "{spring}" }, 0.5), springs), 0.5), width);
+  const x = MEASURE.times(MEASURE.less(MEASURE.over(MEASURE.plus({ dimension: "{spring}" }, 0.5), springs), 0.5), width);
   for (const [row, share] of rows.entries()) {
-    const run = M.times(share, crest);
+    const run = MEASURE.times(share, crest);
     const name = `spring${row + 1}x{spring.next}`;
     // In the deck's own frame the run is +X and the gymnast's left is -Z.
-    const { frame } = placedPort({ at: [run, base, M.times(-1, x)] });
+    const { frame } = placedPort({ at: [run, base, MEASURE.times(-1, x)] });
     const project = { type: "enter", toward: [0, 1, 0] } as const;
     ports[name] = { frame, accepts: "support", project };
     sites[name] = { frame, project, surface: { type: "point" } };
     lines[name] = {
-      material: "steel", color: colors.springs, radius: M.times(0.5, spring),
-      from: { at: A.ref("base", "base"), offset: [x, base, M.plus(back, run)] },
-      to: { at: A.ref("deck/deck", name) },
+      material: "steel", color: colors.springs, radius: MEASURE.times(0.5, spring),
+      from: { at: AutoMovieArchetypePart.ref("base", "base"), offset: [x, base, MEASURE.plus(back, run)] },
+      to: { at: AutoMovieArchetypePart.ref("deck/deck", name) },
     };
   }
-  const contacts = Object.fromEntries(Object.keys(ports).map((name) => [name, A.ref("deck/deck", name)]));
+  const contacts = Object.fromEntries(Object.keys(ports).map((name) => [name, AutoMovieArchetypePart.ref("deck/deck", name)]));
   const board = declareStandingBodies({
     base: "base",
     bodies: {
@@ -82,7 +82,7 @@ export function declareSpringboardPart(
         solids: {
           base: {
             shape: { type: "box", width, height: base, depth: baseLength },
-            at: [0, M.times(0.5, base), M.times(0.5, M.less(length, baseLength))],
+            at: [0, MEASURE.times(0.5, base), MEASURE.times(0.5, MEASURE.less(length, baseLength))],
             material,
             color: colors.base,
             weight: { type: "allocated" },
@@ -109,11 +109,11 @@ export function declareSpringboardPart(
         sites: {
           // The level run about the crest, where the board gives most.
           top: {
-            at: [0, height, M.plus(back, crest)],
+            at: [0, height, MEASURE.plus(back, crest)],
             surface: {
               type: "rectangle",
               width,
-              depth: M.times(2, M.less(length, crest)),
+              depth: MEASURE.times(2, MEASURE.less(length, crest)),
             },
           },
         },

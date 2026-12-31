@@ -7,10 +7,10 @@ import { clone } from "./clone";
 
 /** Place both handles on one chart without allocating scaled rate vectors. */
 export function cubicFromHandles(
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
-  da: AutoMovieVector3Tuple,
-  db: AutoMovieVector3Tuple,
+  a: Readonly<AutoMovieVector3Tuple>,
+  b: Readonly<AutoMovieVector3Tuple>,
+  da: Readonly<AutoMovieVector3Tuple>,
+  db: Readonly<AutoMovieVector3Tuple>,
   factor: number,
 ): IAutoMovieCurveMath64.Span {
   return [

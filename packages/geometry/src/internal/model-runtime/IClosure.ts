@@ -3,6 +3,14 @@ export interface IClosure {
   /** How far the loop is open, metres, where both joints are given. At rest it is closed. */
   readonly miss: (driver: number, followed: number) => number;
 
+  /**
+   * The farthest that the loop opens on the straight way between two rows, metres.
+   *
+   * A bound of the whole way certifies the span. Readings alone do not, so an owner that has no
+   * bound must tell it.
+   */
+  readonly opening: (from: IClosure.Row, to: IClosure.Row) => number;
+
   /** Exact branch through rest where known. Null means the branch ends before this station. */
   readonly solve?: (driver: number) => number | null;
 
@@ -18,8 +26,8 @@ export interface IClosure {
   /** The farthest that the followed joint goes between two rows. */
   readonly most: number;
 
-  /** A small travel of a joint, over which the change of the distance is read. */
-  readonly probe: number;
+  /** A small travel of the driving and of the followed joint, over which the change of the distance is read. */
+  readonly probe: IClosure.Row;
 
   /** Optional upper bound on one coarse driver station span (for example, 45 deg on a rotary driver). */
   readonly maxStep?: number;

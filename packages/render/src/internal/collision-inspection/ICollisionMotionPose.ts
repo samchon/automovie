@@ -12,7 +12,7 @@ export interface ICollisionMotionPose {
    */
   readonly points: readonly IAutoMovieVector3[];
   /**
-   * World bounds at the instant.
+   * World bounds at the instant. Those of a shape are rounded outward.
    */
   readonly box: IAutoMovieSubjectBox;
 }

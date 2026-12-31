@@ -12,7 +12,7 @@ import type {
   IAutoMovieInspectionCamera,
   IAutoMovieInspectionTrail,
   IAutoMoviePlaybackEvent,
-  IAutoMovieRetainedWorldRootComparison as Root,
+  IAutoMovieRetainedWorldRootComparison,
 } from "@automovie/interface";
 
 import { createCaptureMemory } from "../test/render/capture/createCaptureMemory";
@@ -42,7 +42,7 @@ interface ICapture {
   readonly movedDuringCapture?: boolean;
 }
 
-type ICase = readonly [Root.IInput, Root.IRefusal];
+type ICase = readonly [IAutoMovieRetainedWorldRootComparison.IInput, IAutoMovieRetainedWorldRootComparison.IRefusal];
 
 function near(actual: number | undefined, expected: number): boolean {
   return actual !== undefined && Math.abs(actual - expected) <= 1e-12;
@@ -77,7 +77,7 @@ function event(entry: number, globalTime: number, shotTime: number): IAutoMovieP
  * Capture one still of the `hero` root at `position` metres along x, sealed
  * by a source manifest, and give the retained comparison input of that cell.
  */
-async function capture(props: ICapture): Promise<Root.IInput> {
+async function capture(props: ICapture): Promise<IAutoMovieRetainedWorldRootComparison.IInput> {
   const memory: createCaptureMemory.IMemory = createCaptureMemory();
   const cue: IAutoMoviePlaybackEvent | undefined = props.cue;
   const subject: IAutoMovieCaptureSubject = {
@@ -102,7 +102,7 @@ async function capture(props: ICapture): Promise<Root.IInput> {
   }));
   const authored: Uint8Array = text(props.name);
   const beforeSha256: string = sha256(authored);
-  const source: Root.ISource = {
+  const source: IAutoMovieRetainedWorldRootComparison.ISource = {
     role: props.role ?? "runner",
     entity: "actor",
     rootPath: "hero",
@@ -172,7 +172,7 @@ async function capture(props: ICapture): Promise<Root.IInput> {
     ...(props.withoutSeal === true ? {} : { section: { worldRoot: source } }),
   }).then(requireVideoValue);
   const record: Uint8Array = memory.files.get("out/record.json") ?? new Uint8Array(0);
-  const manifest: Root.IManifest = {
+  const manifest: IAutoMovieRetainedWorldRootComparison.IManifest = {
     version: 1,
     recordSha256: sha256(record),
     source,
@@ -200,7 +200,7 @@ async function capture(props: ICapture): Promise<Root.IInput> {
 }
 
 /** Two independent native rounds at second 1, the root at x = 2 and x = 5, the later cropped. */
-async function nativeRounds(): Promise<Root.IProps> {
+async function nativeRounds(): Promise<IAutoMovieRetainedWorldRootComparison.IProps> {
   return {
     earlier: await capture({ name: "earlier", second: 1, position: 2 }),
     current: await capture({ name: "current", second: 1, position: 5, crop: 0.2 }),
@@ -231,7 +231,7 @@ describe("compareWorldRoots", (): void => {
   test("pairs the chosen occurrences of a played cue on their own clocks and refuses another entry", async (): Promise<void> => {
     const firstCue: IAutoMoviePlaybackEvent = event(1, 1.125, 0.375);
     const nextCue: IAutoMoviePlaybackEvent = event(2, 1.517, 0.625);
-    const named: Root.IProps = {
+    const named: IAutoMovieRetainedWorldRootComparison.IProps = {
       earlier: await capture({ name: "first-cue", second: firstCue.globalTime, position: 2, cue: firstCue }),
       current: await capture({ name: "next-cue", second: nextCue.globalTime, position: 4, cue: nextCue }),
       match: { type: "played-cue", earlier: firstCue, current: nextCue },
@@ -256,7 +256,7 @@ describe("compareWorldRoots", (): void => {
   });
 
   test("tells absent records, manifests, stills and sources from changed ones, and refuses what cannot compare", async (): Promise<void> => {
-    const native: Root.IProps = await nativeRounds();
+    const native: IAutoMovieRetainedWorldRootComparison.IProps = await nativeRounds();
     const { current } = native;
     const changedBytes: Uint8Array = text("changed");
     const cases: ICase[] = [
@@ -328,7 +328,7 @@ describe("compareWorldRoots", (): void => {
 
   test("pairs a phase of two intervals and refuses another phase or an empty interval", async (): Promise<void> => {
     // Second 1 is half of [0, 2] s and half of [0.5, 1.5] s, but a quarter of [0, 4] s.
-    const native: Root.IProps = await nativeRounds();
+    const native: IAutoMovieRetainedWorldRootComparison.IProps = await nativeRounds();
     const phased: CompareResult = await compareWorldRoots({
       ...native,
       match: { type: "phase", earlier: { from: 0, to: 2 }, current: { from: 0.5, to: 1.5 } },
@@ -347,7 +347,7 @@ describe("compareWorldRoots", (): void => {
 });
 
 /** Check the exact comparison refusal with its canonical envelope. */
-function refused(result: CompareResult, detail: Root.IRefusal): void {
+function refused(result: CompareResult, detail: IAutoMovieRetainedWorldRootComparison.IRefusal): void {
   assert.ok(!result.success && result.value === null);
   assert.equal(result.errors[0]?.kind, "retained-root");
   assert.deepEqual(result.errors[0]?.detail, detail);

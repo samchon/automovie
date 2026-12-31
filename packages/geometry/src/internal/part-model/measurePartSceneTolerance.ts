@@ -27,6 +27,9 @@ const IDENTITY_RIGID: IAutoMovieRigidTransform = {
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
 
+/** The coordinates of a ball, by the names that a rig gives them. */
+const BALL_AXES = ["x", "y", "twist"] as const;
+
 /**
  * Derive local spatial and angular tolerance bounds across compiled part-models, rigs, and
  * fallback space geometry under `AutoMovieGeometryTolerance.POLICY`.
@@ -189,12 +192,14 @@ function collectPartModelMechanismScales(
 ): void {
   const axes: Map<string, IAxisScale> = new Map();
   for (const joint of compiled.joints) {
-    for (const axis of joint.axes) {
+    for (const [index, axis] of joint.axes.entries()) {
       const kind: "linear" | "angular" = axis.unit === "m" ? "linear" : "angular";
       const range: readonly [number, number] | null =
         axis.range ?? null;
       const entry: IAxisScale = { kind, range };
-      axes.set(`${joint.id}.${axis.channel}`, entry);
+      // The axes of a ball stand in the order of the coordinates that a rig names.
+      const name: string = joint.motion?.type === "ball" ? BALL_AXES[index]! : axis.channel;
+      axes.set(`${joint.id}.${name}`, entry);
       if (joint.axes.length === 1) axes.set(joint.id, entry);
       if (kind === "linear" && range !== null) {
         const travel: number = range[1] - range[0];
@@ -266,7 +271,16 @@ function collectRigMechanismScales(
 ): void {
   const axes: Map<string, IAxisScale> = new Map();
   for (const joint of joints ?? []) {
-    if (joint.motion.type !== "axes") continue;
+    if (joint.motion.type === "ball") {
+      for (const name of BALL_AXES) {
+        const { range } = joint.motion[name];
+        axes.set(`${joint.id}.${name}`, {
+          kind: "angular",
+          range: range === null ? null : [range.least, range.most],
+        });
+      }
+      continue;
+    }
     for (const axis of joint.motion.axes) {
       const kind: "linear" | "angular" = axis.motion === "slide" ? "linear" : "angular";
       const range: readonly [number, number] | null =
@@ -466,7 +480,8 @@ function includeSolid(
     : AutoMovieGeometryRigidTransform.prepareCompose(linkFrame)(solid.transform);
   // Cancel a shared translation before adding the much smaller rotated
   // support offsets. Only spans, never absolute coordinates, leave this box.
-  const origin = box.origin ??= world.position;
+  box.origin ??= world.position;
+  const origin = box.origin;
   const center = {
     x: world.position.x - origin.x,
     y: world.position.y - origin.y,

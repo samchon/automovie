@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  type AutoMovieGeometryExactPolynomialsOperations as Polynomial,
+  AutoMovieGeometryCubicPieceOperations,
+  type AutoMovieGeometryExactPolynomialsOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type {
@@ -22,7 +22,7 @@ import { scalePieces } from "../motion-addition/scalePieces";
 import { rowPlane } from "../staging-reporting/rowPlane";
 import { keepRange } from "./keepRange";
 
-const { cubicHullBounds } = Cubic;
+const { cubicHullBounds } = AutoMovieGeometryCubicPieceOperations;
 const { overflowsBinary64 } = AutoMovieGeometryMath;
 
 /**
@@ -126,8 +126,8 @@ export function keepOpened(
       if (overflowsBinary64(stopVal) || overflowsBinary64(pad)) return true;
       if (
         column === 1
-          ? !(keptVal - stopVal > near - slack + pad)
-          : !(keptVal - stopVal < slack - near - pad)
+          ? keptVal - stopVal <= near - slack + pad
+          : keptVal - stopVal >= slack - near - pad
       )
         return true;
     }
@@ -147,7 +147,7 @@ export function keepOpened(
       const start: number = seconds[i - 1]!;
       const end: number = seconds[i]!;
       const duration: number = end - start;
-      if (!(duration > 0)) continue;
+      if (duration <= 0) continue;
       const ownStretch = curveStretch(currentKept, { start, end: start });
       const openStretch = curveStretch(openingCurve, { start, end: start });
       if (ownStretch === null || openStretch === null) return true;
@@ -174,7 +174,7 @@ export function keepOpened(
   if (!needLeast && !initialNeedMost) return null;
 
   // Prepare immutable opening-row crossings once here when both bounds need table following.
-  let preparedCrossings: readonly (readonly Polynomial.IGridRoot[])[] | undefined =
+  let preparedCrossings: readonly (readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[])[] | undefined =
     needLeast && initialNeedMost
       ? prepareOpeningCrossings(openingCurve, rows)
       : undefined;
@@ -217,11 +217,11 @@ export function keepOpened(
 function prepareOpeningCrossings(
   leader: IAutoMovieStagedCurve,
   rows: Float64Array,
-): readonly (readonly Polynomial.IGridRoot[])[] {
+): readonly (readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[])[] {
   const seconds: readonly number[] = [
     ...new Set(listCurveKnots(leader, -Infinity, Infinity)),
   ].sort((a, b) => a - b);
-  const perPiece: (readonly Polynomial.IGridRoot[])[] = [];
+  const perPiece: (readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[])[] = [];
   for (let piece: number = 1; piece < seconds.length; ++piece) {
     const start: number = seconds[piece - 1]!;
     const end: number = seconds[piece]!;

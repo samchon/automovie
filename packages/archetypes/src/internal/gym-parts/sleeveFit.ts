@@ -1,7 +1,7 @@
 import type { IAutoMoviePartPort } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSleeve } from "../../models/gym/AutoMovieArchetypeSleeve";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 
 /**
@@ -16,7 +16,7 @@ export function sleeveFit(
 ): NonNullable<IAutoMoviePartPort["fit"]> {
   return {
     spec: input.fitSpec ?? "olympic-sleeve",
-    radius: M.times(0.5, diameter),
+    radius: MEASURE.times(0.5, diameter),
     clearance: input.clearance ?? [0, 0.002],
   };
 }

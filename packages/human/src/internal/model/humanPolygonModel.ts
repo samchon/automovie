@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigidTransform as R,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerModelProvider,
@@ -47,7 +47,7 @@ export function humanPolygonModel(
     };
     frames.set(bone, parent === null
       ? local
-      : R.prepareCompose(frames.get(parent)!)(local));
+      : AutoMovieGeometryRigidTransform.prepareCompose(frames.get(parent)!)(local));
   }
   const open: ReadonlySet<string> = new Set(attachments.flatMap(({ surfaces }) =>
     surfaces.filter(({ closed }) => !closed).map(({ id }) => id)));
@@ -69,7 +69,7 @@ export function humanPolygonModel(
     { bone, carrier, positions, indices },
   ) => {
     const local: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-      R.prepareLocalPoint(frames.get(carrier)!);
+      AutoMovieGeometryRigidTransform.prepareLocalPoint(frames.get(carrier)!);
     // The section at the pivot is centred on it, so its back lies half a depth behind.
     const back: number = bone === figure.pressed ? depth / 2 : 0;
     return partOf(
@@ -90,7 +90,7 @@ export function humanPolygonModel(
     look?.face ? EYES.flatMap((eye) => {
       const frame = frames.get(eye);
       return frame === undefined || head === undefined ? [] : [[
-        eye, R.prepareLocalPoint(frames.get(head.attachedBone!)!)(frame.position),
+        eye, AutoMovieGeometryRigidTransform.prepareLocalPoint(frames.get(head.attachedBone!)!)(frame.position),
       ]];
     }) : [],
   );
@@ -140,7 +140,7 @@ export function humanPolygonModel(
           joints: bones.flatMap(({ bone, parent, rest }) => parent === null ? [] : [{
             id: bone, parent, child: bone,
             // A part lies in the frame of its link, which the hanging arm turns with it.
-            frame: { position: rest.translation, rotation: Q.multiply(rest.rotation, restTurn(bone)) },
+            frame: { position: rest.translation, rotation: AutoMovieGeometryQuaternion.multiply(rest.rotation, restTurn(bone)) },
             // What a mark of the face follows has to be named in the rig that carries it.
             motion: { type: "axes" as const, axes: face && isEye(bone) ? eyeAxes(bone, eyeTurn) : [] },
           }]),

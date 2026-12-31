@@ -5,9 +5,6 @@ import { AutoMovieEnvironmentSpace } from "../../primitives/AutoMovieEnvironment
 import { AutoMovieEnvironmentTrack } from "../../primitives/AutoMovieEnvironmentTrack";
 import type { AutoMovieEnvironmentRide } from "../../templates/ride/AutoMovieEnvironmentRide";
 import { RIDE_PLATFORM } from "./RIDE_PLATFORM";
-import { SPACE_QUATERNIONS } from "./SPACE_QUATERNIONS";
-import { spaceFrame } from "./spaceFrame";
-import { spacePort } from "./spacePort";
 
 /**
  * Compose a tracked amusement ride as a reusable `IAutoMoviePartSpace`.
@@ -77,17 +74,18 @@ export function declareRideSpace(
   });
 }
 
-function platformDeck(
-  platform: (AutoMovieEnvironmentRide.IPlatform & { readonly part?: never })
-    | { readonly part: AutoMovieEnvironmentRide.IRidePartSlot },
-): AutoMovieEnvironmentFixture.Source {
-  const supplied: AutoMovieEnvironmentRide.IRidePartSlot | undefined = platform.part;
-  if (supplied !== undefined) return supplied;
-  // A missing part without authored dimensions is still an unfilled slot.
-  if (!("width" in platform || "length" in platform || "thickness" in platform))
-    return platform.part;
+type DimensionedPlatform = AutoMovieEnvironmentRide.IPlatform & { readonly part?: never };
+type SuppliedPlatform = { readonly part: AutoMovieEnvironmentRide.IRidePartSlot };
+
+/** A platform without a part and without dimensions is an unfilled slot, not a deck. */
+function isDimensioned(platform: DimensionedPlatform | SuppliedPlatform): platform is DimensionedPlatform {
+  return platform.part === undefined &&
+    ("width" in platform || "length" in platform || "thickness" in platform);
+}
+
+function platformDeck(platform: DimensionedPlatform | SuppliedPlatform): AutoMovieEnvironmentFixture.Source {
+  if (!isDimensioned(platform)) return platform.part;
   const { color, roughness, metallic, material } = platform.finish ?? RIDE_PLATFORM.finish;
-  const top = { operator: "/", left: platform.thickness, right: 2 } as const;
   return { part: {
     type: "leaf",
     element: {
@@ -103,13 +101,24 @@ function platformDeck(
       ...(roughness === undefined ? {} : { roughness }),
       weight: { type: "drawing" },
     },
+    // Geometry reads these places from the deck's own bounds, so they follow its size.
     ports: {
-      base: spacePort(0, { operator: "/", left: platform.thickness, right: -2 }, 0, "base"),
-      edge: spacePort({ operator: "/", left: platform.width, right: -2 }, top, 0, "base", SPACE_QUATERNIONS.Y_POS_90),
+      base: {
+        accepts: "base",
+        frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+        project: { type: "bounds", align: { y: "min" } },
+      },
+      // The edge faces the way, so its +Z points into the deck.
+      edge: {
+        accepts: "base",
+        frame: { xyz: [0, 0, 0], xyzw: [0, Math.SQRT1_2, 0, Math.SQRT1_2] },
+        project: { type: "bounds", align: { x: "min", y: "max" } },
+      },
     },
     sites: {
       top: {
-        frame: spaceFrame(0, top, 0),
+        frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+        project: { type: "bounds", align: { y: "max" } },
         surface: {
           type: "rectangle",
           width: platform.width,

@@ -47,16 +47,9 @@ export namespace AutoMovieKinematicsCoordinateTolerance {
   ): IAutoMovieTolerance | null {
     if (spatial === null) return null;
     const { distance, angle } = spatial;
-    if (
-      !(Number.isFinite(distance) && distance > 0) ||
-      !(Number.isFinite(angle) && angle > 0)
-    )
-      return null;
-    return {
-      distance,
-      angle,
-      time: DEFAULT_CLOCK_TOLERANCE,
-    };
+    return distance > 0 && distance < Infinity && angle > 0 && angle < Infinity
+      ? { distance, angle, time: DEFAULT_CLOCK_TOLERANCE }
+      : null;
   }
 
   /**

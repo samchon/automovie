@@ -1,4 +1,4 @@
-import { placeStand as shared } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieQuaternion, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -13,4 +13,4 @@ export const placeStand: (
   top: IAutoMovieVector3,
   half: { readonly x: number; readonly z: number },
   rotation?: IAutoMovieQuaternion,
-) => IAutoMovieStagingBody = shared;
+) => IAutoMovieStagingBody = testInputs.placeStand;

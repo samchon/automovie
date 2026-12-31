@@ -25,7 +25,7 @@ Keep the root `AGENTS.md` under 200 lines. Include rules needed across sessions 
 ### Folder files
 
 - Open each folder's `AGENTS.md` by defining its module, responsibilities and exclusions.
-- Follow with rules and pitfalls the code cannot show. Move longer guidance into the folder's `.agents/skills/` and link it here.
+- Follow with rules and pitfalls the code cannot show. Move multi-topic or procedural guidance into the folder's `.agents/skills/` and link it here.
 
 ## Skill files
 
@@ -38,7 +38,7 @@ Write each folder's `AGENTS.md` and `.agents/skills/` from the module's enduring
 ### Files and portals
 
 - Give each distinct skill a top-level `.agents/skills/<name>/SKILL.md`, with the directory's name as `name` and a short, specific third-person description.
-- Use `SKILL.md` as a portal for multiple substantial, independently readable topics. Include only scope and links by task.
+- Use `SKILL.md` as a portal for multiple independently readable topics. Include only scope and links by task.
 - Name a nested portal's skill `<parent>-<folder>`.
 - Give each file in a skill one task and a name that describes it.
 
@@ -51,4 +51,4 @@ Write each folder's `AGENTS.md` and `.agents/skills/` from the module's enduring
 
 ## Reading skills
 
-Start at the root `AGENTS.md` and follow only the links that match the task.
+Start at the root `AGENTS.md`. Before acting, read in full every matching skill page and follow the links that match the task. Repeat whenever the scope changes.

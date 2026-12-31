@@ -4,11 +4,40 @@ import { test } from "vitest";
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { listTestLofts } from "../test/loft-solid/listTestLofts";
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidSketch } from "./ILoftSolidSketch";
+import { prepareLoftCurves } from "./prepareLoftCurves";
 import { prepareLoftNodeSlabs } from "./prepareLoftNodeSlabs";
 import { prepareLoftSolid } from "./prepareLoftSolid";
+import { readLoftChart } from "./readLoftChart";
+import { sampleLoftCharts } from "./sampleLoftCharts";
 import { sumTriangleDipoles } from "./sumTriangleDipoles";
+
+test("division uses the solved outlines without packing the rows again", () => {
+  for (const count of [4, 8]) {
+    const sketch: ILoftSolidSketch = {
+      detail: 1, start: [0, -1, 0], end: [0, count, 0], corners: [1],
+      rows: Array.from({ length: count }, (_, i) => [[2, i, 0], [0, i, 1], [-2, i, 0], [0, i, -1]]),
+    };
+    const curves = prepareLoftCurves(sketch);
+    const expected: ILoftSolid = prepareLoftSolid(sketch);
+    let reads: number = 0;
+    const rows = sketch.rows.map((row) => new Proxy(row, {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        return Reflect.get(target, key);
+      },
+    }));
+    const actual: ILoftSolid = prepareLoftSolid({ ...sketch, rows }, false, false, curves);
+    assert.deepEqual(actual, expected);
+    // Only the two ends of each arc are read for its turn. Repacking reads every point once more.
+    const ends: number = 2 * count * 4;
+    assert.ok(reads <= ends, `${reads} reads for ${ends} ends`);
+    for (const row of rows) Float64Array.from(row.flat());
+    assert.ok(reads > ends);
+  }
+});
 
 test("a straight length of a tube has two rings for each sketch, however fine the detail", () => {
   /** Places along the tube at which it has a ring or a tip. */
@@ -134,6 +163,51 @@ test("preserves declared section widths across interior loft extrema without bul
   }
 });
 
+test("every place on the triangles lies within half a detail of the loft at its chart, and no reading rises by more", () => {
+  // A side of the thinning frame rests at both of its ends and runs fast between them. Two parts miss it by nearly one.
+  for (const detail of [1, 4]) for (const { name, sketch } of listTestLofts(detail)) {
+    const solid: ILoftSolid = prepareLoftSolid(sketch);
+    const { positions, triangles, charts, period } = solid;
+    const flat: number[] = [];
+    const wanted: number[] = [];
+    for (let k: number = 0; k < triangles.length; k += 3) {
+      const vertices: [number, number, number] = [triangles[k]!, triangles[k + 1]!, triangles[k + 2]!];
+      for (const shares of [
+        [1 / 3, 1 / 3, 1 / 3], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5], [0.75, 0.25, 0], [0.25, 0.25, 0.5],
+      ] as [number, number, number][]) {
+        for (let a: number = 0; a < 3; ++a)
+          flat.push(shares.reduce((sum, share, i) => sum + share * positions[3 * vertices[i]! + a]!, 0));
+        const [station, turn]: [number, number] = readLoftChart(charts, period, { vertices, shares });
+        wanted.push(period ? station - period * Math.floor(station / period) : station, turn - Math.floor(turn));
+      }
+    }
+    const loft: Float64Array = sampleLoftCharts(sketch, Float64Array.from(wanted));
+    let far: number = 0;
+    for (let i: number = 0; i < flat.length; i += 3)
+      far = Math.max(far, hypotBinary64(flat[i]! - loft[i]!, flat[i + 1]! - loft[i + 1]!, flat[i + 2]! - loft[i + 2]!));
+    assert.ok(far <= detail / 2 + 1e-9, `${name}: ${far} at a detail of ${detail}`);
+    assert.ok(solid.rise <= detail / 2 + 1e-9, `${name}: a rise of ${solid.rise} at a detail of ${detail}`);
+  }
+});
+
+test("the final division reports the exact rise of all surviving faces in either winding", () => {
+  for (const { sketch } of listTestLofts(1)) {
+    for (const rows of [sketch.rows, sketch.rows.map((row) => [...row].reverse())]) {
+      const { positions, triangles, normals, rise } = prepareLoftSolid({ ...sketch, rows }, false, true);
+      let expected: number = 0;
+      for (let k: number = 0; k < triangles.length; ++k) {
+        const a: number = 3 * triangles[k]!;
+        const b: number = 3 * triangles[k % 3 === 2 ? k - 2 : k + 1]!;
+        let turn: number = 0;
+        for (let i: number = 0; i < 3; ++i)
+          turn += (normals[a + i]! - normals[b + i]!) * (positions[a + i]! - positions[b + i]!);
+        expected = Math.max(expected, Math.abs(turn) / 6);
+      }
+      assert.equal(rise, expected);
+    }
+  }
+});
+
 test("prepareLoftNodeSlabs reuses dipole node areas without recomputing triangle cross products", () => {
   const rows: AutoMovieVector3Tuple[][] = [0, 1, 2, 3, 4].map((i) => {
     const y: number = 3 * i;
@@ -199,6 +273,40 @@ test("prepareLoftNodeSlabs reuses dipole node areas without recomputing triangle
     posReadsNoAreas - posReadsWithAreas >= 9 * triCount,
     `expected >= ${9 * triCount} fewer position reads, got ${posReadsNoAreas} vs ${posReadsWithAreas}`,
   );
+});
+
+test("a small part far from the origin faces outwards, whichever way its sketches run", () => {
+  // A tube a tenth wide. Its volume is lost in the rounding of volumes about the origin.
+  const middle: AutoMovieVector3Tuple = [1e6, 1e6, 1e6];
+  const turned: boolean[] = [];
+  for (const hand of [1, -1]) {
+    const { positions, normals, triangles, reversed } = prepareLoftSolid({
+      detail: 0.02,
+      rows: [-0.1, 0, 0.1].map((y) => Array.from({ length: 8 }, (_, j): AutoMovieVector3Tuple => [
+        middle[0] + 0.05 * AutoMovieGeometryMath.cos(Math.PI * j / 4), middle[1] + y,
+        middle[2] + hand * 0.05 * AutoMovieGeometryMath.sin(Math.PI * j / 4),
+      ])),
+      start: [middle[0], middle[1] - 0.15, middle[2]], end: [middle[0], middle[1] + 0.15, middle[2]],
+    });
+    const from = (v: number): AutoMovieVector3Tuple =>
+      [positions[3 * v]! - middle[0], positions[3 * v + 1]! - middle[1], positions[3 * v + 2]! - middle[2]];
+    let volume: number = 0;
+    for (let k: number = 0; k < triangles.length; k += 3) {
+      const [a, b, c] = [from(triangles[k]!), from(triangles[k + 1]!), from(triangles[k + 2]!)];
+      volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6;
+    }
+    // The tube between its outer sketches holds 0.0014 and the box round the whole part 0.003.
+    assert.ok(volume > 0.001 && volume < 0.003, `${volume}`);
+    for (let v: number = 0; v < positions.length / 3; ++v) {
+      const [x, y, z] = from(v);
+      assert.ok(x * normals[3 * v]! + y * normals[3 * v + 1]! + z * normals[3 * v + 2]! > 0, `vertex ${v}`);
+    }
+    // A solid may leave the winding unsaid, but the preparation always states it.
+    assert.ok(reversed !== undefined, "the winding is stated");
+    turned.push(reversed);
+  }
+  // The two drawings wind opposite ways, so just one of them has to be turned.
+  assert.equal(turned.filter(Boolean).length, 1);
 });
 
 test("lightweight preparation matches full winding, normals, positions, charts, and root bounds on translated thin solids", () => {

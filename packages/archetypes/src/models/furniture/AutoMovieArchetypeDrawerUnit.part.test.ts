@@ -4,8 +4,8 @@ import { test } from "vitest";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeDrawerUnit as DrawerUnit } from "./AutoMovieArchetypeDrawerUnit";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeDrawerUnit } from "./AutoMovieArchetypeDrawerUnit";
 
 const INCH = 0.0254;
 
@@ -16,7 +16,7 @@ test("pulls each drawer of a chest by itself, its slides half as far", (): void 
     ["3832-E14", 14 * INCH],
     ["3832-E16", 16 * INCH],
   ] as const)
-    readPart(DrawerUnit.part({ model }), (chest) => {
+    readPart(AutoMovieArchetypeDrawerUnit.part({ model }), (chest) => {
       // Three bays of 0.3 m, each pull 3.6 cm before the front.
       for (const [bay, height] of [
         [1, 0.15],
@@ -38,14 +38,14 @@ test("pulls each drawer of a chest by itself, its slides half as far", (): void 
 });
 
 test("stands a chest and a filing cabinet at their sizes", (): void => {
-  readPart(DrawerUnit.part(), (chest) => {
+  readPart(AutoMovieArchetypeDrawerUnit.part(), (chest) => {
     chest.spans([-0.375, 0, -0.225], [0.375, 0.9, 0.267]);
     chest.stands("push", [0.375, 0.45, 0], [1, 0, 0]);
     chest.stands("top", [0, 0.9, 0], [0, 1, 0]);
     assert.ok(Math.abs(chest.weigh().mass - 35) <= 1e-9);
     assert.deepEqual(chest.sites(), ["pull1", "pull2", "pull3", "push", "top"]);
   });
-  readPart(DrawerUnit.part({ kind: "filingCabinet" }), (cabinet) => {
+  readPart(AutoMovieArchetypeDrawerUnit.part({ kind: "filingCabinet" }), (cabinet) => {
     cabinet.spans([-7.5 * INCH, 0, -12.5 * INCH], [7.5 * INCH, 52 * INCH, 12.5 * INCH + 0.042]);
     // Four bays of 13 in, each drawer out by 23.5 in.
     cabinet.stands("pull4", [0, 45.5 * INCH, 12.5 * INCH + 0.036]);
@@ -55,7 +55,7 @@ test("stands a chest and a filing cabinet at their sizes", (): void => {
 });
 
 test("keeps the names of the lower drawers when another is added", (): void =>
-  readPart(DrawerUnit.part({ drawers: 5, height: 1.2, mass: 45 }), (chest) => {
+  readPart(AutoMovieArchetypeDrawerUnit.part({ drawers: 5, height: 1.2, mass: 45 }), (chest) => {
     for (const bay of [1, 2, 3, 4, 5]) {
       chest.stands(`pull${bay}`, [0, 0.24 * bay - 0.12, 0.261]);
       chest.shifts(`pull${bay}`, { [`drawer${bay}`]: 0.2 }, [0, 0, 0.2]);
@@ -67,7 +67,7 @@ test("keeps the names of the lower drawers when another is added", (): void =>
 test("binds the travel of a drawer to a length and refuses an angle", (): void => {
   const source = { type: "estimate", reason: "a room of the test" } as const;
   const pulled = (unit: "m" | "degrees") =>
-    A.use(DrawerUnit.part({ travel: { dimension: "reach" } }), {
+    AutoMovieArchetypePart.use(AutoMovieArchetypeDrawerUnit.part({ travel: { dimension: "reach" } }), {
       draw: {
         family: "room",
         units: { reach: unit },
@@ -83,4 +83,4 @@ test("binds the travel of a drawer to a length and refuses an angle", (): void =
 
 test("refuses a drawer without room for its box", (): void =>
   // Ten bays of 6 cm leave no height between the 3 cm over and under each box.
-  refusePart(DrawerUnit.part({ drawers: 10, height: 0.6 }), /positive/));
+  refusePart(AutoMovieArchetypeDrawerUnit.part({ drawers: 10, height: 0.6 }), /positive/));

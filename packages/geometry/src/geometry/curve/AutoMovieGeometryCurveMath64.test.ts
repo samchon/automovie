@@ -239,4 +239,14 @@ describe("AutoMovieGeometryCurveMath64", (): void => {
     editedPts[0]![0] = points[0]![0];
     assert.deepEqual(AutoMovieGeometryCurveMath64.angular(editedPts, widths), handles);
   });
+
+  test("preserves opposite end rates on the smallest positive Hermite interval", () => {
+    // The quadratic arch 3u(1-u) has cubic controls 0, 1, 1, 0.
+    const rise: number = 2 ** -74;
+    const rate: number = 3 * 2 ** 1000;
+    const span = AutoMovieGeometryCurveMath64.hermite(
+      [0, 0, 0], [0, 0, 0], [0, rate, 0], [0, -rate, 0], Number.MIN_VALUE,
+    );
+    assert.deepEqual(span, [[0, 0, 0], [0, rise, 0], [0, rise, 0], [0, 0, 0]]);
+  });
 });

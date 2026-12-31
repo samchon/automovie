@@ -8,9 +8,9 @@ import { assertArchetypeDetail } from "../../../internal/test/archetypes/assertA
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
-import { AutoMovieArchetypeMoldedCrate as Crate } from "./AutoMovieArchetypeMoldedCrate";
+import { AutoMovieArchetypeMoldedCrate } from "./AutoMovieArchetypeMoldedCrate";
 
-const crate = Crate.create({
+const crate = AutoMovieArchetypeMoldedCrate.create({
   sizes: "specimen", width: 0.6, height: 0.4, depth: 0.5, mass: 3,
   handHolds: true, colors: { crate: "#35804b" },
   build: {
@@ -60,8 +60,8 @@ test("omitting the crate openings restores full ribs and removes the lift sites"
   const size = { sizes: "specimen", width: 0.5, height: 0.3, depth: 0.4, mass: 2.3 } as const;
   for (const handHolds of [false, true]) {
     const params = handHolds ? { ...size, handHolds: true as const } : size;
-    const plain = Crate.create(params, 5);
-    const high = Crate.create({ ...params, detail: "high" }, 5);
+    const plain = AutoMovieArchetypeMoldedCrate.create(params, 5);
+    const high = AutoMovieArchetypeMoldedCrate.create({ ...params, detail: "high" }, 5);
     const pair = assertArchetypeDetail(plain, high);
     assert.ok(pair.drawn.has("floor"));
     const { model, reader, site } = prepareArchetype(plain);
@@ -79,7 +79,7 @@ test("omitting the crate openings restores full ribs and removes the lift sites"
 test("the crate's centre post clears a hand by the thickness of its actual wall", () => {
   const sizes = { sizes: "specimen", width: 0.2, height: 0.3, depth: 0.27, mass: 2.3 } as const;
   const held = { ...sizes, handHolds: true } as const;
-  const { model, site, affordance } = prepareArchetype(Crate.create(held));
+  const { model, site, affordance } = prepareArchetype(AutoMovieArchetypeMoldedCrate.create(held));
   // A 12 mm end wall and half a 12 mm middle post leave 117 mm for a 115 mm reach.
   assertNear(model.dimensions.handSpace!, 0.002, "room left");
   assertNear(model.dimensions.ribHeight!, 0.179, "rib below the sill");
@@ -87,17 +87,17 @@ test("the crate's centre post clears a hand by the thickness of its actual wall"
   assertTriple([x, y, z], [0.094, 0.276, 0.058], "under the rail");
   assertNear(affordance("frontLeftGrip").aperture!, 0.012, "wall");
   assertNear(affordance("frontLeftGrip").length!, 0.1, "hand breadth");
-  assertArchetypeFault(Crate.create({ ...held, depth: 0.26 }), "Two hands fit");
+  assertArchetypeFault(AutoMovieArchetypeMoldedCrate.create({ ...held, depth: 0.26 }), "Two hands fit");
   // With the same depth, a 14 mm wall consumes the remaining clearance.
-  assertArchetypeFault(Crate.create({ ...held, build: { wall: 0.07 } }), "Two hands fit");
-  const thin = prepareArchetype(Crate.create({ ...held, depth: 0.26, build: { wall: 0.04 } }));
+  assertArchetypeFault(AutoMovieArchetypeMoldedCrate.create({ ...held, build: { wall: 0.07 } }), "Two hands fit");
+  const thin = prepareArchetype(AutoMovieArchetypeMoldedCrate.create({ ...held, depth: 0.26, build: { wall: 0.04 } }));
   assertNear(thin.model.dimensions.handSpace!, 0.003, "clearance with an 8 mm wall");
   assertNear(thin.affordance("frontLeftGrip").aperture!, 0.008, "thinner rim");
   const hold = { height: 0.04, sill: 0.015, fromEnd: 0.05 };
-  const custom = prepareArchetype(Crate.create({ ...held, build: { hold } }));
+  const custom = prepareArchetype(AutoMovieArchetypeMoldedCrate.create({ ...held, build: { hold } }));
   assertNear(custom.affordance("rearRightGrip").length!, 0.1, "ends at the corner");
   assertNear(custom.model.dimensions.handSpace!, 0.017, "shorter reach");
-  const bare = prepareArchetype(Crate.create({ ...sizes, depth: 0.26 }));
+  const bare = prepareArchetype(AutoMovieArchetypeMoldedCrate.create({ ...sizes, depth: 0.26 }));
   assert.equal(bare.model.dimensions.handSpace, undefined);
   assert.deepEqual(bare.model.affordances.map(({ id }) => id), ["inside"]);
 });

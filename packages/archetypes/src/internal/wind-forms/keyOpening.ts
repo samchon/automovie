@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { passedOn } from "../part-templates/mechanism/passedOn";
 
@@ -27,7 +27,7 @@ export function keyOpening(
     sine: { dimension: across },
     bind: (part: IAutoMoviePartAssembly) => passedOn(part, {
       bindings: {
-        [edge]: M.times(M.plus(reach, 0.5), diameter), [inset]: drop, [height]: M.less(travel, drop), [unit]: 1,
+        [edge]: MEASURE.times(MEASURE.plus(reach, 0.5), diameter), [inset]: drop, [height]: MEASURE.less(travel, drop), [unit]: 1,
       },
       draw: {
         family: name,

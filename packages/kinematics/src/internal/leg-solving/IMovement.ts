@@ -90,7 +90,10 @@ export interface IMovement {
    */
   readonly sunk?: ReadonlyMap<string, number>;
 
-  /** What is wrong with what rolls in `pieces`. It is told for the movement that is played. */
+  /**
+   * What is wrong with what rolls in `pieces`, and which joints were compared with their law or border at
+   * single seconds alone. It is told for the movement that is played.
+   */
   readonly slips: readonly IPasses.IFinding[];
 
   /**

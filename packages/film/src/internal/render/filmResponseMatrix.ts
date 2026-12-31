@@ -1,5 +1,7 @@
 import {
   AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMatrix3,
   AutoMovieGeometryRec709Xyz,
 } from "@automovie/geometry";
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
@@ -7,6 +9,7 @@ import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import { planckianWhite } from "./planckianWhite";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+const { apply, multiply, transpose } = AutoMovieGeometryMatrix3;
 
 /**
  * CIE CAT02 cone-response matrix (CIE 159:2004), row-major, from XYZ to the
@@ -22,6 +25,25 @@ const CAT02: readonly number[] = [
  */
 const D65: readonly [number, number] = [0.3127, 0.329];
 
+/** The working white's cone response at unit luminance. */
+const D65_CONES: readonly number[] = apply(CAT02, [
+  D65[0] / D65[1],
+  1,
+  (1 - D65[0] - D65[1]) / D65[1],
+]);
+
+/** Linear Rec. 709 to cone responses. */
+const RGB_TO_CONES: readonly number[] = multiply(
+  CAT02,
+  AutoMovieGeometryRec709Xyz.toXyz,
+);
+
+/** Cone responses to linear Rec. 709. */
+const CONES_TO_RGB: readonly number[] = multiply(
+  AutoMovieGeometryRec709Xyz.fromXyz,
+  invertCat02(),
+);
+
 /**
  * The linear part of a film's camera response, as one row-major 3 × 3 matrix
  * applied to linear Rec. 709 scene values: ISO 12232:2019 saturation-based
@@ -34,80 +56,28 @@ export function filmResponseMatrix(
   if (optics.whiteBalance === undefined)
     return [scale, 0, 0, 0, scale, 0, 0, 0, scale];
 
-  // Cone responses of the two whites.
-  const source: number[] = multiplyVector(
-    multiply(CAT02, AutoMovieGeometryRec709Xyz.toXyz),
+  // RGB → cones, scale each cone response between the two whites, cones →
+  // RGB, then expose.
+  const source: readonly number[] = apply(
+    RGB_TO_CONES,
     planckianWhite(optics.whiteBalance),
   );
-  const target: number[] = multiplyVector(CAT02, [
-    D65[0] / D65[1],
-    1,
-    (1 - D65[0] - D65[1]) / D65[1],
-  ]);
-  const gain: number[] = [
-    target[0]! / source[0]!,
-    0,
-    0,
-    0,
-    target[1]! / source[1]!,
-    0,
-    0,
-    0,
-    target[2]! / source[2]!,
-  ];
-
-  // RGB → XYZ → LMS, scale, LMS → XYZ → RGB, then expose.
-  const adaptation: number[] = multiply(
-    multiply(
-      multiply(AutoMovieGeometryRec709Xyz.fromXyz, invert(CAT02)),
-      multiply(gain, CAT02),
-    ),
-    AutoMovieGeometryRec709Xyz.toXyz,
+  const balanced: number[] = RGB_TO_CONES.map(
+    (value: number, at: number): number => {
+      const cone: number = Math.floor(at / 3);
+      return (D65_CONES[cone]! / source[cone]!) * value;
+    },
   );
-  return adaptation.map((value: number): number => value * scale);
-}
-
-/** The row-major product `a · b` of two 3 × 3 matrices. */
-function multiply(a: readonly number[], b: readonly number[]): number[] {
-  const out: number[] = new Array<number>(9).fill(0);
-  for (let row: number = 0; row < 3; ++row)
-    for (let column: number = 0; column < 3; ++column)
-      for (let k: number = 0; k < 3; ++k)
-        out[row * 3 + column]! += a[row * 3 + k]! * b[k * 3 + column]!;
-  return out;
-}
-
-/** The product of a row-major 3 × 3 matrix and a column vector. */
-function multiplyVector(m: readonly number[], v: readonly number[]): number[] {
-  return [0, 1, 2].map(
-    (row: number): number =>
-      m[row * 3]! * v[0]! + m[row * 3 + 1]! * v[1]! + m[row * 3 + 2]! * v[2]!,
+  return multiply(CONES_TO_RGB, balanced).map(
+    (value: number): number => value * scale,
   );
 }
 
-/** The inverse of a row-major 3 × 3 matrix by its adjugate, for CAT02. */
-function invert(m: readonly number[]): number[] {
-  const a: number = m[0]!;
-  const b: number = m[1]!;
-  const c: number = m[2]!;
-  const d: number = m[3]!;
-  const e: number = m[4]!;
-  const f: number = m[5]!;
-  const g: number = m[6]!;
-  const h: number = m[7]!;
-  const i: number = m[8]!;
-  const cofactor: number[] = [
-    e * i - f * h,
-    c * h - b * i,
-    b * f - c * e,
-    f * g - d * i,
-    a * i - c * g,
-    c * d - a * f,
-    d * h - e * g,
-    b * g - a * h,
-    a * e - b * d,
-  ];
-  const determinant: number =
-    a * cofactor[0]! + b * cofactor[3]! + c * cofactor[6]!;
-  return cofactor.map((value: number): number => value / determinant);
+/** The inverse of {@link CAT02}, whose determinant is positive. */
+function invertCat02(): number[] {
+  const { determinant, matrix } =
+    AutoMovieGeometryMath.cofactorJacobian(CAT02);
+  return transpose(matrix).map(
+    (value: number): number => value / determinant,
+  );
 }

@@ -14,7 +14,7 @@ import { AXES } from "./AXES";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { limbs } from "./limbs";
 import { partModel } from "./partModel";
@@ -46,7 +46,7 @@ function wheels(lead: AutoMovieBodySide, person: "f-small" | "m-tall"): IStagedC
     does: () => [
       tumbleWay.goes([skill]), ...inverted("tumbles/inverted"), ...looks("tumbles/stood", AXES.ahead),
       // One foot stands while the other one is still in the air.
-      seen.past(`${lead}Sole`, GROUND_TOP, AXES.up, "tumbles/firstFootDown", { least: limbs.leg(0.43) }), seen.past(`${other}Sole`, GROUND_TOP, AXES.up, "tumbles/firstFootDown", { most: 0.02 }),
+      bodySeen.past(`${lead}Sole`, GROUND_TOP, AXES.up, "tumbles/firstFootDown", { least: limbs.leg(0.43) }), bodySeen.past(`${other}Sole`, GROUND_TOP, AXES.up, "tumbles/firstFootDown", { most: 0.02 }),
     ],
   });
 }
@@ -109,23 +109,23 @@ function vaults(): IStagedCase {
         ],
       }),
       ...inverted("tumbles/inverted"), ...flies("springs", "handsDown"), ...flies("release", "feetDown"), ...looks("tumbles/stood", AXES.ahead),
-      ...SIDES.map((side) => seen.past(`${side}Palm`, onPart("box", "top"), AXES.up, ["tumbles/handsDown", "tumbles/release"], { least: -0.01, most: 0.01 })), ...SIDES.map((side) => seen.past(`${side}Sole`, onPart("mat", "top"), AXES.up, "tumbles/stood", { least: -0.01, most: 0.01 })),
+      ...SIDES.map((side) => bodySeen.past(`${side}Palm`, onPart("box", "top"), AXES.up, ["tumbles/handsDown", "tumbles/release"], { least: -0.01, most: 0.01 })), ...SIDES.map((side) => bodySeen.past(`${side}Sole`, onPart("mat", "top"), AXES.up, "tumbles/stood", { least: -0.01, most: 0.01 })),
     ],
   });
 }
 
 /** Both feet are over the hips. */
 function inverted(when: string): readonly IAutoMovieStagingStatement[] {
-  return SIDES.map((side) => seen.past(`${side}Foot`, "hips", AXES.up, when, { least: limbs.leg(0.32) }));
+  return SIDES.map((side) => bodySeen.past(`${side}Foot`, "hips", AXES.up, when, { least: limbs.leg(0.32) }));
 }
 
 /** Nothing bears the body half way between two beats. */
 function flies(from: string, to: string): readonly IAutoMovieStagingStatement[] {
   return SIDES.flatMap((side) => [`${side}Palm`, `${side}ToePads`]).map((part) =>
-    seen.past(part, GROUND_TOP, AXES.up, { type: "between", from: at(`tumbles/${from}`), to: at(`tumbles/${to}`), share: 0.5 }, { least: limbs.metre(0.02) }));
+    bodySeen.past(part, GROUND_TOP, AXES.up, { type: "between", from: at(`tumbles/${from}`), to: at(`tumbles/${to}`), share: 0.5 }, { least: limbs.metre(0.02) }));
 }
 
 /** The toes point along a direction from the heels. */
 function looks(when: string, along: typeof AXES.ahead | typeof AXES.back): readonly IAutoMovieStagingStatement[] {
-  return SIDES.map((side) => seen.past(`${side}ToePads`, `${side}Heel`, along, when, { least: sized.of({ body: "a", from: `${side}Heel`, to: `${side}ToePads` }, 0.5) }));
+  return SIDES.map((side) => bodySeen.past(`${side}ToePads`, `${side}Heel`, along, when, { least: sized.of({ body: "a", from: `${side}Heel`, to: `${side}ToePads` }, 0.5) }));
 }

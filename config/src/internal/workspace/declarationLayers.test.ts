@@ -3,7 +3,7 @@ import { readdirSync } from "node:fs";
 import * as path from "node:path";
 import * as ts from "typescript/ast";
 import { createFileSystem, createFileSystemLayer } from "typescript/fs";
-import { API, type Project, type Symbol as Binding, SymbolFlags } from "typescript/sync";
+import { API, type Project, type Symbol, SymbolFlags } from "typescript/sync";
 import { test } from "vitest";
 
 import { findWorkspaceRoot } from "./findWorkspaceRoot.ts";
@@ -63,7 +63,7 @@ function violations(project: Project, src: string, operations: readonly string[]
   const active = new Map<number, number>();
   const chain: string[] = [];
 
-  function resolve(symbol: Binding): Binding {
+  function resolve(symbol: Symbol): Symbol {
     return symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
   }
 
@@ -75,7 +75,7 @@ function violations(project: Project, src: string, operations: readonly string[]
     errors.push(reason + ": " + chain.join(" -> "));
   }
 
-  function references(node: ts.Node, self: Binding, skip?: ts.Node): Binding[] {
+  function references(node: ts.Node, self: Symbol, skip?: ts.Node): Symbol[] {
     const names: ts.Node[] = [];
     function collect(child: ts.Node): void {
       if (child === skip) return;
@@ -84,7 +84,7 @@ function violations(project: Project, src: string, operations: readonly string[]
       else child.forEachChild(collect);
     }
     node.forEachChild(collect);
-    const result = new Map<number, Binding>();
+    const result = new Map<number, Symbol>();
     for (const [index, binding] of checker.getSymbolAtLocation(names).entries()) {
       const name = names[index]!;
       const parent = name.parent;
@@ -119,7 +119,7 @@ function violations(project: Project, src: string, operations: readonly string[]
     report("Expected one delegated call");
   }
 
-  function visit(target: Binding, allowed?: string[]): void {
+  function visit(target: Symbol, allowed?: string[]): void {
     for (const handle of target.declarations) {
       const node = handle.resolve();
       if (!node || ts.isSourceFile(node)) continue;
@@ -154,7 +154,7 @@ function violations(project: Project, src: string, operations: readonly string[]
   }
 
   const roots = new Set<number>();
-  function start(symbol: Binding): void {
+  function start(symbol: Symbol): void {
     const target = resolve(symbol);
     if (roots.has(target.id)) return;
     roots.add(target.id);

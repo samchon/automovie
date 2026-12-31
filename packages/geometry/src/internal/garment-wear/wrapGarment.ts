@@ -169,8 +169,8 @@ export function wrapGarment(props: {
 /** Least number of sections along a part for as far as it is thick. The source cuts a trunk so finely. */
 const SECTIONS: number = 8;
 
-/** Maximum safeguarded bracket steps for keeping a wrapped point beside an adjacent part. */
-const BORDER_STEPS: number = 16;
+/** Secant steps towards the border of two parts, after which halving bounds the steps that remain. */
+const SECANT_STEPS: number = 16;
 
 function pointsOf(positions: ArrayLike<number>): IAutoMovieVector3[] {
   return Array.from({ length: positions.length / 3 }, (_, i) =>
@@ -220,8 +220,9 @@ function readLaps(
 /**
  * Keep a place of one part on its own side of the border to the parts that share the wearer's surface with it.
  *
- * The cloths of two parts can both reach their border, so each keeps half the distance of two cloths from it.
- * Stops once the bracket width is within `apart / 64` (scale-invariant share of the stated inter-cloth spacing).
+ * The cloths of two parts can both reach their border, so each keeps half the distance of two cloths from it,
+ * as far as both shares change evenly over that distance. The answer is on the point's own side in any case. It
+ * is at most `apart / 64` nearer to the part's line than the place where that margin ends. Where that line itself breaks the margin, the answer is the place on the line.
  */
 function keepBeside(
   point: IAutoMovieVector3,
@@ -243,8 +244,8 @@ function keepBeside(
     }
     return least;
   };
-  let mFar: number = marginAt(point);
-  if (mFar >= 0) return point;
+  let gFar: number = marginAt(point);
+  if (gFar >= 0) return point;
   const from: IAutoMovieVector3 = ring.frame(
     ring.nearest(point, true).level,
   ).origin;
@@ -257,28 +258,29 @@ function keepBeside(
   const pad: number = paramTol / 4;
   let near: number = 0;
   let far: number = 1;
-  let mNear: number = marginAt(from);
-  if (mNear < 0) return from;
-  let gNear: number = mNear;
-  let gFar: number = mFar;
+  let gNear: number = marginAt(from);
+  if (gNear < 0) return from;
   let lastSide: number = 0;
-  for (let i: number = 0; i < BORDER_STEPS; ++i) {
+  for (let i: number = 0; far - near > paramTol; ++i) {
     const span: number = far - near;
-    if (span <= paramTol) break;
-    let probe: number = near + (gNear / (gNear - gFar)) * span;
-    if (probe <= near + pad) probe = Math.min(far - pad, near + paramTol);
-    else if (probe >= far - pad) probe = Math.max(near + pad, far - paramTol);
-    if (probe <= near || probe >= far) probe = (near + far) / 2;
+    const middle: number = near + span / 2;
+    // No number lies between the two ends, so the bracket cannot become narrower.
+    if (middle <= near || middle >= far) break;
+    let probe: number = middle;
+    if (i < SECANT_STEPS) {
+      probe = near + (gNear / (gNear - gFar)) * span;
+      if (probe <= near + pad) probe = Math.min(far - pad, near + paramTol);
+      else if (probe >= far - pad) probe = Math.max(near + pad, far - paramTol);
+      if (probe <= near || probe >= far) probe = middle;
+    }
     const mProbe: number = marginAt(V.addScaled(from, way, probe));
     if (mProbe >= 0) {
       near = probe;
-      mNear = mProbe;
       gNear = mProbe;
       if (lastSide === 1) gFar /= 2;
       lastSide = 1;
     } else {
       far = probe;
-      mFar = mProbe;
       gFar = mProbe;
       if (lastSide === -1) gNear /= 2;
       lastSide = -1;

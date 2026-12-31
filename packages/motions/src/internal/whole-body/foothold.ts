@@ -82,13 +82,13 @@ export namespace foothold {
 
   /** Lengths to the left, up and ahead, and degrees to the left. */
   export interface IGoes extends sized.IShift {
-    readonly turn?: number;
+    readonly turn?: sized.INumber;
 
     /** Degrees by which the toes are turned to the left besides, about the middle of the own sole. */
-    readonly toes?: sized.IShare;
+    readonly toes?: sized.INumber;
 
     /** Degrees by which the ground under the foot rises the way the toes look. Level when absent. */
-    readonly slope?: number;
+    readonly slope?: sized.INumber;
   }
 
   /** Where a foot stands. */

@@ -9,8 +9,8 @@ import { openPartFixture } from "../../../internal/test/archetypes/openPartFixtu
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeDinghy as Dinghy } from "./AutoMovieArchetypeDinghy";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeDinghy } from "./AutoMovieArchetypeDinghy";
 
 const SITES: readonly string[] = [
   "clew",
@@ -30,7 +30,7 @@ function radians(degrees: number): number {
 }
 
 test("floats a dinghy at its published size under a sail of its published area", (): void =>
-  readPart(Dinghy.part(), (dinghy) => {
+  readPart(AutoMovieArchetypeDinghy.part(), (dinghy) => {
     assert.deepEqual(dinghy.sites(), SITES);
     // Down to the foot of the daggerboard, up to the mast's head and aft to the rudder.
     dinghy.spans([-0.71, -0.65, -2.14], [0.71, 1.18 + LUFF + 0.08, 1.82]);
@@ -42,7 +42,7 @@ test("floats a dinghy at its published size under a sail of its published area",
   }));
 
 test("swings a dinghy's boom and the jib before it apart from each other", (): void =>
-  readPart(Dinghy.part(), (dinghy) => {
+  readPart(AutoMovieArchetypeDinghy.part(), (dinghy) => {
     const boom: number = 0.64 * 3.64;
     for (const swing of [-65, 65])
       dinghy.shifts("clew", { boom: swing }, [
@@ -62,7 +62,7 @@ test("swings a dinghy's boom and the jib before it apart from each other", (): v
   }));
 
 test("steers a dinghy by its tiller and the extension on that", (): void =>
-  readPart(Dinghy.part(), (dinghy) => {
+  readPart(AutoMovieArchetypeDinghy.part(), (dinghy) => {
     dinghy.stands("tillerEnd", [0, 0.42, -0.95], [0, 1, 0]);
     dinghy.stands("tiller", [0, 0.42, -0.5], [0, 1, 0]);
     for (const turn of [-40, 40]) {
@@ -91,16 +91,16 @@ test("steers a dinghy by its tiller and the extension on that", (): void =>
 
 test("holds a dinghy's sheet above or behind its block", (): void => {
   for (const run of [0, -0.5]) {
-    const sheet = { ...Dinghy.BUILD.sheet, handAhead: Dinghy.BUILD.sheet.ahead + run };
+    const sheet = { ...AutoMovieArchetypeDinghy.BUILD.sheet, handAhead: AutoMovieArchetypeDinghy.BUILD.sheet.ahead + run };
     const free = Math.hypot(0.57, run);
-    readPart(Dinghy.part({ build: { sheet } }), (dinghy) =>
+    readPart(AutoMovieArchetypeDinghy.part({ build: { sheet } }), (dinghy) =>
       dinghy.stands("mainSheet", [0, 0.7, sheet.handAhead], [0, run / free, -0.57 / free]),
     );
   }
 });
 
 test("leads the tail of a dinghy's sheet from its block to the hand", (): void =>
-  readPart(Dinghy.part(), (dinghy) => {
+  readPart(AutoMovieArchetypeDinghy.part(), (dinghy) => {
     const [rise, run] = [0.57, 0.5];
     const free: number = Math.hypot(rise, run);
     dinghy.stands("mainSheet", [0, 0.7, 0.45], [0, run / free, -rise / free]);
@@ -119,7 +119,7 @@ test("leads the tail of a dinghy's sheet from its block to the hand", (): void =
   }));
 
 test("lifts a dinghy's daggerboard until its foot is level with the bottom", (): void =>
-  readPart(Dinghy.part(), (dinghy) => {
+  readPart(AutoMovieArchetypeDinghy.part(), (dinghy) => {
     // It stands 50 mm over its case when it is down.
     dinghy.stands("boardHead", [0, 0.3, 0.44], [0, 1, 0]);
     dinghy.shifts("boardHead", { daggerboard: 0.45 }, [0, 0.45, 0]);
@@ -127,19 +127,19 @@ test("lifts a dinghy's daggerboard until its foot is level with the bottom", ():
   }));
 
 test("leaves out a dinghy's jib with its control", (): void =>
-  readPart(Dinghy.part({ jib: "none" }), (dinghy) => {
+  readPart(AutoMovieArchetypeDinghy.part({ jib: "none" }), (dinghy) => {
     assert.deepEqual(dinghy.sites(), SITES);
     dinghy.omits("jib");
     assert.ok(Math.abs(dinghy.weigh().mass - 82) <= 1e-6);
   }));
 
 test("lays a dinghy's rig out by its length and by the area of its sail", (): void => {
-  readPart(Dinghy.part({ length: 4 }), (dinghy) =>
+  readPart(AutoMovieArchetypeDinghy.part({ length: 4 }), (dinghy) =>
     dinghy.stands("clew", [0, 1.18, 1 - 2.56]),
   );
   // Both measures are drawn, so that an area over a length gives the height.
   readPart(
-    A.use(Dinghy.part({ mainArea: { dimension: "area" }, boom: { dimension: "spar" } }), {
+    AutoMovieArchetypePart.use(AutoMovieArchetypeDinghy.part({ mainArea: { dimension: "area" }, boom: { dimension: "spar" } }), {
       draw: { family: "dinghy", units: { area: "m2", spar: "m" }, fixed: { area: 5, spar: 2.5 } },
     }),
     (dinghy) => dinghy.spans([-0.71, -0.65, -2.14], [0.71, 1.18 + 4 + 0.08, 1.82]),
@@ -147,10 +147,10 @@ test("lays a dinghy's rig out by its length and by the area of its sail", (): vo
 });
 
 test("refuses a dinghy whose daggerboard has no thickness", (): void =>
-  refusePart(Dinghy.part({ boardThickness: 0 }), /positive/));
+  refusePart(AutoMovieArchetypeDinghy.part({ boardThickness: 0 }), /positive/));
 
 test("routes a live mainsheet return line between the swinging boom and sheet block", (): void => {
-  const fixture: IPartFixture = openPartFixture({ dinghy: Dinghy.part() });
+  const fixture: IPartFixture = openPartFixture({ dinghy: AutoMovieArchetypeDinghy.part() });
   try {
     const scene = requireArchetypeFixture(
       fixture.compiler.model.product(
@@ -166,12 +166,12 @@ test("routes a live mainsheet return line between the swinging boom and sheet bl
 });
 
 test("both shrouds stop on the inner hull at the measured chainplate height", () => {
-  const spec: Dinghy.IPartParams = {
+  const spec: AutoMovieArchetypeDinghy.IPartParams = {
     jib: "none", beam: { dimension: "breadth" }, mastAhead: 0.6, gooseneck: 1.1,
     boom: 2.5, mainArea: 5, rim: 0.31, draft: 0.2, bilge: 0.06, plank: 0.017,
-    build: { rig: { ...Dinghy.BUILD.rig, under: 0.2165, abaft: 0.15, stay: 0.008, hounds: 0.6 } },
+    build: { rig: { ...AutoMovieArchetypeDinghy.BUILD.rig, under: 0.2165, abaft: 0.15, stay: 0.008, hounds: 0.6 } },
   };
-  const boat = Dinghy.part(spec);
+  const boat = AutoMovieArchetypeDinghy.part(spec);
   const drawn = boat.uses["drawn"]!;
   const hull = drawn.part;
   assert.ok(hull.type === "assembly");
@@ -181,29 +181,29 @@ test("both shrouds stop on the inner hull at the measured chainplate height", ()
     assert.deepEqual(shell.ports?.["chainplate"]?.project, { type: "enter", toward: [sign, 0, 0] });
   }
   // Retain the rig, but fit a right shell with a thicker wall and a higher chainplate farther aft.
-  const replacement = Dinghy.part({
+  const replacement = AutoMovieArchetypeDinghy.part({
     ...spec,
     build: {
-      section: { ...Dinghy.BUILD.section, inner: 0.92 },
-      rig: { ...Dinghy.BUILD.rig, under: 0.10825, abaft: 0.25 },
+      section: { ...AutoMovieArchetypeDinghy.BUILD.section, inner: 0.92 },
+      rig: { ...AutoMovieArchetypeDinghy.BUILD.rig, under: 0.10825, abaft: 0.25 },
     },
   }).uses["drawn"]!.part;
   assert.ok(replacement.type === "assembly");
   const right = replacement.uses["body-rightShell"]!;
   const fitted = (shell: IAutoMoviePartUse) => {
-    const assembled = A.assemble({
+    const assembled = AutoMovieArchetypePart.assemble({
       ...hull,
       uses: { ...hull.uses, "body-rightShell": shell },
       ports: {
         ...hull.ports,
-        leftPlate: A.ref("body-leftShell", "chainplate"),
-        rightPlate: A.ref("body-rightShell", "chainplate"),
+        leftPlate: AutoMovieArchetypePart.ref("body-leftShell", "chainplate"),
+        rightPlate: AutoMovieArchetypePart.ref("body-rightShell", "chainplate"),
       },
     });
-    return A.assemble({
+    return AutoMovieArchetypePart.assemble({
       ...boat,
-      uses: { ...boat.uses, drawn: A.use(assembled, drawn) },
-      ports: { ...boat.ports, leftPlate: A.ref("drawn", "leftPlate"), rightPlate: A.ref("drawn", "rightPlate") },
+      uses: { ...boat.uses, drawn: AutoMovieArchetypePart.use(assembled, drawn) },
+      ports: { ...boat.ports, leftPlate: AutoMovieArchetypePart.ref("drawn", "leftPlate"), rightPlate: AutoMovieArchetypePart.ref("drawn", "rightPlate") },
     });
   };
   const same = fitted(hull.uses["body-rightShell"]!);
@@ -212,7 +212,7 @@ test("both shrouds stop on the inner hull at the measured chainplate height", ()
   // up (88% of the inside half-beam), the replacement three quarters up (94%).
   for (const [breadth, reach, inset] of [[1.5, 0.6204, 0.6486], [1.6, 0.66176, 0.69184]] as const) {
     const draw = { family: "hull", units: { breadth: "m" }, fixed: { breadth } } as const;
-    const fixture = openPartFixture({ same: A.use(same, { draw }), changed: A.use(changed, { draw }) });
+    const fixture = openPartFixture({ same: AutoMovieArchetypePart.use(same, { draw }), changed: AutoMovieArchetypePart.use(changed, { draw }) });
     try {
       for (const id of ["same", "changed"]) {
         const spans = requireArchetypeFixture(fixture.compiler.model.product(
@@ -247,10 +247,10 @@ test("both shrouds stop on the inner hull at the measured chainplate height", ()
 
   // The right line cannot take the left port or a guessed point when its own fitting is absent.
   assert.ok(right.part.type === "leaf");
-  const bare = A.leaf({ ...right.part, ports: { origin: right.part.ports["origin"]! } });
-  const broken = A.assemble({ ...hull, uses: { ...hull.uses, "body-rightShell": A.use(bare) } });
-  const missing = A.assemble({ ...boat, uses: { drawn: A.use(broken, drawn) } });
-  refusePart(A.use(missing, {
+  const bare = AutoMovieArchetypePart.leaf({ ...right.part, ports: { origin: right.part.ports["origin"]! } });
+  const broken = AutoMovieArchetypePart.assemble({ ...hull, uses: { ...hull.uses, "body-rightShell": AutoMovieArchetypePart.use(bare) } });
+  const missing = AutoMovieArchetypePart.assemble({ ...boat, uses: { drawn: AutoMovieArchetypePart.use(broken, drawn) } });
+  refusePart(AutoMovieArchetypePart.use(missing, {
     draw: { family: "hull", units: { breadth: "m" }, fixed: { breadth: 1.5 } },
   }), /rightShroud|chainplate/);
 });

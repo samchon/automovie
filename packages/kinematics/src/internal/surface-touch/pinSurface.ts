@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryLooseSiteOperations as Loose,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryLooseSiteOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
@@ -39,13 +39,13 @@ export function pinSurface(
     matter.breaks !== undefined || matter.weaker?.length ||
     staging.statements?.some(({ statement, bodies }) =>
       statement.type === "cut" && statement.loose === on.id && bodies[0] === body)) return frame;
-  const shape = Loose.followLooseSite(matter, on.points, [{ points: matter.rest.length / 3 }], on.rotation)[0];
+  const shape = AutoMovieGeometryLooseSiteOperations.followLooseSite(matter, on.points, [{ points: matter.rest.length / 3 }], on.rotation)[0];
   if (!shape) return frame;
   const slots = new Map<number, number>();
   shape.points.forEach((point, i) => slots.set(point, i));
   const places = new Float64Array(shape.rest.length);
   let link = -1;
-  let relative: ReturnType<typeof Rigid.preparePoint> | undefined;
+  let relative: ReturnType<typeof AutoMovieGeometryRigidTransform.preparePoint> | undefined;
   for (const fixed of matter.fixed) {
     for (let i = 0; i < fixed.points.length; ++i) {
       const slot = slots.get(fixed.points[i]!);
@@ -59,11 +59,11 @@ export function pinSurface(
           const skip = new Uint8Array(rig.links.length).fill(1);
           for (let at = link; at >= 0 && skip[at]; at = rig.links[at]!.parent) skip[at] = 0;
           const { frames } = sweepFrames(rig, {
-            body, root: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() },
+            body, root: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
             values: Float64Array.from(rig.coordinates, ({ rest }) => rest),
             velocity: null, rates: null,
           }, skip, false, false);
-          relative = Rigid.preparePoint(Rigid.inverse(linkFrame(frames, link)));
+          relative = AutoMovieGeometryRigidTransform.preparePoint(AutoMovieGeometryRigidTransform.inverse(linkFrame(frames, link)));
         }
         const index = 3 * fixed.points[i]!;
         const { x, y, z } = relative({
@@ -78,7 +78,7 @@ export function pinSurface(
   if (slots.size || link < 0) return frame;
   if (surface.type === "solid" && !rig.rig.links.find(({ id }) =>
     id === rig.links[link]!.id)?.solids.some(({ id }) => id === surface.solid)) return frame;
-  const pin = Loose.placeLooseSite(shape, places, null, { rotation: Q.identity() })?.at;
+  const pin = AutoMovieGeometryLooseSiteOperations.placeLooseSite(shape, places, null, { rotation: AutoMovieGeometryQuaternion.identity() })?.at;
   if (!pin) return frame;
   const fixed: PinnedFrame = {
     type: "fixed", body, site, link, pin, transform: composePlaces(pin, frame.transform),

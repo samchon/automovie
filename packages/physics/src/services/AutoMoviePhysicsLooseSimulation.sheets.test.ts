@@ -53,6 +53,37 @@ describe("Sheets and volumes that are moved", (): void => {
   }
 
   const [LONG, STRETCH, DENSITY]: readonly [number, number, number] = [0.4, 18, 0.5];
+
+  test("loose sheets fall from their rest coordinates and a pinned edge stays at its carrier", () => {
+    const duration: number = 1 / 32;
+    const interval = { start: 0, end: duration };
+    for (const [width, depth] of [[0.2, 0.2], [0.5, 0.1], [0.125, 0.75]] as const) {
+      const mesh = grid(2, 2, (x, y) => [width * x, -depth * y, 0]);
+      const original = mesh.rest.slice();
+      const sheet: IAutoMovieRigLooseSheet = {
+        ...mesh, type: "sheet", id: "cloth", thickness: 0.001, density: DENSITY,
+        stretch: STRETCH, shear: STRETCH / 2, bend: 1e-6, material: "linen", damping: 0, fixed: [],
+      };
+      const free = simulate({ bodies: [body(0, sheet)], start: [], interval });
+      const held = simulate({
+        bodies: [body(0, { ...sheet, fixed: [{ link: "root", points: Uint32Array.of(0, 1, 2) }] })],
+        start: [], interval,
+      });
+      assert.deepEqual(mesh.rest, original);
+      assert.equal(free.end.length, 1);
+      assert.equal(held.end.length, 1);
+      for (const [i, value] of original.entries()) {
+        const fall: number = i % 3 === 1 ? GRAVITY * duration * duration / 2 : 0;
+        near(free.end[0]!.places[i]!, value - fall, 0.001, "free displacement");
+        if (i < 9) near(held.end[0]!.places[i]!, value, 0.001, "fixed edge");
+      }
+      const resumed = simulate({
+        bodies: [body(0, sheet)], start: free.end, interval: { start: duration, end: 2 * duration },
+      });
+      near(resumed.end[0]!.places[1]!, -2 * GRAVITY * duration * duration, 0.001, "resumed fall");
+    }
+  });
+
   /** A strip of 0.1 m width that hangs by its upper edge. A shear of half the stretch draws nothing in. */
   function strip(panels?: readonly { readonly from: number; readonly count: number; readonly stretch: number; readonly shear: number; readonly density: number }[]): IBody {
     return body(0, {
@@ -163,8 +194,8 @@ describe("Sheets and volumes that are moved", (): void => {
     near(end[0].places[3 * 2 + 1], 0.2, 0.001, "height of the held point");
   });
 
-  test("a sheet comes to rest on a plate by half its thickness, and the plate bears its weight", (): void => {
-    const { end, loads } = simulate({
+  test("a sheet comes to rest on a plate by half its thickness, and the plate bears its weight", async ({ annotate }): Promise<void> => {
+    const { end, loads, loose: [blocks] } = simulate({
       bodies: [body(0, {
         type: "sheet", id: "cloth", ...grid(4, 4, (x, z) => [0.2 * x, 0.02, -0.2 * z]), thickness: 0.004, density: 1, stretch: 500, shear: 200, bend: 1e-4, material: "linen", damping: 0.9, fixed: [],
       })],
@@ -173,6 +204,17 @@ describe("Sheets and volumes that are moved", (): void => {
     for (let point: number = 0; point < 25; ++point) near(end[0].places[3 * point + 1], 0.002, 0.001, `height of point ${point}`);
     const borne: number = loads.filter((load) => load.body === 9).reduce((sum, { force }) => sum + force.coefficients[4 * (3 * (force.times.length - 2) + 1)], 0);
     near(borne, -GRAVITY * 0.04, 0.02 * GRAVITY * 0.04, "push on the plate");
+    assert.equal(blocks.at(-1)!.memory?.data, end[0].memory);
+    const knots = blocks.map(({ places }) => places.length / 75);
+    const buffers = new Set(blocks.flatMap(({ places, speeds }) => [places.buffer, speeds.buffer]));
+    const bytes = [...buffers].reduce((sum, buffer) => sum + buffer.byteLength, 0);
+    assert.equal(bytes, 2 * 300 * knots.reduce((a, b) => a + b, 0));
+    const memory = end[0].memory.buffer;
+    assert.ok(!buffers.has(memory));
+    // Fixed fields before any additional rows for contacts.
+    assert.ok(memory.byteLength >= 8 * (1 + 9 + 4 * 75 + 1 + 3 * 32 + 25 + 3 + 1));
+    await annotate(JSON.stringify({ name: "sheet", points: 25, blocks: blocks.length, knots,
+      places: bytes / 2, speeds: bytes / 2, memory: memory.byteLength }));
   });
 
   test("a run of triangles slides and creeps by its own material", (): void => {

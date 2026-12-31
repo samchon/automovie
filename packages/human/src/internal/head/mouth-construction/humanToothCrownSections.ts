@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -35,12 +35,12 @@ export function humanToothCrownSections(
   const axis: AutoMovieVector3Tuple = [...tooth.axis];
   const v: AutoMovieVector3Tuple = humanToothLabialAxis(axis, tooth.out);
   const origin: AutoMovieVector3Tuple = tooth.neck;
-  const u: AutoMovieVector3Tuple = V.cross(axis, v);
+  const u: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(axis, v);
   const at = (
     above: number,
     [side, front]: AutoMovieVector2Tuple,
   ): AutoMovieVector3Tuple =>
-    V.combine([
+    AutoMovieGeometrySolidVector.combine([
       [1, origin],
       [above, axis],
       [side, u],

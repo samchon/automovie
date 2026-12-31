@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { ORIGIN } from "../../statement/ORIGIN";
-import { gripBall as ball } from "./gripBall";
-import { RADII, RANGE_END, TOUCHES, gripHand as hand, thumbGeometry } from "./gripHand";
+import { gripBall } from "./gripBall";
+import { RADII, RANGE_END, TOUCHES, gripHand, thumbGeometry } from "./gripHand";
 import { rotatedBy } from "./rotatedBy";
 
 test.each(RADII)("thumb pad contact and range endpoints conflict on the large hand at %d m", (radius) => {
   const scale = 1.1;
-  const { rig } = hand(scale);
+  const { rig } = gripHand(scale);
   assert.ok(rig.type === "rig");
   const palm = rig.sites!.find(({ id }) => id === "rightPalm")!.on;
   assert.ok(palm.type === "link" && palm.id === "rightHand");
@@ -17,7 +17,7 @@ test.each(RADII)("thumb pad contact and range endpoints conflict on the large ha
   // this site has centre (r, -40, -30) relative to the thumb base.
   assert.deepEqual(palm.frame.position, { x: 0, y: -0.07 * scale, z: 0 });
   assert.deepEqual(palm.frame.rotation, { x: 0.5, y: 0.5, z: -0.5, w: 0.5 });
-  const sphere = ball(radius).rig;
+  const sphere = gripBall(radius).rig;
   assert.ok(sphere.type === "rig");
   const centre = sphere.sites!.find(({ id }) => id === "middle")!.on;
   assert.ok(centre.type === "link" && centre.id === "ball");

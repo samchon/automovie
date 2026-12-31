@@ -13,7 +13,7 @@ import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { BELL_FRAME_UNITS } from "../../../internal/mounted-fixtures/BELL_FRAME_UNITS";
 import { createBellFrameArchetype } from "../../../internal/mounted-fixtures/createBellFrameArchetype";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a bell that swings in an open timber frame. */
 export namespace AutoMovieArchetypeBellFrame {
@@ -136,7 +136,7 @@ export namespace AutoMovieArchetypeBellFrame {
     extends
       Record<AuthoredDimension, number>,
       Partial<Record<OpenDimension, number>>,
-      Detail.IOptions {
+      AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

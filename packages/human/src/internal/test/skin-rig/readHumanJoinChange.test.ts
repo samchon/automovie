@@ -1,4 +1,4 @@
-import { AutoMovieGeometryLoftAssembly as Assembly } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -57,12 +57,12 @@ test("a vertex outside the saved neighbourhood bounds the old distance only on t
 });
 
 test("the cut and its reflection distinguish proximity from a point inside the other part", (): void => {
-  const sketch: Assembly.ISketch = {
+  const sketch: AutoMovieGeometryLoftAssembly.ISketch = {
     detail: 0.5,
     start: [8, -4, 0], end: [8, 4, 0],
     rows: [-2, 0, 2].map((y) => [[10, y, 0], [8, y, 2], [6, y, 0], [8, y, -2]]),
   };
-  const right = Assembly.reflection({ point: [0, 0, 0], normal: [1, 0, 0] });
+  const right = AutoMovieGeometryLoftAssembly.reflection({ point: [0, 0, 0], normal: [1, 0, 0] });
   const probe = prepareHumanJoinProbe({
     type: "union", radius: 0,
     children: [

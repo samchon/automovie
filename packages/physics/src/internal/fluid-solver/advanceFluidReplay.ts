@@ -48,7 +48,7 @@ export function advanceFluidReplay(
   const strideX: number = columns + 1;
 
   const { depth, velocityX, velocityZ } = replay;
-  const work = (replay.work ??= {
+  replay.work ??= {
     fluxX: new Float64Array(velocityX.length),
     fluxZ: new Float64Array(velocityZ.length),
     donorX: new Int32Array(velocityX.length),
@@ -70,7 +70,8 @@ export function advanceFluidReplay(
     activeCount: 0,
     workStep: -1,
     stamp: 0,
-  });
+  };
+  const work = replay.work;
   const {
     fluxX,
     fluxZ,

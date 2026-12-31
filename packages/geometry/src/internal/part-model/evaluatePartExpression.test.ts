@@ -41,6 +41,53 @@ test("evaluates an expression over bound values and tells what it cannot read", 
   }
 });
 
+test("a shared operand is computed once in a call, and the next call reads its new value", (): void => {
+  type Expression = Parameters<typeof AutoMovieGeometryModel.evaluatePartExpression>[0];
+  const doubled = (times: number, shared: boolean): Expression => {
+    let node: Expression = { dimension: "width" };
+    for (let i: number = 0; i < times; ++i)
+      node = { operator: "+", left: node, right: shared ? node : structuredClone(node) };
+    return node;
+  };
+  const read = (expression: Expression, width: number) => {
+    let reads: number = 0;
+    const values = new Proxy({ width }, {
+      get: (target, key, self): unknown => {
+        ++reads;
+        return Reflect.get(target, key, self);
+      },
+    });
+    const result = AutoMovieGeometryModel.evaluatePartExpression(expression, values, { width: "m" }, "m");
+    return { value: result.value, reads };
+  };
+  for (const times of [6, 7]) {
+    const [shared, apart] = [doubled(times, true), doubled(times, false)];
+    for (const width of [0.5, 0.75, 0.5]) {
+      const value: number = width * 2 ** times;
+      assert.deepEqual(read(shared, width), { value, reads: 1 });
+      assert.deepEqual(read(apart, width), { value, reads: 2 ** times });
+    }
+  }
+});
+
+test("an ordered choice takes the value at a rank of its keys, and reads the values that it leaves too", (): void => {
+  const values = { a: 2, b: 1, c: 2, x: 10, y: 20, z: 30 };
+  const units = { a: "m", b: "m", c: "m", x: "kg", y: "kg", z: "kg" };
+  const at = (index: number, last: string = "z") =>
+    AutoMovieGeometryModel.evaluatePartExpression({
+      function: "ordered",
+      by: [{ dimension: "a" }, { dimension: "b" }, { dimension: "c" }],
+      values: [{ dimension: "x" }, { dimension: "y" }, { dimension: last }],
+      index,
+    }, values, units, "kg");
+  // The keys rise as b, a, c, since a stands before c and equals it.
+  assert.deepEqual([at(0), at(1), at(2)].map(({ value }) => value), [20, 10, 30]);
+  for (const refused of [at(3), at(-1), at(0.5), at(0, "c"), at(0, "none")]) {
+    assert.ok(!refused.success && refused.value === null);
+    assert.deepEqual(refused.errors.map(({ producer, kind }) => [producer, kind]), [["model.bind", "range"]]);
+  }
+});
+
 test("tells a condition on an axis without a choice", (): void => {
   const told: (string | undefined)[] = [];
   const holds = (axis: string): boolean =>

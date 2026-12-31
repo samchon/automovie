@@ -8,10 +8,10 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeStartingBlock as StartingBlock } from "./AutoMovieArchetypeStartingBlock";
+import { AutoMovieArchetypeStartingBlock } from "./AutoMovieArchetypeStartingBlock";
 
 test("spaces the spikes and limits the two clamps on a shortened rail", () => {
-  const part = StartingBlock.part({
+  const part = AutoMovieArchetypeStartingBlock.part({
     rail: 0.08, railHeight: 0.04, railLength: 0.8, spikes: 4, spikeLength: 0.018,
     spikeDiameter: 0.006, clampLength: 0.08, clampHeight: 0.042, plateWidth: 0.14,
     plateHeight: 0.18, plateThickness: 0.016, coverThickness: 0.008,

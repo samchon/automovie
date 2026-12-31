@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanNose } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -30,7 +30,7 @@ function rim(stated: Partial<IAutoMovieHumanNose> = {}): (readonly [left: number
 /** Distance and direction from one point of the rim to the one across from it. */
 function axis(points: ReturnType<typeof rim>, from: number): readonly [length: number, angle: number] {
   const [a, b] = [points[from]!, points[from + points.length / 2]!];
-  return [M.hypot(a[0] - b[0], a[1] - b[1]), M.atan2(b[0] - a[0], a[1] - b[1]) * 180 / Math.PI];
+  return [AutoMovieGeometryMath.hypot(a[0] - b[0], a[1] - b[1]), AutoMovieGeometryMath.atan2(b[0] - a[0], a[1] - b[1]) * 180 / Math.PI];
 }
 
 describe("drawHumanNostril", () => {
@@ -60,7 +60,7 @@ describe("drawHumanNostril", () => {
       const diameter = (i: number): number => {
         const a = opening[i]!;
         const b = opening[i + opening.length / 2]!;
-        return M.hypot(a[0] - b[0], ahead(a) - ahead(b));
+        return AutoMovieGeometryMath.hypot(a[0] - b[0], ahead(a) - ahead(b));
       };
       assert.ok(nclose(diameter(0), 8, 1e-9));
       assert.ok(nclose(diameter(opening.length / 4), nostrilBreadth, 1e-9));
@@ -90,14 +90,14 @@ describe("drawHumanNostril", () => {
       // of the cheek less the angle at the centre of the right triangle.
       const p = 1 - high / deep;
       const q = foot / broad;
-      const angle = M.atan2(q, p) - M.acos(1 / M.hypot(p, q));
-      const at = deep * (1 - M.cos(angle));
+      const angle = AutoMovieGeometryMath.atan2(q, p) - AutoMovieGeometryMath.acos(1 / AutoMovieGeometryMath.hypot(p, q));
+      const at = deep * (1 - AutoMovieGeometryMath.cos(angle));
       assert.ok(at > 0 && at < high);
       for (const tip of [0, 0.35, 1]) {
         const width = prepareHumanNoseWall(high, foot, 7, tip, deep, broad, length / 5);
         assert.equal(width(0), 0);
         assert.equal(width(high), foot);
-        if (tip === 1) assert.ok(Math.abs(width(at) - broad * M.sin(angle)) < 1e-10);
+        if (tip === 1) assert.ok(Math.abs(width(at) - broad * AutoMovieGeometryMath.sin(angle)) < 1e-10);
         for (const x of [at, high]) {
           // Three-point one-sided derivatives cancel the linear error.
           const step = at * 1e-5;
@@ -106,7 +106,7 @@ describe("drawHumanNostril", () => {
           const run = slope(step);
           assert.ok(run > 0 && Math.abs(run - slope(-step)) < 1e-6,
             JSON.stringify({ length, rise, tip, x, run, before: slope(-step) }));
-          if (tip === 1) assert.ok(Math.abs(run - broad / (deep * M.tan(angle))) < 1e-6);
+          if (tip === 1) assert.ok(Math.abs(run - broad / (deep * AutoMovieGeometryMath.tan(angle))) < 1e-6);
         }
       }
     }
@@ -147,7 +147,7 @@ describe("drawHumanNostril", () => {
     ] as const) {
       const frame = layHumanNose({
         ...LANDMARKS, pronasale: [0, 1530 + rise, 132 + run],
-      }, sex, { width, height: 50, protrusion: M.hypot(rise, run) }, () => 132);
+      }, sex, { width, height: 50, protrusion: AutoMovieGeometryMath.hypot(rise, run) }, () => 132);
       const { nose, ...parts } = drawHumanNose(frame);
       const radius: number = 0.4 * frame.long;
       const breadth: number = 0.455 * width / 2;
@@ -165,9 +165,9 @@ describe("drawHumanNostril", () => {
           assert.ok(nclose(point[axis]!, value, 1e-10), JSON.stringify({ name, sex, width, point, place })));
         for (const [i, point] of ring.entries()) {
           const angle = 2 * Math.PI * i / ring.length;
-          near(point, [aside + wide * M.cos(angle), down + high * M.sin(angle), ahead]);
+          near(point, [aside + wide * AutoMovieGeometryMath.cos(angle), down + high * AutoMovieGeometryMath.sin(angle), ahead]);
           // The columella reaches farthest, to a fifth of the lobule's radius under its pole.
-          assert.ok(M.hypot(...point) <= 0.8 + 1e-10);
+          assert.ok(AutoMovieGeometryMath.hypot(...point) <= 0.8 + 1e-10);
         }
         near(local(parts[name].end!), [aside, down, Math.min(cap, (most * frame.long - middle) / radius)]);
       }
@@ -283,7 +283,7 @@ describe("drawHumanNostril", () => {
     // The major axis fills exactly the lateral room at 45 degrees.
     // The sampled drop still has room to grow between its two endpoints.
     const room = WIDTH * (0.5 - 0.145) - WIDTH * 0.212 / 2;
-    const nostrilLength = room / M.sin(Math.PI / 4);
+    const nostrilLength = room / AutoMovieGeometryMath.sin(Math.PI / 4);
     const nose = layHumanNose(LANDMARKS, "female", {
       width: WIDTH, height: 50, protrusion: 20, nostrilLength, nostrilAngle: 45,
     }, () => 132, notes);
@@ -333,7 +333,7 @@ describe("drawHumanNostril", () => {
       const frame: IHumanNose = layHumanNose(
         sites,
         "female",
-        { width, height: height + 4, protrusion: M.hypot(rise, run) },
+        { width, height: height + 4, protrusion: AutoMovieGeometryMath.hypot(rise, run) },
         () => 92,
       );
       const { nose, noseWing, columella } = drawHumanNose(frame);

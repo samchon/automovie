@@ -1,7 +1,5 @@
 # Stage a passage
 
-Start with a path, cycle, constraint or base motion with an overlaid target. Honor required [simulation](#physical-response). Otherwise request further calculations only if none of these shows the required action.
-
 ## Stage the beat
 
 1. Name the change the audience must see and its cue.
@@ -31,8 +29,8 @@ Copy the closest available starter beat from `src/examples/` and its imported he
 
 Declare the action and let the compiler solve it. Compile all performers and props in one staging with `compiler.staging.compile({ staging })` on the [compiler session](../development/sdk.md#compiler).
 
-- Name both meeting sites, such as palm and handle or mouth and lip. Never substitute hand coordinates.
-- Anchor opening acts to `start`. For dependent acts, name the moment in another act or line, such as `picks/lifts`. Never compute start times.
+- Name both meeting sites. Never substitute hand coordinates.
+- Anchor opening acts to `start`. For dependent acts, name the `<act>/<event>` moment in another act or line. Never compute start times.
 - Start a reaction only when its performer can perceive the cue.
 - Place face, gaze, posture or gesture acts alongside an act on joints it leaves free.
 - Write a shared interaction as one act naming a site on each participant.
@@ -45,16 +43,15 @@ During verification, [play and check](playback.md) the passage and its joins in 
 
 ### Findings
 
-For a missed target or limit, format the finding with `AutoMovieCompiler.describe(finding)`. [Route each failure by cause](../production/reorganization.md#repair-owners). Adjust only free values within reported ranges in the correction batch.
+For a missed target or limit, format the finding with `AutoMovieCompiler.describe(finding)`. Adjust only free values within reported ranges in the correction batch. If the beat still fails, [report the failure](custom-actions.md#missing-capability).
 
 ## Physical response
 
 Unless the commission requires simulation, choose the first option that shows the required response.
 
-1. Passive lag of a loose part, such as hair or a hem, following its body.
-2. An installed act or effect.
-3. A path or cycle, such as a wing beat along a path or a swaying branch.
-4. A constraint, such as a hand staying on a moving rail.
-5. Simulation of only the affected loose parts, listed by id in the body's `simulates`.
+1. Passive lag of a loose part following its body.
+2. An installed act, effect or base motion with an overlaid target.
+3. A path, cycle or constraint.
+4. Simulation of only the affected loose parts, listed by id in the body's `simulates`.
 
-Limit simulation to affected parts and intervals. Play each simulated part throughout its body's lifetime.
+Limit simulation to affected intervals, and play each simulated part throughout its body's lifetime.

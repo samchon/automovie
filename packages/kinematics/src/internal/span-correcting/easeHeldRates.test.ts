@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieRig,
@@ -48,7 +48,7 @@ function cubicThrough(
 ): IAutoMovieStagedCurve {
   const coefficients = new Float64Array(4 * (times.length - 1));
   for (let i = 0; i + 1 < times.length; ++i)
-    Cubic.writeCubicPiece(
+    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
       coefficients,
       4 * i,
       times[i + 1]! - times[i]!,
@@ -158,8 +158,8 @@ describe("easeHeldRates", (): void => {
     assert.equal(countPassed(eased.coordinates[0]!, limits, 0.5), 0);
     assert.equal(countPassed(eased.coordinates[1]!, limits, 0.5), 0);
     // Contact velocity v0 + v1 at t = 1 is preserved identically (-30 + 0 = -30).
-    const v0 = Cubic.cubicRate(eased.coordinates[0]!.coefficients, 4, 0);
-    const v1 = Cubic.cubicRate(eased.coordinates[1]!.coefficients, 4, 0);
+    const v0 = AutoMovieGeometryCubicPieceOperations.cubicRate(eased.coordinates[0]!.coefficients, 4, 0);
+    const v1 = AutoMovieGeometryCubicPieceOperations.cubicRate(eased.coordinates[1]!.coefficients, 4, 0);
     assert.ok(Math.abs(v0 + v1 - -30) < 1e-12, JSON.stringify({ v0, v1 }));
   });
 
@@ -323,8 +323,8 @@ describe("easeHeldRates", (): void => {
     assert.notEqual(eased, part);
     assert.equal(countPassed(eased.coordinates[0]!, limits, 0.5), 0);
     assert.equal(countPassed(eased.coordinates[1]!, limits, 0.5), 0);
-    const v0 = Cubic.cubicRate(eased.coordinates[0]!.coefficients, 4, 0);
-    const v1 = Cubic.cubicRate(eased.coordinates[1]!.coefficients, 4, 0);
+    const v0 = AutoMovieGeometryCubicPieceOperations.cubicRate(eased.coordinates[0]!.coefficients, 4, 0);
+    const v1 = AutoMovieGeometryCubicPieceOperations.cubicRate(eased.coordinates[1]!.coefficients, 4, 0);
     assert.ok(Math.abs(v0 + v1 - -30) < 1e-12, JSON.stringify({ v0, v1 }));
 
     // Negative control: an extra interior base knot not in `knots` still refuses.
@@ -441,7 +441,7 @@ describe("easeHeldRates", (): void => {
     assert.notEqual(stepped, part);
     const outgoing = new Float64Array(1);
     for (const [axis, expected] of [20, 0].entries()) {
-      Cubic.readStagedCurve(stepped.coordinates[axis]!, 3, "right", outgoing);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(stepped.coordinates[axis]!, 3, "right", outgoing);
       assert.equal(outgoing[0], expected);
     }
 
@@ -456,10 +456,10 @@ describe("easeHeldRates", (): void => {
     const r0R = new Float64Array(1);
     const r1L = new Float64Array(1);
     const r1R = new Float64Array(1);
-    Cubic.readStagedCurve(eased.coordinates[0]!, 2, "left", vBuf, r0L);
-    Cubic.readStagedCurve(eased.coordinates[0]!, 2, "right", vBuf, r0R);
-    Cubic.readStagedCurve(eased.coordinates[1]!, 2, "left", vBuf, r1L);
-    Cubic.readStagedCurve(eased.coordinates[1]!, 2, "right", vBuf, r1R);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(eased.coordinates[0]!, 2, "left", vBuf, r0L);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(eased.coordinates[0]!, 2, "right", vBuf, r0R);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(eased.coordinates[1]!, 2, "left", vBuf, r1L);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(eased.coordinates[1]!, 2, "right", vBuf, r1R);
     assert.ok(Math.abs(r0L[0]! + r1L[0]! - -40) < 1e-12, JSON.stringify({ r0L: r0L[0], r1L: r1L[0] }));
     assert.ok(Math.abs(r0R[0]! + r1R[0]! - -40) < 1e-12, JSON.stringify({ r0R: r0R[0], r1R: r1R[0] }));
 
@@ -559,8 +559,8 @@ describe("easeHeldRates", (): void => {
     assert.notEqual(eased, part);
     assert.equal(countPassed(eased.coordinates[0]!, limits, 0.5), 0);
     assert.equal(countPassed(eased.coordinates[1]!, limits, 0.5), 0);
-    const v0 = Cubic.cubicRate(eased.coordinates[0]!.coefficients, 4, 0);
-    const v1 = Cubic.cubicRate(eased.coordinates[1]!.coefficients, 4, 0);
+    const v0 = AutoMovieGeometryCubicPieceOperations.cubicRate(eased.coordinates[0]!.coefficients, 4, 0);
+    const v1 = AutoMovieGeometryCubicPieceOperations.cubicRate(eased.coordinates[1]!.coefficients, 4, 0);
     assert.ok(Math.abs(v0 + v1 - -30) < 1e-12);
 
     const targeted = makeTimed(true);

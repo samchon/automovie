@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IHumanInspectionView } from "./IHumanInspectionView";
-import { correlateHumanTopology, type IHumanTopologySource } from "./correlateHumanTopology";
+import type { IHumanTopologySource } from "./IHumanTopologySource";
+import { correlateHumanTopology } from "./correlateHumanTopology";
 
 const view: IHumanInspectionView = {
   subject: "sample.shape", view: "front", direction: "front", region: "body", pass: "mask",

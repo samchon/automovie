@@ -3,10 +3,10 @@ import { test } from "vitest";
 import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetail";
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeGrass as Grass } from "./AutoMovieArchetypeGrass";
+import { AutoMovieArchetypeGrass } from "./AutoMovieArchetypeGrass";
 
 test("Grass selects a detailed blade0 without changing physical parts", () => {
-  const grass = Grass.part();
+  const grass = AutoMovieArchetypeGrass.part();
   assertPartDualDetail({ grass });
   assertPartDetail(grass, {
     ports: ["culm0Tip"],
@@ -22,6 +22,6 @@ test("Grass selects a detailed blade0 without changing physical parts", () => {
 
 test("reports the unallocated mass of an empty grass clump", () => {
   const form = { blades: 0, culms: 0 };
-  refusePart(Grass.part({ form, massKg: 0.2 }), /totalKg 0\.2 kg leaves nonzero residual/);
-  refusePart(Grass.part({ form, massKg: 0 }), /positive totalKg/);
+  refusePart(AutoMovieArchetypeGrass.part({ form, massKg: 0.2 }), /totalKg 0\.2 kg leaves nonzero residual/);
+  refusePart(AutoMovieArchetypeGrass.part({ form, massKg: 0 }), /positive totalKg/);
 });

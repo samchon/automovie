@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -13,9 +13,10 @@ import { humanEyeGlobeDerive } from "../../head/eye-globe/humanEyeGlobeDerive";
 import { resolveHumanEyeGlobe } from "../../head/eye-globe/resolveHumanEyeGlobe";
 import { shareHumanHeadMean } from "../../head/head-anatomy/shareHumanHeadMean";
 import { HUMAN_LID_CREASE } from "./HUMAN_LID_CREASE";
-import { HUMAN_LID_FILM as FILM } from "./HUMAN_LID_FILM";
+import { HUMAN_LID_FILM } from "./HUMAN_LID_FILM";
 import type { IHumanLidChord } from "./IHumanLidChord";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
+import { fitHumanLidMargin } from "./fitHumanLidMargin";
 import { nearHumanLidMargin } from "./nearHumanLidMargin";
 import type { prepareHumanFeatures } from "./prepareHumanFeatures";
 
@@ -90,39 +91,50 @@ export function openHumanLids(
   side: "left" | "right" = "left",
   notes?: IAutoMovieConstructionDiagnostic[],
   features?: ReturnType<typeof prepareHumanFeatures>,
+  precision: number = 1,
 ): IHumanLidOpening {
-  if (!features) return measure(eye, sex, identity, side, notes).opening;
+  if (!features) return measure(eye, sex, identity, side, notes, precision).opening;
   let measured: IMeasuredLids | undefined;
   const anatomical = (): IHumanLidOpening => {
-    measured ??= measure(eye, sex, identity, side, notes);
+    measured ??= measure(eye, sex, identity, side, notes, precision);
     return measured.opening;
   };
-  const drawn = features.draw("lids", side, eye, anatomical, (part) =>
-    Number.isFinite(part.radius) && Number.isFinite(part.axial) && part.half.every(Number.isFinite) &&
-    Number.isFinite(part.crease.depth) && part.crease.depth >= 0 &&
-    (part.crease.depth === 0 || Number.isFinite(part.crease.height)) &&
-    part.eye.every((value, i) => value === eye[i]) && part.radius > 0 && part.axial > 0 &&
-    part.half[0] > 0 && part.half[1] > 0 &&
-    part.under > 0 && part.under < part.lap && part.lap < 1);
+  let distance: ReturnType<typeof fitHumanLidMargin>;
+  const drawn = features.draw("lids", side, eye, anatomical, (part) => {
+    const valid: boolean = Number.isFinite(part.radius) && Number.isFinite(part.axial) && part.half.every(Number.isFinite) &&
+      Number.isFinite(part.crease.depth) && part.crease.depth >= 0 &&
+      (part.crease.depth === 0 || Number.isFinite(part.crease.height)) &&
+      part.eye.every((value, i) => value === eye[i]) && part.radius > 0 && part.axial > 0 &&
+      part.half[0] > 0 && part.half[1] > 0 &&
+      part.under > 0 && part.under < part.lap && part.lap < 1;
+    if (valid && part.margin !== measured?.opening.margin)
+      distance = fitHumanLidMargin(part, measured?.opening);
+    return valid;
+  });
   if (!measured || drawn === measured.opening) return drawn;
   const original = measured.opening;
   const inheritBreadth: boolean = drawn.breadth === original.breadth;
   const inheritBeside: boolean = drawn.beside === original.beside;
   if (!inheritBreadth && !inheritBeside) return drawn;
-  if (inheritBreadth && drawn.crease === original.crease) return drawn;
+  const fittedMargin = (opening: IHumanLidOpening): IHumanLidOpening => {
+    const read = distance;
+    if (!inheritBeside || !read) return opening;
+    return { ...opening, beside: (left, up) => read(left, up, opening.breadth) };
+  };
+  if (inheritBreadth && drawn.crease === original.crease) return fittedMargin(drawn);
   const depth: number = drawn.crease.depth;
   const height: number = depth === 0 ? 0 : drawn.crease.height;
   if (inheritBreadth && depth !== 0 && depth === original.crease.depth &&
-    height === original.crease.height) return drawn;
+    height === original.crease.height) return fittedMargin(drawn);
   const crease = { height, depth };
   const fitted = measured.support(crease, inheritBreadth ? undefined : drawn.breadth);
-  return {
+  return fittedMargin({
     ...drawn,
     crease,
     creaseSupport: fitted.creaseSupport,
     breadth: fitted.breadth,
     beside: inheritBeside ? fitted.beside : drawn.beside,
-  };
+  });
 }
 
 interface ILidIdentity {
@@ -141,7 +153,8 @@ function measure(
   sex: IAutoMovieHumanBodyMeasures["sex"],
   { face }: ILidIdentity,
   side: "left" | "right",
-  notes?: IAutoMovieConstructionDiagnostic[],
+  notes: IAutoMovieConstructionDiagnostic[] | undefined,
+  precision: number,
 ): IMeasuredLids {
   const own = face.eyePair[side];
   const {
@@ -184,7 +197,7 @@ function measure(
     const sclera: number = deep - Math.max(0, off - bend) * slope;
     const medial: number = CARUNCLE *
       length *
-      U.smoothstepBetween(0, 1, (centre - left - length / 4) / (length / 4));
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, (centre - left - length / 4) / (length / 4));
     return Math.max(sclera, dome(radius, off)) + medial;
   };
   const line = (share: number, across: number): number => length * CORNERS +
@@ -201,7 +214,7 @@ function measure(
     },
     0,
     length,
-    CORNER_ERROR,
+    CORNER_ERROR * precision,
   );
   const middle: readonly [number, number] = [
     inside + across / 2,
@@ -252,7 +265,7 @@ function measure(
     const up: number = level(share, course, lid, inner ? LOWERED * length : 0);
     const corner: number = CORNER.inside + share * (CORNER.outside - CORNER.inside);
     const off: number = inner
-      ? FILM
+      ? HUMAN_LID_FILM
       : length * (corner + (LASHES[lid] - corner) * course);
     return [left, up, shell(radial + off, left, up)];
   };
@@ -305,7 +318,7 @@ function measure(
     // Let the support and its stations return together to the uncreased
     // section. ESTIMATE: one part in a thousand of the fissure (about a
     // tenth of a lid cell) resolves the fold enough to place its stations.
-    const creaseSupport: number = U.smoothstepBetween(0, length / 1000, depth);
+    const creaseSupport: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, length / 1000, depth);
     const breadth: IHumanLidOpening["breadth"] = supplied ?? lidBreadth(length, creaseHeight, creaseSupport);
     const beside: IHumanLidOpening["beside"] = (left, up) => {
       const share: number = (left - inside) / across;

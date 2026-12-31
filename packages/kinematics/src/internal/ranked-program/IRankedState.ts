@@ -1,4 +1,5 @@
 import type { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geometry";
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
 
 /**
  * The rows of all ranks and what is settled so far.
@@ -11,6 +12,9 @@ import type { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/g
  * `diagVal`) until first touched by active-set entry or an overlapping Householder reflection.
  */
 export interface IRankedState {
+  /** Counts the active-set iterations dispatched by this request. */
+  readonly work?: IAutoMovieWorkObserver;
+
   /** Number of unknowns. */
   readonly size: number;
 

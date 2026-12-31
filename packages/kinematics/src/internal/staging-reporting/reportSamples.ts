@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   AutoMovieStagingReportPart,
   IAutoMovieMotionInterval,
@@ -62,7 +62,7 @@ export function reportSamples(
         reason,
       });
     };
-    if (seconds.length < 2 || !(start >= motion.interval.start && end <= motion.interval.end && end > start)) {
+    if (seconds.length < 2 || start < motion.interval.start || end > motion.interval.end || end <= start) {
       missing("Give at least two increasing times within the finished motion.");
       continue;
     }
@@ -71,7 +71,7 @@ export function reportSamples(
       const statement = staging.statements[part.statement];
       if (
         statement?.statement.type !== "relation" ||
-        !(part.maxDistance >= 0 && part.maxDistance < Infinity)
+        part.maxDistance < 0 || part.maxDistance === Infinity
       ) {
         missing("Contact sampling needs a relation and a nonnegative finite slip distance.");
         continue;
@@ -133,7 +133,7 @@ export function reportSamples(
       ...(jerk && { jerk }),
       evaluate: (second, side) => {
         if (!curve) return body.still[axis]!;
-        Cubic.readStagedCurve(curve, second, side, value);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, value);
         return value[0]!;
       },
     });

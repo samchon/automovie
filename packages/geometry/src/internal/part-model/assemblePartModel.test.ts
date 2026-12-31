@@ -14,6 +14,8 @@ import type {
   IAutoMoviePartUse,
   IAutoMovieResult,
   IAutoMovieRigCoupling,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -37,6 +39,7 @@ import { modelTree } from "../rig-reading/modelTree";
 import { identity } from "../rigid-transforms/transform/identity";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { add } from "../vectors/vector3";
 import { ModelIssues } from "../model-runtime/ModelIssues";
 import { checkPartFit } from "./checkPartFit";
 import { measureFormRowTravel } from "./measureFormRowTravel";
@@ -1997,12 +2000,13 @@ test("compiles squeeze, cord and sheet yields with held ports and carried parts"
     yields: { type: "sheet", fabric: { bending: 1e-4 }, along: "x", source: "test" },
   };
   const loose = AutoMovieGeometryModel.assemblePart({ id: "loose", root: { part: clothLeaf } });
-  assert.ok(!loose.success && loose.value);
-  assert.deepEqual(loose.errors.map(({ producer, kind, segments }) => [producer, kind, segments]), [
-    ["model.yields", "reference", ["root", "yields", "held"]],
-  ]);
-  assert.deepEqual(loose.value.model.yields, {});
+  assert.ok(loose.success);
   assert.equal(loose.value.model.parts.length, 1);
+  assert.deepEqual(loose.value.model.yields, {
+    [loose.value.model.parts[0]!.id]: {
+      type: "sheet", fabric: { bending: 1e-4 }, along: "x", source: "test", held: [],
+    },
+  });
   const insert = AutoMovieGeometryModel.assemblePart({ id: "sheet", root: { part: clothLeaf }, reference: true });
   assert.ok(insert.success);
   const hung = AutoMovieGeometryModel.assemblePart({
@@ -3041,6 +3045,50 @@ test("shared ends carry the same pin through an elbow in part poses", () => {
     assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-6);
     if (run < 0.5) assert.ok(nclose(a[2], 0.25 + run, 1e-12));
     if (run > 1) assert.ok(a[0] < -0.2 && nclose(a[2], 0.95, 1e-6));
+  }
+});
+
+test("the shared pin of part links opens by rounding alone, plain, reflected and scaled", () => {
+  const train: IAutoMoviePartAssembly = {
+    type: "assembly", base: "frame", joins: {},
+    uses: {
+      frame: { part: block({}) },
+      bar: { part: block({ rear: port(0, 0, -0.25), front: port(0, 0, 0.25) }), course: {
+        shape: {
+          type: "path", link: 0.5, sharedEnds: true,
+          pieces: [{ length: 1.25 }, { radius: 0.3, turn: 90 }, { length: 2 }],
+        },
+        count: 3, travels: { by: "run", step: "distance" },
+      } },
+    },
+    rig: { channels: [{ id: "run", unit: "m", range: null, rest: 0 }] },
+    controls: { run: { channel: "run" } },
+    ports: Object.fromEntries(["0", "1", "2"].flatMap((key) => ["rear", "front"].map((name) =>
+      [`${name}${key}`, { use: "bar", key, name }]))),
+  };
+  for (const [size, mirror] of [[1, false], [1, true], [0.5, false]] as const) {
+    const made = AutoMovieGeometryModel.assemblePart({
+      id: "train",
+      root: { part: train, scale: size, ...(mirror ? { mirror: "x" as const } : {}) },
+    });
+    assert.ok(made.success);
+    // The first link slides twice and turns. The other two only turn.
+    assert.equal(made.value.joints.length, 3 + 2);
+    const read = AutoMovieGeometryModel.preparePart(made.value, { ports: Object.keys(train.ports!), controls: ["run"] });
+    assert.ok(read.success);
+    for (let i: number = 0; i < 100; ++i) {
+      const pose = read.value.pose({ run: 1.7 * (i + 0.5) / 100 * size });
+      assert.ok(pose.success);
+      const at = (name: string): readonly number[] => pose.value.ports[name]!.xyz;
+      for (const k of [1, 2]) {
+        const [front, rear] = [at(`front${k - 1}`), at(`rear${k}`)];
+        assert.ok(Math.hypot(front[0]! - rear[0]!, front[1]! - rear[1]!, front[2]! - rear[2]!) <= 1e-12, `${size} ${mirror} ${i}`);
+        // Every pin stays by the track within the accuracy that the links are placed with.
+        const [x, z] = [(mirror ? -rear[0]! : rear[0]!) / size, rear[2]! / size];
+        const off: number = z <= 1.25 ? x : x >= 0.3 ? z - 1.55 : Math.hypot(x - 0.3, z - 1.25) - 0.3;
+        assert.ok(Math.abs(off) <= 0.005 * 0.5, `${off} m off the track`);
+      }
+    }
   }
 });
 
@@ -6573,6 +6621,43 @@ test("named-face density scatter preserves surviving frames under key exclusion,
   assert.ok(bad.errors.some((e) => e.kind === "conflict" && e.value === 10));
 });
 
+test("the seed of a copy goes before that of its use, and leaves the copies beside it", () => {
+  const board: IAutoMoviePartAssembly = {
+    type: "assembly", base: "board", joins: {},
+    uses: {
+      board: { part: block({}) },
+      tuft: { part: { ...block({}), element: { ...block({}).element, shape: { type: "cone", radius: 0.004, height: 0.02 } } },
+        course: { count: 4, scatter: { on: "board", face: "top" } } },
+    },
+  };
+  const places = (use: number | undefined, copy: number | undefined): Record<"a" | "b", readonly (IAutoMovieTransform | null)[]> => {
+    const made = AutoMovieGeometryModel.assemblePart({ id: "field", root: { seed: 1, part: {
+      type: "assembly", base: "post", joins: {},
+      uses: {
+        post: { part: block({}) },
+        turf: { part: board, ...(use !== undefined && { seed: use }), copies: [
+          { key: "a", frame: { xyz: [1, 0, 0], xyzw: [0, 0, 0, 1] }, ...(copy !== undefined && { seed: copy }) },
+          { key: "b", frame: { xyz: [2, 0, 0], xyzw: [0, 0, 0, 1] } },
+        ] },
+      },
+    } } });
+    assert.ok(made.success, JSON.stringify(made.success || made.errors));
+    const of = (key: string) => made.value.scene.parts
+      .filter(({ id }) => id.startsWith(`turf[${key}]:`) && id.includes("tuft")).map(({ transform }) => transform);
+    const [a, b] = [of("a"), of("b")];
+    assert.deepEqual([a.length, b.length], [4, 4]);
+    return { a, b };
+  };
+  const [own, other, without, equal, inherited] = [places(5, 3), places(9, 3), places(5, undefined), places(9, 5), places(undefined, 3)];
+  assert.deepEqual(own.a, other.a);
+  assert.deepEqual(own.a, inherited.a);
+  assert.notDeepEqual(own.b, other.b);
+  assert.deepEqual(own.b, without.b);
+  assert.notDeepEqual(own.a, without.a);
+  // A copy that states the seed of the use stands as one that takes it.
+  assert.deepEqual(equal.a, without.a);
+});
+
 test("equal keyed extrusions with renamed faces, zones, and nested pattern operands reuse one cached geometry build (#8852)", () => {
   // 1. N=8 and N=16 equal keyed extrusions with distinct renamed segment keys (including a side
   //    literally named "front"), distinct paintZones, and a mirrored twin call formsOf ONCE.
@@ -9645,6 +9730,199 @@ test("evaluates leaf project (farthest/enter/exit), bears loads, assembly covers
   }
 });
 
+test("an edit builds only the shape that it changes, and its return gives the first assembly again", (): void => {
+  type Forms = Parameters<typeof AutoMovieGeometryModel.buildForms>[0];
+  type Stated = Readonly<Record<"gain" | "level" | "seat" | "kg" | "width" | "edge" | "toward", number>> &
+    { readonly color: string };
+  const stated: Stated = {
+    gain: 2, level: 0.1, seat: 0.3, kg: 1, width: 0.3, edge: 0.002, toward: 1, color: "#808080",
+  };
+  /** Assemble as a caller that keeps each form by its whole request, and count what it has to build. */
+  const assemble = (change: Partial<Stated>, kept: Map<string, ReturnType<typeof AutoMovieGeometryModel.buildForms>>) => {
+    const { gain, level, seat, kg, width, edge, color, toward }: Stated = { ...stated, ...change };
+    const built: Forms[] = [];
+    let asked = 0;
+    const { element } = block({});
+    const made = AutoMovieGeometryModel.assemblePart({
+      id: "stand", bindings: { gain, level }, units: { gain: "", level: "m" },
+      formsOf: (request) => {
+        ++asked;
+        const key = JSON.stringify(request);
+        const known = kept.get(key);
+        if (known) return known;
+        built.push(request);
+        const forms = AutoMovieGeometryModel.buildForms(request);
+        kept.set(key, forms);
+        return forms;
+      },
+      root: { part: {
+        type: "assembly", base: "post",
+        uses: {
+          post: { part: {
+            ...block({ seat: port(0, seat, 0), far: { ...port(0, 0, 0), project: { type: "farthest", toward: [0, toward, 0] } } }),
+            element: { ...element, color, weight: { type: "measured", kg } },
+            drawing: { type: "finish", bodies: [{ form: { type: "block", edge } }] },
+          } },
+          vessel: { part: {
+            ...block({ pin: port(0, 0, 0) }), element: { ...element, shape: { type: "box", width, height: 0.2, depth: 0.2 } },
+          } },
+        },
+        joins: { sit: { type: "fixed", from: { use: "post", name: "seat" }, to: { use: "vessel", name: "pin" } } },
+        ports: { far: { use: "post", name: "far" }, pin: { use: "vessel", name: "pin" } },
+        rig: { channels: everything.channels! },
+        outputs: [{
+          channel: "key", factor: { operator: "/", left: 1, right: { dimension: "gain" } },
+          to: { type: "fill", part: "post", depth: { dimension: "level" } },
+        }],
+      } },
+    });
+    assert.ok(made.success, JSON.stringify(made.success || made.errors));
+    return { made, value: made.value, built, asked };
+  };
+  type Value = ReturnType<typeof assemble>["value"];
+  const fill = ({ scene }: Value) => {
+    const { factor, to } = scene.outputs![0]!;
+    assert.ok(to.type === "fill");
+    return { factor, share: to.share };
+  };
+  const kept = new Map<string, ReturnType<typeof AutoMovieGeometryModel.buildForms>>();
+  const first = assemble({}, kept);
+  assert.ok(first.built.length > 0);
+  /** What each edit changes, by hand at the stated number and at the edited one. */
+  const edits: readonly (readonly [Partial<Stated>, (value: Value) => number, number, number])[] = [
+    [{ gain: 4 }, (value) => fill(value).factor, 0.5, 0.25],
+    [{ level: 0.05 }, (value) => fill(value).share, 0.5, 0.25],
+    [{ seat: 0.4 }, ({ ports }) => ports["pin"]!.restFrame.translation.y, 0.3, 0.4],
+    [{ toward: -1 }, ({ ports }) => ports["far"]!.restFrame.translation.y, 0.1, -0.1],
+    [{ kg: 3 }, ({ model }) => model.properties!.mass, 2, 4],
+    [{ color: "#cc2222" }, ({ scene }) =>
+      scene.materials.filter(({ baseColor }) => baseColor.hex === "#cc2222").length, 0, 1],
+    [{ edge: 0.004 }, () => 0, 0, 0],
+    [{ width: 0.5 }, ({ solids }) => Object.keys(solids).length, 2, 2],
+  ];
+  for (const [change, read, before, after] of edits) {
+    const name = JSON.stringify(change);
+    const edited = assemble(change, kept);
+    assert.ok(nclose(read(first.value), before, 1e-12) && nclose(read(edited.value), after, 1e-12), name);
+    assert.notDeepEqual(edited.made, first.made, name);
+    // The same assembly without what was kept, which builds every shape of it.
+    const fresh = assemble(change, new Map());
+    assert.deepEqual(edited.made, fresh.made, name);
+    assert.ok(fresh.built.length >= first.built.length, name);
+    // Only the wider vessel is a new shape, and the post beside it is kept.
+    for (const { shape } of edited.built) assert.ok(shape.type === "box" && shape.width === 0.5, name);
+    assert.equal(edited.built.length > 0, change.width !== undefined, name);
+    assert.ok(edited.asked > edited.built.length, name);
+    const returned = assemble({}, kept);
+    assert.equal(returned.built.length, 0, name);
+    assert.deepEqual(returned.made, first.made, name);
+  }
+});
+
+test("uses of one model ask its declaration once, and an unknown one is told at each use", (): void => {
+  for (const count of [8, 16]) {
+    const asked: string[] = [];
+    const made = AutoMovieGeometryModel.assemblePart({
+      id: "row",
+      resolve: (id) => {
+        asked.push(id);
+        return id === "none" ? null : { part: block({ pin: port(0, 0, 0) }) };
+      },
+      root: { part: {
+        type: "assembly", base: "post",
+        uses: {
+          post: { part: block({ pin: port(0, 0, 0) }) },
+          ...Object.fromEntries(Array.from({ length: count }, (_, i): [string, IAutoMoviePartUse] =>
+            [`item${i}`, { part: { type: "reference", target: "part-model", id: ["left", "right", "none"][i % 3]! } }])),
+        },
+        joins: Object.fromEntries(Array.from({ length: count }, (_, i): [string, IAutoMoviePartAssembly["joins"][string]] =>
+          [`join${i}`, { type: "fixed", from: { use: "post", name: "pin" }, to: { use: `item${i}`, name: "pin" } }])),
+      } },
+    });
+    assert.ok(!made.success);
+    // An answer for each use would ask as often as there are uses.
+    assert.deepEqual([...asked].sort(compareCodeUnits), ["left", "none", "right"]);
+    assert.deepEqual(
+      made.errors.filter(({ reason }) => reason.startsWith("Missing referenced part-model"))
+        .map(({ segments }) => String(segments.find((name) => /^item\d+$/.test(String(name))))).sort(compareCodeUnits),
+      Array.from({ length: count }, (_, i) => i).filter((i) => i % 3 === 2).map((i) => `item${i}`).sort(compareCodeUnits),
+    );
+  }
+});
+
+test("a web keeps to the ports of its members at rest and in every pose, joined, reflected and at another size", (): void => {
+  const corners = ["leftFront", "leftBack", "rightFront", "rightBack"] as const;
+  const board = (side: number): IAutoMoviePartLeaf => ({
+    ...block({ hinge: port(side, -0.15, 0), front: port(0, 0.15, 0.1), back: port(0, 0.15, -0.1) }),
+    element: { ...block({}).element, shape: { type: "box", width: 0.02, height: 0.3, depth: 0.2 } },
+  });
+  const bellows: IAutoMoviePartAssembly = {
+    type: "assembly", base: "left",
+    uses: { left: { part: board(0.01) }, right: { part: board(-0.01) } },
+    joins: { open: {
+      type: "hinge", from: { use: "left", name: "hinge" }, to: { use: "right", name: "hinge" }, range: [0, 60],
+    } },
+    controls: { open: { joint: "open" } },
+    ports: {
+      foot: { use: "left", name: "hinge" },
+      leftFront: { use: "left", name: "front" }, leftBack: { use: "left", name: "back" },
+      rightFront: { use: "right", name: "front" }, rightBack: { use: "right", name: "back" },
+    },
+    webs: { pleat: {
+      lines: (["left", "right"] as const).map((use) => [{ at: { use, name: "front" } }, { at: { use, name: "back" } }]),
+      color: "#c8b89a", roughness: 0.85,
+    } },
+  };
+  /** Set an assembly on a stand beside the origin, so the frame of its web is no longer that of the model. */
+  const stand = (part: IAutoMoviePartAssembly, use: Partial<IAutoMoviePartUse>): IAutoMoviePartAssembly => ({
+    type: "assembly", base: "stand",
+    uses: { stand: { part: block({ seat: port(0.3, 0.2, 0.1), foot: port(0, -0.1, 0) }) }, book: { ...use, part } },
+    joins: { sit: { type: "fixed", from: { use: "stand", name: "seat" }, to: { use: "book", name: "foot" } } },
+    controls: { open: { use: "book", name: "open" } },
+    ports: {
+      foot: { use: "stand", name: "foot" },
+      ...Object.fromEntries(corners.map((name) => [name, { use: "book", name }])),
+    },
+  });
+  const own = AutoMovieGeometryModel.assemblePart({ id: "bellows", root: { part: bellows } });
+  assert.ok(own.success);
+  for (const [name, part] of Object.entries({
+    joined: stand(bellows, {}),
+    reflected: stand(bellows, { mirror: "x" }),
+    larger: stand(bellows, { scale: 2 }),
+    twice: stand(stand(bellows, { mirror: "x", scale: 2 }), { mirror: "z" }),
+    compiled: stand(bellows, { mirror: "x" }),
+  })) {
+    // The last one takes its bellows as a model that is compiled already.
+    const made = AutoMovieGeometryModel.assemblePart(name !== "compiled" ? { id: "book", root: { part } } : {
+      id: "book", resolveCompiled: () => own.value,
+      root: { part: { ...part, uses: { ...part.uses,
+        book: { mirror: "x", part: { type: "reference", target: "part-model", id: "bellows" } } } } },
+    });
+    assert.ok(made.success, JSON.stringify(made.success || made.errors));
+    const id: string = Object.keys(made.value.webs!)[0]!;
+    const reader = AutoMovieGeometryModel.preparePart(made.value, { ports: [...corners], controls: ["open"] });
+    assert.ok(reader.success);
+    const near = (mesh: IAutoMovieMesh, open: number): void => {
+      const posed = reader.value.pose({ open });
+      assert.ok(posed.success);
+      for (const [v, corner] of corners.entries())
+        for (const [k, at] of posed.value.ports[corner]!.xyz.entries())
+          assert.ok(nclose(mesh.positions[3 * v + k]!, at, 1e-12), `${name} at ${open}: ${corner}`);
+    };
+    // The published mesh stands in the frame of the model, as every pose states it.
+    const published = made.value.scene.parts.find((other) => other.id === id)!;
+    assert.ok(published.geometry.type === "mesh");
+    assert.deepEqual(published.transform, identity());
+    near(published.geometry.mesh, 0);
+    for (const open of [0, 30, 60]) {
+      const webs = reader.value.webs({ open });
+      assert.ok(webs.success);
+      near(webs.value[id]!, open);
+    }
+  }
+});
+
 test("lowers ShapePath.inner, IRevolve arc profiles, PartAxis.stops, and leaf arc/normal projections", (): void => {
   // 1. Hollow ShapePath.inner preserves annular volume (pi*(R^2 - r^2)*L) and rejects invalid bores.
   const hollowArch = AutoMovieGeometryModel.assemblePart({
@@ -10335,3 +10613,430 @@ test("lowers ShapePath.inner, IRevolve arc profiles, PartAxis.stops, and leaf ar
   const badCurveDrawn = AutoMovieGeometryModel.realizePartAppearance(badCurveLast.value, { detail: "high" });
   assert.equal(badCurveDrawn.success, false);
 });
+
+/** The frame of a port or a site, with its axes turned from X to Y, from Y to Z and from Z to X. */
+const turned = (xyz: readonly [number, number, number]): IAutoMoviePartPort["frame"] => ({ xyz, xyzw: [0.5, 0.5, 0.5, 0.5] });
+/** A frame square to no axis. */
+const skewed = (xyz: readonly [number, number, number]): IAutoMoviePartPort["frame"] => ({
+  xyz, xyzw: [1 / 6, 3 / 6, 5 / 6, 1 / 6],
+});
+const placeIn = ({ translation, rotation }: Pick<IAutoMovieTransform, "translation" | "rotation">, point: IAutoMovieVector3): IAutoMovieVector3 =>
+  add(rotateVector(rotation, point), translation);
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+
+test("every place of an assembly that is reflected lies where the stated one has its reflection, across each axis", (): void => {
+  const rig: IAutoMoviePartAssembly = {
+    type: "assembly", base: "post",
+    uses: {
+      post: { part: {
+        ...block(Object.fromEntries(Object.entries({
+          near: turned([-0.5, 0.3, 0]), far: turned([0.5, 0.3, 0.1]), bar: turned([0, 0.4, 0.05]),
+          axle: skewed([0.3, -0.2, 0.4]), nozzle: skewed([-0.3, 0.1, 0.2]), spike: skewed([0.1, 0.2, -0.3]),
+        }).map(([name, frame]) => [name, { frame, accepts: "both" as const }]))),
+        sites: {
+          face: { frame: skewed([0.1, 0.1, 0.05]), surface: {
+            type: "patch", outline: [{ x: 0.03, z: 0.01 }, { x: 0.02, z: 0.04 }, { x: -0.05, z: 0 }],
+            frame: { position: { x: 0.01, y: 0.02, z: 0.03 }, rotation: { x: 0.6, y: 0, z: 0, w: 0.8 } },
+          } },
+          edge: { frame: turned([0, 0.1, 0.1]), holds: { x: { type: "bounded", least: -0.02, most: 0.05 } }, surface: {
+            type: "line", closed: false, radius: 0.004,
+            points: [{ x: 0, y: 0, z: 0 }, { x: 0.05, y: 0.01, z: 0 }, { x: 0.05, y: 0, z: 0.08 }],
+          } },
+        },
+      } },
+      wheel: { part: block({ hub: port(0, 0, 0), tread: port(0.02, 0.03, 0.05) }) },
+      jet: { part: { ...block({ root: port(0, -0.1, 0) }), element: { ...block({}).element, weight: { type: "drawing" } } } },
+      tip: { part: { ...block({ root: port(0, 0, 0) }), element: { ...block({}).element, shape: { type: "cone", radius: 0.03, height: 0.1 } } } },
+    },
+    joins: {
+      spin: { type: "hinge", from: { use: "post", name: "axle" }, to: { use: "wheel", name: "hub" }, range: [-90, 90] },
+      spout: { type: "fixed", from: { use: "post", name: "nozzle" }, to: { use: "jet", name: "root" } },
+      crown: { type: "fixed", from: { use: "post", name: "spike" }, to: { use: "tip", name: "root" } },
+    },
+    ports: { tread: { use: "wheel", name: "tread" } },
+    sites: { face: { use: "post", name: "face" }, edge: { use: "post", name: "edge" } },
+    controls: { spin: { joint: "spin" } },
+    bands: { tread: {
+      at: { use: "wheel", name: "hub" }, axis: { joint: "spin" }, radius: 0.1, interval: [-0.02, 0.06],
+      coaxialGap: 0.001, coaxialAngle: 0.1, material: "rubber",
+    } },
+    lines: {
+      // The width lies along no axis of the port.
+      strap: {
+        from: { at: { use: "post", name: "near" }, offset: [0.01, 0.02, 0.03] }, to: { at: { use: "post", name: "far" } },
+        section: { width: 0.02, thickness: 0.004, across: { x: 0.2, y: 1, z: 0.1 } }, color: "#222222", roughness: 0.7,
+      },
+      // The guide lies along the +Y of its port and is passed on the side of its +X.
+      belt: {
+        from: { at: { use: "post", name: "near" } }, to: { at: { use: "post", name: "far" } },
+        through: [{
+          at: { at: { use: "post", name: "bar" }, offset: [0.1, 0, 0] },
+          round: { radius: 0.05, axis: { x: 0, y: 1, z: 0 }, side: { x: 1, y: 0, z: 0 } },
+        }],
+        section: { width: 0.02, thickness: 0.004, across: { x: 0, y: 1, z: 0 } }, color: "#222222", roughness: 0.7,
+      },
+    },
+    rig: { channels: everything.channels! },
+    outputs: [{ channel: "key", factor: 1, to: { type: "stream", part: "jet", speed: 1, falls: 0.2 } }],
+  };
+  const placesOf = (root: IAutoMoviePartUse): Record<string, IAutoMovieVector3[]> => {
+    const made = AutoMovieGeometryModel.assemblePart({ id: "rig", root });
+    assert.ok(made.success, JSON.stringify(made.success || made.errors));
+    const { scene, solids, sites, bands, linkFrames } = made.value;
+    const reader = AutoMovieGeometryModel.preparePart(made.value, { ports: ["tread"], controls: ["spin"] });
+    assert.ok(reader.success);
+    const places: Record<string, IAutoMovieVector3[]> = {};
+    for (const { id, geometry, transform } of scene.parts) {
+      assert.ok(transform !== null);
+      if (geometry.type === "mesh") places[`mesh ${id}`] = Array.from({ length: geometry.mesh.positions.length / 3 }, (_, v) =>
+        placeIn(transform, { x: geometry.mesh.positions[3 * v]!, y: geometry.mesh.positions[3 * v + 1]!, z: geometry.mesh.positions[3 * v + 2]! }));
+      // A straight strap is a single box. Check both ends and all four corners of its section.
+      if (geometry.type === "primitive" && geometry.shape.type === "box" && id.endsWith("strap")) {
+        const { width, height, depth } = geometry.shape;
+        places[`box ${id}`] = [-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z) =>
+          placeIn(transform, { x: x * width / 2, y: y * height / 2, z: z * depth / 2 }))));
+      }
+      // A cone and a stream point along their own +Y.
+      if (/jet|tip/.test(id)) places[`way ${id}`] = [placeIn(transform, { x: 0, y: 0, z: 0 }), placeIn(transform, UP)];
+    }
+    for (const [id, shapes] of Object.entries(solids)) places[`solid ${id}`] = shapes.flatMap((shape) => {
+      const { position, rotation } = shape.transform;
+      assert.ok(shape.kind === "hull" || shape.kind === "box");
+      const corners: readonly IAutoMovieVector3[] = shape.kind === "hull" ? shape.points : [-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z) =>
+        ({ x: x * shape.halfExtents.x, y: y * shape.halfExtents.y, z: z * shape.halfExtents.z }))));
+      return corners.map((corner) => placeIn({ translation: position, rotation }, corner));
+    });
+    const [face, edge] = [sites["face"]!, sites["edge"]!];
+    assert.ok(face.surface?.type === "patch" && face.surface.frame && edge.surface?.type === "line");
+    const { outline, frame: laid } = face.surface;
+    const onFace = (point: IAutoMovieVector3): IAutoMovieVector3 =>
+      placeIn(face.restFrame, placeIn({ translation: laid.position, rotation: laid.rotation }, point));
+    places["face"] = outline.map(({ x, z }) => onFace({ x, y: 0, z }));
+    places["outward of the face"] = [onFace(UP)];
+    // An outline keeps the way round that it has about its +Y.
+    const [a, b, c] = outline;
+    assert.ok((b!.x - a!.x) * (c!.z - a!.z) - (b!.z - a!.z) * (c!.x - a!.x) > 0);
+    places["edge"] = edge.surface.points.map((point) => placeIn(edge.restFrame, point));
+    assert.equal(edge.surface.radius, 0.004);
+    const held = edge.holds?.x;
+    assert.ok(held?.type === "bounded" && typeof held.least === "number" && typeof held.most === "number" && held.least < held.most);
+    places["hold"] = [held.least, held.most].map((x) => placeIn(edge.restFrame, { x, y: 0, z: 0 }));
+    const band = bands["tread"]!;
+    const joint = linkFrames[band.joint]!;
+    places["band"] = [placeIn(band.restFrame, UP), placeIn(joint, placeIn(band.jointFrame, UP)), placeIn(joint, band.centerInJoint)];
+    assert.deepEqual([band.measuredGap <= 1e-12, band.measuredAngle <= 1e-6], [true, true]);
+    for (const spin of [0, 40]) {
+      const posed = reader.value.pose({ spin });
+      assert.ok(posed.success);
+      const { xyz: [x, y, z], xyzw: [i, j, k, w] } = posed.value.ports["tread"]!;
+      places[`tread at ${spin}`] = [{ x, y, z }, placeIn({ translation: { x, y, z }, rotation: { x: i, y: j, z: k, w } }, UP)];
+    }
+    return places;
+  };
+  const stated = placesOf({ part: rig });
+  assert.equal(stated["box strap"]!.length, 8);
+  assert.ok(stated["mesh belt"]!.length > stated["box strap"]!.length);
+  const compare = (made: Record<string, IAutoMovieVector3[]>, back: (point: IAutoMovieVector3) => IAutoMovieVector3, label: string): void => {
+    assert.deepEqual(Object.keys(made), Object.keys(stated));
+    for (const [name, expected] of Object.entries(stated)) {
+      const found: readonly IAutoMovieVector3[] = made[name]!.map(back);
+      assert.equal(found.length, expected.length, `${label}: ${name}`);
+      for (const [left, right] of [[found, expected], [expected, found]] as const)
+        for (const p of left)
+          assert.ok(right.some((q) => Math.abs(p.x - q.x) + Math.abs(p.y - q.y) + Math.abs(p.z - q.z) <= 1e-12), `${label}: ${name} ${JSON.stringify(p)}`);
+    }
+  };
+  for (const across of ["x", "y", "z"] as const) {
+    compare(placesOf({ part: rig, mirror: across }), (p) => ({ ...p, [across]: -p[across] }), across);
+    const once: IAutoMoviePartAssembly = {
+      type: "assembly", base: "rig", joins: {}, uses: { rig: { part: rig, mirror: across } },
+      ports: { tread: { use: "rig", name: "tread" } }, controls: { spin: { use: "rig", name: "spin" } },
+      sites: { face: { use: "rig", name: "face" }, edge: { use: "rig", name: "edge" } }, bands: { tread: { use: "rig", name: "tread" } },
+    };
+    const twice = placesOf({ part: once, mirror: across });
+    // A nested part has the name of its use before its own.
+    compare(Object.fromEntries(Object.entries(twice).map(([name, places]) => [name.replace("rig:", ""), places])), (p) => p, `${across} twice`);
+  }
+});
+
+test("a hold that is drawn has no reflection, which is told once and leaves the site without it", (): void => {
+  const drawn = { type: "drawn", law: "even", mean: 0, deviation: 0.01, per: "body" } as const;
+  const part: IAutoMoviePartLeaf = { ...block({}), sites: {
+    loose: { frame: port(0, 0.1, 0).frame, surface: { type: "point" }, holds: { x: { type: "held", value: drawn } } },
+    fast: { frame: port(0, 0.1, 0).frame, surface: { type: "point" }, holds: { x: { type: "held", value: 0.01 } } },
+  } };
+  const plain = AutoMovieGeometryModel.assemblePart({ id: "stop", root: { part } });
+  assert.ok(plain.success);
+  assert.deepEqual(plain.value.sites["loose"]!.holds, { x: { type: "held", value: drawn } });
+  for (const mirror of ["x", "y"] as const) {
+    const made = AutoMovieGeometryModel.assemblePart({ id: "stop", root: { part, mirror } });
+    assert.ok(!made.success && made.value !== null);
+    assert.deepEqual(made.errors.map(({ segments }) => segments), [["root", "mirror"]]);
+    assert.match(made.errors[0]!.reason, /State both sides of a hold/);
+    assert.equal(made.value.sites["loose"]!.holds, undefined);
+    assert.deepEqual(made.value.sites["fast"]!.holds, { x: { type: "held", value: -0.01 } });
+  }
+  // Across z the X of the site keeps its direction, so nothing has to turn.
+  assert.ok(AutoMovieGeometryModel.assemblePart({ id: "stop", root: { part, mirror: "z" } }).success);
+});
+
+test("a scaled assembly with cords, sheets, fillings, lines and couplings is the one stated at that size", (): void => {
+  /** Every length grows with the size, and every stiffness as its section of one material does. */
+  const rig = (s: number): IAutoMoviePartAssembly => {
+    const slab = (w: number, h: number, d: number, ports: IAutoMoviePartLeaf["ports"]): IAutoMoviePartLeaf => ({
+      ...block(ports),
+      element: { ...block({}).element, shape: { type: "box", width: w * s, height: h * s, depth: d * s }, weight: { type: "density", kgPerM3: 512 } },
+    });
+    const at = (x: number, y: number, z: number): IAutoMoviePartPort => port(x * s, y * s, z * s);
+    const matter = { stretch: 4096 * s ** 2, bend: s ** 4 / 1024, twist: s ** 4 / 2048, damping: 0.125, source: "test" };
+    return {
+      // The line takes the remainder of this mass by relative density.
+      type: "assembly", base: "post", totalKg: 144 * s * s * s,
+      uses: {
+        post: { part: slab(0.25, 1, 0.5, {
+          hinge: at(0.125, 0, 0), rail: at(0, 0.5, 0), hook: at(-0.125, 0.5, 0), peg: at(-0.125, 0.25, 0.25), seat: at(0, -0.5, 0),
+        }) },
+        door: { part: slab(0.5, 0.75, 0.125, { hinge: at(-0.25, 0, 0), eye: at(0.25, 0.25, 0) }) },
+        drawer: { part: slab(0.5, 0.25, 0.25, { rail: at(0, -0.125, 0), eye: at(0.25, 0.125, 0) }) },
+        cord: { part: { ...slab(1, 1, 1, { top: at(0, 0, 0) }), yields: { type: "cord", matter, deviation: s / 256 }, element: {
+          ...block({}).element, weight: { type: "density", kgPerM3: 1024 },
+          shape: { type: "strut", from: { part: null }, to: { part: null, offset: { y: -0.5 * s } }, radius: s / 128 },
+        } } },
+        sheet: { part: { ...slab(1, 1, 1, { left: at(-0.5, 0, 0) }), element: {
+          ...block({}).element, weight: { type: "density", kgPerM3: 256 },
+          shape: {
+            type: "plate", from: { part: null, offset: { x: -0.5 * s } }, to: { part: null, offset: { x: 0.5 * s } },
+            across: { x: 0, y: 0, z: 1 }, width: 0.5 * s, thickness: s / 512, lies: "above",
+          },
+        }, yields: { type: "sheet", along: "x", source: "test", fabric: { bending: s ** 3 / 4096, warp: 64 * s, weft: 32 * s, shear: 16 * s } } } },
+        cushion: { part: { ...slab(0.5, 0.25, 0.5, { back: at(0, 0.125, 0) }), yields: {
+          type: "squeeze", area: s ** 2 / 32, greatest: s / 8, source: "test",
+          readings: [{ load: 64 * s ** 2, depth: s / 64 }, { load: 128 * s ** 2, depth: s / 32 }],
+        } } },
+      },
+      joins: {
+        door: { type: "hinge", from: { use: "post", name: "hinge" }, to: { use: "door", name: "hinge" }, range: [0, 90] },
+        drawer: { type: "slide", from: { use: "post", name: "rail" }, to: { use: "drawer", name: "rail" }, range: [0, 0.5 * s], home: 0, drive: "follower" },
+        hang: { type: "fixed", from: { use: "post", name: "hook" }, to: { use: "cord", name: "top" } },
+        pin: { type: "fixed", from: { use: "post", name: "peg" }, to: { use: "sheet", name: "left" } },
+        sit: { type: "fixed", from: { use: "post", name: "seat" }, to: { use: "cushion", name: "back" } },
+      },
+      controls: { door: { joint: "door" }, drawer: { joint: "drawer" } },
+      ports: { eye: { use: "drawer", name: "eye" } },
+      rig: { couplings: [{ type: "stroke", id: "pull", leader: { of: "door" }, follower: { of: "drawer" }, travel: 0.5 * s }] },
+      lines: {
+        rope: {
+          from: { at: { use: "post", name: "hook" } }, to: { at: { use: "drawer", name: "eye" }, offset: [0, s / 16, 0] },
+          through: [{ at: { at: { use: "door", name: "eye" }, offset: [0, s / 8, 0] }, round: {
+            radius: s / 16, clearance: 0, axis: { x: 0, y: 0, z: 1 }, side: { x: 1, y: 0, z: 0 },
+          } }],
+          radius: s / 128, length: 4 * s, deviation: s / 256, matter, density: 2, color: "#222222", roughness: 0.7,
+        },
+        strap: {
+          from: { at: { use: "post", name: "peg" } }, to: { at: { use: "door", name: "eye" } },
+          section: { width: s / 32, thickness: s / 256, across: { x: 0, y: 1, z: 0 } }, color: "#222222", roughness: 0.7,
+        },
+      },
+    };
+  };
+  const read = (root: IAutoMoviePartUse) => {
+    const made = AutoMovieGeometryModel.assemblePart({ id: "rig", root });
+    assert.ok(made.success, JSON.stringify(made.success || made.errors));
+    const { model, solids, ports, sites, controls, linkFrames, masses, laws, statedRig } = made.value;
+    assert.deepEqual([Object.keys(model.yields).length, model.spans.length, statedRig?.couplings?.length], [3, 2, 1]);
+    return {
+      yields: model.yields, spans: model.spans, properties: model.properties,
+      solids, ports, sites, controls, linkFrames, masses, laws, couplings: statedRig!.couplings,
+    };
+  };
+  // Factors of two are exact, so nothing may differ.
+  for (const s of [2, 1 / 2]) {
+    const scaled = read({ part: rig(1), scale: s });
+    assert.deepEqual(scaled, read({ part: rig(s) }), `${s}`);
+    assert.notDeepEqual(scaled.yields, read({ part: rig(1) }).yields);
+  }
+});
+
+test("a cover weighs as the solid that it adds, one and two deep, joined, reflected and scaled", (): void => {
+  const [paper, ice] = [400, 917];
+  /** A box of 0.2 by 0.3 by 0.1 m and 1 kg whose grip lies on its side, with covers of 10 and 5 mm. */
+  const wrapped = (covers: number): IAutoMoviePartLeaf => ({
+    ...block({ grip: port(0.1, 0, 0) }),
+    element: { ...block({}).element, shape: { type: "box", width: 0.2, height: 0.3, depth: 0.1 } },
+    layers: ([
+      { type: "cover", order: 1, thickness: 0.01, substance: "paper" },
+      { type: "cover", order: 2, thickness: 0.005, substance: "ice" },
+    ] as const).slice(0, covers),
+  });
+  const grown = (t: number) => ({ x: 0.2 + 2 * t, y: 0.3 + 2 * t, z: 0.1 + 2 * t });
+  const volume = ({ x, y, z }: IAutoMovieVector3): number => x * y * z;
+  /** Mass and moments about the own middle of a solid box, of a density. */
+  const solid = (size: IAutoMovieVector3, density: number): readonly number[] => {
+    const mass: number = density * volume(size);
+    return [mass, ...([["y", "z"], ["x", "z"], ["x", "y"]] as const).map(([a, b]) => mass / 12 * (size[a] ** 2 + size[b] ** 2))];
+  };
+  const shell = (outer: number, inner: number, density: number): readonly number[] =>
+    solid(grown(outer), density).map((value, i) => value - solid(grown(inner), density)[i]!);
+  const near = (a: number, b: number, label: string): void => assert.ok(Math.abs(a - b) <= 1e-12 * Math.max(1, Math.abs(b)), `${label}: ${a} for ${b}`);
+  for (const covers of [1, 2]) {
+    const layers: readonly (readonly number[])[] = [
+      solid(grown(0), 1 / volume(grown(0))), shell(0.01, 0, paper), ...(covers === 2 ? [shell(0.015, 0.01, ice)] : []),
+    ];
+    const [mass, xx, yy, zz] = [0, 1, 2, 3].map((i) => layers.reduce((sum, layer) => sum + layer[i]!, 0)) as [number, number, number, number];
+    for (const [use, side, s] of [[{}, -1, 1], [{ mirror: "x" }, 1, 1], [{ scale: 2 }, -1, 2], [{ mirror: "x", scale: 0.5 }, 1, 0.5]] as const) {
+      const made = AutoMovieGeometryModel.assemblePart({ id: "parcel", root: { part: {
+        type: "assembly", base: "post",
+        uses: { post: { part: block({ hook: port(0.75, 0, 0) }) }, parcel: { ...use, part: wrapped(covers) } },
+        joins: { hang: { type: "fixed", from: { use: "post", name: "hook" }, to: { use: "parcel", name: "grip" } } },
+      } } });
+      assert.ok(made.success && made.warnings === undefined, JSON.stringify(made));
+      // The covers grow the solid on every side of the box that carries them.
+      const [shape, ...others] = made.value.solids["parcel:parcel"]!;
+      assert.ok(shape?.kind === "box" && others.length === 0);
+      const outer = grown(covers === 2 ? 0.015 : 0.01);
+      for (const k of ["x", "y", "z"] as const) near(2 * shape.halfExtents[k], outer[k] * s, `size ${k}`);
+      const x: number = 0.75 + side * 0.1 * s;
+      near(shape.transform.position.x, x, "place");
+      // Beside the 1 kg cube of 0.2 m, whose moments about its middle are 0.04 / 6.
+      const m: number = mass * s ** 3;
+      const properties = made.value.model.properties!;
+      near(properties.mass, 1 + m, "mass");
+      near(properties.centerOfMass.x, m * x / (1 + m), "center");
+      const apart: number = m / (1 + m) * x ** 2;
+      near(properties.inertia.xx, 0.04 / 6 + xx * s ** 5, "xx");
+      near(properties.inertia.yy, 0.04 / 6 + yy * s ** 5 + apart, "yy");
+      near(properties.inertia.zz, 0.04 / 6 + zz * s ** 5 + apart, "zz");
+    }
+  }
+});
+
+test("each entry of a course takes the share that its use states", (): void => {
+  const lump = (share: number): IAutoMoviePartLeaf => ({
+    ...block({ a: port(0, 0, 0) }), element: { ...block({}).element, weight: { type: "allocated", share } },
+  });
+  const pair: IAutoMoviePartAssembly = {
+    type: "assembly", base: "small", uses: { small: { part: lump(1) }, big: { part: lump(3) } },
+    joins: { both: { type: "fixed", from: { use: "small", name: "a" }, to: { use: "big", name: "a" } } },
+  };
+  // One share of the frame and two of each pair, whatever the shares within a pair.
+  for (const count of [1, 3]) {
+    const made = AutoMovieGeometryModel.assemblePart({ id: "row", root: { part: {
+      type: "assembly", base: "frame", joins: {}, totalKg: 1 + 2 * count,
+      uses: {
+        frame: { part: lump(1) },
+        pair: { part: pair, share: 2, course: { shape: { type: "line", along: "x", align: "min" }, spacing: 1, count, first: 0 } },
+      },
+    } } });
+    assert.ok(made.success, JSON.stringify(made.success || made.errors));
+    const { "frame:frame": frame, ...rest } = made.value.masses;
+    assert.ok(nclose(frame!, 1, 1e-12));
+    const [small, big] = ["small", "big"].map((name) => Object.entries(rest).filter(([id]) => id.includes(`:${name}`)).map(([, mass]) => mass));
+    assert.deepEqual([small!.length, big!.length], [count, count]);
+    assert.ok(small!.every((mass) => nclose(mass, 0.5, 1e-12)) && big!.every((mass) => nclose(mass, 1.5, 1e-12)));
+  }
+});
+
+test("a hold joins a site at its place up to rounding, whatever the size of the child or the way to it", (): void => {
+  const thread: IAutoMoviePartLeaf = {
+    ...block({ end: port(0, 0, 0) }),
+    element: { ...block({}).element, shape: { type: "strut", from: { part: null }, to: { part: null, offset: { y: 0.2 } }, radius: 0.002 } },
+    yields: { type: "cord", matter: { stretch: 5000, bend: 1e-4, twist: 1e-4, damping: 0.05, source: "test" } },
+  };
+  /** Two threads 50 µm apart in a child of 1/87, five metres from the middle of the model. */
+  const held = AutoMovieGeometryModel.assemblePart({ id: "harp", root: { part: {
+    type: "assembly", base: "stage", uses: {
+      stage: { part: block({ stand: port(5, 0, 0) }) },
+      harp: { scale: 1 / 87, part: {
+        type: "assembly", base: "rail", ports: { foot: { use: "rail", name: "foot" } },
+        uses: { rail: { part: block({ foot: port(0, -0.1, 0), p1: port(0, 0, 0), p2: port(5e-5, 0, 0) }) }, one: { part: thread }, two: { part: thread } },
+        joins: {
+          j1: { type: "fixed", from: { use: "rail", name: "p1" }, to: { use: "one", name: "end" } },
+          j2: { type: "fixed", from: { use: "rail", name: "p2" }, to: { use: "two", name: "end" } },
+        },
+      } },
+    },
+    joins: { stand: { type: "fixed", from: { use: "stage", name: "stand" }, to: { use: "harp", name: "foot" } } },
+  } } });
+  assert.ok(held.success, JSON.stringify(held.success || held.errors));
+  const holds: readonly string[] = Object.values(held.value.model.yields).flatMap((give) => (give.type === "cord" ? give.held : []));
+  assert.deepEqual([holds.length, new Set(holds).size], [2, 2]);
+
+  /** The place of a peg by one chain, and of the hold by another, whose sums round apart. */
+  const pegged = (aside: number, turn: number): readonly string[] => {
+    const made = AutoMovieGeometryModel.assemblePart({ id: "peg", root: { part: {
+      type: "assembly", base: "rail",
+      uses: {
+        rail: { part: block({ tie: port(0.3, 0.7, 0.1), arm: port(0.1, 0.4, 0.3) }) },
+        arm: { part: { ...block({ root: port(0, 0, 0) }), sites: {
+          peg: { frame: { xyz: [0.2 + aside, 0.3, -0.2], xyzw: [0, 0, sinBinary64(turn / 2), cosBinary64(turn / 2)] }, surface: { type: "point" } },
+        } } },
+        thread: { part: thread },
+      },
+      joins: {
+        arm: { type: "fixed", from: { use: "rail", name: "arm" }, to: { use: "arm", name: "root" } },
+        tie: { type: "fixed", from: { use: "rail", name: "tie" }, to: { use: "thread", name: "end" } },
+      },
+      sites: { peg: { use: "arm", name: "peg" } },
+    } } });
+    assert.ok(made.success, JSON.stringify(made.success || made.errors));
+    const [give] = Object.values(made.value.model.yields);
+    assert.ok(give?.type === "cord");
+    return give.held;
+  };
+  assert.notEqual(0.1 + 0.2, 0.3);
+  assert.deepEqual(pegged(0, 0), ["peg"]);
+  for (const [aside, turn] of [[1e-9, 0], [0, 1e-6]] as const) {
+    const [hold, ...others] = pegged(aside, turn);
+    assert.ok(hold !== undefined && hold !== "peg" && others.length === 0);
+  }
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

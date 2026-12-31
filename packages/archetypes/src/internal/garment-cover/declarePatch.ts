@@ -1,21 +1,21 @@
 import type {
-  IAutoMovieGarmentDeclaration as D,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePatch as Cover } from "../../models/garment/AutoMovieArchetypePatch";
-import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypePatch } from "../../models/garment/AutoMovieArchetypePatch";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
 import { garmentCount } from "../garment-pattern/garmentCount";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 
 /** Radial cuts and rotations use the compiler's point constructions. */
 export function declarePatch(
-  { shape, coverage, allowance, ...piece }: Cover.IParams,
-): Cover.IPatchBlock {
-  const figures: D.IFigure[] = [];
-  const groups: D.IGroup[] = [];
-  const points: D.Construction[] = [];
-  const runs: D.IRun[] = [];
+  { shape, coverage, allowance, ...piece }: AutoMovieArchetypePatch.IParams,
+): AutoMovieArchetypePatch.IPatchBlock {
+  const figures: IAutoMovieGarmentDeclaration.IFigure[] = [];
+  const groups: IAutoMovieGarmentDeclaration.IGroup[] = [];
+  const points: IAutoMovieGarmentDeclaration.Construction[] = [];
+  const runs: IAutoMovieGarmentDeclaration.IRun[] = [];
   const limits: IAutoMovieGarmentLimit[] = [
     {
       path: `${piece.id}.allowance`,
@@ -24,7 +24,7 @@ export function declarePatch(
       reason: "the cut encloses the patch",
     },
   ];
-  const edge = (from: D.Point, bend?: D.Point, segments?: number): void => {
+  const edge = (from: IAutoMovieGarmentDeclaration.Point, bend?: IAutoMovieGarmentDeclaration.Point, segments?: number): void => {
     runs.push({
       id: `edge${runs.length}`,
       from,
@@ -57,7 +57,7 @@ export function declarePatch(
     if (shape.type === "star")
       limits.push({ path: `${piece.id}.inner`, value: shape.inner, above: 0, below: shape.radius, reason: "valleys lie inside the tips" });
     const sweep: string = `${piece.id}.sweep`;
-    const corner = (index: string, length: number): D.IGroupBody => {
+    const corner = (index: string, length: number): IAutoMovieGarmentDeclaration.IGroupBody => {
       const id = `corner${index}`;
       const run = `edge${index}`;
       return {
@@ -97,10 +97,10 @@ export function declarePatch(
     const width: string = `${piece.id}.width`;
     const length: string = `${piece.id}.length`;
     figures.push({ id: width, value: shape.width }, { id: length, value: shape.length });
-    const a: D.Coordinate = { at: 0, plus: { [width]: 0.5 } };
-    const b: D.Coordinate = { at: 0, plus: { [length]: 0.5 } };
-    const left: D.Coordinate = { at: 0, plus: { [width]: -0.5 } };
-    const bottom: D.Coordinate = { at: 0, plus: { [length]: -0.5 } };
+    const a: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { [width]: 0.5 } };
+    const b: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { [length]: 0.5 } };
+    const left: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { [width]: -0.5 } };
+    const bottom: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { [length]: -0.5 } };
     limits.push(
       ...garmentLimits(piece.id, shape, ["width", "length"], { above: 0, reason: "a patch has positive dimensions" }),
     );
@@ -152,5 +152,5 @@ export function declarePatch(
       }
     }
   }
-  return { ...G.panel({ ...piece, points, runs }), figures, ...(groups.length && { groups }), limits, coverage };
+  return { ...AutoMovieArchetypeGarment.panel({ ...piece, points, runs }), figures, ...(groups.length && { groups }), limits, coverage };
 }

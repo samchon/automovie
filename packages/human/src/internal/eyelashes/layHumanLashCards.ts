@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairCard } from "../scalp-hair/IHumanHairCard";
@@ -65,10 +65,10 @@ export function layHumanLashCards(
       const crossed: Float64Array = new Float64Array(6 * stations);
       line.forEach((at: AutoMovieVector3Tuple, k: number): void => {
         const way: AutoMovieVector3Tuple = unit(
-          V.sub(line[Math.min(stations - 1, k + 1)]!, line[Math.max(0, k - 1)]!),
+          AutoMovieGeometrySolidVector.sub(line[Math.min(stations - 1, k + 1)]!, line[Math.max(0, k - 1)]!),
         );
-        const inside: AutoMovieVector3Tuple = unit(V.cross(bend, way));
-        const beside: AutoMovieVector3Tuple = V.cross(way, inside);
+        const inside: AutoMovieVector3Tuple = unit(AutoMovieGeometrySolidVector.cross(bend, way));
+        const beside: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(way, inside);
         for (let axis: number = 0; axis < 3; ++axis) {
           rails[6 * k + axis] = at[axis]! - half * beside[axis]!;
           rails[6 * k + 3 + axis] = at[axis]! + half * beside[axis]!;
@@ -104,18 +104,18 @@ function selectRows(stations: number, stride: number): number[] {
 
 /** Axis a lash bends round. A straight one takes any axis square to it. */
 function square(line: readonly AutoMovieVector3Tuple[]): AutoMovieVector3Tuple {
-  const first: AutoMovieVector3Tuple = unit(V.sub(line[1]!, line[0]!));
-  const axis: AutoMovieVector3Tuple = V.cross(
+  const first: AutoMovieVector3Tuple = unit(AutoMovieGeometrySolidVector.sub(line[1]!, line[0]!));
+  const axis: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
     first,
-    unit(V.sub(line.at(-1)!, line.at(-2)!)),
+    unit(AutoMovieGeometrySolidVector.sub(line.at(-1)!, line.at(-2)!)),
   );
-  if (V.norm(axis) > 1e-6) return unit(axis);
-  return unit(V.cross(first, Math.abs(first[0]) < 0.6 ? [1, 0, 0] : [0, 1, 0]));
+  if (AutoMovieGeometrySolidVector.norm(axis) > 1e-6) return unit(axis);
+  return unit(AutoMovieGeometrySolidVector.cross(first, Math.abs(first[0]) < 0.6 ? [1, 0, 0] : [0, 1, 0]));
 }
 
 /** Direction of a vector. One without length stays as it is. */
 function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  return V.unit(a) ?? a;
+  return AutoMovieGeometrySolidVector.unit(a) ?? a;
 }
 
 /** Proportional free space beside a lash in multiples of its radius. */

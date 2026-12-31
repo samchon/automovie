@@ -98,7 +98,8 @@ export namespace AutoMovieArchetypePaymentHardware {
     | "pin8"
     | "pin9"
     | "pinCancel"
-    | "pinEnter";
+    | "pinEnter"
+    | `${"pin0" | "pin1" | "pin2" | "pin3" | "pin4" | "pin5" | "pin6" | "pin7" | "pin8" | "pin9" | "pinCancel" | "pinEnter"}Push`;
 
   /** Sizes and key travel in metres and the mass in kilograms. */
   export type Dimension =

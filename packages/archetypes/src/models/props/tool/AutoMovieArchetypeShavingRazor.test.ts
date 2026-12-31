@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { CARE_INPUTS } from "../../../executable/cases/internal/CARE_INPUTS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
@@ -60,7 +60,7 @@ test("the pivot carries the stated blades and the face follows their cutting edg
 
 test("ShavingRazor reports the original blades count before expanding its members", () => {
   for (const blades of [0, 2.5, 0x1_0000_0000]) {
-    const result = compiler.model.compile(
+    const result = archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeShavingRazor.create({ ...CARE_INPUTS.razor, model: "gilletteMach3", blades }, 1),
     );
     assert.ok(!result.success);

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
@@ -33,7 +33,7 @@ export function readBodyValues(
   const values: Float64Array = own.still.slice();
   own.coordinates.forEach((curve, coordinate) => {
     if (curve)
-      Cubic.readStagedCurve(curve, second, side ?? (second < interval.end ? "right" : "left"), values, null, coordinate);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side ?? (second < interval.end ? "right" : "left"), values, null, coordinate);
   });
   return values;
 }

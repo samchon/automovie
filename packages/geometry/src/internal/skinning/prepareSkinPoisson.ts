@@ -3,9 +3,19 @@
  * the numbering of the compact system. All three coordinates use the same
  * operator. The caller supplies the source indices for gathering and scattering.
  *
+ * The solution has settled once two things hold. The residual `r` is at most a
+ * thousandth of the load, so the error vanishes with the load and nothing jumps
+ * where a load sets in. And no row is off by more than `deviation`. The operator
+ * is the screen `D` plus one without a negative energy, so the error `e` has
+ * `D_i |e_i|^2 <= e D e <= r D^-1 r`, and the least entry of the screen bounds
+ * every row.
+ *
+ * @param diagonal The diagonal of the operator, with its screen.
+ * @param screen What the screen alone gives to each row, above zero for the active ones.
+ * @param deviation Farthest that a row of the solution may be off, in its unit.
  * @returns A solver for each instance. It answers the share of the load that is
- *   left over, 0 where the solution has settled to a thousandth of it. A system
- *   without a definite answer keeps the last step that lowered its energy.
+ *   left over, 0 where the solution has settled. A system without a definite
+ *   answer keeps the last step that lowered its energy.
  */
 export function prepareSkinPoisson(
   active: Int32Array,
@@ -14,6 +24,8 @@ export function prepareSkinPoisson(
   neighbors: Int32Array,
   weights: Float64Array,
   diagonal: Float64Array,
+  screen: Float64Array,
+  deviation: number,
   onBlock?: (i: number, j: number, ii: number, ij: number, jj: number) => void,
 ): () => (
   rhs: Float64Array,
@@ -52,9 +64,14 @@ export function prepareSkinPoisson(
   for (let i: number = 0; i < n; ++i) row[active[i]!] = i;
   const start: Int32Array = new Int32Array(n + 1);
   const diag: Float64Array = new Float64Array(n);
+  /** The inverse of the screen, by row. */
+  const give: Float64Array = new Float64Array(n);
+  let least: number = Infinity;
   for (let i: number = 0; i < n; ++i) {
     const v: number = active[i]!;
     diag[i] = diagonal[v]!;
+    give[i] = 1 / screen[v]!;
+    least = Math.min(least, screen[v]!);
     const stop: number = 2 * starts[v]! + degree[v]!;
     let end: number = start[i]!;
     for (let k: number = 2 * starts[v]!; k < stop; ++k)
@@ -79,6 +96,8 @@ export function prepareSkinPoisson(
   // PyAMG cg's default allows a finite-precision margin over the n
   // distinct eigenvalues of the shared scalar system.
   const iterations: number = Math.floor(1.3 * n) + 2;
+  /** The greatest `r D^-1 r` at which no row can be off by more than the deviation. */
+  const reach: number = deviation * deviation * least;
   return (): Solve => {
     const cycle: IWorkspace = workspace();
     const direction: Float64Array = new Float64Array(3 * n);
@@ -97,6 +116,8 @@ export function prepareSkinPoisson(
           norm += value * value;
         }
       if (norm === 0) return 0;
+      // A load whose square overflows leaves no scale to settle against.
+      if (norm === Infinity) return 1;
       let left: number = norm;
       let previous: number = 0;
       // Preconditioned conjugate gradient relative squared-residual target
@@ -134,24 +155,29 @@ export function prepareSkinPoisson(
           energy +=
             x * direction[a]! + y * direction[a + 1]! + z * direction[a + 2]!;
         }
-        // Without a positive energy, or with a load that is no number, no step
-        // along this direction comes nearer.
-        if (!(energy > 0)) break;
+        // Without a positive energy no step along this direction comes nearer,
+        // and an overflowed one gives no length to the step.
+        if (energy <= 0 || energy === Infinity || projection === Infinity) break;
         const alpha: number = projection / energy;
         let error: number = 0;
-        for (let i: number = 0; i < n; ++i)
+        let off: number = 0;
+        for (let i: number = 0; i < n; ++i) {
+          let square: number = 0;
           for (let d: number = 0; d < 3; ++d) {
             const k: number = 3 * i + d;
             const a: number = 3 * active[i]! + d;
             solution[a] = solution[a]! + alpha * direction[k]!;
             const value: number = residual[k]! - alpha * product[k]!;
             residual[k] = value;
-            error += value * value;
+            square += value * value;
           }
-        if (error <= threshold) return 0;
+          error += square;
+          off += give[i]! * square;
+        }
+        if (error <= threshold && off <= reach) return 0;
         left = error;
       }
-      return Math.min(1, Math.sqrt(left / norm)) || 1;
+      return Math.min(1, Math.sqrt(left / norm));
     };
   };
 

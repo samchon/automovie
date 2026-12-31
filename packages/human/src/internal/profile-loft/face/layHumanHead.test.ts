@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
 import { beforeAll, test } from "vitest";
 
@@ -33,9 +33,9 @@ function prepare(name: Person) {
   const radius = body.neckCircumference / (2 * Math.PI);
   const neck: IHumanNeck = {
     at: (place, turn) => [
-      radius * M.cos(M.radians(turn)),
+      radius * AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(turn)),
       root[1] + (atlas[1] - root[1]) * place / 2,
-      root[0] + (atlas[0] - root[0]) * place / 2 + radius * M.sin(M.radians(turn)),
+      root[0] + (atlas[0] - root[0]) * place / 2 + radius * AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(turn)),
     ],
   };
   const skin = ([forward, up, left]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [left, up, forward];
@@ -86,7 +86,7 @@ test.each(["averageWoman", "averageMan"] as const)(
       const up = gonion[1] - down;
       const cut = Array.from({ length: 37 }, (_, i) => {
         const turn = i - 12;
-        const place = M.bracketedRoot((p) => at(p, turn)[1] - up, 0.6, 1.7, 1e-6);
+        const place = AutoMovieGeometryMath.bracketedRoot((p) => at(p, turn)[1] - up, 0.6, 1.7, 1e-6);
         const point = at(place, turn);
         if (Math.abs(point[1] - up) > 0.001) assert.fail(JSON.stringify({ up, turn, point }));
         return point;
@@ -99,7 +99,7 @@ test.each(["averageWoman", "averageMan"] as const)(
         for (; z <= to; ++z) line.push(a + (z - from) * (b - a) / (to - from));
       }
       assert.ok(line.length >= 3);
-      const slopes = line.slice(1).map((x, i) => M.atan2(x - line[i]!, 1));
+      const slopes = line.slice(1).map((x, i) => AutoMovieGeometryMath.atan2(x - line[i]!, 1));
       const angles = slopes.slice(1).map((s, i) => Math.abs(s - slopes[i]!) * 180 / Math.PI);
       const peak = Math.max(...angles);
       const ahead = Math.ceil(cut[0]![2]) + angles.indexOf(peak) + 1;
@@ -118,11 +118,11 @@ test.each(["averageWoman", "averageMan"] as const)(
     // The breadth is shared by a whole row, whose side crosses the
     // glabella plane first. Check both that side and the temple in
     // the form and on the final surface, on the same two rows.
-    const cut = M.bracketedRoot((p) => tube.at(p, 0)[1] - glabella[1], 2, 2.4, 1e-8);
+    const cut = AutoMovieGeometryMath.bracketedRoot((p) => tube.at(p, 0)[1] - glabella[1], 2, 2.4, 1e-8);
     const steps = [0, 10, 20, 30].flatMap((turn) => [tube.at, at].map((read) => {
       const a = read(cut - 1e-6, turn);
       const b = read(cut + 1e-6, turn);
-      return { turn, a, b, step: V.norm(V.sub(b, a)) };
+      return { turn, a, b, step: AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(b, a)) };
     }));
     // Less than a micron of vertical travel must not leave a
     // discontinuity as large as a tenth of a millimetre.
@@ -137,7 +137,7 @@ test.each(["averageWoman", "averageMan"] as const)(
     const { at, tube, tragion } = draw();
     const depth = ([, y, z]: AutoMovieVector3Tuple) => z - root[0] -
       (atlas[0] - root[0]) * (y - root[1]) / (atlas[1] - root[1]);
-    const radius = (point: AutoMovieVector3Tuple) => M.hypot(point[0], depth(point));
+    const radius = (point: AutoMovieVector3Tuple) => AutoMovieGeometryMath.hypot(point[0], depth(point));
     // From the angle to the ear the cheek may stand out once.
     // Read every third degree across the ramus with the same 0.1 mm
     // visibility threshold as on the natural neck.
@@ -152,7 +152,7 @@ test.each(["averageWoman", "averageMan"] as const)(
         if (point[1] >= tragion[1]) break;
         const out = radius(point);
         const raw = tube.at(place, turn);
-        samples.push({ place, before: radius(raw), out, shift: V.sub(point, raw) });
+        samples.push({ place, before: radius(raw), out, shift: AutoMovieGeometrySolidVector.sub(point, raw) });
         if (out > low + 0.1) {
           issues.push({ turn, peak, low, samples });
           break;
@@ -179,22 +179,22 @@ test.each(["averageWoman", "averageMan"] as const)(
       for (let i = 1; i <= 275; ++i) {
         const p = 2.05 + i / 500;
         const point = at(p, turn);
-        if (V.norm(V.sub(point, line.at(-1)!)) < 6) continue;
+        if (AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(point, line.at(-1)!)) < 6) continue;
         places.push(p);
         line.push(point);
       }
-      const [x, , z] = V.sub(line.at(-1)!, opisthocranion);
-      const direction = V.unit([x, 0, z])!;
+      const [x, , z] = AutoMovieGeometrySolidVector.sub(line.at(-1)!, opisthocranion);
+      const direction = AutoMovieGeometrySolidVector.unit([x, 0, z])!;
       const turns = (points: AutoMovieVector3Tuple[]) => {
         const angles = points.slice(1).map((point, i) => {
-          const d = V.sub(point, points[i]!);
-          return M.atan2(V.dot(direction, d), d[1]) * 180 / Math.PI;
+          const d = AutoMovieGeometrySolidVector.sub(point, points[i]!);
+          return AutoMovieGeometryMath.atan2(AutoMovieGeometrySolidVector.dot(direction, d), d[1]) * 180 / Math.PI;
         });
         return angles.slice(1).map((angle, i) => angle - angles[i]!);
       };
       const before = places.map((p) => tube.at(p, turn));
       return { turn, places, before: turns(before), after: turns(line),
-        shifts: line.map((point, i) => V.sub(point, before[i]!)),
+        shifts: line.map((point, i) => AutoMovieGeometrySolidVector.sub(point, before[i]!)),
         heights: line.map((point) => point[1] - glabella[1]) };
     });
     const faults = samples.filter(({ after }) => after.length < 3 || after.some((step) => Math.abs(step) >= 10));
@@ -243,13 +243,13 @@ test.each([8, 16])("Check anatomical construction and camera precision against i
       if (i === 0 || i === count) assert.deepEqual(a, b);
       else assert.ok(a[1] > b[1]);
       for (const point of [a, b]) {
-        assert.ok(V.norm(point) > lid.radius);
-        assert.ok(V.norm(V.sub(recover(project(point)), point)) < 0.001);
+        assert.ok(AutoMovieGeometrySolidVector.norm(point) > lid.radius);
+        assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(recover(project(point)), point)) < 0.001);
       }
       return a;
     });
-    const chord = V.sub(points[count]!, points[0]!);
-    assert.ok(Math.abs(V.norm(chord) - 30) < 0.001);
+    const chord = AutoMovieGeometrySolidVector.sub(points[count]!, points[0]!);
+    assert.ok(Math.abs(AutoMovieGeometrySolidVector.norm(chord) - 30) < 0.001);
     assert.ok(Math.abs(chord[0]) < 30, "a lateral projection cannot measure the chord");
     assert.equal(reads, 1);
     return points;
@@ -260,7 +260,7 @@ test.each([8, 16])("Check anatomical construction and camera precision against i
   const face = layHumanOpenings(head, joints, body, identity);
   for (const [x, y, z] of [face.landmarks.stomion, face.landmarks.menton, face.landmarks.nasion]) {
     assert.ok(Math.abs(x) < 0.1);
-    assert.ok(V.norm(V.sub(recover(project([x, y, z])), [x, y, z])) < 0.001);
+    assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(recover(project([x, y, z])), [x, y, z])) < 0.001);
   }
 });
 
@@ -279,7 +279,7 @@ test("Check cheek and orbital goals against the projected eye corners", () => {
     const opened = layHumanOpenings(head, joints, body, model, undefined, notes);
     const corners = [opened.landmarks, opened.right].map(({ endocanthion: a, exocanthion: b }, i) => {
       const length = i ? right : left;
-      const [x, y, z] = V.sub(b, a);
+      const [x, y, z] = AutoMovieGeometrySolidVector.sub(b, a);
       const lateral = Math.sqrt(length * length - y * y - z * z);
       assert.ok(Math.abs(Math.abs(x) - lateral) < 0.001);
       assert.ok(Math.abs(a[0]) < Math.abs(b[0]));
@@ -327,7 +327,7 @@ test("a covered angle keeps the measured jaw under the same prepared neck sectio
     at: (place, turn) => {
       ++reads;
       const [, up, ahead] = neck.at(place, turn);
-      return [100 * M.cos(M.radians(turn)), up, ahead];
+      return [100 * AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(turn)), up, ahead];
     },
   };
   for (const width of [90, 100]) {
@@ -363,8 +363,8 @@ test.each([50, 60])("a measured jaw crossing a %i mm neck radius keeps bone and 
   );
   const cylinder: IHumanNeck = {
     at: (place, turn) => [
-      radius * M.cos(M.radians(turn)), height + 75 * (place - 1),
-      ahead + radius * M.sin(M.radians(turn)),
+      radius * AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(turn)), height + 75 * (place - 1),
+      ahead + radius * AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(turn)),
     ],
   };
   for (const half of [radius - 1, radius, radius + 1, radius - 1]) {
@@ -389,11 +389,11 @@ test("a short chin leaves room for both slopes of its fold", () => {
     const top = goals.labraleInferius!;
     const bottom = goals.pogonion!;
     const fold = goals.sublabiale!;
-    const line = V.sub(bottom, top);
-    const offset = V.sub(fold, top);
+    const line = AutoMovieGeometrySolidVector.sub(bottom, top);
+    const offset = AutoMovieGeometrySolidVector.sub(fold, top);
     // Both slopes must have at least one 1.4 mm head cell of height.
     assert.ok(top[1] - fold[1] > 1.4 && fold[1] - bottom[1] > 1.4, JSON.stringify(goals.sublabiale));
-    assert.ok(V.cross(line, offset)[0] > 0);
+    assert.ok(AutoMovieGeometrySolidVector.cross(line, offset)[0] > 0);
   }
 });
 
@@ -465,7 +465,7 @@ test("the final cheek tape reports only the limits of the surface that was kept"
     assert.deepEqual(reports(), []);
     // An independent section reader can satisfy the same measurement
     // that the support polygon missed, or reach a different limit.
-    fit(() => [V.add(tragion, [measured / 2, 0, 0])]);
+    fit(() => [AutoMovieGeometrySolidVector.add(tragion, [measured / 2, 0, 0])]);
     const found = reports();
     assert.equal(found.length, measured === 1000 ? 0 : 1);
     if (measured === 800) assert.match(found[0]!.detail, /-200 and -200 mm/);
@@ -488,7 +488,7 @@ function cheekLimits() {
   const depths: number[] = [];
   fit(({ cheekbone }) => {
     depths.push(cheekbone![2]);
-    return [V.add(tragion, [149, 0, 0])];
+    return [AutoMovieGeometrySolidVector.add(tragion, [149, 0, 0])];
   });
   const front = Math.max(...depths);
   const back = Math.min(...depths);
@@ -507,7 +507,7 @@ test("the measured cheek bracket reads each limiting skin only once", () => {
     readings.push(depth);
     // Set the measured length halfway between the two limiting sections.
     const offset = 2 * (front - depth) / (front - back) - 1;
-    return [V.add(tragion, [150 + offset, 0, 0])];
+    return [AutoMovieGeometrySolidVector.add(tragion, [150 + offset, 0, 0])];
   });
   assert.ok(readings.length >= 3);
   assert.ok(Math.abs(fitted.cheekbone![2] - (front + back) / 2) < 1e-9);
@@ -530,7 +530,7 @@ test("the final cheek fit retains the measured profile for both limits and an in
       traced = reads;
       measured.push(profile);
       const share = (front - profile.cheekbone![2]) / (front - back);
-      return [V.add(tragion, [150 + share - target, 0, 0])];
+      return [AutoMovieGeometrySolidVector.add(tragion, [150 + share - target, 0, 0])];
     });
     assert.deepEqual(notes.filter(({ contract }) => contract === "bitragionSubnasaleArc").map(({ detail }) => detail),
       target < 0 ? ["The two limits miss the requested 300 mm by 2 and 4 mm. Kept the closer limit."] : []);
@@ -570,8 +570,8 @@ test("exchanging unequal eye spacings leaves the reflected skull unchanged betwe
   const long = axial(22, 26);
   const short = axial(26, 22);
   for (const site of ["nasion", "pronasale", "vertex", "menton", "orbitale"] as const)
-    assert.ok(V.norm(V.sub(long.landmarks[site], short.landmarks[site])) < 1e-9, site);
-  assert.ok(V.norm(V.sub(long.tragion, short.tragion)) < 1e-9);
+    assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(long.landmarks[site], short.landmarks[site])) < 1e-9, site);
+  assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(long.tragion, short.tragion)) < 1e-9);
   assert.notEqual(first.landmarks.orbitale[0], wide.landmarks.orbitale[0]);
   for (const place of [1.91, 2.03, 2.11, 2.16]) for (const turn of [54, 65, 74, 81]) {
     const point = first.at(place, turn);
@@ -618,7 +618,7 @@ test("measureHumanHead stops a cheek tape once a limit is within 0.1 mm and boun
   // First limit misses 300 mm by 0.05 mm (< 0.1 mm MET): stops immediately without bracketing.
   fit(() => {
     ++tapeReads;
-    return [V.add(tragion, [150.025, 0, 0])];
+    return [AutoMovieGeometrySolidVector.add(tragion, [150.025, 0, 0])];
   });
   assert.equal(tapeReads, 1);
 });
@@ -632,13 +632,13 @@ test.each(["averageWoman", "averageMan"] as const)(
     const tape = (tragion: AutoMovieVector3Tuple, landmarks: Partial<IHumanHead["landmarks"]>): number => {
       const { subnasale, zygion, cheekbone, buccal } = landmarks;
       assert.ok(subnasale && zygion && cheekbone && buccal);
-      const normal = V.cross(V.sub(tragion, subnasale), [1, 0, 0]);
+      const normal = AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(tragion, subnasale), [1, 0, 0]);
       const cut = (from: AutoMovieVector3Tuple, direction: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
-        V.add(from, V.scale(direction, V.dot(normal, V.sub(subnasale, from)) / V.dot(normal, direction)));
+        AutoMovieGeometrySolidVector.add(from, AutoMovieGeometrySolidVector.scale(direction, AutoMovieGeometrySolidVector.dot(normal, AutoMovieGeometrySolidVector.sub(subnasale, from)) / AutoMovieGeometrySolidVector.dot(normal, direction)));
       const side = cut(zygion, [0, 1, 0]);
-      const cheek = cut(cheekbone, V.sub(buccal, cheekbone));
+      const cheek = cut(cheekbone, AutoMovieGeometrySolidVector.sub(buccal, cheekbone));
       assert.ok(cheek[1] < cheekbone[1] && cheek[1] > buccal[1]);
-      return 2 * (V.norm(V.sub(tragion, side)) + V.norm(V.sub(side, cheek)) + V.norm(V.sub(cheek, subnasale)));
+      return 2 * (AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(tragion, side)) + AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(side, cheek)) + AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(cheek, subnasale)));
     };
     const usual = layHumanHead(joints, body, identity, neck, []);
     const length = tape(usual.tragion, usual.landmarks);
@@ -652,7 +652,7 @@ test.each(["averageWoman", "averageMan"] as const)(
       assert.ok(Math.abs(tape(support.tragion, support.goals) - arc) < 0.1);
       const fitted = layHumanHead(joints, body, { ...identity, bitragionSubnasaleArc: arc }, neck, []);
       // Interpolation of the unchanged support still accumulates roundoff.
-      assert.ok(V.norm(V.sub(fitted.landmarks.zygion, usual.landmarks.zygion)) < 1e-9);
+      assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(fitted.landmarks.zygion, usual.landmarks.zygion)) < 1e-9);
     }
   },
 );
@@ -674,9 +674,9 @@ test.each(["averageWoman", "averageMan"] as const)(
           const [, y, z] = at(p, turn);
           return depth * (y - subnasale[1]) + rise * (z - subnasale[2]);
         };
-        const [x, , z] = k === 73 ? tragion : at(M.bracketedRoot(plane, 1.56, 2.4, 1e-7), turn);
+        const [x, , z] = k === 73 ? tragion : at(AutoMovieGeometryMath.bracketedRoot(plane, 1.56, 2.4, 1e-7), turn);
         if (k < 73 && z <= tragion[2]) continue;
-        const d = (subnasale[2] - z) * M.hypot(rise, depth) / depth;
+        const d = (subnasale[2] - z) * AutoMovieGeometryMath.hypot(rise, depth) / depth;
         while (points.length >= 2) {
           const [a, b] = points.at(-2)!;
           const [c, e] = points.at(-1)!;
@@ -686,7 +686,7 @@ test.each(["averageWoman", "averageMan"] as const)(
         points.push([x, d]);
       }
       return 2 * points.slice(1).reduce((sum, [x, d], i) =>
-        sum + M.hypot(x - points[i]![0], d - points[i]![1]), 0);
+        sum + AutoMovieGeometryMath.hypot(x - points[i]![0], d - points[i]![1]), 0);
     };
     const usual = length(layHumanHead(joints, body, identity, neck, []));
     for (const share of [0.99, 1.01]) {
@@ -883,7 +883,7 @@ test.each([2, 4])("the cheek line in %i fits needs only one measured breadth per
       let trials = 0;
       const sites = fit(() => {
         ++trials;
-        return [V.add(tragion, [149, 0, 0])];
+        return [AutoMovieGeometrySolidVector.add(tragion, [149, 0, 0])];
       });
       assert.equal(trials, 2);
       return { sites, notes };
@@ -916,7 +916,7 @@ test.each([2, 4])("the fixed levels of %i cheek trials come from one affine sect
       const profile = fit((sites) => {
         for (const name of ["cheekbone", "alarBase", "subpupil"] as const)
           assert.equal(sites[name]![1], goals[name]![1]);
-        return [V.add(tragion, [149 + i, 0, 0])];
+        return [AutoMovieGeometrySolidVector.add(tragion, [149 + i, 0, 0])];
       });
       samples.push(profile);
     }
@@ -962,9 +962,9 @@ test("coincident contradictory head sites refuse the landmark map and name the c
   const notes: IAutoMovieConstructionDiagnostic[] = [];
   const collapsedNeck: IHumanNeck = {
     at: (_place, turn) => [
-      50 * M.cos(M.radians(turn)),
+      50 * AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(turn)),
       joints.leftEye[1] - 120,
-      joints.leftEye[2] + 50 * M.sin(M.radians(turn)),
+      joints.leftEye[2] + 50 * AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(turn)),
     ],
   };
   const head = layHumanHead(joints, body, { ...identity, height: 220 }, collapsedNeck, notes);
@@ -988,9 +988,9 @@ test("approaching throat support thresholds from both sides produces bounded, co
   const evalAt = (neckShiftY: number) => {
     const shiftedNeck: IHumanNeck = {
       at: (place, turn) => [
-        radius * M.cos(M.radians(turn)),
+        radius * AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(turn)),
         root[1] + neckShiftY + (atlas[1] - root[1]) * place / 2,
-        root[0] + (atlas[0] - root[0]) * place / 2 + radius * M.sin(M.radians(turn)),
+        root[0] + (atlas[0] - root[0]) * place / 2 + radius * AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(turn)),
       ],
     };
     const notes: IAutoMovieConstructionDiagnostic[] = [];
@@ -1006,9 +1006,9 @@ test("approaching throat support thresholds from both sides produces bounded, co
   };
   const base = evalAt(0);
   // Successively halved perturbations around neutral must shrink smoothly (continuous control).
-  const stepA = V.norm(V.sub(evalAt(0.2).cheek, evalAt(-0.2).cheek));
-  const stepB = V.norm(V.sub(evalAt(0.1).cheek, evalAt(-0.1).cheek));
+  const stepA = AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(evalAt(0.2).cheek, evalAt(-0.2).cheek));
+  const stepB = AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(evalAt(0.1).cheek, evalAt(-0.1).cheek));
   assert.ok(stepB <= stepA + 0.05, JSON.stringify({ stepA, stepB }));
   // Verify throat, jaw, chinFloor, nape remain well-ordered across a small shift.
-  assert.ok(V.norm(V.sub(evalAt(0.05).throat, base.throat)) < 2);
+  assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(evalAt(0.05).throat, base.throat)) < 2);
 });

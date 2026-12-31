@@ -1,4 +1,4 @@
-import { AutoMovieGeometryDependency as Dependency } from "@automovie/geometry";
+import { AutoMovieGeometryDependency } from "@automovie/geometry";
 import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerRegistry,
@@ -74,7 +74,7 @@ export function orderValues(
       }
       return [...indices].sort((a, b) => a - b);
     });
-    const plan = Dependency.prepare(needs);
+    const plan = AutoMovieGeometryDependency.prepare(needs);
     if (plan.success) {
       const value: readonly AutoMovieKinematicsValueOrder.IStep[] = orderRings(needs).map(
         ({ members }): AutoMovieKinematicsValueOrder.IStep => {

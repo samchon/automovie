@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { FISHING_INPUTS } from "../../../executable/cases/internal/FISHING_INPUTS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
@@ -82,7 +82,7 @@ test("the fishing line passes through the carried guides as the blank bends", ()
 
 test("SpinningRod reports the original guides count before expanding its members", () => {
   for (const guides of [0, 2.5, 0x1_0000_0000]) {
-    const result = compiler.model.compile(
+    const result = archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeSpinningRod.create({ ...FISHING_INPUTS.rod, guides, bow: 0.12 }),
     );
     assert.ok(!result.success);

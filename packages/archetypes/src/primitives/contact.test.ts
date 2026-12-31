@@ -1,21 +1,22 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMoviePartFrame } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import {
-  AutoMovieArchetypeContact as Contact,
-  AutoMovieArchetypeHeldTool as Tool,
-  AutoMovieArchetypePart as A,
-  AutoMovieArchetypeRunner as Runner,
+  AutoMovieArchetypeContact,
+  AutoMovieArchetypeHeldTool,
+  AutoMovieArchetypePart,
+  AutoMovieArchetypeRunner,
 } from "../index";
 import { readPartProducts } from "../internal/test/part-changes/readPartProducts";
 
-test("states one grip in two unrelated compositions", () => {
+test("contact states one grip in two unrelated compositions", () => {
   const frame = { xyz: [-0.1, 0, 0], xyzw: [0, 0, 0, 1] } as const;
   const pin = { xyz: [0, 0.015, 0], xyzw: [0, 0, 0, 1] } as const;
   const edge = { xyz: [0.16, 0, 0], xyzw: [0, 0, 0, 1] } as const;
-  const grip = Contact.of({ frame, shape: { type: "grip", length: 0.2, radius: 0.015 } });
-  const bar = A.leaf({
+  const grip = AutoMovieArchetypeContact.of({ frame, shape: { type: "grip", length: 0.2, radius: 0.015 } });
+  const bar = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 0.4, height: 0.03, depth: 0.03 },
       material: "wood", weight: { type: "measured", kg: 1 },
@@ -25,22 +26,22 @@ test("states one grip in two unrelated compositions", () => {
       seat: { frame: { ...pin, xyz: [0, -0.015, 0] }, accepts: "base" },
       tip: { frame: edge, accepts: "both" },
     },
-    sites: { grip, edge: Contact.of({ frame: edge, shape: { type: "edge", length: 0.08 } }) },
+    sites: { grip, edge: AutoMovieArchetypeContact.of({ frame: edge, shape: { type: "edge", length: 0.08 } }) },
   });
-  const cart = Runner.part({
+  const cart = AutoMovieArchetypeRunner.part({
     base: "skid", body: bar,
-    gear: { bar: { at: A.ref("skid", "pin"), demand: { mount: "seat" }, part: bar } },
-    sites: { grip: A.ref("bar", "grip") },
+    gear: { bar: { at: AutoMovieArchetypePart.ref("skid", "pin"), demand: { mount: "seat" }, part: bar } },
+    sites: { grip: AutoMovieArchetypePart.ref("bar", "grip") },
   });
-  const shears = Tool.part({
+  const shears = AutoMovieArchetypeHeldTool.part({
     base: "bar", handle: bar,
     fittings: { blade: {
-      at: A.ref("bar", "pin"), part: bar, demand: { mount: "seat", sites: { edge: { surface: "line" } } },
+      at: AutoMovieArchetypePart.ref("bar", "pin"), part: bar, demand: { mount: "seat", sites: { edge: { surface: "line" } } },
       joint: { type: "hinge", range: [0, 45] },
     } },
-    grips: { grip: A.ref("bar", "grip"), other: A.ref("blade", "grip") },
-    ends: { left: A.ref("bar", "edge"), right: A.ref("blade", "edge") },
-    ports: { leftTip: A.ref("bar", "tip"), rightTip: A.ref("blade", "tip") },
+    grips: { grip: AutoMovieArchetypePart.ref("bar", "grip"), other: AutoMovieArchetypePart.ref("blade", "grip") },
+    ends: { left: AutoMovieArchetypePart.ref("bar", "edge"), right: AutoMovieArchetypePart.ref("blade", "edge") },
+    ports: { leftTip: AutoMovieArchetypePart.ref("bar", "tip"), rightTip: AutoMovieArchetypePart.ref("blade", "tip") },
   });
   const compiler = new AutoMovieCompiler();
   try {
@@ -69,12 +70,12 @@ test("states one grip in two unrelated compositions", () => {
   }
 });
 
-test("places each contact from a frame and preserves the free turn of a grip or rim", () => {
+test("contact places each contact from a frame and preserves the free turn of a grip or rim", () => {
   const compiler = new AutoMovieCompiler();
   try {
     const frame = { xyz: [0, 0.1, 0], xyzw: [0, 0, 0, 1] } as const;
     const mount = { frame: { ...frame, xyz: [0, 0, 0] }, accepts: "both" } as const;
-    const body = A.leaf({
+    const body = AutoMovieArchetypePart.leaf({
       element: {
         shape: { type: "box", width: 0.5, height: 0.2, depth: 0.5 },
         material: "wood", weight: { type: "measured", kg: 1 },
@@ -82,7 +83,7 @@ test("places each contact from a frame and preserves the free turn of a grip or 
       ports: { root: mount },
     });
     for (const length of [0.25, { operator: "*", left: 2, right: 0.125 }] as const) {
-      const contact = (shape: Contact.IInput["shape"]) => Contact.of({ frame, shape });
+      const contact = (shape: AutoMovieArchetypeContact.IInput["shape"]) => AutoMovieArchetypeContact.of({ frame, shape });
       const sites = {
         grip: contact({ type: "grip", length, radius: 0.02 }),
         edge: contact({ type: "edge", length }),
@@ -102,13 +103,13 @@ test("places each contact from a frame and preserves the free turn of a grip or 
           rotation: { x: 0, y: 0, z: 0, w: 1 },
         },
       });
-      const contacts = A.frame({ root: mount }, sites);
+      const contacts = AutoMovieArchetypePart.frame({ root: mount }, sites);
       assert.deepEqual(contacts, { type: "frame", ports: { root: mount }, sites });
-      const assembly = A.assemble({
+      const assembly = AutoMovieArchetypePart.assemble({
         base: "body",
-        uses: { body: A.use(body), contacts: A.use(contacts) },
-        joins: { fixed: A.fixed(A.ref("body", "root"), A.ref("contacts", "root")) },
-        sites: Object.fromEntries(Object.keys(sites).map((id) => [id, A.ref("contacts", id)])),
+        uses: { body: AutoMovieArchetypePart.use(body), contacts: AutoMovieArchetypePart.use(contacts) },
+        joins: { fixed: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "root"), AutoMovieArchetypePart.ref("contacts", "root")) },
+        sites: Object.fromEntries(Object.keys(sites).map((id) => [id, AutoMovieArchetypePart.ref("contacts", id)])),
       });
       const result = readPartProducts(compiler, assembly);
       assert.deepEqual(result.errors, []);
@@ -144,11 +145,226 @@ test("places each contact from a frame and preserves the free turn of a grip or 
         assert.deepEqual(surface.outline.map((p) => p.x).sort((a, b) => a - b), [-0.2, -0.2, 0.2, 0.2]);
       }
     }
-    const invalid = A.leaf({
-      ...body, sites: { edge: Contact.of({ frame, shape: { type: "edge", length: -0.1 } }) },
+    const invalid = AutoMovieArchetypePart.leaf({
+      ...body, sites: { edge: AutoMovieArchetypeContact.of({ frame, shape: { type: "edge", length: -0.1 } }) },
     });
     const error = readPartProducts(compiler, invalid).errors;
     assert.ok(error.some(({ path }) => path.includes("edge")), JSON.stringify(error));
+  } finally {
+    compiler.close();
+  }
+});
+
+test("contact handle and grip differ only in the turn about +X", () => {
+  const frame = { xyz: [0.1, 0.2, 0.3], xyzw: [0, 0, 0, 1] } as const;
+  const grip = AutoMovieArchetypeContact.of({ frame, shape: { type: "grip", length: 0.2, radius: 0.015 } });
+  const handle = AutoMovieArchetypeContact.of({ frame, shape: { type: "handle", length: 0.2, radius: 0.015 } });
+  const { holds: gripHolds, ...gripBody } = grip;
+  const { holds: handleHolds, ...handleBody } = handle;
+  assert.deepEqual(gripBody, handleBody);
+  assert.deepEqual(gripHolds, { turnX: { type: "open" } });
+  assert.equal(handleHolds, undefined);
+
+  const compiler = new AutoMovieCompiler();
+  try {
+    const bar = AutoMovieArchetypePart.leaf({
+      element: {
+        shape: { type: "box", width: 0.3, height: 0.03, depth: 0.03 },
+        material: "wood",
+        weight: { type: "measured", kg: 1 },
+      },
+      ports: {
+        root: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      },
+      sites: { grip, handle },
+    });
+    const result = readPartProducts(compiler, bar);
+    assert.deepEqual(result.errors, []);
+    const site = (id: string) => {
+      const found = result.sites?.find((one) => one.id === id);
+      assert.ok(found, id);
+      return found;
+    };
+    const gripSite = site("grip");
+    const handleSite = site("handle");
+    assert.deepEqual(gripSite.surface, handleSite.surface);
+    assert.deepEqual(gripSite.frame.translation, { x: 0.1, y: 0.2, z: 0.3 });
+    assert.deepEqual(handleSite.frame.translation, { x: 0.1, y: 0.2, z: 0.3 });
+    assert.ok(gripSite.surface?.type === "line");
+    assert.equal(gripSite.surface.radius, 0.015);
+    assert.deepEqual(gripSite.surface.points.map(({ x }) => x), [-0.1, 0.1]);
+    assert.deepEqual(gripSite.holds, { turnX: { type: "open" } });
+    assert.equal(handleSite.holds, undefined);
+  } finally {
+    compiler.close();
+  }
+});
+
+test("contact opening spans the sill and keeps its depth, width and height", () => {
+  const sill: IAutoMoviePartFrame = { xyz: [0.2, 0.3, 0.4], xyzw: [0, 0, 0, 1] };
+  const plain = AutoMovieArchetypeContact.of({ frame: sill, shape: { type: "opening", width: 0.9, height: 2 } });
+  const deep = AutoMovieArchetypeContact.of({
+    frame: sill,
+    shape: { type: "opening", width: 0.9, height: 2, depth: 0.2 },
+  });
+  assert.deepEqual(plain, {
+    frame: sill,
+    width: 0.9,
+    height: 2,
+    surface: { type: "span", length: 0.9 },
+  });
+  assert.deepEqual(deep, {
+    frame: sill,
+    width: 0.9,
+    height: 2,
+    depth: 0.2,
+    surface: { type: "rectangle", width: 0.9, depth: 0.2 },
+  });
+
+  const compiler = new AutoMovieCompiler();
+  try {
+    const leaf = (frame: typeof sill) => AutoMovieArchetypePart.leaf({
+      element: {
+        shape: { type: "box", width: 1, height: 1, depth: 1 },
+        material: "wood",
+        weight: { type: "measured", kg: 1 },
+      },
+      ports: {
+        root: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      },
+      sites: {
+        plain: AutoMovieArchetypeContact.of({ frame, shape: { type: "opening", width: 0.9, height: 2 } }),
+        deep: AutoMovieArchetypeContact.of({
+          frame,
+          shape: { type: "opening", width: 0.9, height: 2, depth: 0.2 },
+        }),
+      },
+    });
+    const place = (frame: typeof sill) => {
+      const result = readPartProducts(compiler, leaf(frame));
+      assert.deepEqual(result.errors, []);
+      const read = (id: string) => {
+        const found = result.sites?.find((one) => one.id === id);
+        assert.ok(found, id);
+        return found;
+      };
+      return { plain: read("plain"), deep: read("deep") };
+    };
+    const rest = place(sill);
+    const moved = place({ ...sill, xyz: [0.2, 0.4, 0.4] });
+    for (const { plain: span, deep: slab } of [rest, moved]) {
+      assert.equal(span.width, 0.9);
+      assert.equal(span.height, 2);
+      assert.equal(span.depth, undefined);
+      assert.equal(span.holds, undefined);
+      assert.ok(span.surface?.type === "line");
+      assert.deepEqual(span.surface.points.map(({ x, y, z }) => [x, y, z]), [
+        [-0.45, 0, 0],
+        [0.45, 0, 0],
+      ]);
+      assert.equal(span.surface.radius, 0);
+      assert.equal(slab.width, 0.9);
+      assert.equal(slab.height, 2);
+      assert.equal(slab.depth, 0.2);
+      assert.equal(slab.holds, undefined);
+      assert.ok(slab.surface?.type === "patch");
+      const xs = slab.surface.outline.map(({ x }) => x).sort((left, right) => left - right);
+      const zs = slab.surface.outline.map(({ z }) => z).sort((left, right) => left - right);
+      assert.deepEqual(xs, [-0.45, -0.45, 0.45, 0.45]);
+      assert.deepEqual(zs, [-0.1, -0.1, 0.1, 0.1]);
+    }
+    assert.deepEqual(rest.plain.frame.translation, { x: 0.2, y: 0.3, z: 0.4 });
+    assert.deepEqual(moved.plain.frame.translation, { x: 0.2, y: 0.4, z: 0.4 });
+    assert.deepEqual(rest.deep.frame.translation, rest.plain.frame.translation);
+    assert.deepEqual(moved.deep.frame.translation, moved.plain.frame.translation);
+    assert.deepEqual(moved.plain.surface, rest.plain.surface);
+    assert.deepEqual(moved.deep.surface, rest.deep.surface);
+  } finally {
+    compiler.close();
+  }
+});
+
+test("contact point stays at its frame with +Y out and no size", () => {
+  const frame = { xyz: [0.3, -0.2, 0.5], xyzw: [0, 0, 0, 1] } as const;
+  const point = AutoMovieArchetypeContact.of({ frame, shape: { type: "point" } });
+  assert.deepEqual(point, { frame, surface: { type: "point" } });
+
+  const compiler = new AutoMovieCompiler();
+  try {
+    const leaf = AutoMovieArchetypePart.leaf({
+      element: {
+        shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+        material: "wood",
+        weight: { type: "measured", kg: 1 },
+      },
+      ports: {
+        root: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      },
+      sites: { point },
+    });
+    const result = readPartProducts(compiler, leaf);
+    assert.deepEqual(result.errors, []);
+    const site = result.sites?.find((one) => one.id === "point");
+    assert.ok(site, "point");
+    assert.deepEqual(site.frame.translation, { x: 0.3, y: -0.2, z: 0.5 });
+    assert.deepEqual(site.surface, { type: "point" });
+    assert.equal(site.width, undefined);
+    assert.equal(site.depth, undefined);
+    assert.equal(site.height, undefined);
+    assert.equal(site.holds, undefined);
+  } finally {
+    compiler.close();
+  }
+});
+
+test("contact reports two independent faults in order and keeps a connected sound sibling", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const frame = { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] } as const;
+    const good = AutoMovieArchetypePart.leaf({
+      element: {
+        shape: { type: "box", width: 0.2, height: 0.1, depth: 0.1 },
+        material: "wood",
+        weight: { type: "measured", kg: 1 },
+      },
+      ports: {
+        mount: { frame: { xyz: [0, 0.05, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      },
+      sites: {
+        held: AutoMovieArchetypeContact.of({ frame, shape: { type: "handle", length: 0.2, radius: 0.015 } }),
+      },
+    });
+    const bad = AutoMovieArchetypePart.leaf({
+      element: {
+        shape: { type: "box", width: 0.2, height: 0.1, depth: 0.1 },
+        material: "wood",
+        weight: { type: "measured", kg: -1 },
+      },
+      ports: {
+        mount: { frame: { xyz: [0, -0.05, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      },
+      sites: {
+        edge: AutoMovieArchetypeContact.of({ frame, shape: { type: "edge", length: -0.1 } }),
+      },
+    });
+    const result = readPartProducts(
+      compiler,
+      AutoMovieArchetypePart.assemble({
+        base: "good",
+        uses: { good: AutoMovieArchetypePart.use(good), bad: AutoMovieArchetypePart.use(bad) },
+        joins: { connected: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("good", "mount"), AutoMovieArchetypePart.ref("bad", "mount")) },
+      }),
+    );
+    assert.deepEqual(
+      result.errors.map(({ kind, path, value }) => ({ kind, path, value })),
+      [
+        { kind: "range", path: "$.root.uses.bad.sites.edge.surface", value: null },
+        { kind: "range", path: "$.root.uses.bad.element.weight.kg", value: -1 },
+      ],
+    );
+    assert.deepEqual(result.errors.filter(({ kind }) => kind === "reference"), []);
+    assert.deepEqual(result.errors.filter(({ path }) => path.startsWith("$.root.uses.good")), []);
+    assert.ok(result.weight !== null && Math.abs(result.weight.mass - 1) <= 1e-9);
   } finally {
     compiler.close();
   }

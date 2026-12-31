@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryUnitStepOperations,
   type AutoMovieGeometryLoftAssembly,
 } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple } from "@automovie/interface";
@@ -76,8 +76,8 @@ export function seatHumanHead(
   // half a neck radius. The rising tape leaves half that height
   // at the nape unless the occiput stands well off the neck.
   const rise = girdle / 2;
-  const level = V.dot(atlas.along, atlas.origin);
-  const below = (p: AutoMovieVector3Tuple): number => level - V.dot(atlas.along, p);
+  const level = AutoMovieGeometrySolidVector.dot(atlas.along, atlas.origin);
+  const below = (p: AutoMovieVector3Tuple): number => level - AutoMovieGeometrySolidVector.dot(atlas.along, p);
   // Join the two nape profiles with zero slope and curvature of the
   // displacement at both ends. For a gap g across a height h, the
   // quintic's peak slope is 15g/(8h) and its peak second derivative
@@ -114,10 +114,10 @@ export function seatHumanHead(
       if (touching) {
         if (!contact) {
           ray = trunk.bearing(point, place).out;
-          contact = V.sub(point, V.scale(ray, gap));
+          contact = AutoMovieGeometrySolidVector.sub(point, AutoMovieGeometrySolidVector.scale(ray, gap));
         }
         const skin = contact;
-        const ahead = V.dot(V.sub(point, skin), trunk.frame(place).front) / gap;
+        const ahead = AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(point, skin), trunk.frame(place).front) / gap;
         // The tape is oblique. Its rear climbs toward the atlas
         // while its side passes below the angle of the jaw. Release
         // the side over the full rise and the back over its own
@@ -132,16 +132,16 @@ export function seatHumanHead(
         // ahead of the side. Read its bearing about the section
         // centre even where it is displaced from the line of bones.
         base ??= trunk.frame(tip);
-        const high = U.smoothstepBetween(0, rise, V.dot(base.along, V.sub(point, base.origin)));
-        const floor = U.smoothstepBetween(0.5, 1, ahead + 0.5 * high);
+        const high = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, rise, AutoMovieGeometrySolidVector.dot(base.along, AutoMovieGeometrySolidVector.sub(point, base.origin)));
+        const floor = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.5, 1, ahead + 0.5 * high);
         // The same contact range limits the outward correction.
         // The cubic has zero slope both on the section and where
         // it leaves the inner skin alone.
         const free = gap < 0
-          ? U.smoothstepBetween(0, room, -gap)
-          : U.smoothstepBetween(room, rise, gap);
+          ? AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, room, -gap)
+          : AutoMovieGeometryUnitStepOperations.smoothstepBetween(room, rise, gap);
         const t = Math.min(1, distance / band);
-        const smooth = U.smoothstep(t);
+        const smooth = AutoMovieGeometryUnitStepOperations.smoothstep(t);
         const arc = t * t * t * (10 + t * (6 * t - 15));
         // Where the occiput is already turning, let its curvature
         // survive at the atlas too. The quartic t³(4 - 3t) has zero
@@ -152,7 +152,7 @@ export function seatHumanHead(
           ? smooth + back * back * (profile.parallel * (arc - smooth) - 3 * profile.steep * bend * bend)
           : smooth;
         const weight = (1 - floor) * contactShare * (1 - free);
-        seated = weight === 1 ? skin : V.combine([[weight, skin], [1 - weight, point]]);
+        seated = weight === 1 ? skin : AutoMovieGeometrySolidVector.combine([[weight, skin], [1 - weight, point]]);
       }
       if (place >= tip) return seated;
       const startPlace: number = from(k);
@@ -167,11 +167,11 @@ export function seatHumanHead(
       // exposed curvature at t = 0 and keep the value, slope and
       // curvature at the closing ring. Squaring the rear component
       // returns to the original dive with zero slope at the sides.
-      const back = AutoMovieGeometryMath.clamp(-V.dot(out, front), 0, 1);
+      const back = AutoMovieGeometryMath.clamp(-AutoMovieGeometrySolidVector.dot(out, front), 0, 1);
       const left = 1 - way;
       const dive = way * way * (1 - back * back * left * left * left);
       const share = dive * AutoMovieGeometryMath.exp(-apart * apart);
-      return V.combine([[1 - share, seated], [share, origin], [share * middle, front], [share * ring, out]]);
+      return AutoMovieGeometrySolidVector.combine([[1 - share, seated], [share, origin], [share * middle, front], [share * ring, out]]);
     };
     // Neighbouring mirror columns usually lie in the same tilted
     // section of the neck. Read that section while its curves are
@@ -186,7 +186,7 @@ export function seatHumanHead(
   // Even samples beyond the tip close on this one buried section.
   const section = rootSection(head.rows[0]!, rows[1], frame, ring);
   rows[0] = section.map(([left, ahead]) =>
-    V.combine([[1, centre], [left, frame.side], [ahead, frame.front]]));
+    AutoMovieGeometrySolidVector.combine([[1, centre], [left, frame.side], [ahead, frame.front]]));
   return { ...head, rows, start: centre };
 }
 
@@ -229,22 +229,22 @@ function napeProfile(
   const t = from / (from - to);
   const a = rows[low]![column]!;
   const b = rows[high]![column]!;
-  const skin = V.combine([[1 - t, a], [t, b]]);
+  const skin = AutoMovieGeometrySolidVector.combine([[1 - t, a], [t, b]]);
   const level = trunk.reach.to;
   let radial: AutoMovieVector3Tuple | undefined;
   const gap = Math.abs(trunk.over(skin, level, (contact, centre) => {
-    if (centre) radial = V.unit(V.sub(contact, centre)) ?? undefined;
+    if (centre) radial = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(contact, centre)) ?? undefined;
   }));
   const ray = radial ?? trunk.bearing(skin, level).out;
-  const lean = Math.abs(V.dot(ray, V.sub(b, a))) / (from - to);
-  const slant = gap > 0 ? U.smoothstepBetween(0, gap, rise * lean) : 0;
+  const lean = Math.abs(AutoMovieGeometrySolidVector.dot(ray, AutoMovieGeometrySolidVector.sub(b, a))) / (from - to);
+  const slant = gap > 0 ? AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, gap, rise * lean) : 0;
   // The derivative bound varies from the quintic to the cubic as
   // the meridian turns away from the atlas. Keep the release inside
   // the available neck height plus one contact width.
   const curvature = 10 / Math.sqrt(3);
   const round = Math.sqrt((curvature + (6 - curvature) * slant) * ROUND * gap);
   const height = Math.min(rise + room, Math.max(room, 2 * gap, round));
-  const parallel = U.smoothstepBetween(rise, rise / 2, height);
+  const parallel = AutoMovieGeometryUnitStepOperations.smoothstepBetween(rise, rise / 2, height);
   return { height, parallel, steep: slant * (1 - parallel) };
 }
 
@@ -261,9 +261,9 @@ function rootSection(
   ): AutoMovieVector2Tuple[] | null => {
     const rays: AutoMovieVector2Tuple[] = [];
     for (const point of points) {
-      const off = V.sub(point, pole);
-      const x = V.dot(off, side);
-      const y = V.dot(off, front);
+      const off = AutoMovieGeometrySolidVector.sub(point, pole);
+      const x = AutoMovieGeometrySolidVector.dot(off, side);
+      const y = AutoMovieGeometrySolidVector.dot(off, front);
       const span = Math.sqrt(x * x + y * y);
       if (span === 0) return null;
       rays.push([radius * x / span, radius * y / span]);
@@ -287,13 +287,13 @@ function rootSection(
     if (adjacent) return adjacent;
   }
   if (row.length % 2 === 0) {
-    const centre = V.scale(V.add(row[0]!, row[row.length / 2]!), 0.5);
+    const centre = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(row[0]!, row[row.length / 2]!), 0.5);
     const own = project(row, centre);
     if (own) return own;
   }
   // A folded projection still has a perimeter. Only a collapsed
   // outline lacks distinct arc lengths for its columns.
-  const lengths = row.map((p, i) => V.norm(V.sub(row[(i + 1) % row.length]!, p)));
+  const lengths = row.map((p, i) => AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(row[(i + 1) % row.length]!, p)));
   const whole = lengths.reduce((sum, length) => sum + length, 0);
   const distinct = lengths.every((length) => length > 0 && length < whole / 2);
   let walked = 0;
@@ -322,11 +322,11 @@ function roomOf({ at, frame, reach }: ITrunk, from: number, deep: number): IRoom
   const { origin, front } = section;
   const fore = at(from, 90);
   const back = at(from, -90);
-  const middle: number = V.dot(
+  const middle: number = AutoMovieGeometrySolidVector.dot(
     front,
-    V.sub(V.scale(V.add(fore, back), 0.5), origin),
+    AutoMovieGeometrySolidVector.sub(AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(fore, back), 0.5), origin),
   );
-  const centre: AutoMovieVector3Tuple = V.add(origin, V.scale(front, middle));
+  const centre: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(origin, AutoMovieGeometrySolidVector.scale(front, middle));
   let room: number = Infinity;
   let previous: number | undefined;
   for (let i = -AROUND.steps; i <= AROUND.steps; ++i) {
@@ -341,7 +341,7 @@ function roomOf({ at, frame, reach }: ITrunk, from: number, deep: number): IRoom
         : place === from && turn === -90
           ? back
           : at(place, turn);
-      room = Math.min(room, V.norm(V.sub(point, centre)));
+      room = Math.min(room, AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(point, centre)));
     }
   }
   return { middle, ring: Math.max(KEPT * room, room - deep), centre, frame: section };

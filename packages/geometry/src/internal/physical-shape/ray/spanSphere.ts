@@ -9,6 +9,8 @@ import { dot } from "../../vectors/vector3/dot";
 import { scale } from "../../vectors/vector3/scale";
 import { subtract } from "../../vectors/vector3/subtract";
 import type { IPhysicalShapeRaySpan } from "./IPhysicalShapeRaySpan";
+import type { IRayLine } from "./IRayLine";
+import { missesBall } from "./missesBall";
 import { roundRayRoot } from "./roundRayRoot";
 
 const MIN_UNSCALED: number = powerOfTwo(-511);
@@ -23,6 +25,7 @@ const DOWN: number = powerOfTwo(-600);
  * far away loses no digits to the difference of two large squares.
  *
  * @param along The line's unit direction.
+ * @param line The same line where its frame turned it. It replaces `from` and `along`.
  */
 export function spanSphere(
   from: IAutoMovieVector3,
@@ -31,9 +34,12 @@ export function spanSphere(
   radius: number,
   reach: number = Infinity,
   refine: boolean = false,
-  line?: readonly bigint[],
+  line?: IRayLine,
 ): IPhysicalShapeRaySpan | undefined {
-  if (line) return exactSpan(from, along, centre, radius, reach, line);
+  if (line)
+    return line.near && missesBall(line.near, centre, radius)
+      ? undefined
+      : exactSpan(from, along, centre, radius, reach, line.grid());
   if (refine) return exactSpan(from, along, centre, radius, reach);
   const away: IAutoMovieVector3 = subtract(from, centre);
   const speed: number = dot(along, along);
@@ -128,22 +134,29 @@ function exactSpan(
   const entry = { interior: true, squared: disc, radius: -centreTime, denominator: speed, scale: 0 };
   const enter: number = roundRayRoot(entry);
   const leave: number = roundRayRoot({ ...entry, interior: false });
-  // Keep 64 significant bits of the root for the unit normal.
-  const bits: bigint = BigInt(Math.max(0, 64 - Math.ceil(disc.toString(2).length / 2)));
-  const root: bigint = integerSqrt(disc << (2n * bits));
+  let normal: IAutoMovieVector3 | undefined;
   return {
     enter,
     leave,
     entry,
-    normal: { x: normal(x, a), y: normal(y, b), z: normal(z, c) },
+    get normal(): IAutoMovieVector3 {
+      return (normal ??= outward());
+    },
     ...(leave === 0 && centreTime < 0n && constant > 0n && { behind: true }),
   };
 
-  function normal(position: bigint, direction: bigint): number {
-    const projection: bigint = position * speed + direction * centreTime;
-    return roundMotionKeyFraction({
-      numerator: (projection << bits) - direction * root,
-      denominator: (speed * r) << bits,
-    });
+  /** The normal takes a root of its own, which a reader of the distance alone never needs. */
+  function outward(): IAutoMovieVector3 {
+    // Keep 64 significant bits of the root for the unit normal.
+    const bits: bigint = BigInt(Math.max(0, 64 - Math.ceil(disc.toString(2).length / 2)));
+    const root: bigint = integerSqrt(disc << (2n * bits));
+    const turned = (position: bigint, direction: bigint): number => {
+      const projection: bigint = position * speed + direction * centreTime;
+      return roundMotionKeyFraction({
+        numerator: (projection << bits) - direction * root,
+        denominator: (speed * r) << bits,
+      });
+    };
+    return { x: turned(x, a), y: turned(y, b), z: turned(z, c) };
   }
 }

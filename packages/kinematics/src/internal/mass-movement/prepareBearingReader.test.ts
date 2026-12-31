@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -29,8 +29,8 @@ test.each([1, 1e200])("the friction sign is independent of force scale %s", (sca
 });
 
 test("two collinear supports retain the same pressure segment across load changes and undo", (): void => {
-  const zero: Vector = { x: 0, y: 0, z: 0 };
-  const gravity: Vector = { x: 0, y: -8, z: 0 };
+  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const gravity: IAutoMovieVector3 = { x: 0, y: -8, z: 0 };
   const contacts: AutoMovieKinematicsMassSupport.IContact[] = [-0.5, 0.5].map((x, relation) => ({
     relation, normal: { ...zero, y: 1 }, friction: relation === 0 ? 0.5 : 0.75,
     corners: [{ ...zero, x }], force: null, share: null, most: null, pull: null, habit: null,
@@ -60,10 +60,10 @@ test("two collinear supports retain the same pressure segment across load change
 });
 
 test("a point support uses the lever arm of the load for rounding, even at the origin", (): void => {
-  const zero: Vector = { x: 0, y: 0, z: 0 };
-  const gravity: Vector = { x: 0, y: -1, z: 0 };
+  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const gravity: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
   for (const scale of [1 / 16, 1, 8]) {
-    const corner: Vector = scale === 1 ? zero : { x: 3, y: -2, z: 1 };
+    const corner: IAutoMovieVector3 = scale === 1 ? zero : { x: 3, y: -2, z: 1 };
     const contact: AutoMovieKinematicsMassSupport.IContact = {
       normal: { x: 0, y: 1, z: 0 }, friction: 0.5, relation: 0, corners: [corner],
       force: null, share: null, most: null, pull: null, habit: null,
@@ -72,8 +72,8 @@ test("a point support uses the lever arm of the load for rounding, even at the o
     const reader: IBearingReader = prepareBearingReader([contact], gravity, tolerance);
     for (const height of [scale, 0, scale])
       for (const x of [Number.EPSILON, -1 / 8, 0, 1 / 8, -Number.EPSILON]) {
-        const centre: Vector = { ...corner, y: corner.y + height };
-        const force: Vector = { x, y: 1, z: 0 };
+        const centre: IAutoMovieVector3 = { ...corner, y: corner.y + height };
+        const force: IAutoMovieVector3 = { x, y: 1, z: 0 };
         const full = acceptStaged(AutoMovieKinematicsMassSupport.measure({
           mass: 1, gravity, centre, acceleration: { x, y: 0, z: 0 },
           turning: zero, force: zero, moment: zero, contacts: [contact], tolerance, loads: true,
@@ -92,8 +92,8 @@ test("a point support uses the lever arm of the load for rounding, even at the o
 });
 
 test("a diagonal force through a point imposes no yaw couple at any height", (): void => {
-  const zero: Vector = { x: 0, y: 0, z: 0 };
-  const gravity: Vector = { x: 0, y: -9.81, z: 0 };
+  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const gravity: IAutoMovieVector3 = { x: 0, y: -9.81, z: 0 };
   const contact: AutoMovieKinematicsMassSupport.IContact = {
     normal: { x: 0, y: 1, z: 0 }, friction: 0.5, relation: 0, corners: [zero],
     force: null, share: null, most: null, pull: null, habit: null,
@@ -101,9 +101,9 @@ test("a diagonal force through a point imposes no yaw couple at any height", ():
   const reader = prepareBearingReader([contact], gravity, 1e-6);
   for (const y of [0.1, 2.5, 0.1]) {
     for (const x of [1, -1, 0.75]) {
-      const acceleration: Vector = { x, y: 0, z: 1.25 };
-      const force: Vector = V.subtract(acceleration, gravity);
-      const centre: Vector = V.scale(force, y / force.y);
+      const acceleration: IAutoMovieVector3 = { x, y: 0, z: 1.25 };
+      const force: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(acceleration, gravity);
+      const centre: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(force, y / force.y);
       const full = acceptStaged(AutoMovieKinematicsMassSupport.measure({
         mass: 1, gravity, centre, acceleration, turning: zero, force: zero, moment: zero,
         contacts: [contact], tolerance: 1e-6, loads: true,
@@ -120,11 +120,11 @@ test("a diagonal force through a point imposes no yaw couple at any height", ():
 });
 
 test.each([1, 4])("a yaw couple on a square of half-width %i preserves the reachable edge", (size: number): void => {
-  const gravity: Vector = { x: 0, y: -1, z: 0 };
-  const up: Vector = { x: 0, y: 1, z: 0 };
+  const gravity: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
+  const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const plate: AutoMovieKinematicsMassSupport.IContact = {
     normal: up, friction: 0.5, relation: 0, force: null, share: null, most: null, pull: null, habit: null,
-    corners: [-size, size].flatMap((x: number): Vector[] => [-size, size].map((z: number): Vector => ({ x, y: 0, z }))),
+    corners: [-size, size].flatMap((x: number): IAutoMovieVector3[] => [-size, size].map((z: number): IAutoMovieVector3 => ({ x, y: 0, z }))),
   };
   const tolerance: number = 1e-5 * size;
   const reader: IBearingReader = prepareBearingReader([plate], gravity, tolerance);
@@ -132,7 +132,7 @@ test.each([1, 4])("a yaw couple on a square of half-width %i preserves the reach
   // This works across its middle half, so the feasible octagon contains the inscribed disk.
   const load: IMassLoad = { force: up, moment: { x: 0, y: 0.1 * size, z: 0 } };
   for (const x of [1, 1.2, 0, -1.2, -1, 0]) {
-    const centre: Vector = { x: x * size, y: size, z: 0 };
+    const centre: IAutoMovieVector3 = { x: x * size, y: size, z: 0 };
     const expected: number = size * (1 - Math.abs(x));
     const exact: number = acceptStaged(reader.read(load, centre, true));
     const sign: number = acceptStaged(reader.read(load, centre, false));
@@ -147,19 +147,19 @@ test.each([
   [1 / 1_048_576, 33_554_432],
   [32 * Number.EPSILON, 0],
 ] as const)("a yaw couple trims the same corner at friction %s and offset %s", (friction: number, offset: number): void => {
-  const gravity: Vector = { x: 0, y: -1, z: 0 };
-  const up: Vector = { x: 0, y: 1, z: 0 };
-  const zero: Vector = { x: 0, y: 0, z: 0 };
+  const gravity: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
+  const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const plate: AutoMovieKinematicsMassSupport.IContact = {
     normal: up, friction, relation: 0, force: null, share: null, most: null, pull: null, habit: null,
-    corners: [-1, 1].flatMap((x: number): Vector[] => [-1, 1].map((z: number): Vector => ({ x: offset + x, y: 0, z }))),
+    corners: [-1, 1].flatMap((x: number): IAutoMovieVector3[] => [-1, 1].map((z: number): IAutoMovieVector3 => ({ x: offset + x, y: 0, z }))),
   };
   const tolerance: number = 1e-5;
   const reader: IBearingReader = prepareBearingReader([plate], gravity, tolerance);
-  const moment: Vector = { ...zero, y: friction / 2 };
+  const moment: IAutoMovieVector3 = { ...zero, y: friction / 2 };
   // At the top right corner the sum of horizontal and vertical setbacks
   // must be at least torque / friction. Both adjacent edges attain this cut.
-  const centre: Vector = { x: offset + 1, y: 1, z: 1 };
+  const centre: IAutoMovieVector3 = { x: offset + 1, y: 1, z: 1 };
   const expected: number = -0.5 / Math.sqrt(2);
   function measure(z: number): AutoMovieKinematicsMassSupport.ISupport {
     return acceptStaged(AutoMovieKinematicsMassSupport.measure({
@@ -182,9 +182,9 @@ test.each([
 });
 
 test.each([null, 0, 10])("idle and loaded reads of a contact prescribing %s N agree with the same direct question", (force): void => {
-  const gravity: Vector = { x: 0, y: -10, z: 0 };
-  const zero: Vector = { x: 0, y: 0, z: 0 };
-  const up: Vector = { x: 0, y: 1, z: 0 };
+  const gravity: IAutoMovieVector3 = { x: 0, y: -10, z: 0 };
+  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const contacts: readonly AutoMovieKinematicsMassSupport.IContact[] = [{
     relation: 4,
     normal: up,
@@ -198,7 +198,7 @@ test.each([null, 0, 10])("idle and loaded reads of a contact prescribing %s N ag
   }];
   const reader = prepareBearingReader(contacts, gravity, 1e-6);
   for (const supported of [true, false, true, false]) {
-    const load: IMassLoad = { force: supported ? V.scale(up, 10) : zero, moment: zero };
+    const load: IMassLoad = { force: supported ? AutoMovieGeometryVector3.scale(up, 10) : zero, moment: zero };
     const expected: number = supported ? (force === 0 ? -Infinity : 1) : (force === 10 ? -Infinity : Infinity);
     const direct: readonly number[] = [false, true].map((fall) =>
       acceptStaged(AutoMovieKinematicsMassSupport.measure({
@@ -207,7 +207,7 @@ test.each([null, 0, 10])("idle and loaded reads of a contact prescribing %s N ag
         centre: up,
         acceleration: !supported && fall ? gravity : zero,
         turning: zero,
-        force: !supported && !fall ? V.scale(up, 10) : zero,
+        force: !supported && !fall ? AutoMovieGeometryVector3.scale(up, 10) : zero,
         moment: zero,
         contacts,
         tolerance: 1e-6,
@@ -231,8 +231,8 @@ test.each([null, 0, 10])("idle and loaded reads of a contact prescribing %s N ag
 });
 
 test.each([2, 7])("a moving point beneath %i kg needs the moment of its force about the centre", (mass): void => {
-  const zero: Vector = { x: 0, y: 0, z: 0 };
-  const gravity: Vector = { x: 0, y: -9.81, z: 0 };
+  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const gravity: IAutoMovieVector3 = { x: 0, y: -9.81, z: 0 };
   const contact = (x: number): AutoMovieKinematicsMassSupport.IContact => ({
     relation: 1,
     normal: { x: 0, y: 1, z: 0 },
@@ -248,14 +248,14 @@ test.each([2, 7])("a moving point beneath %i kg needs the moment of its force ab
   const tolerance: number = 1e-6;
   const same = prepareBearingReader([original], gravity, tolerance);
   for (const height of [0, 0.1, 0.2]) {
-    const centre: Vector = { x: 0, y: 1 + height, z: 0 };
+    const centre: IAutoMovieVector3 = { x: 0, y: 1 + height, z: 0 };
     for (const x of [0.75, -0.75, 0]) {
-      const acceleration: Vector = { x, y: 0, z: 0 };
-      const force: Vector = V.scale(V.subtract(acceleration, gravity), mass);
+      const acceleration: IAutoMovieVector3 = { x, y: 0, z: 0 };
+      const force: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(acceleration, gravity), mass);
       const arm: number = height * x / -gravity.y;
       for (const mode of ["upright", "turn", "offset"]) {
         const point = mode === "offset" ? contact(-arm) : original;
-        const moment: Vector = mode === "turn" ? { x: 0, y: 0, z: height * force.x } : zero;
+        const moment: IAutoMovieVector3 = mode === "turn" ? { x: 0, y: 0, z: height * force.x } : zero;
         const support = acceptStaged(AutoMovieKinematicsMassSupport.measure({
           mass, gravity, centre, acceleration, turning: moment, force: zero, moment: zero,
           contacts: [point], tolerance, loads: true,
@@ -272,9 +272,9 @@ test.each([2, 7])("a moving point beneath %i kg needs the moment of its force ab
         else {
           assert.ok(support.loads && support.loads.length === 1, label);
           const load = support.loads[0]!;
-          assert.ok(V.distance(load.force, force) <= tolerance, label);
-          assert.ok(V.distance(load.point, point.corners[0]!) <= tolerance, label);
-          assert.ok(V.length(load.moment) <= tolerance, label);
+          assert.ok(AutoMovieGeometryVector3.distance(load.force, force) <= tolerance, label);
+          assert.ok(AutoMovieGeometryVector3.distance(load.point, point.corners[0]!) <= tolerance, label);
+          assert.ok(AutoMovieGeometryVector3.length(load.moment) <= tolerance, label);
         }
       }
     }
@@ -282,8 +282,8 @@ test.each([2, 7])("a moving point beneath %i kg needs the moment of its force ab
 });
 
 test("fixed contacts change frame only for forces across or against gravity", (): void => {
-  const gravity: Vector = { x: 0, y: -9.81, z: 0 };
-  const normal: Vector = V.normalize({ x: 0.2, y: 1, z: 0 });
+  const gravity: IAutoMovieVector3 = { x: 0, y: -9.81, z: 0 };
+  const normal: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize({ x: 0.2, y: 1, z: 0 });
   const floor: AutoMovieKinematicsMassSupport.IContact = {
     relation: 0,
     normal,
@@ -302,7 +302,7 @@ test("fixed contacts change frame only for forces across or against gravity", ()
   };
   let turns: number = 0;
   const reader = prepareBearingReader(
-    [{ ...floor, get normal(): Vector { ++turns; return normal; } }],
+    [{ ...floor, get normal(): IAutoMovieVector3 { ++turns; return normal; } }],
     gravity,
     1e-3,
     prepareBoundedSupportSolver(),
@@ -312,7 +312,7 @@ test("fixed contacts change frame only for forces across or against gravity", ()
     { force: { x: 1, y: 20, z: 0 }, moment: { x: 0, y: -2, z: 0 } },
     { force: { x: 1, y: -1, z: 0 }, moment: { x: 0, y: 1, z: 0 } },
   ];
-  const outside: Vector = { x: 3, y: 0.4, z: 0.5 };
+  const outside: IAutoMovieVector3 = { x: 3, y: 0.4, z: 0.5 };
   const expected = loads.map((load) =>
     prepareBearingReader([floor], gravity, 1e-3).read(load, outside),
   );

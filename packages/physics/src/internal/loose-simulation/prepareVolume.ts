@@ -45,14 +45,15 @@ export function prepareVolume(
     ];
     const six: number = dot(u, turns[0]);
     sizes[cell] = Math.abs(six) / 6;
-    // Signed volume can overflow to ±Infinity or become NaN on huge coordinates; only finite nonzero cells have valid slopes.
-    if (!(six > -Infinity && six < Infinity) || six === 0) continue;
-    orientations[cell] = Math.sign(six);
-    for (const [k, turn] of turns.entries())
-      for (let axis: number = 0; axis < 3; ++axis) {
-        slopes[12 * cell + 3 * (k + 1) + axis] = turn[axis] / six;
-        slopes[12 * cell + axis] -= turn[axis] / six;
-      }
+    // A volume that vanished or overflowed has no slopes. It is told below.
+    if (sizes[cell]! > 0 && sizes[cell]! < Infinity) {
+      orientations[cell] = Math.sign(six);
+      for (const [k, turn] of turns.entries())
+        for (let axis: number = 0; axis < 3; ++axis) {
+          slopes[12 * cell + 3 * (k + 1) + axis] = turn[axis] / six;
+          slopes[12 * cell + axis] -= turn[axis] / six;
+        }
+    }
   }
   const empty: readonly number[] = [...sizes].flatMap(
     (size, cell) => (size > 0 && size < Infinity ? [] : [cell]),

@@ -7,7 +7,7 @@ import { assertPieceColors } from "../../../internal/test/archetypes/assertPiece
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeTableTennisTable as TableTennisTable } from "./AutoMovieArchetypeTableTennisTable";
+import { AutoMovieArchetypeTableTennisTable } from "./AutoMovieArchetypeTableTennisTable";
 
 test("places the net posts on clamps below the top and insets the legs", () => {
   const sizes = {
@@ -17,7 +17,7 @@ test("places the net posts on clamps below the top and insets the legs", () => {
     colors: { top: "#124563", net: "#224564", band: "#324565", stand: "#424566" },
   };
   const fine = { ...sizes, netMesh: 0.04, netDensity: 16, twine: 0.002 };
-  const part = TableTennisTable.part(fine);
+  const part = AutoMovieArchetypeTableTennisTable.part(fine);
   const compiler = new AutoMovieCompiler();
   try {
     const product = readPartProducts(compiler, part);
@@ -42,7 +42,7 @@ test("places the net posts on clamps below the top and insets the legs", () => {
     const topZ = top.outline.map(({ z }) => z);
     assertNear(Math.max(...topX) - Math.min(...topX), 1.4, "top width");
     assertNear(Math.max(...topZ) - Math.min(...topZ), 2.4, "top depth");
-    const other = readPartProducts(compiler, TableTennisTable.part({ ...fine, netDensity: 8 }));
+    const other = readPartProducts(compiler, AutoMovieArchetypeTableTennisTable.part({ ...fine, netDensity: 8 }));
     assert.deepEqual(other.errors, []);
     assertNear(other.weight!.mass, 116, "redistributed mass");
     // Compare with an unchanged piece so the fixed total cancels out.
@@ -77,7 +77,7 @@ test("places the net posts on clamps below the top and insets the legs", () => {
     const net = points("netMesh");
     const depths = net.map(([, , z]) => z);
     assert.ok(Math.abs(depths.reduce((a, b) => Math.max(a, b)) - depths.reduce((a, b) => Math.min(a, b)) - 0.002) < 1e-6);
-    readPartPieces(TableTennisTable.part({ ...fine, netMesh: 0.08 }), (coarse, fewer) => {
+    readPartPieces(AutoMovieArchetypeTableTennisTable.part({ ...fine, netMesh: 0.08 }), (coarse, fewer) => {
       assert.deepEqual(coarse("netBand"), netBand);
       assert.ok(fewer("netMesh").length > 0);
       assert.ok(fewer("netMesh").length < net.length);

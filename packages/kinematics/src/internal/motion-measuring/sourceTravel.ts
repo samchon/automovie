@@ -35,6 +35,7 @@ export function sourceTravel(
   interval: IAutoMovieMotionInterval,
   resolution: number,
   shortest: number,
+  sharedTrack?: ITrack,
 ): IMeasureSource {
   const stated: number | undefined = context.schedule.seconds[since];
   if (stated === undefined)
@@ -43,7 +44,7 @@ export function sourceTravel(
   if (begun >= interval.end)
     return { unit, cuts: [], enclose: () => STILL, read: () => STILL };
 
-  const track: ITrack = prepareTrack(context, seen, frame, {
+  const track: ITrack = sharedTrack ?? prepareTrack(context, seen, frame, {
     start: begun,
     end: interval.end,
   });

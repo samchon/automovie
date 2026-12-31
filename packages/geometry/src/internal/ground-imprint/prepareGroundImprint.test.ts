@@ -217,6 +217,30 @@ test("prepareGroundImprint stops with a warning when sub-ulp slide cannot reach 
   assert.equal((settled.warnings ?? []).some((w) => w.path === "$input.material.deviation"), false);
 });
 
+test("a surface beyond the safe lattice ends the preparation before a later contact is posed", () => {
+  let later: number = 0;
+  const near: AutoMovieGeometryGroundImprint.IContact = { start: 0, end: 0.5, load: 8, surface: () => square(0, 0) };
+  // Wide enough that its area does not round to zero so far from the origin.
+  const far: AutoMovieGeometryGroundImprint.IContact = {
+    start: 1, end: 1, load: 8,
+    surface: () => ({ positions: [1e17, 0, 0, 1e17 + 64, 0, 0, 1e17, 0, 1], indices: [0, 1, 2] }),
+  };
+  const last: AutoMovieGeometryGroundImprint.IContact = {
+    start: 2, end: 3, load: 8, surface: () => { ++later; return square(8, 0); },
+  };
+  const prepare = (contacts: readonly AutoMovieGeometryGroundImprint.IContact[]) =>
+    prepareGroundImprint({ ground: { height: (): number => 0 }, material, contacts: [...contacts] });
+  const failed = prepare([near, far, last]);
+  assert.ok(!failed.success);
+  assert.deepEqual(failed.errors.map(({ path, value }) => [path, value]), [["$input.contacts[1].surface", 1]]);
+  assert.equal(later, 0);
+  // Without the failure the same contact is posed and leaves its print.
+  const pressed = prepare([near, last]);
+  assert.ok(pressed.success);
+  assert.ok(later > 0);
+  assert.deepEqual(pressed.value.prints.map(({ time }) => time), [0, 2]);
+});
+
 test("prepareGroundImprint merges interleaved and coincident contacts in stable order (MX37/MX39)", () => {
   const result = prepareGroundImprint({
     ground: { height: (): number => 1 },

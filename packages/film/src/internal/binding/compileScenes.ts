@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerDependency,
   IAutoMovieCompilerRequest,
@@ -50,7 +50,9 @@ export function compileScenes(
     at: IBinding.IEarlier["at"] | undefined,
   ): IPlan {
     const siblings = earlier?.later ?? first;
-    const key = Plain.digestPlainContent([eachOwner(scene), eachOwner(staging), at]);
+    // This short local key is the complete owner and bound, including
+    // occurrence passes and signed zero. It never encodes a predecessor.
+    const key = AutoMovieGeometryPlainContentOperations.encodePlainContent([eachOwner(scene), eachOwner(staging), at]).bytes.join(",");
     const known = siblings.get(key);
     if (known) return known;
     const plan: IPlan = { earlier, later: new Map(), staging, at, full: false };

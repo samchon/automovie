@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerRegistry,
@@ -33,8 +34,21 @@ export function resolveStagingWater(
     return { success: true, value: staging };
   }
 
-  const gravityMag: number =
-    Math.hypot(staging.gravity.x, staging.gravity.y, staging.gravity.z) || 9.81;
+  const { x, y, z } = staging.gravity;
+  const gravity: number = AutoMovieGeometryMath.hypot(x, y, z);
+  // Statements can meet one water several times, and its waves are admitted once.
+  const admitted = new Map<
+    NonNullable<Water["waves"]>,
+    ReturnType<typeof AutoMoviePhysicsFluidWaves.prepare>
+  >();
+  const admit = (
+    waves: NonNullable<Water["waves"]>,
+  ): ReturnType<typeof AutoMoviePhysicsFluidWaves.prepare> => {
+    let answer = admitted.get(waves);
+    if (answer === undefined)
+      admitted.set(waves, answer = AutoMoviePhysicsFluidWaves.prepare(waves, gravity));
+    return answer;
+  };
   const envCache = new Map<string, WaterAnswer | null>();
   const errors: Finding[] = [];
   const warnings: Finding[] = [];
@@ -188,14 +202,17 @@ export function resolveStagingWater(
       );
       return stmt;
     }
-    const prepared = found.waves && AutoMoviePhysicsFluidWaves.prepare(found.waves, gravityMag);
+    const prepared = found.waves && admit(found.waves);
     if (prepared && !prepared.success) {
       for (const err of prepared.errors) {
+        // Without gravity no wave runs, and only the staging can change that.
+        const weightless: boolean = err.axis === "gravity";
+        if (weightless && errors.some(({ segments }) => segments[0] === "gravity")) continue;
         errors.push(
           waterFinding(
             "range",
-            [...stmtPath, "law", "water"],
-            waterRef.path.join("/"),
+            weightless ? ["gravity"] : [...stmtPath, "law", "water"],
+            weightless ? gravity : waterRef.path.join("/"),
             "A valid environment water wave law",
             err.reason,
             err.fix,
@@ -249,7 +266,7 @@ export function resolveStagingWater(
       // The parcel limits the horizontal footprint. A sea still has air above its surface.
       bounded: true,
       ...(prepared?.success && found.waves !== undefined
-        ? { waves: { ...found.waves, level: 0 } }
+        ? { waves: { ...limitWaves(found.waves, prepared.warnings), level: 0 } }
         : {}),
       ...(found.flow !== undefined ? { flow: found.flow } : {}),
       water,
@@ -335,13 +352,33 @@ function selectWaters(
   return exact.length ? exact : short;
 }
 
+/**
+ * State the choppiness that a sea runs with where the declared one was limited.
+ *
+ * The limit is told here, so forces and pictures that read the staging find the same waves and
+ * limit and tell nothing again.
+ */
+function limitWaves(
+  waves: NonNullable<Water["waves"]>,
+  warnings: ReturnType<typeof AutoMoviePhysicsFluidWaves.prepare>["warnings"] = [],
+): NonNullable<Water["waves"]> {
+  if (waves.type !== "sea") return waves;
+  const limit = warnings.find(({ axis }) => axis === "choppiness")?.feasible?.maximum;
+  return typeof limit === "number" ? { ...waves, choppiness: limit } : waves;
+}
+
 /** Keep the water level horizontal while rotating local flow and wave phase together. */
 function surfaceYaw(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
   if (q.x === 0 && q.z === 0) return q;
   const x = 1 - 2 * (q.y * q.y + q.z * q.z);
   const z = 2 * (q.x * q.z - q.w * q.y);
-  const half = Math.atan2(-z, x) / 2;
-  return { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) };
+  const half: number = AutoMovieGeometryMath.atan2(-z, x) / 2;
+  return {
+    x: 0,
+    y: AutoMovieGeometryMath.sin(half),
+    z: 0,
+    w: AutoMovieGeometryMath.cos(half),
+  };
 }
 
 function waterFinding(

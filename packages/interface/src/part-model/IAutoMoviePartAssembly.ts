@@ -1,6 +1,8 @@
+import type { IAutoMovieGarmentRing } from "../garment";
 import type { IAutoMovieCountedGroup } from "../model/declaration/IAutoMovieCountedGroup";
 import type { IAutoMovieModelBend } from "../model/declaration/IAutoMovieModelBend";
 import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
+import type { IAutoMovieModelDraw } from "../model/declaration/IAutoMovieModelDraw";
 import type { IAutoMovieModelDrawing } from "../model/declaration/IAutoMovieModelDrawing";
 import type { IAutoMovieModelPhysics } from "../model/declaration/IAutoMovieModelPhysics";
 import type { IAutoMovieModelRig } from "../model/declaration/IAutoMovieModelRig";
@@ -12,6 +14,7 @@ import type { IAutoMoviePartCage } from "./IAutoMoviePartCage";
 import type { IAutoMoviePartCopy } from "./IAutoMoviePartCopy";
 import type { IAutoMoviePartFixed } from "./IAutoMoviePartFixed";
 import type { IAutoMoviePartGuide } from "./IAutoMoviePartGuide";
+import type { IAutoMoviePartLaws } from "./IAutoMoviePartLaws";
 import type { IAutoMoviePartLeaf } from "./IAutoMoviePartLeaf";
 import type { IAutoMoviePartLight } from "./IAutoMoviePartLight";
 import type { IAutoMoviePartLine } from "./IAutoMoviePartLine";
@@ -24,8 +27,33 @@ import type { IAutoMoviePartWeb } from "./IAutoMoviePartWeb";
 /**
  * Reusable assembly joining named child part occurrences and exposing explicit public maps.
  */
-export interface IAutoMoviePartAssembly {
+export interface IAutoMoviePartAssembly extends IAutoMoviePartLaws {
   readonly type: "assembly";
+
+  /**
+   * Sizes and choices of this assembly, resolved once per active occurrence
+   * before selecting variants or binding children. An occurrence draw replaces
+   * this one. Without either draw, bindings use the enclosing scope.
+   */
+  readonly draw?: IAutoMovieModelDraw;
+
+  /**
+   * Relative path of the mesh carrying the cloth. Omission combines the
+   * active surface meshes in occurrence order, preserving face order
+   * within each mesh. Keep this vertex order through fitting and drawing.
+   */
+  readonly wearerSurface?: string;
+
+  /**
+   * Named sections in this assembly's rest frame. Face ordinals address
+   * the selected carrier surface before any reduction. An omitted or
+   * empty map supplies no named sections. Report missing requested rings
+   * and keep unrelated measurements available.
+   */
+  readonly wearerRings?: Readonly<Record<
+    string,
+    IAutoMovieModelDeclaration.IBind<IAutoMovieGarmentRing, string>
+  >>;
 
   /** Local occurrence key in `uses` anchoring this assembly's root link. */
   readonly base: string;

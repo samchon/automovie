@@ -2,18 +2,20 @@ import type { IClearanceConvex } from "./IClearanceConvex";
 import type { IClearanceReadout } from "./IClearanceReadout";
 import type { IClearanceSurface } from "./IClearanceSurface";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
+import { lowerSum } from "./lowerSum";
 import { placePoint } from "./placePoint";
 import { readSurfaceDistance } from "./readSurfaceDistance";
 import { sinkGroundFloor } from "./sinkGroundFloor";
+import { upperSum } from "./upperSum";
 
 /**
  * Read the distance of a solid A from a ground of triangles.
  *
  * The ground stands in the world wherever its link is said to be. Its triangles may be
  * off by their spread, which moves the wall of the volume by no more, so the distance is
- * known up to it on both sides.
+ * known up to it on both sides, beside the rounding in `out.under` and `out.over`.
  *
- * @returns Whether they are nearer than `within`.
+ * @returns Whether they may be nearer than `within`.
  */
 export function readReliefDistance(
   a: IClearanceConvex | IClearanceSurface,
@@ -39,13 +41,12 @@ export function readReliefDistance(
       : sinkGroundFloor(ground, 2 * lowest - ground.floor);
     work.sunk.set(ground.tree, deep);
   }
-  if (
-    !readSurfaceDistance("apart", a, 0, deep, 7, local, within + ground.spread, work, out)
-  ) {
-    out.near -= ground.spread;
-    return false;
-  }
-  out.near -= ground.spread;
-  out.far += ground.spread;
-  return out.near < within;
+  const { spread } = ground;
+  const isNearer: boolean = readSurfaceDistance(
+    "apart", a, 0, deep, 7, local, upperSum(within, spread), work, out,
+  );
+  out.near = lowerSum(out.near, -spread);
+  if (!isNearer) return false;
+  out.far = upperSum(out.far, spread);
+  return lowerSum(out.near, -out.under) < within;
 }

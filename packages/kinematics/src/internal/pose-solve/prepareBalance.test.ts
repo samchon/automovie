@@ -49,6 +49,33 @@ function referenceDenseFactor(
 }
 
 describe("prepareBalance and factorRows block-diagonal splitting guards", (): void => {
+  test("charges sparse products, packed factors and both substitutions at their actual widths", () => {
+    const rows = [Float64Array.of(1, 1, 0, 0), Float64Array.of(0, 1, 0, 0)];
+    const weights = new Float64Array(4).fill(1);
+    const free = new Uint8Array(4).fill(1);
+    let operations = 0;
+    let bytes = 0;
+    let live = 0;
+    const observed = prepareBalance(rows, weights, free, undefined, {
+      debit(resource, count = 1) {
+        if (resource === "operations") operations += count;
+        if (resource === "traversed") bytes += count;
+      },
+      reserve(size) {
+        live += size;
+        return () => { live -= size; };
+      },
+    });
+    const plain = prepareBalance(rows, weights, free);
+    const right = Float64Array.of(3, 1);
+    assert.deepEqual(observed.pull(observed.load(right)), plain.pull(plain.load(right)));
+    // Three scaled coefficients, one component, 2 + 2 + 1 products for its lower triangle,
+    // one product in the factor, one in each substitution and three in the pull.
+    assert.equal(operations, 3 + 1 + 5 + 1 + 2 + 3);
+    assert.equal(bytes, 3 * 16 + 5 * 20 + 3 * 16 + 3 * 28);
+    assert.equal(live, 0);
+  });
+
   for (const width of [32, 64]) {
     test(`only active columns of ${width} freedoms need weights, including when all rates yield`, () => {
       let visits = 0;

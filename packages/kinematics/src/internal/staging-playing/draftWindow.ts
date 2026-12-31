@@ -15,8 +15,7 @@ export function draftWindow(
 ): { timed: AutoMovieKinematicsStepPlaying.ITimed; pieces: readonly IAutoMovieResolvedPieces[] } | null {
   const { staging, schedule, reads } = timed;
   const first = schedule.seconds[0]!;
-  if (!(from >
-    first) || !pieces.length || timed.tracks.length || timed.touches?.length ||
+  if (from <= first || !pieces.length || timed.tracks.length || timed.touches?.length ||
     timed.struck?.size || timed.holders.some(({ holder }) => holder !== -1) ||
     staging.bodies.some(({ rig, layers, start }) => rig.rig.loose?.length || layers?.length || start?.loose) ||
     reads.statements.some((read) => read.values.length) ||

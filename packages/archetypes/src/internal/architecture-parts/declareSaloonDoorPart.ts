@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/building/AutoMovieArchetypeSaloonDoor";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { SALOON_DOOR_BANDS } from "../building-openings/SALOON_DOOR_BANDS";
 import { SALOON_DOOR_BUILD } from "../building-openings/SALOON_DOOR_BUILD";
 import { SALOON_DOOR_COLOR } from "../building-openings/SALOON_DOOR_COLOR";
@@ -82,13 +82,13 @@ export function declareSaloonDoorPart(
       mass: params.mass ?? 8,
     },
     ({ opening, height, thickness, gap, mass }) => {
-      const halfOpening = M.times(0.5, opening);
-      const halfLeaf = M.less(halfOpening, M.plus(build.jamb, M.times(0.5, build.meeting)));
-      const halfHeight = M.times(0.5, height);
-      const halfThick = M.times(0.5, thickness);
-      const leafY = M.plus(gap, halfHeight);
-      const leafCenterX = M.less(M.less(halfOpening, build.jamb), M.times(0.5, halfLeaf));
-      const hingeX = M.less(M.less(halfOpening, build.jamb), halfThick);
+      const halfOpening = MEASURE.times(0.5, opening);
+      const halfLeaf = MEASURE.less(halfOpening, MEASURE.plus(build.jamb, MEASURE.times(0.5, build.meeting)));
+      const halfHeight = MEASURE.times(0.5, height);
+      const halfThick = MEASURE.times(0.5, thickness);
+      const leafY = MEASURE.plus(gap, halfHeight);
+      const leafCenterX = MEASURE.less(MEASURE.less(halfOpening, build.jamb), MEASURE.times(0.5, halfLeaf));
+      const hingeX = MEASURE.less(MEASURE.less(halfOpening, build.jamb), halfThick);
       const leftDrawing = dressOf(FIXTURE_DETAILS.saloonDoor, "leaf-left");
       const rightDrawing = dressOf(FIXTURE_DETAILS.saloonDoor, "leaf-right");
 
@@ -102,7 +102,7 @@ export function declareSaloonDoorPart(
             },
             sites: {
               passage: apertureSite(
-                [opening, M.plus(gap, height), thickness],
+                [opening, MEASURE.plus(gap, height), thickness],
                 [0, 0, 0],
               ),
             },
@@ -140,7 +140,7 @@ export function declareSaloonDoorPart(
                   height,
                   depth: thickness,
                 },
-                at: [M.times(-1, leafCenterX), leafY, 0],
+                at: [MEASURE.times(-1, leafCenterX), leafY, 0],
                 material: "wood",
                 color,
                 share: 1,
@@ -150,7 +150,7 @@ export function declareSaloonDoorPart(
             sites: {
               rightPush: padSite(
                 [halfLeaf, height],
-                [M.times(-1, leafCenterX), leafY, halfThick],
+                [MEASURE.times(-1, leafCenterX), leafY, halfThick],
                 facing("+z", "+x"),
               ),
             },
@@ -163,15 +163,15 @@ export function declareSaloonDoorPart(
             child: "leftLeaf",
             at: [hingeX, leafY, 0],
             turn: facing("+y", "-x"),
-            range: [M.times(-1, build.swing), build.swing],
+            range: [MEASURE.times(-1, build.swing), build.swing],
           },
           rightLeaf: {
             type: "hinge",
             parent: "install",
             child: "rightLeaf",
-            at: [M.times(-1, hingeX), leafY, 0],
+            at: [MEASURE.times(-1, hingeX), leafY, 0],
             turn: facing("-y", "+x"),
-            range: [M.times(-1, build.swing), build.swing],
+            range: [MEASURE.times(-1, build.swing), build.swing],
           },
         },
         rig: {

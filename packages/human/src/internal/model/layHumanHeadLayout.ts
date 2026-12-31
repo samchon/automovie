@@ -68,6 +68,8 @@ export function layHumanHeadLayout(
     trunk.neck,
     headNotes,
     prepareHumanHeadForm(features),
+    undefined,
+    accuracyMm,
   );
   return {
     features: features?.reportTo,

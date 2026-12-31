@@ -1,8 +1,9 @@
 import {
   AutoMovieGeometryMath,
+  AutoMovieGeometrySkinOffsetOperations,
   AutoMovieGeometrySkinning,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
@@ -25,7 +26,6 @@ import { mirrorBoneName } from "./mirrorBoneName";
 import { prepareBodyTargetPoser } from "./prepareBodyTargetPoser";
 import { rampSkinSamples } from "./rampSkinSamples";
 import { restTurnAxis } from "./restTurnAxis";
-import { restoreSkinShift } from "./restoreSkinShift";
 import { spreadSkinShift } from "./spreadSkinShift";
 
 /**
@@ -126,22 +126,22 @@ export function prepareOpeningTargets(
     const start: number = valueOf(poser.rest);
     // Only the piece below turns relative to the one above.
     const last: IPiece = nearestTo(above, below[0]!.from);
-    const from: IAutoMovieVector3 = V.normalize(V.subtract(last.to, last.from));
-    const direction: IAutoMovieVector3 = V.subtract(below[0]!.to, below[0]!.from);
+    const from: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract(last.to, last.from));
+    const direction: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(below[0]!.to, below[0]!.from);
     const bendAt = (bones: readonly IAutoMovieResolvedBone[]): number =>
-      angleBetween(from, V.normalize(turnBy(moveOf(child, rest, bones).turn, direction)));
+      angleBetween(from, AutoMovieGeometryVector3.normalize(turnBy(moveOf(child, rest, bones).turn, direction)));
     const bent: number = bendAt(rest);
     // Test locally at rest whether turning toward a limit reduces the bend before posing the full rig.
     const childRest: IAutoMovieResolvedBone = rest.find((one) => one.bone === child)!;
     const turn = restTurnAxis(poser, id, axes, axis, childRest.worldRotation);
-    const worldAxis: IAutoMovieVector3 = V.normalize(turn.direction);
+    const worldAxis: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(turn.direction);
     const mirrorAxis = turn.atChild ? worldAxis : undefined;
     const opensToward = (value: number): boolean => {
       const delta: number = value - start;
       if (Math.abs(delta) <= STRAIGHT) return false;
       const probe: number = Math.sign(delta) * Math.min(1, Math.abs(delta));
-      const turned: IAutoMovieVector3 = turnBy(Q.prepareAxisAngle(worldAxis)(probe), direction);
-      return angleBetween(from, V.normalize(turned)) < bent;
+      const turned: IAutoMovieVector3 = turnBy(AutoMovieGeometryQuaternion.prepareAxisAngle(worldAxis)(probe), direction);
+      return angleBetween(from, AutoMovieGeometryVector3.normalize(turned)) < bent;
     };
     const opensLeast: boolean = opensToward(range.least);
     const opensMost: boolean = opensToward(range.most);
@@ -294,7 +294,7 @@ export function prepareOpeningTargets(
         const bz: number = (pz - nz) * factor;
         const mag: number = Math.abs(kept[k]! - way);
         if (mag > most) most = mag;
-        restoreSkinShift(matrices, 9 * k, bx, by, bz, shift, 3 * k);
+        AutoMovieGeometrySkinOffsetOperations.restoreSkinOffset(matrices, 9 * k, bx, by, bz, shift, 3 * k);
       }
       return { value: valueOf(taken), shift, most };
     };
@@ -356,11 +356,11 @@ interface IMove {
 const turnBy = (
   turn: IAutoMovieQuaternion,
   way: IAutoMovieVector3,
-): IAutoMovieVector3 => Q.rotateVector(turn, way);
+): IAutoMovieVector3 => AutoMovieGeometryQuaternion.rotateVector(turn, way);
 const moveBy = (
   { turn, from, to }: IMove,
   point: IAutoMovieVector3,
-): IAutoMovieVector3 => V.add(to, turnBy(turn, V.subtract(point, from)));
+): IAutoMovieVector3 => AutoMovieGeometryVector3.add(to, turnBy(turn, AutoMovieGeometryVector3.subtract(point, from)));
 
 function moveOf(
   bone: string,
@@ -371,14 +371,14 @@ function moveOf(
     (all) => all.find((one) => one.bone === bone)!,
   );
   return {
-    turn: Q.multiply(after!.worldRotation, Q.inverse(before!.worldRotation)),
+    turn: AutoMovieGeometryQuaternion.multiply(after!.worldRotation, AutoMovieGeometryQuaternion.inverse(before!.worldRotation)),
     from: before!.worldPosition,
     to: after!.worldPosition,
   };
 }
 
 function angleBetween(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-  return 2 * AutoMovieGeometryMath.atan2(V.length(V.subtract(a, b)), V.length(V.add(a, b))) * 180 /
+  return 2 * AutoMovieGeometryMath.atan2(AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(a, b)), AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.add(a, b))) * 180 /
     Math.PI;
 }
 
@@ -388,7 +388,7 @@ function nearestTo(
   joint: IAutoMovieVector3,
 ): IPiece {
   return pieces.reduce(
-    (best, one) => (V.length(V.subtract(one.to, joint)) < V.length(V.subtract(best.to, joint))
+    (best, one) => (AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(one.to, joint)) < AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(best.to, joint))
       ? one
       : best),
   );

@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSnowboard } from "../../models/sport/equipment/AutoMovieArchetypeSnowboard";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -50,13 +50,13 @@ export function declareSnowboardPart(
   } = { ...SNOWBOARD_REFERENCE, ...input };
   const colors = { ...SPORT_COLORS.snowboard, ...input.colors };
 
-  const half: Measure = M.times(0.5, length);
-  const run: Measure = M.less(half, endLength);
-  const halfway: Measure = M.plus(M.times(0.75, waist), M.times(0.25, hip));
+  const half: Measure = MEASURE.times(0.5, length);
+  const run: Measure = MEASURE.less(half, endLength);
+  const halfway: Measure = MEASURE.plus(MEASURE.times(0.75, waist), MEASURE.times(0.25, hip));
   const section = (z: Measure, w: Measure, y: Measure): Section => {
-    const l: Measure = M.times(-0.5, w);
-    const r: Measure = M.times(0.5, w);
-    const top: Measure = M.plus(y, thickness);
+    const l: Measure = MEASURE.times(-0.5, w);
+    const r: Measure = MEASURE.times(0.5, w);
+    const top: Measure = MEASURE.plus(y, thickness);
     return [
       { x: l, y, z },
       { x: r, y, z },
@@ -71,17 +71,17 @@ export function declareSnowboardPart(
   ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, string> => ({
     center: { x: 0, y: 0 },
     radii: {
-      x: M.less(M.times(0.5, padDepth), inside),
-      y: M.less(instep, inside),
+      x: MEASURE.less(MEASURE.times(0.5, padDepth), inside),
+      y: MEASURE.less(instep, inside),
     },
     from,
     to,
   });
 
   const heelSign: 1 | -1 = goofy ? 1 : -1;
-  const padTop: Measure = M.plus(thickness, padHeight);
-  const halfBack: Measure = M.times(0.5, backThickness);
-  const heelX: Measure = M.times(heelSign, M.less(M.times(0.5, waist), halfBack));
+  const padTop: Measure = MEASURE.plus(thickness, padHeight);
+  const halfBack: Measure = MEASURE.times(0.5, backThickness);
+  const heelX: Measure = MEASURE.times(heelSign, MEASURE.less(MEASURE.times(0.5, waist), halfBack));
 
   const deckSolids: Record<string, IStandingBodies.Solid> = {
     deck: {
@@ -91,11 +91,11 @@ export function declareSnowboardPart(
       shape: {
         type: "loft",
         outer: [
-          section(M.times(-1, half), tip, rise),
-          section(M.times(-1, run), hip, 0),
-          section(M.times(-0.5, run), halfway, 0),
+          section(MEASURE.times(-1, half), tip, rise),
+          section(MEASURE.times(-1, run), hip, 0),
+          section(MEASURE.times(-0.5, run), halfway, 0),
           section(0, waist, 0),
-          section(M.times(0.5, run), halfway, 0),
+          section(MEASURE.times(0.5, run), halfway, 0),
           section(run, hip, 0),
           section(half, tip, rise),
         ],
@@ -108,28 +108,28 @@ export function declareSnowboardPart(
   const deckSites: Record<string, IStandingBodies.ISite> = {
     top: {
       at: [0, thickness, 0],
-      surface: { type: "rectangle", width: waist, depth: M.times(2, run) },
+      surface: { type: "rectangle", width: waist, depth: MEASURE.times(2, run) },
     },
     leftEdge: {
-      at: [M.times(-0.5, waist), 0, 0],
+      at: [MEASURE.times(-0.5, waist), 0, 0],
       surface: { type: "point" },
     },
     rightEdge: {
-      at: [M.times(0.5, waist), 0, 0],
+      at: [MEASURE.times(0.5, waist), 0, 0],
       surface: { type: "point" },
     },
   };
 
   for (const { side, name, z } of [
-    { side: "front", name: "frontBinding", z: M.times(-0.5, stance) },
-    { side: "rear", name: "rearBinding", z: M.times(0.5, stance) },
+    { side: "front", name: "frontBinding", z: MEASURE.times(-0.5, stance) },
+    { side: "rear", name: "rearBinding", z: MEASURE.times(0.5, stance) },
   ] as const) {
     deckSolids[name] = {
       material: "plastic",
       color: colors.pads,
       weight: { type: "allocated" },
       shape: { type: "box", width: waist, height: padHeight, depth: padDepth },
-      at: [0, M.plus(thickness, M.times(0.5, padHeight)), z],
+      at: [0, MEASURE.plus(thickness, MEASURE.times(0.5, padHeight)), z],
       drawing: dressOf(SPORT_DRESSES.snowboard, name),
     };
     deckSolids[`${side}Highback`] = {
@@ -137,7 +137,7 @@ export function declareSnowboardPart(
       color: colors.straps,
       weight: { type: "allocated" },
       shape: { type: "box", width: backThickness, height: backHeight, depth: padDepth },
-      at: [heelX, M.plus(padTop, M.times(0.5, backHeight)), z],
+      at: [heelX, MEASURE.plus(padTop, MEASURE.times(0.5, backHeight)), z],
       drawing: dressOf(SPORT_DRESSES.snowboard, `${side}-highback`),
     };
     deckSites[name] = {
@@ -165,7 +165,7 @@ export function declareSnowboardPart(
       type: "hinge",
       parent: "deck",
       child: strapBody,
-      at: [0, padTop, M.plus(z, M.times(0.5, padDepth))],
+      at: [0, padTop, MEASURE.plus(z, MEASURE.times(0.5, padDepth))],
       turn: PART_FRAMES.Y_TO_POS_X,
       range: [0, opening],
     };

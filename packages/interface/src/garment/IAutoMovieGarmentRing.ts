@@ -25,6 +25,13 @@ export interface IAutoMovieGarmentRing {
    */
   readonly line: readonly IAutoMovieVector3[];
 
+  /**
+   * Zero-based triangle ordinals in the wearer's original index array
+   * that may carry a panel placed around this ring. Omission leaves
+   * attachment unrestricted. An empty list declares missing support.
+   */
+  readonly faces?: readonly number[];
+
   /** Direction from the line toward which the front of a piece lies. No curve tells it. */
   readonly front: IAutoMovieVector3;
 }

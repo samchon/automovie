@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Quaternion } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -8,9 +8,9 @@ import { convertBvhScale } from "./convertBvhScale";
 
 /** World directions of the file's axes after a turn about X. */
 function axes(degrees: number): [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] {
-  const turn = Quaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(degrees);
+  const turn = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(degrees);
   return [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }].map(
-    (axis: IAutoMovieVector3): IAutoMovieVector3 => Quaternion.rotateVector(turn, axis),
+    (axis: IAutoMovieVector3): IAutoMovieVector3 => AutoMovieGeometryQuaternion.rotateVector(turn, axis),
   ) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
 }
 

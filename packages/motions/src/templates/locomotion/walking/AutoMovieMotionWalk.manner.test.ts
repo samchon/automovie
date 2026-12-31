@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { inTurn } from "../../../executable/cases/staged/inTurn";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
@@ -44,13 +45,13 @@ test.each(["walk", "onMarks"] as const)("Walk.%s varies the first transfer while
       return [kind === "walk"
         ? AutoMovieMotionWalk.walk({
             ...course, by: "scene", arms: null, on: "Sole", lifts: 0.07,
-            steps: [{ side: "left", z: 0.12 }, { side: "right", z: 0.12 }],
+            ...inTurn([{ side: "left", z: 0.12 }, { side: "right", z: 0.12 }]),
           })
         : AutoMovieMotionWalk.onMarks({
-            ...course, ground,
+            ...course, ground, opening: { left: "off1", right: "off2" },
             marks: [
-              { side: "left", to: shifted(ground, { x: x + 0.1, z: 0.12 }), lift: 0.04, leans: 0.5 },
-              { side: "right", to: shifted(ground, { x: x - 0.1, z: 0.12 }), lift: 0.04, leans: 0.5 },
+              { side: "left", until: null, to: shifted(ground, { x: x + 0.1, z: 0.12 }), lift: 0.04, leans: 0.5 },
+              { side: "right", until: null, to: shifted(ground, { x: x - 0.1, z: 0.12 }), lift: 0.04, leans: 0.5 },
             ],
           })];
     },

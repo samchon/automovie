@@ -10,17 +10,17 @@ import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeToothbrush as Toothbrush } from "./AutoMovieArchetypeToothbrush";
+import { AutoMovieArchetypeToothbrush } from "./AutoMovieArchetypeToothbrush";
 
 test("lays the reference toothbrush down at its size and mass", () =>
-  assertObjectPart(Toothbrush.part(), {
+  assertObjectPart(AutoMovieArchetypeToothbrush.part(), {
     kg: 0.021,
     size: [0.011, 0.017, 0.185],
     tolerance: 2e-4,
   }));
 
 test("holds a toothbrush by its handle and works with the tips of its tufts", () =>
-  readObjects({ brush: Toothbrush.part() }, ({ site }) => {
+  readObjects({ brush: AutoMovieArchetypeToothbrush.part() }, ({ site }) => {
     assertTriple(site("brush", "grip").at, [0, 0.0055, 0.0785], "middle of the handle");
     const face = site("brush", "face");
     assertTriple(face.at, [0, 0.017, 0.171], "middle of the head");
@@ -31,8 +31,8 @@ test("spreads the counted tufts of a toothbrush over its head", () => {
   const compiler = new AutoMovieCompiler();
   try {
     for (const [part, rows, tufts] of [
-      [Toothbrush.part(), 3, 7],
-      [Toothbrush.part({ tufts: 5, build: { rows: 2 } }), 2, 5],
+      [AutoMovieArchetypeToothbrush.part(), 3, 7],
+      [AutoMovieArchetypeToothbrush.part({ tufts: 5, build: { rows: 2 } }), 2, 5],
     ] as const) {
       const brush = buildPart(compiler, part);
       assert.deepEqual(brush.told, []);
@@ -46,7 +46,7 @@ test("spreads the counted tufts of a toothbrush over its head", () => {
     compiler.close();
   }
   readObjects(
-    { one: Toothbrush.part({ tufts: 1 }), two: Toothbrush.part({ tufts: 2 }) },
+    { one: AutoMovieArchetypeToothbrush.part({ tufts: 1 }), two: AutoMovieArchetypeToothbrush.part({ tufts: 2 }) },
     ({ weigh }) => {
       // Two tufts of a row stand at equal ways to both sides of a single one.
       const [one, two] = [weigh("one"), weigh("two")];
@@ -58,7 +58,7 @@ test("spreads the counted tufts of a toothbrush over its head", () => {
 });
 
 test("draws the sizes of a toothbrush", () =>
-  assertDrawnSizes((drawn) => Toothbrush.part(drawn), {
+  assertDrawnSizes((drawn) => AutoMovieArchetypeToothbrush.part(drawn), {
     length: { band: trialBand(0.15, 0.2), read: ({ extent }) => extent.max.z },
     width: { band: trialBand(0.009, 0.014), read: ({ site }) => 2 * site("grip")[1] },
     headLength: {
@@ -69,7 +69,7 @@ test("draws the sizes of a toothbrush", () =>
   }));
 
 test("weighs a toothbrush of the reference size by its plastic", () =>
-  readObjects({ same: Toothbrush.part({ length: 0.185 }) }, ({ weigh }) => {
+  readObjects({ same: AutoMovieArchetypeToothbrush.part({ length: 0.185 }) }, ({ weigh }) => {
     const { mass } = weigh("same");
     assert.ok(Math.abs(mass - 0.021) <= 0.00021, `${mass} kg`);
   }));
@@ -79,9 +79,9 @@ test("binds measured squeeze to tuft in Toothbrush", () => {
     type: "squeeze", area: 0.0002, greatest: 0.002, source: "indentation test",
     readings: [{ load: 2, depth: 0.0005 }, { load: 5, depth: 0.001 }],
   } as const;
-  const part = Toothbrush.part({ tufts: 2, squeeze });
+  const part = AutoMovieArchetypeToothbrush.part({ tufts: 2, squeeze });
   for (const [rows, tufts] of [[1, 1], [2, 5], [3, 4]] as const) {
-    const brush = Toothbrush.part({ build: { rows }, tufts, squeeze, headHeight: 0.019 });
+    const brush = AutoMovieArchetypeToothbrush.part({ build: { rows }, tufts, squeeze, headHeight: 0.019 });
     const laws = Object.values(partYields(brush));
     assert.equal(laws.length, rows * tufts);
     for (const law of laws) assert.deepEqual(law, squeeze);
@@ -91,17 +91,17 @@ test("binds measured squeeze to tuft in Toothbrush", () => {
     });
   }
   const measured = Object.entries(partYields(part));
-  assert.equal(measured.length, 2 * Toothbrush.BUILD.rows);
+  assert.equal(measured.length, 2 * AutoMovieArchetypeToothbrush.BUILD.rows);
   for (const [name, value] of measured) {
     assert.match(name, /tuft/);
     assert.deepEqual(value, squeeze);
   }
-  assert.deepEqual(Object.keys(partYields(Toothbrush.part())), []);
+  assert.deepEqual(Object.keys(partYields(AutoMovieArchetypeToothbrush.part())), []);
 });
 
 test("the rounded head has independent corner radii along its length and width", () => {
   for (const [width, headLength] of [[0.011, 0.028], [0.014, 0.036]] as const) {
-    const brush = Toothbrush.part({ width, headLength, kg: 0.021 });
+    const brush = AutoMovieArchetypeToothbrush.part({ width, headLength, kg: 0.021 });
     assertHighDetailKeeps({ brush }, (_, name, appearance) => {
       const head = appearance.parts.find(({ id }) => id === "head" || id.startsWith("head:"));
       assert.ok(head?.geometry.type === "mesh", name);

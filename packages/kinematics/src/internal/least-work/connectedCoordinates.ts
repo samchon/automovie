@@ -17,7 +17,8 @@ export function connectedCoordinates(
     const members = couplingCoordinates(rig, coupling);
     if (members.length < 2) continue;
     const first = members[0]!;
-    const others: number[] = neighbors[first] ??= [];
+    neighbors[first] ??= [];
+    const others: number[] = neighbors[first];
     for (let i = 1; i < members.length; ++i) {
       const next = members[i]!;
       others.push(next);

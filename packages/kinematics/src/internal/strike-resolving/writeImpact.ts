@@ -2,7 +2,7 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
-  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryRigReadingOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieDirections,
@@ -19,6 +19,7 @@ import type { AutoMoviePhysicsImpact } from "@automovie/physics";
 import { WORLD } from "../frame-moving/WORLD";
 import { speedOfPoint } from "../frame-moving/speedOfPoint";
 import { holdLocks } from "../joint-keeping/holdLocks";
+import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { linkFrame } from "../staging-reporting/linkFrame";
 import type { IImpactBody } from "./IImpactBody";
@@ -32,6 +33,9 @@ import { impactGroup } from "./impactGroup";
  * A push goes on through every relation that holds through that second, up to what has no moving part. Such
  * a relation keeps the speed that both sides have against each other, and so does a closed loop of a
  * rig. One that ends there holds nothing any more.
+ *
+ * Each mass that is assumed and can count in the impact is a warning of the answer. The request
+ * already holds the assumed number, so the solver cannot tell it.
  *
  * @param pose The state of the bodies before the impact. One without an entry counts as the world.
  * @param strikes The impacts, all of one second.
@@ -96,7 +100,7 @@ export function writeImpact(
           transform,
         }),
       );
-      const names = Reading.DIRECTION_NAMES.filter(
+      const names = AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.filter(
         (name) => loop.hold[name]?.type !== "open" && loop.hold[name]?.type !== "bounded",
       );
       joins.push(joinOf(-1, a!, b!, names, null));
@@ -122,6 +126,15 @@ export function writeImpact(
     if (holds.length > 0)
       joins.push(joinOf(statement, a, on, holds, 0, strike.witness?.point));
   }
+  // The solver weighs only bodies that answer a touch with a response or a join.
+  const asked: ReadonlySet<number> = new Set(
+    [...touches.filter(({ response }) => response !== null), ...joins].flatMap(
+      ({ a, b }) => [a, b].flatMap(({ body, answers }) => (answers ? [body] : [])),
+    ),
+  );
+  const warnings: readonly IPasses.IFinding[] = bodies.flatMap(
+    ({ assumed }, index) => (asked.has(index) ? assumed : []),
+  );
   return {
     success: true,
     value: {
@@ -135,6 +148,7 @@ export function writeImpact(
       touches: touched,
       parts,
     },
+    ...(warnings.length > 0 && { warnings }),
   };
 
   function numberOf(body: number): number {

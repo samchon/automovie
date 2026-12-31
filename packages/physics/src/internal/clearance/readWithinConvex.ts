@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 
 import type { IClearanceConvex } from "./IClearanceConvex";
 import type { IClearanceReadout } from "./IClearanceReadout";
@@ -40,30 +40,30 @@ export function readWithinConvex(
   const q = mesh?.solid.transform.rotation;
   const turns = q ? Float64Array.of(q.x, q.y, q.z, q.w) : inner.turns;
   const wall = outer.corners;
-  let chosen: Separation.ISeparationGap | undefined;
+  let chosen: AutoMovieGeometrySeparationOperations.ISeparationGap | undefined;
   for (let i = 0; i < 3 * inner.count; i += 3) {
     const index = mesh ? 3 * mesh.solid.indices[mesh.order[Math.floor(i / 9)]! + i / 3 % 3]! : i;
     const points = mesh ? mesh.solid.positions : vertices;
-    let gap: Separation.ISeparationGap | undefined;
+    let gap: AutoMovieGeometrySeparationOperations.ISeparationGap | undefined;
     // A plane projection gives the margin itself. A projection onto
     // an axis or centre gives its negative with a signed inner radius.
     let direct = solid.kind === "hull" && wall.count > 2;
     const point = wall.count === 1 && solid.kind !== "box" && solid.kind !== "cylinder";
     if (point) {
-      gap = Separation.boundSphereSeparation(
+      gap = AutoMovieGeometrySeparationOperations.boundSphereSeparation(
         places, atA, places, atB, points, index, wall.source ?? wall.corners ?? wall.vertices, 0,
         -radius, wall.radius, sphere, undefined, found, centre, wall.origin, -widerThan, turns, wall.turns,
       );
     } else {
       const vertex = points.subarray(index, index + 3);
-      let projection: Separation.ISphereSeparationGrid | undefined;
+      let projection: AutoMovieGeometrySeparationOperations.ISphereSeparationGrid | undefined;
       if (solid.kind === "box" || solid.kind === "cylinder") {
         ({ projection, direct } = projectSlabCorner(solid, vertex, centre, radius, places, atA, atB, turns));
       } else if (direct) {
         projection = projectHullCorner(wall, vertex, centre, radius, places, atA, atB, turns);
       } else {
         const { source: _source, turns: _turns, ...segment } = wall;
-        projection = Separation.projectSphereCore(
+        projection = AutoMovieGeometrySeparationOperations.projectSphereCore(
           wall, places, atB, { ...segment, count: 1, corners: vertex, origin: centre ?? ZERO, radius: -radius,
             ...(turns && { source: vertex, turns }) }, places, atA, true,
         );
@@ -75,13 +75,14 @@ export function readWithinConvex(
         out.distance = out.near;
         return;
       }
-      Separation.roundSeparationGrid(projection, sphere, direct ? Infinity : -widerThan, found);
+      AutoMovieGeometrySeparationOperations.roundSeparationGrid(projection, sphere, direct ? Infinity : -widerThan, found);
       if (sphere.near !== sphere.far) gap = projection;
     }
     const near = direct ? sphere.near : 0 - sphere.far;
     const far = direct ? sphere.far : 0 - sphere.near;
     if (far <= widerThan) {
-      out.near = out.far = widerThan;
+      out.near = widerThan;
+      out.far = widerThan;
       return;
     }
     if (i > 0 && near >= out.far) continue;
@@ -89,7 +90,7 @@ export function readWithinConvex(
       squared: gap.squared, scale: gap.scale, denominator: gap.denominator,
       interior: !gap.interior, radius: -gap.radius,
     };
-    if (i > 0 && far > out.near && gap && chosen && Separation.compareSeparationGaps(gap, chosen) >= 0)
+    if (i > 0 && far > out.near && gap && chosen && AutoMovieGeometrySeparationOperations.compareSeparationGaps(gap, chosen) >= 0)
       continue;
     chosen = gap;
     out.near = near;

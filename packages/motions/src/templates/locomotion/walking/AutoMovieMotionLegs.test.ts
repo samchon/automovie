@@ -10,12 +10,14 @@ import { assertNear } from "../../../internal/test/staging/assertNear";
 import { compileActs } from "../../../internal/test/staging/compileActs";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { drawActs } from "../../../internal/test/staging/drawActs";
+import { drawnAbout } from "../../../internal/test/staging/drawnAbout";
 import { findStatement } from "../../../internal/test/staging/findStatement";
 import { numberOf } from "../../../internal/test/staging/numberOf";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { secondsOf } from "../../../internal/test/staging/secondsOf";
+import { sharedDraws } from "../../../internal/test/staging/sharedDraws";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { AutoMovieMotionLegs } from "./AutoMovieMotionLegs";
 
@@ -79,7 +81,7 @@ describe("Legged gaits through the SDK", (): void => {
       for (const leaves of [0.125, 0.5, 1]) {
         const act = crawl({ feet, period, leaves });
         const { members } = findStatement(act, "way/steps/way/pass", "cycle");
-        const { course } = findStatement(act, "way/goes", "path");
+        const { course } = findStatement(act, "way/steps/way/carries", "path");
         assert.ok(course.type === "points");
         const distance = course.points.at(-1)?.shift?.z;
         assert.ok(typeof distance === "object" && distance.type === "sum");
@@ -94,7 +96,7 @@ describe("Legged gaits through the SDK", (): void => {
         for (const member of members) {
           const stand = member.before?.find((one) => one.type === "relation");
           assert.ok(stand?.type === "relation" && stand.during.to !== null);
-          const expected = Math.min(leaves, member.phase) * duration;
+          const expected = Math.min(leaves, numberOf(member.phase)) * duration;
           assertNear(second(stand.during.to), expected, "first departure", 1e-12);
         }
         const departures = reads;
@@ -109,7 +111,7 @@ describe("Legged gaits through the SDK", (): void => {
     }
   });
 
-  test.each([8, 16])("a varied period belongs only to its cycle with %i feet", (count) => {
+  test.each([8, 16])("a varied period is one shared quantity of the cycle and of every moment counted in passes, with %i feet", (count) => {
     const feet = Object.fromEntries(Array.from({ length: count }, (_, i) => [`foot${i}`, ((i * 3 + 1) % count) / count]));
     for (const period of [
       { type: "drawn", per: "occurrence", law: "even", mean: 2, deviation: 0.1 },
@@ -119,20 +121,44 @@ describe("Legged gaits through the SDK", (): void => {
       const act = crawl({ feet, period, leaves: 0.25 });
       const cycle = findStatement(act, "way/steps/way/pass", "cycle");
       assert.deepEqual(act.statements.filter(({ type }) => type === "instant").map(({ id }) => id), ["begin", "end"]);
-      assert.deepEqual(cycle.period, { least: period, most: period });
-      // Substitute the cycle's resolved period once. No departure may need the table or draw again.
-      Object.defineProperty(cycle, "period", { value: { least: 2, most: 2 } });
+      const { least: bound, most } = cycle.period;
+      assert.deepEqual(bound, { type: "shared", id: "@Legs/period", number: period });
+      assert.equal(most, bound);
+      assert.ok(typeof bound === "object");
+      // Resolve the shared quantity once. No trunk moment and no departure may state the table or the draw again.
+      Object.defineProperty(bound, "number", { value: 2 });
       const replay = secondsOf(act);
-      const { course } = findStatement(act, "way/goes", "path");
+      const { course } = findStatement(act, "way/steps/way/carries", "path");
       assert.ok(course.type === "points");
       for (const [index, point] of course.points.slice(1, -1).entries())
         assertNear(replay(point.at ?? assert.fail("no trunk moment")), (index + 1) / 2, "cycle quarter", 1e-12);
       for (const member of cycle.members) {
         const stand = member.before?.find((one) => one.type === "relation");
         assert.ok(stand?.type === "relation" && stand.during.to !== null);
-        assertNear(replay(stand.during.to), 2 * Math.min(member.phase, 0.25), "first departure", 1e-12);
+        assertNear(replay(stand.during.to), 2 * Math.min(numberOf(member.phase), 0.25), "first departure", 1e-12);
       }
     }
+  });
+
+  test("a drawn gait reads each quantity under one name, and a foot reads no phase but its own", () => {
+    const act = crawl({
+      feet: { foot2: drawnAbout(0.05), foot0: drawnAbout(0.25), foot3: drawnAbout(0.5), foot1: drawnAbout(0.75) },
+      stride: { x: drawnAbout(0.04), z: drawnAbout(0.16) }, duty: drawnAbout(0.8), leaves: drawnAbout(0.4), lift: drawnAbout(0.02), sinks: drawnAbout(0.03),
+    });
+    assert.deepEqual(sharedDraws(act), new Map([
+      [0.05, "@Legs/phase-foot2"], [0.25, "@Legs/phase-foot0"], [0.5, "@Legs/phase-foot3"], [0.75, "@Legs/phase-foot1"],
+      [0.04, "@Legs/strideX"], [0.16, "@Legs/strideZ"], [0.8, "@Legs/duty"], [0.4, "@Legs/leaves"], [0.02, "@Passage/lift"], [0.03, "@Legs/sinks"],
+    ]));
+    const { members } = findStatement(act, "way/steps/way/pass", "cycle");
+    const feet = members.map((member) => {
+      const stand = member.statements.find((one) => one.type === "relation");
+      assert.ok(stand?.type === "relation");
+      const foot = siteOf(stand.b);
+      const phases = new Set(JSON.stringify(member).match(/@Legs\/phase-\w+/g));
+      assert.deepEqual([...phases], [`@Legs/phase-${foot}`]);
+      return foot;
+    });
+    assert.deepEqual(feet, ["foot2", "foot0", "foot3", "foot1"]);
   });
 
   test("the first stand uses a varied cycle even when the first member starts late", () => {
@@ -152,7 +178,8 @@ describe("Legged gaits through the SDK", (): void => {
       bodies: [ground, placeWalker({ id: "walker", legs: 4, height: 0.52, speed: 0 })],
       statements: [crawl({ feet: {} })],
     });
-    assert.ok(!result.success && result.errors.some(({ reason }) => reason.includes("The cycle repeats nothing.")));
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ path, reason }) => path.endsWith(".members") && reason.includes("The cycle repeats nothing.")), JSON.stringify(result.errors));
   });
 
   test("equal phases share their last stand without rereading the feet for each leg", (): void => {
@@ -196,7 +223,7 @@ describe("Legged gaits through the SDK", (): void => {
       const post = after?.find((one) => one.type === "relation");
       assert.ok(stand?.type === "relation" && post?.type === "relation");
       assert.equal(siteOf(post.b), siteOf(stand.b));
-      assertNear(wayOf(post.a), 0.16 * (phase + 1 - 0.4), `${siteOf(post.b)} pass-local after place`, 1e-9);
+      assertNear(wayOf(post.a), 0.16 * (numberOf(phase) + 1 - 0.4), `${siteOf(post.b)} pass-local after place`, 1e-9);
     }
   });
 
@@ -263,7 +290,7 @@ describe("Legged gaits through the SDK", (): void => {
   test("the trunk goes evenly as low as it is stated to, and a slower pass brings every moment later", (): void => {
     const points = (more?: Partial<AutoMovieMotionLegs.IGo>) => {
       const act = crawl(more);
-      const { course } = findStatement(act, "way/goes", "path");
+      const { course } = findStatement(act, "way/steps/way/carries", "path");
       assert.ok(course.type === "points");
       return course.points.map(({ at, shift }) => [secondsOf(act, "way")(at ?? assert.fail("no moment")), numberOf(shift?.z), numberOf(shift?.y)] as const);
     };
@@ -293,8 +320,9 @@ describe("Legged gaits through the SDK", (): void => {
       for (const { phase, before } of members) {
         const stand = before?.find((one) => one.type === "relation");
         assert.ok(stand?.type === "relation" && stand.during.to !== null);
-        const until: number = stand.during.to.type === "edge" ? 2 * phase : secondsOf(act)(stand.during.to);
-        if (phase === 0) {
+        const share: number = numberOf(phase);
+        const until: number = stand.during.to.type === "edge" ? 2 * share : secondsOf(act)(stand.during.to);
+        if (share === 0) {
           assert.equal(until, 0, "the cycle skips the empty initial stand");
           continue;
         }

@@ -6,10 +6,10 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeStageSpongeRammer as Rammer } from "./AutoMovieArchetypeStageSpongeRammer";
+import { AutoMovieArchetypeStageSpongeRammer } from "./AutoMovieArchetypeStageSpongeRammer";
 
 test("stands a 6-pdr sponge and rammer at its published length and mass", () => {
-  const part = Rammer.part();
+  const part = AutoMovieArchetypeStageSpongeRammer.part();
   assertObjectPart(part, {
     kg: 4.5 * 0.45359237,
     size: [undefined, 1.9558, undefined],
@@ -20,7 +20,7 @@ test("stands a 6-pdr sponge and rammer at its published length and mass", () => 
 
 test("coincides face/rammer at the bottom and tip/sponge at the top", () => {
   const length = 1.9558;
-  return readObjects({ rammer: Rammer.part() }, ({ site }) => {
+  return readObjects({ rammer: AutoMovieArchetypeStageSpongeRammer.part() }, ({ site }) => {
     assertTriple(site("rammer", "face").at, [0, 0, 0], "face");
     assertTriple(site("rammer", "rammer").at, [0, 0, 0], "rammer");
     assertTriple(site("rammer", "face").out, [0, -1, 0], "face out");
@@ -35,22 +35,22 @@ test("binds measured squeeze to sponge in StageSpongeRammer", () => {
     type: "squeeze", area: 0.0002, greatest: 0.002, source: "indentation test",
     readings: [{ load: 2, depth: 0.0005 }, { load: 5, depth: 0.001 }],
   } as const;
-  const part = Rammer.part({ squeeze });
+  const part = AutoMovieArchetypeStageSpongeRammer.part({ squeeze });
   const measured = Object.entries(partYields(part));
   assert.equal(measured.length, 1);
   for (const [name, value] of measured) {
     assert.match(name, /sponge/);
     assert.deepEqual(value, squeeze);
   }
-  assert.deepEqual(Object.keys(partYields(Rammer.part())), []);
+  assert.deepEqual(Object.keys(partYields(AutoMovieArchetypeStageSpongeRammer.part())), []);
   for (const law of [undefined, squeeze]) {
     const params = {
       length: 1.6, shaftDiameter: 0.034, rammerLength: 0.12, rammerDiameter: 0.07,
       neckDiameter: 0.055, spongeLength: 0.18, spongeDiameter: 0.05, loops: 0.012,
       woolMass: 0.3, build: { neck: 0.45 }, squeeze: law,
     };
-    const { model, site } = prepareArchetype(Rammer.create({ ...params, mass: 1.6 }, 1));
-    const staff = Rammer.part({ ...params, kg: 1.6 });
+    const { model, site } = prepareArchetype(AutoMovieArchetypeStageSpongeRammer.create({ ...params, mass: 1.6 }, 1));
+    const staff = AutoMovieArchetypeStageSpongeRammer.part({ ...params, kg: 1.6 });
     assert.deepEqual(model.yields, law ? { sponge: law } : {});
     assert.deepEqual(Object.values(partYields(staff)), law ? [law] : []);
     assert.ok(Math.abs(model.properties!.mass - 1.6) <= 1e-9);

@@ -1,5 +1,6 @@
 import type { ISizedSpan } from "./ISizedSpan";
 import type { ISpan } from "./ISpan";
+import type { IThinWidth } from "./IThinWidth";
 
 interface IKeeptBox {
   readonly l0: number;
@@ -9,14 +10,20 @@ interface IKeeptBox {
   readonly m1: number;
   readonly m2: number;
   readonly size: number;
+  readonly thin: readonly IThinWidth[];
 }
 
 /**
  * Give one box for all that lie within an edge of it, so that a solid that rests counts once. Each box is
- * an edge larger on every side, so it covers those that it stands for.
+ * an edge larger on every side, so it covers those that it stands for. Thin widths count as one only where they
+ * lean alike and lie within their own finer edge.
  */
 export function joinSpans(
-  boxes: readonly { readonly span: ISpan; readonly size: number }[],
+  boxes: readonly {
+    readonly span: ISpan;
+    readonly size: number;
+    readonly thin?: readonly IThinWidth[];
+  }[],
 ): readonly ISizedSpan[] {
   const kept: IKeeptBox[] = [];
   // Bucket kept boxes by exact `size` and 3D floor(least / size) cell so `|a - b| <= size` only checks 3x3x3 cells.
@@ -25,6 +32,7 @@ export function joinSpans(
     const box = boxes[i]!;
     const size: number = box.size;
     if (!(size > 0)) continue;
+    const thin: readonly IThinWidth[] = box.thin ?? [];
     const least: readonly number[] = box.span.least;
     const most: readonly number[] = box.span.most;
     const l0: number = least[0]!;
@@ -55,7 +63,8 @@ export function joinSpans(
                 Math.abs(other.l2 - l2) <= size &&
                 Math.abs(other.m0 - m0) <= size &&
                 Math.abs(other.m1 - m1) <= size &&
-                Math.abs(other.m2 - m2) <= size
+                Math.abs(other.m2 - m2) <= size &&
+                areAlike(other.thin, thin)
               ) {
                 known = true;
                 break;
@@ -69,7 +78,7 @@ export function joinSpans(
       bucketsBySize.set(size, cells);
     }
     if (!known) {
-      const entry: IKeeptBox = { l0, l1, l2, m0, m1, m2, size };
+      const entry: IKeeptBox = { l0, l1, l2, m0, m1, m2, size, thin };
       kept.push(entry);
       const cellKey: string = `${cx},${cy},${cz}`;
       const bucket: IKeeptBox[] | undefined = cells.get(cellKey);
@@ -84,7 +93,19 @@ export function joinSpans(
       least: [k.l0 - k.size, k.l1 - k.size, k.l2 - k.size],
       most: [k.m0 + k.size, k.m1 + k.size, k.m2 + k.size],
       size: k.size,
+      thin: k.thin,
     };
   }
   return out;
+}
+
+function areAlike(those: readonly IThinWidth[], these: readonly IThinWidth[]): boolean {
+  return those === these || (those.length === these.length && those.every((a, i) => {
+    const b: IThinWidth = these[i]!;
+    return a.round === b.round && a.half === b.half && a.size === b.size && a.reach === b.reach &&
+      a.along.x === b.along.x && a.along.y === b.along.y && a.along.z === b.along.z &&
+      Math.abs(a.middle.x - b.middle.x) <= a.size &&
+      Math.abs(a.middle.y - b.middle.y) <= a.size &&
+      Math.abs(a.middle.z - b.middle.z) <= a.size;
+  }));
 }

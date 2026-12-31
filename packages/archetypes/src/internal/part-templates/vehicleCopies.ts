@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { PartPoint } from "./mechanism/PartPoint";
 import { partPort } from "./partPort";
 
@@ -17,7 +17,7 @@ export function vehicleCopies(
     copies: Object.fromEntries(rows.map(([name]) => [`body-${name}`, [{ key }]])),
     joins: Object.fromEntries(rows.map(([name]) => [
       `body-${name}-${key}`,
-      A.fixed(A.ref("body", `solid-${name}-${key}`), A.ref(`body-${name}`, "origin", key)),
+      AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", `solid-${name}-${key}`), AutoMovieArchetypePart.ref(`body-${name}`, "origin", key)),
     ])),
   };
 }

@@ -1,4 +1,4 @@
-import type { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import type { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
 import { FRAME } from "../influence/FRAME";
@@ -43,6 +43,7 @@ export function readMeets(
 ): readonly ILooseNear[] {
   const { links, solids, masses, lengths } = one;
   if (!links || gaps.length === 0) return [];
+  one.work?.debit("operations", gaps.length);
   const pool: number = solids.length + masses.length + lengths.length;
   /** The frames of the links that were read. One link often lies in several pairs. */
   const frames: (Float64Array | undefined)[] = [];
@@ -55,8 +56,8 @@ export function readMeets(
   }
   return gaps.map(({ meet, gap, reading }): ILooseNear => {
     const { a, b } = meet;
-    const head: Separation.ISeparationCore | null = links.cores[a][0];
-    const tail: Separation.ISeparationCore | null = links.cores[b][0];
+    const head: AutoMovieGeometrySeparationOperations.ISeparationCore | null = links.cores[a][0];
+    const tail: AutoMovieGeometrySeparationOperations.ISeparationCore | null = links.cores[b][0];
     const levels: readonly number[] | null = meet.rule.layers.length > 0
       ? meet.rule.preparedLayers?.levels ?? listLevels(meet.rule.layers)
       : null;
@@ -68,7 +69,7 @@ export function readMeets(
       reading,
       levels,
     );
-    const core: Separation.ISeparationCore | null = head ?? tail;
+    const core: AutoMovieGeometrySeparationOperations.ISeparationCore | null = head ?? tail;
     const [carrier, other]: [number, number] = head ? [a, b] : [b, a];
     const { sheet } = solids[other];
     if (

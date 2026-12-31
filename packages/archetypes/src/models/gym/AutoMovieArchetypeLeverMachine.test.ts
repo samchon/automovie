@@ -6,7 +6,7 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../internal/test/archetypes/readPart";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeLeverMachine } from "./AutoMovieArchetypeLeverMachine";
 
 const { extension, proneCurl, seatedCurl, chestPress } = GYM_INPUTS.leverMachine;
@@ -26,7 +26,7 @@ describe("AutoMovieArchetypeLeverMachine", (): void => {
       stack: { ...extension.stack, rise: { dimension: "rise" } },
       lever: { ...extension.lever, travel: { dimension: "travel" } },
     });
-    readPart(A.use(machine, {
+    readPart(AutoMovieArchetypePart.use(machine, {
       draw: { family: "lever", units: { rise: "m", travel: "degrees" }, fixed: { rise: 0.3, travel: 60 } },
     }), (part) => {
       assertNear(part.follows("stack", "lever", 30), 0.15, "half travel");

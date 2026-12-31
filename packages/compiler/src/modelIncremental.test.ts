@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import type {
   IAutoMovieColor,
@@ -590,9 +590,9 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
 
       const first = read(db, (context) => probe(context, { input: 3 }));
       assert.ok(first.success && keptRef !== undefined);
-      assert.equal(first.value.digest1, Plain.digestPlainContent(keptRef));
+      assert.equal(first.value.digest1, AutoMovieGeometryPlainContentOperations.digestPlainContent(keptRef));
       assert.equal(first.value.digest2, first.value.digest1);
-      assert.equal(first.value.size1, Plain.encodePlainContent(keptRef).bytes.length);
+      assert.equal(first.value.size1, AutoMovieGeometryPlainContentOperations.encodePlainContent(keptRef).bytes.length);
       assert.equal(first.value.size2, first.value.size1);
 
       // Verify `context.digest` and `context.size` read the cached `IKept` getters directly.

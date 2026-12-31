@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 
 /** Complete each straight run only at a bend, support break or destination. */
 export function routeTurnRadius(
@@ -28,7 +29,7 @@ export function routeTurnRadius(
       const dot = run.x * leg.x + run.z * leg.z;
       if (cross === 0 && dot >= 0 && run.to.x === leg.from.x && run.to.z === leg.from.z) {
         // The two endpoints determine the whole run, independent of segmentation.
-        const length = hypotBinary64(leg.to.x - run.from.x, leg.to.z - run.from.z);
+        const length = horizontalDistance(run.from, leg.to);
         run = { ...run, to: leg.to, length };
         continue;
       }

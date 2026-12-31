@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 /**
@@ -13,8 +13,9 @@ export function shiftSurfaceLevel(
   frame: Float64Array,
   valueScratch: Float64Array,
   rateScratch: Float64Array,
+  side: "left" | "right" = "right",
 ): void {
-  Cubic.readStagedCurve(level, second, "right", valueScratch, rateScratch);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(level, second, side, valueScratch, rateScratch);
   const h: number = valueScratch[0]!;
   const dh: number = rateScratch[0]!;
   const ux: number = frame[4]!;

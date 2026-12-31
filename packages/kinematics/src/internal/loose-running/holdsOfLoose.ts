@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
@@ -64,8 +64,7 @@ export function holdsOfLoose(props: {
       statement,
     );
     if (
-      !(during.start <=
-      during.end) ||
+      during.start > during.end ||
       during.end < interval.start ||
       interval.end < during.start
     )
@@ -174,7 +173,7 @@ export function holdsOfLoose(props: {
         turns: false,
         rows: isAlong
           ? rows.filter(
-              ({ axis }) => axis < 3 || relation.hold?.[Reading.DIRECTION_NAMES[axis]!] !== undefined,
+              ({ axis }) => axis < 3 || relation.hold?.[AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES[axis]!] !== undefined,
             )
           : rows,
         breaks: pulls.length === 0 ? null : Math.min(...pulls),

@@ -29,10 +29,11 @@ export function moveRows(
   lag: number = 0,
   carriers: readonly ICarrier[] = [],
 ): Float64Array {
-  const { length, places, lightness, forces, inerts, thrusts } = sweep;
+  const { length, places, lightness, forces } = sweep;
   const rows: number = misses.length;
   const pointCount: number = points.length;
   const wide: number = 3 * pointCount;
+  sweep.workspace?.work.debit("operations", rows * (pointCount + carriers.length));
   const square: number = length * length;
   if (rows === 1 && carriers.length === 0) {
     let diag: number = gives[0]!;
@@ -174,6 +175,32 @@ export function moveRows(
     }
     return misses;
   }
+  const work = sweep.workspace?.work;
+  // The matrix and its pivots, the response to each carrier row and one shared twist.
+  const release = work?.reserve(Float64Array.BYTES_PER_ELEMENT *
+    (gives.length + rows + (carriers.length ? 6 * (rows * carriers.length + 1) : 0)));
+  try {
+    work?.debit("traversed", 2 * gives.byteLength);
+    return moveCoupled(sweep, points, moves, misses, gives, lag, carriers);
+  } finally {
+    release?.();
+  }
+}
+
+/** Assemble the upper triangle and apply the solved forces to all participating masses. */
+function moveCoupled(
+  sweep: ILooseSweep,
+  points: ArrayLike<number>,
+  moves: Float64Array,
+  misses: Float64Array,
+  gives: Float64Array,
+  lag: number,
+  carriers: readonly ICarrier[],
+): Float64Array {
+  const { length, places, lightness, forces, inerts, thrusts } = sweep;
+  const rows = misses.length;
+  const wide = 3 * points.length;
+  const square = length * length;
   const matrix: Float64Array = gives.slice();
   for (let k: number = 0; k < points.length; ++k) {
     const light: number = square * (1 + lag) * lightness[points[k]];
@@ -225,8 +252,10 @@ export function moveRows(
       forces[3 * points[k] + axis] += force;
       places[3 * points[k] + axis] += square * lightness[points[k]] * force;
     }
+  if (!carriers.length) return misses;
+  const way = new Float64Array(6);
   for (const [k, { rigid, moves: own }] of carriers.entries()) {
-    const way: Float64Array = new Float64Array(6);
+    way.fill(0);
     for (let row: number = 0; row < rows; ++row)
       for (let at: number = 0; at < 6; ++at) {
         thrusts[6 * rigid + at] -= misses[row] * own[6 * row + at];

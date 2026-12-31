@@ -23,7 +23,7 @@ export function applyTerrainBorders(
       ...rule, beds: [], relief: { kind: "plane", originHeight: 0, slopeX: 0, slopeZ: 0 } as const,
     };
     function crossing(a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3[] {
-      return terrainBorderStations(a, b, profiles, { kind: "constant", value: 0 }, 1)
+      return terrainBorderStations(a, b, profiles, { kind: "constant", value: 0 })
         .slice(1, -1).map((t) => lift({ x: a.x + t * (b.x - a.x), y: 0, z: a.z + t * (b.z - a.z) }));
     }
     return { rule, lift, crossing };

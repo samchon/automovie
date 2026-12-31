@@ -9,7 +9,9 @@ import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { FROG_COLORS } from "../frog-geometry/FROG_COLORS";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBlock } from "../../primitives/shapes/AutoMovieArchetypeBlock";
+import { AutoMovieArchetypeTurned } from "../../primitives/shapes/AutoMovieArchetypeTurned";
 import { declareLimbChainPart } from "./declareLimbChainPart";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 
@@ -30,18 +32,24 @@ export function declareFrogPart(
 
   const foreRoot = scaled(-0.25, bodyR);
   const hindRoot = scaled(-0.2, bodyR);
-  const ground = A.frame({
+  const ground = AutoMovieArchetypePart.frame({
     base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
     bodyOrigin: partPort([0, standH, 0], "support", PART_FRAMES.IDENTITY),
   });
 
-  const trunk = A.leaf({
-    element: {
-      shape: { type: "box", width: scaled(1.4, bodyR), height: scaled(1.2, bodyR), depth: scaled(0.7, length) },
+  const trunkBlock = AutoMovieArchetypeBlock.part({
+    width: scaled(1.4, bodyR),
+    height: scaled(1.2, bodyR),
+    depth: scaled(0.7, length),
+    matter: {
       material,
       color: FROG_COLORS.skin,
       weight: { type: "allocated", share: 0.48 },
     },
+    drawing: input.drawing ?? APPARATUS_DRESSES.cushionY,
+  });
+  const trunk = {
+    ...trunkBlock,
     ports: {
       center: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
       headRoot: partPort([0, scaled(0.15, bodyR), scaled(0.35, length)], "support", PART_FRAMES.IDENTITY),
@@ -50,20 +58,22 @@ export function declareFrogPart(
       leftHindRoot: partPort([scaled(0.65, bodyR), hindRoot, scaled(-0.28, length)], "support", PART_FRAMES.IDENTITY),
       rightHindRoot: partPort([scaled(-0.65, bodyR), hindRoot, scaled(-0.28, length)], "support", PART_FRAMES.IDENTITY),
     },
-    drawing: input.drawing ?? APPARATUS_DRESSES.cushionY,
-  });
+  };
 
-  const head = A.leaf({
-    element: {
-      shape: { type: "sphere", radius: scaled(0.24, length) },
+  const headBall = AutoMovieArchetypeTurned.ball({
+    radius: scaled(0.24, length),
+    matter: {
       material,
       color: FROG_COLORS.skin,
       weight: { type: "allocated", share: 0.16 },
     },
+  });
+  const head = {
+    ...headBall,
     ports: {
       base: partPort([0, 0, scaled(-0.18, length)], "base", PART_FRAMES.IDENTITY),
     },
-  });
+  };
 
   const makeHind = (side: "left" | "right"): IAutoMoviePartAssembly =>
     declareLimbChainPart({
@@ -108,49 +118,49 @@ export function declareFrogPart(
       ],
     });
 
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "ground",
     uses: {
-      ground: A.use(ground),
-      trunk: A.use(trunk),
-      head: A.use(head),
-      leftFore: A.use(makeFore("left")),
-      rightFore: A.use(makeFore("right")),
-      leftHind: A.use(makeHind("left")),
-      rightHind: A.use(makeHind("right")),
+      ground: AutoMovieArchetypePart.use(ground),
+      trunk: AutoMovieArchetypePart.use(trunk),
+      head: AutoMovieArchetypePart.use(head),
+      leftFore: AutoMovieArchetypePart.use(makeFore("left")),
+      rightFore: AutoMovieArchetypePart.use(makeFore("right")),
+      leftHind: AutoMovieArchetypePart.use(makeHind("left")),
+      rightHind: AutoMovieArchetypePart.use(makeHind("right")),
     },
     joins: {
-      trunkMount: A.fixed(A.ref("ground", "bodyOrigin"), A.ref("trunk", "center")),
-      headMount: A.fixed(A.ref("trunk", "headRoot"), A.ref("head", "base")),
-      leftForeMount: A.fixed(A.ref("trunk", "leftForeRoot"), A.ref("leftFore", "base")),
-      rightForeMount: A.fixed(A.ref("trunk", "rightForeRoot"), A.ref("rightFore", "base")),
-      leftHindMount: A.fixed(A.ref("trunk", "leftHindRoot"), A.ref("leftHind", "base")),
-      rightHindMount: A.fixed(A.ref("trunk", "rightHindRoot"), A.ref("rightHind", "base")),
+      trunkMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("ground", "bodyOrigin"), AutoMovieArchetypePart.ref("trunk", "center")),
+      headMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("trunk", "headRoot"), AutoMovieArchetypePart.ref("head", "base")),
+      leftForeMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("trunk", "leftForeRoot"), AutoMovieArchetypePart.ref("leftFore", "base")),
+      rightForeMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("trunk", "rightForeRoot"), AutoMovieArchetypePart.ref("rightFore", "base")),
+      leftHindMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("trunk", "leftHindRoot"), AutoMovieArchetypePart.ref("leftHind", "base")),
+      rightHindMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("trunk", "rightHindRoot"), AutoMovieArchetypePart.ref("rightHind", "base")),
     },
     ports: {
-      base: A.ref("ground", "base"),
-      leftFore: A.ref("leftFore", "tip"),
-      rightFore: A.ref("rightFore", "tip"),
-      leftHind: A.ref("leftHind", "tip"),
-      rightHind: A.ref("rightHind", "tip"),
+      base: AutoMovieArchetypePart.ref("ground", "base"),
+      leftFore: AutoMovieArchetypePart.ref("leftFore", "tip"),
+      rightFore: AutoMovieArchetypePart.ref("rightFore", "tip"),
+      leftHind: AutoMovieArchetypePart.ref("leftHind", "tip"),
+      rightHind: AutoMovieArchetypePart.ref("rightHind", "tip"),
     },
     controls: {
-      leftForeJoint1: A.ref("leftFore", "leftForeJoint1"),
-      leftForeJoint2: A.ref("leftFore", "leftForeJoint2"),
-      rightForeJoint1: A.ref("rightFore", "rightForeJoint1"),
-      rightForeJoint2: A.ref("rightFore", "rightForeJoint2"),
-      leftHindJoint1: A.ref("leftHind", "leftHindJoint1"),
-      leftHindJoint2: A.ref("leftHind", "leftHindJoint2"),
-      leftHindJoint3: A.ref("leftHind", "leftHindJoint3"),
-      rightHindJoint1: A.ref("rightHind", "rightHindJoint1"),
-      rightHindJoint2: A.ref("rightHind", "rightHindJoint2"),
-      rightHindJoint3: A.ref("rightHind", "rightHindJoint3"),
+      leftForeJoint1: AutoMovieArchetypePart.ref("leftFore", "leftForeJoint1"),
+      leftForeJoint2: AutoMovieArchetypePart.ref("leftFore", "leftForeJoint2"),
+      rightForeJoint1: AutoMovieArchetypePart.ref("rightFore", "rightForeJoint1"),
+      rightForeJoint2: AutoMovieArchetypePart.ref("rightFore", "rightForeJoint2"),
+      leftHindJoint1: AutoMovieArchetypePart.ref("leftHind", "leftHindJoint1"),
+      leftHindJoint2: AutoMovieArchetypePart.ref("leftHind", "leftHindJoint2"),
+      leftHindJoint3: AutoMovieArchetypePart.ref("leftHind", "leftHindJoint3"),
+      rightHindJoint1: AutoMovieArchetypePart.ref("rightHind", "rightHindJoint1"),
+      rightHindJoint2: AutoMovieArchetypePart.ref("rightHind", "rightHindJoint2"),
+      rightHindJoint3: AutoMovieArchetypePart.ref("rightHind", "rightHindJoint3"),
     },
     sites: {
-      leftFore: A.ref("leftFore", "foot"),
-      rightFore: A.ref("rightFore", "foot"),
-      leftHind: A.ref("leftHind", "foot"),
-      rightHind: A.ref("rightHind", "foot"),
+      leftFore: AutoMovieArchetypePart.ref("leftFore", "foot"),
+      rightFore: AutoMovieArchetypePart.ref("rightFore", "foot"),
+      leftHind: AutoMovieArchetypePart.ref("leftHind", "foot"),
+      rightHind: AutoMovieArchetypePart.ref("rightHind", "foot"),
     },
     totalKg: massKg,
     rig: {

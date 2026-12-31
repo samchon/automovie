@@ -5,6 +5,7 @@ import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftRimOffset } from "./ILoftRimOffset";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
 import type { ILoftStand } from "./ILoftStand";
+import type { ILoftTreeIndex } from "./ILoftTreeIndex";
 import { cellOnStand } from "./cellOnStand";
 import { followLoftRim } from "./followLoftRim";
 import { landFromLoftEdges } from "./landFromLoftEdges";
@@ -50,6 +51,7 @@ export function carryLoftSkinNet(
       crossing: ILoftSkinNet.ICrossing, seed: Readonly<Vector> | null, found: ReturnType<typeof meetLoftStands>,
     ) => void;
   },
+  treeIndex: ILoftTreeIndex = prepareLoftTreeIndex(tree),
 ): {
   readonly positions: Float64Array;
   readonly normals: Float64Array;
@@ -61,7 +63,6 @@ export function carryLoftSkinNet(
 } {
   const { indices, count, owners, heights, starts, near, places, thin, crossings, rims } = net;
   const total: number = owners.length;
-  const treeIndex = prepareLoftTreeIndex(tree);
   const stands: readonly ILoftStand[] = listLoftStandsFromParts(treeIndex.parts);
   const { graph, walks, opposite } = net;
   const radii: readonly number[] = treeIndex.radii;

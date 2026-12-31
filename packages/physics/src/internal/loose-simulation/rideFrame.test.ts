@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRigSolid,
   IAutoMovieStagedCurve,
@@ -210,13 +210,13 @@ describe("a body that is carried by what bears it", (): void => {
     const [mass, radius, friction]: Triple = [2, 0.5, 0.5];
     const rate: number = 2;
     const { load, state } = borne({ half: [0.1, 0.1, 0.1], mass, friction, turn: { angle: [0, rate, 0], radius } });
-    near(state[0]!, radius * Math3.cos(rate * FRAME), 1e-8, "x");
-    near(state[2]!, -radius * Math3.sin(rate * FRAME), 1e-8, "z");
-    near(state[4]!, Math3.sin((rate * FRAME) / 2), 1e-8, "attitude");
+    near(state[0]!, radius * AutoMovieGeometryMath.cos(rate * FRAME), 1e-8, "x");
+    near(state[2]!, -radius * AutoMovieGeometryMath.sin(rate * FRAME), 1e-8, "z");
+    near(state[4]!, AutoMovieGeometryMath.sin((rate * FRAME) / 2), 1e-8, "attitude");
     // The mean of a pull that turns by the angle of a frame lies in the middle of it.
     const [half, pull]: readonly [number, number] = [(rate * FRAME) / 2, mass * rate * rate * radius];
-    near(load.force[0], pull * Math3.cos(half) * (Math3.sin(half) / half), 1e-4, "push outward");
-    near(load.force[2], -pull * Math3.sin(half) * (Math3.sin(half) / half), 1e-4, "push along");
+    near(load.force[0], pull * AutoMovieGeometryMath.cos(half) * (AutoMovieGeometryMath.sin(half) / half), 1e-4, "push outward");
+    near(load.force[2], -pull * AutoMovieGeometryMath.sin(half) * (AutoMovieGeometryMath.sin(half) / half), 1e-4, "push along");
     near(load.force[1], -mass * G, 1e-10, "weight");
     const stays = (part: number): boolean => read({
       half: [0.1, 0.1, 0.1], mass, friction, turn: { angle: [0, Math.sqrt((part * friction * G) / radius), 0], radius },
@@ -228,7 +228,7 @@ describe("a body that is carried by what bears it", (): void => {
     const [half, mass, friction] = [[0.1, 0.1, 0.1] as const, 2, 0.5] as const;
     const inertia: number = momentsOf({ half, mass, friction })[1];
     // All four corners push across their lever.
-    const greatest: number = (friction * mass * G * Math3.hypot(half[0], half[2])) / inertia;
+    const greatest: number = (friction * mass * G * AutoMovieGeometryMath.hypot(half[0], half[2])) / inertia;
     const gain: number = greatest / 4;
     const { load, state } = borne({ half, mass, friction, turn: { angle: [0, 0, gain], radius: 0 } });
     near(about(load, state)[1], -inertia * gain, 1e-4 * inertia * gain, "twist");

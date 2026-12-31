@@ -7,7 +7,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import type { AutoMovieCompilerStagingCompilation as Compilation } from "../../services/AutoMovieCompilerStagingCompilation";
+import type { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
 import { withReport } from "./withReport";
 
 /**
@@ -15,7 +15,7 @@ import { withReport } from "./withReport";
  * checked report without wrapping full motion in a compilation record, while
  * compiled calls still share one checked draft and report pass.
  */
-export function recordStagingReport<Input extends Compilation.IRequest>(
+export function recordStagingReport<Input extends AutoMovieCompilerStagingCompilation.IRequest>(
   records: IAutoMovieCompilerRecords,
   run: (
     context: IAutoMovieCompilerQueryContext,

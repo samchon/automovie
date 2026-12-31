@@ -4,7 +4,6 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  AutoMovieCompilerSide,
   IAutoMovieQuaternion,
   IAutoMovieStagedCurve,
   IAutoMovieStagingAttitudeAlong,
@@ -12,18 +11,28 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HALF_EASED_STEP } from "../path-timing/easedStep";
+import type { Bounds } from "../path-playing/Bounds";
+import { leastLength } from "../path-playing/leastLength";
+import { multiplyBounds } from "../path-playing/multiplyBounds";
+import { HALF_EASED_STEP } from "../path-timing/HALF_EASED_STEP";
+import { trackPiece } from "../path-timing/trackPiece";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
-import type { IFacing } from "./IFacing";
+import type { ICurveState } from "./ICurveState";
+import type { IExactCurve } from "./IExactCurve";
 import type { IFollower } from "./IFollower";
 import type { IHeading } from "./IHeading";
 import type { IWayPart } from "./IWayPart";
+import { boundDirection } from "./boundDirection";
+import { boundTurn } from "./boundTurn";
+import { boundUnit } from "./boundUnit";
 import { carryUpright } from "./carryUpright";
 import { faceAlong } from "./faceAlong";
+import { faceFrame } from "./faceFrame";
 import { findSteep } from "./findSteep";
 import { fitTurns } from "./fitTurns";
 import { headOn } from "./headOn";
 import { listStands } from "./listStands";
+import { refuseWay } from "./refuseWay";
 import { tellWay } from "./tellWay";
 import { turnByStep } from "./turnByStep";
 
@@ -32,17 +41,15 @@ import { turnByStep } from "./turnByStep";
  * direction.
  *
  * Its four numbers are a spline of their own through the exact attitudes at the knots of
- * the way, with more of them where the tolerance asks for it. Where the way runs along its
- * up direction no axis is nearest to it, and the upright axis is carried without any turn
- * about the way. Where the way stands the frame turns from the direction in which it came
- * to the next one by the eased step.
+ * the way, with more of them until the derivatives of the exact attitude prove the tolerance
+ * between them. Where the way runs along its up direction no axis is nearest to it, and the upright
+ * axis is carried by the least turn. Where the way stands the frame turns from the direction in
+ * which it came to the next one by the eased step.
  *
  * @param way A way whose direction jumps at a stand only.
  * @param start The attitude at the begin. A way that never moves keeps it, and one that is
  *   steep from begin to end takes its upright axis.
- * @param findings Gets an upright axis that was assumed, and an attitude that it misses.
- *
- * @reference [R. L. Bishop, There Is More Than One Way to Frame a Curve, Amer. Math. Monthly 82(3):246–251 (1975)](https://doi.org/10.1080/00029890.1975.11993807): rotation-minimizing parallel-transport framing along steep tangent segments.
+ * @param findings Gets an upright axis that was assumed, and an attitude that it can miss.
  */
 export function turnAlong(
   way: IAutoMovieStagedCurve,
@@ -97,11 +104,13 @@ export function turnAlong(
 
   const times: number[] = [entry];
   const coefficients: number[] = [];
+  /** Whether knots that lie too near to each other left a stretch without a spline. */
+  let unresolved: boolean = false;
   const append = (part: IWayPart): void => {
+    if (part.unresolved) unresolved = true;
     for (let i = 1; i < part.times.length; ++i) times.push(part.times[i]!);
     for (const value of part.coefficients) coefficients.push(value);
   };
-  const rest: readonly number[] = [0, 0, 0, 0];
   let known: readonly number[] | null = null;
   let waiting: number | null = null;
   for (let first: number = 0; first < stands.length; ++first) {
@@ -114,58 +123,45 @@ export function turnAlong(
     const steep: readonly (readonly [number, number])[] = up
       ? []
       : findSteep(way, first, last, least);
-    const face: (at: number) => IFacing = follow(
-      first,
-      last,
-      steep,
-      known ?? list(start),
-    );
     const [from, to]: readonly [number, number] = [
       way.times[first]!,
       way.times[last + 1]!,
     ];
+    const face: IExactCurve = follow(from, to, steep, known ?? list(start));
     const knots: readonly number[] = [...new Set([...way.times.subarray(first, last + 2), ...steep.flat()])].sort(
       (a, b) => a - b,
     );
-    const begin: IFacing = face(from);
     if (waiting !== null) {
+      const begin: readonly number[] = face.read(from, middleOf(from, knots[1]!)).value;
       append(
         turnByStep(
-          known ?? begin.turn,
-          begin.turn,
+          known ?? begin,
+          begin,
           waiting,
           from,
           HALF_EASED_STEP.bends,
           tolerance,
+          findings,
         ),
       );
+      if (unresolved) return refuse();
       known = endOf();
       waiting = null;
     }
-    const { part, missed } = fitTurns(
-      (at) => face(at).turn,
+    append(fitTurns(
+      face,
       knots,
-      [
-        first > 0 ? rest : begin.rate,
-        last + 1 < stands.length ? rest : face(to).rate,
-      ],
+      [first > 0, last + 1 < stands.length],
       known,
       tolerance,
-    );
-    if (missed > 0)
-      findings.push(tellWay({
-        kind: "range",
-        value: tolerance,
-        expected: "A tolerance that at most 4096 attitudes keep",
-        reason: `The attitude along this way needs more than 4096 of them for ${tolerance} degrees. With these it misses by up to ${missed} degrees.`,
-        fix: "State a greater tolerance of the angle.",
-      }, ["tolerance", "angle"]));
-    append(part);
+      findings,
+    ));
+    if (unresolved) return refuse();
     known = endOf();
     first = last;
   }
   if (waiting !== null)
-    append(turnByStep(known!, known!, waiting, exit, HALF_EASED_STEP.bends, tolerance));
+    append(turnByStep(known!, known!, waiting, exit, HALF_EASED_STEP.bends, tolerance, findings));
   return {
     success: true,
     value: {
@@ -176,11 +172,19 @@ export function turnAlong(
     },
   };
 
+  function refuse(): IAutoMovieStagingResult<IAutoMovieStagedCurve> {
+    return refuseWay("AutoMovieKinematicsPathLaying.lay", {
+      kind: "undecided", value: null, expected: "Knots of the way that have a spline through them",
+      reason: "Two knots of the way lie so near to each other that no attitude can be written between them.",
+      fix: "Lengthen the shortest interval of the way.",
+    }, ["course", "attitude"]);
+  }
+
   /** The attitude at the end of what is laid so far. */
   function endOf(): readonly number[] {
     const cubics: readonly number[] = coefficients.slice(-16);
     const length: number = times.at(-1)! - times.at(-2)!;
-    return rest.map((_, c) =>
+    return [0, 1, 2, 3].map((c) =>
       cubics.slice(4 * c, 4 * c + 4).reduceRight(
         (sum, one) => sum * length + one,
         0,
@@ -188,37 +192,15 @@ export function turnAlong(
     );
   }
 
-  /** The attitude at any parameter of the pieces between two stands. */
+  /** The exact attitude on the pieces between two stands. */
   function follow(
-    first: number, last: number, steep: readonly (readonly [from: number, to: number])[], before: readonly number[],
-  ): (at: number) => IFacing {
-    const head = (at: number): IHeading => {
-      let piece: number = first;
-      let high: number = last + 1;
-      while (piece + 1 < high) {
-        const middle: number = Math.floor((piece + high) / 2);
-        if (way.times[middle]! > at) high = middle;
-        else piece = middle;
-      }
-      const side: AutoMovieCompilerSide = at === way.times[last + 1]
-        ? "left"
-        : "right";
-      return headOn(way, piece, at - way.times[piece]!, side, backward);
+    begin: number, end: number, steep: readonly (readonly [from: number, to: number])[], before: readonly number[],
+  ): IExactCurve {
+    const head = (at: number, toward: number): IHeading => {
+      const piece: number = trackPiece(way.times, toward);
+      return headOn(way, piece, at - way.times[piece]!, toward > at ? "right" : "left", backward);
     };
-    /** The frame whose forward axis goes ahead with a stated upright axis. */
-    const stand = ({ ahead }: IHeading, upright: IAutoMovieVector3): IFacing => ({
-      turn: list(
-        Q.multiply(
-          AutoMovieGeometryMath.quaternionFromBasis(
-            V.cross(upright, ahead),
-            upright,
-            ahead,
-          ),
-          own,
-        ),
-      ),
-      rate: null,
-    });
+    /** The upright axis across a direction that is the least turn away from the attitude before. */
     const nearestUp = (ahead: IAutoMovieVector3): IAutoMovieVector3 => {
       const [x, y, z, w]: readonly number[] = before;
       const former: IAutoMovieQuaternion = Q.normalize({
@@ -238,27 +220,103 @@ export function turnAlong(
       return V.normalize(V.addScaled(turned, ahead, -V.dot(turned, ahead)));
     };
     const carried = steep.map(([from, to]) => {
-      const [enters, leaves]: readonly [boolean, boolean] = [from > way.times[first]!, to < way.times[last + 1]!];
-      const nearest = (at: number): IAutoMovieVector3 => faceAlong(head(at), at, { own, up })!.upright;
-      const knots: readonly number[] = [from, ...way.times.subarray(first, last + 2).filter((
-        at,
-      ) => at > from && at < to), to];
-      if (enters)
-        return { from, to, upright: carryUpright(head, knots, nearest(from), leaves ? nearest(to) : null) };
-      if (leaves)
-        return { from, to, upright: carryUpright(head, [...knots].reverse(), nearest(to), null) };
+      const middle: number = middleOf(from, to);
+      const [enters, leaves]: readonly [IHeading, IHeading] = [head(from, middle), head(to, middle)];
+      const nearest = (heading: IHeading, at: number): IAutoMovieVector3 => faceAlong(heading, at, middle, { own, up })!.upright;
+      if (from > begin)
+        return {
+          from,
+          to,
+          axis: carryUpright(enters.ahead, leaves.ahead, from, to, nearest(enters, from), to < end ? nearest(leaves, to) : null),
+        };
+      if (to < end)
+        return { from, to, axis: carryUpright(leaves.ahead, enters.ahead, to, from, nearest(leaves, to), null) };
       // Nothing beside the stretch tells an attitude, so it is the least turn from the one before.
-      const { ahead } = head(from);
-      return { from, to, upright: carryUpright(head, knots, nearestUp(ahead), null) };
+      return { from, to, axis: carryUpright(enters.ahead, leaves.ahead, from, to, nearestUp(enters.ahead), null) };
     });
-    return (at) => {
-      const heading: IHeading = head(at);
-      const stretch = carried.find(({ from, to }) => at >= from && at <= to);
-      if (stretch) return stand(heading, stretch.upright(at));
-      return faceAlong(heading, at, { own, up }) ??
-        stand(heading, carried[0]?.upright(at) ?? nearestUp(heading.ahead));
+    const carriedAt = (at: number): (typeof carried)[number] | undefined =>
+      carried.find(({ from, to }) => at >= from && at <= to);
+    return {
+      read: (at, toward): ICurveState => {
+        const heading: IHeading = head(at, toward);
+        const { ahead, change } = heading;
+        const stretch = carriedAt(toward);
+        if (stretch) {
+          const { upright: axis, change: turning } = stretch.axis.read(heading, at);
+          return faceFrame(ahead, change, axis, turning, own);
+        }
+        const facing = faceAlong(heading, at, toward, { own, up });
+        if (facing) return facing;
+        const nearest: IAutoMovieVector3 = nearestUp(ahead);
+        return faceFrame(ahead, change, nearest, V.scale(ahead, -V.dot(change, nearest)), own);
+      },
+      bounds: (from, to) => {
+        const middle: number = middleOf(from, to);
+        const [terms, offset] = directionTerms(middle);
+        const [low, high]: readonly [number, number] = [from - offset, to - offset];
+        const ahead: Bounds | null = boundDirection(terms, low, high);
+        if (ahead === null) return null;
+        const stretch = carriedAt(middle);
+        if (stretch) {
+          const axis: Bounds = stretch.axis.bounds(ahead, from, to);
+          return boundTurn([ahead, axis, multiplyBounds(axis, ahead)]);
+        }
+        const side: Bounds | null = up
+          ? sideBounds(ahead, from, to)
+          : boundDirection([terms[0]!, terms[2]!], low, high);
+        return side && boundTurn([ahead, side, multiplyBounds(ahead, side)]);
+      },
     };
+
+    /** Sizes of the level axis across the way and across an up direction that changes along it. */
+    function sideBounds(ahead: Bounds, from: number, to: number): Bounds | null {
+      const outward: Bounds | null = up!.bounds(from, to);
+      if (outward === null) return null;
+      const level: Bounds = multiplyBounds(outward, ahead);
+      const middle: number = middleOf(from, to);
+      const [a, b]: readonly (readonly number[])[] = [from, to].map((at) => {
+        const { x, y, z } = V.cross(up!.read(at, middle).direction, head(at, middle).ahead);
+        return [x, y, z];
+      });
+      // Between its ends it strays from the straight line by an eighth of its second derivative.
+      const shortest: number = leastLength(a!, b!, level[2] / 8);
+      return shortest <= ALONG
+        ? null
+        : boundUnit(level, multiplyBounds(level, level), shortest * shortest);
+    }
+
+    /**
+     * Coefficients of a vector along the speed on the piece that holds a parameter, and where that
+     * piece begins. The distance from a rest at either end is taken out of the speed.
+     */
+    function directionTerms(
+      at: number,
+    ): readonly [terms: readonly (readonly number[])[], begins: number] {
+      const piece: number = trackPiece(way.times, at);
+      const [low, high]: readonly [number, number] = [way.times[piece]!, way.times[piece + 1]!];
+      const [leaving, coming]: readonly [IHeading["rests"], IHeading["rests"]] = [
+        head(low, at).rests,
+        head(high, at).rests,
+      ];
+      const terms = [0, 1, 2].map((c): readonly number[] => {
+        const offset: number = 4 * (3 * piece + c);
+        const [slope, bend, third]: readonly [number, number, number] = [
+          way.coefficients[offset + 1]!,
+          2 * way.coefficients[offset + 2]!,
+          3 * way.coefficients[offset + 3]!,
+        ];
+        if (leaving + coming >= 2) return [third];
+        if (leaving === 1) return [bend, third];
+        if (coming === 1) return [bend + third * (high - low), third];
+        return [slope, bend, third];
+      });
+      return [terms, low];
+    }
   }
+}
+
+function middleOf(from: number, to: number): number {
+  return from + (to - from) / 2;
 }
 
 /** Greatest angle between the way and its up direction at which it counts as steep, degrees. */

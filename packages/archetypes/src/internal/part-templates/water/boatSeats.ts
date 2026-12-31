@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBoat as Boat } from "../../../models/vehicles/water/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../../../models/vehicles/water/AutoMovieArchetypeBoat";
 import type { IBoatForm } from "../../watercraft-geometry/IBoatForm";
 import { product } from "../mechanism/product";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -15,7 +15,7 @@ import type { IBoatSeat } from "./IBoatSeat";
 export function boatSeats(
   rowing: IBoatForm["rowing"],
   count: number,
-  size: Readonly<Record<Boat.PartDimension, PartMeasure>>,
+  size: Readonly<Record<AutoMovieArchetypeBoat.PartDimension, PartMeasure>>,
 ): readonly IBoatSeat[] {
   switch (rowing) {
     case "paddles":

@@ -1,8 +1,8 @@
 import type { IAutoMoviePartLeaf } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeSleeve } from "../../models/gym/AutoMovieArchetypeSleeve";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { STOCK_ROUGHNESS } from "../authored-measures/STOCK_ROUGHNESS";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { LOAD_COLORS } from "../load-models/LOAD_COLORS";
@@ -19,13 +19,13 @@ export function declareSleevePlatePart(
   params: AutoMovieArchetypeSleeve.IPlateParams,
 ): IAutoMoviePartLeaf {
   const { outerDiameter, boreDiameter, thickness } = params;
-  const radius: IStandingBodies.Measure = M.times(0.5, outerDiameter);
-  const bore: IStandingBodies.Measure = M.times(0.5, boreDiameter);
+  const radius: IStandingBodies.Measure = MEASURE.times(0.5, outerDiameter);
+  const bore: IStandingBodies.Measure = MEASURE.times(0.5, boreDiameter);
   const next = placedPort({
     at: [0, thickness, 0],
     fit: sleeveFit(params.sleeveDiameter ?? 0.05, params),
   });
-  return A.leaf({
+  return AutoMovieArchetypePart.leaf({
     element: {
       shape: roundRod(thickness, radius, radius, bore),
       material: params.material ?? "iron",
@@ -40,7 +40,7 @@ export function declareSleevePlatePart(
     sites: {
       next: { frame: next.frame, surface: { type: "round", radius: bore } },
       grip: {
-        frame: { xyz: [0, M.times(0.5, thickness), 0], xyzw: [0, 0, 0, 1] },
+        frame: { xyz: [0, MEASURE.times(0.5, thickness), 0], xyzw: [0, 0, 0, 1] },
         surface: { type: "round", radius, thickness },
         holds: { turnY: { type: "open" } },
       },

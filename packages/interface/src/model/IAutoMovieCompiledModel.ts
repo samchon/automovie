@@ -124,10 +124,17 @@ export interface IAutoMovieCompiledModel<
    */
   stems: Readonly<Record<string, IAutoMovieMotionBranch>>;
 
-  /** The value of each dimension this variant has, in its unit. */
+  /**
+   * Resolved values in their declared units. A part model keeps root names
+   * local and prefixes nested names with their occurrence path and `/`.
+   * Only active occurrences contribute. Omit unresolved dimensions.
+   */
   dimensions: Readonly<Partial<Record<Dimension, number>>>;
 
-  /** Where each dimension came from. */
+  /**
+   * Bands, choices, figure sources and units under the same names as
+   * `dimensions`. Qualify nested axes in both `models` and `figures`.
+   */
   provenance: IAutoMovieCompiledModel.IProvenance<Dimension>;
 }
 

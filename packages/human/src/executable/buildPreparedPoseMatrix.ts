@@ -20,7 +20,7 @@ import type { IHumanTexturedSkin } from "../internal/skin-appearance/IHumanTextu
 import type { IHumanMatrixStage } from "./IHumanMatrixStage";
 import { HUMAN_CAPTURE_CARTOON } from "./capture/HUMAN_CAPTURE_CARTOON";
 import type { HumanCaptureMatrixName } from "./capture/HUMAN_CAPTURE_POSES";
-import { HUMAN_CAPTURE_RASTER as RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
+import { HUMAN_CAPTURE_RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
 import { HUMAN_CAPTURE_SURVEYS } from "./capture/HUMAN_CAPTURE_SURVEYS";
 import type { IHumanCaptureActionScene } from "./capture/IHumanCaptureActionScene";
 import type { IHumanCaptureFigure } from "./capture/IHumanCaptureFigure";
@@ -129,7 +129,7 @@ export function buildPreparedPoseMatrix(
     }
     const figure: IHumanCaptureFigure = {
       person, prepared, instance, root, scene, camera, centre, size, light, dispose, phase,
-      raster: RASTER, touch: prepareHumanCaptureTouch(author),
+      raster: HUMAN_CAPTURE_RASTER, touch: prepareHumanCaptureTouch(author),
       relaxed: prepareHumanCaptureStand(measures, prepared.restBones),
       ...(studio && { studio }),
       ...((studio || sports) && {

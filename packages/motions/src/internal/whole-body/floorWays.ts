@@ -3,6 +3,7 @@ import type {
   IAutoMovieDirections,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
+  IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
@@ -138,7 +139,7 @@ export function floorWays(
     hips: null,
     arms: HANGING,
     hands: FREE,
-    bends: limbsBent({ hip: 0, knee: 0, elbow }),
+    bends: limbsBent<IAutoMovieStagingNumber>({ hip: 0, knee: 0, elbow }),
   });
 
   /** The body on hands and knees, with the thighs square to the trunk over straight arms. */
@@ -146,7 +147,7 @@ export function floorWays(
     hips: null,
     arms: HANGING,
     hands: FREE,
-    bends: limbsBent({ hip: 90, elbow }),
+    bends: limbsBent<IAutoMovieStagingNumber>({ hip: 90, elbow }),
   });
 
   /** Hips over the place where the seat comes down, as high as what bears them has them. */
@@ -345,7 +346,7 @@ export function floorWays(
     positions: [
       { name: "props", arrives: 0.4, hips: { ...legs({ z: -0.43 }), y: null }, leans: -40, arms: HANGING, hands: FREE, bends: limbsBent({ elbow }) },
       { name: "crouches", arrives: 0.4, hips: { ...legs({ z: -0.215 }), y: null }, leans: 45, arms: [30, 5], bends: limbsBent({ knee: 120 }) },
-      { name: "stands", arrives: 0.7, hips: {} },
+      { name: "stands", arrives: 0.7, hips: {}, arms: HANGING },
     ],
     contacts: [
       ...SIDES.flatMap((side) => [
@@ -401,7 +402,7 @@ export function floorWays(
         { ...stepping, name: "stepped", arrives: 0.3 },
         { hips: null, arms: HANGING, hands: FREE, ...swung(first), name: "steps", arrives: 0.3 },
         { ...FOLDS, arrives: 0.3 },
-        { name: "stands", arrives: 0.8, hips: {} },
+        { name: "stands", arrives: 0.8, hips: {}, arms: HANGING },
       ],
       contacts: [
         ...SIDES.map((side) => footing(`${side}Heel`, {}, { from: "stands", to: null, sets: "folds" })),
@@ -452,7 +453,7 @@ export function floorWays(
         { ...passes, name: "steps", arrives: 0.3, feet: [footRaised(first, half)] },
         { ...passes, name: "tips", arrives: 0.3 },
         { ...FOLDS, arrives: 0.4 },
-        { name: "stands", arrives: 0.8, hips: {} },
+        { name: "stands", arrives: 0.8, hips: {}, arms: HANGING },
       ],
       contacts: [
         ...SIDES.map((side) => footing(`${side}Heel`, {}, { from: "stands", to: null, sets: "folds" })),
@@ -496,26 +497,26 @@ export namespace floorWays {
   /** Placement relative to the standing feet. Signed distances use leg lengths, positive ahead. */
   export interface IForm {
     /** Forward reach of the palms on the front or on all fours. */
-    readonly reach: number;
+    readonly reach: IAutoMovieStagingNumber;
 
     /** Distance of each palm from the middle in front support. */
-    readonly palms: number;
+    readonly palms: IAutoMovieStagingNumber;
 
     /** Toe position in front support. */
-    readonly back: number;
+    readonly back: IAutoMovieStagingNumber;
 
     /** Toe position on all fours. */
-    readonly shank: number;
+    readonly shank: IAutoMovieStagingNumber;
 
     /** Seated hip position. */
-    readonly seat: number;
+    readonly seat: IAutoMovieStagingNumber;
 
     /** Bend of a supporting elbow in degrees. */
-    readonly elbow: number;
+    readonly elbow: IAutoMovieStagingNumber;
   }
 
   /** A form that suits a person who gets down without haste. Chosen, not measured. */
-  export const FORM: IForm = { reach: 0.54, palms: 0.24, back: -0.92, shank: -0.53, seat: -0.54, elbow: 5 };
+  export const FORM: Readonly<Record<keyof IForm, number>> = { reach: 0.54, palms: 0.24, back: -0.92, shank: -0.53, seat: -0.54, elbow: 5 };
 
   /** Who goes down, and where. */
   export interface IWho extends standsOn.IStanding {
@@ -558,7 +559,7 @@ export namespace floorWays {
     readonly leans?: number | null;
 
     /** Degrees of joints that are meant, by `joint.axis`. */
-    readonly bends?: IShown;
+    readonly bends?: IShown<IAutoMovieStagingNumber>;
 
     /** Position at which hips, chest and feet set out. They pass on from where they were led last when absent. */
     readonly sets?: string;
@@ -595,7 +596,7 @@ export namespace floorWays {
     readonly start: string;
 
     /** Positions in declared ascending order up to `stands`. */
-    readonly positions: readonly (Omit<IPosition, "arms"> & { readonly arms?: IArm })[];
+    readonly positions: readonly IPosition[];
 
     /** Contacts across the way up. */
     readonly contacts: readonly IContact[];

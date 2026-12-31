@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryEnvironment,
-  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryRigReadingOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentCoupling,
@@ -14,8 +14,8 @@ import type {
 export function bindCouplings(
   { bindings: _, statements, ...group }: IAutoMovieStagingGroup,
   { members, couplings, during, prefix }: IAutoMovieStagingBindings,
-  report: Reading.IReadingReport,
-  path: Reading.ReadingPath,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  path: AutoMovieGeometryRigReadingOperations.ReadingPath,
 ): IAutoMovieStagingGroup {
   const index: Map<string, IAutoMovieStagingCouplingMember> = new Map();
   for (const { joint, as } of members) {
@@ -49,7 +49,7 @@ export function bindCouplings(
     const lowered = AutoMovieGeometryEnvironment.resolveCoupling(coupling);
     if (!lowered.success) {
       for (const error of lowered.errors) {
-        Reading.addFinding(report, {
+        AutoMovieGeometryRigReadingOperations.addFinding(report, {
           kind: "range",
           segments: [
             ...path,
@@ -115,7 +115,7 @@ export function bindCouplings(
     const found: IAutoMovieStagingCouplingMember | undefined = index.get(key);
     if (found !== undefined) return found;
     const name: string = `${joint.thing.join("/")}.${joint.joint}`;
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "reference",
       segments: [...path, "couplings", ordinal, ...fields],
       value: key,

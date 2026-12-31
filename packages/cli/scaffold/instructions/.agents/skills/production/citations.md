@@ -4,11 +4,11 @@ Check that each consumer accounts for its selected sources. Have a human or revi
 
 ## The table of relations
 
-Check the production's `evidence.config.ts` before relying on the starter's `requireSatisfied: true` for story, screenplay and code claims. Preserve the existing configuration on reinstallation.
+Check the production's `evidence.config.ts`. Preserve the existing configuration on reinstallation.
 
 Use `narrative.layers` for story consumers and `development.sources` for code consumers. Resolve patterns from each layer's root. For the default selection, include Markdown at every depth except `index.md` files.
 
-- Add custom layers such as storyboards. Remove references to unused layers along with their entries.
+- Add custom layers as needed. Remove references to unused layers along with their entries.
 - Narrow `files` to the commissioned pilot and dependencies. Keep the full settings scope.
 - Use `stage: "disabled"` for drafts. Reopen a changed layer with `stage: "evidence"` before verifying it. Apply each layer's stage to its own claims only. Allow other consumers to cite its files even when disabled.
 - Add layer checklists under `docs/contracts/story/principles/`, in `common.md` or `<layer>.md`. If `skills` changes the reference root, resolve shared story contracts under `contracts/story/` there.
@@ -40,7 +40,7 @@ Give the production-relative path, any heading anchor, the reason and a satisfac
 | Citation | Last item |
 | --- | --- |
 | Inline `@evidence` tag | `(satisfied: true)` or `(satisfied: false)` |
-| H2, H3 or H4 evidence section (such as `## @evidence`) or separate evidence file | `- satisfied: true` or `- satisfied: false` on the last nonblank line |
+| H2, H3 or H4 `@evidence` section or separate evidence file | `- satisfied: true` or `- satisfied: false` on the last nonblank line |
 
 Mark a requirement true only after verifying it in full. For false, name the gap, repair the work and recheck every affected consumer before revising the verdict. Never cite a skill as proof.
 

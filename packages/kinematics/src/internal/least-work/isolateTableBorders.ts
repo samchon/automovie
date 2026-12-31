@@ -1,13 +1,13 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryExactPolynomialsOperations as Polynomial,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryExactPolynomialsOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 
 import { firstTableRow } from "./firstTableRow";
 
-const { cubicRange } = Cubic;
-const { encloseCubicLevel } = Polynomial;
+const { cubicRange } = AutoMovieGeometryCubicPieceOperations;
+const { encloseCubicLevel } = AutoMovieGeometryExactPolynomialsOperations;
 const { overflowsBinary64 } = AutoMovieGeometryMath;
 
 /**
@@ -24,7 +24,7 @@ export function isolateTableBorders(
   seconds: number,
   rows: Float64Array,
   width: number,
-): readonly Polynomial.IGridRoot[] {
+): readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[] {
   const c1: number = leader[1]!;
   const c2: number = leader[2]!;
   const c3: number = leader[3]!;
@@ -65,7 +65,7 @@ export function isolateTableBorders(
   const firstRow: number = firstTableRow(rows, width, origin, min);
   if (firstRow >= rows.length || rows[firstRow]! - origin > max)
     return EMPTY_BORDERS;
-  const borders: Polynomial.IGridRoot[] = [];
+  const borders: AutoMovieGeometryExactPolynomialsOperations.IGridRoot[] = [];
   for (let row: number = firstRow; row < rows.length; row += width) {
     const level: number = rows[row]!;
     if (level - origin > max) break;
@@ -87,4 +87,4 @@ export function isolateTableBorders(
   return borders;
 }
 
-const EMPTY_BORDERS: readonly Polynomial.IGridRoot[] = [];
+const EMPTY_BORDERS: readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[] = [];

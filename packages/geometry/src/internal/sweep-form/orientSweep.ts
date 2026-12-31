@@ -21,8 +21,9 @@ export function orientSweep(
   let turned: boolean = false;
 
   function carried(u: number, out: Float64Array, at: number): void {
-    transport.frame(u, out, at);
-    if (fixed) for (let a: number = 3; a < 12; ++a) out[at + a] = first[a]!;
+    if (!fixed) return transport.frame(u, out, at);
+    transport.point(u, out, at);
+    for (let a: number = 3; a < 12; ++a) out[at + a] = first[a]!;
   }
   function update(): void {
     if (fixed) transport.frame(0, first, 0);

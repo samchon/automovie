@@ -34,9 +34,10 @@ export function installLightPatterns(store?: ILightPatternStore): void {
       length: 1,
     };
     const places: { [index: number]: THREE.Matrix4; length: number } = {
-      ...EMPTY_LIGHT_PATTERN_UNIFORMS.places,
       length: LIGHT_PATTERN_SLOTS,
     };
+    for (let i: number = 0; i < LIGHT_PATTERN_SLOTS; ++i)
+      places[i] = EMPTY_LIGHT_PATTERN_UNIFORMS.places[i]!;
     const uniformEdits: [Record<string, THREE.IUniform>, string, THREE.IUniform][] = [];
     for (const { uniforms } of Object.values(THREE.ShaderLib))
       if ("pointLights" in uniforms) {

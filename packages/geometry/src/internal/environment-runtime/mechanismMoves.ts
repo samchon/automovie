@@ -21,14 +21,18 @@ import { carrierCourse } from "./carrierCourse";
 export function mechanismMoves(
   { joints, laws, slides, ways }: IEnvironmentState.IMechanism,
 ): (asked: readonly IMove[], tell: (fault: EnvironmentFault) => void) => readonly IMove[] {
-  const things: Map<string, IEnvironmentState.IJoint[]> = new Map();
+  const things = new Map<string, {
+    readonly rows: IEnvironmentState.IJoint[];
+    readonly names: Map<string, string>;
+  }>();
   const keys = new Map<string, string>();
   for (const joint of joints) {
     const key: string = JSON.stringify(joint.thing);
     keys.set(joint.id, key);
-    const rows = things.get(key);
-    if (rows) rows.push(joint);
-    else things.set(key, [joint]);
+    let thing = things.get(key);
+    if (!thing) things.set(key, thing = { rows: [], names: new Map() });
+    thing.rows.push(joint);
+    if (!thing.names.has(joint.joint)) thing.names.set(joint.joint, joint.id);
   }
   const follows = new Map(laws.map((law) => [law.id, law]));
   const cars: ReadonlySet<string> = new Set(slides.map(({ id }) => id));
@@ -46,20 +50,20 @@ export function mechanismMoves(
     const named: Set<string> = new Set();
     for (const { path, state } of asked) {
       const key: string = JSON.stringify(path);
-      const rows = things.get(key);
-      if (!rows) {
+      const thing = things.get(key);
+      if (!thing) {
         moves.set(key, { path, state });
         continue;
       }
       named.add(key);
       for (const [joint, row] of Object.entries(state)) {
-        let id: string | undefined = rows.find((one) => one.joint === joint)?.id;
+        let id: string | undefined = thing.names.get(joint);
         if (id === undefined) {
           tell(
             new EnvironmentFault(
               [],
               `Unknown joint ${joint} of ${path.join("/")}`,
-              { kind: "alternatives", values: rows.map((one) => one.joint) },
+              { kind: "alternatives", values: thing.rows.map((one) => one.joint) },
             ),
           );
           continue;
@@ -95,7 +99,7 @@ export function mechanismMoves(
       if (leaders.get(id)?.some((leader) => moved.has(leader)))
         moved.add(id);
     }
-    for (const [key, rows] of things)
+    for (const [key, { rows }] of things)
       if (
         !carriers.has(key) &&
         (named.has(key) ||

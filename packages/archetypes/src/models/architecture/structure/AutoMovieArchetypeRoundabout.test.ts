@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { PLAYGROUND_INPUTS } from "../../../executable/cases/internal/PLAYGROUND_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
@@ -42,7 +42,7 @@ describe("AutoMovieArchetypeRoundabout", (): void => {
 
   test("reports the original bar count and keeps the rotating deck on its spindle", () => {
     for (const bars of [0, -1, 1.5, 0x1_0000_0000]) {
-      const result = compiler.model.compile(AutoMovieArchetypeRoundabout.create({
+      const result = archetypeFamilyCompiler.model.compile(AutoMovieArchetypeRoundabout.create({
         ...PLAYGROUND_INPUTS.roundabout, bars,
       }));
       assert.ok(!result.success && result.value);
@@ -89,7 +89,7 @@ describe("AutoMovieArchetypeRoundabout", (): void => {
         assert.ok(masses.platform! > 0 && masses.platform! < 205);
       }
     }
-    const faulty = compiler.model.compile(select("faulty"));
+    const faulty = archetypeFamilyCompiler.model.compile(select("faulty"));
     assert.ok(!faulty.success && faulty.value);
     assert.deepEqual(faulty.errors.map(({ segments, value }) => [segments.at(-1), value]), [["bars", 1.5]]);
     assertNear(faulty.value.model.masses.platform!, 205, "usable deck");

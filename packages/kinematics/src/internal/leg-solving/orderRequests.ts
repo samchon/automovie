@@ -5,6 +5,7 @@ import { leadsOfRolling } from "../contact-resting/leadsOfRolling";
 import { findingsOf } from "../finding-placing/findingsOf";
 import type { ILooseRequest } from "../loose-running/ILooseRequest";
 import { groupLoose } from "../loose-running/groupLoose";
+import { simulatedFrom } from "../loose-running/simulatedFrom";
 import type { IMovement } from "./IMovement";
 import type { IPassState } from "./IPassState";
 import type { ITimed } from "./ITimed";
@@ -14,18 +15,20 @@ import { withLagLeaders } from "./withLagLeaders";
  * Tell which loose things run together, and give each run its place in the order of the steps.
  *
  * Which things can meet follows from the ways that are stated, so it is asked as soon as these are laid
- * and before the first step.
+ * and before the first step. The solves can bring a body elsewhere, so `findReached` asks once more behind the last
+ * step, and what an earlier round has found counts here.
  *
- * A part that follows by its lag also waits for the runs that move a body which leads it.
+ * A part that follows by its lag also waits for the runs that move a body which leads it. Each request keeps the
+ * second from which it is simulated, so none of its runs works that out again.
  */
 export function orderRequests(
   timed: ITimed,
   movement: Pick<IMovement, "pieces">,
-  { durations }: Pick<IPassState, "durations">,
+  { durations, reached }: Pick<IPassState, "durations" | "reached">,
 ): IAutoMovieStagingResult<ITimed> {
   const { passes, staging, schedule, reads, begin, open } = timed;
   const lagging = new Set<ILooseRequest.IMember["part"]>();
-  const grouped: ReturnType<typeof groupLoose> = groupLoose(timed, movement, lagging);
+  const grouped: ReturnType<typeof groupLoose> = groupLoose(timed, movement, lagging, reached);
   findingsOf(grouped).forEach((finding) => passes.tell(finding));
   const requests: readonly ILooseRequest[] = grouped.value;
   if (requests.length === 0) return { success: true, value: timed };
@@ -42,8 +45,16 @@ export function orderRequests(
   });
   if (!steps.success) return steps;
   const ordered: ITimed = { ...timed, steps: steps.value, requests };
+  const led: ITimed = { ...ordered, rolling: leadsOfRolling(ordered) };
   return {
     success: true,
-    value: { ...ordered, rolling: leadsOfRolling(ordered) },
+    value: {
+      ...led,
+      // What rolls carries its body too, so only now it is known when matter comes free.
+      requests: requests.map((request) => ({
+        ...request,
+        forced: simulatedFrom(led, request.members),
+      })),
+    },
   };
 }

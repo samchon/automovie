@@ -2,10 +2,10 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { AutoMovieArchetypeLoadingTower } from "../../models/architecture/structure/AutoMovieArchetypeLoadingTower";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { LOADING_TOWER_REFERENCE as REF } from "../mounted-fixtures/LOADING_TOWER_REFERENCE";
+import { LOADING_TOWER_REFERENCE } from "../mounted-fixtures/LOADING_TOWER_REFERENCE";
 import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
 import { LOADING_TOWER_UNITS } from "../mounted-fixtures/LOADING_TOWER_UNITS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -91,22 +91,22 @@ export function declareLoadingTowerPart(
       ],
     },
     {
-      width: params.width ?? REF.width,
-      depth: params.depth ?? REF.depth,
-      platformHeight: params.platformHeight ?? REF.platformHeight,
-      gangwayDepth: params.gangwayDepth ?? REF.gangwayDepth,
-      boardingHeight: params.boardingHeight ?? REF.boardingHeight,
-      boardingDepth: params.boardingDepth ?? REF.boardingDepth,
-      thickness: params.thickness ?? REF.thickness,
-      doorWidth: params.doorWidth ?? REF.doorWidth,
-      doorHeight: params.doorHeight ?? REF.doorHeight,
-      parapetHeight: params.parapetHeight ?? REF.parapetHeight,
-      wheelRadius: params.wheelRadius ?? REF.wheelRadius,
-      wheelWidth: params.wheelWidth ?? REF.wheelWidth,
+      width: params.width ?? LOADING_TOWER_REFERENCE.width,
+      depth: params.depth ?? LOADING_TOWER_REFERENCE.depth,
+      platformHeight: params.platformHeight ?? LOADING_TOWER_REFERENCE.platformHeight,
+      gangwayDepth: params.gangwayDepth ?? LOADING_TOWER_REFERENCE.gangwayDepth,
+      boardingHeight: params.boardingHeight ?? LOADING_TOWER_REFERENCE.boardingHeight,
+      boardingDepth: params.boardingDepth ?? LOADING_TOWER_REFERENCE.boardingDepth,
+      thickness: params.thickness ?? LOADING_TOWER_REFERENCE.thickness,
+      doorWidth: params.doorWidth ?? LOADING_TOWER_REFERENCE.doorWidth,
+      doorHeight: params.doorHeight ?? LOADING_TOWER_REFERENCE.doorHeight,
+      parapetHeight: params.parapetHeight ?? LOADING_TOWER_REFERENCE.parapetHeight,
+      wheelRadius: params.wheelRadius ?? LOADING_TOWER_REFERENCE.wheelRadius,
+      wheelWidth: params.wheelWidth ?? LOADING_TOWER_REFERENCE.wheelWidth,
       wheelbase: params.wheelbase,
       hubRadius: params.hubRadius,
       hubReach: params.hubReach,
-      mass: params.mass ?? REF.mass,
+      mass: params.mass ?? LOADING_TOWER_REFERENCE.mass,
     },
     (q) => {
       const {
@@ -127,13 +127,13 @@ export function declareLoadingTowerPart(
         hubReach,
         mass,
       } = q;
-      const halfW = M.times(0.5, width);
-      const halfT = M.times(0.5, thickness);
-      const rear = M.times(-0.5, depth);
-      const front = M.times(0.5, depth);
-      const inside = M.less(width, M.times(2, thickness));
-      const jamb = M.times(0.5, M.less(width, doorWidth));
-      const lower = M.less(platformHeight, boardingHeight);
+      const halfW = MEASURE.times(0.5, width);
+      const halfT = MEASURE.times(0.5, thickness);
+      const rear = MEASURE.times(-0.5, depth);
+      const front = MEASURE.times(0.5, depth);
+      const inside = MEASURE.less(width, MEASURE.times(2, thickness));
+      const jamb = MEASURE.times(0.5, MEASURE.less(width, doorWidth));
+      const lower = MEASURE.less(platformHeight, boardingHeight);
       const treadDress = dressOf(FITTING_DETAILS.loadingTower, "platform");
       const jambDress = dressOf(FITTING_DETAILS.loadingTower, "front-jamb-left");
       const wheelDress = dressOf(FITTING_DETAILS.bin, "wheel-left");
@@ -146,14 +146,14 @@ export function declareLoadingTowerPart(
             height: thickness,
             depth: boardingDepth,
           },
-          at: [0, M.less(boardingHeight, halfT), M.less(rear, M.times(0.5, boardingDepth))],
+          at: [0, MEASURE.less(boardingHeight, halfT), MEASURE.less(rear, MEASURE.times(0.5, boardingDepth))],
           material: "wood",
           color: colors.floor,
           share: 1.5,
         },
         platform: {
           shape: { type: "box", width: inside, height: thickness, depth },
-          at: [0, M.less(platformHeight, halfT), 0],
+          at: [0, MEASURE.less(platformHeight, halfT), 0],
           material: "wood",
           color: colors.floor,
           share: 3,
@@ -166,7 +166,7 @@ export function declareLoadingTowerPart(
             height: thickness,
             depth: gangwayDepth,
           },
-          at: [0, M.less(platformHeight, halfT), M.plus(front, M.times(0.5, gangwayDepth))],
+          at: [0, MEASURE.less(platformHeight, halfT), MEASURE.plus(front, MEASURE.times(0.5, gangwayDepth))],
           material: "wood",
           color: colors.floor,
           share: 1.5,
@@ -174,7 +174,7 @@ export function declareLoadingTowerPart(
         },
         "lower-floor": {
           shape: { type: "box", width: inside, height: thickness, depth },
-          at: [0, M.less(boardingHeight, halfT), 0],
+          at: [0, MEASURE.less(boardingHeight, halfT), 0],
           material: "wood",
           color: colors.floor,
           share: 3,
@@ -182,7 +182,7 @@ export function declareLoadingTowerPart(
         },
         "front-panel": {
           shape: { type: "box", width, height: lower, depth: thickness },
-          at: [0, M.plus(boardingHeight, M.times(0.5, lower)), M.less(front, halfT)],
+          at: [0, MEASURE.plus(boardingHeight, MEASURE.times(0.5, lower)), MEASURE.less(front, halfT)],
           material: "wood",
           color: colors.timber,
           share: 2.5,
@@ -194,7 +194,7 @@ export function declareLoadingTowerPart(
             height: thickness,
             depth: thickness,
           },
-          at: [0, M.plus(M.plus(platformHeight, doorHeight), halfT), M.less(front, halfT)],
+          at: [0, MEASURE.plus(MEASURE.plus(platformHeight, doorHeight), halfT), MEASURE.less(front, halfT)],
           material: "wood",
           color: colors.trim,
           share: 0.6,
@@ -207,12 +207,12 @@ export function declareLoadingTowerPart(
           sites: {
             boarding: padSite(
               [doorWidth, boardingDepth],
-              [0, boardingHeight, M.less(rear, M.times(0.5, boardingDepth))],
+              [0, boardingHeight, MEASURE.less(rear, MEASURE.times(0.5, boardingDepth))],
             ),
             platform: padSite([inside, depth], [0, platformHeight, 0]),
             gangway: padSite(
               [doorWidth, gangwayDepth],
-              [0, platformHeight, M.plus(front, M.times(0.5, gangwayDepth))],
+              [0, platformHeight, MEASURE.plus(front, MEASURE.times(0.5, gangwayDepth))],
             ),
             door: apertureSite(
               [doorWidth, doorHeight, thickness],
@@ -226,33 +226,33 @@ export function declareLoadingTowerPart(
         string,
         NonNullable<NonNullable<IStandingBodies["exports"]>["bands"]>[string]
       > = {};
-      const wheelHalf = M.times(0.5, wheelWidth);
+      const wheelHalf = MEASURE.times(0.5, wheelWidth);
 
       for (const [side, out] of [
         ["left", -1 as const],
         ["right", 1 as const],
       ] as const) {
-        const wallX = M.times(out, M.less(halfW, halfT));
-        const jambX = M.times(out, M.less(halfW, M.times(0.5, jamb)));
+        const wallX = MEASURE.times(out, MEASURE.less(halfW, halfT));
+        const jambX = MEASURE.times(out, MEASURE.less(halfW, MEASURE.times(0.5, jamb)));
         towerSolids[`lower-side-${side}`] = {
           shape: { type: "box", width: thickness, height: lower, depth },
-          at: [wallX, M.plus(boardingHeight, M.times(0.5, lower)), 0],
+          at: [wallX, MEASURE.plus(boardingHeight, MEASURE.times(0.5, lower)), 0],
           material: "wood",
           color: colors.timber,
           share: 2.5,
         };
         towerSolids[`rear-jamb-${side}`] = {
           shape: { type: "box", width: jamb, height: lower, depth: thickness },
-          at: [jambX, M.plus(boardingHeight, M.times(0.5, lower)), M.plus(rear, halfT)],
+          at: [jambX, MEASURE.plus(boardingHeight, MEASURE.times(0.5, lower)), MEASURE.plus(rear, halfT)],
           material: "wood",
           color: colors.trim,
           share: 1,
           drawing: jambDress,
         };
-        const frontJambH = M.plus(doorHeight, thickness);
+        const frontJambH = MEASURE.plus(doorHeight, thickness);
         towerSolids[`front-jamb-${side}`] = {
           shape: { type: "box", width: jamb, height: frontJambH, depth: thickness },
-          at: [jambX, M.plus(platformHeight, M.times(0.5, frontJambH)), M.less(front, halfT)],
+          at: [jambX, MEASURE.plus(platformHeight, MEASURE.times(0.5, frontJambH)), MEASURE.less(front, halfT)],
           material: "wood",
           color: colors.timber,
           share: 1,
@@ -260,7 +260,7 @@ export function declareLoadingTowerPart(
         };
         towerSolids[`upper-side-${side}`] = {
           shape: { type: "box", width: thickness, height: parapetHeight, depth },
-          at: [wallX, M.plus(platformHeight, M.times(0.5, parapetHeight)), 0],
+          at: [wallX, MEASURE.plus(platformHeight, MEASURE.times(0.5, parapetHeight)), 0],
           material: "wood",
           color: colors.timber,
           share: 1.5,
@@ -270,9 +270,9 @@ export function declareLoadingTowerPart(
           ["rear", -1 as const],
           ["front", 1 as const],
         ] as const) {
-          const z = M.times(M.times(zSign, 0.5), wheelbase);
-          const wheelCenterX = M.times(out, M.plus(halfW, wheelHalf));
-          const hubCenterX = M.times(out, M.plus(M.plus(halfW, wheelWidth), M.times(0.5, hubReach)));
+          const z = MEASURE.times(MEASURE.times(zSign, 0.5), wheelbase);
+          const wheelCenterX = MEASURE.times(out, MEASURE.plus(halfW, wheelHalf));
+          const hubCenterX = MEASURE.times(out, MEASURE.plus(MEASURE.plus(halfW, wheelWidth), MEASURE.times(0.5, hubReach)));
           const jointId = `${side}-${end}-wheel`;
           bodies[jointId] = {
             solids: {
@@ -312,12 +312,12 @@ export function declareLoadingTowerPart(
             range: "endless",
           };
           bands[jointId] = {
-            at: A.ref(jointId, `joint/${jointId}`),
+            at: AutoMovieArchetypePart.ref(jointId, `joint/${jointId}`),
             axis: { joint: jointId },
             coaxialGap: 0,
             coaxialAngle: 0,
             radius: wheelRadius,
-            interval: [M.times(-1, wheelHalf), wheelHalf],
+            interval: [MEASURE.times(-1, wheelHalf), wheelHalf],
             material: "wood",
           };
         }

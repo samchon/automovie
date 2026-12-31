@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPart,
@@ -56,13 +56,13 @@ export function carryDifference(
         ...one,
         values,
         root: {
-          position: V.add(
+          position: AutoMovieGeometryVector3.add(
             one.root.position,
-            V.subtract(to.root.position, from.root.position),
+            AutoMovieGeometryVector3.subtract(to.root.position, from.root.position),
           ),
-          rotation: Q.normalize(
-            Q.multiply(
-              Q.multiply(to.root.rotation, Q.inverse(from.root.rotation)),
+          rotation: AutoMovieGeometryQuaternion.normalize(
+            AutoMovieGeometryQuaternion.multiply(
+              AutoMovieGeometryQuaternion.multiply(to.root.rotation, AutoMovieGeometryQuaternion.inverse(from.root.rotation)),
               one.root.rotation,
             ),
           ),

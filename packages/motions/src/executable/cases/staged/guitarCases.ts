@@ -27,7 +27,7 @@ import { seated } from "./seated";
 import { voiceOf } from "./voiceOf";
 import { squareTo } from "../../../internal/whole-body/squareTo";
 import { OPEN_PLACE } from "../../../internal/statement/OPEN_PLACE";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 
 /**
  * A guitar on the lap or on a strap whose strings one hand stops behind the frets while the other
@@ -78,7 +78,7 @@ function chord(on: "lap" | "strap"): IStagedCase {
       AutoMovieMotionHandling.play({ id: "plays", location: here(), from: STAGE_START, supports, voices: [first!, ...others], stance: UNSTATED }),
       handShown({ side: "left", shape: "rounded", from: STAGE_START, arrives: 0.3, lasts: null }), handShown({ shape: "eased", from: STAGE_START, arrives: 0.3, lasts: null }),
       strokes("strums", BEGIN, [[-1, 0.4], [1, 0.35]], "right"),
-      seen.past("rightIndexPad", onPart("guitar", "body"), AXES.up, "strums/end", { most: -0.02 }),
+      bodySeen.past("rightIndexPad", onPart("guitar", "body"), AXES.up, "strums/end", { most: -0.02 }),
     ],
   });
   return on === "lap" ? seated(shown) : shown;
@@ -112,7 +112,7 @@ function song(name: string, style: "strum" | "fingerpick", { playing = "right", 
           places: [stroke(1, 0.5, playing), stroke(-1, 1, playing)],
         }),
       ]),
-      seen.apart(`${frets}IndexPad`, onPart("guitar", "fret5"), at(STAGE_START.id, barred + beat), { most: 0.05 }),
+      bodySeen.apart(`${frets}IndexPad`, onPart("guitar", "fret5"), at(STAGE_START.id, barred + beat), { most: 0.05 }),
     ],
   });
   return stands ? shown : seated(shown);

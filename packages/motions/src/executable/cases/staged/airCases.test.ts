@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -20,7 +20,7 @@ test("each flock rank takes its offset in the earlier heading of the leader", ()
   const played = playActs(stage);
   const root = stage.bodies.find(({ id }) => id === "bird0")?.start?.place;
   assert.ok(root);
-  const initial = Q.inverse(root.rotation);
+  const initial = AutoMovieGeometryQuaternion.inverse(root.rotation);
   assertNear(played.second("bird0 goes/end"), 5, "leader ends", 1e-9);
   assertNear(played.motion.interval.end, 5.2, "last pair catches up", 1e-9);
   // The pigeon measures 0.33 m. The three marks are stated in lengths of the bird.
@@ -44,12 +44,12 @@ test("each flock rank takes its offset in the earlier heading of the leader", ()
     assertNear(played.second(id + " goes/end"), 5, "wing beats end", 1e-9);
     for (const second of [0, delay / 2, delay, 1 + delay, 2.5, 3 + delay, 5 + delay, 5.2]) {
       const leader = played.frame("bird0", null, Math.max(0, second - delay));
-      const shift = Q.rotateVector(Q.multiply(leader.rotation, initial), { x, y: 0, z });
+      const shift = AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.multiply(leader.rotation, initial), { x, y: 0, z });
       const follower = played.frame(id, null, second, second === 5.2 ? "left" : "right");
       assertNear(distanceOf(follower.position, {
         x: leader.position.x + shift.x, y: leader.position.y + shift.y, z: leader.position.z + shift.z,
       }), 0, id + " offset at " + second, 0.001);
-      assertNear(Q.angle(follower.rotation, leader.rotation) / Q.DEG2RAD, 0, id + " heading at " + second, 0.5);
+      assertNear(AutoMovieGeometryQuaternion.angle(follower.rotation, leader.rotation) / AutoMovieGeometryQuaternion.DEG2RAD, 0, id + " heading at " + second, 0.5);
     }
   }
 });
@@ -83,7 +83,7 @@ test.each([
   assert.ok(origin && group?.type === "group");
   const { course } = findStatement(group, "way/goes", "path");
   assert.ok(course.type === "points");
-  const radians = angle * Q.DEG2RAD;
+  const radians = angle * AutoMovieGeometryQuaternion.DEG2RAD;
   const spans = Math.ceil(radians * Math.sqrt(Math.sqrt(radius / (384 * 0.001))));
   const h = radians / (2 * spans);
   // The positional Hermite remainder is bounded by R (2h)^4 / 384.
@@ -97,14 +97,14 @@ test.each([
   const heading = AutoMovieGeometryMath.asin(h * bend);
   const acceleration = radius * ((radians / seconds) * (radians / seconds));
   const bank = banks ? acceleration * (bend + heading) / STAGE_GRAVITY : 0;
-  assert.ok(heading + bank < 0.5 * Q.DEG2RAD);
+  assert.ok(heading + bank < 0.5 * AutoMovieGeometryQuaternion.DEG2RAD);
   assert.ok(radius * AutoMovieGeometryMath.pow(2 * h, 4) / 384 <= 0.001);
   const played = playActs(stage);
-  const roll = banks ? -AutoMovieGeometryMath.atan2(acceleration, STAGE_GRAVITY) / Q.DEG2RAD : 0;
+  const roll = banks ? -AutoMovieGeometryMath.atan2(acceleration, STAGE_GRAVITY) / AutoMovieGeometryQuaternion.DEG2RAD : 0;
   for (let i = 0; i <= 8 * spans; ++i) {
     const share = i / (8 * spans);
     const t = share * seconds;
-    const turn = Q.multiply(rotatedBy("y", angle * share), rotatedBy("z", roll));
+    const turn = AutoMovieGeometryQuaternion.multiply(rotatedBy("y", angle * share), rotatedBy("z", roll));
     const expected = {
       x: origin.position.x + radius * (1 - AutoMovieGeometryMath.cos(radians * share)),
       y: origin.position.y,
@@ -114,7 +114,7 @@ test.each([
       if ((i === 0 && side === "left") || (i === 8 * spans && side === "right")) continue;
       const pose = played.frame("craft", null, t, side);
       assertNear(distanceOf(pose.position, expected), 0, `${name} position at ${t}`, 0.001);
-      assertNear(Q.angle(pose.rotation, Q.multiply(turn, origin.rotation)) / Q.DEG2RAD, 0, `${name} attitude at ${t}`, 0.5);
+      assertNear(AutoMovieGeometryQuaternion.angle(pose.rotation, AutoMovieGeometryQuaternion.multiply(turn, origin.rotation)) / AutoMovieGeometryQuaternion.DEG2RAD, 0, `${name} attitude at ${t}`, 0.5);
     }
   }
   assert.equal(course.points.length, spans + 1);

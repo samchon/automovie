@@ -8,16 +8,21 @@ import type {
 } from "@automovie/interface";
 
 import type { ICurveKnot } from "./ICurveKnot";
+import type { ICurveStretch } from "./ICurveStretch";
+import type { IFitProof } from "./IFitProof";
+import type { IRingChain } from "./IRingChain";
 import type { IRingView } from "./IRingView";
 import type { ISweptRing } from "./ISweptRing";
 import type { RingPoint } from "./RingPoint";
 import { closeRing } from "./closeRing";
+import { curveStretch } from "./curveStretch";
 import { cutSeconds } from "./cutSeconds";
 import { fitCurve } from "./fitCurve";
 import { foldCurve } from "./foldCurve";
 import { lengthOf } from "./lengthOf";
 import { prepareSphericalRing } from "./prepareSphericalRing";
 import { readKnot } from "./readKnot";
+import { ringMiss } from "./ringMiss";
 import { sweepRing } from "./sweepRing";
 import { viewRing } from "./viewRing";
 
@@ -33,6 +38,7 @@ import { viewRing } from "./viewRing";
  *
  * @param open Numbers of both, whose values in `still` are those with which the body begins.
  * @param near Greatest difference of two values of each that are one.
+ * @param tell Receives both ends of what was written without a proof between the solved seconds.
  */
 export function followRing(
   rig: IAutoMovieResolvedRig,
@@ -41,6 +47,7 @@ export function followRing(
   { coordinates, still }: Pick<IAutoMovieResolvedPieces, "coordinates" | "still">,
   life: IAutoMovieMotionInterval,
   near: { readonly distance: number; readonly time: number; readonly values: readonly [number, number] },
+  tell: IFitProof["open"] = (): void => {},
 ): readonly [IAutoMovieStagedCurve | Float64Array, IAutoMovieStagedCurve | Float64Array] | null {
   const ways: readonly [number[], number[]] = [
     wayBeside(rig, loop.a.link, loop.b.link),
@@ -139,6 +146,7 @@ export function followRing(
               (a![0] * gap[1] - a![1] * gap[0]) / whole,
             ]
           : [0, 0],
+        whole: Math.abs(whole),
         levers: [lengthOf(a!), lengthOf(b!)],
       };
     };
@@ -279,6 +287,33 @@ export function followRing(
     };
   }
 
+  const chain: IRingChain = planar === null ? spherical!.chain : measurePlanarChain(planar);
+  /** Bound a piece by the gap that it leaves in the ring. Both of its ends are solved already. */
+  const miss = ({ times, coefficients }: IAutoMovieStagedCurve, most: number): number => {
+    const [start, end]: readonly [number, number] = [times[0]!, times[1]!];
+    const [from, to]: readonly (IRingState | string)[] = [solve(start, "right"), solve(end, "left")];
+    if (typeof from !== "object" || typeof to !== "object") return Infinity;
+    const known: Map<number, Float64Array> = new Map();
+    for (const [slot, one] of all.entries()) {
+      const curve: IAutoMovieStagedCurve | null = given[slot]!;
+      const own: number = open.indexOf(one);
+      const stretch: ICurveStretch | null = curve === null ? null : curveStretch(curve, { start, end });
+      if (curve !== null && stretch === null) return Infinity;
+      known.set(one, own < 0
+        ? (stretch?.coefficients ?? Float64Array.of(still[one]!, 0, 0, 0))
+        : coefficients.slice(4 * own, 4 * own + 4).map((part: number): number => part / scales[own]!));
+    }
+    return ringMiss(
+      chain,
+      open,
+      (coordinate: number): Float64Array => known.get(coordinate)!,
+      [from, to],
+      scales,
+      end - start,
+      most,
+    );
+  };
+
   // Each number is counted in shares of what it may miss by, so both are written as one curve.
   const written: IAutoMovieStagedCurve | string = fitCurve(
     "scalar",
@@ -295,6 +330,7 @@ export function followRing(
     1,
     near.time,
     given.some((curve) => !!curve?.terminal),
+    { miss, rates: (): null => null, open: tell },
   );
   if (typeof written === "string") return null;
   const part = (index: 0 | 1): IAutoMovieStagedCurve | Float64Array =>
@@ -314,6 +350,9 @@ export function followRing(
 interface IRingState {
   readonly values: readonly [number, number];
   readonly rates: readonly [number, number];
+
+  /** Area between the movements of the end by one unit of each, square metres. */
+  readonly whole: number;
 
   /** Metres that the end goes by one unit of each. */
   readonly levers: readonly [number, number];
@@ -372,6 +411,28 @@ function preparePlanarChain(
     };
   }
   return { goal0: begun.goal, end0: begun.end, side0, side1 };
+}
+
+/** Take the lengths between the joints of a ring in a plane. */
+function measurePlanarChain({ goal0, end0, side0, side1 }: IPlanarChain): IRingChain {
+  const measure = (
+    side: readonly IPlanarJoint[],
+    tip: RingPoint,
+  ): readonly IRingChain.IJoint[] =>
+    side.map(({ coordinate, stillValue, anglePerUnit, x0, y0 }, index: number): IRingChain.IJoint => {
+      const next: IPlanarJoint | undefined = side.slice(index + 1).find(
+        (one): boolean => one.anglePerUnit !== 0,
+      );
+      const [x, y]: RingPoint = next === undefined ? tip : [next.x0, next.y0];
+      return {
+        coordinate,
+        still: stillValue,
+        turn: anglePerUnit,
+        slide: anglePerUnit === 0 ? lengthOf([x0, y0]) : 0,
+        reach: anglePerUnit === 0 ? 0 : lengthOf([x - x0, y - y0]),
+      };
+    });
+  return { radius: null, sides: [measure(side0, goal0), measure(side1, end0)] };
 }
 
 function evaluatePlanarChain(

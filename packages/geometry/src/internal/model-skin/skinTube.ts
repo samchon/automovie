@@ -94,6 +94,11 @@ export function skinTube(
       }
       along = cross(normal, across);
     }
+    // The local Z axis is opposite the ring traversal direction. Apply
+    // the offset before turning the samples to match the previous ring.
+    const center = row.middle
+      ? addScaled(addScaled(row.center, across, row.middle[0]), along, -row.middle[1])
+      : row.center;
     // A half turn of an oval leaves its dimensions unchanged. Pair
     // corresponding samples on the two rings without twisting the strip.
     if (transported && dot(transported, across) < 0) {
@@ -104,16 +109,16 @@ export function skinTube(
     priorAxis = across;
     const emit = target.bind(row.influences);
     if (i === 0) {
-      previous = emit(addScaled(row.center, normal, -start));
+      previous = emit(addScaled(center, normal, -start));
       if (start)
         for (let k: number = latitudes -
         1; k > 0; --k)
         dome(-start, k);
     }
-    ring(row.center, 1);
+    ring(center, 1);
     if (i === last) {
       if (end) for (let k: number = 1; k < latitudes; ++k) dome(end, k);
-      const pole: number = emit(addScaled(row.center, normal, end));
+      const pole: number = emit(addScaled(center, normal, end));
       for (let j: number = 0; j < sides; ++j)
         indices.push(previous + j, previous + (j + 1) % sides, pole);
     }
@@ -122,7 +127,7 @@ export function skinTube(
     function dome(depth: number, k: number): void {
       const angle: number = (Math.PI / 2) * (k / latitudes);
       ring(
-        addScaled(row.center, normal, depth * sinBinary64(angle)),
+        addScaled(center, normal, depth * sinBinary64(angle)),
         cosBinary64(angle),
       );
     }

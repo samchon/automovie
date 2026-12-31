@@ -15,8 +15,8 @@ import type { IAutoMovieModelProducts } from "../model/IAutoMovieModelProducts";
 import type { IAutoMovieModelReader } from "../model/IAutoMovieModelReader";
 import type { IAutoMovieSkinRig } from "../model/IAutoMovieSkinRig";
 import type { AutoMovieModelUnit } from "../model/declaration/AutoMovieModelUnit";
-import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMovieMotionBranch } from "../motion/command/movement/IAutoMovieMotionBranch";
+import type { IAutoMoviePartMount } from "../part-model";
 import type { IAutoMovieCompilerModel } from "./IAutoMovieCompilerModel";
 import type { IAutoMovieCompilerQueryContext } from "./IAutoMovieCompilerQueryContext";
 import type { IAutoMovieCompilerRegistry } from "./IAutoMovieCompilerRegistry";
@@ -123,6 +123,12 @@ export namespace IAutoMovieCompilerModelProvider {
 
   /** One provider within a request. */
   export interface IView {
+    /** Publish the provider's compiled snapshot when it owns the source. */
+    readonly compile?: IAutoMovieCompilerModel["compile"];
+
+    /** Pin both read projections to that snapshot without compiling its drawing again. */
+    readonly prepare?: IAutoMovieCompilerModel["prepare"];
+
     /** Give one of the listed products. */
     readonly product: IAutoMovieCompilerModel["product"];
 
@@ -131,7 +137,7 @@ export namespace IAutoMovieCompilerModelProvider {
      * drawing, as that of any other model.
      */
     readonly carry?: (
-      carrier: IAutoMovieCompilerSelection<IAutoMovieModelDeclaration.IAttachment["wearer"]["target"]>,
+      carrier: IAutoMovieCompilerSelection<IAutoMoviePartMount["wearer"]["target"]>,
       request: IAutoMovieCompilerModelProvider.ICarrying,
     ) => IAutoMovieResult<
       IAutoMovieCompilerModelProvider.ICarrier,

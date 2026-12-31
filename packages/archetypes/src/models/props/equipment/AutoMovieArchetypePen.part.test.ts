@@ -6,27 +6,27 @@ import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertD
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePen as Pen } from "./AutoMovieArchetypePen";
+import { AutoMovieArchetypePen } from "./AutoMovieArchetypePen";
 
 const BUTTON = { length: 0.008, diameter: 0.005, travel: 0.004 } as const;
 
 // The clip of high detail stands out to one side, so the width is not checked.
 test("lays the reference pen down at its size and mass", () =>
-  assertObjectPart(Pen.part(), {
+  assertObjectPart(AutoMovieArchetypePen.part(), {
     kg: 0.007,
     size: [undefined, 0.009, 0.147],
     tolerance: 2e-4,
   }));
 
 test("lays a click pen down and presses its button", () =>
-  assertObjectPart(Pen.part({ clickButton: BUTTON, kg: 0.01 }), {
+  assertObjectPart(AutoMovieArchetypePen.part({ clickButton: BUTTON, kg: 0.01 }), {
     kg: 0.01,
     size: [undefined, 0.009, 0.155],
     tolerance: 2e-4,
   }));
 
 test("sinks the button of a pen toward its tip while the grip stays", () =>
-  readObjects({ pen: Pen.part({ clickButton: BUTTON }) }, ({ site }) => {
+  readObjects({ pen: AutoMovieArchetypePen.part({ clickButton: BUTTON }) }, ({ site }) => {
     const pad = site("pen", "clickButtonPad");
     assertTriple(pad.at, [0, 0.0045, -0.008], "button out");
     assertTriple(pad.out, [0, 0, -1], "the thumb presses from behind");
@@ -38,7 +38,7 @@ test("sinks the button of a pen toward its tip while the grip stays", () =>
   }));
 
 test("draws the sizes of a pen", () =>
-  assertDrawnSizes((drawn) => Pen.part(drawn), {
+  assertDrawnSizes((drawn) => AutoMovieArchetypePen.part(drawn), {
     length: { band: trialBand(0.12, 0.16), read: ({ site }) => site("face")[2] },
     thickness: { band: trialBand(0.007, 0.014), read: ({ site }) => 2 * site("face")[1] },
     pinch: {
@@ -48,7 +48,7 @@ test("draws the sizes of a pen", () =>
   }));
 
 test("weighs a pen of the reference size by its filled barrel", () =>
-  readObjects({ same: Pen.part({ length: 0.147 }) }, ({ weigh }) => {
+  readObjects({ same: AutoMovieArchetypePen.part({ length: 0.147 }) }, ({ weigh }) => {
     const { mass } = weigh("same");
     assert.ok(Math.abs(mass - 0.007) <= 7e-5, `${mass} kg`);
   }));

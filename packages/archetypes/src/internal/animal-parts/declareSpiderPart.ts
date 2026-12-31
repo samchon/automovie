@@ -12,7 +12,8 @@ import { turnedForm } from "../detail-forms/turnedForm";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
 import { SPIDER_COLORS } from "../spider-geometry/SPIDER_COLORS";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeTurned } from "../../primitives/shapes/AutoMovieArchetypeTurned";
 import { declareLimbChainPart } from "./declareLimbChainPart";
 import { walkingLegPairs } from "./walkingLegPairs";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
@@ -34,7 +35,7 @@ export function declareSpiderPart(
   const legLen = scaled(0.55, length);
   const legR = scaled(0.035, length);
 
-  const ground = A.frame({
+  const ground = AutoMovieArchetypePart.frame({
     base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
     bodyOrigin: partPort([0, standH, 0], "support", PART_FRAMES.IDENTITY),
   });
@@ -44,14 +45,13 @@ export function declareSpiderPart(
     abdomenRoot: partPort([0, 0, scaled(-1, foreR)], "support", PART_FRAMES.Y_TO_POS_X),
   };
 
-  const foreBody = A.leaf({
-    element: {
-      shape: { type: "sphere", radius: foreR },
+  const foreBall = AutoMovieArchetypeTurned.ball({
+    radius: foreR,
+    matter: {
       material,
       color: SPIDER_COLORS.foreBody,
       weight: { type: "allocated", share: 0.3 },
     },
-    ports: forePorts,
     drawing:
       input.drawing ??
       turnedForm([
@@ -63,16 +63,14 @@ export function declareSpiderPart(
         [0, 1],
       ]),
   });
+  const foreBody = { ...foreBall, ports: forePorts };
 
-  const abdomen = A.leaf({
-    element: {
-      shape: { type: "sphere", radius: abdR },
+  const abdomenBall = AutoMovieArchetypeTurned.ball({
+    radius: abdR,
+    matter: {
       material,
       color: SPIDER_COLORS.abdomen,
       weight: { type: "allocated", share: 0.42 },
-    },
-    ports: {
-      stalk: partPort([0, 0, abdR], "base", PART_FRAMES.Y_TO_POS_X),
     },
     drawing: turnedForm([
       [0, 0],
@@ -83,20 +81,26 @@ export function declareSpiderPart(
       [0, 1],
     ]),
   });
+  const abdomen = {
+    ...abdomenBall,
+    ports: {
+      stalk: partPort([0, 0, abdR], "base", PART_FRAMES.Y_TO_POS_X),
+    },
+  };
 
   const uses: Record<string, IAutoMoviePartUse> = {
-    ground: A.use(ground),
-    foreBody: A.use(foreBody),
-    abdomen: A.use(abdomen),
+    ground: AutoMovieArchetypePart.use(ground),
+    foreBody: AutoMovieArchetypePart.use(foreBody),
+    abdomen: AutoMovieArchetypePart.use(abdomen),
   };
   const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {
-    foreMount: A.fixed(A.ref("ground", "bodyOrigin"), A.ref("foreBody", "center")),
-    abdomenJoint1: A.hinge(A.ref("foreBody", "abdomenRoot"), A.ref("abdomen", "stalk"), [-25, 25]),
+    foreMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("ground", "bodyOrigin"), AutoMovieArchetypePart.ref("foreBody", "center")),
+    abdomenJoint1: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("foreBody", "abdomenRoot"), AutoMovieArchetypePart.ref("abdomen", "stalk"), [-25, 25]),
   };
   const controls: Record<string, IAutoMoviePartAssembly.Control> = {
     abdomenJoint1: { joint: "abdomenJoint1" },
   };
-  const ports: Record<string, IAutoMoviePartRef> = { base: A.ref("ground", "base") };
+  const ports: Record<string, IAutoMoviePartRef> = { base: AutoMovieArchetypePart.ref("ground", "base") };
   const makeWalkingLeg = (side: "left" | "right"): IAutoMoviePartAssembly => {
     const k = side + "Leg{pair}";
     return declareLimbChainPart({
@@ -117,7 +121,7 @@ export function declareSpiderPart(
       ],
     });
   };
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "ground",
     uses,
     joins,

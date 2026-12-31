@@ -36,8 +36,9 @@ export function earliestMoments(
     const only: IMomentEdge = edges[0]!;
     const second: number = early[only.from]! + only.least;
     const current: number = early[only.to]!;
+    // A moment without a floor or a sum past the largest number needs the general relaxation.
     if (
-      Number.isFinite(second) &&
+      Math.abs(second) < Infinity &&
       !(second === 0 && current === 0 && !Object.is(second, current)) &&
       !(only.to === 0 && second > current)
     ) {

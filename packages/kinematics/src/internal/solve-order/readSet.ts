@@ -1,4 +1,4 @@
-import { AutoMovieGeometryDependency as Dependency } from "@automovie/geometry";
+import { AutoMovieGeometryDependency } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedOrder,
   IAutoMovieResolvedPart,
@@ -73,7 +73,7 @@ export function readSet(
   // Keep every edge for ordering, but label only the readers of this set.
   const readers = [...found.keys()].sort((a, b) => a - b);
   const indices = new Map(readers.map((body, index) => [body, index]));
-  const labels = readers.length < 2 ? [] : Dependency.couple(readers.map((body) => {
+  const labels = readers.length < 2 ? [] : AutoMovieGeometryDependency.couple(readers.map((body) => {
     const row: number[] = [];
     for (const other of found.get(body)!) {
       const index = indices.get(other);

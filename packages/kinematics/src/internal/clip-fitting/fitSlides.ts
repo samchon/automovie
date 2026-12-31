@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieRigRange,
   IAutoMovieVector3,
@@ -19,12 +19,12 @@ export function fitSlides(
   if (axes.length === 1) {
     const { least, most } = bounds[0]!;
     const axis = axes[0]!;
-    const squared = V.dot(axis, axis);
-    const goal = squared === 0 ? 0 : V.dot(axis, wanted) / squared;
+    const squared = AutoMovieGeometryVector3.dot(axis, axis);
+    const goal = squared === 0 ? 0 : AutoMovieGeometryVector3.dot(axis, wanted) / squared;
     const value = Math.max(least, Math.min(most, goal));
     return {
       values: [value], cut: [Math.abs(value - goal)],
-      omitted: V.length(V.addScaled(wanted, axis, least === most ? -value : -goal)),
+      omitted: AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.addScaled(wanted, axis, least === most ? -value : -goal)),
     };
   }
   const values = bounds.map(({ least, most }) =>
@@ -48,7 +48,7 @@ export function fitSlides(
     const free: number[] = [];
     let left = wanted;
     for (let i = 0; i < axes.length; ++i)
-      if (fixed.has(i)) left = V.addScaled(left, axes[i]!, -values[i]!);
+      if (fixed.has(i)) left = AutoMovieGeometryVector3.addScaled(left, axes[i]!, -values[i]!);
       else free.push(i);
     const goal = free.length
       ? solveSlides(
@@ -61,8 +61,8 @@ export function fitSlides(
     if (omitted === undefined) {
       let residual = left;
       for (const [k, i] of free.entries())
-        residual = V.addScaled(residual, axes[i]!, -goal[k]!);
-      omitted = V.length(residual);
+        residual = AutoMovieGeometryVector3.addScaled(residual, axes[i]!, -goal[k]!);
+      omitted = AutoMovieGeometryVector3.length(residual);
     }
     let share = 1;
     let stop = -1;
@@ -92,13 +92,13 @@ export function fitSlides(
       continue;
     }
     if (fixed.size === 0) break;
-    for (const i of free) left = V.addScaled(left, axes[i]!, -values[i]!);
-    let gain = 16 * Number.EPSILON * V.length(wanted);
+    for (const i of free) left = AutoMovieGeometryVector3.addScaled(left, axes[i]!, -values[i]!);
+    let gain = 16 * Number.EPSILON * AutoMovieGeometryVector3.length(wanted);
     let release = -1;
     for (const i of fixed) {
       const { least, most } = bounds[i]!;
       if (least === most) continue;
-      const inward = V.dot(left, axes[i]!) * (values[i] === least ? 1 : -1);
+      const inward = AutoMovieGeometryVector3.dot(left, axes[i]!) * (values[i] === least ? 1 : -1);
       if (inward > gain) {
         gain = inward;
         release = i;

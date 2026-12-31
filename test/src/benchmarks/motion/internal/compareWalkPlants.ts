@@ -1,5 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryQuaternion as Quaternion } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieStaging } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
@@ -97,7 +97,7 @@ function compare(before: Float64Array[], after: Float64Array[]) {
     for (let j = 0; j < a.length; j += 7) {
       const rotation = (v: Float64Array) => ({ x: v[j + 3]!, y: v[j + 4]!, z: v[j + 5]!, w: v[j + 6]! });
       metres = Math.max(metres, Math.hypot(a[j]! - b[j]!, a[j + 1]! - b[j + 1]!, a[j + 2]! - b[j + 2]!));
-      degrees = Math.max(degrees, Quaternion.angle(rotation(a), rotation(b)) * 180 / Math.PI);
+      degrees = Math.max(degrees, AutoMovieGeometryQuaternion.angle(rotation(a), rotation(b)) * 180 / Math.PI);
     }
   }
   return { metres, degrees };

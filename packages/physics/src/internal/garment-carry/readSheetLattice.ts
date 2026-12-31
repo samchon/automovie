@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryMeshFollow as Mesh } from "@automovie/geometry";
+import type { AutoMovieGeometryMeshFollow } from "@automovie/geometry";
 
 /**
  * Choose one lattice for every layer bound to the same neutral triangles.
@@ -12,8 +12,8 @@ import type { AutoMovieGeometryMeshFollow as Mesh } from "@automovie/geometry";
  *   sparse lattice with offsets carried from the surface.
  */
 export function readSheetLattice(
-  { positions, indices }: Mesh.ISurface,
-): Parameters<typeof Mesh.prepare>[3] {
+  { positions, indices }: AutoMovieGeometryMeshFollow.ISurface,
+): Parameters<typeof AutoMovieGeometryMeshFollow.prepare>[3] {
   let square = 0;
   for (let first = 0; first < indices.length; first += 3) {
     let a = 3 * indices[first + 2]!;

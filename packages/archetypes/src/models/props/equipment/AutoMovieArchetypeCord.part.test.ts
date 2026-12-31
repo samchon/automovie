@@ -10,21 +10,21 @@ import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeCord as Cord } from "./AutoMovieArchetypeCord";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCord } from "./AutoMovieArchetypeCord";
 
 test.each([
   ["rope", 9, 0.02, 0.25],
   ["lace", 1.2, 0.004, 0.00175],
 ] as const)("lays the %s straight on the floor", (model, length, diameter, linearMass) =>
-  assertObjectPart(Cord.part({ model }), {
+  assertObjectPart(AutoMovieArchetypeCord.part({ model }), {
     kg: length * linearMass,
     size: [length, diameter, diameter],
     tolerance: 2e-4,
   }));
 
 test("holds the cord by either end", () =>
-  readObjects({ cord: Cord.part({ length: 2 }) }, ({ site }) => {
+  readObjects({ cord: AutoMovieArchetypeCord.part({ length: 2 }) }, ({ site }) => {
     for (const [name, sign] of [["firstEnd", 1], ["secondEnd", -1]] as const) {
       const end = site("cord", name);
       assertTriple(end.at, [sign, 0.01, 0], name);
@@ -34,11 +34,11 @@ test("holds the cord by either end", () =>
   }));
 
 test("draws the length, the diameter and the mass of a metre of the cord", () => {
-  assertDrawnSizes((drawn) => Cord.part(drawn), {
+  assertDrawnSizes((drawn) => AutoMovieArchetypeCord.part(drawn), {
     length: { band: trialBand(1, 12), read: ({ extent }) => extent.max.x - extent.min.x },
     diameter: { band: trialBand(0.01, 0.03), read: ({ site }) => 2 * site("firstEnd")[1] },
   });
-  readObjects({ cord: Cord.part({ length: 3, linearMass: 0.4 }) }, ({ weigh }) =>
+  readObjects({ cord: AutoMovieArchetypeCord.part({ length: 3, linearMass: 0.4 }) }, ({ weigh }) =>
     assert.ok(Math.abs(weigh("cord").mass - 1.2) <= 1e-9));
 });
 
@@ -50,19 +50,19 @@ test("joins a device to each end of the cord", () => {
       },
       sites: { top: { at: [0, tall, 0], surface: { type: "point" } } },
     });
-  const top = (use: string): IAutoMoviePartRef => A.ref(use, "top");
-  const join = (length: number, matter?: Cord.IPartParams["matter"]) => A.assemble({
+  const top = (use: string): IAutoMoviePartRef => AutoMovieArchetypePart.ref(use, "top");
+  const join = (length: number, matter?: AutoMovieArchetypeCord.IPartParams["matter"]) => AutoMovieArchetypePart.assemble({
     base: "cord",
     uses: {
-      cord: A.use(Cord.part({ length, matter })),
-      lamp: A.use(device(0.1)),
-      plug: A.use(device(0.06)),
+      cord: AutoMovieArchetypePart.use(AutoMovieArchetypeCord.part({ length, matter })),
+      lamp: AutoMovieArchetypePart.use(device(0.1)),
+      plug: AutoMovieArchetypePart.use(device(0.06)),
     },
     joins: {
-      lampEnd: A.fixed(A.ref("cord", "firstEnd"), A.ref("lamp", "base")),
-      plugEnd: A.fixed(A.ref("cord", "secondEnd"), A.ref("plug", "base")),
+      lampEnd: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("cord", "firstEnd"), AutoMovieArchetypePart.ref("lamp", "base")),
+      plugEnd: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("cord", "secondEnd"), AutoMovieArchetypePart.ref("plug", "base")),
     },
-    ports: { base: A.ref("cord", "base") },
+    ports: { base: AutoMovieArchetypePart.ref("cord", "base") },
     controls: {},
     sites: { lamp: top("lamp"), plug: top("plug") },
   });
@@ -80,7 +80,7 @@ test("joins a device to each end of the cord", () => {
 
 test("binds measured line properties to line in Cord", () => {
   const matter = { stretch: null, bend: 0.0004, twist: 0.0002, damping: 0.9, source: "line test" };
-  const part = Cord.part({ matter });
+  const part = AutoMovieArchetypeCord.part({ matter });
   const measured = Object.entries(partYields(part));
   assert.equal(measured.length, 1);
   for (const [name, value] of measured) {
@@ -89,5 +89,5 @@ test("binds measured line properties to line in Cord", () => {
     assert.deepEqual(value.matter, matter);
     assert.equal(value.held.length, 0);
   }
-  assert.deepEqual(Object.keys(partYields(Cord.part())), []);
+  assert.deepEqual(Object.keys(partYields(AutoMovieArchetypeCord.part())), []);
 });

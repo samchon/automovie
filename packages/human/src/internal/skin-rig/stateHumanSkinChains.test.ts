@@ -1,9 +1,9 @@
 import {
-  AutoMovieGeometryImplicitSkinning as Implicit,
+  AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometryMath,
-  AutoMovieGeometryModelValidationOperations as Validation,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryModelValidationOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
@@ -15,7 +15,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
 import { stateHumanValues } from "../test/skin-rig/stateHumanValues";
 import type { IHumanChannelMotion } from "./IHumanChannelMotion";
@@ -36,15 +36,15 @@ function tubes(
   const indices: number[] = [];
   for (const [from, along] of lines) {
     const base: number = positions.length / 3;
-    const way: IAutoMovieVector3 = V.normalize(along);
-    const side: IAutoMovieVector3 = V.normalize(V.cross(way, Math.abs(way.x) > 0.5 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 }));
-    const over: IAutoMovieVector3 = V.cross(way, side);
+    const way: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(along);
+    const side: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.cross(way, Math.abs(way.x) > 0.5 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 }));
+    const over: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(way, side);
     for (let i = 0; i <= RINGS; ++i)
       for (let k = 0; k < SIDES; ++k) {
         const angle: number = (2 * Math.PI * k) / SIDES;
-        const { x, y, z } = V.add(
-          V.add(from, V.scale(along, i / RINGS)),
-          V.add(V.scale(side, radius * AutoMovieGeometryMath.cos(angle)), V.scale(over, radius * AutoMovieGeometryMath.sin(angle))),
+        const { x, y, z } = AutoMovieGeometryVector3.add(
+          AutoMovieGeometryVector3.add(from, AutoMovieGeometryVector3.scale(along, i / RINGS)),
+          AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.scale(side, radius * AutoMovieGeometryMath.cos(angle)), AutoMovieGeometryVector3.scale(over, radius * AutoMovieGeometryMath.sin(angle))),
         );
         positions.push(x, y, z);
         if (i === RINGS) continue;
@@ -55,13 +55,13 @@ function tubes(
   return { positions, indices };
 }
 
-const base: IAutoMovieHumanPreparedSkin = Skin.prepare(createHumanTubeConstruction(1, { contact: false }));
+const base: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(createHumanTubeConstruction(1, { contact: false }));
 
 /** The rest of a link that lies along the axes of the skin at a place under a bone. */
 function under(bone: string, at: IAutoMovieVector3): IAutoMovieTransform {
   const { worldPosition, worldRotation }: IAutoMovieResolvedBone = base.restBones.find((one) => one.bone === bone)!;
-  const rotation = Q.inverse(worldRotation);
-  return { translation: Q.rotateVector(rotation, V.subtract(at, worldPosition)), rotation, scale: { x: 1, y: 1, z: 1 } };
+  const rotation = AutoMovieGeometryQuaternion.inverse(worldRotation);
+  return { translation: AutoMovieGeometryQuaternion.rotateVector(rotation, AutoMovieGeometryVector3.subtract(at, worldPosition)), rotation, scale: { x: 1, y: 1, z: 1 } };
 }
 
 function onward(translation: IAutoMovieVector3): IAutoMovieTransform {
@@ -85,19 +85,19 @@ describe("a part of a chain, a surface and its actions", (): void => {
     const root = { x: 0.12, y: 1.56, z: 0 };
     // Flexion is about local X. Put the neutral axis down local Y.
     const step = { x: 0, y: -0.04, z: 0 };
-    const end = V.scale(step, 2);
+    const end = AutoMovieGeometryVector3.scale(step, 2);
     const chain: IHumanSkinChain = {
       name: "tube",
       links: [
         { bone: "tubeBase", parent: "head", rest: under("head", root), constraint: FIXED },
         { bone: "tubeTip", parent: "tubeBase", rest: onward(step), constraint: HINGE },
       ],
-      ends: { tubeTip: V.add(root, end) },
+      ends: { tubeTip: AutoMovieGeometryVector3.add(root, end) },
       motions: [bend("tubeLift", "tubeTip", 20)],
       thickness: 0.012,
     };
     const surface = tubes(chain.thickness / 2, [root, end]);
-    const skin = Skin.prepare(createHumanTubeConstruction(1, {
+    const skin = AutoMovieHumanPreparedSkin.prepare(createHumanTubeConstruction(1, {
       contact: false, chains: [chain],
       pieces: [{ name: "tube", joint: "head", material: "human.skin", chain: "tube", ...surface }],
     }));
@@ -105,9 +105,9 @@ describe("a part of a chain, a surface and its actions", (): void => {
     assert.equal(mesh.skin!.strain!.maximum, 2);
     let builds: number = 0;
     let solves: number = 0;
-    const placement = (): Implicit.IMeshPlacement => {
+    const placement = (): AutoMovieGeometryImplicitSkinning.IMeshPlacement => {
       ++builds;
-      const held = Implicit.prepareMeshContact(mesh, skin.restBones).instantiatePositions();
+      const held = AutoMovieGeometryImplicitSkinning.prepareMeshContact(mesh, skin.restBones).instantiatePositions();
       return {
         skin: held.skin,
         project(...args) {
@@ -124,18 +124,18 @@ describe("a part of a chain, a surface and its actions", (): void => {
       ({ x: positions[3 * v]!, y: positions[3 * v + 1]!, z: positions[3 * v + 2]! });
     function check(positions: Float64Array): void {
       const centres = Array.from({ length: RINGS + 1 }, (_, row) =>
-        V.mean(Array.from({ length: SIDES }, (_, k) => point(positions, row * SIDES + k))));
+        AutoMovieGeometryVector3.mean(Array.from({ length: SIDES }, (_, k) => point(positions, row * SIDES + k))));
       let peak: number = 0;
       for (let t = 0; t < surface.indices.length; t += 3) {
         const a = surface.indices[t]!;
         const b = surface.indices[t + 1]!;
         const c = surface.indices[t + 2]!;
-        const side = (p: Float64Array, i: number, j: number) => V.subtract(point(p, j), point(p, i));
+        const side = (p: Float64Array, i: number, j: number) => AutoMovieGeometryVector3.subtract(point(p, j), point(p, i));
         for (const [i, j] of [[a, b], [b, c], [c, a]] as const)
-          peak = Math.max(peak, V.length(side(positions, i, j)) / V.length(side(rest, i, j)));
-        const normal = V.cross(side(positions, a, b), side(positions, a, c));
-        const outward = V.subtract(point(positions, a), centres[Math.floor(a / SIDES)]!);
-        assert.ok(V.dot(normal, outward) > 0, `inverted triangle ${t / 3}`);
+          peak = Math.max(peak, AutoMovieGeometryVector3.length(side(positions, i, j)) / AutoMovieGeometryVector3.length(side(rest, i, j)));
+        const normal = AutoMovieGeometryVector3.cross(side(positions, a, b), side(positions, a, c));
+        const outward = AutoMovieGeometryVector3.subtract(point(positions, a), centres[Math.floor(a / SIDES)]!);
+        assert.ok(AutoMovieGeometryVector3.dot(normal, outward) > 0, `inverted triangle ${t / 3}`);
       }
       assert.ok(peak <= 2, `peak stretch ${peak}`);
     }
@@ -172,15 +172,15 @@ describe("a part of a chain, a surface and its actions", (): void => {
         { bone: "trunkMiddle", parent: "trunkRoot", rest: onward(step), constraint: HINGE },
         { bone: "trunkTip", parent: "trunkMiddle", rest: onward(step), constraint: HINGE },
       ],
-      ends: { trunkTip: V.add(root, V.scale(step, 3)) },
+      ends: { trunkTip: AutoMovieGeometryVector3.add(root, AutoMovieGeometryVector3.scale(step, 3)) },
       motions: [
         bend("trunkLift", "trunkRoot", 40),
         bend("trunkCurl", "trunkMiddle", 45), bend("trunkCurl", "trunkTip", 45),
       ],
       thickness: 0.04,
     };
-    const surface = tubes(0.02, [root, V.scale(step, 3)]);
-    const skin: IAutoMovieHumanPreparedSkin = Skin.prepare(createHumanTubeConstruction(1, {
+    const surface = tubes(0.02, [root, AutoMovieGeometryVector3.scale(step, 3)]);
+    const skin: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(createHumanTubeConstruction(1, {
       contact: false,
       chains: [trunk],
       pieces: [{ name: "trunk", joint: "head", material: "human.skin", chain: "trunk", ...surface }],
@@ -188,7 +188,7 @@ describe("a part of a chain, a surface and its actions", (): void => {
     const [part] = skin.mouthMeshes;
     assert.deepEqual([part!.name, part!.bone, part!.material], ["trunk", "head", "human.skin"]);
     assert.deepEqual([...part!.mesh.skin!.joints].sort((a, b) => a < b ? -1 : 1), ["trunkMiddle", "trunkRoot", "trunkTip"]);
-    const validation = Validation.validateModel({ model: skin.model });
+    const validation = AutoMovieGeometryModelValidationOperations.validateModel({ model: skin.model });
     assert.ok(validation.success, JSON.stringify(validation));
 
     const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
@@ -222,7 +222,7 @@ describe("a part of a chain, a surface and its actions", (): void => {
         { bone: "wingFore", parent: "wingRoot", rest: onward(fore!), constraint: HINGE },
         { bone: "wingHind", parent: "wingRoot", rest: onward(hind!), constraint: HINGE },
       ],
-      ends: { wingFore: V.add(root, V.scale(fore!, span)), wingHind: V.add(root, V.scale(hind!, span)) },
+      ends: { wingFore: AutoMovieGeometryVector3.add(root, AutoMovieGeometryVector3.scale(fore!, span)), wingHind: AutoMovieGeometryVector3.add(root, AutoMovieGeometryVector3.scale(hind!, span)) },
       motions: [
         { channel: "wingForeBeat", joint: "wingFore", flexion: 50, abduction: 0, twist: 0 },
         { channel: "wingHindBeat", joint: "wingHind", flexion: 50, abduction: 0, twist: 0 },
@@ -230,8 +230,8 @@ describe("a part of a chain, a surface and its actions", (): void => {
       thickness: 0.02,
     };
     const surface = tubes(0.01,
-      [V.add(root, fore!), V.scale(fore!, span - 1)], [V.add(root, hind!), V.scale(hind!, span - 1)]);
-    const skin: IAutoMovieHumanPreparedSkin = Skin.prepare(createHumanTubeConstruction(1, {
+      [AutoMovieGeometryVector3.add(root, fore!), AutoMovieGeometryVector3.scale(fore!, span - 1)], [AutoMovieGeometryVector3.add(root, hind!), AutoMovieGeometryVector3.scale(hind!, span - 1)]);
+    const skin: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(createHumanTubeConstruction(1, {
       contact: false,
       chains: [wing],
       pieces: [{ name: "wing", joint: "chest", material: "human.skin", chain: "wing", ...surface }],
@@ -252,12 +252,12 @@ describe("a part of a chain, a surface and its actions", (): void => {
     const root: IAutoMovieVector3 = { x: 0.1, y: 1.46, z: 0 };
     const down: IAutoMovieVector3 = { x: 0, y: -0.06, z: 0 };
     const surface = tubes(0.01, [root, down]);
-    const skin: IAutoMovieHumanPreparedSkin = Skin.prepare(createHumanTubeConstruction(1, {
+    const skin: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(createHumanTubeConstruction(1, {
       contact: false,
       chains: [{
         name: "beard", motions: [bend("beardSway", "beardRoot", 20)], thickness: 0.02,
         links: [{ bone: "beardRoot", parent: "jaw", rest: under("jaw", root), constraint: HINGE }],
-        ends: { beardRoot: V.add(root, down) },
+        ends: { beardRoot: AutoMovieGeometryVector3.add(root, down) },
       }],
       pieces: [
         { name: "beard", joint: "jaw", material: "human.skin", chain: "beard", ...surface },
@@ -279,7 +279,7 @@ describe("a part of a chain, a surface and its actions", (): void => {
   });
 
   test("a piece whose chain is not stated is drawn rigid and told", (): void => {
-    const skin: IAutoMovieHumanPreparedSkin = Skin.prepare(createHumanTubeConstruction(1, {
+    const skin: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(createHumanTubeConstruction(1, {
       contact: false,
       pieces: [{
         name: "crest", joint: "head", material: "human.skin", chain: "none",
@@ -291,7 +291,7 @@ describe("a part of a chain, a surface and its actions", (): void => {
   });
 
   test("a chain that hangs from nothing is left out and told, and its piece is rigid", (): void => {
-    const skin: IAutoMovieHumanPreparedSkin = Skin.prepare(createHumanTubeConstruction(1, {
+    const skin: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(createHumanTubeConstruction(1, {
       contact: false,
       chains: [{
         name: "fin", motions: [], thickness: 0.02,
@@ -309,7 +309,7 @@ describe("a part of a chain, a surface and its actions", (): void => {
 
   test("a piece on a link that is not there is left out and told, a globe as any other", (): void => {
     const patch = { positions: [0.1, 1.6, 0, 0.1, 1.61, 0, 0.1, 1.6, 0.01], indices: [0, 1, 2] };
-    const skin: IAutoMovieHumanPreparedSkin = Skin.prepare(createHumanTubeConstruction(1, {
+    const skin: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(createHumanTubeConstruction(1, {
       contact: false,
       // Data from outside may name an eye that the skin does not have.
       eyePieces: [{ name: "globe", joint: "thirdEye" as "leftEye", ...patch }],
@@ -322,7 +322,7 @@ describe("a part of a chain, a surface and its actions", (): void => {
     assert.deepEqual(skin.mouthMeshes.map(({ name, bone }) => [name, bone]), [["crest", "head"]]);
     for (const [name, joint] of [["globe", "thirdEye"], ["keel", "keel"]] as const)
       assert.equal(skin.constructionDiagnostics.filter(({ node, detail }) => node === name && detail.includes(joint)).length, 1);
-    const validation = Validation.validateModel({ model: skin.model });
+    const validation = AutoMovieGeometryModelValidationOperations.validateModel({ model: skin.model });
     assert.ok(validation.success, JSON.stringify(validation));
   });
 });

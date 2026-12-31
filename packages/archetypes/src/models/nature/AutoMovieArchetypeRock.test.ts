@@ -2,7 +2,7 @@ import { AutoMovieGeometryPhysicalHull } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeDetail } from "../../internal/test/archetypes/assertArchetypeDetail";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
@@ -13,7 +13,7 @@ import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetyp
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { assertPartColorChange } from "../../internal/test/parts/assertPartColorChange";
-import { AutoMovieArchetypeRock as Rock } from "./AutoMovieArchetypeRock";
+import { AutoMovieArchetypeRock } from "./AutoMovieArchetypeRock";
 
 test("keeps a round cobble on its pole with a grip through the centre", () => {
   const params = {
@@ -21,8 +21,8 @@ test("keeps a round cobble on its pole with a grip through the centre", () => {
     gravity: 2.7, color: "#514a47", ground: "concrete",
   } as const;
   for (const detail of ["low", "high"] as const) {
-    const model = Rock.create({ ...params, detail }, 7);
-    const result = compiler.model.compile(model);
+    const model = AutoMovieArchetypeRock.create({ ...params, detail }, 7);
+    const result = archetypeFamilyCompiler.model.compile(model);
     const { model: stone } = requireArchetypeFixture(result);
     assert.ok(result.warnings?.some(({ producer, value }) =>
       producer === "model.friction" && value === "concrete"));
@@ -45,7 +45,7 @@ test("cuts a seeded boulder to all three dimensions at either detail", () => {
   } as const;
   const masses: number[] = [];
   for (const corners of [8, 16]) {
-    const make = (detail: "low" | "high") => Rock.create({ ...params, corners, detail }, 7);
+    const make = (detail: "low" | "high") => AutoMovieArchetypeRock.create({ ...params, corners, detail }, 7);
     const pair = assertArchetypeDetail(make("low"), make("high"));
     assert.ok(pair.drawn.has("stone"));
     const { reader, site, affordance, model } = prepareArchetype(make("low"));
@@ -62,7 +62,7 @@ test("cuts a seeded boulder to all three dimensions at either detail", () => {
 });
 
 test("keeps the material and weight of a slab under a narrower drawing", () => {
-  const slab = Rock.part({
+  const slab = AutoMovieArchetypeRock.part({
     kind: "cobble", diameter: 0.16, height: 0.08, breadth: 0.12,
     material: "wood", densityKgPerM3: 700,
     drawing: { type: "bevel", width: 0.16, height: 0.08, depth: 0.12, inset: 0.009 },
@@ -89,7 +89,7 @@ test("keeps the material and weight of a slab under a narrower drawing", () => {
 });
 
 test("Rock selects a detailed irregular stone without changing physical parts", () => {
-  const stone = Rock.part({
+  const stone = AutoMovieArchetypeRock.part({
     kind: "boulder",
     form: "irregular",
     outline: "0123456789abcdef",
@@ -102,7 +102,7 @@ test("a cut stone keeps its base, stated dimensions and supporting sites", () =>
     const diameter: number = 0.18;
     const breadth: number = 0.12;
     const height: number = 0.09;
-    const stone = Rock.part({
+    const stone = AutoMovieArchetypeRock.part({
       kind: "cobble",
       form: "irregular",
       outline,
@@ -147,16 +147,16 @@ test("a cut stone keeps its base, stated dimensions and supporting sites", () =>
 });
 
 test("Rock leaves a stone worn to a ball the same in high detail", () => {
-  const ball = Rock.part({ kind: "cobble", form: "ball" });
+  const ball = AutoMovieArchetypeRock.part({ kind: "cobble", form: "ball" });
   assertPartDualDetail({ ball }, new Set(["ball"]));
 });
 
 test("switching a slab to a ball drops the slab's grip length and height", () => {
   const sizes = { diameter: 0.2, breadth: 0.12, height: 0.07 };
   const fixture = openPartFixture({
-    slab: Rock.part(sizes),
-    changed: Rock.part({ ...sizes, form: "ball", outline: "0123456789abcdef", corners: 6 }),
-    ball: Rock.part({ diameter: 0.2, form: "ball" }),
+    slab: AutoMovieArchetypeRock.part(sizes),
+    changed: AutoMovieArchetypeRock.part({ ...sizes, form: "ball", outline: "0123456789abcdef", corners: 6 }),
+    ball: AutoMovieArchetypeRock.part({ diameter: 0.2, form: "ball" }),
   });
   try {
     const places = (id: string) => requireArchetypeFixture(fixture.compiler.model.product(
@@ -175,11 +175,11 @@ test("switching a slab to a ball drops the slab's grip length and height", () =>
 test("the rock part changes its finish independently of density and outline", () => {
   for (const kind of ["cobble", "boulder"] as const) {
     const params = { kind, form: "irregular", outline: "0000000000000001" } as const;
-    assertPartColorChange((color) => Rock.part({ ...params, color }));
+    assertPartColorChange((color) => AutoMovieArchetypeRock.part({ ...params, color }));
     const fixture = openPartFixture({
-      light: Rock.part({ ...params, densityKgPerM3: 1800 }),
-      heavy: Rock.part({ ...params, densityKgPerM3: 2700 }),
-      cut: Rock.part({ ...params, densityKgPerM3: 2700, corners: 7 }),
+      light: AutoMovieArchetypeRock.part({ ...params, densityKgPerM3: 1800 }),
+      heavy: AutoMovieArchetypeRock.part({ ...params, densityKgPerM3: 2700 }),
+      cut: AutoMovieArchetypeRock.part({ ...params, densityKgPerM3: 2700, corners: 7 }),
     });
     try {
       const weight = fixture.weigh("heavy");
@@ -197,10 +197,10 @@ test("the rock part changes its finish independently of density and outline", ()
 test("the rock outline keeps its shape as density and scale change", () => {
   const shape = { form: "irregular", outline: "0123456789abcdef", corners: 12 } as const;
   const params = { ...shape, kind: "cobble", source: "specimen", diameter: 0.16, gravity: 2.5 } as const;
-  const base = prepareArchetype(Rock.create(params, 3));
-  const heavy = prepareArchetype(Rock.create({ ...params, gravity: 3 }, 3));
-  const large = prepareArchetype(Rock.create({ ...params, kind: "boulder", diameter: 0.64 }, 3));
-  const other = prepareArchetype(Rock.create({ ...params, outline: "0000000000000001" }, 3));
+  const base = prepareArchetype(AutoMovieArchetypeRock.create(params, 3));
+  const heavy = prepareArchetype(AutoMovieArchetypeRock.create({ ...params, gravity: 3 }, 3));
+  const large = prepareArchetype(AutoMovieArchetypeRock.create({ ...params, kind: "boulder", diameter: 0.64 }, 3));
+  const other = prepareArchetype(AutoMovieArchetypeRock.create({ ...params, outline: "0000000000000001" }, 3));
   assertNear(heavy.model.masses.stone! / base.model.masses.stone!, 1.2, "specific gravity");
   assertNear(large.model.masses.stone! / base.model.masses.stone!, 64, "volume at four times the diameter");
   assert.notDeepEqual(other.site("side"), base.site("side"));
@@ -216,9 +216,9 @@ test("Exercise seeded rock contacts and independent input changes across model f
   for (const outline of ["0123456789abcdef", "0000000000000001"]) {
     const params = { kind: "cobble", form: "irregular", outline, diameter: 0.18 } as const;
     const fixture = openPartFixture({
-      stone: Rock.part(params),
-      stated: Rock.part({ ...params, breadth: 0.18 }),
-      narrow: Rock.part({ ...params, breadth: 0.12 }),
+      stone: AutoMovieArchetypeRock.part(params),
+      stated: AutoMovieArchetypeRock.part({ ...params, breadth: 0.18 }),
+      narrow: AutoMovieArchetypeRock.part({ ...params, breadth: 0.12 }),
     });
     try {
       const extent = fixture.extent("stone");
@@ -246,17 +246,17 @@ test.each([
   ["boulder", 0.256, 1.024, 0.64],
 ] as const)("binds a published %s and the same measured stone to its contacts", (kind, low, high, span) => {
   const shape = { kind, form: "irregular", outline: "1111222233334444", corners: 9 } as const;
-  const model = prepareArchetype(Rock.create({ ...shape, source: "published" }, 41));
+  const model = prepareArchetype(AutoMovieArchetypeRock.create({ ...shape, source: "published" }, 41));
   const { diameter, gravity } = model.model.dimensions;
   assert.ok(diameter !== undefined && diameter >= low && diameter <= high);
   assert.ok(gravity !== undefined && gravity >= 2.6 && gravity <= 2.72);
-  const copy = prepareArchetype(Rock.create({ ...shape, source: "specimen", diameter, gravity }, 41));
+  const copy = prepareArchetype(AutoMovieArchetypeRock.create({ ...shape, source: "specimen", diameter, gravity }, 41));
   assert.deepEqual(model.model.masses, copy.model.masses);
   const fixture = openPartFixture({
-    stock: Rock.part(shape),
-    measured: Rock.part({ ...shape, diameter: span, densityKgPerM3: 2660 }),
+    stock: AutoMovieArchetypeRock.part(shape),
+    measured: AutoMovieArchetypeRock.part({ ...shape, diameter: span, densityKgPerM3: 2660 }),
     bound: {
-      part: Rock.part({ ...shape, diameter: { dimension: "span" } }),
+      part: AutoMovieArchetypeRock.part({ ...shape, diameter: { dimension: "span" } }),
       draw: { family: "sample", units: { span: "m" }, fixed: { span } },
       detail: "high",
     },

@@ -5,12 +5,12 @@ import { test } from "vitest";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeExerciseMat as ExerciseMat } from "./AutoMovieArchetypeExerciseMat";
+import { AutoMovieArchetypeExerciseMat } from "./AutoMovieArchetypeExerciseMat";
 
 test("The alternate catalogue mats lie flat and an authored roll turns in the hand", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = ExerciseMat.part({
+    const part = AutoMovieArchetypeExerciseMat.part({
       kind: "yoga", size: "85in", width: 0.68, rolled: { diameter: 0.16, core: 0.04 },
       massKg: 4.4,
       color: "#125368",
@@ -33,7 +33,7 @@ test("The alternate catalogue mats lie flat and an authored roll turns in the ha
       [{ kind: "yoga", size: "85in" }, 2.159, 0.66, 0.006],
       [{ kind: "gym", size: "73.2in" }, 1.85928, 0.61722, 0.0127],
     ] as const) {
-      const flat = readPartProducts(compiler, ExerciseMat.part(input));
+      const flat = readPartProducts(compiler, AutoMovieArchetypeExerciseMat.part(input));
       assert.deepEqual(flat.errors, []);
       const { x, y, z } = flat.bounds!.size;
       assertTriple([x, y, z], [width, thickness, length], input.size);

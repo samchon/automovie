@@ -2,209 +2,261 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Requested result: stateful crossing-detection session (`ISession`) tracking triangle surfaces, exclusions, permanent gives, dynamic AABB broadphase (`AutoMoviePhysicsBoxTree`), and incremental per-pair verdicts at `tolerance`, owned by Physics (`AutoMoviePhysicsSurfaceCrossing.prepare` delegating to `src/internal/surface-crossing/prepareSurfaceCrossing.ts`).
+The result is a session that keeps surfaces, their boxes and the last answer of each near pair. Physics owns it because penetration is a physical verdict. `prepare` calls [prepareSurfaceCrossing](../../src/internal/surface-crossing/prepareSurfaceCrossing.ts), which reads the parts, exclusions, gives and tolerance. Labels are copied, so a later edit by the caller changes no kept answer.
 
-All structures trace strictly to `parts`, `exclusions`, `gives`, and `tolerance`, serving any multi-part crossing query across unrelated scenes without subject-specific branches, static geometry ownership leaks, or kinematics scheduling. Full unit file `src/services/AutoMoviePhysicsSurfaceCrossing.test.ts` passed (`31/31`).
+Render's [prepareMovedOverlaps](../../../render/src/internal/collision-inspection/prepareMovedOverlaps.ts) is the consumer. [listRigOverlaps](../../../render/src/internal/scene-assembly/listRigOverlaps.ts) stands the rigid parts of a model at both ends of each coordinate and wants the pairs that lie deeper than their fits. It opens one session for all ends of a model, and only when an end has to be read. Each input states something that this caller knows before the first end:
 
-`takeCrossingPart.ts` previously borrowed labels and `prepareSurfaceCrossing.ts` read the caller's tolerance after preparation. Mutating either could mix old answers with new limits. Physics now copies per-part labels and captures the session tolerance with its exclusions and gives. The reported outcomes apply only to earlier implementations. Full suites, consumer checks and independent review are absent for the current implementation.
+- The parts give the drawn triangles. Their group is the link that carries them, because parts of one link never part.
+- The exclusions are the pairs that touch as built, such as a pin in its hinge, which every end exempts.
+- The gives stay empty. One fit may name K parts, which would be K (K - 1) / 2 gives, so the caller tells the fit of a near pair through `ask`.
 
-- satisfied: false
+The check needs these surfaces, places and depths alone, whatever the model is. The public cases use the same operation for boxes in a row, combs, sheets and labelled regions.
+
+Render's [observePersistentLayerCollisions](../../../render/src/internal/collision-inspection/observePersistentLayerCollisions.ts) keeps its own box tree and pairs and calls `judge`. It also asks pairs of solids, ends by the clock after any pair, and judges an owned piece of a surface alone. A session would be a second tree over the same bodies there.
+
+Focused `listRigOverlaps` cases passed for joint order, placements, edits and reuse. Independent review remains open.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied. Preparation takes one slot per part and snapshots only supplied labels. It indexes exclusions and permanent gives, retaining the greatest give per pair. It creates an empty tree without any adjacency sets, posed vertices, triangle searches or winding queries.
-- Physical response: Reviewed and inapplicable. Penetration-depth inspection session with zero dynamic simulation starts.
-- Coupling: Reviewed and applied. Tracks pairwise exclusions, same-group skips (`group`), permanent `gives`, and dynamic `allowances` per unordered pair `(min(a,b), max(a,b))` with no coupled mechanical solve.
-- Collision pruning: Reviewed and applied. Owns a persistent dynamic AABB tree (`prepareBoxTree`) and per-part `partners` sets so only overlapping, non-excluded, different-group pairs enter narrowphase testing; counts `pairs`, `judged`, and `tests` in `ICoverage`.
-- Continuous clearance: Reviewed and inapplicable. Evaluates instantaneous surface crossings at each `ISession.read` frame (continuous between-frame clearance belongs to `AutoMoviePhysicsSurfaceGap`).
-- Contact and convergence: Reviewed and applied. There are no correction rounds. A read retains a pair with an unresolved budget or ambiguous depth in `left`. The exact sign operation applies to the reported distances and limits.
-- Approximation: Reviewed and applied. Accounts explicitly for per-part vertex `error` and `tolerance` using exact sign orientation predicates so ambiguous depths near the limit report `reason: "error"` rather than guessing.
-- Total cost: Reviewed and applied. For P parts, E exclusions, G gives and L supplied labels, setup takes O(P + E + G + L) work with 18 doubles per slot plus L captured label values and sparse maps. A dense preparation would need P(P − 1)/2 pair entries before seeing the first frame. Five thousand disjoint parts still require zero partner sets. Tree and labels live as long as their session. Aggregate memory and work with replacements have no matched run.
+- Requested work: Reviewed and applied. Preparation makes one slot for each part and indexes exclusions and gives. It poses nothing and tests nothing. A set of exclusions is made only where there are some.
+- Physical response: Reviewed and inapplicable. Depth is read and no motion follows.
+- Coupling: Reviewed and inapplicable. Each pair has its own answer.
+- Collision pruning: Reviewed and applied. The session owns one [box tree](../../src/internal/surface-crossing/prepareBoxTree.ts). Partner sets are made only for parts whose boxes meet.
+- Continuous clearance: Reviewed and inapplicable. A session reads moments. `AutoMoviePhysicsSurfaceGap` bounds the time between them.
+- Contact and convergence: Reviewed and applied. Preparation decides no contact, and pairs without an answer are kept as such.
+- Approximation: Reviewed and inapplicable. Inputs are stored as given. A pair has an exact ordinal, as a `bigint` where the square of the part count is not exact.
+- Total cost: Reviewed and applied. P parts with L labels, E exclusions and G gives cost P slots, L copied labels and E plus G keys. A control that lists all pairs costs P (P - 1) / 2 more, so it exceeds this bound from two parts on.
 
-A numeric pair ordinal can alias another once P² exceeds the exact integer range. Preserve ordering and lookup identity for large part sets. An infinite matching allowance is distinct from a missing row. Both cases need coverage beyond the historical controls.
+A session needs the shape of every part. Render states the shape of a mesh once for all its parts, places and later checks. The shape of a mesh that never comes near costs one pass over its vertices and indices, which `judge` for near pairs alone would not need. Against it stand the placements, boxes and sorted lists of all parts that every end would otherwise make anew.
 
-- satisfied: false
+`src/services/AutoMoviePhysicsSurfaceCrossing.test.ts#skips partner Sets at cold prepare, avoids Map/Set/Float64Array churn at rest, and skips vertex reads on unbent place at N=8 and 2N=16` passed its set and array counts. It admits two sets, while the source made three until the set of exclusions became conditional. No case reaches the `bigint` ordinals. They begin at about 95 million parts, which a unit test cannot hold, so they are judged from the source alone.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Preparing an `ISession` once before repeated `read()` calls is justified because part slots, exclusions, gives, the dynamic box tree, partner adjacency, cached pair answers, and sorted pair keys persist across frames so stationary scenes pay zero re-judging (`coverage.judged === 0`, `coverage.tests === 0`).
+Slots, tree, partners, laws and answers belong to the session and live as long as it does. Each input is indexed once, before the first reading. Labels, exclusions and gives are copied, so an edit of the caller's lists reaches no prepared session. Shapes may be shared by several sessions, and their form is made once. Nothing is global. `prepareMovedOverlaps` closes over its session, which ends with the check of one model, so an edited model, rig or fit always meets a new session.
 
-No global caches exist, and all session state belongs to the caller. `AutoMoviePhysicsSurfaceCrossing.test.ts` (`33/33`) verifies `matches fresh ordered findings after in-place moves, allowance edits and undo` at `N = 8, 16` against fresh `prepare(parts).read(query)` with rejudgment counts `N - 1, 1, 0, 2, 1` and `0` on replay.
+`src/services/AutoMoviePhysicsSurfaceCrossing.test.ts#matches fresh ordered findings after in-place moves, allowance edits and undo` compares the session with fresh ones, and `#keeps its labels and refuses a bend of the wrong length before it changes anything` edits the labels of the caller after `prepare`. Render's `packages/render/src/internal/scene-assembly/listRigOverlaps.test.ts#rechecks the same model and rig identities after edits between templates` edits a range, a fit and a place between two checks and undoes them. The focused Render edit and undo case passed.
 
-Previously, replacement into a partner's group kept the pair because only insertion checked the group. A bad bend could also leave earlier replacements applied without invalidating their answers. In `src/internal/surface-crossing/prepareSurfaceCrossing.ts`, the session checks all bent vertex counts against the final replacement shapes before changing slots. A rejected count leaves the previous reader intact. Retained and new neighbours both pass through `mayJudge`. A pair becoming internal loses its answer and both adjacency entries. Leaving a group triggers a new box query even at the same pose. The earlier motion sequence covers neither a failed bend after a replacement nor a group edit and undo. Both comparisons with fresh preparation remain unverified.
-
-The label copy belongs to a slot until replacement. Direct `judge` labels remain borrowed for the duration of one call. `AutoMoviePhysicsSurfaceCrossing.test.ts` checks allowance changes in place and new shapes. Changing the source labels after `prepare` and changing them through a replacement need independent comparison.
-
-[prepareSurfaceCrossing](../../src/internal/surface-crossing/prepareSurfaceCrossing.ts) uses an exact ordinal for each unordered pair. It uses numbers when P² is safe, then bigint ordinals for larger populations. Permanent gives, changing rules, answers and the resume cursor all use the same order. A matching infinite allowance now remains applicable in [prepareCrossingLaw](../../src/internal/surface-crossing/prepareCrossingLaw.ts).
-
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsSurfaceCrossing.ts#AutoMoviePhysicsSurfaceCrossing.ISession.read
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Requested result: per-frame crossing verdicts (`findings`, `left`, `coverage`) over all active surface pairs given updated `places`, optional `replaced` or `bent` parts, optional `allowances`, and test `budget`, owned by Physics (`AutoMoviePhysicsSurfaceCrossing.ISession.read`, implemented in `src/internal/surface-crossing/prepareSurfaceCrossing.ts`).
+The result is the ordered list of depths beyond or within what is allowed, the pairs left open, and the counts of the work. Each invalidated pair follows from a changed place, shape, bend or allowance. The law of a pair is the one that `judge` uses.
 
-Every updated box, invalidated pair, and judged verdict traces strictly to changed `places`, `replaced`, `bent`, and `allowances`, leaving stationary pairs cached without subject-specific branches or kinematics scheduling. Full unit file `src/services/AutoMoviePhysicsSurfaceCrossing.test.ts` passed (`31/31`).
+[prepareMovedOverlaps](../../../render/src/internal/collision-inspection/prepareMovedOverlaps.ts) is the consumer and reads once for each end of a coordinate. It uses each part of the answer:
 
-`move` validates bend sizes against the final replacement before modifying a slot. `findPartners` updates the index before visiting any neighbour. `permit` compares allowance contents including labels. The ring resumes at the first waiting key after the last attempt, while output stays in numeric pair order. The public pending-row and budget fairness cases predate the new path.
+- `ask` names the pairs that this end needs. The caller passes over a pair that the coordinate does not part, one that a fit joins at any depth, and one that `AutoMoviePhysicsSurfaceGap.prove` shows apart. For the others it tells the depth of the fit.
+- A finding that is not permitted is an overlap, with its depth.
+- A pair in `left` is told as undecided and never as separate.
+- For each other pair that was asked for, it asks [judgeDrawnRoom](../../../render/src/internal/collision-inspection/judgeDrawnRoom.ts) whether both bodies fill the same room, because an edge depth proves no separation. The surfaces that `ask` lends are used for that and for the proof of the gap.
 
-- satisfied: false
+These are the steps and inputs of [judgeDrawnPair](../../../render/src/internal/collision-inspection/judgeDrawnPair.ts) without named allowances, so a pair is told alike at rest and at an end. `ask` gives numbers of parts and surfaces and knows no rig, model or scene.
+
+The focused joint-end cases passed, including both joints requesting the same placement and a pair left undecided by rounding. Independent review remains open.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied for stationary and partial-motion frames: detects changed 12-float frames in-place, skips `findPartners()` completely when `moved.size === 0`, skips `sortedKeys` re-sort when `!keysDirty`, skips `judge()` completely when `pendingCount === 0`, and re-judges only pairs incident to moved parts or changed allowances (`AutoMoviePhysicsSurfaceCrossing.test.ts` checks `judged === 0, tests === 0` at rest and `judged === 2` when one part in a 60-part row moves).
-- Physical response: Reviewed and inapplicable. Instantaneous geometric crossing evaluation with zero dynamic simulation starts.
-- Coupling: Reviewed and inapplicable. Judges each candidate surface pair independently against its own give and allowances.
-- Collision pruning: Reviewed and applied. Updates moved leaves in the persistent `AutoMoviePhysicsBoxTree` (`tree.put` / `tree.drop`), drops non-overlapping partners via `doCrossingBoxesMeet`, queries only overlapping boxes via `tree.visit`, filters out same-group and excluded pairs (`mayJudge`), and reports exact `coverage.pairs`, `coverage.judged`, and `coverage.tests`.
-- Continuous clearance: Reviewed and inapplicable. Single-moment crossing check; continuous motion bounds are owned by `AutoMoviePhysicsSurfaceGap`.
-- Contact and convergence: Reviewed and applied. Floor the nonnegative probe budget once and cap it at the greatest exactly decrementable integer. Only successful reservations enter a triangle comparison, nearest call, label candidate or winding probe. Keep a failed pair pending, an uncertain depth open and a completed contact in the ordered result. There is no iterative physical response.
-- Approximation: Reviewed and applied. `isTouchByBoxes.ts` first bounds a closed pair's overlap on a world axis including both errors. Its second test uses outward support bounds from `boundBoxGap.ts`. `noteCrossingDepth.ts` resolves uncertain sums from both original error values. An open sheet may require a cut even when its overlap layer is thin.
-- Total cost: Reviewed and applied. For P slots, A active pairs and U indexed bent vertices, the scan reads at most 12P pose components and 3U coordinates. A stationary frame emits ordered results in O(A) without making new partner sets, posing parts or repeating completed probes. A moved leaf with a contained box and unchanged group needs zero new partner searches. Repeating the whole calculation would search every nonempty box and repeat each completed verdict. The historical 60-part case requires zero rejudgments at rest and two after the middle move. No same-revision work run covers box-only judgments and fractional budgets.
+- Requested work: Reviewed and applied. A frame at rest compares places and judges nothing. `src/services/AutoMoviePhysicsSurfaceCrossing.test.ts#judges only the pairs that a movement or a law touches` counts judged pairs and tests. A pair that `ask` passes over costs no test, and `#judges and tells only the near pairs that are asked for` counts the tests of the asked pairs, of the others and of all.
+- Physical response: Reviewed and inapplicable. No motion follows from a depth.
+- Coupling: Reviewed and inapplicable. Each pair has its own answer.
+- Collision pruning: Reviewed and applied. Only a new box, a grown box or another group asks the tree. Boxes that share no more than the tolerance answer without a test.
+- Continuous clearance: Reviewed and inapplicable. One moment is read.
+- Contact and convergence: Reviewed and applied. Pairs beyond the budget stay in `left` and are tried in a ring, so none waits for a costly one. `#lets no pair wait for one that costs more than the budget` detects a starved pair.
+- Approximation: Reviewed and applied. A depth is beyond only if it is so after the errors of the vertices. Where only these decide, the pair is left open. `#leaves a pair open where the error of the vertices decides` detects a guess. The rounding of the posed vertices and of the nearest distance is charged as in `judge`. A part whose places overflow has an endless box, and its pairs are left open. The cut of an open surface is judged by the same [noteCrossedSides](../../src/internal/surface-crossing/noteCrossedSides.ts), so a pair whose side the errors choose ends in `left` with the reason `error`.
+- Total cost: Reviewed and applied. The work follows the parts that moved and their partners. With A near pairs, of which M belong to a moved part or an edited law, a reading judges at most M of them besides those that the budget left before. A session without memory judges all A, which exceeds M as long as one near pair rests. A result at rest is still written out for all A kept pairs, and `ask` is called for each of them. `#judges only the pairs that a movement or a law touches` states this for 60 parts in a row: 59 pairs at first, none at rest and 2 after one part moves. For the ends of a rig with P parts a reading compares P places. It boxes, searches and poses anew only the parts that this end or the one before moved. Without a session every end boxed and sorted all P parts, and posed again each part that came near.
 
-The old count hid nearest and winding calls after exhaustion. A slit could also compare an absent endpoint. `src/internal/surface-crossing/measureInsideDepth.ts` and `measureCrossedSides.ts` now reserve each probe before entering Geometry. A failed reservation returns through `readCrossingPair.ts` with no answer, so the session keeps the ordered pair in `left` with reason `budget`. A second label search that runs out of work also stops the pair. If an edge has no representable interior share, the unresolved interval contributes an open decision. The session counts from at most `Number.MAX_SAFE_INTEGER` so an unlimited request no longer subtracts two infinities.
+`#spends on a moved part what its own pairs cost, however long the row is` compares rows of 8 and 16 parts with a session without memory. `#leaves the pairs of a part whose places overflow open, and judges them once it is back` and `#leaves a depth open that only rounding tells from the limit, and decides one beside it` detect a guess where numbers end. `#leaves a body open where the rim of a sheet runs through its edges, and decides beside them` does so for a sheet, through `judge` and through a session.
 
-For B whole permitted tests, at most B triangle, nearest, label-candidate and winding probes can proceed. A region whose first vertex is strictly inside beyond its error needs one nearest query to decide its side and depth, plus one winding query. The former path repeated the nearest query. A surface with no face left after welding needs zero probes. These are source bounds. The earlier `AutoMoviePhysicsSurfaceCrossing.test.ts` results do not measure actual calls at the last permitted probe, the infinite budget, or a slit interrupted between endpoints.
+The focused cases passed for near-pair selection, the rounding boundary and `#orders the pending pairs and penetrations of an ordered row after moves`. Touching boxes remain decided even with a zero test budget.
 
-The pending ring stopped at zero before considering even a box-only judgment. Keep expensive pairs pending without rotating the ring on an unattempted probe. Check the zero-budget and resumed outputs against the standalone judgment.
-
-The same unresolved pair used to enter the box classifier again on every exhausted read. A pending narrow search has already failed that box proof. Preserve the result while only the budget or allowances change, and invalidate it on a changed shape, error or placement.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Incrementally updating the prepared box tree, partner adjacency, cached `answers`, `laws`, `sortedKeys`, `moved`, `waiting`, owned `slot.local`, and defensive allowance snapshots across `ISession.read` calls avoids full broadphase rebuilds and re-judging of unaffected pairs.
+A move drops the answers and the posed vertices of its part alone. An edited allowance drops its pair alone. A failed box proof is remembered until one of the two parts changes. A bend of the wrong length is refused before any slot changes. A replaced part with another group asks the tree again, so partners that the old group hid are found, and those that the new one hides are dropped.
 
-After moves and undo back to prior frames, `answers` are invalidated and recomputed cleanly to match a fresh session with deterministic sorted pair order. No global caches exist, and `AutoMoviePhysicsSurfaceCrossing.test.ts` (`33/33`) verifies `matches fresh ordered findings after in-place moves, allowance edits and undo` at `N = 8, 16` against fresh `prepare(parts).read(query)` with `judged` equal to `N - 1, 1, 0, 2, 1` and `0` at rest.
+The session copies the allowances before it compares them, so an edit in place is seen. Each kept answer depends on two slots and one law, and a change of any of them drops it. After an edit and its undo a pair without an answer is judged as in a fresh session.
 
-An empty slot previously reentered the moved set at rest because it had no box. The frame scan now skips empty shapes. Replacement still removes their previous leaves and pairs. `boxCrossingPart.ts` compares each new face with the previous enclosure. If both boxes remain within their old bounds and neither group changes, an overlap can only be a previous partner. A changed endpoint still invalidates its narrow result. Only a new box, expansion or group change requires a tree visit. Thus M shrinking boxes without group changes require zero partner searches instead of M, plus the existing adjacency checks.
+The depth that `ask` tells belongs to the law of its pair, so another depth drops the answer and the same one keeps it. A pair that is passed over keeps its answer until one of its parts moves. `ask` is called for a pair with a kept answer too, so a caller that needs more of a near pair than its depth never misses one. The lent surfaces are the slots of the session, so other queries of the pair pose nothing again. They follow the part and are valid until the next reading, which the declaration says and `prepareMovedOverlaps` keeps to.
 
-`permit` formerly cleared every prepared law on any allowance edit. It now invalidates only the changed pair lists, including insertions and removals. `lawFor` shares one zero allowance and retains other laws by ordered pair for the session. The number of these entries cannot exceed the union of permanent gives and current windows. No placements or findings are stored in a law. Tree visits on contraction, unrelated allowance edits, grouped replacement, refused bends and restoration still need comparison with fresh sessions and the existing ordered motion cases.
+`src/services/AutoMoviePhysicsSurfaceCrossing.test.ts#tells of a pair that moved while it was passed over what a fresh session tells` detects an answer that outlives a movement. `#admits at each moment what is told of a pair, as a session with that give does` changes, repeats and withdraws the told depth. `#lends each near pair its surfaces where they stand, posed once for all queries` compares the lent surfaces with new ones after a move, a bend and a replacement, and counts the vertex reads of the part that rests. Through the consumer, `packages/render/src/internal/scene-assembly/listRigOverlaps.test.ts#ends that are read one after another tell what each of them tells alone` compares one session over two joints with a session for each. `#two joints that bring a part to one place are both told` detects a pair that is missed because its answer was kept. All five passed in focused runs.
 
-The copy in `measureCrossingExtent.ts` replaces the separate full bend copy. The first bend allocates an owned coordinate array and later bends of that slot overwrite the referenced entries. A changed placement invalidates its inverse. A changed group discards now-internal pairs even if the box did not change. Posed parts and laws belonging to other slots retain their previous results.
+`src/services/AutoMoviePhysicsSurfaceCrossing.test.ts#matches fresh ordered findings after in-place moves, allowance edits and undo` and `#rechecks an allowance when its labels or depth change in place` detect a stale answer. `#keeps its labels and refuses a bend of the wrong length before it changes anything` refuses a bend beside a replacement in one reading and requires the kept answer afterwards. `#finds the partners again that another group hid` changes a group and restores it. All four passed in the focused run.
 
-The pending ring now checks a box-only decision even when no more geometric probes are available. Only an attempted narrow search advances the fairness cursor. A pending pair can still require another box check on the next call. A negative or invalid probe limit cannot buy a test.
+- satisfied: true
 
-[prepareSurfaceCrossing](../../src/internal/surface-crossing/prepareSurfaceCrossing.ts) remembers an unresolved box comparison in `needGeometry`. Repeated exhausted reads and allowance-only changes keep that result. A move, bend or replacement invalidates it for every retained neighbour. Removal also drops the pending key.
+# src/services/AutoMoviePhysicsSurfaceCrossing.ts#AutoMoviePhysicsSurfaceCrossing.IReading.ask
 
-- satisfied: false
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+The answer tells for one near pair whether it is judged at this moment and how deep it may lie in each other. The caller supplies it, because it follows from what the parts are and not from their surfaces. Physics decides which pairs are near and how deep each lies, so [prepareSurfaceCrossing](../../src/internal/surface-crossing/prepareSurfaceCrossing.ts) calls it between the two: after all parts stand in their places and before a pair is judged. `null` keeps the pair out of `findings` and `left`. A number becomes the depth in the law of the pair, beside the `gives`, of which the greatest counts.
+
+A caller cannot say this beforehand. The near pairs are known only inside a reading, and a second reading for the chosen ones would search and sort again. A list of gives for all pairs grows with the square of the parts that one depth covers.
+
+The pair holds two numbers of parts and their two surfaces, so the same callback serves any reason to pass over a pair or to admit a depth. Render's [prepareMovedOverlaps](../../../render/src/internal/collision-inspection/prepareMovedOverlaps.ts) passes over pairs that a coordinate does not part, that a fit joins at any depth or that `AutoMoviePhysicsSurfaceGap.prove` shows apart, and tells the depth of the fit for the others. The public cases choose by the number of a part and by a depth that changes from reading to reading. No kind of body or scene is named in the source.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested work: Reviewed and applied. Pairs whose boxes stand apart, excluded pairs and pairs of one group cause no call. A pair that is passed over costs one call and no test. `src/services/AutoMoviePhysicsSurfaceCrossing.test.ts#judges and tells only the near pairs that are asked for` compares the calls with the near pairs, and the tests of the chosen pairs and of the others with those of all.
+- Physical response: Reviewed and inapplicable. The callback returns a depth or a refusal, and nothing moves.
+- Coupling: Reviewed and inapplicable. Each pair is asked for by itself, and its answer changes no other pair.
+- Collision pruning: Reviewed and applied. The call follows the box tree and precedes the touch proof by boxes and all tests of triangles. So the caller can end a pair by a cheaper reason or proof of its own.
+- Continuous clearance: Reviewed and inapplicable. One moment is read.
+- Contact and convergence: Reviewed and applied. A pair that is asked for and not reached by the budget is told in `left`. One that is passed over is told nowhere, because the caller said so itself. `coverage.pairs` counts it all the same.
+- Approximation: Reviewed and applied. The depth enters the law unchanged, and the errors of the pair are charged against it as against a give of the session.
+- Total cost: Reviewed and applied. With A near pairs a reading makes A calls, each with one small object. The lent surface of a part is made once for each shape that it takes. A reading at rest makes these calls too, because the answer may differ from moment to moment and only the caller knows it. Without the callback a session judges all pairs that moved, which costs more tests as soon as the caller needs fewer of them. A reading without `ask` makes no call, and visits the pairs only if an earlier one told a depth.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+The last told depth of each pair is kept with its law. The same depth keeps the answer of the pair, and another one drops the law and the answer of this pair alone. A pair that is passed over keeps both, and only a movement of one of its parts, or another allowance, drops the answer. A reading without `ask` withdraws the told depth of every near pair, and a pair that comes near later is asked for anew, so only the gives of the session count without it.
+
+The callback itself is never kept or skipped. It is called for a pair with a kept answer too, so a caller that needs more of a near pair than its depth misses none. `surfaceA` and `surfaceB` are the slots of the session. Each posed part is shared with the caller until the next reading. A change of placement invalidates the posed vertices.
+
+`src/services/AutoMoviePhysicsSurfaceCrossing.test.ts#admits at each moment what is told of a pair, as a session with that give does` changes, repeats, withdraws and restores the depth and compares the findings with new sessions. `#tells of a pair that moved while it was passed over what a fresh session tells` detects an answer that outlives a movement. `#lends each near pair its surfaces where they stand, posed once for all queries` compares lent surfaces with new ones and counts the vertex reads of the part that rests. All three passed in the focused run, as did the near-pair selection case.
+
+- satisfied: true
 
 # src/services/AutoMoviePhysicsSurfaceCrossing.ts#AutoMoviePhysicsSurfaceCrossing.prepareShape
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Requested result: reusable shape handle (`IShape`) holding `vertices`, original mesh reference, distinct-used-vertex index table (`usedVertices`), rest-frame extent box (`extent`), and lazy triangle-form builder (`form()`), owned by Physics (`AutoMoviePhysicsSurfaceCrossing.prepareShape` delegating to `src/internal/surface-crossing/prepareCrossingShape.ts`).
+The result is a handle on the triangles of one shape. [prepareCrossingShape](../../src/internal/surface-crossing/prepareCrossingShape.ts) reads positions, indices and whether the surface is closed, and refuses incomplete triples and indices without a vertex. [prepareCrossingForm](../../src/internal/surface-crossing/prepareCrossingForm.ts) welds vertices, indexes edges and walks connected pieces. Geometry builds the triangle hierarchy from those welded indices.
 
-The operation reads only `positions`, `indices`, and `closed` (refusing malformed positions and indices in `prepareCrossingShape.ts`) so any number of placed surfaces and sessions can share one shape's BVH and edge topology without duplicating triangle preprocessing, subject-specific rules, or kinematics scheduling. Full unit file `src/services/AutoMoviePhysicsSurfaceCrossing.test.ts` passed (`31/31`, including `refuses incomplete and out-of-range triangle data before building the form`).
+Render's [readCrossingShape](../../../render/src/internal/collision-inspection/readCrossingShape.ts) is the consumer. It states any drawn mesh, rigid or posed, by the same three inputs, and `place` needs the handle.
 
-The old `prepareCrossingForm.ts` could weld a referenced corner to an earlier unused vertex at the same point. Moving only that unused vertex in a bend then put a triangle outside its own box. `weld` now orders only used vertices, resolving equal positions by the first used index. `AutoMovieGeometryMath.createMeshEdgeKey` preserves edge identity when the squared vertex count exceeds the exact integer range.
+Focused Render cases used the same topology in the rig, assembly and placed-scene paths. Full checks and independent review remain open.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied. `prepareCrossingShape.ts` checks complete triples and integer indices once while indexing the used vertices. `measureCrossingExtent.ts` reads three coordinates per distinct referenced vertex. The first narrow query builds welded faces, edges, components and Geometry's hierarchy. A disjoint request needs none of those.
-- Physical response: Reviewed and inapplicable. Rest-shape mesh indexing and lazy BVH preparation with zero simulation starts.
-- Coupling: Reviewed and inapplicable. Prepares one standalone triangle shape independently of other parts.
-- Collision pruning: Reviewed and applied. Precomputes the exact rest-frame tight bounding box `extent` over distinct used vertices so downstream `place`, `judge`, and `SurfaceGap.prove` can prune disjoint pairs with zero triangle reads and zero BVH construction.
-- Continuous clearance: Reviewed and inapplicable. Static shape preparation with no motion interval.
-- Contact and convergence: Reviewed and inapplicable. Single-pass indexing (`O(V + I)`) with zero solver rounds.
-- Approximation: Reviewed and inapplicable. Exact vertex indexing and exact min/max AABB extent over used vertices.
-- Total cost: Reviewed and applied. With V vertices, I indices and U referenced vertices, initial indexing costs I checks, a V-byte temporary bitmap and at most 4U retained bytes for the sparse index. Dense use needs no retained index. The first form sorts U indices instead of V. The source-numbered representative and adjacency arrays still scale with V. `#8332` checks 3U caller reads against 3I corner reads. The unused coincident corner, memory and whole-request cost have no results on the changed code.
+- Requested work: Reviewed and applied. Indices are checked once and the box reads each used vertex once. The form waits for the first near pair.
+- Physical response: Reviewed and inapplicable. A shape does not move.
+- Coupling: Reviewed and inapplicable. One shape is prepared alone.
+- Collision pruning: Reviewed and applied. The box of the used vertices lets far pairs end before the form is built.
+- Continuous clearance: Reviewed and inapplicable. No time is involved.
+- Contact and convergence: Reviewed and inapplicable. Nothing is iterated.
+- Approximation: Reviewed and inapplicable. Boxes and indices are exact.
+- Total cost: Reviewed and applied. I indices and U used vertices cost I checks and U reads. A dense shape keeps no list of used vertices. The form, whose sort and tree cost more, is built at most once, and never while all boxes keep apart. A control that builds it for each of K places builds it K times.
 
-- satisfied: false
+`src/services/AutoMoviePhysicsSurfaceCrossing.test.ts##8332: measureCrossingExtent visits each distinct used vertex once and disjoint pairs skip posing` is written to count the reads, and `#refuses incomplete and out-of-range triangle data before building the form` detects accepted bad triangles. `#reads a body right beside an unused vertex, a collapsed triangle and a great translation` bends a surface whose unused vertex lies at the place of a used one. These cases passed in the focused run.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Preparing an `IShape` once and sharing it across arbitrarily many `place()` surfaces and `prepare()` sessions is justified because rest-frame extent, `usedVertices`, and lazy `form()` (`prepareCrossingForm`) are invariant across all rigid placements.
+The form is built once for each shape and serves all its places. It lists the rims too, which follow from the triangles in the same pass as the edges. It depends on the resting triangles alone, which the declaration requires to stay as they are, so moves and bends never rebuild it. Render keeps the handle with the topology of the mesh.
 
-Lazy memoization (`form ??= prepareCrossingForm(...)`) lives solely on the caller-owned shape instance with no global cache, ensuring zero preparation on subsequent reads after the first overlap. Verified by `AutoMoviePhysicsSurfaceCrossing.test.ts` (`31/31`, including `poses shared vertices only once while partners move away and return` against fresh `place(BIG, origin)`).
+`src/services/AutoMoviePhysicsSurfaceCrossing.test.ts#works on the triangles of a shape once for all of its places` detects a repeated build and passed in the focused run.
 
-The copy sorted during welding never reorders `usedVertices`. `poseCrossingPart.ts` reads the same referenced set as the extent. Topology and source arrays remain immutable under `IShapeProps`. Separate bends share the rest form and keep their coordinates and world bounds independent. The historical 30-instance case does not cover the changed weld set.
-
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsSurfaceCrossing.ts#AutoMoviePhysicsSurfaceCrossing.place
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Requested result: placed surface handle (`ISurface`) pairing a prepared `IShape` with its 12-float world frame, optional bent `positions`, vertex `error`, and world AABB (`slot.box`) without transforming mesh vertices eagerly, owned by Physics (`AutoMoviePhysicsSurfaceCrossing.place` delegating to `src/internal/surface-crossing/placeCrossingShape.ts`).
+The result is a shape at a place, as it is or bent, with the error of its vertices. [placeCrossingShape](../../src/internal/surface-crossing/placeCrossingShape.ts) reads the shape, the frame, the positions and the error. `judge` and `AutoMoviePhysicsSurfaceGap` share the surface.
 
-The operation depends solely on `shape`, `frame`, optional `positions`, and optional `error`, serving both `AutoMoviePhysicsSurfaceCrossing.judge` and `AutoMoviePhysicsSurfaceGap` (`prove`, `holds`, `prepareWay`) with no subject-specific branches or kinematics scheduling. In an earlier implementation, the full `src/services/AutoMoviePhysicsSurfaceCrossing.test.ts` (`30/30`) passed in the CI engine suite.
+Render has two callers with different inputs. [placeRigidSurface](../../../render/src/internal/collision-inspection/placeRigidSurface.ts) gives a frame alone, and [poseSurface](../../../render/src/internal/collision-inspection/poseSurface.ts) gives the vertices of a deformed mesh. Neither states an error, because the rounding of the display is no error of the body, as [readCrossingSurface](../../../render/src/internal/collision-inspection/readCrossingSurface.ts) explains.
 
-`placeCrossingShape.ts` used to keep the caller's bend buffer after measuring its extent. Reusing that buffer could change later posing under a stale box. The placement now captures the used coordinates during the extent pass. The earlier check cannot verify buffer reuse.
+The focused Render checks exercised rigid and labelled surfaces. Full checks and independent review remain open.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied. Unbent placement copies the twelve frame entries without reading a rest vertex. A bent placement reads 3U coordinates once into its own array and measures the same values. `boxCrossingPart.ts` skips a shape without triangles.
-- Physical response: Reviewed and inapplicable. Pure rigid/bent surface placement with zero simulation starts.
-- Coupling: Reviewed and inapplicable. Places one surface independently of other surfaces.
-- Collision pruning: Reviewed and applied. Computes only the 6-float world AABB (`boxCrossingPart`) from `slot.extent` and `slot.place` (O(1) for unbent shapes), deferring world-space vertex transformation (`poseCrossingPart`) until a pair actually overlaps at the box level.
-- Continuous clearance: Reviewed and inapplicable. Places a surface at one moment; swept motion across two placements is handled by `AutoMoviePhysicsSurfaceGap.prepareWay`.
-- Contact and convergence: Reviewed and inapplicable. Direct placement with zero solver rounds.
-- Approximation: Reviewed and inapplicable. Exact affine frame copy and exact transformed extent box.
-- Total cost: Reviewed and applied. A rigid placement owns a 12-double frame and six-double box. A bend adds a six-double extent and 3V doubles of addressable coordinate storage to preserve source indices. For U referenced vertices among I corners, there are 3U input reads including capture, versus 3V + 3U for a full copy and reread. There is no second pass over the caller's buffer. The `#8332` work and disjoint-pair controls and a mutation followed by undo remain unverified on this revision.
+- Requested work: Reviewed and applied. An unbent surface costs twelve numbers and a box and reads no vertex. A bent one is copied and measured in one pass.
+- Physical response: Reviewed and inapplicable. The place is given.
+- Coupling: Reviewed and inapplicable. One surface is placed alone.
+- Collision pruning: Reviewed and applied. The world box is ready before any vertex is posed.
+- Continuous clearance: Reviewed and inapplicable. One moment is placed.
+- Contact and convergence: Reviewed and inapplicable. Nothing is iterated.
+- Approximation: Reviewed and applied. [boxCrossingPart](../../src/internal/surface-crossing/boxCrossingPart.ts) adds its terms in the order in which vertices are posed. Each rounded sum is monotone, so a rounded vertex stays in the box, which the error then widens outwards. An axis along which a place overflows has no end, so it parts no pair. Before, opposite infinities could leave no number there.
+- Total cost: Reviewed and applied. An unbent placement costs eighteen products whatever its U used vertices are. A control that poses the vertices reads all U of them. A bent placement reads each of them once, which its new places require.
 
-The earlier box added translation first. With translation 2^54 m and local contributions −2^54, 1 and 0 m its lower face could be 1 m while a posed vertex rounded to 0 m. `src/internal/surface-crossing/boxCrossingPart.ts` now uses the same product order and final translation as `poseCrossingPart.ts`. Each rounded product lies between the two endpoint products, and addition in the same order preserves the enclosure. `lowerSum` and `upperSum` then expand the faces outward for the stated vertex error. The cost stays at three axes with three local contributions each and no vertex reads for rigid placement. `placeCrossingShape.ts` rejects an incomplete bend before computing an extent. The earlier results do not cover cancellation, outward error rounding or the new bend refusal.
+`src/services/AutoMoviePhysicsSurfaceCrossing.test.ts#skips partner Sets at cold prepare, avoids Map/Set/Float64Array churn at rest, and skips vertex reads on unbent place at N=8 and 2N=16` is written to count the reads, and `#judges a bent surface by the places it is given` detects a bend that is ignored. `#reads a body right beside an unused vertex, a collapsed triangle and a great translation` cancels coordinates of a thousand kilometres, and `#leaves the pairs of a part whose places overflow open, and judges them once it is back` gives a frame whose products overflow. These cases passed in the focused run.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Preparing an `ISurface` once and passing it to multiple `judge`, `prove`, `holds`, or `prepareWay` calls is justified because its world AABB (`slot.box`), bent extent, and lazily posed world vertices (`poseCrossingPart` cached on `slot.posed`) are reused across all pairs sharing that placement.
+Vertices are posed when a first pair needs them and are kept for the others. A surface copies its frame and its bent vertices, so a buffer that the caller uses again changes nothing. Another place is another surface and shares the form of the shape.
 
-No global caches exist, and `AutoMoviePhysicsSurfaceCrossing.test.ts` (`31/31`) verifies `poses shared vertices only once while partners move away and return` (`reads - before === positions.length`, matching fresh `place(BIG, origin)` across `x = 0.9, 2, 0.8, 0.9`).
+`src/services/AutoMoviePhysicsSurfaceCrossing.test.ts#poses shared vertices only once while partners move away and return` checks one read of each caller coordinate at placement and one of each saved coordinate across four partner placements, and `#keeps the frame and the bent places it was given when the caller uses the buffers again` overwrites both buffers after the placement. Both passed in the focused run.
 
-The posed tree is created only for a surviving query. Each subsequent partner sees the same frame and captured coordinates. `readGapInverse.ts` likewise retains only this placement's inverse or singular result. Reusing the input buffer for another placement cannot alter the earlier one.
-
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsSurfaceCrossing.ts#AutoMoviePhysicsSurfaceCrossing.judge
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Requested result: standalone pair crossing verdict (`IVerdict`: `"clear"`, `"open"`, `"budget"`, `"admitted"`, or `"beyond"` with `tests`, and depth/point/labels/cut for penetrating pairs) between two placed surfaces `a` and `b` at `tolerance` under `budget`, owned by Physics (`AutoMoviePhysicsSurfaceCrossing.judge` delegating to `src/internal/surface-crossing/judgeCrossingPair.ts`).
+The result tells how deep two placed surfaces lie in each other and whether that is allowed. [judgeCrossingPair](../../src/internal/surface-crossing/judgeCrossingPair.ts) reads the two sides, the give, the allowances, the tolerance and the budget. The session and `judge` share [readCrossingPair](../../src/internal/surface-crossing/readCrossingPair.ts). Solids, sheets, regions of a surface and labelled windows take the same path.
 
-All outputs trace directly to `a`, `b`, optional `give`, optional `allowances`, `tolerance`, and `budget`, sharing the exact narrowphase `readCrossingPair` engine used by `ISession.read` with no subject-specific branches or kinematics scheduling. Full unit file `src/services/AutoMoviePhysicsSurfaceCrossing.test.ts` passed (`31/31`).
+Render's [judgeDrawnPair](../../../render/src/internal/collision-inspection/judgeDrawnPair.ts) is the consumer. It judges any drawn pair of any scene and keeps `open` and `budget` apart from a clear pair.
 
-The two public paths use `isTouchByBoxes.ts`, then the same `readCrossingPair.ts` law. `judgeCrossingPair.ts` floors the budget before the first narrow query. A fractional remainder never admits a probe. A disjoint or certified shallow pair needs no verdict from Geometry.
+Render needs more than `clear` says: whether two closed bodies fill the same room although no edge of one goes into the other. That is a question of its own, which `AutoMoviePhysicsSharedRoom.judge` answers. [judgeDrawnRoom](../../../render/src/internal/collision-inspection/judgeDrawnRoom.ts) asks it with the same sides, give, allowances and tolerance for each pair that is `clear` or `admitted` here, so neither [resolveCollisionHit](../../../render/src/internal/collision-inspection/resolveCollisionHit.ts) nor [readAssemblyContacts](../../../render/src/internal/collision-inspection/readAssemblyContacts.ts) takes `clear` as a proof of separate rooms. The latter also passes on each pair that is `open`, which the model then tells as undecided.
 
-- satisfied: false
+The search over a motion needs none between its ends. It ends as clear only by a proof of `AutoMoviePhysicsSurfaceGap`, and that proves nothing of such a pair. Two displayed boxes are compared as solids and do not come here.
+
+The focused Render cases for the drawn pair, assembly and placed scene passed. Full checks and independent review remain open.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied. Returns `{ type: "clear", tests: 0 }` immediately without posing vertices or constructing `ICrossingLaw` when either shape is empty, world AABBs do not meet (`!doCrossingBoxesMeet`), or closed boxes touch within `tolerance` (`isTouchByBoxes`); reuses module-constant `EMPTY_JUDGED_ALLOWANCES` when no allowances are given (`AutoMoviePhysicsSurfaceCrossing.test.ts` verifies `tests: 0` on disjoint and face-touching fine meshes).
-- Physical response: Reviewed and inapplicable. Geometric penetration-depth verdict with zero dynamic simulation starts.
-- Coupling: Reviewed and inapplicable. Evaluates one caller-selected surface pair independently.
-- Collision pruning: Reviewed and applied. Prunes via world AABB overlap (`doCrossingBoxesMeet`) and closed-box touch check (`isTouchByBoxes`) with zero narrowphase tests before entering `readCrossingPair` BVH/edge/winding checks, reporting exact spent `tests` in the verdict.
-- Continuous clearance: Reviewed and inapplicable. Evaluates one static pair placement; swept motion belongs to `AutoMoviePhysicsSurfaceGap`.
-- Contact and convergence: Reviewed and applied. No impulse or correction rounds are started. `measureInsideDepth.ts` uses the two endpoint differences from the actual rounded midpoint to bound label travel. It deducts the combined error downward from the touch allowance. If no interior share is representable it leaves the pair open. A refused probe returns `budget`.
-- Approximation: Reviewed and applied. With depth 1, allowance 0.5 − 2^-54 and tolerance 0.5, nearest rounding of the excess gives 0.5. Its upper endpoint exceeds 0.5. `noteCrossingDepth.ts` uses the upper endpoint for a strict binary64 limit and `binary64SumProductsSign` when the error interval overlaps the limit. It compares equally rounded excesses before replacing a witness. The decision is exact for the reported depth. The underlying nearest-distance and edge reach computations still need independent accuracy checks.
-- Total cost: Reviewed and applied. Disjoint pairs, closed pairs separated to tolerance by a world axis, and exhausted unresolved pairs need zero triangle or winding probes. The oblique bound may prepare up to two inverses. For B whole permitted probes the search spends at most B. A label window prepares a row and optional label sets, while `a.labels` and `b.labels` require no posed-part copies. The public standalone and session parity cases require equal depth, labels and probe counts at the budget boundary. Arithmetic, allocation and consumer results remain unverified.
+- Requested work: Reviewed and applied. Empty surfaces, boxes apart and closed boxes that share no more than the tolerance need no test and no posed vertex. A pair with overflowing places is `open` without one.
+- Physical response: Reviewed and inapplicable. No motion follows from a depth.
+- Coupling: Reviewed and inapplicable. One pair is one question.
+- Collision pruning: Reviewed and applied. [isTouchByBoxes](../../src/internal/surface-crossing/isTouchByBoxes.ts) tries world axes, then the axes of both frames. The descent of both trees counts each triangle pair, and each search and winding question takes one test too.
+- Continuous clearance: Reviewed and inapplicable. One moment is judged.
+- Contact and convergence: Reviewed and applied. An edge is divided until each part is proven, a place beyond is found, or the part is too short to matter, which leaves the pair open. A place that only the errors keep from a proof leaves it open at once, because no smaller part could prove it. Then only places that lie deeper by more than some errors are still sought. Before, an edge along the limit was divided down to 1/64 of the tolerance, 64 million searches for 1 m at 1e-6 m. `src/services/AutoMoviePhysicsSurfaceCrossing.test.ts#does not divide an edge that runs along the limit, and finds a place beyond farther on it` admits 1000 tests for 1 m and for 64 m, and requires a deeper step on the same edge to be found. A refused test ends with `budget`. [isCrossingBoxOpen](../../src/internal/surface-crossing/isCrossingBoxOpen.ts) finds places that overflow. Their triangles would cross nothing, and the pair was told as clear before.
+- Approximation: Reviewed and applied. [measureToCrossingTriangle](../../src/internal/surface-crossing/measureToCrossingTriangle.ts) bounds a distance from above. It takes suggested weights only where they are positive and sum to at most one, so any suggestion names a point of the triangle. [reachBesideTriangle](../../src/internal/surface-crossing/reachBesideTriangle.ts) rounds the reached share down and charges the interpolated place. Geometry states with each nearest distance how far rounding may put it off. [poseCrossingPart](../../src/internal/surface-crossing/poseCrossingPart.ts) bounds the rounding of the posed vertices, and of the places on their edges, by the size of the frame and the box. [noteCrossingDepth](../../src/internal/surface-crossing/noteCrossingDepth.ts) adds both to the stated errors, rounded outwards, and leaves a pair open where they decide. [measureInsideDepth](../../src/internal/surface-crossing/measureInsideDepth.ts) decides a side only at a place that is off the surface by more than they allow, and passes over a place only when it is near enough with them. Before, a depth was compared as if it were exact. For two closed surfaces the depth changes no faster than the places do, so these charges cover it. The next paragraphs treat a pair with an open surface.
+- Total cost: Reviewed and applied. A budget of B whole tests admits at most B. The first descent tests only the K triangle pairs whose boxes meet. A control without boxes tests all F by G pairs, which exceeds K as soon as one pair of triangle boxes keeps apart, and boxes that touch cost no test at all. `src/services/AutoMoviePhysicsSurfaceCrossing.test.ts#proves a long edge near a finely divided surface with a search for each cell, at any tolerance` bounds the searches by the cells. An open pair costs one more descent of that kind for each surface that is measured. An open surface is not measured beside a closed one that is parted for sure, and slits are measured only where nothing is parted.
 
-The previous slit and region searches could exceed the stated limit while reporting only the limit. `src/internal/surface-crossing/measureCrossedSides.ts` stops before a refused label or distance query and propagates a missing endpoint without dereferencing it. A completed far-side maximum can serve another cut in that region. A search stopped on exceeding the opposite depth cannot establish that maximum and is never stored as one. `measureInsideDepth.ts` uses the first off-surface vertex's nearest result for both side and depth because its distance exceeded the early exit threshold. A nearer sample obtained by early exit can skip a second search only if its distance already proves that it cannot improve the finding.
+When an edge meets several triangles of a closed surface at one share, counting their signs can give different weights to entry and exit. [findCrossedEdges](../../src/internal/surface-crossing/findCrossedEdges.ts) keeps the cuts and uses the difference of the endpoint winding numbers for the net change. Outside the box the winding is zero. A point on the surface retains the triangle convention. Each winding search costs one test, shared by all such edges at that vertex for this direction alone. The focused cases `#bounds the cut in each direction when a sheet lies on the top of a box` and `#counts one entry at a shared corner and charges the inside search to the budget` passed for a return along a face and a genuine entry and exit through two corners.
 
-`readCrossingPair.ts` propagates a refused probe to `judgeCrossingPair.ts` as a budget verdict. A fully welded-away surface has zero triangles to compare. A representable edge interval without an interior midpoint stays open unless a breach is established. The previous public runs do not establish the new probe counts or results for interrupted slit, containment and label searches. Full consumer verification and independent review are pending.
+With an open surface the depth can jump, because errors can choose which side of a cut counts. The number of times by which an edge changes the side can change when an endpoint passes through the other surface or the edge passes a rim. [findCrossingTouches](../../src/internal/surface-crossing/findCrossingTouches.ts) first rejects edge pairs separated on any coordinate by more than the combined error. This resolves the 1 nm gaps on either side of the slab even when a rounded closest direction loses the gap. For the remaining edges an insufficient lower bound leaves the rim passage possible.
 
-A region pair needs the same collision-free identity as a welded edge. The previous product key can conflate two regions at large counts. Also distinguish an explicit unbounded allowance from the absence of an applicable row.
+- Without such an event the sides of a cut stay as they are. [measureCrossedSides](../../src/internal/surface-crossing/measureCrossedSides.ts) keeps, of all places that may be the farthest and of two sides that may be the nearer one, the least and the greatest allowance. Where these two verdicts differ the pair is open. For a slit it encloses the stretch in which the edge goes through and charges what that adds to the depth. A slit is also freed by the rim of the other surface, so its depth no longer jumps where that rim passes. With `only`, a cut that the errors can move between a label that is asked and one that is not leaves the pair open.
+- With such an event [judgeUnsteadySides](../../src/internal/surface-crossing/judgeUnsteadySides.ts) bounds every state that the errors allow between a finest and a coarsest division of the surface. It answers only where all of them agree.
+- [noteCrossedSides](../../src/internal/surface-crossing/noteCrossedSides.ts) chooses between the two surfaces. Where the errors decide which one counts, both must give one verdict.
 
-A triangle with edges of size 10^100 has a representable area but squaring its normal overflows. [findStrictestPlace](../../src/internal/surface-crossing/findStrictestPlace.ts) can then infer zero weight change and skip a stricter label. [reachBesideTriangle](../../src/internal/surface-crossing/reachBesideTriangle.ts) used a rounded closest distance and chord fraction as if each were conservative. Bound the admitted reach from above on distance and below on share before skipping a span.
+Before, one reading was told in each of these cases. The rule leans to `open`: a pair can stay open although a closer look would decide it. Two surfaces that cross nothing are clear, because no crossing that the errors could make lies deeper than they are.
 
-- satisfied: false
+The focused cases for the wall through a floor, the wall on a rim, the box on a sheet and the slit on either side of the tolerance passed. `src/services/AutoMoviePhysicsSurfaceCrossing.test.ts#does not divide an edge that runs along the limit, and finds a place beyond farther on it` also passed for the 1 m and 64 m edges and the deeper step.
+
+The focused depth, rim, allowance and budget cases below passed. Measurements across whole scenes remain open.
+
+`#tells a depth of twice the tolerance and none of half of it, near and far, small and large`, `#finds bars that cross without a vertex inside, at the depth of their edges`, `#finds the depth along an edge as the distance from the ground tells it` and `#clears two bodies that touch along a face without a test, and tells a pair that sinks deeper` detect a missed depth and a false one. `#measures an open sheet through a body by the smaller side of the cut`, `#measures the same through a sheet, however it is divided`, `#measures two sheets by how far the smaller side goes through` and `#tells only the way beyond where an edge of a sheet cuts off the edge of a body` guard the open surfaces, also against a pair that is needlessly left open.
+
+Where the errors choose the side of a cut, these cases require `open` on the edge of the choice and a verdict beside it: `#leaves a body open where the rim of a sheet runs through its edges, and decides beside them`, `#decides equally deep places only where all of their allowances agree`, for two sides, two corners and two sheets, and `#leaves a cut open that runs on the border of the region that is asked`. `#tells the way through a floor of a wall that has a row of vertices in it`, `#clears a wall that stands on the rim of a floor, and a box on a sheet of its own size` and `#frees a slit past the rim of the other sheet, at half and at twice the tolerance` detect a pair that is needlessly left open or falsely told. `#spends as much on a sheet through a body as its cells near the body cost` keeps one bound of tests for 32 and 128 triangles against all pairs.
+
+`#leaves a depth open that only rounding tells from the limit, and decides one beside it` stands within the errors of the limit and 1e-8 m beside it, at the origin and 1000 m away, and gives an unlimited allowance for named labels. `#leaves the pairs of a part whose places overflow open, and judges them once it is back`, `#reads a body right beside an unused vertex, a collapsed triangle and a great translation` and `#ends with every budget that is too small, and tells the same with enough again` cover the ends of the numbers and of the budget.
+
+A triangle whose squared normal overflows needs no case of its own. Its posed corners lie more than 1e76 m from each other, where the rounding of the places alone is charged with more than 1e60 m, so a depth there is left open whatever the labels admit.
+
+By the declaration a pair lies as deep as the deepest place of an edge of one surface inside the other. Two bodies of which no edge goes into the other one, such as two equal bodies in one place, therefore have no depth and are told as `clear`, although they fill the same room. The declaration says so and calls `clear` no proof that they share none. The depth also shrinks to 0 where a body within another one grows until both are equal.
+
+`#measures no depth where no edge goes in, although the bodies fill the same room` shows the shared room from the planes of the bodies, requires `clear`, and requires that `AutoMoviePhysicsSurfaceGap.prove` proves nothing. `#tells the depth as soon as an edge goes in, and shrinks to none where two bodies become equal` and `#clears bodies that touch along a whole face, and tells them once they sink into each other` stand on both sides of it.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Direct one-pair invocation over caller-prepared `ISurface` handles is justified when callers perform their own broadphase pair selection, reusing each `ISurface`'s cached `slot.box`, `slot.posed` vertices, and shared `IShape.form()` across all pairs that reference the same surface.
+The posed vertices, their tree and the form of the shape are kept by the surfaces. Labels are read for this pair and are not copied. `judge` keeps nothing itself, so its answer depends on its inputs alone, and an edited give, allowance or budget needs no invalidation. The law of a pair is gathered from its few rows for each call. [visitCrossingLabels](../../src/internal/surface-crossing/visitCrossingLabels.ts) lists the labels that may count beside a place. `AutoMoviePhysicsSharedRoom.judge` uses it and the law too, so both queries read regions alike.
 
-No global caches exist, and identical inputs yield identical verdicts and test counts across edits and undo. Verified by `AutoMoviePhysicsSurfaceCrossing.test.ts` (`31/31`, including `poses shared vertices only once while partners move away and return` matching fresh `place(BIG, origin)`).
+`src/services/AutoMoviePhysicsSurfaceCrossing.test.ts#answers a pair as a session does` compares both paths, and `#judges changing labels without copying or relabelling posed surfaces` detects a copy. `#ends with every budget that is too small, and tells the same with enough again` lowers the budget and restores it. These cases passed in the focused run.
 
-The pending and completed session results never enter standalone `judge`. Labels and `only` selections are read for this pair, the shared pose is retained, and strict excess ties preserve source order. Changes to a budget, give, filter or allowance must agree with a fresh call after undo.
-
-[measureCrossedSides](../../src/internal/surface-crossing/measureCrossedSides.ts) uses Geometry’s exact endpoint keys for region pairs. [noteCrossingDepth](../../src/internal/surface-crossing/noteCrossingDepth.ts) computes the incumbent upper excess once and calls the sign predicate only on a distinct tie. Controls for an infinite named allowance, matching region identifiers and budget resumption have no current run.
-
-[findStrictestPlace](../../src/internal/surface-crossing/findStrictestPlace.ts) bounds the opposite edge from above and each component of the area vector from below. A collapsed or unresolved denominator retains every possible label. [measureToCrossingTriangle](../../src/internal/surface-crossing/measureToCrossingTriangle.ts) now clamps the two suggested shares to a valid convex combination and bounds its residual from above. [reachBesideTriangle](../../src/internal/surface-crossing/reachBesideTriangle.ts) rounds the chord fraction down and charges interpolation error for a longer proposal. Previous probes cannot establish error, contact or total-work controls for these changes.
-
-- satisfied: false
+- satisfied: true

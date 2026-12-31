@@ -7,12 +7,12 @@ import { assertPieceColors } from "../../internal/test/archetypes/assertPieceCol
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeSleeve as Sleeve } from "./AutoMovieArchetypeSleeve";
-import { AutoMovieArchetypeWeightPlate as WeightPlate } from "./AutoMovieArchetypeWeightPlate";
+import { AutoMovieArchetypeSleeve } from "./AutoMovieArchetypeSleeve";
+import { AutoMovieArchetypeWeightPlate } from "./AutoMovieArchetypeWeightPlate";
 
 test("passes a custom fit through the grip plate and rejects unmatched bores", () => {
   const fit = { fitSpec: "training", clearance: [0.0002, 0.0006] } as const;
-  const part = WeightPlate.part({
+  const part = AutoMovieArchetypeWeightPlate.part({
     color: "#124563",
     ...fit, bore: 0.0408, sleeveDiameter: 0.04, diameter: 0.4, thickness: 0.032,
     material: "iron", massKg: 8, openings: { inner: 0.09, outer: 0.16, span: 60, rise: 10 },
@@ -56,11 +56,11 @@ test("passes a custom fit through the grip plate and rejects unmatched bores", (
   } finally {
     compiler.close();
   }
-  const mount = (bore: number, fitSpec = "training") => Sleeve.create({
+  const mount = (bore: number, fitSpec = "training") => AutoMovieArchetypeSleeve.create({
     ...fit, length: 0.32, diameter: 0.04, collarWidth: 0.025, kg: 2,
     plates: [
       { key: "grip", part, port: "bore" },
-      { key: "outer", port: "bore", part: WeightPlate.part({
+      { key: "outer", port: "bore", part: AutoMovieArchetypeWeightPlate.part({
         ...fit, fitSpec, bore, thickness: 0.02, sleeveDiameter: 0.04, massKg: 3,
       }) },
     ],

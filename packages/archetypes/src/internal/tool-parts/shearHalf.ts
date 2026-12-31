@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeShear } from "../../models/props/tool/AutoMovieArchetypeShear";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -66,7 +66,7 @@ function bladeOf(
   thickness: Measure,
   side: 1 | -1,
 ): IObjectPart.IPiece["drawing"] {
-  const knot = (x: Measure, z: Measure): Sketch.ISection["outline"][number] => ({
+  const knot = (x: Measure, z: Measure): AutoMovieArchetypeSketch.ISection["outline"][number] => ({
     point: [scaled<string>(scaled<string>(0.5, side), x), z],
     corner: true,
   });
@@ -79,9 +79,9 @@ function bladeOf(
     knot(scaled<string>(-1, overlap), front),
     knot(scaled<string>(-1, width), back),
   ];
-  const turned: Sketch.ISection["outline"] = side === 1 ? outline : outline.reverse();
-  return Sketch.loft<string>([
-    Sketch.section<string>(scaled<string>(-0.5, thickness), turned),
-    Sketch.section<string>(scaled<string>(0.5, thickness), turned),
+  const turned: AutoMovieArchetypeSketch.ISection["outline"] = side === 1 ? outline : outline.reverse();
+  return AutoMovieArchetypeSketch.loft<string>([
+    AutoMovieArchetypeSketch.section<string>(scaled<string>(-0.5, thickness), turned),
+    AutoMovieArchetypeSketch.section<string>(scaled<string>(0.5, thickness), turned),
   ]);
 }

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryScatteredFieldOperations, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryScatteredFieldOperations, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 
 import type { IHumanHead } from "./IHumanHead";
@@ -69,7 +69,7 @@ function widestGap(pairs: readonly IPair[]): number {
     .flatMap(([from, , along]) => along === undefined ? [] : [{ from, along }])
     .sort((a, b) => a.along - b.along).map(({ from }) => from);
   return Math.max(
-    ...outline.slice(1).map((from, i) => V.norm(V.sub(from, outline[i]!))),
+    ...outline.slice(1).map((from, i) => AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(from, outline[i]!))),
   );
 }
 
@@ -87,7 +87,7 @@ function prepareCarry(
   const shifts: AutoMovieVector3Tuple[] = [];
   const labels: string[] = [];
   for (const [from, to, , label = "site"] of pairs) {
-    const [x, y, z]: AutoMovieVector3Tuple = V.sub(to, from);
+    const [x, y, z]: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(to, from);
     for (const side of Math.abs(from[0]) < 1e-6 ? [1] : [1, -1]) {
       places.push([side * from[0], from[1], from[2]]);
       shifts.push([side * x, y, z]);
@@ -110,7 +110,7 @@ function prepareCarry(
         const to = sites[name];
         const both = Math.abs(from[0]) >= 1e-6;
         if (to) {
-          const shift = V.sub(to, from);
+          const shift = AutoMovieGeometrySolidVector.sub(to, from);
           shifts[i] = shift;
           if (both) shifts[i + 1] = [-shift[0], shift[1], shift[2]];
         }
@@ -120,14 +120,14 @@ function prepareCarry(
     const solved = prepared.success
       ? prepared.value.solve(indices, shifts)
       : prepared;
-    if (solved.success) return (point) => V.add(point, solved.value.at(point));
+    if (solved.success) return (point) => AutoMovieGeometrySolidVector.add(point, solved.value.at(point));
     refused = true;
     // Only a refused solve needs the closest pair. Record the requested
     // shifts and site names too, since coincident sites can prescribe different motions.
     let closest: number = Infinity;
     let pair: string = "";
     for (let i = 1; i < places.length; ++i) for (let j = 0; j < i; ++j) {
-      const gap = V.norm(V.sub(places[i]!, places[j]!));
+      const gap = AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(places[i]!, places[j]!));
       if (gap < closest) {
         closest = gap;
         pair =

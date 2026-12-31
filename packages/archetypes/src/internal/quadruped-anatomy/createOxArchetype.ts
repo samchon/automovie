@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
 import { OX_COLORS } from "./OX_COLORS";
 import { OX_EARS } from "./OX_EARS";
@@ -41,10 +41,10 @@ export function createOxArchetype(
       // The stock horns and ears grow with the animal.
       fragments: ({ body, scale }) => [declareOxHead(
         horns === false ? undefined : {
-          ...OX_HORNS, length: M.times(OX_HORNS.length, scale), radius: M.times(OX_HORNS.radius, scale), ...horns,
+          ...OX_HORNS, length: MEASURE.times(OX_HORNS.length, scale), radius: MEASURE.times(OX_HORNS.radius, scale), ...horns,
         },
         body.head.ears !== undefined ? undefined : {
-          ...OX_EARS, length: M.times(OX_EARS.length, scale), radius: M.times(OX_EARS.radius, scale), ...ears,
+          ...OX_EARS, length: MEASURE.times(OX_EARS.length, scale), radius: MEASURE.times(OX_EARS.radius, scale), ...ears,
         },
         { ...OX_COLORS, ...params.colors },
       )],

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type {
   AutoMovieFilmFindingKind,
   IAutoMovieCompilerDependency,
@@ -40,11 +40,11 @@ export function bindEdit(
   request: IAutoMovieCompilerRequest,
   input: string | IAutoMovieFilmSequenceKey | IAutoMovieSequence,
   options?: {
-    readonly mode?: "full" | "clock";
+    readonly mode?: "full" | "clock" | "events";
     readonly entryId?: string;
   },
 ): IFilmResult<IBoundEdit, IBoundEdit | null> {
-  const defaultMode: "full" | "clock" = options?.mode ?? "full";
+  const defaultMode = options?.mode ?? "full";
   const targetEntryId: string | undefined = options?.entryId;
   const track = defaultMode === "full" && targetEntryId === undefined;
   const selection: IAutoMovieCompilerSelection<"sequence"> = typeof input === "string"
@@ -54,7 +54,7 @@ export function bindEdit(
       : { target: "sequence", id: input.sequenceId, scope: input.scope ?? [] };
   const selected: {
     readonly shot: IAutoMovieCompilerSelection<"shot">;
-    readonly mode: "full" | "clock";
+    readonly mode: "full" | "clock" | "events";
     readonly lookup?: IAutoMovieCompilerDependency;
   }[] = [];
   const tracedProjection = traceRequest(request, () =>
@@ -153,8 +153,12 @@ export function bindEdit(
             select(clip.shot, scope);
       }
       const profile: IBoundEdit["sequence"]["propagationProfile"] = member.field("propagationProfile")?.value;
+      // Only a picture shows a font, so the clock alone does not depend on the records.
+      const ledger: IBoundEdit["sequence"]["ledger"] =
+        defaultMode === "full" ? member.field("ledger")?.value : undefined;
       return { success: true, value: { type: "sequence", id: selection.id, name: member.field("name")!.value,
         ...(profile ? { propagationProfile: profile } : {}),
+        ...(ledger ? { ledger } : {}),
         rate: member.field("rate")!.value, entries, ...(layers ? { layers } : {}) } };
     }),
   );
@@ -208,7 +212,7 @@ export function bindEdit(
   const scenes: ReturnType<typeof compileScenes> = compileScenes(
     request,
     reads.map(({ value }) => value),
-    selected.map(({ mode }) => mode),
+    selected.map(({ mode }) => mode === "events" ? "clock" : mode),
   );
   const reports = new Map<number, IAutoMovieCompilerDependency>();
   const bounds: readonly ReturnType<typeof bindShot>[] = reads.map((read, i) =>
@@ -226,7 +230,7 @@ export function bindEdit(
       if (digest === null) return { complete: false, digest: null };
       digests.push(digest);
     }
-    return { complete: true, digest: Plain.digestPlainContent([owner, digests]) };
+    return { complete: true, digest: AutoMovieGeometryPlainContentOperations.digestPlainContent([owner, digests]) };
   }
   // Seal each ordered prefix once. The report belongs to the handoff that
   // opened it, so a sibling continuing at another instant stays independent.
@@ -302,7 +306,7 @@ export function bindEdit(
   }
   const edit: IEdit | null = gather(
     found,
-    layoutEdit(sequence, ranges, failures),
+    layoutEdit(sequence, ranges, failures, request.debit),
   );
   return conclude<IBoundEdit | null>(
     edit && {

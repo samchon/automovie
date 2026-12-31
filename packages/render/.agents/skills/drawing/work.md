@@ -1,8 +1,6 @@
 # Measure drawing work
 
-During verification, [count operations](../../../../../.agents/skills/development/testing/unit.md#work-count-guards) on repeated frames, isolated changes and interrupted captures. Vary size, resolution and depth. Apply the [development host limits](../../../../../.agents/skills/optimization/measurement.md#find-the-cause) to timing, profiling and benchmarks.
-
-Count allocations, uploads, changed slots, passes, compiler sessions opened and resources released. Check prepared reads for unnecessary compiler sessions.
+During verification, [count operations](../../../../../.agents/skills/development/testing/unit.md#work-count-guards) across repeated frames, isolated changes, interrupted captures and varied size, resolution and depth: allocations, uploads, changed slots, passes, compiler sessions opened (zero extra sessions on prepared reads) and resources released. Apply the [development host limits](../../../../../.agents/skills/optimization/measurement.md#find-the-cause) to timing, profiling and benchmarks.
 
 ## Pending uploads
 

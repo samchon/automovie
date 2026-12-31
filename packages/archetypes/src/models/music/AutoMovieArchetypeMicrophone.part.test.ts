@@ -12,22 +12,22 @@ import { partYields } from "../../internal/test/parts/partYields";
 import { portSites } from "../../internal/test/parts/portSites";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeMicrophone as Microphone } from "./AutoMovieArchetypeMicrophone";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeMicrophone } from "./AutoMovieArchetypeMicrophone";
 
 const FREE = { heightClutch: 90, tiltKnob: 180 } as const;
 
 const CABLE = { stretch: null, bend: 0, twist: 0, damping: 0.5, source: "limp lead test fixture" } as const;
 
 test("lays the handheld microphone part on its grille", () =>
-  assertObjectPart(Microphone.part({ kind: "handheld" }), {
+  assertObjectPart(AutoMovieArchetypeMicrophone.part({ kind: "handheld" }), {
     kg: 0.33,
     size: [0.1805, 0.0492, 0.0492],
     tolerance: 1e-4,
   }));
 
 test("holds the handheld microphone part behind the mouth it points to", () =>
-  readObjects({ it: Microphone.part({ kind: "handheld" }) }, ({ site }) => {
+  readObjects({ it: AutoMovieArchetypeMicrophone.part({ kind: "handheld" }) }, ({ site }) => {
     const head = site("it", "head");
     assertTriple(head.at, [0.1805, 0.0246, 0], "mouth");
     assertTriple(head.out, [1, 0, 0], "toward the mouth");
@@ -36,11 +36,11 @@ test("holds the handheld microphone part behind the mouth it points to", () =>
   }));
 
 test("weighs a handheld microphone part of stated sizes by its matter", () =>
-  assertMatterMass(Microphone.part({ kind: "handheld", length: 0.1805 }), 0.33));
+  assertMatterMass(AutoMovieArchetypeMicrophone.part({ kind: "handheld", length: 0.1805 }), 0.33));
 
 // Feet of 8 mm at 325 mm from the column, two of them 60 degrees from straight behind.
 test("stands the boom stand part on its legs and frees its locks", () =>
-  assertObjectPart(Microphone.part({ kind: "boomStand" }), {
+  assertObjectPart(AutoMovieArchetypeMicrophone.part({ kind: "boomStand" }), {
     kg: 2,
     size: [0.578917, 0.954, 0.9855],
     tolerance: 2e-3,
@@ -49,10 +49,10 @@ test("stands the boom stand part on its legs and frees its locks", () =>
   }));
 
 test("weighs a boom stand part of stated sizes by its matter", () =>
-  assertMatterMass(Microphone.part({ kind: "boomStand", boom: 0.8 }), 2));
+  assertMatterMass(AutoMovieArchetypeMicrophone.part({ kind: "boomStand", boom: 0.8 }), 2));
 
 test("tilts the boom of the boom stand part about the height it is raised to", () =>
-  readObjects({ it: Microphone.part({ kind: "boomStand" }) }, ({ site }) => {
+  readObjects({ it: AutoMovieArchetypeMicrophone.part({ kind: "boomStand" }) }, ({ site }) => {
     assertTriple(site("it", "mount").at, [0, 0.914, 0.8], "level");
     const at = (tilt: number) => site("it", "mount", { ...FREE, height: 0.686, tilt }).at;
     assertTriple(at(60), [0, 1.6 + 0.4 * Math.sqrt(3), 0.4], "up");
@@ -65,7 +65,7 @@ test("tilts the boom of the boom stand part about the height it is raised to", (
 test("binds the tilt of the boom stand part to an angle and refuses a length", () => {
   const source = { type: "estimate", reason: "a stage of the test" } as const;
   const leaned = (unit: "m" | "degrees") =>
-    A.use(portSites(Microphone.part({ kind: "boomStand", tilt: { dimension: "lean" } })), {
+    AutoMovieArchetypePart.use(portSites(AutoMovieArchetypeMicrophone.part({ kind: "boomStand", tilt: { dimension: "lean" } })), {
       draw: {
         family: "stage",
         units: { lean: unit },
@@ -81,7 +81,7 @@ test("binds the tilt of the boom stand part to an angle and refuses a length", (
 });
 
 test("holds the height and the tilt of the boom stand part until their locks are turned", () =>
-  readObjects({ it: Microphone.part({ kind: "boomStand" }) }, ({ compiler }) => {
+  readObjects({ it: AutoMovieArchetypeMicrophone.part({ kind: "boomStand" }) }, ({ compiler }) => {
     for (const [lock, free, held] of [
       ["heightClutch", 90, { height: 0.3 }],
       ["tiltKnob", 180, { tilt: 20 }],
@@ -102,13 +102,13 @@ test("holds the height and the tilt of the boom stand part until their locks are
 test("refuses a boom stand part that ends lower than it starts", () =>
   assert.throws(() =>
     readObjects(
-      { it: Microphone.part({ kind: "boomStand", minHeight: 1.2, maxHeight: 1 }) },
+      { it: AutoMovieArchetypeMicrophone.part({ kind: "boomStand", minHeight: 1.2, maxHeight: 1 }) },
       ({ weigh }) => weigh("it"),
     ),
   ));
 
 test("stands the straight stand part on its base", () =>
-  assertObjectPart(Microphone.part({ kind: "straightStand" }), {
+  assertObjectPart(AutoMovieArchetypeMicrophone.part({ kind: "straightStand" }), {
     kg: 3.6,
     size: [0.25, 0.91, 0.25],
     tolerance: 1e-4,
@@ -117,10 +117,10 @@ test("stands the straight stand part on its base", () =>
   }));
 
 test("weighs a straight stand part of stated sizes by its matter", () =>
-  assertMatterMass(Microphone.part({ kind: "straightStand", baseDiameter: 0.25 }), 3.6));
+  assertMatterMass(AutoMovieArchetypeMicrophone.part({ kind: "straightStand", baseDiameter: 0.25 }), 3.6));
 
 test("puts the boom of a stand part on a round base", () => {
-  const part = Microphone.part({ kind: "boomStand", foot: "base" });
+  const part = AutoMovieArchetypeMicrophone.part({ kind: "boomStand", foot: "base" });
   assert.ok("tilt" in (part.controls ?? {}));
   readObjects({ it: part }, ({ site, extent }) => {
     assertTriple(site("it", "mount").at, [0, 0.914, 0.8], "the clip on the boom");
@@ -132,7 +132,7 @@ test("puts the boom of a stand part on a round base", () => {
 
 // The cable hangs 9 cm below a capsule of 18 mm, and the windscreen stands 11.2 mm over it.
 test("hangs the lavalier part by its clip", () =>
-  assertObjectPart(Microphone.part({ kind: "lavalier", cable: CABLE }), {
+  assertObjectPart(AutoMovieArchetypeMicrophone.part({ kind: "lavalier", cable: CABLE }), {
     kg: 0.012,
     size: [0.016, 0.1192, 0.0265],
     foot: -0.099,
@@ -140,10 +140,10 @@ test("hangs the lavalier part by its clip", () =>
   }));
 
 test("weighs a lavalier part of stated sizes by its matter", () =>
-  assertMatterMass(Microphone.part({ kind: "lavalier", cable: CABLE, cableLength: 0.09 }), 0.012));
+  assertMatterMass(AutoMovieArchetypeMicrophone.part({ kind: "lavalier", cable: CABLE, cableLength: 0.09 }), 0.012));
 
 test("shuts the lever of the lavalier part on its front jaw", () =>
-  readObjects({ it: Microphone.part({ kind: "lavalier", cable: CABLE }) }, ({ site }) => {
+  readObjects({ it: AutoMovieArchetypeMicrophone.part({ kind: "lavalier", cable: CABLE }) }, ({ site }) => {
     assertTriple(site("it", "lever").at, [0, -0.011, -0.009], "at rest");
     // The lever's lower edge is 5.5 mm under the pin and 6.5 mm behind it, and the front jaw 1 mm
     // before it: atan(6.5 / 5.5) + asin(1 / 8.5147) degrees.
@@ -154,13 +154,13 @@ test("shuts the lever of the lavalier part on its front jaw", () =>
 
 test("a measured lavalier cable hangs from just the capsule end", () => {
   const cable = { stretch: null, bend: 0.0004, twist: 0.0002, damping: 0.9, source: "cord fixture" };
-  const part = Microphone.part({ kind: "lavalier", cable, cableLength: 0.2 });
+  const part = AutoMovieArchetypeMicrophone.part({ kind: "lavalier", cable, cableLength: 0.2 });
   const [lead, ...others] = Object.values(partYields(part, "cable"));
   assert.ok(lead && others.length === 0);
   assert.equal(lead.type, "cord");
   assert.deepEqual(lead.matter, cable);
   assert.equal(lead.held.length, 1);
-  const [limp] = Object.values(partYields(Microphone.part({ kind: "lavalier", cable: CABLE }), "cable"));
+  const [limp] = Object.values(partYields(AutoMovieArchetypeMicrophone.part({ kind: "lavalier", cable: CABLE }), "cable"));
   assert.ok(limp?.type === "cord");
   assert.deepEqual(limp.matter, CABLE);
   assert.equal(limp.held.length, 1);
@@ -172,7 +172,7 @@ test("a measured lavalier cable hangs from just the capsule end", () => {
 
 test("a wider clip moves both cable ends with the capsule and preserves the stated mass", () =>
   readObjects({
-    mic: Microphone.part({
+    mic: AutoMovieArchetypeMicrophone.part({
       kind: "lavalier", cable: CABLE, cableLength: 0.14, cableDiameter: 0.0024,
       clipHeight: 0.028, clipThickness: 0.002, clipWidth: 0.02, jawGap: 0.003,
       mountLength: 0.012, capsuleLength: 0.022, capsuleDiameter: 0.007,
@@ -189,8 +189,8 @@ test("a wider clip moves both cable ends with the capsule and preserves the stat
 test("ends the cable of the lavalier part as far down as it is long", () =>
   readObjects(
     {
-      short: Microphone.part({ kind: "lavalier", cable: CABLE }),
-      long: Microphone.part({ kind: "lavalier", cable: CABLE, cableLength: 0.2 }),
+      short: AutoMovieArchetypeMicrophone.part({ kind: "lavalier", cable: CABLE }),
+      long: AutoMovieArchetypeMicrophone.part({ kind: "lavalier", cable: CABLE, cableLength: 0.2 }),
     },
     ({ site }) => {
       for (const [id, y] of [["short", -0.099], ["long", -0.209]] as const) {
@@ -202,17 +202,17 @@ test("ends the cable of the lavalier part as far down as it is long", () =>
 
 // The band round the grille is 1.12 grille radii wide.
 test("stands the desk microphone part on its rubber and bends its neck", () =>
-  assertObjectPart(Microphone.part({ kind: "deskStand" }), {
+  assertObjectPart(AutoMovieArchetypeMicrophone.part({ kind: "deskStand" }), {
     kg: 0.85,
     size: [0.14, 0.21992, 0.211],
     tolerance: 1e-4,
   }));
 
 test("weighs a desk microphone part of stated sizes by its matter", () =>
-  assertMatterMass(Microphone.part({ kind: "deskStand", neckRise: 0.18 }), 0.85));
+  assertMatterMass(AutoMovieArchetypeMicrophone.part({ kind: "deskStand", neckRise: 0.18 }), 0.85));
 
 test("bends the neck of the desk microphone part a quarter turn either way", () =>
-  readObjects({ it: Microphone.part({ kind: "deskStand" }) }, ({ site }) => {
+  readObjects({ it: AutoMovieArchetypeMicrophone.part({ kind: "deskStand" }) }, ({ site }) => {
     const rest = site("it", "head");
     assertTriple(rest.at, [0, 0.202, 0.141], "at rest");
     assertTriple(rest.out, [0, 0, 1], "to the front");
@@ -223,7 +223,7 @@ test("bends the neck of the desk microphone part a quarter turn either way", () 
 
 test("mutes one of two desk microphone parts whose buttons have one name", () => {
   const seat = (side: "left" | "right", x: number) => ({
-    part: Microphone.part({ kind: "deskStand" }),
+    part: AutoMovieArchetypeMicrophone.part({ kind: "deskStand" }),
     at: [x, 0, 0] as const,
     controls: { [`${side}Mute`]: "muteButton" },
     sites: { [`${side}Button`]: "muteButton" },
@@ -240,7 +240,7 @@ test("mutes one of two desk microphone parts whose buttons have one name", () =>
 });
 
 test("mutes the desk microphone part without moving its head", () =>
-  readObjects({ it: Microphone.part({ kind: "deskStand" }) }, ({ site }) => {
+  readObjects({ it: AutoMovieArchetypeMicrophone.part({ kind: "deskStand" }) }, ({ site }) => {
     assertTriple(site("it", "muteButton").at, [0, 0.0255, 0.0392], "up");
     assertTriple(site("it", "muteButton", { muteButton: 0.002 }).at, [0, 0.0235, 0.0392], "in");
     assertTriple(site("it", "head", { muteButton: 0.002 }).at, [0, 0.202, 0.141], "head");
@@ -248,7 +248,7 @@ test("mutes the desk microphone part without moving its head", () =>
 
 test("a desktop microphone carries its grille and button at separate stated heights", () =>
   readObjects({
-    mic: Microphone.part({
+    mic: AutoMovieArchetypeMicrophone.part({
       kind: "deskStand", baseHeight: 0.04, baseDiameter: 0.18,
       neckReach: 0.11, neckRise: 0.24, capsuleLength: 0.045, grilleLength: 0.025,
       muteHeight: 0.006, muteTravel: 0.003, muteReach: 0.055, muteDiameter: 0.02,

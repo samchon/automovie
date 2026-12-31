@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
 } from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
@@ -13,7 +13,7 @@ export function settleClipTurn(
   segments: readonly (string | number)[],
   tell: ClipFindingReport,
 ): IAutoMovieQuaternion {
-  const length: number = M.hypot(turn.x, turn.y, turn.z, turn.w);
+  const length: number = AutoMovieGeometryMath.hypot(turn.x, turn.y, turn.z, turn.w);
   if (Math.abs(length - 1) <= UNIT_TOLERANCE) return turn;
   // The length of four components can overflow binary64.
   const isTurn: boolean = length !== 0 && length !== Infinity;
@@ -30,5 +30,5 @@ export function settleClipTurn(
     },
     isTurn ? "warning" : "error",
   );
-  return isTurn ? Q.normalize(turn) : Q.identity();
+  return isTurn ? AutoMovieGeometryQuaternion.normalize(turn) : AutoMovieGeometryQuaternion.identity();
 }

@@ -50,7 +50,8 @@ export function placeStarts(props: {
   for (const parent of ready)
     for (const body of children[parent]!) {
       round[body] = Math.max(round[body]!, round[parent]! + (parent > body ? 1 : 0));
-      if (--remaining[body]! === 0) ready.push(body);
+      remaining[body] = remaining[body]! - 1;
+      if (remaining[body] === 0) ready.push(body);
     }
   const rounds: number[][] = [];
   for (const [body, start] of starts.entries())

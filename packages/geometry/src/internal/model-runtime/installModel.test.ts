@@ -20,6 +20,7 @@ import { environmentLayout } from "../environment-runtime/environmentLayout";
 import { placedModelPath } from "../environment-runtime/placedModelPath";
 import { pathNode } from "../path-tree/pathNode";
 import { identity } from "../rigid-transforms/transform/identity";
+import { createModel } from "../test/engine/createModel";
 import { createCachedModelHarness } from "../test/model/createCachedModelHarness";
 import { digestTestContent } from "../test/model/digestTestContent";
 import { widgetModel } from "../test/model/widgetModel";
@@ -41,6 +42,27 @@ import { providerTablesForDemand } from "./providerTablesForDemand";
 import { resolveModelProperties } from "./resolveModelProperties";
 
 describe("installModel products, findings, isolation, and caching", () => {
+  test("a missing sweep solver leaves static tables usable and never reports clearance", () => {
+    const { set, view } = createCachedModelHarness();
+    set(widgetModel());
+    const prepared = view.prepare("widget", { tables: ["state", "sweep"], sites: [] });
+    assert.ok(!prepared.success && prepared.value);
+    assert.deepEqual(prepared.errors.map(({ segments, value }) => [segments, value]), [
+      [["tables", 1], "sweep"],
+    ]);
+    const [staticRead, transition] = prepared.value.batch([
+      { type: "state", state: {} },
+      { type: "sweep", start: {}, end: {}, obstacles: [] },
+    ]);
+    assert.ok(staticRead.success);
+    assert.deepEqual(Object.keys(staticRead.value.state), []);
+    assert.ok(!transition.success);
+    assert.equal(transition.value, null);
+    assert.deepEqual(transition.errors.map(({ segments, value }) => [segments, value]), [
+      [["type"], "sweep"],
+    ]);
+  });
+
   test("a supplied moving line keeps its material and stays out of the fixed parts across publications", () => {
     const block: IAutoMoviePartLeaf = {
       type: "leaf",
@@ -586,6 +608,86 @@ describe("installModel products, findings, isolation, and caching", () => {
     const other = createCachedModelHarness();
     assert.equal(other.view.product(first.value, { type: "dimensions" }).success, false);
     assert.deepEqual(ask(first.value).value, { width: 1 });
+  });
+
+  test("an edit of color, mass or place builds no form, and each answer and its findings equal a fresh session", () => {
+    const stand = { color: "#111111", mass: 2, x: 1 };
+    const declared = ({ color, mass, x }: typeof stand): IAutoMovieModelDeclaration => widgetModel({
+      physics: { mass, material: "steel" },
+      parts: [
+        { id: "post", color, shape: { type: "box", width: 1, height: 1, depth: 1 } },
+        // Its malformed color is told in every answer.
+        { id: "knob", color: "invalid", shape: { type: "sphere", radius: 0.25 } },
+      ],
+      connections: [
+        { parent: { part: null }, child: { part: "post" } },
+        { parent: { part: null, offset: { x } }, child: { part: "knob" } },
+      ],
+    });
+    const read = (harness: ReturnType<typeof createCachedModelHarness>, source: typeof stand) => {
+      harness.resetCounts();
+      harness.set(declared(source));
+      const answer = harness.view.compile("widget");
+      assert.ok(answer.value);
+      return {
+        answer: { model: answer.value.model, errors: answer.success ? [] : answer.errors, warnings: answer.warnings },
+        forms: harness.executions.get("model.form") ?? 0,
+        assemblies: harness.executions.get("model.assembly") ?? 0,
+      };
+    };
+    const harness = createCachedModelHarness();
+    const first = read(harness, stand);
+    assert.equal(first.forms, 2);
+    assert.ok(first.answer.errors.some(({ segments, value }) => segments.at(-1) === "color" && value === "invalid"));
+    for (const edit of [{ color: "#224466" }, { mass: 5 }, { x: 3 }]) {
+      const source = { ...stand, ...edit };
+      const edited = read(harness, source);
+      const fresh = read(createCachedModelHarness(), source);
+      assert.deepEqual([edited.forms, edited.assemblies], [0, 1]);
+      // A session that keeps nothing builds both shapes again.
+      assert.deepEqual([fresh.forms, fresh.assemblies], [2, 1]);
+      assert.deepEqual(edited.answer, fresh.answer);
+      assert.notDeepEqual(edited.answer, first.answer);
+      const undone = read(harness, stand);
+      assert.deepEqual([undone.forms, undone.assemblies], [0, 0]);
+      assert.deepEqual(undone.answer, first.answer);
+    }
+  });
+
+  test("two sessions keep their own providers for one kind, through repeated and alternate requests", () => {
+    const session = (name: string) => {
+      const heard: string[] = [];
+      const harness = createCachedModelHarness(undefined, [{
+        products: { human: ["scene"] },
+        install(_registry, host) {
+          heard.push(`install ${name}`);
+          return (request) => ({
+            product: (() => {
+              heard.push(`ask ${name}`);
+              const { parts, materials } = createModel();
+              return request.run({}, (context) => host!.assemble(context, { id: "figure", name, parts, materials }));
+            }) as IAutoMovieCompilerModel["product"],
+          });
+        },
+      }]);
+      return { harness, heard, name };
+    };
+    const [one, other] = [session("one"), session("other")];
+    assert.deepEqual([one.heard, other.heard], [[], []]);
+    const source = { target: "human" as const, id: "figure" };
+    for (const { harness, name } of [one, other, one, other]) {
+      const scene = harness.view.product(source, { type: "scene" });
+      assert.ok(scene.success);
+      assert.equal(scene.value.name, name);
+    }
+    for (const { harness, heard, name } of [one, other]) {
+      assert.deepEqual(heard, [`install ${name}`, `ask ${name}`, `ask ${name}`]);
+      assert.equal(harness.executions.get("model.assembly"), 1);
+    }
+    const kept = one.harness.view.compile(source);
+    assert.ok(kept.success);
+    assert.equal(other.harness.view.product(kept.value, { type: "restExtent" }).success, false);
+    assert.equal(one.harness.view.product(kept.value, { type: "restExtent" }).success, true);
   });
 
   test("shares model.form cache across drawn and physical non-mesh shapes and across sweeps", () => {

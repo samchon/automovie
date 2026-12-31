@@ -15,20 +15,23 @@ import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureReader } from "./IMeasureReader";
 import type { IMeasureSource } from "./IMeasureSource";
 import type { ITrack } from "./ITrack";
+import { boundSeen } from "./boundSeen";
 import { createContext } from "./createContext";
 import { memoizeTrack } from "./memoizeTrack";
 import { nameStatement } from "./nameStatement";
+import { prepareTraceProof } from "./prepareTraceProof";
 import { prepareTrack } from "./prepareTrack";
 import { resolveDirection } from "./resolveDirection";
 import { resolveMeasures } from "./resolveMeasures";
 import { sourceMeasure } from "./sourceMeasure";
 import { traceSource } from "./traceSource";
+import { traceTravel } from "./traceTravel";
 
 /**
  * Write one measure of a statement over an interval of a motion as one curve.
  *
  * What the measure lacks for a while is told, and the curve goes on there with the nearest value
- * that is known.
+ * that is known. Where nothing bounds the error of the curve between its readings, that is told once.
  */
 export function traceMotion(
   props: AutoMovieKinematicsMotionMeasuring.ITraceProps,
@@ -97,7 +100,24 @@ export function traceMotion(
   const context = prepared ?? createContext(props, null);
   const wantsRate: boolean = hasRate(reader);
   let sharedTrack: ITrack | undefined;
-  if (wantsRate) {
+  if (reader.type === "travel" && tolerance !== Infinity) {
+    const stated = schedule.seconds[reader.since];
+    if (stated !== undefined && stated < end) {
+      const begun = Math.max(stated, motion.interval.start);
+      const counted = { start: begun, end };
+      sharedTrack = memoizeTrack(prepareTrack(context, reader.in, reader.frame, counted));
+      const seen = boundSeen(context, reader.in, reader.frame, counted);
+      if (seen !== null) {
+        const traced = traceTravel(sharedTrack, seen, begun, interval, tolerance, staging.staging.tolerance.time);
+        if (traced !== null) return answerWith(traced, findings);
+      }
+    }
+  } else if (reader.type === "rate" && reader.of.type === "travel" && tolerance !== Infinity) {
+    const { since, frame, in: seen } = reader.of;
+    const begun = schedule.seconds[since];
+    if (begun !== undefined && begun < interval.end)
+      sharedTrack = memoizeTrack(prepareTrack(context, seen, frame, { start: Math.max(begun, start), end }));
+  } else if (wantsRate) {
     let base: IMeasureReader = reader;
     while (base.type === "rate") base = base.of;
     if (
@@ -132,12 +152,15 @@ export function traceMotion(
   const rateSource: IMeasureSource | null = wantsRate && !source.piece
     ? read({ type: "rate", of: reader })
     : null;
-  const { curve, error, open } = traceSource(
+  const { curve, error, open, unproved } = traceSource(
     source,
     rateSource,
     interval,
     tolerance,
     staging.staging.tolerance.time,
+    // Where every error is allowed nothing is left to prove.
+    tolerance === Infinity ? undefined : prepareTraceProof(context, reader, source, sharedTrack, interval),
+    "refit",
   );
   if (source.findings) findings.push(...source.findings());
   if (rateSource?.findings) findings.push(...rateSource.findings());
@@ -155,6 +178,18 @@ export function traceMotion(
         expected: `An observed error of at most ${tolerance} ${source.unit}`,
         reason: `The observed error including measurement uncertainty is bounded by ${error} ${source.unit} at the time resolution of ${staging.staging.tolerance.time} s.`,
         fix: "Use a finer time resolution for shorter pieces or refine the measured geometry.",
+      },
+      "warning",
+    );
+  else if (unproved !== null)
+    tell(
+      {
+        kind: "undecided",
+        segments: ["measure"],
+        value: measure,
+        expected: `An error of at most ${tolerance} ${source.unit} at every second`,
+        reason: `The curve was compared at single seconds, where it is off by at most ${error} ${source.unit}. From ${unproved.start} to ${unproved.end} s nothing bounds all of what lies between them.`,
+        fix: "Ask for a distance, an angle or a place between two frames, use a finer time resolution, or allow a greater error.",
       },
       "warning",
     );

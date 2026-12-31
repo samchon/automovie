@@ -1,4 +1,4 @@
-import { AutoMovieGeometryBinary64Operations as Binary } from "@automovie/geometry";
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 import type { IAutoMovieRigMaterial } from "@automovie/interface";
 
 import type { ILooseLayer } from "./ILooseLayer";
@@ -136,11 +136,12 @@ function listKnots(
   if (greatest > far) {
     const rise = last - before;
     const slope = rise / (far - near);
-    const extra = !Number.isFinite(last) || rise === 0
+    // A pressure that overflowed cannot rise further.
+    const extra = last === Infinity || rise === 0
       ? 0
       : far === near
         ? Infinity
-        : slope >= MIN_NORMAL && Number.isFinite(slope)
+        : slope >= MIN_NORMAL && slope < Infinity
           ? slope * (greatest - far)
           : scaledIncrement(rise, greatest - far, far - near);
     knots.push([last + extra, greatest]);
@@ -170,7 +171,7 @@ function depthAt(knots: IKnots, pressure: number, at: number): number {
   if (pressure === from) return near;
   if (to === Infinity) return near;
   const product = (far - near) * (pressure - from);
-  const extra = product >= MIN_NORMAL && Number.isFinite(product)
+  const extra = product >= MIN_NORMAL && product < Infinity
     ? product / (to - from)
     : scaledIncrement(far - near, pressure - from, to - from);
   return Math.min(far, near + extra);
@@ -181,8 +182,8 @@ const MIN_NORMAL: number = 2.2250738585072014e-308;
 
 /** Recover a finite increment when a slope or product left the normal range. */
 function scaledIncrement(a: number, b: number, c: number): number {
-  const [unit, x, y, z] = Binary.finiteBinary64Grid([1, a, b, c]);
-  return Binary.roundDyadicQuotient(
+  const [unit, x, y, z] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid([1, a, b, c]);
+  return AutoMovieGeometryBinary64Operations.roundDyadicQuotient(
     { significand: x! * y!, exponent: 0 },
     { significand: unit! * z!, exponent: 0 },
   );

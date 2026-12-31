@@ -49,9 +49,9 @@ export function knownOfLoose(
         : run.loose.some((one) => one.body === body && one.parts.some((
           stored,
         ) => stored.part === loose));
-      return isMoved && !(run.interval.start >= until) ? [run.interval.end] : [];
+      return isMoved && run.interval.start < until ? [run.interval.end] : [];
     }));
-    if (!(reached >= until)) end = Math.min(end, reached);
+    if (reached < until) end = Math.min(end, reached);
   }
   return end > life.start ? { start: life.start, end } : null;
 }

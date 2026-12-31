@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerFindingKind,
   IAutoMovieCompilerFinding,
@@ -17,6 +17,7 @@ import type { ICollection } from "./ICollection";
 import type { IDeclarationRows } from "./IDeclarationRows";
 import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
+import { bufferByteLength } from "./bufferByteLength";
 import { choiceOf } from "./choiceOf";
 import { collectionKey } from "./collectionKey";
 import type { InputKinds } from "./InputKinds";
@@ -24,10 +25,12 @@ import { inputKind } from "./inputKind";
 import { digestPositions } from "./digestPositions";
 import { excludes } from "./excludes";
 import { isArrayBuffer } from "./isArrayBuffer";
+import type { measureEdit } from "./measureEdit";
 import { ownerOf } from "./ownerOf";
 import { readView } from "./readView";
 import { reviseFields } from "./reviseFields";
 import { rootKey } from "./rootKey";
+import { samePlainValue } from "./samePlainValue";
 
 /** Distinct from a hole, an explicit undefined and a value refused with a hard error. */
 const OMITTED_ROW = Symbol("omitted row");
@@ -40,8 +43,9 @@ const OMITTED_ROW = Symbol("omitted row");
  *
  * @param errors What makes the declaration unreadable.
  * @param told What is wrong and leaves the declaration standing. Of rows with one id that can
- *   stand together the first one owns the name. A row without an id or a kind is left out, and
- *   so is a source position that is none.
+ *   stand together the first one owns the name. A declaration written again in its scope is the
+ *   first one, while one that states something else under its id is told. A row without an id or
+ *   a kind is left out, and so is a source position that is none.
  */
 export function snapshotRoot(
   kinds: DeclarationKinds,
@@ -53,12 +57,16 @@ export function snapshotRoot(
   brands?: IBrands,
   known: InputKinds = new WeakMap(),
   identity: IAutoMovieCompilerOwner = { type: node.type, id: node.id },
+  key: string = rootKey(kinds, identity),
+  meter?: ReturnType<typeof measureEdit>,
 ): IRoot {
   const beforeErrors: number = errors.length;
   const beforeTold: number = told.length;
   const { type: rootType, id: rootId } = identity;
   let reorderedMap: boolean = false;
   const locations: Map<object, IAutoMovieCompilerLocation> = new Map();
+  let orders: Map<object, ReadonlyMap<string, number>> | undefined;
+  let orderedFields = kinds.get(rootType)?.diagnosticOrder;
   const scopes: Map<object, readonly IAutoMovieCompilerOwner[]> = new Map();
   const children: IMember[] = [];
   /** What is frozen so far. A declaration around another one takes over what that one looked through. */
@@ -66,7 +74,9 @@ export function snapshotRoot(
   const immutable: Set<object> = new Set();
   /** What was compared with the previous version so far, for the declarations around it likewise. */
   const equal: ReturnType<typeof comparePairs> = comparePairs();
-  const seen: Map<string, Place> = new Map();
+  /** The same for what is written again. It asks less than equal content, so the verdicts stay apart. */
+  const stated: ReturnType<typeof comparePairs> = comparePairs();
+  const seen: Map<string, IPublished> = new Map();
   const active: Set<object> = new Set();
   /** The one copy of each object that may stand at several places. */
   const copies: Map<object, object> = new Map();
@@ -98,6 +108,7 @@ export function snapshotRoot(
   }
 
   function visit(value: unknown, held?: IHeld): unknown {
+    meter?.debit("operations");
     bytes += 8;
     if (typeof value === "string") {
       bytes += 2 * value.length;
@@ -176,9 +187,11 @@ export function snapshotRoot(
       // or that says otherwise of itself.
       if (ArrayBuffer.isView(value)) {
         const view = readView(value);
+        meter?.copy(view.byteLength);
         copied =
           copyViewSlice(view.brand, view.buffer, view.byteOffset, view.byteLength);
       } else {
+        meter?.copy(bufferByteLength(value, "ordinary") ?? NaN);
         copied = new Uint8Array(new Uint8Array(value)).buffer;
       }
     } catch {
@@ -219,7 +232,7 @@ export function snapshotRoot(
     const rows: IDeclarationRows | undefined = held?.row
       ? undefined
       : held?.rows;
-    const ids: Map<string, ISibling[]> = held?.siblings ?? new Map();
+    const ids: Map<string, ISiblings> = held?.siblings ?? new Map();
     const result: unknown[] = new Array(value.length);
     let left: number = 0;
     for (let index: number = 0; index < value.length; ++index) {
@@ -245,24 +258,121 @@ export function snapshotRoot(
             copy as Readonly<Record<string, unknown>>,
           ),
         };
-        if ([...own.choice.values()].some((admitted) => !admitted.size))
+        for (const admitted of own.choice.values()) {
+          if (admitted.size) continue;
           told.push(finding("range", [...segments, ...path, rows.choice!.field], own.place, null,
             "Tests that hold together", "No choice meets this condition, so the row never stands.",
             "State tests that one choice can meet."));
-        const known: ISibling[] | undefined = ids.get(owner.id);
-        const first: ISibling | undefined = known?.find(({ choice }) =>
-          !excludes(choice, own.choice));
+          break;
+        }
+        const known: ISiblings | undefined = ids.get(owner.id);
+        const first: ISibling | undefined = known && firstConflict(known, own.choice);
         if (first !== undefined)
           told.push(finding("duplicate", [...segments, ...path, rows.nameField ?? "id"], [...first.place, ...own.place], owner.id,
             "Distinct sibling ids", "Another sibling has this id.", "Rename one sibling."));
-        else if (known) known.push(own);
-        else ids.set(owner.id, [own]);
+        else if (known) {
+          if (!known.variables) {
+            known.variables = new Map();
+            indexChoices(known.variables, known.rows[0]!.choice, 0);
+          }
+          indexChoices(known.variables, own.choice, known.rows.length);
+          known.rows.push(own);
+        } else ids.set(owner.id, { rows: [own] });
       }
       path.pop();
       result[index - left] = copy;
     }
     result.length -= left;
     return result;
+  }
+
+  /** Store only stated tests. A gap in their positions admits every value. */
+  function indexChoices(
+    variables: Map<string, IAdmissions>,
+    choice: ISibling["choice"],
+    position: number,
+  ): void {
+    for (const [name, values] of choice) {
+      let index: IAdmissions | undefined = variables.get(name);
+      if (!index) {
+        index = { allowed: new Map(), count: 0, end: 0 };
+        variables.set(name, index);
+      }
+      if (index.end < position) (index.gaps ??= []).push([index.end, position]);
+      index.end = position + 1;
+      ++index.count;
+      for (const value of values) {
+        const positions: number[] | undefined = index.allowed.get(value);
+        if (positions) positions.push(position);
+        else index.allowed.set(value, [position]);
+      }
+    }
+  }
+
+  /** Find the earliest compatible row, independent of the order of the tests and values. */
+  function firstConflict(
+    { rows, variables }: ISiblings,
+    choice: ISibling["choice"],
+  ): ISibling | undefined {
+    if (!choice.size) return rows[0];
+    if (!variables) return excludes(rows[0]!.choice, choice) ? undefined : rows[0];
+
+    // Every conflict must either omit a chosen variable or admit a common value.
+    // Use the smallest upper bound on that union, counting repeated hits cheaply.
+    let limit: number = rows.length;
+    let selected: IAdmissions | undefined;
+    let admitted: ReadonlySet<unknown> | undefined;
+    for (const [name, values] of choice) {
+      const index: IAdmissions | undefined = variables.get(name);
+      if (choice.size === 1) {
+        if (!index) return rows[0];
+        let earliest: number = index.gaps?.[0]?.[0] ?? index.end;
+        for (const value of values) {
+          const position: number | undefined = index.allowed.get(value)?.[0];
+          if (position !== undefined && position < earliest) earliest = position;
+        }
+        return earliest < rows.length ? rows[earliest] : undefined;
+      }
+      if (!index) continue;
+      let count: number = rows.length - index.count;
+      for (const value of values) {
+        count += index.allowed.get(value)?.length ?? 0;
+        if (count >= limit) break;
+      }
+      if (!count) return undefined;
+      if (count < limit) {
+        limit = count;
+        selected = index;
+        admitted = values;
+      }
+    }
+    if (!selected || !admitted) {
+      for (const row of rows) if (!excludes(row.choice, choice)) return row;
+      return undefined;
+    }
+
+    let first: number = rows.length;
+    const checked: Set<number> | undefined = admitted.size > 1 ? new Set() : undefined;
+    function consider(position: number): void {
+      if (checked?.has(position)) return;
+      checked?.add(position);
+      if (!excludes(rows[position]!.choice, choice)) first = position;
+    }
+    for (const value of admitted) {
+      const positions: number[] | undefined = selected.allowed.get(value);
+      if (!positions) continue;
+      for (const position of positions) {
+        if (position >= first) break;
+        consider(position);
+      }
+    }
+    if (selected.gaps)
+      for (const [start, end] of selected.gaps) {
+        if (start >= first) break;
+        for (let i: number = start; i < end && i < first; ++i) consider(i);
+      }
+    for (let i: number = selected.end; i < first; ++i) consider(i);
+    return first < rows.length ? rows[first] : undefined;
   }
 
   function copyMap(
@@ -286,7 +396,7 @@ export function snapshotRoot(
       path.pop();
     }
     order.sort((left, right) =>
-      Plain.comparePlainKeys(entries[left]![0], entries[right]![0]),
+      AutoMovieGeometryPlainContentOperations.comparePlainKeys(entries[left]![0], entries[right]![0]),
     );
     for (let i: number = 0; i < order.length; ++i) {
       if (order[i] !== i) {
@@ -298,7 +408,7 @@ export function snapshotRoot(
       const key: unknown = entries[order[i]!]![0];
       if (
         Array.isArray(key) &&
-        Plain.comparePlainKeys(key, entries[order[i - 1]!]![0]) === 0
+        AutoMovieGeometryPlainContentOperations.comparePlainKeys(key, entries[order[i - 1]!]![0]) === 0
       )
         errors.push(finding("duplicate", [...segments, ...path, order[i]!], [...sources], key,
           "Distinct map paths", "An earlier key names the same path.", "Use a unique path."));
@@ -306,7 +416,7 @@ export function snapshotRoot(
     if (errors.length !== before) {
       const index: number = segments.length + path.length;
       errors.push(
-        ...errors.splice(before).sort((a, b) => Plain.comparePlainKeys(a.segments[index], b.segments[index])),
+        ...errors.splice(before).sort((a, b) => AutoMovieGeometryPlainContentOperations.comparePlainKeys(a.segments[index], b.segments[index])),
       );
       return undefined;
     }
@@ -375,10 +485,21 @@ export function snapshotRoot(
       scopes.set(data, [...scope]);
     }
     // Rows of several fields of one declaration that may not share an id.
-    let shared: Map<string, Map<string, ISibling[]>> | undefined;
+    let shared: Map<string, Map<string, ISiblings>> | undefined;
     const named: boolean = naming;
     naming ||= type === "reference";
-    for (const name of Object.keys(record).sort(Plain.comparePlainKeys)) {
+    const outerFields = orderedFields;
+    if (owner && kinds.has(owner.type)) orderedFields = kinds.get(owner.type)?.diagnosticOrder;
+    const names = Object.keys(record);
+    const enclosing = path.at(-1);
+    if (names.length > 1 && typeof enclosing === "string" && outerFields?.includes(enclosing)) {
+      ++placed;
+      const order = new Map<string, number>();
+      for (const [i, name] of names.entries()) order.set(name, i);
+      (orders ??= new Map()).set(data, order);
+      bytes += 16 * names.length;
+    }
+    for (const name of names.sort(AutoMovieGeometryPlainContentOperations.comparePlainKeys)) {
       if (
         name === "location" &&
         (located ||
@@ -391,7 +512,7 @@ export function snapshotRoot(
         Object.hasOwn(fields, name)
         ? fields[name]
         : undefined;
-      let siblings: Map<string, ISibling[]> | undefined;
+      let siblings: Map<string, ISiblings> | undefined;
       if (rows?.ids !== undefined) {
         shared ??= new Map();
         siblings = shared.get(rows.ids) ?? new Map();
@@ -406,15 +527,16 @@ export function snapshotRoot(
         ? visit(field, { rows: keyed.fields, member: { type: keyed.type, id: name } })
         : rows
           ? visit(field, { rows, siblings })
-          : copyOnce(field);
+          : orderedFields?.includes(name) ? visit(field) : copyOnce(field);
       setOwnProperty(data, name, copied);
       path.pop();
     }
+    orderedFields = outerFields;
     naming = named;
     if (owner !== undefined) {
       scope.pop();
       if (kinds.has(owner.type) || path.length === 0)
-        publish(owner as Pick<IMember, "type" | "id">, data);
+        publish(owner as Pick<IMember, "type" | "id">, data, row !== undefined);
     }
     if (locations.has(data)) sources.pop();
     return data;
@@ -426,21 +548,26 @@ export function snapshotRoot(
     return own ? [own] : sources.slice(-1);
   }
 
+  /** @param row Whether it is a row of a named list, whose ids tell its rows apart. */
   function publish(
     owner: Pick<IMember, "type" | "id">,
     data: Readonly<Record<string, unknown>>,
+    row: boolean,
   ): void {
+    meter?.debit("dependencies");
     const collection: string = collectionKey(owner.type, scope);
-    const address: string = JSON.stringify([scope, rootKey(kinds, owner)]);
+    const address: string = JSON.stringify([scope, path.length ? rootKey(kinds, owner) : key]);
     const here: Place = placeOf(data);
-    const first: Place | undefined = seen.get(address);
+    const first: IPublished | undefined = seen.get(address);
     // The first one stands, so nothing else reads the later one.
     if (first !== undefined) {
+      // `data` holds no source position, so where it was written does not count.
+      if (!row && !first.row && statesSame(first.data, data, stated, meter)) return;
       told.push(
         finding(
           "duplicate",
           [...segments, ...path, "id"],
-          [...first, ...here],
+          [...first.place, ...here],
           owner.id,
           "One declaration per scoped id",
           "A sibling owns this id.",
@@ -449,7 +576,7 @@ export function snapshotRoot(
       );
       return;
     }
-    seen.set(address, here);
+    seen.set(address, { place: here, data, row });
     freezePlain(data, { pure: immutable, seen: frozen });
     const member: IMember = {
       type: owner.type,
@@ -461,6 +588,7 @@ export function snapshotRoot(
         previous.get(collection)?.members.get(owner.id),
         data,
         equal,
+        meter,
       ),
       immutable,
     };
@@ -482,14 +610,15 @@ export function snapshotRoot(
     errors.length === beforeErrors && told.length === beforeTold;
   let content: string | undefined;
   return {
-    key: rootKey(kinds, identity),
+    key,
     node: root!,
     children,
     locations,
+    ...(orders ? { orders } : {}),
     scopes,
     bytes,
     get positions(): string {
-      written ??= digestPositions(root!.data, locations);
+      written ??= digestPositions(root!.data, locations, orders);
       return written;
     },
     clean,
@@ -497,7 +626,7 @@ export function snapshotRoot(
     reorderedMap,
     get content(): string {
       if (content === undefined)
-        content = Plain.digestPlainContent([
+        content = AutoMovieGeometryPlainContentOperations.digestPlainContent([
           rootType,
           rootId,
           this.positions,
@@ -511,10 +640,33 @@ export function snapshotRoot(
 /** Where a declaration stands: one position, or none when neither it nor what holds it states one. */
 type Place = readonly IAutoMovieCompilerLocation[];
 
+/** The declaration that owns a scoped id. */
+interface IPublished {
+  readonly row: boolean;
+  readonly place: Place;
+  readonly data: Readonly<Record<string, unknown>>;
+}
+
 /** A row that has an id already, and when it stands. */
 interface ISibling {
   readonly place: Place;
   readonly choice: ReturnType<typeof choiceOf>;
+}
+
+/** Build the index only when two rows can share the id. */
+interface ISiblings {
+  readonly rows: ISibling[];
+  variables?: Map<string, IAdmissions>;
+}
+
+/** Positions that test one variable, including tests that admit no values. */
+interface IAdmissions {
+  readonly allowed: Map<unknown, number[]>;
+  count: number;
+  /** One past the last test. Later rows also omit this variable. */
+  end: number;
+  /** Half-open runs of earlier rows that omit this variable. */
+  gaps?: [number, number][];
 }
 
 /** What is stated of the field that holds a value. */
@@ -526,7 +678,7 @@ interface IHeld {
   readonly row?: true;
 
   /** Rows of other fields with which the list shares its ids. */
-  readonly siblings?: Map<string, ISibling[]> | undefined;
+  readonly siblings?: Map<string, ISiblings> | undefined;
 }
 
 const MAP_ENTRIES: (
@@ -579,6 +731,64 @@ function copyViewSlice(
     default:
       return null;
   }
+}
+
+/**
+ * Whether two copies state the same declaration.
+ *
+ * Equal content tells an option set to undefined from none, as a revision must. The author
+ * states nothing by either, so here they are the same. A list keeps its holes and its slots.
+ *
+ * @param stated Pairs that were found the same already, each compared once wherever they stand.
+ */
+function statesSame(
+  a: unknown,
+  b: unknown,
+  stated: ReturnType<typeof comparePairs>,
+  meter?: ReturnType<typeof measureEdit>,
+): boolean {
+  meter?.debit("operations");
+  if (Object.is(a, b)) return true;
+  if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return false;
+  return stated(a, b, () => {
+    if (Array.isArray(a) && Array.isArray(b)) {
+      if (a.length !== b.length) return false;
+      for (let i: number = 0; i < a.length; ++i) {
+        meter?.debit("operations");
+        const present = Object.hasOwn(a, i);
+        if (present !== Object.hasOwn(b, i) || (present && !statesSame(a[i], b[i], stated, meter))) return false;
+      }
+      return true;
+    }
+    if (a instanceof Map && b instanceof Map) {
+      if (a.size !== b.size) return false;
+      // Both copies are in canonical key order. Stop at the first difference.
+      const other = MAP_ENTRIES.call(b);
+      for (const [key, value] of MAP_ENTRIES.call(a)) {
+        const next = other.next().value!;
+        if (!statesSame(key, next[0], stated, meter) || !statesSame(value, next[1], stated, meter)) return false;
+      }
+      return true;
+    }
+    if (!isRecord(a) || !isRecord(b)) {
+      return samePlainValue(a, b, undefined, meter);
+    }
+    const left = Object.keys(a);
+    meter?.debit("operations", left.length);
+    for (const name of left)
+      if (a[name] !== undefined &&
+          (!Object.hasOwn(b, name) || !statesSame(a[name], b[name], stated, meter))) return false;
+    const right = Object.keys(b);
+    meter?.debit("operations", right.length);
+    for (const name of right)
+      if (b[name] !== undefined && (!Object.hasOwn(a, name) || a[name] === undefined)) return false;
+    return true;
+  });
+}
+
+/** Whether a copy is a record. Every copied record has the local prototype. */
+function isRecord(value: object): value is Readonly<Record<string, unknown>> {
+  return Object.getPrototypeOf(value) === Object.prototype;
 }
 
 function comparable(key: unknown): boolean {

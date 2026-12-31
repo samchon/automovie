@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { AutoMovieCompilerSide } from "@automovie/interface";
 
 import type { IPlayedActs } from "./IPlayedActs";
@@ -58,9 +58,9 @@ export function traceBearings(
       side === "left" ? start < second && second <= end : start <= second && second < end);
     if (root?.type !== "free") return undefined;
     const { times, coefficients, width, repeats } = motion.curves[root.place]!;
-    const { piece, seconds, outside } = Cubic.locateCurvePiece(times, second, side, repeats?.count);
+    const { piece, seconds, outside } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, second, side, repeats?.count);
     return Array.from({ length: width }, (_, axis) =>
-      outside ? 0 : Cubic.cubicAcceleration(coefficients, 4 * (piece * width + axis), seconds));
+      outside ? 0 : AutoMovieGeometryCubicPieceOperations.cubicAcceleration(coefficients, 4 * (piece * width + axis), seconds));
   };
   const midpoint = transfer && (transfer.start + transfer.end) / 2;
   if (midpoint !== undefined) times.add(midpoint);

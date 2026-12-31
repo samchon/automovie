@@ -115,6 +115,23 @@ describe("trimHumanSkin", (): void => {
     }
   });
 
+  test("a stale partner table cannot authorize copying a different physical row through a trim", () => {
+    for (const indices of [Uint32Array.of(0, 1, 2, 0, 2, 3), Uint32Array.of(0, 1, 3)]) {
+      const source = {
+        positions: new Float64Array(12), coordinates: new Float64Array(12), owners: ["skin"], indices,
+      };
+      // Coincidence cannot decide which side owns the same location.
+      for (const partners of [Int32Array.of(3, 2, 1), Int32Array.of(3, 2, 1, 1), Int32Array.of(4, 2, 1, 0)]) {
+        let published = false;
+        assert.throws(() => trimHumanSkin({ ...source, partners }, () => { published = true; }), /sagittal partner/u);
+        assert.equal(published, false);
+        assert.throws(() => trimHumanSkin({ ...source, partners }, "geometry"), /sagittal partner/u);
+      }
+      const partial = { ...source, partners: Int32Array.of(3, -1, -1, 0) };
+      assert.deepEqual(trimHumanSkin(partial).partners, trimHumanSkin(partial, "geometry").partners);
+    }
+  });
+
   test("forearm, palm and knee tapes retain separate closed paths across discarded rows", () => {
     const names = ["wrist", "palmWrist", "knuckle", "palm", "lowerThigh", "knee", "lowerPatella", "calf"]
       .flatMap((part) => [part, part + ".right"]);
@@ -145,13 +162,26 @@ describe("trimHumanSkin", (): void => {
       owners: ["lips"],
       boundaries: { upper: Int32Array.of(2, 1, 4), lower: Int32Array.of(2, 3, 4) },
       openBoundaries: new Set(["upper", "lower"]),
+      net: {
+        rims: { lip: [Int32Array.of(2, 1, 4), Int32Array.of(2, 3, 4)] as const },
+        splits: [Int32Array.of(4, 1, 2)],
+        cuts: [{ owner: 0, occurrence: null, edges: Int32Array.of(2, 1, 1, 4) }],
+      },
     };
     for (const trimmed of [trimHumanSkin(source), trimHumanSkin(source, "geometry")]) {
       assert.deepEqual(trimmed.openBoundaries, new Set(["upper", "lower"]));
       assert.deepEqual(trimmed.boundaries, {
         upper: Int32Array.of(1, 0, 3), lower: Int32Array.of(1, 2, 3),
       });
+      assert.deepEqual(trimmed.net, {
+        rims: { lip: [Int32Array.of(1, 0, 3), Int32Array.of(1, 2, 3)] },
+        splits: [Int32Array.of(3, 0, 1)],
+        cuts: [{ owner: 0, occurrence: null, edges: Int32Array.of(1, 0, 0, 3) }],
+      });
     }
+    const lost = { ...source, net: { ...source.net, splits: [Int32Array.of(4, 0, 2)] } };
+    assert.throws(() => trimHumanSkin(lost), /split lost physical row 0/u);
+    assert.throws(() => trimHumanSkin(lost, "geometry"), /split lost physical row 0/u);
     source.boundaries.upper[1] = 0;
     assert.throws(() => trimHumanSkin(source), /upper lost physical row 0/u);
     assert.throws(() => trimHumanSkin(source, "geometry"), /upper lost physical row 0/u);

@@ -20,7 +20,7 @@ Delegate other work to the owners below. Move legacy implementations to their ow
 
 ## Loose parts
 
-In the staging report, list each declared part for which [Physics returned state](../../../../physics/.agents/skills/dynamics/loose-parts.md#report), in retained run order. Give the body, part and interval in the finished motion. Preserve partial results and findings.
+In the staging report, list each simulated part [reported by Physics](../../../../physics/.agents/skills/dynamics/loose-parts.md#report), in retained run order. Give the body, part and interval in the finished motion. Preserve partial results and findings.
 
 Separately, when a previously carried body loses its last carrier, warn only for unsimulated loose matter with no anchor to a link. Never infer release from the absence of a simulation record.
 
@@ -32,10 +32,6 @@ Exclude steps across cuts and declared breaks. Report unobserved custody or plac
 
 ## Boundaries and targets
 
-In shipped source, import implementation code only through the public roots of `@automovie/geometry` and `@automovie/physics`. Never load `three` or `node:` modules in shipped source, even dynamically.
-
-Receive bodies as data and let Compiler inject the contracts. Never import `@automovie/human`.
-
-Keep compilation stateless across requests without module-level caches or `WeakMap`.
-
-Accept progress and telemetry callbacks only through injected contracts. Read no ambient `globalThis` hooks in shipped source.
+- In shipped source, import implementation code only through the public roots of `@automovie/geometry` and `@automovie/physics`. Never import `@automovie/human`, `three` or `node:` modules, even dynamically.
+- Receive bodies as data and accept host, progress and telemetry callbacks only through contracts injected by Compiler. Read no ambient `globalThis` hooks in shipped source.
+- Keep compilation stateless across requests under the [storage rules](../../../../../.agents/skills/optimization/reuse.md#decide).

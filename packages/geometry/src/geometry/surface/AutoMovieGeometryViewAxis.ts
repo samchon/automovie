@@ -7,6 +7,7 @@ import type {
 import * as implementation from "../../internal/surface-frame/engineViewAxis";
 import type { IAutoMovieLoftSectionFrame } from "../loft/IAutoMovieLoftSectionFrame";
 import type { IAutoMovieViewAxis } from "../loft/IAutoMovieViewAxis";
+import type { IAutoMovieViewPart } from "../loft/IAutoMovieViewPart";
 
 /**
  * Section planes along the axis of a loft. Straight/horizontal axes have fixed chart
@@ -33,13 +34,14 @@ export namespace AutoMovieGeometryViewAxis {
    * @param origin The axis point at station 0, world mm.
    * @param u The chart's `x` axis, unit.
    * @param v The chart's `z` axis, unit and square to `u`.
-   * @returns The axis.
+   * @returns The axis, or a finding when `u` and `v` are not unit and square to
+   *   within 64 binary64 roundings.
    */
   export function straight(
     origin: AutoMovieVector3Tuple,
     u: AutoMovieVector3Tuple,
     v: AutoMovieVector3Tuple,
-  ): IAutoMovieViewAxis.IAxis {
+  ): IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError, null> {
     return implementation.straight(origin, u, v);
   }
 
@@ -54,18 +56,19 @@ export namespace AutoMovieGeometryViewAxis {
 
   /**
    * The level plane at each world height, its origin on a horizontal path:
-   * `(x(s), s, z(s))` with `u = +X` and `v = +Z`, the path's two offsets
-   * natural cubic splines of the height, so the origin drifts C2 while every
-   * plane stays level.
+   * `(x(s), s, z(s))` with `u = +X` and `v = +Z`. Each offset is an outline of
+   * the height with its own jets, range and parameter, so the origin drifts C2
+   * inside the outline's parameter domain while every plane stays level.
    *
-   * @param x The origin's `x` knots by strictly increasing height, mm.
-   * @param z The origin's `z` knots by strictly increasing height, mm.
-   * @returns The axis; past the end knots each offset continues straight.
+   * @param x The origin's `x` against height, mm.
+   * @param z The origin's `z` against height, mm.
+   * @returns The axis, or the findings of both outlines; past the end knots
+   *   each offset continues along its end tangent.
    */
   export function level(
-    x: readonly IAutoMovieViewAxis.IAxisKnot1[],
-    z: readonly IAutoMovieViewAxis.IAxisKnot1[],
-  ): IAutoMovieViewAxis.IAxis {
+    x: IAutoMovieViewPart.IOutline,
+    z: IAutoMovieViewPart.IOutline,
+  ): IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError, null> {
     return implementation.level(x, z);
   }
 
@@ -123,20 +126,22 @@ export namespace AutoMovieGeometryViewAxis {
   /**
    * A curved axis: the natural cubic spline of the knots' points in station,
    * each plane square to its tangent, the chart axes carried from the first
-   * knot by minimal rotation.
+   * knot by minimal rotation. Steps are divided further where needed, so the
+   * proved twist about the tangent stays within 0.05 degrees at every station.
    *
    * @param knots At least two, by strictly increasing station.
    * @param u The chart's `x` axis at the first knot; its part along the tangent
    *   there is removed.
    * @param step Largest station step of the double reflection, mm, positive.
-   * @returns The axis; stations past the end knots continue the spline's
+   * @returns The axis, or the broken premises. A curve whose tangent vanishes or
+   *   reverses is refused. Stations past the end knots continue the spline's
    *   straight end tangents.
    */
   export function minimal(
     knots: readonly IAutoMovieViewAxis.IAxisKnot[],
     u: AutoMovieVector3Tuple,
     step: number,
-  ): IAutoMovieViewAxis.IAxis {
+  ): IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError, null> {
     return implementation.minimal(knots, u, step);
   }
 

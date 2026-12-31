@@ -10,6 +10,10 @@ export interface ICertifiedModelLodTier {
   readonly originalTriangles: number;
   readonly reducedTriangles: number;
   readonly originalBytes: number;
+  /**
+   * Vertex and index buffers of the whole tier, a shared one counted once. It can exceed
+   * `originalBytes` where only some of the parts that shared a buffer are reduced.
+   */
   readonly reducedBytes: number;
   readonly reducedPartCount: number;
 }

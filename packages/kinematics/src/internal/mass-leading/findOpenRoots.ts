@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
@@ -115,7 +115,7 @@ export function findOpenRoots(
   const foundByBodyEnd: Map<number, Map<number, number>> = new Map();
   for (const { body, interval, by } of sections) {
     const { fixed, rig } = staging.bodies[body]!;
-    if (by !== "rest" || fixed || !isWeighed(rig)) continue;
+    if (by !== "rest" || fixed || !isWeighed(rig, timed.passes.weighRig?.(rig).masses)) continue;
     const isJointed: boolean = rig.links.some(({ count }) => count > 0);
     const free = unanchored(timed, holdersOf(body), interval, isJointed);
     if (free.length === 0) continue;
@@ -251,7 +251,7 @@ function turnsUpright(
   relation: number,
 ): boolean {
   const { gravity } = staging.staging;
-  const pull: number = V.length(gravity);
+  const pull: number = AutoMovieGeometryVector3.length(gravity);
   const other: IAutoMovieResolvedFrame | undefined = staging.statements[relation]!.frames
     .slice(0, 2)
     .find((frame) => frame.type === "fixed" && frame.body !== body);
@@ -270,7 +270,7 @@ function turnsUpright(
     stands.rotation,
     { x: Number(free[0] === "turnX"), y: Number(free[0] === "turnY"), z: Number(free[0] === "turnZ") },
   );
-  return V.length(V.cross(axis, gravity)) <= LEANING * pull;
+  return AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(axis, gravity)) <= LEANING * pull;
 }
 
 /** Sine of the angle by which an axis may lean and still count as upright. The weight then has a millionth of its moment about it. */

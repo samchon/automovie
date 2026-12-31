@@ -1,9 +1,9 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometrySkinning,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigPoseOperations as RigPose,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigPoseOperations,
+  AutoMovieGeometrySkinOffsetOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
@@ -31,7 +31,6 @@ import { isSagittalMirrorVec } from "./isSagittalMirrorVec";
 import { mirrorBoneName } from "./mirrorBoneName";
 import { prepareBodyTargetPoser } from "./prepareBodyTargetPoser";
 import { rampSkinSamples } from "./rampSkinSamples";
-import { restoreSkinShift } from "./restoreSkinShift";
 
 /**
  * Shape the skin over the swings of the balls of a rig.
@@ -76,10 +75,9 @@ export function prepareSwingTargets(
   if (balls.length === 0 || !skin?.correctives || !normals || !indices)
     return [];
   const meshSkin: IAutoMovieMeshSkin = skin;
-  const meshIndices: ArrayLike<number> = indices;
   const { poser, rest, place, mirrored: pairedLimits, blend } = prepared ??
     prepareBodyTargetPoser(mesh, rig);
-  const numberOf = RigPose.prepareRigNumbers(poser.rig.coordinates);
+  const numberOf = AutoMovieGeometryRigPoseOperations.prepareRigNumbers(poser.rig.coordinates);
   const folds: readonly IAutoMovieMeshSkinCorrectives.IFold[] = skin.correctives.folds;
   const movedAll: ArrayLike<number> = skin.correctives.moved;
   const hasFolds: boolean = folds.length > 0 && movedAll.length > 0;
@@ -128,13 +126,15 @@ export function prepareSwingTargets(
     ? new Float64Array(positions.length)
     : new Float64Array(0);
   // A registered body carries one physical point for every indexed vertex.
-  // In that case both fold widths can use the same graph and the same bare blend.
+  // In that case both fold widths can use the same bare blend.
   const physical = mesh.physicalVertices;
-  const independent: boolean = physical != null &&
+  const independent: boolean = physical !== undefined && physical !== null &&
     physical.sources.length === 1 &&
     (physical.sources[0]!.count ?? 1) === positions.length / 3 &&
     physical.vertices.length === positions.length / 3 &&
     physical.vertices.every((source, v): boolean => source === v);
+  // Every ball and both fold widths read one graph of the points and their neighbours at rest.
+  let foldTopology: AutoMovieGeometrySkinning.ISkinFoldTopology | undefined;
 
   const linesByJoint: ReadonlyMap<string, AutoMovieGeometrySkinning.ISkinBone> =
     new Map(lines.map((line) => [line.joint, line]));
@@ -285,6 +285,7 @@ export function prepareSwingTargets(
           compactMesh,
           compactLines,
           compactRest,
+          HOLD,
         );
         compactOut = new Float64Array(3 * count);
       }
@@ -333,14 +334,14 @@ export function prepareSwingTargets(
     // Only folds whose driving swings cross distinct rigid groups can activate
     // during this ball's swing. Build their plain and wider evaluators lazily
     // on the first qualifying (`seen`) sample.
-    const ballFolds: readonly IAutoMovieMeshSkinCorrectives.IFold[] = hasFolds
+    const ballFolds: IAutoMovieMeshSkinCorrectives.IFold[] = hasFolds
       ? folds.filter((fold) =>
           fold.swings.some((s) => groupOfBone(s.bone) !== groupOfBone(s.parent)),
         )
       : [];
     let foldReady: boolean = false;
     let supportRows: Int32Array | undefined;
-    let applyPair: ReturnType<typeof prepareHoistedFoldPair> | undefined;
+    let applyPair: ReturnType<typeof prepareFoldPair> | undefined;
     let physicalPlain: ReturnType<typeof AutoMovieGeometrySkinning.prepareFoldOffsets> | undefined;
 
     // Only a held row can enter a fold from outside its rest box. Include
@@ -384,12 +385,12 @@ export function prepareSwingTargets(
           ...fold,
           passes: Math.round(fold.passes * WIDER),
         }));
-      if (independent) {
-        applyPair = prepareHoistedFoldPair(
-          positions, meshIndices, undefined, ballFolds, ballSmoothFolds,
-          ballMoved, rest, blend, blendedScratch,
-        );
-      } else if (mesh.physicalVertices !== undefined) {
+      foldTopology ??= AutoMovieGeometrySkinning.prepareSkinFoldTopology(mesh);
+      applyPair = prepareFoldPair(
+        positions, foldTopology, ballFolds, ballSmoothFolds,
+        ballMoved, rest, blend, blendedScratch,
+      );
+      if (!independent && mesh.physicalVertices !== undefined) {
         const ballMesh: IAutoMovieMesh = {
           ...mesh,
           skin: {
@@ -400,42 +401,10 @@ export function prepareSwingTargets(
             },
           },
         };
-        const preparedPlain = AutoMovieGeometrySkinning.prepareFoldOffsets(
+        physicalPlain = AutoMovieGeometrySkinning.prepareFoldOffsets(
           ballMesh,
           rest,
-        );
-        applyPair = prepareHoistedFoldPair(
-          positions,
-          meshIndices,
-          preparedPlain.groups,
-          ballFolds,
-          ballSmoothFolds,
-          ballMoved,
-          rest,
-          blend,
-          blendedScratch,
-        );
-        physicalPlain = preparedPlain;
-      } else {
-        // Without a physicalVertices table, weld only the local fold 1-ring +
-        // coincident seam copies in O(V_near + V) instead of full-mesh sorting,
-        // and share one hoisted topology + `blend` across both plain and wide folds.
-        const local = buildLocalFoldGroups(
-          positions,
-          meshIndices,
-          ballMoved,
-        );
-        applyPair = prepareHoistedFoldPair(
-          positions,
-          meshIndices,
-          local.groups,
-          ballFolds,
-          ballSmoothFolds,
-          ballMoved,
-          rest,
-          blend,
-          blendedScratch,
-          local.patchTris,
+          foldTopology,
         );
       }
       foldReady = true;
@@ -562,11 +531,11 @@ export function prepareSwingTargets(
       )
         return null;
       // Compare the world-space ball axis and side under sagittal reflection to derive exact sign flips.
-      const axisA: IAutoMovieVector3 = Q.rotateVector(bA.worldRotation, mirrorBall.motion.axis);
-      const axisB: IAutoMovieVector3 = Q.rotateVector(bB.worldRotation, motion.axis);
+      const axisA: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(bA.worldRotation, mirrorBall.motion.axis);
+      const axisB: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(bB.worldRotation, motion.axis);
       if (!isSagittalMirrorVec(axisA, axisB)) return null;
-      const sideA: IAutoMovieVector3 = Q.rotateVector(bA.worldRotation, mirrorBall.motion.side);
-      const sideB: IAutoMovieVector3 = Q.rotateVector(bB.worldRotation, motion.side);
+      const sideA: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(bA.worldRotation, mirrorBall.motion.side);
+      const sideB: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(bB.worldRotation, motion.side);
       const negSideB: IAutoMovieVector3 = { x: -sideB.x, y: -sideB.y, z: -sideB.z };
       if (isSagittalMirrorVec(sideA, negSideB)) return { x: 1, y: -1 };
       if (isSagittalMirrorVec(sideA, sideB)) return { x: -1, y: 1 };
@@ -628,7 +597,7 @@ export function prepareSwingTargets(
             const reflected: (IAutoMovieMeshMorphTarget | undefined)[] = prior.targets.map(
               (target, i): IAutoMovieMeshMorphTarget | undefined => {
                 const rows = target.indices;
-                if (rows != null) {
+                if (rows !== undefined && rows !== null) {
                   for (let r: number = 0; r < rows.length; ++r)
                     if (!mirroredVertex(rows[r]!)) return undefined;
                 }
@@ -715,7 +684,7 @@ export function prepareSwingTargets(
     const index: number = numberOf(coordinate);
     if (index < 0) return start;
     const admit = (value: number): number =>
-      RigPose.settleRigValues(
+      AutoMovieGeometryRigPoseOperations.settleRigValues(
         poser.rig,
         { values: [{ coordinate, value }] },
         numberOf,
@@ -890,13 +859,13 @@ function mirroredFolds(
     if (!boneA || !boneB || !parentA || !parentB) return false;
     return (
       isSagittalMirrorVec(
-        Q.rotateVector(boneA.worldRotation, a.axis),
-        Q.rotateVector(boneB.worldRotation, b.axis),
+        AutoMovieGeometryQuaternion.rotateVector(boneA.worldRotation, a.axis),
+        AutoMovieGeometryQuaternion.rotateVector(boneB.worldRotation, b.axis),
         tol,
       ) &&
       isSagittalMirrorVec(
-        Q.rotateVector(parentA.worldRotation, a.toward),
-        Q.rotateVector(parentB.worldRotation, b.toward),
+        AutoMovieGeometryQuaternion.rotateVector(parentA.worldRotation, a.toward),
+        AutoMovieGeometryQuaternion.rotateVector(parentB.worldRotation, b.toward),
         tol,
       )
     );
@@ -946,353 +915,97 @@ function reaches(shift: Float64Array, v: number, threshold: number): boolean {
   return AutoMovieGeometryMath.hypot(x, y, z) >= threshold;
 }
 
-interface IIndexedFoldSwing {
-  readonly swing: IAutoMovieMeshSkinCorrectives.ISwing;
-  readonly boneIndex: number;
-  readonly parentIndex: number;
-  readonly restDirection: IAutoMovieVector3;
-}
-
 /**
- * Weld exact coincident vertices only for the 1-ring around `movedAll` (plus
- * any external vertex at an identical 3D coordinate), matching `weldPoints(positions, 0)`
- * over the fold neighborhood without hashing or sorting untouched body vertices.
+ * Cut the points that one ball moves, with their neighbours, out of the fold graph of the
+ * whole skin, and evaluate the plain folds at rest and the wide ones on the held skin over
+ * this one patch and one `blend`.
  */
-function buildLocalFoldGroups(
+function prepareFoldPair(
   positions: ArrayLike<number>,
-  indices: ArrayLike<number>,
-  movedAll: ArrayLike<number>,
-): { readonly groups: Int32Array; readonly patchTris: Int32Array } {
-  const vertexCount: number = positions.length / 3;
-  const isMoved: Uint8Array = new Uint8Array(vertexCount);
-  for (let i: number = 0; i < movedAll.length; ++i) isMoved[movedAll[i]!] = 1;
-  const near: Uint8Array = new Uint8Array(vertexCount);
-  const patchTrisList: number[] = [];
-  for (let t: number = 0; t < indices.length; t += 3) {
-    const a: number = indices[t]!;
-    const b: number = indices[t + 1]!;
-    const c: number = indices[t + 2]!;
-    if (!isMoved[a] && !isMoved[b] && !isMoved[c]) continue;
-    near[a] = 1;
-    near[b] = 1;
-    near[c] = 1;
-    patchTrisList.push(a, b, c);
-  }
-  const groups: Int32Array = new Int32Array(vertexCount).fill(-1);
-  // Spatial bucket hash keyed on quantized integer coordinates with exact Float64 equality
-  // on collision (zero string allocations).
-  const byBucket: Map<number, number[]> = new Map();
-  const bucketKey = (x: number, y: number, z: number): number => {
-    const ix: number = Math.round(x * 1e4);
-    const iy: number = Math.round(y * 1e4);
-    const iz: number = Math.round(z * 1e4);
-    return ((ix * 73856093) ^ (iy * 19349663) ^ (iz * 83492791)) | 0;
-  };
-  let minX: number = Infinity;
-  let maxX: number = -Infinity;
-  let minY: number = Infinity;
-  let maxY: number = -Infinity;
-  let minZ: number = Infinity;
-  let maxZ: number = -Infinity;
-  for (let v: number = 0; v < vertexCount; ++v) {
-    if (!near[v]) continue;
-    const o: number = 3 * v;
-    const x: number = positions[o]!;
-    const y: number = positions[o + 1]!;
-    const z: number = positions[o + 2]!;
-    if (x < minX) minX = x;
-    if (x > maxX) maxX = x;
-    if (y < minY) minY = y;
-    if (y > maxY) maxY = y;
-    if (z < minZ) minZ = z;
-    if (z > maxZ) maxZ = z;
-    const key: number = bucketKey(x, y, z);
-    let list: number[] | undefined = byBucket.get(key);
-    if (list === undefined) {
-      byBucket.set(key, [v]);
-      groups[v] = v;
-    } else {
-      let matched: number = -1;
-      for (let i: number = 0; i < list.length; ++i) {
-        const u: number = list[i]!;
-        const uo: number = 3 * u;
-        if (
-          positions[uo] === x &&
-          positions[uo + 1] === y &&
-          positions[uo + 2] === z
-        ) {
-          matched = u;
-          break;
-        }
-      }
-      if (matched >= 0) {
-        groups[v] = matched;
-      } else {
-        list.push(v);
-        groups[v] = v;
-      }
-    }
-  }
-  if (byBucket.size > 0) {
-    for (let v: number = 0; v < vertexCount; ++v) {
-      if (near[v]) continue;
-      const o: number = 3 * v;
-      const x: number = positions[o]!;
-      if (x < minX || x > maxX) continue;
-      const y: number = positions[o + 1]!;
-      if (y < minY || y > maxY) continue;
-      const z: number = positions[o + 2]!;
-      if (z < minZ || z > maxZ) continue;
-      const list: number[] | undefined = byBucket.get(bucketKey(x, y, z));
-      if (list === undefined) continue;
-      for (let i: number = 0; i < list.length; ++i) {
-        const u: number = list[i]!;
-        const uo: number = 3 * u;
-        if (
-          positions[uo] === x &&
-          positions[uo + 1] === y &&
-          positions[uo + 2] === z
-        ) {
-          groups[v] = u;
-          break;
-        }
-      }
-    }
-  }
-  return { groups, patchTris: Int32Array.from(patchTrisList) };
-}
-
-/**
- * Hoist invariant rest seam groups, directed fold-patch neighbor CSR, indexed
- * fold swings, and bare skinning/Jacobian evaluators once so both plain (rest)
- * and wide (held) fold evaluations share one topology and `blend` evaluator.
- */
-function prepareHoistedFoldPair(
-  positions: ArrayLike<number>,
-  indices: ArrayLike<number>,
-  groups: Int32Array | undefined,
-  plainFolds: readonly IAutoMovieMeshSkinCorrectives.IFold[],
+  topology: AutoMovieGeometrySkinning.ISkinFoldTopology,
+  plainFolds: IAutoMovieMeshSkinCorrectives.IFold[],
   wideFolds: readonly IAutoMovieMeshSkinCorrectives.IFold[],
   movedAll: ArrayLike<number>,
   rest: readonly IAutoMovieResolvedBone[],
   skinInto: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto>,
   blendedFull: Float64Array,
-  precomputedPatchTris?: Int32Array,
 ): (
   posed: readonly IAutoMovieResolvedBone[],
   shift: Float64Array,
   wide: Float64Array,
   plain: Float64Array | undefined,
 ) => void {
-  const vertexCount: number = positions.length / 3;
   const foldCount: number = plainFolds.length;
 
-  const restIndexByName: ReadonlyMap<string, number> = new Map(
-    rest.map((entry, index): readonly [string, number] => [entry.bone, index]),
-  );
-  const indexedSwings: readonly (readonly IIndexedFoldSwing[])[] = plainFolds.map(
-    (
-      { swings }: IAutoMovieMeshSkinCorrectives.IFold,
-    ): readonly IIndexedFoldSwing[] =>
-      swings.map((swing): IIndexedFoldSwing => {
-        const boneIndex: number | undefined = restIndexByName.get(swing.bone);
-        if (boneIndex === undefined)
-          throw new Error(`A skin's folds read "${swing.bone}", which the pose lacks.`);
-        const parentIndex: number | undefined = restIndexByName.get(swing.parent);
-        if (parentIndex === undefined)
-          throw new Error(`A skin's folds read "${swing.parent}", which the pose lacks.`);
-        const restDirection: IAutoMovieVector3 = Q.rotateVector(
-          Q.multiply(Q.inverse(rest[parentIndex]!.worldRotation), rest[boneIndex]!.worldRotation),
-          swing.axis,
-        );
-        return { swing, boneIndex, parentIndex, restDirection };
-      }),
-  );
+  const readGains = AutoMovieGeometrySkinOffsetOperations.prepareSkinFoldGains(plainFolds, rest);
+  const plainPasses = Uint32Array.from(plainFolds, ({ passes }) => passes);
+  const widePasses = Uint32Array.from(wideFolds, ({ passes }) => passes);
+  // One point's overlapping supports. Only a change of winner needs
+  // another scan, so the patch never stores a point-by-fold matrix.
+  const working = new Int32Array(foldCount);
+  const shares = new Float64Array(foldCount);
 
-  // Mark moved vertices and their 1-ring triangle neighborhood once.
-  const isMoved: Uint8Array = new Uint8Array(vertexCount);
+  // The points of the patch, by their number in the graph. Those that fold come first: every
+  // copy of them is moved, and a face holds them. Their other neighbours follow.
+  const { groupOf, groupOffsets, groupVertices } = topology;
+  const isMoved: Uint8Array = new Uint8Array(positions.length / 3);
   for (let i: number = 0; i < movedAll.length; ++i) isMoved[movedAll[i]!] = 1;
-  const near: Uint8Array = new Uint8Array(vertexCount);
-  let patchTris: Int32Array;
-  if (precomputedPatchTris !== undefined) {
-    patchTris = precomputedPatchTris;
-    for (let t: number = 0; t < patchTris.length; ++t) near[patchTris[t]!] = 1;
-  } else {
-    const list: number[] = [];
-    for (let t: number = 0; t < indices.length; t += 3) {
-      const a: number = indices[t]!;
-      const b: number = indices[t + 1]!;
-      const c: number = indices[t + 2]!;
-      if (!isMoved[a] && !isMoved[b] && !isMoved[c]) continue;
-      near[a] = 1;
-      near[b] = 1;
-      near[c] = 1;
-      list.push(a, b, c);
-    }
-    patchTris = Int32Array.from(list);
+  const places: Int32Array = new Int32Array(groupOffsets.length - 1).fill(-1);
+  const patch: number[] = [];
+  for (let i: number = 0; i < movedAll.length; ++i) {
+    const point: number = groupOf[movedAll[i]!]!;
+    if (places[point] !== -1) continue;
+    if (topology.neighborOffsets[point] === topology.neighborOffsets[point + 1]) continue;
+    let whole: boolean = true;
+    for (let p: number = groupOffsets[point]!; p < groupOffsets[point + 1]!; ++p)
+      whole &&= isMoved[groupVertices[p]!] === 1;
+    if (whole) places[point] = patch.push(point) - 1;
   }
+  const candidateCount: number = patch.length;
+  const neighborOffsets: Int32Array = new Int32Array(candidateCount + 1);
+  const neighbors: number[] = [];
+  for (let g: number = 0; g < candidateCount; ++g) {
+    const point: number = patch[g]!;
+    const end: number = topology.neighborOffsets[point + 1]!;
+    for (let k: number = topology.neighborOffsets[point]!; k < end; ++k) {
+      const beside: number = topology.neighbors[k]!;
+      if (places[beside] === -1) places[beside] = patch.push(beside) - 1;
+      neighbors.push(places[beside]!);
+    }
+    neighborOffsets[g + 1] = neighbors.length;
+  }
+  const groupCount: number = patch.length;
 
-  // Compact the fold's physical groups in patch order. Include every
-  // copy of each point, even copies outside the incident faces.
-  const index: Int32Array = new Int32Array(vertexCount).fill(-1);
-  let groupCount = 0;
-  for (let v: number = 0; v < vertexCount; ++v) {
-    const id = groups === undefined ? v : groups[v]!;
-    if (near[v] && id >= 0 && index[id] === -1) index[id] = groupCount++;
-  }
-  const groupOf: Int32Array = new Int32Array(vertexCount).fill(-1);
-  const groupCounts: Int32Array = new Int32Array(groupCount);
-  for (let v: number = 0; v < vertexCount; ++v) {
-    const id: number = groups === undefined ? v : groups[v]!;
-    if (id < 0) continue;
-    const g: number = index[id]!;
-    if (g >= 0) {
-      groupOf[v] = g;
-      groupCounts[g] = groupCounts[g]! + 1;
-    }
-  }
-  const groupOffsets: Int32Array = new Int32Array(groupCount + 1);
-  for (let g: number = 0; g < groupCount; ++g)
-    groupOffsets[g + 1] = groupOffsets[g]! + groupCounts[g]!;
-  const groupVertices: Int32Array = new Int32Array(groupOffsets[groupCount]!);
-  const groupCursor: Int32Array = groupOffsets.slice(0, groupCount);
-  for (let v: number = 0; v < vertexCount; ++v) {
-    const g: number = groupOf[v]!;
-    if (g < 0) continue;
-    const write: number = groupCursor[g]!;
-    groupCursor[g] = write + 1;
-    groupVertices[write] = v;
-  }
-
-  // Candidate fold groups: every copy of the physical point belongs to `movedAll`.
-  const allMovedGroup: Uint8Array = new Uint8Array(groupCount);
-  const candidateGroups: number[] = [];
-  for (let g: number = 0; g < groupCount; ++g) {
-    const gStart: number = groupOffsets[g]!;
-    const gEnd: number = groupOffsets[g + 1]!;
-    let ok: boolean = gStart < gEnd;
-    for (let p: number = gStart; p < gEnd; ++p) {
-      if (!isMoved[groupVertices[p]!]) {
-        ok = false;
-        break;
-      }
-    }
-    if (ok) {
-      allMovedGroup[g] = 1;
-      candidateGroups.push(g);
-    }
-  }
-
-  // Build deduplicated directed neighbor CSR for fold-neighborhood groups using `patchTris` only.
-  const rawCounts: Int32Array = new Int32Array(groupCount);
-  for (let t: number = 0; t < patchTris.length; t += 3) {
-    const ga: number = groupOf[patchTris[t]!]!;
-    const gb: number = groupOf[patchTris[t + 1]!]!;
-    const gc: number = groupOf[patchTris[t + 2]!]!;
-    if (allMovedGroup[ga]) rawCounts[ga] = rawCounts[ga]! + 2;
-    if (allMovedGroup[gb]) rawCounts[gb] = rawCounts[gb]! + 2;
-    if (allMovedGroup[gc]) rawCounts[gc] = rawCounts[gc]! + 2;
-  }
-  const rawOffsets: Int32Array = new Int32Array(groupCount + 1);
-  for (let g: number = 0; g < groupCount; ++g)
-    rawOffsets[g + 1] = rawOffsets[g]! + rawCounts[g]!;
-  const rawNeighbors: Int32Array = new Int32Array(rawOffsets[groupCount]!);
-  const rawCursor: Int32Array = rawOffsets.slice(0, groupCount);
-  for (let t: number = 0; t < patchTris.length; t += 3) {
-    const ga: number = groupOf[patchTris[t]!]!;
-    const gb: number = groupOf[patchTris[t + 1]!]!;
-    const gc: number = groupOf[patchTris[t + 2]!]!;
-    if (allMovedGroup[ga]) {
-      let pa: number = rawCursor[ga]!;
-      rawNeighbors[pa++] = gb;
-      rawNeighbors[pa++] = gc;
-      rawCursor[ga] = pa;
-    }
-    if (allMovedGroup[gb]) {
-      let pb: number = rawCursor[gb]!;
-      rawNeighbors[pb++] = gc;
-      rawNeighbors[pb++] = ga;
-      rawCursor[gb] = pb;
-    }
-    if (allMovedGroup[gc]) {
-      let pc: number = rawCursor[gc]!;
-      rawNeighbors[pc++] = ga;
-      rawNeighbors[pc++] = gb;
-      rawCursor[gc] = pc;
-    }
-  }
-  const seenNb: Int32Array = new Int32Array(groupCount).fill(-1);
-  const neighborOffsets: Int32Array = new Int32Array(groupCount + 1);
-  let nbWrite: number = 0;
-  for (let g: number = 0; g < groupCount; ++g) {
-    neighborOffsets[g] = nbWrite;
-    const end: number = rawOffsets[g + 1]!;
-    for (let k: number = rawOffsets[g]!; k < end; ++k) {
-      const nb: number = rawNeighbors[k]!;
-      if (seenNb[nb] === g) continue;
-      seenNb[nb] = g;
-      rawNeighbors[nbWrite++] = nb;
-    }
-  }
-  neighborOffsets[groupCount] = nbWrite;
-  const neighbors: Int32Array = rawNeighbors.subarray(0, nbWrite);
-
-  // Representative source vertex for each welded group (first vertex in ascending order).
-  const groupRep: Int32Array = new Int32Array(groupCount);
-  for (let g: number = 0; g < groupCount; ++g)
-    groupRep[g] = groupVertices[groupOffsets[g]!]!;
+  // The first copy of a point stands for all of them.
+  const groupRep: Int32Array = Int32Array.from(
+    patch,
+    (point): number => groupVertices[groupOffsets[point]!]!,
+  );
 
   // Call-scoped scratch buffers reused across swing samples.
   const gains: Float64Array = new Float64Array(foldCount);
   const groupShares: Float64Array = new Float64Array(groupCount);
   const groupTurns: Uint32Array = new Uint32Array(groupCount);
-  const activeGroups: Int32Array = new Int32Array(candidateGroups.length);
+  const lastPass = new Uint32Array(candidateCount);
+  const activeGroups: Int32Array = new Int32Array(candidateCount);
   const groupStamp: Int32Array = new Int32Array(groupCount);
   const includedGroups: Int32Array = new Int32Array(groupCount);
   const points: Float64Array = new Float64Array(3 * groupCount);
   const next: Float64Array = new Float64Array(3 * groupCount);
-  const matrices: Float64Array = new Float64Array(9 * candidateGroups.length);
+  const matrices: Float64Array = new Float64Array(9 * candidateCount);
   const subsetBuf: Int32Array = new Int32Array(groupCount);
   let stamp: number = 0;
 
   // A pose determines the bend. The two widths differ only in pass
   // counts and in the positions at which their support is sampled.
   return (posed, shift, wide, plain): void => {
-    const resolveRotation = AutoMovieGeometrySkinning.prepareBoneRotation(posed);
-    let anyGain: boolean = false;
-    for (let k: number = 0; k < foldCount; ++k) {
-      const fold: IAutoMovieMeshSkinCorrectives.IFold = plainFolds[k]!;
-      const swings: readonly IIndexedFoldSwing[] = indexedSwings[k]!;
-      let maxBend: number = -Infinity;
-      for (let s: number = 0; s < swings.length; ++s) {
-        const entry: IIndexedFoldSwing = swings[s]!;
-        const now: IAutoMovieVector3 = Q.rotateVector(
-          Q.multiply(
-            Q.inverse(resolveRotation(entry.swing.parent, entry.parentIndex)),
-            resolveRotation(entry.swing.bone, entry.boneIndex),
-          ),
-          entry.swing.axis,
-        );
-        const bendVal: number = foldBendOf(
-          now,
-          entry.restDirection,
-          entry.swing.toward,
-        );
-        if (bendVal > maxBend) maxBend = bendVal;
-      }
-      const gain: number = U.smoothstep(
-        Math.min(1, Math.max(0, (maxBend - fold.from) / (fold.to - fold.from))),
-      );
-      gains[k] = gain;
-      if (gain !== 0) anyGain = true;
-    }
-    if (!anyGain) return;
-    evaluate(wideFolds, posed, shift, wide);
-    if (plain) evaluate(plainFolds, posed, undefined, plain);
+    if (!readGains(posed, gains)) return;
+    evaluate(widePasses, posed, shift, wide);
+    if (plain) evaluate(plainPasses, posed, undefined, plain);
   };
 
   function evaluate(
-    folds: readonly IAutoMovieMeshSkinCorrectives.IFold[],
+    passes: Uint32Array,
     posed: readonly IAutoMovieResolvedBone[],
     shift: Float64Array | undefined,
     offsets: Float64Array,
@@ -1301,36 +1014,40 @@ function prepareHoistedFoldPair(
     let activeCount: number = 0;
     let includedCount: number = 0;
     let mostPasses: number = 0;
-    for (let ci: number = 0; ci < candidateGroups.length; ++ci) {
-      const g: number = candidateGroups[ci]!;
-      if (neighborOffsets[g] === neighborOffsets[g + 1]) continue;
-      const v: number = groupRep[g]!;
-      const px: number = shift === undefined ? positions[3 * v]! : positions[3 * v]! + shift[3 * v]!;
-      const py: number = shift === undefined ? positions[3 * v + 1]! : positions[3 * v + 1]! + shift[3 * v + 1]!;
-      const pz: number = shift === undefined ? positions[3 * v + 2]! : positions[3 * v + 2]! + shift[3 * v + 2]!;
-      let best: number = 0;
-      let passCount: number = 0;
-      for (let k: number = 0; k < foldCount; ++k) {
-        const gain: number = gains[k]!;
-        if (gain === 0) continue;
-        const { center, radius, plateau, share: whole, passes } = folds[k]!;
-        const s: number =
-          whole *
-          foldBell((px - center.x) / radius.x, plateau) *
-          foldBell((py - center.y) / radius.y, plateau) *
-          foldBell((pz - center.z) / radius.z, plateau);
-        if (s <= 0) continue;
-        const weighted: number = gain * s;
-        if (weighted <= best) continue;
-        best = weighted;
-        passCount = passes;
+    // During one Jacobi pass every point reads the same old neighbours.
+    // Once a winning fold expires, a weaker longer fold can take over.
+    function schedule(g: number, spent: number): boolean {
+      const v = groupRep[g]!;
+      const px = positions[3 * v]! + (shift?.[3 * v] ?? 0);
+      const py = positions[3 * v + 1]! + (shift?.[3 * v + 1] ?? 0);
+      const pz = positions[3 * v + 2]! + (shift?.[3 * v + 2] ?? 0);
+      let count = 0;
+      let last = 0;
+      for (let k = 0; k < foldCount; ++k) {
+        if (gains[k] === 0 || passes[k]! <= spent) continue;
+        const { center, radius, plateau, share } = plainFolds[k]!;
+        const value = share *
+          AutoMovieGeometrySkinOffsetOperations.foldBell((px - center.x) / radius.x, plateau) *
+          AutoMovieGeometrySkinOffsetOperations.foldBell((py - center.y) / radius.y, plateau) *
+          AutoMovieGeometrySkinOffsetOperations.foldBell((pz - center.z) / radius.z, plateau);
+        if (value <= 0) continue;
+        working[count] = k;
+        shares[count++] = value;
+        last = Math.max(last, passes[k]!);
       }
-      if (passCount <= 0) continue;
-      groupShares[g] = best;
-      groupTurns[g] = passCount;
-      activeGroups[activeCount] = g;
-      ++activeCount;
-      if (passCount > mostPasses) mostPasses = passCount;
+      const at = AutoMovieGeometrySkinOffsetOperations.pickWorkingFold(gains, passes, working, shares, 0, count, spent);
+      if (at < 0) return false;
+      const winner = working[at]!;
+      groupShares[g] = gains[winner]! * shares[at]!;
+      groupTurns[g] = passes[winner]!;
+      lastPass[g] = last;
+      return true;
+    }
+    for (let g: number = 0; g < candidateCount; ++g) {
+      if (!schedule(g, 0)) continue;
+      const v = groupRep[g]!;
+      activeGroups[activeCount++] = g;
+      mostPasses = Math.max(mostPasses, lastPass[g]!);
       if (groupStamp[g] !== stamp) {
         groupStamp[g] = stamp;
         includedGroups[includedCount] = g;
@@ -1378,7 +1095,7 @@ function prepareHoistedFoldPair(
     for (let pass: number = 0; pass < mostPasses; ++pass) {
       for (let a: number = 0; a < activeCount; ++a) {
         const g: number = activeGroups[a]!;
-        if (groupTurns[g]! <= pass) continue;
+        if (lastPass[g]! <= pass || (groupTurns[g]! <= pass && !schedule(g, pass))) continue;
         let sx: number = 0;
         let sy: number = 0;
         let sz: number = 0;
@@ -1415,41 +1132,12 @@ function prepareHoistedFoldPair(
       const dx: number = points[gOff]! - blendedFull[rOff]!;
       const dy: number = points[gOff + 1]! - blendedFull[rOff + 1]!;
       const dz: number = points[gOff + 2]! - blendedFull[rOff + 2]!;
-      const gStart: number = groupOffsets[g]!;
-      const gEnd: number = groupOffsets[g + 1]!;
-      for (let p: number = gStart; p < gEnd; ++p)
-        restoreSkinShift(matrices, 9 * a, dx, dy, dz, offsets, 3 * groupVertices[p]!);
+      const point: number = patch[g]!;
+      const gEnd: number = groupOffsets[point + 1]!;
+      for (let p: number = groupOffsets[point]!; p < gEnd; ++p)
+        AutoMovieGeometrySkinOffsetOperations.restoreSkinOffset(matrices, 9 * a, dx, dy, dz, offsets, 3 * groupVertices[p]!);
     }
   }
-}
-
-function foldBell(distance: number, plateau: number): number {
-  return U.smoothstep(
-    Math.min(1, Math.max(0, (1 - Math.abs(distance)) / (1 - plateau))),
-  );
-}
-
-function foldBendOf(
-  now: IAutoMovieVector3,
-  restDir: IAutoMovieVector3,
-  toward: IAutoMovieVector3,
-): number {
-  const angle: number =
-    2 *
-    AutoMovieGeometryMath.atan2(
-      AutoMovieGeometryMath.hypot(now.x - restDir.x, now.y - restDir.y, now.z - restDir.z),
-      AutoMovieGeometryMath.hypot(now.x + restDir.x, now.y + restDir.y, now.z + restDir.z),
-    );
-  const along: number = now.x * restDir.x +
-    now.y * restDir.y +
-    now.z * restDir.z;
-  const x: number = now.x - along * restDir.x;
-  const y: number = now.y - along * restDir.y;
-  const z: number = now.z - along * restDir.z;
-  const across: number = AutoMovieGeometryMath.hypot(x, y, z);
-  return across === 0
-    ? 0
-    : (angle * Math.max(0, x * toward.x + y * toward.y + z * toward.z)) / across;
 }
 
 /** The end of a swing is found to this angle, degrees. A thigh of half a metre then ends within a tenth of a millimetre. */
@@ -1457,6 +1145,12 @@ const NEAR: number = 0.01;
 
 /** Shapes from rest to one end of a swing. Own: with three, the swing between two is straight enough. */
 const STEPS: number = 3;
+
+/**
+ * How the skin comes back to its bones. Own: with the exponent 1/2, a bone that the skin has not
+ * left holds it back. A second bone counts from one part in a hundred on and fully from five.
+ */
+const HOLD: AutoMovieGeometrySkinning.ISkinHoldRule = { halvings: 1, alone: 0.01, whole: 0.05 };
 
 /** Way that the skin has to come back before a side of a ball gets shapes, metres. Own. */
 const SEEN: number = 0.01;

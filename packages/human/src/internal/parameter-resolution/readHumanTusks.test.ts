@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { IAutoMovieHumanTusk } from "@automovie/interface";
 import { test } from "vitest";
 
-import { AutoMovieHumanParameters as Human } from "../../index";
+import { AutoMovieHumanParameters } from "../../index";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
 
 test("tusk selection keeps independent roots through author correction and replay", (): void => {
@@ -15,13 +15,13 @@ test("tusk selection keeps independent roots through author correction and repla
   };
   const given = createHumanParameterExample();
   const admit = (tusks: unknown[]) =>
-    Human.decode(JSON.stringify({ ...given, design: { parts: { tusks } } }));
+    AutoMovieHumanParameters.decode(JSON.stringify({ ...given, design: { parts: { tusks } } }));
   const pair = admit([left, right]);
   assert.ok(pair.success);
   assert.deepEqual(pair.value.parameters.design?.parts?.tusks, [left, right]);
   assert.ok(Object.isFrozen(pair.value.parameters.design?.parts?.tusks));
   assert.ok(Object.isFrozen(pair.value.parameters.design?.parts?.tusks?.[0]));
-  assert.deepEqual(Human.restore(pair.value.identity).value, pair.value);
+  assert.deepEqual(AutoMovieHumanParameters.restore(pair.value.identity).value, pair.value);
   const partial = admit([
     left,
     { ...left, curvature: 30 },
@@ -33,5 +33,5 @@ test("tusk selection keeps independent roots through author correction and repla
   assert.deepEqual(partial.errors.map(({ path }) => path), [
     "1.root", "2.root", "2.exposedLength", "2.splay", "2.curvature", "2.taper",
   ].map((suffix) => "$.design.parts.tusks." + suffix));
-  assert.deepEqual(admit([]).value, Human.admit(given).value);
+  assert.deepEqual(admit([]).value, AutoMovieHumanParameters.admit(given).value);
 });

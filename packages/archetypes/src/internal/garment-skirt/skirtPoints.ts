@@ -1,8 +1,8 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSkirt as Skirt } from "../../models/garment/AutoMovieArchetypeSkirt";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeSkirt } from "../../models/garment/AutoMovieArchetypeSkirt";
 import { thirdBetween } from "../garment-pattern/thirdBetween";
-import { waistDart } from "../garment-pattern/waistDart";
 
 /**
  * The construction points of one quarter of a skirt.
@@ -22,7 +22,7 @@ import { waistDart } from "../garment-pattern/waistDart";
  *   corner stands above the centre's in its skirt
  */
 export function skirtPoints(
-  bows: Skirt.IBlock["side"],
+  bows: AutoMovieArchetypeSkirt.IBlock["side"],
   length: string,
   face: "front" | "back",
   side: "left" | "right",
@@ -184,7 +184,7 @@ function dartPoints(
       about: `${side}.waist`,
       degrees: -across,
     },
-    ...waistDart({
+    ...AutoMovieArchetypeGarment.waistDart({
       name: (id) => `${side}.${id}`,
       turn: sign,
       when,

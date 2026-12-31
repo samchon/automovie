@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieRig, IAutoMovieRigJoint, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -134,10 +134,10 @@ test("a body on its palms and toes goes down and up with its elbows, each pass l
   for (const pass of passes) for (const [second, reach] of [[2 * pass + 1, Math.sqrt(UPPER * UPPER + LOWER * LOWER)], [2 * pass + 2, UPPER + LOWER]] as const) {
     const frames = reader.read({ second, side: "right" });
     const at = (name: string): IAutoMovieVector3 => frames[names.indexOf(name)]!.at.position;
-    for (const [end, place] of ends) if (V.distance(at(end), place) > 0.001) misses.push(`${end} at ${second}: ${V.distance(at(end), place)} m off`);
+    for (const [end, place] of ends) if (AutoMovieGeometryVector3.distance(at(end), place) > 0.001) misses.push(`${end} at ${second}: ${AutoMovieGeometryVector3.distance(at(end), place)} m off`);
     // By the law of cosines, from the two bars and the angle between them.
     for (const [side] of SIDES) {
-      const length: number = V.distance(at(`${side}Shoulder`), at(`${side}Wrist`));
+      const length: number = AutoMovieGeometryVector3.distance(at(`${side}Shoulder`), at(`${side}Wrist`));
       if (Math.abs(length - reach) > 0.003) misses.push(`${side} arm at ${second}: ${length} m for ${reach}`);
     }
   }

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -27,6 +27,7 @@ import { roundCorners } from "./roundCorners";
  * @param interval From the second at which the coordinate stands at its value on.
  * @param tolerance Greatest difference of two values of a coordinate that are one.
  * @param shortest Seconds below which nothing is halved any more.
+ * @param tell Receives the coordinate and both ends of what was written of the bound without a proof.
  * @returns The coordinate with its curve over the interval, `null` when nothing pushes it, and
  *   `undefined` while more than one coordinate is open.
  */
@@ -38,6 +39,7 @@ export function followRange(
   interval: IAutoMovieMotionInterval,
   tolerance: (coordinate: number) => number,
   shortest: number,
+  tell?: (coordinate: number, start: number, end: number) => void,
 ): readonly [coordinate: number, curve: IAutoMovieStagedCurve] | null | undefined {
   if (coupling.type !== "sum" || coupling.least === coupling.most) return null;
   const { least, most, coordinates, factors } = coupling;
@@ -49,12 +51,12 @@ export function followRange(
     least: bound,
     most: bound,
   };
-  const open: readonly number[] = Room.followersOf(edge).filter(
+  const open: readonly number[] = AutoMovieGeometryRigRoomOperations.followersOf(edge).filter(
     (one: number): boolean => !isKnown(one),
   );
   if (open.length === 0) return null;
   const follower: number = open[0]!;
-  const leaders: readonly number[] = Room.leadersOf(edge, follower);
+  const leaders: readonly number[] = AutoMovieGeometryRigRoomOperations.leadersOf(edge, follower);
   if (!leaders.every(isKnown)) return undefined;
   const near: number = tolerance(follower);
   const laid: IAutoMovieStagedCurve | Float64Array | null = followLed(
@@ -64,6 +66,8 @@ export function followRange(
     interval,
     near,
     shortest,
+    undefined,
+    (start: number, end: number): void => tell?.(follower, start, end),
   );
   if (laid === null || laid instanceof Float64Array) return null;
 

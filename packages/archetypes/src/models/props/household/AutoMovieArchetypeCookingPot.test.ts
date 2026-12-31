@@ -2,12 +2,12 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { assertDetailNear } from "../../../internal/test/archetypes/assertDetailNear";
 import { AutoMovieArchetypeCookingPot } from "./AutoMovieArchetypeCookingPot";
 
 const compiles = (declaration: IAutoMovieModelDeclaration): boolean =>
-  compiler.model.compile(declaration).success;
+  archetypeFamilyCompiler.model.compile(declaration).success;
 const names = (nodes: readonly { readonly id: string }[] = []): string[] =>
   nodes.map(({ id }) => id).sort();
 

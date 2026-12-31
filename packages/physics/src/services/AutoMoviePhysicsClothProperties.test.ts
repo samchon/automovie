@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
 import { AutoMoviePhysicsClothProperties } from "../index";
-import { acceptedProperty as accepted } from "../internal/test/acceptedProperty";
+import { acceptedProperty } from "../internal/test/acceptedProperty";
 
 function binary(exponent: number): number {
   return AutoMovieGeometryMath.pow(2, exponent);
@@ -100,12 +100,12 @@ describe("General cloth flexural rigidity and thickness properties", (): void =>
 
     const decompose = vi.spyOn(AutoMovieGeometryMath, "decomposeFiniteBinary64");
     try {
-      accepted(law.flexuralRigidity({ density: 0.3, gravity: 9.80665, bendingLength: 0.025 }));
-      accepted(law.bendingLength({ density: 0.3, gravity: 9.80665, bending: 4e-5 }));
+      acceptedProperty(law.flexuralRigidity({ density: 0.3, gravity: 9.80665, bendingLength: 0.025 }));
+      acceptedProperty(law.bendingLength({ density: 0.3, gravity: 9.80665, bending: 4e-5 }));
       assert.equal(decompose.mock.calls.length, 0);
-      accepted(law.flexuralRigidity({ density: binary(600), gravity: binary(600), bendingLength: binary(-400) }));
+      acceptedProperty(law.flexuralRigidity({ density: binary(600), gravity: binary(600), bendingLength: binary(-400) }));
       assert.equal(decompose.mock.calls.length, 3);
-      accepted(law.bendingLength({ density: binary(600), gravity: binary(600), bending: 1 }));
+      acceptedProperty(law.bendingLength({ density: binary(600), gravity: binary(600), bending: 1 }));
       assert.equal(decompose.mock.calls.length, 6);
     } finally {
       decompose.mockRestore();
@@ -122,7 +122,7 @@ describe("General cloth flexural rigidity and thickness properties", (): void =>
       [1, 1, binary(341), binary(1023)],
     ] as const) {
       const measurements = { density, gravity, bendingLength };
-      const rigidity: number = accepted(AutoMoviePhysicsClothProperties.flexuralRigidity(measurements));
+      const rigidity: number = acceptedProperty(AutoMoviePhysicsClothProperties.flexuralRigidity(measurements));
       assert.ok(nclose(rigidity / expected, 1, 1e-12));
       const sheet = AutoMoviePhysicsClothProperties.prepare({ ...measurements, thickness: 1 });
       assert.equal(sheet.success, true);
@@ -143,7 +143,7 @@ describe("General cloth flexural rigidity and thickness properties", (): void =>
       [Number.MIN_VALUE, Number.MIN_VALUE, binary(921), binary(1023)],
       [Number.MIN_VALUE, Number.MIN_VALUE, binary(924) * (1 - Number.EPSILON), Number.MAX_VALUE],
     ] as const) {
-      const length: number = accepted(AutoMoviePhysicsClothProperties.bendingLength({
+      const length: number = acceptedProperty(AutoMoviePhysicsClothProperties.bendingLength({
         density, gravity, bending,
       }));
       assert.ok(nclose(length / expected, 1, 1e-12));
@@ -177,15 +177,15 @@ describe("General cloth flexural rigidity and thickness properties", (): void =>
     const direct = law.prepare({ ...tiny, thickness: 1, bending: 1 });
     assert.equal(direct.success, true);
     assert.equal(direct.value.bending, 1);
-    assert.equal(accepted(law.bendingLength({ ...light, bending: 0 })), 0);
-    assert.equal(accepted(law.flexuralRigidity({ ...huge, bendingLength: 0 })), 0);
+    assert.equal(acceptedProperty(law.bendingLength({ ...light, bending: 0 })), 0);
+    assert.equal(acceptedProperty(law.flexuralRigidity({ ...huge, bendingLength: 0 })), 0);
   });
 
   test("distinguishes zero bending from invalid measurements in both directions", (): void => {
     const law = AutoMoviePhysicsClothProperties;
     const weight = { density: 0.3, gravity: 1.62 };
-    assert.equal(accepted(law.flexuralRigidity({ ...weight, bendingLength: 0 })), 0);
-    assert.equal(accepted(law.bendingLength({ ...weight, bending: 0 })), 0);
+    assert.equal(acceptedProperty(law.flexuralRigidity({ ...weight, bendingLength: 0 })), 0);
+    assert.equal(acceptedProperty(law.bendingLength({ ...weight, bending: 0 })), 0);
     for (const bad of [-1, -Number.MIN_VALUE]) {
       for (const result of [
         law.flexuralRigidity({ density: 0, gravity: 0, bendingLength: bad }),
@@ -207,13 +207,13 @@ describe("General cloth flexural rigidity and thickness properties", (): void =>
       [0.45, 9.80665, 0.032],
       [0.3, 1.62, 0.04],
     ] as const) {
-      const bending: number = accepted(AutoMoviePhysicsClothProperties.flexuralRigidity({
+      const bending: number = acceptedProperty(AutoMoviePhysicsClothProperties.flexuralRigidity({
         density,
         gravity,
         bendingLength: c,
       }));
       assert.ok(nclose(bending, density * gravity * c * c * c, 1e-12));
-      const recovered: number = accepted(AutoMoviePhysicsClothProperties.bendingLength({
+      const recovered: number = acceptedProperty(AutoMoviePhysicsClothProperties.bendingLength({
         density,
         gravity,
         bending,
@@ -233,6 +233,16 @@ describe("General cloth flexural rigidity and thickness properties", (): void =>
       assert.ok(result.value.thickness > 0 && result.value.thickness < Infinity);
       assert.ok(result.value.bending < Infinity);
     }
+    // Water of so little mass has no representable thickness, and a stated one needs no water.
+    const light = { density: Number.MIN_VALUE, bending: 1 };
+    const lost = AutoMoviePhysicsClothProperties.prepare(light);
+    assert.ok(!lost.success);
+    assert.equal(lost.value.thickness, 0);
+    assert.deepEqual(lost.errors.map(({ kind, value }) => [kind, value]), [["range", Number.MIN_VALUE]]);
+    assert.deepEqual(lost.warnings?.map(({ kind }) => kind), ["missing"]);
+    const thin = AutoMoviePhysicsClothProperties.prepare({ ...light, thickness: 0.001 });
+    assert.equal(thin.success, true);
+    assert.equal(thin.value.thickness, 0.001);
   });
 
   test("resolves explicit thickness, bulk density, bending, and bending length without findings", (): void => {
@@ -344,10 +354,10 @@ describe("General cloth flexural rigidity and thickness properties", (): void =>
     const sL: number = 3.5;
     const sM: number = 2.25;
     const sT: number = 1.75;
-    const rigidity = accepted(AutoMoviePhysicsClothProperties.flexuralRigidity({
+    const rigidity = acceptedProperty(AutoMoviePhysicsClothProperties.flexuralRigidity({
       density: 0.28, gravity: 9.80665, bendingLength: 0.025,
     }));
-    const rescaled = accepted(AutoMoviePhysicsClothProperties.flexuralRigidity({
+    const rescaled = acceptedProperty(AutoMoviePhysicsClothProperties.flexuralRigidity({
       density: 0.28 * sM / (sL * sL), gravity: 9.80665 * sL / (sT * sT), bendingLength: 0.025 * sL,
     }));
     assert.ok(nclose(rescaled / rigidity, (sM * sL * sL) / (sT * sT), 1e-12));
@@ -371,7 +381,7 @@ describe("General cloth flexural rigidity and thickness properties", (): void =>
         1e-12,
       ),
     );
-    const recoveredLength: number = accepted(AutoMoviePhysicsClothProperties.bendingLength({
+    const recoveredLength: number = acceptedProperty(AutoMoviePhysicsClothProperties.bendingLength({
       density: 0.28 * (sM / (sL * sL)),
       gravity: 9.80665 * (sL / (sT * sT)),
       bending: scaled.value.bending,

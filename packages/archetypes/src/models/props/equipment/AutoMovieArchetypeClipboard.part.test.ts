@@ -6,7 +6,7 @@ import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertD
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeClipboard as Clipboard } from "./AutoMovieArchetypeClipboard";
+import { AutoMovieArchetypeClipboard } from "./AutoMovieArchetypeClipboard";
 
 // The clip's tail ends 12 mm over the board of 3 mm. Its sheet of 1 mm is rolled into a bead of
 // 2.4 mm at high detail, so the height is known within 0.7 mm.
@@ -14,14 +14,14 @@ test.each([
   ["56055", 0.168],
   ["604037", 0.19],
 ] as const)("lays the clipboard %s down and opens its clip", (model, kg) =>
-  assertObjectPart(Clipboard.part({ model }), {
+  assertObjectPart(AutoMovieArchetypeClipboard.part({ model }), {
     kg,
     size: [0.232, 0.0167, 0.349],
     tolerance: 8e-4,
   }));
 
 test("opens the clip of the clipboard about its hinge", () =>
-  readObjects({ board: Clipboard.part() }, ({ site }) => {
+  readObjects({ board: AutoMovieArchetypeClipboard.part() }, ({ site }) => {
     // The hinge stands 8 mm over the board and 12 mm before its far edge.
     const [hinge, back] = [0.011, -0.1625];
     const angle: number = (50 * Math.PI) / 180;
@@ -43,7 +43,7 @@ test("opens the clip of the clipboard about its hinge", () =>
   }));
 
 test("raises the lever by a third of the drawn tail above a hinge of the same height", () =>
-  assertDrawnSizes(({ clipTail }) => Clipboard.part({
+  assertDrawnSizes(({ clipTail }) => AutoMovieArchetypeClipboard.part({
     clipTail, clipRise: clipTail, thickness: 0.003, clipThickness: 0.001,
   }), {
     clipTail: {
@@ -53,7 +53,7 @@ test("raises the lever by a third of the drawn tail above a hinge of the same he
   }));
 
 test("draws the sizes of the clipboard", () =>
-  assertDrawnSizes((drawn) => Clipboard.part(drawn), {
+  assertDrawnSizes((drawn) => AutoMovieArchetypeClipboard.part(drawn), {
     width: { band: trialBand(0.16, 0.3), read: ({ extent }) => extent.max.x - extent.min.x },
     length: { band: trialBand(0.25, 0.45), read: ({ extent }) => extent.max.z - extent.min.z },
     thickness: { band: trialBand(0.002, 0.005), read: ({ site }) => site("face")[1] },
@@ -61,7 +61,7 @@ test("draws the sizes of the clipboard", () =>
 
 test("weighs a clipboard of the published sizes by its matter", () =>
   readObjects(
-    { same: Clipboard.part({ width: 0.232 }), told: Clipboard.part({ width: 0.2, kg: 0.15 }) },
+    { same: AutoMovieArchetypeClipboard.part({ width: 0.232 }), told: AutoMovieArchetypeClipboard.part({ width: 0.2, kg: 0.15 }) },
     ({ weigh }) => {
       const kg: number = weigh("same").mass;
       assert.ok(Math.abs(kg - 0.168) <= 0.005, `${kg} kg`);

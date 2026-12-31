@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryLoftAssembly as Assembly,
+  AutoMovieGeometryLoftAssembly,
   AutoMovieGeometryMath,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
@@ -17,20 +17,20 @@ import { trimHumanSkin } from "../skin-rig/trimHumanSkin";
 import type { IHumanSkinPivot } from "./IHumanSkinPivot";
 import { bindHumanBodySkin } from "./bindHumanBodySkin";
 
-const plane: Assembly.IPlane = { point: [0, 0, 0], normal: [1, 0, 0] };
+const plane: AutoMovieGeometryLoftAssembly.IPlane = { point: [0, 0, 0], normal: [1, 0, 0] };
 const still = { x: 0, y: 0, z: 0, w: 1 };
 const rest = { translation: { x: 0, y: 0, z: 0 }, rotation: still, scale: { x: 1, y: 1, z: 1 } };
 
 type Region = "shoulder" | "hand" | "foot";
 
 /** Short round patches in the loft frame, millimetres left, up and forward. */
-function patches(region: Region, shift: number): Assembly.INode {
-  const children: Assembly.INode[] = [];
+function patches(region: Region, shift: number): AutoMovieGeometryLoftAssembly.INode {
+  const children: AutoMovieGeometryLoftAssembly.INode[] = [];
   function patch(name: string, x: number, radius: number, front: number): void {
     const { sin, cos } = AutoMovieGeometryMath;
     const z: number = front + shift;
     const places: number[] = Array.from({ length: 7 }, (_, i) => (i + 1) / 8);
-    const sketch: Assembly.ISketch = {
+    const sketch: AutoMovieGeometryLoftAssembly.ISketch = {
       detail: 1.5, places, start: [x, -radius, z], end: [x, radius, z],
       rows: places.map((t) => Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => {
         const r: number = radius * sin(Math.PI * t);
@@ -39,7 +39,7 @@ function patches(region: Region, shift: number): Assembly.INode {
     };
     children.push({ type: "part", name, sketch });
     if (x > 0) children.push({
-      type: "part", name: name + ".right", sketch, places: [Assembly.reflection(plane)],
+      type: "part", name: name + ".right", sketch, places: [AutoMovieGeometryLoftAssembly.reflection(plane)],
     });
   }
   if (region === "shoulder") {
@@ -93,12 +93,12 @@ function skeleton(region: Region) {
 for (const region of ["shoulder", "hand", "foot"] as const) {
   test(`binds the transferred ${region} to its own side and follows the target surface on edit and undo`, () => {
     const rig = skeleton(region);
-    const { net, mesh } = Assembly.prepareNet(patches(region, 0), plane);
+    const { net, mesh } = AutoMovieGeometryLoftAssembly.prepareNet(patches(region, 0), plane);
     assert.ok(net.crossings.length > 0);
     const indices = mesh.indices.slice();
     const owners = humanSurfaceOwners(net.parts);
     function bind(shift: number) {
-      const target = Assembly.carry(net, patches(region, shift), plane);
+      const target = AutoMovieGeometryLoftAssembly.carry(net, patches(region, shift), plane);
       assert.equal(target.incompatible, null);
       assert.deepEqual(target.lost, []);
       assert.deepEqual(target.added, []);

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
@@ -137,8 +137,8 @@ export function easeClearRates(
       const coefficients = new Float64Array(4 * count);
       for (let i = 0; i < count; ++i) {
         const h = times[i + 1]! - times[i]!;
-        Cubic.writeCubicPiece(coefficients, 4 * i, h, values[i]!, chosen[i]!, values[i + 1]!, chosen[i + 1]!);
-        const range = Cubic.cubicRange(coefficients, 4 * i, 0, h);
+        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 4 * i, h, values[i]!, chosen[i]!, values[i + 1]!, chosen[i + 1]!);
+        const range = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, 4 * i, 0, h);
         if (dir > 0) {
           if (range.least < Math.min(values[i]!, values[i + 1]!) - tolerance) return null;
         } else if (range.greatest > Math.max(values[i]!, values[i + 1]!) + tolerance)
@@ -168,8 +168,8 @@ function peak({ times, coefficients }: IAutoMovieStagedCurve): number {
   let high: number = 0;
   for (let i = 1; i < times.length; ++i) {
     const at = 4 * (i - 1);
-    high = Math.max(high, Math.abs(Cubic.cubicAcceleration(coefficients, at, 0)),
-      Math.abs(Cubic.cubicAcceleration(coefficients, at, times[i]! - times[i - 1]!)));
+    high = Math.max(high, Math.abs(AutoMovieGeometryCubicPieceOperations.cubicAcceleration(coefficients, at, 0)),
+      Math.abs(AutoMovieGeometryCubicPieceOperations.cubicAcceleration(coefficients, at, times[i]! - times[i - 1]!)));
   }
   return high;
 }

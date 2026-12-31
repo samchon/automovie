@@ -2,7 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { listArchetypeFaults } from "../../../executable/cases/internal/listArchetypeFaults";
 import { AutoMovieArchetypeCarryBasket } from "../container/AutoMovieArchetypeCarryBasket";
 import { AutoMovieArchetypeServingTray } from "./AutoMovieArchetypeServingTray";
@@ -11,7 +11,7 @@ const basket = { model: "risatorp25", mass: 0.55, wall: 0.012 } as const;
 const tray = { model: "smorling", wall: 0.012 } as const;
 
 function faults(declaration: IAutoMovieModelDeclaration) {
-  const result = compiler.model.compile(declaration);
+  const result = archetypeFamilyCompiler.model.compile(declaration);
   assert.ok(!result.success, declaration.name ?? declaration.id);
   return listArchetypeFaults(result);
 }

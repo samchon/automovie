@@ -1,8 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
-import { scaled as mul } from "../authored-measures/scaled";
-import { sum as add } from "../authored-measures/sum";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { RITUAL_PROPS_COLORS } from "./RITUAL_PROPS_COLORS";
 import { RITUAL_PROPS_OPTIONS } from "./RITUAL_PROPS_OPTIONS";
@@ -23,8 +23,8 @@ export function createIncenseStick(
   const coated = { dimension: "coatedDiameter" } as const;
   const bare = { dimension: "bareLength" } as const;
   const mass = { dimension: "mass" } as const;
-  const coreRadius = mul(0.5, core);
-  const coatedRadius = mul(0.5, coated);
+  const coreRadius = scaled(0.5, core);
+  const coatedRadius = scaled(0.5, coated);
 
   return {
     type: "model",
@@ -81,7 +81,7 @@ export function createIncenseStick(
           type: "tube",
           stations: [
             { y: length, outer: coatedRadius },
-            { y: add(length, coated), outer: coreRadius },
+            { y: sum(length, coated), outer: coreRadius },
           ],
         },
         color: painted.ember,
@@ -94,7 +94,7 @@ export function createIncenseStick(
         at: {
           part: "core",
           align: { y: "min" },
-          offset: { y: mul(0.5, bare) },
+          offset: { y: scaled(0.5, bare) },
           axes: "model",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },

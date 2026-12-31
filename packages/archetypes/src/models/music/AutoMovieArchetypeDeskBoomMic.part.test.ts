@@ -4,13 +4,13 @@ import { test } from "vitest";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeDeskBoomMic as Boom } from "./AutoMovieArchetypeDeskBoomMic";
+import { AutoMovieArchetypeDeskBoomMic } from "./AutoMovieArchetypeDeskBoomMic";
 
 // Under the desk's top the clamp reaches 42 mm, and the elbow's ball ends at 0.403 m. From the
 // spine at -12 mm it goes to the pop filter's face at 0.601 m. The flat sectors of the rounds
 // leave at most 1.1 mm of the filter.
 test("clamps the desk boom to a table and moves each of its joints to both limits", () =>
-  assertObjectPart(Boom.part(), {
+  assertObjectPart(AutoMovieArchetypeDeskBoomMic.part(), {
     kg: 1.6,
     foot: -0.042,
     size: [0.14, 0.445, 0.613],
@@ -18,29 +18,29 @@ test("clamps the desk boom to a table and moves each of its joints to both limit
   }));
 
 test("faces the arm grip along the free length of a 3:4 boom", () => {
-  const sizes = { ...Boom.REFERENCE, lowerRise: 0.3, lowerReach: 0.4 };
-  readObjects({ boom: Boom.part({ lowerRise: 0.3, lowerReach: 0.4 }) }, ({ compiler, site }) => {
+  const sizes = { ...AutoMovieArchetypeDeskBoomMic.REFERENCE, lowerRise: 0.3, lowerReach: 0.4 };
+  readObjects({ boom: AutoMovieArchetypeDeskBoomMic.part({ lowerRise: 0.3, lowerReach: 0.4 }) }, ({ compiler, site }) => {
     const grip = site("boom", "armGrip");
     assertTriple(grip.along, [0, 0.6, 0.8], "arm");
     assertTriple(grip.out, [1, 0, 0], "side");
-    const model = compiler.model.product(Boom.create(sizes), { type: "affordances" });
+    const model = compiler.model.product(AutoMovieArchetypeDeskBoomMic.create(sizes), { type: "affordances" });
     assert.ok(model.success, JSON.stringify(model.success ? [] : model.errors));
     const contact = model.value.find(({ id }) => id === "armGrip")?.surface;
     assert.ok(contact?.type === "line");
     const length = Math.abs(contact.points[1]!.x - contact.points[0]!.x);
-    assert.ok(Math.abs(length - 0.5 * Boom.BUILD.springs.lower.from) < 1e-8);
+    assert.ok(Math.abs(length - 0.5 * AutoMovieArchetypeDeskBoomMic.BUILD.springs.lower.from) < 1e-8);
   });
 });
 
 test("weighs a desk boom of stated sizes by its matter", () =>
-  readObjects({ boom: Boom.part({ micLength: 0.16 }) }, ({ weigh }) => {
+  readObjects({ boom: AutoMovieArchetypeDeskBoomMic.part({ micLength: 0.16 }) }, ({ weigh }) => {
     // The stated length is the reference one, so the matter has to give the reference mass.
     const { mass } = weigh("boom");
     assert.ok(Math.abs(mass - 1.6) <= 0.016, `${mass} kg`);
   }));
 
 test("carries the microphone of the desk boom through every joint below it", () =>
-  readObjects({ boom: Boom.part() }, ({ site }) => {
+  readObjects({ boom: AutoMovieArchetypeDeskBoomMic.part() }, ({ site }) => {
     // The shoulder is 92 mm high and 35 mm in, the elbow at 392 and 185 mm, the arm's end at 312
     // and 465 mm, and the microphone hangs 50 mm under it.
     const rest = site("boom", "micMount");
@@ -67,7 +67,7 @@ test("carries the microphone of the desk boom through every joint below it", () 
   }));
 
 test("takes the pop filter off the desk boom and leaves its microphone", () =>
-  readObjects({ boom: Boom.part() }, ({ site }) => {
+  readObjects({ boom: AutoMovieArchetypeDeskBoomMic.part() }, ({ site }) => {
     const off = { popRemoval: 0.1 };
     assertTriple(site("boom", "popFilterFace").at, [0, 0.262, 0.601], "filter");
     assertTriple(site("boom", "popFilterFace", off).at, [0, 0.262, 0.701], "filter off");
@@ -86,11 +86,11 @@ test("takes the pop filter off the desk boom and leaves its microphone", () =>
 
 test("the boom supports the microphone below the ring and the filter beyond its grille", () =>
   readObjects({
-    studio: Boom.part({
+    studio: AutoMovieArchetypeDeskBoomMic.part({
       jawThickness: 0.01, clampDepth: 0.08, clampWidth: 0.07, postHeight: 0.08,
       lowerRise: 0.3, lowerReach: 0.23, upperDrop: 0.08, upperReach: 0.24,
       micLength: 0.18, micDiameter: 0.05, popDiameter: 0.16, popGap: 0.03, popThickness: 0.01,
-      build: { ring: { ...Boom.BUILD.ring, radius: 0.6 } }, kg: 1.85,
+      build: { ring: { ...AutoMovieArchetypeDeskBoomMic.BUILD.ring, radius: 0.6 } }, kg: 1.85,
     }),
   }, ({ site, weigh }) => {
     assertTriple(site("studio", "micMount").at, [0, 0.28, 0.51], "capsule centre");

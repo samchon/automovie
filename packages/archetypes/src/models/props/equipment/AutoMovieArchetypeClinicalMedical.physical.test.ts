@@ -1,14 +1,14 @@
-import { AutoMovieGeometryModel as Geometry } from "@automovie/geometry";
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeClinicalMedical as Clinical } from "./AutoMovieArchetypeClinicalMedical";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeClinicalMedical } from "./AutoMovieArchetypeClinicalMedical";
 
 /** Read the physical member that changes, independently of its drawing and site probes. */
 function physicalMember(
@@ -16,15 +16,15 @@ function physicalMember(
   detail: "low" | "high",
   mass: "kept" | "volume",
 ) {
-  const model = A.model("instrument", A.use(part, { detail }));
-  const forms = requireArchetypeFixture(compiler.model.product(model, { type: "forms" }));
+  const model = AutoMovieArchetypePart.model("instrument", AutoMovieArchetypePart.use(part, { detail }));
+  const forms = requireArchetypeFixture(archetypeFamilyCompiler.model.product(model, { type: "forms" }));
   assert.equal(forms.length, 1);
   const { form } = forms[0]!;
   assert.equal(form.mass, mass);
   assert.deepEqual(form.rows.map(({ at }) => at), [0, 1]);
   assert.ok(form.replace.length > 0);
   return (control: number) => {
-    const result = Geometry.evaluateRigForm(form, control);
+    const result = AutoMovieGeometryModel.evaluateRigForm(form, control);
     assert.ok(result.success, JSON.stringify(result.errors));
     assert.ok(result.solids.length > 0);
     assert.ok(result.mass !== null && result.mass > 0);
@@ -36,7 +36,7 @@ function physicalMember(
 
 for (const detail of ["low", "high"] as const) {
   test(`the ${detail} bandage loses only the mass of the paid annulus and keeps its last layer`, () => {
-    const roll = Clinical.part({
+    const roll = AutoMovieArchetypeClinicalMedical.part({
       kind: "bandageRoll", diameter: 0.045, coreDiameter: 0.01,
       width: 0.05, tailLength: 0.05, tailThickness: 0.0008,
     });
@@ -57,7 +57,7 @@ for (const detail of ["low", "high"] as const) {
   });
 
   test(`the ${detail} stretcher preserves canvas volume and mass throughout its drop`, () => {
-    const cot = Clinical.part({ kind: "stretcher", thickness: 0.008, sag: 0.04 });
+    const cot = AutoMovieArchetypeClinicalMedical.part({ kind: "stretcher", thickness: 0.008, sag: 0.04 });
     const canvas = physicalMember(cot, detail, "kept");
     const rest = canvas(0);
     for (const load of [0, 0.25, 0.5, 0.75, 1, 0]) {

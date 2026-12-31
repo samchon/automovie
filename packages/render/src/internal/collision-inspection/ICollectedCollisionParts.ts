@@ -11,7 +11,7 @@ export interface ICollectedCollisionParts {
    * Parts in traversal order.
    */
   readonly parts: IAutoMovieSceneCollision.IPart[];
-  /** Tight shape bounds in the same traversal order, before tree padding. */
+  /** Outward shape bounds in the same traversal order, before tree padding. */
   readonly placedBoxes?: readonly (IAutoMovieSubjectBox | undefined)[];
   /**
    * Lazy drawn surfaces by part identity.

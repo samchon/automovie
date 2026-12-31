@@ -11,11 +11,11 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeKitchenUtensil as KitchenUtensil } from "./AutoMovieArchetypeKitchenUtensil";
+import { AutoMovieArchetypeKitchenUtensil } from "./AutoMovieArchetypeKitchenUtensil";
 
 test("lays a peeler on its handle and turns a blade that swivels", () => {
-  assertObjectPart(KitchenUtensil.part(), { kg: 0.06, tolerance: 1e-4 });
-  const swivels = KitchenUtensil.part({ swivel: 40 });
+  assertObjectPart(AutoMovieArchetypeKitchenUtensil.part(), { kg: 0.06, tolerance: 1e-4 });
+  const swivels = AutoMovieArchetypeKitchenUtensil.part({ swivel: 40 });
   assertObjectPart(swivels, { kg: 0.06, tolerance: 1e-4 });
   readObjects({ peeler: swivels }, ({ site }) => {
     assertTriple(site("peeler", "bladeEdge").at, [0, 0.011, 0.16 + 0.00032], "edge");
@@ -29,7 +29,7 @@ test("lays a peeler on its handle and turns a blade that swivels", () => {
 });
 
 test("stands a grater on its base under its handle", () =>
-  assertObjectPart(KitchenUtensil.part({ kind: "grater" }), {
+  assertObjectPart(AutoMovieArchetypeKitchenUtensil.part({ kind: "grater" }), {
     kg: 0.3,
     // The teeth of the holes stand 3.6 mm and up to a sheet's thickness out of the face.
     size: [0.11, 0.22 + 0.05 + 0.008, undefined],
@@ -37,7 +37,7 @@ test("stands a grater on its base under its handle", () =>
   }));
 
 test("lays a rolling pin on the barrel that rolls between its handles", () => {
-  const pin = KitchenUtensil.part({ kind: "rollingPin" });
+  const pin = AutoMovieArchetypeKitchenUtensil.part({ kind: "rollingPin" });
   assertObjectPart(pin, {
     kg: 0.7,
     size: [0.25 + 2 * 0.11, 0.06, 0.06],
@@ -53,7 +53,7 @@ test("lays a rolling pin on the barrel that rolls between its handles", () => {
 });
 
 test("lays a spatula on its slotted blade", () => {
-  const spatula = KitchenUtensil.part({ kind: "spatula" });
+  const spatula = AutoMovieArchetypeKitchenUtensil.part({ kind: "spatula" });
   assertObjectPart(spatula, {
     kg: 0.09,
     size: [0.075, 0.012, 0.14 + 0.06 + 0.1],
@@ -66,7 +66,7 @@ test("lays a spatula on its slotted blade", () => {
 
 test("lays a whisk on its butt and the belly of its loops", () => {
   for (const loops of [6, 5]) {
-    const whisk = KitchenUtensil.part({ kind: "whisk", kg: 0.1, loops });
+    const whisk = AutoMovieArchetypeKitchenUtensil.part({ kind: "whisk", kg: 0.1, loops });
     assertObjectPart(whisk, { kg: 0.1, tolerance: 2e-4 });
     readObjects({ whisk }, ({ site }) => {
       const { at, out } = site("whisk", "workingFace");
@@ -80,7 +80,7 @@ test("lays a whisk on its butt and the belly of its loops", () => {
 });
 
 test("closes both arms of the tongs until their tips meet", () => {
-  const tongs = KitchenUtensil.part({ kind: "tongs" });
+  const tongs = AutoMovieArchetypeKitchenUtensil.part({ kind: "tongs" });
   assertObjectPart(tongs, { kg: 0.11, tolerance: 1e-4 });
   readObjects({ tongs }, ({ site }) => {
     assertTriple(site("tongs", "leftTip").at, [0.0376, 0.009, 0.25], "open");
@@ -98,8 +98,8 @@ test("closes both arms of the tongs until their tips meet", () => {
 test.each([[2, 3], [4, 2]] as const)("spaces %d columns by %d rows across the grater", (columns, rows) => {
   const size = { width: 0.15, height: 0.24, depth: 0.09, handleRise: 0.06 };
   const options = { kind: "grater", ...size, columns, rows } as const;
-  const grater = prepareArchetype(KitchenUtensil.create({
-    ...KitchenUtensil.REFERENCE.grater, ...options,
+  const grater = prepareArchetype(AutoMovieArchetypeKitchenUtensil.create({
+    ...AutoMovieArchetypeKitchenUtensil.REFERENCE.grater, ...options,
   }), { tables: ["extent"], sites: [] });
   const teeth = grater.model.parts.filter(({ id }) => id.startsWith("tooth"));
   assert.equal(teeth.length, columns * rows);
@@ -115,7 +115,7 @@ test.each([[2, 3], [4, 2]] as const)("spaces %d columns by %d rows across the gr
       previous = y;
     }
   }
-  readObjects({ grate: KitchenUtensil.part(options) }, ({ compiler, site }) => {
+  readObjects({ grate: AutoMovieArchetypeKitchenUtensil.part(options) }, ({ compiler, site }) => {
     const scene = requireArchetypeFixture(compiler.model.product(
       { type: "reference", target: "part-model", id: "grate" }, { type: "scene" },
     ));
@@ -132,14 +132,14 @@ test.each([[2, 3], [4, 2]] as const)("spaces %d columns by %d rows across the gr
 });
 
 test("reports the supplied fractional count on each kitchen model", () => {
-  const { grater, spatula, whisk } = KitchenUtensil.REFERENCE;
+  const { grater, spatula, whisk } = AutoMovieArchetypeKitchenUtensil.REFERENCE;
   for (const [field, params] of [
     ["rows", { kind: "grater", ...grater, rows: 2.5 }],
     ["columns", { kind: "grater", ...grater, columns: 2.5 }],
     ["slots", { kind: "spatula", ...spatula, slots: 2.5 }],
     ["loops", { kind: "whisk", ...whisk, loops: 2.5 }],
   ] as const) {
-    const result = archetypeFamilyCompiler.model.compile(KitchenUtensil.create(params));
+    const result = archetypeFamilyCompiler.model.compile(AutoMovieArchetypeKitchenUtensil.create(params));
     assert.ok(!result.success, field);
     assert.ok(result.errors.some((error) =>
       error.segments.includes(field) && error.value === 2.5,
@@ -151,9 +151,9 @@ test("each slot removes one measured strip of steel from the blade", () => {
   const blade = { kind: "spatula", bladeWidth: 0.08, bladeLength: 0.12, bladeThickness: 0.002,
     slotWidth: 0.004, slotLength: 0.05 } as const;
   readObjects({
-    plain: KitchenUtensil.part({ ...blade, slots: 0 }),
-    pair: KitchenUtensil.part({ ...blade, slots: 2 }),
-    four: KitchenUtensil.part({ ...blade, slots: 4 }),
+    plain: AutoMovieArchetypeKitchenUtensil.part({ ...blade, slots: 0 }),
+    pair: AutoMovieArchetypeKitchenUtensil.part({ ...blade, slots: 2 }),
+    four: AutoMovieArchetypeKitchenUtensil.part({ ...blade, slots: 4 }),
   }, ({ weigh, site }) => {
     const removed = 7850 * 0.004 * 0.05 * 0.002;
     for (const [id, slots] of [["pair", 2], ["four", 4]] as const) {
@@ -161,11 +161,11 @@ test("each slot removes one measured strip of steel from the blade", () => {
       assertTriple(site(id, "workingFace").at, [0, 0.002, 0.26], "blade centre");
     }
   });
-  assertPartColorChange((steel) => KitchenUtensil.part({ kind: "spatula", colors: { steel } }));
+  assertPartColorChange((steel) => AutoMovieArchetypeKitchenUtensil.part({ kind: "spatula", colors: { steel } }));
 });
 
 test("the supplied turning sets the two handles outside the revolving barrel", () => {
-  const pin = KitchenUtensil.part({
+  const pin = AutoMovieArchetypeKitchenUtensil.part({
     kind: "rollingPin", handleLength: 0.09, handleDiameter: 0.04, barrelDiameter: 0.08,
     handle: [{ at: 0, radius: 0.5 }, { at: 0.5, radius: 0.8 }, { at: 1, radius: 0.6 }],
   });

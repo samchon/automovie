@@ -2,25 +2,31 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Optional callback on `AutoMovieKinematicsStagingReporting.IProps` invoked by `reportStaging` (`src/internal/staging-reporting/reportStaging.ts`) via `reportCorrections` to hand back raw per-cell correction excursion facts (`ICorrectionFacts`) so a caller can pass them back as `previousCorrections` on a subsequent edited report. Contains no motion-, action-, character-, or rig-specific logic. `reportCorrections.ts` retains complete span differences in `nextRoots` / `nextCells` so implicit growth early-stop never poisons reusable cache entries. Earlier checks passed (935/935 Kinematics files, 6,391/6,391 tests) including the control (`onCorrections and previousCorrections reuse excursion facts with zero calls when unused and preserve edit/restore parity`).
+An optional callback of `AutoMovieKinematicsStagingReporting.IProps` that [reportCorrections](../../src/internal/staging-reporting/reportCorrections.ts) calls with the raw differences of the cells and roots (`ICorrectionFacts`), so that a caller can hand them in as `previousCorrections` with the next edition. It contains no motion-, action-, character- or rig-specific logic. The complete differences of a compared span are kept even where only the growth of a base was asked, so an early stop never shortens what is reused.
+
+A root is recognized by the numbers of its curves, now with the value that each holds behind its end. Without it, an edit of that value alone would have been answered with the old difference. No case edits only a held end. The [control](../../src/services/AutoMovieKinematicsStagingReporting.test.ts) `onCorrections and previousCorrections reuse excursion facts with zero calls when unused and preserve edit/restore parity` passed in the focused selection.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Invoked when `"corrections"` is requested in `staging.staging.report` (`isAsked("corrections")`) or when implicit base-growth checking runs (`reportStaging.ts` forwards `correctionReuse` to `reportCorrections(basis, reads, implicit, correctionReuse)`), with zero calls when neither runs (`AutoMovieKinematicsStagingReporting.test.ts`, previously passed); under `#8165`, implicit-growth runs stop coordinate comparison after `<= 1` witness cell per covered base interval (`reportStaging.test.ts`, 4 and 8 joints, previously passed).
-- Direct calculation: reviewed and applied. Direct callback invocation delivering raw facts already computed by `reportCorrections`.
-- Solving: reviewed and not applicable. Zero solves or simulations run inside the callback hook itself.
-- Decomposition: reviewed and applied. Decouples cross-edition persistence (owned by Compiler) from stateless report generation (owned by Kinematics).
-- Bounds: reviewed and not applicable. Invoked at most once per `report` call.
-- Simplification: reviewed and applied. Allocates `correctionReuse` object only when `previousCorrections` or `onCorrections` is defined, and `reportStaging.ts` indexes `asked` in `askedSet: ReadonlySet | null`.
-- Approximation: reviewed and not applicable. Exact raw fact forwarding.
+- Demand: reviewed and applied. The callback is called where `"corrections"` was asked or the growth of a base without a stated fade is judged, and not at all where neither runs. The second kind of run stops comparing once every base interval has a witness.
+- Direct calculation: reviewed and applied. It hands on facts that `reportCorrections` has already worked out.
+- Solving: reviewed and not applicable. Nothing is solved or simulated for it.
+- Decomposition: reviewed and applied. The Compiler owns what is kept between editions, and the report itself keeps nothing.
+- Bounds: reviewed and not applicable. There is at most one call for each `report`.
+- Simplification: reviewed and applied. The keys and maps are built only where `previousCorrections` or `onCorrections` is given.
+- Approximation: reviewed and not applicable. A fact is reused only where its seconds, its tolerance and all numbers of both cubics are equal.
+
+The counts of calls and comparisons in the [report cases](../../src/internal/staging-reporting/reportStaging.test.ts) and in `reuses raw cell excursions on held-only edits with zero root isolation and on single-knot edits within two adjacent cells` ([reportCorrections](../../src/internal/staging-reporting/reportCorrections.test.ts)) have no result on this source.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Enables caller-owned cross-edit reuse of correction excursion facts (wired by Compiler `registerPasses.ts:317-320` and forwarded to implicit-fade `reportCorrections`) without any global cache or `WeakMap` inside Kinematics, preserving zero calls when unused and exact edit/restore parity (`AutoMovieKinematicsStagingReporting.test.ts`, previously passed).
+The caller owns the facts, and Kinematics has no global cache or `WeakMap` for them. The `stagingCompilation.report` record of the [Compiler](../../../compiler/src/internal/staging-compilation/registerPasses.ts) hands in the facts of the answer before and keeps the new ones by the new answer. An undo therefore finds either equal numbers or a missing key, and a missing key is compared afresh.
+
+No named case edits and restores a staging through the Compiler record.
 
 - satisfied: true
 
@@ -28,24 +34,32 @@ Enables caller-owned cross-edit reuse of correction excursion facts (wired by Co
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Measures a finished `IAutoMovieStagedMotion` against its `IAutoMovieResolvedStaging` and `IAutoMovieResolvedSchedule` to produce a complete `IAutoMovieStagingReport` (per-statement answers, limits, clearance pairs, optional corrections, removed shares, and comfort) via `src/internal/staging-reporting/reportStaging.ts`. Contains no motion-, action-, character-, or rig-specific branches. Reuses `props.reads` (or calls `AutoMovieKinematicsStatementReads.find`), `props.measured`, `props.ranges`, `props.violations`, `props.untested`, and `props.previousCorrections`; `src/services/AutoMovieKinematicsStagingReporting.test.ts` and `src/internal/staging-reporting/reportStaging.test.ts` test path following, heading misses, follower rigs, `#8165` implicit growth early-stop across 4 and 8 joints, and `onCorrections`/`previousCorrections` reuse with edit/restore parity on `slide`, `hinge`, `drawChain`, `drawFollowers`, and `writeBoom`. Earlier checks passed (935/935 Kinematics files, 6,391/6,391 tests).
+[reportStaging](../../src/internal/staging-reporting/reportStaging.ts) reads a finished `IAutoMovieStagedMotion` against its staging and schedule. It tells of each statement, each limit, each pair, each correction, each removed share and each comfort what the motion shows, without a motion-, action-, character- or rig-specific branch. It takes the reads, measurements, ranges, violations and untested items that the play has already worked out, and calls `AutoMovieKinematicsStatementReads.find` only where no reads are given. The Compiler registers it as the record above, and [reportPlayed](../../src/internal/staging-playing/reportPlayed.ts) calls it.
+
+Each statement answer tells whether a value is met by a bound or by samples. The list of limits holds only what is exceeded, undecided or untested. [Its contract](../../../interface/src/staging/report/IAutoMovieStagingReport.ts) says that an absent limit was kept wherever it was read, which is no proof between those seconds, and names the limits that are read at single seconds. Listing them would call a kept limit a miss for every reader of that list.
+
+A value behind the end of a curve is the held one that playback shows. A coordinate or a root whose played curve differs from the laid one only there is a correction now and was left out before.
+
+The [public](../../src/services/AutoMovieKinematicsStagingReporting.test.ts) and [internal](../../src/internal/staging-reporting/reportStaging.test.ts) cases cover paths, headings, ranges, balance, wishes, untested moments and the growth of a base on slides, hinges, chains, followers and a boom. None has a limit that is crossed only by a held end, or a correction only there. Only the correction reuse case was in the focused selection.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Refuses immediately when `motion.staging !== id`, skips detailed `reportCorrections` unless `isAsked("corrections")`, and when only implicit base-growth proof is needed (`corrections === null && laid && laid !== motion`), maps each body to its live base `statementInterval` windows (`implicit: Map<number, IAutoMovieMotionInterval[]>`) so `reportCorrections.ts` pre-filters `times` with `needed(interval)` before calling `compareCoordinate(..., pending)`, returns early when `!times.some(needed)` or `!pending.length`, and early-stops `roots` once every base window has a witness while retaining full `nextRoots` entries for reuse (`reportStaging.test.ts`, 4 and 8 joints). Also skips `reportRemoved` unless `isAsked("removed")`, skips `AutoMovieKinematicsStatementReads.find` when `props.reads` is supplied, and reuses `props.measured`, `props.ranges`, and `props.previousCorrections` (`AutoMovieKinematicsStagingReporting.test.ts` previously passed).
-- Direct calculation: reviewed and applied. Evaluates compiled motion curves and precomputed check ranges directly with zero pose solving or physical simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run inside `report`.
-- Decomposition: reviewed and applied. Separates optional report sections (`corrections`, `removed`, `comfort`) and builds shared per-report lookup indices (`context`, `instants`, `growth`, `shifts`, `statementsAt`) once across all statements.
-- Bounds: reviewed and applied. Reuses tolerance-certified bounds (`prepareRanges`, `measured`), aligns `pairLaw.ts` solid slack with `solidSlack(allowed)` (`src/internal/staging-reporting/solidSlack.ts`), and reports `untested` where required inputs (`laid`, `wanted`) are absent rather than fabricating passes.
-- Simplification: reviewed and applied. `src/internal/staging-reporting/reportStaging.ts` hoists one shared `empty` basis object (`const empty = held.length ? { ...basis, held: [] } : basis;`), replaces linear `asked.includes(part)` with `askedSet: ReadonlySet | null`, and tracks per-body base intervals (`implicit` `Map`); `reportCorrections.ts` and `compareCoordinate.ts` pre-filter `times` and early-stop coordinate and root loops once `pending` is empty while preserving full `nextRoots` entries.
-- Approximation: reviewed and applied. Measures finished curves within staging tolerances and reuses exact cubic-matched `props.ranges` and `previousCorrections` cells only when matching cubics agree.
+- Demand: reviewed and applied. A motion of another staging is refused at once. Corrections, removed shares, comfort and efforts are worked out only where they are asked. Without asked corrections, only bodies with a base that states no fade are compared, only within its interval and only until each has a witness.
+- Direct calculation: reviewed and applied. Finished curves and the ranges of the last check are read directly.
+- Solving: reviewed and not applicable. No pose is solved and nothing is simulated.
+- Decomposition: reviewed and applied. The context, the instants, the growth, the shifts and the statements at a second are prepared once and shared by all statements. The contacts of a second are weighed once for all limits of all bodies.
+- Bounds: reviewed and applied. Extrema of a cubic between two cuts are exact. Ranges are reused only where the cubics agree, and what lacks an input is told as `untested`.
+- Simplification: reviewed and applied. The asked parts are looked up in a set, and statements against which nothing was held share one empty basis.
+- Approximation: reviewed and applied. Loads, pulls, strengths, powers, accelerations, braking, turning and rolling are read at single seconds, so a short excess between two of them can go unseen. The contract of the list states it.
+
+The work counts, statements without a time, open limits and paths without a measurable direction have no result on this source.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuses `props.reads`, `props.measured`, `props.ranges`, `props.violations`, and `props.previousCorrections`/`onCorrections` (including implicit base-fade `reportCorrections` and hoisted `empty` basis) with no global caches or `WeakMap`, prepares `context`, `instants`, `growth`, `shifts`, and `statementsAt` once per report, requires zero playback solves, and preserves exact edit/restore parity (`AutoMovieKinematicsStagingReporting.test.ts` previously passed).
+What the play hands on is read and not worked out again. All shared preparations live in one call, without a global cache or `WeakMap`, and playback never calls the report. The [context](../../src/internal/motion-measuring/createContext.ts) weighs each rig at most once, and the frame readers, the bearing measure and the ties of [answerCoupling](../../src/internal/staging-reporting/answerCoupling.ts) take these weights. No case counts them. An edit or its undo is therefore read from the values that are handed in, and only the facts of the callback above outlive a report. The case for a correction edit and its undo passed.
 
 - satisfied: true

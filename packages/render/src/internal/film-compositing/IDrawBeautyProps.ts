@@ -14,6 +14,10 @@ export interface IDrawBeautyProps {
    */
   camera: THREE.Camera;
   /**
+   * True when the camera draws one face of a panorama, which keeps full geometry.
+   */
+  panorama?: boolean;
+  /**
    * The drawn second.
    */
   seconds: number;

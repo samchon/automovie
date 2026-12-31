@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigPoseOperations as RigPose,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigPoseOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -31,7 +31,7 @@ describe("the rig of a drawn skin", () => {
     const bones: IHumanBone[] = Array.from({ length: 32 }, (_, i) => ({
       bone: String(i),
       parent: i ? String(i - 1) : null,
-      rest: { translation: { x: 0, y: 0.1, z: 0 }, rotation: Q.identity(), scale: { x: 1, y: 1, z: 1 } },
+      rest: { translation: { x: 0, y: 0.1, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } },
       constraint: { flexion: { min: -10, max: 100 }, abduction: null, twist: null },
       get axes() {
         ++reads;
@@ -54,14 +54,14 @@ describe("the rig of a drawn skin", () => {
     for (const { bone, parent, rest: own } of derived.skeleton.bones) {
       const posed: IAutoMovieResolvedBone = rest.get(bone)!;
       const upper: IAutoMovieResolvedBone | undefined = rest.get(parent ?? "");
-      const from = upper ?? { worldPosition: { x: 0, y: 0, z: 0 }, worldRotation: Q.identity() };
-      const place = V.add(
+      const from = upper ?? { worldPosition: { x: 0, y: 0, z: 0 }, worldRotation: AutoMovieGeometryQuaternion.identity() };
+      const place = AutoMovieGeometryVector3.add(
         from.worldPosition,
-        Q.rotateVector(from.worldRotation, own.translation),
+        AutoMovieGeometryQuaternion.rotateVector(from.worldRotation, own.translation),
       );
-      assert.ok(V.length(V.subtract(posed.worldPosition, place)) < 1e-9, bone);
+      assert.ok(AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(posed.worldPosition, place)) < 1e-9, bone);
       assert.ok(
-        turnBetween(posed.worldRotation, Q.multiply(from.worldRotation, own.rotation)) < 1e-6,
+        turnBetween(posed.worldRotation, AutoMovieGeometryQuaternion.multiply(from.worldRotation, own.rotation)) < 1e-6,
         bone,
       );
     }
@@ -94,7 +94,7 @@ describe("the rig of a drawn skin", () => {
     for (const angle of [0, 90]) {
       const posed = read(angle);
       const parent = posed.get("rightUpperArm")!.worldRotation;
-      const zero: IAutoMovieQuaternion = Q.multiply(parent, joint.frame.rotation);
+      const zero: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(parent, joint.frame.rotation);
       assert.ok(Math.abs(turnBetween(zero, posed.get("rightLowerArm")!.worldRotation) - angle) < 1e-6);
     }
   });
@@ -105,15 +105,15 @@ describe("the rig of a drawn skin", () => {
   ] as const)("a bent %s elbow brings the hand forward to its shoulder on the bones of the %s", (side, name, out) => {
     const { place, rest } = prepare([], name === "tubes" ? undefined : lay(name));
     const [shoulder, elbow, wrist] = ["UpperArm", "LowerArm", "Hand"].map((bone) => rest.get(`${side}${bone}`)!.worldPosition);
-    const [upper, fore] = [V.normalize(V.subtract(elbow!, shoulder!)), V.normalize(V.subtract(wrist!, elbow!))];
+    const [upper, fore] = [AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract(elbow!, shoulder!)), AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract(wrist!, elbow!))];
     // The forearm bends in the plane of the upper arm and forward. Out of that plane it keeps the lean of the bind.
-    const lean = Math.abs(AutoMovieGeometryMath.asin(V.dot(fore, V.cross(upper, { x: 1, y: 0, z: 0 }))) * 180 / Math.PI);
+    const lean = Math.abs(AutoMovieGeometryMath.asin(AutoMovieGeometryVector3.dot(fore, AutoMovieGeometryVector3.cross(upper, { x: 1, y: 0, z: 0 }))) * 180 / Math.PI);
     for (const flexion of [90, 140]) {
       const posed = place({ root: null, values: [{ coordinate: { of: `${side}LowerArm`, axis: "flexion" }, value: flexion }] });
       const hand = posed.get(`${side}Hand`)!.worldPosition;
-      const reach = V.subtract(hand, elbow!);
-      const angle = AutoMovieGeometryMath.acos(-V.dot(V.normalize(reach), upper) ) * 180 / Math.PI;
-      const from = V.subtract(hand, shoulder!);
+      const reach = AutoMovieGeometryVector3.subtract(hand, elbow!);
+      const angle = AutoMovieGeometryMath.acos(-AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.normalize(reach), upper) ) * 180 / Math.PI;
+      const from = AutoMovieGeometryVector3.subtract(hand, shoulder!);
       const told = `${flexion} degrees: ${angle.toFixed(1)} at the elbow, lean ${lean.toFixed(1)}, hand from the shoulder ` +
         `${[from.x, from.y, out * from.z].map((value) => (1000 * value).toFixed(0)).join(", ")} mm ahead, up and out`;
       assert.ok(Math.abs(angle - (180 - flexion)) <= lean + 1e-6, told);
@@ -172,8 +172,8 @@ describe("the rig of a drawn skin", () => {
           : [{ coordinate: { of: id, axis: "y" }, value: id === "leftUpperArm" ? -60 : 60 }]),
     };
     const [own, other] = [
-      RigPose.prepareRigPoser(rig).pose(pose),
-      RigPose.prepareRigPoser(rename(rig) as IAutoMovieSkinRig).pose(rename(pose) as IAutoMovieRigPose),
+      AutoMovieGeometryRigPoseOperations.prepareRigPoser(rig).pose(pose),
+      AutoMovieGeometryRigPoseOperations.prepareRigPoser(rename(rig) as IAutoMovieSkinRig).pose(rename(pose) as IAutoMovieRigPose),
     ];
     assert.deepEqual(other, own);
   });
@@ -188,10 +188,10 @@ function prepare(expressionJoints: readonly IHumanChannelMotion[] = [
     skeleton: { ...derived.skeleton, helpers: [], floors: [] },
     expressionJoints,
   });
-  const poser = RigPose.prepareRigPoser(rig);
+  const poser = AutoMovieGeometryRigPoseOperations.prepareRigPoser(rig);
   const place = (pose: IAutoMovieRigPose): Map<string, IAutoMovieResolvedBone> =>
     new Map(
-      RigPose.linkBones(poser.rig, poser.pose(pose).frames).map((bone) => [bone.bone, bone]),
+      AutoMovieGeometryRigPoseOperations.linkBones(poser.rig, poser.pose(pose).frames).map((bone) => [bone.bone, bone]),
     );
   return { derived, rig, place, rest: place({ root: null, values: [] }) };
 }
@@ -205,6 +205,6 @@ function lay(name: keyof typeof HUMAN_TEST_PEOPLE): IRegisteredHumanConstruction
 
 /** Angle between two attitudes, degrees. */
 function turnBetween(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
-  const { x, y, z, w } = Q.multiply(Q.inverse(a), b);
+  const { x, y, z, w } = AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.inverse(a), b);
   return (360 / Math.PI) * AutoMovieGeometryMath.atan2(AutoMovieGeometryMath.hypot(x, y, z), Math.abs(w));
 }

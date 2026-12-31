@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -10,7 +10,7 @@ export function humanToothLabialAxis(
   axis: AutoMovieVector3Tuple,
   out: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple {
-  const v: AutoMovieVector3Tuple | null = V.unit(V.sub(out, V.scale(axis, V.dot(out, axis))));
+  const v: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(out, AutoMovieGeometrySolidVector.scale(axis, AutoMovieGeometrySolidVector.dot(out, axis))));
   if (v === null)
     throw new Error("tooth's labial direction lies along its axis");
   return v;

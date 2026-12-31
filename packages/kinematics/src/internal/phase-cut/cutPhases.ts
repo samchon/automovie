@@ -28,9 +28,10 @@ export function cutPhases({
   staging,
   seconds,
   missed,
+  onBoundary,
 }: AutoMovieKinematicsPhaseCut.IProps): IAutoMovieStagingResult<IAutoMovieResolvedSchedule, IAutoMovieResolvedSchedule> {
   const nearest: number = nearestCut(staging.staging.tolerance.time);
-  const groups: IMomentGroups = groupMoments(seconds, nearest, staging.statements, staging.bodies);
+  const groups: IMomentGroups = groupMoments(seconds, nearest, staging.statements, staging.bodies, onBoundary);
   const joined: Float64Array = seconds.map(
     (second: number, moment: number): number =>
       groups.of[moment] < 0 ? second : groups.seconds[groups.of[moment]],

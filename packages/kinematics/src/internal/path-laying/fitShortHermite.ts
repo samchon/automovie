@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryMath as Binary } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IWayPart } from "./IWayPart";
 import { boundsShortHermite } from "./boundsShortHermite";
@@ -30,9 +30,9 @@ export function fitShortHermite(
     // Leave room for the Hermite sums and their first two derivatives.
     if (Math.max(Math.abs(from[c]!), Math.abs(to[c]!), Math.abs(first[c]! * span),
       Math.abs(last[c]! * span)) > Number.MAX_VALUE / 64) return null;
-    Cubic.writeCubicPiece(unit, 4 * c, 1, from[c]!, first[c]! * span, to[c]!, last[c]! * span);
+    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(unit, 4 * c, 1, from[c]!, first[c]! * span, to[c]!, last[c]! * span);
   }
-  const allowance = Binary.adjacentFloat64(tolerance / Binary.adjacentFloat64(Math.sqrt(width), true), false);
+  const allowance = AutoMovieGeometryMath.adjacentFloat64(tolerance / AutoMovieGeometryMath.adjacentFloat64(Math.sqrt(width), true), false);
   for (let count: number = 1; count * 2 <= MOST_PIECES; count *= 2) {
     const times: number[] = [start];
     const coefficients: number[] = [];
@@ -46,23 +46,23 @@ export function fitShortHermite(
       const right: number = b - middle;
       const next: number[] = [];
       for (let c = 0; c < width; ++c) {
-        const value = (at: number): number => Cubic.cubicValue(unit, 4 * c, (at - start) / span);
-        const rate = (at: number): number => Cubic.cubicRate(unit, 4 * c, (at - start) / span) / span;
+        const value = (at: number): number => AutoMovieGeometryCubicPieceOperations.cubicValue(unit, 4 * c, (at - start) / span);
+        const rate = (at: number): number => AutoMovieGeometryCubicPieceOperations.cubicRate(unit, 4 * c, (at - start) / span) / span;
         const x: number = i === 0 ? from[c]! : value(a);
         const y: number = b === end ? to[c]! : value(b);
         const u: number = i === 0 ? first[c]! : rate(a);
         const v: number = b === end ? last[c]! : rate(b);
         // Do not combine two velocities that overflowed on division by the span.
-        if (Binary.overflowsBinary64(u) || Binary.overflowsBinary64(v)) return null;
+        if (AutoMovieGeometryMath.overflowsBinary64(u) || AutoMovieGeometryMath.overflowsBinary64(v)) return null;
         const shared: number = (2 * (y - x) - left * u - right * v) / (b - a);
-        if (Binary.overflowsBinary64(shared)) return null;
+        if (AutoMovieGeometryMath.overflowsBinary64(shared)) return null;
         const before: number = (shared - u) / (2 * left);
         const after: number = (v - shared) / (2 * right);
         // The reader doubles the quadratic coefficient to recover acceleration.
-        if (Binary.overflowsBinary64(2 * before) || Binary.overflowsBinary64(2 * after)) return null;
+        if (AutoMovieGeometryMath.overflowsBinary64(2 * before) || AutoMovieGeometryMath.overflowsBinary64(2 * after)) return null;
         const at: number = x + left * (u + left * before);
         const ahead: number = v - 2 * right * after;
-        if (Binary.overflowsBinary64(at) || Binary.overflowsBinary64(ahead)) return null;
+        if (AutoMovieGeometryMath.overflowsBinary64(at) || AutoMovieGeometryMath.overflowsBinary64(ahead)) return null;
         coefficients.push(x, u, before, 0);
         next.push(at, ahead, after, 0);
         for (const [begin, finish, p, q, r] of [[a, middle, x, u, before], [middle, b, at, ahead, after]] as const)
@@ -77,5 +77,5 @@ export function fitShortHermite(
   return null;
 }
 
-/** Same per-stretch fitting budget as fitPlaces. Exhaustion leaves the way undecided. */
+/** Same per-stretch fitting budget as fitExact. Exhaustion leaves the way undecided. */
 const MOST_PIECES = 4096;

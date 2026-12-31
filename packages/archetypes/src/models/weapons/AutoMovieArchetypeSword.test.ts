@@ -11,7 +11,7 @@ import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartD
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeSword } from "./AutoMovieArchetypeSword";
 
 const compiler = new AutoMovieCompiler({ capacity: 32 * 1024 * 1024 });
@@ -50,7 +50,7 @@ function pieceParts(model: IAutoMovieModelPublication.IRest, piece: string): str
 
 test.each(KINDS)("ends a %s's point a blade length from the guard and balances it on the centre plane", (kind): void => {
   const { model } = requireArchetypeFixture(
-    compiler.model.compile(A.model(`sword-${kind}`, A.use(AutoMovieArchetypeSword.part({ kind })))),
+    compiler.model.compile(AutoMovieArchetypePart.model(`sword-${kind}`, AutoMovieArchetypePart.use(AutoMovieArchetypeSword.part({ kind })))),
   );
   const point = model.affordances.find(({ id }) => id === "tip")!.frame.translation;
   assert.ok(Math.abs(AutoMovieGeometryVector3.length(point) - BLADE_LENGTHS[kind]) <= 1e-12);
@@ -67,7 +67,7 @@ test.each([
   [{ kind: "armingSword" as const, model: "poitiers" as const }, 0.9477, 0.7779, 1.19],
 ] as const)("has its maker's sizes: %o", (params, length, blade, mass): void => {
   const publication = requireArchetypeFixture(
-    compiler.model.compile(A.model(`albion-${params.model}`, A.use(AutoMovieArchetypeSword.part(params)))),
+    compiler.model.compile(AutoMovieArchetypePart.model(`albion-${params.model}`, AutoMovieArchetypePart.use(AutoMovieArchetypeSword.part(params)))),
   );
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
@@ -88,7 +88,7 @@ test("builds a sword of its author's own sizes in the kinds that have read model
     { kind: "sabre" as const, kg: 1.1 },
   ] as const) {
     const publication = requireArchetypeFixture(
-      compiler.model.compile(A.model(`own-${params.kind}`, A.use(AutoMovieArchetypeSword.part(params)))),
+      compiler.model.compile(AutoMovieArchetypePart.model(`own-${params.kind}`, AutoMovieArchetypePart.use(AutoMovieArchetypeSword.part(params)))),
     );
     assert.ok(Math.abs(publication.model.properties!.mass - params.kg) <= 1e-9, params.kind);
     if ("bladeLength" in params && params.bladeLength !== undefined) {
@@ -193,7 +193,7 @@ for (const kind of ["longsword", "sabre", "dagger"] as const)
   test(`shaped hilt keeps its span on straight and curved blades (${kind})`, () => {
     const sword = AutoMovieArchetypeSword.part({ kind });
     assertPartDualDetail({ sword });
-    const fixture = openPartFixture({ high: A.use(sword, { detail: "high" }) });
+    const fixture = openPartFixture({ high: AutoMovieArchetypePart.use(sword, { detail: "high" }) });
     try {
       const scene = requireArchetypeFixture(
         fixture.compiler.model.product(

@@ -9,7 +9,7 @@ import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { M_FINISHED_PARAMETERS } from "../../../executable/capture/people/M_FINISHED_PARAMETERS";
 import { F_FINISHED_PARAMETERS } from "../../../executable/capture/skin-appearance/F_FINISHED_PARAMETERS";
 import { createHumanCommissionedSubject } from "../../../executable/createHumanCommissionedSubject";
-import { subjects as shapeSubjects } from "../../../executable/shapeSubjects";
+import * as shapeSubjectsModule from "../../../executable/shapeSubjects";
 import { HUMAN_TEST_PEOPLE } from "./HUMAN_TEST_PEOPLE";
 import { repeatHumanHeadViews } from "./repeatHumanHeadViews";
 
@@ -55,7 +55,7 @@ export function subjects(record?: unknown): Readonly<Record<string, IAutoMovieRe
   ];
   for (const name of adults) {
     const parameters: IAutoMovieHumanParameters = HUMAN_TEST_PEOPLE[name].params;
-    for (const [region, subject] of Object.entries(shapeSubjects(parameters))) {
+    for (const [region, subject] of Object.entries(shapeSubjectsModule.subjects(parameters))) {
       const id: string = `${name}.${region}`;
       if (Object.hasOwn(offered, id)) throw new Error(`Duplicate portrait name ${id}.`);
       offered[id] = subject;

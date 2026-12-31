@@ -5,7 +5,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieGeometrySurfaceGroundOperations as SurfaceGround } from "../../index";
+import { AutoMovieGeometrySurfaceGroundOperations } from "../../index";
 
 const rect = (
   x0: number,
@@ -47,7 +47,7 @@ describe("AutoMovieGeometrySurfaceGroundOperations.prepareGroundMembership", ():
       rect(2, 2, 8, 8),
       { kind: "constant", value: 0 },
     );
-    const prepared = SurfaceGround.prepareGroundMembership([upper, lower]);
+    const prepared = AutoMovieGeometrySurfaceGroundOperations.prepareGroundMembership([upper, lower]);
     assert.equal(prepared.count, 2);
 
     // Inside upper alone (outside lower).
@@ -73,7 +73,7 @@ describe("AutoMovieGeometrySurfaceGroundOperations.prepareGroundMembership", ():
     assert.equal(p3.height, 0);
 
     // Hole with no underlying support -> explicit hole status (not outside).
-    const upperOnly = SurfaceGround.prepareGroundMembership([upper]);
+    const upperOnly = AutoMovieGeometrySurfaceGroundOperations.prepareGroundMembership([upper]);
     const pHole = upperOnly.at(4.5, 4.5);
     assert.equal(pHole.status, "hole");
     assert.equal(pHole.index, 0);
@@ -99,7 +99,7 @@ describe("AutoMovieGeometrySurfaceGroundOperations.prepareGroundMembership", ():
       rect(0, 0, 10, 10),
       { kind: "constant", value: 0 },
     );
-    const prepared = SurfaceGround.prepareGroundMembership([upper, lower]);
+    const prepared = AutoMovieGeometrySurfaceGroundOperations.prepareGroundMembership([upper, lower]);
 
     // Downward ray at (2, 10, 2): hits upper at y = 2 + 0.5 * 2 = 3 (lambda = 7), with lower competing below.
     const hitUpper = prepared.projectRay({ x: 2, y: 10, z: 2 }, { x: 0, y: -1, z: 0 }, 0, 20);
@@ -127,7 +127,7 @@ describe("AutoMovieGeometrySurfaceGroundOperations.prepareGroundMembership", ():
     assert.equal(par.reason, "parallel");
 
     // Coplanar tie between two overlapping constant planes at y = 0 -> unresolved tie.
-    const tied = SurfaceGround.prepareGroundMembership([
+    const tied = AutoMovieGeometrySurfaceGroundOperations.prepareGroundMembership([
       makeGround("a", rect(0, 0, 10, 10), { kind: "constant", value: 0 }),
       makeGround("b", rect(0, 0, 10, 10), { kind: "constant", value: 0 }),
     ]);
@@ -153,7 +153,7 @@ describe("AutoMovieGeometrySurfaceGroundOperations.prepareGroundMembership", ():
       kind: "constant",
       value: 1,
     });
-    const hilly = SurfaceGround.prepareGroundMembership([hillGround, distantFlat]);
+    const hilly = AutoMovieGeometrySurfaceGroundOperations.prepareGroundMembership([hillGround, distantFlat]);
     const peak = hilly.at(5, 5);
     assert.equal(peak.status, "inside");
     assert.ok(Math.abs(peak.height - 0.5) < 1e-12);
@@ -191,7 +191,7 @@ describe("AutoMovieGeometrySurfaceGroundOperations.prepareGroundMembership", ():
       { kind: "plane", originHeight: 0, slopeX: 0.1, slopeZ: 0.2 },
       [rect(1, 1, 2, 2)],
     );
-    const single = SurfaceGround.prepareGroundMembership([ground]);
+    const single = AutoMovieGeometrySurfaceGroundOperations.prepareGroundMembership([ground]);
 
     // Strictly inside clear arm [6..9] x [1..4]: single_plane certified with outward height bounds.
     const okBox = single.boundBox(6, 9, 1, 4);
@@ -228,7 +228,7 @@ describe("AutoMovieGeometrySurfaceGroundOperations.prepareGroundMembership", ():
         );
         return makeGround(`g${i}`, pts, { kind: "constant", value: i });
       });
-      const mem = SurfaceGround.prepareGroundMembership(grounds);
+      const mem = AutoMovieGeometrySurfaceGroundOperations.prepareGroundMembership(grounds);
       const prepReads: number = sourceReads;
       assert.equal(prepReads, count * 8);
       sourceReads = 0;

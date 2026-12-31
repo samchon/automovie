@@ -7,10 +7,10 @@ import { assertPieceColors } from "../../../internal/test/archetypes/assertPiece
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeTransitionRack as TransitionRack } from "./AutoMovieArchetypeTransitionRack";
+import { AutoMovieArchetypeTransitionRack } from "./AutoMovieArchetypeTransitionRack";
 
 test("rests all four splayed legs at the ends of the carrying bar", () => {
-  const part = TransitionRack.part({
+  const part = AutoMovieArchetypeTransitionRack.part({
     length: 2, height: 1.03, barDiameter: 0.06, legDiameter: 0.04, spread: 0.5, massKg: 17,
     colors: { frame: "#124563" },
   });

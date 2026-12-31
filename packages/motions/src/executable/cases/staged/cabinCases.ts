@@ -18,7 +18,7 @@ import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieM
 import { AutoMovieMotionVehicleCabin } from "../../../templates/carrier/AutoMovieMotionVehicleCabin";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { jointKept } from "./jointKept";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
@@ -95,7 +95,7 @@ function belts(): readonly IStagedCase[] {
   const puts = (place: AutoMovieMotionHandling.IRest, arrives: number): IAutoMovieStagingGroup => AutoMovieMotionHandling.putDownAperture({
     id: "puts", location: here(), from: at("takes/end"), grip: null, place, through: [across], arrives, releases: 0.25, opens: null, returns: goesHome(), stays: null, stance: UNSTATED,
   });
-  const passes = seen.past(tip, "sternum", AXES.ahead, "puts/way/passes/arrival0", { least: 0.03 });
+  const passes = bodySeen.past(tip, "sternum", AXES.ahead, "puts/way/passes/arrival0", { least: 0.03 });
   const belted = (shown: IStagedCase, from: ILaid, to: ILaid): IStagedCase => goesOn(shown.name, shown, { seconds: 0, things: () => [webbing()], does: () => runs(from, to) });
   return [
     belted(inCar("cabin-belt-fasten", {

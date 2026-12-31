@@ -7,13 +7,13 @@ import { assertBoundPart } from "../../../internal/test/archetypes/assertBoundPa
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeHandSaw as HandSaw } from "./AutoMovieArchetypeHandSaw";
+import { AutoMovieArchetypeHandSaw } from "./AutoMovieArchetypeHandSaw";
 
 test("keeps the plate and grip when the tooth count is refused", () => {
   const compiler = new AutoMovieCompiler();
   try {
     for (const teeth of [0, 2.5, 0x1_0000_0000]) {
-      const result = buildPart(compiler, HandSaw.part({ teeth }));
+      const result = buildPart(compiler, AutoMovieArchetypeHandSaw.part({ teeth }));
       assert.deepEqual(result.told, [["teeth", teeth]]);
       assert.deepEqual(result.sites, ["face", "grip"]);
       assert.ok(result.parts.some((id) => id.includes("blade")));
@@ -27,7 +27,7 @@ test("reaches from the heel to the point at the stated length", () => {
   // The grip of 120 x 35 mm lies 45 mm over the heel, leant by the line to the teeth.
   const lean: number = Math.atan(0.1 / 0.615);
   const foot: number = 0.045 - 0.06 * Math.sin(lean) - 0.0175 * Math.cos(lean);
-  assertObjectPart(HandSaw.part(), {
+  assertObjectPart(AutoMovieArchetypeHandSaw.part(), {
     kg: 0.425,
     size: [0.035, 0.615 - foot, undefined],
     foot,
@@ -35,7 +35,7 @@ test("reaches from the heel to the point at the stated length", () => {
 });
 
 test("binds the grip and both cheeks to a named saw length", () => {
-  assertBoundPart("m", 0.5, (length) => HandSaw.part({
+  assertBoundPart("m", 0.5, (length) => AutoMovieArchetypeHandSaw.part({
     length, blade: 0.4, bladeWidth: 0.08, kg: 0.35,
   }), {
     mass: 0.35,
@@ -47,7 +47,7 @@ test("binds the grip and both cheeks to a named saw length", () => {
 });
 
 test("pushes the fist along the line to the middle of the teeth", () =>
-  readObjects({ saw: HandSaw.part({ length: 0.5, blade: 0.4, bladeWidth: 0.08 }) }, ({ site }) => {
+  readObjects({ saw: AutoMovieArchetypeHandSaw.part({ length: 0.5, blade: 0.4, bladeWidth: 0.08 }) }, ({ site }) => {
     const { at, along } = site("saw", "grip");
     const teeth = site("saw", "face");
     assertTriple(teeth.at, [0, 0.3, 0.04], "teeth");

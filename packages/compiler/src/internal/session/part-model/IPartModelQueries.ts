@@ -4,13 +4,16 @@ import type {
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerOwner,
+  IAutoMovieCompilerModel,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieModel,
   IAutoMovieModelProducts,
+  IAutoMovieModelPublication,
   IAutoMovieModelReader,
   IAutoMoviePartUse,
   IAutoMoviePhysicalShape,
+  IAutoMoviePreparedModelReader,
   IAutoMovieResult,
   IAutoMovieSite,
   IAutoMovieStagingResult,
@@ -24,6 +27,42 @@ import type { openingBlockers } from "./openingBlockers";
 
 /** Registered incremental queries shared by `compiler.parts`, `model`, `environment` and `staging`. */
 export interface IPartModelQueries {
+  /** Read the selected root and its resolved quantities without drawing a surface. */
+  readonly boundRoot: (
+    context: IAutoMovieCompilerQueryContext,
+    key: IPartModelKey,
+  ) => IAutoMoviePartUse | undefined;
+
+  readonly publish: (
+    context: IAutoMovieCompilerQueryContext,
+    key: IPartModelKey,
+    service: IAutoMovieCompilerModel,
+  ) => IAutoMovieResult<
+    IAutoMovieModelPublication,
+    IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+    IAutoMovieModelPublication | null
+  >;
+  readonly prepare: (
+    context: IAutoMovieCompilerQueryContext,
+    key: IPartModelKey,
+    request: IAutoMoviePreparedModelReader.IPartRequest,
+    service: IAutoMovieCompilerModel | undefined,
+  ) => IAutoMovieResult<
+    IAutoMoviePreparedModelReader,
+    IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+    IAutoMoviePreparedModelReader | null
+  >;
+
+  readonly law: (
+    context: IAutoMovieCompilerQueryContext,
+    key: IPartModelKey,
+    type: "beams" | "frictions" | "acoustic" | "relations" | "fits",
+  ) => IAutoMovieResult<
+    IPartLawProduct,
+    IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+    IPartLawProduct | null
+  >;
+
   /** The passage reader prepared with the blockers of this opening. */
   readonly preparePassage: ReturnType<typeof openingBlockers>["prepare"];
 
@@ -136,6 +175,8 @@ export interface IPartModelQueries {
     readonly IAutoMoviePhysicalShape[] | null
   >;
 }
+
+type IPartLawProduct = IAutoMovieModelProducts["beams" | "frictions" | "acoustic" | "relations" | "fits"];
 
 interface IPartDrawing {
   readonly scene: IAutoMovieModel;

@@ -62,7 +62,7 @@ export function prepareOccurrenceIndex(
     props: prepareOccurrenceIndex.IShotQuery,
   ): readonly Placement[] => {
     // Unknown passes -> conservatively keep all placements in declared order.
-    if (props.passes.length === 0) return [...placements];
+    if (props.passes.length === 0) return [...allUnique];
 
     // Check upfront for any unbounded pass (`volume === null`, e.g. panoramic) so
     // earlier bounded passes perform zero wasted BVH probes.

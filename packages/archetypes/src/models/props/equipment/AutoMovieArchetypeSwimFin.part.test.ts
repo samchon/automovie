@@ -4,11 +4,11 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeSwimFin as SwimFin } from "./AutoMovieArchetypeSwimFin";
+import { AutoMovieArchetypeSwimFin } from "./AutoMovieArchetypeSwimFin";
 
 test("stands a full-foot swimming fin on y = 0 at its reference size and mass", () => {
-  const ref = SwimFin.REFERENCE;
-  const part = SwimFin.part();
+  const ref = AutoMovieArchetypeSwimFin.REFERENCE;
+  const part = AutoMovieArchetypeSwimFin.part();
   assertObjectPart(part, {
     kg: ref.mass,
     size: [ref.width, ref.footHeight + 2 * ref.wall, ref.footLength + 2 * ref.wall + ref.length],
@@ -23,11 +23,11 @@ test("stands a full-foot swimming fin on y = 0 at its reference size and mass", 
 });
 
 test("declares a yielding blade sheet when sheet stiffness is given", () => {
-  const part = SwimFin.part({
+  const part = AutoMovieArchetypeSwimFin.part({
     sheet: { fabric: { bending: 1e-2 }, source: "rubber blade" },
   });
   assertObjectPart(part, {
-    kg: SwimFin.REFERENCE.mass,
+    kg: AutoMovieArchetypeSwimFin.REFERENCE.mass,
     tolerance: 2e-3,
   });
   assert.ok("blade" in part.uses);
@@ -36,8 +36,8 @@ test("declares a yielding blade sheet when sheet stiffness is given", () => {
 test("positions the blade and opening independently and weighs the heel counter", () => {
   const shape = { footLength: 0.28, heelReach: 0.03, roofLength: 0.105, length: 0.32 };
   readObjects({
-    low: SwimFin.part({ ...shape, counterHeight: 0.025 }),
-    high: SwimFin.part({ ...shape, counterHeight: 0.06 }),
+    low: AutoMovieArchetypeSwimFin.part({ ...shape, counterHeight: 0.025 }),
+    high: AutoMovieArchetypeSwimFin.part({ ...shape, counterHeight: 0.06 }),
   }, ({ site, weigh }) => {
     assertTriple(site("low", "mouth").at, [0, 0.04, 0.145], "opening");
     assertTriple(site("high", "blade").at, [0, 0.006, 0.415], "blade");

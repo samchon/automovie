@@ -6,35 +6,37 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { midpoint } from "../scalar-arithmetic/scalarArithmetic/midpoint";
+import { SolverRefusal } from "../refusal/SolverRefusal";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { midpoint } from "../scalar-arithmetic/scalarArithmetic/midpoint";
 import type { IFittedContact } from "./IFittedContact";
 import type { IImplicitContactRings } from "./IImplicitContactRings";
 import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
-import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
+import { fitImplicitRegion } from "./fitImplicitRegion";
 import { prepareImplicitRegionIndex } from "./prepareImplicitRegionIndex";
 
 /**
- * Carry the fitted regions of a contact to another shape of the same mesh, so that an edit fits
- * and samples no field anew.
+ * Carry the regions of a contact to another shape of the same mesh.
  *
  * The box of the vertices of a region, in the axes of the link that carries it, goes from the one
- * shape to the other by a scale along each axis and a shift. The field goes with it. A region whose
- * link and box stay is the same region. The triangles, the members and the closed surfaces belong
- * to the topology, which an edit does not change.
+ * shape to the other by a scale along each axis and a shift. This carries a supplied field
+ * or the segment of a fitted one. A fitted region reads even the vertices inside the box.
+ * Refit it when its vertices, normals or segment change. Keep the original field and reader
+ * intact if the new shape admits no fit.
  *
  * @param from The contact with the shape it was fitted to.
  * @param to The other shape and its links at rest, in the same order.
  * @returns The contact with the carried regions, and the queries for them.
  */
 export function carryFittedContact(
-  { contact, positions, rest, index }: IFittedContact,
+  { contact, positions, normals, rest, index }: IFittedContact,
   to: {
     readonly mesh: Pick<IAutoMovieMesh, "positions" | "normals" | "indices">;
     readonly rest: readonly IAutoMovieResolvedBone[];
   },
 ): Pick<IFittedContact, "contact" | "index"> {
-  if (positions === to.mesh.positions && rest === to.rest) return { contact, index };
+  if (positions === to.mesh.positions && normals === to.mesh.normals && rest === to.rest)
+    return { contact, index };
   const beforeByBone: Map<string, IAutoMovieResolvedBone> = new Map();
   for (const item of rest) {
     const key: string = item.bone;
@@ -60,46 +62,61 @@ export function carryFittedContact(
       after,
     );
   });
-  // Box equality preserves the field, but an interior vertex can still
-  // change the rest distance, seam lengths and smoothing weights.
-  const unchanged = ways.every((way) => way === null);
-  if (unchanged && positions === to.mesh.positions) return { contact, index };
-  const carried: IAutoMovieMeshContact = unchanged ? contact : {
-    ...contact,
-    regions: contact.regions.map((region, at) => {
-      const way: IWay | null = ways[at]!;
-      return way === null ? region : carryRegion(region, way);
-    }),
-  };
+  const same = (r: number, a?: ArrayLike<number> | null, b?: ArrayLike<number> | null): boolean =>
+    a === b || (!a || !b ? !a && !b : index.membersOf!(r).every((v) =>
+      Object.is(a[3 * v], b[3 * v]) && Object.is(a[3 * v + 1], b[3 * v + 1]) &&
+      Object.is(a[3 * v + 2], b[3 * v + 2])));
+  const fixed: boolean[] = ways.map((_, r) => same(r, positions, to.mesh.positions));
+  const still: boolean[] = fixed.map((unchanged, r) => unchanged && same(r, normals, to.mesh.normals));
+  const regions: IAutoMovieImplicitRegion[] = contact.regions.map((region, r) => {
+    const way: IWay | null = ways[r]!;
+    const fit = region.fit;
+    if (!fit) return way === null ? region : carryRegion(region, way);
+    const segment: number[] | null = fit.segment && way
+      ? [0, 3].flatMap((at) => multiply(way.onto, fit.segment!.slice(at, at + 3))
+        .map((value, k) => value + way.shift[k]!))
+      : fit.segment;
+    if (still[r] && (!segment || segment.every((value, k) => Object.is(value, fit.segment![k]))))
+      return region;
+    if (!to.mesh.normals)
+      throw new SolverRefusal("missingEvidence", `Region ${r} needs rest normals for a new fit.`);
+    const result = fitImplicitRegion(
+      to.mesh.positions, to.mesh.normals, index.membersOf!(r), segment, fit.joined, fit.samples, fit.cut,
+    );
+    if (!result) throw new SolverRefusal("singular", `Cannot fit edited contact region ${r}.`);
+    return result;
+  });
+  const carried: IAutoMovieMeshContact = regions.every((one, r) => one === contact.regions[r])
+    ? contact : { ...contact, regions };
+  if (carried === contact && still.every(Boolean)) return { contact, index };
 
-  const grids: (Grid | undefined)[] = [];
-  const surfaces: (IRegionSurfaceQuery | null | undefined)[] = [];
   let seams: IImplicitRegionIndex | undefined;
-  const distances = (): IImplicitRegionIndex => seams ??= prepareImplicitRegionIndex({
-    regions: carried.regions,
-    restPositions: to.mesh.positions,
-    vertexRegions: contact.vertexRegions,
-    indices: to.mesh.indices,
-    restNormals: to.mesh.normals,
-  }, index);
+  function distances(): IImplicitRegionIndex {
+    seams ??= prepareImplicitRegionIndex({
+      regions: carried.regions,
+      restPositions: to.mesh.positions,
+      vertexRegions: contact.vertexRegions,
+      indices: to.mesh.indices,
+      restNormals: to.mesh.normals,
+    }, index, (r) => regions[r]!.fit ? undefined : carryGrid(index.gridOf(r), ways[r]!));
+    return seams;
+  }
+  const retained = (r: number): boolean => still[r]! && regions[r] === contact.regions[r];
   return {
     contact: carried,
     index: {
       membersOf: index.membersOf!,
-      surfaceFactoryOf: index.surfaceFactoryOf,
+      surfaceFactoryOf: (r) => (retained(r) ? index : distances()).surfaceFactoryOf(r),
       regionTrisOf: index.regionTrisOf,
-      gridOf: (region): Grid => (grids[region] ??= carryGrid(index.gridOf(region), ways[region]!)),
-      restSurfaceOf: (region): IRegionSurfaceQuery | null => {
-        const known: IRegionSurfaceQuery | null | undefined = surfaces[region];
-        if (known !== undefined) return known;
-        const surface: IRegionSurfaceQuery | null = index.surfaceFactoryOf(region)?.() ?? null;
-        surface?.refit(to.mesh.positions);
-        return (surfaces[region] = surface);
-      },
+      gridOf: (r): Grid => regions[r] === contact.regions[r] ? index.gridOf(r) : distances().gridOf(r),
+      restSurfaceOf: (r) => (retained(r) ? index : distances()).restSurfaceOf(r),
       seamEdgesOf: index.seamEdgesOf,
-      geodesicToPartner: (self, partner) => distances().geodesicToPartner(self, partner),
+      seamTriangles: index.seamTriangles,
+      // An edge across a seam ends in the two regions, so no third one enters its length.
+      geodesicToPartner: (self, partner) =>
+        (fixed[self] && fixed[partner] ? index : distances()).geodesicToPartner(self, partner),
       regionRingsOf: (region): IImplicitContactRings | null =>
-        distances().regionRingsOf?.(region) ?? null,
+        (fixed[region] ? index : distances()).regionRingsOf?.(region) ?? null,
     },
   };
 }

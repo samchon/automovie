@@ -1,6 +1,6 @@
 import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 
-import { directedSum } from "../motion-measuring/boundDifference";
+import { directedSum } from "../motion-measuring/directedSum";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { takeStaged } from "../staged-answers/takeStaged";
 import { measureTie } from "../stated-ties/measureTie";

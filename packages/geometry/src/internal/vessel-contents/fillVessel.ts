@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieGeometryMath as Math3 } from "../../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type { AutoMovieGeometryVesselContents } from "../../space/AutoMovieGeometryVesselContents";
 import {
   acosBinary64,
@@ -8,7 +8,6 @@ import {
   ceilLog2Binary64,
   cosBinary64,
   hypotBinary64,
-  writeSineCosine,
 } from "../binary64/binary64Operations";
 import { decomposeFiniteBinary64 } from "../binary64/binary64Operations/decomposeFiniteBinary64";
 import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
@@ -20,6 +19,8 @@ import type { IVesselRoom } from "./IVesselRoom";
 import type { IVesselSweep } from "./IVesselSweep";
 import { cutBelow } from "./cutBelow";
 import { meanTriangleDepth } from "./meanTriangleDepth";
+import { prepareTilts } from "./prepareTilts";
+import { settleVesselHeight } from "./settleVesselHeight";
 import { solveVesselSlab } from "./solveVesselSlab";
 import { sweepVessel } from "./sweepVessel";
 
@@ -28,9 +29,9 @@ import { sweepVessel } from "./sweepVessel";
  *
  * What lies in it is the part of the room below a plane. No flow is solved: how full the room is, is
  * stated, and the plane stands where that share fits below it. Between consecutive vertex heights
- * along the surface normal, the submerged volume is an exact cubic polynomial `V(h)`, so solving for
- * `h` brackets the single active slab by sweep-line and solves that exact cubic via safeguarded
- * Newton iteration without repeated full-mesh bisection sweeps.
+ * along the surface normal, the submerged volume is a cubic polynomial `V(h)`. One sweep gives the
+ * cubics of all slabs, the one that holds the share gives the height, and one sum over the triangles
+ * confirms its volume or corrects it.
  */
 export function fillVessel({
   positions,
@@ -173,7 +174,8 @@ export function fillVessel({
       lz /= units[2]!;
     }
     const height: number = nx * lx + ny * ly + nz * lz;
-    const depths: Float64Array = (holdDepths ??= new Float64Array(vertCount));
+    holdDepths ??= new Float64Array(vertCount);
+    const depths: Float64Array = holdDepths;
     let minD: number = Infinity;
     let maxD: number = -Infinity;
     for (let v: number = 0; v < vertCount; ++v) {
@@ -228,7 +230,8 @@ export function fillVessel({
 
   function cut({ normal, height }: AutoMovieGeometryVesselContents.ISurface): IVesselCut {
     const { x, y, z } = normal;
-    const offsets: Float64Array = (holdDepths ??= new Float64Array(vertCount));
+    holdDepths ??= new Float64Array(vertCount);
+    const offsets: Float64Array = holdDepths;
     if (!scaled) return cutBelow(uniqueVerts, [x, y, z], height, triVerts, offsets);
     const nx: number = x * units[0]!;
     const ny: number = y * units[1]!;
@@ -256,67 +259,21 @@ export function fillVessel({
     cut,
     tilts: (about, lip) => {
       if (volume === 0) return (share: number): number => (share > 0 ? 0 : 180);
-      const ax: number = about.x;
-      const ay: number = about.y;
-      const az: number = about.z;
       const lx: number = lip.x;
       const ly: number = lip.y;
       const lz: number = lip.z;
-      const count: number = 180 / STEP + 1;
-      const half: number = (count - 1) >> 1;
-      const rows: Float64Array = new Float64Array(count);
-      const heldAt = (sine: number, cosine: number): number => {
-        // The turn of the vessel turns what is up the other way in its own axes.
-        const along: number = ay * (1 - cosine);
-        return holdsNormal(
-          ax * along + sine * az,
-          ay * along + cosine,
-          az * along - sine * ax,
-          lx,
-          ly,
-          lz,
-        );
-      };
-      // Use combined sine/cosine evaluation and 180° - θ symmetry (17 trig calls vs 74).
-      rows[0] = heldAt(0, 1);
-      rows[half] = heldAt(1, 0);
-      rows[count - 1] = heldAt(0, -1);
-      const trig: Float64Array = new Float64Array(2);
-      for (let row: number = 1; row < half; ++row) {
-        writeSineCosine(Math3.radians(row * STEP), trig, 0);
-        const sine: number = trig[0]!;
-        const cosine: number = trig[1]!;
-        rows[row] = heldAt(sine, cosine);
-        rows[count - 1 - row] = heldAt(sine, -cosine);
-      }
-      // Only a new minimum can be the first row strictly below a share.
-      const minima: Uint8Array = new Uint8Array(count);
-      let length: number = 1;
-      for (let row: number = 1; row < count; ++row)
-        if (rows[row]! < rows[minima[length - 1]!]!) minima[length++] = row;
-      return (share) => {
-        let lo: number = 0;
-        let hi: number = length;
-        while (lo < hi) {
-          const mid: number = (lo + hi) >> 1;
-          if (rows[minima[mid]!]! < share) hi = mid;
-          else lo = mid + 1;
-        }
-        if (lo === length) return 180;
-        const row: number = minima[lo]!;
-        if (row === 0) return 0;
-        const before: number = rows[row - 1]!;
-        const after: number = rows[row]!;
-        return STEP * (row - 1 + (before - share) / (before - after));
-      };
+      return prepareTilts({
+        faces,
+        ...(scaled ? { units } : {}),
+        about: { x: about.x, y: about.y, z: about.z },
+        lip: { x: lx, y: ly, z: lz },
+        holds: ({ x, y, z }) => holdsNormal(x, y, z, lx, ly, lz),
+      });
     },
   };
 }
 
-/** Degrees between two rows of the table over the tilt. */
-const STEP: number = 5;
-
-/** Maximum safeguarded Newton polish steps after closed-form cubic solve. */
+/** Most steps along a slope before halving takes over. */
 const MAX_POLISH_STEPS: number = 4;
 
 const UP: readonly number[] = [0, 1, 0];
@@ -385,7 +342,8 @@ function readSurfaces(
     if (clamped >= 1) return { normal, height: high };
 
     const wanted: number = clamped * volume;
-    const sweep: IVesselSweep = (projection.sweep ??= roomForSweep(faces, heights));
+    projection.sweep ??= roomForSweep(faces, heights);
+    const sweep: IVesselSweep = projection.sweep;
     if (count === 0) count = sweepVessel(faces, normal, sweep, low, high - low);
     if (count <= 1) return { normal, height: low };
 
@@ -406,7 +364,11 @@ function readSurfaces(
 
     const { c0, c1, c2, c3, dz, zLo } = cubic;
     const u: number = solveSlabCubicRoot(c0, c1, c2, c3, dz, wanted);
-    return { normal, height: zLo + u };
+    const slope: number = c1 + u * (2 * c2 + 3 * c3 * u);
+    return {
+      normal,
+      height: settleVesselHeight(faces, sweep, wanted, zLo + u, slope, low, high),
+    };
   };
 }
 
@@ -524,12 +486,12 @@ function leanFrom(
   repose: number,
 ): readonly number[] {
   if (repose <= 0) return [x, y, z];
-  const tilt: number = Math3.acos(Math.min(1, Math.max(-1, y)));
-  const rest: number = Math3.radians(repose);
-  const sine: number = Math3.sin(tilt);
+  const tilt: number = AutoMovieGeometryMath.acos(Math.min(1, Math.max(-1, y)));
+  const rest: number = AutoMovieGeometryMath.radians(repose);
+  const sine: number = AutoMovieGeometryMath.sin(tilt);
   if (sine === 0) return [x, y, z];
   if (tilt <= rest) return UP;
-  const own: number = Math3.sin(tilt - rest) / sine;
-  const other: number = Math3.sin(rest) / sine;
+  const own: number = AutoMovieGeometryMath.sin(tilt - rest) / sine;
+  const other: number = AutoMovieGeometryMath.sin(rest) / sine;
   return [own * x, own * y + other, own * z];
 }

@@ -1,9 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
-import { difference as sub } from "../authored-measures/difference";
-import { scaled as mul } from "../authored-measures/scaled";
-import { sum as add } from "../authored-measures/sum";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { BEAN_BAG_SLUMP } from "./BEAN_BAG_SLUMP";
@@ -26,11 +26,11 @@ export function createBeanBagArchetype(
   const height = { dimension: "height" } as const;
   const bolsterHeight = { dimension: "bolsterHeight" } as const;
   const bolsterDepth = { dimension: "bolsterDepth" } as const;
-  const radius = mul<Dimension>(0.5, { dimension: "diameter" });
+  const radius = scaled<Dimension>(0.5, { dimension: "diameter" });
   const slump = params.slump ?? BEAN_BAG_SLUMP;
   const { laden } = params;
-  const top = mul<Dimension>(slump.at(-1)!.out, radius);
-  const halfDepth = mul<Dimension>(0.5, bolsterDepth);
+  const top = scaled<Dimension>(slump.at(-1)!.out, radius);
+  const halfDepth = scaled<Dimension>(0.5, bolsterDepth);
   const colors = { ...FLOOR_CUSHION_COLORS.beanBag, ...params.colors };
   const { handleFree, back } = { ...FLOOR_CUSHION_BUILD, ...params.build };
   const handle = carryHandle(colors.handle, handleFree);
@@ -38,12 +38,12 @@ export function createBeanBagArchetype(
     ({
       type: "tube",
       stations: outline.map(({ up, out }) => ({
-        y: mul<Dimension>(up, height),
-        outer: mul<Dimension>(out, radius),
+        y: scaled<Dimension>(up, height),
+        outer: scaled<Dimension>(out, radius),
       })),
     }) as const;
   /** How far the seat goes down under its whole load. */
-  const sunk = mul<Dimension>(sub<Dimension>(1, laden?.at(-1)?.up ?? 1), height);
+  const sunk = scaled<Dimension>(difference<Dimension>(1, laden?.at(-1)?.up ?? 1), height);
   return {
     type: "model",
     location: params.location,
@@ -61,7 +61,7 @@ export function createBeanBagArchetype(
         id: "bolster",
         shape: {
           type: "ellipsoid",
-          radii: { x: top, y: mul(0.5, bolsterHeight), z: halfDepth },
+          radii: { x: top, y: scaled(0.5, bolsterHeight), z: halfDepth },
         },
         color: colors.cover,
       },
@@ -71,18 +71,18 @@ export function createBeanBagArchetype(
       {
         parent: {
           part: null,
-          offset: { y: height, z: sub(halfDepth, radius) },
+          offset: { y: height, z: difference(halfDepth, radius) },
         },
         child: { part: "bolster" },
       },
     ],
     fits: [
       // The bolster's lower half blends into the top of the bag.
-      { parts: ["body", "bolster"], depth: mul(0.5, bolsterHeight) },
+      { parts: ["body", "bolster"], depth: scaled(0.5, bolsterHeight) },
       // The carry handle's round ends are sewn into the bag's side.
       {
         parts: ["body", "handle"],
-        depth: mul(0.5, { dimension: "handleThickness" }),
+        depth: scaled(0.5, { dimension: "handleThickness" }),
       },
     ],
     ...(laden === undefined
@@ -101,7 +101,7 @@ export function createBeanBagArchetype(
                   sites: [
                     {
                       site: "seat",
-                      at: { part: null, offset: { y: sub(height, sunk), z: top } },
+                      at: { part: null, offset: { y: difference(height, sunk), z: top } },
                     },
                   ],
                 },
@@ -155,8 +155,8 @@ export function createBeanBagArchetype(
           offset: { y: height, z: top },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: mul(2, top),
-        depth: sub(add(top, radius), bolsterDepth),
+        width: scaled(2, top),
+        depth: difference(sum(top, radius), bolsterDepth),
       }),
       {
         id: "backBolster",
@@ -167,7 +167,7 @@ export function createBeanBagArchetype(
             from: {
               part: null,
               offset: {
-                y: add<Dimension>(height, mul(back, bolsterHeight)),
+                y: sum<Dimension>(height, scaled(back, bolsterHeight)),
                 z: radius,
               },
             },
@@ -177,7 +177,7 @@ export function createBeanBagArchetype(
           turn: { y: -90 },
         },
         width: top,
-        depth: mul(back, bolsterHeight),
+        depth: scaled(back, bolsterHeight),
       },
       handle.site,
     ]),

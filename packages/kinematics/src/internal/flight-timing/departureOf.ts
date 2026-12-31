@@ -25,10 +25,16 @@ import { massAt } from "../mass-leading/massAt";
 import type { IRootSection } from "../root-carrying/IRootSection";
 import { rootSections } from "../root-carrying/rootSections";
 import type { IFlightAsked } from "./IFlightAsked";
+import type { IKeptDeparture } from "./IKeptDeparture";
+import type { IKeptFinding } from "./IKeptFinding";
+import { findKept } from "./findKept";
 import { flightsOf } from "./flightsOf";
-import { forcesOnFlight } from "./forcesOnFlight";
+import { influencesOnFlight } from "./influencesOnFlight";
+import { inputOfFlight } from "./inputOfFlight";
 import { leavingSpeed } from "./leavingSpeed";
+import { prepareForces } from "./prepareForces";
 import { stiffShape } from "./stiffShape";
+import { tellKept } from "./tellKept";
 import { turnsOfFlight } from "./turnsOfFlight";
 
 /**
@@ -41,6 +47,10 @@ import { turnsOfFlight } from "./turnsOfFlight";
  * A goal for the root or the mass says itself where the body has to be. The movement may miss it by what
  * this speed still lacks, so its place there tells nothing. Any other goal is met by joints as well, and
  * the first way of the body already leads through it, so that place is read from there.
+ *
+ * Several questions of one leg look at the same departure, and an edit may leave it as it was. One under influences
+ * whose begin, goals and influences have the same values as one that the leg or the edition before has found is not
+ * flown again, and tells the same findings.
  *
  * @param pieces The movement in which the body has at least its first way.
  * @param statement Number of the statement that strikes it. Its findings stand there.
@@ -211,45 +221,69 @@ export function departureOf(
     );
   }
 
-  const outside: ReturnType<typeof forcesOnFlight> = forcesOnFlight({
+  // Physics reads the frames while it prepares the influences and flies, so a doubt about one is kept with these.
+  let found: IKeptFinding[] = [];
+  const written: ReturnType<typeof influencesOnFlight> = influencesOnFlight({
     timed: heard,
     pieces,
     flight,
     root,
     centre: before.centre,
     carried: [],
+    doubt: (number, finding) => found.push({ statement: input.statements.indexOf(number), finding }),
     tell,
   });
-  const inertia: IAutoMovieStagingResult<Float64Array | null> = outside === null
+  const inertia: IAutoMovieStagingResult<Float64Array | null> = written === null
     ? { success: true, value: null }
     : inertiaOf(passes, staging, pose, body);
-  findingsOf(inertia).forEach(tell);
-  const flown: ReturnType<IPasses["fly"]> = passes.fly(
-    `${staging.staging.id}/${staging.bodies[body]!.id}/${second}/leaves`,
-    {
-      body: {
-        body,
-        mass: before.mass,
-        shape: [stiffShape(second, inertia.value)],
-        solids: [],
-      },
-      gravity,
-      tolerance,
-      interval: { start: second, end: last },
-      start: {
-        place: before.centre,
-        attitude: root.rotation,
-        velocity: null,
-        turning: stated.value.angular,
-      },
-      wishes,
-      outside,
+  const asked: Omit<AutoMoviePhysicsFlight.IProps, "outside"> = {
+    body: {
+      body,
+      mass: before.mass,
+      shape: [stiffShape(second, inertia.value)],
       solids: [],
     },
-  );
-  findingsOf(flown).forEach((finding) => tell({ ...finding, segments: [] }));
-  if (!flown.value) return answerWith(null, findings);
-  const { linear, angular } = flown.value.start;
+    gravity,
+    tolerance,
+    interval: { start: second, end: last },
+    start: {
+      place: before.centre,
+      attitude: root.rotation,
+      velocity: null,
+      turning: stated.value.angular,
+    },
+    wishes,
+    solids: [],
+  };
+  const input: IKeptDeparture["input"] = inputOfFlight(staging.bodies[body]!.id, asked, written);
+  const fly = (outside: AutoMoviePhysicsFlight.IProps["outside"]): Pick<IKeptDeparture, "start" | "flown"> => {
+    const during: IKeptFinding[] = [];
+    found = during;
+    const answer: ReturnType<IPasses["fly"]> = passes.fly(
+      `${staging.staging.id}/${staging.bodies[body]!.id}/${second}/leaves`,
+      { ...asked, outside },
+    );
+    for (const finding of findingsOf(answer)) during.push({ statement: null, finding });
+    return { start: answer.value ? answer.value.start : null, flown: during };
+  };
+  const leave = (): Pick<IKeptDeparture, "start" | "prepared" | "flown"> => {
+    // Under its weight alone the flight has a record of its own.
+    if (written === null) return { prepared: [], ...fly(null) };
+    const departures: IKeptDeparture[] = passes.flights?.departures ?? [];
+    const kept: IKeptDeparture | undefined = findKept(departures, passes.flights?.before?.departures, input);
+    if (kept !== undefined) return kept;
+    const prepared: IKeptFinding[] = found;
+    const outside = prepareForces(written, (finding) => prepared.push({ statement: null, finding }));
+    const made: IKeptDeparture = { input, prepared, ...fly(outside) };
+    departures.push(made);
+    return made;
+  };
+  const flown: ReturnType<typeof leave> = leave();
+  tellKept(staging, input, flown.prepared, ["bodies", body], tell);
+  findingsOf(inertia).forEach(tell);
+  tellKept(staging, input, flown.flown, [], tell);
+  if (flown.start === null) return answerWith(null, findings);
+  const { linear, angular } = flown.start;
   return answerWith(
     {
       before,
@@ -314,8 +348,8 @@ export function departureOf(
       if (
         goal.type !== "goal" ||
         goal.aim.type !== "frame" ||
-        !(second < at &&
-        at <= flight.interval.end)
+        at <= second ||
+        at > flight.interval.end
       )
         continue;
       const { hold = {} } = goal.aim;

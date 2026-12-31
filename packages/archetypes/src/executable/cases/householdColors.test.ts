@@ -14,7 +14,6 @@ import { AutoMovieArchetypeCameraStand } from "../../models/props/equipment/Auto
 import { AutoMovieArchetypeCoin } from "../../models/props/equipment/AutoMovieArchetypeCoin";
 import { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
 import { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieArchetypeCloth";
-import { AutoMovieArchetypeCompactMirror } from "../../models/props/household/AutoMovieArchetypeCompactMirror";
 import { AutoMovieArchetypeDeskTools } from "../../models/props/household/AutoMovieArchetypeDeskTools";
 import { AutoMovieArchetypeFryingPan } from "../../models/props/household/AutoMovieArchetypeFryingPan";
 import { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
@@ -67,8 +66,6 @@ describe("colors of beds and of what a household holds", () => {
     shakerCap: AutoMovieArchetypeBarHospitality.create({ kind: "shakerCap", ...AutoMovieArchetypeBarHospitality.REFERENCE.shakerCap, color: OWN }, 1),
     tamper: AutoMovieArchetypeBarHospitality.create({ kind: "tamper", ...AutoMovieArchetypeBarHospitality.REFERENCE.tamper, colors: all(AutoMovieArchetypeBarHospitality.COLORS.tamper) }, 1),
     espressoMachine: AutoMovieArchetypeBarHospitality.create({ kind: "espressoMachine", ...AutoMovieArchetypeBarHospitality.REFERENCE.espressoMachine, colors: all(AutoMovieArchetypeBarHospitality.COLORS.espressoMachine) }, 1),
-    clamshellCompact: AutoMovieArchetypeCompactMirror.create({ kind: "clamshellCompact", ...AutoMovieArchetypeCompactMirror.REFERENCE.clamshellCompact, colors: all(AutoMovieArchetypeCompactMirror.COLORS.clamshellCompact) }, 1),
-    handMirror: AutoMovieArchetypeCompactMirror.create({ kind: "handMirror", ...AutoMovieArchetypeCompactMirror.REFERENCE.handMirror, colors: all(AutoMovieArchetypeCompactMirror.COLORS.handMirror) }, 1),
     stapler: AutoMovieArchetypeDeskTools.create({ kind: "stapler", ...AutoMovieArchetypeDeskTools.REFERENCE.stapler, colors: all(AutoMovieArchetypeDeskTools.COLORS.stapler) }, 1),
     rubberStamp: AutoMovieArchetypeDeskTools.create({ kind: "rubberStamp", ...AutoMovieArchetypeDeskTools.REFERENCE.rubberStamp, colors: all(AutoMovieArchetypeDeskTools.COLORS.rubberStamp) }, 1),
     inkPad: AutoMovieArchetypeDeskTools.create({ kind: "inkPad", ...AutoMovieArchetypeDeskTools.REFERENCE.inkPad, colors: all(AutoMovieArchetypeDeskTools.COLORS.inkPad) }, 1),

@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieStagingNumber } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
@@ -13,8 +13,8 @@ export function alignUnkeyedDraws(
   least: unknown,
   most: IAutoMovieStagingNumber,
   depth: number,
-  leastPrefix: Reading.ReadingPath,
-): (path: Reading.ReadingPath) => string | undefined {
+  leastPrefix: AutoMovieGeometryRigReadingOperations.ReadingPath,
+): (path: AutoMovieGeometryRigReadingOperations.ReadingPath) => string | undefined {
   let equal: boolean | undefined;
   return (path) => {
     equal ??= least === most || canonicalValue(reading, least) === canonicalValue(reading, most);

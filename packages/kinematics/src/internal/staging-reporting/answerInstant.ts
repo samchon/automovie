@@ -49,8 +49,7 @@ export function answerInstant(
     let end = motion.interval.end;
     for (const { from, most, to } of own)
       if (to === resolved.from) end = Math.min(end, seconds[from]! + most);
-    if (!(start <
-      end))
+    if (start >= end)
       return [untestedAnswer(motion.interval, null, `time behind ${nameMoment(staging, after)}`)];
     // A failed condition on the schedule alone misses the whole time. A numerical
     // judgement gives the worst miss, whereas the report needs the least.

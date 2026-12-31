@@ -1,3 +1,5 @@
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
+
 import type { AutoMovieKinematicsRankedProgram } from "../../services/AutoMovieKinematicsRankedProgram";
 import { solveStructuredRanks } from "./solveStructuredRanks";
 
@@ -12,9 +14,11 @@ import { solveStructuredRanks } from "./solveStructuredRanks";
  */
 export function solveRanks(
   props: AutoMovieKinematicsRankedProgram.IProps,
+  work?: IAutoMovieWorkObserver,
 ): AutoMovieKinematicsRankedProgram.IStep {
   const { size, ranks, weights, rounds, tolerance } = props;
   return solveStructuredRanks({
+    ...(work && { work }),
     size,
     ranks,
     weights,

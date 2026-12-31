@@ -34,9 +34,11 @@ export function refuseRing(request: IRequest, names: readonly string[]): never {
   const ring: string[] = [];
   for (let i = 0; i < n; ++i) ring.push(names[(first + i) % n]!);
   ring.push(ring[0]!);
-  request.refusal = finding("cycle", [], [], ring.join(" -> "),
+  const issue = finding("cycle", [], [], ring.join(" -> "),
     "Computations that do not wait for each other",
     "Each of these computations needs the answer of the next one, and the last one that of the first.",
     "Report it. The fault lies in the program and in no declaration.");
-  throw request.refusal;
+  const refusal = Object.assign(new Error(issue.reason), issue);
+  request.refusal = refusal;
+  throw refusal;
 }

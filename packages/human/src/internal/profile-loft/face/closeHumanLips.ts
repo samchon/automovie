@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type {
   IAutoMovieHumanHeadIdentity,
   IAutoMovieHumanMouth,
@@ -119,7 +119,7 @@ export function closeHumanLips(
       Math.max(0, 1 - AutoMovieGeometryMath.pow(Math.min(1, side), power)),
       fullness,
     );
-  const aspect: number = U.smoothstepBetween(
+  const aspect: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(
     ASPECT.broad,
     ASPECT.full,
     (above - below) / mouth.width,
@@ -146,7 +146,7 @@ export function closeHumanLips(
     // the midline and each peak horizontally, then return to the
     // course of the upper border exactly at the commissure.
     if (side <= BOW.side)
-      return labraleSuperius[1] + bow * U.smoothstep(side / BOW.side);
+      return labraleSuperius[1] + bow * AutoMovieGeometryUnitStepOperations.smoothstep(side / BOW.side);
     const base: number = corner + (labraleSuperius[1] - corner) * course(side, upperCourse);
     const shift: number = side - BOW.side;
     const past: number = shift / (1 - BOW.side);

@@ -3,9 +3,9 @@ import type {
   IAutoMovieHumanUnderwear,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDressing as Dressing } from "../../models/garment/AutoMovieArchetypeDressing";
-import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
-import { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import { AutoMovieArchetypeDressing } from "../../models/garment/AutoMovieArchetypeDressing";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeUnderwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 
 /**
  * A fitted sports set on the skin: the chosen lower and upper garment in one
@@ -13,26 +13,26 @@ import { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/A
  */
 export function declareUnderwear(
   location: IAutoMovieCompilerLocation | undefined,
-  params: Underwear.IParams,
+  params: AutoMovieArchetypeUnderwear.IParams,
   underwear: IAutoMovieHumanUnderwear,
-): Underwear.ISet {
+): AutoMovieArchetypeUnderwear.ISet {
   const { bottom, top, color } = underwear;
   const { support, spacing, passages, uses, ...draft } = params;
   const { density, ...fabric } = support.fabric;
-  const layers: Underwear.ILayer[] = [bottom, top].flatMap((name) =>
+  const layers: AutoMovieArchetypeUnderwear.ILayer[] = [bottom, top].flatMap((name) =>
     name === "none"
       ? []
       : [
-          Dressing.layer({
+          AutoMovieArchetypeDressing.layer({
             id: name,
             location,
             color,
-            garment: G.draft(location, {
+            garment: AutoMovieArchetypeGarment.draft(location, {
               id: name,
               density,
               fabric,
               spacing,
-              parts: [Underwear.block(name, draft)],
+              parts: [AutoMovieArchetypeUnderwear.block(name, draft)],
             }),
             ...support,
             ...uses?.[name],
@@ -44,8 +44,8 @@ export function declareUnderwear(
   return {
     layers,
     coverage: {
-      ...Underwear.COVERAGE,
-      regions: Underwear.COVERAGE.regions.filter((region) =>
+      ...AutoMovieArchetypeUnderwear.COVERAGE,
+      regions: AutoMovieArchetypeUnderwear.COVERAGE.regions.filter((region) =>
         region.by.some((layer) => chosen.has(layer)),
       ),
     },

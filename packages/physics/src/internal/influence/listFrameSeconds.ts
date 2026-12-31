@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
@@ -13,13 +13,13 @@ export function listFrameSeconds(
   if ("times" in source) {
     const { times, repeats } = source;
     const count = repeats?.count ?? 1;
-    const first = Cubic.locateCurvePiece(times, start, "left", count);
-    const last = Cubic.locateCurvePiece(times, end, "right", count);
+    const first = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, start, "left", count);
+    const last = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, end, "right", count);
     const knots: number[] = [];
     for (let pass = first.pass; pass <= last.pass; ++pass) {
       const final = pass === last.pass ? last.piece + 1 : times.length - 1;
       for (let k = pass === first.pass ? first.piece : 0; k <= final; ++k) {
-        const second = Cubic.curveKnotSecond(times, k, pass);
+        const second = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, k, pass);
         if (second >= start && second <= end) knots.push(second);
       }
     }

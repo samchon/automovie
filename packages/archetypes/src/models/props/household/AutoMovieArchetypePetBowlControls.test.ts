@@ -12,7 +12,7 @@ import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart"
 import { assertPartColorChange } from "../../../internal/test/parts/assertPartColorChange";
 import { assertPartMassChange } from "../../../internal/test/parts/assertPartMassChange";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePetBowl as PetBowl } from "./AutoMovieArchetypePetBowl";
+import { AutoMovieArchetypePetBowl } from "./AutoMovieArchetypePetBowl";
 
 for (const [kind, colors] of [
   ["bowl", ["shell", "foot"]],
@@ -20,24 +20,24 @@ for (const [kind, colors] of [
   ["foodBag", ["bag", "food"]],
 ] as const) {
   test(`weighs two pet feeding specimens of the same size for ${kind}`, () =>
-    assertPartMassChange((kg) => PetBowl.part({ kind, kg }), kind === "bowl" ? 0.6 : 0.08));
+    assertPartMassChange((kg) => AutoMovieArchetypePetBowl.part({ kind, kg }), kind === "bowl" ? 0.6 : 0.08));
 
   for (const color of colors)
     test(`changes the pet feeding finish on ${kind} ${color}`, () =>
-      assertPartColorChange((hex) => PetBowl.part({ kind, colors: { [color]: hex } })));
+      assertPartColorChange((hex) => AutoMovieArchetypePetBowl.part({ kind, colors: { [color]: hex } })));
 }
 
 test("sizes the pet feeding bowl from the rubber foot to the rim", () => {
-  const bowl = PetBowl.part({
+  const bowl = AutoMovieArchetypePetBowl.part({
     baseDiameter: 0.28, height: 0.09, floorThickness: 0.014, footHeight: 0.01, kg: 0.7,
   });
   assertObjectPart(bowl, { kg: 0.7, size: [0.28, 0.09, 0.28] });
   readObjects({
     bowl,
-    standard: PetBowl.part({ floorDiameter: 0.13 }),
-    widerFloor: PetBowl.part({ floorDiameter: 0.15 }),
-    widerRim: PetBowl.part({ rimDiameter: 0.2 }),
-    thicker: PetBowl.part({ wallThickness: 0.01 }),
+    standard: AutoMovieArchetypePetBowl.part({ floorDiameter: 0.13 }),
+    widerFloor: AutoMovieArchetypePetBowl.part({ floorDiameter: 0.15 }),
+    widerRim: AutoMovieArchetypePetBowl.part({ rimDiameter: 0.2 }),
+    thicker: AutoMovieArchetypePetBowl.part({ wallThickness: 0.01 }),
   }, ({ site, weigh }) => {
     assertTriple(site("bowl", "inside").at, [0, 0.024, 0], "floor above foot");
     assertTriple(site("bowl", "rimGrip").at, [0, 0.09, 0], "rim");
@@ -50,16 +50,16 @@ test("sizes the pet feeding bowl from the rubber foot to the rim", () => {
 });
 
 test("reaches along the pet feeding scoop from the near edge of its cup", () => {
-  const scoop = PetBowl.part({
+  const scoop = AutoMovieArchetypePetBowl.part({
     kind: "foodScoop", cupDiameter: 0.12, cupDepth: 0.08, wallThickness: 0.005,
     handleLength: 0.14, handleThickness: 0.016, kg: 0.1,
   });
   assertObjectPart(scoop, { kg: 0.1, size: [0.12, 0.08, 0.26] });
   readObjects({
     scoop,
-    standard: PetBowl.part({ kind: "foodScoop", handleWidth: 0.025 }),
-    wider: PetBowl.part({ kind: "foodScoop", handleWidth: 0.035 }),
-    broader: PetBowl.part({ kind: "foodScoop", cupBaseDiameter: 0.085 }),
+    standard: AutoMovieArchetypePetBowl.part({ kind: "foodScoop", handleWidth: 0.025 }),
+    wider: AutoMovieArchetypePetBowl.part({ kind: "foodScoop", handleWidth: 0.035 }),
+    broader: AutoMovieArchetypePetBowl.part({ kind: "foodScoop", cupBaseDiameter: 0.085 }),
   }, ({ site, weigh }) => {
     assertTriple(site("scoop", "cup").at, [0, 0.005, 0], "cup floor");
     assertTriple(site("scoop", "grip").at, [0, 0.072, 0.13], "midpoint of handle");
@@ -72,7 +72,7 @@ test("reaches along the pet feeding scoop from the near edge of its cup", () => 
 });
 
 test("keeps the pet feeding bag sewn at every corner while dispensing loose food", () => {
-  const bag = PetBowl.part({
+  const bag = AutoMovieArchetypePetBowl.part({
     kind: "foodBag", bagWidth: 0.2, bagDepth: 0.09, bagHeight: 0.32, wallThickness: 0.002,
     filled: 0.5, foodDensity: 470, repose: 29, kg: 0.07,
     sheet: { fabric: { bending: 0.00003, shear: 36 }, source: "sheet test" },
@@ -135,8 +135,8 @@ test("a feeding bowl keeps its bore, foot and grip as the shell changes", () => 
     height: 0.09, floorThickness: 0.014, wallThickness: 0.01, footHeight: 0.01, mass: 0.7,
     colors: { shell: "#783612", foot: "#162435" },
   } as const;
-  const plain = PetBowl.create(params);
-  const detail = assertArchetypeDetail(plain, PetBowl.create({ ...params, detail: "high" }));
+  const plain = AutoMovieArchetypePetBowl.create(params);
+  const detail = assertArchetypeDetail(plain, AutoMovieArchetypePetBowl.create({ ...params, detail: "high" }));
   assert.ok(detail.drawn.has("wall"));
   const { reader, model, site, affordance } = prepareArchetype(plain);
   for (const color of Object.values(params.colors))
@@ -156,8 +156,8 @@ test("the scoop grip runs along a handle set halfway into the cup wall", () => {
     wallThickness: 0.005, handleLength: 0.14, handleWidth: 0.035,
     handleThickness: 0.016, mass: 0.1, colors: { cup: "#9a4131", handle: "#142104" },
   } as const;
-  const plain = PetBowl.create(params);
-  const detail = assertArchetypeDetail(plain, PetBowl.create({ ...params, detail: "high" }));
+  const plain = AutoMovieArchetypePetBowl.create(params);
+  const detail = assertArchetypeDetail(plain, AutoMovieArchetypePetBowl.create({ ...params, detail: "high" }));
   assert.ok(detail.drawn.has("wall") && detail.drawn.has("handle"));
   const { reader, model, site, affordance } = prepareArchetype(plain);
   for (const color of Object.values(params.colors))
@@ -172,8 +172,8 @@ test("the scoop grip runs along a handle set halfway into the cup wall", () => {
 });
 
 test("a taller pet food bag uses the same default share of its inner height", () => {
-  const standard = PetBowl.part({ kind: "foodBag" });
-  const tall = PetBowl.part({ kind: "foodBag", bagHeight: 0.56, wallThickness: 0.002, kg: 0.09 });
+  const standard = AutoMovieArchetypePetBowl.part({ kind: "foodBag" });
+  const tall = AutoMovieArchetypePetBowl.part({ kind: "foodBag", bagHeight: 0.56, wallThickness: 0.002, kg: 0.09 });
   readObjects({ standard, tall }, ({ site, weigh, compiler }) => {
     for (const [id, height, tare] of [["standard", 0.161, 0.05], ["tall", 0.322, 0.09]] as const) {
       assertNear(weigh(id).mass, tare, "tare");

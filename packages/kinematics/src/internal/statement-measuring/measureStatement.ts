@@ -7,7 +7,9 @@ import type { IComparedRow } from "./IComparedRow";
 import type { IMeasuringGround } from "./IMeasuringGround";
 import type { IMeasuringScene } from "./IMeasuringScene";
 import { measureAsk } from "./measureAsk";
-import { createGroundReuse, type IGroundReuse, prepareGround } from "./prepareGround";
+import { createGroundReuse } from "./createGroundReuse";
+import type { IGroundReuse } from "./IGroundReuse";
+import { prepareGround } from "./prepareGround";
 import { sweepScene } from "./sweepScene";
 
 /** Read one statement on one pose, as far as it can be read. */

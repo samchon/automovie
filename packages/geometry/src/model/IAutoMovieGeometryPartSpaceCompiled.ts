@@ -15,7 +15,7 @@ import type {
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
-import type { IPartSpacePreparation } from "../internal/part-model/resolvePartSpace";
+import type { IPartSpacePreparation } from "../internal/part-model/IPartSpacePreparation";
 import type { IAutoMovieGeometryPartCompiled } from "./IAutoMovieGeometryPartCompiled";
 
 /**

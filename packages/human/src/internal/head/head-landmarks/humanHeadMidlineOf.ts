@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieHumanBodyMeasures,
@@ -51,7 +51,7 @@ export function humanHeadMidlineOf(
     (meanNose - meanAhead) * (meanNose + meanAhead),
   );
   // From the sellion to the glabella the skin comes forward in one round, and the nasion lies on the way.
-  const hollow: number = U.smoothstepBetween(
+  const hollow: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(
     mean.subnasale[1] - mean.sellion[1],
     mean.subnasale[1] - mean.glabella[1],
     meanRise,

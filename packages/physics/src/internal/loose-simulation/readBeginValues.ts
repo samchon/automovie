@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 
@@ -11,7 +11,7 @@ export function readBeginValues(
   return rig.coordinates.map(({ rest }, coordinate) => {
     const curve = pieces?.coordinates[coordinate];
     if (!curve) return pieces?.still[coordinate] ?? rest;
-    Cubic.readStagedCurve(curve, second, "right", value);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, "right", value);
     return value[0];
   });
 }

@@ -11,6 +11,7 @@ import type {
   IAutoMovieTextureReference,
 } from "@automovie/interface";
 
+import { equalValues } from "../../records/equalValues";
 import type { IPartLookEntry } from "./IPartLookEntry";
 import { indexPartCourses } from "./indexPartCourses";
 
@@ -25,6 +26,7 @@ export function applyPartLookMap(
   model: IAutoMovieModel,
   looks: ReadonlyMap<string, IPartLookEntry>,
   compiled?: Pick<IAutoMovieGeometryPartCompiled, "occurrences" | "drawingGroups" | "webs">,
+  embedded: boolean = false,
 ): IAutoMovieModel {
   const sourceGroups = compiled?.drawingGroups;
   const hasGroups: boolean = sourceGroups !== undefined && sourceGroups.length > 0;
@@ -36,6 +38,10 @@ export function applyPartLookMap(
   // Track how many parts share each base material id: a material owned exclusively by one
   // part (such as a look-output driven slot) retains its exact id when recoloured in place.
   const materialUseCount = new Map<string, number>();
+  const driven = new Set<string>();
+  if (embedded)
+    for (const { to } of model.outputs ?? [])
+      if (to.type === "material") driven.add(to.material);
   for (const part of model.parts) {
     if (part.material !== null) {
       materialUseCount.set(part.material, (materialUseCount.get(part.material) ?? 0) + 1);
@@ -172,6 +178,11 @@ export function applyPartLookMap(
       }
     }
 
+    // Occurrence overrides are outermost, including on named faces and paint zones.
+    color = look.coat?.color ?? color;
+    opacity = look.coat?.opacity ?? opacity;
+    roughness = look.coat?.roughness ?? roughness;
+    const metallic = look.coat?.metallic ?? look.metallic;
     const nextBand: readonly [number, number] | undefined =
       image?.band ?? grp?.band;
 
@@ -180,7 +191,7 @@ export function applyPartLookMap(
       (color !== undefined ||
       look.baseColor !== undefined ||
       opacity !== undefined ||
-      look.metallic !== undefined ||
+      metallic !== undefined ||
       roughness !== undefined ||
       emissive !== undefined ||
       decal === true ||
@@ -215,7 +226,7 @@ export function applyPartLookMap(
     const nextBaseColor: IAutoMovieColor = parsedColor ?? look.baseColor ?? effectiveBase.baseColor;
     const nextOpacity: number = opacity ?? effectiveBase.opacity;
     const nextRoughness: number = roughness ?? effectiveBase.roughness;
-    const nextMetallic: number = look.metallic ?? effectiveBase.metallic;
+    const nextMetallic: number = metallic ?? effectiveBase.metallic;
     const nextEmissive: IAutoMovieColor | null =
       emissive !== undefined ? emissive : effectiveBase.emissive;
     const nextDecal: boolean | undefined =
@@ -232,14 +243,10 @@ export function applyPartLookMap(
       !Object.is(nextBaseColor.b, effectiveBase.baseColor.b) ||
       !Object.is(nextBaseColor.a, effectiveBase.baseColor.a) ||
       nextBaseColor.hex !== effectiveBase.baseColor.hex ||
-      nextOpacity !== effectiveBase.opacity ||
-      nextRoughness !== effectiveBase.roughness ||
-      nextMetallic !== effectiveBase.metallic ||
-      nextEmissive?.r !== effectiveBase.emissive?.r ||
-      nextEmissive?.g !== effectiveBase.emissive?.g ||
-      nextEmissive?.b !== effectiveBase.emissive?.b ||
-      nextEmissive?.a !== effectiveBase.emissive?.a ||
-      nextEmissive?.hex !== effectiveBase.emissive?.hex ||
+      !Object.is(nextOpacity, effectiveBase.opacity) ||
+      !Object.is(nextRoughness, effectiveBase.roughness) ||
+      !Object.is(nextMetallic, effectiveBase.metallic) ||
+      !equalValues(nextEmissive, effectiveBase.emissive) ||
       nextDecal !== effectiveBase.decal ||
       !sameTexture(nextTexture, effectiveBase.baseColorTexture ?? null);
 
@@ -271,7 +278,7 @@ export function applyPartLookMap(
     const soleOwner: boolean =
       baseMat !== undefined && materialUseCount.get(baseMat.id) === 1;
     const nextId: string =
-      soleOwner && baseMat !== undefined
+      soleOwner && baseMat !== undefined && (!embedded || driven.has(baseMat.id))
         ? baseMat.id
         : JSON.stringify([
           materialTag ?? null,
@@ -292,8 +299,8 @@ export function applyPartLookMap(
               ],
           nextDecal === true,
           nextTexture,
-          ...(look.metallic !== undefined ? [nextMetallic] : []),
-        ]);
+          ...(metallic !== undefined ? [nextMetallic] : []),
+        ], (_key, value: unknown) => Object.is(value, -0) ? "-0" : value);
 
     if (!nextMaterialsById.has(nextId)) {
       nextMaterialsById.set(nextId, {
@@ -301,6 +308,7 @@ export function applyPartLookMap(
         id: nextId,
         baseColor: nextBaseColor,
         opacity: nextOpacity,
+        ...(nextOpacity < 1 && effectiveBase.alphaMode === undefined && { alphaMode: "blend" as const }),
         roughness: nextRoughness,
         metallic: nextMetallic,
         emissive: nextEmissive,
@@ -381,7 +389,7 @@ function sameTexture(
 ): boolean {
   if (a === b) return true;
   if (a === null || b === null) return false;
-  return JSON.stringify(a) === JSON.stringify(b);
+  return equalValues(a, b);
 }
 
 function sameBand(
@@ -390,5 +398,5 @@ function sameBand(
 ): boolean {
   if (a === b) return true;
   if (a === undefined || b === undefined) return false;
-  return a[0] === b[0] && a[1] === b[1];
+  return Object.is(a[0], b[0]) && Object.is(a[1], b[1]);
 }

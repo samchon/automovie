@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import type { IDeclareQuadrupedBodyProps } from "./IDeclareQuadrupedBodyProps";
 import { QUADRUPED_LIMB_PLACES } from "./QUADRUPED_LIMB_PLACES";
@@ -25,7 +25,7 @@ export function declareQuadrupedSkin({
   withers,
   section: torso,
 }: Pick<IDeclareQuadrupedBodyProps, "body" | "withers" | "section">): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string> {
-  const ofHeight = (share: IAutoMovieModelDeclaration.IExpression<string>) => M.times(share, withers);
+  const ofHeight = (share: IAutoMovieModelDeclaration.IExpression<string>) => MEASURE.times(share, withers);
   const { trunk } = declareQuadrupedFrame({ body, withers, section: torso });
   const rump =
     body.croup?.depth ??

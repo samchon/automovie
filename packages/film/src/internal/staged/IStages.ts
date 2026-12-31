@@ -14,12 +14,20 @@ import type {
   AutoMovieKinematicsMotionPlaying,
 } from "@automovie/kinematics";
 
+import type { IScenePopulations } from "../populations/IScenePopulations";
 import type { prepareBodyPlayers } from "./prepareBodyPlayers";
+import type { prepareReplacementLookup } from "./prepareReplacementLookup";
 
 /** What the cuts of one scene have in common. Each part is prepared when first asked. */
 export interface IStages {
+  /** The generation of the production before the first scene was compiled. */
+  readonly checkRevision?: () => IAutoMovieCompilerFinding<"stale"> | undefined;
+
   /** A compiled motion, ready to be named and read. */
   motion(compiled: IAutoMovieStagedMotion): IStages.IMotion;
+
+  /** Shared only within a single published layout and declared space. */
+  readonly replacements?: typeof prepareReplacementLookup;
 
   /** A compiled environment, with what its compiler tells. */
   environment(
@@ -49,6 +57,12 @@ export interface IStages {
   instances(
     environment: IAutoMovieCompiledEnvironment,
   ): ReturnType<IAutoMovieCompilerEnvironment["instances"]>;
+
+  /**
+   * Crowds of a scene in one environment, compiled once for all of its shots (#8817).
+   * Models are hashed and measured once per publication across all scenes.
+   */
+  populations?(input: IScenePopulations.IRequest): IScenePopulations;
 
   /** Closing room faces of one space in a published environment. */
   roomFaces?(

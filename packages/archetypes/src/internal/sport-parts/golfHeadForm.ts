@@ -1,6 +1,6 @@
 import type { IAutoMoviePartLeaf } from "@automovie/interface";
 
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 
 /** How far the ends of a head draw in from the middle, along it from one end to the other. */
@@ -74,12 +74,12 @@ export function golfHeadForm(
             section: {
               type: "polygon",
               points: side.map(([u, v]) => {
-                const deep = u < 0 ? M.times(u, M.less(1, M.times(back, drawn))) : u;
-                const high = M.times(v, M.less(1, M.times(v < 0 ? foot : top, drawn)));
+                const deep = u < 0 ? MEASURE.times(u, MEASURE.less(1, MEASURE.times(back, drawn))) : u;
+                const high = MEASURE.times(v, MEASURE.less(1, MEASURE.times(v < 0 ? foot : top, drawn)));
                 // The face leans back by the loft, and so does the back of a blade.
-                const lean = hollow ? M.times(0.5, M.plus(deep, 1)) : 1;
+                const lean = hollow ? MEASURE.times(0.5, MEASURE.plus(deep, 1)) : 1;
                 return [
-                  [0, M.plus(M.times(deep, half), M.times(M.times(-1, M.times(high, lean)), fall))],
+                  [0, MEASURE.plus(MEASURE.times(deep, half), MEASURE.times(MEASURE.times(-1, MEASURE.times(high, lean)), fall))],
                   high,
                 ] as const;
               }),

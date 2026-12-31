@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { publishedParts } from "../../../executable/cases/internal/publishedParts";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePillow } from "./AutoMovieArchetypePillow";
@@ -20,7 +20,7 @@ test("a pillow yields over its whole cushion as its author measured it and is ri
   } as const;
   const yields = (stated: typeof squeeze | undefined) => {
     const publication = requireArchetypeFixture(
-      compiler.model.compile(
+      archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypePillow.create({
           kind: "bed",
           ...AutoMovieArchetypePillow.REFERENCE.bed,
@@ -29,8 +29,8 @@ test("a pillow yields over its whole cushion as its author measured it and is ri
       ),
     );
     return {
-      parts: publishedParts({ compiler, publication }, "cushion"),
-      read: requireArchetypeFixture(compiler.model.product(publication, { type: "yields" })),
+      parts: publishedParts({ compiler: archetypeFamilyCompiler, publication }, "cushion"),
+      read: requireArchetypeFixture(archetypeFamilyCompiler.model.product(publication, { type: "yields" })),
     };
   };
   const soft = yields(squeeze);

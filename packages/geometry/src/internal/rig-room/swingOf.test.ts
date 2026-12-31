@@ -2,7 +2,7 @@ import type { IAutoMovieRigJointBall, IAutoMovieVector3 } from "@automovie/inter
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type { ISwingBounds } from "./ISwingBounds";
 import type { ISwingShare } from "./ISwingShare";
 import { borderAround } from "./borderAround";
@@ -160,11 +160,11 @@ describe("A swing that is held at its border", (): void => {
     const STEP: number = 1e-4;
     for (const [x, y] of [[0, 0], [3, 4], [5.7, 0.4], [-100, 60]] as const) {
       const { direction, byX, byY } = swingAxis(hitch, x, y);
-      near(V.length(direction), 1);
+      near(AutoMovieGeometryVector3.length(direction), 1);
       const read = (dx: number, dy: number): IAutoMovieVector3 => swingAxis(hitch, x + dx, y + dy).direction;
       const radians: number = (2 * STEP * Math.PI) / 180;
-      near(V.distance(byX, V.scale(V.subtract(read(STEP, 0), read(-STEP, 0)), 1 / radians)), 0);
-      near(V.distance(byY, V.scale(V.subtract(read(0, STEP), read(0, -STEP)), 1 / radians)), 0);
+      near(AutoMovieGeometryVector3.distance(byX, AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(read(STEP, 0), read(-STEP, 0)), 1 / radians)), 0);
+      near(AutoMovieGeometryVector3.distance(byY, AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(read(0, STEP), read(0, -STEP)), 1 / radians)), 0);
     }
   });
 });

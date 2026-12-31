@@ -6,10 +6,12 @@ import { describe, expectTypeOf, test } from "vitest";
 import { goesWay } from "../../executable/cases/staged/goesWay";
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
+import { after } from "../../internal/statement/after";
 import { at } from "../../internal/statement/at";
 import { bounded } from "../../internal/statement/bounded";
 import { during } from "../../internal/statement/during";
 import { onPart } from "../../internal/statement/onPart";
+import { stated } from "../../internal/statement/stated";
 import { sum } from "../../internal/statement/sum";
 import { STAGE_GRAVITY } from "../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
@@ -19,6 +21,7 @@ import { assertNear } from "../../internal/test/staging/assertNear";
 import { assertRelationGap } from "../../internal/test/staging/assertRelationGap";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { drawActs } from "../../internal/test/staging/drawActs";
+import { drawnAbout } from "../../internal/test/staging/drawnAbout";
 import { findStatement } from "../../internal/test/staging/findStatement";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { playActs } from "../../internal/test/staging/playActs";
@@ -755,6 +758,84 @@ describe("Bodies that travel, follow and are towed", (): void => {
     });
     assertMissed(impossible, "m", "breaks/way/drawn");
   });
+});
+
+test("a mark at a moment and one at a drawn second each have one clock for the place, the attitude and the end", () => {
+  const second = drawnAbout(1.5);
+  const act = AutoMovieMotionTravel.go({
+    id: "glides", from: STAGE_START, body: "craft", frame: onPart("craft"), faces: "keyed", lasts: null,
+    marks: [{ at: 0 }, { at: at("cue"), z: 0.4, yaw: 20 }, { at: second, z: 1, yaw: 40 }],
+  });
+  const drawn = { type: "shared", id: "@Travel/mark2.at", number: second };
+  const clocks = [at("@Travel/mark1"), at("@Travel/mark2")];
+  assert.deepEqual(findStatement(act, "mark1", "instant").bounds, [{ after: at("cue"), least: 0, most: 0 }]);
+  assert.deepEqual(findStatement(act, "mark2", "instant").bounds, [{ after: at("@Travel/begin"), least: drawn, most: drawn }]);
+  assert.deepEqual(findStatement(act, "end", "instant").bounds, [{ after: clocks[1], least: 0, most: 0 }]);
+  const goes = findStatement(act, "way/goes", "path");
+  assert.ok(goes.course.type === "points" && goes.course.attitude.type === "keyed");
+  assert.deepEqual(goes.course.points.slice(1).map((point) => point.at), clocks);
+  assert.deepEqual(goes.course.attitude.keys.slice(1).map((key) => key.at), clocks);
+  assert.deepEqual(goes.during.to, clocks[1]);
+  const played = playActs({
+    seconds: 2, gravity: 0, bodies: [placeBox({ id: "craft", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: ORIGIN })],
+    statements: [after("cue", STAGE_START, 0.5), act],
+  });
+  // Without a manner a draw is its mean.
+  for (const [name, time, z, yaw] of [["mark1", 0.5, 0.4, 20], ["mark2", 1.5, 1, 40]] as const) {
+    assertNear(played.second(`glides/${name}`), time, name, 1e-9);
+    const { position, rotation } = played.frame("craft", null, time, "left");
+    assertNear(distanceOf(position, { ...ORIGIN, z }), 0, `place at ${name}`);
+    assertNear(AutoMovieGeometryQuaternion.angle(rotation, rotatedBy("y", yaw)), 0, `attitude at ${name}`, Math.PI / 360);
+  }
+});
+
+test("equal draws for the start and the stop of a beat and for a key keep names of their own", () => {
+  const second = drawnAbout(0.2);
+  const act = AutoMovieMotionTravel.go({
+    id: "flaps", from: STAGE_START, body: "craft", frame: onPart("craft"), marks: null, faces: "keyed", lasts: 2,
+    keys: [{ joint: { of: "flap" }, pace: { type: "eased" }, values: [[0, 0], [second, 30]] }],
+    beats: [{ joints: [{ of: "wingA", size: 20 }, { of: "wingB", size: 20 }], period: 0.4, ramp: 0.1, trails: second, from: second, to: second }],
+  });
+  const named = (name: string) => ({ type: "shared", id: `@Travel/${name}`, number: second });
+  const onBegin = (name: string) => ({ ...at("@Travel/begin"), offset: named(name) });
+  assert.deepEqual(findStatement(act, "way/beats0/begin", "instant").bounds?.[0]?.after, onBegin("beats0.from"));
+  assert.deepEqual(findStatement(act, "way/beats0/end", "instant").bounds?.at(-1)?.after, onBegin("beats0.to"));
+  assert.deepEqual(findStatement(act, "way/keys0", "keys").keys.at(-1)?.at, onBegin("keys0.time1"));
+  // The joints of a wave are multiples of one spacing.
+  assert.deepEqual(findStatement(act, "way/beats0/way/lies", "addition").on.map(({ delay }) => delay), [0, 1].map((factor) => (
+    { type: "sum", terms: [{ value: named("trails0"), factor }] })));
+});
+
+test.each([1, null])("carry leads a frame along points and a joint at a rate (lasts %s)", (lasts) => {
+  const carriers = {
+    leads: {
+      pace: { type: "eased" }, tolerance: { distance: 0.002, angle: 0.5 },
+      course: {
+        type: "points", frame: onPart("craft"), in: { type: "world" }, points: [{ place: { ...ORIGIN, z: 0.6 } }],
+        attitude: { type: "along", axis: { ...ORIGIN, z: 1 }, upright: { ...ORIGIN, y: 1 } },
+      },
+    },
+    spins: { pace: { type: "even", ramp: 0.2 }, course: { type: "rate", coordinate: { body: "craft", of: "rotor" }, rate: 90 } },
+  } as const;
+  const acts = (["leads", "spins"] as const).map((id) => {
+    const act = AutoMovieMotionTravel.carry({ id, from: STAGE_START, carrier: carriers[id], lasts });
+    const { course, pace, tolerance, during: interval } = findStatement(act, "way/carries", "path");
+    assert.deepEqual(stated({ course, pace, tolerance }), carriers[id]);
+    assert.deepEqual(interval, during(at("@Travel/begin"), lasts === null ? null : at("@Travel/end")));
+    assert.equal(act.statements.some((one) => one.id === "end"), lasts !== null);
+    return act;
+  });
+  const played = playActs({
+    seconds: 1.5, gravity: 0, statements: acts,
+    bodies: [{ id: "craft", rig: CRAFT, start: { in: { type: "world" }, place: { position: ORIGIN, rotation: STILL } } }],
+  });
+  const end = lasts ?? 1.5;
+  if (lasts !== null) for (const id of ["leads", "spins"]) assertNear(played.second(`${id}/end`), end, id, 1e-9);
+  // An eased way has gone half of its length at half of its time.
+  for (const [second, z] of [[0, 0], [end / 2, 0.3], [end, 0.6], [1.5, 0.6]] as const)
+    assertNear(distanceOf(played.frame("craft", null, second, second === 0 ? "right" : "left").position, { ...ORIGIN, z }), 0, `led at ${second}`, 0.003);
+  // Half of each ramp is lost.
+  for (const second of [end, 1.5]) assertNear(played.value("craft", "rotor", second, undefined, "left"), 90 * (end - 0.2), "turned", 0.5);
 });
 
 test.each([0.1, 0.35])("a follower reverses with its leader after %d s", (later) => {

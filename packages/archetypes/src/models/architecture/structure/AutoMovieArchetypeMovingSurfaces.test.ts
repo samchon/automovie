@@ -9,14 +9,14 @@ import { prepareArchetype } from "../../../internal/test/archetypes/prepareArche
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
-import { AutoMovieArchetypeDrawbridge as Drawbridge } from "./AutoMovieArchetypeDrawbridge";
-import { AutoMovieArchetypeLadder as Ladder } from "./AutoMovieArchetypeLadder";
-import { AutoMovieArchetypeRamp as Ramp } from "./AutoMovieArchetypeRamp";
-import { AutoMovieArchetypeRoundabout as Roundabout } from "./AutoMovieArchetypeRoundabout";
-import { AutoMovieArchetypeSwing as Swing } from "./AutoMovieArchetypeSwing";
+import { AutoMovieArchetypeDrawbridge } from "./AutoMovieArchetypeDrawbridge";
+import { AutoMovieArchetypeLadder } from "./AutoMovieArchetypeLadder";
+import { AutoMovieArchetypeRamp } from "./AutoMovieArchetypeRamp";
+import { AutoMovieArchetypeRoundabout } from "./AutoMovieArchetypeRoundabout";
+import { AutoMovieArchetypeSwing } from "./AutoMovieArchetypeSwing";
 
 test("carries the drawbridge toe and both corners about the pin while the heel stays fixed", () => {
-  readPart(Drawbridge.part({
+  readPart(AutoMovieArchetypeDrawbridge.part({
     length: 4.6, width: 2.2, beam: 0.2, beamDepth: 0.24, plank: 0.06, pin: 0.25, raise: 70,
     build: { planks: 13, joint: 0.006 },
   }), (part) => {
@@ -33,7 +33,7 @@ test("carries the drawbridge toe and both corners about the pin while the heel s
 
 test("keeps both chain grips aligned when the seat clearance changes", () => {
   for (const clearance of [0.45, 0.55])
-    readPart(Swing.part({
+    readPart(AutoMovieArchetypeSwing.part({
       pivot: 2.8, clearance, seatWidth: 0.6, seatDepth: 0.3, thickness: 0.045,
       chainDiameter: 0.012, grip: 0.65, gripLength: 0.24, sideAllowance: 0.4,
       postDiameter: 0.12, beamDiameter: 0.14, mass: 130, seatMass: 9,
@@ -60,7 +60,7 @@ test("keeps both chain grips aligned when the seat clearance changes", () => {
 
 test("turns every roundabout grip radially with different bar counts", () => {
   for (const bars of [4, 6])
-    readPart(Roundabout.part({
+    readPart(AutoMovieArchetypeRoundabout.part({
       radius: 1.25, inboard: 0.18, height: 0.28, deck: 0.08, bars, barHeight: 0.75,
       barDiameter: 0.044, gripLength: 0.26, mass: 340, discMass: 250,
     }), (part) => {
@@ -85,7 +85,7 @@ test("turns every roundabout grip radially with different bar counts", () => {
 
 test("keeps the end rungs between both rails on a fixed or leaning ladder", () => {
   for (const kind of ["fixed", "leaning"] as const)
-    readPart(Ladder.part({ kind, rungs: 7, spacing: 0.28, width: 0.46, rungDiameter: 0.03, mass: 9 }), (part) => {
+    readPart(AutoMovieArchetypeLadder.part({ kind, rungs: 7, spacing: 0.28, width: 0.46, rungDiameter: 0.03, mass: 9 }), (part) => {
       const left = part.port("leftRail").at;
       const right = part.port("rightRail").at;
       assertNear(left[0] - right[0], 0.49, "rail spacing");
@@ -99,10 +99,10 @@ test("keeps the end rungs between both rails on a fixed or leaning ladder", () =
 });
 
 test("sets the sloping handrails over both ends of the longer ramp", () => {
-  readPart(Ramp.part({ width: 1.2, slope: 1 / 12, rise: 0.72, railHeight: 0.91, railDiameter: 0.04, mass: 360 }), (part) => {
+  readPart(AutoMovieArchetypeRamp.part({ width: 1.2, slope: 1 / 12, rise: 0.72, railHeight: 0.91, railDiameter: 0.04, mass: 360 }), (part) => {
     const slope = part.port("slope");
     assertTriple(slope.at, [0, 0.36, 4.32], "midway");
-    for (const name of ["leftRail", "rightRail"]) {
+    for (const name of ["leftHandrail", "rightHandrail"]) {
       const rail = part.port(name);
       assertNear(Math.abs(rail.at[0]), 0.62, "clear width");
       for (const z of [0, 8.64]) {
@@ -117,10 +117,10 @@ test("leaves half a joint at each end of the bridge and carries every plank roun
   const size = { length: 4.25, width: 2.2, plank: 0.06, beam: 0.2, beamDepth: 0.24, pin: 0.25, raise: 70 };
   for (const planks of [1, 8, 13]) {
     const params = { ...size, build: { planks, joint: 0.008 } };
-    const classic = prepareArchetype(Drawbridge.create(params));
+    const classic = prepareArchetype(AutoMovieArchetypeDrawbridge.create(params));
     const fixture = openPartFixture({
-      bridge: Drawbridge.part(params),
-      closed: Drawbridge.part({ ...size, build: { planks, joint: 0 } }),
+      bridge: AutoMovieArchetypeDrawbridge.part(params),
+      closed: AutoMovieArchetypeDrawbridge.part({ ...size, build: { planks, joint: 0 } }),
     });
     try {
       const ref = { target: "part-model", id: "bridge" } as const;
@@ -152,5 +152,5 @@ test("leaves half a joint at each end of the bridge and carries every plank roun
     }
   }
   for (const planks of [0, 1.5, -1])
-    refusePart(Drawbridge.part({ ...size, build: { planks } }), /planks|count/);
+    refusePart(AutoMovieArchetypeDrawbridge.part({ ...size, build: { planks } }), /planks|count/);
 });

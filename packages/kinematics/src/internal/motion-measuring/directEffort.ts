@@ -7,15 +7,18 @@ import { shareTied } from "./shareTied";
  * The greatest share of their strength that some coordinates need under known loads.
  *
  * @param loads Newtons or newton metres of each coordinate toward greater values.
+ * @returns `null` when the share of those that bear together cannot be told, as {@link shareTied} says.
  */
 export function directEffort(
   loads: Float64Array,
   { alone, together, ties }: IWorking,
   transfers?: ReturnType<typeof prepareTransfers>,
-): number {
-  let share = together.length > 0
+): number | null {
+  const shared: number | null = together.length > 0
     ? shareTied(loads, together, ties, transfers)
     : 0;
+  if (shared === null) return null;
+  let share: number = shared;
   for (const { coordinate, raising, lowering } of alone) {
     const load = loads[coordinate]!;
     if (load !== 0)

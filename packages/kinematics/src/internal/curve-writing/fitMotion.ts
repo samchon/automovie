@@ -7,6 +7,7 @@ import type {
   IAutoMovieTolerance,
 } from "@automovie/interface";
 
+import { stagingFinding } from "../finding-placing/stagingFinding";
 import { relativeMotion } from "../frame-moving/relativeMotion";
 import type { IPasses } from "../leg-solving/IPasses";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
@@ -28,6 +29,10 @@ import { standCurve } from "./standCurve";
  * @param props.speeds Greatest errors of its speed and of its turning speed. One that is absent is not compared.
  * @param props.acceleration Greatest error of its acceleration. Absent, it is not compared.
  * @param props.turning Greatest error of its turning acceleration, degrees per second squared. Absent, it is not compared.
+ * @param props.bound Bounds what `read` gives between two bends as `IFitProof.rates` does, or gives `null` where nothing
+ *   bounds it. The time over which it leaves the curves open between the compared seconds is told. Absent, the curves are
+ *   compared at single seconds alone and nothing is told of it.
+ * @param props.open Takes the hull of that time instead of `tell`, for a caller that tells it later.
  * @param props.name What moves, for a finding.
  * @param props.tell Takes a finding without a place.
  * @param props.before An earlier answer to the same props but for the movement and its bends.
@@ -44,11 +49,13 @@ export function fitMotion(props: {
   readonly speeds?: { readonly linear?: number; readonly angular?: number };
   readonly acceleration?: number;
   readonly turning?: number;
+  readonly bound?: (kind: "place" | "attitude", start: number, end: number) => Float64Array | null;
+  readonly open?: (one: IAutoMovieMotionInterval) => void;
   readonly name: string;
   readonly tell: IPasses["tell"];
   readonly before?: IFittedBefore<IRootCurves>;
 }): IAutoMovieStagingResult<IRootCurves> {
-  const { interval, read, tolerance, speeds = {}, acceleration, name, tell, before } = props;
+  const { interval, read, tolerance, speeds = {}, acceleration, bound, name, tell, before } = props;
   // The four numbers of two attitudes are half of the angle between them apart.
   const halfOf = (degrees: number): number => AutoMovieGeometryMath.radians(degrees) /
     2;
@@ -92,6 +99,8 @@ export function fitMotion(props: {
     sampled.set(key, one);
     return one;
   };
+  /** Where the place or the attitude was met at the compared seconds alone. */
+  const open: IAutoMovieMotionInterval[] = [];
   const fit = (
     kind: "place" | "attitude",
   ): IAutoMovieStagingResult<IAutoMovieStagedCurve> =>
@@ -105,6 +114,10 @@ export function fitMotion(props: {
       tolerance: kind === "place" ? tolerance.distance : halfOf(tolerance.angle),
       shortest: tolerance.time,
       ...compared(kind),
+      ...(bound === undefined ? {} : {
+        bound: (start: number, end: number) => bound(kind, start, end),
+        open: (start: number, end: number) => open.push({ start, end }),
+      }),
       name,
       tell,
       ...(before === undefined ? {} : { before: { ...before, curves: before.curves[kind] } }),
@@ -121,6 +134,23 @@ export function fitMotion(props: {
     return warnings.length > 0
       ? { ...attitude, warnings: [...warnings, ...(attitude.warnings ?? [])] }
       : attitude;
+  if (open.length > 0) {
+    const from: number = Math.min(...open.map((one) => one.start));
+    const to: number = Math.max(...open.map((one) => one.end));
+    if (props.open !== undefined) props.open({ start: from, end: to });
+    else tell(
+      stagingFinding({
+        kind: "undecided",
+        severity: "warning",
+        segments: [],
+        value: `${from} to ${to} s`,
+        expected: "A movement that something bounds between the seconds at which its curve is compared with it",
+        reason: `${name} was compared with its curve at single seconds between ${from} and ${to} s. Nothing bounds how far it leaves the curve between them.`,
+        fix: "Keep a frame that is laid onto a surface on one face and one between others where these agree in their direction, or key the movement where it has to be exact.",
+      }),
+      from,
+    );
+  }
   return {
     success: true,
     value: { place: place.value, attitude: attitude.value },

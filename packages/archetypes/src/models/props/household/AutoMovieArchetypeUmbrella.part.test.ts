@@ -9,7 +9,7 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeUmbrella as Umbrella } from "./AutoMovieArchetypeUmbrella";
+import { AutoMovieArchetypeUmbrella } from "./AutoMovieArchetypeUmbrella";
 
 /** The Classic: its notch, the ring of its hinges and the angle and the way out of an open rib. */
 const [NOTCH, HUB, OPEN, RUN] = [0.81, 0.012, (75 * Math.PI) / 180, 0.6 - 0.012] as const;
@@ -25,7 +25,7 @@ test("draws the umbrella rib to the stated canopy radius at two openings", () =>
   const compiler = new AutoMovieCompiler();
   try {
     for (const opening of [60, 75]) {
-      const umbrella = Umbrella.create({ ...Umbrella.REFERENCE, model: "classic", build: { opening } });
+      const umbrella = AutoMovieArchetypeUmbrella.create({ ...AutoMovieArchetypeUmbrella.REFERENCE, model: "classic", build: { opening } });
       const { dimensions } = requireArchetypeFixture(compiler.model.compile(umbrella)).model;
       const run = dimensions.rib! * Math.sin(opening * Math.PI / 180);
       assert.ok(Math.abs(run - RUN) < 1e-9, `rib run at ${opening} degrees`);
@@ -39,14 +39,14 @@ test.each([
   ["classic", false, 0.66, 0.84],
   ["exec", true, 0.91, 0.955],
 ] as const)("stands the %s on its handle", (model, open, kg, length) =>
-  assertObjectPart(Umbrella.part({ model, open }), {
+  assertObjectPart(AutoMovieArchetypeUmbrella.part({ model, open }), {
     kg,
     size: [undefined, length, undefined],
     bare: ["runner"],
   }));
 
 test("opens an umbrella by its runner, which each rib follows through its stretcher", () => {
-  const part: IAutoMoviePartAssembly = Umbrella.part();
+  const part: IAutoMoviePartAssembly = AutoMovieArchetypeUmbrella.part();
   readObjects({ umbrella: part }, ({ compiler, port }) => {
     const most: number = strokeOf(compiler, "umbrella");
     // Two sides of the triangle over the shaft give the way of the runner.
@@ -76,8 +76,8 @@ test("opens an umbrella by its runner, which each rib follows through its stretc
 });
 
 test("closes an umbrella that rests open, with the rain's place on its canopy", () => {
-  const part: IAutoMoviePartAssembly = Umbrella.part({ open: true });
-  const furled = AutoMovieGeometryModel.expandPartGroups(Umbrella.part(), (e) => assert.fail(e.reason));
+  const part: IAutoMoviePartAssembly = AutoMovieArchetypeUmbrella.part({ open: true });
+  const furled = AutoMovieGeometryModel.expandPartGroups(AutoMovieArchetypeUmbrella.part(), (e) => assert.fail(e.reason));
   assert.ok(!("canopy" in (furled.sites ?? {})), "a furled one has no canopy to stand on");
   readObjects({ umbrella: part }, ({ compiler, site, port, extent }) => {
     assertTriple(site("umbrella", "canopy").at, [0, NOTCH, 0], "canopy");
@@ -92,7 +92,7 @@ test("closes an umbrella that rests open, with the rain's place on its canopy", 
 });
 
 test.each([false, true])("stretches the cloth of an umbrella with its ribs from open=%s", (open) => {
-  const part = Umbrella.part({ open, colors: { canopy: "#146594" } });
+  const part = AutoMovieArchetypeUmbrella.part({ open, colors: { canopy: "#146594" } });
   readObjects({ umbrella: part }, ({ compiler, port }) => {
     const reader = requireArchetypeFixture(
       compiler.parts.prepare("umbrella", { ports: [], controls: ["runner"] }),
@@ -139,7 +139,7 @@ test.each([false, true])("stretches the cloth of an umbrella with its ribs from 
 });
 
 test("gives an umbrella as many ribs as its build has", () => {
-  const { controls } = Umbrella.part({ build: { ribs: 5 } });
+  const { controls } = AutoMovieArchetypeUmbrella.part({ build: { ribs: 5 } });
   assert.deepEqual(
     Object.keys(controls ?? {}).filter((name) => /^rib\d+$/.test(name)),
     ["rib0", "rib1", "rib2", "rib3", "rib4"],
@@ -149,7 +149,7 @@ test("gives an umbrella as many ribs as its build has", () => {
 test.each([5, 16])("samples the laws of one rib alone in an umbrella of %d", (ribs) => {
   // Each coupling but a plain sum becomes a table of its own.
   const umbrella = AutoMovieGeometryModel.expandPartGroups(
-    Umbrella.part({ build: { ribs } }), (e) => assert.fail(e.reason),
+    AutoMovieArchetypeUmbrella.part({ build: { ribs } }), (e) => assert.fail(e.reason),
   );
   const count = (source: IAutoMoviePartAssembly): number => {
     const part = AutoMovieGeometryModel.expandPartGroups(source, (e) => assert.fail(e.reason));
@@ -189,10 +189,10 @@ function strokeOf(
 test("the canopy, handle and measured mass change independently on an open umbrella", () => {
   const base = { open: true, canopy: 1, gripDiameter: 0.032, kg: 0.54 };
   const parts = {
-    plain: Umbrella.part(base),
-    wide: Umbrella.part({ ...base, canopy: 1.3 }),
-    thick: Umbrella.part({ ...base, gripDiameter: 0.048 }),
-    heavy: Umbrella.part({ ...base, kg: 0.8 }),
+    plain: AutoMovieArchetypeUmbrella.part(base),
+    wide: AutoMovieArchetypeUmbrella.part({ ...base, canopy: 1.3 }),
+    thick: AutoMovieArchetypeUmbrella.part({ ...base, gripDiameter: 0.048 }),
+    heavy: AutoMovieArchetypeUmbrella.part({ ...base, kg: 0.8 }),
   };
   readObjects(parts, ({ compiler, extent, site, weigh }) => {
     for (const id of Object.keys(parts)) {

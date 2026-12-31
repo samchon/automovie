@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryRigPoseOperations as RigPose,
+  AutoMovieGeometryRigPoseOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieHumanOralAnatomy, IAutoMovieResolvedBone, IAutoMovieRigPose } from "@automovie/interface";
 import * as THREE from "three";
@@ -37,8 +37,8 @@ export function prepareHumanCaptureFraming(
   /** Frame what a shot shows in a pose. The tongue is read from the placed figure. */
   read(region: IHumanCaptureShot["region"], pose: IAutoMovieRigPose): IHumanCaptureFraming;
 } {
-  const poser: RigPose.IRigPoser = RigPose.prepareRigPoser(prepared.model.rig!);
-  const linksOf = ({ frames }: RigPose.IPosedRig): readonly IAutoMovieResolvedBone[] => RigPose.linkBones(poser.rig, frames);
+  const poser: AutoMovieGeometryRigPoseOperations.IRigPoser = AutoMovieGeometryRigPoseOperations.prepareRigPoser(prepared.model.rig!);
+  const linksOf = ({ frames }: AutoMovieGeometryRigPoseOperations.IPosedRig): readonly IAutoMovieResolvedBone[] => AutoMovieGeometryRigPoseOperations.linkBones(poser.rig, frames);
   const rest: readonly IAutoMovieResolvedBone[] = linksOf(poser.rest);
   let envelopes: ReadonlyMap<string, IHumanCaptureBone> | undefined;
   function bonesOf(): ReadonlyMap<string, IHumanCaptureBone> {

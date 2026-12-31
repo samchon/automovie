@@ -65,11 +65,11 @@ export namespace AutoMoviePhysicsSurfaceGap {
   }
 
   /**
-   * Tell whether surfaces that moved are known to have room between them still.
+   * Tell whether surfaces that moved are known to have room between them at their present places.
    *
    * As seen from one of them the other has moved by some metres. While these are fewer than the
-   * proven gap they have not met on the way, and `nested` holds as well. The proof keeps its
-   * first places, so a slow drift adds up.
+   * proven gap, the two are apart now and `nested` is as it was. The proof keeps its first places,
+   * so a slow drift adds up. What happened between the two moments is not told.
    *
    * @returns `false` when that is not known, also for a surface that was bent and for another
    *   shape.
@@ -85,6 +85,18 @@ export namespace AutoMoviePhysicsSurfaceGap {
 
     /** At the end. */
     readonly to: AutoMoviePhysicsSurfaceCrossing.ISurface;
+
+    /**
+     * Greatest metres, at any moment, between a point of the surface and the straight line that
+     * joins its places at both ends, at the same share of the time.
+     *
+     * With it the proofs hold for every motion that strays no farther. `Infinity` tells that
+     * nothing is known of the motion, so no meeting is excluded. Absent, the surface moves as
+     * `prepareWay` states.
+     *
+     * @minimum 0
+     */
+    readonly straying?: number;
   }
 
   /** A surface on its way, made by `prepareWay`, for any number of pairs. */
@@ -95,6 +107,11 @@ export namespace AutoMoviePhysicsSurfaceGap {
 
   /**
    * Join the ends of a way. What its proofs need of it alone is worked out once for all pairs.
+   *
+   * On the way an unbent surface turns evenly about one axis, by the lesser angle, while the middle
+   * of its box goes straight. The vertices of a bent one go straight, each by itself. Two places do
+   * not show whether a surface moved so, and one that a turning carrier takes along does not. A
+   * caller that does not know it states `straying`, or the proofs are about this motion alone.
    */
   export function prepareWay(props: IWayProps): IWay {
     return prepareGapWay(props);
@@ -126,13 +143,13 @@ export namespace AutoMoviePhysicsSurfaceGap {
   }
 
   /**
-   * Bound when two surfaces may meet between two moments at which the caller knows how they
-   * stand.
+   * Bound when two surfaces may meet on the motions that `prepareWay` states, or on any that stray
+   * no farther than their ways allow, between two moments at which the caller knows how they stand.
    *
-   * An unbent surface turns evenly about one axis while its middle goes straight. The vertices of
-   * a bent one go straight, each by itself. A pair that moves as one, by less than the
-   * tolerance against each other, keeps what it has at the ends and needs no gap. Whether two
-   * surfaces lie in each other at both ends alike is asked of the crossing at these moments.
+   * A pair that these motions move by less than the tolerance against each other, at every moment,
+   * keeps what it has at the ends and needs no gap. To stand alike at both ends is not enough.
+   * Whether two surfaces lie in each other at both ends alike is asked of the crossing at these
+   * moments.
    *
    * @reference B. Mirtich, "Impulse-based dynamic simulation of rigid body systems", 1996,
    *   conservative advancement: a gap over the greatest speed of closing is a time without touch
@@ -155,12 +172,12 @@ export namespace AutoMoviePhysicsSurfaceGap {
 
   /**
    * Prove that two surfaces that touch, such as a ball that lies on a floor, sink no deeper into
-   * each other between two moments than the depth and the tolerance together.
+   * each other than the depth and the tolerance together, on the motions of their ways.
    *
    * A plane has to part them all the way but for that. Along a fixed direction the room between
    * them is the least of one minus the greatest of the other. Where every vertex goes straight it
-   * is nowhere smaller than at the ends. A turn leads a vertex away from its straight way by no
-   * more than the height of its arc, which is taken off.
+   * is nowhere smaller than at the ends. The stated straying is taken off, and without one the
+   * height of the arc on which a turn leads a vertex away from its straight way.
    *
    * @reference S. Boyd and L. Vandenberghe, "Convex Optimization", 2004, section 3.2.3: the
    *   pointwise minimum of concave functions is concave

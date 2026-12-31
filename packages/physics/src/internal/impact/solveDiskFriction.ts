@@ -36,10 +36,12 @@ export function solveDiskFriction(
     return { push: [x, y], slip: 0 };
 
   const [first, second] = speeds;
+  /** A direction in which nothing moves takes no push, even where nothing answers in it either. */
+  const divide = (part: number, value: number): number => part === 0 ? 0 : part / value;
   /** The push that leaves this slip. */
   const rim = (slip: number): readonly [number, number] => [
-    first / (values[0] + slip),
-    second / (values[1] + slip),
+    divide(first, values[0] + slip),
+    divide(second, values[1] + slip),
   ];
   let slip: number = Math.max(
     0,
@@ -55,7 +57,7 @@ export function solveDiskFriction(
     const ax: number = a / length;
     const by: number = b / length;
     const fall: number =
-      (ax * ax) / (values[0] + slip) + (by * by) / (values[1] + slip);
+      divide(ax * ax, values[0] + slip) + divide(by * by, values[1] + slip);
     const next: number = slip + ((length - radius) / radius) / fall;
     const grows: boolean = next > slip;
     if (!grows) break;

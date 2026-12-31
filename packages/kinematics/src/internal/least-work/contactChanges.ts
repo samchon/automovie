@@ -3,26 +3,30 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
-import type { IContactMotion } from "../mass-movement/IContactMotion";
-import type { IMovingContact as IContact } from "../mass-movement/IMovingContact";
+import type { IMovingContact } from "../mass-movement/IMovingContact";
 import { sameInput } from "../span-recalling/sameInput";
+import type { IKeptMotion } from "./IKeptMotion";
 import { curveChanges } from "./curveChanges";
 
 /**
  * List the seconds in which bodies are borne otherwise than before.
  *
+ * It tells nothing of a frame between the knots of its curves. The caller compares the bodies of that frame.
+ *
+ * @param before The contacts of an earlier look, as `keptContacts` gives them.
+ * @param now Those of this look in the same form.
  * @param interval Seconds of the phase in which the contacts bear.
  * @returns `null` where the contacts differ in more than the course of their curves.
  */
 export function contactChanges(
-  before: readonly IContact[],
-  now: readonly IContact[],
+  before: readonly IMovingContact[],
+  now: readonly IMovingContact[],
   interval: IAutoMovieMotionInterval,
 ): readonly IAutoMovieMotionInterval[] | null {
   if (before.length !== now.length) return null;
   const changed: IAutoMovieMotionInterval[] = [];
   for (const [index, contact] of now.entries()) {
-    const known: IContact = before[index]!;
+    const known: IMovingContact = before[index]!;
     if (known === contact) continue;
     if (!sameInput(settledOf(known), settledOf(contact))) return null;
     const old: readonly (IAutoMovieStagedCurve | null)[] = curvesOf(known);
@@ -34,17 +38,17 @@ export function contactChanges(
 
 /** What a contact states once for all of the phase, and which of its curves it has. */
 function settledOf(
-  { at, moves, patches, load, slides = [], passes }: IContact,
+  { at, moves, patches, load, slides = [], passes }: IMovingContact,
 ): unknown {
   return {
     at,
-    // The same fitted samples can transport a contact differently between keys.
-    transport: (moves as IContactMotion | null)?.transport,
+    // Another frame can have the same fitted samples and go otherwise between them.
+    law: (moves as IKeptMotion | null)?.law,
     patches: patches && {
       sites: patches.sites,
-      transport: patches.motions.map((motion) => motion && {
+      motions: patches.motions.map((motion) => motion && {
         interval: motion.interval,
-        law: (motion as IContactMotion).transport,
+        law: (motion as IKeptMotion).law,
       }),
       tolerance: patches.tolerance,
       pinned: patches.pinned,
@@ -63,7 +67,7 @@ function settledOf(
 
 /** Its curves, in the same order for two contacts that state the same beside them. */
 function curvesOf(
-  { moves, patches, load, slides = [], passes }: IContact,
+  { moves, patches, load, slides = [], passes }: IMovingContact,
 ): readonly (IAutoMovieStagedCurve | null)[] {
   return [
     // placeContactAt reads the two displacements instead of the single

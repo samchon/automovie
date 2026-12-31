@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   AutoMovieResolvedNumbers,
@@ -62,7 +62,7 @@ function prepare(
   walk.window();
   const warnings: StagedFinding[] = [];
   const directions: ((second: number, side: AutoMovieCompilerSide) => AskedDirection)[] = [];
-  for (const name of Reading.DIRECTION_NAMES) {
+  for (const name of AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES) {
     const direction = hold[name];
     if (direction === undefined) directions.push(() => NOTHING);
     else if (direction.type === "open") directions.push(() => null);

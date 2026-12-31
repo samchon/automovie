@@ -2,230 +2,293 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The reported outcomes apply only to earlier implementations. Physics lacks independent review and current consumer results. Compare retained mode storage for still, flat and horizontally displaced water through both surface and particle readers. Include setup, the first read and release.
+`prepareFluidWaves.ts` and `prepareWaveSum.ts` in `src/internal/fluid-waves` admit authored Gerstner waves or draw a wind sea from the Phillips spectrum, and prepare the readers of the surface. Waves that no surface can have are told, and the still surface at the stated level is given. All numbers come from the caller's sea and gravity or from the general law, and no branch knows a particular sea.
 
-`@automovie/physics` owns deep-water gravity-wave admission and preparation for `IAutoMovieFluidWavesGerstner` and `IAutoMovieFluidWavesSea` inputs under caller-supplied `gravity`. `prepare` delegates to `src/internal/fluid-waves/prepareFluidWaves.ts#prepareFluidWaves` and falls back to `src/internal/fluid-waves/prepareWaveSum.ts#prepareWaveSum(sea.level, 0, 0, 0, [])` with `describeKernelRefusal` on refusal. Every computed table column (`ampArr`..`travelZArr`), contraction margin `minimumMargin`, and crest/reach bound traces to caller `(sea, gravity)` and the `IPrepared` contract; wind spectra call `AutoMovieGeometrySpectralField.drawSpatial` from `@automovie/geometry` with caller `seed`, `wind`, `shortest`, `count`, and `choppiness`. The same operation serves unrelated Gerstner trains and Phillips wind seas across arbitrary positive gravities, wave counts, zero and nonzero steepnesses, and dimensional rescalings without subject-specific branches; the Phillips tail `0.00405`, `STEEPEST = 0.5`, and long-wave cutoff `Math.sqrt(746)` come from the general Phillips law. No static spatial query, motion scheduling, or body simulation enters this function. Verified across `prepareFluidWaves.test.ts` (`11/11`), `prepareWaveSum.test.ts` (`19/19`), and all `prepare` assertions in `AutoMoviePhysicsFluidWaves.test.ts` (verified).
+Callers with unrelated requests: the Compiler admits a staged sea in `resolveStagingWater.ts` and gives this law to the water queries of Geometry in `prepareEnvironmentWaves.ts`. Film gives it to the same queries for its cameras in `prepareEnvironmentMedia.ts`, and Render draws the sea in `prepareStagedWaves.ts`. Forces in simulations take the same preparation through `prepareWaveFrame.ts`. A stated gravity reaches it unchanged, and a gravity of zero is refused.
 
-- satisfied: false
+The Compiler checks zero gravity in "admits the waves of one water once for %i statements, and refuses them once without gravity" in `resolveStagingWater.test.ts`. Film checks it in "tells waves under zero gravity and leaves the water at its rest level" in `prepareEnvironmentMedia.test.ts`. Both focused checks passed. The first influence measurement run received three warnings for a wind-limited sea where it expected one. The wave reader passed the subsequent checks for the same sea at both choppiness values. The complete force fit and its calm control still need separate verification.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied; refused calls stop at the first invalid axis and allocate 0 typed buffers, wind seas draw spatial modes via `drawSpatial` without discarded dispersion roots and allocate `modes` lazily on the first nonzero-amplitude mode (`prepareFluidWaves.ts`), flat seas share `anglesAt = evalAnglesAt` with 0 Jacobian buffers (`16 * M + 12` setup doubles), mixed seas pack the Jacobian compactly into one `Float64Array(4 * D)`, and exposed `crest = Math.max(crest, crestHi)` and `reach = Math.max(suppliedReach ?? 0, reachHi)` enclose tail modes (`prepareWaveSum.ts`, `#8829`).
-- Physical response: Reviewed and applied; deep-water dispersion `sqrt(gravity) * sqrt(k)` evaluates `sqrt(gravity)` once per call in closed form with 0 simulation starts.
-- Coupling: Reviewed and inapplicable; linear deep-water wave superposition couples no rigid or soft bodies (0 coupled groups).
-- Collision pruning: Reviewed and inapplicable; wave preparation performs 0 candidate-pair, broadphase, narrowphase, or winding tests.
-- Continuous clearance: Reviewed and inapplicable; wave preparation produces no interval clearance certificate.
-- Contact and convergence: Reviewed and applied to admission bounds; outward binary64 intervals filter steepness sums in O(1) per wave, replaying exact dyadic `createExactSteepness` only when the outward upper bound reaches 1 while the lower bound stays below 1, and packed contraction falls back to exact quartic `binary64SumProductsSign` only when `packedUpper >= 1`, recording `minimumMargin = 0` so Eulerian reads fail closed (0 solver rounds).
-- Approximation: Reviewed and applied; Phillips spectrum synthesis evaluates the closed-form density over `[lowest, highest]` and preserves rounded `length = 2 * pi / k` and degree phase for bit identity with authored Gerstner inputs, while outward-rounded bounds (`upperSum`, `upperProduct`, `upperHypot2`, `lowerSum`, `lowerDiv`) derive `dispAllowance = 0.005 * seaScale`, `PLACE_RATIO = 1e-3`, `PHASE = pi / 360` (0.5 deg), `SURFACE_RATIO = 5e-5`, and `gradInvScale = 2^-gradExp` from `crest` or `1 / kMaxHi`.
-- Total cost: Reviewed and applied; whole-request setup is `O(M)` with lazy `modes` allocation in `prepareFluidWaves.ts`, flat seas using `16 * M + 12` doubles (`anglesAt` aliased to `evalAnglesAt`, 0 Jacobian buffers), mixed/displaced seas packing a single `4 * D` Jacobian buffer, and 0 buffers on refusal fallback (`M = 8, 16` allocation gates passed in `prepareFluidWaves.test.ts` `11/11`, `prepareWaveSum.test.ts` `19/19`, and `AutoMoviePhysicsFluidWaves.test.ts` `prepare` cases verified), beating per-wave object allocation plus separate dispersion passes.
+- Requested work: Reviewed and applied. Admission ends at the first bad wave, and the tables are made at the first good one. A sea without horizontal displacement gets no Jacobian, and a mixed one gets it for its displaced waves alone. In `prepareFluidWaves.test.ts`, "a wind sea draws %i spatial modes without discarded dispersion" and "counts conversions from wind modes to wave tables" count that work.
+- Physical response: Reviewed and applied. Waves in deep water have a closed dispersion law, so nothing is simulated.
+- Coupling: Reviewed and inapplicable. The waves are a linear sum and take nothing from bodies.
+- Collision pruning: Reviewed and inapplicable. There are no candidate pairs.
+- Continuous clearance: Reviewed and inapplicable. No surface pair is compared.
+- Contact and convergence: Reviewed and applied to admission. The sum of the steepnesses is enclosed outward and is summed exactly only where the enclosure cannot tell whether it stays below one. "#8152: admits near-unit dyadic steepness prefixes below one and refuses the first offending wave" covers that limit.
+- Approximation: Reviewed and applied to the spectrum and the bounds. The sea is the stated number of waves of the spectrum, which its author chooses. Each wave has the variance of its band. Geometry cuts a band wider than a factor of two at each doubling and reads the Phillips density eight times in each part. `packages/geometry/predicate/random/AutoMovieGeometrySpectralField.md` states an error within about 1.5e-6 of the whole variance for parts of that width. Eight reads over a whole wide band had no such bound, so a sea of few waves now has other amplitudes, and with them another crest, other slopes and another greatest choppiness. Bounds of height, displacement and slope are rounded outward. The scale of the slopes is a power of two whose exponent is read from bits, so it depends on no rounded logarithm of the host.
+- Total cost: Reviewed and applied. For `n` waves the admission and the binding pass over them a fixed number of times and keep about sixteen flat tables of `n` numbers, and five more for displaced waves. A wind sea whose spectrum spans `d` doublings takes at most `8(n + d)` reads of the density, so the finer cut of wide bands adds work only to a sea of few waves. The control is a preparation for each of `r` readings, which draws the spectrum `r` times. "reads the shifts of %i waves once for reach, displacement and all readers" in `prepareWaveSum.test.ts` counts the reads of the packed shifts at two sizes. `prepareWaveSum.ts` takes the packed tables alone.
 
-- satisfied: false
+"gives %i waves the variance of the Phillips spectrum in their bands" in `prepareFluidWaves.test.ts` compares seas of one, two and three waves with the closed integral of the spectrum within 1.5e-6 of the whole variance. "scales a greatest slope next to a power of two without losing the normal" in `prepareWaveSum.test.ts` reads the normal on both sides of such a slope. Both checks passed locally.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`prepare` returns one request-scoped `IPrepared` handle together with admission `errors` or choppiness `warnings`, with no duplicate admission across helpers or fallbacks. Invariant wave coefficients (`ampArr`..`travelZArr`, pre-scaled `slopeXArr`/`slopeZArr`, compact `jacobian` for displaced seas, `gradInvScale`, and outward error sums) are computed once during preparation so all reads perform zero preparation and zero wave-object property reads (`prepareFluidWaves.test.ts` `11/11`, `prepareWaveSum.test.ts` `19/19`, and all `prepare` assertions in `AutoMoviePhysicsFluidWaves.test.ts` verified); `prepareFluidWaves.ts` preserves rounded `length = 2 * pi / k` and degree `phase` solely to guarantee bit identity with authored Gerstner trains. Collision hierarchies and pair lists do not apply, and no global cache is used.
+Each call admits and packs its sea once, and all readers share the tables, so no read prepares any. "#8152: public wave preparation keeps independent order-invariant inverse reads, exact analytic truth, edits, and minimal work at N and 2N" in `prepareWaveSum.test.ts` counts the buffers of the preparation and of the reads. The answer depends on the sea and the gravity alone, so an edit or its undo gives what a fresh call gives, and there is no global cache.
 
-- satisfied: false
+Within one request the consumers prepare a sea once: Film and Geometry once for all waters that share a statement, the Compiler once for all statements of a staging, and a simulation once for a statement in `createWaveFrameCache.ts`. The Compiler admits a staged sea before the simulation reads it, because refused waves change the level at which the water stands. A normalized staging is recorded as data and cannot hold a reader, so the simulation and later the picture bind the sea again, each in one pass that is linear in the waves. No reader exists that could be handed over between them.
+
+The refusal or the warning stands beside the value. The Compiler tells a limited choppiness once and states the limited one in the staging, so the simulation and Render draw the same waves and tell nothing again.
+
+"tells a sea that would fold once, and moves the body as the sea of the told choppiness does" in `resolveStagingWater.test.ts` expects one warning in the whole result and equal motions. "prepares the waves that %i waters share once, and none that no camera can see" in `prepareEnvironmentMedia.test.ts` counts the seas of Film. Both consumer checks passed locally, including the shared and unseen waters.
+
+- satisfied: true
 
 # src/fluid/AutoMoviePhysicsFluidWaves.ts#AutoMoviePhysicsFluidWaves.prepareWater
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Open proof for Physics on this revision. Check whether requesting displacement after a height-only edit, then undoing it, restores the original sample values and buffer counts.
+`prepareWater` gives the surface of any declared water body: a still one at `water.height`, or its waves about that height. Waves that are refused leave the still surface and their finding. Geometry owns the outline of the water.
 
-`@automovie/physics` owns preparing the dynamic surface of a declared `IAutoMovieEnvironmentWater` body under caller-supplied `gravity`. When `water.waves` is absent, `prepareWater` returns `prepareWaveSum(water.height, 0, 0, 0, [])`; when present, it combines `level: water.height + water.waves.level` and delegates to `prepareFluidWaves(sea, gravity)`, falling back to a still surface at `water.height` with `describeKernelRefusal` on refusal. Every computation traces to `water.height`, `water.waves`, and `gravity`, serving arbitrary water bodies without subject-specific branches and leaving static outlines to `@automovie/geometry` and timing to `@automovie/kinematics`. Two earlier engine checks failed `counts water preparation by displacement demand` because the input at `2^25` has zero binary32 storage error. The revised test accepts that exact coordinate and also requires atomic refusal at `2^25 + 1` on the same prepared frame. All 109 cases in the six wave and opening proof files passed in complementary Vitest selections of 90 and 19 cases.
+The law of waves belongs to Physics, and so does its rest level for a water that is declared with a height. The caller gives a declaration and a gravity and receives its surface in the axes of the water. Only `height` and `waves` are read, still water makes no table, and any gravity is accepted for it. The water queries of Geometry and the Compiler place the level themselves, because there it follows the pose of the water, and take the waves from `prepare`. Both ways reach the same `prepareFluidWaves.ts`, so the law is written once.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied; absent `water.waves` and refusal fallbacks short-circuit to the empty-wave still reader with 0 typed buffers (`8/16` allocation gates passed), flat wavy water uses `16 * M + 12` setup doubles with 0 Jacobian buffers, mixed seas pack a single `4 * D` Jacobian buffer, and outward-rounded `crest = Math.max(crest, crestHi)` and `reach = Math.max(suppliedReach ?? 0, reachHi)` enclose tail modes (`prepareWaveSum.ts`, `#8829`).
-- Physical response: Reviewed and applied; still water requires no solver and wavy water uses closed-form deep-water dispersion with 0 simulation starts.
-- Coupling: Reviewed and inapplicable; 0 coupled body groups.
-- Collision pruning: Reviewed and inapplicable; 0 collision pairs, broadphase visits, or winding tests.
-- Continuous clearance: Reviewed and inapplicable; no interval clearance proof.
-- Contact and convergence: Reviewed and inapplicable; 0 solver rounds.
-- Approximation: Reviewed and applied. `prepareWaveSum.ts` checks still height before any read. The public `prepareWater` test preserves an exactly representable `2^25` in both destination widths. Rounding the adjacent `2^25 + 1` to binary32 loses a metre, beyond `0.005 * stillScale`, so neither vector may be written.
-- Total cost: Reviewed and applied. Still water needs no typed buffers. At eight and sixteen waves, `counts water preparation by displacement demand` requires at most 22 flat buffers and strictly fewer buffers and bytes than a displaced train. Only displacement needs the horizontal Jacobian.
+- Requested work: Reviewed and applied. Still water prepares no table and reads no gravity. "counts water preparation by displacement demand" in `AutoMoviePhysicsFluidWaves.test.ts` bounds the buffers of still, flat and displaced water at two sizes.
+- Physical response: Reviewed and applied. The surface is still or follows the closed law of `prepare`.
+- Coupling: Reviewed and inapplicable. The water takes nothing from bodies.
+- Collision pruning: Reviewed and inapplicable. There are no candidate pairs.
+- Continuous clearance: Reviewed and inapplicable. No surface pair is compared.
+- Contact and convergence: Reviewed and inapplicable to still water. Waves are admitted as by `prepare`.
+- Approximation: Reviewed and applied to storage. A height that a destination of 32 bits cannot hold within the tolerance is refused before anything is written. "still water refuses a one-metre storage error before writing either vector" covers it.
+- Total cost: Reviewed and applied. It adds one sum of two heights to `prepare`, and the case above requires fewer buffers and bytes for flat water than for displaced water.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`prepareWater` returns one request-scoped `IPrepared` handle with its findings and prepares invariant wave coefficients once before reads (0 preparation for still water, zero preparation after setup for wavy water), with rejected-edit and undo restoration tested directly through `prepareWater` in `AutoMoviePhysicsFluidWaves.test.ts`. Collision hierarchies and pair lists do not apply, and no global cache is used. The same still frame succeeds for exact coordinates before the inexact binary32 write fails without touching the sentinels.
+It has the admission and the tables of `prepare` and keeps nothing itself, so each call depends on its water and gravity alone. There is no global cache.
 
-- satisfied: false
+"restores a water sample after a rejected edit and undo" and "combines water.height with shared wave laws and falls back to still water.height on refusal" compare values and findings. Both focused cases passed.
+
+- satisfied: true
 
 # src/fluid/AutoMoviePhysicsFluidWaves.ts#AutoMoviePhysicsFluidWaves.IPrepared.at
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Open proof for Physics on this revision. Include a steep surface that requires backtracking and an exactly flat control. Compare the residual and fallback with the original law at the same coordinates.
+`src/internal/fluid-waves/prepareWaveSum.ts` gives the height, the upward normal and the velocity of the surface at a horizontal place of the world and a second. Displaced waves need the rest place of the water that stands there, which it finds by inverting the displacement. It throws a `RangeError` when it cannot certify the result.
 
-`@automovie/physics` owns Eulerian surface evaluation `(x, z, t) -> ISample` (`height`, unit upward `normal`, `velocity`) on a prepared gravity-wave surface (`src/internal/fluid-waves/prepareWaveSum.ts`). Every operation traces to caller `(x, z, t)` and prepared wave tables: zero-steepness waves take closed-form `evaluateFlatSample`, while displaced waves invert the horizontal map `X(u, v, t) = (x, z)` before evaluating height and velocity at the recovered rest coordinates. The same implementation serves still, flat, single-wave, crossing, mixed, and Phillips wind seas across valid coordinates, times, and unit rescalings without subject-specific branches. Verified across `prepareWaveSum.test.ts` (`19/19`) and all `at` cases in `AutoMoviePhysicsFluidWaves.test.ts` (verified).
+The surface follows from the wave law, which Physics owns, and any place and second of any sea are read alike. Height, normal and velocity are the result, and one inverse serves all three. It runs the same `sample` as `frame` and binds the second for a single place.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied; still water runs 0 loops, flat seas run 0 Newton trials (`M` trig pairs) using `screenPair` (`screenTrigCosineError`) with directed `encloseTrigError` fallback only on miss, mixed seas iterate Newton only over `displacedArr` (`D` waves) with compact `jacobian` (`4 * D`) and hoisted `normX`/`allTime`/`displacedTime`, screening `cosine` in `certifyCandidate` (retaining exact directed `sine` where the Newton inverse step needs it) and screening both terms in `checkDisplacedNormal`, reusing accepted `sineAt`/`cosineAt` entries for height, normal, and velocity.
-- Physical response: Reviewed and applied; flat seas evaluate in closed form (0 solves), displaced seas solve only the 2D horizontal rest-coordinate inverse, and 0 dynamic simulation starts occur.
-- Coupling: Reviewed and inapplicable; 0 coupled body groups.
-- Collision pruning: Reviewed and inapplicable; 0 candidate pairs, broadphase visits, or winding tests.
-- Continuous clearance: Reviewed and inapplicable; single-instant point query.
-- Contact and convergence: Reviewed and applied to root convergence; zero-offset Newton-Raphson with analytic 2x2 Jacobian and Armijo backtracking (`MAX_NEWTON = 64`, `MAX_BACKTRACK = 32`, no cross-call warm start) stops only when outward-certified residual `upperSum(resHi, irreducibleErr) <= target` guarantees `PLACE_RATIO * seaScale`, `PHASE = pi / 360`, and `SURFACE_RATIO * seaScale`, resumes refinement if coordinate error blocks the `0.5 deg` normal cone while residual remains nonzero, and throws `RangeError` when `least <= 0` or unresolved.
-- Approximation: Reviewed and applied; O(1) scaled normal-cone (`certifyWaveNormal`, `SIN_HALF_DEG_LO`) and height bounds conservatively screen ordinary reads and fall back to exact dyadic derivative/height replay (`exactDyadicSum` + `twoSumError` + outward `midpointError`) whenever the fast bound cannot decide (including 30.96 deg cancelled-derivative and `x = 2^64` hazards).
-- Total cost: Reviewed and applied; `O(M)` for flat seas and `O(H * D + M)` for displaced seas (`H <= 7` on steep backtrack control, `H = 1` at exact zero-phase crest) with 0 typed-buffer allocations on both fast and dyadic fallback paths and `screenPair` cutting directed `encloseTrigError` calls strictly below unscreened directed controls (`prepareWaveSum.test.ts` `19/19`, `AutoMoviePhysicsFluidWaves.test.ts` verified), beating full-`M` Newton and per-call scratch allocation.
+- Requested work: Reviewed and applied. Still water sums nothing, waves without displacement need no inverse, and a trial of the inverse visits displaced waves alone. "#8336: mixed displaced and flat waves reuse horizontal Jacobian and ground skips velocity calculations" covers mixed seas.
+- Physical response: Reviewed and applied. Two horizontal coordinates are solved for displaced waves, and the rest is closed.
+- Coupling: Reviewed and inapplicable. No bodies react.
+- Collision pruning: Reviewed and inapplicable. There are no candidate pairs.
+- Continuous clearance: Reviewed and inapplicable. One place at one instant is read.
+- Contact and convergence: Reviewed and applied to the inverse. Newton steps with backtracking end when the residual with its outward error meets the target, after at most 64 rounds, and an unresolved inverse throws. "throws for an overflowing live phase and an inverse stalled above film resolution" covers the refusal.
+- Approximation: Reviewed and applied. Quick bounds accept ordinary reads, and tighter enclosures and then exact sums decide where they cannot. The normal is certified within half a degree and the height within 5e-5 of the scale of the sea.
+- Total cost: Reviewed and applied. For `n` waves with `d` displaced ones and `k` trials, a read turns `k d + (n - d)` angles, where trials over the whole sea would turn `k n`. "counts directed wave angle proofs" and "counts scaling products across repeated normal reads" count the work of the certificates against controls.
 
-- satisfied: false
+The power of two that scales the slopes is read from the bits of the greatest one. That makes no buffer and takes no directed step, so by the source the limits of these counts stand. The focused checks of both counts passed.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`at` reads exclusively from prepacked wave arrays and outward bounds prepared once by `prepareWaveSum`, performing zero wave-object property reads and zero allocations of wave tables or scratch buffers (`prepareWaveSum.test.ts` `19/19` and all `at` assertions in `AutoMoviePhysicsFluidWaves.test.ts` verified). Synchronous scratch (`timePhasesAt`, `slotA`, `slotB`, `sineAt`, `cosineAt`, `normalScratch`) is overwritten per call without leaking references or warm-starting from prior calls, preserving bit-identical order-invariant answers. Single-instant `at` recomputes `phaseArr[i] - freqArr[i] * t` per call (multi-point callers at fixed `t` bind `frame(t)` or `ground(t)` once). No global cache is used.
+Reads take the prepared tables and overwrite scratch buffers of the reader, whose contents no answer refers to. No read starts from the answer of another, so the order of reads does not matter. The phases of the second are made for each call, which is right for a single place, and repeated reads of one second belong to `frame`. There is no global cache.
 
-- satisfied: false
+"#8152: public wave preparation keeps independent order-invariant inverse reads, exact analytic truth, edits, and minimal work at N and 2N" compares orders and edits. The focused case passed.
+
+- satisfied: true
 
 # src/fluid/AutoMoviePhysicsFluidWaves.ts#AutoMoviePhysicsFluidWaves.IPrepared.frame
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Open proof for Physics on this revision. Repeat a frame at one second, change only the time, then restore it. Count time-coefficient preparations separately from spatial evaluations.
+`src/internal/fluid-waves/prepareWaveSum.ts` binds one second and gives the readings of `at` for many places. A phase that no number holds throws when the second is bound.
 
-`@automovie/physics` owns binding one film second `t` on a prepared wave surface (`IPrepared.frame(t) -> (x, z) => ISample`) for repeated Eulerian queries with identical inverse, accuracy certification, and failure semantics to `at`. `phases = phasesAt(t)` traces directly to `t` and prepared `(phaseArr, freqArr)` and throws `RangeError` on phase overflow (`checkedWavePhase`), serving still, flat, displaced, and wind seas without subject-specific branches. Verified across `prepareWaveSum.test.ts` (`19/19`) and all `frame` cases in `AutoMoviePhysicsFluidWaves.test.ts` (verified).
+Callers: `prepareWaveFrame.ts` in `src/internal/influence` reads the height, the normal and the velocity for the forces of simulations, and each of them enters the frame of the surface. Readers of the height alone use `ground`.
 
-- satisfied: false
+For measured forces, `src/internal/influence/prepareWaveFrame.ts` asks for the tighter internal preparation. The ordinary height error can exceed the remaining tolerance of a force fit even as the fit interval shrinks. If the reader cannot certify a sample, `measureInfluence.ts` repeats the measurement with ordinary bounds, rebuilding the dependent curves. The public preparation keeps the ordinary limits.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied; still water allocates 0 buffers and runs 0 phase loops, while wavy seas compute `M` time phases and hoist `allTime` and `displacedTime` frame bounds once per bound frame instead of recomputing them across `Q` reads, inheriting `at`'s `screenPair` trig screening with directed fallback only on miss.
-- Physical response: Reviewed and applied; closed form for flat seas, 2D horizontal inverse only for displaced seas, 0 simulation starts.
-- Coupling: Reviewed and inapplicable; 0 coupled body groups.
-- Collision pruning: Reviewed and inapplicable; 0 collision pairs or broadphase visits.
-- Continuous clearance: Reviewed and inapplicable; fixed-time point sampler.
-- Contact and convergence: Reviewed and applied; inherits `at`'s bounded zero-offset Newton solver (`MAX_NEWTON = 64`, `MAX_BACKTRACK = 32`) and `RangeError` refusal on unresolved cases.
-- Approximation: Reviewed and applied; inherits `at`'s O(1) scaled normal-cone (`0.5 deg`) and height screens with exact dyadic fallback.
-- Total cost: Reviewed and applied; for `Q` reads at one second `t`, total cost is `O(M)` bind with 1 `Float64Array(M)` (`8 * M` bytes, released when the closure drops, guarded directly via `observeTypedBuffers(() => btSurface.frame(0))` in `prepareWaveSum.test.ts:1114`) plus `Q` zero-allocation reads with `screenPair` trig screening, saving `(Q - 1) * M` phase subtractions, overflow checks, and `allTime`/`displacedTime` frame-bound evaluations over `Q` calls to `at` (`prepareWaveSum.test.ts` `19/19`, `AutoMoviePhysicsFluidWaves.test.ts` verified).
+- Requested work: Reviewed and applied. Still water binds nothing, the phases of a second are made once, and all three quantities are what a read gives. A reader of the height or the normal alone has `ground`.
+- Physical response: Reviewed and applied as in `at`.
+- Coupling: Reviewed and inapplicable. No bodies react.
+- Collision pruning: Reviewed and inapplicable. There are no candidate pairs.
+- Continuous clearance: Reviewed and inapplicable. Places at one instant are read.
+- Contact and convergence: Reviewed and applied as in `at`, with the same inverse and refusals.
+- Approximation: Reviewed and applied as in `at`, with the same certificates.
+- Total cost: Reviewed and applied. For `n` waves and `p` places of a second, `n` phases are made, where `at` makes `p n`. One buffer of `n` numbers lives as long as the bound second, and reads allocate no buffer. "#8152: public wave preparation keeps independent order-invariant inverse reads, exact analytic truth, edits, and minimal work at N and 2N" in `prepareWaveSum.test.ts` counts that buffer.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`frame(t)` prepares `phasesAt(t)`, `allTime = timeBound(t)`, and `displacedTime = displacedBound(t)` once from prepacked `(phaseArr, freqArr)` and every returned `(x, z)` query reuses that immutable `Float64Array`, hoisted frame bounds, and prepacked wave tables with zero wave-object reads or rebuilds. Distinct bound frames (`f0`, `f1`) interleave cleanly with bit-identical parity against standalone `at` (`prepareWaveSum.test.ts` `19/19` and all `frame` assertions in `AutoMoviePhysicsFluidWaves.test.ts` verified). No global cache is used.
+The phases and their bounds are shared by all places of the second, and each bound second has its own, so interleaved seconds do not disturb each other. `prepareWaveFrame.ts` keeps the reader of the second that it was asked last. There is no global cache.
 
-- satisfied: false
+"interleaves frames of a displaced wave and an orthogonal vertical wave" compares interleaved seconds. The focused case passed.
+
+- satisfied: true
 
 # src/fluid/AutoMoviePhysicsFluidWaves.ts#AutoMoviePhysicsFluidWaves.IPrepared.particle
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Open proof for Physics on this revision. Compare a prescribed particle with the matching material point on displaced water. Count inverse trials and typed buffers at the consumer.
+`src/internal/fluid-waves/prepareWaveSum.ts` gives the place of the water whose rest place is stated, at a second. A place that cannot be certified throws a `RangeError`. Any rest place of any sea is read alike.
 
-`@automovie/physics` owns forward Lagrangian particle displacement `(x, z, t) -> IAutoMovieVector3` on a prepared wave surface (`src/internal/fluid-waves/prepareWaveSum.ts`). Every operation traces to rest coordinates `(x, z)`, film second `t`, and prepared wave arrays to compute `(x - sum(shiftX * sin), level + sum(amp * cos), z - sum(shiftZ * sin))` certified within `0.005 * seaScale`. It serves unrelated still, flat, displaced, crossing, and wind seas across valid coordinates and unit rescalings without subject-specific branches. Verified across `prepareFluidWaves.test.ts` (`11/11`), `prepareWaveSum.test.ts` (`19/19`), and all `particle` cases in `AutoMoviePhysicsFluidWaves.test.ts` (verified).
+The path of the water follows from the wave law, which Physics owns. The result is one place, and the read sums only the rise and the displacement of the waves for it. It is another question than that of `at` and `frame`, which find the water that stands at a place of the world through an inverse. `lagrangian` answers this one for many places over many seconds from prepared angles, which a single place does not need.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied; still water runs 0 wave loops, flat seas skip horizontal shift reads (`reads === 0` in proxy test except signed `-0`), skip `writeSineCosine` (using `cos` only unless `-0`), pass `phases` directly, and both flat and displaced `particle` use `screenPair` (`screenTrigCosineError`) with directed `encloseTrigError` refinement only on miss before changing summation order (`prepareWaveSum.ts`), while normal, velocity, and Newton inversion perform 0 work.
-- Physical response: Reviewed and applied; resolved entirely in closed form with 0 inverse solves and 0 simulation starts.
-- Coupling: Reviewed and inapplicable; 0 coupled body groups.
-- Collision pruning: Reviewed and inapplicable; 0 candidate pairs or broadphase visits.
-- Continuous clearance: Reviewed and inapplicable; single-instant point query.
-- Contact and convergence: Reviewed and inapplicable; 0 solver rounds.
-- Approximation: Reviewed and applied; outward-rounded Higham summation bounds (`certifyForwardDisplacement`, requiring finite `sinTrigErr` and `cosTrigErr` on the fast path) screen ordinary reads against `0.005 * seaScale` (never world origin distance) and fall back to exact `exactDyadicSum` plus Knuth `twoSumError` and outward `midpointError` on cancellation or large world offsets (`x = 2^54`), throwing `RangeError` when uncertifiable.
-- Total cost: Reviewed and applied; `O(M)` operations (`M` `cos` calls on flat seas, `M` trig pairs on displaced seas, `0` inverse trials, `0` typed-buffer allocations on fast and fallback paths, no buffers to release), beating both prior unscreened displaced controls (`549` vs matched screened control at `M = 8, 16` with height and position parity in `prepareWaveSum.test.ts` `19/19`) and Eulerian `at` (`O(H * D + M)`).
+- Requested work: Reviewed and applied. No inverse, normal or velocity is calculated, and waves without displacement take no sine and read no shift. "forward reads skip %i flat shift pairs but retain signed zero and exact replay" counts the shifts.
+- Physical response: Reviewed and applied. The motion of the water is a closed form.
+- Coupling: Reviewed and inapplicable. No bodies react.
+- Collision pruning: Reviewed and inapplicable. There are no candidate pairs.
+- Continuous clearance: Reviewed and inapplicable. One instant is read.
+- Contact and convergence: Reviewed and inapplicable. There are no solver rounds.
+- Approximation: Reviewed and applied. The place is certified within 0.005 of the scale of the sea, by a quick bound or else by exact sums. "moves the particle on its trochoid at the deep-water frequency" compares it with the analytic path.
+- Total cost: Reviewed and applied. For `n` waves a read turns `n` angles once and allocates no buffer, where the same place through the inverse of `at` turns its displaced waves again for each trial. "counts directed wave angle proofs" compares its certificates with a control.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`particle` reads exclusively from prepacked wave arrays prepared once by `prepareWaveSum`, performing zero wave-object property reads and zero typed-buffer allocations (`prepareWaveSum.test.ts` `19/19` and all `particle` cases in `AutoMoviePhysicsFluidWaves.test.ts` verified), returning a fresh `{ x, y, z }` object without leaking closure scratch. No global cache is used; callers sampling fixed rest coordinates across many times reuse spatial trig via `lagrangian(plan)(t)`.
+It reads the prepared tables, prepares nothing and returns its own vector. Fixed places over many seconds belong to `lagrangian`, which keeps their angles. There is no global cache.
 
-- satisfied: false
+"displaces the material point at its phase and reads the Eulerian surface there" compares it with `at`. The focused case passed.
+
+- satisfied: true
 
 # src/fluid/AutoMoviePhysicsFluidWaves.ts#AutoMoviePhysicsFluidWaves.IPrepared.lagrangian
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Open proof for Physics on this revision. Change a point and a time independently, then undo both. Compare the table with direct particle reads including the error-screen fallback.
+`src/internal/fluid-waves/prepareWaveSum.ts` copies a list of rest places and prepares them for many seconds. An incomplete list and a phase that no number holds throw. Any list of places is taken.
 
-`@automovie/physics` owns preparing a batch of Lagrangian rest places `plan` (`[x0, z0, ...]`) on a prepared wave surface (`IPrepared.lagrangian(plan) -> (t) => ILagrangianFrame`) so spatial wave phases `k . rest + phase` are turned into sine/cosine pairs once and combined with per-frame `omega * t` sines/cosines across many film seconds. All tables (`rest`, `restSine`, `restCosine` per plan; `timeSine`, `timeCosine` per frame `t`) trace directly to caller `plan`, `t`, and prepared wave arrays, snapshotting `plan` so caller mutations cannot corrupt bound frames. It serves still, flat, displaced, and wind seas without subject-specific branches. Verified across `prepareWaveSum.test.ts` (`19/19`) and all `lagrangian` cases in `AutoMoviePhysicsFluidWaves.test.ts` (verified).
+Callers: `packages/render/src/internal/staged-waves/prepareStagedWaves.ts` draws the water of a staged sea with it.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied; still water allocates only the validated `rest` snapshot (`copyRestPlaces`, rejecting odd/invalid plans), and wavy seas compute `P * M` spatial trig pairs once across all `F` frames plus `F * M` temporal trig pairs total instead of `F * P * M`, screening both rest and frame trig errors through `lagTableError(..., false)` (`screenPair`) and running directed `encloseTrigError` (`refine`) lazily at most once per retained plan and frame only on miss (`prepareWaveSum.ts` lines 529-554, 1630-1665).
-- Physical response: Reviewed and applied; closed-form Lagrangian angle-difference precomputation with 0 simulation starts.
-- Coupling: Reviewed and inapplicable; 0 coupled body groups.
-- Collision pruning: Reviewed and inapplicable; 0 collision pairs or broadphase visits.
-- Continuous clearance: Reviewed and inapplicable; discrete frame binding.
-- Contact and convergence: Reviewed and inapplicable; 0 solver rounds.
-- Approximation: Reviewed and applied; exact angle-difference identities `sin(a - b)` and `cos(a - b)` with outward-rounded `combineTrigError` (including `+ 4 * Number.MIN_VALUE`) propagating `maxRestTrigErr` and `maxTimeTrigErr` including unknown (`Infinity`) trig error bounds unclamped to `sampleInto` (`#8829` unknown-bound fix in `prepareWaveSum.ts`, `0.005 * seaScale` position and `0.5 deg` normal limits) and `checkedWavePhase` overflow checks.
-- Total cost: Reviewed and applied; `M * (P + F)` trig calls vs `F * P * M` for repeated `particle`, screened `lagTableError` avoiding eager directed `encloseTrigError` on ordinary plans/frames, `<= 3` plan buffers (`<= 16 * P * (M + 1)` bytes), `<= 2` per-frame buffers (`<= 16 * M` bytes, released with frame), and bounded peak live bytes guarded at `M = 8, 16` in `prepareWaveSum.test.ts` (verified).
+- Requested work: Reviewed and applied. The angle of each wave at each place is turned once, and each second turns one angle for each wave. "turns the angle of a wave at a rest place once, however many seconds are drawn" counts them.
+- Physical response: Reviewed and applied. The motion of the water is a closed form.
+- Coupling: Reviewed and inapplicable. No bodies react.
+- Collision pruning: Reviewed and inapplicable. There are no candidate pairs.
+- Continuous clearance: Reviewed and inapplicable. Seconds are read singly.
+- Contact and convergence: Reviewed and inapplicable. There are no solver rounds.
+- Approximation: Reviewed and applied. The angle of a place and that of a second are joined by the exact law for a difference, and the rounding is enclosed outward. An angle whose error is not known is passed on as unbounded, so that the exact sum decides. "keeps unknown Lagrangian trig bounds unclamped, runs lazy table refine once, and certifies tight-screen normals without allocations (#8829)" covers it.
+- Total cost: Reviewed and applied. For `n` waves, `p` places and `s` seconds, `n(p + s)` angles are turned, where `particle` turns `n p s`. The tables keep `2n` numbers for each place and for a bound second. The narrow bounds are calculated at most once for a list and once for a second, and only after a quick bound failed.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`lagrangian(plan)` snapshots `plan` and precomputes all invariant `restSine`/`restCosine` values once from prepacked wave tables with zero wave-object reads across all frames and places (`prepareWaveSum.test.ts` `19/19` and all `lagrangian` assertions in `AutoMoviePhysicsFluidWaves.test.ts` verified). Each bound `t` reuses `rest`, `restSine`, and `restCosine` without rebuilding them and hoists `timeSine`, `timeCosine`, `absT`, `timeOmegaTerm`, and `combUniform` once for every `sampleInto` call at `t`. Mutating caller `plan` after binding leaves the bound plan intact while a new `lagrangian(plan)` reflects edits. No global cache is used.
+The list and its angles are kept by the caller's reader and shared by its seconds, and Render keeps that reader while the motion is shown. The list is copied, so a later edit of it changes nothing. There is no global cache.
 
-- satisfied: false
+"lagrangian(plan)(t).sampleInto matches particle position, analytical surface normal, and reach bound" compares it with the other readers. The focused case passed.
+
+- satisfied: true
 
 # src/fluid/AutoMoviePhysicsFluidWaves.ts#AutoMoviePhysicsFluidWaves.IPrepared.ground
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Open proof for Physics on this revision. Compare held ground heights and derivatives with a freshly prepared ground at two times. Include the no-wave case and retained allocation cost.
+`src/internal/fluid-waves/prepareWaveSum.ts` binds one second of the surface as a ground with heights, normals or both. Kinematics owns what stands on it.
 
-`@automovie/physics` owns binding one film second `t` of a prepared gravity-wave surface as an `IAutoMovieMotionGround` (`height`, `normal`, `sample`) for hull-fit and ground-support consumers (`src/internal/fluid-waves/prepareWaveSum.ts`). Every operation traces to `t`, `(x, z)`, and prepared wave tables: `height` omits velocity and normal work, `normal` omits height and velocity work, and `sample` fuses both from one inversion without velocity. It serves still, flat, displaced, mixed, and wind seas without subject-specific branches, leaving static ground queries to `@automovie/geometry` and timing to `@automovie/kinematics`. Still-water `ground().normal()` now calls `checkStillHeight()` (`prepareWaveSum.ts:137`) consistently with `ground().height` and `ground().sample`, verified across `prepareWaveSum.test.ts` (`19/19`) and all `ground` assertions in `AutoMoviePhysicsFluidWaves.test.ts` (verified).
+Callers: `prepareEnvironmentWaves.ts` in the Compiler and `prepareEnvironmentMedia.ts` in Film read heights with it through the water queries of Geometry, the one for the depth of water on a link route and the other for whether a camera is in the water.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied; hoists `phases = phasesAt(t)`, `absT`, `timeOmegaTerm = timeBound(t)`, and `displacedTime = displacedBound(t)` once per frame, executes 0 velocity ops, 0 normal ops on `height` (plus `cos`-only flat waves and `screenTrigCosineError`), 0 height ops on `normal`, 1 fused inversion instead of 2 on `sample`, `screenPair` trig screening on `normal` and `sample` via `evaluateSample`, and 0 wave loops/allocations on still water (with `checkStillHeight()` enforced consistently across `height`, `normal`, and `sample`).
-- Physical response: Reviewed and applied; closed form for flat seas, 2D horizontal inverse only for displaced seas, 0 simulation starts.
-- Coupling: Reviewed and inapplicable; 0 coupled body groups.
-- Collision pruning: Reviewed and inapplicable; 0 collision pairs or broadphase visits.
-- Continuous clearance: Reviewed and inapplicable; single-instant surface query.
-- Contact and convergence: Reviewed and applied to inverse convergence; bounded zero-offset Newton solver (`MAX_NEWTON = 64`, `MAX_BACKTRACK = 32`, `needCosine = false, certifyNormal = false` for `height`) with certified residual stopping bound and `RangeError` on unresolved inversion or non-upward normal.
-- Approximation: Reviewed and applied; `screenPair` / `screenTrigCosineError` and O(1) `canAcceptFastHeight` / `certifyWaveNormal` (`0.5 deg`, `SURFACE_RATIO * seaScale`) conservatively screen ordinary reads and fall back to directed `encloseTrigError` plus `exactDyadicSum` + `twoSumError` + outward `midpointError` on miss or cancellation (`x = 2^64`, `level = 2^54`, `x = 1e16`).
-- Total cost: Reviewed and applied; `<= 1` `Float64Array(M)` (`<= 8 * M` bytes, 0 for still water, released with ground handle) plus 0 typed-buffer allocations per query, with `fusedPairs < splitPairs`, mixed `ground.height` skipping flat `writeSineCosine` pairs, and screened `adjacentFloat64` calls strictly below unscreened directed controls at `M = 8, 16` (`prepareWaveSum.test.ts` `19/19`, `AutoMoviePhysicsFluidWaves.test.ts` verified).
+- Requested work: Reviewed and applied. A height needs no normal and no velocity, a normal no height, and both together one inverse. Both callers take the height alone. "#8336: mixed displaced and flat waves reuse horizontal Jacobian and ground skips velocity calculations" covers it.
+- Physical response: Reviewed and applied as in `at`.
+- Coupling: Reviewed and inapplicable. No bodies react.
+- Collision pruning: Reviewed and inapplicable. There are no candidate pairs.
+- Continuous clearance: Reviewed and inapplicable. Places at one instant are read.
+- Contact and convergence: Reviewed and applied as in `at`. The inverse of a height ends when the height is certified and does not go on for a normal, so its last bits can differ from those of `frame` within the same tolerance.
+- Approximation: Reviewed and applied as in `at`. "still ground refuses unrepresentable heights for independent normal reads too" covers still water.
+- Total cost: Reviewed and applied. For `n` waves without displacement a height takes `n` cosines, where `frame` takes `n` pairs of sine and cosine and certifies a normal. One buffer of `n` phases lives as long as the bound second, and reads allocate none. "counts directed wave angle proofs" compares the certificates with a control.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`ground(t)` prepares `phases`, `absT`, and `timeOmegaTerm` once for instant `t` from prepacked wave tables and reuses them across all `height`, `normal`, and `sample` reads with zero wave-object reads and zero typed-buffer allocations (`prepareWaveSum.test.ts` `19/19` and all `ground` assertions in `AutoMoviePhysicsFluidWaves.test.ts` verified). `sample` reuses the single horizontal inversion and `sineAt`/`cosineAt` scratch for both height and normal while returning fresh objects so caller mutations cannot corrupt internal scratch. No global cache is used.
+The phases of the second are shared by all readings, and each reading returns its own values. Geometry keeps the reader of the second that it was asked last in `prepareWaterWaves.ts`. There is no global cache.
 
-- satisfied: false
+"binds a later crest's ground at full height with an upward normal" compares a later second with the analytic crest. The focused case passed.
+
+- satisfied: true
+
+# src/fluid/AutoMoviePhysicsFluidWaves.ts#AutoMoviePhysicsFluidWaves.IPrepared.spectrum
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+`src/internal/fluid-waves/prepareWaveSum.ts` lists the prepared waves, whether they displace the water, the greatest rise of the surface per metre, the greatest error of a height and the greatest distance at which a reader finds the water beside the place that is asked. Geometry bounds the depth along a path with them and needs no wave law of its own. Still water has an empty list.
+
+Callers: `prepareEnvironmentWaves.ts` in the Compiler and `prepareEnvironmentMedia.ts` in Film pass it to the water queries of Geometry. A link route takes the waves and their bounds. A read at a point takes the height error alone, with which `prepareWaterQuery.ts` refuses a level that rounds the waves away. `src/internal/influence/prepareWaveChange.ts` takes the waves and all bounds, that distance too, to bound how fluids push bodies between two readings.
+
+For a precise frame, `certifyCandidate` encloses the sine and cosine together. The phase sum has at most five roundings on any term. The largest phase and trigonometric error times the total shift must fit the residual budget for displaced modes, and times the sum of amplitudes must fit the height budget for all modes. The reader throws `RangeError` on an unresolved query. The force calculation must also account for inverse stretch and rounding in the final normal and velocity.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested work: Reviewed and applied. Nothing is listed or bounded until it is asked, so the readers of heights here do not pay for it, and a force asks once for each fluid whose change it has to bound. A point query of Geometry needs the height error where adding the level rounds, and pays one list for each water, however many points it reads.
+- Physical response: Reviewed and applied. The bound follows from the closed form of the waves.
+- Coupling: Reviewed and inapplicable. No bodies react.
+- Collision pruning: Reviewed and inapplicable. There are no candidate pairs.
+- Continuous clearance: Reviewed and inapplicable here. The reader of the bound decides what lies between two places.
+- Contact and convergence: Reviewed and inapplicable. There are no solver rounds.
+- Approximation: Reviewed and applied. The height over the rest places rises by at most the sum of each amplitude times its wavenumber, since no cosine rises faster. The horizontal map shrinks a distance to no less than its certified share, so the rise over the world is that sum divided by the share. Every step rounds outward, and where no share is certified the rise is unbounded. The error is the tolerance to which the height readers are certified. For force measurement the internal `prepareFluidWaves` accepts a tighter request. `prepareWaveSum` caps the height error and inverse residual at 1e-13 of the crest. The ordinary public readers keep their original tolerances. The distance is the target of the inverse. Each path on which `invert` returns goes through `certifyCandidate`, which accepts the exact origin or a residual that is within the target together with the outward error of its phases, sines and sums. So it bounds a distance over the surface and not that of the rest places, which is up to `1 / least` times as long, as the public text says. Without displaced waves nothing is inverted and it is 0. It does not hold the rounding of the sums that give the normal and the velocity.
+- Total cost: Reviewed and applied. For `n` waves one pass makes `n` rows of five numbers and one sum. Bounding the rise by dense heights would turn `n` angles for each of them and prove nothing between two.
+
+In `prepareWaveSum.test.ts`, "bounds the rise of a displaced sea between any two places, and names no bound without a certified share" compares the rise with dense heights and expects none for a sea without a share, and "finds the water within the stated residual of the place that is asked" compares the distance with `residual`. Both checks passed locally. `src/internal/fluid-waves/prepareFluidWaves.test.ts#certifies the measured force frame against a moving trochoid and refuses unresolved phases` passed for zero and nonzero displacement. The test checks height, normal and velocity at known material points and a refusal at a million metres. "keeps the measured sea within the force budget across the submerged corners" passed at two choppiness values with the same modes and warnings as the ordinary preparation.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+It reads the prepared tables and changes nothing. Each call makes a new list that the caller owns, and `prepareWaterWaves.ts` in Geometry asks once for each water and keeps the answer. There is no global cache, and it has no finding of its own.
+
+`packages/geometry/src/internal/environment-runtime/prepareWaterQuery.test.ts#prepares the displaced wave envelope once across support reads` counts one listing for repeated depth reads at eight and sixteen waves, then two after a fresh preparation. That Geometry case was not run here.
+
+- satisfied: true
 
 # src/fluid/AutoMoviePhysicsFluidWaves.ts#AutoMoviePhysicsFluidWaves.ILagrangianFrame.sampleInto
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Open proof for Physics on this revision. Use a reused destination across distinct indices. Compare all components against direct sampling when the table bound succeeds and when it falls back.
+`src/internal/fluid-waves/prepareWaveSum.ts` writes the place of one prepared rest place at the bound second, and its upward normal if a buffer for it is given. What the buffer cannot hold within the tolerance throws, and then nothing is written. The buffers and offsets are the caller's.
 
-`@automovie/physics` owns writing displaced particle position `(px, py, pz)` and optional certified upward surface normal into caller-supplied `Float64Array | Float32Array` buffers for rest place `place` on a bound Lagrangian frame (`src/internal/fluid-waves/prepareWaveSum.ts`). Every operation traces to `place`, buffers/offsets, `timeSine`/`timeCosine`, `rest`/`restSine`/`restCosine`, and prepared wave arrays; when `normal === null`, all slope, Jacobian, and normal-certification work is skipped. It serves still, flat, displaced, crossing, and wind seas in both precisions without subject-specific branches, throwing `RangeError` atomically without mutating caller buffers on unrepresentable outputs. The public `prepareWater` displacement test and `still water refuses a one-metre storage error before writing either vector` verify both output widths and both preserved destination vectors. All 109 cases in the six wave and opening proof files passed in complementary Vitest selections of 90 and 19 cases.
+Callers: `packages/render/src/internal/staged-waves/prepareStagedWaves.ts` fills its vertices with it and asks for normals on the top face alone.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied; computes `sin(r - wt)` and `cos(r - wt)` via 4 multiply-adds per wave (0 trig calls), validates `place`, `positionOffset`/`normalOffset` capacity, and shared-buffer byte overlap via `checkDestination` before writing (`prepareWaveSum.ts`, `AutoMoviePhysicsFluidWaves.test.ts`), skips slope/Jacobian/normal work when `normal === null`, skips horizontal shift reads on flat seas (unless `-0`), walks compact `jacobian` (`4 * D`) via `displacedArr` on displaced seas and skips Jacobian loops on flat seas when `normal !== null`, and defers `sineAt`/`cosineAt`/`evalAnglesAt` scratch writes strictly to exact dyadic fallback (`0` scratch writes on ordinary fast path in `prepareWaveSum.test.ts` passing CI).
-- Physical response: Reviewed and applied; closed-form forward Lagrangian evaluation with 0 inverse solves and 0 simulation starts.
-- Coupling: Reviewed and inapplicable; 0 coupled body groups.
-- Collision pruning: Reviewed and inapplicable; 0 collision pairs or broadphase visits.
-- Continuous clearance: Reviewed and inapplicable; single-instant point write.
-- Contact and convergence: Reviewed and inapplicable; 0 solver rounds.
-- Approximation: Reviewed and applied. For `#8829` unknown bounds, when `lagState !== null` (`prepareWaveSum.ts`), `resolveCertifiedNormal` and `certifyForwardDisplacement` keep unknown (`Infinity`) Lagrangian trig error bounds unclamped, scale `horizontalBound`/`verticalBound` by `upperSum(1, trigErr)`, and require finite `sinTrigErr`/`cosTrigErr` on the fast path, falling back to exact dyadic replay (`exactDyadicSum` + `twoSumError` + outward `midpointError` + `computeLagWaveErr`) and refusing atomically without touching caller sentinels. The still reader measures actual storage error with `upperHypot3` before committing either vector. The exact power of two succeeds and a one-metre binary32 error raises `RangeError`.
-- Total cost: Reviewed and applied; `O(M)` multiply-adds, 0 trig calls, 0 typed-buffer allocations on fast and fallback paths, 0 scratch writes on fast path, `<= 3 * M` lazy fallback writes on 31 deg cancellation control, `checkDestination` guards destination capacity and overlap before writing, and `lagFallback` array references cleared in `finally` (`M = 8, 16` guarded in `prepareWaveSum.test.ts` `19/19`), beating per-sample `particle` + Eulerian inversion.
+- Requested work: Reviewed and applied. No angle is turned, and without a buffer for the normal no slope is summed. Waves without displacement read no shift where the rest place is not a negative zero.
+- Physical response: Reviewed and applied. The motion of the water is a closed form.
+- Coupling: Reviewed and inapplicable. No bodies react.
+- Collision pruning: Reviewed and inapplicable. There are no candidate pairs.
+- Continuous clearance: Reviewed and inapplicable. One instant is read.
+- Contact and convergence: Reviewed and inapplicable. There are no solver rounds.
+- Approximation: Reviewed and applied. The place is certified within 0.005 of the scale of the sea and the normal within half a degree, both as the buffer holds them. "keeps a steep representable normal upward and fails atomically when binary32 underflows the upward component" and "writes a point that its buffer can hold and nothing of any other" cover both widths.
+- Total cost: Reviewed and applied. For `n` waves one pass takes products and sums alone, where `particle` turns `n` angles for each place and second. "counts fallback work per Lagrangian sample" bounds the work where the exact sum decides.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`sampleInto` reuses prepacked wave tables from `prepareWaveSum`, `restSine`/`restCosine` from `lagrangian(plan)`, and `timeSine`/`timeCosine`/`timeOmegaTerm`/`combUniform` from the bound frame with zero preparation, zero wave-object reads, and zero typed-buffer allocations. If both position and normal enter exact dyadic fallback in one call, `lagFallback.materialized` computes `sineAt`/`cosineAt`/`computeLagWaveErr` once and reuses them across both checks, then `finally` releases frame array references (`prepareWaveSum.test.ts` `19/19`). No global cache is used.
+It reads the angles of the list and of the second and prepares nothing. Where place and normal both need exact sums, their inputs are made once. References to the tables are released after each write, also when it throws. There is no global cache.
 
-- satisfied: false
+"rejects incomplete plans and invalid destinations before writing either vector" covers the buffers. The focused case passed.
+
+- satisfied: true

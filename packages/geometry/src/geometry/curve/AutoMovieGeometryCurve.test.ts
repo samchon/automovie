@@ -35,6 +35,8 @@ import {
 import {
   assertContourLoftBoundaryCore,
 } from "../../internal/test/engine/assertContourLoftBoundaryCore";
+import { readGeometryRefusal } from "../../internal/test/engine/geometry/readGeometryRefusal";
+import { requireGeometryValue } from "../../internal/test/engine/geometry/requireGeometryValue";
 
 interface IAssemblyRegion extends AutoMovieGeometryCurveAssembly64.IRegionResult {
   input: IAutoMovieCurveBoundary64 | null;
@@ -69,6 +71,61 @@ describe("AutoMovieGeometryCurve.tessellateContourLoft64", (): void => {
 });
 
 describe("AutoMovieGeometryCurve", (): void => {
+  // The plane is spanned by (1, 0, 0) and (1, h, 0). Its cross product
+  // points along Z even when its reciprocal length exceeds binary64.
+  const h: number = 2 ** -1030;
+  const point = (x: number, y: number): AutoMovieVector3Tuple => [x + y, h * y, 0];
+  function checkNormals(normals: ArrayLike<number>, triangles: number, unresolved: number): void {
+    assert.deepEqual([triangles, unresolved, normals.length], [2, 0, 12]);
+    for (let i: number = 0; i < normals.length; i += 3) {
+      assert.ok(normals[i] === 0 && normals[i + 1] === 0);
+      assert.equal(normals[i + 2], 1);
+    }
+  }
+
+  test("normalizes a subnormal cross product on a bicubic patch", () => {
+    const ids: number[] = Array.from({ length: 16 }, (_, i) => i);
+    const [chunk] = [...AutoMovieGeometryCurve.tessellateBicubicAtlas64({
+      topologyDomain: "plane", controlsMm: ids.map((i) => point(i % 4, Math.floor(i / 4))),
+      patches: [{ id: "plane", controlIds: ids }],
+      toleranceMm: 1, maxCells: 1, maxVerticesPerChunk: 8,
+    })];
+    assert.ok(chunk);
+    checkNormals(chunk.normals, chunk.counts.triangles, chunk.counts.unresolvedVertexNormals);
+  });
+
+  test("normalizes a subnormal cross product on a ruled Hermite patch", () => {
+    const path = (y: number): IAutoMovieCubicBezierCurve64 => ({
+      type: "cubicBezier", name: String(y), closed: false, unit: "mm", phaseUnit: "normalized",
+      phaseIntervals: [1], spans: [[point(0, y), point(1, y), point(2, y), point(3, y)]],
+    });
+    const [chunk] = [...AutoMovieGeometryCurve.tessellateLocalHermite64({
+      name: "plane", topologyDomain: "plane", stations: [0, 3], paths: [path(0), path(3)],
+      toleranceMm: 1, maxCellsPerInterval: 1, maxVerticesPerChunk: 8, stationInterpolation: "ruled",
+    })];
+    assert.ok(chunk);
+    checkNormals(chunk.normals, chunk.counts.triangles, chunk.counts.unresolvedVertexNormals);
+  });
+
+  test("normalizes a subnormal cross product on a parametric patch", () => {
+    const result = AutoMovieGeometryCurve.tessellateParametricAtlas64({
+      domain: "plane", maxVertices: 4,
+      patches: [{
+        id: "plane", stepsU: 1, stepsV: 1,
+        evaluate: (u, v) => ({ point: point(u, v), du: [1, 0, 0], dv: [1, h, 0] }),
+        edges: [0, 1, 2, 3].map((side) => ({
+          authority: String(side), start: 0, end: 1,
+          sample: ({ value }) => {
+            const u: number = side === 1 ? 1 : side === 3 ? 0 : value;
+            const v: number = side === 0 ? 0 : side === 2 ? 1 : value;
+            return { key: `${u}:${v}`, point: point(u, v) };
+          },
+        })),
+      }],
+    });
+    checkNormals(result.mesh.normals!, result.counts.triangles, result.counts.singularNormals);
+  });
+
   test("a limited contour search retains the minimum-area candidate with its unresolved conflict", () => {
     const counts: number[] = [];
     for (const vertices of [3, 6]) {
@@ -668,10 +725,14 @@ describe("AutoMovieGeometryCurve", (): void => {
           },
         ],
       };
-      const admittedEvents = AutoMovieGeometryCurve.admitContourEvents64(loftInput);
+      const admittedEvents = requireGeometryValue(
+        AutoMovieGeometryCurve.admitContourEvents64(loftInput),
+      );
       assert.equal(admittedEvents.events.length, 1);
       assert.equal(admittedEvents.unsupported[0], undefined);
-      const doc = AutoMovieGeometryCurve.prepareContourDocument64(loftInput);
+      const doc = requireGeometryValue(
+        AutoMovieGeometryCurve.prepareContourDocument64(loftInput),
+      );
       assert.equal(doc.slices.length, 2);
       const intervalMap = AutoMovieGeometryCurve.admitContourIntervals64({
         slices: doc.slices,
@@ -713,34 +774,34 @@ describe("AutoMovieGeometryCurve", (): void => {
         radiusV: 1,
       }),
     );
-    assert.throws(() =>
-      AutoMovieGeometryCurve.prepareContourDocument64({
-        chordToleranceMm: 0,
-        sections: [],
-        intervals: [],
-        events: [],
-      }),
-    );
-    assert.throws(() =>
-      AutoMovieGeometryCurve.admitContourEvents64({
-        chordToleranceMm: 1,
-        sections: [{ coordinateMm: 0, loops: [] }],
-        intervals: [],
-        events: [
-          {
-            name: "missing",
-            kind: "saddle",
-            regular: true,
-            beforeMm: 0,
-            afterMm: 5,
-            coordinateMm: 2,
-            before: [],
-            after: [],
-            terminal: null,
-          },
-        ],
-      }),
-    );
+    const nonpositive = AutoMovieGeometryCurve.prepareContourDocument64({
+      chordToleranceMm: 0,
+      sections: [],
+      intervals: [],
+      events: [],
+    });
+    assert.match(readGeometryRefusal(nonpositive), /Positive physical curve chord tolerance/);
+    assert.equal(nonpositive.value, null);
+    const unbracketed = AutoMovieGeometryCurve.admitContourEvents64({
+      chordToleranceMm: 1,
+      sections: [{ coordinateMm: 0, loops: [] }],
+      intervals: [],
+      events: [
+        {
+          name: "missing",
+          kind: "saddle",
+          regular: true,
+          beforeMm: 0,
+          afterMm: 5,
+          coordinateMm: 2,
+          before: [],
+          after: [],
+          terminal: null,
+        },
+      ],
+    });
+    assert.match(readGeometryRefusal(unbracketed), /ordered saved sections/);
+    assert.equal(unbracketed.value, null);
   });
 
   test("verifies curve evaluation, implicit projection, Fourier support, length quadrature, bicubic/local Hermite/parametric atlases and contour loft pipelines across scales", (): void => {
@@ -1018,7 +1079,9 @@ describe("AutoMovieGeometryCurve", (): void => {
         intervals: nearest,
         events: [],
       };
-      const doc = AutoMovieGeometryCurve.prepareContourDocument64(loftInput);
+      const doc = requireGeometryValue(
+        AutoMovieGeometryCurve.prepareContourDocument64(loftInput),
+      );
       const ringA: IAutoMoviePlanContourWalks64Ring & IAutoMoviePrepareContourBoundaries64Ring = {
         id: "rA",
         winding: 1,
@@ -1472,13 +1535,16 @@ describe("AutoMovieGeometryCurve", (): void => {
     assert.equal(evalCalls, 9);
 
     // 9. Document/path/ring boundary refusals & realize vs tessellate parity across N=2,4 sections.
-    assert.throws(() =>
-      AutoMovieGeometryCurve.prepareContourDocument64({
-        chordToleranceMm: Number.NaN,
-        sections: [],
-        intervals: [],
-        events: [],
-      }),
+    assert.match(
+      readGeometryRefusal(
+        AutoMovieGeometryCurve.prepareContourDocument64({
+          chordToleranceMm: -0.1,
+          sections: [],
+          intervals: [],
+          events: [],
+        }),
+      ),
+      /Positive physical curve chord tolerance/,
     );
     const sq0: IAutoMovieCubicBezierCurve64 = {
       type: "cubicBezier",
@@ -1494,16 +1560,19 @@ describe("AutoMovieGeometryCurve", (): void => {
         [[0, 0, 3], [0, 0, 2], [0, 0, 1], [0, 0, 0]],
       ],
     };
-    assert.throws(() =>
-      AutoMovieGeometryCurve.prepareContourDocument64({
-        chordToleranceMm: 0.1,
-        sections: [
-          { coordinateMm: 0, loops: [{ winding: 1, curve: sq0 }] },
-          { coordinateMm: 0, loops: [{ winding: 1, curve: sq0 }] },
-        ],
-        intervals: [],
-        events: [],
-      }),
+    assert.match(
+      readGeometryRefusal(
+        AutoMovieGeometryCurve.prepareContourDocument64({
+          chordToleranceMm: 0.1,
+          sections: [
+            { coordinateMm: 0, loops: [{ winding: 1, curve: sq0 }] },
+            { coordinateMm: 0, loops: [{ winding: 1, curve: sq0 }] },
+          ],
+          intervals: [],
+          events: [],
+        }),
+      ),
+      /Increasing section coordinates/,
     );
     assert.throws(() =>
       AutoMovieGeometryCurve.tessellateContourPath64({
@@ -1654,8 +1723,8 @@ describe("AutoMovieGeometryCurve", (): void => {
         longitudinalAxis: [0, 1, 0],
         fullJ,
       });
-      // assertCurve64 reads phaseIntervals once, then sum check reads once more (2 * n).
-      assert.equal(curveIntervalReads, 2 * n);
+      // Admission sums each width once and the check of one turn takes that sum. A second sum reads 2 * n.
+      assert.equal(curveIntervalReads, n);
     }
     assert.throws(() => AutoMovieGeometryCurve.compileNormalizedPhases64([0.5, 0], 2));
     assert.throws(() => AutoMovieGeometryCurve.assertCurve64({ ...makeClosedN("bad", 0, 4), name: " " }));
@@ -1916,16 +1985,20 @@ describe("AutoMovieGeometryCurve", (): void => {
       sup4,
     );
 
-    // 9. nearestContourIntervals64: lazy polyline sampling skips event-consumed loops (0 span reads!),
-    //    while unpaired loops sample each interior section once.
+    // 9. nearestContourIntervals64: loops of an event and of a sole pair are not sampled,
+    //    while each competing loop is read once.
     let consumedSpanReads: number = 0;
-    const makeTrappedLoop = (name: string, y: number): IAutoMovieContourLoft64.ISectionLoop => {
+    const makeTrappedLoop = (name: string, y: number, shiftX: number = 0): IAutoMovieContourLoft64.ISectionLoop => {
       const base = makeClosedN(name, y, 4);
+      const move = ([x, py, z]: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => [x + shiftX, py, z];
+      const spans = base.spans.map(
+        ([a, b, c, d]): AutoMovieCubicBezierControls3 => [move(a), move(b), move(c), move(d)],
+      );
       const curve: IAutoMovieCubicBezierCurve64 = {
         ...base,
         get spans(): readonly AutoMovieCubicBezierControls3[] {
           ++consumedSpanReads;
-          return base.spans;
+          return spans;
         },
       };
       return { winding: 1, curve };
@@ -1951,14 +2024,25 @@ describe("AutoMovieGeometryCurve", (): void => {
     });
     assert.equal(eventPaired.length, 1);
     assert.equal(consumedSpanReads, 0);
-    // Without events, unpaired loops trigger lazy sampling once per loop.
+    // A sole pair is joined whatever its distance, so it is not sampled either.
     const freePaired = AutoMovieGeometryCurve.nearestContourIntervals64({
       sections: eventSections,
       events: [],
       samples: 4,
     });
-    assert.equal(freePaired.length, 1);
-    assert.equal(consumedSpanReads, 2);
+    assert.deepEqual(freePaired[0]!.groups, [{ before: [0], after: [0], supported: true, reason: null }]);
+    assert.equal(consumedSpanReads, 0);
+    // Four pairs of two loops on each section compete, and each loop is read once. One read per pair and side makes eight.
+    const crossed = AutoMovieGeometryCurve.nearestContourIntervals64({
+      sections: [
+        { coordinateMm: 0, loops: [makeTrappedLoop("near0", 0), makeTrappedLoop("far0", 0, 10)] },
+        { coordinateMm: 3, loops: [makeTrappedLoop("far1", 3, 10), makeTrappedLoop("near1", 3)] },
+      ],
+      events: [],
+      samples: 4,
+    });
+    assert.deepEqual(crossed[0]!.groups.map((g) => [g.before, g.after]), [[[0], [1]], [[1], [0]]]);
+    assert.equal(consumedSpanReads, 4);
     assert.deepEqual(
       AutoMovieGeometryCurve.nearestContourIntervals64({
         sections: eventSections,
@@ -2016,9 +2100,13 @@ describe("AutoMovieGeometryCurve", (): void => {
         intervals: ivs,
         events: evs,
       };
-      const admittedEvs = AutoMovieGeometryCurve.admitContourEvents64(loftN);
+      const admittedEvs = requireGeometryValue(
+        AutoMovieGeometryCurve.admitContourEvents64(loftN),
+      );
       assert.equal(admittedEvs.events.length, nSecs - 1);
-      const docN = AutoMovieGeometryCurve.prepareContourDocument64(loftN);
+      const docN = requireGeometryValue(
+        AutoMovieGeometryCurve.prepareContourDocument64(loftN),
+      );
       const ringsN = secs.map((_, i: number) => [
         {
           id: `r-${i}`,

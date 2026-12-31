@@ -19,7 +19,7 @@ import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
 import { measureStatement } from "./measureStatement";
-import { createGroundReuse } from "./prepareGround";
+import { createGroundReuse } from "./createGroundReuse";
 
 test("pose questions share a kept sweep only for the same pose and frame list", () => {
   const start = atMoment("start");
@@ -140,7 +140,8 @@ describe("measureStatement prepares only the requested poses and relations", ():
     const left = read("centre", 1, "left");
     near(right.rows[0]!.value, 4, 1e-12, "carried at the beginning");
     near(left.rows[0]!.value, 2, 1e-12, "alone before the beginning");
-    assert.deepEqual([right.work.relations, left.work.relations], [2, 2]);
+    // One declaration scan serves the current and the kept mass at each side.
+    assert.deepEqual([right.work.relations, left.work.relations], [1, 1]);
   });
 
   test("what nobody may move drifts as fast as its columns tell, and gets none of them", (): void => {

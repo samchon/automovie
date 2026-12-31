@@ -16,7 +16,7 @@ Match each source module path to the document it realizes.
 | `src/consequences/effects/`, `src/consequences/sound/` | Commissioned outcome effects and sound cues |
 | `src/examples/` | Sample beats and a furnished room, imported by no film |
 | `src/*.ts` | Page entries and capture subject list |
-| `src/executable/` | Production entry points such as `check.ts` |
+| `src/executable/` | Production entry points, including `check.ts` |
 | `src/integrations/<provider>/` | Code for adopted providers or local tools |
 | `test/features/<source path>/` | Unit tests mirroring source paths |
 | `public/` | Small fixed browser inputs |

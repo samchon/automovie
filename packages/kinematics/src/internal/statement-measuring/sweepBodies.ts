@@ -14,7 +14,7 @@ import { sweepTree } from "../tree-sweep/sweepTree";
 import type { IMeasuringGround } from "./IMeasuringGround";
 import type { IMeasuringScene } from "./IMeasuringScene";
 import type { StatementAsk } from "./StatementAsk";
-import { visitSolidLinks } from "./bodyOfSolid";
+import { visitSolidLinks } from "./visitSolidLinks";
 
 /**
  * Sweep each body of a pose once, for all links that some frames and pairs of solids read.

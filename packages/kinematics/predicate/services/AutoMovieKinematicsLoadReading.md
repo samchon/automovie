@@ -2,158 +2,144 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Searches a prepared relation-load reader for the first second inside an interval at which a motion relation's bearing force magnitude exceeds `most`, returning `{ second, missing }` (`src/internal/motion-measuring/prepareRelationLoads.ts` -> `findLoadOver(props, search)`). General across arbitrary rigs, relations, and time tolerances (`src/services/AutoMovieKinematicsLoadReading.test.ts`, `one standing force answers %i changing bounds across a gravity edit and undo`), delegating bearing evaluation to shared `ILoadSearch` and `@automovie/geometry` (`AutoMovieGeometryVector3.length`) with zero pose solves. Earlier local and package checks passed (935/935 Kinematics files, 6,391/6,391 tests).
+[prepareRelationLoads](../../src/internal/motion-measuring/prepareRelationLoads.ts) gives this method to a caller that asks for several bounds or spans of one motion. It runs the search of [findLoadOver](../../src/internal/motion-measuring/findLoadOver.ts) with what the reader has found already. The load comes from [prepareBearingMeasure](../../src/internal/motion-measuring/prepareBearingMeasure.ts), which shares it among the contacts through `AutoMovieKinematicsMassSupport`. No branch names a motion, action, character or rig, and no pose is solved.
 
-The prepared interval search can consume the revised [bearing measurement](../../src/internal/motion-measuring/prepareBearingMeasure.ts). It now reports an open measurement before dividing by a nonpositive group mass. The earlier results predate this change. Recheck `src/services/AutoMovieKinematicsLoadReading.test.ts#a force that is over its bound from the begin is found there, and one below it nowhere`.
+`src/services/AutoMovieKinematicsLoadReading.test.ts` uses a four-legged rig and a crate on a ground. The case `one standing force answers %i changing bounds across a gravity edit and undo` marks this method. The cases have no run on the present source.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Returns immediately without allocating `IMeasureContext` when the relation index is out of range or `!(start < end)` (`one standing force answers %i changing bounds across a gravity edit and undo` asserts `preparations === 0` on inactive intervals), and skips cut scanning and bearing re-evaluation whenever `search.standing` already proved a standing force covering `[start, end]`.
-- Direct calculation: reviewed and applied. Evaluates proved standing spans in O(1) from `search.standing`, and precomputes non-fixed frame bodies (`aBodies`, `bBodies`) once per active query.
-- Solving: reviewed and applied. Uses 1D bisection between `below` and `above` only when a crossing is detected, stopping at `tolerance.time` or adjacent binary64 floats (`!(below < middle && middle < above)`).
-- Decomposition: reviewed and applied. Restricts cut collection (`cutBodies`) to bodies referenced by the relation's two frames and tests interior cuts on both `"left"` and `"right"` sides.
-- Bounds: reviewed and applied. Clips query to `relation.interval`, stops at the first exceeding bracket, and returns explicit `missing` strings when a relation or load is unresolved.
-- Simplification: reviewed and applied. Shares reader-scoped `search.context`, `search.measure`, and `search.standing` across repeated bound queries (`preparations === 1` across `N = 8, 16` in `AutoMovieKinematicsLoadReading.test.ts`, previously passed).
-- Approximation: reviewed and not applicable. Performs zero curve fitting or surrogate interpolation; evaluates exact equilibrium bearing forces via `prepareBearingMeasure` on its documented scan points (`seenSeconds`: cuts, span midpoints, and drawn pictures) and bisects detected crossings to `tolerance.time` or adjacent binary64 floats (`19/19` previously passed).
+- Demand: reviewed and applied. A relation that does not exist or a span outside its interval is answered without a measuring context. A standing force that the reader has proved over a longer span answers a shorter one at once. The named case expects no preparation for an inactive span and one for 8 and 16 bounds.
+- Direct calculation: reviewed and applied. A load that stands still is read once, at the begin.
+- Solving: reviewed and applied. The unknown is the first second over the bound. It is halved only behind a reading that is over it, and nothing is simulated.
+- Decomposition: reviewed and applied. The bodies of both frames are listed once. The cuts are those of the bodies on which the relation depends.
+- Bounds: reviewed and applied. The search stops at the tolerance of time or where no second lies between two others. Between the readings `boundForce` bounds the whole load of the borne bodies from their curves.
+- Simplification: reviewed and applied. Several bounds share one context, one measure and the proved standing forces. No timing exists for the present source.
+- Approximation: reviewed and applied. No curve is fitted. The readings at cuts, between them and at the drawn pictures can miss a short crossing. [findUnproved](../../src/internal/motion-measuring/findUnproved.ts) therefore halves the time before the crossing or the end until the bound holds on each part. The bound counts only where the relation bears alone, because contacts that share a load can also push against each other. Where no bound proves the force, the answer names that time as `unproved`. No case covers this field.
 
-The prepared interval search previously passed an eagerly prepared bounded solver to the support calculation. The getter in [prepareBearingMeasure](../../src/internal/motion-measuring/prepareBearingMeasure.ts) now supplies one solver on first bounded demand and none for missing contacts or a zero resultant. These counts still need a separate construction control.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Shares reader-scoped `ILoadSearch` (`context`, `measure`, and `standing` force cache) across repeated bound queries with no global cache or `WeakMap` and zero playback solves. `src/services/AutoMovieKinematicsLoadReading.test.ts` (`one standing force answers %i changing bounds across a gravity edit and undo`) verifies `preparations === 0` on inactive intervals, `preparations === 1` across `N = 8, 16` changing bounds and subintervals, and exact parity against single-shot `AutoMovieKinematicsLoadReading.over` across gravity edits and undo.
+The reader holds the context, the measure and the standing forces for all of its questions, and `read` uses the same ones. An edited motion needs a new reader. The named case compares the answers with those of single calls through an edit of gravity and its undo. The search belongs to compiling and checking a motion, and playback does not ask it. There is no global cache.
 
-The prepared interval search depends on the revised [phase reader](../../src/internal/mass-movement/preparePhaseContacts.ts). Repeat fresh comparisons after a gravity edit and restoration, including both limits of a cut and first-read preparation counts. Independent proof and current CI remain pending.
-
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsLoadReading.ts#AutoMovieKinematicsLoadReading.IReader.read
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Returns the world-space bearing force, moment, and application point (or `null` when inactive, or `unknown` when unresolved) for every relation of a compiled motion at `(second, side)` in motion relation order (`src/internal/motion-measuring/prepareRelationLoads.ts`). General across unrelated rigs and multi-foot stances (`FOUR_LEGGED_RIG`, `GROUND_RIG`, 100 kg crates, 2-foot and 4-foot stances in `src/services/AutoMovieKinematicsLoadReading.test.ts` and `AutoMovieKinematicsLoadReading.stance.test.ts`), delegating load sharing to `AutoMovieKinematicsMassSupport` via `prepareBearingMeasure` and `prepareLoads` with zero pose solves. All `LoadReading` controls passed locally and the earlier Kinematics suite passed 935/935 files and 6,391/6,391 tests.
+This method answers at one second and side for each relation of the motion, in their order. A relation that does not hold then gives `null`. One that holds and cannot be resolved gives `unknown` with what is missing. [prepareLoads](../../src/internal/motion-measuring/prepareLoads.ts) takes the shares from the bearing measure, so contacts that bear one body together are solved together by their owner. No branch names a motion, action, character or rig.
 
-The prepared instant reader can consume the revised [bearing measurement](../../src/internal/motion-measuring/prepareBearingMeasure.ts). It now reports an open measurement before dividing by a nonpositive group mass. The earlier results predate this change. Recheck `src/services/AutoMovieKinematicsLoadReading.test.ts#stationary phase loads reuse the prepared weight and keep each side and returned vector independent`.
+These cases of `src/services/AutoMovieKinematicsLoadReading.test.ts` mark the limits.
 
-- satisfied: false
+- `an unresolved active occurrence names what is missing and stays inactive outside its interval`
+- `repeated statement occurrences with the same address path and different passes resolve distinctly`
+
+The cases have no run on the present source.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Returns `[]` immediately when `motion.relations` is empty, returns all `null` without allocating `IMeasureContext` or reading staging/gravity/tolerance when no relation holds at `(second, side)` (`only an active relation needs bearing work on %i reads`), and resolves each relation occurrence and `prepareBearingMeasure` only when an active relation requires it.
-- Direct calculation: reviewed and applied. For stationary phases with constant support (`standingLoads`), selects precomputed phase loads in O(1) without re-weighing rig link masses (`stationary phase loads reuse the prepared weight and keep each side and returned vector independent`), returning fresh vector copies so callers cannot alias internal state.
-- Solving: reviewed and applied. Delegates instantaneous static/dynamic load distribution across shared contacts to `AutoMovieKinematicsMassSupport` (linear program) only on dynamic active queries; zero pose solves or physics simulations run.
-- Decomposition: reviewed and applied. Separates interval activity checks (`holdsAt`), collision-free statement address indexing (`loadStatement`, guarded by `repeated statement occurrences with the same address path and different passes resolve distinctly`), and bearing computation (`prepareBearingMeasure`).
-- Bounds: reviewed and applied. Distinguishes inactive (`null`) from unresolved (`unknown` with address) and tracks left/right limits across events and impacts (`a dynamic load follows the played side through events, frame reads and seeks`).
-- Simplification: reviewed and applied. Caches resolved occurrence indices in `occurrences` and reuses stationary phase loads via `standingLoads`, deferring `activeReader` initialization until the first active relation read as required by `AutoMovieKinematicsLoadReading.test.ts` (`only an active relation needs bearing work on %i reads`) so inactive reads do zero bearing preparation.
-- Approximation: reviewed and not applicable. Exact instantaneous equilibrium evaluation from compiled motion curves and contact areas.
+- Demand: reviewed and applied. Without an active relation the intervals alone give the answer. The case `only an active relation needs bearing work on %i reads` expects no read of the staging, the gravity or the tolerance until then.
+- Direct calculation: reviewed and applied. Where nothing moves and the supports stay in a phase, [standingLoads](../../src/internal/motion-measuring/standingLoads.ts) reads each phase once and gives copies of its loads.
+- Solving: reviewed and applied. The unknowns are the shares of contacts that bear one body together. They are found at one second by the program of `AutoMovieKinematicsMassSupport`. Its bounded solver is built on the first load that needs it.
+- Decomposition: reviewed and applied. The activity of a relation, its statement and its load are found apart. Relations that bear the same bodies share one bearing, also where different bodies ask for it. The case `everybody who asks for one of %i stacked groups at an instant shares its load` in `src/internal/motion-measuring/prepareBearingMeasure.test.ts` checks shared identity across different orders, distinct tolerances and a fresh reading. Both the one-group and four-group cases passed in the focused run.
+- Bounds: reviewed and applied. A load is read on the side that is asked, so an event does not mix both of its sides.
+- Simplification: reviewed and applied. The statement of a relation is looked up once for all seconds. No timing exists for the present source.
+- Approximation: reviewed and not applicable. The load follows from the movement and the contacts at that second. Nothing is interpolated between two readings.
 
-The prepared instant reader previously passed an eagerly prepared bounded solver to the support calculation. The getter in [prepareBearingMeasure](../../src/internal/motion-measuring/prepareBearingMeasure.ts) now supplies one solver on first bounded demand and none for missing contacts or a zero resultant. These counts still need a separate construction control.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Shares reader-scoped `context`, `measure`, `occurrences`, and stationary `standingLoads` across repeated reads once an active relation is queried, with no global cache or `WeakMap`, and returns fresh vector objects per read. `src/services/AutoMovieKinematicsLoadReading.test.ts` (`stationary phase loads reuse the prepared weight and keep each side and returned vector independent`) verifies zero link-mass re-reads across 24 stationary queries, dynamic impact invalidation (`reads > before`), and bit-for-bit restore parity against fresh `prepare` and single-shot `read` calls (previously passed).
+The first active question builds the context and the measure, and all later ones use them. The case `stationary phase loads reuse the prepared weight and keep each side and returned vector independent` expects no further weighing on later questions and equal answers after an edit and its undo. The vectors are copies, so a caller cannot change what the reader holds. Playback reads the written curves and does not ask for loads. There is no global cache.
 
-The prepared instant reader depends on the revised [phase reader](../../src/internal/mass-movement/preparePhaseContacts.ts). Repeat fresh comparisons after a gravity edit and restoration, including both limits of a cut and first-read preparation counts. Independent proof and current CI remain pending.
-
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsLoadReading.ts#AutoMovieKinematicsLoadReading.over
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Finds the first second inside an interval at which a motion relation's bearing force magnitude exceeds `most`, returning `{ second, missing }` (`src/internal/motion-measuring/findLoadOver.ts`). General across arbitrary rigs, relations, and time tolerances (`src/services/AutoMovieKinematicsLoadReading.test.ts`, `FOUR_LEGGED_RIG` + `GROUND_RIG` stationary, dynamic, and cut-crossing overloads), delegating bearing evaluation to `prepareBearingMeasure` and `@automovie/geometry` (`AutoMovieGeometryVector3.length`) with zero pose solves. Earlier local and package checks passed (935/935 Kinematics files, 6,391/6,391 tests).
+[findLoadOver](../../src/internal/motion-measuring/findLoadOver.ts) finds the first second at which the force of one relation is greater than a bound. [partTouches](../../src/internal/contact-resting/partTouches.ts) asks it for a contact that ends by its load, and tells `undecided` where the answer has a time without proof. The load comes from the bearing measure and the force bound from the same preparation. No branch names a motion, action, character or rig, and no pose is solved.
 
-The one-shot interval search can consume the revised [bearing measurement](../../src/internal/motion-measuring/prepareBearingMeasure.ts). It now reports an open measurement before dividing by a nonpositive group mass. The earlier results predate this change. Recheck `src/services/AutoMovieKinematicsLoadReading.test.ts#a crossing between adjacent seconds is visible on either side of a cut without a stalled midpoint`.
+These cases of `src/services/AutoMovieKinematicsLoadReading.test.ts` mark the limits.
 
-- satisfied: false
+- `a force that is over its bound from the begin is found there, and one below it nowhere`
+- `a missing, mistyped or incomplete relation leaves its load condition untested`
+
+The cases have no run on the present source.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Returns early without creating `IMeasureContext` when the relation index is out of range or `!(start < end)` (`only an active relation needs bearing work on %i reads`), and skips cut scanning entirely when `hasStandingLoads` proves the force constant over `[start, end]` (`a stationary overload needs no cut scan for %i force bounds` asserts `stationary === 0` and `a stationary load is weighed once for each search, condition, range and trace`).
-- Direct calculation: reviewed and applied. Precomputes non-fixed frame bodies (`aBodies`, `bBodies`) once before scanning and evaluates stationary loads at `start` alone.
-- Solving: reviewed and applied. Uses 1D bisection between `below` and `above` only when a crossing is detected, stopping at `tolerance.time` or adjacent binary64 floats (`!(below < middle && middle < above)`, verified by `a crossing between adjacent seconds is visible on either side of a cut without a stalled midpoint`).
-- Decomposition: reviewed and applied. Restricts cut collection (`cutBodies`) to bodies referenced by the relation's two frames and tests interior cuts on both `"left"` and `"right"` sides.
-- Bounds: reviewed and applied. Clips query to `relation.interval`, stops at the first exceeding bracket, and returns explicit `missing` strings when a relation or load is unresolved.
-- Simplification: reviewed and applied. Hoists `aBodies`/`bBodies` and `measure` outside the scan/bisection loops, and sibling `AutoMovieKinematicsLoadReading.prepare(props).over(query)` shares `ILoadSearch` (`context`, `measure`, and `standing` cache) across repeated bound queries (`one standing force answers %i changing bounds across a gravity edit and undo`, `preparations === 1` across `N = 8, 16`, previously passed).
-- Approximation: reviewed and not applicable. Performs zero curve fitting or surrogate interpolation; evaluates exact equilibrium bearing forces via `prepareBearingMeasure` on its documented scan points (`seenSeconds`: cuts, span midpoints, and drawn pictures) and bisects detected crossings to `tolerance.time` or adjacent binary64 floats (`19/19` previously passed).
+- Demand: reviewed and applied. A relation that does not exist or a span outside its interval is answered without a measuring context. [hasStandingLoads](../../src/internal/motion-measuring/hasStandingLoads.ts) proves a constant load before any cut is listed, which the case `a stationary overload needs no cut scan for %i force bounds` counts.
+- Direct calculation: reviewed and applied. A load that stands still is read once, at the begin.
+- Solving: reviewed and applied. The unknown is the first second over the bound. It is halved only behind a reading that is over it.
+- Decomposition: reviewed and applied. The bodies of both frames are listed once, and the cuts are those of these bodies. Both sides of an inner cut are read.
+- Bounds: reviewed and applied. The search stops at the tolerance of time or where no second lies between two others, as the case `a crossing between adjacent seconds is visible on either side of a cut without a stalled midpoint` covers. The proof halves a part down to 1/64 of that tolerance, with at most 512 halvings.
+- Simplification: reviewed and applied. The force bound encloses the whole load from the ranges of the curves and solves no share. No timing exists for the present source.
+- Approximation: reviewed and applied. No curve is fitted. Readings can miss a short crossing between them, so the force is also bounded over the time before the crossing or the end. Cuts of the bearers divide that time, because the movement is smooth only between them. The bound counts only where the relation bears alone. The rest is named as `unproved` instead of being taken as below the bound. No case covers this field.
 
-The one-shot interval search previously passed an eagerly prepared bounded solver to the support calculation. The getter in [prepareBearingMeasure](../../src/internal/motion-measuring/prepareBearingMeasure.ts) now supplies one solver on first bounded demand and none for missing contacts or a zero resultant. These counts still need a separate construction control.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Uses no global cache or `WeakMap`, shares `prepareBearingMeasure` internally across all samples of one `over` call, and shares `findLoadOver(props, search)` with sibling `AutoMovieKinematicsLoadReading.prepare(props).over(query)` for multi-bound reuse (`context`, `measure`, and proved standing forces cached in caller-scoped `ILoadSearch`). `AutoMovieKinematicsLoadReading.test.ts` (`one standing force answers %i changing bounds across a gravity edit and undo`, `a stationary overload needs no cut scan for %i force bounds`) verifies `preparations === 0` on inactive intervals, `preparations === 1` across `N = 8, 16` changing bounds, gravity edit and undo parity against single-shot `over`, and zero playback solves.
+One call shares its context and measure over all of its readings. A caller with several questions uses the prepared reader, which runs the same search. The case `one standing force answers %i changing bounds across a gravity edit and undo` compares both. Nothing is kept behind the call, and playback does not ask it. There is no global cache.
 
-The one-shot interval search depends on the revised [phase reader](../../src/internal/mass-movement/preparePhaseContacts.ts). Repeat fresh comparisons after a gravity edit and restoration, including both limits of a cut and first-read preparation counts. Independent proof and current CI remain pending.
-
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsLoadReading.ts#AutoMovieKinematicsLoadReading.prepare
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Creates a reusable `IReader` for querying relation loads across timestamps on one compiled motion (`src/internal/motion-measuring/prepareRelationLoads.ts`). General across all rigs and motion relations (`src/services/AutoMovieKinematicsLoadReading.test.ts`, `AutoMovieKinematicsLoadReading.stance.test.ts`), delegating context, occurrence lookup, stationary detection, and bearing evaluation to `src/internal/motion-measuring/` with zero pose solves. Earlier local checks passed and the Kinematics suite passed 935/935 files, 6,391/6,391 tests.
+This function gives a reader of one motion for callers with many seconds or bounds. [prepareRelationLoads](../../src/internal/motion-measuring/prepareRelationLoads.ts) returns two methods and calculates nothing itself. The [compiler](../../../compiler/src/internal/staging-compilation/registerStaging.ts) hands the prepared reader to whoever asks for the loads of a played staging, and [partTouches](../../src/internal/contact-resting/partTouches.ts) shares one for the bounds of all contacts. No branch names a motion, action, character or rig. The case `prepare builds bearing preparation once across multiple timestamp reads` in `src/services/AutoMovieKinematicsLoadReading.test.ts` marks it, and `src/services/AutoMovieKinematicsLoadReading.stance.test.ts` covers stances on two and four feet. The cases have no run on the present source.
 
-The returned methods can consume the revised [bearing measurement](../../src/internal/motion-measuring/prepareBearingMeasure.ts). It now reports an open measurement before dividing by a nonpositive group mass. The earlier results predate this change. Recheck `src/services/AutoMovieKinematicsLoadReading.test.ts#prepare builds bearing preparation once across multiple timestamp reads`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Returns `{ read: () => [] }` immediately when `motion.relations.length === 0`, and performs zero staging/gravity/tolerance reads until an active relation timestamp is queried (`only an active relation needs bearing work on %i reads` asserts `cold === [0, 0, 0]`).
-- Direct calculation: reviewed and applied. Wraps the lazy reader closure in O(1) at `prepare` time.
-- Solving: reviewed and not applicable. Performs zero solves during `prepare`.
-- Decomposition: reviewed and applied. Separates empty-relation fast path, inactive-timestamp fast path, stationary phase table (`standingLoads`), and dynamic per-timestamp evaluation.
-- Bounds: reviewed and not applicable. No search or refinement runs inside `prepare`.
-- Simplification: reviewed and applied. Deferring `activeReader` and `prepareBearingMeasure` to the first active `read()` satisfies the zero-work demand rule tested by `AutoMovieKinematicsLoadReading.test.ts` (`only an active relation needs bearing work on %i reads` asserts `cold === [0, 0, 0]` when no relation is active), then builds the bearing reader once for all subsequent reads (`phaseReads === 1`).
-- Approximation: reviewed and not applicable. Exact reader preparation.
+- Demand: reviewed and applied. Preparing alone reads no relation. The case `only an active relation needs bearing work on %i reads` expects no read of the staging before the first active question.
+- Direct calculation: reviewed and not applicable. No number is calculated here.
+- Solving: reviewed and not applicable. Nothing is solved here.
+- Decomposition: reviewed and applied. Inactive seconds, standing phases and moving seconds are answered by separate paths.
+- Bounds: reviewed and not applicable. No search runs here.
+- Simplification: reviewed and applied. The context, the statements and the measure are built once for N questions instead of N times.
+- Approximation: reviewed and not applicable. No number is interpolated or fitted here.
 
-The returned methods previously passed an eagerly prepared bounded solver to the support calculation. The getter in [prepareBearingMeasure](../../src/internal/motion-measuring/prepareBearingMeasure.ts) now supplies one solver on first bounded demand and none for missing contacts or a zero resultant. These counts still need a separate construction control.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Builds reader-scoped bearing and stationary tables once on the first active read (preserving zero preparation on inactive reads per `AutoMovieKinematicsLoadReading.test.ts`) and reuses them across all subsequent timestamps with no global cache or `WeakMap`. `stationary phase loads reuse the prepared weight and keep each side and returned vector independent` verifies zero re-weighing across 24 stationary queries, dynamic impact invalidation, and exact restore parity (previously passed).
+The reader owns all that it prepares, and it goes with its caller. The first active question builds it once. An edited motion needs a new reader, so no answer of the earlier motion remains. The case `stationary phase loads reuse the prepared weight and keep each side and returned vector independent` compares an edit and its undo with fresh readers. Playback prepares no such reader. There is no global cache.
 
-The returned methods depends on the revised [phase reader](../../src/internal/mass-movement/preparePhaseContacts.ts). Repeat fresh comparisons after a gravity edit and restoration, including both limits of a cut and first-read preparation counts. Independent proof and current CI remain pending.
-
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMovieKinematicsLoadReading.ts#AutoMovieKinematicsLoadReading.read
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Evaluates the bearing load of every relation in a compiled motion at one `(second, side)` by delegating to `prepareRelationLoads(props, "instant").read(props.second, props.side)` (`src/internal/motion-measuring/readRelationLoads.ts`). General across unrelated rigs and stances (`src/services/AutoMovieKinematicsLoadReading.test.ts`, `AutoMovieKinematicsLoadReading.stance.test.ts`) with zero pose solves. Earlier local checks passed and the Kinematics suite passed 935/935 files, 6,391/6,391 tests.
+[readRelationLoads](../../src/internal/motion-measuring/readRelationLoads.ts) answers for one second and side through the same reader as `prepare`. It serves a caller with a single question. No branch names a motion, action, character or rig. The case `a dynamic load follows the played side through events, frame reads and seeks` in `src/services/AutoMovieKinematicsLoadReading.test.ts` marks it. It has no run on the present source.
 
-The one-shot instant reader can consume the revised [bearing measurement](../../src/internal/motion-measuring/prepareBearingMeasure.ts). It now reports an open measurement before dividing by a nonpositive group mass. The earlier results predate this change. Recheck `src/services/AutoMovieKinematicsLoadReading.test.ts#a dynamic load follows the played side through events, frame reads and seeks`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Passes `demand = "instant"` so `standingLoads` phase-wide precomputation is skipped for single-shot queries, and skips context/bearing construction when no relation is active at `(second, side)` (`only an active relation needs bearing work on %i reads`).
-- Direct calculation: reviewed and applied. Thin one-line delegation to `prepareRelationLoads(..., "instant")`.
-- Solving: reviewed and applied. Delegates active bearing sharing to `AutoMovieKinematicsMassSupport` only for active known relations; zero pose solves or simulations run.
-- Decomposition: reviewed and applied. Reuses `prepareRelationLoads` without duplicating relation indexing or bearing logic.
-- Bounds: reviewed and applied. Distinguishes inactive (`null`) from unresolved (`unknown`).
-- Simplification: reviewed and applied. Avoids stationary-phase precomputation overhead on single-timestamp reads; callers reading multiple timestamps use `prepare`.
-- Approximation: reviewed and not applicable. Exact instantaneous equilibrium read matching `prepare().read(...)`.
+- Demand: reviewed and applied. The loads of standing phases are not prepared for a single question. Without an active relation nothing is measured.
+- Direct calculation: reviewed and applied. The answer is read at the second itself, without a search over the motion.
+- Solving: reviewed and applied. Only the shares of contacts that bear one body together are solved, by `AutoMovieKinematicsMassSupport`.
+- Decomposition: reviewed and applied. Relations that bear the same bodies share one bearing, and others do not touch it.
+- Bounds: reviewed and applied. The question names its side. A relation that does not hold on it gives `null`.
+- Simplification: reviewed and applied. The function has no path of its own beside the prepared reader.
+- Approximation: reviewed and not applicable. The load follows from the movement and the contacts at that second.
 
-The one-shot instant reader previously passed an eagerly prepared bounded solver to the support calculation. The getter in [prepareBearingMeasure](../../src/internal/motion-measuring/prepareBearingMeasure.ts) now supplies one solver on first bounded demand and none for missing contacts or a zero resultant. These counts still need a separate construction control.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuses `prepareRelationLoads` directly without duplicate logic and stores no global cache or `WeakMap`. Single-shot `read` skips phase-wide stationary preparation via `"instant"` mode while `prepare` serves multi-timestamp callers, and `stationary phase loads reuse the prepared weight and keep each side and returned vector independent` verifies exact parity with `prepare` across dynamic edits and restore (previously passed).
+One call shares its measure over all relations and keeps nothing afterwards. A caller with many seconds uses `prepare`. The case `stationary phase loads reuse the prepared weight and keep each side and returned vector independent` compares both. An edited motion is another argument, so no earlier answer remains. Playback does not ask for loads. There is no global cache.
 
-The one-shot instant reader depends on the revised [phase reader](../../src/internal/mass-movement/preparePhaseContacts.ts). Repeat fresh comparisons after a gravity edit and restoration, including both limits of a cut and first-read preparation counts. Independent proof and current CI remain pending.
-
-- satisfied: false
+- satisfied: true

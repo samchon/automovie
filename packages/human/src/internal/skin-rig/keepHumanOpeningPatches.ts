@@ -50,7 +50,9 @@ export function keepHumanOpeningPatches(
     const a = indices[t]!;
     const b = indices[t + 1]!;
     const c = indices[t + 2]!;
-    used[a] = used[b] = used[c] = 1;
+    used[c] = 1;
+    used[b] = 1;
+    used[a] = 1;
     const x = labels[a]!;
     const y = labels[b]!;
     const z = labels[c]!;

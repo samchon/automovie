@@ -12,13 +12,13 @@ import { mix } from "./mix";
  * `affine` selects the blend operation order.
  */
 export function split(
-  a: readonly AutoMovieVector3Tuple[],
+  a: readonly Readonly<AutoMovieVector3Tuple>[],
   t: number,
   affine: boolean = false,
 ): [IAutoMovieCurveMath64.Span, IAutoMovieCurveMath64.Span] {
   function blend(
-    p: AutoMovieVector3Tuple,
-    q: AutoMovieVector3Tuple,
+    p: Readonly<AutoMovieVector3Tuple>,
+    q: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
     if (affine) return mix(p, q, t);
     const s: number = 1 - t;

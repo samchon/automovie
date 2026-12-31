@@ -5,15 +5,15 @@ import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPa
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeMoldedCrate as MoldedCrate } from "./AutoMovieArchetypeMoldedCrate";
+import { AutoMovieArchetypeMoldedCrate } from "./AutoMovieArchetypeMoldedCrate";
 
 test("lifts the published crate of 13 x 11 x 13 in and 3.2 lb under its rims", () => {
   const inch = 0.0254;
-  assertObjectPart(MoldedCrate.part(), {
+  assertObjectPart(AutoMovieArchetypeMoldedCrate.part(), {
     kg: 3.2 * 0.45359237,
     size: [13 * inch, 11 * inch, 13 * inch],
   });
-  readObjects({ crate: MoldedCrate.part() }, ({ site }) => {
+  readObjects({ crate: AutoMovieArchetypeMoldedCrate.part() }, ({ site }) => {
     // Under the middle of the rim's wall, whose thickness is 0.06 of the side.
     const x: number = 0.5 * 13 * inch * (1 - 0.06);
     const z: number = 6.5 * inch - 0.065;
@@ -32,7 +32,7 @@ test("lifts the published crate of 13 x 11 x 13 in and 3.2 lb under its rims", (
 
 test("weighs another crate by its ribbed walls", () =>
   readObjects(
-    { published: MoldedCrate.part(), like: MoldedCrate.part({ width: 13 * 0.0254 }) },
+    { published: AutoMovieArchetypeMoldedCrate.part(), like: AutoMovieArchetypeMoldedCrate.part({ width: 13 * 0.0254 }) },
     ({ weigh }) => {
       // The same size stated by its author comes near the weighed 1.45 kg.
       const { mass } = weigh("like");
@@ -43,8 +43,8 @@ test("weighs another crate by its ribbed walls", () =>
 test("changing the shorter crate side changes the wall thickness on both rails", () => {
   for (const [width, depth, x, z] of [[0.4, 0.6, 0.188, 0.235], [0.6, 0.5, 0.285, 0.185]] as const) {
     const sizes = { width, height: 0.35, depth, kg: 2.7 };
-    const held = MoldedCrate.part(sizes);
-    const bare = MoldedCrate.part({ ...sizes, handHolds: false });
+    const held = AutoMovieArchetypeMoldedCrate.part(sizes);
+    const bare = AutoMovieArchetypeMoldedCrate.part({ ...sizes, handHolds: false });
     assertPartDualDetail({ held, bare });
     readObjects({ held, bare }, ({ site, sites, weigh }) => {
       assert.deepEqual(weigh("bare"), weigh("held"));

@@ -4,6 +4,7 @@ import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
 import { advanceDurability } from "./advanceDurability";
 import { collectionKey } from "./collectionKey";
+import { orderedIndex } from "./orderedIndex";
 import { reviseCollection } from "./reviseCollection";
 
 /** Lay one root over a forest without walking the roots that it does not touch. */
@@ -128,7 +129,10 @@ function overlayMap<T extends object>(
   name: string,
   value: T | undefined,
 ): ReadonlyMap<string, T> {
-  const size = base.size + Number(value !== undefined) - Number(base.has(name));
+  const present: boolean = base.has(name);
+  if (present && value !== undefined && ("positions" in base || base.size === 1))
+    return orderedIndex(base, new Map([[name, value]]));
+  const size = base.size + Number(value !== undefined) - Number(present);
   return lazyIndex(size, (key) => key === name ? value : base.get(key), () => {
     const ordered = new Map(base);
     if (value === undefined) ordered.delete(name);
@@ -144,7 +148,10 @@ function lazyIndex<T extends object>(
   materialize: () => Map<string, T>,
 ): ReadonlyMap<string, T> {
   let ordered: Map<string, T> | undefined;
-  const all = (): ReadonlyMap<string, T> => ordered ??= materialize();
+  function all(): ReadonlyMap<string, T> {
+    ordered ??= materialize();
+    return ordered;
+  }
   return {
     size,
     has: (key) => get(key) !== undefined,

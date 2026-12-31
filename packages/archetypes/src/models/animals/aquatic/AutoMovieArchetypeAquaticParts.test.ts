@@ -8,7 +8,8 @@ import { assertHighDetailKeeps } from "../../../internal/test/archetypes/assertH
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
+import { tallyPartColors } from "../../../internal/test/archetypes/tallyPartColors";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeCrab } from "./AutoMovieArchetypeCrab";
 import { AutoMovieArchetypeFish } from "./AutoMovieArchetypeFish";
 import { AutoMovieArchetypeJellyfish } from "./AutoMovieArchetypeJellyfish";
@@ -17,13 +18,13 @@ import { AutoMovieArchetypeSquid } from "./AutoMovieArchetypeSquid";
 test("registers aquatic animal part assemblies and tracks articulated structural variations", () => {
   const session: AutoMovieCompiler = new AutoMovieCompiler();
   const changes = (id: string, root: IAutoMoviePartUse): boolean =>
-    requireArchetypeFixture(session.update(A.model(id, root)));
+    requireArchetypeFixture(session.update(AutoMovieArchetypePart.model(id, root)));
 
   try {
-    const crab = A.use(AutoMovieArchetypeCrab.part());
-    const fish = A.use(AutoMovieArchetypeFish.part());
-    const jellyfish = A.use(AutoMovieArchetypeJellyfish.part());
-    const squid = A.use(AutoMovieArchetypeSquid.part());
+    const crab = AutoMovieArchetypePart.use(AutoMovieArchetypeCrab.part());
+    const fish = AutoMovieArchetypePart.use(AutoMovieArchetypeFish.part());
+    const jellyfish = AutoMovieArchetypePart.use(AutoMovieArchetypeJellyfish.part());
+    const squid = AutoMovieArchetypePart.use(AutoMovieArchetypeSquid.part());
 
     for (const [id, root] of [
       ["aquatic-crab", crab],
@@ -31,19 +32,38 @@ test("registers aquatic animal part assemblies and tracks articulated structural
       ["aquatic-jellyfish", jellyfish],
       ["aquatic-squid", squid],
     ] as const) {
-      requireArchetypeFixture(session.add(A.model(id, root)));
+      requireArchetypeFixture(session.add(AutoMovieArchetypePart.model(id, root)));
       assert.equal(changes(id, root), false);
     }
 
     // Distinct proportions, fin/caudal sizes (unclamped H5), limb counts and contraction channels
     // each yield distinct compiler roots without mutating unrelated models.
-    assert.equal(changes("aquatic-crab", A.use(AutoMovieArchetypeCrab.part({ width: 0.14, legPairs: 5 }))), true);
-    assert.equal(changes("aquatic-fish", A.use(AutoMovieArchetypeFish.part({ length: 0.4, caudalSpread: 0.15 }))), true);
-    assert.equal(changes("aquatic-jellyfish", A.use(AutoMovieArchetypeJellyfish.part({ tentacles: 4, arms: 2 }))), true);
-    assert.equal(changes("aquatic-squid", A.use(AutoMovieArchetypeSquid.part({ mantleLength: 0.5, arms: 6 }))), true);
-    assert.equal(changes("aquatic-squid", A.use(AutoMovieArchetypeSquid.part({ mantleLength: 0.5, arms: 6 }))), false);
+    assert.equal(changes("aquatic-crab", AutoMovieArchetypePart.use(AutoMovieArchetypeCrab.part({ width: 0.14, legPairs: 5 }))), true);
+    assert.equal(changes("aquatic-fish", AutoMovieArchetypePart.use(AutoMovieArchetypeFish.part({ length: 0.4, caudalSpread: 0.15 }))), true);
+    assert.equal(changes("aquatic-jellyfish", AutoMovieArchetypePart.use(AutoMovieArchetypeJellyfish.part({ tentacles: 4, arms: 2 }))), true);
+    assert.equal(changes("aquatic-squid", AutoMovieArchetypePart.use(AutoMovieArchetypeSquid.part({ mantleLength: 0.5, arms: 6 }))), true);
+    assert.equal(changes("aquatic-squid", AutoMovieArchetypePart.use(AutoMovieArchetypeSquid.part({ mantleLength: 0.5, arms: 6 }))), false);
   } finally {
     session.close();
+  }
+});
+
+test("the jellyfish and squid parts take their authored colors", () => {
+  const fixture = openPartFixture({
+    jelly: AutoMovieArchetypeJellyfish.part({
+      colors: { bell: "#112233", tentacles: "#223344", arms: "#334455" },
+    }),
+    squid: AutoMovieArchetypeSquid.part({
+      colors: { body: "#445566", limbs: "#556677" },
+    }),
+  });
+  try {
+    assert.deepEqual(Object.keys(tallyPartColors(fixture, "jelly")).sort(),
+      ["#112233", "#223344", "#334455"]);
+    assert.deepEqual(Object.keys(tallyPartColors(fixture, "squid")).sort(),
+      ["#445566", "#556677"]);
+  } finally {
+    fixture.close();
   }
 });
 
@@ -58,8 +78,8 @@ test("keeps mass, places and size of aquatic animal parts in high detail", () =>
 for (const detail of ["low", "high"] as const)
   test(`contraction moves the public margin and the mesh together in ${detail} detail`, () => {
     const roots = {
-      squid: A.use(AutoMovieArchetypeSquid.part({ mantleDiameter: 0.1, mantleLength: 0.4 }), { detail }),
-      jelly: A.use(AutoMovieArchetypeJellyfish.part({
+      squid: AutoMovieArchetypePart.use(AutoMovieArchetypeSquid.part({ mantleDiameter: 0.1, mantleLength: 0.4 }), { detail }),
+      jelly: AutoMovieArchetypePart.use(AutoMovieArchetypeJellyfish.part({
         bellDiameter: 0.24, bellHeight: 0.1, bellWall: 0.012,
         tentacles: 4, tentacleLinks: 3, tentacleLength: 0.45,
       }), { detail }),
@@ -128,7 +148,7 @@ test("spreads nine arms and twelve tentacles evenly through a pulse", () => {
   const roots = (parent: string, count: number) => Object.fromEntries(
     Array.from({ length: count }, (_, i) => {
       const name = `arm${i + 1}Root`;
-      return [name, A.ref(parent, name)];
+      return [name, AutoMovieArchetypePart.ref(parent, name)];
     }),
   );
   const fixture = openPartFixture({
@@ -175,8 +195,8 @@ for (const [name, make, moving] of [
     const custom = make({ material: "rubber", massKg: 0.75, drawing });
     const natural = make({ material: "rubber", massKg: 0.75 });
     const fixture = openPartFixture({
-      plain: natural, low: A.use(custom, { detail: "low" }),
-      high: A.use(natural, { detail: "high" }), refused: A.use(custom, { detail: "high" }),
+      plain: natural, low: AutoMovieArchetypePart.use(custom, { detail: "low" }),
+      high: AutoMovieArchetypePart.use(natural, { detail: "high" }), refused: AutoMovieArchetypePart.use(custom, { detail: "high" }),
     });
     try {
       const { compiler } = fixture;

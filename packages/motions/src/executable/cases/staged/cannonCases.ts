@@ -28,7 +28,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { ballGrip } from "./ballGrip";
 import { barGrip } from "./barGrip";
 import { barShape } from "./barShape";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { digitBends } from "./digitBends";
 import { flies } from "./flies";
@@ -84,7 +84,7 @@ function rammed(): IStagedCase {
     seconds: 4.8, persons: [{ id: "a", ...POSTS.n1 }], things: () => [gun(), staff(), inHand.loose(roundShot())],
     does: () => [
       ...stands(), ...hasStaff("a"), ...rams({ person: "a", id: "rams", from: BEGIN }), ...inAndOut("rams", onPart("staff", "rammer"), DEPTH - 0.02, AXES.ahead),
-      seen.moved(shot, "rams/contact", "rams/home", { most: 0.2 - DEPTH }, AXES.ahead), seen.moved(shot, "rams/home", "rams/end", { most: 0.01 }),
+      bodySeen.moved(shot, "rams/contact", "rams/home", { most: 0.2 - DEPTH }, AXES.ahead), bodySeen.moved(shot, "rams/home", "rams/end", { most: 0.01 }),
     ],
   });
 }
@@ -95,7 +95,7 @@ function loaded(): IStagedCase {
     seconds: 2.8, persons: [{ id: "a", ...POSTS.n2 }], things: () => [gun(), inHand.loose(roundShot()), charge()],
     does: () => [
       ...stands(), ...hasShot("a", at("loads/leaves")), ...loads({ person: "a", id: "loads", from: BEGIN }, null),
-      seen.apart(onPart("shot", "body"), MUZZLE, "loads/end", { most: 0.06 }), seen.apart("rightPalm", MUZZLE, "loads/end", { least: 0.15 }),
+      bodySeen.apart(onPart("shot", "body"), MUZZLE, "loads/end", { most: 0.06 }), bodySeen.apart("rightPalm", MUZZLE, "loads/end", { least: 0.15 }),
     ],
   });
 }
@@ -120,7 +120,7 @@ function primed(): IStagedCase {
     does: () => [
       ...stands(), inHand.holds("friction", { a: onPart("friction"), b: shifted(head, undefined, turnedBy("z", 90)) }), inHand.holds("primer", { a: b, b: a }, at("seats/leaves")), closes("primer closes", "a", "right", "pinched", STAGE_START, at("seats/leaves")),
       propAct.puts({ id: "seats", from: BEGIN, thing: "primer", on: shifted(VENT, { y: HEAD - TUBE.length }), hold: { turnY: OPEN }, arrives: 1.2, clear: TUBE.length }),
-      seen.apart(head, VENT, "seats/end", { most: HEAD + 0.002 }), seen.apart("rightPalm", VENT, "seats/end", { least: 0.15 }),
+      bodySeen.apart(head, VENT, "seats/end", { most: HEAD + 0.002 }), bodySeen.apart("rightPalm", VENT, "seats/end", { least: 0.15 }),
     ],
   });
 }
@@ -129,7 +129,7 @@ function primed(): IStagedCase {
 function covered(): IStagedCase {
   return companyCase("cannon-prime-cover", {
     seconds: 4.8, persons: [{ id: "a", ...POSTS.n3 }], things: () => [gun()],
-    does: () => [...stands(), ...covers({ person: "a", id: "covers", from: BEGIN }, "right", 3), seen.apart("rightIndexTip", VENT, ["covers/contact0", "covers/leave0"], { most: 0.004 })],
+    does: () => [...stands(), ...covers({ person: "a", id: "covers", from: BEGIN }, "right", 3), bodySeen.apart("rightIndexTip", VENT, ["covers/contact0", "covers/leave0"], { most: 0.004 })],
   });
 }
 
@@ -138,7 +138,7 @@ function elevated(name: "raise" | "lower", degrees: number): IStagedCase {
   const way = Math.sign(degrees);
   return companyCase(`cannon-point-${name}`, {
     seconds: 2.4, persons: [{ id: "a", ...POSTS.gunner }], things: () => [gun()],
-    does: () => [...stands("points"), ...points({ person: "a", id: "points", from: BEGIN }, degrees), seen.moved(MUZZLE, "points/contact", "points/value0", { least: 0.0008, most: 0.001 }, { x: 0, y: way, z: 0 })],
+    does: () => [...stands("points"), ...points({ person: "a", id: "points", from: BEGIN }, degrees), bodySeen.moved(MUZZLE, "points/contact", "points/value0", { least: 0.0008, most: 0.001 }, { x: 0, y: way, z: 0 })],
   });
 }
 
@@ -155,7 +155,7 @@ function traversed(): IStagedCase {
       AutoMovieMotionReach.bring({
         id: "draws", location: here(), from: at("takes/contact"), end: handle, target: shifted(held(handle, STAGE_START), { z: 0.12 }), hold: { x: OPEN, y: OPEN }, arrives: 1.2, stays: null, stance: UNSTATED,
       }),
-      seen.apart("rightPalm", handle, ["takes/contact", "takes/end"], { most: 0.05 }), seen.moved(MUZZLE, "takes/contact", "draws/arrival", { least: -0.055, most: -0.03 }, AXES.left),
+      bodySeen.apart("rightPalm", handle, ["takes/contact", "takes/end"], { most: 0.05 }), bodySeen.moved(MUZZLE, "takes/contact", "draws/arrival", { least: -0.055, most: -0.03 }, AXES.left),
     ],
   });
 }
@@ -166,7 +166,7 @@ function pulled(): IStagedCase {
   return companyCase("cannon-pull-lanyard", {
     seconds: 3, persons: [{ id: "a", ...POSTS.n4 }], things: () => [gun(), inHand.loose(roundShot()), charge()],
     does: () => [
-      ...stands(null, "pulls", fire), inHand.holds("shot", { a: ROUND, b: shifted(MUZZLE, { y: -DEPTH - SHOT }, turnedBy("x", 180)) }, fire), inHand.holds("charge", { a: onPart("charge"), b: shifted(ROUND, { y: SHOT }) }, fire), ...breaks(fire), ...pulls({ person: "a", id: "pulls", from: BEGIN }), seen.moved(LANYARD, "pulls/contact", "pulls/value0", { least: -PULL - 0.001, most: 0.001 - PULL }, AXES.ahead),
+      ...stands(null, "pulls", fire), inHand.holds("shot", { a: ROUND, b: shifted(MUZZLE, { y: -DEPTH - SHOT }, turnedBy("x", 180)) }, fire), inHand.holds("charge", { a: onPart("charge"), b: shifted(ROUND, { y: SHOT }) }, fire), ...breaks(fire), ...pulls({ person: "a", id: "pulls", from: BEGIN }), bodySeen.moved(LANYARD, "pulls/contact", "pulls/value0", { least: -PULL - 0.001, most: 0.001 - PULL }, AXES.ahead),
     ],
   });
 }
@@ -191,7 +191,7 @@ function breaks(fire: flies.IFlight["from"]): IDoes {
     }),
     ...ROLLS.map((joint) => jointKept("gun", joint, distance[joint], { from: at("gun rolls back/end") })),
     propAct.joins("charge burnt", fire, { a: onPart("charge"), b: shifted(MUZZLE, { y: -DEPTH - 2 * SHOT }, turnedBy("x", 180)) }, null),
-    seen.moved(MUZZLE, "pulls/value0", "gun rolls back/end", { least: -RECOIL - 0.02, most: 0.02 - RECOIL }, AXES.ahead), seen.moved(onPart("shot", "body"), "pulls/value0", "gun rolls back/end", { least: 50 }, AXES.ahead),
+    bodySeen.moved(MUZZLE, "pulls/value0", "gun rolls back/end", { least: -RECOIL - 0.02, most: 0.02 - RECOIL }, AXES.ahead), bodySeen.moved(onPart("shot", "body"), "pulls/value0", "gun rolls back/end", { least: 50 }, AXES.ahead),
   ];
 }
 
@@ -229,8 +229,8 @@ function drill(name: string, word: number | null): IStagedCase {
       ...points({ person: "gunner", id: "points", from: at("pricks/end") }, 90), ...pulls({ person: "n4", id: "pulls", from: begins }), ...breaks(fire),
       // Both go back from the breech first, and then out behind the wheel.
       standsUntil("gunner", at("gunner clears/begin")), standsUntil("n3", at("n3 clears/begin")), clears("gunner", at("gunner right goes home/end"), [{ z: -1.45, steps: 3 }]), clears("n3", at("gunner clears/land2"), [{ x: -0.65, steps: 1 }, { x: -0.65, z: -1.05, steps: 2 }]),
-      seen.apart(onPart("n3", "leftIndexTip"), VENT, ["sponges/contact", "sponges/end"], { most: 0.004 }), seen.moved(onPart("shot", "body"), "rams/contact", "rams/home", { most: 0.2 - DEPTH }, AXES.ahead),
-      ...inAndOut("pricks", onPart("wire", "face"), 0.065, AXES.up), seen.moved(LANYARD, "pulls/contact", "pulls/value0", { most: 0.001 - PULL }, AXES.ahead),
+      bodySeen.apart(onPart("n3", "leftIndexTip"), VENT, ["sponges/contact", "sponges/end"], { most: 0.004 }), bodySeen.moved(onPart("shot", "body"), "rams/contact", "rams/home", { most: 0.2 - DEPTH }, AXES.ahead),
+      ...inAndOut("pricks", onPart("wire", "face"), 0.065, AXES.up), bodySeen.moved(LANYARD, "pulls/contact", "pulls/value0", { most: 0.001 - PULL }, AXES.ahead),
     ],
   });
 }
@@ -293,7 +293,7 @@ function covers({ person, id, from }: IDuty, side: AutoMovieBodySide, lasts: Aut
 
 /** The screw under the breech is turned. */
 function points({ person, id, from }: IDuty, degrees: number): IDoes {
-  return worked(person, id, from, "screw", barGrip.join("right", { person, on: upright(onPart("gun", "screw#contact")), radius: 0.0254 }), "grippedWide", degrees);
+  return worked(person, id, from, "screw", barGrip.join("right", { person, on: upright(onPart("gun", "screwGrip")), radius: 0.0254 }), "grippedWide", degrees);
 }
 
 /** The toggle at the end of the lanyard is drawn back. */
@@ -311,8 +311,8 @@ function worked(person: string, id: string, from: IAutoMovieInstantReference, jo
 }
 
 /** The tool goes in by some metres from the mouth on, and comes out again by as many. */
-function inAndOut(id: string, tip: ReturnType<typeof onPart>, metres: number, out: Parameters<typeof seen.moved>[4]): IDoes {
-  return [seen.moved(tip, `${id}/contact`, `${id}/home`, { most: -metres }, out), seen.moved(tip, `${id}/home`, `${id}/end`, { least: metres }, out)];
+function inAndOut(id: string, tip: ReturnType<typeof onPart>, metres: number, out: Parameters<typeof bodySeen.moved>[4]): IDoes {
+  return [bodySeen.moved(tip, `${id}/contact`, `${id}/home`, { most: -metres }, out), bodySeen.moved(tip, `${id}/home`, `${id}/end`, { least: metres }, out)];
 }
 
 /** The gun stands, and none of its joints moves but the screw and the lanyard, from the contact of the act that works each, and those that roll, from the shot on. */
@@ -382,7 +382,7 @@ const CREW = ["n1", "n2", "n3", "gunner", "n4"] as const;
 
 const MUZZLE = onPart("gun", "mouth");
 const VENT = onPart("gun", "vent");
-const LANYARD = onPart("gun", "lanyard#contact");
+const LANYARD = onPart("gun", "lanyardGrip");
 const SHAFT = onPart("staff", "grip");
 
 /** The joints of the gun that nothing else moves. The breech follows the screw. */

@@ -8,6 +8,7 @@ import * as V from "../vectors/vector3";
 import { GARMENT_LANES } from "./GARMENT_LANES";
 import type { IGarmentRing } from "./IGarmentRing";
 import type { IGarmentSection } from "./IGarmentSection";
+import { prepareGarmentCrossings } from "./prepareGarmentCrossings";
 
 const hull2D = prepareConvexHull2D();
 
@@ -25,26 +26,36 @@ export function cutGarmentRing(
   surfaces: readonly { places: readonly IAutoMovieVector3[]; faces: readonly number[] }[],
   levels: readonly number[],
 ): IGarmentSection[] {
+  const prepared = surfaces
+    .filter(({ faces }) => faces.length > 0)
+    .map(({ places, faces }) => ({
+      places,
+      faces,
+      visit: prepareGarmentCrossings(places, faces),
+    }));
   const found: (IGarmentSection | null)[] = levels.map((level) => {
-    const { origin, along, side, front } = ring.frame(level);
+    const frame: IGarmentRing.IFrame = ring.frame(level);
+    const { origin, along, side, front } = frame;
     const points: { x: number; y: number; z: number }[] = [];
-    for (const { places, faces } of surfaces) {
-      const height = (i: number): number => V.dot(V.subtract(places[i]!, origin), along);
-      for (let k: number = 0; k < faces.length; ++k) {
-        const [a, b] = [faces[k]!, faces[k % 3 === 2 ? k - 2 : k + 1]!];
-        const [low, high] = [height(a), height(b)];
-        if (low >= 0 === high >= 0) continue;
-        const hit: IAutoMovieVector3 = V.addScaled(
-          places[a]!, V.subtract(places[b]!, places[a]!), low / (low - high),
-        );
-        // A folded part may enter this plane elsewhere. Test the intersection,
-        // since neither end of a long edge need be close to this section.
-        if (Math.abs(ring.nearest(hit, true).level - level) > ring.radius)
-          continue;
-        const at: IAutoMovieVector3 = V.subtract(hit, origin);
-        points.push({ x: V.dot(at, side), y: 0, z: V.dot(at, front) });
-      }
-    }
+    for (const { places, faces, visit } of prepared)
+      visit(frame, (first) => {
+        const corners: IAutoMovieVector3[] = [0, 1, 2].map((k) => places[faces[first + k]!]!);
+        const heights: number[] = corners.map((corner) => V.dot(V.subtract(corner, origin), along));
+        for (let k: number = 0; k < 3; ++k) {
+          const next: number = (k + 1) % 3;
+          const [a, b] = [corners[k]!, corners[next]!];
+          const [low, high] = [heights[k]!, heights[next]!];
+          if (low >= 0 === high >= 0) continue;
+          const hit: IAutoMovieVector3 = V.addScaled(a, V.subtract(b, a), low / (low - high));
+          // A folded part may enter this plane elsewhere. Test the intersection,
+          // since neither end of a long edge need be close to this section.
+          if (Math.abs(ring.nearest(hit, true).level - level) > ring.radius)
+            continue;
+          const at: IAutoMovieVector3 = V.subtract(hit, origin);
+          points.push({ x: V.dot(at, side), y: 0, z: V.dot(at, front) });
+        }
+      });
+    // The outline goes round these points in whatever order they come.
     return outline(points);
   });
   if (found.every((section) => !section)) {

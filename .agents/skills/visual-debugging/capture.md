@@ -1,18 +1,18 @@
 # Capture
 
-Use these checks when the assignment includes visual verification and the workflow reaches that step. Plan from existing records and source until then.
+Capture only during authorized visual verification. Plan from existing records and source until then.
 
 ## Restoring the instrument
 
-Separate a broken viewer, capture or selection from a defect in the subject. Keep the failing request and inputs. Discard conclusions that depend on faulty output and finish independent observations. In a separate diagnostic round, identify the first mismatch between the request, evaluated state, record and picture.
+Separate a broken viewer, capture or selection from a subject defect. Keep the failing request and inputs, discard conclusions from faulty output and finish independent observations. In a separate diagnostic round, find the first mismatch across the request, evaluated state, record and picture.
 
-Repair the instrument at its owner before drawing conclusions about the subject. Add missing views, passes or selections there for all consumers. If the owner is outside scope or an installed dependency, report the reproducer and missing capability to that owner. Leave other owners' processes running.
+Repair the instrument at its owner before judging the subject. Add missing views, passes or selections there for all consumers. If the owner is outside scope or an installed dependency, report the reproducer and missing capability to that owner. Leave other owners' processes running.
 
-Verify the repair through the affected consumer with the original request. Start a fresh round with the working instrument. Never substitute a different subject, renderer or pass for a blocked observation.
+Verify the repair through the affected consumer with the original request, then start a fresh round. Never substitute another subject, renderer or pass for a blocked observation.
 
 ## Screening
 
-For a first impression, inspect the whole subject at viewing scale. For limited views or passes, report only what they show. Reject even one visible defect. Require the subject skill's full inspection for acceptance.
+For a first impression, inspect the whole subject at viewing scale. For limited views or passes, report only what they show. Record every visible defect for correction. Require the subject skill's full inspection for acceptance.
 
 ## Conditions
 
@@ -30,7 +30,7 @@ Judge form, pose, apparent contact, staging and silhouette in `clay` under scene
 | `faces` | Flipped winding |
 | `outline` | Silhouette and fold breaks |
 
-Check every requested cell and part against the record and open each still. Report the cause of each missing, failed, stale or substituted view and leave the corresponding request unverified.
+Check every requested cell and part against the record and open each still. Report the cause of each missing, failed, stale or substituted view and leave it unverified.
 
 Read findings and warnings in both record and host output. Separate observations from measurements. Attribute a finding to a visible defect only after tracing it to the same place and state.
 
@@ -72,7 +72,7 @@ Diagnose from chronological sheets covering the scene. Start at 5 frames per sec
 
 Review the exact final cut in contiguous windows of up to 10 seconds. Include first and last frames and decode rendered files.
 
-- Outside decisive moves, contacts, cuts and joins, inspect distinct frames at most 0.1 seconds apart.
+- Outside those intervals, inspect distinct frames at most 0.1 seconds apart.
 - Run the capture command itself to generate the review frame plan.
 - Report any movement repeating at or above half the native frame rate as too fast for the cut to show.
 - Match source and delivery times, and record the windows and frame indices.

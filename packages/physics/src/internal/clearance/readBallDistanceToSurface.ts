@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometrySeparationOperations as Separation,
+  AutoMovieGeometrySeparationOperations,
   AutoMovieGeometrySurfaceGapOperations,
 } from "@automovie/geometry";
 
@@ -10,6 +10,7 @@ import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { centreDifference } from "./centreDifference";
 import { insidePlacedSurface } from "./insidePlacedSurface";
+import { lowerSum } from "./lowerSum";
 import { placeMeshProjection } from "./placeMeshProjection";
 import { turnDirection } from "./turnDirection";
 import { upperSum } from "./upperSum";
@@ -64,9 +65,12 @@ export function readBallDistanceToSurface(
   const closedMesh = b.closed && b.solid.kind === "mesh";
   let limit = wrong ? Infinity : Math.max(closedMesh ? error : 0, upperSum(within, radius));
   if (limit <= 0) return false;
-  let best: Separation.ISphereSeparationGrid | undefined;
+  let best: AutoMovieGeometrySeparationOperations.ISphereSeparationGrid | undefined;
+  // Keep the least centre distance excluded by a node or face box. Even
+  // a projected face outside the cutoff can be farther than a skipped one.
+  let excluded: number = Infinity;
   let nearest = -1;
-  let face: Separation.ISeparationCore | undefined;
+  let face: AutoMovieGeometrySeparationOperations.ISeparationCore | undefined;
   let projection: ReturnType<typeof placeMeshProjection>;
   let top = 0;
   stack[top++] = 0;
@@ -74,7 +78,10 @@ export function readBallDistanceToSurface(
   while (top > 0) {
     const lower = stack[--top]!;
     const node = stack[--top]!;
-    if (lower > limit) continue;
+    if (lower > limit) {
+      excluded = Math.min(excluded, lower);
+      continue;
+    }
     const from = SURFACE_TREE_HEADER + 8 * node;
     const first = tree[from + 6]!;
     const count = tree[from + 7]!;
@@ -94,10 +101,11 @@ export function readBallDistanceToSurface(
     else if (!face) {
       // Both orientations have the same projection. A single three-point
       // loop always has a support and needs no planes, edge axes or slab.
-      const triangle = work.sphereFace ??= {
+      work.sphereFace ??= {
         ...AutoMovieGeometrySurfaceGapOperations.createSurfaceGapTriangle(),
         starts: Int32Array.of(0, 3),
       };
+      const triangle = work.sphereFace;
       face = origin ? { ...triangle, origin, corners: triangle.vertices } : triangle;
     }
     const previous = best;
@@ -106,9 +114,9 @@ export function readBallDistanceToSurface(
       if (limit < Infinity && count > 1 && beyond(start)) continue;
       if (face) for (let i = 0; i < 9; ++i) face.vertices[i] = tree[start + i]!;
       const candidate = projection ? projection.project(index)
-        : Separation.projectSphereCore(face!, places, atB, a.corners, places, atA, true)!;
+        : AutoMovieGeometrySeparationOperations.projectSphereCore(face!, places, atB, a.corners, places, atA, true)!;
       if (best) {
-        const order = Separation.compareSeparationGaps(candidate, best);
+        const order = AutoMovieGeometrySeparationOperations.compareSeparationGaps(candidate, best);
         if (order > 0 || (order === 0 && index > nearest)) continue;
       }
       nearest = index;
@@ -117,26 +125,32 @@ export function readBallDistanceToSurface(
     // Only the unsigned nearest distance bounds the remaining boxes,
     // even for a point inside. Round at most once per improving leaf.
     if (top > 0 && best && best !== previous) {
-      Separation.roundSeparationGrid(best, work.separation.sphere, Infinity);
+      AutoMovieGeometrySeparationOperations.roundSeparationGrid(best, work.separation.sphere, Infinity);
       limit = Math.min(limit, upperSum(work.separation.sphere.far, radius));
     }
   }
-  if (!best) return false;
+  if (!best) {
+    if (excluded < Infinity) out.near = lowerSum(excluded, -radius);
+    return false;
+  }
   const { found } = work.separation;
   let signed = type === "inside" && best.direction
     ? { ...best, direction: best.direction.map((v) => -v) }
     : wrong ? { ...best, interior: true } : best;
-  Separation.roundSeparationGrid(signed, out, within, found);
+  AutoMovieGeometrySeparationOperations.roundSeparationGrid(signed, out, within, found);
   if (closedMesh && best.squared !== 0n &&
     Math.abs(out.distance + radius) <= error + 4 * Number.EPSILON * radius) {
     const inside = insidePlacedSurface(b, atB, a.corners, atA, places, point, error, stack, projection?.frame,
       projection && ((start) => projection!.corners((start - corners) / 9)));
     if ((inside === (type === "apart")) !== wrong) {
       signed = wrong ? best : { ...best, interior: true };
-      Separation.roundSeparationGrid(signed, out, within, found);
+      AutoMovieGeometrySeparationOperations.roundSeparationGrid(signed, out, within, found);
     }
   }
-  if (out.near >= within) return false;
+  if (out.near >= within) {
+    if (excluded < Infinity) out.near = Math.min(out.near, lowerSum(excluded, -radius));
+    return false;
+  }
   if (a.spread > 0) out.far = upperSum(out.far, a.spread);
   else if (!a.enclosure && out.near !== out.far) work.trialGap = signed;
   out.normal.x = found[0]!;
@@ -151,7 +165,10 @@ export function readBallDistanceToSurface(
   return true;
 
   function open(node: number, lower: number): void {
-    if (lower > limit) return;
+    if (lower > limit) {
+      excluded = Math.min(excluded, lower);
+      return;
+    }
     stack[top++] = node;
     stack[top++] = lower;
   }
@@ -161,7 +178,12 @@ export function readBallDistanceToSurface(
       const u = tree[start + k]!, v = tree[start + 3 + k]!, w = tree[start + 6 + k]!;
       const p = point[k]!;
       const gap = Math.max(Math.min(u, v, w) - p, p - Math.max(u, v, w));
-      if (gap < Infinity && gap - (error + 4 * Number.EPSILON * gap) > limit) return true;
+      if (gap <= limit || gap === Infinity) continue;
+      const lower = gap - (error + 4 * Number.EPSILON * gap);
+      if (lower > limit) {
+        excluded = Math.min(excluded, lower);
+        return true;
+      }
     }
     return false;
   }

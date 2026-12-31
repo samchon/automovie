@@ -170,9 +170,9 @@ export function declareMousePart(
       },
     },
     sites: {
-      leftButton: push(1),
-      rightButton: push(-1),
-      scrollWheel: {
+      leftButtonPush: push(1),
+      rightButtonPush: push(-1),
+      scrollWheelGrip: {
         at: [0, plus(axle[1], wheelRadius), axle[2]],
         surface: { type: "point" },
         matter: "rubber",
@@ -206,6 +206,7 @@ export function declareMousePart(
     },
     rig: {
       symmetries: sidesAlike([
+        ["leftButtonPush", "rightButtonPush"],
         ["leftButton", "rightButton"],
         ["leftClick", "rightClick"],
       ]),

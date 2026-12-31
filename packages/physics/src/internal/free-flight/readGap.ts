@@ -12,12 +12,13 @@ import { placeMove } from "./placeMove";
  * clearance reader or filling all solids on every call.
  */
 export function readGap(
-  { report, links, solids, gapReader, gapPlaces }: IFlightCase,
+  { report, links, solids, gapReader, gapPlaces, work }: IFlightCase,
   move: AutoMoviePhysicsInfluencePreparing.IMove | Float64Array,
   solid: number,
   second: number,
   side: "left" | "right" = "right",
 ): IFlightTouch {
+  work?.debit("operations");
   if (gapReader && gapPlaces && links) {
     if (gapReader.isValidPair("apart", solid + 1, 0, gapPlaces.length)) {
       placeMove(move, second, gapPlaces, 0);

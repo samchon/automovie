@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { frontEdgeSeat } from "../part-templates/frontEdgeSeat";
 import type { ITackBearer } from "../tack-parts/ITackBearer";
 import { declareHarnessFitting } from "../tack-parts/declareHarnessFitting";
@@ -46,7 +46,7 @@ export function declareTackFittings(
               trunk: {
                 sites: {
                   seat: frontEdgeSeat(
-                    placeOnBack(figure, 0, 0, M.times(0.5, bareback.seatSize)),
+                    placeOnBack(figure, 0, 0, MEASURE.times(0.5, bareback.seatSize)),
                     bareback.seatWidth,
                     bareback.seatSize,
                   ),
@@ -70,7 +70,7 @@ export function declareTackFittings(
           declareReinsFitting(
             bearer,
             reins,
-            harness !== undefined ? M.plus(figure.head.radius, harness.strap) : undefined,
+            harness !== undefined ? MEASURE.plus(figure.head.radius, harness.strap) : undefined,
           ),
         ]
       : []),

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import type { ILooseEndAlong } from "./ILooseEndAlong";
 import { solveCubicBetween } from "./solveCubicBetween";
@@ -15,8 +15,8 @@ export function listPassed(
   if (reaches.length < 2) return [];
   const count = repeats?.count ?? 1;
   const rise = repeats?.rise[0] ?? 0;
-  const low = Cubic.locateCurvePiece(times, start, "left", count);
-  const high = Cubic.locateCurvePiece(times, end, "right", count);
+  const low = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, start, "left", count);
+  const high = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, end, "right", count);
   const found: number[] = [];
   // A repeated piece has the same turns every time. Its values at a turn are monotone
   // in the pass number, so only the passes straddling a cord point need a root.
@@ -31,7 +31,7 @@ export function listPassed(
     const c1 = coefficients[base + 1]!;
     const c2 = coefficients[base + 2]!;
     const c3 = coefficients[base + 3]!;
-    const turns = [0, ...Cubic.cubicTurns(coefficients, base, 0, length), length];
+    const turns = [0, ...AutoMovieGeometryCubicPieceOperations.cubicTurns(coefficients, base, 0, length), length];
     const change = (t: number): number => t * (c1 + t * (c2 + t * c3));
     for (let k = 1; k < turns.length; ++k) {
       const begin = turns[k - 1]!;
@@ -53,7 +53,7 @@ export function listPassed(
           const top = most(pass);
           if (bottom > stop || top < stop) break;
           if (bottom === top) continue;
-          const origin = Cubic.curveKnotSecond(times, piece, pass);
+          const origin = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, piece, pass);
           const within = Math.max(SHARE_TOLERANCE * length, Number.EPSILON * Math.max(1, Math.abs(origin), length));
           const second = origin + solveCubicBetween([pass * rise + c0 - stop, c1, c2, c3], begin, finish, within);
           if (second >= start && second <= end) found.push(second);

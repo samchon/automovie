@@ -3,6 +3,9 @@
  * `along`, or `perimeter` and `ratio`.
  */
 export interface IAutoMovieModelOvalSection {
+  /** Centre offset in local [X, Z] metres. Omission centres the section on its axis. */
+  readonly middle?: readonly [x: number, z: number];
+
   /**
    * Semi-axis toward the model's lateral X, metres.
    *

@@ -103,8 +103,30 @@ export interface IAutoMovieStagedMotion {
    * sets or continues environment axes. Absent when no environment axes change.
    */
   readonly environmentStates?: readonly IAutoMovieStagedMotion.IEnvironmentState[];
+
+  /**
+   * Accepted claims on placements of named ground bodies, in declaration order.
+   * An empty list means every claim failed. Absent when the compiler did not
+   * bind claims here, including a part scene that already placed its bodies.
+   */
+  readonly replacements?: readonly IAutoMovieStagedMotion.IReplacement[];
 }
 export namespace IAutoMovieStagedMotion {
+  /** One occurrence shared by the moving body, picture, light and obstacle. */
+  export interface IReplacement {
+    /** Id of the body taking over. */
+    readonly body: string;
+
+    /** Id of the body whose environment supplied this placement. */
+    readonly ground: string;
+
+    /** Literal path in the compiled environment, including repeat segments. */
+    readonly path: readonly [string, ...string[]];
+
+    /** Repeat selections in path order. */
+    readonly iterations: readonly number[];
+  }
+
   /** What a partial play left out of one body between two cuts. */
   export interface IUnread {
     /** Number of the body in the motion. */

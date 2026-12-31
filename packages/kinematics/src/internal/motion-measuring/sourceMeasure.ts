@@ -109,6 +109,7 @@ export function sourceMeasure(
         interval,
         resolution,
         shortest,
+          sharedTrack,
       );
     case "solids":
       return order === 0

@@ -164,7 +164,7 @@ export function fitRates(
     (borderSpeed(staging.statements[statement]!, timed.schedule.seconds, second, "left") ?? 0) !== 0);
   const unit: string = `${staging.staging.id}/${nameSecond(timed, second)}/rates`;
   const positions = positionsOf();
-  const plan = prepareSolvePlan((asked) => passes.orderSolve(asked));
+  const plan = prepareSolvePlan((asked) => passes.orderSolve(asked), passes.weighRig);
   const written = statedUntil(timed, second);
   let reported = target.reported;
   const tell: ITimed["passes"]["tell"] = (...args) => {

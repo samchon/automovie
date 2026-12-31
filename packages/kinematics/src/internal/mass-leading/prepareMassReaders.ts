@@ -5,11 +5,13 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { stagingFinding } from "../finding-placing/stagingFinding";
 import { readPose } from "../frame-moving/readPose";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IMassReader } from "./IMassReader";
-import { joinMasses } from "./joinMasses";
-import { sweepMasses } from "./sweepMasses";
+import type { IMassState } from "./IMassState";
+import { joinActions } from "./joinActions";
+import { sweepMassValues } from "./sweepMassValues";
 
 /**
  * Prepare to read any bodies and their common mass from one movement.
@@ -39,18 +41,38 @@ export function prepareMassReaders(
         side,
       });
       if (!pose.success) return pose;
-      const own: readonly IAutoMovieResolvedPose.IBody[] = bodies.map(
-        (body) => pose.value.bodies.find((one) => one.body === body)!,
-      );
-      const masses: ReturnType<typeof sweepMasses> = sweepMasses(
+      // readPose keeps the requested order and omits bodies without a root.
+      const own = pose.value.bodies;
+      if (own.length !== bodies.length) {
+        const missing = bodies.find((body, index) => own[index]?.body !== body)!;
+        return {
+          success: false,
+          value: null,
+          errors: [stagingFinding({
+            kind: "missing",
+            segments: ["bodies", missing],
+            value: second,
+            expected: "A root for each body in the common mass",
+            reason: `The place of ${staging.bodies[missing]!.id} is unknown on the ${side} at ${second} s.`,
+            fix: "Give the body a root or a hold throughout the phase.",
+          })],
+        };
+      }
+      const actions: IMassState[] = [];
+      const masses = sweepMassValues(
         passes,
         staging,
         own,
+        "actionInertia",
+        (one) => {
+          actions.push(one.action!);
+          return one.inertia!;
+        },
       );
       return masses.success
         ? {
             success: true,
-            value: { pose: pose.value, masses: masses.value, mass: joinMasses(masses.value, own) },
+            value: { pose: pose.value, masses: masses.value, mass: joinActions(actions) },
           }
         : masses;
     };
@@ -64,7 +86,7 @@ export function prepareMassReaders(
     };
   };
   return (bodies) => {
-    const own: readonly number[] = [...bodies];
+    const own: readonly number[] = [...new Set(bodies)];
     // The masses are summed in the order of the bodies, so another order is another reading.
     const key: string = own.join();
     const reader: IMassReader = readers.get(key) ?? prepare(own);

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShoppingTrolley as Trolley } from "../../../models/vehicles/land/AutoMovieArchetypeShoppingTrolley";
+import type { AutoMovieArchetypeShoppingTrolley } from "../../../models/vehicles/land/AutoMovieArchetypeShoppingTrolley";
 import { figureOptions } from "../../authored-measures/figureOptions";
 import { CART_COLORS } from "../../wheeled-carriages/CART_COLORS";
 import { CART_MODELS } from "../../wheeled-carriages/CART_MODELS";
@@ -49,7 +49,7 @@ const CASTORS = [
  * one bar across its back by which it is pushed toward `+Z`.
  */
 export function declareShoppingTrolleyPart(
-  params: Trolley.IPartParams = {},
+  params: AutoMovieArchetypeShoppingTrolley.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { castor, rearCastors = "swivel", wires, colors, drawings, ...stated } = params;
   const paint: CartPaint = { ...CART_COLORS, ...colors };
@@ -70,9 +70,9 @@ export function declareShoppingTrolleyPart(
 
 function trolley(
   free: boolean,
-  wires: Partial<Trolley.IWires>,
+  wires: Partial<AutoMovieArchetypeShoppingTrolley.IWires>,
   paint: CartPaint,
-  drawings: Trolley.IPartParams["drawings"],
+  drawings: AutoMovieArchetypeShoppingTrolley.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const S = CART_SIZE;
   const { width, handleHeight, handleSpacing, castorSetback, wire } = S;
@@ -193,10 +193,10 @@ function trolley(
 
 /** The drawn wires over the floor and the four sides of a basket, which weigh nothing. */
 function basketWires(
-  count: Partial<Trolley.IWires>,
+  count: Partial<AutoMovieArchetypeShoppingTrolley.IWires>,
   basket: Readonly<Record<"side" | "back" | "front" | "floor" | "rim", PartMeasure>>,
   color: string,
-  drawings: Trolley.IPartParams["drawings"],
+  drawings: AutoMovieArchetypeShoppingTrolley.IPartParams["drawings"],
 ): Readonly<Record<string, IPartFixture>> {
   const { side, back, front, floor, rim } = basket;
   const { wire, wirePitch } = CART_SIZE;
@@ -214,7 +214,7 @@ function basketWires(
   const row = (
     name: "wiresAlong" | "wiresAcross" | "wiresUp",
     run: PartMeasure,
-    axis: keyof Trolley.IWires,
+    axis: keyof AutoMovieArchetypeShoppingTrolley.IWires,
     space: "between" | "start",
   ) => {
     const n = count[axis];

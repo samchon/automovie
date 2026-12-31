@@ -1,10 +1,4 @@
-import {
-  apply as applyMatrix3,
-  determinantOfRows as determinantOfRowsMatrix3,
-  multiply as multiplyMatrix3,
-  skew as skewMatrix3,
-  transpose as transposeMatrix3,
-} from "../../internal/matrix/matrix3";
+import * as matrix3 from "../../internal/matrix/matrix3";
 
 /**
  * Finite row-major 3-by-3 algebra for original-design numerical consumers.
@@ -26,7 +20,7 @@ export namespace AutoMovieGeometryMatrix3 {
   export function determinantOfRows(
     rows: readonly (readonly number[])[],
   ): number {
-    return determinantOfRowsMatrix3(rows);
+    return matrix3.determinantOfRows(rows);
   }
 
   /**
@@ -37,7 +31,7 @@ export namespace AutoMovieGeometryMatrix3 {
    * nine-element matrix. A wrong length throws.
    */
   export function skew(vector: readonly number[]): number[] {
-    return skewMatrix3(vector);
+    return matrix3.skew(vector);
   }
 
   /**
@@ -51,7 +45,7 @@ export namespace AutoMovieGeometryMatrix3 {
     left: readonly number[],
     right: readonly number[],
   ): number[] {
-    return multiplyMatrix3(left, right);
+    return matrix3.multiply(left, right);
   }
 
   /**
@@ -61,7 +55,7 @@ export namespace AutoMovieGeometryMatrix3 {
    * throws.
    */
   export function transpose(matrix: readonly number[]): number[] {
-    return transposeMatrix3(matrix);
+    return matrix3.transpose(matrix);
   }
 
   /**
@@ -75,6 +69,6 @@ export namespace AutoMovieGeometryMatrix3 {
     matrix: readonly number[],
     vector: readonly number[],
   ): [number, number, number] {
-    return applyMatrix3(matrix, vector);
+    return matrix3.apply(matrix, vector);
   }
 }

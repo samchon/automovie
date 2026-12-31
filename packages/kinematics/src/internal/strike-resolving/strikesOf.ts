@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieMotionInterval,
@@ -19,7 +19,8 @@ import { rigidFrame } from "../frame-moving/rigidFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import { isRunAt } from "../loose-running/isRunAt";
 import { statementInterval } from "../schedule-setting/statementInterval";
-import { beforeCut, meetsAtCut } from "../staged-motion/beforeCut";
+import { beforeCut } from "../staged-motion/beforeCut";
+import { meetsAtCut } from "../staged-motion/meetsAtCut";
 import type { IStrike } from "./IStrike";
 
 /**
@@ -161,7 +162,7 @@ export function strikesOf(
         moves === undefined || moves === own,
         moves === undefined || (moves !== "none" && moves !== own),
       ],
-      holds: law.type === "stick" ? Reading.DIRECTION_NAMES : [],
+      holds: law.type === "stick" ? AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES : [],
     };
   }
 
@@ -204,7 +205,7 @@ export function strikesOf(
       answers: [true, true] as const,
     };
     const hold: ReturnType<typeof holdOf> = holdOf(staging, statement);
-    const holds: IStrike["holds"] = Reading.DIRECTION_NAMES.filter((name) => {
+    const holds: IStrike["holds"] = AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.filter((name) => {
       const direction = hold[name];
       return name !== "y" && (direction === undefined || direction.type === "held" || direction.type === "kept");
     });

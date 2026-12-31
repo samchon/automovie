@@ -1,5 +1,7 @@
 import type { IHumanSkinSketch } from "./IHumanSkinSketch";
-import { DIGIT_EXIT, readDigitSection, readHumanWeb } from "./shared-topology/readHumanWeb";
+import { DIGIT_EXIT } from "./shared-topology/DIGIT_EXIT";
+import { readDigitSection } from "./shared-topology/readDigitSection";
+import { readHumanWeb } from "./shared-topology/readHumanWeb";
 
 /**
  * Bound the palm blend by the narrowest web at the free shafts. Project the

@@ -3,18 +3,18 @@ import { it } from "vitest";
 import { nclose } from "@automovie/config";
 
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
-import { AutoMovieArchetypeFootwear as Foot } from "./AutoMovieArchetypeFootwear";
-import { AutoMovieArchetypeGarmentFabric as F } from "./AutoMovieArchetypeGarmentFabric";
-import { AutoMovieArchetypeGarmentClosure as C } from "./AutoMovieArchetypeGarmentClosure";
+import { AutoMovieArchetypeFootwear } from "./AutoMovieArchetypeFootwear";
+import { AutoMovieArchetypeGarmentFabric } from "./AutoMovieArchetypeGarmentFabric";
+import { AutoMovieArchetypeGarmentClosure } from "./AutoMovieArchetypeGarmentClosure";
 
-const params: Foot.IParams = {
+const params: AutoMovieArchetypeFootwear.IParams = {
   length: 0.26, width: 0.09, height: 0.065, vamp: 0.1, tongue: 0.09, density: 0.2, allowance: 0.002,
-  sole: F.declare({ preset: "blackDenim" }), counter: F.declare({ preset: "ponteRoma" }),
+  sole: AutoMovieArchetypeGarmentFabric.declare({ preset: "blackDenim" }), counter: AutoMovieArchetypeGarmentFabric.declare({ preset: "ponteRoma" }),
 };
 
 it("sews the flexible sole and upper around a laced throat with a free tongue", () => {
-  const cut = cutGarment(Foot.draft(undefined, { ...params, fastenings: [
-    C.lacing({ id: "lace", pairs: [0.05, 0.08].map((x) => ({
+  const cut = cutGarment(AutoMovieArchetypeFootwear.draft(undefined, { ...params, fastenings: [
+    AutoMovieArchetypeGarmentClosure.lacing({ id: "lace", pairs: [0.05, 0.08].map((x) => ({
       left: { panel: "left", point: { x, y: 0.06 } }, right: { panel: "right", point: { x: 0.26 - x, y: 0.06 } },
     })) }),
   ] }));
@@ -29,7 +29,7 @@ it("sews the flexible sole and upper around a laced throat with a free tongue", 
 
 it("fits both quarters to a changed vamp and preserves the sole, counter and free tongue", () => {
   const options = { ...params, width: 0.1, length: 0.28, height: 0.07, vamp: 0.12, tongue: 0.08 };
-  const cut = cutGarment(Foot.draft(undefined, options));
+  const cut = cutGarment(AutoMovieArchetypeFootwear.draft(undefined, options));
   assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
   const { outlines, pattern, topology } = cut.value;
   assert.deepEqual(cut.value.closures, []);
@@ -53,6 +53,6 @@ it("fits both quarters to a changed vamp and preserves the sole, counter and fre
 });
 
 it("rejects a vamp that leaves no throat", () => {
-  const cut = cutGarment(Foot.draft(undefined, { ...params, vamp: 0.26 }));
+  const cut = cutGarment(AutoMovieArchetypeFootwear.draft(undefined, { ...params, vamp: 0.26 }));
   assert.ok(!cut.success && cut.errors.some((e) => e.path.includes("vamp")));
 });

@@ -1,14 +1,14 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWalker as Walker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
+import type { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 
 /** The same seat, lever and axle clearances apply to a mounted rollator. */
 export function rollatorFits(
-  made: Walker.IRollatorBuild,
-): readonly IAutoMovieModelConstraint<Exclude<Walker.RollatorDimension, "mass">>[] {
+  made: AutoMovieArchetypeWalker.IRollatorBuild,
+): readonly IAutoMovieModelConstraint<Exclude<AutoMovieArchetypeWalker.RollatorDimension, "mass">>[] {
   const { grip: gripWidth, lever, rod } = made;
   return [
     {

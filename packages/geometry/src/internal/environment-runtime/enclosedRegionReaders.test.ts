@@ -7,7 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { it } from "vitest";
 
-import { AutoMovieGeometryEnvironment as Environment } from "../../environment/AutoMovieGeometryEnvironment";
+import { AutoMovieGeometryEnvironment } from "../../environment/AutoMovieGeometryEnvironment";
 import { prepareAxisAngle } from "../rotation/quaternion";
 import { digestTestContent } from "../test/model/digestTestContent";
 import { buildEnclosedRegion } from "./buildEnclosedRegion";
@@ -30,7 +30,7 @@ function installed(source: IAutoMovieEnvironmentDeclaration) {
   const registry = {
     register: (definition: Definition) => (_: unknown, asked: unknown) => definition.execute(context, asked),
   } as unknown as IAutoMovieCompilerRegistry;
-  return Environment.install(registry)({
+  return AutoMovieGeometryEnvironment.install(registry)({
     run: (_: unknown, ask: (context: unknown) => unknown) => ask(context),
   } as unknown as IAutoMovieCompilerRequest);
 }
@@ -146,16 +146,16 @@ it("reads a raised shutter through installed faces, route graph and sight findin
     const faces = env.roomFaces({ environment: compiled.value, spaceId: "set/room" });
     assert.ok(graph.success && faces.success);
     assert.deepEqual(graph.value.portals.map((p) => [p.width, p.height]), y ? [[4, y]] : []);
-    assert.equal(Environment.measureRoomFacesVolume(faces.value).surfaceSquareMeters, 80 - 4 * y);
+    assert.equal(AutoMovieGeometryEnvironment.measureRoomFacesVolume(faces.value).surfaceSquareMeters, 80 - 4 * y);
     const rooms = [{
       spaceId: "set/room", path: ["room"] as const, faces: faces.value,
       bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 4, y: 3, z: 4 } },
       openSides: graph.value.portals,
     }];
     const point = { x: 1, y: 1, z: 1 };
-    const retained = Environment.prepareRoomLocator(rooms);
+    const retained = AutoMovieGeometryEnvironment.prepareRoomLocator(rooms);
     assert.deepEqual(retained.at(point), { spaceId: "set/room", enclosed: !y });
-    assert.deepEqual(Environment.roomOfPoint(rooms, point), retained.at(point));
+    assert.deepEqual(AutoMovieGeometryEnvironment.roomOfPoint(rooms, point), retained.at(point));
   }
 });
 
@@ -172,7 +172,7 @@ it("keeps the cap over a pillar at the junction of a hall and a vertical sweep",
   assert.equal(record.volumeCubicMeters, 53);
   const cap = record.faces.filter((face) => face.id.endsWith("/sweep/start"));
   assert.equal(cap.length, 1);
-  assert.equal(Environment.measureRoomFacesVolume(cap.map((f) => ({ ...f, openings: [] }))).surfaceSquareMeters, 1);
+  assert.equal(AutoMovieGeometryEnvironment.measureRoomFacesVolume(cap.map((f) => ({ ...f, openings: [] }))).surfaceSquareMeters, 1);
 });
 
 it("preserves the bent sweep volume under section rotations and winding", () => {
@@ -184,7 +184,8 @@ it("preserves the bent sweep volume under section rotations and winding", () => 
         spec: { sweep: { path: [{ x: 0, y: 0, z: 0 }, { x: 3, y: 0, z: 0 }, { x: 3, y: 0, z: 4 }],
           section: [...order.slice(i), ...order.slice(0, i)] } },
       });
-      assert.ok(Math.abs(record.volumeCubicMeters - 2.8) < 1e-12, String(record.volumeCubicMeters));
+      // The centroid runs 1/3 inside the turn, so mitred stretches measure (3 - 1/3) and (4 - 1/3).
+      assert.ok(Math.abs(record.volumeCubicMeters - 19 / 6) < 1e-12, String(record.volumeCubicMeters));
     }
   }
 });
@@ -220,7 +221,7 @@ it("infers a coplanar side and leaves a raised sill out of routes", () => {
   const faces = env.roomFaces({ environment: compiled.value, spaceId: "set/room" });
   assert.ok(graph.success && faces.success);
   assert.equal(graph.value.portals.length, 0);
-  assert.ok(Math.abs(Environment.measureRoomFacesVolume(faces.value).surfaceSquareMeters - 74) < 1e-12);
+  assert.ok(Math.abs(AutoMovieGeometryEnvironment.measureRoomFacesVolume(faces.value).surfaceSquareMeters - 74) < 1e-12);
 });
 
 const squareSection = [{ x: -1, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 }];
@@ -280,7 +281,7 @@ it("leaves one exterior opening after joining an open tunnel to a hall", () => {
   assert.ok(measured && Math.abs(Number(measured[1]) - 1) <= 16 * Number.EPSILON);
   const faces = env.roomFaces({ environment: result.value, spaceId: "set/room" });
   assert.ok(faces.success);
-  assert.equal(Environment.measureRoomFacesVolume(faces.value).surfaceSquareMeters, 124);
+  assert.equal(AutoMovieGeometryEnvironment.measureRoomFacesVolume(faces.value).surfaceSquareMeters, 124);
 });
 
 it("distinguishes an unknown opening boundary from measured overlap", () => {
@@ -309,7 +310,7 @@ it("clips a panel surrounded by open space without routing through it", () => {
     const faces = env.roomFaces({ environment: result.value, spaceId: "set/room" });
     const graph = env.routeGraph(result.value);
     assert.ok(faces.success && graph.success);
-    assert.equal(Environment.measureRoomFacesVolume(faces.value).surfaceSquareMeters, 72);
+    assert.equal(AutoMovieGeometryEnvironment.measureRoomFacesVolume(faces.value).surfaceSquareMeters, 72);
     const tall = graph.value.portals.filter((p) => p.height === 3);
     assert.deepEqual(tall.map((p) => [p.frame.position.x, p.width]).sort(), [[0.5, 1], [3.5, 1]]);
     assert.ok(graph.value.portals.every((p) => p.height! <= 0.5 || p.width === 1));

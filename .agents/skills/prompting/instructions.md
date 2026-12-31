@@ -6,7 +6,7 @@ Change `AGENTS.md` or a skill only on explicit user orders. Otherwise propose th
 
 ## What belongs in a skill
 
-Write only concise directions to the agent in every skill, supporting guide and shared or installed page. Omit all comments, quotations, source notes, source tags, bibliographies, provenance and commentary. Keep required front matter, functional navigation, literal identifiers and essential syntax. Convert any operative requirement into a direct instruction.
+Write only concise directions to the agent in every skill, supporting guide and shared or installed page. Omit commentary, quotations, source notes, source tags, bibliographies, provenance and non-directive comments; preserve explicit no-edit protection directives. Keep required front matter, functional navigation, literal identifiers and essential syntax. Convert any operative requirement into a direct instruction.
 
 Apply all three tests to each sentence in `AGENTS.md` or a skill.
 
@@ -16,7 +16,7 @@ Apply all three tests to each sentence in `AGENTS.md` or a skill.
    - Never delete a recorded decision for being numeric or resembling a preference.
 2. Keep only rules valid for every task of their kind. Exclude instructions specific to a session, campaign, incident, task list or fixture.
 3. State what to do or check.
-   - Remove descriptions of current implementations, such as constants, formulas, API call order, revision hashes or folder listings.
+   - Remove descriptions of current implementations, including constants, formulas, API call order, revision hashes and folder listings.
 
 When shortening, preserve every passing rule unless its [owner](structure.md#rule-ownership) already states it, an executable check enforces it or the content rules exclude it. Check that the same cases and counterexamples still lead to the same decisions.
 

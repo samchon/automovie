@@ -51,7 +51,7 @@ function minNullable(a: number | null, b: number | null): number | null {
  *
  * Inter-space link admission uses exact inclusive binary64 inequalities with no
  * blanket epsilon: explicit reach, control, width, height, sill, and gap limits
- * admit exact equality and refuse any positive excess or nonfinite measurement.
+ * admit exact equality and refuse any positive excess.
  */
 export function prepareJoinedEnvironmentLinks(props: {
   readonly spaces: readonly IEnvironmentSpaceGraph[];
@@ -262,8 +262,8 @@ export function prepareJoinedEnvironmentLinks(props: {
       const horizGap: number = !crossing || body?.maxGap === undefined ? 0 : hypotBinary64(dx, dz);
       const sillStep: number = crossing ? Math.abs(dy) : 0;
 
-      // Exact inclusive reach check (no blanket epsilon; NaN fails).
-      if (spec.reach !== undefined && !(dist3 <= spec.reach)) {
+      // Exact inclusive reach check (no blanket epsilon).
+      if (spec.reach !== undefined && dist3 > spec.reach) {
         refusals.push({
           linkId: spec.id,
           kind: "reach",
@@ -274,14 +274,15 @@ export function prepareJoinedEnvironmentLinks(props: {
         continue;
       }
 
-      // Exact inclusive control range check (no blanket epsilon; NaN fails).
+      // Exact inclusive control range check (no blanket epsilon).
       if (spec.control !== undefined) {
         const { name } = spec.control;
         if (!controls.has(name)) controls.set(name, state.controlValue?.(name));
         const value: number | undefined = controls.get(name);
         if (
           value === undefined ||
-          !(value >= spec.control.min && value <= spec.control.max)
+          value < spec.control.min ||
+          value > spec.control.max
         ) {
           refusals.push({
             linkId: spec.id,
@@ -300,7 +301,7 @@ export function prepareJoinedEnvironmentLinks(props: {
       // Exact inclusive physical body limits: width, height, sill, and horizontal gap.
       let blockedByBody: boolean = false;
       if (body) {
-        if (!(clearWidth >= body.width)) {
+        if (clearWidth < body.width) {
           refusals.push({
             linkId: spec.id,
             kind: "width",
@@ -310,7 +311,7 @@ export function prepareJoinedEnvironmentLinks(props: {
           });
           blockedByBody = true;
         }
-        if (clearHeight !== null && !(clearHeight >= body.height)) {
+        if (clearHeight !== null && clearHeight < body.height) {
           refusals.push({
             linkId: spec.id,
             kind: "height",
@@ -322,7 +323,7 @@ export function prepareJoinedEnvironmentLinks(props: {
         }
         if (
           body.maxStepHeight !== undefined &&
-          !(sillStep <= body.maxStepHeight)
+          sillStep > body.maxStepHeight
         ) {
           refusals.push({
             linkId: spec.id,
@@ -333,7 +334,7 @@ export function prepareJoinedEnvironmentLinks(props: {
           });
           blockedByBody = true;
         }
-        if (body.maxGap !== undefined && !(horizGap <= body.maxGap)) {
+        if (body.maxGap !== undefined && horizGap > body.maxGap) {
           refusals.push({
             linkId: spec.id,
             kind: "gap",

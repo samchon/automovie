@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import { asinBinary64 } from "../binary64/binary64Operations/asinBinary64";
-import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { pathValue } from "../path-tree/pathValue";
@@ -17,6 +16,7 @@ import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion";
 import { planeHeight } from "../surface-ground/planeHeight";
 import { slopeBetween } from "../surface-ground/slopeBetween";
+import { heading } from "../vectors/vector3/heading";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentState } from "./IEnvironmentState";
@@ -105,7 +105,7 @@ export function layPassage(
     )
       throw ends;
     const own = i === 0 ? frame : place(environmentFrame(
-      { ...start, y: from.y }, atan2Binary64(dx, dz) * 180 / Math.PI,
+      { ...start, y: from.y }, heading({ x: dx, z: dz }),
     ));
     return { dx, dz, run, x: dx / run, z: dz / run, own };
   });

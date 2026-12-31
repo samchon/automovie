@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 
@@ -18,7 +18,7 @@ export function isScalarNormalContact(
 ): boolean {
   return (
     contact.normal !== null &&
-    V.dot(contact.normal, contact.normal) > 0 &&
+    AutoMovieGeometryVector3.dot(contact.normal, contact.normal) > 0 &&
     !contact.slides &&
     contact.pull !== Infinity &&
     contact.friction === 0

@@ -1,9 +1,9 @@
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
-import { AutoMoviePhysicsClearancePreparing as Physics } from "@automovie/physics";
+import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
-import { AutoMovieKinematicsClearanceMeasuring as Clearance } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
 import { acceptStaged } from "../test/acceptStaged";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
@@ -29,10 +29,10 @@ test.each([4, 8])("joining %i retained rigs never prepares their shapes, even af
       }],
     })) },
   };
-  const prepare = vi.spyOn(Physics, "prepare");
+  const prepare = vi.spyOn(AutoMoviePhysicsClearancePreparing, "prepare");
   try {
     const retained = new Map([small, wide, broken].map((rig) =>
-      [rig, Clearance.prepare({ rigs: [rig] })] as const,
+      [rig, AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: [rig] })] as const,
     ));
     assert.equal(prepare.mock.calls.length, retained.size);
     const costs: number[] = [];
@@ -41,16 +41,16 @@ test.each([4, 8])("joining %i retained rigs never prepares their shapes, even af
         index === 1 || index === count - 1 ? edited : small,
       );
       prepare.mockClear();
-      const fresh = Clearance.prepare({ rigs: rigs.map((rig) => structuredClone(rig)) });
+      const fresh = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: rigs.map((rig) => structuredClone(rig)) });
       assert.equal(prepare.mock.calls.length, count);
       assert.equal(fresh.success, edited !== broken);
       if (!fresh.success) assert.deepEqual(fresh.errors.map(({ segments }) => segments[1]), [1, count - 1]);
 
       const parts = rigs.map((rig) => retained.get(rig)!);
-      const bodies = Physics.join({ parts: parts.map(({ value }) => value.bodies) });
+      const bodies = AutoMoviePhysicsClearancePreparing.join({ parts: parts.map(({ value }) => value.bodies) });
       prepare.mockClear();
       let reads = 0;
-      const joined = Clearance.join({
+      const joined = AutoMovieKinematicsClearanceMeasuring.join({
         parts: parts.map((part) => ({ ...part, get value() { ++reads; return part.value; } })),
         bodies,
       });
@@ -60,7 +60,7 @@ test.each([4, 8])("joining %i retained rigs never prepares their shapes, even af
       assert.deepEqual(joined, fresh);
       for (const [index, part] of parts.entries()) assert.equal(joined.value.rules[index], part.value.rules[0]);
 
-      const direct = Clearance.prepare({ rigs });
+      const direct = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs });
       assert.deepEqual(direct, fresh);
       costs.push(prepare.mock.calls.length);
     }

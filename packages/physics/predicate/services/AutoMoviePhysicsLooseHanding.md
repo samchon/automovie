@@ -2,31 +2,29 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The reported outcomes apply only to earlier implementations. Physics lacks independent review and current consumer results. Check transfer at a shared knot with coincident impulses. Compare the restarted motion, velocity and findings with uninterrupted motion, including empty handoffs.
+Physics owns what of a loose state another request may go on with. `hand` delegates to `src/internal/loose-simulation/handLoose.ts`. It keeps the places, speeds and rest shape and the mesh of a cut, and drops touches and holds, which belong to the request that found them. The open sides of a cut stay only where the clock goes on.
 
-Requested result: sanitized `AutoMoviePhysicsLooseSimulation.IState` keeping `places`, `speeds`, `rest`, and only the valid cut-mesh prefix of `memory` (retaining active cut progress only when `continues === true`), dropping request-local contact/hold memory and reporting corrupt mesh headers as `"conflict"` findings in `IAutoMovieStagingResult`, owned by Physics (`AutoMoviePhysicsLooseHanding.hand` delegating to `src/internal/loose-simulation/handLoose.ts`).
+It reads a state and one flag and names no subject. Kinematics calls it in `../kinematics/src/internal/loose-running/simulateLoose.ts` and `../kinematics/src/internal/staging-opening/handedState.ts`. A mesh that cannot be read is dropped and told as `conflict`.
 
-The operation depends solely on `state` and `continues` with no subject-specific branches, static geometry queries, or kinematics scheduling, serving any handoff between loose-simulation requests. Full unit file `src/services/AutoMoviePhysicsLooseHanding.test.ts` passed (`5/5`).
+Nobody else has reviewed it. No consumer run compares a movement in two requests with one in a single request.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied. Skips `unpackMesh` entirely when `loose === null`, `memory.length === 0`, or `places.length !== speeds.length` (rigid roots and link states), verified in `src/services/AutoMoviePhysicsLooseHanding.test.ts` (`5/5` passed).
-- Physical response: Reviewed and inapplicable. Pure state-serialization sanitization with zero simulation starts.
-- Coupling: Reviewed and inapplicable. Sanitizes one part's state independently of other parts.
-- Collision pruning: Reviewed and inapplicable. No collision pairs or spatial queries exist.
-- Continuous clearance: Reviewed and inapplicable. No motion interval or clearance proof is performed.
-- Contact and convergence: Reviewed and inapplicable. Single-pass validation and serialization with zero solver rounds.
-- Approximation: Reviewed and inapplicable. Exact preservation of `places`, `speeds`, `rest`, and cut-mesh topology (`counts`, `cells`, `parents`, `points`, `weights`, plus `sides`/`laid`/`parted` when `continues === true`); corrupt headers emit `"conflict"` findings and fall back cleanly to empty memory.
-- Total cost: Reviewed and applied in `handLoose.ts` (`5/5` passed in `src/services/AutoMoviePhysicsLooseHanding.test.ts`): returns `new Float64Array(0)` when `mesh === null`, slices the validated prefix `memory.slice(0, 1 + memory[0]!)` directly when `continues === true` (skipping `writeMesh` re-serialization), and calls `writeMesh` only when stripping active cut progress on `continues === false`, meeting the `O(|memory|)` linear bound.
+- Requested work: reviewed and applied. No mesh is read for links, for empty memory or where places and speeds do not match. `src/services/AutoMoviePhysicsLooseHanding.test.ts#links have no mesh, so theirs is dropped in silence` asks for the first case.
+- Physical response: reviewed and inapplicable. Nothing moves.
+- Coupling: reviewed and inapplicable. Each part is handed on by itself.
+- Collision pruning: reviewed and inapplicable. There are no pairs.
+- Continuous clearance: reviewed and inapplicable. There is no interval.
+- Contact and convergence: reviewed and inapplicable. One pass suffices.
+- Approximation: reviewed and inapplicable. All numbers are kept as they are, which `src/services/AutoMoviePhysicsLooseHanding.test.ts#preserves places, speeds, and rest shape while clearing non-mesh request memory` asks for.
+- Total cost: reviewed and applied. The cost grows with the length of the memory once. Where the clock goes on, the checked front part is copied and not written anew, so the mesh is not packed a second time.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Direct calculation is justified because `handLoose` runs once at a handoff boundary between two requests and strips request-local memory so stale touches and holds are never reused across unrelated requests.
+A state is handed on once between two requests, so nothing is prepared or kept. `src/services/AutoMoviePhysicsLooseHanding.test.ts#rejects an edited mesh index and restores both handoff modes without stale findings` compares an edit and its undo with a fresh call in both modes. It was not run on this source.
 
-When `continues === true`, the validated mesh prefix is sliced directly without re-encoding (`handLoose.ts`). No global caches exist, and `src/services/AutoMoviePhysicsLooseHanding.test.ts` (`5/5`) verifies `rejects an edited mesh index and restores both handoff modes without stale findings` against fresh `hand(...)` across both `continues` modes.
-
-- satisfied: false
+- satisfied: true

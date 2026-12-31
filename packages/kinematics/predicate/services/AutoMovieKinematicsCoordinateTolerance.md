@@ -54,7 +54,9 @@ Reuses `coordinateTolerance` directly and stores no mutable global cache or `Wea
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Compiler calls `staging` from `defaultPartSceneTolerance.ts` after Geometry measures spatial tolerances. Kinematics supplies the shared clock tolerance independently of rig, movement and scene extent. The seven tests in `src/services/AutoMovieKinematicsCoordinateTolerance.test.ts` passed in the earlier Kinematics run (16 of 16). All five Compiler tests in `defaultPartSceneTolerance.test.ts` passed in earlier testing (30 of 30 across three files), including the missing-extent finding, slide and catch bounds and local extent under translation.
+The Compiler calls `staging` from [defaultPartSceneTolerance](../../../compiler/src/internal/session/part-model/defaultPartSceneTolerance.ts) after Geometry has measured the spatial tolerances. Kinematics adds the tolerance of the clock, which hangs on no rig, movement or extent.
+
+[The controls](../../src/services/AutoMovieKinematicsCoordinateTolerance.test.ts) are `staging composes positive finite spatial tolerances with the 0.001 s clock policy and fails closed otherwise` and `%i staging edits read each measurement once and preserve prior answers`. They have not run since the test of the two measurements was rewritten.
 
 - satisfied: true
 
@@ -64,14 +66,16 @@ Compiler calls `staging` from `defaultPartSceneTolerance.ts` after Geometry meas
 - Direct calculation: reviewed and applied. Copy distance and angle unchanged and set time to `DEFAULT_CLOCK_TOLERANCE`, 0.001 seconds.
 - Solving: reviewed and not applicable. No unknowns or time evolution enter this composition.
 - Decomposition: reviewed and applied. The spatial measurement and the clock policy have separate owners.
-- Bounds: reviewed and applied. Both components must be finite and positive. The staging test covers null, zero, a negative value, NaN, infinity and a valid pair.
-- Simplification: reviewed and applied. Two scalar checks replace any need to traverse the scene here. The 8 and 16 edit controls including the initial read observed 18 and 34 scalar reads, respectively. No scene or rig enters the function.
+- Bounds: reviewed and applied. Both components must be above zero and below infinity. The staging test covers null, zero, a negative value, infinity and a valid pair.
+- Simplification: reviewed and applied. Two scalar checks replace any need to traverse the scene here. No scene or rig enters the function. The control of 8 and 16 edits expects one read of each component for each answer.
 - Approximation: reviewed and not applicable. No trajectory or sampled law is fitted. Invalid measurements return null for the caller to diagnose.
+
+The rewritten test of the measurements and its read counts have not run yet.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The function holds no state. It copies two numbers from the supplied measurement and reads one constant. The edit tests reuse a single object with changing getters. Each change to double scale, zero, infinity and the original scale agrees with the direct expected answer, without changing any previous result. There is no prepared path or playback work here. The function runs at staging, before a motion can be read.
+The function holds no state. It copies two numbers from the supplied measurement and reads one constant. The edit tests reuse a single object with changing getters. Each change to double scale, zero, infinity and the original scale agrees with the direct expected answer, without changing any previous result. There is no prepared path or playback work here. The function runs at staging, before a motion can be read. The edit tests have not run since the test of the measurements was rewritten.
 
 - satisfied: true

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -16,20 +16,20 @@ test.each(["averageWoman", "averageMan"] as const)("the side of the hand of %s t
   const { joints, sketches } = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params, undefined, "arm");
   const [wrist, middle, index, little]: AutoMovieVector3Tuple[] =
     ["leftHand", "leftMiddleProximal", "leftIndexProximal", "leftLittleProximal"].map((joint) => joints[joint]!);
-  const bone: AutoMovieVector3Tuple = V.sub(middle!, wrist!);
-  const along: AutoMovieVector3Tuple = V.unit(bone)!;
-  const knuckles: AutoMovieVector3Tuple = V.sub(index!, little!);
-  const out: AutoMovieVector3Tuple = V.unit(V.sub(knuckles, V.scale(along, V.dot(knuckles, along))))!;
+  const bone: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(middle!, wrist!);
+  const along: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(bone)!;
+  const knuckles: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(index!, little!);
+  const out: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(knuckles, AutoMovieGeometrySolidVector.scale(along, AutoMovieGeometrySolidVector.dot(knuckles, along))))!;
   // The arm's sketch goes on into the palm. Each point runs on straight to the same one of the next section.
   const outs: number[] = PLACES.map((place) => Math.max(...["arm", "thumb"].flatMap((part) => {
     const { rows } = sketches[part]!;
     return rows.slice(1).flatMap((row, i) => row.flatMap((to, j): number[] => {
       const from: AutoMovieVector3Tuple | undefined = rows[i]![j];
       if (!from) return [];
-      const [low, high]: number[] = [from, to].map((point) => V.dot(V.sub(point, wrist!), along) - place * V.norm(bone));
-      return low! < 0 === high! < 0 ? [] : [V.dot(V.sub(V.add(from, V.scale(V.sub(to, from), low! / (low! - high!))), wrist!), out)];
+      const [low, high]: number[] = [from, to].map((point) => AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(point, wrist!), along) - place * AutoMovieGeometrySolidVector.norm(bone));
+      return low! < 0 === high! < 0 ? [] : [AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(AutoMovieGeometrySolidVector.add(from, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(to, from), low! / (low! - high!))), wrist!), out)];
     }));
   })));
-  const slopes: number[] = outs.slice(1).map((one, i) => AutoMovieGeometryMath.atan2((one - outs[i]!) / ((PLACES[i + 1]! - PLACES[i]!) * V.norm(bone)), 1) * 180 / Math.PI);
+  const slopes: number[] = outs.slice(1).map((one, i) => AutoMovieGeometryMath.atan2((one - outs[i]!) / ((PLACES[i + 1]! - PLACES[i]!) * AutoMovieGeometrySolidVector.norm(bone)), 1) * 180 / Math.PI);
   assert.ok(slopes.slice(1).every((slope, i) => Math.abs(slope - slopes[i]!) <= TURN), slopes.map((slope) => slope.toFixed(0)).join(" "));
 });

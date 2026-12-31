@@ -1,13 +1,14 @@
 import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryPlanarHull as PlanarHull,
+  AutoMovieGeometryPlanarHull,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 
 import type { ILevelSide } from "./ILevelSide";
 import type { ILoadPlace } from "./ILoadPlace";
 import type { ILoadRegion } from "./ILoadRegion";
 
-const hull = PlanarHull.prepareVertices("x", "z");
+const { horizontalDistance } = AutoMovieGeometryVector3;
+const hull = AutoMovieGeometryPlanarHull.prepareVertices("x", "z");
 
 /** Bound the hull of places, of which two that are as near as `near` count as one. */
 export function boundLoadPlaces(
@@ -16,9 +17,7 @@ export function boundLoadPlaces(
 ): ILoadRegion {
   const corners: ILoadPlace[] = [];
   for (const place of hull(places))
-    if (
-      corners.every((other) => AutoMovieGeometryMath.hypot(other.x - place.x, other.z - place.z) > near)
-    )
+    if (corners.every((other) => horizontalDistance(other, place) > near))
       corners.push(place);
   // Collapse a degenerate 1D sliver (e.g. a line segment with 1e-32 orthogonal FP noise)
   // to its two extreme endpoints so both end-cap half-planes are emitted.
@@ -66,10 +65,7 @@ export function boundLoadPlaces(
     };
   const sides: ILevelSide[] = corners.map((from, index) => {
     const to: ILoadPlace = corners[(index + 1) % corners.length]!;
-    const length: number = AutoMovieGeometryMath.hypot(
-      to.x - from.x,
-      to.z - from.z,
-    );
+    const length: number = horizontalDistance(from, to);
     const x: number = (to.z - from.z) / length;
     const z: number = (from.x - to.x) / length;
     return {

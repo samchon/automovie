@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
 import type { ILoosePose } from "./ILoosePose";
@@ -23,10 +23,10 @@ export function prepareRelations(
     return numbers[coordinate] >= 0;
   }
   const couplings: readonly ILooseRelation[] = rig.couplings.flatMap(
-    (coupling: Room.RigCoupling): readonly ILooseRelation[] => {
+    (coupling: AutoMovieGeometryRigRoomOperations.RigCoupling): readonly ILooseRelation[] => {
       const follower: number | null = chooseFollower(coupling, isLoose);
       if (follower === null) return [];
-      const leaders: readonly number[] = Room.leadersOf(coupling, follower);
+      const leaders: readonly number[] = AutoMovieGeometryRigRoomOperations.leadersOf(coupling, follower);
       if (!isLoose(follower) && !leaders.some(isLoose)) return [];
       return [
         {
@@ -34,7 +34,7 @@ export function prepareRelations(
           coordinates: [follower, ...leaders],
           bears: "holds" in coupling && coupling.holds !== undefined && isLoose(follower),
           read: (values, step) => {
-            const { value, slopes }: Room.IRigFollow = Room.followerOf(rig, coupling, follower, values, step)!;
+            const { value, slopes }: AutoMovieGeometryRigRoomOperations.IRigFollow = AutoMovieGeometryRigRoomOperations.followerOf(rig, coupling, follower, values, step)!;
             return {
               follower,
               value,

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import type { AutoMovieArchetypeUnderwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 
 /**
  * The cuts a caller may name.
@@ -17,7 +17,7 @@ import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garm
  * @reference [Reduction in Width for Stretch Blocks](https://dresspatternmaking.com/blog/reduction-in-width-for-stretch-blocks):
  *   the reduction of `close` by the stretch of the knit
  */
-export const UNDERWEAR_CUTS: Readonly<Record<"block" | "close", Underwear.ICuts>> = {
+export const UNDERWEAR_CUTS: Readonly<Record<"block" | "close", AutoMovieArchetypeUnderwear.ICuts>> = {
   block: {
     bra: {
       chest: 1.02,

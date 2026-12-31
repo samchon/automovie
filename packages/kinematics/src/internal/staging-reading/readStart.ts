@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryRigReadingOperations as Reading,
-  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBody,
@@ -33,7 +33,7 @@ export function readStart(
   start: IAutoMovieStagingBodyStart,
 ): IAutoMovieResolvedBody.IStart | null {
   const rig: IAutoMovieResolvedRig = reading.rigs[body]!;
-  const segments: Reading.ReadingPath = [...reader.segments, "start"];
+  const segments: AutoMovieGeometryRigReadingOperations.ReadingPath = [...reader.segments, "start"];
   const values: Float64Array = restValues(rig);
   const rates: Float64Array = new Float64Array(rig.coordinates.length);
   const frame: IAutoMovieResolvedFrame | null = resolveFrame(
@@ -42,13 +42,13 @@ export function readStart(
     [...segments, "in"],
     readFrame(reading, reader, [...segments, "in"], start.in),
   );
-  Reading.checkRotation(
+  AutoMovieGeometryRigReadingOperations.checkRotation(
     reading.report,
     [...segments, "place", "rotation"],
     start.place.rotation,
   );
   start.values?.forEach(({ of, axis, value, rate }, index: number): void => {
-    const place: Reading.ReadingPath = [...segments, "values", index];
+    const place: AutoMovieGeometryRigReadingOperations.ReadingPath = [...segments, "values", index];
     const use: IAutoMovieResolvedCoordinateUse | null = resolveCoordinate(
       reading,
       place,
@@ -94,10 +94,10 @@ export function readStart(
         ),
       };
   // A frame that the rig does not have is told, and the root then takes the place.
-  const layout: Reading.IRigLayout | null = bodyLayout(reading, body);
+  const layout: AutoMovieGeometryRigReadingOperations.IRigLayout | null = bodyLayout(reading, body);
   const own: IAutoMovieResolvedRig.IFixed | null = start.frame === undefined || layout === null
     ? null
-    : Reading.readRigFrame(
+    : AutoMovieGeometryRigReadingOperations.readRigFrame(
         layout,
         reading.report,
         [...segments, "frame"],
@@ -109,7 +109,7 @@ export function readStart(
         in: frame,
         place: own === null
           ? place
-          : Rigid.prepareParent(placeInRoot(rig, body, values, own))(place),
+          : AutoMovieGeometryRigidTransform.prepareParent(placeInRoot(rig, body, values, own))(place),
         values,
         rates,
         velocity: start.velocity ?? null,

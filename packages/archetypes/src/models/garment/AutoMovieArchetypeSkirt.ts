@@ -10,7 +10,7 @@ import { CHARLIE_POCKETS } from "../../internal/garment-pattern/CHARLIE_POCKETS"
 import { SKIRT_BLOCK } from "../../internal/garment-skirt/SKIRT_BLOCK";
 import { declareSkirt } from "../../internal/garment-skirt/declareSkirt";
 import { declareSkirtFromSections } from "../../internal/garment-skirt/declareSkirtFromSections";
-import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
 import type { AutoMovieArchetypeTrousers } from "./AutoMovieArchetypeTrousers";
 
 /** Unlined flared panels held at the waist, in metres, `+Y` up. */
@@ -209,7 +209,7 @@ export namespace AutoMovieArchetypeSkirt {
   }
 
   /** Join each `waist.<quarter>` port to its upper counterpart with Garment.join. */
-  export function block(input: IBlockDraft, options?: IBlockOptions): G.IBlock {
+  export function block(input: IBlockDraft, options?: IBlockOptions): AutoMovieArchetypeGarment.IBlock {
     return declareSkirt(input, options);
   }
 
@@ -228,7 +228,7 @@ export namespace AutoMovieArchetypeSkirt {
     location: IAutoMovieCompilerLocation | undefined,
     input: IDraft,
   ): IAutoMovieGarmentDeclaration {
-    return G.draft(location, {
+    return AutoMovieArchetypeGarment.draft(location, {
       id: "skirt",
       density: input.density,
       fabric: input.fabric,

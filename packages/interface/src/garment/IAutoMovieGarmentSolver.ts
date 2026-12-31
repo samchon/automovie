@@ -191,8 +191,29 @@ export namespace IAutoMovieGarmentSolver {
      */
     readonly tolerance?: number;
 
-    /** Place in metres of each corner of each face on its flat pattern, in the order of `indices`. */
+    /**
+     * Metres in pattern axes, one place per corner in the order of
+     * `indices`. A different count gives a finding and the rest shape
+     * supplies the measurements. Two triangles sharing a particle edge
+     * at identical flat places for both endpoints in the same chart form
+     * one piece there. Their third corners must be on opposite sides of
+     * that edge, in either corner order. A whole piece may be reflected.
+     * A finding identifies triangles reversed against the majority in
+     * a piece. With equal counts it identifies the clockwise triangles.
+     * A triangle with zero or unrepresentable
+     * area is reported and contributes neither mass nor resistance.
+     * The binding remains usable beside these findings.
+     */
     readonly flat: readonly IAutoMovieVector2[];
+
+    /**
+     * Pattern chart identifier per triangle in index triple order.
+     * Different identifiers separate sewn pieces even at identical local
+     * coordinates. Without identifiers only the flat places distinguish
+     * pieces along a shared edge. A different count from the triangles
+     * gives a finding and the binding ignores the identifiers.
+     */
+    readonly charts?: readonly string[];
 
     /**
      * Unit warp direction of each triangle in flat pattern axes, as x, y, 0 in
@@ -203,6 +224,24 @@ export namespace IAutoMovieGarmentSolver {
 
     /** Greatest admitted extension of the fabric over the flat pattern. */
     readonly stretch: number;
+
+    /**
+     * Restrict which faces may carry specified particles. Particle numbers
+     * index XYZ triples in this surface. Face numbers index the original
+     * triangle triples of the neutral surface given to prepareCarrying.
+     * A particle in several groups may use the union of their faces.
+     * Repeated references have no further effect. The full surface still
+     * participates in clearance. The nearest eligible middle surface
+     * carries the particle even where thickness varies. An omitted or
+     * empty list and unlisted particles use ordinary selection. Unknown
+     * references and groups without usable faces give findings. Valid
+     * references still count. If a listed particle has no usable face
+     * across all its groups, binding returns a null value.
+     */
+    readonly carriers?: readonly {
+      readonly particles: readonly number[];
+      readonly faces: readonly number[];
+    }[];
 
     /** Both ends of the supported runs and all particles held within their stated depth. */
     readonly held: readonly number[];

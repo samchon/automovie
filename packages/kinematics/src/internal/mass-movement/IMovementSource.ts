@@ -5,6 +5,7 @@ import type {
   IAutoMovieTolerance,
 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IRelationSide } from "./IRelationSide";
@@ -15,6 +16,9 @@ import type { preparePhasePlacing } from "./preparePhasePlacing";
 export interface IMovementSource {
   /** The staging that was read. */
   readonly staging: IAutoMovieResolvedStaging;
+
+  /** The same staging without request-local readers, shared by all transported contacts. */
+  readonly declared?: () => IAutoMovieResolvedStaging;
 
   /** Its seconds and its phases. */
   readonly schedule: IAutoMovieResolvedSchedule;
@@ -36,6 +40,9 @@ export interface IMovementSource {
 
   /** One set of movement cuts and joint speed bounds for each fitted frame. */
   readonly spansOf?: (side: IRelationSide) => ReturnType<typeof listContactSpans>;
+
+  /** Weighs the links of each rig once for a reader that asks at many of its seconds. */
+  readonly weigh?: AutoMovieKinematicsContactReading.IProps["weigh"];
 
   /** The relations that carry a body in the phase, for a reader that asks at many of its seconds. */
   readonly carriers?: () => readonly AutoMovieKinematicsFrameReading.IRelation[];

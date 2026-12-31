@@ -32,7 +32,6 @@ export const placeLedger = [
   { key: "AutoMovieArchetypeSpace.terrain", owner: "environments", target: "AutoMovieEnvironmentSite.terrain" },
   { key: "IAutoMovieArchetypeEnvironmentBuildingFootprint", owner: "environments", target: "IAutoMovieEnvironmentBuildingFootprint" },
   { key: "IAutoMovieArchetypeEnvironmentBuildingPoint", owner: "environments", target: "IAutoMovieEnvironmentBuildingPoint" },
-  { key: "AutoMovieArchetypeEnvironmentRide.coasterCar", owner: "archetypes", target: "AC39:CoasterCar.create" },
   { key: "AutoMovieArchetypeCoasterCar.create", owner: "archetypes", target: "AC39:CoasterCar.create" },
   { key: "AutoMovieArchetypeCoasterCar.part", owner: "archetypes", target: "AC39:CoasterCar.part" },
 ];

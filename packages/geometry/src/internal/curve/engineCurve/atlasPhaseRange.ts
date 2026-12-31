@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieBicubicAtlasRegistry64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasRegistry64";
-import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
+import { phase } from "../engineCanonicalBoundary64/phase";
 
 /** Indices of the sorted samples in a closed binding, in canonical order. */
 export function atlasPhaseRange(
@@ -23,7 +23,7 @@ export function atlasPhaseRange(
       const sample: IAutoMovieCanonicalBoundaryPhase64 = samples[mid]!;
       // Different dyadics can round to the same endpoint.
       const order: number = sample.value === value
-        ? compare(sample, exact ??= canonicalPhase64(lower, upper, after ? 1 : 0))
+        ? compare(sample, exact ??= phase(lower, upper, after ? 1 : 0))
         : sample.value - value;
       if (order < 0 || (after && order === 0)) left = mid + 1;
       else right = mid;

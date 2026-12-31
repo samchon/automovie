@@ -45,7 +45,7 @@ export function rolledAt(
       seconds,
       number,
     );
-    if (!(start < second && second <= end)) continue;
+    if (start >= second || second > end) continue;
     const there: IAutoMovieRigidTransform | null = place(
       {
         staging: passes.prepareSurfaces(staging),

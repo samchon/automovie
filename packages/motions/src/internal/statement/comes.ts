@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
-import { after as exactly } from "./after";
+import * as afterModule from "./after";
 import { isMoment } from "./isMoment";
 
 /**
@@ -17,7 +17,7 @@ export function comes(
   after: IAutoMovieInstantReference,
   when: AutoMovieMotionWhen,
 ): Omit<IAutoMovieStagingInstant, "location"> {
-  if (when === 0) return exactly(id, after, 0);
+  if (when === 0) return afterModule.after(id, after, 0);
   return isMoment(when)
     ? {
         type: "instant",

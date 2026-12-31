@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
 } from "@automovie/geometry";
 import type { IAutoMovieQuaternion, IAutoMovieTrack, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -20,9 +20,9 @@ interface ICurve {
 const scale = (q: Turn, k: number): Turn => ({ x: q.x * k, y: q.y * k, z: q.z * k, w: q.w * k });
 const add = (p: Turn, q: Turn): Turn => ({ x: p.x + q.x, y: p.y + q.y, z: p.z + q.z, w: p.w + q.w });
 const conjugate = (q: Turn): Turn => ({ x: -q.x, y: -q.y, z: -q.z, w: q.w });
-const norm = (q: Turn) => M.hypot(q.x, q.y, q.z, q.w);
-const up = (x: number) => x >= Number.MAX_VALUE ? Infinity : M.adjacentFloat64(x, true);
-const down = (x: number) => x <= -Number.MAX_VALUE ? -Infinity : M.adjacentFloat64(x, false);
+const norm = (q: Turn) => AutoMovieGeometryMath.hypot(q.x, q.y, q.z, q.w);
+const up = (x: number) => x >= Number.MAX_VALUE ? Infinity : AutoMovieGeometryMath.adjacentFloat64(x, true);
+const down = (x: number) => x <= -Number.MAX_VALUE ? -Infinity : AutoMovieGeometryMath.adjacentFloat64(x, false);
 
 // gamma(n) bounds n rounded operations on an absolute sum. Use a full
 // spacing per operation and include a subnormal step for each component.
@@ -85,7 +85,7 @@ function multiply(a: Row, b: Row): Row {
   for (let i = 0; i < a.length; ++i)
     for (let j = 0; j < b.length; ++j) {
       const weight = left[i]! * right[j]! / total[i + j]!;
-      result[i + j] = add(result[i + j]!, scale(Q.multiply(a[i]!, b[j]!), weight));
+      result[i + j] = add(result[i + j]!, scale(AutoMovieGeometryQuaternion.multiply(a[i]!, b[j]!), weight));
     }
   return result;
 }
@@ -102,7 +102,7 @@ function compose(a: ICurve, b: ICurve): ICurve {
   if (n > 3) {
     const edge = (p: Turn, q: Turn) => add(scale(p, 1 - n / 3), scale(q, n / 3));
     const cubic = [row[0]!, edge(row[0]!, row[1]!), edge(row[n]!, row[n - 1]!), row[n]!];
-    const ones = Array.from({ length: n - 2 }, () => Q.identity());
+    const ones = Array.from({ length: n - 2 }, () => AutoMovieGeometryQuaternion.identity());
     const elevated = multiply(cubic, ones);
     // Measure the actual rounded cubic. Only its elevation and the
     // subtraction used to measure the residual need an allowance.
@@ -140,16 +140,16 @@ function local(track: IAutoMovieTrack, start: number, end: number): ICurve | und
   }
   const a = at(4 * lo - 4);
   const q = at(4 * lo);
-  const dot = Q.dot(a, q);
+  const dot = AutoMovieGeometryQuaternion.dot(a, q);
   const b = dot < 0 ? scale(q, -1) : q;
   if (Math.abs(dot) > 0.9995) return { row: restrict([a, b], low, high), error: restrictionError(hull([a, b]), 1) };
   // The sine denominator cancels. A Hermite cubic misses each sine
   // weight by at most the fourth derivative times the fourth power
   // of the width divided by 384.
-  const angle = M.acos(Math.abs(dot));
+  const angle = AutoMovieGeometryMath.acos(Math.abs(dot));
   const span = (high - low) * angle;
-  const value = (t: number) => add(scale(a, M.sin((1 - t) * angle)), scale(b, M.sin(t * angle)));
-  const slope = (t: number) => add(scale(a, -M.cos((1 - t) * angle)), scale(b, M.cos(t * angle)));
+  const value = (t: number) => add(scale(a, AutoMovieGeometryMath.sin((1 - t) * angle)), scale(b, AutoMovieGeometryMath.sin(t * angle)));
+  const slope = (t: number) => add(scale(a, -AutoMovieGeometryMath.cos((1 - t) * angle)), scale(b, AutoMovieGeometryMath.cos(t * angle)));
   const p = value(low);
   const r = value(high);
   return {
@@ -173,10 +173,10 @@ export function boundClipTurns(
     if (!rotation) continue;
     const curve = local(rotation, frame.time, end);
     if (!curve) continue;
-    const above = parent < 0 ? axes : Q.multiply(axes, quaternionAt(frame.turns, 4 * parent));
+    const above = parent < 0 ? axes : AutoMovieGeometryQuaternion.multiply(axes, quaternionAt(frame.turns, 4 * parent));
     const mirror = parent < 0 ? 1 : frame.mirrors[parent]!;
-    const row = curve.row.map((q) => Q.multiply(above, mirrorClipTurn(q, mirror)));
-    const back = conjugate(Q.normalize(row[0]!));
+    const row = curve.row.map((q) => AutoMovieGeometryQuaternion.multiply(above, mirrorClipTurn(q, mirror)));
+    const back = conjugate(AutoMovieGeometryQuaternion.normalize(row[0]!));
     // The normalizing scalar is common to all controls. A perturbation
     // e of the initial vector changes its direction by at most 2e/|v|.
     const size = hull(row);
@@ -185,7 +185,7 @@ export function boundClipTurns(
     if (anchor <= localError || size === Infinity) return () => undefined;
     const direction = up(up(2 * localError / anchor) + rounding(1, 3 + 1));
     const error = up(up(localError + up(size * direction)) + productError(row, [back]));
-    source = compose({ row: row.map((q) => Q.multiply(q, back)), error }, source);
+    source = compose({ row: row.map((q) => AutoMovieGeometryQuaternion.multiply(q, back)), error }, source);
   }
   if (norm(source.row[0]!) <= source.error || norm(source.row.at(-1)!) <= source.error) return () => undefined;
   const size = hull(source.row);
@@ -201,9 +201,9 @@ export function boundClipTurns(
 }
 
 function playback(a: Turn, b: Turn, left: IAutoMovieVector3, right: IAutoMovieVector3, span: number) {
-  const end = Q.dot(a, b) < 0 ? scale(b, -1) : b;
+  const end = AutoMovieGeometryQuaternion.dot(a, b) < 0 ? scale(b, -1) : b;
   const control = (q: Turn, rate: IAutoMovieVector3, factor: number) =>
-    add(q, scale(Q.multiply({ ...rate, w: 0 }, q), factor));
+    add(q, scale(AutoMovieGeometryQuaternion.multiply({ ...rate, w: 0 }, q), factor));
   const raw = [a, control(a, left, span / 6), control(end, right, -span / 6), end];
   const size = hull(raw);
   // Two endpoints bound the absolute sum in each tangent control.
@@ -230,7 +230,7 @@ function fitsClipTurn(
   const sign = Math.sign(product[0]!.w);
   return product.every(({ x, y, z, w }) => {
     const real = down(sign * w - error);
-    const imaginary = M.hypot(x, y, z);
+    const imaginary = AutoMovieGeometryMath.hypot(x, y, z);
     return real > 0 && up(up(imaginary + rounding(imaginary, 3)) + error) <= down(real * radians / 2);
   });
 }

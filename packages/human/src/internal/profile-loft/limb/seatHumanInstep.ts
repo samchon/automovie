@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanLimbTube } from "./IHumanLimbTube";
@@ -13,7 +13,7 @@ import { gapToHumanSkin } from "./gapToHumanSkin";
  * ESTIMATE: start the turn one quarter of the ankle radius inside the
  * bones. The sides flare below the joint and beyond the ankle bones.
  */
-export function seatHumanInstep(foot: IHumanLimbTube, joint: AutoMovieVector3Tuple, half: number): IHumanLimbTube {
+export function seatHumanInstep(foot: IHumanLimbTube, joint: AutoMovieVector3Tuple, half: number, accuracyMm?: number): IHumanLimbTube {
   const [middle, height, ahead] = joint;
   const room = half / 4;
   const end = half * room / (half + room);
@@ -44,17 +44,17 @@ export function seatHumanInstep(foot: IHumanLimbTube, joint: AutoMovieVector3Tup
     at: (place, turn) => shift(foot.at(place, turn), false),
     offset: (point, delta) => {
       const start = shift(point, true);
-      return shift(foot.offset ? foot.offset(start, delta) : V.add(start, delta), false);
+      return shift(foot.offset ? foot.offset(start, delta) : AutoMovieGeometrySolidVector.add(start, delta), false);
     },
     placeOf: inverse.placeOf,
     bearing: (point, place) => {
       const own = shift(point, true);
       if (own === point) return foot.bearing(point, place);
       const frame = foot.frame(place);
-      const ray = V.sub(point, frame.origin);
-      const out = V.unit(ray);
+      const ray = AutoMovieGeometrySolidVector.sub(point, frame.origin);
+      const out = AutoMovieGeometrySolidVector.unit(ray);
       if (!out) return foot.bearing(own, place);
-      const direction = M.atan2(V.dot(ray, frame.front), V.dot(ray, frame.side)) * 180 / Math.PI;
+      const direction = AutoMovieGeometryMath.atan2(AutoMovieGeometrySolidVector.dot(ray, frame.front), AutoMovieGeometrySolidVector.dot(ray, frame.side)) * 180 / Math.PI;
       return { direction, out };
     },
     over: (point, place, contact) => {
@@ -73,13 +73,13 @@ export function seatHumanInstep(foot: IHumanLimbTube, joint: AutoMovieVector3Tup
         return gap;
       }
       const start = centre ?? foot.frame(place).origin;
-      const ray = V.sub(point, start);
+      const ray = AutoMovieGeometrySolidVector.sub(point, start);
       // A crossing towards the bone needs the length of the same ray
       // that gives its unit direction. Keep the norm and divide as in V.unit.
-      const radius = V.norm(ray);
+      const radius = AutoMovieGeometrySolidVector.norm(ray);
       if (!(radius > 0 && radius < Infinity)) {
         contact?.(hit, start);
-        return -V.norm(V.sub(start, hit));
+        return -AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(start, hit));
       }
       if (gap === 0) {
         contact?.(hit, start);
@@ -89,22 +89,17 @@ export function seatHumanInstep(foot: IHumanLimbTube, joint: AutoMovieVector3Tup
       // The image of a radius need not be straight. Intersect the
       // straight ray of the carried section with the inverse image
       // of the skin. A sloping foot can cross a different section.
-      const length = gap > 0 ? undefined : V.norm(V.sub(point, hit));
+      const length = gap > 0 ? undefined : AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(point, hit));
       const limit = length === undefined ? radius : half + length;
-      const root = gapToHumanSkin(inverse, point, out, limit, gap, ON);
+      const root = gapToHumanSkin(inverse, point, out, limit, gap, accuracyMm === undefined ? undefined : accuracyMm / 10);
       if (root !== null) {
-        contact?.(V.add(point, V.scale(out, root)), start);
+        contact?.(AutoMovieGeometrySolidVector.add(point, AutoMovieGeometrySolidVector.scale(out, root)), start);
         return -root;
       }
       // Beyond an end plane only the carried contact is available.
       contact?.(hit, start);
-      return Math.sign(gap) * (length ?? V.norm(V.sub(point, hit)));
+      return Math.sign(gap) * (length ?? AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(point, hit)));
     },
   };
 }
 
-/**
- * Residual on the original section, in millimetres: a tenth of
- * `HUMAN_SKIN_ACCURACY` (0.1 mm), matching the other seam solvers.
- */
-const ON: number = 0.01;

@@ -10,10 +10,14 @@ import { PASSAGE } from "../../../internal/statement/PASSAGE";
 import { after } from "../../../internal/statement/after";
 import { located } from "../../../internal/statement/located";
 import { sharedFrame } from "../../../internal/statement/sharedFrame";
+import { sharedNumber } from "../../../internal/statement/sharedNumber";
 import { FEET } from "../../../internal/whole-body/FEET";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { armBends } from "../../../internal/whole-body/armBends";
 import { beat } from "../../../internal/whole-body/beat";
 import { beatsOf } from "../../../internal/whole-body/beatsOf";
 import { floorWays } from "../../../internal/whole-body/floorWays";
+import type { standsOn } from "../../../internal/whole-body/standsOn";
 import { timed } from "../../../internal/whole-body/timed";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
@@ -32,7 +36,7 @@ export namespace AutoMovieMotionFloor {
   export type Onto = keyof typeof ENDS;
 
   /** The form of a person who gets down without haste. Chosen, not measured. */
-  export const FORM: floorWays.IForm = floorWays.FORM;
+  export const FORM: Readonly<Record<keyof floorWays.IForm, number>> = floorWays.FORM;
 
   /** A way down. */
   export interface IDown extends IAutoMovieMotionStart {
@@ -58,7 +62,7 @@ export namespace AutoMovieMotionFloor {
   }
 
   /**
-   * Go down and stay there. The last moment before `end` is `seated`, `supine`, `prone`, `plank` or
+   * Go down and stay there. An arm hangs or swings where its hand touches nothing. The last moment before `end` is `seated`, `supine`, `prone`, `plank` or
    * `fours`.
    */
   export function down(
@@ -66,7 +70,7 @@ export namespace AutoMovieMotionFloor {
   ): IAutoMovieStagingGroup {
     const stood: IAutoMovieInstantReference = standingAt(start.from);
     const ground: IAutoMovieFrameReference = sharedFrame("@Passage/ground", surface);
-    const way: floorWays.IWay = floorWays({ body, stood, form, ground, first })[WAYS[onto]]();
+    const way: floorWays.IWay = floorWays({ body, stood, form: formed(form), ground, first })[WAYS[onto]]();
     return course({
       ...start,
       balanced: way.balanced,
@@ -76,7 +80,7 @@ export namespace AutoMovieMotionFloor {
       ],
       beats: [
         beat("still", still),
-        ...beatsOf({ body, stood }, timed(way.positions, seconds)),
+        ...posed({ body, stood }, timed(way.positions, seconds)),
       ],
     }, seconds);
   }
@@ -94,7 +98,8 @@ export namespace AutoMovieMotionFloor {
   }
 
   /**
-   * Get up and stand on the places that both feet had, through the declared ascending way.
+   * Get up and stand on the places that both feet had, through the declared ascending way, with
+   * hanging arms at the end.
    *
    * @returns The act with the moments `begin`, the opening floor beat, the ascending beats, `stands` and `end`.
    */
@@ -103,17 +108,48 @@ export namespace AutoMovieMotionFloor {
   ): IAutoMovieStagingGroup {
     const stood: IAutoMovieInstantReference = standingAt(start.from, origin);
     const ground: IAutoMovieFrameReference = sharedFrame("@Passage/ground", surface);
-    const way: floorWays.IUpWay = floorWays({ body, stood, form, ground, lay: standingAt(start.from), first })[UP_WAYS[off]]();
+    const way: floorWays.IUpWay = floorWays({ body, stood, form: formed(form), ground, lay: standingAt(start.from), first })[UP_WAYS[off]]();
     return course({
       ...start,
       beats: [
         beat(way.start, still),
-        ...beatsOf({ body, stood }, timed(way.positions, seconds), way.start),
+        ...posed({ body, stood }, timed(way.positions, seconds), way.start),
       ],
       contacts: way.contacts,
       balanced: way.balanced,
     }, seconds);
   }
+}
+
+/** The beats of a way with the joints of every arm whose hand touches nothing. A hand that bears goes to its contact. */
+function posed(
+  who: standsOn.IStanding,
+  positions: readonly floorWays.IPosition<AutoMovieMotionWhen>[],
+  first?: string,
+): readonly AutoMovieMotionPassage.ICourse.IBeat[] {
+  return beatsOf(who, positions, first).map((given, index) => {
+    const { arms, hands = {} } = positions[index]!;
+    return {
+      ...given,
+      bends: [
+        ...(given.bends ?? []),
+        ...SIDES.filter((side) => hands[side] === undefined)
+          .flatMap((side) => armBends({ body: who.body, side }, arms)),
+      ],
+    };
+  });
+}
+
+/** The supports and joints of one way read each quantity of the form once. */
+function formed(form: floorWays.IForm): floorWays.IForm {
+  return {
+    reach: sharedNumber("@Passage/form.reach", form.reach),
+    palms: sharedNumber("@Passage/form.palms", form.palms),
+    back: sharedNumber("@Passage/form.back", form.back),
+    shank: sharedNumber("@Passage/form.shank", form.shank),
+    seat: sharedNumber("@Passage/form.seat", form.seat),
+    elbow: sharedNumber("@Passage/form.elbow", form.elbow),
+  };
 }
 
 /** Bind each override to a position, excluding the opening hold and the course boundaries. */

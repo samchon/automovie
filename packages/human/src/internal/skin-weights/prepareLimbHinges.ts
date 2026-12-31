@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
@@ -57,12 +57,12 @@ export function prepareLimbHinges(
       place.get(region.side + (arm ? "Hand" : "Foot")) ?? input.ends.get(bone)?.[0];
     if (upper === undefined || lower === undefined || !start || !joint || !end)
       return undefined;
-    const a: IAutoMovieVector3 = V.subtract(joint, start);
-    const b: IAutoMovieVector3 = V.subtract(end, joint);
-    if (V.length(a) === 0 || V.length(b) === 0) return undefined;
-    const sum: IAutoMovieVector3 = V.add(V.normalize(a), V.normalize(b));
-    if (V.length(sum) === 0) return undefined;
-    const normal: IAutoMovieVector3 = V.normalize(sum);
+    const a: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(joint, start);
+    const b: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(end, joint);
+    if (AutoMovieGeometryVector3.length(a) === 0 || AutoMovieGeometryVector3.length(b) === 0) return undefined;
+    const sum: IAutoMovieVector3 = AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.normalize(a), AutoMovieGeometryVector3.normalize(b));
+    if (AutoMovieGeometryVector3.length(sum) === 0) return undefined;
+    const normal: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(sum);
     const range = input.bones?.find((item): boolean => item.bone === bone)?.constraint?.flexion ??
       HUMAN_JOINT_LIMITS[bone as keyof typeof HUMAN_JOINT_LIMITS]?.flexion;
     if (!range) return undefined;
@@ -73,18 +73,18 @@ export function prepareLimbHinges(
     const axis: IAutoMovieVector3 | undefined = input.jointAxes?.[bone]?.flexion;
     const rotation = input.rest.find((item): boolean => item.bone === bone)?.worldRotation;
     const across: IAutoMovieVector3 | undefined = axis && rotation
-      ? V.cross(Q.rotateVector(rotation, axis), normal)
+      ? AutoMovieGeometryVector3.cross(AutoMovieGeometryQuaternion.rotateVector(rotation, axis), normal)
       : undefined;
     const hinge: IHinge = {
       joint,
       normal,
-      closing: across && V.length(across) > 0
-        ? V.scale(V.normalize(across), Math.sign(turn) * sign)
+      closing: across && AutoMovieGeometryVector3.length(across) > 0
+        ? AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.normalize(across), Math.sign(turn) * sign)
         : undefined,
       upper,
       lower,
-      proximal: V.dot(a, normal),
-      distal: V.dot(b, normal),
+      proximal: AutoMovieGeometryVector3.dot(a, normal),
+      distal: AutoMovieGeometryVector3.dot(b, normal),
       scale: 3 * AutoMovieGeometryMath.tan(Math.abs(turn) * Math.PI / 720),
       radius: 0,
       far: 0,

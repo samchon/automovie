@@ -95,6 +95,29 @@ function sphere(x: number, y: number, z: number, radius: number) {
     transform: { position: { x, y, z }, rotation: still } };
 }
 
+test("closed stations retain signed travel and an admitted graze can beat a forward exit", () => {
+  const origin = { x: 0, y: 0, z: 0 };
+  const frame = { position: origin, rotation: still };
+  const direction = { x: 1, y: 0, z: 0 };
+  const read = (...shapes: ReturnType<typeof sphere>[]) => prepareHumanoidSurfaceRayTools(
+    new Map([["hips", frame]]), { segments: [{
+      bone: "hips", neutral: frame, shapes: shapes.map((shape, i) => ({ ...shape, id: String(i) })),
+    }] },
+  );
+  const back = read(sphere(-1 - 5e-10, 0, 0, 1)).exit("hips", origin, direction);
+  assert.equal(back.x, 1 - (1 + 5e-10));
+  const near = sphere(2, 1 + 2.5e-10, 0, 1);
+  const beyond = sphere(2, 1 + 7.5e-10, 0, 1);
+  const exact = sphere(0, 0, 0, 1);
+  assert.equal(read(exact, near).exit("hips", origin, direction).x, 2);
+  assert.equal(read(exact, beyond).exit("hips", origin, direction).x, 1);
+  assert.throws(() => read(beyond).exit("hips", origin, direction), /misses its colliders/u);
+  // The first tied shape supplies the normal.
+  const equal = sphere(1, 0, 0, 1);
+  assert.equal(read(near, equal).surface("hips", origin, direction).normal.y, -1);
+  assert.equal(read(equal, near).surface("hips", origin, direction).normal.x, 1);
+});
+
 for (const count of [16, 32]) {
   test(`Keep backward line exits from suppressing a forward contact site on ${count} rays`, (): void => {
     const origin = { x: 0, y: 0, z: 0 };

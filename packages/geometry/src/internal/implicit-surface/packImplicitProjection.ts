@@ -1,9 +1,14 @@
 import type { AutoMovieGeometryImplicitSkinning } from "../../skinning/AutoMovieGeometryImplicitSkinning";
 
-/** Return sparse xyz shifts in strictly increasing mesh vertex order. */
+/**
+ * Return sparse xyz shifts in strictly increasing mesh vertex order.
+ *
+ * @param short How far a vertex stays short of its push, metres. Zero is not stated.
+ */
 export function packImplicitProjection(
   moved: readonly number[],
   displacement: readonly number[],
+  short: number = 0,
 ): AutoMovieGeometryImplicitSkinning.IProjection {
   const order: number[] = moved
     .map((_: number, index: number): number => index)
@@ -16,5 +21,5 @@ export function packImplicitProjection(
     result[3 * at + 1] = displacement[3 * index + 1]!;
     result[3 * at + 2] = displacement[3 * index + 2]!;
   });
-  return { vertices, shifts: result };
+  return { vertices, shifts: result, ...(short > 0 && { short }) };
 }

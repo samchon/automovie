@@ -4,22 +4,22 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeBowl as Bowl } from "./AutoMovieArchetypeBowl";
+import { AutoMovieArchetypeBowl } from "./AutoMovieArchetypeBowl";
 
 test.each([
   ["ikea365", 0.44, 0.07],
   ["sunnyDay18", 0.477, 0.079],
   ["sunnyDayCereal", 0.3, 0.08],
 ] as const)("stands the maker's bowl %s on its foot", (model, kg, height) =>
-  assertObjectPart(Bowl.part({ model }), { kg, size: [undefined, height, undefined] }),
+  assertObjectPart(AutoMovieArchetypeBowl.part({ model }), { kg, size: [undefined, height, undefined] }),
 );
 
 test("hollows a bowl over its floor and weighs its wall", () =>
   readObjects(
     {
-      thin: Bowl.part({ diameter: 0.2, height: 0.08, wall: 0.004 }),
-      thick: Bowl.part({ diameter: 0.2, height: 0.08, wall: 0.008 }),
-      wood: Bowl.part({ diameter: 0.2, height: 0.08, wall: 0.004, matter: "wood" }),
+      thin: AutoMovieArchetypeBowl.part({ diameter: 0.2, height: 0.08, wall: 0.004 }),
+      thick: AutoMovieArchetypeBowl.part({ diameter: 0.2, height: 0.08, wall: 0.008 }),
+      wood: AutoMovieArchetypeBowl.part({ diameter: 0.2, height: 0.08, wall: 0.004, matter: "wood" }),
     },
     ({ site, weigh }) => {
       assertTriple(site("thin", "inside").at, [0, 0.004, 0], "floor");

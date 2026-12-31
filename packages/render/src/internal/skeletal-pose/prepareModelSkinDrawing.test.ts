@@ -93,6 +93,8 @@ test("a folded polygon skin projects its driven rings independently and clears o
           [0, r, 0, 0, r + 1, 0],
           [r === 1, r === 0],
           40,
+          // Each field ends 5 cm before the hinge, so the two are apart at rest.
+          0.05,
         );
       assert.ok(field);
       return field;
@@ -263,6 +265,8 @@ test("refreshes contact projector on morphDeltas, bone-local rigid transport and
             [0, y0, 0, 0, y0 + 1, 0],
             [r === 1, r === 0],
             40,
+            // Each field ends 5 cm short of the joined end of its segment.
+            0.05,
           );
         assert.ok(field);
         return field;
@@ -597,6 +601,8 @@ test("keeps a resting skin as it is, and solves it for a morph, strain, a moved 
             [0, r, 0, 0, r + 1, 0],
             [r === 1, r === 0],
             40,
+            // Each field ends 5 cm before the hinge, so the two are apart at rest.
+            0.05,
           );
         assert.ok(field);
         return field;

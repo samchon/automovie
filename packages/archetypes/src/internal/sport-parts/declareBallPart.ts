@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMovieArchetypeBall";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { BALL_BUILD_BANDS } from "../ball-equipment/BALL_BUILD_BANDS";
@@ -19,7 +19,7 @@ export function declareBallPart(
   input: AutoMovieArchetypeBall.IPartParams,
 ): IAutoMoviePartAssembly {
   const across = (circumference: IStandingBodies.Measure): IStandingBodies.Measure =>
-    M.over(circumference, Math.PI);
+    MEASURE.over(circumference, Math.PI);
   if (input.kind === undefined)
     return declareRestingBall({
       ...input,

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { dot as qDot } from "../rotation/quaternion/dot";
+import { dot } from "../rotation/quaternion/dot";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import type { ICoursePath } from "./ICoursePath";
 import { coursePath } from "./coursePath";
@@ -12,7 +12,7 @@ import { readCourseLine } from "./readCourseLine";
 
 /** Shortest orientation error between two unit quaternions, in degrees. */
 function shortestAngleDeg(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
-  const c: number = Math.min(1, Math.abs(qDot(a, b)));
+  const c: number = Math.min(1, Math.abs(dot(a, b)));
   return (2 * Math.acos(c) * 180) / Math.PI;
 }
 

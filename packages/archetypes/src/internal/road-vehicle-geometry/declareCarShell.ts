@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelPoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -29,8 +29,8 @@ import { shiftCarAnchor } from "./shiftCarAnchor";
 export function declareCarShell(
   l: ICarLayout,
   engine: boolean,
-  detail?: Detail.TMode,
-): ICarGroup & Pick<Detail.ISelection<CarDimension>, "drawings"> {
+  detail?: AutoMovieArchetypeDetail.TMode,
+): ICarGroup & Pick<AutoMovieArchetypeDetail.ISelection<CarDimension>, "drawings"> {
   const { half, floor, belt, top, at, z, arch } = l;
   const { sheet, bonnet, pillar } = l.build;
   const body = l.looks.body;
@@ -321,7 +321,7 @@ function bumper(half: Bind<number>, height: Bind<number>, depth: number) {
   const section = (level: number, reach: number) => {
     const front = scaled<never>(depth, reach);
     const rear = scaled<never>(0.5, scaled<never>(-1, depth));
-    return Sketch.section<CarDimension>(scaled(level, height), [
+    return AutoMovieArchetypeSketch.section<CarDimension>(scaled(level, height), [
       { point: [scaled(-1, half), rear], corner: true },
       { point: [half, rear], corner: true },
       { point: [half, 0], corner: true },
@@ -332,7 +332,7 @@ function bumper(half: Bind<number>, height: Bind<number>, depth: number) {
       { point: [scaled(-1, half), 0], corner: true },
     ]);
   };
-  return Sketch.loft([
+  return AutoMovieArchetypeSketch.loft([
     section(-0.5, 0.24),
     section(0, 0.42),
     section(0.5, 0.5),

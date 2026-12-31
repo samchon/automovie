@@ -1,3 +1,5 @@
+import { SKIN_CANCELLED_LENGTH } from "./SKIN_CANCELLED_LENGTH";
+
 /**
  * Move one point or direction by the influences from `from` up to `to`, any
  * number of them, and write it into `out` at `at`.
@@ -7,9 +9,15 @@
  * applies the result. A direction takes the linear part of the matrix, or the
  * rotation alone.
  *
+ * Where the rotations cancel to the rounding of the shader, the vertex follows
+ * its influence with the greatest weight, the first one on a tie, as the shader
+ * does. A dual quaternion blend needs at least one influence.
+ *
  * @param table The joint table.
  * @param offsets Each influence's offset in the table.
  * @param weights Each influence's weight.
+ * @returns The length of the summed rotation, also where it cancels, and 1 for
+ *   a linear blend. The shorter it is, the more the blend enlarges rounding.
  * @reference Ladislav Kavan, Steven Collins, Jiri Zara and Carol O'Sullivan, "Geometric Skinning with Approximate Dual Quaternion Blending", ACM Transactions on Graphics 27(4), 2008, Algorithm 1; https://doi.org/10.1145/1409625.1409627. The algorithm turns each influence to the side of one of the vertex; here `DualQuaternionSkeleton` gives a joint its sign once for the pose.
  */
 export function blendSkinVertex(
@@ -25,7 +33,7 @@ export function blendSkinVertex(
   point: boolean,
   out: Float32Array | Float64Array,
   at: number,
-): void {
+): number {
   let x: number = 0;
   let y: number = 0;
   let z: number = 0;
@@ -64,7 +72,7 @@ export function blendSkinVertex(
     out[at] = x;
     out[at + 1] = y;
     out[at + 2] = z;
-    return;
+    return 1;
   }
 
   let rx: number = 0;
@@ -87,7 +95,25 @@ export function blendSkinVertex(
     dz += w * table[o + 6]!;
     dw += w * table[o + 7]!;
   }
-  const scale: number = 1 / Math.sqrt(rx * rx + ry * ry + rz * rz + rw * rw);
+  const length: number = Math.sqrt(rx * rx + ry * ry + rz * rz + rw * rw);
+  let divisor: number = length;
+  // The shader always sums the four influences of the attributes, empty or not.
+  if (length <= (Math.max(4, to - from) + 1) * SKIN_CANCELLED_LENGTH) {
+    let most: number = from;
+    for (let i: number = from + 1; i < to; ++i)
+      if (weights[i]! > weights[most]!) most = i;
+    const o: number = offsets[most]! + 16;
+    rx = table[o]!;
+    ry = table[o + 1]!;
+    rz = table[o + 2]!;
+    rw = table[o + 3]!;
+    dx = table[o + 4]!;
+    dy = table[o + 5]!;
+    dz = table[o + 6]!;
+    dw = table[o + 7]!;
+    divisor = Math.sqrt(rx * rx + ry * ry + rz * rz + rw * rw);
+  }
+  const scale: number = 1 / divisor;
   rx *= scale;
   ry *= scale;
   rz *= scale;
@@ -112,4 +138,5 @@ export function blendSkinVertex(
   out[at] = x;
   out[at + 1] = y;
   out[at + 2] = z;
+  return length;
 }

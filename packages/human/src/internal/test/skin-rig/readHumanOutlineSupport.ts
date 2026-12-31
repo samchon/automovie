@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanSkinSketch } from "../../profile-loft/IHumanSkinSketch";
@@ -16,8 +16,8 @@ export function readHumanOutlineSupport(
   sketches: Readonly<Record<string, Pick<IHumanSkinSketch, "rows">>>, height: number, degrees: number, right: boolean = false,
 ): readonly IHit[] {
   const angle: number = degrees * Math.PI / 180;
-  const x: number = Math.abs(degrees) === 90 ? 0 : M.cos(angle);
-  const z: number = degrees === 180 ? 0 : Math.abs(degrees) === 90 ? Math.sign(degrees) : M.sin(angle);
+  const x: number = Math.abs(degrees) === 90 ? 0 : AutoMovieGeometryMath.cos(angle);
+  const z: number = degrees === 180 ? 0 : Math.abs(degrees) === 90 ? Math.sign(degrees) : AutoMovieGeometryMath.sin(angle);
   const hits: IHit[] = [];
   for (const [owner, { rows }] of Object.entries(sketches)) {
     // A right leg is already in left coordinates. Reflect only the complete trunk.

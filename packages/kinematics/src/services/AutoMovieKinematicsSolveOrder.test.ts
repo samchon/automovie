@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Quaternion, AutoMovieGeometryRandom, AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryRandom, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieRandom,
   IAutoMovieResolvedFrame,
@@ -427,7 +427,7 @@ describe("Order of solving", (): void => {
     const pick = drawing("parts");
     const float = (size: number): number => (pick(2001) / 1000 - 1) * size;
     const vector = (size: number): IAutoMovieVector3 => ({ x: float(size), y: float(size), z: float(size) });
-    const place = (): IAutoMovieRigidTransform => ({ position: vector(1), rotation: Quaternion.fromAxisAngleVector(vector(2)) });
+    const place = (): IAutoMovieRigidTransform => ({ position: vector(1), rotation: AutoMovieGeometryQuaternion.fromAxisAngleVector(vector(2)) });
     const still: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
     const count = { carried: 0, after: 0 };
     for (let round: number = 0; round < 200; ++round) {
@@ -469,11 +469,11 @@ describe("Order of solving", (): void => {
             const [a, b] = staging.statements[statement]!.frames as readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
             const [held, holder] = b.type === "fixed" && b.body === body ? [b, a] : [a, b];
             const local: IAutoMovieRigidTransform = placeFrame(staging, sizes.map(() => still), values, held);
-            placed[body] = Rigid.prepareCompose(placeFrame(staging, placed, values, holder))(Rigid.prepareRelative(local)(still));
+            placed[body] = AutoMovieGeometryRigidTransform.prepareCompose(placeFrame(staging, placed, values, holder))(AutoMovieGeometryRigidTransform.prepareRelative(local)(still));
           }
           return staging.statements.map(({ frames }) => {
             const [first, second] = frames.map((one) => placeFrame(staging, placed, values, one));
-            return Rigid.prepareRelative(first!)(second!);
+            return AutoMovieGeometryRigidTransform.prepareRelative(first!)(second!);
           });
         };
         const roots: readonly IAutoMovieRigidTransform[] = sizes.map(place);

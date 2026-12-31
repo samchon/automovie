@@ -1,5 +1,4 @@
 import {
-  type AutoMovieBernsteinGrid64,
   type AutoMovieVector3Tuple,
   type IAutoMovieLocalHermiteField64,
   type IAutoMovieLocalHermiteStream64,
@@ -7,35 +6,24 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
+import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { prepareSegment } from "../../keyframes/keyframeSearch/prepareSegment";
 import { searchSorted } from "../../sorted-search/searchSorted";
+import { hasTriangleArea } from "../../triangle-geometry/hasTriangleArea";
 import { addLineStation } from "../addLineStation";
-import { clone as clone64 } from "../engineCurveMath64/clone";
-import { scale as scale64 } from "../engineCurveMath64/scale";
+import { clone } from "../engineCurveMath64/clone";
+import { scale } from "../engineCurveMath64/scale";
+import type { IBicubicJet64 } from "./IBicubicJet64";
 import type { LocalHermite64Counts } from "./LocalHermite64Counts";
 import type { LocalHermite64FaceRange } from "./LocalHermite64FaceRange";
 import type { LocalHermite64Leaf } from "./LocalHermite64Leaf";
 import type { LocalHermite64Plan } from "./LocalHermite64Plan";
 import type { LocalHermite64Vertex } from "./LocalHermite64Vertex";
 import { planLocalHermite64 } from "./planLocalHermite64";
+import { prepareBicubicJet64 } from "./prepareBicubicJet64";
+import { subnormalPatchNormal64 } from "./subnormalPatchNormal64";
 import { triangulateParameterCell64 } from "./triangulateParameterCell64";
-
-/** Flatten a 4x4 bicubic Bernstein grid once into 48 scalars. */
-function flattenGrid(grid: AutoMovieBernsteinGrid64): Float64Array {
-  const flat: Float64Array = new Float64Array(48);
-  for (let r: number = 0; r < 4; ++r) {
-    const row = grid[r]!;
-    for (let c: number = 0; c < 4; ++c) {
-      const pt = row[c]!;
-      const o: number = (r * 4 + c) * 3;
-      flat[o] = pt[0];
-      flat[o + 1] = pt[1];
-      flat[o + 2] = pt[2];
-    }
-  }
-  return flat;
-}
 
 /** Stream a local Hermite field's tessellation in chunks, then its summary. */
 export function* tessellateLocalHermite64(
@@ -54,6 +42,8 @@ export function* tessellateLocalHermite64(
   const stations: Float64Array = new Float64Array(stationCount);
   for (let i: number = 0; i < stationCount; ++i)
     stations[i] = input.stations[i]!;
+  // The published corners of the triangle whose area is being decided.
+  const corners: Float64Array = new Float64Array(9);
 
   function norm(p: AutoMovieVector3Tuple): number {
     return hypotBinary64(p[0], p[1], p[2]);
@@ -167,10 +157,10 @@ export function* tessellateLocalHermite64(
       const vertices: Map<string, LocalHermite64Vertex> = new Map();
       const cells: readonly IAutoMovieLocalHermiteField64.ICell[] =
         current.cells;
-      // Flatten each cell's 4x4 grid lazily once per cell instead of calling
-      // gridValue + gridTangent on every interior vertex.
-      const flatCells: (Float64Array | undefined)[] = new Array(cells.length);
-      const invStationWidth: number = 1 / (stations[j + 1]! - stations[j]!);
+      // One reader per cell, prepared at its first interior vertex.
+      const readers: (ReturnType<typeof prepareBicubicJet64> | undefined)[] =
+        new Array(cells.length);
+      const stationWidth: number = stations[j + 1]! - stations[j]!;
       // The last cell opens a span too, so the search counts one end more.
       const locate: (u: number) => number = prepareSegment(
         cells.length + 1,
@@ -181,106 +171,14 @@ export function* tessellateLocalHermite64(
         if (t === 0 || t === 1) return field.station(j + t, u);
         const cellIndex: number = locate(u);
         const cell: IAutoMovieLocalHermiteField64.ICell = cells[cellIndex]!;
-        let flat: Float64Array | undefined = flatCells[cellIndex];
-        if (flat === undefined) {
-          flat = flattenGrid(cell.grid);
-          flatCells[cellIndex] = flat;
-        }
         const cellWidth: number = cell.u1 - cell.u0;
-        const invCellWidth: number = 1 / cellWidth;
-        const x: number = (u - cell.u0) * invCellWidth;
-
-        const st: number = 1 - t;
-        const st2: number = st * st;
-        const t2: number = t * t;
-        const bt0: number = st2 * st;
-        const bt1: number = 3 * st2 * t;
-        const bt2: number = 3 * st * t2;
-        const bt3: number = t2 * t;
-        const dtScale: number = 3 * invStationWidth;
-        const dt0: number = st2 * dtScale;
-        const dt1: number = 2 * st * t * dtScale;
-        const dt2: number = t2 * dtScale;
-
-        const sx: number = 1 - x;
-        const sx2: number = sx * sx;
-        const x2: number = x * x;
-        const bx0: number = x === 0 ? 1 : x === 1 ? 0 : sx2 * sx;
-        const bx1: number = x === 0 || x === 1 ? 0 : 3 * sx2 * x;
-        const bx2: number = x === 0 || x === 1 ? 0 : 3 * sx * x2;
-        const bx3: number = x === 1 ? 1 : x === 0 ? 0 : x2 * x;
-        const dxScale: number = 3 * invCellWidth;
-        const dx0: number = sx2 * dxScale;
-        const dx1: number = 2 * sx * x * dxScale;
-        const dx2: number = x2 * dxScale;
-
-        let px: number = 0,
-          py: number = 0,
-          pz: number = 0;
-        let dux: number = 0,
-          duy: number = 0,
-          duz: number = 0;
-        let dtx: number = 0,
-          dty: number = 0,
-          dtz: number = 0;
-        let prevX: number = 0,
-          prevY: number = 0,
-          prevZ: number = 0;
-        for (let c: number = 0; c < 4; ++c) {
-          const o0: number = c * 3;
-          const o1: number = 12 + o0;
-          const o2: number = 24 + o0;
-          const o3: number = 36 + o0;
-          const cx: number =
-            bt0 * flat[o0]! +
-            bt1 * flat[o1]! +
-            bt2 * flat[o2]! +
-            bt3 * flat[o3]!;
-          const cy: number =
-            bt0 * flat[o0 + 1]! +
-            bt1 * flat[o1 + 1]! +
-            bt2 * flat[o2 + 1]! +
-            bt3 * flat[o3 + 1]!;
-          const cz: number =
-            bt0 * flat[o0 + 2]! +
-            bt1 * flat[o1 + 2]! +
-            bt2 * flat[o2 + 2]! +
-            bt3 * flat[o3 + 2]!;
-          const dtcx: number =
-            dt0 * (flat[o1]! - flat[o0]!) +
-            dt1 * (flat[o2]! - flat[o1]!) +
-            dt2 * (flat[o3]! - flat[o2]!);
-          const dtcy: number =
-            dt0 * (flat[o1 + 1]! - flat[o0 + 1]!) +
-            dt1 * (flat[o2 + 1]! - flat[o1 + 1]!) +
-            dt2 * (flat[o3 + 1]! - flat[o2 + 1]!);
-          const dtcz: number =
-            dt0 * (flat[o1 + 2]! - flat[o0 + 2]!) +
-            dt1 * (flat[o2 + 2]! - flat[o1 + 2]!) +
-            dt2 * (flat[o3 + 2]! - flat[o2 + 2]!);
-
-          const bx: number = c === 0 ? bx0 : c === 1 ? bx1 : c === 2 ? bx2 : bx3;
-          px += bx * cx;
-          py += bx * cy;
-          pz += bx * cz;
-          dtx += bx * dtcx;
-          dty += bx * dtcy;
-          dtz += bx * dtcz;
-          if (c > 0) {
-            const dxw: number = c === 1 ? dx0 : c === 2 ? dx1 : dx2;
-            dux += dxw * (cx - prevX);
-            duy += dxw * (cy - prevY);
-            duz += dxw * (cz - prevZ);
-          }
-          prevX = cx;
-          prevY = cy;
-          prevZ = cz;
-        }
-        return {
-          position: [px, py, pz],
-          pathPartial: [dux, duy, duz],
-          stationPartial: [dtx, dty, dtz],
-        };
+        const { position, uPartial, vPartial }: IBicubicJet64 =
+          (readers[cellIndex] ??= prepareBicubicJet64(
+            cell.grid,
+            cellWidth,
+            stationWidth,
+          ))((u - cell.u0) / cellWidth, t);
+        return { position, pathPartial: uPartial, stationPartial: vPartial };
       }
       function vertex(u: number, t: number): LocalHermite64Vertex {
         const key: string = `${u}:${t}`;
@@ -294,11 +192,15 @@ export function* tessellateLocalHermite64(
             value.stationPartial,
           ),
           length: number = norm(n);
-        const regular: boolean = length > 0;
+        // A cross product of finite tangents can overflow binary64.
+        const regular: boolean =
+          length > 0 && !AutoMovieGeometryMath.overflowsBinary64(length);
         const result: LocalHermite64Vertex = {
           index: nextIndex++,
-          position: scale64(value.position, 0.001),
-          normal: regular ? scale64(n, 1 / length) : [0, 0, 0],
+          position: scale(value.position, 0.001),
+          normal: regular
+            ? subnormalPatchNormal64(length, n[0], n[1], n[2]) ?? scale(n, 1 / length)
+            : [0, 0, 0],
           identity:
             t === 0 || t === 1
               ? `${input.topologyDomain}:station:${j + t}:u:${u}`
@@ -384,28 +286,17 @@ export function* tessellateLocalHermite64(
             if (cell.error > chunk.counts.maxErrorBoundMm)
               chunk.counts.maxErrorBoundMm = cell.error;
           }
-          const pa = a.position;
-          const pb = b.position;
-          const pc = c.position;
-          const abx: number = pb[0] - pa[0];
-          const aby: number = pb[1] - pa[1];
-          const abz: number = pb[2] - pa[2];
-          const acx: number = pc[0] - pa[0];
-          const acy: number = pc[1] - pa[1];
-          const acz: number = pc[2] - pa[2];
-          const area: number = hypotBinary64(
-            aby * acz - abz * acy,
-            abz * acx - abx * acz,
-            abx * acy - aby * acx,
-          );
-          if (area === 0) {
-            range.omittedZeroAreaTriangles++;
-            chunk.counts.omittedZeroAreaTriangles++;
-          } else {
+          corners.set(a.position, 0);
+          corners.set(b.position, 3);
+          corners.set(c.position, 6);
+          if (hasTriangleArea(corners, 0)) {
             chunk.indices.push(a.index, b.index, c.index);
             range.triangleCount++;
             chunk.counts.triangles++;
             summary.triangles++;
+          } else {
+            range.omittedZeroAreaTriangles++;
+            chunk.counts.omittedZeroAreaTriangles++;
           }
         }
       }
@@ -429,7 +320,7 @@ export function* tessellateLocalHermite64(
             )
             .map(
               ([, v]: [number, LocalHermite64Vertex]): AutoMovieVector3Tuple =>
-                clone64(v.position),
+                clone(v.position),
             ),
         });
       qualify();

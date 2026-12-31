@@ -6,12 +6,12 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeClimbingRope as ClimbingRope } from "./AutoMovieArchetypeClimbingRope";
+import { AutoMovieArchetypeClimbingRope } from "./AutoMovieArchetypeClimbingRope";
 
 test("The hanging line keeps its section and can sway to either horizontal", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = ClimbingRope.part({
+    const part = AutoMovieArchetypeClimbingRope.part({
       anchor: 4.8, length: 4.2, diameter: 0.046,
       massKg: 4.1,
       colors: { rope: "#125368" },

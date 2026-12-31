@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSkirt as Skirt } from "../../models/garment/AutoMovieArchetypeSkirt";
+import type { AutoMovieArchetypeSkirt } from "../../models/garment/AutoMovieArchetypeSkirt";
 import { PENELOPE_RAISE } from "../garment-pattern/PENELOPE_RAISE";
 
 /**
@@ -6,7 +6,7 @@ import { PENELOPE_RAISE } from "../garment-pattern/PENELOPE_RAISE";
  * corner raise, and chord-fraction starting guesses for the side curves above and below
  * the hip.
  */
-export const SKIRT_BLOCK: Skirt.IBlock = {
+export const SKIRT_BLOCK: AutoMovieArchetypeSkirt.IBlock = {
   back: 1.05,
   raise: PENELOPE_RAISE,
   side: { above: 0.5, below: 0.75 },

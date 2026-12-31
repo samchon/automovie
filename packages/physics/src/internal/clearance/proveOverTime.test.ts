@@ -3,17 +3,17 @@ import type { IAutoMovieRigSolid } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMoviePhysicsClearancePreparing as Preparing } from "../../services/AutoMoviePhysicsClearancePreparing";
-import { AutoMoviePhysicsClearanceProof as Proof } from "../../services/AutoMoviePhysicsClearanceProof";
+import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
+import { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
 
-const POINT: Proof.IBall = { centre: { x: 0, y: 0, z: 0 }, radius: 0 };
+const POINT: AutoMoviePhysicsClearanceProof.IBall = { centre: { x: 0, y: 0, z: 0 }, radius: 0 };
 const [SLACK, RESOLUTION] = [0.001, 0.001] as const;
 
 /** Exercise the same ordered query through fresh and shared public proofs. */
-function compareProofs(bodies: Proof.IProps["bodies"]) {
-  const shared = Proof.prepare()(bodies);
-  return (asked: Proof.IAsked) => {
-    function run(prove: Proof.Prove) {
+function compareProofs(bodies: AutoMoviePhysicsClearanceProof.IProps["bodies"]) {
+  const shared = AutoMoviePhysicsClearanceProof.prepare()(bodies);
+  return (asked: AutoMoviePhysicsClearanceProof.IAsked) => {
+    function run(prove: AutoMoviePhysicsClearanceProof.Prove) {
       const times: number[] = [];
       const result = prove({
         ...asked,
@@ -27,7 +27,7 @@ function compareProofs(bodies: Proof.IProps["bodies"]) {
       return { rows: result.value, times };
     }
     const actual = run(shared);
-    assert.deepEqual(actual, run((input) => Proof.prove({ bodies, ...input })));
+    assert.deepEqual(actual, run((input) => AutoMoviePhysicsClearanceProof.prove({ bodies, ...input })));
     return actual;
   };
 }
@@ -59,7 +59,7 @@ test("ordered sphere proofs bracket exact squared gaps with either carrier and o
       return dx * dx + dy * dy - span * span;
     };
     assert.ok(low === high ? side(low) === 0n : side(low) > 0n && side(high) < 0n);
-    const prepared = Preparing.prepare({
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
       links: [sphere(a, 0, radius), sphere(x, y, radius)].map((solid) => ({
         parent: -1, line: null, solids: [solid],
       })),
@@ -105,19 +105,19 @@ test("ordered sphere proofs bracket exact squared gaps with either carrier and o
 test("strict projected shortfalls survive stationary copies, box proofs and opening cutoffs", () => {
   const tick = 2 ** -55;
   for (const shift of [0, tick]) {
-    const prepared = Preparing.prepare({
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
       links: [sphere(0, 0, 0.875), sphere(2, 0, 0.125 + shift)].map((solid) => ({
         parent: -1, line: null, solids: [solid],
       })),
     });
     assert.ok(prepared.success);
     const check = compareProofs(prepared.value);
-    const ask = Proof.prepare()(prepared.value);
+    const ask = AutoMoviePhysicsClearanceProof.prepare()(prepared.value);
     const pairs = [0, 1].map((a) => ({ type: "apart" as const, a, b: 1 - a, gap: 1 }));
     for (const origin of [0, 2 ** 54, 0]) {
-      const place: Proof.Place = (_, out) =>
+      const place: AutoMoviePhysicsClearanceProof.Place = (_, out) =>
         out.set([origin, 0, 0, 0, 0, 0, 1, origin, 0, 0, 0, 0, 0, 1]);
-      const vary: Proof.IAsked["vary"] = (_, __, out) => out.fill(0);
+      const vary: AutoMoviePhysicsClearanceProof.IAsked["vary"] = (_, __, out) => out.fill(0);
       for (const dimensions of [1, 2]) {
         const domain = Array.from({ length: dimensions }, () => ({ from: 0, to: 1 }));
         for (const slack of [tick, tick / 2, 2 * tick]) {
@@ -146,7 +146,7 @@ test("strict projected shortfalls survive stationary copies, box proofs and open
       for (const most of [1, 2]) {
         // Exactly representable padding leaves the original threshold at
         // one. An unfinished interval keeps only its admitted start pose.
-        const pieces = Proof.proveOpeningPieces({
+        const pieces = AutoMoviePhysicsClearanceProof.proveOpeningPieces({
           ask, pairs, place, vary, domain: { from: 0, to: 1 }, resolution: 1,
           gap: 1, slacks: [2 ** -10], most: () => most,
         });
@@ -160,7 +160,7 @@ test("strict projected shortfalls survive stationary copies, box proofs and open
 });
 
 test("the later deeper breach wins equal upper bounds and an exact tie retains the first pose", () => {
-  const prepared = Preparing.prepare({
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({
     links: [sphere(0, 0, 0.875), sphere(0, 0, 0.125)].map((solid) => ({
       parent: -1, line: null, solids: [solid],
     })),
@@ -191,7 +191,7 @@ test("the later deeper breach wins equal upper bounds and an exact tie retains t
 });
 
 test("fine spans share their endpoints and exhaust each breadth level in time order", () => {
-  const prepared = Preparing.prepare({
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({
     links: [0, 1].map(() => ({ parent: -1, line: null, solids: [sphere(0, 0)] })),
   });
   assert.ok(prepared.success);
@@ -219,7 +219,7 @@ test("fine spans share their endpoints and exhaust each breadth level in time or
 });
 
 test("the box travel includes every parameter even below the largest slide's spacing", () => {
-  const prepared = Preparing.prepare({
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({
     links: [0, 1].map(() => ({ parent: -1, line: null, solids: [sphere(0, 0)] })),
   });
   assert.ok(prepared.success);
@@ -251,7 +251,7 @@ test("the box travel includes every parameter even below the largest slide's spa
 });
 
 test("ordered sphere proofs keep every companion and the last logical pose on edits and undo", () => {
-  const prepared = Preparing.prepare({
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({
     links: [sphere(0, 0), sphere(1, 0), sphere(1, 0.25)].map((solid) => ({
       parent: -1, line: null, solids: [solid],
     })),
@@ -260,7 +260,7 @@ test("ordered sphere proofs keep every companion and the last logical pose on ed
   const check = compareProofs(prepared.value);
   const near = { type: "apart", a: 0, b: 1, gap: 0.75 } as const;
   const graze = { type: "apart", a: 0, b: 2, gap: 0 } as const;
-  const base: Proof.IAsked = {
+  const base: AutoMoviePhysicsClearanceProof.IAsked = {
     pairs: [near, graze], domain: [{ from: 0, to: 1 }], slack: 1e-18, most: 3, until: "each",
     resolution: Float64Array.of(1e-4),
     place: (at, out) => out.set([
@@ -296,12 +296,12 @@ test.each([0.1, 1])("midpoint agreement cannot certify the cubic route at vertic
     transform: { position: { x: 0.047, y: 0.025 * speed, z: 0 }, rotation },
   };
   for (const present of [true, false]) {
-    const prepared = Preparing.prepare({
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
       links: [present ? [sphere(0, 0, 1e-5)] : [], [box]].map((solids) => ({ parent: -1, line: null, solids })),
     });
     assert.ok(prepared.success);
     const check = compareProofs(prepared.value);
-    const asked: Proof.IAsked = {
+    const asked: AutoMoviePhysicsClearanceProof.IAsked = {
       pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
       domain: [{ from: 0, to: 0.1 }], slack: 1e-4, most: 128, until: "first",
       resolution: Float64Array.of(1e-4),
@@ -337,17 +337,17 @@ function walk(
   rate: number,
   { loose = 1, until = "each", end = 4, most = 20_000 }: {
     readonly loose?: number;
-    readonly until?: Proof.IProps["until"];
+    readonly until?: AutoMoviePhysicsClearanceProof.IProps["until"];
     readonly end?: number;
     readonly most?: number;
   } = {},
 ) {
   const seconds: number[] = [];
-  const { value } = Proof.prove({
+  const { value } = AutoMoviePhysicsClearanceProof.prove({
     bodies: {
       links: [0, 1].map((index) => ({ parent: -1, solids: [], axis: null, id: String(index) })),
       faults: [null, null],
-    } as unknown as Proof.IProps["bodies"],
+    } as unknown as AutoMoviePhysicsClearanceProof.IProps["bodies"],
     pairs: [{
       type: "measured", a: 0, b: 1, gap: 0, ballA: POINT, ballB: POINT,
       read: (places) => places[7]!,
@@ -422,7 +422,7 @@ test("cancels common-carrier travel for clear and initially-overlapping riding p
     localX2: (t: number) => number,
     relativeSlideBound: (from: number, to: number) => number,
   ) => {
-    const prep = Preparing.prepare({
+    const prep = AutoMoviePhysicsClearancePreparing.prepare({
       links: [
         { parent: -1, line: null, solids: [] },
         { parent: sharedCarrier ? 0 : -1, line: null, solids: [makeSphere("a")] },
@@ -431,7 +431,7 @@ test("cancels common-carrier travel for clear and initially-overlapping riding p
     });
     assert.ok(prep.success);
     const seconds: number[] = [];
-    const res = Proof.prove({
+    const res = AutoMoviePhysicsClearanceProof.prove({
       bodies: prep.value,
       pairs: [{ type: "apart", a: 1, b: 2, gap: 0.05 }],
       domain: [{ from: 0, to: 1 }],
@@ -542,9 +542,9 @@ test("defers bend allocation on zero-budget and travel-certified walking spans w
   const stridePoses: number[] = [];
   const strideBends: number[] = [];
   for (const count of [8, 16]) {
-    const prep = Preparing.prepare({
+    const prep = AutoMoviePhysicsClearancePreparing.prepare({
       links: [
-        { parent: -1, line: null, solids: [groundSolid as unknown as Preparing.ILink["solids"][number]] },
+        { parent: -1, line: null, solids: [groundSolid as unknown as AutoMoviePhysicsClearancePreparing.ILink["solids"][number]] },
         ...Array.from({ length: count }, (_, i) => ({
           parent: -1,
           line: null,
@@ -570,7 +570,7 @@ test("defers bend allocation on zero-budget and travel-certified walking spans w
     let zeroPlace: number = 0;
     let zeroVary: number = 0;
     let zeroBend: number = 0;
-    const zeroRes = Proof.prove({
+    const zeroRes = AutoMoviePhysicsClearanceProof.prove({
       bodies: prep.value,
       pairs,
       domain: [{ from: 0, to: 1 }],
@@ -600,7 +600,7 @@ test("defers bend allocation on zero-budget and travel-certified walking spans w
     // bend is supplied but NEVER invoked, and all N pairs clear in 2 poses!
     let travelPlace: number = 0;
     let travelBend: number = 0;
-    const travelRes = Proof.prove({
+    const travelRes = AutoMoviePhysicsClearanceProof.prove({
       bodies: prep.value,
       pairs,
       domain: [{ from: 0, to: 1 }],
@@ -638,7 +638,7 @@ test("defers bend allocation on zero-budget and travel-certified walking spans w
     // so lazy bend() clears all high links in 2 poses while catching a hidden interior breach on link 1!
     let stridePlace: number = 0;
     let strideBend: number = 0;
-    const strideRes = Proof.prove({
+    const strideRes = AutoMoviePhysicsClearanceProof.prove({
       bodies: prep.value,
       pairs,
       domain: [{ from: 0, to: 1 }],
@@ -695,7 +695,7 @@ test("defers bend allocation on zero-budget and travel-certified walking spans w
     // strictly more poses on the same walking links.
     if (count === 8) {
       let noBendPlace: number = 0;
-      const noBendRes = Proof.prove({
+      const noBendRes = AutoMoviePhysicsClearanceProof.prove({
         bodies: prep.value,
         pairs,
         domain: [{ from: 0, to: 1 }],
@@ -738,7 +738,7 @@ test("defers bend allocation on zero-budget and travel-certified walking spans w
 
 test("certifies relative clearance over common carriers with outward-rounded bounds while preserving world motion against external obstacles", (): void => {
   const still = { x: 0, y: 0, z: 0, w: 1 };
-  const prep = Preparing.prepare({
+  const prep = AutoMoviePhysicsClearancePreparing.prepare({
     links: [
       // 0: moving carrier (world root)
       { parent: -1, line: null, solids: [] },
@@ -766,7 +766,7 @@ test("certifies relative clearance over common carriers with outward-rounded bou
   // 1. Common-carrier pair (1, 2) rides 5 m along +X with zero relative motion: clears in 2 root poses
   //    (zero halvings) while world obstacle pair (1, 3) crosses the post at t = 0.5 and catches the breach!
   let placeCalls: number = 0;
-  const both = Proof.prove({
+  const both = AutoMoviePhysicsClearanceProof.prove({
     bodies: prep.value,
     pairs: [
       { type: "apart", a: 1, b: 2, gap: 0.05 },
@@ -801,7 +801,7 @@ test("certifies relative clearance over common carriers with outward-rounded bou
 
   // Relative pair alone needs only the 2 endpoint poses (zero subdivision despite 5 m world travel).
   let relativeOnlyCalls: number = 0;
-  const relOnly = Proof.prove({
+  const relOnly = AutoMoviePhysicsClearanceProof.prove({
     bodies: prep.value,
     pairs: [{ type: "apart", a: 1, b: 2, gap: 0.05 }],
     domain: [{ from: 0, to: 1 }],
@@ -838,7 +838,7 @@ test("certifies relative clearance over common carriers with outward-rounded bou
     slideA: number,
     slideB: number,
   ) =>
-    Proof.prove({
+    AutoMoviePhysicsClearanceProof.prove({
       bodies: prep.value,
       pairs: [
         {
@@ -901,7 +901,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
 
   // 1. Finding 1: V-shaped rate jump crossing ground with bend emitting Infinity must refine and catch breach,
   //    never collapsing Infinity * 0 -> NaN -> sag = 0.
-  const jumpPrep = Preparing.prepare({
+  const jumpPrep = AutoMoviePhysicsClearancePreparing.prepare({
     links: [
       {
         parent: -1,
@@ -928,7 +928,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
   });
   assert.ok(jumpPrep.success);
   for (const allInfinite of [false, true]) {
-    const res = Proof.prove({
+    const res = AutoMoviePhysicsClearanceProof.prove({
       bodies: jumpPrep.value,
       pairs: [{ type: "apart", a: 0, b: 1, gap: 0.01 }],
       domain: [{ from: 0, to: 1 }],
@@ -962,7 +962,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
   }
 
   // 2. Finding 2: World-fixed terrain sharing a descending parent link must NOT cancel world motion.
-  const terrainParentPrep = Preparing.prepare({
+  const terrainParentPrep = AutoMoviePhysicsClearancePreparing.prepare({
     links: [
       { parent: -1, line: null, solids: [] },
       {
@@ -989,7 +989,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
     ],
   });
   assert.ok(terrainParentPrep.success);
-  const terrainRes = Proof.prove({
+  const terrainRes = AutoMoviePhysicsClearanceProof.prove({
     bodies: terrainParentPrep.value,
     pairs: [{ type: "apart", a: 1, b: 2, gap: 0.01 }],
     domain: [{ from: 0, to: 1 }],
@@ -1012,7 +1012,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
 
   // 3. Finding 3: 2^54 world translation cannot erase a 1 m local lever on a rotating sphere
   //    (tested at X = 0 and X = 2^54, with and without bend bounds).
-  const leverPrep = Preparing.prepare({
+  const leverPrep = AutoMoviePhysicsClearancePreparing.prepare({
     links: [
       {
         parent: -1,
@@ -1029,7 +1029,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
   assert.ok(leverPrep.success);
   for (const worldX of [0, 2 ** 54]) {
     for (const withBend of [false, true]) {
-      const res = Proof.prove({
+      const res = AutoMoviePhysicsClearanceProof.prove({
         bodies: leverPrep.value,
         pairs: [{ type: "apart", a: 0, b: 1, gap: 0.01 }],
         domain: [{ from: 0, to: 1 }],
@@ -1066,7 +1066,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
 
   // 4. Finding 3: turnsInItself omits spin only for certified axial symmetry, never a slightly tilted long capsule.
   const tiltAngle: number = 1e-10;
-  const capsulePrep = Preparing.prepare({
+  const capsulePrep = AutoMoviePhysicsClearancePreparing.prepare({
     links: [
       { parent: -1, line: { x: 0, y: 1, z: 0 }, solids: [] },
       {
@@ -1103,7 +1103,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
   // Spinning 1 rad about Y gives 0 travel for the exact axial capsule (2 poses), while the 1e-10 rad tilted
   // capsule MUST NOT omit spin (travel = 50.1 * 1 > 0.03 -> subdivides beyond 2 poses).
   let axialPoses: number = 0;
-  const axialRes = Proof.prove({
+  const axialRes = AutoMoviePhysicsClearanceProof.prove({
     bodies: capsulePrep.value,
     pairs: [{ type: "apart", a: 1, b: 3, gap: 0.02 }],
     domain: [{ from: 0, to: 1 }],
@@ -1131,7 +1131,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
   assert.equal(axialPoses, 2);
 
   let tiltedPoses: number = 0;
-  const tiltedRes = Proof.prove({
+  const tiltedRes = AutoMoviePhysicsClearanceProof.prove({
     bodies: capsulePrep.value,
     pairs: [{ type: "apart", a: 2, b: 3, gap: 0.02 }],
     domain: [{ from: 0, to: 1 }],
@@ -1171,7 +1171,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
     },
   } as unknown as IAutoMovieRigSolid;
   const dynSolids: readonly IAutoMovieRigSolid[] = [dynTerrainSolid];
-  const dynPrep = Preparing.prepare({
+  const dynPrep = AutoMoviePhysicsClearancePreparing.prepare({
     links: [
       { parent: -1, line: null, solids: [] },
       { parent: 0, line: null, solids: [] },
@@ -1183,7 +1183,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
     ],
   });
   assert.ok(dynPrep.success);
-  const dynRes = Proof.prove({
+  const dynRes = AutoMoviePhysicsClearanceProof.prove({
     bodies: dynPrep.value,
     pairs: [{ type: "apart", a: 1, b: 2, gap: 0.01 }],
     domain: [{ from: 0, to: 1 }],
@@ -1211,7 +1211,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
 
   // 6. Finding 2: Unmarked measured pair reading world-Y separation of two points rotating half a turn
   //    about Z must catch interior breach at gap 0.5, while `relative: true` Euclidean distance clears in 2 poses.
-  const rotMeasuredPrep = Preparing.prepare({
+  const rotMeasuredPrep = AutoMoviePhysicsClearancePreparing.prepare({
     links: [
       { parent: -1, line: { x: 0, y: 0, z: 1 }, solids: [] },
       { parent: 0, line: null, solids: [] },
@@ -1223,7 +1223,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
   const ballUnit1 = { centre: { x: 0, y: 1, z: 0 }, radius: 0 };
   const runMeasuredTurn = (relative: boolean) => {
     let poses: number = 0;
-    const res = Proof.prove({
+    const res = AutoMoviePhysicsClearanceProof.prove({
       bodies: rotMeasuredPrep.value,
       pairs: [
         {
@@ -1278,7 +1278,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
 
   // 7. Finding 2: 2D box proof with mixed-corner shape deformation max(0, x-0.5)*max(0, 0.5-y) on [0,1]^2
   //    must query whole-box change(link, from, to) and catch the breach at (x=1, y=0).
-  const boxDeformPrep = Preparing.prepare({
+  const boxDeformPrep = AutoMoviePhysicsClearancePreparing.prepare({
     links: [
       { parent: -1, line: null, solids: [{ kind: "sphere", id: "fixed", material: "wood", radius: 0.1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: still } }] },
       { parent: -1, line: null, solids: [{ kind: "sphere", id: "grow", material: "wood", radius: 0.1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: still } }] },
@@ -1286,7 +1286,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
   });
   assert.ok(boxDeformPrep.success);
   const deformOf = (x: number, y: number): number => Math.max(0, x - 0.5) * Math.max(0, 0.5 - y);
-  const boxDeformRes = Proof.prove({
+  const boxDeformRes = AutoMoviePhysicsClearanceProof.prove({
     bodies: boxDeformPrep.value,
     pairs: [{ type: "apart", a: 0, b: 1, gap: 0.01 }],
     domain: [{ from: 0, to: 1 }, { from: 0, to: 1 }],
@@ -1318,7 +1318,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
 
   // 8. Finding 3: Exact dyadic turnsInItself controls (rounded cross-product tie & 2^54 capsule endpoint rounding).
   const diag = { x: Math.SQRT1_2, y: Math.SQRT1_2, z: 0 };
-  const exactSpinPrep = Preparing.prepare({
+  const exactSpinPrep = AutoMoviePhysicsClearancePreparing.prepare({
     links: [
       {
         parent: -1,
@@ -1348,7 +1348,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
     [1, [2 ** 54 + 4, 2 ** 54, 0], 3.5] as const,
   ]) {
     let spinPoses: number = 0;
-    const spinRes = Proof.prove({
+    const spinRes = AutoMoviePhysicsClearanceProof.prove({
       bodies: exactSpinPrep.value,
       pairs: [{ type: "apart", a: linkIdx, b: 2, gap }],
       domain: [{ from: 0, to: 1 }],
@@ -1382,7 +1382,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
 
   // 8b. Upright capsule centred locally at Y = 2^54 (halfLength 1, radius 1/8) over level ground
   //     at Y = 2^54 - 2: preserves local extent through preparation, pruning, and proof (0.875 m).
-  const highCapPrep = Preparing.prepare({
+  const highCapPrep = AutoMoviePhysicsClearancePreparing.prepare({
     links: [
       {
         parent: -1,
@@ -1422,7 +1422,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
   });
   assert.ok(highCapPrep.success);
   assert.ok(highCapPrep.value.balls[4 * 1 + 3]! >= 1.125);
-  const highCapBreach = Proof.prove({
+  const highCapBreach = AutoMoviePhysicsClearanceProof.prove({
     bodies: highCapPrep.value,
     pairs: [{ type: "apart", a: 1, b: 0, gap: 1.0 }],
     domain: [{ from: 0, to: 1 }],
@@ -1443,7 +1443,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
   assert.ok(highCapBreach.value[0]!.spans.length > 0);
   const highCapWorst = highCapBreach.value[0]!.spans[0]!.worst;
   assert.ok(highCapWorst !== null && Math.abs(highCapWorst.distance - 0.875) < 1e-11);
-  const highCapClear = Proof.prove({
+  const highCapClear = AutoMoviePhysicsClearanceProof.prove({
     bodies: highCapPrep.value,
     pairs: [{ type: "apart", a: 1, b: 0, gap: 0.5 }],
     domain: [{ from: 0, to: 1 }],
@@ -1466,7 +1466,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
   //    radius = 1/8 -> interior gap 0.875 m, rim at x = 0 from origin x = 1 -> sqrt(2) - 1/8 ≈ 1.2892 m).
   for (const baseY of [0, 2 ** 54]) {
     const planeHeight: number = baseY - 2;
-    const farGroundPrep = Preparing.prepare({
+    const farGroundPrep = AutoMoviePhysicsClearancePreparing.prepare({
       links: [
         {
           parent: -1,
@@ -1493,7 +1493,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
     });
     assert.ok(farGroundPrep.success);
     const runFarGround = (gap: number, originX: number, slide: number) =>
-      Proof.prove({
+      AutoMoviePhysicsClearanceProof.prove({
         bodies: farGroundPrep.value,
         pairs: [{ type: "apart", a: 0, b: 1, gap }],
         domain: [{ from: 0, to: 1 }],
@@ -1544,7 +1544,7 @@ test("enforces outward sphere boundary rounding and low-work most=1, box most=0,
   // 1. Outward sphere separation boundary control: at y = 0.712, r = 0.1, exact separation is
   //    0.51199999999999995515 < 0.512 (round-to-nearest ballSeparation rounds up +0.5 ULP to 0.512).
   //    Gap 0.512 must never certify clear; prev(0.512) clears; next(0.512) breaches strictly.
-  const pairPrep = Preparing.prepare({
+  const pairPrep = AutoMoviePhysicsClearancePreparing.prepare({
     links: [
       { parent: -1, line: null, solids: [makeSphere("a")] },
       { parent: -1, line: null, solids: [makeSphere("b")] },
@@ -1552,7 +1552,7 @@ test("enforces outward sphere boundary rounding and low-work most=1, box most=0,
   });
   assert.ok(pairPrep.success);
   const proveAt712 = (gap: number) =>
-    Proof.prove({
+    AutoMoviePhysicsClearanceProof.prove({
       bodies: pairPrep.value,
       pairs: [{ type: "apart", a: 0, b: 1, gap }],
       domain: [{ from: 0, to: 0 }],
@@ -1587,7 +1587,7 @@ test("enforces outward sphere boundary rounding and low-work most=1, box most=0,
     radius: 0.125,
     transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   });
-  const eighthPrep = Preparing.prepare({
+  const eighthPrep = AutoMoviePhysicsClearancePreparing.prepare({
     links: [
       { parent: -1, line: null, solids: [makeEighthSphere("a")] },
       { parent: -1, line: null, solids: [makeEighthSphere("b")] },
@@ -1601,7 +1601,7 @@ test("enforces outward sphere boundary rounding and low-work most=1, box most=0,
     by: number,
     gap: number,
   ) =>
-    Proof.prove({
+    AutoMoviePhysicsClearanceProof.prove({
       bodies: eighthPrep.value,
       pairs: [{ type: "apart", a: 0, b: 1, gap }],
       domain: [{ from: 0, to: 0 }],
@@ -1671,7 +1671,7 @@ test("enforces outward sphere boundary rounding and low-work most=1, box most=0,
 
   // A half-turn around X preserves an offset on X. The exact centre
   // separation is one even though a generic rotation envelope straddles it.
-  const offset = Preparing.prepare({
+  const offset = AutoMoviePhysicsClearancePreparing.prepare({
     links: [
       {
         parent: -1, line: null,
@@ -1685,7 +1685,7 @@ test("enforces outward sphere boundary rounding and low-work most=1, box most=0,
   });
   assert.ok(offset.success);
   for (const gap of [0.75, nextThreeQuarters]) {
-    const rotated = Proof.prove({
+    const rotated = AutoMoviePhysicsClearanceProof.prove({
       bodies: offset.value,
       pairs: [{ type: "apart", a: 0, b: 1, gap }],
       domain: [{ from: 0, to: 0 }],
@@ -1708,7 +1708,7 @@ test("enforces outward sphere boundary rounding and low-work most=1, box most=0,
   const boxF64Counts: number[] = [];
   const OrigFloat64 = globalThis.Float64Array;
   for (const count of [8, 16]) {
-    const prep = Preparing.prepare({
+    const prep = AutoMoviePhysicsClearancePreparing.prepare({
       links: [
         { parent: -1, line: null, solids: [makeSphere("base")] },
         ...Array.from({ length: count }, (_, i) => ({
@@ -1719,8 +1719,8 @@ test("enforces outward sphere boundary rounding and low-work most=1, box most=0,
       ],
     });
     assert.ok(prep.success);
-    const ask = Proof.prepare()(prep.value);
-    const pairs: readonly Proof.IPair[] = Array.from({ length: count }, (_, i) => ({
+    const ask = AutoMoviePhysicsClearanceProof.prepare()(prep.value);
+    const pairs: readonly AutoMoviePhysicsClearanceProof.IPair[] = Array.from({ length: count }, (_, i) => ({
       type: "apart",
       a: 0,
       b: i + 1,
@@ -1756,7 +1756,7 @@ test("enforces outward sphere boundary rounding and low-work most=1, box most=0,
     assert.ok(oneRes.value[0]!.spans[0]!.worst !== null && oneRes.value[0]!.spans[0]!.worst.at[0] === 0);
     const oneEnds = new Set<Float64Array>();
     for (let i: number = 0; i < count; ++i) {
-      const span: Proof.ISpan = oneRes.value[i]!.spans[0]!;
+      const span: AutoMoviePhysicsClearanceProof.ISpan = oneRes.value[i]!.spans[0]!;
       assert.equal(span.from[0], 0);
       assert.equal(span.to[0], 1);
       oneEnds.add(span.from);
@@ -1780,7 +1780,7 @@ test("enforces outward sphere boundary rounding and low-work most=1, box most=0,
         return Reflect.construct(target, argArray, newTarget);
       },
     });
-    let boxZero: ReturnType<Proof.Prove>;
+    let boxZero: ReturnType<AutoMoviePhysicsClearanceProof.Prove>;
     try {
       boxZero = ask({
         pairs,

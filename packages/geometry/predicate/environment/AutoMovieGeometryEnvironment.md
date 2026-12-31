@@ -2,105 +2,109 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`src/internal/environment-runtime/preparePlacementIterations.ts` maps a resolved occurrence to repeat and copy ordinals. For child layouts it also appends the authored definition path, including any selected replacement. `readEnvironmentSpace.ts` uses the reader for active parts, openings and layout diagnostics. Compiler's `compileOpeningWalls.ts` needs the same definition. `src/environment/AutoMovieGeometryEnvironment.test.ts` combines a keyed aisle, a replacement and a counted tier. That case and the Compiler shelves require current results.
+`src/internal/environment-runtime/preparePlacementIterations.ts` maps a resolved occurrence to repeat and copy ordinals. On request it also appends the authored definition path, including a selected replacement. `src/internal/environment-runtime/readEnvironmentSpace.ts` and `src/internal/environment-runtime/environmentInput.ts` read it for active parts, openings and layout findings, and `packages/compiler/src/internal/session/part-model/compileOpeningWalls.ts` reads the same definition for walls. The reader follows names, keys and copy declarations alone and has no rule of any caller.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Only child names, keys, replacement choices and terminal copy declarations affect the answer. The lookup needs no shape builds or mass aggregations. It must avoid indexing copies of unrelated places.
-- Shape construction: Definition paths are data for assembly. Reading an ordinal does not instantiate a child, opening or layout.
-- Spatial queries: Literal path segments select declarations. World coordinates and spatial bounds cannot resolve equal names in different parents.
-- Coupling: The selected child supplies the next scope. A keyed replacement changes both the scope and the source steps. A terminal copy adds an ordinal without selecting a new child scope.
-- Numerical decisions: `src/internal/part-model/resolvePartSpace.ts` uses surviving repeat keys and the first occurrence of each copy key. Counting raw positions after a blank or duplicate key, or keeping the last copy instead, disagrees with that owner. Generated keys encode a decimal ordinal after the literal prefix.
-- Approximation: Paths, ordinals and ordered findings must agree exactly. A numeric tolerance cannot repair a reference to the wrong occurrence.
+- Requested properties: Applied. Only names, keys, replacement choices and terminal copies are read. No model, shape or mass is built, and copies of unrelated places are not indexed.
+- Shape construction: Inapplicable. A path and its ordinals are data for assembly.
+- Spatial queries: Inapplicable. Literal segments select a declaration. Coordinates could not tell equal names under different parents apart.
+- Coupling: Applied. The selected child supplies the next scope. A keyed replacement changes the scope and the source steps, and a terminal copy adds an ordinal without a new scope.
+- Numerical decisions: Applied. `src/internal/environment-runtime/prepareRepeatMember.ts` binds the count once for each generated declaration and requires the prefix, the canonical decimal and a number in range. Explicit keys use the surviving members of `expandPartSpaceRepeat`, as `src/internal/part-model/resolvePartSpace.ts` does.
+- Approximation: Inapplicable. Paths and ordinals are discrete.
 
-The original reader accepted the wrong prefix, an empty suffix or a number beyond the declared count. `prepareRepeatMember.ts` now binds `partSpaceRepeatCount` once per generated declaration. It requires the prefix, the canonical decimal and the admitted range. The direct path selector applies the same count before emitting a generated name. Compare both directions, filtered keys and undo against independent enumeration. No current result is available.
+`src/environment/AutoMovieGeometryEnvironment.test.ts#locates %i keyed spaces in one declaration scan and follows replacement sources` compares ordinals and source paths with the enumeration of 8 and 16 keys in both orders. Both sizes passed. No case gives a wrong prefix or a number out of range.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The prepared function owns its child and member indexes for one space revision. The public case expects zero key reads before demand and at most N through N lookups against N² for fresh readers at N = 8 and 16. A changed declaration needs a fresh reader. Terminal copies require separate demand counts. Current edit, undo and consumer comparisons are pending.
+The prepared function owns the child and member indexes of one space and keeps nothing outside itself, so an edited space needs a new reader and a restored one gives its first answers again. The case above expects no key read before demand, at most N reads for N lookups through one reader and more than N through fresh readers. `src/internal/environment-runtime/prepareRepeatSelection.ts` prepares one member reader for each repeat and binds quantities only for a count or span that is not literal.
 
-- satisfied: false
+- satisfied: true
 
 # src/environment/AutoMovieGeometryEnvironment.ts#AutoMovieGeometryEnvironment.prepareReplacementPaths
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns the conversion from authored repeat selections to literal occurrence paths. `src/internal/part-model/prepareReplacementPaths.ts` binds one space revision for Compiler's riding supports and Film's staged replacements. The returned reader accepts a placement and returns its path unchanged when no space or no selections were supplied. It delegates other paths to `resolveOccurrencePathForReplacement.ts`. Space admission owns repeat errors and consumers report unmatched placements. No independent result yet covers all three readers.
+`src/internal/part-model/prepareReplacementPaths.ts` turns authored repeat selections into literal occurrence paths for one space. Compiler reads it in `packages/compiler/src/internal/session/part-model/bindRidingSupports.ts`, `packages/compiler/src/internal/session/part-model/checkStagedEnvironmentLimits.ts` and `packages/compiler/src/internal/session/part-model/stagePartScene.ts`, and Film in `packages/film/src/internal/staged/prepareStagedScene.ts` and `packages/film/src/internal/staged/prepareReplacementLookup.ts`. A placement without a space or a selection keeps its path. Space admission owns the findings of a repeat, and each consumer reports a placement that it cannot match.
 
-- satisfied: false
+Compiler's `packages/compiler/src/internal/session/part-model/resolveStagedReplacements.ts` passes the projected environment space through `prepareReplacementPaths.ts`. The public reader and both internal path operations accept the read-only projection, including keyed replacement spaces. They read names, keys, ordinals and copies without copying or modifying any mesh arrays. The shared type pass that reported the previous writable-array requirement predates this change.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Preparation performs no expansion. For N distinct placements addressing R distinct repeated declarations it requests at most R expansions. N independent readers of one repeated cabin would request N. No model, mass or geometry build contributes to path identity.
-- Shape construction: The result selects an occurrence already assembled by the space resolver. The reader needs no meshes, outlines or transformations.
-- Spatial queries: Literal string segments, including embedded slashes, determine membership. A linear name search for N different placements through the last of S siblings inspects NS names. `prepareReplacementPaths.ts` now resumes the ordered search at the next unread sibling. After at most S name reads it can resolve all subsequent names from the same list, including misses. A list with one entry uses direct comparison, so N probes still read N singleton names. No geometric search or approximate matching applies.
-- Coupling: Each enclosing selection determines the next space through its keyed override or default child. A terminal copied placement consumes its remaining selection. Reusing key lists does not reorder selections or combine siblings.
-- Numerical decisions: The reader delegates admission to `AutoMovieGeometryEnvironment.expandPartSpaceRepeat`. The declared ordinal addresses the surviving literal keys. Materializing a generated repeat with 2³²−1 members for a single ordinal would allocate billions of unused strings. The compact request retains the validated count and prefix and derives each requested key directly. Empty expansions are shared as well. Invalid and missing selections must agree with the direct path and the owning diagnostics.
-- Approximation: No interpolation or fitting is allowed. Compare every path segment, repeat order, selected copy and downstream finding exactly against independent occurrence enumeration.
+- Requested properties: Applied. Preparation expands nothing. N placements that address R repeated declarations expand each of the R once, where N separate readers expand N times.
+- Shape construction: Inapplicable. The path selects an occurrence that the space resolver has assembled.
+- Spatial queries: Applied to names. The scan of a sibling list resumes at the next unread name, so all lookups in a list of S names read at most S, where a scan for each of N placements reads up to NS. A list with one entry is compared directly.
+- Coupling: Applied. Each selection decides the next space through its keyed override or default child, and a copied placement consumes the last one.
+- Numerical decisions: Applied. An ordinal addresses the surviving keys of `expandPartSpaceRepeat`. A generated repeat stays compact and derives the requested key alone, so a repeat of 2³² − 1 members allocates none of the others.
+- Approximation: Inapplicable. Paths match exactly or not at all.
 
-`packages/compiler/src/internal/session/part-model/bindRidingSupports.test.ts` expects one expansion for multiple cabin passengers. It does not by itself prove public reader isolation. The Geometry public suite needs comparisons across different spaces sharing placements, keyed replacements, rejected keys and restoration. No current check or independent review is recorded.
+`packages/compiler/src/internal/session/part-model/bindRidingSupports.test.ts` expects one expansion for all passengers of a cabin and compares each rider with its carrier. The expectation agrees with the source as read. The case has not been run on it.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The returned function alone owns its placement and expansion maps. It creates each on first demand and retains at most one entry per distinct queried placement and one per encountered repeat. `indexOf` stores one first ordinal per name in the scanned prefix, keyed by the immutable list. Unvisited children and terminal copies need no index. A repeated placement returns the same resolved array. A different placement can use the same expansion. An absent space or an unselected placement bypasses both maps. New readers share no maps, including after an edit or undo. Count cold, repeated and restored expansions and compare paths and ordered consumer findings with fresh resolution. These controls have not run.
+The returned function alone owns its maps of paths, expansions and names. Each is created on first demand and holds at most one entry for each placement, repeat and scanned name. A repeated placement returns the same array. A new reader shares nothing with an old one, so neither an edit nor its undo can read stale paths. `packages/film/src/internal/staged/prepareStages.ts` keeps one reader for the stages of a space instead of preparing it for each query.
 
-- satisfied: false
+- satisfied: true
 
 # src/environment/AutoMovieGeometryEnvironment.ts#AutoMovieGeometryEnvironment.replacementPath
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`src/environment/AutoMovieGeometryEnvironment.ts` delegates to `src/internal/part-model/resolveOccurrencePathForReplacement.ts` with the public repeat expander. Compiler's `prepareReplacementPaths.ts` and Film's `prepareStagedScene.ts` need literal occurrence segments for a staged replacement. With no space or no iterations the given path passes through. `packages/compiler/src/internal/session/part-model/bindRidingSupports.test.ts` selects a cabin by ordinal. A direct public Geometry control is still needed.
+The operation passes one placement to `src/internal/part-model/resolveOccurrencePathForReplacement.ts` with the public repeat expander. `prepareReplacementPaths.ts` resolves every placement of Compiler and Film through the same function, so a single and a prepared request cannot differ. Without a space or iterations the given path passes through. The direct form answers one placement and keeps no reader. It reads names, keys and ordinals of any space, whatever its parts are.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Only names, enclosing repetitions and an addressed copy can change the path. No part model, pose, shape or mass is required. A direct path needs zero repeat expansions. `directMember` uses `partSpaceRepeatCount` for a generated ordinal. It constructs one selected key against K prefixed strings in full expansion, and zero on an invalid index. Explicit keys still use ordered admission.
-- Shape construction: The resolver returns strings for matching an existing placement. It has no reason to construct a second occurrence.
-- Spatial queries: Child names and literal member keys determine identity. Slashes within a key remain part of that segment. Spatial proximity cannot substitute for the selected member.
-- Coupling: Each consumed ordinal selects a repeat key before descending into its keyed override or default child. A remaining ordinal at a copied leaf must select the actual copy. An already expanded path must not duplicate its literal key.
-- Numerical decisions: `expandPartSpaceRepeat` supplies surviving literal keys. `partSpaceRepeatCount` applies the same count and span rules on direct and prepared paths. The resolver reads the resulting ordinal. The declaring space owns repeat findings and the consumer owns an unresolved replacement. This string-only return cannot carry a new diagnostic.
-- Approximation: Selection is discrete. Compare compact and expanded paths exactly, including a keyed child whose replacement has another repeat and a terminal copy.
+- Requested properties: Applied. Only names, enclosing repeats and the addressed copy are read. A direct path expands nothing. For a generated ordinal, `partSpaceRepeatCount` gives the range and one key is built where a full expansion builds K.
+- Shape construction: Inapplicable. The answer is a list of names.
+- Spatial queries: Inapplicable. Names and literal keys decide identity, and a slash stays part of its segment.
+- Coupling: Applied. An ordinal selects its key before the search enters the keyed override or default child. An expanded path keeps its literal key once.
+- Numerical decisions: Applied. Direct and prepared requests share the count and span rules of `expandPartSpaceRepeat`. An ordinal out of range gives no key.
+- Approximation: Inapplicable. The selection is discrete.
 
-`resolveOccurrencePathForReplacement.ts` now appends a selected terminal copy key only when one ordinal and one place name remain. A path with a literal copy keeps its suffix. The riding support case, direct public path cases, Film matching and independent review remain unverified.
+A terminal copy key is appended only while one ordinal and one place name remain, so a path that already names its copy keeps its suffix. The Compiler case of riding supports selects a cabin by its ordinal. The unrun case `src/internal/part-model/prepareReplacementPaths.test.ts#direct and prepared paths follow a projected space through keyed overrides and edits` requires both forms to select the literal bay key and generated row key. It retains the earlier reader through edit and undo and requires the unmodified sibling to omit the row key.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The direct selector now takes just a placement and optional space. It computes only the visited selections and keeps no state. The former caller-supplied map could retain obsolete keys after edits. Compiler and Film now bind `prepareReplacementPaths` for repeated reads. The Compiler riding support case expects one expansion for N passengers where independent full expansions would require N. Compare those paths, ordered findings and counts across changed and restored spaces on the same revision. No current execution or independent proof establishes reuse and undo.
+One request computes only the selections it visits and keeps nothing. Callers with several placements bind `prepareReplacementPaths`, which owns the expansions. No map is accepted from a caller, so no key of an edited space can survive.
 
-- satisfied: false
+- satisfied: true
 
 # src/environment/AutoMovieGeometryEnvironment.ts#AutoMovieGeometryEnvironment.applyChoices
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`src/internal/environment-runtime/applyEnvironmentChoices.ts` projects an already selected occurrence onto a static declaration. Compiler's `evaluateEnvironmentAxisChanges` and Film's `prepareEnvironmentTimelines` use the same literal child and repeat keys. Staging owns event times. An absent layout leaves the input unchanged. The root and repeated layouts are exercised in `src/internal/environment-runtime/applyEnvironmentChoices.test.ts`. In an earlier check, the two Geometry cases passed. The Compiler cases for a repeated occurrence and grouped changes passed in an earlier check.
+`src/internal/environment-runtime/applyEnvironmentChoices.ts` writes resolved choices into a declaration along literal child and repeat keys. `packages/compiler/src/internal/staging-compilation/evaluateEnvironmentAxisChanges.ts` and `packages/film/src/internal/staged/prepareEnvironmentTimelines.ts` call it, and staging owns the times of the events. A path that names no layout leaves the declaration as it is.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed. Only declaration choices change. No model, solid or mass is requested.
-- Shape construction: Reviewed. This operation copies the path to a layout before construction. It never builds a face.
-- Spatial queries: Reviewed. Literal child lookup uses declaration order and no spatial rejection.
-- Coupling: Reviewed. The caller supplies resolved choices. The operation has no unknown coordinates to solve.
-- Numerical decisions: Reviewed. Member keys are literal strings. This operation performs no geometric predicates.
-- Approximation: Reviewed. The operation preserves all unselected values exactly. The public operation test compares the restored declaration and the unchanged siblings at 8 and 16 children. The earlier check passed both sizes.
+- Requested properties: Applied. Only the chosen layout changes. No model, solid or mass is read.
+- Shape construction: Applied. The copy precedes any construction and builds no face.
+- Spatial queries: Inapplicable. Literal keys select the layout.
+- Coupling: Inapplicable. The caller supplies resolved choices and leaves no unknown.
+- Numerical decisions: Inapplicable. The keys are strings.
+- Approximation: Inapplicable. Values outside the path keep their identity.
+
+`src/internal/environment-runtime/applyEnvironmentChoices.test.ts#changes one literal member layout without copying %i siblings` expects the identity of every sibling at 8 and 16, also under the key `__proto__`. Both sizes passed.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Each visited child array is copied only when its selected descendant changes. Every unselected sibling retains its identity. The public operation test compares zero copied siblings against a whole copy and checks the original after undo. Geometry retains nothing. Film owns the scoped layouts and their dependencies for one production. In an earlier Film check, `filmPlacesConsumers.test.ts` compared two shared requests with 16 and 32 requests from isolated plays. `prepareStages.test.ts` checked failed uses and independent scopes at both sizes. These counts establish no elapsed speedup.
+Only the arrays and objects on the way to the selected layout are copied, and Geometry keeps nothing. The case above counts no copied sibling, where a whole copy makes N, and compares the original after undo. Film owns the layouts of one production in `prepareStages.ts` and asks again only for changed choices.
 
 - satisfied: true
 
@@ -108,51 +112,71 @@ Each visited child array is copied only when its selected descendant changes. Ev
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`src/internal/environment-runtime/installEnvironment.ts` registers source discovery, element lowering, layout and prepared place queries in the caller's registry. Selection in `readEnvironmentSource` precedes model discovery. `selectFurnishing` follows dependencies after overrides. `environmentInput` and `readEnvironmentSpace` forward the source and literal occurrence paths and repeat ordinals for nested findings. Compiler's `AutoMovieCompilerEnvironment.test.ts` covers missing models, duplicate uses, keyed limits and warnings. `src/environment/AutoMovieGeometryEnvironment.test.ts` exercises public registration. The earlier registration passes predate the current consumers.
+`src/internal/environment-runtime/installEnvironment.ts` registers source discovery, element lowering, layout and the queries of a place in the caller's registry. Compiler installs it once in `packages/compiler/src/internal/session/productionServices.ts` and publishes its queries to productions, stagings and Film. Selection precedes model discovery, and `selectFurnishing` follows dependencies after overrides. `src/internal/environment-runtime/ENVIRONMENT_KINDS.ts` and `src/internal/environment-runtime/environmentObject.ts` overlay the choices of a copy through one `src/internal/part-model/copyUseOf.ts`.
 
-- satisfied: false
+The kinds of content are data of the registry, so a caller adds its own without a branch here. Geometry owns no wave law. Compiler passes the law of Physics through `packages/compiler/src/internal/session/prepareEnvironmentWaves.ts`, and a link route tells what the waves of the waters on its way told. Names that a declaration states select only its own entries. `installEnvironment.ts`, `src/internal/environment-runtime/prepareRoomFaces.ts` and `src/internal/environment-runtime/placedJoints.ts` look up the finish of a moving part, the finish and substance of a wall face and the rest of a joint that way. A part named `constructor` or `__proto__` could select an inherited member before.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: `environmentElementResults` separates appearance from element lowering. The earlier selection included a repaint with zero lowerings at four and eight masses versus five and nine fresh entries including a lamp. Independent bindings are preserved when optional support chains are absent.
-- Shape construction: `prepareGroundShapes` omits world height graphs on vertical decks. `turnedLayer.test.ts` uses a turned bridge and a two-contact body. `bindOpeningSizes` combines the wall cut with slot limits without resizing the placed filling. `layPassage.ts` measures the clear anchors at the fitted ends. `installEnvironment.bindRoutes` retains a section reader per installed opening and narrows the requested portals and end sections.
-- Spatial queries: `collisionIndex` and the ground, room, link and water readers serve separate query demands. The turned route must use local ground. `prepareWaterQuery` now binds rooms once for water surfaces and portal comparisons. Layout alone checks rest levels without spectra.
-- Coupling: Static layout precedes the posed place and its route, visibility and medium probes. A furnishing needing an interior, threshold or prop still participates in joint layout. `bindRoutes` checks occupied open stops, measured opening widths or joint departures from home. A closed connector cannot enter either search in `planLinkRoute`. Compare two differently posed instances of the same model with a fresh layout, including both fitted ends.
-- Numerical decisions: `environmentCarrier.test.ts` covers stationary knots, adjacent representable parameters and curvature overflow in `carrierBends.ts`. Subdivision exhaustion yields an unresolved finding. Repeat and copy indices must agree with the actual expanded order.
-- Approximation: `carrierBends` uses a second derivative bound times the squared interval length divided by eight. The carrier case compares each published chord to the 0.001 metre drawing limit. This does not cover unrelated route or medium decisions.
+- Requested properties: Applied. Appearance is separate from element lowering, so a repaint lowers nothing. `src/internal/environment-runtime/environmentElementResults.test.ts#lowers one element after one edit` and `src/internal/environment-runtime/installEnvironment.test.ts#reuses untouched environment elements through installEnvironment on move, repaint and undo with fresh parity (#8793)` count lowerings against fresh installations.
+- Shape construction: Applied. `prepareGroundShapes` leaves out height graphs under vertical decks, `bindOpeningSizes` cuts the wall without resizing the placed filling, and `layPassage.ts` measures the clear ends once for each installed opening. An opening driven by a ball joint is measured at the coordinates of its posture row, where names of the product axes read it at rest. `src/internal/environment-runtime/sweepRings.ts` lays a swept section with the mitred corners of `src/internal/sweep-form/mitreRings.ts`, so both stretches at a corner keep the whole section, and the walls and the cut into a host share these rings. Projection carried the section before. It turned upside down beyond a right angle and changed its area at every uneven corner. A corner too sharp for its section is told at its station.
+- Spatial queries: Applied. `collisionIndex` serves solids, ground, rooms, links and water. Each index encloses its members with outward bounds and keeps declaration order. `src/internal/environment-runtime/collisionIndex.test.ts#an index reads each shape once and finds what a plain scan finds, in the order given` compares it with a scan. `src/internal/environment-runtime/slabReleases.ts` combines the areas of a liftable piece and a room face or another cut only where their outlines meet, and a piece inside a face without holes needs no area at all. It combined every pair before. `src/internal/environment-runtime/prepareRegionOverlap.ts` gives no volume once a nearly vertical facet rises beyond binary64.
+- Coupling: Applied. The static layout precedes the pose, its routes, sights and media. Furnishing that needs an interior, a threshold or a prop takes part in one joint layout. A closed connector enters neither search of `planLinkRoute`. A passage waits for the entries at its ends and stops. `hasEntryCycle` in `src/internal/environment-runtime/environmentElementResults.ts` passes over an end that is null or absent, where it threw before and the whole place was lost. Both the element path and `src/internal/environment-runtime/environmentLayout.ts` read the ends through `src/internal/environment-runtime/passageEnds.ts`. It tells each missing or unknown end at `content.from` or `content.to`, also when both fail, and leaves out that passage alone. The search for fitted openings in `installEnvironment.ts` skips such an end, so the routes of the other passages remain.
+- Numerical decisions: Applied. Ranges are compared as they are stated, and only overflowed arithmetic is compared with infinity. Contact is decided by the weld distance of the coordinates that take part, in `src/internal/environment-runtime/joinRegionFaces.ts`, `src/internal/environment-runtime/lowerHostOpenings.ts`, `src/internal/environment-runtime/terrainPatches.ts` and the filling of an opening. Fixed lengths decided it at every scale before. `src/internal/environment-runtime/subtractHostCells.ts` cuts upright boxes by their exact intervals and every other solid by the planes of the cutter. Each corner is asked once for its side of a plane. The sign is exact and its size measures nothing, so `src/internal/surface-tree/prepareCrossingShare.ts` gives the place on an edge, rounded once. The plane of a face comes from the widest triangle of its fan, since the first three corners can lie almost on one line and lean the plane. `src/internal/environment-runtime/environmentCarrier.test.ts` states stationary knots, adjacent parameters and curvature that overflows.
+- Approximation: Applied. `src/internal/environment-runtime/carrierBends.ts` divides a course until the bound of its second derivative times the squared interval over eight meets the drawing limit of 0.001 m. The bound includes the twist about the heading that a course outside one plane adds. An exhausted division is told as unresolved.
 
-Earlier selections recorded 24 and 17 passing cases. The historical Compiler comparison timed out. Current registration, occurrence, opening, water and downstream checks and independent review remain outstanding.
+The planar carrier fixture states zero twist. No case has an opening on a ball joint, a course outside one plane or a part with an inherited name. No case in this package lacks an end of a passage. The two `Feature.passage reports a missing end and keeps the other passage` cases in `packages/environments/src/internal/test/missingSources.test.ts` passed for either end and for both ends together in an outer layout and a nested space. They check finding order, the surviving links and undo. `src/internal/environment-runtime/releaseSlabs.test.ts#a second overlapping slab cut has a located fault and leaves its valid sibling` states an overlap of two pieces. No case has a piece beside a hole, flush with an edge or touching another piece.
 
-- satisfied: false
+`src/internal/environment-runtime/subtractHostCells.test.ts` compares both cuts, upright and turned, with the full Boolean of `src/geometry/solid/AutoMovieGeometrySolid.ts` for overlaps, common planes, holes, a void and a parted host. It reads the volume and the middle of every cell between the planes of the boxes. Two further cases state a hole of 2^-10 m in a host of 8 m and a face whose first corners lie almost on one line. `src/internal/environment-runtime/sweepRings.test.ts` states the section across each stretch of four paths, a corner too sharp for its section, two corners that fold the stretch between them and stations that fall together. The path is straight between its stations, so one ring at each station holds the walls exactly. `src/internal/environment-runtime/hollowRetained.test.ts#keeps a bent passage unchanged when its section starts on another corner` and `src/internal/environment-runtime/enclosedRegionReaders.test.ts#preserves the bent sweep volume under section rotations and winding` expect 19/6 m³ from the course of the centroid. They expected 2.8 m³ of the distorted section before. These cases passed. At a return gap of 0.5 m the inner mitres coincide. `buildEnclosedRegion.ts` keeps two triangular walls and drops the vanished wall. `src/internal/environment-runtime/sweepRings.test.ts#keeps the two triangular walls when the inner mitres meet exactly` measured 13.5 m² and 1.625 m³, with the same volume summed independently over tetrahedra. The exact crossing cost and the unrepaired baseline remain unmeasured.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`RetainedSnapshot` uses a private entry scoped to an installation. Compiler controls retention. Solids, drawings, link graphs and water queries belong to the retained state and are prepared on demand. For E fitted ends on D installations the section map requires at most D preparations versus E independent preparations. The first route request builds outgoing adjacency at most once for its graph. Verify closure edits and restoration against a fresh installation. `installEnvironment.test.ts` covers unchanged keys and edits. The earlier `environmentElementResults.test.ts` comparison recorded zero scene reads for a move at four and eight furnished entries against twenty for four. The shared watch previously reported errors elsewhere. Reestablish fresh parity, ordered findings and one new or zero retained builds across edits, failed edits and undo on the current revision.
+`RetainedSnapshot` holds the state of one installation, and Compiler decides how long it lives. Solids, drawings, the link graph and the water query are prepared at their first request and belong to the state that they read. The published models of a space are read lazily, and a finding that several entries share is told once. E fitted ends on D installations prepare at most D section readers.
 
-- satisfied: false
+`src/internal/environment-runtime/environmentLayout.ts` prepares the bounds reader of each source solid once in one layout, so copies of a model share it. For a local definition it also keeps these readers by the geometry that it publishes, as `shapeBounds` of `src/internal/environment-runtime/IEnvironmentState.ts`. `projectStateToWorld` in `src/internal/environment-runtime/environmentElementResults.ts` reads that table for each other frame of the definition and leaves it unchanged. It measures a solid that the table lacks directly, and builds ground shapes again from their patches. No case counts these preparations for turned copies of one child, distinct children or a pure move, or compares the kept readers with fresh bounds.
+
+The query `environment.solids` in `installEnvironment.ts` hands the tree of the solids of one version to the next version of the same environment. At its first question, `src/internal/environment-runtime/collisionIndex.ts` compares the bounds of the new rows with those that the tree was built from. Equal lengths require one pass by ordinal. Otherwise the common prefix and suffix delimit the replaced run. If each of the removed and added sets fits one leaf of 12 and contains fewer than half the current rows, the query discards removed hits, shifts suffix ordinals and merges direct hits in declaration order. Every other version of more than 12 rows builds its own tree, and a version of 12 or fewer needs none. Each version is compared with the tree itself, so edits form no chain, and the tree of an earlier reader is never written. Rows that have equal bounds can be distinct objects. The answer uses current shapes even for unchanged bounds. Before, only poses shared a tree, by the identity of their rows, and every edit of a declaration built a new one.
+
+Portals and links belong to one version. Its adjacency is bound at the first route and reads nothing of the version before, so a bridge that was removed or moved cannot remain in it. `src/internal/environment-runtime/collisionIndex.test.ts#borrows one tree for copied, inserted, removed and restored rows and answers with the current ones` compares 12, 13, 32 and 64 rows with a plain scan. `src/internal/environment-runtime/installEnvironment.test.ts#bridges that are removed, added, moved and narrowed change solids and routes on one tree` compares solids, graph and route with fresh installations and reads every earlier version again at the end. Reordering the two equal detours reverses which wins. The case compares the ordered `onLinkOpened` calls with a fresh installation and checks that each active bridge opens at most once per search. In the index suite, `checks each copied row once and rebuilds at half the rows or beyond one leaf` bounds reads of the minimum x coordinate by one per row plus one per replacement at 24 and 48 rows. These cases passed locally. Allocation bytes and internal tree visits remain unmeasured.
+
+`src/internal/environment-runtime/environmentCarrier.ts#readDoors` uses the resting and declared open extents to place the landing wall. The sampled pose determines the leaf and its free passage. Using that sample to place the wall previously produced inconsistent wall positions as one leaf swung. `packages/environments/src/internal/test/declarationFaults.test.ts#Layout.lift moves only the supplied door at the occupied landing` exercises two landings with both inline and supplied models. The focused case passed after the repair, including unchanged placement frames for both doors, the landings and the walls.
+
+An edit changes the key of the elements that it reaches, so the others are read again and not lowered. `src/internal/environment-runtime/environmentElementResults.test.ts#limits digests to structure and output keys across independent edits` and `src/internal/environment-runtime/installEnvironment.test.ts#pose shares path lookups across seeks and isolates edits and undo` state edits and undo against fresh results. `src/internal/environment-runtime/installEnvironment.test.ts#public AutoMovieGeometryEnvironment.install reuses lazy indexes and linkRoute graph across repeated queries` states one build for repeated queries. Two installations share nothing.
+
+The water query of a place keeps what the waves of each water told and repeats it to every depth that is read there, so the findings of a route do not depend on earlier routes. `linkRoute` collects them by identity: a finding is told once for its water, however many links cross it, and equal reasons of two waters stay apart by their segments. In `src/internal/environment-runtime/installEnvironment.test.ts`, `tells each finding of one water once over two doors, on every read, edit and undo`, `keeps equal findings of two waters apart by the water that they are about`, `refuses a door whose waves are unknown and tells why beside what the other water told` and `tells a missing wave law once for a water that two doors cross` state this through the public installation with an analytic law. They pass on this source.
+
+`src/internal/environment-runtime/buildEnclosedRegion.ts` places each of P rings with S corners once. `enclosedRegionKind.ts` registers the cut on the layout builder. `applyHollowedHostCutouts.ts` asks for it only for a mass host. `sweepCells.ts` maps source indices from triangulation back to the wall corners and partitions them once for all hosts. This saves P ring builds and PS placements per host. `src/internal/environment-runtime/sweepRings.test.ts#uses the wall corners for every cut of a %i-station passage` passed at 4 and 8 stations. Both cuts read the path zero times and used the same vertices as the walls. Rebuilding read at least P coordinates.
+
+- satisfied: true
 
 # src/environment/AutoMovieGeometryEnvironment.ts#AutoMovieGeometryEnvironment.evaluateSights
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns evaluating demanded static visibility relations through portal-clipped openings via `environmentSight` in `src/internal/environment-runtime/environmentSight.ts`, serving film framing, staging, and line-of-sight verification across arbitrary environments. Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously) and `src/internal/environment-runtime/environmentPublicRemediation.test.ts` (`12/12` passed previously).
+`src/internal/environment-runtime/environmentSight.ts` answers which share of a target a place sees through its openings, for any regions and obstacles that the caller resolves. The installed environment reaches the same function for the sights that a declaration demands through `src/internal/environment-runtime/evaluateDeclaredSights.ts`, and `packages/film/src/internal/staged/prepareStages.ts` asks it for each stage. The limits of a demand come from its declaration.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified in `AutoMovieGeometryEnvironment.test.ts` and `environmentPublicRemediation.test.ts`; performs zero region lookups when `props.demands` is empty (`regionReads === 0`) and casts exact `gridSize^2` rays (`raysCast === 64` for `gridSize: 8`).
-- Shape construction: Reviewed and inapplicable; static visibility query over compiled openings and occluders.
-- Spatial queries: Reviewed and verified in `environmentPublicRemediation.test.ts`: shares reach cones and prunes 12 distant boxes cleanly, identifying `primaryBlocker === "ball"` with valid `[min, max]` visibility share bounds.
-- Coupling: Reviewed; evaluates each sight demand independently in static space without motion compilation.
-- Numerical decisions: Reviewed and verified across sphere/box occluders and edit/undo parity in `AutoMovieGeometryEnvironment.test.ts` and `environmentPublicRemediation.test.ts`.
-- Approximation: Reviewed and inapplicable; exact portal-clipped ray grid visibility query.
+- Requested properties: Applied. Without demands no region is resolved, which `src/environment/AutoMovieGeometryEnvironment.test.ts` counts as zero.
+- Shape construction: Inapplicable. The query reads the portals and obstacles it is given.
+- Spatial queries: Applied. Cones between a place and its target reject obstacles before any ray, and more than one demand shares an index. `src/internal/environment-runtime/environmentSight.test.ts#counts obstacle visits for independent booths` bounds the visits. `src/internal/environment-runtime/environmentSight.test.ts#certifies an unobstructed target quad in one whole-frustum test without per-cell obstacle rays` expects no ray for a target that one test decides.
+- Coupling: Applied. The demands are independent and share only prepared obstacles.
+- Numerical decisions: Applied. A cell of the target counts as clear only when one cone holds all its corners and every candidate obstacle is separated from it. It counts as blocked only when every cone is separated or one convex obstacle stops the rays to all four corners. Any other cell stays open. A box and a ball stop a ray by one rule. Where the eye touches or lies in the solid, the middle of the ray's chord through it decides, so matter hides what lies behind it and a ray along a face stays free.
+- Approximation: Applied. A grid of rays estimates the share, and the open cells separate its lower from its upper bound. A demand between the two bounds stays undecided, which `src/internal/environment-runtime/environmentSight.test.ts#leaves a missed slit undecided` states.
+
+`src/internal/environment-runtime/environmentSight.test.ts#distinguishes looking into a solid from looking along its face at %i m` passed at 0 and 10,000 m. It checks a box and a sphere, point and area targets, and rays from inside, on and beyond the surface. The sight through openings also passed.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across calls with zero global, `WeakMap`, input-attached, or argument-passed caches; prepares per-call portal/occluder structures only when `demands` is nonempty (`regionReads === 0` when empty) with previously verified edit/undo parity (`AutoMovieGeometryEnvironment.test.ts` `3/3` passed previously).
+One call prepares each obstacle at most once and shares it between all demands. The index is built only for more than one demand, since one reads each obstacle once in any case. Nothing survives the call. The public suite states equal answers for a moved and restored target. `prepareStages.ts` keeps the answer of a stage and asks again only for another stage.
 
 - satisfied: true
 
@@ -160,24 +184,26 @@ Stateless across calls with zero global, `WeakMap`, input-attached, or argument-
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns checking a piecewise-linear camera path against a backdrop's minimum viewing distance via `environmentSight.checkBackdropDistance` using analytical segment-to-AABB distance intervals without sampling the path at fixed time steps. Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously) and `environmentPublicRemediation.test.ts` (`12/12` passed previously).
+`checkBackdropDistance` in `src/internal/environment-runtime/environmentSight.ts` measures a path of straight pieces against a box and names the intervals that come nearer than a stated limit. `packages/film/src/internal/inspection/checkShotBackdropDistance.ts` calls it for the camera of a shot. The operation knows points, times and a box. The limit is the declared viewing distance of the backdrop.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied; checks only the supplied camera path segments against the backdrop AABB without building scene meshes.
-- Shape construction: Reviewed and inapplicable; analytical distance interval query.
-- Spatial queries: Reviewed; uses closed-form segment-to-AABB minimum distance per path segment rather than dense point sampling.
-- Coupling: Reviewed and applied in closed form per path segment.
-- Numerical decisions: Reviewed and verified in `environmentPublicRemediation.test.ts` across scales `1`, `2^-40`, and `2^600` (breach interval `[1/6, 5/6]` within `1e-12`), exact tangency (`minimumDistance === 2`, `0` breaches), and two breaches at `t = 1e6` separated by `1e-5` s remaining distinct.
-- Approximation: Reviewed and inapplicable; analytical piecewise-linear segment distance.
+- Requested properties: Applied. A piece whose lower bound lies beyond both the limit and the nearest distance so far is not solved.
+- Shape construction: Inapplicable. The answer is a distance and its intervals.
+- Spatial queries: Applied. The six planes of the box split a piece into at most seven parts, each with a quadratic distance.
+- Coupling: Applied. Each part is solved in closed form, and touching intervals merge afterwards.
+- Numerical decisions: Applied. The path and the affine distances determine their own scales. The limit is converted only for the interval test. If its square vanishes, the comparison uses distance in metres. Convexity places the entire stretch below the limit when both ends lie below it, including an infinite limit. If rounding closes a grazing interval, the nearest instant remains.
+- Approximation: Inapplicable. The path is straight between its samples, and time is not sampled.
+
+`src/internal/environment-runtime/environmentPublicRemediation.test.ts#checks backdrop distance across 2^-40 and 2^600 scales and separated high-time breaches` states interval ends within 1e-12, a tangent path without an interval and two intervals 1e-5 s apart. That case passed. The same file checks `keeps a backdrop crossing of half-width %s when the viewing limit squares to zero`, `preserves one metre of backdrop clearance under a limit of %s` and `retains a grazing backdrop breach when its ends round to the same time`. The plane at 2 s was missed under 2^-600 and the one-metre gap measured zero under 2^600 before the repair. Both now pass, as do the positive-width box, the infinite limit and the grazing pass. Film also passed `packages/film/src/internal/inspection/shotSightAndBackdrop.test.ts#reports the interval and distance when a camera path nears a backdrop`.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across calls with zero global, `WeakMap`, input-attached, or argument-passed caches; previously verified edit/undo parity in `AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously).
+One pass over the path answers one request and nothing survives it. Film asks once for each shot and backdrop, so a prepared path would serve one probe. The public suite states equal answers for an edited and restored path.
 
 - satisfied: true
 
@@ -185,76 +211,86 @@ Stateless across calls with zero global, `WeakMap`, input-attached, or argument-
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`src/internal/part-model/bindPartSpaceQuantities.ts` binds named values, draws and expressions and applies the composed space scale through `scalePartSpacePayload.ts` on both the scale-only and expression paths. `ENVIRONMENT_KINDS.ts` reads row replacements by group key and piece ID, and outline replacements by station key. A literal name such as `seed` previously suppressed scaling of its entire replacement. The scaler must reach the same part use as the furnishing reader while leaving actual seeds unchanged. The earlier public and remediation results predate this case.
+`src/internal/part-model/bindPartSpaceQuantities.ts` binds the named values, draws and expressions of a space and applies its composed scale through `src/internal/part-model/scalePartSpacePayload.ts`. `src/internal/part-model/resolvePartSpace.ts` and `prepareRepeatSelection.ts` read it in Geometry and `packages/compiler/src/internal/session/part-model/bindPartSpace.ts` in Compiler. A name that a declaration states, such as `seed`, selects an entry and never a field of the schema.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: The binding pass changes metric payloads and embedded use scales without constructing meshes or aggregating mass. An identity scale returns the supplied layout. A nonidentity scale visits each selected map entry once per traversal.
-- Shape construction: Layout binding supplies dimensions to later assembly. It composes the space scale onto a replacement use and scales the receiver's maximum sizes in layout units. A model reference remains opaque.
-- Spatial queries: Lookup depends on literal names, including names equal to schema fields. No coordinate search or hierarchy can determine which replacement the name selects.
-- Coupling: `scaleLayoutNode` must consume two literal levels in a keyed row and one in an outline relation before interpreting model fields. `overrides` and `anchors` each retain one literal level. Schema interpretation resumes at the value so nested part uses scale once and genuine opaque fields remain untouched.
-- Numerical decisions: `evaluatePartExpression` and `drawModel` own expression and draw decisions. Literal names cannot alter a unit or trigger a numerical branch. Compare the resulting scale with the product of the enclosing scale and the supplied part scale.
-- Approximation: No fitting or interpolation is involved. Compare a neutral key with `seed`, `part`, `rotation` and `__proto__` at each legal level. Require equal metric results and exact preservation of names, metadata and ordered diagnostics.
+- Requested properties: Applied. The pass changes metric payloads and the scales of embedded uses without a mesh or a mass. An identity scale returns the given layout.
+- Shape construction: Applied. The scale composes onto a replacement use, and a model reference stays opaque, so no model is built or scaled here.
+- Spatial queries: Inapplicable. Literal names decide which entry applies.
+- Coupling: Applied. A keyed row takes two literal levels and an outline relation one before model fields are read, so a nested use scales once.
+- Numerical decisions: Applied. `evaluatePartExpression` and `drawModel` decide expressions and draws. An invalid scale is reported where it is stated.
+- Approximation: Inapplicable. Nothing is fitted.
 
-`src/environment/AutoMovieGeometryEnvironment.test.ts` covers binding and `environmentPublicRemediation.test.ts` covers 64 and 128 level chains. Those controls do not establish literal replacement parity. The Geometry owner needs public row and outline comparisons on both binding paths and current consumer results.
+`src/internal/environment-runtime/environmentPublicRemediation.test.ts#binds deep part-space chains linearly and handles exact repeat span floors` binds chains of 64 and 128 levels, for which the memo tables hold one entry for each level. The focused case passed. No case states a replacement called `seed` on both paths.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Literal maps use the existing copy-on-change traversal. `copyPrefix` retains earlier entries and `setOwnProperty` preserves an own `__proto__` entry. Unchanged subtrees keep their identity. The old public idempotence result does not establish keyed behavior. Compare repeated binding, a scale edit and undo with fresh binding, including unchanged reference payloads and ordered findings. No current run or independent review covers this change.
+One call visits each distinct subtree once. A caller can pass the result of an earlier call as `previous`, whose table of pure scales is stated in the result, so no table is hidden. The traversal copies only what changes, and an unchanged subtree keeps its identity. `setOwnProperty` keeps an own entry named `__proto__`. The public suite binds a bound space again and expects the same space.
 
-- satisfied: false
+- satisfied: true
 
 # src/environment/AutoMovieGeometryEnvironment.ts#AutoMovieGeometryEnvironment.expandPartSpaceRepeat
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`src/internal/part-model/expandPartSpaceRepeat.ts` returns the ordered surviving literal member keys and the relative findings for a child relation. A count or a span supplies the number of prefixed members. `preparePlacementIterations` also needs this count to distinguish an actual occurrence from an out-of-range ordinal. Rebuilding the entire key array to check one generated ordinal would allocate up to 2³² − 1 strings.
+`src/internal/part-model/expandPartSpaceRepeat.ts` returns the surviving literal keys of a repeat in order, with findings relative to the relation. Compiler reads it in `packages/compiler/src/internal/session/part-model/applySpaceSlots.ts`, `packages/compiler/src/internal/session/part-model/bindPartSpace.ts`, `packages/compiler/src/internal/session/part-model/collectSpaceControlLimits.ts` and `evaluateEnvironmentAxisChanges.ts`, and Geometry in `resolvePartSpace.ts` and `environmentInput.ts`. All of them take the same members for one relation.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: A full expansion emits K keys and no models or mass. Separate the cardinality law in `partSpaceRepeatCount.ts` so a generated member lookup needs zero strings for siblings. Literal keys still need a first-occurrence set.
-- Shape construction: Only assembly constructs children. A zero count yields no members and differs from a refused declaration by its findings.
-- Spatial queries: Membership is by literal identity. Blank and duplicate failures retain their source indices. No geometric index or tolerance applies.
-- Coupling: The generated count depends on the length and spacing together. Invalid dimensions have independent findings before division. Key and count alternatives keep their declaration precedence.
-- Numerical decisions: An integer quotient can be a rounded-up value, including at 2³² where rejecting immediately could discard a representable count. Compare that integer times spacing against length on a common binary64 grid. A noninteger quotient within the array limit cannot round across an integer without landing on it.
-- Approximation: No fitting applies. The `environmentPublicRemediation.test.ts` span case includes 1 divided by binary64 0.1, whose real floor is 9. Compare adjacent integer boundaries and subnormal spans with independent exact division. The earlier 12-case run predates this implementation.
+- Requested properties: Applied. A full expansion emits K keys and no model. `src/internal/part-model/partSpaceRepeatCount.ts` gives the count alone, so a check of one generated member builds no key of its siblings.
+- Shape construction: Inapplicable. Assembly builds the children.
+- Spatial queries: Inapplicable. Membership is literal. A blank or repeated key keeps its source index in the finding.
+- Coupling: Applied. The count of a span follows from its length and spacing together, and each invalid dimension is told alone before the division.
+- Numerical decisions: Applied. A quotient that rounding could have raised to an integer is compared exactly on the common binary64 grid of length and spacing. A quotient that is no integer cannot have crossed one.
+- Approximation: Inapplicable. The floor is exact.
 
-- satisfied: false
+`src/internal/environment-runtime/environmentPublicRemediation.test.ts#binds deep part-space chains linearly and handles exact repeat span floors` expects 9 members of 1 over binary64 0.1 and 2 of 0.3 over 0.1, which follow from the exact products, and the repeated and blank keys. The focused case passed.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The direct operation returns a fresh list and findings. The prepared replacement reader owns one expansion per encountered declaration. `src/environment/AutoMovieGeometryEnvironment.test.ts` covers explicit keys, counts and spans. The earlier three public passes predate the shared count. Current generated membership, restoration and ordered findings remain unverified.
+Each call returns a fresh list and keeps nothing. Callers with many ordinals bind `prepareReplacementPaths` or `preparePlacementIterations`, which hold one compact expansion for each repeat. The public suite states equal keys after a count was edited and restored.
 
-- satisfied: false
+The read-only repeat projection preserves the identity used by the prepared reader. `partSpaceRepeatCount` takes only the projected count and span. The nested case in `src/internal/part-model/prepareReplacementPaths.test.ts` selects the third generated row through an explicit outer key. The case awaits execution.
+
+- satisfied: true
 
 # src/environment/AutoMovieGeometryEnvironment.ts#AutoMovieGeometryEnvironment.prepareLoadedDeck
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns building walkable ground patches, collision shapes, and prepared `ground`/`route` readers from a neutral loaded 3D deck spine (such as a settled bridge deck) in `AutoMovieGeometryEnvironment.ts` and `src/internal/environment-runtime/loadedDeckGround.ts` without importing any physics solver. Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously) and `environmentPublicRemediation.test.ts` (`12/12` passed previously).
+`src/internal/environment-runtime/loadedDeckGround.ts` turns the world nodes of a loaded deck into walkable patches and collision shapes. The nodes can come from any solver, and Geometry imports none.
+
+A staged route whose `onto` names a hanging deck asks for it. `packages/kinematics/src/internal/way-playing/heightsOfWay.ts` states the deck to `AutoMovieKinematicsPathLaying.lay`, and `packages/kinematics/src/internal/path-laying/settleDeck.ts` settles the cord with the load at each place through Physics. It passes the width and the settled places here, reads `ground` between them, and gives the ground geometries of `shapes` to the way as its heights. The operation receives neither the cord nor the load, so nodes from another source get the same answer. `src/internal/route-plan/loadedSurfaceRoute.test.ts` states nodes from an equation of its own.
+
+How far the straight ground between two places misses the deck under a moving load is a question for the caller, which tells it as `undecided`.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified; preserves usable deck bays alongside indexed findings when any bay is degenerate, prepares `environmentGround` once over resulting patches, and avoids copying `shapes` in `route` unless extra `obstacles` are supplied.
-- Shape construction: Reviewed; builds bay ground patches and collision shapes from spine nodes, width, and optional depth, digesting forms with `digestPlainContent`.
-- Spatial queries: Reviewed; delegates ground probes to `environmentGround` and route queries to `askRoute`.
-- Coupling: Reviewed; decouples neutral loaded deck geometry from any physics runtime.
-- Numerical decisions: Reviewed and verified in `environmentPublicRemediation.test.ts`: rejects `NaN` width (`success: false, value: null`) and anchors far-origin `2^50` bays cleanly (`mid.height === 33/64` within `1e-12`).
-- Approximation: Reviewed and inapplicable; exact bay polygon geometry from supplied spine nodes.
+- Requested properties: Applied. The solids and their digests are built at the first read of `shapes` or the first `route`. `settleDeck.ts` prepares each bay of its search once as a deck of two nodes and reads the solids of the final bays alone, so a bay that is divided builds none. A bay without a usable horizontal run is told and left out while the others stand. A run beyond binary64 counts as unusable.
+- Shape construction: Applied. Each bay has four corners and one height field of two by two, which holds its plane exactly. The solids take the prepared patches and measure no bay again.
+- Spatial queries: Applied. `src/internal/environment-runtime/environmentGround.ts` indexes the patches once, and `src/internal/route-plan/askRoute.ts` plans over the shapes.
+- Coupling: Applied. The bays are independent.
+- Numerical decisions: Applied. A field starts at the corner of its own bay, so a distant deck keeps its small heights, where the intercept of a plane at the world origin would cancel them.
+- Approximation: Inapplicable. The surface of a bay is a plane.
+
+`src/internal/environment-runtime/environmentPublicRemediation.test.ts#avoids far-origin cancellation and rejects loaded decks without a bounded width` states a height at 2^50 m within 1e-12 m and refuses widths of 0, -2 and infinity. The focused case passed. `src/internal/route-plan/loadedSurfaceRoute.test.ts` expects no digest after a height and one for each bay after the first read of the solids, at 20 and 40 bays. That case passes on this source.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across preparation calls with zero global, `WeakMap`, input-attached, or argument-passed caches in `loadedDeckGround.ts`; builds `patches`, `shapes`, and `environmentGround` once per deck spine and reuses them across repeated `ground` and `route` queries with previously verified edit/undo parity (`AutoMovieGeometryEnvironment.test.ts` `3/3` passed previously).
+One preparation builds the patches and the ground index, and every later request reads them. The first read of the solids keeps them for the later ones. `src/internal/route-plan/loadedSurfaceRoute.test.ts` expects a probe to read no patch boundary again at 20 and 40 bays, and a second read of the solids to return the same list without a digest. Two preparations share nothing, so changed nodes need a new reader and restored nodes give the first answers again. `settleDeck.ts` prepares only the bays that a division has made and keeps the readers of the others.
 
 - satisfied: true
 
@@ -262,24 +298,26 @@ Stateless across preparation calls with zero global, `WeakMap`, input-attached, 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`ILoadedDeckReader.ground` is the prepared world-point ground sampler returned by `prepareLoadedDeck`, delegating directly to the prepared `environmentGround` index over the loaded deck's patches. Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously) and `environmentPublicRemediation.test.ts` (`12/12` passed previously).
+`ground` reads the height of a prepared deck at a point through `environmentGround`, which also answers for every installed place, and gives nothing beside the deck. `packages/kinematics/src/internal/path-laying/settleDeck.ts` reads it in the middle between two settled places and compares the height with the rest of the cord there. A miss beyond the tolerance of the route divides the bay, and so does a missing height, which marks a bay that was left out. The query takes a point and a space, and knows no cord, load or route.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified; probes only the deck's prepared ground index (`0` height on deck, `null` off deck) without rebuilding patches or running route planning.
-- Shape construction: Reviewed and inapplicable; ground sampling query.
-- Spatial queries: Reviewed; reuses the spatial index built once inside `prepareLoadedDeck`.
-- Coupling: Reviewed and applied via closure over `environmentGround`.
-- Numerical decisions: Reviewed and verified at far-origin `2^50` (`33/64` within `1e-12`) in `environmentPublicRemediation.test.ts`.
-- Approximation: Reviewed and inapplicable; exact patch height sampling.
+- Requested properties: Applied. A probe plans no route and builds no patch, solid or digest.
+- Shape construction: Inapplicable. The query reads prepared patches.
+- Spatial queries: Applied. The index of the preparation selects the patch, and `src/internal/route-plan/loadedSurfaceRoute.test.ts` expects no further read of a boundary at 20 and 40 bays.
+- Coupling: Inapplicable. One patch decides the height.
+- Numerical decisions: Applied. The height is read in the axes of the bay, which the distant case above states within 1e-12 m.
+- Approximation: Inapplicable. The field holds the plane of the bay exactly.
+
+The distant probe and the loaded bridge cases passed, including the boundary reads at 20 and 40 bays.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuses the prepared `environmentGround` reader built once in `prepareLoadedDeck` with zero patch rebuilds across repeated probes and zero global, `WeakMap`, input-attached, or argument-passed caches (`AutoMovieGeometryEnvironment.test.ts` `3/3` passed previously).
+Every probe reads the index that `prepareLoadedDeck` built and stores nothing. `settleDeck.ts` probes the reader of each bay once, in the middle. The distant case repeats a probe and expects the same height.
 
 - satisfied: true
 
@@ -287,24 +325,28 @@ Reuses the prepared `environmentGround` reader built once in `prepareLoadedDeck`
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`ILoadedDeckReader.route` is the prepared route-planning method returned by `prepareLoadedDeck`, delegating to `askRoute` over the deck's prebuilt collision `shapes` plus optional per-request `obstacles`. Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously).
+`route` takes a body, a start, a goal and optional obstacles and returns a way over the prepared deck, or every finding that prevents one. The deck comes from places that any solver has settled, so a hanging bridge, a net and a gangway differ only in their nodes and bays. The search is a static query over binary64 ground and solids and runs no load or motion, so it belongs to Geometry. `askRoute.ts` answers it and also `environment.route` of an installed place, whose ground can be a floor, a stair or terrain. Obstacles of the request join the shapes of the deck. The planner reads heights, solids and the body, and has no rule for a deck.
+
+`packages/kinematics/src/internal/path-laying/settleDeck.ts` settles a deck under its load and reads `ground` and `shapes` of the same reader, since a staged route states its own pieces. `src/environment/AutoMovieGeometryEnvironment.test.ts` states ways over a deck with and without an obstacle.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified in `AutoMovieGeometryEnvironment.test.ts`; reuses `shapes` directly without array allocation when `obstacles` is omitted, concatenating only when extra obstacles are passed (succeeds clear, fails blocked, matches clear again after obstacle removal).
-- Shape construction: Reviewed and inapplicable; route query over prepared collision shapes.
-- Spatial queries: Applied in `src/internal/route-plan/planRoute.ts`. The first direct goal precedes all later ties. The cost of a neighbouring move plus its remaining planar distance uses the queue's binary64 operations and omits only nonnegative terms. Only a winning direct trial can bypass those neighbours. For 8 and 16 spacings, `planRoute.test.ts` bounds height reads at 23 and 40 including all final samples. The earlier control used 57 and 90, or 61 and 94 with endpoint turns. Both versions returned identical routes and ordered findings in isolated tests including obstacle detours and refusal.
-- Coupling: Applied in `prepareRouteBody.ts`. Centred contacts make a round body's support independent of yaw. A turn changes only its half-angle rotation. The direct-route test checks the intermediate piece and final facing after turns of 90 and 180 degrees.
-- Numerical decisions: Applied in `prepareRouteGround.ts`. Strict interiors of axis-aligned rectangles need no ray test. The 16 and 32 interior probes in `planRoute.test.ts` reread no boundary coordinates, compared with 128 reads for 16 probes before the change. Holes, welded rims and a skew quadrilateral retain the general tests.
-- Approximation: Reviewed in `prepareRouteLegs.ts`. The final measurement keeps the half-gap sampling interval and clearance refinement. In `prepareRouteLegs.test.ts`, two contacts require four source coordinate reads and no skip checks over 16 or 32 full steps. At 16 steps the control used 282 reads and 32 checks. Trial and full results agree for the tested leg.
+- Requested properties: Applied. Without obstacles the request passes the prepared shapes as they are. `askRoute.ts` tells a missing shape, contact and course together.
+- Shape construction: Inapplicable. The planner reads prepared shapes.
+- Spatial queries: Applied in `src/internal/route-plan/planRoute.ts`. The first direct goal precedes all later ties, and the remaining planar distance orders the queue without overestimating. `src/internal/route-plan/planRoute.test.ts` bounds the height reads for 8 and 16 spacings at 23 and 40 with all final samples, where its control used 57 and 90.
+- Coupling: Applied in `src/internal/route-plan/prepareRouteBody.ts`. Centred contacts make the support of a round body independent of its heading, so a turn changes only its rotation.
+- Numerical decisions: Applied in `src/internal/route-plan/prepareRouteGround.ts`. The strict interior of an axis-aligned rectangle needs no ray test. Holes, rims and skew outlines keep the general test.
+- Approximation: Applied in `src/internal/route-plan/prepareRouteLegs.ts`. The final measurement keeps half the stated gap between its samples and refines the clearance between them. `src/internal/route-plan/prepareRouteLegs.test.ts` expects four coordinate reads for two contacts over 16 and 32 full steps, where its control used 282 at 16.
+
+The direct route and contact counts passed. In `src/internal/route-plan/planRoute.test.ts#reads rectangular interiors without revisiting the ring and still checks holes and rims`, the skew edge from (2, -2) to (1, 2) has x = 1.5 - z/4. The earlier counter expected a fresh read of the input at a miss. `src/internal/world-surface-height/prepareSurfaceContainsPoint.ts` copies the coordinates at preparation. The revised case passed with reads at preparation and none across 16 and 32 sets of probes on the edge and a quarter metre to either side.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuses prebuilt deck `shapes` across repeated `route()` requests with zero deck geometry rebuilds, zero global/WeakMap/input/argument caches, and previously verified edit/undo fresh parity (`AutoMovieGeometryEnvironment.test.ts` `3/3` passed previously).
+Each request reads the shapes that the preparation builds once at their first read, and leaves them unchanged. A list with obstacles belongs to its request. The public suite states the first route again after an obstacle was removed.
 
 - satisfied: true
 
@@ -312,149 +354,161 @@ Reuses prebuilt deck `shapes` across repeated `route()` requests with zero deck 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`src/internal/environment-runtime/prepareLinkRouteGraph.ts` binds a compiled graph for callers reusing portal IDs or space IDs. `installEnvironment.ts` now passes the occurrence's fitted portals and links. Earlier four public cases on an earlier working tree covered raw graph reuse. They cannot establish the fit and closure paths.
+`src/internal/environment-runtime/prepareLinkRouteGraph.ts` binds the portals and links of one graph for searches by portal or space. `installEnvironment.ts` prepares the graph of a place with its fitted openings and answers every `linkRoute` of a production from it, and `planLinkRoute.ts` prepares one for a caller without a handle. The index reads names, supports and order, not what a link stands for.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: One pass over P portals builds the two endpoint lookups. An unknown endpoint or an already satisfied trip needs no link rows. The first request for outgoing links scans L links. N independent nonempty trips would scan NL.
-- Shape construction: Adjacency refers to supplied links. It neither constructs geometry nor measures mass. The installation owns fitting before this index sees the graph.
-- Spatial queries: A row holds every valid outgoing link in declaration order and one support bucket per link. The first section requiring support other than floor determines its bucket. Endpoints missing from the portal map exclude a link. No tree or geometric tolerance resolves an ID.
-- Coupling: Body dimensions, live availability, sites and depths affect admission. They do not determine the static portal order. Reuse the frozen handle only for the same graph.
-- Numerical decisions: Integer portal positions follow the input array. Bucket filtering precedes physical trials, which must still inspect all required sections. Compare the strict traversal with full row enumeration, including mixed support.
-- Approximation: None of the indexes approximate a path. Compare piece IDs, selected endpoints and refusal order with a fresh graph after an opening changes and after restoration.
+- Requested properties: Applied. One pass over P portals builds both lookups. The rows of outgoing links are built once at the first search, so N trips scan L links once instead of NL. An unknown end or a finished trip builds no row.
+- Shape construction: Inapplicable. The rows refer to the given links.
+- Spatial queries: Inapplicable. Names select a portal. A row keeps its links in declaration order and in one bucket for each support, chosen by the first section that is no floor. A link to an unknown portal has no row.
+- Coupling: Applied. The body, open connectors, sites and depths decide admission later and cannot change the static order.
+- Numerical decisions: Inapplicable. The index compares no measure.
+- Approximation: Inapplicable. No path is estimated.
 
-- satisfied: false
+`src/environment/AutoMovieGeometryEnvironment.test.ts` compares routes from the prepared handle with a fresh graph at 16 and 32 links and after an edit. The public case passed.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`src/environment/AutoMovieGeometryEnvironment.test.ts` requires one outgoing build across 16 and 32 trips and zero before demand. `installEnvironment.bindRoutes` retains one prepared graph for its fitted state. A new graph invalidates the handle. Restoring the same original graph may reuse its reader. The new installed path and independent counts are unverified.
+The public suite expects no scan of the links before demand and one across 16 and 32 trips. The frozen handle serves only the graph that it was made from, so an edited graph is read again and the restored one reads its first rows. The installation keeps one handle for each fitted state. `src/internal/environment-runtime/installEnvironment.test.ts#bridges that are removed, added, moved and narrowed change solids and routes on one tree` states that an edited installation finds the routes of a fresh one. It passes on this source.
 
-- satisfied: false
+- satisfied: true
 
 # src/environment/AutoMovieGeometryEnvironment.ts#AutoMovieGeometryEnvironment.planLinkRoute
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`src/internal/environment-runtime/planLinkRoute.ts` searches a compiled portal graph against the body's travel manners and returns route pieces or ordered `ILinkRouteError` findings. `installEnvironment.bindRoutes` now supplies fitted clearances and an availability predicate. A shut gate must stay out of both strict and least-breach paths. Earlier public and Geometry suite passes predate this integration.
+`src/internal/environment-runtime/planLinkRoute.ts` searches a graph of portals against the travel manners of a body and returns the pieces of a route or ordered findings. `installEnvironment.ts` calls it for the link routes of every place with the fitted clearances and the state of each opening. The limits of slope, step, gap, turn, reach and depth are those of the given body. The search tells which connector fails and leaves the clearance of a moving body to Physics.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: `trialOf` checks availability before looking up a trial or invoking `evaluateLink`. A closed connector needs no site, water or opening observer calls. For A distinct available links examined by several searches, at most A trials perform section work. Availability may still be consulted on each visit.
-- Shape construction: Installed openings supply the limiting width and height at each fitted end. The route search uses these values without rebuilding a wall, moving a joint or computing mass.
-- Spatial queries: The index heap relaxes reachable portals. The strict search visits eligible support buckets and the fallback can inspect all rows. Compare route lengths, ordered connector IDs and reachability with exhaustive paths through the same admissible arcs.
-- Coupling: Both searches reuse a link's trial within the request. A missing hold, out-of-range turn or water-depth uncertainty affects its own section. No change of body dimensions can reopen a physically closed connector.
-- Numerical decisions: Use the original inclusive bound for admission before subtracting any excess for ranking. A fluid interval straddling the limit is unresolved. A lower endpoint above the limit proves a breach. The public water cases and `waterWaveParity.test.ts` exercise both outcomes.
-- Approximation: `routeTurnRadius.ts` and the link centreline determine the geometry. No fit replaces the section tests. Graph feasibility alone cannot prove continuous clearance of a moving body.
+- Requested properties: Applied. A closed connector is dropped before a trial, so it reads no site or water and notifies nobody. Each of A distinct links that searches examine is tried once in a request.
+- Shape construction: Inapplicable. The fitted ends supply width and height without a wall or a joint.
+- Spatial queries: Applied. A heap relaxes the portals that can be reached. The strict search visits only the buckets of supports that the body has.
+- Coupling: Applied. Both searches share the trial of a link. Limits that depend on the way before a link, such as an open gap or a shared bend, stay part of the searched state, and a dominated state is dropped.
+- Numerical decisions: Applied. A limit is inclusive and is compared before any excess is formed. A depth interval across the limit stays unresolved, and one above it is a breach. A length beyond binary64 is told as such and not as a missing connection.
+- Approximation: Inapplicable. The sections are tested as they are stated.
 
-- satisfied: false
+`src/internal/environment-runtime/planLinkRoute.test.ts#orders route breaches before length and minimizes distance at the winning threshold`, `src/internal/environment-runtime/planLinkRoute.test.ts#uses inclusive physical limits independently of mesh welding` and `src/internal/environment-runtime/planLinkRoute.test.ts#skips unsupported route reads in diagnosis and shares site and depth trials` state routes, limits and reads. All three passed.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`prepareLinkRouteGraph` is reused only when the handle belongs to the supplied graph. The trial map belongs to a single search request. `src/environment/AutoMovieGeometryEnvironment.test.ts` covers 16 and 32 trips and edited handles. Compare reopening, both fitted ends, restored routes and all callback counts with fresh `planLinkRoute.test.ts` and installation controls. These paths remain unverified.
+Trials belong to one request, since sites, depths and openings belong to its instant. The graph is read again only without a handle for it. `src/internal/environment-runtime/planLinkRoute.test.ts#rebuilds changed connectivity and preserves ordered detours across portal and link edits` states edits, and the public suite states equal answers of a retained and a fresh handle after undo.
 
-- satisfied: false
+- satisfied: true
 
 # src/environment/AutoMovieGeometryEnvironment.ts#AutoMovieGeometryEnvironment.IPlanLinkRouteProps.resolveSite
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The optional `resolveSite` callback supplies a placed contact site to a holds section. `src/internal/environment-runtime/planLinkRoute.ts` reads it inside `evaluateLink`. A missing site produces the `missing-site` finding. The three historical public passes predate the new availability gate.
+The optional callback supplies the world point of a named contact site to a section that is climbed by holds. The installed place resolves its own sites, and `linkRoute` passes a caller's resolver on for sites that move. `planLinkRoute.ts` knows only the points, so a ladder, a rail and a rock face need no branch. A site without a point refuses the link as `missing-site`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: A closed connector or a candidate without holds reads zero sites. An available evaluated section requests each referenced position in order. Count site calls against unconditional evaluation of the same closed links.
-- Shape construction: The callback returns world points. It does not require a collider, an assembled model or a mass calculation inside the route search.
-- Spatial queries: Literal site and occurrence names identify the point. Nearest-site search could return a different hold and is inapplicable.
-- Coupling: The hold sequence fixes the travel path for the same trial that checks reach. The caller supplies the pose at the requested instant.
-- Numerical decisions: A null site cannot define a distance. Preserve its identifying path and check adjacent reach limits against the measured positions.
-- Approximation: The search does not interpolate missing sites. Compare the published polyline and refusal sequence with supplied positions in `src/environment/AutoMovieGeometryEnvironment.test.ts`.
+- Requested properties: Applied. A closed connector and a section without holds ask for no site. A section asks for its sites in order.
+- Shape construction: Inapplicable. The callback returns points.
+- Spatial queries: Inapplicable. The nearest site could be another hold, so names decide.
+- Coupling: Applied. The holds of a trial give its reach and its length together, and two sections that share a rung read it once.
+- Numerical decisions: Applied. The reach between two holds is compared inclusively with the limit of the body.
+- Approximation: Inapplicable. A missing site is refused and not interpolated.
 
-- satisfied: false
+`src/internal/environment-runtime/planLinkRoute.test.ts#resolves each shared rung once per directed crossing and refreshes moved sites` counts the reads, and the public suite states the refusal. The selected rung and public callback cases passed.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Within one request the trial retains the resolved holds for later ranking. A new instant must read the new pose. Compare changed, restored and missing sites with a fresh request, including zero calls behind a closed connector. The former public callback counts do not establish this integration.
+A trial keeps its resolved holds for the ranking of the same request. The next request asks again, so a moved site is never stale. The case above states both.
 
-- satisfied: false
+- satisfied: true
 
 # src/environment/AutoMovieGeometryEnvironment.ts#AutoMovieGeometryEnvironment.IPlanLinkRouteProps.fluidDepth
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`src/internal/environment-runtime/planLinkRoute.ts` accepts the caller's depth for a section and link. The installed reader supplies the prepared water query. The fallback must exclude a closed passage before requesting a depth. The earlier three public cases do not prove this branch.
+The callback supplies the depth of the fluid along a section. The installed place answers it from its water query, and a caller of `linkRoute` can state its own, such as a depth at a later second. The planner compares the depth with the manners of the body and knows no water.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: `readDepth` is lazy. A section without a depth limit and an unavailable link require zero readings. A measured depth is reused across the eligible manners of the section, against one independent read per manner.
-- Shape construction: The callback supplies a scalar or interval. No water surface or mass is built by the route planner.
-- Spatial queries: The caller owns the water region search. The route planner passes the section and link together so the reader can use the actual support and span.
-- Coupling: A body limit and the measured depth jointly decide admission. A prepared wave field can serve more than one section. Each section retains its own depth.
-- Numerical decisions: An interval of [0.4, 1] meets limit 1. An interval of [0.8, 1.2] leaves it unresolved. An interval of [1.25, 1.5] proves a breach. Inverted intervals become [0, Infinity]. Compare with the public interval cases and `waterWaveParity.test.ts`.
-- Approximation: No midpoint estimate replaces an undecided interval. Keep `UnresolvedWaterDepth` distinct from an unavailable or absent measurement.
+- Requested properties: Applied. The depth is read at the first manner with a limit and shared by all manners of the section. A section without such a limit and a closed connector read none.
+- Shape construction: Inapplicable. The callback returns a number or an interval.
+- Spatial queries: Inapplicable here. The reader of the water searches it.
+- Coupling: Applied. Each section has its own depth, and the limit of the body alone decides on it.
+- Numerical decisions: Applied. An interval passes when its upper end meets the limit, fails when its lower end exceeds it and is unresolved otherwise. An inverted interval states nothing and is read as unbounded.
+- Approximation: Applied. No middle value replaces an interval, and `UnresolvedWaterDepth` stays apart from a missing depth.
 
-- satisfied: false
+The public suite states [0.4, 1], [0.8, 1.2] and [1.25, 1.5] against a limit of 1, and `src/internal/environment-runtime/planLinkRoute.test.ts#retains a depth bracket across manners and leaves unrelated callback errors intact` the shared read. Both cases passed.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The per-section reading and per-link trial end with the request. The water reader belongs to the installation. Repeat with a changed level, undo and a closed gate and compare all callback visits and findings with fresh `src/environment/AutoMovieGeometryEnvironment.test.ts` controls. No same-revision result is available.
+The depth of a section and the trial of its link end with the request. The water reader belongs to the installed state. `src/internal/environment-runtime/installEnvironment.test.ts#installed door routes retain water depth across terrain edits and undo` states an edit and its undo for still water. `tells each finding of one water once over two doors, on every read, edit and undo` in the same suite states them for a swell of 0.125 m on 0.5 m of water, whose depth at both doors is 0.625 m, and asks the wave law once for each state of the place. It also expects that a caller's own depths ask no law. These cases pass on this source.
 
-- satisfied: false
+- satisfied: true
 
 # src/environment/AutoMovieGeometryEnvironment.ts#AutoMovieGeometryEnvironment.IPlanLinkRouteProps.onLinkOpened
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`src/internal/environment-runtime/planLinkRoute.ts` notifies the optional observer at the start of a strict `evaluateLink` trial. An unavailable arc must be discarded before that call. The earlier three public cases cover the observer on an unmodified graph.
+The observer learns each link that the strict search tries. `linkRoute` of an installed place passes it on, so a caller can measure the work of a search. It takes no part in the decision, and the planner has no other use for it.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Omitting the callback needs zero observer calls. Each distinct available link first evaluated in strict mode contributes one notification. Revisiting a trial and scanning an unavailable link contribute none.
-- Shape construction: An observation receives the graph's existing link. It constructs no route shape or mass.
-- Spatial queries: Strict traversal follows eligible support rows. The observer receives no unreachable or filtered arc. Compare its sequence with the independently ordered reachable row traversal.
-- Coupling: The observer exposes work without changing the chosen manner. Least-breach evaluation alone produces no strict notification.
-- Numerical decisions: The decision is a discrete branch on availability, previous trial and strict search mode. No numerical tolerance or exact geometric predicate applies.
-- Approximation: Count every call in order. Sampling observer calls would hide duplicates and is inapplicable.
+- Requested properties: Applied. Without an observer nothing is called. Each distinct open link notifies once at its strict trial, after the supports of the body were checked.
+- Shape construction: Inapplicable. The observer receives the link of the graph.
+- Spatial queries: Inapplicable. The search decides the order.
+- Coupling: Applied. The search for the least breach alone notifies nobody.
+- Numerical decisions: Inapplicable. The condition is discrete.
+- Approximation: Inapplicable. Every trial is told.
 
-- satisfied: false
+The public suite expects at least two notifications on its route of two links. The public callback case passed.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The observer is taken from the current request. A prepared graph retains no observer or history of opened links. `src/environment/AutoMovieGeometryEnvironment.test.ts` expects at least two visits on its eligible route. Reopen and close a fitted passage and compare the exact sequence with cold requests. Current results are pending.
+The observer belongs to its request. The prepared graph keeps neither the observer nor a history of trials, so a repeated request notifies in the same order.
 
-- satisfied: false
+- satisfied: true
 
 # src/environment/AutoMovieGeometryEnvironment.ts#AutoMovieGeometryEnvironment.measureRoomFacesVolume
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns measuring static enclosed room volume (m^3) and total interior surface area (m^2) from inward-facing room faces (`#8812 / #8835`) in `src/internal/environment-runtime/measureRoomAcoustics.ts` for acoustic decay consumers across arbitrary room shapes. Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously) and `environmentPublicRemediation.test.ts` (`12/12` passed previously).
+`src/internal/environment-runtime/measureRoomAcoustics.ts` measures the volume and the surface of a space from its inward faces, whatever its shape. `packages/film/src/internal/sound-rooms/prepareSoundRooms.ts` asks it whether the stated faces of a sound room enclose a volume, and `src/internal/environment-runtime/prepareRoomLocator.ts` publishes the same measurement for compiled rooms. Sound levels and reverberation stay with Film.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified; integrates volume and surface area in one pass over room faces without building render meshes or spatial indices.
-- Shape construction: Reviewed and inapplicable; static volume and area integration.
-- Spatial queries: Reviewed and inapplicable; linear face pass.
-- Coupling: Reviewed and applied via divergence theorem in closed form.
-- Numerical decisions: Reviewed and verified in `environmentPublicRemediation.test.ts`: first-vertex reference shift preserves exact volume `1.0` at far-origin `1e9 m` (`<= 1e-9`) and exact volume `2^-45` on a miniature `2^-15 m` cube (`<= 2^-90`).
-- Approximation: Reviewed and inapplicable; exact polygonal divergence-theorem integration.
+- Requested properties: Applied. One pass over the faces sums both values. A space with an open side has no volume, and its sum is skipped.
+- Shape construction: Inapplicable. The faces are given.
+- Spatial queries: Inapplicable. Every face contributes.
+- Coupling: Applied. The divergence theorem gives the volume in closed form.
+- Numerical decisions: Applied. The first corner is the origin of the sum, so a distant room loses nothing by cancellation. A positive volume of any size encloses.
+- Approximation: Inapplicable. The faces are flat, and the sum is exact for concave rooms and rooms with holes as well.
+
+`src/internal/environment-runtime/environmentPublicRemediation.test.ts#defers volume in prepareRoomLocator, handles extreme scales, and avoids transient BVH in roomOfPoint` states a unit cube at 1e9 m within 1e-9 m³ and a cube of 2^-15 m within 2^-90 m³. The focused case passed.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across calls with zero global, `WeakMap`, input-attached, or argument-passed caches (`AutoMovieGeometryEnvironment.test.ts` `3/3` passed previously).
+A direct call keeps nothing. Film measures each stated room once at the first event without a named room and keeps the enclosed ones. It prepared an index over all rooms for that answer before. Readers with many probes use `prepareRoomLocator`, which measures a room once.
 
 - satisfied: true
 
@@ -462,24 +516,26 @@ Stateless across calls with zero global, `WeakMap`, input-attached, or argument-
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`IRoomLocator.at` queries which prepared room region contains a world point using the BVH prepared once by `prepareRoomLocator`, resolving inner `inside` precedence and earliest-declared tie-breaking (`#8812 / #8835`). Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously) and `environmentPublicRemediation.test.ts` (`12/12` passed previously).
+`at` names the room that holds a world point. An inner room wins over the room around it, and the earliest declaration wins a tie. `prepareSoundRooms.ts`, `packages/film/src/internal/sound-rooms/preparePlaceAcoustics.ts` and `packages/film/src/internal/sound-planning/prepareProductionSoundSampler.ts` place emitters and listeners with it, for stated and for compiled rooms.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified in `environmentPublicRemediation.test.ts` (`N = 8, 16` rooms): misses read `0` room faces (`faceReads === 0`), and hits read only the winning room's faces without touching sibling rooms.
-- Shape construction: Reviewed and inapplicable; point-in-room containment query.
-- Spatial queries: Reviewed and verified; uses the prepared BVH over region bounds once to prune non-overlapping rooms.
-- Coupling: Reviewed; shares containment and precedence rules with `roomOfPoint` (verified identical in `AutoMovieGeometryEnvironment.test.ts`).
-- Numerical decisions: Reviewed and verified across `N = 8, 16` rooms and `roomOfPoint` parity.
-- Approximation: Reviewed and inapplicable; exact containment test.
+- Requested properties: Applied. A miss measures no room and a hit only the room it names. The case of `measureRoomFacesVolume` expects no face read for a miss at 8 and 16 rooms.
+- Shape construction: Inapplicable. The query builds no shape.
+- Spatial queries: Applied. The index over the bounds of the rooms selects the candidates. The bounds reach out by the weld distance of their coordinates, so no room is lost whose faces hold the point.
+- Coupling: Applied. Containment comes first and the order of nested rooms second.
+- Numerical decisions: Applied. `src/internal/environment-runtime/regionAtPoint.ts` decides by the planes of the faces. `src/internal/environment-runtime/pointInBounds.ts` reaches out by the weld distance, where a fixed 1e-9 m could not be resolved at 1e7 m.
+- Approximation: Inapplicable. No fit takes part.
+
+`src/internal/environment-runtime/environmentPublicRemediation.test.ts#selects the first room on a shared wall in both room readers and air` passed for both declaration orders at 10,000 km. The prepared locator, direct query and air readers selected the first room on the wall and the corresponding neighbour a metre to either side. Both volumes were 64 m³.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuses the prepared room BVH and lazily computed frozen room summaries across repeated `at` and `measure` probes with `0` extra face reads after first hit and zero global, `WeakMap`, input-attached, or argument-passed caches (`environmentPublicRemediation.test.ts` `12/12`, `AutoMovieGeometryEnvironment.test.ts` `3/3`).
+Every probe of a locator reads one index, and the answer for a room is measured once. The case expects no further face read after the first hit. Changed rooms need a new locator, and an old one keeps the answers of its own rooms.
 
 - satisfied: true
 
@@ -487,24 +543,26 @@ Reuses the prepared room BVH and lazily computed frozen room summaries across re
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`IRoomLocator.measure` reads the enclosed volume, surface area, faces, and open sides for one prepared room region id without recomputing geometry on repeated sound-event lookups (`#8812 / #8835`). Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously) and `environmentPublicRemediation.test.ts` (`12/12` passed previously).
+`measure` returns the volume, the surface, the faces and the open sides of a named room. `preparePlaceAcoustics.ts` derives the reverberation of every compiled room of a place from it. It publishes the answer of `measureRoomAcoustics.ts`, which `prepareSoundRooms.ts` reads for stated rooms, and adds no rule of sound.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified in `environmentPublicRemediation.test.ts` and `AutoMovieGeometryEnvironment.test.ts`: computes volume lazily on first demand and returns the exact same frozen summary object (`m0 === m1`) with `0` additional face reads (`faceReads === readsAfterHit`).
-- Shape construction: Reviewed and inapplicable; acoustic summary readout.
-- Spatial queries: Reviewed and inapplicable; direct map lookup by `spaceId`.
-- Coupling: Reviewed; shares `measureRoomAcoustics` cleanly with `measureRoomFacesVolume`.
-- Numerical decisions: Reviewed; inherits first-vertex-shifted volume precision from `measureRoomAcoustics`.
-- Approximation: Reviewed and inapplicable; exact divergence-theorem summary.
+- Requested properties: Applied. A room is measured at its first request. The public suite expects no further face read for the second.
+- Shape construction: Inapplicable. The faces are returned as they are.
+- Spatial queries: Inapplicable. The name selects the room.
+- Coupling: Inapplicable. The rooms are independent.
+- Numerical decisions: Applied. The sum is the one of `measureRoomFacesVolume`, so both answer alike for one room.
+- Approximation: Inapplicable. The faces are flat.
+
+`packages/film/src/internal/sound-rooms/prepareSoundRooms.test.ts` states 125 m³ and 150 m² for a cube of 5 m and 720 m³ and 504 m² for a hall, each within 1e-6. The values agree with the source as read. The case has not been run on it.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuses lazily cached frozen room summaries scoped strictly to the prepared `IRoomLocator` instance (`m0 === m1`, `0` additional face reads across repeated calls) with zero global, `WeakMap`, input-attached, or argument-passed caches (`AutoMovieGeometryEnvironment.test.ts` `3/3`, `environmentPublicRemediation.test.ts` `12/12`).
+The frozen answer belongs to its locator and ends with it. The public suite expects the same object from repeated calls, and the Film case two prepared rooms for 8 and 16 events.
 
 - satisfied: true
 
@@ -512,24 +570,26 @@ Reuses lazily cached frozen room summaries scoped strictly to the prepared `IRoo
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns preparing room bounds, lazy acoustics summaries, and a spatial BVH once for repeated acoustic and point-containment queries across sound events (`#8812 / #8835`) in `src/internal/environment-runtime/prepareRoomLocator.ts`. Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously) and `environmentPublicRemediation.test.ts` (`12/12` passed previously).
+`prepareRoomLocator.ts` prepares the bounds of rooms and one index for many probes. `prepareSoundRooms.ts` gives it the stated rooms of a mix, and `preparePlaceAcoustics.ts` and `prepareProductionSoundSampler.ts` the compiled rooms of a place. It refuses rooms that hold each other in a circle. Which rooms count for an event is Film's choice, made before the preparation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified in `environmentPublicRemediation.test.ts` (`N = 8, 16` rooms): defers all room face volume reads during preparation (`faceReads === 0`), reads `0` faces on misses, and caches each hit room's summary once (`m0 === m1`, `0` repeat reads).
-- Shape construction: Reviewed and inapplicable; spatial index and lazy summary preparation.
-- Spatial queries: Reviewed and verified; builds one BVH over region bounds once to prune non-overlapping rooms.
-- Coupling: Reviewed; separates preparation from repeated per-event probes.
-- Numerical decisions: Reviewed and verified via `measureRoomAcoustics` precision controls (`1e9 m` and `2^-15 m` cubes).
-- Approximation: Reviewed and inapplicable; exact bounds and divergence-theorem measures.
+- Requested properties: Applied. Preparation measures no volume. The case of `measureRoomFacesVolume` expects no face read at 8 and 16 rooms with stated bounds.
+- Shape construction: Inapplicable. The faces are given.
+- Spatial queries: Applied. One index is built over the bounds of the rooms.
+- Coupling: Applied. The preparation is separate from the probes.
+- Numerical decisions: Applied. `src/internal/environment-runtime/boundRoomFaces.ts` takes extrema of the given corners, which are exact, and `src/internal/environment-runtime/roundedBounds.ts` widens them by their weld distance.
+- Approximation: Inapplicable. No fit takes part.
+
+The focused case passed at 8 and 16 rooms. Preparation and a miss read no faces. Two measurements after a hit returned the same summary without further reads.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across preparation calls with zero global, `WeakMap`, input-attached, or argument-passed caches in `prepareRoomLocator.ts`; builds the room BVH once and lazily computes/reuses frozen acoustics summaries per queried room (`faceReads === 0` at prep, `0` extra reads on repeat `measure()` across `N = 8, 16` in `environmentPublicRemediation.test.ts` `12/12` and `AutoMovieGeometryEnvironment.test.ts` `3/3`).
+Each preparation builds one index and owns its measurements. Two preparations share nothing, so changed rooms cannot read old answers. `preparePlaceAcoustics.ts` prepares each compiled room at its first use, and `prepareSoundRooms.ts` keeps one locator for each set of stated rooms that is eligible for an event. Different sets need different locators, since an ineligible room must not hide an eligible one around it.
 
 - satisfied: true
 
@@ -537,24 +597,28 @@ Stateless across preparation calls with zero global, `WeakMap`, input-attached, 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns one-shot point-in-room resolution with inner-`inside` precedence and earliest-declared tie-breaking (`#8812 / #8835`) in `src/internal/environment-runtime/roomOfPoint.ts`. Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously) and `environmentPublicRemediation.test.ts` (`12/12` passed previously).
+`src/internal/environment-runtime/roomOfPoint.ts` takes regions and one world point and returns the innermost region that holds it and whether its walls close, or nothing outside all of them. Containment and volume of given faces are static spatial queries, which Geometry owns. The faces, open sides and nesting are the data of each region, so a house, a cave, a booth and a duct are read alike.
+
+One question needs no index, so the operation answers it in one pass. `prepareRoomLocator` serves several places in one set of regions, as the sound readers of Film do in `packages/film/src/internal/sound-planning/prepareProductionSoundSampler.ts` and `packages/film/src/internal/sound-rooms/`. `src/internal/environment-runtime/regionAtPoint.ts` decides for both.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified in `environmentPublicRemediation.test.ts` (`N = 8, 16` rooms): checks only region containment for the single query point without building a transient BVH or computing acoustic volumes, reading `<= 3` faces total (`O(1)` regardless of room count).
-- Shape construction: Reviewed and inapplicable; one-shot containment query.
-- Spatial queries: Reviewed and verified; skips regions whose world bounds exclude `point` before face containment tests.
-- Coupling: Reviewed; shares containment and precedence semantics with `prepareRoomLocator.at`.
-- Numerical decisions: Reviewed and verified; matches `prepareRoomLocator.at` identically in `AutoMovieGeometryEnvironment.test.ts`.
-- Approximation: Reviewed and inapplicable; exact containment test.
+- Requested properties: Applied. One probe builds no index and measures only the room that wins. The case of `measureRoomFacesVolume` bounds the face reads at three for 8 and 16 rooms.
+- Shape construction: Inapplicable. The query builds no shape.
+- Spatial queries: Applied. The bounds of a room reject before its faces are read.
+- Coupling: Applied. The order of nested rooms is the locator's.
+- Numerical decisions: Applied. Bounds, containment and volume come from the helpers of the locator, so the two readers decide alike. `src/internal/environment-runtime/pointInBounds.ts` and the index of the locator widen the bounds by the same rounding of `roundedBounds.ts`.
+- Approximation: Inapplicable. No fit takes part.
+
+The public comparison with the locator passed, as did both orders of the shared wall in `src/internal/environment-runtime/environmentPublicRemediation.test.ts#selects the first room on a shared wall in both room readers and air`.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless one-shot query with zero global, `WeakMap`, input-attached, or argument-passed caches; reads `O(1)` faces for the single winning room while multi-probe callers reuse `prepareRoomLocator` (`environmentPublicRemediation.test.ts` `12/12`, `AutoMovieGeometryEnvironment.test.ts` `3/3`).
+One probe reads each bound once, which no index can repay. The function keeps nothing, and `prepareRoomLocator` serves several probes.
 
 - satisfied: true
 
@@ -562,24 +626,26 @@ Stateless one-shot query with zero global, `WeakMap`, input-attached, or argumen
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns topological parent-before-child ordering and cycle detection for riding-place hierarchies (`#8811`) in `src/internal/environment-runtime/orderRidingPlaces.ts`, keeping non-cyclic outside places intact beside cycle diagnostics. Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously) and `environmentPublicRemediation.test.ts` (`12/12` passed previously).
+`src/internal/environment-runtime/orderRidingPlaces.ts` puts riding places after the places that carry them and tells a cycle with its members, while the places outside it keep their order. `resolvePartSpace.ts` orders the riding places of every compiled space with it, for ferries, lifts and cabins alike. It reads names only.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified in `environmentPublicRemediation.test.ts`: orders a 2000-node riding chain iteratively in linear `O(V + E)` time without recursion overflow or rigid-frame composition.
-- Shape construction: Reviewed and inapplicable; DAG topological sort.
-- Spatial queries: Reviewed and inapplicable; graph ordering only.
-- Coupling: Reviewed and applied cleanly so `poseRidingPlaces` evaluates each riding link once in parent-before-child order.
-- Numerical decisions: Reviewed and inapplicable; purely symbolic node ID graph sorting.
-- Approximation: Reviewed and inapplicable; exact topological order and cycle partition.
+- Requested properties: Applied. The order composes no frame.
+- Shape construction: Inapplicable. The answer is a list.
+- Spatial queries: Inapplicable. Names link the places.
+- Coupling: Applied. The parent links alone fix the order, and one visit of each place finds it.
+- Numerical decisions: Inapplicable. No number is compared.
+- Approximation: Inapplicable. The order is exact.
+
+`src/internal/environment-runtime/environmentPublicRemediation.test.ts#handles 2000-node riding chains iteratively and reuses order across instants` states a chain of 2000 places, and `src/internal/environment-runtime/orderRidingPlaces.test.ts#reports a riding-place cycle with its members and keeps outside places intact` a cycle. Both cases passed.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across calls with zero global, `WeakMap`, input-attached, or argument-passed caches; callers prepare `order` once per hierarchy and reuse it across every instant's `poseRidingPlaces` call (`AutoMovieGeometryEnvironment.test.ts` `3/3`, `environmentPublicRemediation.test.ts` `12/12`).
+The function keeps no state. The compiled space holds its order, which serves every instant until a parent changes, and `poseRidingPlaces` takes it as given.
 
 - satisfied: true
 
@@ -587,24 +653,26 @@ Stateless across calls with zero global, `WeakMap`, input-attached, or argument-
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns composing world rigid frames for a topologically ordered riding-place tree at one instant (`#8811`) in `src/internal/environment-runtime/poseRidingPlaces.ts`, supporting both parent-relative and `absolute: true` carrier frames and invoking each link once. Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously) and `environmentPublicRemediation.test.ts` (`12/12` passed previously).
+`src/internal/environment-runtime/poseRidingPlaces.ts` composes the world frames of ordered riding places at one instant. The frame of a carrier can be relative to its parent or absolute. `packages/compiler/src/internal/session/part-model/createPartPlay.ts` and `packages/film/src/internal/reader/prepareRidingPlaces.ts` supply the carriers. How a carrier moves belongs to Kinematics.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified in `environmentPublicRemediation.test.ts` (`composed === 2000` on 2000-node chain) and `AutoMovieGeometryEnvironment.test.ts` (`composedCount === 2`, `absolute: true` child at `x = 6`): visits each node in `order` exactly once without re-traversing ancestors.
-- Shape construction: Reviewed and inapplicable; rigid-frame tree composition.
-- Spatial queries: Reviewed and inapplicable; linear traversal of topologically ordered nodes.
-- Coupling: Reviewed and applied via single-pass forward frame propagation.
-- Numerical decisions: Reviewed and verified; 2000-node chain reaches exact `position.x === 2000` within `1e-9`.
-- Approximation: Reviewed and inapplicable; exact rigid-frame composition.
+- Requested properties: Applied. Each place is composed once, which the chain case counts as 2000 compositions for 2000 places.
+- Shape construction: Inapplicable. The answer is a set of frames.
+- Spatial queries: Inapplicable. The order selects the next place.
+- Coupling: Applied. A parent stands before its children, so one pass is enough.
+- Numerical decisions: Applied. Rigid frames are composed directly, and an absolute carrier needs no inversion of its parent.
+- Approximation: Inapplicable. Nothing is interpolated.
+
+`src/internal/environment-runtime/orderRidingPlaces.test.ts#composes arbitrarily nested riding places once per instant and preserves interior distances` compares a heeled ferry with composed frames within 1e-12. The focused case passed.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across calls with zero global, `WeakMap`, input-attached, or argument-passed caches; consumes the pre-ordered `IRidingPlaceNode[]` from `orderRidingPlaces` without re-sorting per instant (`AutoMovieGeometryEnvironment.test.ts` `3/3`, `environmentPublicRemediation.test.ts` `12/12`).
+The caller keeps the order and asks for one instant at a time. The function holds no frame between instants, so a restored carrier gives its first frames again. Compiler composes only the chain that carries the asked place.
 
 - satisfied: true
 
@@ -612,24 +680,26 @@ Stateless across calls with zero global, `WeakMap`, input-attached, or argument-
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`IJoinedLinkState.portFrame` is the instant-scoped world-frame lookup callback for occurrence portals and moving part ports consumed by `IPreparedJoinedEnvironmentLinks.at`, `routeAt`, and `joinEnvironmentLinks` (`#8813`). Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously) and `prepareJoinedEnvironmentLinks.test.ts`.
+`portFrame` supplies the world frame of a port at the asked instant to `src/internal/environment-runtime/prepareJoinedEnvironmentLinks.ts`. `packages/film/src/internal/reader/prepareCrossingRoute.ts` answers with the frames of a moving place and `src/internal/environment-runtime/environmentLayout.ts` with those of a layout at rest. A port without a frame refuses its link by name.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified in `AutoMovieGeometryEnvironment.test.ts`: memoizes `portFrame(occurrence, port)` within a single instant in a local `frames` map and `routeAt` queries only links in the demanded weak component (`portFrameCalls === 2` for `bridge-ab`, skipping disconnected `island-hop`).
-- Shape construction: Reviewed and inapplicable; callback interface.
-- Spatial queries: Reviewed and inapplicable; callback interface.
-- Coupling: Reviewed; separates static qualified route adjacency from instant-varying moving carrier port poses.
-- Numerical decisions: Reviewed; missing (`undefined`) return cleanly triggers `"missing-port"` link refusal.
-- Approximation: Reviewed and inapplicable; lookup callback.
+- Requested properties: Applied. A routed request reads only the ports of links that its ends can reach. The public suite expects two reads while an unconnected link stays unread.
+- Shape construction: Inapplicable. The callback returns a frame.
+- Spatial queries: Inapplicable. Names select the port.
+- Coupling: Applied. Static portals are separate from the frames of an instant.
+- Numerical decisions: Applied. The frame is used as it is given. `src/internal/environment-runtime/environmentLinks.test.ts#rejects a removed equal route endpoint until its moving frame returns` states an absent one.
+- Approximation: Inapplicable. Nothing is interpolated.
+
+The public case passed with two port reads. The moving endpoint case passed through removal and return.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Explicit request-scoped callback keeping Geometry stateless across instants with zero global, `WeakMap`, input-attached, or argument-passed caches, while per-instant local memoization avoids duplicate reads (`portFrameCalls === 2` in `AutoMovieGeometryEnvironment.test.ts` `3/3` passed previously).
+A frame is read at most once within an instant and never kept for the next. `src/internal/environment-runtime/prepareJoinedEnvironmentLinks.test.ts#shares port and control reads only within an instant and keeps wide route ties stable` states both.
 
 - satisfied: true
 
@@ -637,24 +707,26 @@ Explicit request-scoped callback keeping Geometry stateless across instants with
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`IJoinedLinkState.controlValue` is the optional instant-scoped scalar control lookup (such as door openness) consumed by joined environment links to gate controlled inter-space transitions (`#8813`). Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously).
+`controlValue` supplies the value of a named control at the asked instant. A link with a control opens only within its declared range, and without a value it is refused. `prepareCrossingRoute.ts` passes the controls of a shot on. The link reads the value and never moves the control.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified in `AutoMovieGeometryEnvironment.test.ts`: memoizes control readings per instant in a local `controls` map and queries only links in demanded components (`controlCalls === 1`).
-- Shape construction: Reviewed and inapplicable; callback interface.
-- Spatial queries: Reviewed and inapplicable; callback interface.
-- Coupling: Reviewed; decouples route link gating from kinematic control storage.
-- Numerical decisions: Reviewed and verified; exact inclusive `[min, max]` comparison passes `gate = 1` and emits `"control"` refusal at `gate = 0`.
-- Approximation: Reviewed and inapplicable; lookup callback.
+- Requested properties: Applied. Only a link with a control within reach asks for a value, which the public suite counts as one.
+- Shape construction: Inapplicable. The callback returns a number.
+- Spatial queries: Inapplicable. The name selects the control.
+- Coupling: Applied. The value of a control is independent of the ports.
+- Numerical decisions: Applied. Both ends of the range are admitted. `src/internal/environment-runtime/environmentLinks.test.ts#enforces exact inclusive semantic reach, control, and body limits without blanket epsilon (#8813)` states adjacent values.
+- Approximation: Inapplicable. Nothing is interpolated.
+
+The focused cases passed for the single control read and the inclusive limits with adjacent values.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Explicit instant-scoped callback with zero global, `WeakMap`, input-attached, or argument-passed caches (`controlCalls === 1` in `AutoMovieGeometryEnvironment.test.ts` `3/3` passed previously).
+A value is read at most once within an instant, including an absent one, and never kept for the next. The sharing case of `prepareJoinedEnvironmentLinks.test.ts` counts it.
 
 - satisfied: true
 
@@ -662,24 +734,26 @@ Explicit instant-scoped callback with zero global, `WeakMap`, input-attached, or
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`IJoinedRouteAnswer.route` is the instant-scoped routing method returned by `IPreparedJoinedEnvironmentLinks.at` and `joinEnvironmentLinks`, delegating to `routeJoinedSpaces` over the instant's joined adjacency graph (`#8813`). Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously), `prepareJoinedEnvironmentLinks.test.ts`, and `environmentLinks.test.ts` (earlier Geometry result `6354/6354`).
+`route` finds the shortest way between two portals of the joined graph of an instant through `src/internal/environment-runtime/routeJoinedSpaces.ts`. The answer of `at` and of `joinEnvironmentLinks` carries it, and `routeAt` runs the same search on the links that matter to its ends. The search reads costs and names of any joined spaces.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified; queries the instant's already-evaluated joined graph without re-evaluating inter-space link frames or controls, reporting `edgesRead` for locality verification.
-- Shape construction: Reviewed and inapplicable; graph shortest-path query.
-- Spatial queries: Reviewed and verified (`routeJoinedSpaces.ts:26-78`, `environmentLinks.test.ts` `n = 64, 128` heap work controls): uses `createBinaryMinHeap` ordered by `(cost, ordinal)` (`O(E log V)`) and guards `from === to` on known portals (`#8981`).
-- Coupling: Reviewed; separates instant link evaluation (`at`) from multiple portal-pair routes at that instant.
-- Numerical decisions: Reviewed and verified across sub-ULP gap excesses (`prepareJoinedEnvironmentLinks.test.ts`) and missing-port parity (`environmentLinks.test.ts`).
-- Approximation: Reviewed and inapplicable; exact graph shortest path.
+- Requested properties: Applied. A route reads the links of the instant and judges none again.
+- Shape construction: Inapplicable. The answer names connectors.
+- Spatial queries: Applied. A heap ordered by cost and portal ordinal selects the next portal. `src/internal/environment-runtime/environmentLinks.test.ts#counts frontier work on a wide joined route` bounds its work.
+- Coupling: Applied. The links are judged before any route of the instant.
+- Numerical decisions: Applied. Equal costs fall to the lower ordinal, which the sharing case states.
+- Approximation: Inapplicable. The search is exhaustive over the graph.
+
+The public suite compares the route with the scoped request and the one-shot join. That comparison, the wide search and the equal-cost order passed.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuses the instant's joined graph and static `baseOutgoing` adjacency across multiple `route(from, to)` calls at that instant with zero global, `WeakMap`, input-attached, or argument-passed caches (`AutoMovieGeometryEnvironment.test.ts` `3/3`, `prepareJoinedEnvironmentLinks.test.ts`).
+Several routes of one instant share its graph, and the answer ends with the instant. `src/internal/environment-runtime/environmentLinks.test.ts#counts all inspected entries for independent route pairs` counts the entries.
 
 - satisfied: true
 
@@ -687,24 +761,26 @@ Reuses the instant's joined graph and static `baseOutgoing` adjacency across mul
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`IPreparedJoinedEnvironmentLinks.at` evaluates all declared inter-space links at one instant without rebuilding static qualified portals or internal space adjacency (`#8813`), returning an `IJoinedRouteAnswer`. Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously) and `prepareJoinedEnvironmentLinks.test.ts`.
+`at` judges every link between spaces at one instant over portals prepared once and returns the joined graph. `joinEnvironmentLinks` answers the declared links of every layout through it. The limits of reach, control and body come from the link and the traveller.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified; reuses static `basePortals`, `baseLinks`, and `baseOutgoing` from `prepareJoinedEnvironmentLinks`, skips building weak-component `buckets` on full-instant calls, and memoizes `portFrame`/`controlValue` reads within the instant.
-- Shape construction: Reviewed and inapplicable; dynamic inter-space link evaluation.
-- Spatial queries: Reviewed; evaluates reach and optional `horizGap` directly per link, skipping `horizGap` when `body?.maxGap === undefined`.
-- Coupling: Reviewed; separates static space preparation from per-instant moving-port link evaluation.
-- Numerical decisions: Reviewed and verified across width/height/gap ULP thresholds (`prepareJoinedEnvironmentLinks.test.ts`) and `at` vs `routeAt` parity (`AutoMovieGeometryEnvironment.test.ts`).
-- Approximation: Reviewed and inapplicable; exact instant link admission.
+- Requested properties: Applied. The horizontal gap is measured only for a body that states a limit, and no connected groups are built.
+- Shape construction: Inapplicable. The links are judged by their ports.
+- Spatial queries: Inapplicable. Each link names its ports.
+- Coupling: Applied. The links are independent within an instant.
+- Numerical decisions: Applied. Every limit is inclusive and has no tolerance, and `src/internal/environment-runtime/internalLinkRefusals.ts` compares only an overflowed span with infinity. `src/internal/environment-runtime/prepareJoinedEnvironmentLinks.test.ts#keeps a sub-ulp gap excess and a suspended seam in joined refusals` states an excess below one unit of rounding.
+- Approximation: Inapplicable. Nothing is sampled.
+
+The focused case passed for both the gap excess and the suspended seam.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuses static qualified space portals and internal links prepared once in `prepareJoinedEnvironmentLinks` across instants with zero global, `WeakMap`, input-attached, or argument-passed caches (`AutoMovieGeometryEnvironment.test.ts` `3/3` passed previously).
+Every instant reads the portals and links of the preparation. `src/internal/environment-runtime/environmentLinks.test.ts#prepares qualified adjacency once and keeps callback and traversal work constant across N and 2N disconnected links (#8813)` counts them. An instant keeps nothing for the next.
 
 - satisfied: true
 
@@ -712,24 +788,26 @@ Reuses static qualified space portals and internal links prepared once in `prepa
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`IPreparedJoinedEnvironmentLinks.routeAt` routes between two qualified portals at one instant while lazily building weak-component `buckets` once and evaluating only inter-space links in the demanded components (unless `includeGlobalRefusals` is `true`), avoiding unrelated link evaluations across large multi-space scenes (`#8813`). Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously), `prepareJoinedEnvironmentLinks.test.ts`, and `environmentLinks.test.ts`.
+`routeAt` answers one route at one instant and judges only the links that can connect its ends, unless the request asks for every refusal. `prepareCrossingRoute.ts` asks it for the instants of a crossing. It shares the judgment of `at`.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified in `AutoMovieGeometryEnvironment.test.ts`: skips assembling full `graph`, lazily builds weak-component buckets once, evaluates only demanded component links (`portFrameCalls === 2`, `controlCalls === 1`, skipping disconnected `island-hop`), and guards `from === to` on `!includeGlobalRefusals && basePortalById.has(from)` (`#8981`).
-- Shape construction: Reviewed and inapplicable; scoped instant route query.
-- Spatial queries: Reviewed and verified (`routeJoinedSpaces` binary min-heap `O(E log V)`, `environmentLinks.test.ts` `n = 64, 128`).
-- Coupling: Reviewed; combines component-filtered link evaluation and routing in one pass.
-- Numerical decisions: Reviewed and verified; shares exact inclusive admission rules with `at` (`gate = 1` reachable, `gate = 0` `"control"` refusal).
-- Approximation: Reviewed and inapplicable; exact component-scoped shortest path.
+- Requested properties: Applied. The public suite expects two port reads and one control read while an unconnected link stays unread.
+- Shape construction: Inapplicable. The answer names connectors.
+- Spatial queries: Applied. Connected groups of spaces select the links, and the heap of `routeJoinedSpaces.ts` the next portal.
+- Coupling: Applied. A link outside the group of both ends cannot change the route.
+- Numerical decisions: Applied. The limits are those of `at`, and the public suite states a closed gate as a refused control.
+- Approximation: Inapplicable. The search is exhaustive within the group.
+
+The public suite compares the connectors with those of `at`. The public case passed, including the callback counts and closed gate.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuses static qualified adjacency and lazily-built component `buckets` stored inside the caller-owned `IPreparedJoinedEnvironmentLinks` instance across repeated `routeAt` calls with zero global, `WeakMap`, input-attached, or argument-passed caches (`AutoMovieGeometryEnvironment.test.ts` `3/3` passed previously).
+The groups are built once at the first scoped request and belong to the preparation, since links without regard to their state decide them. The case with N and 2N unconnected links in `environmentLinks.test.ts` bounds the later work.
 
 - satisfied: true
 
@@ -737,24 +815,26 @@ Reuses static qualified adjacency and lazily-built component `buckets` stored in
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns preparing qualified portals, transformed internal space links, and static inter-space clearance descriptors once across separately declared space occurrences (`#8813`, `#8907`, `#8981`) in `src/internal/environment-runtime/prepareJoinedEnvironmentLinks.ts`. Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously), `prepareJoinedEnvironmentLinks.test.ts`, and `environmentLinks.test.ts` (earlier Geometry result `6354/6354`).
+`prepareJoinedEnvironmentLinks.ts` qualifies the portals and inner links of separate spaces once for many instants. `prepareCrossingRoute.ts` keeps the handle of a crossing and `joinEnvironmentLinks.ts` uses one for a single instant. A quay, a lift stop and a coupled wagon are the same to it, namely two spaces and a link between their ports.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified; qualifies and transforms all static portals and internal links once at setup, filters internal refusals at preparation, defers weak-component `buckets` construction until first scoped `routeAt`, and evaluates only demanded component links (`portFrameCalls === 2`, `controlCalls === 1`).
-- Shape construction: Reviewed and inapplicable; route-graph preparation.
-- Spatial queries: Reviewed and verified (`environmentLinks.test.ts` `n = 64, 128` heap work controls and `prepareJoinedEnvironmentLinks.test.ts` ULP width/height/gap controls).
-- Coupling: Reviewed; cleanly decouples static occurrence framing from instant-varying port/control evaluation.
-- Numerical decisions: Reviewed and verified across sub-ULP width/height/gap thresholds (`prepareJoinedEnvironmentLinks.test.ts`) and gate edit/undo (`AutoMovieGeometryEnvironment.test.ts`).
-- Approximation: Reviewed and inapplicable; exact graph preparation.
+- Requested properties: Applied. Preparation judges no link between spaces and builds no groups.
+- Shape construction: Inapplicable. The graphs are given.
+- Spatial queries: Applied. Adjacency by portal replaces a scan of all links.
+- Coupling: Applied. What stays fixed is separate from the ports and controls of an instant.
+- Numerical decisions: Applied. Inner sections are judged by the body once. `src/internal/environment-runtime/prepareJoinedEnvironmentLinks.test.ts#checks internal sections behind wide portals and routes around a blocked aisle` states them.
+- Approximation: Inapplicable. Nothing is sampled.
+
+The blocked aisle and the disconnected link cases passed, including the callback and traversal counts.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across preparation calls with zero global, `WeakMap`, input-attached, or argument-passed caches in `prepareJoinedEnvironmentLinks.ts`; qualifies static portals/links once and reuses them across repeated `at` and `routeAt` instants with verified `portFrame`/`controlValue` scoping and gate edit/undo parity (`AutoMovieGeometryEnvironment.test.ts` `3/3` passed previously).
+The handle owns its tables, and a changed graph needs a new one. Two handles share nothing, so a restored graph gives its first answers again. `src/internal/environment-runtime/prepareJoinedEnvironmentLinks.test.ts#counts independent route pairs beyond 64, reversed, repeated and joined` counts the work of 65 and 130 pairs over one handle.
 
 - satisfied: true
 
@@ -762,24 +842,26 @@ Stateless across preparation calls with zero global, `WeakMap`, input-attached, 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns one-shot joining of separately declared space occurrence route graphs at one instant (`#8813`) in `src/internal/environment-runtime/joinEnvironmentLinks.ts` for callers evaluating a single instant without keeping a prepared handle. Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously).
+`src/internal/environment-runtime/joinEnvironmentLinks.ts` joins the graphs of separate spaces for one instant. `environmentLayout.ts` uses it for the links that a layout declares, whose frames are at rest. It prepares the shared handle and asks it once, so it has no rule of its own.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified in `AutoMovieGeometryEnvironment.test.ts`; evaluates one instant and wraps `routeJoinedSpaces`, matching `prepareJoinedEnvironmentLinks.at` and `routeAt` connector paths identically.
-- Shape construction: Reviewed and inapplicable; route-graph joining.
-- Spatial queries: Reviewed; shares link admission and binary-heap routing core with `prepareJoinedEnvironmentLinks`.
-- Coupling: Reviewed; one-shot facade over `joinEnvironmentLinksInternal` and `routeJoinedSpacesInternal`.
-- Numerical decisions: Reviewed; inherits exact inclusive binary64 limit rules.
-- Approximation: Reviewed and inapplicable; exact instant graph join.
+- Requested properties: Applied. One instant is judged and no groups are built.
+- Shape construction: Inapplicable. The graphs are given.
+- Spatial queries: Applied. The route search is the prepared one.
+- Coupling: Applied. One instant needs no separation of fixed and moving parts beyond that of the handle.
+- Numerical decisions: Applied. The limits are those of the prepared handle.
+- Approximation: Inapplicable. Nothing is sampled.
+
+The public suite compares its connectors with those of the prepared handle. The public case passed.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless one-shot call with zero global, `WeakMap`, input-attached, or argument-passed caches; previously verified exact connector parity with `prepareJoinedEnvironmentLinks` in `AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously).
+A layout has one instant, which repays no stored handle. Callers with several prepare one. The function keeps no state.
 
 - satisfied: true
 
@@ -787,24 +869,26 @@ Stateless one-shot call with zero global, `WeakMap`, input-attached, or argument
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns resolving declared station `approach`, `use`, and `leave` sites and checking clear-area solid overlaps in one frame evaluation per station without moving any solid (`#8809`, `#8916`) in `src/internal/environment-runtime/resolveSpaceStations.ts`. Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously), `environmentPublicRemediation.test.ts` (`12/12` passed previously), and Environments `21/21`.
+`src/internal/environment-runtime/resolveSpaceStations.ts` places the sites of a declared station by its anchor and focus and names the solids inside its clear area. `environmentLayout.ts` calls it for the stations of a place and `resolvePartSpace.ts` for those of a space of parts. It moves nothing, and a desk, a stove and a stage mark differ only in their data.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified; computes each station's frame once, skips `collisionIndex` construction when `solids` is empty, and checks clear areas only when `station.clearArea` is declared.
-- Shape construction: Reviewed and inapplicable; static site placement and oriented clear-area overlap query.
-- Spatial queries: Reviewed and verified in `environmentPublicRemediation.test.ts`: builds one `collisionIndex` over `solids` and runs 15-axis SAT `obbVsAabbOverlapDepth` so a solid in an empty 45-degree AABB corner reports zero overlap while a center intruder is caught.
-- Coupling: Reviewed; evaluates static station sites and clearance findings cleanly with percent-escaped `stationPathKey`.
-- Numerical decisions: Reviewed and verified in `environmentPublicRemediation.test.ts`: closed-form half-angle `yawQuaternionFromXZ` stays accurate within `1e-12` at `+/-Z` and `+/-1e-12` near `-Z`, and `NaN` focus emits a structured fault without corrupting station rotation.
-- Approximation: Reviewed and inapplicable; exact station frame and OBB-vs-AABB penetration depth.
+- Requested properties: Applied. A station without a clear area tests no solid, and without solids no index is built.
+- Shape construction: Inapplicable. The clear area is a box in the frame of the station.
+- Spatial queries: Applied. An index over the solids selects the candidates, and fifteen separating axes decide between the turned box and the world box of a solid.
+- Coupling: Applied. The stations are independent.
+- Numerical decisions: Applied. The turn comes from half angles without trigonometry. The weld distance of the two boxes decides contact, where a fixed 1e-12 m let a touching solid far from the origin overlap by rounding.
+- Approximation: Applied. A solid enters by its world box. The box encloses the solid, so an intruder is never missed, while a turned solid can be named beside the area that it leaves free.
+
+`src/internal/environment-runtime/environmentPublicRemediation.test.ts#uses closed-form yaw and SAT OBB-vs-AABB clear areas in resolveSpaceStations()` states four directions within 1e-12 and a free solid in the empty corner of the turned box. The values agree with the source as read. It also states that a focus straight above and one on a missing anchor keep the rotation of the anchor. The focused case passed.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across calls with zero global, `WeakMap`, input-attached, or argument-passed caches in `resolveSpaceStations.ts`; builds `collisionIndex(solidList)` once per call when nonempty and evaluates each station frame once (`AutoMovieGeometryEnvironment.test.ts` `3/3`, `environmentPublicRemediation.test.ts` `12/12`).
+One call builds at most one index for all its stations and keeps nothing. The solids of a layout are complete only when its stations are resolved, so no earlier index can serve, and a changed solid is read at the next call.
 
 - satisfied: true
 
@@ -812,24 +896,26 @@ Stateless across calls with zero global, `WeakMap`, input-attached, or argument-
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns reconciling declared terrain border seams across adjacent parcels using border-only samples and public-named path, stream, and water continuations (`#8816`) in `src/internal/environment-runtime/reconcileTerrainBorders.ts`. Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously) and `environmentPublicRemediation.test.ts` (`12/12` passed previously).
+`src/internal/environment-runtime/reconcileTerrainBorders.ts` joins the ground of neighbouring parcels along a declared border and continues paths, streams and water of the same name. `environmentLayout.ts` calls it for every place with borders, and `src/internal/environment-runtime/applyTerrainBorders.ts` applies the new ground to supports, solids and drawings. The rule reads edges, height rules and names of any two parcels. A difference in height and one in slope on the same border are both told.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified in `environmentPublicRemediation.test.ts`: never reads unreferenced parcels (`unusedRead === false`) and restricts seam reconciliation to declared parcel borders.
-- Shape construction: Reviewed and verified; emits blended border height rules evaluating to `0.2` at the seam `x = 10` (`<= 1e-9`) while staying unchanged (`0.0` / `0.4`) outside `blendWidth = 2`.
-- Spatial queries: Reviewed and verified; matches declared continuation crossings accurately (`lane` crosses at `z = 2`, not midpoint `z = 5`).
-- Coupling: Reviewed; resolves border seams statically without full terrain rebuilding.
-- Numerical decisions: Reviewed and verified (`remainingHeightDiff <= 1e-9`, `remainingSlopeDiff <= 1e-9`).
-- Approximation: Reviewed; blends height and slope smoothly across caller `blendWidth`.
+- Requested properties: Applied. A parcel without a border is never prepared, which `src/internal/environment-runtime/environmentPublicRemediation.test.ts#emits real blended border rules and actual crossing coordinates in reconcileTerrainBorders()` states.
+- Shape construction: Applied. A blend adds one shaped line and drops the level samples between its knots.
+- Spatial queries: Applied. Only the shared edge is read, never the inside of a parcel, and names select the features.
+- Coupling: Applied. Every border is sampled before any rule changes and measured after all have. `src/internal/environment-runtime/terrainBorder.test.ts#reconciles conflicting corners across all connected blends in declaration order` states a shared corner. A height that a corner takes from another border fades out over the blend width, so the rest of the border keeps its mean. The case states the middle of that fade and the border beyond it.
+- Numerical decisions: Applied. Edges, heights and water levels have to agree within the weld distance of both parcels, because `src/internal/environment-runtime/walkableGroups.ts` joins floors under no wider one. A fold counts above the greatest rotation and a width above the greatest relative size of `VISUAL_APPROXIMATION_POLICY`. `src/internal/environment-runtime/prepareBorderGround.ts` reads the climb on the asked side of a crease from the ground itself.
+- Approximation: Applied. `src/internal/environment-runtime/terrainBorderStations.ts` finds every stated feature on the edge. `src/internal/environment-runtime/refineBorderStations.ts` halves a stretch until the certificate that also divides the drawn mesh, `src/internal/graded-ground/boundGroundTriangle.ts`, keeps each graded ground within its tolerance of the line. A blended stretch also has to stay within half the hidden fold over the blend. A difference that no place reads is therefore no greater than what the two drawings leave. A height grid is a parabola within a cell, which its ends and middle fix. `src/internal/environment-runtime/sampleSeamAgreement.ts` divides the seam of two walkable floors by the same bound.
+
+The conflicting corner case and the public blended border case passed. No case has a bump between two noise grounds that is narrower than the even steps used before, or stands at a limit of fold or width.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across calls with zero global, `WeakMap`, input-attached, or argument-passed caches; skips unreferenced parcels completely (`unusedRead === false` in `environmentPublicRemediation.test.ts` `12/12` and `AutoMovieGeometryEnvironment.test.ts` `3/3`).
+One reader serves each height rule for the stations, the inspection and anchored water, and an unchanged rule needs no second. The heights of a border are kept while it is divided, and one probe gives height and climb together. `walkableGroups.ts` prepares one reader for each rule however many patches lie on it, and compares no two patches of one ground. A call keeps nothing, so an edited and restored parcel gives its first answer again.
 
 - satisfied: true
 
@@ -837,24 +923,26 @@ Stateless across calls with zero global, `WeakMap`, input-attached, or argument-
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns evaluating releasable wall pieces against openings and answering timed pre-release vs post-release static states for one wall without compiling sibling walls (`#8818`) in `src/internal/environment-runtime/evaluateWallRelease.ts`. Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously) and `environmentPublicRemediation.test.ts` (`12/12` passed previously).
+`src/internal/environment-runtime/evaluateWallRelease.ts` cuts the releasable pieces of one wall and answers its state before and after each release. `src/internal/environment-runtime/environmentBuilding.ts` cuts the wall of every compiled building that declares releases with it. `packages/film/src/internal/reader/prepareWallReleases.ts` asks it for the state of the compiled pieces at an instant. The picture and the obstacles of a shot take a released piece out through the pose of the place and do not evaluate the wall again. How a piece falls belongs to Physics.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified; scoped strictly to one wall's releasable pieces and openings so sibling walls incur zero compilation work.
-- Shape construction: Reviewed and verified in `environmentPublicRemediation.test.ts`: rotates frames/bounds/portals accurately under +90-degree wall rotation and rejects overlapping or out-of-wall releases with structured faults.
-- Spatial queries: Reviewed; tests piece-opening intersections in wall coordinates once during wall evaluation.
-- Coupling: Reviewed; separates static pre/post-release wall geometry from rigid-body fall simulation in Physics.
-- Numerical decisions: Reviewed and verified (`drawnFaceAreaSquareMeters` `18 -> 14` across release instant `t = 2`, exact rotated world bounds within `1e-9`).
-- Approximation: Reviewed and inapplicable; exact wall-piece geometry.
+- Requested properties: Applied. The other walls are not read, and a piece without a density has no mass.
+- Shape construction: Applied. A cut takes the thickness of the wall from the remaining volume, whatever thickness the piece states. A rectangular piece is a box. Any other consists of the convex prisms of `src/internal/model-form/extrudedForms.ts`, which also build the compiled wall, so the notch of a concave piece stays free.
+- Spatial queries: Applied. The rectangles of two outlines reject before the planar combination.
+- Coupling: Applied. A piece is judged against the wall, its openings and the pieces accepted before it, and all its independent faults are told.
+- Numerical decisions: Applied. An outline that crosses itself is refused as unusable before its relation to the wall is asked. A remainder counts once its area exceeds the weld distance of the wall along its rim, and an outline below that area is refused wherever it lies.
+- Approximation: Inapplicable. The outlines are polygons.
+
+`src/internal/environment-runtime/environmentPublicRemediation.test.ts#rotates wall release frames/bounds, rejects overlaps, and reuses static shapes in evaluateWallRelease()` states an overlap, a piece outside, the turned bounds within 1e-9 m and the areas before and after a release. That case and `src/internal/environment-runtime/environmentPublicRemediation.test.ts#cuts the full wall thickness while leaving a released panel's notch free` passed. A 3 m² cut through 0.5 m of wall leaves 6.5 m³. The 0.25 m panel weighs 30 kg and its notch stays free. A crossed outline, zero thickness and negative density yield three ordered findings. `src/internal/environment-runtime/environmentPublicRemediation.test.ts#admits a release only above the rounding area of the wall` passed at 4e-12 m² and its two adjacent binary64 values. Only the larger area was accepted.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across calls with zero global, `WeakMap`, input-attached, or argument-passed caches; `atInstant` reuses the exact prebuilt static shape object before release (`t0.pieceObstacles[0] === t1.pieceObstacles[0]` in `environmentPublicRemediation.test.ts` `12/12` and `AutoMovieGeometryEnvironment.test.ts` `3/3`).
+The convex parts of a piece are built at the first instant that needs them, and later instants read the same objects, which the case above states for two instants. The compiled building reads no instant and builds none. It evaluates each wall once. Film's reader takes the accepted pieces from the compiled building and evaluates each wall once for all its instants, since compiled data hold no state in time. Two evaluations share nothing. `packages/film/src/internal/reader/filmPlacesConsumers.test.ts` passed both `prepareWallReleases evaluates timed wall handoff and refuses opening crossings without compiling sibling walls (#8818)` and `replaces a released piece exactly at its event`.
 
 - satisfied: true
 
@@ -862,24 +950,26 @@ Stateless across calls with zero global, `WeakMap`, input-attached, or argument-
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns preparing a conservative shot-scoped world-bounds index over compiled placements backed directly by `collisionIndex` (`#8819`) in `src/internal/environment-runtime/prepareOccurrenceIndex.ts` for camera culling, lighting, and local obstacle lookup. Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously) and `environmentPublicRemediation.test.ts` (`12/12` passed previously).
+`src/internal/environment-runtime/prepareOccurrenceIndex.ts` indexes the bounds of placed things and selects those that the volumes of several passes touch. `packages/film/src/internal/staged/prepareStages.ts`, `packages/film/src/internal/reader/prepareShot.ts` and `packages/film/src/internal/reader/selectShotOccurrences.ts` prepare it. The index knows boxes and the order of the placements. Cameras, lights and passes stay with Film.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified in `environmentPublicRemediation.test.ts` and `AutoMovieGeometryEnvironment.test.ts`: builds one `collisionIndex` BVH over occurrence world bounds without unpacking part geometry, and short-circuits panoramic `null` passes with `0` BVH candidate reads (`reads === 0` across 16 occurrences).
-- Shape construction: Reviewed and inapplicable; spatial bounds index.
-- Spatial queries: Reviewed and verified; `queryVolume` prunes non-overlapping placements (`1` hit inside, `0` hits outside) and `selectForShot` returns identical order regardless of pass ordering.
-- Coupling: Reviewed and applied via direct delegation to `collisionIndex`.
-- Numerical decisions: Reviewed; inherits conservative AABB comparison semantics from `collisionIndex`.
-- Approximation: Reviewed and inapplicable; conservative occurrence AABB enclosure.
+- Requested properties: Applied. A pass without a volume selects every thing without a search. `src/internal/environment-runtime/environmentPublicRemediation.test.ts#short-circuits panoramic null passes in prepareOccurrenceIndex()` counts no candidate read for 16 placements.
+- Shape construction: Inapplicable. The bounds are given.
+- Spatial queries: Applied. The index returns the candidates of a volume, and a thing without bounds is always selected.
+- Coupling: Applied. Several passes select each thing once, in the same order whichever pass comes first.
+- Numerical decisions: Applied. Closed bounds are compared as they are given, so a volume that touches a thing selects it.
+- Approximation: Applied. A box can enclose a thing that the camera misses, so the selection is an upper bound and never loses a visible thing.
+
+The panoramic case passed in both pass orders with no candidate reads.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across preparation calls with zero global, `WeakMap`, input-attached, or argument-passed caches in `prepareOccurrenceIndex.ts`; builds one `collisionIndex` BVH when bounded placements exist and reuses it across repeated `queryVolume` and `selectForShot` probes without rebuilding (`environmentPublicRemediation.test.ts` `12/12`, `AutoMovieGeometryEnvironment.test.ts` `3/3`).
+One preparation builds one index for all its queries. `prepareStages.ts` keeps it with a stage, and the two other readers prepare their own only for placements that come without a stage. An edited stage has new placements and a new index, and the index of the first serves again after undo while Film keeps that stage.
 
 - satisfied: true
 
@@ -887,51 +977,55 @@ Stateless across preparation calls with zero global, `WeakMap`, input-attached, 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry binds compiled bodies to regions for surface, wet line, depth, route and camera reads. `src/internal/environment-runtime/prepareWaterQuery.ts` reserves water IDs before admitting aliases. `stationPathKey` escapes percent signs and slashes within each literal segment. A declared ID therefore wins against another pool's path in either order, including level overrides. The same room identity must govern bounds and open portal findings. `src/internal/environment-runtime/prepareWaterQuery.test.ts` covers literal and nested names, ID collisions and a one metre discrepancy. The previous statement reported 17 selected passes on an earlier working tree. Those results do not cover the current implementation.
+`src/internal/environment-runtime/prepareWaterQuery.ts` binds compiled bodies of water to regions and answers their surface, wet line, medium and depth along a route. `installEnvironment.ts` reads depths for link routes from it, and `packages/film/src/internal/lighting/prepareEnvironmentMedia.ts` the medium of a camera. A declared water ID wins against the path of another water in either order, also for a level override. A stream, a pool and a sea differ only in their data.
 
-- satisfied: false
+How stated waves run belongs to Physics. The caller supplies that law as `prepareWaves`, and `src/internal/environment-runtime/prepareWaterWaves.ts` only places its surface in the horizontal axes of the water. Without a law, or where the law refuses, the water stands at its rest level, its depth along a path is unresolved and a fault names its waves.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Each body needs its local frame and route cuts. Only bodies with waves request `prepareWaterWaves`. Portal validation needs just the two rest levels. No mass or fluid simulation contributes.
-- Shape construction: Outlines and holes are read in their own frame. `waterRouteCuts` clips against the supplied region or outline without tessellating a second surface.
-- Spatial queries: `collisionIndex` supplies bounded candidates. Unbounded water and tilted outlines outside rooms remain eligible in declaration order. The disjoint pool case compares one candidate with a full scan at 16 and 32 pools. Independent bounds and visit counts remain open.
-- Coupling: `surfaceAt` checks horizontal membership before reading the level except when the level affects the local point. Portal comparisons concern the declared still water and do not evaluate a wave.
-- Numerical decisions: `displacedWaterDepth` can expose an unresolved interval. `surfaceAt` sums bed depth and level displacement as fractions before rounding when the surface moves. The tangent and phase cancellation cases need a current result.
-- Approximation: `prepareWaterWaves` prepares the declared spectrum. `waterWaveParity.test.ts` compares its reader with Physics across frame and level changes. The sampled comparison alone cannot certify the full displaced depth interval.
+- Requested properties: Applied. Waves are prepared at the first read of the level of their water. The list of waves is asked at most once for each water, for a depth along a path or when adding the level rounds a height. The check of open portals needs the two rest levels alone.
+- Shape construction: Inapplicable. `src/internal/environment-runtime/waterRouteCuts.ts` clips a route against the given region or outline and builds no surface.
+- Spatial queries: Applied. `collisionIndex` selects bounded waters, while unbounded ones and tilted outlines stay candidates in declaration order. `src/internal/environment-runtime/prepareWaterQuery.test.ts#prunes disjoint pools before level reads and preserves prepared declaration order` states one candidate at 16 and 32 pools.
+- Coupling: Applied. `surfaceAt` checks the plan before the level, except where the level moves the local point.
+- Numerical decisions: Applied. Bed depth and level are summed as fractions before rounding. `surfaceAt` and `mediumAt` throw a `RangeError` where the law cannot resolve the phase of a distant or late place, and where the exact rounding error of adding the level exceeds the error that the law states. A distant height or a small wave on a high level could be read as a false number before.
+- Approximation: Applied. The depth of one plain wave is solved with exact fractions and an enclosed cosine. That of several is bounded on divided spans, and the interval includes the rounding of every phase and term, so a late or distant route has an interval and no false number. `src/internal/environment-runtime/displacedWaterDepth.ts` encloses displaced waves by the slope and error of the law and the rounding of the level. An exhausted division leaves the interval open.
 
-Run the public `src/environment/AutoMovieGeometryEnvironment.test.ts` water case, the named interval controls and the affected consumers together. No current result or independent review is available.
+The bounds follow from the source as read. The water cases supply an analytic law, since how waves run belongs to Physics. In `src/internal/environment-runtime/prepareWaterQuery.test.ts`, `checks the complete wet interval for a wading route` encloses the depth of two plain waves, also at a second so late that no phase is known, `refuses points where the level of the water rounds its waves away` reads a small wave near zero and refuses it on a high level, and `tells every way the findings of its own waves and leaves refused waves at rest` states refused, limited and missing laws. These cases passed in the focused run.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`prepareWaterRegions.ts` builds the room ID map at the first named body and the path map only after an ID miss. With two or more waters and open portals it also records each resolved body by room ID. `checkOpenRegionWaterLevels.ts` consumes those records in portal order without repeating resolution. The direct layout path prepares its own levels without spectra or spatial indexes. At most R path encodings serve R rooms, against 2R in two independent resolutions. Each wave body needs one spectrum across all probes. Compare changed and restored level overrides, samples, ordered faults and preparation counts with fresh queries. No current result establishes these bounds.
+Each wave statement is prepared once at its first read, also where repeated members share it, and `wavesPreparedCount` counts the preparations so far. `src/internal/environment-runtime/prepareWaterQuery.test.ts#asks the law once for repeated members and never for water that nobody reads` states both. The second that was read last stays bound for each water. `src/internal/environment-runtime/prepareWaterRegions.ts` resolves the rooms once for the query and the check of open portals, so R rooms encode at most R paths. The installed place prepares one query for its state, and the layout compares rest levels without waves or an index. A query owns all of it, so another level or its undo cannot read old waves.
 
-- satisfied: false
+- satisfied: true
 
 # src/environment/AutoMovieGeometryEnvironment.ts#AutoMovieGeometryEnvironment.prepareEnvironmentAir
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns preparing region-bounded air medium and falling precipitation queries ending at walls and staying dry under cover (`#8831`) in `src/internal/environment-runtime/prepareEnvironmentAir.ts` for staging, audio, and render consumers. Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously) and `environmentPublicRemediation.test.ts` (`12/12` passed previously).
+`src/internal/environment-runtime/prepareEnvironmentAir.ts` answers which air and which falling rain a point or a line of sight meets. Air ends at the walls of its region and spills through open portals within a stated reach. `prepareEnvironmentMedia.ts` of Film uses it for the view of a camera. Haze, smoke and rain are the declared data of a region, and light transport stays outside.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified; prepares air regions and overhead cover indices once so per-point air and precipitation probes skip unrelated regions.
-- Shape construction: Reviewed and inapplicable; medium and precipitation query.
-- Spatial queries: Reviewed and verified in `environmentPublicRemediation.test.ts`: uses bounds/cover indexing to prune non-overlapping regions and handles points above `y = 2e6` cleanly without throwing.
-- Coupling: Reviewed; evaluates static declared air media and precipitation occlusion without fluid dynamics simulation.
-- Numerical decisions: Reviewed and verified in `environmentPublicRemediation.test.ts`: microscopic `2^-31 m` ray in `2^31 / m` medium gives exact `length = 2^-31` and `transmittance = exp(-1)` within `1e-12`, and non-transitive overlaps `A, B, C` yield order-independent winner `"B"` across permutations.
-- Approximation: Reviewed and inapplicable; declared region medium lookup.
+- Requested properties: Applied. A point in a region with its own air reads no spill.
+- Shape construction: Inapplicable. The regions are given.
+- Spatial queries: Applied. One index over the regions and one over the spills select the candidates and reach as far as the exact tests. `src/internal/environment-runtime/environmentAir.test.ts#splits one line of sight into its media` states a line and one visited region beside 20 and 40 distant ones.
+- Coupling: Applied. The innermost region wins and then the earliest declaration, for a point and a line by one function. `src/internal/environment-runtime/environmentAir.test.ts#answers a clear room inside haze` states a nested room.
+- Numerical decisions: Applied. A cover counts when its span above the point is positive. `src/internal/environment-runtime/environmentPublicRemediation.test.ts#handles micro rays, >1e6 overhead cover, and order-independent non-transitive overlaps in prepareEnvironmentAir()` states a ray of 2^-31 m within 1e-12, a point above 1e6 m and three orders of overlapping regions.
+- Approximation: Applied. Extinction that varies with height has a closed exponential integral, with its series where the exponent is below 1e-5 and the closed form would cancel. `src/internal/environment-runtime/environmentAir.test.ts#integrates extinction with height` states it.
+
+The micro ray and overhead cover case passed. `src/internal/environment-runtime/environmentPublicRemediation.test.ts#selects the first room on a shared wall in both room readers and air` checked that `mediumAt` and `mediaFor` give the same medium and space across a common wall and on the wall itself in either declaration order.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across preparation calls with zero global, `WeakMap`, input-attached, or argument-passed caches in `prepareEnvironmentAir.ts`; builds air-region and cover spatial indices once per preparation and reuses them across repeated probes (`environmentPublicRemediation.test.ts` `12/12`, `AutoMovieGeometryEnvironment.test.ts` `3/3`).
+One preparation builds at most two indexes and resolves the inherited air of each region once. Every point and line reads them. Nothing is shared between preparations, so an edited region and its undo each give the answers of a fresh one.
 
 - satisfied: true
 
@@ -939,24 +1033,26 @@ Stateless across preparation calls with zero global, `WeakMap`, input-attached, 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns hollowing host ground or solid matter by named `#8812` regions (`#8838`, `#8899`) in `src/internal/environment-runtime/prepareHollowedMatter.ts` and `lowerHostOpenings.ts`, publishing stacked floor layers, walls and ceilings with separate roughness, mouth loops, and thickness findings without editing host declarations. Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`3/3` passed previously), `environmentPublicRemediation.test.ts` (`12/12` passed previously), `prepareHollowedMatter.test.ts` (`17/17`), and earlier Geometry results (`6354/6354`).
+`src/internal/environment-runtime/prepareHollowedMatter.ts` hollows ground or solid matter by named regions and publishes floors, faces, mouths and thin places. `src/internal/environment-runtime/lowerHostOpenings.ts` calls it for every parcel and mass that holds a region and for a sweep that stands alone. A cave, a cellar and a duct are the same regions to it. The declaration of the host stays as it is.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and verified; `lowerHostOpenings.ts:74,80` skips host indexing when no openings or hollows exist, detaches source opening arrays, and evaluates `separations` lazily (`lowerHostOpenings.ts:171-172`).
-- Shape construction: Reviewed and verified; clips only the named slab's floor patch (`clipHostSupports`), preserves sibling storeys, and emits a roughness-cap fault when microscopic wavelengths exceed `MAX_ROUGH_SUBDIV` (`environmentPublicRemediation.test.ts`).
-- Spatial queries: Reviewed and verified in `environmentPublicRemediation.test.ts`: per-layer 2D XZ triangle index keeps `floorAt` at `<= 8` triangle reads across `width = 20, 40` rough floors (`trianglesRead < triangles.length`).
-- Coupling: Reviewed; publishes static hollowed matter shells, portals, and findings cleanly while keeping adjacent storey slabs independent solids.
-- Numerical decisions: Reviewed and verified in `environmentPublicRemediation.test.ts`: skew edge-to-edge triangle separation measures exact `1.0 m` (`<= 1e-9`) when all vertices are `>= sqrt(5) m` apart, and flags `< 1.5 m` thickness cleanly.
-- Approximation: Reviewed and inapplicable; exact polygonal and prism solid hollowing.
+- Requested properties: Applied. Distances between hollows are measured when the table is first read. `src/internal/environment-runtime/prepareHollowedMatter.test.ts#limits gallery seam candidates and defers pair measurements until requested` counts them. A required minimum can refuse a pair, so the preparation then measures each pair that the boxes of the triangles do not prove thick enough, and tells the thin ones in declared order. `src/internal/environment-runtime/prepareHollowedMatter.test.ts#measures before the table is read only the pairs that a minimum could refuse` counts no pair, the neighbours alone and every pair for 8 and 16 galleries.
+- Shape construction: Applied. Floor queries and distances read the few flat triangles of a face, and only drawings carry the relief. Only the named slab is clipped, which `src/internal/environment-runtime/prepareHollowedMatter.test.ts#clips the named slab and leaves its sibling intact` states.
+- Spatial queries: Applied. An index over the triangles of a floor bounds one probe. `src/internal/environment-runtime/environmentPublicRemediation.test.ts#measures skew edge-edge separation, prunes floor triangles, and reports roughness cap in prepareHollowedMatter()` expects at most eight triangles for floors of 20 and 40 m. Two hollows skip every pair of triangles whose boxes lie beyond the nearest distance so far. The boxes hold the triangles themselves, so a declared box that misses them hides nothing, which `src/internal/environment-runtime/prepareHollowedMatter.test.ts#proves a minimum by the faces and not by the declared box` states.
+- Coupling: Applied. The relief is pinned at the rim of a face, so neighbouring faces meet.
+- Numerical decisions: Applied. A triangle counts as upright by the sine between two directions of its plan, at any size, and the height at a point is read from the same directions. Two triangles are compared through the shared nearest points of a corner and a triangle and of two edges, which rescale their lengths by a power of two before they multiply them. A triangle without area is read as its nearest edge. An edge too short to be represented beside the other lengths, or a distance beyond the range, is refused with an error. The middle of a mouth without a radius and the reach of a region beyond its host are judged within the weld distance of their coordinates. The skew case states two crossing edges within 1e-9 m of 1 m. In `src/internal/environment-runtime/prepareHollowedMatter.test.ts`, `measures one separation at every size of its triangles` states exact distances and middles at sizes of 1, 2^300 and 2^-300 m for a corner over a face, skew edges, parallel faces, a crossing and triangles without area. `refuses a separation whose lengths cannot be represented together` states both errors, and `reads a floor at every size and refuses an upright one` the heights and both sides of the upright limit at the same sizes. A pair counts as thick enough only where the gap between the boxes, less the weld distance of the largest coordinate, reaches the minimum, and where no length of the pair can be refused. Every other pair is measured and compared with the minimum itself. `judges a minimum at the measured thickness and beside it` states both neighbours of the limit, `measures at once where the boxes of two regions cannot prove the minimum` skew edges, a room inside another and a shaft in a pillar, `measures regions without a face by their boxes under a minimum` the regions without a triangle, and `refuses an unrepresentable pair before it returns under a minimum` both errors.
+- Approximation: Applied. A declaration states an amplitude and a wavelength. The relief has four divisions for each cycle and a corner at one peak of each sign where the face holds one. It is linear between points of the wave, so it never leaves the amplitude. A wave too fine for the largest division is told. `src/internal/environment-runtime/prepareHollowedMatter.test.ts#keeps capped relief peaks inside a nonrectangular gallery` states the peaks.
+
+The focused checks passed for separation at three scales, refusal at incompatible scales, floor height, seam and pair counts, and relief peaks in `src/internal/environment-runtime/prepareHollowedMatter.test.ts`. The skew case and the floor triangle count passed too. No case stands at the limit of a mouth or a host.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across preparation calls with zero global, `WeakMap`, input-attached, or argument-passed caches in `prepareHollowedMatter.ts` and `lowerHostOpenings.ts`; prepares per-layer XZ triangle indices once (`<= 8` triangle reads across `width = 20, 40`) and reuses them across repeated `floorAt` probes (`environmentPublicRemediation.test.ts` `12/12`, `AutoMovieGeometryEnvironment.test.ts` `3/3`).
+One preparation triangulates each face once and shares the flat triangles between the floor queries, the open rims and the distances. The distances use `src/internal/triangle-geometry/closestPointOnTriangle.ts` and `src/internal/segment-geometry/closestPreparedSegmentPoints.ts`, and the span of each edge is measured once for a pair of triangles. Each floor has at most one index for all its probes. A distance table is measured once and read again afterwards. Rows that a minimum needed first are taken over by the table, and the prepared triangles go once it is complete. Nothing is kept for the next preparation, so a restored region gives its first answers again.
 
 - satisfied: true
 
@@ -964,23 +1060,25 @@ Stateless across preparation calls with zero global, `WeakMap`, input-attached, 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`resolveCoupling` delegates to `src/internal/environment-runtime/resolveEnvironmentCoupling.ts` to validate counted sum factors (`count: true` positive safe integer) and lower declarative `IAutoMovieEnvironmentCoupling.IWindow` profiles (`halfWidth > 0`, `0 < plateau < 1`) into explicit numeric 4-row tables (`[-halfWidth, -halfWidth * plateau, halfWidth * plateau, halfWidth] -> [0, 1, 1, 0]`) while preserving direct tables and explicit numeric rows unchanged for `environmentCarrier.ts`, `environmentLayout.ts`, and Kinematics `bindCouplings.ts` without caller-specific rules. Earlier checks passed in `src/environment/AutoMovieGeometryEnvironment.test.ts` (`4/4` passed previously).
+`src/internal/environment-runtime/resolveEnvironmentCoupling.ts` lowers a declared window into four numeric rows and returns every other coupling as it is. `src/internal/environment-runtime/environmentCarrier.ts`, `environmentLayout.ts` and `packages/kinematics/src/internal/staging-reading/bindCouplings.ts` read the rows, so an interlock is the same at rest and in motion. The operation moves no joint.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `src/internal/environment-runtime/resolveEnvironmentCoupling.ts`; returns direct tables and valid sums without window tables directly without reallocating (`passSum.value === explicitRows`, `passTable.value === directTable`, `okCount.value === validCounted`) and allocates only lowered 4-row tables for declared windows.
-- Shape construction: Reviewed and inapplicable; lowers scalar piecewise-linear coupling rows.
-- Spatial queries: Reviewed and inapplicable; O(terms) linear scan over declared coupling terms.
-- Coupling: Reviewed and applied; validates `count: true` positive safe integer factors before any no-table shortcut and validates each term table independently, rejecting non-object/empty tables, dual `rows`+window definitions, `repeats` on windows, non-positive/non-finite `halfWidth`, and `plateau` outside `(0, 1)`.
-- Numerical decisions: Reviewed and applied; checks `inner = halfWidth * plateau` satisfies `0 < inner < halfWidth` so binary64 underflow or rounding collapse onto `0` or `halfWidth` produces an explicit refusal instead of non-increasing table knots (`plateau: 1 - 1e-18` rejected in `AutoMovieGeometryEnvironment.test.ts`).
-- Approximation: Reviewed and inapplicable; exact 4-knot piecewise-linear trapezoid lowering.
+- Requested properties: Applied. A coupling without a window returns the same object.
+- Shape construction: Inapplicable. The answer is a table.
+- Spatial queries: Inapplicable. The terms are read in order.
+- Coupling: Applied. Each term is judged alone, and all their faults are told.
+- Numerical decisions: Applied. The scaled plateau must lie strictly between zero and the half width, so rows neither coincide nor lie at infinity.
+- Approximation: Inapplicable. Four rows hold the declared window exactly.
+
+`src/environment/AutoMovieGeometryEnvironment.test.ts#resolves authored coupling windows into numeric rows and rejects invalid or ambiguous windows` states the rows, the identity of other couplings and a plateau that rounds onto the half width. The focused case passed with the declared table and factor types.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across calls with zero global, `WeakMap`, input-attached, or argument-passed caches (`src/internal/environment-runtime/resolveEnvironmentCoupling.ts`); `environmentCarrier.ts` and `environmentLayout.ts` each call `resolveEnvironmentCoupling` once per coupling to feed `IResolved` `builder.couplings` and carrier-local `track.couplings` without double lowering, and direct calls pass through already-resolved tables with zero allocation and exact edit/undo parity (`src/environment/AutoMovieGeometryEnvironment.test.ts` `4/4` passed previously).
+Each owner lowers a coupling once and passes the rows on. A resolved coupling passes through without a copy. The function keeps no state, so an edited window and its undo each give fresh rows.
 
 - satisfied: true

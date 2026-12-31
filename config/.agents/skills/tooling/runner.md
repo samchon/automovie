@@ -14,18 +14,12 @@
 When `UNIT_LEDGER` names a directory, enforce limits outside the worker.
 
 - Enforce a separate step limit for loading, each suite's hooks and each test.
-- Honor longer finite timeouts declared by tests and suite hooks.
+- Honor longer finite timeouts declared by tests, suite hooks or package configuration.
 - Stop the file when total elapsed time reaches `FILE_LIMIT_MS`, even during an extended step.
 - Mark a stopped file or step `not finished`. Fail the run and continue with the remaining files.
 
 ## Verification
 
-Verify runner changes in the [whole mission's verification round](../../../../.agents/skills/development/workflow.md#rounds). Follow the [local run limits](../../../../.agents/skills/development/testing/running.md#local-runs) and run full suites in CI.
+During test authoring, add a [fixture](../../../../.agents/skills/development/testing/unit.md#suites) test running an unchanged suite twice with the changed runner while editing only a workspace source it uses between runs, and verify that the second run reflects the edit.
 
-During test authoring, prepare a [fixture](../../../../.agents/skills/development/testing/unit.md#suites) with two versions of a workspace source used by the same suite. In CI, run the unchanged suite twice with the changed runner. Change only that source in the temporary workspace between runs. Check that the second run reflects the edit.
-
-Run one suite for each requirement.
-
-- Verify that an addon uses the same library instance as its caller.
-- Check that a module replacement affects only its own file.
-- Verify that a source locates files relative to its original directory.
+In [verification](../../../../.agents/skills/development/workflow.md#rounds), run one suite each under [local runs](../../../../.agents/skills/development/testing/running.md#local-runs) and full suites in CI for: an addon sharing its caller's library instance, file-scoped module replacement, and file lookup relative to a source's original directory.

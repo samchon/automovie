@@ -22,7 +22,7 @@ import { withJoints } from "./withJoints";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { exerciseCase } from "./exerciseCase";
 import { floorWay } from "./floorWay";
 import { footing } from "./footing";
@@ -54,9 +54,9 @@ function aSkip(lead: AutoMovieBodySide): IStagedCase {
     also: setCase.TWICE.flatMap((n) => {
       const side: AutoMovieBodySide = n === 1 ? lead : otherOf(lead);
       return [
-        ...SIDES.map((foot) => seen.past(`${foot}ToePads`, GROUND_TOP, AXES.up, `set/apex${n}`, { least: limbs.leg(0.011) })), seen.moved("hips", `set/loaded${n}`, `set/apex${n}`, { least: limbs.leg(0.022) }, AXES.up),
-        seen.past(`${side}Foot`, GROUND_TOP, AXES.up, `set/landed${n}`, { least: limbs.leg(0.108) }), seen.past(`${otherOf(side)}Palm`, `${side}Palm`, AXES.ahead, `set/takeoff${n}`, { least: limbs.arm(0.345) }),
-        seen.bent(`${side}UpperLeg`, `set/takeoff${n}`, 72, 88), seen.bent(`${side}LowerLeg`, `set/takeoff${n}`, 82, 98),
+        ...SIDES.map((foot) => bodySeen.past(`${foot}ToePads`, GROUND_TOP, AXES.up, `set/apex${n}`, { least: limbs.leg(0.011) })), bodySeen.moved("hips", `set/loaded${n}`, `set/apex${n}`, { least: limbs.leg(0.022) }, AXES.up),
+        bodySeen.past(`${side}Foot`, GROUND_TOP, AXES.up, `set/landed${n}`, { least: limbs.leg(0.108) }), bodySeen.past(`${otherOf(side)}Palm`, `${side}Palm`, AXES.ahead, `set/takeoff${n}`, { least: limbs.arm(0.345) }),
+        bodySeen.bent(`${side}UpperLeg`, `set/takeoff${n}`, 72, 88), bodySeen.bent(`${side}LowerLeg`, `set/takeoff${n}`, 82, 98),
       ];
     }),
   });
@@ -83,10 +83,10 @@ function cycling(): IStagedCase {
     }), [{ of: "crank", value: 90 }])],
     also: [
       // Both arms of the crank lie level as the feet come to them.
-      turning("machine", "crank", [[0, 90], [1.7, 90], [0.5, 270], [0.5, 450], [0.5, 630], [0.5, 810]]), seen.moved("hips", "set/drive1", ride, { most: limbs.leg(0.032) }),
+      turning("machine", "crank", [[0, 90], [1.7, 90], [0.5, 270], [0.5, 450], [0.5, 630], [0.5, 810]]), bodySeen.moved("hips", "set/drive1", ride, { most: limbs.leg(0.032) }),
       ...SIDES.flatMap((side) => {
         const pedal = onPart("machine", `${side}Pedal`);
-        return [seen.moved(pedal, "set/drive1", "set/half1", { least: 2 * CRANK - 0.03, most: 2 * CRANK + 0.03 }), seen.apart(`${side}FootTop`, pedal, ride, { most: 0.15 }), seen.moved(`${side}Foot`, "set/drive1", "set/half1", { least: limbs.leg(0.269) })];
+        return [bodySeen.moved(pedal, "set/drive1", "set/half1", { least: 2 * CRANK - 0.03, most: 2 * CRANK + 0.03 }), bodySeen.apart(`${side}FootTop`, pedal, ride, { most: 0.15 }), bodySeen.moved(`${side}Foot`, "set/drive1", "set/half1", { least: limbs.leg(0.269) })];
       }),
     ],
   });
@@ -155,8 +155,8 @@ function jumpRope(): IStagedCase {
       inHand.round("left", "rope", "leftGrip", 0.01),
       // Behind the heels at first, then over the head and down before the feet.
       turning("rope", "ropeTurn", [[0, 250], [1.3, 250], [0.7, 540], [0.6, 900], [0.6, 1260], [0.5, 1400]]),
-      ...THRICE.flatMap((n) => SIDES.map((side) => seen.past(`${side}Sole`, onPart("rope", "cordTop"), AXES.up, `set/ropeUnder${n}`, { least: 0 }))),
-      ...THRICE.map((n) => seen.past(onPart("rope", "cordTop"), "hips", AXES.up, `set/ropeUnder${n}`, { most: limbs.metre(-0.7) })), ...THRICE.map((n) => seen.moved("hips", `set/low${n}`, `set/ropeUnder${n}`, { least: limbs.leg(0.087) }, AXES.up)),
+      ...THRICE.flatMap((n) => SIDES.map((side) => bodySeen.past(`${side}Sole`, onPart("rope", "cordTop"), AXES.up, `set/ropeUnder${n}`, { least: 0 }))),
+      ...THRICE.map((n) => bodySeen.past(onPart("rope", "cordTop"), "hips", AXES.up, `set/ropeUnder${n}`, { most: limbs.metre(-0.7) })), ...THRICE.map((n) => bodySeen.moved("hips", `set/low${n}`, `set/ropeUnder${n}`, { least: limbs.leg(0.087) }, AXES.up)),
     ],
   });
 }
@@ -168,9 +168,9 @@ function turning(body: string, of: string, rows: readonly (readonly [when: numbe
 }
 
 /** How far a part goes along the ground between two moments, as metres of the figure whose hips are 0.93 m high. */
-function along(part: seen.IPart, from: string, to: string, least: number, most: number): setCase.ISeen {
+function along(part: bodySeen.IPart, from: string, to: string, least: number, most: number): setCase.ISeen {
   const back: boolean = to.startsWith("legsEnd") || to.startsWith("finish");
-  return [seen.moved(part, `set/${from}`, `set/${to}`, { least: limbs.metre(least === 0 ? -most : least), most: limbs.metre(most) }, { x: 0, y: 0, z: back ? -1 : 1 })];
+  return [bodySeen.moved(part, `set/${from}`, `set/${to}`, { least: limbs.metre(least === 0 ? -most : least), most: limbs.metre(most) }, { x: 0, y: 0, z: back ? -1 : 1 })];
 }
 
 /** What the person sits on, which may itself move. */

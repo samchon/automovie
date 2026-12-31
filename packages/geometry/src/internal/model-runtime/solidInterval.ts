@@ -74,7 +74,7 @@ export function solidInterval(
       }
     }
   }
-  if (!(enter < exit && exit >= -shift)) return null;
+  if (enter >= exit || exit < -shift) return null;
   const start = shift + enter;
   const end = shift + exit;
   return {

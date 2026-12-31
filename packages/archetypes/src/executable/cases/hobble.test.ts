@@ -5,7 +5,7 @@ import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent"
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeHobble } from "../../models/animals/equid/AutoMovieArchetypeHobble";
 
 /** A cannon's radius, metres. */
@@ -35,7 +35,7 @@ describe("a fore hobble", (): void => {
       assertNear(fixture.port("heavy", "rightCannon").at[0], -0.25, "heavy right cuff");
       for (const [id, end] of [["stock", 0.164], ["heavy", 0.193]] as const) {
         const publication = requireArchetypeFixture(
-          fixture.compiler.model.compile(A.model(id, A.use(parts[id]))),
+          fixture.compiler.model.compile(AutoMovieArchetypePart.model(id, AutoMovieArchetypePart.use(parts[id]))),
         );
         const reader = requireArchetypeFixture(
           fixture.compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),

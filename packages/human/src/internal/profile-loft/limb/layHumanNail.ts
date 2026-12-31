@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryIllinois,
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -43,7 +43,7 @@ export function layHumanNail(
   const { side }: IHumanRigFrame = tube.frame(seat);
   const back: AutoMovieVector3Tuple = tube.at(seat, 90);
   function aside(turn: number): number {
-    return V.dot(V.sub(tube.at(seat, turn), back), side);
+    return AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(tube.at(seat, turn), back), side);
   }
   const diameter: number = aside(0) - aside(180);
   const wide: number = breadth * diameter / 2;
@@ -56,13 +56,13 @@ export function layHumanNail(
   function normal(
     place: number, direction: number, above: AutoMovieVector3Tuple, below: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    const along: AutoMovieVector3Tuple = V.sub(above, below);
-    const round: AutoMovieVector3Tuple = V.sub(
+    const along: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(above, below);
+    const round: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
       tube.at(place, direction + STEP.turn),
       tube.at(place, direction - STEP.turn),
     );
     // The bone can run close to the skin at the tip. The order of the tangents still gives the outside.
-    return V.unit(V.cross(along, round)) ?? tube.frame(place).front;
+    return AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(along, round)) ?? tube.frame(place).front;
   }
   const out: IHumanNail["out"] = (place, direction) => {
     const end: number = Math.min(tube.reach.to, place + STEP.place);
@@ -88,7 +88,7 @@ export function layHumanNail(
     if (!(share > 1)) return Math.abs(2 * share - 1);
     const place = Math.min(tube.reach.to, placeAt(share));
     if (place !== previous) {
-      distance = 1 + V.norm(V.sub(tube.at(place, 90), edge)) / wide;
+      distance = 1 + AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(tube.at(place, 90), edge)) / wide;
       previous = place;
     }
     return distance;
@@ -120,7 +120,7 @@ export function layHumanNail(
       }
       return AutoMovieGeometryMath.pow(along + side, 1 / power);
     },
-    free: (share) => U.smoothstepBetween(0, 1, (share - FREE.from) / FREE.over),
+    free: (share) => AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, (share - FREE.from) / FREE.over),
     out,
   };
 }
@@ -132,12 +132,12 @@ function endHumanNail(
   out: (place: number) => AutoMovieVector3Tuple,
 ): number {
   const plate: AutoMovieVector3Tuple = out((first + stated) / 2);
-  const last: number = V.dot(out(stated), plate) - TURN;
+  const last: number = AutoMovieGeometrySolidVector.dot(out(stated), plate) - TURN;
   if (last >= 0) return stated;
   // The middle faces its own way, and the skin at the stated end is known.
   return AutoMovieGeometryIllinois.root(
     (share) =>
-      share === 0 ? 1 - TURN : share === 1 ? last : V.dot(out((first + stated) / 2 + share * (stated - first) / 2), plate) - TURN,
+      share === 0 ? 1 - TURN : share === 1 ? last : AutoMovieGeometrySolidVector.dot(out((first + stated) / 2 + share * (stated - first) / 2), plate) - TURN,
     0,
     1,
     END,

@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanRigFrame } from "../IHumanRigFrame";
@@ -43,7 +43,7 @@ const COARSE_TOE: readonly number[] = [
 export function standHumanTube(
   tube: IHumanLimbTube, [start, end]: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple], rest: "both" | "end",
 ): IHumanLimbTube {
-  const ahead: AutoMovieVector3Tuple = V.unit([
+  const ahead: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit([
     end[0] - start[0],
     0,
     end[2] - start[2],
@@ -235,7 +235,7 @@ export function standHumanTube(
       // The sole and toe may turn about different ground contacts.
       // Carry both ends of a depth ordinate through the same shear.
       const start = back(point);
-      return move(tube.offset ? tube.offset(start, delta) : V.add(start, delta));
+      return move(tube.offset ? tube.offset(start, delta) : AutoMovieGeometrySolidVector.add(start, delta));
     },
     placeOf,
     bearing: (point, place) => tube.bearing(back(point), place),

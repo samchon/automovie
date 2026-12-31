@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryPicture,
-  AutoMovieGeometryPlainContentOperations as Plain,
+  AutoMovieGeometryPlainContentOperations,
 } from "@automovie/geometry";
 
 import type { IRoot } from "./IRoot";
@@ -15,16 +15,19 @@ import type { IRoot } from "./IRoot";
 export function createPositionsDigester(): (
   data: object,
   locations: IRoot["locations"],
+  orders?: IRoot["orders"],
 ) => string {
   let emptyPositionsDigest: string | undefined;
 
   return function digestPositions(
     data: object,
     locations: IRoot["locations"],
+    orders?: IRoot["orders"],
   ): string {
-    if (locations.size === 0) {
+    const count = locations.size + (orders?.size ?? 0);
+    if (count === 0) {
       emptyPositionsDigest ??= AutoMovieGeometryPicture.digestAutoMovieBytes(
-        Plain.encodePlainContent([]).bytes,
+        AutoMovieGeometryPlainContentOperations.encodePlainContent([]).bytes,
       );
       return emptyPositionsDigest;
     }
@@ -35,7 +38,7 @@ export function createPositionsDigester(): (
 
     function visit(item: unknown): void {
       if (
-        positions.length === locations.size ||
+        positions.length === count ||
         item === null ||
         typeof item !== "object" ||
         bare.has(item) ||
@@ -46,6 +49,8 @@ export function createPositionsDigester(): (
       const before: number = positions.length;
       const location = locations.get(item);
       if (location !== undefined) positions.push([[...path], location]);
+      const order = orders?.get(item);
+      if (order) positions.push([[...path], [...order.keys()]]);
       if (item instanceof Map) {
         let index: number = 0;
         for (const child of item.values()) step(index++, child);
@@ -66,7 +71,7 @@ export function createPositionsDigester(): (
 
     visit(data);
     return AutoMovieGeometryPicture.digestAutoMovieBytes(
-      Plain.encodePlainContent(positions).bytes,
+      AutoMovieGeometryPlainContentOperations.encodePlainContent(positions).bytes,
     );
   };
 }

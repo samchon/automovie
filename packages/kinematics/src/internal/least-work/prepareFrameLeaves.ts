@@ -7,7 +7,7 @@ import type {
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { massGroup } from "../frame-reading/massGroup";
-import { weighLinks } from "../tree-sweep/weighLinks";
+import { prepareWeights } from "../tree-sweep/prepareWeights";
 
 const STILL: IAutoMovieResolvedFrameFixed["transform"] = {
   position: { x: 0, y: 0, z: 0 },
@@ -23,15 +23,19 @@ const STILL: IAutoMovieResolvedFrameFixed["transform"] = {
  * on. What no link gives, such as a loose part, adds nothing here.
  *
  * Who holds whom changes between two asks, and what the links of a body weigh does not, so
- * each body is weighed once.
+ * each body is weighed once. A link whose mass is assumed counts like any other. The statement whose
+ * frame reads the mass tells that it was assumed, so nothing is told here.
+ *
+ * @param weighRig Weighs the links of each rig for whoever asks beside these frames.
  */
 export function prepareFrameLeaves(
   { bodies }: Pick<IAutoMovieResolvedStaging, "bodies">,
-  weighed: Map<number, readonly IAutoMovieResolvedFrameFixed[]> = new Map(),
+  weighRig: ReturnType<typeof prepareWeights> = prepareWeights(),
 ): (
   relations: readonly AutoMovieKinematicsFrameReading.IRelation[] | null,
   frame: IAutoMovieResolvedFrame,
 ) => readonly IAutoMovieResolvedFrameFixed[] {
+  const weighed: Map<number, readonly IAutoMovieResolvedFrameFixed[]> = new Map();
   return list;
 
   function list(
@@ -70,7 +74,7 @@ export function prepareFrameLeaves(
   /** The links of a body that count for its mass. */
   function weigh(body: number): readonly IAutoMovieResolvedFrameFixed[] {
     const { rig } = bodies[body]!;
-    const { masses } = weighLinks(rig);
+    const { masses } = weighRig(rig);
     const holds: ReadonlySet<string> = new Set(
       rig.rig.links.flatMap(({ id, contents }) => (contents?.length
         ? [id]

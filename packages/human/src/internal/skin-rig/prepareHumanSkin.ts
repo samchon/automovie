@@ -3,7 +3,7 @@ import {
   AutoMovieGeometryModel,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
-  AutoMovieGeometryRigidTransform as R,
+  AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSkinPreparationStageName,
@@ -36,6 +36,7 @@ import { bindFigureBranches } from "../figure-rig/bindFigureBranches";
 import { extendFigureRig } from "../figure-rig/extendFigureRig";
 import { placeFigureBranches } from "../figure-rig/placeFigureBranches";
 import type { shoulderBorder } from "../figure-rig/shoulderBorder";
+import { activateHumanCalves } from "../muscle-bellies/activateHumanCalves";
 import { prepareHumanCalfTargets } from "../muscle-bellies/prepareHumanCalfTargets";
 import type { IHumanImplicitContact } from "../self-contact/IHumanImplicitContact";
 import { prepareHumanImplicitContact } from "../self-contact/prepareHumanImplicitContact";
@@ -436,6 +437,7 @@ export function prepareHumanSkin(
         indices,
         coordinates: mesh.coordinates,
         owners: mesh.owners,
+        ...(mesh.net && { net: mesh.net }),
       },
       normals,
       palette,
@@ -526,14 +528,14 @@ export function prepareHumanSkin(
   const tBodyPoser: number = emitSubStage === undefined ? 0 : performance.now();
   const bodyPoser = prepareBodyTargetPoser(boundMesh, skinRig);
   const tCalf: number = emitSubStage === undefined ? 0 : performance.now();
-  const calfTargets: IAutoMovieMeshMorphTarget[] = prepareHumanCalfTargets({
+  const calfTargets: IAutoMovieMeshMorphTarget[] = activateHumanCalves(prepareHumanCalfTargets({
     positions,
     normals,
     indices,
     jointPositions: rig.jointPositions,
     restFrames: rig.restFrames,
     accuracy,
-  }, shape, partners);
+  }, shape, partners));
   const tBoneEnds: number = emitSubStage === undefined ? 0 : performance.now();
   const boneEndTargets: IAutoMovieMeshMorphTarget[] = prepareBoneEndTargets(
     { positions, normals, indices, accuracy },
@@ -593,7 +595,7 @@ export function prepareHumanSkin(
   let extension: ReturnType<typeof extendFigureRig> | undefined;
   if (options.branches?.length) {
     // A caller may also supply a construction directly, without a compiler.
-    const anchors = new Map(restBones.map((bone) => [bone.bone, R.bone(bone)]));
+    const anchors = new Map(restBones.map((bone) => [bone.bone, AutoMovieGeometryRigidTransform.bone(bone)]));
     const admitted = admitFigureBranches(
       options.branches,
       new Set(anchors.keys()),
@@ -603,7 +605,7 @@ export function prepareHumanSkin(
       pieceNotes.push({ node: segments.join("."), contract: expected, detail: reason });
     if (admitted.value.length)
       extension = extendFigureRig(skinRig.rig, admitted.value, (parent) =>
-        R.prepareRelative(anchors.get(parent)!)(R.inverse(registered.bindings.get(parent)!.inverseBind)));
+        AutoMovieGeometryRigidTransform.prepareRelative(anchors.get(parent)!)(AutoMovieGeometryRigidTransform.inverse(registered.bindings.get(parent)!.inverseBind)));
   }
   const drawing = extension ? { ...skinRig, rig: extension.rig } : skinRig;
   const neutral = extension ? prepareHumanSkinPoser(drawing).rest : undefined;
@@ -614,7 +616,7 @@ export function prepareHumanSkin(
     ...options.mouthPieces ?? [],
     ...options.pieces ?? [],
     ...extension && neutral ? bindFigureBranches(placeFigureBranches(
-      extension, new Map(neutral.map((bone) => [bone.bone, R.bone(bone)])),
+      extension, new Map(neutral.map((bone) => [bone.bone, AutoMovieGeometryRigidTransform.bone(bone)])),
     )) : [],
   ].flatMap((piece): IAutoMovieHumanPreparedSkinMouthPart[] => {
     const part: IAutoMovieHumanPreparedSkinMouthPart | undefined = bindHumanSkinPiece(piece, { ...hung, links });
@@ -681,6 +683,13 @@ export function prepareHumanSkin(
     if (implicit.targets.length > 0)
       bodyMesh.targets = [...(bodyMesh.targets ?? []), ...implicit.targets];
     if (implicit.contact !== null) bodyMesh.contact = implicit.contact;
+    for (const { bone, from, to, distance, tolerance } of implicit.missed ?? []) pieceNotes.push({
+      node: "skin", contract: "the baked contact of a hinge keeps its tolerance between two samples",
+      detail: `Between ${from} and ${to} degrees of flexion of ${bone}, ` + (distance === Infinity
+        ? `no angle was sampled, so the error is unknown (limit ${1000 * tolerance} mm).`
+        : `the largest sampled or estimated contact error is ${1000 * distance} mm (limit ${1000 * tolerance} mm). ` +
+          "The error at other angles is unknown."),
+    });
     lap("contact");
   }
 
@@ -751,6 +760,7 @@ export function prepareHumanSkin(
     eyeMeshes,
     mouthMeshes,
     coordinates,
+    ...(mesh.net && { surfaceNet: mesh.net }),
     stationSpans: mesh.stationSpans,
     owners: mesh.owners,
     jaw: jaw.metric,

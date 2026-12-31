@@ -212,6 +212,7 @@ describe("serveProductionDrawPage", () => {
       assert.deepEqual(routes, [
         "/__automovie/archive",
         "/__automovie/footage",
+        "/__automovie/asset",
         "/__automovie/motion",
         "/__automovie/frame",
       ]);

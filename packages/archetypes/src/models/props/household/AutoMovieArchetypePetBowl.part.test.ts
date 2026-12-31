@@ -7,17 +7,17 @@ import { assertMatterMass } from "../../../internal/test/parts/assertMatterMass"
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePetBowl as PetBowl } from "./AutoMovieArchetypePetBowl";
+import { AutoMovieArchetypePetBowl } from "./AutoMovieArchetypePetBowl";
 
 test("stands a bowl and a scoop of pet food", () => {
-  assertObjectPart(PetBowl.part(), { kg: 0.45, size: [0.24, 0.075, 0.24] });
-  assertMatterMass(PetBowl.part({ height: 0.075 }), 0.45);
+  assertObjectPart(AutoMovieArchetypePetBowl.part(), { kg: 0.45, size: [0.24, 0.075, 0.24] });
+  assertMatterMass(AutoMovieArchetypePetBowl.part({ height: 0.075 }), 0.45);
   // The scoop's handle goes on from the rim of its cup.
-  assertObjectPart(PetBowl.part({ kind: "foodScoop" }), { kg: 0.06, size: [0.11, 0.07, 0.11 + 0.11] });
+  assertObjectPart(AutoMovieArchetypePetBowl.part({ kind: "foodScoop" }), { kg: 0.06, size: [0.11, 0.07, 0.11 + 0.11] });
 });
 
 test("holds a scoop by its handle and a bowl by its rim", () =>
-  readObjects({ bowl: PetBowl.part(), scoop: PetBowl.part({ kind: "foodScoop" }) }, ({ site }) => {
+  readObjects({ bowl: AutoMovieArchetypePetBowl.part(), scoop: AutoMovieArchetypePetBowl.part({ kind: "foodScoop" }) }, ({ site }) => {
     assertTriple(site("scoop", "grip").at, [0, 0.064, 0.055 + 0.055], "handle");
     assertTriple(site("scoop", "grip").along, [0, 0, 1], "way of the handle");
     assertTriple(site("scoop", "cup").at, [0, 0.004, 0], "floor of the cup");
@@ -28,9 +28,9 @@ test("holds a scoop by its handle and a bowl by its rim", () =>
 test("weighs a bag alone and lets its food fall over the front", () => {
   const stream = { flow: 2e-5, speed: 0.3, falls: 0.2 };
   // The place of a stream has a small box, which no picture shows, so the size is read without it.
-  assertObjectPart(PetBowl.part({ kind: "foodBag" }), { kg: 0.05, size: [0.17, 0.28, 0.075] });
-  assertObjectPart(PetBowl.part({ kind: "foodBag", stream }), { kg: 0.05 });
-  readObjects({ bag: PetBowl.part({ kind: "foodBag", stream }) }, ({ site, compiler }) => {
+  assertObjectPart(AutoMovieArchetypePetBowl.part({ kind: "foodBag" }), { kg: 0.05, size: [0.17, 0.28, 0.075] });
+  assertObjectPart(AutoMovieArchetypePetBowl.part({ kind: "foodBag", stream }), { kg: 0.05 });
+  readObjects({ bag: AutoMovieArchetypePetBowl.part({ kind: "foodBag", stream }) }, ({ site, compiler }) => {
     assertTriple(site("bag", "foodTop").at, [0, 0.161, 0], "level of the food");
     assertTriple(site("bag", "mouth").at, [0, 0.28, 0.037], "front edge");
     const { parts, outputs = [] } = requireArchetypeFixture(
@@ -52,7 +52,7 @@ test("weighs a bag alone and lets its food fall over the front", () => {
 
 test("binds measured sheet to bag in PetBowl", () => {
   const sheet = { fabric: { bending: 0.00003, shear: 36 }, source: "sheet test" };
-  const part = PetBowl.part({ kind: "foodBag", sheet });
+  const part = AutoMovieArchetypePetBowl.part({ kind: "foodBag", sheet });
   const measured = Object.entries(partYields(part));
   assert.equal(measured.length, 4);
   for (const [name, value] of measured) {
@@ -63,13 +63,13 @@ test("binds measured sheet to bag in PetBowl", () => {
     assert.equal(value.source, sheet.source);
     assert.equal(new Set(value.held).size, 4);
   }
-  assert.deepEqual(Object.keys(partYields(PetBowl.part({ kind: "foodBag" }))), []);
+  assert.deepEqual(Object.keys(partYields(AutoMovieArchetypePetBowl.part({ kind: "foodBag" }))), []);
   const squeeze = {
     type: "squeeze", area: 0.0002, greatest: 0.002, source: "indentation test",
     readings: [{ load: 2, depth: 0.0005 }, { load: 5, depth: 0.001 }],
   } as const;
-  const packed = PetBowl.part({ kind: "foodBag", filled: 0.4, squeeze });
-  const combined = PetBowl.part({ kind: "foodBag", filled: 0.4, sheet, squeeze });
+  const packed = AutoMovieArchetypePetBowl.part({ kind: "foodBag", filled: 0.4, squeeze });
+  const combined = AutoMovieArchetypePetBowl.part({ kind: "foodBag", filled: 0.4, sheet, squeeze });
   const laws = Object.values(partYields(combined));
   assert.equal(laws.filter(({ type }) => type === "sheet").length, 4);
   assert.deepEqual(laws.filter(({ type }) => type === "squeeze"), [squeeze]);
@@ -80,7 +80,7 @@ test("binds measured sheet to bag in PetBowl", () => {
   });
   assert.deepEqual(Object.values(partYields(packed)), [squeeze]);
   assert.equal("filling" in (packed.controls ?? {}), false);
-  const empty = PetBowl.part({ kind: "foodBag", filled: 0, squeeze });
+  const empty = AutoMovieArchetypePetBowl.part({ kind: "foodBag", filled: 0, squeeze });
   readObjects({ packed, empty }, ({ site, weigh }) => {
     const fill = 0.4 * 0.279;
     assertTriple(site("packed", "foodTop").at, [0, 0.001 + fill, 0], "packed level");

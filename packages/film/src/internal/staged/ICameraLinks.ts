@@ -37,6 +37,9 @@ export interface ICameraLinks {
     /** Number of the body that moves it, or the world bounds of a static obstacle. */
     readonly of: number | IAutoMovieWorldBounds;
 
+    /** Whether the link is one solid that is convex, so not a mesh or a terrain. */
+    readonly convex: boolean;
+
     /** Optional timed replacement takeover instant for a static obstacle (#9052). */
     readonly replacedBy?: {
       readonly body: number;

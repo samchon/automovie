@@ -8,14 +8,16 @@ import type {
 
 import type { AutoMovieGeometryImplicitSkinning } from "../../skinning/AutoMovieGeometryImplicitSkinning";
 import type { IPostStrainMorph } from "../skinning/IPostStrainMorph";
+import type { IPreparedFoldOffsets } from "../skinning/IPreparedFoldOffsets";
 import type { IPreparedSkinStrain } from "../skinning/IPreparedSkinStrain";
 import type { ISkinMiss } from "../skinning/ISkinMiss";
+import { prepareFoldOffsets } from "../skinning/prepareFoldOffsets";
 import { prepareSkinEvaluation } from "../skinning/prepareSkinEvaluation";
 import { prepareSkinMeshInto } from "../skinning/prepareSkinMeshInto";
 import { prepareSkinNormalSupport } from "../skinning/prepareSkinNormalSupport";
-import { prepareSkinOffsets } from "../skinning/prepareSkinOffsets";
 import { prepareSkinStrain } from "../skinning/prepareSkinStrain";
 import { pressFlatShift } from "../skinning/pressFlatShift";
+import { withSkinMiss } from "../skinning/withSkinMiss";
 import type { IImplicitProjector } from "./IImplicitProjector";
 import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
 import type { IPreparedImplicitContact } from "./IPreparedImplicitContact";
@@ -48,13 +50,14 @@ export function prepareMeshContact(
      */
     index?: IImplicitRegionIndex;
     /**
-     * Skip scattering morph targets into the per-region pieces. Only valid
-     * when every driven morph weight is exactly zero through the poses this
-     * contact evaluates — the morph contribution is then identically zero
-     * either way (`prepareMorphedPositionsBuffer` skips zero weights), so
-     * the restriction stays bit-exact.
+     * Skip scattering morph targets into the per-region pieces, for poses that
+     * leave every target at rest. `prepareMorphedPositionsBuffer` skips zero
+     * weights, so the result stays bit-exact. A pose in contact with a nonzero
+     * target weight is refused with a `RangeError`.
      */
     skipTargets?: boolean;
+    /** Gives the strain of this mesh where the caller keeps it from an earlier preparation. */
+    strain?: () => IPreparedSkinStrain;
   },
 ): AutoMovieGeometryImplicitSkinning.IMeshContact {
   const empty: AutoMovieGeometryImplicitSkinning.IDisplacement = {
@@ -64,8 +67,9 @@ export function prepareMeshContact(
     shifts: new Float64Array(0),
   };
   const contact: IAutoMovieMeshContact | undefined = mesh.contact;
-  const strain: ReturnType<typeof prepareSkinStrain> | undefined =
-    mesh.skin?.strain === undefined ? undefined : prepareSkinStrain(mesh);
+  const strain: IPreparedSkinStrain | undefined = mesh.skin?.strain === undefined
+    ? undefined
+    : (options?.strain?.() ?? prepareSkinStrain(mesh));
   if (contact === undefined && strain === undefined)
     throw new Error("Mesh contact needs a mesh with contact or strain.");
   if (mesh.skin === null) throw new Error("Mesh contact needs a skinned mesh.");
@@ -125,28 +129,39 @@ export function prepareMeshContact(
     };
   }
 
-  /** What a pose's correctives add to the rest shape, nothing without them. */
-  function prepareOffsets(): (
-    posed: readonly IAutoMovieResolvedBone[],
-  ) => Float64Array | undefined {
-    let correct: ReturnType<typeof prepareSkinOffsets> | undefined;
-    return (posed): Float64Array | undefined =>
-      mesh.skin!.correctives === undefined
-        ? undefined
-        : (correct ??= prepareSkinOffsets(mesh, rest))(posed);
+  /**
+   * What a pose's correctives add to the rest shape, nothing without them, and how far the
+   * last pose stays short of it.
+   */
+  function prepareOffsets(): {
+    readonly of: (posed: readonly IAutoMovieResolvedBone[]) => Float64Array | undefined;
+    readonly short: number;
+  } {
+    let correct: IPreparedFoldOffsets | undefined;
+    return {
+      of: (posed): Float64Array | undefined =>
+        mesh.skin!.correctives === undefined
+          ? undefined
+          : (correct ??= prepareFoldOffsets(mesh, rest)).offsets(posed),
+      get short(): number {
+        return correct?.short ?? 0;
+      },
+    };
   }
 
+  /** Move the surface out of its contacts, and answer how far a vertex stays short of that. */
   function applyProjection(
     projector: IImplicitProjector,
     positions: Float64Array,
-  ): void {
-    const { vertices, shifts }: AutoMovieGeometryImplicitSkinning.IProjection =
+  ): number {
+    const { vertices, shifts, short = 0 }: AutoMovieGeometryImplicitSkinning.IProjection =
       projector.project(positions);
     for (let i: number = 0; i < vertices.length; ++i)
       for (let k: number = 0; k < 3; ++k) {
         const offset: number = 3 * vertices[i]! + k;
         positions[offset] = positions[offset]! + shifts[3 * i + k]!;
       }
+    return short;
   }
 
   // Like ozz-animation 744eb9d9 SkinningJob::Run, select the output
@@ -165,7 +180,7 @@ export function prepareMeshContact(
         placeCache = prepareSkinEvaluation(mesh, rest);
       return placeCache(posed, extra, offsets);
     };
-    const offsetsOf: ReturnType<typeof prepareOffsets> = prepareOffsets();
+    const folds: ReturnType<typeof prepareOffsets> = prepareOffsets();
     const residual: ReturnType<typeof prepareResidual> | undefined =
       reconstruct && prepareResidual();
     const length: number = mesh.positions.length;
@@ -175,10 +190,11 @@ export function prepareMeshContact(
       posed: readonly IAutoMovieResolvedBone[],
       positions: Float64Array,
       weights?: readonly (number | undefined)[],
-    ): void {
+    ): ISkinMiss | undefined {
       if (positions.length !== length)
         throw new RangeError("Expected one position per mesh vertex.");
-      place(posed, undefined, offsetsOf(posed))(undefined, undefined, positions, weights);
+      place(posed, undefined, folds.of(posed))(undefined, undefined, positions, weights);
+      return withSkinMiss(undefined, folds);
     }
 
     function project(
@@ -197,7 +213,7 @@ export function prepareMeshContact(
         throw new RangeError("Expected one position and, if requested, one Jacobian per mesh vertex.");
       const extra: IPostStrainMorph | undefined = residual?.(driven, resolved);
       const offsets: Float64Array | undefined =
-        offsetsOf(posed);
+        folds.of(posed);
       const evaluate: ReturnType<typeof place> = place(posed, extra, offsets);
       if (reconstruct === undefined)
         evaluate(undefined, jacobians, positions, resolved);
@@ -226,9 +242,10 @@ export function prepareMeshContact(
           for (let k: number = 0; k < length; ++k)
             positions[k] = positions[k]! + extra.vectors[k]!;
       }
-      if (projector && projector.place(posed))
-        applyProjection(projector, positions);
-      return missed;
+      const short: number = projector && projector.place(posed)
+        ? applyProjection(projector, positions)
+        : 0;
+      return withSkinMiss(withSkinMiss(missed, folds), { short });
     }
   }
 
@@ -276,7 +293,7 @@ export function prepareMeshContact(
         positionsBuffer = new Float64Array(mesh.positions.length);
       return positionsBuffer;
     }
-    const offsetsOf: ReturnType<typeof prepareOffsets> = prepareOffsets();
+    const folds: ReturnType<typeof prepareOffsets> = prepareOffsets();
     // The pose's corrective offsets, gathered for one region at a time.
     let shared: Float64Array | undefined;
     let matrices: Float64Array = new Float64Array(0);
@@ -308,7 +325,7 @@ export function prepareMeshContact(
       if (reconstruct !== undefined) {
         const positions: Float64Array = positionsOf();
         const moved: Float64Array | undefined =
-          corrected ?? offsetsOf(posed);
+          corrected ?? folds.of(posed);
         evaluate = placeOf()(posed, residual, moved);
         missed = reconstruct(
           positions,
@@ -334,6 +351,8 @@ export function prepareMeshContact(
           },
           moved,
         );
+        // Whoever hands in the offsets knows what they stay short of.
+        if (!corrected) missed = withSkinMiss(missed, folds);
         // Add the same posed expression to both surfaces. Only the strain
         // and contact correction belongs in the returned sparse target.
         if (residual)
@@ -344,7 +363,8 @@ export function prepareMeshContact(
               positions[k] = positions[k]! + delta;
               local[k] = local[k]! + delta;
             }
-        if (touching) applyProjection(projector!, positions);
+        if (touching)
+          missed = withSkinMiss(missed, { short: applyProjection(projector!, positions) });
         // A vertex may have moved in both projections. Invert its total once.
         const displaced: number[] = [];
         for (let i: number = 0; i < positions.length; i += 3)
@@ -376,9 +396,12 @@ export function prepareMeshContact(
         return invert(Int32Array.from(displaced), delta, affected);
       }
       if (!touching || projector === undefined) return empty;
+      if (options?.skipTargets && mesh.targets?.some((_, i): boolean => !!resolved?.[i]))
+        throw new RangeError("A contact that skips the targets needs them at rest.");
       const positions: Float64Array = positionsOf();
       const offsets: Float64Array | undefined =
-        corrected ?? offsetsOf(posed);
+        corrected ?? folds.of(posed);
+      if (!corrected) missed = withSkinMiss(missed, folds);
       for (const r of projector.needed) {
         const skin: ReturnType<typeof prepareSkinMeshInto> | null = skinOf(r);
         if (skin === null) continue;
@@ -397,8 +420,9 @@ export function prepareMeshContact(
           positions[at + 2] = local[3 * i + 2]!;
         }
       }
-      const { vertices, shifts }: AutoMovieGeometryImplicitSkinning.IProjection =
+      const { vertices, shifts, short }: AutoMovieGeometryImplicitSkinning.IProjection =
         projector.project(positions);
+      missed = withSkinMiss(missed, { short });
       return invert(vertices, shifts);
 
       // Additional boundary points follow the same posed transforms.
@@ -439,7 +463,8 @@ export function prepareMeshContact(
         shifts: Float64Array,
         normalVertices?: Int32Array,
       ): AutoMovieGeometryImplicitSkinning.IDisplacement {
-        if (vertices.length === 0) return { ...empty, regions };
+        if (vertices.length === 0)
+          return { ...empty, regions, ...(missed && { missed }) };
         if (!output) {
           const missing: Int32Array = slots === undefined
             ? vertices

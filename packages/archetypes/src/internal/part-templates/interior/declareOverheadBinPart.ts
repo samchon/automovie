@@ -1,13 +1,13 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeOverheadBin as OverheadBin } from "../../../models/architecture/interior/AutoMovieArchetypeOverheadBin";
+import { AutoMovieArchetypeOverheadBin } from "../../../models/architecture/interior/AutoMovieArchetypeOverheadBin";
 import { quotient } from "../../authored-measures/quotient";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
 import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
-import { AutoMovieArchetypeDrive as Drive } from "../../../templates/AutoMovieArchetypeDrive";
+import { AutoMovieArchetypeDrive } from "../../../templates/AutoMovieArchetypeDrive";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
 import { heft } from "../mechanism/heft";
@@ -19,7 +19,7 @@ import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
 
 type Dimension = Exclude<
-  OverheadBin.AuthoredDimension,
+  AutoMovieArchetypeOverheadBin.AuthoredDimension,
   "mass" | "cornerRadius" | "latchTravel"
 >;
 
@@ -30,17 +30,17 @@ type Dimension = Exclude<
  * Seen from the end, the door is an arc of a circle through both edges of the opening.
  */
 export function declareOverheadBinPart(
-  params: OverheadBin.IPartParams = {},
+  params: AutoMovieArchetypeOverheadBin.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const {
-    mass = OverheadBin.REFERENCE.mass,
-    latchTravel = OverheadBin.REFERENCE.latchTravel,
+    mass = AutoMovieArchetypeOverheadBin.REFERENCE.mass,
+    latchTravel = AutoMovieArchetypeOverheadBin.REFERENCE.latchTravel,
     build,
     drawings,
     ...stated
   } = params;
-  const { release } = { ...OverheadBin.BUILD, ...build };
-  const size = sized<Dimension>(OverheadBin.REFERENCE, stated);
+  const { release } = { ...AutoMovieArchetypeOverheadBin.BUILD, ...build };
+  const size = sized<Dimension>(AutoMovieArchetypeOverheadBin.REFERENCE, stated);
   const { width, height, depth, wall, bulge, mountHeight, latchDepth } = size;
   const x: PartMeasure = times(0.5, width);
   const front: PartMeasure = times(0.5, depth);
@@ -176,10 +176,10 @@ export function declareOverheadBinPart(
       },
     },
     couplings: [
-      Drive.catchAtHome(
-        { id: "doorHingeCatch", leader: "latch", follower: "doorHinge" },
-        times(release, latchTravel),
-      ),
+      AutoMovieArchetypeDrive.hold({
+        id: "doorHingeCatch", held: "doorHinge",
+        while: [{ by: "latch", from: 0, to: times(release, latchTravel) }],
+      }),
     ],
     totalKg: mass,
     drawings,

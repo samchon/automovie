@@ -19,7 +19,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
 import { circled } from "./circled";
@@ -203,7 +203,7 @@ function rested(): readonly IStagedCase[] {
     // The other one lays an arm round the far shoulder and the own cheek on the head.
     partnerCase("social-act-head-on-shoulder", {
       partner, back: 0.6, touches: [{ arrives: 0.7, lasts: 1.2, ends: [cheek, { who: "b", end: "leftPalm", on: "leftShoulderTop", tilt: 60, fingers: "eased" }, { who: "b", end: "leftCheek", on: "crown", tilt: 75 }] }],
-      also: () => [seen.moved("head", STAGE_START.id, "touch0/contact", { least: limbs.leg(0.054) }, AXES.right)],
+      also: () => [bodySeen.moved("head", STAGE_START.id, "touch0/contact", { least: limbs.leg(0.054) }, AXES.right)],
     }),
   ];
 }

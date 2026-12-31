@@ -5,8 +5,8 @@ import type {
   IAutoMovieGarmentSection,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
-import { AutoMovieArchetypeSkirt as Skirt } from "../../models/garment/AutoMovieArchetypeSkirt";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeSkirt } from "../../models/garment/AutoMovieArchetypeSkirt";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { sectionArc } from "../garment-pattern/sectionArc";
 import { sectionLimits } from "../garment-pattern/sectionLimits";
@@ -32,7 +32,7 @@ export function declareSkirtFromSections(
   location: IAutoMovieCompilerLocation | undefined,
   waist: string | IAutoMovieGarmentSection,
   hip: string | IAutoMovieGarmentSection,
-  style: Skirt.IStyle,
+  style: AutoMovieArchetypeSkirt.IStyle,
 ): IAutoMovieGarmentDeclaration {
   const hipDrop: Formula = below(waist, hip);
   const profile = (style.profile ?? []).map(({ section, ease }, i) => ({
@@ -54,7 +54,7 @@ export function declareSkirtFromSections(
       })),
     ),
   ];
-  const quarter = (name: Quarter): Skirt.IBlockQuarter => {
+  const quarter = (name: Quarter): AutoMovieArchetypeSkirt.IBlockQuarter => {
     const { centre, depth, waistEase } = style[name];
     return {
       centre,
@@ -96,7 +96,7 @@ export function declareSkirtFromSections(
       ),
     ],
   );
-  const skirt = Skirt.block({ ...style, hipDrop, ...quarters });
+  const skirt = AutoMovieArchetypeSkirt.block({ ...style, hipDrop, ...quarters });
   const limits: readonly IAutoMovieGarmentLimit[] = [
     ...sectionLimits("waist", waist),
     ...sectionLimits("hip", hip),
@@ -143,7 +143,7 @@ export function declareSkirtFromSections(
       ),
     ]),
   ];
-  return G.draft(location, {
+  return AutoMovieArchetypeGarment.draft(location, {
     id: "skirt", density: style.density, fabric: style.fabric, spacing: style.spacing,
     // Declare input arcs before the skirt reads them. Profile depths and widths
     // follow the skirt because the between condition reads its hip drop.

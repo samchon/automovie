@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -23,8 +23,8 @@ export function turnHumanLimbSections(
 ): ReturnType<typeof frameHumanLimb> {
   const end: IHumanRigFrame = frame(to);
   const whole: number = AutoMovieGeometryMath.atan2(
-    V.dot(line, end.along),
-    V.dot(line, end.side),
+    AutoMovieGeometrySolidVector.dot(line, end.along),
+    AutoMovieGeometrySolidVector.dot(line, end.side),
   );
   const endCos = AutoMovieGeometryMath.cos(whole);
   const endSin = AutoMovieGeometryMath.sin(whole);
@@ -46,7 +46,7 @@ export function turnHumanLimbSections(
     const oy = bone ? other * bone[0][1] + place * bone[1][1] : basis.origin[1];
     const oz = bone ? other * bone[0][2] + place * bone[1][2] : basis.origin[2];
     const angle: number = whole *
-      U.smoothstepBetween(0, 1, (place - from) / (to - from));
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, (place - from) / (to - from));
     const c = angle === whole ? endCos : angle === 0 ? 1 : AutoMovieGeometryMath.cos(angle);
     const s = angle === whole ? endSin : angle === 0 ? 0 : AutoMovieGeometryMath.sin(angle);
     const ax = c * along[0] - s * side[0];

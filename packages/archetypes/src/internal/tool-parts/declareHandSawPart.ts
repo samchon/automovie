@@ -1,9 +1,9 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeHandSaw } from "../../models/props/tool/AutoMovieArchetypeHandSaw";
 import { difference } from "../authored-measures/difference";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -144,19 +144,19 @@ function toothed(
   const front: Measure = scaled<string>(0.5, bladeWidth);
   const gullet: Measure = difference<string>(
     front,
-    params.toothDepth ?? M.times(M.over(TEETH.depth, teeth), blade),
+    params.toothDepth ?? MEASURE.times(MEASURE.over(TEETH.depth, teeth), blade),
   );
-  const knot = (along: Measure, z: Measure): Sketch.ISection["outline"][number] => ({
-    point: [M.times(M.less(along, 0.5), blade), z],
+  const knot = (along: Measure, z: Measure): AutoMovieArchetypeSketch.ISection["outline"][number] => ({
+    point: [MEASURE.times(MEASURE.less(along, 0.5), blade), z],
     corner: true,
   });
-  const outline: Sketch.ISection["outline"] = [
+  const outline: AutoMovieArchetypeSketch.ISection["outline"] = [
     knot(1, scaled<string>(-1, front)),
     knot(1, gullet),
   ];
-  const bladeDrawing = Sketch.loft<string>([
-    Sketch.section<string>(scaled<string>(-0.5, sheet), outline),
-    Sketch.section<string>(scaled<string>(0.5, sheet), outline),
+  const bladeDrawing = AutoMovieArchetypeSketch.loft<string>([
+    AutoMovieArchetypeSketch.section<string>(scaled<string>(-0.5, sheet), outline),
+    AutoMovieArchetypeSketch.section<string>(scaled<string>(0.5, sheet), outline),
   ]);
   return {
     index: "tooth",
@@ -168,8 +168,8 @@ function toothed(
     each: {
       childLoftOutlines: {
         blade: [
-          knot(M.less(1, M.over(M.plus(tooth, 0.5), teeth)), front),
-          knot(M.less(1, M.over(M.plus(tooth, 1), teeth)), gullet),
+          knot(MEASURE.less(1, MEASURE.over(MEASURE.plus(tooth, 0.5), teeth)), front),
+          knot(MEASURE.less(1, MEASURE.over(MEASURE.plus(tooth, 1), teeth)), gullet),
         ],
       },
     },

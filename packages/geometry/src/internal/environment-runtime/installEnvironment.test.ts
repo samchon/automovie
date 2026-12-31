@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompiledEnvironment,
+  IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel,
   IAutoMovieCompilerRegistry,
@@ -8,6 +9,8 @@ import type {
   IAutoMovieEnvironmentEntry,
   IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentRouteGraph,
+  IAutoMovieFluidWavesGerstner,
+  IAutoMovieFluidWavesSea,
   IAutoMovieModel,
   IAutoMovieModelPublication,
   IAutoMoviePartSpace,
@@ -42,6 +45,7 @@ import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { digestTestContent } from "../test/model/digestTestContent";
 import { createCachedModelHarness } from "../test/model/createCachedModelHarness";
 import { saloonSpace } from "../test/part-model/saloonSpace";
+import { createWaveLaw } from "../test/water/createWaveLaw";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import type { environmentElementResults } from "./environmentElementResults";
@@ -71,6 +75,7 @@ function yard(
   resolve?: Parameters<typeof installEnvironment>[1],
   resolveUse?: Parameters<typeof installEnvironment>[2],
   modelView?: ReturnType<typeof createCachedModelHarness>["view"],
+  prepareWaves?: Parameters<typeof installEnvironment>[4],
 ) {
   let current = entries;
   const counts = { sources: 0, snapshots: 0, spaces: 0, borders: 0, solids: 0 };
@@ -110,7 +115,8 @@ function yard(
     ...((modelView || resolve || resolveUse) && { model: modelView ?? createCachedModelHarness().view }),
     run: (_: unknown, ask: (context: unknown) => unknown) => ask(context),
   } as unknown as IAutoMovieCompilerRequest;
-  return { counts, environment: AutoMovieGeometryEnvironment.install(registry, resolve, resolveUse)(request), edit(next: typeof entries) {
+  const install = AutoMovieGeometryEnvironment.install(registry, resolve, resolveUse, undefined, prepareWaves);
+  return { counts, environment: install(request), edit(next: typeof entries) {
     current = next;
     for (const key of kept.keys()) if (key.startsWith("environment.source")) kept.delete(key);
   } };
@@ -3274,6 +3280,139 @@ test("public AutoMovieGeometryEnvironment.install reuses lazy indexes and linkRo
   assert.equal(waterReads, waterBefore);
 });
 
+test("bridges that are removed, added, moved and narrowed change solids and routes on one tree", () => {
+  type Definition = {
+    name: string;
+    identity?: (input: unknown) => string;
+    execute: (context: unknown, asked: { input: unknown }, before?: unknown) => { readonly value: unknown };
+  };
+  const open = () => {
+    let current: readonly IAutoMovieEnvironmentEntry[] = [];
+    const before = new Map<string, unknown>();
+    const indexes: { base(): unknown }[] = [];
+    const context = {
+      digest: digestTestContent,
+      member: () => ({ id: "yard", field: (name: string) => name === "entries" ? { value: current } : undefined }),
+    };
+    const registry = {
+      register: (definition: Definition) => (_: unknown, asked: { input: unknown }) => {
+        const unit = definition.identity && definition.name + definition.identity(asked.input);
+        const answer = definition.execute(context, asked, unit === undefined ? undefined : before.get(unit));
+        if (unit !== undefined && answer.value !== null) before.set(unit, answer.value);
+        if (definition.name === "environment.solids") indexes.push(answer.value as { base(): unknown });
+        if (definition.name !== "environment.layout") return answer;
+        // Rebuilt layouts can have equal bounds without sharing row objects.
+        const state = answer.value as IEnvironmentState;
+        return { ...answer, value: {
+          ...state, collisions: structuredClone(state.collisions),
+          portals: structuredClone(state.portals), links: structuredClone(state.links),
+        } };
+      },
+    } as unknown as IAutoMovieCompilerRegistry;
+    const environment = installEnvironment(registry)({
+      run: (_: unknown, ask: (context: unknown) => unknown) => ask(context),
+    } as unknown as IAutoMovieCompilerRequest);
+    return (next: readonly IAutoMovieEnvironmentEntry[]) => {
+      current = next;
+      const compiled = environment.compile("yard");
+      assert.ok(compiled.success, compiled.success ? "" : JSON.stringify(compiled.errors));
+      const index = indexes.at(-1)!;
+      return { index, read: () => observe(environment, compiled.value) };
+    };
+  };
+
+  const body: IAutoMovieRoutePlan.IBody = {
+    manners: [{ id: "ride", support: "carrier" }],
+    shapes: [{ id: "body", material: "", kind: "capsule", radius: 0.2, halfLength: 0.4,
+      transform: { position: { x: 0, y: 0.6, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }],
+    contacts: [{ x: 0, z: 0 }], turning: { radius: 0, courses: [0] }, slope: 0.7, step: 0.3, gap: 0.1,
+  };
+  // The middle of the direct bridge, a corner of both bridges at the post `d` and a corner where `d` can go.
+  const probes = [{ x: 6, z: 0 }, { x: 4.2, z: 3.3 }, { x: 4, z: 7.4 }];
+  function observe(environment: IAutoMovieCompilerEnvironment, yard: IAutoMovieCompiledEnvironment) {
+    const near = probes.map(({ x, z }) => {
+      const point = { x, y: -0.05, z };
+      return environment.collisionWithin({ environment: yard, bound: { min: point, max: point } });
+    });
+    const opened: string[] = [];
+    const route = environment.linkRoute({
+      environment: yard, from: "yard/a", to: "yard/c", body,
+      onLinkOpened: (link) => opened.push(link.connectorId),
+    });
+    return { near, route, opened, graph: environment.routeGraph(yard) };
+  }
+
+  const SPANS = { ab: ["a", "b"], bc: ["b", "c"], ad: ["a", "d"], dc: ["d", "c"], ae: ["a", "e"], ec: ["e", "c"] } as const;
+  type Span = keyof typeof SPANS;
+  const declare = (
+    spans: readonly Span[], { d = 3, width = 1 }: { readonly d?: number; readonly width?: number } = {},
+  ): readonly IAutoMovieEnvironmentEntry[] => {
+    const post = (id: string, x: number, z: number): IAutoMovieEnvironmentEntry => ({
+      type: "place", id, place: { offset: { x, y: 0, z } },
+      content: { type: "mass", height: 1, finish, outline: { type: "rectangle", x: 50, z: 50, width: 1, depth: 1 } },
+    });
+    return [
+      post("a", 0, 0), post("b", 4, 0), post("c", 8, 0), post("e", 4, -3), post("d", 4, d),
+      ...spans.map((id): IAutoMovieEnvironmentEntry => ({ type: "connect", id, content: {
+        type: "passage", support: "carrier", from: [SPANS[id][0]], to: [SPANS[id][1]],
+        width: id === "ad" ? width : 1, finish, form: { type: "bridge", thickness: 0.1 },
+      } })),
+      ...Array.from({ length: 24 }, (_, i) => post(`far${i}`, 3 * i, 40)),
+    ];
+  };
+
+  const whole: readonly Span[] = ["ab", "bc", "ad", "dc", "ae", "ec"];
+  const detours: readonly Span[] = ["ab", "ad", "dc", "ae", "ec"];
+  // Both detours over (4, 3) and (4, -3) are 5 + 5 m long, and the direct way is 8 m.
+  // Over (4, 7.5) each bridge is 8.5 m. The body is 0.4 m wide, more than the narrow bridge.
+  const steps: readonly {
+    readonly entries: readonly IAutoMovieEnvironmentEntry[];
+    readonly near: readonly (readonly Span[])[];
+    readonly length?: number;
+    readonly by?: readonly Span[];
+  }[] = [
+    { entries: declare(whole), near: [["bc", "dc", "ec"], ["ad", "dc"], []], length: 8, by: ["ab", "bc"] },
+    { entries: declare(detours), near: [["dc", "ec"], ["ad", "dc"], []], length: 10, by: ["ad", "dc"] },
+    { entries: declare(["ab", "ae", "ec", "ad", "dc"]), near: [["ec", "dc"], ["ad", "dc"], []], length: 10, by: ["ae", "ec"] },
+    { entries: declare(["ab", "ad", "ae"]), near: [[], ["ad"], []] },
+    { entries: declare(["ab", "ad", "dc", "ae"]), near: [["dc"], ["ad", "dc"], []], length: 10, by: ["ad", "dc"] },
+    { entries: declare(detours, { d: 7.5 }), near: [["dc", "ec"], ["ad", "dc"], ["ad", "dc"]], length: 10, by: ["ae", "ec"] },
+    { entries: declare(detours, { width: 0.3 }), near: [["dc", "ec"], ["dc"], []], length: 10, by: ["ae", "ec"] },
+    { entries: declare(whole), near: [["bc", "dc", "ec"], ["ad", "dc"], []], length: 8, by: ["ab", "bc"] },
+  ];
+  const lay = open();
+  let tree: unknown;
+  const kept = steps.map(({ entries, near, length, by }) => {
+    const { index, read } = lay(entries);
+    const answer = read();
+    const control = open()(entries);
+    assert.deepEqual(answer, control.read());
+    assert.deepEqual(answer.near.map((found) => {
+      assert.ok(found.success);
+      return [...new Set(found.value.map(({ entryId }) => entryId.split("/")[1]))];
+    }), near);
+    // Each bridge is bidirectional. Once one end is settled the reverse cannot improve it.
+    const spans = entries.filter(({ type }) => type === "connect").map(({ id }) => `yard/${id}`);
+    assert.ok(answer.opened.length <= spans.length);
+    assert.equal(new Set(answer.opened).size, answer.opened.length);
+    for (const id of answer.opened) assert.ok(spans.includes(id), id);
+    const { route } = answer;
+    assert.equal(route.success, length !== undefined);
+    if (length === undefined) assert.deepEqual(route.success || route.errors.map(({ kind }) => kind), ["disconnected"]);
+    else {
+      assert.ok(Math.abs(route.value!.length - length) < 1e-9);
+      if (by) assert.deepEqual(route.value!.pieces.map(({ connectorId }) => connectorId), by.map((id) => `yard/${id}`));
+    }
+    // The first version builds the only tree of the session, and each fresh one its own.
+    tree ??= index.base();
+    assert.ok(tree);
+    assert.equal(index.base(), tree);
+    assert.notEqual(control.index.base(), tree);
+    return { read, answer };
+  });
+  for (const { read, answer } of kept) assert.deepEqual(read(), answer);
+});
+
 test("installed door routes retain water depth across terrain edits and undo", () => {
   const flooded = (height: number): readonly IAutoMovieEnvironmentEntry[] => [
     ...hall().entries,
@@ -3324,6 +3463,193 @@ test("installed door routes retain water depth across terrain edits and undo", (
   assert.deepEqual(environment.linkRoute({ ...wade, environment: kept.value }), shallow);
   edit(low);
   assert.deepEqual(environment.linkRoute({ ...wade, environment: "yard" }), named);
+});
+
+describe("installed door routes through waters with waves", () => {
+  interface IPond {
+    readonly id: string;
+    readonly x: number;
+    readonly z: number;
+    readonly width: number;
+    readonly waves: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea;
+  }
+  /** Three rooms in a row with doors at x = 4 and x = 8, whose floors at y = 0 lie under the ponds. */
+  const flooded = (ponds: readonly IPond[], height: number = 0.5): readonly IAutoMovieEnvironmentEntry[] => [
+    {
+      type: "place", id: "bldg",
+      content: {
+        type: "building", wallThickness: 0.2, slabThickness: 0.2, finish,
+        levels: [{
+          id: "ground", height: 2.8,
+          rooms: ["a", "b", "c"].map((id, i) =>
+            ({ id, outline: { type: "rectangle", x: 4 * i, z: 0, width: 4, depth: 4 } })),
+          openings: [["a", "b"], ["b", "c"]].map(([from, to]) => ({
+            id: from! + to!, kind: "door", wall: { from: from!, to: to! },
+            fill: { type: "void", width: 1, height: 2.1 },
+          })),
+        }],
+      },
+    },
+    {
+      type: "place", id: "land",
+      content: {
+        type: "terrain", width: 12, depth: 10, tolerance: 0.01, finish,
+        relief: { type: "plane", height },
+        water: ponds.map(({ id, x, z, width, waves }) => ({
+          id, height, depth: 2, grade: { cut: 1, fill: 1 }, finish, waves,
+          outline: { type: "rectangle", x, z, width, depth: 2 },
+        })),
+      },
+    },
+  ];
+  /** Crests of 0.125 m stand over both doors, a whole length and two from the origin. */
+  const swell = (): IAutoMovieFluidWavesGerstner => ({
+    type: "gerstner", level: 0,
+    waves: [{ direction: { x: 1, y: 0, z: 0 }, length: 4, amplitude: 0.125, steepness: 0 }],
+  });
+  /** A law that tells two things of every sea that it runs, and what it was asked for. */
+  const watchedLaw = () => {
+    const run = createWaveLaw();
+    const asked: unknown[] = [];
+    const law: typeof run = (source) => {
+      asked.push(source);
+      const answer = run(source);
+      return answer.success ? { ...answer, warnings: ["The crests are limited.", "The sea is coarse."].map((reason) => ({
+        domain: "test", kind: "waves", severity: "warning", path: "$input.waves", value: null,
+        expected: "Waves as they are stated.", reason, fix: "State calmer waves.",
+      })) } : answer;
+    };
+    return { asked, law };
+  };
+  const body: IAutoMovieRoutePlan.IBody = {
+    shapes: [], contacts: [{ x: 0, z: 0 }], turning: { radius: 0, courses: [0] },
+    slope: 0.5, step: 0.2, gap: 0.1, maxWaterDepth: 0.75,
+  };
+  const trip = (from: string, to: string, maxWaterDepth: number = 0.75) => ({
+    from: "yard/bldg/ground/" + from, to: "yard/bldg/ground/" + to, body: { ...body, maxWaterDepth },
+  });
+  type Answer = ReturnType<IAutoMovieCompilerEnvironment["linkRoute"]>;
+  const warned = ({ warnings = [] }: Answer) => warnings.map((finding) =>
+    [finding.severity, "segments" in finding ? finding.segments : null, finding.reason]);
+  const refusals = (answer: Answer) => answer.success ? [] : answer.errors.map((error) =>
+    [error.kind, ..."measured" in error ? [error.measured, error.bound] : []]);
+  const both = (id: string) => ["The crests are limited.", "The sea is coarse."].map((reason) =>
+    ["warning", ["land", "water", id, "waves"], reason]);
+
+  test("tells each finding of one water once over two doors, on every read, edit and undo", () => {
+    const { asked, law } = watchedLaw();
+    const low = flooded([
+      { id: "broad", x: 3, z: 1, width: 6, waves: swell() },
+      // No door leads through this one, so its waves are nobody's question.
+      { id: "aside", x: 3, z: 6, width: 6, waves: swell() },
+    ]);
+    const open = () => {
+      const made = yard(undefined, undefined, undefined, undefined, law);
+      made.edit(low);
+      return made;
+    };
+    const { environment, edit } = open();
+    const kept = environment.compile("yard");
+    assert.ok(kept.success);
+    const ask = (request: ReturnType<typeof trip>): Answer =>
+      environment.linkRoute({ ...request, environment: kept.value });
+
+    // A caller's own depths replace the water, so its waves are neither asked for nor told.
+    const own = environment.linkRoute({ ...trip("a", "c", 0), environment: kept.value, fluidDepth: () => null });
+    assert.equal(own.success, true);
+    assert.deepEqual(warned(own), []);
+    assert.equal(asked.length, 0);
+
+    const first = ask(trip("a", "c"));
+    assert.ok(first.success);
+    assert.equal(first.value.pieces.length, 2);
+    assert.deepEqual(warned(first), both("broad"));
+    // Each door alone meets the same water, and so does the way back.
+    for (const [from, to] of [["a", "b"], ["b", "c"], ["c", "a"]] as const) {
+      const answer = ask(trip(from, to));
+      assert.equal(answer.success, true);
+      assert.deepEqual(warned(answer), both("broad"));
+    }
+    assert.deepEqual(ask(trip("a", "c")), first);
+
+    // Rest level 0.5 m and crest 0.125 m over the floor. A refused route tells the same findings.
+    assert.equal(ask(trip("a", "c", 0.625)).success, true);
+    const deep = ask(trip("a", "c", 0.625 - 2 ** -53));
+    assert.deepEqual(refusals(deep), [["depth", 0.625, 0.625 - 2 ** -53]]);
+    assert.deepEqual(warned(deep), both("broad"));
+
+    // By its name, the place tells what its compilation told before what the route met.
+    const named = environment.linkRoute({ ...trip("a", "c"), environment: "yard" });
+    assert.ok(named.success);
+    assert.deepEqual(named.value, first.value);
+    assert.deepEqual(named.warnings, [...(kept.warnings ?? []), ...(first.warnings ?? [])]);
+    assert.equal(asked.length, 1);
+
+    edit(flooded([{ id: "broad", x: 3, z: 1, width: 6, waves: swell() }], 1.25));
+    const high = environment.compile("yard");
+    assert.ok(high.success);
+    const over = environment.linkRoute({ ...trip("a", "c"), environment: high.value });
+    assert.deepEqual(refusals(over), [["depth", 1.375, 0.75]]);
+    assert.deepEqual(warned(over), both("broad"));
+    assert.equal(asked.length, 2);
+    assert.deepEqual(ask(trip("a", "c")), first);
+    edit(low);
+    assert.deepEqual(environment.linkRoute({ ...trip("a", "c"), environment: "yard" }), named);
+    assert.equal(asked.length, 2);
+
+    assert.deepEqual(open().environment.linkRoute({ ...trip("a", "c"), environment: "yard" }), named);
+  });
+
+  test("keeps equal findings of two waters apart by the water that they are about", () => {
+    const { law } = watchedLaw();
+    const { environment, edit } = yard(undefined, undefined, undefined, undefined, law);
+    edit(flooded([
+      { id: "west", x: 3, z: 1, width: 2, waves: swell() },
+      { id: "east", x: 7, z: 1, width: 2, waves: swell() },
+    ]));
+    const kept = environment.compile("yard");
+    assert.ok(kept.success);
+    for (let i = 0; i < 2; ++i) {
+      const answer = environment.linkRoute({ ...trip("a", "c"), environment: kept.value });
+      assert.equal(answer.success, true);
+      assert.deepEqual(warned(answer), [...both("west"), ...both("east")]);
+    }
+    // A way through one door tells nothing of the other water, though its waves are known by now.
+    assert.deepEqual(warned(environment.linkRoute({ ...trip("a", "b"), environment: kept.value })), both("west"));
+  });
+
+  test("refuses a door whose waves are unknown and tells why beside what the other water told", () => {
+    const { law } = watchedLaw();
+    const { environment, edit } = yard(undefined, undefined, undefined, undefined, law);
+    edit(flooded([
+      { id: "west", x: 3, z: 1, width: 2, waves: swell() },
+      { id: "east", x: 7, z: 1, width: 2, waves: {
+        type: "sea", level: 0, wind: { x: 0, y: 0, z: 0 }, shortest: 1, count: 4, choppiness: 0, seed: "calm",
+      } },
+    ]));
+    const kept = environment.compile("yard");
+    assert.ok(kept.success);
+    for (let i = 0; i < 2; ++i) {
+      const answer = environment.linkRoute({ ...trip("a", "c"), environment: kept.value });
+      assert.deepEqual(refusals(answer), [["depth", null, 0.75]]);
+      assert.deepEqual(warned(answer), [
+        ...both("west"), ["warning", ["land", "water", "east", "waves"], "These waves have no surface."],
+      ]);
+    }
+  });
+
+  test("tells a missing wave law once for a water that two doors cross", () => {
+    const { environment, edit } = yard();
+    edit(flooded([{ id: "broad", x: 3, z: 1, width: 6, waves: swell() }]));
+    const kept = environment.compile("yard");
+    assert.ok(kept.success);
+    const answer = environment.linkRoute({ ...trip("a", "c"), environment: kept.value });
+    assert.deepEqual(refusals(answer), [["depth", null, 0.75]]);
+    assert.deepEqual(warned(answer), [[
+      "warning", ["land", "water", "broad", "waves"],
+      "No wave law was supplied to the reader of this water, so its waves are not known.",
+    ]]);
+  });
 });
 
 test("rejects malformed missing part placement, out-of-range finish metallic/roughness, and object course while preserving siblings", () => {

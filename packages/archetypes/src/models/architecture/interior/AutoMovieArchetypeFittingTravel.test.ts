@@ -12,12 +12,12 @@ import { prepareArchetype } from "../../../internal/test/archetypes/prepareArche
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeControl as Control } from "./AutoMovieArchetypeControl";
-import { AutoMovieArchetypeMirror as Mirror } from "./AutoMovieArchetypeMirror";
-import { AutoMovieArchetypeOverheadBin as OverheadBin } from "./AutoMovieArchetypeOverheadBin";
-import { AutoMovieArchetypeRefrigerator as Refrigerator } from "./AutoMovieArchetypeRefrigerator";
-import { AutoMovieArchetypeWashingMachine as WashingMachine } from "./AutoMovieArchetypeWashingMachine";
-import { AutoMovieArchetypeWindowCovering as WindowCovering } from "./AutoMovieArchetypeWindowCovering";
+import { AutoMovieArchetypeControl } from "./AutoMovieArchetypeControl";
+import { AutoMovieArchetypeMirror } from "./AutoMovieArchetypeMirror";
+import { AutoMovieArchetypeOverheadBin } from "./AutoMovieArchetypeOverheadBin";
+import { AutoMovieArchetypeRefrigerator } from "./AutoMovieArchetypeRefrigerator";
+import { AutoMovieArchetypeWashingMachine } from "./AutoMovieArchetypeWashingMachine";
+import { AutoMovieArchetypeWindowCovering } from "./AutoMovieArchetypeWindowCovering";
 
 test("keeps the ball centred on a lever of independently varied length and rise", () => {
   for (const [length, rise, radius, out] of [
@@ -28,8 +28,8 @@ test("keeps the ball centred on a lever of independently varied length and rise"
       kind: "lever", length, height: 1, bore: 0.04, hub: 0.045, arm: 0.016, knob: 0.035,
       rise, turn: 65, reverse: 20, mass: 0.4,
     } as const;
-    const lever = prepareArchetype(Control.create({ ...size, source: "specimen" }, 7));
-    readPart(Control.part(size), (part) => {
+    const lever = prepareArchetype(AutoMovieArchetypeControl.create({ ...size, source: "specimen" }, 7));
+    readPart(AutoMovieArchetypeControl.part(size), (part) => {
       for (const shaft of [-20, 0, 32.5, 65]) {
         const angle = Math.PI * shaft / 180;
         const expected = [-radius * Math.sin(angle), 1 + radius * Math.cos(angle), out] as const;
@@ -44,15 +44,15 @@ test("keeps the ball centred on a lever of independently varied length and rise"
       }
     });
   }
-  refusePart(Control.part({ kind: "dial", head: 0 }), /positive/);
+  refusePart(AutoMovieArchetypeControl.part({ kind: "dial", head: 0 }), /positive/);
 });
 
 test("holds a loaded overhead door until its specified latch threshold", () => {
   const size = { latchTravel: 0.008, build: { release: 0.5 } };
-  const bin = OverheadBin.part(size);
+  const bin = AutoMovieArchetypeOverheadBin.part(size);
   const compiler = new AutoMovieCompiler();
   try {
-    const model = OverheadBin.create({ ...OverheadBin.REFERENCE, ...size });
+    const model = AutoMovieArchetypeOverheadBin.create({ ...AutoMovieArchetypeOverheadBin.REFERENCE, ...size });
     requireArchetypeFixture(compiler.add(model));
     for (const latch of [0.003, 0.005, 0.008]) {
       const key = (stroke: number, angle: number) => [
@@ -79,7 +79,7 @@ test("holds a loaded overhead door until its specified latch threshold", () => {
 
 test("keeps the cheval mirror clear of both posts during tilt and a wall mirror flush", () => {
   const size = { kind: "cheval", panel: 0.03, foot: 0.04, mass: 10, tilt: 20, build: { play: 0.007 } } as const;
-  const cheval = prepareArchetype(Mirror.create(size, 12));
+  const cheval = prepareArchetype(AutoMovieArchetypeMirror.create(size, 12));
   for (const tilt of [-20, -10, 0, 10, 20])
     for (const side of ["left", "right"]) {
       const gap = requireArchetypeFixture(cheval.reader.read({
@@ -89,13 +89,13 @@ test("keeps the cheval mirror clear of both posts during tilt and a wall mirror 
       assertNear(gap.metres, 0.007, side);
     }
   const wall = { kind: "wall", size: "18x30", bottom: 1.12, mass: 9 } as const;
-  const glass = prepareArchetype(Mirror.create(wall, 4));
+  const glass = prepareArchetype(AutoMovieArchetypeMirror.create(wall, 4));
   const at = glass.site("face");
   const face = [0, 1.12 + 14.25 * 0.0254, 0.75 * 0.0254] as const;
   assertTriple([at.x, at.y, at.z], face, "18 by 30 inch mirror");
   assertNear(archetypeExtent(glass.reader, "x").size, 18 * 0.0254, "frame width");
   assertNear(archetypeExtent(glass.reader, "y").size, 30 * 0.0254, "frame height");
-  readPart(Mirror.part(wall), (part) => {
+  readPart(AutoMovieArchetypeMirror.part(wall), (part) => {
     part.stands("face", face, [0, 0, 1]);
     part.omits("tilt");
   });
@@ -107,9 +107,9 @@ test("leaves both refrigerator pulls on their own leaves when shelves are added"
       height: 2, width: 0.72, depth: 0.76, mass: 84, pullHeight: 1.15,
       build: { freezer: 0.25, shelves, swing: 104, wall: 0.04, door: 0.05, glass: 0.008 },
     };
-    const model = prepareArchetype(Refrigerator.create({ ...size, sizes: "specimen" }));
+    const model = prepareArchetype(AutoMovieArchetypeRefrigerator.create({ ...size, sizes: "specimen" }));
     assert.equal(model.model.affordances.filter(({ id }) => /^shelf\d+$/.test(id)).length, shelves);
-    readPart(Refrigerator.part(size), (part) => {
+    readPart(AutoMovieArchetypeRefrigerator.part(size), (part) => {
       assert.equal(part.sites().filter((id) => /^shelf\d+$/.test(id)).length, shelves);
       for (let index = 1; index <= shelves; ++index) {
         const shelf = `shelf${index}` as const;
@@ -131,7 +131,7 @@ test("leaves both refrigerator pulls on their own leaves when shelves are added"
         }
     });
   }
-  readPart(Refrigerator.part({ build: { shelves: 0 } }), (part) => {
+  readPart(AutoMovieArchetypeRefrigerator.part({ build: { shelves: 0 } }), (part) => {
     assert.ok(!part.sites().some((id) => /^shelf\d+$/.test(id)));
     part.shifts("freezerGrip", { fridgeDoor: 90 }, [0, 0, 0]);
   });
@@ -145,8 +145,8 @@ test("fits only the selected shelf set without binding inactive levels", () => {
   const shelfSet = (shelves: number) => {
     const params = { ...size, build: { ...size.build, shelves } };
     return {
-      model: Refrigerator.create({ ...params, sizes: "specimen", detail: "high" }),
-      assembly: Refrigerator.part(params),
+      model: AutoMovieArchetypeRefrigerator.create({ ...params, sizes: "specimen", detail: "high" }),
+      assembly: AutoMovieArchetypeRefrigerator.part(params),
     };
   };
   const fitted = shelfSet(2);
@@ -191,11 +191,11 @@ test("rejects invalid shelf counts while retaining both doors and handles", () =
   try {
     for (const shelves of [-1, 2.5]) {
       const params = { build: { shelves } };
-      const result = session.model.compile(Refrigerator.create(params, 6));
+      const result = session.model.compile(AutoMovieArchetypeRefrigerator.create(params, 6));
       assert.ok(!result.success && result.value);
       const finding = [["shelves", shelves]];
       assert.deepEqual(result.errors.map(({ segments, value }) => [segments.at(-1), value]), finding);
-      const part = buildPart(session, Refrigerator.part(params));
+      const part = buildPart(session, AutoMovieArchetypeRefrigerator.part(params));
       assert.deepEqual(part.told, finding);
       for (const output of [result.value.model, part.model]) {
         const names = output.affordances.map(({ id }) => id);
@@ -215,9 +215,9 @@ test("keeps the washer drum behind its lip while the door and dial turn", () => 
     width: 0.64, height: 0.88, depth: 0.62, door: 0.48, drumFlat: 0.22, drumDepth: 0.36,
     lipRadius: 0.16, mass: 74, build: { panel: 0.16, swing: 140 },
   };
-  const washer = prepareArchetype(WashingMachine.create({ ...size, sizes: "specimen" }, 3));
+  const washer = prepareArchetype(AutoMovieArchetypeWashingMachine.create({ ...size, sizes: "specimen" }, 3));
   assertNear(washer.affordance("drumAperture").width!, 0.32, "lip opening");
-  readPart(WashingMachine.part(size), (part) => {
+  readPart(AutoMovieArchetypeWashingMachine.part(size), (part) => {
     for (const [door, drum, dial] of [[0, 0, 0], [70, 22.5, -90], [140, 360, 90]] as const) {
       const state = { door: [door], drum: [drum], dial: [dial] };
       const gap = requireArchetypeFixture(washer.reader.read({
@@ -241,11 +241,11 @@ test("keeps the washer drum behind its lip while the door and dial turn", () => 
 });
 
 test("picks up three slats from below while the untouched slats stay at their measured heights", () => {
-  const size = { kind: "blinds" as const, ...WindowCovering.REFERENCE.blinds, slatCount: 3 };
-  const blind = prepareArchetype(WindowCovering.create(size));
+  const size = { kind: "blinds" as const, ...AutoMovieArchetypeWindowCovering.REFERENCE.blinds, slatCount: 3 };
+  const blind = prepareArchetype(AutoMovieArchetypeWindowCovering.create(size));
   const session = new AutoMovieCompiler();
   try {
-    const part = buildPart(session, WindowCovering.part(size));
+    const part = buildPart(session, AutoMovieArchetypeWindowCovering.part(size));
     assert.deepEqual(part.told, []);
     const reader = requireArchetypeFixture(session.model.prepare(
       { target: "part-model", id: "thing" }, { tables: ["extent"], sites: [] },
@@ -273,7 +273,7 @@ test("picks up three slats from below while the untouched slats stay at their me
 });
 
 test("draws curtain hooks in order and lowers the cord as the blind rises", () => {
-  readPart(WindowCovering.part({ kind: "curtain" }), (part) => {
+  readPart(AutoMovieArchetypeWindowCovering.part({ kind: "curtain" }), (part) => {
     for (const track of [0.155, 0.31, 0.465])
       for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
         part.shifts(`${side}HemFoot`, { track }, [sign * track, 0, 0]);
@@ -281,7 +281,7 @@ test("draws curtain hooks in order and lowers the cord as the blind rises", () =
           part.shifts(`${side}Hook${hook}`, { track }, [sign * track * (1 - hook / 10), 0, 0]);
       }
   });
-  readPart(WindowCovering.part({ kind: "blinds" }), (part) => {
+  readPart(AutoMovieArchetypeWindowCovering.part({ kind: "blinds" }), (part) => {
     for (const lift of [0.25, 0.5, 0.75]) {
       assertTriple(part.port("bottomBar", { lift }).at, [0, 1.01 + lift, 0.025], "raised rail");
       assertTriple(part.port("liftCord", { lift }).at, [-0.56, 1.44 - lift, 0.0375], "cord");

@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryUnitStepOperations,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -59,7 +59,7 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
     1: sideHumanFaceStations(stations, 1),
     [-1]: sideHumanFaceStations(stations, -1),
   };
-  const unit: number = V.distance(sides[1].globe, mirror(sides[-1].globe));
+  const unit: number = AutoMovieGeometrySolidVector.distance(sides[1].globe, mirror(sides[-1].globe));
   const reach: number = REACH * unit;
   const { vertices, lips }: IHumanFaceRegion = region;
   const points: Float64Array = new Float64Array(4 * vertices.length);

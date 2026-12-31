@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import { chooseGroupDrawings } from "../profile-loft/chooseGroupDrawings";
 import type { IDetailForm } from "./IDetailForm";
 import { dressHasForm } from "./dressHasForm";
@@ -33,7 +33,7 @@ const WALLED: ReadonlySet<string> = new Set(["tube", "dome", "loft"]);
  */
 export function dressModel<Id extends string, D extends string>(
   model: IAutoMovieModelDeclaration<Id, D>,
-  detail: Detail.TMode | undefined,
+  detail: AutoMovieArchetypeDetail.TMode | undefined,
   rows: readonly IDetailForm.Row[],
   /** Forms for parts of any other shape. */
   stated: () => readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, D>[] = () => [],
@@ -56,7 +56,7 @@ export function dressModel<Id extends string, D extends string>(
       ...(enabled === undefined ? {} : { enabled }),
     }] : [];
   });
-  const dressed = Detail.apply(model, {
+  const dressed = AutoMovieArchetypeDetail.apply(model, {
     detail,
     drawings: [...finish<D>(model.parts), ...stated()],
   });

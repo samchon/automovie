@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { it } from "vitest";
 
 import { AutoMovieGeometryEnvironment } from "../../environment/AutoMovieGeometryEnvironment";
+import { createWaveLaw } from "../test/water/createWaveLaw";
 import type { ICompiledWaterBody } from "./ICompiledWaterBody";
 import { environmentFrame } from "./environmentFrame";
 
@@ -23,9 +24,19 @@ function lake(waves: ICompiledWaterBody["waves"]): ICompiledWaterBody {
   };
 }
 
-const prepare = AutoMovieGeometryEnvironment.prepareWaterQuery;
+/** The sea stands for two waves that cross at a crest at (1, 0). */
+const law = createWaveLaw([
+  { direction: { x: 1, y: 0, z: 0 }, length: 2, amplitude: 0.0625, steepness: 0.25, phase: 180 },
+  { direction: { x: 0, y: 0, z: 1 }, length: 2, amplitude: 0.0625, steepness: 0.25, phase: 0 },
+]);
+const prepare = (props: Parameters<typeof AutoMovieGeometryEnvironment.prepareWaterQuery>[0]) =>
+  AutoMovieGeometryEnvironment.prepareWaterQuery({ prepareWaves: law, ...props });
+// Every wave stands at its crest at (1, 0) at second 0. Under 9.80665 m/s² a wave of 2 m then runs
+// 0.3274951 rad past half a turn in 0.625 s, so the place lies v from a trough, where
+// v + steepness * sin(v) = 0.3274951, and stands amplitude * cos(v) below rest.
+// By hand v is 0.2189115 at a steepness of 0.5 and 0.2625976 at 0.25.
 for (const [field, reference] of [
-  [sea, [0.8176338647234308, 1.0837479211638392]],
+  [sea, [1.125, 0.8792851]],
   [swell, [1.125, 0.8779831984643622]],
 ] as const) {
   it("reads the prepared " + field.type + " surface and bounds a narrow ford", () => {
@@ -33,7 +44,6 @@ for (const [field, reference] of [
       const water = lake({ ...field, level });
       const query = prepare({ waters: [water] });
       for (const [second, expected] of [[0, reference[0]], [0.625, reference[1]]] as const) {
-        // Independent heights from the Physics frame reader at (1, 0).
         const height = query.surfaceAt(1, 0, second)!.level;
         assert.ok(Math.abs(height - (expected + level)) <= 1e-5, String(height));
         for (const xs of [[0, 4], [4, 0], [0, 1, 4]] as const) {
@@ -65,13 +75,19 @@ for (const [field, reference] of [
   });
 }
 
-it("draws the declared band once per water and rotates it with the selected parcel", () => {
+it("hands each edited sea to the law and rotates its surface with the selected parcel", () => {
   const original = prepare({ waters: [lake(sea)] });
   const sample = original.surfaceAt(1, 0, 0.625)!.level;
-  for (const change of [{ seed: "other" }, { count: 8 }, { shortest: 0.3 }]) {
-    const edited = prepare({ waters: [lake({ ...sea, ...change })] });
-    assert.notEqual(edited.surfaceAt(1, 0, 0.625)!.level, sample);
+  // The law draws the band, so an edit has to reach it whole, once and with no wave of another sea.
+  const asked: unknown[] = [];
+  const edits = [{ seed: "other" }, { count: 8 }, { shortest: 0.3 }].map((change) => ({ ...sea, ...change }));
+  for (const edited of edits) {
+    const query = prepare({
+      waters: [lake(edited)], prepareWaves: (waves) => { asked.push(waves); return law(waves); },
+    });
+    for (const second of [0.625, 0, 0.625]) query.surfaceAt(1, 0, second);
   }
+  assert.deepEqual(asked, edits);
   const child = prepare({ waters: [{
     ...lake(sea), frame: { position: { x: 8, y: 0, z: 3 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
     bounds: { min: { x: 6.9, y: -1, z: 2 }, max: { x: 7.1, y: 1, z: 4 } },

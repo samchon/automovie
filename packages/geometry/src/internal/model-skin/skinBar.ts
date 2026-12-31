@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { resolvedEnd } from "../model-form/resolvedEnd";
+import { strutEnds } from "../model-form/strutEnds";
 import type { IModelPlacement } from "../model-runtime/IModelPlacement";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
@@ -18,16 +19,7 @@ export function skinBar(
   if (shape.type === "strut" && (shape.length || shape.rim || shape.wall?.overlap)) {
     const form = placement.forms[0];
     if (!form) throw new RangeError(`Skin bar ${id} needs a resolved height`);
-    const { translation, rotation } = compose(placement.frame, form.frame);
-    const point = preparePoint({ position: translation, rotation });
-    if (form.strutWall) {
-      const [from, to] = form.strutWall.stations;
-      return [point({ x: 0, y: from!.y, z: 0 }), point({ x: 0, y: to!.y, z: 0 })];
-    }
-    if (form.geometry.type !== "primitive" || !("height" in form.geometry.shape))
-      throw new RangeError(`Skin bar ${id} needs a resolved height`);
-    const half: number = form.geometry.shape.height / 2;
-    return [point({ x: 0, y: -half, z: 0 }), point({ x: 0, y: half, z: 0 })];
+    return strutEnds(form, compose(placement.frame, form.frame));
   }
   const { translation, rotation } = placement.frame;
   const place = preparePoint({ position: translation, rotation });

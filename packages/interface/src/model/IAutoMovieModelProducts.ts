@@ -28,10 +28,12 @@ import type { IAutoMovieCompiledModel } from "./IAutoMovieCompiledModel";
 import type { IAutoMovieHingeResistance } from "./IAutoMovieHingeResistance";
 import type { IAutoMovieMesh } from "./IAutoMovieMesh";
 import type { IAutoMovieModel } from "./IAutoMovieModel";
+import type { IAutoMovieModelFit } from "./IAutoMovieModelFit";
 import type { IAutoMovieModelPlace } from "./IAutoMovieModelPlace";
 import type { AutoMovieModelMaterial } from "./declaration/AutoMovieModelMaterial";
 import type { IAutoMovieModelAnchor } from "./declaration/IAutoMovieModelAnchor";
 import type { IAutoMovieModelJoint } from "./declaration/IAutoMovieModelJoint";
+import type { IAutoMovieModelRelation } from "./declaration/IAutoMovieModelRelation";
 import type { IAutoMovieModelRig } from "./declaration/IAutoMovieModelRig";
 import type { IAutoMovieModelSubstance } from "./declaration/IAutoMovieModelSubstance";
 
@@ -52,6 +54,15 @@ import type { IAutoMovieModelSubstance } from "./declaration/IAutoMovieModelSubs
  *     }
  */
 export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
+  /**
+   * Bound relations in occurrence and declaration order. Findings identify
+   * missed or unavailable samples. Samples give no interval proof.
+   */
+  readonly relations: readonly IAutoMovieModelRelation[];
+
+  /** Resolved allowances in the same order, with overlap findings at the sampled poses. */
+  readonly fits: readonly IAutoMovieModelFit[];
+
   /** Lossless mapping from authored features to published part and cell ids. */
   readonly features: readonly IAutoMovieModelProducts.IFeature[];
 
@@ -158,14 +169,11 @@ export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
   /** Wind-loaded elastic beams by part. */
   readonly beams: IAutoMovieCompiledModel["stems"];
 
-  /**
-   * The neutral surface that clothes lie on. A generator whose bodies wear clothes gives it of
-   * each body, and a dressing that of its wearer.
-   */
-  readonly wearer: Omit<IAutoMovieGarmentWearer, "accepts">;
-  /** The wearer's drawn skin with what carries it through every pose. Refuse a wearer without bones. */
+  /** Carrier surface and landmarks at the requested stance, in the same frame. */
+  readonly wearer: IAutoMovieModelProducts.IWearer;
+  /** Weighted skin. A missing rig produces a finding and no skin binding. */
   readonly wearerSkin: IAutoMovieModelProducts.IWearerSkin;
-  /** Measure the neutral surface before cutting any layer. Refuse missing landmarks. */
+  /** Measure the neutral surface before cutting any layer. Report missing landmarks. */
   readonly garmentMeasurements: IAutoMovieGarmentMeasurements;
   readonly section: IAutoMovieGarmentSection;
   readonly cut: IAutoMovieGarmentCut;
@@ -173,6 +181,13 @@ export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
   readonly layers: readonly IAutoMovieModelProducts.ILayer[];
   /** Bind neutral topology once. Measure coverage on the exact posed draw buffers. */
   readonly fit: IAutoMovieGarmentStretchFit;
+  /**
+   * Neutral layers, assembled scene and pose reader from one dressing request.
+   * The three projections agree with separate reads of the same declaration.
+   * Use the ordered cuts to map the reader's draw rows onto physical points.
+   * A failed projection leaves no joint result. Read each separately for partial output.
+   */
+  readonly fittedLayers: Pick<IAutoMovieModelProducts, "layers" | "scene" | "fit">;
   /** Posed draw copy and per-layer coverage before any renderer-specific upload. */
   readonly dressed: IAutoMovieModelProducts.IDressed;
 
@@ -340,6 +355,23 @@ export namespace IAutoMovieModelProducts {
     extends
       Omit<IAutoMovieRigEnd, "rest">,
       Partial<Pick<IAutoMovieRigEnd, "rest">> {}
+
+  /** Surface shared by measuring, fitting and placement. */
+  export interface IWearer extends Omit<IAutoMovieGarmentWearer, "accepts"> {
+    /** Source vertex subset for placement and coverage. Omit for all, empty for none. */
+    readonly vertices?: readonly number[];
+    /** Id of the carrying mesh, when available independently of the drawing. */
+    readonly skin?: string;
+    /** Matching scene on demand. Omitted when unrequested or unavailable with a finding. */
+    readonly drawing?: IWearerDrawing;
+  }
+
+  /** Drawing containing the selected surface in the same vertex order. */
+  export interface IWearerDrawing {
+    readonly model: IAutoMovieModel;
+    /** Id of the carrying part in this drawing. */
+    readonly skin: string;
+  }
 
   /** A skin that bears clothes while its wearer moves. */
   export interface IWearerSkin {

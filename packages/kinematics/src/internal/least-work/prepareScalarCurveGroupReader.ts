@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieStagedCurve,
@@ -71,7 +71,7 @@ export function prepareScalarCurveGroupReader(
       let piece: number;
       let u: number;
       let outside: boolean;
-      if (isLeft ? !(firstTime < second) : !(firstTime <= second)) {
+      if (isLeft ? firstTime >= second : firstTime > second) {
         piece = 0;
         u = 0;
         outside = true;
@@ -86,15 +86,15 @@ export function prepareScalarCurveGroupReader(
           const c: number = group.cursor;
           if (
             isLeft
-              ? times[c]! < second && !(times[c + 1]! < second)
-              : times[c]! <= second && !(times[c + 1]! <= second)
+              ? times[c]! < second && times[c + 1]! >= second
+              : times[c]! <= second && times[c + 1]! > second
           ) {
             piece = c;
           } else if (
             c + 1 < last &&
             (isLeft
-              ? times[c + 1]! < second && !(times[c + 2]! < second)
-              : times[c + 1]! <= second && !(times[c + 2]! <= second))
+              ? times[c + 1]! < second && times[c + 2]! >= second
+              : times[c + 1]! <= second && times[c + 2]! > second)
           ) {
             piece = c + 1;
             group.cursor = piece;
@@ -164,7 +164,7 @@ export function prepareScalarCurveGroupReader(
       }
     }
     for (let f: number = 0; f < fbCount; ++f) {
-      Cubic.readStagedCurve(
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(
         fallbackCurves[f]!,
         second,
         side,

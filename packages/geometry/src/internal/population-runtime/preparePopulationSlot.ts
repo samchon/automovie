@@ -14,6 +14,7 @@ import { instanceAddress } from "./instanceAddress";
 import { prepareInstanceTransform } from "./prepareInstanceTransform";
 import { preparePopulationTerrain } from "./preparePopulationTerrain";
 import { prepareSelectInstancePrototype } from "./prepareSelectInstancePrototype";
+import { replacesWholeShot } from "./replacesWholeShot";
 import { stableInterpolate } from "./stableInterpolate";
 import { statedPopulationMember } from "./statedPopulationMember";
 
@@ -26,11 +27,11 @@ export function preparePopulationSlot(
   position?: (slot: number) => IAutoMovieVector3,
 ): (slot: number) => IAutoMoviePopulationSlot {
   const { id, seed, facingDeg, variation } = population;
+  // The slot of a timed hero is a member of the crowd outside its interval.
   const actors: ReadonlyMap<number, string> = new Map(
-    (population.heroes ?? []).map(({ slot, actor }): [number, string] => [
-      slot,
-      actor,
-    ]),
+    (population.heroes ?? [])
+      .filter(replacesWholeShot)
+      .map(({ slot, actor }): [number, string] => [slot, actor]),
   );
   // The motion reader already owns this population's paths and terrain.
   // A caller-supplied position, in contrast, is already raised.
@@ -73,7 +74,9 @@ export function preparePopulationSlot(
       0x7363616c,
     );
     const prototype = prototypeOf(slot, stated?.prototype);
-    const { rotation, scale3 } = transform(slot, ground(at, true), stated, scale);
+    const normal: IAutoMovieVector3 | null = ground(at, true);
+    shared?.hold(slot, normal);
+    const { rotation, scale3 } = transform(slot, normal, stated, scale);
     const actor: string | null = actors.get(slot) ?? null;
     return {
       slot,

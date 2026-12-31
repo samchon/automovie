@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { orient2d } from "../binary64/orient2d";
 import type { IResolvedKeyedPaintZone } from "../keyed-segments/IResolvedKeyedPaintZone";
 import type { ISampledKeyedChain } from "../keyed-segments/ISampledKeyedChain";
@@ -160,24 +161,24 @@ function attachKeyedFaceGroups(
     readonly bx: number;
     readonly by: number;
     readonly lenSq: number;
-    readonly tol: number;
   }
+  // The cells keep corners of the outline, so a corner misses its edge by rounding alone.
+  let reach: number = 0;
+  for (const { x, y } of chain.points)
+    reach = Math.max(reach, Math.abs(x), Math.abs(y));
+  const tolerance: number = 16 * weldDistance(reach);
   const outerEdges: IOuterEdge[] = [];
   for (const seg of chain.segments) {
-    const pts = seg.points;
-    for (let i: number = 0; i + 1 < pts.length; ++i) {
-      const a = pts[i]!;
-      const b = pts[i + 1]!;
+    // The outline keeps the end of the segment before and not this one's own first point,
+    // and the last segment of a closed one ends at the first point.
+    const from: number = Math.max(0, seg.startIndex - 1);
+    for (let i: number = from; i + 1 < from + seg.points.length; ++i) {
+      const a = chain.points[i]!;
+      const b = chain.points[(i + 1) % chain.points.length]!;
       const dx: number = b.x - a.x;
       const dy: number = b.y - a.y;
       const lenSq: number = dx * dx + dy * dy;
-      if (!(lenSq > 0)) continue;
-      const reach: number = Math.max(
-        Math.abs(a.x),
-        Math.abs(a.y),
-        Math.abs(b.x),
-        Math.abs(b.y),
-      );
+      if (lenSq === 0) continue;
       outerEdges.push({
         key: seg.key,
         index: seg.index,
@@ -186,7 +187,6 @@ function attachKeyedFaceGroups(
         bx: b.x,
         by: b.y,
         lenSq,
-        tol: Math.max(1e-7, weldDistance(reach) * 16),
       });
     }
   }
@@ -194,13 +194,8 @@ function attachKeyedFaceGroups(
   const pointOnEdge = (px: number, py: number, e: IOuterEdge): boolean => {
     const dx: number = e.bx - e.ax;
     const dy: number = e.by - e.ay;
-    const t: number = ((px - e.ax) * dx + (py - e.ay) * dy) / e.lenSq;
-    if (t < -1e-6 || t > 1 + 1e-6) return false;
-    const qx: number = e.ax + t * dx;
-    const qy: number = e.ay + t * dy;
-    const rx: number = px - qx;
-    const ry: number = py - qy;
-    return rx * rx + ry * ry <= e.tol * e.tol;
+    const t: number = Math.max(0, Math.min(1, ((px - e.ax) * dx + (py - e.ay) * dy) / e.lenSq));
+    return hypotBinary64(px - (e.ax + t * dx), py - (e.ay + t * dy)) <= tolerance;
   };
 
   const matchSegment = (

@@ -11,7 +11,10 @@ import type {
   IAutoMovieEnvironmentLightSet,
 } from "../environment";
 import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "../geometry";
-import type { IAutoMovieMesh } from "../model";
+import type { IAutoMovieMesh, IAutoMovieModel } from "../model";
+import type { IAutoMovieFormationMotion } from "../production/formation/IAutoMovieFormationMotion";
+import type { IAutoMovieFormationSlotMotion } from "../production/formation/IAutoMovieFormationSlotMotion";
+import type { IAutoMovieCompiledPopulation } from "../production/population/IAutoMovieCompiledPopulation";
 import type { IAutoMovieMedium } from "../scene/IAutoMovieMedium";
 import type { IAutoMovieStagedMotion } from "../staging/compiled/IAutoMovieStagedMotion";
 import type { IAutoMovieStagedSample } from "../staging/compiled/IAutoMovieStagedSample";
@@ -34,6 +37,13 @@ export interface IAutoMovieFilmView {
   readonly draws: readonly IAutoMovieCompilerEnvironment.IDraw[];
   /** Retained instanced prototype sets for the stage, memoized once per compiled environment. */
   readonly instances?: readonly IAutoMovieCompilerEnvironment.IInstances[];
+  /**
+   * Crowds of the scene in declared order. Absent at every second when the scene
+   * declares none. Empty when none of them could be compiled for this second's place.
+   */
+  readonly populations?: readonly IAutoMovieFilmView.IPopulation[];
+  /** False when {@link populations} has the same crowds at every second of this shot. */
+  readonly populationsChange?: boolean;
   /**
    * World-space rigid deltas from rest to posed frame per static placement
    * belonging to a riding child space at {@link shotSecond}.
@@ -74,6 +84,67 @@ export namespace IAutoMovieFilmView {
     readonly motion: IAutoMovieStagedMotion;
     /** Its bodies at that second, in the order of the motion. */
     readonly sample: IAutoMovieStagedSample;
+  }
+
+  /** A crowd at the second of the view. */
+  export interface IPopulation {
+    /**
+     * What does not change with the second. All views of a scene in one environment
+     * share this object, so a renderer builds it once.
+     */
+    readonly crowd: IAutoMovieFilmView.ICrowd;
+
+    /** Second on the clock of the scene, at which cues and heroes are read. */
+    readonly second: number;
+
+    /** Members whose places are posed at this second. A member on a staged body is listed also while it rests. */
+    readonly carried: readonly IAutoMovieFilmView.ICarried[];
+
+    /**
+     * Members on staged bodies and on what rides on them, the same array at every second
+     * that shows this crowd. A rider that it does not name has no carrier that is known
+     * for the whole shot.
+     */
+    readonly carriers: readonly IAutoMovieFilmView.ICarrier[];
+  }
+
+  /** A compiled crowd with its models and all of its cues. */
+  export interface ICrowd {
+    readonly record: IAutoMovieCompiledPopulation;
+
+    /** Rest models by the `runtimeModel` ids of the record. One that could not be built is absent. */
+    readonly models: ReadonlyMap<string, IAutoMovieModel>;
+
+    /** Cues of the unit, naming the record. */
+    readonly motions: readonly IAutoMovieFormationMotion[];
+
+    /** Cues of single members, with those that follow from stage marks. */
+    readonly slotMotions: readonly IAutoMovieFormationSlotMotion[];
+
+    /** Ascending slots that some view may name in {@link IPopulation.carried}. */
+    readonly riders: readonly number[];
+  }
+
+  /** Members that one moving place carries. */
+  export interface ICarried {
+    readonly slots: readonly number[];
+
+    /** World rigid motion from the rest of the place to its pose, metres. It applies after the cues. */
+    readonly delta: IAutoMovieRigidTransform;
+  }
+
+  /**
+   * Members that go rigidly with one link of a staged body as long as it exists, from
+   * its pickup on when it has one.
+   */
+  export interface ICarrier {
+    readonly slots: readonly number[];
+
+    /** Id of the body in {@link IStaged.motion}. */
+    readonly body: string;
+
+    /** Id of a link of its rig. */
+    readonly link: string;
   }
 
   /** Graphic selected for a placed display, including a moving rigid carrier. */

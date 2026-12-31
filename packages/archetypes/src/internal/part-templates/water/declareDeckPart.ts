@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeDeck as Deck } from "../../../models/vehicles/water/AutoMovieArchetypeDeck";
+import { AutoMovieArchetypeDeck } from "../../../models/vehicles/water/AutoMovieArchetypeDeck";
 import { product } from "../mechanism/product";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartSolid } from "../mechanism/IPartSolid";
@@ -17,7 +17,7 @@ import { plus } from "../mechanism/plus";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 
-type Size = Deck.DrawnDimension | "beam" | "plate";
+type Size = AutoMovieArchetypeDeck.DrawnDimension | "beam" | "plate";
 
 /**
  * Declare a stretch of steel deck whose walking surface is the plane `Y = 0`, with a guardrail
@@ -25,17 +25,17 @@ type Size = Deck.DrawnDimension | "beam" | "plate";
  *
  * A guardrail to ISO 5480 has its sizes checked against the limits of that standard.
  */
-export function declareDeckPart(params: Deck.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareDeckPart(params: AutoMovieArchetypeDeck.IPartParams = {}): IAutoMoviePartAssembly {
   const {
     guard = "iso5480",
-    length = Deck.REFERENCE.length,
-    beam = Deck.REFERENCE.beam,
-    plate = Deck.REFERENCE.plate,
+    length = AutoMovieArchetypeDeck.REFERENCE.length,
+    beam = AutoMovieArchetypeDeck.REFERENCE.beam,
+    plate = AutoMovieArchetypeDeck.REFERENCE.plate,
     drawings,
     ...stated
   } = params;
-  const rail: Record<Deck.DrawnDimension, number> = { ...Deck.GUARD };
-  for (const name of Object.keys(rail) as Deck.DrawnDimension[]) rail[name] = stated[name] ?? rail[name];
+  const rail: Record<AutoMovieArchetypeDeck.DrawnDimension, number> = { ...AutoMovieArchetypeDeck.GUARD };
+  for (const name of Object.keys(rail) as AutoMovieArchetypeDeck.DrawnDimension[]) rail[name] = stated[name] ?? rail[name];
   if (guard === "specimen") return laidDeck(length, { ...rail, beam, plate }, drawings);
   const sizes: Readonly<Record<Size, PartMeasure>> = { ...rail, beam, plate };
   const names = Object.keys(sizes) as Size[];
@@ -50,8 +50,8 @@ export function declareDeckPart(params: Deck.IPartParams = {}): IAutoMoviePartAs
     {
       draw: {
         family: "deck",
-        units: Object.fromEntries(names.map((name) => [name, Deck.UNITS[name]])),
-        limits: Deck.RULES,
+        units: Object.fromEntries(names.map((name) => [name, AutoMovieArchetypeDeck.UNITS[name]])),
+        limits: AutoMovieArchetypeDeck.RULES,
       },
       bindings: sizes,
     },
@@ -66,7 +66,7 @@ export function declareDeckPart(params: Deck.IPartParams = {}): IAutoMoviePartAs
 function laidDeck(
   length: number,
   size: Readonly<Record<Size, PartMeasure>>,
-  drawings: Deck.IPartParams["drawings"],
+  drawings: AutoMovieArchetypeDeck.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const { beam, plate, height, toprail, rail, lowest, breadth, thickness } = size;
   // Count bays over the whole deck before insetting the end posts by half their thickness.

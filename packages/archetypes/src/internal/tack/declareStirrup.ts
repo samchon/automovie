@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import type { IDeclareStirrupProps } from "./IDeclareStirrupProps";
@@ -41,18 +41,18 @@ export function declareStirrup({
   const { height, depth, thickness, base, steel, leather: cord, clear } = fit;
   const sign: number = side === "left" ? 1 : -1;
   const prefix: string = `stirrup-${side}`;
-  const wrap = M.plus(steel, cord);
-  const eye = M.plus(M.times(0.5, fit.eye), steel);
-  const above = M.less(M.less(height, thickness), steel);
-  const lower = M.less(above, M.times(2, wrap));
-  const turn = M.less(lower, wrap);
-  const arch = M.less(lower, steel);
-  const eyeCentre = M.less(eye, M.times(0.5, steel));
-  const half = M.plus(M.times(0.5, width), steel);
+  const wrap = MEASURE.plus(steel, cord);
+  const eye = MEASURE.plus(MEASURE.times(0.5, fit.eye), steel);
+  const above = MEASURE.less(MEASURE.less(height, thickness), steel);
+  const lower = MEASURE.less(above, MEASURE.times(2, wrap));
+  const turn = MEASURE.less(lower, wrap);
+  const arch = MEASURE.less(lower, steel);
+  const eyeCentre = MEASURE.less(eye, MEASURE.times(0.5, steel));
+  const half = MEASURE.plus(MEASURE.times(0.5, width), steel);
   /** The bar, over the edge of the saddle's twist. */
   const bar = (z: Measure): ITackForm.Bound<IAutoMovieModelAnchor> =>
     placeTackBack({
-      x: M.times(sign, M.times(0.5, across)),
+      x: MEASURE.times(sign, MEASURE.times(0.5, across)),
       y: barHeight,
       z,
     });
@@ -61,7 +61,7 @@ export function declareStirrup({
     placeTackBeside(placeTackBack({ y: treadHeight, z }), sign, clear);
   const metal = { color: metalColor, share: 0 } as const;
   const leather = { color, share: 0 } as const;
-  const last = M.less(segments, 1);
+  const last = MEASURE.less(segments, 1);
   const bearing: string = `${prefix}-bearing`;
   /** A place on the iron from the middle of the tread's top. */
   const iron = (x: Measure, y: Measure): ITackForm.Bound<IAutoMovieModelAnchor> => ({
@@ -78,7 +78,7 @@ export function declareStirrup({
     to: iron(...to),
   });
   const runs = [
-    { run: `leather-${side}-aft`, z: M.times(-1, wrap), align: { y: "min" } },
+    { run: `leather-${side}-aft`, z: MEASURE.times(-1, wrap), align: { y: "min" } },
     { run: `leather-${side}-fore`, z: wrap, align: { y: "max" } },
   ] as const;
 
@@ -93,8 +93,8 @@ export function declareStirrup({
       ...metal,
       shape: {
         type: "box",
-        width: M.times(2, half),
-        height: M.times(base, thickness),
+        width: MEASURE.times(2, half),
+        height: MEASURE.times(base, thickness),
         depth,
       },
     },
@@ -105,18 +105,18 @@ export function declareStirrup({
         ...metal,
         shape: {
           type: "path",
-          radius: M.times(0.5, steel),
+          radius: MEASURE.times(0.5, steel),
           round: true,
           points: [
             {
-              x: M.times(end, M.less(half, M.times(0.5, steel))),
-              y: M.times(-1, steel),
+              x: MEASURE.times(end, MEASURE.less(half, MEASURE.times(0.5, steel))),
+              y: MEASURE.times(-1, steel),
               z: 0,
             },
             {
-              center: { x: M.times(end, eyeCentre), y: steel },
+              center: { x: MEASURE.times(end, eyeCentre), y: steel },
               radii: {
-                x: M.less(half, eye),
+                x: MEASURE.less(half, eye),
                 y: arch,
               },
               from: end > 0 ? 0 : 180,
@@ -131,12 +131,12 @@ export function declareStirrup({
       ...([1, -1] as const).map((end) =>
         rail(
           `${prefix}-eye-${end}`,
-          [M.times(end, eye), lower],
-          [M.times(end, eye), above],
+          [MEASURE.times(end, eye), lower],
+          [MEASURE.times(end, eye), above],
         ),
       ),
-      rail(bearing, [M.times(-1, eye), lower], [eye, lower]),
-      rail(`${prefix}-crown`, [M.times(-1, eye), above], [eye, above]),
+      rail(bearing, [MEASURE.times(-1, eye), lower], [eye, lower]),
+      rail(`${prefix}-crown`, [MEASURE.times(-1, eye), above], [eye, above]),
     ]),
     // The two runs meet under the round rail.
     {
@@ -147,8 +147,8 @@ export function declareStirrup({
         radius: cord,
         round: true,
         points: [
-          { x: 0, y: lower, z: M.times(-1, wrap) },
-          { x: 0, y: turn, z: M.times(-1, wrap) },
+          { x: 0, y: lower, z: MEASURE.times(-1, wrap) },
+          { x: 0, y: turn, z: MEASURE.times(-1, wrap) },
           { x: 0, y: turn, z: wrap },
           { x: 0, y: lower, z: wrap },
         ],
@@ -174,8 +174,8 @@ export function declareStirrup({
           ...metal,
           radius: steel,
           round: true,
-          from: bar(M.less(ahead, wrap)),
-          to: bar(M.plus(ahead, wrap)),
+          from: bar(MEASURE.less(ahead, wrap)),
+          to: bar(MEASURE.plus(ahead, wrap)),
         },
       ]),
       ...runs.map(
@@ -186,7 +186,7 @@ export function declareStirrup({
             type: "strap",
             round: "trunk",
             plane: {
-              ...tread(M.plus(ahead, z)),
+              ...tread(MEASURE.plus(ahead, z)),
               facing: { out: { x: 0, y: 0, z: 1 } },
             },
             toward: along,
@@ -215,7 +215,7 @@ export function declareStirrup({
       ].map((part) => ({ parent: iron(0, 0), child: { part } })),
     ],
     fits: [
-      { parts: [prefix, `${prefix}-base`], depth: M.times(base, thickness) },
+      { parts: [prefix, `${prefix}-base`], depth: MEASURE.times(base, thickness) },
       {
         parts: [
           prefix,
@@ -230,7 +230,7 @@ export function declareStirrup({
       },
       {
         parts: [`${prefix}-eye-1`, `${prefix}-eye--1`, bearing, `${prefix}-crown`],
-        depth: M.times(2, steel),
+        depth: MEASURE.times(2, steel),
       },
     ],
     lines: runs.map(({ run, z }) => ({

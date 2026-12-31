@@ -77,7 +77,7 @@ Stateless across requests with no caches; allocates one fresh tuple. Direct eval
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns reading a vector coordinate by numeric axis index (`0 -> x`, `1 -> y`, else `z`) in `src/internal/vectors/vector3/component.ts` for axis-generic sweeps, bounds, and spatial partitioning. `AutoMovieGeometryVector3.test.ts` tests indices `0`, `1`, `2`, and `9` across scales. Earlier checks passed in `src/math/algebra/AutoMovieGeometryVector3.test.ts`.
+Geometry owns reading a vector coordinate by numeric axis index (`0 -> x`, `1 -> y`, else `z`) in `src/internal/vectors/vector3/component.ts` for loops over the axes. `src/internal/physical-shape/ray/rayCrossing.ts` places the crossing of a line axis by axis. It reads the start coordinate with this function on each axis along which the line does not move. `src/internal/surface-gap/readSurfaceGap.ts` moves a placement along the normal axis by axis. Kinematics compares a point with the bounds of each axis in `packages/kinematics/src/internal/pose-solve/provePlace.ts`, `proveSpan.ts` and `reachRow.ts`.
 
 - satisfied: true
 
@@ -152,7 +152,7 @@ Stateless across calls with no caches; single-pass zero-allocation loop returns 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns projecting a Y-up 3D vector onto the XZ ground plane in `src/internal/vectors/vector3/horizontal.ts` for locomotion, steering, and layout callers across packages. `AutoMovieGeometryVector3.test.ts` checks zeroed Y and preserved X/Z across scales. Earlier checks passed in `src/math/algebra/AutoMovieGeometryVector3.test.ts`.
+Geometry owns projecting a Y-up 3D vector onto the XZ ground plane in `src/internal/vectors/vector3/horizontal.ts` without caller-specific rules. The input is any point or direction, and the result is the same one with a height of zero. Which axis points up is a rule of the whole coordinate system, so it stands with the vectors. The function does not know whether the vector is a place, a course or a force. The public cases have not run on this revision.
 
 - satisfied: true
 
@@ -177,7 +177,7 @@ Stateless across calls with no caches; allocates one fresh vector. Direct evalua
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns XZ-plane Euclidean distance measurement in `src/internal/vectors/vector3/horizontalDistance.ts` for ground clearance, navigation, and spacing checks across packages. `AutoMovieGeometryVector3.test.ts` checks 3-4-5 triangles and agreement with `length(subtract(horizontal(a), horizontal(b)))` across scales `1e-3..1e3`. Earlier checks passed in `src/math/algebra/AutoMovieGeometryVector3.test.ts`.
+Geometry owns XZ-plane Euclidean distance measurement in `src/internal/vectors/vector3/horizontalDistance.ts` without caller-specific rules. It accepts points without a height. Three unrelated groups of callers use it. `src/internal/model-runtime/readCourseLine.ts` measures the chord between the two ends of a link on a course, which decides where the link sits. `src/internal/graded-ground/tessellateGround.ts` measures the edges of a ground plan. In `packages/kinematics/src/internal/mass-movement/`, among others, `boundLoadPlaces.ts` and `measureBoundedSupport.ts` compare places of support. These callers have not run on this revision.
 
 - satisfied: true
 
@@ -202,7 +202,7 @@ Stateless, allocation-free scalar calculation with no caches. Direct evaluation 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns measuring right-handed ground heading about `+Y` from `+Z` in degrees in `src/internal/vectors/vector3/heading.ts`, shared by cameras, staging, and navigation across packages. `AutoMovieGeometryVector3.test.ts` checks quadrants `-135..180`, scale invariance, and vertical/zero vectors. Earlier checks passed in `src/math/algebra/AutoMovieGeometryVector3.test.ts`.
+Geometry owns measuring right-handed ground heading about `+Y` from `+Z` in degrees in `src/internal/vectors/vector3/heading.ts`, without caller-specific rules. It accepts directions without a height. Three unrelated groups of callers use it. `src/internal/model-runtime/readCourseLine.ts` and `sharedCourseLinks.ts` turn the links of a track along it. In `src/internal/environment-runtime/`, `buildingStairs.ts`, `layPassage.ts`, `terrainWay.ts` and others turn stairs and ways by it, and `layerQuery.ts` reads the heading of a placement in the frame of a layer. `src/internal/population-formation/preparePopulationHeading.ts` faces members along their course. These callers have not run on this revision.
 
 - satisfied: true
 
@@ -227,7 +227,7 @@ Stateless, allocation-free scalar evaluation with no hidden caches. Direct evalu
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns measuring elevation above the XZ ground plane in degrees in `src/internal/vectors/vector3/elevation.ts` for cameras, sightlines, and slopes across packages. `AutoMovieGeometryVector3.test.ts` checks level directions, vertical `+-90`, 45-degree slope, and zero vector. Earlier checks passed in `src/math/algebra/AutoMovieGeometryVector3.test.ts`.
+Geometry owns measuring elevation above the XZ ground plane in degrees in `src/internal/vectors/vector3/elevation.ts` without caller-specific rules. In Film, `packages/film/src/internal/lighting/solarAnglesFromEquatorial.ts` reads the elevation of the sun from its direction. `prepareSceneSky.ts` places the sun and grades its light by that angle. All three parts of the direction enter the angle, so it stays accurate with the sun near the zenith, where the arcsine of the height alone does not. This caller has not run on this revision.
 
 - satisfied: true
 
@@ -252,7 +252,7 @@ Stateless, allocation-free scalar computation with no caches. Direct evaluation 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns building a level unit vector from a ground heading in degrees in `src/internal/vectors/vector3/fromHeading.ts`, inverting `heading` for camera framing, staging, and path directions. `AutoMovieGeometryVector3.test.ts` verifies unit length, `y = 0`, and round-trips with `heading` across `-135..180`. Earlier checks passed in `src/math/algebra/AutoMovieGeometryVector3.test.ts`.
+Geometry owns building a level unit vector from a ground heading in degrees in `src/internal/vectors/vector3/fromHeading.ts`, as the inverse of `heading`. `src/internal/environment-runtime/layerQuery.ts` turns the heading of a placement into a direction with it, rotates that direction into the frame of a layer and reads its heading there. This caller has not run on this revision.
 
 - satisfied: true
 

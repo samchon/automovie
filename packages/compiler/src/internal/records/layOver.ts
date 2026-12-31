@@ -23,7 +23,7 @@ export function layOver(
     const existing: IRoot | undefined = forest.roots.get(root.key);
     const hasTold: boolean = root.told !== undefined && root.told.length > 0;
     const sameAdmission: boolean = hasTold
-      ? equalValues(forest.admissions.get(root.key), root.told)
+      ? equalValues(forest.admissions.get(root.key), root.told, false, request.store.activeTrial?.debit)
       : !forest.admissions.has(root.key);
     if (
       sameAdmission &&

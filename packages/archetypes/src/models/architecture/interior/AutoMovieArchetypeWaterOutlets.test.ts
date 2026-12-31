@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { SANITARY_INPUTS } from "../../../executable/cases/internal/SANITARY_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { roundedBox } from "../../../internal/detail-forms/roundedBox";
 import { releasing } from "../../../internal/part-templates/mechanism/releasing";
 import { partPort } from "../../../internal/part-templates/partPort";
@@ -14,22 +14,22 @@ import { prepareArchetype } from "../../../internal/test/archetypes/prepareArche
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeBeerTap as BeerTap } from "./AutoMovieArchetypeBeerTap";
-import { AutoMovieArchetypeKitchenSink as KitchenSink } from "./AutoMovieArchetypeKitchenSink";
-import { AutoMovieArchetypeMixer as Mixer } from "./AutoMovieArchetypeMixer";
-import { AutoMovieArchetypeShower as Shower } from "./AutoMovieArchetypeShower";
-import { AutoMovieArchetypeTap as Tap } from "./AutoMovieArchetypeTap";
-import { AutoMovieArchetypeWashbasin as Washbasin } from "./AutoMovieArchetypeWashbasin";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBeerTap } from "./AutoMovieArchetypeBeerTap";
+import { AutoMovieArchetypeKitchenSink } from "./AutoMovieArchetypeKitchenSink";
+import { AutoMovieArchetypeMixer } from "./AutoMovieArchetypeMixer";
+import { AutoMovieArchetypeShower } from "./AutoMovieArchetypeShower";
+import { AutoMovieArchetypeTap } from "./AutoMovieArchetypeTap";
+import { AutoMovieArchetypeWashbasin } from "./AutoMovieArchetypeWashbasin";
 
 const stream = { flow: 0.00012, speed: 1.8, falls: 0.24 };
 
 test("keeps the water outlet fixed under partial flow on a bare and a deck-mounted mixer", () => {
-  const mixer = Mixer.compose({ stream, spoutReach: 0.17, outletHeight: 0.13 });
+  const mixer = AutoMovieArchetypeMixer.compose({ stream, spoutReach: 0.17, outletHeight: 0.13 });
   const deck = { mixer, thickness: 0.06, width: 0.8, depth: 0.5, mixerInset: 0.08, hasStream: true };
-  const tap = Tap.part({ stream, reach: 0.17, outlet: 0.13 });
-  const plain = Mixer.deck(deck);
-  const rounded = Mixer.deck({ ...deck, slabDrawing: roundedBox(0.18) });
+  const tap = AutoMovieArchetypeTap.part({ stream, reach: 0.17, outlet: 0.13 });
+  const plain = AutoMovieArchetypeMixer.deck(deck);
+  const rounded = AutoMovieArchetypeMixer.deck({ ...deck, slabDrawing: roundedBox(0.18) });
   const fixture = openPartFixture({
     mixer, tap, plain: { part: plain, detail: "high" }, rounded: { part: rounded, detail: "high" },
   });
@@ -67,27 +67,27 @@ test("keeps the water outlet fixed under partial flow on a bare and a deck-mount
 });
 
 test("carries separate streams on both tower outlets during a partial pull", () => {
-  const jet = A.leaf({
+  const jet = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 0.001, height: 0.001, depth: 0.001 },
       material: "water", weight: { type: "drawing" },
     },
     ports: { origin: partPort([0, 0, 0], "base") },
   });
-  const tower = BeerTap.part({
+  const tower = AutoMovieArchetypeBeerTap.part({
     height: 0.55, headDiameter: 0.1, spacing: 0.18, faucetOut: 0.08, faucetDrop: 0.06,
     faucetLength: 0.1, studRise: 0.13, pull: 32,
   });
-  const tap = A.assemble({
+  const tap = AutoMovieArchetypePart.assemble({
     base: "tower",
-    uses: { tower: A.use(tower), left: A.use(jet), right: A.use(jet) },
+    uses: { tower: AutoMovieArchetypePart.use(tower), left: AutoMovieArchetypePart.use(jet), right: AutoMovieArchetypePart.use(jet) },
     joins: {
-      left: A.fixed(A.ref("tower", "leftMouth"), A.ref("left", "origin")),
-      right: A.fixed(A.ref("tower", "rightMouth"), A.ref("right", "origin")),
+      left: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("tower", "leftMouth"), AutoMovieArchetypePart.ref("left", "origin")),
+      right: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("tower", "rightMouth"), AutoMovieArchetypePart.ref("right", "origin")),
     },
-    ports: { left: A.ref("left", "origin"), right: A.ref("right", "origin") },
+    ports: { left: AutoMovieArchetypePart.ref("left", "origin"), right: AutoMovieArchetypePart.ref("right", "origin") },
     controls: {
-      leftPull: A.ref("tower", "leftPull"), rightPull: A.ref("tower", "rightPull"),
+      leftPull: AutoMovieArchetypePart.ref("tower", "leftPull"), rightPull: AutoMovieArchetypePart.ref("tower", "rightPull"),
       first: { channel: "first" }, second: { channel: "second" },
     },
     rig: { channels: [releasing("first"), releasing("second")] },
@@ -111,7 +111,7 @@ test("carries separate streams on both tower outlets during a partial pull", () 
 
 test("keeps all shower streams evenly spaced as ring fraction and head radius vary separately", () => {
   for (const [ring, headRadius, radius] of [[0.5, 0.06, 0.03], [0.75, 0.06, 0.045], [0.75, 0.08, 0.06]] as const) {
-    const shower = Shower.part({ stream, headRadius, build: { threads: 6, ring } });
+    const shower = AutoMovieArchetypeShower.part({ stream, headRadius, build: { threads: 6, ring } });
     const fixture = openPartFixture({ shower });
     try {
       const scene = requireArchetypeFixture(fixture.compiler.model.product(
@@ -144,7 +144,7 @@ test("moves the washbasin and sink fittings only with the depth of their own dec
       width, depth, basinDepth: 0.2, bowlDepth: 0.4, bowlWidth: 0.5, rim: 0.9,
       tapHeight: 0.19, tapReach: 0.16, tapOutlet: 0.1, leverLift: 34, leverTurn: 55,
     };
-    for (const [fixture, wall] of [[Washbasin.part(size), 0], [KitchenSink.part(size), -depth / 2]] as const)
+    for (const [fixture, wall] of [[AutoMovieArchetypeWashbasin.part(size), 0], [AutoMovieArchetypeKitchenSink.part(size), -depth / 2]] as const)
       readPart(fixture, (part) => {
         part.stands("edge", [0, 0.9, wall + depth]);
         part.stands("bowl", [0, 0.9, wall + depth / 2]);
@@ -161,7 +161,7 @@ test("puts one optional stream at the measured mouth of each basin through both 
     leverLift: 34, leverTurn: 55,
   };
   // At 0.54 m the bowl leaves 15 mm to its rear mixer axis, less than the body radius alone.
-  const shallowDeck = compiler.model.compile(KitchenSink.create({
+  const shallowDeck = archetypeFamilyCompiler.model.compile(AutoMovieArchetypeKitchenSink.create({
     ...SANITARY_INPUTS.kitchenSink, ...size, bowlDepth: 0.54,
   }, 6));
   assert.ok(!shallowDeck.success);
@@ -171,11 +171,11 @@ test("puts one optional stream at the measured mouth of each basin through both 
     const supply = wet ? { stream: { ...stream, color: "#aabbdd" } } : {};
     // The sink is centred on Z. The washbasin starts against the wall at Z = 0.
     for (const [declaration, z] of [
-      [KitchenSink.create({ ...SANITARY_INPUTS.kitchenSink, ...size, ...supply }, 6), -0.09],
-      [Washbasin.create({ ...SANITARY_INPUTS.washbasin, ...size, ...supply }, 6), 0.21],
+      [AutoMovieArchetypeKitchenSink.create({ ...SANITARY_INPUTS.kitchenSink, ...size, ...supply }, 6), -0.09],
+      [AutoMovieArchetypeWashbasin.create({ ...SANITARY_INPUTS.washbasin, ...size, ...supply }, 6), 0.21],
     ] as const) {
       const fixture = prepareArchetype(declaration);
-      const scene = requireArchetypeFixture(compiler.model.product(declaration, { type: "scene" }));
+      const scene = requireArchetypeFixture(archetypeFamilyCompiler.model.product(declaration, { type: "scene" }));
       const water = (scene.outputs ?? []).filter(({ to }) => to.type === "stream");
       assert.equal(water.length, wet ? 1 : 0);
       const expected = [0, 1, z] as const;
@@ -199,7 +199,7 @@ test("puts one optional stream at the measured mouth of each basin through both 
 });
 
 test("keeps the spout clear when the rear lip only just clears the body", () => {
-  const tap = Tap.create({ ...Tap.REFERENCE, source: "specimen", height: 0.15, outlet: 0.07, reach: 0.031 });
+  const tap = AutoMovieArchetypeTap.create({ ...AutoMovieArchetypeTap.REFERENCE, source: "specimen", height: 0.15, outlet: 0.07, reach: 0.031 });
   const mixer = prepareArchetype(tap);
   const mouth = mixer.site("mouth");
   assertNear(mouth.z, 0.031, "reach");
@@ -209,7 +209,7 @@ test("keeps the spout clear when the rear lip only just clears the body", () => 
 test("keeps the two basin levers independent of their fixed wet outlets", () => {
   for (const [tap, lift] of [[32, 15], [55, 26]] as const) {
     const options = { stream, leverTurn: tap, leverLift: lift };
-    for (const fixture of [KitchenSink.part(options), Washbasin.part(options)])
+    for (const fixture of [AutoMovieArchetypeKitchenSink.part(options), AutoMovieArchetypeWashbasin.part(options)])
       readPart(fixture, (part) => {
         const start = part.port("leverGrip").at;
         for (const sign of [-1, 1]) {
@@ -225,7 +225,7 @@ test("keeps the two basin levers independent of their fixed wet outlets", () => 
 
 test("rejects malformed shower counts only when a stream is installed", () => {
   for (const threads of [0, 1.5, -1]) {
-    readPart(Shower.part({ build: { threads } }), (part) => part.omits("pouring"));
-    refusePart(Shower.part({ stream, build: { threads } }), /threads|count/);
+    readPart(AutoMovieArchetypeShower.part({ build: { threads } }), (part) => part.omits("pouring"));
+    refusePart(AutoMovieArchetypeShower.part({ stream, build: { threads } }), /threads|count/);
   }
 });

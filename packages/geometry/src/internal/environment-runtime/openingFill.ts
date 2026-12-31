@@ -294,7 +294,7 @@ function openingAperture(
   const normal: IAutoMovieVector3 = rotateVector(area.frame.rotation, { x: 0, y: 1, z: 0 });
   if (Math.abs(normal.y) < Math.SQRT1_2) return carrierEdge(model, id, bounds);
   const clearHeight: number | undefined = site.height;
-  if (clearHeight === undefined || !(clearHeight > 0) || clearHeight === Infinity) {
+  if (clearHeight === undefined || clearHeight <= 0 || clearHeight === Infinity) {
     return null;
   }
   const xs: number[] = area.outline.map(({ x }) => x);
@@ -304,7 +304,7 @@ function openingAperture(
   const minZ: number = Math.min(...zs);
   const maxZ: number = Math.max(...zs);
   const width: number = maxX - minX;
-  if (!(width > 0) || width === Infinity) return null;
+  if (width <= 0 || width === Infinity) return null;
   const middle: IAutoMovieVector3 = {
     x: (minX + maxX) / 2,
     y: 0,

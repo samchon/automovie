@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeKayak as Kayak } from "../../../models/vehicles/water/AutoMovieArchetypeKayak";
+import { AutoMovieArchetypeKayak } from "../../../models/vehicles/water/AutoMovieArchetypeKayak";
 import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartMember } from "../mechanism/IPartMember";
@@ -29,14 +29,14 @@ const FLAT = { seatWidth: 0.51, footSpacing: 0.325 } as const;
 const RAIL: number = 0.34;
 
 /** Declare a kayak on its waterline with its bow toward `+Z` and footbraces that slide on rails. */
-export function declareKayakPart(params: Kayak.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareKayakPart(params: AutoMovieArchetypeKayak.IPartParams = {}): IAutoMoviePartAssembly {
   const { build, drawings, ...stated } = params;
-  const { aft, back, bow, brace, cockpit, fore, section, stern } = { ...Kayak.BUILD, ...build };
-  const { beam } = sized<"beam">(middled(Kayak.BANDS), { beam: stated.beam });
-  const size = sized<Kayak.Dimension>(
+  const { aft, back, bow, brace, cockpit, fore, section, stern } = { ...AutoMovieArchetypeKayak.BUILD, ...build };
+  const { beam } = sized<"beam">(middled(AutoMovieArchetypeKayak.BANDS), { beam: stated.beam });
+  const size = sized<AutoMovieArchetypeKayak.Dimension>(
     {
-      ...Kayak.REFERENCE,
-      ...middled(Kayak.BANDS),
+      ...AutoMovieArchetypeKayak.REFERENCE,
+      ...middled(AutoMovieArchetypeKayak.BANDS),
       seatWidth: times(FLAT.seatWidth, beam),
       footSpacing: times(FLAT.footSpacing, beam),
     },

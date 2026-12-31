@@ -11,11 +11,11 @@ export function helixPoints(
 ): IAutoMovieVector3[] {
   if (points.length < 1 || points.length > 2)
     throw new RangeError("A helix needs an axis origin and at most one continuation endpoint");
-  if (!(radius > 0 && taper > 0) || turns === 0 ||
+  if (radius <= 0 || taper <= 0 || turns === 0 ||
       !Number.isInteger(segmentsPerTurn) || segmentsPerTurn < 1 || segmentsPerTurn > 0xffffffff)
     throw new RangeError("A helix needs a positive radius, taper and whole resolution, and nonzero turns");
   const count = Math.max(1, Math.round(Math.abs(turns) * segmentsPerTurn));
-  if (!(count + points.length - 1 <= MAX_COIL_BARS))
+  if (count + points.length - 1 > MAX_COIL_BARS)
     throw new RangeError("The helix exceeds the coil bar capacity");
   const ends = points.map((point) => {
     if ("center" in point || "bow" in point)
@@ -36,7 +36,8 @@ export function helixPoints(
     const x = origin.x + (Math.abs(half) === 90 ? 0 : radius * direction[1]!);
     const y = origin.y + rise * (i / count);
     const z = origin.z - (half === 0 ? 0 : radius * direction[0]!);
-    if (!(Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) < Infinity))
+    // A large radius or rise can overflow when added to the origin.
+    if (Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) === Infinity)
       throw new RangeError("Unrepresentable helix station");
     out.push({ x, y, z });
   }

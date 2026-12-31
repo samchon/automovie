@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -41,8 +41,8 @@ test("an independent keyed clock preserves the incoming and terminal frames", ()
     const values = new Float64Array(3);
     const rates = new Float64Array(3);
     const turn = new Float64Array(4);
-    Cubic.readStagedCurve(place, second, side, values, rates);
-    Cubic.readStagedCurve(attitude, second, side, turn);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(place, second, side, values, rates);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(attitude, second, side, turn);
     return [values[0], rates[0], turn[0], turn[1]];
   };
   assert.deepEqual(read(5, "left"), [2, -0.5, 0, 1]);

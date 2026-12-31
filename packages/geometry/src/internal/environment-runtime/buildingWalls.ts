@@ -8,12 +8,12 @@ import type {
 } from "@automovie/interface";
 
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import { pathValue } from "../path-tree/pathValue";
 import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
 import { footprintDoubleArea } from "../space-footprint/footprintDoubleArea";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
@@ -105,11 +105,11 @@ export function buildingWalls(
     for (const ring of rings) for (const [i, start] of ring.entries()) {
       const end = ring[(i + 1) % ring.length]!;
       const ordered = vertices.filter((p) => contains(start, end, p))
-        .sort((a, b) => distance(start, a) - distance(start, b));
+        .sort((a, b) => horizontalDistance(start, a) - horizontalDistance(start, b));
       for (let j: number = 1; j < ordered.length; ++j) {
         const a: Point = ordered[j - 1]!;
         const b: Point = ordered[j]!;
-        const length: number = distance(a, b);
+        const length: number = horizontalDistance(a, b);
         if (!length) continue;
         const prior = pathValue(drawn, [b.x, b.z, a.x, a.z]);
         const node = pathNode(drawn, [a.x, a.z, b.x, b.z]);
@@ -224,11 +224,11 @@ export function buildingWalls(
     for (const { edge, reverse } of edges) {
       const points = edgePoints(edge);
       const row = reverse ? [...points].reverse() : points;
-      if (vertices.length && distance(vertices.at(-1)!, row[0]!))
+      if (vertices.length && horizontalDistance(vertices.at(-1)!, row[0]!))
         throw new RangeError("Plan edges do not meet at " + edge);
       vertices.push(...row.slice(vertices.length ? 1 : 0));
     }
-    if (!vertices.length || distance(vertices[0]!, vertices.at(-1)!))
+    if (!vertices.length || horizontalDistance(vertices[0]!, vertices.at(-1)!))
       throw new RangeError("Plan edges must close the room");
     vertices.pop();
     return vertices.map((p) => {
@@ -251,7 +251,7 @@ export function buildingWalls(
     }
     if (!ref.edge) return ref.to === null ? between : ordered(between);
     const { from, to } = ref.edge;
-    if (!distance(from, to)) return [];
+    if (!horizontalDistance(from, to)) return [];
     const straight = between.filter(
       (wall) => contains(wall.a, wall.b, from) && contains(wall.a, wall.b, to),
     );
@@ -315,7 +315,7 @@ export function buildingWalls(
     if (known) return known;
     const rows = ring.map((p, i) => {
       const q = ring[(i + 1) % ring.length]!;
-      const length = distance(p, q);
+      const length = horizontalDistance(p, q);
       const runs = along(id, p, q);
       const thickness: number = runs.reduce(
         (most, wall) => Math.max(most, wall.thickness),
@@ -396,9 +396,6 @@ export function buildingWalls(
 
   function orientation(a: Point, b: Point, p: Point): number {
     return orientSolidChart([a.x, a.z], [b.x, b.z], [p.x, p.z]);
-  }
-  function distance(a: Point, b: Point): number {
-    return hypotBinary64(b.x - a.x, b.z - a.z);
   }
   function contains(a: Point, b: Point, p: Point): boolean {
     return p.x >= Math.min(a.x, b.x) && p.x <= Math.max(a.x, b.x) &&

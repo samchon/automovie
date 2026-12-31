@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeLectern as Lectern } from "../../../models/furniture/AutoMovieArchetypeLectern";
+import { AutoMovieArchetypeLectern } from "../../../models/furniture/AutoMovieArchetypeLectern";
 import { LECTERN_DRAW } from "../../table-geometry/LECTERN_DRAW";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -17,16 +17,16 @@ import { sized } from "../mechanism/sized";
 import { tilted } from "../mechanism/tilted";
 import { times } from "../mechanism/times";
 
-type Dimension = Lectern.Dimension | "fall";
+type Dimension = AutoMovieArchetypeLectern.Dimension | "fall";
 
 /**
  * Declare a hollow cabinet under a reading surface that falls toward the speaker.
  *
  * The four cabinet panels are cut to the same slope as the underside of the reading board.
  */
-export function declareLecternPart(params: Lectern.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareLecternPart(params: AutoMovieArchetypeLectern.IPartParams = {}): IAutoMoviePartAssembly {
   const { mass, drawings, ...stated } = params;
-  const { mass: usual, ...reference } = Lectern.REFERENCE;
+  const { mass: usual, ...reference } = AutoMovieArchetypeLectern.REFERENCE;
   const size = sized<keyof typeof stated>(reference, stated);
   const kg = mass ?? usual;
   return declareDrawnPart<Dimension>(
@@ -47,7 +47,7 @@ export function declareLecternPart(params: Lectern.IPartParams = {}): IAutoMovie
 function cabinet(
   size: Readonly<Record<Dimension, PartMeasure>>,
   kg: number | undefined,
-  drawings: Lectern.IPartParams["drawings"],
+  drawings: AutoMovieArchetypeLectern.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const { width, depth, height, slope, slab, panel, run, seat, rise, fall } = size;
   const x: PartMeasure = times(0.5, width);

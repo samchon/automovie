@@ -9,7 +9,7 @@ const groups = {
   Shell: ["Cello", "Violin"],
   Leaves: ["Panel", "Door", "Window"],
   Rotor: ["WheelModule"],
-  KeyField: ["KeyBank", "UprightPiano"],
+  KeyField: ["UprightPiano"],
 } as const;
 
 // The template prerequisite and the comparison of the stock subjects are separate findings.

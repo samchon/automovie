@@ -1,6 +1,6 @@
 # Measure the body
 
-Reference the wearer's measurements directly in a fitted cut. Never copy or estimate them.
+Reference the wearer's measurements and landmarks symbolically in a fitted cut. Never copy, estimate or compute them with local trigonometry.
 
 For an encircling cut, reference four measured quarters at every level in the reference pose. Follow the skin from center front and center back to each side. Never divide girth equally in place of measured arcs.
 

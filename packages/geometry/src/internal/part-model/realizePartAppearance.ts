@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerRegistry,
   IAutoMovieMaterial,
   IAutoMovieMesh,
   IAutoMovieModel,
@@ -7,6 +7,7 @@ import type {
   IAutoMovieModelReader,
   IAutoMovieModelShapeTube,
   IAutoMovieResult,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import type { IAutoMovieGeometryPartAppearanceOptions } from "../../model/IAutoMovieGeometryPartAppearanceOptions";
@@ -18,12 +19,16 @@ import { modelDrawingMesh } from "../model-form/modelDrawingMesh";
 import { ModelIssues } from "../model-runtime/ModelIssues";
 import { invertFrame } from "../model-runtime/invertFrame";
 import { modelResult } from "../model-runtime/modelResult";
-import { drawSurface } from "../model-runtime/modelSurface";
+import { drawSurface } from "../model-runtime/drawSurface";
 import { compose } from "../rigid-transforms/transform/compose";
+import { identity } from "../rigid-transforms/transform/identity";
+import { scale } from "../vectors/vector3/scale";
 import type { IProvenSeam } from "./IProvenSeam";
 import { drawPartForm } from "./drawPartForm";
 import { drawPartSeams } from "./drawPartSeams";
+import { partDrawingScale } from "./partDrawingScale";
 import { prepareFormIdentity } from "./prepareFormIdentity";
+import { prepareLoftAxes } from "./prepareLoftAxes";
 import { provePartSeam } from "./provePartSeam";
 
 /**
@@ -39,7 +44,7 @@ export function realizePartAppearance(
   options?: IAutoMovieGeometryPartAppearanceOptions,
 ): IAutoMovieResult<
   IAutoMovieModel,
-  IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
+  IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
   IAutoMovieModel | null
 > {
   return modelResult("model.drawing", (issues: ModelIssues): IAutoMovieModel => {
@@ -246,9 +251,11 @@ export function realizePartAppearance(
         "model.drawing",
         drawingPath,
         (): IAutoMovieMesh => {
+          const factor: number = occ.scale ?? 1;
           if (drawingForm.type === "finish") {
+            // The metres of a finish grow with the part, so its cell is read at the stated size.
             const measured: IFinishCell = strut
-              ? strutFinishCell(strut, occ.strutWall, occ.scale)
+              ? strutFinishCell(strut, occ.strutWall, factor)
               : measureLeaf();
             function measureLeaf(): IFinishCell {
               const invRest = invertFrame(occ.restFrame);
@@ -259,10 +266,15 @@ export function realizePartAppearance(
                 const part = parts[index]!;
                 pieces.push({
                   geometry: part.geometry,
-                  transform: part.transform ? compose(invRest, part.transform) : null,
+                  transform: atStatedSize(
+                    part.transform ? compose(invRest, part.transform) : identity(), factor,
+                  ),
                 });
               }
-              return measureFinishCell(pieces, occ.shape);
+              const { shape } = occ;
+              return measureFinishCell(
+                pieces, shape, shape?.type === "extrusion" ? shape.wall?.thickness : undefined,
+              );
             }
             // The envelope is already reflected, the declared finish is
             // still in its authored frame. Reflect the whole drawing once.
@@ -280,7 +292,7 @@ export function realizePartAppearance(
               mesh = drawSurface({ form: drawingForm, cell }, issues);
               finishes.set(key, mesh);
             }
-            return occ.mirror ? transformMesh(mesh, { scale: { x, y, z } }) : mesh;
+            return placeDrawing(mesh, occ);
           }
           const key = identify(drawingForm);
           let built = drawings.get(key);
@@ -288,18 +300,7 @@ export function realizePartAppearance(
             built = (options?.drawingOf ?? drawPartForm)(drawingForm);
             drawings.set(key, built);
           }
-          const baseMesh = issues.take(built, drawingPath);
-          const [mx, my, mz] = occ.mirror ?? [1, 1, 1];
-          const sc: number = occ.scale ?? 1;
-          const sx: number = mx * sc;
-          const sy: number = my * sc;
-          const sz: number = mz * sc;
-          if (sx !== 1 || sy !== 1 || sz !== 1) {
-            return transformMesh(baseMesh, {
-              scale: { x: sx, y: sy, z: sz },
-            });
-          }
-          return baseMesh;
+          return placeDrawing(issues.take(built, drawingPath), occ);
         },
       );
       if (!mesh) continue;
@@ -330,13 +331,19 @@ export function realizePartAppearance(
         end === null
           ? "low"
           : (effectiveDetailByKey?.get(JSON.stringify(end.occurrence)) ?? defaultDetail ?? end.detail);
+      const axisOf = prepareLoftAxes(identify);
       const proven: readonly IProvenSeam[] = compiled.seams.flatMap(
-        (seam) => provePartSeam(seam, detailOf(seam.a), detailOf(seam.b), claimedStrips, issues) ?? [],
+        (seam) =>
+          provePartSeam(seam, detailOf(seam.a), detailOf(seam.b), claimedStrips, issues, axisOf) ?? [],
       );
-      for (const { boundary: { partIds, restFrame }, mesh } of drawPartSeams(proven, issues)) {
-        const index: number | undefined = indexByPartId.get(partIds[0]!);
+      for (const { boundary, mesh } of drawPartSeams(proven, issues, axisOf)) {
+        const index: number | undefined = indexByPartId.get(boundary.partIds[0]!);
         if (index !== undefined)
-          parts[index] = { ...parts[index]!, transform: restFrame, geometry: { type: "mesh", mesh } };
+          parts[index] = {
+            ...parts[index]!,
+            transform: boundary.restFrame,
+            geometry: { type: "mesh", mesh: placeDrawing(mesh, boundary) },
+          };
       }
     }
 
@@ -348,26 +355,42 @@ export function realizePartAppearance(
   });
 }
 
+/** Give a drawing at its stated size the reflection and the scale of its occurrence. */
+function placeDrawing(
+  mesh: IAutoMovieMesh,
+  owner: Parameters<typeof partDrawingScale>[0],
+): IAutoMovieMesh {
+  return owner.mirror !== undefined || owner.scale !== undefined
+    ? transformMesh(mesh, { scale: partDrawingScale(owner) })
+    : mesh;
+}
+
+/** Take a piece of a scaled part back to the size at which the part is stated. */
+function atStatedSize(
+  { translation, rotation, scale: size }: IAutoMovieTransform,
+  factor: number,
+): IAutoMovieTransform {
+  return {
+    translation: scale(translation, 1 / factor),
+    rotation,
+    scale: scale(size, 1 / factor),
+  };
+}
+
 /** Read the centered support without rotating or scanning the convex sectors of a tube. */
 function strutFinishCell(
   part: IAutoMovieModelPart,
   tube: IAutoMovieModelShapeTube | undefined,
-  factor: number = 1,
+  factor: number,
 ): IFinishCell {
   if (!tube)
-    return measureFinishCell([{ geometry: part.geometry, transform: null }]);
-  const shape: IAutoMovieModelShapeTube = factor === 1 ? tube : {
-    type: "tube",
-    stations: tube.stations.map(({ y, outer, inner }) => ({
-      y: y * factor,
-      outer: outer * factor,
-      inner: (inner ?? 0) * factor,
-    })),
-  };
-  const [from, to] = shape.stations;
+    return measureFinishCell([{
+      geometry: part.geometry, transform: atStatedSize(identity(), factor),
+    }]);
+  const [from, to] = tube.stations;
   const radius: number = Math.max(from!.outer, to!.outer);
   return {
-    shape,
+    shape: tube,
     middle: { x: 0, y: 0, z: 0 },
     half: { x: radius, y: to!.y, z: radius },
   };

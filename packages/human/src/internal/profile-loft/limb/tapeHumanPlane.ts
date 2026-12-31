@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanLimbTube } from "./IHumanLimbTube";
@@ -49,9 +49,11 @@ export namespace tapeHumanPlane {
     const rows: (AutoMovieVector3Tuple[] | undefined)[] = [];
     const sample = (i: number, turn: number): AutoMovieVector3Tuple => {
       const k = i + middle;
-      const row = rows[k] ??= new Array<AutoMovieVector3Tuple>(TURNS);
+      rows[k] ??= new Array<AutoMovieVector3Tuple>(TURNS);
+      const row = rows[k];
       const place = k === count ? high : low + k * (high - low) / count;
-      const point = row[turn] ??= at(place, 360 * turn / TURNS);
+      row[turn] ??= at(place, 360 * turn / TURNS);
+      const point = row[turn];
       return point;
     };
     return (plane, missing, motion) => cut(sample, -middle, count - middle, plane, missing, motion);
@@ -67,10 +69,10 @@ function cut(
   motion?: tapeHumanPlane.IMotion,
 ): number | null {
   const { point: origin, normal: along } = plane;
-  const across: AutoMovieVector3Tuple = V.unit(
-    V.cross(along, Math.abs(along[0]) < 0.5 ? [1, 0, 0] : [0, 1, 0]),
+  const across: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(
+    AutoMovieGeometrySolidVector.cross(along, Math.abs(along[0]) < 0.5 ? [1, 0, 0] : [0, 1, 0]),
   )!;
-  const other: AutoMovieVector3Tuple = V.cross(along, across);
+  const other: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(along, across);
   const read = (i: number, turn: number): IPoint => {
     const p = sample(i, turn);
     const dx = p[0] - origin[0];
@@ -88,9 +90,9 @@ function cut(
   let points = new Array<[number, number]>(TURNS);
   let rates = motion ? new Array<[number, number]>(TURNS) : undefined;
   if (motion) delete motion.slope;
-  const nx = motion ? V.dot(motion.normal, across) : 0;
-  const ny = motion ? V.dot(motion.normal, other) : 0;
-  const originRate = motion?.point ? V.dot(motion.point, along) : 0;
+  const nx = motion ? AutoMovieGeometrySolidVector.dot(motion.normal, across) : 0;
+  const ny = motion ? AutoMovieGeometrySolidVector.dot(motion.normal, other) : 0;
+  const originRate = motion?.point ? AutoMovieGeometrySolidVector.dot(motion.point, along) : 0;
   const meet = (turn: number, a: IPoint, b: IPoint, c: IPoint, side: number): void => {
     const tangent = rates ? { ahead: 0, x: 0, y: 0 } : undefined;
     const point = cross(a, b, c, side, tangent);

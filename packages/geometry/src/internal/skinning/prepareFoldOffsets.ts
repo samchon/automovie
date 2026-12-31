@@ -35,23 +35,30 @@ export function prepareFoldOffsets(
     prepareSkinFolds(mesh, correctives, rest, groups, topology);
   const offsets: Float64Array = new Float64Array(mesh.positions.length);
   const written: number[] = [];
+  let short: number = 0;
   // A caller can edit the returned grouping before any fold has worked.
   // Keep the graph's rest groups private until it has been built.
   let exposed: Int32Array | undefined;
   return {
     get groups(): Int32Array {
-      return exposed ??= groups.slice();
+      exposed ??= groups.slice();
+      return exposed;
     },
     offsets: evaluate,
+    get short(): number {
+      return short;
+    },
   };
 
   function evaluate(posed: readonly IAutoMovieResolvedBone[]): Float64Array {
     for (const v of written) {
       const o: number = 3 * v;
-      offsets[o] = offsets[o + 1] = offsets[o + 2] = 0;
+      offsets[o] = 0;
+      offsets[o + 1] = 0;
+      offsets[o + 2] = 0;
     }
     written.length = 0;
-    fair(posed, offsets, written);
+    short = fair(posed, offsets, written);
     return offsets;
   }
 }

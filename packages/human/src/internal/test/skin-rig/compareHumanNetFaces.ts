@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V, type AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector, type AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 type Skin = Pick<AutoMovieGeometryLoftAssembly.IMesh, "positions" | "normals">;
@@ -53,16 +53,16 @@ export function compareHumanNetFaces(
     const vertices: number[] = [indices[offset]!, indices[offset + 1]!, indices[offset + 2]!];
     const face = ({ positions, normals }: Skin): IFace => {
       const [a, b, c]: AutoMovieVector3Tuple[] = vertices.map((id) => read(positions, id));
-      const area: AutoMovieVector3Tuple = V.cross(V.sub(b!, a!), V.sub(c!, a!));
+      const area: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(b!, a!), AutoMovieGeometrySolidVector.sub(c!, a!));
       const corners: AutoMovieVector3Tuple[] = vertices.map((id) => read(normals, id));
-      const out: AutoMovieVector3Tuple = corners.reduce((sum, n) => V.add(sum, n));
-      return { area, out, dots: corners.map((n) => V.dot(area, n)) };
+      const out: AutoMovieVector3Tuple = corners.reduce((sum, n) => AutoMovieGeometrySolidVector.add(sum, n));
+      return { area, out, dots: corners.map((n) => AutoMovieGeometrySolidVector.dot(area, n)) };
     };
     const before: IFace = face(source);
     const after: IFace = face(target);
     return {
       offset, vertices, before: before.dots, after: after.dots,
-      moved: V.dot(after.area, before.out), rotated: V.dot(before.area, after.out),
+      moved: AutoMovieGeometrySolidVector.dot(after.area, before.out), rotated: AutoMovieGeometrySolidVector.dot(before.area, after.out),
     };
   };
   let first: IWitness | null = null;

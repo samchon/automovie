@@ -1,7 +1,8 @@
-import { AutoMovieGeometryMeshFollow as Mesh } from "@automovie/geometry";
+import { AutoMovieGeometryMeshFollow } from "@automovie/geometry";
 import type { IAutoMovieGarmentSolver } from "@automovie/interface";
 
 import type { IGarmentTouch } from "./IGarmentTouch";
+import { prepareGarmentCarriers } from "./prepareGarmentCarriers";
 import { prepareGarmentSettle } from "./prepareGarmentSettle";
 import { prepareGarmentTouch } from "./prepareGarmentTouch";
 import { readSheetLattice } from "./readSheetLattice";
@@ -15,9 +16,9 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
   skin,
 ) => {
   const neutral = Float64Array.from(skin.positions);
-  const sheet = Mesh.prepareSheet(skin.indices, neutral.length / 3);
-  const root = Mesh.box(sheet, neutral);
-  const followed: ReturnType<typeof Mesh.prepare> = Mesh.prepare(
+  const sheet = AutoMovieGeometryMeshFollow.prepareSheet(skin.indices, neutral.length / 3);
+  const root = AutoMovieGeometryMeshFollow.box(sheet, neutral);
+  const followed: ReturnType<typeof AutoMovieGeometryMeshFollow.prepare> = AutoMovieGeometryMeshFollow.prepare(
     { ...skin, positions: neutral },
     sheet,
     root,
@@ -31,12 +32,14 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
     skin.thickness,
     root,
   );
+  /** The neutral skin without its thickness, read only while a garment is bound. */
+  let middle: IGarmentTouch | undefined;
   // Every outer layer can rest on the same frozen layer. Share neutral boxes and
   // the contact reader when topology and thickness match so posing the same
   // lower layer across multiple outer layers recomputes normals and BVH once.
   const supports = new Map<ArrayLike<number>, Map<ArrayLike<number>, {
-    sheet: ReturnType<typeof Mesh.prepareSheet>;
-    root: ReturnType<typeof Mesh.box>;
+    sheet: ReturnType<typeof AutoMovieGeometryMeshFollow.prepareSheet>;
+    root: ReturnType<typeof AutoMovieGeometryMeshFollow.box>;
     touches: {
       readonly base: number | undefined;
       readonly faces: ArrayLike<number> | undefined;
@@ -53,8 +56,8 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
     if (!surfaces) supports.set(positions, surfaces = new Map());
     let support = surfaces.get(indices);
     if (!support) {
-      const sheet = Mesh.prepareSheet(indices, positions.length / 3);
-      support = { sheet, root: Mesh.box(sheet, positions), touches: [] };
+      const sheet = AutoMovieGeometryMeshFollow.prepareSheet(indices, positions.length / 3);
+      support = { sheet, root: AutoMovieGeometryMeshFollow.box(sheet, positions), touches: [] };
       surfaces.set(indices, support);
     }
     let existing = support.touches.find(
@@ -82,32 +85,40 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
     cloth: IAutoMovieGarmentSolver.ICarried,
   ): ReturnType<IAutoMovieGarmentSolver.ICarrier["bind"]> {
     const chart: Float64Array = Float64Array.from(cloth.positions);
+    const anchors = new Uint32Array(chart.length / 3);
+    const stated = cloth.carriers?.length
+      ? prepareGarmentCarriers(sheet, neutral, anchors.length, skin.indices.length / 3, cloth.carriers)
+      : undefined;
     // Binding reads the neutral surface even when a previous layer has already moved.
-    // A variable skin offset changes the closest contact but not the underlying skin.
-    const anchors = skin.thickness?.faces
-      ? undefined
-      : new Uint32Array(chart.length / 3);
     bearer.pose(neutral);
-    const { settle, addLayer, tolerance, errors } = prepareGarmentSettle({
+    // A variable skin offset changes the closest contact but not the underlying skin.
+    if (skin.thickness?.faces) middle ??= prepareGarmentTouch(sheet, neutral, undefined, root);
+    const { settle, addLayer, tolerance, errors: found } = prepareGarmentSettle({
       chart,
       fabric: cloth.fabric,
       panels: cloth.panels,
       thread: cloth.thread,
       tolerance: cloth.tolerance,
       anchors,
+      middle,
+      choose: stated?.choose,
       indices: cloth.indices,
       flat: cloth.flat,
+      charts: cloth.charts,
       thickness: cloth.thickness,
       stretch: cloth.stretch,
       held: cloth.held,
       ties: cloth.ties,
       under: [{ touch: bearer, gap: cloth.clearance, solid: true }],
     });
+    const errors = [...stated?.errors ?? [], ...found];
     const bound: ReturnType<typeof follow> = follow(chart, anchors);
     if (!bound.success)
       return errors.length
         ? { success: false, errors: [...bound.errors, ...errors], value: null }
         : bound;
+    // Skin that was not named never carries a particle in place of the one that was.
+    if (stated?.lost) return { success: false, errors, value: null };
     // A failed binding may be retried with fresh copies of the same lower
     // layers. Only a cloth the skin can carry needs their neutral surfaces.
     const uses = new Map<IGarmentTouch[], number>();
@@ -148,7 +159,7 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
       return places;
     };
     return errors.length
-      ? { success: false, errors: [...errors], value: pose }
+      ? { success: false, errors, value: pose }
       : { success: true, value: pose };
   }
 };

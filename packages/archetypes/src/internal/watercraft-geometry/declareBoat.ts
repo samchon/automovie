@@ -7,8 +7,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -428,11 +428,11 @@ export function declareBoat({
         { point: [up(0.25), across(0.95)] as const },
         { point: [keel, outside] as const, corner: true },
       ];
-      return Sketch.section<Dimension>(z, sign === 1 ? outline : outline.reverse());
+      return AutoMovieArchetypeSketch.section<Dimension>(z, sign === 1 ? outline : outline.reverse());
     });
     return sections.slice(1).map((section, feature) => ({
       part: { path: [`side-${side}`] as const, feature },
-      form: Sketch.loft<Dimension>([sections[feature]!, section], {
+      form: AutoMovieArchetypeSketch.loft<Dimension>([sections[feature]!, section], {
         type: "straight",
         origin: { x: 0, y: 0, z: 0 },
         u: { x: 0, y: 1, z: 0 },
@@ -440,7 +440,7 @@ export function declareBoat({
       }),
     }));
   });
-  return Detail.apply(model, { detail, drawings });
+  return AutoMovieArchetypeDetail.apply(model, { detail, drawings });
 }
 type Affordance = AutoMovieArchetypeBoat.Affordance;
 type Dimension = AutoMovieArchetypeBoat.Dimension;
@@ -470,7 +470,7 @@ interface IThwart {
 }
 
 /** What a boat is built of. */
-interface IBoat extends Detail.IOptions {
+interface IBoat extends AutoMovieArchetypeDetail.IOptions {
   form: IBoatForm;
   name: string;
 

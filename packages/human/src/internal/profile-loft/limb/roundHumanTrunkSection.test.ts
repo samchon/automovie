@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -49,8 +49,8 @@ test("an authored hollow trunk keeps both axes and its diagonal across the fitte
   const skin = shapeHumanLimb({
     ...source, stations: source.stations.map((row, i) => i === 1 ? row : { ...row, square: 0 }),
   }, [135, 135, 135], {});
-  const axis = M.atan2(DEPTH, WIDTH) * 180 / Math.PI;
-  const diagonal = M.hypot(WIDTH, DEPTH) / Math.SQRT2;
+  const axis = AutoMovieGeometryMath.atan2(DEPTH, WIDTH) * 180 / Math.PI;
+  const diagonal = AutoMovieGeometryMath.hypot(WIDTH, DEPTH) / Math.SQRT2;
   let last = diagonal;
   for (let i = 0; i <= 40; ++i) {
     const place = i / 40;
@@ -84,8 +84,8 @@ test.each([HUMAN_SQUARE_LIMITS[0], -0.2, -0.125, -0.05, 0, 0.125, HUMAN_SQUARE_L
   "the tape touches every corner of the unmarked trunk at squareness %s",
   (square): void => {
     const skin = section(square);
-    const point = M.atan2(DEPTH, WIDTH) * 180 / Math.PI;
-    const diagonal = M.hypot(WIDTH, DEPTH) * (1 + square) / Math.SQRT2;
+    const point = AutoMovieGeometryMath.atan2(DEPTH, WIDTH) * 180 / Math.PI;
+    const diagonal = AutoMovieGeometryMath.hypot(WIDTH, DEPTH) * (1 + square) / Math.SQRT2;
     assert.ok(Math.abs(skin.radius(1, point) - diagonal) < 1e-9);
     const { radii } = skin.sample(1);
     assert.ok(Math.abs(spanHumanSkin(radii, 0) - 2 * WIDTH) < 1e-9);

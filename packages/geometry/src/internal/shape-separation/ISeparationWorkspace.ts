@@ -15,6 +15,8 @@ export interface ISeparationWorkspace {
   under: number;
   /** The same above it. */
   over: number;
+  /** Whether a way out in another direction is as short as the one just written. */
+  several: boolean;
   /** Stable comparison data for overlapping noncollapsed intervals. */
   exact?: ISeparationGap;
   /** Outward binary64 bounds and nearest signed gap of the current certified query. */

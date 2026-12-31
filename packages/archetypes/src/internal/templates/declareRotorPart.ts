@@ -1,14 +1,25 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import { mountParts } from "./mountParts";
-import type { IMountedPart } from "./IMountedPart";
-import type { AutoMovieArchetypeRotor as Local } from "../../templates/AutoMovieArchetypeRotor";
 
-/** One revolving hub with fixed members carried on its own ports. */
-export function declareRotorPart(input: Local.IInput): IAutoMoviePartAssembly {
-  const hubName = input.hubName ?? "hub";
-  const hub: IMountedPart = { ...input.hub, joint: { type: "hinge", range: "endless" } };
-  const slots = Object.fromEntries(Object.entries(input.members).map(([key, { socket, ...blade }]) =>
-    [key, { ...blade, at: A.ref(hubName, socket) }]));
-  return mountParts(input.base, input.body, { [hubName]: hub }, input.publish ?? {}, [{ slots }]);
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeRotor } from "../../templates/AutoMovieArchetypeRotor";
+import type { IAutoMovieArchetypeMounted } from "../../templates/IAutoMovieArchetypeMounted";
+import { mountParts } from "./mountParts";
+
+/** One endless revolving hub with mounted members carried on its own ports. */
+export function declareRotorPart(input: AutoMovieArchetypeRotor.IInput): IAutoMoviePartAssembly {
+  const hubName: string = input.hubName ?? "hub";
+  const hub: IAutoMovieArchetypeMounted.IMoving = {
+    ...input.hub,
+    joint: { type: "hinge", range: "endless" },
+  };
+  const slots: Record<string, IAutoMovieArchetypeMounted> = {};
+  for (const [name, { socket, ...member }] of Object.entries(input.members))
+    slots[name] = { ...member, at: AutoMovieArchetypePart.ref(hubName, socket) };
+  return mountParts(
+    input.base,
+    input.body,
+    { [hubName]: hub },
+    input.publish ?? {},
+    [{ slots }],
+  );
 }

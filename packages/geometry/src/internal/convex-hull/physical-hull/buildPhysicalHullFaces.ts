@@ -13,6 +13,7 @@ import { buildPhysicalHullMesh } from "./buildPhysicalHullMesh";
 import { physicalHullPlanes } from "./physicalHullPlanes";
 import { preparePhysicalHullLoop } from "./preparePhysicalHullLoop";
 import { summarizePhysicalHullFaces } from "./summarizePhysicalHullFaces";
+import { writePhysicalHullAxes } from "./writePhysicalHullAxes";
 
 /**
  * The faces of the convex hull of a point set: each face's outward unit
@@ -155,6 +156,7 @@ export function buildPhysicalHullFaces(
     | ReturnType<typeof preparePhysicalHullLoop>
     | undefined;
   const emptyMember: readonly boolean[] = [];
+  const axes: Float64Array = new Float64Array(6);
 
   // Merge coplanar quickhull triangles via dual-graph BFS (Jolt/Qhull face
   // merging). By convex polytope 1-skeleton unimodality, once every boundary
@@ -327,7 +329,7 @@ export function buildPhysicalHullFaces(
         const normal: IAutoMovieVector3 = { x: nx, y: ny, z: nz };
         let loop: IAutoMovieVector3[] | null =
           vCount <= 4
-            ? orderSmallLoop(points, verts, vCount, nx, ny, nz)
+            ? orderSmallLoop(points, verts, vCount, nx, ny, nz, axes)
             : null;
         if (loop !== null) {
           for (let a: number = 0; a < vCount; ++a) used[verts[a]!] = true;
@@ -435,10 +437,10 @@ interface ITripledFace {
 }
 
 /**
- * Compute an in-plane basis `(u, v)` matching `preparePhysicalHullLoop` and
- * order 3 or 4 coplanar convex-polygon vertices counter-clockwise starting at
- * the minimum `(u, v)` vertex. Returns `null` if collinear/non-convex so the
- * caller falls back to Andrew's monotone chain.
+ * Order 3 or 4 coplanar convex-polygon vertices counter-clockwise on the axes
+ * of `preparePhysicalHullLoop`, starting at the minimum `(u, v)` vertex.
+ * Returns `null` if collinear/non-convex so the caller falls back to Andrew's
+ * monotone chain. `axes` holds the six numbers of both axes during the call.
  */
 function orderSmallLoop(
   points: readonly IAutoMovieVector3[],
@@ -447,35 +449,15 @@ function orderSmallLoop(
   nx: number,
   ny: number,
   nz: number,
+  axes: Float64Array,
 ): IAutoMovieVector3[] | null {
-  const anx: number = Math.abs(nx);
-  const any: number = Math.abs(ny);
-  const anz: number = Math.abs(nz);
-  let ux: number;
-  let uy: number;
-  let uz: number;
-  if (anx <= any && anx <= anz) {
-    ux = 0;
-    uy = nz;
-    uz = -ny;
-  } else if (any <= anz) {
-    ux = -nz;
-    uy = 0;
-    uz = nx;
-  } else {
-    ux = ny;
-    uy = -nx;
-    uz = 0;
-  }
-  const uLen: number = hypotBinary64(ux, uy, uz);
-  if (uLen === 0) return null;
-  const inv: number = 1 / uLen;
-  ux *= inv;
-  uy *= inv;
-  uz *= inv;
-  const vx: number = ny * uz - nz * uy;
-  const vy: number = nz * ux - nx * uz;
-  const vz: number = nx * uy - ny * ux;
+  if (!writePhysicalHullAxes(nx, ny, nz, axes)) return null;
+  const ux: number = axes[0]!;
+  const uy: number = axes[1]!;
+  const uz: number = axes[2]!;
+  const vx: number = axes[3]!;
+  const vy: number = axes[4]!;
+  const vz: number = axes[5]!;
 
   if (vCount === 3) {
     let a: IAutoMovieVector3 = points[verts[0]!]!;

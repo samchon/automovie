@@ -60,8 +60,8 @@ describe("export through the production executable", (): void => {
       // A box has no skin to write.
       await fs.writeFile(path.join(root, "finding.mjs"), [
         'export { exportSource } from "./exportSource";',
-        'import { exportRequest as base } from "./exportRequest";',
-        'export const exportRequest = { ...base, required: [...base.required, "skin"] };',
+        'import * as exportRequestModule from "./exportRequest";',
+        'export const exportRequest = { ...exportRequestModule.exportRequest, required: [...exportRequestModule.exportRequest.required, "skin"] };',
       ].join("\n"));
       const args: string[] = ["--module", "finding.mjs", "--report", "audit.json", "--out"];
       const texts = vi.spyOn(JSON, "stringify");
@@ -102,10 +102,10 @@ describe("export through the production executable", (): void => {
       try {
         await fs.cp(path.join(process.cwd(), "src/internal/test/export"), root, { recursive: true });
         await fs.writeFile(path.join(root, "release.mjs"), [
-          'import { exportSource as base } from "./exportSource";',
+          'import * as exportSourceModule from "./exportSource";',
           'export { exportRequest } from "./exportRequest";',
           'export const exportSource = { acquire(request) {',
-          '  return { ...base.acquire(request), release() { throw new Error("release refused"); } };',
+          '  return { ...exportSourceModule.exportSource.acquire(request), release() { throw new Error("release refused"); } };',
           '} };',
         ].join("\n"));
         await fs.writeFile(path.join(root, "aggregate.mjs"), [
@@ -151,8 +151,8 @@ describe("export through the production executable", (): void => {
       await fs.cp(path.join(process.cwd(), "src/internal/test/export"), root, { recursive: true });
       await fs.writeFile(path.join(root, "utf.mjs"), [
         'export { exportSource } from "./exportSource";',
-        'import { exportRequest as base } from "./exportRequest";',
-        'export const exportRequest = { ...base, target: { ...base.target, recipient: "Cinéma" } };',
+        'import * as exportRequestModule from "./exportRequest";',
+        'export const exportRequest = { ...exportRequestModule.exportRequest, target: { ...exportRequestModule.exportRequest.target, recipient: "Cinéma" } };',
       ].join("\n"));
       const args: string[] = ["--module", "utf.mjs", "--maximum-bytes"];
       const baseline: IExportCommandOutput = await runExportCommand(root, [...args, "9999", "--out", "plain"]);

@@ -1,5 +1,5 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
-import { AutoMovieArchetypeProductionGear as Gear } from "@automovie/archetypes";
+import { AutoMovieArchetypeProductionGear } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
@@ -24,7 +24,7 @@ import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { barShape } from "./barShape";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
 import { goesAlong } from "./goesAlong";
@@ -67,7 +67,7 @@ function clapped(): IStagedCase {
   const upright = { "spine.flexion": 0, "chest.flexion": 0 };
   return companyCase("film-crew-clapperboard", {
     seconds: lowered + lasts + 0.6, persons: [{ id: "a", moves: true }],
-    things: () => [inHand.loose(partModel("slate", Gear.part({ kind: "clapperboard" })))],
+    things: () => [inHand.loose(partModel("slate", AutoMovieArchetypeProductionGear.part({ kind: "clapperboard" })))],
     does: () => [
       standsUntil("a", at("goes out/begin")), inHand.round("right", "slate", "slateGrip", 0.004), handShown({ shape: "pinched", from: STAGE_START, lasts: null }),
       propAct.brings("shows", BEGIN, [comesTo(onPart("slate"), worldAt({ x: 0, y: 1.2, z: 0.42 }), 0.8)], at("claps/end")),
@@ -78,8 +78,8 @@ function clapped(): IStagedCase {
       jointKept("slate", "hinge", 0, { from: at("claps/end") }), propAct.home(at("claps/end"), "left"),
       propAct.keeps("lowers", at("claps/end"), comesTo(onPart("slate"), shifted(onPart("a", "chest"), { x: -0.12, y: -0.4, z: 0.32 }), 0.5)),
       stepsTo({ id: "goes out", from: at(STAGE_START.id, lowered), ...goes }), playRows("bends", lowered - 0.3, [[0, upright], [0.5, bends], [lasts - 0.7, bends], [0.7, upright]]),
-      seen.moved(stickOf, "claps/contact", "claps/value0", { least: 0.15 }, AXES.up),
-      seen.moved("sternum", "goes out/begin", "goes out/end", { least: limbs.leg(1.398) }, AXES.left), seen.moved("crown", "goes out/begin", "goes out/land3", { most: limbs.leg(-0.054) }, AXES.up),
+      bodySeen.moved(stickOf, "claps/contact", "claps/value0", { least: 0.15 }, AXES.up),
+      bodySeen.moved("sternum", "goes out/begin", "goes out/end", { least: limbs.leg(1.398) }, AXES.left), bodySeen.moved("crown", "goes out/begin", "goes out/land3", { most: limbs.leg(-0.054) }, AXES.up),
     ],
   });
 }
@@ -89,10 +89,10 @@ function sole(x: number, z: number, degrees: number): IAutoMovieFrameOffset {
   return shifted(worldAt({ x, y: 0, z }), undefined, turnedBy("y", degrees));
 }
 
-const POLE: number = Gear.REFERENCE.boomPole.diameter / 2;
+const POLE: number = AutoMovieArchetypeProductionGear.REFERENCE.boomPole.diameter / 2;
 
 function pole(at_: IAutoMovieVector3, turned: number = 0) {
-  return placeModel({ declaration: partModel("boom", Gear.part({ kind: "boomPole" })), at: at_, facing: turned });
+  return placeModel({ declaration: partModel("boom", AutoMovieArchetypeProductionGear.part({ kind: "boomPole" })), at: at_, facing: turned });
 }
 
 /** The right hand has the end of the pole and the left one its middle. */
@@ -114,7 +114,7 @@ const SPEAKERS: readonly IAutoMovieVector3[] = [{ x: 0.5, y: 1.5, z: 2.3 }, { x:
 /** The capsule stays over what the lens sees, and is near who speaks. */
 function heard(name: string, mouth: IAutoMovieVector3) {
   const capsule = onPart("boom", "micCapsule");
-  return [seen.past(capsule, GROUND_TOP, AXES.up, name, { least: 1.75 }), seen.apart(capsule, worldAt(mouth), name, { most: 1.8 })];
+  return [bodySeen.past(capsule, GROUND_TOP, AXES.up, name, { least: 1.75 }), bodySeen.apart(capsule, worldAt(mouth), name, { most: 1.8 })];
 }
 
 /** The pole is taken off a bench, raised over the head, and goes over to the second speaker. */
@@ -134,7 +134,7 @@ function boomed(): IStagedCase {
       }),
       propAct.brings("first", at("takes/end"), [comesTo(boom, aimed(middle, near), 0.9)], 1.4), propAct.brings("second", at("first/end"), [comesTo(boom, aimed(middle, far), 0.8)], 1.6),
       ...heard("first/brought", near), ...heard("second/brought", far),
-      seen.moved(onPart("boom", "micCapsule"), "first/end", "second/brought", { least: 0.25 }, AXES.right),
+      bodySeen.moved(onPart("boom", "micCapsule"), "first/end", "second/brought", { least: 0.25 }, AXES.right),
     ],
   });
 }
@@ -151,7 +151,7 @@ function boomedOnWay(): IStagedCase {
       ...SIDES.map((side) => handShown({ side, shape: barShape(POLE), from: STAGE_START, lasts: null })),
       propAct.leads("aims", STAGE_START, onPart("boom"), [[aimed(gone(0), near), 0], [aimed(gone(0.45), near), 1.7], [aimed(gone(1.4), far), 1.7]]),
       standsUntil("a", at("walks/begin")), goesAlong({ id: "walks", from: at(STAGE_START.id, 0.6), ...walk }),
-      ...heard("aims/arrival1", near), ...heard("aims/arrival2", far), seen.moved("sternum", "walks/begin", "walks/end", { least: limbs.leg(1.398) }, AXES.right),
+      ...heard("aims/arrival1", near), ...heard("aims/arrival2", far), bodySeen.moved("sternum", "walks/begin", "walks/end", { least: limbs.leg(1.398) }, AXES.right),
     ],
   });
 }
@@ -163,12 +163,12 @@ function filmed(): IStagedCase {
   const over = at("focuses/end");
   const [bar, finder] = [onPart("rig", "panGrip"), onPart("rig", "viewfinder")];
   const turned = (pan: number, tilt: number) => [{ of: "pan", value: pan }, { of: "tilt", value: tilt }] as const;
-  const swings = (from: string, to: string, along: IAutoMovieVector3, least: number) => seen.moved(bar, from, to, { least }, along);
+  const swings = (from: string, to: string, along: IAutoMovieVector3, least: number) => bodySeen.moved(bar, from, to, { least }, along);
   return companyCase("film-crew-tripod-camera", {
     seconds: 0.3 + comes + works + 0.8 + 0.4,
     things: () => [placeModel({
       // A short body and lens, so that one arm reaches the bar and the other one the ring.
-      declaration: partModel("rig", Gear.part({ kind: "tripodCameraRig", cameraDepth: 0.2, lensLength: 0.16, handleLength: 0.25, kg: Gear.REFERENCE.tripodCameraRig.mass })), at: { x: 0.06, y: 0, z: 0.45 }, fixed: true,
+      declaration: partModel("rig", AutoMovieArchetypeProductionGear.part({ kind: "tripodCameraRig", cameraDepth: 0.2, lensLength: 0.16, handleLength: 0.25, kg: AutoMovieArchetypeProductionGear.REFERENCE.tripodCameraRig.mass })), at: { x: 0.06, y: 0, z: 0.45 }, fixed: true,
     })],
     does: () => [
       AutoMovieMotionContact.hold({ ...barGrip.join("left", { on: bar, radius: 0.016 }), id: "leads", location: here(), from: BEGIN, arrives: comes, lasts: over, stance: UNSTATED }),

@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import type { AutoMovieArchetypeUnderwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 import { BRIEFS_BACK_LEG } from "./BRIEFS_BACK_LEG";
 import { share } from "./share";
 
@@ -19,8 +19,8 @@ import { share } from "./share";
  */
 export function briefsPoints(
   face: "front" | "back",
-  { frontExposure }: Underwear.IBriefsCut,
-  block: Underwear.IBriefsBlock,
+  { frontExposure }: AutoMovieArchetypeUnderwear.IBriefsCut,
+  block: AutoMovieArchetypeUnderwear.IBriefsBlock,
   parallel: boolean,
   levelWaist: boolean,
 ): readonly Construction[] {

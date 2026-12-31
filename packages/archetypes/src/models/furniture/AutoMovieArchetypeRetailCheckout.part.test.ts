@@ -7,11 +7,11 @@ import { openPartFixture } from "../../internal/test/archetypes/openPartFixture"
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeRetailCheckout as RetailCheckout } from "./AutoMovieArchetypeRetailCheckout";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeRetailCheckout } from "./AutoMovieArchetypeRetailCheckout";
 
 test("presses the trigger of a barcode scanner back toward its grip", (): void =>
-  readPart(RetailCheckout.part({ kind: "barcodeScanner" }), (scanner) => {
+  readPart(AutoMovieArchetypeRetailCheckout.part({ kind: "barcodeScanner" }), (scanner) => {
     assert.ok(Math.abs(scanner.weigh().mass - 0.16) <= 1e-9);
     assert.deepEqual(scanner.sites(), ["grip", "mount", "scanWindow", "triggerPush"]);
     scanner.stands("mount", [0, 0, -0.02], [0, -1, 0]);
@@ -35,7 +35,7 @@ test("presses the trigger of a barcode scanner back toward its grip", (): void =
 test("sets a barcode scanner grip and trigger from the stated handle and mass", () => {
   // Same handle height, with the inclinations of a 5:12:13 and a 3:4:5 triangle.
   for (const [handleLean, front, up] of [[0.05, 5 / 13, 12 / 13], [0.09, 3 / 5, 4 / 5]] as const)
-    readPart(RetailCheckout.part({
+    readPart(AutoMovieArchetypeRetailCheckout.part({
       kind: "barcodeScanner", mass: 0.23, handleLength: 0.12, handleLean,
       handleDepth: 0.052, triggerTravel: 0.007,
     }), (scanner) => {
@@ -51,7 +51,7 @@ test("sets a barcode scanner grip and trigger from the stated handle and mass", 
 });
 
 test("lays the belt, the glass and the packing area along a checkout counter", (): void =>
-  readPart(RetailCheckout.part(), (counter) => {
+  readPart(AutoMovieArchetypeRetailCheckout.part(), (counter) => {
     // The ledge stands 25 cm before the body, and the bagging hook 22 cm past its end.
     counter.spans([-1.2, 0, -0.45], [1.425, 0.95, 0.7]);
     assert.ok(Math.abs(counter.weigh().mass - 85) <= 1e-9);
@@ -66,7 +66,7 @@ test("lays the belt, the glass and the packing area along a checkout counter", (
   }));
 
 test("runs goods along the belt of a checkout counter", (): void =>
-  readPart(RetailCheckout.part({ slats: 11 }), (counter) => {
+  readPart(AutoMovieArchetypeRetailCheckout.part({ slats: 11 }), (counter) => {
     counter.stands("slat0", [-0.9, 0.95, 0], [0, 1, 0]);
     counter.stands("slat10", [0.1, 0.95, 0]);
     // The first place comes where the last one was.
@@ -77,14 +77,14 @@ test("runs goods along the belt of a checkout counter", (): void =>
 
 test("refuses fractional, empty and unrepresentable counts of straight belt patches", () => {
   for (const slats of [2.5, 0, -1, 0x100000000])
-    refusePart(RetailCheckout.part({ slats }), /slats/);
+    refusePart(AutoMovieArchetypeRetailCheckout.part({ slats }), /slats/);
 });
 
 test("refuses a checkout counter without a length of belt", (): void =>
-  refusePart(RetailCheckout.part({ beltLength: 0 }), /positive/));
+  refusePart(AutoMovieArchetypeRetailCheckout.part({ beltLength: 0 }), /positive/));
 
 test("moves each default contact with its rib through the return and closing seam", () => {
-  const fixture = openPartFixture({ counter: RetailCheckout.part() });
+  const fixture = openPartFixture({ counter: AutoMovieArchetypeRetailCheckout.part() });
   try {
     // The belt wraps two rollers of 5 mm radius, 1.09 m apart.
     const lap = 2 * 1.09 + Math.PI * 0.01;
@@ -118,10 +118,10 @@ test("moves each default contact with its rib through the return and closing sea
 });
 
 test("runs the same slat by metres on the checkout model and part", () => {
-  const fixture = openPartFixture({ counter: RetailCheckout.part() });
+  const fixture = openPartFixture({ counter: AutoMovieArchetypeRetailCheckout.part() });
   try {
-    const counter = RetailCheckout.create({
-      kind: "checkoutCounter", ...RetailCheckout.REFERENCE.checkoutCounter,
+    const counter = AutoMovieArchetypeRetailCheckout.create({
+      kind: "checkoutCounter", ...AutoMovieArchetypeRetailCheckout.REFERENCE.checkoutCounter,
     });
     const sites = ["slat0", "slat22"];
     const reader = requireArchetypeFixture(
@@ -157,8 +157,8 @@ test("runs the same slat by metres on the checkout model and part", () => {
 
 test("keeps a custom checkout belt on its rollers across reverse travel and repeated laps", () => {
   const sizes = { length: 2.2, beltLength: 0.82, beltThickness: 0.02, height: 1, mass: 75 };
-  const counter = RetailCheckout.part(sizes);
-  const rounded = RetailCheckout.part({
+  const counter = AutoMovieArchetypeRetailCheckout.part(sizes);
+  const rounded = AutoMovieArchetypeRetailCheckout.part({
     ...sizes,
     drawings: {
       "body-top": { type: "bevel", width: 2.2, height: 0.04, depth: 0.9, inset: 0.004 },
@@ -178,8 +178,8 @@ test("keeps a custom checkout belt on its rollers across reverse travel and repe
     assert.deepEqual(fixture.weigh("stock"), fixture.weigh("rounded"));
     assert.ok(Math.abs(fixture.weigh("rounded").mass - 75) < 1e-8);
     const lap = 1.6 + 0.02 * Math.PI;
-    const model = RetailCheckout.create({
-      kind: "checkoutCounter", ...RetailCheckout.REFERENCE.checkoutCounter, ...sizes,
+    const model = AutoMovieArchetypeRetailCheckout.create({
+      kind: "checkoutCounter", ...AutoMovieArchetypeRetailCheckout.REFERENCE.checkoutCounter, ...sizes,
     });
     const reader = requireArchetypeFixture(
       fixture.compiler.model.prepare(model, { tables: ["site"], sites: ["slat0"] }),
@@ -206,11 +206,11 @@ test("keeps a custom checkout belt on its rollers across reverse travel and repe
   } finally {
     fixture.close();
   }
-  refusePart(RetailCheckout.part({ ...sizes, length: 1.85 }), /fit along the counter/);
+  refusePart(AutoMovieArchetypeRetailCheckout.part({ ...sizes, length: 1.85 }), /fit along the counter/);
 });
 
 test("carries belt grip ribs around the closed oval course as run advances", (): void => {
-  const fixture: IPartFixture = openPartFixture({ counter: RetailCheckout.part() });
+  const fixture: IPartFixture = openPartFixture({ counter: AutoMovieArchetypeRetailCheckout.part() });
   try {
     const scene = requireArchetypeFixture(
       fixture.compiler.model.product(
@@ -226,12 +226,12 @@ test("carries belt grip ribs around the closed oval course as run advances", ():
 });
 
 test("sizes three load surfaces from the installed belt while keeping the glass fixed", () => {
-  const counter = RetailCheckout.part({ slats: 3, beltLength: { dimension: "carry" } });
+  const counter = AutoMovieArchetypeRetailCheckout.part({ slats: 3, beltLength: { dimension: "carry" } });
   for (const [carry, width, centres] of [
     [0.9, 0.3, [-0.6, -0.3, 0]],
     [1.05, 0.35, [-0.725, -0.375, -0.025]],
   ] as const) {
-    const fitted = A.use(counter, {
+    const fitted = AutoMovieArchetypePart.use(counter, {
       draw: { family: "checkout", units: { carry: "m" }, fixed: { carry } },
     });
     const fixture = openPartFixture({ fitted });
@@ -260,7 +260,7 @@ test("sizes three load surfaces from the installed belt while keeping the glass 
 
 test("shares a shortened straight belt between one or three moving load patches", () => {
   for (const slats of [1, 3])
-    readPart(RetailCheckout.part({ slats, beltLength: 0.9 }), (counter) => {
+    readPart(AutoMovieArchetypeRetailCheckout.part({ slats, beltLength: 0.9 }), (counter) => {
       assert.deepEqual(counter.sites().filter((name) => name.startsWith("slat")),
         slats === 1 ? ["slat0"] : ["slat0", "slat1", "slat2"]);
       const centres = slats === 1 ? [-0.3] : [-0.6, -0.3, 0];

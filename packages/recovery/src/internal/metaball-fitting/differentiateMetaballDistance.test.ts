@@ -1,6 +1,6 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryMetaball } from "@automovie/geometry";
-import type { IAutoMovieMetaball, AutoMovieVector3Tuple as Point } from "@automovie/interface";
+import type { IAutoMovieMetaball, AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -19,7 +19,7 @@ describe("differentiateMetaballDistance", (): void => {
     return values.map(([x, y, z, size, excess]: number[], index: number): IAutoMovieMetaball.IBall =>
       createMetaball(`ball-${index}`, [x!, y!, z!], Math.exp(size!), 1 + Math.exp(excess!)));
   }
-  function read(values: number[][], point: Point): IMetaballDistance {
+  function read(values: number[][], point: AutoMovieVector3Tuple): IMetaballDistance {
     const balls: IAutoMovieMetaball.IBall[] = build(values);
     return readMetaballDistance(
       balls, AutoMovieGeometryMetaball.prepare({ version: 1, balls }), point, 10,
@@ -32,7 +32,7 @@ describe("differentiateMetaballDistance", (): void => {
       [[0.6, 0.9, 0.3], "field", 1],
       [[0.6, 0.5, 0.2], "field", -1],
       [[4, 0, 0], "ball", 1],
-    ] as [Point, IMetaballDistance["type"], number][]) {
+    ] as [AutoMovieVector3Tuple, IMetaballDistance["type"], number][]) {
       const distance: IMetaballDistance = read(unknowns, point);
       assert.deepEqual([distance.type, Math.sign(distance.value)], [type, sign]);
       const balls: IAutoMovieMetaball.IBall[] = build(unknowns);
@@ -55,7 +55,7 @@ describe("differentiateMetaballDistance", (): void => {
 
   test("leaves the visible sphere of a lone ball where its hardness changes", (): void => {
     const balls: IAutoMovieMetaball.IBall[] = [createMetaball("lone", [0, 0, 0], 2, 5)];
-    const point: Point = [0, 2, 0];
+    const point: AutoMovieVector3Tuple = [0, 2, 0];
     const distance: IMetaballDistance = readMetaballDistance(
       balls, AutoMovieGeometryMetaball.prepare({ version: 1, balls }), point, 10,
     );

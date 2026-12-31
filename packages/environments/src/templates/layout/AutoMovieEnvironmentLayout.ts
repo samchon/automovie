@@ -244,10 +244,10 @@ export namespace AutoMovieEnvironmentLayout {
     /**
      * Positive distance above and below each stop in metres. The landing doors
      * follow the car doors fully over the nearer half and taper to rest at the
-     * limit. Defaults to 0.35 m. For a custom profile, give rows of door gain
-     * against signed distance from the stop in metres.
+     * limit. For a custom profile, give rows of door gain against signed
+     * distance from the stop in metres.
      */
-    unlocking?: number | IAutoMovieRigCouplingSum.ITable;
+    unlocking: number | IAutoMovieRigCouplingSum.ITable;
 
     /** The shaft's and the landings' own sizes and faces. */
     build: ILiftBuild;

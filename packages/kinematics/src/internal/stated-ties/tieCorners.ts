@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedRig,
@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { prepareStatementPose } from "../least-work/prepareStatementPose";
 import { straysAcross } from "../least-work/straysAcross";
+import type { IPasses } from "../leg-solving/IPasses";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { sweepScene } from "../statement-measuring/sweepScene";
 import type { ITieGround } from "./ITieGround";
@@ -37,14 +38,21 @@ import { tieTolerance } from "./tieTolerance";
  * @param apart Least spacing between solved seconds in the span.
  */
 export function tieCorners(
-  props: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "reads" | "pieces" | "tracks">,
+  props: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "reads" | "pieces" | "tracks"> & {
+    /** The services of the request, whose weighing the tie shares. */
+    readonly passes?: Pick<IPasses, "weighRig">;
+  },
   number: number,
   { start, end }: IAutoMovieMotionInterval,
   worst: number,
   apart: number = 0,
 ): readonly number[] {
   const { staging, schedule: { seconds }, tracks = [] } = props;
-  const prepared: ITieGround | null = prepareTieGround(staging, number);
+  const prepared: ITieGround | null = prepareTieGround(
+    staging,
+    number,
+    props.passes?.weighRig,
+  );
   if (prepared === null || !prepared.valid || remembersTie(prepared)) return [];
   const { tie } = prepared;
   const law = tie.rig.couplings[0] as IAutoMovieResolvedRig.ISum | IAutoMovieResolvedRig.ITable;
@@ -97,7 +105,7 @@ export function tieCorners(
           staging.staging.tolerance.time
         )
           continue;
-        const slope = Room.slackOf(tie.rig, law, values).slopes.find(
+        const slope = AutoMovieGeometryRigRoomOperations.slackOf(tie.rig, law, values).slopes.find(
           (one) => one.leader === leader,
         );
         const jump: number = slope === undefined
@@ -132,7 +140,7 @@ export function tieCorners(
         return levelsBetween(rows, value - way, value + way).size > 0;
       });
       if (!isAtRow) continue;
-      const slack = ({ values }: IInstant): number => Room.slackOf(
+      const slack = ({ values }: IInstant): number => AutoMovieGeometryRigRoomOperations.slackOf(
         tie.rig,
         law,
         values,

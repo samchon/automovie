@@ -41,8 +41,8 @@ export function formedExtrusion(
   if (
     rows.length === 0 ||
     own.course ||
-    !(own.depth !== undefined &&
-    own.depth > 0)
+    own.depth === undefined ||
+    own.depth <= 0
   )
     return null;
   const rings = extrusionRings(own);

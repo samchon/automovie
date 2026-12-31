@@ -14,7 +14,7 @@ import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { prepareHumanAbdominalTrace } from "../../../executable/capture/prepareHumanAbdominalTrace";
 import { tellHumanSkinStage } from "../../../executable/capture/tellHumanSkinStage";
 import { createHumanCommissionedSubject } from "../../../executable/createHumanCommissionedSubject";
-import { subjects as shapeSubjects } from "../../../executable/shapeSubjects";
+import * as shapeSubjectsModule from "../../../executable/shapeSubjects";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 
 /**
@@ -77,7 +77,7 @@ export namespace subjects {
           };
           const id = `${name}.layers-${rectusAbdominisThickness}-${abdominalSubcutaneousFatThickness}`;
           const selected = { shape: name, parameters: variant };
-          offered[`${id}.trunk`] = shapeSubjects(variant)["shape.trunk"]!;
+          offered[`${id}.trunk`] = shapeSubjectsModule.subjects(variant)["shape.trunk"]!;
           offered[`${id}@mannequin`] = createHumanCommissionedSubject(id, "mannequin", selected, undefined, undefined, host);
           offered[`${id}@survey`] = traceSubject(id, selected, bends);
         }

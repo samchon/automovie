@@ -1,4 +1,4 @@
-import { AutoMovieGeometryLoftAssembly as Loft, AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
@@ -83,10 +83,10 @@ test("the pectoral fold crosses the trunk once on perpendicular cuts and meets t
     };
     const rows = fixture.rows.map((row) => row.map(([, y], k): AutoMovieVector3Tuple => {
       const angle = (k + phase) * 2 * Math.PI / row.length;
-      return [120 - half * M.cos(angle), y, half * M.sin(angle)];
+      return [120 - half * AutoMovieGeometryMath.cos(angle), y, half * AutoMovieGeometryMath.sin(angle)];
     }));
     const joined = joinHumanShoulders(trunk, [{ rows, joints, half }], { ...fixture.body, axillaHeight: 30 });
-    const wall = Loft.prepareDistance({
+    const wall = AutoMovieGeometryLoftAssembly.prepareDistance({
       rows: drawTrunk(joined.trunk), start: [0, 35, 0], end: [0, 185, 0], detail: 2.8,
     });
     const arm = joined.arms[0]!;
@@ -129,7 +129,7 @@ test("the pectoral fold crosses the trunk once on perpendicular cuts and meets t
       const edge = remaining(terminal);
       assert.ok(before - near > near - edge && near > edge);
       assert.ok(humanApproximation.direction(
-        V.sub(cut(terminal + 1), cut(terminal)),
+        AutoMovieGeometrySolidVector.sub(cut(terminal + 1), cut(terminal)),
         [1, slope, (peak[2] - half) / peak[0]],
       ));
       // Equal arcs from the two ends of the 45 degree transition
@@ -168,7 +168,7 @@ function pectoralCut(rows: joinHumanShoulders.IArm["rows"], slope: number, diago
       // Evaluate a shared edge in the same order from both faces.
       const [low, high] = first < 0 ? [p, q] : [q, p];
       const share = distance(low) / (distance(low) - distance(high));
-      hits.push(share === 1 ? high : V.add(low, V.scale(V.sub(high, low), share)));
+      hits.push(share === 1 ? high : AutoMovieGeometrySolidVector.add(low, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(high, low), share)));
     };
     edge(a, b);
     edge(b, c);
@@ -216,11 +216,11 @@ test("tilted pectoral facets keep one exit through a change of limiting bearing"
         // the cone gives tied normals. Bow it slightly either way as
         // the sampling phase passes the tie, keeping the ends fixed.
         const twist = Math.min(1, Math.max(0, (105 - level) / 45)) * 7.5;
-        const angle = M.radians(((k + wrap) % row.length + phase) * 360 / row.length + twist + epsilon);
+        const angle = AutoMovieGeometryMath.radians(((k + wrap) % row.length + phase) * 360 / row.length + twist + epsilon);
         const radius = half + (level - 100) / 60;
-        const z = M.sin(angle);
+        const z = AutoMovieGeometryMath.sin(angle);
         const flank = 0.5 * z - 1.075;
-        const side = Math.max(-M.cos(angle), flank + epsilon * (z - 0.4) ** 2);
+        const side = Math.max(-AutoMovieGeometryMath.cos(angle), flank + epsilon * (z - 0.4) ** 2);
         const x = 120 + radius * side;
         return [x, level + (x - 120) / 16, radius * z];
       }));
@@ -299,7 +299,7 @@ test("the shoulder wall shares bearings and keeps the same points where no layer
         const angle = (5 * k - 90) * Math.PI / 180;
         for (const point of column) {
           assert.deepEqual(point.skin, point.ribs);
-          assert.deepEqual(point.out, [M.cos(angle), 0, M.sin(angle)]);
+          assert.deepEqual(point.out, [AutoMovieGeometryMath.cos(angle), 0, AutoMovieGeometryMath.sin(angle)]);
         }
       }
       const layer = readHumanShoulderWall.at({ ...trunk.tube, bust: () => 4 }, trunk.tube.frame(2), 2, 0);
@@ -307,7 +307,7 @@ test("the shoulder wall shares bearings and keeps the same points where no layer
       for (const turn of [-405, -180, -17.5, 0, 71.25, 270, 360]) {
         const angle = turn * Math.PI / 180;
         const one = readHumanShoulderWall.at(trunk.tube, trunk.tube.frame(2), 2, turn);
-        assert.deepEqual(one.out, [M.cos(angle), 0, M.sin(angle)]);
+        assert.deepEqual(one.out, [AutoMovieGeometryMath.cos(angle), 0, AutoMovieGeometryMath.sin(angle)]);
         assert.deepEqual(one.skin, trunk.tube.at(2, turn));
       }
       return counted;
@@ -620,7 +620,7 @@ test("the trunk spaces closing rows on the buried skin and skips bearings above 
       bearing: ([x, , z], place) => {
         assert.ok(place > reach.tip);
         ++bearings;
-        const length = M.hypot(x, z);
+        const length = AutoMovieGeometryMath.hypot(x, z);
         return { direction: 0, out: [x / length, 0, z / length] };
       },
     },
@@ -631,7 +631,7 @@ test("the trunk spaces closing rows on the buried skin and skips bearings above 
   for (const [i, row] of sketch.rows.slice(1).entries()) {
     row.forEach(([x, y, z], k) => {
       const [a, b, c] = sketch.rows[i]![k]!;
-      assert.ok(M.hypot(x - a, y - b, z - c) <= step);
+      assert.ok(AutoMovieGeometryMath.hypot(x - a, y - b, z - c) <= step);
     });
   }
 });
@@ -696,14 +696,14 @@ test("the acromial section leaves the shoulder smoothly and meets the quadratic 
 function normalTurn(
   at: (row: number, column: number) => AutoMovieVector3Tuple,
 ): number {
-  const normal = (i: number) => V.cross(
-    V.sub(at(i, 1), at(i, -1)),
-    V.sub(at(i + 1, 0), at(i - 1, 0)),
+  const normal = (i: number) => AutoMovieGeometrySolidVector.cross(
+    AutoMovieGeometrySolidVector.sub(at(i, 1), at(i, -1)),
+    AutoMovieGeometrySolidVector.sub(at(i + 1, 0), at(i - 1, 0)),
   );
   const a = normal(0);
   const b = normal(1);
-  assert.ok(V.norm(a) > 0 && V.norm(b) > 0);
-  return M.atan2(V.norm(V.cross(a, b)), V.dot(a, b)) * 180 / Math.PI / V.norm(V.sub(at(1, 0), at(0, 0)));
+  assert.ok(AutoMovieGeometrySolidVector.norm(a) > 0 && AutoMovieGeometrySolidVector.norm(b) > 0);
+  return AutoMovieGeometryMath.atan2(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.cross(a, b)), AutoMovieGeometrySolidVector.dot(a, b)) * 180 / Math.PI / AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(at(1, 0), at(0, 0)));
 }
 
 test("Distinguish true curvature from a turning column on a flat surface", () => {
@@ -713,18 +713,18 @@ test("Distinguish true curvature from a turning column on a flat surface", () =>
     for (let i = 0; i < count; ++i) {
       const flat = (row: number, column: number): AutoMovieVector3Tuple => {
         ++reads;
-        return row <= 0 ? [i + column, row, 0] : [i + column + row * M.sin(angle), row * M.cos(angle), 0];
+        return row <= 0 ? [i + column, row, 0] : [i + column + row * AutoMovieGeometryMath.sin(angle), row * AutoMovieGeometryMath.cos(angle), 0];
       };
-      const first = V.sub(flat(0, 0), flat(-1, 0));
-      const second = V.sub(flat(1, 0), flat(0, 0));
-      const proxy = M.atan2(V.norm(V.cross(first, second)), V.dot(first, second)) * 180 / Math.PI;
+      const first = AutoMovieGeometrySolidVector.sub(flat(0, 0), flat(-1, 0));
+      const second = AutoMovieGeometrySolidVector.sub(flat(1, 0), flat(0, 0));
+      const proxy = AutoMovieGeometryMath.atan2(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.cross(first, second)), AutoMovieGeometrySolidVector.dot(first, second)) * 180 / Math.PI;
       assert.ok(Math.abs(proxy - 32.5) < 1e-10 && proxy > 15);
       assert.equal(normalTurn(flat), 0);
       for (const degrees of [14, 16]) {
         const theta = degrees * Math.PI / 180;
-        const radius = 0.5 / M.sin(theta / 2);
+        const radius = 0.5 / AutoMovieGeometryMath.sin(theta / 2);
         const actual = normalTurn((row, column) => [
-          i + column, radius * M.sin(row * theta), radius * M.cos(row * theta),
+          i + column, radius * AutoMovieGeometryMath.sin(row * theta), radius * AutoMovieGeometryMath.cos(row * theta),
         ]);
         assert.ok(Math.abs(actual - degrees) < 1e-10);
         assert.equal(actual <= 15, degrees === 14);
@@ -749,18 +749,18 @@ function checkShoulderStrips(rows: joinHumanShoulders.IArm["rows"], index: numbe
       // The opposite side supplies an interior direction even if the
       // section is tilted or the two halves differ.
       const across = (j + lower.length / 2) % lower.length;
-      const out = V.sub(a, V.scale(V.add(lower[across]!, upper[across]!), 0.5));
-      const up = V.sub(b, a);
-      const next = V.sub(c, d);
-      const bottom = V.sub(d, a);
-      const top = V.sub(c, b);
+      const out = AutoMovieGeometrySolidVector.sub(a, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(lower[across]!, upper[across]!), 0.5));
+      const up = AutoMovieGeometrySolidVector.sub(b, a);
+      const next = AutoMovieGeometrySolidVector.sub(c, d);
+      const bottom = AutoMovieGeometrySolidVector.sub(d, a);
+      const top = AutoMovieGeometrySolidVector.sub(c, b);
       for (const [one, two] of [
-        [V.cross(up, top), V.cross(next, bottom)],
-        [V.cross(up, bottom), V.cross(next, top)],
+        [AutoMovieGeometrySolidVector.cross(up, top), AutoMovieGeometrySolidVector.cross(next, bottom)],
+        [AutoMovieGeometrySolidVector.cross(up, bottom), AutoMovieGeometrySolidVector.cross(next, top)],
       ] as const) {
-        assert.ok(V.norm(one) > 0 && V.norm(two) > 0, `collapsed at ${i}/${j}`);
-        assert.ok(V.dot(out, one) > 0 && V.dot(out, two) > 0, `inverted at ${i}/${j}`);
-        assert.ok(V.dot(one, two) > 0, `folded at ${i}/${j}`);
+        assert.ok(AutoMovieGeometrySolidVector.norm(one) > 0 && AutoMovieGeometrySolidVector.norm(two) > 0, `collapsed at ${i}/${j}`);
+        assert.ok(AutoMovieGeometrySolidVector.dot(out, one) > 0 && AutoMovieGeometrySolidVector.dot(out, two) > 0, `inverted at ${i}/${j}`);
+        assert.ok(AutoMovieGeometrySolidVector.dot(one, two) > 0, `folded at ${i}/${j}`);
       }
     }
   }
@@ -773,8 +773,8 @@ function shoulderOutline(
 ): Float64Array {
   const outline = new Float64Array(to - from + 1).fill(-Infinity);
   const angle = view === "top" ? 0 : view * Math.PI / 180;
-  const cos = M.cos(angle);
-  const sin = M.sin(angle);
+  const cos = AutoMovieGeometryMath.cos(angle);
+  const sin = AutoMovieGeometryMath.sin(angle);
   // A linear support reaches its maximum on a triangle edge, including
   // the diagonal when the four corners are out of plane.
   const edge = (one: AutoMovieVector3Tuple, two: AutoMovieVector3Tuple): void => {
@@ -811,7 +811,7 @@ function shoulderRound(before: number, middle: number, after: number): number {
   const a = middle - before;
   const b = after - middle;
   if (9 + a * b <= 0) return 0;
-  return a === b ? Infinity : M.hypot(3, a) * M.hypot(3, b) * M.hypot(6, a + b) / (6 * Math.abs(b - a));
+  return a === b ? Infinity : AutoMovieGeometryMath.hypot(3, a) * AutoMovieGeometryMath.hypot(3, b) * AutoMovieGeometryMath.hypot(6, a + b) / (6 * Math.abs(b - a));
 }
 
 test("the shoulder round distinguishes a flat, a 3-4-5 arc and a reversing pair of chords", () => {
@@ -841,13 +841,13 @@ test.each(["heavyMan", "averageWoman", "averageMan", "jun"] as const)(
     const joined = joinHumanShoulders(source, [{ joints, rows: arm.rows, half: arm.half }], body);
     // The trunk rows tilt. Read the two curved parts independently,
     // before assembly can hide a second crossing behind the shoulder.
-    const distance = Loft.prepareDistance(draw.torso(joined.trunk));
+    const distance = AutoMovieGeometryLoftAssembly.prepareDistance(draw.torso(joined.trunk));
     const turns = [0.5857, 0.6365];
     const end = arm.places!.findIndex((place) => place >= 2);
     assert.ok(end > 0);
     const charts: number[] = [];
     for (let i = 0; i <= end; ++i) for (const turn of turns) charts.push(i, turn);
-    const points = Loft.sample({ ...arm, rows: joined.arms[0]! }, Float64Array.from(charts));
+    const points = AutoMovieGeometryLoftAssembly.sample({ ...arm, rows: joined.arms[0]! }, Float64Array.from(charts));
     const faults: string[] = [];
     const check = (line: number, at: (i: number) => AutoMovieVector3Tuple): void => {
       let exit: number | undefined;
@@ -917,9 +917,9 @@ test.each(["averageMan", "averageWoman", "luiza", "karim"] as const)(
     for (const [index, place] of bare.places!.entries()) {
       const point = source.tube.at(place, 0);
       if (point[1] < body.axillaHeight || point[1] >= body.acromialHeight) continue;
-      if (V.norm(V.sub(joined.trunk.tube.at(place, 0), point)) < 1e-9) continue;
+      if (AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(joined.trunk.tube.at(place, 0), point)) < 1e-9) continue;
       lifted = true;
-      assert.ok(bare.rows[index]!.some((p) => V.norm(V.sub(p, point)) < 1e-9), `shoulder support at ${place}`);
+      assert.ok(bare.rows[index]!.some((p) => AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(p, point)) < 1e-9), `shoulder support at ${place}`);
     }
     assert.ok(lifted, "the shoulder must lift a section above the armpit");
     const parts = [torso.rows, joined.arms[0]!];
@@ -943,12 +943,12 @@ test.each(["averageMan", "averageWoman", "luiza", "karim"] as const)(
       let where = 0;
       for (let i = 0; i <= 64; ++i) {
         const c = at(i + 1);
-        const first = V.sub(b, a);
-        const last = V.sub(c, b);
-        const twiceArea = V.norm(V.cross(first, last));
-        const radius = V.dot(first, last) <= 0 ? 0
+        const first = AutoMovieGeometrySolidVector.sub(b, a);
+        const last = AutoMovieGeometrySolidVector.sub(c, b);
+        const twiceArea = AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.cross(first, last));
+        const radius = AutoMovieGeometrySolidVector.dot(first, last) <= 0 ? 0
           : twiceArea === 0 ? Infinity
-          : V.norm(first) * V.norm(last) * V.norm(V.sub(c, a)) / (2 * twiceArea);
+          : AutoMovieGeometrySolidVector.norm(first) * AutoMovieGeometrySolidVector.norm(last) * AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(c, a)) / (2 * twiceArea);
         assert.ok(radius >= 0);
         if (radius < minimum) {
           minimum = radius;

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigLink,
@@ -50,12 +50,12 @@ export function readRigRelations(
     const { id } = relation;
     const tolerance: number = relation.type === "inside"
       ? relation.tolerance
-      : relation.tolerance ?? Reading.PLACEMENT_ACCURACY;
+      : relation.tolerance ?? AutoMovieGeometryRigReadingOperations.PLACEMENT_ACCURACY;
     const at: readonly (string | number)[] = ["relations", index];
     /** What keeps this relation from being asked. */
     const lacks: string[] = [];
     const untested = (missing: string): IRelationAsk => ({ id, tolerance, pairs: [], missing });
-    if (!(tolerance > 0) || tolerance === Infinity) {
+    if (tolerance <= 0 || tolerance === Infinity) {
       lacks.push("A length above 0 by which it may be missed.");
       errors.push(refuseAsking([...at, "tolerance"], {
         kind: "range", value: tolerance, expected: "A length above 0",
@@ -74,7 +74,7 @@ export function readRigRelations(
       const b: IRelationPiece = { name: relation.on, link: measure.b, solids: [], drawn: 0 };
       return { id, tolerance, pairs: [{ type: "measured", a, b, gap: 0, drawn: 0, measure }], missing: null };
     }
-    if (relation.gap - relation.gap !== 0) {
+    if (Math.abs(relation.gap) === Infinity) {
       lacks.push("A gap that a distance can have.");
       errors.push(refuseAsking([...at, "gap"], {
         kind: "range", value: relation.gap, expected: "A finite length",

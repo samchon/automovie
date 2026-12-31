@@ -28,22 +28,14 @@ export function solveStructuredRanks(
   }
   if (heavy > 0 && (light < 1e-100 || light > 1e100)) {
     const scale = Math.max(light, heavy / (Number.MAX_VALUE / 2));
-    const normalized = {
-      ...props,
-      weights: props.weights.map((cost) => cost / scale),
-    };
-    const answer = serveByLength(normalized, solveComponents);
-    // Only shortest-step pressures have the unit of the unknown costs.
-    let last = 0;
-    for (const [rank, misses] of answer.missed.entries())
-      if (misses.some((value) => Math.abs(value) > RANKED_LIMITS.missed))
-        last = rank;
-    return {
-      ...answer,
-      pressures: answer.pressures.map((loads, rank) =>
-        rank < last ? loads : loads.map((load) => load * scale),
-      ),
-    };
+    return serveByLength(
+      {
+        ...props,
+        weights: props.weights.map((cost) => cost / scale),
+        unit: scale,
+      },
+      solveComponents,
+    );
   }
   return serveByLength(props, solveComponents);
 }
@@ -210,6 +202,7 @@ function solveComponents(
     }
 
     const cProps = {
+      ...(props.work && { work: props.work }),
       size: cSize,
       ranks: cRanks,
       weights: cWeights,
@@ -415,7 +408,7 @@ function solveComponents(
 
   for (let c: number = 0; c < activeComps.length; ++c) {
     const { cols, globalRows, state } = activeComps[c]!;
-    if (pressures) finalizeComponentPressures(state, open, completedRanks);
+    if (pressures) finalizeComponentPressures(state, open, completedRanks, props.unit);
     const localStep: Float64Array = unreflectStep(state);
     for (let i: number = 0; i < cols.length; ++i)
       step[cols[i]!] = localStep[i]!;
@@ -477,9 +470,9 @@ function solveSingleComponent(
               : 0;
     } else {
       const beforeVector: Float64Array = state.vector.slice();
-      const beforeActive: number[] = state.active.slice();
-      const beforeMultipliers: number[] = state.multipliers.slice();
-      const beforeStatus: Uint8Array = state.status.slice();
+      let beforeActive: number[] = state.active.slice();
+      let beforeMultipliers: number[] = state.multipliers.slice();
+      let beforeStatus: Uint8Array = state.status.slice();
       const spec: IStructuredRank = ranks[rank]!;
       ended = rank === 0
         ? leastDistance(state, end)
@@ -488,6 +481,10 @@ function solveSingleComponent(
         const { changes } = state;
         state = loadStructuredRanks(props, false, undefined, false, ends, invSqrtWeights);
         state.changes = changes;
+        // A started row belongs to the state that is left behind.
+        beforeActive = [];
+        beforeMultipliers = [];
+        beforeStatus = state.status.slice();
         start = 0;
         ended = serveRank(state, start, end);
       }
@@ -535,7 +532,7 @@ function solveSingleComponent(
 
   let pressures: Float64Array | null = null;
   if (props.pressures !== false) {
-    finalizeComponentPressures(state, open, completedRanks);
+    finalizeComponentPressures(state, open, completedRanks, props.unit);
     pressures = completedRanks === rankCount
       ? state.pressures
       : state.pressures.map((value, row) =>
@@ -607,10 +604,12 @@ function lockAndSettle(
   if (hasMoreRanks && state.settled < state.size) settleRows(state);
 }
 
+/** Write what the ranks from the last missed one on cost the shortest step. Only these pressures count in `unit`. */
 function finalizeComponentPressures(
   state: IRankedState,
   open: number,
   completedRanks: number,
+  unit: number = 1,
 ): void {
   const { rows, rowFirst, rowLast, active, settled, size, vector, ends, factor } = state;
   const loads: Float64Array = new Float64Array(active.length);
@@ -645,8 +644,13 @@ function finalizeComponentPressures(
       loads[free[place]!] = balance[place]!;
   }
   const toRow: number = ends[completedRanks]!;
-  if (ends[open]! < toRow)
-    measurePressures(state, ends[open]!, toRow, vector, loads, 1);
+  const fromRow: number = ends[open]!;
+  if (fromRow >= toRow) return;
+  measurePressures(state, fromRow, toRow, vector, loads, 1);
+  if (unit === 1) return;
+  const { pressures } = state;
+  for (let row: number = fromRow; row < toRow; ++row)
+    pressures[row] = pressures[row]! * unit;
 }
 
 function unreflectStep(state: IRankedState): Float64Array {
@@ -798,10 +802,13 @@ function startFirst(state: IRankedState, rows: Int32Array): void {
 }
 
 interface IStructuredProps {
+  readonly work?: IRankedState["work"];
   readonly start?: readonly Int32Array[];
   readonly size: number;
   readonly ranks: readonly IStructuredRank[];
   readonly weights: Float64Array;
+  /** What `weights` were divided by, for the pressures of the shortest step. Absent, 1. */
+  readonly unit?: number;
   readonly rounds: number;
   /** Part of the unknowns' own size, whatever the rows count in, that may stay undone. */
   readonly tolerance?: number;

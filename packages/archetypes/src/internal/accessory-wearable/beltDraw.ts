@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAccessoryWearable as Belt } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
+import type { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { quotient } from "../authored-measures/quotient";
@@ -9,14 +9,14 @@ import { sum } from "../authored-measures/sum";
 import { ACCESSORY_UNITS } from "./ACCESSORY_UNITS";
 import { BELT_LAP } from "./BELT_LAP";
 
-type Dimension = Belt.Dimension;
+type Dimension = AutoMovieArchetypeAccessoryWearable.Dimension;
 
 /** The same buckle clearance, waist perimeter and tongue overlap in either belt declaration. */
 export function beltDraw(
-  room: number | Belt.IWaist | undefined,
+  room: number | AutoMovieArchetypeAccessoryWearable.IWaist | undefined,
   bar: number,
-  loop: Belt.ILoop,
-  tongue: Belt.ITongue,
+  loop: AutoMovieArchetypeAccessoryWearable.ILoop,
+  tongue: AutoMovieArchetypeAccessoryWearable.ITongue,
   lap: number = BELT_LAP,
 ): Pick<IAutoMovieModelDraw<Dimension>, "family" | "units" | "laws" | "constraints"> {
   const breadth = quantity("breadth");

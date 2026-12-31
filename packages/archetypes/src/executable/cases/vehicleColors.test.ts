@@ -4,17 +4,17 @@ import { describe, test } from "vitest";
 
 import { separateModelDrawings } from "../../internal/test/archetypes/separateModelDrawings";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
-import { AutoMovieArchetypeBicycle as Bicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
-import { AutoMovieArchetypeDragged as Dragged } from "../../models/vehicles/land/AutoMovieArchetypeDragged";
-import { AutoMovieArchetypeMotorcycle as Motorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
-import { AutoMovieArchetypePram as Pram } from "../../models/vehicles/land/AutoMovieArchetypePram";
-import { AutoMovieArchetypeSeatbeltTongue as SeatbeltTongue } from "../../models/vehicles/land/AutoMovieArchetypeSeatbeltTongue";
-import { AutoMovieArchetypeWheelchair as Wheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
-import { AutoMovieArchetypeCableCar as CableCar } from "../../models/vehicles/rail/AutoMovieArchetypeCableCar";
-import { AutoMovieArchetypeBoat as Boat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
-import { AutoMovieArchetypeCanoePaddle as CanoePaddle } from "../../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
-import { AutoMovieArchetypeDeck as Deck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
-import { AutoMovieArchetypeKayakPaddle as KayakPaddle } from "../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
+import { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
+import { AutoMovieArchetypeDragged } from "../../models/vehicles/land/AutoMovieArchetypeDragged";
+import { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
+import { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
+import { AutoMovieArchetypeSeatbeltTongue } from "../../models/vehicles/land/AutoMovieArchetypeSeatbeltTongue";
+import { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
+import { AutoMovieArchetypeCableCar } from "../../models/vehicles/rail/AutoMovieArchetypeCableCar";
+import { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import { AutoMovieArchetypeCanoePaddle } from "../../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
+import { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
+import { AutoMovieArchetypeKayakPaddle } from "../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
 import { BICYCLE_INPUTS } from "./internal/BICYCLE_INPUTS";
 import { MOTORCYCLE_INPUTS } from "./internal/MOTORCYCLE_INPUTS";
 import { PRAM_INPUTS } from "./internal/PRAM_INPUTS";
@@ -50,24 +50,24 @@ describe("colors of vehicles", () => {
   const standingFittings = { straps: 4, colors: all(STANDING_COLORS) };
   const ship = { ...all(AutoMovieArchetypeScenicShip.COLORS), hull: OWN };
   const made: Readonly<Record<string, IAutoMovieModelDeclaration<string, string>>> = {
-    bicycle: Bicycle.create({ ...BICYCLE_INPUTS, stem: 0.105, colors: all(Bicycle.COLORS) }),
-    motorcycle: Motorcycle.create({ ...MOTORCYCLE_INPUTS.motorcycle, model: "mt07", colors: all(Motorcycle.COLORS) }, 31),
-    scooter: Motorcycle.create({ ...MOTORCYCLE_INPUTS.scooter, colors: all(Motorcycle.COLORS) }, 31),
-    pram: Pram.create({ ...PRAM_INPUTS, colors: all(Pram.COLORS) }, 1),
-    tongue: SeatbeltTongue.create({ ...SeatbeltTongue.REFERENCE, colors: all(SeatbeltTongue.COLORS) }),
-    wheelchair: Wheelchair.create({
+    bicycle: AutoMovieArchetypeBicycle.create({ ...BICYCLE_INPUTS, stem: 0.105, colors: all(AutoMovieArchetypeBicycle.COLORS) }),
+    motorcycle: AutoMovieArchetypeMotorcycle.create({ ...MOTORCYCLE_INPUTS.motorcycle, model: "mt07", colors: all(AutoMovieArchetypeMotorcycle.COLORS) }, 31),
+    scooter: AutoMovieArchetypeMotorcycle.create({ ...MOTORCYCLE_INPUTS.scooter, colors: all(AutoMovieArchetypeMotorcycle.COLORS) }, 31),
+    pram: AutoMovieArchetypePram.create({ ...PRAM_INPUTS, colors: all(AutoMovieArchetypePram.COLORS) }, 1),
+    tongue: AutoMovieArchetypeSeatbeltTongue.create({ ...AutoMovieArchetypeSeatbeltTongue.REFERENCE, colors: all(AutoMovieArchetypeSeatbeltTongue.COLORS) }),
+    wheelchair: AutoMovieArchetypeWheelchair.create({
       kind: "selfPropelled", model: "ergo3-410-7",
       colors: { cloth: OWN, frame: OWN, alloy: OWN, lever: OWN, axle: OWN, rubber: OWN, plastic: OWN },
     }, 1),
-    harrow: Dragged.create({
+    harrow: AutoMovieArchetypeDragged.create({
       kind: "harrow", mass: 95, width: 1.2, length: 1.6, height: 0.18,
       barWidth: 0.05, barHeight: 0.06, tines: { bars: 3, each: 2 }, colors: { metal: OWN, wood: OWN },
     }),
-    cableCar: CableCar.create({ ...CableCar.REFERENCE, colors: all(CableCar.COLORS) }),
-    boat: Boat.create({ kind: "launch", thwarts: 3, colors: all(Boat.COLORS) }, 7),
-    deck: Deck.create({ length: 4, beam: 1.4, plate: 0.02, colors: all(Deck.COLORS) }),
-    canoePaddle: CanoePaddle.create({ colors: all(CanoePaddle.COLORS) }, 7),
-    kayakPaddle: KayakPaddle.create({ length: 2.4, gripSpacing: 0.54, colors: all(KayakPaddle.COLORS) }, 1),
+    cableCar: AutoMovieArchetypeCableCar.create({ ...AutoMovieArchetypeCableCar.REFERENCE, colors: all(AutoMovieArchetypeCableCar.COLORS) }),
+    boat: AutoMovieArchetypeBoat.create({ kind: "launch", thwarts: 3, colors: all(AutoMovieArchetypeBoat.COLORS) }, 7),
+    deck: AutoMovieArchetypeDeck.create({ length: 4, beam: 1.4, plate: 0.02, colors: all(AutoMovieArchetypeDeck.COLORS) }),
+    canoePaddle: AutoMovieArchetypeCanoePaddle.create({ colors: all(AutoMovieArchetypeCanoePaddle.COLORS) }, 7),
+    kayakPaddle: AutoMovieArchetypeKayakPaddle.create({ length: 2.4, gripSpacing: 0.54, colors: all(AutoMovieArchetypeKayakPaddle.COLORS) }, 1),
     aircraft: AutoMovieArchetypeAircraft.create({ ...AIR_INPUTS.aircraft, colors: all(AutoMovieArchetypeAircraft.COLORS) }, 1),
     helicopter: AutoMovieArchetypeHelicopter.create({ ...AIR_INPUTS.helicopter, colors: all(AutoMovieArchetypeHelicopter.COLORS) }, 1),
     spacecraft: AutoMovieArchetypeSpacecraft.create({ engines: true, colors: all(AutoMovieArchetypeSpacecraft.COLORS) }, 1),

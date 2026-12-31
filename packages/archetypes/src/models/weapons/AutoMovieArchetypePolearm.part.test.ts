@@ -10,17 +10,17 @@ import { rodPiece } from "../../internal/object-parts/rodPiece";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePolearm as Polearm } from "./AutoMovieArchetypePolearm";
+import { AutoMovieArchetypePolearm } from "./AutoMovieArchetypePolearm";
 
 /** A spear's shaft of 2.5 m by 2 cm. */
 const SHAFT_KG: number = MATTER_DENSITIES.wood * Math.PI * 0.01 * 0.01 * 2.5;
 
 // The heads of the Met and of Museum Wales, and the Royal Armouries' lance.
 test.each([
-  ["staff", Polearm.part({ kind: "staff" }), 1.4, 2.25],
-  ["spear with the Met's head", Polearm.part(), SHAFT_KG + 0.444, 2.5 + 0.54],
-  ["spear with the Welsh head", Polearm.part({ model: "walesIron" }), SHAFT_KG + 0.1417, 2.5 + 0.362],
-  ["lance", Polearm.part({ kind: "lance" }), 2.19, 2.76],
+  ["staff", AutoMovieArchetypePolearm.part({ kind: "staff" }), 1.4, 2.25],
+  ["spear with the Met's head", AutoMovieArchetypePolearm.part(), SHAFT_KG + 0.444, 2.5 + 0.54],
+  ["spear with the Welsh head", AutoMovieArchetypePolearm.part({ model: "walesIron" }), SHAFT_KG + 0.1417, 2.5 + 0.362],
+  ["lance", AutoMovieArchetypePolearm.part({ kind: "lance" }), 2.19, 2.76],
 ] as const)("stands the %s on its butt at its record's size and mass", (_, part, kg, height) =>
   assertObjectPart(part, { kg, size: [undefined, height, undefined] }),
 );
@@ -28,10 +28,10 @@ test.each([
 test("gives each polearm every place of its create", () => {
   const both = ["butt", "point", "shaftGrip", "tip"];
   for (const [name, part, sites] of [
-    ["staff", Polearm.part({ kind: "staff" }), both],
-    ["spear", Polearm.part(), both],
-    ["spear held by one hand", Polearm.part({ gripHeight: 1.4 }), [...both, "grip"]],
-    ["lance", Polearm.part({ kind: "lance" }), [...both, "grip"]],
+    ["staff", AutoMovieArchetypePolearm.part({ kind: "staff" }), both],
+    ["spear", AutoMovieArchetypePolearm.part(), both],
+    ["spear held by one hand", AutoMovieArchetypePolearm.part({ gripHeight: 1.4 }), [...both, "grip"]],
+    ["lance", AutoMovieArchetypePolearm.part({ kind: "lance" }), [...both, "grip"]],
   ] as const) {
     assert.deepEqual(Object.keys(part.sites!).sort(), [...sites].sort(), name);
     assert.deepEqual(Object.keys(part.controls ?? {}), [], name);
@@ -41,9 +41,9 @@ test("gives each polearm every place of its create", () => {
 test("couches a lance behind its balance and keeps its length under any head", () =>
   readObjects(
     {
-      lance: Polearm.part({ kind: "lance" }),
-      longer: Polearm.part({ kind: "lance", headLength: 0.277 }),
-      ahead: Polearm.part({ kind: "lance", gripHeight: 1 }),
+      lance: AutoMovieArchetypePolearm.part({ kind: "lance" }),
+      longer: AutoMovieArchetypePolearm.part({ kind: "lance", headLength: 0.277 }),
+      ahead: AutoMovieArchetypePolearm.part({ kind: "lance", gripHeight: 1 }),
     },
     ({ site, weigh }) => {
       assertTriple(site("lance", "tip").at, [0, 2.76, 0], "tip");
@@ -60,11 +60,11 @@ test("couches a lance behind its balance and keeps its length under any head", (
 test("weighs a changed polearm by its matter and its head's mass", () =>
   readObjects(
     {
-      stated: Polearm.part({ diameter: 0.03, kg: 2 }),
-      light: Polearm.part({ headMass: 0.3 }),
-      heavy: Polearm.part({ headMass: 0.6 }),
-      thicker: Polearm.part({ kind: "staff", diameter: 0.04 }),
-      own: Polearm.part({ headWidth: 0.048 }),
+      stated: AutoMovieArchetypePolearm.part({ diameter: 0.03, kg: 2 }),
+      light: AutoMovieArchetypePolearm.part({ headMass: 0.3 }),
+      heavy: AutoMovieArchetypePolearm.part({ headMass: 0.6 }),
+      thicker: AutoMovieArchetypePolearm.part({ kind: "staff", diameter: 0.04 }),
+      own: AutoMovieArchetypePolearm.part({ headWidth: 0.048 }),
     },
     ({ weigh }) => {
       const near = (id: string, kg: number, tolerance: number = 1e-9): void => {
@@ -96,7 +96,7 @@ test("takes another shaft and another head for a spear", () => {
       point: { at: [0, 0.05, 0], surface: { type: "point" } },
     },
   });
-  readObjects({ practice: Polearm.part({ length: 2, handle, head }) }, ({ site, weigh, extent }) => {
+  readObjects({ practice: AutoMovieArchetypePolearm.part({ length: 2, handle, head }) }, ({ site, weigh, extent }) => {
     assert.ok(Math.abs(weigh("practice").mass - 0.6) <= 1e-9);
     assertTriple(site("practice", "tip").at, [0, 2.05, 0], "tip");
     assertTriple(site("practice", "butt").at, [0, 0, 0], "butt");

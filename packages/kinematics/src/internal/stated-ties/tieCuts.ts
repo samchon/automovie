@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -44,13 +44,13 @@ export function tieCuts(
       knots.add(start);
       knots.add(start + seconds);
       const cubic: Float64Array = sumCubics(curves, factors, 0);
-      const first: number = Cubic.cubicValue(cubic, 0, 0);
-      const last: number = Cubic.cubicValue(cubic, 0, seconds);
+      const first: number = AutoMovieGeometryCubicPieceOperations.cubicValue(cubic, 0, 0);
+      const last: number = AutoMovieGeometryCubicPieceOperations.cubicValue(cubic, 0, seconds);
       let low: number = Math.min(first, last);
       let high: number = Math.max(first, last);
-      for (const turn of Cubic.cubicTurns(cubic, 0, 0, seconds)) {
+      for (const turn of AutoMovieGeometryCubicPieceOperations.cubicTurns(cubic, 0, 0, seconds)) {
         cuts.add(start + turn);
-        const value: number = Cubic.cubicValue(cubic, 0, turn);
+        const value: number = AutoMovieGeometryCubicPieceOperations.cubicValue(cubic, 0, turn);
         low = Math.min(low, value);
         high = Math.max(high, value);
       }

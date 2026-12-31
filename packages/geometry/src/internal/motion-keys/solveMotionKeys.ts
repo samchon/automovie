@@ -19,6 +19,10 @@ import { chooseMotionKeys } from "./chooseMotionKeys";
  * @param lanes How many values are solved at once, at least one. The asked value
  * never waits for a lane, so there is one more at times.
  * @param found Receives each key once nothing can change it, in their order.
+ * @param signals One list of numbers per pose, all of one length, that rise or dip
+ * where the value may leave its line, and stay exactly equal where nothing happens.
+ * @param bound The most that the value can miss the line between its own values at
+ * two poses anywhere between them, Infinity where nothing useful is proved.
  */
 export async function solveMotionKeys<T>(
   poses: readonly Float64Array[],
@@ -27,6 +31,8 @@ export async function solveMotionKeys<T>(
   tolerance: number,
   lanes: number,
   found: (key: IMotionKey<T>) => void,
+  signals?: readonly Float64Array[],
+  bound?: (from: number, to: number) => number,
 ): Promise<void> {
   const choice: ReturnType<typeof chooseMotionKeys<T>> = chooseMotionKeys(
     poses,
@@ -37,6 +43,8 @@ export async function solveMotionKeys<T>(
       for (const pose of early.keys()) if (pose < key.pose) early.delete(pose);
       found(key);
     },
+    signals,
+    bound,
   );
   /** The values that are solved or being solved and not asked for yet. */
   const early: Map<number, readonly [value: Promise<T>, need: () => void]> = new Map();

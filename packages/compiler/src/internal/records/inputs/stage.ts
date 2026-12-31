@@ -18,8 +18,10 @@ import { admitRoot } from "./admitRoot";
 import { indexEditedForest } from "./indexEditedForest";
 import { indexForest } from "./indexForest";
 import { matchesRoot } from "./matchesRoot";
+import type { measureEdit } from "./measureEdit";
 import { orderedIndex } from "./orderedIndex";
 import { rootKey } from "./rootKey";
+import { samePositions } from "./samePositions";
 import { snapshotRoot } from "./snapshotRoot";
 
 /**
@@ -36,6 +38,8 @@ export function stage(
   prior: IForest,
   change: IAutoMovieCompilerEdit | readonly IAutoMovieDeclaration[],
   stamp: number,
+  edits: IRootEdit[] = [],
+  meter?: ReturnType<typeof measureEdit>,
 ): IAutoMovieResult<IForest, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>, IForest> {
   const replace: boolean = Array.isArray(change);
   const batch: IAutoMovieCompilerEdit = replace
@@ -54,10 +58,9 @@ export function stage(
     }
     if (!items && !prior.admissions.size) return;
     const previous = prior.admissions.get(key);
-    if (previous === items || (previous && items && equalValues(previous, items))) return;
+    if (previous === items || (previous && items && equalValues(previous, items, false, meter?.debit))) return;
     (changes ??= new Map()).set(key, items);
   }
-  const edits: IRootEdit[] = [];
   let deltaBytes: number = 0;
   const touched: Map<string, readonly IAutoMovieCompilerLocation[]> = new Map();
   const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [];
@@ -67,6 +70,7 @@ export function stage(
     const items: readonly Pick<IAutoMovieDeclaration, "id" | "type">[] = batch[op] ??
       [];
     for (let index: number = 0; index < items.length; ++index) {
+      meter?.debit("dependencies");
       const item: Pick<IAutoMovieDeclaration, "id" | "type"> = items[index]!;
       const path: (string | number)[] = replace ? [index] : [op, index];
       const before: number = errors.length;
@@ -82,7 +86,7 @@ export function stage(
         ? undefined
         : existing !== undefined &&
             existing.clean &&
-            matchesRoot(existing, candidate, prior.brands, known, owner)
+            matchesRoot(existing, candidate, prior.brands, known, owner, meter)
           ? existing
           : snapshotRoot(
               prior.kinds,
@@ -94,6 +98,8 @@ export function stage(
               prior.brands,
               known,
               owner,
+              key,
+              meter,
             );
       const sound: boolean = errors.length === before;
       const rootTold: typeof errors = told.splice(0);
@@ -163,7 +169,7 @@ export function stage(
   if (changes) finalAdmissions = orderedIndex(prior.admissions, changes);
   else if (replace && (replacement || prior.admissions.size)) {
     const next = replacement ?? new Map<string, Findings>();
-    if (!sameAdmissions(prior.admissions, next)) finalAdmissions = orderedIndex(next);
+    if (!sameAdmissions(prior.admissions, next, meter)) finalAdmissions = orderedIndex(next);
   }
   const rootsSame: boolean = replace
     ? isSameOrder(prior.roots, roots!)
@@ -196,11 +202,12 @@ export function stage(
 function sameAdmissions(
   before: IForest["admissions"],
   after: IForest["admissions"],
+  meter: ReturnType<typeof measureEdit> | undefined,
 ): boolean {
   if (before.size !== after.size) return false;
   for (const [key, items] of before) {
     const other = after.get(key);
-    if (other === undefined || !equalValues(items, other)) return false;
+    if (other === undefined || !equalValues(items, other, false, meter?.debit)) return false;
   }
   return true;
 }
@@ -231,5 +238,5 @@ function unchanged(existing: IRoot, next: IRoot): boolean {
   if (existing.node.fields.size !== next.node.fields.size) return false;
   for (const [name, field] of next.node.fields)
     if (existing.node.fields.get(name) !== field) return false;
-  return existing.positions === next.positions;
+  return samePositions(existing, next);
 }

@@ -87,21 +87,22 @@ export function followMeasures(
       end: Math.min(schedule.seconds[to]!, written.interval.end),
     };
     // One that never lasts is not laid.
-    if (!(interval.start < interval.end)) continue;
+    if (interval.start >= interval.end) continue;
     tolerances ??= AutoMovieKinematicsMotionAddition.tolerate({
       staging, reads, schedule, pieces: stated, additions: Int32Array.from(numbers), tolerance: staging.staging.tolerance,
     });
     const allowed: number = tolerances.find(
       ({ addition }) => addition === number,
     )!.factor;
-    const preparedStaging = (surfaced ??= passes.prepareSurfaces(staging));
+    surfaced ??= passes.prepareSurfaces(staging);
     measureContext ??= createContext(
-      { staging: preparedStaging, schedule, motion: written, tracks },
+      { staging: surfaced, schedule, motion: written, tracks },
       null,
+      passes.weighRig,
     );
     const traced: ReturnType<typeof traceMotion> = traceMotion(
       {
-        staging: preparedStaging,
+        staging: surfaced,
         schedule,
         motion: written,
         tracks,

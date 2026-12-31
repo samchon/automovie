@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieStagingUnit,
   IAutoMovieMotionInterval,
@@ -79,7 +80,7 @@ export function sourceSlip(
       if ("type" in end) return end;
       const vx0: number = end.placeRate[0]!;
       const vz0: number = end.placeRate[2]!;
-      if (corners === null) return Math.hypot(vx0, vz0);
+      if (corners === null) return AutoMovieGeometryMath.hypot(vx0, vz0);
       const axx: number = end.axesRate[0]!;
       const axz: number = end.axesRate[2]!;
       const ayx: number = end.axesRate[3]!;
@@ -91,13 +92,13 @@ export function sourceSlip(
         ayx === 0 && ayz === 0 &&
         azx === 0 && azz === 0
       )
-        return Math.hypot(vx0, vz0);
+        return AutoMovieGeometryMath.hypot(vx0, vz0);
       let peak: number = 0;
       for (let i: number = 0; i < corners.length; ++i) {
         const { x, y, z } = corners[i]!;
         const vx: number = vx0 + x * axx + y * ayx + z * azx;
         const vz: number = vz0 + x * axz + y * ayz + z * azz;
-        const s: number = Math.hypot(vx, vz);
+        const s: number = AutoMovieGeometryMath.hypot(vx, vz);
         if (s > peak) peak = s;
       }
       return peak;
@@ -126,7 +127,7 @@ function patchPointsOf(
   let radius: number = 0;
   for (let i: number = 0; i < surface.points.length; ++i) {
     const { x, y, z } = surface.points[i]!;
-    const r: number = Math.hypot(x, y, z);
+    const r: number = AutoMovieGeometryMath.hypot(x, y, z);
     if (r > radius) radius = r;
   }
   return { points: surface.points, radius };

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { throwsError } from "@automovie/config";
+import { adjacentFloat64 } from "../../internal/binary64/binary64Operations/adjacentFloat64";
+import { powerOfTwo } from "../../internal/binary64/binary64Operations/powerOfTwo";
 import { AutoMovieGeometryMeshCrossingQuery } from "./AutoMovieGeometryMeshCrossingQuery";
 import type { IAutoMovieMesh, IAutoMovieMeshCrossing } from "@automovie/interface";
 
@@ -510,6 +512,95 @@ describe("AutoMovieGeometryMeshCrossingQuery", () => {
       );
   });
 
+  test("gives the same answers to a prepared subject, a raw one and an existence question", (): void => {
+    const mesh = (positions: number[]): IAutoMovieMesh => ({
+      positions, indices: null, normals: null, uvs: null, skin: null,
+    });
+    // Twelve floor tiles of 2 m, in two rows. Blades stand in the first row, the
+    // second through two tiles, and one patch lies in the plane of the other row.
+    const tiles: number[] = [];
+    for (let i = 0; i < 6; ++i)
+      for (const y of [0, 2]) tiles.push(2 * i, y, 0, 2 * i + 2, y, 0, 2 * i, y + 2, 0);
+    const blade = (x: number, y: number, end: number): number[] =>
+      [x, y, -1, x, y, 1, end, y, 1];
+    const subject: number[] = [
+      ...blade(0.5, 0.5, 0.75), ...blade(4.25, 0.25, 9.5), ...blade(40, 0.5, 41),
+      6.25, 2.25, 0, 6.75, 2.25, 0, 6.25, 2.75, 0,
+    ];
+    const target = AutoMovieGeometryMeshCrossingQuery.prepare(mesh(tiles));
+    // The tile at x = 2 i has the ordinal 2 i in the first row and 2 i + 1 in the other.
+    // The second blade meets the floor from x = 4.25 to its slanted edge at 6.875.
+    const complete: IAutoMovieMeshCrossing[] = [
+      { triangle: 0, other: 0, coplanar: false },
+      { triangle: 1, other: 4, coplanar: false },
+      { triangle: 1, other: 6, coplanar: false },
+      { triangle: 3, other: 7, coplanar: true },
+    ];
+    const accept = (): boolean => true;
+    const refuse = (): boolean => false;
+    for (const shift of [0, 100]) {
+      const positions = subject.map((value, k) => k % 3 === 1 ? value + shift : value);
+      const raw = mesh(positions);
+      const prepared = AutoMovieGeometryMeshCrossingQuery.prepare(raw);
+      const every = shift === 0 ? complete : [];
+      const single = every.filter((hit) => hit.other !== 6);
+      for (const [options, expected] of [
+        [undefined, single],
+        [{ interiorTolerance: 1e-3 }, single],
+        [{ allPairs: true }, every],
+        [{ allPairs: true, acceptTransversePoint: accept }, every],
+      ] as const) {
+        assert.deepEqual(target.measure(raw, options), expected);
+        assert.deepEqual(target.measure(prepared, options), expected);
+        assert.equal(target.crosses(raw, options), shift === 0);
+        assert.equal(target.crosses(prepared, options), shift === 0);
+      }
+      // A classifier that refuses every point leaves the patch in the plane alone.
+      const flat = { allPairs: true, acceptTransversePoint: refuse };
+      assert.deepEqual(target.measure(prepared, flat), every.filter((hit) => hit.coplanar));
+      assert.equal(target.crosses(prepared, flat), shift === 0);
+    }
+  });
+
+  test("keeps every kind of contact at both ends of the size range", (): void => {
+    const floor: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+    const kinds: readonly (readonly [string, number[], boolean | null])[] = [
+      ["through", [0.25, 0.25, -1, 0.25, 0.25, 1, 0.75, 0.25, 1], false],
+      ["just through", [0.25, 0.25, -(2 ** -40), 0.25, 0.25, 1, 0.75, 0.25, 1], false],
+      ["resting", [0.25, 0.25, 0, 0.25, 0.25, 1, 0.75, 0.25, 1], null],
+      ["just above", [0.25, 0.25, 2 ** -40, 0.25, 0.25, 1, 0.75, 0.25, 1], null],
+      ["parallel above", [0.125, 0.125, 0.25, 0.5, 0.125, 0.25, 0.125, 0.5, 0.25], null],
+      ["parallel just above", [0.125, 0.125, 2 ** -40, 0.5, 0.125, 2 ** -40, 0.125, 0.5, 2 ** -40], null],
+      ["in the plane", [0.5, -0.5, 0, 0.5, 0.25, 0, 1.5, 0.25, 0], true],
+      ["beside in the plane", [0.75, 0.75, 0, 1.5, 0.75, 0, 0.75, 1.5, 0], null],
+      ["shared edge", [0, 0, 0, 1, 0, 0, 0, 0, 1], null],
+    ];
+    for (const exponent of [-300, -200, 0, 200, 300]) {
+      const size: number = powerOfTwo(exponent);
+      const mesh = (positions: number[]): IAutoMovieMesh => ({
+        positions: positions.map((value) => value * size),
+        indices: null, normals: null, uvs: null, skin: null,
+      });
+      const target = AutoMovieGeometryMeshCrossingQuery.prepare(mesh(floor));
+      for (const [label, corners, coplanar] of kinds) {
+        const name = `${label} at 2^${exponent}`;
+        const expected: IAutoMovieMeshCrossing[] =
+          coplanar === null ? [] : [{ triangle: 0, other: 0, coplanar }];
+        const subject = mesh(corners);
+        assert.deepEqual(AutoMovieGeometryMeshCrossingQuery.measure(subject, mesh(floor)), expected, name);
+        assert.deepEqual(target.measure(AutoMovieGeometryMeshCrossingQuery.prepare(subject)), expected, name);
+        assert.equal(target.crosses(subject), coplanar !== null, name);
+        // The shared edge joins the two faces of one mesh, which are neighbours then.
+        const both = mesh([...floor, ...corners]);
+        assert.deepEqual(
+          AutoMovieGeometryMeshCrossingQuery.prepareSelf(both)(both.positions).crossings,
+          expected.map((hit) => ({ ...hit, other: 1 })),
+          `${name}, in one mesh`,
+        );
+      }
+    }
+  });
+
   test("rebinds its prepared hierarchy to new positions without changing the original reads", (): void => {
     function mesh(positions: number[], indices: number[] | null): IAutoMovieMesh {
       return {
@@ -585,6 +676,30 @@ describe("AutoMovieGeometryMeshCrossingQuery", () => {
         }),
       /interior tolerance/,
     );
+  });
+
+  test("prepareSelf compares the facing gap before rounding its square or its length", (): void => {
+    // The first sheet ends at x = 0. The second starts at x = offset, one unit higher.
+    const sheets = (offset: number): number[] => [
+      0, 0, 0, 0, 1, 0, -1, 0, 0,
+      offset, 0, 1, offset, 1, 1, 1, 0, 1,
+    ];
+    const measure = AutoMovieGeometryMeshCrossingQuery.prepareSelf({
+      positions: sheets(0), indices: null, normals: null, uvs: null, skin: null,
+    });
+    for (const exponent of [0, -600, 600, 0]) {
+      const size: number = powerOfTwo(exponent);
+      const at: number[] = sheets(0).map((value) => value * size);
+      const above: number = adjacentFloat64(size, true);
+      const pair = [{ triangle: 0, other: 1, distance: size }];
+      assert.deepEqual(measure(at, { margin: size }).facing, pair);
+      assert.deepEqual(measure(at, { margin: Infinity }).facing, pair);
+      assert.deepEqual(measure(at, { margin: adjacentFloat64(size, false) }).facing, []);
+      // sqrt(1 + 2^-54) lies strictly between 1 and the midpoint to its successor.
+      const past: number[] = sheets(powerOfTwo(-27)).map((value) => value * size);
+      assert.deepEqual(measure(past, { margin: size }).facing, []);
+      assert.deepEqual(measure(past, { margin: above }).facing, pair);
+    }
   });
 
   test("prepareSelf reports self-crossings, facing pairs, observer vertices and refuses invalid options", (): void => {

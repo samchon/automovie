@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedReads,
@@ -51,7 +51,7 @@ export function keptDirections(props: {
       directions = directionsBetween(placed.value[0]!.at, placed.value[1]!.at);
       if (values.length > 1) (measured ??= new Map()).set(moment, directions);
     }
-    const index: number = Reading.DIRECTION_NAMES.indexOf(of.direction);
+    const index: number = AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.indexOf(of.direction);
     six[index] = directions[index]!;
   }
   return { success: true, value: six };

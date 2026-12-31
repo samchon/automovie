@@ -1,7 +1,9 @@
 import type { IAutoMovieFont, IAutoMovieFontGlyph } from "@automovie/interface";
+import { nclose, ulps } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { makeRng } from "../test/engine/makeRng";
 import { buildTextGeometry } from "./buildTextGeometry";
 import { layoutText } from "./layoutText";
 
@@ -138,5 +140,122 @@ describe("typography-layout Q4 and Q19", (): void => {
     });
     assert.equal(noKern.success, true);
     assert.ok(Math.abs(noKern.value!.lines[0]!.width - 1.2) < 1e-9);
+  });
+});
+
+/** What a layout has to give, in whole font units. */
+interface IWholeLines {
+  lines: { width: number; glyphs: { codePoint: number; x: number }[] }[];
+  wide: string[];
+  missing: number[];
+}
+
+/**
+ * Fill lines by measuring each whole candidate line anew. A piece is a word with
+ * the space or the hyphen after it, and no line may break elsewhere.
+ */
+function fillWholeLines(font: IAutoMovieFont, pieces: readonly string[], room: number): IWholeLines {
+  const glyphs = new Map(font.glyphs.map((glyph) => [glyph.codePoint, glyph]));
+  const kerning = new Map(font.kerning.map(({ left, right, value }) => [`${left} ${right}`, value]));
+  const measure = (text: string): IWholeLines["lines"][number] => {
+    const line: IWholeLines["lines"][number] = { width: 0, glyphs: [] };
+    for (const character of text) {
+      const codePoint: number = character.codePointAt(0)!;
+      const glyph = glyphs.get(codePoint);
+      if (glyph === undefined) continue;
+      const before = line.glyphs.at(-1);
+      if (before !== undefined) line.width += kerning.get(`${before.codePoint} ${codePoint}`) ?? 0;
+      line.glyphs.push({ codePoint, x: line.width });
+      line.width += glyph.advance;
+    }
+    return line;
+  };
+  const texts: string[] = [];
+  for (const piece of pieces) {
+    const candidate: string = (texts.at(-1) ?? "") + piece;
+    if (texts.length !== 0 && measure(candidate.trimEnd()).width <= room) texts[texts.length - 1] = candidate;
+    else texts.push(piece);
+  }
+  const drawn: string[] = texts.map((text) => text.trimEnd());
+  const lines = drawn.map(measure);
+  return {
+    lines,
+    wide: drawn.filter((_, at) => lines[at]!.width > room),
+    missing: [...new Set(Array.from(drawn.join(""), (character) => character.codePointAt(0)!))]
+      .filter((codePoint) => !glyphs.has(codePoint)),
+  };
+}
+
+describe("layoutText against whole candidate lines", (): void => {
+  test("lines, places and ordered findings agree in boxes of whole units", (): void => {
+    const random: () => number = makeRng(0x1a7e);
+    const font: IAutoMovieFont = makeFont();
+    let wrapped: number = 0;
+    let told: number = 0;
+    for (let round: number = 0; round < 300; ++round) {
+      const count: number = 1 + Math.floor(8 * random());
+      const pieces: string[] = Array.from({ length: count }, (_, at: number): string => {
+        // The font maps neither y nor z.
+        const word: string = Array.from({ length: 1 + Math.floor(5 * random()) },
+          (): string => "aaAAVVyz"[Math.floor(8 * random())]!).join("");
+        return at === count - 1 ? word : word + (random() < 0.5 ? " " : "-");
+      });
+      // Advances and kerning are multiples of 50 units, so many lines end at the edge.
+      const room: number = 50 * (1 + Math.floor(100 * random()));
+      const expected: IWholeLines = fillWholeLines(font, pieces, room);
+      const actual = layoutText({ font, text: pieces.join(""), size: 1, box: { width: room / 1000, height: 100 } });
+      const { lines, glyphs } = actual.value!;
+      assert.equal(lines.length, expected.lines.length);
+      // At most 48 letters add an advance and a kerning, each rounded within a line below 64 m.
+      const rounding: number = ulps(32, 5 * 48);
+      for (const [at, line] of expected.lines.entries()) {
+        assert.ok(nclose(lines[at]!.width, line.width / 1000, rounding));
+        const set = glyphs.filter((glyph) => glyph.line === at);
+        assert.deepEqual(set.map(({ codePoint }) => codePoint), line.glyphs.map(({ codePoint }) => codePoint));
+        for (const [k, { x }] of line.glyphs.entries())
+          assert.ok(nclose(set[k]!.x, x / 1000, rounding));
+      }
+      const errors = actual.success ? [] : actual.errors;
+      assert.deepEqual(errors.map(({ value }) => {
+        const { word, codePoint } = value as { word?: string; codePoint?: number };
+        return word ?? codePoint;
+      }), [...expected.wide, ...expected.missing]);
+      if (lines.length > 1) ++wrapped;
+      if (expected.wide.length !== 0 && expected.missing.length !== 0) ++told;
+    }
+    assert.ok(wrapped > 0 && told > 0);
+  });
+
+  test("a line reads each advance twice at most, where measuring whole candidates reads more", (): void => {
+    for (const count of [10, 20]) {
+      let reads: number = 0;
+      const font: IAutoMovieFont = makeFont(() => { ++reads; });
+      const pieces: string[] = Array.from({ length: count }, (_, at) => at === count - 1 ? "aa" : "aa ");
+      const text: string = pieces.join("");
+      const actual = layoutText({ font, text, size: 1, box: { width: 100, height: 10 } });
+      assert.ok(actual.success);
+      const bound: number = 2 * text.length;
+      assert.ok(reads > 0 && reads <= bound, `${reads} of ${bound}`);
+      reads = 0;
+      const expected: IWholeLines = fillWholeLines(font, pieces, 100_000);
+      assert.ok(reads > bound, `${reads} of ${bound}`);
+      assert.ok(nclose(actual.value.lines[0]!.width, expected.lines[0]!.width / 1000, ulps(32, 5 * text.length)));
+    }
+  });
+
+  test("a line as wide as its box fits, also when its kerning takes back a wider sum", (): void => {
+    const font: IAutoMovieFont = {
+      ...makeFont(),
+      glyphs: [makeSquareGlyph(97, 100), makeSquareGlyph(88, 1e9), makeSquareGlyph(89, 0)],
+      kerning: [{ left: 88, right: 89, value: -1e9 }],
+    };
+    const fits = (text: string, width: number): boolean =>
+      layoutText({ font, text, size: 1, box: { width, height: 10 } }).success;
+    for (let count: number = 1; count <= 9; ++count)
+      for (const tail of ["", "XY"]) {
+        const text: string = "a".repeat(count) + tail;
+        assert.ok(fits(text, count / 10), text);
+        assert.ok(!fits(text, count / 10 - 1e-6), text);
+      }
   });
 });

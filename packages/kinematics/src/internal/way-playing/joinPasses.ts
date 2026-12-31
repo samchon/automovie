@@ -82,8 +82,8 @@ function timePass(
   // A pass that is cut short ends on its way, and so does one whose last moment never comes.
   if (
     points.at(-1) !== ends ||
-    !(begins < ends &&
-    ends < Infinity) ||
+    begins >= ends ||
+    ends === Infinity ||
     [...points, ...keys].some((
     second,
   ) => second > ends)

@@ -1,11 +1,11 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { easePinnedHeights } from "../leg-solving/easePinnedHeights";
@@ -45,8 +45,8 @@ import { solveMassRate } from "./solveMassRate";
 import { sortSeconds } from "./sortSeconds";
 import { stepMassDrive } from "./stepMassDrive";
 
-const NONE: Vector = { x: 0, y: 0, z: 0 };
-const [X, Y, Z]: readonly [Vector, Vector, Vector] = [
+const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+const [X, Y, Z]: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] = [
   { x: 1, y: 0, z: 0 },
   { x: 0, y: 1, z: 0 },
   { x: 0, y: 0, z: 1 },
@@ -105,7 +105,7 @@ export function layMassTrack(
   burdens: (
     second: number,
     side: AutoMovieCompilerSide,
-    centre: Vector,
+    centre: IAutoMovieVector3,
   ) => readonly IMassBurden[],
   leads: readonly (readonly IMassLed[])[],
   lowered: readonly number[] = [],
@@ -138,7 +138,7 @@ export function layMassTrack(
       (level ? law === "free" : law !== "borne");
   };
   const wanted = groupMassWants(seconds, wants, near, (one) =>
-    one.along.some(({ direction }) => V.length(only(direction)) > ASIDE),
+    one.along.some(({ direction }) => AutoMovieGeometryVector3.length(only(direction)) > ASIDE),
   );
   /** The stretch that begins at a key, with all that sets in there. */
   const entered: readonly (IMassStretch | null)[] = seconds.map((_, key) =>
@@ -176,12 +176,12 @@ export function layMassTrack(
       stops.asked[key] = wanted[key]!.length ? key : stops.asked[key - 1]!;
   }
   const isAnchor = (key: number): boolean => anchors[key] === key;
-  const kicks: readonly Vector[] = entered.map((one) =>
+  const kicks: readonly IAutoMovieVector3[] = entered.map((one) =>
     (one
       ? only(
-          V.scale(
+          AutoMovieGeometryVector3.scale(
             one.pushes.reduce(
-              (sum, { impulse }) => V.add(sum, frame.enter(impulse)),
+              (sum, { impulse }) => AutoMovieGeometryVector3.add(sum, frame.enter(impulse)),
               NONE,
             ),
             1 / one.source.mass,
@@ -191,10 +191,10 @@ export function layMassTrack(
   );
 
   // Each key has a place and a rate before what joins and pushes there, and one behind it.
-  const comes: Vector[] = [only(start.place)];
-  const goes: Vector[] = [];
-  const arrives: (Vector | null)[] = [only(start.rate)];
-  const leaves: (Vector | null)[] = [];
+  const comes: IAutoMovieVector3[] = [only(start.place)];
+  const goes: IAutoMovieVector3[] = [];
+  const arrives: (IAutoMovieVector3 | null)[] = [only(start.rate)];
+  const leaves: (IAutoMovieVector3 | null)[] = [];
   const drives: IDrive[] = [];
   /** Whether the reach of the chains leaves the height at a key as it comes. */
   const unbound: boolean[] = [];
@@ -209,12 +209,12 @@ export function layMassTrack(
     if (key === origin || !temporary.has(seconds[key]!)) standing = key;
     if (!isDriven(key)) {
       const next: number = key + 1;
-      const aimed: Vector = aim(key, next);
-      const low: Vector = isAnchor(next) ? aimed : lower(key, next, aimed);
+      const aimed: IAutoMovieVector3 = aim(key, next);
+      const low: IAutoMovieVector3 = isAnchor(next) ? aimed : lower(key, next, aimed);
       comes[next] =
         next === count && end ? only(end.place) : meetLeads(next, settle(next, low));
       unbound[next] =
-        level !== null && !base && aimed.y <= caps[next]! && V.distance(comes[next]!, low) <= close;
+        level !== null && !base && aimed.y <= caps[next]! && AutoMovieGeometryVector3.distance(comes[next]!, low) <= close;
       arrives[next] = next === count && end ? only(end.rate) : null;
       enter(next);
       if (isAnchor(next) || entered[next]?.joins.length) origin = next;
@@ -225,7 +225,7 @@ export function layMassTrack(
     while (last < count && isDriven(last)) ++last;
     const run: readonly IDrive[] = findRun(key, last);
     leaves[key] = run[0]!.goes.rate;
-    arrives[key] = V.subtract(leaves[key]!, kicks[key]!);
+    arrives[key] = AutoMovieGeometryVector3.subtract(leaves[key]!, kicks[key]!);
     for (const one of run.slice(1)) {
       comes[one.key] = one.comes.place;
       arrives[one.key] = one.comes.rate;
@@ -336,7 +336,7 @@ export function layMassTrack(
             if (!fixed && axis !== "y") break;
             if (terms[2]![axis] === 0 && terms[3]![axis] === 0) continue;
             const component = Float64Array.from(terms, (one) => one[axis]);
-            const { leastAt, greatestAt } = Cubic.cubicRange(component, 0, 0, 1);
+            const { leastAt, greatestAt } = AutoMovieGeometryCubicPieceOperations.cubicRange(component, 0, 0, 1);
             if (0 < leastAt && leastAt < 1) samples.add(from + (to - from) * leastAt);
             if (axis !== "y" && 0 < greatestAt && greatestAt < 1)
               samples.add(from + (to - from) * greatestAt);
@@ -376,13 +376,13 @@ export function layMassTrack(
     });
   }
 
-  function only({ x, y, z }: Vector): Vector {
+  function only({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 {
     return level ? { x: 0, y, z: 0 } : { x, y: 0, z };
   }
 
   /** Whether a run of keys ends at one between two others: a contact at the root sets in, or the speed jumps by a push or by what carries the mass. */
   function breaks(key: number): boolean {
-    return setsIn(key) || V.length(kicks[key]!) > 0 || V.distance(
+    return setsIn(key) || AutoMovieGeometryVector3.length(kicks[key]!) > 0 || AutoMovieGeometryVector3.distance(
       carriedAt(key - 1, seconds[key]!, "left").rate,
       carriedAt(key, seconds[key]!, "right").rate,
     ) > close;
@@ -410,12 +410,12 @@ export function layMassTrack(
   }
 
   /** Where what carries the mass is at a key, as seen before it. */
-  function carriedBefore(key: number): Vector {
+  function carriedBefore(key: number): IAutoMovieVector3 {
     return carriedAt(Math.max(0, key - 1), seconds[key]!, "left").place;
   }
 
   /** Complete a level place by its height, or a height by its level place. */
-  function complete(key: number, place: Vector): Vector {
+  function complete(key: number, place: IAutoMovieVector3): IAutoMovieVector3 {
     if (level) {
       const { place: { x, z } }: IMassPoint = level.read(seconds[key]!, "left");
       return { x, y: place.y, z };
@@ -429,22 +429,22 @@ export function layMassTrack(
     return start.place.y + share * ((end ?? start).place.y - start.place.y);
   }
 
-  function pull(key: number, place: Vector): Vector {
+  function pull(key: number, place: IAutoMovieVector3): IAutoMovieVector3 {
     const own: readonly IMassWant[] = wanted[key]!;
     if (!own.length) return place;
     if (level) return only(raiseMassPlace(complete(key, place), own));
     // A lean already follows the level part of a slanted wish. Project from the
     // preceding anchor along that part, so the height still to be raised does not move it twice.
-    const first: Vector | undefined = leadAt(key) ? goes[origin] : undefined;
-    const before: Vector = own.flatMap(({ along }) => along).reduce(
-      (from: Vector, { direction }) => {
-        const part: Vector = only(direction);
-        const square: number = V.dot(part, part);
+    const first: IAutoMovieVector3 | undefined = leadAt(key) ? goes[origin] : undefined;
+    const before: IAutoMovieVector3 = own.flatMap(({ along }) => along).reduce(
+      (from: IAutoMovieVector3, { direction }) => {
+        const part: IAutoMovieVector3 = only(direction);
+        const square: number = AutoMovieGeometryVector3.dot(part, part);
         return first && Math.abs(direction.y) > ASIDE && square > ASIDE * ASIDE
-          ? V.addScaled(
+          ? AutoMovieGeometryVector3.addScaled(
               from,
               part,
-              V.dot(V.subtract(first, from), part) / square,
+              AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(first, from), part) / square,
             )
           : from;
       },
@@ -457,9 +457,9 @@ export function layMassTrack(
    * Bring the place before a key to what is wanted there, and then to where it is borne. A mass that
    * comes on the way on which it balances is as near to it already as its supports bear.
    */
-  function settle(key: number, place: Vector): Vector {
+  function settle(key: number, place: IAutoMovieVector3): IAutoMovieVector3 {
     const wished: boolean = wanted[key]!.length > 0;
-    const asked: Vector = pull(key, place);
+    const asked: IAutoMovieVector3 = pull(key, place);
     // A requested height needs room both to brake after an earlier
     // reach and to descend under gravity before the next one.
     let pulled = asked;
@@ -497,15 +497,15 @@ export function layMassTrack(
         }
       }
     }
-    const way: Vector | null = leadAt(key);
+    const way: IAutoMovieVector3 | null = leadAt(key);
     if (!way) return bound(key, pulled, wished || base !== null);
     // Only the way beside a base is laid without what is wanted. A flight between two supports of a lean lands
     // where they catch it, and not only where they lie under it.
     if (!base && (leanOf(key - 1) || !isDriven(key - 1))) return place;
     if (!wished) return pulled;
     // On its way the mass may be beside its supports, so it is never held farther off than there.
-    const borne: Vector = bound(key, pulled, true);
-    return V.distance(way, pulled) < V.distance(borne, pulled) ? way : borne;
+    const borne: IAutoMovieVector3 = bound(key, pulled, true);
+    return AutoMovieGeometryVector3.distance(way, pulled) < AutoMovieGeometryVector3.distance(borne, pulled) ? way : borne;
   }
 
   /** What contacts without a joint to the root settle here in the time behind a key. */
@@ -549,7 +549,7 @@ export function layMassTrack(
   }
 
   /** Leave a key where such contacts have the mass on either side of it. No other contact, no wish and no reach takes the root off them. */
-  function meetLeads(key: number, place: Vector): Vector {
+  function meetLeads(key: number, place: IAutoMovieVector3): IAutoMovieVector3 {
     const before: IMassPoint = followLeads(key, "left", { place, rate: NONE });
     return (setsIn(key) ? followLeads(key, "right", before) : before).place;
   }
@@ -562,9 +562,9 @@ export function layMassTrack(
    * mass that comes down goes on down until it can rest, and one that has to be low soon is low
    * in time.
    */
-  function lower(key: number, next: number, place: Vector): Vector {
+  function lower(key: number, next: number, place: IAutoMovieVector3): IAutoMovieVector3 {
     if (level && !base && fall > 0) {
-      const [begun, ended]: readonly [IMassPoint, Vector] = [
+      const [begun, ended]: readonly [IMassPoint, IAutoMovieVector3] = [
         carriedAt(key, seconds[key]!, "right"),
         carriedAt(key, seconds[next]!, "left").place,
       ];
@@ -654,7 +654,7 @@ export function layMassTrack(
   }
 
   /** Where the mass balances at a key, as seen before it if it does so there, or `null`. */
-  function leadAt(key: number): Vector | null {
+  function leadAt(key: number): IAutoMovieVector3 | null {
     const [before, after]: readonly (IMassLean | null)[] = [
       leanOf(key - 1),
       leanOf(key),
@@ -674,14 +674,14 @@ export function layMassTrack(
    * back onto its way, unless what is wanted lies nearer to where the load beside that way bears it. Where no wish
    * follows, the place that was wanted last does so by the end of the way.
    */
-  function aimLeant(way: Vector, last: number, key: number): Vector {
+  function aimLeant(way: IAutoMovieVector3, last: number, key: number): IAutoMovieVector3 {
     const before: IMassLean | null = leanOf(last);
     if (before?.run !== (leanOf(key - 1) ?? leanOf(key))!.run) return way;
-    const aside: Vector = V.subtract(
+    const aside: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
       goes[last]!,
       before.read(seconds[last]!, "right").place,
     );
-    const isAside: boolean = V.length(aside) > close;
+    const isAside: boolean = AutoMovieGeometryVector3.length(aside) > close;
     let stop: number = isAside ? stops!.possible[key]! : stops!.entered[key]!;
     if (isAside)
       while (stop < count && !setsIn(stop) && !comesBack(stop)) {
@@ -696,31 +696,31 @@ export function layMassTrack(
       comesBack(stop))) &&
       leanOf(stop - 1)?.run === before.run
     ) {
-      const there: Vector = leadAt(stop)!;
+      const there: IAutoMovieVector3 = leadAt(stop)!;
       const share: number = (seconds[key]! -
         seconds[last]!) /
         (seconds[stop]! -
         seconds[last]!);
-      const met: Vector = stop === count && end
+      const met: IAutoMovieVector3 = stop === count && end
         ? only(end.place)
         : setsIn(stop)
           ? meetLeads(stop, there)
           : there;
       if (key === stop) return met;
-      const beside: Vector = V.addScaled(
-        V.scale(aside, 1 - share),
-        V.subtract(met, there),
+      const beside: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
+        AutoMovieGeometryVector3.scale(aside, 1 - share),
+        AutoMovieGeometryVector3.subtract(met, there),
         share,
       );
-      return V.length(beside) > close ? bearAside(key, way, beside) : way;
+      return AutoMovieGeometryVector3.length(beside) > close ? bearAside(key, way, beside) : way;
     }
     return isAside ? bearAside(key, way, aside) : way;
 
     /** Where a load that goes as far aside bears the mass, or its way where the borders keep it farther off than that. */
-    function bearAside(at: number, own: Vector, by: Vector): Vector {
-      const led: Vector = V.add(own, by);
-      const borne: Vector = bound(at, led, true, false);
-      return V.distance(own, led) < V.distance(borne, led) ? own : borne;
+    function bearAside(at: number, own: IAutoMovieVector3, by: IAutoMovieVector3): IAutoMovieVector3 {
+      const led: IAutoMovieVector3 = AutoMovieGeometryVector3.add(own, by);
+      const borne: IAutoMovieVector3 = bound(at, led, true, false);
+      return AutoMovieGeometryVector3.distance(own, led) < AutoMovieGeometryVector3.distance(borne, led) ? own : borne;
     }
 
     /** Whether its way has the mass nearer to what is wanted at a key than a load beside it would. */
@@ -732,13 +732,13 @@ export function layMassTrack(
         leanOf(at)?.run !== before!.run)
       )
         asked = stops!.asked[at]!;
-      const own: Vector | null = wanted[asked]?.length ? leadAt(at) : null;
+      const own: IAutoMovieVector3 | null = wanted[asked]?.length ? leadAt(at) : null;
       if (!own) return false;
       // What was wanted before goes on with what carries the mass.
-      const gone: Vector = V.subtract(carriedBefore(at), carriedBefore(asked));
-      const missOf = (place: Vector): number => {
-        const then: Vector = V.subtract(place, gone);
-        return V.distance(then, pull(asked, then));
+      const gone: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(carriedBefore(at), carriedBefore(asked));
+      const missOf = (place: IAutoMovieVector3): number => {
+        const then: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(place, gone);
+        return AutoMovieGeometryVector3.distance(then, pull(asked, then));
       };
       return missOf(own) < missOf(bearAside(at, own, aside));
     }
@@ -751,15 +751,15 @@ export function layMassTrack(
    */
   function bound(
     key: number,
-    place: Vector,
+    place: IAutoMovieVector3,
     wished: boolean,
     isEither: boolean = wished &&
     !base,
-  ): Vector {
+  ): IAutoMovieVector3 {
     const joined: IMassStretch | null = key > 0 && entered[key]?.joins.length
       ? entered[key]!
       : null;
-    const [shift, unit]: readonly Vector[] = joined
+    const [shift, unit]: readonly IAutoMovieVector3[] = joined
       ? [NONE, { x: 1, y: 1, z: 1 }].map(
           (one) => joinMass(joined, { place: one, rate: NONE }, frame).place,
         )
@@ -777,7 +777,7 @@ export function layMassTrack(
       );
       if (!hasReach) return { x: 0, y: place.y, z: 0 };
       let [least, most]: [number, number] = [-Infinity, Infinity];
-      const before: Vector = complete(key, place);
+      const before: IAutoMovieVector3 = complete(key, place);
       for (const [own, side] of sides) {
         const behind: boolean = side === "right" && kept > 0;
         const heights = own < 0 || own >= count || isDriven(own)
@@ -811,7 +811,7 @@ export function layMassTrack(
         wished,
       );
       if (!found) return [];
-      if (side === "left" || !(kept > 0) || !joined) return [found];
+      if (side === "left" || kept <= 0 || !joined) return [found];
       const turn = (
         region: NonNullable<typeof found>["whole"],
       ): typeof region => ({
@@ -829,7 +829,7 @@ export function layMassTrack(
         { whole: turn(found.whole), habit: found.habit && turn(found.habit) },
       ];
     });
-    const clamp = (own: typeof regions): Vector => {
+    const clamp = (own: typeof regions): IAutoMovieVector3 => {
       const { x, z } = clampMassPlace(
         place,
         own,
@@ -852,7 +852,7 @@ export function layMassTrack(
     stretch: number,
     second: number,
     side: AutoMovieCompilerSide,
-    place: Vector,
+    place: IAutoMovieVector3,
   ): readonly [number, number] | null {
     return reachedHeights(
       stretches[stretch]!.source.reaches,
@@ -868,7 +868,7 @@ export function layMassTrack(
     key: number,
     second: number,
     side: AutoMovieCompilerSide,
-    centre: Vector,
+    centre: IAutoMovieVector3,
     wished: boolean,
   ) {
     if (key < 0 || key >= count) return null;
@@ -883,7 +883,7 @@ export function layMassTrack(
       !base)
     )
       return null;
-    let change: Vector;
+    let change: IAutoMovieVector3;
     if (base && !leanOf(key)) {
       change = only(readMassBase(base, frame, second, side).change);
     } else if (
@@ -899,15 +899,15 @@ export function layMassTrack(
         (stretch.end -
         stretch.begin) *
         (side === "left" ? -1 : 1);
-      change = V.scale(
-        V.subtract(
+      change = AutoMovieGeometryVector3.scale(
+        AutoMovieGeometryVector3.subtract(
           carriedAt(key, second + beside, side).rate,
           carriedAt(key, second, side).rate,
         ),
         1 / beside,
       );
     }
-    const turning: Vector = frame.enter(readInnerRate(stretch.source.inner, second, side));
+    const turning: IAutoMovieVector3 = frame.enter(readInnerRate(stretch.source.inner, second, side));
     const carried: readonly IMassBurden[] = burdens(second, side, centre);
     const pressure = readPressure(stretch, second, side, centre, carried, frame);
     const outline = (habit: boolean) => outlineMassRegion(
@@ -924,18 +924,18 @@ export function layMassTrack(
    * Where the mass is at a key as it goes evenly between the places that are wanted, or, where none
    * comes, as it was at the key before.
    */
-  function aim(last: number, key: number): Vector {
+  function aim(last: number, key: number): IAutoMovieVector3 {
     if (base) return carriedBefore(key);
-    const way: Vector | null = leadAt(key);
+    const way: IAutoMovieVector3 | null = leadAt(key);
     if (way) return aimLeant(way, last, key);
     const anchor: number = anchors[key]!;
     const before: number = anchor > count ? standing : anchor === key ? last : origin;
-    const carried: Vector = carriedAt(before, seconds[before]!, "right").place;
-    const own: Vector = V.subtract(goes[before]!, carried);
-    const shifted: Vector = V.add(own, carriedBefore(key));
+    const carried: IAutoMovieVector3 = carriedAt(before, seconds[before]!, "right").place;
+    const own: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(goes[before]!, carried);
+    const shifted: IAutoMovieVector3 = AutoMovieGeometryVector3.add(own, carriedBefore(key));
     if (anchor > count || anchor === key) return shifted;
-    let [place, beside]: [Vector, Vector] = [
-      V.add(own, carriedBefore(anchor)),
+    let [place, beside]: [IAutoMovieVector3, IAutoMovieVector3] = [
+      AutoMovieGeometryVector3.add(own, carriedBefore(anchor)),
       carriedBefore(anchor),
     ];
     place =
@@ -944,23 +944,23 @@ export function layMassTrack(
     for (let one: number = joins[anchor]!; one > before; one = joins[one]!) {
       const joined: IMassStretch | null = entered[one]!;
       if (!joined?.joins.length) continue;
-      const here: Vector = carriedBefore(one);
-      place = V.add(V.subtract(place, beside), here);
-      const zero: Vector = only(
+      const here: IAutoMovieVector3 = carriedBefore(one);
+      place = AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.subtract(place, beside), here);
+      const zero: IAutoMovieVector3 = only(
         joinMass(joined, { place: NONE, rate: NONE }, frame).place,
       );
       const kept: number = 1 -
         joined.joins.reduce((sum, { mass }) => sum + mass, 0) / joined.source.mass;
-      if (kept > 0) place = V.scale(V.subtract(place, zero), 1 / kept);
+      if (kept > 0) place = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(place, zero), 1 / kept);
       beside = here;
     }
     const share: number = (seconds[key]! -
       seconds[before]!) /
       (seconds[anchor]! -
       seconds[before]!);
-    return V.addScaled(
+    return AutoMovieGeometryVector3.addScaled(
       shifted,
-      V.subtract(V.subtract(place, beside), own),
+      AutoMovieGeometryVector3.subtract(AutoMovieGeometryVector3.subtract(place, beside), own),
       share,
     );
   }
@@ -968,12 +968,12 @@ export function layMassTrack(
   /** Go over a key, with what joins and pushes there. */
   function enter(key: number): void {
     const stretch: IMassStretch | null = entered[key]!;
-    const rate: Vector | null = arrives[key]!;
-    const jump = (side: AutoMovieCompilerSide): Vector => only(
+    const rate: IAutoMovieVector3 | null = arrives[key]!;
+    const jump = (side: AutoMovieCompilerSide): IAutoMovieVector3 => only(
       readMassBase(base!, frame, seconds[key]!, side).place,
     );
     goes[key] = base && key < count
-      ? V.add(V.subtract(comes[key]!, jump("left")), jump("right"))
+      ? AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.subtract(comes[key]!, jump("left")), jump("right"))
       : stretch?.joins.length
         ? only(joinMass(stretch, { place: comes[key]!, rate: NONE }, frame).place)
         : comes[key]!;
@@ -981,8 +981,8 @@ export function layMassTrack(
   }
 
   /** The rate behind a key, from the one before it. What contacts at the root settle takes up all that a push or a fall brings there. */
-  function leaveWith(key: number, rate: Vector): Vector {
-    const pushed: Vector = V.add(rate, kicks[key]!);
+  function leaveWith(key: number, rate: IAutoMovieVector3): IAutoMovieVector3 {
+    const pushed: IAutoMovieVector3 = AutoMovieGeometryVector3.add(rate, kicks[key]!);
     return setsIn(key)
       ? followLeads(key, "right", { place: goes[key]!, rate: pushed }).rate
       : pushed;
@@ -992,7 +992,7 @@ export function layMassTrack(
   function driveFrom(
     key: number,
     spans: readonly (readonly IDriveSpan[])[],
-    rate: Vector,
+    rate: IAutoMovieVector3,
     pushed: boolean = true,
   ): readonly IDrive[] {
     const last: number = key + spans.length;
@@ -1008,7 +1008,7 @@ export function layMassTrack(
           : point;
         point = {
           place: only(joined.place),
-          rate: V.add(only(joined.rate), pushed && own < last ? kicks[own]! : NONE),
+          rate: AutoMovieGeometryVector3.add(only(joined.rate), pushed && own < last ? kicks[own]! : NONE),
         };
       }
       const states: (IMassPoint & { readonly second: number })[] = [];
@@ -1106,10 +1106,10 @@ export function layMassTrack(
         })),
       );
     }
-    const known: Vector | null = leaves[key]!;
+    const known: IAutoMovieVector3 | null = leaves[key]!;
     if (known) return driveFrom(key, spans, known);
-    const onward: Vector = V.add(
-      V.add(slopeOver(key - 1), carriedAt(key - 1, seconds[key]!, "left").rate),
+    const onward: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
+      AutoMovieGeometryVector3.add(slopeOver(key - 1), carriedAt(key - 1, seconds[key]!, "left").rate),
       kicks[key]!,
     );
     const led: boolean = anchors[last]! <= count;
@@ -1126,37 +1126,37 @@ export function layMassTrack(
     }
 
     const still: readonly IDrive[] = driveFrom(key, spans, NONE);
-    const axes: readonly Vector[] = level ? [Y] : [X, Z];
+    const axes: readonly IAutoMovieVector3[] = level ? [Y] : [X, Z];
     // In free flight additive impulses leave the derivative of place
     // with respect to departure speed equal to the elapsed time.
     const moved = free ? null : axes.map((axis) => driveFrom(key, spans, axis));
-    const solve = (target: Vector, own: number): Vector | null => solveMassRate(
+    const solve = (target: IAutoMovieVector3, own: number): IAutoMovieVector3 | null => solveMassRate(
       target,
       still[own - key]!.comes.place,
       axes.map((axis, index) => [
         axis,
         moved
-          ? V.subtract(
+          ? AutoMovieGeometryVector3.subtract(
               moved[index]![own - key]!.comes.place,
               still[own - key]!.comes.place,
             )
-          : V.scale(axis, seconds[own]! - seconds[key]!),
+          : AutoMovieGeometryVector3.scale(axis, seconds[own]! - seconds[key]!),
       ]),
       seconds[own]! - seconds[key]!,
     );
-    let place: Vector = aim(key, last);
+    let place: IAutoMovieVector3 = aim(key, last);
     if (!led) {
-      const pushed: Vector = driveFrom(key, spans, kicks[key]!)[last -
+      const pushed: IAutoMovieVector3 = driveFrom(key, spans, kicks[key]!)[last -
         key]!.comes.place;
-      const alone: Vector = driveFrom(key, spans, NONE, false)[last -
+      const alone: IAutoMovieVector3 = driveFrom(key, spans, NONE, false)[last -
         key]!.comes.place;
-      place = V.add(place, V.subtract(pushed, alone));
+      place = AutoMovieGeometryVector3.add(place, AutoMovieGeometryVector3.subtract(pushed, alone));
     }
-    const land = (at: Vector): Vector => (last === count && end
+    const land = (at: IAutoMovieVector3): IAutoMovieVector3 => (last === count && end
       ? only(end.place)
       : meetLeads(last, settle(last, at)));
     place = land(place);
-    let rate: Vector = solve(place, last) ?? onward;
+    let rate: IAutoMovieVector3 = solve(place, last) ?? onward;
     let run: readonly IDrive[] = driveFrom(key, spans, rate);
     // Places that are wanted on the way are met in turn, the strongest last, and then the landing.
     const inner: readonly number[] = run.slice(1, -1)
@@ -1165,9 +1165,9 @@ export function layMassTrack(
       .sort((a, b) => rankOf(b) - rankOf(a));
     let turned: boolean = false;
     for (const own of inner) {
-      const at: Vector = run[own - key]!.comes.place;
-      const target: Vector = pull(own, at);
-      const next: Vector | null = V.distance(target, at) > close
+      const at: IAutoMovieVector3 = run[own - key]!.comes.place;
+      const target: IAutoMovieVector3 = pull(own, at);
+      const next: IAutoMovieVector3 | null = AutoMovieGeometryVector3.distance(target, at) > close
         ? solve(target, own)
         : null;
       if (!next) continue;
@@ -1175,21 +1175,21 @@ export function layMassTrack(
       run = driveFrom(key, spans, rate);
     }
     if (!turned) return run;
-    const at: Vector = run[last - key]!.comes.place;
-    const landed: Vector = land(at);
-    const next: Vector | null = V.distance(landed, at) > close
+    const at: IAutoMovieVector3 = run[last - key]!.comes.place;
+    const landed: IAutoMovieVector3 = land(at);
+    const next: IAutoMovieVector3 | null = AutoMovieGeometryVector3.distance(landed, at) > close
       ? solve(landed, last)
       : null;
     return next ? driveFrom(key, spans, next) : run;
   }
 
   /** The mean speed between a key and the next one, beside what carries the mass. */
-  function slopeOver(key: number): Vector {
+  function slopeOver(key: number): IAutoMovieVector3 {
     const next: number = key + 1;
-    return V.scale(
-      V.subtract(
-        V.subtract(comes[next]!, carriedAt(key, seconds[next]!, "left").place),
-        V.subtract(goes[key]!, carriedAt(key, seconds[key]!, "right").place),
+    return AutoMovieGeometryVector3.scale(
+      AutoMovieGeometryVector3.subtract(
+        AutoMovieGeometryVector3.subtract(comes[next]!, carriedAt(key, seconds[next]!, "left").place),
+        AutoMovieGeometryVector3.subtract(goes[key]!, carriedAt(key, seconds[key]!, "right").place),
       ),
       1 / (seconds[next]! - seconds[key]!),
     );
@@ -1202,41 +1202,41 @@ export function layMassTrack(
   /** Join the keys of a run that is led by them with cubics. */
   function joinKeys(first: number, last: number): readonly IPiece[] {
     // Beside what carries the mass and what joins, the keys lie on one smooth way.
-    const own: { readonly second: number; readonly place: Vector; readonly passes?: boolean }[] = [
+    const own: { readonly second: number; readonly place: IAutoMovieVector3; readonly passes?: boolean }[] = [
       { second: seconds[first]!, place: NONE },
     ];
-    const lifts: Vector[] = [];
+    const lifts: IAutoMovieVector3[] = [];
     for (let key: number = first; key < last; ++key) {
-      const place: Vector = own[own.length - 1]!.place;
-      const begun: Vector = carriedAt(key, seconds[key]!, "right").place;
-      const ended: Vector = carriedAt(key, seconds[key + 1]!, "left").place;
-      lifts.push(V.subtract(V.subtract(goes[key]!, begun), place));
+      const place: IAutoMovieVector3 = own[own.length - 1]!.place;
+      const begun: IAutoMovieVector3 = carriedAt(key, seconds[key]!, "right").place;
+      const ended: IAutoMovieVector3 = carriedAt(key, seconds[key + 1]!, "left").place;
+      lifts.push(AutoMovieGeometryVector3.subtract(AutoMovieGeometryVector3.subtract(goes[key]!, begun), place));
       own.push({
         second: seconds[key + 1]!,
         // The mass balances on both sides of such a key, or nothing bounds its height there, and nothing leads it aside.
         passes: (level ? unbound[key + 1] : Boolean(leanOf(key) && leanOf(key + 1))) && !isAnchor(key + 1) && !entered[key + 1]?.joins.length,
-        place: V.add(
+        place: AutoMovieGeometryVector3.add(
           place,
-          V.subtract(
-            V.subtract(comes[key + 1]!, ended),
-            V.subtract(goes[key]!, begun),
+          AutoMovieGeometryVector3.subtract(
+            AutoMovieGeometryVector3.subtract(comes[key + 1]!, ended),
+            AutoMovieGeometryVector3.subtract(goes[key]!, begun),
           ),
         ),
       });
     }
     if (level && !base && last - first >= 2)
       easePinnedHeights({ own, first, inside, stretches, level, frame, goes, comes, fallOver });
-    const [ahead, ends]: readonly [Vector, Vector] = [
+    const [ahead, ends]: readonly [IAutoMovieVector3, IAutoMovieVector3] = [
       carriedAt(first, seconds[first]!, "right").rate,
       carriedAt(last - 1, seconds[last]!, "left").rate,
     ];
     if (!arrives[last] && last < count) {
       // What makes the speed jump comes to the one that the mass had just before. A contact at the root is met with its own.
       const [one, two] = own.slice(-2);
-      const rate: Vector = V.add(
+      const rate: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
         ends,
-        V.scale(
-          V.subtract(two!.place, one!.place),
+        AutoMovieGeometryVector3.scale(
+          AutoMovieGeometryVector3.subtract(two!.place, one!.place),
           1 / (two!.second - one!.second),
         ),
       );
@@ -1246,37 +1246,37 @@ export function layMassTrack(
     }
     const eased = easeMassKeys(
       own,
-      leaves[first] ? V.subtract(leaves[first]!, ahead) : null,
-      arrives[last] ? V.subtract(arrives[last]!, ends) : null,
-      (rate, node, sign) => timeOf(sign > 0 ? first : last - 1, rate, node.second, V.add(node.place, liftAt(node.second, sign)), sign),
+      leaves[first] ? AutoMovieGeometryVector3.subtract(leaves[first]!, ahead) : null,
+      arrives[last] ? AutoMovieGeometryVector3.subtract(arrives[last]!, ends) : null,
+      (rate, node, sign) => timeOf(sign > 0 ? first : last - 1, rate, node.second, AutoMovieGeometryVector3.add(node.place, liftAt(node.second, sign)), sign),
       (second, node, rate, sign, chord) => {
         const key: number = keyAt(second);
         if (
           level && sign > 0 && sinkTime(first, node.second, rate.y, node.place.y + liftAt(node.second, sign).y) !== null
         )
-          return V.addScaled(node.place, rate, (second - node.second) / 3);
+          return AutoMovieGeometryVector3.addScaled(node.place, rate, (second - node.second) / 3);
         // A lean already carries the mass through the change of supports. Ease
         // only its offset here, without leaving a second turn just before the change.
         if (level || leanOf(key)) return chord;
-        const lift: Vector = V.add(lifts[key - first]!, carriedAt(key, second, "right").place);
-        const place: Vector = V.addScaled(V.add(node.place, lift), rate, (sign * Math.abs(second - node.second)) / 3);
+        const lift: IAutoMovieVector3 = AutoMovieGeometryVector3.add(lifts[key - first]!, carriedAt(key, second, "right").place);
+        const place: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.add(node.place, lift), rate, (sign * Math.abs(second - node.second)) / 3);
         const found = regionsAt(key, second, "right", { ...place, y: guessHeight(second) }, true);
         const { x, z } = clampMassPlace(place, found ? [found] : [], "wished", close);
-        return V.subtract({ x, y: 0, z }, lift);
+        return AutoMovieGeometryVector3.subtract({ x, y: 0, z }, lift);
       },
       // A mass that comes down and leaves again sinks once, as far as its chains allow, and never faster than it may fall.
       (from, to) => {
         const [comes, goes]: readonly [number, number] = [from.rate.y, to.rate.y];
         if (!level || comes >= 0 || goes <= 0) return false;
         const [length, numbers]: readonly [number, Float64Array] = [to.second - from.second, new Float64Array(4)];
-        Cubic.writeCubicPiece(numbers, 0, length, from.place.y, comes, to.place.y, goes);
-        const [begun, ended]: readonly number[] = [0, length].map((u) => Cubic.cubicAcceleration(numbers, 0, u));
+        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(numbers, 0, length, from.place.y, comes, to.place.y, goes);
+        const [begun, ended]: readonly number[] = [0, length].map((u) => AutoMovieGeometryCubicPieceOperations.cubicAcceleration(numbers, 0, u));
         if (Math.min(begun!, ended!) < -fall * (1 - BORNE)) return false;
         const lowest: number = -comes / (numbers[2]! + Math.sqrt(numbers[2]! * numbers[2]! - 3 * numbers[3]! * comes));
         const second: number = from.second + lowest;
         const key: number = keyAt(second);
-        const there: Vector = level.read(second, "right").place;
-        const y: number = Cubic.cubicValue(numbers, 0, lowest) + lifts[key - first]!.y + carriedAt(key, second, "right").place.y;
+        const there: IAutoMovieVector3 = level.read(second, "right").place;
+        const y: number = AutoMovieGeometryCubicPieceOperations.cubicValue(numbers, 0, lowest) + lifts[key - first]!.y + carriedAt(key, second, "right").place.y;
         return y >= Math.max(
           heightsAt(inside[key]!, second, "right", there)?.[0] ?? -Infinity,
           foldedHeight(stretches[inside[key]!]!.source.reaches, second, "right", there, frame),
@@ -1286,7 +1286,7 @@ export function layMassTrack(
     );
     // No cubic lets the mass fall away from its contacts where the way fits without that. It is braked no harder than a landing.
     const hardest: number = (2 * fall * (1 - BORNE)) / HARD;
-    const brokenKeys = !level || base || !(fall > 0) ? eased : eased.flatMap((key, index) => {
+    const brokenKeys = !level || base || fall <= 0 ? eased : eased.flatMap((key, index) => {
       const before = eased[index - 1];
       if (!before) return [key];
       const most: number = greatestFall(keyAt((before.second + key.second) / 2));
@@ -1298,7 +1298,7 @@ export function layMassTrack(
     // Where no single-piece interior split (`breakFall`) can satisfy `a(t) >= -most`
     // (for example, when `Delta y < v_0 h - most * h^2 / 2` across a short closing span),
     // enforce one-sided unilateral vertical acceleration across adjacent spans (#8517).
-    const keys = !level || base || !(fall > 0)
+    const keys = !level || base || fall <= 0
       ? brokenKeys
       : boundUnilateralFall(
           brokenKeys,
@@ -1316,23 +1316,23 @@ export function layMassTrack(
       const length: number = key.second - before.second;
       const numbers: Float64Array = new Float64Array(12);
       for (const [axis, name] of (["x", "y", "z"] as const).entries())
-        Cubic.writeCubicPiece(numbers, 4 * axis, length, before.place[name], before.rate[name], key.place[name], key.rate[name]);
+        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(numbers, 4 * axis, length, before.place[name], before.rate[name], key.place[name], key.rate[name]);
       const number: number = keyAt((before.second + key.second) / 2);
-      const lift: Vector = lifts[number - first]!;
+      const lift: IAutoMovieVector3 = lifts[number - first]!;
       return {
         from: before.second,
         to: key.second,
         read: (second, side, bearer) => {
           const u: number = second - before.second;
           const { place, rate }: IMassPoint = carriedAt(number, second, side, bearer);
-          const readBy = (law: typeof Cubic.cubicValue): Vector => ({
+          const readBy = (law: typeof AutoMovieGeometryCubicPieceOperations.cubicValue): IAutoMovieVector3 => ({
             x: law(numbers, 0, u),
             y: law(numbers, 4, u),
             z: law(numbers, 8, u),
           });
           return {
-            place: V.add(V.add(readBy(Cubic.cubicValue), lift), place),
-            rate: V.add(readBy(Cubic.cubicRate), rate),
+            place: AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.add(readBy(AutoMovieGeometryCubicPieceOperations.cubicValue), lift), place),
+            rate: AutoMovieGeometryVector3.add(readBy(AutoMovieGeometryCubicPieceOperations.cubicRate), rate),
           };
         },
       };
@@ -1350,9 +1350,9 @@ export function layMassTrack(
     }
 
     /** What stands between the smooth way and the world at one end of the run. */
-    function liftAt(second: number, sign: 1 | -1): Vector {
+    function liftAt(second: number, sign: 1 | -1): IAutoMovieVector3 {
       const key: number = sign > 0 ? first : last - 1;
-      return V.add(
+      return AutoMovieGeometryVector3.add(
         lifts[key - first]!,
         carriedAt(key, second, sign > 0 ? "right" : "left").place,
       );
@@ -1367,12 +1367,12 @@ export function layMassTrack(
    */
   function timeOf(
     key: number,
-    rate: Vector,
+    rate: IAutoMovieVector3,
     second: number,
-    place: Vector,
+    place: IAutoMovieVector3,
     sign: 1 | -1,
   ): number {
-    if (!(fall > 0)) return Infinity;
+    if (fall <= 0) return Infinity;
     const { contacts } = stretches[inside[key]!]!.source;
     if (!level) {
       const ground: number = contacts.length
@@ -1425,7 +1425,7 @@ export function layMassTrack(
     rate: number,
     height: number,
   ): number | null {
-    if (!level || base || !(fall > 0) || rate >= 0) return null;
+    if (!level || base || fall <= 0 || rate >= 0) return null;
     const { place }: IMassPoint = level.read(second, "right");
     const room: number = height -
       foldedHeight(stretches[inside[key]!]!.source.reaches, second, "right", place, frame);
@@ -1435,7 +1435,7 @@ export function layMassTrack(
       : null;
   }
 
-  function meanHeight(places: readonly Vector[]): number {
+  function meanHeight(places: readonly IAutoMovieVector3[]): number {
     return places.reduce((sum, place) => sum + frame.enter(place).y, 0) /
       places.length;
   }

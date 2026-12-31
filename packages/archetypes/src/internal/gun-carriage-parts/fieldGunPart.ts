@@ -310,7 +310,7 @@ export function fieldGunPart(
         surface: { type: "point" },
       },
       axle: bodyGrip([0, radius, 0], "x+z", width, arm, { matter: "iron", on: "recoil" }),
-      screw: bodyGrip(
+      screwGrip: bodyGrip(
         [0, less(head, screw.bar), screwZ],
         "y-z",
         times(2, screw.bar),
@@ -339,7 +339,7 @@ export function fieldGunPart(
               HANDSPIKE,
               { matter: "wood", on: "recoil" },
             ),
-            lanyard: bodyGrip(
+            lanyardGrip: bodyGrip(
               [0, primer.y, toggle],
               "x-z",
               service.toggle.length,

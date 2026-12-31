@@ -1,4 +1,4 @@
-import type { AutoMovieGeometrySpatialSearchOperations as Search } from "@automovie/geometry";
+import type { AutoMovieGeometrySpatialSearchOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRigMaterial,
   IAutoMovieRigSolid,
@@ -36,5 +36,5 @@ export interface ILooseSolid {
    * The triangles of an open surface in the frame of the link, where a rigid body may cut it.
    * `null` for everything that has an inside.
    */
-  readonly sheet: Search.IRayHierarchy | null;
+  readonly sheet: AutoMovieGeometrySpatialSearchOperations.IRayHierarchy | null;
 }

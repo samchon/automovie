@@ -10,6 +10,7 @@ import { AutoMoviePhysicsLooseGrouping } from "@automovie/physics";
 
 import { followedBody } from "../contact-resting/followedBody";
 import { boxesOfBodies } from "../edge-passing/boxesOfBodies";
+import { joinBoxes } from "../edge-passing/joinBoxes";
 import { answerWith } from "../finding-placing/answerWith";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { tellFreed } from "../finding-placing/tellFreed";
@@ -22,6 +23,7 @@ import { movesIn } from "../frame-owners/movesIn";
 import { releaseJoints } from "../joint-keeping/releaseJoints";
 import { releasedMembers } from "../joint-keeping/releasedMembers";
 import type { IMovement } from "../leg-solving/IMovement";
+import type { IPassState } from "../leg-solving/IPassState";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { reachOf } from "../mass-leading/reachOf";
@@ -34,6 +36,7 @@ import { contactsOfLoose } from "./contactsOfLoose";
 import { drawnReach } from "./drawnReach";
 import { looseLinks } from "./looseLinks";
 import { moverOfLoose } from "./moverOfLoose";
+import { widenReaches } from "./widenReaches";
 
 /**
  * Tell which loose things of a staging are run together, what each run waits for, and what waits
@@ -52,13 +55,19 @@ import { moverOfLoose } from "./moverOfLoose";
  * finds is told, and what is not played because nobody asks to simulate it: the softness of matter that
  * nothing carries any more, and joints that do not give way although something acts behind them.
  *
+ * How far a part reaches from what holds it is an estimate before anything has run. Whoever has a finished
+ * movement asks again with its boxes, and then no part is farther from its hold than its reach says.
+ *
  * @param movement The movement as far as it is worked out. Boxes around its ways count.
+ * @param reached Where other movements had each body and its loose matter. These boxes count beside those of
+ *   the ways, and the reaches grow to hold them, so they only add to what can meet.
  */
 export function groupLoose(
   timed: ITimed,
   { pieces }: Pick<IMovement, "pieces">,
   laggingParts?: Set<ILooseRequest.IMember["part"]>,
-): IAutoMovieStagingResult<readonly ILooseRequest[], readonly ILooseRequest[]> {
+  reached?: IPassState["reached"],
+):IAutoMovieStagingResult<readonly ILooseRequest[], readonly ILooseRequest[]> {
   const { passes, staging, schedule: { seconds, phases } } = timed;
   const spans: readonly ILooseRequest.IMember[] = freeSpans(timed);
   const whichever: readonly ILooseRequest.IMember[] = [
@@ -75,7 +84,7 @@ export function groupLoose(
   const lagging: ILooseRequest.IMember[] = [];
   const simulated: ILooseRequest.IMember[] = [];
   for (const one of whichever) {
-    const by = moverOfLoose(timed, one.part);
+    const { by } = moverOfLoose(timed, one.part);
     if (by === "pose") led.push(one);
     else if (by === "lag") {
       lagging.push(one);
@@ -100,7 +109,8 @@ export function groupLoose(
   const gravity: number = AutoMovieGeometryVector3.length(
     staging.staging.gravity,
   );
-  const boxOf = boxesOfBodies(timed, pieces);
+  const laidBoxOf = boxesOfBodies(timed, pieces);
+  const boxOf = (body: number): IBoxes => joinBoxes(laidBoxOf(body), reached?.[body]?.own);
   const whole: IAutoMovieMotionInterval = {
     start: phases[0]!.interval.start,
     end: phases.at(-1)!.interval.end,
@@ -287,6 +297,12 @@ export function groupLoose(
     // Joints that a change releases are none of the parts of the rig.
     const loose = staging.bodies[part.body]!.rig.rig.loose?.[part.loose!];
     const during: IAutoMovieMotionInterval = lifeOf({ from, to });
+    for (const fit of staging.bodies[part.body]!.fittings ?? []) {
+      if (fit.part !== part.loose) continue;
+      const fitted = overlapOf(during, lifeOf(fit));
+      if (fitted.start < fitted.end)
+        join([{ during: fitted, to: { type: "member", member } }], sidesOfBody(fit.carrier, fitted));
+    }
     if (
       loose === undefined ||
       loose.type === "joints" ||
@@ -305,7 +321,7 @@ export function groupLoose(
       seconds,
       statement,
     );
-    if (!(during.start <= during.end)) continue;
+    if (during.start > during.end) continue;
     // A tie moves what is on its way together. A place that several things give joins these to what it holds,
     // and a push there is shared by them as they lie then.
     const isPush: boolean = stated.type === "influence" &&
@@ -363,19 +379,28 @@ export function groupLoose(
     }
     return reach;
   };
+  /** Where a movement had a member. Loose joints are bounded with their body, and matter alone. */
+  const shownOf = ({ part: { body, loose } }: ILooseRequest.IMember): IBoxes | undefined => {
+    const shown = reached?.[body];
+    const part = loose === null ? undefined : staging.bodies[body]!.rig.rig.loose?.[loose];
+    return part === undefined || part.type === "joints" ? shown?.own : shown?.matter.get(loose!);
+  };
   const requests: readonly ILooseRequest[] = groupings.flatMap((
     { among, ...held },
   ) => {
+    const estimated: readonly AutoMoviePhysicsLooseGrouping.IMember[] = among.map((one) => ({
+      part: one.part,
+      during: lifeOf(one),
+      reach:
+        one.part.loose === null
+          ? 2 * reachOf(passes, staging.bodies[one.part.body]!.rig)
+          : reachOfLoose(one),
+    }));
     const grouped: IAutoMovieStagingResult<readonly IGroup[], readonly IGroup[]> = AutoMoviePhysicsLooseGrouping.group({
       ...held,
-      members: among.map((one) => ({
-        part: one.part,
-        during: lifeOf(one),
-        reach:
-          one.part.loose === null
-            ? 2 * reachOf(passes, staging.bodies[one.part.body]!.rig)
-            : reachOfLoose(one),
-      })),
+      members: reached === undefined
+        ? estimated
+        : widenReaches(estimated, held.joins, (member) => shownOf(among[member]!)),
       leaders,
       contacts: contactsOfLoose(timed, movesIn(staging, among)),
     });
@@ -407,9 +432,13 @@ export function groupLoose(
     const holding: readonly number[] = joinsOf(relations, own).flatMap((
       { frames },
     ) => frames.slice(0, 2).flatMap(bodiesOfFrame));
-    const carriers: readonly number[] = touching.flatMap(({ frames }) =>
+    const carriers: number[] = touching.flatMap(({ frames }) =>
       frames.flatMap(bodiesOfFrame),
     );
+    for (const one of own)
+      for (const fit of staging.bodies[one.part.body]!.fittings ?? [])
+        if (fit.part === one.part.loose && overlapInTime(lifeOf(one), lifeOf(fit)))
+          carriers.push(fit.carrier);
     const cutting: readonly number[] = cutStatements.filter((statement) => cuts(statement, own)).flatMap((
       { frames },
     ) => frames.flatMap(bodiesOfFrame));
@@ -537,13 +566,9 @@ export function groupLoose(
     { statement, frames, sets, from, to }: IAutoMovieResolvedStatement,
     own: readonly ILooseRequest.IMember[],
   ): boolean {
-    if (statement.type !== "influence" || !(seconds[from]! <=
-      seconds[to]!))
-      return false;
+    if (statement.type !== "influence" || from < 0 || seconds[from]! > seconds[to]!) return false;
     return own.some((one) => {
-      if (
-        !(seconds[from]! <= seconds[one.to]! && seconds[one.from]! <= seconds[to]!)
-      )
+      if (seconds[from]! > seconds[one.to]! || seconds[one.from]! > seconds[to]!)
         return false;
       const { body } = one.part;
       // What another body carries is reached with it, and a carrier may change. So any set that carries counts.
@@ -571,16 +596,15 @@ export function groupLoose(
   ): boolean {
     const { statement: { type }, frames, from, to } = resolved;
     if (
-      type !== "goal" &&
+      from < 0 ||
+      (type !== "goal" &&
       type !== "path" &&
       type !== "addition" &&
-      type !== "relation"
+      type !== "relation")
     )
       return false;
     return own.some((one) => {
-      if (
-        !(seconds[from]! <= seconds[one.to]! && seconds[one.from]! <= seconds[to]!)
-      )
+      if (seconds[from]! > seconds[one.to]! || seconds[one.from]! > seconds[to]!)
         return false;
       // A relation that holds the member from its begin leads it, and nothing goes there before.
       if (type === "relation" && seconds[from]! <= seconds[one.from]!)

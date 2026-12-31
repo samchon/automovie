@@ -125,7 +125,7 @@ export function measureModelCrossings(
       // triangle lies on itself, which is no crossing.
       const own: Map<number, boolean> = new Map();
       for (const { triangle, other, coplanar } of queryOf(first).measure(
-        here.mesh, { allPairs: true },
+        queryOf(first), { allPairs: true },
       ))
         if (triangle !== other)
           own.set(triangle, coplanar && own.get(triangle) !== false);
@@ -152,8 +152,8 @@ export function measureModelCrossings(
       const thereQuery: AutoMovieGeometryMeshCrossingQuery = queryOf(second);
       const hereQuery: AutoMovieGeometryMeshCrossingQuery = queryOf(first);
       if (!thereQuery.crosses(hereQuery)) continue;
-      const ours: IAutoMovieMeshCrossing[] = thereQuery.measure(here.mesh);
-      const theirs: IAutoMovieMeshCrossing[] = hereQuery.measure(there.mesh);
+      const ours: IAutoMovieMeshCrossing[] = thereQuery.measure(hereQuery);
+      const theirs: IAutoMovieMeshCrossing[] = hereQuery.measure(thereQuery);
       if (ours.length === 0 && theirs.length === 0) continue;
       let coplanarCount: number = 0;
       for (let k: number = 0; k < ours.length; ++k)

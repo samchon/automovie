@@ -9,10 +9,10 @@ import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeCoasterCar as Car } from "./AutoMovieArchetypeCoasterCar";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCoasterCar } from "./AutoMovieArchetypeCoasterCar";
 
-const seat = A.leaf({
+const seat = AutoMovieArchetypePart.leaf({
   element: {
     shape: { type: "box", width: 0.5, height: 0.36, depth: 0.4 },
     material: "foamRubber", weight: { type: "drawing" },
@@ -26,7 +26,7 @@ const seat = A.leaf({
   },
 });
 
-const restraintPart = A.leaf({
+const restraintPart = AutoMovieArchetypePart.leaf({
   element: {
     shape: { type: "box", width: 0.6, height: 0.04, depth: 0.04 },
     material: "steel", weight: { type: "drawing" },
@@ -49,11 +49,11 @@ test("coaster fittings carry the replacement grip through the latch and leave th
   const options = {
     // The supplied pad replaces even a stock seat too wide for the car.
     seat, restraintPart, seatWidth: 1.8, seatAside: 0.06, floorHeight: 0.4, seatDepth: 0.4, length: 2,
-    build: { wheelbase: 0.7, lap: { ...Car.CAR_BUILD.lap, ahead: 0.3 } },
+    build: { wheelbase: 0.7, lap: { ...AutoMovieArchetypeCoasterCar.CAR_BUILD.lap, ahead: 0.3 } },
   };
-  const fitted = Car.part({ ...options, restraint: true });
-  const bare = Car.part({ ...options, restraint: false });
-  const { bands } = requireArchetypeFixture(AutoMovieGeometryModel.assemblePart({ id: "ride", root: A.use(fitted) }));
+  const fitted = AutoMovieArchetypeCoasterCar.part({ ...options, restraint: true });
+  const bare = AutoMovieArchetypeCoasterCar.part({ ...options, restraint: false });
+  const { bands } = requireArchetypeFixture(AutoMovieGeometryModel.assemblePart({ id: "ride", root: AutoMovieArchetypePart.use(fitted) }));
   assert.deepEqual(Object.keys(bands).sort(), ["frontLeftRail", "frontRightRail", "rearLeftRail", "rearRightRail"]);
   for (const [name, band] of Object.entries(bands))
     assertNear(band.restFrame.translation.z, name.startsWith("front") ? 0.7 : -0.7, name);
@@ -82,7 +82,7 @@ test("coaster fittings carry the replacement grip through the latch and leave th
 });
 
 test("the stock restraint fits the supplied cushion at rest and through its lift", () => {
-  const car = Car.part({
+  const car = AutoMovieArchetypeCoasterCar.part({
     seat, seatWidth: 0.5, seatHeight: 0.36, seatDepth: 0.4, seatAside: 0.06,
     restraint: true, floorHeight: 0.4, lapHeight: 0.16, colors: { steel: "#bb9900" },
   });
@@ -98,7 +98,7 @@ test("the stock restraint fits the supplied cushion at rest and through its lift
       ], "bar above the replacement seat");
     }
     const paint = new Map(scene.materials.map((m) => [m.id, m.baseColor.hex]));
-    const { occurrences } = requireArchetypeFixture(AutoMovieGeometryModel.assemblePart({ id: "car", root: A.use(car) }));
+    const { occurrences } = requireArchetypeFixture(AutoMovieGeometryModel.assemblePart({ id: "car", root: AutoMovieArchetypePart.use(car) }));
     const arms = occurrences.map(({ partIds }) => scene.parts.filter((p) => partIds.includes(p.id)))
       .filter((pieces) => pieces.length > 0 && pieces.every((p) => paint.get(p.material ?? "") === "#bb9900") &&
         AutoMovieGeometryModel.restExtent(pieces).max.y > 0.4);
@@ -111,7 +111,7 @@ test("the stock restraint fits the supplied cushion at rest and through its lift
 
 test("coaster fittings keep four replacement wheels under the floor with the car's stated mass", () => {
   const frame = { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] } as const;
-  const wheel = A.leaf({
+  const wheel = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "cylinder", radius: 0.12, height: 0.06 },
       material: "nylon", color: "#ad3262", weight: { type: "allocated", share: 0.5 },
@@ -119,13 +119,13 @@ test("coaster fittings keep four replacement wheels under the floor with the car
     ports: { bearing: { accepts: "base", frame }, rim: { accepts: "both", frame } },
   });
   const wheelSizes = { wheelDiameter: 0.24, wheelWidth: 0.06 };
-  const supplied = A.use(wheel, { slot: { names: { ports: { hub: "bearing", tread: "rim" } } } });
-  const car = Car.part({
+  const supplied = AutoMovieArchetypePart.use(wheel, { slot: { names: { ports: { hub: "bearing", tread: "rim" } } } });
+  const car = AutoMovieArchetypeCoasterCar.part({
     wheel: supplied, ...wheelSizes, floorHeight: 0.4, width: 1.2,
-    mass: 185, restraint: true, build: { lap: { ...Car.CAR_BUILD.lap, turn: 48 } },
+    mass: 185, restraint: true, build: { lap: { ...AutoMovieArchetypeCoasterCar.CAR_BUILD.lap, turn: 48 } },
   });
   const { bands } = requireArchetypeFixture(
-    AutoMovieGeometryModel.assemblePart({ id: "replacement", root: A.use(car) }),
+    AutoMovieGeometryModel.assemblePart({ id: "replacement", root: AutoMovieArchetypePart.use(car) }),
   );
   assert.equal(Object.keys(bands).length, 4);
   for (const band of Object.values(bands)) {
@@ -134,12 +134,12 @@ test("coaster fittings keep four replacement wheels under the floor with the car
     assertNear(band.interval[0], -0.024, "inside shoulder");
     assertNear(band.interval[1], 0.024, "outside shoulder");
   }
-  refusePart(Car.part({
-    ...wheelSizes, mass: 185, wheel: A.use(wheel, {
+  refusePart(AutoMovieArchetypeCoasterCar.part({
+    ...wheelSizes, mass: 185, wheel: AutoMovieArchetypePart.use(wheel, {
       slot: { names: { ports: { hub: "bearing", tread: "missingRim" } } },
     }),
   }), /tread|missingRim/);
-  refusePart(Car.part({
+  refusePart(AutoMovieArchetypeCoasterCar.part({
     ...wheelSizes, mass: 185,
     wheel: { ...supplied, slot: { ...supplied.slot, demand: { ports: { brake: {} } } } },
   }), /brake/);

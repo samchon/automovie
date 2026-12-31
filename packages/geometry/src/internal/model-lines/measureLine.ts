@@ -9,11 +9,7 @@ import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { axis } from "../rigid-transforms/transform/axis";
-import {
-  multiply,
-  rotateVector,
-  normalize as unitRotation,
-} from "../rotation/quaternion";
+import * as quaternion from "../rotation/quaternion";
 import { shortestArcBetween } from "../rotation/shortestArcBetween";
 import {
   addScaled,
@@ -120,7 +116,7 @@ export function measureLine(
       : end.part === null
         ? null
         : part(end.part);
-    return frame ? rotateVector(frame.rotation, way) : way;
+    return frame ? quaternion.rotateVector(frame.rotation, way) : way;
   }
 
   function anchor(end: IAutoMovieCompiledModel.ILineEnd): IAutoMovieVector3 {
@@ -155,7 +151,7 @@ export function measureLine(
     );
     frames.set(end.affordance, {
       ...frame,
-      rotation: unitRotation(multiply(turn, frame.rotation)),
+      rotation: quaternion.normalize(quaternion.multiply(turn, frame.rotation)),
     });
     if (!end.overhang) return point;
     const tip: IAutoMovieVector3 = addScaled(

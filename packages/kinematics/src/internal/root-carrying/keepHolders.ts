@@ -299,7 +299,7 @@ export function keepHolders(
       entry.interval.end,
       rest ? section.interval.end : nextMoment(timed, section),
     );
-    if (!(second < until)) return same;
+    if (second >= until) return same;
     const added: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> =
       passes.foldMotion({
         pieces: [entry],
@@ -621,7 +621,7 @@ function runOut(
   if (values.every((one) => one === 0))
     return standCurve(kind, values, { start, end });
   const mid: number = start + (end - start) / 2;
-  if (!(start < mid && mid < end)) {
+  if (mid <= start || mid >= end) {
     return (
       fadeCurve(
         kind,

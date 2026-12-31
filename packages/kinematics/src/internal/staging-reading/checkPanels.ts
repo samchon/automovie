@@ -1,10 +1,10 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieRigLooseSheet } from "@automovie/interface";
 
 /** Test the runs of a sheet whose matter differs: their triangles and their own numbers. */
 export function checkPanels(
-  report: Reading.IReadingReport,
-  segments: Reading.ReadingPath,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   { id, triangles, panels = [] }: IAutoMovieRigLooseSheet,
 ): void {
   if (panels.length === 0) return;
@@ -13,25 +13,25 @@ export function checkPanels(
   const invalid: { readonly index: number; readonly from: number; readonly end: number }[] = [];
   for (let index: number = 0; index < panels.length; ++index) {
     const panel = panels[index]!;
-    const place: Reading.ReadingPath = [...segments, "panels", index];
-    Reading.checkNumber(report, [...place, "friction"], panel.friction, { least: 0 });
-    Reading.checkNumber(report, [...place, "retardation"], panel.retardation, { least: 0, unit: "s" });
-    Reading.checkNumber(report, [...place, "thickness"], panel.thickness, { above: 0, unit: "m" });
-    Reading.checkNumber(report, [...place, "density"], panel.density, { above: 0 });
-    Reading.checkNumber(report, [...place, "stretch"], panel.stretch ?? undefined, { above: 0 });
-    Reading.checkNumber(report, [...place, "across"], panel.across ?? undefined, { above: 0 });
-    Reading.checkNumber(report, [...place, "shear"], panel.shear ?? undefined, { least: 0 });
-    Reading.checkNumber(report, [...place, "bend"], panel.bend, { least: 0 });
+    const place: AutoMovieGeometryRigReadingOperations.ReadingPath = [...segments, "panels", index];
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...place, "friction"], panel.friction, { least: 0 });
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...place, "retardation"], panel.retardation, { least: 0, unit: "s" });
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...place, "thickness"], panel.thickness, { above: 0, unit: "m" });
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...place, "density"], panel.density, { above: 0 });
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...place, "stretch"], panel.stretch ?? undefined, { above: 0 });
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...place, "across"], panel.across ?? undefined, { above: 0 });
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...place, "shear"], panel.shear ?? undefined, { least: 0 });
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...place, "bend"], panel.bend, { least: 0 });
     const from: number = panel.from;
     const size: number = panel.count;
     if (
-      Reading.checkNumber(report, [...place, "from"], from, { least: 0, most: count - 1, whole: true }) === false
+      AutoMovieGeometryRigReadingOperations.checkNumber(report, [...place, "from"], from, { least: 0, most: count - 1, whole: true }) === false
     ) {
       invalid.push({ index, from, end: from + size });
       continue;
     }
     if (
-      Reading.checkNumber(report, [...place, "count"], size, { least: 1, most: count - from, whole: true }) === false
+      AutoMovieGeometryRigReadingOperations.checkNumber(report, [...place, "count"], size, { least: 1, most: count - from, whole: true }) === false
     ) {
       invalid.push({ index, from, end: from + size });
       continue;
@@ -49,7 +49,7 @@ export function checkPanels(
         other = before.index;
     }
     if (other >= 0)
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "duplicate",
         segments: [...place, "from"],
         value: from,

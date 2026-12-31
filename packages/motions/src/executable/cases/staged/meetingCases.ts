@@ -15,7 +15,7 @@ import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieM
 import { AutoMovieMotionTouch } from "../../../templates/interaction/touch/AutoMovieMotionTouch";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { companyCase } from "./companyCase";
@@ -77,7 +77,7 @@ function met(name: string, kind: IKind, { begin = 0.3, arrives = 0.4, dwell = 0.
           arrives, dwell, returns: everybody.map((person) => goesHome({ person, arrives: back })), stance: UNSTATED,
         }),
         ...everybody.map((person) => handShown({ person, shape: kind === "fist" ? "fist" : "flat", from: at("meets/begin"), arrives, lasts: dwell })),
-        ...(kind === "high" ? [seen.past("rightPalm", "chin", AXES.up, "meets/contact", { least: 0 })] : []),
+        ...(kind === "high" ? [bodySeen.past("rightPalm", "chin", AXES.up, "meets/contact", { least: 0 })] : []),
       ];
     },
   });
@@ -114,7 +114,7 @@ function toast(name: string, other: AutoMovieBodySide): IStagedCase {
         returns: glasses.map(([person, side]) => goesHome({ person, side, arrives: 0.4 })),
       }),
       ...glasses.map(([person, side]) => handShown({ person, side, shape: "rounded", from: STAGE_START, arrives: 0, lasts: null })),
-      seen.past(rim("a"), onPart("a"), AXES.up, "meets/contact", { least: 0 }),
+      bodySeen.past(rim("a"), onPart("a"), AXES.up, "meets/contact", { least: 0 }),
     ],
   });
 }

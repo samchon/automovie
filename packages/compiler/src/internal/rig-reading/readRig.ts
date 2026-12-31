@@ -6,14 +6,20 @@ import type {
 import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 
 import type { IDeclarationKey } from "./IDeclarationKey";
+import type { IGroundPlacement } from "./IGroundPlacement";
 import type { IMadeRig } from "./IMadeRig";
 import type { IRigFinding } from "./IRigFinding";
 import type { IRigReader } from "./IRigReader";
+import { distinctFindings } from "./distinctFindings";
 import { errorsOf } from "./errorsOf";
 import { isKeyOf } from "./isKeyOf";
 import { readDeclaredRig } from "./readDeclaredRig";
 import { rigAnswer } from "./rigAnswer";
 import { rigFinding } from "./rigFinding";
+
+type Reading = IAutoMovieStagingResult<IMadeRig, IMadeRig | null> & {
+  readonly placements?: readonly IGroundPlacement[];
+};
 
 /**
  * Make the rig of one declaration through owner-registered readers and admit it.
@@ -34,9 +40,8 @@ export function readRig(
       readonly [Target in IAutoMovieDeclaration["type"]]?: IRigReader<Target>;
     };
     readonly resolveReader?: (target: string) => IRigReader | undefined;
-    readonly skipAdmit?: boolean;
   },
-): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> {
+): Reading {
   const declared = isKeyOf(key, "rig")
     ? context.member("rig", key.id, key.scope)
     : undefined;
@@ -55,17 +60,18 @@ export function readRig(
         member,
       ) => member.id) },
     }));
-  const made: IAutoMovieStagingResult<IMadeRig, IMadeRig | null> = make();
-  if (made.value === null || options.skipAdmit) return made;
+  const made: Reading = make();
+  if (made.value === null) return made;
   const admitted = options.admit?.(context, made.value) ??
     AutoMovieKinematicsRigAdmission.admit({ rig: made.value });
-  return rigAnswer(
+  const answer = rigAnswer(
     made.value,
-    [...errorsOf(made), ...errorsOf(admitted)],
-    [...(made.warnings ?? []), ...(admitted.warnings ?? [])],
+    distinctFindings([...errorsOf(made), ...errorsOf(admitted)]),
+    distinctFindings([...(made.warnings ?? []), ...(admitted.warnings ?? [])]),
   );
+  return made.placements ? { ...answer, placements: made.placements } : answer;
 
-  function make(): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> {
+  function make(): Reading {
     if (isKeyOf(key, "rig"))
       return { success: true, value: readDeclaredRig(declared!) };
     const registered = Object.hasOwn(options.readers, key.target)

@@ -1,4 +1,4 @@
-import { CARTOON_TONES as TONES } from "./CARTOON_TONES";
+import { CARTOON_TONES } from "./CARTOON_TONES";
 import { writeGlslFloat } from "./writeGlslFloat";
 
 /**
@@ -57,7 +57,7 @@ vec4 cartoonPaint( const in vec2 place, const in float radius ) {
   // A mark too small for the squares, but strong, is no grain.
   vec4 own = texture( map, place );
   vec3 apart = abs( own.rgb - paint.rgb ) / max( vec3( 1e-3 ), max( own.rgb, paint.rgb ) );
-  return mix( paint, own, smoothstep( ${writeGlslFloat(TONES.marks[0])}, ${writeGlslFloat(TONES.marks[1])}, max( apart.r, max( apart.g, apart.b ) ) ) );
+  return mix( paint, own, smoothstep( ${writeGlslFloat(CARTOON_TONES.marks[0])}, ${writeGlslFloat(CARTOON_TONES.marks[1])}, max( apart.r, max( apart.g, apart.b ) ) ) );
 }
 #endif
 `;

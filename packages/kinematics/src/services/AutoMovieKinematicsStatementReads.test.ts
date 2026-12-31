@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryRandom, AutoMovieGeometryRigidTransform as Rigid, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryRandom, AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieFrameReference,
   IAutoMovieRandom,
@@ -157,7 +157,7 @@ describe("What a statement reads", (): void => {
     const random: IAutoMovieRandom = AutoMovieGeometryRandom.createRandom(AutoMovieGeometryRandom.deriveSeed("reads"));
     const float = (least: number, most: number): number => least + (most - least) * random.float(drawn++);
     const vector = (size: number): IAutoMovieVector3 => ({ x: float(-size, size), y: float(-size, size), z: float(-size, size) });
-    const place = (): IAutoMovieRigidTransform => ({ position: vector(1), rotation: Q.fromAxisAngleVector(vector(2)) });
+    const place = (): IAutoMovieRigidTransform => ({ position: vector(1), rotation: AutoMovieGeometryQuaternion.fromAxisAngleVector(vector(2)) });
     const index = (count: number): number => Math.floor(float(0, count));
     /** A random tree of joints with one to three freedoms, of which some have only one value. */
     const rig = (id: string, count: number): IAutoMovieRig => ({
@@ -168,7 +168,7 @@ describe("What a statement reads", (): void => {
         motion: {
           type: "axes" as const,
           axes: Array.from({ length: 1 + index(3) }, (_one, axis) => ({
-            id: `a${axis}`, motion: float(0, 1) < 0.5 ? "turn" as const : "slide" as const, direction: V.normalize(vector(1)), rest: 0,
+            id: `a${axis}`, motion: float(0, 1) < 0.5 ? "turn" as const : "slide" as const, direction: AutoMovieGeometryVector3.normalize(vector(1)), rest: 0,
             range: float(0, 1) < 0.1 ? { least: 0, most: 0 } : { least: -1, most: 1 },
           })),
         },
@@ -187,7 +187,7 @@ describe("What a statement reads", (): void => {
       const { unknowns } = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })).statements[0]!;
       const between = (roots: readonly IAutoMovieRigidTransform[], values: readonly Float64Array[]): IAutoMovieRigidTransform => {
         const [first, second] = frames.map((frame) => placeFrame(staging, roots, values, frame));
-        return Rigid.prepareRelative(first!)(second!);
+        return AutoMovieGeometryRigidTransform.prepareRelative(first!)(second!);
       };
       const effects: Map<string, number> = new Map();
       for (let pose: number = 0; pose < 3; ++pose) {

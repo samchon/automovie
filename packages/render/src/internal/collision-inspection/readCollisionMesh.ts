@@ -79,7 +79,7 @@ export function readCollisionMesh(
       },
       topology === null
         ? undefined
-        : prepareRigidCollisionSurface(UNBOUNDED_COLLISION_BUDGET, topology, world),
+        : prepareRigidCollisionSurface(UNBOUNDED_COLLISION_BUDGET, topology, world, mesh),
     );
   if (topology === null) return withoutGeometry("no-displayed-geometry");
   const bounds: IAutoMovieSubjectBox | null = readCollisionWorldBox(
@@ -89,6 +89,6 @@ export function readCollisionMesh(
   if (bounds === null) return withoutGeometry("no-displayed-geometry");
   add(
     { ...identity, geometry: { kind: "envelope", bounds } },
-    prepareRigidCollisionSurface(budget, topology, world),
+    prepareRigidCollisionSurface(budget, topology, world, mesh),
   );
 }

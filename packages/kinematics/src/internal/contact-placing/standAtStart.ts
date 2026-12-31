@@ -5,8 +5,8 @@ import type {
   IAutoMovieTolerance,
 } from "@automovie/interface";
 
-import type { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
 import type { IContactSides } from "./IContactSides";
+import type { IContactSource } from "./IContactSource";
 import type { RelationDirection } from "./RelationDirection";
 import { placeLinks } from "./placeLinks";
 import { placeSide } from "./placeSide";
@@ -22,7 +22,7 @@ import { relateContact } from "./relateContact";
  * of the contact.
  */
 export function standAtStart(
-  props: AutoMovieKinematicsContactPlacing.IProps, { tip, ground, first }: IContactSides, directions: readonly RelationDirection[],
+  props: IContactSource, { tip, ground, first }: IContactSides, directions: readonly RelationDirection[],
   faces: boolean, second: number, tolerance: Pick<IAutoMovieTolerance, "distance" | "angle">,
 ): IAutoMovieStagingResult<readonly number[] | null> {
   if (props.staging.bodies[tip.body]!.start === null)

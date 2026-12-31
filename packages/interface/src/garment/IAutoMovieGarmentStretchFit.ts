@@ -1,4 +1,5 @@
 import type { IAutoMovieColor } from "../color/IAutoMovieColor";
+import type { IAutoMovieWorkObserver } from "../core/IAutoMovieWorkObserver";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /** Garments at rest on a neutral skin, which follow that skin in any pose. */
@@ -17,9 +18,15 @@ export interface IAutoMovieGarmentStretchFit {
    * the garments only in a pose whose report succeeds. The report says nothing
    * about the motion between two poses.
    *
+   * With valid output buffers, identical skin and obstacle coordinates and
+   * the same contact request give bit-for-bit identical positions and report
+   * for this fit, regardless of earlier calls. On failure this applies to the
+   * positions written. Unwritten entries retain the caller's initial values.
+   *
    * @param skin Posed `XYZ` metres, in the vertex order of the neutral skin.
-   * @param layers Receives each garment's `XYZ` metres, one buffer per layer.
-   *   The report reads them back, so it holds for what is drawn.
+   * @param layers Receives each garment's `XYZ` metres. Give each layer a separate
+   *   buffer of the length of its neutral positions, sharing no memory with the
+   *   inputs. The report reads them back, so it holds for what is drawn.
    * @param contacts Also measure how the garments lie on each other and on the
    *   skin. It reads the whole skin again, so a drawing leaves it out and only a
    *   check asks for it. By default false.
@@ -27,12 +34,16 @@ export interface IAutoMovieGarmentStretchFit {
    *   frame and the vertex order used at fitting. Supply every surface even
    *   when the skin stays still. Missing or incomplete positions leave its
    *   clearance unverified and the report unsuccessful. Omit for skin alone.
+   * @param work Observe this update only. Omit for ordinary use. A repeated
+   *   pose charges the work done to check and reuse it, without repeating
+   *   the charges for a solve it avoided.
    */
   readonly update: (
     skin: ArrayLike<number>,
     layers: readonly Float32Array[],
     contacts?: boolean,
     obstacles?: ReadonlyMap<string, ArrayLike<number>>,
+    work?: IAutoMovieWorkObserver,
   ) => IAutoMovieGarmentStretchFit.IReport;
 }
 export namespace IAutoMovieGarmentStretchFit {

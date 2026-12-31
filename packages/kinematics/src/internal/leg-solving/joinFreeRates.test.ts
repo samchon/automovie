@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -37,7 +37,7 @@ function shake(acceleration: number, phase = 0) {
 function sample(curve: IAutoMovieStagedCurve, second: number, side: "left" | "right") {
   const value = new Float64Array(1);
   const rate = new Float64Array(1);
-  Cubic.readStagedCurve(curve, second, side, value, rate);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, value, rate);
   return { value: value[0]!, rate: rate[0]! };
 }
 

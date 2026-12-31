@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryRigRoomOperations,
 } from "@automovie/geometry";
 import type {
@@ -343,9 +343,9 @@ function subtractBaseDisplacement(
   const targetLastTime: number = target.times[target.times.length - 1]!;
   const baseAtStart: number = base.coefficients[0]!;
   const baseEnd: Float64Array = new Float64Array(1);
-  Cubic.readStagedCurve(base, baseLastTime, "left", baseEnd);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(base, baseLastTime, "left", baseEnd);
   const targetEnd: Float64Array = new Float64Array(1);
-  Cubic.readStagedCurve(target, targetLastTime, "left", targetEnd);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(target, targetLastTime, "left", targetEnd);
   const pieces: number = merged.length - 1;
   const coefficients: Float64Array = new Float64Array(4 * pieces);
   const tc: Float64Array = new Float64Array(4);
@@ -358,8 +358,8 @@ function subtractBaseDisplacement(
       tc[2] = 0;
       tc[3] = 0;
     } else {
-      const tp: number = Cubic.locateCurvePiece(target.times, start, "right").piece;
-      Cubic.restartCubicPiece(
+      const tp: number = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(target.times, start, "right").piece;
+      AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
         tc,
         0,
         target.coefficients,
@@ -378,8 +378,8 @@ function subtractBaseDisplacement(
       bc[2] = 0;
       bc[3] = 0;
     } else {
-      const bp: number = Cubic.locateCurvePiece(base.times, start, "right").piece;
-      Cubic.restartCubicPiece(
+      const bp: number = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(base.times, start, "right").piece;
+      AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
         bc,
         0,
         base.coefficients,

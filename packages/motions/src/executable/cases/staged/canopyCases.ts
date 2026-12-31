@@ -19,7 +19,7 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
@@ -65,8 +65,8 @@ function lands(): IStagedCase {
         ...propAct.steadies(`${side} hand goes to a line`, side, STAGE_START, { a: onPart("canopy", `${side}0 held`), b: onPart("a", `${side}Palm`), hold: propAct.ANYHOW }, 0.7, at("goes/land")),
         propAct.shapes(`${side} closes`, at(STAGE_START.id, 0.6), side, FINGERS.gripped, 0.2, at("goes/land")),
       ]),
-      seen.past(onPart("canopy", "middle"), "crown", AXES.up, [from, to], { least: ABOVE - 1.5 }),
-      seen.moved(onPart("a"), STAGE_START.id, { type: "between", from, to, share: 0.5 }, { least: HIGH / 2 - 0.2, most: HIGH / 2 + 0.2 }, AXES.down),
+      bodySeen.past(onPart("canopy", "middle"), "crown", AXES.up, [from, to], { least: ABOVE - 1.5 }),
+      bodySeen.moved(onPart("a"), STAGE_START.id, { type: "between", from, to, share: 0.5 }, { least: HIGH / 2 - 0.2, most: HIGH / 2 + 0.2 }, AXES.down),
     ],
   });
 }

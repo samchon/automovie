@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryMath as Angle } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -92,12 +92,12 @@ test("two cuts resolve a straight release in space but exceed finite joint limit
   const at = (u: number) => {
     const r = a + b - travel * u;
     const c = (r * r - a * a - b * b) / (2 * a * b);
-    const knee = Angle.acos(c);
-    const hip = -Angle.atan2(b * Angle.sin(knee), a + b * c);
-    const speed = u === 0 ? 0 : r * travel / (interval.end * a * b * Angle.sin(knee));
+    const knee = AutoMovieGeometryMath.acos(c);
+    const hip = -AutoMovieGeometryMath.atan2(b * AutoMovieGeometryMath.sin(knee), a + b * c);
+    const speed = u === 0 ? 0 : r * travel / (interval.end * a * b * AutoMovieGeometryMath.sin(knee));
     return [
-      [Angle.degrees(hip), Angle.degrees(-speed * b * (a * c + b) / (r * r))],
-      [Angle.degrees(knee), Angle.degrees(speed)],
+      [AutoMovieGeometryMath.degrees(hip), AutoMovieGeometryMath.degrees(-speed * b * (a * c + b) / (r * r))],
+      [AutoMovieGeometryMath.degrees(knee), AutoMovieGeometryMath.degrees(speed)],
     ] as const;
   };
   const miss = (cuts: number[]) => {
@@ -106,7 +106,7 @@ test("two cuts resolve a straight release in space but exceed finite joint limit
     const coordinates = [0, 1].map((axis) => {
       const coefficients = new Float64Array(4 * (cuts.length - 1));
       for (let i = 1; i < cuts.length; ++i)
-        Cubic.writeCubicPiece(coefficients, 4 * (i - 1), times[i]! - times[i - 1]!,
+        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 4 * (i - 1), times[i]! - times[i - 1]!,
           ...knots[i - 1]![axis]!, ...knots[i]![axis]!);
       return { kind: "scalar", width: 1, times, coefficients } as const;
     });
@@ -121,12 +121,12 @@ test("two cuts resolve a straight release in space but exceed finite joint limit
       const kneeCurve = coordinates[1]!.coefficients;
       const shinCurve = hipCurve.map((value, k) => value + kneeCurve[k]!);
       const limits = (curve: Float64Array) => {
-        const first = Cubic.cubicAcceleration(curve, index, 0);
-        const last = Cubic.cubicAcceleration(curve, index, duration);
+        const first = AutoMovieGeometryCubicPieceOperations.cubicAcceleration(curve, index, 0);
+        const last = AutoMovieGeometryCubicPieceOperations.cubicAcceleration(curve, index, duration);
         const ends = [0, duration];
         if (first * last < 0) ends.push(duration * first / (first - last));
         return {
-          speed: Math.max(...ends.map((h) => Math.abs(Cubic.cubicRate(curve, index, h)))),
+          speed: Math.max(...ends.map((h) => Math.abs(AutoMovieGeometryCubicPieceOperations.cubicRate(curve, index, h)))),
           acceleration: Math.max(Math.abs(first), Math.abs(last)),
         };
       };
@@ -138,8 +138,8 @@ test("two cuts resolve a straight release in space but exceed finite joint limit
       // linear interpolation then misses by at most max |a| dt² / 8.
       const bound = (curve: Float64Array): number => {
         const { acceleration, speed } = limits(curve);
-        const radians = Angle.radians(speed);
-        return Angle.radians(acceleration) + radians * radians;
+        const radians = AutoMovieGeometryMath.radians(speed);
+        return AutoMovieGeometryMath.radians(acceleration) + radians * radians;
       };
       const acceleration = a * bound(hipCurve) + b * bound(shinCurve);
       const count = Math.max(1, Math.ceil(duration * Math.sqrt(acceleration / (8 * 1e-7))));
@@ -148,11 +148,11 @@ test("two cuts resolve a straight release in space but exceed finite joint limit
       let peak = 0;
       for (let sample = 0; sample <= count; ++sample) {
         const h = duration * sample / count;
-        const hip = Angle.radians(Cubic.cubicValue(hipCurve, index, h));
-        const shin = Angle.radians(Cubic.cubicValue(shinCurve, index, h));
+        const hip = AutoMovieGeometryMath.radians(AutoMovieGeometryCubicPieceOperations.cubicValue(hipCurve, index, h));
+        const shin = AutoMovieGeometryMath.radians(AutoMovieGeometryCubicPieceOperations.cubicValue(shinCurve, index, h));
         const asked = a + b - travel * (times[i - 1]! + h) / interval.end;
-        peak = Math.max(peak, Angle.hypot(a * Angle.sin(hip) + b * Angle.sin(shin),
-          a * Angle.cos(hip) + b * Angle.cos(shin) - asked));
+        peak = Math.max(peak, AutoMovieGeometryMath.hypot(a * AutoMovieGeometryMath.sin(hip) + b * AutoMovieGeometryMath.sin(shin),
+          a * AutoMovieGeometryMath.cos(hip) + b * AutoMovieGeometryMath.cos(shin) - asked));
       }
       most = Math.max(most, peak);
       upper = Math.max(upper, peak + between);
@@ -166,8 +166,8 @@ test("two cuts resolve a straight release in space but exceed finite joint limit
   assert.ok(fastest > 1080 && sharpest > 10800);
   assert.ok(miss([0, 1 / 16, 1 / 8, 1 / 4, 1 / 2, 1]).upper < 0.000757);
   const knee = coordinates[1]!;
-  assert.ok(Cubic.cubicRate(knee.coefficients, 0, knee.times[1]!) > 1080);
-  assert.ok(Cubic.cubicAcceleration(knee.coefficients, 0, 0) > 10800);
+  assert.ok(AutoMovieGeometryCubicPieceOperations.cubicRate(knee.coefficients, 0, knee.times[1]!) > 1080);
+  assert.ok(AutoMovieGeometryCubicPieceOperations.cubicAcceleration(knee.coefficients, 0, 0) > 10800);
   withTimed({
     ...TRIAL_SETTING, tolerance: { ...TRIAL_SETTING.tolerance, distance },
     id: "release", end: atMoment("end"),

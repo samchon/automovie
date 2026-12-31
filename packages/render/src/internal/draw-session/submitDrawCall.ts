@@ -161,8 +161,8 @@ async function submit(
     | undefined
   )[] = [];
   function drawSurface(camera: THREE.Camera): void {
-    const shadeDraw: AutoMovieRenderInspection.IPreparedShadeDraw =
-      (loaded.shadeDraw ??= AutoMovieRenderInspection.prepareShadeDraw());
+    loaded.shadeDraw ??= AutoMovieRenderInspection.prepareShadeDraw();
+    const shadeDraw: AutoMovieRenderInspection.IPreparedShadeDraw = loaded.shadeDraw;
     // A pass writes alpha 1 where it draws, so over a clear to alpha 0 its
     // alpha is the coverage.
     renderWithoutBackdrop(scene.scene, alpha, (): void =>

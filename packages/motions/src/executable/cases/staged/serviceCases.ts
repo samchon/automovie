@@ -23,7 +23,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { cupFilling } from "./cupFilling";
 import { goesAlong } from "./goesAlong";
@@ -75,7 +75,7 @@ function scansOnGlass(): IStagedCase {
       // The other hand has the neck before the first one lets go.
       propAct.takes({ id: hands, from: at(`sweeps ${name}/arrival1`), thing: name, grip: roundBody(name, "left", 0.17, 0.02), lies: null, arrives: 0.45, loads: 0.1, closes: { ...ROUND, side: "left" }, holds: at(`${bags}/leaves`) }),
       propAct.puts({ id: bags, from: at(`${hands}/end`), thing: name, on: shifted(onPart("tote", "inside"), { x: slot }), hold: nearly(10), arrives: 0.8, clear: 0.33, returns: { side: "left", arrives: 0.4 } }), propAct.home(at(`${hands}/end`), "right", 0.4),
-      seen.apart(onPart(name), onPart("tote", "inside"), `${bags}/end`, { most: 0.12 }),
+      bodySeen.apart(onPart(name), onPart("tote", "inside"), `${bags}/end`, { most: 0.12 }),
     ].map((statement, index) => (index === 4 ? { ...statement, id: `right hand leaves ${name}` } : statement));
   };
   return companyCase("service-flatbed-scan", {
@@ -102,7 +102,7 @@ function scansWithGun(): IStagedCase {
       propAct.brings("aims", at("takes/end"), [propAct.comes(onPart("scanner"), outAt({ x: -0.16, y: TOP + 0.02, z: 0.58 }, AXES.up, AXES.left), 0.5, within(8))], at("draws/end")),
       propAct.drives({ id: "draws", from: at("aims/brought", -0.2), join: { a: trigger, b: facing(onPart("a", "rightIndexPad")), hold: tilted(60) }, joint: ["scanner", "trigger"], arrives: 0.2, values: [[gun.triggerTravel, 0.1], [gun.triggerTravel, 0.2], [0, 0.1]], lasts: 0.05 }),
       propAct.puts({ id: "puts", from: at("aims/end"), thing: "scanner", on: workBench.spot(rest.x, rest.z), arrives: 0.6 }),
-      seen.apart(onPart("a", "rightIndexPad"), trigger, "draws/value0", { most: 0.015 }), seen.past(onPart("water"), glass, AXES.left, "draws/value0", { least: 0.05, most: 0.25 }), seen.moved(onPart("scanner"), "takes/contact", "puts/end", { most: 0.01 }),
+      bodySeen.apart(onPart("a", "rightIndexPad"), trigger, "draws/value0", { most: 0.015 }), bodySeen.past(onPart("water"), glass, AXES.left, "draws/value0", { least: 0.05, most: 0.25 }), bodySeen.moved(onPart("scanner"), "takes/contact", "puts/end", { most: 0.01 }),
     ],
   });
 }
@@ -127,13 +127,13 @@ function before(site: string, out: number, along: number = 0): IAutoMovieFrameRe
 
 function taps(): IStagedCase {
   const [face, zone] = [onPart("card", "tapFace"), onPart("terminal", "tapZone")];
-  return pays("tap", 2.6, "taps/end", () => [propAct.brings("taps", BEGIN, [propAct.comes(face, before("tapZone", 0.015), 0.7, nearly(15))], 0.6), seen.apart(face, zone, ["taps/brought", "taps/end"], { least: 0.008, most: 0.022 })]);
+  return pays("tap", 2.6, "taps/end", () => [propAct.brings("taps", BEGIN, [propAct.comes(face, before("tapZone", 0.015), 0.7, nearly(15))], 0.6), bodySeen.apart(face, zone, ["taps/brought", "taps/end"], { least: 0.008, most: 0.022 })]);
 }
 
 function insertsChip(): IStagedCase {
   const [chip, inside] = [onPart("card", "chipEnd"), before("chipMouth", -0.012)];
   return pays("chip", 3.8, "pays/arrival3", () => [
-    propAct.leads("pays", BEGIN, chip, [[before("chipMouth", 0.02), 0.7], [inside, 0.35], [inside, 0.8], [before("chipMouth", 0.02), 0.35]], nearly(5)), seen.apart(chip, onPart("terminal", "chipMouth"), "pays/arrival0", { least: 0.015 }),
+    propAct.leads("pays", BEGIN, chip, [[before("chipMouth", 0.02), 0.7], [inside, 0.35], [inside, 0.8], [before("chipMouth", 0.02), 0.35]], nearly(5)), bodySeen.apart(chip, onPart("terminal", "chipMouth"), "pays/arrival0", { least: 0.015 }),
   ]);
 }
 
@@ -145,14 +145,14 @@ function swipes(): IStagedCase {
 /** Four digits and the last key are pressed under the other hand. */
 function enters(): IStagedCase {
   const keys = ["pin2", "pin5", "pin8", "pin0", "pinEnter"] as const;
-  const [first, ...others] = keys.map((key, index): propAct.IPressed => [onPart("terminal", key), index === 0 ? 0.7 : 0.14, 0.08]);
+  const [first, ...others] = keys.map((key, index): propAct.IPressed => [onPart("terminal", `${key}Push`), index === 0 ? 0.7 : 0.14, 0.08]);
   const shield = onPart("a", "leftPalm");
   return companyCase("service-pin-entry", {
     seconds: 3.2, tables: [workBench()], things: () => [terminal()],
     does: () => [
       propAct.shapes("points", BEGIN, "right", FINGERS.one, 0.4, at("types/end")), propAct.presses("types", BEGIN, "rightIndexTip", [first!, ...others], { clear: 0.012, hold: nearly(50) }), propAct.home(at("types/end")),
       propAct.shapes("flat", BEGIN, "left", FINGERS.flat, 0.4, at("shields/end")), propAct.brings("shields", BEGIN, [propAct.comes(shield, outAt({ x: -0.06, y: TOP + 0.16, z: 0.48 }, AXES.down, AXES.right), 0.6, nearly(25))], at("types/end")), propAct.home(at("shields/end"), "left"),
-      ...keys.map((key, index) => seen.apart("rightIndexTip", onPart("terminal", key), `types/contact${index}`, { most: 0.004 })), seen.past(shield, onPart("terminal", "pin5"), AXES.up, ["types/contact0", "types/end"], { least: 0.08 }),
+      ...keys.map((key, index) => bodySeen.apart("rightIndexTip", onPart("terminal", `${key}Push`), `types/contact${index}`, { most: 0.004 })), bodySeen.past(shield, onPart("terminal", "pin5Push"), AXES.up, ["types/contact0", "types/end"], { least: 0.08 }),
     ],
   });
 }
@@ -166,7 +166,7 @@ function tears(): IStagedCase {
     does: () => [
       inHand.holds("receipt", { a: strip, b: stands(0) }, at("takes/lifts")), propAct.takes({ id: "takes", from: BEGIN, thing: "receipt", grip: gripOf({ on: grip }), lies: null, arrives: 0.7, loads: 0.1 }),
       propAct.leads("tears", at("takes/end"), strip, [[stands(0.08), 0.15]], within(20)), propAct.keeps("offers", at("tears/arrival0"), propAct.comes(grip, outAt({ x: -0.05, y: 1.15, z: 0.5 }, { x: 0, y: 0.707, z: -0.707 }, { x: 0, y: -0.707, z: -0.707 }), 0.6, within(30))),
-      seen.moved(grip, "takes/contact", "tears/arrival0", { least: 0.05 }, AXES.up),
+      bodySeen.moved(grip, "takes/contact", "tears/arrival0", { least: 0.05 }, AXES.up),
     ],
   });
 }
@@ -193,9 +193,9 @@ function serves(name: string, side: AutoMovieBodySide, height: keyof typeof CARR
       standsUntil("a", at("walks/begin")), goesAlong({ ...gait, id: "walks", from: at("carries/arrival"), carries: ["tray", ...(stands ? ["glass"] : [])] }), ...(stands ? [inHand.holds("glass", { a: onPart("glass"), b: onTray }, at("takes/lifts"))] : []),
       propAct.takes({ id: "takes", from: at("walks/end"), thing: "glass", grip: roundBody("glass", other, 0.06, vesselOf.radius("glass")), lies: stands ? null : onTable, arrives: 0.7, closes: { ...ROUND, side: other }, holds: at("puts/leaves") }),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "glass", on: stands ? onTable : onTray, arrives: 0.8, clear: 0.05, returns: null }),
-      seen.moved(onPart("a"), "walks/begin", "walks/end", { least: limbs.leg(2.044) }, AXES.ahead), seen.past(onPart("tray", "leftGrip"), onPart("tray", "rightGrip"), AXES.up, ["carries/arrival", "puts/end"], { least: -0.04, most: 0.04 }),
-      stands ? seen.past(onPart("tray", "push"), `${side}ShoulderTop`, AXES[side], "walks/end", { least: limbs.metre(0.03) }) : seen.past(`${side}ShoulderTop`, onPart("tray", "push"), AXES.up, "walks/end", { least: limbs.metre(0.15) }),
-      seen.apart(onPart("glass"), stands ? onTable : onTray, "puts/end", { most: 0.02 }),
+      bodySeen.moved(onPart("a"), "walks/begin", "walks/end", { least: limbs.leg(2.044) }, AXES.ahead), bodySeen.past(onPart("tray", "leftGrip"), onPart("tray", "rightGrip"), AXES.up, ["carries/arrival", "puts/end"], { least: -0.04, most: 0.04 }),
+      stands ? bodySeen.past(onPart("tray", "push"), `${side}ShoulderTop`, AXES[side], "walks/end", { least: limbs.metre(0.03) }) : bodySeen.past(`${side}ShoulderTop`, onPart("tray", "push"), AXES.up, "walks/end", { least: limbs.metre(0.15) }),
+      bodySeen.apart(onPart("glass"), stands ? onTable : onTray, "puts/end", { most: 0.02 }),
     ],
   });
 }
@@ -219,7 +219,7 @@ function pours(from: IAutoMovieInstantReference, lip: IAutoMovieFrameReference, 
   const mouth: IAutoMovieFrameReference = shifted(onPart("cup", "mouth"), undefined, turnedBy("y", 90));
   return [
     AutoMovieMotionHandling.pour({ id: "pours", location: here(), from, lip, mouth, gap: 0.05, upright: SQUARE, tipped: { ...SQUARE, ...tips }, times: { approach: 0.6, tip: 0.6, flow: FLOW, right: 0.5 }, stance: UNSTATED }),
-    seen.past(lip, onPart("cup", "mouth"), AXES.up, ["pours/over", "pours/end"], { least: 0.03, most: 0.08 }),
+    bodySeen.past(lip, onPart("cup", "mouth"), AXES.up, ["pours/over", "pours/end"], { least: 0.03, most: 0.08 }),
   ];
 }
 
@@ -240,7 +240,7 @@ function shakes(): IStagedCase {
       propAct.brings("steadies", at("shakes/end"), [propAct.comes(tin, worldAt({ x: -0.12, y: 1.15, z: 0.34 }), 0.4, within(8))], at("uncaps/arrival0")),
       propAct.leads("uncaps", at("steadies/brought"), cap, [[shifted(tin, { x: 0.02, y: 0.3 }), 0.3]], within(25)), propAct.puts({ id: "lays", from: at("uncaps/arrival0"), thing: "cap", on: workBench.spot(0.3, 0.4), arrives: 0.6, returns: { side: "left" } }),
       ...pours(at("uncaps/arrival0"), onPart("shaker", "mouth"), { turnX: { type: "held", value: 100 } }), ...cupFilling.fills("shaker", at("pours/tipped"), FLOW), propAct.puts({ id: "puts", from: at("pours/end"), thing: "shaker", on: rest, arrives: 0.6 }),
-      seen.apart(onPart("cap", "grip"), onPart("shaker", "capSeat"), "pours/tipped", { least: 0.1 }),
+      bodySeen.apart(onPart("cap", "grip"), onPart("shaker", "capSeat"), "pours/tipped", { least: 0.1 }),
     ],
   });
 }
@@ -255,7 +255,7 @@ function tamps(): IStagedCase {
       propAct.shapes("holds tamper", BEGIN, "right", FINGERS.rounded, 0.6, at("tamps/end")), propAct.drives({ id: "tamps", from: BEGIN, join: propAct.worked(gripOf({ on: tamper, fingers: AXES.back, before: { y: 0.03, z: 0.05 }, hold: nearly(20) })), joint: ["machine", "tamperLift"], arrives: 0.7, values: [[0.05, 0.4], [0, 0.6]], lasts: 0.05 }),
       propAct.shapes("holds handle", at("tamps/end"), "right", barGrip.closed(espressoMachine.handleDiameter / 2), 0.6, at("locks/end")), propAct.drives({ id: "locks", from: at("tamps/end"), join: barGrip.join("right", { on: handle, radius: espressoMachine.handleDiameter / 2 }), joint: ["machine", "portafilter"], arrives: 0.7, values: [[0, 0.5]], lasts: 0.1 }),
       propAct.home(at("locks/end"), "right", 0.6), ...steadies("steadies", "left", at("tamps/end"), { a: outAt({ x: 0.17, y: TOP + 0.16, z: 0.58 }, AXES.left, AXES.up), b: facing(onPart("a", "leftPalm")), hold: nearly(25) }, 0.6, "locks/end"),
-      seen.moved(tamper, "tamps/contact", "tamps/value0", { least: 0.045 }, AXES.up), seen.moved(tamper, "tamps/value0", "tamps/value1", { most: -0.045 }, AXES.up), seen.moved(handle, "locks/contact", "locks/value0", { least: 0.05 }),
+      bodySeen.moved(tamper, "tamps/contact", "tamps/value0", { least: 0.045 }, AXES.up), bodySeen.moved(tamper, "tamps/value0", "tamps/value1", { most: -0.045 }, AXES.up), bodySeen.moved(handle, "locks/contact", "locks/value0", { least: 0.05 }),
     ],
   });
 }
@@ -273,7 +273,7 @@ function steams(): IStagedCase {
       propAct.takes({ id: "takes", from: BEGIN, thing: "pitcher", grip: barGrip.join("right", { on: onPart("pitcher", "grip"), radius: 0.006, turn: 180, hold: "firm" }), lies: stands, arrives: 0.7, closes: propAct.WHOLE_HAND, holds: at("puts/leaves") }),
       propAct.brings("steams", at("takes/end"), [propAct.comes(pitcher, place(-0.15, TOP + 0.18, 0.4), 0.5, SQUARE)], 1.2), propAct.leads("comes", at("steams/end"), pitcher, [[swirl(0.025, 0), 0.4]]),
       propAct.rounds({ id: "swirls", from: at("comes/arrival0"), end: pitcher, places: propAct.circle(worldAt({ x: -0.16, y: TOP + 0.16, z: 0.36 }), 0.025, (on) => outAt(ORIGIN, AXES.up, AXES.left, on)), count: 4, seconds: 0.4 }), ...pours(at("swirls/end"), onPart("pitcher", "lip"), { turnX: { type: "held", value: 70 } }), ...cupFilling.runs(at("pours/tipped"), FLOW),
-      propAct.puts({ id: "puts", from: at("pours/end"), thing: "pitcher", on: stands, arrives: 0.7 }), seen.apart(pitcher, swirl(0, 0), ["comes/arrival0", "swirls/end"], { least: 0.02, most: 0.03 }),
+      propAct.puts({ id: "puts", from: at("pours/end"), thing: "pitcher", on: stands, arrives: 0.7 }), bodySeen.apart(pitcher, swirl(0, 0), ["comes/arrival0", "swirls/end"], { least: 0.02, most: 0.03 }),
     ],
   });
 }

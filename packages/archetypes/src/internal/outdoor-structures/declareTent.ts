@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
@@ -273,7 +273,7 @@ export function declareTent(
   const { radius, stands } = build.peg;
   const pegHalf = scaled<Dimension>(0.5, stands);
   const neck = scaled<Dimension>({ function: "sqrt", of: 0.5 }, radius);
-  const form = Sketch.loft<Dimension>([
+  const form = AutoMovieArchetypeSketch.loft<Dimension>([
     roundSection<Dimension>(scaled(-1, pegHalf), scaled(0.5, radius)),
     roundSection<Dimension>(0, neck),
     roundSection<Dimension>(pegHalf, radius),

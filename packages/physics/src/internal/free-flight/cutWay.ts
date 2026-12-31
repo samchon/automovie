@@ -1,9 +1,10 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IFlightBody } from "./IFlightBody";
 import type { IFlightWay } from "./IFlightWay";
 import { PICTURE } from "./PICTURE";
 import { STATE } from "./STATE";
+import { listRateJumps } from "./listRateJumps";
 
 /** Greatest turn of one piece, radians. Beyond it a cubic quaternion loses its length. */
 const WIDEST: number = (2 * Math.PI) / 3;
@@ -21,16 +22,17 @@ const WIDEST: number = (2 * Math.PI) / 3;
  */
 export function cutWay(
   body: IFlightBody,
-  { start, end, knots, step, read }: IFlightWay,
+  way: IFlightWay,
   distance: number,
   angle: number,
   fixed?: Float64Array,
 ): readonly number[] {
+  const { start, end, step, read } = way;
   const state: Float64Array = new Float64Array(STATE);
   const shape = fixed ?? new Float64Array(15);
   const marks: readonly number[] = [
     start,
-    ...knots.filter((knot) => knot > start && knot < end),
+    ...listRateJumps(body, way).filter((second) => second < end),
     end,
   ];
   return marks.flatMap((to, index) => {
@@ -59,8 +61,8 @@ export function cutWay(
       Math.max(
         1,
         turn / WIDEST,
-        turn * Math3.pow(1 / (3072 * angle), 1 / 4),
-        turn * Math3.pow(lever / (384 * distance), 1 / 4),
+        turn * AutoMovieGeometryMath.pow(1 / (3072 * angle), 1 / 4),
+        turn * AutoMovieGeometryMath.pow(lever / (384 * distance), 1 / 4),
         body.stands(from, to) ? 0 : seconds / PICTURE,
         seconds / step,
       ),

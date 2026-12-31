@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSectionalDoor } from "../../models/architecture/building/AutoMovieArchetypeSectionalDoor";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { SECTIONAL_DOOR_BUILD } from "../building-openings/SECTIONAL_DOOR_BUILD";
 import { SECTIONAL_DOOR_COLORS } from "../building-openings/SECTIONAL_DOOR_COLORS";
 import { SECTIONAL_DOOR_REFERENCE } from "../building-openings/SECTIONAL_DOOR_REFERENCE";
@@ -48,15 +48,15 @@ export function declareSectionalDoorPart(
     },
     ({ width, height, thickness, mass, panels }) => {
       const panelH = { operator: "/", left: height, right: panels } as const;
-      const halfW = M.times(0.5, width);
-      const halfT = M.times(0.5, thickness);
-      const halfTrack = M.times(0.5, track);
-      const inner = M.less(radius, halfTrack);
-      const outerRadius = M.plus(radius, halfTrack);
-      const near = M.less(thickness, halfTrack);
-      const far = M.plus(thickness, halfTrack);
-      const middle = M.plus(thickness, radius);
-      const end = M.plus(middle, height);
+      const halfW = MEASURE.times(0.5, width);
+      const halfT = MEASURE.times(0.5, thickness);
+      const halfTrack = MEASURE.times(0.5, track);
+      const inner = MEASURE.less(radius, halfTrack);
+      const outerRadius = MEASURE.plus(radius, halfTrack);
+      const near = MEASURE.less(thickness, halfTrack);
+      const far = MEASURE.plus(thickness, halfTrack);
+      const middle = MEASURE.plus(thickness, radius);
+      const end = MEASURE.plus(middle, height);
       const bend = (size: IStandingBodies.Measure, from: number, to: number) => ({
         center: { x: middle, y: height },
         radii: { x: size, y: size },
@@ -69,26 +69,26 @@ export function declareSectionalDoorPart(
           { x: near, y: 0 },
           { x: far, y: 0 },
           bend(inner, 180, 90),
-          { x: end, y: M.plus(height, inner) },
-          { x: end, y: M.plus(height, outerRadius) },
+          { x: end, y: MEASURE.plus(height, inner) },
+          { x: end, y: MEASURE.plus(height, outerRadius) },
           bend(outerRadius, 90, 180),
         ],
         depth: track,
       };
-      const trackX = M.plus(halfW, M.plus(side, halfTrack));
+      const trackX = MEASURE.plus(halfW, MEASURE.plus(side, halfTrack));
       const panelDrawing = dressOf(FITTING_DETAILS.sectionalDoor, "panel");
       const handleDrawing = dressOf(FITTING_DETAILS.sectionalDoor, "handle");
 
       // In the course frame +Z climbs the track, +X points inwards and +Y points right.
-      const halfPanel = M.times(0.5, panelH);
-      const outer = M.times(-1, thickness);
+      const halfPanel = MEASURE.times(0.5, panelH);
+      const outer = MEASURE.times(-1, thickness);
       const course = {
         shape: {
           type: "path",
           link: panelH,
           sharedEnds: true,
           pieces: [
-            { length: M.less(height, halfPanel) },
+            { length: MEASURE.less(height, halfPanel) },
             { radius, turn: 90 },
             { length: height },
           ],
@@ -103,9 +103,9 @@ export function declareSectionalDoorPart(
               face: {
                 shape: {
                   type: "box", width: thickness, height: width,
-                  depth: M.less(panelH, build.joint),
+                  depth: MEASURE.less(panelH, build.joint),
                 },
-                at: [M.times(-1, halfT), 0, 0],
+                at: [MEASURE.times(-1, halfT), 0, 0],
                 material: "steel", color: colors.panel, share: 1, drawing: panelDrawing,
               },
             },
@@ -115,7 +115,7 @@ export function declareSectionalDoorPart(
           },
         },
       });
-      const gripAt = [M.less(outer, M.times(0.5, handle.depth)), 0, M.less(handle.above, halfPanel)] as const;
+      const gripAt = [MEASURE.less(outer, MEASURE.times(0.5, handle.depth)), 0, MEASURE.less(handle.above, halfPanel)] as const;
       const pull = declareStandingBodies({
         base: "pull",
         bodies: {
@@ -128,7 +128,7 @@ export function declareSectionalDoorPart(
               },
             },
             sites: {
-              grip: gripSite(handle.width, M.times(0.5, handle.height), gripAt, facing("-x", "-y")),
+              grip: gripSite(handle.width, MEASURE.times(0.5, handle.height), gripAt, facing("-x", "-y")),
             },
           },
         },
@@ -137,20 +137,20 @@ export function declareSectionalDoorPart(
         panel: { use: "panels", name: "panel", each: "copy" },
         grip: { use: "handle", name: "grip", each: "copy" },
       } as const;
-      const door = A.assemble({
+      const door = AutoMovieArchetypePart.assemble({
         base: "origin",
         uses: {
-          origin: A.use(A.frame({ base: partPort([0, 0, M.times(-1, halfPanel)], "base") })),
-          panels: A.use(panel, { course: { ...course, count: panels, least: 0 } }),
-          handle: A.use(pull, { course: { ...course, count: 1 } }),
+          origin: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ base: partPort([0, 0, MEASURE.times(-1, halfPanel)], "base") })),
+          panels: AutoMovieArchetypePart.use(panel, { course: { ...course, count: panels, least: 0 } }),
+          handle: AutoMovieArchetypePart.use(pull, { course: { ...course, count: 1 } }),
         },
         joins: {},
-        ports: { base: A.ref("origin", "base"), ...copies },
+        ports: { base: AutoMovieArchetypePart.ref("origin", "base"), ...copies },
         sites: copies,
         controls: { lift: { channel: "lift" } },
         rig: {
           channels: [{
-            id: "lift", unit: "m", range: { least: 0, most: M.less(height, handleTop) }, rest: 0,
+            id: "lift", unit: "m", range: { least: 0, most: MEASURE.less(height, handleTop) }, rest: 0,
           }],
         },
       });
@@ -176,7 +176,7 @@ export function declareSectionalDoorPart(
               },
               "track-right": {
                 shape: trackShape,
-                at: [M.times(-1, trackX), 0, 0],
+                at: [MEASURE.times(-1, trackX), 0, 0],
                 turn: facing("+y", "-z"),
                 material: "steel",
                 color: colors.track,
@@ -194,7 +194,7 @@ export function declareSectionalDoorPart(
         mounts: {
           door: {
             body: "tracks",
-            part: A.use(door, { enabled }),
+            part: AutoMovieArchetypePart.use(door, { enabled }),
             at: [0, 0, outer],
             turn: facing("-x", "-z"),
           },
@@ -202,7 +202,7 @@ export function declareSectionalDoorPart(
         exports: {
           ports: contacts,
           sites: contacts,
-          controls: { lift: { ...A.ref("door", "lift"), enabled } },
+          controls: { lift: { ...AutoMovieArchetypePart.ref("door", "lift"), enabled } },
         },
       });
     },

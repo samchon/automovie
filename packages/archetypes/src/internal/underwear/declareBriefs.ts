@@ -1,10 +1,10 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeUnderwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentDifference } from "../garment-pattern/garmentDifference";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
-import { sewRuns } from "../garment-pattern/sewRuns";
 import { BRIEFS_BACK_LEG } from "./BRIEFS_BACK_LEG";
 import type { IUnderwearPanels } from "./IUnderwearPanels";
 import { briefsFigures } from "./briefsFigures";
@@ -27,12 +27,12 @@ const SIDES: readonly Side[] = ["left", "right"];
  *   centre line, so the centre seams stand where that fold lies
  */
 export function declareBriefs(
-  params: Underwear.IBlockDraft,
+  params: AutoMovieArchetypeUnderwear.IBlockDraft,
 ): IUnderwearPanels {
   const { measures } = params;
   const { waistToHips, waistToSeat, crossSeam, crossSeamFront } = measures;
-  const cut: Underwear.IBriefsCut = underwearCut(params, "briefs");
-  const block: Underwear.IBriefsBlock = underwearBlock(params, "briefs");
+  const cut: AutoMovieArchetypeUnderwear.IBriefsCut = underwearCut(params, "briefs");
+  const block: AutoMovieArchetypeUnderwear.IBriefsBlock = underwearBlock(params, "briefs");
   const { back } = block;
   return {
     figures: [
@@ -69,17 +69,22 @@ export function declareBriefs(
     ],
     pieces: SIDES.flatMap((side) => FACES.map((face) => piece(params, cut, side, face))),
     seams: [
-      sewRuns("front.centre", "left.front", "right.front", ["centre"]),
-      sewRuns("back.centre", "right.back", "left.back", ["centre"]),
+      ...AutoMovieArchetypeGarment.sew({ id: "front.centre", a: "left.front", b: "right.front", runs: ["centre"] }).seams!,
+      ...AutoMovieArchetypeGarment.sew({ id: "back.centre", a: "right.back", b: "left.back", runs: ["centre"] }).seams!,
       ...SIDES.flatMap((side) => {
         // The piece named first is the one its chart does not mirror.
         const [a, b]: readonly Face[] =
           side === "left" ? FACES : [...FACES].reverse();
-        return ["side", "split"].map((run) => ({
-          ...sewRuns(`${side}.${run}`, `${side}.${a}`, `${side}.${b}`, [run]),
+        return ["side", "split"].flatMap((run) =>
           // Both faces find the same edge, each in its own chart.
-          ease: "spread" as const,
-        }));
+          AutoMovieArchetypeGarment.sew({
+            id: `${side}.${run}`,
+            a: `${side}.${a}`,
+            b: `${side}.${b}`,
+            runs: [run],
+            ease: "spread",
+          }).seams!,
+        );
       }),
     ],
     holds: [{ opening: "waist", level: { at: 0, plus: { rimDepth: -1 } } }],
@@ -144,8 +149,8 @@ export function declareBriefs(
 
 /** One half of the front or the back. */
 function piece(
-  params: Underwear.IBlockDraft,
-  cut: Underwear.IBriefsCut,
+  params: AutoMovieArchetypeUnderwear.IBlockDraft,
+  cut: AutoMovieArchetypeUnderwear.IBriefsCut,
   side: Side,
   face: Face,
 ): IAutoMovieGarmentDeclaration.IPiece {

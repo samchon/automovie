@@ -4,15 +4,15 @@ import {
   type IMotionKeyFraction,
   MOTION_KEY_ONE,
   MOTION_KEY_ZERO,
-  addMotionKeyFractions as add,
-  compareMotionKeyFractions as compare,
-  divideMotionKeyFractions as divide,
-  makeMotionKeyFraction as fraction,
-  multiplyMotionKeyFractions as multiply,
-  roundMotionKeyFraction as round,
-  scaleMotionKeyFraction as scale,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as exact,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  divideMotionKeyFractions,
+  makeMotionKeyFraction,
+  multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
+  scaleMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import { UnresolvedWaterDepth } from "./UnresolvedWaterDepth";
 
@@ -23,47 +23,47 @@ export function singleWaveDepth(
   left: IMotionKeyFraction, right: IMotionKeyFraction,
   amplitude: IMotionKeyFraction,
 ): number | UnresolvedWaterDepth {
-  if (compare(start, end) > 0) return singleWaveDepth(end, start, right, left, amplitude);
-  const low = compare(left, right) >= 0 ? left : right;
-  const ceiling = add(low, amplitude);
+  if (compareMotionKeyFractions(start, end) > 0) return singleWaveDepth(end, start, right, left, amplitude);
+  const low = compareMotionKeyFractions(left, right) >= 0 ? left : right;
+  const ceiling = addMotionKeyFractions(low, amplitude);
   if (amplitude.numerator === 0n ||
       (start.numerator === 0n && left === low) || (end.numerator === 0n && right === low))
-    return round(ceiling, 1);
+    return roundMotionKeyFraction(ceiling, 1);
   let lower = MOTION_KEY_ZERO;
   let upper = MOTION_KEY_ZERO;
   function sample(phase: IMotionKeyFraction, offset: IMotionKeyFraction, radius = MOTION_KEY_ZERO): void {
     const [min, max] = cosineBounds(phase);
-    const witness = add(offset, multiply(amplitude, min));
+    const witness = addMotionKeyFractions(offset, multiplyMotionKeyFractions(amplitude, min));
     // At an interior extremum the derivative vanishes, so the error in
     // evaluating a nearby point is at most amplitude times radius² / 2.
-    const bound = add(offset, multiply(amplitude, add(max, scale(multiply(radius, radius), 1n, 2n))));
-    if (compare(witness, lower) > 0) lower = witness;
-    if (compare(bound, upper) > 0) upper = bound;
+    const bound = addMotionKeyFractions(offset, multiplyMotionKeyFractions(amplitude, addMotionKeyFractions(max, scaleMotionKeyFraction(multiplyMotionKeyFractions(radius, radius), 1n, 2n))));
+    if (compareMotionKeyFractions(witness, lower) > 0) lower = witness;
+    if (compareMotionKeyFractions(bound, upper) > 0) upper = bound;
   }
   function result(): number | UnresolvedWaterDepth {
-    const lo = round(lower, 1);
-    const hi = round(compare(upper, ceiling) < 0 ? upper : ceiling, 1);
+    const lo = roundMotionKeyFraction(lower, 1);
+    const hi = roundMotionKeyFraction(compareMotionKeyFractions(upper, ceiling) < 0 ? upper : ceiling, 1);
     return hi > lo ? new UnresolvedWaterDepth(lo, hi) : lo;
   }
-  const delta = subtract(end, start);
+  const delta = subtractMotionKeyFractions(end, start);
   if (!delta.numerator) {
     sample(start, low);
     return result();
   }
-  const gradient = divide(subtract(right, left), delta);
-  const slope = divide(gradient, amplitude);
+  const gradient = divideMotionKeyFractions(subtractMotionKeyFractions(right, left), delta);
+  const slope = divideMotionKeyFractions(gradient, amplitude);
   if (slope.numerator > -slope.denominator && slope.numerator < slope.denominator) {
     // asinBinary64 has less than one ulp error. Enclose both the input
     // quotient and the angle, then account for either sign of the cycle.
     const angle = (up: boolean): IMotionKeyFraction => slope.numerator === 0n ? MOTION_KEY_ZERO :
-      exact(adjacentFloat64(asinBinary64(round(slope, up ? 1 : -1)), up));
+      toMotionKeyFraction(adjacentFloat64(asinBinary64(roundMotionKeyFraction(slope, up ? 1 : -1)), up));
     const minAngle = angle(false);
     const maxAngle = angle(true);
-    const turnLo = exact(2 * Math.PI);
-    const turnHi = exact(adjacentFloat64(2 * Math.PI, true));
+    const turnLo = toMotionKeyFraction(2 * Math.PI);
+    const turnHi = toMotionKeyFraction(adjacentFloat64(2 * Math.PI, true));
     const last = gradient.numerator >= 0n;
-    const gap = last ? subtract(end, minAngle) : subtract(start, maxAngle);
-    const ratio = divide(gap, (gap.numerator >= 0n) === last ? turnLo : turnHi);
+    const gap = last ? subtractMotionKeyFractions(end, minAngle) : subtractMotionKeyFractions(start, maxAngle);
+    const ratio = divideMotionKeyFractions(gap, (gap.numerator >= 0n) === last ? turnLo : turnHi);
     let cycle = ratio.numerator / ratio.denominator;
     if (ratio.numerator % ratio.denominator !== 0n) {
       if (last && ratio.numerator < 0n) --cycle;
@@ -72,14 +72,14 @@ export function singleWaveDepth(
     // A bracket straddling the preferred end can include a maximum just
     // outside the interval. Also consider the next one in that case.
     for (let attempt = 0; attempt < 2; ++attempt) {
-      const lo = add(minAngle, scale(cycle >= 0n ? turnLo : turnHi, cycle));
-      const hi = add(maxAngle, scale(cycle >= 0n ? turnHi : turnLo, cycle));
-      if (compare(lo, end) > 0 || compare(hi, start) < 0) break;
-      const interior = compare(lo, start) >= 0 && compare(hi, end) <= 0;
-      if (interior && slope.numerator === 0n) return round(ceiling, 1);
-      const phase = compare(lo, start) < 0 ? start : lo;
-      sample(phase, add(left, multiply(gradient, subtract(phase, start))), subtract(hi, lo));
-      if (interior || (last ? compare(hi, end) <= 0 : compare(lo, start) >= 0)) break;
+      const lo = addMotionKeyFractions(minAngle, scaleMotionKeyFraction(cycle >= 0n ? turnLo : turnHi, cycle));
+      const hi = addMotionKeyFractions(maxAngle, scaleMotionKeyFraction(cycle >= 0n ? turnHi : turnLo, cycle));
+      if (compareMotionKeyFractions(lo, end) > 0 || compareMotionKeyFractions(hi, start) < 0) break;
+      const interior = compareMotionKeyFractions(lo, start) >= 0 && compareMotionKeyFractions(hi, end) <= 0;
+      if (interior && slope.numerator === 0n) return roundMotionKeyFraction(ceiling, 1);
+      const phase = compareMotionKeyFractions(lo, start) < 0 ? start : lo;
+      sample(phase, addMotionKeyFractions(left, multiplyMotionKeyFractions(gradient, subtractMotionKeyFractions(phase, start))), subtractMotionKeyFractions(hi, lo));
+      if (interior || (last ? compareMotionKeyFractions(hi, end) <= 0 : compareMotionKeyFractions(lo, start) >= 0)) break;
       if (attempt === 1) upper = ceiling;
       cycle += last ? -1n : 1n;
     }
@@ -132,5 +132,5 @@ function cosineBounds(phase: IMotionKeyFraction): [IMotionKeyFraction, IMotionKe
     hi = (2n * (a > b ? a : b) + unit - 1n) / unit - unit;
     if (hi > unit) hi = unit;
   }
-  return [fraction(lo, unit), fraction(hi > unit ? unit : hi, unit)];
+  return [makeMotionKeyFraction(lo, unit), makeMotionKeyFraction(hi > unit ? unit : hi, unit)];
 }

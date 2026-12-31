@@ -4,13 +4,13 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeChessBoard as Board } from "./AutoMovieArchetypeChessBoard";
+import { AutoMovieArchetypeChessBoard } from "./AutoMovieArchetypeChessBoard";
 
-const ref = Board.REFERENCE;
+const ref = AutoMovieArchetypeChessBoard.REFERENCE;
 const side: number = 8 * ref.square + 2 * ref.border;
 
 test("lays the tournament chessboard flat at its reference size and mass", () => {
-  const part = Board.part();
+  const part = AutoMovieArchetypeChessBoard.part();
   assertObjectPart(part, {
     kg: ref.mass,
     size: [side, ref.thickness, side],
@@ -21,7 +21,7 @@ test("lays the tournament chessboard flat at its reference size and mass", () =>
 });
 
 test("places a1 at +X,-Z and h8 at -X,+Z on the upper face", () =>
-  readObjects({ board: Board.part() }, ({ site }) => {
+  readObjects({ board: AutoMovieArchetypeChessBoard.part() }, ({ site }) => {
     const corner: number = 3.5 * ref.square;
     assertTriple(site("board", "a1").at, [corner, ref.thickness, -corner], "a1");
     assertTriple(site("board", "h8").at, [-corner, ref.thickness, corner], "h8");

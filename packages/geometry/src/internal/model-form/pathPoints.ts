@@ -9,11 +9,22 @@ import { ellipsePoints } from "./ellipsePoints";
 import { fixedEndPath } from "./fixedEndPath";
 import { helixPoints } from "./helixPoints";
 import { resolvedEnd } from "./resolvedEnd";
+import { roundPathCorners } from "./roundPathCorners";
 
 /** Ends of the bars of a path, along its arcs and bowed ways as well. */
 export function pathPoints(
-  { points, closed, fixedEnds, helix }: Pick<IAutoMovieModelShapePath, "points" | "closed" | "fixedEnds" | "helix">,
+  { points, closed, fixedEnds, helix, bendRadius }: Pick<
+    IAutoMovieModelShapePath, "points" | "closed" | "fixedEnds" | "helix" | "bendRadius"
+  >,
 ): IAutoMovieVector3[] {
+  if (bendRadius !== undefined) {
+    if (helix || fixedEnds)
+      throw new RangeError("A corner radius needs a path of straight spans.");
+    return roundPathCorners(points.map((p) => {
+      if ("center" in p || "bow" in p) throw new RangeError("Expected a point at a path corner.");
+      return "part" in p ? resolvedEnd(p) : p;
+    }), bendRadius, !!closed);
+  }
   if (helix) {
     if (closed || fixedEnds)
       throw new RangeError("A helix must be open and cannot also have a fixed-end bend");

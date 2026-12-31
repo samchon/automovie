@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -7,20 +7,20 @@ import { AutoMoviePhysicsBodyParting } from "./AutoMoviePhysicsBodyParting";
 
 describe("A body that comes apart", (): void => {
   function near(found: IAutoMovieVector3, wanted: IAutoMovieVector3): void {
-    assert.ok(V.distance(found, wanted) <= 1e-9, `${JSON.stringify(found)} instead of ${JSON.stringify(wanted)}`);
+    assert.ok(AutoMovieGeometryVector3.distance(found, wanted) <= 1e-9, `${JSON.stringify(found)} instead of ${JSON.stringify(wanted)}`);
   }
   /** An even bar along x. */
   function bar(mass: number, length: number, x: number): AutoMoviePhysicsBodyParting.IPiece {
     const across: number = (mass * length * length) / 12;
-    return { mass, centre: V.create(x), inertia: Float64Array.of(0, across, across, 0, 0, 0), origin: V.create(x) };
+    return { mass, centre: AutoMovieGeometryVector3.create(x), inertia: Float64Array.of(0, across, across, 0, 0, 0), origin: AutoMovieGeometryVector3.create(x) };
   }
-  const linear = V.create(1, 2, 3);
-  const angular = V.create(0, 0, Math3.degrees(2));
+  const linear = AutoMovieGeometryVector3.create(1, 2, 3);
+  const angular = AutoMovieGeometryVector3.create(0, 0, AutoMovieGeometryMath.degrees(2));
   const { origin: _, ...even } = bar(3, 3, 0);
   const whole: AutoMoviePhysicsBodyParting.IWhole = { ...even, linear, angular };
 
   test("restores velocities, momenta and ordered findings after editing and undoing a piece", (): void => {
-    const pieces = [bar(1, 1, -1), { ...bar(2, 2, 0.5), origin: V.create(1.5) }];
+    const pieces = [bar(1, 1, -1), { ...bar(2, 2, 0.5), origin: AutoMovieGeometryVector3.create(1.5) }];
     const request = { whole, pieces };
     const initial = AutoMoviePhysicsBodyParting.part(request);
     assert.ok(initial.success);
@@ -31,7 +31,7 @@ describe("A body that comes apart", (): void => {
     ] as const) {
       pieces[1] = {
         ...bar(mass, 2, centreX),
-        origin: V.create(1.5),
+        origin: AutoMovieGeometryVector3.create(1.5),
         ...(badInertia ? { inertia: Float64Array.of(0, 0, 1, 0, 0, 0) } : {}),
       };
       const measured = AutoMoviePhysicsBodyParting.part(request);
@@ -65,19 +65,19 @@ describe("A body that comes apart", (): void => {
   });
 
   test("its pieces go on as their places went, and keep both momenta", (): void => {
-    const pieces = [bar(1, 1, -1), { ...bar(2, 2, 0.5), origin: V.create(1.5) }];
+    const pieces = [bar(1, 1, -1), { ...bar(2, 2, 0.5), origin: AutoMovieGeometryVector3.create(1.5) }];
     const read = AutoMoviePhysicsBodyParting.part({ whole, pieces });
     assert.ok(read.success && !read.warnings);
     const [first, second] = read.value.pieces;
-    near(first.linear, V.create(1, 0, 3));
-    near(second.linear, V.create(1, 5, 3));
+    near(first.linear, AutoMovieGeometryVector3.create(1, 0, 3));
+    near(second.linear, AutoMovieGeometryVector3.create(1, 5, 3));
     near(first.angular, angular);
-    near(V.add(first.momentum, second.momentum), V.scale(linear, 3));
+    near(AutoMovieGeometryVector3.add(first.momentum, second.momentum), AutoMovieGeometryVector3.scale(linear, 3));
     // What each has about its own centre, and what its way has about that of the whole.
-    const moments = [first, second].map(({ moment, momentum }, k) => V.add(moment, V.cross(pieces[k].centre, momentum)));
-    near(V.add(moments[0], moments[1]), V.create(0, 0, (2 * 3 * 9) / 12));
-    near(read.value.moment, V.create());
-    near(read.value.momentum, V.create());
+    const moments = [first, second].map(({ moment, momentum }, k) => AutoMovieGeometryVector3.add(moment, AutoMovieGeometryVector3.cross(pieces[k].centre, momentum)));
+    near(AutoMovieGeometryVector3.add(moments[0], moments[1]), AutoMovieGeometryVector3.create(0, 0, (2 * 3 * 9) / 12));
+    near(read.value.moment, AutoMovieGeometryVector3.create());
+    near(read.value.momentum, AutoMovieGeometryVector3.create());
   });
 
   test("a difference to the whole is told and is given to no piece", (): void => {
@@ -87,9 +87,9 @@ describe("A body that comes apart", (): void => {
       assert.deepEqual([...new Set(read.errors.map(({ kind }) => kind))], ["missed"]);
     }
     assert.equal(light.value.mass, 2);
-    near(light.value.pieces[0].linear, V.create(1, 0, 3));
-    near(aside.value.pieces[0].linear, V.create(1, 3, 3));
-    near(slack.value.moment, V.create(0, 0, 2 * (27 - 3) / 12));
+    near(light.value.pieces[0].linear, AutoMovieGeometryVector3.create(1, 0, 3));
+    near(aside.value.pieces[0].linear, AutoMovieGeometryVector3.create(1, 3, 3));
+    near(slack.value.moment, AutoMovieGeometryVector3.create(0, 0, 2 * (27 - 3) / 12));
   });
 
   test("honors caller tolerance, refuses a negative mass or tolerance, and rescales across tilted axes", (): void => {
@@ -114,10 +114,10 @@ describe("A body that comes apart", (): void => {
     const sT: number = 0.8;
     const scaledWhole: AutoMoviePhysicsBodyParting.IWhole = {
       mass: 3 * sM,
-      centre: V.create(0, 0, 0),
+      centre: AutoMovieGeometryVector3.create(0, 0, 0),
       inertia: Float64Array.of(0, ((3 * sM) * (3 * sL) ** 2) / 12, ((3 * sM) * (3 * sL) ** 2) / 12, 0, 0, 0),
-      linear: V.create(1 * (sL / sT), 2 * (sL / sT), 3 * (sL / sT)),
-      angular: V.create(Math3.degrees(1 / sT), Math3.degrees(1 / sT), Math3.degrees(1 / sT)),
+      linear: AutoMovieGeometryVector3.create(1 * (sL / sT), 2 * (sL / sT), 3 * (sL / sT)),
+      angular: AutoMovieGeometryVector3.create(AutoMovieGeometryMath.degrees(1 / sT), AutoMovieGeometryMath.degrees(1 / sT), AutoMovieGeometryMath.degrees(1 / sT)),
     };
     const scaledPieces = [
       bar(1 * sM, 1 * sL, -1 * sL),
@@ -125,23 +125,23 @@ describe("A body that comes apart", (): void => {
     ];
     const scaled = AutoMoviePhysicsBodyParting.part({ whole: scaledWhole, pieces: scaledPieces });
     assert.equal(scaled.success, true);
-    near(scaled.value.momentum, V.create());
-    near(scaled.value.moment, V.create());
+    near(scaled.value.momentum, AutoMovieGeometryVector3.create());
+    near(scaled.value.moment, AutoMovieGeometryVector3.create());
 
     // Positive nonzero-residual control on tilted axis (1, 1, 1): omitting the right 2 kg piece
     // bar(2, 2, 0.5) from whole bar(3, 3, 0) leaves the omitted piece's exact linear and angular momentum.
     const tiltedWhole: AutoMoviePhysicsBodyParting.IWhole = {
       mass: 3,
-      centre: V.create(0, 0, 0),
+      centre: AutoMovieGeometryVector3.create(0, 0, 0),
       inertia: Float64Array.of(0, 2.25, 2.25, 0, 0, 0),
-      linear: V.create(1, 2, 3),
-      angular: V.create(Math3.degrees(1), Math3.degrees(1), Math3.degrees(1)),
+      linear: AutoMovieGeometryVector3.create(1, 2, 3),
+      angular: AutoMovieGeometryVector3.create(AutoMovieGeometryMath.degrees(1), AutoMovieGeometryMath.degrees(1), AutoMovieGeometryMath.degrees(1)),
     };
     const partial = AutoMoviePhysicsBodyParting.part({ whole: tiltedWhole, pieces: [bar(1, 1, -1)] });
     assert.equal(partial.success, false);
     assert.ok(partial.value !== null);
-    near(partial.value.momentum, V.create(2, 5, 5));
-    near(partial.value.moment, V.create(0, -11 / 6, 19 / 6));
+    near(partial.value.momentum, AutoMovieGeometryVector3.create(2, 5, 5));
+    near(partial.value.moment, AutoMovieGeometryVector3.create(0, -11 / 6, 19 / 6));
   });
 
   test("rejects non-PSD and triangle-inequality-violating inertia tensors on whole or pieces", (): void => {
@@ -152,26 +152,20 @@ describe("A body that comes apart", (): void => {
       Float64Array.of(1, 1, 1, 0.8, 0.8, -0.8),
       // PSD diagonal but violates rigid-body triangle inequality I_x + I_y >= I_z.
       Float64Array.of(0, 0, 1, 0, 0, 0),
-      // Zero zz with nonzero yz = 1e-8 gives exact minor -1e-16 < 0 (must not pass fixed eps).
-      Float64Array.of(1, 1, 0, 1e-8, 0, 0),
-      // Ambiguous tiny negative yz minor (1e-17 - 1e-16 = -9e-17) caught by exact dyadic fallback.
-      Float64Array.of(1, 1, 1e-17, 1e-8, 0, 0),
-      // Finding 7: yz = Number.MIN_VALUE underflows to 0 when divided by scale=3, but exact triangle tensor has negative yz minor.
-      Float64Array.of(1, 2, 3, Number.MIN_VALUE, 0, 0.5),
-      // #8323: raw tensor with negative stored minor -(0.48 + 2^-54) stays strictly refused under exact dyadic gate.
-      Float64Array.of(0.64, 0.36, 1, 0, 0, Math3.adjacentFloat64(-0.48, false)),
+      // Zero zz with yz = 1e-3 has the principal moment -1e-6, far beyond the rounding of its entries.
+      Float64Array.of(1, 1, 0, 1e-3, 0, 0),
     ]) {
       const invalidWhole: AutoMoviePhysicsBodyParting.IWhole = {
         mass: 2,
-        centre: V.create(0, 0, 0),
+        centre: AutoMovieGeometryVector3.create(0, 0, 0),
         inertia: badInertia,
         linear,
         angular,
       };
       const invalidPiece: AutoMoviePhysicsBodyParting.IPiece = {
         mass: 2,
-        centre: V.create(0, 0, 0),
-        origin: V.create(0, 0, 0),
+        centre: AutoMovieGeometryVector3.create(0, 0, 0),
+        origin: AutoMovieGeometryVector3.create(0, 0, 0),
         inertia: badInertia,
       };
       const result = AutoMoviePhysicsBodyParting.part({
@@ -192,12 +186,12 @@ describe("A body that comes apart", (): void => {
       0,
     );
     const subnormal = AutoMoviePhysicsBodyParting.part({
-      whole: { mass: 1, centre: V.create(0, 0, 0), inertia: minDiag, linear, angular },
-      pieces: [{ mass: 1, centre: V.create(0, 0, 0), origin: V.create(0, 0, 0), inertia: minDiag }],
+      whole: { mass: 1, centre: AutoMovieGeometryVector3.create(0, 0, 0), inertia: minDiag, linear, angular },
+      pieces: [{ mass: 1, centre: AutoMovieGeometryVector3.create(0, 0, 0), origin: AutoMovieGeometryVector3.create(0, 0, 0), inertia: minDiag }],
     });
     assert.equal(subnormal.success, true);
 
-    // Thin plate (Ixx + Iyy === Izz) and rod (Ixx === 0) validate on the fast path without exact dyadic fallback.
+    // Each entry is read once, whether the tensor is clear, on the boundary or barely impossible.
     const countReads = (raw: Float64Array): { readonly inertia: Float64Array; readonly count: () => number } => {
       let reads: number = 0;
       const inertia: Float64Array = new Proxy(raw, {
@@ -211,49 +205,140 @@ describe("A body that comes apart", (): void => {
     };
     const sphere = countReads(Float64Array.of(1, 1, 1, 0, 0, 0));
     const sphereRes = AutoMoviePhysicsBodyParting.part({
-      whole: { mass: 1, centre: V.create(0, 0, 0), inertia: sphere.inertia, linear, angular },
-      pieces: [{ mass: 1, centre: V.create(0, 0, 0), origin: V.create(0, 0, 0), inertia: Float64Array.of(1, 1, 1, 0, 0, 0) }],
+      whole: { mass: 1, centre: AutoMovieGeometryVector3.create(0, 0, 0), inertia: sphere.inertia, linear, angular },
+      pieces: [{ mass: 1, centre: AutoMovieGeometryVector3.create(0, 0, 0), origin: AutoMovieGeometryVector3.create(0, 0, 0), inertia: Float64Array.of(1, 1, 1, 0, 0, 0) }],
     });
     assert.equal(sphereRes.success, true);
 
     const plate = countReads(Float64Array.of(1, 2, 3, 0, 0, 0.5));
     const plateRes = AutoMoviePhysicsBodyParting.part({
-      whole: { mass: 1, centre: V.create(0, 0, 0), inertia: plate.inertia, linear, angular },
-      pieces: [{ mass: 1, centre: V.create(0, 0, 0), origin: V.create(0, 0, 0), inertia: Float64Array.of(1, 2, 3, 0, 0, 0.5) }],
+      whole: { mass: 1, centre: AutoMovieGeometryVector3.create(0, 0, 0), inertia: plate.inertia, linear, angular },
+      pieces: [{ mass: 1, centre: AutoMovieGeometryVector3.create(0, 0, 0), origin: AutoMovieGeometryVector3.create(0, 0, 0), inertia: Float64Array.of(1, 2, 3, 0, 0, 0.5) }],
     });
     assert.equal(plateRes.success, true);
-    // Thin plate must match the fast-path sphere read count (no exact dyadic BigInt fallback).
-    assert.equal(plate.count(), sphere.count(), `thin plate reads ${plate.count()} != fast sphere reads ${sphere.count()}`);
+    assert.equal(plate.count(), sphere.count(), `thin plate reads ${plate.count()} != sphere reads ${sphere.count()}`);
 
-    // Positive control: genuinely ambiguous minor (1e-17 - 1e-16) still enters exact dyadic fallback and rejects.
     const fastBad = countReads(Float64Array.of(1, 1, 1, 0, 0, 2));
     const fastBadRes = AutoMoviePhysicsBodyParting.part({
-      whole: { mass: 1, centre: V.create(0, 0, 0), inertia: fastBad.inertia, linear, angular },
-      pieces: [{ mass: 1, centre: V.create(0, 0, 0), origin: V.create(0, 0, 0), inertia: Float64Array.of(1, 1, 1, 0, 0, 2) }],
+      whole: { mass: 1, centre: AutoMovieGeometryVector3.create(0, 0, 0), inertia: fastBad.inertia, linear, angular },
+      pieces: [{ mass: 1, centre: AutoMovieGeometryVector3.create(0, 0, 0), origin: AutoMovieGeometryVector3.create(0, 0, 0), inertia: Float64Array.of(1, 1, 1, 0, 0, 2) }],
     });
     assert.equal(fastBadRes.success, false);
-    const ambiguous = countReads(Float64Array.of(1, 1, 1e-17, 1e-8, 0, 0));
-    const ambRes = AutoMoviePhysicsBodyParting.part({
-      whole: { mass: 1, centre: V.create(0, 0, 0), inertia: ambiguous.inertia, linear, angular },
-      pieces: [{ mass: 1, centre: V.create(0, 0, 0), origin: V.create(0, 0, 0), inertia: Float64Array.of(1, 1, 1e-17, 1e-8, 0, 0) }],
+    const nearBad = countReads(Float64Array.of(1, 1, 0, 1e-3, 0, 0));
+    const nearBadRes = AutoMoviePhysicsBodyParting.part({
+      whole: { mass: 1, centre: AutoMovieGeometryVector3.create(0, 0, 0), inertia: nearBad.inertia, linear, angular },
+      pieces: [{ mass: 1, centre: AutoMovieGeometryVector3.create(0, 0, 0), origin: AutoMovieGeometryVector3.create(0, 0, 0), inertia: Float64Array.of(1, 1, 0, 1e-3, 0, 0) }],
     });
-    assert.equal(ambRes.success, false);
-    assert.equal(ambiguous.count(), fastBad.count() + 6, `ambiguous minor must enter exact fallback (+6 reads)`);
+    assert.equal(nearBadRes.success, false);
+    assert.equal(nearBad.count(), fastBad.count(), `barely impossible tensor reads ${nearBad.count()} != clear one ${fastBad.count()}`);
+  });
+
+  test("admits a turned rod and a turned plate whose stored tensors are rounded, and refuses a real violation (#8323)", (): void => {
+    const compared = (inertia: Float64Array) => AutoMoviePhysicsBodyParting.part({
+      whole: { mass: 2, centre: AutoMovieGeometryVector3.create(), inertia, linear, angular },
+      pieces: [{ mass: 2, centre: AutoMovieGeometryVector3.create(), origin: AutoMovieGeometryVector3.create(), inertia }],
+    });
+    // With the unit direction u, E - u uT is a rod along u and E + u uT is a flat plate across it.
+    for (const [x, y, z, length] of [[3, 4, 0, 5], [1, 2, 2, 3], [2, 3, 6, 7], [1, 1, 1, Math.sqrt(3)]] as const)
+      for (const size of [1e-9, 1, 1e9])
+        for (const sign of [-1, 1])
+          for (const excess of [0, 1e-6]) {
+            const u: readonly number[] = [x / length, y / length, z / length];
+            // The excess makes the moment along the rod negative, and that across the plate more than the sum of the others.
+            const entry = (i: number, j: number): number => size * ((i === j ? 1 : 0) + sign * (1 + excess) * u[i]! * u[j]!);
+            const read = compared(Float64Array.of(entry(0, 0), entry(1, 1), entry(2, 2), entry(1, 2), entry(2, 0), entry(0, 1)));
+            assert.equal(read.success, excess === 0, `${sign < 0 ? "rod" : "plate"} along ${u.join()} of ${size} with ${excess}`);
+            if (!read.success) assert.deepEqual(read.errors.map(({ kind }) => kind), ["range", "range"]);
+          }
+    // Violations no larger than the rounding of the entries: at most 1e-16 of the greatest one.
+    for (const inertia of [
+      Float64Array.of(1, 1, 0, 1e-8, 0, 0),
+      Float64Array.of(1, 1, 1e-17, 1e-8, 0, 0),
+      Float64Array.of(1, 2, 3, Number.MIN_VALUE, 0, 0.5),
+      Float64Array.of(0.64, 0.36, 1, 0, 0, AutoMovieGeometryMath.adjacentFloat64(-0.48, false)),
+    ])
+      assert.equal(compared(inertia).success, true, inertia.join());
+  });
+
+  test("a tolerance of 0 takes pieces that agree exactly and no others", (): void => {
+    const point = (mass: number, x: number): AutoMoviePhysicsBodyParting.IPiece => ({
+      mass, centre: AutoMovieGeometryVector3.create(x), inertia: new Float64Array(6), origin: AutoMovieGeometryVector3.create(x),
+    });
+    // Two points of 1 kg at 1 m from the middle have 2 kg m² across their line.
+    const pair: AutoMoviePhysicsBodyParting.IWhole = {
+      mass: 2, centre: AutoMovieGeometryVector3.create(), inertia: Float64Array.of(0, 2, 2, 0, 0, 0), linear, angular,
+    };
+    const exact = AutoMoviePhysicsBodyParting.part({ whole: pair, pieces: [point(1, -1), point(1, 1)], tolerance: 0 });
+    assert.ok(exact.success && !exact.warnings);
+    for (const other of [point(1 + Number.EPSILON, 1), point(1, 1 + 1e-6)]) {
+      const pieces = [point(1, -1), other];
+      const strict = AutoMoviePhysicsBodyParting.part({ whole: pair, pieces, tolerance: 0 });
+      assert.ok(!strict.success);
+      assert.deepEqual([...new Set(strict.errors.map(({ kind }) => kind))], ["missed"]);
+      assert.equal(AutoMoviePhysicsBodyParting.part({ whole: pair, pieces }).success, true);
+    }
+  });
+
+  test("compare tells what part tells of the pieces, reads each once and reads no movement", (): void => {
+    function refuse(): never {
+      throw new Error("A movement was read.");
+    }
+    const still = ({ mass, centre, inertia }: AutoMoviePhysicsBodyParting.IMass): AutoMoviePhysicsBodyParting.IMass =>
+      Object.defineProperties({ mass, centre, inertia }, {
+        origin: { get: refuse }, linear: { get: refuse }, angular: { get: refuse },
+      });
+    const equal = [bar(1, 1, -1), bar(2, 2, 0.5)];
+    type Case = readonly [
+      pieces: readonly AutoMoviePhysicsBodyParting.IPiece[], missing: number, kinds: readonly string[],
+    ];
+    // The first and the last pieces are alike, as after an edit and its undo.
+    const cases: readonly Case[] = [
+      [equal, 0, []],
+      // The mass, the centre and the inertia differ.
+      [[bar(1, 1, -1)], 2, ["missed", "missed", "missed"]],
+      // The centre and the inertia differ.
+      [[bar(3, 3, 0.5)], 0, ["missed", "missed"]],
+      [[{ ...bar(3, 3, 0), inertia: Float64Array.of(1, 1, 1, 0, 0, 2) }], 0, ["range"]],
+      [equal, 0, []],
+    ];
+    for (const [pieces, missing, kinds] of cases) {
+      let reads: number = 0;
+      const compared = AutoMoviePhysicsBodyParting.compare({
+        whole: still(whole),
+        pieces: new Proxy(pieces.map(still), {
+          get(target, key, receiver): unknown {
+            if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+            return Reflect.get(target, key, receiver);
+          },
+        }),
+      });
+      const parted = AutoMoviePhysicsBodyParting.part({ whole, pieces });
+      assert.equal(reads, pieces.length);
+      assert.equal(compared.value, missing);
+      assert.equal(parted.value.mass, missing);
+      assert.equal(compared.success, kinds.length === 0);
+      const told = compared.success ? [] : compared.errors;
+      assert.deepEqual(told.map(({ kind }) => kind), kinds);
+      // Only the name of the operation that was asked differs.
+      const unnamed = (one: object): object => ({ ...one, producer: "" });
+      assert.deepEqual(told.map(unnamed), (parted.success ? [] : parted.errors).map(unnamed));
+    }
   });
 
   test("reports missing piece mass independently even when whole or piece inertia fails validation (#8323/Finding 7)", (): void => {
-    const badInertia: Float64Array = Float64Array.of(1, 2, 3, Number.MIN_VALUE, 0, 0.5);
+    // A principal moment of -1 along (1, -1, 0).
+    const badInertia: Float64Array = Float64Array.of(1, 1, 1, 0, 0, 2);
     const validInertia: Float64Array = Float64Array.of(1, 1, 1, 0, 0, 0);
     for (const count of [1, 2]) {
       const pieces: AutoMoviePhysicsBodyParting.IPiece[] = Array.from({ length: count }, (_, i) => ({
         mass: 0.5,
-        centre: V.create(i, 0, 0),
-        origin: V.create(i, 0, 0),
+        centre: AutoMovieGeometryVector3.create(i, 0, 0),
+        origin: AutoMovieGeometryVector3.create(i, 0, 0),
         inertia: i === 0 ? badInertia : validInertia,
       }));
       // Whole has valid mass 3 kg but invalid inertia; pieces total 0.5 * count < 3 kg.
       const wholeBad = AutoMoviePhysicsBodyParting.part({
-        whole: { mass: 3, centre: V.create(0, 0, 0), inertia: badInertia, linear, angular },
+        whole: { mass: 3, centre: AutoMovieGeometryVector3.create(0, 0, 0), inertia: badInertia, linear, angular },
         pieces,
       });
       assert.equal(wholeBad.success, false);
@@ -263,7 +348,7 @@ describe("A body that comes apart", (): void => {
 
       // Whole has valid mass and valid inertia; piece 0 has invalid inertia and total mass is short.
       const pieceBad = AutoMoviePhysicsBodyParting.part({
-        whole: { mass: 3, centre: V.create(0, 0, 0), inertia: validInertia, linear, angular },
+        whole: { mass: 3, centre: AutoMovieGeometryVector3.create(0, 0, 0), inertia: validInertia, linear, angular },
         pieces,
       });
       assert.equal(pieceBad.success, false);

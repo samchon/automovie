@@ -29,8 +29,7 @@ export function stepCount(
   const count: number = Math.min(0xffffffff, Math.max(1, Math.round(asked)));
   const riser: number = rise / count;
   // Riser quotient rise / count can overflow to Infinity.
-  if (!(riser >
-    0) || riser === Infinity)
+  if (riser <= 0 || riser === Infinity)
     throw new RangeError(`No step leads up ${rise} m`);
   // The least count is compared, since a riser that came from it may round above its limit.
   if (count !== asked || count < minimumCount || count > maximumCount || maximumRiser <= 0 ||
@@ -53,8 +52,7 @@ export function stepCount(
   if (run !== undefined) {
     const going: number = run / count;
     // Going quotient run / count can overflow to Infinity.
-    if (!(going >
-      0) || going === Infinity)
+    if (going <= 0 || going === Infinity)
       throw new RangeError(`No step reaches along ${run} m`);
     if (going < minimumGoing || going > maximumGoing)
       tell(`Infeasible stair going ${going} m`);

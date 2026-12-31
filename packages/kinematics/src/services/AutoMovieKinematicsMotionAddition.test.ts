@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryRandom as Random, AutoMovieGeometryUnitStepOperations as Step } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryRandom, AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type {
   IAutoMovieInstantReference,
   IAutoMovieResolvedFrameFixed,
@@ -670,7 +670,7 @@ test("the measured shift follows the line between the feet and turns about the m
   const [pivot, hips, spine, left, right, leftFoot, rightFoot] = [link("pivot"), link("hips"), link("spine"), link("left"), link("right"), link("leftFoot"), link("rightFoot")];
 
   // Alternate sides at six shifts per minute on average. Each transfer takes one to two seconds.
-  const draws = Random.createRandom(Random.deriveSeed("11", "a", "idle", "0"));
+  const draws = AutoMovieGeometryRandom.createRandom(AutoMovieGeometryRandom.deriveSeed("11", "a", "idle", "0"));
   const clock = draws.stream("weight", "clock");
   const goals = draws.stream("weight", "goal");
   const direction: number = draws.stream("weight", "side").float(0) < 0.5 ? -1 : 1;
@@ -726,7 +726,7 @@ test("the measured shift follows the line between the feet and turns about the m
     }
     // The two slides carry the same pivot on opposite sides of the roll.
     // The unattenuated load selects it even as the turn fades out.
-    values[offset] = 0.18 * Step.smootherstepClamped(0.5 + part) - 0.09;
+    values[offset] = 0.18 * AutoMovieGeometryUnitStepOperations.smootherstepClamped(0.5 + part) - 0.09;
     values[back] = -values[offset]!;
     for (const index of [across, ahead, roll, upright]) values[index] = read(curve(index), second);
     const frames = project(values);

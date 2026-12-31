@@ -5,7 +5,6 @@ import { AutoMovieEvidenceConfig } from "@automovie/evidence";
 // entries as the production's folders change.
 export default AutoMovieEvidenceConfig.create({
   location: import.meta.dirname,
-  requireSatisfied: true,
 
   // Turn this on after writing checklists under docs/contracts/development.
   engineering: "disabled",

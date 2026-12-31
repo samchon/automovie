@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStartingBlock } from "../../models/sport/field/AutoMovieArchetypeStartingBlock";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -42,7 +42,7 @@ export function declareStartingBlockPart(
     spacing = 0.25,
     angle = 25,
     rearAngle = angle,
-    railHeight = M.times(0.5, rail),
+    railHeight = MEASURE.times(0.5, rail),
     plateThickness = 0.02,
     coverThickness,
     clampLength,
@@ -59,7 +59,7 @@ export function declareStartingBlockPart(
       ...metal,
       color: colors.rail,
       shape: { type: "box", width: rail, height: railHeight, depth: railLength },
-      at: [0, M.times(0.5, railHeight), M.times(-0.5, railLength)],
+      at: [0, MEASURE.times(0.5, railHeight), MEASURE.times(-0.5, railLength)],
       drawing: dress("rail"),
     },
   };
@@ -73,8 +73,8 @@ export function declareStartingBlockPart(
           "spike{spike}": {
             ...metal,
             color: colors.fitting,
-            shape: roundRod(spikeLength, M.times(0.5, spikeDiameter)),
-            at: [0, 0, M.times(M.over(M.less(-0.5, { dimension: "{spike}" }), spikes), railLength)],
+            shape: roundRod(spikeLength, MEASURE.times(0.5, spikeDiameter)),
+            at: [0, 0, MEASURE.times(MEASURE.over(MEASURE.less(-0.5, { dimension: "{spike}" }), spikes), railLength)],
             turn: PART_FRAMES.Y_TO_NEG_Y,
             drawing: dress("spike"),
           },
@@ -84,32 +84,32 @@ export function declareStartingBlockPart(
   };
   const joints: Record<string, IStandingBodies.IJoint> = {};
   // Half of the free rail between the clamps belongs to each.
-  const between: Measure = M.times(0.5, M.less(spacing, clampLength));
-  const behind: Measure = M.plus(setback, spacing);
-  const deep: Measure = M.plus(plateThickness, coverThickness);
+  const between: Measure = MEASURE.times(0.5, MEASURE.less(spacing, clampLength));
+  const behind: Measure = MEASURE.plus(setback, spacing);
+  const deep: Measure = MEASURE.plus(plateThickness, coverThickness);
   // The runner faces `+Z`, so the left foot is the one toward `+X`.
   const ahead: 1 | -1 = frontFoot === "left" ? 1 : -1;
   for (const { name, side, back, lean, range } of [
     {
       name: "front", side: ahead, back: setback, lean: angle,
-      range: [M.times(-1, between), setback] as const,
+      range: [MEASURE.times(-1, between), setback] as const,
     },
     {
       name: "rear", side: -ahead, back: behind, lean: rearAngle,
-      range: [M.less(M.plus(behind, clampLength), railLength), between] as const,
+      range: [MEASURE.less(MEASURE.plus(behind, clampLength), railLength), between] as const,
     },
   ]) {
-    const x: Measure = M.times(M.times(0.5, side), M.plus(rail, plateWidth));
-    const turn = turnedFrame("x", M.times(-1, lean));
+    const x: Measure = MEASURE.times(MEASURE.times(0.5, side), MEASURE.plus(rail, plateWidth));
+    const turn = turnedFrame("x", MEASURE.times(-1, lean));
     // Its back edge lies at the top of the rail and the foot of its face the setting back.
     const edge: IStandingBodies.Point = [
-      x, railHeight, M.less(M.times(-1, back), { dimension: `${name}Offset` }),
+      x, railHeight, MEASURE.less(MEASURE.times(-1, back), { dimension: `${name}Offset` }),
     ];
-    const half: Measure = M.times(0.5, plateHeight);
+    const half: Measure = MEASURE.times(0.5, plateHeight);
     const clampAt: IStandingBodies.Point = [
       0,
-      M.plus(railHeight, M.times(0.5, clampHeight)),
-      M.less(M.times(-0.5, clampLength), back),
+      MEASURE.plus(railHeight, MEASURE.times(0.5, clampHeight)),
+      MEASURE.less(MEASURE.times(-0.5, clampLength), back),
     ];
     bodies[`${name}Clamp`] = {
       solids: {
@@ -126,7 +126,7 @@ export function declareStartingBlockPart(
           shape: { type: "box", width: plateWidth, height: plateHeight, depth: plateThickness },
           at: edge,
           turn,
-          origin: [0, M.times(-1, half), M.times(-0.5, plateThickness)],
+          origin: [0, MEASURE.times(-1, half), MEASURE.times(-0.5, plateThickness)],
           drawing: dress(`${name}Plate`),
         },
         cover: {
@@ -138,13 +138,13 @@ export function declareStartingBlockPart(
           turn,
           origin: [
             0,
-            M.times(-1, half),
-            M.less(M.times(-1, plateThickness), M.times(0.5, coverThickness)),
+            MEASURE.times(-1, half),
+            MEASURE.less(MEASURE.times(-1, plateThickness), MEASURE.times(0.5, coverThickness)),
           ],
           drawing: dress(`${name}Cover`),
           sites: {
             [name]: {
-              at: [0, 0, M.times(0.5, coverThickness)],
+              at: [0, 0, MEASURE.times(0.5, coverThickness)],
               turn: PART_FRAMES.Y_TO_POS_Z,
               surface: { type: "rectangle", width: plateWidth, depth: plateHeight },
               material: "rubber",

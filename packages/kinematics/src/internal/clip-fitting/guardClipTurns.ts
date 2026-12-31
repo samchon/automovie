@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { ClipFrameReader } from "./ClipFrameReader";
@@ -28,7 +28,7 @@ export function guardClipTurns(
   if (!path.some(({ rotation }) => rotation?.interpolation !== "step"))
     return { frames: initial, unresolved: false, fits: undefined };
   if (joint.share < 1) return { frames: initial, unresolved: true, fits: undefined };
-  const radians = M.radians(angle);
+  const radians = AutoMovieGeometryMath.radians(angle);
   let unresolved = false;
   let remaining = 4096 + initial.length;
   const node = (frame: IClipFrame): INode => ({
@@ -67,7 +67,7 @@ export function guardClipTurns(
     if (current.piece === undefined) current.piece = build(current);
     if (!current.piece) return true;
     // The sign of a half-turn tie depends on the preceding retained key.
-    if (Q.dot(from.turn, to.turn) === 0) return false;
+    if (AutoMovieGeometryQuaternion.dot(from.turn, to.turn) === 0) return false;
     const begin = from.frame.time;
     const span = to.frame.time - begin;
     const accepted = current.piece(from.turn, to.turn, rate(from), rate(to), span,

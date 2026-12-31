@@ -19,7 +19,7 @@ export function circularSectionLoad(
   if (arm === 0 || overflowsBinary64(arm))
     throw new RangeError("Invalid rupture stress or lever arm");
   const load = rupture * Math.PI * powBinary64(radius, 3) / (4 * arm);
-  if (!(load > 0) || overflowsBinary64(load))
+  if (load <= 0 || overflowsBinary64(load))
     throw new RangeError("Invalid rupture stress or lever arm");
   return load;
 }

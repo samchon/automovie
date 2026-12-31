@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 
+import type { ICertifiedModelLod } from "../model-lod/ICertifiedModelLod";
 import type { IConservativeVisibilityPlan } from "../visibility/IConservativeVisibilityPlan";
 
 /**
@@ -43,6 +44,17 @@ export interface IImageProxy {
       readonly shadowsActive?: boolean;
       readonly panorama?: boolean;
       readonly sceneLightingDigest?: string;
+      /** Pixels the camera is drawn into. Without them a texel of the atlas counts as a pixel. */
+      readonly viewport?: ICertifiedModelLod.IViewport | null;
+      /**
+       * Whether another surface may reach into a ball in the world. The picture stands on
+       * one plane, so its depth is wrong for such a surface. Absent, nothing reaches in.
+       */
+      readonly reached?: (
+        original: THREE.Object3D,
+        center: THREE.Vector3,
+        radius: number,
+      ) => boolean;
     },
   ): IImageProxy.IRuntimeDecision;
   /**

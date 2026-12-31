@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
@@ -11,7 +11,7 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
@@ -26,6 +26,7 @@ import type { IMovingContact } from "./IMovingContact";
 import type { IReserveReader } from "./IReserveReader";
 import { MASS_READING } from "./MASS_READING";
 import { bearWeight } from "./bearWeight";
+import { covers } from "./covers";
 import { limitsOfLoad } from "./limitsOfLoad";
 import { listMassParts } from "./listMassParts";
 import { listMovementParts } from "./listMovementParts";
@@ -34,6 +35,7 @@ import { placeContactAt } from "./placeContactAt";
 import { prepareBearingReader } from "./prepareBearingReader";
 import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
 import { prepareContactMotions } from "./prepareContactMotions";
+import { prepareLoadProof } from "./prepareLoadProof";
 import { preparePhasePlacing } from "./preparePhasePlacing";
 import { readBodyValues } from "./readBodyValues";
 import { readMassCentre } from "./readMassCentre";
@@ -42,7 +44,6 @@ import { readMassParts } from "./readMassParts";
 import { refuseMass } from "./refuseMass";
 import { sameSupportContacts } from "./sameSupportContacts";
 import { stepBeside } from "./stepBeside";
-import { supportsTranslation } from "./supportsTranslation";
 
 /**
  * Prepare to read how far bodies are from tipping over their contacts, at single seconds of one
@@ -58,10 +59,10 @@ import { supportsTranslation } from "./supportsTranslation";
  * Something without a mass, and a contact without a friction, are `missing`.
  */
 export function prepareReserveReader(
-  { staging, schedule, pieces, bodies, phase, contacts: given, applied, tolerance, shift = 0, moved = false }: IProps,
+  { staging, schedule, pieces, bodies, phase, contacts: given, applied, tolerance, shift = 0, moved = false, carriers }: IProps,
 ): IAutoMovieStagingResult<IReserveReader> {
   const { gravity } = staging.staging;
-  const pull = V.length(gravity);
+  const pull = AutoMovieGeometryVector3.length(gravity);
   const unknown: AutoMovieKinematicsMassMovement.IContact | undefined = given.find(
     ({ at }) => at.normal && at.friction === null,
   );
@@ -85,7 +86,7 @@ export function prepareReserveReader(
   const listedParts = listMovementParts(
     staging,
     pieces,
-    bodies,
+    carriers?.length ? Int32Array.from(new Set([...bodies, ...carriers])) : bodies,
     more.filter((curve) => !!curve),
     schedule.phases[phase]!.interval,
     contacts.flatMap(({ slides }) =>
@@ -271,24 +272,24 @@ export function prepareReserveReader(
   };
   function afterApplied(
     load: IAsked["load"],
-    centre: Vector,
+    centre: IAutoMovieVector3,
     second: number,
     from: AutoMovieCompilerSide,
   ): IAsked["load"] {
     if (applied.length === 0) return load;
     let { force, moment } = load;
-    const vectorOf = (curve: IAutoMovieStagedCurve): Vector => {
+    const vectorOf = (curve: IAutoMovieStagedCurve): IAutoMovieVector3 => {
       const values: Float64Array = new Float64Array(3);
-      Cubic.readStagedCurve(curve, second, from, values);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, from, values);
       return { x: values[0]!, y: values[1]!, z: values[2]! };
     };
     for (const { force: push, moment: twist, at } of applied) {
-      const pushes: Vector = vectorOf(push);
-      force = V.subtract(force, pushes);
+      const pushes: IAutoMovieVector3 = vectorOf(push);
+      force = AutoMovieGeometryVector3.subtract(force, pushes);
       if (at)
         moment =
-          V.subtract(moment, V.cross(V.subtract(vectorOf(at), centre), pushes));
-      if (twist) moment = V.subtract(moment, vectorOf(twist));
+          AutoMovieGeometryVector3.subtract(moment, AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.subtract(vectorOf(at), centre), pushes));
+      if (twist) moment = AutoMovieGeometryVector3.subtract(moment, vectorOf(twist));
     }
     return { ...load, force, moment };
   }
@@ -309,7 +310,11 @@ export function prepareReserveReader(
     if (!placed.length)
       return {
         bearers: placed,
-        bearing: { read: () => ({ success: true, value: -Infinity, origin: "separated" }) },
+        bearing: {
+          // Without a contact no load keeps a reserve.
+          bears: () => false,
+          read: () => ({ success: true, value: -Infinity, origin: "separated" }),
+        },
       };
     if (
       lastPlaced === null ||
@@ -337,13 +342,13 @@ export function prepareReserveReader(
     const { centre, mass } = found.value;
     if (pull === 0) return { success: true, value: null };
     const from: AutoMovieCompilerSide = second < part.end ? "right" : "left";
-    const up = V.scale(gravity, -1 / pull);
+    const up = AutoMovieGeometryVector3.scale(gravity, -1 / pull);
     const missed: AutoMovieKinematicsMassSupport.IContact[] = [];
     const borne = bearWeight(placedAt(second, from, missed), up);
     const faces = borne.length ? borne : bearWeight(missed, up);
     if (!faces.length) return { success: true, value: null };
     const weight = {
-      force: V.scale(gravity, -mass),
+      force: AutoMovieGeometryVector3.scale(gravity, -mass),
       moment: { x: 0, y: 0, z: 0 },
     };
     return {
@@ -369,11 +374,11 @@ export function prepareReserveReader(
     { load: { force, moment }, centre, bearers, mass }: IAsked,
   ): number => {
     const weight: number = mass * pull;
-    const push: number = V.length(force);
+    const push: number = AutoMovieGeometryVector3.length(force);
     if (reserve > -Infinity) return push < weight ? reserve * (push / weight) : reserve;
     const arm: number = bearers.reduce((most, { corners }) =>
-      corners.reduce((far, corner) => Math.max(far, V.distance(corner, centre)), most), 0);
-    return arm > 0 && weight > 0 && V.length(moment) / weight + arm * (push / weight) <= shift
+      corners.reduce((far, corner) => Math.max(far, AutoMovieGeometryVector3.distance(corner, centre)), most), 0);
+    return arm > 0 && weight > 0 && AutoMovieGeometryVector3.length(moment) / weight + arm * (push / weight) <= shift
       ? 0
       : reserve;
   };
@@ -418,24 +423,11 @@ export function prepareReserveReader(
     }
     return result;
   }
-  const root = listed.value.length === 1 ? listed.value[0] : undefined;
-  const contains = resting?.containsTranslation;
-  const within = contains && root && root.link === 0 && bodies.length === 1 &&
-    root.mass > 0 && root.mass * -gravity.y > Math.sqrt(Number.MIN_VALUE) &&
-    root.mass * -gravity.y < Math.sqrt(Number.MAX_VALUE) &&
-    !staging.bodies[root.body]!.rig.rig.links.some((link) => link.contents?.length) &&
-    applied.length === 0
-    ? (interval: IMovementPart): boolean => {
-        if (
-          !previous || previous.side !== "right" || previous.second !== interval.start ||
-          !previous.asked.success || !previous.asked.value || previous.asked.value.separated ||
-          interval.end > part.end || part.still
-        ) return false;
-        return supportsTranslation(
-          pieces, root, part, previous.asked.value.centre, -gravity.y, moved, contains,
-        );
-      }
-    : undefined;
+  const within = prepareLoadProof({
+    staging, pieces, bodies, contacts, applied, moved,
+    margin: -shift,
+    bearerOf: (placed) => (moved ? null : resting) ?? bearBy(placed).bearing,
+  });
   return {
     success: true,
     value: {
@@ -463,13 +455,6 @@ export function prepareReserveReader(
   };
 }
 
-/** Each component of the load must have a representable enclosing interval. */
-function covers({ x, y, z }: Vector, error: number): boolean {
-  const reach = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) + error;
-  // A rounded force or moment bound can overflow even when its central value fits.
-  return error >= 0 && reach >= error && !AutoMovieGeometryMath.overflowsBinary64(reach);
-}
-
 /** Only the latest question survives. Its two answer modes have different promises. */
 interface ISample {
   readonly second: number;
@@ -489,7 +474,7 @@ interface IAsked {
   readonly mass: number;
 
   /** The place about which the moment is told. */
-  readonly centre: Vector;
+  readonly centre: IAutoMovieVector3;
   readonly bearing: IBearingReader;
   readonly bearers: readonly AutoMovieKinematicsMassSupport.IContact[];
 }
@@ -510,6 +495,9 @@ interface IProps {
 
   /** What bears them in it, at least one. */
   readonly contacts: readonly AutoMovieKinematicsMassMovement.IContact[];
+
+  /** Include the source cuts of a common mass even while its contact stays at rest. */
+  readonly carriers?: readonly number[];
 
   /** Forces and moments on the bodies from outside other than weight. */
   readonly applied: readonly AutoMovieKinematicsMassMovement.IApplied[];

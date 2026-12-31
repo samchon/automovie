@@ -1,5 +1,5 @@
 import type { IQuadrupedFigure } from "../animal-parts/IQuadrupedFigure";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 
 /**
@@ -17,14 +17,14 @@ export function placeOnBone(
     bone === "neckRoot" ? [] : bone === "neck" ? [neck] : [neck, head];
   return [
     offset[0],
-    M.plus(
+    MEASURE.plus(
       neckRoot,
-      ...bars.map(({ length, lean }) => M.times(length, M.cosine(lean))),
+      ...bars.map(({ length, lean }) => MEASURE.times(length, MEASURE.cosine(lean))),
       offset[1],
     ),
-    M.plus(
-      M.times(0.5, barrel.trunk),
-      ...bars.map(({ length, lean }) => M.times(length, M.sine(lean))),
+    MEASURE.plus(
+      MEASURE.times(0.5, barrel.trunk),
+      ...bars.map(({ length, lean }) => MEASURE.times(length, MEASURE.sine(lean))),
       offset[2],
     ),
   ];

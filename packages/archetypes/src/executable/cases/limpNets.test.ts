@@ -9,7 +9,7 @@ import { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMo
 import { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
 import { AutoMovieArchetypeWaterPoloGoal } from "../../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 import { publishedParts } from "./internal/publishedParts";
 
 /** Authored values: no net was measured. */
@@ -78,16 +78,16 @@ const NETS: Readonly<
 for (const [name, { create, sides }] of Object.entries(NETS))
   test(`the ${name} hangs limp where it is tied only when its mesh is measured`, (): void => {
     const read = (mesh: Mesh) => {
-      const publication = requireArchetypeFixture(compiler.model.compile(create(mesh)));
+      const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(create(mesh)));
       return {
         publication,
-        yields: requireArchetypeFixture(compiler.model.product(publication, { type: "yields" })),
+        yields: requireArchetypeFixture(archetypeFamilyCompiler.model.product(publication, { type: "yields" })),
       };
     };
     assert.deepEqual(read(undefined).yields, {});
     const { publication, yields } = read(MESH);
     const limp = Object.entries(sides).flatMap(([part, [held, carries]]) =>
-      publishedParts({ compiler, publication }, part).map((id) => ({ id, held, carries })),
+      publishedParts({ compiler: archetypeFamilyCompiler, publication }, part).map((id) => ({ id, held, carries })),
     );
     assert.deepEqual(Object.keys(yields).sort(), limp.map(({ id }) => id).sort());
     for (const { id, held, carries } of limp) {

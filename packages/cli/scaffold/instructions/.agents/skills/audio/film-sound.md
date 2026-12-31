@@ -26,6 +26,6 @@ Test the separator on the take. Check that the dialogue, music and effects stems
 
 ## Loudness
 
-Follow the agreed release specification, such as EBU R 128. Record it in the [delivery profile](../production/project-context.md#the-delivery-profile). If none is agreed, settle it within delegated authority or refer the choice to the user.
+Follow the agreed release specification and record it in the [delivery profile](../production/project-context.md#the-delivery-profile). If none is agreed, settle it within delegated authority or refer the choice to the user.
 
 Measure loudness and true peak on the decoded mix under ITU-R BS.1770. Apply dialogue gating when required.

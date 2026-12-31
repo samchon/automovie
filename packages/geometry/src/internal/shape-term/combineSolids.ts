@@ -2,19 +2,19 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieMesh,
   IAutoMovieModelReader,
-  IAutoMovieSolidCombination as Solid,
+  IAutoMovieSolidCombination,
   IAutoMovieVector2,
 } from "@automovie/interface";
 
 import { adjacentFloat64, asinBinary64, cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import {
   type IMotionKeyFraction,
-  addMotionKeyFractions as add,
-  compareMotionKeyFractions as compare,
-  multiplyMotionKeyFractions as multiply,
-  roundMotionKeyFraction as rounded,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as exact,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import { familyFinding } from "../family/familyFinding";
 import { exactSignedVolume } from "../mesh-inspection/exactSignedVolume";
@@ -28,13 +28,13 @@ import { secondKind } from "../special-functions/ellipticIntegrals/secondKind";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { ISolidRegion } from "./ISolidRegion";
 
-type Point = Solid.Point;
+type Point = IAutoMovieSolidCombination.Point;
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
 type Triple = [number, number, number];
 
 interface IBound {
   name: string;
-  shape: Solid.IBox | Solid.ICylinder;
+  shape: IAutoMovieSolidCombination.IBox | IAutoMovieSolidCombination.ICylinder;
   min: Triple;
   max: Triple;
   axis: number;
@@ -59,7 +59,7 @@ interface ICell {
   inside: boolean;
 }
 
-type Cylinder = IBound & { shape: Solid.ICylinder };
+type Cylinder = IBound & { shape: IAutoMovieSolidCombination.ICylinder };
 
 interface IDisk {
   center: Point;
@@ -81,18 +81,18 @@ interface IStrip {
 const AXES: string = "xyz";
 
 function square(x: IMotionKeyFraction): IMotionKeyFraction {
-  return multiply(x, x);
+  return multiplyMotionKeyFractions(x, x);
 }
 
 /** Compare squared radial distances on the original dyadic coordinates, including exact contact. */
 function radialSign(p: Point, q: Point, a: number, b: number, r: IMotionKeyFraction, origin = q[a]!): number {
-  return compare(add(
-    square(subtract(exact(p[a]!), exact(origin))),
-    square(subtract(exact(p[b]!), exact(q[b]!))),
+  return compareMotionKeyFractions(addMotionKeyFractions(
+    square(subtractMotionKeyFractions(toMotionKeyFraction(p[a]!), toMotionKeyFraction(origin))),
+    square(subtractMotionKeyFractions(toMotionKeyFraction(p[b]!), toMotionKeyFraction(q[b]!))),
   ), square(r));
 }
 
-function evaluate(term: Solid.Term, members: Set<string>): boolean {
+function evaluate(term: IAutoMovieSolidCombination.Term, members: Set<string>): boolean {
   if (term.type === "operand") return members.has(term.name);
   if (term.type === "union") return term.children.some((child) => evaluate(child, members));
   return term.children.every((child, i) =>
@@ -100,7 +100,7 @@ function evaluate(term: Solid.Term, members: Set<string>): boolean {
 }
 
 /** Follow an actual truth change through the operation tree. Operand order breaks coincident ties. */
-function source(term: Solid.Term, left: Set<string>, right: Set<string>): string {
+function source(term: IAutoMovieSolidCombination.Term, left: Set<string>, right: Set<string>): string {
   if (term.type === "operand") return term.name;
   return source(term.children.find((child) => evaluate(child, left) !== evaluate(child, right))!, left, right);
 }
@@ -111,16 +111,16 @@ function source(term: Solid.Term, left: Set<string>, right: Set<string>): string
  * emits a strip. The query reads the closure of these same occupied cells.
  */
 export function combineSolids(
-  input: Solid,
+  input: IAutoMovieSolidCombination,
   regions?: ISolidRegion[],
   onPair?: (a: string, b: string) => void,
-): Solid.IAnswer {
+): IAutoMovieSolidCombination.IAnswer {
   const errors: Finding[] = [];
   const fail = (kind: Finding["kind"], path: readonly (string | number)[], reason: string): void => {
     errors.push(familyFinding("model.solid", kind, path, null, reason,
       "Use closed operands with a certifiable boundary, or keep the operands separate."));
   };
-  const separate = (): Solid.IAnswer => ({
+  const separate = (): IAutoMovieSolidCombination.IAnswer => ({
     success: false, errors, value: { operands: input.operands },
   });
   // Validate every occurrence, but lower equal ordered subtrees only once
@@ -128,8 +128,8 @@ export function combineSolids(
   // from operation keys. Repeated cutters are idempotent, unlike the minuend.
   const referenced = new Map<string, number>();
   const operations = new Map<string, number>();
-  const terms: Solid.Term[] = [];
-  function read(node: Solid.Term, path: readonly (string | number)[]): number {
+  const terms: IAutoMovieSolidCombination.Term[] = [];
+  function read(node: IAutoMovieSolidCombination.Term, path: readonly (string | number)[]): number {
     if (node.type === "operand") {
       const name = node.name;
       if (!name || !Object.hasOwn(input.operands, name))
@@ -151,7 +151,7 @@ export function combineSolids(
     return terms.push({ type: node.type, children: unique.map((i) => terms[i]!) }) - 1;
   }
   const term = terms[read(input.term, ["term"])]!;
-  if (!(input.deviation > 0 && Number.isFinite(input.deviation)))
+  if (input.deviation <= 0 || input.deviation === Infinity)
     fail("range", ["deviation"], "Expected a positive finite drawing deviation.");
   const bounds: IBound[] = [];
   for (const name of referenced.keys()) {
@@ -180,11 +180,12 @@ export function combineSolids(
         max[i] = shape.center[i]! + extent;
       }
     }
-    if (!min.every((v, i) => Number.isFinite(v) && Number.isFinite(max[i]) && v < max[i]!))
+    // A centre plus an extent can overflow.
+    if (min.some((v, i) => v >= max[i]! || v === -Infinity || max[i] === Infinity))
       fail("range", path, "Each operand needs finite ordered bounds with positive extent.");
     else if (shape.type === "cylinder" && (
-      compare(subtract(exact(shape.center[axis]!), exact(min[axis]!)), multiply(exact(shape.height), exact(0.5))) ||
-      compare(subtract(exact(max[axis]!), exact(shape.center[axis]!)), multiply(exact(shape.height), exact(0.5)))
+      compareMotionKeyFractions(subtractMotionKeyFractions(toMotionKeyFraction(shape.center[axis]!), toMotionKeyFraction(min[axis]!)), multiplyMotionKeyFractions(toMotionKeyFraction(shape.height), toMotionKeyFraction(0.5))) ||
+      compareMotionKeyFractions(subtractMotionKeyFractions(toMotionKeyFraction(max[axis]!), toMotionKeyFraction(shape.center[axis]!)), multiplyMotionKeyFractions(toMotionKeyFraction(shape.height), toMotionKeyFraction(0.5)))
     ))
       fail("undecided", path, "The axial end planes cannot be represented in this frame.");
     else bounds.push({ name, shape, min, max, axis });
@@ -209,7 +210,7 @@ export function combineSolids(
       onPair?.(a.name, b.name);
       if (a.shape.type === "cylinder" && b.shape.type === "cylinder" && a.axis === b.axis) {
         const sign = radialSign(a.shape.center, b.shape.center, (a.axis + 1) % 3, (a.axis + 2) % 3,
-          add(exact(a.shape.radius), exact(b.shape.radius)));
+          addMotionKeyFractions(toMotionKeyFraction(a.shape.radius), toMotionKeyFraction(b.shape.radius)));
         // Distinct interiors can be evaluated separately. A tangential union
         // would have a nonmanifold contact, while a cut changes no material.
         if (sign > 0) continue;
@@ -236,18 +237,18 @@ export function combineSolids(
   const openings = wall?.open ?? [];
   const opened = new Set(openings.map((entry) => entry.face));
   if (wall) {
-    const unionOnly = (node: Solid.Term): boolean => node.type === "operand" ||
+    const unionOnly = (node: IAutoMovieSolidCombination.Term): boolean => node.type === "operand" ||
       (node.type === "union" && node.children.every(unionOnly));
     if (term.type !== "union" || !unionOnly(term) ||
       bounds.some((b) => b.shape.type !== "box") || groups.size !== 1)
       fail("unsupported", ["wall"], "An offset requires a joined box union filling one cuboid.");
-    if (!(wall.thickness > 0 && Number.isFinite(wall.thickness)))
+    if (wall.thickness <= 0 || wall.thickness === Infinity)
       fail("range", ["wall", "thickness"], "Expected a positive finite wall thickness.");
     if (errors.length) return separate();
   }
 
   const positions: number[] = [], indices: number[] = [];
-  const ranges: Solid.IRange[] = [];
+  const ranges: IAutoMovieSolidCombination.IRange[] = [];
   const vertices = new Map<number, Map<number, Map<number, number>>>();
   let volume = 0;
   function vertex(p: Point): number {
@@ -285,7 +286,10 @@ export function combineSolids(
     fail("range", ["term"], "The regularized solid is empty.");
     return separate();
   }
-  if (!(volume > 0 && Number.isFinite(volume)) || !positions.every(Number.isFinite)) {
+  // Products of large extents can overflow with either sign, so accept only a volume within the range.
+  const representable: boolean = volume > 0 && volume < Infinity &&
+    positions.every((v) => Math.abs(v) < Infinity);
+  if (representable === false) {
     fail("undecided", ["term"], "The volume or drawing is outside the representable range.");
     return separate();
   }
@@ -357,7 +361,7 @@ export function combineSolids(
       const families = [...spans].sort(([a], [b]) => a - b);
       for (let i = 1; i < families.length; ++i) {
         const [a, r] = families[i - 1]!, [b, s] = families[i]!;
-        if (compare(subtract(exact(b), exact(a)), add(exact(r), exact(s))) <= 0 || a + r >= b - s) {
+        if (compareMotionKeyFractions(subtractMotionKeyFractions(toMotionKeyFraction(b), toMotionKeyFraction(a)), addMotionKeyFractions(toMotionKeyFraction(r), toMotionKeyFraction(s))) <= 0 || a + r >= b - s) {
           fail("undecided", ["term"], "Offset cylinder axes have overlapping section intervals.");
           return;
         }
@@ -376,7 +380,8 @@ export function combineSolids(
               "An end plane or box face cuts through a circular sweep interval.");
             return;
           }
-          if (!Number.isFinite(value) || (!arc && compare(add(exact(value), exact(center[axis]!)), exact(endpoint)))) {
+          // The difference of two large coordinates can overflow.
+          if (Math.abs(value) === Infinity || (!arc && compareMotionKeyFractions(addMotionKeyFractions(toMotionKeyFraction(value), toMotionKeyFraction(center[axis]!)), toMotionKeyFraction(endpoint)))) {
             fail("undecided", ["operands", b.name], "The local frame cannot preserve an endpoint.");
             return;
           }
@@ -398,7 +403,7 @@ export function combineSolids(
         const cutHigh = opened.has(AXES[axis]! + "+");
         const a = cutLow ? lo : lo + wall.thickness;
         const b = cutHigh ? hi : hi - wall.thickness;
-        if (!(a < b && (cutLow || a > lo) && (cutHigh || b < hi))) {
+        if (a >= b || (!cutLow && a <= lo) || (!cutHigh && b >= hi)) {
           fail("range", ["wall", "thickness"], "No positive cavity or representable wall on " + AXES[axis] + ".");
           return;
         }
@@ -497,8 +502,8 @@ export function combineSolids(
           }
           if (regions) {
             // The first and last representable points of the closed slab.
-            slab ??= [rounded(add(exact(low), exact(center[z])), 1),
-              rounded(add(exact(high), exact(center[z])), -1)];
+            slab ??= [roundMotionKeyFraction(addMotionKeyFractions(toMotionKeyFraction(low), toMotionKeyFraction(center[z])), 1),
+              roundMotionKeyFraction(addMotionKeyFractions(toMotionKeyFraction(high), toMotionKeyFraction(center[z])), -1)];
             const [z0, z1] = slab;
             const min: Triple = [0, 0, 0], max: Triple = [0, 0, 0];
             min[z] = z0;
@@ -518,7 +523,7 @@ export function combineSolids(
       if (!active) continue;
       occupiedGroup = true;
       const contribution = radii.length ? integrate(corners, planes, low, high, mixed, baseX, baseY) : boxVolume;
-      if (!mixed.size && !(contribution > 0)) {
+      if (!mixed.size && contribution <= 0) {
         fail("undecided", ["term"], "The section volume cannot be represented.");
         return;
       }
@@ -539,7 +544,7 @@ export function combineSolids(
       }
       if (weight) groupVolume += weight * crossingOctant(small, large);
     }
-    if (occupiedGroup && !(groupVolume > 0)) {
+    if (occupiedGroup && groupVolume <= 0) {
       fail("undecided", ["term"], "The occupied volume cannot be represented.");
       return;
     }
@@ -636,8 +641,8 @@ export function combineSolids(
           parent = i;
           break;
         }
-        if (radialSign(center, other.center, x, y, add(exact(radius), exact(other.radius))) > 0) continue;
-        if (radialSign(center, other.center, x, y, subtract(exact(other.radius), exact(radius))) >= 0) {
+        if (radialSign(center, other.center, x, y, addMotionKeyFractions(toMotionKeyFraction(radius), toMotionKeyFraction(other.radius))) > 0) continue;
+        if (radialSign(center, other.center, x, y, subtractMotionKeyFractions(toMotionKeyFraction(other.radius), toMotionKeyFraction(radius))) >= 0) {
           fail("undecided", ["operands", b.name], "Offset circular sections touch or cross.");
           return;
         }
@@ -677,7 +682,7 @@ export function combineSolids(
     const relation = (disk: IDisk): ((p: Point) => number) => {
       if (disk.relation) return disk.relation;
       const { center } = disk;
-      const radius = exact(disk.radius);
+      const radius = toMotionKeyFraction(disk.radius);
       disk.relation = (p) => radialSign(p, center, x, y, radius);
       return disk.relation;
     };
@@ -686,7 +691,7 @@ export function combineSolids(
     for (const [k, low] of heights.entries()) {
       const high = heights[k + 1];
       const layer: ICell[] = [];
-      let area = exact(0);
+      let area = toMotionKeyFraction(0);
       for (const [i, disk] of disks.entries()) {
         const outer = layer[disk.parent] ?? outside;
         const members = new Set(outer.members);
@@ -732,7 +737,7 @@ export function combineSolids(
             const face = [point(p, low), point(q, low), point(q, high), point(p, high)];
             publish(inside ? face : face.reverse(), name, "wall");
           }
-          area = (inside ? add : subtract)(area, square(exact(disk.radius)));
+          area = (inside ? addMotionKeyFractions : subtractMotionKeyFractions)(area, square(toMotionKeyFraction(disk.radius)));
         }
         if (inside && regions) {
           const b = disk.cylinders[0]!;
@@ -745,7 +750,7 @@ export function combineSolids(
           });
         }
       }
-      if (high !== undefined) volume += Math.PI * rounded(area) * (high - low);
+      if (high !== undefined) volume += Math.PI * roundMotionKeyFraction(area) * (high - low);
       previous = layer;
     }
   }
@@ -770,7 +775,7 @@ function side(p: Point, center: Point, axis: number, z: number, plane: IPlane): 
   const sign = Math.sign(plane.value);
   const at = center[axis]! + plane.origin;
   if (sign * (p[axis]! - at) < 0) return -sign;
-  return sign * radialSign(p, center, axis, z, exact(Math.abs(plane.value)), at);
+  return sign * radialSign(p, center, axis, z, toMotionKeyFraction(Math.abs(plane.value)), at);
 }
 
 /**
@@ -784,10 +789,10 @@ function sampleLevels(low: number, high: number, radii: number[], deviation: num
     if (low < -r || high > r) continue;
     const a = asinBinary64(low / r), b = asinBinary64(high / r);
     const count = Math.ceil((b - a) * Math.sqrt(Math.SQRT2 * r / (4 * deviation)));
-    if (!Number.isFinite(count) || count > 65536) return null;
+    if (count > 65536) return null;
     for (let i = 1; i < count; ++i) {
       const h = r * sinBinary64(a + (b - a) * i / count);
-      if (!(low < h && h < high)) return null;
+      if (h <= low || h >= high) return null;
       cuts.add(h);
     }
   }

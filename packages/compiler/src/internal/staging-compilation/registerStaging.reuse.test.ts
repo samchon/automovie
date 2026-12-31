@@ -2,7 +2,7 @@ import type { IAutoMovieModelDeclaration, IAutoMovieStaging } from "@automovie/i
 import {
   AutoMovieKinematicsBaseChecking,
   AutoMovieKinematicsBaseLaying,
-  AutoMovieKinematicsMotionPlaying as Playing,
+  AutoMovieKinematicsMotionPlaying,
   AutoMovieKinematicsMotionWriting,
   AutoMovieKinematicsRigAdmission,
   AutoMovieKinematicsStagingPlaying,
@@ -258,7 +258,7 @@ test("a sibling's length retimes a seeded hinge while an unrelated key leaves it
       assert.deepEqual(work, phase === "initial" || phase === "clock" ? [1, 1, 1] : [0, 0, 0], phase);
       using fresh = new AutoMovieCompiler({ brands: types, capacity: 0 });
       assert.deepEqual(result, fresh.staging.motion({ staging: structuredClone(staging), demand }));
-      const reader = Playing.prepare({ motion: result.value });
+      const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion: result.value });
       assert.ok(reader.success);
       const at = (second: number) => {
         const body = reader.value.read({ second, rates: true }).bodies[0]!;
@@ -373,7 +373,7 @@ test("a named sibling tracks grouped clock sites independently of inline and com
       assert.ok(fresh.replace(structuredClone([next, stage])).success);
       assert.deepEqual(current, fresh.staging.motion(request));
       assert.deepEqual(scene(), fresh.model.product(next.id, { type: "scene" }));
-      const reader = Playing.prepare({ motion: current.value });
+      const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion: current.value });
       assert.ok(reader.success);
       const body = reader.value.read({ second: 1 }).bodies[0]!;
       assert.ok(body.type === "present");
@@ -453,7 +453,7 @@ test.each([4, 8])("a demand for one of %i independent hinges survives another hi
         for (const name of ["pose", "approach", "flight", "loose", "mass", "report", "clearances"])
           assert.ok(!events.includes("stagingCompilation." + name), name);
         // One symmetric cubic starts and ends at rest. Only its midpoint has peak speed.
-        const player = Playing.prepare({ motion: result.value });
+        const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: result.value });
         assert.ok(player.success);
         for (const [second, position, rate] of [[1.5, angle / 2, -1.5 * angle], [1, angle, 0], [0.5, angle / 2, 1.5 * angle]] as const) {
           const body = player.value.read({ second, rates: true }).bodies[index]!;

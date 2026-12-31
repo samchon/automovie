@@ -15,9 +15,11 @@ import { lineHumanShoulder } from "./lineHumanShoulder";
  *
  * @param widths Half breadths over the acromia, at the side neck points and of the neck's own section, in millimetres.
  * @param heights Heights of the same three, in millimetres.
+ * @param angle Observed tangent at the side neck in degrees outward from the downward vertical.
  */
 export function runHumanNeckMeridian(
   widths: IHumanNeckLevels, heights: IHumanNeckLevels,
+  angle?: number,
 ): {
   /** The widest base of a convex line. */
   readonly most: number;
@@ -25,6 +27,7 @@ export function runHumanNeckMeridian(
   readonly base: number;
   /** Slope of the shoulder line at the side neck point against its mean, for `lineHumanShoulder`. */
   readonly turn: number;
+  readonly limited?: number;
   readonly at: (height: number) => number;
 } {
   const { shoulder, neck }: IHumanNeckLevels = widths;
@@ -37,21 +40,29 @@ export function runHumanNeckMeridian(
   const base: number = Math.max(neck, Math.min(most, widths.base));
   const width: number = base - neck;
   const span: number = shoulder - base;
+  const mean: number = span / lower;
+  // A convex upper segment cannot start shallower than its chord.
+  // Its tangent also cannot exceed the mean slope below the junction.
+  const requested = angle === undefined ? undefined : angle === 90 ? Infinity : AutoMovieGeometryMath.tan(angle * Math.PI / 180);
+  const tangent = requested === undefined ? undefined : width === 0 ? 0 : Math.min(mean, Math.max(width / upper, requested));
   // Exponents below two give unbounded curvature at the shaft.
-  const power: number | undefined = width > 0 && base < neck + (most - neck) * share
+  const power: number | undefined = tangent !== undefined
+    ? width > 0 && tangent * upper >= 2 * width ? tangent * upper / width : undefined
+    : width > 0 && base < neck + (most - neck) * share
     ? AutoMovieGeometryMath.log((shoulder - neck) / width) / -AutoMovieGeometryMath.log(share)
     : undefined;
-  const slope: number = (power ?? 2) * width / upper;
+  const slope: number = tangent ?? (power ?? 2) * width / upper;
   const turn: number = width > 0 ? Math.min(1, slope * lower / span) : 0;
   // Over the last h millimetres the slope falls linearly from the
   // shoulder slope to zero. Thus width = mean * (upper - h / 2).
-  const mean: number = span / lower;
-  const round: number = slope <= mean ? upper : Math.max(0, 2 * (upper - width / mean));
-  const bend: number = round === upper ? width / (upper * upper) : round > 0 ? mean / (2 * round) : 0;
+  const line: number = tangent ?? mean;
+  const round: number = line === 0 || line * upper >= 2 * width ? upper : Math.max(0, 2 * (upper - width / line));
+  const bend: number = round === upper ? width / (upper * upper) : round > 0 ? line / (2 * round) : 0;
   return {
     most,
     base,
     turn,
+    ...(tangent !== undefined && tangent !== requested && { limited: AutoMovieGeometryMath.atan2(tangent, 1) * 180 / Math.PI }),
     at: (height) => {
       if (height >= high || (base === neck && height >= ridge)) return neck;
       if (height <= ridge) {
@@ -61,7 +72,7 @@ export function runHumanNeckMeridian(
       }
       const left: number = high - height;
       if (power !== undefined) return neck + width * AutoMovieGeometryMath.pow(left / upper, power);
-      return left >= round ? base - mean * (height - ridge) : neck + bend * left * left;
+      return left >= round ? base - line * (height - ridge) : neck + bend * left * left;
     },
   };
 }

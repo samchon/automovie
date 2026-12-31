@@ -1,10 +1,11 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBearing } from "./IBearing";
+import type { ICoplanarContacts } from "./ICoplanarContacts";
 import type { ILoadOutcome } from "./ILoadOutcome";
 import type { IRegionReach } from "./IRegionReach";
 import type { ISupportLimit } from "./ISupportLimit";
@@ -14,15 +15,7 @@ import { SUPPORT_RESOLUTION } from "./SUPPORT_RESOLUTION";
 import { prepareBearing } from "./prepareBearing";
 import { prepareLoadSearch } from "./prepareLoadSearch";
 
-const ZERO: Vector = { x: 0, y: 0, z: 0 };
-
-/** Precomputed geometry of contacts that share one plane, one normal, and zero pull. */
-export interface ICoplanarContacts {
-  readonly normal: Vector;
-  readonly minFriction: number;
-  readonly maxFriction: number;
-  readonly level: boolean;
-}
+const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /**
  * Prepare fixed contacts for searches of the farthest place that a load may take.
@@ -37,13 +30,13 @@ export function prepareSupportSearch(
   let my: number = 0;
   let mz: number = 0;
   for (let i: number = 0; i < count; ++i) {
-    const p: Vector = contacts[i]!.point;
+    const p: IAutoMovieVector3 = contacts[i]!.point;
     mx += p.x;
     my += p.y;
     mz += p.z;
   }
   const invCount: number = 1 / Math.max(1, count);
-  const middle: Vector = { x: mx * invCount, y: my * invCount, z: mz * invCount };
+  const middle: IAutoMovieVector3 = { x: mx * invCount, y: my * invCount, z: mz * invCount };
 
   const bearings: Pick<IBearing, "normal" | "arm" | "pull">[] = new Array(count);
   let maxArmSq: number = 0;
@@ -65,7 +58,7 @@ export function prepareSupportSearch(
   // Check once at preparation time whether all contacts share one plane, one normal, and zero pull.
   let coplanar: ICoplanarContacts | null = null;
   if (count >= 3 && !hasPull && contacts[0]!.pull === 0) {
-    const n0: Vector = bearings[0]!.normal;
+    const n0: IAutoMovieVector3 = bearings[0]!.normal;
     const nx: number = n0.x;
     const ny: number = n0.y;
     const nz: number = n0.z;
@@ -83,7 +76,7 @@ export function prepareSupportSearch(
       }
       if (b.arm.y !== 0 || Object.is(b.arm.x, -0) || Object.is(b.arm.z, -0))
         level = false;
-      const bn: Vector = b.normal;
+      const bn: IAutoMovieVector3 = b.normal;
       if (1 - (bn.x * nx + bn.y * ny + bn.z * nz) > SUPPORT_RESOLUTION) {
         ok = false;
         break;
@@ -107,25 +100,25 @@ export function prepareSupportSearch(
 
   // The direct projection needs neither tangent frames nor moments of pulls.
   let cones: readonly IBearing[] | undefined;
-  let turns: readonly Vector[] | undefined;
+  let turns: readonly IAutoMovieVector3[] | undefined;
 
   /** Move a plane from the mean of the contacts to the world. */
   function limit({ moment, force }: ILoadOutcome): ISupportLimit {
     return {
-      force: V.scale(V.add(force, V.cross(moment, middle)), -1),
+      force: AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(force, AutoMovieGeometryVector3.cross(moment, middle)), -1),
       moment,
       bound: bearings.reduce((sum, { arm, normal, pull }) =>
-        sum - pull * V.dot(normal, V.subtract(V.cross(moment, arm), force)), 0),
+        sum - pull * AutoMovieGeometryVector3.dot(normal, AutoMovieGeometryVector3.subtract(AutoMovieGeometryVector3.cross(moment, arm), force)), 0),
     };
   }
 
   function carry(
-    force: Vector,
+    force: IAutoMovieVector3,
     twist: number,
     witnesses: boolean,
   ): ICarried | IUnbalancedSupport {
     const weight: number = force.y;
-    const push: Vector = {
+    const push: IAutoMovieVector3 = {
       x: force.x / weight,
       y: 1,
       z: force.z / weight,
@@ -133,7 +126,7 @@ export function prepareSupportSearch(
     // Exact O(1) Farkas certificate for twisted coplanar contacts when the total force pulls off
     // the contact plane or exceeds the maximum friction cone across all contacts.
     if (coplanar !== null && twist !== 0 && coplanar.maxFriction < Infinity && weight > 0) {
-      const cn: Vector = coplanar.normal;
+      const cn: IAutoMovieVector3 = coplanar.normal;
       const nDotPush: number = cn.x * push.x + cn.y + cn.z * push.z;
       const pushLenSq: number = push.x * push.x + 1 + push.z * push.z;
       const pushLen: number = Math.sqrt(pushLenSq);
@@ -188,7 +181,7 @@ export function prepareSupportSearch(
     let turnedZ: number = 0;
     if (hasPull) {
       if (turns === undefined) {
-        const builtTurns: Vector[] = new Array(count);
+        const builtTurns: IAutoMovieVector3[] = new Array(count);
         for (let i: number = 0; i < count; ++i) {
           const { arm, normal } = bearings[i]!;
           builtTurns[i] = {
@@ -207,7 +200,7 @@ export function prepareSupportSearch(
         pulledX += normal.x * s;
         pulledY += normal.y * s;
         pulledZ += normal.z * s;
-        const t: Vector = turns[i]!;
+        const t: IAutoMovieVector3 = turns[i]!;
         turnedX += t.x * s;
         turnedY += t.y * s;
         turnedZ += t.z * s;
@@ -269,7 +262,7 @@ export function prepareSupportSearch(
 /** Contacts that are ready for any load. */
 interface ISupportSearch {
   /** The mean of the contacts, from which places are counted. */
-  readonly middle: Vector;
+  readonly middle: IAutoMovieVector3;
   readonly bearings: readonly Pick<IBearing, "normal" | "arm" | "pull">[];
 
   /** Farthest contact from the mean of all, metres. */
@@ -287,7 +280,7 @@ interface ISupportSearch {
    * @param witnesses Whether each place comes with the contact forces that reach it.
    */
   readonly carry: (
-    force: Vector,
+    force: IAutoMovieVector3,
     twist: number,
     witnesses: boolean,
   ) => ICarried | IUnbalancedSupport;
@@ -298,7 +291,7 @@ interface ICarried {
   readonly success: true;
 
   /** The force over its part along y. */
-  readonly push: Vector;
+  readonly push: IAutoMovieVector3;
 
   /** Capture current basis contact forces when a traced place is kept as a corner. */
   readonly captureLoads: (() => Float64Array) | undefined;

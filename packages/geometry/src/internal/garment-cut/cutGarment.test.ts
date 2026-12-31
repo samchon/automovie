@@ -11,8 +11,8 @@ import assert from "node:assert/strict";
 import { describe, it, test } from "vitest";
 
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryRigidTransform as Rigid } from "../../math/algebra/AutoMovieGeometryRigidTransform";
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryRigidTransform } from "../../math/algebra/AutoMovieGeometryRigidTransform";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { AutoMovieGeometryGarment } from "../../model/AutoMovieGeometryGarment";
 import type { ICutInput } from "./ICutInput";
 import { cutGarment } from "./cutGarment";
@@ -482,13 +482,13 @@ test("a solid lies at its site with its own offset and turn, and follows the ben
   // The disc is 20 mm wide and 4 mm thick, so its line lies across it, 2 mm inside its rim.
   assert.ok(Math.abs(button!.radius - 0.002) < 1e-9);
   assert.ok(button!.line.every((end) => Math.abs(end.y + 0.05) < 1e-3 && Math.abs(end.z - 0.002) < 1e-9 || Math.abs(end.x) < 1e-3));
-  assert.ok(Math.abs(V.distance(button!.line[0], button!.line[1]) - 0.016) < 1e-3);
+  assert.ok(Math.abs(AutoMovieGeometryVector3.distance(button!.line[0], button!.line[1]) - 0.016) < 1e-3);
   // A ball has no long side. Its line stays inside it and still has a length.
-  assert.ok(Math.abs(ball!.radius - 0.005) < 1e-3 && V.distance(ball!.line[0], ball!.line[1]) > 0.009);
+  assert.ok(Math.abs(ball!.radius - 0.005) < 1e-3 && AutoMovieGeometryVector3.distance(ball!.line[0], ball!.line[1]) > 0.009);
 
   const { flat } = result.value.topology!;
   const turn = AutoMovieGeometryQuaternion.fromAxisAngleVector({ x: 0, y: 0.42, z: 0.56 });
-  const place = Rigid.preparePoint({ position: { x: 1, y: 2, z: 3 }, rotation: turn });
+  const place = AutoMovieGeometryRigidTransform.preparePoint({ position: { x: 1, y: 2, z: 3 }, rotation: turn });
   const positions: number[] = flat.flatMap(({ x, y }) => {
     const at: IAutoMovieVector3 = place({ x, y, z: 0 });
     return [at.x, at.y, at.z];
@@ -496,9 +496,9 @@ test("a solid lies at its site with its own offset and turn, and follows the ben
   const { parts, materials } = AutoMovieGeometryGarment.placeSolids("coat", result.value, positions);
   assert.deepEqual([parts.map(({ id }) => id), materials], [["layer.coat/button", "layer.coat/ball"], []]);
   // The edge ends the cloth at x = 2, so 5 cm into the cloth and 2 mm out of it.
-  assert.ok(V.distance(parts[0]!.transform!.translation, place({ x: 1.95, y: 0.5, z: 0.002 })) < 1e-9);
+  assert.ok(AutoMovieGeometryVector3.distance(parts[0]!.transform!.translation, place({ x: 1.95, y: 0.5, z: 0.002 })) < 1e-9);
   const axis: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(parts[0]!.transform!.rotation, { x: 0, y: 1, z: 0 });
-  assert.ok(V.distance(axis, AutoMovieGeometryQuaternion.rotateVector(turn, { x: 0, y: 0, z: 1 })) < 1e-9);
+  assert.ok(AutoMovieGeometryVector3.distance(axis, AutoMovieGeometryQuaternion.rotateVector(turn, { x: 0, y: 0, z: 1 })) < 1e-9);
 });
 
 test("a solid that cannot be had is told and left out, and the rest is cut", (): void => {
@@ -616,7 +616,7 @@ test("each site keeps to its place and axes on cloth that is turned, moved and b
   assert.ok(result.success, JSON.stringify(result));
   const { flat, particles, sites } = result.value.topology!;
   const turn = AutoMovieGeometryQuaternion.fromAxisAngleVector({ x: 0, y: 0.42, z: 0.56 });
-  const place = Rigid.preparePoint({ position: { x: 1, y: 2, z: 3 }, rotation: turn });
+  const place = AutoMovieGeometryRigidTransform.preparePoint({ position: { x: 1, y: 2, z: 3 }, rotation: turn });
   /** The sheet, with its upper half bent straight up out of the outer side. */
   const bent = ({ x, y }: IAutoMovieVector2): IAutoMovieVector3 =>
     y > 0.5 ? { x, y: 0.5, z: y - 0.5 } : { x, y, z: 0 };
@@ -639,10 +639,10 @@ test("each site keeps to its place and axes on cloth that is turned, moved and b
       continue;
     }
     const [position, y, z] = expected[site.id]!;
-    assert.ok(V.distance(frame!.position, place(position)) < 1e-9, site.id);
+    assert.ok(AutoMovieGeometryVector3.distance(frame!.position, place(position)) < 1e-9, site.id);
     const rotate = (axis: IAutoMovieVector3): IAutoMovieVector3 => AutoMovieGeometryQuaternion.rotateVector(turn, axis);
-    assert.ok(V.distance(AutoMovieGeometryQuaternion.rotateVector(frame!.rotation, { x: 0, y: 1, z: 0 }), rotate(y)) < 1e-9, site.id);
-    assert.ok(V.distance(AutoMovieGeometryQuaternion.rotateVector(frame!.rotation, { x: 0, y: 0, z: 1 }), rotate(z)) < 1e-9, site.id);
+    assert.ok(AutoMovieGeometryVector3.distance(AutoMovieGeometryQuaternion.rotateVector(frame!.rotation, { x: 0, y: 1, z: 0 }), rotate(y)) < 1e-9, site.id);
+    assert.ok(AutoMovieGeometryVector3.distance(AutoMovieGeometryQuaternion.rotateVector(frame!.rotation, { x: 0, y: 0, z: 1 }), rotate(z)) < 1e-9, site.id);
   }
 });
 
@@ -667,11 +667,11 @@ test("the end of a sleeve points out of the arm hole, toward the start of its fi
   const [hand, shoulder] = sites!.map((site) => AutoMovieGeometryGarment.readSite(site, (particle) => cloth[particle]!)!);
   const axis = (frame: IAutoMovieRigidTransform, x: number, y: number) =>
     AutoMovieGeometryQuaternion.rotateVector(frame.rotation, { x, y, z: 0 });
-  assert.ok(V.distance(hand!.position, { x: 0, y: 0, z: 0 }) < 1e-9);
-  assert.ok(V.distance(axis(hand!, 0, 1), { x: 0, y: -1, z: 0 }) < 1e-9);
-  assert.ok(V.distance(axis(hand!, 1, 0), { x: 0, y: 0, z: 1 }) < 1e-9);
-  assert.ok(V.distance(shoulder!.position, { x: 0, y: 1, z: 0 }) < 1e-9);
-  assert.ok(V.distance(axis(shoulder!, 0, 1), { x: 0, y: 1, z: 0 }) < 1e-9);
+  assert.ok(AutoMovieGeometryVector3.distance(hand!.position, { x: 0, y: 0, z: 0 }) < 1e-9);
+  assert.ok(AutoMovieGeometryVector3.distance(axis(hand!, 0, 1), { x: 0, y: -1, z: 0 }) < 1e-9);
+  assert.ok(AutoMovieGeometryVector3.distance(axis(hand!, 1, 0), { x: 0, y: 0, z: 1 }) < 1e-9);
+  assert.ok(AutoMovieGeometryVector3.distance(shoulder!.position, { x: 0, y: 1, z: 0 }) < 1e-9);
+  assert.ok(AutoMovieGeometryVector3.distance(axis(shoulder!, 0, 1), { x: 0, y: 1, z: 0 }) < 1e-9);
 });
 
 test("the mouth of a tube that lies pressed flat leads away from its cloth, on whichever side a layer lies", (): void => {
@@ -689,7 +689,7 @@ test("the mouth of a tube that lies pressed flat leads away from its cloth, on w
     for (const [i, { x, y }] of flat.entries()) cloth[particles[i]!] = { x: Math.min(x, 2 - x), y, z: x > 1 && x < 2 ? height : 0 };
     const hand = AutoMovieGeometryGarment.readSite(sites![0]!, (particle) => cloth[particle]!);
     assert.ok(hand, `${height}`);
-    assert.ok(V.distance(AutoMovieGeometryQuaternion.rotateVector(hand.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }) < 0.02, `${height}`);
+    assert.ok(AutoMovieGeometryVector3.distance(AutoMovieGeometryQuaternion.rotateVector(hand.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }) < 0.02, `${height}`);
   }
 });
 

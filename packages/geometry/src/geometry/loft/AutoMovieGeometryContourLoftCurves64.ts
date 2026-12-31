@@ -15,6 +15,8 @@ export namespace AutoMovieGeometryContourLoftCurves64 {
   /**
    * Builds the cyclic arclength chart without rescaling any physical
    * coordinate.
+   *
+   * @throws RangeError if the perimeter exceeds binary64.
    */
   export function curve(
     points: AutoMovieVector3Tuple[],
@@ -45,7 +47,9 @@ export namespace AutoMovieGeometryContourLoftCurves64 {
 
   /**
    * Returns the arithmetic centre of the supplied samples in their common
-   * frame.
+   * frame, within the rounding of their largest coordinate.
+   *
+   * @throws RangeError without a sample.
    */
   export function centroid(
     points: AutoMovieVector3Tuple[],
@@ -55,7 +59,8 @@ export namespace AutoMovieGeometryContourLoftCurves64 {
 
   /**
    * Materialize a compact source leaf through its original De Casteljau half
-   * path.
+   * path. The leaf stays unchanged, so each call on a compact leaf rebuilds the
+   * net.
    */
   export function controls(
     leaf: IAutoMovieContourLoftCurves64.ILeaf,
@@ -64,8 +69,8 @@ export namespace AutoMovieGeometryContourLoftCurves64 {
   }
 
   /**
-   * Partition one source restriction under the unchanged physical chord
-   * condition. Exact restrictions of an already qualified explicit net may
+   * Partition one source restriction until each piece of the curve stays within
+   * the tolerance of its chord. Exact restrictions of an already qualified explicit net may
    * carry deeper ancestry without requiring another adaptive half subdivision.
    * The thirty-level limit still refuses additional adaptive work, not an
    * already satisfied bound.
@@ -98,7 +103,11 @@ export namespace AutoMovieGeometryContourLoftCurves64 {
     return implementation.tessellate(primitive, toleranceMm, maxLeaves);
   }
 
-  /** Start away from duplicated branch slits, whose nearest seam has two sheets. */
+  /**
+   * Start a closed ring at the farthest point from its centre that occurs once.
+   * A branch slit is walked both ways, so a seam at its ends has two sheets.
+   * The farthest point of all starts a ring whose points are all repeated.
+   */
   export function exterior(
     points: AutoMovieVector3Tuple[],
   ): AutoMovieVector3Tuple[] {

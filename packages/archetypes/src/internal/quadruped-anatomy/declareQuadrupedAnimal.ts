@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -83,7 +83,7 @@ export function declareQuadrupedAnimal<Id extends string>(
     const built = changeQuadrupedBody(row.body, build?.body);
     const body = { ...built, colors: { ...built.colors, ...props.colors } };
     const withers: number = build?.withers ?? row.withers;
-    const scale = M.over({ dimension: "withersHeight" }, row.withers);
+    const scale = MEASURE.over({ dimension: "withersHeight" }, row.withers);
     const { ears } = body.head;
     const own = row.fragments({ body, withers, scale });
     const leadFragments = lead ? [declareQuadrupedLead(lead)] : [];
@@ -254,7 +254,7 @@ function neckOf(
     return {
       figures: {},
       laws: {
-        neckRise: scaled(M.plus(poll.rise, neck.root), withers),
+        neckRise: scaled(MEASURE.plus(poll.rise, neck.root), withers),
         neckRun: scaled(poll.ahead, withers),
         neckLength: { type: "distance", offsets: ["neckRise", "neckRun"] },
         neckPitch: { type: "inclination", rise: "neckRise", run: "neckRun" },
@@ -304,5 +304,5 @@ function scaledGirth(
   girth: number | undefined,
   scale: IAutoMovieModelDeclaration.IExpression<string>,
 ): IAutoMovieModelDeclaration.IExpression<string> | undefined {
-  return girth === undefined ? undefined : M.times(girth, scale);
+  return girth === undefined ? undefined : MEASURE.times(girth, scale);
 }

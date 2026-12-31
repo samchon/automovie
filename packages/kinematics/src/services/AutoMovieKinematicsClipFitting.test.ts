@@ -1,8 +1,8 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieClip,
@@ -65,10 +65,10 @@ const admit = (rig: IAutoMovieRig): IAutoMovieResolvedRig => acceptStaged(AutoMo
 /** A turn by degrees about a direction of any length. */
 function about(axis: IAutoMovieVector3, degrees: number): IAutoMovieQuaternion {
   const half: number = (degrees * Math.PI) / 360;
-  return { ...V.scale(V.normalize(axis), M.sin(half)), w: M.cos(half) };
+  return { ...AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.normalize(axis), AutoMovieGeometryMath.sin(half)), w: AutoMovieGeometryMath.cos(half) };
 }
 
-const apart = (one: IAutoMovieQuaternion, other: IAutoMovieQuaternion): number => (Q.angle(one, other) * 180) / Math.PI;
+const apart = (one: IAutoMovieQuaternion, other: IAutoMovieQuaternion): number => (AutoMovieGeometryQuaternion.angle(one, other) * 180) / Math.PI;
 
 /** Numbers from 0 to 1 that depend on the seed alone. */
 function drawing(seed: number): () => number {
@@ -93,7 +93,7 @@ const heldAt = (hold: IAutoMovieDirections | undefined, direction: "x" | "z" | "
 };
 
 describe("A recording on another body", (): void => {
-  const turn = (degrees: number): readonly number[] => [M.sin((degrees * Math.PI) / 360), 0, 0, M.cos((degrees * Math.PI) / 360)];
+  const turn = (degrees: number): readonly number[] => [AutoMovieGeometryMath.sin((degrees * Math.PI) / 360), 0, 0, AutoMovieGeometryMath.cos((degrees * Math.PI) / 360)];
   const rest = (z: number): IAutoMovieTransform => ({ translation: { x: 0, y: 0, z }, rotation: STILL, scale: { x: 1, y: 1, z: 1 } });
   const clip: IAutoMovieClip = {
     id: "arm", name: null, duration: 2, loop: "none",
@@ -174,9 +174,9 @@ describe("A walk by formulas on rigs with legs", (): void => {
       const at = play((frame / 60) * fit.report.pace);
       for (const leg of walk.legs) {
         const { places } = placeWalk(walk, leg, frame / 60);
-        const sole: IAutoMovieVector3 = V.add(places[2], leg.sole ?? { x: 0, y: 0, z: 0 });
+        const sole: IAutoMovieVector3 = AutoMovieGeometryVector3.add(places[2], leg.sole ?? { x: 0, y: 0, z: 0 });
         [places[0], places[1], sole].forEach((place, index) => {
-          most = Math.max(most, V.distance(V.scale(place, scale), at(names(leg.id)[index]!).position));
+          most = Math.max(most, AutoMovieGeometryVector3.distance(AutoMovieGeometryVector3.scale(place, scale), at(names(leg.id)[index]!).position));
         });
       }
     }
@@ -199,7 +199,7 @@ describe("A walk by formulas on rigs with legs", (): void => {
   test("on a similar body of any size all places grow alike and a fall stays true", (): void => {
     for (const size of [0.01, 0.7, 1.6, 100]) {
       const walk: IWalk = walker(4);
-      const legs: readonly IWalk.ILeg[] = walk.legs.map((leg) => ({ ...leg, hip: V.scale(leg.hip, size), upper: size * leg.upper, lower: size * leg.lower }));
+      const legs: readonly IWalk.ILeg[] = walk.legs.map((leg) => ({ ...leg, hip: AutoMovieGeometryVector3.scale(leg.hip, size), upper: size * leg.upper, lower: size * leg.lower }));
       const fitted = fitWalk(walk, createWalker(legs), stated(walk, mapWalk(walk, "carrier", size, named)), size);
       const { report } = fitted[0];
       assert.ok(farthest(walk, fitted, parts, size) < size * TOLERANCE.distance);
@@ -212,7 +212,7 @@ describe("A walk by formulas on rigs with legs", (): void => {
   test("other axes of the joints change no place", (): void => {
     const draw = drawing(7);
     const walk: IWalk = walker(4);
-    const rig: IAutoMovieRig = createWalker(walk.legs, () => about(V.create(draw() - 0.5, draw() - 0.5, draw() - 0.5), 360 * draw()));
+    const rig: IAutoMovieRig = createWalker(walk.legs, () => about(AutoMovieGeometryVector3.create(draw() - 0.5, draw() - 0.5, draw() - 0.5), 360 * draw()));
     assert.ok(farthest(walk, fitWalk(walk, rig, mapWalk(walk, "carrier", 1, named)), parts) < TOLERANCE.distance);
   });
 
@@ -249,7 +249,7 @@ describe("A walk by formulas on rigs with legs", (): void => {
   test("legs of unequal length share one scale, and each foot slides by what its own would differ", (): void => {
     const walk: IWalk = walker(4);
     const own = (index: number): number => (index < 2 ? 0.5 : 0.6);
-    const legs: readonly IWalk.ILeg[] = walk.legs.map((leg, index) => ({ ...leg, hip: V.scale(leg.hip, 0.55), upper: own(index) * leg.upper, lower: own(index) * leg.lower }));
+    const legs: readonly IWalk.ILeg[] = walk.legs.map((leg, index) => ({ ...leg, hip: AutoMovieGeometryVector3.scale(leg.hip, 0.55), upper: own(index) * leg.upper, lower: own(index) * leg.lower }));
     const [{ report }] = fitWalk(walk, createWalker(legs), stated(walk, mapWalk(walk, "carrier", 0.6, named)));
     assert.ok(Math.abs(report.scale - 0.55) < 1e-12);
     // Half the way that the carrier makes over a standing foot, times the difference: 18 mm.
@@ -260,7 +260,7 @@ describe("A walk by formulas on rigs with legs", (): void => {
   test("a deck that moves and turns gives the same footholds as still ground", (): void => {
     const walk: IWalk = walker(2);
     const deck = (second: number): IAutoMovieRigidTransform => ({
-      position: { x: 0.3 * M.sin(second), y: 0.1 * M.sin(2 * second), z: 0.2 * second }, rotation: about({ x: 0.2, y: 1, z: 0 }, 12 * M.sin(second)),
+      position: { x: 0.3 * AutoMovieGeometryMath.sin(second), y: 0.1 * AutoMovieGeometryMath.sin(2 * second), z: 0.2 * second }, rotation: about({ x: 0.2, y: 1, z: 0 }, 12 * AutoMovieGeometryMath.sin(second)),
     });
     const { clip, links } = recordWalk(walk, 60);
     const times: readonly number[] = clip.tracks[0]!.times;
@@ -271,12 +271,12 @@ describe("A walk by formulas on rigs with legs", (): void => {
       clip: {
         ...clip,
         tracks: [
-          track("translation", (second) => V.toTuple(deck(second).position)),
+          track("translation", (second) => AutoMovieGeometryVector3.toTuple(deck(second).position)),
           track("rotation", (second) => { const { x, y, z, w } = deck(second).rotation; return [x, y, z, w]; }),
           ...clip.tracks,
         ],
       },
-      links: [{ id: "deck", parent: null, rest: { translation: V.create(0, 0, 0), rotation: STILL, scale: V.create(1, 1, 1) } }, ...links.map((link) => ({ ...link, parent: link.parent ?? "deck" }))],
+      links: [{ id: "deck", parent: null, rest: { translation: AutoMovieGeometryVector3.create(0, 0, 0), rotation: STILL, scale: AutoMovieGeometryVector3.create(1, 1, 1) } }, ...links.map((link) => ({ ...link, parent: link.parent ?? "deck" }))],
     };
     const rig: IAutoMovieResolvedRig = admit(createWalker(walk.legs));
     const footholds = (scale: number, own: number | undefined, moving: boolean): readonly number[] => {
@@ -382,11 +382,11 @@ describe("A recorded chain on a chain", (): void => {
   /** Turns about drawn axes that swing evenly around 0. */
   const drawTurns = (seed: number, count: number, most: number): IRecordedChain["turn"] => {
     const draw = drawing(seed);
-    const rows = Array.from({ length: count }, () => ({ axis: V.create(draw() - 0.5, draw() - 0.5, draw() - 0.5), most: most * draw(), phase: 2 * Math.PI * draw() }));
-    return (link, second) => about(rows[link]!.axis, rows[link]!.most * M.sin(2 * second + rows[link]!.phase));
+    const rows = Array.from({ length: count }, () => ({ axis: AutoMovieGeometryVector3.create(draw() - 0.5, draw() - 0.5, draw() - 0.5), most: most * draw(), phase: 2 * Math.PI * draw() }));
+    return (link, second) => about(rows[link]!.axis, rows[link]!.most * AutoMovieGeometryMath.sin(2 * second + rows[link]!.phase));
   };
   const attitude = (turn: IRecordedChain["turn"], link: number, second: number): IAutoMovieQuaternion =>
-    Array.from({ length: link + 1 }, (_, index) => turn(index, second)).reduce(Q.multiply);
+    Array.from({ length: link + 1 }, (_, index) => turn(index, second)).reduce(AutoMovieGeometryQuaternion.multiply);
 
   test("chains with other numbers of links share the turn, and those of equal shares go link for link", (): void => {
     const cases: readonly (readonly [source: readonly number[], target: readonly number[]])[] = [
@@ -395,7 +395,7 @@ describe("A recorded chain on a chain", (): void => {
     ];
     for (const [lengths, own] of cases) {
       const turn = drawTurns(31 * lengths.length + own.length, lengths.length, 120 / lengths.length);
-      const recorded: IRecordedChain = { lengths, turn, place: () => V.create(0, hanging(lengths), 0), seconds: 2, rate: 60, interpolation: "linear" };
+      const recorded: IRecordedChain = { lengths, turn, place: () => AutoMovieGeometryVector3.create(0, hanging(lengths), 0), seconds: 2, rate: 60, interpolation: "linear" };
       const rig: IAutoMovieResolvedRig = admit(createChain(own));
       const fit: IAutoMovieClipFit = acceptStaged(ask(recorded, rig, mapOf(own, {
         chains: [{ from: ["link-0", `link-${lengths.length - 1}`], to: ["part-0", `part-${own.length - 1}`], align: "attitude" }],
@@ -415,7 +415,7 @@ describe("A recorded chain on a chain", (): void => {
   test("a recording that is written in mirrored axes moves the rig as the same one without them", (): void => {
     const turn = drawTurns(29, 2, 50);
     const rig: IAutoMovieResolvedRig = admit(createChain([0.5, 0.5]));
-    const { clip, links } = recordChain({ lengths: [0.5, 0.5], turn, place: () => V.create(0, 1, 0), seconds: 2, rate: 60, interpolation: "linear" });
+    const { clip, links } = recordChain({ lengths: [0.5, 0.5], turn, place: () => AutoMovieGeometryVector3.create(0, 1, 0), seconds: 2, rate: 60, interpolation: "linear" });
     // Behind a mirror along +X a turn is written with the opposite parts about +Y and +Z.
     const written: IAutoMovieClip = {
       ...clip,
@@ -439,7 +439,7 @@ describe("A recorded chain on a chain", (): void => {
     const turn = drawTurns(5, 3, 50);
     const rig: IAutoMovieResolvedRig = admit(createChain([0.4, 0.4]));
     const fit: IAutoMovieClipFit = acceptStaged(ask(
-      { lengths: [0.3, 0.2, 0.3], turn, place: () => V.create(0, 0.8, 0), seconds: 2, rate: 60, interpolation: "linear" }, rig,
+      { lengths: [0.3, 0.2, 0.3], turn, place: () => AutoMovieGeometryVector3.create(0, 0.8, 0), seconds: 2, rate: 60, interpolation: "linear" }, rig,
       mapOf([0.4, 0.4], { pairs: [["root", "base"], ["link-0", "part-0"], ["link-2", "part-1"]].map(([from, to]) => ({ from: from!, to: to!, align: "attitude" })) }),
     ));
     assert.deepEqual(fit.report.omitted, []);
@@ -452,7 +452,7 @@ describe("A recorded chain on a chain", (): void => {
     const hinge = (most: number): IAutoMovieRigJointMotion => ({ type: "axes", axes: [{ id: "bend", motion: "turn", direction: X, range: { least: -most, most }, rest: 0 }] });
     const rig: IAutoMovieResolvedRig = admit(createChain([0.5, 0.5], (joint) => hinge(joint ? 90 : 100)));
     const fit: IAutoMovieClipFit = acceptStaged(ask(
-      { lengths: [0.5, 0.5], turn: (link, second) => about(X, link ? 0 : 60 - 60 * M.cos(Math.PI * second)), place: () => V.create(0, 1, 0), seconds: 2, rate: 60, interpolation: "linear" }, rig,
+      { lengths: [0.5, 0.5], turn: (link, second) => about(X, link ? 0 : 60 - 60 * AutoMovieGeometryMath.cos(Math.PI * second)), place: () => AutoMovieGeometryVector3.create(0, 1, 0), seconds: 2, rate: 60, interpolation: "linear" }, rig,
       mapOf([0.5, 0.5], { pairs: [["root", "base"], ["link-0", "part-0"], ["link-1", "part-1"]].map(([from, to]) => ({ from: from!, to: to!, align: "attitude" })) }),
     ));
     const at = playClipFit(fit, rig)(1);
@@ -468,7 +468,7 @@ describe("A recorded chain on a chain", (): void => {
     const rig = admit({
       ...createChain([1]), channels: [{ id: "glow", unit: "1", range: { least: 0, most: 10 }, rest: 1 }],
     });
-    const { clip, links } = recordChain(straight(() => V.create(0, 1, 0), 1, { rate: 1 }));
+    const { clip, links } = recordChain(straight(() => AutoMovieGeometryVector3.create(0, 1, 0), 1, { rate: 1 }));
     const fit = (mapped: boolean): IAutoMovieClipFit => acceptStaged(AutoMovieKinematicsClipFitting.fit({
       links, rig, body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
       clip: { ...clip, tracks: [...clip.tracks, {
@@ -496,15 +496,15 @@ describe("A recorded chain on a chain", (): void => {
       assert.ok(index > 0);
       const a = keys[index - 1]!;
       const b = keys[index]!;
-      Cubic.writeCubicPiece(piece, 0, b.time - a.time, a.value, a.rate, b.value, b.rate);
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(piece, 0, b.time - a.time, a.value, a.rate, b.value, b.rate);
       const expected = 2 + factor * slope * second * (1 - second) * (1 - 2 * second);
-      assert.ok(Math.abs(Cubic.cubicValue(piece, 0, 2 * second - a.time) - expected) <= 0.01);
+      assert.ok(Math.abs(AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 0, 2 * second - a.time) - expected) <= 0.01);
     }
   });
 
   test.each(["translation", "rotation"] as const)("a cubic root %s that returns at the middle keeps both sides", (path) => {
     const rig = admit(createChain([1]));
-    const { clip, links } = recordChain(straight(() => V.create(0, 1, 0), 1, { rate: 1 }));
+    const { clip, links } = recordChain(straight(() => AutoMovieGeometryVector3.create(0, 1, 0), 1, { rate: 1 }));
     const row = path === "translation" ? [1, 0, 0, 0, 1, 0, 1, 0, 0] : [0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0];
     const answer = acceptStaged(AutoMovieKinematicsClipFitting.fit({
       clip: { ...clip, tracks: [{
@@ -517,7 +517,7 @@ describe("A recorded chain on a chain", (): void => {
       const base = play(second)("base");
       const value = second * (1 - second) * (1 - 2 * second);
       if (path === "translation") assert.ok(Math.abs(base.position.x - value) <= TOLERANCE.distance);
-      else assert.ok(apart(base.rotation, Q.normalize({ ...STILL, z: value })) <= TOLERANCE.angle);
+      else assert.ok(apart(base.rotation, AutoMovieGeometryQuaternion.normalize({ ...STILL, z: value })) <= TOLERANCE.angle);
     }
   });
 
@@ -529,8 +529,8 @@ describe("A recorded chain on a chain", (): void => {
       ...createChain([1], () => slide), channels: [{ id: "glow", unit: "1", range: { least: 0, most: 10 }, rest: 1 }],
     });
     // The link goes out by 2 m along its own +Z and back, while its root goes 0.2 m along that of the recording.
-    const out = (second: number): number => 1 - M.cos(Math.PI * second);
-    const { clip, links } = recordChain(straight((second) => V.create(0, 1, 0.1 * second), 2, { rate: 60 }));
+    const out = (second: number): number => 1 - AutoMovieGeometryMath.cos(Math.PI * second);
+    const { clip, links } = recordChain(straight((second) => AutoMovieGeometryVector3.create(0, 1, 0.1 * second), 2, { rate: 60 }));
     const times: readonly number[] = clip.tracks[0]!.times;
     const quarter: IAutoMovieQuaternion = about({ x: 0, y: 1, z: 0 }, 90);
     const fit: IAutoMovieClipFit = acceptStaged(AutoMovieKinematicsClipFitting.fit({
@@ -554,7 +554,7 @@ describe("A recorded chain on a chain", (): void => {
     for (let frame: number = 0; frame <= 120; ++frame) {
       const second: number = frame / 60;
       const { position } = play(second)("part-0");
-      assert.ok(V.distance(position, V.create(0.1 * second + Math.min(1.5, 0.8 * out(second)), 1, 0)) < 1.5 * TOLERANCE.distance);
+      assert.ok(AutoMovieGeometryVector3.distance(position, AutoMovieGeometryVector3.create(0.1 * second + Math.min(1.5, 0.8 * out(second)), 1, 0)) < 1.5 * TOLERANCE.distance);
     }
     const { clipped, omitted, residual } = fit.report;
     assert.deepEqual([clipped.map(({ coordinate }) => coordinate.of), residual], [["part-0"], []]);
@@ -574,7 +574,7 @@ describe("A recorded chain on a chain", (): void => {
     const turn = drawTurns(23, 2, 50);
     const rig: IAutoMovieResolvedRig = admit(createChain(own));
     const fit: IAutoMovieClipFit = acceptStaged(ask(
-      { lengths, turn, place: (second) => V.create(0, 0.8, 0.3 * second), seconds: 2, rate: 60, interpolation: "linear" }, rig,
+      { lengths, turn, place: (second) => AutoMovieGeometryVector3.create(0, 0.8, 0.3 * second), seconds: 2, rate: 60, interpolation: "linear" }, rig,
       mapOf(own, { ends: [{ end: "chain", carrier: "root", tip: { link: "link-1", at: { position: { x: 0, y: -0.5, z: 0 }, rotation: HALF } } }] }),
     ));
     const path = fit.statements.find(({ id }) => id === "chain-chain");
@@ -583,12 +583,12 @@ describe("A recorded chain on a chain", (): void => {
     const { points } = path.course;
     assert.deepEqual([points[0]?.at, points.at(-1)?.at], [{ type: "instant", id: "start", offset: 0 }, { type: "instant", id: "start", offset: 2 }]);
     // 1.2 m of chain for 0.8 m, seen from the carrier. How the carrier itself goes is not in it.
-    const tip = (second: number): IAutoMovieVector3 => V.scale(V.add(
-      Q.rotateVector(attitude(turn, 0, second), V.create(0, -0.3, 0)), Q.rotateVector(attitude(turn, 1, second), V.create(0, -0.5, 0)),
+    const tip = (second: number): IAutoMovieVector3 => AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(
+      AutoMovieGeometryQuaternion.rotateVector(attitude(turn, 0, second), AutoMovieGeometryVector3.create(0, -0.3, 0)), AutoMovieGeometryQuaternion.rotateVector(attitude(turn, 1, second), AutoMovieGeometryVector3.create(0, -0.5, 0)),
     ), 1.5);
     for (const { at, place } of points) {
       assert.ok(at?.type === "instant" && typeof at.offset !== "object");
-      assert.ok(V.distance(place, tip(at.offset ?? 0)) < TOLERANCE.distance);
+      assert.ok(AutoMovieGeometryVector3.distance(place, tip(at.offset ?? 0)) < TOLERANCE.distance);
     }
     // The angles are left to the compilation, so no base states them and nothing of the recording is lost.
     assert.ok(!fit.statements.some(({ type }) => type === "base"));
@@ -599,7 +599,7 @@ describe("A recorded chain on a chain", (): void => {
     const own: readonly number[] = [0.4, 0.8];
     const plain: IAutoMovieRig = createChain(own);
     const fitted = (rig: IAutoMovieRig): IAutoMovieClipFit => acceptStaged(ask(
-      { lengths: [0.3, 0.5], turn: drawTurns(29, 2, 50), place: () => V.create(0, 0.8, 0), seconds: 2, rate: 30, interpolation: "linear" }, admit(rig),
+      { lengths: [0.3, 0.5], turn: drawTurns(29, 2, 50), place: () => AutoMovieGeometryVector3.create(0, 0.8, 0), seconds: 2, rate: 30, interpolation: "linear" }, admit(rig),
       mapOf(own, { ends: [{ end: "chain", carrier: "root", tip: { link: "link-1", at: { position: { x: 0, y: -0.5, z: 0 }, rotation: HALF } } }] }),
     ));
     const at: IAutoMovieRigidTransform = { position: { x: 0.1, y: -0.9, z: 0 }, rotation: STILL };
@@ -618,18 +618,18 @@ describe("A recorded chain on a chain", (): void => {
       return path.course;
     });
     assert.equal(one!.points.length, other!.points.length);
-    one!.points.forEach(({ place }, index) => assert.ok(V.distance(place, other!.points[index]!.place) < 1e-9));
+    one!.points.forEach(({ place }, index) => assert.ok(AutoMovieGeometryVector3.distance(place, other!.points[index]!.place) < 1e-9));
     // The joints get a frame that they can move, and the cord follows by itself.
     const { frame } = other!;
-    assert.ok(frame.type === "offset" && V.distance(frame.by.position, at.position) < 1e-12);
+    assert.ok(frame.type === "offset" && AutoMovieGeometryVector3.distance(frame.by.position, at.position) < 1e-12);
     assert.deepEqual(frame.from, { type: "body", body: "chain", frame: "part-1" });
   });
 
   test("a link that takes over a direction points as the recorded one, from any compared posture", (): void => {
     const rig: IAutoMovieResolvedRig = admit(createChain([1]));
     const turn = (_: number, second: number): IAutoMovieQuaternion =>
-      Q.multiply(about(X, 40 * M.sin(second)), about({ x: 0, y: 0, z: 1 }, 25 * M.sin(2 * second)));
-    const { clip, links } = recordChain(straight(() => V.create(0, 1, 0), 2, { rate: 60, turn }));
+      AutoMovieGeometryQuaternion.multiply(about(X, 40 * AutoMovieGeometryMath.sin(second)), about({ x: 0, y: 0, z: 1 }, 25 * AutoMovieGeometryMath.sin(2 * second)));
+    const { clip, links } = recordChain(straight(() => AutoMovieGeometryVector3.create(0, 1, 0), 2, { rate: 60, turn }));
     const points = (align: "attitude" | "direction") => {
       const fit: IAutoMovieClipFit = acceptStaged(AutoMovieKinematicsClipFitting.fit({
         clip, rig, body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
@@ -640,12 +640,12 @@ describe("A recorded chain on a chain", (): void => {
           ends: [{ end: "chain", carrier: "root", tip: { link: "link-0", at: { position: { x: 0, y: -1, z: 0 }, rotation: HALF } } }],
         }),
       }));
-      const down: IAutoMovieVector3 = V.create(0, -1, 0);
+      const down: IAutoMovieVector3 = AutoMovieGeometryVector3.create(0, -1, 0);
       const play = playClipFit(fit, rig);
       return (second: number): number => {
-        const own = Q.rotateVector(play(second)("part-0").rotation, down);
-        const recorded = Q.rotateVector(turn(0, second), down);
-        return (M.acos(Math.min(1, V.dot(own, recorded))) * 180) / Math.PI;
+        const own = AutoMovieGeometryQuaternion.rotateVector(play(second)("part-0").rotation, down);
+        const recorded = AutoMovieGeometryQuaternion.rotateVector(turn(0, second), down);
+        return (AutoMovieGeometryMath.acos(Math.min(1, AutoMovieGeometryVector3.dot(own, recorded))) * 180) / Math.PI;
       };
     };
     const direction = points("direction");
@@ -656,7 +656,7 @@ describe("A recorded chain on a chain", (): void => {
 
   test("a recording that jumps is told, and nothing moves before the jump", (): void => {
     const rig: IAutoMovieResolvedRig = admit(createChain([1]));
-    const { clip, links } = recordChain(straight((second) => V.create(0, 1, second < 1 ? 0 : 0.1), 2));
+    const { clip, links } = recordChain(straight((second) => AutoMovieGeometryVector3.create(0, 1, second < 1 ? 0 : 0.1), 2));
     const result = AutoMovieKinematicsClipFitting.fit({
       clip: { ...clip, tracks: clip.tracks.map((track, index) => (index ? track : { ...track, interpolation: "step" as const })) },
       links, rig, body: "chain", from: { type: "instant", id: "start" }, map: mapOf([1], {}), tolerance: TOLERANCE,
@@ -672,7 +672,7 @@ describe("A recorded chain on a chain", (): void => {
 
   test("a stated touch that slides is told with its distance from the middle, and found or open it is not", (): void => {
     const rig: IAutoMovieResolvedRig = admit(createChain([1]));
-    const recorded: IRecordedChain = straight((second) => V.create(0, 1, 0.1 * second), 2);
+    const recorded: IRecordedChain = straight((second) => AutoMovieGeometryVector3.create(0, 1, 0.1 * second), 2);
     const both: IAutoMovieDirections = { x: { type: "rested" }, z: { type: "rested" } };
     const fit = (contact: IAutoMovieClipContact) => ask(recorded, rig, mapOf([1], { contacts: [contact] }));
 
@@ -691,7 +691,7 @@ describe("A recorded chain on a chain", (): void => {
 
   test.each([0, 0.5, 1])("a touch shorter than the clock keeps both ends near %s and fits the held direction", (centre) => {
     const rig = admit(createChain([1]));
-    const { clip, links } = recordChain(straight(() => V.create(0, 1, 0), 1, { rate: 1 }));
+    const { clip, links } = recordChain(straight(() => AutoMovieGeometryVector3.create(0, 1, 0), 1, { rate: 1 }));
     const times = [...new Set([0, centre - 0.00075, centre, centre + 0.00075, 1])]
       .filter((time) => time >= 0 && time <= 1);
     const fit = (least: number): IAutoMovieClipFit => acceptStaged(AutoMovieKinematicsClipFitting.fit({
@@ -743,7 +743,7 @@ describe("A recorded chain on a chain", (): void => {
         tolerance: TOLERANCE, way: {
           type: "course", course: course as AutoMovieKinematicsPathLaying.ICourse["course"],
           seconds, keys: seconds, duration, heights: null, surface: null, solid: null,
-          start: { at: { position: V.create(0, 1, 0), rotation: STILL }, rate: null, along: null, bend: null },
+          start: { at: { position: AutoMovieGeometryVector3.create(0, 1, 0), rotation: STILL }, rate: null, along: null, bend: null },
         },
       }));
       const played = downstream ? acceptStaged(AutoMovieKinematicsPathPlaying.play({
@@ -755,14 +755,14 @@ describe("A recorded chain on a chain", (): void => {
       return (t: number) => {
         const p = new Float64Array(3);
         const q = new Float64Array(4);
-        Cubic.readStagedCurve(played?.place ?? motion.place, played ? t : t / duration, "right", p);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(played?.place ?? motion.place, played ? t : t / duration, "right", p);
         const attitude = played?.attitude ?? motion.attitude;
         assert.ok(attitude);
-        Cubic.readStagedCurve(attitude, played ? t : t / duration, "right", q);
-        return { x: p[0]!, turn: Q.normalize({ x: q[0]!, y: q[1]!, z: q[2]!, w: q[3]! }) };
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(attitude, played ? t : t / duration, "right", q);
+        return { x: p[0]!, turn: AutoMovieGeometryQuaternion.normalize({ x: q[0]!, y: q[1]!, z: q[2]!, w: q[3]! }) };
       };
     };
-    const source = recordChain(straight(() => V.create(0, 1, 0), 2, { rate: 1 }));
+    const source = recordChain(straight(() => AutoMovieGeometryVector3.create(0, 1, 0), 2, { rate: 1 }));
     const rig: IAutoMovieResolvedRig = admit(createChain([1]));
     const ground: IAutoMovieClipContact = touch({
       type: "found", speed: 1 / 4, distance: 1 / 64, gap: 0, least: 1 / 8,
@@ -861,7 +861,7 @@ describe("A recorded chain on a chain", (): void => {
       const path = answer.statements.find((s) => s.type === "path");
       assert.ok(path?.type === "path" && path.during.to);
       const way = withTimed({
-        type: "staging", id: "fitted", gravity: V.create(0, -9.81, 0), clearance: null,
+        type: "staging", id: "fitted", gravity: AutoMovieGeometryVector3.create(0, -9.81, 0), clearance: null,
         tolerance: TOLERANCE, end: path.during.to,
         bodies: [{ id: "chain", rig: createChain([1]), start: answer.start }],
         statements: [{ type: "instant", id: "start", at: { type: "second", second: 0 } }, path],
@@ -882,9 +882,9 @@ describe("A recorded chain on a chain", (): void => {
       return (t: number, side: "left" | "right" = "right") => {
         const p = new Float64Array(3);
         const q = new Float64Array(4);
-        Cubic.readStagedCurve(way.place, t, side, p);
-        Cubic.readStagedCurve(way.attitude!, t, side, q);
-        return { x: p[0]!, turn: Q.normalize({ x: q[0]!, y: q[1]!, z: q[2]!, w: q[3]! }) };
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(way.place, t, side, p);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(way.attitude!, t, side, q);
+        return { x: p[0]!, turn: AutoMovieGeometryQuaternion.normalize({ x: q[0]!, y: q[1]!, z: q[2]!, w: q[3]! }) };
       };
     };
     // Use the same channel accuracy when fitting and laying the base.
@@ -896,7 +896,7 @@ describe("A recorded chain on a chain", (): void => {
       const base = baseOf(answer);
       assert.ok(base.during.to);
       const curve = withTimed({
-        type: "staging", id: "scalar", gravity: V.create(0, -9.81, 0), clearance: null,
+        type: "staging", id: "scalar", gravity: AutoMovieGeometryVector3.create(0, -9.81, 0), clearance: null,
         tolerance: TOLERANCE, end: base.during.to,
         bodies: [{ id: "chain", start: answer.start, rig: scalarRig() }],
         statements: [{ type: "instant", id: "start", at: { type: "second", second: 0 } }, base],
@@ -914,7 +914,7 @@ describe("A recorded chain on a chain", (): void => {
       return (t: number, side: "left" | "right" = "right") => {
         const value = new Float64Array(1);
         const rate = new Float64Array(1);
-        Cubic.readStagedCurve(curve, t, side, value, rate);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, t, side, value, rate);
         return { value: value[0]!, rate: rate[0]! };
       };
     };
@@ -933,7 +933,7 @@ describe("A recorded chain on a chain", (): void => {
       ], duration));
       const play = staged(answer);
       const direct = playClipFit(answer, rig);
-      for (const t of [event - TOLERANCE.time / 2, M.adjacentFloat64(event, false), event]) {
+      for (const t of [event - TOLERANCE.time / 2, AutoMovieGeometryMath.adjacentFloat64(event, false), event]) {
         if (t < event) assert.ok(Math.abs(direct(t)("base").position.x) <= TOLERANCE.distance);
         const before = play(t, t === event ? "left" : "right");
         assert.ok(Math.abs(before.x) <= TOLERANCE.distance, String(before.x));
@@ -953,7 +953,7 @@ describe("A recorded chain on a chain", (): void => {
       const play = staged(acceptStaged(result));
       for (const u of [0.5, 0.25, 0.125, 0.75, 0.875]) {
         const z = 4 * u * (1 - u);
-        const miss = apart(play(times[0]! + u / 2048).turn, Q.normalize({ ...STILL, z, w: 1 - z }));
+        const miss = apart(play(times[0]! + u / 2048).turn, AutoMovieGeometryQuaternion.normalize({ ...STILL, z, w: 1 - z }));
         assert.ok(miss <= TOLERANCE.angle, String(miss));
       }
     });
@@ -1132,13 +1132,13 @@ describe("A recorded chain on a chain", (): void => {
       const unit = 1 / 32768;
       const answer = acceptStaged(recording(curve((t) => {
         const u = t * 1024;
-        return [unit * M.pow(u, 4), 0, unit * 4096 * M.pow(u, 3), 0];
+        return [unit * AutoMovieGeometryMath.pow(u, 4), 0, unit * 4096 * AutoMovieGeometryMath.pow(u, 3), 0];
       }, times), count / 1024));
       assert.ok(answer.report.error.distance <= TOLERANCE.distance);
       assert.equal(answer.report.error.angle, 0);
       const play = staged(answer);
       for (let i = 0; i <= 4 * count; ++i) {
-        const expected = unit * M.pow(i / 4, 4);
+        const expected = unit * AutoMovieGeometryMath.pow(i / 4, 4);
         assert.ok(Math.abs(play(i / 4096).x - expected) <= TOLERANCE.distance);
       }
       const path = answer.statements.find((s) => s.type === "path");
@@ -1147,11 +1147,11 @@ describe("A recorded chain on a chain", (): void => {
       for (const { at, place, velocity } of path.course.points) {
         assert.ok(at?.type === "instant" && typeof at.offset === "number");
         const u = at.offset * 1024;
-        assert.equal(place.x, unit * M.pow(u, 4));
-        assert.equal(velocity?.x, unit * 4096 * M.pow(u, 3));
+        assert.equal(place.x, unit * AutoMovieGeometryMath.pow(u, 4));
+        assert.equal(velocity?.x, unit * 4096 * AutoMovieGeometryMath.pow(u, 3));
         // Both the original and reduced Hermite cubics differ from the
         // quartic by the product of the two squared endpoint distances.
-        assert.ok(unit * M.pow((u - prior) / 2, 4) <= TOLERANCE.distance);
+        assert.ok(unit * AutoMovieGeometryMath.pow((u - prior) / 2, 4) <= TOLERANCE.distance);
         prior = u;
       }
       assert.equal(prior, count);
@@ -1180,7 +1180,7 @@ describe("A recorded chain on a chain", (): void => {
       assert.equal(answer.report.keys, count + 3);
     });
     test.each([16, 32])("a mapped step below angular rounding survives %i held intervals", (count) => {
-      const delta = M.pow(2, -30);
+      const delta = AutoMovieGeometryMath.pow(2, -30);
       const times = Array.from({ length: count + 1 }, (_, i) => i / count);
       const answer = acceptStaged(AutoMovieKinematicsClipFitting.fit({
         clip: { ...source.clip, duration: 1, tracks: [{
@@ -1295,7 +1295,7 @@ describe("A recorded chain on a chain", (): void => {
       assert.ok(answer.success);
       assert.deepEqual(answer.warnings ?? [], []);
       assert.equal(answer.value.report.keys, times.length);
-      assert.ok(placements > 0 && placements <= n * (2 + 2 * Math.ceil(M.log(n) / Math.LN2)), String(placements));
+      assert.ok(placements > 0 && placements <= n * (2 + 2 * Math.ceil(AutoMovieGeometryMath.log(n) / Math.LN2)), String(placements));
       const play = staged(answer.value);
       for (const t of times) assert.equal(play(t).x, (t * 1024) % 2);
     });
@@ -1349,7 +1349,7 @@ describe("A recorded chain on a chain", (): void => {
         { ...source.links[0]!, parent: "left" }, source.links[1]!, { ...fixed, parent: "right" }];
       check(fit([step, { ...step, channel: { kind: "node", node: "deck", path: "translation" },
         values: [0, 0, 0, 1, 0, 0, 1, 0, 0] }], { ...movingGround,
-        point: { ...ground.point, at: { ...ground.point.at, position: V.create(0.1, -1, 0) } },
+        point: { ...ground.point, at: { ...ground.point.at, position: AutoMovieGeometryVector3.create(0.1, -1, 0) } },
         when: { type: "found", speed: 1, distance: 0, gap: 0, least: 1.5 },
       }, links), [[0, 2]], ["conflict"]);
     });
@@ -1407,13 +1407,13 @@ describe("A recorded chain on a chain", (): void => {
       }));
       assert.equal(answer.report.keys, 2);
       const play = playClipFit(answer, rig);
-      assert.deepEqual(play(times.at(-1)! / 3)("base").position, V.create(0, 1, 0));
+      assert.deepEqual(play(times.at(-1)! / 3)("base").position, AutoMovieGeometryVector3.create(0, 1, 0));
     });
     test.each(["linear", "cubicspline"] as const)("a child carrier keeps the incoming %s displacement and its stand", (interpolation) => {
       const h = 1 / 1024;
       for (const loop of ["none", "repeat"] as const) for (const width of [1, -2]) {
         const frame = deck.at(-1)!;
-        const links = [{ ...frame, rest: { ...frame.rest, scale: V.create(width, 1, 1) } },
+        const links = [{ ...frame, rest: { ...frame.rest, scale: AutoMovieGeometryVector3.create(width, 1, 1) } },
           { ...source.links[0]!, parent: "deck" }, source.links[1]!];
         const track = { ...step, interpolation, times: [0, h],
           values: [0, 1].flatMap((x) => interpolation === "linear" ? [x, 1, 0] : [1 / h, 0, 0, x, 1, 0, 1 / h, 0, 0]) };
@@ -1442,7 +1442,7 @@ describe("A recorded chain on a chain", (): void => {
       for (const sign of [-1, 1]) for (const offset of [0, 0.000001, -0.000001, 0.000005, -0.00001]) {
         const t = (2 + sign * Math.sqrt(3)) / 4 + offset;
         const v = t * (1 - t);
-        const exact = Q.normalize({ x: 0, y: 0, z: v / 1024, w: 1 - 16 * v });
+        const exact = AutoMovieGeometryQuaternion.normalize({ x: 0, y: 0, z: v / 1024, w: 1 - 16 * v });
         const miss = apart(read(t).turn, exact);
         assert.ok(miss <= TOLERANCE.angle, String(miss));
       }
@@ -1465,8 +1465,8 @@ describe("A recorded chain on a chain", (): void => {
       const read = laid(answer);
       const play = staged(answer);
       for (const t of [1 / 8, 0.126, 0.124, 0.1251]) {
-        const raw = Q.normalize({ x: 0, y: 0, z: t * (1 - t) / 4096, w: M.pow(1 - 8 * t, 2) * (1 - 48 * t / 49) });
-        const expected = Q.multiply(Q.multiply(q, raw), Q.inverse(q));
+        const raw = AutoMovieGeometryQuaternion.normalize({ x: 0, y: 0, z: t * (1 - t) / 4096, w: AutoMovieGeometryMath.pow(1 - 8 * t, 2) * (1 - 48 * t / 49) });
+        const expected = AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.multiply(q, raw), AutoMovieGeometryQuaternion.inverse(q));
         assert.ok(apart(play(t).turn, expected) <= TOLERANCE.angle);
         const miss = apart(read(t).turn, expected);
         assert.ok(miss <= TOLERANCE.angle, String(miss));
@@ -1487,7 +1487,7 @@ describe("A recorded chain on a chain", (): void => {
       const point = { ...step, values: [0.1, 1, 0, 1, 1, 0, 1, 1, 0] };
       check(fit([point, { ...step, channel: { kind: "node", node: "deck", path: "translation" },
         values: [0.1, 0, 0, 1, 0, 0, 1, 0, 0] }], { ...movingGround,
-        point: { ...ground.point, at: { ...ground.point.at, position: V.create(0.1, -1, 0) } },
+        point: { ...ground.point, at: { ...ground.point.at, position: AutoMovieGeometryVector3.create(0.1, -1, 0) } },
         when: { type: "found", speed: 1, distance: 0, gap: 0, least: 1.5 },
       }, deck), [[0, 2]], ["conflict"]);
     });
@@ -1508,7 +1508,7 @@ describe("A recorded chain on a chain", (): void => {
       const times = Array.from({ length: count + 1 }, (_, i) => i / 2048);
       const answer = acceptStaged(AutoMovieKinematicsClipFitting.fit({
         clip: { ...source.clip, duration: times.at(-1)!, tracks: [{
-          ...linear([]), times, values: times.flatMap((_, i) => [(i % 2) * M.pow(2, -20), 1, 0]),
+          ...linear([]), times, values: times.flatMap((_, i) => [(i % 2) * AutoMovieGeometryMath.pow(2, -20), 1, 0]),
         }] }, links: source.links, rig, body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
         map: mapOf([1], { carrier: "root" }),
       }));
@@ -1599,8 +1599,8 @@ describe("A recorded chain on a chain", (): void => {
       for (const i of [0, 2]) {
         const [a, x, v] = keys[i]!;
         const [b, y, w] = keys[i + 1]!;
-        Cubic.writeCubicPiece(curve, 0, b! - a!, x!, v!, y!, w!);
-        assert.equal(Cubic.cubicValue(curve, 0, (b! - a!) / 3), i === 0 ? 2 : 0);
+        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(curve, 0, b! - a!, x!, v!, y!, w!);
+        assert.equal(AutoMovieGeometryCubicPieceOperations.cubicValue(curve, 0, (b! - a!) / 3), i === 0 ? 2 : 0);
       }
     });
     test("a short affine hold keeps its width across a redundant key", () => {
@@ -1615,7 +1615,7 @@ describe("A recorded chain on a chain", (): void => {
     test("a common step cancels before the non-dyadic point offset", () => {
       check(fit([step, { ...step, channel: { kind: "node", node: "deck", path: "translation" },
         values: [0, 0, 0, 1, 0, 0, 1, 0, 0] }], { ...movingGround,
-        point: { ...ground.point, at: { ...ground.point.at, position: V.create(0.1, -1, 0) } },
+        point: { ...ground.point, at: { ...ground.point.at, position: AutoMovieGeometryVector3.create(0.1, -1, 0) } },
         when: { type: "found", speed: 1, distance: 0, gap: 0, least: 1.5 },
       }, deck), [[0, 2]], ["conflict"]);
     });
@@ -1880,7 +1880,7 @@ describe("A recorded chain on a chain", (): void => {
     });
     test("a contact on a shared rotating carrier respects a shorter target chain and the support scale", (): void => {
       const links = [
-        { ...source.links[0]!, id: "deck", rest: { ...source.links[0]!.rest, translation: V.create(0, 0, 0) } },
+        { ...source.links[0]!, id: "deck", rest: { ...source.links[0]!.rest, translation: AutoMovieGeometryVector3.create(0, 0, 0) } },
         { ...source.links[0]!, parent: "deck" }, source.links[1]!,
       ];
       const tracks: IAutoMovieClip["tracks"] = [
@@ -1907,13 +1907,13 @@ describe("A recorded chain on a chain", (): void => {
       const play = playClipFit(aligned, short);
       for (const t of [1.375, 0.375, 1.875, 0.375]) {
         const tip = play(t)("tip");
-        const local = Q.rotateVector(about(V.create(0, 1, 0), -90 * t), tip.position);
-        assert.ok(V.distance(local, V.create(heldAt(held, "x"), 0, heldAt(held, "z"))) <= TOLERANCE.distance);
+        const local = AutoMovieGeometryQuaternion.rotateVector(about(AutoMovieGeometryVector3.create(0, 1, 0), -90 * t), tip.position);
+        assert.ok(AutoMovieGeometryVector3.distance(local, AutoMovieGeometryVector3.create(heldAt(held, "x"), 0, heldAt(held, "z"))) <= TOLERANCE.distance);
       }
     });
     test("a rotating support changes both normal distance and tangential speed", (): void => {
       const links = [...source.links, { ...source.links[0]!, id: "deck", rest: {
-        ...source.links[0]!.rest, translation: V.create(0, 0, 0),
+        ...source.links[0]!.rest, translation: AutoMovieGeometryVector3.create(0, 0, 0),
       } }];
       const tracks: IAutoMovieClip["tracks"] = [
         { ...source.clip.tracks[0]!, values: [1, 1, 0, 1, 1, 0, 1, 1, 0] },
@@ -1933,18 +1933,18 @@ describe("A recorded chain on a chain", (): void => {
   test("bijective retargeting round trips off-key root, parent and tip through changed rest axes and units", (): void => {
     const source: IAutoMovieResolvedRig = admit(createChain([1]));
     const other: IAutoMovieRig = createChain([2]);
-    const rest: IAutoMovieQuaternion = about(V.create(0, 0, 1), 30);
+    const rest: IAutoMovieQuaternion = about(AutoMovieGeometryVector3.create(0, 0, 1), 30);
     const target: IAutoMovieResolvedRig = admit({
       ...other,
       joints: other.joints!.map((joint) => ({ ...joint, frame: { ...joint.frame, rotation: rest } })),
     });
-    const axes: IAutoMovieQuaternion = about(V.create(1, 0, 0), 90);
-    const origin: IAutoMovieRigidTransform = { position: V.create(2, -1, 3), rotation: about(V.create(0, 1, 0), 15) };
+    const axes: IAutoMovieQuaternion = about(AutoMovieGeometryVector3.create(1, 0, 0), 90);
+    const origin: IAutoMovieRigidTransform = { position: AutoMovieGeometryVector3.create(2, -1, 3), rotation: about(AutoMovieGeometryVector3.create(0, 1, 0), 15) };
     const times: number[] = Array.from({ length: 17 }, (_, i) => i / 16);
     const row = (q: IAutoMovieQuaternion): number[] => [q.x, q.y, q.z, q.w];
-    const root = (t: number): IAutoMovieQuaternion => about(V.create(0, 0, 1), 20 * t);
+    const root = (t: number): IAutoMovieQuaternion => about(AutoMovieGeometryVector3.create(0, 0, 1), 20 * t);
     const local = (t: number): IAutoMovieQuaternion => about(X, 35 * t);
-    const position = (t: number): IAutoMovieVector3 => V.create(t / 4, 1, -t / 8);
+    const position = (t: number): IAutoMovieVector3 => AutoMovieGeometryVector3.create(t / 4, 1, -t / 8);
     const original = recordChain(straight(position, 1, { rate: 16, turn: (_, t) => local(t) }));
     const first = acceptStaged(AutoMovieKinematicsClipFitting.fit({
       ...original, rig: target, body: "other", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
@@ -1964,24 +1964,24 @@ describe("A recorded chain on a chain", (): void => {
     const samples = times.map((t) => {
       const pose = outward(t);
       const base = pose("base");
-      return { base, local: Q.multiply(Q.inverse(base.rotation), pose("part-0").rotation) };
+      return { base, local: AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.inverse(base.rotation), pose("part-0").rotation) };
     });
     const returned = acceptStaged(AutoMovieKinematicsClipFitting.fit({
       rig: source, body: "source", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
       links: [
-        { id: "carrier", parent: null, rest: { translation: origin.position, rotation: origin.rotation, scale: V.create(1, 1, 1) } },
-        { id: "member", parent: "carrier", rest: { translation: ORIGIN.position, rotation: rest, scale: V.create(1, 1, 1) } },
+        { id: "carrier", parent: null, rest: { translation: origin.position, rotation: origin.rotation, scale: AutoMovieGeometryVector3.create(1, 1, 1) } },
+        { id: "member", parent: "carrier", rest: { translation: ORIGIN.position, rotation: rest, scale: AutoMovieGeometryVector3.create(1, 1, 1) } },
       ],
       clip: { ...original.clip, tracks: [
         { channel: { kind: "node", node: "carrier", path: "translation" }, interpolation: "linear", times,
-          values: samples.flatMap(({ base }) => V.toTuple(base.position)) },
+          values: samples.flatMap(({ base }) => AutoMovieGeometryVector3.toTuple(base.position)) },
         { channel: { kind: "node", node: "carrier", path: "rotation" }, interpolation: "linear", times,
           values: samples.flatMap(({ base }) => row(base.rotation)) },
         { channel: { kind: "node", node: "member", path: "rotation" }, interpolation: "linear", times,
           values: samples.flatMap((sample) => row(sample.local)) },
       ] },
       map: mapOf([1], {
-        place: { in: { type: "world" }, turn: Q.inverse(axes), root: { position: position(0), rotation: STILL } },
+        place: { in: { type: "world" }, turn: AutoMovieGeometryQuaternion.inverse(axes), root: { position: position(0), rotation: STILL } },
         scale: 0.5, pairs: [
           { from: "carrier", to: "base", align: "attitude" },
           { from: "member", to: "part-0", align: "attitude" },
@@ -1993,21 +1993,21 @@ describe("A recorded chain on a chain", (): void => {
     const back = playClipFit(returned, source);
     for (const t of [0.981, 0.017, 0.523, 0.123, 0.523]) {
       const pose = back(t);
-      const world = Q.multiply(root(t), local(t));
+      const world = AutoMovieGeometryQuaternion.multiply(root(t), local(t));
       const forward = outward(t);
-      const expectedPosition = V.add(origin.position, V.create(t / 2, t / 4, 0));
-      const inTarget = (q: IAutoMovieQuaternion) => Q.multiply(Q.multiply(axes, q), Q.inverse(axes));
-      const expectedBase = Q.multiply(inTarget(root(t)), origin.rotation);
-      const expectedPart = Q.multiply(inTarget(world), Q.multiply(origin.rotation, rest));
-      assert.ok(V.distance(forward("base").position, expectedPosition) <= TOLERANCE.distance);
+      const expectedPosition = AutoMovieGeometryVector3.add(origin.position, AutoMovieGeometryVector3.create(t / 2, t / 4, 0));
+      const inTarget = (q: IAutoMovieQuaternion) => AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.multiply(axes, q), AutoMovieGeometryQuaternion.inverse(axes));
+      const expectedBase = AutoMovieGeometryQuaternion.multiply(inTarget(root(t)), origin.rotation);
+      const expectedPart = AutoMovieGeometryQuaternion.multiply(inTarget(world), AutoMovieGeometryQuaternion.multiply(origin.rotation, rest));
+      assert.ok(AutoMovieGeometryVector3.distance(forward("base").position, expectedPosition) <= TOLERANCE.distance);
       assert.ok(apart(forward("base").rotation, expectedBase) <= TOLERANCE.angle);
       assert.ok(apart(forward("part-0").rotation, expectedPart) <= TOLERANCE.angle);
-      assert.ok(V.distance(forward("tip").position, V.add(expectedPosition,
-        Q.rotateVector(expectedPart, V.create(0, -2, 0)))) <= TOLERANCE.distance);
+      assert.ok(AutoMovieGeometryVector3.distance(forward("tip").position, AutoMovieGeometryVector3.add(expectedPosition,
+        AutoMovieGeometryQuaternion.rotateVector(expectedPart, AutoMovieGeometryVector3.create(0, -2, 0)))) <= TOLERANCE.distance);
       assert.ok(apart(pose("base").rotation, root(t)) <= TOLERANCE.angle);
       assert.ok(apart(pose("part-0").rotation, world) <= TOLERANCE.angle);
-      assert.ok(V.distance(pose("base").position, position(t)) <= TOLERANCE.distance);
-      assert.ok(V.distance(pose("tip").position, V.add(position(t), Q.rotateVector(world, V.create(0, -1, 0)))) <= TOLERANCE.distance);
+      assert.ok(AutoMovieGeometryVector3.distance(pose("base").position, position(t)) <= TOLERANCE.distance);
+      assert.ok(AutoMovieGeometryVector3.distance(pose("tip").position, AutoMovieGeometryVector3.add(position(t), AutoMovieGeometryQuaternion.rotateVector(world, AutoMovieGeometryVector3.create(0, -1, 0)))) <= TOLERANCE.distance);
     }
   });
 
@@ -2026,7 +2026,7 @@ describe("A recorded chain on a chain", (): void => {
       assert.equal(found.length, 1);
       assert.ok(Math.abs(found[0]!.start - (1 - away)) <= TOLERANCE.time && Math.abs(found[0]!.end - (3 + away)) <= TOLERANCE.time);
     };
-    const drop = (second: number): IAutoMovieVector3 => V.create(0, 1 + height(second), 0);
+    const drop = (second: number): IAutoMovieVector3 => AutoMovieGeometryVector3.create(0, 1 + height(second), 0);
     // The speed 1.2 a (1 - a) reaches 0.05 at the smaller root.
     agree(spans(drop, 0.05, 0.05), (1 - Math.sqrt(1 - 4 * (0.05 / 1.2))) / 2);
     // The height reaches 5 mm at a root of its cubic.
@@ -2037,13 +2037,13 @@ describe("A recorded chain on a chain", (): void => {
       else far = middle;
     }
     agree(spans(drop, 1, 0.005), near);
-    assert.deepEqual(spans(() => V.create(0, 1.05, 0), 0.05, 0.005), []);
-    assert.deepEqual(spans((second) => V.create(0, 1, 0.2 * second), 0.05, 0.005), []);
+    assert.deepEqual(spans(() => AutoMovieGeometryVector3.create(0, 1.05, 0), 0.05, 0.005), []);
+    assert.deepEqual(spans((second) => AutoMovieGeometryVector3.create(0, 1, 0.2 * second), 0.05, 0.005), []);
   });
 
   test("a found touch reports the two adjacent seconds when a finer clock cannot split them", (): void => {
     const rig: IAutoMovieResolvedRig = admit(createChain([1]));
-    const recorded: IRecordedChain = straight((second: number): IAutoMovieVector3 => V.create(0, 1 + second, 0), 1, { rate: 1, interpolation: "linear" });
+    const recorded: IRecordedChain = straight((second: number): IAutoMovieVector3 => AutoMovieGeometryVector3.create(0, 1 + second, 0), 1, { rate: 1, interpolation: "linear" });
     const contact: IAutoMovieClipContact = touch({ type: "found", speed: 3, distance: 0.5, gap: 0, least: 0 }, {});
     const answer: ReturnType<typeof AutoMovieKinematicsClipFitting.fit> = AutoMovieKinematicsClipFitting.fit({
       ...recordChain(recorded), rig, body: "chain", from: { type: "instant", id: "start" },
@@ -2068,8 +2068,8 @@ describe("A recorded chain on a chain", (): void => {
     const rig: IAutoMovieResolvedRig = admit(createChain([1], () => ({
       type: "axes", axes: [{ id: "bend", motion: "turn", direction: X, range: { least: -90, most: 90 }, rest: 0 }],
     })));
-    const turn = Q.prepareAxisAngle(X);
-    const recorded: IRecordedChain = straight(() => V.create(0, 1, 0), 2, {
+    const turn = AutoMovieGeometryQuaternion.prepareAxisAngle(X);
+    const recorded: IRecordedChain = straight(() => AutoMovieGeometryVector3.create(0, 1, 0), 2, {
       rate: 4, turn: (_, second) => turn(10 * Math.abs(second - 1)),
     });
     const edge = (id: string, start: number, end: number): IAutoMovieClipContact => ({
@@ -2117,7 +2117,7 @@ describe("A recorded chain on a chain", (): void => {
     const noise: readonly (readonly number[])[] = Array.from({ length: 31 }, () => [0.01 * draw() - 0.005, 0.01 * draw() - 0.005, 3 * draw() - 1.5]);
     const row = (second: number): readonly number[] => noise[Math.min(30, Math.max(0, Math.round(10 * second)))]!;
     const fit: IAutoMovieClipFit = acceptStaged(ask(
-      straight((second) => V.create(row(second)[0]!, 1, row(second)[1]!), 3, { turn: (_, second) => about({ x: 0, y: 1, z: 0 }, row(second)[2]!) }), rig,
+      straight((second) => AutoMovieGeometryVector3.create(row(second)[0]!, 1, row(second)[1]!), 3, { turn: (_, second) => about({ x: 0, y: 1, z: 0 }, row(second)[2]!) }), rig,
       mapOf([1], {
         pairs: [["root", "base"], ["link-0", "part-0"]].map(([from, to]) => ({ from: from!, to: to!, align: "attitude" })),
         contacts: sites.map(([id, z, start, end]) => ({
@@ -2127,7 +2127,7 @@ describe("A recorded chain on a chain", (): void => {
       }),
     ));
     const held = relationsOf(fit).map(({ hold }) => ({ x: heldAt(hold, "x"), z: heldAt(hold, "z") }));
-    assert.ok(Math.abs(M.hypot(held[1]!.x - held[0]!.x, held[1]!.z - held[0]!.z) - 0.25) < 1e-9);
+    assert.ok(Math.abs(AutoMovieGeometryMath.hypot(held[1]!.x - held[0]!.x, held[1]!.z - held[0]!.z) - 0.25) < 1e-9);
 
     // The mean square distance of both sites over their spans, from the recording's own keys.
     const miss = (places: typeof held): number => sites.reduce((before, [, z, start, end], index) => {
@@ -2137,8 +2137,8 @@ describe("A recorded chain on a chain", (): void => {
         const [x, along, turned] = from.map((value, axis) => value + part * (to[axis]! - value)) as [number, number, number];
         const angle: number = (turned * Math.PI) / 180;
         const weight: number = step === 100 * start || step === 100 * end ? 0.5 : 1;
-        const dx = x + z * M.sin(angle) - places[index]!.x;
-        const dz = along + z * M.cos(angle) - places[index]!.z;
+        const dx = x + z * AutoMovieGeometryMath.sin(angle) - places[index]!.x;
+        const dz = along + z * AutoMovieGeometryMath.cos(angle) - places[index]!.z;
         sum += weight * (dx * dx + dz * dz);
       }
       return sum;
@@ -2147,7 +2147,7 @@ describe("A recorded chain on a chain", (): void => {
     const least: number = miss(held);
     for (const [dx, dz, turned] of [-1, 0, 1].flatMap((a) => [-1, 0, 1].flatMap((b) => [-1, 0, 1].map((c) => [a, b, c] as const)))) {
       if (dx === 0 && dz === 0 && turned === 0) continue;
-      const [sine, cosine] = [M.sin(0.004 * turned), M.cos(0.004 * turned)];
+      const [sine, cosine] = [AutoMovieGeometryMath.sin(0.004 * turned), AutoMovieGeometryMath.cos(0.004 * turned)];
       assert.ok(miss(held.map(({ x, z }) => ({
         x: centre.x + 0.0005 * dx + cosine * (x - centre.x) + sine * (z - centre.z),
         z: centre.z + 0.0005 * dz - sine * (x - centre.x) + cosine * (z - centre.z),
@@ -2157,7 +2157,7 @@ describe("A recorded chain on a chain", (): void => {
 
   test("a thrown body of half the size falls as a small one does, or in the given time under half the weight", (): void => {
     const rig: IAutoMovieResolvedRig = admit(createChain([0.5]));
-    const thrown: IRecordedChain = straight((second) => V.create(0, 1 + 4 * second - 4.905 * second * second, 2 * second), 1, { rate: 2, interpolation: "cubicspline" });
+    const thrown: IRecordedChain = straight((second) => AutoMovieGeometryVector3.create(0, 1 + 4 * second - 4.905 * second * second, 2 * second), 1, { rate: 2, interpolation: "cubicspline" });
     for (const [pace, gravity] of [[null, 1], [1, 0.5]] as const) {
       const fit: IAutoMovieClipFit = acceptStaged(ask(thrown, rig, mapOf([0.5], { scale: 0.5, pace })));
       assert.ok(Math.abs(fit.report.gravity - gravity) < 1e-12);
@@ -2174,7 +2174,7 @@ describe("A recorded chain on a chain", (): void => {
     const turn = drawTurns(17, 2, 60);
     for (const [rate, interpolation] of [[24, "linear"], [60, "linear"], [120, "linear"], [10, "cubicspline"]] as const) {
       const fit: IAutoMovieClipFit = acceptStaged(ask(
-        { lengths: [0.5, 0.5], turn, place: (second) => V.create(0, 1, 0.5 * M.sin(second)), seconds: 2, rate, interpolation }, rig,
+        { lengths: [0.5, 0.5], turn, place: (second) => AutoMovieGeometryVector3.create(0, 1, 0.5 * AutoMovieGeometryMath.sin(second)), seconds: 2, rate, interpolation }, rig,
         mapOf([0.5, 0.5], { chains: [{ from: ["link-0", "link-1"], to: ["part-0", "part-1"], align: "attitude" }] }),
       ));
       const play = playClipFit(fit, rig);
@@ -2184,14 +2184,14 @@ describe("A recorded chain on a chain", (): void => {
         const chord: number = interpolation === "linear" ? (2 * 60 * 4) / (8 * rate * rate) : 0.01;
         // Between its samples a fit may be off by half of a tolerance more than at them.
         assert.ok(apart(at("part-1").rotation, attitude(turn, 1, second)) < 1.5 * TOLERANCE.angle + chord);
-        assert.ok(Math.abs(at("base").position.z - 0.5 * M.sin(second)) < 1.5 * TOLERANCE.distance + 0.5 / (8 * rate * rate));
+        assert.ok(Math.abs(at("base").position.z - 0.5 * AutoMovieGeometryMath.sin(second)) < 1.5 * TOLERANCE.distance + 0.5 / (8 * rate * rate));
       }
     }
   });
 
   test("a name that is not there and a touch that never comes are told with their place, and the rest is fitted", (): void => {
     const rig: IAutoMovieResolvedRig = admit(createChain([1]));
-    const recorded: IRecordedChain = straight(() => V.create(0, 1.5, 0), 1);
+    const recorded: IRecordedChain = straight(() => AutoMovieGeometryVector3.create(0, 1.5, 0), 1);
     const contact: IAutoMovieClipContact = touch({ type: "found", speed: 0.05, distance: 0.01, gap: 0, least: 0.05 }, {});
     const refused = (map: Partial<IAutoMovieClipMap>) => refuseStaged(ask(recorded, rig, mapOf([1], map))).map(({ kind, segments }) => [kind, segments]);
     // No touch tells the size, and one mapped link alone has no size either.
@@ -2223,7 +2223,7 @@ describe("A recorded chain on a chain", (): void => {
 
   test("links and keys out of order give the fit of those in order", (): void => {
     const rig: IAutoMovieResolvedRig = admit(createChain([0.5, 0.5]));
-    const recorded: IRecordedChain = { lengths: [0.5, 0.5], turn: drawTurns(5, 2, 40), place: (second) => V.create(0, 1, second), seconds: 1, rate: 30, interpolation: "linear" };
+    const recorded: IRecordedChain = { lengths: [0.5, 0.5], turn: drawTurns(5, 2, 40), place: (second) => AutoMovieGeometryVector3.create(0, 1, second), seconds: 1, rate: 30, interpolation: "linear" };
     const map: IAutoMovieClipMap = mapOf([0.5, 0.5], { chains: [{ from: ["link-0", "link-1"], to: ["part-0", "part-1"], align: "attitude" }] });
     const { clip, links } = recordChain(recorded);
     const fit = (request: { readonly clip: IAutoMovieClip; readonly links: readonly AutoMovieKinematicsClipFitting.ILink[] }) =>
@@ -2252,7 +2252,7 @@ describe("A recorded chain on a chain", (): void => {
       for (const id of ["base", "part-0", "part-1", "tip"]) {
         const one = reference(id);
         const other = played(id);
-        assert.ok(V.distance(one.position, other.position) <= TOLERANCE.distance);
+        assert.ok(AutoMovieGeometryVector3.distance(one.position, other.position) <= TOLERANCE.distance);
         assert.ok(apart(one.rotation, other.rotation) <= TOLERANCE.angle);
       }
     }
@@ -2264,7 +2264,7 @@ describe("A recorded chain on a chain", (): void => {
     });
     const parts = (shares: readonly [number, number] | null): IAutoMovieRig["shares"] =>
       [{ id: "both", parts: ["part-0", "part-1"].map((of, index) => ({ coordinate: { of }, ...(shares && { share: shares[index]! }) })) }];
-    const { clip, links } = recordChain(straight(() => V.create(0, 1, 0), 1));
+    const { clip, links } = recordChain(straight(() => AutoMovieGeometryVector3.create(0, 1, 0), 1));
     // Nothing of the recording bends the joints, so they keep the compared pose.
     const bent = (motion: (joint: number) => IAutoMovieRigJointMotion, shares: readonly [number, number] | null, value: IAutoMovieStagingNumber) => {
       const rig: IAutoMovieResolvedRig = admit({ ...createChain([0.5, 0.5], motion), shares: parts(shares)! });
@@ -2299,7 +2299,7 @@ describe("A recorded chain on a chain", (): void => {
 
   test("a ring among the links is opened at its last one, and a recording without links stands still", (): void => {
     const rig: IAutoMovieResolvedRig = admit(createChain([1]));
-    const { clip, links } = recordChain(straight(() => V.create(0, 1.5, 0), 1));
+    const { clip, links } = recordChain(straight(() => AutoMovieGeometryVector3.create(0, 1.5, 0), 1));
     const fit = (own: readonly AutoMovieKinematicsClipFitting.ILink[], map: IAutoMovieClipMap) =>
       AutoMovieKinematicsClipFitting.fit({ clip, links: own, rig, body: "chain", from: { type: "instant", id: "start" }, map, tolerance: TOLERANCE });
     const ring = fit(links.map((link, index) => (index ? link : { ...link, parent: links.at(-1)!.id })), mapOf([1], { carrier: "root" }));
@@ -2308,7 +2308,7 @@ describe("A recorded chain on a chain", (): void => {
     const { carrier: _, ...rest } = map;
     const none = fit([], { ...rest, pairs: [], chains: [], slides: [], channels: [], ends: [], contacts: [] });
     assert.deepEqual(refuseStaged(none).map(({ kind, segments }) => [kind, segments]), [["missing", ["links"]]]);
-    assert.ok(none.value && V.distance(none.value.start.place.position, map.place.root.position) < TOLERANCE.distance);
+    assert.ok(none.value && AutoMovieGeometryVector3.distance(none.value.start.place.position, map.place.root.position) < TOLERANCE.distance);
   });
 });
 
@@ -2322,13 +2322,13 @@ describe("The nearest of several recordings", (): void => {
   const rig: IAutoMovieRig = createChain([0.5, 0.5]);
   /** The two angles about +X that bring the end of the chain from hanging to a height in front of it. */
   const reach = (height: number): IAutoMovieClipFit => {
-    const along: number = M.hypot(REACH, height - 1);
-    const lift: number = M.atan2(REACH, 1 - height);
-    const bend: number = M.acos(along);
+    const along: number = AutoMovieGeometryMath.hypot(REACH, height - 1);
+    const lift: number = AutoMovieGeometryMath.atan2(REACH, 1 - height);
+    const bend: number = AutoMovieGeometryMath.acos(along);
     const turn = (link: number, second: number): IAutoMovieQuaternion =>
-      about({ x: 1, y: 0, z: 0 }, ((1 - M.cos(Math.PI * second)) / 2) * ((link ? -2 * bend : bend - lift) * 180) / Math.PI);
+      about({ x: 1, y: 0, z: 0 }, ((1 - AutoMovieGeometryMath.cos(Math.PI * second)) / 2) * ((link ? -2 * bend : bend - lift) * 180) / Math.PI);
     return acceptStaged(AutoMovieKinematicsClipFitting.fit({
-      ...recordChain({ lengths: [0.5, 0.5], turn, place: () => V.create(0, 1, 0), seconds: 1, rate: 60, interpolation: "linear" }),
+      ...recordChain({ lengths: [0.5, 0.5], turn, place: () => AutoMovieGeometryVector3.create(0, 1, 0), seconds: 1, rate: 60, interpolation: "linear" }),
       rig: admit(rig), body: "arm", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
       map: {
         place: { in: { type: "world" }, turn: STILL, root: { position: { x: 0, y: 1, z: 0 }, rotation: STILL } },
@@ -2341,26 +2341,26 @@ describe("The nearest of several recordings", (): void => {
   const endOf = (fit: IAutoMovieClipFit): IAutoMovieVector3 => playClipFit(fit, admit(rig))(1)("tip").position;
   /** Which end is nearest to the target. This is the author's choice and no part of the fit. */
   const nearest = (ends: readonly IAutoMovieVector3[], target: IAutoMovieVector3): number =>
-    ends.reduce((best, end, index) => (V.distance(end, target) < V.distance(ends[best]!, target) ? index : best), 0);
+    ends.reduce((best, end, index) => (AutoMovieGeometryVector3.distance(end, target) < AutoMovieGeometryVector3.distance(ends[best]!, target) ? index : best), 0);
   const targets: readonly number[] = [0.65, 0.8, 0.84, 0.86, 1, 1.14, 1.16, 1.3];
 
   test("each base ends at its own height and the recorded midpoint lies on the analytic arc", (): void => {
     const read = HEIGHTS.map((height) => playClipFit(reach(height), admit(rig)));
     const ends = read.map((play) => play(1)("tip").position);
-    ends.forEach((end, index) => assert.ok(V.distance(end, V.create(0, HEIGHTS[index]!, REACH)) < TOLERANCE.distance));
+    ends.forEach((end, index) => assert.ok(AutoMovieGeometryVector3.distance(end, AutoMovieGeometryVector3.create(0, HEIGHTS[index]!, REACH)) < TOLERANCE.distance));
     for (const [i, height] of HEIGHTS.entries()) {
-      const length = M.hypot(REACH, height - 1);
-      const half = M.atan2(REACH, 1 - height) / 2;
+      const length = AutoMovieGeometryMath.hypot(REACH, height - 1);
+      const half = AutoMovieGeometryMath.atan2(REACH, 1 - height) / 2;
       const radius = Math.sqrt((1 + length) / 2);
       const middle = read[i]!(0.5)("tip").position;
-      assert.ok(V.distance(middle, V.create(0, 1 - radius * M.cos(half), radius * M.sin(half))) < TOLERANCE.distance);
+      assert.ok(AutoMovieGeometryVector3.distance(middle, AutoMovieGeometryVector3.create(0, 1 - radius * AutoMovieGeometryMath.cos(half), radius * AutoMovieGeometryMath.sin(half))) < TOLERANCE.distance);
     }
     // A border lies in the middle of two heights. There the base changes and the way to the target does not grow.
     for (const height of targets) {
-      const target: IAutoMovieVector3 = V.create(0, height, REACH);
+      const target: IAutoMovieVector3 = AutoMovieGeometryVector3.create(0, height, REACH);
       const chosen: number = nearest(ends, target);
       assert.equal(chosen, height < 0.85 ? 0 : height < 1.15 ? 1 : 2);
-      assert.ok(V.distance(ends[chosen]!, target) <= 0.15 + TOLERANCE.distance);
+      assert.ok(AutoMovieGeometryVector3.distance(ends[chosen]!, target) <= 0.15 + TOLERANCE.distance);
     }
   });
 
@@ -2368,7 +2368,7 @@ describe("The nearest of several recordings", (): void => {
     const fits: readonly IAutoMovieClipFit[] = HEIGHTS.map(reach);
     const ends: readonly IAutoMovieVector3[] = fits.map(endOf);
     for (const height of targets) {
-      const target: IAutoMovieVector3 = V.create(0, height, REACH);
+      const target: IAutoMovieVector3 = AutoMovieGeometryVector3.create(0, height, REACH);
       const base: IAutoMovieClipFit = fits[nearest(ends, target)]!;
       const at = { type: "instant" as const, id: "there" };
       const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({

@@ -7,7 +7,9 @@ import type {
 import type { ILoftLoop } from "../construction-profile/ILoftLoop";
 import { readLoftLoop } from "../construction-profile/readLoftLoop";
 import { shareLoftGuide } from "../construction-profile/shareLoftGuide";
-import { interpolateMonotone } from "../monotone-cubic/interpolateMonotone";
+import type { IMonotoneCubic } from "../monotone-cubic/IMonotoneCubic";
+import { prepareMonotone } from "../monotone-cubic/prepareMonotone";
+import type { IDrawnLine } from "./IDrawnLine";
 import type { IDrawnLoop } from "./IDrawnLoop";
 
 /**
@@ -51,7 +53,7 @@ export function prepareDrawnLoop(
     const ways = [
       ...stations.map((station) => ({ station, way: [0, 0] as AutoMovieVector2Tuple })),
       ...guide.points.map(({ station, point: [x, y] }) => {
-        const [u, v] = line(station);
+        const [u, v] = line.at(station);
         return { station, way: [x - u, y - v] as AutoMovieVector2Tuple };
       }),
     ].sort((a, b) => a.station - b.station);
@@ -68,26 +70,35 @@ export function prepareDrawnLoop(
     );
     return entries.map(({ mm, stationIndex }): AutoMovieVector2Tuple => {
       if (stationIndex >= 0) return sections[stationIndex]!;
-      const sum: AutoMovieVector2Tuple = line(mm);
+      const sum: AutoMovieVector2Tuple = line.at(mm);
       for (let g: number = 0; g < guides.length; ++g) {
         const share: number = shares[g]!;
-        const [x, y] = guides[g]!.way(mm);
+        const [x, y] = guides[g]!.way.at(mm);
         sum[0] += share * x;
         sum[1] += share * y;
       }
       return sum;
     });
   };
-  function through(mm: readonly AutoMovieVector2Tuple[]): (station: number) => IAutoMovieVector2 {
+  function through(mm: readonly AutoMovieVector2Tuple[]): IDrawnLine {
     const line: ILine = join(markMm, mm);
-    return (station) => inMetres(line(1000 * station));
+    return Object.assign(
+      (station: number): IAutoMovieVector2 => inMetres(line.at(1000 * station)),
+      {
+        // Millimetres for each millimetre are metres for each metre.
+        slope: (station: number): IAutoMovieVector2 => {
+          const [x, y]: AutoMovieVector2Tuple = line.slope(1000 * station);
+          return { x, y };
+        },
+      },
+    );
   }
   return {
     marks,
     knots,
     column: (phase) => {
       const mm: readonly AutoMovieVector2Tuple[] = passes(phase);
-      let line: ((station: number) => IAutoMovieVector2) | undefined;
+      let line: IDrawnLine | undefined;
       return {
         points: mm.map(inMetres),
         get line() {
@@ -107,22 +118,30 @@ interface IMarkEntry {
 }
 
 /** A line along the stations, in millimetres. */
-type ILine = (station: number) => AutoMovieVector2Tuple;
+interface ILine {
+  readonly at: (station: number) => AutoMovieVector2Tuple;
+
+  /** Millimetres that the line moves for each millimetre of station. */
+  readonly slope: (station: number) => AutoMovieVector2Tuple;
+}
 
 /** Run through points at rising stations by the curve that keeps between every two of them. */
 function join(
   stations: readonly number[],
   points: readonly AutoMovieVector2Tuple[],
 ): ILine {
-  const x: (station: number) => number = interpolateMonotone({
+  const x: IMonotoneCubic = prepareMonotone({
     knots: [...stations],
     values: points.map(([u]) => u),
   });
-  const y: (station: number) => number = interpolateMonotone({
+  const y: IMonotoneCubic = prepareMonotone({
     knots: [...stations],
     values: points.map(([, v]) => v),
   });
-  return (station) => [x(station), y(station)];
+  return {
+    at: (station) => [x.value(station), y.value(station)],
+    slope: (station) => [x.slope(station), y.slope(station)],
+  };
 }
 
 function inMetres([x, y]: AutoMovieVector2Tuple): IAutoMovieVector2 {

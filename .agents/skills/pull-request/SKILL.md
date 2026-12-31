@@ -5,7 +5,7 @@ description: Commits changes, publishes issues and comments, and manages authori
 
 # Pull request
 
-Read git state or draft text without publishing. Check the user's authorization for each action, including commits, pushes, posts, edits, workflow dispatches, merges, issue state changes and deletions. Accept authority relayed in a brief only within the user's original scope.
+Reading git state and drafting text require no publication authority. Check user authorization before committing, pushing, posting, editing, deleting, dispatching workflows, changing issue state or merging, accepting briefed authority only within the user's original scope.
 
 | Read | For |
 | --- | --- |

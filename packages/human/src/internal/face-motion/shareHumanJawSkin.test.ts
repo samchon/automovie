@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryRigidTransform as R } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -111,15 +111,15 @@ test.each(["averageWoman", "averageMan"] as const)("the weighted chin of %s keep
   };
   function pose(degrees: number) {
     const angle = degrees * Math.PI / 180;
-    const cos = M.cos(angle), sin = M.sin(angle);
+    const cos = AutoMovieGeometryMath.cos(angle), sin = AutoMovieGeometryMath.sin(angle);
     const frame: IAutoMovieRigidTransform = {
-      rotation: { x: 0, y: 0, z: -M.sin(angle / 2), w: M.cos(angle / 2) },
+      rotation: { x: 0, y: 0, z: -AutoMovieGeometryMath.sin(angle / 2), w: AutoMovieGeometryMath.cos(angle / 2) },
       position: { x: px - px * cos - py * sin, y: py - py * cos + px * sin, z: 0 },
     };
-    return (share: number) => R.blend([rest, frame], [1 - share, share]);
+    return (share: number) => AutoMovieGeometryRigidTransform.blend([rest, frame], [1 - share, share]);
   }
   const channel = pose(open.flexion);
-  const rigid = R.preparePoint(channel(1));
+  const rigid = AutoMovieGeometryRigidTransform.preparePoint(channel(1));
   const lining = new Uint8Array(points.length);
   const lip = prepareHumanLipOpening(mouth, sides, contact, positions, lining, () => {}, jaw.pivot, region.lipSides)(
     open, jaw.flexionLimit,
@@ -127,7 +127,7 @@ test.each(["averageWoman", "averageMan"] as const)("the weighted chin of %s keep
   const soft = new Float64Array(positions.length);
   const opening = new Float64Array(positions.length);
   points.forEach(([x, y, z], i) => {
-    const turned = R.preparePoint(channel(prior[i]!))({ x, y, z });
+    const turned = AutoMovieGeometryRigidTransform.preparePoint(channel(prior[i]!))({ x, y, z });
     lip(i, points[i]!, [turned.x, turned.y, turned.z], soft);
     opening[3 * i] = turned.x - x + soft[3 * i]!;
     opening[3 * i + 1] = turned.y - y + soft[3 * i + 1]!;
@@ -152,8 +152,8 @@ test.each(["averageWoman", "averageMan"] as const)("the weighted chin of %s keep
     const offsets = points.map(([x, y, z], i) => {
       if (!shift) return rest.position;
       const frame = channel(shares[i]!);
-      const at = R.preparePoint(frame)({ x, y, z });
-      return R.prepareLocalDirection(frame)({
+      const at = AutoMovieGeometryRigidTransform.preparePoint(frame)({ x, y, z });
+      return AutoMovieGeometryRigidTransform.prepareLocalDirection(frame)({
         x: x + shift[3 * i]! - at.x, y: y + shift[3 * i + 1]! - at.y, z: z + shift[3 * i + 2]! - at.z,
       });
     });
@@ -162,11 +162,11 @@ test.each(["averageWoman", "averageMan"] as const)("the weighted chin of %s keep
       const scale = flexion / open.flexion;
       const posed = points.map(([x, y, z], i) => {
         const delta = offsets[i]!;
-        return R.preparePoint(turn(shares[i]!))({ x: x + scale * delta.x, y: y + scale * delta.y, z: z + scale * delta.z });
+        return AutoMovieGeometryRigidTransform.preparePoint(turn(shares[i]!))({ x: x + scale * delta.x, y: y + scale * delta.y, z: z + scale * delta.z });
       });
       for (const elevation of [0, 45]) {
         const view = elevation * Math.PI / 180;
-        const height = (i: number) => 1000 * ((posed[i]!.y - py) * M.cos(view) - (posed[i]!.x - px) * M.sin(view));
+        const height = (i: number) => 1000 * ((posed[i]!.y - py) * AutoMovieGeometryMath.cos(view) - (posed[i]!.x - px) * AutoMovieGeometryMath.sin(view));
         const { profile, turns, samples } = contour(height, (i) => posed[i]!.z);
         if (profile.slice(1).some((h, i) => h < profile[i]! - 0.1) || turns.some((t) => Math.abs(t) >= 17))
           failures.push({

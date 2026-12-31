@@ -19,7 +19,8 @@ import { assertionNumbers } from "../../assertions/assertionNumbers.ts";
 import { nclose } from "../../assertions/nclose.ts";
 import { ulps } from "../../assertions/ulps.ts";
 import { findWorkspaceRoot } from "./findWorkspaceRoot.ts";
-import { predicateAnswers, statementCitationErrors } from "./statementCitationErrors.ts";
+import { predicateAnswers } from "./predicateAnswers.ts";
+import { statementCitationErrors } from "./statementCitationErrors.ts";
 import { testCitationErrors } from "./testCitationErrors.ts";
 
 const packages: string[] = [
@@ -116,7 +117,6 @@ function predicateDefinitions(
 
 const declarations: Record<string, Record<string, string>> = {
   archetypes: {
-    "model declarations and compositions": "models",
     "archetype primitives": "primitives",
     "archetype templates": "templates",
   },
@@ -137,25 +137,15 @@ function contractPage(member: string, folder: string): string {
 
 function checkPages(name: string, folders: string[], documents: Map<string, string>): void {
   const pages = new Set(folders.map((folder) => contractPage(name, folder)));
-  const unclaimed: string[] = [];
-  if (name === "archetypes") {
-    unclaimed.push("catalog");
-    const criteria = documents.get("catalog");
-    assert.ok(criteria && criteria.includes("## Declaration and composition coverage"));
-    assert.ok(criteria.includes("## Variation and cost"));
-  }
   const headings = name === "environments" ? ["API composition"] :
     declarations[name] ? ["No hidden calculation"] :
     ["Ownership and demand", "Calculation, accuracy and efficiency", "Reuse and preparation"];
   for (const page of pages) {
     const body = documents.get(page);
     assert.ok(body, "Missing page " + page);
-    const expected = name === "archetypes" && page === "models"
-      ? ["Model compiler boundary", "No hidden calculation", "Feature promise test"]
-      : headings;
-    assert.deepEqual(Array.from(body.matchAll(/^## (.+)$/gmu), (match) => match[1]), expected, page);
+    assert.deepEqual(Array.from(body.matchAll(/^## (.+)$/gmu), (match) => match[1]), headings, page);
   }
-  assert.deepEqual([...documents.keys()].sort(), [...pages, ...unclaimed].sort(), name);
+  assert.deepEqual([...documents.keys()].sort(), [...pages].sort(), name);
 }
 
 interface IScope {
@@ -165,7 +155,6 @@ interface IScope {
 }
 
 function checkDeclarations(sources: string[], scopes: IScope[]): void {
-  const primitives = scopes.some(({ page }) => page === "primitives");
   for (const { source, page } of scopes)
     assert.ok(sources.some((file) => file.startsWith(page + "/") &&
       !/(^|\/)index\.ts$/u.test(file) && source.matches(file)),
@@ -174,7 +163,7 @@ function checkDeclarations(sources: string[], scopes: IScope[]): void {
     const selected = scopes.filter(({ source }) => source.matches(file));
     const publicFile = file !== "index.ts" && !/(^|\/)(internal|executable)\//u.test(file) &&
       !/\.test\./u.test(file);
-    const page = primitives && file.startsWith("models/core/") ? "primitives" : file.split("/")[0]!;
+    const page = file.split("/")[0]!;
     assert.deepEqual(selected.map((scope) => scope.page), publicFile ? [page] : [], file);
     if (publicFile) {
       const mirror = "predicate/" + file.replace(/\.[cm]?tsx?$/u, ".md");
@@ -233,7 +222,8 @@ test("the contract scopes include each public source once and have live checklis
       assert.equal(refs.length, 1);
       const ref = refs[0]!;
       assert.ok(ref.type === "markdown" && ref.symbol === "h2");
-      assert.ok(ref.checklist && ref.requireSatisfied && ref.noEvidenceExclude);
+      assert.ok(ref.checklist && ref.noEvidenceExclude);
+      assert.equal(ref.requireSatisfied, undefined, claim.name);
       assert.equal(ref.severity ?? "error", "error");
       assert.equal(ref.root ?? ".", ".");
       assert.deepEqual(ref.files, [".agents/skills/contracts/" + contractPage(name, folder) + ".md"]);
@@ -327,34 +317,27 @@ test("refuses a claim on a missing page", () => {
   assert.throws(places);
 });
 
-test("gives the core models one claim in either order", () => {
-  for (const order of [["templates", "primitives"], ["primitives", "templates"]]) {
-    const pages = ["models", "environments"];
-    for (const addition of ["", ...order, "move"]) {
-      if (addition === "move") pages.splice(pages.indexOf("environments"), 1);
-      else if (addition) pages.push(addition);
-      const files = ["models/core/Block.ts", ...pages.map((page) => page + "/Example.ts")];
-      const scopes = pages.map((page) => {
-        const patterns = [page + "/**/*.ts"];
-        if (page === "models" && pages.includes("primitives")) patterns.push("!models/core/**/*.ts");
-        if (page === "primitives") patterns.push("models/core/**/*.ts");
-        return {
-          page, source: new EvidenceFileGlob(patterns),
-          evidence: new EvidenceFileGlob(patterns.map((pattern) =>
-            pattern.replace(/^(!?)/u, "$1predicate/").replace(/\.ts$/u, ".md"))),
-        };
-      });
-      checkDeclarations(files, scopes);
-      assert.throws(() => checkDeclarations(files, [...scopes, scopes[0]!]));
-      if (pages.includes("primitives"))
-        assert.throws(() => checkDeclarations(files.filter((file) => !file.startsWith("primitives/")), scopes),
-          /Empty claim primitives/u);
-      assert.throws(() => checkDeclarations(files.filter((file) => file.startsWith("models/core/")), scopes),
-        /Empty claim/u);
-      assert.throws(() => checkDeclarations([...files, "unknown/Other.ts"], scopes));
-      if (addition === "move") checkDeclarations(["primitives/Example.ts", "templates/Example.ts"],
-        scopes.filter(({ page }) => page !== "models"));
-    }
+test("gives each primitive or template file one claim in either order", () => {
+  for (const pages of [
+    ["primitives", "templates"],
+    ["templates", "primitives"],
+    ["primitives"],
+    ["templates"],
+  ]) {
+    const files = pages.map((page) => page + "/Example.ts");
+    const scopes = pages.map((page) => {
+      const patterns = [page + "/**/*.ts"];
+      return {
+        page, source: new EvidenceFileGlob(patterns),
+        evidence: new EvidenceFileGlob(patterns.map((pattern) =>
+          pattern.replace(/^(!?)/u, "$1predicate/").replace(/\.ts$/u, ".md"))),
+      };
+    });
+    checkDeclarations(files, scopes);
+    assert.throws(() => checkDeclarations(files, [...scopes, scopes[0]!]));
+    assert.throws(() => checkDeclarations(files.filter((file) => !file.startsWith(pages[0] + "/")), scopes),
+      new RegExp("Empty claim " + pages[0], "u"));
+    assert.throws(() => checkDeclarations([...files, "unknown/Other.ts"], scopes));
   }
 });
 
@@ -671,8 +654,8 @@ test.each(invalidAnswers)("a place answer cannot use %s", async (kind, body) => 
 });
 
 test.each([
-  ".agents/skills/contracts/models.md#no-hidden-calculation",
   placeTarget,
+  ".agents/skills/contracts/primitives.md#no-hidden-calculation",
   ".agents/skills/contracts/templates.md#no-hidden-calculation",
 ])("standalone citation lines survive beside prose for %s", async (target) => {
   const api = new API({ cwd: process.cwd() });
@@ -696,7 +679,7 @@ test.each([
 
 const declarationHeadings = [
   ["##", placeTarget],
-  ["###", ".agents/skills/contracts/models.md#no-hidden-calculation"],
+  ["###", ".agents/skills/contracts/primitives.md#no-hidden-calculation"],
   ["####", ".agents/skills/contracts/templates.md#no-hidden-calculation"],
 ] as const;
 
@@ -928,16 +911,16 @@ async function checkCatalog(member: string): Promise<void> {
     fs.writeFileSync(target, body);
   }
   const contracts: string = ".agents/skills/contracts/";
-  const model: string = "src/models/core/Block.ts";
-  const group: string = "predicate/models/core/Block.md";
+  const extra: string = "src/primitives/Block.ts";
+  const group: string = "predicate/primitives/Block.md";
   const folders = declarations[member]!;
   const block = "primitives";
   const rules = contracts + block + ".md";
   const answer: string =
     "## @evidence " + rules + "#ports\n\nThe socket faces out.\n\n- satisfied: true\n\n" +
     "## @evidence " + rules + "#travel\n\nThe pin reaches its stop.\n\n- satisfied: true\n\n";
-  const first: string = "# " + model + "#Block.part\n\n" + answer;
-  const second: string = "# " + model + "#Maker.part\n\n" + answer;
+  const first: string = "# " + extra + "#Block.part\n\n" + answer;
+  const second: string = "# " + extra + "#Maker.part\n\n" + answer;
   try {
     write("evidence.config.json", JSON.stringify({ claims }));
     const expected = new Map<string, string[]>();
@@ -958,11 +941,11 @@ async function checkCatalog(member: string): Promise<void> {
       write("predicate/" + folder + "/Example.md", "# " + source + "#Example.part\n\n" + response);
       const entries = [source + "#Example#part"];
       if (member === "archetypes" && folder === block) {
-        write(model, "export namespace Block { export function part(): void {} }\n" +
+        write(extra, "export namespace Block { export function part(): void {} }\n" +
           "export interface Maker { part(): void; }\n");
-        write("src/models/core/Block.test.ts", "export function helper(): void {}");
+        write("src/primitives/Block.test.ts", "export function helper(): void {}");
         write(group, first + second);
-        entries.push(model + "#Block#part", model + "#Maker#part");
+        entries.push(extra + "#Block#part", extra + "#Maker#part");
       }
       expected.set(name, entries.sort());
     }

@@ -1,4 +1,5 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieGeometrySurfaceGapOperations } from "@automovie/geometry";
+import type { IAutoMovieVector3, IAutoMovieWorkObserver } from "@automovie/interface";
 
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
@@ -6,9 +7,13 @@ import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMovi
 import type { IClearanceReader } from "../clearance/IClearanceReader";
 import type { IFindingReport } from "../findings/IFindingReport";
 import type { IFlightBody } from "./IFlightBody";
+import type { IFlightSurface } from "./IFlightSurface";
 
 /** Everything of a flight that does not depend on its begin. */
 export interface IFlightCase {
+  /** Work observed only for the duration of the current flight. */
+  readonly work?: IAutoMovieWorkObserver | undefined;
+
   /** What is wrong with it so far. */
   readonly report: IFindingReport;
 
@@ -42,8 +47,14 @@ export interface IFlightCase {
   /** Acceleration by its weight and by every field that is even, metres per second squared. */
   readonly gravity: IAutoMovieVector3;
 
+  /** Downward part of the combined acceleration along the original weight, when a field was folded into it. */
+  readonly fall?: IAutoMovieVector3 | undefined;
+
   /** What depends on its state, or `null`. */
   readonly outside: AutoMoviePhysicsInfluencePreparing.IReader | null;
+
+  /** Share of a picture that a step under such forces, on a surface or through a solid takes at most. Absent, 1. */
+  readonly fineness?: number | undefined;
 
   /** What it may meet. */
   readonly solids: readonly AutoMoviePhysicsFlight.ISolid[];
@@ -58,6 +69,15 @@ export interface IFlightCase {
   readonly gapReader?: IClearanceReader | null;
   readonly gapPlaces?: Float64Array | null;
 
+  /**
+   * Give the triangles of a solid by its number, to follow the nearest place along a way. `null` for one that has neither a
+   * ridge nor a slot, and `open` for one whose triangles cannot be listed.
+   */
+  readonly surfaces: (solid: number) => IFlightSurface | "open" | null;
+
+  /** Prepared convex features for the support proof, shared across walks of the same flight. */
+  readonly convex?: (solid: number) => AutoMovieGeometrySurfaceGapOperations.ISurfaceGapBody | null;
+
   /** Error that each approximation may have, metres and radians. */
   readonly distance: number;
   readonly angle: number;
@@ -65,4 +85,7 @@ export interface IFlightCase {
   /** Error that counts as met in all, metres and radians. */
   readonly near: number;
   readonly close: number;
+
+  /** Allowed error in the second of a contact, when supplied by the caller. */
+  readonly time?: number;
 }

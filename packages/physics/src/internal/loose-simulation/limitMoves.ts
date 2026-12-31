@@ -15,7 +15,7 @@ const SHARE: number = 17 / 40;
  *   Graphics 40, 2020: the way of each vertex bounded so that no edge can cross another.
  */
 export function limitMoves(
-  { places, before, lightness }: Pick<ILooseSweep, "places" | "before" | "lightness">,
+  { places, before, lightness, workspace }: Pick<ILooseSweep, "places" | "before" | "lightness" | "workspace">,
   close: readonly ILooseClose[],
 ): { readonly closes: number; readonly cut: number } {
   let cut: number = 0;
@@ -23,6 +23,7 @@ export function limitMoves(
   /** The way of each point of a pair along its gap. */
   const ways: number[] = [];
   for (let pass: number = 0; pass <= PASSES; ++pass) {
+    if (close.length) workspace?.work.debit("operations", close.length);
     worst = 0;
     let changed: boolean = false;
     for (const { points, shares, own, up, gap, still } of close) {

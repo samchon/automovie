@@ -4,10 +4,10 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrafficCone as TrafficCone } from "../../models/architecture/structure/AutoMovieArchetypeTrafficCone";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeTrafficCone } from "../../models/architecture/structure/AutoMovieArchetypeTrafficCone";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { gripSite } from "./gripSite";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { STOCK_ROUGHNESS } from "../authored-measures/STOCK_ROUGHNESS";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
@@ -23,7 +23,7 @@ import { STREET_COLORS } from "../street-fixtures/STREET_COLORS";
 import { STREET_FIXTURE_MODELS } from "../street-fixtures/STREET_FIXTURE_MODELS";
 import { STREET_FIXTURE_UNITS } from "../street-fixtures/STREET_FIXTURE_UNITS";
 
-type Dimension = TrafficCone.Dimension;
+type Dimension = AutoMovieArchetypeTrafficCone.Dimension;
 type Measure = IStandingBodies.Measure;
 
 const UNITS = {
@@ -38,7 +38,7 @@ const UNITS = {
 
 const WALL: number = 0.004;
 
-const MODEL_DEFAULTS: Readonly<Record<TrafficCone.Model, Readonly<Partial<Record<Dimension, number>>>>> = {
+const MODEL_DEFAULTS: Readonly<Record<AutoMovieArchetypeTrafficCone.Model, Readonly<Partial<Record<Dimension, number>>>>> = {
   "cone 18 in": {
     ...STREET_FIXTURE_MODELS.trafficCone["cone 18 in"].figures,
     baseHeight: 0.025,
@@ -55,7 +55,7 @@ const MODEL_DEFAULTS: Readonly<Record<TrafficCone.Model, Readonly<Partial<Record
 
 /** Declare a hollow traffic cone on its square foot plate as a reusable part. */
 export function declareTrafficConePart(
-  params: TrafficCone.IPartParams = {},
+  params: AutoMovieArchetypeTrafficCone.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const {
     model = "cone 28 in",
@@ -106,12 +106,12 @@ export function declareTrafficConePart(
     },
     sized<Dimension>(defaults, stated),
     ({ height, base, baseHeight, foot, tip, wall, mass }) => {
-      const halfBase: Measure = M.times(0.5, base);
-      const negHalfBase: Measure = M.times(-0.5, base);
-      const taper: Measure = M.less(height, baseHeight);
-      const slope: Measure = M.over(M.times(0.5, M.less(foot, tip)), taper);
+      const halfBase: Measure = MEASURE.times(0.5, base);
+      const negHalfBase: Measure = MEASURE.times(-0.5, base);
+      const taper: Measure = MEASURE.less(height, baseHeight);
+      const slope: Measure = MEASURE.over(MEASURE.times(0.5, MEASURE.less(foot, tip)), taper);
       const outerAt = (below: Measure): Measure =>
-        M.plus(M.times(0.5, tip), M.times(below, slope));
+        MEASURE.plus(MEASURE.times(0.5, tip), MEASURE.times(below, slope));
       const bands = trafficConeBands<string>(taper, statedCollars, colors);
       const mounts: Record<string, IStandingBodies.IMount> = {};
       const solids: Record<string, IStandingBodies.Solid> = {
@@ -124,10 +124,10 @@ export function declareTrafficConePart(
               { x: halfBase, y: halfBase },
               { x: negHalfBase, y: halfBase },
             ],
-            holes: [circleOutline<string>(M.less(M.times(0.5, foot), wall))],
+            holes: [circleOutline<string>(MEASURE.less(MEASURE.times(0.5, foot), wall))],
             depth: baseHeight,
           },
-          at: [0, M.times(0.5, baseHeight), 0],
+          at: [0, MEASURE.times(0.5, baseHeight), 0],
           turn: facing("+z", "+x"),
           material: "composite",
           color: colors.base,
@@ -135,8 +135,8 @@ export function declareTrafficConePart(
         },
       };
       bands.forEach(({ from, to, color, enabled }, index) => {
-        const yBot: Measure = M.less(height, to);
-        const yTop: Measure = M.less(height, from);
+        const yBot: Measure = MEASURE.less(height, to);
+        const yTop: Measure = MEASURE.less(height, from);
         const rBot: Measure = outerAt(to);
         const rTop: Measure = outerAt(from);
         const id = `cone-${bands.length - index}`;
@@ -144,8 +144,8 @@ export function declareTrafficConePart(
           shape: {
             type: "tube",
             stations: [
-              { y: yBot, outer: rBot, inner: M.less(rBot, wall) },
-              { y: yTop, outer: rTop, inner: M.less(rTop, wall) },
+              { y: yBot, outer: rBot, inner: MEASURE.less(rBot, wall) },
+              { y: yTop, outer: rTop, inner: MEASURE.less(rTop, wall) },
             ],
           },
           material: "composite",
@@ -157,7 +157,7 @@ export function declareTrafficConePart(
         else mounts[id] = {
           body: "body",
           at: [0, 0, 0],
-          part: A.use(A.leaf({
+          part: AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
             element: { ...solid, roughness: STOCK_ROUGHNESS },
             drawing,
             ports: { base: partPort([0, 0, 0], "base") },
@@ -171,7 +171,7 @@ export function declareTrafficConePart(
           body: {
             solids,
             sites: {
-              top: gripSite(tip, M.times(0.5, tip), [0, height, 0], facing("+z", "+y")),
+              top: gripSite(tip, MEASURE.times(0.5, tip), [0, height, 0], facing("+z", "+y")),
             },
           },
         },

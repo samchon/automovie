@@ -1,4 +1,4 @@
-import { goalOnValue as shared } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieInstantReference, IAutoMovieStagingGoal } from "@automovie/interface";
 
 /** The wish that a coordinate lies within a spread of a value at one moment. */
@@ -10,4 +10,4 @@ export const goalOnValue: (props: {
   readonly axis: string;
   readonly value: number;
   readonly spread: number;
-}) => IAutoMovieStagingGoal = shared;
+}) => IAutoMovieStagingGoal = testInputs.goalOnValue;

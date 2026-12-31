@@ -9,21 +9,21 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeAccessHardware as AccessHardware } from "./AutoMovieArchetypeAccessHardware";
-import { AutoMovieArchetypeBathtub as Bathtub } from "./AutoMovieArchetypeBathtub";
-import { AutoMovieArchetypeBeerTap as BeerTap } from "./AutoMovieArchetypeBeerTap";
-import { AutoMovieArchetypeControl as Control } from "./AutoMovieArchetypeControl";
-import { AutoMovieArchetypeKitchenSink as KitchenSink } from "./AutoMovieArchetypeKitchenSink";
-import { AutoMovieArchetypeMicrowave as Microwave } from "./AutoMovieArchetypeMicrowave";
-import { AutoMovieArchetypeMirror as Mirror } from "./AutoMovieArchetypeMirror";
-import { AutoMovieArchetypeMixer as Mixer } from "./AutoMovieArchetypeMixer";
-import { AutoMovieArchetypeRange as Range } from "./AutoMovieArchetypeRange";
-import { AutoMovieArchetypeRefrigerator as Refrigerator } from "./AutoMovieArchetypeRefrigerator";
-import { AutoMovieArchetypeRobotArm as RobotArm } from "./AutoMovieArchetypeRobotArm";
-import { AutoMovieArchetypeTap as Tap } from "./AutoMovieArchetypeTap";
-import { AutoMovieArchetypeToilet as Toilet } from "./AutoMovieArchetypeToilet";
-import { AutoMovieArchetypeVendingMachine as VendingMachine } from "./AutoMovieArchetypeVendingMachine";
-import { AutoMovieArchetypeWashbasin as Washbasin } from "./AutoMovieArchetypeWashbasin";
+import { AutoMovieArchetypeAccessHardware } from "./AutoMovieArchetypeAccessHardware";
+import { AutoMovieArchetypeBathtub } from "./AutoMovieArchetypeBathtub";
+import { AutoMovieArchetypeBeerTap } from "./AutoMovieArchetypeBeerTap";
+import { AutoMovieArchetypeControl } from "./AutoMovieArchetypeControl";
+import { AutoMovieArchetypeKitchenSink } from "./AutoMovieArchetypeKitchenSink";
+import { AutoMovieArchetypeMicrowave } from "./AutoMovieArchetypeMicrowave";
+import { AutoMovieArchetypeMirror } from "./AutoMovieArchetypeMirror";
+import { AutoMovieArchetypeMixer } from "./AutoMovieArchetypeMixer";
+import { AutoMovieArchetypeRange } from "./AutoMovieArchetypeRange";
+import { AutoMovieArchetypeRefrigerator } from "./AutoMovieArchetypeRefrigerator";
+import { AutoMovieArchetypeRobotArm } from "./AutoMovieArchetypeRobotArm";
+import { AutoMovieArchetypeTap } from "./AutoMovieArchetypeTap";
+import { AutoMovieArchetypeToilet } from "./AutoMovieArchetypeToilet";
+import { AutoMovieArchetypeVendingMachine } from "./AutoMovieArchetypeVendingMachine";
+import { AutoMovieArchetypeWashbasin } from "./AutoMovieArchetypeWashbasin";
 
 type Drawings = Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
 const turned = turnedForm([[0.65, 0], [1, 0.1], [1, 0.9], [0.65, 1]]);
@@ -58,7 +58,7 @@ function finished(
 }
 
 test("fits a custom doorbell cap inside the collar throughout the button stroke", () => {
-  const bell = finished("body-plate", 0.16, (drawings) => AccessHardware.part({
+  const bell = finished("body-plate", 0.16, (drawings) => AutoMovieArchetypeAccessHardware.part({
     kind: "doorbell", plateWidth: 0.08, plateHeight: 0.12, plateDepth: 0.02, mass: 0.16,
     buttonDiameter: 0.024, buttonDepth: 0.01, travel: 0.003,
     build: { collarOuter: 1.5, collarInner: 1.2, collarHeight: 0.6 }, drawings,
@@ -95,7 +95,7 @@ test("fits a custom doorbell cap inside the collar throughout the button stroke"
 });
 
 test("sizes the bathtub well independently of the outside and finishes its floor", () => {
-  const bath = finished("body-floor", 82, (drawings) => Bathtub.part({
+  const bath = finished("body-floor", 82, (drawings) => AutoMovieArchetypeBathtub.part({
     length: 1.8, width: 0.9, rim: 0.52, wellDepth: 0.36, wellLength: 1.4, wellWidth: 0.6,
     mass: 82, drawings,
   }));
@@ -108,7 +108,7 @@ test("sizes the bathtub well independently of the outside and finishes its floor
 });
 
 test("locates the two taps of a tall beer tower and limits their independent pulls", () => {
-  const tower = finished("body-column", 8, (drawings) => BeerTap.part({
+  const tower = finished("body-column", 8, (drawings) => AutoMovieArchetypeBeerTap.part({
     height: 0.55, spacing: 0.18, headDiameter: 0.1, headWidth: 0.36, faucetOut: 0.08,
     faucetDrop: 0.06, studRise: 0.13, pull: 32, mass: 8, drawings,
   }), turned);
@@ -126,9 +126,9 @@ test("locates a mixer on two different decks behind the measured bowl", () => {
     tapHeight: 0.19, tapReach: 0.16, tapOutlet: 0.1, leverLift: 34, leverTurn: 55,
   };
   const basin = finished("body-floor", 22, (drawings) =>
-    Washbasin.part({ ...stated, mass: 22, drawings }));
+    AutoMovieArchetypeWashbasin.part({ ...stated, mass: 22, drawings }));
   const sink = finished("body-floor", 51, (drawings) =>
-    KitchenSink.part({ ...stated, mass: 51, drawings }));
+    AutoMovieArchetypeKitchenSink.part({ ...stated, mass: 51, drawings }));
   for (const [part, centre] of [[basin, 0.3], [sink, 0]] as const)
     readPart(part, (fixture) => {
       fixture.stands("bowl", [0, 0.9, centre]);
@@ -140,7 +140,7 @@ test("locates a mixer on two different decks behind the measured bowl", () => {
 });
 
 test("raises the custom tap lever from the rear of the body without moving its spout", () => {
-  const tap = finished("lift-lever", 2, (drawings) => Tap.part({
+  const tap = finished("lift-lever", 2, (drawings) => AutoMovieArchetypeTap.part({
     height: 0.18, diameter: 0.06, outlet: 0.12, reach: 0.16, spoutDiameter: 0.03,
     leverWidth: 0.025, leverHeight: 0.02, leverDepth: 0.12, turn: 100, lift: 30, mass: 2, drawings,
   }));
@@ -154,7 +154,7 @@ test("raises the custom tap lever from the rear of the body without moving its s
 });
 
 test("sets the flush handle from the tank edge and limits both seat hinges", () => {
-  const toilet = finished("body-tank", 44, (drawings) => Toilet.part({
+  const toilet = finished("body-tank", 44, (drawings) => AutoMovieArchetypeToilet.part({
     width: 0.4, length: 0.8, seatDepth: 0.45, seat: 0.48, wallGap: 0.04, tankWidth: 0.5,
     tankDepth: 0.19, tankTop: 0.88, open: 82, flush: {
       aside: 0.06, below: 0.09, stand: 0.04, length: 0.1, thick: 0.012, turn: 36,
@@ -169,7 +169,7 @@ test("sets the flush handle from the tank edge and limits both seat hinges", () 
 });
 
 test("sets separate lever and dial travels and fits a short bar on the dial head", () => {
-  const lever = finished("shaft-arm", 0.4, (drawings) => Control.part({
+  const lever = finished("shaft-arm", 0.4, (drawings) => AutoMovieArchetypeControl.part({
     kind: "lever", length: 0.16, height: 1, bore: 0.04, hub: 0.045, arm: 0.016, knob: 0.035,
     rise: 30, turn: 65, reverse: 20, mass: 0.4, drawings,
   }), turned);
@@ -177,7 +177,7 @@ test("sets separate lever and dial travels and fits a short bar on the dial head
     part.stands("knob", [0, 1 + 0.08 * Math.sqrt(3), 0.1]);
     part.refuses({ shaft: 65.1 }, { shaft: -20.1 });
   });
-  const dial = finished("dial-bar", 0.2, (drawings) => Control.part({
+  const dial = finished("dial-bar", 0.2, (drawings) => AutoMovieArchetypeControl.part({
     kind: "dial", height: 0.9, head: 0.06, proud: 0.03, turn: 80, reverse: 35, mass: 0.2,
     build: { bezel: 0.4, barLength: 0.7, barWidth: 0.2 }, drawings,
   }));
@@ -203,7 +203,7 @@ test("sets separate lever and dial travels and fits a short bar on the dial head
 });
 
 test("places the oven on its plinth and limits the door independently of the rack", () => {
-  const range = finished("body-base", 74, (drawings) => Range.part({
+  const range = finished("body-base", 74, (drawings) => AutoMovieArchetypeRange.part({
     height: 0.94, width: 0.72, depth: 0.7, mass: 74,
     build: { wall: 0.04, plinth: 0.08, door: 0.06, swing: 82 }, drawings,
   }));
@@ -216,7 +216,7 @@ test("places the oven on its plinth and limits the door independently of the rac
 });
 
 test("locates a microwave cavity and keys behind a custom door", () => {
-  const microwave = finished("body-roof", 23, (drawings) => Microwave.part({
+  const microwave = finished("body-roof", 23, (drawings) => AutoMovieArchetypeMicrowave.part({
     height: 0.32, width: 0.54, depth: 0.42, mass: 23, cavityHeight: 0.2,
     cavityWidth: 0.34, cavityDepth: 0.3, build: { floor: 0.052, swing: 84 }, drawings,
   }));
@@ -229,7 +229,7 @@ test("locates a microwave cavity and keys behind a custom door", () => {
 });
 
 test("allocates the freezer share before spacing the refrigerator shelves", () => {
-  const fridge = finished("body-divider", 84, (drawings) => Refrigerator.part({
+  const fridge = finished("body-divider", 84, (drawings) => AutoMovieArchetypeRefrigerator.part({
     height: 2, width: 0.72, depth: 0.76, mass: 84, pullHeight: 1.15,
     build: { freezer: 0.25, shelves: 3, swing: 104, wall: 0.04, door: 0.05, glass: 0.008 }, drawings,
   }));
@@ -243,7 +243,7 @@ test("allocates the freezer share before spacing the refrigerator shelves", () =
 });
 
 test("carries the gripper on an extended arm and stops at the stated waist angle", () => {
-  const arm = finished("roll-gripper", 95, (drawings) => RobotArm.part({
+  const arm = finished("roll-gripper", 95, (drawings) => AutoMovieArchetypeRobotArm.part({
     shoulderHeight: 0.5, upperArm: 0.7, forearm: 0.6, hand: 0.22, fingerLength: 0.09,
     handDiameter: 0.09, gripperHeight: 0.036, forearmDiameter: 0.085,
     wristLength: 0.07, waistTurn: 145, mass: 95, drawings,
@@ -256,7 +256,7 @@ test("carries the gripper on an extended arm and stops at the stated waist angle
 });
 
 test("sets a cheval panel between posts and turns it about an off-centre pin", () => {
-  const mirror = finished("tilt-board", 16, (drawings) => Mirror.part({
+  const mirror = finished("tilt-board", 16, (drawings) => AutoMovieArchetypeMirror.part({
     kind: "cheval", width: 0.68, height: 1.8, depth: 0.6, post: 0.05, foot: 0.06, panel: 0.04,
     pivot: 0.83, tilt: 30, mass: 16, build: { play: 0.01, pin: 0.3, rail: 0.4 }, drawings,
   }));
@@ -270,7 +270,7 @@ test("sets a cheval panel between posts and turns it about an off-centre pin", (
 });
 
 test("mounts a separately finished steel mixer on the stated deck inset", () => {
-  const mixer = finished("body-body", 3, (drawings) => Mixer.compose({
+  const mixer = finished("body-body", 3, (drawings) => AutoMovieArchetypeMixer.compose({
     bodyHeight: 0.22, bodyDiameter: 0.06, outletHeight: 0.14, spoutReach: 0.16,
     spoutDiameter: 0.026, leverWidth: 0.04, leverHeight: 0.02, leverDepth: 0.12,
     leverTurn: 60, leverLift: 32, material: "steel", mass: 3, bodyDrawing: drawings["body-body"],
@@ -281,7 +281,7 @@ test("mounts a separately finished steel mixer on the stated deck inset", () => 
     part.shifts("mouth", { tap: -60, lift: 32 }, [0, 0, 0]);
     part.refuses({ tap: 60.1 }, { tap: -60.1 }, { lift: 32.1 });
   });
-  const deck = Mixer.deck({
+  const deck = AutoMovieArchetypeMixer.deck({
     mixer, width: 0.86, depth: 0.54, thickness: 0.06, mixerInset: 0.08,
     material: "wood", slabDrawing: roundedBox(0.2),
   });
@@ -296,8 +296,8 @@ test("mounts a separately finished steel mixer on the stated deck inset", () => 
 });
 
 test("changes the display, tray count and key stroke of a measured vending machine", () => {
-  const { trays, keypad, display } = VendingMachine.BUILD;
-  const machine = finished("body-tray1", 335, (drawings) => VendingMachine.part({
+  const { trays, keypad, display } = AutoMovieArchetypeVendingMachine.BUILD;
+  const machine = finished("body-tray1", 335, (drawings) => AutoMovieArchetypeVendingMachine.part({
     width: 1.2, height: 1.95, depth: 0.9, mass: 335, drawings,
     build: {
       trays: { ...trays, count: 4 }, controls: 0.28,

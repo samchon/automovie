@@ -48,6 +48,32 @@ describe("partition", () => {
     ]);
   });
 
+  test("keeps a leaf whose controls leave the tolerance while its curve does not", () => {
+    // Both controls stand 1 mm off the chord. The curve's height 3 t (1 - t) peaks at 0.75 mm.
+    const leaf: IAutoMovieContourLoftCurves64.ILeaf = {
+      net: [
+        [0, 0, 0],
+        [1, 1, 0],
+        [2, 1, 0],
+        [3, 0, 0],
+      ],
+      start: 0,
+      end: 1,
+      depth: 0,
+    };
+    let highest: number = 0;
+    for (let i: number = 0; i <= 1000; ++i) {
+      const t: number = i / 1000;
+      const s: number = 1 - t;
+      const [, first, second] = leaf.net!;
+      highest = Math.max(highest, 3 * s * s * t * first![1] + 3 * s * t * t * second![1]);
+    }
+    assert.ok(Math.abs(highest - 0.75) <= 1e-12);
+    for (const tolerance of [0.751, 0.8, 0.999]) assert.deepEqual(partition(leaf, tolerance), [leaf]);
+    // The curve itself leaves a smaller tolerance.
+    assert.ok(partition(leaf, 0.749).length > 1);
+  });
+
   test("keeps a constant leaf whole although its chord has no length", () => {
     const leaf: IAutoMovieContourLoftCurves64.ILeaf = {
       net: [
@@ -89,12 +115,12 @@ describe("partition", () => {
     };
     const flatPieces = partition(flatLeaf, 1);
     assert.equal(flatPieces.length, 1);
-    // closest(p[2], p[0], p[3]) reads p[2][0..2] twice (sub + distance) = 6 reads; old code added extra reads in `constant`.
-    assert.equal(acceptedP2Reads, 6);
+    // One distance needs the three coordinates once. Two reads of each leave room for another
+    // formula, but not for the constant check on top of it.
+    assert.ok(acceptedP2Reads >= 3 && acceptedP2Reads <= 6, `accepted p[2] reads ${acceptedP2Reads}`);
 
-    // 2. Failing leaf where p[1] already exceeds tolerance: closest(p[2], ...) must be skipped before splitting.
-    // On root visit (before Bernstein split creates plain arrays), p[2] is only read by split() (3 reads: 1 per coord),
-    // NOT by closest(p[2], ...) (+6 reads) or constant (+3 reads).
+    // 2. Failing leaf where p[1] already exceeds the tolerance: the distance of p[2] must be skipped before the split.
+    // At the root the split copies p[2] with one read per coordinate. The pieces hold plain arrays.
     let failingP2Reads: number = 0;
     const bentP2: [number, number, number] = new Proxy<[number, number, number]>([3, 3, 0], {
       get(target, prop): unknown {
@@ -107,7 +133,7 @@ describe("partition", () => {
       1,
     );
     assert.equal(bentPieces.length, 2);
-    // Split reads p[2][0..2] once (3 reads); old code added 6 reads in closest(p[2]) + 3 in constant = 12 reads.
+    // A second distance and a constant check would add to the reads of the split.
     assert.ok(failingP2Reads <= 6, `expected <= 6 reads on skipped p[2], got ${failingP2Reads}`);
 
     // 3. Positive control: coincident endpoints forming a non-constant loop MUST still split!

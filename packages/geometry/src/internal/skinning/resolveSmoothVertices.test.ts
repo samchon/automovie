@@ -23,3 +23,25 @@ test("rounding does not part copies, and a slight edge does", (): void => {
 test("a mesh without normals joins nothing", (): void => {
   assert.deepEqual([...resolveSmoothVertices({ positions, normals: null })], [0, 1, 2, 3, 4, 5, 6]);
 });
+
+test("a normal that changes on one copy of a seam parts that point alone, and its return joins it again", (): void => {
+  // Two points of a texture seam with two copies each.
+  const seam: number[] = [1, 2, 3, 1, 2, 3, 4, 5, 6, 4, 5, 6];
+  const groupsOf = (...normals: number[][]): number[] =>
+    [...resolveSmoothVertices({ positions: seam, normals: normals.flat() })];
+  assert.deepEqual(groupsOf(up, up, up, up), [0, 0, 2, 2]);
+  assert.deepEqual(groupsOf(up, side, up, up), [0, 1, 2, 2]);
+  assert.deepEqual(groupsOf(side, up, up, up), [0, 1, 2, 2]);
+  assert.deepEqual(groupsOf(side, side, up, up), [0, 0, 2, 2]);
+  assert.deepEqual(groupsOf(up, up, up, up), [0, 0, 2, 2]);
+});
+
+test("a chain of slightly turned normals joins only what agrees with the first one of a group", (): void => {
+  // Neighbours in the chain part by 0.8e-6 and its ends by 1.6e-6. Copies agree up to 1e-6.
+  const groupsOf = (turns: readonly number[]): number[] => [...resolveSmoothVertices({
+    positions: positions.slice(0, 9), normals: turns.flatMap((by) => [Math.sin(by), Math.cos(by), 0]),
+  })];
+  assert.deepEqual(groupsOf([0, 0.8e-6, 1.6e-6]), [0, 0, 2]);
+  assert.deepEqual(groupsOf([0.8e-6, 0, 1.6e-6]), [0, 0, 0]);
+  assert.deepEqual(groupsOf([0, 1.6e-6, 0.8e-6]), [0, 1, 0]);
+});

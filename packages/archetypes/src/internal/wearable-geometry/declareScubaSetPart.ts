@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeScubaSet } from "../../models/props/equipment/AutoMovieArchetypeScubaSet";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -142,11 +142,11 @@ export function declareScubaSetPart(
     },
   });
   if (!params.hose) return set;
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     ...set,
     joins: {
       ...set.joins,
-      "second-stageMount": A.fixed(A.ref("hose", "mouth"), A.ref("second-stage", "base")),
+      "second-stageMount": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("hose", "mouth"), AutoMovieArchetypePart.ref("second-stage", "base")),
     },
   });
 }

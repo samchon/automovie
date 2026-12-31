@@ -5,9 +5,9 @@ import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReach";
-import { AutoMovieKinematicsMotionPlaying as Playing } from "../../services/AutoMovieKinematicsMotionPlaying";
-import { AutoMovieKinematicsPoseSolve as Pose } from "../../services/AutoMovieKinematicsPoseSolve";
-import { AutoMovieKinematicsStagingPlaying as Staging } from "../../services/AutoMovieKinematicsStagingPlaying";
+import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
+import { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { AutoMovieKinematicsStagingPlaying } from "../../services/AutoMovieKinematicsStagingPlaying";
 import { acceptStaged } from "../test/acceptStaged";
 import { askPose } from "../test/askPose";
 import { bindPasses } from "../test/bindPasses";
@@ -34,18 +34,18 @@ import { warmPose } from "./warmPose";
 describe("Check dependent slides and driven limits under retiming and rotation", () => {
   const play = (staging: IAutoMovieStaging) => {
     const passes = bindPasses();
-    const played = acceptStaged(Staging.play({
+    const played = acceptStaged(AutoMovieKinematicsStagingPlaying.play({
       staging, passes, continues: null,
       rig: () => { throw new Error("The rigs are declared in place."); },
     }));
-    const player = acceptStaged(Playing.prepare({ motion: played.motion }));
+    const player = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion: played.motion }));
     return {
       at(second: number, side: "left" | "right", body = 0) {
         const sample = player.read({ second, side, rates: true }).bodies[body];
         assert.ok(sample?.type === "present" && sample.rates);
         return sample;
       },
-      findings: () => [...played.findings, ...Staging.report(passes, played).findings],
+      findings: () => [...played.findings, ...AutoMovieKinematicsStagingPlaying.report(passes, played).findings],
     };
   };
 
@@ -192,7 +192,7 @@ describe("Check dependent slides and driven limits under retiming and rotation",
         wishFrame({ id: "wall", of: onBody("reach", "tip"), hold: { z: 1 } }),
       ],
     });
-    const solved = acceptStaged(Pose.solve(askPose(stated)));
+    const solved = acceptStaged(AutoMovieKinematicsPoseSolve.solve(askPose(stated)));
     const pelvis = solved.pose.bodies[0]!;
     assert.ok(pelvis.root.position.z >= 0.3 - TRIAL_SETTING.tolerance.distance);
     assert.equal(pelvis.values.length, 2);
@@ -220,7 +220,7 @@ describe("Check dependent slides and driven limits under retiming and rotation",
       const solids = prepareSolids(stated.staging, order.map(({ id }) => ({
         a: [id, "ball"], b: ["floor", "floor"], gap: 0,
       })));
-      const solved = acceptStaged(Pose.solve(askPose(stated, { solids })));
+      const solved = acceptStaged(AutoMovieKinematicsPoseSolve.solve(askPose(stated, { solids })));
       assert.equal(solved.pose.bodies.length, 5);
       for (const body of solved.pose.bodies)
         near(body.root.position.y, 0.1, TRIAL_SETTING.tolerance.distance, "sphere over the plane");

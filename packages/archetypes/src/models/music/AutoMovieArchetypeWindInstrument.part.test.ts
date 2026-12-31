@@ -6,7 +6,7 @@ import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertMatterMass } from "../../internal/test/parts/assertMatterMass";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeWindInstrument as Wind } from "./AutoMovieArchetypeWindInstrument";
+import { AutoMovieArchetypeWindInstrument } from "./AutoMovieArchetypeWindInstrument";
 
 type Triple = readonly [number, number, number];
 
@@ -72,17 +72,17 @@ function assertKeysAlone(
 }
 
 test("lays the flute part on its joint rings", () =>
-  assertObjectPart(Wind.part({ kind: "flute" }), {
+  assertObjectPart(AutoMovieArchetypeWindInstrument.part({ kind: "flute" }), {
     kg: 0.4,
     size: [0.66, undefined, undefined],
     tolerance: 1e-4,
   }));
 
 test("weighs a flute part of stated sizes by its matter", () =>
-  assertMatterMass(Wind.part({ kind: "flute", length: 0.66 }), 0.4));
+  assertMatterMass(AutoMovieArchetypeWindInstrument.part({ kind: "flute", length: 0.66 }), 0.4));
 
 test("closes each key of the flute part on its own hole and leaves the others open", () =>
-  readObjects({ it: Wind.part({ kind: "flute" }) }, ({ site }) => {
+  readObjects({ it: AutoMovieArchetypeWindInstrument.part({ kind: "flute" }) }, ({ site }) => {
     assertKeysAlone(site, FLUTE_KEYS);
     // The rim lies 1.12 tubes over the ground, the pad is a quarter of a tube thick.
     const { turn } = FLUTE_KEYS["leftKey2"]!;
@@ -97,17 +97,17 @@ test("closes each key of the flute part on its own hole and leaves the others op
 
 // The neck's middle lies 0.6925 m high, and the mouthpiece round it is 1.2 necks wide.
 test("stands the saxophone part on its bow", () =>
-  assertObjectPart(Wind.part({ kind: "saxophone" }), {
+  assertObjectPart(AutoMovieArchetypeWindInstrument.part({ kind: "saxophone" }), {
     kg: 2.5,
     size: [undefined, 0.7075, 0.39],
     tolerance: 2e-3,
   }));
 
 test("weighs a saxophone part of stated sizes by its matter", () =>
-  assertMatterMass(Wind.part({ kind: "saxophone", bodyLength: 0.55 }), 2.5));
+  assertMatterMass(AutoMovieArchetypeWindInstrument.part({ kind: "saxophone", bodyLength: 0.55 }), 2.5));
 
 test("closes each key of the saxophone part toward the body and leaves the others open", () =>
-  readObjects({ it: Wind.part({ kind: "saxophone" }) }, ({ site }) => {
+  readObjects({ it: AutoMovieArchetypeWindInstrument.part({ kind: "saxophone" }) }, ({ site }) => {
     const turn: number = press(0.007, 0.003, 0.033);
     assertKeysAlone(
       site,
@@ -125,7 +125,7 @@ test("closes each key of the saxophone part toward the body and leaves the other
 // The bell's middle lies 16 mm to the left and 71 mm high, the mouthpiece's 16 mm to the right. The
 // bell of 123 mm reaches past both sides of everything else.
 test("stands the trumpet part on its caps and draws its tuning slide", () =>
-  assertObjectPart(Wind.part({ kind: "trumpet" }), {
+  assertObjectPart(AutoMovieArchetypeWindInstrument.part({ kind: "trumpet" }), {
     kg: 1.1,
     size: [0.123, 0.1325, 0.48],
     tolerance: 2e-3,
@@ -133,10 +133,10 @@ test("stands the trumpet part on its caps and draws its tuning slide", () =>
   }));
 
 test("weighs a trumpet part of stated sizes by its matter", () =>
-  assertMatterMass(Wind.part({ kind: "trumpet", length: 0.48 }), 1.1));
+  assertMatterMass(AutoMovieArchetypeWindInstrument.part({ kind: "trumpet", length: 0.48 }), 1.1));
 
 test("presses each valve of the trumpet part alone and leaves its lips and bell", () =>
-  readObjects({ it: Wind.part({ kind: "trumpet" }) }, ({ site }) => {
+  readObjects({ it: AutoMovieArchetypeWindInstrument.part({ kind: "trumpet" }) }, ({ site }) => {
     const valves = ["valve1", "valve2", "valve3"] as const;
     for (const pressed of valves)
       for (const [index, valve] of valves.entries())
@@ -155,14 +155,14 @@ test("presses each valve of the trumpet part alone and leaves its lips and bell"
 
 test("custom woodwinds place the lip plate and bell from independent tube sizes", () =>
   readObjects({
-    flute: Wind.part({
+    flute: AutoMovieArchetypeWindInstrument.part({
       kind: "flute", length: 0.67, diameter: 0.02, keyDiameter: 0.014, kg: 0.46,
-      build: { lip: { ...Wind.BUILD.flute.lip, at: 0.32, height: 0.16 } },
+      build: { lip: { ...AutoMovieArchetypeWindInstrument.BUILD.flute.lip, at: 0.32, height: 0.16 } },
     }),
-    sax: Wind.part({
+    sax: AutoMovieArchetypeWindInstrument.part({
       kind: "saxophone", bodyDiameter: 0.06, bodyLength: 0.47,
       bellDiameter: 0.14, bellLength: 0.19, neckLength: 0.14, kg: 2.7,
-      build: { neck: { ...Wind.BUILD.saxophone.neck, bend: 0.25 } },
+      build: { neck: { ...AutoMovieArchetypeWindInstrument.BUILD.saxophone.neck, bend: 0.25 } },
     }),
   }, ({ site, weigh }) => {
     assertTriple(site("flute", "embouchure").at, [0.2144, 0.0244, 0], "lip plate");
@@ -174,7 +174,7 @@ test("custom woodwinds place the lip plate and bell from independent tube sizes"
 
 test("a trumpet valve stops on its cap at the specified travel", () =>
   readObjects({
-    trumpet: Wind.part({
+    trumpet: AutoMovieArchetypeWindInstrument.part({
       kind: "trumpet", length: 0.5, tubeDiameter: 0.012, valveDiameter: 0.02,
       valveHeight: 0.09, valveSpacing: 0.03, valveTravel: 0.016, kg: 1.16,
       build: { bend: 1.9 },

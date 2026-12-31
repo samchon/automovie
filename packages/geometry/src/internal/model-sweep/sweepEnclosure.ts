@@ -4,6 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { upperSum } from "../shape-separation/upperSum";
+
 // The local box contains the entire shape. Only a strict separating
 // projection can decide a pair that uses one of these enclosures.
 export function sweepEnclosure(
@@ -21,11 +23,12 @@ export function sweepEnclosure(
     halfExtents.x = shape.radius;
     halfExtents.z = shape.radius;
     halfExtents.y =
-      shape.kind === "sphere" ? shape.radius : shape.radius + shape.halfLength;
+      shape.kind === "sphere" ? shape.radius : upperSum(shape.radius, shape.halfLength);
   }
   if (
-    !(Math.min(halfExtents.x, halfExtents.y, halfExtents.z) > 0 &&
-    halfExtents.y < Infinity)
+    Math.min(halfExtents.x, halfExtents.y, halfExtents.z) <= 0 ||
+    // A radius and a half length can overflow in their sum.
+    halfExtents.y === Infinity
   )
     throw new RangeError("No bounded solid extent");
   return {

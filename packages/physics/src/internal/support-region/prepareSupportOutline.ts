@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ISupportOutline } from "./ISupportOutline";
 import type { ISupportRegionProps } from "./ISupportRegionProps";
@@ -15,14 +15,14 @@ import { prepareSupportProjection } from "./prepareSupportProjection";
  */
 export function prepareSupportOutline(
   props: ISupportRegionProps,
-): (force: Vector, twist?: number) => ISupportOutline | IUnbalancedSupport {
+): (force: IAutoMovieVector3, twist?: number) => ISupportOutline | IUnbalancedSupport {
   return prepareSupportProjection<ISupportOutline>(
     props,
     ({ sides, corners }, middle, push) => ({
       success: true,
       edges: sides.map(({ x, z, offset }) => {
-        const normal: Vector = { x, y: -(x * push.x + z * push.z), z };
-        return { normal, offset: offset + V.dot(normal, middle) };
+        const normal: IAutoMovieVector3 = { x, y: -(x * push.x + z * push.z), z };
+        return { normal, offset: offset + AutoMovieGeometryVector3.dot(normal, middle) };
       }),
       corners: corners.map(({ x, z }) => ({
         point: { x: middle.x + x, y: middle.y, z: middle.z + z },

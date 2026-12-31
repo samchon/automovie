@@ -8,14 +8,14 @@ import type {
 } from "@automovie/interface";
 
 import { createLoudnessMeter } from "../loudness-metering/createLoudnessMeter";
-import { masterProductionSound as masterOf } from "./masterProductionSound";
-import { requireProductionSoundMix as renderProductionSound } from "../test/engine/audio/requireProductionSoundMix";
+import * as masterProductionSoundModule from "./masterProductionSound";
+import { requireProductionSoundMix } from "../test/engine/audio/requireProductionSoundMix";
 
 /** The master of a mix that meets its target. */
 function masterProductionSound(
-  props: Parameters<typeof masterOf>[0],
+  props: Parameters<typeof masterProductionSoundModule.masterProductionSound>[0],
 ): IAutoMovieRenderedProductionSound {
-  const master: ReturnType<typeof masterOf> = masterOf(props);
+  const master: ReturnType<typeof masterProductionSoundModule.masterProductionSound> = masterProductionSoundModule.masterProductionSound(props);
   assert.ok(master.success);
   return master.value;
 }
@@ -61,7 +61,7 @@ describe("masterProductionSound", (): void => {
     for (let i: number = 0; i < 96; ++i)
       bed[5 * rate + i] = 10 ** (0.6 / 20) *
         Math.sin((2 * Math.PI * 3000 * i) / rate + 0.3);
-    const loud: IAutoMovieRenderedProductionSound = renderProductionSound({
+    const loud: IAutoMovieRenderedProductionSound = requireProductionSoundMix({
       plan,
       assets: new Map([["bed", bed]]),
     });

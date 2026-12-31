@@ -5,6 +5,7 @@ import type {
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
   IAutoMovieRig,
+  IAutoMovieRigSolid,
   IAutoMovieStagedCurve,
   IAutoMovieStaging,
   IAutoMovieStagingBase,
@@ -539,6 +540,41 @@ describe("A root that a frame or a way carries", (): void => {
     const [last, before] = [read(pieces[1]?.place, 6), read(pieces[1]?.place, 5)];
     assert.ok(last.every((value, c) => Math.abs(value - before[c]!) < 1e-9));
     assert.ok(Math.hypot(last[0]! - 3 * Math.cos((80 * Math.PI) / 180), last[2]! + 3 * Math.sin((80 * Math.PI) / 180)) > 0.5);
+  });
+
+  test("a root on a surface without a bound is told once for its place and once for its attitude, and one on a box is not", (): void => {
+    const [HALF, HIGH]: readonly [number, number] = [4, 0.5];
+    const named = { id: "top", material: "wood", transform: { position: { x: 0, y: -HIGH, z: 0 }, rotation: LEVEL } };
+    const deckOf = (solid: IAutoMovieRigSolid): IAutoMovieRig => ({
+      type: "rig", id: "deck", materials: [{ id: "wood", friction: 0.5 }], links: [{ id: "deck", mass: null, solids: [solid] }],
+    });
+    const corners = [-HALF, HALF].flatMap((x) => [-HIGH, HIGH].flatMap((y) => [-HALF, HALF].map((z) => ({ x, y, z }))));
+    // It is read 2 m above the deck, 1 m beside its middle, and laid down onto its top at 0 m.
+    const onto: IAutoMovieResolvedFrame = {
+      type: "derived", rule: { type: "projected", from: { type: "body", body: "body-0" }, onto: ["body-0"] },
+      of: [{ type: "fixed", body: 0, link: 0, site: -1, transform: { position: { x: 1, y: 2, z: 0 }, rotation: LEVEL } }],
+      bodies: Int32Array.of(0), statements: new Int32Array(0), moment: -1,
+    };
+    const at = (x: number) => ({ position: { x, y: 0, z: 0 }, rotation: LEVEL });
+    const ride = (solid: IAutoMovieRigSolid) => {
+      const answer = AutoMovieKinematicsBaseLaying.lay({
+        ...stageBases([deckOf(solid), FOUR_LEGGED_RIG], [[], []], [
+          { body: 0, from: 0, to: 2, keys: [], root: [[0, at(0)], [2, at(1)]] },
+          { body: 1, from: 0, to: 2, keys: [], in: onto, root: [[0, at(2)], [2, at(2)]] },
+        ], 2), carried: [],
+      });
+      const [deck, rider] = acceptStaged(answer);
+      for (let step: number = 0; step <= 20; ++step) {
+        const [[x], [there, y, z]] = [read(deck?.place, step / 10), read(rider?.place, step / 10)];
+        assert.ok(Math.hypot(there! - x! - 3, y!, z!) < 0.001, `${there} beside ${x} at ${step / 10} s`);
+      }
+      return answer.warnings ?? [];
+    };
+    assert.deepEqual(ride({ ...named, kind: "box", halfExtents: { x: HALF, y: HIGH, z: HALF } }), []);
+    const told = ride({ ...named, kind: "hull", points: corners });
+    assert.deepEqual(told.map(({ kind, value }) => [kind, value]), [["undecided", "0 to 2 s"], ["undecided", "0 to 2 s"]]);
+    for (const track of ["the place of body-1", "the attitude of body-1"])
+      assert.equal(told.filter(({ reason }) => reason.includes(track)).length, 1, track);
   });
 
   test("roots that follow each other or themselves are told, and every body is laid", (): void => {

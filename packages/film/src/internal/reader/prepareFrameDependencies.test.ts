@@ -208,6 +208,45 @@ describe("prepareFrameDependencies (#8001)", (): void => {
     assert.deepEqual(collect(), initial);
   });
 
+  test("a changed record of a file changes only the spans that use the file", (): void => {
+    const dep = { complete: true, digest: "sha256:" + "a".repeat(64) };
+    const shots = ["fonts/hud.ttf", "fonts/sign.ttf", null].map((asset, at) => makeShotBinding({
+      id: `shot${at}`, duration: 1, fonts: asset === null ? [] : [{ kind: "asset", id: "face", asset }],
+    }));
+    const bound = buildBound({
+      entries: shots.map((shot, at) => ({ type: "play" as const, id: `p${at}`, shot })),
+      sequenceDep: dep,
+    });
+    const schedule = scheduleEdit(bound.edit);
+    assert.ok(schedule.success);
+    const plays = new Map([...bound.bindings].map(([id, b]) => [id, makeReader(b)] as const));
+    const playDependencies = new Map([...plays.keys()].map((id) => [id, [dep]] as const));
+    const collect = (records?: readonly (readonly [path: string, digit: string])[]) => {
+      const spans = prepareFrameDependencies({
+        bound: records === undefined ? bound : { ...bound, sequence: { ...bound.sequence, ledger: {
+          production: "film",
+          assets: records.map(([path, digit]) => ({ path, digest: "sha256:" + digit.repeat(64), uses: [] })),
+        } } },
+        schedule: schedule.value, plays, playDependencies, events: [],
+      });
+      assert.ok(spans.length === 3 && spans.every((span) => span.complete));
+      return spans.map((span) => span.identity);
+    };
+    const hud = ["fonts/hud.ttf", "1"] as const;
+    const sign = ["fonts/sign.ttf", "2"] as const;
+    const initial = collect([hud, sign]);
+    const edited = collect([["fonts/hud.ttf", "3"], sign]);
+    assert.notEqual(edited[0], initial[0]);
+    assert.deepEqual(edited.slice(1), initial.slice(1));
+    // Neither an unused record nor an earlier one of the same path is read into a picture.
+    assert.deepEqual(collect([["fonts/hud.ttf", "3"], ["fonts/unused.ttf", "4"], hud, sign]), initial);
+    // Files without a record keep the identity of a sequence without records.
+    assert.deepEqual(collect([]), collect());
+    assert.notEqual(collect()[0], initial[0]);
+    assert.equal(collect()[2], initial[2]);
+    assert.deepEqual(collect([hud, sign]), initial);
+  });
+
   test("keeps literal overlay tuples distinct across the scheduled frame boundary", (): void => {
     const dep = { complete: true, digest: "sha256:" + "a".repeat(64) };
     const base = makeShotBinding({ id: "base", duration: 2 });

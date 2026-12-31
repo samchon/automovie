@@ -1,24 +1,24 @@
 import type {
-  IAutoMovieGarmentDeclaration as D,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieCompilerLocation,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
 import { garmentGroupBodies } from "./garmentGroupBodies";
 
 /** Concatenate each field independently. Keep even a part without panels. */
 export function assembleGarment(
   location: IAutoMovieCompilerLocation | undefined,
-  { id, name = id, density, fabric, spacing, parts, ...tail }: G.IParams,
-): D {
-  const all: G.IPart[] = parts.map((part) =>
-    "part" in part ? G.block(part) : part,
+  { id, name = id, density, fabric, spacing, parts, ...tail }: AutoMovieArchetypeGarment.IParams,
+): IAutoMovieGarmentDeclaration {
+  const all: AutoMovieArchetypeGarment.IPart[] = parts.map((part) =>
+    "part" in part ? AutoMovieArchetypeGarment.block(part) : part,
   );
   all.push(tail);
   // Port keys are public within one block. A sibling can expose the same keys.
-  const stitch = ({ ports, groups, ...body }: D.IGroupBody): D.IGroupBody =>
+  const stitch = ({ ports, groups, ...body }: IAutoMovieGarmentDeclaration.IGroupBody): IAutoMovieGarmentDeclaration.IGroupBody =>
     groups ? { ...body, groups: groups.map(group) } : body;
-  const group = (entry: D.IGroup): D.IGroup => ({
+  const group = (entry: IAutoMovieGarmentDeclaration.IGroup): IAutoMovieGarmentDeclaration.IGroup => ({
     ...entry,
     ...Object.fromEntries(garmentGroupBodies(entry).map(([key, body]) => [key, body && stitch(body)])),
     sections: entry.sections?.map(({ count, each }) => ({ count, each: each.map(stitch) })),

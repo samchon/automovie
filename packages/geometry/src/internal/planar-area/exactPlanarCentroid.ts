@@ -1,9 +1,9 @@
 import { finiteBinary64Grid } from "../binary64/finiteBinary64Grid";
 import {
-  multiplyMotionKeyFractions as multiply,
-  roundMotionKeyFraction as round,
-  scaleMotionKeyFraction as scale,
-  toMotionKeyFraction as exact,
+  multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
+  scaleMotionKeyFraction,
+  toMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import { integerSqrt } from "../exact-polynomials/motionKeyFraction/integerSqrt";
 import { nestedCoordinateRounding } from "../scalar-arithmetic/nestedCoordinateRounding";
@@ -48,14 +48,14 @@ export function exactPlanarCentroid<X extends string | number, Y extends string 
     squares.push(dx * dx + dy * dy);
   }
   if (reach === 0n) return [0, 0, 0];
-  const unit = scale(exact(Math.abs(values[largest]!)), 1n, reach);
-  const doubled = round(scale(multiply(unit, unit), area));
+  const unit = scaleMotionKeyFraction(toMotionKeyFraction(Math.abs(values[largest]!)), 1n, reach);
+  const doubled = roundMotionKeyFraction(scaleMotionKeyFraction(multiplyMotionKeyFractions(unit, unit), area));
   if (flat(abs(area), reach, squares)) {
     const n = BigInt(points.length);
-    return [round(scale(unit, sx, n)), round(scale(unit, sy, n)), doubled];
+    return [roundMotionKeyFraction(scaleMotionKeyFraction(unit, sx, n)), roundMotionKeyFraction(scaleMotionKeyFraction(unit, sy, n)), doubled];
   }
   const divisor = 3n * area;
-  return [round(scale(unit, mx, divisor)) + 0, round(scale(unit, my, divisor)) + 0, doubled];
+  return [roundMotionKeyFraction(scaleMotionKeyFraction(unit, mx, divisor)) + 0, roundMotionKeyFraction(scaleMotionKeyFraction(unit, my, divisor)) + 0, doubled];
 }
 
 function abs(value: bigint): bigint {
@@ -64,7 +64,7 @@ function abs(value: bigint): bigint {
 
 function flat(area: bigint, reach: bigint, squares: readonly bigint[]): boolean {
   if (area === 0n) return true;
-  const coefficient = exact(2 * nestedCoordinateRounding(1));
+  const coefficient = toMotionKeyFraction(2 * nestedCoordinateRounding(1));
   const target = area * coefficient.denominator;
   const weight = reach * coefficient.numerator;
   // Enclose each length to one grid unit at the current precision. Equality

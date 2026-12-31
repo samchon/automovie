@@ -3,17 +3,17 @@ import { test } from "vitest";
 
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeFloorCushion as FloorCushion } from "./AutoMovieArchetypeFloorCushion";
+import { AutoMovieArchetypeFloorCushion } from "./AutoMovieArchetypeFloorCushion";
 
 test("lays a zabuton and stands a pouf with a seat and an edge to carry by", (): void => {
-  readPart(FloorCushion.part(), (zabuton) => {
+  readPart(AutoMovieArchetypeFloorCushion.part(), (zabuton) => {
     zabuton.spans([-0.275, 0, -0.295], [0.275, 0.08, 0.295]);
     assert.ok(Math.abs(zabuton.weigh().mass - 1) <= 1e-9);
     assert.deepEqual(zabuton.sites(), ["edgeGrip", "seat"]);
     zabuton.stands("seat", [0, 0.08, 0.1475], [0, 1, 0]);
     zabuton.stands("edgeGrip", [0.253, 0.04, 0], [1, 0, 0]);
   });
-  readPart(FloorCushion.part({ kind: "pouf" }), (pouf) => {
+  readPart(AutoMovieArchetypeFloorCushion.part({ kind: "pouf" }), (pouf) => {
     assert.ok(Math.abs(pouf.weigh().mass - 5) <= 1e-9);
     assert.deepEqual(pouf.sites(), ["edgeGrip", "seat"]);
     // The flat inside a rounded rim of 10 cm.
@@ -24,7 +24,7 @@ test("lays a zabuton and stands a pouf with a seat and an edge to carry by", ():
 });
 
 test("leans a sitter on the round bolster of a bean bag", (): void =>
-  readPart(FloorCushion.part({ kind: "beanBag" }), (bag) => {
+  readPart(AutoMovieArchetypeFloorCushion.part({ kind: "beanBag" }), (bag) => {
     assert.ok(Math.abs(bag.weigh().mass - 6) <= 1e-9);
     assert.deepEqual(bag.sites(), ["backBolster", "edgeGrip", "seat"]);
     bag.stands("seat", [0, 0.3, 0.288], [0, 1, 0]);
@@ -35,7 +35,7 @@ test("leans a sitter on the round bolster of a bean bag", (): void =>
   }));
 
 test("lets the crown of a bean bag down under a sitter", (): void =>
-  readPart(FloorCushion.part({ kind: "beanBag", sink: 0.08 }), (bag) => {
+  readPart(AutoMovieArchetypeFloorCushion.part({ kind: "beanBag", sink: 0.08 }), (bag) => {
     for (const port of ["seat", "backBolster"])
       bag.shifts(port, { bolsterSink: 0.08 }, [0, -0.08, 0]);
     bag.shifts("edgeGrip", { bolsterSink: 0.08 }, [0, 0, 0]);
@@ -44,10 +44,10 @@ test("lets the crown of a bean bag down under a sitter", (): void =>
   }));
 
 test("refuses a bean bag without a height", (): void =>
-  refusePart(FloorCushion.part({ kind: "beanBag", height: 0 }), /heights must increase/));
+  refusePart(AutoMovieArchetypeFloorCushion.part({ kind: "beanBag", height: 0 }), /heights must increase/));
 
 test("a custom cover splits and carries at the seam below its widest ring", () =>
-  readPart(FloorCushion.part({
+  readPart(AutoMovieArchetypeFloorCushion.part({
     kind: "beanBag",
     diameter: 1, height: 0.4, handleReach: 0.07, handleThickness: 0.02,
     mass: 7.5, sink: 0.09,

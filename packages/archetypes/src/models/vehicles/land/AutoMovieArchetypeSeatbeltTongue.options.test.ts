@@ -7,7 +7,7 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeSeatbeltTongue as Tongue } from "./AutoMovieArchetypeSeatbeltTongue";
+import { AutoMovieArchetypeSeatbeltTongue } from "./AutoMovieArchetypeSeatbeltTongue";
 
 test("belt tongue sizes the steel blade and slot ribs independently of the moulded grip", () => {
   const sizes = {
@@ -16,7 +16,7 @@ test("belt tongue sizes the steel blade and slot ribs independently of the mould
     gripHeight: 0.024, gripThickness: 0.016, slotWidth: 0.056, slotHeight: 0.008, slotRib: 0.005,
     mass: 0.071,
   };
-  const fixture = openPartFixture({ tongue: Tongue.part(sizes) });
+  const fixture = openPartFixture({ tongue: AutoMovieArchetypeSeatbeltTongue.part(sizes) });
   try {
     const scene = requireArchetypeFixture(fixture.compiler.parts.appearance("tongue"));
     const plate = scene.parts.filter(({ id }) => id.includes("body-plate"));
@@ -30,5 +30,5 @@ test("belt tongue sizes the steel blade and slot ribs independently of the mould
   } finally {
     fixture.close();
   }
-  refusePart(Tongue.part({ ...sizes, thickness: 0 }), /positive/);
+  refusePart(AutoMovieArchetypeSeatbeltTongue.part({ ...sizes, thickness: 0 }), /positive/);
 });

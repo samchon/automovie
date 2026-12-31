@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeWheelModule as Wheel } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
-import { AutoMovieArchetypeRunner as Runner } from "../../templates/AutoMovieArchetypeRunner";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
+import { AutoMovieArchetypeRunner } from "../../templates/AutoMovieArchetypeRunner";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
@@ -11,7 +11,7 @@ import { PART_FRAMES } from "./PART_FRAMES";
 import { partPort } from "./partPort";
 
 /** The opposed wheel mounts on a steerable or fixed beam. */
-export function runnerAxle(params: Wheel.IPairedAxleParams): IAutoMoviePartAssembly {
+export function runnerAxle(params: AutoMovieArchetypeWheelModule.IPairedAxleParams): IAutoMoviePartAssembly {
   const track = params.track ?? 1.0;
   const carrierWidth = params.carrierWidth ?? 2.0;
   const carrierHeight = params.carrierHeight ?? 0.02;
@@ -22,7 +22,7 @@ export function runnerAxle(params: Wheel.IPairedAxleParams): IAutoMoviePartAssem
   const halfHeight = scaled(0.5, carrierHeight);
   const negHalfHeight = scaled(-0.5, carrierHeight);
 
-  const carrier: IAutoMoviePartLeaf = A.leaf({
+  const carrier: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: {
         type: "box",
@@ -43,24 +43,24 @@ export function runnerAxle(params: Wheel.IPairedAxleParams): IAutoMoviePartAssem
   });
 
   // The kingpin stands upright and carries a level axle that points out of the vehicle.
-  const leftKnuckle = A.frame({
+  const leftKnuckle = AutoMovieArchetypePart.frame({
     kingpin: partPort([0, 0, 0], "base"),
     axle: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_X_ROLL),
   });
-  const rightKnuckle = A.frame({
+  const rightKnuckle = AutoMovieArchetypePart.frame({
     kingpin: partPort([0, 0, 0], "base"),
     axle: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_NEG_X_ROLL),
   });
 
-  const pivot = (side: string, part: ReturnType<typeof A.frame>) => ({
-    part, at: A.ref("carrier", side), demand: { mount: "kingpin" },
+  const pivot = (side: string, part: ReturnType<typeof AutoMovieArchetypePart.frame>) => ({
+    part, at: AutoMovieArchetypePart.ref("carrier", side), demand: { mount: "kingpin" },
     ...(params.steerRange === undefined ? { joinName: side + "Hold" } : {
       joinName: side + "Steer", joint: { type: "hinge" as const, range: params.steerRange },
     }),
   });
   const wheel = (side: "left" | "right") => ({
-    part: params[side] ?? Wheel.compose(),
-    at: A.ref(side + "Knuckle", "axle"),
+    part: params[side] ?? AutoMovieArchetypeWheelModule.compose(),
+    at: AutoMovieArchetypePart.ref(side + "Knuckle", "axle"),
     joinName: side + "Mount",
     demand: { mount: "base", ports: { mark: {} }, controls: { spin: { unit: "degrees" as const } } },
     publish: {
@@ -69,7 +69,7 @@ export function runnerAxle(params: Wheel.IPairedAxleParams): IAutoMoviePartAssem
       ...(rolling ? { bands: { [side + "Road"]: "road" } } : {}),
     },
   });
-  const axle = Runner.part({
+  const axle = AutoMovieArchetypeRunner.part({
     base: "carrier",
     body: carrier,
     gear: {
@@ -78,7 +78,7 @@ export function runnerAxle(params: Wheel.IPairedAxleParams): IAutoMoviePartAssem
       left: wheel("left"),
       right: wheel("right"),
     },
-    ports: { base: A.ref("carrier", "base"), top: A.ref("carrier", "top") },
+    ports: { base: AutoMovieArchetypePart.ref("carrier", "base"), top: AutoMovieArchetypePart.ref("carrier", "top") },
   });
   const pairs: [string, string][] = [["leftSpin", "rightSpin"]];
   if (params.steerRange !== undefined) pairs.push(["leftSteer", "rightSteer"]);

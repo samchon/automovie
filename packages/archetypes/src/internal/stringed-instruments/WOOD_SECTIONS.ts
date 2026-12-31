@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -14,7 +14,7 @@ export const WOOD_SECTIONS = {
   roundedBack<D extends string>(row: Row<D>) {
     const { y, right, left, face, back } = sides(row);
     const middle = mix(0.5, back, face);
-    return Sketch.section<D>(y, [
+    return AutoMovieArchetypeSketch.section<D>(y, [
       { point: [right, face], corner: true },
       { point: [left, face], corner: true },
       {
@@ -33,7 +33,7 @@ export const WOOD_SECTIONS = {
     const { y, right, left, face, back } = sides(row);
     const edge = mix(0.68, back, face);
     const shoulder = mix(0.93, back, face);
-    return Sketch.section<D>(y, [
+    return AutoMovieArchetypeSketch.section<D>(y, [
       { point: [left, back], corner: true },
       { point: [right, back], corner: true },
       { point: [right, edge], corner: true },
@@ -51,7 +51,7 @@ export const WOOD_SECTIONS = {
     const corner = (across: IDetailForm.Length<D>, out: IDetailForm.Length<D>) =>
       ({ point: [across, out] as const, corner: true });
     const inside = (side: IDetailForm.Length<D>) => scaled(0.62, side);
-    return Sketch.section<D>(y, [
+    return AutoMovieArchetypeSketch.section<D>(y, [
       corner(right, mix(0.12, back, face)),
       corner(right, face),
       corner(inside(right), face),

@@ -1,32 +1,31 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { add as addTuple } from "../../internal/vectors/tuple3/add";
-import { combine as combineTuple } from "../../internal/vectors/tuple3/combine";
-import { cross as crossTuple } from "../../internal/vectors/tuple3/cross";
-import { distance as distanceTuple } from "../../internal/vectors/tuple3/distance";
-import { dot as dotTuple } from "../../internal/vectors/tuple3/dot";
-import { norm as normTuple } from "../../internal/vectors/tuple3/norm";
-import { prepareSolve3 as prepareSolve3Tuple } from "../../internal/vectors/tuple3/prepareSolve3";
-import { rotate as rotateTuple } from "../../internal/vectors/tuple3/rotate";
-import { scale as scaleTuple } from "../../internal/vectors/tuple3/scale";
-import { solve2 as solve2Tuple } from "../../internal/vectors/tuple3/solve2";
-import { solve3 as solve3Tuple } from "../../internal/vectors/tuple3/solve3";
-import { sub as subTuple } from "../../internal/vectors/tuple3/sub";
-import { sum as sumTuple } from "../../internal/vectors/tuple3/sum";
-import { unit as unitTuple } from "../../internal/vectors/tuple3/unit";
+import * as addModule from "../../internal/vectors/tuple3/add";
+import * as combineModule from "../../internal/vectors/tuple3/combine";
+import * as crossModule from "../../internal/vectors/tuple3/cross";
+import * as distanceModule from "../../internal/vectors/tuple3/distance";
+import * as dotModule from "../../internal/vectors/tuple3/dot";
+import * as normModule from "../../internal/vectors/tuple3/norm";
+import * as prepareSolve3Module from "../../internal/vectors/tuple3/prepareSolve3";
+import * as rotateModule from "../../internal/vectors/tuple3/rotate";
+import * as scaleModule from "../../internal/vectors/tuple3/scale";
+import * as solve2Module from "../../internal/vectors/tuple3/solve2";
+import * as solve3Module from "../../internal/vectors/tuple3/solve3";
+import * as subModule from "../../internal/vectors/tuple3/sub";
+import * as sumModule from "../../internal/vectors/tuple3/sum";
+import * as unitModule from "../../internal/vectors/tuple3/unit";
 
 /**
- * The vector algebra the solid operators share: world vectors in millimetres as
- * fixed triples, and the 3 by 3 and 2 by 2 linear solves their Newton steps
- * take.
+ * The vector algebra the solid operators share: vectors as fixed triples in the
+ * unit of the caller, and the 3 by 3 and 2 by 2 linear solves their Newton
+ * steps take.
  *
- * Inputs are read without mutation; vector results are fresh tuples. The fixed
- * 2 by 2 and 3 by 3 solves use Cramer's rule, and the general solve uses
- * partial-pivot Gaussian elimination. Their relative rejection tests identify
- * numerically small determinants or pivots, not exact rank or a certified error
- * bound. Callers supply finite, consistently scaled values whose intermediate
- * products remain representable, and decide what a null solve means for the
- * contact or chart they are constructing.
+ * Inputs are read without mutation; vector results are fresh tuples. The solves
+ * use Cramer's rule. Where a row is very large or very small, they first scale
+ * rows and columns by powers of two. They return null when the determinant is
+ * no greater than its own rounding, which bounds neither the exact rank nor the
+ * error of a solution. The caller decides what null means for the contact or
+ * chart it is constructing.
  */
 export namespace AutoMovieGeometrySolidVector {
   /**
@@ -40,7 +39,7 @@ export namespace AutoMovieGeometrySolidVector {
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    return addTuple(a, b);
+    return addModule.add(a, b);
   }
 
   /**
@@ -54,7 +53,7 @@ export namespace AutoMovieGeometrySolidVector {
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    return subTuple(a, b);
+    return subModule.sub(a, b);
   }
 
   /**
@@ -68,7 +67,7 @@ export namespace AutoMovieGeometrySolidVector {
     a: Readonly<AutoMovieVector3Tuple>,
     k: number,
   ): AutoMovieVector3Tuple {
-    return scaleTuple(a, k);
+    return scaleModule.scale(a, k);
   }
 
   /**
@@ -80,7 +79,7 @@ export namespace AutoMovieGeometrySolidVector {
   export function combine(
     terms: readonly (readonly [number, Readonly<AutoMovieVector3Tuple>])[],
   ): AutoMovieVector3Tuple {
-    return combineTuple(terms);
+    return combineModule.combine(terms);
   }
 
   /**
@@ -94,7 +93,7 @@ export namespace AutoMovieGeometrySolidVector {
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): number {
-    return dotTuple(a, b);
+    return dotModule.dot(a, b);
   }
 
   /**
@@ -108,7 +107,7 @@ export namespace AutoMovieGeometrySolidVector {
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    return crossTuple(a, b);
+    return crossModule.cross(a, b);
   }
 
   /**
@@ -125,7 +124,7 @@ export namespace AutoMovieGeometrySolidVector {
     axis: Readonly<AutoMovieVector3Tuple>,
     angle: number,
   ): AutoMovieVector3Tuple {
-    return rotateTuple(a, axis, angle);
+    return rotateModule.rotate(a, axis, angle);
   }
 
   /**
@@ -137,7 +136,7 @@ export namespace AutoMovieGeometrySolidVector {
   export function sum(
     ...vectors: readonly Readonly<AutoMovieVector3Tuple>[]
   ): AutoMovieVector3Tuple {
-    return sumTuple(...vectors);
+    return sumModule.sum(...vectors);
   }
 
   /**
@@ -151,7 +150,7 @@ export namespace AutoMovieGeometrySolidVector {
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): number {
-    return distanceTuple(a, b);
+    return distanceModule.distance(a, b);
   }
 
   /**
@@ -161,7 +160,7 @@ export namespace AutoMovieGeometrySolidVector {
    * @returns `|a|`.
    */
   export function norm(a: Readonly<AutoMovieVector3Tuple>): number {
-    return normTuple(a);
+    return normModule.norm(a);
   }
 
   /**
@@ -173,7 +172,7 @@ export namespace AutoMovieGeometrySolidVector {
   export function unit(
     a: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple | null {
-    return unitTuple(a);
+    return unitModule.unit(a);
   }
 
   /**
@@ -190,7 +189,7 @@ export namespace AutoMovieGeometrySolidVector {
     c1: Readonly<AutoMovieVector3Tuple>,
     c2: Readonly<AutoMovieVector3Tuple>,
   ): ((b: Readonly<AutoMovieVector3Tuple>) => AutoMovieVector3Tuple) | null {
-    return prepareSolve3Tuple(c0, c1, c2);
+    return prepareSolve3Module.prepareSolve3(c0, c1, c2);
   }
 
   /**
@@ -202,7 +201,8 @@ export namespace AutoMovieGeometrySolidVector {
    * @param c2 Third column.
    * @param b Right-hand side.
    * @returns `x`, or null when the determinant is no greater than its own
-   *   rounding, taken from the columns' lengths (the columns are coplanar).
+   *   rounding, taken from the columns' lengths. The columns are then coplanar
+   *   or too near to it to tell.
    */
   export function solve3(
     c0: Readonly<AutoMovieVector3Tuple>,
@@ -210,7 +210,7 @@ export namespace AutoMovieGeometrySolidVector {
     c2: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple | null {
-    return solve3Tuple(c0, c1, c2, b);
+    return solve3Module.solve3(c0, c1, c2, b);
   }
 
   /**
@@ -232,6 +232,6 @@ export namespace AutoMovieGeometrySolidVector {
     d: number,
     r: readonly [number, number],
   ): [number, number] | null {
-    return solve2Tuple(a, b, c, d, r);
+    return solve2Module.solve2(a, b, c, d, r);
   }
 }

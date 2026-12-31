@@ -2,7 +2,7 @@ import type { IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { IAutoMovieHumanPartFactories as Factories } from "../../../model";
+import type { IAutoMovieHumanPartFactories } from "../../../model";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
 import { createHumanPerson } from "../../measure-estimate/createHumanPerson";
@@ -25,18 +25,18 @@ test.each([16, 32])("Reject nonfinite registered sections before spline preparat
     const notes: IAutoMovieConstructionDiagnostic[] = [];
     const invalid = edits[i % edits.length]!;
     const calls: string[] = [];
-    const factories: Factories = { features: {
-      skull: { region: "skull", revision: "1", prepare({ anatomical }: Factories.IFeatureInput<"skull">) {
+    const factories: IAutoMovieHumanPartFactories = { features: {
+      skull: { region: "skull", revision: "1", prepare({ anatomical }: IAutoMovieHumanPartFactories.IFeatureInput<"skull">) {
         calls.push("skull");
         return { mastoid: { ...anatomical().mastoid!, ...invalid } };
       } },
-      face: { region: "face", revision: "1", prepare({ anatomical }: Factories.IFeatureInput<"face">) {
+      face: { region: "face", revision: "1", prepare({ anatomical }: IAutoMovieHumanPartFactories.IFeatureInput<"face">) {
         calls.push("face");
         const profile = anatomical();
         assert.equal(profile, anatomical());
         return { ...profile, chin: { ...profile.chin!, height: 0.05 + i / 1000 } };
       } },
-      brow: { region: "brow", revision: "1", prepare({ anatomical }: Factories.IFeatureInput<"brow">) {
+      brow: { region: "brow", revision: "1", prepare({ anatomical }: IAutoMovieHumanPartFactories.IFeatureInput<"brow">) {
         calls.push("brow");
         const profile = anatomical();
         return { ...profile, browRidge: { ...profile.browRidge!, ...invalid } };

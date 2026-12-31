@@ -8,7 +8,10 @@ export function binomialCoefficient(
   k: number,
   row?: Float64Array,
 ): number {
-  if (row !== undefined) row[0] = row[n] = 1;
+  if (row !== undefined) {
+    row[n] = 1;
+    row[0] = 1;
+  }
   const count: number = Math.min(k, n - k);
   let coefficient: number = 1;
   for (let i: number = 1; i <= count; ++i) {
@@ -17,7 +20,10 @@ export function binomialCoefficient(
     const product: number = coefficient * (n - i + 1);
     if (product <= Number.MAX_SAFE_INTEGER) {
       coefficient = product / i;
-      if (row !== undefined) row[i] = row[n - i] = coefficient;
+      if (row !== undefined) {
+        row[n - i] = coefficient;
+        row[i] = coefficient;
+      }
       continue;
     }
     let exact: bigint = BigInt(coefficient);
@@ -28,7 +34,10 @@ export function binomialCoefficient(
         row?.fill(Infinity, j, n - j + 1);
         return Infinity;
       }
-      if (row !== undefined) row[j] = row[n - j] = Number(exact);
+      if (row !== undefined) {
+        row[n - j] = Number(exact);
+        row[j] = row[n - j]!;
+      }
     }
     return Number(exact);
   }

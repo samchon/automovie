@@ -7,19 +7,19 @@ import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePaper as Paper } from "./AutoMovieArchetypePaper";
+import { AutoMovieArchetypePaper } from "./AutoMovieArchetypePaper";
 
 test("lays the reference sheet of paper flat at its size and mass", () =>
-  assertObjectPart(Paper.part(), { kg: 0.00499, size: [0.21, 0.0001, 0.297] }));
+  assertObjectPart(AutoMovieArchetypePaper.part(), { kg: 0.00499, size: [0.21, 0.0001, 0.297] }));
 
 test.each([2, 3, 4])("lays a map of %i panels down and turns each of its folds", (panels) =>
-  assertObjectPart(Paper.part({ format: "foldedMap", panels }), {
+  assertObjectPart(AutoMovieArchetypePaper.part({ format: "foldedMap", panels }), {
     kg: 0.089,
     size: [0.11, 0.007, 0.25],
   }));
 
 test("unfolds a map of three panels onto one plane", () =>
-  readObjects({ map: Paper.part({ format: "foldedMap", panels: 3 }) }, ({ site }) => {
+  readObjects({ map: AutoMovieArchetypePaper.part({ format: "foldedMap", panels: 3 }) }, ({ site }) => {
     assertTriple(site("map", "face").at, [0, 0.007, 0], "folded");
     assertTriple(site("map", "foldEdge").at, [0.055, 0.007 * (5 / 6), 0], "free edge at +X");
     const flat = { fold: 180, "fold-2": 180 };
@@ -34,7 +34,7 @@ test("unfolds a map of three panels onto one plane", () =>
   }));
 
 test("draws the sizes of a sheet of paper", () =>
-  assertDrawnSizes((drawn) => Paper.part(drawn), {
+  assertDrawnSizes((drawn) => AutoMovieArchetypePaper.part(drawn), {
     width: { band: trialBand(0.1, 0.3), read: ({ extent }) => extent.max.x - extent.min.x },
     length: { band: trialBand(0.15, 0.42), read: ({ extent }) => extent.max.z - extent.min.z },
     thickness: { band: trialBand(0.00008, 0.0003), read: ({ site }) => site("face")[1] },
@@ -47,8 +47,8 @@ test("draws the sizes of a sheet of paper", () =>
 test("weighs a sheet and a map of the reference sizes by their paper", () =>
   readObjects(
     {
-      sheet: Paper.part({ width: 0.21 }),
-      map: Paper.part({ format: "foldedMap", thickness: 0.007, panels: 4 }),
+      sheet: AutoMovieArchetypePaper.part({ width: 0.21 }),
+      map: AutoMovieArchetypePaper.part({ format: "foldedMap", thickness: 0.007, panels: 4 }),
     },
     ({ weigh }) => {
       for (const [id, kg] of [["sheet", 0.00499], ["map", 0.089]] as const) {
@@ -60,8 +60,8 @@ test("weighs a sheet and a map of the reference sizes by their paper", () =>
 
 test("binds measured sheet to sheet in Paper", () => {
   const sheet = { fabric: { bending: 0.00003, shear: 36 }, source: "sheet test" };
-  const part = Paper.part({ sheet });
-  const map = Paper.part({ format: "foldedMap", panels: 3 });
+  const part = AutoMovieArchetypePaper.part({ sheet });
+  const map = AutoMovieArchetypePaper.part({ format: "foldedMap", panels: 3 });
   assert.deepEqual(partYields(map), {});
   readObjects({ part, map }, ({ site }) => {
     assertTriple(site("part", "face").at, [0, 0.0001, 0], "measured face");
@@ -80,5 +80,5 @@ test("binds measured sheet to sheet in Paper", () => {
     assert.equal(value.source, sheet.source);
     assert.equal(new Set(value.held).size, 1);
   }
-  assert.deepEqual(Object.keys(partYields(Paper.part())), []);
+  assert.deepEqual(Object.keys(partYields(AutoMovieArchetypePaper.part())), []);
 });

@@ -111,7 +111,7 @@ export function projectPhysicalShapeToXY(
 
   function project(): IAutoMovieVector2[] {
     if (shape.kind === "sphere") {
-      if (!(reach > 0)) return [];
+      if (reach <= 0) return [];
       const cx: number = centers[0]!.x;
       const cy: number = centers[0]!.y;
       const ring: IAutoMovieVector2[] = new Array<IAutoMovieVector2>(

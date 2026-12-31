@@ -7,15 +7,15 @@ import { assertPieceColors } from "../../../internal/test/archetypes/assertPiece
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeSketch as Sketch } from "../../core/AutoMovieArchetypeSketch";
-import { AutoMovieArchetypeRelayBaton as RelayBaton } from "./AutoMovieArchetypeRelayBaton";
+import { AutoMovieArchetypeSketch } from "../../core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeRelayBaton } from "./AutoMovieArchetypeRelayBaton";
 
 test("keeps the bore, hand span and chosen material under a turned rim", () => {
-  const drawing = { ...Sketch.revolve([
+  const drawing = { ...AutoMovieArchetypeSketch.revolve([
     { x: 0.014, y: 0 }, { x: 0.017, y: 0 }, { x: 0.017, y: 0.308 },
     { x: 0.015, y: 0.31 }, { x: 0.014, y: 0.31 },
   ]), closed: true as const };
-  const part = RelayBaton.part({
+  const part = AutoMovieArchetypeRelayBaton.part({
     color: "#124563",
     diameter: 0.034, length: 0.31, wall: 0.003, massKg: 0.083, material: "steel", drawing,
   });

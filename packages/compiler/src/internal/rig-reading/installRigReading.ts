@@ -1,11 +1,14 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieCompilerQueryContext, IAutoMovieStagingResult } from "@automovie/interface";
+import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 
 import type { AutoMovieCompilerRigReading } from "../../services/AutoMovieCompilerRigReading";
 import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
 import type { IDeclarationKey } from "./IDeclarationKey";
+import type { IGroundPlacement } from "./IGroundPlacement";
 import type { IMadeRig } from "./IMadeRig";
 import { distinctFindings } from "./distinctFindings";
 import { errorsOf } from "./errorsOf";
+import { isKeyOf } from "./isKeyOf";
 import { layDrawn } from "./layDrawn";
 import { readDrawn } from "./readDrawn";
 import { readRig } from "./readRig";
@@ -16,41 +19,49 @@ import { rigAnswer } from "./rigAnswer";
  */
 export function installRigReading(
   props: AutoMovieCompilerRigReading.IProps,
-): AutoMovieCompilerRigReading.IRead {
+): {
+  readonly rig: AutoMovieCompilerRigReading.IRead;
+  readonly placements: (
+    context: IAutoMovieCompilerQueryContext, key: IDeclarationKey<"environment">,
+  ) => readonly IGroundPlacement[];
+} {
   const readers = props.readers ?? {};
   const drawnReaders = props.drawn ?? {};
-  const deferAdmit: boolean = props.admit !== undefined;
   // The place that names the declaration is no part of the key, so all uses share one record.
   const identity = (key: IDeclarationKey): string => JSON.stringify([
     key.target,
     scopedDeclarationKey(key.id, key.scope ?? []),
   ]);
-  const admitRig = (
-    context: Parameters<AutoMovieCompilerRigReading.IRead>[0],
-    result: IAutoMovieStagingResult<IMadeRig, IMadeRig | null>,
-  ): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> => {
-    if (!deferAdmit || result.value === null) return result;
-    const admitted = props.admit!(context, result.value);
-    const errors = errorsOf(admitted);
-    const warnings = admitted.warnings ?? [];
-    if (errors.length === 0 && warnings.length === 0) return result;
-    return rigAnswer(
-      result.value,
-      distinctFindings([...errorsOf(result), ...errors]),
-      distinctFindings([...(result.warnings ?? []), ...warnings]),
-    );
-  };
+  const options = { readers, admit: props.admit, resolveReader: props.resolveReader };
+  // Keep rest frames and physical data in one source record. Only a staging
+  // that binds a replacement needs the frames when a movable prop moves.
+  const ground = props.records.record({
+    name: "rigReading.ground",
+    settled: true,
+    identity,
+    compute: (context, key: IDeclarationKey<"environment">) => {
+      const made = readRig(context, key, options);
+      return rigAnswer(
+        { rig: made.value, placements: made.placements ?? [] },
+        errorsOf(made),
+        made.warnings ?? [],
+      );
+    },
+  });
+  // Admit the declaration before any measurement can replace a stated
+  // offset. Both kinds of request then share the same admission and faults.
   const read = props.records.record({
     name: "rigReading.rig",
     settled: true,
     identity,
-    compute: (context, key: IDeclarationKey) =>
-      readRig(context, key, {
-        readers,
-        admit: props.admit,
-        resolveReader: props.resolveReader,
-        skipAdmit: deferAdmit,
-      }),
+    compute: (context, key: IDeclarationKey): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> => {
+      if (!isKeyOf(key, "environment")) return readRig(context, key, options);
+      const result = ground(context, key);
+      const rig = result.value?.rig;
+      if (!rig)
+        return { success: false, value: null, errors: errorsOf(result), warnings: result.warnings ?? [] };
+      return rigAnswer(rig, errorsOf(result), result.warnings ?? []);
+    },
   });
   // The drawing changes without the rig, so what is measured on it has a record of its own.
   const drawn = props.records.record({
@@ -60,7 +71,8 @@ export function installRigReading(
     compute: (context, key: IDeclarationKey) =>
       readDrawn(context, key, read(context, key).value, drawnReaders),
   });
-  // Keep the merged rig without `location` so downstream admission receives a kept handle.
+  // Retain the measured view separately. The staging binds these distances
+  // to its admitted link numbers without changing the declaration record.
   const withDrawn = props.records.record({
     name: "rigReading.withDrawn",
     settled: true,
@@ -77,19 +89,22 @@ export function installRigReading(
       const merged: IMadeRig = links === made.value.links
         ? made.value
         : { ...made.value, links };
-      return admitRig(
-        context,
-        rigAnswer(
-          merged,
-          distinctFindings([...errorsOf(made), ...errorsOf(far)]),
-          far.warnings?.length
-            ? distinctFindings([...(made.warnings ?? []), ...far.warnings])
-            : (made.warnings ?? []),
-        ),
+      // An external reader can supply an invalid distance. Preserve the
+      // admission findings even when the caller never opens a staging.
+      const valid = links === made.value.links || links.every(({ drawn }, index) =>
+        drawn === undefined || Object.is(drawn, made.value!.links[index]!.drawn) || drawn >= 0);
+      const rejected = valid ? undefined
+        : props.admit?.(context, merged) ?? AutoMovieKinematicsRigAdmission.admit({ rig: merged });
+      return rigAnswer(
+        merged,
+        distinctFindings([...errorsOf(made), ...errorsOf(far), ...(rejected ? errorsOf(rejected) : [])]),
+        far.warnings?.length || rejected?.warnings?.length
+          ? distinctFindings([...(made.warnings ?? []), ...(far.warnings ?? []), ...(rejected?.warnings ?? [])])
+          : (made.warnings ?? []),
       );
     },
   });
-  return (context, { target, id, scope, location }, options) => {
+  const rig: AutoMovieCompilerRigReading.IRead = (context, { target, id, scope, location }, options) => {
     const key: IDeclarationKey = {
       target,
       id,
@@ -107,8 +122,6 @@ export function installRigReading(
       (base.value.relations?.length ?? 0) > 0
     ) {
       base = withDrawn(context, key);
-    } else if (!needDrawn) {
-      base = admitRig(context, base);
     }
     if (base.value === null)
       return { success: false, value: null, errors: errorsOf(base), warnings: base.warnings ?? [] };
@@ -118,5 +131,9 @@ export function installRigReading(
       errorsOf(base),
       base.warnings ?? [],
     );
+  };
+  return {
+    rig,
+    placements: (context, key) => ground(context, key).value?.placements ?? [],
   };
 }

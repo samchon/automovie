@@ -80,17 +80,18 @@ export function prepareGroundImprint(
     spacing,
   );
 
+  // A contact is posed only from its start on, so those that wait hold no body.
   interface ICursor {
-    readonly list: readonly IImprintEvent[];
-    pos: number;
+    readonly events: Generator<IImprintEvent, undefined, undefined>;
     readonly contact: number;
+    /** Film second of the next event. */
+    time: number;
+    /** The next event, or null before the contact starts. */
+    next: IImprintEvent | null;
   }
   const heap: ICursor[] = [];
-  const before = (a: ICursor, b: ICursor): boolean => {
-    const ea: IImprintEvent = a.list[a.pos]!;
-    const eb: IImprintEvent = b.list[b.pos]!;
-    return ea.time < eb.time || (ea.time === eb.time && a.contact < b.contact);
-  };
+  const before = (a: ICursor, b: ICursor): boolean =>
+    a.time < b.time || (a.time === b.time && a.contact < b.contact);
   const siftUp = (idx: number): void => {
     while (idx > 0) {
       const parent: number = (idx - 1) >> 1;
@@ -139,13 +140,14 @@ export function prepareGroundImprint(
         "State the load downwards.",
       );
     if (warnings.length === before) {
-      const list: readonly IImprintEvent[] = listImprintEvents(contact, index, spacing);
-      if (list.length > 0) {
-        heap.push({ list, pos: 0, contact: index });
-        siftUp(heap.length - 1);
-      }
+      heap.push({
+        events: listImprintEvents(contact, index, spacing),
+        contact: index,
+        time: contact.start,
+        next: null,
+      });
+      siftUp(heap.length - 1);
     }
-
   }
   const changed: Set<IImprintColumn> = new Set();
   const prints: AutoMovieGeometryGroundImprint.IPrint[] = [];
@@ -177,8 +179,11 @@ export function prepareGroundImprint(
 
   while (heap.length > 0) {
     const top: ICursor = heap[0]!;
-    const { time, contact, surface }: IImprintEvent = top.list[top.pos++]!;
-    if (top.pos < top.list.length) {
+    const { time, contact, surface }: IImprintEvent = top.next ?? takeEvent(top.events);
+    // A contact ends with its leaving, so another event follows every pose.
+    if (surface !== null) {
+      top.next = takeEvent(top.events);
+      top.time = top.next.time;
       siftDown(0);
     } else {
       const last: ICursor = heap.pop()!;
@@ -321,4 +326,9 @@ export function prepareGroundImprint(
     },
     ...(warnings.length > 0 ? { warnings } : {}),
   };
+}
+
+/** The next event of a contact that has not left yet. */
+function takeEvent(events: Generator<IImprintEvent, undefined, undefined>): IImprintEvent {
+  return events.next().value!;
 }

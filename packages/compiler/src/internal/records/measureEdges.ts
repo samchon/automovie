@@ -24,7 +24,7 @@ export function measureEdges(
         ? DIGEST_LENGTH
         : (edge.digest?.length ?? 0);
       bytes +=
-        8 * 9 + 2 * (edge.collection.length +
+        8 * 10 + 2 * (edge.collection.length +
         (edge.id?.length ??
         0) +
         digestLength);

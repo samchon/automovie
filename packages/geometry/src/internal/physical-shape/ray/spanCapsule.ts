@@ -4,8 +4,12 @@ import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { finiteBinary64Grid } from "../../binary64/finiteBinary64Grid";
 import type { ISeparationGap } from "../../shape-separation/ISeparationGap";
 import { compareSeparationGaps } from "../../shape-separation/compareSeparationGaps";
-import { rayEntryError } from "./rayEntryError";
+import { upperSum } from "../../shape-separation/upperSum";
+import * as zero from "../../vectors/vector3/ZERO";
 import type { IPhysicalShapeRaySpan } from "./IPhysicalShapeRaySpan";
+import type { IRayLine } from "./IRayLine";
+import { missesBall } from "./missesBall";
+import { rayEntryError } from "./rayEntryError";
 import { spanSphere } from "./spanSphere";
 
 /**
@@ -21,10 +25,12 @@ export function spanCapsule(
   halfLength: number,
   reach: number = Infinity,
   refine: boolean = false,
-  line?: readonly bigint[],
+  line?: IRayLine,
 ): IPhysicalShapeRaySpan | undefined {
   if (line) refine = true;
-  if (halfLength === 0) return spanSphere(from, along, { x: 0, y: 0, z: 0 }, radius, reach, refine, line);
+  if (halfLength === 0) return spanSphere(from, along, zero.ZERO, radius, reach, refine, line);
+  if (line?.near && missesBall(line.near, zero.ZERO, upperSum(halfLength, radius))) return undefined;
+  const grid: readonly bigint[] | undefined = line?.grid();
   let span: IPhysicalShapeRaySpan | undefined;
   let uncertain: boolean = false;
   const top = spanSphere(from, along, { x: 0, y: halfLength, z: 0 }, radius, Infinity, refine, line);
@@ -44,11 +50,11 @@ export function spanCapsule(
       return spanCapsule(from, along, radius, halfLength, reach, true);
     const behind: boolean = (piece.behind === true || piece.leave < 0) &&
       (span.behind === true || span.leave < 0);
-    span = {
-      ...(earlier ? piece : span),
-      leave: Math.max(piece.leave, span.leave),
-      behind,
-    };
+    // Copying a piece would work out its normal, so the one entered first takes the ends.
+    const leave: number = Math.max(piece.leave, span.leave);
+    if (earlier) span = piece;
+    span.leave = leave;
+    span.behind = behind;
   }
   if (span && reach !== Infinity && Math.abs(span.enter - reach) <= rayEntryError(span)) {
     if (!span.entry) return spanCapsule(from, along, radius, halfLength, reach, true);
@@ -61,16 +67,23 @@ export function spanCapsule(
 
   /** Intersect the transverse disk and keep only crossings between the ends. */
   function side(): IPhysicalShapeRaySpan | undefined {
-    if (line ? line[3] === 0n && line[5] === 0n : along.x === 0 && along.z === 0) return undefined;
+    if (grid ? grid[3] === 0n && grid[5] === 0n : along.x === 0 && along.z === 0) return undefined;
     // The exact disk calculation accepts a nonunit direction. Using it
     // directly keeps the same travel parameter as both cap spheres.
     const share: number = refine ? 1 : hypotBinary64(along.x, along.z);
     const disk = spanSphere(
       { x: from.x, y: 0, z: from.z },
       { x: along.x / share, y: 0, z: along.z / share },
-      { x: 0, y: 0, z: 0 },
+      zero.ZERO,
       radius, Infinity, refine,
-      line && [line[0]!, 0n, line[2]!, line[3]!, 0n, line[5]!, line[6]!],
+      line && grid && {
+        near: line.near && {
+          ...line.near,
+          from: { ...line.near.from, y: 0 },
+          along: { ...line.near.along, y: 0 },
+        },
+        grid: () => [grid[0]!, 0n, grid[2]!, grid[3]!, 0n, grid[5]!, grid[6]!],
+      },
     );
     if (!disk) return undefined;
     const enter: number = disk.enter / share;
@@ -85,7 +98,9 @@ export function spanCapsule(
         enter: first ? enter : leave,
         entry: first ? entry : exit,
         leave: last ? leave : enter,
-        normal: disk.normal,
+        get normal(): IAutoMovieVector3 {
+          return disk.normal;
+        },
         behind: compareSeparationGaps(last ? exit : entry, ZERO) < 0,
       };
     }
@@ -108,9 +123,9 @@ export function spanCapsule(
 
   function within(time: ISeparationGap): boolean {
     const g = finiteBinary64Grid([from.y, along.y, halfLength, 1]);
-    const y: bigint = line ? line[1]! * g[3]! : g[0]!;
-    const rate: bigint = line ? line[4]! * g[3]! : g[1]!;
-    const half: bigint = line ? line[6]! * g[2]! : g[2]!;
+    const y: bigint = grid ? grid[1]! * g[3]! : g[0]!;
+    const rate: bigint = grid ? grid[4]! * g[3]! : g[1]!;
+    const half: bigint = grid ? grid[6]! * g[2]! : g[2]!;
     if (rate === 0n) return -half <= y && y <= half;
     const denominator: bigint = rate! < 0n ? -rate! : rate!;
     const origin: bigint = rate! < 0n ? -y! : y!;

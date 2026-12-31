@@ -26,7 +26,7 @@ import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { chargedShot } from "./chargedShot";
 import { companyCase } from "./companyCase";
@@ -59,8 +59,8 @@ export function firearmCases(): readonly IStagedCase[] {
   return [
     drawn(), holstered(), presented("aim", 0), presented("highReady", 45), presented("lowReady", -45), presented("aim", 0, "left"),
     fired("firearm-fire", false), fired("firearm-fire-round", true), fired("firearm-fire-left", false, "left"), boltWorked(), unloaded(),
-    givesUp("firearm-surrender", { x: 0.09, y: 1.76, z: -0.02 }, { x: -0.6, y: -0.8, z: 0 }, { x: -0.8, y: 0.6, z: 0 }, [seen.apart("leftPalm", "crown", "gives up/brought", { most: limbs.arm(0.275) }), seen.apart("rightPalm", "crown", "gives up/brought", { most: limbs.arm(0.275) })]),
-    givesUp("firearm-surrender-hands-up", { x: 0.36, y: 1.75, z: 0.18 }, AXES.ahead, AXES.up, [seen.past("leftPalm", "mouth", AXES.up, "gives up/brought", { least: limbs.arm(0.069) }), seen.past("rightPalm", "mouth", AXES.up, "gives up/brought", { least: limbs.arm(0.069) })]),
+    givesUp("firearm-surrender", { x: 0.09, y: 1.76, z: -0.02 }, { x: -0.6, y: -0.8, z: 0 }, { x: -0.8, y: 0.6, z: 0 }, [bodySeen.apart("leftPalm", "crown", "gives up/brought", { most: limbs.arm(0.275) }), bodySeen.apart("rightPalm", "crown", "gives up/brought", { most: limbs.arm(0.275) })]),
+    givesUp("firearm-surrender-hands-up", { x: 0.36, y: 1.75, z: 0.18 }, AXES.ahead, AXES.up, [bodySeen.past("leftPalm", "mouth", AXES.up, "gives up/brought", { least: limbs.arm(0.069) }), bodySeen.past("rightPalm", "mouth", AXES.up, "gives up/brought", { least: limbs.arm(0.069) })]),
   ];
 }
 
@@ -80,7 +80,7 @@ function drawn(): IStagedCase {
         id: "draws", location: here(), from: at("takes/end"), guide: { a: TAIL, b: seat(), hold: { y: OPEN } },
         free: propAct.comes(MUZZLE, shifted(MOUTH, { y: 0.03 }), 0.3), carry: propAct.comes(SIGHT, sighted({ x: -0.06, y: 1.2, z: 0.36 }), 0.45, propAct.within(8)),
       }),
-      seen.past(MUZZLE, MOUTH, AXES.up, "draws/drawn", { least: 0.02 }), ...along("draws/end", 0),
+      bodySeen.past(MUZZLE, MOUTH, AXES.up, "draws/drawn", { least: 0.02 }), ...along("draws/end", 0),
     ],
   });
 }
@@ -95,7 +95,7 @@ function holstered(): IStagedCase {
         id: "puts", location: here(), from: BEGIN, grip: null, through: [propAct.comes(TAIL, shifted(seat(), { y: 0.2 }), 0.8, propAct.within(10))],
         place: { a: seat(), b: TAIL_IN, clear: DEEP + 0.02 }, arrives: 0.45, releases: 0.2, opens: null, returns: goesHome(), stays: null, stance: UNSTATED,
       }),
-      seen.past(MOUTH, MUZZLE, AXES.up, "puts/end", { least: DEEP - 0.01 }), seen.apart("rightPalm", GRIP, "puts/end", { least: limbs.metre(0.15) }),
+      bodySeen.past(MOUTH, MUZZLE, AXES.up, "puts/end", { least: DEEP - 0.01 }), bodySeen.apart("rightPalm", GRIP, "puts/end", { least: limbs.metre(0.15) }),
     ],
   });
 }
@@ -111,7 +111,7 @@ function presented(how: "aim" | keyof typeof AutoMovieMotionPistol.READY_CARRIAG
         reach: limbs.arm(0.75), arrives: 0.6, tolerance: 2, closing: PISTOL_CLOSING,
       }),
       jointKept("gun", "slide", 0), ...along("raises/shown", rise),
-      seen.apart(`${side}Palm`, GRIP, "raises/shown", { most: 0.08 }), seen.apart(`${otherOf(side)}Palm`, GRIP, "raises/shown", { most: 0.1 }),
+      bodySeen.apart(`${side}Palm`, GRIP, "raises/shown", { most: 0.08 }), bodySeen.apart(`${otherOf(side)}Palm`, GRIP, "raises/shown", { most: 0.1 }),
     ],
   });
 }
@@ -136,8 +136,8 @@ function fired(name: string, shown: boolean, side: AutoMovieBodySide = "right"):
         keys: [{ when: 0, values: [{ of: "slide", value: 0 }] }, { when: 0.03, values: [{ of: "slide", value: AutoMovieArchetypeHandgun.BUILD.slide.rack }] }, { when: 0.02, values: [{ of: "slide", value: 0 }] }],
       }),
       ...cycles(sights), { ...after("soon", launch, 0.05), location: here() },
-      ...along("fires/break", 0), seen.moved(onPart("gun", "frontSight"), "fires/launch", "soon", { least: 0.002 }, AXES.up), seen.apart(SIGHT, sighted(sights), "fires/end", { most: 0.02 }),
-      ...(shown ? [seen.moved(onPart("round", "body"), "fires/launch", "soon", { least: 15 }, AXES.ahead)] : []),
+      ...along("fires/break", 0), bodySeen.moved(onPart("gun", "frontSight"), "fires/launch", "soon", { least: 0.002 }, AXES.up), bodySeen.apart(SIGHT, sighted(sights), "fires/end", { most: 0.02 }),
+      ...(shown ? [bodySeen.moved(onPart("round", "body"), "fires/launch", "soon", { least: 15 }, AXES.ahead)] : []),
     ],
   });
 }
@@ -166,7 +166,7 @@ function cycles(sights: IAutoMovieVector3): readonly IAutoMovieStagingStatement[
       },
       takes: opens, arrives: shuts, lasts: null,
     }),
-    seen.apart(onPart("spent"), onPart("gun", "ejection"), "soon", { least: 0.03 }), seen.apart(onPart("next"), CHAMBER, "fires/end", { most: 0.002 }),
+    bodySeen.apart(onPart("spent"), onPart("gun", "ejection"), "soon", { least: 0.03 }), bodySeen.apart(onPart("next"), CHAMBER, "fires/end", { most: 0.002 }),
   ];
 }
 
@@ -227,10 +227,10 @@ function boltWorked(): IStagedCase {
             id: "second rises", location: here(), from: STAGE_START, thing: onPart("second"), rest: well(lower), into: well(upper), by,
             hold: { z: { type: "open" } }, tracks: { z: [{ at: 0.03, value: 0 }, { at: length, value: upper - lower }] }, takes: first, arrives: last, lasts: null,
           }),
-          seen.moved(onPart("spent"), "bolt works/key2", "bolt works/key3", { least: stroke - 0.005 }, AXES.back),
-          seen.apart(onPart("spent"), onPart("rifle", "chamber"), "bolt works/end", { least: 0.3 }),
-          seen.moved(onPart("first"), "bolt works/key1", "bolt works/key4", { most: 0.002 }), seen.apart(onPart("first"), chamber, "bolt works/end", { most: 0.002 }),
-          seen.moved(onPart("second"), "bolt works/key4", "bolt works/end", { least: lower - upper - 0.002 }, AXES.up),
+          bodySeen.moved(onPart("spent"), "bolt works/key2", "bolt works/key3", { least: stroke - 0.005 }, AXES.back),
+          bodySeen.apart(onPart("spent"), onPart("rifle", "chamber"), "bolt works/end", { least: 0.3 }),
+          bodySeen.moved(onPart("first"), "bolt works/key1", "bolt works/key4", { most: 0.002 }), bodySeen.apart(onPart("first"), chamber, "bolt works/end", { most: 0.002 }),
+          bodySeen.moved(onPart("second"), "bolt works/key4", "bolt works/end", { least: lower - upper - 0.002 }, AXES.up),
         ],
       };
     },
@@ -270,10 +270,10 @@ function unloaded(): IStagedCase {
       }),
       AutoMovieMotionPosture.play({ id: "follower rises", location: here(), from: STAGE_START, body: "magazine", pace: { type: "keyed" }, keys: [follower(0, 2), follower(at("draws/drawn"), 2), follower(0.08, 1)] }),
       jointKept("magazine", "follower", pressed(1), { from: at("follower rises/end") }),
-      seen.apart(onPart("upper"), onPart("magazine", "column"), "draws/end", { least: 0.1 }),
-      seen.moved(onPart("lower"), "draws/drawn", "follower rises/end", { least: round.diameter - 0.001 }, AXES.up),
+      bodySeen.apart(onPart("upper"), onPart("magazine", "column"), "draws/end", { least: 0.1 }),
+      bodySeen.moved(onPart("lower"), "draws/drawn", "follower rises/end", { least: round.diameter - 0.001 }, AXES.up),
       // Its upper side is then as far below the top of the magazine as the lips are thick.
-      seen.past(onPart("magazine", "feed"), onPart("lower"), AXES.up, "draws/end", { least: wall + round.diameter / 2 - 0.001, most: wall + round.diameter / 2 + 0.001 }),
+      bodySeen.past(onPart("magazine", "feed"), onPart("lower"), AXES.up, "draws/end", { least: wall + round.diameter / 2 - 0.001, most: wall + round.diameter / 2 + 0.001 }),
     ],
   });
 }

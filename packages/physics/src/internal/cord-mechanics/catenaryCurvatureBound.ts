@@ -10,13 +10,17 @@ import { createFinding } from "../findings/createFinding";
  * bending stiffness between two anchor points.
  *
  * A catenary of length `L` across horizontal span `w` and vertical rise `v`
- * satisfies `√(L² − v²) / w = sinh(u) / u`, with greatest curvature `2 u / w`
- * at its vertex. Because `1 + u² / 6 + u⁴ / 120 <= sinh(u) / u` for `u >= 0`,
- * the positive root of `u⁴ / 120 + u² / 6 = s` bounds `u` from above:
- * `u² = √(100 + 120 s) − 10`.
+ * satisfies `r = √(L² − v²) / w = sinh(u) / u`, with curvature `2 u / w` at its
+ * vertex. Because `1 + u² / 6 + u⁴ / 120 <= sinh(u) / u` for `u >= 0`, the
+ * positive root of `u⁴ / 120 + u² / 6 = r − 1` bounds `u` from above:
+ * `u² = √(100 + 120 (r − 1)) − 10`. Since `asinh(r u)` increases in `u`, one
+ * step of `u = asinh(r u)` tightens that bound and keeps it above the root.
  *
- * Returns `0` on a taut cord and `Infinity` where the cord hangs folded over
- * zero horizontal span.
+ * The vertex lies outside the cord where `u < m = atanh(v / L)`. The lower
+ * anchor then bends most, by `2 u / (w cosh²(m − u))`, which increases in `u`.
+ *
+ * Returns `0` on a taut cord and `Infinity` where rounding cannot tell the
+ * horizontal span from zero, so the cord can hang folded.
  *
  * @reference Meriam and Kraige, Engineering Mechanics: Statics, 8th ed., Wiley,
  *   Ch. 5: inextensible hanging cable catenary equation and vertex curvature.
@@ -77,9 +81,13 @@ export function catenaryCurvatureBound(
   const x = gx * inverse;
   const y = gy * inverse;
   const z = gz * inverse;
-  const wide = AutoMovieGeometryMath.hypot(dy * z - dz * y, dz * x - dx * z, dx * y - dy * x);
-  if (wide === 0 && length < Infinity) return { success: true, value: Infinity, ...findings };
-  const value: number = length === Infinity ? Infinity : curvatureOf(length, distance, wide);
+  const across: number = AutoMovieGeometryMath.hypot(dy * z - dz * y, dz * x - dx * z, dx * y - dy * x);
+  // The unit vertical and the products leave the span within 16 ulps of the distance.
+  const error: number = 16 * Number.EPSILON * distance;
+  if (across <= error && length < Infinity) return { success: true, value: Infinity, ...findings };
+  const value: number = length === Infinity
+    ? Infinity
+    : curvatureOf(length, distance, across, error, Math.abs(dx * x + dy * y + dz * z));
   // A finite horizontal span can still give an overflowing curvature.
   if (value > 0 && value < Infinity)
     return { success: true, value, ...findings };
@@ -100,22 +108,63 @@ export function catenaryCurvatureBound(
   };
 }
 
-function curvatureOf(length: number, distance: number, wide: number): number {
+/**
+ * @param across Measured horizontal span.
+ * @param error Bound on the rounding error of `across`, less than `across`.
+ * @param rise Vertical distance between the anchors.
+ */
+function curvatureOf(
+  length: number,
+  distance: number,
+  across: number,
+  error: number,
+  rise: number,
+): number {
+  const wide: number = across - error;
   // L² - v² = w² + (L - d)(L + d), d the anchor distance. Taking the
   // difference first preserves slack even one representable step above taut.
-  const excess: number = Math.sqrt(
-    ((length - distance) / length) * (1 + distance / length),
+  // Subtraction and `hypot` leave `d` within four ulps.
+  const slack: number = length - distance + 4 * Number.EPSILON * distance;
+  const excess: number = Math.sqrt((slack / length) * (1 + distance / length));
+  const u: number = halfSpanOf(length, wide, excess);
+  // atanh(v / L), from below. The slack above keeps it under 18.
+  const vertex: number = AutoMovieGeometryMath.log(
+    (1 + rise / length) /
+      AutoMovieGeometryMath.hypot((across + error) / length, excess),
   );
-  const ratio: number = (length / wide) * excess;
-  // Beyond one reciprocal ulp, sqrt(1 + ratio²) - 1 is bounded by ratio
-  // to working precision. Split the root before the ratio can overflow.
-  let uSquared: number;
-  if (ratio >= 1 / Number.EPSILON)
-    uSquared = Math.sqrt(120 * excess) * (Math.sqrt(length) / Math.sqrt(wide));
-  else {
-    const slack: number = (ratio * ratio) / (Math.sqrt(1 + ratio * ratio) + 1);
-    const outward: number = slack * (1 + 4 * Number.EPSILON);
-    uSquared = (120 * outward) / (Math.sqrt(100 + 120 * outward) + 10);
-  }
-  return (2 * Math.sqrt(uSquared) * (1 + 2 * Number.EPSILON)) / wide;
+  const greatest: number = ((2 * u) / wide) * OUTWARD;
+  if (u >= vertex) return greatest;
+  const decay: number = AutoMovieGeometryMath.exp(u - vertex);
+  const sech: number = (2 * decay) / (1 + decay * decay);
+  return greatest * sech * sech;
 }
+
+/** Bound the root of `sinh(u) = u √(1 + (L e / w)²)` from above. */
+function halfSpanOf(length: number, wide: number, excess: number): number {
+  const ratio: number = (length / wide) * excess;
+  // Here √(1 + ratio²) rounds to the ratio, which can overflow. Its logarithm
+  // cannot. Twice that logarithm bounds the root before the asinh step.
+  if (ratio >= 1 / Number.EPSILON) {
+    const log: number = AutoMovieGeometryMath.log(length) -
+      AutoMovieGeometryMath.log(wide) + AutoMovieGeometryMath.log(excess);
+    return log + AutoMovieGeometryMath.log(4 * log);
+  }
+  const root: number = Math.sqrt(1 + ratio * ratio);
+  const s: number = (ratio * ratio) / (root + 1);
+  const quartic: number = Math.sqrt((120 * s) / (Math.sqrt(100 + 120 * s) + 10));
+  // Below one, the omitted terms of the series change the root by under 1/1680.
+  if (quartic <= 1) return quartic;
+  const sinh: number = root * quartic;
+  return Math.min(
+    quartic,
+    AutoMovieGeometryMath.log(sinh + Math.sqrt(1 + sinh * sinh)),
+  );
+}
+
+/**
+ * Covers the rounding of the root, the span and the decay, in units of
+ * `Number.EPSILON`. The logarithms of the largest ratio leave under 64 relative
+ * to a root above 36. The decay leaves twice the absolute error of an exponent
+ * under 18, which stays under 128. The two never occur together.
+ */
+const OUTWARD: number = 1 + 256 * Number.EPSILON;

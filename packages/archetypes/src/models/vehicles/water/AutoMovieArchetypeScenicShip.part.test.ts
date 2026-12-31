@@ -6,8 +6,8 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readModelAndPart } from "../../../internal/test/archetypes/readModelAndPart";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeScenicShip as ScenicShip } from "./AutoMovieArchetypeScenicShip";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeScenicShip } from "./AutoMovieArchetypeScenicShip";
 
 /** The sites of every ship that is steered by a wheel. */
 const STEERED: readonly string[] = ["aftTop", "boarding", "helm", "helmRim", "top"];
@@ -49,7 +49,7 @@ function displaced(length: number, draft: number, widths: readonly number[]): nu
 }
 
 test("floats a square-rigged ship at the draft that its mass displaces", (): void =>
-  readPart(ScenicShip.part(), (ship) => {
+  readPart(AutoMovieArchetypeScenicShip.part(), (ship) => {
     const sails: readonly string[] = [0, 1, 2].flatMap((mast) =>
       [0, 1].flatMap((yard) =>
         ["head", "clewPort", "clewStarboard"].map((site) => `${site}-${mast}-${yard}`),
@@ -73,7 +73,7 @@ test("floats a square-rigged ship at the draft that its mass displaces", (): voi
   }));
 
 test("turns a ship's rudder to port with its wheel", (): void =>
-  readPart(ScenicShip.part(), (ship) => {
+  readPart(AutoMovieArchetypeScenicShip.part(), (ship) => {
     ship.stands("helmRim", [0, 3.45, -0.322 * 44 + 0.44], [0, 0, -1]);
     ship.stands("rudderEdge", [0, -1.2, -22.08 - 1.54]);
     for (const [wheel, rudder] of [[-540, -35], [0, 0], [270, 17.5], [540, 35]] as const) {
@@ -86,7 +86,7 @@ test("turns a ship's rudder to port with its wheel", (): void =>
   }));
 
 test("hangs each sail from its yard down to the next edge", (): void => {
-  readPart(ScenicShip.part(), (ship) => {
+  readPart(AutoMovieArchetypeScenicShip.part(), (ship) => {
     // The aft mast of 1.25 beams with two yards up to 0.93 of its height.
     const step: number = (0.93 * 1.25 * 9 - 2.6) / 2;
     const z: number = -0.17 * 44 + 0.12 + 0.055 - 0.001;
@@ -98,7 +98,7 @@ test("hangs each sail from its yard down to the next edge", (): void => {
     ship.stands("clewPort-0-1", [0.73 * half - 0.05, 5.1 + step + 0.055 + 0.1 + 0.05, z]);
   });
   readPart(
-    ScenicShip.part({ kind: "squareSail", masts: [{ at: 2, height: 10, yards: 1 }] }),
+    AutoMovieArchetypeScenicShip.part({ kind: "squareSail", masts: [{ at: 2, height: 10, yards: 1 }] }),
     (ship) => {
       assert.equal(ship.sites().length, STEERED.length + 3);
       ship.stands("clewPort-0-0", [(0.95 * 0.95 * 9) / 2 - 0.05, 5.15, 2.174]);
@@ -107,7 +107,7 @@ test("hangs each sail from its yard down to the next edge", (): void => {
 });
 
 test("houses the helm of a powered vessel", (): void =>
-  readPart(ScenicShip.part({ kind: "wheelhouse" }), (ship) => {
+  readPart(AutoMovieArchetypeScenicShip.part({ kind: "wheelhouse" }), (ship) => {
     assert.deepEqual(ship.sites(), STEERED);
     // Its roof stands highest.
     ship.spans([-2.7, -1.1, -9.58 - 0.665], [2.7, 1 + 2.15 + 0.14, 9.535]);
@@ -117,7 +117,7 @@ test("houses the helm of a powered vessel", (): void =>
   }));
 
 test("rows a ship from benches on both sides of its passage", (): void =>
-  readPart(ScenicShip.part({ kind: "oared" }), (ship) => {
+  readPart(AutoMovieArchetypeScenicShip.part({ kind: "oared" }), (ship) => {
     assert.equal(ship.sites().length, 5 + 2 * 4 * 3);
     ship.stands("top", [0, 0.65, 0], [0, 1, 0]);
     // The upper corner of a blade that lies 2.7 m out touches the water 1.1 m under the lock.
@@ -142,7 +142,7 @@ test("rows a ship from benches on both sides of its passage", (): void =>
   }));
 
 test("steers a rowed ship by its tiller to both sides", (): void =>
-  readPart(ScenicShip.part({ kind: "oared" }), (ship) => {
+  readPart(AutoMovieArchetypeScenicShip.part({ kind: "oared" }), (ship) => {
     const helm: number = -0.322 * 20;
     ship.stands("helm", [-1.1, 0.65, helm], [0, 1, 0]);
     ship.stands("tiller", [-1.1, 1.61, helm + 0.5], [0, 1, 0]);
@@ -161,11 +161,11 @@ test("steers a rowed ship by its tiller to both sides", (): void =>
 
 test("a row or sail tier must be whole on both the ship and its part", () => {
   const seats = { ...LONGSHIP, benches: 2.5 };
-  assertArchetypeFault(ScenicShip.create(seats), /benches/);
-  refusePart(ScenicShip.part(seats), /benches/);
+  assertArchetypeFault(AutoMovieArchetypeScenicShip.create(seats), /benches/);
+  refusePart(AutoMovieArchetypeScenicShip.part(seats), /benches/);
   const sails = { ...LONGSHIP, masts: [{ at: 0, height: 8, yards: 1.5 }] };
-  assertArchetypeFault(ScenicShip.create(sails), /yards0/);
-  refusePart(ScenicShip.part(sails), /yards0/);
+  assertArchetypeFault(AutoMovieArchetypeScenicShip.create(sails), /yards0/);
+  refusePart(AutoMovieArchetypeScenicShip.part(sails), /yards0/);
 });
 
 test("an odd crew puts its extra bench forward of the gate on both sides", () => {
@@ -173,7 +173,7 @@ test("an odd crew puts its extra bench forward of the gate on both sides", () =>
     kind: "oared", length: 20, beam: 4.4, draft: 0.8, freeboard: 0.65,
     benches: 3, benchFirst: 2.2, benchPitch: 1.7, benchDepth: 0.34,
   } as const;
-  readModelAndPart(ScenicShip.create(ship), ScenicShip.part(ship), ({ model, site, source }) => {
+  readModelAndPart(AutoMovieArchetypeScenicShip.create(ship), AutoMovieArchetypeScenicShip.part(ship), ({ model, site, source }) => {
     const rowers = model.affordances.filter(({ id }) => id.startsWith("rower-"));
     assert.equal(rowers.length, 6, source);
     for (const [side, x] of [["port", 1.215], ["starboard", -1.215]] as const)
@@ -186,7 +186,7 @@ test("an odd crew puts its extra bench forward of the gate on both sides", () =>
 });
 
 test("counts a rowed ship's benches", (): void =>
-  readPart(ScenicShip.part({ kind: "oared", benches: 2 }), (ship) => {
+  readPart(AutoMovieArchetypeScenicShip.part({ kind: "oared", benches: 2 }), (ship) => {
     assert.equal(ship.sites().length, 5 + 2 * 2 * 3);
     ship.stands("rower-port-0", [1.215, 1.08, -2.37]);
     ship.stands("rower-port-1", [1.215, 1.08, 2.03]);
@@ -194,7 +194,7 @@ test("counts a rowed ship's benches", (): void =>
 
 test("builds a ship of the author's own form by drawn sizes", (): void => {
   readPart(
-    A.use(ScenicShip.part({ ...LONGSHIP, beam: { dimension: "wide" } }), {
+    AutoMovieArchetypePart.use(AutoMovieArchetypeScenicShip.part({ ...LONGSHIP, beam: { dimension: "wide" } }), {
       draw: { family: "longship", units: { wide: "m" }, fixed: { wide: 5 } },
     }),
     (ship) => {
@@ -211,20 +211,20 @@ test("builds a ship of the author's own form by drawn sizes", (): void => {
     },
   );
   const { draft: _, ...rest } = LONGSHIP;
-  refusePart(ScenicShip.part(rest), /draft/);
+  refusePart(AutoMovieArchetypeScenicShip.part(rest), /draft/);
 });
 
 test("widens a ship's bottom until it carries the stated mass", (): void => {
-  readPart(ScenicShip.part({ kind: "squareSail", mass: 350_000 }), (ship) =>
+  readPart(AutoMovieArchetypeScenicShip.part({ kind: "squareSail", mass: 350_000 }), (ship) =>
     near(ship.weigh().mass, 350_000, "mass", 1e-3),
   );
-  refusePart(ScenicShip.part({ kind: "squareSail", mass: 1_000_000 }), /no more than a hull/);
-  refusePart(ScenicShip.part({ kind: "squareSail", mass: 200_000 }), /no less than a hull/);
+  refusePart(AutoMovieArchetypeScenicShip.part({ kind: "squareSail", mass: 1_000_000 }), /no more than a hull/);
+  refusePart(AutoMovieArchetypeScenicShip.part({ kind: "squareSail", mass: 200_000 }), /no less than a hull/);
 });
 
 test("refuses a ship whose beam is a mass", (): void =>
   refusePart(
-    A.use(ScenicShip.part({ kind: "wheelhouse", beam: { dimension: "load" } }), {
+    AutoMovieArchetypePart.use(AutoMovieArchetypeScenicShip.part({ kind: "wheelhouse", beam: { dimension: "load" } }), {
       draw: { family: "ship", units: { load: "kg" }, fixed: { load: 5 } },
     }),
     /kg/,

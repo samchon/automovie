@@ -1,12 +1,12 @@
 import type {
-  IAutoMovieGarmentDeclaration as D,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieCompilerLocation,
   IAutoMovieGarmentCoverage,
   IAutoMovieVector2,
 } from "@automovie/interface";
 
 import { declarePatch } from "../../internal/garment-cover/declarePatch";
-import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
 
 /** Dressings and tape cut to an outline. Skin adhesion needs a general surface bond in the SDK. */
 export namespace AutoMovieArchetypePatch {
@@ -46,7 +46,7 @@ export namespace AutoMovieArchetypePatch {
   }
 
   export interface IParams extends Pick<
-    D.IPiece,
+    IAutoMovieGarmentDeclaration.IPiece,
     "id" | "grain" | "fabric" | "plies" | "placement" | "spacing"
   > {
     readonly shape: IOutline | IRectangle | IDisc | IStar | ILeaf;
@@ -55,7 +55,7 @@ export namespace AutoMovieArchetypePatch {
     readonly coverage?: IAutoMovieGarmentCoverage;
   }
 
-  export interface IPatchBlock extends G.IBlock {
+  export interface IPatchBlock extends AutoMovieArchetypeGarment.IBlock {
     readonly coverage?: IAutoMovieGarmentCoverage;
   }
 
@@ -67,15 +67,15 @@ export namespace AutoMovieArchetypePatch {
   export interface IDraft {
     readonly cut: IParams;
     readonly density: number;
-    readonly fabric?: D["fabric"];
+    readonly fabric?: IAutoMovieGarmentDeclaration["fabric"];
     readonly spacing?: number;
   }
 
   export function draft(
     location: IAutoMovieCompilerLocation | undefined,
     params: IDraft,
-  ): D {
-    return G.draft(location, {
+  ): IAutoMovieGarmentDeclaration {
+    return AutoMovieArchetypeGarment.draft(location, {
       id: params.cut.id,
       density: params.density,
       fabric: params.fabric,

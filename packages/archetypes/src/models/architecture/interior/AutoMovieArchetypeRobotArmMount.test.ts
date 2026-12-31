@@ -7,17 +7,17 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeRobotArm as RobotArm } from "./AutoMovieArchetypeRobotArm";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeRobotArm } from "./AutoMovieArchetypeRobotArm";
 
 test("closes a robot's fingers equally through wrist travel on a turned bench", () => {
   const size = {
-    ...RobotArm.REFERENCE, shoulderHeight: 0.5, upperArm: 0.7, forearm: 0.6,
+    ...AutoMovieArchetypeRobotArm.REFERENCE, shoulderHeight: 0.5, upperArm: 0.7, forearm: 0.6,
     hand: 0.22, fingerLength: 0.09, handDiameter: 0.09, gripperHeight: 0.036,
     forearmDiameter: 0.085, wristLength: 0.07, waistTurn: 145, mass: 95,
   };
   const colors = { links: "#380154", joints: "#248590", fingers: "#973245" };
-  const arm = prepareArchetype(RobotArm.create({ ...size, id: "picker", colors }, 7));
+  const arm = prepareArchetype(AutoMovieArchetypeRobotArm.create({ ...size, id: "picker", colors }, 7));
   assert.equal(arm.model.id, "picker");
   for (const color of Object.values(colors))
     assert.ok(arm.model.materials.some(({ baseColor }) => baseColor.hex === color));
@@ -25,14 +25,14 @@ test("closes a robot's fingers equally through wrist travel on a turned bench", 
   assertNear(arm.affordance("waist").travel!, 145, "turn limit");
   assertNear(arm.affordance("leftFinger").travel!, 0.045, "half opening");
   const mount = partPort([2, 0.3, -1], "support", [0, Math.SQRT1_2, 0, Math.SQRT1_2]);
-  const bench = A.assemble({
+  const bench = AutoMovieArchetypePart.assemble({
     base: "table",
-    uses: { table: A.use(A.frame({ mount })), arm: A.use(RobotArm.part(size)) },
-    joins: { fixed: A.fixed(A.ref("table", "mount"), A.ref("arm", "base")) },
-    ports: { grip: A.ref("arm", "grip") },
+    uses: { table: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ mount })), arm: AutoMovieArchetypePart.use(AutoMovieArchetypeRobotArm.part(size)) },
+    joins: { fixed: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("table", "mount"), AutoMovieArchetypePart.ref("arm", "base")) },
+    ports: { grip: AutoMovieArchetypePart.ref("arm", "grip") },
     controls: {
-      wrist: A.ref("arm", "wrist"), roll: A.ref("arm", "roll"),
-      leftFinger: A.ref("arm", "leftFinger"), rightFinger: A.ref("arm", "rightFinger"),
+      wrist: AutoMovieArchetypePart.ref("arm", "wrist"), roll: AutoMovieArchetypePart.ref("arm", "roll"),
+      leftFinger: AutoMovieArchetypePart.ref("arm", "leftFinger"), rightFinger: AutoMovieArchetypePart.ref("arm", "rightFinger"),
     },
   });
   readPart(bench, (part) => {

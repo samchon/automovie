@@ -12,6 +12,7 @@ import type { ICoursePath } from "./ICoursePath";
 import { coursePath } from "./coursePath";
 import { courseShare } from "./courseShare";
 import { fillLine } from "./fillLine";
+import { sharedCourseLinks } from "./sharedCourseLinks";
 import { wholeAboveSteps } from "./wholeAboveSteps";
 
 /** Prepare copy numbers and spacing without visiting any part. Resolve the course's frame on first use. */
@@ -160,7 +161,7 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
       throw new RangeError("A cross repeat needs a positive whole count and at most 4294967295 copies in total");
     const first = cross.first ?? 0;
     if (!Number.isSafeInteger(first) || first < 0 || first > 0xffff_ffff ||
-        !(cross.spacing > 0 && cross.spacing < Infinity) || (cross.count - 1) * cross.spacing === Infinity)
+        cross.spacing <= 0 || cross.spacing === Infinity || (cross.count - 1) * cross.spacing === Infinity)
       throw new RangeError("A cross repeat needs a nonnegative first number and positive, finite spacing and extent");
   }
   const total = size * (cross?.count ?? 1);
@@ -301,7 +302,7 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
           const way: number = index * step;
           if (!closed && way > length + weldDistance(length))
             throw new RangeError("No step beyond the end of the path");
-          if (path!.chain) links ??= path!.chain.frames(0, size);
+          if (path!.chain) links ??= sharedCourseLinks(path!.chain.pins(0, size));
           result = compose(base, links?.[index] ?? path!.at(closed ? way % length : way));
           cache.set(index, result);
           return result;

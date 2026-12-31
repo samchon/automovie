@@ -4,8 +4,9 @@ import { joinSheets } from "./joinSheets";
 import { layFlatSheet } from "./layFlatSheet";
 
 /**
- * Lay one or more flat sheet forms into a single triangulated 3D surface with edge length at
- * most `cell`.
+ * Lay flat sheet forms as a single triangulated 3D surface. On one panel `cell` targets
+ * thread spacing and diagonals can be longer. For a measured triangle diameter use
+ * `layHeldSheet(forms, cell, [], "diameter")`.
  *
  * A single form is gridded directly in its middle plane; multiple forms are welded and
  * stitched edge-to-edge into one oriented manifold mesh.

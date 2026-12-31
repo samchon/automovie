@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJavelin } from "../../models/sport/equipment/AutoMovieArchetypeJavelin";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -44,13 +44,13 @@ export function declareJavelinPart(
   const shape = { ...JAVELIN_REFERENCE[kind], ...input };
   const length: Measure = input.length ?? bandMiddle(rule.length!);
   const balance: Measure = input.balance ?? bandMiddle(rule.balance!);
-  const thick: Measure = M.times(0.5, input.diameter ?? bandMiddle(rule.diameter!));
-  const cord: Measure = M.plus(thick, input.cordThickness ?? 0.003);
+  const thick: Measure = MEASURE.times(0.5, input.diameter ?? bandMiddle(rule.diameter!));
+  const cord: Measure = MEASURE.plus(thick, input.cordThickness ?? 0.003);
   const material: string = input.material ?? "composite";
   const { headLength, cordWidth } = shape;
   /** Radius where the shaft keeps this share of its thickest diameter. */
   const share = (of: "nose" | "headEnd" | "front" | "rear" | "tail"): Measure =>
-    M.times(shape[of], thick);
+    MEASURE.times(shape[of], thick);
   return declareStandingBodies({
     base: "javelin",
     bodies: {
@@ -60,7 +60,7 @@ export function declareJavelinPart(
             shape: {
               type: "tube",
               stations: [
-                { y: 0, outer: M.times(0.5, shape.tip) },
+                { y: 0, outer: MEASURE.times(0.5, shape.tip) },
                 { y: GAUGE, outer: share("nose") },
                 { y: headLength, outer: share("headEnd") },
               ],
@@ -74,7 +74,7 @@ export function declareJavelinPart(
               type: "tube",
               stations: [
                 { y: headLength, outer: share("headEnd") },
-                { y: M.times(0.5, balance), outer: share("front") },
+                { y: MEASURE.times(0.5, balance), outer: share("front") },
                 { y: balance, outer: thick },
               ],
             },
@@ -87,9 +87,9 @@ export function declareJavelinPart(
               type: "tube",
               stations: [
                 { y: balance, outer: thick },
-                { y: M.times(0.5, M.plus(balance, length)), outer: share("rear") },
-                { y: M.less(length, GAUGE), outer: share("tail") },
-                { y: length, outer: M.times(0.5, shape.end) },
+                { y: MEASURE.times(0.5, MEASURE.plus(balance, length)), outer: share("rear") },
+                { y: MEASURE.less(length, GAUGE), outer: share("tail") },
+                { y: length, outer: MEASURE.times(0.5, shape.end) },
               ],
             },
             material,
@@ -98,7 +98,7 @@ export function declareJavelinPart(
           },
           cord: {
             shape: roundRod(cordWidth, cord),
-            at: [0, M.less(balance, M.times(0.5, cordWidth)), 0],
+            at: [0, MEASURE.less(balance, MEASURE.times(0.5, cordWidth)), 0],
             material: "fabric",
             color: colors.cord,
             weight: { type: "drawing" },

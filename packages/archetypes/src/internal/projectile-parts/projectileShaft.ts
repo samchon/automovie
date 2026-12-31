@@ -6,8 +6,8 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { rodPiece } from "../object-parts/rodPiece";
-import { FEATHER } from "../projectile-geometry/PROJECTILE_DRESS";
 import { drawProjectileHead } from "../projectile-geometry/drawProjectileHead";
+import { FEATHER } from "../projectile-geometry/FEATHER";
 
 type Measure = IObjectPart.Measure;
 

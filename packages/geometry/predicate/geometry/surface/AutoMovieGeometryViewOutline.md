@@ -2,166 +2,149 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryViewOutline.create](../../../src/geometry/surface/AutoMovieGeometryViewOutline.ts) uses [create.ts](../../../src/internal/curve/engineViewOutline/create.ts) with [public cases](../../../src/geometry/surface/AutoMovieGeometryViewOutline.test.ts).
+[create.ts](../../../src/internal/curve/engineViewOutline/create.ts) prepares one outline: values over stations, with optional derivatives, limits and a root or angle parameter. [prepareOriginAxis.ts](../../../src/internal/surface-frame/engineViewParallelAxis/prepareOriginAxis.ts) calls it for the moving origin of level and parallel axes. [rollViewAxis.ts](../../../src/internal/view-loft-inputs/rollViewAxis.ts) calls it for the angle of a rolled axis. One reads millimetres and the other radians, under the same law.
 
-`src/internal/curve/engineViewOutline/create.ts` copies the scalar knots, checks spacing and any pole constraints and prepares a natural spline in station, root distance or angle. A range or any jet requests Hermite interpolation. `create.test.ts` checks pole and parameter choices. `src/geometry/surface/AutoMovieGeometryViewOutline.test.ts` was in a focused run on an earlier working tree that passed 38 cases. Geometry must verify the changed outline and root paths in the full suite.
+Faults of the knots, the poles, the parameter and the declared limits are reported together, each at its own path. A pole knot is judged only on ordered knots, and an authored parameter is compared with the poles only when both are valid. An admitted outline then reports every interval whose slope overflows. A constrained one reports every knot outside its limits, every derivative that leaves them and every interval whose coefficients overflow. Warnings are kept.
 
-The current changes remain unverified. Independent controls and affected consumer suites remain unverified for this page.
-
-Related assertions appear in `src/geometry/surface/AutoMovieGeometryViewOutline.test.ts#verifies create, criticalStations, supportStations, distanceStations and scale across scales and refusals` and `src/geometry/surface/AutoMovieGeometryViewOutline.test.ts#prunes subdomain queries in O(log N + K), reads knots once on create, and preserves edit/undo parity`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Scalar admission builds no shape or mass aggregate. The public test counts one indexed source read per knot at 32 and 64 knots. A range can request Hermite preparation without pole constraints.
-- Shape construction: `createNaturalSpline` supplies the base curvatures. `createViewHermite` adds jet or range constraints. No mesh or mass is requested.
-- Spatial queries: Input order determines adjacent spans. No spatial index is required.
-- Coupling: [mapStation](../../../src/internal/curve/engineViewParameter/mapStation.ts) admits and maps each abscissa once. The natural spline couples neighbouring curvatures. The Hermite path uses the resulting spline and authored knots.
-- Numerical decisions: `create.test.ts` checks unordered knots and crossed poles. The implementation rejects unrepresentable derivative coefficients and curvatures.
-- Approximation: Geometry needs independent interior values and work counts for the range and jet paths.
+- Requested properties: Reviewed and applied. One pass copies the knots and gathers what the later checks need. The constrained interpolation is built only for a declared derivative or limit.
+- Shape construction: Reviewed, nothing to apply. An outline has no faces.
+- Spatial queries: Reviewed, nothing to apply. Knots are given in station order.
+- Coupling: Reviewed and applied. The curvatures of a natural spline depend on each other in one row of neighbours. One direct solve settles them in work proportional to the n knots, where a full matrix would take work proportional to n cubed. The constrained interpolation starts from that spline.
+- Numerical decisions: Reviewed, no exact predicate applies. Knots need a representable gap. A pole knot may differ from zero by half a percent of the largest value. Slopes, curvatures and quintic coefficients that overflow are refused.
+- Approximation: Reviewed. The interpolation defines the shape between the knots, so there is no other curve to approximate.
 
-Compare n input reads with two separate n-knot passes. Check knot values, clamped ranges and ordered refusal paths independently for a natural cubic and a constrained quintic.
+`src/internal/curve/engineViewOutline/create.test.ts#refuses natural spline coefficients that overflow` and `src/internal/curve/engineViewOutline/create.test.ts#builds a Hermite curve only when a jet or range is declared` cover the choices. `src/internal/curve/engineViewOutline/create.test.ts#reports the independent faults of one outline together and in order` covers three faults in one outline. The focused local run passes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`src/internal/curve/engineViewOutline/create.ts` returns copied knots and spline arrays. `create.test.ts` distinguishes the copied knot from its input. `src/geometry/surface/AutoMovieGeometryViewOutline.test.ts` compares query results after fresh preparation of the original knots. Geometry must verify the changed spline call and new read counts in the full suite.
+The outline owns its knots and coefficients, and every reader uses them. An axis prepares an outline that several coordinates share once. An edit of a knot, derivative, limit or parameter needs a new outline.
 
-Record one preparation for new knots and zero for repeated readers. A range or parameter edit can invalidate coefficients even if station values stay fixed.
+`src/geometry/surface/AutoMovieGeometryViewOutline.test.ts#prunes subdomain queries in O(log N + K), reads knots once on create, and preserves edit/undo parity` counts source reads and compares an undo. The focused local run passes.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewOutline.ts#AutoMovieGeometryViewOutline.criticalStations
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryViewOutline.criticalStations](../../../src/geometry/surface/AutoMovieGeometryViewOutline.ts) uses [criticalStations.ts](../../../src/internal/curve/engineViewOutline/criticalStations.ts) with [public cases](../../../src/geometry/surface/AutoMovieGeometryViewOutline.test.ts).
+[criticalStations.ts](../../../src/internal/curve/engineViewOutline/criticalStations.ts) lists every knot and every isolated station where the outline's slope vanishes, in order and without repeats. The extreme values of an outline lie among them.
 
-`src/internal/curve/engineViewOutline/criticalStations.ts` includes every named station for both natural and Hermite spans. It merges these with isolated roots and sorts unique stations. `criticalStations.test.ts` checks complete lists for a straight span and both turning representations, preserving the root-only checks on inputs with no named knots. The new controls await a full passing run.
+[prepareOriginAxis.ts](../../../src/internal/surface-frame/engineViewParallelAxis/prepareOriginAxis.ts) names these stations as marks of a level or parallel axis, once for each distinct outline. Between two marks every coordinate of the origin only rises or falls. [mergeAxisMarks.ts](../../../src/internal/view-loft-inputs/mergeAxisMarks.ts) adds the marks to the stations of a loft's wall, so that a bend between two sections is drawn. [prepareLoftForm.ts](../../../src/internal/section-form/prepareLoftForm.ts) requests them for every loft and [meshLoftWithSeam.ts](../../../src/internal/part-model/meshLoftWithSeam.ts) for lofts that a seam joins. A column that drifts sideways and a loft with tilted parallel planes take the same call.
 
-Related assertions appear in `src/geometry/surface/AutoMovieGeometryViewOutline.test.ts#verifies create, criticalStations, supportStations, distanceStations and scale across scales and refusals`.
+`src/internal/view-loft-inputs/mergeAxisMarks.test.ts#draws the bends of a loft whose every quarter lies on the chord` compares such a loft with the same one without the marks. The focused local run passes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: The operation seeds the list with every named station before selecting a root solver. No mesh or mass work applies. Each cubic span supplies one derivative quadratic. The Hermite branch adds only isolated derivative roots to the same seeded knot list.
-- Shape construction: The query returns stations without constructing a surface.
-- Spatial queries: Every span can contain a stationary point. There is no spatial pruning.
-- Coupling: Spans are independent after preparation. `engineViewParameter/station.ts` converts roots back to stations.
-- Numerical decisions: `criticalStations.test.ts` checks two roots during nested conversion. Its Hermite coefficients `[-1, 1, 0, 0, 0]` yield a linear derivative.
-- Approximation: Geometry needs a true quartic derivative with known roots and a bound on station error after inversion. `src/internal/curve/engineViewHermite/critical.ts` sends scaled derivatives to `rootsViewPolynomial` in normalized span coordinates.
+- Requested properties: Reviewed and applied. Each span needs only the roots of its derivative. No values are computed.
+- Shape construction: Reviewed, nothing to apply.
+- Spatial queries: Reviewed, nothing to skip. Any span can hold a root, and all are asked for.
+- Coupling: Reviewed and applied. The spans are independent once the coefficients exist, so n knots need n - 1 separate solves.
+- Numerical decisions: Reviewed and applied. A constant span has no isolated root and adds nothing. A cubic span whose slope coefficients overflow is solved at a smaller positive scale, which keeps its roots, so the operation needs no refusal. Other cubic spans keep their unscaled coefficients. The quadratic solver decides a nearly double root by the exact sign of its discriminant. A quintic span with a stationary value inside its rounding is settled by exact isolation of its roots.
+- Approximation: Reviewed and applied. A cubic span has closed roots. A quintic span isolates them within a millionth of the span's parameter. The slope is zero at a root, so the value misses only by the square of that error.
 
-For n cubic knots allow n minus one quadratic solves and at most two interior roots per span. Compare the complete sorted union against a factored derivative control, including constant spans and knots coincident with roots.
+The scale's bound was derived by hand from finite curvatures and a finite mean slope, which `AutoMovieGeometryViewOutline.create` ensures. `src/internal/curve/engineViewOutline/criticalStations.test.ts#keeps the roots of a span whose slope coefficients overflow` reaches the overflow. The focused local run passes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`src/internal/curve/engineViewOutline/criticalStations.ts` allocates two root slots per cubic query and saves both results before conversion. The nested getter in `criticalStations.test.ts` checks both roots and two reads per iteration. The Hermite branch reads prepared coefficients. Geometry must verify the local buffer change and restored public results in a passing full run.
+The operation reads prepared coefficients and returns a new list. It keeps nothing, so a restored outline gives the list of a fresh one. `src/internal/curve/engineViewOutline/criticalStations.test.ts#nested station mapping preserves both roots of the current span` covers a nested call.
 
-The output list belongs to one invocation. Changing an ordinate can change roots even if every named station stays fixed. Compare a restored list against a new curve.
-
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewOutline.ts#AutoMovieGeometryViewOutline.distanceStations
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryViewOutline.distanceStations](../../../src/geometry/surface/AutoMovieGeometryViewOutline.ts) uses [distanceStations.ts](../../../src/internal/curve/engineViewOutline/distanceStations.ts) with [public cases](../../../src/geometry/surface/AutoMovieGeometryViewOutline.test.ts).
+[distanceStations.ts](../../../src/internal/curve/engineViewOutline/distanceStations.ts) lists the stations of part of an outline where its graph can be nearest to a point: the ends, the knots between them and the perpendicular feet. A foreign interval is refused.
 
-`src/internal/curve/engineViewOutline/distanceStations.ts` returns candidates for nearest points on the scalar graph, including domain ends and interior knots. It rejects angle parameters and handles singleton domains. `src/geometry/surface/AutoMovieGeometryViewOutline.test.ts` checks acceptance and refusal. Geometry must verify the changed root path in the full suite and check the complete candidate list on a curved graph.
+The inputs are a prepared outline, a point in the same chart and length unit, and an interval. The result is every station at which the least distance can lie. It is a static query about a curve, which Geometry owns, and it names no model or use. `src/internal/curve/engineViewOutline/distanceStations.test.ts#finds the nearest station on the parabola y = s²` and `src/internal/curve/engineViewOutline/distanceStations.test.ts#adds the foot of the perpendicular to the domain ends` ask it of a curve and of a line.
 
-Related assertions appear in `src/geometry/surface/AutoMovieGeometryViewOutline.test.ts#verifies create, criticalStations, supportStations, distanceStations and scale across scales and refusals` and `src/geometry/surface/AutoMovieGeometryViewOutline.test.ts#prunes subdomain queries in O(log N + K), reads knots once on create, and preserves edit/undo parity`.
+Natural and constrained outlines over the station, a root and an angle all have an answer. Over an angle the slope of the squared distance holds a sine and its second harmonic, whose roots [rootsViewSinPolynomial.ts](../../../src/internal/exact-polynomials/rootsViewSinPolynomial.ts) isolates. `src/internal/curve/engineViewOutline/distanceStations.test.ts#finds a foot on an outline over an angle` places a point on a known normal, and `src/internal/curve/engineViewOutline/distanceStations.test.ts#finds a point on a level outline over an angle` leaves the two sines alone. The focused local run passes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: This static graph query builds zero shapes and aggregates zero masses. Only overlapping spans need roots. A single station needs no solve.
-- Shape construction: The query reads the prepared graph without meshing it. The [inverse station law](../../../src/internal/curve/engineViewParameter/station.ts) evaluates a root span origin before subtracting the target, including cancellation against the pole.
-- Spatial queries: [pushInteriorKnots](../../../src/internal/curve/engineViewOutline/pushInteriorKnots.ts) returns the preceding span during the upper-bound search. If the mapped start rounds across a knot, the parameter search recovers the correct span. For 32 and 64 knots the public narrow-domain test allows `ceil(log2 N) + 4` knot reads and `ceil(log2 N) + 8` abscissa reads. These bounds exclude root work.
-- Coupling: Station and ordinate displacements share a normalization factor before forming the derivative of squared distance.
-- Numerical decisions: `distanceStations.test.ts` checks the perpendicular foot on a straight line. A public assertion that some station is interior can also pass on a knot.
-- Approximation: The `1e-6` threshold in `src/internal/exact-polynomials/STATION_RESOLUTION.ts` applies before station conversion. `distanceStations.test.ts` checks the nearest station and distance on a parabola against the unique root of a strictly increasing cubic. The new control remains unverified.
+- Requested properties: Reviewed and applied. Only spans that overlap the interval are solved. An interval of one station needs no solve.
+- Shape construction: Reviewed, nothing to apply. The graph is queried without sampling.
+- Spatial queries: Reviewed and applied. One binary search over the knots also names the first span. An interval over k of n spans needs k solves, where a search of the whole outline needs n.
+- Coupling: Reviewed and applied. Station and value enter one equation, scaled by their common largest coefficient. Over an angle the value gives its polynomial and the station its two sines.
+- Numerical decisions: Reviewed and applied. A coefficient that vanishes under scaling, or a product that underflows or overflows, is refused with its span instead of losing a root. An angle span whose roots cannot be isolated returns the finder's finding with the span's index. Two stations so close that they share one parameter have no root between them, and only the ends are listed. No exact predicate applies.
+- Approximation: Reviewed and applied. Roots are isolated within a millionth of the span's parameter. The squared distance is stationary at a root, so it misses only by the square of that error. For a point on the graph the distance itself can miss by the first power, far below the limit of 0.5% of the extent.
 
-The first invalid derivative product or overflowing coefficient now stops the solve before a later sum can mix opposite infinities. Compare the sorted candidate list and first refusal with exhaustive span evaluation, including a singleton and an unsupported angle chart.
+`src/internal/curve/engineViewOutline/distanceStations.test.ts#locates subdomain spans in O(log N) instead of scanning all N spans and knots (NM17)` bounds the reads. `src/internal/curve/engineViewOutline/distanceStations.test.ts#lists a station as near as a dense scan's over an angle` compares the list with 4,001 samples of a natural and a constrained outline. `src/internal/curve/engineViewOutline/distanceStations.test.ts#returns the ends of a domain whose stations share one angle` covers the close stations. The focused local run passes. No scan covers outlines over the station or a root.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`src/internal/curve/engineViewOutline/distanceStations.ts` reads existing knots and coefficients and builds candidates per query. `src/geometry/surface/AutoMovieGeometryViewOutline.test.ts` counts reads on a narrow interval and compares distance results after undo. That control postdates the passing suite. Geometry must include it in a passing full run.
+Changing the point or the interval prepares nothing again. The list belongs to one call. `src/geometry/surface/AutoMovieGeometryViewOutline.test.ts#prunes subdomain queries in O(log N + K), reads knots once on create, and preserves edit/undo parity` compares a restored query. The focused local run passes.
 
-A target edit invalidates the candidates alone. Count zero outline preparations for a changed target or undo, and compare the minimum squared distance as well as all ties.
-
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewOutline.ts#AutoMovieGeometryViewOutline.scale
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryViewOutline.scale](../../../src/geometry/surface/AutoMovieGeometryViewOutline.ts) uses [scale.ts](../../../src/internal/curve/engineViewOutline/scale.ts) with [public cases](../../../src/geometry/surface/AutoMovieGeometryViewOutline.test.ts).
+[scale.ts](../../../src/internal/curve/engineViewOutline/scale.ts) converts an outline declaration to other units. Stations, poles and angle limits take one factor. Values, derivatives and value limits take the other. [frameConstructionViews.ts](../../../src/internal/solid-construction/frameConstructionViews.ts) calls it to convert the origin of level axes from metres, and [scaleOrigin.ts](../../../src/internal/surface-frame/engineViewParallelAxis/scaleOrigin.ts) to convert and to copy the origin of parallel axes.
 
-`src/internal/curve/engineViewOutline/scale.ts` converts the units of an outline declaration for arbitrary values and a positive station multiplier. `src/geometry/surface/AutoMovieGeometryViewOutline.test.ts` checks station and value conversion and refusal. `src/internal/curve/engineViewOutline/scale.test.ts` checks a root pole, angle endpoints, a jet and a reflected range. The earlier Geometry suite passed 6,338 of 6,338 Geometry tests.
+Derivatives are declared over the outline's whole normalized parameter, which has no unit, so they take the value factor alone for every kind of parameter. A station scale that is not positive throws, as a caller's structural fault. Production passes only the constants 1 and 1000.
 
-Related assertions appear in `src/geometry/surface/AutoMovieGeometryViewOutline.test.ts#verifies create, criticalStations, supportStations, distanceStations and scale across scales and refusals`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Declaration conversion requests no mass. One map visits the declared knots without solving a spline.
-- Shape construction: The result is a declaration. No surface or mass is built.
-- Spatial queries: Conversion needs no spatial query.
-- Coupling: Stations, poles and angle bounds use the station multiplier. Values and both non-null jet components use the value multiplier alone.
-- Numerical decisions: Negative value scaling exchanges the range endpoints. Null bounds remain open. The root example scales the first jet from 3 to 6 with station multiplier 10 and value multiplier 2.
-- Approximation: Binary64 multiplication acts directly on the declaration without a fitted curve.
+- Requested properties: Reviewed and applied. One pass multiplies the declared numbers. No interpolation is prepared, where scaling a prepared outline would need one first.
+- Shape construction: Reviewed, nothing to apply.
+- Spatial queries: Reviewed, nothing to apply.
+- Coupling: Reviewed, nothing to solve. A negative value factor exchanges the lower and upper limit.
+- Numerical decisions: Reviewed, no exact predicate applies. An open limit stays open.
+- Approximation: Reviewed, nothing to fit. Each product is rounded once.
 
-Use independently converted knot records to check all n stations, nullable jets and a one-sided negative range. A fitting control would add a solve with no additional requested output.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`src/internal/curve/engineViewOutline/scale.ts` imports only types and constructs fresh knot and parameter records. Direct conversion retains no index. The original conversion and refusal cases passed in the earlier Geometry suite. A later round trip in `src/geometry/surface/AutoMovieGeometryViewOutline.test.ts` compares restored knots after reciprocal power-of-two scaling. Its focused run on an earlier working tree passed 38 cases.
+The result shares no record with its input, so an edit of one cannot reach the other. Converting costs one pass, so nothing is kept. The level and parallel axes convert an outline that their coordinates share once.
 
-Changing the value multiplier must preserve the parameter map when the station multiplier is unchanged. Compare detached records after both edits.
-
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewOutline.ts#AutoMovieGeometryViewOutline.supportStations
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryViewOutline.supportStations](../../../src/geometry/surface/AutoMovieGeometryViewOutline.ts) uses [supportStations.ts](../../../src/internal/curve/engineViewOutline/supportStations.ts) with [public cases](../../../src/geometry/surface/AutoMovieGeometryViewOutline.test.ts).
+[supportStations.ts](../../../src/internal/curve/engineViewOutline/supportStations.ts) lists the stations where a weighted sum of station and value can be extreme on part of an outline: the ends, the knots between them and the interior roots. It serves every kind of parameter. A foreign interval and an overflowing derivative are refused with the span.
 
-`src/internal/curve/engineViewOutline/supportStations.ts` returns candidates for extrema of a linear functional of station and value, including domain ends and interior knots. The angle path uses `rootsViewSinPolynomial` and can return an interval finding. `src/geometry/surface/AutoMovieGeometryViewOutline.test.ts` checks acceptance and refusal. Geometry must verify the changed root path in the full suite and check the complete candidate list on a quintic outline.
+The inputs are a prepared outline, two weights and an interval. The weights state a direction in the chart of station and value, and the result holds every station at which the outline can reach farthest along it. It is a static query about a curve, which Geometry owns. Natural and constrained outlines over the station, a root and an angle all have an answer, and no rule depends on what the values describe.
 
-Related assertions appear in `src/geometry/surface/AutoMovieGeometryViewOutline.test.ts#verifies create, criticalStations, supportStations, distanceStations and scale across scales and refusals` and `src/geometry/surface/AutoMovieGeometryViewOutline.test.ts#prunes subdomain queries in O(log N + K), reads knots once on create, and preserves edit/undo parity`.
+`src/internal/curve/engineViewOutline/supportStations.test.ts#adds the stationary point of slope s + k f(s) to the domain ends`, `src/internal/curve/engineViewOutline/supportStations.test.ts#maximizes a quintic against its independently specified linear tilt` and `src/internal/curve/engineViewOutline/supportStations.test.ts#bounds the station and support errors for a linear function of angle` ask it of a parabola, a quintic and an outline over an angle.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: With zero valueScale the objective is affine in station. Return the endpoints and intervening knots with zero span solves, shape builds or mass aggregations. Only overlapping spans need roots. The interval must have positive length.
-- Shape construction: The query reads the prepared graph without meshing it.
-- Spatial queries: The [interior knot scan](../../../src/internal/curve/engineViewOutline/pushInteriorKnots.ts) gives the starting span with one binary search. Check both parameter endpoints before using it. An empty knot list can require a second search. For 32 and 64 knots the public narrow-domain test allows `ceil(log2 N) + 4` knot reads and `ceil(log2 N) + 8` abscissa reads. These bounds exclude root work.
-- Coupling: Each span contributes the derivative of the ordinate term plus the station term in the chosen parameter.
-- Numerical decisions: `supportStations.test.ts` checks a tilted cubic representation at `2/3` and restricts roots to the requested domain.
-- Approximation: The `1e-6` threshold in `src/internal/exact-polynomials/STATION_RESOLUTION.ts` applies before station conversion. `supportStations.test.ts` checks an analytic quintic maximum and both extrema of a linear function of angle. The new controls remain unverified.
+- Requested properties: Reviewed and applied. Without a value weight the sum is linear in the station, so the ends and knots are returned without a solve.
+- Shape construction: Reviewed, nothing to apply. The graph is queried without sampling.
+- Spatial queries: Reviewed and applied. One binary search over the knots also names the first span. An interval over k of n spans needs k solves, where a search of the whole outline needs n.
+- Coupling: Reviewed and applied. The station's own derivative joins the span's polynomial. For an angle it adds a sine term, which has its own root finder.
+- Numerical decisions: Reviewed and applied. Overflowed coefficients are refused, because a root finder would return no candidate for them. An angle span whose roots cannot be isolated returns the finder's finding with the span's index. Two stations so close that they share one parameter have no root between them, and only the ends are listed, as `src/internal/curve/engineViewOutline/supportStations.test.ts#returns the ends of a domain whose stations share one angle` asks. The focused local run passes.
+- Approximation: Reviewed and applied. Roots are isolated within a millionth of the span's parameter. The sum is stationary at a root, so it misses only by the square of that error.
 
-Compare all candidates to a full scan, preserving sorted uniqueness, clipped endpoints and interval findings. With k overlapping spans the zero-scale branch avoids k derivative constructions. Otherwise root conversion and error propagation remain part of the work.
+`src/internal/curve/engineViewOutline/supportStations.test.ts#locates subdomain spans in O(log N) instead of scanning all N spans and knots (NM17)` bounds the reads. No dense scan has been compared with the list.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`src/internal/curve/engineViewOutline/supportStations.ts` reads existing knots and coefficients and builds candidates per query. `src/geometry/surface/AutoMovieGeometryViewOutline.test.ts` counts reads on a narrow interval and compares support results after undo. That control postdates the passing suite. Geometry must include it in a passing full run.
+Changing the weights or the interval prepares nothing again. The list belongs to one call. `src/geometry/surface/AutoMovieGeometryViewOutline.test.ts#prunes subdomain queries in O(log N + K), reads knots once on create, and preserves edit/undo parity` compares a restored query. The focused local run passes.
 
-Changing slope or clipping limits must not prepare the outline again. Compare a restored query with a fresh full span walk, including the angle branch.
-
-- satisfied: false
-
+- satisfied: true

@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
-import { AutoMovieGeometrySparseQuadratic as SparseQp } from "./AutoMovieGeometrySparseQuadratic";
+import { AutoMovieGeometrySparseQuadratic } from "./AutoMovieGeometrySparseQuadratic";
 
 function csc(
   rows: number,
   columns: number,
   entries: readonly (readonly [number, number, number])[],
-): SparseQp.IMatrix {
+): AutoMovieGeometrySparseQuadratic.IMatrix {
   const cols: (readonly [number, number])[][] = Array.from(
     { length: columns },
     (): (readonly [number, number])[] => [],
@@ -31,7 +31,7 @@ describe("AutoMovieGeometrySparseQuadratic", (): void => {
   test("rebuilds only the invalidated factor and matches fresh constrained minima", () => {
     const constraints = csc(1, 2, [[0, 0, 1], [0, 1, 1]]);
     const pattern = { hessian: csc(2, 2, [[0, 0, 2], [1, 1, 2]]), constraints };
-    const solver = SparseQp.prepare(pattern);
+    const solver = AutoMovieGeometrySparseQuadratic.prepare(pattern);
     // A new conic owns one copy of the active sides. Each initial numeric
     // factor fills the barrier diagonal starting just after the equalities.
     const sides = vi.spyOn(Uint8Array.prototype, "slice");
@@ -57,7 +57,7 @@ describe("AutoMovieGeometrySparseQuadratic", (): void => {
         ).length;
         assert.equal(symbolicBuilds, symbolic);
         assert.equal(diagonalFills, 1 + numeric);
-        assert.deepEqual(actual, SparseQp.prepare(pattern).solve(problem));
+        assert.deepEqual(actual, AutoMovieGeometrySparseQuadratic.prepare(pattern).solve(problem));
         assert.ok(actual.success);
         // Substitute y = bound - x and solve the resulting scalar quadratic.
         const x = (2 * bound - 2 - linear) / (h + 2);
@@ -71,7 +71,7 @@ describe("AutoMovieGeometrySparseQuadratic", (): void => {
   });
 
   test("solves convex sparse QPs across scales, equality/inequality patterns, RHS reuse and refusals", (): void => {
-    const pattern: SparseQp.IPattern = {
+    const pattern: AutoMovieGeometrySparseQuadratic.IPattern = {
       hessian: csc(2, 2, [
         [0, 0, 1],
         [0, 1, 1],
@@ -83,22 +83,22 @@ describe("AutoMovieGeometrySparseQuadratic", (): void => {
         [1, 0, 1],
       ]),
     };
-    const solver: SparseQp.IPrepared = SparseQp.prepare(pattern);
+    const solver: AutoMovieGeometrySparseQuadratic.IPrepared = AutoMovieGeometrySparseQuadratic.prepare(pattern);
 
     for (const scale of [0.1, 1, 10]) {
       // Minimize 0.5 * (2 x^2 + 2 y^2) - 4*scale*x - 2*scale*y s.t. x + y = 3*scale, x >= 0
       // Unconstrained: (2s, s) satisfies x + y = 3s and x >= 0!
-      const hessian: SparseQp.IMatrix = csc(2, 2, [
+      const hessian: AutoMovieGeometrySparseQuadratic.IMatrix = csc(2, 2, [
         [0, 0, 2],
         [0, 1, 0],
         [1, 1, 2],
       ]);
-      const constraints: SparseQp.IMatrix = csc(2, 2, [
+      const constraints: AutoMovieGeometrySparseQuadratic.IMatrix = csc(2, 2, [
         [0, 0, 1],
         [0, 1, 1],
         [1, 0, 1],
       ]);
-      const first: SparseQp.IResult = solver.solve({
+      const first: AutoMovieGeometrySparseQuadratic.IResult = solver.solve({
         hessian,
         linear: [-4 * scale, -2 * scale],
         constraints,
@@ -110,7 +110,7 @@ describe("AutoMovieGeometrySparseQuadratic", (): void => {
       assert.ok(Math.abs(first.value.x[1]! - 1 * scale) <= 1e-6 * scale);
 
       // Reuse cached numeric factor with updated linear term & RHS.
-      const second: SparseQp.IResult = solver.solve({
+      const second: AutoMovieGeometrySparseQuadratic.IResult = solver.solve({
         hessian,
         linear: [-2 * scale, -6 * scale],
         constraints,
@@ -132,7 +132,7 @@ describe("AutoMovieGeometrySparseQuadratic", (): void => {
     }
 
     // Refuses infeasible bounds (lower > upper and NaN).
-    const badOrder: SparseQp.IResult = solver.solve({
+    const badOrder: AutoMovieGeometrySparseQuadratic.IResult = solver.solve({
       hessian: csc(2, 2, [[0, 0, 1], [0, 1, 0], [1, 1, 1]]),
       linear: [0, 0],
       constraints: csc(2, 2, [[0, 0, 1], [0, 1, 1], [1, 0, 1]]),
@@ -141,7 +141,7 @@ describe("AutoMovieGeometrySparseQuadratic", (): void => {
     });
     assert.equal(badOrder.success, false);
 
-    const nanBound: SparseQp.IResult = solver.solve({
+    const nanBound: AutoMovieGeometrySparseQuadratic.IResult = solver.solve({
       hessian: csc(2, 2, [[0, 0, 1], [0, 1, 0], [1, 1, 1]]),
       linear: [0, 0],
       constraints: csc(2, 2, [[0, 0, 1], [0, 1, 1], [1, 0, 1]]),
@@ -152,7 +152,7 @@ describe("AutoMovieGeometrySparseQuadratic", (): void => {
 
     assert.throws(
       () =>
-        SparseQp.prepare({
+        AutoMovieGeometrySparseQuadratic.prepare({
           hessian: csc(2, 3, [[0, 0, 1]]),
           constraints: csc(1, 2, [[0, 0, 1]]),
         }),

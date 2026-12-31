@@ -1,9 +1,9 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeDiscus } from "../../models/sport/equipment/AutoMovieArchetypeDiscus";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -26,12 +26,12 @@ export function declareDiscusPart(
   const diameter: Measure = input.diameter ?? bandMiddle(rule.diameter!);
   const thickness: Measure = input.thickness ?? bandMiddle(rule.thickness!);
   const rim: Measure = input.rim ?? bandMiddle(rule.rim!);
-  const flat: Measure = M.times(0.5, input.flat ?? bandMiddle(rule.flat!));
-  const bar: Measure = M.times(0.5, rim);
+  const flat: Measure = MEASURE.times(0.5, input.flat ?? bandMiddle(rule.flat!));
+  const bar: Measure = MEASURE.times(0.5, rim);
   /** The middle of the rim's round section, from the axis and off the floor. */
-  const seat: Measure = M.less(M.times(0.5, diameter), bar);
-  const middle: Measure = M.times(0.5, thickness);
-  const [under, over] = [M.less(middle, bar), M.plus(middle, bar)];
+  const seat: Measure = MEASURE.less(MEASURE.times(0.5, diameter), bar);
+  const middle: Measure = MEASURE.times(0.5, thickness);
+  const [under, over] = [MEASURE.less(middle, bar), MEASURE.plus(middle, bar)];
   return declareStandingBodies({
     base: "discus",
     bodies: {
@@ -53,17 +53,17 @@ export function declareDiscusPart(
             // A plate is let into the middle of each side, and the body is cut back beside
             // the metal rim.
             drawing: input.drawing ??
-              Sketch.revolve<string>([
-                { x: 0, y: M.times(0.04, thickness) },
-                { x: M.times(0.7, flat), y: M.times(0.04, thickness) },
-                { x: M.times(0.74, flat), y: 0 },
+              AutoMovieArchetypeSketch.revolve<string>([
+                { x: 0, y: MEASURE.times(0.04, thickness) },
+                { x: MEASURE.times(0.7, flat), y: MEASURE.times(0.04, thickness) },
+                { x: MEASURE.times(0.74, flat), y: 0 },
                 { x: flat, y: 0 },
-                { x: M.times(0.996, seat), y: under },
-                { x: M.times(0.996, seat), y: over },
+                { x: MEASURE.times(0.996, seat), y: under },
+                { x: MEASURE.times(0.996, seat), y: over },
                 { x: flat, y: thickness },
-                { x: M.times(0.74, flat), y: thickness },
-                { x: M.times(0.7, flat), y: M.times(0.96, thickness) },
-                { x: 0, y: M.times(0.96, thickness) },
+                { x: MEASURE.times(0.74, flat), y: thickness },
+                { x: MEASURE.times(0.7, flat), y: MEASURE.times(0.96, thickness) },
+                { x: 0, y: MEASURE.times(0.96, thickness) },
               ]),
           },
           rim: {
@@ -92,7 +92,7 @@ export function declareDiscusPart(
             at: [0, middle, 0],
             surface: {
               type: "round",
-              radius: M.times(0.5, diameter),
+              radius: MEASURE.times(0.5, diameter),
               thickness,
             },
           },

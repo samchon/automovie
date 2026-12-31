@@ -1,4 +1,5 @@
-import type { IHumanInspectionRegion, IHumanInspectionView } from "./IHumanInspectionView.ts";
+import type { IHumanInspectionRegion } from "./IHumanInspectionRegion.ts";
+import type { IHumanInspectionView } from "./IHumanInspectionView.ts";
 
 type Side = IHumanInspectionRegion["side"];
 type Point = IHumanInspectionView["landmarks"][string];

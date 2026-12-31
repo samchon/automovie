@@ -10,6 +10,7 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieTolerance,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import { SAME } from "../internal/loose-simulation/SAME";
@@ -32,6 +33,9 @@ export namespace AutoMoviePhysicsLooseSimulation {
 
     /** What is held to what for a time. */
     readonly holds: readonly IHold[];
+
+    /** Fitted world targets for the particles of a sheet, in declaration order. */
+    readonly supports?: readonly ISupport[];
 
     /** What keeps two places from going farther apart than a length allows. Absent, nothing. */
     readonly strands?: readonly IStrand[];
@@ -148,6 +152,34 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** Movement of the link in the world. */
     readonly move: AutoMoviePhysicsInfluencePreparing.IMove;
   }
+
+  /** Motion that supports a sheet while its holds and contacts still act. */
+  export interface ISupport {
+    /** Number of the statement, or -1 for a fit declared on the body. */
+    readonly statement: number;
+
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Index in the rig's loose parts. */
+    readonly part: number;
+
+    /** Full support interval in seconds, including across continuations. */
+    readonly during: IAutoMovieMotionInterval;
+
+    /**
+     * Seconds to draw the incoming motion to the targets. Omit for an already fitted sheet.
+     *
+     * @minimum 0
+     */
+    readonly closes?: number;
+
+    /** World xyz metres in sheet particle order, or null when the fit failed. */
+    readonly read: ReadSupport;
+  }
+
+  /** Read the fitted positions on the requested side of a cut. */
+  export type ReadSupport = (second: number, side: "before" | "after") => Float64Array | null;
 
   /** Two ends that are held to each other. */
   export interface IHold {
@@ -752,14 +784,20 @@ export namespace AutoMoviePhysicsLooseSimulation {
    *
    * An overlap at the begin that nobody ordered is a `conflict`. It stays and pushes nothing. A
    * mass, a friction or a restitution that nobody stated is assumed, and a warning names the
-   * number. Every frame is made of a fixed number of small steps, and none is made again. Where they leave more than
+   * number. Steps can split at a crossing or repeat with a wider search. Independent free
+   * motion carries its error from the start of each uninterrupted flight. Where the force
+   * bounds leave that error undecided, the flight is returned with a warning. Where steps leave more than
    * the tolerance, where nothing comes to rest and where
    * `most` operations are used up, the best state so far is played as `undecided`. The cost grows
    * with the points and touches of what moves, and with the seconds.
+   *
+   * @param work Observe pair tests, integration and temporary storage for this call.
+   *   Independent of the solver's operation limit. Omit for ordinary execution.
    */
   export function simulate(
     props: IProps,
+    work?: IAutoMovieWorkObserver,
   ): IAutoMovieStagingResult<ISimulated, ISimulated> {
-    return simulateLoose(props);
+    return simulateLoose(props, work);
   }
 }

@@ -115,7 +115,7 @@ test("the wall, its drawing and the solid inside it share every station and acco
   }
 });
 
-test("ellipses expand once before rounding, shaping and measuring covers", () => {
+test("an ellipse gives the same rows before and after rounding, shaping and covering", () => {
   const old = [lower, middle, upper];
   assert.equal(expandTubeIntervals(old), old);
   assert.equal(roundTube(old), old);
@@ -137,9 +137,22 @@ test("ellipses expand once before rounding, shaping and measuring covers", () =>
     });
     assert.deepEqual(issues.errors, []);
     assert.equal(result.coverMasses.length, 1);
-    return { shape: result.shape, masses: result.coverMasses };
+    const { inside, outside } = result.coverMasses[0]!;
+    assert.equal(inside, shape);
+    assert.equal(outside, result.shape);
+    return outside.stations;
   };
-  assert.deepEqual(cover(drawn), cover(explicit));
+  const covered = cover(drawn);
+  assert.equal(covered.length, stations.length);
+  const sampled = cover(explicit);
+  const rows = expandTubeIntervals(covered);
+  assert.equal(rows.length, sampled.length);
+  // One thickness on both ends of an interval moves every row between them by as much.
+  for (const [i, { outer, ...row }] of rows.entries()) {
+    const { outer: expected, ...rest } = sampled[i]!;
+    assert.deepEqual(row, rest);
+    assert.ok(Math.abs(outer - expected) < 1e-16);
+  }
 });
 
 test("a moving tube cover follows all expanded rows of the outer meridian", () => {

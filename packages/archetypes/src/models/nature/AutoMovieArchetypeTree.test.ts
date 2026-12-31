@@ -6,14 +6,14 @@ import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetai
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeTree as Tree } from "./AutoMovieArchetypeTree";
+import { AutoMovieArchetypeTree } from "./AutoMovieArchetypeTree";
 
 test("round buttress noses widen the visible trunk without moving its contacts", () => {
   const tree = {
     kind: "whiteOak", dbh: 0.6, height: 24, moisture: 0.7, crownBase: 0.5,
     form: { root: { spread: 2 } },
   } as const;
-  const detail = assertArchetypeDetail(Tree.create(tree), Tree.create({ ...tree, detail: "high" }));
+  const detail = assertArchetypeDetail(AutoMovieArchetypeTree.create(tree), AutoMovieArchetypeTree.create({ ...tree, detail: "high" }));
   assert.ok(detail.drawn.has("trunk"));
   const { base, detailed } = detail.extent("trunk");
   assert.ok(detailed[0]! < base[0]!);
@@ -22,7 +22,7 @@ test("round buttress noses widen the visible trunk without moving its contacts",
 test("places trunk, crown and branch contacts at stated heights and dbh", () => {
   for (const dbh of [0.6, 1]) {
     const radius: number = dbh / 2;
-    const tree = Tree.part({
+    const tree = AutoMovieArchetypeTree.part({
       kind: "whiteOak",
       height: 24,
       dbh,
@@ -39,7 +39,7 @@ test("places trunk, crown and branch contacts at stated heights and dbh", () => 
     const fixture = openPartFixture({ tree });
     try {
       const trunkSite = fixture.port("tree", "trunk").at;
-      assert.ok(Math.abs(trunkSite[1] - Tree.BREAST_HEIGHT) <= 1e-9, "breast height");
+      assert.ok(Math.abs(trunkSite[1] - AutoMovieArchetypeTree.BREAST_HEIGHT) <= 1e-9, "breast height");
       assert.ok(Math.abs(trunkSite[2] - radius) <= 1e-9, "dbh radius");
       const crownTop = fixture.port("tree", "crownTop").at;
       assert.ok(Math.abs(crownTop[1] - 24) <= 1e-9, "height");
@@ -60,9 +60,9 @@ test("places trunk, crown and branch contacts at stated heights and dbh", () => 
   }
 });
 
-for (const kind of Tree.KINDS)
+for (const kind of AutoMovieArchetypeTree.KINDS)
   test(`${kind} keeps physical invariants and branch droop under high-detail bole`, () => {
-    const tree = Tree.part({
+    const tree = AutoMovieArchetypeTree.part({
       kind,
       height: 24,
       dbh: 1,
@@ -87,8 +87,8 @@ for (const kind of Tree.KINDS)
 test("rates a branch and its seat at their own distances from the root", () => {
   const sizes = { branches: 1, branchLength: 2, branchDiameter: 0.1, seatOut: 0.5 };
   const fixture = openPartFixture({
-    rated: Tree.part({ ...sizes, rupture: 10_000_000 }),
-    unrated: Tree.part(sizes),
+    rated: AutoMovieArchetypeTree.part({ ...sizes, rupture: 10_000_000 }),
+    unrated: AutoMovieArchetypeTree.part(sizes),
   });
   try {
     for (const id of ["rated", "unrated"]) {

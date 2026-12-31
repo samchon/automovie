@@ -8,7 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { IAutoMovieHumanPartFactories as Factories } from "../../model";
+import type { IAutoMovieHumanPartFactories } from "../../model";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
 import { humanJawJoint } from "./humanJawJoint";
@@ -77,10 +77,10 @@ test("a lip builder sees dental edits and every read reports the same bite findi
     },
   };
   const seen: number[] = [];
-  const factories: Factories = { features: {
+  const factories: IAutoMovieHumanPartFactories = { features: {
     lips: {
       region: "lips", revision: "one",
-      prepare(input: Factories.IFeatureInput<"lips">) {
+      prepare(input: IAutoMovieHumanPartFactories.IFeatureInput<"lips">) {
         seen.push(input.identity.face.mouth.dentition!.occlusalCant!);
         return input.anatomical();
       },

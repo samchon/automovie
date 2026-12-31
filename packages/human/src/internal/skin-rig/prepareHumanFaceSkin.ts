@@ -24,6 +24,8 @@ import { shareHumanJawSkin } from "../face-motion/shareHumanJawSkin";
 import { shareHumanLidSkin } from "../face-motion/shareHumanLidSkin";
 import type { shoulderBorder } from "../figure-rig/shoulderBorder";
 import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
+import { activateHumanCalves } from "../muscle-bellies/activateHumanCalves";
+import type { IHumanRim } from "../skin-net/IHumanRim";
 import { HUMAN_EYE_POCKET_OWNERS } from "./HUMAN_EYE_POCKET_OWNERS";
 import type { IHumanBone } from "./IHumanBone";
 import type { IHumanChannelMotion } from "./IHumanChannelMotion";
@@ -103,12 +105,15 @@ export function prepareHumanFaceSkin(
   // The skin of the head, and what of it the jaw moves.
   const tRim: number = emitSubStage === undefined ? 0 : performance.now();
   const notes: IAutoMovieConstructionDiagnostic[] = [];
+  let materialRim: IHumanRim | undefined;
   const rimSides: Int8Array = readHumanMouthRimSides(
     mesh.indices,
     mesh.coordinates,
     mesh.owners,
     mesh.positions,
     notes,
+    mesh.net,
+    (rim) => { materialRim = rim; },
   );
   const lipContact: (z: number) => number = prepareHumanLipContact(
     mesh.positions,
@@ -369,7 +374,7 @@ export function prepareHumanFaceSkin(
       ...(lids?.expressionJoints ?? []),
       ...gaze,
     ],
-    channels,
+    channels: [...channels, ...activateHumanCalves.channels.map(({ id }) => id)],
   });
   const skinPoser: IHumanSkinPoser = prepareHumanSkinPoser(skinRig);
   const jawPalette: number = paletteIndex.get("jaw")!;
@@ -473,6 +478,7 @@ export function prepareHumanFaceSkin(
     positions,
     indices,
     rimSides,
+    materialRim,
     lining: inside,
     // The upper lip gives way up to the nose's base and the lower one down to the chin's edge.
     upper: { red: mouth.upper / 1000, reach: (mouth.subnasale - mouth.stomion) / 1000 },
@@ -510,6 +516,24 @@ export function prepareHumanFaceSkin(
   const full: number | undefined = jaw.channels.find(
     (channel: IHumanJawRig.IChannel): boolean => channel.channel === "jawOpen",
   )?.flexion;
+  // Position shifts are in metres and changes of normals are unitless.
+  // Compare the missed share, keeping one finding per operation.
+  let missed = 0, row = -1;
+  function onMiss(vertex: number, share: number): void {
+    if (share > missed) {
+      missed = share;
+      row = vertex;
+    }
+  }
+  function reportMiss(node: string, operation: string): void {
+    if (missed === 0) return;
+    notes.push({
+      node,
+      contract: "the skin blend reproduces the posed correction from rest",
+      detail: `During ${operation} the blend at vertex ${row} left ${100 * missed}% of a requested change unresolved. Kept the limited rest correction.`,
+    });
+    missed = 0;
+  }
   const expressions: IAutoMovieMeshMorphTarget[] = seal === null
     ? face
     : prepareHumanMouthTargets({
@@ -521,6 +545,12 @@ export function prepareHumanFaceSkin(
         face,
         shape,
         onSubStage: emitSubStage,
+        onUnresolvedClosure: (angles, tolerance) => {
+          notes.push({
+            node: "jaw", contract: "lip contact throughout jaw flexion",
+            detail: `The pose reader bounds no interior maximum between consecutive samples at ${angles.join(", ")} degrees. The ${1000 * tolerance} mm allowance above endpoint separation remains unverified inside those intervals.`,
+          });
+        },
         ...(opening === undefined || full === undefined ? {} : {
           jaw: {
             corrective: opening,
@@ -528,6 +558,7 @@ export function prepareHumanFaceSkin(
             limit: jaw.flexionLimit,
             pose: prepareHumanJawPose({
               mesh: boundMesh,
+              onMiss,
               rig: skinPoser,
               // A closed mouth moves the seal and the lips' own targets, and the
               // shade of a moved vertex reaches the ring round it.
@@ -540,6 +571,7 @@ export function prepareHumanFaceSkin(
           },
         }),
       }, notes);
+  reportMiss("jaw", "mouth closure");
   if (emitSubStage !== undefined) {
     emitSubStage({
       stage: "faceUnits",
@@ -562,6 +594,7 @@ export function prepareHumanFaceSkin(
   const mixed: IAutoMovieMeshMorphTarget[] = targets.length === 0
     ? []
     : prepareHumanMixTargets({
+        onMiss,
         accuracy,
         restPositions,
         mesh: { ...boundMesh, targets },
@@ -590,6 +623,7 @@ export function prepareHumanFaceSkin(
         shape,
         onSubStage: emitSubStage,
       });
+  reportMiss("face", "combined expressions");
   targets.push(...mixed);
   if (emitSubStage !== undefined) {
     emitSubStage({

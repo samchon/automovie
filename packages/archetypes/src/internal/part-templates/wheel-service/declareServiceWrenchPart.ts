@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWheelService as WheelService } from "../../../models/vehicles/land/AutoMovieArchetypeWheelService";
+import type { AutoMovieArchetypeWheelService } from "../../../models/vehicles/land/AutoMovieArchetypeWheelService";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -19,7 +19,7 @@ import { serviceSize } from "./serviceSize";
  * face of a fastener, with its bar up along `+Y` clear of the wheel's face.
  */
 export function declareServiceWrenchPart(
-  params: WheelService.IPartParams = {},
+  params: AutoMovieArchetypeWheelService.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const size = serviceSize(params);
   const { fastenerHead, socketOuterRadius, socketBack, barRadius } = size;

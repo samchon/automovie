@@ -115,15 +115,15 @@ export function furnitureRelations(
       }
     }
     if (row.wall !== undefined) {
-      if (gap !== undefined && !(gap >= 0 && gap < Infinity)) {
-        fail([...path, "gap"], "Negative or non-finite gap");
+      if (gap !== undefined && gap < 0) {
+        fail([...path, "gap"], "Negative gap");
         gap = 0;
       }
-      if (row.aisle !== undefined && !(aisle >= 0 && aisle < Infinity)) {
-        fail([...path, "aisle"], "Negative or non-finite aisle");
+      if (row.aisle !== undefined && aisle < 0) {
+        fail([...path, "aisle"], "Negative aisle");
         aisle = 0;
       }
-    } else if (!(aisle > 0 && aisle < Infinity)) {
+    } else if (aisle <= 0) {
       fail([...path, "aisle"], "A row needs a positive aisle");
       aisle = 0;
     }

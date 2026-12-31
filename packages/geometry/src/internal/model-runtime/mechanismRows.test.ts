@@ -65,6 +65,38 @@ test("a rod keeps a slider its length from the pin of a crank", (): void => {
   assert.ok(nclose(0.2 - stroke.value.state.stroke![0]!, Math.sqrt(0.15 ** 2 - 0.05 ** 2), 1e-12));
 });
 
+test("a crank leaves its dead centre with its loop closed, of 1 m as of 1 mm", (): void => {
+  const counts: number[] = [];
+  for (const radius of [1, 0.001]) {
+    // The rod is three times as long as the crank, and both lie along the way of the slider.
+    const slider = (rest: object = {}): IAutoMovieModelJoint => ({
+      id: "stroke", kind: "slider", at: { part: null, offset: { x: 4 * radius }, turn: { z: 180 } },
+      carries: ["block"], rides: null, ...rest,
+    });
+    const places = { pin: [radius, 0], block: [4 * radius, 0] } as const;
+    const within: number = 1e-4 * radius;
+    const record: IModelRecord = linkage(places, [slider(), hinge("arm", [0, 0], ["pin"], { travel: 90 })],
+      [loop("arm", "stroke", "pin", "block", { within })]);
+    counts.push(rowsOf(record, "arm").length);
+    const reader = modelReader(record, { tables: ["state"], sites: [] });
+    // The crank turns ever faster toward the dead centre, so the places come closer to it.
+    for (const angle of [...Array.from({ length: 91 }, (_, i) => i), ...Array.from({ length: 12 }, (_, i) => 2 ** -i)]) {
+      const read = reader.read({ type: "state", state: { arm: [angle] } });
+      assert.ok(read.success);
+      const turned: number = (angle * Math.PI) / 180;
+      const rod: number = Math.hypot(
+        4 * radius - read.value.state.stroke![0]! - radius * Math.cos(turned), radius * Math.sin(turned));
+      assert.ok(Math.abs(rod - 3 * radius) <= within * (1 + 1e-9), `${radius} m at ${angle}: ${rod}`);
+    }
+    // Without a range of its own the crank could leave the dead centre to either side.
+    assert.throws(() => linkage(places, [slider({ travel: radius }), hinge("arm", [0, 0], ["pin"])],
+      [loop("arm", "stroke", "pin", "block", { within })]), /stroke cannot lead arm beyond 0,/);
+  }
+  // The rows follow the shape of the way and not its size.
+  const [large, small] = counts;
+  assert.ok(Math.abs(large! - small!) <= 2, `${large} and ${small} rows`);
+});
+
 test("two cranks on one slider take the same stroke from it", (): void => {
   const crank = (id: string, side: number): IAutoMovieModelJoint =>
     hinge(id, [0, 0], [`pin${id}`], { travel: side > 0 ? 90 : 0, reverse: side > 0 ? 0 : 90 });
@@ -248,6 +280,64 @@ test("a hoist keeps the same stroke with part of the sheave radius stated as cle
   }
 });
 
+test("a line whose side of a sheave is not stated is told once with its first two rows, and still follows", (): void => {
+  // The hook hangs from the left sheave, and the grip draws the line to the right at the level of
+  // both axes. From the top of the right sheave the line turns by asin(r / a) and runs straight.
+  const radius: number = 0.1;
+  const start: number = 0.8;
+  const travel: number = 2;
+  const drawn = (away: number): number => Math.sqrt(away ** 2 - radius ** 2) + radius * Math.asin(radius / away);
+  const follow = (stated: boolean) => {
+    const issues: ModelIssues = new ModelIssues();
+    const [axis, side] = [{ x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 }];
+    const record: IModelRecord = assembleModel({
+      id: "crane", name: "crane", family: "case", dimensions: {}, stands: false,
+      provenance: { bands: {}, models: {}, figures: {}, units: {} },
+      parts: ["hook", "grip"].map((id) => ({ id, shape: { type: "sphere", radius: 0.01 } })),
+      connections: [
+        { child: { part: "hook" }, parent: { part: null, offset: { x: -0.3, y: 1 } } },
+        { child: { part: "grip" }, parent: { part: null, offset: { x: 0.2 + start, y: 5 } } },
+      ],
+      joints: [
+        { id: "draw", kind: "slider", at: { part: null }, carries: ["grip"], travel },
+        { id: "lift", kind: "slider", at: { part: null, turn: { z: 90 } }, carries: ["hook"] },
+      ],
+      rig: { couplings: [{ type: "line", id: "reeve", leader: { of: "draw" }, follower: { of: "lift" }, line: "rope" }] },
+      sites: [], physics: null, materials: [], images: [], fragments: [],
+      lines: [{
+        id: "rope", from: { part: "hook" }, to: { part: "grip" }, radius: 0.005,
+        through: [
+          { at: { part: null, offset: { x: -0.2, y: 5 } }, round: { radius, axis, side } },
+          { at: { part: null, offset: { x: 0.2, y: 5 } }, round: { radius, axis, ...(stated && { side }) } },
+        ],
+      }],
+    }, (shape, physical) => issues.take(modelForms({ shape, physical })), issues);
+    assert.deepEqual(issues.errors, []);
+    return {
+      rows: rowsOf(record, "lift"),
+      told: issues.warnings.filter(({ kind }) => kind === "undecided").map(({ reason }) => reason),
+    };
+  };
+  const [open, stated] = [follow(false), follow(true)];
+  assert.equal(open.told.length, 1);
+  assert.match(open.told[0]!, /moves lift may change its side of a round body.* between 0 and 0\.25 of draw,/);
+  assert.deepEqual(stated.told, []);
+  for (const { rows } of [open, stated]) {
+    assert.deepEqual([rows[0]!.leader, rows.at(-1)!.leader], [0, travel]);
+    for (const [i, { leader, follower }] of rows.entries()) {
+      assert.ok(nclose(follower, drawn(start + leader) - drawn(start), 1e-8), `${follower} at ${leader}`);
+      if (i === 0) continue;
+      const last = rows[i - 1]!;
+      // The table may miss the length of the line by its radius.
+      for (let k: number = 1; k < 16; ++k) {
+        const at: number = last.leader + (k / 16) * (leader - last.leader);
+        const read: number = last.follower + (k / 16) * (follower - last.follower);
+        assert.ok(nclose(read, drawn(start + at) - drawn(start), 0.005), `${read} at ${at}`);
+      }
+    }
+  }
+});
+
 test("a passing coupling whose slider runs parallel to the plane is refused, while a crossing slider passes", (): void => {
   const parallel = (): IModelRecord =>
     linkage({ pin: [0, 0], gate: [0, 0] }, [
@@ -272,6 +362,29 @@ test("a passing coupling whose slider runs parallel to the plane is refused, whi
     { leader: 0.75, follower: 1 },
     { leader: 1, follower: 1 },
   ]);
+});
+
+test("a taut line turns the hinge back between two equal end angles", (): void => {
+  // The anchor crosses the perpendicular through the resting tip. The end spans are equal,
+  // but halfway across the path the resting tip is 1 m away, short by more than 4 cm.
+  const { rows } = lineTransmission(
+    { x: 0, y: 0, z: 1 }, { x: 1, y: 0, z: 0 }, { x: 1.3, y: 1, z: 0 },
+    { x: -1, y: 0, z: 0 }, 0.6, 0.1, 1.05,
+  );
+  assert.equal(rows[0]!.follower, 0);
+  assert.ok(Math.abs(rows.at(-1)!.follower) < 1e-12);
+  const kept: number = Math.sqrt(1.09);
+  for (let i = 1; i < rows.length; ++i) {
+    const [a, b] = [rows[i - 1]!, rows[i]!];
+    for (let j = 0; j <= 32; ++j) {
+      const x: number = 1.3 - (a.leader + (b.leader - a.leader) * j / 32);
+      const angle: number = (a.follower + (b.follower - a.follower) * j / 32) * Math.PI / 180;
+      const distance: number = Math.hypot(x, 1);
+      const exact: number = Math.atan2(1, x) - Math.acos((1 + distance * distance - 1.09) / (2 * distance));
+      assert.ok(Math.abs(angle - exact) <= 0.005, `${x} at ${angle}, expected ${exact}`);
+      if (j === 32) assert.ok(Math.abs(Math.hypot(x - Math.cos(angle), 1 - Math.sin(angle)) - kept) < 1e-12);
+    }
+  }
 });
 
 test("lineTransmission reuses interval endpoints instead of rebuilding right vectors on each split", (): void => {

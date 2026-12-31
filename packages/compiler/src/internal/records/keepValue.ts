@@ -1,11 +1,12 @@
 import {
   AutoMovieGeometryPicture,
-  AutoMovieGeometryPlainContentOperations as Plain,
+  AutoMovieGeometryPlainContentOperations,
 } from "@automovie/geometry";
 
 import type { IKept } from "./IKept";
 import type { IStore } from "./IStore";
 import { chargeMetadata } from "./chargeMetadata";
+import { sampleWorking } from "./sampleWorking";
 
 /** Note that a value was answered, so that an input made of it needs no walk again. */
 export function keepValue(
@@ -14,7 +15,6 @@ export function keepValue(
   owners: ReadonlyMap<object, number>,
 ): IKept {
   const id: number = ++store.keptIds;
-  let named: Pick<IKept, "digest" | "bytes" | "named"> | undefined;
   let version: string | undefined;
   let contentDigest: string | undefined;
   let encodedSize: number | undefined;
@@ -23,25 +23,44 @@ export function keepValue(
     kept.metadataBytes = (kept.metadataBytes ?? 0) + bytes;
     store.bytes += bytes;
     store.peak = Math.max(store.peak, store.bytes);
+    if (store.activeTrial) sampleWorking(store);
   }
   function materialize(digest: boolean): void {
-    const encoded: Uint8Array = Plain.encodePlainContent(value).bytes;
-    if (encodedSize === undefined) retain(8);
-    encodedSize = encoded.length;
-    if (digest) {
-      contentDigest = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded);
-      retain(2 * contentDigest.length);
+    const encoded: Uint8Array = AutoMovieGeometryPlainContentOperations.encodePlainContent(value).bytes;
+    const trial = store.activeTrial;
+    const drop = trial?.hold(encoded.buffer);
+    try {
+      if (encodedSize === undefined) retain(8);
+      encodedSize = encoded.length;
+      if (digest) {
+        trial?.debit("traversed", encoded.length);
+        contentDigest = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded);
+        retain(2 * contentDigest.length);
+      }
+    } finally {
+      drop?.();
     }
   }
   /** Write the value once as it stands in another one. */
   function name(): Pick<IKept, "digest" | "bytes" | "named"> {
-    if (named !== undefined) return named;
-    const { bytes, parts } = Plain.encodePlainContent(value, undefined, {
+    if (kept.prepared !== undefined) return kept.prepared;
+    const { bytes, parts } = AutoMovieGeometryPlainContentOperations.encodePlainContent(value, undefined, {
       get: (item) => store.kept.get(item) ?? store.partDigests.get(item),
     });
-    named = bytes.length < Plain.PLAIN_LARGE
-      ? { digest: null, bytes: bytes.slice(), named: parts }
-      : { digest: AutoMovieGeometryPicture.digestAutoMovieBytes(bytes), bytes: undefined, named: [] };
+    const trial = store.activeTrial;
+    const drop = trial?.hold(bytes.buffer);
+    const small = bytes.length < AutoMovieGeometryPlainContentOperations.PLAIN_LARGE;
+    trial?.debit("traversed", bytes.length);
+    const release = small ? trial?.reserve(bytes.length) : undefined;
+    try {
+      kept.prepared = small
+        ? { digest: null, bytes: bytes.slice(), named: parts }
+        : { digest: AutoMovieGeometryPicture.digestAutoMovieBytes(bytes), bytes: undefined, named: [] };
+    } finally {
+      release?.();
+      drop?.();
+    }
+    const named = kept.prepared;
     if (named.bytes && store.kept.get(value) === kept) {
       kept.encoding = named.bytes.buffer;
       chargeMetadata(store, kept.encoding, kept.encoding.byteLength);
@@ -59,7 +78,7 @@ export function keepValue(
     get bytes(): Uint8Array | undefined {
       return name().bytes;
     },
-    get named(): readonly Plain.IPart[] {
+    get named(): readonly AutoMovieGeometryPlainContentOperations.IPart[] {
       return name().named;
     },
     get version(): string {

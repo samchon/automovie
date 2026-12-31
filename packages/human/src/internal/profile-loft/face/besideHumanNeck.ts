@@ -16,6 +16,7 @@ const PLACES: readonly [low: number, high: number] = [0, 2];
 export function besideHumanNeck(
   neck: IHumanNeck,
   up: number,
+  precision: number = 1,
 ): (
   ahead: number,
 ) => number {
@@ -35,7 +36,7 @@ export function besideHumanNeck(
       lastPlace = place;
       lastPoint = neck.at(place, turn);
       return lastPoint[1] - up;
-    }, ...PLACES, EXACT);
+    }, ...PLACES, EXACT * precision);
     return [lastPlace === root ? lastPoint : neck.at(root, turn)];
   });
   return (ahead) => {

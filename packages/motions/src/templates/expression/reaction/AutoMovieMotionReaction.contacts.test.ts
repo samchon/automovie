@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryRotationOperations as Rotation } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryRotationOperations } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieStagingRelation, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
@@ -10,7 +10,7 @@ import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
-import { initialFrames as sweep } from "../../../internal/test/staging/initialFrames";
+import * as initialFramesModule from "../../../internal/test/staging/initialFrames";
 import { numberOf } from "../../../internal/test/staging/numberOf";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { playActs } from "../../../internal/test/staging/playActs";
@@ -35,7 +35,7 @@ let seatFixture: ReturnType<typeof buildSeat> | undefined;
 let feetFixture: ReturnType<typeof buildFeet> | undefined;
 let sweeps = 0;
 function initialFrames(body: IAutoMovieStagingBody) {
-  const frames = sweep(body);
+  const frames = initialFramesModule.initialFrames(body);
   ++sweeps;
   return frames;
 }
@@ -98,12 +98,12 @@ function pose(body: IAutoMovieStagingBody, position: IAutoMovieVector3, pitch: n
 /** Match the two bounded components of the rotation vector after opposing the normals. */
 function onFloor(frame: IAutoMovieRigidTransform, contact: IAutoMovieStagingRelation): void {
   assert.ok(Math.abs(frame.position.y) <= DISTANCE, JSON.stringify(frame.position));
-  const turn = Rotation.rotationVectorLog(Q.multiply(frame.rotation, rotatedBy("z", 180)));
+  const turn = AutoMovieGeometryRotationOperations.rotationVectorLog(AutoMovieGeometryQuaternion.multiply(frame.rotation, rotatedBy("z", 180)));
   for (const [name, component] of [["turnX", turn.x], ["turnZ", turn.z]] as const) {
     const bound = contact.hold?.[name];
     assert.ok(bound?.type === "bounded");
     assert.equal(numberOf(bound.least), -numberOf(bound.most));
-    assert.ok(Math.abs(M.degrees(component)) <= numberOf(bound.most) + ANGLE, `${name} at ${M.degrees(component)} degrees`);
+    assert.ok(Math.abs(AutoMovieGeometryMath.degrees(component)) <= numberOf(bound.most) + ANGLE, `${name} at ${AutoMovieGeometryMath.degrees(component)} degrees`);
   }
 }
 
@@ -130,7 +130,7 @@ function buildSeat() {
   const pelvis = rig.sites?.find(({ id }) => id === "seat")?.on;
   const lumbar = rig.sites?.find(({ id }) => id === "lowerBack")?.on;
   assert.ok(pelvis?.type === "link" && lumbar?.type === "link" && pelvis.id === lumbar.id);
-  assert.equal(Q.rotateVector(rest("seat").rotation, { ...ORIGIN, y: 1 }).y, -1);
+  assert.equal(AutoMovieGeometryQuaternion.rotateVector(rest("seat").rotation, { ...ORIGIN, y: 1 }).y, -1);
   const a = rest("seat").position;
   const b = rest("lowerBack").position;
   const up = b.y - a.y;
@@ -142,15 +142,15 @@ function buildSeat() {
     assert.ok(limit?.type === "bounded");
     return numberOf(limit.most) + ANGLE;
   });
-  const swing = M.radians(M.hypot(components[0]!, components[1]!));
-  assert.ok(up * M.cos(swing) - behind * M.sin(swing) > 2 * DISTANCE);
+  const swing = AutoMovieGeometryMath.radians(AutoMovieGeometryMath.hypot(components[0]!, components[1]!));
+  assert.ok(up * AutoMovieGeometryMath.cos(swing) - behind * AutoMovieGeometryMath.sin(swing) > 2 * DISTANCE);
 
   // Control: the same points on a rounded pelvis. The seat points away
   // from the hip centre, with its forward axis tangent to the surface.
   const rounded = placeAthlete("a", "f-average", "floor", "rounded");
   const stood = initialFrames(rounded);
-  const normal = Q.rotateVector(stood("seat").rotation, { ...ORIGIN, y: 1 });
-  assertNear(M.atan2(normal.z, normal.y), M.atan2(a.z, a.y), "radial seat normal", 1e-10);
+  const normal = AutoMovieGeometryQuaternion.rotateVector(stood("seat").rotation, { ...ORIGIN, y: 1 });
+  assertNear(AutoMovieGeometryMath.atan2(normal.z, normal.y), AutoMovieGeometryMath.atan2(a.z, a.y), "radial seat normal", 1e-10);
   // Explicit f-average poses for the 0.42 m thigh and shank before stature scaling.
   // The seat trails the feet by 0.54 legs. The two back sites share the floor
   // with the seat after the second pose. Check these places by forward playback.

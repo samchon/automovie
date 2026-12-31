@@ -1,6 +1,6 @@
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { ILevelRegion } from "./ILevelRegion";
@@ -29,9 +29,9 @@ export function outlineMassRegion(
   stretch: IMassStretch,
   second: number,
   side: AutoMovieCompilerSide,
-  centre: Vector,
-  change: Vector,
-  turning: Vector,
+  centre: IAutoMovieVector3,
+  change: IAutoMovieVector3,
+  turning: IAutoMovieVector3,
   burdens: readonly IMassBurden[],
   habit: boolean,
   { frame, gravity, fall, tolerance, close, search }: IMassWorld,
@@ -68,7 +68,7 @@ export function outlineMassRegion(
   const part: number = load > 0 ? Math.max(OWN, 1 - fixed / load) : 1;
   const sides: readonly ILevelSide[] = value.edges.flatMap(
     ({ normal, most }): readonly ILevelSide[] => {
-      const { x, y, z }: Vector = frame.enter(normal);
+      const { x, y, z }: IAutoMovieVector3 = frame.enter(normal);
       const length: number = Math.sqrt(x * x + z * z);
       if (length < UPRIGHT) return [];
       const here: number = (x * centre.x + z * centre.z) / length;

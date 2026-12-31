@@ -25,9 +25,15 @@ const scored = (score: IMovementScore, ...kinds: readonly IRound.Kind[]): IRound
 function run(script: (round: number) => IRound | null): {
   readonly kept: string;
   readonly from: readonly (string | null)[];
-  readonly ended: readonly IRound.IEnded[];
+  readonly ended: readonly Omit<IRound.IEnded, "attempts">[];
   readonly told: number;
 } {
+  const { kept, from, ended, told } = watch(script);
+  return { kept, from, ended, told };
+}
+
+/** The same with the attempts that the first open kind names. */
+function watch(script: (round: number) => IRound | null) {
   const from: (string | null)[] = [];
   let told: number = 0;
   const result = runRounds<INamed>({
@@ -42,14 +48,38 @@ function run(script: (round: number) => IRound | null): {
             value: null,
             errors: [stagingFinding({ kind: "uncalculated", segments: [], value: null, expected: "A movement", reason: "None.", fix: "None." })],
           }
-        : { success: true, value: { name, ...answer } };
+        // The answer stays behind the name, so what nobody reads of it is not read here either.
+        : { success: true, value: Object.create(answer, { name: { value: name } }) };
     },
   });
   assert.ok(result.success && result.value.type === "best");
-  return { kept: result.value.round.name, from, ended: result.value.ended, told };
+  const { round, ended } = result.value;
+  return {
+    kept: round.name, from, told,
+    ended: ended.map(({ kind, rounds, termination }) => ({ kind, rounds, termination })),
+    attempts: ended[0]?.attempts,
+  };
 }
 
 describe("The rounds of one step", (): void => {
+  test("charges the initial, renewed and rejected attempts before playing each", () => {
+    const events: string[] = [];
+    const first = { ...scored(TIPS, "momentum"), isRenewed: true };
+    const better = scored([{ rank: 300, misses: [1] }], "momentum");
+    const result = runRounds<IRound>({
+      debit: (resource) => events.push(resource),
+      tell: () => assert.fail("no finding"),
+      play: (best) => {
+        events.push("play");
+        return { success: true, value: best === null ? first : better };
+      },
+    });
+    assert.ok(result.success && result.value.type === "best");
+    assert.equal(result.value.round, better);
+    assert.deepEqual(events, ["attempts", "play", "renewals", "attempts", "play", "attempts", "play"]);
+    assert.deepEqual(result.value.ended[0]!.attempts, { selected: 2, rejected: 3, renewals: 1, reason: "tie" });
+  });
+
   test("a movement without a miss, and one that no round could mend, end them at once", (): void => {
     for (const round of [{ score: [], open: openOf([], "momentum") }, { score: TIPS, open: [] }]) {
       const { kept, from, ended } = run(() => round);
@@ -75,6 +105,22 @@ describe("The rounds of one step", (): void => {
   test("the first of two equal movements is kept", (): void => {
     const { kept, from } = run(() => ({ score: TIPS, open: openOf(TIPS, "momentum") }));
     assert.deepEqual([kept, from.length], ["0", 2]);
+  });
+
+  test("a repair that is no better is named with its reason, and only its score is read", (): void => {
+    const best: IMovementScore = [{ rank: 200, misses: [5, 2] }, { rank: 300, misses: [4] }];
+    for (const [score, reason] of [
+      [best, "tie"],
+      // A score that ends at the miss which decides, and the whole one.
+      [[{ rank: 200, misses: [6] }], "worse"],
+      [[{ rank: 200, misses: [6, 5, 2] }, { rank: 300, misses: [1] }], "worse"],
+    ] as const) {
+      const { kept, from, attempts } = watch((round) => round === 0
+        ? scored(best, "clearance")
+        : { score, get open(): never { throw new Error("nobody reads the lists of a rejected repair"); } });
+      assert.deepEqual([kept, from.length], ["0", 2]);
+      assert.deepEqual(attempts, { selected: 1, renewals: 0, reason, rejected: 2 });
+    }
   });
 
   test("they end by their count while they still get better", (): void => {

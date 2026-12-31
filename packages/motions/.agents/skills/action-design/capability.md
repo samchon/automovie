@@ -4,10 +4,10 @@ Keep the intended declaration even while the case fails. Never compensate for an
 
 Never add a branch, feature, type or option for one motion to the interface, compiler or engine.
 
-Request the missing public declaration from its owner immediately. For missing behavior, identify the affected action and caller to the compiler and engine owners. Specify the inputs, units, expected motion and findings through frames, constraints, contacts, paths, timing and dependencies. Treat the action's data as inputs. Omit action and body part names from the general law.
+Request any missing public declaration from its owner immediately, identifying the affected action and caller to the compiler and engine owners for missing behavior. Specify inputs, units, expected motion and findings through frames, constraints, contacts, paths, timing and dependencies. Treat action data as inputs without naming an action or body part in the general law.
 
-Attach the declaration and a second one for a different action on a different kind of body. If no second example exists, generalize the description.
+Supply the declaration and a second one for a different action on a different kind of body. Generalize the description if no second example exists.
 
-Continue independent work on other actions and movements. Once the API exists, return to the blocked actions. Migrate their source and every affected production caller to the public declaration. Remove any workaround. Trace the declaration to the engine that evaluates it. Migrate test callers and fixtures in the root workflow's test-writing step.
+Continue independent work on other actions. Once the API exists, migrate blocked actions and every affected production caller to the public declaration, remove any workaround and trace evaluation to the owning engine. Migrate test callers and fixtures in the test-writing step.
 
-Reject an evidence statement or an unused API as proof. In verification, check the original actions against their promised outcomes. For each unmet request, check that the compiler plays the nearest motion and reports the miss. Require a third declaration written after implementation to play without further compiler changes.
+Never treat an evidence statement or an unused API as proof. During verification, check the original actions against their promised outcomes and verify that unmet requests play the nearest motion and report the miss. Require a third declaration written afterward to play without further compiler changes.

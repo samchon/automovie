@@ -6,12 +6,34 @@ export interface IFlightBody {
   /** Whether nothing inside it moves between two seconds. */
   readonly stands: (start: number, end: number) => boolean;
 
-  /** Bound the root-relative speed of the centre over a stored shape curve. */
-  readonly centreSpeed?: (from: number, to: number) => number;
+  /** Rising seconds at which the law of its shape changes. At the first and the last one its rates jump. */
+  readonly seconds?: readonly number[];
+
+  /** Bound how the centre moves in the frame of the root over a time. */
+  readonly boundCentre?: (from: number, to: number) => {
+    /** Metres per second, rounded up. */
+    readonly speed: number;
+
+    /** Size of the rate of that between the seconds of the shape, metres per second squared, rounded up. */
+    readonly acceleration: number;
+  };
+
+  /**
+   * Bound how the shape changes over a time without one of `seconds` inside, each number rounded up. Absent, nothing is known of a
+   * shape that does not stand.
+   */
+  readonly boundRates?: (from: number, to: number) => {
+    /** Greatest size of the Taylor coefficients of the centre from the first order on. It has no higher ones. */
+    readonly centre: readonly [number, number, number];
+
+    /** Greatest size of the first two Taylor coefficients of the inertia, as the root of the sum of the squares of its nine numbers. */
+    readonly inertia: readonly [number, number];
+  };
 
   /**
    * Write fifteen numbers in the frame of the root: the centre of mass and its rate, xx,
-   * yy, zz, yz, zx, xy of the inertia about it, and the angular momentum of the parts.
+   * yy, zz, yz, zx, xy of the inertia about it, and the angular momentum of the parts. Where the rates
+   * jump, those behind the second count.
    */
   readonly read: (second: number, out: Float64Array) => void;
 }

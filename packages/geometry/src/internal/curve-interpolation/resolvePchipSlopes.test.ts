@@ -21,6 +21,15 @@ describe("resolvePchipSlopes", () => {
     assert.deepEqual(resolvePchipSlopes([1, 1], [1, -1]), [2, 0, -2]);
   });
 
+  test("puts supplied slopes in place of the end rules and fills every entry of the given row", () => {
+    const row: number[] = [9, 9, 9];
+    assert.equal(resolvePchipSlopes([1, 2], [1, 4], row, 7, -3), row);
+    assert.deepEqual(row, [7, 1.5, -3]);
+    assert.deepEqual(resolvePchipSlopes([1, 2], [1, 4], row, undefined, 0), [0, 1.5, 0]);
+    assert.deepEqual(resolvePchipSlopes([2], [3], undefined, undefined, 5), [3, 5]);
+    assert.deepEqual(resolvePchipSlopes([2], [3], undefined, 0), [0, 3]);
+  });
+
   test("refuses empty, mismatched or nonpositive widths", () => {
     const message: RegExp = /^Error: Positive widths and matching secants required$/;
     assert.throws(() => resolvePchipSlopes([], []), message);

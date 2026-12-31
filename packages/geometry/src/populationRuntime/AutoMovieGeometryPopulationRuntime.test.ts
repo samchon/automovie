@@ -14,14 +14,14 @@ import { describe, test } from "vitest";
 
 import { createSourceOracle } from "../internal/population-runtime/createSourceOracle";
 import { selectInstancePrototype } from "../internal/population-runtime/selectInstancePrototype";
-import { INSTANCE_SLOT_TEST_ROAD as road } from "../internal/test/population/INSTANCE_SLOT_TEST_ROAD";
-import { createInstanceVariationPlacement as crowd } from "../internal/test/population/createInstanceVariationPlacement";
+import { INSTANCE_SLOT_TEST_ROAD } from "../internal/test/population/INSTANCE_SLOT_TEST_ROAD";
+import { createInstanceVariationPlacement } from "../internal/test/population/createInstanceVariationPlacement";
 import { instanceSlotTestExplicit } from "../internal/test/population/instanceSlotTestExplicit";
 import { instanceSlotTestLattice } from "../internal/test/population/instanceSlotTestLattice";
-import { instanceSlotTestOnRoad as onRoad } from "../internal/test/population/instanceSlotTestOnRoad";
-import { instanceSlotTestPlacement as placement } from "../internal/test/population/instanceSlotTestPlacement";
-import { instanceSlotTestScatter as scatter } from "../internal/test/population/instanceSlotTestScatter";
-import { sampleInstanceVariationSlots as slots } from "../internal/test/population/sampleInstanceVariationSlots";
+import { instanceSlotTestOnRoad } from "../internal/test/population/instanceSlotTestOnRoad";
+import { instanceSlotTestPlacement } from "../internal/test/population/instanceSlotTestPlacement";
+import { instanceSlotTestScatter } from "../internal/test/population/instanceSlotTestScatter";
+import { sampleInstanceVariationSlots } from "../internal/test/population/sampleInstanceVariationSlots";
 import { AutoMovieGeometryQuaternion } from "../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryWorld } from "../space/AutoMovieGeometryWorld";
 import { AutoMovieGeometryPopulationChunkSize } from "./AutoMovieGeometryPopulationChunkSize";
@@ -180,7 +180,7 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledPopulation", () 
 
 describe("AutoMovieGeometryPopulationRuntime.preparePopulationSlot", () => {
   test("lays a grid in the frame of the population, turned about the anchor and raised by layers", () => {
-    const at = preparePopulationSlot(placement());
+    const at = preparePopulationSlot(instanceSlotTestPlacement());
     assert.ok(vclose(at(0).position, { x: 10, y: 1, z: -3 }, EPSILON));
     assert.ok(vclose(at(4).position, { x: 13, y: 1, z: -5 }, EPSILON));
     assert.deepEqual([at(4).slot, at(4).node], [4, "population:trees:slot:000004"]);
@@ -190,8 +190,8 @@ describe("AutoMovieGeometryPopulationRuntime.preparePopulationSlot", () => {
   });
 
   test("turns a scatter about its anchor inside its disk", () => {
-    const level: IAutoMovieVector3[] = slots(scatter(0)).map(({ position }) => position);
-    const turned: IAutoMovieVector3[] = slots(scatter(90)).map(({ position }) => position);
+    const level: IAutoMovieVector3[] = sampleInstanceVariationSlots(instanceSlotTestScatter(0)).map(({ position }) => position);
+    const turned: IAutoMovieVector3[] = sampleInstanceVariationSlots(instanceSlotTestScatter(90)).map(({ position }) => position);
     level.forEach((point, slot): void => {
       assert.ok(Math.hypot(point.x - 3, point.z - 4) <= 5 + EPSILON);
       assert.ok(
@@ -233,11 +233,11 @@ describe("AutoMovieGeometryPopulationRuntime.preparePopulationSlot", () => {
       { x: 3.75, y: 2, z: 10 },
     ];
     for (const facingDeg of [0, 45])
-      slots(onRoad({ facingDeg })).forEach(({ position }, slot): void =>
+      sampleInstanceVariationSlots(instanceSlotTestOnRoad({ facingDeg })).forEach(({ position }, slot): void =>
         assert.ok(vclose(position, places[slot]!, EPSILON), `slot ${slot} at ${facingDeg}`),
       );
     const jittered = preparePopulationSlot(
-      onRoad({ layout: { kind: "path", along: { route: "road" }, lateralJitter: 1 } }),
+      instanceSlotTestOnRoad({ layout: { kind: "path", along: { route: "road" }, lateralJitter: 1 } }),
     );
     const first: IAutoMovieVector3 = jittered(0).position;
     assert.ok(nclose(first.x, 3.75, EPSILON) && Math.abs(first.z) <= 1 + EPSILON);
@@ -247,8 +247,8 @@ describe("AutoMovieGeometryPopulationRuntime.preparePopulationSlot", () => {
 
   test("faces the members of a path by its direction, on top of the heading of the population", () => {
     const facing = (layout: Partial<IAutoMoviePopulationLayoutPath>, facingDeg: number): IAutoMovieVector3[] =>
-      slots(
-        onRoad({ facingDeg, layout: { kind: "path", along: { route: "road" }, ...layout } }),
+      sampleInstanceVariationSlots(
+        instanceSlotTestOnRoad({ facingDeg, layout: { kind: "path", along: { route: "road" }, ...layout } }),
       ).map(({ rotation }) =>
         AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 }),
       );
@@ -269,29 +269,29 @@ describe("AutoMovieGeometryPopulationRuntime.preparePopulationSlot", () => {
   });
 
   test("refuses a slot without a place and stands on the point of a route without length", () => {
-    const at = preparePopulationSlot(placement());
+    const at = preparePopulationSlot(instanceSlotTestPlacement());
     assert.equal(at(5).slot, 5);
     assert.ok(throwsError(() => at(6), "slot 6 is outside 0..5"));
     assert.ok(throwsError(() => at(-1), "slot -1 is outside 0..5"));
-    for (const routes of [[], [{ ...road, id: "lane" }]])
+    for (const routes of [[], [{ ...INSTANCE_SLOT_TEST_ROAD, id: "lane" }]])
       assert.ok(
         throwsError(
-          () => preparePopulationSlot(onRoad({ routes }))(0),
+          () => preparePopulationSlot(instanceSlotTestOnRoad({ routes }))(0),
           "slot 0 has no place in its layout",
         ),
       );
     const point = { x: 1, z: 1 };
     for (const waypoints of [[point], [point, point]]) {
-      const routes = [{ ...road, waypoints }];
+      const routes = [{ ...INSTANCE_SLOT_TEST_ROAD, waypoints }];
       assert.ok(
         vclose(
-          preparePopulationSlot(onRoad({ routes }))(0).position,
+          preparePopulationSlot(instanceSlotTestOnRoad({ routes }))(0).position,
           { x: 1, y: 2, z: 1 },
           EPSILON,
         ),
       );
       assert.equal(
-        AutoMovieGeometryPopulationRuntime.populationRoom(onRoad().layout, routes),
+        AutoMovieGeometryPopulationRuntime.populationRoom(instanceSlotTestOnRoad().layout, routes),
         1,
       );
     }
@@ -300,7 +300,7 @@ describe("AutoMovieGeometryPopulationRuntime.preparePopulationSlot", () => {
   test("needs a swatch from the palette or from the member", () => {
     const variation = { scale: { min: 1, max: 1 }, palette: [], traits: [] };
     assert.ok(
-      throwsError(() => preparePopulationSlot(placement({ variation }))(0), "has an empty palette"),
+      throwsError(() => preparePopulationSlot(instanceSlotTestPlacement({ variation }))(0), "has an empty palette"),
     );
     const only = {
       id: "only",
@@ -311,15 +311,15 @@ describe("AutoMovieGeometryPopulationRuntime.preparePopulationSlot", () => {
     };
     assert.equal(
       preparePopulationSlot(
-        placement({ count: 1, variation, layout: { kind: "explicit", transforms: [only] } }),
+        instanceSlotTestPlacement({ count: 1, variation, layout: { kind: "explicit", transforms: [only] } }),
       )(0).palette,
       "#123456",
     );
   });
 
   test("draws every value inside its range, by the seed and in any order", () => {
-    const population: IAutoMoviePopulationMembers = crowd();
-    const members: IAutoMoviePopulationSlot[] = slots(population);
+    const population: IAutoMoviePopulationMembers = createInstanceVariationPlacement();
+    const members: IAutoMoviePopulationSlot[] = sampleInstanceVariationSlots(population);
     for (const { scale, scale3, traits, motionPhase, prototype, visible } of members) {
       assert.ok(scale >= 0.5 && scale <= 1.5);
       assert.deepEqual(scale3, { x: scale, y: scale, z: scale });
@@ -331,7 +331,7 @@ describe("AutoMovieGeometryPopulationRuntime.preparePopulationSlot", () => {
     const read = preparePopulationSlot(population);
     for (let slot: number = population.count - 1; slot >= 0; --slot)
       assert.deepEqual(read(slot), members[slot]);
-    const reseeded: IAutoMoviePopulationSlot[] = slots(crowd({ seed: 54_321 }));
+    const reseeded: IAutoMoviePopulationSlot[] = sampleInstanceVariationSlots(createInstanceVariationPlacement({ seed: 54_321 }));
     assert.ok(
       members.filter(({ scale }, slot) => scale !== reseeded[slot]!.scale).length >
         members.length * 0.9,
@@ -339,8 +339,8 @@ describe("AutoMovieGeometryPopulationRuntime.preparePopulationSlot", () => {
   });
 
   test("states a value of zero width exactly and shares the phase that a variation asks", () => {
-    const fixed: IAutoMoviePopulationSlot[] = slots(
-      crowd({
+    const fixed: IAutoMoviePopulationSlot[] = sampleInstanceVariationSlots(
+      createInstanceVariationPlacement({
         count: 64,
         variation: {
           scale: { min: 1.2, max: 1.2 },
@@ -359,13 +359,13 @@ describe("AutoMovieGeometryPopulationRuntime.preparePopulationSlot", () => {
     const sin15: number = Math.sin(Math.PI / 12);
     const cos15: number = Math.cos(Math.PI / 12);
     const still = { min: 0, max: 0 };
-    for (const { rotation } of slots(crowd({ count: 16, facingDeg: 90 })))
+    for (const { rotation } of sampleInstanceVariationSlots(createInstanceVariationPlacement({ count: 16, facingDeg: 90 })))
       assert.ok(qclose(rotation, { x: 0, y: half, z: 0, w: half }, EPSILON));
     const variation = {
-      ...crowd().variation,
+      ...createInstanceVariationPlacement().variation,
       rotationDeg: { x: { min: 30, max: 30 }, y: still, z: still },
     };
-    for (const { rotation } of slots(crowd({ count: 16, facingDeg: 90, variation })))
+    for (const { rotation } of sampleInstanceVariationSlots(createInstanceVariationPlacement({ count: 16, facingDeg: 90, variation })))
       assert.ok(
         qclose(
           rotation,
@@ -377,10 +377,10 @@ describe("AutoMovieGeometryPopulationRuntime.preparePopulationSlot", () => {
 
   test("draws the scale of each axis on its own", () => {
     const min: IAutoMovieVector3 = { x: 1, y: 2, z: 3 };
-    const members: IAutoMoviePopulationSlot[] = slots(
-      crowd({
+    const members: IAutoMoviePopulationSlot[] = sampleInstanceVariationSlots(
+      createInstanceVariationPlacement({
         variation: {
-          ...crowd().variation,
+          ...createInstanceVariationPlacement().variation,
           scale3: { min, max: { x: 1.5, y: 2.5, z: 3.5 } },
         },
       }),
@@ -396,8 +396,8 @@ describe("AutoMovieGeometryPopulationRuntime.preparePopulationSlot", () => {
 
   test("shows the share of the members that the visibility asks", () => {
     const shown = (visibleProbability: number): number => {
-      const members: IAutoMoviePopulationSlot[] = slots(
-        crowd({ variation: { ...crowd().variation, visibleProbability } }),
+      const members: IAutoMoviePopulationSlot[] = sampleInstanceVariationSlots(
+        createInstanceVariationPlacement({ variation: { ...createInstanceVariationPlacement().variation, visibleProbability } }),
       );
       return members.filter(({ visible }) => visible).length / members.length;
     };
@@ -407,12 +407,12 @@ describe("AutoMovieGeometryPopulationRuntime.preparePopulationSlot", () => {
   });
 
   test("draws the models by weight, before and after compilation", () => {
-    const direct: IAutoMoviePopulationSlot[] = slots(crowd({ prototypes: PROTOTYPES }));
+    const direct: IAutoMoviePopulationSlot[] = sampleInstanceVariationSlots(createInstanceVariationPlacement({ prototypes: PROTOTYPES }));
     const { id, model, count, layout, anchor, facingDeg, seed, variation } = {
-      ...crowd(),
+      ...createInstanceVariationPlacement(),
       model: "body",
     };
-    const compiled: IAutoMoviePopulationSlot[] = slots(
+    const compiled: IAutoMoviePopulationSlot[] = sampleInstanceVariationSlots(
       materializeCompiledPopulation({
         population: {
           id,
@@ -439,7 +439,7 @@ describe("AutoMovieGeometryPopulationRuntime.preparePopulationSlot", () => {
 
   test("gives a member the prototype that it names and refuses a missing one", () => {
     const named = (prototype: string): IAutoMoviePopulationMembers =>
-      crowd({
+      createInstanceVariationPlacement({
         count: 1,
         prototypes: PROTOTYPES,
         layout: {
@@ -546,7 +546,7 @@ describe("the source oracle", () => {
     const member = oracle.populationSlot("unit");
     assert.deepEqual(
       Array.from({ length: unit.count }, (_, slot) => member(slot)),
-      slots(unit),
+      sampleInstanceVariationSlots(unit),
     );
     assert.equal(member(2).node, "leader");
     // The third row stands two metres up a slope of 0.4.

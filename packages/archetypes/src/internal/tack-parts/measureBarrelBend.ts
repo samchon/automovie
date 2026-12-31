@@ -1,5 +1,5 @@
 import type { IQuadrupedFigure } from "../animal-parts/IQuadrupedFigure";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 
 /**
@@ -22,7 +22,7 @@ export function measureBarrelBend({
 } {
   return {
     beside: level,
-    height: M.plus(axis, upright),
+    height: MEASURE.plus(axis, upright),
     radius,
     upright,
     level,

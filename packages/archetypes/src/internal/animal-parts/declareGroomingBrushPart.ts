@@ -11,7 +11,7 @@ import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
 import { dressOf } from "../sport-parts/dressOf";
 import { TACK_DRESSES } from "../tack/TACK_DRESSES";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBlock } from "../../primitives/shapes/AutoMovieArchetypeBlock";
 
 /** Estimated dimensions in metres for an unbranded specimen. */
 const SPECIMEN = { length: 0.19, width: 0.09, bristle: 0.026 } as const;
@@ -30,13 +30,19 @@ export function declareGroomingBrushPart(
   const totalHeight = sum(backThickness, bristle);
   const halfHeight = scaled(0.5, totalHeight);
 
-  return A.leaf({
-    element: {
-      shape: { type: "box", width, height: totalHeight, depth: length },
+  const block = AutoMovieArchetypeBlock.part({
+    width,
+    height: totalHeight,
+    depth: length,
+    matter: {
       material: input.material ?? "wood",
       color: GROOMING_BRUSH_COLORS.back,
       weight: { type: "measured", kg: input.massKg ?? 0.2 },
     },
+    drawing: input.drawing ?? dressOf(TACK_DRESSES.groomingBrush, "back"),
+  });
+  return {
+    ...block,
     ports: {
       base: partPort([0, scaled(-1, halfHeight), 0], "base", PART_FRAMES.IDENTITY),
       top: partPort([0, halfHeight, 0], "support", PART_FRAMES.IDENTITY),
@@ -53,6 +59,5 @@ export function declareGroomingBrushPart(
         surface: { type: "rectangle", width, depth: length },
       },
     },
-    drawing: input.drawing ?? dressOf(TACK_DRESSES.groomingBrush, "back"),
-  });
+  };
 }

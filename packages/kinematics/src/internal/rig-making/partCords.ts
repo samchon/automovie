@@ -131,7 +131,7 @@ export function partCords(
   function lay(
     { id, parts, give }: ILimpPart<"cord">,
   ): ILaidCord | string | null {
-    const read = (result: IAutoMovieStagingResult<number>): number | null =>
+    const read = <Value>(result: IAutoMovieStagingResult<Value>): Value | null =>
       rigProperty(report, ["yields", parts[0]!], result);
     const course: AutoMovieGeometryCordCourseOperations.ICordCourse | null =
       AutoMovieGeometryCordCourseOperations.cordCourse(
@@ -180,14 +180,18 @@ export function partCords(
     });
     const curvature: number | null = hanging(holds.map((hold) => hold.way));
     // What the cord carries contributes to its bending load.
+    const loaded: number | null = read(
+      AutoMoviePhysicsCordMechanics.density({
+        mass: own,
+        spread: weigh(carried),
+        length: way.length,
+      }),
+    );
+    if (loaded === null) return null;
     const bending: number | null = read(
       AutoMoviePhysicsCordMechanics.pieceLengthForBending({
         bend: give.matter.bend,
-        density: AutoMoviePhysicsCordMechanics.density({
-          mass: own,
-          spread: weigh(carried),
-          length: way.length,
-        }),
+        density: loaded,
         gravity: AutoMovieGeometryGravity.STANDARD,
         whole: way.length,
       }),
@@ -201,12 +205,16 @@ export function partCords(
           }),
         );
     if (curvature === null || bending === null || limit === null) return null;
-    const { counts, points: total } = AutoMoviePhysicsCordMechanics.divide({
-      lengths: spans.map(({ length }) => length),
-      bending,
-      limit,
-      type: closed ? "closed" : "open",
-    });
+    const division: AutoMoviePhysicsCordMechanics.IDivision | null = read(
+      AutoMoviePhysicsCordMechanics.divide({
+        lengths: spans.map(({ length }) => length),
+        bending,
+        limit,
+        type: closed ? "closed" : "open",
+      }),
+    );
+    if (division === null) return null;
+    const { counts, points: total } = division;
     if (!cordPointsFit(total, report, ["yields", parts[0]!])) return null;
     const ways: number[] = [];
     for (const [index, { from, length }] of spans.entries()) {
@@ -228,8 +236,15 @@ export function partCords(
       (largest, length) => Math.max(largest, length),
       0,
     );
+    // A piece that holds a whole turn has nearly no chord, so its length along the way counts.
     const error: number | null = read(
-      AutoMoviePhysicsCordMechanics.chordError({ curvature, piece: widest }),
+      AutoMoviePhysicsCordMechanics.chordError({
+        curvature,
+        piece: spans.reduce(
+          (largest, { length }, index) => Math.max(largest, length / counts[index]!),
+          0,
+        ),
+      }),
     );
     if (error === null) return null;
     losses.push([
@@ -282,6 +297,10 @@ export function partCords(
     const { carries, spread } = carriedParts(source, carried, (place) =>
       at(pointToRoot(place)),
     );
+    const density: number | null = read(
+      AutoMoviePhysicsCordMechanics.density({ mass: own, spread, length: whole }),
+    );
+    if (density === null) return null;
     return {
       parts: new Set(parts),
       carried,
@@ -301,7 +320,7 @@ export function partCords(
         ...(carries.length === 0 ? {} : { carries }),
         radius: course.radius,
         ...(give.ends === undefined ? {} : { ends: give.ends }),
-        density: AutoMoviePhysicsCordMechanics.density({ mass: own, spread, length: whole }),
+        density,
         stretch: give.matter.stretch,
         bend: give.matter.bend,
         twist: give.matter.twist,
@@ -333,18 +352,36 @@ export function partCords(
     function hanging(held: readonly number[]): number | null {
       const order: readonly number[] = [...held].sort((a, b) => a - b);
       let bound: number | null = way.bend;
+      let assumed: boolean = false;
       for (const [index, from] of order.entries()) {
         const to: number | undefined = order[index +
           1] ??
           (closed ? order[0]! + way.length : undefined);
         if (to === undefined || to - from <= same) continue;
-        const curvature: number | null = read(
-          AutoMoviePhysicsCordMechanics.catenaryCurvature({
-            from: way.at(from),
-            to: way.at(closed ? to % way.length : to),
+        const first: IAutoMovieVector3 = way.at(from);
+        const last: IAutoMovieVector3 = way.at(closed ? to % way.length : to);
+        // Rounding can leave a straight way shorter or longer than its ends are apart.
+        const fit: AutoMoviePhysicsCordMechanics.IFit | null = read(
+          AutoMoviePhysicsCordMechanics.fitLength({
             length: to - from,
+            before: 0,
+            after: 0,
+            apart: AutoMovieGeometryVector3.distance(first, last),
+            stretchable: false,
           }),
         );
+        if (fit === null) {
+          bound = null;
+          continue;
+        }
+        const hung: IAutoMovieStagingResult<number> = AutoMoviePhysicsCordMechanics.catenaryCurvature({
+          from: first,
+          to: last,
+          length: fit.free,
+        });
+        // Every span assumes the same vertical axis, so only the first warns of it.
+        const curvature: number | null = read(assumed ? { ...hung, warnings: [] } : hung);
+        assumed = true;
         if (curvature === null) bound = null;
         else if (bound !== null) bound = Math.max(bound, curvature);
       }

@@ -2,6 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
   IAutoMoviePartUse,
 } from "@automovie/interface";
@@ -9,6 +10,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { quantity } from "../../internal/authored-measures/quantity";
+import { archetypeRange } from "../../internal/test/archetypes/archetypeRange";
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { listPublicNames } from "../../internal/test/part-changes/listPublicNames";
@@ -22,14 +24,14 @@ import { openPartFixture } from "../../internal/test/archetypes/openPartFixture"
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { tallyPartColors } from "../../internal/test/archetypes/tallyPartColors";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeFireRing as FireRing } from "./AutoMovieArchetypeFireRing";
-import { AutoMovieArchetypeFlower as Flower } from "./AutoMovieArchetypeFlower";
-import { AutoMovieArchetypeGrass as Grass } from "./AutoMovieArchetypeGrass";
-import { AutoMovieArchetypeRock as Rock } from "./AutoMovieArchetypeRock";
-import { AutoMovieArchetypeShrub as Shrub } from "./AutoMovieArchetypeShrub";
-import { AutoMovieArchetypeTent as Tent } from "./AutoMovieArchetypeTent";
-import { AutoMovieArchetypeTree as Tree } from "./AutoMovieArchetypeTree";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeFireRing } from "./AutoMovieArchetypeFireRing";
+import { AutoMovieArchetypeFlower } from "./AutoMovieArchetypeFlower";
+import { AutoMovieArchetypeGrass } from "./AutoMovieArchetypeGrass";
+import { AutoMovieArchetypeRock } from "./AutoMovieArchetypeRock";
+import { AutoMovieArchetypeShrub } from "./AutoMovieArchetypeShrub";
+import { AutoMovieArchetypeTent } from "./AutoMovieArchetypeTent";
+import { AutoMovieArchetypeTree } from "./AutoMovieArchetypeTree";
 
 const near = (
   actual: number,
@@ -57,8 +59,8 @@ const withParts = (
 test("closes a fire ring of flat plates across their outer faces", () => {
   withParts(
     {
-      round: FireRing.part(),
-      three: FireRing.part({ plates: 3, diameter: 0.8, wall: 0.01, massKg: 9 }),
+      round: AutoMovieArchetypeFireRing.part(),
+      three: AutoMovieArchetypeFireRing.part({ plates: 3, diameter: 0.8, wall: 0.01, massKg: 9 }),
     },
     (fixture) => {
       // 30 in across, 8 in high, 3/16 in thick and 42 lb.
@@ -80,11 +82,11 @@ test("closes a fire ring of flat plates across their outer faces", () => {
 test("weighs a stone by its form and its density", () => {
   withParts(
     {
-      ball: Rock.part({ form: "ball", diameter: 0.2, densityKgPerM3: 2500 }),
-      slab: Rock.part({ diameter: 0.4, height: 0.1, breadth: 0.3, densityKgPerM3: 2000 }),
-      cobble: Rock.part(),
-      boulder: Rock.part({ kind: "boulder" }),
-      seeded: Rock.part({
+      ball: AutoMovieArchetypeRock.part({ form: "ball", diameter: 0.2, densityKgPerM3: 2500 }),
+      slab: AutoMovieArchetypeRock.part({ diameter: 0.4, height: 0.1, breadth: 0.3, densityKgPerM3: 2000 }),
+      cobble: AutoMovieArchetypeRock.part(),
+      boulder: AutoMovieArchetypeRock.part({ kind: "boulder" }),
+      seeded: AutoMovieArchetypeRock.part({
         kind: "cobble",
         form: "irregular",
         outline: "0123456789abcdef",
@@ -120,7 +122,7 @@ test("weighs a stone by its form and its density", () => {
 test("bows a flower's stem and carries its bloom", () => {
   withParts(
     {
-      daisy: Flower.part({
+      daisy: AutoMovieArchetypeFlower.part({
         height: 0.5,
         bloom: 0.04,
         massKg: 0.003,
@@ -149,7 +151,7 @@ test("bows a flower's stem and carries its bloom", () => {
 test("leans each blade and culm of a grass clump on its own", () => {
   withParts(
     {
-      clump: Grass.part({
+      clump: AutoMovieArchetypeGrass.part({
         height: 1,
         width: 0.6,
         massKg: 0.2,
@@ -175,7 +177,7 @@ test("leans each blade and culm of a grass clump on its own", () => {
 test("moves one stem of a shrub with its sector of the crown", () => {
   withParts(
     {
-      box: Shrub.part({
+      box: AutoMovieArchetypeShrub.part({
         height: 2,
         width: 2,
         massKg: 6,
@@ -216,8 +218,8 @@ test("bends each lower branch of a tree where it leaves the trunk", () => {
   } as const;
   withParts(
     {
-      bare: Tree.part({ ...sizes }),
-      oak: Tree.part({ ...sizes, branches: 3 }),
+      bare: AutoMovieArchetypeTree.part({ ...sizes }),
+      oak: AutoMovieArchetypeTree.part({ ...sizes, branches: 3 }),
     },
     (fixture) => {
       // Jenkins et al. 2003 for a white oak of 100 cm: 9869.507838 kg dry, 0.828534507 of it stem.
@@ -265,7 +267,7 @@ test("bends each lower branch of a tree where it leaves the trunk", () => {
 
 test("draws each flap of a tent across its half of the door", () => {
   const sizes = { width: 4, base: 6.6, wall: 1.25, centre: 2.2, ridge: 4, door: 1.4, doorWidth: 1.3, canvas: 0.001 } as const;
-  withParts({ tent: Tent.part({ ...sizes, massKg: 50 }) }, (fixture) => {
+  withParts({ tent: AutoMovieArchetypeTent.part({ ...sizes, massKg: 50 }) }, (fixture) => {
     near(fixture.weigh("tent").mass, 50, "mass");
     const { min, max } = fixture.extent("tent");
     near(min.y, 0, "ground");
@@ -301,7 +303,7 @@ test("draws each flap of a tent across its half of the door", () => {
 interface IDrawn {
   readonly part: IAutoMoviePartAssembly;
   readonly plain: IAutoMoviePartAssembly;
-  readonly bands: Readonly<Record<string, Pick<IAutoMovieModelBand, "minimum" | "maximum"> & Partial<IAutoMovieModelBand>>>;
+  readonly bands: Readonly<Record<string, IAutoMovieModelBand<IAutoMovieModelDeclaration.IExpression<never>>>>;
   readonly units: Readonly<Record<string, AutoMovieModelUnit>>;
   readonly read: Readonly<Record<string, (fixture: IPartFixture, id: string) => number>>;
 }
@@ -313,9 +315,9 @@ const extent = (axis: "x" | "y" | "z") => (fixture: IPartFixture, id: string): n
 
 const DRAWN: Readonly<Record<string, IDrawn>> = {
   tree: {
-    part: Tree.part({ height: quantity("height"), dbh: quantity("dbh") }),
-    plain: Tree.part(),
-    bands: { height: Tree.BANDS.whiteOak.height, dbh: Tree.BANDS.whiteOak.dbh },
+    part: AutoMovieArchetypeTree.part({ height: quantity("height"), dbh: quantity("dbh") }),
+    plain: AutoMovieArchetypeTree.part(),
+    bands: { height: AutoMovieArchetypeTree.BANDS.whiteOak.height, dbh: AutoMovieArchetypeTree.BANDS.whiteOak.dbh },
     units: { height: "m", dbh: "m" },
     read: {
       height: (fixture, id) => fixture.port(id, "crownTop").at[1],
@@ -323,9 +325,9 @@ const DRAWN: Readonly<Record<string, IDrawn>> = {
     },
   },
   grass: {
-    part: Grass.part({ height: quantity("height"), width: quantity("width") }),
-    plain: Grass.part(),
-    bands: { height: Grass.BANDS.height, width: Grass.BANDS.width },
+    part: AutoMovieArchetypeGrass.part({ height: quantity("height"), width: quantity("width") }),
+    plain: AutoMovieArchetypeGrass.part(),
+    bands: { height: AutoMovieArchetypeGrass.BANDS.height, width: AutoMovieArchetypeGrass.BANDS.width },
     units: { height: "m", width: "m" },
     read: {
       height: (fixture, id) => fixture.port(id, "culm0Tip").at[1],
@@ -336,26 +338,26 @@ const DRAWN: Readonly<Record<string, IDrawn>> = {
     },
   },
   shrub: {
-    part: Shrub.part({ height: quantity("height"), width: quantity("width") }),
-    plain: Shrub.part(),
-    bands: { height: Shrub.BANDS.height, width: Shrub.BANDS.width },
+    part: AutoMovieArchetypeShrub.part({ height: quantity("height"), width: quantity("width") }),
+    plain: AutoMovieArchetypeShrub.part(),
+    bands: { height: AutoMovieArchetypeShrub.BANDS.height, width: AutoMovieArchetypeShrub.BANDS.width },
     units: { height: "m", width: "m" },
     read: { height: (fixture, id) => fixture.extent(id).max.y },
   },
   rock: {
-    part: Rock.part({ form: "ball", diameter: quantity("diameter") }),
-    plain: Rock.part({ form: "ball" }),
-    bands: { diameter: Rock.BANDS.cobble.diameter },
+    part: AutoMovieArchetypeRock.part({ form: "ball", diameter: quantity("diameter") }),
+    plain: AutoMovieArchetypeRock.part({ form: "ball" }),
+    bands: { diameter: AutoMovieArchetypeRock.BANDS.cobble.diameter },
     units: { diameter: "m" },
     read: { diameter: (fixture, id) => fixture.port(id, "top").at[1] },
   },
   tent: {
-    part: Tent.part({ base: quantity("base"), door: quantity("door"), doorWidth: quantity("doorWidth") }),
-    plain: Tent.part(),
+    part: AutoMovieArchetypeTent.part({ base: quantity("base"), door: quantity("door"), doorWidth: quantity("doorWidth") }),
+    plain: AutoMovieArchetypeTent.part(),
     bands: {
-      base: Tent.BANDS.reliefFamily.base,
-      door: Tent.BANDS.reliefFamily.door,
-      doorWidth: Tent.BANDS.reliefFamily.doorWidth,
+      base: AutoMovieArchetypeTent.BANDS.reliefFamily.base,
+      door: AutoMovieArchetypeTent.BANDS.reliefFamily.door,
+      doorWidth: AutoMovieArchetypeTent.BANDS.reliefFamily.doorWidth,
     },
     units: { base: "m", door: "m", doorWidth: "m" },
     read: {
@@ -369,12 +371,12 @@ const drawnUse = (
   { part, bands, units }: IDrawn,
   options: Partial<IAutoMoviePartUse> = {},
 ): IAutoMoviePartUse =>
-  A.use(part, {
+  AutoMovieArchetypePart.use(part, {
     draw: {
       family: "nature",
       units,
       unseeded: "midpoint",
-      bands: bands as Readonly<Record<string, IAutoMovieModelBand>>,
+      bands,
     },
     ...options,
   });
@@ -383,17 +385,17 @@ test("takes the middle and both ends of every drawn size", () => {
   const parts: Record<string, IAutoMoviePartUse> = {};
   for (const [name, drawn] of Object.entries(DRAWN)) {
     parts[name] = drawnUse(drawn);
-    parts[`${name}/plain`] = A.use(drawn.plain);
+    parts[`${name}/plain`] = AutoMovieArchetypePart.use(drawn.plain);
     for (const size of Object.keys(drawn.read))
       for (const end of ["minimum", "maximum"] as const)
         parts[`${name}/${size}/${end}`] = drawnUse(drawn, {
-          values: { [size]: drawn.bands[size]![end] },
+          values: { [size]: archetypeRange(drawn.bands[size]!)[end] },
         });
   }
   withParts(parts, (fixture) => {
     for (const [name, { bands, read }] of Object.entries(DRAWN))
       for (const [size, measure] of Object.entries(read)) {
-        const { minimum, maximum } = bands[size]!;
+        const { minimum, maximum } = archetypeRange(bands[size]!);
         const middle: number = measure(fixture, name);
         near(middle, (minimum + maximum) / 2, `${name} ${size} middle`, 2e-3);
         near(middle, measure(fixture, `${name}/plain`), `${name} ${size} without a draw`);
@@ -408,7 +410,7 @@ test("takes the middle and both ends of every drawn size", () => {
 });
 
 test("refuses a size of a tree in another unit", () => {
-  const wrong = A.use(Tree.part({ height: quantity("height") }), {
+  const wrong = AutoMovieArchetypePart.use(AutoMovieArchetypeTree.part({ height: quantity("height") }), {
     draw: {
       family: "nature",
       units: { height: "kg" },
@@ -427,15 +429,15 @@ test("colors every piece of a natural thing or a tent", () => {
   const own: string = "#0a141e";
   withParts(
     {
-      oak: Tree.part({ branches: 2 }),
-      fir: Tree.part({ kind: "douglasFir", colors: { bark: own }, branches: 1 }),
-      ring: FireRing.part({ color: own }),
-      rock: Rock.part(),
-      moss: Rock.part({ color: own }),
-      flower: Flower.part(),
-      grass: Grass.part(),
-      shrub: Shrub.part(),
-      tent: Tent.part({ colors: { pegs: own } }),
+      oak: AutoMovieArchetypeTree.part({ branches: 2 }),
+      fir: AutoMovieArchetypeTree.part({ kind: "douglasFir", colors: { bark: own }, branches: 1 }),
+      ring: AutoMovieArchetypeFireRing.part({ color: own }),
+      rock: AutoMovieArchetypeRock.part(),
+      moss: AutoMovieArchetypeRock.part({ color: own }),
+      flower: AutoMovieArchetypeFlower.part(),
+      grass: AutoMovieArchetypeGrass.part(),
+      shrub: AutoMovieArchetypeShrub.part(),
+      tent: AutoMovieArchetypeTent.part({ colors: { pegs: own } }),
     },
     (fixture) => {
       const paint = (id: string) => tallyPartColors(fixture, id);
@@ -456,20 +458,20 @@ test("colors every piece of a natural thing or a tent", () => {
 
 test("keeps every mass and place in high detail", () => {
   const parts: Readonly<Record<string, IAutoMoviePartAssembly>> = {
-    ring: FireRing.part({ plates: 6 }),
-    flower: Flower.part(),
-    grass: Grass.part(),
-    stone: Rock.part(),
-    seededStone: Rock.part({ outline: "0123456789abcdef", diameter: 0.18, height: 0.09, breadth: 0.12 }),
-    shrub: Shrub.part(),
-    tent: Tent.part(),
-    tree: Tree.part({ branches: 2 }),
+    ring: AutoMovieArchetypeFireRing.part({ plates: 6 }),
+    flower: AutoMovieArchetypeFlower.part(),
+    grass: AutoMovieArchetypeGrass.part(),
+    stone: AutoMovieArchetypeRock.part(),
+    seededStone: AutoMovieArchetypeRock.part({ outline: "0123456789abcdef", diameter: 0.18, height: 0.09, breadth: 0.12 }),
+    shrub: AutoMovieArchetypeShrub.part(),
+    tent: AutoMovieArchetypeTent.part(),
+    tree: AutoMovieArchetypeTree.part({ branches: 2 }),
   };
   withParts(
     Object.fromEntries(
       Object.entries(parts).flatMap(([name, part]) => [
-        [name, A.use(part)],
-        [`${name}/high`, A.use(part, { detail: "high" })],
+        [name, AutoMovieArchetypePart.use(part)],
+        [`${name}/high`, AutoMovieArchetypePart.use(part, { detail: "high" })],
       ]),
     ),
     (fixture) => {
@@ -490,8 +492,8 @@ test("keeps every mass and place in high detail", () => {
 test("leaves the other tree as it stands when one takes another branch", () => {
   withParts(
     {
-      oak: Tree.part({ height: 26, branches: 2 }),
-      fir: Tree.part({ kind: "douglasFir", height: 55, branches: 2 }),
+      oak: AutoMovieArchetypeTree.part({ height: 26, branches: 2 }),
+      fir: AutoMovieArchetypeTree.part({ kind: "douglasFir", height: 55, branches: 2 }),
     },
     (fixture) => {
       const read = (id: string) => ({
@@ -500,8 +502,8 @@ test("leaves the other tree as it stands when one takes another branch", () => {
       });
       const [oak, fir] = [read("oak"), read("fir")];
       assert.ok(Math.abs(oak.mass.mass - fir.mass.mass) > 1000);
-      const grown = Tree.part({ height: 26, branches: 3 });
-      const taken = fixture.compiler.parts.update(A.model("oak", A.use(grown)));
+      const grown = AutoMovieArchetypeTree.part({ height: 26, branches: 3 });
+      const taken = fixture.compiler.parts.update(AutoMovieArchetypePart.model("oak", AutoMovieArchetypePart.use(grown)));
       assert.ok(taken.success);
       assert.deepEqual(read("fir"), fir);
       assert.deepEqual(read("oak").pose, oak.pose);
@@ -519,9 +521,9 @@ test("a grass specimen puts its blade between the stalks and turns the culm fan 
   };
   const colors = { blade: "#53a747", culm: "#724712", raceme: "#ebbe87" };
   const specimen = { ...sizes, source: "specimen", mass: 0.24, form, colors } as const;
-  const declaration = Grass.create(specimen);
+  const declaration = AutoMovieArchetypeGrass.create(specimen);
   const model = prepareArchetype(declaration);
-  const detail = assertArchetypeDetail(declaration, Grass.create({ ...specimen, detail: "high" }));
+  const detail = assertArchetypeDetail(declaration, AutoMovieArchetypeGrass.create({ ...specimen, detail: "high" }));
   assert.ok(detail.drawn.has("blade-0"));
   near(detail.dimensions.mass!, 0.24, "grass mass");
   for (const color of Object.values(colors))
@@ -532,7 +534,7 @@ test("a grass specimen puts its blade between the stalks and turns the culm fan 
   const first = model.site("culm0");
   near(first.x, 0.03, "culm foot");
   near(first.z, 0, "culm bearing");
-  const grass = Grass.part({ ...sizes, massKg: 0.24, form, colors, material: "straw" });
+  const grass = AutoMovieArchetypeGrass.part({ ...sizes, massKg: 0.24, form, colors, material: "straw" });
   withParts({ grass }, (fixture) => {
     near(fixture.weigh("grass").mass, 0.24, "mass");
     assertTriple(fixture.port("grass", "culm0Tip").at, [0.3, 1, 0], "east");
@@ -566,46 +568,46 @@ test("a grass specimen puts its blade between the stalks and turns the culm fan 
 });
 
 test("a turned planter carries the flower and the numbered culm through a lift", () => {
-  const flower = Flower.part({ height: 0.4, form: { tilt: 0, leaves: 1 }, massKg: 0.01 });
-  const grass = Grass.part({
+  const flower = AutoMovieArchetypeFlower.part({ height: 0.4, form: { tilt: 0, leaves: 1 }, massKg: 0.01 });
+  const grass = AutoMovieArchetypeGrass.part({
     height: 0.6, width: 0.2, massKg: 0.25, form: { blades: 2, culms: 2, culmBearing: 0 },
   });
-  const pot = A.assemble({
+  const pot = AutoMovieArchetypePart.assemble({
     base: "rim",
     uses: {
-      rim: A.use(A.frame({
+      rim: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
         base: { accepts: "base", frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] } },
         left: { accepts: "support", frame: { xyz: [0.2, 0, 0], xyzw: [0, 0, 0, 1] } },
         right: { accepts: "support", frame: { xyz: [-0.2, 0, 0], xyzw: [0, 0, 0, 1] } },
       })),
-      flower: A.use(flower),
-      grass: A.use(grass),
+      flower: AutoMovieArchetypePart.use(flower),
+      grass: AutoMovieArchetypePart.use(grass),
     },
     joins: {
-      left: A.fixed(A.ref("rim", "left"), A.ref("flower", "base")),
-      right: A.fixed(A.ref("rim", "right"), A.ref("grass", "base")),
+      left: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("rim", "left"), AutoMovieArchetypePart.ref("flower", "base")),
+      right: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("rim", "right"), AutoMovieArchetypePart.ref("grass", "base")),
     },
     ports: {
-      base: A.ref("rim", "base"),
-      bloom: A.ref("flower", "bloom"),
-      tip: A.ref("grass", "culm1Tip"),
+      base: AutoMovieArchetypePart.ref("rim", "base"),
+      bloom: AutoMovieArchetypePart.ref("flower", "bloom"),
+      tip: AutoMovieArchetypePart.ref("grass", "culm1Tip"),
     },
-    controls: { lean: A.ref("flower", "stem"), wind: A.ref("grass", "culm1") },
+    controls: { lean: AutoMovieArchetypePart.ref("flower", "stem"), wind: AutoMovieArchetypePart.ref("grass", "culm1") },
   });
-  const lifted = (socket: string) => A.assemble({
+  const lifted = (socket: string) => AutoMovieArchetypePart.assemble({
     base: "stand",
     uses: {
-      stand: A.use(A.frame({
+      stand: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
         shelf: { accepts: "support", frame: { type: "turns", xyz: [1, 2, 3], turns: [{ axis: "y", degrees: 90 }] } },
       })),
-      pot: A.use(pot),
+      pot: AutoMovieArchetypePart.use(pot),
     },
-    joins: { lift: A.slide(A.ref("stand", socket), A.ref("pot", "base"), [0, 0.2]) },
-    ports: { bloom: A.ref("pot", "bloom"), tip: A.ref("pot", "tip") },
-    controls: { lift: { joint: "lift" }, lean: A.ref("pot", "lean"), wind: A.ref("pot", "wind") },
+    joins: { lift: AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("stand", socket), AutoMovieArchetypePart.ref("pot", "base"), [0, 0.2]) },
+    ports: { bloom: AutoMovieArchetypePart.ref("pot", "bloom"), tip: AutoMovieArchetypePart.ref("pot", "tip") },
+    controls: { lift: { joint: "lift" }, lean: AutoMovieArchetypePart.ref("pot", "lean"), wind: AutoMovieArchetypePart.ref("pot", "wind") },
   });
   const planter = lifted("shelf");
-  withParts({ flower, grass, planter, high: A.use(planter, { detail: "high" }) }, (fixture) => {
+  withParts({ flower, grass, planter, high: AutoMovieArchetypePart.use(planter, { detail: "high" }) }, (fixture) => {
     near(fixture.weigh("planter").mass, 0.26, "combined mass");
     for (const [lift, lean, wind] of [[0, -90, 90], [0.1, 30, -45], [0.2, 90, -90]] as const) {
       const local = [
@@ -630,11 +632,11 @@ test("a turned planter carries the flower and the numbered culm through a lift",
 });
 
 test("a blade leans from its crown independently of the culms", () => {
-  const blade = Grass.part({
+  const blade = AutoMovieArchetypeGrass.part({
     blade: 0.22, bladeWidth: 0.014, width: 0.6,
     form: { blades: 1, culms: 0, bladeThickness: 0.001, bladeLean: 30, crown: 0.2 },
   });
-  const culm = Grass.part({ form: { blades: 0, culms: 1, culmBearing: 0 }, width: 0.6, height: 1 });
+  const culm = AutoMovieArchetypeGrass.part({ form: { blades: 0, culms: 1, culmBearing: 0 }, width: 0.6, height: 1 });
   withParts({ blade, culm }, (fixture) => {
     near(fixture.weigh("blade").mass, 0.2445, "blade alone");
     near(fixture.weigh("culm").mass, 0.2445, "culm alone");
@@ -655,9 +657,9 @@ test("a rejected plant count leaves the other growth and its mass intact", () =>
   const compiler = new AutoMovieCompiler();
   try {
     for (const [field, part, present, missing, mass] of [
-      ["leaves", Flower.part({ form: { leaves: 1.5 } }), "stem0", "leaf0", 0.00213],
-      ["blades", Grass.part({ form: { blades: 1.5, culms: 1 } }), "culm0", "blade0", 0.2445],
-      ["culms", Grass.part({ form: { blades: 1, culms: 1.5 } }), "blade0", "culm0", 0.2445],
+      ["leaves", AutoMovieArchetypeFlower.part({ form: { leaves: 1.5 } }), "stem0", "leaf0", 0.00213],
+      ["blades", AutoMovieArchetypeGrass.part({ form: { blades: 1.5, culms: 1 } }), "culm0", "blade0", 0.2445],
+      ["culms", AutoMovieArchetypeGrass.part({ form: { blades: 1, culms: 1.5 } }), "blade0", "culm0", 0.2445],
     ] as const) {
       const product = readPartProducts(compiler, part);
       assert.ok(product.errors.some(({ kind, path, value }) =>
@@ -667,7 +669,7 @@ test("a rejected plant count leaves the other growth and its mass intact", () =>
       assert.ok(!ids.some((id) => id.includes(missing)), missing);
       near(product.weight!.mass, mass, field);
     }
-    const empty = readPartProducts(compiler, Grass.part({ form: { blades: 0, culms: 0 } }));
+    const empty = readPartProducts(compiler, AutoMovieArchetypeGrass.part({ form: { blades: 0, culms: 0 } }));
     assert.deepEqual(empty.errors, []);
     assert.deepEqual(empty.solids, {});
     assert.equal(empty.weight, null);
@@ -687,12 +689,12 @@ test("only the first stalk or stem link takes the author's high-detail drawing",
   const grass = { form: { blades: 0, culms: 2 }, material: "straw" };
   const flower = { form: { leaves: 2 }, material: "silk" };
   for (const [stock, custom, first, second] of [
-    [Grass.part(grass), Grass.part({ ...grass, drawing }), "culm0/culm", "culm1/culm"],
-    [Flower.part(flower), Flower.part({ ...flower, drawing }), "stem0/stem", "stem1/stem"],
+    [AutoMovieArchetypeGrass.part(grass), AutoMovieArchetypeGrass.part({ ...grass, drawing }), "culm0/culm", "culm1/culm"],
+    [AutoMovieArchetypeFlower.part(flower), AutoMovieArchetypeFlower.part({ ...flower, drawing }), "stem0/stem", "stem1/stem"],
   ] as const) {
     assertPartDualDetail({ custom });
     withParts({
-      stock, custom, high: A.use(custom, { detail: "high" }), plain: A.use(stock, { detail: "high" }),
+      stock, custom, high: AutoMovieArchetypePart.use(custom, { detail: "high" }), plain: AutoMovieArchetypePart.use(stock, { detail: "high" }),
     }, (fixture) => {
       const geometry = (id: string, piece: string) => {
         const appearance = requireArchetypeFixture(fixture.compiler.parts.appearance(id));
@@ -716,14 +718,14 @@ test("a flower keeps the roots of its shaped leaves fixed as the bloom moves", (
   };
   const colors = { stem: "#284434", leaf: "#518440", disc: "#bf6b2a", rays: "#ffd25a" };
   const specimen = { ...sizes, source: "specimen", form, colors, mass: 0.01 } as const;
-  const model = Flower.create(specimen);
-  const detail = assertArchetypeDetail(model, Flower.create({ ...specimen, detail: "high" }));
+  const model = AutoMovieArchetypeFlower.create(specimen);
+  const detail = assertArchetypeDetail(model, AutoMovieArchetypeFlower.create({ ...specimen, detail: "high" }));
   assert.ok(detail.drawn.has("disc"));
   near(detail.dimensions.mass!, 0.01, "live mass");
   const plant = prepareArchetype(model);
   for (const color of Object.values(colors))
     assert.ok(plant.model.materials.some(({ baseColor }) => baseColor.hex === color), color);
-  const flower = Flower.part({ ...sizes, form, colors, material: "silk", massKg: 0.01 });
+  const flower = AutoMovieArchetypeFlower.part({ ...sizes, form, colors, material: "silk", massKg: 0.01 });
   withParts({ flower }, (fixture) => {
     const painted = tallyPartColors(fixture, "flower");
     assert.equal(painted[colors.stem], 4);
@@ -757,7 +759,7 @@ test("a flower keeps the roots of its shaped leaves fixed as the bloom moves", (
 });
 
 test.each([0, 1])("keeps the broad end of a leaf at station %i", (leafWidest) => {
-  const flower = Flower.part({
+  const flower = AutoMovieArchetypeFlower.part({
     leaf: 0.16, form: { leaves: 1, leafWidth: 0.25, leafRise: 0, leafWidest },
   });
   assertPartDualDetail({ flower });
@@ -772,8 +774,8 @@ test("four shrub stems stand midway through their sectors and carry the crown in
   const sizes = { height: 2, width: 2 };
   const form = { stems: 4, crownBase: 0.2, stemFoot: 0.2, stemHeart: 0.5, stemRadius: 0.01 };
   const specimen = { ...sizes, form, source: "specimen", mass: 8 } as const;
-  const model = prepareArchetype(Shrub.create(specimen));
-  const shrub = Shrub.part({ ...sizes, form, massKg: 8, colors: { stem: "#712c20" } });
+  const model = prepareArchetype(AutoMovieArchetypeShrub.create(specimen));
+  const shrub = AutoMovieArchetypeShrub.part({ ...sizes, form, massKg: 8, colors: { stem: "#712c20" } });
   withParts({ shrub }, (fixture) => {
     const foot = 0.2 * Math.SQRT1_2;
     const heart = 0.5 * Math.SQRT1_2;
@@ -794,13 +796,13 @@ test("a leafless flower keeps its tilted bloom and the same mass through a half 
   const form = { tilt: 30, leafRise: 0, leafWidth: 0.25, leafWidest: 0.4, leaves: 1 };
   const colors = { leaf: "#135922" };
   const plant = { ...sizes, form, colors, massKg: 0.01 };
-  const leaf = Flower.part(plant);
-  const raised = Flower.part({ ...plant, form: { ...form, leafRise: 30 } });
+  const leaf = AutoMovieArchetypeFlower.part(plant);
+  const raised = AutoMovieArchetypeFlower.part({ ...plant, form: { ...form, leafRise: 30 } });
   readPartPieces(raised, (extent) => {
     near(extent("leaf0").y.high, 0.08, "raised leaf");
     near(extent("leaf0").z.high, 0.16 * Math.sqrt(0.75), "foreshortened leaf");
   });
-  const bare = Flower.part({ ...plant, form: { ...form, leaves: 0 } });
+  const bare = AutoMovieArchetypeFlower.part({ ...plant, form: { ...form, leaves: 0 } });
   withParts({ bare, leaf }, (fixture) => {
     assert.equal(tallyPartColors(fixture, "leaf")[colors.leaf], 1);
     assert.equal(tallyPartColors(fixture, "bare")[colors.leaf], undefined);
@@ -826,10 +828,10 @@ test("the tent's ridge sits one pole radius below both roof slopes and the guys 
   };
   const build = { pole: 0.02, line: 0.003, reach: 0.75, peg: { radius: 0.006, stands: 0.09 } };
   const specimen = { ...sizes, kind: "reliefFamily", build, source: "specimen", mass: 55 } as const;
-  const model = prepareArchetype(Tent.create(specimen));
-  const detail = assertArchetypeDetail(Tent.create(specimen), Tent.create({ ...specimen, detail: "high" }));
+  const model = prepareArchetype(AutoMovieArchetypeTent.create(specimen));
+  const detail = assertArchetypeDetail(AutoMovieArchetypeTent.create(specimen), AutoMovieArchetypeTent.create({ ...specimen, detail: "high" }));
   assert.ok(detail.drawn.has("pegFrontLeft"));
-  const tent = Tent.part({ ...sizes, build, massKg: 55, colors: { pegs: "#4a6480" } });
+  const tent = AutoMovieArchetypeTent.part({ ...sizes, build, massKg: 55, colors: { pegs: "#4a6480" } });
   withParts({ tent }, (fixture) => {
     near(fixture.weigh("tent").mass, 55, "tent mass");
     assertTriple(fixture.port("tent", "inside").at, [0, 0.001, 0], "groundsheet");

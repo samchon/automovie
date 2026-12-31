@@ -1,6 +1,8 @@
 import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { sameHumanLoftPlacement } from "./sameHumanLoftPlacement";
+
 type Projection = AutoMovieGeometryLoftAssembly.IProjection;
 type Project = ReturnType<typeof AutoMovieGeometryLoftAssembly.prepareProjection>["project"];
 
@@ -19,7 +21,7 @@ export function projectHumanSection(
   axis: AutoMovieVector3Tuple,
   reach: number,
   tolerance: number,
-): Projection {
+): Projection & { readonly continuation?: number } {
   const [x, y, z] = axis;
   if (x === 0 && y === 0 && z === 0) return { boundaries: [], ambiguous: true };
   const section: Projection = project(origin, axis);
@@ -49,22 +51,35 @@ export function projectHumanSection(
   };
   for (const direction of [first, second]) {
     const [dx, dy, dz] = direction;
-    const offset: number = Math.min(tolerance, reach) / (2 * Math.sqrt(dx * dx + dy * dy + dz * dz));
-    const a: Projection = nearby(-offset, direction);
-    if (a.ambiguous || !a.boundaries.length) continue;
-    const b: Projection = nearby(offset, direction);
-    if (b.ambiguous || a.boundaries.length !== b.boundaries.length) continue;
-    if (!a.boundaries.every((wall, i) => {
-      const other = b.boundaries[i]!;
-      return wall.exit === other.exit && wall.part === other.part && wall.cut === other.cut &&
-        (Math.abs(wall.t - other.t) <= 2 * tolerance ||
-          (wall.t < -limit && other.t < -limit) || (wall.t > limit && other.t > limit));
-    })) continue;
-    const boundaries = a.boundaries.map((wall, i) => ({
-      ...wall, t: (wall.t + b.boundaries[i]!.t) / 2,
-    }));
-    if (boundaries.some((wall) => wall.exit && Math.abs(wall.t) <= reach))
-      return { boundaries, ambiguous: true };
+    let offset: number = Math.min(tolerance, reach) / (2 * Math.sqrt(dx * dx + dy * dy + dz * dz));
+    // A shallow exit travels farther along the line than the lateral
+    // offset. Use the observed drift to reduce that offset before
+    // rejecting an otherwise identical pair of incident intervals.
+    for (let attempt: number = 0; attempt < 2; ++attempt) {
+      const a: Projection = nearby(-offset, direction);
+      if (a.ambiguous || !a.boundaries.length) break;
+      const b: Projection = nearby(offset, direction);
+      if (b.ambiguous || a.boundaries.length !== b.boundaries.length) break;
+      let drift: number = 0;
+      const agree: boolean = a.boundaries.every((wall, i) => {
+        const other = b.boundaries[i]!;
+        if (wall.exit !== other.exit || wall.cut !== other.cut || !sameHumanLoftPlacement(wall, other)) return false;
+        if ((wall.t < -limit && other.t < -limit) || (wall.t > limit && other.t > limit)) return true;
+        drift = Math.max(drift, Math.abs(wall.t - other.t));
+        return true;
+      });
+      if (!agree) break;
+      if (drift > 2 * tolerance) {
+        offset *= tolerance / drift;
+        continue;
+      }
+      const boundaries = a.boundaries.map((wall, i) => ({
+        ...wall, t: (wall.t + b.boundaries[i]!.t) / 2,
+      }));
+      if (boundaries.some((wall) => wall.exit && Math.abs(wall.t) <= reach))
+        return { boundaries, ambiguous: true, continuation: tolerance };
+      break;
+    }
   }
   return section;
 }

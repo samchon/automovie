@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPicture,
+  AutoMovieGeometryPlainContentOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerQueryContext,
@@ -9,6 +12,9 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
+import { AutoMovieCompiler } from "../../AutoMovieCompiler";
+import type { IAutoMovieCompilerJobRequest } from "../../session";
+import { writeDigest } from "../motion-archive/writeDigest";
 import { box } from "../test/box";
 import { createStorage } from "../test/createStorage";
 import { query } from "../test/query";
@@ -17,6 +23,7 @@ import { sequence } from "../test/sequence";
 import type { IBinding } from "./IBinding";
 import type { IDatabase } from "./IDatabase";
 import { createDatabase } from "./createDatabase";
+import { dependencyOfRecord } from "./dependencyOfRecord";
 import { keepResult } from "./keepResult";
 import { readArchive } from "./readArchive";
 import { writeArchive } from "./writeArchive";
@@ -32,7 +39,11 @@ function numberOf(context: IAutoMovieCompilerQueryContext, id: string): number {
  * the request. `reader` hands out a function over `a` and `b`, so it cannot be stored, and
  * `bare` is another one that reads `a` itself.
  */
-function open(declarations: readonly IAutoMovieDeclaration[], anonymous: boolean = false): {
+function open(
+  declarations: readonly IAutoMovieDeclaration[],
+  anonymous: boolean = false,
+  trial?: () => IAutoMovieCompilerJobRequest.ITrial | undefined,
+): {
   readonly db: IDatabase;
   readonly runs: string[];
   readonly sum: () => number;
@@ -40,7 +51,7 @@ function open(declarations: readonly IAutoMovieDeclaration[], anonymous: boolean
   readonly readerSum: () => number;
   readonly bareSum: () => number;
 } {
-  const db: IDatabase = createDatabase();
+  const db: IDatabase = createDatabase(trial ? { trial } : {});
   const runs: string[] = [];
   assert.ok(db.submit("", declarations).success);
   const part: ReturnType<typeof query<number>> = query(db, "part", (context, id) => {
@@ -82,6 +93,219 @@ function open(declarations: readonly IAutoMovieDeclaration[], anonymous: boolean
 }
 
 const DECLARED: readonly IAutoMovieDeclaration[] = [sequence("a", "1"), sequence("b", "2"), sequence("other", "9")];
+
+test.each([[4, false], [8, false], [4, true], [8, true]] as const)(
+  "sealing a chain of %i dependencies resumes each parent once (input edge %s)", (count, tracked) => {
+    const trial = AutoMovieCompiler.createJobTrial();
+    let onVisit: (() => void) | undefined;
+    const measured: IAutoMovieCompilerJobRequest.ITrial = {
+      ...trial,
+      debit(resource, amount) {
+        if (resource === "dependencies") onVisit?.();
+        return trial.debit(resource, amount);
+      },
+    };
+    const db = createDatabase({ trial: () => measured });
+    try {
+      let ask = query<number>(db, "root", (context) =>
+        tracked && context.member("sequence", "absent") ? 0 : 1);
+      for (let i = 0; i < count; ++i) {
+        const previous = ask;
+        ask = query(db, "next" + i, (context, id) => previous(context, id) + 1);
+      }
+      assert.equal(read(db, (context) => ask(context, "")), count + 1);
+      const root = [...db.store.records.values()].find((row) => row.query.name === "next" + (count - 1));
+      assert.ok(root);
+      read(db, () => {
+        const before = trial.usage().spent.dependencies;
+        onVisit = () => assert.equal(root.depCache, undefined);
+        const first = dependencyOfRecord(db.store, root);
+        onVisit = undefined;
+        assert.ok(first.complete);
+        assert.equal(root.depCache?.digest, first.digest);
+        // N links, N + 1 finished records and, for a tracked chain, one presence read.
+        const expected = count + count + 1 + Number(tracked);
+        assert.equal(trial.usage().spent.dependencies - before, expected);
+        assert.deepEqual(dependencyOfRecord(db.store, root), first);
+        assert.equal(trial.usage().spent.dependencies - before, expected);
+        return true;
+      });
+    } finally {
+      db.close();
+    }
+  },
+);
+
+test("a refused envelope charges the fallback before a thrown reader and never publishes", async () => {
+  const storage = await made();
+  const [stored] = storage.objects.values();
+  stored!.bytes[0]! ^= 1;
+  const trial = AutoMovieCompiler.createJobTrial({ attempts: 0 });
+  const session = open(DECLARED, false, () => trial);
+  try {
+    await assert.rejects(session.keep(storage, () => {
+      const { spent, exceeded } = trial.usage();
+      assert.deepEqual([spent.attempts, spent.fallbacks, exceeded], [1, 1, "attempts"]);
+      throw new Error("failed rebuild");
+    }), /failed rebuild/);
+    const { spent, live, reserved } = trial.usage();
+    assert.deepEqual([spent.fallbacks, spent.publications, live, reserved], [1, 0, 0, 0]);
+  } finally {
+    session.db.close();
+  }
+});
+
+test.each([false, true])("refusing a saved answer charges one fallback with a warm session (%s)", async (warm) => {
+  const storage = await made();
+  const [address, original] = [...storage.objects][0]!;
+  const rows = readArchive(original.bytes);
+  const corrupt = writeArchive(rows.map((row) => ({ ...row, answer: Uint8Array.of(255) })));
+  storage.objects.set(address, { ...original, size: corrupt.length, bytes: corrupt });
+  let trial: IAutoMovieCompilerJobRequest.ITrial | undefined;
+  const session = open(DECLARED, false, () => trial);
+  try {
+    if (warm) assert.equal(session.sum(), 105);
+    trial = AutoMovieCompiler.createJobTrial();
+    const actual = await session.keep(storage);
+    assert.ok(actual.success);
+    assert.deepEqual([actual.value.type, actual.value.value], ["rebuilt", 105]);
+    assert.deepEqual(storage.objects.get(address)!.bytes, original.bytes);
+    const { spent, live } = trial.usage();
+    assert.deepEqual([spent.attempts, spent.fallbacks, spent.publications, live], [warm ? 1 : 2, 1, 1, 0]);
+    trial = AutoMovieCompiler.createJobTrial({ attempts: 0 });
+    accept(await session.keep(storage), "restored", 105);
+    assert.equal(trial.usage().spent.fallbacks, 0);
+    assert.equal(trial.usage().exceeded, null);
+  } finally {
+    session.db.close();
+  }
+});
+
+test("one archive trial covers cold publication, restore, warm verification and damaged input", async () => {
+  const storage = createStorage();
+  const fresh = createStorage();
+  const plain = open(DECLARED);
+  try {
+    accept(await plain.keep(fresh), "rebuilt", 105);
+  } finally {
+    plain.db.close();
+  }
+  const [address, expected] = [...fresh.objects][0]!;
+  let trial = AutoMovieCompiler.createJobTrial({ traversed: 0 });
+  const original = open(DECLARED, false, () => trial);
+  try {
+    accept(await original.keep(storage), "rebuilt", 105);
+    assert.deepEqual(storage.objects.get(address)!.bytes, expected.bytes);
+    const cold = trial.usage();
+    assert.equal(cold.live, 0);
+    assert.equal(cold.exceeded, "traversed");
+    assert.ok(cold.peak.live >= 2 * expected.size - 32);
+    assert.deepEqual([cold.spent.publications, cold.spent.reads], [1, 1]);
+    trial = AutoMovieCompiler.createJobTrial();
+    accept(await original.keep(storage), "restored", 105);
+    assert.equal(trial.usage().spent.publications, 0);
+    assert.ok(trial.usage().spent.verifications >= 2);
+    assert.equal(trial.usage().live, 0);
+  } finally {
+    original.db.close();
+  }
+  const session = open(DECLARED, false, () => trial);
+  try {
+    trial = AutoMovieCompiler.createJobTrial();
+    accept(await session.keep(storage), "restored", 105);
+    assert.deepEqual(session.runs, []);
+    assert.ok(trial.usage().spent.attempts > 0);
+    assert.ok(trial.usage().peak.live >= 2 * expected.size);
+    assert.equal(trial.usage().live, 0);
+    storage.objects.get(address)!.bytes[0]! ^= 1;
+    trial = AutoMovieCompiler.createJobTrial();
+    const rebuilt = await session.keep(storage);
+    assert.ok(rebuilt.success);
+    assert.deepEqual([rebuilt.value.type, rebuilt.value.value], ["rebuilt", 105]);
+    assert.deepEqual(rebuilt.warnings?.map(({ kind }) => kind), ["storage"]);
+    assert.deepEqual(storage.objects.get(address)!.bytes, expected.bytes);
+    const { spent, live } = trial.usage();
+    assert.deepEqual([spent.fallbacks, spent.publications, live], [1, 1, 0]);
+    trial = AutoMovieCompiler.createJobTrial();
+    await assert.rejects(session.keep(storage, () => { throw new Error("reader failed"); }), /reader failed/u);
+    assert.equal(trial.usage().live, 0);
+    assert.equal(trial.usage().spent.publications, 0);
+  } finally {
+    session.db.close();
+  }
+});
+
+test.each([true, false])("a failed archive read preserves the caller's trial selection (%s)", async (measured) => {
+  const owner = AutoMovieCompiler.createJobTrial();
+  const other = AutoMovieCompiler.createJobTrial();
+  let active = measured ? owner : undefined;
+  const session = open(DECLARED, false, () => active);
+  try {
+    const before = owner.usage();
+    const result = await session.keep({
+      ...createStorage(),
+      async read() {
+        active = other;
+        throw new Error("unavailable");
+      },
+    });
+    assert.ok(result.success);
+    assert.equal(result.value.value, 105);
+    assert.deepEqual(result.warnings?.map(({ kind }) => kind), ["storage"]);
+    assert.equal(other.usage().spent.operations, 0);
+    if (measured) {
+      assert.ok(owner.usage().spent.dependencies > before.spent.dependencies);
+      assert.equal(owner.usage().spent.fallbacks, 1);
+      assert.equal(owner.usage().spent.publications, 0);
+    } else assert.deepEqual(owner.usage(), before);
+    assert.equal(session.sum(), 105);
+    assert.ok(other.usage().spent.operations > 0);
+  } finally {
+    session.db.close();
+  }
+});
+
+test("the selected trial owns the pending archive until stale publication settles", async () => {
+  const trial = AutoMovieCompiler.createJobTrial();
+  const other = AutoMovieCompiler.createJobTrial();
+  let active = trial;
+  const session = open(DECLARED, false, () => active);
+  const storage = createStorage();
+  let length = 0;
+  let enter!: () => void;
+  let finish!: () => void;
+  const reached = new Promise<void>((resolve) => { enter = resolve; });
+  const pending = new Promise<void>((resolve) => { finish = resolve; });
+  try {
+    const answer = session.keep({
+      ...storage,
+      async read() {
+        active = other;
+        return null;
+      },
+      async store({ bytes }) {
+        length = bytes.byteLength;
+        enter();
+        await pending;
+        return false;
+      },
+    });
+    await reached;
+    assert.ok(length > 32 && trial.usage().live >= length);
+    assert.equal(other.usage().spent.operations, 0);
+    assert.ok(session.db.submit("", [sequence("a", "3")]).success);
+    finish();
+    const result = await answer;
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ kind }) => kind), ["stale"]);
+    assert.deepEqual(result.warnings?.map(({ kind }) => kind), ["storage"]);
+    assert.equal(trial.usage().live, 0);
+    assert.equal(other.usage().spent.publications, 0);
+  } finally {
+    finish();
+    session.db.close();
+  }
+});
 
 function accept(kept: Kept, type: "restored" | "rebuilt", value: number): void {
   assert.ok(kept.success);
@@ -396,10 +620,15 @@ describe("A result that another process kept", (): void => {
     const [address, entry] = [...validStore.objects.entries()][0]!;
     const [validRow] = readArchive(entry.bytes);
     assert.ok(validRow !== undefined);
+    // The row writer requires a reads array. Supply a broken row directly in a valid envelope.
+    const body = AutoMovieGeometryPlainContentOperations.encodePlainContent({ format: 2, reads: [], rows: [{ name: 123 }] }).bytes;
+    const malformed = new Uint8Array(32 + body.length);
+    writeDigest(malformed, 0, AutoMovieGeometryPicture.digestAutoMovieBytes(body));
+    malformed.set(body, 32);
     for (const poisoned of [
       writeArchive([{ ...validRow, answer: new Uint8Array([255, 255, 255]) }]),
-      writeArchive([{ ...validRow, answer: Plain.encodePlainContent({ notAnAnswer: 1 }).bytes }]),
-      writeArchive([{ name: 123 } as unknown as typeof validRow]),
+      writeArchive([{ ...validRow, answer: AutoMovieGeometryPlainContentOperations.encodePlainContent({ notAnAnswer: 1 }).bytes }]),
+      malformed,
     ]) {
       const storage = createStorage();
       storage.objects.set(address, { ...entry, bytes: poisoned, size: poisoned.length });
@@ -430,10 +659,10 @@ describe("A result that another process kept", (): void => {
       name: `unused.${i}`,
       version: `string:${i}`,
     }));
-    const duplicateSecond = Plain.encodePlainContent({ success: true, value: 999 }).bytes;
+    const duplicateSecond = AutoMovieGeometryPlainContentOperations.encodePlainContent({ success: true, value: 999 }).bytes;
     const mixedArchive = writeArchive([
       ...unaskedRows,
-      { ...baseRow, answer: Plain.encodePlainContent({ success: true, value: 111 }).bytes },
+      { ...baseRow, answer: AutoMovieGeometryPlainContentOperations.encodePlainContent({ success: true, value: 111 }).bytes },
       { ...baseRow, answer: duplicateSecond },
     ]);
 
@@ -488,8 +717,8 @@ describe("A result that another process kept", (): void => {
     // without hashing any of the `count` unasked rows, and a second cold read restores 105 with zero runs.
     const dupStorage = createStorage();
     const sumRow = readArchive(entry.bytes).find((r) => r.name === "sum") ?? baseRow;
-    const firstPayload = Plain.encodePlainContent({ success: true, value: 105 }).bytes;
-    const conflictingLastPayload = Plain.encodePlainContent({ success: true, value: 999 }).bytes;
+    const firstPayload = AutoMovieGeometryPlainContentOperations.encodePlainContent({ success: true, value: 105 }).bytes;
+    const conflictingLastPayload = AutoMovieGeometryPlainContentOperations.encodePlainContent({ success: true, value: 999 }).bytes;
     const dupArchive = writeArchive([
       ...unaskedRows,
       { ...sumRow, answer: new Uint8Array([255, 255, 255]) },

@@ -24,7 +24,8 @@ export function foldStagedTube(strained: boolean = false): { readonly model: IAu
     regions: [0, 1].map((region): IAutoMovieImplicitRegion => {
       const field: IAutoMovieImplicitRegion | null = AutoMovieGeometryImplicitSkinning.fitRegion(
         mesh.positions, mesh.normals!, vertexRegions.flatMap((of, i): number[] => of === region ? [i] : []),
-        [0, region, 0, 0, region + 1, 0], [region === 1, region === 0], 40,
+        // Each field ends 5 cm before the hinge, so the two are apart until the tube folds.
+        [0, region, 0, 0, region + 1, 0], [region === 1, region === 0], 40, 0.05,
       );
       assert.ok(field);
       return field;

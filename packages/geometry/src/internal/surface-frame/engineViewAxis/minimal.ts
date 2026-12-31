@@ -1,27 +1,44 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,
-  IAutoMovieNaturalCubicSpline,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryNaturalSpline } from "../../../geometry/curve/AutoMovieGeometryNaturalSpline";
 import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
 import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAxis";
 import type { IAutoMovieViewAxisJet } from "../../../geometry/loft/IAutoMovieViewAxisJet";
 import { AutoMovieGeometryAxisDirection } from "../../../geometry/primitive/AutoMovieGeometryAxisDirection";
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
 import { AutoMovieGeometryViewAxisJet } from "../../../geometry/surface/AutoMovieGeometryViewAxisJet";
+import { naturalSplineSpanSlope } from "../../curve-interpolation/naturalSplineSpanSlope";
 import { readNaturalSplineDerivative } from "../../curve-interpolation/readNaturalSplineDerivative";
 import { readNaturalSplineValue } from "../../curve-interpolation/readNaturalSplineValue";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { locateSpan } from "../../sorted-search/locateSpan";
+import type { ICurvePlace } from "./ICurvePlace";
+import { TRANSPORT_TWIST } from "./TRANSPORT_TWIST";
+import { admitCurvedPath } from "./admitCurvedPath";
+import { admitStartDirection } from "./admitStartDirection";
+import { boundReflectionTwist } from "./boundReflectionTwist";
 import { projectUnitDirection } from "./projectUnitDirection";
+import { transportChartAxis } from "./transportChartAxis";
+
+/** Station with the spline's point and first two derivatives there. */
+interface ISample {
+  readonly station: number;
+  readonly point: AutoMovieVector3Tuple;
+  readonly first: AutoMovieVector3Tuple;
+  readonly second: AutoMovieVector3Tuple;
+}
 
 /**
  * Curved axis through knots by natural cubic spline.
  *
  * Each plane is square to the tangent, its chart axes carried from the first
- * knot by minimal rotation: double reflection over whole `step`s from the
- * first knot's station, each step once, then one partial step to the station.
+ * knot by minimal rotation. Double reflection carries them over pieces of at
+ * most `step`, divided until their summed twist error is proved to stay within
+ * `TRANSPORT_TWIST`, then over one partial piece to the station.
  *
  * The jet differentiates the rotation-minimizing law at the transported value:
  * with the unit tangent `t`, `u' = -(u . t') t`, so `u'' = -(u . t'') t -
@@ -34,133 +51,105 @@ export function minimal(
   knots: readonly IAutoMovieViewAxis.IAxisKnot[],
   u: AutoMovieVector3Tuple,
   step: number,
-): IAutoMovieViewAxis.IAxis {
-  if (!(step > 0 && step < Infinity))
-    throw new Error("minimal axis step must be positive and finite");
-  const stations: number[] = knots.map(
-    (k: IAutoMovieViewAxis.IAxisKnot): number => k.station,
-  );
-  const sx: IAutoMovieNaturalCubicSpline = AutoMovieGeometryNaturalSpline.create(
-    stations,
-    knots.map((k: IAutoMovieViewAxis.IAxisKnot): number => k.point[0]),
-  );
-  const sy: IAutoMovieNaturalCubicSpline = AutoMovieGeometryNaturalSpline.create(
-    stations,
-    knots.map((k: IAutoMovieViewAxis.IAxisKnot): number => k.point[1]),
-  );
-  const sz: IAutoMovieNaturalCubicSpline = AutoMovieGeometryNaturalSpline.create(
-    stations,
-    knots.map((k: IAutoMovieViewAxis.IAxisKnot): number => k.point[2]),
-  );
+): IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError, null> {
+  const path = admitCurvedPath(knots, u, step);
+  if (!path.success) return path;
+  const { stations, splines } = path.value;
+  const [sx, sy, sz] = splines;
 
-  /** Evaluate the 3D spline point sharing one located span across X/Y/Z. */
-  function pointAtSpan(s: number, k: number): AutoMovieVector3Tuple {
-    return [
-      readNaturalSplineValue(sx, s, k),
-      readNaturalSplineValue(sy, s, k),
-      readNaturalSplineValue(sz, s, k),
-    ];
+  /** Read the point and two derivatives at a located span, its slopes found once. */
+  function sampleAtSpan(station: number, k: number): ISample {
+    const width: number = stations[k + 1]! - stations[k]!;
+    const point: AutoMovieVector3Tuple = [0, 0, 0];
+    const first: AutoMovieVector3Tuple = [0, 0, 0];
+    const second: AutoMovieVector3Tuple = [0, 0, 0];
+    for (const [axis, spline] of splines.entries()) {
+      const slope: number = naturalSplineSpanSlope(spline, k, width);
+      point[axis] = readNaturalSplineValue(spline, station, k, width, slope);
+      [first[axis], second[axis]] =
+        readNaturalSplineDerivative(spline, station, k, width, slope);
+    }
+    return { station, point, first, second };
   }
 
-  /** Evaluate the unit spline tangent sharing one located span across X/Y/Z. */
-  function tangentAtSpan(s: number, k: number): AutoMovieVector3Tuple {
-    return AutoMovieGeometryAxisDirection.unit([
-      readNaturalSplineDerivative(sx, s, k)[0],
-      readNaturalSplineDerivative(sy, s, k)[0],
-      readNaturalSplineDerivative(sz, s, k)[0],
-    ]);
+  function placeOf({ point, first }: ISample): ICurvePlace {
+    return { point, tangent: AutoMovieGeometryAxisDirection.unit(first) };
   }
 
-  // The frame at the first knot: u square to the tangent there.
+  const refuseTurn = (
+    station: number,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> =>
+    refuseGeometry("surface", `curved axis tangent vanishes or reverses at station ${station}, where no plane is square to it`, {
+      path: "$input.knots",
+      value: station,
+    });
+
   const s0: number = stations[0]!;
-  const k0: number = 0;
-  const x0First: AutoMovieVector3Tuple = pointAtSpan(s0, k0);
-  const t0: AutoMovieVector3Tuple = tangentAtSpan(s0, k0);
-  const u0: AutoMovieVector3Tuple = projectUnitDirection(u, t0);
-
-  // Double reflection from (x0, t, r) to (x1, t1): reflect by the chord, then
-  // by the difference of the reflected tangent and the new one.
-  function reflectPoints(
-    x0: AutoMovieVector3Tuple,
-    t: AutoMovieVector3Tuple,
-    x1: AutoMovieVector3Tuple,
-    t1: AutoMovieVector3Tuple,
-    r: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple {
-    const v1: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(x1, x0);
-    const c1: number = AutoMovieGeometrySolidVector.dot(v1, v1);
-    if (c1 === 0 && v1.every((value: number): boolean => value === 0)) return r;
-    const rL: AutoMovieVector3Tuple = AutoMovieGeometryAxisDirection.reflect(
-      r,
-      v1,
-      c1,
-    );
-    const tL: AutoMovieVector3Tuple = AutoMovieGeometryAxisDirection.reflect(
-      t,
-      v1,
-      c1,
-    );
-    const v2: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(t1, tL);
-    const c2: number = AutoMovieGeometrySolidVector.dot(v2, v2);
-    return AutoMovieGeometryAxisDirection.reflect(rL, v2, c2);
-  }
+  const end: number = stations.at(-1)!;
+  let start: ISample = sampleAtSpan(s0, 0);
+  if (start.first.every((value: number): boolean => value === 0))
+    return refuseTurn(s0);
+  let place: ICurvePlace = placeOf(start);
+  const first: IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> =
+    admitStartDirection("u", u, place.tangent);
+  if (!first.success) return first;
 
   // Carry through the finite spline once, retaining each transport node's
   // point and unit tangent so later queries never re-evaluate the start node.
-  const end: number = stations.at(-1)!;
-  const count: number = Math.floor((end - s0) / step);
-  if (!(count >= 0 && count < 0xffff_ffff))
-    throw new RangeError("minimal axis step exceeds the transport table capacity");
-  const nodes: AutoMovieVector3Tuple[] = [u0];
-  const nodePoints: AutoMovieVector3Tuple[] = [x0First];
-  const nodeTangents: AutoMovieVector3Tuple[] = [t0];
-  let span: number = 0;
-  for (let i: number = 1; i <= count; ++i) {
-    // Transport and store at the same station even when adding one step
-    // to the preceding rounded node would reach a different binary64 value.
-    const station: number = s0 + i * step;
-    while (span + 2 < stations.length && stations[span + 1]! <= station)
-      ++span;
-    const point: AutoMovieVector3Tuple = pointAtSpan(station, span);
-    const tangent: AutoMovieVector3Tuple = tangentAtSpan(station, span);
-    nodes.push(
-      reflectPoints(
-        nodePoints[i - 1]!, nodeTangents[i - 1]!, point, tangent, nodes[i - 1]!,
-      ),
-    );
-    nodePoints.push(point);
-    nodeTangents.push(tangent);
+  const nodeStations: number[] = [s0];
+  const nodePlaces: ICurvePlace[] = [place];
+  const nodes: AutoMovieVector3Tuple[] = [first.value];
+  for (let k: number = 0; k + 1 < stations.length; ++k) {
+    const from: number = stations[k]!;
+    const width: number = stations[k + 1]! - from;
+    const count: number = Math.max(1, Math.ceil(width / step));
+    for (let i: number = 1; i <= count; ++i) {
+      // Pieces end exactly at the knots, so no piece spans two cubics.
+      const target: number = i === count ? stations[k + 1]! : from + width * (i / count);
+      const ahead: ISample[] = [sampleAtSpan(target, k)];
+      while (ahead.length !== 0) {
+        const stop: ISample = ahead.at(-1)!;
+        const length: number = stop.station - start.station;
+        const { first: a, second: b } = start;
+        const twist: number = boundReflectionTwist(
+          a,
+          [
+            a[0] + (b[0] * length) / 2,
+            a[1] + (b[1] * length) / 2,
+            a[2] + (b[2] * length) / 2,
+          ],
+          stop.first,
+        );
+        if (twist > TRANSPORT_TWIST * (length / (end - s0))) {
+          const middle: number = start.station + length / 2;
+          if (middle <= start.station || middle >= stop.station)
+            return refuseTurn(stop.station);
+          ahead.push(sampleAtSpan(middle, k));
+          continue;
+        }
+        ahead.pop();
+        const next: ICurvePlace = placeOf(stop);
+        nodes.push(transportChartAxis(place, next, nodes.at(-1)!));
+        nodeStations.push(stop.station);
+        nodePlaces.push(next);
+        start = stop;
+        place = next;
+      }
+    }
   }
-
-  function insideWithSample(
-    station: number,
-    xAtStation: AutoMovieVector3Tuple,
-    tAtStation: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple {
-    const k: number = Math.floor((station - s0) / step);
-    const start: number = s0 + k * step;
-    if (station === start) return nodes[k]!;
-    return reflectPoints(
-      nodePoints[k]!, nodeTangents[k]!, xAtStation, tAtStation, nodes[k]!,
-    );
-  }
-  const kEnd: number = stations.length - 2;
-  const last: AutoMovieVector3Tuple =
-    s0 + count * step === end
-      ? nodes[count]!
-      : insideWithSample(end, pointAtSpan(end, kEnd), tangentAtSpan(end, kEnd));
 
   function frameWithSample(
     station: number,
     origin: AutoMovieVector3Tuple,
     t: AutoMovieVector3Tuple,
   ): IAutoMovieLoftSectionFrame {
+    // A station before the first or past the last node keeps that node's axis.
+    const node: number =
+      station >= end ? nodes.length - 1 : locateSpan(nodeStations, station);
     const r: AutoMovieVector3Tuple =
-      station <= s0
-        ? u0
-        : station >= end
-          ? last
-          : insideWithSample(station, origin, t);
+      station <= nodeStations[node]! || station >= end
+        ? nodes[node]!
+        : transportChartAxis(nodePlaces[node]!, { point: origin, tangent: t }, nodes[node]!);
     const ru: AutoMovieVector3Tuple = projectUnitDirection(r, t);
     return {
       origin,
@@ -171,11 +160,8 @@ export function minimal(
 
   function at(station: number): IAutoMovieLoftSectionFrame {
     const k: number = locateSpan(stations, station);
-    return frameWithSample(
-      station,
-      pointAtSpan(station, k),
-      tangentAtSpan(station, k),
-    );
+    const { point, tangent }: ICurvePlace = placeOf(sampleAtSpan(station, k));
+    return frameWithSample(station, point, tangent);
   }
 
   function jet(
@@ -183,12 +169,7 @@ export function minimal(
     parameter?: IAutoMovieConstructionOutlineParameter,
   ): IAutoMovieViewAxisJet.IJet | null {
     const k: number = locateSpan(stations, station);
-    const origin: AutoMovieVector3Tuple = pointAtSpan(station, k);
-    const dx: [number, number] = readNaturalSplineDerivative(sx, station, k);
-    const dy: [number, number] = readNaturalSplineDerivative(sy, station, k);
-    const dz: [number, number] = readNaturalSplineDerivative(sz, station, k);
-    const a: AutoMovieVector3Tuple = [dx[0], dy[0], dz[0]];
-    const b: AutoMovieVector3Tuple = [dx[1], dy[1], dz[1]];
+    const { point: origin, first: a, second: b }: ISample = sampleAtSpan(station, k);
     const speed: number = AutoMovieGeometrySolidVector.norm(a);
     // The spline derivative can exceed the representable length.
     if (speed <= 0 || speed === Infinity) return null;
@@ -238,5 +219,6 @@ export function minimal(
       station,
     );
   }
-  return { at, jet };
+  // Between two knots every coordinate follows one cubic.
+  return { success: true, value: { at, jet, marks: (): number[] => [...stations] } };
 }

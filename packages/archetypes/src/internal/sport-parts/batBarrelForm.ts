@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -20,7 +20,7 @@ export function batBarrelForm<D extends string>(size: {
   // A signed change in radius covers a flare, a straight end and a taper.
   const change = difference<D>(thick, tip);
   const start = difference<D>(length, tipLength);
-  return Sketch.revolve<D>([
+  return AutoMovieArchetypeSketch.revolve<D>([
     { x: thick, y: difference<D>(length, barrelLength) },
     { x: thick, y: start },
     ...[22.5, 45, 67.5].map((angle) => ({

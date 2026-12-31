@@ -3,7 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { LOAD_COLORS } from "../load-models/LOAD_COLORS";
 import { LOAD_DRESSES } from "../load-models/LOAD_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -66,12 +66,12 @@ function castBell(
   paint: AutoMovieArchetypeKettlebell.IPartParams["colors"],
 ): IAutoMoviePartAssembly {
   const colors = { ...LOAD_COLORS.kettlebell, ...paint };
-  const slim: Measure = M.times(0.5, handleDiameter);
+  const slim: Measure = MEASURE.times(0.5, handleDiameter);
   /** Heights of the handle's middle and of its underside. */
-  const level: Measure = M.less(height, slim);
-  const under: Measure = M.less(height, handleDiameter);
-  const root: Measure = M.plus(radius, hornRise);
-  const bare: Measure = M.less(under, root);
+  const level: Measure = MEASURE.less(height, slim);
+  const under: Measure = MEASURE.less(height, handleDiameter);
+  const root: Measure = MEASURE.plus(radius, hornRise);
+  const bare: Measure = MEASURE.less(under, root);
   const piece = (
     name: string,
     place: Pick<IStandingBodies.ISolid, "shape" | "at" | "turn">,
@@ -88,11 +88,11 @@ function castBell(
     holds: { turnX: { type: "open" } },
   });
   const half = (name: "left" | "right", side: 1 | -1) => {
-    const x: Measure = M.times(side, beside);
+    const x: Measure = MEASURE.times(side, beside);
     return {
       solids: {
         [`${name}Horn`]: piece(`horn-${name}`, {
-          shape: roundRod(M.less(level, radius), slim),
+          shape: roundRod(MEASURE.less(level, radius), slim),
           at: [x, level, 0],
           turn: PART_FRAMES.Y_TO_NEG_Y,
         }),
@@ -106,9 +106,9 @@ function castBell(
         } satisfies IStandingBodies.IWeighed,
       },
       sites: {
-        [`${name}Grip`]: held(M.times(M.times(0.25, side), window), M.times(0.5, window)),
+        [`${name}Grip`]: held(MEASURE.times(MEASURE.times(0.25, side), window), MEASURE.times(0.5, window)),
         [`${name}HornGrip`]: {
-          at: [x, M.plus(root, M.times(0.5, bare)), 0],
+          at: [x, MEASURE.plus(root, MEASURE.times(0.5, bare)), 0],
           // Out to its own side, `+X` down along the horn.
           turn: side > 0 ? PART_FRAMES.Y_TO_POS_X_ROLL : HORN_RIGHT,
           surface: { type: "span", length: bare, radius: slim },
@@ -135,12 +135,12 @@ function castBell(
             ? {}
             : {
                 foot: piece("foot", {
-                  shape: roundRod(M.less(radius, footDrop), footRadius),
+                  shape: roundRod(MEASURE.less(radius, footDrop), footRadius),
                 }),
               }),
           handle: piece("handle", {
-            shape: roundRod(M.times(2, beside), slim),
-            at: [M.times(-1, beside), level, 0],
+            shape: roundRod(MEASURE.times(2, beside), slim),
+            at: [MEASURE.times(-1, beside), level, 0],
             turn: PART_FRAMES.Y_TO_POS_X_ROLL,
           }),
           ...left.solids,

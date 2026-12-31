@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { writeRotationMatrix } from "../rotation/writeRotationMatrix";
 import { boundRotatedPhysicalBox } from "./boundRotatedPhysicalBox";
 import { boundTurnedPoints } from "./boundTurnedPoints";
@@ -83,6 +83,9 @@ export function preparePhysicalShapeBoundsFromFrame(
       extremeCoords = pointCoords;
     }
     if (!safe) {
+      const held: readonly IAutoMovieVector3[] = points.map(
+        ({ x, y, z }) => ({ x, y, z }),
+      );
       return (center, rotation, takeHullPoint) => {
         let minX: number = Infinity;
         let minY: number = Infinity;
@@ -91,9 +94,9 @@ export function preparePhysicalShapeBoundsFromFrame(
         let maxY: number = -Infinity;
         let maxZ: number = -Infinity;
         for (let i: number = 0; i < pointCount; ++i) {
-          const world: IAutoMovieVector3 = rotateVectorQuaternion(
+          const world: IAutoMovieVector3 = rotateVector(
             rotation,
-            points[i]!,
+            held[i]!,
           );
           if (world.x < minX) minX = world.x;
           if (world.y < minY) minY = world.y;

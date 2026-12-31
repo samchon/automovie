@@ -10,7 +10,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionStriking } from "../../../templates/activity/striking/AutoMovieMotionStriking";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { companyCase } from "./companyCase";
 import { fightAct } from "./fightAct";
@@ -40,8 +40,8 @@ export function tradeCases(): readonly IStagedCase[] {
           { when: 0.2, blow: strikes("b", "right", "chin", null), answers: [covers()] },
         ],
       }),
-      seen.apart(fightAct.knuckles("left"), onPart("b", "chin"), "trade/contact0", { least: limbs.metre(0.06, "b") }), seen.apart(onPart("b", "leftPalm"), onPart("b", "chin"), "trade/answer1x0/arrival", { most: limbs.metre(0.34, "b") }),
-      seen.apart(onPart("a", "leftHandBack"), onPart("a", "leftCheek"), "trade/answer2x0/arrival", { most: limbs.arm(0.103) }),
+      bodySeen.apart(fightAct.knuckles("left"), onPart("b", "chin"), "trade/contact0", { least: limbs.metre(0.06, "b") }), bodySeen.apart(onPart("b", "leftPalm"), onPart("b", "chin"), "trade/answer1x0/arrival", { most: limbs.metre(0.34, "b") }),
+      bodySeen.apart(onPart("a", "leftHandBack"), onPart("a", "leftCheek"), "trade/answer2x0/arrival", { most: limbs.arm(0.103) }),
     ],
   })];
 }

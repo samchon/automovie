@@ -2,24 +2,26 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns the single parallel-axis composite inertia tensor evaluator (`sum(R diag(I) R^T + m (|d|^2 E - d d^T))`) in `src/internal/physical-inertia/preparePhysicalInertiaTensor.ts` so mass aggregation, drive-inertia queries, and Physics dynamics sum rotated principal tensors identically without caller-specific rules. Earlier checks passed against hand-derived rational independent tensors (`[[642,84,24],[84,379,60],[24,60,500]]/169` plus parallel-axis shift), unrelated rigid shapes (rod, plate, triaxial block) across `1e-2..1e2`, empty assemblies, point masses, accessor snapshots, mutation isolation, and nonfinite propagation in `src/physics/dynamics/AutoMovieGeometryPhysicalInertiaTensor.test.ts` (123 earlier Space cases passed).
+`prepareCompute` sums the inertia of rigid parts about one point. Physics reads it in `link-inertia/combineLinkMass.ts` for the links of a mechanism and Human in `figure-rig/figureLinks.ts` for those of a figure. Geometry's own `combineMassProperties` uses the same function. A part is a mass, three moments and a placement, so nothing tells a limb from a crate.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `preparePhysicalInertiaTensor.ts`; snapshots static part masses and principal moments once during preparation (verified via mutating getter `moment = 2 -> 100` in `AutoMovieGeometryPhysicalInertiaTensor.test.ts:62-82`) so each pose query transforms only rotated inertia columns and parallel-axis displacements without rebuilding part geometry or volumes.
-- Shape construction: Reviewed and inapplicable; rigid-body mass-property aggregation.
-- Spatial queries: Reviewed and inapplicable; linear sum over parts.
-- Coupling: Reviewed and applied in closed form (`R diag(I) R^T + m (|d|^2 E - d d^T)`), supporting point masses with zero principal moments.
-- Numerical decisions: Reviewed and applied; matches independent exact rational tensor entries to `<= 1e-12`, preserves symmetry across scales `1e-2..1e2`, and propagates nonfinite centres identically with `prepareSpin` (`AutoMovieGeometryPhysicalInertiaTensor.test.ts`).
-- Approximation: Reviewed and inapplicable; exact parallel-axis theorem in binary64.
+- Requested properties: Reviewed and applied. The tensor alone is returned. No principal axes are solved, and no volume or shape is read.
+- Shape construction: Reviewed and inapplicable. The parts arrive as masses and moments.
+- Spatial queries: Reviewed and inapplicable. Every part contributes, so there is nothing to prune.
+- Coupling: Reviewed and applied. The parts add independently by the theorem of parallel axes.
+- Numerical decisions: Reviewed and corrected. `src/internal/physical-inertia/preparePhysicalPrincipalInertia.ts` used nine sums for the turned tensor of a part, and two mirrored entries could differ in their last bit. It now forms six sums and writes three of them twice, which saves 3N sums for N parts and makes the turned part symmetric to the bit.
+- Approximation: Reviewed and inapplicable. The sum is the law itself. Its rounding is a few epsilons of the greatest term.
+
+`src/physics/dynamics/AutoMovieGeometryPhysicalInertiaTensor.test.ts#places dense tensors, reads spin and finds principal axes` compares nine entries with fractions over 169 that were worked out by hand. It passed locally. No case asks for exact symmetry.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across preparation calls; snapshots static part masses and principal moments once at preparation and reuses them across repeated `(placed, about)` pose queries while returning detached rows (`replay[0] !== current[0]`, `AutoMovieGeometryPhysicalInertiaTensor.test.ts:44-49`). Direct tensor summation builds no spatial, loft, winding, or skin index, and firsthand source audit of `preparePhysicalInertiaTensor.ts` confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+Masses and moments are read once at preparation. Centres and rotations are read at each call, because they move. One preparation therefore serves every placement, and a changed mass or moment asks for a new one without touching a shape. The returned rows are new and belong to the caller, so no earlier call reaches a later answer.
 
 - satisfied: true
 
@@ -27,23 +29,27 @@ Stateless across preparation calls; snapshots static part masses and principal m
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns preparing a rigid part's intrinsic angular momentum reader (`L = (R diag(I) R^T) * omega`, in `kg m^2 / s`) in `src/internal/physical-inertia/preparePhysicalInertiaSpin.ts` without caller-specific rules. Earlier checks passed against exact rational spin `(1152, -669, 2368)/169`, rest-frame `(4, -9, 20)`, unrelated shapes across `1e-2..1e2`, mutation isolation, and nonfinite centre propagation in `src/physics/dynamics/AutoMovieGeometryPhysicalInertiaTensor.test.ts` (123 earlier Space cases passed).
+`prepareSpin` gives the angular momentum of one part about its own centre, from its principal moments, its turn and the velocity that the caller states. It is the inertia tensor of `prepareCompute` applied to a vector, for a caller that holds the moments and wants the product without the tensor. No force, contact or step of time enters, so nothing is simulated. Compiled motion supplies the velocity from Kinematics, and Physics changes it. `packages/physics/src/internal/loose-simulation/readMomentum.ts` forms the same quantity from the whole tensor that its joined bodies keep, where principal axes would first have to be solved for.
+
+Three moments describe any rigid part. `src/physics/dynamics/AutoMovieGeometryPhysicalInertiaTensor.test.ts#varies unrelated rigid shapes, scales and axes consistently across compute and spin` passed locally.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `preparePhysicalInertiaSpin.ts`; skips assembling a full 3x3 tensor matrix array for the caller and computes `L` directly from prepared principal moments, supplied rotation, and angular velocity while retaining centre subtraction so nonfinite centres propagate identically with `prepareCompute`.
-- Shape construction: Reviewed and inapplicable; angular momentum calculation.
-- Spatial queries: Reviewed and inapplicable; constant-time rigid-body product.
-- Coupling: Reviewed and applied in closed form.
-- Numerical decisions: Reviewed and applied; matches independent exact rational spin and `T_own * omega` across scales `1e-2..1e2` to `<= 1e-12` and propagates `NaN` centres even at zero velocity (`AutoMovieGeometryPhysicalInertiaTensor.test.ts`).
-- Approximation: Reviewed and inapplicable; exact rigid-body angular momentum in binary64.
+- Requested properties: Reviewed and corrected. `src/internal/physical-inertia/preparePhysicalInertiaSpin.ts` used to form the whole turned tensor and add that of a displacement which is always zero. It now turns the velocity into the principal frame, forms three products and turns the result back.
+- Shape construction: Reviewed and inapplicable. The part arrives as moments.
+- Spatial queries: Reviewed and inapplicable. Nothing is searched.
+- Coupling: Reviewed and applied. In the principal frame each axis has its own moment, so the momentum follows directly from the velocity.
+- Numerical decisions: Reviewed and inapplicable. Nothing is compared, and mass and place are not read because they do not enter the result.
+- Approximation: Reviewed and inapplicable. Both forms state the same product.
+
+The control is the spin (1152, −669, 2368) / 169, worked out by hand from the tensor in `src/physics/dynamics/AutoMovieGeometryPhysicalInertiaTensor.test.ts#places dense tensors, reads spin and finds principal axes`. In the same file `#varies unrelated rigid shapes, scales and axes consistently across compute and spin` moves a part far away and changes its mass, which may change no bit of its spin. Both passed locally.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across preparation calls; snapshots part principal moments once at preparation and reuses them across repeated `(rotation, velocity)` queries while returning detached vectors (`AutoMovieGeometryPhysicalInertiaTensor.test.ts:199-216`). Direct constant-time evaluation builds no spatial, loft, winding, or skin index, and firsthand source audit of `preparePhysicalInertiaSpin.ts` confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+The three moments are read once at preparation. The rotation and the velocity arrive with each call, so a turned part needs no new preparation and a changed moment does. Each call returns a new vector and leaves nothing behind.
 
 - satisfied: true

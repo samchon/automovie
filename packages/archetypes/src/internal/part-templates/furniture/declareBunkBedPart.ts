@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeBunkBed as BunkBed } from "../../../models/furniture/AutoMovieArchetypeBunkBed";
+import { AutoMovieArchetypeBunkBed } from "../../../models/furniture/AutoMovieArchetypeBunkBed";
 import { BED_BANDS } from "../../bed-geometry/BED_BANDS";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -22,17 +22,17 @@ import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 import { bedContacts } from "./bedContacts";
 
-type Dimension = Exclude<BunkBed.Dimension, "mass">;
+type Dimension = Exclude<AutoMovieArchetypeBunkBed.Dimension, "mass">;
 
 /**
  * Declare two mattresses between four posts, with a guardrail along each side of the upper one.
  *
  * The rail on `+X` ends at the stile of the ladder, whose rungs reach to the post at the foot.
  */
-export function declareBunkBedPart(params: BunkBed.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareBunkBedPart(params: AutoMovieArchetypeBunkBed.IPartParams = {}): IAutoMoviePartAssembly {
   const { build: own, rungs, mass, drawings, ...stated } = params;
-  const build = { ...BunkBed.BUILD, ...own };
-  const { mass: usual, thickness } = BunkBed.REFERENCE;
+  const build = { ...AutoMovieArchetypeBunkBed.BUILD, ...own };
+  const { mass: usual, thickness } = AutoMovieArchetypeBunkBed.REFERENCE;
   const listed: Record<string, PartMeasure> = { thickness };
   for (const [name, figure] of Object.entries(BED_BANDS.bunk)) listed[name] = middling(figure);
   const size = sized<Dimension>(listed, stated);

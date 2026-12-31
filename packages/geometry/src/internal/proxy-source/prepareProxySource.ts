@@ -7,7 +7,7 @@ import {
 } from "../exact-polynomials/motionKeyFraction";
 import { digestSha256Bytes } from "../picture-encoding/digestSha256Bytes";
 import { encodePlainContent } from "../plain-content/encodePlainContent";
-import { prepareRenderModelInventory } from "../render-inventory/measureRenderModel";
+import { prepareRenderModelInventory } from "../render-inventory/prepareRenderModelInventory";
 import type { IProxySourceDescriptor } from "./IProxySourceDescriptor";
 import type { IProxySourceRequest } from "./IProxySourceRequest";
 
@@ -29,23 +29,26 @@ export function prepareProxySource(
     estimatedAtlasBytes,
     estimatedUploadBytes = 0,
   } = request;
-  const rawMinUses: number = request.minUses ?? 4;
-  const { cost: fullCost, bounds } = prepareRenderModelInventory(model);
+  const minUses: number = request.minUses ?? 4;
+  const { cost: fullCost, bounds, repeats } = prepareRenderModelInventory(model);
+  const referenceBytes: number = request.referenceGeometryBytes ?? fullCost.geometryBytes;
   const depthThickness: number = 2 * bounds.sphere.radius;
   const totalProxyBytes: number =
     estimatedBakeBytes + estimatedAtlasBytes + estimatedUploadBytes;
+  // A repeated part has the content of its representative. Naming that one array for all of
+  // its copies lets the encoder hash each distinct array once.
   const digest: string = digestSha256Bytes(
     encodePlainContent({
       id: model.id,
       materials: model.materials,
-      parts: model.parts.map((part) => ({
+      parts: model.parts.map((part, i) => ({
         id: part.id,
         material: part.material,
         attachedBone: part.attachedBone,
         transform: part.transform,
-        geometry: part.geometry,
+        geometry: model.parts[repeats[i]!]!.geometry,
       })),
-    }).bytes,
+    }, undefined, new Map()).bytes,
   );
 
   const reject = (
@@ -76,57 +79,37 @@ export function prepareProxySource(
   if (hasDynamicDeformation) {
     return reject("dynamic_deformation", -totalProxyBytes);
   }
-  // Single-use or invalid minUses (< 2) is unconditionally unprofitable.
-  if (
-    rawMinUses >= 2 &&
-    rawMinUses < Infinity &&
-    expectedUses >= rawMinUses &&
-    expectedUses < Infinity
-  ) {
-    // Profitable reuse budget.
-  } else {
-    return reject("unprofitable", -totalProxyBytes);
-  }
-  // Proxy byte sum can overflow to Infinity when any component is non-representable.
-  if (
+  // One use never repays a bake, whatever minimum the caller states. The exact
+  // product below needs a representable number of uses.
+  const reusable: boolean =
+    minUses >= 2 && expectedUses >= minUses && expectedUses < Infinity;
+  if (!reusable) return reject("unprofitable", -totalProxyBytes);
+  // The sum of three representable estimates can still overflow.
+  const priced: boolean =
     estimatedBakeBytes >= 0 &&
     estimatedAtlasBytes >= 0 &&
     estimatedUploadBytes >= 0 &&
     totalProxyBytes > 0 &&
-    totalProxyBytes < Infinity
-  ) {
-    // Admissible positive total proxy cost.
-  } else {
-    return reject("cost_unprofitable", -Infinity);
-  }
-  if (request.referenceGeometryBytes !== undefined) {
-    if (
-      request.referenceGeometryBytes >= 0 &&
-      request.referenceGeometryBytes < Infinity
-    ) {
-      // Admissible reference geometry byte size.
-    } else {
-      return reject("cost_unprofitable", -Infinity);
-    }
-  }
+    totalProxyBytes < Infinity &&
+    referenceBytes >= 0;
+  if (!priced) return reject("cost_unprofitable", -Infinity);
 
-  const refBytes: number =
-    request.referenceGeometryBytes !== undefined
-      ? Math.min(fullCost.geometryBytes, request.referenceGeometryBytes)
-      : fullCost.geometryBytes;
   // A rounded sum and a rounded product can reverse a narrow saving.
   // Compare the original estimates, then round the reported difference.
   const savings = subtractMotionKeyFractions(
-    multiplyMotionKeyFractions(toMotionKeyFraction(expectedUses), toMotionKeyFraction(refBytes)),
+    multiplyMotionKeyFractions(
+      toMotionKeyFraction(expectedUses),
+      toMotionKeyFraction(Math.min(fullCost.geometryBytes, referenceBytes)),
+    ),
     addMotionKeyFractions(
       addMotionKeyFractions(toMotionKeyFraction(estimatedBakeBytes), toMotionKeyFraction(estimatedAtlasBytes)),
       toMotionKeyFraction(estimatedUploadBytes),
     ),
   );
   const amortizedSavingsBytes: number = roundMotionKeyFraction(savings);
-  if (savings.numerator <= 0n || !(amortizedSavingsBytes > 0 && amortizedSavingsBytes < Infinity)) {
+  // A saving that rounds to zero or overflows cannot be reported as a number of bytes.
+  if (amortizedSavingsBytes <= 0 || amortizedSavingsBytes === Infinity)
     return reject("cost_unprofitable", amortizedSavingsBytes);
-  }
 
   return {
     eligible: true,

@@ -4,10 +4,10 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeRobotArm as RobotArm } from "./AutoMovieArchetypeRobotArm";
+import { AutoMovieArchetypeRobotArm } from "./AutoMovieArchetypeRobotArm";
 
 test("turns the hand of a robot arm about each of its axes", (): void =>
-  readPart(RobotArm.part(), (arm) => {
+  readPart(AutoMovieArchetypeRobotArm.part(), (arm) => {
     assert.ok(Math.abs(arm.weigh().mass - 65) <= 1e-9);
     // The elbow is 1.05 m up, the wrist 0.55 m before it and the fingertips 0.22 m below that.
     arm.stands("grip", [0, 0.83, 0.55], [0, -1, 0]);
@@ -21,7 +21,7 @@ test("turns the hand of a robot arm about each of its axes", (): void =>
   }));
 
 test("stops every axis of a robot arm at the way its maker states", (): void =>
-  readPart(RobotArm.part(), (arm) => {
+  readPart(AutoMovieArchetypeRobotArm.part(), (arm) => {
     for (const [axis, way] of [
       ["waist", 170],
       ["shoulder", 100],
@@ -35,7 +35,7 @@ test("stops every axis of a robot arm at the way its maker states", (): void =>
   }));
 
 test("closes both fingers of a robot arm together", (): void =>
-  readPart(RobotArm.part(), (arm) => {
+  readPart(AutoMovieArchetypeRobotArm.part(), (arm) => {
     for (const way of [0, 0.02, 0.045])
       assert.ok(Math.abs(arm.follows("rightFinger", "leftFinger", way) - way) <= 1e-12);
     arm.refuses({ leftFinger: 0.0451 }, { leftFinger: -0.001 });
@@ -43,4 +43,4 @@ test("closes both fingers of a robot arm together", (): void =>
   }));
 
 test("refuses a robot arm with fingers of no length", (): void =>
-  refusePart(RobotArm.part({ fingerLength: 0 }), /positive/));
+  refusePart(AutoMovieArchetypeRobotArm.part({ fingerLength: 0 }), /positive/));

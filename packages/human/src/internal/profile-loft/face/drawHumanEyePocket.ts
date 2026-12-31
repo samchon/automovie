@@ -4,7 +4,7 @@ import {
 } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { HUMAN_EYE_POCKET_FILM as FILM } from "./HUMAN_EYE_POCKET_FILM";
+import { HUMAN_EYE_POCKET_FILM } from "./HUMAN_EYE_POCKET_FILM";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
 import { prepareHumanEyeSection } from "./prepareHumanEyeSection";
 /** Finest cell as a share of globe radius (1.0 mm on a 12 mm globe), bounded so the lid-margin cut follows the globe closely across all eye sizes. */
@@ -29,8 +29,8 @@ const MERIDIANS = Array.from({ length: POINTS }, (_, i): AutoMovieVector2Tuple =
 export function drawHumanEyePocket(
   { eye: [left, up, ahead], radius: globe, axial, inner, shell, cornea }: IHumanLidOpening,
 ): AutoMovieGeometryLoftAssembly.ISketch {
-  const radius: number = globe + FILM;
-  const axialRadius: number = axial + FILM;
+  const radius: number = globe + HUMAN_EYE_POCKET_FILM;
+  const axialRadius: number = axial + HUMAN_EYE_POCKET_FILM;
   const outside: number = Math.max(radius, inner(1, "upper")[0]);
   const section = prepareHumanEyeSection({ shell, cornea }, radius, axialRadius, outside);
   const equator = MERIDIANS.map(section.outline);

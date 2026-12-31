@@ -4,7 +4,7 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeProductionGear as Gear } from "./AutoMovieArchetypeProductionGear";
+import { AutoMovieArchetypeProductionGear } from "./AutoMovieArchetypeProductionGear";
 
 // The bolt of 8.4 mm stands half out of the slate's side and 1.2 mm out of each face. The pole's
 // microphone reaches to 0.85 m. The rig's feet stand 450 mm out, its handle ends 500 mm behind.
@@ -14,10 +14,10 @@ test.each([
   ["boomPole", 1.1, [1.45, 0.05, 0.05], 4e-4],
   ["tripodCameraRig", 7, [0.8004, 1.578, 0.9659], 2e-3],
 ] as const)("lays the production gear %s and moves it to every limit", (kind, kg, size, tolerance) =>
-  assertObjectPart(Gear.part({ kind }), { kg, size, tolerance }));
+  assertObjectPart(AutoMovieArchetypeProductionGear.part({ kind }), { kg, size, tolerance }));
 
 test("claps the upper stick of the production gear's slate and leaves the slate", () =>
-  readObjects({ slate: Gear.part({ kind: "clapperboard" }) }, ({ site }) => {
+  readObjects({ slate: AutoMovieArchetypeProductionGear.part({ kind: "clapperboard" }) }, ({ site }) => {
     // The bolt stands at the end of the seam between the sticks, 255 mm high.
     assertTriple(site("slate", "stickGrip").at, [0.098, 0.286, 0], "stick shut");
     const open = { hinge: 60 };
@@ -33,7 +33,7 @@ test("claps the upper stick of the production gear's slate and leaves the slate"
   }));
 
 test("draws the microphone of the production gear's pole out of the hands", () =>
-  readObjects({ pole: Gear.part({ kind: "boomPole" }) }, ({ site }) => {
+  readObjects({ pole: AutoMovieArchetypeProductionGear.part({ kind: "boomPole" }) }, ({ site }) => {
     const drawn = { extension: 0.9 };
     assertTriple(site("pole", "micCapsule").at, [0.85, 0.025, 0], "microphone in");
     const capsule = site("pole", "micCapsule", drawn);
@@ -44,7 +44,7 @@ test("draws the microphone of the production gear's pole out of the hands", () =
   }));
 
 test("pans, tilts and focuses the production gear's camera one apart from another", () =>
-  readObjects({ rig: Gear.part({ kind: "tripodCameraRig" }) }, ({ site }) => {
+  readObjects({ rig: AutoMovieArchetypeProductionGear.part({ kind: "tripodCameraRig" }) }, ({ site }) => {
     const eye = site("rig", "viewfinder");
     assertTriple(eye.at, [-0.056, 1.554, -0.18], "viewfinder");
     assertTriple(eye.out, [0, 0, -1], "it looks to the operator");
@@ -79,7 +79,7 @@ test("pans, tilts and focuses the production gear's camera one apart from anothe
   }));
 
 test("folds each leg of the production gear's tripod until it hangs straight", () =>
-  readObjects({ rig: Gear.part({ kind: "tripodCameraRig" }) }, ({ site }) => {
+  readObjects({ rig: AutoMovieArchetypeProductionGear.part({ kind: "tripodCameraRig" }) }, ({ site }) => {
     // The pivot is 1.235 m high and 30 mm out. The foot's middle is 10.5 mm high, 450 mm out.
     const [out, down] = [0.42, 1.2245];
     const degrees = 18.9;

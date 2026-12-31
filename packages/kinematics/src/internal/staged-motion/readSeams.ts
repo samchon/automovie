@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Binary, AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
@@ -13,7 +13,7 @@ export function readSeams(curve: IAutoMovieStagedCurve) {
   const { times, coefficients, width, repeats } = curve;
   const last = times.length - 1;
   const count = repeats?.count ?? 1;
-  const at = (second: number) => Cubic.locateCurvePiece(
+  const at = (second: number) => AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
     times,
     second,
     "right",
@@ -21,8 +21,8 @@ export function readSeams(curve: IAutoMovieStagedCurve) {
   );
   const knot = (pass: number, piece: number): number =>
     piece === last && pass + 1 < count
-      ? Cubic.curveKnotSecond(times, 0, pass + 1)
-      : Cubic.curveKnotSecond(times, piece, pass);
+      ? AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, 0, pass + 1)
+      : AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, piece, pass);
   const rising = repeats?.rise.some((value) => value !== 0);
   const read = (pass: number, piece: number): compareSides.IPiece => {
     const seconds = knot(pass, piece + 1) - knot(pass, piece);
@@ -44,7 +44,7 @@ export function readSeams(curve: IAutoMovieStagedCurve) {
     seconds: number,
   ): compareSides.IPiece => ({
     coefficients: Float64Array.from({ length: 4 * width }, (_, i) =>
-      (i % 4 ? 0 : Cubic.cubicValue(one.coefficients, one.first + i, seconds))),
+      (i % 4 ? 0 : AutoMovieGeometryCubicPieceOperations.cubicValue(one.coefficients, one.first + i, seconds))),
     first: 0, seconds: one.seconds,
   });
 
@@ -125,8 +125,8 @@ export function readSeams(curve: IAutoMovieStagedCurve) {
       // knot and pass offset, translating them cannot change a piece length.
       const period = times[last]! - times[0]!;
       const scale = Math.max(Math.abs(times[0]!), Math.abs(final), count * period);
-      if (Binary.overflowsBinary64(scale)) return false;
-      const spacing = Binary.adjacentFloat64(scale, true) - scale;
+      if (AutoMovieGeometryMath.overflowsBinary64(scale)) return false;
+      const spacing = AutoMovieGeometryMath.adjacentFloat64(scale, true) - scale;
       if (period % spacing !== 0) return false;
       for (let i = 0; i <= last; ++i) if (times[i]! % spacing !== 0) return false;
       for (let i = 0; i < last; ++i) {
@@ -145,7 +145,7 @@ export function readSeams(curve: IAutoMovieStagedCurve) {
         for (let c = 0; c < width; ++c) {
           const offset = a.first + 4 * c;
           magnitude += Math.abs(coefficients[offset]!) +
-            Math.abs(Cubic.cubicValue(coefficients, offset, a.seconds)) +
+            Math.abs(AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, offset, a.seconds)) +
             Math.abs(b.coefficients[b.first + 4 * c]!) +
             count * Math.abs(repeats!.rise[c]!);
         }
@@ -170,7 +170,7 @@ export function readSeams(curve: IAutoMovieStagedCurve) {
       }
       const sides: number[] = [];
       for (let c = 0; c < width; ++c)
-        sides.push(Cubic.cubicValue(a.coefficients, a.first + 4 * c, a.seconds), b.coefficients[b.first + 4 * c]!);
+        sides.push(AutoMovieGeometryCubicPieceOperations.cubicValue(a.coefficients, a.first + 4 * c, a.seconds), b.coefficients[b.first + 4 * c]!);
       visit({ second, what, sides, ...apart });
     }
   }

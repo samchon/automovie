@@ -14,14 +14,15 @@ import type { IFindingReport } from "../findings/IFindingReport";
 import { answerWith } from "../findings/answerWith";
 import { createFindingReport } from "../findings/createFindingReport";
 import { DRAG } from "../influence/DRAG";
-import { prepareFlowSolid } from "../influence/prepareFlowSolid";
+import type { ISolidShown } from "../influence/ISolidShown";
+import { showSolid } from "../influence/showSolid";
 
 const MIN_NORMAL: number = Number.MIN_VALUE / Number.EPSILON;
 
 /**
  * Measure the effective drag area `C_D · A` (m²) of links at rest under an
  * inviscid stream approaching from direction `out`, using the same solid-area
- * projection as the fluid influence law (`prepareFlowSolid` / `prepareFluidLaw`).
+ * projection as the fluid influence law (`showSolid` / `prepareFluidLaw`).
  *
  * Follows the standard quadratic drag law `F_D = ½ ρ v² C_D A` (Munson,
  * Okiishi, Huebsch and Rothmayer, *Fundamentals of Fluid Mechanics*, 7th ed.,
@@ -29,6 +30,21 @@ const MIN_NORMAL: number = Number.MIN_VALUE / Number.EPSILON;
  * drag force along the stream equals `C_D · A` in square metres.
  *
  * What cannot be measured counts as 0 and is told, and so is a drag that is assumed.
+ *
+ * Along a unit direction `f` a solid counts `L = √(Σ (sᵢ fᵢ)²)`, where `sᵢ` is the area of its
+ * faces against its own axis `i`. Its outline is what they hide of the plane across `f`:
+ *
+ * - The faces against `f` measure at most `Σ sᵢ |fᵢ|`, which is at most `√3 L`, and an outline is
+ *   never greater than its faces. So no outline is greater than `√3 L`, whatever the shape, and the
+ *   outline of all links together is not greater than `√3` times the sum.
+ * - `L` is never greater than the greatest `sᵢ`. For a convex solid that is its outline along an own
+ *   axis.
+ * - A ball is exact, and so is a convex solid along its own axes. A box shows between 1 and `√3`
+ *   times `L`, and a cylinder or a capsule between 1 and `√2` times.
+ *
+ * The outline of any other solid can be smaller than `L` by any factor. A thin sheet that lies across
+ * its own axes shows nothing along its plane and counts there, walls behind walls count again, and so
+ * do solids that stand in the shade of others. No bound of that kind is claimed for them.
  */
 export function measureLinksDragArea(
   props: AutoMoviePhysicsFluidDrag.IMeasureProps,
@@ -89,14 +105,15 @@ export function measureLinksDragArea(
     const fz: number = from.z;
     let linkArea: number = 0;
     for (let i: number = 0; i < solids.length; ++i) {
-      const prepared = prepareFlowSolid(solids[i]!, 0);
+      const prepared: ISolidShown | null = showSolid(solids[i]!);
       if (prepared === null) continue;
       const [a0, a1, a2] = prepared.axes;
       const [s0, s1, s2] = prepared.shown;
       const p0: number = s0 * (a0.x * fx + a0.y * fy + a0.z * fz);
       const p1: number = s1 * (a1.x * fx + a1.y * fy + a1.z * fz);
       const p2: number = s2 * (a2.x * fx + a2.y * fy + a2.z * fz);
-      linkArea += drag * Math.sqrt(p0 * p0 + p1 * p1 + p2 * p2);
+      // The area can fit even when its square overflows or underflows.
+      linkArea += drag * AutoMovieGeometryMath.hypot(p0, p1, p2);
     }
     area += linkArea;
   }

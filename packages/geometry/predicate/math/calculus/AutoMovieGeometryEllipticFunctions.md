@@ -52,7 +52,9 @@ Stateless, allocation-free closed-form evaluator (`AutoMovieGeometryEllipticFunc
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns prepared Jacobian elliptic function evaluation (`sn`, `cn`, `dn`, `phi`) at fixed parameter `m in [0, 1]` in `src/internal/special-functions/ellipticIntegrals/prepareJacobi.ts` without caller-specific rules. Earlier checks passed on fundamental identities across `m in [0, 1]`, quarter-period `K(0.5)`, large signed arguments (`|u| > 709.78`), and out-of-domain refusals in `src/math/calculus/AutoMovieGeometryEllipticFunctions.test.ts` (123 earlier Space cases passed).
+Geometry owns prepared Jacobian elliptic function evaluation (`sn`, `cn`, `dn`, `phi`) at fixed parameter `m in [0, 1]` in `src/internal/special-functions/ellipticIntegrals/prepareJacobi.ts` without caller-specific rules.
+
+The input is one parameter, and then any arguments. The result is the three elliptic functions and the amplitude at each argument. They are mathematical functions like the sine, so no body, unit or scale enters. `src/internal/elastic-curves/pinnedElastica/preparePinnedElasticaSlope.ts` reads the tangent of a bent rod from them. All four values come out of one recurrence, so a reader that needs one of them pays for no separate work.
 
 - satisfied: true
 

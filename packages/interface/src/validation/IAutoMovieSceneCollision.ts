@@ -121,6 +121,12 @@ export namespace IAutoMovieSceneCollision {
      * available.
      */
     separation: number | null;
+    /**
+     * The same gap rounded down instead of to nearest, metres, by which
+     * `status` was decided. A depth exceeds a binary64 limit exactly when the
+     * negation of this value does. Null when only bounds are available.
+     */
+    separationLower: number | null;
     /** Native query's world-metre contact point, absent for bounds alone. */
     point: IAutoMovieVector3 | null;
     /**

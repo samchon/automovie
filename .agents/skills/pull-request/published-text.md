@@ -8,9 +8,9 @@ Keep these out of commits, issues, pull requests and comments.
 
 - Paths, tools or pages from the user's gitignored working record. State only the check result.
 - Names of AI models or tools, and agent trailers.
-- Third-party digital-human products in any spelling.
+- Third-party digital-human products in any spelling. Delete and recreate offending issues or comments; the user authorizes that deletion here.
 
-Report offending published text privately. Delete and recreate an issue or comment only when the user's authorization covers both deletion and reposting.
+Report other offending published text privately; delete and recreate an issue or comment only when authorized.
 
 ## Closing issues
 

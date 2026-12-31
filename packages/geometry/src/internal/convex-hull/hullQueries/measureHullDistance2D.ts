@@ -1,9 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  hypotBinary64,
-  powBinary64,
-} from "../../binary64/binary64Operations";
+import { highWord } from "../../binary64/binary64Operations/highWord";
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
+import { powerOfTwo } from "../../binary64/binary64Operations/powerOfTwo";
 import { orient2d } from "../../binary64/orient2d";
 import { segmentSegmentDistance } from "../../segment-geometry/segmentDistanceOperations/segmentSegmentDistance";
 import { preparePointHullDistance } from "./preparePointHullDistance";
@@ -30,8 +29,10 @@ interface ISegmentClosest {
  * empty hull gives `Infinity`.
  *
  * Runs 2D Gilbert-Johnson-Keerthi (GJK) over the Minkowski difference
- * `conv(a) - conv(b)` in `O(|a| + |b|)` time with exact `orient2d` origin
- * containment and power-of-two rescaling for extreme binary64 coordinates.
+ * `conv(a) - conv(b)`, `O(|a| + |b|)` per iteration, with exact `orient2d`
+ * origin containment and power-of-two rescaling for extreme binary64
+ * coordinates. A search that reaches its iteration limit measures every pair of
+ * edges instead.
  *
  * @see https://doi.org/10.1109/56.2083
  */
@@ -77,9 +78,14 @@ export function measureHullDistance2D(
 
   let scale: number = 1;
   if (maxAbs > 1e140 || maxAbs < 1e-140) {
-    const exp: number = Math.max(-1000, Math.min(1000, Math.floor(Math.log2(maxAbs))));
-    const invScale: number = powBinary64(2, -exp);
-    scale = powBinary64(2, exp);
+    // The biased exponent of a positive number is its floor(log2), and the clamp
+    // takes in the subnormal numbers, whose word holds no exponent.
+    const exp: number = Math.max(
+      -1000,
+      Math.min(1000, (highWord(maxAbs) >> 20) - 1023),
+    );
+    const invScale: number = powerOfTwo(-exp);
+    scale = powerOfTwo(exp);
     for (let i: number = 0; i < nA; ++i) {
       ax[i] = ax[i]! * invScale;
       az[i] = az[i]! * invScale;
@@ -132,7 +138,8 @@ export function measureHullDistance2D(
   let simplex: IMinkowskiVertex[] = [s0];
   const maxIter: number = nA + nB + 16;
 
-  for (let iter: number = 0; iter < maxIter; ++iter) {
+  let iter: number = 0;
+  for (; iter < maxIter; ++iter) {
     observe?.onIteration?.();
     const w: IMinkowskiVertex = support(-vx, -vz);
     if (w.x === 0 && w.z === 0) return 0;
@@ -192,6 +199,8 @@ export function measureHullDistance2D(
     }
   }
 
+  // An exhausted search has only an upper bound.
+  if (iter === maxIter) return scanHullPairs(ax, az, bx, bz) * scale;
   if (simplex.length === 1) {
     const p: IMinkowskiVertex = simplex[0]!;
     return hypotBinary64(p.x, p.z) * scale;
@@ -207,6 +216,42 @@ export function measureHullDistance2D(
     );
   }
   return hypotBinary64(vx, vz) * scale;
+}
+
+/**
+ * Measure every pair of edges. Hulls whose edges stay apart can only meet by
+ * nesting, which one vertex of each decides.
+ */
+function scanHullPairs(
+  ax: Float64Array,
+  az: Float64Array,
+  bx: Float64Array,
+  bz: Float64Array,
+): number {
+  const a: IAutoMovieVector3[] = Array.from(
+    ax,
+    (x: number, i: number): IAutoMovieVector3 => ({ x, y: 0, z: az[i]! }),
+  );
+  const b: IAutoMovieVector3[] = Array.from(
+    bx,
+    (x: number, i: number): IAutoMovieVector3 => ({ x, y: 0, z: bz[i]! }),
+  );
+  let least: number = Math.min(
+    preparePointHullDistance(b)(a[0]!),
+    preparePointHullDistance(a)(b[0]!),
+  );
+  for (let i: number = 0; i < a.length && least > 0; ++i)
+    for (let j: number = 0; j < b.length; ++j)
+      least = Math.min(
+        least,
+        segmentSegmentDistance(
+          a[i]!,
+          a[(i + 1) % a.length]!,
+          b[j]!,
+          b[(j + 1) % b.length]!,
+        ),
+      );
+  return least;
 }
 
 function onOriginSegmentBox(

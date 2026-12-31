@@ -6,8 +6,8 @@ import { length } from "../../vectors/vector3/length";
 import { normalizationScale } from "../../vectors/vector3/normalizationScale";
 import { scale } from "../../vectors/vector3/scale";
 import { subtract } from "../../vectors/vector3/subtract";
+import { prepareCylinderSpan } from "./prepareCylinderSpan";
 import { readRaySpan } from "./readRaySpan";
-import { spanEndpointCylinder } from "./spanEndpointCylinder";
 
 /** Prepare exact ray casts against a cylinder with flat ends. */
 export function prepareCylinderCast({
@@ -31,14 +31,10 @@ export function prepareCylinderCast({
   const magnitude: number = length(scaled);
   if (magnitude === 0) throw new RangeError("Cylinder endpoints must be distinct.");
   const axis: IAutoMovieVector3 = scale(scaled, 1 / magnitude);
+  const span: ReturnType<typeof prepareCylinderSpan> = prepareCylinderSpan(a, b, axis, radius);
   return (from, direction, reach) => {
     const along: IAutoMovieVector3 = { x: direction.x, y: direction.y, z: direction.z };
     const origin: IAutoMovieVector3 = { x: from.x, y: from.y, z: from.z };
-    return readRaySpan(
-      spanEndpointCylinder(origin, along, a, b, axis, radius, Infinity),
-      origin,
-      along,
-      reach,
-    );
+    return readRaySpan(span(origin, along), origin, along, reach);
   };
 }

@@ -6,16 +6,16 @@ import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeSelfieStick as Stick } from "./AutoMovieArchetypeSelfieStick";
+import { AutoMovieArchetypeSelfieStick } from "./AutoMovieArchetypeSelfieStick";
 
 test.each([1, 2.5])("refuses a stick with %i tubes", (tubes) =>
-  refusePart(Stick.part({ tubes }), /tubes/i));
+  refusePart(AutoMovieArchetypeSelfieStick.part({ tubes }), /tubes/i));
 
 // The strap hangs 70.7 mm under the grip, and the clamp's back ends at 302.3 mm. It stands
 // 18.5 mm behind the axis, and the button's face 19.6 mm before it. The flat sectors of the
 // rounds leave at most 0.6 mm of the strap.
 test("stands the selfie stick on its grip and moves it to every limit", () =>
-  assertObjectPart(Stick.part(), {
+  assertObjectPart(AutoMovieArchetypeSelfieStick.part(), {
     kg: 0.2,
     foot: -0.0707,
     size: [0.0714, 0.37302, 0.0381],
@@ -25,7 +25,7 @@ test("stands the selfie stick on its grip and moves it to every limit", () =>
 
 test("weighs a selfie stick of stated sizes by its matter", () =>
   readObjects(
-    { same: Stick.part({ gripLength: 0.11 }), fewer: Stick.part({ tubes: 3 }) },
+    { same: AutoMovieArchetypeSelfieStick.part({ gripLength: 0.11 }), fewer: AutoMovieArchetypeSelfieStick.part({ tubes: 3 }) },
     ({ weigh }) => {
       // The stated length is the reference one, so the matter has to give the reference mass.
       const { mass } = weigh("same");
@@ -35,7 +35,7 @@ test("weighs a selfie stick of stated sizes by its matter", () =>
   ));
 
 test("draws every tube of the selfie stick by an equal share", () =>
-  readObjects({ stick: Stick.part(), short: Stick.part({ tubes: 3 }) }, ({ port, site }) => {
+  readObjects({ stick: AutoMovieArchetypeSelfieStick.part(), short: AutoMovieArchetypeSelfieStick.part({ tubes: 3 }) }, ({ port, site }) => {
     const drawn = { extension: 0.6 };
     for (const [id, moving] of [["stick", 6], ["short", 2]] as const) {
       for (let index: number = 1; index < moving; ++index) {
@@ -55,7 +55,7 @@ test("draws every tube of the selfie stick by an equal share", () =>
   }));
 
 test("nods the clamp of the selfie stick and presses its button apart from each other", () =>
-  readObjects({ stick: Stick.part() }, ({ site }) => {
+  readObjects({ stick: AutoMovieArchetypeSelfieStick.part() }, ({ site }) => {
     // The clamp turns about the ball's middle at 187.4 mm.
     const nodded = site("stick", "phoneMount", { clampPitch: 90 });
     assertTriple(nodded.at, [0, 0.1874, 0.01392], "clamp nodded");
@@ -71,7 +71,7 @@ test("nods the clamp of the selfie stick and presses its button apart from each 
 
 test("binds measured sheet to wristStrap in SelfieStick", () => {
   const sheet = { fabric: { bending: 0.00003, shear: 36 }, source: "sheet test" };
-  const part = Stick.part({ sheet });
+  const part = AutoMovieArchetypeSelfieStick.part({ sheet });
   readObjects({ stick: part }, ({ site }) => {
     for (const extension of [0, 0.3, 0.6])
       for (const clampPitch of [0, 45, 90]) {
@@ -89,12 +89,12 @@ test("binds measured sheet to wristStrap in SelfieStick", () => {
     assert.equal(value.source, sheet.source);
     assert.deepEqual(value.held, ["wristStrap:base"]);
   }
-  assert.deepEqual(Object.keys(partYields(Stick.part())), []);
+  assert.deepEqual(Object.keys(partYields(AutoMovieArchetypeSelfieStick.part())), []);
 });
 
 test("keeps the button on the grip as the custom clamp rides the inner tube", () =>
   readObjects({
-    stick: Stick.part({
+    stick: AutoMovieArchetypeSelfieStick.part({
       tubes: 4, gripLength: 0.12, gripDiameter: 0.036, gripFloor: 0.006,
       shaftDiameter: 0.024, sectionLength: 0.18, overlap: 0.02, extension: 0.45,
       tubeWall: 0.001, tubePlay: 0.0002, neckLength: 0.015,

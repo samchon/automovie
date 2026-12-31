@@ -1,9 +1,9 @@
-import { AutoMovieGeometryPchip64 } from "../../../geometry/curve/AutoMovieGeometryPchip64";
+import { resolvePchipStationSlopes } from "../../curve-interpolation/resolvePchipStationSlopes";
 
-/** Delegate to `AutoMovieGeometryPchip64.slopes`. */
+/** Resolve the scalar PCHIP slope at every station. */
 export function slopes(
   xs: readonly number[],
   values: readonly number[],
 ): number[] {
-  return AutoMovieGeometryPchip64.slopes(xs, values);
+  return resolvePchipStationSlopes(xs, values);
 }

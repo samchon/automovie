@@ -1,4 +1,6 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieFluidDomain, IAutoMovieFluidFeature, IAutoMovieFontSource } from "@automovie/interface";
+import { AutoMoviePhysicsFluid } from "@automovie/physics";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
@@ -77,6 +79,46 @@ describe("buildSceneShotEffects", (): void => {
       });
       assert.deepEqual(drawn.map(({ told }) => told), [[], ["fluid-held"], []]);
       assert.deepEqual(drawn[1].places, drawn[0].places);
+    } finally {
+      effects.dispose();
+    }
+  });
+
+  test.each(["x", "z"])("a standing wave restores the solved surface after shuffled seeks along %s", (axis) => {
+    const n = 16;
+    const columns = axis === "x" ? n : 1;
+    const rows = axis === "z" ? n : 1;
+    // L = H = g = 1 gives T = 2 s. Place the origin at the mean
+    // waterline so narrowing to binary32 preserves the small oscillation.
+    const domain: IAutoMovieFluidDomain = {
+      ...DOMAIN,
+      grid: { columns, rows, cellX: 1 / n, cellZ: 1 / n, origin: { x: 0, y: -1, z: 0 } },
+      solver: { ...DOMAIN.solver, gravity: 1, fixedStepDuration: 1 / (2 * n), maxSteps: 4 * n, referenceDepth: 1.5 },
+      bed: Array<number>(n).fill(0), solid: Array<boolean>(n).fill(false),
+      depth: Array.from({ length: n }, (_, i) => 1 + AutoMovieGeometryMath.cos(Math.PI * (i + 0.5) / n) / 67108864),
+    };
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera();
+    const effects = buildSceneShotEffects(scene, {
+      pond: { fluidDomains: [domain], fluidFeatures: [pool("wave", domain.id, null)] },
+    });
+    try {
+      const fluid = scene.getObjectByName("fluid:dam") as THREE.Mesh;
+      for (const time of [2, 0.5, 1, 0, 2.5, 1, 0.5, 2]) {
+        effects.update(camera, [{ shot: "pond", time }]);
+        const step = Math.min(4 * n, time * 2 * n);
+        assert.equal(fluid.visible, true);
+        assert.equal(fluid.userData.step, step);
+        assert.deepEqual(readDrawFaults(fluid).map(({ code }) => code), time > 2 ? ["fluid-held"] : []);
+        const { depth } = AutoMoviePhysicsFluid.simulate(domain, step);
+        const positions = fluid.geometry.getAttribute("position");
+        assert.equal(positions.count, (columns + 1) * (rows + 1));
+        for (let i = 0; i < positions.count; ++i) {
+          const k = axis === "x" ? i % (columns + 1) : Math.floor(i / (columns + 1));
+          const height = k === 0 ? depth[0]! : k === n ? depth[n - 1]! : (depth[k - 1]! + depth[k]!) / 2;
+          assert.equal(positions.getY(i), Math.fround(height - 1));
+        }
+      }
     } finally {
       effects.dispose();
     }

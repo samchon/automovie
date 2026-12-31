@@ -7,7 +7,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionJump } from "../../../templates/locomotion/airborne/AutoMovieMotionJump";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { GROUND_TOP } from "./GROUND_TOP";
 import { limbs } from "./limbs";
 import { promised } from "./promised";
@@ -22,7 +22,7 @@ export function hopping({ apex, ...jump }: hopping.IHop): readonly IAutoMovieSta
       absorbed: { hips: { y: -0.215, z: -0.15 }, chest: { z: 0.032 } },
       absorbs: 0.3, stands: 0.5,
     }),
-    seen.moved(mass, "hop/takeoff", "hop/air", { least: apex - 0.04, most: apex + 0.04 }, AXES.up),
+    bodySeen.moved(mass, "hop/takeoff", "hop/air", { least: apex - 0.04, most: apex + 0.04 }, AXES.up),
     ...SIDES.map((side) => promised(`the ${side} foot is in the air`, here(), at("hop/air"), above(`${side}ToePads`), { least: limbs.metre(0.02) })),
   ];
 }

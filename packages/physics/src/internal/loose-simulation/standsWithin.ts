@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
@@ -22,8 +22,8 @@ export function standsWithin(
     standsWithin(source.attitude, start, end, endSide);
   const first: Float64Array = new Float64Array(source.width);
   const next: Float64Array = new Float64Array(source.width);
-  Cubic.readStagedCurve(source, start, "right", first);
-  Cubic.readStagedCurve(source, end, endSide, next);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(source, start, "right", first);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(source, end, endSide, next);
   if (!next.every((value, k) => value === first[k])) return false;
   const { coefficients, width, repeats } = source;
   return checkCurvePieces(source, start, end, (piece, _from, _to, low, high) => {

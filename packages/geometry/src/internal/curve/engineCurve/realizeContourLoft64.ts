@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
-import { admitContourDocument64 } from "./admitContourDocument64";
+import { prepareContourDocument64 } from "./prepareContourDocument64";
 import { tessellateContourLoft64 } from "./tessellateContourLoft64";
 
 /** Keep the realized contour mesh and curves when local tiling cannot complete. */
@@ -16,9 +16,8 @@ export function realizeContourLoft64(
   IAutoMovieGeometryError,
   IAutoMovieContourLoft64.IResult | null
 > {
-  const document: ReturnType<typeof admitContourDocument64> = admitContourDocument64(
-    input,
-  );
+  const document: ReturnType<typeof prepareContourDocument64> =
+    prepareContourDocument64(input);
   if (!document.success && document.value === null)
     return { ...document, value: null };
   const value: IAutoMovieContourLoft64.IResult = tessellateContourLoft64(

@@ -1,8 +1,11 @@
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
-/** Whether a coordinate and others give each other their values, so that a whole turn of it moves something. */
+/**
+ * Whether a coordinate and others give each other their values, or it bounds the range of another, so that a whole
+ * turn of it changes something.
+ */
 export function isCoupled(
-  { couplings }: Pick<IAutoMovieResolvedRig, "couplings">,
+  { coordinates, couplings }: Pick<IAutoMovieResolvedRig, "coordinates" | "couplings">,
   coordinate: number,
 ): boolean {
   return couplings.some((coupling): boolean => {
@@ -21,5 +24,5 @@ export function isCoupled(
       case "loop":
         return false;
     }
-  });
+  }) || coordinates.some(({ by }) => by?.coordinate === coordinate);
 }

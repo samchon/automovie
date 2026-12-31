@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieFigureBone } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -16,6 +16,6 @@ test("the lower head ring reaches the jaw and meets the pivot plane behind a 25 
   const chin = ring.points.reduce((a, b) => a.z > b.z ? a : b);
   const angle = 25 * Math.PI / 180;
   assert.ok(rear.z < 0);
-  assert.ok(Math.abs((rear.y - 1.5) * M.cos(angle) - rear.z * M.sin(angle)) < 1e-12);
+  assert.ok(Math.abs((rear.y - 1.5) * AutoMovieGeometryMath.cos(angle) - rear.z * AutoMovieGeometryMath.sin(angle)) < 1e-12);
   assert.ok(Math.abs(chin.y - 1.45) < 1e-12 && Math.abs(chin.z - 0.09) < 1e-12);
 });

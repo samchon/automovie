@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryConvexHullOperations,
+  AutoMovieGeometryPhysicalShapeRay,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometrySurfaceLineOperations,
   AutoMovieGeometryVector3,
@@ -37,12 +38,20 @@ export function prepareHumanoidSurfaceRayExit(
   centre.x = parentPosition.x + centre.x;
   centre.y = parentPosition.y + centre.y;
   centre.z = parentPosition.z + centre.z;
-  if (shape.kind === "sphere")
-    return prepareHumanoidSurfaceSphereExit(centre, shape.radius);
   const rotation: IAutoMovieQuaternion = multiply(
     frame.rotation,
     shape.transform.rotation,
   );
+  if (shape.kind === "sphere") {
+    const admitted = prepareHumanoidSurfaceSphereExit(centre, shape.radius);
+    if (!(shape.radius > 0)) return admitted;
+    // A sphere has no oriented axes. Keep its placed centre, including
+    // the same rounding as the signed boundary query on a forward miss.
+    const surface = AutoMovieGeometryPhysicalShapeRay.prepareSurface([{
+      ...shape, transform: { position: centre, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    }]);
+    return (origin, d) => surface.read(origin, d)?.distance ?? admitted(origin, d);
+  }
   if (shape.kind === "capsule") {
     const axis: IAutoMovieVector3 = rotateVector(rotation, {
       x: 0,
@@ -60,31 +69,52 @@ export function prepareHumanoidSurfaceRayExit(
       b,
       shape.radius,
     );
-    // A nearly axial ray can still leave the finite side before the cap.
-    // Geometry intersects the full line. Retain the skin's closed-cap allowance.
-    const line = AutoMovieGeometrySurfaceLineOperations.prepareSurfaceLine({
-      ...shape, transform: { position: centre, rotation },
-    });
-    if (!line.success) throw new Error("Missing capsule surface.", { cause: line.errors });
+    const placed = { ...shape, transform: { position: centre, rotation } };
+    const surface = shape.radius > 0 && shape.halfLength >= 0
+      ? AutoMovieGeometryPhysicalShapeRay.prepareSurface([placed]) : undefined;
+    let line: ReturnType<typeof AutoMovieGeometrySurfaceLineOperations.prepareSurfaceLine> | undefined;
     return (origin: IAutoMovieVector3, d: IAutoMovieVector3): number => {
-      const hits = line.value.crossings(origin, d, -Infinity);
-      return Math.max(hits.at(-1)?.distance ?? -Infinity, exitA(origin, d), exitB(origin, d));
+      // Geometry's forward exit includes the finite side, even on a
+      // nearly axial ray. A miss can still have a signed exit just behind
+      // the station. Keep the two cap allowances independent of the side.
+      let far = surface?.read(origin, d)?.distance;
+      if (far === undefined) {
+        line ??= AutoMovieGeometrySurfaceLineOperations.prepareSurfaceLine(placed);
+        if (!line.success) throw new Error("Missing capsule surface.", { cause: line.errors });
+        far = line.value.crossings(origin, d, -Infinity).at(-1)?.distance ?? -Infinity;
+      }
+      return Math.max(far, exitA(origin, d), exitB(origin, d));
     };
   }
   const inverse: IAutoMovieQuaternion =
     inverseQuaternion(rotation);
-  const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] | undefined =
-    shape.kind === "hull"
-      ? (preparedHull ?? shape.hull ?? buildPhysicalHullFaces(shape.points, false))
-          .faces
-      : undefined;
+  const hull = shape.kind === "hull"
+    ? preparedHull ?? shape.hull ?? buildPhysicalHullFaces(shape.points, false)
+    : undefined;
+  const faces = hull?.faces;
+  const transform = { position: centre, rotation };
+  // These stations use the actual face planes of a supplied hull.
+  // A curved proxy for the hull would be a different surface.
+  const surface = shape.kind === "hull"
+    ? hull?.faces.length && !shape.affineCapsule
+      ? AutoMovieGeometryPhysicalShapeRay.prepareSurface([{ ...shape, hull, transform }]) : undefined
+    : shape.halfExtents.x > 0 && shape.halfExtents.y > 0 && shape.halfExtents.z > 0
+      ? AutoMovieGeometryPhysicalShapeRay.prepareSurface([{ ...shape, transform }]) : undefined;
   return (origin: IAutoMovieVector3, d: IAutoMovieVector3): number => {
+    const dir: IAutoMovieVector3 = rotateVector(inverse, d);
+    // The parallel-plane admission below deliberately ignores small
+    // nonzero speeds. Such a plane can shorten even a positive exact hit.
+    if (surface && (faces
+      ? faces.every(({ normal: n }) => Math.abs(n.x * dir.x + n.y * dir.y + n.z * dir.z) >= PARALLEL)
+      : Math.abs(dir.x) >= PARALLEL && Math.abs(dir.y) >= PARALLEL && Math.abs(dir.z) >= PARALLEL)) {
+      const hit = surface.read(origin, d);
+      if (hit) return hit.distance;
+    }
     const o: IAutoMovieVector3 = rotateVector(inverse, {
       x: origin.x - centre.x,
       y: origin.y - centre.y,
       z: origin.z - centre.z,
     });
-    const dir: IAutoMovieVector3 = rotateVector(inverse, d);
     let near: number = -Infinity;
     let far: number = Infinity;
     if (shape.kind === "hull") {
@@ -102,7 +132,7 @@ export function prepareHumanoidSurfaceRayExit(
         const n: IAutoMovieVector3 = face.normal;
         const speed: number = n.x * dx + n.y * dy + n.z * dz;
         const height: number = n.x * ox + n.y * oy + n.z * oz - face.offset;
-        if (Math.abs(speed) < 1e-12) {
+        if (Math.abs(speed) < PARALLEL) {
           if (height > SURFACE_BOUNDARY) return -Infinity;
           continue;
         }
@@ -117,7 +147,7 @@ export function prepareHumanoidSurfaceRayExit(
     }
     for (const k of ["x", "y", "z"] as const) {
       const h: number = shape.halfExtents[k];
-      if (Math.abs(dir[k]) < 1e-12) {
+      if (Math.abs(dir[k]) < PARALLEL) {
         if (Math.abs(o[k]) > h + SURFACE_BOUNDARY) return -Infinity;
         continue;
       }
@@ -129,3 +159,6 @@ export function prepareHumanoidSurfaceRayExit(
     return near <= far ? far : -Infinity;
   };
 }
+
+/** Absolute normal component below which the station runs along a face. */
+const PARALLEL = 1e-12;

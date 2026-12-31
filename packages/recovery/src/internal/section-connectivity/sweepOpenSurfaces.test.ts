@@ -7,7 +7,7 @@ import { describe, test } from "vitest";
 
 import { reconstructRecoveryOpenRun } from "../artifact-reconstruction/reconstructRecoveryOpenRun";
 import { walkRecoveryComponents } from "../mesh-topology/walkRecoveryComponents";
-import { recoveryLevelSolids as solids } from "../test/recovery/recoveryLevelSolids";
+import { recoveryLevelSolids } from "../test/recovery/recoveryLevelSolids";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { extractRecoveryMeshSections } from "./extractRecoveryMeshSections";
 import { observeRecoveryOpenContinuation } from "./observeRecoveryOpenContinuation";
@@ -21,7 +21,7 @@ describe("sweeping open surfaces", (): void => {
    * `crossings` counts the points where not two border edges meet, and `crowded`
    * is the length of the edges with more than two faces.
    */
-  function measure({ vertices, triangles }: solids.ISolid): {
+  function measure({ vertices, triangles }: recoveryLevelSolids.ISolid): {
     euler: number;
     borders: number;
     crossings: number;
@@ -89,7 +89,7 @@ describe("sweeping open surfaces", (): void => {
   }
 
   /** Cut a mesh, and build it again from its sections. */
-  function rebuild(source: solids.ISolid): solids.ISolid {
+  function rebuild(source: recoveryLevelSolids.ISolid): recoveryLevelSolids.ISolid {
     const input: IAutoMovieRecoveryInput = {
       verticesMm: source.vertices,
       triangles: source.triangles,
@@ -110,7 +110,7 @@ describe("sweeping open surfaces", (): void => {
       sections,
       requireRecoveryValue(observeRecoveryOpenContinuation(input, sections)),
     );
-    const solid: solids.ISolid = { vertices: [], triangles: [] };
+    const solid: recoveryLevelSolids.ISolid = { vertices: [], triangles: [] };
     for (const { geometry } of built.model.source.model.parts) {
       if (geometry.type !== "mesh") throw new Error("A mesh was expected");
       const { positions, indices } = geometry.mesh;
@@ -124,18 +124,18 @@ describe("sweeping open surfaces", (): void => {
   }
 
   /** A solid without the triangles that lie wholly in one of its sides. */
-  function without({ vertices, triangles }: solids.ISolid, inSide: (p: Point) => boolean): solids.ISolid {
+  function without({ vertices, triangles }: recoveryLevelSolids.ISolid, inSide: (p: Point) => boolean): recoveryLevelSolids.ISolid {
     return {
       vertices,
       triangles: triangles.filter((t: Point): boolean => !t.every((i: number): boolean => inSide(vertices[i]!))),
     };
   }
 
-  const stairs: solids.ISolid = solids.grid(
+  const stairs: recoveryLevelSolids.ISolid = recoveryLevelSolids.grid(
     [0, 30, 60, 90, 120], [0, 80], [0, 17, 34, 51, 68], (i, _j, k) => k <= i,
   );
-  const cube: solids.ISolid = solids.grid([0, 40], [0, 40], [0, 40], () => true);
-  const flat: readonly [string, solids.ISolid][] = [
+  const cube: recoveryLevelSolids.ISolid = recoveryLevelSolids.grid([0, 40], [0, 40], [0, 40], () => true);
+  const flat: readonly [string, recoveryLevelSolids.ISolid][] = [
     ["a triangle that hangs", { vertices: [[0, 0, 0], [30, 0, 30], [0, 0, 30]], triangles: [[0, 1, 2]] }],
     ["a triangle that stands", { vertices: [[0, 0, 0], [30, 0, 0], [15, 0, 30]], triangles: [[0, 1, 2]] }],
     ["the tails of a coat", {
@@ -148,11 +148,11 @@ describe("sweeping open surfaces", (): void => {
     ["a box without a lid", without(cube, ([, , z]: Point): boolean => z === 40)],
     ["a tube", without(without(cube, ([, , z]: Point): boolean => z === 0), ([, , z]: Point): boolean => z === 40)],
     ["stairs without a side", without(stairs, ([, y]: Point): boolean => y === 0)],
-    ["a cube with a flap on a level line", solids.flapped([40, 10, 10], [40, 30, 10], [60, 20, 25])],
-    ["a cube with a flap that hangs from a level line", solids.flapped([40, 10, 30], [40, 30, 30], [60, 20, 15])],
+    ["a cube with a flap on a level line", recoveryLevelSolids.flapped([40, 10, 10], [40, 30, 10], [60, 20, 25])],
+    ["a cube with a flap that hangs from a level line", recoveryLevelSolids.flapped([40, 10, 30], [40, 30, 30], [60, 20, 15])],
   ];
   /** Rebuild a surface and compare its form and its lines. The areas are left to the caller. */
-  function compare(source: solids.ISolid): { before: number; after: number } {
+  function compare(source: recoveryLevelSolids.ISolid): { before: number; after: number } {
     const before = measure(source),
       after = measure(rebuild(source));
     assert.deepEqual(
@@ -174,7 +174,7 @@ describe("sweeping open surfaces", (): void => {
   // off a side of 40 mm.
   for (const end of ["above", "below"] as const)
     test(`rebuilds a hole that ends in a point ${end}`, (): void => {
-      const { before, after } = compare(solids.pierced(end));
+      const { before, after } = compare(recoveryLevelSolids.pierced(end));
       assert.ok(Math.abs(after / before - 1) <= 1 / 40);
     });
 });

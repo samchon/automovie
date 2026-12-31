@@ -5,18 +5,18 @@ import type { IAutoMovieProductionAcousticResponse } from "@automovie/interface"
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { createInteriorAcousticTestInputs } from "../test/engine/audio/createInteriorAcousticTestInputs";
-import { applyInteriorAcousticResponse as outcome } from "./applyInteriorAcousticResponse";
+import * as applyInteriorAcousticResponseModule from "./applyInteriorAcousticResponse";
 import { prepareLateTail } from "./prepareLateTail";
 import { test12ValuesClose } from "../test/engine/test12ValuesClose";
 
-function applyInteriorAcousticResponse(props: Parameters<typeof outcome>[0]): Float32Array {
-  const response: ReturnType<typeof outcome> = outcome(props);
+function applyInteriorAcousticResponse(props: Parameters<typeof applyInteriorAcousticResponseModule.applyInteriorAcousticResponse>[0]): Float32Array {
+  const response: ReturnType<typeof applyInteriorAcousticResponseModule.applyInteriorAcousticResponse> = applyInteriorAcousticResponseModule.applyInteriorAcousticResponse(props);
   assert.ok(response.success, response.success ? undefined : response.errors.map(({ reason }) => reason).join("\n"));
   return response.value;
 }
 
-function roomRefused(props: Parameters<typeof outcome>[0], reason: string): boolean {
-  const response: ReturnType<typeof outcome> = outcome(props);
+function roomRefused(props: Parameters<typeof applyInteriorAcousticResponseModule.applyInteriorAcousticResponse>[0], reason: string): boolean {
+  const response: ReturnType<typeof applyInteriorAcousticResponseModule.applyInteriorAcousticResponse> = applyInteriorAcousticResponseModule.applyInteriorAcousticResponse(props);
   assert.equal(response.success, false);
   assert.deepEqual(response.value, props.samples);
   return response.errors.some((error) => error.reason.includes(reason));
@@ -239,7 +239,7 @@ describe("applyInteriorAcousticResponse", (): void => {
       domain: "constraint", severity: "warning", kind: "range", path: "$input.response",
       value: null, expected: "Known delays", reason: "Estimated speed.", fix: "Measure the speed.",
     } as const;
-    const result = outcome({
+    const result = applyInteriorAcousticResponseModule.applyInteriorAcousticResponse({
       channels: 2, sampleRate: RATE, samples,
       response: { ...initial, warnings: [warning], value: {
         ...initial.value, room: { volumeCubicMeters: 1e308, surfaceSquareMeters: 1 },

@@ -10,6 +10,7 @@ import type {
   IAutoMoviePartPoseRequest,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
+  IAutoMovieRigJointBall,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -32,7 +33,9 @@ import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { add, dot, scale } from "../vectors/vector3";
+import type { IPartBall } from "./IPartBall";
 import { prepareFormedSolids } from "./prepareFormedSolids";
+import { preparePartBall } from "./preparePartBall";
 import { preparePartWebMesh } from "./preparePartWebMesh";
 import { setOwnProperty } from "./setOwnProperty";
 import { transformToPartFrame } from "./transformToPartFrame";
@@ -43,6 +46,10 @@ import { transformToPartFrame } from "./transformToPartFrame";
  * Validates that every requested port and control exists at preparation time. Each pose
  * evaluation lazily computes only ancestor link transforms of requested ports so unrelated
  * kinematic branches incur zero traversal work.
+ *
+ * A hinge or a slide has one coordinate, counted from its home. A ball has its swings `x` and
+ * `y` and its `twist`, counted from the compiled layout, and rests where each freedom states.
+ * Values beyond a stop are posed as asked and reported.
  */
 export function preparePartReader(
   compiled: IAutoMovieGeometryPartCompiled,
@@ -100,21 +107,34 @@ export function preparePartReader(
 
   const jointById: Map<string, IAutoMovieModelProducts.IJoint> = new Map();
   const restCoords: Map<string, number> = new Map();
+  const balls: Map<string, IBall> = new Map();
+  /** The ball that each coordinate of a ball belongs to. */
+  const ballOfKey: Map<string, string> = new Map();
+  /** The balls that rest away from the compiled layout. */
+  const baseMovedJoints: Set<string> = new Set();
   for (const joint of compiled.joints) {
     jointById.set(joint.id, joint);
-    restCoords.set(
-      joint.id,
-      Object.hasOwn(compiled.jointHomes, joint.id) ? compiled.jointHomes[joint.id]! : 0,
-    );
+    if (joint.motion?.type !== "ball") restCoords.set(joint.id, homeOf(joint.id));
   }
   for (const [id, channel] of Object.entries(compiled.channels))
     restCoords.set(id, channel.rest);
-  const baseMovedJoints: Set<string> = new Set();
-  for (const joint of compiled.joints) {
-    const home: number = Object.hasOwn(compiled.jointHomes, joint.id)
-      ? compiled.jointHomes[joint.id]!
-      : 0;
-    if (restCoords.get(joint.id) !== home) baseMovedJoints.add(joint.id);
+  for (const { id, motion } of compiled.joints) {
+    if (motion?.type !== "ball") continue;
+    const [x, y, twist] = BALL_AXES.map((axis): string => {
+      // No joint or channel may share the key, whatever names the model has.
+      let key: string = JSON.stringify([id, axis]);
+      while (restCoords.has(key) || jointById.has(key)) key += "'";
+      restCoords.set(key, motion[axis].rest);
+      ballOfKey.set(key, id);
+      if (motion[axis].rest !== 0) baseMovedJoints.add(id);
+      return key;
+    }) as [string, string, string];
+    const leaders: Set<string> = new Set();
+    for (const axis of BALL_AXES) {
+      const leader = motion[axis].rangeBy?.coordinate.of;
+      if (leader !== undefined && leader !== id) leaders.add(leader);
+    }
+    balls.set(id, { motion, keys: { x, y, twist }, leaders, prepared: undefined });
   }
   const compiledLaws: (IPreparedLaw | undefined)[] = new Array<IPreparedLaw | undefined>(
     compiled.laws.length,
@@ -131,7 +151,11 @@ export function preparePartReader(
   // immutable frame per moving link, independent of unrelated branch edits.
   const latestFrames = new Map<string, {
     readonly parent: IAutoMovieTransform | undefined;
+    /** The one coordinate of a hinge or slide, or the twist of a ball. */
     readonly coordinate: number;
+    /** The swings of a ball, 0 for any other joint. */
+    readonly x: number;
+    readonly y: number;
     readonly frame: IAutoMovieTransform;
   }>();
   const ancestorsByLink: Map<string, readonly string[]> = new Map();
@@ -164,6 +188,37 @@ export function preparePartReader(
   }
   for (const ctrlName of requestedControls)
     poseTargets.add(compiled.controls[ctrlName]!.target);
+  addBallLeaders(poseTargets, poseTargets);
+
+  function homeOf(jointId: string): number {
+    return Object.hasOwn(compiled.jointHomes, jointId) ? compiled.jointHomes[jointId]! : 0;
+  }
+
+  /** The key of a coordinate, which for a joint of one axis or a channel is its own id. */
+  function keyOf(of: string, axis: string | null | undefined): string {
+    const ball: IBall | undefined = balls.get(of);
+    return ball !== undefined && (axis === "x" || axis === "y" || axis === "twist")
+      ? ball.keys[axis]
+      : of;
+  }
+
+  /** Add what narrows the ranges of the balls among some joints. */
+  function addBallLeaders(joints: ReadonlySet<string>, out: Set<string>): void {
+    for (const [id, { leaders }] of balls)
+      if (joints.has(id)) for (const leader of leaders) out.add(leader);
+  }
+
+  function preparedBallOf(id: string, ball: IBall): IPartBall {
+    return (ball.prepared ??= preparePartBall(
+      id,
+      ball.motion,
+      ball.leaders,
+      compiled.rootLink,
+      (one) => jointById.get(one),
+      (one) => (Object.hasOwn(compiled.channels, one) ? compiled.channels[one] : undefined),
+      keyOf,
+    ));
+  }
 
   function restFrameOf(linkId: string): IAutoMovieTransform {
     let frame: IAutoMovieTransform | undefined = restLinkFrames.get(linkId);
@@ -177,7 +232,7 @@ export function preparePartReader(
   }
 
   function linkAncestorsOf(linkId: string): readonly string[] {
-    let chain: readonly string[] | undefined = ancestorsByLink.get(linkId);
+    const chain: readonly string[] | undefined = ancestorsByLink.get(linkId);
     if (chain !== undefined) return chain;
     const list: string[] = [];
     let cur: string | null = linkId;
@@ -386,6 +441,7 @@ export function preparePartReader(
       for (const anchor of web.anchors) addLinkAncestors(anchor.link, targets);
       list.push({ id: webId, evaluator: preparePartWebMesh(web) });
     }
+    addBallLeaders(targets, targets);
     webTargets = targets;
     webLawPlans = new Map();
     return list;
@@ -433,6 +489,7 @@ export function preparePartReader(
       }
       return { partId, linkInfo };
     });
+    addBallLeaders(targets, targets);
     solidTargets = targets;
     solidLawPlans = new Map();
     return entries;
@@ -538,10 +595,10 @@ export function preparePartReader(
         for (let i: number = 0; i < preparedPorts.length; ++i) {
           const portEntry = preparedPorts[i]!;
           if (!anyMoved(portEntry.ancestors, movedJoints)) {
-            const restFrame: IAutoMoviePartFrame =
-              (portEntry.restFrame ??= transformToPartFrame(
-                compose(restLinkFrameOf(portEntry.link), portEntry.frame),
-              ));
+            portEntry.restFrame ??= transformToPartFrame(
+              compose(restLinkFrameOf(portEntry.link), portEntry.frame),
+            );
+            const restFrame: IAutoMoviePartFrame = portEntry.restFrame;
             setOwnProperty(outPorts, portEntry.name, {
               xyz: [restFrame.xyz[0], restFrame.xyz[1], restFrame.xyz[2]],
               xyzw: [
@@ -574,7 +631,7 @@ export function preparePartReader(
           setOwnProperty(
             outValues,
             ctrlName,
-            readCoord(coords, ctrl.target, ctrl.home),
+            readCoord(coords, keyOf(ctrl.target, ctrl.axisId), ctrl.home),
           );
         }
         return { ports: outPorts, values: outValues };
@@ -598,20 +655,20 @@ export function preparePartReader(
     > {
       return modelResult("model.reader", (told: ModelIssues): IAutoMovieTransform => {
         if (!Object.hasOwn(compiled.linkFrames, link)) {
-          told.tell(
+          told.fail(
             "model.reader",
             "reference",
             ["link"],
             `Unknown link "${link}" on model "${compiled.id}".`,
             link,
           );
-          throw told;
         }
         // Link probes neither follow commanded neighbors nor read latch history.
         // Their backward law closure therefore depends only on the link.
         let plan = linkPlans.get(link);
         if (!plan) {
           const needed = new Set(linkAncestorsOf(link));
+          addBallLeaders(needed, needed);
           const laws = compiled.laws.length
             ? collectActiveLaws(needed, new Set<string>(), false, false)
             : EMPTY_LAWS;
@@ -794,7 +851,11 @@ export function preparePartReader(
       const joint: IAutoMovieModelProducts.IJoint | undefined = jointById.get(
         ctrl.target,
       );
-      if (!joint) {
+      // The axes of a ball stand in the order of its coordinates.
+      const axis: IAutoMovieModelProducts.IAxis | undefined = joint?.axes[
+        balls.has(joint.id) ? BALL_AXES.findIndex((one) => one === ctrl.axisId) : 0
+      ];
+      if (!axis) {
         return {
           success: false,
           value: null,
@@ -804,18 +865,21 @@ export function preparePartReader(
               "reference",
               ["control"],
               control,
-              `Missing joint "${ctrl.target}" for control "${control}".`,
+              joint
+                ? `Control "${control}" names no axis of joint "${ctrl.target}".`
+                : `Missing joint "${ctrl.target}" for control "${control}".`,
               "Select a declared joint control.",
             ),
           ],
         };
       }
 
-      const known = loads?.get(ctrl.target);
+      const driven: string = keyOf(ctrl.target, ctrl.axisId);
+      const known = loads?.get(driven);
       if (known) return { success: true, value: known };
       const keep = (value: IAutoMovieGeometryPartPoseReader.IDriveLoad) => {
         loads ??= new Map();
-        loads.set(ctrl.target, value);
+        loads.set(driven, value);
         return { success: true as const, value };
       };
 
@@ -847,11 +911,11 @@ export function preparePartReader(
       }
       const jointFrame: IAutoMovieTransform = restFrameOf(ctrl.target);
       if (mass === 0) {
-        return keep({ mass: 0, centerOfMass: jointFrame.translation, axisInertia: 0 });
+        return keep({ mass: 0, centerOfMass: { ...jointFrame.translation }, axisInertia: 0 });
       }
       const centerOfMass: IAutoMovieVector3 =
         rows.length === 1 ? { ...rows[0]!.centerOfMass } : scale(first, 1 / mass);
-      if (joint.axes[0]!.unit === "m") {
+      if (axis.unit === "m") {
         return keep({ mass, centerOfMass, axisInertia: mass });
       }
       const tensorAboutJoint: number[][] = preparePhysicalInertiaTensor(rows)(
@@ -860,7 +924,7 @@ export function preparePartReader(
       );
       const axisDir: IAutoMovieVector3 = rotateVector(
         jointFrame.rotation,
-        joint.axes[0]!.direction,
+        axis.direction,
       );
       const tx: number =
         tensorAboutJoint[0]![0]! * axisDir.x +
@@ -944,18 +1008,19 @@ export function preparePartReader(
         );
         continue;
       }
-      const priorControl: string | undefined = writtenTargets.get(ctrl.target);
+      const key: string = keyOf(ctrl.target, ctrl.axisId);
+      const priorControl: string | undefined = writtenTargets.get(key);
       if (priorControl !== undefined) {
         told.tell(
           "model.reader",
           "conflict",
           ["values", ctrlName],
-          `Conflicting drivers: "${priorControl}" and "${ctrlName}" both command "${ctrl.target}".`,
+          `Conflicting drivers: "${priorControl}" and "${ctrlName}" both command ${key === ctrl.target ? "" : `${ctrl.axisId} of `}"${ctrl.target}".`,
           ctrlName,
         );
         continue;
       }
-      writtenTargets.set(ctrl.target, ctrlName);
+      writtenTargets.set(key, ctrlName);
       if (Math.abs(rawValue) === Infinity) {
         told.tell(
           "model.reader",
@@ -966,7 +1031,8 @@ export function preparePartReader(
         );
         continue;
       }
-      if (ctrl.range !== null) {
+      // The limits of a ball depend on its other coordinates, so they wait for the whole pose.
+      if (ctrl.range !== null && !ballOfKey.has(key)) {
         if (rawValue >= ctrl.range[0] && rawValue <= ctrl.range[1]) {
           // Coordinate inside limits.
         } else {
@@ -979,19 +1045,17 @@ export function preparePartReader(
           );
         }
       }
-      coords.set(ctrl.target, rawValue);
-      commanded.add(ctrl.target);
+      coords.set(key, rawValue);
+      commanded.add(key);
     }
 
-    const activeLaws: readonly number[] = preparedLaws ?? activeLawsFor(
-      neededTargets,
-      commanded,
-      withLatches,
-      expandCommandedForward,
-      planCache,
-    );
+    // The limits of a commanded ball need what narrows them, wherever the ball stands.
+    const needed: ReadonlySet<string> = withCommandedLeaders(neededTargets, commanded);
+    const activeLaws: readonly number[] = preparedLaws !== undefined && needed === neededTargets
+      ? preparedLaws
+      : activeLawsFor(needed, commanded, withLatches, expandCommandedForward, planCache);
     const locks: readonly ILock[] = before
-      ? listLocks(coords, commanded, before, neededTargets, activeLaws)
+      ? listLocks(coords, commanded, before, needed, activeLaws)
       : [];
     for (const { latch, present } of locks) {
       const asked: number = readCoord(coords, latch.locked);
@@ -1006,7 +1070,34 @@ export function preparePartReader(
       if (!isRounding(value, present))
         tellLocked(latch, latch.locked, value, present);
     }
+    for (const [id, ball] of balls) tellBall(id, ball);
     return coords;
+
+    /** Tell where a ball that this pose moves or narrows leaves its limits. */
+    function tellBall(id: string, ball: IBall): void {
+      const { keys, leaders } = ball;
+      if (
+        !BALL_AXES.some((axis) => coords.has(keys[axis])) &&
+        ![...leaders].some((leader) =>
+          coords.has(leader) || BALL_AXES.some((axis) => coords.has(keyOf(leader, axis))))
+      )
+        return;
+      const excesses = preparedBallOf(id, ball).exceed((key) => readCoord(coords, key));
+      for (const { of, value, least, most } of excesses) {
+        const written: string | undefined = of === "swing"
+          ? writtenTargets.get(keys.x) ?? writtenTargets.get(keys.y)
+          : writtenTargets.get(keys[of]);
+        told.tell(
+          "model.reader",
+          "range",
+          ["values", written ?? id],
+          of === "swing"
+            ? `The swing of ball "${id}" stands ${value} deg from the pole of its border, beyond ${most} deg.`
+            : `Coordinate ${of} of ball "${id}" at ${value} deg lies outside [${least}, ${most}] deg at this pose.`,
+          value,
+        );
+      }
+    }
 
     function tellLocked(
       latch: IAutoMovieGeometryPartCompiled.ILatch,
@@ -1024,6 +1115,20 @@ export function preparePartReader(
         value,
       );
     }
+  }
+
+  /** The needed coordinates with what narrows the commanded balls, or the same set without any. */
+  function withCommandedLeaders(
+    needed: ReadonlySet<string>,
+    commanded: ReadonlySet<string>,
+  ): ReadonlySet<string> {
+    let more: Set<string> | undefined;
+    for (const { keys, leaders } of balls.values()) {
+      if (!BALL_AXES.some((axis) => commanded.has(keys[axis]))) continue;
+      for (const leader of leaders)
+        if (!needed.has(leader)) (more ??= new Set(needed)).add(leader);
+    }
+    return more ?? needed;
   }
 
   /** The latches that are shut before and after a move, with the values that they keep. */
@@ -1114,7 +1219,8 @@ export function preparePartReader(
       ? (id: string): number => readCoord(before, id)
       : undefined;
     for (const idx of activeLaws) {
-      const law: IPreparedLaw = (compiledLaws[idx] ??= prepareLaw(compiled.laws[idx]!));
+      compiledLaws[idx] ??= prepareLaw(compiled.laws[idx]!);
+      const law: IPreparedLaw = compiledLaws[idx];
       const asked: number = readCoord(coords, law.id);
       const [least, most] = law.evaluate(read, readBefore);
       let value: number = Math.max(least, Math.min(most, asked));
@@ -1138,7 +1244,7 @@ export function preparePartReader(
       if (range !== null && value !== asked) {
         const endpoint: number = Math.max(range[0], Math.min(range[1], value));
         // A scaled ratio times its full travel can round just past the scaled endpoint.
-        if (value !== endpoint && Number.isFinite(value) &&
+        if (value !== endpoint &&
           Math.abs(value - endpoint) <= Number.EPSILON * Math.abs(endpoint))
           value = endpoint;
         else if (value !== endpoint) {
@@ -1160,12 +1266,14 @@ export function preparePartReader(
   ): ReadonlySet<string> | null {
     let moved: Set<string> | null =
       baseMovedJoints.size > 0 ? new Set(baseMovedJoints) : null;
-    for (const [id, val] of coords) {
-      if (!jointById.has(id)) continue;
-      const home: number = Object.hasOwn(compiled.jointHomes, id)
-        ? compiled.jointHomes[id]!
-        : 0;
-      if (val !== home) {
+    for (const [key, val] of coords) {
+      const ball: string | undefined = ballOfKey.get(key);
+      const id: string = ball ?? key;
+      if (ball === undefined && (!jointById.has(id) || balls.has(id))) continue;
+      const away: boolean = ball === undefined
+        ? val !== homeOf(id)
+        : BALL_AXES.some((axis) => readCoord(coords, balls.get(ball)!.keys[axis]) !== 0);
+      if (away) {
         moved ??= new Set();
         moved.add(id);
       } else if (moved !== null) {
@@ -1227,19 +1335,26 @@ export function preparePartReader(
     const parent = parentMoved && parentId !== null
       ? evalLink(parentId, coords, moved, cache)
       : undefined;
-    const home: number = Object.hasOwn(compiled.jointHomes, linkId)
-      ? compiled.jointHomes[linkId]!
-      : 0;
-    const current = readCoord(coords, linkId, home);
+    const ball: IBall | undefined = balls.get(linkId);
+    const home: number = ball === undefined ? homeOf(linkId) : 0;
+    const x: number = ball === undefined ? 0 : readCoord(coords, ball.keys.x);
+    const y: number = ball === undefined ? 0 : readCoord(coords, ball.keys.y);
+    const current: number = readCoord(coords, ball?.keys.twist ?? linkId, home);
     const retained = latestFrames.get(linkId);
-    if (retained && retained.parent === parent && Object.is(retained.coordinate, current)) {
+    if (
+      retained &&
+      retained.parent === parent &&
+      Object.is(retained.coordinate, current) &&
+      Object.is(retained.x, x) &&
+      Object.is(retained.y, y)
+    ) {
       cache.set(linkId, retained.frame);
       return retained.frame;
     }
     const baseFrame = parentMoved ? compose(parent ?? identity(), joint.rest) : restLinkFrameOf(linkId);
     const delta: number = current - home;
-    if (delta === 0) {
-      latestFrames.set(linkId, { parent, coordinate: current, frame: baseFrame });
+    if (delta === 0 && x === 0 && y === 0) {
+      latestFrames.set(linkId, { parent, coordinate: current, x, y, frame: baseFrame });
       cache.set(linkId, baseFrame);
       return baseFrame;
     }
@@ -1252,7 +1367,12 @@ export function preparePartReader(
               y: baseFrame.translation.y + 0,
               z: baseFrame.translation.z + 0,
             },
-            rotation: normalize(multiply(baseFrame.rotation, turnY(delta))),
+            rotation: normalize(multiply(
+              baseFrame.rotation,
+              ball === undefined
+                ? turnY(delta)
+                : preparedBallOf(linkId, ball).turn((key) => readCoord(coords, key)),
+            )),
             scale: { x: 1, y: 1, z: 1 },
           }
         : {
@@ -1263,7 +1383,7 @@ export function preparePartReader(
             rotation: normalize(baseFrame.rotation),
             scale: { x: 1, y: 1, z: 1 },
           };
-    latestFrames.set(linkId, { parent, coordinate: current, frame: result });
+    latestFrames.set(linkId, { parent, coordinate: current, x, y, frame: result });
     cache.set(linkId, result);
     return result;
   }
@@ -1271,6 +1391,21 @@ export function preparePartReader(
 
 const EMPTY_LAWS: readonly number[] = [];
 const LAW_PLAN_CACHE_LIMIT: number = 64;
+
+/** The coordinates of a ball, in the order of the axes of its product. */
+const BALL_AXES: readonly ["x", "y", "twist"] = ["x", "y", "twist"];
+
+/** A ball joint with the keys of its coordinates. */
+interface IBall {
+  readonly motion: IAutoMovieRigJointBall;
+  readonly keys: Readonly<Record<"x" | "y" | "twist", string>>;
+
+  /** The other joints and channels that narrow its ranges. */
+  readonly leaders: ReadonlySet<string>;
+
+  /** Its turn and limits, made for the first pose that asks. */
+  prepared: IPartBall | undefined;
+}
 
 function anyMoved(
   ancestors: readonly string[],
@@ -1295,7 +1430,7 @@ interface IPreparedLaw {
 
 /** Both endpoints belong to the declared interval, even for a single-value gate. */
 function isLocked(latch: IAutoMovieGeometryPartCompiled.ILatch, gate: number): boolean {
-  if ("free" in latch) return !(gate >= latch.free[0] && gate <= latch.free[1]);
+  if ("free" in latch) return gate < latch.free[0] || gate > latch.free[1];
   return gate >= latch.engaged[0] && gate <= latch.engaged[1];
 }
 

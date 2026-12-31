@@ -3,12 +3,12 @@ import { test } from "vitest";
 
 import { checkPartDetailCoverage } from "../../executable/cases/internal/checkPartDetailCoverage";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
-import { AutoMovieArchetypeWeaponLoop as WeaponLoop } from "./AutoMovieArchetypeWeaponLoop";
+import { AutoMovieArchetypeWeaponLoop } from "./AutoMovieArchetypeWeaponLoop";
 
 test.each([
-  ["belt", WeaponLoop.part({ kind: "belt" }), 0.085],
-  ["back", WeaponLoop.part({ kind: "back" }), 0.35],
-  ["belt-square", WeaponLoop.part({ kind: "belt", section: "square" }), 0.085],
+  ["belt", AutoMovieArchetypeWeaponLoop.part({ kind: "belt" }), 0.085],
+  ["back", AutoMovieArchetypeWeaponLoop.part({ kind: "back" }), 0.35],
+  ["belt-square", AutoMovieArchetypeWeaponLoop.part({ kind: "belt", section: "square" }), 0.085],
 ] as const)(
   "compiles %s at both low and high detail with equal mass and richer high surface",
   (label, part, kg) => {
@@ -38,8 +38,8 @@ test.each([
 );
 
 test("exposes mount and belt sites on every weapon loop kind", () => {
-  for (const kind of WeaponLoop.KINDS) {
-    assert.deepEqual(Object.keys(WeaponLoop.part({ kind }).sites!).sort(), [
+  for (const kind of AutoMovieArchetypeWeaponLoop.KINDS) {
+    assert.deepEqual(Object.keys(AutoMovieArchetypeWeaponLoop.part({ kind }).sites!).sort(), [
       "belt",
       "mount",
     ]);

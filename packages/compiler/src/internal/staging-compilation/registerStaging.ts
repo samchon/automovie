@@ -1,6 +1,7 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type {
   AutoMovieStagingFindingKind,
+  IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerStaging,
@@ -21,7 +22,7 @@ import {
   AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 
-import type { AutoMovieCompilerStagingCompilation as Compilation } from "../../services/AutoMovieCompilerStagingCompilation";
+import type { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
 import type { ICompilationInput } from "../motion-archive/ICompilationInput";
 import { findStaging } from "../motion-archive/findStaging";
 import { equalValues } from "../records/equalValues";
@@ -32,7 +33,7 @@ import { mapPlayback } from "./mapPlayback";
 import { registerPasses } from "./registerPasses";
 import { withReport } from "./withReport";
 
-type Request = Compilation.IRequest | ICompilationInput;
+type Request = AutoMovieCompilerStagingCompilation.IRequest | ICompilationInput;
 type PlayedRequest = Request & {
   readonly reportSeeds?: readonly number[];
 };
@@ -50,11 +51,13 @@ interface IQuestions {
 
 /** Register the common passes. Each caller binds its own compilation key. */
 export function registerStaging(
-  props: Compilation.IProps,
+  props: AutoMovieCompilerStagingCompilation.IProps,
   installed?: ReturnType<typeof registerPasses>,
   resolve?: (
     context: IAutoMovieCompilerQueryContext,
     staging: IAutoMovieStaging,
+    scope: readonly IAutoMovieCompilerOwner[],
+    replacements: IAutoMovieStagedMotion.IReplacement[] | undefined,
   ) => IAutoMovieStagingResult<IAutoMovieStaging, IAutoMovieStaging | null>,
   resolveReport?: (
     context: IAutoMovieCompilerQueryContext,
@@ -82,7 +85,7 @@ export function registerStaging(
   /** Callbacks behind records whose keys already include a normalized demand. */
   readonly normalized: IQuestions;
   readonly prepareLoads: Operation<IAutoMovieCompilerStaging.ILoadReader>;
-  readonly loads: Operation<readonly (IAutoMovieStagedLoad | null)[], Request & Pick<Compilation.ILoadRequest, "second" | "side">>;
+  readonly loads: Operation<readonly (IAutoMovieStagedLoad | null)[], Request & Pick<AutoMovieCompilerStagingCompilation.ILoadRequest, "second" | "side">>;
 } {
   const passes = installed ?? registerPasses(props.records);
   // Normalize away `demand.report` and authored `staging.report` so motion, loads,
@@ -140,17 +143,31 @@ export function registerStaging(
     readonly unit: string;
     readonly staging: IAutoMovieStaging;
     readonly continues: IAutoMovieStagedState | null;
-    readonly demand: Compilation.IRequest["demand"];
+    readonly demand: AutoMovieCompilerStagingCompilation.IRequest["demand"];
     readonly ridingSupports?: readonly IAutoMovieStagingRidingSupport[];
+    readonly placementStarts?: readonly string[];
   }
-  // Passes close over the running query, its surface loans and solve caches.
-  // A later edition or report uses the services of its own request.
+  // Keep the solved data. Each optional index can be rebuilt from that data
+  // and may still refer to a trial selection or a request's surface loans.
   const save = (played: AutoMovieKinematicsStagingPlaying.IPlayed) =>
-    mapPlayback(played, ({ passes: _passes, replay: _replay, names: _names, ...plan }) => plan);
+    mapPlayback(played, ({
+      passes: _passes,
+      replay: _replay,
+      names: _names,
+      weights: _weights,
+      targetBodies: _targetBodies,
+      rated: _rated,
+      jointIndex: _jointIndex,
+      roots: _roots,
+      impacts: _impacts,
+      ...plan
+    }) => plan);
   type Played = ReturnType<typeof save>;
   interface IEdition {
     readonly number: number;
     readonly supports?: readonly IAutoMovieStagingRidingSupport[];
+    readonly decorated?: true;
+    readonly fitted?: true;
   }
   // A checked report names this session's exact play, including its support graph.
   let edition = 0;
@@ -163,20 +180,37 @@ export function registerStaging(
     const services = passes(context);
     // A binding can disappear when a request returns to the inline path.
     // Check both directions before lending any legs, looks or solved targets.
-    const prior = before ? editions.get(before)?.supports : undefined;
+    const previous = before ? editions.get(before) : undefined;
+    const prior = previous?.supports;
     const supports = input.ridingSupports;
     const compatible = prior === supports ||
       (prior !== undefined && supports !== undefined && equalValues(prior, supports));
+    // An edit can change the fitted targets without changing the neutral rig.
+    // Only the database can certify the old fit through its recorded reads.
+    const fitted = input.staging.bodies.some((body) => body.fittings?.length);
     const answer = AutoMovieKinematicsStagingPlaying.play({
       ...input,
-      before: before && compatible ? mapPlayback(before, (plan) => ({ ...plan, passes: services })) : null,
+      before: before && compatible && !fitted && !previous?.fitted
+        ? mapPlayback(before, (plan) => ({ ...plan, passes: services }))
+        : null,
       passes: services,
       rig: (reference, options) => props.rig(context, reference, options),
       inspect: props.inspect ? (seen) => props.inspect!(context, seen) : undefined,
     });
+    // Inline and declaration-backed plays both supply an exact report basis.
+    // Give the basis an edition only after stripping the request's callbacks.
+    const retain = (played: AutoMovieKinematicsStagingPlaying.IPlayed): Played => {
+      const value = save(played);
+      editions.set(value, {
+        number: ++edition,
+        ...(fitted && { fitted }),
+        ...(supports?.length && { supports }),
+      });
+      return value;
+    };
     return answer.success
-      ? { ...answer, value: save(answer.value) }
-      : { ...answer, value: answer.value && save(answer.value) };
+      ? { ...answer, value: retain(answer.value) }
+      : { ...answer, value: answer.value && retain(answer.value) };
   };
   const reportPlayback = (
     context: IAutoMovieCompilerQueryContext,
@@ -205,6 +239,9 @@ export function registerStaging(
     readonly report: IAutoMovieStaging["report"];
   }
 
+  // An unreadable declaration never asks the inner record. After repeated
+  // edits it may have retired while the outer play still owns its last value.
+  let loan: { readonly unit: string; readonly value: Played } | undefined;
   const playedContent = props.records.record<
     IPlayedContentInput,
     Played,
@@ -217,22 +254,35 @@ export function registerStaging(
     settled: true,
     identity: ({ unit }) => unit,
     compute: (context, input, before) => {
-      const answered = play(context, before, {
+      const prior = before ?? (loan?.unit === input.unit ? loan.value : undefined);
+      return play(context, prior, {
         staging: input.staging,
         continues: input.continues,
         demand: input.demand,
+        ...(input.placementStarts && { placementStarts: input.placementStarts }),
         ...(input.ridingSupports !== undefined && input.ridingSupports.length > 0
           ? { ridingSupports: input.ridingSupports }
           : {}),
       });
-      if (answered.value !== null)
-        editions.set(answered.value, {
-          number: ++edition,
-          ...(input.ridingSupports && { supports: input.ridingSupports }),
-        });
-      return answered;
     },
   });
+
+  function readContent(
+    context: IAutoMovieCompilerQueryContext,
+    input: IPlayedContentInput,
+    before: Played | null | undefined,
+  ): ReturnType<typeof playedContent> {
+    // Only an unmodified play is an input to Kinematics. Axis resolution
+    // and placement replacements belong to the outer edition alone.
+    const saved = loan;
+    const prior = before && editions.get(before);
+    loan = before && prior && !prior.decorated ? { unit: input.unit, value: before } : undefined;
+    try {
+      return playedContent(context, input);
+    } finally {
+      loan = saved;
+    }
+  }
 
   const stripRidingSupportStatements = (
     report: IAutoMovieStagingReport,
@@ -284,6 +334,7 @@ export function registerStaging(
     name: "stagingCompilation.played",
     opaque: true,
     borrowable: true,
+    settled: true,
     identity,
     compute: (context, request, before) => {
       const { continues, demand, reportSeeds } = request;
@@ -328,7 +379,11 @@ export function registerStaging(
           })),
         };
       return AutoMovieKinematicsStepPlaying.tell(staging.id, "compile", null, () => {
-        const named = resolve?.(context, staging);
+        // A part scene has already placed its bodies and supplies even an empty support list.
+        const replacements: IAutoMovieStagedMotion.IReplacement[] | undefined =
+          resolve && "id" in request && request.ridingSupports === undefined &&
+          staging.bodies.some(({ replaces }) => replaces !== undefined) ? [] : undefined;
+        const named = resolve?.(context, staging, "id" in request ? request.scope : [], replacements);
         if (named && !named.success && named.value === null)
           return {
             success: false,
@@ -337,6 +392,10 @@ export function registerStaging(
             ...(named.warnings ? { warnings: named.warnings } : {}),
           };
         const resolvedStaging = named?.value ?? staging;
+        const placementStarts = replacements?.length
+          ? staging.bodies.filter((body, i) => body.replaces && !body.start &&
+              resolvedStaging.bodies[i]?.start !== undefined).map(({ id }) => id)
+          : undefined;
         const normalizedContinues = continues ?? null;
         const boundRiding = ("id" in request ? request.ridingSupports : undefined) ??
           resolveRidingSupports?.(context, resolvedStaging);
@@ -354,13 +413,14 @@ export function registerStaging(
           resolvedStaging !== staging ||
           ridingSupports !== undefined;
         const result = useContentRecord
-          ? playedContent(context, {
+          ? readContent(context, {
               unit: identity(request),
               staging: resolvedStaging,
               continues: normalizedContinues,
               demand,
+              ...(placementStarts?.length && { placementStarts }),
               ...(ridingSupports !== undefined ? { ridingSupports } : {}),
-            })
+            }, before)
           : play(context, before, {
               staging: resolvedStaging,
               continues: normalizedContinues,
@@ -389,14 +449,23 @@ export function registerStaging(
                   ? axes.motion
                   : {
                       ...axes.motion,
-                      digest: Plain.digestPlainContent([axes.motion.digest, axes.motion.environmentStates]),
+                      digest: AutoMovieGeometryPlainContentOperations.digestPlainContent([axes.motion.digest, axes.motion.environmentStates]),
                     };
                 finalValue = { ...finalValue, motion };
-                if (prior) editions.set(finalValue, { ...prior, number: ++edition });
+                if (prior) editions.set(finalValue, { ...prior, number: ++edition, decorated: true });
               }
               axisFindings = axes.findings;
             }
           }
+        }
+        if (finalValue && replacements) {
+          const prior = editions.get(finalValue);
+          const { motion } = finalValue;
+          finalValue = {
+            ...finalValue,
+            motion: { ...motion, replacements, digest: AutoMovieGeometryPlainContentOperations.digestPlainContent([motion.digest, replacements]) },
+          };
+          if (prior) editions.set(finalValue, { ...prior, number: ++edition, decorated: true });
         }
         // Forward the inspected play and its findings together when resolution added nothing.
         if (finalValue === result.value && axisFindings.length === 0 &&
@@ -450,21 +519,18 @@ export function registerStaging(
           value: null,
         };
       const { motion, timed } = value;
-      const prepared: AutoMovieKinematicsLoadReading.IReader | null =
-        timed === undefined || motion.relations.length === 0
-          ? null
-          : AutoMovieKinematicsLoadReading.prepare({
-              ...timed,
-              motion,
-            });
+      const source = timed === undefined || motion.relations.length === 0
+        ? null
+        : { ...timed, motion };
+      const prepared = source && AutoMovieKinematicsLoadReading.prepare(source);
       const reader: IAutoMovieCompilerStaging.ILoadReader = {
         read: ({ second, side }) =>
           prepared === null ? [] : prepared.read(second, side),
       };
-      // Expose the retained played staging via a private symbol so opaque byte
-      // accounting charges its buffers and shares owners with `played`.
-      Object.defineProperty(reader, LOAD_SOURCE, {
-        value,
+      // Charge the reader's actual inputs. Keeping the whole played answer
+      // here would pin its correction rounds and previous edition after eviction.
+      if (source) Object.defineProperty(reader, LOAD_SOURCE, {
+        value: source,
         enumerable: false,
       });
       return drawn.success
@@ -486,7 +552,7 @@ export function registerStaging(
     context: IAutoMovieCompilerQueryContext,
     request: Request,
     producer = "staging.prepareLoads",
-  ): ReturnType<Compilation.IPrepareLoads> => {
+  ): ReturnType<AutoMovieCompilerStagingCompilation.IPrepareLoads> => {
     const input: Request = withReport(request, baseToleranceOf(context, request));
     const reader = loadReader(context, motionRequestOf(input));
     if (reader.value === null && "id" in request) {
@@ -730,5 +796,5 @@ export function registerStaging(
   };
 }
 
-/** Attach the retained playback to its reader for opaque byte accounting. */
+/** Attach the retained load inputs to their reader for opaque byte accounting. */
 const LOAD_SOURCE: unique symbol = Symbol("loadSource");

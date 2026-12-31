@@ -46,7 +46,7 @@ describe("prepareWindField", () => {
   });
 
   it.each([8, 16])("writes one phase per mode for %i points at each new time", (count) => {
-    const wind = { mean: MEAN, gusts: GUSTS };
+    const wind = { mean: MEAN, shear: SHEAR, gusts: GUSTS };
     const Original = Float64Array;
     let writes = 0;
     const field = (() => {
@@ -81,6 +81,10 @@ describe("prepareWindField", () => {
       }
       assert.equal(writes, modes);
     }
+    // No gust is summed where shear leaves no wind, or the new second would write its phases.
+    writes = 0;
+    assert.deepEqual(field.at({ ...POINT, y: 0 }, 7), ZERO);
+    assert.equal(writes, 0);
   });
 
   it("does not borrow another second's phases through a nested point read", () => {

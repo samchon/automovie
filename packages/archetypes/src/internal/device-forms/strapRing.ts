@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -56,7 +56,7 @@ export function strapRing(
         ],
         closed: true,
       },
-      drawing: Sketch.sweep<string>({
+      drawing: AutoMovieArchetypeSketch.sweep<string>({
         correspondence: "parameter",
         spine: {
           points: [

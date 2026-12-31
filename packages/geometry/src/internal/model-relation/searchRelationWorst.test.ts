@@ -8,6 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IModelInput } from "../model-runtime/IModelInput";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
@@ -116,6 +117,30 @@ function naiveApartOracle(
     `${a.name} ${worst.miss.reason} ${b.name} ${turned.length ? `with ${turned.join(" and ")}` : "at rest"}, ` +
     `so ${relationMetres(worst.miss.missing)} is missing.`;
   return { missing: worst.miss.missing, reason };
+}
+
+/** Compare what the check finds for two parts with the full enumeration, and tell whether it refuses them. */
+function assertParity(
+  record: IModelRecord,
+  first: string,
+  second: string,
+  distance: number,
+): boolean {
+  const expected = naiveApartOracle(record, first, second, distance);
+  const actual: readonly Finding[] = runCheck(record, [
+    { type: "apart", things: [first], from: [second], distance },
+  ]);
+  if (expected === null) {
+    assert.deepEqual(actual, []);
+    return false;
+  }
+  assert.equal(actual.length, 1);
+  assert.ok(
+    Math.abs(Number(actual[0]!.value) - expected.missing) < 1e-12,
+    `expected ${expected.missing}, got ${actual[0]!.value}`,
+  );
+  assert.equal(actual[0]!.reason, expected.reason);
+  return true;
 }
 
 /**
@@ -359,28 +384,6 @@ describe("searchRelationWorst and swept-envelope culling", () => {
   });
 
   it("matches naive Cartesian relationStates identically on small chains (shared carrier, ends, inner, unbounded, exact first-worst tie)", () => {
-    const assertParity = (
-      record: IModelRecord,
-      first: string,
-      second: string,
-      distance: number,
-    ): void => {
-      const expected = naiveApartOracle(record, first, second, distance);
-      const actual: readonly Finding[] = runCheck(record, [
-        { type: "apart", things: [first], from: [second], distance },
-      ]);
-      if (expected === null) {
-        assert.deepEqual(actual, []);
-        return;
-      }
-      assert.equal(actual.length, 1);
-      assert.ok(
-        Math.abs(Number(actual[0]!.value) - expected.missing) < 1e-12,
-        `expected ${expected.missing}, got ${actual[0]!.value}`,
-      );
-      assert.equal(actual[0]!.reason, expected.reason);
-    };
-
     // Case A: Shared carrier hinge + 2 independent child hinges with symmetric tie!
     // Both `leftHinge at -45` and `rightHinge at 45` (and their combined collision)
     // are tested in exact lexicographic order.
@@ -455,6 +458,63 @@ describe("searchRelationWorst and swept-envelope culling", () => {
       ],
     });
     assertParity(endlessRotor, "blade", "stop", 0.02);
+  });
+
+  it("matches the full enumeration however the laws between the drivers and the solids are connected", () => {
+    // An arm of 0.3 m whose shoulder and elbow follow other joints, before a wall whose face stands at 0.31 m.
+    const wheels: readonly (readonly [string, number, number])[] = [
+      ["turn", 45, 0], ["drive", 45, 45], ["mid", 45, 45], ["aside", 45, 45], ["lone", 45, 0], ["idle", 90, 0],
+    ];
+    const base: IModelRecord = buildRecord({
+      parts: [
+        box("upper", 0.15, 0.05, 0.02),
+        box("fore", 0.15, 0.05, 0.02),
+        box("wall", 0.4, 0.2, 0.02),
+        ...wheels.map(([id]) => box(`${id}Wheel`, 0.02, 0.02, 0.02)),
+      ],
+      connections: [
+        { parent: { part: null }, child: { part: "upper", align: { x: "min" } } },
+        { parent: { part: "upper", align: { x: "max" } }, child: { part: "fore", align: { x: "min" } } },
+        { parent: { part: null, offset: { z: -0.32 } }, child: { part: "wall" } },
+        ...wheels.map(([id], index): IAutoMovieModelConnection =>
+          ({ parent: { part: null, offset: { y: 5 + index } }, child: { part: `${id}Wheel` } })),
+      ],
+      joints: [
+        { id: "shoulder", kind: "hinge", at: { part: null }, travel: 180, reverse: 180, carries: ["upper"] },
+        { id: "elbow", kind: "hinge", at: { part: "upper", align: { x: "max" } }, rides: "shoulder", travel: 45, reverse: 45, carries: ["fore"] },
+        ...wheels.map(([id, travel, reverse]): IAutoMovieModelJoint =>
+          ({ id, kind: "hinge", at: { part: `${id}Wheel` }, rides: null, travel, ...(reverse ? { reverse } : {}), carries: [`${id}Wheel`] })),
+      ],
+    });
+    const ratio = (id: string, value: number, times?: string): IJointLaw.ITerm =>
+      ({ type: "ratio", id, ratio: value, ...(times === undefined ? {} : { times }) });
+    const law = (id: string, ...terms: readonly IJointLaw.ITerm[]): IJointLaw => ({ id, reversible: false, terms });
+    const shoulder: IJointLaw = law("shoulder", ratio("turn", 2));
+    // The drive reaches the elbow by two ways.
+    const elbow: IJointLaw = law("elbow", ratio("mid", 0.5), ratio("drive", 0.5));
+    const others: readonly IJointLaw[] = [
+      law("mid", ratio("drive", 1)),
+      law("aside", ratio("drive", -1)),
+      // No driver of the arm reaches this table.
+      law("idle", { type: "table", id: "lone", table: [{ leader: 0, follower: 0 }, { leader: 45, follower: 90 }] }),
+    ];
+    const graphs: readonly (readonly IJointLaw[])[] = [
+      [shoulder, elbow, ...others],
+      // The joint beside the arm now turns the shoulder too.
+      [law("shoulder", ratio("turn", 2), ratio("aside", 1)), elbow, ...others],
+      // The elbow is free.
+      [shoulder, ...others],
+      // A table and a product between the drivers and the arm.
+      [shoulder, law("elbow", { type: "table", id: "mid", table: [{ leader: -45, follower: -45 }, { leader: 0, follower: 0 }, { leader: 45, follower: 30 }] }), ...others],
+      [shoulder, law("elbow", ratio("mid", 1 / 64, "turn")), ...others],
+    ];
+    for (const graph of graphs)
+      for (const laws of [graph, [...graph].reverse()]) {
+        const record: IModelRecord = { ...base, laws };
+        // The arm reaches 0.3 m straight toward the wall, and its corners 0.3002 m at most.
+        assert.equal(assertParity(record, "fore", "wall", 0.05), true);
+        assert.equal(assertParity(record, "fore", "wall", 0.005), false);
+      }
   });
 
   it("never suppresses a modelState RangeError from an out-of-range law even when parts are far apart", () => {
@@ -772,7 +832,7 @@ describe("searchRelationWorst and swept-envelope culling", () => {
     const d0 = {
       id: "d0",
       axisEnds: [[0, -1, 1]],
-      zeroRow: [0],
+      restRow: [0],
       endIntervals: [[-1, 1] as const],
       fullIntervals: [[-1, 1] as const],
       innerRows: [],
@@ -781,7 +841,7 @@ describe("searchRelationWorst and swept-envelope culling", () => {
     const d1 = {
       id: "d1",
       axisEnds: [[0, -1, 1]],
-      zeroRow: [0],
+      restRow: [0],
       endIntervals: [[-1, 1] as const],
       fullIntervals: [[-1, 1] as const],
       innerRows: [],

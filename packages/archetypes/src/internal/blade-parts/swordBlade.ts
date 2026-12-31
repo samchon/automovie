@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -55,9 +55,9 @@ export function swordBlade(
   const station = (at: Measure): Measure => times(less(at, 0.5), length);
   const shoulder = (z: Measure): Measure =>
     plus(times(-0.5, length), swordShoulder<string>(length, shape.curve, z));
-  const drawing = Sketch.loft<string>(
+  const drawing = AutoMovieArchetypeSketch.loft<string>(
     sections.map(({ at, corners }, index) =>
-      Sketch.section<string>(
+      AutoMovieArchetypeSketch.section<string>(
         index === 0 ? shoulder(times(0.5, width)) : station(at),
         corners.map(({ x, z }) => ({ point: [x, z] as const, corner: true })),
       ),
@@ -66,7 +66,7 @@ export function swordBlade(
 
   return {
     fixed: {
-      chord: { turns: [{ axis: "x", degrees: -90 }, { ...chord, sense: "positive" }] },
+      chord: { turns: [{ axis: "x", degrees: -90 }, { ...chord, sense: "positive" as const }] },
     },
     pieces: {
       blade: {

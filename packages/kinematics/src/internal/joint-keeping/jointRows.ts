@@ -38,7 +38,13 @@ function collect(statements: readonly IAutoMovieResolvedStatement[]) {
     else rows.set(body, [number]);
   }
   let uses: ReturnType<typeof coordinatesOf> | undefined;
-  return { keys, releases, locks, uses: () => uses ??= coordinatesOf(statements) };
+  return {
+    keys, releases, locks,
+    uses: () => {
+      uses ??= coordinatesOf(statements);
+      return uses;
+    },
+  };
 }
 
 /** Only a rig with coupled joints needs to know which axes are already spoken for. */

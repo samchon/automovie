@@ -1,7 +1,7 @@
 import {
   type AutoMovieGeometryEnvironment,
   AutoMovieGeometryModel,
-  AutoMovieGeometryPlainContentOperations as Plain,
+  AutoMovieGeometryPlainContentOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerCollection,
@@ -25,9 +25,10 @@ import { auditStagings } from "./internal/audit/auditStagings";
 import { refresh } from "./internal/bundle/refresh";
 import { collection } from "./internal/content/collection";
 import { describeFinding, renderPath } from "./internal/diagnostics";
+import { createJobTrial } from "./internal/job/createJobTrial";
 import { jobAddress } from "./internal/job/jobAddress";
 import { createSharedStore } from "./internal/records/createSharedStore";
-import { AutoMovieCompilerModule } from "./internal/session";
+import { AutoMovieCompilerModule, createSession } from "./internal/session";
 import type { modelProviders } from "./internal/session/modelProviders";
 import { statelessFilm } from "./internal/session/statelessFilm";
 import { statelessMotion } from "./internal/session/statelessMotion";
@@ -35,6 +36,7 @@ import type {
   IAutoMovieCompilerBundle,
   IAutoMovieCompilerExecution,
   IAutoMovieCompilerGenerator,
+  IAutoMovieCompilerJobRequest,
   IAutoMovieCompilerStorage,
 } from "./session";
 
@@ -63,7 +65,7 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
   private families: IFamilies = {};
 
   public constructor(props: AutoMovieCompiler.IProps = {}) {
-    super(props);
+    super(props, createSession);
   }
 
   /**
@@ -73,6 +75,14 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
    * builder. A zero count in range succeeds with an empty collection.
    */
   public static readonly collection: IAutoMovieCompilerCollection = collection;
+
+  /**
+   * Measure one job experiment including nested jobs using the same trial.
+   *
+   * Overrides may tighten the research ceilings. An invalid allowance throws
+   * before dispatch. A breach rejects the experiment without truncating results.
+   */
+  public static readonly createJobTrial: typeof createJobTrial = createJobTrial;
 
   /**
    * Read the concrete names of grouped garment pieces, runs and ports before cutting.
@@ -165,7 +175,7 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
    * arrays. Delegates to `AutoMovieGeometryPlainContentOperations.digestPlainContent`.
    */
   public static digest(value: unknown): string {
-    return Plain.digestPlainContent(value);
+    return AutoMovieGeometryPlainContentOperations.digestPlainContent(value);
   }
 
   /**
@@ -174,7 +184,7 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
    * `AutoMovieGeometryPlainContentOperations.encodePlainContent`.
    */
   public static encode(value: unknown): Uint8Array {
-    return Plain.encodePlainContent(value).bytes.slice();
+    return AutoMovieGeometryPlainContentOperations.encodePlainContent(value).bytes.slice();
   }
 
   /**
@@ -188,7 +198,7 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
    * payload decodes to the altered scalar.
    */
   public static decode(bytes: Uint8Array): unknown {
-    return Plain.decodePlainContent(bytes);
+    return AutoMovieGeometryPlainContentOperations.decodePlainContent(bytes);
   }
 
   /**
@@ -316,7 +326,7 @@ export declare namespace AutoMovieCompiler {
      * implementations to each process that compiles a selected revision.
      * Their provider resolves only the choices made by each declaration.
      */
-    readonly modelFactories?: Parameters<typeof modelProviders>[0];
+    readonly modelFactories?: Parameters<typeof modelProviders>[1];
 
     /**
      * Optional open registry of additional environment content kinds resolved in O(1)
@@ -335,6 +345,13 @@ export declare namespace AutoMovieCompiler {
 
     /** Observe work independently of authored events. Omit for no telemetry. */
     readonly observe?: IAutoMovieCompilerExecution.Observe;
+
+    /**
+     * Optional trial for the caller's current operation. A synchronous request
+     * takes it once and shares it with its nested queries. A job can supply
+     * its own trial. Omit this to perform no experiment accounting.
+     */
+    readonly trial?: () => IAutoMovieCompilerJobRequest.ITrial | undefined;
 
     /**
      * Optional host-supplied non-throwing internal-slot brand checks (for example

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeAircraft as Aircraft } from "../../../models/vehicles/air/AutoMovieArchetypeAircraft";
+import { AutoMovieArchetypeAircraft } from "../../../models/vehicles/air/AutoMovieArchetypeAircraft";
 import { AIRCRAFT_SIDES } from "../../aircraft-geometry/AIRCRAFT_SIDES";
 import { product } from "../mechanism/product";
 import type { IPartMember } from "../mechanism/IPartMember";
@@ -37,11 +37,11 @@ import { cabinSeat } from "./cabinSeat";
  *
  * The shares of its mass are estimates, since only the whole is published.
  */
-export function declareAircraftPart(params: Aircraft.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareAircraftPart(params: AutoMovieArchetypeAircraft.IPartParams = {}): IAutoMoviePartAssembly {
   const { mass, form, build: stated, drawings, ...sizes } = params;
-  const { length, span, height, wingArea } = Aircraft.BANDS;
-  const ratio: Readonly<Record<Aircraft.FormDimension, number>> = { ...Aircraft.REFERENCE, ...form };
-  const build: Aircraft.IBuild = { ...Aircraft.BUILD, ...stated };
+  const { length, span, height, wingArea } = AutoMovieArchetypeAircraft.BANDS;
+  const ratio: Readonly<Record<AutoMovieArchetypeAircraft.FormDimension, number>> = { ...AutoMovieArchetypeAircraft.REFERENCE, ...form };
+  const build: AutoMovieArchetypeAircraft.IBuild = { ...AutoMovieArchetypeAircraft.BUILD, ...stated };
   return declareDrawnPart(
     {
       family: "aircraft",
@@ -49,7 +49,7 @@ export function declareAircraftPart(params: Aircraft.IPartParams = {}): IAutoMov
       bands: { length, span, height, wingArea },
     },
     sizes,
-    (size) => airframe(size, ratio, build, mass ?? middling(Aircraft.BANDS.mass), drawings),
+    (size) => airframe(size, ratio, build, mass ?? middling(AutoMovieArchetypeAircraft.BANDS.mass), drawings),
   );
 }
 
@@ -60,10 +60,10 @@ const SIDES = [
 
 function airframe(
   size: Readonly<Record<"length" | "span" | "height" | "wingArea", PartMeasure>>,
-  ratio: Readonly<Record<Aircraft.FormDimension, number>>,
-  build: Aircraft.IBuild,
+  ratio: Readonly<Record<AutoMovieArchetypeAircraft.FormDimension, number>>,
+  build: AutoMovieArchetypeAircraft.IBuild,
   totalKg: PartMeasure,
-  drawings: Aircraft.IPartParams["drawings"],
+  drawings: AutoMovieArchetypeAircraft.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const { propeller, wheelbase, skin, door, seat, panel, yoke, pedals, surfaces, fittings } = build;
   const { length, span, height } = size;
@@ -114,7 +114,7 @@ function airframe(
     sign: number,
     reach: PartMeasure,
     whole: PartMeasure,
-    place: Aircraft.ISurface,
+    place: AutoMovieArchetypeAircraft.ISurface,
     edge: PartMeasure,
     y: PartMeasure,
     depth: PartMeasure,

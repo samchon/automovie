@@ -12,7 +12,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { prepareAxisAngle, rotateVector } from "../rotation/quaternion";
 import { prepareJointTransforms } from "../skinning/prepareJointTransforms";
 import type { IRigPoser } from "./IRigPoser";
@@ -76,8 +76,8 @@ describe("The laws of a pose on small bodies", (): void => {
       const [upper, tray] = ["upper", "tray"].map((id) =>
         linkPlace(frames, poser.rig.links.findIndex((one) => one.id === id)));
       const expected: IAutoMovieVector3 = { x: 2 * Math.cos(angle), y: 2 * Math.sin(angle), z: 0 };
-      assert.ok(V.distance(upper!, expected) < 1e-12);
-      assert.ok(V.distance(tray!, V.add(expected, X)) < 1e-12);
+      assert.ok(AutoMovieGeometryVector3.distance(upper!, expected) < 1e-12);
+      assert.ok(AutoMovieGeometryVector3.distance(tray!, AutoMovieGeometryVector3.add(expected, X)) < 1e-12);
     }
   });
 
@@ -168,18 +168,18 @@ describe("The laws of a pose on small bodies", (): void => {
       const moves = place(linkBones(poser.rig, poser.pose(pose).frames));
       return points.map(({ point, shares }) => shares.reduce((sum, [index, weight]) => {
         const { rotation, translation } = moves[index]!;
-        return V.addScaled(sum, V.add(rotateVector(rotation, point), translation), weight);
+        return AutoMovieGeometryVector3.addScaled(sum, AutoMovieGeometryVector3.add(rotateVector(rotation, point), translation), weight);
       }, { x: 0, y: 0, z: 0 }));
     };
-    drawn(ask({})).forEach((one, index) => assert.ok(V.distance(one, points[index]!.point) < 1e-9));
+    drawn(ask({})).forEach((one, index) => assert.ok(AutoMovieGeometryVector3.distance(one, points[index]!.point) < 1e-9));
     // The third joint, at x = 2, turns by a right angle, and all behind it with it.
     const bent = drawn(ask({ "~": 90 }));
     const quarter = prepareAxisAngle(Z)(90);
     points.forEach(({ point, shares }, index) => {
-      const turned: IAutoMovieVector3 = V.add({ x: 2, y: 0, z: 0 }, rotateVector(quarter, V.subtract(point, { x: 2, y: 0, z: 0 })));
+      const turned: IAutoMovieVector3 = AutoMovieGeometryVector3.add({ x: 2, y: 0, z: 0 }, rotateVector(quarter, AutoMovieGeometryVector3.subtract(point, { x: 2, y: 0, z: 0 })));
       const share: number = shares.reduce<number>((sum, [number, weight]) => sum + (number >= 2 ? weight : 0), 0);
-      const expected: IAutoMovieVector3 = V.addScaled(V.scale(point, 1 - share), turned, share);
-      assert.ok(V.distance(bent[index]!, expected) < ulps(8, 32), `${index}`);
+      const expected: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.scale(point, 1 - share), turned, share);
+      assert.ok(AutoMovieGeometryVector3.distance(bent[index]!, expected) < ulps(8, 32), `${index}`);
     });
   });
 });

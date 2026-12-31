@@ -4,6 +4,7 @@ import {
   AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 
+import type { IHumanRim } from "../skin-net/IHumanRim";
 import { HUMAN_LIP_CLOSURE } from "./HUMAN_LIP_CLOSURE";
 import type { IHumanLipSeal } from "./IHumanLipSeal";
 import { prepareHumanLipSegments } from "./prepareHumanLipSegments";
@@ -40,6 +41,7 @@ export function prepareHumanLipSeal(input: {
   positions: ArrayLike<number>;
   indices: ArrayLike<number>;
   rimSides: Int8Array;
+  materialRim?: IHumanRim;
   /** 0 for skin, 1 for lining that is free and 2 for lining bound to the bone. */
   lining: Uint8Array;
   upper: IHumanLipReach;
@@ -261,6 +263,11 @@ export function prepareHumanLipSeal(input: {
    * inwards, even dropping a point entirely where the edge folds back.
    */
   function prepareClosure(): IHumanLipSeal["close"] {
+    // A point on just one wall closes on the common chord. The material
+    // fraction survives a bend or reversal in lateral position.
+    const split = input.materialRim?.splits ?? [];
+    const output = new Map<number, number>();
+    if (split.length) vertices.forEach((v, i) => output.set(v, i));
     const row: Map<number, number> = new Map(edges.map((v, i) => [v, i]));
     const lateral: number[] = edges.map((v) => positions[3 * v + 2]!);
     const stations: number[] = deduplicate([...lateral].sort((a, b) => a - b));
@@ -317,14 +324,25 @@ export function prepareHumanLipSeal(input: {
         for (let axis: number = 0; axis < 3; ++axis)
           out[3 * i + axis] = uFade * values[2 * axis]! + lFade * values[2 * axis + 1]!;
       }
+      for (const [v, a, b, t] of split) {
+        const i = output.get(v);
+        if (i === undefined) continue;
+        const first = output.get(a);
+        const last = output.get(b);
+        for (let k = 0; k < 3; ++k) {
+          const start = posed[3 * a + k]! + (first === undefined ? 0 : out[3 * first + k]!);
+          const end = posed[3 * b + k]! + (last === undefined ? 0 : out[3 * last + k]!);
+          out[3 * i + k] = (1 - t) * start + t * end - posed[3 * v + k]!;
+        }
+      }
     };
   }
   let closure: IHumanLipSeal["close"] | undefined;
 
   /** Include every station where the nearest pair can change. */
   function prepare(posed: ArrayLike<number>, metric: "part" | "crossing" | "separation") {
-    const top = prepareEdge(posed, upperLine);
-    const bottom = prepareEdge(posed, lowerLine);
+    const top = prepareEdge(posed, input.materialRim?.upper ?? upperLine);
+    const bottom = prepareEdge(posed, input.materialRim?.lower ?? lowerLine);
     const from: number = Math.max(top.low, bottom.low);
     const to: number = Math.min(top.high, bottom.high);
     const ordered: number[] = [...new Set([...top.stations, ...bottom.stations])]

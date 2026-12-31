@@ -113,6 +113,22 @@ test("abdominal layers remain independent observations through conversion at the
   }
 });
 
+test("direct profile observations cross admission without entering the population estimate", () => {
+  const base = createMeasurements();
+  const ordinary = convert(base);
+  const profile = {
+    breastBaseWidth: 120, breastFoldHeight: 1150, breastProjection: 36,
+    breastUpperFullness: 0, breastSag: 0, trapeziusSlope: 0, deltoidHeight: 74, glutealFoldLength: 105,
+  };
+  const stated = convert({ ...base, ...profile });
+  assert.deepEqual(stated.estimate.inferred, ordinary.estimate.inferred);
+  assert.deepEqual(stated.estimate.observed, { ...ordinary.estimate.observed, ...profile });
+  assert.deepEqual(stated.measures, { ...ordinary.measures, ...profile });
+  for (const [key, invalid] of [["breastUpperFullness", 101], ["breastSag", -1], ["trapeziusSlope", 91]] as const)
+    assert.deepEqual(paths({ ...base, [key]: invalid }, PRIOR, createHumanParameterExample().head),
+      [`$.body.anatomy.${key}`]);
+});
+
 test("keeps every measure a front and side photo can set", (): void => {
   // Male ANSUR means (IAutoMovieHumanBodyAnatomy) where published; calf height
   // and midpatella height lie between the ankle and the knee.

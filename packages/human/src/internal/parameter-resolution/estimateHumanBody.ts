@@ -9,7 +9,6 @@ import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovi
 import { HUMAN_PARAMETER_FIELDS } from "./HUMAN_PARAMETER_FIELDS";
 import { humanParameterExtraFields } from "./humanParameterExtraFields";
 import { inferHumanBody } from "./inferHumanBody";
-import { noteUnusualHumanMeasures } from "./noteUnusualHumanMeasures";
 import { readHumanParameterGroup } from "./readHumanParameterGroup";
 import { readHumanSurveyPrior } from "./readHumanSurveyPrior";
 
@@ -48,18 +47,14 @@ export function estimateHumanBody(
     humanParameterExtraFields(envelope, {
       schema: true, policy: true, observed: true, prior: true, inferred: true, missing: true,
     }, "$", errors);
-  const inferenceWarnings: IAutoMovieHumanError[] = [];
+  const warnings: IAutoMovieHumanError[] = [];
   const value: AutoMovieHumanParameters.IBodyEstimate = inferHumanBody(
     observed,
     covariates,
     path,
     selected,
-    inferenceWarnings,
+    warnings,
   );
-  const warnings: IAutoMovieHumanError[] = [
-    ...noteUnusualHumanMeasures(observed, covariates, path),
-    ...inferenceWarnings,
-  ];
   const result = { value, ...(warnings.length ? { warnings } : {}) };
   return errors.length
     ? { success: false, ...result, errors }

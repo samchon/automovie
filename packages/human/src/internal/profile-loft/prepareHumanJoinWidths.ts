@@ -47,7 +47,11 @@ export function prepareHumanJoinWidths(sketches: Readonly<Record<string, IHumanS
     const gap = (rightHand: boolean): number => measureHumanFingerGap(
       radius.of.map((name) => find(rightHand && sketches[right(name)] ? right(name) : name)),
     );
+    // A reflected palm uses the same exit sections in the same order.
+    // An edit to even one shaft needs its own set of facing supports.
+    const sharedWeb = radius.fingerWebs && radius.of.every((name) => !sketches[right(name)]);
     const limit: number = !radius.fingerWebs ? Infinity
+      : sharedWeb ? gap(false)
       : side === "both" ? Math.min(gap(false), gap(true)) : gap(side === "right");
     const refine: boolean = radius.refine === true || radius.fingerWebs === true;
     // One round applies to every neighbour. Find its narrowest physical
@@ -68,7 +72,10 @@ export function prepareHumanJoinWidths(sketches: Readonly<Record<string, IHumanS
         }
       }
     const floor: number = refine ? MIN_LOCAL_BLEND_SHARE * detail : detail;
-    const effective: number = requested === 0 ? 0 : Math.min(limit, Math.max(floor, requested));
+    // Refining a loft must not alter either the declared anatomy or
+    // the order of its cuts. If local sampling cannot reach the round,
+    // report the shortfall and retain the specified physical surface.
+    const effective: number = refine || requested === 0 ? requested : Math.min(limit, Math.max(floor, requested));
     const notes: IAutoMovieConstructionDiagnostic[] = [];
     if (effective > requested) notes.push({
       node: coarse,
@@ -80,10 +87,21 @@ export function prepareHumanJoinWidths(sketches: Readonly<Record<string, IHumanS
       contract: "each web keeps the clearance of its free shafts",
       detail: `The ${limit} mm shaft gap limits the round below the ${floor} mm local sampling floor. Kept the physical gap limit.`,
     });
+    else if (refine && requested > 0 && requested < floor) notes.push({
+      node: coarse,
+      contract: "each join is resolved by the sampling grid",
+      detail: `The ${requested} mm round is below the ${floor} mm local sampling floor on the ${side} drawing. Retained the requested width.`,
+    });
     const result: IMeasuredWidth = {
-      requested, effective, detail: effective > 0 && effective < detail ? effective : undefined, notes,
+      requested, effective, detail: effective > 0 && effective < detail ? Math.max(floor, effective) : undefined, notes,
     };
-    widths[side].set(radius, result);
+    // A sampling finding can name the drawing side. Leave those
+    // messages to the caller's own measurement.
+    if (sharedWeb && !notes.length) {
+      widths.left.set(radius, result);
+      widths.right.set(radius, result);
+      widths.both.set(radius, result);
+    } else widths[side].set(radius, result);
     return result;
   };
   return measureWidth;

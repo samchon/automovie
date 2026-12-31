@@ -19,7 +19,7 @@ export function bindPoses(
   return {
     isTied: settleJoint.prepareTies(),
     solvePose: (unit, asked) => {
-      const { props, widen } = numberBodies(asked, (rigs) => prepareClearance(unit, { rigs }).value!);
+      const { props, widen, locate } = numberBodies(asked, (rigs) => prepareClearance(unit, { rigs }).value!);
       const goal = repeatedGoal(props);
       const previous = goal && preceding.get(goal.name);
       const answer = goal && previous && previous.pass !== goal.pass && sameInput(previous.question, goal.question)
@@ -29,7 +29,12 @@ export function bindPoses(
         answer.value.answers.length === 1 && answer.value.answers[0]!.statement === 0 &&
         answer.value.answers[0]!.outcome.type === "met" && !answer.value.limits.length)
         preceding.set(goal.name, { pass: goal.pass, question: goal.question, answer });
-      return answer.value === null ? answer : { ...answer, value: widen(answer.value) };
+      const warnings = answer.warnings && { warnings: answer.warnings.map(locate) };
+      if (answer.success) return { ...answer, ...warnings, value: widen(answer.value) };
+      const errors = answer.errors.map(locate);
+      return answer.value === null
+        ? { ...answer, ...warnings, errors }
+        : { ...answer, ...warnings, errors, value: widen(answer.value) };
     },
   };
 }

@@ -3,22 +3,22 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeComb as Comb } from "../../models/props/household/AutoMovieArchetypeComb";
-import { AutoMovieArchetypeDeskMonitor as Monitor } from "../../models/props/instrument/AutoMovieArchetypeDeskMonitor";
-import { AutoMovieArchetypeFootballFlag as Flag } from "../../models/sport/equipment/AutoMovieArchetypeFootballFlag";
-import { AutoMovieArchetypeHolster as Holster } from "../../models/weapons/AutoMovieArchetypeHolster";
-import { AutoMovieArchetypeInsect as Insect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
-import { AutoMovieArchetypeJellyfish as Jellyfish } from "../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
-import { AutoMovieArchetypeKeyRing as Ring } from "../../models/props/equipment/AutoMovieArchetypeKeyRing";
-import { AutoMovieArchetypeMyriapod as Myriapod } from "../../models/animals/wildlife/AutoMovieArchetypeMyriapod";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeRack as Rack } from "../../models/gym/AutoMovieArchetypeRack";
-import { AutoMovieArchetypeSafe as Safe } from "../../models/furniture/AutoMovieArchetypeSafe";
-import { AutoMovieArchetypeShavingRazor as Razor } from "../../models/props/tool/AutoMovieArchetypeShavingRazor";
-import { AutoMovieArchetypeSpider as Spider } from "../../models/animals/wildlife/AutoMovieArchetypeSpider";
-import { AutoMovieArchetypeSpringboard as Board } from "../../models/gym/AutoMovieArchetypeSpringboard";
-import { AutoMovieArchetypeSquid as Squid } from "../../models/animals/aquatic/AutoMovieArchetypeSquid";
-import { AutoMovieArchetypeTree as Tree } from "../../models/nature/AutoMovieArchetypeTree";
+import { AutoMovieArchetypeComb } from "../../models/props/household/AutoMovieArchetypeComb";
+import { AutoMovieArchetypeDeskMonitor } from "../../models/props/instrument/AutoMovieArchetypeDeskMonitor";
+import { AutoMovieArchetypeFootballFlag } from "../../models/sport/equipment/AutoMovieArchetypeFootballFlag";
+import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
+import { AutoMovieArchetypeJellyfish } from "../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
+import { AutoMovieArchetypeKeyRing } from "../../models/props/equipment/AutoMovieArchetypeKeyRing";
+import { AutoMovieArchetypeMyriapod } from "../../models/animals/wildlife/AutoMovieArchetypeMyriapod";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeRack } from "../../models/gym/AutoMovieArchetypeRack";
+import { AutoMovieArchetypeSafe } from "../../models/furniture/AutoMovieArchetypeSafe";
+import { AutoMovieArchetypeShavingRazor } from "../../models/props/tool/AutoMovieArchetypeShavingRazor";
+import { AutoMovieArchetypeSpider } from "../../models/animals/wildlife/AutoMovieArchetypeSpider";
+import { AutoMovieArchetypeSpringboard } from "../../models/gym/AutoMovieArchetypeSpringboard";
+import { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoMovieArchetypeSquid";
+import { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 import { FIELD_IMPLEMENTS_ASH } from "../../internal/hand-tool-geometry/FIELD_IMPLEMENTS_ASH";
 import { FIELD_IMPLEMENTS_WORM } from "../../internal/hand-tool-geometry/FIELD_IMPLEMENTS_WORM";
 import type { IAuthoredCount } from "../../internal/test/archetypes/IAuthoredCount";
@@ -26,19 +26,19 @@ import { assertAuthoredCount } from "../../internal/test/archetypes/assertAuthor
 import { buildPart } from "../../internal/test/archetypes/buildPart";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeStairs as Stairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
-import { AutoMovieArchetypeWindow as Window } from "../../models/architecture/building/AutoMovieArchetypeWindow";
-import { AutoMovieArchetypeLadder as Ladder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
-import { AutoMovieArchetypeRoundabout as Roundabout } from "../../models/architecture/structure/AutoMovieArchetypeRoundabout";
-import { AutoMovieArchetypeStageWorm as Worm } from "../../models/props/equipment/AutoMovieArchetypeStageWorm";
-import { AutoMovieArchetypeLariat as Lariat } from "../../models/sport/equipment/AutoMovieArchetypeLariat";
+import { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
+import { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
+import { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
+import { AutoMovieArchetypeRoundabout } from "../../models/architecture/structure/AutoMovieArchetypeRoundabout";
+import { AutoMovieArchetypeStageWorm } from "../../models/props/equipment/AutoMovieArchetypeStageWorm";
+import { AutoMovieArchetypeLariat } from "../../models/sport/equipment/AutoMovieArchetypeLariat";
 
 const near = (actual: number, expected: number, label: string): void =>
   assert.ok(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, not ${expected}`);
 
 const COUNTED: Readonly<Record<string, IAuthoredCount>> = {
   "a ladder without rungs": {
-    part: (rungs) => Ladder.part({ kind: "fixed", spacing: 0.3, mass: 1.4, rungs }),
+    part: (rungs) => AutoMovieArchetypeLadder.part({ kind: "fixed", spacing: 0.3, mass: 1.4, rungs }),
     input: "rungs",
     least: 1,
     built: (count) => count,
@@ -48,7 +48,7 @@ const COUNTED: Readonly<Record<string, IAuthoredCount>> = {
     kg: 1,
   },
   "a roundabout without bars": {
-    part: (bars) => Roundabout.part({ bars }),
+    part: (bars) => AutoMovieArchetypeRoundabout.part({ bars }),
     input: "bars",
     least: 1,
     built: (count) => count,
@@ -57,7 +57,7 @@ const COUNTED: Readonly<Record<string, IAuthoredCount>> = {
     kg: 290,
   },
   "stairs without steps": {
-    part: (steps) => Stairs.part({ steps }),
+    part: (steps) => AutoMovieArchetypeStairs.part({ steps }),
     input: "steps",
     least: 2,
     // The landing is the last step.
@@ -68,7 +68,7 @@ const COUNTED: Readonly<Record<string, IAuthoredCount>> = {
     kg: 40,
   },
   "a lariat without coils": {
-    part: (turns) => Lariat.part({ turns }),
+    part: (turns) => AutoMovieArchetypeLariat.part({ turns }),
     input: "turns",
     least: 1,
     built: (count) => count,
@@ -77,7 +77,7 @@ const COUNTED: Readonly<Record<string, IAuthoredCount>> = {
     kg: 0.6,
   },
   "a lariat without rings": {
-    part: (lengths) => Lariat.part({ lengths, turns: 3 }),
+    part: (lengths) => AutoMovieArchetypeLariat.part({ lengths, turns: 3 }),
     input: "lengths",
     least: 4,
     // Three coils and the loop.
@@ -95,16 +95,16 @@ describe("authored counts", () => {
   const fittings: readonly [
     string, (count: number) => IAutoMoviePartAssembly, RegExp, boolean,
   ][] = [
-    ["shelves", (shelves) => Safe.part({ shelves }), /shelf/i, true],
-    ["slots", (slots) => Holster.part({ kind: "quiver", slots }), /slot\d/, false],
-    ["slots", (slots) => Holster.part({ kind: "pouch", slots }), /slot\d/, false],
-    ["branches", (branches) => Tree.part({ branches }), /branch\d/i, true],
-    ["teeth", (teeth) => Comb.part({ teeth }), /teeth/, false],
-    ["blades", (blades) => Razor.part({ blades }), /blade\d/i, false],
-    ["keyCount", (keyCount) => Ring.part({ keyCount }), /key\d/i, true],
-    ["panels", (panels) => Monitor.part({ panels }), /panel/i, false],
-    ["springs", (springs) => Board.part({ springs }), /spring\d/, false],
-    ["pins", (pins) => Rack.part({ pins }), /hook-|rest/, false],
+    ["shelves", (shelves) => AutoMovieArchetypeSafe.part({ shelves }), /shelf/i, true],
+    ["slots", (slots) => AutoMovieArchetypeHolster.part({ kind: "quiver", slots }), /slot\d/, false],
+    ["slots", (slots) => AutoMovieArchetypeHolster.part({ kind: "pouch", slots }), /slot\d/, false],
+    ["branches", (branches) => AutoMovieArchetypeTree.part({ branches }), /branch\d/i, true],
+    ["teeth", (teeth) => AutoMovieArchetypeComb.part({ teeth }), /teeth/, false],
+    ["blades", (blades) => AutoMovieArchetypeShavingRazor.part({ blades }), /blade\d/i, false],
+    ["keyCount", (keyCount) => AutoMovieArchetypeKeyRing.part({ keyCount }), /key\d/i, true],
+    ["panels", (panels) => AutoMovieArchetypeDeskMonitor.part({ panels }), /panel/i, false],
+    ["springs", (springs) => AutoMovieArchetypeSpringboard.part({ springs }), /spring\d/, false],
+    ["pins", (pins) => AutoMovieArchetypeRack.part({ pins }), /hook-|rest/, false],
   ];
   for (const [index, [name, make, group, optional]] of fittings.entries())
     test(`checks the count of ${name} on fitting ${index + 1}`, () => {
@@ -130,16 +130,16 @@ describe("authored counts", () => {
   const groups: readonly [
     string, number, (count: number) => IAutoMoviePartAssembly, RegExp, (count: number) => number,
   ][] = [
-    ["wingPairs", 0, (wingPairs) => Insect.part({ wingPairs }), /Wing/, (n) => 2 * n],
-    ["legPairs", 1, (legPairs) => Insect.part({ legPairs }), /Leg/, (n) => 6 * n],
-    ["legPairs", 1, (legPairs) => Spider.part({ legPairs }), /Leg/, (n) => 6 * n],
-    ["arms", 0, (arms) => Squid.part({ arms }), /arm\d/, (n) => n],
-    ["tentacles", 0, (tentacles) => Jellyfish.part({ tentacles }), /tentacle\d/, (n) => 3 * n],
-    ["tentacleLinks", 1, (tentacleLinks) => Jellyfish.part({ tentacleLinks }), /tentacle\d/, (n) => 8 * n],
-    ["arms", 0, (arms) => Jellyfish.part({ arms }), /arm\d/, (n) => 2 * n],
-    ["armLinks", 1, (armLinks) => Jellyfish.part({ armLinks }), /arm\d/, (n) => 4 * n],
-    ["segments", 2, (segments) => Myriapod.part({ segments }), /./, (n) => 3 + 7 * (n - 1)],
-    ["lengths", 1, (lengths) => Flag.part({ lengths }), /cloth/, (n) => n],
+    ["wingPairs", 0, (wingPairs) => AutoMovieArchetypeInsect.part({ wingPairs }), /Wing/, (n) => 2 * n],
+    ["legPairs", 1, (legPairs) => AutoMovieArchetypeInsect.part({ legPairs }), /Leg/, (n) => 6 * n],
+    ["legPairs", 1, (legPairs) => AutoMovieArchetypeSpider.part({ legPairs }), /Leg/, (n) => 6 * n],
+    ["arms", 0, (arms) => AutoMovieArchetypeSquid.part({ arms }), /arm\d/, (n) => n],
+    ["tentacles", 0, (tentacles) => AutoMovieArchetypeJellyfish.part({ tentacles }), /tentacle\d/, (n) => 3 * n],
+    ["tentacleLinks", 1, (tentacleLinks) => AutoMovieArchetypeJellyfish.part({ tentacleLinks }), /tentacle\d/, (n) => 8 * n],
+    ["arms", 0, (arms) => AutoMovieArchetypeJellyfish.part({ arms }), /arm\d/, (n) => 2 * n],
+    ["armLinks", 1, (armLinks) => AutoMovieArchetypeJellyfish.part({ armLinks }), /arm\d/, (n) => 4 * n],
+    ["segments", 2, (segments) => AutoMovieArchetypeMyriapod.part({ segments }), /./, (n) => 3 + 7 * (n - 1)],
+    ["lengths", 1, (lengths) => AutoMovieArchetypeFootballFlag.part({ lengths }), /cloth/, (n) => n],
   ];
   for (const [i, [name, least, make, group, expected]] of groups.entries())
     test(`keeps independent pieces when counting ${name} in group ${i + 1}`, () => {
@@ -147,7 +147,7 @@ describe("authored counts", () => {
       try {
         const compile = (count: number) => {
           const part = make(count);
-          requireArchetypeFixture(compiler.parts.replace([A.model("counted", A.use(part))]));
+          requireArchetypeFixture(compiler.parts.replace([AutoMovieArchetypePart.model("counted", AutoMovieArchetypePart.use(part))]));
           const result = compiler.model.compile({ target: "part-model", id: "counted" });
           const valid = Number.isInteger(count) && count >= least && count <= 0xffff_ffff;
           assert.deepEqual(
@@ -194,7 +194,7 @@ describe("authored counts", () => {
       [8, 0.05, 0.02, 8, 0.02],
       [8, 0.01, 0, 8, 0.005],
     ] as const) {
-      const part = Roundabout.part({ radius: 0.1, spindleRadius: 0.02, bars, inboard });
+      const part = AutoMovieArchetypeRoundabout.part({ radius: 0.1, spindleRadius: 0.02, bars, inboard });
       if (lift > 0) {
         const inner = part.uses.drawn!.part;
         assert.ok(inner.type === "assembly");
@@ -267,7 +267,7 @@ describe("authored counts", () => {
     const compiler = new AutoMovieCompiler();
     try {
       for (const [lengths, each] of [[undefined, 16], [4, 4], [9, 9]] as const) {
-        const { model } = buildPart(compiler, Lariat.part({ lengths, turns: 3 }));
+        const { model } = buildPart(compiler, AutoMovieArchetypeLariat.part({ lengths, turns: 3 }));
         const rings = model.parts.filter(({ id }) => /coil\d|^loop/.test(id));
         assert.equal(rings.length, 4 * each, `${lengths}`);
       }
@@ -279,8 +279,8 @@ describe("authored counts", () => {
   test("stands every bar of a roundabout on its platform at an equal distance from the next", () => {
     const small = { radius: 0.1, inboard: 0.05, spindleRadius: 0.02, height: 0.2 };
     const fixture = openPartFixture({
-      eight: Roundabout.part({ ...small, bars: 8 }),
-      twelve: Roundabout.part({ ...small, bars: 12 }),
+      eight: AutoMovieArchetypeRoundabout.part({ ...small, bars: 8 }),
+      twelve: AutoMovieArchetypeRoundabout.part({ ...small, bars: 12 }),
     });
     try {
       for (const [id, bars, chord] of [
@@ -301,15 +301,15 @@ describe("authored counts", () => {
   test("breaks the pane of a window at its stated energy", () => {
     const compiler = new AutoMovieCompiler();
     try {
-      const whole = buildPart(compiler, Window.part());
+      const whole = buildPart(compiler, AutoMovieArchetypeWindow.part());
       assert.equal(whole.model.fractures.length, 0);
-      const { model, told } = buildPart(compiler, Window.part({ fractureEnergy: 50 }));
+      const { model, told } = buildPart(compiler, AutoMovieArchetypeWindow.part({ fractureEnergy: 50 }));
       assert.deepEqual(told, []);
       assert.equal(model.contact?.fracture, 50);
       assert.deepEqual(model.fractures.map(({ parts }) => parts.length), [1]);
       assert.match(model.fractures[0]!.parts[0]!, /pane$/);
       for (const energy of [0, -1]) {
-        const refused = buildPart(compiler, Window.part({ fractureEnergy: energy }));
+        const refused = buildPart(compiler, AutoMovieArchetypeWindow.part({ fractureEnergy: energy }));
         assert.deepEqual(refused.told, [["fracture", energy]]);
         assert.deepEqual(refused.parts, whole.parts);
       }
@@ -328,7 +328,7 @@ describe("authored counts", () => {
         [1.5, [["lean", 1.5]]],
         [-0.25, [["lean", -0.25]]],
       ] as const) {
-        const ladder = buildPart(compiler, Ladder.part({ kind: "leaning", rungs: 3, spacing: 0.3, lean }));
+        const ladder = buildPart(compiler, AutoMovieArchetypeLadder.part({ kind: "leaning", rungs: 3, spacing: 0.3, lean }));
         assert.deepEqual(ladder.told, told, `${lean}`);
         assert.equal(ladder.parts.filter((id) => /rung/.test(id)).length, 3, `${lean}`);
       }
@@ -341,11 +341,11 @@ describe("authored counts", () => {
     const { length, iron, mass, wormMass } = FIELD_IMPLEMENTS_WORM;
     const own = { length: 2, shaftDiameter: 0.04, ironLength: 0.25 };
     const cases = {
-      published: Worm.part(),
-      heavy: Worm.part({ ironMass: 2 * wormMass }),
-      whole: Worm.part({ kg: 3, ironMass: 1 }),
-      own: Worm.part({ ...own, ironMass: 1 }),
-      ownHeavy: Worm.part({ ...own, ironMass: 2 }),
+      published: AutoMovieArchetypeStageWorm.part(),
+      heavy: AutoMovieArchetypeStageWorm.part({ ironMass: 2 * wormMass }),
+      whole: AutoMovieArchetypeStageWorm.part({ kg: 3, ironMass: 1 }),
+      own: AutoMovieArchetypeStageWorm.part({ ...own, ironMass: 1 }),
+      ownHeavy: AutoMovieArchetypeStageWorm.part({ ...own, ironMass: 2 }),
     };
     const fixture = openPartFixture(cases);
     try {

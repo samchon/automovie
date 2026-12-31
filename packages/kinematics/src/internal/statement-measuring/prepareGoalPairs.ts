@@ -9,7 +9,7 @@ import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoM
 import { carriedThrough } from "../frame-reading/carriedThrough";
 import type { ITimed } from "../leg-solving/ITimed";
 import { setLinks } from "../motion-measuring/setLinks";
-import { prepareRelations } from "./holdingRelations";
+import { prepareRelations } from "./prepareRelations";
 
 /**
  * Prepare explicit distances once per selection, retaining the link numbers of the pose.

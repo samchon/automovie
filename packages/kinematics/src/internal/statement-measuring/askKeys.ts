@@ -39,7 +39,8 @@ export function askKeys(
     const { use, keys: own, first, last, here } = axis;
     if (last === null || second < first || second > last.second) return [];
     if (pace.type === "keyed") {
-      const bound = axis.bound ??= boundKeys(own, "keyed");
+      axis.bound ??= boundKeys(own, "keyed");
+      const bound = axis.bound;
       return [{
         use,
         asked: askRange({ least: bound, most: bound }, second, side),
@@ -57,7 +58,7 @@ export function askKeys(
     }
     if (purpose !== "solve" || use.coordinates.length !== 1 ||
       (pace.type !== "even" && pace.type !== "eased") ||
-      !(first < second && second < last.second)) return [];
+      second === first || second === last.second) return [];
     if (axis.curve === undefined) axis.curve = curveOfKeys(own, pace);
     const curve = axis.curve;
     if (typeof curve !== "object" || curve === null) return [];

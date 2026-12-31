@@ -3,10 +3,10 @@ import { test } from "vitest";
 
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeSeatbeltTongue as SeatbeltTongue } from "./AutoMovieArchetypeSeatbeltTongue";
+import { AutoMovieArchetypeSeatbeltTongue } from "./AutoMovieArchetypeSeatbeltTongue";
 
 test("lays the slot of a belt tongue over its grip and its blade below", (): void =>
-  readPart(SeatbeltTongue.part(), (tongue) => {
+  readPart(AutoMovieArchetypeSeatbeltTongue.part(), (tongue) => {
     // The blade is 20 mm long, and the slot lies between ribs of 4 mm over a grip of 22 mm.
     tongue.spans([-0.03, -0.02, -0.006], [0.03, 0.036, 0.006]);
     tongue.stands("tip", [0, 0, 0], [0, 1, 0]);
@@ -17,10 +17,10 @@ test("lays the slot of a belt tongue over its grip and its blade below", (): voi
   }));
 
 test("moves the slot of a belt tongue with the height of its grip", (): void =>
-  readPart(SeatbeltTongue.part({ gripHeight: 0.03 }), (tongue) => {
+  readPart(AutoMovieArchetypeSeatbeltTongue.part({ gripHeight: 0.03 }), (tongue) => {
     tongue.stands("mouth", [0, 0.037, 0]);
     tongue.stands("tip", [0, 0, 0]);
   }));
 
 test("refuses a belt tongue whose grip has no thickness", (): void =>
-  refusePart(SeatbeltTongue.part({ gripThickness: 0 }), /positive/));
+  refusePart(AutoMovieArchetypeSeatbeltTongue.part({ gripThickness: 0 }), /positive/));

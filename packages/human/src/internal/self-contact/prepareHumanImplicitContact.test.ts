@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryRigPoseOperations as RigPose,
+  AutoMovieGeometryRigPoseOperations,
   AutoMovieGeometrySkinning,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -202,8 +202,8 @@ test("baked elbow flexion keeps both limbs on their own side and preserves the n
   });
   assert.equal(contact, null);
   assert.ok(targets.length > 0);
-  const read: ReturnType<typeof RigPose.prepareShapeWeights> =
-    RigPose.prepareShapeWeights(targets, poser);
+  const read: ReturnType<typeof AutoMovieGeometryRigPoseOperations.prepareShapeWeights> =
+    AutoMovieGeometryRigPoseOperations.prepareShapeWeights(targets, poser);
   const baked: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
     AutoMovieGeometrySkinning.prepareSkinMeshInto(
       { ...mesh, targets },
@@ -252,8 +252,8 @@ test("baked elbow targets preserve triangle orientation after skinning", (): voi
     assert.ok(targets.length > 0);
     const skin: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
       AutoMovieGeometrySkinning.prepareSkinMeshInto({ ...bodyMesh, targets }, rest);
-    const weights: ReturnType<typeof RigPose.prepareShapeWeights> =
-      RigPose.prepareShapeWeights(targets, poser);
+    const weights: ReturnType<typeof AutoMovieGeometryRigPoseOperations.prepareShapeWeights> =
+      AutoMovieGeometryRigPoseOperations.prepareShapeWeights(targets, poser);
     for (const target of targets) {
       const peak = target.weight?.factors[0]?.curve.points.find((point): boolean => point.output === 1);
       assert.ok(peak);

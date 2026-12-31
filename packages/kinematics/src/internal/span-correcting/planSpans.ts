@@ -64,9 +64,18 @@ export function planSpans(
   const ended: IAutoMovieStagingReportRound[] = [];
   let grown: boolean = false;
   for (const span of spans) {
-    const held: ISpanWork | undefined = works.find((work) =>
-      coversSpan(work.span, span),
-    );
+    let held: ISpanWork | undefined = works.find((work) => coversSpan(work.span, span));
+    if (!held && !mayGrow) {
+      // The fade outside the miss can change with the measured curve. When
+      // all required places still fit, subdivide the existing correction in
+      // its own window without widening it or spending another growth.
+      const inside = { ...span, interval: span.violated };
+      held = works.find(({ span: prior }) => {
+        const { start, end } = prior.interval;
+        return coversSpan(prior, inside) && span.seconds.every((at) => start <= at && at <= end) &&
+          !span.bends?.some(({ second }) => second < start || second > end);
+      });
+    }
     if (held !== undefined) {
       // The correction can already cover a contact whose boundary only
       // now enters the violated interval. Keep that second exactly. A lone

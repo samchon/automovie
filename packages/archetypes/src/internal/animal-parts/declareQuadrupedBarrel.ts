@@ -1,5 +1,5 @@
 import { larger } from "../authored-measures/larger";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { turnedForm } from "../detail-forms/turnedForm";
 import type { IBoneTree } from "../part-templates/IBoneTree";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -16,7 +16,7 @@ import { declareQuadrupedAxes } from "./declareQuadrupedAxes";
 type Measure = IStandingBodies.Measure;
 
 /** Half an ellipsoid holds this share of the cylinder round it. */
-const DOME: Measure = M.over(2, 3);
+const DOME: Measure = MEASURE.over(2, 3);
 
 /** Smoothly tapered barrel profile for high-detail quadruped trunks when no bespoke drawing is supplied. */
 const BARREL_DRESS = turnedForm([
@@ -64,7 +64,7 @@ export function declareQuadrupedBarrel(
   ): Pick<IBoneTree.IBone, "solids" | "solidGroups"> => {
     const bar = (sign: number): IStandingBodies.Solid => ({
       shape: form,
-      ...place(M.times(sign, level), M.times(sign, upright)),
+      ...place(MEASURE.times(sign, level), MEASURE.times(sign, upright)),
       ...flesh,
       color: colors.coat,
       share,
@@ -80,12 +80,12 @@ export function declareQuadrupedBarrel(
     };
   };
   /** A place along the trunk's axis, a share from the hip joints to the shoulders. */
-  const station = (share: number): Measure => M.times(M.less(share, 0.5), trunk);
+  const station = (share: number): Measure => MEASURE.times(MEASURE.less(share, 0.5), trunk);
   const bars = bundle(
     "trunkSection",
     domedRod(trunk, radius, along),
-    M.plus(1, M.times(DOME, M.over(along, trunk))),
-    (x, y) => ({ at: [x, M.plus(axis, y), station(0)], turn: PART_FRAMES.Y_TO_POS_Z }),
+    MEASURE.plus(1, MEASURE.times(DOME, MEASURE.over(along, trunk))),
+    (x, y) => ({ at: [x, MEASURE.plus(axis, y), station(0)], turn: PART_FRAMES.Y_TO_POS_Z }),
   );
 
   return {
@@ -96,7 +96,7 @@ export function declareQuadrupedBarrel(
         withers: {
           // Its top is the height at the withers, just behind the neck's root.
           shape: { type: "sphere", radius: hump },
-          at: [0, M.less(withers, hump), M.less(station(1), hump)],
+          at: [0, MEASURE.less(withers, hump), MEASURE.less(station(1), hump)],
           ...flesh,
           weight: { type: "density", kgPerM3: ANIMAL_FLESH_DENSITY },
         },
@@ -106,14 +106,14 @@ export function declareQuadrupedBarrel(
         hitchMount: { at: [0, back, station(1)], turn: PART_FRAMES.Y_TO_POS_Z },
         leftLoadMount: { at: [across, axis, saddle], turn: PART_FRAMES.Y_TO_POS_X },
         rightLoadMount: {
-          at: [M.times(-1, across), axis, saddle],
+          at: [MEASURE.times(-1, across), axis, saddle],
           turn: PART_FRAMES.Y_TO_NEG_X,
         },
       },
       sites: {
         saddle: { at: [0, back, saddle], holds: {}, surface: { type: "point" } },
         sternum: {
-          at: [0, M.less(axis, along), station(1)],
+          at: [0, MEASURE.less(axis, along), station(1)],
           turn: PART_FRAMES.Y_TO_NEG_Y,
           holds: {},
           surface: { type: "point" },
@@ -125,7 +125,7 @@ export function declareQuadrupedBarrel(
           surface: { type: "point" },
         },
         rightFlank: {
-          at: [M.times(-1, across), axis, 0],
+          at: [MEASURE.times(-1, across), axis, 0],
           turn: PART_FRAMES.Y_TO_NEG_X,
           holds: {},
           surface: { type: "point" },
@@ -138,7 +138,7 @@ export function declareQuadrupedBarrel(
           surface: { type: "rectangle", width: trunk, depth: along },
         },
         rightGroom: {
-          at: [M.times(-1, across), axis, 0],
+          at: [MEASURE.times(-1, across), axis, 0],
           turn: [-0.5, 0.5, 0.5, 0.5],
           holds: {},
           surface: { type: "rectangle", width: trunk, depth: along },
@@ -160,7 +160,7 @@ export function declareQuadrupedBarrel(
               udder: {
                 at: [
                   0,
-                  M.less(M.less(axis, along), udder.drop),
+                  MEASURE.less(MEASURE.less(axis, along), udder.drop),
                   station(udder.station),
                 ],
                 holds: {},
@@ -185,19 +185,19 @@ export function declareQuadrupedBarrel(
       ...bundle(
         "rumpSection",
         domedRod(0, radius, rump),
-        M.times(DOME, M.over(rump, trunk)),
+        MEASURE.times(DOME, MEASURE.over(rump, trunk)),
         (x, y) => ({ at: [x, 0, y] }),
       ),
       sites: {
         // Where the dome turns half down, which meets the floor first in a sit.
         haunches: {
-          at: [0, M.times(0.8, rump), M.less(M.times(0.4, radius), along)],
+          at: [0, MEASURE.times(0.8, rump), MEASURE.less(MEASURE.times(0.4, radius), along)],
           turn: turnedFrame("x", -45),
           holds: {},
           surface: { type: "point" },
         },
         aimHindquarters: {
-          at: [0, M.times(aims.aimHindquarters, rump), 0],
+          at: [0, MEASURE.times(aims.aimHindquarters, rump), 0],
           holds: {},
           surface: { type: "point" },
         },

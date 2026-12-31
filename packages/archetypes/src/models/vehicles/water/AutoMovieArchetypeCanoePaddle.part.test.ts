@@ -3,10 +3,10 @@ import { test } from "vitest";
 
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeCanoePaddle as CanoePaddle } from "./AutoMovieArchetypeCanoePaddle";
+import { AutoMovieArchetypeCanoePaddle } from "./AutoMovieArchetypeCanoePaddle";
 
 test("holds a canoe paddle by its crown and its shaft", (): void =>
-  readPart(CanoePaddle.part(), (paddle) => {
+  readPart(AutoMovieArchetypeCanoePaddle.part(), (paddle) => {
     assert.deepEqual(paddle.sites(), ["grip", "shaft", "shaftGrip", "tip"]);
     // It is 56 in long with a blade of 19 in, and its crown is a bar of 34 mm across the end.
     paddle.stands("base", [0, 0, 0]);
@@ -18,10 +18,10 @@ test("holds a canoe paddle by its crown and its shaft", (): void =>
   }));
 
 test("moves the lower hand of a canoe paddle with the root of its blade", (): void =>
-  readPart(CanoePaddle.part({ length: 1.5, bladeLength: 0.5, gripSetback: 0.2 }), (paddle) => {
+  readPart(AutoMovieArchetypeCanoePaddle.part({ length: 1.5, bladeLength: 0.5, gripSetback: 0.2 }), (paddle) => {
     paddle.stands("shaftGrip", [-0.05, 0, 0]);
     paddle.stands("tip", [-0.75, 0, 0]);
   }));
 
 test("refuses a canoe paddle whose crown has no thickness", (): void =>
-  refusePart(CanoePaddle.part({ topGripDiameter: 0 }), /no volume/));
+  refusePart(AutoMovieArchetypeCanoePaddle.part({ topGripDiameter: 0 }), /no volume/));

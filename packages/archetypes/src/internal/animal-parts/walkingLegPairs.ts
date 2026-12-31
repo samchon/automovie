@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { partPort } from "../part-templates/partPort";
 import type { PartMeasure } from "./PartMeasure";
@@ -17,8 +17,8 @@ export function walkingLegPairs(input: {
   readonly left: IAutoMoviePartAssembly;
   readonly right: IAutoMoviePartAssembly;
 }): IAutoMoviePartAssembly.IGroup {
-  const share = M.over({ dimension: "{pair.previous}" }, M.most(1, M.less({ dimension: "{pair.count}" }, 1)));
-  const z = M.times(input.front, M.less(1, M.times(2, share)));
+  const share = MEASURE.over({ dimension: "{pair.previous}" }, MEASURE.most(1, MEASURE.less({ dimension: "{pair.count}" }, 1)));
+  const z = MEASURE.times(input.front, MEASURE.less(1, MEASURE.times(2, share)));
   const left = "leftLeg{pair}";
   const right = "rightLeg{pair}";
   const mirror = declareMirrorSymmetry([
@@ -36,22 +36,22 @@ export function walkingLegPairs(input: {
       childPorts: {
         [input.body]: {
           [left + "Root"]: partPort([input.side, input.height, z], "support"),
-          [right + "Root"]: partPort([M.times(-1, input.side), input.height, z], "support"),
+          [right + "Root"]: partPort([MEASURE.times(-1, input.side), input.height, z], "support"),
         },
       },
-      uses: { [left]: A.use(input.left), [right]: A.use(input.right) },
+      uses: { [left]: AutoMovieArchetypePart.use(input.left), [right]: AutoMovieArchetypePart.use(input.right) },
       joins: {
-        [left + "Mount"]: A.fixed(A.ref(input.body, left + "Root"), A.ref(left, "base")),
-        [right + "Mount"]: A.fixed(A.ref(input.body, right + "Root"), A.ref(right, "base")),
+        [left + "Mount"]: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(input.body, left + "Root"), AutoMovieArchetypePart.ref(left, "base")),
+        [right + "Mount"]: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(input.body, right + "Root"), AutoMovieArchetypePart.ref(right, "base")),
       },
       controls: {
-        [left + "Joint1"]: A.ref(left, left + "Joint1"),
-        [left + "Joint2"]: A.ref(left, left + "Joint2"),
-        [right + "Joint1"]: A.ref(right, right + "Joint1"),
-        [right + "Joint2"]: A.ref(right, right + "Joint2"),
+        [left + "Joint1"]: AutoMovieArchetypePart.ref(left, left + "Joint1"),
+        [left + "Joint2"]: AutoMovieArchetypePart.ref(left, left + "Joint2"),
+        [right + "Joint1"]: AutoMovieArchetypePart.ref(right, right + "Joint1"),
+        [right + "Joint2"]: AutoMovieArchetypePart.ref(right, right + "Joint2"),
       },
-      ports: { [left]: A.ref(left, "tip"), [right]: A.ref(right, "tip") },
-      sites: { [left]: A.ref(left, "foot"), [right]: A.ref(right, "foot") },
+      ports: { [left]: AutoMovieArchetypePart.ref(left, "tip"), [right]: AutoMovieArchetypePart.ref(right, "tip") },
+      sites: { [left]: AutoMovieArchetypePart.ref(left, "foot"), [right]: AutoMovieArchetypePart.ref(right, "foot") },
       symmetries: { mirror: { parts: mirror.parts } },
     },
   };

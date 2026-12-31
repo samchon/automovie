@@ -1,9 +1,9 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
+import { humanApproximation } from "../../test/skin-rig/humanApproximation";
 import { HUMAN_FOOT_FORM } from "./HUMAN_FOOT_FORM";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { leadHumanForefoot } from "./leadHumanForefoot";
@@ -15,7 +15,7 @@ function circularFoot(radius: (place: number) => number): IHumanLimbTube {
     girdle: 30,
     frame: (place) => ({ origin: [0, place, 0], front: [0, 0, 1], side: [1, 0, 0], along: [0, 1, 0] }),
     placeOf: ([, y]) => y,
-    bearing: ([x, , z]) => ({ direction: Math.atan2(z, x) * 180 / Math.PI, out: V.unit([x, 0, z])! }),
+    bearing: ([x, , z]) => ({ direction: Math.atan2(z, x) * 180 / Math.PI, out: AutoMovieGeometrySolidVector.unit([x, 0, z])! }),
     at: (place, turn) => [
       radius(place) * Math.cos(turn * Math.PI / 180), place, radius(place) * Math.sin(turn * Math.PI / 180),
     ],
@@ -39,10 +39,10 @@ test("a ledge between instep and ball leaves a straight dorsal line, fixed sole 
   for (const place of [0.6, 0.68, 0.94, 1.1, 1.15])
     for (const turn of [0, 45, 90, 135, 270])
       assert.deepEqual(led.at(place, turn), foot.at(place, turn));
-  assert.ok(within.size(led.at(0.82, 90)[2] - foot.at(0.82, 90)[2], 2));
+  assert.ok(humanApproximation.size(led.at(0.82, 90)[2] - foot.at(0.82, 90)[2], 2));
   for (let i = 68; i <= 110; ++i) {
     const place = i / 100;
-    assert.ok(within.size(led.at(place, 90)[2], height(place)));
+    assert.ok(humanApproximation.size(led.at(place, 90)[2], height(place)));
     for (const turn of [0, 210, 270, 330])
       assert.deepEqual(led.at(place, turn), foot.at(place, turn));
   }
@@ -51,12 +51,12 @@ test("a ledge between instep and ball leaves a straight dorsal line, fixed sole 
     const { out } = foot.bearing(skin, 0.82);
     for (const step of [-1, 1]) {
       let contacts = 0;
-      const gap = led.over(V.add(skin, V.scale(out, step)), 0.82, (point) => {
+      const gap = led.over(AutoMovieGeometrySolidVector.add(skin, AutoMovieGeometrySolidVector.scale(out, step)), 0.82, (point) => {
         ++contacts;
-        assert.ok(within.position(point, skin, radius(0.82)));
+        assert.ok(humanApproximation.position(point, skin, radius(0.82)));
       });
       assert.equal(contacts, 1);
-      assert.ok(within.size(gap, step));
+      assert.ok(humanApproximation.size(gap, step));
     }
   }
 });
@@ -80,13 +80,13 @@ test("the dorsal line keeps the ball tangent through the last sizing row to a ro
       assert.deepEqual(led.at(place, turn), foot.at(place, turn));
   for (let i = 69; i < 117; ++i) {
     const place = i / 100;
-    assert.ok(within.size(led.at(place, 90)[2], back(place)));
+    assert.ok(humanApproximation.size(led.at(place, 90)[2], back(place)));
     assert.deepEqual(led.at(place, 270), foot.at(place, 270));
   }
   const top = led.at(1.1, 90);
-  assert.ok(within.size(foot.at(1.1, 90)[2] - top[2], 2));
+  assert.ok(humanApproximation.size(foot.at(1.1, 90)[2] - top[2], 2));
   for (const step of [-1, 1])
-    assert.ok(within.size(led.over(V.add(top, [0, 0, step]), 1.1), step));
+    assert.ok(humanApproximation.size(led.over(AutoMovieGeometrySolidVector.add(top, [0, 0, step]), 1.1), step));
 });
 
 // Offset the fitted ellipse from the bone in both axes. Its top follows
@@ -106,7 +106,7 @@ function broadFoot(rise: (place: number) => number): IHumanLimbTube {
       const angle: number = Math.atan2(z - centre[2], x - centre[0]);
       const point: AutoMovieVector3Tuple = foot.at(place, angle * 180 / Math.PI);
       contact?.(point, centre);
-      return Math.hypot(x - centre[0], z - centre[2]) - V.distance(point, centre);
+      return Math.hypot(x - centre[0], z - centre[2]) - AutoMovieGeometrySolidVector.distance(point, centre);
     },
   };
   return foot;
@@ -175,29 +175,29 @@ test("a broad offset forefoot stays convex through both sides and reports the sa
     let chord: AutoMovieVector3Tuple | undefined;
     for (let turn: number = 5; turn <= 180; turn += 5) {
       const point: AutoMovieVector3Tuple = led.at(place, turn);
-      const next: AutoMovieVector3Tuple = V.sub(point, previous);
+      const next: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(point, previous);
       assert.ok(next[0] < 0);
       assert.ok(turn <= 90 ? next[2] > 0 : next[2] < 0);
       if (chord) assert.ok(chord[0] * next[2] > chord[2] * next[0]);
       previous = point;
       chord = next;
       if (turn === 180) continue;
-      const ray: AutoMovieVector3Tuple = V.sub(point, centre);
-      assert.ok(within.size(Math.hypot(ray[0] / width, ray[2] / height), 1));
+      const ray: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(point, centre);
+      assert.ok(humanApproximation.size(Math.hypot(ray[0] / width, ray[2] / height), 1));
       const angle: number = turn * Math.PI / 180;
-      assert.ok(within.direction(ray, [Math.cos(angle), 0, Math.sin(angle)]));
+      assert.ok(humanApproximation.direction(ray, [Math.cos(angle), 0, Math.sin(angle)]));
       for (const step of [-0.25, 0.25]) {
         // Move along the ray and out of the section plane. Only the
         // radial component contributes to the clearance.
-        const query: AutoMovieVector3Tuple = V.add(V.add(point, V.scale(ray, step)), [0, 2, 0]);
+        const query: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(AutoMovieGeometrySolidVector.add(point, AutoMovieGeometrySolidVector.scale(ray, step)), [0, 2, 0]);
         let contacts: number = 0;
         const gap: number = led.over(query, place, (skin, middle) => {
           ++contacts;
           assert.deepEqual(middle, centre);
-          assert.ok(within.position(skin, point, height));
+          assert.ok(humanApproximation.position(skin, point, height));
         });
         assert.equal(contacts, 1);
-        assert.ok(within.size(gap, V.norm(ray) * step));
+        assert.ok(humanApproximation.size(gap, AutoMovieGeometrySolidVector.norm(ray) * step));
         assert.ok(Object.is(led.over(query, place), gap));
       }
     }
@@ -205,9 +205,9 @@ test("a broad offset forefoot stays convex through both sides and reports the sa
   }
   for (const turn of [0, 180]) {
     const side: AutoMovieVector3Tuple = led.at(1.1141, turn);
-    assert.ok(within.direction(
-      V.sub(side, led.at(1.1141, turn - 0.01)),
-      V.sub(led.at(1.1141, turn + 0.01), side),
+    assert.ok(humanApproximation.direction(
+      AutoMovieGeometrySolidVector.sub(side, led.at(1.1141, turn - 0.01)),
+      AutoMovieGeometrySolidVector.sub(led.at(1.1141, turn + 0.01), side),
     ));
   }
 });
@@ -243,8 +243,8 @@ test("tilted forefoot relief keeps both side tangents and inherited dorsal turns
     fitted.over(top, place, (_, middle) => { centre = middle; });
     assert.ok(centre);
     assert.deepEqual(fitted.over.centre?.(place), centre);
-    const depth: number = V.distance(top, centre);
-    const scale: number = V.distance(led.at(place, 90), centre) / depth;
+    const depth: number = AutoMovieGeometrySolidVector.distance(top, centre);
+    const scale: number = AutoMovieGeometrySolidVector.distance(led.at(place, 90), centre) / depth;
     assert.ok(scale > 0 && scale < 1);
     for (const edge of [0, 180]) {
       const sense: number = edge === 0 ? 1 : -1;
@@ -252,21 +252,21 @@ test("tilted forefoot relief keeps both side tangents and inherited dorsal turns
       for (const step of [0.01, 0.001, 0.0001]) {
         const from: AutoMovieVector3Tuple = fitted.at(place, edge - sense * step);
         const to: AutoMovieVector3Tuple = led.at(place, edge + sense * step);
-        assert.ok(within.direction(V.sub(start, from), V.sub(to, start)), `${place} at ${edge} +/-${step}`);
+        assert.ok(humanApproximation.direction(AutoMovieGeometrySolidVector.sub(start, from), AutoMovieGeometrySolidVector.sub(to, start)), `${place} at ${edge} +/-${step}`);
       }
     }
     for (let turn: number = 1; turn < 180; ++turn) {
       const skin: AutoMovieVector3Tuple = led.at(place, turn);
-      const ray: AutoMovieVector3Tuple = V.sub(skin, centre);
+      const ray: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(skin, centre);
       const angle: number = turn * Math.PI / 180;
-      const out: AutoMovieVector3Tuple = V.combine([[Math.cos(angle), side], [Math.sin(angle), front]]);
-      assert.ok(V.dot(ray, out) > 0 && within.direction(ray, out));
+      const out: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([[Math.cos(angle), side], [Math.sin(angle), front]]);
+      assert.ok(AutoMovieGeometrySolidVector.dot(ray, out) > 0 && humanApproximation.direction(ray, out));
       for (const step of [-1, 1]) {
-        const gap: number = led.over(V.add(skin, V.scale(out, step)), place, (point, middle) => {
+        const gap: number = led.over(AutoMovieGeometrySolidVector.add(skin, AutoMovieGeometrySolidVector.scale(out, step)), place, (point, middle) => {
           assert.deepEqual(middle, centre);
-          assert.ok(within.position(point, skin, depth));
+          assert.ok(humanApproximation.position(point, skin, depth));
         });
-        assert.ok(within.size(gap, step));
+        assert.ok(humanApproximation.size(gap, step));
       }
     }
     // Follow material points. Their bearings change when depth changes.
@@ -274,16 +274,16 @@ test("tilted forefoot relief keeps both side tangents and inherited dorsal turns
     const mapped: AutoMovieVector3Tuple[] = [];
     for (let turn: number = 70; turn <= 130; turn += 10) {
       const point: AutoMovieVector3Tuple = fitted.at(place, turn);
-      const ray: AutoMovieVector3Tuple = V.sub(point, centre);
-      const up: number = V.dot(ray, front);
-      const after: number = Math.atan2(scale * up, V.dot(ray, side)) * 180 / Math.PI;
+      const ray: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(point, centre);
+      const up: number = AutoMovieGeometrySolidVector.dot(ray, front);
+      const after: number = Math.atan2(scale * up, AutoMovieGeometrySolidVector.dot(ray, side)) * 180 / Math.PI;
       const skin: AutoMovieVector3Tuple = led.at(place, after);
-      assert.ok(within.position(skin, V.add(point, V.scale(front, (scale - 1) * up)), depth));
+      assert.ok(humanApproximation.position(skin, AutoMovieGeometrySolidVector.add(point, AutoMovieGeometrySolidVector.scale(front, (scale - 1) * up)), depth));
       raw.push(point);
       mapped.push(skin);
     }
-    const bend = (points: AutoMovieVector3Tuple[], i: number): number => V.dot(along, V.cross(
-      V.sub(points[i]!, points[i - 1]!), V.sub(points[i + 1]!, points[i]!),
+    const bend = (points: AutoMovieVector3Tuple[], i: number): number => AutoMovieGeometrySolidVector.dot(along, AutoMovieGeometrySolidVector.cross(
+      AutoMovieGeometrySolidVector.sub(points[i]!, points[i - 1]!), AutoMovieGeometrySolidVector.sub(points[i + 1]!, points[i]!),
     ));
     for (let i: number = 1; i < raw.length - 1; ++i)
       assert.ok(bend(raw, i) * bend(mapped, i) > 0);

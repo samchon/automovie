@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { requireRecoveryValue } from "../internal/test/requireRecoveryValue";
-import { AutoMovieRecoveryHumanPhoto as Photo } from "./AutoMovieRecoveryHumanPhoto";
+import { AutoMovieRecoveryHumanPhoto } from "./AutoMovieRecoveryHumanPhoto";
 
-const view: Photo.IProjectionView = {
+const view: AutoMovieRecoveryHumanPhoto.IProjectionView = {
   width: 10, height: 8,
   pose: { rotation: [1, 0, 0, 0, -1, 0, 0, 0, -1], translation: [0, 0, 4] },
   camera: {
@@ -18,8 +18,8 @@ const view: Photo.IProjectionView = {
 };
 
 test("keeps the same observed sites at unequal depths and never treats confidence as a weight", () => {
-  const candidate: Photo.IProjectionCandidate = { visible: new Map([["a", [0, 0, 0]], ["b", [1, 1, 2]]]) };
-  const result = requireRecoveryValue(Photo.project(view, candidate));
+  const candidate: AutoMovieRecoveryHumanPhoto.IProjectionCandidate = { visible: new Map([["a", [0, 0, 0]], ["b", [1, 1, 2]]]) };
+  const result = requireRecoveryValue(AutoMovieRecoveryHumanPhoto.project(view, candidate));
   // The second site has ray (1/2,-1/2), where skew removes one pixel from x.
   assert.deepEqual(result.sites.get("b")?.pixel, [8, 2]);
   assert.equal(result.sites.get("b")?.confidence, 0);
@@ -30,35 +30,35 @@ test("keeps the same observed sites at unequal depths and never treats confidenc
     const visible = new Map(candidate.visible);
     if (point) visible.set("b", point);
     else visible.delete("b");
-    const { success, value } = Photo.project(view, { visible });
+    const { success, value } = AutoMovieRecoveryHumanPhoto.project(view, { visible });
     assert.ok(!success);
     // The first site stays exact whatever happens to the second.
     assert.equal(value?.sites.get("a")?.errorPx, 0);
     // Only a point that leaves the picture still has a pixel.
     assert.equal(value?.sites.has("b"), point !== undefined && point[2] < 4);
   }
-  assert.ok(!Photo.project({ ...view, camera: { ...view.camera, focalPx: [0, 10] } }, candidate).success);
-  assert.ok(!Photo.project({ ...view, pose: { ...view.pose, rotation: [1, 0, 0, 0, 1, 0, 0, 0, -1] } }, candidate).success);
+  assert.ok(!AutoMovieRecoveryHumanPhoto.project({ ...view, camera: { ...view.camera, focalPx: [0, 10] } }, candidate).success);
+  assert.ok(!AutoMovieRecoveryHumanPhoto.project({ ...view, pose: { ...view.pose, rotation: [1, 0, 0, 0, 1, 0, 0, 0, -1] } }, candidate).success);
 });
 
 test("only an observed occlusion can exclude a pixel and empty support supplies no score", () => {
   const visible = new Map<string, never>();
   const mask = new Uint8Array(80).fill(255);
   const rendered = new Uint8Array(80);
-  const empty = requireRecoveryValue(Photo.project({ ...view, visible, mask }, { visible, mask: rendered }));
+  const empty = requireRecoveryValue(AutoMovieRecoveryHumanPhoto.project({ ...view, visible, mask }, { visible, mask: rendered }));
   assert.equal(empty.iou, null);
   assert.equal(empty.rmsPx, null);
   mask.set([0, 1, 1, 0]);
   rendered.set([0, 0, 1, 1, 1]);
   const support = { ...view, visible, mask };
-  const score = requireRecoveryValue(Photo.project(support, { visible, mask: rendered }));
+  const score = requireRecoveryValue(AutoMovieRecoveryHumanPhoto.project(support, { visible, mask: rendered }));
   assert.equal(score.validPixels, 4);
   assert.equal(score.intersection, 1);
   assert.equal(score.union, 3);
   assert.equal(score.iou, 1 / 3);
-  const single = Photo.project(support, { visible });
+  const single = AutoMovieRecoveryHumanPhoto.project(support, { visible });
   assert.ok(!single.success);
   assert.equal(single.value?.iou, null);
   rendered[1] = 255;
-  assert.ok(!Photo.project(support, { visible, mask: rendered }).success);
+  assert.ok(!AutoMovieRecoveryHumanPhoto.project(support, { visible, mask: rendered }).success);
 });

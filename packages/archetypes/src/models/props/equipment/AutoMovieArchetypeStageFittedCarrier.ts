@@ -10,7 +10,7 @@ import { STAGE_FITTED_CARRIER_COLORS } from "../../../internal/stage-prop-geomet
 import { STAGE_FITTED_CARRIER_REFERENCE } from "../../../internal/stage-prop-geometry/STAGE_FITTED_CARRIER_REFERENCE";
 import { createStageFittedCarrierArchetype } from "../../../internal/stage-prop-geometry/createStageFittedCarrierArchetype";
 import { declareStageFittedCarrierPart } from "../../../internal/stage-prop-geometry/declareStageFittedCarrierPart";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A carrier fitted to the padded two-handed sword. */
 export namespace AutoMovieArchetypeStageFittedCarrier {
@@ -96,7 +96,7 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
 
   /** The sword the carrier is made for and its scene identity. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, Detail.IOptions {
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Mass of the complete prop in kilograms. */
     mass: number;

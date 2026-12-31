@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IMirror } from "./IMirror";
@@ -16,7 +16,7 @@ export function mirrorLean(
     readonly hand: IMirror["hand"];
     readonly signs: Pick<IAutoMovieVector3, "y">;
   },
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
 ): number {
   return segments.includes("heading") ? hand * signs.y : hand;
 }

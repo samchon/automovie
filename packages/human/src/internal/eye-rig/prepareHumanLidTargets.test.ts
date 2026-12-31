@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryMeshInspectionOperations,
-  AutoMovieGeometryRigPoseOperations as RigPose,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryRigPoseOperations,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieMeshMorphTarget } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -38,13 +38,13 @@ test.each([8, 16])("Test a shared fold correction without losing eyelid closure 
   // Two concentric edges form a margin. The globe centre is the origin.
   for (let s = 0; s < stations; ++s) {
     const angle = 2 * Math.PI * (s + 0.5) / stations;
-    const ray = V.unit([1, -0.4 * AutoMovieGeometryMath.sin(angle), -0.8 * AutoMovieGeometryMath.cos(angle)])!;
+    const ray = AutoMovieGeometrySolidVector.unit([1, -0.4 * AutoMovieGeometryMath.sin(angle), -0.8 * AutoMovieGeometryMath.cos(angle)])!;
     const a = 2 * s;
     const b = 2 * ((s + 1) % stations);
     triangles.push(a, a + 1, b, b, a + 1, b + 1);
     for (const row of [0, 1]) {
       const gap = 0.0003 + row * thickness;
-      points.set(a + row, { rest: V.scale(ray, radius + gap), gap, turn: [0, 0, 0], lift: 0 });
+      points.set(a + row, { rest: AutoMovieGeometrySolidVector.scale(ray, radius + gap), gap, turn: [0, 0, 0], lift: 0 });
       coordinates.push(0, s, 2 * Math.PI * front * row);
     }
   }
@@ -63,28 +63,28 @@ test.each([8, 16])("Test a shared fold correction without losing eyelid closure 
     for (const [v, { rest: [x, y, z] }] of points) closed.set(v, [x, y * (1 - squint), z]);
     const globe = (z: number) => radius + 0.0004 * (1 + z * gaze);
     const shifts = match(points, closed, (_x, _y, z) => { ++calls; return globe(z); }, blink);
-    const met = (v: number) => V.add(closed.get(v)!, shifts.get(v)!);
+    const met = (v: number) => AutoMovieGeometrySolidVector.add(closed.get(v)!, shifts.get(v)!);
     for (let s = 0; s < stations / 2; ++s) {
       const a = 2 * s;
       const b = 2 * (stations - s - 1);
       const lining = met(a);
       const skin = met(a + 1);
-      const direction = V.unit(lining)!;
-      const shift = V.scale(direction, 0.6 * thickness);
-      const moved = V.add(lining, shift);
-      const separation = V.sub(V.add(skin, shift), moved);
-      assert.ok(V.norm(V.sub(separation, V.sub(skin, lining))) < 1e-12);
-      assert.ok(Math.abs(V.dot(separation, direction) - thickness) < 1e-12);
-      assert.ok(V.norm(moved) > globe(direction[2]));
+      const direction = AutoMovieGeometrySolidVector.unit(lining)!;
+      const shift = AutoMovieGeometrySolidVector.scale(direction, 0.6 * thickness);
+      const moved = AutoMovieGeometrySolidVector.add(lining, shift);
+      const separation = AutoMovieGeometrySolidVector.sub(AutoMovieGeometrySolidVector.add(skin, shift), moved);
+      assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(separation, AutoMovieGeometrySolidVector.sub(skin, lining))) < 1e-12);
+      assert.ok(Math.abs(AutoMovieGeometrySolidVector.dot(separation, direction) - thickness) < 1e-12);
+      assert.ok(AutoMovieGeometrySolidVector.norm(moved) > globe(direction[2]));
       // Opposed displacements turn the strip over. A shared displacement
       // alone cannot close the opening between the two margins either.
-      const along = V.sub(met(s === 0 ? a + 2 : a - 2), lining);
-      const normal = V.cross(along, separation);
-      const opposed = V.sub(V.sub(skin, shift), moved);
-      assert.ok(V.dot(normal, V.cross(along, opposed)) < 0);
-      assert.ok(V.norm(V.sub(closed.get(a)!, closed.get(b)!)) > 0.0001);
-      assert.ok(V.norm(V.sub(met(b), lining)) < 1e-9);
-      assert.ok(V.norm(V.sub(met(b + 1), skin)) < 1e-9);
+      const along = AutoMovieGeometrySolidVector.sub(met(s === 0 ? a + 2 : a - 2), lining);
+      const normal = AutoMovieGeometrySolidVector.cross(along, separation);
+      const opposed = AutoMovieGeometrySolidVector.sub(AutoMovieGeometrySolidVector.sub(skin, shift), moved);
+      assert.ok(AutoMovieGeometrySolidVector.dot(normal, AutoMovieGeometrySolidVector.cross(along, opposed)) < 0);
+      assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(closed.get(a)!, closed.get(b)!)) > 0.0001);
+      assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(met(b), lining)) < 1e-9);
+      assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(met(b + 1), skin)) < 1e-9);
     }
     return shifts;
   };
@@ -286,8 +286,8 @@ test("Limit eyelid scratch storage and gain validation to the active support —
   assert.ok(leftLids.length > 0, "expected left driven lid targets");
   assert.ok(rightLids.length > 0, "expected right driven lid targets");
 
-  const evaluate: (posed: ReturnType<RigPose.IRigPoser["pose"]>) => readonly number[] =
-    RigPose.prepareShapeWeights(driven, skin.poser);
+  const evaluate: (posed: ReturnType<AutoMovieGeometryRigPoseOperations.IRigPoser["pose"]>) => readonly number[] =
+    AutoMovieGeometryRigPoseOperations.prepareShapeWeights(driven, skin.poser);
   const restWeights: readonly number[] = evaluate(skin.poser.rest);
   assert.deepEqual(
     driven.map(({ name }, i): [string, number] => [name, restWeights[i]!]).filter(([, weight]): boolean => weight !== 0),

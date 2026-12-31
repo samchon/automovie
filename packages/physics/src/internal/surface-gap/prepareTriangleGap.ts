@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryMeshSeparationOperations as Mesh,
-  AutoMovieGeometrySurfaceTreeOperations as Tree,
+  AutoMovieGeometryMeshSeparationOperations,
+  AutoMovieGeometrySurfaceTreeOperations,
 } from "@automovie/geometry";
 
 import { upperHypot3 } from "../clearance/upperHypot3";
@@ -18,8 +18,7 @@ export function prepareTriangleGap(): (
   const first = new Float64Array(9);
   const second = new Float64Array(9);
   const scratch = new Float64Array(3);
-  const crossed = new Float64Array(12);
-  const witness: Mesh.IMeshGapWitness = {
+  const witness: AutoMovieGeometryMeshSeparationOperations.IMeshGapWitness = {
     kind: 0, i: 0, j: 0, k: 0, l: 0, s0: 0, s1: 0, s2: 0,
   };
   function component(axis: number): number {
@@ -43,21 +42,25 @@ export function prepareTriangleGap(): (
       second[i] = b[i]! - a[i % 3]!;
       size = Math.max(size, Math.abs(first[i]!), Math.abs(second[i]!));
     }
-    if (!(size > 0 && size < Infinity)) return 0;
+    // The difference of two distant corners can overflow.
+    if (size === 0 || size === Infinity) return 0;
     for (let i = 0; i < 9; ++i) {
       first[i] = first[i]! / size;
       second[i] = second[i]! / size;
     }
-    if (overlapping && Tree.crossTriangles(first, 0, second, 0, crossed)) return 0;
-    const squared = Mesh.measureTrianglePairGap(first, second, scratch, witness);
-    if (!(squared > 0 && squared < Infinity)) return 0;
+    // Any edge that goes through ends the question, wherever it does so.
+    if (overlapping && AutoMovieGeometrySurfaceTreeOperations.crossTriangles(first, 0, second, 0)) return 0;
+    const squared = AutoMovieGeometryMeshSeparationOperations.measureTrianglePairGap(first, second, scratch, witness);
+    // Without a nearest feature the witness suggests no direction.
+    if (squared === 0 || squared === Infinity) return 0;
     const x = component(0), y = component(1), z = component(2);
     const scale = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
-    if (!(scale > 0 && scale < Infinity)) return 0;
+    if (scale === 0) return 0;
     const u = x / scale, v = y / scale, w = z / scale;
     const gap = -upperSum(support(a, u, v, w), support(b, -u, -v, -w));
-    if (!(gap > 0)) return 0;
-    return Math.max(0, AutoMovieGeometryMath.adjacentFloat64(gap / upperHypot3(u, v, w), false));
+    return gap > 0
+      ? Math.max(0, AutoMovieGeometryMath.adjacentFloat64(gap / upperHypot3(u, v, w), false))
+      : 0;
   };
 }
 

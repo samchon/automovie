@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { setDrawFault } from "../draw-faults/setDrawFault";
+import { numberNodeLinks } from "./numberNodeLinks";
 
 /**
  * Bind the nodes of a model to the links that move them, and return what writes one
@@ -30,10 +31,7 @@ export function prepareStagedNodes(
   ids: readonly string[],
   still: Float64Array,
 ): (root: Float64Array, frames: Float64Array) => void {
-  const links: Map<THREE.Object3D, number> = new Map([[object, 0]]);
-  for (const [number, id] of ids.entries())
-    for (const node of nodes.get(id) ?? [])
-      if (node !== object) links.set(node, id === ids[0] ? 0 : number);
+  const links: ReadonlyMap<THREE.Object3D, number> = numberNodeLinks(object, nodes, ids);
   const rests: readonly IPlace[] = ids.map((_, i): IPlace => place(still, i));
 
   const bound: INode[] = [];

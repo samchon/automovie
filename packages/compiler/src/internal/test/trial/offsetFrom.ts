@@ -1,4 +1,4 @@
-import { offsetFrom as shared } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type {
   IAutoMovieFrameOffset,
   IAutoMovieFrameReference,
@@ -11,4 +11,4 @@ export const offsetFrom: (
   from: IAutoMovieFrameReference,
   position: IAutoMovieVector3,
   rotation?: IAutoMovieQuaternion,
-) => IAutoMovieFrameOffset = shared;
+) => IAutoMovieFrameOffset = testInputs.offsetFrom;

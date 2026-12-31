@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeScenicShip as ScenicShip } from "../../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import type { AutoMovieArchetypeScenicShip } from "../../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import { benchStations } from "../../watercraft-geometry/benchStations";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartContact } from "../mechanism/IPartContact";
@@ -28,7 +28,7 @@ import { oarMembers } from "./oarMembers";
 export function shipOars(
   benches: number,
   size: ShipSize,
-  { benchSupport }: ScenicShip.IBuild,
+  { benchSupport }: AutoMovieArchetypeScenicShip.IBuild,
 ): IShipOutfit & Readonly<{ stands: readonly PartMeasure[] }> {
   const { freeboard, benchHeight, benchWidth, benchDepth, benchBoard } = size;
   const edge: PartMeasure = minus(times(0.5, size.beam), size.railRadius);
@@ -42,7 +42,7 @@ export function shipOars(
   const lockAt = (z: PartMeasure): PartMeasure => minus(front(z), size.lockAft);
 
   const height: PartMeasure = plus(freeboard, size.lock);
-  const names = (side: ScenicShip.Side, bench: string) => ({
+  const names = (side: AutoMovieArchetypeScenicShip.Side, bench: string) => ({
     sweep: `oarSweep-${side}-${bench}`,
     dip: `oarDip-${side}-${bench}`,
     feather: `oarFeather-${side}-${bench}`,

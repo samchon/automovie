@@ -7,8 +7,12 @@ import { GRADIENT_NOISE_3_BOUND } from "./GRADIENT_NOISE_3_BOUND";
 import { admitNoiseCoordinate } from "./admitNoiseCoordinate";
 import { fadeGradientNoise } from "./fadeGradientNoise";
 
-// Perlin 2002, "Improving Noise", with each corner's unit gradient drawn
-// uniformly on the sphere from the counter stream at the corner's lattice index.
+/**
+ * One octave of three-dimensional gradient noise.
+ *
+ * Perlin 2002, "Improving Noise", with each corner's unit gradient drawn
+ * uniformly on the sphere from the counter stream at the corner's lattice index.
+ */
 export function createGradientNoise3(
   seed: string,
 ): (x: number, y: number, z: number) => number {
@@ -16,17 +20,17 @@ export function createGradientNoise3(
   const radix: number = 2 * GRADIENT_NOISE_3_BOUND + 2;
   const scale: number = 2 / Math.sqrt(3);
 
-  // The dot product of corner (i, j, k)'s unit gradient with the offset
-  // (u, v, w) from it; the block's first word gives the gradient's height and
-  // its second the azimuth.
-  function corner(
-    i: number,
-    j: number,
-    k: number,
-    u: number,
-    v: number,
-    w: number,
-  ): number {
+  // The unit gradients at the corners of the cell read last, three numbers each,
+  // stepping along x first, then y, then z. Neighbouring points mostly share a
+  // cell, and drawing its eight gradients is most of the work.
+  const gradients: Float64Array = new Float64Array(24);
+  let lastI: number | null = null;
+  let lastJ: number | null = null;
+  let lastK: number | null = null;
+
+  // Draw the gradient of corner (i, j, k). The block's first word gives its
+  // height and the second its azimuth.
+  function draw(at: number, i: number, j: number, k: number): void {
     const block: [number, number, number, number] = random.block(
       ((i + GRADIENT_NOISE_3_BOUND) * radix + (j + GRADIENT_NOISE_3_BOUND)) *
         radix +
@@ -35,10 +39,15 @@ export function createGradientNoise3(
     const height: number = 1 - (2 * block[0]) / 4294967296;
     const azimuth: number = (block[1] / 4294967296) * 2 * Math.PI;
     const ring: number = Math.sqrt(Math.max(0, 1 - height * height));
+    gradients[at] = ring * cosBinary64(azimuth);
+    gradients[at + 1] = ring * sinBinary64(azimuth);
+    gradients[at + 2] = height;
+  }
+
+  // The dot product of a kept gradient with the offset (u, v, w) from its corner.
+  function corner(at: number, u: number, v: number, w: number): number {
     return (
-      ring * cosBinary64(azimuth) * u +
-        ring * sinBinary64(azimuth) * v +
-        height * w
+      gradients[at]! * u + gradients[at + 1]! * v + gradients[at + 2]! * w
     );
   }
   return (x: number, y: number, z: number): number => {
@@ -54,17 +63,24 @@ export function createGradientNoise3(
     const su: number = fadeGradientNoise(u);
     const sv: number = fadeGradientNoise(v);
     const sw: number = fadeGradientNoise(w);
+    if (i !== lastI || j !== lastJ || k !== lastK) {
+      for (let n: number = 0; n < 8; ++n)
+        draw(3 * n, i + (n & 1), j + ((n >> 1) & 1), k + (n >> 2));
+      lastI = i;
+      lastJ = j;
+      lastK = k;
+    }
 
     // Blend along x on each of the four edges, then along y, then along z.
-    function edge(dj: number, dk: number): number {
-      const a: number = corner(i, j + dj, k + dk, u, v - dj, w - dk);
-      const b: number = corner(i + 1, j + dj, k + dk, u - 1, v - dj, w - dk);
+    function edge(at: number, dj: number, dk: number): number {
+      const a: number = corner(at, u, v - dj, w - dk);
+      const b: number = corner(at + 3, u - 1, v - dj, w - dk);
       return a + su * (b - a);
     }
-    const e00: number = edge(0, 0);
-    const e10: number = edge(1, 0);
-    const e01: number = edge(0, 1);
-    const e11: number = edge(1, 1);
+    const e00: number = edge(0, 0, 0);
+    const e10: number = edge(6, 1, 0);
+    const e01: number = edge(12, 0, 1);
+    const e11: number = edge(18, 1, 1);
     const near: number = e00 + sv * (e10 - e00);
     const far: number = e01 + sv * (e11 - e01);
     const value: number = (near + sw * (far - near)) * scale;

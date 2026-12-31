@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
@@ -103,7 +103,7 @@ export function checkCurve(
       return report([...segments, "repeats", "count"], count, "A safe integer from 2 on");
     if (rise.length !== width)
       return report([...segments, "repeats", "rise"], rise.length, `${width} numbers, one for each component`);
-    const last = Cubic.curveKnotSecond(times, pieces, count - 1);
+    const last = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, pieces, count - 1);
     // Shifting by all earlier passes can overflow the time or displacement.
     if (overflowsBinary64(last))
       return report([...segments, "repeats", "count"], count, "A representable last second");

@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryQuaternion as Q } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { hypotBinary64 } from "../binary64/binary64Operations";
 import { prepareVertices } from "../convex-hull/planarHull/prepareVertices";
 import { outlineHull } from "../planar-outline/outlineHull";
@@ -45,30 +45,30 @@ export namespace sightCone {
   ): ICone {
     const lean = [Math.abs(axis.x), Math.abs(axis.y), Math.abs(axis.z)];
     const least: number = lean.indexOf(Math.min(...lean));
-    const right: IAutoMovieVector3 = V.normalize(
-      V.cross(
+    const right: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+      AutoMovieGeometryVector3.cross(
         { x: least === 0 ? 1 : 0, y: least === 1 ? 1 : 0, z: least === 2 ? 1 : 0 },
         axis,
       ),
     );
-    const up: IAutoMovieVector3 = V.cross(axis, right);
+    const up: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(axis, right);
     const rays: IAutoMovieVector3[] = ring(
       directions.map((direction) => {
-        const depth: number = V.dot(direction, axis);
+        const depth: number = AutoMovieGeometryVector3.dot(direction, axis);
         return {
-          x: V.dot(direction, right) / depth,
-          y: V.dot(direction, up) / depth,
-          ray: V.normalize(direction),
+          x: AutoMovieGeometryVector3.dot(direction, right) / depth,
+          y: AutoMovieGeometryVector3.dot(direction, up) / depth,
+          ray: AutoMovieGeometryVector3.normalize(direction),
         };
       }),
     ).map((corner) => corner.ray);
     const planes: IAutoMovieVector3[] = rays.flatMap((ray, index) => {
-      const normal: IAutoMovieVector3 = V.cross(
+      const normal: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(
         ray,
         rays[(index + 1) % rays.length]!,
       );
-      const sine: number = V.length(normal);
-      return sine > PARALLEL ? [V.scale(normal, 1 / sine)] : [];
+      const sine: number = AutoMovieGeometryVector3.length(normal);
+      return sine > PARALLEL ? [AutoMovieGeometryVector3.scale(normal, 1 / sine)] : [];
     });
     return { rays, planes };
   }
@@ -84,12 +84,12 @@ export namespace sightCone {
     for (const plane of portal.planes) {
       rays = rays.flatMap((ray, index) => {
         const next: IAutoMovieVector3 = rays[(index + 1) % rays.length]!;
-        const here: number = V.dot(ray, plane);
-        const there: number = V.dot(next, plane);
+        const here: number = AutoMovieGeometryVector3.dot(ray, plane);
+        const there: number = AutoMovieGeometryVector3.dot(next, plane);
         const kept: IAutoMovieVector3[] = here >= -SLACK ? [ray] : [];
         if ((here >= -SLACK) !== (there >= -SLACK)) {
           const at: number = Math.min(1, Math.max(0, here / (here - there)));
-          kept.push(V.normalize(V.addScaled(V.scale(ray, 1 - at), next, at)));
+          kept.push(AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.scale(ray, 1 - at), next, at)));
         }
         return kept;
       });
@@ -105,7 +105,7 @@ export namespace sightCone {
     if (outer === null) return true;
     if (inner === null) return false;
     return inner.rays.every((ray) =>
-      outer.planes.every((plane) => V.dot(ray, plane) >= -2 * SLACK),
+      outer.planes.every((plane) => AutoMovieGeometryVector3.dot(ray, plane) >= -2 * SLACK),
     );
   }
 
@@ -116,7 +116,7 @@ export namespace sightCone {
   ): boolean {
     if (cone === null) return true;
     if (cone.rays.length === 0) return false;
-    return cone.planes.every((plane) => V.dot(unitDirection, plane) >= -SLACK);
+    return cone.planes.every((plane) => AutoMovieGeometryVector3.dot(unitDirection, plane) >= -SLACK);
   }
 
   /**
@@ -133,9 +133,9 @@ export namespace sightCone {
     const outline: IAutoMovieVector2[] = ring(
       portal.profile === undefined ? face.outline : outlineHull(portal.profile),
     );
-    const eye: IAutoMovieVector3 = Q.rotateVector(
-      Q.inverse(face.rotation),
-      V.subtract(camera, face.origin),
+    const eye: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+      AutoMovieGeometryQuaternion.inverse(face.rotation),
+      AutoMovieGeometryVector3.subtract(camera, face.origin),
     );
     let gap: number = Math.abs(eye.z) - face.thickness;
     let axis: IAutoMovieVector3 = { x: 0, y: 0, z: eye.z > 0 ? -1 : 1 };
@@ -161,10 +161,10 @@ export namespace sightCone {
         z: z - eye.z,
       })),
     );
-    if (gap <= SLACK * Math.max(...directions.map(V.length))) return null;
+    if (gap <= SLACK * Math.max(...directions.map(AutoMovieGeometryVector3.length))) return null;
     return build(
-      directions.map((direction) => Q.rotateVector(face.rotation, direction)),
-      Q.rotateVector(face.rotation, axis),
+      directions.map((direction) => AutoMovieGeometryQuaternion.rotateVector(face.rotation, direction)),
+      AutoMovieGeometryQuaternion.rotateVector(face.rotation, axis),
     );
   }
 

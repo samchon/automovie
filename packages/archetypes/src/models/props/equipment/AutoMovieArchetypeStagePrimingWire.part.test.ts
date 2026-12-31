@@ -4,12 +4,12 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeStagePrimingWire as PrimingWire } from "./AutoMovieArchetypeStagePrimingWire";
+import { AutoMovieArchetypeStagePrimingWire } from "./AutoMovieArchetypeStagePrimingWire";
 
 test("stands a priming wire along +Y with its ring at the foot and point on top", () => {
-  const part = PrimingWire.part();
+  const part = AutoMovieArchetypeStagePrimingWire.part();
   assertObjectPart(part, {
-    kg: PrimingWire.REFERENCE.mass!,
+    kg: AutoMovieArchetypeStagePrimingWire.REFERENCE.mass!,
     tolerance: 2e-3,
   });
   assert.deepEqual(Object.keys(part.sites!).sort(), ["face", "grip"]);
@@ -17,7 +17,7 @@ test("stands a priming wire along +Y with its ring at the foot and point on top"
 
 test("places grip across the ring and face at the sharpened tip", () =>
   readObjects(
-    { wire: PrimingWire.part({ length: 0.28, ring: 0.03, wire: 0.004 }) },
+    { wire: AutoMovieArchetypeStagePrimingWire.part({ length: 0.28, ring: 0.03, wire: 0.004 }) },
     ({ site }) => {
       assertTriple(site("wire", "grip").at, [0, 0.015, 0], "grip");
       assertTriple(site("wire", "grip").out, [1, 0, 0], "grip out");

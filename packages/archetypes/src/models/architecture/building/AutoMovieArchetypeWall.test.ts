@@ -10,9 +10,9 @@ import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDe
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypePart as Part } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeSketch as Sketch } from "../../core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeSketch } from "../../core/AutoMovieArchetypeSketch";
 import { AutoMovieArchetypeWall } from "./AutoMovieArchetypeWall";
 
 for (const kind of ["low", "full"] as const)
@@ -85,7 +85,7 @@ const masonry = {
 test("selects only the block inside each breach and reports a miss", () => {
   const hit = (centre: number) => AutoMovieGeometryModel.assemblePart({
     id: "wall",
-    root: Part.use(AutoMovieArchetypeWall.part({
+    root: AutoMovieArchetypePart.use(AutoMovieArchetypeWall.part({
       ...masonry, breach: { ...masonry.breach, centre },
     })),
   });
@@ -123,7 +123,7 @@ test("binds the courses and the sites to the same length and height", () => {
     ...masonry, length: { dimension: "span" }, height: { dimension: "rise" },
   });
   const fixture = openPartFixture({
-    wall: Part.use(part, {
+    wall: AutoMovieArchetypePart.use(part, {
       draw: { family: "masonry", units: { span: "m", rise: "m" }, fixed: { span: 1.5, rise: 0.75 } },
     }),
   });
@@ -144,7 +144,7 @@ test("releases a single block at the calibrated energy in either detail", () => 
   const compiler = new AutoMovieCompiler();
   try {
     for (const detail of ["low", "high"] as const) {
-      const declaration = Part.model(detail, Part.use(AutoMovieArchetypeWall.part(masonry), { detail }));
+      const declaration = AutoMovieArchetypePart.model(detail, AutoMovieArchetypePart.use(AutoMovieArchetypeWall.part(masonry), { detail }));
       const publication = requireArchetypeFixture(compiler.model.compile(declaration));
       const reader = requireArchetypeFixture(
         compiler.model.prepare(publication, { tables: ["broken"], sites: [] }),
@@ -170,7 +170,7 @@ test("reports absent calibration rather than assuming a fracture energy", () => 
   // The compiler resolves limits before geometry assembles the bound tree.
   const compiler = new AutoMovieCompiler();
   try {
-    const result = compiler.model.compile(Part.model("wall", Part.use(part)));
+    const result = compiler.model.compile(AutoMovieArchetypePart.model("wall", AutoMovieArchetypePart.use(part)));
     assert.equal(result.success, false);
     assert.ok(result.errors.some((finding) => finding.segments.includes("fractureEnergy")));
   } finally {
@@ -226,7 +226,7 @@ for (const [span, rise, seed] of [[1.6, 0.6, 13], [2.8, 1.2, 23]] as const)
     const half = span / 2;
     const end = half + 2 * radius;
     const bottom = -rise / 2;
-    const arch = (at: number) => Sketch.section(at, [
+    const arch = (at: number) => AutoMovieArchetypeSketch.section(at, [
       { point: [-end, bottom], corner: true },
       { point: [-half, bottom], corner: true },
       { point: [-0.75 * half, 0] },
@@ -237,17 +237,17 @@ for (const [span, rise, seed] of [[1.6, 0.6, 13], [2.8, 1.2, 23]] as const)
       { point: [end, -bottom], corner: true },
       { point: [-end, -bottom], corner: true },
     ]);
-    const lintel = Sketch.loft([arch(-radius), arch(radius)], {
+    const lintel = AutoMovieArchetypeSketch.loft([arch(-radius), arch(radius)], {
       type: "straight", origin: { x: 0, y: 0, z: 0 },
       u: { x: 1, y: 0, z: 0 }, v: { x: 0, y: 1, z: 0 },
     });
-    const ring = (y: number, r: number) => Sketch.section(y, [
+    const ring = (y: number, r: number) => AutoMovieArchetypeSketch.section(y, [
       { point: [r, 0] }, { point: [0, r] }, { point: [-r, 0] }, { point: [0, -r] },
     ]);
-    const shaft = Sketch.loft([
+    const shaft = AutoMovieArchetypeSketch.loft([
       ring(-spring / 2, radius), ring(0, 0.11), ring(spring / 2, radius),
     ]);
-    const high = Detail.apply(low, {
+    const high = AutoMovieArchetypeDetail.apply(low, {
       detail: "high",
       drawings: [
         { part: "lintel", form: lintel },

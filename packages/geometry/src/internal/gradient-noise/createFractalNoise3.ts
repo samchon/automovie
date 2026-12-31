@@ -1,31 +1,23 @@
-import type { IAutoMovieRandom } from "@automovie/interface";
-
-import { powBinary64 } from "../binary64/binary64Operations";
-import { createRandom } from "../counter-random/createRandom";
 import { GRADIENT_NOISE_3_BOUND } from "./GRADIENT_NOISE_3_BOUND";
 import { admitNoiseCoordinate } from "./admitNoiseCoordinate";
-import { admitNoiseOctaves } from "./admitNoiseOctaves";
 import { createGradientNoise3 } from "./createGradientNoise3";
+import { prepareNoiseOctaves } from "./prepareNoiseOctaves";
 
+/**
+ * Octaves of three-dimensional gradient noise, each twice as fine and
+ * `roughness` times as high as the one before, over the sum of their amplitudes.
+ */
 export function createFractalNoise3(
   seed: string,
   octaves: number,
   roughness: number,
 ): (x: number, y: number, z: number) => number {
-  admitNoiseOctaves(octaves, roughness);
-  const base: IAutoMovieRandom = createRandom(seed);
-  const layers: ((x: number, y: number, z: number) => number)[] = [];
-  let total: number = 0;
-  for (let o: number = 0, amplitude: number = 1; o < octaves; ++o) {
-    layers.push(
-      createGradientNoise3(
-        o === 0 ? base.seed : base.stream("octave", String(o)).seed,
-      ),
-    );
-    total += amplitude;
-    amplitude *= roughness;
-  }
-  const finest: number = powBinary64(2, octaves - 1);
+  const { layers, total, finest } = prepareNoiseOctaves(
+    seed,
+    octaves,
+    roughness,
+    createGradientNoise3,
+  );
   return (x: number, y: number, z: number): number => {
     admitNoiseCoordinate("x", x, finest, GRADIENT_NOISE_3_BOUND);
     admitNoiseCoordinate("y", y, finest, GRADIENT_NOISE_3_BOUND);

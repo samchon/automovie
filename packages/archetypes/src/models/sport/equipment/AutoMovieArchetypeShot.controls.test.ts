@@ -7,14 +7,14 @@ import { assertPieceColors } from "../../../internal/test/archetypes/assertPiece
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeSketch as Sketch } from "../../core/AutoMovieArchetypeSketch";
-import { AutoMovieArchetypeShot as Shot } from "./AutoMovieArchetypeShot";
+import { AutoMovieArchetypeSketch } from "../../core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeShot } from "./AutoMovieArchetypeShot";
 
 test("draws the supplied shoulder while retaining the measured spherical shot", () => {
-  const drawing = Sketch.revolve([
+  const drawing = AutoMovieArchetypeSketch.revolve([
     { x: 0, y: -0.06 }, { x: 0.06, y: 0 }, { x: 0.045, y: 0.031 }, { x: 0, y: 0.06 },
   ]);
-  const part = Shot.part({
+  const part = AutoMovieArchetypeShot.part({
     color: "#124563",
     diameter: 0.12, massKg: 6.75, material: "steel", drawing,
   });

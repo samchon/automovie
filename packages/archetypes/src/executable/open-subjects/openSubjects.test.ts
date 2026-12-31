@@ -1,4 +1,4 @@
-import { AutoMovieGeometryModel, AutoMovieGeometryMeshRayQueryOperations as Rays } from "@automovie/geometry";
+import { AutoMovieGeometryModel, AutoMovieGeometryMeshRayQueryOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMoviePartAssembly,
@@ -8,7 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypePart as A } from "../../index";
+import { AutoMovieArchetypePart } from "../../index";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 
@@ -63,7 +63,7 @@ function solid(
   shape: IAutoMoviePartLeaf.Shape,
   ports: IAutoMoviePartLeaf["ports"] = { base: port(0, 0) },
 ): IAutoMoviePartLeaf {
-  return A.leaf({ element: { shape, material: "wood", weight: { type: "density", kgPerM3: 1 } }, ports });
+  return AutoMovieArchetypePart.leaf({ element: { shape, material: "wood", weight: { type: "density", kgPerM3: 1 } }, ports });
 }
 
 function antler(length: number): IAutoMoviePartAssembly {
@@ -75,18 +75,18 @@ function antler(length: number): IAutoMoviePartAssembly {
     a: port(0, 0.06, 0, 1), b: port(0, 0.12, 0, -1),
     c: port(0, 0.18, 0, 1), d: port(0, 0.24, 0, -1),
   });
-  const pair = (inner: number, keys: string[]) => A.repeat(A.use(solid({
+  const pair = (inner: number, keys: string[]) => AutoMovieArchetypePart.repeat(AutoMovieArchetypePart.use(solid({
     type: "tube", segments: 24,
     stations: [{ y: 0, outer: 0.01, inner }, { y: length, outer: 0.01, inner }],
   })), keys.map((key) => ({ key })));
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "stem",
-    uses: { stem: A.use(stem), hollow: pair(0.005, ["a", "b"]), solid: pair(0, ["c", "d"]) },
+    uses: { stem: AutoMovieArchetypePart.use(stem), hollow: pair(0.005, ["a", "b"]), solid: pair(0, ["c", "d"]) },
     joins: {
-      a: A.fixed(A.ref("stem", "a"), A.ref("hollow", "base", "a")),
-      b: A.fixed(A.ref("stem", "b"), A.ref("hollow", "base", "b")),
-      c: A.fixed(A.ref("stem", "c"), A.ref("solid", "base", "c")),
-      d: A.fixed(A.ref("stem", "d"), A.ref("solid", "base", "d")),
+      a: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("stem", "a"), AutoMovieArchetypePart.ref("hollow", "base", "a")),
+      b: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("stem", "b"), AutoMovieArchetypePart.ref("hollow", "base", "b")),
+      c: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("stem", "c"), AutoMovieArchetypePart.ref("solid", "base", "c")),
+      d: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("stem", "d"), AutoMovieArchetypePart.ref("solid", "base", "d")),
     },
   });
 }
@@ -131,11 +131,11 @@ function shaker(neck: number): IAutoMoviePartAssembly {
     ],
   }));
   const cap = [rim, crown, ...bridges];
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "bottle",
-    uses: { bottle: A.use(bottle), ...Object.fromEntries(cap.map((part, i) => ["cap" + i, A.use(part)])) },
+    uses: { bottle: AutoMovieArchetypePart.use(bottle), ...Object.fromEntries(cap.map((part, i) => ["cap" + i, AutoMovieArchetypePart.use(part)])) },
     joins: Object.fromEntries(cap.map((_, i) =>
-      ["seat" + i, A.fixed(A.ref("bottle", "lip"), A.ref("cap" + i, "base"))])),
+      ["seat" + i, AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("bottle", "lip"), AutoMovieArchetypePart.ref("cap" + i, "base"))])),
   });
 }
 
@@ -146,20 +146,20 @@ function body(length: number): IAutoMoviePartAssembly {
   const limb = solid({ type: "box", width: length, height: 0.03, depth: 0.03 }, {
     left: port(-length / 2, 0), right: port(length / 2, 0),
   });
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "trunk",
     uses: {
-      trunk: A.use(trunk),
-      limb: A.repeat(A.use(limb), ["a", "b", "c", "d"].map((key) => ({ key }))),
+      trunk: AutoMovieArchetypePart.use(trunk),
+      limb: AutoMovieArchetypePart.repeat(AutoMovieArchetypePart.use(limb), ["a", "b", "c", "d"].map((key) => ({ key }))),
     },
     joins: {
-      bend: A.hinge(A.ref("trunk", "a"), A.ref("limb", "left", "a"), [0, 90]),
-      b: A.fixed(A.ref("trunk", "b"), A.ref("limb", "left", "b")),
-      c: A.fixed(A.ref("trunk", "c"), A.ref("limb", "right", "c")),
-      d: A.fixed(A.ref("trunk", "d"), A.ref("limb", "right", "d")),
+      bend: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("trunk", "a"), AutoMovieArchetypePart.ref("limb", "left", "a"), [0, 90]),
+      b: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("trunk", "b"), AutoMovieArchetypePart.ref("limb", "left", "b")),
+      c: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("trunk", "c"), AutoMovieArchetypePart.ref("limb", "right", "c")),
+      d: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("trunk", "d"), AutoMovieArchetypePart.ref("limb", "right", "d")),
     },
     controls: { bend: { joint: "bend" } },
-    ports: { tip: A.ref("limb", "right", "a") },
+    ports: { tip: AutoMovieArchetypePart.ref("limb", "right", "a") },
   });
 }
 
@@ -218,7 +218,7 @@ for (const [name, make, draft, first, next, pieces, edits] of [
           const meshes = scene.parts.map(({ id: part }) =>
             requireArchetypeFixture(reader.read({ type: "mesh", part, state: {} })).mesh);
           assert.equal(meshes.reduce((n, mesh) => n + openEdges(mesh), 0), 0);
-          const rays = meshes.map((mesh) => Rays.createMeshRayCaster(mesh));
+          const rays = meshes.map((mesh) => AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster(mesh));
           const { min, max } = fixture.extent(id);
           const volume = fixture.weigh(id).mass;
           if (name === "antler") {

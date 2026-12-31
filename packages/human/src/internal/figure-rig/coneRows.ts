@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRigRangeBy } from "@automovie/interface";
 
 import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
@@ -25,7 +25,7 @@ export function coneRows(
   const first = flexion.min;
   const last = flexion.max;
   const pole = swingDeg ?? 180;
-  const whole = swingDeg === undefined || swingDeg === null ? 0 : M.cos(M.radians(pole / 2));
+  const whole = swingDeg === undefined || swingDeg === null ? 0 : AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(pole / 2));
   // The cone is even. The same angle can be an opening switch, a
   // flexion endpoint and the input of both signed bounds.
   const widths = new Map<number, number>();
@@ -61,8 +61,8 @@ export function coneRows(
     if (at >= pole) return 0;
     const known = widths.get(at);
     if (known !== undefined) return known;
-    const half = M.cos(M.radians(at / 2));
-    const width = whole >= half ? 0 : 2 * M.degrees(M.acos(whole / half));
+    const half = AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(at / 2));
+    const width = whole >= half ? 0 : 2 * AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.acos(whole / half));
     widths.set(at, width);
     return width;
   }

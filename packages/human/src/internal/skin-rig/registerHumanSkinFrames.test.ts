@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieModelProducts } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -15,13 +15,13 @@ test("the shin follows the malleoli on both sides", (): void => {
   for (const [side, limb] of [[1, frames], [-1, leftFrames]] as const) {
     const [tibia, foot]: IAutoMovieHumanSegmentFrame[] = ["tibia", "foot"].map((name) => limb.get(name)!);
     // Seen along the shin, the lateral malleolus lies toward the outer side and the heel.
-    const outward: AutoMovieVector3Tuple = V.scale(tibia!.axes[2], side);
-    const plane = (axis: AutoMovieVector3Tuple): number => V.dot(outward, axis);
-    assert.ok(plane(V.scale(foot!.axes[2], side)) > 0);
+    const outward: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(tibia!.axes[2], side);
+    const plane = (axis: AutoMovieVector3Tuple): number => AutoMovieGeometrySolidVector.dot(outward, axis);
+    assert.ok(plane(AutoMovieGeometrySolidVector.scale(foot!.axes[2], side)) > 0);
     assert.ok(plane(foot!.axes[0]) < 0);
     // The malleoli, the shin and the third axis lie in one plane.
-    const malleoli: AutoMovieVector3Tuple = V.combine([[line[0], foot!.axes[0]], [side * line[1], foot!.axes[2]]]);
-    assert.ok(Math.abs(V.dot(V.cross(malleoli, tibia!.axes[1]), tibia!.axes[2])) < 1e-12);
+    const malleoli: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([[line[0], foot!.axes[0]], [side * line[1], foot!.axes[2]]]);
+    assert.ok(Math.abs(AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.cross(malleoli, tibia!.axes[1]), tibia!.axes[2])) < 1e-12);
   }
 });
 
@@ -74,8 +74,8 @@ for (const count of [16, 32])
       }
       for (const side of [length, length * 1e-8]) {
         const [x, y, z] = forearm(side).axes;
-        assert.ok(Math.abs(V.dot(y, z)) < 1e-12);
-        assert.ok(Math.abs(V.dot(V.cross(x, y), z) - 1) < 1e-12);
+        assert.ok(Math.abs(AutoMovieGeometrySolidVector.dot(y, z)) < 1e-12);
+        assert.ok(Math.abs(AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.cross(x, y), z) - 1) < 1e-12);
       }
     }
     assert.equal(rejected, count);

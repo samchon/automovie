@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedLayer,
@@ -24,20 +24,20 @@ export function readLayers(
   layers: readonly IAutoMovieStagingLayer[],
 ): readonly IAutoMovieResolvedLayer[] {
   const { report } = reading;
-  const layout: Reading.IRigLayout | null = bodyLayout(reading, body);
+  const layout: AutoMovieGeometryRigReadingOperations.IRigLayout | null = bodyLayout(reading, body);
   if (layout === null) return [];
   const seenIds: Set<string> = new Set<string>();
   return layers.flatMap((layer, number): readonly IAutoMovieResolvedLayer[] => {
-    const segments: Reading.ReadingPath = [...reader.segments, "layers", number];
+    const segments: AutoMovieGeometryRigReadingOperations.ReadingPath = [...reader.segments, "layers", number];
     const { id, on, parts, material, repose, patches = [], lays = [], by } = layer;
     if (seenIds.has(id))
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "duplicate", segments: [...segments, "id"], value: id, expected: "An id of its own",
         reason: `Two layers are called "${id}".`, fix: "Rename one of them.",
       });
     seenIds.add(id);
-    Reading.checkNumber(report, [...segments, "repose"], repose, { above: 0, most: 180, unit: "deg" });
-    const bearer: IAutoMovieResolvedRig.IFixed | null = Reading.readRigFrame(
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "repose"], repose, { above: 0, most: 180, unit: "deg" });
+    const bearer: IAutoMovieResolvedRig.IFixed | null = AutoMovieGeometryRigReadingOperations.readRigFrame(
       layout,
       report,
       [...segments, "on"],
@@ -61,21 +61,21 @@ export function readLayers(
 
   function readPatch(
     { depth, within }: IAutoMovieStagingLayer.IPatch,
-    segments: Reading.ReadingPath,
+    segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
     link: number,
   ): IAutoMovieStagedLayer.IPatch {
-    Reading.checkNumber(report, [...segments, "depth"], depth, {
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "depth"], depth, {
       above: 0,
       unit: "m",
     });
     if (within === undefined) return { depth, within: null };
     const { site, radius } = within;
-    Reading.checkNumber(report, [...segments, "within", "radius"], radius, {
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "within", "radius"], radius, {
       above: 0,
       unit: "m",
     });
-    const at: Reading.ReadingPath = [...segments, "within", "site"];
-    const found: IAutoMovieResolvedRig.IFixed | null = Reading.readRigFrame(
+    const at: AutoMovieGeometryRigReadingOperations.ReadingPath = [...segments, "within", "site"];
+    const found: IAutoMovieResolvedRig.IFixed | null = AutoMovieGeometryRigReadingOperations.readRigFrame(
       layout!,
       report,
       at,
@@ -83,7 +83,7 @@ export function readLayers(
     );
     if (found === null) return { depth, within: null };
     if (found.link !== link)
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "conflict", segments: at, value: site, expected: "A site on the link that bears the layer",
         reason: `"${site}" is on another link.`, fix: "Name a site of that link, or state a layer for the other one.",
       });
@@ -92,13 +92,13 @@ export function readLayers(
 
   function readLay(
     { during, at, radius, volume, of }: IAutoMovieStagingLayer.ILay,
-    segments: Reading.ReadingPath,
+    segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   ): readonly IAutoMovieResolvedLayer.ILay[] {
-    Reading.checkNumber(report, [...segments, "radius"], radius, {
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "radius"], radius, {
       above: 0,
       unit: "m",
     });
-    Reading.checkNumber(report, [...segments, "volume"], volume, {
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "volume"], volume, {
       above: 0,
       unit: "m3",
     });
@@ -111,7 +111,7 @@ export function readLayers(
       ? 1
       : findMoment(reading, reader, during.to, [...segments, "during", "to"]);
     if (begin === end && begin >= 0)
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "range", segments: [...segments, "during"], expected: "A begin before the end",
         reason: "Matter cannot be laid down in no time.", fix: "Let it last.",
       });
@@ -126,7 +126,7 @@ export function readLayers(
       : readOrigin(of, [...segments, "of"]);
     if (frame === null) return [];
     if (frame.type !== "fixed") {
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "unsupported",
         segments: [...segments, "at"],
         value: at.type,
@@ -151,7 +151,7 @@ export function readLayers(
 
   function readOrigin(
     { body: name, layer }: IAutoMovieStagingLayer.IOrigin,
-    segments: Reading.ReadingPath,
+    segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   ): IAutoMovieResolvedLayer.IOrigin | null {
     const found: number = findBody(
       report,
@@ -165,7 +165,7 @@ export function readLayers(
     );
     const number: number = known.indexOf(layer);
     if (number >= 0) return { body: found, layer: number };
-    Reading.refuseName(
+    AutoMovieGeometryRigReadingOperations.refuseName(
       report,
       [...segments, "layer"],
       layer,
@@ -177,7 +177,7 @@ export function readLayers(
 
   function readTaker(
     { body: name, links }: IAutoMovieStagingLayer.ITaker,
-    segments: Reading.ReadingPath,
+    segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
     bearer: number,
   ): readonly IAutoMovieStagedLayer.ILink[] {
     const taker: number = findBody(
@@ -186,14 +186,14 @@ export function readLayers(
       [...segments, "body"],
       name,
     );
-    const own: Reading.IRigLayout | null = taker < 0
+    const own: AutoMovieGeometryRigReadingOperations.IRigLayout | null = taker < 0
       ? null
       : bodyLayout(reading, taker);
     if (own === null) return [];
     const numbers: readonly number[] = links === undefined
       ? own.links.map((_, link): number => link)
       : links.flatMap((link, index): readonly number[] => {
-          const found: IAutoMovieResolvedRig.IFixed | null = Reading.readRigFrame(
+          const found: IAutoMovieResolvedRig.IFixed | null = AutoMovieGeometryRigReadingOperations.readRigFrame(
             own,
             report,
             [...segments, "links", index],

@@ -1,7 +1,7 @@
 import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryTolerance } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import type { IAutoMovieStagingStatement } from "@automovie/interface";
-import { test } from "vitest";
+import type { IAutoMovieDirection, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import { expectTypeOf, test } from "vitest";
 
 import { LEVEL } from "../../../internal/statement/LEVEL";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
@@ -14,6 +14,7 @@ import { animalGait } from "../../../internal/test/staging/animalGait";
 import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { drawActs } from "../../../internal/test/staging/drawActs";
+import { drawnAbout } from "../../../internal/test/staging/drawnAbout";
 import { findStatement } from "../../../internal/test/staging/findStatement";
 import { initialFrames } from "../../../internal/test/staging/initialFrames";
 import { numberOf } from "../../../internal/test/staging/numberOf";
@@ -23,6 +24,7 @@ import { platformRide } from "../../../internal/test/staging/platformRide";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { readSupports } from "../../../internal/test/staging/readSupports";
 import { secondsOf } from "../../../internal/test/staging/secondsOf";
+import { sharedDraws } from "../../../internal/test/staging/sharedDraws";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { velocityAt } from "../../../internal/test/staging/velocityAt";
 import { AutoMovieMotionAnimal } from "./AutoMovieMotionAnimal";
@@ -193,40 +195,46 @@ test.each(Object.keys(acts) as AutoMovieMotionAnimal.IActName[])("%s shares its 
   assertNear(clock("end"), end, "end", 1e-12);
   assertNear(clock("way/feet/" + beat), at, "feet", 1e-12);
   assertNear(clock("way/feet/end"), end, "feet end", 1e-12);
-  assert.deepEqual(readSupports(course, "horse").sites(beat), sites);
+  assert.deepEqual(readSupports(course, "horse", "Animal").sites(beat), sites);
 });
 
 test("a lying animal rests on sternum and haunches until it stands", (): void => {
-  const lie = flatten(AutoMovieMotionAnimal.does({ id: "lie", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, feet: AutoMovieMotionAnimal.FEET, what: "lie" }).statements);
-  const liePlaces = lie.filter((statement) => statement.type === "goal" && statement.id.startsWith("trunkPlace"));
-  assert.equal(liePlaces.length, AutoMovieMotionAnimal.ACTS.lie.beats.length);
-  for (const [index, goal] of liePlaces.entries()) {
-    assert.equal(goal.type, "goal");
-    assert.equal(goal.aim.type, "frame");
-    // Beats 0..5 lie/rise with `y: null` (open height decided by ground rests); the final `stands` beat returns to `STAND` (`y: held 0`).
-    if (index < liePlaces.length - 1) assert.equal(goal.aim.hold?.y?.type, "open");
-    else assert.deepEqual(goal.aim.hold?.y, { type: "held", value: sum({ value: 0, factor: 1.5 }) });
+  const act = AutoMovieMotionAnimal.does({ id: "lie", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, feet: AutoMovieMotionAnimal.FEET, what: "lie" });
+  const heights = trunkHeights(act);
+  assert.equal(heights.length, AutoMovieMotionAnimal.ACTS.lie.beats.length);
+  // While it lies down and gets up, what bears it decides the height. Its last beat stands as high as at the begin.
+  for (const height of heights.slice(0, -1)) assert.deepEqual(height, { type: "open" });
+  assert.deepEqual(heights.at(-1), { type: "held", value: sum({ value: 0, factor: 1.5 }) });
+  const relations = flatten(act.statements).filter((statement) => statement.type === "relation");
+  for (const site of ["sternum", "haunches"]) {
+    const rest = relations.find(({ b }) => JSON.stringify(b) === JSON.stringify(facing(onPart("horse", site))));
+    assert.deepEqual(rest?.during, { type: "interval", from: { type: "instant", id: "@Passage/lies" }, to: { type: "instant", id: "@Passage/props" } }, site);
   }
-  const restRelations = lie.filter((statement) => statement.type === "relation");
-  assert.ok(restRelations.some((statement) => statement.type === "relation" && JSON.stringify(statement.b) === JSON.stringify(facing(onPart("horse", "sternum")))));
-  assert.ok(restRelations.some((statement) => statement.type === "relation" && JSON.stringify(statement.b) === JSON.stringify(facing(onPart("horse", "haunches")))));
-
 });
 
+/** The height that each goal for the place of an open trunk wants, in the order of the beats. */
+function trunkHeights(act: IAutoMovieStagingGroup): readonly (IAutoMovieDirection | undefined)[] {
+  return findStatement(act, "way/trunk/way", "group").statements.flatMap((goal) => {
+    if (goal.type !== "goal" || !goal.id.startsWith("named0")) return [];
+    assert.ok(goal.aim.type === "frame");
+    return [goal.aim.hold?.y];
+  });
+}
+
 test("the seat leaves height to its support", () => {
-  const sit = flatten(AutoMovieMotionAnimal.does({ id: "sit", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, feet: AutoMovieMotionAnimal.FEET, what: "sit" }).statements);
-  const sitPlaces = sit.filter((statement) => statement.type === "goal" && statement.id.startsWith("trunkPlace"));
-  assert.equal(sitPlaces.length, AutoMovieMotionAnimal.ACTS.sit.beats.length);
-  for (const goal of sitPlaces) {
-    assert.equal(goal.type, "goal");
-    assert.equal(goal.aim.type, "frame");
-    assert.equal(goal.aim.hold?.y?.type, "open");
-  }
-  const declared = flatten(AutoMovieMotionAnimal.does({
+  type IRow = AutoMovieMotionAnimal.IRow;
+  interface IOpen { readonly name: string; readonly arrives: number; readonly trunk: { readonly y: null } }
+  expectTypeOf<{ others: []; openTrunk: true; beats: [IOpen] }>().toExtend<IRow>();
+  // The path of a led trunk needs each axis, and an act without a beat has no end.
+  expectTypeOf<{ others: []; beats: [IOpen] }>().not.toExtend<IRow>();
+  expectTypeOf<{ others: []; beats: [] }>().not.toExtend<IRow>();
+  const sit = AutoMovieMotionAnimal.does({ id: "sit", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, feet: AutoMovieMotionAnimal.FEET, what: "sit" });
+  assert.deepEqual(trunkHeights(sit), AutoMovieMotionAnimal.ACTS.sit.beats.map(() => ({ type: "open" })));
+  const declared = AutoMovieMotionAnimal.does({
     id: "customOpen", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, feet: AutoMovieMotionAnimal.FEET,
     what: { others: STAY, openTrunk: true, beats: [{ name: "low", arrives: 0.5, trunk: { y: -0.1 } }] },
-  }).statements);
-  assert.ok(declared.some((statement) => statement.type === "goal" && statement.id === "trunkPlace0"), "declared openTrunk emits open-axis goals without scanning marks");
+  });
+  assert.deepEqual(trunkHeights(declared), [{ type: "held", value: sum({ value: -0.1, factor: 1.5 }) }], "a stated height of an open trunk is a goal");
 });
 
 test("a leap tucks all four hooves under the moving trunk", () => {
@@ -237,33 +245,70 @@ test("a leap tucks all four hooves under the moving trunk", () => {
 });
 
 test("rearing pivots the trunk about the hind feet", () => {
-  const rear = flatten(AutoMovieMotionAnimal.does({ id: "rear", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, feet: AutoMovieMotionAnimal.FEET, what: "rear" }).statements);
-  const trunkPath = rear.find((statement) => statement.type === "path" && statement.id === "trunk");
-  assert.ok(trunkPath?.type === "path" && trunkPath.course.type === "points");
-  assert.equal(trunkPath.course.frame.type, "carried");
-  assert.equal(trunkPath.course.in.type, "held");
+  const rear = AutoMovieMotionAnimal.does({ id: "rear", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, feet: AutoMovieMotionAnimal.FEET, what: "rear" });
+  const { course } = findStatement(rear, "way/trunk/way/goes", "path");
+  assert.ok(course.type === "points" && course.frame.type === "carried" && course.in.type === "held");
+  const pivot = course.frame.frame;
+  assert.ok(pivot.type === "held" && pivot.frame.type === "aligned" && pivot.frame.place.type === "between");
+  assert.deepEqual(pivot.frame.place.members, ["leftHind", "rightHind"].map((site) => ({ frame: onPart("horse", site), weight: 1 })));
 });
 
 test("a row says how the feet stand that it does not name, and what bears a further site", (): void => {
   const bench = onPart("bench", "top");
-  const stands = (others: AutoMovieMotionAnimal.IRow["others"]) => flatten(AutoMovieMotionAnimal.does({
+  const stands = (others: AutoMovieMotionAnimal.IRow["others"]) => findStatement(AutoMovieMotionAnimal.does({
     id: "shifts", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, feet: AutoMovieMotionAnimal.FEET,
     what: {
-      others, stands: { leftFore: [{ from: "down", to: null }] },
+      others, stands: { leftFore: [{ from: "up", to: null }] },
       rests: [{ site: "sternum", on: null, from: "up", to: "down" }, { site: "haunches", on: bench, from: "up", to: null }],
       beats: [{ name: "up", arrives: 0.4 }, { name: "down", arrives: 0.4 }],
     },
-  }).statements).flatMap((statement) => (statement.type === "relation" ? [statement] : []));
+  }), "way/feet/way", "group").statements.filter((statement) => statement.type === "relation");
   const bearing = (others: AutoMovieMotionAnimal.IRow["others"]) => stands(others).map(({ b, during }) => {
-    assert.ok(b.type === "body" || b.type === "offset");
-    const site = ["leftFore", "rightFore", "leftHind", "rightHind", "sternum", "haunches"].find((id) => JSON.stringify(b).includes(`"${id}"`));
-    return [site, (during.to ?? null) === null];
+    assert.ok(b.type === "offset" && b.from.type === "body" && during.to?.type === "instant");
+    return [b.from.frame, during.to.id];
   });
-  const rests = [["sternum", false], ["haunches", true]];
-  assert.deepEqual(bearing([]), [["leftFore", true], ...rests]);
-  assert.deepEqual(bearing([{ from: "begin", to: "up" }]), [["leftFore", true], ["rightFore", false], ["leftHind", false], ["rightHind", false], ...rests]);
-  const [sternum, haunches] = stands([]).slice(1);
-  assert.ok(JSON.stringify(sternum!.a).includes('"ground"') && JSON.stringify(haunches!.a).includes('"bench"'));
+  const rests = [["sternum", "@Passage/down"], ["haunches", "@Animal/end"]];
+  assert.deepEqual(bearing([]), [["leftFore", "@Animal/end"], ...rests]);
+  assert.deepEqual(bearing([{ from: "begin", to: "up" }]),
+    [["leftFore", "@Animal/end"], ["rightFore", "@Passage/up"], ["leftHind", "@Passage/up"], ["rightHind", "@Passage/up"], ...rests]);
+  const [, sternum, haunches] = stands([]);
+  assert.deepEqual([sternum!.a, haunches!.a], [GROUND, bench]);
+});
+
+test("a foot that comes down with the last beat lands there, and sets out where its row says", (): void => {
+  const landing = (sets?: string) => {
+    const { statements } = findStatement(AutoMovieMotionAnimal.does({
+      id: "lands", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, feet: ["leftFore"],
+      what: {
+        others: [], stands: { leftFore: [{ from: "begin", to: "up" }, { from: "down", to: null, at: { z: 0.2 }, ...(sets === undefined ? {} : { sets }) }] },
+        beats: [{ name: "up", arrives: 0.4 }, { name: "down", arrives: 0.4 }],
+      },
+    }), "way/feet/way", "group");
+    // An interval from the last beat to the end of the act would be empty.
+    assert.equal(statements.filter(({ type }) => type === "relation").length, 1);
+    const goal = statements.find(({ type }) => type === "goal");
+    assert.ok(goal?.type === "goal" && goal.aim.type === "frame");
+    assert.deepEqual(goal.when, { type: "moment", at: { type: "instant", id: "@Passage/down" } });
+    assert.deepEqual(goal.aim.frame, facing(onPart("horse", "leftFore")));
+    assert.deepEqual(goal.aim.hold, AutoMovieMotionLegs.STANDS);
+    return goal.approach;
+  };
+  assert.equal(landing(), undefined);
+  assert.deepEqual(landing("up"), { from: { type: "instant", id: "@Animal/up" } });
+});
+
+test("a drawn size, and a drawn place and turn that several feet share, have one name wherever the act uses them", (): void => {
+  const names = sharedDraws(AutoMovieMotionAnimal.does({
+    id: "shifts", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: drawnAbout(1.5), feet: AutoMovieMotionAnimal.FEET,
+    what: {
+      over: ["leftHind", "rightHind"],
+      others: [{ from: "begin", to: "up" }, { from: "down", to: "still", at: { x: drawnAbout(0.05), z: drawnAbout(0.2) }, turn: drawnAbout(10), sets: "up" }],
+      beats: [{ name: "up", arrives: 0.4, trunk: { y: -0.05 } }, { name: "down", arrives: 0.4 }, { name: "still", arrives: 0.4 }],
+    },
+  }));
+  assert.deepEqual(names, new Map([
+    [1.5, "@Animal/size"], [0.05, "@Animal/others1.x"], [0.2, "@Animal/others1.z"], [10, "@Animal/others1.turn"],
+  ]));
 });
 
 test("a horse and a foal walk with the same stride, lift, sink and tolerance in trunk heights", () => {
@@ -271,7 +316,7 @@ test("a horse and a foal walk with the same stride, lift, sink and tolerance in 
     const walk = AutoMovieMotionLegs.go({
       id: "walk", from: STAGE_START, body: "horse", trunk: TRUNK, passes: 2, ...animalGait("walk", size),
     });
-    const { course, tolerance } = findStatement(walk, "way/goes", "path");
+    const { course, tolerance } = findStatement(walk, "way/steps/way/carries", "path");
     assert.ok(course.type === "points");
     assertNear(numberOf(tolerance?.distance), 0.02 * size, "allowed departure", 1e-12);
     // Trunk sinks over the first quarter pass and holds steady height and speed across passes (O(1) waypoints: 0, 0.25, 0.5, far).
@@ -280,18 +325,17 @@ test("a horse and a foal walk with the same stride, lift, sink and tolerance in 
     assertNear(numberOf(course.points[2]!.shift?.y), -0.03 * size, "sink", 1e-12);
     assertNear(numberOf(course.points[3]!.shift?.z), (2 + 0.75) * 1.1 * size, "total advance", 1e-12);
     assertNear(numberOf(course.points[3]!.shift?.y), -0.03 * size, "end sink", 1e-12);
-    // Half a pass is counted over the first pass of the first hoof, which ends 1.25 passes from the begin.
     const half = course.points[2]!;
     const finish = course.points[3]!;
-    assert.ok(half.at?.type === "between");
-    const startPass = numberOf(half.at.share);
-    assert.equal(startPass, 0.5);
-    assert.equal(numberOf(half.at.of), 1.25);
-    // Resolve the pendulum once to one second per pass, so each point's time reads in passes.
+    // Resolve the shared pendulum once to one second per pass, so each point's time reads in passes.
     const cycle = findStatement(walk, "way/steps/way/pass", "cycle");
-    Object.defineProperty(cycle, "period", { value: { least: 1, most: 1 } });
+    const bound = cycle.period.least;
+    assert.ok(typeof bound === "object" && bound.type === "shared");
+    assert.deepEqual(bound.number, animalGait("walk", size).period);
+    Object.defineProperty(bound, "number", { value: 1 });
     const clock = secondsOf(walk);
-    assert.equal(clock(half.at), startPass);
+    const startPass = clock(half.at ?? assert.fail("no trunk time after half a pass"));
+    assert.equal(startPass, 0.5);
     const endPass = clock(finish.at ?? assert.fail("no final trunk time"));
     assert.equal(endPass, 2.75);
     assert.equal(clock("end"), endPass);
@@ -320,8 +364,11 @@ test("AutoMovieMotionAnimal.does spin steps all four feet with positive contact 
   });
   const second = secondsOf(spin, "way/feet/way");
   const relations = flatten(spin.statements).filter((one) => one.type === "relation");
+  const landings = findStatement(spin, "way/feet/way", "group").statements.flatMap((one) =>
+    one.type === "goal" && one.aim.type === "frame" ? [one.aim] : []);
+  assert.equal(landings.length, 1);
   const clock = secondsOf(spin);
-  const yaws = [11.25, 33.75, 56.25, 78.75, 90];
+  const yaws =[11.25, 33.75, 56.25, 78.75, 90];
   const span = relations.map(({ during }) => ({
     start: second(during.from), end: during.to ? second(during.to) : Infinity,
   }));
@@ -346,9 +393,13 @@ test("AutoMovieMotionAnimal.does spin steps all four feet with positive contact 
     for (const { during } of footContacts)
       if (during.to) assert.ok(second(during.to) > second(during.from), `${foot} has a non-positive stand`);
     const last = footContacts.at(-1)!;
-    assert.equal(last.during.to ?? null, null);
-    assert.ok(last.a.type === "carried" && last.a.frame.type === "carried" && last.a.frame.to.type === "offset");
-    const yaw = last.a.frame.to.by.rotation.turns?.find(({ axis }) => axis === "y");
+    // The right fore foot comes down with the last beat, as a goal. The others already stand and stay to the end.
+    const landing = landings.find(({ frame }) => JSON.stringify(frame) === JSON.stringify(facing(onPart("horse", foot))));
+    assert.equal(landing !== undefined, foot === "rightFore");
+    if (landing === undefined) assert.deepEqual(last.during.to, { type: "instant", id: "@Animal/end" });
+    const foothold = landing?.in ?? last.a;
+    assert.ok(foothold.type === "carried" && foothold.frame.type === "carried" && foothold.frame.to.type === "offset");
+    const yaw = foothold.frame.to.by.rotation.turns?.find(({ axis }) => axis === "y");
     assert.equal(numberOf(yaw?.degrees), 90, `${foot} closes at a quarter turn`);
   }
 });
@@ -376,7 +427,7 @@ test("a spin begins and ends at rest, so its first and last turns are the smalle
     id: "spin", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND,
     size: 1.5, feet: AutoMovieMotionAnimal.FEET, what: "spin",
   });
-  const { course } = findStatement(act, "way/trunk", "path");
+  const { course } = findStatement(act, "way/trunk/way/goes", "path");
   assert.ok(course.type === "points" && course.attitude.type === "keyed");
   const yaws = course.attitude.keys.map(({ rotation }) =>
     numberOf(rotation.turns?.find(({ axis }) => axis === "y")?.degrees ?? 0));

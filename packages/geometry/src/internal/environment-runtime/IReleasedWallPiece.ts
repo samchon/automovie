@@ -23,7 +23,7 @@ export interface IReleasedWallPiece {
   readonly areaSquareMeters: number;
   /** Uncut face area of the host wall before release in square metres (drawn with no inner seam before release). */
   readonly uncutWallFaceAreaSquareMeters: number;
-  /** Remaining volume of the host wall after subtracting all valid released pieces, cubic metres. */
+  /** Remaining volume of the host wall after cutting every valid release through its thickness, cubic metres. */
   readonly remainingWallVolumeCubicMeters: number;
   /** Thickness of the released piece in metres. */
   readonly thicknessMeters: number;

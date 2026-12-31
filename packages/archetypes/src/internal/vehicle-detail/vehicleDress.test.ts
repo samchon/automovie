@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelElement } from "@automovie/interface";
 import { test } from "vitest";
 
-import type { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { crowned } from "../detail-forms/crowned";
 import { dressModel } from "../detail-forms/dressModel";
@@ -29,7 +29,7 @@ const box = (id: string, width: number, height: number, depth: number): Part => 
 function wearing(
   dresses: Dresses,
   parts: readonly Part[],
-): (options: Detail.IOptions) => IAutoMovieModelDeclaration<never, "size"> {
+): (options: AutoMovieArchetypeDetail.IOptions) => IAutoMovieModelDeclaration<never, "size"> {
   const rows = Object.entries(dresses).map(([name, dress]): IDetailForm.Row => [new RegExp(`^${name}-`), dress]);
   return ({ detail }) => dressModel<never, "size">({
     type: "model",

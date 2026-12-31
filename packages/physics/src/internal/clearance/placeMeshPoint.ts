@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 
 import type { IClearanceSurface } from "./IClearanceSurface";
 
@@ -9,11 +9,11 @@ const AXES = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
 export function placeMeshPoint(
   surface: IClearanceSurface,
   at: number,
-  ball: Separation.ISeparationCore,
+  ball: AutoMovieGeometrySeparationOperations.ISeparationCore,
   from: number,
   places: Float64Array,
-): Separation.ISphereSeparationGrid {
-  return Separation.sphereSeparationGrid(
+): AutoMovieGeometrySeparationOperations.ISphereSeparationGrid {
+  return AutoMovieGeometrySeparationOperations.sphereSeparationGrid(
     places, at, places, from, surface.corners.origin ?? ZERO, 0,
     ball.source ?? ball.corners ?? ball.vertices, 0,
     0, ball.radius, false, undefined, ball.origin, AXES,

@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGlove } from "../../models/sport/equipment/AutoMovieArchetypeGlove";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { ellipsePoints } from "../object-parts/ellipsePoints";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -61,19 +61,19 @@ export function declareGlovePart(
   const webGap: Measure = input.webGap ?? ref.webGap;
   const strap: Measure = input.strapWidth ?? ref.strapWidth;
   const backOpening: Measure = input.backOpening ?? ref.backOpening;
-  const pocketWidth: Measure = input.pocketWidth ?? M.times(0.5, width);
-  const pocketLength: Measure = input.pocketLength ?? M.times(1 / 3, length);
+  const pocketWidth: Measure = input.pocketWidth ?? MEASURE.times(0.5, width);
+  const pocketLength: Measure = input.pocketLength ?? MEASURE.times(1 / 3, length);
   const foldAngle: Measure = input.foldAngle ?? ref.foldAngle;
 
-  const layer: Measure = M.times(0.5, thickness);
-  const edge: Measure = M.times(0.5, width);
-  const middle: Measure = M.times(0.5, layer);
-  const room: Measure = M.less(layer, M.times(2, wall));
-  const upper: Measure = M.less(layer, M.times(0.5, wall));
-  const lower: Measure = M.times(0.5, wall);
-  const back: Measure = M.plus(strap, backOpening);
-  const base: Measure = M.plus(webBottom, thumbWidth);
-  const ahead = (reach: Measure): Measure => M.less(reach, M.times(0.5, length));
+  const layer: Measure = MEASURE.times(0.5, thickness);
+  const edge: Measure = MEASURE.times(0.5, width);
+  const middle: Measure = MEASURE.times(0.5, layer);
+  const room: Measure = MEASURE.less(layer, MEASURE.times(2, wall));
+  const upper: Measure = MEASURE.less(layer, MEASURE.times(0.5, wall));
+  const lower: Measure = MEASURE.times(0.5, wall);
+  const back: Measure = MEASURE.plus(strap, backOpening);
+  const base: Measure = MEASURE.plus(webBottom, thumbWidth);
+  const ahead = (reach: Measure): Measure => MEASURE.less(reach, MEASURE.times(0.5, length));
 
   const palmSolids: Record<string, IStandingBodies.Solid> = {
     glove: {
@@ -81,15 +81,15 @@ export function declareGlovePart(
       color: colors.leather,
       weight: { type: "allocated" },
       shape: { type: "box", width, height: wall, depth: root },
-      at: [0, upper, ahead(M.times(0.5, root))],
+      at: [0, upper, ahead(MEASURE.times(0.5, root))],
       drawing: dressOf(SPORT_DRESSES.glove, "glove"),
     },
     back: {
       material: "leather",
       color: colors.leather,
       weight: { type: "allocated" },
-      shape: { type: "box", width, height: wall, depth: M.less(root, back) },
-      at: [0, lower, ahead(M.times(0.5, M.plus(root, back)))],
+      shape: { type: "box", width, height: wall, depth: MEASURE.less(root, back) },
+      at: [0, lower, ahead(MEASURE.times(0.5, MEASURE.plus(root, back)))],
       drawing: dressOf(SPORT_DRESSES.glove, "back"),
     },
     strap: {
@@ -97,7 +97,7 @@ export function declareGlovePart(
       color: colors.leather,
       weight: { type: "allocated" },
       shape: { type: "box", width, height: wall, depth: strap },
-      at: [0, lower, ahead(M.times(0.5, strap))],
+      at: [0, lower, ahead(MEASURE.times(0.5, strap))],
       drawing: dressOf(SPORT_DRESSES.glove, "strap"),
     },
     outerEdge: {
@@ -105,15 +105,15 @@ export function declareGlovePart(
       color: colors.leather,
       weight: { type: "allocated" },
       shape: { type: "box", width: wall, height: room, depth: root },
-      at: [M.times(side, M.less(lower, edge)), middle, ahead(M.times(0.5, root))],
+      at: [MEASURE.times(side, MEASURE.less(lower, edge)), middle, ahead(MEASURE.times(0.5, root))],
       drawing: dressOf(SPORT_DRESSES.glove, "outerEdge"),
     },
     innerEdge: {
       material: "leather",
       color: colors.leather,
       weight: { type: "allocated" },
-      shape: { type: "box", width: wall, height: room, depth: M.less(root, heel) },
-      at: [M.times(side, M.less(edge, lower)), middle, ahead(M.times(0.5, M.plus(root, heel)))],
+      shape: { type: "box", width: wall, height: room, depth: MEASURE.less(root, heel) },
+      at: [MEASURE.times(side, MEASURE.less(edge, lower)), middle, ahead(MEASURE.times(0.5, MEASURE.plus(root, heel)))],
       drawing: dressOf(SPORT_DRESSES.glove, "innerEdge"),
     },
   };
@@ -132,9 +132,9 @@ export function declareGlovePart(
     turn: IStandingBodies.Turn | IStandingBodies.ITurns,
     origin?: IStandingBodies.Point,
   ): void => {
-    const half: Measure = M.times(0.5, across);
-    const inH: Measure = M.less(middle, wall);
-    const inW: Measure = M.less(half, wall);
+    const half: Measure = MEASURE.times(0.5, across);
+    const inH: Measure = MEASURE.less(middle, wall);
+    const inW: Measure = MEASURE.less(half, wall);
     target[id] = {
       material: "leather",
       color: colors.leather,
@@ -165,10 +165,10 @@ export function declareGlovePart(
           chamferedSection<string>("xz", run, half, middle, corner),
           chamferedSection<string>(
             "xz",
-            M.plus(run, tip),
-            M.times(tipShare, half),
-            M.times(tipShare, middle),
-            M.times(tipShare, corner),
+            MEASURE.plus(run, tip),
+            MEASURE.times(tipShare, half),
+            MEASURE.times(tipShare, middle),
+            MEASURE.times(tipShare, corner),
           ),
         ],
       },
@@ -179,14 +179,14 @@ export function declareGlovePart(
   };
 
   stalls.forEach((stall, index) => {
-    const across: Measure = M.times(M.over(1, stalls.length), width);
-    const run: Measure = M.less(M.less(stallLen(stall.length), root), tip);
+    const across: Measure = MEASURE.times(MEASURE.over(1, stalls.length), width);
+    const run: Measure = MEASURE.less(MEASURE.less(stallLen(stall.length), root), tip);
     addStall(
       palmSolids,
       stall.id,
       across,
       run,
-      [M.times(side, M.times(M.less(0.5, M.over(M.plus(index, 0.5), stalls.length)), width)), middle, ahead(root)],
+      [MEASURE.times(side, MEASURE.times(MEASURE.less(0.5, MEASURE.over(MEASURE.plus(index, 0.5), stalls.length)), width)), middle, ahead(root)],
       PART_FRAMES.Y_TO_POS_Z,
     );
   });
@@ -197,7 +197,7 @@ export function declareGlovePart(
       color: colors.leather,
       weight: { type: "allocated" },
       shape: { type: "box", width: base, height: wall, depth: heel },
-      at: [M.times(side, M.plus(edge, M.times(0.5, base))), upper, ahead(M.times(0.5, heel))],
+      at: [MEASURE.times(side, MEASURE.plus(edge, MEASURE.times(0.5, base))), upper, ahead(MEASURE.times(0.5, heel))],
       drawing: dressOf(SPORT_DRESSES.glove, "thumbPalm"),
     },
     thumbBack: {
@@ -205,15 +205,15 @@ export function declareGlovePart(
       color: colors.leather,
       weight: { type: "allocated" },
       shape: { type: "box", width: base, height: wall, depth: heel },
-      at: [M.times(side, M.plus(edge, M.times(0.5, base))), lower, ahead(M.times(0.5, heel))],
+      at: [MEASURE.times(side, MEASURE.plus(edge, MEASURE.times(0.5, base))), lower, ahead(MEASURE.times(0.5, heel))],
       drawing: dressOf(SPORT_DRESSES.glove, "thumbBack"),
     },
     thumbHeel: {
       material: "leather",
       color: colors.leather,
       weight: { type: "allocated" },
-      shape: { type: "box", width: M.less(base, wall), height: room, depth: wall },
-      at: [M.times(side, M.plus(edge, M.times(0.5, M.less(base, wall)))), middle, ahead(lower)],
+      shape: { type: "box", width: MEASURE.less(base, wall), height: room, depth: wall },
+      at: [MEASURE.times(side, MEASURE.plus(edge, MEASURE.times(0.5, MEASURE.less(base, wall)))), middle, ahead(lower)],
       drawing: dressOf(SPORT_DRESSES.glove, "thumbHeel"),
     },
     thumbEdge: {
@@ -221,7 +221,7 @@ export function declareGlovePart(
       color: colors.leather,
       weight: { type: "allocated" },
       shape: { type: "box", width: wall, height: room, depth: heel },
-      at: [M.times(side, M.less(M.plus(edge, base), lower)), middle, ahead(M.times(0.5, heel))],
+      at: [MEASURE.times(side, MEASURE.less(MEASURE.plus(edge, base), lower)), middle, ahead(MEASURE.times(0.5, heel))],
       drawing: dressOf(SPORT_DRESSES.glove, "thumbEdge"),
     },
     crotch: {
@@ -229,7 +229,7 @@ export function declareGlovePart(
       color: colors.leather,
       weight: { type: "allocated" },
       shape: { type: "box", width: webBottom, height: room, depth: wall },
-      at: [M.times(side, M.plus(edge, M.times(0.5, webBottom))), middle, ahead(M.less(heel, lower))],
+      at: [MEASURE.times(side, MEASURE.plus(edge, MEASURE.times(0.5, webBottom))), middle, ahead(MEASURE.less(heel, lower))],
       drawing: dressOf(SPORT_DRESSES.glove, "crotch"),
     },
   };
@@ -237,46 +237,46 @@ export function declareGlovePart(
   // The inside edge of the thumb starts at the crotch. Its long axis follows
   // the change in web width, with the same lean on the other hand reflected.
   const lean: Measure = { dimension: "thumbLean" };
-  const thumbRoot: Measure = M.plus(edge, webBottom);
+  const thumbRoot: Measure = MEASURE.plus(edge, webBottom);
   addStall(
     thumbSolids,
     "thumb",
     thumbWidth,
-    M.less(M.less(thumbLength, heel), tip),
-    [M.times(side, thumbRoot), middle, ahead(heel)],
-    { turns: [{ axis: "y", degrees: M.times(side, lean) }, { axis: "x", degrees: 90 }] },
-    [M.times(M.times(-0.5, side), thumbWidth), 0, 0],
+    MEASURE.less(MEASURE.less(thumbLength, heel), tip),
+    [MEASURE.times(side, thumbRoot), middle, ahead(heel)],
+    { turns: [{ axis: "y", degrees: MEASURE.times(side, lean) }, { axis: "x", degrees: 90 }] },
+    [MEASURE.times(MEASURE.times(-0.5, side), thumbWidth), 0, 0],
   );
 
   // Each strap ends on the bevel of the thumb at both its near and far corners.
   const bevel = ellipsePoints("gloveWeb");
   const corners = [webThickness, 0].map((depth, layerIndex) => {
-    const inset = M.most(0, M.less(corner, depth));
+    const inset = MEASURE.most(0, MEASURE.less(corner, depth));
     return {
-      y: M.less(layer, depth),
+      y: MEASURE.less(layer, depth),
       bevel: bevel.at(`bevel${layerIndex}`, inset, inset, lean),
     };
   });
-  const gap: Measure = M.times(0.5, webGap);
+  const gap: Measure = MEASURE.times(0.5, webGap);
   const palmEdge = (reach: Measure, y: Measure) => ({
-    x: M.times(side, edge),
+    x: MEASURE.times(side, edge),
     y,
-    z: ahead(M.plus(heel, reach)),
+    z: ahead(MEASURE.plus(heel, reach)),
   });
   const thumbEdge = (
     reach: { x: Measure; y: Measure },
     { y, bevel: inset }: (typeof corners)[number],
   ) => ({
-    x: M.times(side, M.plus(thumbRoot, reach.y, inset.x)),
+    x: MEASURE.times(side, MEASURE.plus(thumbRoot, reach.y, inset.x)),
     y,
-    z: ahead(M.less(M.plus(heel, reach.x), inset.y)),
+    z: ahead(MEASURE.less(MEASURE.plus(heel, reach.x), inset.y)),
   });
   const i = { dimension: "{strap}" };
-  const near = M.plus(M.times(M.over(i, webStraps), webDepth), gap);
-  const far = M.less(M.times(M.over(M.plus(i, 1), webStraps), webDepth), gap);
+  const near = MEASURE.plus(MEASURE.times(MEASURE.over(i, webStraps), webDepth), gap);
+  const far = MEASURE.less(MEASURE.times(MEASURE.over(MEASURE.plus(i, 1), webStraps), webDepth), gap);
   const along = (depth: Measure) => ({
-    x: M.times(depth, M.cosine(lean)),
-    y: M.times(depth, M.sine(lean)),
+    x: MEASURE.times(depth, MEASURE.cosine(lean)),
+    y: MEASURE.times(depth, MEASURE.sine(lean)),
   });
   const start = along(near);
   const end = along(far);
@@ -309,9 +309,9 @@ export function declareGlovePart(
           },
           pocket: {
             at: [
-              M.times(side, M.less(edge, M.times(0.5, pocketWidth))),
+              MEASURE.times(side, MEASURE.less(edge, MEASURE.times(0.5, pocketWidth))),
               layer,
-              ahead(M.less(root, M.times(0.5, pocketLength))),
+              ahead(MEASURE.less(root, MEASURE.times(0.5, pocketLength))),
             ],
             surface: { type: "rectangle", width: pocketWidth, depth: pocketLength },
           },
@@ -331,7 +331,7 @@ export function declareGlovePart(
         type: "hinge",
         parent: "palm",
         child: "thumbSide",
-        at: [M.times(side, edge), layer, ahead(M.times(0.5, root))],
+        at: [MEASURE.times(side, edge), layer, ahead(MEASURE.times(0.5, root))],
         turn: side > 0 ? PART_FRAMES.Y_TO_POS_Z : PART_FRAMES.Y_TO_NEG_Z,
         range: [0, foldAngle],
       },
@@ -339,7 +339,7 @@ export function declareGlovePart(
     totalKg: massKg,
   });
   return passedOn(bevel.bind(glove), {
-    bindings: { widening: M.less(webTop, webBottom), depth: webDepth },
+    bindings: { widening: MEASURE.less(webTop, webBottom), depth: webDepth },
     draw: {
       family: "gloveThumb",
       units: { widening: "m", depth: "m", thumbLean: "degrees" },

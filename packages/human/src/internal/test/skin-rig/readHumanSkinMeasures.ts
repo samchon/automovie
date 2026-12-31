@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyAnatomy,
@@ -86,7 +86,7 @@ export function readHumanSkinMeasures(input: {
     return { x, y, z };
   };
   const mix = (a: IAutoMovieVector3, b: IAutoMovieVector3, share: number): IAutoMovieVector3 =>
-    V.add(a, V.scale(V.subtract(b, a), share));
+    AutoMovieGeometryVector3.add(a, AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(b, a), share));
 
   // The index of each crossed triangle stays with its chord. Read only the
   // final sections, never another cut or a second search for a maximum.
@@ -107,15 +107,15 @@ export function readHumanSkinMeasures(input: {
   }
   /** Tape round the skin nearest to a point, across a way. That of a limb leaves out the outlines that reach over the median, as the trunk's does. */
   function tape(point: IAutoMovieVector3, normal: IAutoMovieVector3, name?: Measure, limb: boolean = false): ISection {
-    const outlines: IHumanSkinContour[] = cut(point, V.normalize(normal));
+    const outlines: IHumanSkinContour[] = cut(point, AutoMovieGeometryVector3.normalize(normal));
     return tapeRound(limb ? outlines.filter(({ points }) => points.every(({ x }) => x > 0)) : outlines, point, normal, name);
   }
   /** Tape round the one of some outlines that is nearest to a point in their plane. */
   function tapeRound(outlines: readonly IHumanSkinContour[], point: IAutoMovieVector3, normal: IAutoMovieVector3, name?: Measure): ISection {
-    const up: IAutoMovieVector3 = V.normalize(normal);
+    const up: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(normal);
     // A level cut keeps left and front as its axes.
-    const front: IAutoMovieVector3 = V.normalize(V.cross(V.cross(up, Math.abs(up.z) > 0.9 ? UP : FRONT), up));
-    const found: ReturnType<typeof findHumanSkinTape> = findHumanSkinTape(outlines, point, { left: V.cross(up, front), front, up });
+    const front: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.cross(up, Math.abs(up.z) > 0.9 ? UP : FRONT), up));
+    const found: ReturnType<typeof findHumanSkinTape> = findHumanSkinTape(outlines, point, { left: AutoMovieGeometryVector3.cross(up, front), front, up });
     if (found === null) throw new Error(`No skin at ${JSON.stringify(point)}.`);
     if (name) record(name, point.y, found.contour.faces);
     return { girth: found.girth, hull: found.hull, points: found.contour.points, chords: found.contour.chords };
@@ -126,7 +126,7 @@ export function readHumanSkinMeasures(input: {
   const tapeIn = ({ point, normal }: IHumanMeasurePlane, name?: Measure, limb?: boolean): ISection => tape(vectorOf(point), vectorOf(normal), name, limb);
   /** Tape round a bone at a share of it. */
   const round = (from: string, to: string, share: number, name?: Measure, limb?: boolean): ISection =>
-    tape(mix(at(from), at(to), share), V.subtract(at(to), at(from)), name, limb);
+    tape(mix(at(from), at(to), share), AutoMovieGeometryVector3.subtract(at(to), at(from)), name, limb);
 
   const [hips, neck, atlas, knee, ankle]: IAutoMovieVector3[] =
     ["hips", "neck", "atlas", "leftLowerLeg", "leftFoot"].map(at);
@@ -183,8 +183,8 @@ export function readHumanSkinMeasures(input: {
     const front: IAutoMovieVector3 = medianAt(height, 1);
     const length = squareHumanNeckTape(([x, y, z]) => {
       const normal: IAutoMovieVector3 = { x, y, z };
-      const bone: IAutoMovieVector3 = V.subtract(atlas!, neck!);
-      const inside: IAutoMovieVector3 = mix(neck!, atlas!, V.dot(V.subtract(front, neck!), normal) / V.dot(bone, normal));
+      const bone: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(atlas!, neck!);
+      const inside: IAutoMovieVector3 = mix(neck!, atlas!, AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(front, neck!), normal) / AutoMovieGeometryVector3.dot(bone, normal));
       const outlines: readonly IHumanSkinContour[] = cut(inside, normal);
       const both: readonly IHumanSkinContour[] = outlines.filter(({ points }) => (["x", "z"] as const).every((axis) =>
         points.some((point) => point[axis] < inside[axis]) && points.some((point) => point[axis] > inside[axis])));
@@ -207,7 +207,7 @@ export function readHumanSkinMeasures(input: {
       const inside: number = mix(hips!, neck!, (middle.y - hips!.y) / (neck!.y - hips!.y)).z;
       if (middle.z >= inside) return sum;
       if (input.sections) faces.push(face);
-      return sum + V.length(V.subtract(end, start));
+      return sum + AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(end, start));
     }, 0);
     record("backNeckToWaist", low, faces);
     return length;
@@ -252,19 +252,19 @@ export function readHumanSkinMeasures(input: {
   const elbow = read("elbowCircumference", () => tapeIn(HUMAN_MEASURE_PLANES.elbowCircumference(stance)));
   const forearm = elbow && read("forearmCircumference", () => {
     const plane = seekHumanMeasure(
-      HUMAN_MEASURE_RANGES.forearmCircumference(stance, Math.max(...elbow.points.map((point) => V.length(V.subtract(point, at("leftLowerArm")))))),
+      HUMAN_MEASURE_RANGES.forearmCircumference(stance, Math.max(...elbow.points.map((point) => AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(point, at("leftLowerArm")))))),
       (one) => tapeIn(one).girth);
     return tapeIn(plane, "forearmCircumference").girth;
   });
   // A fifth of the way from radiale to stylion. Both lie on the bone from the elbow to the wrist.
   const calliper = read("forearm calipers", () => round("leftLowerArm", "leftHand", 1 - (0.8 * stated.forearmLength + HUMAN_ARM_BONES_STYLION_WRIST) /
-    V.length(V.subtract(at("leftHand"), at("leftLowerArm")))));
+    AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(at("leftHand"), at("leftLowerArm")))));
   const ball: IHumanMeasurePlane = HUMAN_MEASURE_PLANES.ballOfFootCircumference(stance);
-  const footUnit: IAutoMovieVector3 = V.normalize(V.subtract({ ...vectorOf(ball.point), y: 0 }, { ...ankle!, y: 0 }));
-  const acrossFoot: IAutoMovieVector3 = V.cross(UP, footUnit);
+  const footUnit: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract({ ...vectorOf(ball.point), y: 0 }, { ...ankle!, y: 0 }));
+  const acrossFoot: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(UP, footUnit);
   const heelIn = (plane: IHumanMeasurePlane, name?: Measure): number => {
     const ways: number[] = tapeIn(plane, name).points
-      .map((point) => V.subtract(point, ankle!)).filter((off) => V.dot(off, footUnit) <= 0).map((off) => V.dot(off, acrossFoot));
+      .map((point) => AutoMovieGeometryVector3.subtract(point, ankle!)).filter((off) => AutoMovieGeometryVector3.dot(off, footUnit) <= 0).map((off) => AutoMovieGeometryVector3.dot(off, acrossFoot));
     const far: number = Math.max(...ways);
     const near: number = Math.min(...ways);
     if (name && input.sections) describe("heel jaws", `level ${plane.point[1]}, across ${near} to ${far} mm, ${ways.length} points behind the ankle`);

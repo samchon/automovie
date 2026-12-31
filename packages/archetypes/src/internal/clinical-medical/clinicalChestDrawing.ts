@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDrawingFinish,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClinicalMedical as Clinical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
+import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -16,7 +16,7 @@ const add = sum<never>;
 
 /** The turned wall starts above the diaphragm and ends at the mouth of the bell. */
 export function clinicalChestDrawing(
-  { neck, bell, cup, heights: { disc, rim, waist, bell: top } }: Clinical.IChestpiece,
+  { neck, bell, cup, heights: { disc, rim, waist, bell: top } }: AutoMovieArchetypeClinicalMedical.IChestpiece,
 ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawingFinish, never> {
   const at = (height: Share): Share => ({
     operator: "/",

@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryLoftAssembly as Assembly,
+  AutoMovieGeometryLoftAssembly,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type {
@@ -254,7 +254,7 @@ test("lined opening, toe web with nail bed, and asymmetric shoulder branch stay 
     const { tree, mirror, notes } = composeHumanSkin(shoulderNode, sketches);
     assert.deepEqual(notes, []);
     const mesh = buildHumanSurface(shoulderNode, sketches);
-    const distance = Assembly.prepareDistance(tree, mirror);
+    const distance = AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror);
     return { mesh, distance };
   };
   const baseShoulder = buildShoulder(50, 2.5);

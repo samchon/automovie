@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryMath as Math3,
-  AutoMovieGeometrySpectralFieldOperations as Spectral,
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySpectralField,
 } from "@automovie/geometry";
 import type { IAutoMovieWind } from "@automovie/interface";
 
@@ -26,9 +26,8 @@ import type { IGustWave } from "./IGustWave";
 export function drawGusts(
   { intensity, seed }: Pick<IAutoMovieWind.IGusts, "intensity" | "seed">,
 ): readonly IGustWave[] {
-  const waves = Spectral.drawSpectralWaves({
-    density: (number) => Math3.pow(1 + (6 * number) / (2 * Math.PI), -5 / 3),
-    dispersion: (number) => number,
+  const waves = AutoMovieGeometrySpectralField.drawSpatial({
+    density: (number) => AutoMovieGeometryMath.pow(1 + (6 * number) / (2 * Math.PI), -5 / 3),
     lowest: (2 * Math.PI) / 64,
     highest: 2 * Math.PI * 64,
     count: 16,

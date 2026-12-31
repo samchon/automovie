@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseTies } from "./ILooseTies";
@@ -22,7 +22,7 @@ export function followTies(
   return poses.map((pose, number): ILooseTies => {
     const last: ILooseTies | null = before?.[number] ?? null;
     if (last?.rig === pose.rig) return last;
-    const states: readonly Room.ITieState[] = Room.carryTies(
+    const states: readonly AutoMovieGeometryRigRoomOperations.ITieState[] = AutoMovieGeometryRigRoomOperations.carryTies(
       pose.rig,
       last?.states ?? null,
       readPose(pose, turns, second),
@@ -34,6 +34,6 @@ export function followTies(
       ({ engaged, at, caught }, tie) => engaged === last.states[tie].engaged && at === last.states[tie].at && caught === last.states[tie].caught,
     )
       ? last
-      : { states, rig: Room.engageTies(pose.rig, states) };
+      : { states, rig: AutoMovieGeometryRigRoomOperations.engageTies(pose.rig, states) };
   });
 }

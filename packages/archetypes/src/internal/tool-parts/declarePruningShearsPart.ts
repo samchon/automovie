@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -99,8 +99,8 @@ function halfOf(
     side === 1
       ? form.hook
       : [...form.edge, { along: 1, across: form.tip }, ...form.spine];
-  const section = (up: number): Sketch.ISection =>
-    Sketch.section<string>(
+  const section = (up: number): AutoMovieArchetypeSketch.ISection =>
+    AutoMovieArchetypeSketch.section<string>(
       scaled<string>(up, bladeThickness),
       // Both outlines run from the pivot along the `-X` side to the tip and back.
       [...outline].reverse().map(({ along, across }) => ({
@@ -120,7 +120,7 @@ function halfOf(
           at: [0, y, scaled<string>(0.5, bladeLength)],
           ...on,
         }),
-        drawing: Sketch.loft<string>([section(-0.5), section(0.5)]),
+        drawing: AutoMovieArchetypeSketch.loft<string>([section(-0.5), section(0.5)]),
       },
       [`${half}Tang`]: {
         ...shearTang(

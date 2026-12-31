@@ -2,7 +2,7 @@ import type { IAutoMovieModelYield, IAutoMoviePartAssembly } from "@automovie/in
 import assert from "node:assert/strict";
 
 import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
 import { requireArchetypeFixture } from "../archetypes/requireArchetypeFixture";
 
 /** Read the material laws and their attachments after assembling a public part. */
@@ -11,7 +11,7 @@ export function partYields(
   member?: string,
 ): Readonly<Record<string, IAutoMovieModelYield>> {
   const { parts, yields } = requireArchetypeFixture(
-    archetypeFamilyCompiler.model.compile(A.model("sample", A.use(part))),
+    archetypeFamilyCompiler.model.compile(AutoMovieArchetypePart.model("sample", AutoMovieArchetypePart.use(part))),
   ).model;
   if (member !== undefined) {
     const cells = parts.map(({ id }) => id).filter((id) => id.startsWith(`${member}:`));

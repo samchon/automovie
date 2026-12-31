@@ -1,3 +1,4 @@
+import { AutoMovieCompiler, type IAutoMovieCompilerJobRequest } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import childProcess from "node:child_process";
 import { createHash, Hash } from "node:crypto";
@@ -2078,7 +2079,14 @@ describe("createPageArchivePlugin", () => {
         const hashes = vi.spyOn(Hash.prototype, "update");
         const waiting = barrier();
         let finish: (() => void) | undefined;
-        const server = await startServer(root, {}, (res) => {
+        const trials: IAutoMovieCompilerJobRequest.ITrial[] = [];
+        const server = await startServer(root, {
+          beginTrial() {
+            const trial = AutoMovieCompiler.createJobTrial();
+            trials.push(trial);
+            return trial;
+          },
+        }, (res) => {
           if (finish !== undefined) return;
           const end = res.end.bind(res);
           vi.spyOn(res, "end").mockImplementation(((...args: unknown[]) => {
@@ -2099,6 +2107,17 @@ describe("createPageArchivePlugin", () => {
           const first = request();
           await waiting.promise;
           const others = await Promise.all([request(), request(), request()]);
+          const owner = trials[0]!.usage();
+          assert.equal(owner.live, ARCHIVE.length);
+          assert.equal(owner.spent.builds, 1);
+          assert.equal(owner.spent.publications, 1);
+          assert.equal(owner.spent.handouts, 1);
+          assert.ok(owner.peak.live >= 2 * ARCHIVE.length);
+          assert.equal(trials.length, 4);
+          for (const peer of trials.slice(1)) {
+            const { spent } = peer.usage();
+            assert.deepEqual([spent.joins, spent.reads, spent.builds, spent.writes], [1, 0, 0, 1]);
+          }
           finish!();
           finish = () => {};
           for (const result of [await first, ...others]) assert.deepEqual(result.body, ARCHIVE);
@@ -2107,10 +2126,21 @@ describe("createPageArchivePlugin", () => {
           assert.deepEqual((await request()).body, ARCHIVE);
           assert.equal(verified(), 2);
           assert.equal(children.length, 1);
+          const cached = trials[4]!.usage();
+          assert.equal(cached.spent.reads, 1);
+          assert.equal(cached.spent.verifications, 1);
+          assert.equal(cached.spent.builds, 0);
+          assert.equal(cached.spent.publications, 0);
+          assert.ok(cached.peak.live >= 2 * ARCHIVE.length);
         } finally {
           finish?.();
           await server.stop();
           await server.close();
+        }
+        for (const trial of trials) {
+          const { live, reserved, peak } = trial.usage();
+          assert.deepEqual([live, reserved], [0, 0]);
+          assert.ok(peak.rss > 0);
         }
       });
     });

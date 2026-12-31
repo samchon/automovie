@@ -11,7 +11,7 @@ import { declareCargoPodPart } from "../../../internal/container-parts/declareCa
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { IObjectPart } from "../../../internal/object-parts/IObjectPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Constructs a hollow faceted cargo pod with a hatch, a supported cap and a lower
@@ -120,7 +120,7 @@ export namespace AutoMovieArchetypeCargoPod {
   export const COLORS: Readonly<Record<Colored, string>> = CARGO_POD_COLORS;
 
   /** Outside sizes and mass, all of them needed, optional scene ID and build. */
-  export interface IParams extends IScenicContainerInputs, Detail.IOptions {
+  export interface IParams extends IScenicContainerInputs, AutoMovieArchetypeDetail.IOptions {
     /** What the pod is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
 

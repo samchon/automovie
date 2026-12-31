@@ -6,6 +6,9 @@ export interface IFabricSide {
   readonly y: number;
   readonly along: number;
   readonly height: number;
+
+  /** Metres of the height of the neighbour that are held and so do not bend with this triangle. None without a number. */
+  readonly held?: number;
   neighbor?: IFabricSide;
   bend?: number;
 }

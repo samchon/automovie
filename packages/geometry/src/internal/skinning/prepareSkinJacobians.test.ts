@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometrySkinning as Skin } from "../../skinning/AutoMovieGeometrySkinning";
+import { AutoMovieGeometrySkinning } from "../../skinning/AutoMovieGeometrySkinning";
 import { prepareSkinJacobians } from "./prepareSkinJacobians";
 import { prepareSkinEvaluation } from "./prepareSkinEvaluation";
 import { prepareSkinMeshInto } from "./prepareSkinMeshInto";
@@ -66,8 +66,8 @@ describe("prepareSkinJacobians", () => {
   for (const method of ["linear", "dual-quaternion"] as const)
     test(`the public ${method} writer shares the requested prefix and recovers after a bad pose`, (): void => {
       const source = mesh(method);
-      const write = Skin.prepareSkinMeshInto(source, rest);
-      const independent = Skin.prepareSkinJacobians(source, rest);
+      const write = AutoMovieGeometrySkinning.prepareSkinMeshInto(source, rest);
+      const independent = AutoMovieGeometrySkinning.prepareSkinJacobians(source, rest);
       const subset = Int32Array.of(2, 0, 1);
       const offsets = Float64Array.of(0.01, 0.04, 0, 0.05, -0.03, 0, -0.01, 0.02, 0.01);
       const copy = offsets.slice();
@@ -83,7 +83,7 @@ describe("prepareSkinJacobians", () => {
         }));
         const before = new Float64Array(20).fill(42);
         const matrices = before.subarray(1, 19);
-        const baseline = Skin.prepareSkinMeshInto(source, rest)(bones, new Float64Array(9), [0.5], subset, offsets);
+        const baseline = AutoMovieGeometrySkinning.prepareSkinMeshInto(source, rest)(bones, new Float64Array(9), [0.5], subset, offsets);
         assert.equal(write(measured, out, [0.5], subset, offsets, matrices), out);
         assert.deepEqual(out, baseline);
         assert.deepEqual([before[0], before[19]], [42, 42]);
@@ -98,7 +98,7 @@ describe("prepareSkinJacobians", () => {
     });
 
   test("the public skin writer rejects partial or excess derivative rows before writing", (): void => {
-    const write = Skin.prepareSkinMeshInto(mesh("linear"), rest);
+    const write = AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh("linear"), rest);
     const subset = Int32Array.of(1);
     const points = new Float64Array(9).fill(42);
     for (const length of [8, 18]) {

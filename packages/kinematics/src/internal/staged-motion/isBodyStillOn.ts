@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedBody,
@@ -88,8 +88,8 @@ export function isBodyStillOn(
 
 /** Opposite quaternion signs still describe the same rotation. */
 function sameAt(left: IAutoMovieStagedCurve, right: IAutoMovieStagedCurve, second: number, scratch: Float64Array): boolean {
-  Cubic.readStagedCurve(left, second, "left", scratch);
-  Cubic.readStagedCurve(right, second, "right", scratch, null, 4);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(left, second, "left", scratch);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(right, second, "right", scratch, null, 4);
   let same = true;
   let opposite = left.width === 4;
   for (let i = 0; i < left.width; ++i) {
@@ -109,12 +109,12 @@ function isCurveStillOn(
   const pieces: number = times.length - 1;
   if (pieces <= 0) return true;
   const passes = repeats?.count ?? 1;
-  const last = Cubic.curveKnotSecond(times, pieces, passes - 1);
+  const last = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, pieces, passes - 1);
   if (end < times[0]! || start > last) return true;
   // Compare shifted knots in motion seconds on both sides. Subtracting
   // the pass duration can round an endpoint past a moving neighbour.
-  const first = Cubic.locateCurvePiece(times, start, "left", passes);
-  const final = Cubic.locateCurvePiece(times, end, "right", passes);
+  const first = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, start, "left", passes);
+  const final = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, end, "right", passes);
   const across = first.pass !== final.pass;
   if (across && repeats?.rise.some((rise) => rise !== 0)) return false;
   const firstPiece = across ? 0 : first.piece;

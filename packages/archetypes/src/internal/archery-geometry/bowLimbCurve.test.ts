@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeBow as Bow } from "../../models/weapons/AutoMovieArchetypeBow";
+import { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 import { assertTriple } from "../test/archetypes/assertTriple";
 import { prepareArchetype } from "../test/archetypes/prepareArchetype";
 
@@ -20,7 +20,7 @@ for (const [label, horizontal, root, half, brace, travel, params] of [
   }],
 ] as const)
   test(`keeps both tips on their rotating chords and the taut string at the nock (${label})`, () => {
-    const bow = Bow.create(params);
+    const bow = AutoMovieArchetypeBow.create(params);
     const { line, site } = prepareArchetype(bow);
     const rest = site("nock");
     const pull = horizontal ? -1 : 1;

@@ -60,6 +60,44 @@ describe("checkAssemblySlot compiled surface kinds", () => {
     assert.deepEqual(check(point, "point"), []);
   });
 
+  test("a filling at the greatest size of its slot passes up to the rounding of its place, near and far", () => {
+    // A box of `width` whose middle stands `away` from the slot, against a slot of 1 m.
+    const told = (width: number, away: number) => {
+      const issues = new ModelIssues();
+      checkAssemblySlot(
+        {
+          ports: new Map(),
+          sites: new Map(),
+          controls: new Map(),
+          measureParts: () => [{
+            geometry: { type: "primitive", shape: { type: "box", width, height: 0.5, depth: 0.5 } },
+            transform: {
+              translation: { x: away, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+              scale: { x: 1, y: 1, z: 1 },
+            },
+          }],
+        },
+        { demand: { maxSize: { x: 1, y: 0.5 } } },
+        {},
+        {},
+        ["root", "uses", "blade"],
+        issues,
+      );
+      return issues.errors.map(({ kind, segments }) => ({ kind, segments }));
+    };
+    const over = [{ kind: "range", segments: ["root", "uses", "blade", "slot", "demand", "maxSize", "x"] }];
+    // The rounding is 1e-12 of the greatest coordinate: 5e-13 m at the slot, 1e-9 m a kilometre away.
+    for (const [away, rounding] of [[0, 5e-13], [1000, 1e-9]] as const) {
+      assert.deepEqual(told(1, away), []);
+      assert.deepEqual(told(1 + rounding / 2, away), []);
+      assert.deepEqual(told(1 + 2 * rounding, away), over);
+    }
+    // What the distance hides far away is told at the slot.
+    assert.deepEqual(told(1 + 5e-10, 0), over);
+    assert.deepEqual(told(1 + 5e-10, 1000), []);
+  });
+
   test("realizePartAppearance suppresses empty-drawing finding only when allowEmpty is set", () => {
     const frameOnly: IAutoMoviePartAssembly = {
       type: "assembly",

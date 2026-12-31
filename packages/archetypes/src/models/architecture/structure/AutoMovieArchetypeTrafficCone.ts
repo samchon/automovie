@@ -15,7 +15,7 @@ import { STREET_FIXTURE_UNITS } from "../../../internal/street-fixtures/STREET_F
 import type { StreetFixtureDimension } from "../../../internal/street-fixtures/StreetFixtureDimension";
 import { TRAFFIC_CONE_NIGHT_COLLARS } from "../../../internal/street-fixtures/TRAFFIC_CONE_NIGHT_COLLARS";
 import { createTrafficConeArchetype } from "../../../internal/street-fixtures/createTrafficConeArchetype";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a hollow traffic cone on its square foot. */
 export namespace AutoMovieArchetypeTrafficCone {
@@ -115,7 +115,7 @@ export namespace AutoMovieArchetypeTrafficCone {
    * height class. A cone whose `wall` is absent is an estimated 4 mm thick.
    */
   export interface IParams
-    extends Partial<Record<Fixed, number>>, Detail.IOptions {
+    extends Partial<Record<Fixed, number>>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Plate thickness in metres. */
     baseHeight: number;

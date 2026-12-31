@@ -25,7 +25,7 @@ export function limitBend(
     const own = new Set(hinges.map(({ id }) => id));
     const seen = new Set<string>();
     const steps = [];
-    for (let id: string | null | undefined = carrier(point); id != null; id = parent(id)) {
+    for (let id: string | null | undefined = carrier(point); id !== null && id !== undefined; id = parent(id)) {
       if (seen.has(id)) throw new RangeError("A bend stop has a cyclic attachment");
       seen.add(id);
       if (!own.has(id)) continue;

@@ -1,10 +1,11 @@
 import {
-  AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryVector3 as Vector,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
@@ -13,15 +14,23 @@ import { answerWith } from "../findings/answerWith";
 import { createFindingReport } from "../findings/createFindingReport";
 import type { IFlightAim } from "./IFlightAim";
 import type { IFlightCase } from "./IFlightCase";
+import type { IFlightWay } from "./IFlightWay";
 import type { IFlown } from "./IFlown";
 import { aimBounce } from "./aimBounce";
 import { aimFlight } from "./aimFlight";
 import { checkFlight } from "./checkFlight";
+import { estimateDrift } from "./estimateDrift";
+import { extendWays } from "./extendWays";
 import { fallFreely } from "./fallFreely";
+import { judgeDrift } from "./judgeDrift";
 import { keepLaterWishes } from "./keepLaterWishes";
+import { keepSteps } from "./keepSteps";
+import { keepTolerance } from "./keepTolerance";
 import { prepareFlightCase } from "./prepareFlightCase";
 import { readTop } from "./readTop";
+import { tellEstimate } from "./tellEstimate";
 import { walkFlight } from "./walkFlight";
+import { withFlightScratch } from "./withFlightScratch";
 import { writeRoot } from "./writeRoot";
 
 /**
@@ -31,6 +40,16 @@ import { writeRoot } from "./writeRoot";
  */
 export function flyBody(
   props: AutoMoviePhysicsFlight.IProps,
+  work?: IAutoMovieWorkObserver,
+): IAutoMovieStagingResult<AutoMoviePhysicsFlight.IFlight, AutoMoviePhysicsFlight.IFlight> {
+  return withFlightScratch(work, (allocate) => follow(props, work, allocate));
+}
+
+/** The pose buffer belongs to the request and is shared by every trial. */
+function follow(
+  props: AutoMoviePhysicsFlight.IProps,
+  work: IAutoMovieWorkObserver | undefined,
+  allocate: (length: number) => Float64Array,
 ): IAutoMovieStagingResult<AutoMoviePhysicsFlight.IFlight, AutoMoviePhysicsFlight.IFlight> {
   const report: IFindingReport = createFindingReport(
     "AutoMoviePhysicsFlight.fly",
@@ -48,13 +67,17 @@ export function flyBody(
   const end: number = lasts ? props.interval.end : begins;
   if (!lasts)
     report.tell("range", [begins, props.interval.end], "an end behind the begin, with a time between them that a number holds", `The flight of body ${number} begins at second ${begins} and ends at ${props.interval.end}. The body stands at its begin.`, "Give the flight an end after its begin.");
-  const known: IFlightCase = prepareFlightCase(report, props, begins, end);
+  const known: IFlightCase = prepareFlightCase(report, props, begins, end, work, allocate);
   const wishes: readonly AutoMoviePhysicsFlight.IWish[] = lasts
     ? keepLaterWishes(report, props.wishes, begins)
     : [];
-  const aimed: IFlightAim = aimFlight(known, start, wishes, begins);
+  const { flight: aimed, given: aiming, estimate: aimedBy, bound: aimBound } = keepTolerance<IFlightAim>(
+    known,
+    (one) => aimFlight(one, start, wishes, begins),
+    (one) => one,
+  );
   const { arrival, sway } = aimed;
-  const given: IFlightCase = { ...known, sway };
+  const given: IFlightCase = { ...aiming, sway };
   let { state, decides, chosen } = aimed;
   let last: AutoMoviePhysicsFlight.IWishPlace | undefined;
   let touch: AutoMoviePhysicsFlight.IWishTouch | undefined;
@@ -90,22 +113,42 @@ export function flyBody(
     }
   }
 
-  const flown: IFlown = walkFlight(given, state, begins, end);
-  const { body, gravity } = given;
+  // A bounce has another begin than the free flight that was aimed.
+  const begin: Float64Array = state;
+  const followed: readonly IFlightWay[] | null = begin === aimed.state ? aimed.ways : null;
+  const walk = (one: IFlightCase): IFlown =>
+    walkFlight(one, begin, begins, end, one.fineness === given.fineness ? followed : null);
+  // What the steps leave open belongs to the walk that takes them, and is dropped with it.
+  const told: IFindingReport = report.open();
+  if (followed) {
+    told.join(aimed.strains);
+    tellEstimate(told, number, aimedBy);
+  }
+  const { flight: free, given: stepping, estimate, bound } = keepTolerance<IFlown>(
+    { ...given, report: told },
+    walk,
+    // What the aim followed was measured there.
+    ({ free: ways }) => ({ state: begin, sway, ways: followed && ways.every((way, i) => way === followed[i]) ? null : ways }),
+  );
+  tellEstimate(told, number, estimate);
+  const { flight: flown, given: walked } = keepSteps({ ...stepping, report }, free, told, walk, bound ?? aimBound);
+  const { body, fall = walked.gravity } = walked;
   let top: number = 0;
-  const weight: number = Vector.length(gravity);
+  const weight: number = AutoMovieGeometryVector3.length(fall);
   if (weight > 0 && height) {
     // The height is that of the free flight, whatever it meets on the way up.
-    const up: IAutoMovieVector3 = Vector.scale(gravity, -1 / weight);
+    const up: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(fall, -1 / weight);
     const rise: number = state[7] * up.x + state[8] * up.y + state[9] * up.z;
-    top = given.outside === null
-      ? rise > 0 ? (rise / weight) * (rise / 2) : 0
-      : readTop(
-          fallFreely(given, state, begins, Math.max(end, begins + (2 * rise) / weight)),
-          up,
-        );
+    const until: number = Math.max(end, begins + (2 * rise) / weight);
+    if (walked.outside === null) top = rise > 0 ? (rise / weight) * (rise / 2) : 0;
+    else {
+      const rises: readonly IFlightWay[] = followed ? extendWays(walked, followed, until) : fallFreely(walked, state, begins, until);
+      top = readTop(rises, up);
+      // What was followed before was measured there.
+      if (rises !== followed) tellEstimate(report, number, judgeDrift(walked, rises, estimateDrift(walked, state, rises)).estimate);
+    }
   }
-  checkFlight(given, wishes, decides, state, begins, top, flown);
+  checkFlight(walked, wishes, decides, state, begins, top, flown);
   const [, , , , , , , x, y, z, a, b, c] = writeRoot(
     body,
     begins,
@@ -133,9 +176,9 @@ export function flyBody(
       start: {
         linear: { x, y, z },
         angular: {
-          x: Math3.degrees(a),
-          y: Math3.degrees(b),
-          z: Math3.degrees(c),
+          x: AutoMovieGeometryMath.degrees(a),
+          y: AutoMovieGeometryMath.degrees(b),
+          z: AutoMovieGeometryMath.degrees(c),
         },
       },
     },

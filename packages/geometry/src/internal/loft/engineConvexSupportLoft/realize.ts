@@ -71,7 +71,8 @@ export function realize(
     if (
       !plane.id.trim() ||
       names.has(plane.id) ||
-      !(length > 0 && length < Infinity)
+      length === 0 ||
+      length === Infinity
     )
       return refuseGeometry(
         "surface",
@@ -109,9 +110,9 @@ export function realize(
     const previous: IAutoMovieConvexSupportLoftSpan | undefined =
       input.loft.spans[i - 1];
     if (
-      !(field.interval.lowerY > -Infinity &&
-        field.interval.lowerY < field.interval.upperY &&
-        field.interval.upperY < Infinity) ||
+      field.interval.lowerY === -Infinity ||
+      field.interval.upperY === Infinity ||
+      field.interval.lowerY >= field.interval.upperY ||
       (previous !== undefined &&
         previous.interval.upperY !== field.interval.lowerY) ||
       field.offsets.length !== input.loft.planes.length
@@ -130,7 +131,8 @@ export function realize(
       for (let q = 0; q < 4; ++q) {
         const value = coefficients[q]!;
         const offset = value * scales[plane]! / lengths[plane]!;
-        if (!(Math.abs(offset) < Infinity) || (value !== 0 && offset === 0))
+        // Dividing by the length of the normal can overflow or vanish.
+        if (Math.abs(offset) === Infinity || (value !== 0 && offset === 0))
           return invalid(`$input.loft.spans[${i}].offsets[${plane}][${q}]`, value);
         row[q] = offset;
       }

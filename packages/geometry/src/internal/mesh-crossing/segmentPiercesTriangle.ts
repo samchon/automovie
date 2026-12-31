@@ -51,7 +51,7 @@ export function segmentPiercesTriangle(
     originSide === 0 ? volumeOf(a, b, c, origin) : originSide;
   if (from === 0) return false;
   const to: number = targetSide === 0 ? volumeOf(a, b, c, target) : targetSide;
-  if (!((from > 0 && to < 0) || (from < 0 && to > 0))) return false;
+  if (from > 0 ? to >= 0 : to <= 0) return false;
   let first: number = orient3dFilter(origin, target, b, c);
   let second: number = orient3dFilter(origin, target, c, a);
   let third: number = orient3dFilter(origin, target, a, b);
@@ -60,10 +60,7 @@ export function segmentPiercesTriangle(
   if (first === 0) first = volumeOf(origin, target, b, c);
   if (second === 0) second = volumeOf(origin, target, c, a);
   if (third === 0) third = volumeOf(origin, target, a, b);
-  if (
-    !((first > 0 && second > 0 && third > 0) ||
-    (first < 0 && second < 0 && third < 0))
-  )
+  if (Math.min(first, second, third) <= 0 && Math.max(first, second, third) >= 0)
     return false;
   if (tolerance === 0 && !acceptPoint) return true;
   return segmentPiercesTriangleExact(

@@ -29,8 +29,10 @@ export function readLoftComposition(
   scratch?: Parameters<typeof readLoftSolid>[7],
   pointCache?: ILoftSolidReadCache,
 ): ILoftComposition.IReading | null {
+  if (pointCache?.groups)
+    for (const group of pointCache.groups.values()) group.count = 0;
   const windSlot: Float64Array | undefined =
-    windingEvidence !== undefined || pointCache !== undefined
+    windingEvidence !== undefined || (pointCache !== undefined && !pointCache.groups)
       ? (pointCache?.windSlot ?? new Float64Array(3))
       : undefined;
   const activeCache: ILoftSolidReadCache | undefined =
@@ -94,11 +96,15 @@ function readNode(
     // this occurrence's own `holds` and `folds`.
     let cacheIndex: number = -1;
     let cachedSolid: ILoftComposition.IPart["solid"] | undefined;
-    if (pointCache !== undefined && tree.root !== null && !skipDeepInside) {
+    const group = pointCache?.groups?.get(tree.solid);
+    const store = pointCache?.groups && !group ? undefined : pointCache;
+    if (store !== undefined && tree.root !== null && !skipDeepInside) {
       cachedSolid = tree.solid;
-      const { count, solids, frames, limits, readings, turns, nearests, clears } = pointCache;
-      for (let i: number = 0; i < count; ++i) {
-        if (solids[i] === cachedSolid && isSameLoftFrame(frames[i]!, frame)) {
+      const { solids, frames, limits, readings, turns, nearests, clears } = store;
+      const start: number = group?.start ?? 0;
+      const end: number = start + (group ?? store).count;
+      for (let i: number = start; i < end; ++i) {
+        if ((group || solids[i] === cachedSolid) && isSameLoftFrame(frames[i]!, frame)) {
           cacheIndex = i;
           const cached: ILoftSolidReading | null = readings[i]!;
           if (cached !== null) {
@@ -161,8 +167,11 @@ function readNode(
       windSlot[1] = -2;
       windSlot[2] = 0;
     }
-    // The solid's box test includes the rise of the surface above its triangles.
-    const reading: ILoftSolidReading | null = readLoftSolid(
+    // A strict excess in a single rounded difference proves an exterior
+    // miss by monotonicity. Leave equality and the full box test to the search.
+    const missed: boolean = pointCache?.groups !== undefined && limit < Infinity &&
+      tree.root !== null && outside(tree.solid, px, py, pz, limit);
+    const reading: ILoftSolidReading | null = missed ? null : readLoftSolid(
       tree,
       px,
       py,
@@ -198,15 +207,17 @@ function readNode(
     if (within && frame !== null) {
       reading!.normal = turnLoftFrame(frame, ...reading!.normal);
     }
-    if (pointCache !== undefined && tree.root !== null && !skipDeepInside) {
-      const slot: number = cacheIndex >= 0 ? cacheIndex : pointCache.count++;
-      pointCache.solids[slot] = cachedSolid!;
-      pointCache.frames[slot] = frame;
-      pointCache.limits[slot] = limit;
-      pointCache.readings[slot] = within ? reading : null;
-      pointCache.turns[slot] = wTurns;
-      pointCache.nearests[slot] = wNearest;
-      pointCache.clears[slot] = wClear;
+    if (store !== undefined && tree.root !== null && !skipDeepInside) {
+      const slot: number = cacheIndex >= 0 ? cacheIndex : group ? group.start + group.count++ : store.count++;
+      if (!group) store.solids[slot] = cachedSolid!;
+      store.frames[slot] = frame;
+      store.limits[slot] = limit;
+      store.readings[slot] = within ? reading : null;
+      if (windSlot) {
+        store.turns[slot] = wTurns;
+        store.nearests[slot] = wNearest;
+        store.clears[slot] = wClear;
+      }
     }
     if (!within) return null;
     return {
@@ -310,6 +321,19 @@ function readNode(
     if (cut) result = cutLoftReading(result, cut, radius, detail);
   }
   return result;
+}
+
+/** Include the full rise over the triangles, as in the nearest search. */
+function outside(
+  { bounds, rise }: ILoftComposition.IPart["solid"],
+  x: number, y: number, z: number, limit: number,
+): boolean {
+  const reach: number = Math.max(0, limit) + rise;
+  return reach > 0 && (
+    bounds[0]! - x > reach || x - bounds[3]! > reach ||
+    bounds[1]! - y > reach || y - bounds[4]! > reach ||
+    bounds[2]! - z > reach || z - bounds[5]! > reach
+  );
 }
 
 /** Value of a skin at the closest place, or the other one if the skin has none. */

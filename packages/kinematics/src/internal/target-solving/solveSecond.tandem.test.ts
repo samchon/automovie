@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieRig, IAutoMovieStagingGoal } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -97,16 +97,16 @@ test.each(["world", "body", "competing"])("a child keeps its aim through a later
     let position = origin;
     let rotation = TRIAL_ORIGIN.rotation;
     for (const [index, joint] of rig.joints!.entries()) {
-      const at = V.add(position, Q.rotateVector(rotation, joint.frame.position));
-      const yaw = Q.fromAxisAngleVector({ x: 0, y: sample.values[2 * index]! * Math.PI / 180, z: 0 });
-      const pitch = Q.fromAxisAngleVector({ x: sample.values[2 * index + 1]! * Math.PI / 180, y: 0, z: 0 });
-      const attitude = Q.multiply(Q.multiply(rotation, yaw), pitch);
+      const at = AutoMovieGeometryVector3.add(position, AutoMovieGeometryQuaternion.rotateVector(rotation, joint.frame.position));
+      const yaw = AutoMovieGeometryQuaternion.fromAxisAngleVector({ x: 0, y: sample.values[2 * index]! * Math.PI / 180, z: 0 });
+      const pitch = AutoMovieGeometryQuaternion.fromAxisAngleVector({ x: sample.values[2 * index + 1]! * Math.PI / 180, y: 0, z: 0 });
+      const attitude = AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.multiply(rotation, yaw), pitch);
       if (index < 2) {
         position = at;
         rotation = attitude;
       } else {
-        const direction = Q.rotateVector(attitude, axis);
-        const angle = Math.acos(-V.dot(at, direction) / V.length(at)) * 180 / Math.PI;
+        const direction = AutoMovieGeometryQuaternion.rotateVector(attitude, axis);
+        const angle = Math.acos(-AutoMovieGeometryVector3.dot(at, direction) / AutoMovieGeometryVector3.length(at)) * 180 / Math.PI;
         assert.ok(angle <= 1.5, JSON.stringify({ second, index, angle, parent }));
       }
     }

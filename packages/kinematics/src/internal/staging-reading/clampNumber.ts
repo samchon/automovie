@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 
 /**
  * Take the nearest admitted number in place of a stated one outside its range. `null` when no
@@ -6,8 +6,8 @@ import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovi
  */
 export function clampNumber(
   text: object,
-  { kind, segments, feasible }: Reading.IReadingFinding,
-): Reading.IReadingRemedy | null {
+  { kind, segments, feasible }: AutoMovieGeometryRigReadingOperations.IReadingFinding,
+): AutoMovieGeometryRigReadingOperations.IReadingRemedy | null {
   if (kind !== "range" || feasible?.kind !== "range") return null;
   const stated: unknown = segments.reduce((value: unknown, segment): unknown =>
     (typeof value === "object" && value !== null ? (value as Readonly<Record<string, unknown>>)[segment] : undefined), text);

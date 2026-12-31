@@ -22,6 +22,26 @@ describe("boundSupportRadius", () => {
     );
   });
 
+  test("stays between zero and the exact minimum of two harmonics, however small it is", () => {
+    // With b = 1/16, the radius r - 3 (10 b) cos 2x + 15 b cos 4x is r - 30 b c + 15 b (2 c^2 - 1) in c = cos 2x.
+    // It is least at c = 1/2, by 22.5 b below r. The turn by x0 has cos 2 x0 = 3/5 and sin 2 x0 = 4/5.
+    const b: number = 1 / 16;
+    const harmonics = (radius: number): IAutoMovieGenerateSupportCurve64.IHarmonic[] => [
+      { cosine: radius, sine: 0 },
+      { cosine: 0, sine: 0 },
+      { cosine: 10 * b * (3 / 5), sine: 10 * b * (4 / 5) },
+      { cosine: 0, sine: 0 },
+      { cosine: -b * (-7 / 25), sine: -b * (24 / 25) },
+    ];
+    for (const least of [10, 1, 1e-3, 1e-6, 1e-9]) {
+      const lower: number = boundSupportRadius(harmonics(22.5 * b + least));
+      // The coefficients round by less than 1e-15 in all.
+      assert.ok(lower > 0 && lower <= least + 1e-15, `${lower} of ${least}`);
+    }
+    for (const least of [0, -1e-9, -1e-3])
+      assert.throws(() => boundSupportRadius(harmonics(22.5 * b + least)), /radius remains unresolved/);
+  });
+
   test("bounds multi-harmonic curvature without re-reading harmonics per subdivision cell (NM16)", () => {
     let harmonicReads: number = 0;
     const count: number = 40;

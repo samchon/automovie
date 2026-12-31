@@ -1,6 +1,6 @@
 import type {
   IAutoMovieStagedCurve,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IMassSpan } from "./IMassSpan";
@@ -10,10 +10,10 @@ import { cutCurveNumbers } from "./cutCurveNumbers";
 export function cutVectorTerms(
   curve: IAutoMovieStagedCurve,
   span: IMassSpan,
-): readonly Vector[] {
+): readonly IAutoMovieVector3[] {
   const [x, y, z] = cutCurveNumbers(curve, span);
   let scale = 1;
-  const terms: Vector[] = [];
+  const terms: IAutoMovieVector3[] = [];
   for (let degree = 0; degree < 4; ++degree) {
     terms.push({
       x: scale * x![degree]!,

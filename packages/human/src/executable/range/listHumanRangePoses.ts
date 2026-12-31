@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryRandom,
-  AutoMovieGeometryRigPoseOperations as RigPose,
+  AutoMovieGeometryRigPoseOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieRandom, IAutoMovieRigPose, IAutoMovieSkinRig } from "@automovie/interface";
 
@@ -27,8 +27,8 @@ export function listHumanRangePoses(
   bones: readonly string[],
   mixtures: number,
 ): IHumanCapturePoseEntry[] {
-  const rig: RigPose.INumberedRig = RigPose.numberRig(skin.rig);
-  const numberOf = RigPose.prepareRigNumbers(rig.coordinates);
+  const rig: AutoMovieGeometryRigPoseOperations.INumberedRig = AutoMovieGeometryRigPoseOperations.numberRig(skin.rig);
+  const numberOf = AutoMovieGeometryRigPoseOperations.prepareRigNumbers(rig.coordinates);
   const known: readonly IHumanClinicalJoint[] = listHumanClinicalJoints(skin, rig, numberOf);
   const joints: IHumanClinicalJoint[] = bones.flatMap((bone) =>
     known.filter((joint) => joint.bone === bone)

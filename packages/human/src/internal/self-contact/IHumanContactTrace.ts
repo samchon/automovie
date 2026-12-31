@@ -4,6 +4,10 @@ import type {
   IAutoMovieHumanMaterialCoordinate,
 } from "@automovie/interface";
 
+import type { IHumanSurfaceNet } from "../profile-loft/IHumanSurfaceNet";
+import type { IHumanEdgeInterval } from "../skin-net/IHumanEdgeInterval";
+import type { IHumanRimAddress } from "../skin-net/IHumanRimAddress";
+
 /** One selected face, local to a single prepared part and inspection pose. */
 export interface IHumanContactTrace {
   readonly part: string;
@@ -17,6 +21,15 @@ export interface IHumanContactTrace {
     readonly rest: AutoMovieVector3Tuple;
     readonly posed: AutoMovieVector3Tuple;
     readonly material: IAutoMovieHumanMaterialCoordinate | null;
+    readonly rims?: readonly IHumanRimAddress[];
+    /** From this corner to the next. Null marks conflicting lineage. */
+    readonly interval?: IHumanEdgeInterval | null;
+    /** Direction of this edge with respect to the exposed cutter face. */
+    readonly cut?: {
+      readonly owner: string;
+      readonly occurrence: IHumanSurfaceNet.ICut["occurrence"];
+      readonly forward: boolean;
+    };
   }[];
   /** A changed direction on an otherwise unchanged local triangle. */
   readonly normalOnly: boolean | null;

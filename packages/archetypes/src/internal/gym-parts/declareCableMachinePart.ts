@@ -2,8 +2,8 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCableMachine } from "../../models/gym/AutoMovieArchetypeCableMachine";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
-import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
+import { MEASURE } from "../authored-measures/MEASURE";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { layeredForm } from "../detail-forms/layeredForm";
 import type { IPartTravel } from "../part-templates/IPartTravel";
@@ -56,10 +56,10 @@ export function declareCableMachinePart(
     pulley = 0.12,
     pulleyWidth = STACK_GUIDE.pulleyWidth,
     rod = STACK_GUIDE.rod,
-    rodSpacing = M.times(0.5, stackWidth),
+    rodSpacing = MEASURE.times(0.5, stackWidth),
     pulleyArm = rod,
-    carriageHeight = M.times(2, tube),
-    carriageDepth = M.times(0.5, tube),
+    carriageHeight = MEASURE.times(2, tube),
+    carriageDepth = MEASURE.times(0.5, tube),
     cable = 0.006,
     hang = 0.2,
     draw = 2,
@@ -74,20 +74,20 @@ export function declareCableMachinePart(
   } = input;
   const colors = { ...STRENGTH_COLORS.cableMachine, ...input.colors };
 
-  const halfTube: Measure = M.times(0.5, tube);
-  const rear: Measure = M.less(depth, tube);
-  const between: Measure = M.times(0.5, rear);
-  const postHeight: Measure = M.less(height, M.times(2, tube));
-  const aheadZ: Measure = M.times(-1, reach);
-  const liftedH: Measure = M.times(stackHeight, M.over(selected, stackMass));
-  const restingH: Measure = M.less(stackHeight, liftedH);
-  const shift: Measure = M.less(high, low);
+  const halfTube: Measure = MEASURE.times(0.5, tube);
+  const rear: Measure = MEASURE.less(depth, tube);
+  const between: Measure = MEASURE.times(0.5, rear);
+  const postHeight: Measure = MEASURE.less(height, MEASURE.times(2, tube));
+  const aheadZ: Measure = MEASURE.times(-1, reach);
+  const liftedH: Measure = MEASURE.times(stackHeight, MEASURE.over(selected, stackMass));
+  const restingH: Measure = MEASURE.less(stackHeight, liftedH);
+  const shift: Measure = MEASURE.less(high, low);
   const lift: Measure = { operator: "/", left: draw, right: ratio };
-  const cableRadius: Measure = M.times(0.5, cable);
-  const handleRadius: Measure = M.times(0.5, handleDiameter);
-  const pulleyRadius: Measure = M.times(0.5, pulley);
+  const cableRadius: Measure = MEASURE.times(0.5, cable);
+  const handleRadius: Measure = MEASURE.times(0.5, handleDiameter);
+  const pulleyRadius: Measure = MEASURE.times(0.5, pulley);
   const resting = restingStack(
-    M.less(stackMass, selected),
+    MEASURE.less(stackMass, selected),
     stackWidth,
     restingH,
     stackDepth,
@@ -95,8 +95,8 @@ export function declareCableMachinePart(
     restingPlates,
   );
   const mounts: Record<string, IStandingBodies.IMount> = {};
-  const liftedBottomY = M.plus(tube, restingH);
-  const liftedTopY = M.plus(tube, stackHeight);
+  const liftedBottomY = MEASURE.plus(tube, restingH);
+  const liftedTopY = MEASURE.plus(tube, stackHeight);
 
   const frameSolids: Record<string, IStandingBodies.Solid> = {};
   const frameSites: Record<string, IStandingBodies.ISite> = {};
@@ -123,7 +123,7 @@ export function declareCableMachinePart(
       : ([
           {
             suffix: "Left",
-            x: M.times(0.5, spacing),
+            x: MEASURE.times(0.5, spacing),
             carriage: "leftCarriage",
             swing: "leftSwing",
             aim: "leftAim",
@@ -134,7 +134,7 @@ export function declareCableMachinePart(
           },
           {
             suffix: "Right",
-            x: M.times(-0.5, spacing),
+            x: MEASURE.times(-0.5, spacing),
             carriage: "rightCarriage",
             swing: "rightSwing",
             aim: "rightAim",
@@ -150,9 +150,9 @@ export function declareCableMachinePart(
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      shape: { type: "box", width: M.less(spacing, tube), height: tube, depth: tube },
-      at: [0, M.less(height, halfTube), 0],
-      drawing: A.tubeX,
+      shape: { type: "box", width: MEASURE.less(spacing, tube), height: tube, depth: tube },
+      at: [0, MEASURE.less(height, halfTube), 0],
+      drawing: APPARATUS_DRESSES.tubeX,
     };
   }
 
@@ -164,32 +164,32 @@ export function declareCableMachinePart(
       color: colors.frame,
       weight: { type: "allocated" },
       shape: { type: "box", width: tube, height: tube, depth },
-      at: [cx, halfTube, M.less(M.times(0.5, depth), halfTube)],
-      drawing: A.tubeZ,
+      at: [cx, halfTube, MEASURE.less(MEASURE.times(0.5, depth), halfTube)],
+      drawing: APPARATUS_DRESSES.tubeZ,
     };
     frameSolids[`top${s}`] = {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
       shape: { type: "box", width: tube, height: tube, depth },
-      at: [cx, M.less(height, halfTube), M.less(M.times(0.5, depth), halfTube)],
-      drawing: A.tubeZ,
+      at: [cx, MEASURE.less(height, halfTube), MEASURE.less(MEASURE.times(0.5, depth), halfTube)],
+      drawing: APPARATUS_DRESSES.tubeZ,
     };
     frameSolids[`postFront${s}`] = {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
       shape: { type: "box", width: tube, height: postHeight, depth: tube },
-      at: [cx, M.plus(tube, M.times(0.5, postHeight)), 0],
-      drawing: A.tubeY,
+      at: [cx, MEASURE.plus(tube, MEASURE.times(0.5, postHeight)), 0],
+      drawing: APPARATUS_DRESSES.tubeY,
     };
     frameSolids[`postRear${s}`] = {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
       shape: { type: "box", width: tube, height: postHeight, depth: tube },
-      at: [cx, M.plus(tube, M.times(0.5, postHeight)), rear],
-      drawing: A.tubeY,
+      at: [cx, MEASURE.plus(tube, MEASURE.times(0.5, postHeight)), rear],
+      drawing: APPARATUS_DRESSES.tubeY,
     };
     frameSolids[`footFront${s}`] = {
       material: "steel",
@@ -197,7 +197,7 @@ export function declareCableMachinePart(
       weight: { type: "allocated" },
       shape: { type: "box", width, height: tube, depth: tube },
       at: [cx, halfTube, 0],
-      drawing: A.tubeX,
+      drawing: APPARATUS_DRESSES.tubeX,
     };
     frameSolids[`footRear${s}`] = {
       material: "steel",
@@ -205,22 +205,22 @@ export function declareCableMachinePart(
       weight: { type: "allocated" },
       shape: { type: "box", width, height: tube, depth: tube },
       at: [cx, halfTube, rear],
-      drawing: A.tubeX,
+      drawing: APPARATUS_DRESSES.tubeX,
     };
     for (const [rname, side] of [["Left", 1], ["Right", -1]] as const) {
-      const rx: Measure = M.plus(cx, M.times(M.times(side, 0.5), rodSpacing));
+      const rx: Measure = MEASURE.plus(cx, MEASURE.times(MEASURE.times(side, 0.5), rodSpacing));
       frameSolids[`rod${rname}${s}`] = {
         material: "steel",
         color: colors.metal,
         weight: { type: "allocated" },
-        shape: roundRod(M.less(height, M.times(2, tube)), M.times(0.5, rod)),
+        shape: roundRod(MEASURE.less(height, MEASURE.times(2, tube)), MEASURE.times(0.5, rod)),
         at: [rx, tube, between],
         drawing: ROUND_DRESSES.bar,
       };
     }
     mounts[`stackResting${s}`] = {
       body: "frame",
-      at: [cx, M.plus(tube, M.times(0.5, restingH)), between],
+      at: [cx, MEASURE.plus(tube, MEASURE.times(0.5, restingH)), between],
       part: resting,
     };
 
@@ -232,8 +232,8 @@ export function declareCableMachinePart(
           color: colors.stack,
           weight: { type: "measured", kg: selected },
           shape: { type: "box", width: stackWidth, height: liftedH, depth: stackDepth },
-          at: [cx, M.plus(liftedBottomY, M.times(0.5, liftedH)), between],
-          drawing: layeredForm(liftedPlates, A.sheetY),
+          at: [cx, MEASURE.plus(liftedBottomY, MEASURE.times(0.5, liftedH)), between],
+          drawing: layeredForm(liftedPlates, APPARATUS_DRESSES.sheetY),
         },
       },
     };
@@ -246,10 +246,10 @@ export function declareCableMachinePart(
       range: [0, lift],
       drive: "follower",
     };
-    couplings.push(followingJoint(col.stack, col.draw, M.over(1, ratio)));
+    couplings.push(followingJoint(col.stack, col.draw, MEASURE.over(1, ratio)));
 
-    const carriageZ: Measure = M.times(-1, M.plus(halfTube, M.times(0.5, carriageDepth)));
-    const carriageFrontZ: Measure = M.times(-1, M.plus(halfTube, carriageDepth));
+    const carriageZ: Measure = MEASURE.times(-1, MEASURE.plus(halfTube, MEASURE.times(0.5, carriageDepth)));
+    const carriageFrontZ: Measure = MEASURE.times(-1, MEASURE.plus(halfTube, carriageDepth));
     const carriageSolids: Record<string, IStandingBodies.Solid> = {
       [`carriage${s}`]: {
         material: "steel",
@@ -257,13 +257,13 @@ export function declareCableMachinePart(
         weight: { type: "allocated" },
         shape: { type: "box", width: tube, height: carriageHeight, depth: carriageDepth },
         at: [cx, low, carriageZ],
-        drawing: A.tubeY,
+        drawing: APPARATUS_DRESSES.tubeY,
       },
       [`pulleyArm${s}`]: {
         material: "steel",
         color: colors.metal,
         weight: { type: "allocated" },
-        shape: roundRod(M.less(carriageFrontZ, aheadZ), M.times(0.5, pulleyArm)),
+        shape: roundRod(MEASURE.less(carriageFrontZ, aheadZ), MEASURE.times(0.5, pulleyArm)),
         at: [cx, low, carriageFrontZ],
         turn: PART_FRAMES.Y_TO_NEG_Z,
         drawing: ROUND_DRESSES.bar,
@@ -286,8 +286,8 @@ export function declareCableMachinePart(
     const aimBody = `aimBody${s}`;
     const twistBody = `twistBody${s}`;
     const handleBody = `handleBody${s}`;
-    const handleY: Measure = M.less(low, hang);
-    const handleDress = hands === undefined || spacing !== undefined ? A.grip : A.twoGrips;
+    const handleY: Measure = MEASURE.less(low, hang);
+    const handleDress = hands === undefined || spacing !== undefined ? APPARATUS_DRESSES.grip : APPARATUS_DRESSES.twoGrips;
 
     bodies[pulleyBody] = {
       solids: {
@@ -296,9 +296,9 @@ export function declareCableMachinePart(
           color: colors.handle,
           weight: { type: "allocated" },
           shape: roundRod(pulleyWidth, pulleyRadius),
-          at: [M.less(cx, M.times(0.5, pulleyWidth)), low, aheadZ],
+          at: [MEASURE.less(cx, MEASURE.times(0.5, pulleyWidth)), low, aheadZ],
           turn: PART_FRAMES.Y_TO_POS_X,
-          drawing: A.pulley,
+          drawing: APPARATUS_DRESSES.pulley,
         },
       },
     };
@@ -311,20 +311,20 @@ export function declareCableMachinePart(
         color: colors.handle,
         weight: { type: "allocated" },
         shape: roundRod(handleLength, handleRadius),
-        at: [M.less(cx, M.times(0.5, handleLength)), handleY, aheadZ],
+        at: [MEASURE.less(cx, MEASURE.times(0.5, handleLength)), handleY, aheadZ],
         turn: PART_FRAMES.Y_TO_POS_X,
         drawing: handleDress,
       },
     };
     if (yoke !== undefined) {
-      const yokeY: Measure = M.plus(handleY, yoke);
+      const yokeY: Measure = MEASURE.plus(handleY, yoke);
       handleSolids["yokeMin"] = {
         material: "fabric",
         color: colors.handle,
         weight: { type: "allocated" },
         ...strutBetween(
           [cx, yokeY, aheadZ],
-          [M.less(cx, M.times(0.5, handleLength)), handleY, aheadZ],
+          [MEASURE.less(cx, MEASURE.times(0.5, handleLength)), handleY, aheadZ],
           cableRadius,
         ),
       };
@@ -334,7 +334,7 @@ export function declareCableMachinePart(
         weight: { type: "allocated" },
         ...strutBetween(
           [cx, yokeY, aheadZ],
-          [M.plus(cx, M.times(0.5, handleLength)), handleY, aheadZ],
+          [MEASURE.plus(cx, MEASURE.times(0.5, handleLength)), handleY, aheadZ],
           cableRadius,
         ),
       };
@@ -352,13 +352,13 @@ export function declareCableMachinePart(
           }
         : {
             leftGrip: {
-              at: [M.times(0.5, hands), handleY, aheadZ],
+              at: [MEASURE.times(0.5, hands), handleY, aheadZ],
               turn: PART_FRAMES.Y_TO_NEG_Z,
               surface: { type: "span", length: hand, radius: handleRadius },
               holds: { turnX: { type: "open" } },
             },
             rightGrip: {
-              at: [M.times(-0.5, hands), handleY, aheadZ],
+              at: [MEASURE.times(-0.5, hands), handleY, aheadZ],
               turn: PART_FRAMES.Y_TO_NEG_Z,
               surface: { type: "span", length: hand, radius: handleRadius },
               holds: { turnX: { type: "open" } },
@@ -400,7 +400,7 @@ export function declareCableMachinePart(
       range: [0, draw],
     };
 
-    const handleAnchorY: Measure = yoke === undefined ? handleY : M.plus(handleY, yoke);
+    const handleAnchorY: Measure = yoke === undefined ? handleY : MEASURE.plus(handleY, yoke);
     lines[`cableDraw${s}`] = {
       material: "steel",
       color: colors.metal,
@@ -415,39 +415,39 @@ export function declareCableMachinePart(
       radius: cableRadius,
       density: 1,
       from: { on: stackBody, at: [cx, liftedTopY, between] },
-      to: { on: "frame", at: [cx, M.less(height, tube), between] },
+      to: { on: "frame", at: [cx, MEASURE.less(height, tube), between] },
     };
   }
 
   // Optional seat with knee roller or footplates
   if (seat !== undefined) {
-    const frontZ: Measure = M.times(-1, seat.ahead);
-    const seatMidZ: Measure = M.less(frontZ, M.times(0.5, seat.depth));
-    const seatPostH: Measure = M.less(M.less(seat.height, seat.thickness), tube);
-    const railDepth: Measure = M.less(M.times(-1, seatMidZ), halfTube);
+    const frontZ: Measure = MEASURE.times(-1, seat.ahead);
+    const seatMidZ: Measure = MEASURE.less(frontZ, MEASURE.times(0.5, seat.depth));
+    const seatPostH: Measure = MEASURE.less(MEASURE.less(seat.height, seat.thickness), tube);
+    const railDepth: Measure = MEASURE.less(MEASURE.times(-1, seatMidZ), halfTube);
     frameSolids["seat"] = {
       material: "composite",
       color: colors.pads,
       weight: { type: "allocated" },
       shape: { type: "box", width: seat.width, height: seat.thickness, depth: seat.depth },
-      at: [0, M.less(seat.height, M.times(0.5, seat.thickness)), seatMidZ],
-      drawing: A.cushionY,
+      at: [0, MEASURE.less(seat.height, MEASURE.times(0.5, seat.thickness)), seatMidZ],
+      drawing: APPARATUS_DRESSES.cushionY,
     };
     frameSolids["seatPost"] = {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
       shape: { type: "box", width: tube, height: seatPostH, depth: tube },
-      at: [0, M.plus(tube, M.times(0.5, seatPostH)), seatMidZ],
-      drawing: A.tubeY,
+      at: [0, MEASURE.plus(tube, MEASURE.times(0.5, seatPostH)), seatMidZ],
+      drawing: APPARATUS_DRESSES.tubeY,
     };
     frameSolids["seatRail"] = {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
       shape: { type: "box", width: tube, height: tube, depth: railDepth },
-      at: [0, halfTube, M.times(-1, M.plus(halfTube, M.times(0.5, railDepth)))],
-      drawing: A.tubeZ,
+      at: [0, halfTube, MEASURE.times(-1, MEASURE.plus(halfTube, MEASURE.times(0.5, railDepth)))],
+      drawing: APPARATUS_DRESSES.tubeZ,
     };
     frameSites["seat"] = {
       at: [0, seat.height, frontZ],
@@ -455,24 +455,24 @@ export function declareCableMachinePart(
     };
 
     if (seat.knees !== undefined) {
-      const padY: Measure = M.plus(seat.height, seat.knees.rise);
-      const padZ: Measure = M.plus(frontZ, seat.knees.ahead);
-      const padR: Measure = M.times(0.5, seat.knees.diameter);
-      const postR: Measure = M.times(0.5, seat.knees.post ?? M.times(0.5, tube));
+      const padY: Measure = MEASURE.plus(seat.height, seat.knees.rise);
+      const padZ: Measure = MEASURE.plus(frontZ, seat.knees.ahead);
+      const padR: Measure = MEASURE.times(0.5, seat.knees.diameter);
+      const postR: Measure = MEASURE.times(0.5, seat.knees.post ?? MEASURE.times(0.5, tube));
       frameSolids["kneeRoller"] = {
         material: "composite",
         color: colors.pads,
         weight: { type: "allocated" },
         shape: roundRod(seat.width, padR),
-        at: [M.times(-0.5, seat.width), padY, padZ],
+        at: [MEASURE.times(-0.5, seat.width), padY, padZ],
         turn: PART_FRAMES.Y_TO_POS_X,
-        drawing: A.foam,
+        drawing: APPARATUS_DRESSES.foam,
       };
       frameSolids["kneePost"] = {
         material: "steel",
         color: colors.frame,
         weight: { type: "allocated" },
-        shape: roundRod(M.less(padY, tube), postR),
+        shape: roundRod(MEASURE.less(padY, tube), postR),
         at: [0, tube, padZ],
         drawing: ROUND_DRESSES.bar,
       };
@@ -485,12 +485,12 @@ export function declareCableMachinePart(
 
     if (seat.plates !== undefined) {
       const plates = seat.plates;
-      const plateZ: Measure = M.times(-1, plates.ahead);
-      const halfT: Measure = M.times(0.5, plates.thickness);
+      const plateZ: Measure = MEASURE.times(-1, plates.ahead);
+      const halfT: Measure = MEASURE.times(0.5, plates.thickness);
       for (const [name, side] of [["leftFoot", 1], ["rightFoot", -1]] as const) {
-        const px: Measure = M.times(
+        const px: Measure = MEASURE.times(
           side,
-          M.plus(M.times(0.5, plates.gap), M.times(0.5, plates.width)),
+          MEASURE.plus(MEASURE.times(0.5, plates.gap), MEASURE.times(0.5, plates.width)),
         );
         frameSolids[`plate-${name}`] = {
           material: "rubber",
@@ -503,12 +503,12 @@ export function declareCableMachinePart(
             depth: plates.thickness,
           },
           at: [px, plates.rise, plateZ],
-          origin: [0, 0, M.times(-1, halfT)],
+          origin: [0, 0, MEASURE.times(-1, halfT)],
           turn: turnedFrame("x", plates.tilt),
-          drawing: A.treadFront,
+          drawing: APPARATUS_DRESSES.treadFront,
           sites: {
             [name]: {
-              at: [0, 0, M.times(-1, halfT)],
+              at: [0, 0, MEASURE.times(-1, halfT)],
               turn: PART_FRAMES.Y_TO_NEG_Z,
               surface: { type: "rectangle", width: plates.width, depth: plates.length },
             },

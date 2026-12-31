@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryEnvironment,
+  AutoMovieGeometryGravity,
   AutoMovieGeometryMath,
-  AutoMovieGeometryPlanarGeometry,
   AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
@@ -10,8 +10,6 @@ import type {
   IAutoMovieEnvironmentEnclosed,
   IAutoMovieEnvironmentOutline,
   IAutoMovieEnvironmentRoomFace,
-  IAutoMovieFluidWavesGerstner,
-  IAutoMovieFluidWavesSea,
   IAutoMovieMedium,
   IAutoMovieRigidTransform,
   IAutoMovieStaging,
@@ -24,8 +22,6 @@ import type {
 import { AutoMoviePhysicsFluidWaves } from "@automovie/physics";
 
 import { traverseEnvironmentEntries } from "../reader/traverseEnvironmentEntries";
-
-const DEFAULT_WATER_GRAVITY: number = 9.80665;
 
 /** Keep only the yaw turn of a terrain frame, matching Geometry's `uprightFrame` and Compiler's `surfaceYaw` (#8930). */
 function uprightTerrainFrame(
@@ -147,12 +143,10 @@ function collectStagingWaterOverrides(
   readonly overrides: readonly IStagedWaterOverride[];
 } {
   const g = staging.gravity;
-  const gMag: number =
+  const gravity: number =
     g !== undefined
       ? AutoMovieGeometryMath.hypot(g.x, g.y, g.z)
-      : DEFAULT_WATER_GRAVITY;
-  const gravity: number =
-    gMag > 0 && gMag < Infinity ? gMag : DEFAULT_WATER_GRAVITY;
+      : AutoMovieGeometryGravity.STANDARD;
   const overrides: IStagedWaterOverride[] = [];
   const visit = (list: readonly IAutoMovieStagingStatement[]): void => {
     for (const stmt of list) {
@@ -187,25 +181,14 @@ function collectStagingWaterOverrides(
   return { gravity, overrides };
 }
 
+type WaveLaw = NonNullable<
+  Parameters<typeof AutoMovieGeometryEnvironment.prepareWaterQuery>[0]["prepareWaves"]
+>;
+
+/** A water that a camera can be under. */
 interface IPreparedMediaWater {
   readonly id: string;
   readonly path: readonly [string, ...string[]];
-  readonly medium: IAutoMovieMedium;
-  readonly restLevel: number;
-  readonly bedDepth: number | null;
-  readonly unbounded: boolean;
-  readonly regionSpaceKey: string | null;
-  readonly boundsXZ: {
-    readonly minX: number;
-    readonly maxX: number;
-    readonly minZ: number;
-    readonly maxZ: number;
-  } | null;
-  readonly ring: readonly IAutoMovieVector2[];
-  readonly holes?: readonly (readonly IAutoMovieVector2[])[];
-  readonly toLocal: (p: IAutoMovieVector3) => IAutoMovieVector3;
-  readonly levelShift: ((second: number) => number) | null;
-  readonly waveHeightAt: ((localX: number, localZ: number, second: number) => number) | null;
 }
 
 function outlineToRings(
@@ -333,12 +316,29 @@ export function prepareEnvironmentMedia(
   options?: prepareEnvironmentMedia.IOptions,
 ): prepareEnvironmentMedia.IHandle | null {
   const resolveAnchor = options?.resolveAnchor;
-  const gravityMag: number =
-    options?.gravity !== undefined &&
-    options.gravity > 0 &&
-    options.gravity < Infinity
-      ? options.gravity
-      : DEFAULT_WATER_GRAVITY;
+  // A stated gravity is kept as it is, since waves without one are refused by the law.
+  const gravity: number = options?.gravity ?? AutoMovieGeometryGravity.STANDARD;
+  const seas = new Map<object, ReturnType<WaveLaw>>();
+  const prepareWaves: WaveLaw = (waves) => {
+    let sea: ReturnType<WaveLaw> | undefined = seas.get(waves);
+    if (sea === undefined) {
+      // Geometry places the level of the waves, so the law runs about zero.
+      const prepared = AutoMoviePhysicsFluidWaves.prepare(
+        { ...waves, level: 0 },
+        gravity,
+      );
+      if (prepared.success) {
+        const { ground, spectrum } = prepared.value;
+        // A camera asks the height alone, so no normal and no velocity is calculated.
+        sea = {
+          ...prepared,
+          value: { height: (second) => ground(second).height, spectrum },
+        };
+      } else sea = { ...prepared, value: null };
+      seas.set(waves, sea);
+    }
+    return sea;
+  };
   const placementFrameByPathKey: Map<string, IAutoMovieRigidTransform> | undefined =
     options?.placements !== undefined && options.placements.length > 0
       ? new Map()
@@ -375,7 +375,6 @@ export function prepareEnvironmentMedia(
         registeredFrame ?? frame,
       );
       const toWorld = AutoMovieGeometryRigidTransform.preparePoint(terrainFrame);
-      const toLocal = AutoMovieGeometryRigidTransform.prepareLocalPoint(terrainFrame);
       const seenWaterIds = new Set<string>();
       for (const water of content.water) {
         if (!water.id || seenWaterIds.has(water.id)) continue;
@@ -415,52 +414,10 @@ export function prepareEnvironmentMedia(
         ] as readonly [string, ...string[]];
         const waterPathKey: string = JSON.stringify(waterPath);
 
-        // Prepare wave field ONCE via Physics's authoritative solver so yawed
-        // occurrences, Gerstner horizontal displacement, Phillips wind seas, and
-        // nonzero `waves.level` agree bit-for-bit with Compiler & Physics (#8930).
-        let waveHeightAt:
-          | ((localX: number, localZ: number, second: number) => number)
-          | null = null;
-        let waveTopMargin: number = 0;
-        let validWaves:
-          | IAutoMovieFluidWavesGerstner
-          | IAutoMovieFluidWavesSea
-          | undefined = water.waves;
-        if (water.waves !== undefined) {
-          const prepared = AutoMoviePhysicsFluidWaves.prepare(
-            water.waves,
-            gravityMag,
-          );
-          if (!prepared.success) {
-            for (const err of prepared.errors) {
-              extraFaults.push(`${waterPath.join("/")}: ${err.reason}`);
-            }
-            validWaves = undefined;
-          } else {
-            const field = prepared.value;
-            let cachedSecond: number = NaN;
-            let cachedReader:
-              | ReturnType<AutoMoviePhysicsFluidWaves.IPrepared["frame"]>
-              | undefined;
-            waveHeightAt = (
-              localX: number,
-              localZ: number,
-              second: number,
-            ): number => {
-              if (second !== cachedSecond || cachedReader === undefined) {
-                cachedReader = field.frame(second);
-                cachedSecond = second;
-              }
-              return cachedReader(localX, localZ).height;
-            };
-            waveTopMargin = Math.max(0, water.waves.level) + field.crest;
-          }
-        }
-
         // Compute world bounds directly in world Y (never double-adding frame.position.y).
         const worldMinY: number =
           scaledDepth !== null ? restLevel - scaledDepth : -Infinity;
-        const worldMaxY: number = restLevel + waveTopMargin;
+        const worldMaxY: number = restLevel;
         const boundsXZ = water.unbounded ? null : planarBoundsXZ(ring, terrainFrame);
         const bounds: IAutoMovieWorldBounds = water.unbounded
           ? {
@@ -495,29 +452,23 @@ export function prepareEnvironmentMedia(
             ? { holes: waterHoles }
             : {}),
           bounds,
-          ...(validWaves === undefined ? {} : { waves: validWaves }),
+          ...(water.waves === undefined ? {} : { waves: water.waves }),
           ...(water.flow === undefined ? {} : { flow: water.flow }),
           ...(water.medium === undefined ? {} : { medium: water.medium }),
         });
 
         if (water.medium !== undefined) {
-          mediaWaters.push({
-            id: waterPathKey,
-            path: waterPath,
-            medium: water.medium,
-            restLevel,
-            bedDepth: scaledDepth,
-            unbounded: water.unbounded === true,
-            regionSpaceKey,
-            boundsXZ,
-            ring,
-            ...(waterHoles !== undefined && !water.unbounded
-              ? { holes: waterHoles }
-              : {}),
-            toLocal,
-            levelShift: null,
-            waveHeightAt,
-          });
+          mediaWaters.push({ id: waterPathKey, path: waterPath });
+          // The picture of any frame may read this surface, so what its waves
+          // tell is told with the shot. Other waters are prepared if read.
+          if (water.waves !== undefined) {
+            const sea = prepareWaves(water.waves);
+            for (const { reason } of [
+              ...(sea.success ? [] : sea.errors),
+              ...(sea.warnings ?? []),
+            ])
+              extraFaults.push(`${waterPath.join("/")}: ${reason}`);
+          }
         }
       }
     } else if (content.type === "enclosed" && content.air !== undefined) {
@@ -649,15 +600,8 @@ export function prepareEnvironmentMedia(
       }
     }
   }
-  const resolvedMediaWaters: readonly IPreparedMediaWater[] =
-    boundWaterLevels.size === 0
-      ? mediaWaters
-      : mediaWaters.map((mw) => {
-          const shift = boundWaterLevels.get(mw.id);
-          return shift === undefined ? mw : { ...mw, levelShift: shift };
-        });
 
-  const hasWaterMedia: boolean = resolvedMediaWaters.length > 0;
+  const hasWaterMedia: boolean = mediaWaters.length > 0;
   const hasAirRegions: boolean = regions.length > 0;
   if (!hasWaterMedia && !hasAirRegions && extraFaults.length === 0) return null;
 
@@ -677,6 +621,7 @@ export function prepareEnvironmentMedia(
       ? AutoMovieGeometryEnvironment.prepareWaterQuery({
           waters,
           regions,
+          prepareWaves,
           ...(waterLevelOverridesForQuery !== undefined
             ? { levelOverrides: waterLevelOverridesForQuery }
             : {}),
@@ -688,47 +633,11 @@ export function prepareEnvironmentMedia(
         ...(portals.length > 0 ? { portals } : {}),
       })
     : null;
-  const regionByKey = new Map(regions.map((r) => [r.spaceId, r]));
-
   const faults: string[] = [
     ...extraFaults,
     ...(waterQuery?.faults.map((f) => f.message) ?? []),
     ...(airQuery?.faults.map((f) => f.message) ?? []),
   ];
-
-  function insideWaterRegion(
-    regionSpaceKey: string,
-    point: IAutoMovieVector3,
-  ): boolean {
-    const region = regionByKey.get(regionSpaceKey);
-    if (region === undefined) return false;
-    const b = region.bounds;
-    if (
-      point.x < b.min.x ||
-      point.x > b.max.x ||
-      point.y < b.min.y ||
-      point.y > b.max.y ||
-      point.z < b.min.z ||
-      point.z > b.max.z
-    ) {
-      return false;
-    }
-    if (region.planOuter !== undefined && region.yRange !== undefined) {
-      const local = AutoMovieGeometryRigidTransform.prepareLocalPoint(
-        region.frame,
-      )(point);
-      if (local.y < region.yRange[0] || local.y > region.yRange[1]) {
-        return false;
-      }
-      return (
-        AutoMovieGeometryPlanarGeometry.placeInRing(
-          { x: local.x, y: local.z },
-          region.planOuter,
-        ) >= 0
-      );
-    }
-    return true;
-  }
 
   return {
     waterQuery,
@@ -739,52 +648,9 @@ export function prepareEnvironmentMedia(
       second: number,
     ): readonly IAutoMovieMedium[] {
       const media: IAutoMovieMedium[] = [];
-      for (const w of resolvedMediaWaters) {
-        // Declared bed stays fixed at `restLevel - bedDepth` even when waves or
-        // staged levels move (#8930).
-        if (w.bedDepth !== null && cameraPosition.y < w.restLevel - w.bedDepth) {
-          continue;
-        }
-        if (w.regionSpaceKey !== null) {
-          if (!insideWaterRegion(w.regionSpaceKey, cameraPosition)) continue;
-        } else if (!w.unbounded) {
-          const b = w.boundsXZ;
-          if (
-            b !== null &&
-            (cameraPosition.x < b.minX ||
-              cameraPosition.x > b.maxX ||
-              cameraPosition.z < b.minZ ||
-              cameraPosition.z > b.maxZ)
-          ) {
-            continue;
-          }
-        }
-        const local = w.toLocal(cameraPosition);
-        if (w.regionSpaceKey === null && !w.unbounded && w.ring.length >= 3) {
-          const pt2: IAutoMovieVector2 = { x: local.x, y: local.z };
-          if (AutoMovieGeometryPlanarGeometry.placeInRing(pt2, w.ring) < 0) {
-            continue;
-          }
-          if (
-            w.holes !== undefined &&
-            w.holes.some(
-              (hole): boolean =>
-                AutoMovieGeometryPlanarGeometry.placeInRing(pt2, hole) > 0,
-            )
-          ) {
-            continue;
-          }
-        }
-        const baseLevel: number =
-          w.restLevel + (w.levelShift !== null ? w.levelShift(second) : 0);
-        const waveOffset: number =
-          w.waveHeightAt !== null ? w.waveHeightAt(local.x, local.z, second) : 0;
-        const surfaceY: number = baseLevel + waveOffset;
-        if (cameraPosition.y < surfaceY) {
-          media.push(w.medium);
-          break;
-        }
-      }
+      const water: IAutoMovieMedium | null =
+        waterQuery?.mediumAt(cameraPosition, second) ?? null;
+      if (water !== null) media.push(water);
       if (airQuery !== null) {
         const airItems = airQuery.mediaFor(cameraPosition);
         for (const item of airItems) {

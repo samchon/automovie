@@ -4,12 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { planarCentroid } from "../planar-area/planarCentroid";
 import { prepareCompose, prepareLocalPoint } from "../rigid-transforms/rigidTransform";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { planeHeight } from "../surface-ground/planeHeight";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentKind } from "./IEnvironmentKind";
 import type { IEnvironmentState } from "./IEnvironmentState";
@@ -57,7 +57,7 @@ export const enclosedRegionKind: IEnvironmentKind<IAutoMovieEnvironmentEnclosed>
     const spaceId: string = qualify(path);
     const owner: string = spaceId;
 
-    const { record, faults } = buildEnclosedRegion({
+    const { record, faults, cutSweep } = buildEnclosedRegion({
       spaceId,
       path,
       declarationIndex: 0,
@@ -143,6 +143,7 @@ export const enclosedRegionKind: IEnvironmentKind<IAutoMovieEnvironmentEnclosed>
 
     return () => {
       space(spaceId, path, patches);
+      if (cutSweep) (builder.sweepCuts ??= new Map()).set(spaceId, cutSweep);
       state.rooms.push({ spaceId, faces: record.faces, openSides: record.openSides });
       const local = prepareLocalPoint(record.frame);
       for (const side of record.openSides) {
@@ -150,9 +151,9 @@ export const enclosedRegionKind: IEnvironmentKind<IAutoMovieEnvironmentEnclosed>
             !body.sides?.some((s) => side.id === s.id || side.id.startsWith(s.id + "/"))) continue;
         const ring = side.outline.map(local);
         const a = ring[0]!;
-        const b = ring.find((p) => hypotBinary64(p.x - a.x, p.z - a.z) > weldDistance(side.width));
+        const b = ring.find((p) => horizontalDistance(a, p) > weldDistance(side.width));
         if (!b) continue;
-        const span = hypotBinary64(b.x - a.x, b.z - a.z);
+        const span = horizontalDistance(a, b);
         const ux = (b.x - a.x) / span, uz = (b.z - a.z) / span;
         const base = body.extrude.base ?? 0;
         const cut = ring.map((p) => ({

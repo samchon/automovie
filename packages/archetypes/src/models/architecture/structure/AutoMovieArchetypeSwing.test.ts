@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { SWING_INPUTS } from "../../../executable/cases/internal/SWING_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
@@ -117,7 +117,7 @@ describe("AutoMovieArchetypeSwing", (): void => {
       [{ sideAllowance: 0.04 }, /posts|sideAllowance|between/i, "The seat and its chains hang between the posts."],
     ] as const) {
       const params = { ...SWING_INPUTS, ...change };
-      const result = compiler.model.compile(AutoMovieArchetypeSwing.create(params));
+      const result = archetypeFamilyCompiler.model.compile(AutoMovieArchetypeSwing.create(params));
       assert.ok(!result.success && result.value, constraint);
       assert.ok(result.errors.some((error) => error.reason.includes(constraint)), JSON.stringify(result.errors));
       refusePart(AutoMovieArchetypeSwing.part(params), reason);

@@ -35,6 +35,30 @@ describe("selectFormationLod", () => {
     assert.throws(() => selectFormationLod({ lod: [], projectedPixels: 24, previous: null }), /at least one level/u);
   });
 
+  test("halves a long list and finds the level that a walk from its front finds", () => {
+    for (const count of [8, 16, 32]) {
+      let reads: number = 0;
+      const levels = Array.from({ length: count }, (_, i): Level => ({
+        tier: `tier-${i}`,
+        deadband: 0,
+        get minimumPixels(): number {
+          ++reads;
+          return 10 * (count - i);
+        },
+      }));
+      let longest: number = 0;
+      for (let pixels: number = 0; pixels <= 10 * count + 10; pixels += 5) {
+        reads = 0;
+        const walked: Level = levels.find(({ minimumPixels }) => pixels >= minimumPixels) ?? levels[count - 1]!;
+        longest = Math.max(longest, reads);
+        reads = 0;
+        assert.equal(selectFormationLod({ lod: levels, projectedPixels: pixels, previous: null }).lod, walked);
+        assert.ok(reads <= Math.log2(count), `${reads} thresholds of ${count}`);
+      }
+      assert.equal(longest, count);
+    }
+  });
+
   test("Skip impossible population tier lookups on a missing first result", () => {
     for (const count of [1, 2, 8, 16]) {
       let tierReads: number = 0;

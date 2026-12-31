@@ -1,15 +1,25 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieTolerance,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { ContactSlip } from "./ContactSlip";
 import type { ISlipRun } from "./ISlipRun";
+import type { SlipBend } from "./SlipBend";
 
 /** Parts of a stretch between two knots at which a slip is read where it is no rest. */
 const PARTS: number = 8;
+
+/**
+ * Share of `M h^3` by which a function with a third rate up to `M` can leave the quadratic through
+ * its values at both ends and the middle of `h`, as the divisor `72 sqrt 3`.
+ */
+const BEND: number = 72 * Math.sqrt(3);
+
+/** Times that a part is halved at most. Each one makes the bound of its remainder eight times less. */
+const HALVINGS: number = 8;
 
 /**
  * Find the times in which a contact slides on.
@@ -18,16 +28,25 @@ const PARTS: number = 8;
  * faster counts as sliding where it goes on by more than two tolerances, since both of its ends may
  * err by one. Where the slip turns round, one run ends and another begins.
  *
+ * With a bound of its third rate the slip is halved until no longer run can lie between two
+ * readings. Where a whole stretch has no bound, its parts are asked for theirs. A part without one
+ * is decided by its readings alone.
+ *
+ * @reference [R. L. Burden and J. D. Faires, Numerical Analysis (Brooks/Cole, 9th ed., 2011), Ch. 3.1]: remainder of the polynomial through three evenly spaced readings.
  * @param knots Seconds at which the movement of a side begins a new piece, with both ends, rising.
+ * @param bend Bound the third rate of the slip.
+ * @param unproved Tell that a run may be hidden, because a bound is missing or the halving ended.
  * @returns Nothing where the slip cannot be read.
  */
 export function findSlipRuns(
   slip: ContactSlip,
   knots: readonly number[],
   { distance, time }: IAutoMovieTolerance,
+  bend?: SlipBend,
+  unproved?: () => void,
 ): readonly ISlipRun[] | null {
   const whole: number = knots.at(-1)! - knots[0]!;
-  if (!(whole > 0)) return [];
+  if (whole <= 0) return [];
   const still: number = distance / whole;
   const samples: ISample[] = [];
   for (const [index, end] of knots.slice(1).entries()) {
@@ -52,12 +71,74 @@ export function findSlipRuns(
     };
     const coarse: readonly ISample[] | null = read(2);
     const fine: readonly ISample[] | null = coarse?.some(
-      (one) => V.length(one.slip) > still,
+      (one) => AutoMovieGeometryVector3.length(one.slip) > still,
     )
       ? read(PARTS)
       : coarse;
     if (!fine) return null;
-    samples.push(...fine);
+    if (!bend) {
+      samples.push(...fine);
+      continue;
+    }
+    // A stretch without a bound can still have parts with one.
+    const most: number = bend(stretch, stretch, index * (PARTS + 1)) ?? Infinity;
+    samples.push(fine[0]!);
+    for (let at: number = 2; at < fine.length; at += 2)
+      if (!settle(fine[at - 2]!, fine[at - 1]!, fine[at]!, most, 0)) return null;
+  }
+
+  /**
+   * Add the middle and the end of a part, and halve it until no run can hide between its readings.
+   *
+   * The quadratic through three evenly spaced readings is at most 5/4 of the greatest of them. It
+   * leaves the slip by at most the bound of its third rate times the cube of the length over 124.7.
+   * A part at rest may go on by two tolerances in the whole time. One that slides on keeps its way
+   * where the control values of the quadratic do. Any other part can hide no run once its whole way
+   * is no longer than two tolerances. A part within the tolerance of time is not divided, since the
+   * ends of a run are known no better.
+   *
+   * A part keeps the bound of the one that it was cut from. Without one it asks for its own, and it
+   * is not divided where no shorter part can have one either.
+   */
+  function settle(
+    from: ISample,
+    middle: ISample,
+    to: ISample,
+    most: number,
+    depth: number,
+  ): boolean {
+    const span: number = to.second - from.second;
+    const known: number | null = most === Infinity
+      ? bend?.(from.stretch, { start: from.second, end: to.second }) ?? null
+      : most;
+    const bound: number = known ?? Infinity;
+    const error: number = (bound * span * span * span) / BEND;
+    const lengths: readonly number[] = [from, middle, to].map((one) => AutoMovieGeometryVector3.length(one.slip));
+    const greatest: number = 1.25 * Math.max(...lengths) + error;
+    const rests: boolean = lengths.every((one) => one <= still);
+    const alongFrom: number = AutoMovieGeometryVector3.dot(from.slip, middle.slip);
+    const alongTo: number = AutoMovieGeometryVector3.dot(to.slip, middle.slip);
+    const control: number = 2 * lengths[1]! * lengths[1]! - (alongFrom + alongTo) / 2;
+    const settled: boolean = span <= time || (rests
+      ? greatest <= 2 * still
+      : greatest * span <= 2 * distance ||
+        (lengths.every((one) => one > still) &&
+          Math.min(alongFrom, control, alongTo) > error * lengths[1]!));
+    if (!settled) {
+      const left: number = from.second + (middle.second - from.second) / 2;
+      const right: number = middle.second + (to.second - middle.second) / 2;
+      if (known !== null && depth < HALVINGS && left > from.second && left < middle.second &&
+        right > middle.second && right < to.second) {
+        const first = slip(from.stretch, left);
+        const last = slip(from.stretch, right);
+        return first !== null && last !== null &&
+          settle(from, { ...from, second: left, slip: first }, middle, bound, depth + 1) &&
+          settle(middle, { ...from, second: right, slip: last }, to, bound, depth + 1);
+      }
+      unproved?.();
+    }
+    samples.push(middle, to);
+    return true;
   }
 
   /**
@@ -67,8 +148,8 @@ export function findSlipRuns(
   const part = (
     before: ISample,
     after: ISample,
-    margin: (one: Vector) => number,
-    holds: (one: Vector) => boolean,
+    margin: (one: IAutoMovieVector3) => number,
+    holds: (one: IAutoMovieVector3) => boolean,
   ): readonly [ISample, ISample] | null => {
     let low = before;
     let high = after;
@@ -95,7 +176,7 @@ export function findSlipRuns(
       } else {
         sinceMid = 0;
       }
-      if (!(low.second < second && second < high.second)) return null;
+      if (second <= low.second || second >= high.second) return null;
       const value = slip(before.stretch, second);
       if (!value) return null;
       const found = { stretch: before.stretch, second, slip: value };
@@ -119,36 +200,36 @@ export function findSlipRuns(
   let run: IOpenRun | null = null;
   const close = (last: number): void => {
     const { first, parts }: IOpenRun = run!;
-    let [sum, way]: [Vector, number] = [{ x: 0, y: 0, z: 0 }, 0];
+    let [sum, way]: [IAutoMovieVector3, number] = [{ x: 0, y: 0, z: 0 }, 0];
     for (const [index, one] of parts.slice(1).entries()) {
       const before: ISample = parts[index]!;
       sum =
-        V.addScaled(sum, V.add(before.slip, one.slip), (one.second - before.second) / 2);
-      way = Math.max(way, V.length(sum));
+        AutoMovieGeometryVector3.addScaled(sum, AutoMovieGeometryVector3.add(before.slip, one.slip), (one.second - before.second) / 2);
+      way = Math.max(way, AutoMovieGeometryVector3.length(sum));
     }
     runs.push({ from: first, to: last, first, last, way });
     run = null;
   };
   let before: ISample | null = null;
   for (const sample of samples) {
-    const isFast: boolean = V.length(sample.slip) > still;
+    const isFast: boolean = AutoMovieGeometryVector3.length(sample.slip) > still;
     const last: ISample | null = before;
     before = sample;
     if (run && last) {
-      const turns: boolean = isFast && V.dot(last.slip, sample.slip) < 0;
+      const turns: boolean = isFast && AutoMovieGeometryVector3.dot(last.slip, sample.slip) < 0;
       if (isFast && !turns) {
         (run as IOpenRun).parts.push(sample);
         continue;
       }
-      const ref: Vector = last.slip;
-      const refLen: number = V.length(ref);
+      const ref: IAutoMovieVector3 = last.slip;
+      const refLen: number = AutoMovieGeometryVector3.length(ref);
       const split = part(
         last,
         sample,
         turns && refLen > 0
-          ? (one) => V.dot(one, ref) / refLen - still
-          : (one) => V.length(one) - still,
-        (one) => V.length(one) > still && V.dot(one, ref) > 0,
+          ? (one) => AutoMovieGeometryVector3.dot(one, ref) / refLen - still
+          : (one) => AutoMovieGeometryVector3.length(one) - still,
+        (one) => AutoMovieGeometryVector3.length(one) > still && AutoMovieGeometryVector3.dot(one, ref) > 0,
       );
       if (!split) return null;
       const [low, high] = split;
@@ -157,9 +238,9 @@ export function findSlipRuns(
       if (turns) {
         // The far side of the first bracket can still be at rest. Find
         // the first fast sample of the return before fitting its direction.
-        const back = V.length(high.slip) > still
+        const back = AutoMovieGeometryVector3.length(high.slip) > still
           ? high
-          : part(high, sample, (one) => still - V.length(one), (one) => V.length(one) <= still)?.[1];
+          : part(high, sample, (one) => still - AutoMovieGeometryVector3.length(one), (one) => AutoMovieGeometryVector3.length(one) <= still)?.[1];
         if (!back) return null;
         run = { first: back.second, parts: back === sample ? [sample] : [back, sample] };
       }
@@ -170,8 +251,8 @@ export function findSlipRuns(
       ? part(
           last,
           sample,
-          (one) => still - V.length(one),
-          (one) => V.length(one) <= still,
+          (one) => still - AutoMovieGeometryVector3.length(one),
+          (one) => AutoMovieGeometryVector3.length(one) <= still,
         )
       : [sample, sample];
     if (!split) return null;
@@ -217,7 +298,7 @@ export function findSlipRuns(
 interface ISample {
   readonly stretch: IAutoMovieMotionInterval;
   readonly second: number;
-  readonly slip: Vector;
+  readonly slip: IAutoMovieVector3;
 }
 
 /** A run with the way that it slides, metres. */

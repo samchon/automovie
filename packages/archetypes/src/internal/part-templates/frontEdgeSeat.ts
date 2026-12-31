@@ -1,4 +1,4 @@
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "./IStandingBodies";
 import { PART_FRAMES } from "./PART_FRAMES";
 
@@ -24,7 +24,7 @@ export function frontEdgeSeat(
       width,
       depth,
       frame: {
-        position: { x: 0, y: 0, z: M.times(-0.5, depth) },
+        position: { x: 0, y: 0, z: MEASURE.times(-0.5, depth) },
         rotation: { x: 0, y: 0, z: 0, w: 1 },
       },
     },

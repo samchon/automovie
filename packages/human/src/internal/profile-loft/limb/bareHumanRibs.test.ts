@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
@@ -19,14 +19,14 @@ test("opposite rib rays at equal offsets share one bell without regrouping overl
     const expected = radii.map((radius, i) => {
       for (const [m, height] of muscles) {
         const along = (place - m.place) / (place < m.place ? m.above : m.below);
-        const turn = M.shortestDegrees(i - m.direction) / m.width;
-        radius -= height * M.exp(-along * along - turn * turn);
+        const turn = AutoMovieGeometryMath.shortestDegrees(i - m.direction) / m.width;
+        radius -= height * AutoMovieGeometryMath.exp(-along * along - turn * turn);
       }
       return radius;
     });
     const whole = muscles.every(([m]) => Number.isInteger(m.direction));
     const terms = whole ? 181 : 360;
-    const exp = vi.spyOn(M, "exp");
+    const exp = vi.spyOn(AutoMovieGeometryMath, "exp");
     try {
       assert.deepEqual(bareHumanRibs(radii, place, muscles), expected);
       assert.ok(exp.mock.calls.length <= terms * muscles.length, String(exp.mock.calls.length));

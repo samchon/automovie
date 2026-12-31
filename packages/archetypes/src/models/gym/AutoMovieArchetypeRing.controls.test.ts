@@ -7,10 +7,10 @@ import { assertPieceColors } from "../../internal/test/archetypes/assertPieceCol
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeRing as Ring } from "./AutoMovieArchetypeRing";
+import { AutoMovieArchetypeRing } from "./AutoMovieArchetypeRing";
 
 test("matches the highest rope grip and the four post caps to their sections", () => {
-  const part = Ring.part({
+  const part = AutoMovieArchetypeRing.part({
     size: 4.8, apron: 0.5, platform: 0.45, postInset: 0.22, postDiameter: 0.16,
     levels: [0.5, 1.1], rope: 0.036, material: "wood",
     colors: { platform: "#124563", posts: "#224564", ropes: "#324565" },

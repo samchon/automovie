@@ -13,6 +13,12 @@ import { readStaging } from "../internal/staging-reading/readStaging";
 
 /** Read a staging once, so that no later work looks up a name. */
 export namespace AutoMovieKinematicsStagingReading {
+  /** Work done while checking declarations, trying groups and revising pass counts. */
+  export type Debit = (
+    resource: "operations" | "attempts" | "renewals" | "occurrences",
+    count?: number,
+  ) => void;
+
   /** What is asked. */
   export interface IProps {
     /** The staging as it was declared. */
@@ -38,6 +44,9 @@ export namespace AutoMovieKinematicsStagingReading {
      * start, and whoever has its state gives it one. Absent, no body goes on.
      */
     readonly goesOn?: readonly string[];
+
+    /** Body ids whose placement supplied a default start. A continuation or a change takes precedence. */
+    readonly placementStarts?: readonly string[];
   }
 
   /**
@@ -76,11 +85,16 @@ export namespace AutoMovieKinematicsStagingReading {
    *
    * The cost grows with the occurrences of the statements. A staging with faults is
    * read again after each round of them.
+   *
+   * @param onOccurrence Observe each statement opened, including nested passes and new readings.
+   * @param debit Count other work before it starts, independently of the reading's limits.
    */
   export function read(
     props: IProps,
+    onOccurrence?: () => void,
+    debit?: Debit,
   ): IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> {
-    return readStaging(props);
+    return readStaging(props, onOccurrence, debit);
   }
 
   /** What is asked about a place. */

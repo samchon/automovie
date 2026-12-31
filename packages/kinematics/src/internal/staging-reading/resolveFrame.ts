@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryRigReadingOperations as Reading,
-  AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
@@ -27,8 +27,8 @@ import { resolveBodyFrame } from "./resolveBodyFrame";
  */
 export function resolveFrame(
   names: IFrameNames,
-  report: Reading.IReadingReport,
-  segments: Reading.ReadingPath,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   frame: PlainFrame,
 ): IAutoMovieResolvedFrame | null {
   switch (frame.type) {
@@ -38,7 +38,7 @@ export function resolveFrame(
         body: -1,
         link: -1,
         site: -1,
-        transform: Reading.IDENTITY,
+        transform: AutoMovieGeometryRigReadingOperations.IDENTITY,
       };
     case "body":
       return resolveBodyFrame(names, report, segments, frame);
@@ -51,7 +51,7 @@ export function resolveFrame(
         frame.from,
       );
       if (
-        Reading.checkRotation(report, [...segments, "by", "rotation"], by.rotation) === false ||
+        AutoMovieGeometryRigReadingOperations.checkRotation(report, [...segments, "by", "rotation"], by.rotation) === false ||
         from === null
       )
         return null;
@@ -71,7 +71,7 @@ export function resolveFrame(
         frame.from,
         scatter === undefined
           ? moved
-          : Rigid.prepareCompose(moved)(drawScatter(scatter, names.address)),
+          : AutoMovieGeometryRigidTransform.prepareCompose(moved)(drawScatter(scatter, names.address)),
       );
     }
     case "carried":
@@ -99,7 +99,7 @@ export function resolveFrame(
         refuse("missing", "members", "Two frames at least", `The mean has ${members.length} frames.`, "Name the other frame, or this one alone.");
       const sound: readonly boolean[] = members.map(
         ({ weight }, member: number): boolean =>
-          Reading.checkNumber(
+          AutoMovieGeometryRigReadingOperations.checkNumber(
             report,
             [...segments, "members", member, "weight"],
             weight,
@@ -140,18 +140,18 @@ export function resolveFrame(
         frame.toward,
       );
       const sound: boolean = [
-        Reading.checkDirection(report, [...segments, "axis"], axis),
-        Reading.checkDirection(report, [...segments, "upright", "axis"], upright?.axis),
-        Reading.checkDirection(report, [...segments, "upright", "toward"], upright?.toward),
+        AutoMovieGeometryRigReadingOperations.checkDirection(report, [...segments, "axis"], axis),
+        AutoMovieGeometryRigReadingOperations.checkDirection(report, [...segments, "upright", "axis"], upright?.axis),
+        AutoMovieGeometryRigReadingOperations.checkDirection(report, [...segments, "upright", "toward"], upright?.toward),
       ].every((one: boolean): boolean => one);
       if (
         sound &&
         upright !== undefined &&
-        V.length(V.cross(axis, upright.axis)) <= Reading.UNIT_TOLERANCE
+        AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(axis, upright.axis)) <= AutoMovieGeometryRigReadingOperations.UNIT_TOLERANCE
       )
         refuse("conflict", "upright", "An axis that is not along axis", "The upright axis lies along the aimed one and cannot decide the turn about it.", "State an axis square to it.");
       if (from?.type === "fixed" && toward?.type === "fixed" && from.body === toward.body && from.link === toward.link &&
-        V.equals(from.transform.position, toward.transform.position))
+        AutoMovieGeometryVector3.equals(from.transform.position, toward.transform.position))
         refuse("conflict", "toward", "A frame at another place", "The frame aims at its own origin.", "Name the target.");
       return derive([from, toward]);
     }
@@ -163,7 +163,7 @@ export function resolveFrame(
         [...segments, "from"],
         frame.from,
       );
-      Reading.checkDirection(report, [...segments, "direction"], direction);
+      AutoMovieGeometryRigReadingOperations.checkDirection(report, [...segments, "direction"], direction);
       if (onto.length === 0)
         refuse("missing", "onto", "One body at least", "No surface is named that the line could meet.", "Name the bodies whose surfaces are met.");
       const bodies: readonly number[] = findBodies("onto", onto);
@@ -198,7 +198,7 @@ export function resolveFrame(
         [...segments, "frame"],
         frame.frame,
       );
-      const sound: boolean = Reading.checkNumber(
+      const sound: boolean = AutoMovieGeometryRigReadingOperations.checkNumber(
         report,
         [...segments, "seconds"],
         frame.seconds,
@@ -261,7 +261,7 @@ export function resolveFrame(
     reason: string,
     fix: string,
   ): void {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind,
       segments: [...segments, field],
       expected,

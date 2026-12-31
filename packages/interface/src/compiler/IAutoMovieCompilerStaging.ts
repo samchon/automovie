@@ -134,9 +134,10 @@ export interface IAutoMovieCompilerStaging {
    *
    * Ask in short intervals that share their ends, in the order in which they are played. Each is
    * an answer of its own, and an edit solves only those anew in which the body moves otherwise.
-   * Both ends of an interval are keys, solved from that second alone, so the intervals can be
-   * asked in any order and by several sessions. Kept by the session, they come back from an
-   * earlier process.
+   * Moving parts have keys at both ends, read from inside the interval. A still part can
+   * have a single key. For an exact second outside the keys and their proved holds, ask for
+   * an interval of zero length. At a jump select the incoming side with a matching
+   * `demand.point` and side `left`. The terminal second always uses the incoming side.
    *
    * A skin that nothing of this changes has no track. A skin that cannot be solved has none
    * either, is drawn as its joints place it, and is named by a finding. What is wrong with the

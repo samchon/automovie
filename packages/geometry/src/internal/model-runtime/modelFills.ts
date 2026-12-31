@@ -12,9 +12,9 @@ import type {
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { multiply } from "../rotation/quaternion";
 import { scale } from "../vectors/vector3";
-import type { IVesselCut } from "../vessel-contents/IVesselCut";
-import { closedMoments } from "../vessel-contents/closedMoments";
+import type { IFillKnot } from "./IFillKnot";
 import type { ModelIssues } from "./ModelIssues";
+import { fillKnots } from "./fillKnots";
 import { prepareFillRoom } from "./prepareFillRoom";
 
 type Room = Pick<IAutoMovieModelPart, "id" | "geometry" | "transform">;
@@ -133,42 +133,27 @@ export function modelFills(
       part: id,
       share,
       channels: stated.map(({ channel, factor }) => ({ id: channel, factor })),
-      rows: Array.from({ length: STEPS + 1 }, (_, step) => {
-        const full: number = step / STEPS;
-        return {
-          share: full,
-          mass: weigh(full * fullMass, step === 0
-            ? []
-            : closed(room.cut(surfaceOf(full))), rotation, place),
-        };
-      }),
+      rows: fillKnots(room, surfaceOf, share).map(({ share: full, moments }) => ({
+        share: full,
+        mass: weigh(full * fullMass, moments, rotation, place),
+      })),
     }];
   });
 }
 
-/** Steps of the table over the share. In a straight vessel the centre errs by at most a 16th of its height, and that where it is almost empty. */
-const STEPS: number = 8;
-
 /** The mass of what lies below a surface, in the frame of the model. */
 function weigh(
   mass: number,
-  triangles: readonly number[],
+  { centroid, unit, inertiaRotation }: IFillKnot["moments"],
   rotation: IAutoMovieQuaternion,
   place: (point: IAutoMovieVector3) => IAutoMovieVector3,
 ): IAutoMovieCombinePhysicalMassProperties.IPart {
-  const { centroid, unit, inertiaRotation }: ReturnType<typeof closedMoments> = closedMoments(
-    triangles,
-  );
   return {
     mass,
     centerOfMass: place(centroid),
     inertia: scale(unit, mass),
     inertiaRotation: multiply(rotation, inertiaRotation),
   };
-}
-
-function closed({ walls, lid }: IVesselCut): readonly number[] {
-  return [...walls, ...lid];
 }
 
 /** One channel of one room. */

@@ -8,14 +8,14 @@ export function layDrawn(
   let changed: boolean = false;
   for (let i: number = 0; i < links.length; ++i) {
     const link: IAutoMovieRigLink = links[i]!;
-    if (Object.hasOwn(far, link.id) && link.drawn !== far[link.id]) {
+    if (Object.hasOwn(far, link.id) && !Object.is(link.drawn, far[link.id])) {
       changed = true;
       break;
     }
   }
   if (!changed) return links;
   return links.map((link): IAutoMovieRigLink =>
-    Object.hasOwn(far, link.id) && link.drawn !== far[link.id]
+    Object.hasOwn(far, link.id) && !Object.is(link.drawn, far[link.id])
       ? { ...link, drawn: far[link.id]! }
       : link,
   );

@@ -23,11 +23,10 @@ export function measureToCrossingTriangle(
     positions[c]!, positions[c + 1]!, positions[c + 2]!,
     weights,
   );
-  // The nearest feature only suggests weights. Keep the implied third
-  // weight nonnegative even when the rounded shares sum to more than one.
-  const u = Math.min(1, Math.max(0, weights[1]!));
-  const v = Math.min(lowerSum(1, -u), Math.max(0, weights[2]!));
-  if (!(u >= 0 && v >= 0)) return Infinity;
+  // The nearest feature only suggests weights. Any three that are nonnegative
+  // and sum to one name a point of the triangle, whose distance is an upper bound.
+  const u = weights[1]! > 0 ? Math.min(1, weights[1]!) : 0;
+  const v = weights[2]! > 0 ? Math.min(lowerSum(1, -u), weights[2]!) : 0;
   function bound(axis: number, point: number): number {
     const base = positions[a + axis]!, end = positions[b + axis]!, tip = positions[c + axis]!;
     const high = upperSum(upperSum(base, -point), upperSum(

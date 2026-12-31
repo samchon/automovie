@@ -198,7 +198,7 @@ describe("finishGarments", () => {
       if (z === 0) assert.ok(Math.hypot(x - uvs[2 * i]!, y - uvs[2 * i + 1]!) < 1e-9);
   });
 
-  it("makes an edge as thick to the inner side as its plies, and closed but for its last line", () => {
+  it("makes an edge as thick to the inner side as half of its plies, and closed but for its last line", () => {
     for (const plies of [1, 3]) {
       const { topology, points } = sheet(3, (x, y) => [x, y, 0], plies);
       const { indices, place } = finish(topology, 1, TOLERANCE);
@@ -206,7 +206,9 @@ describe("finishGarments", () => {
       const depth = (y: number): number => vertices(positions)
         .filter((one) => Math.abs(one[0] - 0.5) < 0.1 && Math.abs(one[1] - y) < 0.01)
         .reduce((most, one) => Math.max(most, -one[2]), 0);
-      assert.ok(Math.abs(depth(0) - (plies - 1 / 2) * THICKNESS) < 1e-12);
+      // The sheet is the middle of what lies there, so half of all plies lies on its inner side.
+      const inner: number = plies === 1 ? 0.0005 : 0.0015;
+      assert.ok(Math.abs(depth(0) - inner) < 1e-12);
       assert.ok(Math.abs(depth(1) - THICKNESS / 2) < 1e-12);
       // The outer side is the one that the faces turn to, and no lip rises above it.
       assert.ok(vertices(positions).every(([, , z]) => z < 1e-12));
@@ -224,7 +226,8 @@ describe("finishGarments", () => {
 
   it("misses the round of an edge by less than the tolerance", () => {
     const { topology, points } = sheet(2, (x, y) => [x, y, 0], 3);
-    const radius: number = 2.5 * THICKNESS / 2;
+    // The round spans the 1.5 mm from the middle of three plies of 1 mm to their inner face.
+    const radius: number = 0.0015 / 2;
     for (const tolerance of [1e-4, 1e-5]) {
       const { indices, place } = finish(topology, 0, tolerance);
       const all: [number, number, number][] = vertices(place(points));
@@ -292,13 +295,48 @@ describe("finishGarments", () => {
       for (let i: number = 0; i < points.length; ++i) assert.equal(positions[i], points[i]);
   });
 
+  it("keeps the lip of a hem with three plies out of the cloth below it", () => {
+    // Middles of three plies and of one that touch are 2 mm apart: 1.5 mm and 0.5 mm.
+    const gap: number = 0.002;
+    // The hem of the upper cloth, at y = 0, lies over the middle of the lower one, whose curve rises there.
+    const upper = sheet(6, (x, y) => [x, y, gap], 3);
+    const lower = sheet(6, (x, y) => [x, y - 0.5, x < 0.6 ? 0 : -0.1]);
+    const alone: Float64Array = finish(lower.topology, 1, TOLERANCE).place(lower.points);
+    assert.ok(Math.max(...vertices(alone).map(([, , z]) => z)) > gap);
+    const { surfaces, place } = finishGarments(
+      [upper, lower].map(({ topology }) => ({ topology, thickness: THICKNESS })), 1, TOLERANCE);
+    const [above, below] = place([upper.points, lower.points]).map(vertices) as
+      [[number, number, number][], [number, number, number][]];
+    // The vertices of a cloth come before those of its lips.
+    const drawn: number = 13 * 13;
+    const { indices } = surfaces[1]!;
+    let least: number = Infinity;
+    for (const [x, y, z] of above.slice(drawn))
+      for (let i: number = 0; i < indices.length; i += 3) {
+        const corners: number[] = indices.slice(i, i + 3);
+        if (corners.some((v) => v >= drawn)) continue;
+        const [a, b, c] = corners.map((v) => below[v]!) as
+          [[number, number, number], [number, number, number], [number, number, number]];
+        // Height of the lower face straight below the vertex of the lip, where it has one.
+        const area: number = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+        const s: number = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / area;
+        const t: number = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / area;
+        if (s < -1e-9 || t < -1e-9 || s + t > 1 + 1e-9) continue;
+        least = Math.min(least, z - a[2] - s * (b[2] - a[2]) - t * (c[2] - a[2]));
+      }
+    // The lower cloth reaches 0.5 mm above its middle. The hem comes down to it, but not into it.
+    assert.ok(least >= 0.0005 - TOLERANCE - 1e-9, `${least}`);
+    assert.ok(least < 0.0006, `${least}`);
+  });
+
   it("sizes lip turns from both free-edge endpoints even when the thickest point only appears as the second endpoint", () => {
     // Two panels sewn face-to-face along (0, 1) share edge 0:1 so free edges are [1,2], [2,0], [1,3], [3,0]:
     // physical point 0 appears only as endpoint b of directed free edges.
     const thickness: number = 0.004;
     const tolerance: number = 1e-4;
     const pliesAtZero: number = 5;
-    const expectedRadius: number = (pliesAtZero - 0.5) * thickness / 2;
+    // Five plies of 4 mm are 20 mm thick. The round spans the 10 mm on the inner side of their middle.
+    const expectedRadius: number = 0.01 / 2;
     const stacks: Map<number, number> = new Map([
       [0, pliesAtZero],
       [1, 1],

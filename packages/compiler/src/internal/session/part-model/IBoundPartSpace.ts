@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPartOccurrences } from "./IPartOccurrences";
+import type { IBoundPartTree } from "./IBoundPartTree";
 
 /**
  * A space in whose parts every size and choice is decided. The path of an occurrence starts with
@@ -16,6 +17,9 @@ export interface IBoundPartSpace extends IPartOccurrences {
 
   /** Whether the bound tree needs no copy or registered model from this occurrence. */
   readonly independent: (path: readonly string[]) => boolean;
+  /** Local key and bindings for a use with occurrence-specific products. */
+  readonly placement: (path: readonly string[]) =>
+    { readonly root: string; readonly tree: IBoundPartTree } | undefined;
 
   /**
    * Effective positive uniform scale factor (`!== 1`) for a placed occurrence, keyed copy,

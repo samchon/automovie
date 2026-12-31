@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { INSTRUMENT_ACCESSORY_BUILD } from "../instrument-accessory/INSTRUMENT_ACCESSORY_BUILD";
@@ -51,7 +51,7 @@ export function declarePlectrumPart(
           outer: points,
           depth: thickness,
         },
-        drawing: Sketch.sweep<string>({
+        drawing: AutoMovieArchetypeSketch.sweep<string>({
           spine: {
             points: [
               { x: 0, y: 0, z: times(-1, middle) },

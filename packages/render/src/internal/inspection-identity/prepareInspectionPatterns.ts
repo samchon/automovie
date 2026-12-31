@@ -20,8 +20,11 @@ export function prepareInspectionPatterns(
   const matchers: ((path: string) => boolean)[] = [];
   return (path: string, identity: string = path): boolean => {
     for (let at: number = 0; at < patterns.length; ++at) {
-      const matches: (path: string) => boolean = (matchers[at] ??=
-        prepareInspectionPathMatcher(patterns[at]!));
+      let matches: ((path: string) => boolean) | undefined = matchers[at];
+      if (matches === undefined) {
+        matches = prepareInspectionPathMatcher(patterns[at]!);
+        matchers[at] = matches;
+      }
       if (matches(path) || (identity !== path && matches(identity))) return true;
     }
     return false;

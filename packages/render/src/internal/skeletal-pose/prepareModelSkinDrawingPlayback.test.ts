@@ -60,6 +60,8 @@ function createSeparatedContactTubeModel(): {
           [0, y0, 0, 0, y1, 0],
           [r === 1, r === 0],
           32,
+          // The cap closes the field 12.5 mm inside the inner end of its segment.
+          0.05,
         );
       assert.ok(field);
       const rawAlphas: number[] = Array.from(field.alphas);

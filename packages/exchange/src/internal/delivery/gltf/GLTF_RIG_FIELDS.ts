@@ -30,6 +30,7 @@ export const GLTF_RIG_FIELDS: {
   loose: "driver",
   shares: "aside",
   sites: "aside",
+  restPairs: "aside",
   ends: "aside",
   carriers: "aside",
   symmetries: "aside",

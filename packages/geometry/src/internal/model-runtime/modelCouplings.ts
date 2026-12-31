@@ -159,8 +159,11 @@ export function modelCouplings(
         });
       else transmit(leader, follower, mechanismRows(
         spec, leader, follower, layout, owners, (id) => parents.get(id), drives, (
-          reason,
-        ) => note(follower, reason)), !spec.holds);
+          reason, severity,
+        ) => severity === "warning"
+          ? issues.warn("model.assembly", "undecided", pathOf(follower), reason, follower.id,
+              "Check the line's length between the rows where it must stay exact.")
+          : note(follower, reason)), !spec.holds);
     });
   }
 

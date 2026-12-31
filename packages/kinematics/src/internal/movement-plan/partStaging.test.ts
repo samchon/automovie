@@ -2,7 +2,7 @@ import type { IAutoMovieStagingAddition, IAutoMovieStagingPath } from "@automovi
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieKinematicsBaseChecking as Checking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import { layBase } from "../root-carrying/layBase";
@@ -48,40 +48,40 @@ test.each([4, 8])("a changed arm prepares only its own checks and preserves the 
   });
   const { staging, reads, schedule } = timed;
   const { pieces } = acceptStaged(layBase(timed));
-  const first: Checking.IProps = {
+  const first: AutoMovieKinematicsBaseChecking.IProps = {
     staging, reads, schedule, pieces, interval: { start: 0, end: 1 }, last: null,
     clearances: [], wanted: [], masses: [],
   };
-  const base = Checking.prepare(first);
+  const base = AutoMovieKinematicsBaseChecking.prepare(first);
   const bodies: number[] = [];
   const statements: number[] = [];
-  const prepared: Checking.IPrepared = {
+  const prepared: AutoMovieKinematicsBaseChecking.IPrepared = {
     ...base, parts: (props, rig, statement) => base.parts(props,
       (body) => { bodies.push(body); return rig(body); },
       (number) => { statements.push(number); return statement(number); }),
   };
-  const checked = acceptStaged(Checking.check({ ...first, prepared }));
+  const checked = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...first, prepared }));
   assert.deepEqual(bodies.splice(0), [...ids.keys()]);
   assert.deepEqual(statements.splice(0), [0, 1, ...ids.map((_, i) => i + 2)]);
   const changed = { ...first, pieces: pieces.map((one) => one.body === 2
     ? { ...one, coordinates: [lineCurve("scalar", 0, 1, [0], [45])] } : one) };
-  const next = acceptStaged(Checking.check({ ...changed, prepared, last: { ...first, checked } }));
-  assert.deepEqual(next, acceptStaged(Checking.check(changed)));
+  const next = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...changed, prepared, last: { ...first, checked } }));
+  assert.deepEqual(next, acceptStaged(AutoMovieKinematicsBaseChecking.check(changed)));
   assert.ok(next.violations.some(({ statement }) => statement === 4));
   assert.deepEqual(bodies.splice(0), [2]);
   assert.deepEqual(statements.splice(0), [4]);
-  const repeated = acceptStaged(Checking.check({ ...changed, prepared, last: { ...changed, checked: next } }));
+  const repeated = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...changed, prepared, last: { ...changed, checked: next } }));
   assert.deepEqual(repeated, next);
   assert.deepEqual(bodies, []);
   assert.deepEqual(statements, []);
-  const undo = acceptStaged(Checking.check({ ...first, prepared, last: { ...changed, checked: repeated } }));
+  const undo = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...first, prepared, last: { ...changed, checked: repeated } }));
   assert.deepEqual(undo, checked);
   assert.deepEqual(bodies, [2]);
   assert.deepEqual(statements, [4]);
 });
 
 test("independent wanted edit cannot take a check from a removed or reordered body by its former number", () => {
-  const inputs = (ids: readonly string[]): Checking.IProps => {
+  const inputs = (ids: readonly string[]): AutoMovieKinematicsBaseChecking.IProps => {
     const timed = timeStaging({
       ...TRIAL_SETTING, id: "numbering", end: atMoment("end"),
       bodies: ids.map((id) => placeBody(id, drawChain(id, [{ length: 1 }]), {}, true)),
@@ -97,23 +97,23 @@ test("independent wanted edit cannot take a check from a removed or reordered bo
     };
   };
   const initial = inputs(["removed", "kept"]);
-  const earlier = { ...initial, checked: acceptStaged(Checking.check(initial)) };
+  const earlier = { ...initial, checked: acceptStaged(AutoMovieKinematicsBaseChecking.check(initial)) };
   for (const ids of [["kept"], ["kept", "removed"]]) {
     const current = inputs(ids);
     const changed = {
       ...current, pieces: current.pieces.map((piece) => piece.body === 0
         ? { ...piece, coordinates: [lineCurve("scalar", 0, 1, [0], [45])] } : piece),
     };
-    const fresh = acceptStaged(Checking.check(changed));
+    const fresh = acceptStaged(AutoMovieKinematicsBaseChecking.check(changed));
     assert.ok(fresh.violations.some(({ statement }) => statement === 2));
     for (const history of [{ last: earlier }, { beside: [earlier] }]) {
-      const checked = acceptStaged(Checking.check({ ...changed, ...history }));
+      const checked = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...changed, ...history }));
       assert.deepEqual(checked, fresh);
       for (const row of checked.answers.requirements)
         assert.ok(!earlier.checked.answers.requirements.includes(row));
     }
     const last = { ...changed, checked: fresh };
-    assert.deepEqual(acceptStaged(Checking.check({ ...initial, last })), earlier.checked);
+    assert.deepEqual(acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...initial, last })), earlier.checked);
   }
 });
 
@@ -137,12 +137,12 @@ test("independent wanted edit prepares just the changed path and reselects span 
   const { pieces } = acceptStaged(layBase(timed));
   const interval = { start: 0, end: 1 };
   const input = { staging, reads, schedule, interval, clearances: [], masses: [] };
-  const base = Checking.prepare(input);
+  const base = AutoMovieKinematicsBaseChecking.prepare(input);
   const bodies: number[] = [];
   const statements: number[] = [];
   let comparing = false;
   let comparisons = 0;
-  const prepared: Checking.IPrepared = {
+  const prepared: AutoMovieKinematicsBaseChecking.IPrepared = {
     ...base, parts: (props, rig, statement) => {
       comparing = true;
       const rows = base.parts(props,
@@ -153,11 +153,11 @@ test("independent wanted edit prepares just the changed path and reselects span 
       return rows;
     },
   };
-  let last: Checking.ILast | null = null;
-  const look = (wanted: Checking.IProps["wanted"], changed: "all" | "left" | "right" | "none", now = pieces) => {
+  let last: AutoMovieKinematicsBaseChecking.ILast | null = null;
+  const look = (wanted: AutoMovieKinematicsBaseChecking.IProps["wanted"], changed: "all" | "left" | "right" | "none", now = pieces) => {
     const current = { ...input, wanted, pieces: now };
-    const checked = acceptStaged(Checking.check({ ...current, last, prepared }));
-    assert.deepEqual(checked, acceptStaged(Checking.check({ ...current, last: null })));
+    const checked = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...current, last, prepared }));
+    assert.deepEqual(checked, acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...current, last: null })));
     assert.deepEqual(bodies.splice(0), changed === "all" ? [0, 1] : changed === "left" ? [0] : changed === "right" ? [1] : []);
     assert.deepEqual(statements.splice(0), changed === "all" ? [0, 1, 2, 3] : changed === "left" ? [2] : changed === "right" ? [3] : []);
     last = { ...current, checked };
@@ -171,7 +171,7 @@ test("independent wanted edit prepares just the changed path and reselects span 
   const first = { ...input, pieces, wanted: [left, right], checked: initial };
   // Span selection follows the requirement walk. A failure there must
   // leave the completed look available for a retry.
-  assert.throws(() => Checking.check({
+  assert.throws(() => AutoMovieKinematicsBaseChecking.check({
     ...input, pieces, wanted: [moved, right], last: first,
     prepared: { ...prepared, graph: () => { throw new Error("interrupted span selection"); } },
   }), /interrupted span selection/);
@@ -206,7 +206,7 @@ test("independent wanted edit prepares just the changed path and reselects span 
   const split = pieces.flatMap((piece) => piece.body === 1 ? [
     { ...piece, interval: { start: 0, end: 0.4 } }, { ...piece, interval: { start: 0.4, end: 1 } },
   ] : [piece]);
-  const pathParts = (checked: Checking.IChecked, number: number) => {
+  const pathParts = (checked: AutoMovieKinematicsBaseChecking.IChecked, number: number) => {
     const parts = checked.answers.requirements.find((one) => one.asked?.name === `${number}/0/`)?.parts;
     assert.ok(parts?.length);
     return parts;
@@ -243,8 +243,8 @@ test("independent wanted edit prepares just the changed path and reselects span 
   assert.equal(pathParts(corner, 2), pathParts(smooth, 2));
   assert.ok(corner.spans.some((span) => span.seconds.includes(0.5)));
   assert.ok(smooth.spans.length > 0 && smooth.spans.every((span) => !span.seconds.includes(0.5)));
-  const stale: Checking.IProps = { ...input, pieces, wanted: first.wanted, prepared, last: first };
-  assert.deepEqual(acceptStaged(Checking.check(stale)), initial);
+  const stale: AutoMovieKinematicsBaseChecking.IProps = { ...input, pieces, wanted: first.wanted, prepared, last: first };
+  assert.deepEqual(acceptStaged(AutoMovieKinematicsBaseChecking.check(stale)), initial);
   assert.deepEqual(bodies, [0, 1]);
   assert.deepEqual(statements, [0, 1, 2, 3]);
 });
@@ -278,14 +278,14 @@ test.each([8, 16])("independent wanted edit looks up %d earlier frame slots in o
     ],
   });
   const { staging, schedule, reads } = timed;
-  const input: Checking.IProps = {
+  const input: AutoMovieKinematicsBaseChecking.IProps = {
     staging, reads, schedule, pieces: acceptStaged(layBase(timed)).pieces, interval, masses: [],
     clearances: [], wanted: [], last: null,
   };
-  const base = Checking.prepare(input);
+  const base = AutoMovieKinematicsBaseChecking.prepare(input);
   const statements: number[] = [];
   let visits = 0;
-  const prepared: Checking.IPrepared = {
+  const prepared: AutoMovieKinematicsBaseChecking.IPrepared = {
     ...base,
     parts(props, rig, statement) {
       during = true;
@@ -305,7 +305,7 @@ test.each([8, 16])("independent wanted edit looks up %d earlier frame slots in o
       }
     },
   };
-  let last: Checking.ILast | null = null;
+  let last: AutoMovieKinematicsBaseChecking.ILast | null = null;
   for (const step of [0, 1]) {
     // The first eligible entry in reverse order is the immediate predecessor.
     // An earlier missing request must never borrow a later one.
@@ -318,8 +318,8 @@ test.each([8, 16])("independent wanted edit looks up %d earlier frame slots in o
     const current = { ...input, wanted };
     visits = 0;
     probes = 0;
-    const checked: Checking.IChecked = acceptStaged(Checking.check({ ...current, prepared, last }));
-    assert.deepEqual(checked, acceptStaged(Checking.check(current)));
+    const checked: AutoMovieKinematicsBaseChecking.IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...current, prepared, last }));
+    assert.deepEqual(checked, acceptStaged(AutoMovieKinematicsBaseChecking.check(current)));
     assert.equal(visits, count);
     // One read per source to identify its frame, two to keep a new
     // minimum, then one binary search per reader and the earlier miss.
@@ -345,16 +345,16 @@ test("independent wanted edit rotates missing and inherited addition slots even 
     });
     const { staging, schedule, reads } = timed;
     const interval = { start: 0, end: 1 };
-    const input: Checking.IProps = {
+    const input: AutoMovieKinematicsBaseChecking.IProps = {
       staging, reads, schedule, pieces: acceptStaged(layBase(timed)).pieces, interval, masses: [],
       clearances: [], wanted: [], last: null,
     };
-    const base = Checking.prepare(input);
+    const base = AutoMovieKinematicsBaseChecking.prepare(input);
     const bodies: number[] = [];
     const statements: number[] = [];
-    let chosen: Checking.IWanted | null | undefined;
+    let chosen: AutoMovieKinematicsBaseChecking.IWanted | null | undefined;
     let slots = 0;
-    const prepared: Checking.IPrepared = {
+    const prepared: AutoMovieKinematicsBaseChecking.IPrepared = {
       ...base,
       parts(props, rig, statement) {
         const rows = base.parts(props,
@@ -370,16 +370,16 @@ test("independent wanted edit rotates missing and inherited addition slots even 
     const apart = { ...a, statement: 4 };
     const direct = { ...a, statement: 3 };
     const shifted = { ...source, place: standCurve("place", [0, 1, 0], interval) };
-    let last: Checking.ILast | null = null;
+    let last: AutoMovieKinematicsBaseChecking.ILast | null = null;
     for (const [wanted, selected, change] of [
       [[apart], null, "initial"], [[a, apart], null, "pair"],
       [[a, source, apart], source, "pair"], [[a, source, direct, apart], direct, "none"],
       [[a, source, apart], source, "none"], [[shifted, a, source, apart], shifted, "pair"],
       [[a, source, apart], source, "pair"], [[apart], null, "pair"], [[apart], null, "none"],
     ] as const) {
-      const current: Checking.IProps = { ...input, wanted };
-      const checked: Checking.IChecked = acceptStaged(Checking.check({ ...current, prepared, last }));
-      assert.deepEqual(checked, acceptStaged(Checking.check(current)));
+      const current: AutoMovieKinematicsBaseChecking.IProps = { ...input, wanted };
+      const checked: AutoMovieKinematicsBaseChecking.IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...current, prepared, last }));
+      assert.deepEqual(checked, acceptStaged(AutoMovieKinematicsBaseChecking.check(current)));
       assert.equal(chosen, selected);
       assert.equal(slots, 4);
       assert.deepEqual(bodies.splice(0), change === "none" ? [] : change === "initial" || clearance ? [0, 1, 2] : [0, 1]);

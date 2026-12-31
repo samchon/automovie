@@ -195,7 +195,12 @@ export function prepareChangingShapes(
   let orthFrom: Float64Array | undefined;
   let orthTo: Float64Array | undefined;
   const varyingAxes: number[] = [];
+  // Every pair and carrier of a link asks about the same box. Each box has
+  // a centre of its own, and the varying axes tell which part of it is meant.
+  let boxCentre: Float64Array | undefined;
+  const boxChanges: Map<string, number> = new Map();
 
+  /** Bound the change of a link between the centre of a box and any point of the box. */
   function readBoxChange(
     link: number,
     centre: Float64Array,
@@ -203,13 +208,32 @@ export function prepareChangingShapes(
     to: Float64Array,
   ): number {
     if (roots?.get(link)?.change === 0) return 0;
-    const dim: number = from.length;
     varyingAxes.length = 0;
-    for (let k: number = 0; k < dim; ++k) {
+    for (let k: number = 0; k < from.length; ++k) {
       if (from[k]! < to[k]!) varyingAxes.push(k);
     }
+    if (varyingAxes.length === 0) return 0;
+    if (boxCentre !== centre) {
+      boxCentre = centre;
+      boxChanges.clear();
+    }
+    const key: string = `${link}/${varyingAxes.join()}`;
+    let change: number | undefined = boxChanges.get(key);
+    if (change === undefined) {
+      change = boundBoxChange(link, centre, from, to);
+      boxChanges.set(key, change);
+    }
+    return change;
+  }
+
+  function boundBoxChange(
+    link: number,
+    centre: Float64Array,
+    from: Float64Array,
+    to: Float64Array,
+  ): number {
+    const dim: number = from.length;
     const varying: number = varyingAxes.length;
-    if (varying === 0) return 0;
     if (varying > 4) return readChange(link, from, to);
     if (!orthFrom || !orthTo || orthFrom.length !== dim) {
       orthFrom = new Float64Array(dim);
@@ -413,9 +437,10 @@ export function prepareChangingShapes(
       to: Float64Array,
     ): boolean {
       if (pair.type === "measured") return false;
+      // A shape that never leaves the one at the centre is constant over the box.
       if (
-        readChange(pair.a.link, from, to) !== 0 ||
-        readChange(pair.b.link, from, to) !== 0
+        readBoxChange(pair.a.link, pose.at, from, to) !== 0 ||
+        readBoxChange(pair.b.link, pose.at, from, to) !== 0
       )
         return true;
       return (

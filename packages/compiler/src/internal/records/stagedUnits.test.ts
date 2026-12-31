@@ -14,6 +14,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
+import { registerStaging } from "../staging-compilation/registerStaging";
 import { read } from "../test/read";
 import { solveSteps } from "../test/solveSteps";
 import type { IDatabase } from "./IDatabase";
@@ -197,6 +198,67 @@ function readAngle(motion: IAutoMovieStagedMotion, body: "lever" | "chain"): (se
 }
 
 describe("An edit of one angle in a staging of two bodies that share nothing", (): void => {
+  test.each([1, 3])("keeps the untouched chain through %i unreadable editions", (count) => {
+    const start = () => {
+      const db = createDatabase();
+      const records = AutoMovieCompilerRecording.create({ registry: db });
+      let chain = 0;
+      const { motion } = registerStaging({
+        records: {
+          record: (definition) => {
+            const measured: typeof definition = {
+              ...definition,
+              compute(context, input, before) {
+                if (definition.name === POSE && definition.identity?.(input).endsWith("/chain")) ++chain;
+                return definition.compute(context, input, before);
+              },
+            };
+            return records.record(measured);
+          },
+        },
+        rig: () => assert.fail("Every body states its rig in place."),
+      });
+      return {
+        close: () => db.close(),
+        ask(staging: IAutoMovieStaging) {
+          assert.ok(db.submit("", [staging]).success);
+          chain = 0;
+          const result = read(db, (context) => motion(context, { id: "two", scope: [], continues: null }));
+          return { result, chain };
+        },
+      };
+    };
+    const session = start();
+    try {
+      assert.ok(session.ask(createFew(30)).result.success);
+      for (let i = 0; i < count; ++i) {
+        const other = { ...createFew(30), id: `other-${i}` };
+        const failed = session.ask(other);
+        assert.ok(!failed.result.success);
+        assert.equal(failed.result.value, null);
+        const fresh = start();
+        try {
+          assert.deepEqual(failed, fresh.ask(other));
+        } finally {
+          fresh.close();
+        }
+      }
+      const corrected = session.ask(createFew(35));
+      const fresh = start();
+      try {
+        const control = fresh.ask(createFew(35));
+        assert.ok(control.result.success);
+        assert.deepEqual(corrected.result, control.result);
+        assert.ok(control.chain > 0);
+        assert.equal(corrected.chain, 0);
+      } finally {
+        fresh.close();
+      }
+    } finally {
+      session.close();
+    }
+  });
+
   test("leaves the other body as it was, to the last bit, and reaches the gaps beyond both neighbours by no more than the joined steps pass on", (): void => {
     const session: ReturnType<typeof open> = open();
     try {

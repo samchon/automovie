@@ -1,8 +1,8 @@
 import {
-  AutoMovieGeometryBinary64Operations as Exact,
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieHumanBranch,
@@ -52,7 +52,7 @@ export function admitFigureBranches(
       const { position, rotation } = input;
       const { x, y, z, w } = rotation;
       if (Math.max(Math.abs(x), Math.abs(y), Math.abs(z), Math.abs(w)) > 0)
-        return { position, rotation: Q.normalize(rotation) };
+        return { position, rotation: AutoMovieGeometryQuaternion.normalize(rotation) };
       issue(i, [field], "a nonzero rotation quaternion");
       return input;
     }
@@ -68,7 +68,7 @@ export function admitFigureBranches(
         issue(i, ["turns", j, "range"], "angle limits containing zero degrees");
       const { x, y, z } = direction;
       if (Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) > 0)
-        return { id, direction: V.normalize(direction), range };
+        return { id, direction: AutoMovieGeometryVector3.normalize(direction), range };
       issue(i, ["turns", j, "direction"], "a nonzero axis");
       return { id, direction, range };
     });
@@ -103,7 +103,7 @@ export function admitFigureBranches(
         const dy: number = point.y - corner.y;
         // Detect overflow when forming a membrane edge across the section.
         if (
-          M.overflowsBinary64(dx) || M.overflowsBinary64(dy) || (dx === 0 && dy === 0)
+          AutoMovieGeometryMath.overflowsBinary64(dx) || AutoMovieGeometryMath.overflowsBinary64(dy) || (dx === 0 && dy === 0)
         )
           {
             issue(i, ["membrane", "edge", j], "a representable nonzero span from the shell edge");
@@ -206,7 +206,7 @@ function convex(outline: readonly IAutoMovieVector2[]): boolean {
   let a = outline[outline.length - 2]!;
   let b = outline[outline.length - 1]!;
   for (const c of outline) {
-    if (!(Exact.orient2d(a.x, a.y, b.x, b.y, c.x, c.y) > 0)) return false;
+    if (!(AutoMovieGeometryBinary64Operations.orient2d(a.x, a.y, b.x, b.y, c.x, c.y) > 0)) return false;
     // Each turn is strictly between zero and pi. Count crossings of
     // the positive horizontal direction in the cyclic edge sequence.
     // Include a horizontal incoming edge only, so a flat base counts once.
@@ -228,16 +228,16 @@ function supportingLines(outline: readonly IAutoMovieVector2[]): boolean {
     const dx: number = b.x - a.x;
     const dy: number = b.y - a.y;
     // Reject overflow in the edge differences and both signed area products.
-    if (M.overflowsBinary64(dx) || M.overflowsBinary64(dy)) return false;
+    if (AutoMovieGeometryMath.overflowsBinary64(dx) || AutoMovieGeometryMath.overflowsBinary64(dy)) return false;
     return outline.every((p, k) => {
       if (k === i || k === j) return true;
       const x: number = p.x - a.x;
       const y: number = p.y - a.y;
-      if (M.overflowsBinary64(x) || M.overflowsBinary64(y)) return false;
+      if (AutoMovieGeometryMath.overflowsBinary64(x) || AutoMovieGeometryMath.overflowsBinary64(y)) return false;
       const left: number = dx * y;
       const right: number = dy * x;
-      if (M.overflowsBinary64(left) || M.overflowsBinary64(right)) return false;
-      return Exact.orient2d(a.x, a.y, b.x, b.y, p.x, p.y) > 0;
+      if (AutoMovieGeometryMath.overflowsBinary64(left) || AutoMovieGeometryMath.overflowsBinary64(right)) return false;
+      return AutoMovieGeometryBinary64Operations.orient2d(a.x, a.y, b.x, b.y, p.x, p.y) > 0;
     });
   });
 }
@@ -298,5 +298,5 @@ function clearStrip(
 function cross(
   p: IAutoMovieVector2, a: IAutoMovieVector2, r: IAutoMovieVector2, b: IAutoMovieVector2,
 ): number {
-  return Exact.orient3d(p.x, p.y, 0, a.x, a.y, 0, r.x, r.y, 1, b.x, b.y, 1);
+  return AutoMovieGeometryBinary64Operations.orient3d(p.x, p.y, 0, a.x, a.y, 0, r.x, r.y, 1, b.x, b.y, 1);
 }

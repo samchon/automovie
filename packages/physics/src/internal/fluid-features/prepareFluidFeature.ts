@@ -8,10 +8,15 @@ import type {
 
 import type { AutoMoviePhysicsStepHistoryOperations } from "../../operations/AutoMoviePhysicsStepHistoryOperations";
 import { prepareFluidDrops } from "../fluid-drops/prepareFluidDrops";
+import type { IFluidReading } from "../fluid-solver/IFluidReading";
+import { copyFluidState } from "../fluid-solver/copyFluidState";
 import { fluidDomainStep } from "../fluid-solver/fluidDomainStep";
-import { prepareFluidDomainReplay } from "../fluid-solver/prepareFluidDomainReplay";
+import { prepareFluidReader } from "../fluid-solver/prepareFluidReader";
+import { simulateFluidDomain } from "../fluid-solver/simulateFluidDomain";
 import { prepareFluidSurfaceGeometry } from "../fluid-surface/prepareFluidSurfaceGeometry";
 import { STEP_HISTORY_BYTES } from "../step-history/STEP_HISTORY_BYTES";
+import { prepareBirthDepths } from "./prepareBirthDepths";
+import { slotEmitterCells } from "./slotEmitterCells";
 
 /**
  * Bind one fluid feature to its domain once for repeated reads of its state,
@@ -50,10 +55,8 @@ export function prepareFluidFeature(
   if (feature.mode === "static") {
     const drops: (state: IAutoMovieFluidState) => IAutoMovieFluidDrops =
       prepareFluidDrops(domain);
-    // Avoid pre-baking maxSteps PDE steps for static features that only ever read step 0.
-    const state: IAutoMovieFluidState = prepareFluidDomainReplay(domain, { steps: 0 })(
-      0,
-    );
+    // A static feature reads step zero alone, for which nothing is solved.
+    const state: IAutoMovieFluidState = simulateFluidDomain(domain, 0);
     const baked = freezeFrame(state, surface(state), drops(state));
     return (): IAutoMovieFluidFeatureFrame => ({
       feature: feature.id,
@@ -62,8 +65,10 @@ export function prepareFluidFeature(
       drops: baked.drops,
     });
   }
-  const replay: (step: number) => IAutoMovieFluidState =
-    prepareFluidDomainReplay(domain, history);
+  const read: (step: number) => IFluidReading = prepareFluidReader(
+    domain,
+    history,
+  );
   const customHistory: boolean =
     history.stride !== undefined ||
     history.bytes !== undefined ||
@@ -71,23 +76,8 @@ export function prepareFluidFeature(
   // Conservative per-frame bytes: state arrays plus triangulated surface mesh
   // (up to 4 vertices/cell * 8 floats + 6 indices/cell * 4 bytes + 3 flow values).
   const frameBytes: number = size * 368 + 1024;
-  // Compact emitter-cell-only birth depth cache so alternating birth steps never
-  // re-copy full grids or re-replay steps while staying tightly bounded in memory.
-  const uniqueEmitterCells: number[] = [];
-  const emitterCellSlot: Map<number, number> = new Map();
-  for (let i: number = 0; i < domain.emitters.length; ++i) {
-    const em = domain.emitters[i]!;
-    const cell: number = em.row * columns + em.column;
-    if (!emitterCellSlot.has(cell)) {
-      emitterCellSlot.set(cell, uniqueEmitterCells.length);
-      uniqueEmitterCells.push(cell);
-    }
-  }
-  const emitterCount: number = uniqueEmitterCells.length;
-  const maxBirthEntries: number = emitterCount > 0
-    ? Math.max(16, Math.floor(STEP_HISTORY_BYTES / (16 * (emitterCount * 8 + 64))))
-    : 0;
-  const birthDepths: Map<number, Float64Array> = new Map();
+  const birthDepth: (cell: number, birthStep: number) => number =
+    prepareBirthDepths(slotEmitterCells(domain), read);
   type IKept = Pick<IAutoMovieFluidFeatureFrame, "state" | "surface" | "drops">;
   /** The frames that were read, by their step, together with their retained byte estimate. */
   const kept: Map<number, { readonly frame: IKept; readonly bytes: number }> = new Map();
@@ -96,22 +86,9 @@ export function prepareFluidFeature(
     prepareFluidDrops(domain, (cell, birthTime) => {
       const birthStep: number = fluidDomainStep(domain, birthTime);
       const cached = kept.get(birthStep);
-      if (cached !== undefined) return cached.frame.state.depth[cell]!;
-      const slot: number | undefined = emitterCellSlot.get(cell);
-      if (slot === undefined) return replay(birthStep).depth[cell]!;
-      let entry: Float64Array | undefined = birthDepths.get(birthStep);
-      if (entry === undefined) {
-        const depth: readonly number[] = replay(birthStep).depth;
-        entry = new Float64Array(emitterCount);
-        for (let k: number = 0; k < emitterCount; ++k)
-          entry[k] = depth[uniqueEmitterCells[k]!]!;
-        if (birthDepths.size >= maxBirthEntries) {
-          const oldest: number | undefined = birthDepths.keys().next().value;
-          if (oldest !== undefined) birthDepths.delete(oldest);
-        }
-        birthDepths.set(birthStep, entry);
-      }
-      return entry[slot]!;
+      return cached === undefined
+        ? birthDepth(cell, birthStep)
+        : cached.frame.state.depth[cell]!;
     });
   /** The step that was asked last, and its frame. */
   let asked: number | undefined;
@@ -120,12 +97,13 @@ export function prepareFluidFeature(
     const step: number = fluidDomainStep(domain, time);
     let frame: IKept | undefined = step === asked ? held : kept.get(step)?.frame;
     if (!frame) {
-      const state: IAutoMovieFluidState = replay(step);
+      const reading: IFluidReading = read(step);
       // Every step behind the last one that can be reached has the same state.
-      const existing = kept.get(state.step);
+      const existing = kept.get(reading.step);
       if (existing !== undefined) {
         frame = existing.frame;
       } else {
+        const state: IAutoMovieFluidState = copyFluidState(domain, reading);
         frame = freezeFrame(state, surface(state), drops(state));
         const bytes: number = frameBytes + frame.drops.particles.length * 128;
         if (customHistory || bytes > STEP_HISTORY_BYTES) {

@@ -6,5 +6,5 @@ export interface IAutoMovieSceneEnvironmentUse {
   shot: string;
 
   /** The scene's declared environment, or null/undefined when it declares none. */
-  environment?: IAutoMovieSceneEnvironment | null;
+  environment?: Pick<IAutoMovieSceneEnvironment, "image" | "imageColorSpace"> | null;
 }

@@ -5,7 +5,6 @@ import {
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieStagedLayer,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -24,7 +23,6 @@ import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { ILinkSurfaceTriangle } from "./ILinkSurfaceTriangle";
 import { SURFACE_LAYER } from "./SURFACE_LAYER";
 import { anchorLayerVertices } from "./anchorLayerVertices";
-import { frameOfLink } from "./frameOfLink";
 import { matrixOfLink } from "./matrixOfLink";
 import { prepareLayerGeometryUpdater } from "./prepareLayerGeometryUpdater";
 import { prepareMotionRows } from "./prepareMotionRows";
@@ -106,7 +104,10 @@ export function prepareStagedLayers(
       (layer, number): readonly IDrawn[] =>
         drawLayer(layer, surfaces[number]!, prepareSurfaceHistory(
           motion, body, interval.end, known, true, layer,
-        )(layer.link)),
+        )?.({
+          link: layer.link,
+          box: new THREE.Box3().setFromArray(surfaces[number]!.positions),
+        })),
     );
     const toObject: THREE.Matrix4 = new THREE.Matrix4();
     const linkMatrix: THREE.Matrix4 = new THREE.Matrix4();
@@ -135,7 +136,7 @@ export function prepareStagedLayers(
   function drawLayer(
     { id, link, material, repose, patches }: IAutoMovieStagedLayer,
     surface: ReturnType<typeof surfaceOfLink>,
-    history: ReturnType<ReturnType<typeof prepareSurfaceHistory>>,
+    history: ReturnType<NonNullable<ReturnType<typeof prepareSurfaceHistory>>> | undefined,
   ): readonly IDrawn[] {
     if (!history) return [];
     const { seconds, pieces, presses } = history;
@@ -156,8 +157,7 @@ export function prepareStagedLayers(
     let leaves: number[] | undefined;
     let stated: number = 0;
     let asked: number = 0;
-    for (const { layer, samples, back, offset } of pieces) {
-      const times = samples.map(({ second }): number => second);
+    for (const { layer, seconds: times, spots, offset } of pieces) {
       const end: number = times.at(-1)!;
       for (const amount of layer.given) {
         asked += volumeAt(amount, end);
@@ -167,7 +167,7 @@ export function prepareStagedLayers(
         for (let i: number = 0; i < volumes.length; ++i)
           leaves[offset + i]! += volumes[i]!;
       }
-      for (const lay of layer.lays) {
+      for (const [number, lay] of layer.lays.entries()) {
         const volume: number = volumeAt(lay, end);
         if (volume === 0) continue;
         stated += volume;
@@ -175,18 +175,7 @@ export function prepareStagedLayers(
           offset,
           radius: lay.radius,
           volumes: volumesOf(lay, times),
-          places: samples.map((row, number): IAutoMovieVector3 | null => {
-            const from: THREE.Matrix4 | null = lay.from.body < 0
-              ? new THREE.Matrix4()
-              : frameOfLink(row, lay.from.body, lay.from.link);
-            const to: THREE.Matrix4 | null = back[number]!;
-            if (!from || !to) return null;
-            const { x, y, z }: THREE.Vector3 = new THREE.Vector3()
-              .copy(lay.place)
-              .applyMatrix4(from)
-              .applyMatrix4(to);
-            return { x, y, z };
-          }),
+          places: spots[number]!,
         });
       }
     }
@@ -200,11 +189,15 @@ export function prepareStagedLayers(
       lays,
       presses,
     });
-    if (!made.success) setDrawFault(object, {
+    const coarse: readonly string[] = [
+      ...(made.success ? [] : made.errors.map(({ reason }): string => reason)),
+      ...(history.whole ? [] : ["What passes it or lands on it is too fast for its size, so its track has gaps."]),
+    ];
+    if (coarse.length) setDrawFault(object, {
       code: "layer-coarse",
       about: id,
       category: "warning",
-      message: `The matter "${id}" is drawn less exactly: ${made.errors.map(({ reason }): string => reason).join(" ")}`,
+      message: `The matter "${id}" is drawn less exactly: ${coarse.join(" ")}`,
     });
     const { positions, normals, indices, read, laid, taken }: AutoMovieGeometrySurfaceLayer.IPrepared = made.value;
     if (Math.abs(stated - laid) > UNEVEN * stated) setDrawFault(object, {

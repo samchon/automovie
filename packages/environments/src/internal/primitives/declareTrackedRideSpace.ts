@@ -8,8 +8,10 @@ export function declareTrackedRideSpace(
   { id, ways, cars, platforms }: AutoMovieEnvironmentTrack.ITrackedRide,
 ): IAutoMoviePartSpace {
   const moving = AutoMovieEnvironmentFixture.placementSet({
-    pieces: cars.map(({ name, part, way, rest, site }) => ({
-      name, part, along: { way, rest, site },
+    pieces: cars.map(({ name, part, way, rest, site, location }) => ({
+      name, part,
+      along: { way, rest, ...(site === undefined ? {} : { site }) },
+      ...(location === undefined ? {} : { location }),
     })),
   });
   return {

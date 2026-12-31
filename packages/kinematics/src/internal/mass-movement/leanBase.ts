@@ -1,10 +1,10 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { ILevelRegion } from "./ILevelRegion";
@@ -27,8 +27,8 @@ import { shiftLoads } from "./shiftLoads";
 import { solveMassLean } from "./solveMassLean";
 import { sortSeconds } from "./sortSeconds";
 
-const NONE: Vector = { x: 0, y: 0, z: 0 };
-const AXES: readonly Vector[] = [
+const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+const AXES: readonly IAutoMovieVector3[] = [
   { x: 1, y: 0, z: 0 },
   { x: 0, y: 1, z: 0 },
   { x: 0, y: 0, z: 1 },
@@ -56,14 +56,14 @@ export function leanBase(
   burdens: (
     second: number,
     side: AutoMovieCompilerSide,
-    centre: Vector,
+    centre: IAutoMovieVector3,
   ) => readonly IMassBurden[],
   pressure: readonly ReturnType<typeof listPressureCuts>[] = stretches.map((stretch) => listPressureCuts(stretch, world.near)),
 ): readonly (IMassLean | null)[] {
   const { frame, fall, close, tolerance } = world;
   const found: (IMassLean | null)[] = stretches.map(() => null);
-  if (!(fall > 0)) return found;
-  const level = ({ x, z }: Vector): Vector => ({ x, y: 0, z });
+  if (fall <= 0) return found;
+  const level = ({ x, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x, y: 0, z });
   const baseAt = (second: number, side: AutoMovieCompilerSide) => readMassBase(
     base,
     frame,
@@ -129,7 +129,7 @@ export function leanBase(
       if (end <= since) continue;
       const { y } = cutLevelCurve(base, { begin: since, end }, frame);
       const span: number = end - since;
-      const least: number = Cubic.cubicRange(Float64Array.from(y), 0, 0, span).least;
+      const least: number = AutoMovieGeometryCubicPieceOperations.cubicRange(Float64Array.from(y), 0, 0, span).least;
       if (least <= floor) return null;
       // The acceleration is affine. Its maximum and the least clearance
       // need not coincide, but their ratio bounds the squared frequency.
@@ -150,39 +150,50 @@ export function leanBase(
       index,
     ) => partStretch(first + index)).flat();
     if (
-      pieces.every(({ ends }) => ends.every(({ aside }) => V.length(aside) <= tolerance))
+      pieces.every(({ ends }) => ends.every(({ aside }) => AutoMovieGeometryVector3.length(aside) <= tolerance))
     )
       return;
     const begun = baseAt(pieces[0]!.begin, "right");
     const ended = baseAt(stretches[after - 1]!.end, "left");
     const last: IPiece = pieces[pieces.length - 1]!;
     const isStart: boolean = first === 0;
-    const from: Vector = isStart
-      ? level(V.subtract(start.place, begun.place))
+    const from: IAutoMovieVector3 = isStart
+      ? level(AutoMovieGeometryVector3.subtract(start.place, begun.place))
       : NONE;
     /** Where the load goes beside that of the base, at both ends of each piece. */
-    let loads: readonly (readonly [Vector, Vector])[] = pieces.map(
+    let loads: readonly (readonly [IAutoMovieVector3, IAutoMovieVector3])[] = pieces.map(
       ({ ends: [one, other] }) => [one.aside, other.aside],
     );
     let way: IWay = follow(pieces, loads, from);
-    const shifts: readonly Vector[] = isStart
+    let used = loads;
+    const shifts: readonly IAutoMovieVector3[] = isStart
       ? aimBegin(
-          V.subtract(level(V.subtract(start.rate, begun.rate)), way[0]!(0).rate),
+          AutoMovieGeometryVector3.subtract(level(AutoMovieGeometryVector3.subtract(start.rate, begun.rate)), way[0]!(0).rate),
         )
       : [];
-    const shiftOf = (node: number): Vector => shifts[node] ?? NONE;
+    const shiftOf = (node: number): IAutoMovieVector3 => shifts[node] ?? NONE;
     loads =
-      loads.map(([one, other], piece) => [V.add(one, shiftOf(piece)), V.add(other, shiftOf(piece + 1))]);
-    for (let round: number = 0; round < AGAIN; ++round)
-      way = follow(pieces, pieces.map(({ seconds, speed, ends }, piece) => {
-        const at = (side: 0 | 1): Vector => {
+      loads.map(([one, other], piece) => [AutoMovieGeometryVector3.add(one, shiftOf(piece)), AutoMovieGeometryVector3.add(other, shiftOf(piece + 1))]);
+    let unsettled: IPiece | undefined;
+    for (let round: number = 0; ; ++round) {
+      const asked: typeof loads = pieces.map(({ seconds, speed, ends }, piece) => {
+        const at = (side: 0 | 1): IAutoMovieVector3 => {
           const own: number = ends[side].speed;
           const { place } = way[piece]!(side * seconds);
           // The piece has one speed, so its load lies where that gives the acceleration of the true one.
-          return speed > 0 ? V.addScaled(place, V.subtract(loads[piece]![side], place), (own * own) / (speed * speed)) : NONE;
+          return speed > 0 ? AutoMovieGeometryVector3.addScaled(place, AutoMovieGeometryVector3.subtract(loads[piece]![side], place), (own * own) / (speed * speed)) : NONE;
         };
         return [at(0), at(1)];
-      }), from);
+      });
+      unsettled = pieces.find(({ speed, ends }, piece) => speed > 0 && ([0, 1] as const).some((side) => {
+        // A load that counts by the greater true speed is off by less than its distance.
+        const share: number = speed / Math.max(speed, ends[side].speed);
+        return AutoMovieGeometryVector3.distance(asked[piece]![side], used[piece]![side]) * share * share > close;
+      }));
+      if (!unsettled || round === AGAIN) break;
+      way = follow(pieces, asked, from);
+      used = asked;
+    }
 
     let cursor = 0;
     for (let index: number = first; index < after; ++index) {
@@ -195,6 +206,7 @@ export function leanBase(
       found[index] = {
         run: number,
         seconds,
+        ...(unsettled?.stretch === index && { unsettled: unsettled.begin }),
         read: (second, side) => {
           let low = 0;
           let high = seconds.length;
@@ -207,17 +219,17 @@ export function leanBase(
           const piece = firstPiece + low;
           const { place, rate }: IMassPoint = way[piece]!(second - pieces[piece]!.begin);
           const beside: IMassPoint = baseAt(second, side);
-          return { place: V.add(level(beside.place), place), rate: V.add(level(beside.rate), rate) };
+          return { place: AutoMovieGeometryVector3.add(level(beside.place), place), rate: AutoMovieGeometryVector3.add(level(beside.rate), rate) };
         },
       };
     }
 
     function follow(
       own: readonly IPiece[],
-      asides: readonly (readonly [Vector, Vector])[],
-      begin: Vector,
+      asides: readonly (readonly [IAutoMovieVector3, IAutoMovieVector3])[],
+      begin: IAutoMovieVector3,
     ): IWay {
-      const closing: Vector = asides[asides.length - 1]![1];
+      const closing: IAutoMovieVector3 = asides[asides.length - 1]![1];
       return solveMassLean(
         own.map(({ seconds, speed }, piece) => {
           const [one, other] = asides[piece]!;
@@ -225,7 +237,7 @@ export function leanBase(
             seconds,
             speed: speed || 1,
             load: speed > 0
-              ? [one, V.scale(V.subtract(other, one), 1 / seconds), NONE]
+              ? [one, AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(other, one), 1 / seconds), NONE]
               : null,
             kept: 1,
             shift: NONE,
@@ -234,9 +246,9 @@ export function leanBase(
         begin,
         own === pieces && end && after === stretches.length
           ? level(
-              V.addScaled(
-                V.subtract(end.place, ended.place),
-                V.subtract(end.rate, ended.rate),
+              AutoMovieGeometryVector3.addScaled(
+                AutoMovieGeometryVector3.subtract(end.place, ended.place),
+                AutoMovieGeometryVector3.subtract(end.rate, ended.rate),
                 1 / (last.speed || 1),
               ),
             )
@@ -245,9 +257,9 @@ export function leanBase(
     }
 
     /** Move the first loads so that the mass begins with a speed. */
-    function aimBegin(missing: Vector): readonly Vector[] {
+    function aimBegin(missing: IAutoMovieVector3): readonly IAutoMovieVector3[] {
       const pace: number = pieces[0]!.speed || 1;
-      if (V.length(missing) <= tolerance * pace) return [];
+      if (AutoMovieGeometryVector3.length(missing) <= tolerance * pace) return [];
       let [moving, felt, phase]: [number, number, number] = [0, 0, 0];
       for (const { seconds, speed } of pieces) {
         if (phase < AHEAD) ++moving;
@@ -258,10 +270,10 @@ export function leanBase(
       const gains: number[] = [];
       // The mass follows each axis alone and all of them alike, so one way shows what three nodes do.
       for (let node: number = 0; node < moving; node += AXES.length) {
-        const unit = (one: number): Vector => (one < moving
+        const unit = (one: number): IAutoMovieVector3 => (one < moving
           ? (AXES[one - node] ?? NONE)
           : NONE);
-        const { x, y, z }: Vector = follow(near, near.map((_, piece) => [unit(piece), unit(piece + 1)]), NONE)[0]!(
+        const { x, y, z }: IAutoMovieVector3 = follow(near, near.map((_, piece) => [unit(piece), unit(piece + 1)]), NONE)[0]!(
           0,
         ).rate;
         gains.push(
@@ -409,8 +421,12 @@ const AHEAD: number = 6;
 /** Times of a pendulum behind which no load is felt at the begin by more than `exp(-12)` of itself. */
 const FELT: number = 12;
 
-/** Solves behind the first one, each with the speeds of the pendulum at both ends of a piece. Such a speed differs by some hundredths from that of the piece, and each solve leaves that part of the error. */
-const AGAIN: number = 2;
+/**
+ * Most solves behind the first one, each with the speeds of the pendulum at both ends of a piece. Such a speed usually
+ * differs by some hundredths from that of the piece, and each solve leaves about that part of the error. A run ends as
+ * soon as each load lies where the way asks for it, and names its first piece where the last solve does not get there.
+ */
+const AGAIN: number = 8;
 
 /** What a miss of the first speed costs, beside a load that moves as far. */
 const BEGUN: number = 1e8;
@@ -428,7 +444,7 @@ interface IPiece {
 
 /** The base at one end of a piece. */
 interface IEnd {
-  readonly place: Vector;
+  readonly place: IAutoMovieVector3;
 
   /** Where the contacts bear a mass that is accelerated as the base is, or `null` where nothing bounds that. */
   readonly region: ILevelRegion | null;
@@ -437,7 +453,7 @@ interface IEnd {
   readonly speed: number;
 
   /** The way from the base into that region, metres. */
-  readonly aside: Vector;
+  readonly aside: IAutoMovieVector3;
 }
 
 /** Where the mass is beside its base, by piece and the seconds since its begin. */

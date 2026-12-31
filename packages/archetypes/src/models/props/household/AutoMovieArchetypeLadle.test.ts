@@ -6,7 +6,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { TOOL_INPUTS } from "../../../executable/cases/internal/TOOL_INPUTS";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
@@ -33,14 +33,14 @@ function near(
 describe("AutoMovieArchetypeLadle", (): void => {
   test("builds Rösle's hook ladle to its overall length, its bowl beyond the handle and open toward +Z", (): void => {
     const publication = requireArchetypeFixture(
-      compiler.model.compile(
+      archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypeLadle.create({
           gripDiameter: TOOL_INPUTS.ladle.gripDiameter,
         }),
       ),
     );
     const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+      archetypeFamilyCompiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
     );
     const bowl = archetypeExtent(reader, "y", ["bowl"]);
     assert.ok(Math.abs(bowl.high - LENGTH) <= 1e-12, "the bowl's far side");
@@ -116,9 +116,9 @@ describe("AutoMovieArchetypeLadle", (): void => {
         gripDiameter: TOOL_INPUTS.ladle.gripDiameter,
         ...own,
       });
-      const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+      const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(declaration));
       const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+        archetypeFamilyCompiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
       );
       const size = publication.model.dimensions;
       for (const [name, value] of Object.entries(own)) assert.equal(size[name], value, name);
@@ -150,7 +150,7 @@ describe("AutoMovieArchetypeLadle", (): void => {
       [{ sheet: 0.05 }, "deeper than its wall"],
       [{ hook: 0.24 }, "leave a handle"],
     ] as const) {
-      const faulty = compiler.model.compile(
+      const faulty = archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypeLadle.create({
           gripDiameter: TOOL_INPUTS.ladle.gripDiameter,
           ...change,

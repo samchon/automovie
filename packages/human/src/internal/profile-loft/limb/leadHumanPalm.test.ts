@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -7,7 +7,7 @@ import { F_AVERAGE_PARAMETERS } from "../../../executable/F_AVERAGE_PARAMETERS";
 import { M_AVERAGE_PARAMETERS } from "../../../executable/M_AVERAGE_PARAMETERS";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
-import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
+import { humanApproximation } from "../../test/skin-rig/humanApproximation";
 import { HUMAN_LIMB_DIRECTIONS } from "./HUMAN_LIMB_DIRECTIONS";
 import { HUMAN_PALM_FORM } from "./HUMAN_PALM_FORM";
 import type { IHumanGirths } from "./IHumanGirths";
@@ -73,23 +73,23 @@ test("the palm lies on the skin of the arm at the wrist and is its own beyond th
     const joined = palm.at(middle, direction);
     const { side, front } = own.frame(middle);
     const angle = direction * Math.PI / 180;
-    const ray = V.combine([[Math.cos(angle), side], [Math.sin(angle), front]]);
+    const ray = AutoMovieGeometrySolidVector.combine([[Math.cos(angle), side], [Math.sin(angle), front]]);
     for (const step of [-1, 1]) {
       let touches = 0;
-      const query = V.add(joined, V.scale(ray, step));
+      const query = AutoMovieGeometrySolidVector.add(joined, AutoMovieGeometrySolidVector.scale(ray, step));
       const height = palm.over(query, middle, (contact) => {
         ++touches;
-        assert.ok(within.position(contact, joined, own.girdle));
+        assert.ok(humanApproximation.position(contact, joined, own.girdle));
       });
       assert.equal(touches, 1);
-      assert.ok(within.size(height, step), `${direction}: ${height} for ${step}`);
+      assert.ok(humanApproximation.size(height, step), `${direction}: ${height} for ${step}`);
     }
     // Its reading of a point agrees with the skin that it draws.
     for (const place of [BAND.from, 0, 0.1, 0.2, 0.5]) {
       const point: AutoMovieVector3Tuple = palm.at(place, direction);
       assert.ok(Math.abs(palm.over(point, place)) < 0.25, `${place} ${direction}: ${palm.over(point, place)}`);
       const { out } = own.bearing(point, place);
-      assert.ok(palm.over(V.add(point, out), place) > 0.5, `${place} ${direction}`);
+      assert.ok(palm.over(AutoMovieGeometrySolidVector.add(point, out), place) > 0.5, `${place} ${direction}`);
     }
   }
   assert.equal(leadHumanPalm(arm, own), arm);
@@ -111,7 +111,7 @@ test("the first web rises beyond the thenar crest and retains its relief across 
   assert.ok(relief(thenar.place) < relief(0.7));
   for (const place of [0.7, 0.874]) {
     const prior = 0.731 * Math.exp(-(((place - 0.458) / 0.53) ** 2));
-    assert.ok(within.size(relief(place), prior));
+    assert.ok(humanApproximation.size(relief(place), prior));
   }
 });
 

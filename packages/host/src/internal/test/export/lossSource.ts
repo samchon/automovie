@@ -1,11 +1,11 @@
 import type { IAutoMovieExportRequest, IAutoMovieExportSource } from "@automovie/interface";
 
-import { exportSource as base } from "./exportSource";
+import * as exportSourceModule from "./exportSource";
 
 /** Model an authored soundtrack that the selected recipient cannot represent. */
 export const exportSource: IAutoMovieExportSource = {
   acquire(request: IAutoMovieExportRequest): IAutoMovieExportSource.IGeneration | null {
-    const generation: IAutoMovieExportSource.IGeneration | null = base.acquire(request);
+    const generation: IAutoMovieExportSource.IGeneration | null = exportSourceModule.exportSource.acquire(request);
     if (!generation) return null;
     return {
       ...generation,

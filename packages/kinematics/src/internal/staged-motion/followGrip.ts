@@ -1,4 +1,8 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryLooseSiteOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryLooseSiteOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { IAutoMovieRigLooseCord, IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { ILooseSpan } from "./ILooseSpan";
@@ -16,7 +20,7 @@ export function followGrip(
   const lengths = new Float64Array(pieces + 1);
   for (let a = 0; a < pieces; ++a) {
     const b = (a + 1) % count;
-    lengths[a + 1] = lengths[a]! + Math.hypot(
+    lengths[a + 1] = lengths[a]! + AutoMovieGeometryMath.hypot(
       rest[3 * b]! - rest[3 * a]!,
       rest[3 * b + 1]! - rest[3 * a + 1]!,
       rest[3 * b + 2]! - rest[3 * a + 2]!,

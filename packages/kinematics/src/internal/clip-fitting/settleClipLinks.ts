@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
 import type { ClipFindingReport } from "./ClipFindingReport";
@@ -12,7 +12,7 @@ const NOTHING: ILink = {
   parent: null,
   rest: {
     translation: { x: 0, y: 0, z: 0 },
-    rotation: Q.identity(),
+    rotation: AutoMovieGeometryQuaternion.identity(),
     scale: { x: 1, y: 1, z: 1 },
   },
 };

@@ -29,6 +29,7 @@ import { prepareConditionJudge } from "../condition-judging/prepareConditionJudg
  * @param props.motion The movement, finished at least up to the second of the decision.
  */
 export function decideAt(props: {
+  readonly debit?: AutoMovieKinematicsStepPlaying.IPasses["debit"];
   readonly staging: IAutoMovieResolvedStaging;
   readonly timed: Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging" | "schedule"> & Partial<Pick<AutoMovieKinematicsStepPlaying.ITimed, "tracks">>;
   readonly motion: IAutoMovieStagedMotion;
@@ -74,6 +75,7 @@ export function decideAt(props: {
   function groupsOf(
     { address, choice, when }: IAutoMovieResolvedChoice,
   ): readonly number[] {
+    props.debit?.("operations");
     let place: readonly (string | number)[] | undefined;
     const segments = () => {
       place ??= AutoMovieKinematicsFindingPlacing.locateStatement(

@@ -16,7 +16,9 @@ import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinemat
 import { findingsOf } from "../finding-placing/findingsOf";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { IMadeRig } from "../rig-making/IMadeRig";
+import { sameInput } from "../span-recalling/sameInput";
 import { stagedFinding } from "../staged-motion/stagedFinding";
+import { admitMeasuredRig } from "./admitMeasuredRig";
 import { goingOn } from "./goingOn";
 
 /**
@@ -85,7 +87,8 @@ export function readDeclaration(props: {
         : { ...finding, segments: here, causes: [{ ...finding, via: [{ segments: here }, ...(finding.via ?? [])] }] };
     const found: IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null> =
       body.rig.type === "rig" ? { success: true, value: body.rig } : environments.get(index) ?? props.rig(body.rig);
-    findings.push(...findingsOf(found).map(place));
+    const prior = findingsOf(found);
+    findings.push(...prior.map(place));
     if (found.value === null) return;
     let rig = body.rig.type === "reference" && body.rig.target === "environment" && replaced.size
       ? remainingObstacles(found.value, replaced)
@@ -104,17 +107,15 @@ export function readDeclaration(props: {
         }));
       }
     }
-    const admitted: IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null> = passes.admitRig(
-      `${props.staging.id}/${body.id}`,
-      {
-        rig,
-        keep: named(rig),
-      },
-    );
-    // The answer of another declaration holds the errors of its rig already.
-    const own: readonly IPasses.IFinding[] = findingsOf(admitted).filter((
-      { severity },
-    ) => inPlace || severity !== "error");
+    const unit: string = `${props.staging.id}/${body.id}`;
+    const keep = named(rig);
+    const admitted = body.rig.type === "reference" && body.rig.target !== "rig"
+      ? admitMeasuredRig(passes.admitRig, unit, rig, keep)
+      : passes.admitRig(unit, { rig, keep });
+    // The reader already reported the declaration. New faults can arise
+    // from the measured offsets or a replacement in this staging.
+    const own: readonly IPasses.IFinding[] = findingsOf(admitted).filter((finding) =>
+      inPlace || !prior.some((entry) => sameInput(entry, finding)));
     findings.push(...own.map(place));
     if (first) rigs[body.id] = admitted.value;
   });

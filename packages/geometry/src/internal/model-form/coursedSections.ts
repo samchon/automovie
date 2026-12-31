@@ -23,10 +23,10 @@ export function coursedSections(
   const { pieces } = line;
   const sizes: readonly ISize[] = (course.stations ?? [{ at: 0, scale: 1 }])
     .map(({ at, scale }): ISize => {
-      if (!(at >= 0 && at <= pieces.length))
+      if (at < 0 || at > pieces.length)
         throw new RangeError(`A station lies between 0 and ${pieces.length}`);
       const by: IAutoMovieVector2 = typeof scale === "number" ? { x: scale, y: scale } : scale;
-      if (!(by.x >= 0 && by.y >= 0))
+      if (by.x < 0 || by.y < 0)
         throw new RangeError("The scale of a station is 0 or more");
       const piece: number = Math.min(Math.floor(at), pieces.length - 1);
       const { start, end } = pieces[piece]!;

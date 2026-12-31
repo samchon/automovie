@@ -127,11 +127,70 @@ export interface IAutoMovieHumanHeadIdentity {
   /**
    * Bitragion subnasale arc: the surface arc from tragion to tragion passing
    * under the nose through the subnasale, a taut tape, millimetres (ANSUR
-   * 1988). Absent: the cheeks have the mean depth of the sex.
+   * 1988). Without the tape, unmeasured cheek depths use the sex mean.
    *
    * @exclusiveMinimum 0
    */
   bitragionSubnasaleArc?: number;
+
+  /**
+   * Mean height of the two malar prominences above subnasale in millimetres.
+   *
+   * Measure the relaxed face perpendicular to the Frankfort plane under
+   * each outer eye corner. Omission estimates the height from pupil level.
+   *
+   * @exclusiveMinimum 0
+   */
+  cheekHeight?: number;
+
+  /**
+   * Mean forward distance from tragion to the malar prominence under the
+   * outer eye corner on the same side, in millimetres parallel to the
+   * Frankfort and median planes at rest. Omission estimates the depth
+   * from the tragion to subnasale span and the available cheek tape.
+   *
+   * @exclusiveMinimum 0
+   */
+  cheekProminence?: number;
+
+  /**
+   * Transverse breadth across the sides of the relaxed chin in millimetres.
+   *
+   * Take the two points at the fold beside the chin, 36 percent down from
+   * each mouth corner to the anterior mandibular border in the Frankfort
+   * frame. Omission follows the mouth width and fitted jaw border.
+   *
+   * @exclusiveMinimum 0
+   */
+  chinWidth?: number;
+
+  /**
+   * Mean forward offset of the supraorbital ridge over each pupil from
+   * glabella in millimetres parallel to the Frankfort and median planes
+   * with relaxed brows. Negative lies behind glabella. Omission follows
+   * the elliptical ridge through the two outer orbital margins.
+   */
+  browProjection?: number;
+
+  /**
+   * Transverse breadth between the feet of the nasal walls in millimetres
+   * at the height halfway between sellion and pronasale with the Frankfort
+   * plane level. Omission estimates this breadth from the alar width.
+   *
+   * @exclusiveMinimum 0
+   */
+  bridgeBreadth?: number;
+
+  /**
+   * Mean outward offset of the relaxed cheeks in millimetres.
+   *
+   * On each side take the midpoint between the malar prominence and the
+   * mandibular border 60 percent of the way from gonion to the chin.
+   * Measure from that midpoint along the horizontal ray away from the
+   * midpoint of the tragia with the Frankfort plane level. A hollow is
+   * negative. Omission scales fullness with the malar to jaw distance.
+   */
+  cheekFullness?: number;
 
   /**
    * Submental inclination: the line from the menton tangent to the submental

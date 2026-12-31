@@ -13,7 +13,7 @@ import { SLEDGEHAMMER_FORMS } from "../../../internal/hand-tool-geometry/SLEDGEH
 import { SLEDGEHAMMER_UNITS } from "../../../internal/hand-tool-geometry/SLEDGEHAMMER_UNITS";
 import { createSledgehammerArchetype } from "../../../internal/hand-tool-geometry/createSledgehammerArchetype";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A sledgehammer, a pickaxe or another tool swung in two hands. */
 export namespace AutoMovieArchetypeSledgehammer {
@@ -122,7 +122,7 @@ export namespace AutoMovieArchetypeSledgehammer {
   export const COLORS: Readonly<Record<Colored, string>> = SLEDGEHAMMER_COLORS;
 
   /** Source location, kind, optional scene id and required dimensions. */
-  export type IParams = Detail.IOptions & (ISledgehammerParams | IPickaxeParams | IFormedParams);
+  export type IParams = AutoMovieArchetypeDetail.IOptions & (ISledgehammerParams | IPickaxeParams | IFormedParams);
 
   /**
    * A tool by its own form. Its author states every size of the head; the

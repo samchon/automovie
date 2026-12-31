@@ -16,7 +16,8 @@ import { compareScores } from "./compareScores";
  *
  * @template Round What one time of work has made.
  * @param props.play Works the movement out from the best one, or from its begin when there is
- *   none. A round that asks for other seconds ends the work.
+ *   none. A round that asks for other seconds ends the work. Of one whose score is no better than that of the best
+ *   one, nothing but the score is read.
  * @param props.tell Told what is wrong with a repair that found no movement.
  */
 export function runRounds<Round extends IRound>(props: {
@@ -24,7 +25,9 @@ export function runRounds<Round extends IRound>(props: {
     best: Round | null,
   ) => IAutoMovieStagingResult<Round | IRetimed>;
   readonly tell: IPasses["tell"];
+  readonly debit?: IPasses["debit"];
 }): IAutoMovieStagingResult<IBest<Round> | IRetimed> {
+  props.debit?.("attempts");
   const first: IAutoMovieStagingResult<Round | IRetimed> = props.play(null);
   if (!first.success) return first;
   if (isRetimed(first.value)) return { success: true, value: first.value };
@@ -34,8 +37,11 @@ export function runRounds<Round extends IRound>(props: {
   let selected = 1;
   let reason: IRound.IAttempts["reason"] = "limit";
   while (rounds < REPAIRS && best.score.length > 0 && best.open.length > 0) {
-    if (best.isRenewed === true) ++renewals;
-    else ++rounds;
+    if (best.isRenewed === true) {
+      props.debit?.("renewals");
+      ++renewals;
+    } else ++rounds;
+    props.debit?.("attempts");
     const next: IAutoMovieStagingResult<Round | IRetimed> = props.play(best);
     if (!next.success) {
       next.errors.forEach((finding) => props.tell(finding));

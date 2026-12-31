@@ -7,10 +7,10 @@ import { assertPieceColors } from "../../../internal/test/archetypes/assertPiece
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeSquashCourt as SquashCourt } from "./AutoMovieArchetypeSquashCourt";
+import { AutoMovieArchetypeSquashCourt } from "./AutoMovieArchetypeSquashCourt";
 
 test("places the short line and tin inside a sloping concrete court", () => {
-  const part = SquashCourt.part({
+  const part = AutoMovieArchetypeSquashCourt.part({
     length: 10, width: 6, front: 4.8, back: 2.4, thickness: 0.16,
     tin: 0.4, tinDepth: 0.03, short: 5.2, massKg: 18000,
     colors: { walls: "#124563", tin: "#224564" },

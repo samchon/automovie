@@ -13,10 +13,12 @@ import type { IEdit } from "../edit-clock/IEdit";
 import type { ISpan } from "../edit-clock/ISpan";
 import type { IStages } from "../staged/IStages";
 import type { IShotReader } from "./IShotReader";
+import type { ITextureUses } from "./ITextureUses";
 import { filmInterval } from "./filmInterval";
 import { gridSamples } from "./gridSamples";
 import { prepareShot } from "./prepareShot";
 import type { resolveShotScreenLayers } from "./resolveShotScreenLayers";
+import type { shareFontFindings } from "./shareFontFindings";
 
 export function preparePlay(
   request: IAutoMovieCompilerRequest,
@@ -27,6 +29,8 @@ export function preparePlay(
   span: ISpan,
   check?: IAutoMovieCompilerFilm.ICheck,
   knownShots?: ReadonlyMap<string, resolveShotScreenLayers.IShotDeclaration>,
+  admitFonts?: ReturnType<typeof shareFontFindings>,
+  textures?: ITextureUses,
 ): IFilmResult<IShotReader, IShotReader | null> {
   const found: IFindings = { errors: [], warnings: [] };
   const samples: number[] = [];
@@ -56,6 +60,8 @@ export function preparePlay(
         !check,
         span,
         knownShots,
+        admitFonts,
+        textures,
       ),
     ),
     found,

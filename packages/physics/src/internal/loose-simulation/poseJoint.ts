@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryVectorsOperations as Vec,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVectorsOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieRigJointAxes,
@@ -52,7 +52,7 @@ function poseAxes(
     moves: lines.map(({ way, from, turns }) => {
       if (!turns) return [...way, 0, 0, 0];
       return [
-        ...Vec.cross(way, place.map((value, axis) => value - from[axis])),
+        ...AutoMovieGeometryVectorsOperations.cross(way, place.map((value, axis) => value - from[axis])),
         ...way,
       ];
     }),
@@ -65,7 +65,7 @@ function poseBall(
   [a, b, twist]: readonly number[],
 ): IJointPose {
   const right: readonly number[] = [side.x, side.y, side.z];
-  const up: readonly [number, number, number] = Vec.cross(
+  const up: readonly [number, number, number] = AutoMovieGeometryVectorsOperations.cross(
     [axis.x, axis.y, axis.z],
     right,
   );
@@ -81,12 +81,12 @@ function poseBall(
   const [first, second]: readonly number[] = angle < SMALL
     ? [1 / 2, 1 / 6]
     : [
-        (1 - Math3.cos(angle)) / (angle * angle),
-        (angle - Math3.sin(angle)) / (angle * angle * angle),
+        (1 - AutoMovieGeometryMath.cos(angle)) / (angle * angle),
+        (angle - AutoMovieGeometryMath.sin(angle)) / (angle * angle * angle),
       ];
   function turnFor(way: readonly number[]): readonly number[] {
-    const once: readonly [number, number, number] = Vec.cross(swing, way);
-    const twice: readonly [number, number, number] = Vec.cross(swing, once);
+    const once: readonly [number, number, number] = AutoMovieGeometryVectorsOperations.cross(swing, way);
+    const twice: readonly [number, number, number] = AutoMovieGeometryVectorsOperations.cross(swing, once);
     return way.map((value, k) => value + first * once[k] + second * twice[k]);
   }
   return {
@@ -108,8 +108,8 @@ function turned(
   turn: readonly [number, number, number, number],
   way: readonly number[],
 ): readonly [number, number, number] {
-  const once: readonly number[] = Vec.cross(turn, way).map((value) => 2 * value);
-  const twice: readonly [number, number, number] = Vec.cross(turn, once);
+  const once: readonly number[] = AutoMovieGeometryVectorsOperations.cross(turn, way).map((value) => 2 * value);
+  const twice: readonly [number, number, number] = AutoMovieGeometryVectorsOperations.cross(turn, once);
   const [x, y, z]: readonly number[] = way.map(
     (value, k) => value + turn[3] * once[k] + twice[k],
   );

@@ -141,6 +141,9 @@ describe("bindHumanBodySkin", (): void => {
     const [hipTrunkL, hipTrunkR] = addSymPair(0, 1.00, 0.12, 0, 0); // waist above hips hold
     const [thighL, thighR] = addSymPair(0, 0.72, 0.04, 3, 4); // medial thighs close to midline!
 
+    // Isolate the direct scores at the two joints from seam smoothing.
+    const neckBase = addSymPair(0.10, 1.40, 0.04, 0, 0);
+    const headBase = addSymPair(0.10, 1.52, 0.04, 0, 0);
     // Triangles across shoulder seam + along arm + on trunk
     indices.push(
       flankL, seamTrunkL, seamArmL,
@@ -223,6 +226,11 @@ describe("bindHumanBodySkin", (): void => {
       for (let k: number = 8 * v; k < 8 * v + 8; ++k) s += result.weights[k]!;
       assert.ok(Math.abs(s - 1) < 1e-6, `vertex ${v} sum=${s}`);
     }
+    for (const v of neckBase) {
+      assert.equal(weightOf(v, "head"), 0);
+      assert.ok(weightOf(v, "neck") > 0);
+    }
+    for (const v of headBase) assert.ok(weightOf(v, "head") > 0);
     // 2. Zero arm leakage onto ribcage flank below chest hold.
     assert.equal(weightOf(flankL, "leftUpperArm"), 0);
     assert.equal(weightOf(flankR, "rightUpperArm"), 0);

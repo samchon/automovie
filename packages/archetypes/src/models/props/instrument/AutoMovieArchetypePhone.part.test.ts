@@ -4,7 +4,7 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePhone as Phone } from "./AutoMovieArchetypePhone";
+import { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
 
 /** The key's stroke, 8 % of the 7.8 mm that both phones measure, metres. */
 const STROKE: number = 0.000624;
@@ -15,7 +15,7 @@ test.each([
   ["iphone16", 0.0716, 0.1476, 0.17],
   ["iphone16Plus", 0.0778, 0.1609, 0.199],
 ] as const)("stands the phone %s at its maker's size and mass", (model, width, height, kg) =>
-  assertObjectPart(Phone.part({ model }), {
+  assertObjectPart(AutoMovieArchetypePhone.part({ model }), {
     kg,
     size: [width + STROKE, height, 0.0078],
     tolerance: 2e-4,
@@ -23,7 +23,7 @@ test.each([
 );
 
 test("presses the phone's wake key flush with its edge", () =>
-  readObjects({ phone: Phone.part() }, ({ site }) => {
+  readObjects({ phone: AutoMovieArchetypePhone.part() }, ({ site }) => {
     const y: number = 0.68 * 0.1476;
     const { at, out } = site("phone", "sideButtonPush");
     assertTriple(at, [0.0358 + STROKE, y, 0], "key at rest");
@@ -41,7 +41,7 @@ test("presses the phone's wake key flush with its edge", () =>
   }));
 
 test("turns a phone's front, lens and microphone their own ways", () =>
-  readObjects({ phone: Phone.part() }, ({ site }) => {
+  readObjects({ phone: AutoMovieArchetypePhone.part() }, ({ site }) => {
     for (const [name, at, out, along] of [
       ["face", [0, 0.0738, 0.0039], [0, 0, 1], [1, 0, 0]],
       ["lens", [0, 0.13284, -0.0039], [0, 0, -1], [-1, 0, 0]],
@@ -58,7 +58,7 @@ test("turns a phone's front, lens and microphone their own ways", () =>
 
 test("weighs an author's own phone by glass and housing", () =>
   readObjects(
-    { phone: Phone.part({ width: 0.068, height: 0.15, thickness: 0.01 }) },
+    { phone: AutoMovieArchetypePhone.part({ width: 0.068, height: 0.15, thickness: 0.01 }) },
     ({ weigh }) => {
       // Two plates of 1 mm glass round 8 mm of housing at 1900 kg/m3, and the aluminium key.
       const area: number = 0.068 * 0.15;

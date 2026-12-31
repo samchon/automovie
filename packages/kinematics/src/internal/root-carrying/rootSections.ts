@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
@@ -227,7 +227,7 @@ function holdsRoot(
   )
     return false;
   const hold: ReturnType<typeof holdOf> = holdOf(staging, relation);
-  return Reading.DIRECTION_NAMES.every((name) => {
+  return AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.every((name) => {
     const direction: (typeof hold)[typeof name] = hold[name];
     return direction === undefined || direction.type === "held" || direction.type === "kept";
   });

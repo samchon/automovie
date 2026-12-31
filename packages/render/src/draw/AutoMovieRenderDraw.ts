@@ -31,9 +31,9 @@ import { openDrawing } from "../internal/draw-faults/openDrawing";
 import type { IPlanDrawCallPlan } from "../internal/draw-session/IPlanDrawCallPlan";
 import type { IPlanDrawPictureResult } from "../internal/draw-session/IPlanDrawPictureResult";
 import { admitDrawControlPasses } from "../internal/draw-session/admitDrawControlPasses";
-import { blendsTransition as blendsTransitionInternal } from "../internal/draw-session/blendsTransition";
+import * as blendsTransitionModule from "../internal/draw-session/blendsTransition";
 import { composeDrawLayers } from "../internal/draw-session/composeDrawLayers";
-import { disturbsPlacedSteps as disturbsPlacedStepsInternal } from "../internal/draw-session/disturbsPlacedSteps";
+import * as disturbsPlacedStepsModule from "../internal/draw-session/disturbsPlacedSteps";
 import { installDraw } from "../internal/draw-session/installDraw";
 import { observePlacedInspection } from "../internal/draw-session/observePlacedInspection";
 import { placeDrawLayer } from "../internal/draw-session/placeDrawLayer";
@@ -42,7 +42,7 @@ import { planDrawLayers } from "../internal/draw-session/planDrawLayers";
 import { planDrawPicture } from "../internal/draw-session/planDrawPicture";
 import { prepareDrawInspectionMarks } from "../internal/draw-session/prepareDrawInspectionMarks";
 import { prepareDrawPicture } from "../internal/draw-session/prepareDrawPicture";
-import { preparePlacedScene as preparePlacedSceneInternal } from "../internal/draw-session/preparePlacedScene";
+import * as preparePlacedSceneModule from "../internal/draw-session/preparePlacedScene";
 import { preparePlayedTrails } from "../internal/draw-session/preparePlayedTrails";
 import { readMixedSources } from "../internal/draw-session/readMixedSources";
 import { selectDrawSubject } from "../internal/draw-session/selectDrawSubject";
@@ -484,7 +484,7 @@ export namespace AutoMovieRenderDraw {
     request: IAutoMovieInspectionRequest,
     passes?: readonly IAutoMovieRenderPass[],
   ): boolean {
-    return blendsTransitionInternal(request, passes);
+    return blendsTransitionModule.blendsTransition(request, passes);
   }
 
   /**
@@ -559,7 +559,7 @@ export namespace AutoMovieRenderDraw {
     >,
     effects: number,
   ): boolean {
-    return disturbsPlacedStepsInternal(subject, effects);
+    return disturbsPlacedStepsModule.disturbsPlacedSteps(subject, effects);
   }
 
   /**
@@ -583,7 +583,7 @@ export namespace AutoMovieRenderDraw {
     renderer: TRenderer | null,
     seconds: number,
   ): readonly string[] {
-    return preparePlacedSceneInternal(subject, renderer, seconds);
+    return preparePlacedSceneModule.preparePlacedScene(subject, renderer, seconds);
   }
 
   /**

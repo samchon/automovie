@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
 import type { IAutoMovieModelBow } from "./IAutoMovieModelBow";
 import type { IAutoMovieModelEllipticArc } from "./IAutoMovieModelEllipticArc";
 import type { IAutoMovieModelPoint } from "./IAutoMovieModelPoint";
+import type { IAutoMovieModelSurfaceEnds } from "./IAutoMovieModelSurfaceEnds";
 
 /**
  * Bars from each point to the next, all round or all flat: a hoop, a bent handle, a
@@ -14,6 +15,18 @@ import type { IAutoMovieModelPoint } from "./IAutoMovieModelPoint";
 export interface IAutoMovieModelShapePath {
   /** Discriminator. */
   type: "path";
+
+  /** End an open path on named surfaces. Omit to keep both end points. */
+  readonly surfaceEnds?: IAutoMovieModelSurfaceEnds;
+
+  /**
+   * Centreline radius in metres of tangent circular fillets at corners.
+   * Each pair of adjacent fillets must fit its shared segment. Omit to
+   * keep all corners sharp.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly bendRadius?: number;
 
   /**
    * Centre of each bar end, in metres. State at least two points for an

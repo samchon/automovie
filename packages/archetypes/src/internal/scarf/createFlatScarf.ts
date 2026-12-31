@@ -11,7 +11,7 @@ import { touching } from "../contact-surfaces/touching";
 import type { ITextilePanel } from "../yielding-parts/ITextilePanel";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { SCARF_LOOK } from "./SCARF_LOOK";
-import { FLAT_SCARF_DRAW } from "./scarfDraw";
+import { FLAT_SCARF_DRAW } from "./FLAT_SCARF_DRAW";
 
 type Dimension = AutoMovieArchetypeScarf.Dimension;
 type Affordance = AutoMovieArchetypeScarf.Affordance;

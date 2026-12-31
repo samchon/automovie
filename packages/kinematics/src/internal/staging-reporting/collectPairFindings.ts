@@ -212,7 +212,7 @@ export function collectPairFindings(
           law.type === "inside"
             ? 0
             : getDistance()(one.body, one.link, other.body, other.link);
-        if (law.type === "inside" || !(sep > 0 && sep > listedGap(law, near))) {
+        if (law.type === "inside" || sep <= 0 || sep <= listedGap(law, near)) {
           asked.push({ a: idxA, b: idxB, law });
         }
       }

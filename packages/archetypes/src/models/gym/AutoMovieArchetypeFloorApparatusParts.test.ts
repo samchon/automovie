@@ -10,18 +10,18 @@ import { openPartFixture } from "../../internal/test/archetypes/openPartFixture"
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { tallyPartColors } from "../../internal/test/archetypes/tallyPartColors";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeBalanceBeam as BalanceBeam } from "./AutoMovieArchetypeBalanceBeam";
-import { AutoMovieArchetypeBalancePole as BalancePole } from "./AutoMovieArchetypeBalancePole";
-import { AutoMovieArchetypeExerciseMat as ExerciseMat } from "./AutoMovieArchetypeExerciseMat";
-import { AutoMovieArchetypeFloorSlider as FloorSlider } from "./AutoMovieArchetypeFloorSlider";
-import { AutoMovieArchetypeFoamRoller as FoamRoller } from "./AutoMovieArchetypeFoamRoller";
-import { AutoMovieArchetypeJumpRopeHandle as JumpRopeHandle } from "./AutoMovieArchetypeJumpRopeHandle";
-import { AutoMovieArchetypePlyoBox as PlyoBox } from "./AutoMovieArchetypePlyoBox";
-import { AutoMovieArchetypePullUpBar as PullUpBar } from "./AutoMovieArchetypePullUpBar";
-import { AutoMovieArchetypeSpringboard as Springboard } from "./AutoMovieArchetypeSpringboard";
-import { AutoMovieArchetypeStilt as Stilt } from "./AutoMovieArchetypeStilt";
-import { AutoMovieArchetypeTightrope as Tightrope } from "./AutoMovieArchetypeTightrope";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBalanceBeam } from "./AutoMovieArchetypeBalanceBeam";
+import { AutoMovieArchetypeBalancePole } from "./AutoMovieArchetypeBalancePole";
+import { AutoMovieArchetypeExerciseMat } from "./AutoMovieArchetypeExerciseMat";
+import { AutoMovieArchetypeFloorSlider } from "./AutoMovieArchetypeFloorSlider";
+import { AutoMovieArchetypeFoamRoller } from "./AutoMovieArchetypeFoamRoller";
+import { AutoMovieArchetypeJumpRopeHandle } from "./AutoMovieArchetypeJumpRopeHandle";
+import { AutoMovieArchetypePlyoBox } from "./AutoMovieArchetypePlyoBox";
+import { AutoMovieArchetypePullUpBar } from "./AutoMovieArchetypePullUpBar";
+import { AutoMovieArchetypeSpringboard } from "./AutoMovieArchetypeSpringboard";
+import { AutoMovieArchetypeStilt } from "./AutoMovieArchetypeStilt";
+import { AutoMovieArchetypeTightrope } from "./AutoMovieArchetypeTightrope";
 
 const near = (
   actual: number,
@@ -65,7 +65,7 @@ const materialsOf = (fixture: IPartFixture, id: string) =>
 
 test("builds a plyo box of boards round an empty middle", () => {
   const board: number = 0.01905;
-  const fixture = openPartFixture({ box: PlyoBox.part(), low: PlyoBox.part({ height: 0.3, massKg: 9 }) });
+  const fixture = openPartFixture({ box: AutoMovieArchetypePlyoBox.part(), low: AutoMovieArchetypePlyoBox.part({ height: 0.3, massKg: 9 }) });
   try {
     const { min, max } = fixture.extent("box");
     assertTriple([min.x, min.y, min.z], [-0.35, 0, -0.275], "least corner");
@@ -99,10 +99,10 @@ test("builds a plyo box of boards round an empty middle", () => {
 test("lays a mat out along Z or rolls it up along X", () => {
   const pressed = { area: 0.01, rows: [{ force: 100, depth: 0.004 }], greatest: 0.01 } as const;
   const fixture = openPartFixture({
-    gym: ExerciseMat.part(),
-    yoga: ExerciseMat.part({ kind: "yoga", size: "85in" }),
-    roll: ExerciseMat.part({ kind: "yoga", rolled: { diameter: 0.14, core: 0.04 } }),
-    own: ExerciseMat.part({ length: 1.5, width: 0.5, thickness: 0.02, massKg: 1.5, pressed }),
+    gym: AutoMovieArchetypeExerciseMat.part(),
+    yoga: AutoMovieArchetypeExerciseMat.part({ kind: "yoga", size: "85in" }),
+    roll: AutoMovieArchetypeExerciseMat.part({ kind: "yoga", rolled: { diameter: 0.14, core: 0.04 } }),
+    own: AutoMovieArchetypeExerciseMat.part({ length: 1.5, width: 0.5, thickness: 0.02, massKg: 1.5, pressed }),
   });
   try {
     for (const [id, wide, thick, long, kg] of [
@@ -140,7 +140,7 @@ test("lays a mat out along Z or rolls it up along X", () => {
 });
 
 test("hangs a bar between two posts and lets a gymnast's bar give", () => {
-  readPart(PullUpBar.part(), (bar) => {
+  readPart(AutoMovieArchetypePullUpBar.part(), (bar) => {
     // Posts of 30 mm outside a bar of 1.15 m, on plates of 120 mm.
     bar.spans([-0.665, 0, -0.06], [0.665, 2.2155, 0.06]);
     bar.stands("bar", [0, 2.2, 0], [0, 1, 0]);
@@ -148,7 +148,7 @@ test("hangs a bar between two posts and lets a gymnast's bar give", () => {
     near(bar.weigh().mass, 27.5, "mass");
     near(bar.weigh().centre[0], 0, "even");
   });
-  readPart(PullUpBar.part({ kind: "horizontalBar" }), (bar) => {
+  readPart(AutoMovieArchetypePullUpBar.part({ kind: "horizontalBar" }), (bar) => {
     // The upper edge at 2.8 m of a bar 28 mm thick.
     bar.stands("bar", [0, 2.786, 0], [0, 1, 0]);
     near(bar.weigh().mass, 60, "mass");
@@ -158,13 +158,13 @@ test("hangs a bar between two posts and lets a gymnast's bar give", () => {
     bar.shifts("bar", { barSag: 0.03 }, [0, -0.03, 0]);
     bar.refuses({ barSag: 0.091 }, { barSag: -0.01 });
   });
-  readPart(PullUpBar.part({ kind: "horizontalBar", height: 2.6, sag: 0.05 }), (bar) => {
+  readPart(AutoMovieArchetypePullUpBar.part({ kind: "horizontalBar", height: 2.6, sag: 0.05 }), (bar) => {
     bar.stands("bar", [0, 2.6, 0]);
     bar.refuses({ barSag: 0.06 });
   });
   const fixture = openPartFixture({
-    held: PullUpBar.part({ kind: "horizontalBar" }),
-    free: PullUpBar.part({ guySpan: 3, guyDepth: 2, guyDiameter: 0.01 }),
+    held: AutoMovieArchetypePullUpBar.part({ kind: "horizontalBar" }),
+    free: AutoMovieArchetypePullUpBar.part({ guySpan: 3, guyDepth: 2, guyDiameter: 0.01 }),
   });
   try {
     // The floor anchors stand 5.5 m apart along the bar and 4 m across it.
@@ -182,7 +182,7 @@ test("hangs a bar between two posts and lets a gymnast's bar give", () => {
 });
 
 test("presses the deck of a springboard down at its run-up edge", () => {
-  readPart(Springboard.part(), (board) => {
+  readPart(AutoMovieArchetypeSpringboard.part(), (board) => {
     board.spans([-0.3, 0, -0.6], [0.3, 0.2, 0.6]);
     near(board.weigh().mass, 20, "mass");
     // The crest is 0.85 m from the run-up edge.
@@ -197,14 +197,14 @@ test("presses the deck of a springboard down at its run-up edge", () => {
     assertTriple(pressed.out, [0, cosine(5), sine(5)], "pressed");
     board.refuses({ press: 5.1 }, { press: -0.1 });
   });
-  readPart(Springboard.part({ springs: 2, rows: [0.9], press: 3 }), (board) => {
+  readPart(AutoMovieArchetypeSpringboard.part({ springs: 2, rows: [0.9], press: 3 }), (board) => {
     near(board.weigh().mass, 20, "springs are drawn alone");
     board.refuses({ press: 4 });
   });
 });
 
 test("holds a spring against the underside of the deck as it moves", () => {
-  const part = Springboard.part({ springs: 2, rows: [1], deck: 0.02 });
+  const part = AutoMovieArchetypeSpringboard.part({ springs: 2, rows: [1], deck: 0.02 });
   assert.deepEqual(Object.keys(part.lines ?? {}), ["spring1x1", "spring1x2"]);
   readPart(part, (board) => {
     board.stands("spring1x1", [-0.15, 0.18, 0.25]);
@@ -217,7 +217,7 @@ test("holds a spring against the underside of the deck as it moves", () => {
 });
 
 test("gives a jump rope's handle its grip and its cord", () => {
-  readPart(JumpRopeHandle.part(), (handle) => {
+  readPart(AutoMovieArchetypeJumpRopeHandle.part(), (handle) => {
     // 6 3/4 in long and 7/8 in thick.
     handle.spans([-0.0111125, -0.0111125, -0.085725], [0.0111125, 0.0111125, 0.085725]);
     handle.stands("grip", [0, 0, 0], [0, 1, 0]);
@@ -225,16 +225,16 @@ test("gives a jump rope's handle its grip and its cord", () => {
     handle.stands("cordMount", [0, 0, 0.085725], [0, 0, 1]);
     near(handle.weigh().mass, 0.05, "mass");
   });
-  readPart(JumpRopeHandle.part({ handle: "SR-1L" }), (handle) =>
+  readPart(AutoMovieArchetypeJumpRopeHandle.part({ handle: "SR-1L" }), (handle) =>
     handle.stands("cordMount", [0, 0, 0.09525]));
 });
 
 test("slides a floor slider on its own plate and rolls a foam roller", () => {
   const friction = [{ with: "wood", friction: 0.2, sliding: 0.15 }] as const;
   const fixture = openPartFixture({
-    slider: FloorSlider.part({ friction }),
-    solid: FoamRoller.part(),
-    bored: FoamRoller.part({ bore: 0.1 }),
+    slider: AutoMovieArchetypeFloorSlider.part({ friction }),
+    solid: AutoMovieArchetypeFoamRoller.part(),
+    bored: AutoMovieArchetypeFoamRoller.part({ bore: 0.1 }),
   });
   try {
     near(fixture.weigh("slider").mass, 0.159, "slider");
@@ -259,7 +259,7 @@ test("slides a floor slider on its own plate and rolls a foam roller", () => {
 });
 
 test("stands a balance beam on two braced feet", () => {
-  readPart(BalanceBeam.part(), (beam) => {
+  readPart(AutoMovieArchetypeBalanceBeam.part(), (beam) => {
     // 5 m long and 1.25 m high, its feet 1.06 m broad.
     beam.spans([-0.53, 0, -2.5], [0.53, 1.25, 2.5]);
     beam.stands("top", [0, 1.25, 0], [0, 1, 0]);
@@ -268,7 +268,7 @@ test("stands a balance beam on two braced feet", () => {
     assertTriple([x, 0, z], [0, 0, 0], "even");
     assert.ok(y > 0.6 && y < 1.1, `the beam lifts the centre to ${y}`);
   });
-  const fixture = openPartFixture({ beam: BalanceBeam.part({ colors: { pads: "#0a141e" } }) });
+  const fixture = openPartFixture({ beam: AutoMovieArchetypeBalanceBeam.part({ colors: { pads: "#0a141e" } }) });
   try {
     assert.deepEqual(tallyPartColors(fixture, "beam"), {
       "#ccaa79": 1,
@@ -283,14 +283,14 @@ test("stands a balance beam on two braced feet", () => {
 });
 
 test("balances a pole between its hands and hangs its ends", () => {
-  readPart(BalancePole.part(), (pole) => {
+  readPart(AutoMovieArchetypeBalancePole.part(), (pole) => {
     pole.spans([-3, -0.015, -0.015], [3, 0.015, 0.015]);
     pole.stands("leftGrip", [0.3, 0, 0], [0, 1, 0]);
     pole.stands("rightGrip", [-0.3, 0, 0], [0, 1, 0]);
     near(pole.weigh().mass, 8, "mass");
     assertTriple(pole.weigh().centre, [0, 0, 0], "centre");
   });
-  readPart(BalancePole.part({ drop: 0.5 }), (pole) => {
+  readPart(AutoMovieArchetypeBalancePole.part({ drop: 0.5 }), (pole) => {
     pole.stands("leftGrip", [0.3, 0, 0], [0, 1, 0]);
     near(pole.weigh().mass, 8, "mass");
     const [x, y, z] = pole.weigh().centre;
@@ -301,7 +301,7 @@ test("balances a pole between its hands and hangs its ends", () => {
 });
 
 test("straps a stilt to a foot and a calf", () => {
-  readPart(Stilt.part({ length: 0.06 }), (stilt) => {
+  readPart(AutoMovieArchetypeStilt.part({ length: 0.06 }), (stilt) => {
     stilt.stands("foot", [0, 0.65, 0], [0, 1, 0]);
     stilt.stands("tip", [0, 0, 0], [0, -1, 0]);
     stilt.stands("calf", [0, 0.97, 0], [0, 1, 0]);
@@ -309,8 +309,8 @@ test("straps a stilt to a foot and a calf", () => {
     assert.ok(stilt.weigh().centre[0] > 0.001, "the brace stands outside a left leg");
   });
   const fixture = openPartFixture({
-    whole: Stilt.part({ length: 0.06 }),
-    bare: Stilt.part({ strap: false, brace: false }),
+    whole: AutoMovieArchetypeStilt.part({ length: 0.06 }),
+    bare: AutoMovieArchetypeStilt.part({ strap: false, brace: false }),
   });
   try {
     const { min, max } = fixture.extent("whole");
@@ -327,12 +327,12 @@ test("straps a stilt to a foot and a calf", () => {
 });
 
 test("stretches a tightrope that gives under its walker", () => {
-  readPart(Tightrope.part(), (rope) => {
+  readPart(AutoMovieArchetypeTightrope.part(), (rope) => {
     rope.spans([-4.12, 0, -0.06], [4.12, 1.3, 0.06]);
     rope.stands("bar", [0, 1.2, 0], [0, 1, 0]);
     near(rope.weigh().mass, 87, "mass");
   });
-  readPart(Tightrope.part({ sag: 0.3 }), (rope) => {
+  readPart(AutoMovieArchetypeTightrope.part({ sag: 0.3 }), (rope) => {
     rope.stands("bar", [0, 1.2, 0]);
     rope.shifts("bar", { wireSag: 0.3 }, [0, -0.3, 0]);
     rope.refuses({ wireSag: 0.31 });
@@ -358,14 +358,14 @@ const row = (
   read,
   within,
 });
-const horizontal = PullUpBar.BANDS.horizontalBar;
-const bar = (input: PullUpBar.IPartParams) => PullUpBar.part({ kind: "horizontalBar", ...input });
+const horizontal = AutoMovieArchetypePullUpBar.BANDS.horizontalBar;
+const bar = (input: AutoMovieArchetypePullUpBar.IPartParams) => AutoMovieArchetypePullUpBar.part({ kind: "horizontalBar", ...input });
 
 test("draws each size of a norm from its middle to both of its ends", () => {
   const beam = (dimension: string, read: Drawn["read"]): Drawn =>
-    row(BalanceBeam.part, BalanceBeam.BANDS, dimension, read);
+    row(AutoMovieArchetypeBalanceBeam.part, AutoMovieArchetypeBalanceBeam.BANDS, dimension, read);
   const board = (dimension: string, read: Drawn["read"]): Drawn =>
-    row(Springboard.part, Springboard.BANDS, dimension, read);
+    row(AutoMovieArchetypeSpringboard.part, AutoMovieArchetypeSpringboard.BANDS, dimension, read);
   const top = (axis: 1 | 2): Drawn["read"] => (fixture, id) => fixture.port(id, "top").at[axis];
   assertDrawnSizes({
     // The posts of 40 mm rise as high as the upper edge.
@@ -384,27 +384,27 @@ test("draws each size of a norm from its middle to both of its ends", () => {
 
 test("keeps the weight, the places and the size of an apparatus in high detail", () =>
   assertHighDetailKeeps({
-    box: PlyoBox.part(),
-    mat: ExerciseMat.part(),
-    roll: ExerciseMat.part({ rolled: { diameter: 0.14, core: 0.04 } }),
-    bar: PullUpBar.part(),
-    springboard: Springboard.part(),
-    handle: JumpRopeHandle.part(),
-    slider: FloorSlider.part(),
-    roller: FoamRoller.part(),
-    beam: BalanceBeam.part(),
-    pole: BalancePole.part(),
-    stilt: Stilt.part(),
-    rope: Tightrope.part(),
+    box: AutoMovieArchetypePlyoBox.part(),
+    mat: AutoMovieArchetypeExerciseMat.part(),
+    roll: AutoMovieArchetypeExerciseMat.part({ rolled: { diameter: 0.14, core: 0.04 } }),
+    bar: AutoMovieArchetypePullUpBar.part(),
+    springboard: AutoMovieArchetypeSpringboard.part(),
+    handle: AutoMovieArchetypeJumpRopeHandle.part(),
+    slider: AutoMovieArchetypeFloorSlider.part(),
+    roller: AutoMovieArchetypeFoamRoller.part(),
+    beam: AutoMovieArchetypeBalanceBeam.part(),
+    pole: AutoMovieArchetypeBalancePole.part(),
+    stilt: AutoMovieArchetypeStilt.part(),
+    rope: AutoMovieArchetypeTightrope.part(),
   }));
 
 test("leaves the other beam where it stands when one is changed", () => {
-  const fixture = openPartFixture({ one: BalanceBeam.part(), other: BalanceBeam.part() });
+  const fixture = openPartFixture({ one: AutoMovieArchetypeBalanceBeam.part(), other: AutoMovieArchetypeBalanceBeam.part() });
   try {
     const read = (id: string) => ({ mass: fixture.weigh(id), top: fixture.port(id, "top") });
     const other = read("other");
     const taken = fixture.compiler.parts.update(
-      A.model("one", A.use(BalanceBeam.part({ height: 0.8, massKg: 60 }))),
+      AutoMovieArchetypePart.model("one", AutoMovieArchetypePart.use(AutoMovieArchetypeBalanceBeam.part({ height: 0.8, massKg: 60 }))),
     );
     assert.ok(taken.success);
     near(read("one").top.at[1], 0.8, "lowered beam");

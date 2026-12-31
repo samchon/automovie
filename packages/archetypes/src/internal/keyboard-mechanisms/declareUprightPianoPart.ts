@@ -1,7 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeKeyBank } from "../../models/music/AutoMovieArchetypeKeyBank";
 import type { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovieArchetypeUprightPiano";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeKeyField } from "../../templates/AutoMovieArchetypeKeyField";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
@@ -25,7 +26,7 @@ const EDGE: number = 0.15;
 /**
  * An upright piano with its back on `Z = 0`, its keyboard toward `+Z` and the bass at `-X`.
  *
- * The case is hollow. Each key uses {@link AutoMovieArchetypeKeyBank} with its own cut. The lower panel is made of the boards round the slots of the pedals' levers.
+ * The case is hollow. Each key uses {@link AutoMovieArchetypeKeyField} with its own cut. The lower panel is made of the boards round the slots of the pedals' levers.
  */
 export function declareUprightPianoPart(
   params: AutoMovieArchetypeUprightPiano.IPartParams,
@@ -170,11 +171,38 @@ export function declareUprightPianoPart(
     const names = { "key{key}": "key{key}" };
     const bank: IObjectPart.IComponent = {
       at: [0, sill, body],
-      part: AutoMovieArchetypeKeyBank.create({
-        bedWidth: keyboard,
-        bedDepth: keyLength,
-        keyPart: pianoKeyPart(keySizes, cut),
-        keys: [{ key: "key{key}", x: scaled<string>(offset, step) }],
+      part: AutoMovieArchetypeKeyField.part({
+        base: "bed",
+        body: AutoMovieArchetypePart.frame(
+          {
+            base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+            "slot:key{key}": {
+              frame: { xyz: [scaled<string>(offset, step), 0, 0], xyzw: [0, 0, 0, 1] },
+              accepts: "support",
+            },
+          },
+          {
+            keybed: {
+              frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+              surface: { type: "rectangle", width: keyboard, depth: keyLength },
+            },
+          },
+        ),
+        keys: {
+          keys: {
+            type: "pressed",
+            part: pianoKeyPart(keySizes, cut),
+            copies: [{
+              key: "key{key}",
+              site: "key{key}",
+              at: AutoMovieArchetypePart.ref("bed", "slot:key{key}"),
+            }],
+          },
+        },
+        publish: {
+          ports: { base: AutoMovieArchetypePart.ref("bed", "base") },
+          sites: { keybed: AutoMovieArchetypePart.ref("bed", "keybed") },
+        },
       }),
       sites: names,
       controls: names,

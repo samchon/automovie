@@ -1,6 +1,6 @@
 # Running and checking
 
-Use these procedures in the [verification round](../workflow.md#rounds). Apply the [development host limits](../../optimization/measurement.md#find-the-cause) to benchmarks, profiles and timing, including in a harness.
+Use these procedures in the [verification round](../workflow.md#rounds). Run no benchmark, profile or wall-clock timing on the development host without an explicit user order, including in a harness.
 
 ## Type checking
 
@@ -12,11 +12,11 @@ Leave one-shot compiler checks and builds to CI. Read lint diagnostics and `webs
 
 Verify the checkout path. Read the active watch's output for a completed pass begun after the last relevant edit. Attribute it to a commit only if no uncommitted change affects its files. Use CI for pushed heads.
 
-Check separately what the [test program](../../../../test/tsconfig.json) does not reach, such as unimported package modules, CLI binaries, checkout tools and Markdown examples, and report what stays unchecked.
+Check unimported package modules and other files outside the [test program](../../../../test/tsconfig.json) separately, and report what stays unchecked.
 
 ## Local runs
 
-Select affected Vitest cases by both file path and `-t`. Pass `--maxWorkers=1` and stop within 45 seconds. Leave long cases and full suites to CI.
+Select affected Vitest cases by both file path and `-t`; never use a catch-all `-t`. Pass `--maxWorkers=1` and stop within 45 seconds. Leave long cases and full suites to CI.
 
 Allow at most four simultaneous Vitest runs on the host, each in a different package. Check live processes before each start.
 
@@ -32,7 +32,7 @@ Keep verification checklists and proof notes out of code, tests and documentatio
 
 ## Judging on HEAD
 
-Pin HEAD or the revision being bisected as the common base for [comparisons](../../optimization/measurement.md#judge-the-change). Define the candidate by the whole assignment across all owners, including required dependencies and consumer migrations. For [regressions](../repair.md#verification), run the same tests on the unrepaired baseline and the candidate without replacing checkout files.
+Pin HEAD or the revision being bisected as the common base for version comparisons. Define the candidate by the whole assignment across all owners, including required dependencies and consumer migrations. For [regressions](../repair.md#verification), run the same tests on the unrepaired baseline and the candidate without replacing checkout files.
 
 Before each run, inventory staged, unstaged and untracked changes, including additions, renames, deletions and relevant files ignored by Git. Isolate each version's changes, even within a shared file. Exclude unrelated edits regardless of author. Hold the selected changes fixed throughout the comparison.
 
@@ -40,6 +40,6 @@ Bundle the [harness](../tooling.md#tooling) with esbuild and the plugins of [wor
 
 ## CI
 
-Claim passing CI only for the exact revision checked, with no path filter skipping the check and every workflow job passing. Apply the [proof revision rules](../../../../config/.agents/skills/tooling/evidence.md#proof-revision) to evidence recorded on a later revision. Dispatch missing checks only with authorization.
+Claim passing CI only for the exact revision checked, with every required workflow job and step passing and no path filter, cancellation or skip omitting the check. Apply the [proof revision rules](../../../../config/.agents/skills/tooling/evidence.md#proof-revision) to evidence recorded on a later revision. Dispatch missing checks only with authorization.
 
 Verify the website through a pull request. Never dispatch `website.yml` for verification. Dispatch it manually from any branch only when authorized to replace `gh-pages`.

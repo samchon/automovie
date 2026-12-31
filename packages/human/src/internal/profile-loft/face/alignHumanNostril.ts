@@ -1,13 +1,7 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { findRowByPlace } from "../shared-topology/findRowByPlace";
-
-/** Original column addresses of an edited passage at the measured basal bearings. */
-export interface IHumanNostrilSketch extends IHumanSkinSketch {
-  readonly basalColumns?: readonly number[];
-}
 
 /**
  * Locate the measured rays on a replacement basal outline. Its first
@@ -21,6 +15,7 @@ export interface IHumanNostrilSketch extends IHumanSkinSketch {
 export function alignHumanNostril(
   profile: readonly AutoMovieVector2Tuple[],
   measured: readonly AutoMovieVector2Tuple[],
+  reversed?: (ray: number, advance: number) => void,
 ): readonly number[] {
   const n = profile.length;
   const crossing = ([a, b]: AutoMovieVector2Tuple): number => {
@@ -47,10 +42,11 @@ export function alignHumanNostril(
   for (let i = 1; i < columns.length; ++i) {
     if (columns[i]! < start) columns[i]! += n;
     if (columns[i]! > columns[i - 1]!) continue;
+    reversed?.(i, columns[i]! - columns[i - 1]!);
     const lengths = [0];
     for (const [k, [x, y]] of profile.entries()) {
       const [u, v] = profile[(k + 1) % n]!;
-      lengths.push(lengths[k]! + M.hypot(u - x, v - y));
+      lengths.push(lengths[k]! + AutoMovieGeometryMath.hypot(u - x, v - y));
     }
     const k = Math.floor(start);
     const origin = lengths[k]! + (start - k) * (lengths[k + 1]! - lengths[k]!);

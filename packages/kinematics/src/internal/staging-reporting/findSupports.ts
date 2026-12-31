@@ -52,7 +52,7 @@ export function findSupports(
     const middle: number = start + (end - start) / 2;
     const links: Map<string, IAutoMovieResolvedFrameFixed> = new Map();
     for (const { during, other } of bearing) {
-      if (!(during.start <= middle && middle <= during.end)) continue;
+      if (middle < during.start || middle > during.end) continue;
       const anchor: IAutoMovieResolvedFrameFixed | null = anchorFrame(other);
       for (const part of anchor ? [anchor] : frameParts(other))
         if (

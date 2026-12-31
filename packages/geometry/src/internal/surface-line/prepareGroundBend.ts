@@ -1,6 +1,6 @@
-import type { IAutoMovieHeightRule } from "@automovie/interface";
+import type { IAutoMovieHeightRule, IAutoMovieVector2 } from "@automovie/interface";
 
-import { squareOf } from "../scalar-arithmetic/squareOf";
+import { polygonShortestEdge } from "../planar-outline/polygonShortestEdge";
 import type { IGroundRule } from "../surface-ground/IGroundRule";
 import type { ILatticeCellResult } from "../surface-ground/ILatticeCellResult";
 import { prepareHeightfieldSample } from "../surface-ground/prepareHeightfieldSample";
@@ -83,16 +83,14 @@ export function prepareGroundBend(
       ++octave, cell /= 2
     )
       finest = Math.min(finest, cell);
-    for (const { polygon } of beds)
-      for (const [corner, { x, z }] of polygon.entries()) {
-        const next: IAutoMovieHeightRule.IBedCorner = polygon[(corner +
-          1) %
-          polygon.length]!;
-        const side: number = Math.sqrt(
-          squareOf(next.x - x) + squareOf(next.z - z),
-        );
-        if (side > 0) finest = Math.min(finest, side);
-      }
+    for (const { polygon } of beds) {
+      // A corner stated twice in a row is no side.
+      const ring: readonly IAutoMovieVector2[] = polygon.flatMap(({ x, z }, corner) => {
+        const next: IAutoMovieHeightRule.IBedCorner = polygon[(corner + 1) % polygon.length]!;
+        return next.x === x && next.z === z ? [] : [{ x, y: z }];
+      });
+      finest = Math.min(finest, polygonShortestEdge(ring));
+    }
     const step: number = STEP * finest;
     return (x, z) => {
       const [here, right, left, far, near] = [

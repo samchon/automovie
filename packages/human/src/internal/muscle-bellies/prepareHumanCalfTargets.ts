@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -24,6 +24,9 @@ const STATIONS: number = 24;
 
 /** Share of the shin's length on either side of a station that it reads. */
 const BAND: number = 0.042;
+
+/** Existing radial search window in shin lengths, shared by both sampling and reflection. */
+const REACH: number = 0.31;
 
 /** Places between which the shin's skin follows the bellies. */
 const [ANKLE, KNEE]: readonly [number, number] = [0.085, 0.94];
@@ -109,30 +112,48 @@ function canMirrorCalf(
   partners: Int32Array,
   leftTargets: readonly IAutoMovieMeshMorphTarget[],
 ): boolean {
-  const { jointPositions, normals, restFrames } = skin;
-  const tol: number = 1e-4;
+  const { jointPositions, positions, normals, restFrames } = skin;
+  // An empty left side says nothing about skin on the right.
+  if (!leftTargets.length) return false;
   for (const part of ["Foot", "LowerLeg", "Toes"] as const) {
     const l = jointPositions.get(`left${part}`);
     const r = jointPositions.get(`right${part}`);
     if (!l || !r) return false;
-    if (
-      Math.abs(l[0] - r[0]) > tol ||
-      Math.abs(l[1] - r[1]) > tol ||
-      Math.abs(l[2] + r[2]) > tol
-    ) {
-      return false;
-    }
+    if (l[0] !== r[0] || l[1] !== r[1] || l[2] !== -r[2]) return false;
   }
   const lRest: number = restFrames?.leftFoot?.flexion?.neutral ?? 0;
   const rRest: number = restFrames?.rightFoot?.flexion?.neutral ?? 0;
   if (Math.abs(lRest - rRest) > 1e-6) return false;
+  // Station extrema and the flux integral also read rows that never
+  // survive the sparse shift threshold. Check both sampling envelopes
+  // against the reflected face fans supplied by pairHumanSides.
+  const ankle = jointPositions.get("rightFoot")!;
+  const knee = jointPositions.get("rightLowerLeg")!;
+  const reach = REACH * AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(knee, ankle));
+  const bottom = Math.min(ankle[1], knee[1]) - reach;
+  const top = Math.max(ankle[1], knee[1]) + reach;
+  const back = Math.min(ankle[0], knee[0]) - reach;
+  const front = Math.max(ankle[0], knee[0]) + reach;
+  const inner = Math.min(ankle[2], knee[2]) - reach;
+  const outer = Math.max(ankle[2], knee[2]) + reach;
+  for (let v = 0; v < partners.length; ++v) {
+    const y = positions[3 * v + 1]!;
+    if (y < bottom || y > top) continue;
+    const x = positions[3 * v]!;
+    const z = positions[3 * v + 2]!;
+    if (x < back || x > front || z === 0 || Math.abs(z) < inner || Math.abs(z) > outer) continue;
+    const other = partners[v]!;
+    if (other < 0 || partners[other] !== v ||
+      positions[3 * other] !== x || positions[3 * other + 1] !== y || positions[3 * other + 2] !== -z)
+      return false;
+  }
   for (const target of leftTargets) {
     const rows = target.indices;
     if (!rows) continue;
     for (let i: number = 0; i < rows.length; ++i) {
       const v: number = rows[i]!;
       const p: number = partners[v]!;
-      if (p < 0) return false;
+      if (p < 0 || partners[p] !== v) return false;
       const a: number = 3 * v;
       const b: number = 3 * p;
       if (
@@ -159,13 +180,13 @@ function legOf(
   const ankle: AutoMovieVector3Tuple = jointPositions.get(`${side}Foot`)!;
   const knee: AutoMovieVector3Tuple = jointPositions.get(`${side}LowerLeg`)!;
   const toes: AutoMovieVector3Tuple = jointPositions.get(`${side}Toes`)!;
-  const length: number = V.norm(V.sub(knee, ankle));
-  const up: AutoMovieVector3Tuple = V.scale(V.sub(knee, ankle), 1 / length);
-  const toe: AutoMovieVector3Tuple = V.sub(toes, ankle);
-  const ahead: AutoMovieVector3Tuple = V.sub(toe, V.scale(up, V.dot(toe, up)));
-  const front: AutoMovieVector3Tuple = V.scale(ahead, 1 / V.norm(ahead));
+  const length: number = AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(knee, ankle));
+  const up: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(knee, ankle), 1 / length);
+  const toe: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(toes, ankle);
+  const ahead: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(toe, AutoMovieGeometrySolidVector.scale(up, AutoMovieGeometrySolidVector.dot(toe, up)));
+  const front: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(ahead, 1 / AutoMovieGeometrySolidVector.norm(ahead));
   // +X forward crossed with +Y up is +Z, the right side's outside.
-  const out: AutoMovieVector3Tuple = V.scale(V.cross(front, up), sign);
+  const out: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.cross(front, up), sign);
 
   const ax: number = ankle[0];
   const ay: number = ankle[1];
@@ -180,7 +201,7 @@ function legOf(
   const fry: number = front[1];
   const frz: number = front[2];
   const invLen: number = 1 / length;
-  const maxR: number = 0.31 * length;
+  const maxR: number = REACH * length;
   const maxR2: number = maxR * maxR;
   const minY: number = Math.min(ay, knee[1]) - maxR;
   const maxY: number = Math.max(ay, knee[1]) + maxR;

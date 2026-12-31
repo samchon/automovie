@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometrySolidVector as V,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -22,7 +22,7 @@ export function leadHumanForefoot(
 ): IHumanLimbTube {
   const height = (place: number, direction: number = 90): number => {
     const { origin, front } = foot.frame(place);
-    return V.dot(V.sub(foot.at(place, direction), origin), front);
+    return AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(foot.at(place, direction), origin), front);
   };
   const start = height(from);
   const middle = height(ball);
@@ -81,14 +81,14 @@ export function leadHumanForefoot(
     // A fitted centre locates the sole before any dorsal ray is drawn.
     // A carried foot may instead know the centre only at contact.
     let centre = foot.over.centre?.(place);
-    if (point && centre && V.dot(V.sub(point, centre), frame.front) <= 0) return undefined;
+    if (point && centre && AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(point, centre), frame.front) <= 0) return undefined;
     const top: AutoMovieVector3Tuple = foot.at(place, 90);
     if (!centre) foot.over(top, place, (_, middle) => { centre = middle; });
     current = undefined;
     if (centre) {
       const target: number = place < ball ? approach(place) : closing(place);
-      const level: number = V.dot(V.sub(centre, frame.origin), frame.front);
-      const depth: number = V.dot(V.sub(top, centre), frame.front);
+      const level: number = AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(centre, frame.origin), frame.front);
+      const depth: number = AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(top, centre), frame.front);
       const height: number = target - level;
       current = { frame, centre, top, height, scale: height / depth };
     }
@@ -98,52 +98,52 @@ export function leadHumanForefoot(
   // Invert the depth scale on the requested ray before reading the skin.
   const surface = (place: number, row: ISection, x: number, y: number): AutoMovieVector3Tuple => {
     const { frame, centre, top, scale } = row;
-    const angle: number = x === 0 ? 90 : M.atan2(y, scale * x) * 180 / Math.PI;
+    const angle: number = x === 0 ? 90 : AutoMovieGeometryMath.atan2(y, scale * x) * 180 / Math.PI;
     const point: AutoMovieVector3Tuple = x === 0 ? top : foot.at(place, angle);
-    const ray: AutoMovieVector3Tuple = V.sub(point, centre);
-    const depth: number = V.dot(ray, frame.front);
-    const carried: AutoMovieVector3Tuple = V.add(point, V.scale(frame.front, (scale - 1) * depth));
+    const ray: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(point, centre);
+    const depth: number = AutoMovieGeometrySolidVector.dot(ray, frame.front);
+    const carried: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(point, AutoMovieGeometrySolidVector.scale(frame.front, (scale - 1) * depth));
     if (x === 0 || scale === 1) return carried;
     // The corner of a fitted section has equal normalized breadth and
     // depth. Keep the dorsal arc beyond it, including its inflections.
     const width: number = x > 0
-      ? row.inner ??= V.distance(centre, foot.at(place, 0))
-      : row.outer ??= V.distance(centre, foot.at(place, 180));
+      ? row.inner ??= AutoMovieGeometrySolidVector.distance(centre, foot.at(place, 0))
+      : row.outer ??= AutoMovieGeometrySolidVector.distance(centre, foot.at(place, 180));
     const t: number = y * width / (Math.abs(x) * row.height);
     if (t >= 1) return carried;
     // At either side the odd part of the radius has the slope of the
     // relief. Scaling this part with the depth preserves dx/dy at the
     // sole. The reflected ray reverses the sign on the outer side too.
-    const upper: number = V.dot(ray, frame.side);
-    const lower: number = V.dot(V.sub(foot.at(place, -angle), centre), frame.side);
+    const upper: number = AutoMovieGeometrySolidVector.dot(ray, frame.side);
+    const lower: number = AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(foot.at(place, -angle), centre), frame.side);
     const odd: number = (upper - lower) / (upper + lower);
-    const change: number = (scale - 1) * odd * U.smootherstep(1 - t);
+    const change: number = (scale - 1) * odd * AutoMovieGeometryUnitStepOperations.smootherstep(1 - t);
     // Both branches have unit derivative at zero and keep a positive radius.
     const factor: number = change < 0 ? 1 / (1 - change) : 1 + change;
-    return V.add(centre, V.scale(V.sub(carried, centre), factor));
+    return AutoMovieGeometrySolidVector.add(centre, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(carried, centre), factor));
   };
   return {
     ...foot,
     at: (place, direction) => {
       if (place <= from || place >= to || place === ball) return foot.at(place, direction);
-      const turn: number = M.shortestDegrees(direction);
+      const turn: number = AutoMovieGeometryMath.shortestDegrees(direction);
       if (turn <= 0 || turn === 180) return foot.at(place, direction);
       const row: ISection | undefined = section(place);
       if (!row) return foot.at(place, direction);
       if (turn === 90) return surface(place, row, 0, 1);
       const angle: number = turn * Math.PI / 180;
-      return surface(place, row, M.cos(angle), M.sin(angle));
+      return surface(place, row, AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle));
     },
     over: (point, place, contact) => {
       if (place <= from || place >= to || place === ball) return foot.over(point, place, contact);
       const row: ISection | undefined = section(place, point);
       if (!row) return foot.over(point, place, contact);
-      const off: AutoMovieVector3Tuple = V.sub(point, row.centre);
-      const y: number = V.dot(off, row.frame.front);
+      const off: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(point, row.centre);
+      const y: number = AutoMovieGeometrySolidVector.dot(off, row.frame.front);
       if (y <= 0) return foot.over(point, place, contact);
-      const x: number = V.dot(off, row.frame.side);
+      const x: number = AutoMovieGeometrySolidVector.dot(off, row.frame.side);
       const skin: AutoMovieVector3Tuple = surface(place, row, x, y);
-      const gap: number = M.hypot(x, y) - V.distance(skin, row.centre);
+      const gap: number = AutoMovieGeometryMath.hypot(x, y) - AutoMovieGeometrySolidVector.distance(skin, row.centre);
       contact?.(skin, row.centre);
       return gap;
     },

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
@@ -33,8 +33,8 @@ export function listJumps(
       new Float64Array(2 * width),
       new Float64Array(2 * width),
     ];
-    Cubic.readStagedCurve(source, second, "left", left, before);
-    Cubic.readStagedCurve(source, second, "right", right, after);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(source, second, "left", left, before);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(source, second, "right", right, after);
     left.set(before.subarray(0, width), width);
     right.set(after.subarray(0, width), width);
     return left.some(

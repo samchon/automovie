@@ -2,7 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
@@ -37,7 +37,7 @@ const cutter = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   });
 
 const compiles = (declaration: IAutoMovieModelDeclaration): boolean =>
-  compiler.model.compile(declaration).success;
+  archetypeFamilyCompiler.model.compile(declaration).success;
 
 describe("AutoMovieArchetypeWoodworkingTool", (): void => {
   test("builds each kind from its reference layout", (): void => {
@@ -63,9 +63,9 @@ describe("AutoMovieArchetypeWoodworkingTool", (): void => {
   });
 
   test("turns a chisel handle from a custom build", (): void => {
-    const stock = requireArchetypeFixture(compiler.model.compile(cutter())).model;
+    const stock = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(cutter())).model;
     const custom = requireArchetypeFixture(
-      compiler.model.compile(
+      archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypeWoodworkingTool.create({
           kind: "chisel",
           ...chisel,
@@ -99,7 +99,7 @@ test("every leaf takes its share of the draw and the last carries the hook", () 
 });
 
 test("rejects a fractional stack before making its leaf joints", () => {
-  const result = compiler.model.compile(AutoMovieArchetypeWoodworkingTool.create({
+  const result = archetypeFamilyCompiler.model.compile(AutoMovieArchetypeWoodworkingTool.create({
     kind: "measuringTape", ...measuringTape, leaves: 10.5,
   }));
   assert.ok(!result.success);

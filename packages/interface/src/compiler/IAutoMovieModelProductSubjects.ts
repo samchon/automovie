@@ -22,6 +22,8 @@ import type { IAutoMovieGeneratorInputs } from "./IAutoMovieGeneratorInputs";
  */
 export interface IAutoMovieModelProductSubjects {
   readonly rollingBands: "part-model";
+  readonly relations: "part-model";
+  readonly fits: "part-model";
   readonly anthropometry: "human";
   readonly tailorMeasurements: "human";
   readonly bodySections: "human";
@@ -40,13 +42,15 @@ export interface IAutoMovieModelProductSubjects {
   readonly cut: "garment";
   readonly wearer:
     | "model"
+    | "part-model"
     | "supplied-model"
     | Exclude<keyof IAutoMovieGeneratorInputs, "garment">;
-  readonly wearerSkin: "dressing";
+  readonly wearerSkin: IAutoMovieModelProductSubjects["wearer"];
   readonly garmentMeasurements: "dressing";
-  readonly section: "dressing";
+  readonly section: IAutoMovieModelProductSubjects["wearer"];
   readonly layers: "dressing";
   readonly fit: "dressing";
+  readonly fittedLayers: "dressing";
   readonly dressed: "dressing";
 }
 

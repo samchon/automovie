@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeScenicShip as ScenicShip } from "../../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import type { AutoMovieArchetypeScenicShip } from "../../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -20,15 +20,15 @@ import type { ShipSize } from "./ShipSize";
  *   at equal steps of at most `postSpacing`.
  */
 export function shipHull(
-  built: ScenicShip.IForm["built"],
+  built: AutoMovieArchetypeScenicShip.IForm["built"],
   size: ShipSize,
   stands?: readonly PartMeasure[],
-  drawings?: ScenicShip.IPartParams["drawings"],
+  drawings?: AutoMovieArchetypeScenicShip.IPartParams["drawings"],
 ): Readonly<Record<string, IPartSolid>> {
   const { length, draft, freeboard, railRadius, railHeight } = size;
   const { straight, gate, postSpacing } = size;
   const material = built === "steel" ? "steel" : "oak";
-  const half = (width: ScenicShip.Dimension): PartMeasure => times(0.5, size[width]);
+  const half = (width: AutoMovieArchetypeScenicShip.Dimension): PartMeasure => times(0.5, size[width]);
   const stern: PartMeasure = times(-0.5, length);
   const stem: PartMeasure = times(0.5, length);
   // Each station with its half widths at the bottom, the water and the deck.
@@ -53,7 +53,7 @@ export function shipHull(
   ];
 
   // The rail and its posts stand on the very edge of the deck, wholly inboard.
-  const edge = (width: ScenicShip.Dimension): PartMeasure => minus(half(width), railRadius);
+  const edge = (width: AutoMovieArchetypeScenicShip.Dimension): PartMeasure => minus(half(width), railRadius);
   const rail: PartMeasure = plus(freeboard, railHeight);
   const run = (sign: -1 | 1, places: readonly (readonly [PartMeasure, PartMeasure])[]): IPartSolid => ({
     ...BY_VOLUME,

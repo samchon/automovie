@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 
@@ -15,13 +15,13 @@ const UPRIGHT: number = 64 * Number.EPSILON;
  */
 export function bearWeight(
   contacts: readonly AutoMovieKinematicsMassSupport.IContact[],
-  up: Vector,
+  up: IAutoMovieVector3,
 ): readonly AutoMovieKinematicsMassSupport.IContact[] {
   return contacts.flatMap((
     { slides: _slides, passes: _passes, ...contact },
   ) => {
     if (contact.normal === null) return [{ ...contact, force: null }];
-    const upward: number = V.dot(contact.normal, up);
+    const upward: number = AutoMovieGeometryVector3.dot(contact.normal, up);
     if (upward <= UPRIGHT) return [];
     // The slope itself, and as much again, so that the weight does not lie on the border of the cone.
     const slope: number = Math.sqrt(Math.max(0, 1 - upward * upward)) / upward;

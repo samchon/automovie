@@ -9,7 +9,8 @@ import type {
 import { scaled } from "../authored-measures/scaled";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeTurned } from "../../primitives/shapes/AutoMovieArchetypeTurned";
 import type { PartMeasure } from "./PartMeasure";
 
 /**
@@ -41,13 +42,13 @@ export function declareLimbChainPart(input: {
   readonly footMaterial?: string;
   readonly totalKg?: number;
 }): IAutoMoviePartAssembly {
-  const socket = A.frame({
+  const socket = AutoMovieArchetypePart.frame({
     base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
     hinge: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_X),
   });
 
   const uses: Record<string, IAutoMoviePartUse> = {
-    socket: A.use(socket),
+    socket: AutoMovieArchetypePart.use(socket),
   };
   const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {};
   const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
@@ -76,19 +77,20 @@ export function declareLimbChainPart(input: {
     // Match the socket's +X hinge axis and tangent. The pad uses the level frame alone.
     const pin = [rest, { axis: "x", degrees: -90 }, { axis: "z", degrees: -90 }] as const;
     const color = bone.color ?? input.color;
-    const boneLeaf: IAutoMoviePartLeaf = A.leaf({
-      element: {
-        shape: {
-          type: "tube",
-          stations: [
-            { y: 0, outer: bone.radius, inner: 0 },
-            { y: bone.length, outer: bone.radius, inner: 0 },
-          ],
-        },
+    const turned = AutoMovieArchetypeTurned.solid({
+      stations: [
+        { y: 0, radius: bone.radius },
+        { y: bone.length, radius: bone.radius },
+      ],
+      matter: {
         material: bone.material ?? input.material,
         ...(color === undefined ? {} : { color }),
         weight: { type: "allocated", share: isLast ? scaled(0.8, bone.share) : bone.share },
       },
+      ...(bone.drawing !== undefined ? { drawing: bone.drawing } : {}),
+    });
+    const boneLeaf: IAutoMoviePartLeaf = {
+      ...turned,
       ports: {
         top: {
           accepts: "base",
@@ -99,13 +101,12 @@ export function declareLimbChainPart(input: {
           frame: { type: "turns", xyz: [0, bone.length, 0], turns: isLast ? [rest] : pin },
         },
       },
-      ...(bone.drawing !== undefined ? { drawing: bone.drawing } : {}),
-    });
+    };
 
-    uses[bone.key] = A.use(boneLeaf);
-    joins[bone.jointName] = A.hinge(
-      A.ref(prevUse, "hinge"),
-      A.ref(bone.key, "top"),
+    uses[bone.key] = AutoMovieArchetypePart.use(boneLeaf);
+    joins[bone.jointName] = AutoMovieArchetypePart.hinge(
+      AutoMovieArchetypePart.ref(prevUse, "hinge"),
+      AutoMovieArchetypePart.ref(bone.key, "top"),
       bone.range,
     );
     controls[bone.jointName] = { joint: bone.jointName };
@@ -114,13 +115,16 @@ export function declareLimbChainPart(input: {
 
     // A round pad keeps the sole below the sloping end of the last bone.
     const sole = partPort([0, scaled(-1, bone.radius), 0], "support");
-    uses.pad = A.use(A.leaf({
-      element: {
-        shape: { type: "sphere", radius: bone.radius },
+    const ball = AutoMovieArchetypeTurned.ball({
+      radius: bone.radius,
+      matter: {
         material: input.footMaterial ?? bone.material ?? input.material,
         ...(color === undefined ? {} : { color }),
         weight: { type: "allocated", share: scaled(0.2, bone.share) },
       },
+    });
+    uses.pad = AutoMovieArchetypePart.use({
+      ...ball,
       ports: { center: partPort([0, 0, 0], "base"), sole },
       sites: {
         foot: {
@@ -130,21 +134,21 @@ export function declareLimbChainPart(input: {
           ...(input.footMaterial === undefined ? {} : { material: input.footMaterial }),
         },
       },
-    }));
-    joins.pad = A.fixed(A.ref(bone.key, "hinge"), A.ref("pad", "center"));
+    });
+    joins.pad = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(bone.key, "hinge"), AutoMovieArchetypePart.ref("pad", "center"));
   }
 
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "socket",
     uses,
     joins,
     ports: {
-      base: A.ref("socket", "base"),
-      tip: A.ref("pad", "sole"),
+      base: AutoMovieArchetypePart.ref("socket", "base"),
+      tip: AutoMovieArchetypePart.ref("pad", "sole"),
     },
     controls,
     sites: {
-      foot: A.ref("pad", "foot"),
+      foot: AutoMovieArchetypePart.ref("pad", "foot"),
     },
     ...(input.totalKg !== undefined ? { totalKg: input.totalKg } : {}),
   });

@@ -10,7 +10,7 @@ import { readOccludedPoints } from "../../internal/raster-processing/readOcclude
 import { applySceneLightMotion } from "../../internal/skeletal-pose/applySceneLightMotion";
 import { applySceneObjectTransform } from "../../internal/skeletal-pose/applySceneObjectTransform";
 import { applyTargetWeights } from "../../internal/skeletal-pose/applyTargetWeights";
-import { invalidateSkinnedPose as invalidateSkinnedPoseInternal } from "../../internal/skeletal-pose/invalidateSkinnedPose";
+import * as invalidateSkinnedPoseModule from "../../internal/skeletal-pose/invalidateSkinnedPose";
 import { isObjectInSceneFrame } from "../../internal/skeletal-pose/isObjectInSceneFrame";
 import { prepareSceneObjectMotion } from "../../internal/skeletal-pose/prepareSceneObjectMotion";
 import { prepareSceneObjectMotions } from "../../internal/skeletal-pose/prepareSceneObjectMotions";
@@ -26,7 +26,7 @@ export namespace AutoMovieRenderSceneMotion {
    * @param root A built model's root, or any subtree containing skinned meshes.
    */
   export function invalidateSkinnedPose(root: THREE.Object3D): void {
-    invalidateSkinnedPoseInternal(root);
+    invalidateSkinnedPoseModule.invalidateSkinnedPose(root);
   }
 
   /**

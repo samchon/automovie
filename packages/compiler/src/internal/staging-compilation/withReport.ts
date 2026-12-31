@@ -3,13 +3,13 @@ import type {
   IAutoMovieTolerance,
 } from "@automovie/interface";
 
-import type { AutoMovieCompilerStagingCompilation as Compilation } from "../../services/AutoMovieCompilerStagingCompilation";
+import type { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
 
 /**
  * Canonicalize effective demands before the first record lookup. Only a compilation
  * needs to distinguish an untested report from a checked one.
  */
-export function withReport<Input extends Pick<Compilation.IRequest, "demand">>(
+export function withReport<Input extends Pick<AutoMovieCompilerStagingCompilation.IRequest, "demand">>(
   input: Input,
   baseTolerance?: IAutoMovieTolerance,
   purpose: "compile" | "play" = "play",

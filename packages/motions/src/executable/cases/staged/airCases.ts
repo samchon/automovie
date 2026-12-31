@@ -14,7 +14,7 @@ import { AutoMovieMotionTravel } from "../../../primitives/passage/AutoMovieMoti
 import { AIRCRAFT_FORM, HELICOPTER_FORM } from "./AIRFRAMES";
 import type { IStagedCase } from "./IStagedCase";
 import { beastCase } from "./beastCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { levelOf } from "./levelOf";
 import { movedCase } from "./movedCase";
 import { partModel } from "./partModel";
@@ -103,7 +103,7 @@ function flock(name: string): IStagedCase {
               }],
             });
             return index === 0
-              ? [flight, seen.apart(frame, shifted(held(frame, STAGE_START), finish), at(STAGE_START.id, 5), { most: 0.05 })]
+              ? [flight, bodySeen.apart(frame, shifted(held(frame, STAGE_START), finish), at(STAGE_START.id, 5), { most: 0.05 })]
               : [flight];
           }),
           AutoMovieMotionTravel.follow({ id: "flock follows", location: here(), from: STAGE_START, leader: levelOf(leader), members: [first!, ...others], lasts: null }),

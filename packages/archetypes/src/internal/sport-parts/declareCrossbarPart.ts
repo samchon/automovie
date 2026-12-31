@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -33,8 +33,8 @@ export function declareCrossbarPart(
   } = input;
   const colors = { ...TRACK_COLORS.highJump, ...input.colors };
   const matter = { material: "composite", weight: { type: "allocated" } } as const;
-  const radius: IStandingBodies.Measure = M.times(0.5, diameter);
-  const half: IStandingBodies.Measure = M.times(0.5, endWidth);
+  const radius: IStandingBodies.Measure = MEASURE.times(0.5, diameter);
+  const half: IStandingBodies.Measure = MEASURE.times(0.5, endWidth);
   const end = (side: 1 | -1): IStandingBodies.IWeighed => ({
     ...matter,
     color: colors.end,
@@ -43,7 +43,7 @@ export function declareCrossbarPart(
       outer: [{ center: { x: 0, y: 0 }, radii: { x: half, y: half }, from: 0, to: 180 }],
       depth: endLength,
     },
-    at: [M.times(M.times(0.5, side), M.less(length, endLength)), 0, 0],
+    at: [MEASURE.times(MEASURE.times(0.5, side), MEASURE.less(length, endLength)), 0, 0],
     turn: SITE_FRAMES.OUT_POS_Y_ALONG_POS_Z,
   });
   return declareStandingBodies({
@@ -54,8 +54,8 @@ export function declareCrossbarPart(
           rod: {
             ...matter,
             color: colors.bar,
-            shape: roundRod(M.less(length, M.times(2, endLength)), radius),
-            at: [M.less(endLength, M.times(0.5, length)), 0, 0],
+            shape: roundRod(MEASURE.less(length, MEASURE.times(2, endLength)), radius),
+            at: [MEASURE.less(endLength, MEASURE.times(0.5, length)), 0, 0],
             turn: PART_FRAMES.Y_TO_POS_X_ROLL,
             drawing: dressOf(TRACK_DRESSES.highJump, "crossbar"),
           },

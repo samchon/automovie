@@ -129,7 +129,7 @@ export function declareGamepadPart(
         ...ARMS.map(([name, x, z]) => ({
           name,
           control: name,
-          site: name,
+          site: `${name}Push`,
           x: plus(size.controlSpread, times(scaled<never>(0.5, scaled<never>(x, difference<never>(1, arm))), dPadSize)),
           z: plus(padZ, times(scaled<never>(0.5, scaled<never>(z, difference<never>(1, arm))), dPadSize)),
           width: times(x === 0 ? build.arm : arm, dPadSize),
@@ -138,7 +138,7 @@ export function declareGamepadPart(
         ...BUTTONS.map(([name, x, z]) => ({
           name,
           control: name,
-          site: name,
+          site: `${name}Push`,
           x: less(times(scaled<never>(build.buttonSpread, x), buttonDiameter), size.controlSpread),
           z: plus(padZ, times(scaled<never>(build.buttonSpread, z), buttonDiameter)),
           diameter: buttonDiameter,

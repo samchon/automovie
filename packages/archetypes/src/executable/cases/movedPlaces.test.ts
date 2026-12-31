@@ -10,60 +10,60 @@ import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
-import { AutoMovieArchetypeCellFront as Cell } from "../../models/architecture/building/AutoMovieArchetypeCellFront";
-import { AutoMovieArchetypeCrowdBarrier as Barrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
-import { AutoMovieArchetypePart as Part } from "../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeBunkBed as Bunk } from "../../models/furniture/AutoMovieArchetypeBunkBed";
-import { AutoMovieArchetypeCrib as Crib } from "../../models/furniture/AutoMovieArchetypeCrib";
-import { AutoMovieArchetypeShoppingTrolley as Trolley } from "../../models/vehicles/land/AutoMovieArchetypeShoppingTrolley";
-import { AutoMovieArchetypeDrawerUnit as DrawerUnit } from "../../models/furniture/AutoMovieArchetypeDrawerUnit";
-import { AutoMovieArchetypeRetailCheckout as RetailCheckout } from "../../models/furniture/AutoMovieArchetypeRetailCheckout";
-import { AutoMovieArchetypeBag as Bag } from "../../models/props/container/AutoMovieArchetypeBag";
-import { AutoMovieArchetypeBox as Box } from "../../models/props/container/AutoMovieArchetypeBox";
-import { AutoMovieArchetypeSelfieStick as SelfieStick } from "../../models/props/equipment/AutoMovieArchetypeSelfieStick";
-import { AutoMovieArchetypeCamera as Camera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
-import { AutoMovieArchetypeComputerMouse as ComputerMouse } from "../../models/props/instrument/AutoMovieArchetypeComputerMouse";
-import { AutoMovieArchetypeDesktopKeyboard as DesktopKeyboard } from "../../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
-import { AutoMovieArchetypeEarbuds as Earbuds } from "../../models/props/instrument/AutoMovieArchetypeEarbuds";
-import { AutoMovieArchetypeHeadphones as Headphones } from "../../models/props/instrument/AutoMovieArchetypeHeadphones";
-import { AutoMovieArchetypeLaptop as Laptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
-import { AutoMovieArchetypePaymentHardware as PaymentHardware } from "../../models/props/instrument/AutoMovieArchetypePaymentHardware";
-import { AutoMovieArchetypePhone as Phone } from "../../models/props/instrument/AutoMovieArchetypePhone";
-import { AutoMovieArchetypePresentationTools as PresentationTools } from "../../models/props/instrument/AutoMovieArchetypePresentationTools";
-import { AutoMovieArchetypeProductionGear as Gear } from "../../models/props/instrument/AutoMovieArchetypeProductionGear";
-import { AutoMovieArchetypeStylus as Stylus } from "../../models/props/instrument/AutoMovieArchetypeStylus";
-import { AutoMovieArchetypeTablet as Tablet } from "../../models/props/instrument/AutoMovieArchetypeTablet";
-import { AutoMovieArchetypeWatch as Watch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
-import { AutoMovieArchetypeTable as Table } from "../../models/furniture/AutoMovieArchetypeTable";
-import { AutoMovieArchetypeKettlebell as Kettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
-import { AutoMovieArchetypeTrampoline as Trampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
-import { AutoMovieArchetypeCymbal as Cymbal } from "../../models/music/AutoMovieArchetypeCymbal";
-import { AutoMovieArchetypeDrumKit as DrumKit } from "../../models/music/AutoMovieArchetypeDrumKit";
-import { AutoMovieArchetypeDrumstick as Drumstick } from "../../models/music/AutoMovieArchetypeDrumstick";
-import { AutoMovieArchetypeSideDrum as SideDrum } from "../../models/music/AutoMovieArchetypeSideDrum";
-import { AutoMovieArchetypeDrinkware as Drinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
-import { AutoMovieArchetypePourVessel as PourVessel } from "../../models/props/container/AutoMovieArchetypePourVessel";
-import { AutoMovieArchetypeVase as Vase } from "../../models/props/container/AutoMovieArchetypeVase";
-import { AutoMovieArchetypeBroom as Broom } from "../../models/props/tool/AutoMovieArchetypeBroom";
-import { AutoMovieArchetypeCraftTool as CraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
-import { AutoMovieArchetypeHammer as Hammer } from "../../models/props/tool/AutoMovieArchetypeHammer";
-import { AutoMovieArchetypeHandSaw as HandSaw } from "../../models/props/tool/AutoMovieArchetypeHandSaw";
-import { AutoMovieArchetypeMop as Mop } from "../../models/props/tool/AutoMovieArchetypeMop";
-import { AutoMovieArchetypeRake as Rake } from "../../models/props/tool/AutoMovieArchetypeRake";
-import { AutoMovieArchetypeScissors as Scissors } from "../../models/props/tool/AutoMovieArchetypeScissors";
-import { AutoMovieArchetypeScrewdriver as Screwdriver } from "../../models/props/tool/AutoMovieArchetypeScrewdriver";
-import { AutoMovieArchetypeShavingRazor as ShavingRazor } from "../../models/props/tool/AutoMovieArchetypeShavingRazor";
-import { AutoMovieArchetypeShovel as Shovel } from "../../models/props/tool/AutoMovieArchetypeShovel";
-import { AutoMovieArchetypeSpinningRod as SpinningRod } from "../../models/props/tool/AutoMovieArchetypeSpinningRod";
-import { AutoMovieArchetypeTableKnife as TableKnife } from "../../models/props/tool/AutoMovieArchetypeTableKnife";
-import { AutoMovieArchetypeWoodStock as WoodStock } from "../../models/props/tool/AutoMovieArchetypeWoodStock";
-import { AutoMovieArchetypeWoodworkingTool as WoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
-import { AutoMovieArchetypeBall as Ball } from "../../models/sport/equipment/AutoMovieArchetypeBall";
-import { AutoMovieArchetypeDiscus as Discus } from "../../models/sport/equipment/AutoMovieArchetypeDiscus";
-import { AutoMovieArchetypeGolfTee as GolfTee } from "../../models/sport/equipment/AutoMovieArchetypeGolfTee";
-import { AutoMovieArchetypeHammerThrow as HammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
-import { AutoMovieArchetypeJavelin as Javelin } from "../../models/sport/equipment/AutoMovieArchetypeJavelin";
-import { AutoMovieArchetypeRelayBaton as RelayBaton } from "../../models/sport/equipment/AutoMovieArchetypeRelayBaton";
+import { AutoMovieArchetypeCellFront } from "../../models/architecture/building/AutoMovieArchetypeCellFront";
+import { AutoMovieArchetypeCrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
+import { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
+import { AutoMovieArchetypeShoppingTrolley } from "../../models/vehicles/land/AutoMovieArchetypeShoppingTrolley";
+import { AutoMovieArchetypeDrawerUnit } from "../../models/furniture/AutoMovieArchetypeDrawerUnit";
+import { AutoMovieArchetypeRetailCheckout } from "../../models/furniture/AutoMovieArchetypeRetailCheckout";
+import { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
+import { AutoMovieArchetypeSelfieStick } from "../../models/props/equipment/AutoMovieArchetypeSelfieStick";
+import { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
+import { AutoMovieArchetypeComputerMouse } from "../../models/props/instrument/AutoMovieArchetypeComputerMouse";
+import { AutoMovieArchetypeDesktopKeyboard } from "../../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
+import { AutoMovieArchetypeEarbuds } from "../../models/props/instrument/AutoMovieArchetypeEarbuds";
+import { AutoMovieArchetypeHeadphones } from "../../models/props/instrument/AutoMovieArchetypeHeadphones";
+import { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
+import { AutoMovieArchetypePaymentHardware } from "../../models/props/instrument/AutoMovieArchetypePaymentHardware";
+import { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
+import { AutoMovieArchetypePresentationTools } from "../../models/props/instrument/AutoMovieArchetypePresentationTools";
+import { AutoMovieArchetypeProductionGear } from "../../models/props/instrument/AutoMovieArchetypeProductionGear";
+import { AutoMovieArchetypeStylus } from "../../models/props/instrument/AutoMovieArchetypeStylus";
+import { AutoMovieArchetypeTablet } from "../../models/props/instrument/AutoMovieArchetypeTablet";
+import { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
+import { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
+import { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
+import { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
+import { AutoMovieArchetypeCymbal } from "../../models/music/AutoMovieArchetypeCymbal";
+import { AutoMovieArchetypeDrumKit } from "../../models/music/AutoMovieArchetypeDrumKit";
+import { AutoMovieArchetypeDrumstick } from "../../models/music/AutoMovieArchetypeDrumstick";
+import { AutoMovieArchetypeSideDrum } from "../../models/music/AutoMovieArchetypeSideDrum";
+import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
+import { AutoMovieArchetypePourVessel } from "../../models/props/container/AutoMovieArchetypePourVessel";
+import { AutoMovieArchetypeVase } from "../../models/props/container/AutoMovieArchetypeVase";
+import { AutoMovieArchetypeBroom } from "../../models/props/tool/AutoMovieArchetypeBroom";
+import { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
+import { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovieArchetypeHammer";
+import { AutoMovieArchetypeHandSaw } from "../../models/props/tool/AutoMovieArchetypeHandSaw";
+import { AutoMovieArchetypeMop } from "../../models/props/tool/AutoMovieArchetypeMop";
+import { AutoMovieArchetypeRake } from "../../models/props/tool/AutoMovieArchetypeRake";
+import { AutoMovieArchetypeScissors } from "../../models/props/tool/AutoMovieArchetypeScissors";
+import { AutoMovieArchetypeScrewdriver } from "../../models/props/tool/AutoMovieArchetypeScrewdriver";
+import { AutoMovieArchetypeShavingRazor } from "../../models/props/tool/AutoMovieArchetypeShavingRazor";
+import { AutoMovieArchetypeShovel } from "../../models/props/tool/AutoMovieArchetypeShovel";
+import { AutoMovieArchetypeSpinningRod } from "../../models/props/tool/AutoMovieArchetypeSpinningRod";
+import { AutoMovieArchetypeTableKnife } from "../../models/props/tool/AutoMovieArchetypeTableKnife";
+import { AutoMovieArchetypeWoodStock } from "../../models/props/tool/AutoMovieArchetypeWoodStock";
+import { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
+import { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMovieArchetypeBall";
+import { AutoMovieArchetypeDiscus } from "../../models/sport/equipment/AutoMovieArchetypeDiscus";
+import { AutoMovieArchetypeGolfTee } from "../../models/sport/equipment/AutoMovieArchetypeGolfTee";
+import { AutoMovieArchetypeHammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
+import { AutoMovieArchetypeJavelin } from "../../models/sport/equipment/AutoMovieArchetypeJavelin";
+import { AutoMovieArchetypeRelayBaton } from "../../models/sport/equipment/AutoMovieArchetypeRelayBaton";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 
@@ -72,7 +72,7 @@ const location = { file: "movedPlaces.test.ts", line: 1, column: 1 } as const;
 for (const detail of ["low", "high"] as const) {
   test(`Preserve clear gaps and pitch in repeated assemblies: crib gaps at ${detail}`, () => {
     const fixture = openPartFixture({
-      crib: Part.use(Crib.part({ length: { dimension: "depth" }, width: 0.8 }), {
+      crib: AutoMovieArchetypePart.use(AutoMovieArchetypeCrib.part({ length: { dimension: "depth" }, width: 0.8 }), {
         detail, draw: { family: "cot", units: { depth: "m" }, fixed: { depth: 1.6 } },
       }),
     });
@@ -103,7 +103,7 @@ for (const detail of ["low", "high"] as const) {
 
   test(`Preserve clear gaps and pitch in repeated assemblies: bunk pitch at ${detail}`, () => {
     const fixture = openPartFixture({
-      bed: Part.use(Bunk.part({ gap: { dimension: "rise" }, clearance: 0.35 }), {
+      bed: AutoMovieArchetypePart.use(AutoMovieArchetypeBunkBed.part({ gap: { dimension: "rise" }, clearance: 0.35 }), {
         detail, draw: { family: "cabin", units: { rise: "m" }, fixed: { rise: 1.1 } },
       }),
     });
@@ -121,7 +121,7 @@ for (const detail of ["low", "high"] as const) {
 
   test(`Preserve clear gaps and pitch in repeated assemblies: basket wire pitch at ${detail}`, () => {
     const fixture = openPartFixture({
-      cart: Part.use(Trolley.part({
+      cart: AutoMovieArchetypePart.use(AutoMovieArchetypeShoppingTrolley.part({
         length: 1.125, rearGap: 0.125, width: 0.625, wire: 0.005,
         basketDepth: 0.3, wirePitch: { dimension: "pitch" },
       }), {
@@ -150,12 +150,12 @@ for (const detail of ["low", "high"] as const) {
 }
 
 for (const [family, make] of [
-  ["crib", (n: number) => Crib.part({ sideSlats: n, endSlats: n })],
-  ["bunk", (n: number) => Bunk.part({ rungs: n })],
-  ["trolley", (n: number) => Trolley.part({ wires: { across: n, along: n, up: n } })],
+  ["crib", (n: number) => AutoMovieArchetypeCrib.part({ sideSlats: n, endSlats: n })],
+  ["bunk", (n: number) => AutoMovieArchetypeBunkBed.part({ rungs: n })],
+  ["trolley", (n: number) => AutoMovieArchetypeShoppingTrolley.part({ wires: { across: n, along: n, up: n } })],
 ] as const)
   test(`Preserve clear gaps and pitch in repeated assemblies without mounting each ${family} element`, () => {
-    const mounts = vi.spyOn(Part, "fixed");
+    const mounts = vi.spyOn(AutoMovieArchetypePart, "fixed");
     try {
       const work = [8, 16].map((count) => {
         mounts.mockClear();
@@ -172,7 +172,7 @@ for (const [family, make] of [
 test("Preserve clear gaps and pitch in repeated assemblies by leaving out an incomplete spring row alone", () => {
   const rows = (springs: { side?: number; end?: number }, rejected: readonly string[]) => {
     const told: string[] = [];
-    const expanded = AutoMovieGeometryModel.expandPartGroups(Trampoline.part({ springs }), (finding) => {
+    const expanded = AutoMovieGeometryModel.expandPartGroups(AutoMovieArchetypeTrampoline.part({ springs }), (finding) => {
       assert.equal(finding.kind, "range");
       told.push(String(finding.segments.at(-1)));
     });
@@ -200,7 +200,7 @@ test("Preserve clear gaps and pitch in repeated assemblies beside a spring row t
   const compiler = new AutoMovieCompiler();
   try {
     const compile = (springs: { side?: number; end?: number }) => {
-      requireArchetypeFixture(compiler.parts.replace([Part.model("bed", Part.use(Trampoline.part({ springs })))]));
+      requireArchetypeFixture(compiler.parts.replace([AutoMovieArchetypePart.model("bed", AutoMovieArchetypePart.use(AutoMovieArchetypeTrampoline.part({ springs })))]));
       const result = compiler.model.compile({ target: "part-model", id: "bed" });
       const { model } = result.value!;
       return {
@@ -240,14 +240,14 @@ for (const side of [8, 16])
     const end = side / 2;
     const sizes = { height: 1, length: 4, width: 2, margin: 0.25, railRadius: 1 / 32 };
     const radius = 1 / 128;
-    const literal = Trampoline.part({ ...sizes, springs: { side, end, radius } });
-    const bound = Trampoline.part({
+    const literal = AutoMovieArchetypeTrampoline.part({ ...sizes, springs: { side, end, radius } });
+    const bound = AutoMovieArchetypeTrampoline.part({
       ...sizes, width: { dimension: "across" }, length: { dimension: "along" },
       springs: { side, end, radius: { dimension: "coil" } },
     });
     const fixture = openPartFixture({
       literal,
-      bound: Part.use(bound, {
+      bound: AutoMovieArchetypePart.use(bound, {
         detail: "high",
         draw: {
           family: "springBed", units: { across: "m", along: "m", coil: "m" },
@@ -310,11 +310,11 @@ for (const side of [8, 16])
   });
 
 test("Preserve clear gaps and pitch in repeated assemblies across a width edit and undo", () => {
-  const part = Cell.part({
+  const part = AutoMovieArchetypeCellFront.part({
     width: { dimension: "bay" }, height: 2, diameter: 1 / 32,
     spacing: 1 / 8, brace: 1 / 4, mass: 5,
   });
-  const use = (bay: number) => Part.use(part, {
+  const use = (bay: number) => AutoMovieArchetypePart.use(part, {
     draw: { family: "grille", units: { bay: "m" }, fixed: { bay } },
   });
   // A width of 33/32 m fits eight 1/8 m intervals plus the two half diameters.
@@ -324,7 +324,7 @@ test("Preserve clear gaps and pitch in repeated assemblies across a width edit a
     for (const [bay, bars] of [
       [exact, 9], [exact - Number.EPSILON, 8], [exact + Number.EPSILON, 9], [exact, 9],
     ] as const) {
-      requireArchetypeFixture(fixture.compiler.parts.replace([Part.model("panel", use(bay))]));
+      requireArchetypeFixture(fixture.compiler.parts.replace([AutoMovieArchetypePart.model("panel", use(bay))]));
       assert.equal(fixture.sites("panel").length, bars);
       assert.ok(Math.abs(fixture.weigh("panel").mass - 5 * bars) < 1e-10);
       assert.equal(fixture.port("panel", `bar${bars}`).at[0], (bars - 1) / 16);
@@ -350,11 +350,11 @@ test("Preserve clear gaps and pitch in repeated assemblies without rebuilding fo
     const spacing = 1 / 8;
     const diameter = 1 / 32;
     const inner = (count + 1) * spacing;
-    const fence = Barrier.part({ length: inner + 2 * diameter, spacing, tube: diameter });
-    const bars = Cell.part({ width: (count - 1) * spacing + diameter, diameter, spacing });
+    const fence = AutoMovieArchetypeCrowdBarrier.part({ length: inner + 2 * diameter, spacing, tube: diameter });
+    const bars = AutoMovieArchetypeCellFront.part({ width: (count - 1) * spacing + diameter, diameter, spacing });
     requireArchetypeFixture(compiler.parts.replace([
-      Part.model("fence", Part.use(fence)),
-      Part.model("bars", Part.use(bars)),
+      AutoMovieArchetypePart.model("fence", AutoMovieArchetypePart.use(fence)),
+      AutoMovieArchetypePart.model("bars", AutoMovieArchetypePart.use(bars)),
     ]));
     const grille = { target: "part-model", id: "bars" } as const;
     const reader = requireArchetypeFixture(
@@ -392,7 +392,7 @@ test("Preserve clear gaps and pitch in repeated assemblies without rebuilding fo
 });
 
 test("Preserve clear gaps and pitch in repeated assemblies without preparing each occurrence", () => {
-  const leaf = vi.spyOn(Part, "leaf");
+  const leaf = vi.spyOn(AutoMovieArchetypePart, "leaf");
   const retained = (part: IAutoMoviePartAssembly): number => {
     let size = 0;
     for (const { part: child } of Object.values(part.uses)) {
@@ -404,8 +404,8 @@ test("Preserve clear gaps and pitch in repeated assemblies without preparing eac
   try {
     for (const count of [8, 16]) {
       leaf.mockClear();
-      const barrier = Barrier.part({ length: (count + 1) / 8 + 1 / 16, spacing: 1 / 8, tube: 1 / 32 });
-      const bars = Cell.part({ width: (count - 1) / 8 + 1 / 32, diameter: 1 / 32, spacing: 1 / 8 });
+      const barrier = AutoMovieArchetypeCrowdBarrier.part({ length: (count + 1) / 8 + 1 / 16, spacing: 1 / 8, tube: 1 / 32 });
+      const bars = AutoMovieArchetypeCellFront.part({ width: (count - 1) / 8 + 1 / 32, diameter: 1 / 32, spacing: 1 / 8 });
       assert.equal(leaf.mock.calls.length, 9);
       assert.ok(retained(barrier) + retained(bars) <= 20);
     }
@@ -422,7 +422,7 @@ for (const detail of ["low", "high"] as const)
       const inner = (count + 1) * spacing;
       const length = inner + 2 * tube;
       const fixture = openPartFixture({
-        bound: Part.use(Barrier.part({
+        bound: AutoMovieArchetypePart.use(AutoMovieArchetypeCrowdBarrier.part({
           length: { dimension: "bay" }, tube: { dimension: "edge" }, spacing: { dimension: "step" },
         }), {
           detail,
@@ -431,7 +431,7 @@ for (const detail of ["low", "high"] as const)
             fixed: { bay: length, edge: tube, step: spacing },
           },
         }),
-        literal: Part.use(Barrier.part({ length, tube, spacing }), { detail }),
+        literal: AutoMovieArchetypePart.use(AutoMovieArchetypeCrowdBarrier.part({ length, tube, spacing }), { detail }),
       });
       try {
         for (const id of ["bound", "literal"]) {
@@ -446,7 +446,7 @@ for (const detail of ["low", "high"] as const)
           assert.equal(rods.size, count, rods.size === count ? id : scene.parts.map((p) => p.id).join(", "));
           for (let i = 1; i <= count; ++i)
             assert.equal(rods.get(`picket-${i}`), i * spacing - inner / 2, `${id} picket ${i}`);
-          assert.ok(Math.abs(fixture.weigh(id).mass - Barrier.REFERENCE.mass) < 1e-10);
+          assert.ok(Math.abs(fixture.weigh(id).mass - AutoMovieArchetypeCrowdBarrier.REFERENCE.mass) < 1e-10);
         }
       } finally {
         fixture.close();
@@ -461,7 +461,7 @@ for (const detail of ["low", "high"] as const)
       const brace = height / count;
       const mass = 5;
       const fixture = openPartFixture({
-        bound: Part.use(Cell.part({
+        bound: AutoMovieArchetypePart.use(AutoMovieArchetypeCellFront.part({
           width: { dimension: "bay" }, height: { dimension: "rise" },
           diameter, spacing: { dimension: "step" }, brace: { dimension: "pitch" }, mass,
         }), {
@@ -471,7 +471,7 @@ for (const detail of ["low", "high"] as const)
             fixed: { bay: width, rise: height, step: spacing, pitch: brace },
           },
         }),
-        literal: Part.use(Cell.part({ width, height, diameter, spacing, brace, mass }), { detail }),
+        literal: AutoMovieArchetypePart.use(AutoMovieArchetypeCellFront.part({ width, height, diameter, spacing, brace, mass }), { detail }),
       });
       try {
         for (const id of ["bound", "literal"]) {
@@ -652,91 +652,91 @@ function placed(why: string, at: Triple, along: Triple, out: Triple): ICorrected
 /** Each thing whose users have gone from the old factory to the part, made both ways. */
 const MOVED: Readonly<Record<string, () => Moved>> = {
   phone: () => [
-    Phone.create({ location, model: "iphone16" }),
-    Phone.part({ model: "iphone16" }),
+    AutoMovieArchetypePhone.create({ location, model: "iphone16" }),
+    AutoMovieArchetypePhone.part({ model: "iphone16" }),
     { corrected: { sideButtonPush: placed(KEY, [0.0358 + 0.08 * 0.0078, 0.68 * 0.1476, 0], Y, X) } },
   ],
   tablet: () => [
-    Tablet.create({ location, model: "wifi" }),
-    Tablet.part({ model: "wifi" }),
+    AutoMovieArchetypeTablet.create({ location, model: "wifi" }),
+    AutoMovieArchetypeTablet.part({ model: "wifi" }),
     { corrected: { topButtonPush: placed(KEY, [0.36 * 0.1795, 0.2486 + 0.08 * 0.007, 0], X, Y) } },
   ],
   camera: () => [
-    Camera.create({ location, model: "grIII" }),
-    Camera.part({ model: "grIII" }),
-    { added: ["button"] },
+    AutoMovieArchetypeCamera.create({ location, model: "grIII" }),
+    AutoMovieArchetypeCamera.part({ model: "grIII" }),
+    { added: ["buttonPush"] },
   ],
   laptop: () => [
-    Laptop.create({ location, ...deck }),
-    Laptop.part(deck),
-    { added: ["powerButton"] },
+    AutoMovieArchetypeLaptop.create({ location, ...deck }),
+    AutoMovieArchetypeLaptop.part(deck),
+    { added: ["powerButtonPush"] },
   ],
   keyboard: () => [
-    DesktopKeyboard.create({ location, model: "touchId", margin: 0.008 }),
-    DesktopKeyboard.part({ model: "touchId", margin: 0.008 }),
+    AutoMovieArchetypeDesktopKeyboard.create({ location, model: "touchId", margin: 0.008 }),
+    AutoMovieArchetypeDesktopKeyboard.part({ model: "touchId", margin: 0.008 }),
   ],
   mouse: () => [
-    ComputerMouse.create({ location, kind: "mouse", ...ComputerMouse.REFERENCE.mouse }),
-    ComputerMouse.part({ kind: "mouse" }),
+    AutoMovieArchetypeComputerMouse.create({ location, kind: "mouse", ...AutoMovieArchetypeComputerMouse.REFERENCE.mouse }),
+    AutoMovieArchetypeComputerMouse.part({ kind: "mouse" }),
     {
       corrected: { grip: placed(AXIS, [0, 0.036 / 2, -0.1 * 0.11], Z, Y) },
-      added: ["leftButton", "rightButton", "scrollWheel"],
+      added: ["leftButtonPush", "rightButtonPush", "scrollWheelGrip"],
     },
   ],
-  stylus: () => [Stylus.create({ location, ...Stylus.REFERENCE }, 1), Stylus.part()],
+  stylus: () => [AutoMovieArchetypeStylus.create({ location, ...AutoMovieArchetypeStylus.REFERENCE }, 1), AutoMovieArchetypeStylus.part()],
   eraser: () => [
-    PresentationTools.create({
+    AutoMovieArchetypePresentationTools.create({
       location,
       kind: "boardEraser",
-      ...PresentationTools.REFERENCE.boardEraser,
+      ...AutoMovieArchetypePresentationTools.REFERENCE.boardEraser,
     }),
-    PresentationTools.part({ kind: "boardEraser" }),
+    AutoMovieArchetypePresentationTools.part({ kind: "boardEraser" }),
   ],
   pointer: () => [
-    PresentationTools.create({
+    AutoMovieArchetypePresentationTools.create({
       location,
       kind: "laserPointer",
-      ...PresentationTools.REFERENCE.laserPointer,
+      ...AutoMovieArchetypePresentationTools.REFERENCE.laserPointer,
     }),
-    PresentationTools.part({ kind: "laserPointer" }),
+    AutoMovieArchetypePresentationTools.part({ kind: "laserPointer" }),
   ],
   terminal: () => [
-    PaymentHardware.create({
+    AutoMovieArchetypePaymentHardware.create({
       location,
       kind: "cardTerminal",
-      ...PaymentHardware.REFERENCE.cardTerminal,
+      ...AutoMovieArchetypePaymentHardware.REFERENCE.cardTerminal,
     }),
-    PaymentHardware.part({ kind: "cardTerminal" }),
+    AutoMovieArchetypePaymentHardware.part({ kind: "cardTerminal" }),
     {
       corrected: { grip: placed(AXIS, [0, 0.035 / 2, 0], Z, [0, -1, 0]) },
       added: [
-        ...Array.from({ length: 10 }, (_, digit) => `pin${digit}`), "pinCancel", "pinEnter",
+        ...Array.from({ length: 10 }, (_, digit) => `pin${digit}Push`), "pinCancelPush", "pinEnterPush",
       ],
     },
   ],
   card: () => [
-    PaymentHardware.create({
+    AutoMovieArchetypePaymentHardware.create({
       location,
       kind: "paymentCard",
-      ...PaymentHardware.REFERENCE.paymentCard,
+      ...AutoMovieArchetypePaymentHardware.REFERENCE.paymentCard,
     }),
-    PaymentHardware.part({ kind: "paymentCard" }),
+    AutoMovieArchetypePaymentHardware.part({ kind: "paymentCard" }),
   ],
   earbudCase: () => [
-    Earbuds.create({ location, kind: "chargingCase", ...Earbuds.REFERENCE.chargingCase }),
-    Earbuds.part({ kind: "chargingCase" }),
+    AutoMovieArchetypeEarbuds.create({ location, kind: "chargingCase", ...AutoMovieArchetypeEarbuds.REFERENCE.chargingCase }),
+    AutoMovieArchetypeEarbuds.part({ kind: "chargingCase" }),
   ],
   leftBud: () => [
-    Earbuds.create({ location, kind: "earbud", side: "left", ...Earbuds.REFERENCE.earbud }),
-    Earbuds.part({ kind: "earbud", side: "left" }),
+    AutoMovieArchetypeEarbuds.create({ location, kind: "earbud", side: "left", ...AutoMovieArchetypeEarbuds.REFERENCE.earbud }),
+    AutoMovieArchetypeEarbuds.part({ kind: "earbud", side: "left" }),
   ],
   rightBud: () => [
-    Earbuds.create({ location, kind: "earbud", side: "right", ...Earbuds.REFERENCE.earbud }),
-    Earbuds.part({ kind: "earbud", side: "right" }),
+    AutoMovieArchetypeEarbuds.create({ location, kind: "earbud", side: "right", ...AutoMovieArchetypeEarbuds.REFERENCE.earbud }),
+    AutoMovieArchetypeEarbuds.part({ kind: "earbud", side: "right" }),
   ],
   headphones: () => [
-    Headphones.create({ location, kind: "overEar", ...Headphones.REFERENCE.overEar }),
-    Headphones.part({ kind: "overEar" }),
+    AutoMovieArchetypeHeadphones.create({ location, kind: "overEar", ...AutoMovieArchetypeHeadphones.REFERENCE.overEar }),
+    AutoMovieArchetypeHeadphones.part({ kind: "overEar" }),
     {
       corrected: {
         // Half the width, a pad of a quarter of the cup's 0.09 and half its depth.
@@ -745,14 +745,14 @@ const MOVED: Readonly<Record<string, () => Moved>> = {
       },
     },
   ],
-  watch: () => [Watch.create({ location, ...wrist }, 1), Watch.part(wrist)],
+  watch: () => [AutoMovieArchetypeWatch.create({ location, ...wrist }, 1), AutoMovieArchetypeWatch.part(wrist)],
   selfieStick: () => [
-    SelfieStick.create({ location, ...SelfieStick.REFERENCE }),
-    SelfieStick.part(),
+    AutoMovieArchetypeSelfieStick.create({ location, ...AutoMovieArchetypeSelfieStick.REFERENCE }),
+    AutoMovieArchetypeSelfieStick.part(),
   ],
   clapperboard: () => [
-    Gear.create({ location, kind: "clapperboard", ...Gear.REFERENCE.clapperboard }),
-    Gear.part({ kind: "clapperboard" }),
+    AutoMovieArchetypeProductionGear.create({ location, kind: "clapperboard", ...AutoMovieArchetypeProductionGear.REFERENCE.clapperboard }),
+    AutoMovieArchetypeProductionGear.part({ kind: "clapperboard" }),
     {
       corrected: {
         // Half the thickness of 0.008 inside the edge of the slate and of the upper stick.
@@ -762,17 +762,17 @@ const MOVED: Readonly<Record<string, () => Moved>> = {
     },
   ],
   boomPole: () => [
-    Gear.create({ location, kind: "boomPole", ...Gear.REFERENCE.boomPole }),
-    Gear.part({ kind: "boomPole" }),
+    AutoMovieArchetypeProductionGear.create({ location, kind: "boomPole", ...AutoMovieArchetypeProductionGear.REFERENCE.boomPole }),
+    AutoMovieArchetypeProductionGear.part({ kind: "boomPole" }),
   ],
   cameraRig: () => [
-    Gear.create({
+    AutoMovieArchetypeProductionGear.create({
       location,
       kind: "tripodCameraRig",
-      ...Gear.REFERENCE.tripodCameraRig,
+      ...AutoMovieArchetypeProductionGear.REFERENCE.tripodCameraRig,
       ...filmed,
     }),
-    Gear.part({ kind: "tripodCameraRig", ...filmed }),
+    AutoMovieArchetypeProductionGear.part({ kind: "tripodCameraRig", ...filmed }),
     {
       corrected: {
         // The handle falls by 0.12 over its 0.25, and its sleeve has its middle at 0.811 of it.
@@ -787,8 +787,8 @@ const MOVED: Readonly<Record<string, () => Moved>> = {
     },
   ],
   carton: () => [
-    Box.create({ location, mass: 6, ...carton }, 1),
-    Box.part(carton),
+    AutoMovieArchetypeBox.create({ location, mass: 6, ...carton }, 1),
+    AutoMovieArchetypeBox.part(carton),
     { added: [...VESSEL, ...FLAPS] },
   ],
   openCarton: () => {
@@ -797,22 +797,22 @@ const MOVED: Readonly<Record<string, () => Moved>> = {
       { board: 0.004, minorReach: 0.12 },
     ];
     return [
-      Box.create({ location, mass: 0.35, ...sizes, flaps }),
-      Box.part({ kg: 0.35, ...sizes, ...flaps }),
+      AutoMovieArchetypeBox.create({ location, mass: 0.35, ...sizes, flaps }),
+      AutoMovieArchetypeBox.part({ kg: 0.35, ...sizes, ...flaps }),
       { added: VESSEL },
     ];
   },
   plainCarton: () => {
     const sizes = { width: 0.3, height: 0.22, depth: 0.26 };
     return [
-      Box.create({ location, mass: 2, ...sizes }, 1),
-      Box.part({ kg: 2, ...sizes }),
+      AutoMovieArchetypeBox.create({ location, mass: 2, ...sizes }, 1),
+      AutoMovieArchetypeBox.part({ kg: 2, ...sizes }),
       { added: [...VESSEL, ...FLAPS] },
     ];
   },
   tote: () => [
-    Bag.create({ location, mass: 0.6, ...tote }, 1),
-    Bag.part(tote),
+    AutoMovieArchetypeBag.create({ location, mass: 0.6, ...tote }, 1),
+    AutoMovieArchetypeBag.part(tote),
     {
       corrected: {
         // Each wall has its middle 0.077 from that of the bag, and each bar lies half its
@@ -831,34 +831,34 @@ const MOVED: Readonly<Record<string, () => Moved>> = {
     },
   ],
   chest: () => [
-    DrawerUnit.create({ location, kind: "chest", model: "3832-E12", mass: 35, height: 0.9 }, 1),
-    DrawerUnit.part({ kind: "chest", model: "3832-E12", mass: 35, height: 0.9 }),
+    AutoMovieArchetypeDrawerUnit.create({ location, kind: "chest", model: "3832-E12", mass: 35, height: 0.9 }, 1),
+    AutoMovieArchetypeDrawerUnit.part({ kind: "chest", model: "3832-E12", mass: 35, height: 0.9 }),
   ],
   counter: () => [
-    RetailCheckout.create({
+    AutoMovieArchetypeRetailCheckout.create({
       location,
       kind: "checkoutCounter",
-      ...RetailCheckout.REFERENCE.checkoutCounter,
+      ...AutoMovieArchetypeRetailCheckout.REFERENCE.checkoutCounter,
     }),
-    RetailCheckout.part({ kind: "checkoutCounter" }),
+    AutoMovieArchetypeRetailCheckout.part({ kind: "checkoutCounter" }),
   ],
   scanner: () => [
-    RetailCheckout.create({
+    AutoMovieArchetypeRetailCheckout.create({
       location,
       kind: "barcodeScanner",
-      ...RetailCheckout.REFERENCE.barcodeScanner,
+      ...AutoMovieArchetypeRetailCheckout.REFERENCE.barcodeScanner,
     }),
-    RetailCheckout.part({ kind: "barcodeScanner" }),
+    AutoMovieArchetypeRetailCheckout.part({ kind: "barcodeScanner" }),
   ],
   basketball: () => ball("basketball", { circumference: 0.76 }),
   football: () => ball("football", { circumference: 0.69 }),
   golfBall: () => ball("golf"),
   tennisBall: () => ball("tennis", { diameter: 0.067 }),
   puck: () => ball("puck"),
-  kettlebell: () => [Kettlebell.create({ location, ...bell }, 1), Kettlebell.part(bell)],
+  kettlebell: () => [AutoMovieArchetypeKettlebell.create({ location, ...bell }, 1), AutoMovieArchetypeKettlebell.part(bell)],
   cup: () => [
-    Drinkware.create({ location, kind: "cup" }),
-    Drinkware.part({ kind: "cup" }),
+    AutoMovieArchetypeDrinkware.create({ location, kind: "cup" }),
+    AutoMovieArchetypeDrinkware.part({ kind: "cup" }),
     {
       corrected: {
         body: placed(
@@ -876,35 +876,35 @@ const MOVED: Readonly<Record<string, () => Moved>> = {
     },
   ],
   pouringCup: () => [
-    PourVessel.create({ location, kind: "cup", model: "smartCoffee" }, 1),
-    PourVessel.part({ kind: "cup", model: "smartCoffee" }),
+    AutoMovieArchetypePourVessel.create({ location, kind: "cup", model: "smartCoffee" }, 1),
+    AutoMovieArchetypePourVessel.part({ kind: "cup", model: "smartCoffee" }),
     {
       corrected: { lip: placed(RIM, [0, 0.055, 0.045 - 0.0045 / 2], X, Y) },
       added: ["edge", "inside", "leftGrip", "rest", "rightGrip"],
     },
   ],
-  diningTable: () => [Table.create({ location, ...dining }, 1), Table.part(dining)],
+  diningTable: () => [AutoMovieArchetypeTable.create({ location, ...dining }, 1), AutoMovieArchetypeTable.part(dining)],
   workbench: () => [
-    Table.create({ location, kind: "workbench", height: 0.92, mass: 52 }, 1),
-    Table.part({ kind: "workbench", height: 0.92, mass: 52 }),
+    AutoMovieArchetypeTable.create({ location, kind: "workbench", height: 0.92, mass: 52 }, 1),
+    AutoMovieArchetypeTable.part({ kind: "workbench", height: 0.92, mass: 52 }),
   ],
   paintbrush: () => craftTool("paintbrush"),
   loopTool: () => craftTool("loopTool"),
   knittingNeedle: () => craftTool("knittingNeedle"),
   conductorBaton: () => [
-    CraftTool.create({ location, mass: 0.015, ...conductor }),
-    CraftTool.part(conductor),
+    AutoMovieArchetypeCraftTool.create({ location, mass: 0.015, ...conductor }),
+    AutoMovieArchetypeCraftTool.part(conductor),
   ],
   board: () => {
-    const { mass, ...sizes } = WoodStock.REFERENCE.board;
+    const { mass, ...sizes } = AutoMovieArchetypeWoodStock.REFERENCE.board;
     return [
-      WoodStock.create({ location, kind: "board", ...sizes, mass, hold: 0.6 }),
-      WoodStock.part({ kind: "board", ...sizes, hold: 0.6 }),
+      AutoMovieArchetypeWoodStock.create({ location, kind: "board", ...sizes, mass, hold: 0.6 }),
+      AutoMovieArchetypeWoodStock.part({ kind: "board", ...sizes, hold: 0.6 }),
     ];
   },
   sawhorse: () => [
-    WoodStock.create({ location, kind: "sawhorse", ...WoodStock.REFERENCE.sawhorse }),
-    WoodStock.part({ kind: "sawhorse" }),
+    AutoMovieArchetypeWoodStock.create({ location, kind: "sawhorse", ...AutoMovieArchetypeWoodStock.REFERENCE.sawhorse }),
+    AutoMovieArchetypeWoodStock.part({ kind: "sawhorse" }),
     {
       corrected: {
         beamGrip: placed(
@@ -913,81 +913,81 @@ const MOVED: Readonly<Record<string, () => Moved>> = {
       },
     },
   ],
-  handSaw: () => [HandSaw.create({ location, mass: 0.45, ...saw }), HandSaw.part(saw)],
+  handSaw: () => [AutoMovieArchetypeHandSaw.create({ location, mass: 0.45, ...saw }), AutoMovieArchetypeHandSaw.part(saw)],
   sandingBlock: () => [
-    WoodworkingTool.create({
+    AutoMovieArchetypeWoodworkingTool.create({
       location,
       kind: "sandingBlock",
-      ...WoodworkingTool.REFERENCE.sandingBlock,
+      ...AutoMovieArchetypeWoodworkingTool.REFERENCE.sandingBlock,
     }),
-    WoodworkingTool.part({ kind: "sandingBlock" }),
+    AutoMovieArchetypeWoodworkingTool.part({ kind: "sandingBlock" }),
   ],
   measuringTape: () => [
-    WoodworkingTool.create({
+    AutoMovieArchetypeWoodworkingTool.create({
       location,
       kind: "measuringTape",
-      ...WoodworkingTool.REFERENCE.measuringTape,
+      ...AutoMovieArchetypeWoodworkingTool.REFERENCE.measuringTape,
     }),
-    WoodworkingTool.part({ kind: "measuringTape" }),
+    AutoMovieArchetypeWoodworkingTool.part({ kind: "measuringTape" }),
   ],
-  mop: () => [Mop.create({ location, mass: 0.7, ...wiper }), Mop.part(wiper)],
-  broom: () => [Broom.create({ location, mass: 0.7, ...wiper }), Broom.part(wiper)],
+  mop: () => [AutoMovieArchetypeMop.create({ location, mass: 0.7, ...wiper }), AutoMovieArchetypeMop.part(wiper)],
+  broom: () => [AutoMovieArchetypeBroom.create({ location, mass: 0.7, ...wiper }), AutoMovieArchetypeBroom.part(wiper)],
   counterTop: () => {
     const sizes = { height: 0.95, length: 0.24, depth: 0.24, mass: 20 };
     return [
-      Table.create({ location, kind: "counter", ...sizes }),
-      Table.part({ kind: "counter", ...sizes }),
+      AutoMovieArchetypeTable.create({ location, kind: "counter", ...sizes }),
+      AutoMovieArchetypeTable.part({ kind: "counter", ...sizes }),
     ];
   },
-  sideDrum: () => [SideDrum.create({ location }, 1), SideDrum.part()],
+  sideDrum: () => [AutoMovieArchetypeSideDrum.create({ location }, 1), AutoMovieArchetypeSideDrum.part()],
   drumKit: () => [
-    DrumKit.create({ location, ...DrumKit.REFERENCE }),
-    DrumKit.part(),
+    AutoMovieArchetypeDrumKit.create({ location, ...AutoMovieArchetypeDrumKit.REFERENCE }),
+    AutoMovieArchetypeDrumKit.part(),
     { added: ["beaterFace"] },
   ],
-  cymbal: () => [Cymbal.create({ location, ...Cymbal.REFERENCE, height: 1 }), Cymbal.part({ height: 1 })],
-  drumstick: () => [Drumstick.create({ location, ...Drumstick.REFERENCE }), Drumstick.part()],
+  cymbal: () => [AutoMovieArchetypeCymbal.create({ location, ...AutoMovieArchetypeCymbal.REFERENCE, height: 1 }), AutoMovieArchetypeCymbal.part({ height: 1 })],
+  drumstick: () => [AutoMovieArchetypeDrumstick.create({ location, ...AutoMovieArchetypeDrumstick.REFERENCE }), AutoMovieArchetypeDrumstick.part()],
   vase: () => [
-    Vase.create({ location, diameter: 0.155, height: 0.3, mass: 1.2 }, 1),
-    Vase.part({ diameter: 0.155, height: 0.3 }),
+    AutoMovieArchetypeVase.create({ location, diameter: 0.155, height: 0.3, mass: 1.2 }, 1),
+    AutoMovieArchetypeVase.part({ diameter: 0.155, height: 0.3 }),
     { added: ["leftGrip", "mouth", "rest", "rightGrip"] },
   ],
-  discus: () => [Discus.create({ location, ...disc }), Discus.part(disc)],
+  discus: () => [AutoMovieArchetypeDiscus.create({ location, ...disc }), AutoMovieArchetypeDiscus.part(disc)],
   golfTee: () => [
-    GolfTee.create({ location, height: 0.0214, density: 600 }, 1),
-    GolfTee.part({ height: 0.0214, densityKgPerM3: 600 }),
+    AutoMovieArchetypeGolfTee.create({ location, height: 0.0214, density: 600 }, 1),
+    AutoMovieArchetypeGolfTee.part({ height: 0.0214, densityKgPerM3: 600 }),
     { renamed: { seat: "mount" }, added: ["seat"] },
   ],
   hammerThrow: () => [
-    HammerThrow.create({ location, ...thrown }, 1),
-    HammerThrow.part(thrown),
+    AutoMovieArchetypeHammerThrow.create({ location, ...thrown }, 1),
+    AutoMovieArchetypeHammerThrow.part(thrown),
     { added: ["tip"] },
   ],
-  javelin: () => [Javelin.create({ location, ...spear }, 1), Javelin.part(spear)],
+  javelin: () => [AutoMovieArchetypeJavelin.create({ location, ...spear }, 1), AutoMovieArchetypeJavelin.part(spear)],
   relayBaton: () => [
-    RelayBaton.create({ location, mass: 0.05 }, 1),
-    RelayBaton.part(),
+    AutoMovieArchetypeRelayBaton.create({ location, mass: 0.05 }, 1),
+    AutoMovieArchetypeRelayBaton.part(),
     { renamed: { front: "frontTip", back: "backTip" }, added: ["front", "back"] },
   ],
-  razor: () => [ShavingRazor.create({ location, ...shaver }), ShavingRazor.part(shaver)],
+  razor: () => [AutoMovieArchetypeShavingRazor.create({ location, ...shaver }), AutoMovieArchetypeShavingRazor.part(shaver)],
   tableKnife: () => [
-    TableKnife.create({ location, model: "eichenlaub", gripDiameter: 0.0095 }, 1),
-    TableKnife.part({ model: "eichenlaub", gripDiameter: 0.0095 }),
+    AutoMovieArchetypeTableKnife.create({ location, model: "eichenlaub", gripDiameter: 0.0095 }, 1),
+    AutoMovieArchetypeTableKnife.part({ model: "eichenlaub", gripDiameter: 0.0095 }),
   ],
-  shovel: () => [Shovel.create({ location, mass: 2.3, ...spade }, 1), Shovel.part(spade)],
+  shovel: () => [AutoMovieArchetypeShovel.create({ location, mass: 2.3, ...spade }, 1), AutoMovieArchetypeShovel.part(spade)],
   spinningRod: () => [
-    SpinningRod.create({ location, mass: 0.4, maximumLength: 2.4, ...reeled }, 1),
-    SpinningRod.part(reeled),
+    AutoMovieArchetypeSpinningRod.create({ location, mass: 0.4, maximumLength: 2.4, ...reeled }, 1),
+    AutoMovieArchetypeSpinningRod.part(reeled),
   ],
-  hoe: () => [Rake.create({ location, mass: 1.2, ...hoe }), Rake.part(hoe)],
-  hammer: () => [Hammer.create({ location, mass: 0.7, ...nailer }), Hammer.part(nailer)],
+  hoe: () => [AutoMovieArchetypeRake.create({ location, mass: 1.2, ...hoe }), AutoMovieArchetypeRake.part(hoe)],
+  hammer: () => [AutoMovieArchetypeHammer.create({ location, mass: 0.7, ...nailer }), AutoMovieArchetypeHammer.part(nailer)],
   screwdriver: () => [
-    Screwdriver.create({ location, mass: 0.14, ...driver }),
-    Screwdriver.part(driver),
+    AutoMovieArchetypeScrewdriver.create({ location, mass: 0.14, ...driver }),
+    AutoMovieArchetypeScrewdriver.part(driver),
   ],
   scissors: () => [
-    Scissors.create({ location }),
-    Scissors.part(),
+    AutoMovieArchetypeScissors.create({ location }),
+    AutoMovieArchetypeScissors.part(),
     {
       corrected: {
         // Shut, a ring of radius 0.015 ends 0.2032 behind the tips of blades of 0.1.
@@ -997,34 +997,34 @@ const MOVED: Readonly<Record<string, () => Moved>> = {
     },
   ],
   backpack: () => [
-    Bag.create({ location, mass: 0.8, ...pack }, 1),
-    Bag.part(pack),
+    AutoMovieArchetypeBag.create({ location, mass: 0.8, ...pack }, 1),
+    AutoMovieArchetypeBag.part(pack),
     { added: ["mouth", "rest"] },
   ],
   suitcase: () => [
-    Bag.create({ location, mass: 2.5, ...trolley }, 1),
-    Bag.part(trolley),
+    AutoMovieArchetypeBag.create({ location, mass: 2.5, ...trolley }, 1),
+    AutoMovieArchetypeBag.part(trolley),
     { added: ["leftWheel", "mouth", "rest", "rightWheel"] },
   ],
 };
 
 /** A size that the rule leaves open is stated, for a seed draws the old one. */
 function ball(
-  kind: Ball.Kind,
+  kind: AutoMovieArchetypeBall.Kind,
   size: { readonly diameter?: number; readonly circumference?: number } = {},
 ): Moved {
-  return [Ball.create({ location, kind, ...size }, 1), Ball.part({ kind, ...size })];
+  return [AutoMovieArchetypeBall.create({ location, kind, ...size }, 1), AutoMovieArchetypeBall.part({ kind, ...size })];
 }
 
-function craftTool(kind: CraftTool.Kind): Moved {
-  return [CraftTool.create({ location, kind }), CraftTool.part({ kind })];
+function craftTool(kind: AutoMovieArchetypeCraftTool.Kind): Moved {
+  return [AutoMovieArchetypeCraftTool.create({ location, kind }), AutoMovieArchetypeCraftTool.part({ kind })];
 }
 
 // A user that goes over to the part reaches for the same place, so a name alone is not enough.
 test.each(Object.keys(MOVED))("the part keeps the places of the old %s", (name): void => {
   const [old, part, changed] = MOVED[name]!();
   assert.deepEqual(
-    comparePlaces(places(old), places(Part.model(name, Part.use(part))), changed),
+    comparePlaces(places(old), places(AutoMovieArchetypePart.model(name, AutoMovieArchetypePart.use(part))), changed),
     [],
   );
 });
@@ -1032,7 +1032,7 @@ test.each(Object.keys(MOVED))("the part keeps the places of the old %s", (name):
 test("reports an extra, doubled or misplaced site", (): void => {
   const [old, part, changed] = MOVED["mouse"]!();
   const before = places(old);
-  const after = places(Part.model("mouse", Part.use(part)));
+  const after = places(AutoMovieArchetypePart.model("mouse", AutoMovieArchetypePart.use(part)));
   assert.deepEqual(comparePlaces(before, after, changed), []);
   const grip = after.find(({ id }) => id === "grip")!;
   const moved: IAutoMovieModelPlace = {
@@ -1127,7 +1127,7 @@ function frameOf({ at: [x, y, z], along, out }: ICorrected): Frame {
 
 test("hammerThrow part preserves both head at sphere centre and tip on the floor", (): void => {
   const byId = new Map(
-    places(Part.model("hammerThrow-sites", Part.use(HammerThrow.part(thrown)))).map(
+    places(AutoMovieArchetypePart.model("hammerThrow-sites", AutoMovieArchetypePart.use(AutoMovieArchetypeHammerThrow.part(thrown)))).map(
       (place) => [place.id, place],
     ),
   );

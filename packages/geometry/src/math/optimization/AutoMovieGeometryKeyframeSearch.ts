@@ -1,8 +1,4 @@
-import {
-  prepareFirstContaining as prepareFirstContainingKeyframes,
-  prepareSegment as prepareSegmentKeyframes,
-  prepareSegmentSweep as prepareSegmentSweepKeyframes,
-} from "../../internal/keyframes/keyframeSearch";
+import * as keyframeSearch from "../../internal/keyframes/keyframeSearch";
 
 /** Find keys and adjoining segments on ordered sample clocks. */
 export namespace AutoMovieGeometryKeyframeSearch {
@@ -42,7 +38,7 @@ export namespace AutoMovieGeometryKeyframeSearch {
   export function prepareFirstContaining<T extends IInterval>(
     intervals: readonly T[],
   ): (t: number) => T | undefined {
-    return prepareFirstContainingKeyframes<T>(intervals);
+    return keyframeSearch.prepareFirstContaining<T>(intervals);
   }
 
   /**
@@ -61,7 +57,7 @@ export namespace AutoMovieGeometryKeyframeSearch {
     timeAt: (index: number) => number,
     exactKey: Tie,
   ): (t: number, hint?: number) => number {
-    return prepareSegmentKeyframes(length, timeAt, exactKey);
+    return keyframeSearch.prepareSegment(length, timeAt, exactKey);
   }
 
   /**
@@ -76,6 +72,6 @@ export namespace AutoMovieGeometryKeyframeSearch {
     timeAt: (index: number) => number,
     exactKey: Tie,
   ): (t: number) => number {
-    return prepareSegmentSweepKeyframes(length, timeAt, exactKey);
+    return keyframeSearch.prepareSegmentSweep(length, timeAt, exactKey);
   }
 }

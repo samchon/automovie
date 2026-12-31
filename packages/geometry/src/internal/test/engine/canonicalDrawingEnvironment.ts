@@ -1,6 +1,6 @@
 import type { IAutoMovieSpaceLayer } from "@automovie/interface";
 
-import { canonicalDrawingCell as drawingCell } from "./canonicalDrawingCell";
+import { canonicalDrawingCell } from "./canonicalDrawingCell";
 
 const NO_ROTATION = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -25,7 +25,7 @@ export function canonicalDrawingEnvironment(): IAutoMovieSpaceLayer {
         kind: "room",
         parent: "site",
         cells: [
-          drawingCell("hall-cell", { x: 0, y: 0, z: 0 }, { x: 10, y: 3, z: 6 }),
+          canonicalDrawingCell("hall-cell", { x: 0, y: 0, z: 0 }, { x: 10, y: 3, z: 6 }),
         ],
         surfaces: ["hall-floor"],
       },
@@ -34,7 +34,7 @@ export function canonicalDrawingEnvironment(): IAutoMovieSpaceLayer {
         kind: "roof-deck",
         parent: "site",
         cells: [
-          drawingCell(
+          canonicalDrawingCell(
             "deck-cell",
             { x: 0, y: 3, z: 0 },
             { x: 10, y: 3.5, z: 6 },

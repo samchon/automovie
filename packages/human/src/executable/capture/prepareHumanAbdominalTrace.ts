@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySkinning, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometrySkinning, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin, IAutoMovieMesh, IAutoMovieResolvedBone,
   IAutoMovieRigPose, IAutoMovieVector3,
@@ -48,7 +48,7 @@ export function prepareHumanAbdominalTrace(
     let row = indices[3 * front.face]!;
     for (const k of [1, 2]) {
       const candidate = indices[3 * front.face + k]!;
-      if (V.distance(before.point(candidate), at) < V.distance(before.point(row), at)) row = candidate;
+      if (AutoMovieGeometryVector3.distance(before.point(candidate), at) < AutoMovieGeometryVector3.distance(before.point(row), at)) row = candidate;
     }
     return row;
   });
@@ -133,17 +133,17 @@ function bend(rest: Points, previous: Points, current: Points): string {
   for (let i = 1; i + 1 < rest.length; ++i) {
     const a = rest[i - 1], b = rest[i], c = rest[i + 1];
     if (!a || !b || !c) continue;
-    const lower = V.distance(a, b);
-    const upper = V.distance(b, c);
+    const lower = AutoMovieGeometryVector3.distance(a, b);
+    const upper = AutoMovieGeometryVector3.distance(b, c);
     if (!lower || !upper) continue;
-    const jump = (p: Points) => V.subtract(
-      V.scale(V.subtract(p[i + 1]!, p[i]!), 1 / upper),
-      V.scale(V.subtract(p[i]!, p[i - 1]!), 1 / lower),
+    const jump = (p: Points) => AutoMovieGeometryVector3.subtract(
+      AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(p[i + 1]!, p[i]!), 1 / upper),
+      AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(p[i]!, p[i - 1]!), 1 / lower),
     );
-    const left = V.subtract(current[i]!, current[i - 1]!);
-    const right = V.subtract(current[i + 1]!, current[i]!);
-    const angle = V.length(left) && V.length(right) ? (V.angleBetween(left, right) * 180 / Math.PI).toFixed(2) : "collapsed";
-    values.push(`${i}:${V.distance(jump(current), jump(previous)).toFixed(5)}/${angle}`);
+    const left = AutoMovieGeometryVector3.subtract(current[i]!, current[i - 1]!);
+    const right = AutoMovieGeometryVector3.subtract(current[i + 1]!, current[i]!);
+    const angle = AutoMovieGeometryVector3.length(left) && AutoMovieGeometryVector3.length(right) ? (AutoMovieGeometryVector3.angleBetween(left, right) * 180 / Math.PI).toFixed(2) : "collapsed";
+    values.push(`${i}:${AutoMovieGeometryVector3.distance(jump(current), jump(previous)).toFixed(5)}/${angle}`);
   }
   return `slot:change-in-tangent-jump/turn-deg ${values.join(" ") || "unresolved"}`;
 }

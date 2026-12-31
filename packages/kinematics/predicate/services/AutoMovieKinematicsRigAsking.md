@@ -16,6 +16,10 @@ Verifies every declared `rig.relations` entry (`apart`, `inside`, `covered`) on 
 - Simplification: reviewed and applied. Empty-relation and zero-pair early returns skip clearance preparation completely; when non-empty relations run `proveGroup`, empty `{ parent, solids: [], line: null }` placeholders for `0 .. rig.links.length - 1` are required by `proveGroup.ts` (`out.set(sweep(at, false).swept.frames)` copies all rig link frames before piece-link `copyWithin`), so retaining them is necessary without altering the `@automovie/physics` proof buffer layout.
 - Approximation: reviewed and applied. Branch-and-bound enclosure in `proveGroup` returns `undecided` when the `most` evaluation budget is exhausted without proof, never silently claiming `passed: true` (`AutoMovieKinematicsRigAsking.test.ts` previously passed `2/2`).
 
+To search a coordinate that turns without an end, `prepareRigBox.ts` looks for the number of turns after which all followers are back. A follower that stops on the way was carried through its sums as a `NaN`. It is now a separate answer, `null`, which ends that search at the first such follower. The search over the declared range is the same.
+
+The verdict rests on the source. `src/internal/rig-asking/prepareRigBox.test.ts` and the public suites have not run on this change, and a rod that drives a follower which stops on the way has no case of its own. These, independent review and CI are open.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation

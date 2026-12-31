@@ -93,9 +93,11 @@ export namespace AutoMovieArchetypeDeskMonitor {
     | "secondBezelGrip"
     | "powerButton"
     | "secondPowerButton"
+    | "powerButtonPush"
+    | "secondPowerButtonPush"
     | "powerInlet"
     | "secondPowerInlet"
-    | `${"face" | "bezelGrip" | "powerButton" | "powerInlet"}${number}`
+    | `${"face" | "bezelGrip" | "powerButton" | "powerButtonPush" | "powerInlet"}${number}`
     | "baseSupport"
     | "height"
     | "tilt";

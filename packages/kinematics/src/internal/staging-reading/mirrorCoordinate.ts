@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRigCoordinate,
   IAutoMovieRigSymmetry,
@@ -15,9 +15,9 @@ export function mirrorCoordinate(
   const own: IAutoMovieRigCoordinate = axis === undefined
     ? { of }
     : { of, axis };
-  const parts: readonly number[] | null = Reading.findRigCoordinates(
+  const parts: readonly number[] | null = AutoMovieGeometryRigReadingOperations.findRigCoordinates(
     layout,
-    Reading.openReport(),
+    AutoMovieGeometryRigReadingOperations.openReport(),
     [],
     own,
   );

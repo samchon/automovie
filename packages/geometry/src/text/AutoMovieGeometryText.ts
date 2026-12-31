@@ -1,6 +1,4 @@
-import {
-  compareCodeUnits as compareCodeUnitsInternal,
-} from "../internal/text-order/compareCodeUnits";
+import * as compareCodeUnitsModule from "../internal/text-order/compareCodeUnits";
 /** Deterministic text helpers shared by Engine operations. */
 export namespace AutoMovieGeometryText {
   /**
@@ -11,6 +9,6 @@ export namespace AutoMovieGeometryText {
    * locale are caller choices.
    */
   export function compareCodeUnits(a: string, b: string): number {
-    return compareCodeUnitsInternal(a, b);
+    return compareCodeUnitsModule.compareCodeUnits(a, b);
   }
 }

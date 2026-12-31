@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryPchip64,
 } from "@automovie/geometry";
 import type { IAutoMovieResolvedPart, IAutoMovieResolvedPose } from "@automovie/interface";
@@ -32,8 +32,8 @@ export function boundContactRates(
   let changed: ISolvedKnot[] | undefined;
   const terms = new Float64Array(4);
   const extent = (h: number, a: number, u: number, b: number, w: number) => {
-    Cubic.writeCubicPiece(terms, 0, h, a, u, b, w);
-    return Cubic.cubicRange(terms, 0, 0, h);
+    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(terms, 0, h, a, u, b, w);
+    return AutoMovieGeometryCubicPieceOperations.cubicRange(terms, 0, 0, h);
   };
   for (const axis of coordinates) {
     const { least, most, unit } = rig.coordinates[axis]!;
@@ -41,7 +41,7 @@ export function boundContactRates(
     let candidates: Map<number, number> | undefined;
     const crosses = (h: number, a: number, u: number, b: number, w: number, allowed = 0) => {
       const range = extent(h, a, u, b, w);
-      return !(range.least >= least - allowed && range.greatest <= most + allowed);
+      return range.least < least - allowed || range.greatest > most + allowed;
     };
     for (let i = 1; i + 1 < knots.length; ++i) {
       const knot = knots[i]!;
@@ -54,7 +54,7 @@ export function boundContactRates(
       // The tangent controls are in the convex hull of a cubic's
       // Bernstein control polygon. Test the actual range only on escape.
       const outside = (q: number) => q < least || q > most;
-      if (outside(at) || !(left > 0 && right > 0) ||
+      if (outside(at) || left <= 0 || right <= 0 ||
         (!outside(at - left * v / 3) && !outside(at + right * v / 3))) continue;
       const prior = poses[i - 1];
       const next = knots[i + 1]!.before?.bodies.find((one) => one.body === body) ?? poses[i + 1];
@@ -118,8 +118,8 @@ export function boundContactRates(
         }
         const before = extent(h, a, u, b, w);
         if (first === last || (i >= first && i < last) ||
-          !(after.least >= Math.min(least, before.least) &&
-            after.greatest <= Math.max(most, before.greatest))) {
+          after.least < Math.min(least, before.least) ||
+          after.greatest > Math.max(most, before.greatest)) {
           fits = false;
           break;
         }

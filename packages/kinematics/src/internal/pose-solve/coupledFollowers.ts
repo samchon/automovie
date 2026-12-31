@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 
 import type { IFollower } from "./IFollower";
 import type { IPoseProblem } from "./IPoseProblem";
@@ -21,12 +21,12 @@ export function coupledFollowers(
   for (let index: number = 0; index < couplings.length; ++index) {
     const coupling = couplings[index]!;
     if (coupling.type === "sum") continue;
-    const followers = Room.followersOf(coupling);
+    const followers = AutoMovieGeometryRigRoomOperations.followersOf(coupling);
     for (let f: number = 0; f < followers.length; ++f) {
       const follower: number = followers[f]!;
       let hasUnknown: boolean = columns[follower]! >= 0;
       if (!hasUnknown) {
-        const leaders = Room.leadersOf(coupling, follower);
+        const leaders = AutoMovieGeometryRigRoomOperations.leadersOf(coupling, follower);
         for (let l: number = 0; l < leaders.length; ++l) {
           if (columns[leaders[l]!]! >= 0) {
             hasUnknown = true;
@@ -35,7 +35,7 @@ export function coupledFollowers(
         }
       }
       if (!hasUnknown) continue;
-      const at = Room.followerOf(rig, coupling, follower, values)!;
+      const at = AutoMovieGeometryRigRoomOperations.followerOf(rig, coupling, follower, values)!;
       const corner: boolean =
         coupling.type === "swing" ||
         at.slopes.some(({ falling, growing }) => falling !== growing);
@@ -51,7 +51,7 @@ export function coupledFollowers(
         corner,
         slopes: (step) => {
           if (fixedSlopes !== null) return fixedSlopes;
-          const { slopes } = step === null ? at : Room.followerOf(rig, coupling, follower, values, step)!;
+          const { slopes } = step === null ? at : AutoMovieGeometryRigRoomOperations.followerOf(rig, coupling, follower, values, step)!;
           return slopes.map(
             ({ leader, falling, growing }): IFollower.ISlope => ({
               leader,

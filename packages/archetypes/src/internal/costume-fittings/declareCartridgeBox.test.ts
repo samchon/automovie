@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { COSTUME_INPUTS } from "../../executable/cases/internal/COSTUME_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -12,7 +12,7 @@ import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchety
 describe("a cartridge box", (): void => {
   test("builds the 1841 Ordnance Manual cartridge box with twenty default places and a hinged flap", (): void => {
     const publication = requireArchetypeFixture(
-      compiler.model.compile(
+      archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypeHolster.create(
           { kind: "pouch", ...COSTUME_INPUTS.pouch },
           3,
@@ -21,7 +21,7 @@ describe("a cartridge box", (): void => {
     );
     const { model } = publication;
     const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, {
+      archetypeFamilyCompiler.model.prepare(publication, {
         tables: ["extent"],
         sites: model.affordances.map(({ id }) => id),
       }),
@@ -41,7 +41,7 @@ describe("a cartridge box", (): void => {
     const lid = model.affordances.find(({ id }) => id === "lid")!;
     assert.equal(lid.kind, "hinge");
     assert.equal(lid.travel, COSTUME_INPUTS.pouch.flapOpen);
-    assert.deepEqual(inspectArchetypeModel(compiler, publication), []);
+    assert.deepEqual(inspectArchetypeModel(archetypeFamilyCompiler, publication), []);
   });
 
   test("takes its author's color for the leather and for the tins", (): void => {
@@ -56,7 +56,7 @@ describe("a cartridge box", (): void => {
 
   test("honours custom slot count and reports invalid counts or missing flap and mass inputs", (): void => {
     const seven = requireArchetypeFixture(
-      compiler.model.compile(
+      archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypeHolster.create(
           { kind: "pouch", ...COSTUME_INPUTS.pouch, slots: 7 },
           3,
@@ -68,11 +68,11 @@ describe("a cartridge box", (): void => {
         .length,
       7,
     );
-    assert.deepEqual(inspectArchetypeModel(compiler, seven), []);
+    assert.deepEqual(inspectArchetypeModel(archetypeFamilyCompiler, seven), []);
 
     for (const slots of [0, 21, 2.5]) {
       assert.ok(
-        !compiler.model.compile(
+        !archetypeFamilyCompiler.model.compile(
           AutoMovieArchetypeHolster.create({
             kind: "pouch",
             ...COSTUME_INPUTS.pouch,
@@ -83,12 +83,12 @@ describe("a cartridge box", (): void => {
       );
     }
     assert.ok(
-      !compiler.model.compile(
+      !archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypeHolster.create({ kind: "pouch", slots: 20 }),
       ).success,
     );
     assert.ok(
-      !compiler.model.compile(
+      !archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypeHolster.create({
           kind: "pouch",
           ...COSTUME_INPUTS.pouch,

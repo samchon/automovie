@@ -7,7 +7,7 @@ import type {
 
 import type { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
 import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { profiledAnimal } from "../animal-detail/profiledAnimal";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
@@ -346,7 +346,7 @@ export function declareFish(
   const head = HEAD_RUN.map(({ at, across, up }) => {
     const x = sum<Dimension>(widths[0]!, scaled(across, difference(widths[1]!, widths[0]!)));
     const z = sum<Dimension>(depths[0]!, scaled(up, difference(depths[1]!, depths[0]!)));
-    return Sketch.section<Dimension>(
+    return AutoMovieArchetypeSketch.section<Dimension>(
       scaled(at, step),
       HEAD_SECTION.map(([i, j]) => ({
         point: [scaled<Dimension>(i, x), scaled<Dimension>(j, z)] as const,
@@ -354,7 +354,7 @@ export function declareFish(
     );
   });
   // Across the tail fin, from its leading edge at the root to the fork. It is thickest in its ridge.
-  const blade = (y: IAutoMovieModelDeclaration.IExpression<Dimension>, share: number): Sketch.ISection<Dimension> => Sketch.section<Dimension>(
+  const blade = (y: IAutoMovieModelDeclaration.IExpression<Dimension>, share: number): AutoMovieArchetypeSketch.ISection<Dimension> => AutoMovieArchetypeSketch.section<Dimension>(
     y,
     [
       { point: [scaled(share, tail), 0], corner: true },
@@ -367,7 +367,7 @@ export function declareFish(
       { point: [scaled(scaled(0.7, share), tail), scaled(-0.4, thickness)] },
     ],
   );
-  const tip = (y: IAutoMovieModelDeclaration.IExpression<Dimension>): Sketch.ISection<Dimension> => Sketch.section<Dimension>(
+  const tip = (y: IAutoMovieModelDeclaration.IExpression<Dimension>): AutoMovieArchetypeSketch.ISection<Dimension> => AutoMovieArchetypeSketch.section<Dimension>(
     y,
     [{ point: [tail, 0] }],
   );
@@ -375,12 +375,12 @@ export function declareFish(
   return profiledAnimal(AutoMovieArchetypeDetail.apply(model, {
     detail: params.detail,
     drawings: [
-      { part: "segment-0", form: Sketch.loft<Dimension>(head) },
+      { part: "segment-0", form: AutoMovieArchetypeSketch.loft<Dimension>(head) },
       // A tail that does not spread beyond its root has no lobes to draw.
       {
         enabled: { operator: ">", left: smaller(lower, upper), right: peduncle },
         part: "caudal-fin",
-        form: Sketch.loft<Dimension>([
+        form: AutoMovieArchetypeSketch.loft<Dimension>([
           tip(scaled(-1, lower)), blade(scaled(-1, peduncle), 0.74),
           blade(0, 0.6), blade(peduncle, 0.74), tip(upper),
         ]),

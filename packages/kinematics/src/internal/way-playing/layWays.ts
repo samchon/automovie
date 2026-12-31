@@ -146,8 +146,7 @@ function layWay(
         leads && whole.type === "points"
           ? { ...whole, points: whole.points.slice(1) }
           : whole,
-        frame,
-        within,
+        resolved,
       ),
       start: start.value,
       ...(leads ? { skipped: 1 } : {}),

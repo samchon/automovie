@@ -5,9 +5,11 @@ import { describe, test } from "vitest";
 import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { drawnAbout } from "../../../internal/test/staging/drawnAbout";
 import { findStatement } from "../../../internal/test/staging/findStatement";
 import { numberOf } from "../../../internal/test/staging/numberOf";
 import { readSupports } from "../../../internal/test/staging/readSupports";
+import { sharedDraws } from "../../../internal/test/staging/sharedDraws";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AutoMovieMotionFight } from "./AutoMovieMotionFight";
@@ -32,22 +34,30 @@ describe("Blows by their names", (): void => {
     for (const [name, blow] of Object.entries<AutoMovieMotionFight.IBlow>(AutoMovieMotionFight.BLOWS)) {
       const strike = AutoMovieMotionFight.strike({ ...START, id: name, lead, blow, timing: TIMING, against: null, speed: null });
       const way = findStatement(strike, "way", "group");
-      const turns = way.statements.flatMap((one) => {
-        if (one.id !== "chestWinds" && one.id !== "chestComes") return [];
-        assert.ok(one.type === "goal" && one.aim.type === "frame" && one.aim.in.type === "offset");
-        assert.deepEqual(one.aim.frame, onPart("a", "chest"));
-        const yaw = one.aim.in.by.rotation.turns?.[0];
+      const turns = way.statements.flatMap(({ id }) => {
+        if (id !== "chestWinds" && id !== "chestComes") return [];
+        const { aim, when, approach } = findStatement(strike, `way/${id}/way/arrives`, "goal");
+        assert.ok(aim.type === "frame" && aim.in.type === "offset");
+        assert.deepEqual(aim.frame, onPart("a", "chest"));
+        assert.deepEqual(aim.hold?.turnY, { type: "held", value: 0 });
+        // It turns from the beat before to its own, and holds nothing after that.
+        assert.equal(when.type, "moment");
+        assert.deepEqual(approach?.from, at("@Reach/begin"));
+        assert.deepEqual(findStatement(strike, `way/${id}/arrival`, "instant").bounds?.at(-1),
+          { after: at(id === "chestWinds" ? "@Fight/turn" : "@Fight/contact"), least: 0, most: 0 });
+        const yaw = aim.in.by.rotation.turns?.[0];
         assert.ok(yaw?.axis === "y");
         return [numberOf(yaw.degrees) + 0];
       });
       assert.deepEqual(turns, (blow.chest ?? []).map((value) => value * sign + 0), name);
-      const bend = way.statements.find(({ id }) => id === "elbowBends");
       if (blow.elbow === undefined) {
-        assert.equal(bend, undefined, name);
+        assert.equal(way.statements.some(({ id }) => id === "elbowBends"), false, name);
         continue;
       }
       const side = blow.own === "lead" ? lead : otherOf(lead);
-      assert.ok(bend?.type === "goal" && bend.aim.type === "measure" && bend.aim.measure.type === "coordinate");
+      const bend = findStatement(strike, "way/elbowBends/way/shows0", "goal");
+      assert.equal(bend.when.type, "moment");
+      assert.ok(bend.aim.type === "measure" && bend.aim.measure.type === "coordinate");
       assert.equal(bend.aim.measure.coordinate.of, `${side}LowerArm`, name);
       assert.deepEqual(bend.aim.within, { least: blow.elbow, most: blow.elbow }, name);
       assert.equal(bend.aim.tolerance, TIMING.elbowSpread, name);
@@ -81,6 +91,29 @@ describe("Blows by their names", (): void => {
       assert.deepEqual(raised.aim.frame, onPart("a", `${side}Palm`));
       assert.deepEqual(findStatement(guard, `way/${side}Fist/arrival`, "instant").bounds?.at(-1)?.after, at("@Fight/goes/guard"));
     }
+  });
+
+  test.each(SIDES)("a drawn quantity of a stance or a blow has one name wherever the act uses it, with the %s foot ahead", (lead): void => {
+    const fist = { ...STANCE.fist, out: drawnAbout(0.05), ahead: drawnAbout(0.28) };
+    const taken: readonly (readonly [number, string])[] = [[0.342, "@Fight/length"], [0.05, "@Fight/fist.out"], [0.28, "@Fight/fist.ahead"]];
+    assert.deepEqual(sharedDraws(AutoMovieMotionFight.guard({
+      ...START, id: "guards", lead, stance: { ...STANCE, length: drawnAbout(0.342), fist },
+    })), new Map(taken));
+    // A kick after a change of the feet reads every offset and every heading at several beats.
+    assert.deepEqual(sharedDraws(AutoMovieMotionFight.strike({
+      ...START, id: "strikes", lead, against: null, speed: null,
+      stance: { ...STANCE, length: drawnAbout(0.342), hipsDrop: drawnAbout(0.064), fist },
+      timing: { ...TIMING, lowers: drawnAbout(0.075) },
+      blow: {
+        ...AutoMovieMotionFight.BLOWS.teep, switches: true, sinks: drawnAbout(0.04),
+        ends: { x: drawnAbout(0.1), y: drawnAbout(0.2), z: drawnAbout(0.9) },
+        kicks: { bears: drawnAbout(3), draws: drawnAbout(7) }, faces: [drawnAbout(-20), drawnAbout(15)],
+      },
+    })), new Map([
+      ...taken, [0.064, "@Fight/hipsDrop"], [0.075, "@Fight/lowers"], [0.04, "@Fight/sinks"],
+      [0.1, "@Fight/ends.x"], [0.2, "@Fight/ends.y"], [0.9, "@Fight/ends.z"],
+      [3, "@Fight/kicks.bears"], [7, "@Fight/kicks.draws"], [-20, "@Fight/faces.winds"], [15, "@Fight/faces.drives"],
+    ]));
   });
 
   test("closing the hands sooner keeps the same step and both fists on the guard beat", () => {
@@ -214,6 +247,17 @@ describe("Blows by their names", (): void => {
       assert.deepEqual(findStatement(act, "end", "instant").bounds,
         [{ after: at("@Fight/goes/end"), least: 0 }, { after: at("@Fight/blow/end"), least: 0 }]);
     }
+  });
+
+  test.each([null, { body: "bag", on: "face" }])("a drawn end calls off the feet, the blow and the guard at one moment, against %o", (against): void => {
+    const until = { ...STAGE_START, offset: drawnAbout(1.1) };
+    const jab = AutoMovieMotionFight.strike({
+      ...START, id: "jabs", lead: "left", until, blow: AutoMovieMotionFight.BLOWS.jab, timing: TIMING, against, speed: null,
+    });
+    const name = "@Fight/cut.offset";
+    assert.deepEqual(sharedDraws(jab), new Map([[1.1, name]]));
+    for (const part of ["way", "goes/way", "blow/way", ...(against === null ? [] : ["blow/hits/way"])])
+      assert.deepEqual(findStatement(jab, part, "group").until, { ...STAGE_START, offset: { type: "shared", id: name, number: until.offset } }, part);
   });
 
   test("fight stance, blow delivery and timing accept tabled AutoMovieMotionWhen values", (): void => {

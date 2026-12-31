@@ -8,11 +8,11 @@ import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeSpringboard as Springboard } from "./AutoMovieArchetypeSpringboard";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeSpringboard } from "./AutoMovieArchetypeSpringboard";
 
 test("keeps two rows of springs against the underside of a moving arched deck", () => {
-  const part = Springboard.part({
+  const part = AutoMovieArchetypeSpringboard.part({
     colors: { base: "#124563", board: "#224564" },
     length: 1, width: 0.52, height: 0.19, front: 0.05, crest: 0.72, arch: 0.025,
     deck: 0.026, base: 0.018, baseLength: 0.84, springs: 2, rows: [0.5, 1],
@@ -34,7 +34,7 @@ test("keeps two rows of springs against the underside of a moving arched deck", 
     const topZ = top.outline.map(({ z }) => z);
     assertNear(Math.max(...topX) - Math.min(...topX), 0.52, "top width");
     assertNear(Math.max(...topZ) - Math.min(...topZ), 0.56, "top depth");
-    const model = requireArchetypeFixture(compiler.model.compile(A.model("board", A.use(part))));
+    const model = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePart.model("board", AutoMovieArchetypePart.use(part))));
     const reader = requireArchetypeFixture(compiler.model.prepare(model, {
       tables: ["span"], sites: [],
     }));

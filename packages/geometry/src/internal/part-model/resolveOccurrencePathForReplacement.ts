@@ -1,12 +1,16 @@
 import type {
+  IAutoMovieCompilerQueryContext,
   IAutoMoviePartSpace,
   IAutoMovieStagingBody,
 } from "@automovie/interface";
 
 import { partSpaceRepeatCount } from "./partSpaceRepeatCount";
 
+type Space = IAutoMovieCompilerQueryContext.IData<IAutoMoviePartSpace>;
+type Repeat = IAutoMovieCompilerQueryContext.IData<IAutoMoviePartSpace.IChildRepeat>;
+
 interface ISelection {
-  member(repeat: IAutoMoviePartSpace.IChildRepeat, ordinal: number): string | undefined;
+  member(repeat: Repeat, ordinal: number): string | undefined;
   indexOf(entries: readonly { readonly name: string }[], name: string): number;
 }
 
@@ -18,14 +22,14 @@ interface ISelection {
  */
 export function resolveOccurrencePathForReplacement(
   replaces: IAutoMovieStagingBody.IPlacement,
-  expand: (repeat: IAutoMoviePartSpace.IChildRepeat) => { readonly keys: readonly string[] },
-  space?: IAutoMoviePartSpace,
+  expand: (repeat: Repeat) => { readonly keys: readonly string[] },
+  space?: Space,
   selection?: ISelection,
 ): readonly string[] {
   const { path, iterations } = replaces;
   if (iterations.length === 0 || space === undefined) return path;
   const resolved: string[] = [];
-  let current: IAutoMoviePartSpace = space;
+  let current: Space = space;
   let iterIdx: number = 0;
   for (let i: number = 0; i < path.length; ++i) {
     const seg: string = path[i]!;
@@ -77,7 +81,7 @@ export function resolveOccurrencePathForReplacement(
     return selection ? selection.indexOf(entries, name) : entries.findIndex((entry) => entry.name === name);
   }
 
-  function directMember(repeat: IAutoMoviePartSpace.IChildRepeat, index: number): string | undefined {
+  function directMember(repeat: Repeat, index: number): string | undefined {
     if (repeat.keys !== undefined) return expand(repeat).keys[index];
     return Number.isSafeInteger(index) && index >= 0 && index < partSpaceRepeatCount(repeat)
       ? `${repeat.keyPrefix ?? ""}${index}`

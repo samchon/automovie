@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieDirection,
   IAutoMovieResolvedFrameFixed,
@@ -68,7 +68,7 @@ export function findJoints(
           a: fixed(coupling.a.link, coupling.a.transform),
           b: fixed(coupling.b.link, coupling.b.transform),
           surfaces: null,
-          directions: Reading.DIRECTION_NAMES.map((name): AskedDirection =>
+          directions: AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.map((name): AskedDirection =>
             askDirection(coupling.hold[name]),
           ),
           tolerance: {
@@ -89,7 +89,7 @@ export function findJoints(
         continue;
       }
       if (!moves(links)) continue;
-      const distance: number = relation.tolerance ?? Reading.PLACEMENT_ACCURACY;
+      const distance: number = relation.tolerance ?? AutoMovieGeometryRigReadingOperations.PLACEMENT_ACCURACY;
       // The plane and edge rows give exact local directions at a flat contact.
       // The additional row asks about the whole surface, even between those points.
       for (const { lower, upper, at, corner, outline, radius } of points())

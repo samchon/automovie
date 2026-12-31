@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieLandmarkSet,
   IAutoMovieRigSite,
@@ -12,41 +12,41 @@ import type {
  * weight alone is tested here.
  */
 export function checkRigLandmarks(
-  { rig, names }: Reading.IRigLayout,
-  report: Reading.IReadingReport,
+  { rig, names }: AutoMovieGeometryRigReadingOperations.IRigLayout,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
 ): void {
   rig.landmarks?.forEach(({ points, layers, height }, index: number): void => {
-    const segments: Reading.ReadingPath = ["landmarks", index];
+    const segments: AutoMovieGeometryRigReadingOperations.ReadingPath = ["landmarks", index];
     const known: ReadonlySet<string> = new Set(points.map(({ id }): string => id));
     points.forEach(({ id, source, cover }, number: number): void => {
-      const place: Reading.ReadingPath = [...segments, "points", number];
+      const place: AutoMovieGeometryRigReadingOperations.ReadingPath = [...segments, "points", number];
       source.forEach((
         part: IAutoMovieLandmarkSet.ISource,
         at: number,
       ): void => {
         if (part.type !== "joint") return;
-        const frame: Reading.IRigPart<"link" | "site" | "loose"> | undefined = names.frames.get(part.joint);
+        const frame: AutoMovieGeometryRigReadingOperations.IRigPart<"link" | "site" | "loose"> | undefined = names.frames.get(part.joint);
         if (frame === undefined || frame.kind === "loose")
-          Reading.refuseName(report, [...place, "source", at, "joint"], part.joint, "a link or a site", [
+          AutoMovieGeometryRigReadingOperations.refuseName(report, [...place, "source", at, "joint"], part.joint, "a link or a site", [
             ...rig.links.map((link): string => link.id), ...(rig.sites ?? []).map((
               site: IAutoMovieRigSite,
             ): string => site.id),
           ]);
       });
       const sum: number = source.reduce((total: number, { weight }): number => total + weight, 0);
-      if (Math.abs(sum - 1) > Reading.UNIT_TOLERANCE)
-        Reading.addFinding(report, {
+      if (Math.abs(sum - 1) > AutoMovieGeometryRigReadingOperations.UNIT_TOLERANCE)
+        AutoMovieGeometryRigReadingOperations.addFinding(report, {
           kind: "range",
           segments: [...place, "source"],
           value: sum,
-          expected: `Weights that sum to 1 within ${Reading.UNIT_TOLERANCE}`,
+          expected: `Weights that sum to 1 within ${AutoMovieGeometryRigReadingOperations.UNIT_TOLERANCE}`,
           reason: `The weights of "${id}" sum to ${sum}, so its place depends on where the world begins.`,
           fix: "Divide each weight by the sum.",
-          ...(Math.abs(sum) > Reading.UNIT_TOLERANCE ? { remedy: { at: [...place, "source"], to: source.map((
+          ...(Math.abs(sum) > AutoMovieGeometryRigReadingOperations.UNIT_TOLERANCE ? { remedy: { at: [...place, "source"], to: source.map((
             part,
           ) => ({ ...part, weight: part.weight / sum })), note: "Each weight is read as divided by the sum." } } : {}),
         });
-      Reading.checkNumber(report, [...place, "cover"], cover, { least: 0, unit: "m" });
+      AutoMovieGeometryRigReadingOperations.checkNumber(report, [...place, "cover"], cover, { least: 0, unit: "m" });
     });
     layers.forEach((
       layer: readonly IAutoMovieLandmarkSet.IShape[],
@@ -55,17 +55,17 @@ export function checkRigLandmarks(
       shape,
       order: number,
     ): void => {
-      const place: Reading.ReadingPath = [...segments, "layers", depth, order];
+      const place: AutoMovieGeometryRigReadingOperations.ReadingPath = [...segments, "layers", depth, order];
       const ends: readonly (readonly [field: string, point: string])[] =
         shape.type === "disc" ? [["at", shape.at]] : [["from", shape.from], ["to", shape.to]];
       for (const [field, point] of ends)
         if (known.has(point) === false)
-        Reading.refuseName(report, [...place, field], point, "a point of the set", known);
+        AutoMovieGeometryRigReadingOperations.refuseName(report, [...place, field], point, "a point of the set", known);
       if (shape.type === "disc")
-        Reading.checkNumber(report, [...place, "radius"], shape.radius, { above: 0, unit: "px" });
-      else Reading.checkNumber(report, [...place, "width"], shape.width, { above: 0, unit: "px" });
-      shape.color.forEach((share: number, channel: number): void => void Reading.checkNumber(report, [...place, "color", channel], share, { least: 0, most: 1 }));
+        AutoMovieGeometryRigReadingOperations.checkNumber(report, [...place, "radius"], shape.radius, { above: 0, unit: "px" });
+      else AutoMovieGeometryRigReadingOperations.checkNumber(report, [...place, "width"], shape.width, { above: 0, unit: "px" });
+      shape.color.forEach((share: number, channel: number): void => void AutoMovieGeometryRigReadingOperations.checkNumber(report, [...place, "color", channel], share, { least: 0, most: 1 }));
     }));
-    Reading.checkNumber(report, [...segments, "height"], height, { above: 0, unit: "px" });
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "height"], height, { above: 0, unit: "px" });
   });
 }

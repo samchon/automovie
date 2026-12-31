@@ -32,6 +32,27 @@ function rows(labels: Int32Array): Float64Array {
 }
 
 describe("openings of a closed skin", (): void => {
+  test("settling an island reads its witnessed cut chart before extrapolating from adjacent faces", () => {
+    const labels = paint(block);
+    const v = at(9, 9);
+    labels[v] = 0;
+    const source = rows(labels);
+    const charts = Float64Array.from({ length: labels.length * 2 }, (_, i) =>
+      i % 2 === 0 ? source[3 * (i / 2) + 1]! : 0);
+    const { coordinates } = settleHumanOpeningRows({
+      positions, indices, owners: ["head.mass", "eye.pocket"], coordinates: new Float64Array(source.length),
+      drawing: {
+        owners: labels, charts,
+        cutCharts: new Map([[v, [1, 2.5, 0.125] as const]]),
+        net: {
+          rims: {}, splits: [],
+          cuts: [{ owner: 1, occurrence: { stock: [0], cutter: [1] }, edges: Int32Array.of(v, v + 1) }],
+        },
+      },
+    }, [["eye.pocket"]]);
+    assert.deepEqual([...coordinates.subarray(3 * v, 3 * v + 3)], [1, 2.5, Math.PI / 4]);
+    assert.equal(labels[v], 0);
+  });
   test("an unused pocket control cannot supply a missing opening or obstruct the globe", () => {
     const notes: IAutoMovieConstructionDiagnostic[] = [];
     const pocket: number[] = [4];

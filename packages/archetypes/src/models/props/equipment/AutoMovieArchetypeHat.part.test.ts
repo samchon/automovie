@@ -9,10 +9,10 @@ import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertD
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeHat as Hat } from "./AutoMovieArchetypeHat";
+import { AutoMovieArchetypeHat } from "./AutoMovieArchetypeHat";
 
 test("adds two drawn brim widths to the crown diameter", () =>
-  assertDrawnSizes(({ headRound }) => Hat.part({
+  assertDrawnSizes(({ headRound }) => AutoMovieArchetypeHat.part({
     style: "brimHat",
     headRound,
     brim: { operator: "*", left: 0.1, right: headRound },
@@ -24,11 +24,11 @@ test("adds two drawn brim widths to the crown diameter", () =>
     },
   }));
 
-test.each(Hat.STYLES)(
+test.each(AutoMovieArchetypeHat.STYLES)(
   "stands a %s hat on y = 0 at its reference height and mass with all 6 sites",
   (style) => {
-    const ref = Hat.REFERENCE[style];
-    const part = Hat.part({ style } as Hat.IPartParams);
+    const ref = AutoMovieArchetypeHat.REFERENCE[style];
+    const part = AutoMovieArchetypeHat.part({ style } as AutoMovieArchetypeHat.IPartParams);
     assertObjectPart(part, {
       kg: ref.mass,
       size: [undefined, ref.height, undefined],
@@ -46,14 +46,14 @@ test.each(Hat.STYLES)(
 );
 
 test("supports yielding knitted beanie and downward wear socket", () => {
-  const beanie = Hat.part({
+  const beanie = AutoMovieArchetypeHat.part({
     style: "beanie",
     knit: { fabric: { bending: 1e-4 }, source: "wool knit" },
   });
-  assertObjectPart(beanie, { kg: Hat.REFERENCE.beanie.mass, tolerance: 2e-3 });
+  assertObjectPart(beanie, { kg: AutoMovieArchetypeHat.REFERENCE.beanie.mass, tolerance: 2e-3 });
   return readObjects({ beanie }, ({ site }) => {
     assertTriple(site("beanie", "wear").out, [0, -1, 0], "wear out");
-    assertTriple(site("beanie", "crownTop").at, [0, Hat.REFERENCE.beanie.height, 0], "crownTop");
+    assertTriple(site("beanie", "crownTop").at, [0, AutoMovieArchetypeHat.REFERENCE.beanie.height, 0], "crownTop");
   });
 });
 
@@ -72,8 +72,8 @@ test("carries the two visor pinches on opposite sides of the selected station", 
       ],
     },
   } as const;
-  const cap = prepareArchetype(Hat.create({ ...Hat.REFERENCE.baseballCap, ...choice }));
-  readObjects({ cap: Hat.part(choice) }, ({ site }) => {
+  const cap = prepareArchetype(AutoMovieArchetypeHat.create({ ...AutoMovieArchetypeHat.REFERENCE.baseballCap, ...choice }));
+  readObjects({ cap: AutoMovieArchetypeHat.part(choice) }, ({ site }) => {
     for (const [id, x] of [["grip", -0.077], ["leftBrim", 0.077]] as const) {
       const z = 0.154 * Math.sqrt(3) / 2;
       const point = cap.site(id);
@@ -90,16 +90,16 @@ test("an absent visor station leaves the crown and front contact without substit
     const outline = [{ turn: 30, reach: 0.8, rise: 0.75 }, { turn: 60, reach: 0.25, rise: 0 }];
     for (const pinch of [-1, 0.5, outline.length, 0x1_0000_0000]) {
       const choice = { style: "baseballCap", build: { outline, pinch } } as const;
-      const model = compiler.model.compile(Hat.create({ ...Hat.REFERENCE.baseballCap, ...choice }));
+      const model = compiler.model.compile(AutoMovieArchetypeHat.create({ ...AutoMovieArchetypeHat.REFERENCE.baseballCap, ...choice }));
       assert.ok(!model.success && model.value);
       const finding = [["pinch", pinch]];
       assert.deepEqual(model.errors.map(({ path, value }) => [path.split(".").at(-1), value]), finding);
       const kept = ["band", "crownTop", "frontBrim", "wear"];
       assert.deepEqual(model.value.model.affordances.map(({ id }) => id).sort(), kept);
-      const part = buildPart(compiler, Hat.part(choice));
+      const part = buildPart(compiler, AutoMovieArchetypeHat.part(choice));
       assert.deepEqual(part.told, finding);
       assert.deepEqual(part.sites, kept);
-      assert.ok(Math.abs(part.mass - Hat.REFERENCE.baseballCap.mass) <= 1e-9);
+      assert.ok(Math.abs(part.mass - AutoMovieArchetypeHat.REFERENCE.baseballCap.mass) <= 1e-9);
     }
   } finally {
     compiler.close();

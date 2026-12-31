@@ -11,6 +11,7 @@ import { loftSection } from "./loftSection";
 import { openLoftForms } from "./openLoftForms";
 import { orderLoft } from "./orderLoft";
 import { refineLoftRows } from "./refineLoftRows";
+import { splitLoftFloor } from "./splitLoftFloor";
 import { wallPatchForms } from "./wallPatchForms";
 
 /** The convex cells between the sections of a loft. A stretch without a volume is left out and told. */
@@ -55,11 +56,29 @@ export function loftForms(
     if (inner) inner = surfaces[1]!;
     else holes = surfaces.slice(1);
   }
+  const forms: IModelForm[] = [];
+  if (shape.floorThickness !== undefined) {
+    if (!inner || !shape.closed || count < 3) {
+      tell("floorThickness", "A floor needs a closed hollow wall.");
+      return forms;
+    }
+    let floor: IAutoMovieVector3[][];
+    try {
+      floor = splitLoftFloor(outer, inner, shape.floorThickness);
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      tell("floorThickness", error.message);
+      return forms;
+    }
+    // Fill only the cavity below the cut. Both copies of the interface
+    // share their vertices, including every intermediate curved row.
+    const plug = loftForms({ type: "loft", outer: floor }, (_, reason) => tell("floorThickness", reason));
+    for (const cell of plug) forms.push(cell);
+  }
   const open: IModelForm[] | null = inner
     ? null
     : openLoftForms(outer, holes, tell);
   if (open) return open;
-  const forms: IModelForm[] = [];
   const rows = inner
     ? []
     : outer.map((points) => {

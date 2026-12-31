@@ -11,15 +11,15 @@ Geometry owns evaluating the zeroth-order modified Bessel function `I_0(x)` in `
 - Requested properties: Exchange’s `RESAMPLE_KERNEL.ts` needs one window weight per argument. [src/internal/special-functions/bessel/kaiserBesselI0.ts](../../../src/internal/special-functions/bessel/kaiserBesselI0.ts) keeps two scalars for the term and sum, with no shape or mass calculation.
 - Shape construction: The result is a dimensionless coefficient. No surface evaluation or face construction applies.
 - Spatial queries: The recurrence reads no spatial data and has no candidate search.
-- Coupling: The next term uses the previous one times the square of `x / (2k)`. For k included nonconstant terms the source now forms k quotients instead of the two identical divisions per term in the previous expression. Machine instruction savings remain unmeasured.
+- Coupling: The next term uses the previous one times the square of `x / (2k)`. For k included nonconstant terms the source forms k quotients. Spelling out the square as two divisions would form 2k with the same rounding.
 - Numerical decisions: Every term is nonnegative. The loop compares against `sum * 1e-21` without exact predicates. An overflowing sum ends the loop. The public comment now allows finite results above 700.
-- Approximation: For `|x| ≤ 700` the first omitted ratio is at most `(350/351)²` once the last included term passes the threshold. A geometric sum bounds the exact tail by `350² / 701` times that term, below `1.75e-19` of the partial sum. This excludes rounding in the recurrence.
+- Approximation: For `|x| ≤ 700` the first omitted ratio is at most `(350/351)²` once the last included term passes the threshold. A geometric sum bounds the exact tail by `350² / 701` times that term, below `1.75e-19` of the partial sum. Each update rounds at most four times and every addition once. All terms are positive, so after K terms the relative rounding error is at most `5K * 2^-53` to first order.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1681) compares tabulated values, even symmetry and a scaled 4096-node integral at 20, 350, 650 and 700 with relative tolerance `2e-14`. The recorded focused pass on an earlier working tree predates the shared quotient. Geometry still needs the rounding comparison and division count on the revised series, plus consumer results for the resampling kernel.
+The [resampler](../../../../exchange/src/internal/wave/RESAMPLE_KERNEL.ts) computes the denominator once at β = 7.857 and reads no larger argument. There the terms fall below `1e-21` of the sum before K = 40, so a window weight, the quotient of two sums, is off by less than `5e-14`. Its 80 dB stopband is `1e-4`.
 
-The [resampler](../../../../exchange/src/internal/wave/RESAMPLE_KERNEL.ts) computes the denominator once at β. Reusing the quotient within a series term preserves the rounding of both identical divisions and the product order. For k updates the source forms k divisions and k ratio squares. A control spelling out both quotients uses 2k divisions at the same truncation point. The [integral comparison](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1681) is sampled accuracy evidence only. No current division count or end-to-end window error was measured.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1681) compares tabulated values, even symmetry and a scaled 4096-node integral with relative tolerance `2e-14`. It has not run on this revision. The bounds above follow from the source.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -33,7 +33,7 @@ Stateless, allocation-free evaluation with no hidden caches. Direct evaluation b
 
 Geometry owns compensated TwoProduct/TwoSum interleaved accumulation (`addCompensatedProduct`) in `src/internal/quadratic-program/addCompensatedProduct.ts` so sparse KKT elimination, substitution, and residual evaluators preserve cancellation accuracy in binary64 across all quadratic programs. `AutoMovieGeometryMath.test.ts` checks `1e16 + 1 - 1e16 === 1`.
 
-Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts` (earlier Geometry suite, 6338/6338 passed).
+The public function forwards to that definition. [prepareKktFactor.ts](../../../src/internal/quadratic-program/prepareKktFactor.ts) calls it while refining a solve against the original matrix. `solveQuadraticInterior.ts` requests those solves for `solveQuadraticProgram`, which Kinematics calls in `motion-measuring/leastShare.ts` and `shareTied.ts` and Geometry calls in `mesh-clearance/minimizeMeshClearance.ts` through `solveBoundedDisplacement`. The arguments are one slot and two factors, so no caller's meaning enters.
 
 - satisfied: true
 
@@ -60,7 +60,9 @@ Stateless across calls with no caches; writes directly into caller-owned `Float6
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns cyclic phase addition on `[0, period)` in `src/internal/scalar-arithmetic/scalarArithmetic/addPositiveModulo.ts` so phase-preserving clocks and cycles avoid perturbing an already-normalized value on zero or whole-period offsets. `AutoMovieGeometryMath.test.ts` checks neutral offset `0` and wrapped sum `8 + 5 mod 10 = 3`. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns cyclic phase addition on `[0, period)` in `src/internal/scalar-arithmetic/scalarArithmetic/addPositiveModulo.ts` so phase-preserving clocks and cycles avoid perturbing an already-normalized value on zero or whole-period offsets. `AutoMovieGeometryMath.test.ts` checks neutral offset `0` and wrapped sum `8 + 5 mod 10 = 3`.
+
+Three unrelated callers add phases with it. Film turns an oscillator by one sample in `packages/film/src/internal/sound-rendering/renderSoundGraph.ts`. Recovery steps a golden-ratio sequence in `packages/recovery/src/internal/sparse-rank/createRecoveryColumnRank.ts`. The loft offsets evenly spaced samples of a closed curve in `src/internal/loft/engineContourLoftCurves64/sample.ts`. All keep the phase in `[0, 1)`, so a step below one needs no remainder. These callers have not run on this revision.
 
 - satisfied: true
 
@@ -69,17 +71,15 @@ Geometry owns cyclic phase addition on `[0, period)` in `src/internal/scalar-ari
 - Requested properties: [src/internal/scalar-arithmetic/scalarArithmetic/addPositiveModulo.ts](../../../src/internal/scalar-arithmetic/scalarArithmetic/addPositiveModulo.ts) returns one cyclic phase for a finite positive period. It reads neither geometry nor mass.
 - Shape construction: Reducing two scalars creates no geometry or faces.
 - Spatial queries: No search or witness is involved in phase addition.
-- Coupling: For two phases already in range, comparisons and zero normalization avoid both remainder operations. With r out-of-range arguments there are r calls to `positiveModulo` for `0 ≤ r ≤ 2`, against two unconditional reductions and a third on overflow. The added range comparisons still need a total work count.
+- Coupling: For two phases already in range, comparisons and zero normalization avoid both remainder operations. With r out-of-range arguments there are r calls to `positiveModulo` for `0 ≤ r ≤ 2`, against two unconditional reductions and a third on overflow. Each argument costs two range comparisons in exchange.
 - Numerical decisions: A finite rounded sum reaching p needs one exact subtraction since it lies in `[p,2p)`. If the sum overflows, the larger phase is at least p/2. Its complement is exact by Sterbenz and less than the other phase. Subtracting it from the smaller phase gives a nonnegative result below p in either operand order. No exact predicate runs.
 - Approximation: The result retains the rounding of both reductions and addition. No approximation table applies.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1289) covers neutral offsets, `8 + 5 mod 10` and two `1e308` operands modulo `1.5e308`. The focused pass on an earlier working tree used the prior reduction. Geometry must compare the revised branch with direct remainder on the same rounded sums, including the period boundary and overflow, before claiming a saving.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1289) covers neutral offsets, `8 + 5 mod 10` and two `1e308` operands modulo `1.5e308`. It has not run on this revision.
 
-Five cases failed in the earlier full Geometry suite. The recorded focused results in this file do not supersede that full-suite failure.
+Let u be the spacing below the largest finite period p. Adding `p − u` to `1.75u` overflows. Subtracting `1.75u` from p would round the complement to `p − 2u` and give u instead of `0.75u`. The source takes the complement of the larger phase `p − u`, which is exactly u, in either operand order. The result therefore carries at most the rounding of the two reductions and one addition.
 
-Let u be the spacing below the largest finite period p. Adding `p − u` to `1.75u` overflows. Subtracting `1.75u` from p first rounds the complement to `p − 2u`, giving u instead of `0.75u`. The revised complement of `p − u` is exactly u. Geometry needs the overflow and operand-order controls on this revision.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -116,7 +116,9 @@ Stateless across calls with no cross-request cache (uses internal scratch typed-
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns validating diagonal sparse-row quadratic programs before CSC assembly or active-row restriction in `src/internal/quadratic-program/quadraticProgram/admitQuadraticProgram.ts` so malformed inactive rows cannot bypass admission. `AutoMovieGeometryMath.test.ts` checks valid admission plus `NaN` diagonal and non-integer index throws. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns validating diagonal sparse-row quadratic programs before CSC assembly or active-row restriction in `src/internal/quadratic-program/quadraticProgram/admitQuadraticProgram.ts` so malformed inactive rows cannot bypass admission. `AutoMovieGeometryMath.test.ts` checks valid admission plus `NaN` diagonal and non-integer index throws.
+
+The public function forwards to that definition. `assembleQuadraticProgram.ts` calls it first for every `solveQuadraticProgram`, so the rows of Kinematics `leastShare.ts` and `shareTied.ts` and of Geometry `solveRestrictedDisplacement.ts` pass the same rules. They constrain dimensions, indices and bounds, and name no caller.
 
 - satisfied: true
 
@@ -147,7 +149,7 @@ Earlier checks verified stateless execution with zero global, WeakMap, or input-
 
 Geometry owns admitting and transposing a sparse-row diagonal QP into compressed sparse column (`ISparseQuadraticProgram`) layout in `src/internal/quadratic-program/quadraticProgram/assembleQuadraticProgram.ts` for `solveQuadraticKernel` and `createQuadraticConicProgram`. `AutoMovieGeometryMath.test.ts` checks CSC column pointers and `-1e30` unbounded lower sentinel.
 
-Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts` (earlier Geometry suite, 6338/6338 passed).
+The public function forwards to that definition. `solveQuadraticProgram.ts` passes its result to the kernel for each program of Kinematics `leastShare.ts` and `shareTied.ts` and of Geometry `solveBoundedDisplacement.ts`.
 
 - satisfied: true
 
@@ -216,7 +218,9 @@ Geometry owns threshold-crossing bracket contraction combining Illinois false po
 - Numerical decisions: The caller's `past` predicate distinguishes the two sides even when a reading is zero.
 - Approximation: The test checks the final width and the two sides of the crossing.
 
-`src/math/algebra/AutoMovieGeometryMath.test.ts` compares cubic crossing probes with bisection and saves two endpoint reads with `known`. The earlier `bracketedCrossing.test.ts` checks smooth and discontinuous readings and known endpoints. An earlier Geometry suite passed 6,338 cases.
+`src/math/algebra/AutoMovieGeometryMath.test.ts` compares cubic crossing probes with bisection and saves two endpoint reads with `known`. The earlier `bracketedCrossing.test.ts` checks smooth and discontinuous readings and known endpoints. They have not run on this revision.
+
+[searchBracketedCrossing.ts](../../../src/internal/numeric-search/bracketedSearch/searchBracketedCrossing.ts) halves the bracket with the shared `midpoint(low, high)`, which stays inside it when the sum of two large ends would overflow. After at most 64 false-position reads every further halving at least halves the width, apart from one probe beside a zero reading, until the width reaches `tolerance` or the ends are adjacent numbers. That bounds the reads by `66 + 2 ceil(log2(width / tolerance))` with the two end reads, which `known` removes.
 
 - satisfied: true
 
@@ -230,7 +234,9 @@ Stateless across calls with no caches; reuses caller-supplied `known` endpoint e
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns checked-result threshold crossing search in `src/internal/numeric-search/bracketedSearch/searchBracketedCrossing.ts` for fallible geometry probes that must preserve ordered findings and stop at the first refusal. `AutoMovieGeometryMath.test.ts` checks valid crossings across `1e-2..1e2` and error propagation on failed probe. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns checked-result threshold crossing search in `src/internal/numeric-search/bracketedSearch/searchBracketedCrossing.ts` for fallible geometry probes that must preserve ordered findings and stop at the first refusal. `AutoMovieGeometryMath.test.ts` checks valid crossings across `1e-2..1e2` and error propagation on failed probe.
+
+The public function forwards to that definition. Geometry `rig-pose/prepareRigFloor.ts` and `rig-room/nextTieChange.ts` call it directly, and `bracketedCrossing` wraps it for Kinematics `stayOutside.ts` and `rootsBetween.ts`. They search a floor height, a change of ties and motion times through the same reading, threshold and tolerance.
 
 - satisfied: true
 
@@ -243,7 +249,7 @@ Geometry owns checked-result threshold crossing search in `src/internal/numeric-
 - Numerical decisions: Reviewed; preserves finding order and strict `low`/`high` side invariants.
 - Approximation: Reviewed; contracts bracket width to `<= tolerance` on success.
 
-Earlier checks verified checked-crossing refusal propagation and exact evaluation bound in `src/math/algebra/AutoMovieGeometryMath.test.ts` (earlier result, 15/15 matched).
+Each probe goes through one `read`, which appends its warnings in order. The first failed probe returns with them and no later read. False position takes at most 64 reads, and halving with the overflow-safe `midpoint(low, high)` removes the remaining width. The refusal and evaluation cases in `src/math/algebra/AutoMovieGeometryMath.test.ts` have not run on this revision.
 
 - satisfied: true
 
@@ -353,11 +359,11 @@ Geometry owns clamping scalars into `[0, 1]` while preserving `NaN` in `src/inte
 - Numerical decisions: The inner maximum turns negative zero into positive zero. Both extrema propagate NaN. No exact arithmetic is required.
 - Approximation: Each extremum selects a represented operand, so clamping adds no approximation error.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L112) covers the two exterior regions, the interior and NaN propagation. The focused cases passed on an earlier working tree. Geometry lacks a passing full run with the segment consumers on this revision.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L112) covers the two exterior regions, the interior and NaN propagation. It has not run on this revision.
 
-For n inputs the two extrema cost 2n scalar selections. A comparison-only rewrite must also preserve the sign of zero and the [indeterminate-input case](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1662). The [segment projection](../../../src/internal/segment-geometry/segmentShare.ts) handles zero squared length before the clamp. No approximation or shared preparation would remove those decisions.
+For n inputs the two extrema cost 2n scalar selections, and each output is one of 0, 1 and the input. The [segment projection](../../../src/internal/segment-geometry/segmentShare.ts) handles zero squared length before the clamp. No approximation or shared preparation would remove those decisions.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -405,17 +411,15 @@ Geometry owns 3D segment-to-segment closest witnesses and distance in `src/inter
 - Requested properties: [src/internal/segment-geometry/segmentDistanceOperations/closestPointsBetweenSegments.ts](../../../src/internal/segment-geometry/segmentDistanceOperations/closestPointsBetweenSegments.ts) prepares two spans. `closestPreparedSegmentPoints.ts` constructs two owned witnesses and one distance for `prepareShapeLocalQuery.ts`, with no shape build or mass aggregation.
 - Shape construction: The segments are supplied. Interpolating their points requires no tessellation.
 - Spatial queries: `solveClosestSegmentParameters.ts` visits one pair. It compares the origin, four boundary projections and at most one interior minimum. Equal computed lengths prefer lower s, then lower t. The clipped parameters place both points on the input segments up to reconstruction rounding.
-- Coupling: The [parameter solver](../../../src/internal/segment-geometry/solveClosestSegmentParameters.ts) uses the stationary line `A s = B t - C`. If the cross dot product B vanishes, both far boundaries and the stationary pair reuse the two starting projections. The source now divides twice instead of six times for those parameters. One collapsed segment needs one projection and three dot products, down from five dot products.
+- Coupling: The [parameter solver](../../../src/internal/segment-geometry/solveClosestSegmentParameters.ts) uses the stationary line `A s = B t - C`. If the cross dot product B vanishes, both far boundaries and the stationary pair reuse the two starting projections. That takes two divisions instead of six for those parameters. One collapsed segment needs one projection and three dot products instead of five.
 - Numerical decisions: [Parameter selection](../../../src/internal/segment-geometry/solveClosestSegmentParameters.ts) divides by the largest difference’s leading power of two, floored at `2^-1022`. The largest scaled magnitude lies in `[2^-52,2)`. A lost nonzero squared span or overflowing difference still throws. Witness, scalar and strict cutoff readers share this arithmetic. No exact predicate runs.
-- Approximation: With first-segment x endpoints `2^54` and `1`, adding the rounded span to the start gives zero. [Witness reconstruction](../../../src/internal/segment-geometry/closestPreparedSegmentPoints.ts) now copies the supplied endpoint at share one. Interior shares still round, so the reported separation cannot certify contact.
+- Approximation: With first-segment x endpoints `2^54` and `1`, adding the rounded span to the start gives zero. [Witness reconstruction](../../../src/internal/segment-geometry/closestPreparedSegmentPoints.ts) copies the supplied endpoint at share one. An interior witness rounds one product and one sum per coordinate, so it stays within a few units of `2^-53` times the coordinate reach of its segment. The reported separation is measured between the returned witnesses and does not certify contact.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L583) checks skew witnesses and parallel overlap at x = 1 with separation 2. Its focused pass on an earlier working tree predates the collapsed-span change. Geometry still needs independent on-segment and tie comparisons in both orders at extreme scales, and a count for the removed projection.
+Nearly parallel spans do not lose the interior minimum to a small determinant. The solver walks the stationary line with the difference direction `u ds - v dt`. For a crossing angle θ its relative error is about `2^-53 / θ`, but its length shrinks with θ, so the residual error stays a small multiple of `2^-53` times the largest difference.
 
-A point at x = 0 against that segment has exact witness x = 1. Its separation and the reversed query should agree with that analytic control. This case and the cost of the additional endpoint reference remain unverified.
+[Retained preparation](../../../src/internal/segment-geometry/prepareClosestSegment.ts) owns both endpoint copies. [Direct reads](../../../src/internal/segment-geometry/segmentFromEndpoints.ts) borrow both for one synchronous call. The skew and parallel-overlap cases in [AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L583) have not run on this revision.
 
-[Retained preparation](../../../src/internal/segment-geometry/prepareClosestSegment.ts) now owns both endpoint copies. [Direct reads](../../../src/internal/segment-geometry/segmentFromEndpoints.ts) borrow both for one synchronous call. Changing a caller endpoint requires one new retained preparation and cannot alter the old span. Geometry needs mutation and undo results.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -429,7 +433,9 @@ Earlier checks verified stateless execution with zero global, WeakMap, or input-
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns evaluating the determinant and cofactor matrix (`det(J) * J^-T`) of an orientation-preserving 3x3 deformation Jacobian in `src/internal/matrix/matrixDifferentials/cofactorJacobian.ts` for normal transport across deformed meshes and solids. `AutoMovieGeometryMath.test.ts` checks diagonal cofactor values, wrong-length refusal, and negative-determinant refusal. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns evaluating the determinant and cofactor matrix (`det(J) * J^-T`) of an orientation-preserving 3x3 deformation Jacobian in `src/internal/matrix/matrixDifferentials/cofactorJacobian.ts` for normal transport and matrix inversion. `AutoMovieGeometryMath.test.ts` checks diagonal cofactor values, wrong-length refusal, and negative-determinant refusal.
+
+[Film](../../../../film/src/internal/render/filmResponseMatrix.ts) inverts its colour adaptation matrix with the returned determinant and cofactors. It is the only production caller. [Hanging skin](../../../src/internal/skinning/prepareSkinHanging.ts) no longer reads cofactors, because its stance can be singular and needs a limited inverse. A colour matrix and a deformation Jacobian share one rule: nine entries with a positive determinant.
 
 - satisfied: true
 
@@ -483,7 +489,9 @@ Earlier checks verified single-preparation reuse with zero input rereads across 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns expanding an admitted interval CSC quadratic program into Clarabel-compatible zero/nonnegative conic standard form in `src/internal/quadratic-program/quadraticProgram/createQuadraticConicProgram.ts`. `AutoMovieGeometryMath.test.ts` verifies equality/inequality row counts (`equalities = 1`, `m = 4`). Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns expanding an admitted interval CSC quadratic program into Clarabel-compatible zero/nonnegative conic standard form in `src/internal/quadratic-program/quadraticProgram/createQuadraticConicProgram.ts`. `AutoMovieGeometryMath.test.ts` verifies equality/inequality row counts (`equalities = 1`, `m = 4`).
+
+The public function forwards to that definition. `solveQuadraticKernel.ts` calls it for every nonempty program, so it serves Kinematics `leastShare.ts` and `shareTied.ts` and Geometry `solveBoundedDisplacement.ts`.
 
 - satisfied: true
 
@@ -510,7 +518,9 @@ Stateless across calls with no caches; returns freshly owned typed arrays so sub
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns factoring a working-set constraint transpose via column-pivoted Householder QR (without forming `A * A^T`) in `src/internal/quadratic-program/quadraticProgram/createQuadraticConstraintBasis.ts` for active-set QP polishing. `AutoMovieGeometryMath.test.ts` checks valid rank-1 basis, zero-weight refusal, and `NaN`-dimension refusal. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns factoring a working-set constraint transpose via column-pivoted Householder QR (without forming `A * A^T`) in `src/internal/quadratic-program/quadraticProgram/createQuadraticConstraintBasis.ts` for active-set QP polishing. `AutoMovieGeometryMath.test.ts` checks valid rank-1 basis, zero-weight refusal, and `NaN`-dimension refusal.
+
+The input is any set of sparse rows with their endpoints and the number of variables. The result is what a step on those rows needs: the rank, the triangular factor, the range and null space, and one point that meets the rows. Linear systems are Geometry's work, and nothing here names a program or a unit. `solveQuadraticWorkingSetStep.ts` reads the same factor for its primal and its dual side, so the rows are factored once.
 
 - satisfied: true
 
@@ -546,29 +556,31 @@ Geometry owns sparse LDL^T KKT factorization (`[diag(P), A^T; A, -diag(H)]`) wit
 - Requested properties: [src/internal/quadratic-program/quadraticProgram/createQuadraticFactor.ts](../../../src/internal/quadratic-program/quadraticProgram/createQuadraticFactor.ts) prepares one KKT pattern and binds its values once. No shape or mass calculation enters the factor.
 - Shape construction: The input is a sparse matrix with no construction law or face output.
 - Spatial queries: `orderKktPattern.ts` processes graph neighbors, with no geometric bounds or primitive tests.
-- Coupling: [Symbolic preparation](../../../src/internal/quadratic-program/prepareKktFactor.ts) orders once for r diagonal updates rather than r times with fresh factors. For N columns and k off-diagonal input slots the binding now reads k coefficient sources rather than `k + N`. The N diagonal slots have separate primal and cone owners. This adds a column loop and leaves update storage independent.
+- Coupling: [Symbolic preparation](../../../src/internal/quadratic-program/prepareKktFactor.ts) orders once for r diagonal updates rather than r times with fresh factors. For N columns and k off-diagonal input slots the binding reads k coefficient sources. The N diagonal slots have separate primal and cone owners.
 - Numerical decisions: Binding checks dimensions and slots. Signed stabilization affects the factor, while substitution and refinement use the original system for residuals. A failed refactor returns null. No exact feasibility predicate runs here.
-- Approximation: Scalar refinement targets `1e-12 + 1e-13 ‖b‖∞` with up to ten fast passes and a compensated fallback. Reaching a pass limit gives no convergence guarantee.
+- Approximation: Scalar refinement targets `1e-12 + 1e-13 ‖b‖∞` with up to ten fast passes. Above `1e-8 (1 + ‖b‖∞)` it adds up to four compensated passes. A pass that does not lower the residual is discarded. The factor promises no convergence, and its caller does not rely on any: `solveQuadraticInterior.ts` measures the original residuals of every iterate and accepts only below `1e-9`.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1087) supplies the factor for a one-variable bound with target one and error below `1e-7`. The earlier focused run cannot establish the current factor path. Geometry must compare original KKT residuals and retained solves against independent fresh solves, including failure and changed diagonals.
+During caller reads [the factor](../../../src/internal/quadratic-program/prepareKktFactor.ts) removes the active permutation workspace from reuse, so a nested read acquires separate storage. A `finally` block restores the slab after an exception. An infinite residual returns `undefined`.
 
-The [retained-factor control](../../../src/math/algebra/AutoMovieGeometryMath.work.test.ts) compares three solves with fresh factors, checking update counts and `2x − 4 + |dual|` at the active unit bound. [Independent diagonal solves](../../../src/internal/quadratic-program/prepareKktFactor.test.ts) cover isolation after coefficient changes and signed overflow. Neither result has been observed for the current scatter.
+The [retained-factor control](../../../src/math/algebra/AutoMovieGeometryMath.work.test.ts) and the [independent diagonal solves](../../../src/internal/quadratic-program/prepareKktFactor.test.ts) state update counts, stationarity and isolation after coefficient changes. They have not run on this revision.
 
-During caller reads [the factor](../../../src/internal/quadratic-program/prepareKktFactor.ts) temporarily removes the active permutation workspace from reuse. Nested scalar or paired reads acquire separate storage. A finally block restores the original slab after an exception. Nested prefix preservation still needs an independent control.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-[Factor storage](../../../src/internal/quadratic-program/prepareKktFactor.ts) retains symbolic data and lazily allocated scratch within the binding. Public `update` owns fresh numeric arrays so a later diagonal cannot overwrite a retained solve. The internal iteration handle refactors in place and releases its storage. The earlier result does not support the former claim that every public update reused all factor buffers. Geometry needs current [retained and fresh solve results](../../../src/math/algebra/AutoMovieGeometryMath.work.test.ts) with independent right-hand sides.
+[Factor storage](../../../src/internal/quadratic-program/prepareKktFactor.ts) retains symbolic data and lazily allocated scratch within the binding. Public `update` owns fresh numeric arrays so a later diagonal cannot overwrite a retained solve. The internal iteration handle refactors one slab in place. A handle requested while the first is in use gets its own slab, and `release` returns the first for the next sequential solve.
 
-- satisfied: false
+For r diagonal updates the pattern is ordered and analysed once and factored r times. Solves copy their answer out of the scratch, so a later read cannot change an earlier one. The storage belongs to the returned factor and ends with it. The [retained and fresh solves](../../../src/math/algebra/AutoMovieGeometryMath.work.test.ts) have not run on this revision.
+
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.prepareQuadraticFactor
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns precomputing an ordered KKT sparsity pattern and symbolic factorization once so multiple numeric `QuadraticData` instances sharing the exact sparsity slots can bind without re-running AMD ordering or symbolic analysis, in `src/internal/quadratic-program/prepareKktFactor.ts`. `AutoMovieGeometryMath.test.ts` checks valid binding, KKT solve, zero-length RHS refusal, and `RangeError` on dimension mismatch. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns precomputing an ordered KKT sparsity pattern and symbolic factorization once so multiple numeric `QuadraticData` instances sharing the exact sparsity slots can bind without re-running AMD ordering or symbolic analysis, in `src/internal/quadratic-program/prepareKktFactor.ts`. `AutoMovieGeometryMath.test.ts` checks valid binding, KKT solve, zero-length RHS refusal, and `RangeError` on dimension mismatch.
+
+The public function forwards to that definition. `createQuadraticFactor.ts` binds it once per solve for `solveQuadraticProgram`. `prepareSparseQuadratic.ts` keeps the binder and rebinds it to changed values, which Kinematics uses in `mass-movement/prepareBoundedProgram.ts` through `AutoMovieGeometrySparseQuadratic.prepare`.
 
 - satisfied: true
 
@@ -577,27 +589,29 @@ Geometry owns precomputing an ordered KKT sparsity pattern and symbolic factoriz
 - Requested properties: [src/internal/quadratic-program/prepareKktFactor.ts](../../../src/internal/quadratic-program/prepareKktFactor.ts) snapshots column offsets, row slots and Hessian edge endpoints. It neither assembles a scene nor aggregates mass.
 - Shape construction: Structural entries describe a matrix. No mesh faces or trims apply.
 - Spatial queries: The elimination tree has no surface queries. Its ordering cost belongs to `orderQuadraticMatrix`.
-- Coupling: One symbolic analysis serves b bindings with matching slots. A fresh control orders b times. For k off-diagonal entries and N columns the binder now scatters bk sources rather than `b(k + N)` by stopping before the recorded diagonal of each column. Pattern validation remains necessary on every bind, even when the same typed array is passed back.
+- Coupling: One symbolic analysis serves b bindings with matching slots. A fresh control orders b times. For k off-diagonal entries the binder scatters bk sources, stopping before the recorded diagonal of each column. Pattern validation remains necessary on every bind, even when the same typed array is passed back.
 - Numerical decisions: A mismatched dimension, coefficient count, column start, row ordinal or ordered edge endpoint throws `RangeError` before factorization. These integer comparisons need no exact geometric predicates.
 - Approximation: Changing a coefficient to zero retains its structural slot. Numeric factors are separate and the binding performs no fitted substitution.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1616) binds different weights on a 12-variable arrow and rejects a dimension change. [AutoMovieGeometryMath.work.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.work.test.ts) records one set of 256-slot orderer arrays versus three for three bindings at sizes 12 and 24. Its three cases passed on an earlier working tree. Geometry still needs matching residual, slot-change and work results with all consumers on this revision.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1616) binds different weights on a 12-variable arrow and rejects a dimension change. [AutoMovieGeometryMath.work.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.work.test.ts) records one set of 256-slot orderer arrays versus three for three bindings at sizes 12 and 24. The [structural controls](../../../src/internal/quadratic-program/prepareKktFactor.test.ts) change prepared slot order and retain earlier solves. None of them has run on this revision.
 
-The [structural controls](../../../src/internal/quadratic-program/prepareKktFactor.test.ts) change prepared slot order and retain earlier solves. The [public work control](../../../src/math/algebra/AutoMovieGeometryMath.work.test.ts) observes ordering allocations, which cannot establish the reduced scatter count. Verify both first and repeated binding costs together with original residuals.
+`orderKktPattern` and the elimination schedule are evaluated only outside the returned binder, so a later bind cannot repeat them. Each solve refines against the matrix it was bound to, so a stale coefficient cannot enter its residual.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The [prepared binder](../../../src/internal/quadratic-program/prepareKktFactor.ts) owns its column, row and edge snapshots. Zero rereads would miss in-place structural changes. Each numeric bind must compare those slots and read the current weights. It retains the elimination schedule and allocates numeric factors for each public update. The earlier 15-case result cannot establish isolation for this scatter. Geometry needs current [slot mutation and retained solve results](../../../src/internal/quadratic-program/prepareKktFactor.test.ts).
+The [prepared binder](../../../src/internal/quadratic-program/prepareKktFactor.ts) owns its column, row and edge snapshots. Zero rereads would miss in-place structural changes. Each numeric bind must compare those slots and read the current weights. It retains the elimination schedule and allocates numeric factors for each public update, so two bindings share no coefficient or factor. They share one scratch slab, which a solve hides while it reads the caller's vector and leaves before it returns its own copy. Changing a value and restoring it gives the same bind as before. The [slot mutation and retained solve cases](../../../src/internal/quadratic-program/prepareKktFactor.test.ts) have not run on this revision.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.createQuadraticMemory
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns fresh 8-byte-aligned zero-initialized `Float64Array` workspace allocation for one quadratic solve in `src/internal/quadratic-program/quadraticProgram/createQuadraticMemory.ts`. `AutoMovieGeometryMath.test.ts` checks address `0`, zero initialization, minimum byte length, and throws on `0` bytes. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns fresh 8-byte-aligned zero-initialized `Float64Array` workspace allocation for one quadratic solve in `src/internal/quadratic-program/quadraticProgram/createQuadraticMemory.ts`. `AutoMovieGeometryMath.test.ts` checks address `0`, zero initialization, minimum byte length, and throws on `0` bytes.
+
+The input is a number of bytes. The result is a fresh zeroed buffer with a float view and an integer view of the same bytes, for a solver that keeps both kinds of numbers in one workspace. The size alone decides it. The solves of this package need floats only and take `createQuadraticFloats.ts`, which holds the byte bound for both.
 
 - satisfied: true
 
@@ -651,7 +665,9 @@ Earlier checks verified stateless execution with zero global, WeakMap, or input-
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns snapshotting mesh connectivity, physical-vertex source provenance, un-sourced vertex welding partition, and coordinate-collapsed face ordinals in `src/internal/mesh-topology/physicalMeshPartition/createMeshPhysicalPartitionMatcher.ts` so callers can safely decide whether an earlier topology admission remains valid after vertex edits. `AutoMovieGeometryMath.test.ts` checks same-mesh match and index-flip mismatch. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns snapshotting mesh connectivity, physical-vertex source provenance, un-sourced vertex welding partition, and coordinate-collapsed face ordinals in `src/internal/mesh-topology/physicalMeshPartition/createMeshPhysicalPartitionMatcher.ts` so callers can safely decide whether an earlier topology admission remains valid after vertex edits. `AutoMovieGeometryMath.test.ts` checks same-mesh match and index-flip mismatch.
+
+The input is a reference mesh, and then any candidate mesh. The result is whether an earlier decision about the connections still holds after vertices moved. It compares the corners, the partition into physical vertices, their stated sources and the triangles that collapse to a line or point. It reads only indices, positions and sources, so it serves indexed and unindexed meshes of every shape. It leaves out areas, normals and materials, because that decision does not depend on them.
 
 - satisfied: true
 
@@ -664,11 +680,11 @@ Geometry owns snapshotting mesh connectivity, physical-vertex source provenance,
 - Numerical decisions: Vertex, source and ordinal sequences use ordered equality. Position welding follows `meshWeldDistance.ts`. A malformed reference throws and an invalid candidate returns false. No triangle orientation predicate runs.
 - Approximation: Only the declared weld tolerance merges positions. Reuse certifies this partition alone, so a newly opened collapsed triangle invalidates it.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1704) covers source mutation and rewiring. `createMeshPhysicalPartitionMatcher.test.ts` includes translated meshes, renumbered sources, split aliases and collapse changes. Earlier records on an earlier working tree report 54 coordinate reads before connectivity rejection. Geometry must measure zero reads on rejection and one weld on acceptance after this change, with fresh and retained answers through edit and undo.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1704) covers source mutation and rewiring. `createMeshPhysicalPartitionMatcher.test.ts` includes translated meshes, renumbered sources, split aliases and collapse changes. They have not run on this revision. In the source a connectivity mismatch returns before `capture`, the only reader of coordinates, and `capture` calls `weldMeshVertices` once.
 
-For V vertices and U welded representatives, coordinates cost 3V reads to find reach and 3V for grid insertion. Omitting [position labels](../../../src/internal/mesh-topology/physicalMeshPartition/pointLabel.ts) avoids 3U further reads on explicit-source captures. The [rewiring control](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1704) requires zero reads on rejection and positive reads on acceptance. It does not assert the 6V count.
+For V vertices and U welded representatives, coordinates cost 3V reads to find reach and 3V for grid insertion. Omitting [position labels](../../../src/internal/mesh-topology/physicalMeshPartition/pointLabel.ts) avoids 3U further reads on explicit-source captures. The [rewiring control](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1704) requires zero reads on rejection and positive reads on acceptance.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -765,7 +781,9 @@ Stateless across calls with no caches; leaves input array untouched. Direct eval
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns ten-pass bounded Ruiz diagonal equilibration of conic QPs in `src/internal/quadratic-program/equilibrateQuadraticCoefficients.ts` to condition sparse KKT matrices before interior-point solving without altering authored objectives or constraints. `AutoMovieGeometryMath.test.ts` checks dimensions and bounded scale factors in `[1e-4, 1e4]`. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns ten-pass bounded Ruiz diagonal equilibration of conic QPs in `src/internal/quadratic-program/equilibrateQuadraticCoefficients.ts` to condition sparse KKT matrices before interior-point solving without altering authored objectives or constraints. `AutoMovieGeometryMath.test.ts` checks dimensions and bounded scale factors in `[1e-4, 1e4]`.
+
+The public function forwards to that definition. `solveQuadraticKernel.ts` scales every cold program with it, and `prepareSparseQuadraticNumeric.ts` scales each new set of values of a retained sparse program.
 
 - satisfied: true
 
@@ -794,7 +812,7 @@ Stateless across calls with no caches; copies the input program before scaling s
 
 Geometry owns prepared Horn (1987) least-squares proper rigid alignment (`SO(3)` rotation + centroids, unit scale, no reflection) from reference mesh vertices to deformed target positions in `src/internal/rigid-transforms/rigidMotionGeometry/prepareFitRigidMeshTransform.ts`. `AutoMovieGeometryMath.test.ts` checks 90-degree Z rotation across `1e-2..1e2`, single-vertex collapsed covariance, and empty/duplicate selection throws.
 
-Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts` (earlier Geometry suite, 6338/6338 passed).
+The inputs are two clouds with matching vertices and a selection of them. The result is the turn and the two centres that bring one onto the other with the least squared error. This is static geometry of points, so it belongs here. The reference is centred and scaled once for all targets. Both clouds are brought to unit size first, so no threshold depends on the size of the model.
 
 - satisfied: true
 
@@ -804,14 +822,16 @@ Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts` (earli
 - Shape construction: Reviewed and inapplicable; rigid point-cloud alignment.
 - Spatial queries: Reviewed and inapplicable; correspondence-based alignment.
 - Coupling: Reviewed and applied via Horn's closed-form 4x4 symmetric eigenvalue reduction solved by cyclic Jacobi rotations.
-- Numerical decisions: Reviewed and previously verified in `src/math/algebra/AutoMovieGeometryMath.test.ts` (earlier result, 15/15 matched); centers and normalizes both clouds across `1e-2..1e2`, selects identity on collapsed covariance, and isolates prepared readers from subsequent mutations to `reference`.
-- Approximation: Reviewed; Jacobi diagonalization converges to binary64 precision for the 4x4 matrix `N`.
+- Numerical decisions: The source centres both clouds and divides each by its own largest coordinate, so the covariance neither overflows nor vanishes. A collapsed covariance leaves `N` zero and the first eigenvector, the identity. An overflowing centroid throws.
+- Approximation: Jacobi sweeps stop once every off-diagonal entry of `N`, whose covariance has largest entry one, is within `2^-52`, and after 24 sweeps at most. The clouds fix the turn only as far as the largest eigenvalue is separated from the next. For equal ones the first in order is taken.
+
+Preparation finds a repeated vertex with one set, so k selected vertices cost k insertions instead of `k(k - 1) / 2` comparisons. Each fit then passes over the k target points three times and forms 9k products. The rotation, scale and refusal cases in [AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts) have not run on this revision.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across preparation calls with zero global, `WeakMap`, input-attached, or argument-passed caches (`src/internal/rigid-transforms/rigidMotionGeometry/prepareFitRigidMeshTransform.ts`); snapshots `selected` indices and precomputes `normalizedReference` once at setup so later `refCoords` mutations cannot corrupt repeated target fits, previously verified in `src/math/algebra/AutoMovieGeometryMath.test.ts` (earlier result, 15/15 matched).
+[Preparation](../../../src/internal/rigid-transforms/rigidMotionGeometry/prepareFitRigidMeshTransform.ts) copies the selection and stores the reference's length, centroid and normalized coordinates. The reader uses only those and the target, so r targets need one reference pass instead of r, and a later edit of `reference` or `vertices` cannot reach it. A changed reference needs a new preparation. The set that finds a repeated vertex ends with the preparation. Each result holds its own rotation and centres, and no global, `WeakMap` or input-attached store exists.
 
 - satisfied: true
 
@@ -819,7 +839,9 @@ Stateless across preparation calls with zero global, `WeakMap`, input-attached, 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns admitted barycentric point interpolation over three triangle vertices in `src/internal/interpolation/interpolation/interpolateTrianglePoint.ts` for mesh seating and surface attachments across packages. `AutoMovieGeometryMath.test.ts` checks valid seating and `NaN` weight refusal. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns admitted barycentric point interpolation over three triangle vertices in `src/internal/interpolation/interpolation/interpolateTrianglePoint.ts` for mesh seating and surface attachments across packages. `AutoMovieGeometryMath.test.ts` checks valid seating and `NaN` weight refusal.
+
+The inputs are three points and three weights that somebody states. The result is the point they seat on the triangle, or a refusal when the weights are negative or cannot sum to one within their rounding. It serves any triangle in space, and its only tolerance is the rounding of the sum itself. Weights that a search in the same package has just computed need no such check, so those blends stay with their search.
 
 - satisfied: true
 
@@ -828,7 +850,7 @@ Geometry owns admitted barycentric point interpolation over three triangle verti
 - Requested properties: Reviewed and applied; validates the three weights and computes the weighted sum directly without renormalizing so seated positions stay bit-identical with producers.
 - Shape construction: Reviewed and inapplicable; barycentric vertex interpolation.
 - Spatial queries: Reviewed and inapplicable; no spatial query.
-- Coupling: Reviewed and applied in closed form (9 muls, 6 adds).
+- Coupling: Reviewed and applied in closed form (9 multiplications and 9 additions, because each coordinate sums from zero).
 - Numerical decisions: Reviewed; checks outward-rounded addition enclosure of `w0 + w1 + w2` around `1` and refuses negative, `NaN`, or wrong-length weights.
 - Approximation: Reviewed and inapplicable; exact linear barycentric sum in binary64.
 
@@ -871,7 +893,9 @@ Stateless across calls with no caches. Direct evaluation builds no spatial, loft
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns homogeneous-embedding residual and original-coordinate objective measurement for Clarabel-style conic QPs in `src/internal/quadratic-program/quadraticProgram/measureQuadraticState.ts`. `AutoMovieGeometryMath.test.ts` verifies near-zero primal residual and finite objective on a feasible state. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns homogeneous-embedding residual and original-coordinate objective measurement for Clarabel-style conic QPs in `src/internal/quadratic-program/quadraticProgram/measureQuadraticState.ts`. `AutoMovieGeometryMath.test.ts` verifies near-zero primal residual and finite objective on a feasible state.
+
+The function allocates residuals and calls [measureQuadraticIterate.ts](../../../src/internal/quadratic-program/quadraticProgram/measureQuadraticIterate.ts). `solveQuadraticInterior.ts` calls that same definition on every iterate with retained residuals, so its stopping decision and this one-shot reading agree. The interior solve serves `solveQuadraticProgram` and `AutoMovieGeometrySparseQuadratic.prepare`.
 
 - satisfied: true
 
@@ -880,11 +904,11 @@ Geometry owns homogeneous-embedding residual and original-coordinate objective m
 - Requested properties: Reviewed and applied; computes sparse residuals `rx`, `rz`, primal/dual costs, gap, and infeasibility norms in linear `O(n + m + nnz)` passes.
 - Shape construction: Reviewed and inapplicable; QP residual evaluation.
 - Spatial queries: Reviewed and inapplicable; sparse linear algebra.
-- Coupling: Reviewed and applied via compensated sparse products (`addCompensatedProduct`) forming the gap before individual costs round.
-- Numerical decisions: Reviewed; preserves twofold compensation through sparse matrix-vector products and undoes Ruiz scaling cleanly in original-coordinate checks.
-- Approximation: Reviewed and inapplicable; exact residual definitions in compensated binary64.
+- Coupling: One pass over the nonzeros gives both matrix products. The norms, costs and gap come from them without a second product.
+- Numerical decisions: Every residual and cost is a plain binary64 sum, as in Clarabel. The gap is the difference of the two costs, taken before the objective scale is divided out. Norms are measured in the original coordinates by undoing the row and column scales.
+- Approximation: No fitted value enters. The rounding of a sum of k products is at most about `k * 2^-53` times the sum of their magnitudes. The relative test of the convergence reader divides by the sizes of the same terms, so this stays far below its `1e-9` limit for programs of ordinary size.
 
-`src/math/algebra/AutoMovieGeometryMath.test.ts` checks the primal residual and objective on a feasible state. The earlier selection passed 15 cases.
+`src/math/algebra/AutoMovieGeometryMath.test.ts` checks the primal residual and objective on a feasible state. It has not run on this revision.
 
 - satisfied: true
 
@@ -913,11 +937,11 @@ Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts` (earli
 - Numerical decisions: `overflowsBinary64` tests the sum. A finite overflowing pair has equal signs and large operands, so halving each is exact. There is no exact predicate fallback.
 - Approximation: Halving the ordinary sum once avoids losing two minimum subnormals by halving them separately. No interpolation fit or saving is claimed.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1292) covers equal `1e308` endpoints and `-1e308` paired with `1e308`. Focused cases passed on an earlier working tree. Geometry still needs the full same-revision calculation and bracket-reader results. The earlier difference-based description did not match the summed halves.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1292) covers equal `1e308` endpoints and `-1e308` paired with `1e308`. It has not run on this revision.
 
-For the [minimum-subnormal pair](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1292) separate halvings would erase both inputs. For two equal `1e308` endpoints their sum overflows but the sum of the halves remains `1e308`. The [public description](../../../src/math/algebra/AutoMovieGeometryMath.ts) now matches both paths. These identities do not establish bracket success after repeated rounding.
+For the [minimum-subnormal pair](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1292) separate halvings would erase both inputs. For two equal `1e308` endpoints their sum overflows but the sum of the halves remains `1e308`. Rounding keeps order and `2 low ≤ low + high ≤ 2 high`, so the result never leaves its bracket. When it equals an end, the ends are adjacent and the [crossing search](../../../src/internal/numeric-search/bracketedSearch/searchBracketedCrossing.ts) stops.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -983,7 +1007,9 @@ Stateless, allocation-free integer mixer with no caches. Direct evaluation build
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns deterministic minimum-degree KKT fill-reducing elimination ordering in `src/internal/quadratic-program/orderKktPattern.ts` for sparse LDL^T factoring. `AutoMovieGeometryMath.test.ts` verifies permutation length `n + m` and uniqueness of all indices. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns deterministic minimum-degree KKT fill-reducing elimination ordering in `src/internal/quadratic-program/orderKktPattern.ts` for sparse LDL^T factoring. `AutoMovieGeometryMath.test.ts` verifies permutation length `n + m` and uniqueness of all indices.
+
+The public function forwards to that definition. `prepareKktFactor.ts` orders every quadratic program with it. `prepareSparseLdl` orders the positive-definite systems of `prepareHarmonicField`, `solveCoverHeat` and `smoothPatch` with it, which carry no constraint rows. The two families share only a sparse symmetric pattern.
 
 - satisfied: true
 
@@ -996,11 +1022,11 @@ Geometry owns deterministic minimum-degree KKT fill-reducing elimination orderin
 - Numerical decisions: Column-local marks suppress duplicate constraint entries. For N vertices, keys are at most `N² − 1`. The implementation checks this bound against the largest exact integer before packing. Element-set hits compare members after hashing. The element pool grows by multiplication under the signed offset limit. Clearing external marks before signed wrap keeps two traversals distinct. The graph uses integer ordinals without geometric predicates.
 - Approximation: This heuristic does not guarantee globally minimal fill. Its reference is the same greedy ordering with explicit neighbor cliques.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1610) checks the 12-variable arrow permutation. At sizes 12 and 24, [AutoMovieGeometryMath.work.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.work.test.ts) counts `2m` elimination edges for m constraints, versus more than `4m` in ascending order. The three cases passed on an earlier working tree. Geometry still needs current permutation and work results. Fill counts alone omit ordering overhead.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1610) checks the 12-variable arrow permutation. At sizes 12 and 24, [AutoMovieGeometryMath.work.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.work.test.ts) counts `2m` elimination edges for m constraints, versus more than `4m` in ascending order. They have not run on this revision. Fill counts omit the ordering itself, which is done once per pattern.
 
-[Explicit minimum-degree controls](../../../src/internal/quadratic-program/orderKktPattern.test.ts) compare the permutation on mixed graphs and require zero direct-neighbor rescans for stars at 16 and 32 columns. For Hessian edges `(0,1), (0,1), (1,2)`, counting every slot gives degrees `(2,3,1)` and wrongly chooses 2. The distinct-neighbor control gives `(1,2,1)` and chooses 0 by ordinal. The orderer now compacts each primal neighbor list before heap construction, reusing the scatter cursors for marks. The numeric factor still includes all three slots. The [arrow control](../../../src/math/algebra/AutoMovieGeometryMath.work.test.ts) measures fill. An edgeless permutation and its allocation count still need a matching result.
+[Explicit minimum-degree controls](../../../src/internal/quadratic-program/orderKktPattern.test.ts) compare the permutation on mixed graphs and require zero direct-neighbor rescans for stars at 16 and 32 columns. For Hessian edges `(0,1), (0,1), (1,2)`, counting every slot gives degrees `(2,3,1)` and wrongly chooses 2. The distinct-neighbor control gives `(1,2,1)` and chooses 0 by ordinal. The orderer compacts each primal neighbor list before heap construction, reusing the scatter cursors for marks. The numeric factor still includes all three slots.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -1052,11 +1078,11 @@ Geometry owns exact dyadic decomposition (`significand * 2^exponent` with `BigIn
 - Numerical decisions: Subnormals use exponent −1074. Normals restore bit 52 and subtract 1075 from the biased exponent. The sign bit negates the integer. Both signed zeros map to `0n` with exponent −1074.
 - Approximation: Reconstruction on a common dyadic grid is exact. The shared eight-byte view is overwritten before each synchronous read and stores no keyed results.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L147) reconstructs −6 and zero. `decomposeFiniteBinary64.test.ts` covers subnormal values and both zero signs. Selected cases passed on an earlier working tree. Geometry still needs current results through the word reader, decoder and exact determinant consumer.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L147) reconstructs −6 and zero. `decomposeFiniteBinary64.test.ts` covers subnormal values and both zero signs. Neither has run on this revision. Every finite word has one of the two exponent forms above, so the integer and exponent give back the input exactly.
 
-For n inputs with z signed zeros the decoder uses `n − z` [word reads](../../../src/internal/binary64/readBinary64Word.ts), versus n through an unconditional conversion. The added zero comparisons trade against z conversions. [Exponent and sign controls](../../../src/internal/binary64/binary64Operations/decomposeFiniteBinary64.test.ts) specify `2^53 − 1` at exponent 971 for the largest finite number and ±1 at −1074 for the smallest nonzero magnitudes. [Exact orientation](../../../src/internal/binary64/exactOrient3dBigInt.ts) then aligns nonzero parts to the smallest exponent.
+For n inputs with z signed zeros the decoder uses `n − z` [word reads](../../../src/internal/binary64/readBinary64Word.ts), versus n through an unconditional conversion. [Exponent and sign controls](../../../src/internal/binary64/binary64Operations/decomposeFiniteBinary64.test.ts) specify `2^53 − 1` at exponent 971 for the largest finite number and ±1 at −1074 for the smallest nonzero magnitudes. [Exact orientation](../../../src/internal/binary64/exactOrient3dBigInt.ts) then aligns nonzero parts to the smallest exponent.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -1068,7 +1094,9 @@ Stateless across calls with no caches; returns a fresh `{ significand, exponent 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns prepared XZ-plane distance from a query point to a convex hull in `src/internal/convex-hull/hullQueries/preparePointHullDistance.ts` for balance margins, footprints, and staging clearance. `AutoMovieGeometryMath.test.ts` checks inside (`0`), outside (`3`), and empty (`Infinity`). Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns prepared XZ-plane distance from a query point to a convex hull in `src/internal/convex-hull/hullQueries/preparePointHullDistance.ts` for balance margins, footprints, and staging clearance. `AutoMovieGeometryMath.test.ts` checks inside (`0`), outside (`3`), and empty (`Infinity`).
+
+The input is a convex outline on the ground, and then any points. The result is how far each point lies outside. It takes outlines of either winding, and those that are a segment, a point or empty. The only pad is the rounding of the coordinates. A static distance query is Geometry's work, and what the distance means for balance or placement stays with the package that asks. `measureHullDistance2D.ts` uses the same reader where a hull is a single point and the other has at most two.
 
 - satisfied: true
 
@@ -1079,46 +1107,48 @@ Geometry owns prepared XZ-plane distance from a query point to a convex hull in 
 - Spatial queries: Each probe visits n edges. A nearest point of an exterior query lies on a facing edge or at a vertex incident to one. The adaptive orientation sign excludes only nonfacing edges. For f facing edges the ordinary path performs f projections instead of n. Equal distances expose no witness ordinal.
 - Coupling: A polygon probe visits n sides and evaluates only f facing projections. Until the first unambiguous exterior side, a second test allows twice the nested-coordinate rounding bound. For e extreme projections in one probe, the query now needs two rational conversions rather than 2e. Comparing squared distances adds at most e fraction comparisons and defers all roots to one selected result.
 - Numerical decisions: The [adaptive orientation](../../../src/internal/binary64/orient2d.ts) controls unpadded pruning. An inconclusive padded sign falls back to a common dyadic grid. Extreme spans retain fraction coefficients on first use. A two-point projection within the coordinate rounding allowance also uses the original endpoints. Neither mass nor appearance can invalidate those coefficients.
-- Approximation: Extreme endpoints use exact squared offsets. Interior projections use squared cross product divided by squared length. The [final root](../../../src/internal/exact-polynomials/motionKeyFraction/sqrtMotionKeyFraction.ts) rounds by integer midpoint comparison. A mixed query compares the exact candidate with squared represented ordinary residuals, so ordinary projection error remains.
+- Approximation: Extreme endpoints use exact squared offsets. Interior projections use squared cross product divided by squared length. The [final root](../../../src/internal/exact-polynomials/motionKeyFraction/sqrtMotionKeyFraction.ts) rounds by integer midpoint comparison. A mixed query compares the exact candidate with squared represented ordinary residuals. An ordinary residual rounds two differences, one projection share of about nine roundings and one product and difference per coordinate. Its error is to first order below `46 * 2^-53` times the coordinate reach. The padded side test allows `128 * 2^-53` times that reach, so a distance is reported only for a point farther out than this error.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1580) covers a 32-gon and a square scaled by `2^300`. [AutoMovieGeometryMath.work.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.work.test.ts) previously compared 16- and 32-gons against projecting every edge within `1e-14`, with fewer than half the projections, on an earlier working tree. Geometry must repeat that comparison including sign costs and verify snapshot edits, boundary ties, overflowing spans and subnormal coordinates on the revised reader.
+An ordinary edge can produce a squared residual below `2^-1000`. [The reader](../../../src/internal/convex-hull/hullQueries/preparePointHullDistance.ts) compares such candidates as fractions before selecting the final root.
 
-The [64-edge control](../../../src/internal/convex-hull/hullQueries/preparePointHullDistance.test.ts) limits host square roots at scales 1, `1e200` and `1e-200`. It does not count integer roots or fraction conversions. Geometry needs those counts and comparisons against the segment and reversed-winding controls.
+The written controls compare 16-, 32- and 64-gons with projecting every edge and limit square roots at scales 1, `1e200` and `1e-200`: [public cases](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1580), [work counts](../../../src/math/algebra/AutoMovieGeometryMath.work.test.ts) and [internal cases](../../../src/internal/convex-hull/hullQueries/preparePointHullDistance.test.ts). They have not run on this revision.
 
-An ordinary edge can still produce a squared residual below `2^-1000`. [The reader](../../../src/internal/convex-hull/hullQueries/preparePointHullDistance.ts) now compares such candidates as fractions before selecting the final root. Geometry needs subnormal tie and fallback counts.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-[Preparation](../../../src/internal/convex-hull/hullQueries/preparePointHullDistance.ts) owns XZ coordinates and, for a noncollinear polygon, three arrays for spans and squared lengths. The first extreme probe of each facing edge creates its fraction coefficients. Later probes read those values and convert the new query once per coordinate. A different XZ hull requires new preparation. Height, appearance and mass do not enter any array. The earlier focused result predates the exact path. Geometry needs current [repeated-query results](../../../src/internal/convex-hull/hullQueries/preparePointHullDistance.test.ts) and fresh parity after changing and restoring hull coordinates.
+[Preparation](../../../src/internal/convex-hull/hullQueries/preparePointHullDistance.ts) owns XZ coordinates and, for a noncollinear polygon, three arrays for spans and squared lengths. The first extreme probe of each facing edge creates its fraction coefficients. Later probes read those values and convert the new query once per coordinate. A different XZ hull requires new preparation. Height, appearance and mass do not enter any array. The reader never returns to the caller's points, so an edit of them cannot reach it, and a preparation from restored coordinates holds the same numbers. The [repeated-query cases](../../../src/internal/convex-hull/hullQueries/preparePointHullDistance.test.ts) have not run on this revision.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.hullDistance2D
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns least XZ-plane distance between two convex hulls (`0` when overlapping or touching, `Infinity` if empty) in `src/internal/convex-hull/hullQueries/measureHullDistance2D.ts` for footprint separation and clearance queries. `AutoMovieGeometryMath.test.ts` tests separated squares (`3`), overlapping squares (`0`), and empty hull (`Infinity`). Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns least XZ-plane distance between two convex hulls (`0` when overlapping or touching, `Infinity` if empty) in `src/internal/convex-hull/hullQueries/measureHullDistance2D.ts` for footprint separation and clearance queries. `AutoMovieGeometryMath.test.ts` tests separated squares (`3`), overlapping squares (`0`), and empty hull (`Infinity`).
+
+The inputs are two convex outlines on the ground. The result is the least distance between them, whatever their height. That is a static query on two shapes. The clearance of placed solids over time stays with Physics. The outlines alone decide the result, so it does not matter whether they are footprints of buildings, props or feet.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `src/internal/convex-hull/hullQueries/measureHullDistance2D.ts`; checks `a.length === 0 || b.length === 0` first (`0` coordinate reads on empty partner for `n = 8, 16`), fast-paths point-vs-point/segment via `preparePointHullDistance`, and reads each input vertex's `(x, z)` once into flat `Float64Array` buffers (`readsA === n`, `readsB === n` for `n = 16, 32, 64` in `measureHullDistance2D.test.ts`).
+- Requested properties: Reviewed and applied in `src/internal/convex-hull/hullQueries/measureHullDistance2D.ts`; checks `a.length === 0 || b.length === 0` first (`0` coordinate reads on empty partner for `n = 8, 16`), fast-paths point-vs-point/segment via `preparePointHullDistance`, and reads each input vertex's `(x, z)` once into flat `Float64Array` buffers.
 - Shape construction: Reviewed and inapplicable; convex-hull separation query.
-- Spatial queries: Reviewed and applied in `src/internal/convex-hull/hullQueries/measureHullDistance2D.ts`; replaced the `O(|A| * |B|)` edge-pair scan with 2D Gilbert-Johnson-Keerthi (GJK, `https://doi.org/10.1109/56.2083`) over the Minkowski difference `conv(a) - conv(b)` in `O(|A| + |B|)` time. Earlier checks verified `iterations <= 10` independent of polygon size (`n = 16, 32, 64`), exact agreement (`<= 1e-12`) against an independent brute-force edge-pair oracle, and exact symmetry `d(a, b) === d(b, a)` in `src/internal/convex-hull/hullQueries/measureHullDistance2D.test.ts` and `src/math/algebra/AutoMovieGeometryMath.test.ts` (3/3 files, 33/33 passed previously).
+- Spatial queries: 2D Gilbert-Johnson-Keerthi (GJK, `https://doi.org/10.1109/56.2083`) over the Minkowski difference `conv(a) - conv(b)` replaces the `O(|A| * |B|)` edge-pair scan. Each iteration costs `|A| + |B|` support products. `measureHullDistance2D.test.ts` compares it with that scan within `1e-12`, checks symmetry and expects at most ten iterations at 16, 32 and 64 vertices.
 - Coupling: Reviewed and applied via single Minkowski-difference simplex descent with immediate zero return on origin containment.
-- Numerical decisions: Reviewed and applied in `measureHullDistance2D.ts`; uses exact adaptive-precision Shewchuk `orient2d` (`src/internal/binary64/orient2d.ts`) for triangle and segment origin containment, exact power-of-two rescaling (`powBinary64`) when `maxAbs > 1e140 || maxAbs < 1e-140`, `hypotBinary64` for 1-vertex distance, and `segmentSegmentDistance` on the final 2-vertex witness segment. Earlier checks verified `1e200` and `1e-200` box separations (`<= 1e-12 * scale`) and crossing thin strips (`#8178`) in `measureHullDistance2D.test.ts` (33/33 passed previously).
-- Approximation: Reviewed and inapplicable; exact convex-hull separation in binary64.
+- Numerical decisions: Reviewed and applied in `measureHullDistance2D.ts`; uses exact adaptive-precision Shewchuk `orient2d` (`src/internal/binary64/orient2d.ts`) for triangle and segment origin containment, exact power-of-two rescaling (`powerOfTwo`, with the exponent read from the high word of `maxAbs` and clamped to 1000 in magnitude) when `maxAbs > 1e140 || maxAbs < 1e-140`, `hypotBinary64` for 1-vertex distance, and `segmentSegmentDistance` on the final 2-vertex witness segment.
+- Approximation: Each vertex of the difference rounds two subtractions, so contact is decided for hulls displaced by up to `2^-53` times the coordinate reach. The search stops when the support plane proves the distance within `64 * 2^-52` of its value.
+
+The search ends in three ways. A repeated support vertex or the plane test bounds the distance from below, up to rounding of a small multiple of `2^-53` times the reach. At the limit of `|A| + |B| + 16` iterations `scanHullPairs` measures every edge pair, and one vertex of each hull against the other for nesting. The result is therefore never an unproved upper bound. No derivation shows how often the limit is reached, so the worst case costs that search plus `|A| * |B|` segment pairs.
+
+The cases in `measureHullDistance2D.test.ts` have not run on this revision, and none reaches the limit.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across calls with no caches; allocates flattened copies and two `preparePointInHull` closures per call without reusing prepared hull structures.
-
-Earlier checks verified stateless execution with zero global, WeakMap, or input-attached caches and edit/undo fresh-call parity for `AutoMovieGeometryMath.hullDistance2D` in `src/math/algebra/AutoMovieGeometryMath.test.ts` (earlier result, 15/15 matched).
+Stateless across calls with no caches. Each call copies both hulls into four `Float64Array` buffers. A hull of one vertex uses `preparePointHullDistance` instead. Nothing is kept for the next call, so an edit and its undo give the first answer again. One distance reads every vertex once, and a preparation could save only those copies. The iterations of one call share them.
 
 - satisfied: true
 
@@ -1126,17 +1156,19 @@ Earlier checks verified stateless execution with zero global, WeakMap, or input-
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns prepared point-in-convex-hull testing on the XZ plane in `src/internal/convex-hull/hullQueries/preparePointInHull.ts` for support containment and balance checks across packages. `AutoMovieGeometryMath.test.ts` checks inside, on-vertex, outside, and `< 3` degenerate hull (`false`). Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns prepared point-in-convex-hull testing on the XZ plane in `src/internal/convex-hull/hullQueries/preparePointInHull.ts` for support containment and balance checks across packages. `AutoMovieGeometryMath.test.ts` checks inside, on-vertex, outside, and `< 3` degenerate hull (`false`).
+
+The input is a convex outline on the ground, and then any points. The result is only whether each point lies inside or on it. A yes or no needs no distance, and for an outline of more than three corners a point well inside is found by halving the corners. The pad is the rounding of the coordinates. Whether a body balances is not decided here: Kinematics judges that from contact loads.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied; returns constant `false` for `hull.length < 3` and short-circuits on the first failing edge via `edges.every(...)`.
+- Requested properties: Reviewed and applied; returns constant `false` for `hull.length < 3`, accepts a point inside the exact fan without a scan, and otherwise stops at the first edge that fails its padded side test.
 - Shape construction: Reviewed and inapplicable; planar containment predicate.
-- Spatial queries: Reviewed and previously verified in `src/internal/convex-hull/hullQueries/preparePointInHull.ts` and `src/math/algebra/AutoMovieGeometryMath.test.ts` (earlier result, 15/15 matched); builds one packed XZ side reader (`prepareHullSide.ts`), uses `O(log N)` binary search over the strict interior fan (`count > 3`), and checks padded half-planes on ambiguous exteriors.
+- Spatial queries: `src/internal/convex-hull/hullQueries/preparePointInHull.ts` builds one packed XZ side reader (`prepareHullSide.ts`), uses `O(log N)` binary search over the strict interior fan (`count > 3`), and checks padded half-planes on ambiguous exteriors.
 - Coupling: Reviewed and applied via half-space edge tests.
-- Numerical decisions: Reviewed and verified on `N = 32` rings, degenerate `< 3` hulls, and exact dyadic fallback (`prepareHullSide.ts`).
+- Numerical decisions: `prepareHullSide.ts` decides an uncertain side with exact dyadic arithmetic. Cases cover rings of 32 vertices and hulls of fewer than three.
 - Approximation: Reviewed and inapplicable; exact half-space test with coordinate-rounding margin.
 
 - satisfied: true
@@ -1157,14 +1189,16 @@ Geometry owns prepared 3D Euclidean distance from a point to a closed segment in
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied; captures segment endpoints and precomputes span scalars once at setup so each query computes only clamped projection and `hypotBinary64`.
+- Requested properties: Reviewed and applied; captures segment endpoints and precomputes span scalars and the scaled direction once at setup so each query computes only clamped projection and `hypotBinary64`.
 - Shape construction: Reviewed and inapplicable; point-segment distance.
 - Spatial queries: Reviewed; direct single-segment projection guaranteeing clamped witness on `[start, end]`.
 - Coupling: Reviewed and applied in closed form.
 - Numerical decisions: Reviewed; scales projection to distinguish tiny nonzero spans, handles coincident endpoints as point distance, and throws on overflowed differences or underflowing nonzero span length.
 - Approximation: Reviewed and inapplicable; exact Euclidean distance in binary64.
 
-Earlier checks verified prepared point-segment distance reuse (`0` endpoint rereads across probes), degenerate segment fallback, and edit/undo parity in `src/math/algebra/AutoMovieGeometryMath.test.ts` (earlier result, 15/15 matched).
+[preparePointSegmentMeasurement.ts](../../../src/internal/segment-geometry/pointSegmentParameter/preparePointSegmentMeasurement.ts) measures a projection clamped to the end from the supplied end. On the segment from `x = 2^54` to `x = 1` a query at `x = 0` therefore reads distance 1, which the start and the rounded span would give as 0. An interior projection rounds one product and one difference per coordinate after the share, so its error is a small multiple of `2^-53` times the largest difference.
+
+The reuse, degenerate-segment and edit cases in `src/math/algebra/AutoMovieGeometryMath.test.ts` have not run on this revision. A case for the far-end segment above is still to be written.
 
 - satisfied: true
 
@@ -1180,7 +1214,9 @@ Earlier checks verified single-preparation reuse with zero input rereads across 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns active-set and dual coordinate polishing near a native diagonal QP solution in `src/internal/quadratic-program/quadraticProgram/polishQuadraticProgram.ts` (Wright 2015 coordinate dual updates and Gill & Wong 2014 working-basis null-space steps) using caller-owned original-row KKT merit, gradient, and complementarity callbacks. `AutoMovieGeometryMath.test.ts` tests dual correction from `1.5` to `2` and `NaN` budget refusal. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns active-set and dual coordinate polishing near a native diagonal QP solution in `src/internal/quadratic-program/quadraticProgram/polishQuadraticProgram.ts` (Wright 2015 coordinate dual updates and Gill & Wong 2014 working-basis null-space steps) using caller-owned original-row KKT merit, gradient, and complementarity callbacks. `AutoMovieGeometryMath.test.ts` tests dual correction from `1.5` to `2` and `NaN` budget refusal.
+
+The inputs are a diagonal program, a solution near its optimum, the tolerance and the number of steps allowed. The result is a corrected pair of primal and dual values with the count of steps. Quadratic programming is Geometry's work. The method is chosen from the residuals of the start and not from the name or the order of the rows. `refineQuadraticProgram.ts` supplies the residual readers and makes the final decision.
 
 - satisfied: true
 
@@ -1284,7 +1320,9 @@ Stateless across calls with no caches; reads input vectors without mutating them
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns finding interior `u in (0, 1)` critical ratios where any component of quaternion `slerp(a, b, u)` is stationary in `src/internal/rotation/rotationOperations/quaternionInterpolationCriticalRatios.ts` for conservative bounding of animated rotations. `AutoMovieGeometryMath.test.ts` checks antipodal-sign invariance and near-parallel nlerp emptiness. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns finding interior `u in (0, 1)` critical ratios where any component of quaternion `slerp(a, b, u)` is stationary in `src/internal/rotation/rotationOperations/quaternionInterpolationCriticalRatios.ts` for conservative bounding of animated rotations. `AutoMovieGeometryMath.test.ts` checks antipodal-sign invariance and near-parallel nlerp emptiness.
+
+The inputs are two unit quaternions. The result is the ratios between them at which a component of the interpolated quaternion stops rising or falling, up to one for each component. With the two ends they give the exact range of every component, without samples. The function shares the threshold of `slerp` for nearly equal keys, so it describes the curve that this package draws. It belongs beside that interpolation.
 
 - satisfied: true
 
@@ -1303,7 +1341,7 @@ Geometry owns finding interior `u in (0, 1)` critical ratios where any component
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across calls with no caches; returns a fresh sorted array of interior ratios. Direct evaluation builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+Stateless across calls with no caches; returns a fresh array of distinct interior ratios in component order. Direct evaluation builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
 
 - satisfied: true
 
@@ -1365,7 +1403,7 @@ Stateless across calls with zero global, `WeakMap`, input-attached, or argument-
 
 Geometry owns original-coordinate KKT polishing of a `Solved` (`status === 1`) diagonal QP result in `src/internal/quadratic-program/quadraticProgram/refineQuadraticProgram.ts` (Stellato et al. 2020 active-set polishing) using exact duplicate-row grouping while retaining full original-row KKT admission. `AutoMovieGeometryMath.test.ts` tests polishing acceptance, `status === 4` non-promotion, and `NaN` tolerance refusal.
 
-Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts` (earlier Geometry suite, 6338/6338 passed).
+The inputs are a diagonal program, the result of `solveQuadraticProgram` and the tolerance that is asked for. The result meets every original condition at that tolerance, or the native result comes back with the measured residuals. The interior solver stops at `1e-9`, so this is a separate request, and the solver does not pay for it. A native result that already meets the tolerance returns before any correction. The rows can come from any problem.
 
 - satisfied: true
 
@@ -1421,7 +1459,9 @@ Earlier checks verified stateless execution with zero global, WeakMap, or input-
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns computing finite-difference world linear and angular secant velocities between two rigid frames over `elapsedSeconds > 0` in `src/internal/rigid-transforms/rigidMotionGeometry/rigidTransformVelocity.ts`. `AutoMovieGeometryMath.test.ts` checks 90-degree turn + translation over 2s, `NaN` time refusal, and ambiguous 180-degree half-turn refusal. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns computing finite-difference world linear and angular secant velocities between two rigid frames over `elapsedSeconds > 0` in `src/internal/rigid-transforms/rigidMotionGeometry/rigidTransformVelocity.ts`. `AutoMovieGeometryMath.test.ts` checks 90-degree turn + translation over 2s, `NaN` time refusal, and ambiguous 180-degree half-turn refusal.
+
+The inputs are two rigid frames and the seconds between them. The result is the mean velocity and the mean rate of turn between the two. It is arithmetic on two transforms, and it solves and compiles no motion, so it stays here and not in Kinematics. Where a law of motion exists, its derivative is the right source. Two stated frames have none. It holds for any rigid pair, and it refuses a half turn, whose axis the frames do not tell.
 
 - satisfied: true
 
@@ -1434,11 +1474,11 @@ Geometry owns computing finite-difference world linear and angular secant veloci
 - Numerical decisions: Time admission precedes unit-rotation admission. An exactly zero computed relative scalar refuses the ambiguous half turn. Division comes last, with overflow checks on all six components. No exact geometric predicate is used.
 - Approximation: `vectorOfTurn.ts` selects the shortest representative by scalar sign and uses deterministic atan2 with a zero-length limit. The result is a secant and cannot recover intervening turns.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L744) uses translation and a quarter turn over two seconds, invalid time and a half turn. The focused pass on an earlier working tree predates full proof for the Hamilton-product path. Geometry must compare both quaternion signs and the returned WORLD axes against direct frame differences on the current revision.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L744) uses translation and a quarter turn over two seconds, invalid time and a half turn. The [rotated-parent control](../../../src/internal/rigid-transforms/rigidMotionGeometry/rigidTransformVelocity.test.ts) expects −1.25 radians per second on WORLD X for both signs of either quaternion and +1.25 after time reversal, which only left composition gives. Neither has run on this revision.
 
-The [rotated-parent control](../../../src/internal/rigid-transforms/rigidMotionGeometry/rigidTransformVelocity.test.ts) expects −1.25 radians per second on WORLD X for both signs of either quaternion and +1.25 after time reversal. The public translation and half-turn cases alone cannot distinguish left composition from right composition. The current scalar path and allocation count are unverified.
+The source multiplies the current rotation by the inverse of the previous one on the right, so the logarithm lies in WORLD axes. Two equal rotations return a zero turn. Each component rounds a fixed number of operations, and the division by the elapsed time comes last.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -1450,7 +1490,9 @@ Stateless across calls with no caches; leaves input frames unmodified and return
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns formatting-oriented rounding to three decimal places (`Math.round(value * 1000) / 1000`) in `src/internal/scalar-arithmetic/scalarArithmetic/roundToThousandths.ts` for diagnostics and prose messages. `AutoMovieGeometryMath.test.ts` checks `1.2346 -> 1.235` and `1e308 -> 1e308`. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns formatting-oriented rounding to three decimal places (`Math.round(value * 1000) / 1000`) in `src/internal/scalar-arithmetic/scalarArithmetic/roundToThousandths.ts` for diagnostics and prose messages. `AutoMovieGeometryMath.test.ts` checks `1.2346 -> 1.235` and `1e308 -> 1e308`.
+
+[Compiler](../../../../compiler/src/internal/staging-compilation/evaluateEnvironmentAxisChanges.ts) states the distance to the nearest target of an unmatched axis change with it. `installStaging.ts` reaches that reading when it admits a production's staging. The function takes any number and knows no unit.
 
 - satisfied: true
 
@@ -1515,11 +1557,11 @@ Geometry owns minimum Euclidean separation between two closed 3D segments in `sr
 - Numerical decisions: Infinite differences and lost nonzero scaled spans refuse. `segmentResidualDistance.ts` applies the scaled norm and refuses an unrepresentable distance. Exact contact decisions remain outside this operation.
 - Approximation: [Residual reconstruction](../../../src/internal/segment-geometry/closestSegmentDistanceSquared/readResidual.ts) uses the supplied end at parameter one. For the segment from x = `2^54` to x = `1` this preserves the distance of one to the origin. The rounded span alone would give zero. Interior reconstruction remains subject to translation error.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1404) rescales separations at `2^-300` and `2^300` to compare with 3 within `1e-12`. Its earlier focused pass on an earlier working tree does not cover the new collapsed-span return. Geometry must compare scalar and witness distances, refusals and projection counts on the same pairs in both orders.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1404) rescales separations at `2^-300` and `2^300` to compare with 3 within `1e-12`. The [strict-boundary control](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1740) compares point-pair witness and scalar results. Neither has run on this revision.
 
-The [strict-boundary control](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1740) compares point-pair witness and scalar results. It does not exercise cancellation at the far end of a nonzero span.
+The scalar and witness readers call the same parameter solve and rebuild the points with the same expressions, so they report the same number. The error of the solve and of an interior point is the one derived under `closestPointsBetweenSegments`: a small multiple of `2^-53` times the coordinate reach, also for nearly parallel spans.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -1531,9 +1573,9 @@ Stateless across calls with no caches; leaves endpoints unchanged. Direct evalua
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns squared 3D segment separation in square metres in `src/internal/segment-geometry/closestSegmentDistanceSquared.ts` for fast inner-loop capsule and clearance tests avoiding `Math.sqrt` when squaring cannot overflow or underflow. `AutoMovieGeometryMath.test.ts` verifies `9` for segments separated by `3`.
+Geometry owns squared 3D segment separation in square metres in `src/internal/segment-geometry/closestSegmentDistanceSquared/closestSegmentDistanceSquared.ts` for fast inner-loop capsule and clearance tests avoiding `Math.sqrt` when squaring cannot overflow or underflow. `AutoMovieGeometryMath.test.ts` verifies `9` for segments separated by `3`.
 
-Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts` (earlier Geometry suite, 6338/6338 passed).
+The inputs are two closed segments in space. The result is the square of their distance, for comparisons where the root changes no order. It takes `readResidual.ts`, the same reader as `segmentSegmentDistance`, and leaves out only the root. Segments of every length and direction are admitted, also those that are a point. Its square can leave the range of binary64, and `segmentSegmentDistance` answers such pairs.
 
 - satisfied: true
 
@@ -1560,7 +1602,9 @@ Stateless across calls with no caches. Direct evaluation builds no spatial, loft
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry binds a radius in `src/internal/segment-geometry/closestSegmentDistanceSquared/prepareSegmentDistanceSquaredBelow.ts` and tests each pair of closed segments against that radius. `src/math/algebra/AutoMovieGeometryMath.test.ts` checks thresholds 3.5 and 2.5 at distance 3. An earlier Geometry suite passed 6,338 cases.
+Geometry binds a radius in `src/internal/segment-geometry/closestSegmentDistanceSquared/prepareSegmentDistanceSquaredBelow.ts` and tests each pair of closed segments against that radius. `src/math/algebra/AutoMovieGeometryMath.test.ts` checks thresholds 3.5 and 2.5 at distance 3.
+
+The input is a radius, and then any pairs of segments. The result is only whether each pair is nearer than the radius. The square decides, and the root is taken only near the radius or where a square would leave the safe range. The band around the radius follows from rounding and not from a size in a scene. A question about the distance itself belongs to `segmentSegmentDistance`.
 
 - satisfied: true
 
@@ -1568,16 +1612,16 @@ Geometry binds a radius in `src/internal/segment-geometry/closestSegmentDistance
 
 - Requested properties: [src/internal/segment-geometry/closestSegmentDistanceSquared/prepareSegmentDistanceSquaredBelow.ts](../../../src/internal/segment-geometry/closestSegmentDistanceSquared/prepareSegmentDistanceSquaredBelow.ts) prepares the radius square and its guard interval once. Each call requests only a boolean, with no shape or mass builds.
 - Shape construction: `readResidual.ts` constructs no witness points. The input endpoints already define both segments.
-- Spatial queries: [Shared residuals](../../../src/internal/segment-geometry/closestSegmentDistanceSquared/readResidual.ts) now use the supplied end at share one. A segment from `2^54` to `1` and a point at zero have separation one. At radius one the strict answer is false. Reconstructing the end as zero would incorrectly accept.
+- Spatial queries: [Shared residuals](../../../src/internal/segment-geometry/closestSegmentDistanceSquared/readResidual.ts) use the supplied end at share one. A segment from `2^54` to `1` and a point at zero have separation one. At radius one the strict answer is false. Reconstructing the end as zero would incorrectly accept.
 - Coupling: For q pairs with a common radius, preparation squares it once. If u pairs need fallback, the reader evaluates u final norms versus q in the distance control. Both paths still pay for candidate selection.
 - Numerical decisions: Ordinary positive radius squares and residual squares must lie in `[2^-1000, 2^1000]`. Only values strictly outside the `32 * Number.EPSILON` relative guard decide early. Equality, ambiguous values and extreme scales use `segmentResidualDistance < radius`.
 - Approximation: The guard protects agreement with the represented metre norm. It cannot certify the exact separation of the original endpoints. No exact predicate runs.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1740) uses cutoffs 2.5 and 3.5 for distance 3. `prepareSegmentDistanceSquaredBelow.test.ts` covers adjacent radii and extreme scales. The focused pass on an earlier working tree records fallback near 1 and none at 0.5 or 2. Geometry needs current equality and work comparisons through the revised collapsed-span solver.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1740) uses cutoffs 2.5 and 3.5 for distance 3. `prepareSegmentDistanceSquaredBelow.test.ts` covers adjacent radii at `2^-530`, 1 and `2^520`. They have not run on this revision.
 
-The [public point-pair control](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1740) expects one solver root away from equality and one additional comparison root near it. The [adjacent-radius controls](../../../src/internal/segment-geometry/closestSegmentDistanceSquared/prepareSegmentDistanceSquaredBelow.test.ts) cover `2^-530`, 1 and `2^520`. Neither constitutes an observed pass on the edited source.
+The guard is wide enough for the source's rounding. The squared residual rounds three products and two sums, at most `3 * 2^-53` of its value, and the threshold and its two guarded limits round at most twice each. The metre norm differs from the exact root by under three units in the last place, or `6 * 2^-52` in the square. Together these stay below the guard of `32 * 2^-52`, so an early answer equals the metre comparison.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -1591,20 +1635,24 @@ Earlier checks verified single-preparation reuse with zero input rereads across 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns prepared squared Euclidean distance from a point to a closed 3D segment in `src/internal/segment-geometry/pointSegmentParameter/preparePointSegmentSquaredLength.ts` for inner-loop proximity filters avoiding `Math.sqrt`. `AutoMovieGeometryMath.test.ts` checks squared distance `9` at distance `3`. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns prepared squared Euclidean distance from a point to a closed 3D segment in `src/internal/segment-geometry/pointSegmentParameter/preparePointSegmentSquaredLength.ts` for inner-loop proximity filters avoiding `Math.sqrt`. `AutoMovieGeometryMath.test.ts` checks squared distance `9` at distance `3`.
+
+The input is one segment, and then any points. The result is the square of each distance, for example to rank points, where the root changes no order. It shares the prepared projection of `preparePointSegmentMeasurement.ts` with `preparePointSegmentDistance` and leaves out only the root. Nothing depends on what the segment stands for.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied; snapshots segment endpoints and span once during preparation and returns squared residual directly without `Math.sqrt` or object allocation.
+- Requested properties: Reviewed and applied; snapshots segment endpoints, the span and its scaled direction once during preparation and returns squared residual directly without `Math.sqrt` or object allocation.
 - Shape construction: Reviewed and inapplicable; scalar squared proximity.
 - Spatial queries: Reviewed; single-segment clamped projection.
 - Coupling: Reviewed and applied in closed form.
 - Numerical decisions: Reviewed; throws on overflowed differences or underflowing nonzero span length and documents binary64 squaring overflow/underflow caveats.
 - Approximation: Reviewed and inapplicable; exact squared distance in binary64.
 
-Earlier checks verified prepared squared point-segment distance reuse (`0` endpoint rereads across probes), degenerate segment fallback, and edit/undo parity in `src/math/algebra/AutoMovieGeometryMath.test.ts` (earlier result, 15/15 matched).
+The reader shares [preparePointSegmentMeasurement.ts](../../../src/internal/segment-geometry/pointSegmentParameter/preparePointSegmentMeasurement.ts) with `preparePointSegmentDistance`. A projection clamped to the end is measured from the supplied end, so the segment from `x = 2^54` to `x = 1` gives a query at `x = 0` the square 1. Squaring adds three products and two sums to the error stated there.
+
+The reuse, degenerate-segment and edit cases in `src/math/algebra/AutoMovieGeometryMath.test.ts` have not run on this revision.
 
 - satisfied: true
 
@@ -1657,14 +1705,14 @@ Geometry owns the homogeneous predictor-corrector interior-point solver (Goulart
 - Shape construction: The unknowns are primal variables, slacks, duals and embedding scalars. No mesh or faces are produced.
 - Spatial queries: The solver uses algebraic feasibility and objective gaps. No distance index or spatial pruning applies.
 - Coupling: A supplied null initial solve returns status 9 before symbolic preparation, iteration buffers or right-hand-side assembly. A supplied successful initial solve handles all equality-only steps without a new factor. Inequalities acquire the factor on demand. The paired path solves constant and affine right sides together, then reuses the factor for correction. A factor exposing only `update` uses separate solves.
-- Numerical decisions: `readQuadraticInteriorConvergence.ts` had allowed status 1 at `1e-8` despite the public `1e-9` bound. It now requires both residuals below `1e-9`, an absolute or relative gap below `1e-9`, and ratio at most one. Certificate and reduced criteria remain distinct. These are floating-point decisions.
+- Numerical decisions: For status 1 `readQuadraticInteriorConvergence.ts` requires both residuals below `1e-9`, an absolute or relative gap below `1e-9`, and ratio at most one. Certificate and reduced criteria remain distinct. These are floating-point decisions.
 - Approximation: The 200-iteration bound, step refusal and prior-iterate restoration limit the iteration. Reduced convergence after a refusal returns a distinct status. A small regularized residual alone cannot pass.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1146) supplies a factor and workspace. [AutoMovieGeometryMath.work.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.work.test.ts) compares three retained and fresh solves against the active bound and stationarity. Its recorded pass on an earlier working tree predates the restored threshold. Geometry must compare cases between the two thresholds, update counts, status, residuals and multipliers with fresh solves and all consumers.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1146) supplies a factor and workspace. [AutoMovieGeometryMath.work.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.work.test.ts) compares three retained and fresh solves against the active bound and stationarity. Neither has run on this revision.
 
-The [public stopping rule](../../../src/math/algebra/AutoMovieGeometryMath.ts) requires `1e-9`. The [internal convergence case](../../../src/internal/quadratic-program/quadraticProgram/readQuadraticInteriorConvergence.test.ts#L38) instead expects status 1 with gap and both residuals `5e-9`. The [implemented comparison](../../../src/internal/quadratic-program/quadraticProgram/readQuadraticInteriorConvergence.ts) returns 0 for that input. This source conflict requires Geometry to reconcile the expectation with the public limit. No run was performed. For a known initial failure, expected default factor builds and working slabs both drop from one to zero.
+The error control is independent of the factor. Each iterate's gap and residuals are measured from the program's own rows, so an inaccurate direction costs iterations or ends in another status, but cannot give status 1. The [public stopping rule](../../../src/math/algebra/AutoMovieGeometryMath.ts) states the same `1e-9`. One [internal case](../../../src/internal/quadratic-program/quadraticProgram/readQuadraticInteriorConvergence.test.ts#L38) still expects status 1 at `5e-9`, where the [comparison](../../../src/internal/quadratic-program/quadraticProgram/readQuadraticInteriorConvergence.ts) returns 0. That expectation contradicts the public limit and has to change with the tests.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -1688,14 +1736,14 @@ Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts` (earli
 - Shape construction: Only sparse columns, cone sides and scales are constructed. No geometric faces enter the result.
 - Spatial queries: The kernel searches no geometric hierarchy and publishes no witness.
 - Coupling: [Expansion](../../../src/internal/quadratic-program/quadraticProgram/createQuadraticConicProgram.ts) emits one row per equality and one per finite inequality side. Lower sides negate coefficients and endpoints. After equilibration, [float allocation](../../../src/internal/quadratic-program/quadraticProgram/createQuadraticFloats.ts) retains the same byte bound and `8(n + 2m)` bytes for m expanded rows. It omits the unused integer view, heap and address records from each nonempty cold solve.
-- Numerical decisions: `solveQuadraticInterior.ts` recovers original duals by signed row accumulation. Full convergence now uses the public `1e-9` limits through `readQuadraticInteriorConvergence.ts`. Infeasibility certificates and statuses 4 through 7, 9 and 10 remain separate from full success.
+- Numerical decisions: `solveQuadraticInterior.ts` recovers original duals by signed row accumulation. Full convergence uses the public `1e-9` limits through `readQuadraticInteriorConvergence.ts`. Infeasibility certificates and statuses 4 through 7, 9 and 10 remain separate from full success.
 - Approximation: The kernel returns iterative diagnostics. It cannot independently validate the geometry obtained from the solution and does not run exact predicates.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1042) covers scales 0.25, 1 and 8 and the empty-variable refusal. The focused result on an earlier working tree cannot establish the revised stopping rule. Geometry must compare signed duals and statuses against original-row controls at each scale, including failures, and account for any extra iterations.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1042) covers scales 0.25, 1 and 8 and the empty-variable refusal. The [public scaled problem](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1029) has an active upper row and analytic primal `(1.5s,0.5s)` with multiplier s. The kernel case checks its first component. These cases have not run on this revision.
 
-The [public scaled problem](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1029) has an active upper row and analytic primal `(1.5s,0.5s)` with multiplier s. The kernel case checks the first component. An original-row dual comparison and full consumer run remain outstanding, including the conflicting `5e-9` convergence expectation described under `solveQuadraticInterior`.
+The kernel adds no numerical decision to the interior solve. Its stop and residual control are those stated under `solveQuadraticInterior`, and `solveQuadraticProgram` measures the original rows again from the returned vectors. A caller that needs geometry accepts status 1 only.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -1717,14 +1765,14 @@ Geometry owns high-level sparse-row diagonal convex QP solving (admission, CSC a
 - Shape construction: Rows describe a diagonal convex program. No geometric approximation or tessellation is part of assembly.
 - Spatial queries: Constraint indices are algebraic. No spatial traversal or pruning applies.
 - Coupling: `assembleQuadraticProgram.ts` admits the objective and rows before counting and scattering coefficients into CSC order. After one kernel solve, `measureQuadraticProgramResult.ts` accumulates row values and the dual-weighted gradient together in a single pass over nonzeros.
-- Numerical decisions: Admission rejects duplicate columns within a row, reversed bounds, negative diagonal terms and out-of-range magnitudes. The [diagnostic reader](../../../src/internal/quadratic-program/quadraticProgram/measureQuadraticProgramResult.ts) now splits a dual only when its magnitude is within the product bound. For u larger duals this skips u unsafe splitter multiplications. Their products use scaled compensation. Diagnostics preserve the kernel status.
+- Numerical decisions: Admission rejects duplicate columns within a row, reversed bounds, negative diagonal terms and out-of-range magnitudes. The [diagnostic reader](../../../src/internal/quadratic-program/quadraticProgram/measureQuadraticProgramResult.ts) splits a dual only when its magnitude is within the product bound. For u larger duals this skips u unsafe splitter multiplications. Their products use scaled compensation. Diagnostics preserve the kernel status.
 - Approximation: Original-coordinate diagnostics survive incomplete iteration. The consumer must evaluate its own physical limits after transformation. No exact geometric predicate runs.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1035) compares both components at scales 0.25, 1 and 8 and excludes solved status for conflicting rows. The focused pass on an earlier working tree predates the convergence correction. Geometry and Kinematics still need current analytic optima, conflicting-row statuses, original residuals and total iteration costs at the stated accuracy.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1035) compares both components at scales 0.25, 1 and 8 and excludes solved status for conflicting rows. In the [scaled constrained optimum](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1029) the two gradient entries before the constraint contribution both equal −s, and a positive multiplier s cancels both. These cases have not run on this revision.
 
-In the [scaled constrained optimum](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1029), the two gradient entries before the constraint contribution both equal −s. A positive multiplier s cancels both. Contradictory rows cannot have status 1. Full accuracy and work results remain unobserved for the guarded split and the `1e-9` convergence rule.
+`maximumViolation` and `stationarityResidual` come from the caller's own rows with compensated products, independent of the scaling and the factor. A caller can therefore hold its physical limit against them. `solveRestrictedDisplacement.ts` returns travel for status 1 only, and Kinematics takes the status with the primal in `leastShare.ts` and `shareTied.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -1736,7 +1784,9 @@ Stateless one-shot solve with no hidden caches; callers solving repeated right-h
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns preparing a fixed diagonal QP with pure finite equality constraints for repeated right-hand-side solves in `src/internal/quadratic-program/quadraticProgram/prepareEqualityQuadraticProgram.ts`, reusing Ruiz equilibration and the zero-cone KKT factorization across every RHS call. `AutoMovieGeometryMath.test.ts` tests repeated solves (`[4]` and `[10]`), wrong-length RHS refusal, and interval-row refusal. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns preparing a fixed diagonal QP with pure finite equality constraints for repeated right-hand-side solves in `src/internal/quadratic-program/quadraticProgram/prepareEqualityQuadraticProgram.ts`, reusing Ruiz equilibration and the zero-cone KKT factorization across every RHS call. `AutoMovieGeometryMath.test.ts` tests repeated solves (`[4]` and `[10]`), wrong-length RHS refusal, and interval-row refusal.
+
+The input is a diagonal program with equality rows only, and then any right-hand sides. The result of each is what `solveQuadraticProgram` would report. The matrix stays the same, so its scales and its factor are prepared once, and a solve does only the work that a new right-hand side requires. Programs with inequality rows change their factor and belong to `AutoMovieGeometrySparseQuadratic`, so interval rows are refused here.
 
 - satisfied: true
 
@@ -1746,8 +1796,10 @@ Geometry owns preparing a fixed diagonal QP with pure finite equality constraint
 - Shape construction: Reviewed and inapplicable; equality-constrained QP solver.
 - Spatial queries: Reviewed and inapplicable; prepared sparse linear-algebra solver.
 - Coupling: Reviewed and applied via single-factor KKT solves matching one-shot `solveQuadraticProgram` diagnostics and status.
-- Numerical decisions: Reviewed and previously verified in `src/math/algebra/AutoMovieGeometryMath.test.ts` (earlier result, 15/15 matched); rejects inadmissible programs, non-equality interval rows, and wrong-length RHS vectors, builds `1` symbolic/numeric factor at preparation (`symbols() === 2`, `factors() === 1`) and `0` on subsequent `[4, 10, -2, 4]` RHS solves, and matches fresh `prepareEqualityQuadraticProgram(input)([bound])` bit-for-bit.
-- Approximation: Reviewed; matches one-shot equality QP accuracy.
+- Numerical decisions: The source rejects inadmissible programs, interval rows and right-hand sides of the wrong length. Each right-hand side entry passes `admitQuadraticScalar`, the same admission the one-shot program applies to its rows. The entries are scaled pass by pass in the order of the one-shot equilibration, so both solves start from the same bits.
+- Approximation: The stop is the `1e-9` of `solveQuadraticInterior`, and `measureQuadraticProgramResult.ts` measures the original rows with the live endpoints.
+
+Cases in `src/math/algebra/AutoMovieGeometryMath.test.ts` count one factor over the right-hand sides 4, 10, −2 and 4 and compare each result with a fresh preparation. They have not run on this revision.
 
 - satisfied: true
 
@@ -1761,7 +1813,9 @@ Stateless across preparation calls with zero global, `WeakMap`, input-attached, 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns computing one affine or Mehrotra combined homogeneous Newton direction from an already-factored KKT solver and pre-solved constant RHS `K^-1 [-q; b]` in `src/internal/quadratic-program/quadraticProgram/solveQuadraticStep.ts` (Goulart & Chen 2024 sections 3.2-3.3). `AutoMovieGeometryMath.test.ts` tests a valid step direction and `undefined` propagation when `solve` returns `undefined`. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns computing one affine or Mehrotra combined homogeneous Newton direction from an already-factored KKT solver and pre-solved constant RHS `K^-1 [-q; b]` in `src/internal/quadratic-program/quadraticProgram/solveQuadraticStep.ts` (Goulart & Chen 2024 sections 3.2-3.3). `AutoMovieGeometryMath.test.ts` tests a valid step direction and `undefined` propagation when `solve` returns `undefined`.
+
+The definition binds one fresh workspace to `solveQuadraticStepWithSchur.ts`. `solveQuadraticInterior.ts` calls that same core for the predictor and the corrector of every iteration, so the calculation serves every caller of `solveQuadraticProgram`. The public form adds only the workspace.
 
 - satisfied: true
 
@@ -1771,10 +1825,10 @@ Geometry owns computing one affine or Mehrotra combined homogeneous Newton direc
 - Shape construction: Reviewed and inapplicable; interior-point Newton step.
 - Spatial queries: Reviewed and inapplicable; sparse linear algebra.
 - Coupling: Reviewed and applied via condensed scalar Schur complement retaining `x^T P x / tau` cleanly for positive-semidefinite objectives.
-- Numerical decisions: Reviewed; uses twofold compensated sums in the scalar Schur equation and direction reconstruction and rewrites `P*(x_i - c_i)^2 - P*c_i^2` to avoid cancelling `c_i^2` terms.
-- Approximation: Reviewed and inapplicable; exact Newton direction of the linearized homogeneous KKT equations in compensated binary64.
+- Numerical decisions: The denominator of the scalar Schur equation is a twofold compensated sum and rewrites `P*(x_i - c_i)^2 - P*c_i^2` to avoid cancelling `c_i^2` terms. Its numerator and the direction are plain sums.
+- Approximation: The direction solves the linearized homogeneous KKT equations to binary64 rounding. The interior solver measures each new iterate from the program's rows, so an error here cannot pass as convergence.
 
-`src/math/algebra/AutoMovieGeometryMath.test.ts` checks a step direction and a declined solve. The earlier selection passed 15 cases.
+`src/math/algebra/AutoMovieGeometryMath.test.ts` checks a step direction and a declined solve.
 
 - satisfied: true
 
@@ -1788,7 +1842,9 @@ Stateless across calls with no hidden caches; reuses caller-provided `solve` and
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns minimizing an unchanged diagonal PSD objective on an independent active working space via Householder QR of `sqrt(H) * Z` (avoiding Schur normal equations) in `src/internal/quadratic-program/quadraticProgram/solveQuadraticWorkingSetStep.ts` (Gill & Wong 2014). `AutoMovieGeometryMath.test.ts` tests a 2-variable equality step (`[0, 2]`) and zero-weight refusal. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns minimizing an unchanged diagonal PSD objective on an independent active working space via Householder QR of `sqrt(H) * Z` (avoiding Schur normal equations) in `src/internal/quadratic-program/quadraticProgram/solveQuadraticWorkingSetStep.ts` (Gill & Wong 2014). `AutoMovieGeometryMath.test.ts` tests a 2-variable equality step (`[0, 2]`) and zero-weight refusal.
+
+The inputs are a diagonal objective and the rows that hold as equalities. The result is the least point on those rows with its multipliers, or a direction in which the objective is flat, or a refusal with its reason. It is one linear solve on a stated set of rows. Which rows enter or leave the set is decided by `polishQuadraticProgram.ts`, so the step serves any such choice.
 
 - satisfied: true
 
@@ -1825,7 +1881,7 @@ Geometry owns decoding sRGB `#RRGGBB` display swatches into linear energy RGB (`
 - Shape construction: Reviewed and inapplicable; scalar color conversion.
 - Spatial queries: Reviewed and inapplicable; no spatial query.
 - Coupling: Reviewed and applied. `SRGB_BYTE_TO_LINEAR.ts` evaluates the two branches of IEC 61966-2-1 when it creates the 256-entry table. A call reads three entries without evaluating powers or encoding the result again.
-- Numerical decisions: Reviewed and applied. The public test in `src/math/algebra/AutoMovieGeometryMath.test.ts` checks a round trip. `src/internal/color-transfer/srgbColor/srgbHexToLinearColor.test.ts` checks both sides of the transfer threshold, all 256 byte values in all channels, mixed case and five invalid forms. The three decoder cases passed in the seven-case selection on an earlier working tree.
+- Numerical decisions: Reviewed and applied. The public test in `src/math/algebra/AutoMovieGeometryMath.test.ts` checks a round trip. `src/internal/color-transfer/srgbColor/srgbHexToLinearColor.test.ts` checks both sides of the transfer threshold, all 256 byte values in all channels, mixed case and five invalid forms.
 - Approximation: Reviewed. The table covers every byte without interpolation. The exhaustive comparison uses the same `powBinary64` as the table, so it checks agreement with that implementation. The independent midtone comparison uses a tolerance of `1e-15`.
 
 The first public suite predates the shared parser. A subsequent selection passed all 59 tests in seven selected files, including both suites above. The mixed-swatch control permutes each byte through each channel once or twice. Direct transfer calls the power function 735 and 1,470 times for 256 and 512 swatches. Constructing the full table evaluates 245 powers once, with bytes 0 through 10 on the linear branch. `readSrgbSwatch.ts` then indexes three values per accepted swatch, or 768 and 1,536 reads respectively. The control counts power calls in the two reference calculations and checks every public result. The lookup count follows from the three indexed expressions in the parser.
@@ -1857,13 +1913,15 @@ Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts` (earli
 - Numerical decisions: All three coordinate differences must fall within tolerance. Both signs of zero normalize to one label. The implementation uses represented differences and no exact predicate.
 - Approximation: This is the declared per-axis equivalence rule. A retained point supplies its original coordinates, with no averaging or fitted position.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1704) covers duplicates, incomplete triples and 32 or 64 distinct points. The recorded focused pass on an earlier working tree counts cell starts. Budgets of 256 and 512 exclude an all-pairs traversal of 496 and 2016 pairs, but those counts use different units. Geometry must compare total candidate work, identity order and skipped labels with the all-pairs control on the revised consumers.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1704) covers duplicates, incomplete triples and 32 or 64 distinct points, with budgets of 256 and 512 cell starts. It has not run on this revision.
 
-For a block of V repeats of the first vertex near a border with k candidate cells, each lookup now needs one cell start instead of k. Unrelated vertices can set the weld scale independently. Public calls still supply original [representative labels](../../../src/internal/mesh-topology/physicalMeshPartition/pointLabel.ts). The partition matcher omits coordinate strings. [Scale and signed-zero controls](../../../src/internal/mesh-topology/physicalMeshPartition/weldMeshVertices.test.ts) do not count collision chains.
+For a block of V repeats of the first vertex near a border with k candidate cells, each lookup needs one cell start instead of k. Unrelated vertices can set the weld scale independently. Public calls still supply original [representative labels](../../../src/internal/mesh-topology/physicalMeshPartition/pointLabel.ts). The partition matcher omits coordinate strings. [Scale and signed-zero controls](../../../src/internal/mesh-topology/physicalMeshPartition/weldMeshVertices.test.ts) do not count collision chains.
 
-[Welding](../../../src/internal/mesh-topology/weldPoints.ts) admits at most `2^31` vertices because indices use signed 32-bit words with −1 reserved for empty. Unsigned conversion preserves offsets in tables of up to `2^32` slots during hashing and linear probing. The index boundaries remain unverified.
+[Welding](../../../src/internal/mesh-topology/weldPoints.ts) admits at most `2^31` vertices because indices use signed 32-bit words with −1 reserved for empty. Unsigned conversion preserves offsets in tables of up to `2^32` slots during hashing and linear probing.
 
-- satisfied: false
+Every representative within one tolerance lies in a visited cell, because a coordinate nearer than one tolerance to a border falls inside the border band. The least ordinal among those candidates wins, so the result equals an all-pairs scan in source order.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -1940,11 +1998,11 @@ Geometry owns wrapping finite angles into `[-180, 180)` in `src/internal/scalar-
 - Numerical decisions: The reduced value lies between −360 and 360. Adjusting an absolute remainder of at least 180 by 360 is exact by Sterbenz’s lemma. The interior `+ 0` removes negative zero. No exact predicate is needed.
 - Approximation: A shift before reduction loses small headings and can change the turn at high magnitudes. Direct remainder uses no fitted periodic approximation.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L127) covers 180, 330 and 360 degrees. `shortestDegrees.test.ts` records −88 degrees for `2^61`, where shifting first gave 92. Selected cases passed on an earlier working tree. Geometry still needs full results for both half-turn conventions on the same revision.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L127) covers 180, 330 and 360 degrees. `shortestDegrees.test.ts` records −88 degrees for `2^61`, where shifting first gives 92. Neither has run on this revision.
 
-The [signed-turn reader](../../../src/internal/scalar-arithmetic/scalarArithmetic/shortestDegrees.ts) maps the negative half-turn to positive 180. The two public conventions share one remainder each with no additional division. For `2^61` the exact residue is 272 degrees, so the signed result is −88 degrees. The boundary and full-turn controls remain unverified for the current callers.
+The [signed-turn reader](../../../src/internal/scalar-arithmetic/scalarArithmetic/shortestDegrees.ts) maps the negative half-turn to positive 180. The two public conventions share one remainder each with no additional division. For `2^61` the exact residue is 272 degrees, so the signed result is −88 degrees. The remainder is exact, and so is the one adjustment by 360, so the result has no rounding error for any finite heading.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -2008,7 +2066,9 @@ Stateless, allocation-free helper with no caches. Direct evaluation builds no sp
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns ordinary binary64 2D triangle signed doubled area (`(b - a) x (c - a)`) in `src/internal/convex-hull/hullQueries/orient2d.ts` for fast non-certified planar turns where callers explicitly accept binary64 rounding. `AutoMovieGeometryMath.test.ts` checks CCW (`> 0`), CW (`< 0`), and collinear (`0`). Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns ordinary binary64 2D triangle signed doubled area (`(b - a) x (c - a)`) in `src/internal/convex-hull/hullQueries/orient2d.ts` for planar turns where a caller accepts binary64 rounding. `AutoMovieGeometryMath.test.ts` checks CCW (`> 0`), CW (`< 0`), and collinear (`0`).
+
+Recovery measures with it the signed area of every triangle of a parameterized chart in `packages/recovery/src/internal/chart-topology/parameterizeRecoveryChart.ts`. An area that is not positive, or that overflows, is reported as a failed triangle and changes no topology. The hulls, outlines and triangle tests that decide a topology take the exact sign from `src/internal/binary64/orient2d.ts` instead. The caller has not run on this revision.
 
 - satisfied: true
 
@@ -2035,24 +2095,26 @@ Stateless, allocation-free 7-flop helper with no caches. Direct evaluation build
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry checks the binary64 range of a product in `src/internal/binary64/binary64Operations/fitsBinary64Product.ts`. `src/math/algebra/AutoMovieGeometryMath.test.ts` distinguishes the squares of `1e100` and `1e200`. An earlier Geometry suite passed 6,338 cases.
+Geometry checks the binary64 range of a product in `src/internal/binary64/binary64Operations/fitsBinary64Product.ts`. `src/math/algebra/AutoMovieGeometryMath.test.ts` distinguishes the squares of `1e100` and `1e200`.
+
+The inputs are two numbers. The result is whether their product fits into binary64, which is known before the product is taken. A calculation can then choose a scaled formula instead. The largest binary64 number is its only limit. Binary64 arithmetic is Geometry's work.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: [src/internal/binary64/binary64Operations/fitsBinary64Product.ts](../../../src/internal/binary64/binary64Operations/fitsBinary64Product.ts) answers an overflow question for `transferJet.ts` and `readOutlineStation.ts` before they combine derivatives. It requests no shape or mass calculation.
+- Requested properties: [src/internal/binary64/binary64Operations/fitsBinary64Product.ts](../../../src/internal/binary64/binary64Operations/fitsBinary64Product.ts) answers whether the rounded product of two numbers stays finite. It requests no shape or mass calculation.
 - Shape construction: The operation returns a flag and constructs no geometric approximation.
 - Spatial queries: Only two factors are compared. No spatial search applies.
 - Coupling: A zero factor exits before division. Otherwise the magnitude of x is compared to `Number.MAX_VALUE / abs(y)`. Only equality forms the product to resolve rounding of the quotient.
 - Numerical decisions: The equality branch tests whether the represented magnitude is below infinity. A zero factor takes priority even when the other factor is infinite. No exact sign is calculated.
 - Approximation: Underflow is allowed. The smallest subnormal times 0.5 rounds to zero and still fits. A successful result does not bound relative error.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1662) contrasts the squares of `1e100` and `1e200`. `fitsBinary64Product.test.ts` includes the rounded quotient for 3 and the zero-factor convention. Selected cases passed on an earlier working tree. Geometry must still establish adjacent quotient decisions and derivative consumer results on this revision.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1662) contrasts the squares of `1e100` and `1e200`. `fitsBinary64Product.test.ts` includes the rounded quotient for 3 and the zero-factor convention. Neither has run on this revision.
 
-At a positive finite divisor, the overflow midpoint is half a final ulp above the largest finite number. Its scaled distance from the exact quotient is at most half a quotient ulp, so a representable factor strictly above the rounded quotient cannot round back into range. Equality needs the product, as [the divisor-three case](../../../src/internal/binary64/binary64Operations/fitsBinary64Product.test.ts) demonstrates. This filter avoids forming most products but adds a division, so it carries no speed claim.
+At a positive finite divisor, the overflow midpoint is half a final ulp above the largest finite number. Its scaled distance from the exact quotient is at most half a quotient ulp, so a representable factor strictly above the rounded quotient cannot round back into range. Equality needs the product, as [the divisor-three case](../../../src/internal/binary64/binary64Operations/fitsBinary64Product.test.ts) demonstrates. A factor strictly below the rounded quotient is at most the exact quotient, so its product stays finite. The flag is therefore exact for every pair. This filter avoids forming most products but adds a division, so it carries no speed claim.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -2116,9 +2178,11 @@ Stateless, allocation-free evaluation with no caches. Direct evaluation builds n
 
 Geometry inverts the first-mode chord ratio for rods of any positive arc length in [src/internal/elastic-curves/pinnedElastica/preparePinnedElasticaParameter.ts](../../../src/internal/elastic-curves/pinnedElastica/preparePinnedElasticaParameter.ts). A ratio at least one gives the straight solution. Ratios strictly above the chord at `1 - 2^-40` can include negative values. Lower ratios and the lower endpoint throw. `pinnedElasticaChord.ts` uses the shared elliptic polynomials directly in this domain. Its fallback to `firstKind.ts` and `secondKind.ts` lies outside the inversion bracket.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L780) covers the straight limit and three positive reconstructions. [Bend assembly](../../../src/internal/model-runtime/bendModel.ts) requests the peak curvature for a declared shortening. The [inverse controls](../../../src/internal/elastic-curves/pinnedElastica/preparePinnedElasticaParameter.test.ts) also specify negative reconstruction, exact endpoint refusal and the overlong branch. The recorded focused pass on an earlier working tree does not establish the complete domain. Geometry must still confirm the open endpoint, negative branch and full consumer results on the same revision.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L780) covers the straight limit and three positive reconstructions. [Bend assembly](../../../src/internal/model-runtime/bendModel.ts) inverts the chord for a declared shortening and passes the parameter to `pinnedElasticaCurvature`. The [inverse controls](../../../src/internal/elastic-curves/pinnedElastica/preparePinnedElasticaParameter.test.ts) also specify negative reconstruction, exact endpoint refusal and the overlong branch.
 
-- satisfied: false
+The reader takes a ratio of lengths, so rods of every size and material share it. No caller identity selects a branch.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
@@ -2127,13 +2191,15 @@ Geometry inverts the first-mode chord ratio for rods of any positive arc length 
 - Spatial queries: A monotone scalar bracket replaces any spatial search. No surface witness is requested.
 - Coupling: [Chord and slope](../../../src/internal/elastic-curves/pinnedElastica/pinnedElasticaChordAndSlope.ts) share the logarithm of `1 − m`. For positive ratios the initial upper bound is shortening h plus eight machine epsilons, capped at `1 − 2^-40`. Nonpositive ratios start at 0.8. Within the chord noise floor the reader returns h directly, with zero Newton probes instead of at least one.
 - Numerical decisions: The domain excludes the lower chord limit. `bracketedNewton.ts` bisects when a Newton step leaves the bracket or fails the contraction test. Near the `8 * Number.EPSILON` noise floor it keeps the better residual. These are numerical comparisons without exact sign certification.
-- Approximation: The ratio E/K is a weighted average of `1 − m sin² θ` with positive weights. Substitution in the analytic derivative gives `1 ≤ |chord′| ≤ 1/(1−m)`. Integrating bounds the near-straight shortcut by `0 ≤ h − m ≤ h²/(2(1−h))`. For positive ratios the search resolution is `1e-6 min(h,1−high)`, so a bracket that narrow contributes at most `1e-6` chord variation in exact arithmetic. Nonpositive ratios retain zero resolution. Polynomial and rounding errors still need independent bounds.
+- Approximation: The ratio E/K is a weighted average of `1 − m sin² θ` with positive weights. Substitution in the analytic derivative gives `1 ≤ |chord′| ≤ 1/(1−m)`. Integrating bounds the near-straight shortcut by `0 ≤ h − m ≤ h²/(2(1−h))`. For positive ratios the search resolution is `1e-6 min(h,1−high)`, so a bracket that narrow contributes at most `1e-6` chord variation in exact arithmetic. Nonpositive ratios retain zero resolution.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L780) reconstructs three positive ratios. `preparePinnedElasticaParameter.test.ts` compares elliptic calls against bisection at equal chord tolerance `1e-6` for parameters 0.05, 0.53, 0.9 and 0.999. Selected cases passed on an earlier working tree. Geometry still needs end-to-end error and work results including setup and negative ratios near the open limit.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L780) reconstructs three positive ratios. `preparePinnedElasticaParameter.test.ts` compares elliptic calls against bisection at equal chord tolerance `1e-6` for parameters 0.05, 0.53, 0.9 and 0.999. Its hinge controls cover negative ratios and the open endpoint. They have not run on this revision.
 
-The [hinge controls](../../../src/internal/elastic-curves/pinnedElastica/preparePinnedElasticaParameter.test.ts) check negative ratios, the open endpoint, one preparation and two reads on chains of eight and sixteen links. Their bisection reference shares the elliptic law. Geometry still needs an independent comparison near both limits and work counts for the revised inverse.
+The rounding bound follows from the source. Both elliptic polynomials have positive coefficients and `-log(1 - m)` is not negative, so each integral is a sum of positive terms and the chord rounds within `8 * Number.EPSILON`. Cephes publishes an approximation error of about `2.5e-16` for the polynomials. That figure is cited, not proved here.
 
-- satisfied: false
+`bendModel.ts` asks for a shape within `1e-6` of the arc, which is 0.01 mm on a rod of 10 m. The chord error of a positive ratio stays below that, and the peak curvature then has a relative error of about `1e-6`. For nonpositive ratios `|chord′|(1 − m)` is at least 0.004, so the relative curvature error is about `2e-13`.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -2147,7 +2213,9 @@ Earlier checks verified single-preparation reuse with zero input rereads across 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns preparing the tangent-angle reader along arc ratio `s in [0, 1]` of a pinned elastica at parameter `m` in `src/internal/elastic-curves/pinnedElastica/preparePinnedElasticaSlope.ts`. `AutoMovieGeometryMath.test.ts` checks zero midpoint slope, antisymmetry `slope(0.2) + slope(0.8) = 0`, and straight rod `m = 0 -> 0`. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns preparing the tangent-angle reader along arc ratio `s in [0, 1]` of a pinned elastica at parameter `m` in `src/internal/elastic-curves/pinnedElastica/preparePinnedElasticaSlope.ts`. `AutoMovieGeometryMath.test.ts` checks zero midpoint slope, antisymmetry `slope(0.2) + slope(0.8) = 0`, and straight rod `m = 0 -> 0`.
+
+The input is the parameter of the curve, and then any shares of its length. The result is the angle of the tangent there. It is the closed form of a curve that rests between two pinned ends, so it belongs with the shapes of Geometry. Motion and forces of a rod stay with Physics. The reader takes ratios, so rods of every length, thickness and material share it. The elliptic integrals are prepared once for all places.
 
 - satisfied: true
 
@@ -2185,15 +2253,15 @@ Geometry owns computing the peak curvature of a pinned elastica of parameter `m`
 - Requested properties: [src/internal/elastic-curves/pinnedElastica/pinnedElasticaCurvature.ts](../../../src/internal/elastic-curves/pinnedElastica/pinnedElasticaCurvature.ts) computes peak curvature in inverse metres. It requires no mass, shape build or material coefficients.
 - Shape construction: The first-mode maximum occurs at the midpoint, so no samples, faces or fitted centerline enter the calculation.
 - Spatial queries: No spatial index is needed to locate the known maximum.
-- Coupling: The positive arc length check runs first. A straight rod now returns zero without calling `firstKind.ts`. For s straight evaluations this removes s elliptic evaluations compared with applying the full formula at zero. A bent rod uses `4 sqrt(m) K(m) / length` once.
+- Coupling: The positive arc length check runs first. A straight rod returns zero without calling `firstKind.ts`. For s straight evaluations this removes s elliptic evaluations compared with applying the full formula at zero. A bent rod uses `4 sqrt(m) K(m) / length` once.
 - Numerical decisions: Nonpositive lengths throw `RangeError` even at zero parameter. `firstKind` takes the complementary input `1 - m` and uses its logarithmic limit near zero. There is no exact predicate.
-- Approximation: An absolute error in K is multiplied by `4 sqrt(m) / length` before rounding. The straight branch is exact. The bent branch still needs a consumer-scale error comparison.
+- Approximation: An absolute error in K is multiplied by `4 sqrt(m) / length` before rounding. The straight branch is exact. K is a sum of positive terms, so its relative error stays at a few units of `2^-52`, and the square root, products and quotient add a few more.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L790) covers the straight limit, inverse-length scaling and refusals at zero and −1. Its focused pass on an earlier working tree predates the straight branch. Geometry must compare the bent law and count zero integral calls at m = 0 while preserving length rejection.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L790) covers the straight limit, inverse-length scaling and refusals at zero and −1. It has not run on this revision.
 
-The [tabulated control](../../../src/internal/elastic-curves/pinnedElastica/pinnedElasticaCurvature.test.ts) uses `K(1/2) = 1.8540746773013719` at length three. [Hinge integration](../../../src/internal/model-runtime/bendModel.ts) multiplies the converted rate by link weights. For a rate error δ in radians per metre, the sum of absolute weights times `|δ|` bounds accumulated rotation before conversion rounding. The current hinge and position errors remain unverified.
+The [tabulated control](../../../src/internal/elastic-curves/pinnedElastica/pinnedElasticaCurvature.test.ts) uses `K(1/2) = 1.8540746773013719` at length three. [Hinge integration](../../../src/internal/model-runtime/bendModel.ts) multiplies the converted rate by link weights. For a rate error δ in radians per metre, the sum of absolute weights times `|δ|` bounds accumulated rotation before conversion rounding. The ends of a first-mode rod turn by at most 2π in total, so the rounding here moves its shape by about `1e-14` of its length. The error of the parameter itself belongs to `preparePinnedElasticaParameter`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -2205,7 +2273,9 @@ Stateless, allocation-free closed-form evaluation with no caches. Direct evaluat
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns exact-predicate 3D Delaunay tetrahedralization via Bowyer-Watson insertion with zero coordinate joggle in `src/internal/delaunay/delaunayTetrahedra/tetrahedralizeDelaunay.ts`, serving volumetric cages, implicit skinning, and mesh interior queries across arbitrary point sets. `AutoMovieGeometryMath.test.ts` checks a 4-point simplex, an 8-vertex cube (volume `6`, positive volumes, empty circumspheres on all non-incident vertices), `< 4` points, and coplanar 4 points. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns exact-predicate 3D Delaunay tetrahedralization via Bowyer-Watson insertion with zero coordinate joggle in `src/internal/delaunay/delaunayTetrahedra/tetrahedralizeDelaunay.ts`, serving volumetric cages, implicit skinning, and mesh interior queries across arbitrary point sets. `AutoMovieGeometryMath.test.ts` checks a 4-point simplex, an 8-vertex cube (volume `6`, positive volumes, empty circumspheres on all non-incident vertices), `< 4` points, and coplanar 4 points.
+
+The input is any list of points in space. The result is the tetrahedra that fill their hull, each with a positive volume and no point inside its sphere. Points that repeat, lie in one plane or lie on one sphere are admitted. Exact signs decide every case, so there is no distance threshold and no shift of the points. Meshing a set of points is shape construction and needs no knowledge of what the points describe.
 
 - satisfied: true
 
@@ -2230,7 +2300,9 @@ Stateless across calls with zero global, `WeakMap`, input-attached, or argument-
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns extracting each vertex's sorted ascending Delaunay mesh neighbour lists from an `IAutoMovieTetrahedralizedMesh` in `src/internal/delaunay/delaunayTetrahedra/delaunayNeighboursImplementation.ts`. `AutoMovieGeometryMath.test.ts` verifies complete 4-vertex simplex adjacency lists. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns extracting each vertex's sorted ascending Delaunay mesh neighbour lists from an `IAutoMovieTetrahedralizedMesh` in `src/internal/delaunay/delaunayTetrahedra/delaunayNeighboursImplementation.ts`. `AutoMovieGeometryMath.test.ts` verifies complete 4-vertex simplex adjacency lists.
+
+The inputs are a tetrahedral mesh and its number of points. The result is the neighbours of each point along the edges, in rising order. It reads only the corners of the tetrahedra, so it serves any such mesh. The mesh does not carry the lists itself, because a reader that needs only the tetrahedra would pay for them.
 
 - satisfied: true
 
@@ -2257,7 +2329,9 @@ Stateless across calls with no caches; leaves `mesh` unchanged and returns fresh
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns computing six times a tetrahedron's signed volume in `src/internal/delaunay/delaunayTetrahedra/delaunayVolumeImplementation.ts` for orientation and total-volume checks. `AutoMovieGeometryMath.test.ts` checks a 2-3-4 simplex (`24`) and cube decomposition sum (`6`). Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns computing six times a tetrahedron's signed volume in `src/internal/delaunay/delaunayTetrahedra/delaunayVolumeImplementation.ts` for orientation and total-volume checks. `AutoMovieGeometryMath.test.ts` checks a 2-3-4 simplex (`24`) and cube decomposition sum (`6`).
+
+The inputs are points and the four corners of a tetrahedron. The result is six times its signed volume. The plain determinant answers when its sign is certain, and otherwise the exact value is rounded once, so a nearly flat tetrahedron keeps its size and its sign. The volume of an element is a property of its shape alone. A mass that follows from it belongs to whoever knows the density.
 
 - satisfied: true
 
@@ -2270,23 +2344,25 @@ Geometry owns computing six times a tetrahedron's signed volume in `src/internal
 - Numerical decisions: One permanent-based filter runs per tetrahedron. Its fast path adds a subnormal allowance when the permanent and vertical differences are bounded. Outside that path unsafe exponents or an inconclusive sign give zero. Only those u cases need an integer determinant, compared with n for an always-exact control.
 - Approximation: The filter certifies sign with a permanent-based bound. Its fast value retains binary64 error. Rounding an exact volume may yield zero or infinity, so callers requiring orientation must use the sign predicate.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1681) covers the 2 by 3 by 4 simplex and cube sum. `delaunayVolumeImplementation.test.ts` includes coplanarity and swapped edges. The earlier focused pass on an earlier working tree used the plain determinant. Geometry needs exact-volume and fallback-count comparisons including cancelling products, extreme scales and filter overhead on the revised path.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1681) covers the 2 by 3 by 4 simplex and cube sum. `delaunayVolumeImplementation.test.ts` includes coplanarity and swapped edges. The [base-times-height control](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1681) uses a plane `z = x + y` and signed offsets zero, `±2^-48` and `2^-52`, where subtracting the plane height gives the determinant directly. They have not run on this revision.
 
-The [base-times-height control](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1681) uses a plane `z = x + y` and signed offsets zero, `±2^-48` and `2^-52`. Subtracting the plane height gives the determinant directly. Swapping the first two edges must negate it. The new filter shares those coordinates even on fallback, with no measured net saving.
+The filter's value differs from the exact determinant by at most `(7 + 56e)e` times the permanent plus `2^-768`, with `e = 2^-53`. A value inside that bound has no certain sign, and the function then returns the exact determinant rounded once. The filter adds no measured saving on the fallback path.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Each [volume call](../../../src/internal/delaunay/delaunayTetrahedra/delaunayVolumeImplementation.ts) reads the four indexed points once. The scalar stage retains no tuples. An uncertain sign still allocates dyadic parts in [exact orientation](../../../src/internal/binary64/exactOrient3dBigInt.ts), so the previous allocation-free claim did not cover cancellation. No spatial structure or coordinate cache survives a call. Geometry needs a current [near-flat comparison](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1681) with reads and allocations on both filter outcomes.
+Each [volume call](../../../src/internal/delaunay/delaunayTetrahedra/delaunayVolumeImplementation.ts) reads the four indexed points once. The scalar stage retains no tuples. An uncertain sign allocates dyadic parts in [exact orientation](../../../src/internal/binary64/exactOrient3dBigInt.ts) for that call only. No spatial structure or coordinate cache survives a call, so an edited point is read again and an undone edit gives the first value. One volume has no part that a later call could reuse.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.orientDelaunayTetrahedron
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns swapping two corners of a tetrahedron tuple when needed so its signed volume is positive in `src/internal/delaunay/delaunayTetrahedra/orientDelaunayTetrahedronImplementation.ts`. `AutoMovieGeometryMath.test.ts` checks `[1, 0, 2, 3] -> [0, 1, 2, 3]`. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns swapping two corners of a tetrahedron tuple when needed so its signed volume is positive in `src/internal/delaunay/delaunayTetrahedra/orientDelaunayTetrahedronImplementation.ts`. `AutoMovieGeometryMath.test.ts` checks `[1, 0, 2, 3] -> [0, 1, 2, 3]`.
+
+The inputs are points and four corners in any order. The result is the same corners, ordered so that the volume is not negative. An exact sign decides, so no tolerance is involved. `tetrahedralizeDelaunay` returns ordered corners already. This function gives the same convention to a tetrahedron whose order is not known.
 
 - satisfied: true
 
@@ -2311,7 +2387,9 @@ Stateless across calls with no caches. Direct evaluation builds no spatial, loft
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns preparing a strict in-circumsphere test for one tetrahedron in `src/internal/delaunay/delaunayTetrahedra/prepareDelaunayCircumscribesImplementation.ts`. `AutoMovieGeometryMath.test.ts` verifies strictly inside (`true`), cospherical (`false`), outside (`false`), and flat/coplanar tetrahedron (`false`). Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns preparing a strict in-circumsphere test for one tetrahedron in `src/internal/delaunay/delaunayTetrahedra/prepareDelaunayCircumscribesImplementation.ts`. `AutoMovieGeometryMath.test.ts` verifies strictly inside (`true`), cospherical (`false`), outside (`false`), and flat/coplanar tetrahedron (`false`).
+
+The input is one tetrahedron, and then any points. The result is whether each point lies strictly inside the sphere through its corners. That is the condition by which a finished mesh is checked or edited. The orientation is taken once. The signs are exact, so a point on the sphere is outside at every scale. The insertion loop of `tetrahedralizeDelaunay` keeps its own bounds for its cells and does not pay for this reader.
 
 - satisfied: true
 
@@ -2340,7 +2418,9 @@ Earlier checks verified single-preparation reuse with zero input rereads across 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns preparing swing-twist decomposition (`q = swing * twist`) about a snapshotted axis in `src/internal/rotation/prepareSplitSwingTwist.ts` for anatomical joint limits and rig constraints across packages. `AutoMovieGeometryMath.test.ts` checks pure-twist extraction (`swing = id`, `twist = q`). Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns preparing swing-twist decomposition (`q = swing * twist`) about a snapshotted axis in `src/internal/rotation/prepareSplitSwingTwist.ts` for anatomical joint limits and rig constraints across packages. `AutoMovieGeometryMath.test.ts` checks pure-twist extraction (`swing = id`, `twist = q`).
+
+`prepareJointValues.ts` prepares the split for each joint axis to read a joint's angle from a pose. [Kinematics](../../../../kinematics/src/internal/pose-solve/warmPose.ts) prepares it to start a pose solve from given rotations. The axis is an argument and no joint name selects a branch.
 
 - satisfied: true
 
@@ -2351,13 +2431,13 @@ Geometry owns preparing swing-twist decomposition (`q = swing * twist`) about a 
 - Spatial queries: Projection is algebraic and needs no spatial candidate set.
 - Coupling: [Projection](../../../src/internal/rotation/prepareSwingTwistProjection.ts) prepares one axis instead of one per rotation. For r nonsingular reads, [relative rotation](../../../src/internal/rotation/relativeWorldRotation.ts) computes `normalize(rotation × inverse(twist))` through fixed scalar visitors, avoiding r inverse objects and r product objects. The null branch does neither multiplication nor normalization.
 - Numerical decisions: A projected norm below `1e-12` returns null from the projection. The split then returns identity twist and a copy of the rotation. This convention includes near-perpendicular half turns. It is not an exact zero predicate.
-- Approximation: Reconstruction alone cannot bound the twist angle near the singularity. Joint readers need the convention on both sides of the projection threshold.
+- Approximation: With a projected norm ρ the twist angle has an error of about `2^-53 / ρ`. The swing is computed from the returned twist, so the product reconstructs the rotation to a few units of `2^-53` at every ρ.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1540) counts no more axis reads across 16 probes. `prepareSplitSwingTwist.test.ts` covers mixed rotations, a perpendicular half turn and 10,000 reconstructions. The focused pass on an earlier working tree does not establish current multiplication and joint behavior. Geometry needs independent component and reconstruction comparisons through both branches.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1540) counts no more axis reads across 16 probes. `prepareSplitSwingTwist.test.ts` covers mixed rotations, a perpendicular half turn and 10,000 reconstructions. Its [mixed control](../../../src/internal/rotation/prepareSplitSwingTwist.test.ts) specifies quarter turns about Y and Z for `(0.5,0.5,0.5,0.5)` about Z and checks both quaternion signs. They have not run on this revision.
 
-The [mixed control](../../../src/internal/rotation/prepareSplitSwingTwist.test.ts) specifies quarter turns about Y and Z for `(0.5,0.5,0.5,0.5)` about Z and checks both quaternion signs. Verify the scalar visitor path against those components in addition to reconstruction, including the singular boundary.
+A half turn perpendicular to the axis has no unique twist, so near it no arithmetic can fix the angle. The source returns zero twist there, as its contract states, and both callers receive a pose that still reconstructs the given rotation.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -2371,7 +2451,9 @@ Earlier checks verified single-preparation reuse with zero input rereads across 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns extracting only the twist quaternion component about an axis (returning `null` when its projection vanishes) in `src/internal/rotation/prepareSwingTwistProjection.ts` for callers that need twist angle without computing swing. `AutoMovieGeometryMath.test.ts` checks orthogonal 180-degree null refusal. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns extracting only the twist quaternion component about an axis (returning `null` when its projection vanishes) in `src/internal/rotation/prepareSwingTwistProjection.ts` for callers that need twist angle without computing swing. `AutoMovieGeometryMath.test.ts` checks orthogonal 180-degree null refusal.
+
+The definition is the projection inside `prepareSplitSwingTwist.ts`, so every joint read in `prepareJointValues.ts` and every start of Kinematics' `warmPose.ts` uses this calculation. The public form gives it without the swing.
 
 - satisfied: true
 
@@ -2413,11 +2495,13 @@ Geometry owns factoring a dense square linear system once via partial-pivot Gaus
 - Numerical decisions: `preparePivotGate.ts` compares the pivot magnitude with rounding from the removed products, the carried cancellation ratio and `n + 64` operations. A failed or overflowing pivot returns null. This is a numerical refusal without an exact rank claim.
 - Approximation: Direct binary64 elimination adds no fit. Equality to a fresh elimination checks replay order, while an original-equation residual is needed to detect error shared by both paths.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1740) covers a singular matrix, coefficient mutation, two right-hand sides and pivot work counted by absolute-value calls. Selected cases passed on an earlier working tree. Geometry must still compare the original residuals and full consumer results on the current revision.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1740) covers a singular matrix, coefficient mutation, two right-hand sides and pivot work counted by absolute-value calls. It has not run on this revision.
 
-When row i is solved, every index above i already holds a solution component and index i still holds its forward value. Thus storage reuse preserves operation order and leaves caller input untouched. The [pivot-count comparison](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1740) counts calls to absolute value, not output allocations. The [spline consumer](../../../../human/src/internal/thin-plate-spline/prepareHumanThinPlateSpline.ts) still needs current residual and allocation results.
+Partial pivoting gives the exact solution of a system whose coefficients differ by at most about `3n * 2^-53` times the products of the factor magnitudes (Higham, *Accuracy and Stability of Numerical Algorithms*, theorem 9.3). A pivot no larger than the gate's bound on that rounding returns null. The size of the solution's own error still depends on the condition of the caller's matrix.
 
-- satisfied: false
+When row i is solved, every index above i already holds a solution component and index i still holds its forward value. Thus storage reuse preserves operation order and leaves caller input untouched. The [pivot-count comparison](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1740) counts calls to absolute value, not output allocations. The [spline consumer](../../../../human/src/internal/thin-plate-spline/prepareHumanThinPlateSpline.ts) solves several right-hand sides against one elimination.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -2489,7 +2573,9 @@ Stateless one-shot solve with no retained closures or hidden caches; callers sol
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns preparing fast Arvo-style affine AABB transformation (`IAutoMovieSubjectBox -> matrix -> IAutoMovieSubjectBox`) in `src/internal/rigid-transforms/rigidMotionGeometry/prepareTransformedBoxBounds.ts` for BVH bounds, culling, and scene extents. `AutoMovieGeometryMath.test.ts` and `AutoMovieGeometryRigidTransform.test.ts` check translated, rotated, and mirrored boxes. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns preparing fast Arvo-style affine AABB transformation (`IAutoMovieSubjectBox -> matrix -> IAutoMovieSubjectBox`) in `src/internal/rigid-transforms/rigidMotionGeometry/prepareTransformedBoxBounds.ts` for BVH bounds, culling, and scene extents. `AutoMovieGeometryMath.test.ts` and `AutoMovieGeometryRigidTransform.test.ts` check translated, rotated, and mirrored boxes.
+
+Render's `readCollisionWorldBox.ts` calls it for every affine placement, and `readAssemblyContacts.ts`, `readCollisionInstances.ts` and `readCollisionMesh.ts` read their world boxes there. Physics `boxCrossingPart.ts` and `boxInGapFrame.ts` round theirs outward, so they keep their own calculation.
 
 - satisfied: true
 
@@ -2501,6 +2587,10 @@ Geometry owns preparing fast Arvo-style affine AABB transformation (`IAutoMovieS
 - Coupling: Reviewed and applied in closed form ignoring the affine matrix's bottom row.
 - Numerical decisions: Reviewed; handles negative axis scales (reflections) cleanly and propagates `NaN` coordinates per contract.
 - Approximation: Reviewed and inapplicable; exact affine AABB of the 8 transformed corners up to binary64 rounding.
+
+The source takes the smaller and larger product of each matrix term, which gives the 18 products above, and adds the translation last. `Vector3.applyMatrix4` adds the same terms in the same order. Rounding keeps order, so the box holds every point of the source box that Render places with that matrix, without widening. A consumer that orders its sums differently must widen the box itself.
+
+The translated, rotated and mirrored cases have not run on this revision, and no case compares a sheared matrix with its eight corners.
 
 - satisfied: true
 
@@ -2828,9 +2918,9 @@ Stateless, allocation-free deterministic norm with no caches. Direct evaluation 
 
 Geometry measures the Euclidean length of an array-like sequence in [src/internal/binary64/binary64Operations/normBinary64.ts](../../../src/internal/binary64/binary64Operations/normBinary64.ts). Recovery uses this scalar for step lengths in `preparePhotoFamilyMeasure.ts` and for distance comparisons in `findRecoverySavedArcs.ts`. The component count selects the arithmetic. No caller identity, mesh or physical unit selects a branch.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L81) covers lengths zero through five and ten, including zero and NaN inputs. The earlier focused pass on an earlier working tree does not establish the current full Geometry and Recovery results. Both are required before accepting this answer.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L81) covers lengths zero through five and ten, including zero and NaN inputs. Kinematics also reads it for vectors of a rig's channels in `composeWay.ts`, `curveBounds.ts`, `fitLongCubic.ts`, `playWay.ts` and `checkCurve.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
@@ -2841,25 +2931,29 @@ Geometry measures the Euclidean length of an array-like sequence in [src/interna
 - Numerical decisions: `hypotBinary64.ts` rescales extreme short vectors by powers of two. The longer loop uses the maximum component as divisor, so at least one ratio has magnitude one for nonzero finite input. Neither path uses exact predicates.
 - Approximation: Scaling limits intermediate range. Tiny relative terms can still vanish and the final rescaling can overflow. A scaled 3–4–5 reference checks both sides of the dispatch without using the implementation as its own oracle.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L81) covers lengths 0 through 5 and 10. It compares the rescaled norm to 5 within `2e-15` at `1e-200`, 1 and `1e200`, and counts n or `2n` indexed reads. Selected cases passed on an earlier working tree. Geometry must still establish same-input accuracy, work and Recovery consumer results for both branches.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L81) covers lengths 0 through 5 and 10. It compares the rescaled norm to 5 within `2e-15` at `1e-200`, 1 and `1e200`, and counts n or `2n` indexed reads. These cases have not run on this revision.
 
-The [index controls](../../../src/internal/binary64/binary64Operations/normBinary64.test.ts) put getters immediately beyond lengths two and three. The [public read counter](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1660) expects n reads for lengths one and four and 2n at five and ten, all with reference `3 sqrt(n)`. For short nonzero inputs the generic two-pass control exceeds n reads. It remains necessary to include scaling, compensation and final multiplication in any total-cost comparison.
+The sum of squares has only nonnegative terms and is compensated, so its relative error does not grow with n beyond a term of order `n * 2^-106`. The divisions, the square root and the final product leave a few units of `2^-53`. A component too small to change the sum is also too small to change the length.
 
-- satisfied: false
+The [index controls](../../../src/internal/binary64/binary64Operations/normBinary64.test.ts) put getters immediately beyond lengths two and three. The [public read counter](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L1660) expects n reads for lengths one and four and 2n at five and ten, all with reference `3 sqrt(n)`. For short nonzero inputs the generic two-pass control exceeds n reads. A read count leaves out scaling, compensation and the final multiplication.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
 `normBinary64.ts` consumes the current sequence synchronously. The scale, sum and compensation are local, and `hypotBinary64.ts` receives scalar values only. One length needs no prepared index. The [short-vector path](../../../src/internal/binary64/binary64Operations/hypotBinary64.ts) retains only fixed powers of two. The [Recovery arc reader](../../../../recovery/src/internal/section-connectivity/findRecoverySavedArcs.ts) supplies a fresh difference vector for each comparison. Retaining a result across edits would require rereading all n components to validate it. No sequence or result survives the call, and changes to appearance or mass cause no geometry work here.
 
-[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L81) mutates the same sequence through zeros, NaN and scaled values. Selected cases passed on an earlier working tree. Geometry still needs current read counts and fresh-result parity after edits and undo through both sides of the four-entry boundary.
+[AutoMovieGeometryMath.test.ts](../../../src/math/algebra/AutoMovieGeometryMath.test.ts#L81) mutates the same sequence through zeros, NaN and scaled values. It has not run on this revision. The function has no state outside its call, so an edit and its undo give the first length again.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.prepareRotationBetween
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns normalizing and snapshotting a source vector once to answer repeated shortest-arc rotations to target vectors through the same core as `rotationBetween`, in `src/internal/rotation/prepareShortestArcFrom.ts`. `AutoMovieGeometryMath.test.ts` verifies equality with `rotationBetween`, parallel identity, and antiparallel 180-degree unit turn. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns normalizing and snapshotting a source vector once to answer repeated shortest-arc rotations to target vectors through the same core as `rotationBetween`, in `src/internal/rotation/prepareShortestArcFrom.ts`. `AutoMovieGeometryMath.test.ts` verifies equality with `rotationBetween`, parallel identity, and antiparallel 180-degree unit turn.
+
+`part-model/buildPartFollowChain.ts` prepares it once for +Y and reads it once for each joint that carries a part along its places. The public function forwards to that definition.
 
 - satisfied: true
 

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -13,9 +13,9 @@ const axes = HUMANOID_JOINT_AXES.leftUpperArm!;
 
 /** The direction at an angle from the twist axis, at an azimuth from the flexion axis, both in degrees. */
 function toward({ along, from, across }: ILimbReach, azimuth: number, swing: number): IAutoMovieVector3 {
-  const [turn, tilt]: [number, number] = [M.radians(azimuth), M.radians(swing)];
+  const [turn, tilt]: [number, number] = [AutoMovieGeometryMath.radians(azimuth), AutoMovieGeometryMath.radians(swing)];
   const part = (axis: "x" | "y" | "z"): number =>
-    along[axis] * M.cos(tilt) + (from[axis] * M.cos(turn) + across[axis] * M.sin(turn)) * M.sin(tilt);
+    along[axis] * AutoMovieGeometryMath.cos(tilt) + (from[axis] * AutoMovieGeometryMath.cos(turn) + across[axis] * AutoMovieGeometryMath.sin(turn)) * AutoMovieGeometryMath.sin(tilt);
   return { x: part("x"), y: part("y"), z: part("z") };
 }
 

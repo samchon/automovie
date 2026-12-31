@@ -6,8 +6,9 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { walkSteps } from "../../../internal/test/walkSteps";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
+import { inTurn } from "./inTurn";
 
-/** `AutoMovieMotionWalk` for the person `a`, whose places count from the begin of the staging. */
+/** `AutoMovieMotionWalk` for the person `a`, whose places count from the begin of the staging and whose feet take turns. */
 export namespace walkWay {
   export type IPlace = AutoMovieMotionWalk.IPlace;
   export type IStep = walkSteps.IStep;
@@ -15,7 +16,7 @@ export namespace walkWay {
   export type IWay = walkSteps.IWay;
   export type IParts = walkHelpers.IParts;
 
-  export interface IWalk extends Omit<AutoMovieMotionWalk.IWalk, "body" | keyof walkSteps.ITimes | "lifts" | "on" | "arms">, walkSteps.ITimes {
+  export interface IWalk extends Omit<AutoMovieMotionWalk.IWalk, "body" | "opening" | keyof walkSteps.ITimes | "lifts" | "on" | "arms">, walkSteps.ITimes {
     readonly person?: string;
     readonly lifts?: number;
     readonly on?: AutoMovieMotionWalk.IWalk["on"];
@@ -23,7 +24,7 @@ export namespace walkWay {
   }
 
   function resolved({ still = walkSteps.STILL, loads = walkSteps.LOAD, shared = walkSteps.SHARED, lifts = 0.055, bobs = 0.02, on = AutoMovieMotionWalk.ROLLS, arms = { swings: 0.28 }, ...walk }: Omit<IWalk, "person">): Omit<AutoMovieMotionWalk.IWalk, "body"> {
-    return { ...walk, still, loads, shared, lifts, bobs, on, arms: arms === null ? null : { swings: arms.swings, out: arms.out ?? 0.41, ahead: 0.07, back: 0.8 } };
+    return { ...walk, ...inTurn(walk.steps), still, loads, shared, lifts, bobs, on, arms: arms === null ? null : { swings: arms.swings, out: arms.out ?? 0.41, ahead: 0.07, back: 0.8 } };
   }
 
   export function parts({ person = "a", ...walk }: IWalk): IParts {

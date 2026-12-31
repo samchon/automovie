@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryCubicPieceOperations,
-  AutoMovieGeometryExactPolynomialsOperations as Polynomial,
+  AutoMovieGeometryExactPolynomialsOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
@@ -15,7 +15,7 @@ import { roundCorners } from "./roundCorners";
 import { tableCubic } from "./tableCubic";
 
 const { cubicRange } = AutoMovieGeometryCubicPieceOperations;
-const { encloseCubicLevel, projectCubicRoot } = Polynomial;
+const { encloseCubicLevel, projectCubicRoot } = AutoMovieGeometryExactPolynomialsOperations;
 const { overflowsBinary64 } = AutoMovieGeometryMath;
 
 /**
@@ -31,7 +31,7 @@ export function followTable(
   rows: Float64Array,
   tolerance: number,
   interval?: IAutoMovieMotionInterval,
-  crossings?: readonly (readonly Polynomial.IGridRoot[])[],
+  crossings?: readonly (readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[])[],
   readPiece?: (start: number, duration: number) => prepareTablePieces.IPiece | undefined,
 ): IAutoMovieStagedCurve {
   const knots = listCurveKnots(leader, interval?.start ?? -Infinity, interval?.end ?? Infinity);
@@ -96,8 +96,8 @@ export function followTable(
     }
     const firstRow: number = firstTableRow(rows, 2, origin, min);
     let row: number = firstRow;
-    const prepared: readonly Polynomial.IGridRoot[] | undefined = crossings?.[piece - 1];
-    let passed: readonly Polynomial.IGridRoot[];
+    const prepared: readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[] | undefined = crossings?.[piece - 1];
+    let passed: readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[];
     if (isConstant || prepared !== undefined) {
       for (; row < rows.length; row += 2)
         if (rows[row]! - origin > max) break;
@@ -109,7 +109,7 @@ export function followTable(
         isLinear &&
         !overflowsBinary64(linearDelta) &&
         !overflowsBinary64(linearEnd);
-      const isolated: Polynomial.IGridRoot[] = [];
+      const isolated: AutoMovieGeometryExactPolynomialsOperations.IGridRoot[] = [];
       for (; row < rows.length; row += 2) {
         const level: number = rows[row]!;
         if (level - origin > max) break;
@@ -149,7 +149,7 @@ export function followTable(
       const middle: number = from + (to - from) / 2;
       times.push(left);
       unresolved = Math.max(unresolved, hidden.get(left) ?? left);
-      if (left < unresolved || !(from < middle && middle < to)) {
+      if (left < unresolved || middle <= from || middle >= to) {
         // A change of row has no writable knot. Preserve the two played values.
         bridges.set(left, right);
         const first: number = at(from);
@@ -173,4 +173,4 @@ export function followTable(
   return { ...rounded, terminal: Float64Array.of(base + slopes[0]! * (value - (origin?.[0] ?? value))) };
 }
 
-const EMPTY_CROSSINGS: readonly Polynomial.IGridRoot[] = [];
+const EMPTY_CROSSINGS: readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[] = [];

@@ -9,6 +9,13 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { createFindingReport } from "../internal/findings/createFindingReport";
+import { loadEnd } from "../internal/loose-simulation/loadEnd";
+import { prepareLoose } from "../internal/loose-simulation/prepareLoose";
+import { prepareSystem } from "../internal/loose-simulation/prepareSystem";
+import { pushPoints } from "../internal/loose-simulation/pushPoints";
+import { readEnd } from "../internal/loose-simulation/readEnd";
+import { twistCords } from "../internal/loose-simulation/twistCords";
 import { AutoMoviePhysicsLooseSimulation } from "./AutoMoviePhysicsLooseSimulation";
 
 type IProps = AutoMoviePhysicsLooseSimulation.IProps;
@@ -112,6 +119,88 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
   }
   const material: IAutoMovieRigMaterial = { id: "stone", friction: 0.5, restitution: 0 };
 
+  test("a jump along a cord separates an ending force from the new impulse", () => {
+    const points: [number, number, number][] = [[0, 0, 0], [1, 0, 0], [3, 0, 0], [4, 0, 0]];
+    const along = {
+      type: "along", body: 0, part: 0,
+      at: { kind: "scalar", width: 1, times: Float64Array.of(0, 1, 2),
+        coefficients: Float64Array.of(0.25, 0, 0, 0, 3.75, 0, 0, 0) },
+    } as const;
+    const hold = {
+      statement: 3, during: always, turns: true, breaks: null, directions: Float64Array.of(1, 0, 0),
+      a: { type: "made", at: { position: zero, rotation: still }, members: [{ weight: 1, end: along }] },
+      b: { type: "link", body: 0, link: 0, at: { position: { ...zero, x: 3.75 }, rotation: still } },
+    } as const;
+    const bodies = [body(points, [])];
+    const start = lay(points);
+    const held = simulate({
+      bodies, gravity: zero, start, interval: { start: 1, end: 1.01 },
+      holds: [{ ...hold, a: along, turns: false }],
+    });
+    assert.deepEqual(last(held), points.flat());
+
+    // Public loads name points. Exercise the prepared push with the
+    // moving end of the hold, both as the place and as the axes.
+    const at = { type: "points", body: 0, part: 0, points: Uint32Array.of(0), weights: Float64Array.of(1) } as const;
+    const common = { at, in: { type: "moves", move: move([0, 0, 0]) }, size: null, moment: null } as const;
+    const prepared = prepareLoose(createFindingReport("along"), {
+      bodies, start, led: [], changes: [], contacts: [], holds: [hold], gravity: zero,
+      interval: { start: 0, end: 2 }, tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, most: 1e9,
+      laws: [
+        { ...common, type: "force", statement: 4, during: { start: 0, end: 1 }, force: { ...zero, x: 4 } },
+        { ...common, type: "impulse", statement: 5, during: { start: 1, end: 1 }, impulse: { ...zero, x: 4 } },
+      ],
+    });
+    const end = prepared.holds[0].a;
+    const pushes = prepared.pushes.map(({ law }) => ({ law, at: end, axes: end }));
+    const one = { ...prepared, pushes };
+    const places = Float64Array.of(0, 0, 0, 1, 0, 0, 3, 0, 0, 3, 1, 0);
+    const states = new Float64Array(0);
+    for (const side of ["left", "right"] as const) {
+      const known = readEnd(one, end, places, states, 1, side);
+      assert.deepEqual(known.place, side === "left" ? [0.25, 0, 0] : [3, 0.75, 0]);
+      const loads = loadEnd(one, end, {
+        statement: 5, point: known.place, force: [0, 0, 0], moment: [1, 0, 0],
+      }, places, states, 1, known, side);
+      assert.deepEqual(loads[0].cord, side === "left" ? [0, 1, 2] : [2, 3, 1]);
+    }
+    const force = pushPoints(one, "force", places, states, 1);
+    const impulse = pushPoints(one, "impulse", places, states, 1);
+    assert.ok(force && impulse);
+    assert.deepEqual([...force], [3, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
+    // Last edge plus a quarter of the preceding 2 m edge points along (1,2).
+    const unit = 1 / Math.sqrt(5);
+    [0, 0, 0, 0, 0, 0, unit, 2 * unit, 0, 3 * unit, 6 * unit, 0].forEach(
+      (value, i) => near(impulse[i], value, 1e-13, "outgoing impulse"),
+    );
+    const twist = pushes.map(({ law, ...rest }) => ({ ...rest, law: { ...law, moment: { ...zero, x: 1 } } }));
+    const loads = twistCords({ ...one, pushes: twist }, prepareSystem(one, [true], []),
+      Float64Array.from(points.flat()), states, 1.25, { second: 1, length: 0.25, places, rigids: states });
+    assert.equal(loads.length, 1);
+    assert.deepEqual(loads[0].point, [3, 0.75, 0]);
+  });
+
+  test("a finest point track reports lost Float32 precision and preserves the continuation", (): void => {
+    // At 2^16 the Float32 spacing above the origin is 1/128 m. A
+    // quarter of that spacing must round down even at every solver knot.
+    const base: number = 2 ** 16;
+    const offset: number = 1 / 512;
+    for (const height of [base, base + offset]) {
+      const points = row(8, 1, [0, height, 0]);
+      const result = told({
+        bodies: [body(points, [])], start: lay(points), gravity: zero, interval: { start: 0, end: 1 / 60 },
+      }, { errors: height === base ? [] : ["undecided"] });
+      assert.equal(result.end[0].places[1], height);
+      assert.equal(last(result)[1], base);
+      const blocks = result.loose[0];
+      assert.ok(blocks.length > 0);
+      for (const block of blocks) {
+        assert.ok(block.error >= height - base);
+        assert.ok(block.error <= height - base + 1e-12);
+      }
+    }
+  });
+
   test("a cord on an elastic tie hangs lower by its weight, and higher when a force bears a part of it", (): void => {
     const [length, stretch, weight]: readonly number[] = [0.5, 5, 0.1 * G];
     const world = { type: "moves", move: move([0, length, 0]) } as const;
@@ -196,7 +285,7 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
       });
     }
     const met = fall(0, null);
-    assert.ok(met.success);
+    assert.ok(met.success, met.success ? "" : met.errors.map(({ reason }) => reason).join(" | "));
     assert.equal(met.value.events.filter(({ kind }) => kind === "impact").length, 1);
     /** How far the middle of the falling cord is above that of the other one. */
     function above({ value: { end } }: ReturnType<typeof ask>): number {
@@ -408,20 +497,32 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     near(sum, -0.04 * G * 2, 0.04 * G * 0.002, "momentum of two seconds");
   });
 
-  test("a cord is stored with few states, in the axes of the link that carries it", (): void => {
+  test("a cord is stored with few states, in the axes of the link that carries it", async ({ annotate }): Promise<void> => {
     const count: number = 10;
     const hangs = body(row(count, 0.5, [0, 0, 0], [0, -1, 0]), [0]);
-    const [carried] = simulate({ bodies: [{ ...hangs, pieces: { ...hangs.pieces!, ...move([0, 0, 0], [2, 0, 0]) } }], interval: { start: 0, end: 0.1 } }).loose;
+    const { loose: [carried], end: [carriedEnd] } = simulate({ bodies: [{ ...hangs, pieces: { ...hangs.pieces!, ...move([0, 0, 0], [2, 0, 0]) } }], interval: { start: 0, end: 0.1 } });
     // It hangs still in the axes of the link that carries it, however fast that one goes.
     assert.deepEqual(carried.map(({ link, places }) => [link, places.length]), [[0, 3 * (count + 1)]], "one state");
     for (const [k, value] of carried[0].places.entries())
       near(value, k % 3 === 1 ? -0.05 * (Math.floor(k / 3) % (count + 1)) : 0, 0.001, `number ${k} in the link`);
 
     const points = row(count, 0.5);
-    const [falls] = simulate({ bodies: [body(points, [])], start: lay(points), interval: { start: 0, end: 0.5 } }).loose;
+    const { loose: [falls], end: [fallsEnd] } = simulate({ bodies: [body(points, [])], start: lay(points), interval: { start: 0, end: 0.5 } });
     const states: number = falls.reduce((sum, { places }) => sum + places.length / 3 / (count + 1), 0);
     assert.ok(states < 30, `a parabola over 30 frames takes ${states} states`);
     assert.ok(falls.every(({ link, error }) => link === -1 && error <= 1e-4));
+    for (const [name, blocks, final] of [["carried", carried, carriedEnd], ["falling", falls, fallsEnd]] as const) {
+      assert.equal(blocks.at(-1)!.memory?.data, final.memory);
+      const knots = blocks.map(({ places }) => places.length / (3 * (count + 1)));
+      const buffers = new Set(blocks.flatMap(({ places, speeds }) => [places.buffer, speeds.buffer]));
+      const bytes = [...buffers].reduce((sum, buffer) => sum + buffer.byteLength, 0);
+      assert.equal(bytes, 2 * 132 * knots.reduce((a, b) => a + b, 0));
+      // Mesh, header, four point arrays, ten histories per segment, marks and laps.
+      assert.equal(final.memory.buffer.byteLength, 8 * (1 + 9 + 4 * 33 + 10 * count + 2));
+      assert.ok(!buffers.has(final.memory.buffer));
+      await annotate(JSON.stringify({ name, points: count + 1, blocks: blocks.length, knots,
+        places: bytes / 2, speeds: bytes / 2, memory: final.memory.buffer.byteLength }));
+    }
   });
 
   test("a cord that falls on something firm does not rise again", (): void => {

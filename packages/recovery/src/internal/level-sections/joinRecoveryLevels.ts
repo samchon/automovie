@@ -25,6 +25,7 @@ import type { IRecoveryLevelRegion } from "./IRecoveryLevelRegion";
 import type { IRecoveryLevelWall } from "./IRecoveryLevelWall";
 import { locateRecoveryCubicPoint } from "./locateRecoveryCubicPoint";
 import { matchRecoveryCubicSpans } from "./matchRecoveryCubicSpans";
+import { prepareRecoveryCubicJet } from "./prepareRecoveryCubicJet";
 import { traceRecoveryLevelRegions } from "./traceRecoveryLevelRegions";
 
 /**
@@ -310,6 +311,8 @@ export function joinRecoveryLevels(input: {
       const counts: Map<number, number> = new Map();
       for (const { controls, from, to, count, runs } of lines) {
         const parameters: Map<number, number> = new Map();
+        const jet: ReturnType<typeof prepareRecoveryCubicJet> | undefined =
+          runs.length > 0 ? prepareRecoveryCubicJet(controls) : undefined;
         for (const run of runs) {
           let last: number = 0;
           for (const point of run) {
@@ -317,6 +320,7 @@ export function joinRecoveryLevels(input: {
               controls,
               [positions[3 * point]!, positions[3 * point + 1]!, positions[3 * point + 2]!],
               last,
+              jet,
             );
             parameters.set(point, last);
           }

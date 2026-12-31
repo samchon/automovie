@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 import { types } from "node:util";
 import { test } from "vitest";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeWheelHub as WheelHub } from "../../models/vehicles/land/AutoMovieArchetypeWheelHub";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeWheelHub } from "../../models/vehicles/land/AutoMovieArchetypeWheelHub";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -62,13 +62,13 @@ function arm({
             ...wood,
             color,
             shape: { type: "box", width: length, height: thickness, depth: 0.04 },
-            at: [M.times(0.5, length), 0.3, 0],
+            at: [MEASURE.times(0.5, length), 0.3, 0],
           },
           pad: {
             ...wood,
             color: "#222222",
             shape: { type: "box", width: 0.1, height: 0.04, depth: 0.1 },
-            at: [M.times(0.5, length), 0.4, 0],
+            at: [MEASURE.times(0.5, length), 0.4, 0],
             ...(soft ? { yields: SEAT } : {}),
           },
         },
@@ -167,7 +167,7 @@ test("rejects a named size that differs from its number", () =>
     const good = readPartProducts(compiler, nameInput((length) => arm({ length }), "m", 1));
     assert.deepEqual(changed(literal, good), []);
     const wrong = readPartProducts(compiler, nameInput(
-      (length) => arm({ length: typeof length === "number" ? length : M.plus(length, 0.01) }), "m", 1,
+      (length) => arm({ length: typeof length === "number" ? length : MEASURE.plus(length, 0.01) }), "m", 1,
     ));
     const found = comparePartProducts(literal, wrong);
     assert.ok(listChangedProducts(found).includes("ports"));
@@ -204,7 +204,7 @@ test("rejects a mirrored pair with the wrong sign", () =>
     assert.deepEqual(listMirrorMisses(compiler, pair(true), state), []);
     assert.deepEqual(listMirrorMisses(compiler, pair(false), state), ["mirror: leftHandle"]);
     // The use itself mirrored: the arm stands on the other side and turns the other way.
-    const other: IAutoMoviePartUse = A.use(arm(), { mirror: "x" });
+    const other: IAutoMoviePartUse = AutoMovieArchetypePart.use(arm(), { mirror: "x" });
     near(readPartProducts(compiler, other).ports?.handle?.xyz, [-0.8, 0.3, 0], "mirrored at rest");
     near(readPartProducts(compiler, other, { travel: 90 }).ports?.handle?.xyz, [0, 0.3, -0.8], "mirrored");
   }));
@@ -225,7 +225,7 @@ test("rejects a lost soft part", () =>
 
 /** The arm under a draw that limits its length. */
 function limited(length: number, limit: boolean): IAutoMoviePartUse {
-  return A.use(arm({ length: { dimension: "reach" } }), {
+  return AutoMovieArchetypePart.use(arm({ length: { dimension: "reach" } }), {
     draw: {
       family: "arm", units: { reach: "m" }, fixed: { reach: length },
       ...(limit
@@ -247,20 +247,20 @@ test("rejects a dropped limit or relation", () =>
 
 test("a counted child keeps its own draw limits under the published use name", () =>
   withCompiler((compiler) => {
-    const read = (limit: boolean) => readPartProducts(compiler, A.assemble({
+    const read = (limit: boolean) => readPartProducts(compiler, AutoMovieArchetypePart.assemble({
       base: "stand",
       flight: { use: "stand" },
-      uses: { stand: A.use(arm({ length: 0.5 })) },
+      uses: { stand: AutoMovieArchetypePart.use(arm({ length: 0.5 })) },
       joins: {},
-      ports: { base: A.ref("stand", "base") },
+      ports: { base: AutoMovieArchetypePart.ref("stand", "base") },
       groups: [{
         count: { name: "arms", value: 1, least: 1, reason: "The stand carries an arm." },
         index: "arm",
         each: {
           uses: { "held{arm}": limited(0.8, limit) },
-          joins: { "mount{arm}": A.fixed(A.ref("stand", "handle"), A.ref("held{arm}", "base")) },
-          ports: { "grip{arm}": A.ref("held{arm}", "handle") },
-          controls: { "swing{arm}": A.ref("held{arm}", "travel") },
+          joins: { "mount{arm}": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("stand", "handle"), AutoMovieArchetypePart.ref("held{arm}", "base")) },
+          ports: { "grip{arm}": AutoMovieArchetypePart.ref("held{arm}", "handle") },
+          controls: { "swing{arm}": AutoMovieArchetypePart.ref("held{arm}", "travel") },
         },
       }],
     }));
@@ -305,14 +305,14 @@ test("rejects a declaration that throws or leaves a piece out for a wrong value"
 
 test("follows a filling of another size and takes an omitted part away with all of it", () =>
   withCompiler((compiler) => {
-    const hold = A.assemble({
+    const hold = AutoMovieArchetypePart.assemble({
       base: "stand",
       flight: { use: "stand" },
-      uses: { stand: A.use(arm({ length: 0.5 })), held: A.use(arm()) },
-      joins: { mount: A.fixed(A.ref("stand", "handle"), A.ref("held", "base")) },
-      ports: { base: A.ref("stand", "base"), grip: A.ref("held", "handle") },
-      sites: { grip: A.ref("held", "handle") },
-      controls: { swing: A.ref("held", "travel") },
+      uses: { stand: AutoMovieArchetypePart.use(arm({ length: 0.5 })), held: AutoMovieArchetypePart.use(arm()) },
+      joins: { mount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("stand", "handle"), AutoMovieArchetypePart.ref("held", "base")) },
+      ports: { base: AutoMovieArchetypePart.ref("stand", "base"), grip: AutoMovieArchetypePart.ref("held", "handle") },
+      sites: { grip: AutoMovieArchetypePart.ref("held", "handle") },
+      controls: { swing: AutoMovieArchetypePart.ref("held", "travel") },
     });
     const own = readPartProducts(compiler, hold);
     near(own.ports?.grip?.xyz, [1.3, 0.6, 0], "own filling");
@@ -361,8 +361,8 @@ test("lets a replacement miss a feature by half a percent of that feature alone"
 
 test("lists what the part of the wheel hub lacks", () =>
   withCompiler((compiler) => {
-    const older = readPartProducts(compiler, WheelHub.create({ mass: 12 }));
-    const part = readPartProducts(compiler, WheelHub.part({ mass: 12 }));
+    const older = readPartProducts(compiler, AutoMovieArchetypeWheelHub.create({ mass: 12 }));
+    const part = readPartProducts(compiler, AutoMovieArchetypeWheelHub.part({ mass: 12 }));
     const [carrier, flange, pilot] = [
       "body-carrier:body-carrier", "spin-flange:spin-flange", "spin-pilot:spin-pilot",
     ];

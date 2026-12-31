@@ -1,10 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
+import { pointInBounds } from "./pointInBounds";
 import { prepareRegionContains } from "./prepareRegionContains";
 import { prepareRegionParents } from "./prepareRegionParents";
-
-const BOUND_EPS: number = 1e-9;
 
 /**
  * Resolve which compiled region contains a world-space point.
@@ -22,7 +21,7 @@ export function regionAtPoint(
 ): IEnvironmentRegionRecord | null {
   const hits: IEnvironmentRegionRecord[] = [];
   for (const region of regions) {
-    if (!inBounds(region.bounds, point)) continue;
+    if (!pointInBounds(point, region.bounds)) continue;
     if (contains ? contains(region, point) : prepareRegionContains(region)(point)) hits.push(region);
   }
   if (hits.length === 0) return null;
@@ -36,18 +35,4 @@ export function regionAtPoint(
   // Break any remaining undeclared overlap ties by earliest declaration order.
   innermost.sort((a, b) => a.declarationIndex - b.declarationIndex);
   return innermost[0] ?? null;
-}
-
-function inBounds(
-  bounds: IEnvironmentRegionRecord["bounds"],
-  p: IAutoMovieVector3,
-): boolean {
-  return (
-    p.x >= bounds.min.x - BOUND_EPS &&
-    p.x <= bounds.max.x + BOUND_EPS &&
-    p.y >= bounds.min.y - BOUND_EPS &&
-    p.y <= bounds.max.y + BOUND_EPS &&
-    p.z >= bounds.min.z - BOUND_EPS &&
-    p.z <= bounds.max.z + BOUND_EPS
-  );
 }

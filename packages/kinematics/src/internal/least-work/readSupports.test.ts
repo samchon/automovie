@@ -3,13 +3,14 @@ import type {
   IAutoMovieResolvedBody,
   IAutoMovieResolvedRig,
   IAutoMovieRig,
+  IAutoMovieStagedCurve,
   IAutoMovieStagingRelation,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieKinematicsBaseChecking as Checking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
 import { standCurve } from "../curve-writing/standCurve";
 import { viewPieces } from "../motion-measuring/viewPieces";
@@ -32,7 +33,8 @@ function checkInput(
   count: number,
   statements: readonly IAutoMovieStagingStatement[],
   carried = false,
-): Checking.IProps {
+  fixed: string | null = null,
+): AutoMovieKinematicsBaseChecking.IProps {
   const rigs: readonly IAutoMovieResolvedBody[] = partedLoad().staging.bodies;
   const crate: IAutoMovieRig = rigs[1]!.rig.rig;
   const { staging, schedule, motion }: playStated.IPlayed = playStated({
@@ -43,6 +45,7 @@ function checkInput(
       ...Array.from({ length: count }, (_: unknown, i: number): playStated.IBody => ({
         id: "load" + i,
         rig: crate,
+        ...(fixed === "load" + i && { fixed: true }),
         ...(carried && i === 1 && { by: { body: "load2", relation: "carries" } }),
       })),
     ],
@@ -79,12 +82,12 @@ const push: IAutoMovieStagingStatement = {
 };
 
 test("support answers distinguish an unknown force from a known zero in either edit order", (): void => {
-  const unknown: Checking.IProps = checkInput(1, [seat, push]);
-  const zero: Checking.IProps = {
+  const unknown: AutoMovieKinematicsBaseChecking.IProps = checkInput(1, [seat, push]);
+  const zero: AutoMovieKinematicsBaseChecking.IProps = {
     ...unknown, forces: [{ phase: 1, bodies: Int32Array.of(1), applied: [] }],
   };
-  const pending: Checking.IChecked = acceptStaged(Checking.check(unknown));
-  const held: Checking.IChecked = acceptStaged(Checking.check(zero));
+  const pending: AutoMovieKinematicsBaseChecking.IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check(unknown));
+  const held: AutoMovieKinematicsBaseChecking.IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check(zero));
   assert.deepEqual(pending.answers.supports.map((one: IFindings): number => one.untested.length), [0, 1, 0]);
   assert.deepEqual(pending.answers.supports[1]!.untested.map(({ interval }) => interval), [{ start: 1, end: 2 }]);
   assert.deepEqual(held.answers.supports.map(stands), [false, true, false]);
@@ -95,7 +98,7 @@ test("support answers distinguish an unknown force from a known zero in either e
   assert.deepEqual(held.answers.supports[1]!.asked?.interval, { start: 1, end: 2 });
   for (const [input, expected] of [[unknown, pending], [zero, held]] as const)
     for (const [previous, checked] of [[unknown, pending], [zero, held]] as const) {
-      const next: Checking.IChecked = acceptStaged(Checking.check({ ...input, last: { ...previous, checked } }));
+      const next: AutoMovieKinematicsBaseChecking.IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...input, last: { ...previous, checked } }));
       assert.deepEqual(next, expected);
       if (input === previous) assert.equal(next.answers.supports[1], checked.answers.supports[1]);
       else assert.notEqual(next.answers.supports[1], checked.answers.supports[1]);
@@ -126,7 +129,7 @@ test.each(["held", "delayed"] as const)("support follows the source of a %s cont
     const input = carried ? checkInput(3, [supportFrame, carries], true) : checkInput(2, [supportFrame]);
     const source = change === "carrier" ? 3 : 2;
     if (carried) assert.ok(input.pieces.some(({ body, holder }) => body === 2 && holder >= 0));
-    const support = (checked: Checking.IChecked): IFindings => {
+    const support = (checked: AutoMovieKinematicsBaseChecking.IChecked): IFindings => {
       const answer = checked.answers.supports.find(({ asked }) => asked?.name === "1/1");
       assert.ok(answer);
       assert.deepEqual(answer.asked?.interval, { start: 1, end: 2 });
@@ -135,7 +138,7 @@ test.each(["held", "delayed"] as const)("support follows the source of a %s cont
     };
     // The held contact reads 1 s, the delayed contact reads [0.5, 1.5].
     // A later move inside the checked phase cannot move either contact.
-    let last: Checking.ILast | null = null;
+    let last: AutoMovieKinematicsBaseChecking.ILast | null = null;
     for (const [x, later, reuse] of [
       [0, 0, false], [0, 2, true], [2, 2, false], [2, 0, true], [0, 0, false],
     ] as const) {
@@ -155,8 +158,8 @@ test.each(["held", "delayed"] as const)("support follows the source of a %s cont
           coefficients,
         },
       });
-      const cold = acceptStaged(Checking.check({ ...input, pieces }));
-      const checked: Checking.IChecked = acceptStaged(Checking.check({ ...input, pieces, last }));
+      const cold = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...input, pieces }));
+      const checked: AutoMovieKinematicsBaseChecking.IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...input, pieces, last }));
       const answer = support(checked);
       assert.deepEqual(answer, support(cold));
       assert.equal(stands(answer), x === 0);
@@ -167,7 +170,42 @@ test.each(["held", "delayed"] as const)("support follows the source of a %s cont
   }
 });
 
-test("support reporting separates nonfinite inputs, shear and twist from a finite edge miss", () => {
+test("a contact on a common mass is read again where only what that mass carries moves", (): void => {
+  const statements: readonly IAutoMovieStagingStatement[] = [
+    { ...meetAt("touch", seat.during, { type: "mass", bodies: ["load2"] }, onBody("load0", "face")), friction: 0.6 },
+    { type: "relation", id: "carries", meet: "frames", during: spanOf(atMoment("start")), a: onBody("load2"), b: onBody("load1"), lead: 1 },
+  ];
+  const input = checkInput(3, statements, true, "load2");
+  // Half of the common mass is carried, so its centre goes half as far as the load.
+  const carrying = (aside: number, sway: number): AutoMovieKinematicsBaseChecking.IProps => ({
+    ...input,
+    pieces: input.pieces.map((one) => one.body !== 2 ? one : { ...one, place: swayCurve([2 * aside, 0, 0], 2 * sway) }),
+  });
+  const support = ({ answers }: AutoMovieKinematicsBaseChecking.IChecked): IFindings => {
+    const found = answers.supports.find(({ asked }) => asked?.name === "1/1")!;
+    assert.deepEqual(found.untested, []);
+    return found;
+  };
+  let last: AutoMovieKinematicsBaseChecking.ILast | null = null;
+  for (const aside of [0, 2, 2, 0]) {
+    const props = carrying(aside, 0);
+    const checked: AutoMovieKinematicsBaseChecking.IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...props, last }));
+    assert.deepEqual(support(checked), support(acceptStaged(AutoMovieKinematicsBaseChecking.check(props))));
+    assert.equal(stands(support(checked)), aside === 0);
+    last = { ...props, checked };
+  }
+
+  // The frame of the contact is fitted. Only the parts in which it sways are read again.
+  const [before, now] = [carrying(0, 0), carrying(0, 0.001)];
+  const checked = acceptStaged(AutoMovieKinematicsBaseChecking.check(before));
+  const warm = support(acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...now, last: { ...before, checked } })));
+  assert.deepEqual(warm, support(acceptStaged(AutoMovieKinematicsBaseChecking.check(now))));
+  const known = support(checked).parts!;
+  assert.deepEqual(warm.parts!.filter((one) => !known.includes(one)).map(({ start, end }) => [start, end]), [[1.4, 1.5], [1.5, 1.6]]);
+  assert.equal(warm.parts!.length, 4);
+});
+
+test("support reporting separates a push beyond the number range, shear and twist from an edge that is missed by a distance", () => {
   const input = checkInput(1, [seat, push]);
   const phase = 1;
   const { interval } = input.schedule.phases[phase]!;
@@ -181,9 +219,9 @@ test("support reporting separates nonfinite inputs, shear and twist from a finit
     };
     return acceptStaged(readSupports(props, keepAnswers(props), prepareHeldReads(props)))[phase]!;
   };
-  const invalid = read(NaN, 0, 0);
-  assert.deepEqual(invalid.violations, []);
-  assert.ok(invalid.untested.some(({ missing }) => missing.includes("finite range")));
+  const beyond = read(Infinity, 0, 0);
+  assert.deepEqual(beyond.violations, []);
+  assert.ok(beyond.untested.some(({ missing }) => missing.includes("finite range")));
   assert.ok(stands(read(0, 0, 0)));
   // A 10 kg load on a one-metre square. Neither pure shear nor a
   // vertical couple this large can be relieved by shifting its centre.
@@ -198,7 +236,7 @@ test("support reporting separates nonfinite inputs, shear and twist from a finit
   }
   const finite = read(0, 0, 200);
   assert.deepEqual(finite.untested, []);
-  assert.ok(finite.violations.some(({ remains }) => Number.isFinite(remains.value) && remains.value < 0));
+  assert.ok(finite.violations.some(({ remains }) => remains.value > -Infinity && remains.value < 0));
 });
 
 test("moving an applied load off the patch invalidates balance with unchanged bodies and force", (): void => {
@@ -211,18 +249,18 @@ test("moving an applied load off the patch invalidates balance with unchanged bo
   const { interval } = input.schedule.phases[phase]!;
   const statement = input.staging.statements.findIndex((one) => one.statement.type === "influence");
   const force = standCurve("place", [weight.x, weight.y, weight.z], interval);
-  const at = (x: number): Checking.IProps => ({
+  const at = (x: number): AutoMovieKinematicsBaseChecking.IProps => ({
     ...input,
     forces: [{
       phase, bodies: Int32Array.of(1),
       applied: [{ statement, force, moment: null, at: standCurve("place", [x, 0, 0], interval) }],
     }],
   });
-  let last: Checking.ILast | null = null;
+  let last: AutoMovieKinematicsBaseChecking.ILast | null = null;
   for (const x of [0, 2, 2, 0, 0]) {
     const props = at(x);
-    const fresh: Checking.IChecked = acceptStaged(Checking.check(props));
-    const next: Checking.IChecked = acceptStaged(Checking.check({ ...props, last }));
+    const fresh: AutoMovieKinematicsBaseChecking.IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check(props));
+    const next: AutoMovieKinematicsBaseChecking.IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...props, last }));
     const support = next.answers.supports[phase]!;
     assert.deepEqual(next, fresh);
     assert.deepEqual(support.untested, []);
@@ -243,11 +281,11 @@ test("moving an applied load off the patch invalidates balance with unchanged bo
 
 test("a second look reads each contact once for all bodies that stand", (): void => {
   const count: number = 6;
-  const input: Checking.IProps = checkInput(count, Array.from({ length: count }, (_: unknown, i: number): IAutoMovieStagingRelation =>
+  const input: AutoMovieKinematicsBaseChecking.IProps = checkInput(count, Array.from({ length: count }, (_: unknown, i: number): IAutoMovieStagingRelation =>
     ({ ...seat, id: "touch" + i, b: onBody("load" + i, "face") })));
-  const checked: Checking.IChecked = acceptStaged(Checking.check(input));
+  const checked: AutoMovieKinematicsBaseChecking.IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check(input));
   let visits: number = 0;
-  const again: Checking.IProps = {
+  const again: AutoMovieKinematicsBaseChecking.IProps = {
     ...input, last: { ...input, checked },
     reads: { ...input.reads, statements: input.reads.statements.map((one) => ({ ...one, get values() { ++visits; return one.values; } })) },
   };
@@ -261,11 +299,11 @@ test("a second look reads each contact once for all bodies that stand", (): void
 
 test("a balance is read again only where the bodies or their contacts move otherwise", (): void => {
   const [before, now] = [swayed(0), swayed(0.01)];
-  const checked: Checking.IChecked = acceptStaged(Checking.check(before));
-  const cold: Checking.IChecked = acceptStaged(Checking.check(now));
-  const warm: Checking.IChecked = acceptStaged(Checking.check({ ...now, last: { ...before, checked } }));
+  const checked: AutoMovieKinematicsBaseChecking.IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check(before));
+  const cold: AutoMovieKinematicsBaseChecking.IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check(now));
+  const warm: AutoMovieKinematicsBaseChecking.IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...now, last: { ...before, checked } }));
   assert.deepEqual(warm, cold);
-  const parts = (one: Checking.IChecked) => one.answers.supports[1]!.parts!;
+  const parts = (one: AutoMovieKinematicsBaseChecking.IChecked) => one.answers.supports[1]!.parts!;
   const tested = parts(warm).filter((one) => !parts(checked).includes(one)).map(({ start, end }) => [start, end]);
   assert.deepEqual(tested, [[1.4, 1.5], [1.5, 1.6]]);
   assert.equal(parts(warm).length, 4);
@@ -273,24 +311,24 @@ test("a balance is read again only where the bodies or their contacts move other
 
 test("a balance of another play stands only where both plays had one answer to it before", (): void => {
   const [still, aside, further] = [swayed(0), swayed(0.01), swayed(0.02)];
-  const look = (props: Checking.IProps, last: Checking.ILast | null, ...beside: readonly Checking.ILast[]): Checking.ILast => ({
-    ...props, checked: acceptStaged(Checking.check({ ...props, last, beside })), before: last?.checked.answers ?? null,
+  const look = (props: AutoMovieKinematicsBaseChecking.IProps, last: AutoMovieKinematicsBaseChecking.ILast | null, ...beside: readonly AutoMovieKinematicsBaseChecking.ILast[]): AutoMovieKinematicsBaseChecking.ILast => ({
+    ...props, checked: acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...props, last, beside })), before: last?.checked.answers ?? null,
   });
-  const balance = ({ checked }: Checking.ILast): IFindings => checked.answers.supports[1]!;
-  const first: Checking.ILast = look(still, null);
-  const second: Checking.ILast = look(aside, first);
+  const balance = ({ checked }: AutoMovieKinematicsBaseChecking.ILast): IFindings => checked.answers.supports[1]!;
+  const first: AutoMovieKinematicsBaseChecking.ILast = look(still, null);
+  const second: AutoMovieKinematicsBaseChecking.ILast = look(aside, first);
 
   // The same looks once more take everything, one behind the other.
-  const again: Checking.ILast = look(still, null, first);
+  const again: AutoMovieKinematicsBaseChecking.ILast = look(still, null, first);
   assert.equal(balance(again), balance(first));
   assert.equal(balance(look(aside, again, second)), balance(second));
 
   // Behind another look the balance is read on from other loads, and so it is where nobody tells what was before.
-  const other: Checking.ILast = look(further, null, first);
+  const other: AutoMovieKinematicsBaseChecking.ILast = look(further, null, first);
   assert.notEqual(balance(other), balance(first));
   const { before: _before, ...unnamed } = second;
   for (const [last, beside] of [[other, second], [null, second], [again, first], [again, unnamed]] as const) {
-    const found: Checking.ILast = look(aside, last, beside);
+    const found: AutoMovieKinematicsBaseChecking.ILast = look(aside, last, beside);
     assert.notEqual(balance(found), balance(second));
     assert.deepEqual(found, look(aside, last));
   }
@@ -315,10 +353,10 @@ test.each([32, 64])("a balance near the end of %d parts reads only the overlappi
 });
 
 test("support answers stay within the request even when a load slips just outside it", (): void => {
-  const unknown: Checking.IProps = swayed(0.02, push);
-  const zero: Checking.IProps = { ...unknown, forces: [{ phase: 1, bodies: Int32Array.of(1), applied: [] }] };
+  const unknown: AutoMovieKinematicsBaseChecking.IProps = swayed(0.02, push);
+  const zero: AutoMovieKinematicsBaseChecking.IProps = { ...unknown, forces: [{ phase: 1, bodies: Int32Array.of(1), applied: [] }] };
   for (const input of [zero, unknown]) {
-    const before: Checking.ILast = { ...input, checked: acceptStaged(Checking.check(input)) };
+    const before: AutoMovieKinematicsBaseChecking.ILast = { ...input, checked: acceptStaged(AutoMovieKinematicsBaseChecking.check(input)) };
     for (const [start, end, slips] of [
       [1, 1.2, false], [1, 1.4, false], [1.6, 2, false], [1, 1, false], [2, 2, false],
       [1.4, 1.4, true], [1.5, 1.5, true], [1.6, 1.6, false],
@@ -326,46 +364,50 @@ test("support answers stay within the request even when a load slips just outsid
       [1.5 + Number.EPSILON, 1.5 + Number.EPSILON, true],
     ] as const) {
       const interval = { start, end };
-      const now: Checking.IProps = { ...input, interval };
-      const checked: Checking.IChecked = acceptStaged(Checking.check(now));
+      const now: AutoMovieKinematicsBaseChecking.IProps = { ...input, interval };
+      const checked: AutoMovieKinematicsBaseChecking.IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check(now));
       const found: IFindings = checked.answers.supports[1]!;
       assert.deepEqual(found.untested.map((one) => one.interval), input === unknown ? [interval] : []);
       assert.deepEqual(found.parts!.map(({ start, end }) => ({ start, end })), input === zero ? [interval] : []);
       assert.deepEqual(found.violations.map((one) => [one.interval, one.worst, one.remains.value]),
         input === zero && slips ? [[interval, start, -Infinity]] : []);
       for (const last of [before, { ...now, checked }]) {
-        const again: Checking.IProps = { ...now, last };
+        const again: AutoMovieKinematicsBaseChecking.IProps = { ...now, last };
         assert.deepEqual(acceptStaged(readSupports(again, keepAnswers(again), prepareHeldReads(again)))[1], found);
       }
-      const back: Checking.IProps = { ...input, last: { ...now, checked } };
+      const back: AutoMovieKinematicsBaseChecking.IProps = { ...input, last: { ...now, checked } };
       assert.deepEqual(acceptStaged(readSupports(back, keepAnswers(back), prepareHeldReads(back)))[1], before.checked.answers.supports[1]);
     }
   }
 });
 
 /** A load on a floor that goes aside between 1.4 and 1.6 s by twice a way, and back. */
-function swayed(way: number, ...forces: IAutoMovieStagingStatement[]): Checking.IProps {
-  const input: Checking.IProps = checkInput(1, [seat, ...forces]);
+function swayed(way: number, ...forces: IAutoMovieStagingStatement[]): AutoMovieKinematicsBaseChecking.IProps {
+  const input: AutoMovieKinematicsBaseChecking.IProps = checkInput(1, [seat, ...forces]);
   return {
     ...input, pieces: input.pieces.map((one) => {
       if (one.body !== 1) return one;
-      const stands: readonly number[] = Array.from({ length: 3 }, (_, axis) => one.place!.coefficients[4 * axis]!);
-      const rises: number = way / 0.1;
-      const cubics: readonly (readonly number[])[] = [
-        [0, 0, 0, 0], [0, 0, 3 * rises / 0.1, -2 * rises / 0.01], [way, 0, -3 * rises / 0.1, 2 * rises / 0.01], [0, 0, 0, 0],
-      ];
-      return { ...one, place: {
-        kind: "place", width: 3, times: Float64Array.of(0, 1.4, 1.5, 1.6, 4),
-        coefficients: Float64Array.from(cubics.flatMap(([a, b, c, d]) => [stands[0]! + a!, b!, c!, d!, stands[1]!, 0, 0, 0, stands[2]!, 0, 0, 0])),
-      } };
+      return { ...one, place: swayCurve(Array.from({ length: 3 }, (_, axis) => one.place!.coefficients[4 * axis]!), way) };
     }),
   };
 }
 
+/** A place that goes aside between 1.4 and 1.6 s by a way, and back. */
+function swayCurve([x, y, z]: readonly number[], way: number): IAutoMovieStagedCurve {
+  const rises: number = way / 0.1;
+  const cubics: readonly (readonly number[])[] = [
+    [0, 0, 0, 0], [0, 0, 3 * rises / 0.1, -2 * rises / 0.01], [way, 0, -3 * rises / 0.1, 2 * rises / 0.01], [0, 0, 0, 0],
+  ];
+  return {
+    kind: "place", width: 3, times: Float64Array.of(0, 1.4, 1.5, 1.6, 4),
+    coefficients: Float64Array.from(cubics.flatMap(([a, b, c, d]) => [x! + a!, b!, c!, d!, y!, 0, 0, 0, z!, 0, 0, 0])),
+  };
+}
+
 test.each([1e-14, 1e-12])("a time of %d s, over which a place changes by rounding, asks for no force", (length): void => {
-  const input: Checking.IProps = checkInput(1, [seat]);
+  const input: AutoMovieKinematicsBaseChecking.IProps = checkInput(1, [seat]);
   const [cut, step]: readonly number[] = [1.5, 1e-16];
-  const pieces = input.pieces.map((one): Checking.IProps["pieces"][number] => {
+  const pieces = input.pieces.map((one): AutoMovieKinematicsBaseChecking.IProps["pieces"][number] => {
     if (one.body !== 1) return one;
     const [x, y, z]: readonly number[] = Array.from({ length: 3 }, (_, axis) => one.place!.coefficients[4 * axis]!);
     const bend: number = (3 * step!) / (length * length);
@@ -379,7 +421,7 @@ test.each([1e-14, 1e-12])("a time of %d s, over which a place changes by roundin
       ),
     } };
   });
-  const [, borne] = acceptStaged(Checking.check({ ...input, pieces })).answers.supports;
+  const [, borne] = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...input, pieces })).answers.supports;
   assert.deepEqual([borne!.violations, borne!.untested], [[], []]);
   assert.deepEqual(borne!.parts!.map(({ start, end }) => [start, end]), [[1, cut], [cut! + length, 2]]);
 });
@@ -428,7 +470,7 @@ test("a platform with a jointed load needs friction for the whole group in eithe
           { ...contact, id: "onTop", a: onBody("platform", "top"), b: onBody("load", "face") },
         ],
       });
-      const input: Checking.IProps = {
+      const input: AutoMovieKinematicsBaseChecking.IProps = {
         staging, schedule, pieces: viewPieces(staging, motion),
         reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),
         clearances: [], masses: [], wanted: [], interval: motion.interval, last: null,
@@ -466,7 +508,7 @@ function misses(rig: IAutoMovieRig, from: number, acceleration: number, weightle
       a: onBody("floor", "face"), b: onBody("load", "face"), hold: { x: { type: "open" }, z: { type: "open" } },
     }],
   });
-  const props: Checking.IProps = {
+  const props: AutoMovieKinematicsBaseChecking.IProps = {
     staging, schedule, pieces: viewPieces(staging, motion),
     reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),
     clearances: [], masses: [], wanted: [], interval: motion.interval, last: null,
@@ -476,7 +518,7 @@ function misses(rig: IAutoMovieRig, from: number, acceleration: number, weightle
   const violations: IFindings["violations"] = found?.violations ?? [];
   // Whoever checks the whole movement hears the same limits.
   assert.deepEqual(
-    acceptStaged(Checking.check(props)).violations.flatMap(({ of, against }) => (of.type === "limit" && of.field === "support" ? [against] : [])),
+    acceptStaged(AutoMovieKinematicsBaseChecking.check(props)).violations.flatMap(({ of, against }) => (of.type === "limit" && of.field === "support" ? [against] : [])),
     violations.map(({ against }) => against),
   );
   return violations;
@@ -484,7 +526,7 @@ function misses(rig: IAutoMovieRig, from: number, acceleration: number, weightle
 
 test("support answers retain empty slots without reading joint coordinates for unborne bodies", (): void => {
   let visits: number = 0;
-  function observe(input: Checking.IProps): readonly IFindings[] {
+  function observe(input: AutoMovieKinematicsBaseChecking.IProps): readonly IFindings[] {
     visits = 0;
     const bodies: readonly IAutoMovieResolvedBody[] = input.staging.bodies.map(
       (body: IAutoMovieResolvedBody): IAutoMovieResolvedBody => ({
@@ -498,11 +540,11 @@ test("support answers retain empty slots without reading joint coordinates for u
         },
       }),
     );
-    const props: Checking.IProps = { ...input, staging: { ...input.staging, bodies } };
+    const props: AutoMovieKinematicsBaseChecking.IProps = { ...input, staging: { ...input.staging, bodies } };
     return acceptStaged(readSupports(props, keepAnswers(props), prepareHeldReads(props)));
   }
   const empty: IFindings = { violations: [], untested: [] };
-  const grounded: Checking.IProps = checkInput(1, [seat]);
+  const grounded: AutoMovieKinematicsBaseChecking.IProps = checkInput(1, [seat]);
   const found: readonly IFindings[] = observe(grounded);
   assert.deepEqual(found.map(stands), [false, true, false]);
   assert.ok(visits > 0);
@@ -510,7 +552,7 @@ test("support answers retain empty slots without reading joint coordinates for u
     assert.deepEqual(observe(checkInput(count, [])), Array<IFindings>(count).fill(empty));
     assert.equal(visits, 0);
   }
-  const loose: Checking.ILoose = {
+  const loose: AutoMovieKinematicsBaseChecking.ILoose = {
     phase: 1, bodies: new Int32Array(), relations: grounded.schedule.phases[1]!.relations,
   };
   assert.deepEqual(observe({ ...grounded, loose: [loose] }), [empty, empty, empty]);
@@ -538,7 +580,7 @@ test("free bodies touching only each other in mid-air are treated as a flight wi
   let visits: number = 0;
   function run(statements: readonly IAutoMovieStagingStatement[]): readonly IFindings[] {
     visits = 0;
-    const raw: Checking.IProps = checkInput(2, statements);
+    const raw: AutoMovieKinematicsBaseChecking.IProps = checkInput(2, statements);
     const bodies: readonly IAutoMovieResolvedBody[] = raw.staging.bodies.map(
       (body: IAutoMovieResolvedBody): IAutoMovieResolvedBody => ({
         ...body,
@@ -551,7 +593,7 @@ test("free bodies touching only each other in mid-air are treated as a flight wi
         },
       }),
     );
-    const props: Checking.IProps = { ...raw, staging: { ...raw.staging, bodies } };
+    const props: AutoMovieKinematicsBaseChecking.IProps = { ...raw, staging: { ...raw.staging, bodies } };
     return acceptStaged(readSupports(props, keepAnswers(props), prepareHeldReads(props)));
   }
 
@@ -596,7 +638,7 @@ test("an unchanged support phase reuses its whole answer when only a neighbourin
   });
   const basePieces = viewPieces(staging, motion);
   const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
-  const makeProps = (shiftMid: number, shiftFirst: number = 0): Checking.IProps => ({
+  const makeProps = (shiftMid: number, shiftFirst: number = 0): AutoMovieKinematicsBaseChecking.IProps => ({
     staging,
     schedule,
     reads,
@@ -633,14 +675,14 @@ test("an unchanged support phase reuses its whole answer when only a neighbourin
   });
 
   const before = makeProps(0);
-  const checkedBefore = acceptStaged(Checking.check(before));
+  const checkedBefore = acceptStaged(AutoMovieKinematicsBaseChecking.check(before));
   assert.equal(checkedBefore.answers.supports.length, 3);
   assert.ok(checkedBefore.answers.supports.every(stands));
 
   // Edit strictly inside phase 1 [1, 2]; phase 0 [0, 1] touches 1.0 only at its end and its anchor is 0.0.
   const midEdited = makeProps(0.02);
-  const coldMid = acceptStaged(Checking.check(midEdited));
-  const warmMid = acceptStaged(Checking.check({
+  const coldMid = acceptStaged(AutoMovieKinematicsBaseChecking.check(midEdited));
+  const warmMid = acceptStaged(AutoMovieKinematicsBaseChecking.check({
     ...midEdited,
     last: { ...before, checked: checkedBefore },
   }));
@@ -654,8 +696,8 @@ test("an unchanged support phase reuses its whole answer when only a neighbourin
 
   // Negative control: moving phase 0 [0, 1] invalidates phase 0.
   const firstEdited = makeProps(0, 0.9);
-  const coldFirst = acceptStaged(Checking.check(firstEdited));
-  const warmFirst = acceptStaged(Checking.check({
+  const coldFirst = acceptStaged(AutoMovieKinematicsBaseChecking.check(firstEdited));
+  const warmFirst = acceptStaged(AutoMovieKinematicsBaseChecking.check({
     ...firstEdited,
     last: { ...before, checked: checkedBefore },
   }));

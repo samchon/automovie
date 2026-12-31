@@ -7,10 +7,10 @@ import { assertPieceColors } from "../../internal/test/archetypes/assertPieceCol
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeStillRings as StillRings } from "./AutoMovieArchetypeStillRings";
+import { AutoMovieArchetypeStillRings } from "./AutoMovieArchetypeStillRings";
 
 test("sizes the braced frame and weighs each member of both suspensions", () => {
-  const part = StillRings.part({
+  const part = AutoMovieArchetypeStillRings.part({
     innerHeight: 2, suspension: 2.6, spacing: 0.6, diameter: 0.032, opening: 0.2,
     strapLength: 0.55, strapWidth: 0.043, strapThickness: 0.005, cable: 0.012,
     beamLength: 3, beamHeight: 0.16, beamDepth: 0.14, post: 0.12,

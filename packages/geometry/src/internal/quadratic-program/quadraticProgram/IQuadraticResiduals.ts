@@ -1,10 +1,6 @@
-/** Solve-local residuals and compensated accumulation slots. */
+/** Solve-local residuals and the Hessian product of one iterate. */
 export interface IQuadraticResiduals {
-  gradient: Float64Array;
-  constraints: Float64Array;
   rx: Float64Array;
   rz: Float64Array;
   px: Float64Array;
-  dots: Float64Array;
-  metrics: Float64Array;
 }

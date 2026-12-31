@@ -13,7 +13,7 @@ import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { ROUNDABOUT_UNITS } from "../../../internal/mounted-fixtures/ROUNDABOUT_UNITS";
 import { declareRoundabout } from "../../../internal/mounted-fixtures/declareRoundabout";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a playground roundabout that its riders push round. */
 export namespace AutoMovieArchetypeRoundabout {
@@ -81,7 +81,7 @@ export namespace AutoMovieArchetypeRoundabout {
   export interface IParams
     extends
       Readonly<Record<Exclude<Dimension, "barReach">, number>>,
-      Detail.IOptions {
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /**

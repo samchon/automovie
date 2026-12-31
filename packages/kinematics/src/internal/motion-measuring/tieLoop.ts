@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
-  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryRigReadingOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieDirection,
@@ -58,7 +58,7 @@ export function tieLoop(
     return { at, columns, drifts: false };
   };
 
-  const values: readonly (number | null)[] = Reading.DIRECTION_NAMES.map(
+  const values: readonly (number | null)[] = AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.map(
     (name) => valueOf(hold[name]),
   );
   const asked: readonly (IAskedRange | null)[] = values.map((value) =>

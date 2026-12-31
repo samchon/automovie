@@ -7,15 +7,15 @@ import { assertPartPlay } from "../../../internal/test/archetypes/assertPartPlay
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeCar as Car } from "./AutoMovieArchetypeCar";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCar } from "./AutoMovieArchetypeCar";
 
 test("stands every road car class on its four wheels with its own closures and sites", (): void => {
   const fixture: IPartFixture = openPartFixture({
-    sedan: Car.part({ kind: "sedan" }),
-    hatchback: Car.part({ kind: "hatchback" }),
-    van: Car.part({ kind: "van" }),
-    pickup: Car.part({ kind: "pickup" }),
+    sedan: AutoMovieArchetypeCar.part({ kind: "sedan" }),
+    hatchback: AutoMovieArchetypeCar.part({ kind: "hatchback" }),
+    van: AutoMovieArchetypeCar.part({ kind: "van" }),
+    pickup: AutoMovieArchetypeCar.part({ kind: "pickup" }),
   });
   try {
     for (const [id, required] of [
@@ -37,7 +37,7 @@ test("stands every road car class on its four wheels with its own closures and s
 
 test("steers front wheels from the wheel, opens closures and supports cockpit controls", (): void =>
   readPart(
-    Car.part({
+    AutoMovieArchetypeCar.part({
       kind: "sedan",
       cockpit: { transmission: "manual", start: "button", parkingBrake: "lever" },
     }),
@@ -61,13 +61,13 @@ test("steers front wheels from the wheel, opens closures and supports cockpit co
   }));
 
 test("holds a shut car door until its handle is released", () =>
-  assertPartPlay.catchAtRest(Car.part({ kind: "sedan" }), "driverDoor", 40, "driverDoorRelease"));
+  assertPartPlay.catchAtRest(AutoMovieArchetypeCar.part({ kind: "sedan" }), "driverDoor", 40, "driverDoorRelease"));
 
 test("omits reclining seat-back hinges when recline is zero and preserves low/high detail", (): void => {
-  readPart(Car.part({ kind: "sedan", recline: 0 }), (car) => {
+  readPart(AutoMovieArchetypeCar.part({ kind: "sedan", recline: 0 }), (car) => {
     car.omits("driverSeatBack");
   });
-  const part = Car.part({
+  const part = AutoMovieArchetypeCar.part({
     kind: "sedan",
     drawings: {
       "body-bumper": { type: "bevel", width: 1.78, height: 0.25, depth: 0.12, inset: 0.01 },
@@ -75,7 +75,7 @@ test("omits reclining seat-back hinges when recline is zero and preserves low/hi
   });
   const read = (detail: "low" | "high") => {
     let result: unknown;
-    readPart(A.use(part, { detail }), (car) => {
+    readPart(AutoMovieArchetypePart.use(part, { detail }), (car) => {
       result = [car.weigh(), car.port("driverSeat"), car.port("bonnetGrip"), car.sites()];
     });
     return result;
@@ -84,7 +84,7 @@ test("omits reclining seat-back hinges when recline is zero and preserves low/hi
 });
 
 test("mounts dual headlamp spot lights and look/light outputs on a car", (): void => {
-  const fixture: IPartFixture = openPartFixture({ sedan: Car.part({ kind: "sedan" }) });
+  const fixture: IPartFixture = openPartFixture({ sedan: AutoMovieArchetypeCar.part({ kind: "sedan" }) });
   try {
     const scene = requireArchetypeFixture(
       fixture.compiler.model.product(
@@ -114,7 +114,7 @@ test("applies published van and pickup tyre presets", (): void => {
     ["pickup", "ranger4x2", "r17", 17 * inch + 2 * 0.255 * 0.7],
     ["pickup", "ranger4x4", "r18", 18 * inch + 2 * 0.255 * 0.65],
   ] as const) {
-    readPart(Car.part({ kind, model, tyre }), (car) => {
+    readPart(AutoMovieArchetypeCar.part({ kind, model, tyre }), (car) => {
       const wheelRadius = car.port("frontLeftSpinMark").at[1];
       assert.ok(
         Math.abs(wheelRadius - expectedDiameter / 2) <= 1e-6,
@@ -127,7 +127,7 @@ test("applies published van and pickup tyre presets", (): void => {
 test("stands a car on a tyre that it is offered on beside the report of another", (): void => {
   const { wheelDiameter } = CAR_TRANSIT.tyres.r17c;
   const cases: readonly (readonly [
-    Car.IPartParams, Car.Tyre, readonly string[], Car.IPartParams,
+    AutoMovieArchetypeCar.IPartParams, AutoMovieArchetypeCar.Tyre, readonly string[], AutoMovieArchetypeCar.IPartParams,
   ])[] = [
     // A car with a single tyre keeps its own sizes.
     [{ kind: "sedan" }, "r16c", ["single"], {}],
@@ -144,8 +144,8 @@ test("stands a car on a tyre that it is offered on beside the report of another"
   try {
     const { compiler } = fixture;
     const car = { type: "reference", target: "part-model", id: "car" } as const;
-    const read = (params: Car.IPartParams) => {
-      requireArchetypeFixture(compiler.parts.replace([A.model(car.id, A.use(Car.part(params)))]));
+    const read = (params: AutoMovieArchetypeCar.IPartParams) => {
+      requireArchetypeFixture(compiler.parts.replace([AutoMovieArchetypePart.model(car.id, AutoMovieArchetypePart.use(AutoMovieArchetypeCar.part(params)))]));
       return compiler.model.product(car, { type: "scene" });
     };
     for (const [params, tyre, offered, fallback] of cases) {
@@ -176,7 +176,7 @@ test("stands a car on a tyre that it is offered on beside the report of another"
 });
 
 test("keeps a stated wheel over the one of the chosen tyre", (): void => {
-  readPart(Car.part({ kind: "van", tyre: "r17c", wheelDiameter: 0.7 }), (car) => {
+  readPart(AutoMovieArchetypeCar.part({ kind: "van", tyre: "r17c", wheelDiameter: 0.7 }), (car) => {
     assert.ok(Math.abs(car.port("frontLeftSpinMark").at[1] - 0.35) <= 1e-6);
   });
 });

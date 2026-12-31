@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
-  AutoMovieGeometryPolynomialRootsOperations as Roots,
+  AutoMovieGeometryPolynomialRootsOperations,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
@@ -102,9 +102,9 @@ export function encloseTargetGap(
           const base = 12 * (lastIdx - 1);
           const span = times[lastIdx]! - times[lastIdx - 1]!;
           includePoint(
-            Cubic.cubicValue(coefficients, base, span),
-            Cubic.cubicValue(coefficients, base + 4, span),
-            Cubic.cubicValue(coefficients, base + 8, span),
+            AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, base, span),
+            AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, base + 4, span),
+            AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, base + 8, span),
           );
         }
       }
@@ -128,7 +128,7 @@ export function encloseTargetGap(
           if (v1 < lo) lo = v1;
           if (v1 > hi) hi = v1;
           if (u1 > u0 && (c2 !== 0 || c3 !== 0)) {
-            for (const root of Roots.quadraticRoots(3 * c3, 2 * c2, c1)) {
+            for (const root of AutoMovieGeometryPolynomialRootsOperations.quadraticRoots(3 * c3, 2 * c2, c1)) {
               if (root > u0 && root < u1) {
                 const vr = c0 + root * (c1 + root * (c2 + root * c3));
                 if (vr < lo) lo = vr;

@@ -6,6 +6,7 @@ import type {
   IAutoMovieMesh,
 } from "@automovie/interface";
 
+import type { IHumanSurfaceNet } from "../profile-loft/IHumanSurfaceNet";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
 import { identifyHumanBodyRows } from "./identifyHumanBodyRows";
 import { prepareLocateHumanSkinPoint } from "./prepareLocateHumanSkinPoint";
@@ -18,7 +19,9 @@ import { prepareLocateHumanSkinPoint } from "./prepareLocateHumanSkinPoint";
  * Each instance then owns a workspace for the shared operator.
  */
 export function restoreHumanSkin(
-  data: Omit<IAutoMovieHumanPreparedSkin, "coordinate" | "locate" | "instantiate">,
+  data: Omit<IAutoMovieHumanPreparedSkin, "coordinate" | "locate" | "instantiate"> & {
+    readonly surfaceNet?: IHumanSurfaceNet;
+  },
 ): IAutoMovieHumanPreparedSkin {
   const { bodyMesh, coordinates, owners }: typeof data = data;
   const bodyIndices: ArrayLike<number> | null =

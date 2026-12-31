@@ -1,8 +1,8 @@
 import type { IAutoMovieRigCouplingSum } from "@automovie/interface";
-import type { AutoMovieArchetypeDrive as Drive } from "../../templates/AutoMovieArchetypeDrive";
+import type { AutoMovieArchetypeDrive } from "../../templates/AutoMovieArchetypeDrive";
 
 /** Two external gears turn in opposite directions. */
-export function declareDriveGear(pair: Drive.IPair, driverTeeth: number, drivenTeeth: number): IAutoMovieRigCouplingSum {
+export function declareDriveGear(pair: AutoMovieArchetypeDrive.IPair, driverTeeth: number, drivenTeeth: number): IAutoMovieRigCouplingSum {
   return {
     type: "sum", id: pair.id,
     terms: [

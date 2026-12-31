@@ -4,8 +4,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeJerseyBarrier as JerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { quantity } from "../authored-measures/quantity";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -18,7 +18,7 @@ import { STREET_COLORS } from "../street-fixtures/STREET_COLORS";
 import { edgeSite } from "./edgeSite";
 import { padSite } from "./padSite";
 
-type Dimension = JerseyBarrier.Dimension | "lowerRun" | "mass";
+type Dimension = AutoMovieArchetypeJerseyBarrier.Dimension | "lowerRun" | "mass";
 type Measure = IStandingBodies.Measure;
 
 const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
@@ -36,7 +36,7 @@ const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
 
 /** Declare a concrete Jersey barrier as a reusable part. */
 export function declareJerseyBarrierPart(
-  params: JerseyBarrier.IPartParams = {},
+  params: AutoMovieArchetypeJerseyBarrier.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { colors: chosen, ...stated } = params;
   const color: string = chosen?.block ?? STREET_COLORS.jerseyBarrier.block;
@@ -79,12 +79,12 @@ export function declareJerseyBarrierPart(
     },
     stated,
     ({ length, height, width, top, curb, lowerFace, lowerRun, mass }) => {
-      const halfWidth: Measure = M.times(0.5, width);
-      const kneeY: Measure = M.plus(curb, lowerFace);
+      const halfWidth: Measure = MEASURE.times(0.5, width);
+      const kneeY: Measure = MEASURE.plus(curb, lowerFace);
       const kneeMinZ: Measure = lowerRun;
-      const kneeMaxZ: Measure = M.less(width, lowerRun);
-      const crownMinZ: Measure = M.less(halfWidth, M.times(0.5, top));
-      const crownMaxZ: Measure = M.plus(halfWidth, M.times(0.5, top));
+      const kneeMaxZ: Measure = MEASURE.less(width, lowerRun);
+      const crownMinZ: Measure = MEASURE.less(halfWidth, MEASURE.times(0.5, top));
+      const crownMaxZ: Measure = MEASURE.plus(halfWidth, MEASURE.times(0.5, top));
       return declareStandingBodies({
         base: "body",
         bodies: {
@@ -92,7 +92,7 @@ export function declareJerseyBarrierPart(
             solids: {
               curb: {
                 shape: { type: "box", width: length, height: curb, depth: width },
-                at: [0, M.times(0.5, curb), halfWidth],
+                at: [0, MEASURE.times(0.5, curb), halfWidth],
                 material: "concrete",
                 color,
                 weight: { type: "allocated" },
@@ -142,8 +142,8 @@ function levelRect(
   zMin: Measure,
   zMax: Measure,
 ): readonly IAutoMovieModelDeclaration.IBind<{ readonly x: number; readonly y: number; readonly z: number }, string>[] {
-  const half: Measure = M.times(0.5, length);
-  const other: Measure = M.times(-0.5, length);
+  const half: Measure = MEASURE.times(0.5, length);
+  const other: Measure = MEASURE.times(-0.5, length);
   return [
     { x: other, y, z: zMin },
     { x: half, y, z: zMin },

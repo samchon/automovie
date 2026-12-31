@@ -4,11 +4,11 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeCyclingHelmet as Helmet } from "./AutoMovieArchetypeCyclingHelmet";
+import { AutoMovieArchetypeCyclingHelmet } from "./AutoMovieArchetypeCyclingHelmet";
 
 test("stands a cycling helmet on its open rim at its reference size and mass", () => {
-  const ref = Helmet.REFERENCE;
-  const part = Helmet.part();
+  const ref = AutoMovieArchetypeCyclingHelmet.REFERENCE;
+  const part = AutoMovieArchetypeCyclingHelmet.part();
   assertObjectPart(part, {
     kg: ref.mass,
     size: [ref.width, ref.height, ref.depth],
@@ -25,7 +25,7 @@ test("stands a cycling helmet on its open rim at its reference size and mass", (
 
 test("puts the holds at the stated brow width and the head seat at the dome", () =>
   readObjects({
-    helmet: Helmet.part({
+    helmet: AutoMovieArchetypeCyclingHelmet.part({
       width: 0.22, height: 0.14, depth: 0.28, thickness: 0.012,
       holdShare: 0.5, browHeight: 0.07, domeHeight: 0.12,
       browShare: 0.9, domeShare: 0.6, topShare: 0.18,

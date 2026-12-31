@@ -267,6 +267,7 @@ export function bindShot(
       ...(projected.backdropPatterns && { backdropPatterns: projected.backdropPatterns }),
       ...(projected.sceneSky && { sceneSky: projected.sceneSky }),
       ...(projected.sceneMedia && { sceneMedia: projected.sceneMedia }),
+      ...(projected.scenePopulations && { scenePopulations: projected.scenePopulations }),
       staging: { ...staging, asked, compiled },
       shot: { ...shot, subjects, solve, clearance, editorialMarkers: markers },
       range: { start, end, events, markers },

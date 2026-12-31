@@ -8,7 +8,7 @@ import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartD
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeWeaponLoop } from "./AutoMovieArchetypeWeaponLoop";
 
@@ -20,17 +20,17 @@ function near(got: number, wanted: number, label: string): void {
 }
 
 function asAssembly(leaf: IAutoMoviePartLeaf): IAutoMoviePartAssembly {
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "loop",
-    uses: { loop: A.use(leaf) },
+    uses: { loop: AutoMovieArchetypePart.use(leaf) },
     joins: {},
     ports: {
-      base: A.ref("loop", "base"),
-      mount: A.ref("loop", "mount"),
+      base: AutoMovieArchetypePart.ref("loop", "base"),
+      mount: AutoMovieArchetypePart.ref("loop", "mount"),
     },
     sites: {
-      mount: A.ref("loop", "mount"),
-      belt: A.ref("loop", "belt"),
+      mount: AutoMovieArchetypePart.ref("loop", "mount"),
+      belt: AutoMovieArchetypePart.ref("loop", "belt"),
     },
   });
 }
@@ -148,11 +148,11 @@ describe("AutoMovieArchetypeWeaponLoop", (): void => {
   test("declares pure part variants", () => {
     const session: AutoMovieCompiler = new AutoMovieCompiler();
     const changes = (root: IAutoMoviePartUse): boolean =>
-      requireArchetypeFixture(session.update(A.model("weaponloop-part", root)));
+      requireArchetypeFixture(session.update(AutoMovieArchetypePart.model("weaponloop-part", root)));
     const make = (params?: AutoMovieArchetypeWeaponLoop.IPartParams): IAutoMoviePartUse =>
-      A.use(AutoMovieArchetypeWeaponLoop.part(params));
+      AutoMovieArchetypePart.use(AutoMovieArchetypeWeaponLoop.part(params));
     try {
-      requireArchetypeFixture(session.add(A.model("weaponloop-part", make())));
+      requireArchetypeFixture(session.add(AutoMovieArchetypePart.model("weaponloop-part", make())));
       assert.equal(changes(make()), false);
       for (const next of [
         () => make({ kind: "back", section: "square", strapAt: "middle" }),

@@ -6,13 +6,13 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeHairTie as HairTie } from "./AutoMovieArchetypeHairTie";
+import { AutoMovieArchetypeHairTie } from "./AutoMovieArchetypeHairTie";
 
-test.each(HairTie.CHOICES.kind)(
+test.each(AutoMovieArchetypeHairTie.CHOICES.kind)(
   "lays a %s flat on y = 0 at its reference size and mass with geared stretch sliders",
   (kind) => {
-    const ref = HairTie.REFERENCE[kind];
-    const part = HairTie.part({ kind });
+    const ref = AutoMovieArchetypeHairTie.REFERENCE[kind];
+    const part = AutoMovieArchetypeHairTie.part({ kind });
     assertObjectPart(part, {
       kg: ref.mass,
       size: [ref.diameter, ref.thickness, ref.diameter],
@@ -25,12 +25,12 @@ test.each(HairTie.CHOICES.kind)(
   },
 );
 
-test.each(HairTie.CHOICES.kind)("keeps both %s strands on the bends through stretch", (kind) => {
-  const { diameter, thickness, stretch } = HairTie.REFERENCE[kind];
+test.each(AutoMovieArchetypeHairTie.CHOICES.kind)("keeps both %s strands on the bends through stretch", (kind) => {
+  const { diameter, thickness, stretch } = AutoMovieArchetypeHairTie.REFERENCE[kind];
   const radius = (diameter - thickness) / 2;
   // Each missing 15 degree side of the circumscribed polygon spans the two arc ends.
   const half = radius * Math.tan(Math.PI / 24);
-  readObjects({ tie: HairTie.part({ kind }) }, ({ compiler }) => {
+  readObjects({ tie: AutoMovieArchetypeHairTie.part({ kind }) }, ({ compiler }) => {
     const reader = requireArchetypeFixture(compiler.model.prepare(
       { target: "part-model", id: "tie" },
       { tables: ["span"], sites: [] },
@@ -49,11 +49,11 @@ test.each(HairTie.CHOICES.kind)("keeps both %s strands on the bends through stre
   });
 });
 
-test.each(HairTie.CHOICES.kind)("a resized %s lengthens both model spans by twice the stroke", (kind) => {
+test.each(AutoMovieArchetypeHairTie.CHOICES.kind)("a resized %s lengthens both model spans by twice the stroke", (kind) => {
   for (const [diameter, thickness] of [[0.09, 0.006], [0.12, 0.006], [0.12, 0.012]] as const) {
     const size = { kind, diameter, thickness, stretch: 0.03 };
-    const model = prepareArchetype(HairTie.create(size));
-    readObjects({ tie: HairTie.part(size) }, ({ site }) => {
+    const model = prepareArchetype(AutoMovieArchetypeHairTie.create(size));
+    readObjects({ tie: AutoMovieArchetypeHairTie.part(size) }, ({ site }) => {
       for (const line of ["strandFront", "strandBack"]) {
         const rest = model.line(line);
         for (const stretch of [0, 0.015, 0.03]) {
@@ -69,10 +69,10 @@ test.each(HairTie.CHOICES.kind)("a resized %s lengthens both model spans by twic
 });
 
 test("stretches both sides of the loop symmetrically along X", () =>
-  readObjects({ tie: HairTie.part({ kind: "elasticBand" }) }, ({ site }) => {
+  readObjects({ tie: AutoMovieArchetypeHairTie.part({ kind: "elasticBand" }) }, ({ site }) => {
     const leftRest = site("tie", "leftStretchGrip").at;
     const rightRest = site("tie", "rightStretchGrip").at;
-    const stretch = HairTie.REFERENCE.elasticBand.stretch;
+    const stretch = AutoMovieArchetypeHairTie.REFERENCE.elasticBand.stretch;
     assertTriple(
       site("tie", "leftStretchGrip", { stretch }).at,
       [leftRest[0] + stretch, leftRest[1], leftRest[2]],

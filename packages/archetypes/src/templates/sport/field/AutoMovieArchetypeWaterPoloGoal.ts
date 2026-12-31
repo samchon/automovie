@@ -1,0 +1,50 @@
+import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+
+import { declareWaterPoloGoalPart } from "../../../internal/templates/sport-field/declareWaterPoloGoalPart";
+
+/** A floating water polo goal at the waterline facing +Z. */
+export namespace AutoMovieArchetypeWaterPoloGoal {
+  export type Affordance = "mouth" | "hemCrossbar" | "hemRail" | "hemPostLeft" | "hemPostRight" | "hemTopLeft" | "hemTopRight" | "hemRearLeft" | "hemRearRight";
+  export type Hem = Exclude<Affordance, "mouth">;
+  export type Dimension =
+    | "width" | "height" | "bar" | "depth" | "mass" | "drop" | "run" | "slope";
+  export interface IMesh {
+    readonly pitch: number;
+  }
+  export interface IBuild {
+    readonly rows: number;
+    readonly columns: number;
+    readonly rear: number;
+    readonly float: Readonly<Record<"width" | "height" | "out" | "sink", number>>;
+    readonly stay: Readonly<Record<"radius" | "foot", number>>;
+    readonly cord: number;
+  }
+  export const BUILD: Readonly<IBuild> = {
+    rows: 8, columns: 23, rear: 0.66,
+    float: { width: 0.14, height: 0.13, out: 0.11, sink: 0.03 },
+    stay: { radius: 0.017, foot: 0.03 },
+    cord: 0.003,
+  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
+    width: "m", height: "m", bar: "m", depth: "m", mass: "kg", drop: "m", run: "m", slope: "m",
+  };
+  export const BANDS: Readonly<Partial<Record<Dimension, import("@automovie/interface").IAutoMovieModelValue>>> = {};
+  export const REFERENCE = { depth: 0.55, mass: 35 } as const;
+
+  export interface IPartParams {
+    readonly width?: IAutoMovieModelDeclaration.IExpression<string>;
+    readonly height?: IAutoMovieModelDeclaration.IExpression<string>;
+    readonly bar?: IAutoMovieModelDeclaration.IExpression<string>;
+    readonly depth?: IAutoMovieModelDeclaration.IExpression<string>;
+    readonly massKg?: IAutoMovieModelDeclaration.IExpression<string>;
+    readonly build?: Readonly<Partial<IBuild>>;
+    readonly hemEdges?: boolean;
+    readonly mesh?: IMesh;
+    readonly colors?: Readonly<Partial<Record<"frame" | "net", string>>>;
+  }
+
+  /** Declare a floating water polo goal with posts, floats, frame and net panels. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareWaterPoloGoalPart(params);
+  }
+}

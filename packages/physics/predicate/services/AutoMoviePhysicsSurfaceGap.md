@@ -2,203 +2,211 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Requested result: one-sided conservative distance proof (`IProof`: `{ gap, nested }` or `null`) proving two placed surfaces `a` and `b` stay farther apart than `least` after deducting vertex error and frame-rounding error, owned by Physics (`AutoMoviePhysicsSurfaceGap.prove` delegating to `src/internal/surface-gap/proveGap.ts`).
+The result is a lower bound on the distance of two placed surfaces and whether a piece of one lies in the other. Physics owns it because contact and clearance consume it. `prove` calls [proveGap](../../src/internal/surface-gap/proveGap.ts), which reads only `a`, `b` and `least`. `null` means that nothing is known, and the caller asks `AutoMoviePhysicsSurfaceCrossing`. Boxes, balls, open sheets, bent surfaces and flat frames take the same path, and no branch names a subject.
 
-Every step traces directly to `a`, `b`, and `least` over caller-prepared `ISurface` handles, leaving failure (`null`) to `AutoMoviePhysicsSurfaceCrossing` with no subject-specific branches or kinematics scheduling. The historical `src/services/AutoMoviePhysicsSurfaceGap.test.ts` (23/23) and `src/internal/surface-gap/boundGapRounding.test.ts` (2/2) passed in the CI engine suite.
+Four Render callers with different pairs use it: [observePersistentLayerCollisions](../../../render/src/internal/collision-inspection/observePersistentLayerCollisions.ts) for a drawn layer, [readAssemblyContacts](../../../render/src/internal/collision-inspection/readAssemblyContacts.ts) for the parts of a model as built, [prepareMovedOverlaps](../../../render/src/internal/collision-inspection/prepareMovedOverlaps.ts) for them at the ends of its joints and [isPairApartAt](../../../render/src/internal/inspection-identity/isPairApartAt.ts) for an instant of a motion. Each takes `null` for undecided.
 
-`src/internal/surface-gap/proveGap.ts` asks for one strict lower bound on the separation at a single pose. Physics returns `null` when the published lower endpoint cannot clear `least`. Render can then inspect the pair. A cut, nesting, or an open mesh can demand different work regardless of the model. All historical cases on this page precede the changes.
+The focused Render cases covered assembly contacts, joint ends and a placed scene with and without a persistent world. Full consumer checks and independent review remain open.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-The inverse of a nearly flat frame amplifies rounding. `boundBoxGap.ts` previously treated the computed inverse product as an exact coordinate change. A rounded sum of errors could also admit a proof whose published gap equals the requested minimum. Physics must bound projections from the supplied frames and compare the final downward-rounded result.
+- Requested work: Reviewed and applied. A surface without triangles gives an infinite gap at once. Boxes that part read no vertex. `src/services/AutoMoviePhysicsSurfaceGap.test.ts#reads no vertex of surfaces whose boxes keep apart` counts zero reads. For triangles whose boxes overlap, [prepareTriangleGap](../../src/internal/surface-gap/prepareTriangleGap.ts) asks Geometry whether they cross and not where. The first edge that goes through ends that question and the walk of both trees, and no exact share is worked out.
+- Physical response: Reviewed and inapplicable. A static distance starts no simulation.
+- Coupling: Reviewed and inapplicable. One pair is one question.
+- Collision pruning: Reviewed and applied. [measureSurfaceGap](../../src/internal/surface-gap/measureSurfaceGap.ts) descends both trees and skips a node pair only when its outward world boxes are farther apart than the wanted or the best gap. A pair of triangles reaches the feature test only when its own boxes come within `least` and the errors too.
+- Continuous clearance: Reviewed and inapplicable. This is one moment.
+- Contact and convergence: Reviewed and applied. There are no rounds. A pair without a certified gap stays undecided.
+- Approximation: Reviewed and applied. Geometry's nearest feature suggests a direction only, and [prepareTriangleGap](../../src/internal/surface-gap/prepareTriangleGap.ts) bounds the supports of all six corners along it outwards. Vertex errors and [boundGapRounding](../../src/internal/surface-gap/boundGapRounding.ts) are taken off before the comparison. Overflow is found on magnitudes or infinite box faces before opposite infinities meet, and it proves nothing.
+- Total cost: Reviewed and applied. Let K be the triangle pairs whose outward world boxes lie no farther apart than `least` and the errors. K follows from the input alone. The request makes at most K feature tests, and none where the boxes of the whole surfaces part, because every tested pair passes this comparison first. A control without boxes tests all F by G pairs, which exceeds K as soon as one pair of triangle boxes lies farther apart. Leaf boxes and corners of the second surface are kept while the partners in the first are visited.
 
-- Requested work: Reviewed and applied. An empty input yields an infinite gap without a search. A box proof avoids all vertex reads. Otherwise `readGapSide.ts` uses the rest hierarchy for an unbent shape and the posed hierarchy for a bend. A shape with no triangles left after welding also yields an infinite gap.
-- Physical response: Reviewed and inapplicable. Static conservative separation proof with zero dynamic simulation starts.
-- Coupling: Reviewed and inapplicable. Proves separation for one pair of placed surfaces independently.
-- Collision pruning: Reviewed and applied. A single pair uses at most six candidate directions from the two inverse frames. Only unresolved boxes enter `measureSurfaceGap.ts`. At worst all F by G triangle pairs survive. A surviving gap requires at most one winding test per connected piece per closed opposing surface after its local box admits the representative.
-- Continuous clearance: Reviewed and inapplicable. This is a static lower bound. Only a separate motion proof can rule out a collision between poses.
-- Contact and convergence: Reviewed and applied. Zero correction rounds. A surviving leaf asks Geometry for a crossing when its box overlaps and for a nearest feature if no crossing is found. The witness suggests one direction. The lower gap must still exceed the combined threshold. Zero directions, unusable feature distances or insufficient separation give no proof.
-- Approximation: Reviewed and applied. `boundBoxGap.ts` uses inverse rows only to suggest directions. `upperFrameProduct.ts` and `upperSum` project the original affine boxes outward. Rescaling gives a component of magnitude one. Positive separation divides by the upper norm and rounds down. Negative separation uses the lower norm one. The final lower subtraction charges the two vertex errors and frame rounding before comparison. Singular frames or uncertainty can leave a pair unresolved. The hierarchy's triangle distances and winding accuracy still need independent checks.
-- Total cost: Reviewed and applied. K partners reuse at most one inverse per fixed slot. A box proof reads zero triangle vertices. For D active levels in [measureSurfaceGap](../../src/internal/surface-gap/measureSurfaceGap.ts), two six-double boxes per level replace reprojecting the stationary parent for both children. The previous leaf query allocated three buffers per visited leaf pair. Now at most one six-double box and one nine-double corner row per B leaf slot survive for the walk, plus one [feature workspace](../../src/internal/surface-gap/prepareTriangleGap.ts) on demand. Adjacent uses of the same B leaf reuse its placed corners. No matched release or operation run covers these bounds.
+The focused floor and crossing cases passed. `#reads the triangles of a floor only near a body, however far the floor goes` allows one number of reads for floors of 512 and 2048 triangles, in both orders. That is a quarter and a sixteenth of what a walk without boxes reads.
 
-The tree descent still used an approximate relative inverse as a metric. On a nearly singular frame a rounded box gap can skip a closer leaf. A nearest-feature distance rounded up also cannot certify its own lower bound. Physics must project conservative node boxes in a common frame and require an independent lower bound on surviving triangles from Geometry’s feature direction. The old per-leaf allocations grew with the number of visited leaf pairs.
+`#asks only whether triangles cross, not where, whichever corner and surface come first` requires `null` for a crossing pair in every order of corners and surfaces, without one whole number made. Its control asks Geometry for the shares of the same two triangles and has to make some. The same case requires the distance worked out by hand for a pair beside it whose boxes still overlap.
 
-`doesPieceLieWithin` bounds the error of mapping one vertex per connected component by mapping back to world coordinates with directed products and sums. Only a residual shorter than the proven world gap permits the local box and winding decision. An inversion failure on a closed holder excludes containment only for an exactly singular determinant. Other unresolved cases return `null`. Include strongly sheared holders and large shared translations in the independent nesting controls.
+`#never proves more than the distance of leaning plates whose boxes overlap`, `#measures stretched, skewed and mirrored frames in the world` and `#measures a body that its frame presses flat, whichever of the two it is` in the same test file detect a gap that is too large and one that is needlessly refused.
 
-- satisfied: false
+The case `##8327: proveGap shares frame inversion with nesting check, handles flat frame without double inversion, and precomputes leaf B bounds` requires 0.8 m between two flat plates whose frames have no inverse, and `null` above it. `#places beyond binary64 prove nothing, and an empty surface or an unlimited depth needs no proof` requires `null` for a frame that overflows.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Operating on caller-prepared `ISurface` handles (reusing `extent`, `place`, and lazy `shape.form()` BVH) and returning a reusable `IProof` (which records `a` and `b` slots for `holds()`) is justified because one proof can certify many subsequent small moves via `holds()` at O(1) cost.
+[readGapSide](../../src/internal/surface-gap/readGapSide.ts) uses the tree of the resting shape for an unbent surface and the posed tree for a bent one, which [poseCrossingPart](../../src/internal/surface-crossing/poseCrossingPart.ts) makes once for each surface. [readGapInverse](../../src/internal/surface-gap/readGapInverse.ts) keeps one inverse for each surface, also a failed one, so further partners invert nothing. [doesPieceLieWithin](../../src/internal/surface-gap/doesPieceLieWithin.ts) takes the same inverse and asks one point for each connected piece. The rounding bound of a surface is nine products and is calculated directly.
 
-The earlier `AutoMoviePhysicsSurfaceGap.test.ts` (`24/24`) verifies `checks a shared proof and a stationary way against fresh geometry after moves and undo`.
+A surface keeps its frame, vertices and error for life, because `place` makes a new one for each placement. So the answer depends on the two surfaces and `least` alone. An edit makes another surface, and undoing it gives the answer of a fresh calculation. Nothing is global.
 
-`readGapInverse.ts` stores the inverse, including a failed inversion, on its owning slot. `prepareSurfaceCrossing.ts` invalidates it when the frame changes. `measureSurfaceGap.ts` compares world bounds. `doesPieceLieWithin.ts` owns the relative map for nesting. The proof records the ordered slots. A second slot cannot modify a captured bend. The earlier flat, mirrored, nested and shared proof controls in `AutoMoviePhysicsSurfaceGap.test.ts` need a new run and consumer checks.
+`src/services/AutoMoviePhysicsSurfaceGap.test.ts#checks a shared proof and a stationary way against fresh geometry after moves and undo` compares kept and fresh answers. `#inverts the frame of a surface once for all of its partners, also a flat one` requires one inversion for 8 and for 16 partners, and one for each partner where the surface is placed anew. Both passed in the focused run.
 
-A failed inverse need not mean the holder is flat. A tiny but nonsingular frame or a poorly conditioned map can place a component representative on the wrong side. [doesPieceLieWithin](../../src/internal/surface-gap/doesPieceLieWithin.ts) must distinguish exact singularity from failed inversion and compare the representative’s world-space residual to the gap before trusting either the box or the winding query.
-
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsSurfaceGap.ts#AutoMoviePhysicsSurfaceGap.holds
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Requested result: boolean certificate telling whether a previously proven separation `proof` still holds for moved placements `a` and `b` (including `nested` invariance) without re-running BVH distance queries, owned by Physics (`AutoMoviePhysicsSurfaceGap.holds` delegating to `src/internal/surface-gap/holdsGap.ts`).
+The result tells whether a proven gap and its nesting are still true of the present places. It tells nothing about the time between, and the declaration says so. [holdsGap](../../src/internal/surface-gap/holdsGap.ts) reads the proof and the two present places. A bent surface, another shape and another vertex error give `false`. It serves any pair that `prove` serves.
 
-`holdsGap.ts` treated the computed map as exact on the first body. A shared contraction can reduce a positive gap below unchanged vertex uncertainty even with no relative motion in the old frame. Physics must charge the displacement of both mapped boxes and account for amplification of current uncertainty.
+Render's [observePersistentLayerCollisions](../../../render/src/internal/collision-inspection/observePersistentLayerCollisions.ts) is the consumer. It keeps a proof for each pair of any drawn layer and asks for a new one when this one no longer holds. It takes the answer for the present frame only.
 
-The check derives strictly from the original proven slots in `proof` and the current `a`/`b` placements (rejecting shape changes, bent vertex changes, error changes, or singular frames with `false`), with no subject-specific branches or kinematics scheduling. The historical `AutoMoviePhysicsSurfaceGap.test.ts` (23/23) and `boundGapRounding.test.ts` (2/2) passed in the CI engine suite.
+The focused Render cases covered the placed scene with and without a persistent world. Independent review remains open.
 
-The proof supplies only a separation and nesting decision for the same ordered shapes. A moved pair cannot borrow the old numerical distance. Shape, captured coordinate or error changes force a fresh decision. The cited unit runs predate the map residual calculation.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied. `isSame` compares both shape handles, local arrays and vertex errors before accessing the maps. Unchanged slots and empty surfaces require no inversion. A failed inverse or singular map returns false without any tree descent.
-- Physical response: Reviewed and inapplicable. Pure kinematic relative-displacement bound with zero simulation starts.
-- Coupling: Reviewed and inapplicable. Checks one proven pair independently.
-- Collision pruning: Reviewed and applied. `holdsGap.ts` checks both transformed extents against the original placements. A successful bound skips the entire pair search. A failed one certifies nothing and permits no exclusion.
-- Continuous clearance: Reviewed and applied to the separation and nesting implication only. In the original proof frame, straight segments between corresponding vertices move by at most the two displacement bounds. Their sum below the old gap preserves separation along this interpolation and thus preserves nesting under the invertible map. This does not certify the actual motion between sampled poses.
-- Contact and convergence: Reviewed and inapplicable. Direct closed-form matrix-bound inequality with zero solver rounds.
-- Approximation: Reviewed and applied. For each row of the composed map, `displacement` encloses the residual translation plus each coefficient error times the largest absolute local coordinate. The upper norm bounds all eight corners. The larger of the maximum absolute row and column sums bounds the operator norm, so shared contraction cannot hide amplified current vertex uncertainty. A failed bound returns false.
-- Total cost: Reviewed and applied. For a moved pair at most two inversions, one composition and two 3 by 4 residual calculations replace a fresh dual-tree descent. The synchronous map and inverse buffers hold 24 doubles combined. The public 8 and 16 reuse cases observe vertex reads and typed arrays. No matched work, allocation or accuracy run covers both residuals.
+- Requested work: Reviewed and applied. Unchanged surfaces and an infinite gap answer without arithmetic. No branch reads a vertex.
+- Physical response: Reviewed and inapplicable. No motion is computed.
+- Coupling: Reviewed and inapplicable. One pair is one question.
+- Collision pruning: Reviewed and applied. A held proof replaces the whole search of the pair. A failed one excludes nothing.
+- Continuous clearance: Reviewed and inapplicable. The answer is about one moment. Where the straight interpolation of the relative placement closes less than the gap, no surface crosses the other on it, so the present nesting equals the proven one whatever the true motion was.
+- Contact and convergence: Reviewed and inapplicable. The bound is closed.
+- Approximation: Reviewed and applied. The computed change of frame is a candidate, and `holdsGap` bounds outwards what it leaves on both boxes, including the error of its own inverse. A touch at the present places would be mapped to two points no farther apart than this rest and the present errors as far as the map enlarges them. Their sum has to be less than the gap, which already excludes the errors of the first places. A flat or overflowing map gives `false`.
+- Total cost: Reviewed and applied. A moved pair costs at most two inversions, one composition and two residuals in two fixed buffers, whatever the F and G triangles are. The control asks `prove` again. For each pair whose boxes alone do not part it, that places at least two triangles and descends both trees, so it exceeds zero vertex reads.
 
-A non-finite inverse or a determinant whose products underflow can invalidate a change of frame. Treat an unbounded or unresolved inverse as unavailable. An identical pair can reuse the original proof.
+`src/services/AutoMoviePhysicsSurfaceGap.test.ts#holds(), sinksNoDeeper(), and prepareWay() avoid per-call frame allocations and reuse staged way data at N=8 and 2N=16` is written to count no allocation and no vertex read. `#holds a proof while the way of one as seen from the other is shorter than the gap` detects a drift that is ignored, a common turn that is refused, and growth, another shape and another vertex error that are accepted. `#places beyond binary64 prove nothing, and an empty surface or an unlimited depth needs no proof` requires `false` for a present place that overflows. `#holds a proof through a common contraction only while the errors of the vertices still fit in` compares the answer with a fresh proof while both surfaces shrink and their errors do not. These focused checks passed. Independent review of the derivation remains open.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reusing an `IProof` across moved placements via `holds()` is justified because the original proof records the reference slots and proven `gap`, avoiding repeated BVH distance queries as long as relative motion stays inside `gap`.
+The proof keeps the surfaces at which it was made, so small moves add up instead of resetting their reference. The two buffers of the calculation are overwritten before each use, no callback runs between, and no result stays in them.
 
-The earlier `AutoMoviePhysicsSurfaceGap.test.ts` (`24/24`) verifies `checks a shared proof and a stationary way against fresh geometry after moves and undo` across `x = 2, 0.75, 2`.
+Neither the proof nor a surface changes after it was made. The answer is therefore a function of the three inputs, and an edit of a place or an error and its undo give what a fresh call gives.
 
-The two synchronous work arrays in `holdsGap.ts` store no results and never escape. They are overwritten before use with no intervening user callback. The proof retains the original slots across drift, so small changes cannot reset its reference. A shared scale change, singular change, error edit and undo still need comparison against fresh decisions.
+`src/services/AutoMoviePhysicsSurfaceGap.test.ts#checks a shared proof and a stationary way against fresh geometry after moves and undo` compares it with fresh proofs after a move and its undo. `#holds a proof while the way of one as seen from the other is shorter than the gap` changes the vertex error and restores it. Both passed in the focused run.
 
-[invertGapFrame](../../src/internal/surface-gap/invertGapFrame.ts) now refuses an unresolved determinant including possible cofactor underflow, and rejects nonfinite inverse entries. [boundGapRounding](../../src/internal/surface-gap/boundGapRounding.ts) includes an absolute subnormal term. The shared motion callers still require a full run at the same revision.
-
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsSurfaceGap.ts#AutoMoviePhysicsSurfaceGap.prepareWay
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Requested result: reusable motion-way handle (`IWay`) joining start and end `ISurface` placements (`from`, `to`) with conservative endpoint uncertainty `unsure` and lazily memoized rigid turn (`turn()`), arc sagitta (`arc()`), and bent-vertex sweep (`sweep()`) shared across all partner pairs, owned by Physics (`AutoMoviePhysicsSurfaceGap.prepareWay` delegating to `src/internal/surface-gap/prepareGapWay.ts`).
+The result joins two placements of one surface and states how far its places may be wrong. [prepareGapWay](../../src/internal/surface-gap/prepareGapWay.ts) reads `from`, `to` and `straying`. The turn, its reverse, the height of its arc and the swept bounds follow on demand. Any motion compiled elsewhere can supply these inputs, and no schedule is made here.
 
-All outputs trace directly to `from` and `to` with no subject-specific branches, static geometry ownership leaks, or kinematics scheduling. At the earlier review, `AutoMoviePhysicsSurfaceGap.test.ts` (23/23) and `boundGapRounding.test.ts` (2/2) passed in the CI engine suite.
+Two places do not show how a surface moved between them. The caller therefore states `straying`, the greatest metres between a point and the straight line between its two places at the same share of the time. `Infinity` tells that nothing is known. Without the option a way stands for an even turn while the middle goes straight, or for straight vertices of a bent surface, and the declaration says that the proofs are then about this motion alone.
 
-A rounded sum of endpoint errors could lose the smaller term. A short turn could also lose its entire chord deviation in the subtraction of a cosine from one. Physics owns both bounds. The earlier results do not cover the current changes.
+Render's [prepareMotionWayReader](../../../render/src/internal/inspection-identity/prepareMotionWayReader.ts) is the consumer. It knows the drawn scene only at placed instants, so it states the straying that the film tells for each part and span. In a film [selectFilmSubject](../../../render/src/internal/production-scheduling/selectFilmSubject.ts) asks three sources in `inspectPlaced` and takes the least answer. Each one gives an upper bound, or `Infinity` for what is not its own.
 
-[prepareGapWay](../../src/internal/surface-gap/prepareGapWay.ts) binds Render's [ordered endpoints](../../../render/src/internal/inspection-identity/prepareMotionWayReader.ts). A repeated slot used to repeat its error calculation. A fixed linear frame needs no turn to establish zero chord error. The reverse decomposition is retained on first backward traversal. [readGapTurn](../../src/internal/surface-gap/readGapTurn.ts) must account for skew because the sum of aligned axes can exceed the Euclidean norm of their lengths. [measureGapShift](../../src/internal/surface-gap/measureGapShift.ts) must preserve a nonzero discrepancy whose square underflows.
+- Bodies: [prepareStagedStraying](../../../render/src/internal/production-scheduling/prepareStagedStraying.ts) bounds a rigid part of a staged body from the speed, the acceleration and the jumps of the link that carries it.
+- Environment: a fixed place states 0.
+- Crowds: `straying` of [prepareFilmPopulations](../../../render/src/internal/production-scheduling/prepareFilmPopulations.ts) bounds one rigid member, which the question names by its slot. [preparePopulationStraying](../../../render/src/internal/formation-instancing/preparePopulationStraying.ts) adds what the cues of the unit and of the member move a point at most. This sum d bounds the distance between any two of its places, so the point leaves the straight line by no more than d. A member on a staged body, or on a riding place that a body carries, adds d twice to the straying of a point fixed to the link that carries it, which [prepareCarrierStraying](../../../render/src/internal/production-scheduling/prepareCarrierStraying.ts) reads. Film names that link in [prepareCrowdViews](../../../film/src/internal/populations/prepareCrowdViews.ts), for a riding place through `carriersForPath` of [prepareRidingPlaces](../../../film/src/internal/reader/prepareRidingPlaces.ts). A riding place that no staged body carries never moves, so its member has the ordinary bound d.
 
-- satisfied: false
+A member of a crowd stays unknown in each of these cases:
+
+- It plays a cycle, morphs or deforms in a shader.
+- Its batch has several levels of detail.
+- A cue changes the layout, or the member leaves or enters, within the span.
+- The span crosses a cut, or the environment of the shot has timed states.
+- The body that carries it is absent, unread, parted or without a bound, picks its placement up after the span begins, or shares the placement with another body.
+
+Skins, morphs and webs are unknown as well. For all that is unknown Render leaves the option out and certifies nothing by the way: [boundPairMeeting](../../../render/src/internal/inspection-identity/boundPairMeeting.ts) says so, and such a pair ends as the limit `motion-unbounded`.
+
+Focused motion checks passed for the stationary ends, sliding ball and diagonal sheet. Full Render checks and independent review remain open.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied. `prepareGapWay.ts` reads two placed slots and their placement errors. A partner that needs no turn, arc or swept tree builds none. Each requested quantity has a separate readiness state, including an unavailable turn.
-- Physical response: Reviewed and inapplicable. Two prescribed endpoints define translation, rotation or vertex chords. There is no unknown response and no simulation start.
-- Coupling: Reviewed and inapplicable. Each way uses one surface independently of its future partners, with zero reaction groups.
-- Collision pruning: Reviewed and applied. Preparing a way performs zero pair, node, projection or winding tests. [sweepGapWay](../../src/internal/surface-gap/sweepGapWay.ts) builds shared triangle bounds only after a possible bending encounter.
-- Continuous clearance: Reviewed and applied. The larger outward sum of the stated error and the coordinate rounding bound covers both ends. For a uniform rotation, the second derivative with respect to interval share has norm at most radius times angle squared. `measureTurnArc.ts` uses the interpolation remainder of one eighth of that bound and adds the fitted frame error. A straight vertex path has zero curvature.
-- Contact and convergence: Reviewed and inapplicable. There are zero contact iterations. A failed rigid decomposition stays unavailable and cannot establish a bound.
-- Approximation: Reviewed and applied. `readGapTurn.ts` uses Geometry's scaled norm for the turn and an upper norm for the box radius. `upperProduct`, three applications of `upperHalf` and `upperSum` preserve small positive remainders. A missing turn leaves the motion unresolved.
-- Total cost: Reviewed. For K partners that all demand the same rotation, one shared way decomposes it once and computes at most one arc. K separate ways can repeat both K times. The 8- and 16-partner allocation and repeated vertex-read controls in `AutoMoviePhysicsSurfaceGap.test.ts` await a run on the revised source.
+- Requested work: Reviewed and applied. Preparation computes two error bounds, and none for a surface without triangles. Each further quantity is computed when a pair first needs it.
+- Physical response: Reviewed and inapplicable. The motion is given.
+- Coupling: Reviewed and inapplicable. A way belongs to one surface.
+- Collision pruning: Reviewed and applied. Preparation makes no test. [sweepGapWay](../../src/internal/surface-gap/sweepGapWay.ts) builds swept triangle bounds only when a bent pair needs them.
+- Continuous clearance: Reviewed and applied. [measureTurnArc](../../src/internal/surface-gap/measureTurnArc.ts) bounds the distance between a point of an even turn and its chord by one eighth of the greatest acceleration, rounded up. A stated straying replaces this height where a proof follows the straight line. Where a proof follows the turn, both are added, because the turn itself leaves the line by its arc.
+- Contact and convergence: Reviewed and inapplicable. Nothing is iterated.
+- Approximation: Reviewed and applied. [readGapTurn](../../src/internal/surface-gap/readGapTurn.ts) states in `off` how far its motion misses the two ends, and adds 256 epsilons of the reach for the rounding of a frame placed between them. Its comment derives at most 104 for a coordinate from the operations of the turn, and the root of 3 makes that less than 181. Overflow and a flat frame give no turn.
+- Total cost: Reviewed and applied. K partners read one turn, one reverse, one arc and one sweep. The control prepares a way for each partner and computes each of them K times, which exceeds one for K above 1.
 
-For K backward traversals the reverse translation, origin and pole require three typed arrays per distinct way instead of 3K. A repeated slot needs one endpoint error evaluation instead of two. No matched allocation run covers this change.
+`src/services/AutoMoviePhysicsSurfaceGap.test.ts#holds(), sinksNoDeeper(), and prepareWay() avoid per-call frame allocations and reuse staged way data at N=8 and 2N=16` is written to require fewer allocations than fresh ways. `#places beyond binary64 prove nothing, and an empty surface or an unlimited depth needs no proof` reads an `unsure` of 0 from an empty way. `#a stated straying is charged to the gap of rigid, turning, resting and bent surfaces` gives a straying of 0, some metres and `Infinity`. `src/internal/surface-gap/readGapTurn.test.ts#a frame between two places far from the origin misses the even turn by no more than it states` compares frames between both ends with the turn in closed form, forwards and backwards, near the origin and a thousand kilometres away. The focused straying case passed. No independent review of the derivation exists.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Preparing an `IWay` once before testing against multiple partner ways in `boundMeeting` and `sinksNoDeeper` is justified because turn decomposition, rotation-arc height, and swept bounding data depend only on `(from, to)` and are invariant across all partner pairs.
+Everything kept belongs to the way and depends on its two ends and its straying alone, and none of them changes afterwards. Another end or another straying needs another way. A turn that cannot be read is kept as such and is not tried again. So a way that is used again after an edit and its undo answers as a fresh one.
 
-All memoization lives strictly inside the caller-owned `IWay` object with no global cache, and `AutoMoviePhysicsSurfaceGap.test.ts` (`24/24`) verifies `sharedAllocs < freshAllocs` and `checks a shared proof and a stationary way against fresh geometry after moves and undo`.
+`src/services/AutoMoviePhysicsSurfaceGap.test.ts#the way of one surface is worked out once for all of its partners` requires no further vertex read for nine more partners. `#checks a shared proof and a stationary way against fresh geometry after moves and undo` compares a shared way with fresh ones. Both passed in the focused run.
 
-The retained arc now depends on the prepared radius, angle and endpoint mismatch. The earlier pose editing and restoration results predate this change.
+Render keeps ways by their two ends and their straying, because a part at rest has the same two surfaces in spans whose straying differs.
 
-The reverse traversal shares only its own ordered endpoints. A change to either endpoint requires a new way. Public repeated partner and edit cases remain unverified on this revision.
-
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsSurfaceGap.ts#AutoMoviePhysicsSurfaceGap.boundMeeting
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Requested result: conservative meeting-time sub-interval (`IMeeting`: `{ from, to }` in `[0, 1]`, or `null` when proven separated over the whole interval) for two moving surfaces `a` and `b` at `tolerance`, owned by Physics (`AutoMoviePhysicsSurfaceGap.boundMeeting` delegating to `src/internal/surface-gap/boundGapMeeting.ts`).
+The result is the part of a time in which two surfaces may meet, or `null`. [boundGapMeeting](../../src/internal/surface-gap/boundGapMeeting.ts) chooses between [boundTurningMeeting](../../src/internal/surface-gap/boundTurningMeeting.ts) for unbent pairs and [proveBendingPassage](../../src/internal/surface-gap/proveBendingPassage.ts) for the others. Both read only the two ways and the tolerance.
 
-The interval derives solely from the prepared ways `a` and `b` and `tolerance` via conservative advancement (`boundTurningMeeting`) for unbent rigid/affine pairs and swept separation (`proveBendingPassage`) for bent pairs, with no subject-specific branches or kinematics scheduling. At the earlier review, `AutoMoviePhysicsSurfaceGap.test.ts` (23/23) and `boundGapRounding.test.ts` (2/2) passed in the CI engine suite.
+The answer covers the motions that the ways state and every motion that strays no farther than they allow. Equal relative placement at both ends proves nothing by itself. In the public case of a head and a pupil that turn by 60 degrees, straight middles bring the centres from 0.13 m to about 0.1126 m, less than the 0.125 m of both radii. The two could also part and come back. Such a pair stays open.
 
-The earlier shared-motion shortcut used only the relative endpoint frames. Two centres can exchange places on straight paths while both bodies turn by half a revolution. The frames agree at both ends but the centres coincide halfway. Physics must retain that possible contact. The earlier results do not cover the current changes.
+Render consumes it in [boundPairMeeting](../../../render/src/internal/inspection-identity/boundPairMeeting.ts) and [observePlacedSceneCollisionMotion](../../../render/src/internal/inspection-identity/observePlacedSceneCollisionMotion.ts). Both read `null` as clearance of the drawn motion only where the straying of both parts is known, and their ways carry it. An unknown one ends as the limit `motion-unbounded`. A missing pose leaves the whole time open, and swept boxes are widened by the straying before they part a pair.
 
-[boundTurningMeeting](../../src/internal/surface-gap/boundTurningMeeting.ts) must include uncertainty at both ends when comparing two translations. For the 60-degree case in [the public suite](../../src/services/AutoMoviePhysicsSurfaceGap.test.ts), 0.13 m of relative separation at each end becomes about 0.11258 m halfway along the chords. The combined radius is 0.125 m. The common-turn expectation conflicts with these paths. The possible interval must reach [Render](../../../render/src/internal/inspection-identity/boundPairMeeting.ts). The premise needs independent verification.
+`packages/render/src/internal/inspection-identity/observePlacedSceneCollisionMotion.test.ts#finds a needle that crosses a thin diagonal sheet by a small motion` and `#a part that stands alike at both instants is clear only with a bound on its way between` passed in the focused run. Independent review remains open.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied. `boundGapMeeting.ts` keeps the full interval when topology changes, including a surface that starts empty. Only an unchanged empty shape excludes the pair. For two fixed linear frames `boundTurningMeeting.ts` can skip both turn decompositions when the upper bound on relative translation fits the tolerance. A changed frame must go through the motion calculation.
-- Physical response: Reviewed and inapplicable. This bounds a time interval over supplied motion with zero simulation starts and no impulse computation.
-- Coupling: Reviewed and inapplicable. Relative velocity combines both prescribed surfaces for one pair. There are zero solved groups.
-- Collision pruning: Reviewed and applied. `stepGapBoxes.ts` tries the six frame axes, the centre line and nine cross products. A sufficient box bound avoids all triangle comparisons. Otherwise `measureSurfaceGap.ts` descends the two hierarchies. For a bent pair `proveBendingPassage.ts` first inflates the swept box, then asks up to six vertex-face and nine edge-edge questions per surviving triangle pair.
-- Continuous clearance: Reviewed and applied. Fixed linear frames give linear relative drift. Subtracting directed translation intervals bounds the drift even under cancellation. With turns, the forward and backward walks add both angular travel bounds to relative centre travel. They subtract both placement allowances from the gap, round the traversed share down and round the remaining upper time up. The shared endpoint frames of the half-turn exchange no longer skip the walk.
-- Contact and convergence: Reviewed and applied. Each direction allows 16 box and eight surface steps. A remaining interval is a possible meeting for the caller to inspect. A missing turn or an unbounded speed leaves the full interval open. No response solve is started.
-- Approximation: Reviewed and applied. Bent vertices follow their chords. Rigid partners contribute their own rotation error and both ways contribute endpoint uncertainty. Unresolved face or edge passage retains the whole interval.
-- Total cost: Reviewed. At most 32 box advances and 16 surface descents occur per rigid pair. A co-translating pair uses three relative component bounds and zero descents. The thin plate, turning rod, growing body, bent partner and co-moving cases in `AutoMoviePhysicsSurfaceGap.test.ts` predate the new bounds. The revised comparison with the half-turn exchange, allocation counts and consumer results are unverified.
+- Requested work: Reviewed and applied. An unchanged surface without triangles needs no search. A pair with fixed axes and a drift below the tolerance needs no turn. Turns with such a drift need no step. An infinite straying or a turn that cannot be read ends before any step.
+- Physical response: Reviewed and inapplicable. The motion is given.
+- Coupling: Reviewed and inapplicable. One pair is one question.
+- Collision pruning: Reviewed and applied. [stepGapBoxes](../../src/internal/surface-gap/stepGapBoxes.ts) tries sixteen directions before any triangle. A bent pair compares swept boxes, then one direction that may part both triangles all the way through [areTrianglesSeparated](../../src/internal/continuous-contact/areTrianglesSeparated.ts), and only then its fifteen pairs of faces, corners and edges.
+- Continuous clearance: Reviewed and applied. A step is a proven gap over the greatest closing speed, rounded down. Both walks charge the errors of the ends, those of the interpolated frames and the straying of both surfaces. A bent pair keeps the errors and the straying as its least distance.
+- Contact and convergence: Reviewed and applied. At most 16 box steps and 8 surface steps run from each end. What remains is returned as a possible meeting.
+- Approximation: Reviewed and applied. The drift between two turning bodies is bounded for every moment by three parts: the difference of the ways of their middles, the arc of the offset of the middles about the pole, and the radius times the difference of the two turn vectors. It has to stay within the tolerance after the errors and the straying are taken off twice. Turns that differ by rounding are admitted by their difference and not refused for it.
+- Total cost: Reviewed and applied. A pair with such a small drift costs one constant comparison instead of up to 32 box steps and 16 descents. A descent makes at most K feature tests, where K counts the triangle pairs whose boxes at that moment come within the way that is left and the least distance. A bent pair makes one direction test for each of the K pairs whose swept boxes come within the least distance, and fifteen more only where the direction does not part them. Without boxes a control tests all F by G pairs in every descent, and without the direction it makes fifteen tests for each pair. It exceeds the bound as soon as one pair of boxes keeps apart, and no descent starts where the box steps join.
 
-[stepGapBoxes](../../src/internal/surface-gap/stepGapBoxes.ts) can reuse two frame buffers for axes and displacement. This removes a three-number array per box step and up to two nine-number arrays on rotating steps. [proveBendingPassage](../../src/internal/surface-gap/proveBendingPassage.ts) compares the outer swept boxes directly, avoiding two six-number arrays per pair. The revised bounds and work counts remain unverified.
+The focused floor, pole, straying and bent feature cases passed. `#reads the triangles of a floor only near a body, however far the floor goes` bounds the reads of a way that one descent proves, for floors of 512 and 2048 triangles. The limits of 16 and 8 steps are constants of the source, and no case counts the steps.
 
-- satisfied: false
+`src/services/AutoMoviePhysicsSurfaceGap.test.ts#a pair that one carrier turns stands alike at both ends and may still meet between them` and `#two bodies that change places by half a turn meet on the way` require an open time that holds the middle of the way. `#a pair about one pole keeps what it has, even a touch` proves a touching pair, also with two turns that differ by little, and refuses a greater difference and a vertex error above half the tolerance. `#a stated straying is charged to the gap of rigid, turning, resting and bent surfaces` stands on either side of each gap. `#nothing thin or fast slips through between the ends, at any size` and `#a turning rod meets what its tip sweeps over, and nothing beyond it` detect a meeting that is missed. `#a turning body beside a bent one is not taken to go straight` guards the bent path.
+
+`#bent triangles that slide past each other in parallel planes are proven at a tenth of a micrometre` guards the one direction that is tried for both triangles. The search for two edges ends at a micrometre and could not prove the edges that pass over each other. `#asks corners and edges of bent triangles only where no one direction parts both` counts the directions that are tried. After preparation, the three axes and the first normal take four square roots. Even one feature test would require another. In the control, the moving triangle stays at x + z ≥ 0.3 and the fixed triangle at x + z ≤ 0. None of the nine directions tried by [areTrianglesSeparated](../../src/internal/continuous-contact/areTrianglesSeparated.ts) proves that separation, so the six corner and nine edge tests require at least fifteen further roots. The focused run confirmed both counts and both clearance results.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Consuming caller-prepared `IWay` handles (`a`, `b`) ensures per-surface turn and swept-bound preparation runs once across all partner pairs rather than per pair.
+Turns, their reverse, arcs and swept bounds come from the two ways, so further partners prepare nothing again. The frames placed at a moment live in two fixed buffers without a callback between writing and reading. The answer keeps no state and depends on the two ways and the tolerance alone, so an edit and its undo give what fresh ways give.
 
-The walk keeps no global answers. `AutoMoviePhysicsSurfaceGap.test.ts` (`24/24`) verifies `checks a shared proof and a stationary way against fresh geometry after moves and undo` against fresh `meet(...)`.
+[boundPairMeeting](../../../render/src/internal/inspection-identity/boundPairMeeting.ts) hands on an interval that it already has instead of asking twice for the same span.
 
-Each call rebuilds its own interval from the two prepared ways and the current tolerance. The changed common-motion decision and the reversed walk still need a fresh comparison after edits and undo.
+`src/services/AutoMoviePhysicsSurfaceGap.test.ts#checks a shared proof and a stationary way against fresh geometry after moves and undo` compares shared and fresh ways for translations, and `#a turn that is edited and undone is read as a fresh one against a shared way` does so for turns. Both passed in the focused run.
 
-The shared [measureSurfaceGap](../../src/internal/surface-gap/measureSurfaceGap.ts) descent now uses world boxes and a projected triangle lower bound at each queried pose. Its scratch is released after each descent. Direction failure contributes zero step, so the possible meeting remains. No new interval or consumer run is recorded.
-
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsSurfaceGap.ts#AutoMoviePhysicsSurfaceGap.sinksNoDeeper
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Requested result: boolean certificate proving that two touching/rolling/sliding moving surfaces `a` and `b` sink no deeper into each other than `depth + tolerance` anywhere over `[0, 1]` via a fixed separating direction whose concave minimum over the interval is bounded at both ends minus rotation-arc sagitta and endpoint uncertainty, owned by Physics (`AutoMoviePhysicsSurfaceGap.sinksNoDeeper` delegating to `src/internal/surface-gap/proveShallowPassage.ts`).
+The result tells whether one plane proves that two surfaces sink no deeper than the depth and the tolerance together. [proveShallowPassage](../../src/internal/surface-gap/proveShallowPassage.ts) reads the two ways and these two numbers. Rolling, sliding and resting bodies share it. The proof covers the motions of the ways and every motion that strays no farther than they allow. An unlimited depth holds at once.
 
-The proof traces strictly to `a`, `b`, `depth`, and `tolerance`, serving any rolling ball, sliding box, or resting contact across unrelated callers with no subject-specific branches or kinematics scheduling. Full unit file `src/services/AutoMoviePhysicsSurfaceGap.test.ts` (`24/24`) passed (covering `proveShallowPassage.ts` singular/overflowed axis guards).
+Render's `boundPairMeeting.ts` is the consumer. It reads `true` as a pair that hides nothing in the span. Its ways carry the straying where the film tells it, so a body that dips deeper between two placed instants is not certified. Where the straying is unknown the pair ends as the limit `motion-unbounded`, whatever this answer is.
 
-Plain summation at the allowance could round a required margin down or a supporting gap up. Physics must include both arcs and both endpoint errors before accepting a direction. The earlier results do not cover the current changes.
+`packages/render/src/internal/inspection-identity/observePlacedSceneCollisionMotion.test.ts#proves a ball that slides on a floor without any instant between` passed in the focused run. Independent review remains open.
 
-[proveShallowPassage](../../src/internal/surface-gap/proveShallowPassage.ts) previously tried the same plane repeatedly when frame axes agreed or reversed. An aligned pair needs three distinct directions in two orientations instead of nine in two. A bent support needs only referenced vertices and no rest-tree construction. The box-only and tilted cases in [the public suite](../../src/services/AutoMoviePhysicsSurfaceGap.test.ts) require comparison with repeated depth edits through [Render](../../../render/src/internal/inspection-identity/boundPairMeeting.ts).
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied. `proveShallowPassage.ts` rejects incompatible ways and stops on an unavailable arc. A change from an empty shape to a populated one cannot certify passage. An unchanged empty surface needs no support queries. A successful first box direction avoids vertex reads.
-- Physical response: Reviewed and inapplicable. A projection certifies the supplied depth without correcting the motion or starting a simulation.
-- Coupling: Reviewed and inapplicable. Each pair is checked independently. There are zero reaction groups.
-- Collision pruning: Reviewed and applied. At most nine axes in two orientations reach the box comparisons. Only directions whose box range still straddles the threshold reach `measureLow`. It uses the rest tree for a rigid surface and connected vertices for a bent one.
-- Continuous clearance: Reviewed and applied. A fixed direction gives a concave minimum for linear vertex paths. The lower sums of both supports must meet the threshold at both ends. The threshold rounds the sum of the two arc bounds and both endpoint errors upward and charges the permitted depth and tolerance once.
-- Contact and convergence: Reviewed and applied. There is no iterative response or contact deletion. Each of at most 18 orientations must satisfy both endpoints after charging the two trajectory losses. Failure to find one returns false, keeping the pair for further inspection.
-- Approximation: Reviewed and applied. An unbounded motion loss or failure of all candidate directions returns false. This result supplies no exclusion to the caller. A successful direction covers the whole span without interpolating a contact decision.
-- Total cost: Reviewed. At most 18 oriented box questions can each require four extremal projections. A tree with no useful bound still visits all surviving vertices. The aligned support and allocation cases in `AutoMoviePhysicsSurfaceGap.test.ts` previously exercised zero vertex reads and zero new floating-point scratch arrays. The new arithmetic and its effect on fallback counts are unverified.
+- Requested work: Reviewed and applied. An unavailable arc, an infinite straying or another shape ends the question. A direction that the boxes prove reads no vertex.
+- Physical response: Reviewed and inapplicable. No motion is corrected.
+- Coupling: Reviewed and inapplicable. One pair is one question.
+- Collision pruning: Reviewed and applied. At most nine directions in two orientations reach the boxes. Only undecided ones descend the tree, or read the used vertices of a bent surface.
+- Continuous clearance: Reviewed and applied. Along a fixed direction the room is concave where vertices go straight, so its ends bound it. What both surfaces leave that line by is taken off: the stated straying, or without one the arc of the turn.
+- Contact and convergence: Reviewed and applied. Nothing is iterated. `false` leaves the pair to the caller.
+- Approximation: Reviewed and applied. The threshold is rounded up and charges the errors of both ends and the rounding of the projections.
+- Total cost: Reviewed and applied. Equal and reversed axes are tried once. Let D be the number of the at most eighteen oriented directions that the boxes leave undecided. The boxes cost a fixed number of products for each direction. Then at most 4 D supports are read, and none once a direction proves the pair. In each one a node is opened only when its box reaches below the least corner found so far. A control that scans the vertices of both surfaces at both ends for each direction reads all of them even where D is 0, and so exceeds the bound for every pair that the boxes decide.
 
-- satisfied: false
+`#finds the lowest vertex of a dish without reading most of the others` allows half of the reads of a scan for 32 cells along each side and a quarter for 64, and requires the answer of that scan. It passed in the focused run.
+
+`src/services/AutoMoviePhysicsSurfaceGap.test.ts#a body that lies on another one may roll and slide, and sink by the depth alone` detects a missing arc, a depth that is charged twice or not at all, and a straying that is not taken off. `#places beyond binary64 prove nothing, and an empty surface or an unlimited depth needs no proof` gives an unlimited depth. `#reads the vertices of two bodies that touch only where their boxes do not decide` detects needless reads. `#holds(), sinksNoDeeper(), and prepareWay() avoid per-call frame allocations and reuse staged way data at N=8 and 2N=16` counts no allocation.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reusing caller-prepared `IWay` handles (`arc()`, `unsure`, `slots`) and rest-frame `shape.form().tree` BVHs across partner calls avoids recomputing rotation arcs or rebuilding hierarchies per check.
+Arcs, straying and errors come from the ways and trees from the shapes. The fixed buffers hold directions, ranges and the stack of one call and no result. The answer depends on the two ways, the depth and the tolerance alone, so a depth that is edited and restored gives what a fresh call gives.
 
-No global result caches exist (`DIR_SCRATCH`, `OPEN_DIRS`, `RANGE_A`, `RANGE_B`, `BVH_STACK` are strictly synchronous call-local scratch arrays). `AutoMoviePhysicsSurfaceGap.test.ts` (`25/25`) verifies `checks shallow passage with a shared way against fresh geometry after edits and undo` across depth edits and restore against fresh ways.
+`src/services/AutoMoviePhysicsSurfaceGap.test.ts#checks shallow passage with a shared way against fresh geometry after edits and undo` compares shared and fresh ways after an edited depth is restored and passed in the focused run.
 
-The changed arc and threshold must still agree with fresh ways when the depth changes and is restored. The historical case did not run against these formulas.
-
-The retained scratch space is module-scoped synchronous workspace. Retained results belong to the two ways. No matched allocation or edit and undo result covers this batch.
-
-- satisfied: false
+- satisfied: true

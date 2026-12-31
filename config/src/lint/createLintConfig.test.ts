@@ -101,6 +101,27 @@ test("import restrictions distinguish private paths from public or similarly nam
     assert.ok(!restricted(specifier), specifier);
 });
 
+test("package boundaries admit exactly the source and declaration roots of Interface", (): void => {
+  const root: string = path.dirname(CONFIG);
+  const manifest = JSON.parse(
+    fs.readFileSync(path.join(root, "packages/interface/package.json"), "utf8"),
+  );
+  for (const config of [
+    createLintConfig(path.join(root, "test"), { documented: true }),
+    createLintConfig(path.join(root, "packages/host")),
+  ]) {
+    const [severity, { elements }] = config.rules!["boundaries/entry-point"] as
+      [string, { elements: IElement[] }];
+    assert.equal(severity, "error");
+    const packages = elements.find((element) => element.pattern === "packages/*/**");
+    assert.deepEqual(packages?.entry, [manifest.main, manifest.publishConfig.types]);
+    const restricted = restrictions(config);
+    assert.ok(!restricted(manifest.name));
+    assert.ok(restricted(`${manifest.name}/src/index`));
+    assert.ok(restricted(`${manifest.name}/lib/index`));
+  }
+});
+
 test("a published package reaches no private member by name or by path, and a private one may", (): void => {
   const members: IWorkspaceMember[] = [
     { name: "@unit/shape", folder: "packages/shape", pattern: "packages/*", private: false },
@@ -195,6 +216,20 @@ test("omits empty alternation patterns when a workspace has no private members o
   assert.ok(!empty("../local/helper"));
 });
 
+test("named import aliases are errors with or without deterministicPow", (): void => {
+  const base = createLintConfig(CONFIG).rules!["no-restricted-syntax"];
+  const arithmetic = createLintConfig(CONFIG, { deterministicPow: true }).rules!["no-restricted-syntax"];
+  assert.deepEqual(base, [
+    "error",
+    {
+      selector: "ImportSpecifier:has(> :not(.id))",
+      message: "Use the original name of the named import without an alias.",
+    },
+  ]);
+  assert.ok(Array.isArray(arithmetic));
+  assert.deepEqual(arithmetic.slice(0, 2), base);
+});
+
 test("deterministicPow restricts **= as an AssignmentExpression", (): void => {
   const rules: NonNullable<ReturnType<typeof createLintConfig>["rules"]> =
     createLintConfig(CONFIG, { deterministicPow: true }).rules!;
@@ -204,7 +239,6 @@ test("deterministicPow restricts **= as an AssignmentExpression", (): void => {
   assert.ok(selectors.includes('AssignmentExpression[operator="**="]'));
   assert.ok(!selectors.includes('BinaryExpression[operator="**="]'));
   assert.equal((setting as unknown[])[0], "error");
-  assert.equal(createLintConfig(CONFIG).rules!["no-restricted-syntax"], undefined);
 
   // The lint host reads the operator of a TypeScript binary node for an
   // AssignmentExpression selector. Exercise the configured operator on parsed inputs.
@@ -275,6 +309,7 @@ interface IElementTypes {
 interface IElement {
   type: string;
   pattern: string;
+  entry?: string | readonly string[];
 }
 
 interface IImportRestrictions {

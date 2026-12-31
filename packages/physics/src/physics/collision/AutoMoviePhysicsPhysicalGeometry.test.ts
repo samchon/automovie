@@ -6,7 +6,7 @@ import type {
   IAutoMoviePreparePhysicalGeometry,
 } from "@automovie/interface";
 
-import { AutoMoviePhysicsPhysicalGeometry as Geometry } from "./AutoMoviePhysicsPhysicalGeometry";
+import { AutoMoviePhysicsPhysicalGeometry } from "./AutoMoviePhysicsPhysicalGeometry";
 
 /** The rounding of a chain of some thousand operations on values of order one. */
 const ROUNDING: number = ulps(1, 2 ** 12);
@@ -24,7 +24,7 @@ describe("AutoMoviePhysicsPhysicalGeometry.prepare", (): void => {
    */
   test("native geometry finds penetrations and reads a rotated box's clearance", async (): Promise<void> => {
     const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
-      await Geometry.prepare();
+      await AutoMoviePhysicsPhysicalGeometry.prepare();
     const sphere: IAutoMoviePhysicalShape = {
       kind: "sphere",
       id: "surface",
@@ -97,7 +97,7 @@ describe("AutoMoviePhysicsPhysicalGeometry.prepare", (): void => {
   });
 
   test("retains a box contact and a strict capsule cutoff below a shared translation step", async () => {
-    const queries = await Geometry.prepare();
+    const queries = await AutoMoviePhysicsPhysicalGeometry.prepare();
     const frame = (x: number) => ({ position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } });
     for (const x of [0, 2 ** 54, 0]) {
       const pose = frame(x);
@@ -137,7 +137,7 @@ describe("AutoMoviePhysicsPhysicalGeometry.prepare", (): void => {
   });
 
   test.each([8, 16])("keeps a prediction boundary through %i translated queries and pose edits", async (count) => {
-    const queries = await Geometry.prepare();
+    const queries = await AutoMoviePhysicsPhysicalGeometry.prepare();
     const still = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
     let frames: number = 0;
     const collider = (body: string, x: number): IAutoMoviePreparePhysicalGeometry.ICollider => ({
@@ -175,7 +175,7 @@ describe("AutoMoviePhysicsPhysicalGeometry.prepare", (): void => {
     }
     for (const x of [5.25, 4.375, 6.25, 5.25]) {
       b.pose.position.x = x;
-      const fresh = await Geometry.prepare();
+      const fresh = await AutoMoviePhysicsPhysicalGeometry.prepare();
       for (const [first, second] of [[a, b], [b, a]] as const) {
         const hit = queries.contact(first, second, 2, 0.8);
         assert.deepEqual(hit, fresh.contact(first, second, 2, 0.8));
@@ -194,7 +194,7 @@ describe("AutoMoviePhysicsPhysicalGeometry.prepare", (): void => {
 
   test("refuses a negative prediction and rescales unrelated capsule/box pairs across axes", async (): Promise<void> => {
     const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
-      await Geometry.prepare();
+      await AutoMoviePhysicsPhysicalGeometry.prepare();
     const still = { x: 0, y: 0, z: 0, w: 1 };
     const capsule = (sL: number): IAutoMoviePreparePhysicalGeometry.ICollider => ({
       body: "cap",

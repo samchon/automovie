@@ -10,7 +10,10 @@ import type {
 import { BRIAN_BLOCK } from "../../internal/garment-shirt/BRIAN_BLOCK";
 import { JAEGER_POCKET } from "../../internal/garment-shirt/JAEGER_POCKET";
 import { SIMON_COLLAR } from "../../internal/garment-shirt/SIMON_COLLAR";
+import { collarPart } from "../../internal/garment-shirt/collarPart";
+import { cuffPart } from "../../internal/garment-shirt/cuffPart";
 import { declareShirt } from "../../internal/garment-shirt/declareShirt";
+import { fitCollarPart } from "../../internal/garment-shirt/fitCollarPart";
 import { shirtStyle } from "../../internal/garment-shirt/shirtStyle";
 import { upperBlock } from "../../internal/garment-shirt/upperBlock";
 import type { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
@@ -434,6 +437,57 @@ export namespace AutoMovieArchetypeShirt {
   /** Any shirt, closed T-shirt, or sleeveless vest. */
   export type IDraft = IParams | IClosed | ISleeveless;
 
+  /** The draft fields a collar reads. */
+  export type ICollarBody = Pick<
+    IDraft,
+    "left" | "right" | "torso" | "halfNeck" | "allowance" | "segments" | "plies" | "button"
+  >;
+
+  /** A collar to sew to a neck. */
+  export interface ICollarOptions {
+    readonly body: ICollarBody;
+    readonly collar: ICollar;
+    /** How far both ends of the band lap past the centre front. */
+    readonly lap?: number;
+  }
+
+  /** A collar fitted to a neckline with lapels in both fronts. */
+  export interface IFitCollarOptions {
+    readonly body: Pick<IParams, "left" | "right" | "torso" | "halfNeck">;
+    /** The second word of the front pieces' names. */
+    readonly front: string;
+    /** The back piece. */
+    readonly back: string;
+    /** Whether the back piece comes down the fronts to meet the lapels. */
+    readonly down: boolean;
+  }
+
+  /** The side fields that a cuff site reads, and its optional button. */
+  export interface ICuffsOptions {
+    readonly left: Pick<ISide, "rolled">;
+    readonly right?: Pick<ISide, "rolled">;
+    readonly button?: IAutoMovieGarmentSolid.IBody;
+  }
+
+  /** A standing band with a leaf on top, sewn to the neck. */
+  export function collar(params: ICollarOptions): IAddition {
+    return collarPart(params);
+  }
+
+  /** Fit a collar with lapels in the fronts to the neckline and sew it on. */
+  export function fitCollar(params: IFitCollarOptions): Required<
+    Pick<AutoMovieArchetypeGarment.IPart, "figures" | "unknowns" | "solve" | "seams">
+  > {
+    return fitCollarPart(params);
+  }
+
+  /** Where hands take the cuffs, with an optional button on each. */
+  export function cuffs(params: ICuffsOptions): Required<
+    Pick<AutoMovieArchetypeGarment.IPart, "sites" | "solids">
+  > {
+    return cuffPart(params);
+  }
+
   /** How this upper cut joins the rest of a garment. */
   export interface IBlockOptions {
     /** Prefix local names when combining cuts that share names. */
@@ -497,3 +551,4 @@ export namespace AutoMovieArchetypeShirt {
     return declareShirt(location, params, style);
   }
 }
+

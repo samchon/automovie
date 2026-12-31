@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as Vector } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPose,
@@ -60,7 +60,7 @@ export function matchesContactRate(
       (one) => one.body === frame.body,
     );
     let velocity: IMoving["velocity"] = body.velocity;
-    if (!Vector.equals(velocity.angular, WORLD.velocity.angular) ||
+    if (!AutoMovieGeometryVector3.equals(velocity.angular, WORLD.velocity.angular) ||
       use?.coordinates.some((coordinate) => body.rates![coordinate] !== 0)) {
       const { link } = frame;
       const swept: ReturnType<IPasses["sweepTree"]> = passes.sweepTree({
@@ -73,11 +73,11 @@ export function matchesContactRate(
         at: frameOfLink(swept.value.frames, link),
         velocity: velocityOfLink(swept.value.velocities!, link),
       }, restMotion(frame.transform)).velocity;
-      if (!Vector.equals(velocity.angular, WORLD.velocity.angular) && (speeds.length === 0 ||
+      if (!AutoMovieGeometryVector3.equals(velocity.angular, WORLD.velocity.angular) && (speeds.length === 0 ||
         hold.turnX?.type !== "open" || hold.turnY?.type !== "open" || hold.turnZ?.type !== "open"))
         return ask;
     }
     speeds.push(velocity.linear);
   }
-  return { success: true, value: Vector.equals(speeds[0]!, speeds[1]!) };
+  return { success: true, value: AutoMovieGeometryVector3.equals(speeds[0]!, speeds[1]!) };
 }

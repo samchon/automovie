@@ -1,9 +1,9 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
-import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
+import { humanApproximation } from "../../test/skin-rig/humanApproximation";
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
@@ -179,15 +179,15 @@ test.each([1, 2])("the heel caliper cuts no edges ahead of the ankle on %d feet"
     at: (place, turn) => {
       ++probes;
       const angle = turn * Math.PI / 180;
-      return [30 * M.cos(angle), 30 + 30 * M.sin(angle), offset + 100 * place];
+      return [30 * AutoMovieGeometryMath.cos(angle), 30 + 30 * AutoMovieGeometryMath.sin(angle), offset + 100 * place];
     },
   }, joints, turns);
   let reads = 0;
   const row = (i: number) => Array.from({ length: 72 }, (_, j): AutoMovieVector3Tuple => {
-    const point: AutoMovieVector3Tuple = [0, 30 + 30 * M.sin(j * Math.PI / 36), 1 + i];
+    const point: AutoMovieVector3Tuple = [0, 30 + 30 * AutoMovieGeometryMath.sin(j * Math.PI / 36), 1 + i];
     Object.defineProperty(point, 0, { get() {
       ++reads;
-      return 30 * M.cos(j * Math.PI / 36);
+      return 30 * AutoMovieGeometryMath.cos(j * Math.PI / 36);
     } });
     return point;
   });
@@ -219,13 +219,13 @@ test.each([30, 42])("the heel fit shares the chord error with the rounded skin a
     at: (place, turn) => {
       ++reads;
       const angle = (turn + 5) * Math.PI / 180;
-      return [radius * M.cos(angle), radius * (1 + M.sin(angle)), 100 * place - 20];
+      return [radius * AutoMovieGeometryMath.cos(angle), radius * (1 + AutoMovieGeometryMath.sin(angle)), 100 * place - 20];
     },
   }, joints, turns);
   assert.ok(heel);
   // Both jaws fall halfway between columns on a circle. The chord
   // reaches r cos(5°) on either side and the smooth circle reaches r.
-  const shared = radius * (1 + M.cos(5 * Math.PI / 180));
+  const shared = radius * (1 + AutoMovieGeometryMath.cos(5 * Math.PI / 180));
   assert.ok(Math.abs(heel.breadth - shared) < 0.002, `${heel.breadth} for ${shared}`);
   assert.equal(reads, 29 * turns.length);
 });
@@ -239,8 +239,8 @@ test.each([1, 2])("the heel aligns one free row and preserves taped and capped r
       leftToe5Proximal: [35 * size, 20 * size, 140 * size],
     };
     const at = (place: number, angle: number): AutoMovieVector3Tuple => [
-      30 * size * M.cos(angle * Math.PI / 180),
-      30 * size * (1 + M.sin(angle * Math.PI / 180)),
+      30 * size * AutoMovieGeometryMath.cos(angle * Math.PI / 180),
+      30 * size * (1 + AutoMovieGeometryMath.sin(angle * Math.PI / 180)),
       (100 * place - 19) * size,
     ];
     const heel = readHumanHeel({ at, reach: { from: 0, to: 1, root: 0, depth: 0 } }, joints, turns);
@@ -269,21 +269,21 @@ test.each([1, 2])("the heel aligns one free row and preserves taped and capped r
 });
 
 test("an oblique ray at the instep counts millimetres from the carried surface", () => {
-  const radius = M.hypot(45, 20);
+  const radius = AutoMovieGeometryMath.hypot(45, 20);
   let overCalls: number = 0;
   const fixture: IHumanLimbTube = {
     reach: { from: 0, to: 1, root: 0, depth: 0 },
     girdle: radius,
-    at: (z, turn) => [radius * M.cos(turn * Math.PI / 180), 70 + radius * M.sin(turn * Math.PI / 180), z],
+    at: (z, turn) => [radius * AutoMovieGeometryMath.cos(turn * Math.PI / 180), 70 + radius * AutoMovieGeometryMath.sin(turn * Math.PI / 180), z],
     frame: (z) => ({ origin: [0, 70, z], side: [1, 0, 0], front: [0, 1, 0], along: [0, 0, 1] }),
     placeOf: ([, , z]) => z,
     bearing: ([x, y]) => {
-      const size = M.hypot(x, y - 70);
-      return { direction: M.atan2(y - 70, x) * 180 / Math.PI, out: [x / size, (y - 70) / size, 0] };
+      const size = AutoMovieGeometryMath.hypot(x, y - 70);
+      return { direction: AutoMovieGeometryMath.atan2(y - 70, x) * 180 / Math.PI, out: [x / size, (y - 70) / size, 0] };
     },
     over: ([x, y], z, contact) => {
       ++overCalls;
-      const size = M.hypot(x, y - 70);
+      const size = AutoMovieGeometryMath.hypot(x, y - 70);
       const scale = radius / (size || 1);
       contact?.([x * scale, 70 + (y - 70) * scale, z], [0, 70, z]);
       return size - radius;
@@ -291,7 +291,7 @@ test("an oblique ray at the instep counts millimetres from the carried surface",
   };
   const foot = seatHumanInstep(fixture, [0, 70, 0], 40);
   for (const sign of [-1, 1]) {
-    const distance = M.hypot(36, 20);
+    const distance = AutoMovieGeometryMath.hypot(36, 20);
     const point: AutoMovieVector3Tuple = [sign * 36, 90, 0];
     const { out } = foot.bearing(point, 0);
     assert.ok(Math.abs(out[0] - sign * 36 / distance) < 1e-12);
@@ -302,7 +302,7 @@ test("an oblique ray at the instep counts millimetres from the carried surface",
       const before = overCalls;
       const gap = foot.over(sample, 0, (hit) => {
         ++contacts;
-        assert.ok(M.hypot(hit[0] - point[0], hit[1] - point[1]) < 0.01);
+        assert.ok(AutoMovieGeometryMath.hypot(hit[0] - point[0], hit[1] - point[1]) < 0.01);
       });
       assert.equal(contacts, 1);
       assert.ok(Math.abs(gap - step) < 0.01, `${gap} vs ${step}`);
@@ -348,7 +348,7 @@ test.each(["averageWoman", "averageMan", "smallWoman", "largeWoman", "largeMan",
 /** Points in which the edges of a skin cross a level. */
 function crossLevel(rows: readonly (readonly AutoMovieVector3Tuple[])[], level: number): AutoMovieVector3Tuple[] {
   const cross = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple[] =>
-    a[1] < level === b[1] < level ? [] : [V.add(a, V.scale(V.sub(b, a), (level - a[1]) / (b[1] - a[1])))];
+    a[1] < level === b[1] < level ? [] : [AutoMovieGeometrySolidVector.add(a, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(b, a), (level - a[1]) / (b[1] - a[1])))];
   return rows.flatMap((row, i) => row.flatMap((point, j) =>
     [...cross(point, row[(j + 1) % row.length]!), ...(i ? cross(point, rows[i - 1]![j]!) : [])]));
 }
@@ -359,7 +359,7 @@ test.each(["ilyas", "ren"])("the rotating ankle caliper on %s holds both bones a
   const points = [leg!, foot!].flatMap(({ rows }) => crossLevel(rows, y))
     .map(([left, up, ahead]) => ({ x: left, y: up, z: ahead }));
   const width = readHumanMalleoli(points, { x, y, z });
-  assert.ok(within.size(width, body.bimalleolarBreadth), `${width} for ${body.bimalleolarBreadth}`);
+  assert.ok(humanApproximation.size(width, body.bimalleolarBreadth), `${width} for ${body.bimalleolarBreadth}`);
 });
 
 test.each(["averageWoman", "averageMan", "smallWoman", "largeWoman", "largeMan", "heavyMan"] as const)(
@@ -388,19 +388,19 @@ function checkHeel(
   joints: ReturnType<typeof humanCanonicalJointsOf>, asked: number, rows: Parameters<typeof crossLevel>[0],
 ): void {
   const ankle: AutoMovieVector3Tuple = joints.leftFoot!;
-  const heads: AutoMovieVector3Tuple = V.scale(V.add(joints.leftHalluxProximal!, joints.leftToe5Proximal!), 0.5);
+  const heads: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(joints.leftHalluxProximal!, joints.leftToe5Proximal!), 0.5);
   // Square to the long axis of the foot, which a heavy man's second toe leaves by 6 degrees.
-  const ahead: AutoMovieVector3Tuple = V.unit([heads[0] - ankle[0], 0, heads[2] - ankle[2]])!;
-  const across: AutoMovieVector3Tuple = V.cross([0, 1, 0], ahead);
+  const ahead: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit([heads[0] - ankle[0], 0, heads[2] - ankle[2]])!;
+  const across: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross([0, 1, 0], ahead);
   const { between: [low, high] } = HUMAN_MEASURE_RANGES.heelBreadth({ joints });
   const breadth: number = Math.max(...Array.from({ length: 49 }, (_, i) => {
     const level: number = low.point[1] + (high.point[1] - low.point[1]) * i / 48;
-    const ways: number[] = crossLevel(rows, level).map((point) => V.sub(point, ankle))
-      .filter((off) => V.dot(off, ahead) <= 0).map((off) => V.dot(off, across));
+    const ways: number[] = crossLevel(rows, level).map((point) => AutoMovieGeometrySolidVector.sub(point, ankle))
+      .filter((off) => AutoMovieGeometrySolidVector.dot(off, ahead) <= 0).map((off) => AutoMovieGeometrySolidVector.dot(off, across));
     return Math.max(...ways) - Math.min(...ways);
   }));
   // The bound of the whole survey.
-  assert.ok(within.size(breadth, asked), `${breadth} for ${asked}`);
+  assert.ok(humanApproximation.size(breadth, asked), `${breadth} for ${asked}`);
 }
 
 test.each(["averageWoman", "averageMan", "smallWoman", "largeWoman", "largeMan", "heavyMan", "luiza", "oscar"] as const)(
@@ -423,10 +423,10 @@ test.each(["averageWoman", "averageMan", "smallWoman", "largeWoman", "largeMan",
     const { point, normal } = HUMAN_MEASURE_PLANES.ballOfFootCircumference({ joints });
     const cut: [number, number][] = [];
     const edge = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): void => {
-      const from = V.dot(V.sub(a, point), normal);
-      const to = V.dot(V.sub(b, point), normal);
+      const from = AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(a, point), normal);
+      const to = AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(b, point), normal);
       if ((from < 0) === (to < 0)) return;
-      const [x, y, z] = V.add(a, V.scale(V.sub(b, a), from / (from - to)));
+      const [x, y, z] = AutoMovieGeometrySolidVector.add(a, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(b, a), from / (from - to)));
       cut.push([x * normal[2] - z * normal[0], y]);
     };
     for (const [i, row] of rows.entries()) {
@@ -437,7 +437,7 @@ test.each(["averageWoman", "averageMan", "smallWoman", "largeWoman", "largeMan",
       }
     }
     const tape = tapeHumanPoints(cut);
-    assert.ok(within.size(tape, body.ballOfFootCircumference), `${tape} for ${body.ballOfFootCircumference}`);
+    assert.ok(humanApproximation.size(tape, body.ballOfFootCircumference), `${tape} for ${body.ballOfFootCircumference}`);
   },
 );
 
@@ -537,7 +537,7 @@ test.each([true, 0.81] as const)("a tilted foot preserves the transverse arch ta
     cut.push([x, y]);
   }
   const tape: number = tapeHumanPoints(cut);
-  assert.ok(within.size(tape, sizes.ankleCircumference), `arch tape ${tape}`);
+  assert.ok(humanApproximation.size(tape, sizes.ankleCircumference), `arch tape ${tape}`);
   assert.ok(parts.foot!.places!.includes(anchor));
 });
 
@@ -569,17 +569,17 @@ test.each(["averageMan", "averageWoman"] as const)(
     const { sole, parts, joints } = standingFoot(name);
     const foot = parts.foot!;
     const heel = sole.frame(0).origin;
-    const axis = V.sub(sole.frame(1).origin, heel);
+    const axis = AutoMovieGeometrySolidVector.sub(sole.frame(1).origin, heel);
     const second = HUMAN_TOE_FORMS[Object.keys(HUMAN_TOE_FORMS)[1]!]!.joints;
-    const track = V.sub(joints[second[2]!]!, joints[second[1]!]!);
+    const track = AutoMovieGeometrySolidVector.sub(joints[second[2]!]!, joints[second[1]!]!);
     for (const place of [1.07, 1.1, 1.1141, 1.1256, 1.15]) {
       const { along } = sole.frame(place);
       const top: AutoMovieVector3Tuple = sole.at(place, 90);
       for (const step of [5, 10, 20]) {
-        const incoming = V.sub(top, sole.at(place, 90 - step));
-        const outgoing = V.sub(sole.at(place, 90 + step), top);
+        const incoming = AutoMovieGeometrySolidVector.sub(top, sole.at(place, 90 - step));
+        const outgoing = AutoMovieGeometrySolidVector.sub(sole.at(place, 90 + step), top);
         // side = along x front. An outward arc turns about -along.
-        assert.ok(V.dot(V.cross(incoming, outgoing), along) < 0, `${name} at ${place} +/-${step}`);
+        assert.ok(AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.cross(incoming, outgoing), along) < 0, `${name} at ${place} +/-${step}`);
       }
     }
     // Cut the actual triangles through the dorsal witness in two
@@ -588,12 +588,12 @@ test.each(["averageMan", "averageWoman"] as const)(
     for (const place of [1.1141, 1.1256]) {
       const top = sole.at(place, 90);
       for (const normal of [axis, track]) {
-        const across = V.unit(V.cross(normal, [0, 1, 0]))!;
-        const up = V.unit(V.cross(across, normal))!;
-        const span = V.distance(sole.at(place, 70), sole.at(place, 110)) / 2;
+        const across = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(normal, [0, 1, 0]))!;
+        const up = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(across, normal))!;
+        const span = AutoMovieGeometrySolidVector.distance(sole.at(place, 70), sole.at(place, 110)) / 2;
         const heights = [-span, 0, span].map((offset) => {
-          const point = V.add(top, V.scale(across, offset));
-          const hits = footIntersections(foot, V.sub(point, V.scale(up, 100)), V.scale(up, 200));
+          const point = AutoMovieGeometrySolidVector.add(top, AutoMovieGeometrySolidVector.scale(across, offset));
+          const hits = footIntersections(foot, AutoMovieGeometrySolidVector.sub(point, AutoMovieGeometrySolidVector.scale(up, 100)), AutoMovieGeometrySolidVector.scale(up, 200));
           assert.equal(hits.length, 2, `${name} ${place} ${offset} sole and dorsum`);
           return hits[1]!;
         });
@@ -612,10 +612,10 @@ test.each(["averageMan", "averageWoman"] as const)(
           const j = row.length / 4 + k;
           const end = row[j]!;
           const start = i ? rows[i - 1]![j]! : end;
-          const edge = V.sub(end, start);
+          const edge = AutoMovieGeometrySolidVector.sub(end, start);
           if (i) crossings += footIntersections(foot, start, edge).length;
           for (const t of i ? [0.25, 0.5, 0.75, 1] : [1]) {
-            const point = t === 1 ? end : V.add(start, V.scale(edge, t));
+            const point = t === 1 ? end : AutoMovieGeometrySolidVector.add(start, AutoMovieGeometrySolidVector.scale(edge, t));
             const place = sole.placeOf(point);
             const where = `${name} ${toe} row ${i} at ${t}, bearing ${j}`;
             if (place === null) {
@@ -648,18 +648,18 @@ function footIntersections(
   const high = Math.max(start[2], start[2] + edge[2]);
   const visit = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, c: AutoMovieVector3Tuple) => {
     if (Math.max(a[2], b[2], c[2]) < low || Math.min(a[2], b[2], c[2]) > high) return;
-    const u = V.sub(b, a);
-    const v = V.sub(c, a);
-    const h = V.cross(edge, v);
-    const det = V.dot(u, h);
+    const u = AutoMovieGeometrySolidVector.sub(b, a);
+    const v = AutoMovieGeometrySolidVector.sub(c, a);
+    const h = AutoMovieGeometrySolidVector.cross(edge, v);
+    const det = AutoMovieGeometrySolidVector.dot(u, h);
     if (det === 0) return;
-    const s = V.sub(start, a);
-    const x = V.dot(s, h) / det;
+    const s = AutoMovieGeometrySolidVector.sub(start, a);
+    const x = AutoMovieGeometrySolidVector.dot(s, h) / det;
     if (x < 0 || x > 1) return;
-    const q = V.cross(s, u);
-    const y = V.dot(edge, q) / det;
+    const q = AutoMovieGeometrySolidVector.cross(s, u);
+    const y = AutoMovieGeometrySolidVector.dot(edge, q) / det;
     if (y < 0 || x + y > 1) return;
-    const t = V.dot(v, q) / det;
+    const t = AutoMovieGeometrySolidVector.dot(v, q) / det;
     if (t > 0 && t <= 1) hits.push(t);
   };
   for (let i = 0; i < foot.rows.length; ++i) {
@@ -732,6 +732,24 @@ test("equivalent structural foot copies match the default forefoot with digits w
   });
   assert.deepEqual(copy.parts, plain.parts);
   assert.deepEqual(copyNotes, baseNotes);
+  const cloned = structuredClone(HUMAN_FOOT_FORM);
+  const deepNotes: IAutoMovieConstructionDiagnostic[] = [];
+  const deep = sketchHumanFoot(joints, body, ankle, deepNotes, {
+    foot: cloned, toes: structuredClone(HUMAN_TOE_FORMS),
+  });
+  assert.deepEqual(deep.parts, plain.parts);
+  assert.deepEqual(deep.fitRounds, plain.fitRounds);
+  assert.deepEqual(deepNotes, baseNotes);
+  const valley = cloned.swellings.archHollow!;
+  const custom = sketchHumanFoot(joints, body, ankle, [], {
+    foot: {
+      ...cloned,
+      swellings: { ...cloned.swellings, archHollow: { ...valley, height: valley.height / 2 } },
+    },
+    toes: {},
+  });
+  assert.notDeepEqual(custom.sole.at(valley.place, valley.direction), plain.sole.at(valley.place, valley.direction));
+  assert.notDeepEqual(custom.parts.foot!.rows, plain.parts.foot!.rows);
 
   const reroutedSizes = { ...body, kneeCircumference: body.ballOfFootCircumference };
   const reroutedStations = HUMAN_FOOT_FORM.stations.map((station) => ({

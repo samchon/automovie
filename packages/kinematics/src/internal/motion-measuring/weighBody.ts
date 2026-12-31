@@ -15,7 +15,9 @@ import type { IMovedBody } from "./IMovedBody";
 import type { IMovingFrame } from "./IMovingFrame";
 import type { IWeighedBody } from "./IWeighedBody";
 import type { IWrench } from "./IWrench";
+import type { IWrenchSpread } from "./IWrenchSpread";
 import { shiftMoving } from "./shiftMoving";
+import { spreadWeight } from "./spreadWeight";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
@@ -53,7 +55,7 @@ export function weighBody(
       attached && !attached[link] ? sum : sum + one.mass,
     0,
   );
-  if (!(mass > 0)) return `a mass above 0 of ${id}`;
+  if (mass <= 0) return `a mass above 0 of ${id}`;
   const centre: IAutoMovieVector3 = scale(
     masses.reduce(
       (
@@ -82,7 +84,17 @@ export function weighBody(
     );
     return { force, moment: add(own, cross(subtract(position, centre), force)) };
   });
-  return { body: number, rig, moved, mass, centre, attached, wrenches };
+  return {
+    body: number, rig, moved, mass, centre, attached, wrenches,
+    ...(moved.links[0]!.spread && { spread: spreadOf() }),
+  };
+
+  function spreadOf(): IWrenchSpread {
+    // What a vessel holds changes its mass with a coordinate, which nothing bounds here.
+    return rig.rig.links.some(({ contents }) => contents?.length)
+      ? { force: Infinity, moment: Infinity }
+      : spreadWeight(masses, centres, attached, gravity, centre);
+  }
 }
 
 /** The tensor of inertia of a link times a turning speed, both in the world. */

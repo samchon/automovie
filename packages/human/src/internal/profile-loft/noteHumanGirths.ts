@@ -7,10 +7,10 @@ export function noteHumanGirths(
   notes: IAutoMovieConstructionDiagnostic[],
   node: string,
 ): HumanGirthMiss {
-  const report: HumanGirthMiss = (measure, place, asked, drawn, fit) => {
+  const report: HumanGirthMiss = (measure, place, asked, drawn, fit, unit) => {
     notes.push({
       node, contract: "the measures that were asked for",
-      detail: `${measure} at place ${place} is ${drawn.toFixed(2)} mm on the skin and not ${asked.toFixed(2)} mm. The nearest shape is drawn.`
+      detail: `${measure} at place ${place} is ${drawn.toFixed(2)} ${unit ?? "mm"} on the skin and not ${asked.toFixed(2)} ${unit ?? "mm"}. The nearest shape is drawn.`
         + (fit ? ` ${fit}` : ""),
     });
   };

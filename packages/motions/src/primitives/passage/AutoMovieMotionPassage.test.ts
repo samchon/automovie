@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryMath, AutoMovieGeometryTolerance } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath, AutoMovieGeometryTolerance } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieRig, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { inspect } from "node:util";
@@ -8,6 +8,8 @@ import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { at } from "../../internal/statement/at";
 import { facing } from "../../internal/statement/facing";
+import { leaning } from "../../internal/statement/leaning";
+import { sharedNumber } from "../../internal/statement/sharedNumber";
 import { sum } from "../../internal/statement/sum";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertEventOrder } from "../../internal/test/staging/assertEventOrder";
@@ -17,6 +19,7 @@ import { assertRelationChange } from "../../internal/test/staging/assertRelation
 import { assertRelationGap } from "../../internal/test/staging/assertRelationGap";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { drawActs } from "../../internal/test/staging/drawActs";
+import { drawnAbout } from "../../internal/test/staging/drawnAbout";
 import { findStatement } from "../../internal/test/staging/findStatement";
 import { measured } from "../../internal/statement/measured";
 import { onPart } from "../../internal/statement/onPart";
@@ -26,6 +29,7 @@ import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
 import { reacherTip } from "../../internal/test/staging/reacherTip";
 import { rotatedBy } from "../../internal/test/staging/rotatedBy";
+import { sharedDraws } from "../../internal/test/staging/sharedDraws";
 import { traceLegLimit } from "../../internal/test/staging/traceLegLimit";
 import { traceActFailure } from "../../internal/test/staging/traceActFailure";
 import { velocityAt } from "../../internal/test/staging/velocityAt";
@@ -77,9 +81,9 @@ function supportTrace(played: ReturnType<typeof playActs>): string {
       const placement = placements.find(({ interval: { start, end } }) =>
         side === "left" ? start < second && second <= end : start <= second && second < end);
       const curve = placement && motion.curves[placement.place];
-      const spot = curve && Cubic.locateCurvePiece(curve.times, second, side, curve.repeats?.count);
+      const spot = curve && AutoMovieGeometryCubicPieceOperations.locateCurvePiece(curve.times, second, side, curve.repeats?.count);
       const acceleration = curve && spot && !spot.outside ? [0, 1, 2].map((axis) =>
-        Cubic.cubicAcceleration(curve.coefficients, 4 * (spot.piece * curve.width + axis), spot.seconds)) : null;
+        AutoMovieGeometryCubicPieceOperations.cubicAcceleration(curve.coefficients, 4 * (spot.piece * curve.width + axis), spot.seconds)) : null;
       // Only the free walker has all its mass (20 kg) at this world origin.
       const reaction = id === "walker" && placement?.type === "free" && acceleration
         ? acceleration.map((a, axis) => 20 * (a + (axis === 1 ? 9.81 : 0))) : null;
@@ -1238,6 +1242,83 @@ describe("A body that goes from place to place", (): void => {
       (time, leg) => missed.played.frame("walker", `foot${leg}`, time).position);
   });
 
+  // The box is driven, so nothing but the two statements decides its attitude.
+  test.each<[string, IAutoMovieDirections, number]>([
+    ["leaves open", { x: { type: "held", value: 0 } }, 12],
+    ["holds", { turnY: { type: "held", value: 0 } }, 0],
+  ])("a body turns about the normal of a pivot only where its hold %s that turn", (_, hold, yaw): void => {
+    const turn = AutoMovieMotionPassage.turn({
+      id: "turns", from: STAGE_START, arrives: 1, balanced: [], approach: { from: at("start", 0.4), pace: { type: "eased" } },
+      pivots: [{ a: onPart("ground", "top"), b: onPart("box", "bottom"), hold }],
+      faces: { frame: onPart("box"), in: { type: "world" }, facing: 12, spread: { distance: 0.01, angle: 0.5 } },
+    });
+    assert.deepEqual(findStatement(turn, "way/faces", "goal").approach, { from: at("start", 0.4), pace: { type: "eased" } });
+    const box = placeBox({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: { ...ORIGIN, y: 0.1 } });
+    const drawn = drawActs({ seconds: 1, gravity: 0, bodies: [ground, { ...box, fixed: true }], statements: [turn] });
+    const yawAt = (second: number): number => {
+      const { y, w } = drawn.played.frame("box", null, second, second === 0 ? "right" : "left").rotation;
+      return 2 * AutoMovieGeometryMath.atan2(y, w) * 180 / Math.PI;
+    };
+    for (const second of [0, 0.2, 0.4]) assertNear(yawAt(second), 0, `it waits at ${second}`, 0.5);
+    assertNear(yawAt(1), yaw, "facing at the arrival", 0.51);
+    const row = (path: string) => {
+      const found = drawn.played.report.statements.find(({ statement }) => statement.path.join("/") === path);
+      assert.ok(found && found.answers.length > 0, path);
+      return found.answers;
+    };
+    // The relation is the stronger of the two, so it is the facing that is missed.
+    for (const { outcome } of row("turns/way/pivot0")) assert.equal(outcome.type, "met");
+    if (yaw === 12) {
+      for (const { outcome } of row("turns/way/faces")) assert.equal(outcome.type, "met");
+      return;
+    }
+    assertMissed(drawn, "deg", "turns/way/faces");
+  });
+
+  test("the ends of a beat reach their targets and set out as they state themselves, whatever the beat sets", (): void => {
+    const near = reacherTip(0.5, { turn: 20, lift: 50, bend: -90 });
+    const far = { ...near, x: near.x + 2 };
+    const approach = { from: at("reaches/waits"), pace: { type: "eased" } } as const;
+    const course = AutoMovieMotionPassage.course({
+      id: "reaches", from: STAGE_START, balanced: [], contacts: [],
+      beats: [
+        { ...UNSTATED, name: "waits", arrives: 0.4, sets: null, turns: null },
+        {
+          ...UNSTATED, name: "there", arrives: 0.6, sets: "waits", turns: null,
+          ends: [{ end: onPart("near", "tip"), target: worldAt(near) }, { end: onPart("far", "tip"), target: worldAt(far), approach }],
+        },
+      ],
+    });
+    for (const [order, stated] of [undefined, approach].entries()) {
+      const goal = findStatement(course, `way/end${order}At1`, "goal");
+      assert.deepEqual(goal.when, { type: "moment", at: at("@Passage/there") });
+      assert.deepEqual(goal.approach, stated);
+    }
+    const played = playActs({
+      seconds: 1.2, statements: [course],
+      bodies: ["near", "far"].map((id, i) => placeReacher({ id, length: 0.5, at: { ...ORIGIN, x: 2 * i } })),
+    });
+    const tip = (id: string, second: number) => played.frame(id, "tip", second).position;
+    assertNear(distanceOf(tip("far", 0.4), tip("far", 0)), 0, "it waits for its stated departure");
+    assert.ok(distanceOf(tip("near", 0.4), tip("near", 0)) > 0.02, "nothing holds the other one back");
+    for (const [id, target] of [["near", near], ["far", far]] as const)
+      assertNear(distanceOf(tip(id, 1), target), 0, `${id} is there with its beat`);
+  });
+
+  test("the carrier hands over to its rest at one drawn moment", (): void => {
+    const { steps } = walkerSteps({ legs: 4, height: HEIGHT, speed: SPEED, passes: 1 });
+    const act = AutoMovieMotionPassage.steps({
+      ...steps, id: "goes", from: STAGE_START, arrives: at("goes/end", drawnAbout(-0.25)),
+      rests: { frame: onPart("walker"), in: { type: "world" }, place: { z: 1 }, spread: { distance: 0.003, angle: 0.5 } },
+    });
+    assert.deepEqual([...sharedDraws(act)], [[-0.25, "@Passage/arrives.offset"]]);
+    const { during } = findStatement(act, "way/carries", "path");
+    const { when } = findStatement(act, "way/rests", "goal");
+    assert.ok(when.type === "interval");
+    assert.deepEqual(when.from, during.to);
+    assert.deepEqual(when.to, at("@Passage/end"));
+  });
+
   test("ride covers balanced rider and seated pose", (): void => {
     const walker = placeWalker({ id: "rider", legs: 4, height: HEIGHT, speed: 0 });
     const riderOnCart: IAutoMovieStagingBody = {
@@ -1279,6 +1360,41 @@ describe("A body that goes from place to place", (): void => {
     assert.ok(undriven.length > 0, "a way alone drives no cart");
   });
 
+  test.each([
+    ["an absent", undefined], ["a literal", 0], ["a derived", sum(0.25, -0.25)],
+  ] as const)("a rider with %s time of mounting is in its shifted pose as the ride begins", (_, arrives): void => {
+    const walker = placeWalker({ id: "rider", legs: 4, height: HEIGHT, speed: 0 });
+    const hips = walkerHips(4);
+    const seats = hips.map((hip, leg) => ({
+      a: { type: "offset" as const, from: onPart("cart", "top"), by: { position: { x: hip.x, y: 0, z: hip.z }, rotation: STILL } },
+      b: onPart("rider", `foot${leg}`),
+    })) as [AutoMovieMotionPassage.IRide["seats"][0], ...AutoMovieMotionPassage.IRide["seats"][number][]];
+    const played = playActs({
+      seconds: 1.5, bodies: [
+        placeBox({ id: "cart", half: { x: 0.5, y: 0.1, z: 0.5 }, mass: null, at: { x: 0, y: 0.1, z: 0 } }),
+        { ...walker, start: { ...walker.start!, place: { ...walker.start!.place, position: { x: 0, y: 0.2 + HEIGHT, z: 0 } } } },
+      ],
+      statements: [
+        AutoMovieMotionContact.bear({
+          id: "before", from: STAGE_START, lasts: { type: "instant", id: "rides/contact" }, balanced: ["rider"], pose: UNSTATED, ends: seats,
+        }),
+        AutoMovieMotionPassage.ride({
+          id: "rides", from: { ...STAGE_START, offset: 1 }, ...(arrives === undefined ? {} : { arrives }), lasts: null, balanced: ["rider"], seats, carrier: null,
+          pose: {
+            ...UNSTATED,
+            root: { frame: onPart("rider"), in: onPart("cart", "top"), place: { x: 0, y: 0.45, z: 0, along: { direction: { ...ORIGIN, z: 1 }, distance: 0.04 } }, facing: 0, spread: { distance: 0.002, angle: 1 } },
+          },
+        }),
+      ],
+    }, supportTrace);
+    assertNear(played.second("rides/contact"), 1, "contact", 1e-9);
+    // Nothing else leads the trunk, so it is there at the contact and does not set out only then.
+    assertNear(distanceOf(played.frame("rider", null, 1).position, { x: 0, y: 0.65, z: 0.04 }), 0, "seated pose", 0.004);
+    for (const second of [0, 0.5, 1, 1.5])
+      for (const [leg, hip] of hips.entries())
+        assertNear(distanceOf(played.frame("rider", `foot${leg}`, second).position, { ...hip, y: 0.2 }), 0, `foot ${leg} at ${second}`);
+  });
+
   test("ride reports the unreachable seat", (): void => {
     const missed = drawActs({
       seconds: 1.5,
@@ -1296,6 +1412,50 @@ describe("A body that goes from place to place", (): void => {
       (time, _, side) => missed.played.frame("cart", "top", time, side),
       (time, _, side) => missed.played.frame("arm", "tip", time, side).position);
   });
+});
+
+test("contacts beside the passes that count from one instant keep their own draws", () => {
+  // Equal means on one instant tell whether the names come from the places and not from the values.
+  const [early, late] = [drawnAbout(0.1), drawnAbout(0.1)];
+  const [gone, left] = [drawnAbout(-0.2), drawnAbout(-0.2)];
+  const act = AutoMovieMotionPassage.steps({
+    id: "stands", from: STAGE_START, period: { least: 1, most: 1 }, count: 1, balanced: [], shift: null, carrier: null,
+    ends: [{ id: "foot", phase: 0, limb: null, hangs: false, contacts: [] }],
+    beside: [[early, gone], [late, left]].map(([from, to], i) => ({
+      a: worldAt({ ...ORIGIN, x: i }), b: onPart("box", "bottom"), from: { ...STAGE_START, offset: from! }, to: at("stands/end", to!),
+    })),
+  });
+  for (const [i, [from, to]] of [[early, gone], [late, left]].entries()) {
+    const id = `@Passage/beside${i}`;
+    assert.deepEqual(findStatement(act, `way/beside${i}`, "relation").during, {
+      type: "interval",
+      from: { ...STAGE_START, offset: { type: "shared", id: `${id}.from.offset`, number: from } },
+      to: at("stands/end", { type: "shared", id: `${id}.to.offset`, number: to! }),
+    });
+  }
+});
+
+test.each([
+  ["a literal", 0],
+  ["a table", { type: "table", by: "skill", rows: [{ at: 0, value: 0 }, { at: 1, value: 0.4 }], otherwise: 0 }],
+] as const)("a course is in its first stance as it begins where %s gives that beat no time", (_, arrives) => {
+  const box = placeBox({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: ORIGIN });
+  const root = (z: number) => ({ frame: onPart("box"), in: { type: "world" as const }, place: { ...ORIGIN, z }, facing: 0, spread: { distance: 0.001, angle: 0.5 } });
+  const played = playActs({
+    seconds: 1.5, gravity: 0, bodies: [{ ...box, fixed: true }],
+    statements: [AutoMovieMotionPassage.course({
+      id: "goes", from: { ...STAGE_START, offset: 0.5 }, balanced: [], contacts: [],
+      beats: [
+        { ...UNSTATED, name: "stands", arrives, sets: "begin", turns: null, root: root(0.2) },
+        { ...UNSTATED, name: "arrives", arrives: 0.6, sets: "stands", turns: null, root: root(0.5) },
+      ],
+    })],
+  });
+  for (const [name, second, z] of [["stands", 0.5, 0.2], ["arrives", 1.1, 0.5]] as const) {
+    assertNear(played.second(`goes/${name}`), second, name, 1e-9);
+    assertNear(distanceOf(played.frame("box", null, second).position, { ...ORIGIN, z }), 0, `place of ${name}`);
+  }
+  assertNear(played.second("goes/end"), 1.1, "end", 1e-9);
 });
 
 test("steps shift the next touch in a turned table's axes", () => {
@@ -1397,7 +1557,7 @@ test.each([
   assert.deepEqual(touch.hold, { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } });
   const bendPath = quarter === null ? "way/bend0At2" : "way/bend0At3";
   const bend = findStatement(course, bendPath, "goal");
-  assert.deepEqual(bend.approach, { from: at("@Passage/parts") });
+  assert.deepEqual(bend.approach, { from: at("@Passage/parts"), omitAtArrival: true });
   assert.deepEqual(bend.when, { type: "moment", at: at("@Passage/lifts") });
   const played = playActs({
     seconds: 2, bodies: [table, placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
@@ -1493,4 +1653,50 @@ test.each([-1, 1])("a course counts %d whole turn of a freely spinning body at i
     assert.ok(body?.type === "present" && body.velocities);
     assertNear(body.velocities[4]!, count * 360, "spin", 0.5);
   }
+});
+
+test.each([1, -1])("one drawn heading counts its whole turn past half a circle and none before it, sense %d", (sense) => {
+  // The free box keeps its spin. The beat reads the same draw, so it comes just when the box has turned that far.
+  const speed: number = 190;
+  const box = placeBox({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: ORIGIN });
+  const wound = [1, 2, 3, 4, 5, 6].map((seed) => {
+    const heading = sharedNumber("@Spin/heading", { type: "drawn", law: "even", mean: 180, deviation: 20, per: "occurrence", seed });
+    const yaw = sum({ value: heading, factor: sense });
+    const faced: IAutoMovieFrameOffset = { type: "offset", from: { type: "world" }, by: { position: ORIGIN, rotation: leaning({ yaw }) } };
+    const played = playActs({
+      seconds: 1.25, gravity: 0,
+      bodies: [{ ...box, start: { ...box.start!, velocity: { angular: { ...ORIGIN, y: sense * speed } } } }],
+      statements: [{
+        type: "group", id: "spin", label: "Spin",
+        statements: [AutoMovieMotionPassage.course({
+          id: "turn", from: STAGE_START, balanced: [], contacts: [],
+          beats: [{
+            ...UNSTATED, name: "faces", arrives: sum({ value: heading, factor: 1 / speed }), sets: null,
+            root: { frame: onPart("box"), in: faced, facing: 0, spread: { distance: 0.001, angle: 0.5 } },
+            turns: {
+              from: "begin", frame: onPart("box"), in: faced, axis: { ...ORIGIN, y: 1 },
+              count: { type: "winding", from: 0, to: yaw }, hold: { turnY: { type: "held", value: 0 } },
+            },
+          }],
+        })],
+      }],
+    });
+    const second = played.second("spin/turn/faces");
+    const degrees = speed * second;
+    assert.ok(degrees >= 160 && degrees <= 200, String(degrees));
+    const path = "spin/turn/way/turns0";
+    const counted = played.report.statements.some(({ statement }) => statement.path.join("/") === path);
+    assert.equal(counted, degrees > 180, String(degrees));
+    if (counted) assertTurn(played, path, second);
+    for (const time of [second / 2, second]) for (const side of ["left", "right"] as const) {
+      const q = played.frame("box", null, time, side).rotation;
+      const half = AutoMovieGeometryMath.radians(sense * speed * time) / 2;
+      assertNear(Math.abs(q.y * Math.sin(half) + q.w * Math.cos(half)), 1, "heading on the way", 1 - Math.cos(Math.PI / 720));
+      const body = played.reader.read({ second: time, side, rates: true }).bodies[0];
+      assert.ok(body?.type === "present" && body.velocities);
+      assertNear(body.velocities[4]!, sense * speed, "spin", 0.5);
+    }
+    return counted;
+  });
+  assert.deepEqual([...new Set(wound)].sort(), [false, true], "the draws fall on both sides of half a circle");
 });

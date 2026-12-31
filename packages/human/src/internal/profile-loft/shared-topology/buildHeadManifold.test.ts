@@ -1,8 +1,8 @@
 import {
-  AutoMovieGeometryLoftAssembly as Loft,
-  AutoMovieGeometrySolidVector as V,
-  AutoMovieGeometrySpatialSearchOperations as Search,
-  AutoMovieGeometrySurfaceTreeOperations as Surface,
+  AutoMovieGeometryLoftAssembly,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometrySpatialSearchOperations,
+  AutoMovieGeometrySurfaceTreeOperations,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -23,7 +23,7 @@ import { HUMAN_SKIN_ASSEMBLY } from "../HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { composeHumanSkin } from "../composeHumanSkin";
 import { drawHumanFace } from "../face/drawHumanFace";
-import { humanSkinGenerator } from "../face/intersectHumanSkinStrip";
+import { humanSkinGenerator } from "../face/humanSkinGenerator";
 import { sealHumanMeshLips } from "../face/sealHumanMeshLips";
 import { sketchHumanOralLining } from "../face/sketchHumanOralLining";
 import { keepHumanSkinParts } from "../keepHumanSkinParts";
@@ -36,7 +36,7 @@ import { sampleSketchInto } from "./sampleSketchInto";
 function head(sketches: Readonly<Record<string, IHumanSkinSketch>>, retain: boolean = false) {
   const parts: string[] = ["head", "nose", "columella", "lips", "lipSlit", "mouth.sac"];
   for (const part of ["lids", "globe", "ear", "earHollow", "nostril", "noseWing", "concha",
-    "noseRim", "earCanal", "helix", "conchaBack"])
+    "noseRim", "earCanal", "helix", "helixGroove", "conchaBack"])
     parts.push(part, part + ".right");
   const tip = parts.push("noseTip") - 1;
   const index = new Map(parts.map((part, i) => [part, i]));
@@ -48,7 +48,7 @@ function head(sketches: Readonly<Record<string, IHumanSkinSketch>>, retain: bool
   if (retain) project = () => {
     const node = keepHumanSkinParts(HUMAN_SKIN_ASSEMBLY, new Set(Object.keys(sketches)))!;
     const { tree, mirror, notes: findings } = composeHumanSkin(node, sketches);
-    const field = Loft.prepareField(tree, mirror, "columns");
+    const field = AutoMovieGeometryLoftAssembly.prepareField(tree, mirror, "columns");
     const joined = [...notes, ...findings];
     builder.contour(field, index, mirrorOwner, !!mirror, joined, HUMAN_SKIN_ACCURACY, sketches);
     const mesh = builder.finalize(parts, joined, true, !!mirror);
@@ -61,6 +61,18 @@ function head(sketches: Readonly<Record<string, IHumanSkinSketch>>, retain: bool
 function mouth(surface: ReturnType<typeof head>): number[] {
   const lips = sketches.lips!;
   const slit = sketches.lipSlit!;
+  const lipPair = surface.net?.rims.lip;
+  const slitPair = surface.net?.rims.slit;
+  assert.ok(lipPair && slitPair);
+  for (const [upper, lower] of [lipPair, slitPair]) {
+    assert.equal(upper.length, slit.rows.length + 2);
+    assert.equal(lower.length, upper.length);
+    assert.equal(upper[0], lower[0]);
+    assert.equal(upper.at(-1), lower.at(-1));
+    assert.equal(new Set([...upper, ...lower]).size, 2 * upper.length - 2);
+  }
+  const margin = new Set([...lipPair[0], ...lipPair[1]]);
+  const lining = new Set([...slitPair[0], ...slitPair[1]]);
   const contacts = new Map<number, number[]>();
   const roof = new Map<number, number>();
   const floor = new Map<number, number>();
@@ -69,7 +81,9 @@ function mouth(surface: ReturnType<typeof head>): number[] {
     const part: string = surface.parts[owner]!;
     const s: number = surface.charts[2 * v]!;
     const t: number = surface.charts[2 * v + 1]!;
-    if (part === "lips" && t === 1) {
+    if (margin.has(v)) {
+      assert.equal(part, "lips");
+      assert.equal(t, 12 / lips.rows[0]!.length);
       const pair = contacts.get(s) ?? [];
       pair.push(v);
       contacts.set(s, pair);
@@ -84,9 +98,14 @@ function mouth(surface: ReturnType<typeof head>): number[] {
         const actual: number = surface.positions[3 * v + axis]! * 1000;
         assert.ok(Math.abs(actual - target) < 1e-9, `station ${s}, axis ${axis}: ${actual} vs ${target} mm`);
       }
-    } else if (part === "lipSlit" && Number.isInteger(s) && s >= 0 && s < slit.rows.length) {
-      const column: number = Math.round(t * slit.rows[0]!.length);
-      if (column === 3 || column === 9) {
+    } else if (lining.has(v)) {
+      assert.equal(part, "lipSlit");
+      assert.ok(Number.isInteger(s) && s >= 0 && s < slit.rows.length);
+      const column: number = t * slit.rows[0]!.length;
+      if (v === slitPair[0][0] || v === slitPair[0].at(-1)) {
+        assert.equal(column, 6);
+      } else {
+        assert.equal(column, slitPair[0].includes(v) ? 3 : 9);
         const sheet = column === 3 ? roof : floor;
         assert.ok(!sheet.has(s));
         sheet.set(s, v);
@@ -127,6 +146,19 @@ test("the mouth keeps two contact sheets and one vertex at each commissure after
   const next = mouth(edited);
   assert.equal(next.length, first.length);
   for (const [i, value] of first.entries()) assert.ok(Math.abs(next[i]! - value) < 1e-12, `coordinate ${i}`);
+});
+
+test("an isolated opening reports overlapping material paths before contouring", () => {
+  const builder = new HumanQuadManifoldBuilder();
+  for (let x = 0; x < 3; ++x) builder.addVertexXYZ(x, 0, 0, 0, x, 0);
+  builder.recordPath("lip.upper", [0, 1, 2]);
+  builder.recordPath("lip.lower", [0, 1, 2]);
+  const mesh = builder.finalize(["lips"], [], true);
+  assert.deepEqual(mesh.net?.rims, {});
+  assert.deepEqual(mesh.notes, [{
+    node: "lip", contract: "opposing margins have separate ordered material rows",
+    detail: "Only the two commissures may share physical rows.",
+  }]);
 });
 
 test("the lip rings retain both drawn borders and the arch above the seal", () => {
@@ -208,10 +240,42 @@ test("changing the bow height moves both peaks without moving the central seal",
   assert.equal(seal.length, 2);
 });
 
-test("the oral lining meets the slit and lips without crossing or duplicating a face", (): void => {
+/** Each slit section has one lateral coordinate, including the two poles. */
+function distanceToSlit(slit: IHumanSkinSketch, point: AutoMovieVector3Tuple): number {
+  const rows = [slit.start!, ...slit.rows.map((row) => row[0]!), slit.end!];
+  const i = rows.findIndex(([x]) => x >= point[0]);
+  assert.ok(i > 0);
+  const low = rows[i - 1]![0];
+  const row = i - 2 + (point[0] - low) / (rows[i]![0] - low);
+  const section = slit.rows[0]!.map((_, c) => humanSkinGenerator(slit, c)(row));
+  let distance = Infinity;
+  for (const [c, a] of section.entries()) {
+    const d = AutoMovieGeometrySolidVector.sub(section[(c + 1) % section.length]!, a);
+    const norm = AutoMovieGeometrySolidVector.dot(d, d);
+    const t = norm ? Math.max(0, Math.min(1, AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(point, a), d) / norm)) : 0;
+    distance = Math.min(distance, AutoMovieGeometrySolidVector.distance(point, AutoMovieGeometrySolidVector.add(a, AutoMovieGeometrySolidVector.scale(d, t))));
+  }
+  return distance;
+}
+
+test.each(Object.entries(HUMAN_TEST_PEOPLE))("the oral lining meets the slit and lips without crossing or duplicating a face on %s", (name, person) => {
   // Opposing lip vertices coincide at rest. A whole triangle occupying
   // the same space twice is a defect even if its winding is reversed.
-  const { owners, parts, positions, indices } = original;
+  const drawing = name === "averageWoman" ? sketches : drawHead(person).drawing;
+  const surface = name === "averageWoman" ? original : head(drawing);
+  const { owners, parts, positions, indices, charts } = surface;
+  assert.deepEqual(surface.notes.filter(({ node }) => node === "mouth.sac"), []);
+  const sac = drawing["mouth.sac"]!;
+  const junction = surface.boundaries!.vestibule!;
+  assert.equal(junction.length, 2 * (drawing.lipSlit!.rows.length + 1));
+  for (const v of junction) {
+    assert.equal(parts[owners[v]!], "mouth.sac");
+    const at = humanSkinGenerator(sac, charts[2 * v + 1]! * sac.rows[0]!.length);
+    const [x, y, z] = at(charts[2 * v]!);
+    const actual = AutoMovieGeometrySolidVector.scale([-positions[3 * v + 2]!, positions[3 * v + 1]!, positions[3 * v]!], 1000);
+    assert.ok(AutoMovieGeometrySolidVector.distance([x, y, z], actual) < 1e-9, `lining vertex ${v}`);
+    assert.ok(distanceToSlit(drawing.lipSlit!, actual) < 1e-9, `slit vertex ${v}`);
+  }
   const oral = new Set(["lips", "lipSlit", "mouth.sac"]);
   const faces: number[] = [];
   const seen = new Set<string>();
@@ -224,16 +288,16 @@ test("the oral lining meets the slit and lips without crossing or duplicating a 
     faces.push(...face);
   }
   assert.ok(faces.length > 0);
-  const tree = Search.buildRayHierarchy(positions, faces);
+  const tree = AutoMovieGeometrySpatialSearchOperations.buildRayHierarchy(positions, faces);
   const witness = new Float64Array(12);
-  Surface.visitRayHierarchyPairs(tree, tree, 0, (i, j) => {
+  AutoMovieGeometrySurfaceTreeOperations.visitRayHierarchyPairs(tree, tree, 0, (i, j) => {
     if (i >= j) return true;
     const a: number = 3 * tree.order[i]!;
     const b: number = 3 * tree.order[j]!;
     for (let k: number = 0; k < 3; ++k)
       for (let h: number = 0; h < 3; ++h)
         if (faces[a + k] === faces[b + h]) return true;
-    if (!Surface.crossTriangles(tree.corner, 9 * i, tree.corner, 9 * j, witness)) return true;
+    if (!AutoMovieGeometrySurfaceTreeOperations.crossTriangles(tree.corner, 9 * i, tree.corner, 9 * j, witness)) return true;
     // The exact intersection predicate also reports an edge ending
     // on a sheet. Lip contact permits that endpoint, never a piercing
     // in the open segment. Even witness slots are the six edge shares.
@@ -320,7 +384,9 @@ test("both trimmed entrances follow the original rays, without a cap or a jump a
       const sketch = sketches[owner] ?? sketches[owner.replace(/\.right$/u, "")]!;
       const generator = humanSkinGenerator(sketch, phase(v) * sketch.rows[0]!.length);
       const point = guidePoint(v, owner.endsWith(".right"));
-      assert.ok(V.distance(point, generator(station(v))) < 1e-9, `${owner} at vertex ${v}`);
+      const expected = generator(station(v));
+      assert.ok(AutoMovieGeometrySolidVector.distance(point, expected) < 1e-9,
+        `${owner} at vertex ${v} on the ${right ? "right" : "left"} entrance, ${point} vs ${expected}`);
     };
     const ring = (part: string, count: number) => {
       const ids = boundaries![part + suffix]!;
@@ -342,7 +408,7 @@ test("both trimmed entrances follow the original rays, without a cap or a jump a
     const rays = Array.from(lining, (v) => phase(v) * n);
     for (const [k, v] of lining.entries()) {
       connected(margin[k]!, v);
-      assert.ok(V.distance(guidePoint(v, right), guidePoint(margin[k]!, right)) > 0);
+      assert.ok(AutoMovieGeometrySolidVector.distance(guidePoint(v, right), guidePoint(margin[k]!, right)) > 0);
       assert.ok(Math.abs((rays[k]! - rays[(k + 1) % rays.length]! + n) % n - n / rays.length) < 1e-10);
     }
     // The cut trims each generator at a different station. Project the
@@ -355,7 +421,7 @@ test("both trimmed entrances follow the original rays, without a cap or a jump a
       const row = passage.rows[s]!;
       const section = rays.map((ray) => humanSkinGenerator(passage, ray)(s));
       for (let i = 0; i < 4; ++i)
-        assert.ok(section.some((p) => V.distance(p, row[i * n / 4]!) < 1e-9));
+        assert.ok(section.some((p) => AutoMovieGeometrySolidVector.distance(p, row[i * n / 4]!) < 1e-9));
       const retained = -area(section) / area(row);
       assert.ok(retained >= 0.95 && retained <= 1, `trimmed ring ${s} area ratio ${retained}`);
     }
@@ -371,9 +437,9 @@ test("both trimmed entrances follow the original rays, without a cap or a jump a
       let error = Infinity;
       for (let r = 0; r <= 7; ++r) {
         const a = at(r - 1);
-        const delta = V.sub(at(r), a);
-        const t = V.dot(V.sub(p, a), delta) / V.dot(delta, delta);
-        if (t >= 0 && t <= 1) error = Math.min(error, V.distance(p, V.add(a, V.scale(delta, t))));
+        const delta = AutoMovieGeometrySolidVector.sub(at(r), a);
+        const t = AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, a), delta) / AutoMovieGeometrySolidVector.dot(delta, delta);
+        if (t >= 0 && t <= 1) error = Math.min(error, AutoMovieGeometrySolidVector.distance(p, AutoMovieGeometrySolidVector.add(a, AutoMovieGeometrySolidVector.scale(delta, t))));
       }
       assert.ok(error < 1e-9, `floor misses canal by ${error} mm on ray ${k}`);
     }
@@ -389,7 +455,7 @@ test("both trimmed entrances follow the original rays, without a cap or a jump a
       const sketch = source(part);
       if (cap !== undefined) {
         const pole = part === "nostril" ? sketch.end! : sketch.start!;
-        assert.ok(V.distance(guidePoint(cap, right), pole) < 1e-9);
+        assert.ok(AutoMovieGeometrySolidVector.distance(guidePoint(cap, right), pole) < 1e-9);
       }
       for (const [i, start] of first.entries()) {
         let prior = start;
@@ -531,16 +597,16 @@ function checkNasalWall({ owners, parts, positions, indices }: ReturnType<typeof
       return part.startsWith("nose") || part.startsWith("nostril") || part === "columella";
     })) faces.push(...face);
   }
-  const tree = Search.buildRayHierarchy(positions, faces);
+  const tree = AutoMovieGeometrySpatialSearchOperations.buildRayHierarchy(positions, faces);
   const witness = new Float64Array(12);
-  Surface.visitRayHierarchyPairs(tree, tree, 0, (i, j) => {
+  AutoMovieGeometrySurfaceTreeOperations.visitRayHierarchyPairs(tree, tree, 0, (i, j) => {
     if (i >= j) return true;
     const a = 3 * tree.order[i]!;
     const b = 3 * tree.order[j]!;
     for (let k = 0; k < 3; ++k)
       for (let h = 0; h < 3; ++h)
         if (faces[a + k] === faces[b + h]) return true;
-    assert.ok(!Surface.crossTriangles(tree.corner, 9 * i, tree.corner, 9 * j, witness),
+    assert.ok(!AutoMovieGeometrySurfaceTreeOperations.crossTriangles(tree.corner, 9 * i, tree.corner, 9 * j, witness),
       `nasal contact between ${faces.slice(a, a + 3)} and ${faces.slice(b, b + 3)}`);
     return true;
   });
@@ -658,7 +724,7 @@ let profile: ReturnType<typeof drawHumanFace>["mouth"];
 let original: ReturnType<typeof head>;
 let project: () => {
   mesh: ReturnType<typeof head>;
-  field: ReturnType<typeof Loft.prepareField>;
+  field: ReturnType<typeof AutoMovieGeometryLoftAssembly.prepareField>;
   lines: AutoMovieVector3Tuple[][];
 };
 let untrimmed: ReturnType<typeof head>;
@@ -667,16 +733,23 @@ let right: IHumanSkinSketch;
 const { stations } = HUMAN_LID_RING;
 const middle: number = 3 * stations / 4;
 
-beforeAll((): void => {
-  const { params } = HUMAN_TEST_PEOPLE.averageWoman;
+function drawHead({ params }: typeof HUMAN_TEST_PEOPLE.averageWoman) {
   const measures = humanBodyAnatomyResolve(params);
   const identity = humanHeadAnatomyResolve(params, measures);
   const joints = humanCanonicalJointsOf(params);
   const notes: IAutoMovieConstructionDiagnostic[] = [];
   const face = drawHumanFace(joints, measures, identity, layHumanTestNeck(joints, measures, identity), notes);
-  profile = face.mouth;
   const { mouth } = registerHumanSkinFace(face, joints, measures.sex, HUMAN_SKIN_ACCURACY, identity.face.mouth.dentition, notes);
-  sketches = { ...face.sketches, "mouth.sac": sketchHumanOralLining(mouth, HUMAN_SKIN_ACCURACY) };
+  const drawing: Record<string, IHumanSkinSketch> = {
+    ...face.sketches, "mouth.sac": sketchHumanOralLining(mouth, HUMAN_SKIN_ACCURACY),
+  };
+  return { face, drawing };
+}
+
+beforeAll((): void => {
+  const { face, drawing } = drawHead(HUMAN_TEST_PEOPLE.averageWoman);
+  profile = face.mouth;
+  sketches = drawing;
   const lids = face.sketches.lids!;
   // Paired sketches are always drawn in left coordinates. The builder
   // places a right override on the other side exactly once.

@@ -35,7 +35,7 @@ export function missingClearances(
     // A bracket can discharge the reporting obligation without proving
     // separation. Even a second, clear row must not hide such a reading.
     if (separated && one.statement >= 0 && (
-      one.answer !== "clear" || one.least === null || !(one.least > one.gap + near) ||
+      one.answer !== "clear" || one.least === null || one.least <= one.gap + near ||
       one.missing !== null || (one.worst !== null &&
         (one.worst < Math.max(interval.start, one.interval.start) ||
         one.worst > Math.min(interval.end, one.interval.end)))

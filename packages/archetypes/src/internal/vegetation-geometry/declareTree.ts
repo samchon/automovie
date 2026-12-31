@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
@@ -280,7 +280,7 @@ export function declareTree(
   const bole = [roundSection(foot, radius), roundSection(half, radius)];
   // The buttress ends in a semicircle tangent to its two straight sides.
   const nose = scaled(0.22, radius);
-  const buttress = (station: Position, reach: Position) => Sketch.section(station, [
+  const buttress = (station: Position, reach: Position) => AutoMovieArchetypeSketch.section(station, [
     { point: [scaled(0.5, radius), scaled(-1, nose)], corner: true },
     {
       center: { x: difference({ operator: "*", left: reach, right: radius }, nose), y: 0 },
@@ -295,25 +295,25 @@ export function declareTree(
   ]);
   const rise: Position = { operator: "min", left: radius, right: half };
   const spread = params.form?.root?.spread ?? form.root?.spread ?? 1;
-  const root = Sketch.loft([
+  const root = AutoMovieArchetypeSketch.loft([
     buttress(foot, spread),
     buttress(difference(scaled(0.5, rise), half), sum(1, scaled(quotient<never>(1, 6), difference(spread, 1)))),
     buttress(difference(rise, half), 1),
   ]);
   const flared = { operator: ">", left: spread, right: 1 } as const;
-  const stem = { form: Sketch.loft(bole) };
+  const stem = { form: AutoMovieArchetypeSketch.loft(bole) };
   return AutoMovieArchetypeDetail.apply(model, {
     detail: params.detail,
     drawings: [
       {
         part: "trunk",
         enabled: difference<never>(1, flared),
-        form: Sketch.group([stem]),
+        form: AutoMovieArchetypeSketch.group([stem]),
       },
       {
         part: "trunk",
         enabled: flared,
-        form: Sketch.group([
+        form: AutoMovieArchetypeSketch.group([
           stem,
           ...[45, 135, 225, 315].map((y) => ({ form: root, turn: { y } })),
         ]),

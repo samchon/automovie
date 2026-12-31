@@ -2,13 +2,13 @@ import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseTrack } from "./ILooseTrack";
+import type { ILooseWorkspace } from "./ILooseWorkspace";
 import { readMover } from "./readMover";
 
 /**
  * Take the points of one part out of the frames, in the axes of what leads or of the world.
  *
- * A frame of small steps keeps fewer states than it has steps. Its parts are then those between these states,
- * because nothing finer is known of it.
+ * World tracks can read each accepted step in place. Only a change of axes needs writable copies.
  *
  * @param mover Number of the link among what leads, or -1 for the world.
  */
@@ -17,16 +17,23 @@ export function trackMatter(
   { first, count }: ILooseMatter,
   mover: number,
   spans: readonly (readonly ILooseFrame[])[],
+  workspace?: ILooseWorkspace,
 ): readonly ILooseTrack[] {
   return spans.flatMap((frames, span) => frames.map((
-    { start, end, count: parts, states },
+    { start, end, states, jumps },
   ): ILooseTrack => ({
-    start, end, span, count: Math.min(parts, states.length - 1),
+    // The two sides of an impact share one second.
+    start, end, span, ...(jumps && { jumps }),
     states: states.map(({ second, places, speeds }, at) => {
-      const own: Float64Array = places.slice(3 * first, 3 * (first + count));
-      const rates: Float64Array = speeds.slice(3 * first, 3 * (first + count));
-      if (mover >= 0)
-        enterFrame(readMover(movers[mover], null, second, at === 0 ? "right" : "left"), own, rates);
+      workspace?.work.debit("operations");
+      const from: number = 3 * first;
+      const to: number = 3 * (first + count);
+      if (mover < 0) return { second, places: places.subarray(from, to), speeds: speeds.subarray(from, to) };
+      workspace?.doubles(6 * count);
+      workspace?.work.debit("operations", count);
+      const own: Float64Array = places.slice(from, to);
+      const rates: Float64Array = speeds.slice(from, to);
+      enterFrame(readMover(movers[mover], null, second, at === 0 ? "right" : "left"), own, rates);
       return { second, places: own, speeds: rates };
     }),
   })));

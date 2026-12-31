@@ -8,7 +8,23 @@ import { openPartFixture } from "../../../internal/test/archetypes/openPartFixtu
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeSaloonDoor as SaloonDoor } from "./AutoMovieArchetypeSaloonDoor";
+import { AutoMovieArchetypeSaloonDoor } from "./AutoMovieArchetypeSaloonDoor";
+
+test("saloon doors require hinge mounts through the plural leaf assembly", () => {
+  const part = AutoMovieArchetypeSaloonDoor.part({
+    size: "32in", gap: 0.4, mass: 10,
+    build: { spring: { stiffness: 12, damping: 2.5, friction: 0.02 } },
+  });
+  for (const name of ["leftLeaf", "rightLeaf"] as const) {
+    const use = part.uses[name];
+    assert.ok(use, name);
+    assert.deepEqual(use.slot?.demand, { mount: `joint/${name}` }, name);
+    const join = part.joins[name];
+    if (join === undefined || join.type !== "hinge") assert.fail(name);
+    assert.deepEqual(join.from, { use: "install", name: `joint/${name}` }, name);
+    assert.deepEqual(join.to, { use: name, name: `joint/${name}` }, name);
+  }
+});
 
 for (const [title, left, right] of [
   ["returns both saloon leaves after release from opposite sides of the opening", 55, -40],
@@ -19,10 +35,10 @@ for (const [title, left, right] of [
       size: "32in", gap: 0.4, mass: 10,
       build: { spring: { stiffness: 12, damping: 2.5, friction: 0.02 } },
     } as const;
-    const fixture = openPartFixture({ pair: SaloonDoor.part(params) });
+    const fixture = openPartFixture({ pair: AutoMovieArchetypeSaloonDoor.part(params) });
     try {
       const { compiler } = fixture;
-      const model = SaloonDoor.create({ ...params, id: "doors" }, 17);
+      const model = AutoMovieArchetypeSaloonDoor.create({ ...params, id: "doors" }, 17);
       requireArchetypeFixture(compiler.add(model));
       for (const rig of [
         { type: "reference", target: "model", id: model.id },
@@ -78,8 +94,8 @@ test("swings both finished saloon leaves to either stop and centres each spring"
       size, mass: 12, gap: 0.4,
       build: { swing: 80, jamb: 0.012, meeting: 0.018, spring },
     };
-    const plain = prepareArchetype(SaloonDoor.create(params, 17));
-    const doors = prepareArchetype(SaloonDoor.create({ ...params, detail: "high" }, 17));
+    const plain = prepareArchetype(AutoMovieArchetypeSaloonDoor.create(params, 17));
+    const doors = prepareArchetype(AutoMovieArchetypeSaloonDoor.create({ ...params, detail: "high" }, 17));
     const rig = requireArchetypeFixture(
       archetypeFamilyCompiler.model.product(doors.publication, { type: "statedRig" }),
     );

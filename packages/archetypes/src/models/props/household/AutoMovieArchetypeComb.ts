@@ -12,7 +12,7 @@ import type { GroomingPropDrawDimension } from "../../../internal/handheld-acces
 import { createCombArchetype } from "../../../internal/handheld-accessories/createCombArchetype";
 import { declareCombPart } from "../../../internal/household-parts/declareCombPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Constructs a pocket comb with a sideways spine grip and downward working
@@ -70,7 +70,7 @@ export namespace AutoMovieArchetypeComb {
   export const COLORS: Readonly<Record<Colored, string>> = COMB_COLORS;
 
   /** Measured inputs for the selected specimen. */
-  export interface IParams extends Detail.IOptions {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     length: number;

@@ -4,10 +4,10 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
-import { AutoMovieArchetypeDrive as Drive } from "../../templates/AutoMovieArchetypeDrive";
-import { AutoMovieArchetypeSkin as Skin } from "../../templates/AutoMovieArchetypeSkin";
+import { AutoMovieArchetypeDrive } from "../../templates/AutoMovieArchetypeDrive";
+import { AutoMovieArchetypeSkin } from "../../templates/AutoMovieArchetypeSkin";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { catalogueSizing } from "../authored-measures/catalogueSizing";
 import { nonzero } from "../authored-measures/nonzero";
@@ -183,8 +183,8 @@ export function declareUmbrellaPart(
     turns: [{ axis: "x", degrees: lean }, { axis: "z", degrees: -90 }],
   };
   const outside = times(0.5, side);
-  const at = A.ref(`${ribMove}Bar`, "base");
-  const canopy = Skin.declare({
+  const at = AutoMovieArchetypePart.ref(`${ribMove}Bar`, "base");
+  const canopy = AutoMovieArchetypeSkin.declare({
     outcome: "drawn",
     web: { material: "fabric", color: colors.canopy, closed: true, lines: [] },
   });
@@ -233,7 +233,7 @@ export function declareUmbrellaPart(
         pieces: fittings,
         webLines: {
           canopy: [[
-            { at: A.ref("cap", "base") },
+            { at: AutoMovieArchetypePart.ref("cap", "base") },
             { at, offset: [0, times(0.5, rib), outside] },
             { at, offset: [0, times(-0.5, rib), outside] },
           ]],
@@ -242,8 +242,8 @@ export function declareUmbrellaPart(
       afterFirst: {
         rig: {
           couplings: [
-            Drive.follow({ id: `${ribMove}Follows`, follower: ribMove, leader: "rib0" }),
-            Drive.follow({ id: `${stretcherMove}Follows`, follower: stretcherMove, leader: "stretcher0" }),
+            AutoMovieArchetypeDrive.follow({ id: `${ribMove}Follows`, follower: ribMove, leader: "rib0" }),
+            AutoMovieArchetypeDrive.follow({ id: `${stretcherMove}Follows`, follower: stretcherMove, leader: "stretcher0" }),
           ],
         },
       },

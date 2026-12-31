@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerModelProvider,
   IAutoMovieHumanBranch,
@@ -20,7 +20,7 @@ export function humanPolygonAttachments(input: IInput): IResult {
   const frames: Map<string, IAutoMovieRigidTransform> = new Map();
   for (const { carrier, position: [x, y, z] } of input.joints)
     if (!frames.has(carrier))
-      frames.set(carrier, { position: { x, y, z }, rotation: Q.identity() });
+      frames.set(carrier, { position: { x, y, z }, rotation: AutoMovieGeometryQuaternion.identity() });
   const admitted = admitFigureBranches(
     input.branches,
     new Set(frames.keys()),

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { createJobTrial } from "../job/createJobTrial";
 import { query } from "../test/query";
 import { read } from "../test/read";
 import { sequence } from "../test/sequence";
@@ -27,6 +28,50 @@ test("an answer that equals the one before is walked once and never taken into t
   assert.equal(read(db, (context) => letters(context, "a")).count, 4);
   assert.deepEqual(reads, [1, 1, 1]);
   db.close();
+});
+
+test.each([8, 16])("a retained list of %i slots reads each side once and preserves the consumer on equality", (size) => {
+  const trial = createJobTrial();
+  const db = createDatabase({ trial: () => trial });
+  try {
+    const reads: number[] = [];
+    let consumers = 0;
+    const rows = db.register<string, readonly number[], never>({
+      name: "measured-rows", settled: true, frozen: true,
+      execute: (context) => {
+        const name = context.member("sequence", "a")!.field("name")!.value!;
+        const index = reads.push(0) - 1;
+        const slots = Array.from({ length: size }, (_, i) => i === size - 1 && name === "blue" ? -0 : i);
+        return { success: true, value: new Proxy(slots, {
+          get(target, key, receiver) {
+            if (typeof key === "string" && /^\d+$/u.test(key)) ++reads[index]!;
+            return Reflect.get(target, key, receiver);
+          },
+        }) };
+      },
+    });
+    const last = query(db, "last", (context) => {
+      ++consumers;
+      return rows(context, { input: "" }).value!.at(-1)!;
+    });
+    function take(name: string): number {
+      assert.ok(db.submit("", [sequence("a", name)]).success);
+      return read(db, (context) => last(context, ""));
+    }
+    assert.equal(take("red"), size - 1);
+    reads[0] = 0;
+    const before = trial.usage().spent.traversed;
+    assert.equal(take("tan"), size - 1);
+    assert.deepEqual(reads, [size, size]);
+    assert.ok(trial.usage().spent.traversed - before >= 16 * size);
+    assert.equal(consumers, 1);
+    assert.ok(Object.is(take("blue"), -0));
+    assert.equal(consumers, 2);
+    assert.equal(take("red"), size - 1);
+    assert.equal(trial.usage().live, 0);
+  } finally {
+    db.close();
+  }
 });
 
 test("partial immutable answer compares each numeric slot once before taking a changed version", () => {
@@ -248,8 +293,17 @@ test("partial immutable answer keeps each root's nested digest until its last in
   const owners = records.filter(({ query }) => query.name === "data");
   const readers = records.filter(({ query }) => query.name === "read-row");
   assert.deepEqual([owners.length, readers.length], [2, 2]);
-  assert.deepEqual(store.charges.get(list), { bytes: 8192, references: 4 });
+  // Four record edges keep two roots. Each root links the list once.
+  assert.notEqual(held[0], held[1]);
+  for (const row of held) {
+    assert.equal(owners.filter((record) => record.owners.answer.has(row)).length, 1);
+    assert.equal(readers.filter((record) => record.owners.input.has(row)).length, 1);
+    assert.equal(store.charges.get(row)?.references, 2);
+    assert.equal(store.charges.get(row)?.children?.get(list), 8192);
+  }
+  assert.deepEqual(store.charges.get(list), { bytes: 8192, references: 2 });
   for (const owner of owners) releaseRecord(store, owner);
+  for (const row of held) assert.equal(store.charges.get(row)?.references, 1);
   assert.equal(store.partDigests.get(list)?.references, 2);
   assert.equal(store.charges.get(list)?.references, 2);
   releaseRecord(store, readers[0]!);
@@ -987,6 +1041,7 @@ test("partial immutable answer changes revision when only the alias of an equal 
     assert.equal(result.value.binary[0] === result.value.binary[1], views);
     const buffers = [...db.store.charges.keys()].filter((item) => item instanceof ArrayBuffer);
     assert.equal(buffers.length, views ? 1 : 2);
+    for (const buffer of buffers) assert.equal(buffer.byteLength, 2);
   }
   assert.equal(runs, 8);
   db.close();

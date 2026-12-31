@@ -71,7 +71,7 @@ describe("AutoMovieGeometryPeriodicCubic", (): void => {
     );
   });
 
-  test("matches independent cyclic tridiagonal solve, extreme phases, and non-finite range refusal", (): void => {
+  test("matches an independent cyclic tridiagonal solve, also at extreme phases", (): void => {
     // Independent Gaussian-elimination solve of cyclic 1,4,1 system for m = 16.
     const m = 16;
     const h = (2 * Math.PI) / m;
@@ -118,6 +118,24 @@ describe("AutoMovieGeometryPeriodicCubic", (): void => {
       const v = spline.at((k / 256) * 2 * Math.PI);
       assert.ok(lo <= v && v <= hi);
     }
-    assert.throws(() => AutoMovieGeometryPeriodicCubic.create([0, Infinity, 0, 0]).range());
+  });
+
+  test("keeps the bits of large samples and refuses those whose solve could overflow", (): void => {
+    // A power of two changes no significand, so the large curve is the small one times that power.
+    const unit = AutoMovieGeometryPeriodicCubic.create([0, 1, 0, -1]);
+    const factor: number = 2 ** 1015;
+    const large = AutoMovieGeometryPeriodicCubic.create([0, factor, 0, -factor]);
+    for (let k = 0; k < 32; ++k) {
+      const phase: number = (2 * Math.PI * k) / 32;
+      assert.ok(Object.is(large.at(phase), unit.at(phase) * factor), `${phase}`);
+    }
+    // The controls of each quarter are 0, 1/2, 1 and 1 up to sign, so their hull ends at the samples.
+    const [low, high] = large.range();
+    assert.ok(low <= -factor && low >= -factor * (1 + 1e-9), `${low}`);
+    assert.ok(high >= factor && high <= factor * (1 + 1e-9), `${high}`);
+    assert.throws(
+      () => AutoMovieGeometryPeriodicCubic.create([0, 2 ** 1020, 0, -(2 ** 1020)]),
+      /^Error: Periodic cubic must stay within binary64$/,
+    );
   });
 });

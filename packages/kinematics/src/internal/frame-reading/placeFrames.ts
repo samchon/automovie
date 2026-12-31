@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryFrameRuleOperations as Rule } from "@automovie/geometry";
+import type { AutoMovieGeometryFrameRuleOperations } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedFrame,
@@ -32,7 +32,7 @@ export function placeFrames(
       for (const warning of before.warnings) warnings.push(within(warning));
       continue;
     }
-    const found: IAutoMovieStagingResult<Rule.IFramePlace> = placeFrame(
+    const found: IAutoMovieStagingResult<AutoMovieGeometryFrameRuleOperations.IFramePlace> = placeFrame(
       props,
       frame,
       true,

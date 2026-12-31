@@ -39,7 +39,8 @@ export function placeHumanSketches(
       return row;
     };
     const distance = (row: AutoMovieVector3Tuple[], place: number, k: number): number => {
-      const p = row[k] ??= at(place, turns[k]!);
+      row[k] ??= at(place, turns[k]!);
+      const p = row[k];
       const q = last[k]!;
       const x = p[0] - q[0];
       const y = p[1] - q[1];

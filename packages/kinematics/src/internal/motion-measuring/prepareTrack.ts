@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
@@ -27,7 +27,7 @@ const WORLD: IAutoMovieResolvedFrame = {
   body: -1,
   link: -1,
   site: -1,
-  transform: Reading.IDENTITY,
+  transform: AutoMovieGeometryRigReadingOperations.IDENTITY,
 };
 
 /** See the second frame from the first one over an interval. */

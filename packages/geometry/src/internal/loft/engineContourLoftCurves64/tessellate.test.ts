@@ -47,7 +47,7 @@ const square: AutoMovieCubicBezierControls3[] = [
 ];
 
 describe("tessellate", () => {
-  test("tags each flat span's start with its phase and compact restriction", () => {
+  test("tags each flat span's start with its phase, restriction and net", () => {
     const knots: IAutoMovieContourLoftCurves64.IKnot[] = tessellate(contour(square), 0.1);
     assert.deepEqual(
       knots.map((knot) => [knot.p, knot.phase]),
@@ -58,7 +58,18 @@ describe("tessellate", () => {
         [[0, 3, 0], 0.75],
       ],
     );
-    assert.deepEqual(knots[1]!.leaf, { original: square[1], path: 0, start: 0.25, end: 0.5, depth: 0 });
+    // The knot keeps the net of its refinement, so a consumer does not rebuild it.
+    assert.deepEqual(knots[1]!.leaf, {
+      net: square[1],
+      original: square[1],
+      path: 0,
+      start: 0.25,
+      end: 0.5,
+      depth: 0,
+    });
+    // A moved knot leaves the net alone.
+    knots[1]!.p[0] = 7;
+    assert.deepEqual(knots[1]!.leaf!.net![0], [3, 0, 0]);
   });
 
   test("splits a span off the knots' line until the knots span an area", () => {

@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWoodenDummy } from "../../models/gym/AutoMovieArchetypeWoodenDummy";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -43,15 +43,15 @@ export function declareWoodenDummyPart(
   const colors = { ...TRAINING_COLORS.woodenDummy, ...input.colors };
   const dress = (piece: string) => dressOf(TRAINING_DRESSES.woodenDummy, piece);
 
-  const radius: Measure = M.times(0.5, diameter);
-  const middle: Measure = M.less(shoulder, upperDrop);
-  const knee: Measure = M.less(middle, lowerDrop);
-  const reach: Measure = M.plus(radius, arm);
-  const foot: Measure = M.plus(radius, leg);
-  const bend: Measure = M.plus(radius, kneeReach);
-  const trunkBottom: Measure = M.less(knee, below);
-  const armWidth: Measure = M.times(2, armRadius);
-  const legWidth: Measure = M.times(2, legRadius);
+  const radius: Measure = MEASURE.times(0.5, diameter);
+  const middle: Measure = MEASURE.less(shoulder, upperDrop);
+  const knee: Measure = MEASURE.less(middle, lowerDrop);
+  const reach: Measure = MEASURE.plus(radius, arm);
+  const foot: Measure = MEASURE.plus(radius, leg);
+  const bend: Measure = MEASURE.plus(radius, kneeReach);
+  const trunkBottom: Measure = MEASURE.less(knee, below);
+  const armWidth: Measure = MEASURE.times(2, armRadius);
+  const legWidth: Measure = MEASURE.times(2, legRadius);
 
   const gives: boolean = mount?.give !== undefined;
   const hasPlay: boolean = play !== undefined;
@@ -88,12 +88,12 @@ export function declareWoodenDummyPart(
 
   const trunkSites: Record<string, IStandingBodies.ISite> = {
     trunk: {
-      at: [0, M.less(shoulder, M.times(0.5, upperDrop)), radius],
+      at: [0, MEASURE.less(shoulder, MEASURE.times(0.5, upperDrop)), radius],
       turn: PART_FRAMES.Y_TO_POS_Z,
       surface: { type: "rectangle", width: diameter, depth: diameter },
     },
     leg: {
-      at: [0, M.plus(knee, legRadius), bend],
+      at: [0, MEASURE.plus(knee, legRadius), bend],
       turn: PART_FRAMES.Y_TO_POS_Z,
       surface: { type: "rectangle", width: legWidth, depth: legWidth },
     },
@@ -101,8 +101,8 @@ export function declareWoodenDummyPart(
 
   const frameSolids: Record<string, IStandingBodies.Solid> = {};
   if (mount !== undefined) {
-    const slatW: Measure = M.plus(mount.span, mount.post);
-    const postH: Measure = M.plus(mount.upper, M.times(0.5, mount.slat));
+    const slatW: Measure = MEASURE.plus(mount.span, mount.post);
+    const postH: Measure = MEASURE.plus(mount.upper, MEASURE.times(0.5, mount.slat));
     const slats = gives ? trunkSolids : frameSolids;
     slats["slatUpper"] = {
       material: "wood",
@@ -126,7 +126,7 @@ export function declareWoodenDummyPart(
         color: colors.posts,
         weight: { type: "allocated" },
         shape: { type: "box", width: mount.post, height: postH, depth: mount.post },
-        at: [M.times(side, mount.span), M.times(0.5, postH), 0],
+        at: [MEASURE.times(side, mount.span), MEASURE.times(0.5, postH), 0],
         drawing: dress("post-left"),
       };
     }
@@ -155,7 +155,7 @@ export function declareWoodenDummyPart(
 
   const arms = [
     { name: "armLeft", site: "leftArm", fromX: root, toX: tip, y: shoulder },
-    { name: "armRight", site: "rightArm", fromX: M.times(-1, root), toX: M.times(-1, tip), y: shoulder },
+    { name: "armRight", site: "rightArm", fromX: MEASURE.times(-1, root), toX: MEASURE.times(-1, tip), y: shoulder },
     { name: "armMiddle", site: "armMiddle", fromX: 0, toX: 0, y: middle },
   ] as const;
 
@@ -168,7 +168,7 @@ export function declareWoodenDummyPart(
       drawing: dress(name),
     };
     const siteDecl: IStandingBodies.ISite = {
-      at: [toX, M.plus(y, armRadius), reach],
+      at: [toX, MEASURE.plus(y, armRadius), reach],
       surface: { type: "rectangle", width: armWidth, depth: armWidth },
     };
 
@@ -184,7 +184,7 @@ export function declareWoodenDummyPart(
         child: `${name}Swayed`,
         at: [fromX, y, 0],
         turn: PART_FRAMES.IDENTITY,
-        range: [M.times(-1, play), play],
+        range: [MEASURE.times(-1, play), play],
       };
       joints[`${name}Lift`] = {
         type: "hinge",
@@ -192,7 +192,7 @@ export function declareWoodenDummyPart(
         child: name,
         at: [fromX, y, 0],
         turn: PART_FRAMES.Y_TO_NEG_X,
-        range: [M.times(-1, play), play],
+        range: [MEASURE.times(-1, play), play],
       };
     } else {
       (bodies["trunk"]!.solids as Record<string, IStandingBodies.Solid>)[name] = solid;

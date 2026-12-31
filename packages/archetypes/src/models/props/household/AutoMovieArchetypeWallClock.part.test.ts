@@ -5,22 +5,22 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeWallClock as WallClock } from "./AutoMovieArchetypeWallClock";
+import { AutoMovieArchetypeWallClock } from "./AutoMovieArchetypeWallClock";
 
 test("hangs a wall clock with its back on the wall", () => {
-  assertObjectPart(WallClock.part(), {
+  assertObjectPart(AutoMovieArchetypeWallClock.part(), {
     kg: 0.7,
     foot: -0.15,
     size: [undefined, 0.3, 0.04],
     tolerance: 1e-3,
     bare: ["secondHand"],
   });
-  readObjects({ clock: WallClock.part() }, ({ site }) =>
+  readObjects({ clock: AutoMovieArchetypeWallClock.part() }, ({ site }) =>
     assertTriple(site("clock", "wall").out, [0, 0, -1], "back"));
 });
 
 test("drives the minute and the hour hand of a clock from its second hand", () =>
-  readObjects({ clock: WallClock.part() }, ({ port }) => {
+  readObjects({ clock: AutoMovieArchetypeWallClock.part() }, ({ port }) => {
     /** Where the side of a hand points that looks to the right at twelve. */
     const right = (hand: string, seconds: number) =>
       port("clock", `joint:${hand}Hand`, { secondHand: 6 * seconds }).along;
@@ -39,7 +39,7 @@ test("drives the minute and the hour hand of a clock from its second hand", () =
   }));
 
 test("sets each hour mark against the inside rim of a larger dial", () => {
-  const clock = WallClock.part({ diameter: 0.4, rim: 0.015, markLength: 0.024, markWidth: 0.006 });
+  const clock = AutoMovieArchetypeWallClock.part({ diameter: 0.4, rim: 0.015, markLength: 0.024, markWidth: 0.006 });
   readPartPieces(clock, (_, points) => {
     const marks = points("mark");
     for (let hour = 0; hour < 12; ++hour) {
@@ -57,7 +57,7 @@ test("sets each hour mark against the inside rim of a larger dial", () => {
 });
 
 test("stacks three separate hands at their stated widths, lengths and gaps", () => {
-  const clock = WallClock.part({
+  const clock = AutoMovieArchetypeWallClock.part({
     diameter: 0.4, dialHeight: 0.02, handGap: 0.002, handThickness: 0.001,
     hourWidth: 0.009, minuteWidth: 0.006, secondWidth: 0.002,
     hourLength: 0.08, minuteLength: 0.12, secondLength: 0.15,

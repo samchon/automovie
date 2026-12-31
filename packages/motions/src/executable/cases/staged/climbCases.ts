@@ -16,7 +16,7 @@ import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import type { fingerBends } from "./fingerBends";
 import { footing } from "./footing";
@@ -114,7 +114,7 @@ function lets(place: gripWay.IHips): readonly IMove[] {
 function ladderCase(name: string, moves: readonly IMove[]): IStagedCase {
   const [high, returns] = [2 + 3 * 4, moves.length > 2 + 3 * 4];
   return climbCase(name, { x: 0, y: 0, z: AWAY }, 180, () => [ladder(10)], moves, returns ? moves.length : undefined, [
-    ...SIDES.flatMap((side) => [seen.past(`${side}Foot`, onPart("ladder", "rung3"), AXES.up, `climbs/move${high}`, { least: 0 }), seen.past(onPart("ladder", "rung4"), `${side}Foot`, AXES.up, `climbs/move${high}`, { least: 0 })]),
+    ...SIDES.flatMap((side) => [bodySeen.past(`${side}Foot`, onPart("ladder", "rung3"), AXES.up, `climbs/move${high}`, { least: 0 }), bodySeen.past(onPart("ladder", "rung4"), `${side}Foot`, AXES.up, `climbs/move${high}`, { least: 0 })]),
     ...(returns ? [UPRIGHT] : []),
   ]);
 }
@@ -210,7 +210,7 @@ function treeCase(name: string, moves: readonly IMove[]): IStagedCase {
 }
 
 /** The body stands upright at the end. */
-const UPRIGHT: IAutoMovieStagingStatement = seen.leans("hips", "neck", AXES.up, "climbs/rested", { most: 15 });
+const UPRIGHT: IAutoMovieStagingStatement = bodySeen.leans("hips", "neck", AXES.up, "climbs/rested", { most: 15 });
 
 /** The climb of who stands at a place. Each hand is closed while it has a hold, round a bar of a ladder where nothing else is stated. */
 function climbCase(name: string, place: IAutoMovieVector3, facing: number, things: NonNullable<companyCase.ICompany["things"]>, moves: readonly IMove[], stands: number | undefined, also: readonly IAutoMovieStagingStatement[], fingers: fingerBends.IFingers = barGrip.closed(ROUND)): IStagedCase {

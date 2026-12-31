@@ -8,7 +8,7 @@ import { assertStacks } from "../../../internal/test/equipment-parts/assertStack
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeDie as Die } from "./AutoMovieArchetypeDie";
+import { AutoMovieArchetypeDie } from "./AutoMovieArchetypeDie";
 
 type Triple = readonly [number, number, number];
 
@@ -20,10 +20,10 @@ const cross = ([a, b, c]: Triple, [x, y, z]: Triple): Triple => [
 
 // Half of each print, a hundredth of a millimetre, stands off its side.
 test("rests the common die at its size and mass", () =>
-  assertObjectPart(Die.part(), { kg: 0.005, size: [0.016, 0.016, 0.016], tolerance: 2.1e-5 }));
+  assertObjectPart(AutoMovieArchetypeDie.part(), { kg: 0.005, size: [0.016, 0.016, 0.016], tolerance: 2.1e-5 }));
 
 test("prints one to six on the die, opposite sides adding to seven", () => {
-  const part: IAutoMoviePartAssembly = Die.part();
+  const part: IAutoMoviePartAssembly = AutoMovieArchetypeDie.part();
   const marked: IAutoMoviePartAssembly = {
     ...part,
     ports: {
@@ -58,15 +58,15 @@ test("prints one to six on the die, opposite sides adding to seven", () => {
   });
 });
 
-test("stacks one die on another", () => assertStacks(Die.part(), 0.016));
+test("stacks one die on another", () => assertStacks(AutoMovieArchetypeDie.part(), 0.016));
 
 test("draws the side of a die", () =>
-  assertDrawnSizes((drawn) => Die.part(drawn), {
+  assertDrawnSizes((drawn) => AutoMovieArchetypeDie.part(drawn), {
     side: { band: trialBand(0.01, 0.025), read: ({ site }) => site("top")[1] },
   }));
 
 test("weighs a die of the common size as acrylic", () =>
-  readObjects({ same: Die.part({ side: 0.016 }) }, ({ weigh }) => {
+  readObjects({ same: AutoMovieArchetypeDie.part({ side: 0.016 }) }, ({ weigh }) => {
     const { mass } = weigh("same");
     assert.ok(Math.abs(mass - 0.005) <= 0.0002, `${mass} kg`);
   }));

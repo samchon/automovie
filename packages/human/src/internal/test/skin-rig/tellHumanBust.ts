@@ -6,7 +6,7 @@
  * `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts src/internal/test/skin-rig/tellHumanBust.ts averageWoman`
  * from packages/human. All points are read on one section, that of the law, so no difference of level enters.
  */
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanParameters } from "@automovie/interface";
 
 import { F1_PARAMETERS } from "../../../executable/F1_PARAMETERS";
@@ -39,7 +39,7 @@ function tell(name: string): void {
   const turn: number = 360 * law / COUNT;
   const sternum: number = front.at(-1)![2];
   const behind: number = Math.min(...points.map(([, , z]) => z));
-  const degrees = (rise: number, run: number): number => M.atan2(rise, run) * 180 / Math.PI;
+  const degrees = (rise: number, run: number): number => AutoMovieGeometryMath.atan2(rise, run) * 180 / Math.PI;
   /** Lean of the skin between two readings. */
   const lean = (way: readonly AutoMovieVector3Tuple[], axis: 0 | 1): string => {
     const leans: number[] = way.slice(1).map((point, i) => degrees(way[i]![2] - point[2], Math.abs(point[axis] - way[i]![axis])));

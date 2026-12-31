@@ -14,7 +14,8 @@ import { primitiveForm } from "../model-form/primitiveForm";
 import { restExtent } from "../model-runtime/restExtent";
 import { inverse, prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
-import { addScaled, boxCorners, mean, scale, subtract } from "../vectors/vector3";
+import { prepareCrossingShare } from "../surface-tree/prepareCrossingShare";
+import { addScaled, boxCorners, cross, length, mean, scale, subtract } from "../vectors/vector3";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentFrame } from "./environmentFrame";
 import { environmentShape } from "./environmentShape";
@@ -49,7 +50,7 @@ export function subtractHostCells(
     const toLocal = preparePoint(local);
     const tools = cutters.get(id)!.map((points) => points.map(toLocal));
     const boxes = tools.map(axisBox);
-    let cuts: Hull[] | undefined;
+    let cuts: Plane[][] | undefined;
     const forms: IModelForm[] = [];
     let removed = false;
     for (const shape of group) {
@@ -71,10 +72,10 @@ export function subtractHostCells(
         }, of(mean([min, max]), environmentFrame().rotation)));
         continue;
       }
-      cuts ??= tools.map((tool) => buildPhysicalHullFaces(tool, false));
+      cuts ??= tools.map((tool) => buildPhysicalHullFaces(tool, false).faces.map(({ loop }) => facePlane(loop)));
       let cells = [buildPhysicalHullFaces(vertices, false)];
       for (const cut of cuts) {
-        if (!cut.faces.length) continue;
+        if (!cut.length) continue;
         cells = cells.flatMap((cell) => {
           const rest = difference(cell, cut);
           if (rest[0] !== cell) removed = true;
@@ -119,22 +120,47 @@ export function subtractHostCells(
   }
 }
 
+/** Three corners of a cutter face as flat XYZ triples, counter clockwise seen from outside. */
+type Plane = readonly [
+  ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number,
+];
+
+/**
+ * The widest triangle of the fan of a face carries its plane.
+ *
+ * Corners that rounding leaves almost on one line stand within the weld distance of the face, but a
+ * plane through them can lean to any side of it.
+ */
+function facePlane(loop: readonly Point[]): Plane {
+  const a = loop[0]!;
+  let b = loop[1]!;
+  let c = loop[2]!;
+  let widest = length(cross(subtract(b, a), subtract(c, a)));
+  for (let i = 3; i < loop.length; ++i) {
+    const area = length(cross(subtract(loop[i - 1]!, a), subtract(loop[i]!, a)));
+    if (area <= widest) continue;
+    widest = area;
+    b = loop[i - 1]!;
+    c = loop[i]!;
+  }
+  return [a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z];
+}
+
 /** The first cutter plane a point lies outside assigns its unique residual cell. */
-function difference(source: Hull, cut: Hull): Hull[] {
+function difference(source: Hull, cut: readonly Plane[]): Hull[] {
   let inside = source;
   const rest: Hull[] = [];
-  for (const face of cut.faces) {
-    const a = face.loop[0]!;
-    const b = face.loop[1]!;
-    const c = face.loop[2]!;
-    const distance = (p: Point): number => -orient3d(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, p.x, p.y, p.z);
+  for (const plane of cut) {
+    // Only the sign is exact. Its size does not measure the distance from the plane.
+    const sides = new Map<Point, number>();
     const positive: Point[] = [];
     const negative: Point[] = [];
     const on: Point[] = [];
     for (const p of inside.vertices) {
-      const d = distance(p);
-      if (d > 0) positive.push(p);
-      else if (d < 0) negative.push(p);
+      const side = -orient3d(...plane, p.x, p.y, p.z);
+      sides.set(p, side);
+      if (side > 0) positive.push(p);
+      else if (side < 0) negative.push(p);
       else on.push(p);
     }
     if (!negative.length) return [source];
@@ -142,11 +168,11 @@ function difference(source: Hull, cut: Hull): Hull[] {
     for (const { loop } of inside.faces) {
       for (const [index, a] of loop.entries()) {
         const b = loop[(index + 1) % loop.length]!;
-        const da = distance(a);
-        const db = distance(b);
         // Adjacent faces traverse each edge in opposite directions.
-        if (da > 0 && db < 0)
-          on.push(addScaled(a, subtract(b, a), da / (da - db)));
+        if (sides.get(a)! > 0 && sides.get(b)! < 0) {
+          const share = prepareCrossingShare([a.x, a.y, a.z, b.x, b.y, b.z, b.x, b.y, b.z], 0, plane, 0)(0);
+          on.push(addScaled(a, subtract(b, a), share));
+        }
       }
     }
     const outside = buildPhysicalHullFaces([...positive, ...on], false);

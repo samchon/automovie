@@ -1,4 +1,4 @@
-import { createCartRig as build } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieRig, IAutoMovieVector3 } from "@automovie/interface";
 
 /** A wheel of 0.25 m. Its axle is the joint `<id>Hub` along `X`, and its tread is the site `<id>Tread`. */
@@ -18,5 +18,5 @@ interface IWheel {
  * Every joint has one turn without a range, with the id `turn`. Its origin is as high as a hub.
  */
 export function createCartRig(id: string, wheels: readonly IWheel[]): IAutoMovieRig {
-  return build(id, wheels);
+  return testInputs.createCartRig(id, wheels);
 }

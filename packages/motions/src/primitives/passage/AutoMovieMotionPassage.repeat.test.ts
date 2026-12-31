@@ -1,4 +1,4 @@
-import type { IAutoMovieStagingGroup } from "@automovie/interface";
+import type { IAutoMovieStagingGroup, IAutoMovieStagingNumber } from "@automovie/interface";
 import { AutoMovieKinematicsMomentTimes, AutoMovieKinematicsStagingReading } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -10,6 +10,7 @@ import { readStillRigs } from "../../internal/test/matrix/readStillRigs";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertJoined } from "../../internal/test/staging/assertJoined";
 import { assertNear } from "../../internal/test/staging/assertNear";
+import { drawnAbout } from "../../internal/test/staging/drawnAbout";
 import { findStatement } from "../../internal/test/staging/findStatement";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
@@ -126,22 +127,26 @@ test("the numbered moments are names alone while a joint goes through its positi
   assertJoined(numbered, "arm", ["tip"], names);
 });
 
-test("overlap belongs to one part and only to joins within its pass", () => {
-  const share = sum(0.05, 0.1);
-  const part = (id: string, overlap: number | typeof share) => ({
+test("overlap belongs to one part and only to joins within its pass, and each part draws its own", () => {
+  const part = (id: string, overlap: IAutoMovieStagingNumber) => ({
     id, phase: 0, contacts: [], joints: [], overlap,
     positions: [0.25, 0.5, 1].map((at, i) => ({
       name: id + i, share: at, root: null, named: [],
       bends: [{ coordinate: { body: id, of: "bend" }, value: -20 }],
     })),
   });
-  const act = AutoMovieMotionPassage.repeat({ ...common, parts: [part("arm", share), part("other", 0)] });
-  const { members } = findStatement(act, "way/pass", "cycle");
-  for (const [index, member] of members.entries()) {
-    const goals = member.statements.filter((s) => s.type === "goal");
-    assert.equal(goals.length, 3);
-    assert.equal(goals[0]!.approach?.overlap, undefined);
-    for (const goal of goals.slice(1)) assert.deepEqual(goal.approach?.overlap, index === 0 ? share : 0);
+  for (const overlaps of [[sum(0.05, 0.1), 0], [drawnAbout(0.15), drawnAbout(0.3)]] as const) {
+    const act = AutoMovieMotionPassage.repeat({ ...common, parts: [part("arm", overlaps[0]), part("other", overlaps[1])] });
+    const { members } = findStatement(act, "way/pass", "cycle");
+    for (const [index, member] of members.entries()) {
+      const goals = member.statements.filter((s) => s.type === "goal");
+      assert.equal(goals.length, 3);
+      assert.equal(goals[0]!.approach?.overlap, undefined);
+      // With `pass` the name belongs to the member, so both joins of a part read one draw and the other part another.
+      const number = overlaps[index]!;
+      for (const goal of goals.slice(1))
+        assert.deepEqual(goal.approach?.overlap, number === 0 ? 0 : { type: "shared", id: "@Passage/overlap", number, pass: true });
+    }
   }
 });
 

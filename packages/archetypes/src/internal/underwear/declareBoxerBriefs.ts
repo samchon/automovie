@@ -3,11 +3,11 @@ import type {
   IAutoMovieGarmentLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import type { AutoMovieArchetypeUnderwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sectionGirth } from "../garment-pattern/sectionGirth";
-import { sewRuns } from "../garment-pattern/sewRuns";
 import type { IUnderwearPanels } from "./IUnderwearPanels";
 import { sewMirrored } from "./sewMirrored";
 import { share } from "./share";
@@ -30,17 +30,17 @@ const SIDES: readonly Side[] = ["left", "right"];
  *   its `bulge` at 0, the least it offers
  */
 export function declareBoxerBriefs(
-  params: Underwear.IBlockDraft,
+  params: AutoMovieArchetypeUnderwear.IBlockDraft,
 ): IUnderwearPanels {
   const { measures } = params;
-  const cut: Underwear.IBoxerBriefsCut = underwearCut(params, "boxerBriefs");
-  const block: Underwear.IBoxerBriefsBlock = underwearBlock(
+  const cut: AutoMovieArchetypeUnderwear.IBoxerBriefsCut = underwearCut(params, "boxerBriefs");
+  const block: AutoMovieArchetypeUnderwear.IBoxerBriefsBlock = underwearBlock(
     params,
     "boxerBriefs",
   );
   // The inset and back keep one cut. Fit the outer panel twice only when
   // the two legs have separate measures.
-  const { thighs }: Underwear.IMeasures = measures;
+  const { thighs }: AutoMovieArchetypeUnderwear.IMeasures = measures;
   const sideTape: number | undefined = params.fit === "close" && cut.height !== "thigh" ? measures.waistToSeatSide : undefined;
   const shaped: boolean = sideTape !== undefined;
   const separate: boolean = thighs !== undefined;
@@ -78,8 +78,8 @@ export function declareBoxerBriefs(
       }),
     ],
     seams: [
-      sewRuns("front.centre", "left.front", "right.front", ["centre"]),
-      sewRuns("back.centre", "right.back", "left.back", ["centre"]),
+      ...AutoMovieArchetypeGarment.sew({ id: "front.centre", a: "left.front", b: "right.front", runs: ["centre"] }).seams!,
+      ...AutoMovieArchetypeGarment.sew({ id: "back.centre", a: "right.back", b: "left.back", runs: ["centre"] }).seams!,
       ...SIDES.flatMap((side) => {
         const back = `${side}.back`;
         const flank = `${side}.side`;
@@ -231,9 +231,9 @@ function of(
 
 /** The shared figures and the fitting's ranges. */
 function figures(
-  measures: Underwear.IMeasures,
-  cut: Underwear.IBoxerBriefsCut,
-  block: Underwear.IBoxerBriefsBlock,
+  measures: AutoMovieArchetypeUnderwear.IMeasures,
+  cut: AutoMovieArchetypeUnderwear.IBoxerBriefsCut,
+  block: AutoMovieArchetypeUnderwear.IBoxerBriefsBlock,
   sideTape: number | undefined,
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
   const { leg, inset, tusk } = block;
@@ -241,7 +241,7 @@ function figures(
   const sum = (...values: Formula[]): Formula => ({ type: "sum", values });
   const product = (...values: Formula[]): Formula => ({ type: "product", values });
   const drop = sideTape === undefined ? "height" : "hipDepth";
-  const { thighs }: Underwear.IMeasures = measures;
+  const { thighs }: AutoMovieArchetypeUnderwear.IMeasures = measures;
   return [
     { id: "hipShares", value: { type: "sum", values: [block.hips.front, block.hips.back] } },
     { id: "legShares", value: { type: "sum", values: [leg.inset, leg.back] } },
@@ -349,12 +349,12 @@ function figures(
 
 /** Keep the cross seam at centre and follow the side tape out to the leg. */
 function sideFigures(
-  measures: Underwear.IMeasures,
+  measures: AutoMovieArchetypeUnderwear.IMeasures,
   reduction: number,
   crossSeam: number,
   hips: number,
   sideTape: number,
-  lift: Underwear.IBoxerBriefsBlock["lift"],
+  lift: AutoMovieArchetypeUnderwear.IBoxerBriefsBlock["lift"],
   atWaist: boolean,
 ): IAutoMovieGarmentDeclaration.IFigure[] {
   // A dart ending at the seat must still take the stated intake at the
@@ -411,8 +411,8 @@ function sideFigures(
 
 /** The four pieces of one side, drawn as the right leg wears them. */
 function pieces(
-  params: Underwear.IBlockDraft,
-  block: Underwear.IBoxerBriefsBlock,
+  params: AutoMovieArchetypeUnderwear.IBlockDraft,
+  block: AutoMovieArchetypeUnderwear.IBoxerBriefsBlock,
   side: Side,
   turn: string,
   shaped: boolean,

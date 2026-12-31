@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMovieStagingBodyStart } from "@automovie/interface";
 
@@ -41,8 +41,8 @@ export function startClipBody(
     }),
     ...(map.place.in.type === "world" && {
       velocity: {
-        linear: V.scale(vectorAt(rate.travel, 0), 1 / pace),
-        angular: V.scale(vectorAt(rate.turning, 0), M.degrees(1) / pace),
+        linear: AutoMovieGeometryVector3.scale(vectorAt(rate.travel, 0), 1 / pace),
+        angular: AutoMovieGeometryVector3.scale(vectorAt(rate.turning, 0), AutoMovieGeometryMath.degrees(1) / pace),
       },
     }),
   };

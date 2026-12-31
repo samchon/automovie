@@ -1,6 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryRigPoseOperations as RigPose } from "@automovie/geometry";
+import { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type {
   IAutoMovieHumanJointRange,
   IAutoMovieRig,
@@ -39,7 +39,7 @@ function skinOf(jointRanges: readonly IAutoMovieHumanJointRange[]): IAutoMovieRi
 }
 
 const poserOf = (rig: IAutoMovieRig) =>
-  RigPose.prepareRigPoser({ rig, root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } });
+  AutoMovieGeometryRigPoseOperations.prepareRigPoser({ rig, root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } });
 
 const ask = (of: string, axis: string, value: number): IAutoMovieRigPose =>
   ({ root: null, values: [{ coordinate: { of, axis }, value }] });
@@ -50,7 +50,7 @@ describe("the joints of a person who moves otherwise than most", (): void => {
   test("a knee that bends to 90 degrees is told of a full squat alike by the figure and by the skin", (): void => {
     const own: readonly IAutoMovieHumanJointRange[] = [{ joint: "leftLowerLeg", flexion: { min: 0, max: 90 } }];
     const [figure, skin] = [figureOf(own), skinOf(own)].map((rig) =>
-      RigPose.checkRigPose(poserOf(rig).rig, ask("leftLowerLeg", "flexion", 140)));
+      AutoMovieGeometryRigPoseOperations.checkRigPose(poserOf(rig).rig, ask("leftLowerLeg", "flexion", 140)));
     assert.equal(figure!.length, 1);
     const [fault] = figure!;
     assert.ok(fault?.reason === "range");
@@ -59,7 +59,7 @@ describe("the joints of a person who moves otherwise than most", (): void => {
       [[fault.coordinate, 140, 90, "deg"]]);
     // The other knee keeps the usual range.
     for (const rig of [figureOf(own), skinOf(own)])
-      assert.deepEqual(RigPose.checkRigPose(poserOf(rig).rig, ask("rightLowerLeg", "flexion", 120)), []);
+      assert.deepEqual(AutoMovieGeometryRigPoseOperations.checkRigPose(poserOf(rig).rig, ask("rightLowerLeg", "flexion", 120)), []);
   });
 
   test("the stated age of a person counts in the strength of the joints, after that of a prior", (): void => {

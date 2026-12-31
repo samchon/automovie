@@ -9,14 +9,14 @@ import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart"
 import { assertPartColorChange } from "../../../internal/test/parts/assertPartColorChange";
 import { assertRoundMass } from "../../../internal/test/parts/assertRoundMass";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as Part } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeCookingPot as CookingPot } from "./AutoMovieArchetypeCookingPot";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCookingPot } from "./AutoMovieArchetypeCookingPot";
 
 test("sizes the loose pot lid inside the wall and stands it on the lip", () => {
   for (const [diameter, wall, lip, plate] of [
     [0.2, 0.002, 0.012, 0.002], [0.24, 0.004, 0.016, 0.003],
   ] as const) {
-    const lid = CookingPot.lid({ diameter, wall, lip, plate });
+    const lid = AutoMovieArchetypeCookingPot.lid({ diameter, wall, lip, plate });
     readPartPieces(lid, (extent) => {
       const skirt = extent("lip");
       const disk = extent("plate");
@@ -37,9 +37,9 @@ test("sizes the loose pot lid inside the wall and stands it on the lip", () => {
 test("weighs the metal of a loose pot lid separately from its plastic knob", () => {
   const size = { diameter: 0.2, wall: 0.002, lip: 0.012, plate: 0.002 };
   readObjects({
-    steel: CookingPot.lid(size),
-    light: CookingPot.lid({ ...size, matter: "aluminium" }),
-    weighed: CookingPot.lid({ ...size, matter: "aluminium", kg: 0.28 }),
+    steel: AutoMovieArchetypeCookingPot.lid(size),
+    light: AutoMovieArchetypeCookingPot.lid({ ...size, matter: "aluminium" }),
+    weighed: AutoMovieArchetypeCookingPot.lid({ ...size, matter: "aluminium", kg: 0.28 }),
   }, ({ weigh, extent }) => {
     // A 100 mm radius disk and a 12 mm skirt of 96 mm mean radius.
     const metal = Math.PI * 0.002 * (0.1 * 0.1 + 2 * 0.096 * 0.012);
@@ -49,7 +49,7 @@ test("weighs the metal of a loose pot lid separately from its plastic knob", () 
     assertTriple(weigh("weighed").centre, weigh("light").centre, "relative mass distribution");
   });
   for (const key of ["lid", "knob"] as const)
-    assertPartColorChange((color) => CookingPot.lid({ ...size, colors: { [key]: color } }));
+    assertPartColorChange((color) => AutoMovieArchetypeCookingPot.lid({ ...size, colors: { [key]: color } }));
 });
 
 /** A steel plate of 1.5 mm with a lip of 10 mm inside the pot, and a plastic knob, kilograms. */
@@ -67,11 +67,11 @@ test.each([
   [{ kind: "stockpot" }, 2.4, 0.1524],
   [{ kind: "stockpot", lid: true }, 2.4 + lidMass(0.1143), 0.1524 + LID],
 ] as const)("stands the pot %j at its size and mass", (params, kg, height) =>
-  assertObjectPart(CookingPot.part(params), { kg, size: [undefined, height, undefined] }),
+  assertObjectPart(AutoMovieArchetypeCookingPot.part(params), { kg, size: [undefined, height, undefined] }),
 );
 
 test("lifts the lid of a pot off its rim and leaves the pot", () =>
-  readObjects({ pot: CookingPot.part({ lid: true, lift: 0.2 }) }, ({ site }) => {
+  readObjects({ pot: AutoMovieArchetypeCookingPot.part({ lid: true, lift: 0.2 }) }, ({ site }) => {
     const knob: number = 0.1 + LID - 0.008;
     assertTriple(site("pot", "lidGrip").at, [0, knob, 0], "shut");
     assertTriple(site("pot", "lidGrip", { lid: 0.2 }).at, [0, knob + 0.2, 0], "lifted");
@@ -84,7 +84,7 @@ test("lifts the lid of a pot off its rim and leaves the pot", () =>
   }));
 
 test("carries a stockpot by a bar on either side", () =>
-  readObjects({ pot: CookingPot.part({ kind: "stockpot" }) }, ({ site }) => {
+  readObjects({ pot: AutoMovieArchetypeCookingPot.part({ kind: "stockpot" }) }, ({ site }) => {
     for (const [name, side] of [
       ["leftGrip", 1],
       ["rightGrip", -1],
@@ -96,7 +96,7 @@ test("carries a stockpot by a bar on either side", () =>
   }));
 
 test("closes a pot with another lid at the foot of its lip", () => {
-  const board: IAutoMoviePartLeaf = Part.leaf({
+  const board: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 0.1, height: 0.02, depth: 0.1 },
       material: "wood",
@@ -107,9 +107,9 @@ test("closes a pot with another lid at the foot of its lip", () => {
       lidGrip: { frame: { xyz: [0, 0.01, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
     },
   });
-  const own: IAutoMoviePartAssembly = CookingPot.lid({ diameter: 0.17 });
+  const own: IAutoMoviePartAssembly = AutoMovieArchetypeCookingPot.lid({ diameter: 0.17 });
   readObjects(
-    { board: CookingPot.part({ lid: board }), own: CookingPot.part({ lid: own }), lid: own },
+    { board: AutoMovieArchetypeCookingPot.part({ lid: board }), own: AutoMovieArchetypeCookingPot.part({ lid: own }), lid: own },
     ({ site, weigh }) => {
       assertTriple(site("board", "lidGrip").at, [0, 0.09 + 0.02, 0], "board");
       assert.ok(Math.abs(weigh("board").mass - 1.25) <= 1e-9);
@@ -124,7 +124,7 @@ test("closes a pot with another lid at the foot of its lip", () => {
 
 test("weighs an author's own pot by its sheets", () =>
   readObjects(
-    { pot: CookingPot.part({ diameter: 0.2, height: 0.12, wall: 0.002, matter: "aluminium" }) },
+    { pot: AutoMovieArchetypeCookingPot.part({ diameter: 0.2, height: 0.12, wall: 0.002, matter: "aluminium" }) },
     ({ weigh }) => {
       const vessel: number = 0.1 ** 2 * 0.12 - 0.098 ** 2 * 0.117;
       // A tube 25 mm across of 1 mm sheet, 18 cm long and rooted in the wall.
@@ -136,8 +136,8 @@ test("weighs an author's own pot by its sheets", () =>
 test.each(["saucepan", "stockpot"] as const)("fits the public lid to a resized %s through its whole lift", (kind) => {
   const stock = { diameter: 0.22, wall: 0.003, matter: "aluminium", colors: { knob: "#126684" } } as const;
   const params = { ...stock, kind, height: 0.14, lift: 0.12 };
-  const supplied = CookingPot.part({ ...params, lid: CookingPot.lid(stock) });
-  const fitted = CookingPot.part({ ...params, lid: true });
+  const supplied = AutoMovieArchetypeCookingPot.part({ ...params, lid: AutoMovieArchetypeCookingPot.lid(stock) });
+  const fitted = AutoMovieArchetypeCookingPot.part({ ...params, lid: true });
   readObjects({ fitted, supplied }, ({ site, weigh, extent }) => {
     assert.deepEqual(weigh("fitted"), weigh("supplied"));
     assert.deepEqual(extent("fitted"), extent("supplied"));
@@ -153,7 +153,7 @@ test.each(["saucepan", "stockpot"] as const)("fits the public lid to a resized %
 test.each([[0.16, 0.024], [0.21, 0.024], [0.21, 0.03]] as const)(
   "a %d m saucepan handle of diameter %d seats one wall thickness into the pan",
   (handleLength, handleDiameter) => {
-    const pan = CookingPot.part({
+    const pan = AutoMovieArchetypeCookingPot.part({
       kind: "saucepan", diameter: 0.2, height: 0.12, wall: 0.004, handleLength, handleDiameter,
     });
     readPartPieces(pan, (extent) => {

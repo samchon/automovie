@@ -2,11 +2,13 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IHumanRim } from "../skin-net/IHumanRim";
 import { createHumanLipSheets } from "../test/skin-rig/createHumanLipSheets";
 import { HUMAN_LIP_CLOSURE } from "./HUMAN_LIP_CLOSURE";
 import type { IHumanLipSeal } from "./IHumanLipSeal";
 import { prepareHumanLipSegments } from "./prepareHumanLipSegments";
 import { prepareHumanLipSeal } from "./prepareHumanLipSeal";
+import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
 
 type Sheets = ReturnType<typeof createHumanLipSheets>;
 
@@ -41,6 +43,36 @@ function raised({ positions, lower }: Sheets, height: number): number[] {
 }
 
 describe("prepareHumanLipSeal", (): void => {
+  test("an unequal rim closes at the inherited fraction even when the posed edge folds back", () => {
+    // Rows 1 and 3 coincide. The upper path has two extra physical
+    // samples. Vertex 6 fans the lining behind both walls.
+    const positions = [
+      0, 0, -0.01, 0, 0, 0, 0, 0, 0.01, 0, 0, 0,
+      0, 0, -0.005, 0, 0, -0.0075, -0.01, 0, 0,
+      0, 0, 0.005,
+    ];
+    const indices = [0, 5, 6, 5, 4, 6, 4, 1, 6, 1, 2, 6, 2, 7, 6, 7, 3, 6, 3, 0, 6];
+    const coordinates = new Float64Array(positions.length);
+    coordinates[18] = 1;
+    let materialRim: IHumanRim | undefined;
+    const rimSides = readHumanMouthRimSides(indices, coordinates, ["lips", "mouth.sac"], positions, [], {
+      rims: { lip: [Int32Array.of(0, 1, 2), Int32Array.of(0, 3, 2)] },
+      splits: [Int32Array.of(1, 4, 0), Int32Array.of(4, 5, 0), Int32Array.of(3, 7, 2)],
+    }, (rim) => { materialRim = rim; });
+    assert.ok(materialRim);
+    assert.deepEqual([...rimSides], [1, 1, 1, -1, 1, 1, 0, -1]);
+    const seal = prepareHumanLipSeal({
+      positions, indices, rimSides, materialRim, lining: new Uint8Array(8), upper: LIP, lower: LIP,
+    });
+    assert.ok(seal);
+    const posed = positions.slice();
+    posed[15] = 0.002;
+    posed[17] = 0.004;
+    posed[4] = 0.003;
+    const { skin } = moved(seal, posed, "close");
+    for (let k = 0; k < 3; ++k)
+      assert.ok(Math.abs(skin[15 + k]! - (0.75 * skin[k]! + 0.25 * skin[3 + k]!)) < 1e-15);
+  });
   test.each([16, 32])("walks local folds without revisiting distant segments at %i stations", (n) => {
     const straight = Array.from({ length: n }, (_, i) => i);
     const folded = straight.slice();

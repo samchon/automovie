@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeBalanceBeam } from "../../models/gym/AutoMovieArchetypeBalanceBeam";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { BALANCE_BEAM_BANDS } from "../balance-apparatus/BALANCE_BEAM_BANDS";
 import { BALANCE_BEAM_REFERENCE } from "../balance-apparatus/BALANCE_BEAM_REFERENCE";
@@ -48,8 +48,8 @@ export function declareBalanceBeamPart(
   const outer = (
     [[-0.5, 0.5], [0.5, 0.5], [0.5, 0], [0.5, -0.5], [-0.5, -0.5], [-0.5, 0]] as const
   ).map(([x, y]) => ({
-    x: M.times(x, y === 0 ? sectionWidth : width),
-    y: M.times(y, sectionDepth),
+    x: MEASURE.times(x, y === 0 ? sectionWidth : width),
+    y: MEASURE.times(y, sectionDepth),
   }));
   const beamSweep = (
     span: Measure,
@@ -57,15 +57,15 @@ export function declareBalanceBeamPart(
   ): IStandingBodies.ISolid["drawing"] => {
     const ring = (scale: number) =>
       outer.map(({ x, y }) => ({
-        x: M.times(scale, x),
-        y: M.times(scale, y),
+        x: MEASURE.times(scale, x),
+        y: MEASURE.times(scale, y),
       }));
-    return Sketch.sweep<string>({
+    return AutoMovieArchetypeSketch.sweep<string>({
       correspondence: "parameter",
       spine: {
         points: [
-          { x: 0, y: 0, z: M.times(-0.5, span) },
-          { x: 0, y: 0, z: M.times(0.5, span) },
+          { x: 0, y: 0, z: MEASURE.times(-0.5, span) },
+          { x: 0, y: 0, z: MEASURE.times(0.5, span) },
         ],
         normal: { x: 1, y: 0, z: 0 },
       },
@@ -88,32 +88,32 @@ export function declareBalanceBeamPart(
     color: colors[color],
     weight: { type: "allocated" },
   });
-  const middle: Measure = M.less(height, M.times(0.5, sectionDepth));
-  const tall: Measure = M.less(M.less(height, sectionDepth), baseHeight);
+  const middle: Measure = MEASURE.less(height, MEASURE.times(0.5, sectionDepth));
+  const tall: Measure = MEASURE.less(MEASURE.less(height, sectionDepth), baseHeight);
   const end = (name: string, side: 1 | -1): Record<string, IStandingBodies.Solid> => {
-    const z: Measure = M.times(M.times(0.5, side), stands);
-    const post: IStandingBodies.Point = [0, M.plus(baseHeight, M.times(0.5, tall)), z];
+    const z: Measure = MEASURE.times(MEASURE.times(0.5, side), stands);
+    const post: IStandingBodies.Point = [0, MEASURE.plus(baseHeight, MEASURE.times(0.5, tall)), z];
     // From a brace's own thickness inside the end of the base into the middle of the post.
-    const toe: Measure = M.less(M.times(0.5, baseWidth), brace);
+    const toe: Measure = MEASURE.less(MEASURE.times(0.5, baseWidth), brace);
     return {
       [`${name}Pad`]: piece(`pad-${name}`, "pads", {
         shape: { type: "extrusion", outer, depth: padding },
-        at: [0, middle, M.times(M.times(0.5, side), M.less(length, padding))],
+        at: [0, middle, MEASURE.times(MEASURE.times(0.5, side), MEASURE.less(length, padding))],
         material: "foam",
         drawing: beamSweep(padding, 0.9),
       }),
       [`${name}Foot`]: piece(`foot-${name}`, "feet", {
         shape: { type: "box", width: baseWidth, height: baseHeight, depth: baseDepth },
-        at: [0, M.times(0.5, baseHeight), z],
+        at: [0, MEASURE.times(0.5, baseHeight), z],
       }),
       [`${name}Post`]: piece(`stand-${name}`, "stands", {
         shape: { type: "box", width: postWidth, height: tall, depth: postDepth },
         at: post,
       }),
       [`${name}LeftBrace`]: piece(`brace-${name}-left`, "stands",
-        strutBetween([toe, baseHeight, z], post, M.times(0.5, brace))),
+        strutBetween([toe, baseHeight, z], post, MEASURE.times(0.5, brace))),
       [`${name}RightBrace`]: piece(`brace-${name}-right`, "stands",
-        strutBetween([M.times(-1, toe), baseHeight, z], post, M.times(0.5, brace))),
+        strutBetween([MEASURE.times(-1, toe), baseHeight, z], post, MEASURE.times(0.5, brace))),
     };
   };
   return declareStandingBodies({
@@ -122,9 +122,9 @@ export function declareBalanceBeamPart(
       beam: {
         solids: {
           beam: piece("beam", "beam", {
-            shape: { type: "extrusion", outer, depth: M.less(length, M.times(2, padding)) },
+            shape: { type: "extrusion", outer, depth: MEASURE.less(length, MEASURE.times(2, padding)) },
             at: [0, middle, 0],
-            drawing: beamSweep(M.less(length, M.times(2, padding)), 0.96),
+            drawing: beamSweep(MEASURE.less(length, MEASURE.times(2, padding)), 0.96),
           }),
           ...end("front", 1),
           ...end("back", -1),

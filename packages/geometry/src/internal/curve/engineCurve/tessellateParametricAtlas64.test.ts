@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { throwsError } from "@automovie/config";
-import type { IAutoMovieTessellateParametricAtlas64 as Atlas } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieTessellateParametricAtlas64 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { phase as canonicalPhase } from "../engineCanonicalBoundary64/phase";
+import { AutoMovieGeometryCurve } from "../../../geometry/curve/AutoMovieGeometryCurve";
+import { AREA_QUADS } from "../../test/engine/AREA_QUADS";
+import { contourStripOracle } from "../../test/engine/contourStripOracle";
+import { phase } from "../engineCanonicalBoundary64/phase";
 import { tessellateParametricAtlas64 } from "./tessellateParametricAtlas64";
 
 describe("tessellateParametricAtlas64", () => {
-  test("plans canonical charts and keeps independent valid work after failed requests, callbacks and samples", (): void => {
   function make(
     id: string,
     startX: number,
@@ -15,8 +17,8 @@ describe("tessellateParametricAtlas64", () => {
     stepsV: number,
     slope: number = 0,
     sharedSide?: number,
-  ): Atlas.IPatch {
-    const evaluate: Atlas.IPatch["evaluate"] = (u, v) => ({
+  ): IAutoMovieTessellateParametricAtlas64.IPatch {
+    const evaluate: IAutoMovieTessellateParametricAtlas64.IPatch["evaluate"] = (u, v) => ({
       point: [startX + u * 1000, v * 1000, u * slope],
       du: [1000, 0, slope],
       dv: [0, 1000, 0],
@@ -44,10 +46,10 @@ describe("tessellateParametricAtlas64", () => {
     };
   }
   function changeEdge(
-    patch: Atlas.IPatch,
+    patch: IAutoMovieTessellateParametricAtlas64.IPatch,
     side: number,
-    change: Partial<Atlas.IEdge>,
-  ): Atlas.IPatch {
+    change: Partial<IAutoMovieTessellateParametricAtlas64.IEdge>,
+  ): IAutoMovieTessellateParametricAtlas64.IPatch {
     return {
       ...patch,
       edges: patch.edges.map((edge, index) =>
@@ -56,16 +58,176 @@ describe("tessellateParametricAtlas64", () => {
     };
   }
   function atlas(
-    patches: Atlas.IPatch[],
+    patches: IAutoMovieTessellateParametricAtlas64.IPatch[],
     maxVertices: number = 128,
-  ): Atlas.IResult {
-    return tessellateParametricAtlas64({
+  ): IAutoMovieTessellateParametricAtlas64.IResult {
+    return AutoMovieGeometryCurve.tessellateParametricAtlas64({
       domain: "owned-patch-atlas",
       maxVertices,
       patches,
     });
   }
 
+  test("bounds a hidden chart bump over published faces and keeps missing bounds open", () => {
+    let reads: number = 0;
+    // At the centre the height is 1 mm. Every boundary point has height zero.
+    const bump: IAutoMovieTessellateParametricAtlas64.IPatch = {
+      ...make("bump", 0, 1, 1),
+      stepsU: { deviationMm: 0.25 },
+      stepsV: { deviationMm: 0.25 },
+      evaluate: (u, v) => {
+        ++reads;
+        return {
+          point: [1000 * u, 1000 * v, 16 * u * (1 - u) * v * (1 - v)],
+          du: [1000, 0, 16 * (1 - 2 * u) * v * (1 - v)],
+          dv: [0, 1000, 16 * (1 - 2 * v) * u * (1 - u)],
+        };
+      },
+    };
+    // 32t(1-t) <= 8, and |16(1-2u)(1-2v)| <= 16.
+    const bounded: IAutoMovieTessellateParametricAtlas64.IPatch = {
+      ...bump, bounds: { uu: 8, uv: 16, vv: 8, pointErrorMm: 1e-11 },
+    };
+    const result = atlas([bounded]);
+    const proof = result.accuracy[0]!;
+    assert.equal(proof.type, "proven");
+    assert.ok(proof.errorBoundMm !== null && proof.errorBoundMm <= 0.25);
+    assert.equal(reads, result.counts.vertices);
+    assert.ok(reads > 4 && reads <= 128);
+    const { positions, indices, uvs } = result.mesh;
+    let largest: number = 0;
+    for (let i: number = 0; i < indices!.length; i += 3) {
+      let u: number = 0, v: number = 0, z: number = 0;
+      for (let k: number = 0; k < 3; ++k) {
+        const j: number = indices![i + k]!;
+        u += uvs![2 * j]! / 3;
+        v += uvs![2 * j + 1]! / 3;
+        z += positions[3 * j + 2]! * 1000 / 3;
+      }
+      largest = Math.max(largest, Math.abs(z - 16 * u * (1 - u) * v * (1 - v)));
+    }
+    assert.ok(largest > 0 && largest <= proof.errorBoundMm);
+    const limited = atlas([bounded], 4);
+    assert.equal(limited.accuracy[0]!.type, "undecided");
+    assert.ok(limited.accuracy[0]!.errorBoundMm! >= 1);
+    const sampled = atlas([bump]);
+    assert.equal(sampled.counts.vertices, 4);
+    assert.deepEqual(sampled.accuracy, [{ id: "bump", type: "sampled", errorBoundMm: null }]);
+    assert.deepEqual(atlas([bounded]), result);
+  });
+
+  test("charges canonical displacement and fan vertices to the final chart bound", () => {
+    const bounds = { uu: 0, uv: 0, vv: 0, pointErrorMm: 0 };
+    const left: IAutoMovieTessellateParametricAtlas64.IPatch = { ...make("left", 0, 1, 1, 0, 1), bounds };
+    const right: IAutoMovieTessellateParametricAtlas64.IPatch = { ...make("right", 1000, 1, 2, 0, 3), bounds };
+    const joined = atlas([left, right]);
+    assert.equal(joined.counts.triangles, 9);
+    assert.deepEqual(joined.accuracy.map((a) => a.type), ["bounded", "bounded"]);
+    for (const a of joined.accuracy) assert.ok(a.errorBoundMm !== null && a.errorBoundMm < 1e-11);
+    const moved: IAutoMovieTessellateParametricAtlas64.IPatch = {
+      ...left,
+      stepsU: { deviationMm: 0.5 },
+      edges: left.edges.map((edge) => ({
+        ...edge, sample: (phase) => {
+          const { point, key } = edge.sample(phase);
+          return { point: [point[0], point[1], 1], key };
+        },
+      })),
+    };
+    const proof = atlas([moved]).accuracy[0]!;
+    assert.equal(proof.type, "undecided");
+    assert.ok(proof.errorBoundMm !== null && proof.errorBoundMm >= 1);
+    assert.throws(() => atlas([{ ...left, bounds: { ...bounds, uv: -1 } }]), /bound/i);
+  });
+
+  test("checks the published chart at the tolerance and withholds proof for a missing face", () => {
+    const plane: IAutoMovieTessellateParametricAtlas64.IPatch = make("plane", 0, 1, 1);
+    const bounds: IAutoMovieTessellateParametricAtlas64.IBounds = { uu: 0, uv: 0, vv: 0, pointErrorMm: 1 };
+    for (const deviationMm of [1 - Number.EPSILON / 2, 1, 1 + Number.EPSILON]) {
+      const result = atlas([{ ...plane, bounds, stepsV: { deviationMm } }]);
+      assert.equal(result.counts.vertices, 4);
+      assert.equal(result.accuracy[0]!.errorBoundMm, 1);
+      assert.equal(result.accuracy[0]!.type, deviationMm < 1 ? "undecided" : "proven");
+    }
+    const rounded = atlas([{
+      ...make("translated", 1, 1, 1),
+      bounds: { ...bounds, pointErrorMm: 0 },
+      stepsV: { deviationMm: Number.MIN_VALUE },
+    }]);
+    // A metre coordinate of 1/1000 is not dyadic.
+    assert.equal(rounded.accuracy[0]!.type, "undecided");
+    assert.ok(rounded.accuracy[0]!.errorBoundMm! > 0);
+    const hole = atlas([{
+      ...plane, bounds,
+      edges: plane.edges.map((edge) => ({
+        ...edge, sample: (phase) => {
+          const sample = edge.sample(phase);
+          return sample.point[0] === 1000 && sample.point[1] === 0
+            ? { key: "fold", point: [0, 0, 0] } : sample;
+        },
+      })),
+    }]);
+    assert.deepEqual([hole.counts.triangles, hole.counts.zeroAreaTriangles], [1, 1]);
+    assert.deepEqual(hole.accuracy, [{ id: "plane", type: "undecided", errorBoundMm: null }]);
+    assert.match(hole.diagnostics.join(" "), /incomplete face coverage/);
+  });
+
+  test("rejects fractional and unsafe lattice counts before reading any chart", () => {
+    let reads: number = 0;
+    const chart = make("first", 0, 1, 1);
+    const watched: IAutoMovieTessellateParametricAtlas64.IPatch = {
+      ...chart,
+      evaluate: (u, v) => {
+        ++reads;
+        return chart.evaluate(u, v);
+      },
+    };
+    for (const axis of ["stepsU", "stepsV"])
+      for (const count of [1.5, Number.MAX_SAFE_INTEGER + 1]) {
+        const invalid = { ...make("invalid", 1000, 1, 1), [axis]: count };
+        assert.throws(() => atlas([watched, invalid]), /lattice counts of at least 1/);
+        assert.equal(reads, 0);
+      }
+  });
+
+  test("keeps a four-vertex neighbour when the other chart needs at least six vertices", () => {
+    const left = make("left", 0, 1, 1, 0, 1);
+    const right = make("right", 1000, 1, 2, 0, 3);
+    const alone = atlas([left], 4);
+    assert.equal(alone.counts.vertices, 4);
+    for (const stepsU of [1, { deviationMm: 1 }]) {
+      let charts: number = 0;
+      let boundaries: number = 0;
+      const watched: IAutoMovieTessellateParametricAtlas64.IPatch = {
+        ...right, stepsU,
+        evaluate: (u, v) => {
+          ++charts;
+          return right.evaluate(u, v);
+        },
+        edges: right.edges.map((edge) => ({
+          ...edge,
+          sample: (phase) => {
+            ++boundaries;
+            return edge.sample(phase);
+          },
+        })),
+      };
+      for (const pair of [[left, watched], [watched, left]]) {
+        const result = atlas(pair, 4);
+        assert.deepEqual(result.retainedPatches, ["left"]);
+        assert.deepEqual(result.mesh, alone.mesh);
+        assert.deepEqual(result.counts, { ...alone.counts, omittedPatches: 1 });
+        assert.deepEqual(result.diagnostics, [...alone.diagnostics, "right: Render vertex budget would be exceeded"]);
+        assert.deepEqual([charts, boundaries], [0, 0]);
+      }
+      const exact = atlas([watched], 6);
+      assert.deepEqual(exact.retainedPatches, ["right"]);
+      assert.deepEqual([exact.counts.vertices, exact.counts.triangles], [6, 4]);
+      assert.ok(charts >= 6 && boundaries > 0);
+    }
+  });
+
+  test("plans canonical charts and keeps independent valid work after failed requests, callbacks and samples", (): void => {
   const left = make("left", 0, 1, 1, 0, 1);
   const right = make("right", 1000, 1, 2, 500, 3);
   for (const cap of [0, -1])
@@ -125,7 +287,7 @@ describe("tessellateParametricAtlas64", () => {
 
   const leftOwner = left.edges[1]!;
   const rightOwner = right.edges[3]!;
-  const phaseOf = canonicalPhase;
+  const phaseOf = phase;
   function ease(t: number): number {
     return (t + t * t) / 2;
   }
@@ -174,7 +336,7 @@ describe("tessellateParametricAtlas64", () => {
     }),
     "nonlinear finest prescribed seam is shared",
   );
-  const reversed: Atlas.IPatch = {
+  const reversed: IAutoMovieTessellateParametricAtlas64.IPatch = {
     ...right,
     evaluate: (u, v) => ({ ...right.evaluate(u, 1 - v), dv: [0, -1000, 0] }),
     edges: [
@@ -341,7 +503,7 @@ describe("tessellateParametricAtlas64", () => {
     [["healthy"], 9, 8],
     "tight budget admits an independent plane",
   );
-  const failedEvaluations: Atlas.IPatch["evaluate"][] = [
+  const failedEvaluations: IAutoMovieTessellateParametricAtlas64.IPatch["evaluate"][] = [
     (u, v) => {
       if (u === 0.5 && v === 0.5) throw new Error("late authored callback");
       return failing.evaluate(u, v);
@@ -366,7 +528,7 @@ describe("tessellateParametricAtlas64", () => {
       "releases budget and all candidate work counters",
     );
   }
-  const bent: Atlas.IPatch = {
+  const bent: IAutoMovieTessellateParametricAtlas64.IPatch = {
     ...make("bent", 0, 1, 1),
     stepsU: { deviationMm: 2 },
     evaluate: (u, v) => ({
@@ -429,10 +591,44 @@ describe("tessellateParametricAtlas64", () => {
   );
   });
 
+  test("omits exactly the faces whose published corners are collinear", (): void => {
+    const publish = (corners: readonly Readonly<AutoMovieVector3Tuple>[]): IAutoMovieTessellateParametricAtlas64.IResult => {
+      const place = (u: number, v: number): AutoMovieVector3Tuple => [...corners[v === 0 ? (u === 0 ? 0 : 1) : u === 0 ? 3 : 2]!];
+      const along: ((t: number) => [number, number])[] = [(t) => [t, 0], (t) => [1, t], (t) => [t, 1], (t) => [0, t]];
+      return tessellateParametricAtlas64({
+        domain: "quad",
+        maxVertices: 4,
+        patches: [{
+          id: "quad",
+          stepsU: 1,
+          stepsV: 1,
+          evaluate: (u, v) => ({ point: place(u, v), du: [1, 0, 0], dv: [0, 1, 0] }),
+          edges: along.map((at, side) => ({
+            authority: `side-${side}`,
+            start: 0,
+            end: 1,
+            sample: ({ value }) => ({ key: at(value).join(), point: place(...at(value)) }),
+          })),
+        }],
+      });
+    };
+    const minute = publish(AREA_QUADS.minute);
+    assert.deepEqual([minute.counts.triangles, minute.counts.zeroAreaTriangles], [2, 0]);
+    const collinear = publish(AREA_QUADS.collinear);
+    assert.deepEqual([collinear.counts.triangles, collinear.counts.zeroAreaTriangles, collinear.counts.omittedPatches], [0, 2, 1]);
+    // A rounded area would decide both the other way.
+    const area = ({ mesh: { positions } }: IAutoMovieTessellateParametricAtlas64.IResult): number => {
+      const corner = (k: number): AutoMovieVector3Tuple => [positions[3 * k]!, positions[3 * k + 1]!, positions[3 * k + 2]!];
+      return Math.hypot(...contourStripOracle.normal([corner(0), corner(1), corner(2)]));
+    };
+    assert.equal(area(minute), 0);
+    assert.ok(area(collinear) > 0);
+  });
+
   test("avoids redundant tangent component scans and scales cleanly on fine grids (NM4)", (): void => {
     let duReads: number = 0;
     const steps: number = 12;
-    const patch: Atlas.IPatch = {
+    const patch: IAutoMovieTessellateParametricAtlas64.IPatch = {
       id: "fine",
       stepsU: steps,
       stepsV: steps,

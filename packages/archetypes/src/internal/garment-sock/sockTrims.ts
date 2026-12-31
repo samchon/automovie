@@ -1,29 +1,28 @@
 import type {
-  IAutoMovieGarmentDeclaration as D,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentLimit,
   IAutoMovieGarmentOverlay,
   IAutoMovieGarmentSeam,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSock as Sock } from "../../models/garment/AutoMovieArchetypeSock";
-import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeSock } from "../../models/garment/AutoMovieArchetypeSock";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
 import { garmentDifference } from "../garment-pattern/garmentDifference";
-import { sewRuns } from "../garment-pattern/sewRuns";
 
 /** Cut a separate cuff and sew each reinforcement all round to its own half. */
 export function sockTrims(
-  params: Sock.IParams,
-  halves: readonly D.IPiece[],
+  params: AutoMovieArchetypeSock.IParams,
+  halves: readonly IAutoMovieGarmentDeclaration.IPiece[],
 ): ITrims {
   const { band, height, profile = [], ankleHeight, allowance } = params;
   const pouch = params.style === "footless" ? 0 : params.pouch ?? 0;
-  const pieces: D.IPiece[] = [];
+  const pieces: IAutoMovieGarmentDeclaration.IPiece[] = [];
   const seams: IAutoMovieGarmentSeam[] = [];
   const overlays: IAutoMovieGarmentOverlay[] = [];
   const limits: IAutoMovieGarmentLimit[] = [];
-  const figures: D.IFigure[] = [];
-  const top: D.Coordinate = { at: 0, plus: { bandLevel: 1 } };
-  const front: D.Coordinate = { at: pouch, plus: { cuffWidth: 1 } };
+  const figures: IAutoMovieGarmentDeclaration.IFigure[] = [];
+  const top: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { bandLevel: 1 } };
+  const front: IAutoMovieGarmentDeclaration.Coordinate = { at: pouch, plus: { cuffWidth: 1 } };
   for (const [i, level] of profile.entries())
     limits.push(
       { path: `profile[${i}].height`, value: level.height, above: profile[i - 1]?.height ?? ankleHeight, below: "bandLevel",
@@ -67,13 +66,13 @@ export function sockTrims(
           },
         ],
       });
-      seams.push(sewRuns(panel, id, panel, ["cuff"], ["base"]));
+      seams.push(...AutoMovieArchetypeGarment.sew({ id: panel, a: id, b: panel, runs: ["cuff"], others: ["base"] }).seams!);
     }
     for (const run of ["front", "back"])
-      seams.push(sewRuns(`band.${run}`, "right.band", "left.band", [run]));
+      seams.push(...AutoMovieArchetypeGarment.sew({ id: `band.${run}`, a: "right.band", b: "left.band", runs: [run] }).seams!);
   }
   for (const key of ["heelGuard", "toeGuard"] as const) {
-    const guard: Sock.IGuard | undefined = params[key];
+    const guard: AutoMovieArchetypeSock.IGuard | undefined = params[key];
     if (!guard) continue;
     const absent: boolean = params.style === "footless" ||
       key === "toeGuard" && params.style === "openToe";
@@ -93,10 +92,10 @@ export function sockTrims(
       { id: start, value: key === "heelGuard" ? inset : garmentDifference(params.length, inset, width) },
       { id: low, value: { type: "sum", values: ["footCentre", { type: "product", values: [-0.5, guard.height] }] } },
     );
-    const x: D.Coordinate = { at: 0, plus: { [start]: 1 } };
-    const y: D.Coordinate = { at: 0, plus: { [low]: 1 } };
-    const right: D.Coordinate = { at: width, plus: { [start]: 1 } };
-    const upper: D.Coordinate = { at: guard.height, plus: { [low]: 1 } };
+    const x: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { [start]: 1 } };
+    const y: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { [low]: 1 } };
+    const right: IAutoMovieGarmentDeclaration.Coordinate = { at: width, plus: { [start]: 1 } };
+    const upper: IAutoMovieGarmentDeclaration.Coordinate = { at: guard.height, plus: { [low]: 1 } };
     limits.push({
       path: `${key}.inset`,
       value: inset,
@@ -105,7 +104,7 @@ export function sockTrims(
     });
     for (const { id, mirror, placement } of halves) {
       const panel: string = `${id}.${key}`;
-      const strip = G.strip({
+      const strip = AutoMovieArchetypeGarment.strip({
         id: panel,
         width,
         length: guard.height,
@@ -133,7 +132,7 @@ export function sockTrims(
         { x, y: upper },
       ];
       for (const [i, edge] of ["bottom", "right", "top", "left"].entries())
-        overlays.push(...G.overlay({
+        overlays.push(...AutoMovieArchetypeGarment.overlay({
           id: `${panel}.${edge}`,
           port: mirror ? {
             ...strip.ports[edge]!,
@@ -147,8 +146,8 @@ export function sockTrims(
 }
 
 interface ITrims {
-  figures: D.IFigure[];
-  pieces: D.IPiece[];
+  figures: IAutoMovieGarmentDeclaration.IFigure[];
+  pieces: IAutoMovieGarmentDeclaration.IPiece[];
   seams: IAutoMovieGarmentSeam[];
   overlays: IAutoMovieGarmentOverlay[];
   limits: IAutoMovieGarmentLimit[];

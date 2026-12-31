@@ -16,10 +16,16 @@ General lexicographic (hierarchical) quadratic program solver (`lower <= matrix 
 - Simplification: reviewed and applied. `src/internal/ranked-program/{IStructuredRank,solveRanks,serveByLength,solveStructuredRanks,loadStructuredRanks}.ts` accepts dense ranks directly without `ranks.map` wrapper allocations, fast-paths `ranks.length <= 1` or non-splittable ranks before `weights.map(Math.sqrt)`, and forwards precomputed `ends`/`invSqrtWeights` into `loadStructuredRanks` (`mapCalls === 1` in `solveRanks.work.test.ts`, proving zero wrapper passes in `solveRanks` and non-splitting `serveByLength`, previously passed).
 - Approximation: reviewed and not applicable. Exact hierarchical quadratic programming up to floating-point/tolerance accuracy.
 
+[solveRanks](../../src/internal/ranked-program/solveRanks.ts) forwards the request observer separately from the rank declarations. [leastDistance](../../src/internal/ranked-program/leastDistance.ts) counts products only in the unsettled row intervals and implicit diagonals still read. The five-column [control](../../src/internal/ranked-program/solveStructuredRanks.test.ts) settles two columns first and measures three vector squares, three implicit products and two dense products in one iteration. [rankRates](../../src/internal/pose-solve/rankRates.ts) holds each rate matrix, its two bounds and its row weights through the solve. [The one-column caller](../../src/internal/pose-solve/answerSpeeds.test.ts) measured 32 temporary bytes for those four buffers and zero left on return or on interruption. The focused run on 2026-12-31 at 14:50:55 KST passed both controls. These counts exclude unobserved internal allocations.
+
+Two calculations changed after the runs above, and the verdict rests on their source. With costs below 1e-100 or above 1e100, `solveStructuredRanks` now returns the cost unit only to the pressures that the solver itself measured against the shortest step. Before, a second look at the unscaled misses could pick other ranks. In `loadStructuredRanks` and `partitionRankComponents`, a line whose shares of one unknown cancel on the way now counts that unknown once in its length. No test covers a rank with small coefficients under such costs, or such a line, and the suites have not run on this source. These cases, the runs, independent review and CI are open.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
 Supports warm-starting active constraint sets across nearby poses via `props.start` (`a start changes the rounds and not the answer` in `AutoMovieKinematicsRankedProgram.test.ts`; warm-start vs cold and edit/restore/fresh parity in `src/internal/ranked-program/solveRanks.work.test.ts`, previously passed), shares `solveStructuredRanks` directly with internal structured callers (`solvePose`), and uses no global caches or `WeakMap`, requiring zero playback solves.
+
+A start on a contradictory first rank used to leave its row active in the rebuilt state when the rounds ran out, and `solve` could throw there. `solveStructuredRanks` now goes back to the rebuilt state without that row, and the verdict rests on this source. No test covers this start with few rounds, and the suites have not run on it. The case, the runs, independent review and CI are open.
 
 - satisfied: true

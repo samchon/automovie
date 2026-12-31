@@ -5,12 +5,12 @@ import { POTTERY_WHEEL_SIZE } from "../../../internal/handheld-accessories/POTTE
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePotteryWheel as Wheel } from "./AutoMovieArchetypePotteryWheel";
+import { AutoMovieArchetypePotteryWheel } from "./AutoMovieArchetypePotteryWheel";
 
 const ref = POTTERY_WHEEL_SIZE;
 
 test("stands the pottery wheel at its reference size and mass and spins its head", () => {
-  const part = Wheel.part();
+  const part = AutoMovieArchetypePotteryWheel.part();
   assertObjectPart(part, {
     kg: ref.mass,
     size: [ref.head, ref.height + ref.start, ref.head],
@@ -21,7 +21,7 @@ test("stands the pottery wheel at its reference size and mass and spins its head
 });
 
 test("carries the mark and clay wall around the turning head", () =>
-  readObjects({ wheel: Wheel.part() }, ({ site }) => {
+  readObjects({ wheel: AutoMovieArchetypePotteryWheel.part() }, ({ site }) => {
     assertTriple(site("wheel", "mark").at, [0, ref.height, ref.mark], "mark at rest");
     assertTriple(site("wheel", "mark", { head: 90 }).at, [ref.mark, ref.height, 0], "mark turned");
     assertTriple(site("wheel", "outside").at, [0, ref.height + ref.start, ref.clay], "outer rim");

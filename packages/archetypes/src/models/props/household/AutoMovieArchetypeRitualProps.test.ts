@@ -2,7 +2,7 @@ import { AutoMovieGeometryModel } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { publishedParts } from "../../../executable/cases/internal/publishedParts";
 import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
@@ -23,7 +23,7 @@ test("a meditation cushion takes its author's own panel and yields where its aut
     source: "Authored for this test.",
   } as const;
   const publication = requireArchetypeFixture(
-    compiler.model.compile(
+    archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeRitualProps.create({
         kind: "meditationCushion",
         ...AutoMovieArchetypeRitualProps.REFERENCE.meditationCushion,
@@ -39,10 +39,10 @@ test("a meditation cushion takes its author's own panel and yields where its aut
     ),
   );
   assert.ok(Math.abs(publication.model.dimensions.faceDiameter! - 0.26) <= 1e-9);
-  const parts = publishedParts({ compiler, publication }, "body");
+  const parts = publishedParts({ compiler: archetypeFamilyCompiler, publication }, "body");
   assert.ok(parts.length > 0);
   assert.deepEqual(
-    requireArchetypeFixture(compiler.model.product(publication, { type: "yields" })),
+    requireArchetypeFixture(archetypeFamilyCompiler.model.product(publication, { type: "yields" })),
     Object.fromEntries(parts.map((id) => [id, squeeze])),
   );
 });

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { AutoMovieKinematicsClearanceMeasuring as Clearance } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { IBreach } from "./IBreach";
 import { departureStages } from "./departureStages";
 import { groupBreaches } from "./groupBreaches";
@@ -14,11 +14,11 @@ const early: IBreach = {
   statement: 2, yields: 0, found: 1, gap: 0.02, least: 0.01,
 };
 const late: IBreach = { ...early, statement: 3, yields: -1, gap: 0.1, least: -0.04 };
-const measured = (gap: IBreach, start: number, end: number): Clearance.IMeasured => ({
+const measured = (gap: IBreach, start: number, end: number): AutoMovieKinematicsClearanceMeasuring.IMeasured => ({
   away: true, yields: gap.yields === -1 ? "both" : "a",
   clearance: { ...gap, answer: "below", interval: { start, end }, worst: (start + end) / 2, missing: null },
 });
-const stage = ({ statement, gap }: IBreach, until: number): Clearance.IStage => ({
+const stage = ({ statement, gap }: IBreach, until: number): AutoMovieKinematicsClearanceMeasuring.IStage => ({
   until, pairs: [{
     statement, away: true, yields: null,
     pair: { a: 2, b: 1, type: "apart", gap },

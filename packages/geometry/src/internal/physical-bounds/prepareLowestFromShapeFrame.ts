@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { rotateVectorY as rotateVectorYQuaternion } from "../rotation/quaternion/rotateVectorY";
+import { rotateVectorY } from "../rotation/quaternion/rotateVectorY";
 import { writeRotationMatrix } from "../rotation/writeRotationMatrix";
 import { lowestTurnedPoint } from "./lowestTurnedPoint";
 import { packSafeHullVertices } from "./packSafeHullVertices";
@@ -38,7 +38,7 @@ export function prepareLowestFromShapeFrame(
     };
   }
   if (shape.kind === "box") {
-    const half: IAutoMovieVector3 = shape.halfExtents;
+    const half: IAutoMovieVector3 = { ...shape.halfExtents };
     return (centerY, rotation) => {
       writeRotationMatrix(
         matrix,
@@ -61,10 +61,13 @@ export function prepareLowestFromShapeFrame(
     const count: number = source.length;
     const coords = packSafeHullVertices(source);
     if (coords === undefined) {
+      const held: readonly IAutoMovieVector3[] = source.map(
+        ({ x, y, z }) => ({ x, y, z }),
+      );
       return (centerY, rotation) => {
         let minimum: number = Infinity;
         for (let i: number = 0; i < count; ++i) {
-          const y: number = rotateVectorYQuaternion(rotation, source[i]!);
+          const y: number = rotateVectorY(rotation, held[i]!);
           if (y < minimum) minimum = y;
         }
         return centerY + minimum;

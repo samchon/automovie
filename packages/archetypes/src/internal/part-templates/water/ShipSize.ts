@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeScenicShip as ScenicShip } from "../../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import type { AutoMovieArchetypeScenicShip } from "../../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 
 /**
@@ -6,5 +6,5 @@ import type { PartMeasure } from "../mechanism/PartMeasure";
  * oars hang under level at rest and lift from there.
  */
 export type ShipSize = Readonly<
-  Record<ScenicShip.Dimension | "oarRest" | "oarLift", PartMeasure>
+  Record<AutoMovieArchetypeScenicShip.Dimension | "oarRest" | "oarLift", PartMeasure>
 >;

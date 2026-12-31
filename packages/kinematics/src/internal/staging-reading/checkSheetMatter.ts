@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryRigReadingOperations as Reading,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieRigLooseSheet,
@@ -17,8 +17,8 @@ import type {
  * side from which its triangles run left around.
  */
 export function checkSheetMatter(
-  report: Reading.IReadingReport,
-  segments: Reading.ReadingPath,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   sheet: IAutoMovieRigLooseSheet,
 ): void {
   const { id, thread, pressure, triangles, rest } = sheet;
@@ -61,7 +61,7 @@ export function checkSheetMatter(
       fallback!.set(bc, (fallback!.get(bc) ?? 0) + 1);
       fallback!.set(ca, (fallback!.get(ca) ?? 0) + 1);
     }
-    volume += V.dot(pointAt(a), V.cross(pointAt(b), pointAt(c))) / 6;
+    volume += AutoMovieGeometryVector3.dot(pointAt(a), AutoMovieGeometryVector3.cross(pointAt(b), pointAt(c))) / 6;
   }
   let open: string | undefined;
   if (edges !== null) {
@@ -88,7 +88,7 @@ export function checkSheetMatter(
     refuse(["pressure"], pressure, "Triangles that run left around as seen from outside", `The triangles of "${id}" enclose a volume of ${volume} m³, so its pressure would push inwards.`, "Turn every triangle around.");
 
   function checkEven(
-    place: Reading.ReadingPath,
+    place: AutoMovieGeometryRigReadingOperations.ReadingPath,
     { stretch, across, shear }: Pick<IAutoMovieRigLooseSheet, "stretch" | "across" | "shear">,
   ): void {
     if (across !== undefined)
@@ -99,9 +99,9 @@ export function checkSheetMatter(
     const own: number = shear ?? Infinity;
     if (
       own < least * (1 -
-      Reading.UNIT_TOLERANCE) ||
+      AutoMovieGeometryRigReadingOperations.UNIT_TOLERANCE) ||
       own > most * (1 +
-      Reading.UNIT_TOLERANCE)
+      AutoMovieGeometryRigReadingOperations.UNIT_TOLERANCE)
     )
       refuse([...place, "shear"], shear, stretch === null ? 'null, as "stretch" is' : `A number from ${least} to ${most}, between a third and a half of "stretch"`, `"${id}" states no thread, so it is alike in all directions, and no such matter shears like this.`, "State the direction of the thread of each triangle, or another resistance to shearing.",
         { at: [...segments, ...place, "shear"], to: stretch === null ? null : own < least ? least : most });
@@ -116,14 +116,14 @@ export function checkSheetMatter(
   }
 
   function refuse(
-    place: Reading.ReadingPath,
+    place: AutoMovieGeometryRigReadingOperations.ReadingPath,
     value: number | null,
     expected: string,
     reason: string,
     fix: string,
-    remedy?: Reading.IReadingRemedy,
+    remedy?: AutoMovieGeometryRigReadingOperations.IReadingRemedy,
   ): void {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "conflict",
       segments: [...segments, ...place],
       value,

@@ -2,196 +2,176 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The restricted vector path follows the parent at a+(b−a)t. Invalid, reversed and empty subintervals refuse before subdivision.
+A vector polynomial and an ordered interval of its chart give the same curve on that interval. [restrictBernsteinVector](../../../src/internal/bernstein-polynomials/restrictBernsteinVector.ts) accepts any degree and refuses an empty, reversed or outside interval. Its callers have unrelated inputs. [Local Hermite fields](../../../src/internal/local-hermite-field/prepareLocalHermiteField.ts) cut paths at common phases. The [atlas plan](../../../src/internal/curve/engineCurve/bicubicAtlasPlan64.ts) cuts boundary nets. Recovery cuts [chart leaves](../../../../recovery/src/internal/chart-fitting/fitRecoveryChartLeaf.ts) and [event curves](../../../../recovery/src/internal/event-curves/readRecoveryEventCurveControls.ts). None of them passes anything but controls and phases.
 
-Source and cases include [AutoMovieGeometryBernsteinSubdivision64.restrict](../../../src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts), [restrictBernsteinVector](../../../src/internal/bernstein-polynomials/restrictBernsteinVector.ts) and [AutoMovieGeometryBernsteinSubdivision64.test.ts, line 32](../../../src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts#L32).
-
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 32](../../../src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts#L32) compares an inner and a very short interval with the parent and tries four invalid intervals. The case passed locally.
 
 `src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts#splits, restricts and trisects vector and scalar Bernstein polynomials across scales`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: An interior interval uses two splits, a prefix or suffix uses one, and the full chart needs a detached copy. A suffix now avoids copying N input triples before the split. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Preserve the parent degree and return independent triples on the restricted interval.
-- Spatial queries: Use ordered chart endpoints, without looking up points in space.
-- Coupling: After cutting the prefix at b the lower cut is local to that prefix at a/b.
-- Numerical decisions: Compare the midpoint of [0.2,0.8] and the narrow prefix with independent parent values. Ordered bounds are direct chart comparisons, with no tolerance enlargement.
-- Approximation: Check the mapped parent on narrow intervals where rounding of the second cut is most visible.
+- Requested properties: Applied. The whole chart takes one copy of the N controls and no blend. One cut takes N(N − 1)/2 blends and two cuts take N(N − 1). Two calls of the splitter do the same blends for two cuts but copy 4N triples, N of them for a left part that is dropped. The lower cut therefore reduces the owned row in place, and an inner interval copies 2N. No mesh or mass is requested or built.
+- Shape construction: Applied. The result has the degree of its parent and is the same polynomial in real arithmetic, so nothing is sampled or fitted.
+- Spatial queries: Not applicable. The interval is given in the chart.
+- Coupling: Applied. After the upper cut at b, the lower cut lies at a/b of the remaining chart. Nothing is solved.
+- Numerical decisions: Reviewed. The interval is admitted by three exact comparisons without a tolerance.
+- Approximation: None is made in real arithmetic. For degree d, coordinates up to M and u = 2^-53, each cut adds at most 5dMu and the rounded a/b at most 2dMu, which gives 12dMu to first order. The control with two splits runs the same blends in the same order and returns the same bits.
 
-The work comparison for `restrict` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The prefix at b supplies the local chart for a/b. Count source reads for a suffix and compare all components after a change to one parent control and undo. Current evidence does not establish the full reuse and invalidation comparison for `restrict`.
+The result owns every triple and nothing outlives the call, so an edited control or its undo is read afresh. The field cuts a path at the phases of an interval and keeps the piece for the neighbouring intervals. A caller that needs every consecutive piece of a cubic uses `AutoMovieGeometryCurveMath64.partition`, which takes one cut per seam instead of two per piece. The atlas shares the nets that its boundary preparation has already cut. Recovery's chart readers evaluate a single point directly and cut only where they need the controls of a piece.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts#AutoMovieGeometryBernsteinSubdivision64.restrictS
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Scalar support offsets are restricted to the interval requested by the loft planner. The full interval returns a copy.
+Scalar coefficients and an ordered interval give the coefficients on that interval. [restrictBernsteinScalar](../../../src/internal/bernstein-polynomials/restrictBernsteinScalar.ts) refuses the same intervals as the vector form. [Support lofts](../../../src/internal/loft/planSupportLoft64.ts) cut a slack polynomial between two close events to see whether they can share a station. In Recovery it serves separate calculations. [Curve spans](../../../../recovery/src/internal/compact-approximation/createRecoveryCurveSpans.ts) and [tangent pieces](../../../../recovery/src/internal/compact-approximation/fitRecoveryTangentPiece.ts) cut coordinate polynomials for a fit. The [conic](../../../../recovery/src/internal/compact-approximation/decideRecoveryConicError.ts) and [polynomial](../../../../recovery/src/internal/compact-approximation/decideRecoveryPolynomialError.ts) error decisions cut error polynomials for a sign. The function knows none of these meanings.
 
-Source and cases include [AutoMovieGeometryBernsteinSubdivision64.restrictS](../../../src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts), [restrictBernsteinScalar](../../../src/internal/bernstein-polynomials/restrictBernsteinScalar.ts) and [AutoMovieGeometryBernsteinSubdivision64.test.ts, line 32](../../../src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts#L32).
-
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 32](../../../src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts#L32) checks an inner interval at three scales, the last thousandth of a chart, invalid intervals and an edit with its undo. The case passed locally.
 
 `src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts#splits, restricts and trisects vector and scalar Bernstein polynomials across scales`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: For each interior split on N controls, the scalar recurrence needs N(N−1)/2 blends. Packing [x,0,0] required three times that work. A suffix also avoids a preliminary row copy. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: A scalar restriction is a new row on the selected interval.
-- Spatial queries: No geometry is searched. Interval order is part of admission.
-- Coupling: The first cut changes the chart for the second. Full-range and one-sided cases skip unnecessary cuts.
-- Numerical decisions: Check [0.999,1], both original endpoints and reversed bounds. Compare support values with the parent polynomial at the mapped phase before relying on a subsequent sign decision.
-- Approximation: The restriction preserves the polynomial law in real arithmetic. Compare scalar error before any support decision.
+- Requested properties: Applied. One cut of N coefficients takes N(N − 1)/2 scalar blends and two take twice that. Packing each coefficient into a triple for the vector form takes three times as many. The lower cut reduces the owned row in place, where a second split would allocate two more rows and drop one. The whole chart reads N coefficients and blends none. No mesh or mass is requested or built.
+- Shape construction: Applied. The row keeps its degree and is the same polynomial in real arithmetic.
+- Spatial queries: Not applicable. The interval is given in the chart.
+- Coupling: Applied. The upper cut fixes the chart of the lower one, and a cut at an end of the chart is skipped.
+- Numerical decisions: Reviewed. The interval is admitted by exact comparisons. The function decides no sign of the polynomial. A caller that does must include the bound below.
+- Approximation: None is made in real arithmetic. For degree d, coefficients up to M and u = 2^-53 the error is at most 12dMu to first order. The control with two splits returns the same bits, and packing changes no coefficient.
 
-The work comparison for `restrictS` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The second cut reads the first cut’s prefix. The full-chart proxy expects exactly N source reads. Check storage and restored coefficients after editing a middle control. Current evidence does not establish the full reuse and invalidation comparison for `restrictS`.
+The function returns a new row and keeps nothing. An edited coefficient acts on the next call, and an undo restores the row. Callers keep a cut piece for all readings of its interval. A piece is one result per interval, so there is nothing to prepare across calls.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts#AutoMovieGeometryBernsteinSubdivision64.split
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-De Casteljau subdivision produces two independent XYZ paths that meet at the split point, including at an original endpoint.
+One parameter divides a vector polynomial of any degree into two that meet there. [splitBernsteinVector](../../../src/internal/bernstein-polynomials/splitBernsteinVector.ts) reads the controls and the parameter only. Geometry halves contour leaves with it while it [refines interactions](../../../src/internal/curve/engineCurve/refineContourInteractions64.ts). Kinematics halves the path of a mass centre in [checkMassReach](../../../../kinematics/src/internal/mass-movement/checkMassReach.ts). A section outline and a motion path have nothing else in common.
 
-Source and cases include [AutoMovieGeometryBernsteinSubdivision64.split](../../../src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts), [splitBernsteinVector](../../../src/internal/bernstein-polynomials/splitBernsteinVector.ts) and [AutoMovieGeometryBernsteinSubdivision64.test.ts, line 12](../../../src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts#L12).
-
-The earlier engine suite passed. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 12](../../../src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts#L12) counts the reads of eight and sixteen controls and moves one seam copy without the other. The case passed locally.
 
 `src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts#one input scan splits high degrees into independent endpoint and seam controls`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: For N controls, the working row becomes the right child and the N copied left entries form the other. The old implementation cloned another N triples and reversed the right edge. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Both children retain degree and meet at the last point of the de Casteljau triangle.
-- Spatial queries: The triangle has a fixed reduction order determined by degree.
-- Coupling: The left edge is copied before each reduction and the retiring right edge no longer participates.
-- Numerical decisions: At N=8 and 16 the public midpoint is the analytic point on a line. Compare both child parameterizations and ensure writing one seam control never moves the other.
-- Approximation: Compare the mapped child endpoints and interiors with the parent. No line segments replace the input curve.
+- Requested properties: Applied. One triangle of N(N − 1)/2 vector blends gives both parts, where cutting them separately takes N(N − 1). The working row ends as the right part, so N reads and 2N triples are enough. A cut at an end blends nothing. No mesh or mass is requested or built.
+- Shape construction: Applied. Both parts keep the degree and are the parent polynomial in real arithmetic.
+- Spatial queries: Not applicable. The caller supplies the parameter.
+- Coupling: Applied. Every level reads the level before it, and its first and last entries are the controls of the two parts.
+- Numerical decisions: Not applicable. No sign is decided, and the ends are compared exactly.
+- Approximation: None is made in real arithmetic. For degree d, coordinates up to M and u = 2^-53 a control is within 5dMu to first order. Both parts receive the seam from the same entry, so it is equal in both. Cutting each part from its own triangle runs the same blends and returns the same bits.
 
-The work comparison for `split` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-After each level the retired last entry already occupies the right position. Check N parent reads at the midpoint, at each endpoint and after undoing a seam edit. Current evidence does not establish the full reuse and invalidation comparison for `split`.
+Every intermediate is used by both parts and dropped with the call. The seam is copied, so writing one part never moves the other. A caller that halves again passes the part it already has. An edit or its undo changes only what the next call reads.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts#AutoMovieGeometryBernsteinSubdivision64.splitS
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-A scalar split produces the two Bernstein rows on either side of the requested parameter, with a repeated endpoint for a zero-length side.
+One parameter divides scalar coefficients of any degree into two rows. [splitBernsteinScalar](../../../src/internal/bernstein-polynomials/splitBernsteinScalar.ts) serves unrelated decisions. Kinematics halves the swing and border polynomials of joint limits. Recovery halves the error polynomials of [conic](../../../../recovery/src/internal/compact-approximation/decideRecoveryConicError.ts) and [polynomial](../../../../recovery/src/internal/compact-approximation/decideRecoveryPolynomialError.ts) fits and the law of its fisheye lens. The function reads the coefficients and the parameter only.
 
-Source and cases include [AutoMovieGeometryBernsteinSubdivision64.splitS](../../../src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts), [splitBernsteinScalar](../../../src/internal/bernstein-polynomials/splitBernsteinScalar.ts) and [AutoMovieGeometryBernsteinSubdivision64.test.ts, line 32](../../../src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts#L32).
-
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 32](../../../src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts#L32) checks both ends, an inner cut against the parent and the seam of a polynomial of degree five. The case passed locally.
 
 `src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts#splits, restricts and trisects vector and scalar Bernstein polynomials across scales`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: The two N-entry outputs are also working storage. One interior split uses N(N−1)/2 scalar blends, against three times as many component blends when routed through vectors. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: The two edge rows define scalar polynomials of the original degree.
-- Spatial queries: The split is a chart operation with no geometric candidate tests.
-- Coupling: One active prefix yields both outputs. The right boundary is already in final order.
-- Numerical decisions: For a quadratic square at one half the children have controls [0,0,1/4] and [1/4,1/2,1]. Compare both seams and the zero and one cuts separately.
-- Approximation: Check the two child laws on either side of the cut against direct scalar evaluation.
+- Requested properties: Applied. N coefficients take N(N − 1)/2 scalar blends for both rows. The vector form takes three times as many, and separate triangles twice as many. The two result rows are the only storage. No mesh or mass is requested or built.
+- Shape construction: Applied. Both rows keep the degree and are the parent polynomial in real arithmetic.
+- Spatial queries: Not applicable. The caller supplies the parameter.
+- Coupling: Applied. One reduction yields both rows, and the retired last entry already stands where the right row needs it.
+- Numerical decisions: Reviewed. The function decides no sign. Callers that read signs from the rows must include the bound below.
+- Approximation: None is made in real arithmetic. For degree d, coefficients up to M and u = 2^-53 a coefficient is within 5dMu to first order. The seam is the same number in both rows. The vector control runs the same blends and returns the same bits.
 
-The work comparison for `splitS` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Only the active prefix of the copied right child changes. Compare both children with a fresh split after editing the degree-five input and restoring it. Current evidence does not establish the full reuse and invalidation comparison for `splitS`.
+Both rows belong to the caller, and nothing outlives the call. Subdividing callers pass on the row they already hold instead of cutting the parent again. An edited coefficient acts on the next call, and an undo restores both rows.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts#AutoMovieGeometryBernsteinSubdivision64.thirds
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Three consecutive vector paths cover the parent chart, with a shared geometric seam at each third.
+A vector polynomial gives its three consecutive parts over equal thirds of the chart. This is binary64 subdivision of a curve, beside the cut at one phase and the restriction to one interval. [thirdBernsteinVector](../../../src/internal/bernstein-polynomials/thirdBernsteinVector.ts) reads the controls only and accepts any degree.
 
-Source and cases include [AutoMovieGeometryBernsteinSubdivision64.thirds](../../../src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts), [thirdBernsteinVector](../../../src/internal/bernstein-polynomials/thirdBernsteinVector.ts) and [AutoMovieGeometryBernsteinSubdivision64.test.ts, line 32](../../../src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts#L32).
+The two cuts divide the chart and not the length, so they do not depend on the curve. Whoever needs other parts asks for them by phase. No threshold or shape enters.
 
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 32](../../../src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts#L32) cuts a cubic path at three scales and an unrelated path of degree five. It compares an inner point of every part of the second with the parent. The [internal case](../../../src/internal/bernstein-polynomials/thirdBernsteinVector.test.ts) cuts a straight line into its unit thirds. Both cases passed locally.
 
 `src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts#splits, restricts and trisects vector and scalar Bernstein polynomials across scales`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Split at one third and bisect the tail. Two triangular reductions replace four reductions for separately restricting the prefix, middle and suffix. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Three paths retain the original degree and their two shared endpoints.
-- Spatial queries: The cuts follow parameter order, independent of spatial length.
-- Coupling: The first cut supplies the tail for the second. Bisecting that tail fixes the second seam.
-- Numerical decisions: At local phase 0.4 compare each piece with the parent at (piece+0.4)/3. Include the error of representing one third in binary64.
-- Approximation: The rounded representation of one third affects the mapped parameter. Include it in the seam error.
+- Requested properties: Applied. Splitting at one third and halving the rest takes two triangles, N(N − 1) blends for N controls. Three separate restrictions take four triangles. No mesh or mass is requested or built.
+- Shape construction: Applied. The three parts keep the degree and are the parent polynomial up to the rounded third.
+- Spatial queries: Not applicable. The cuts are fixed in the chart.
+- Coupling: Applied. The second cut lies in the middle of what the first one leaves.
+- Numerical decisions: Not applicable. No sign is decided.
+- Approximation: The only one is the binary64 value of one third, which lies within u/3 of it, with u = 2^-53. A curve of degree d and coordinates up to M moves at most 2dM per unit, so the first cut moves by at most dMu. Two reductions add 10dMu to first order. Separate restrictions round their cuts as well and have a larger bound.
 
-The work comparison for `thirds` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The tail feeds the second split only. Mutate its outputs independently and compare all three restored pieces against a fresh trisection. Current evidence does not establish the full reuse and invalidation comparison for `thirds`.
+The remainder of the first cut is the input of the second, and nothing is cut twice. The three parts own their controls, so an edit of one moves no neighbour. The function keeps nothing, and an edit or undo of the parent is read afresh.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts#AutoMovieGeometryBernsteinSubdivision64.thirdsS
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The scalar thirds retain degree and ordering for constants and varying polynomials.
+A scalar polynomial gives one coefficient row for each equal third of its chart. The rows bound the values on their third, which makes this a step of certified binary64 math. [thirdBernsteinScalar](../../../src/internal/bernstein-polynomials/thirdBernsteinScalar.ts) reads the row only and accepts any degree.
 
-Source and cases include [AutoMovieGeometryBernsteinSubdivision64.thirdsS](../../../src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.ts), [thirdBernsteinScalar](../../../src/internal/bernstein-polynomials/thirdBernsteinScalar.ts) and [AutoMovieGeometryBernsteinSubdivision64.test.ts, line 32](../../../src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts#L32).
+The coefficients may stand for a length, an angle or a residual, because nothing in the function depends on their unit or sign. Reading signs from the rows, with the rounding that belongs to it, stays with the request that needs them.
 
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 32](../../../src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts#L32) cuts a cubic row at three scales and compares all three rows of an unrelated row of degree five with their parent. The [internal cases](../../../src/internal/bernstein-polynomials/thirdBernsteinScalar.test.ts) cut a constant and a square by hand. The cited cases passed locally.
 
 `src/geometry/curve/AutoMovieGeometryBernsteinSubdivision64.test.ts#splits, restricts and trisects vector and scalar Bernstein polynomials across scales`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Two scalar splits on N controls cost N(N−1) blends. The former two vector splits used 3N(N−1) component blends and projected every result back to scalars. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Three scalar coefficient arrays cover consecutive thirds without vector projection.
-- Spatial queries: The chart fixes the cuts. No spatial search supplies the breakpoints.
-- Coupling: Only the remaining two-thirds interval is bisected after the first split.
-- Numerical decisions: Use t squared as an independent control for the three quadratics, then check the degree-five parent at mapped interior phases and both shared endpoints.
-- Approximation: Compare each scalar row with its mapped generating polynomial close to both internal boundaries.
+- Requested properties: Applied. Two scalar triangles take N(N − 1) blends for N coefficients. The vector form takes three times as many, and three restrictions twice as many. No mesh or mass is requested or built.
+- Shape construction: Applied. Each row keeps the degree of the parent.
+- Spatial queries: Not applicable. The cuts are fixed in the chart.
+- Coupling: Applied. Only the remaining two thirds are halved.
+- Numerical decisions: Not applicable. No sign is decided.
+- Approximation: The rounded third moves the first cut by at most u/3 and a value by at most dMu, for degree d, coefficients up to M and u = 2^-53. The two reductions add 10dMu to first order. The vector control cuts at the same number and returns the same bits.
 
-The work comparison for `thirdsS` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-No vector projection or prepared table survives the call. Compare a changed scalar coefficient and its restoration on all three pieces, including the last tail. Current evidence does not establish the full reuse and invalidation comparison for `thirdsS`.
+The first cut supplies the row for the second. The rows are new and the call keeps nothing, so an edited coefficient or its undo changes only the next result.
 
-- satisfied: false
+- satisfied: true

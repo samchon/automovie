@@ -3,19 +3,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { bendingFromMoments as transferBending } from "../internal/cord-mechanics/bendingFromMoments";
+import * as bendingFromMomentsModule from "../internal/cord-mechanics/bendingFromMoments";
 import { catenaryCurvatureBound } from "../internal/cord-mechanics/catenaryCurvatureBound";
 import { chordDeviationError } from "../internal/cord-mechanics/chordDeviationError";
 import { chordPieceForDeviation } from "../internal/cord-mechanics/chordPieceForDeviation";
+import { cordDensity } from "../internal/cord-mechanics/cordDensity";
 import { cordPieceLengthForBending } from "../internal/cord-mechanics/cordPieceLengthForBending";
 import { divideCord } from "../internal/cord-mechanics/divideCord";
 import { elastogravitationalLength } from "../internal/cord-mechanics/elastogravitationalLength";
 import { fitCordLength } from "../internal/cord-mechanics/fitCordLength";
 import { rectangularEquivalentRadius } from "../internal/cord-mechanics/rectangularEquivalentRadius";
 import { rectangularInPlaneBending } from "../internal/cord-mechanics/rectangularInPlaneBending";
+import { settleCordSpan } from "../internal/cord-mechanics/settleCordSpan";
 
 /**
- * Catenary curvature, bending length and cord discretization.
+ * Catenary curvature, bending length, cord discretization and the rest of a loaded span.
  *
  * Invalid measurements return no value and report each fault in input order.
  * Omitted gravity direction and sampling counts produce warnings.
@@ -23,13 +25,29 @@ import { rectangularInPlaneBending } from "../internal/cord-mechanics/rectangula
 export namespace AutoMoviePhysicsCordMechanics {
   /** A line with two holds and free ends beyond them. All lengths are metres. */
   export interface IFitLengthProps {
-    /** Unstretched length including both free ends. */
+    /**
+     * Unstretched length including both free ends.
+     *
+     * @minimum 0
+     */
     readonly length: number;
-    /** Length before the first hold. */
+    /**
+     * Length before the first hold.
+     *
+     * @minimum 0
+     */
     readonly before: number;
-    /** Length beyond the last hold. */
+    /**
+     * Length beyond the last hold.
+     *
+     * @minimum 0
+     */
     readonly after: number;
-    /** Separation of the holds at rest. */
+    /**
+     * Separation of the holds at rest, along the guides where the line runs over any.
+     *
+     * @minimum 0
+     */
     readonly apart: number;
     /** Whether the line can stretch between the holds. */
     readonly stretchable: boolean;
@@ -41,7 +59,7 @@ export namespace AutoMoviePhysicsCordMechanics {
     readonly short: boolean;
     /** Original length between holds. */
     readonly left: number;
-    /** Adopted length between holds. */
+    /** Adopted length between holds, exactly their separation where the line is taut or too short. */
     readonly free: number;
     /** Adopted length including both free ends. */
     readonly whole: number;
@@ -49,24 +67,50 @@ export namespace AutoMoviePhysicsCordMechanics {
 
   /** Mass distributed over an unstretched cord. */
   export interface IDensityProps {
-    /** Bare mass in kilograms. */
+    /**
+     * Bare mass in kilograms.
+     *
+     * @minimum 0
+     */
     readonly mass: number;
-    /** Additional mass in kilograms distributed for this calculation. */
+    /**
+     * Additional mass in kilograms distributed for this calculation.
+     *
+     * @minimum 0
+     */
     readonly spread: number;
-    /** Unstretched length in metres. */
+    /**
+     * Unstretched length in metres.
+     *
+     * @exclusiveMinimum 0
+     */
     readonly length: number;
   }
 
   /** Spans to divide at the stricter of two segment lengths. */
   export interface IDivideProps {
-    /** A line has a leading end, a held span and a trailing end in that order. */
+    /**
+     * A line has a leading end, one or more held spans and a trailing end in that
+     * order. Its held spans get at least one segment each and two together.
+     */
     readonly type: "line" | "open" | "closed";
-    /** Span lengths in metres, in path order. */
+    /**
+     * Finite nonnegative span lengths in metres, in path order. A line has at least three.
+     *
+     * @minItems 1
+     */
     readonly lengths: readonly number[];
-    /** Segment length for bending, metres. */
+    /**
+     * Segment length for bending, metres.
+     *
+     * @exclusiveMinimum 0
+     */
     readonly bending: number;
-    /** Segment length for deviation, metres, or infinity without a bound. */
-    readonly limit: number;
+    /**
+     * Positive segment length for deviation, metres, or infinity without a bound.
+     * A list states one for each span.
+     */
+    readonly limit: number | readonly number[];
   }
 
   /** A division before any particles are allocated. */
@@ -77,31 +121,33 @@ export namespace AutoMoviePhysicsCordMechanics {
     readonly points: number;
   }
 
-  /** Fit an admitted line to its holds, preserving any positive stretchable length. */
-  export function fitLength(props: IFitLengthProps): IFit {
+  /**
+   * Fit a line to its holds, preserving any positive stretchable length.
+   *
+   * A length that differs from the separation of the holds by rounding alone is
+   * that separation, so the line is taut.
+   */
+  export function fitLength(
+    props: IFitLengthProps,
+  ): IAutoMovieStagingResult<IFit> {
     return fitCordLength(props);
   }
 
   /** Kilograms per metre of a cord with positive rest length. */
-  export function density({ mass, spread, length }: IDensityProps): number {
-    if (
-      !(mass >= 0) || mass === Infinity ||
-      !(spread >= 0) || spread === Infinity ||
-      !(length > 0) || length === Infinity
-    )
-      throw new RangeError("Cord mass and spread must be finite nonnegative numbers and length must be finite and positive.");
-    const value: number = (mass + spread) / length;
-    if (!(value < Infinity))
-      throw new RangeError("Cord linear mass density overflows binary64.");
-    return value;
+  export function density(
+    props: IDensityProps,
+  ): IAutoMovieStagingResult<number> {
+    return cordDensity(props);
   }
 
   /** Count particles for the caller to check before expanding the spans. */
-  export function divide(props: IDivideProps): IDivision {
+  export function divide(
+    props: IDivideProps,
+  ): IAutoMovieStagingResult<IDivision> {
     return divideCord(props);
   }
 
-  /** Inputs for bounding the vertex curvature of a hanging inextensible catenary. */
+  /** Inputs for bounding the greatest curvature of a hanging inextensible catenary between its anchors. */
   export interface ICatenaryProps {
     /** First anchor point, m. */
     readonly from: IAutoMovieVector3;
@@ -182,7 +228,8 @@ export namespace AutoMoviePhysicsCordMechanics {
     readonly curvature: number;
 
     /**
-     * Segment length `p`, m.
+     * Length along the curve that one segment replaces, `p`, m. The chord may
+     * stand for it only where the curve turns by at most half a turn within it.
      *
      * @minimum 0
      */
@@ -199,7 +246,7 @@ export namespace AutoMoviePhysicsCordMechanics {
     readonly curvature: number;
 
     /**
-     * Maximum permitted sagitta deviation `δ`, m.
+     * Maximum permitted sagitta deviation `δ`, m (`Infinity` permits any).
      *
      * @exclusiveMinimum 0
      */
@@ -251,8 +298,10 @@ export namespace AutoMoviePhysicsCordMechanics {
   }
 
   /**
-   * Upper bound on the greatest curvature of a hanging inextensible catenary,
-   * 1/m: `0` on a taut cord, `Infinity` where it hangs folded.
+   * Upper bound on the greatest curvature that a hanging inextensible catenary
+   * has between its anchors, 1/m: `0` on a taut cord, `Infinity` where it can
+   * hang folded. Its only warning is the vertical axis assumed without `gravity`,
+   * so a caller with several spans may keep the first.
    */
   export function catenaryCurvature(
     props: ICatenaryProps,
@@ -280,10 +329,10 @@ export namespace AutoMoviePhysicsCordMechanics {
   }
 
   /**
-   * Exact circular-arc sagitta `R - √(R² - (piece / 2)²)` (where
-   * `R = 1 / curvature`), bounded above by `piece / 2` when
-   * `piece * curvature >= 2`, measuring how far a polygonal chord deviates from
-   * a curve of maximum curvature `curvature`, m.
+   * Circular-arc sagitta `R - √(R² - (piece / 2)²)` (where `R = 1 / curvature`),
+   * or `piece / 2` when `piece * curvature >= 2`, measuring how far a polygonal
+   * chord deviates from a curve of maximum curvature `curvature`, m. Rounded up
+   * within the normal binary64 range.
    */
   export function chordError(
     props: IChordErrorProps,
@@ -292,9 +341,11 @@ export namespace AutoMoviePhysicsCordMechanics {
   }
 
   /**
-   * Longest exact circular-arc chord `2 √(deviation (2 / curvature - deviation))`
+   * Longest circular-arc chord `2 √(deviation (2 / curvature - deviation))`
    * (or `2 * deviation` when `deviation * curvature >= 1`) keeping sagitta
-   * deviation at or below `deviation`, m (`Infinity` when `curvature = 0`).
+   * deviation at or below `deviation`, m (`Infinity` when `curvature = 0` or
+   * `deviation = Infinity`). A piece of this length along the curve keeps it
+   * too. Rounded down within the normal binary64 range.
    */
   export function pieceLengthForDeviation(
     props: IChordPieceProps,
@@ -316,7 +367,7 @@ export namespace AutoMoviePhysicsCordMechanics {
   export function bendingFromMoments(
     props: IMomentBendingProps,
   ): IAutoMovieStagingResult<number> {
-    return transferBending(props);
+    return bendingFromMomentsModule.bendingFromMoments(props);
   }
 
   /**
@@ -327,5 +378,103 @@ export namespace AutoMoviePhysicsCordMechanics {
     props: IInPlaneBendingProps,
   ): IAutoMovieStagingResult<number> {
     return rectangularInPlaneBending(props);
+  }
+
+  /** A cord of straight pieces between two holds, and what stands on it. */
+  export interface ISpanProps {
+    /** The first hold, m. The cord turns freely in both holds. */
+    readonly from: IAutoMovieVector3;
+
+    /** The second hold in the same frame, m. */
+    readonly to: IAutoMovieVector3;
+
+    /**
+     * Unstretched length of each piece in order from the first hold, m, each above 0.
+     *
+     * @minItems 2
+     */
+    readonly lengths: readonly number[];
+
+    /**
+     * Mass of the bare cord, kg/m.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly density: number;
+
+    /**
+     * Force per unit of strain, N. `null` cannot be stretched.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly stretch: number | null;
+
+    /**
+     * Greatest resistance to bending in the plane in which it hangs, N·m². The cord is
+     * straight without a load. The places leave it out, and `strays` bounds what it changes.
+     *
+     * @minimum 0
+     */
+    readonly bend: number;
+
+    /** Gravity in the frame of the holds, m/s². It must not be zero. */
+    readonly gravity: IAutoMovieVector3;
+
+    /** What the cord carries beside its own mass, such as planks and a walker. */
+    readonly loads: readonly ISpanLoad[];
+  }
+
+  /** Something that bears on a cord by its weight alone. */
+  export interface ISpanLoad {
+    /**
+     * Its mass, kg, or `null` where nothing states it. The cord then has no answer.
+     *
+     * @minimum 0
+     */
+    readonly mass: number | null;
+
+    /**
+     * Unstretched length of the cord from the first hold to its place, m, at most that of
+     * all pieces.
+     *
+     * @minimum 0
+     */
+    readonly at: number;
+
+    /**
+     * Speed along the cord, m/s, 0 for one that stands. Whoever asks for the rest under a body
+     * whose pace is not known yet states 0 and tells what the motion leaves open.
+     */
+    readonly speed: number;
+  }
+
+  /** A cord at rest under standing loads. */
+  export interface ISettledSpan {
+    /** The first hold, the end of each piece and the second hold, m. */
+    readonly points: readonly IAutoMovieVector3[];
+
+    /** Where each load lies on its piece, in the order of the loads, m. */
+    readonly places: readonly IAutoMovieVector3[];
+
+    /**
+     * Greatest distance in any direction by which the stated `bend` can move a point of the cord
+     * from there, m, for a cord that rests at its least energy under these loads.
+     */
+    readonly strays: number;
+  }
+
+  /**
+   * Settle a cord between two holds under its own weight and loads at stated places.
+   *
+   * The answer is a rest: weights alone act, and no guide, solid or stream touches the cord.
+   * A load that moves gives the state in which it stands at its place, beside an
+   * `undecided` error for each, because the effect of the motion is not bounded. There is no
+   * state for a load without a known mass, for a cord that does not stretch and has no
+   * slack, or for one that hangs folded.
+   */
+  export function settleSpan(
+    props: ISpanProps,
+  ): IAutoMovieStagingResult<ISettledSpan, ISettledSpan | null> {
+    return settleCordSpan(props);
   }
 }

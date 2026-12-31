@@ -9,13 +9,13 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeSketch as Sketch } from "../../core/AutoMovieArchetypeSketch";
-import { AutoMovieArchetypeComb as Comb } from "./AutoMovieArchetypeComb";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeSketch } from "../../core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeComb } from "./AutoMovieArchetypeComb";
 
 test("stands a comb on its teeth and is held at its spine", () => {
-  assertObjectPart(Comb.part(), { kg: 0.015, size: [0.0035, 0.026, 0.133] });
-  readObjects({ comb: Comb.part() }, ({ site }) => {
+  assertObjectPart(AutoMovieArchetypeComb.part(), { kg: 0.015, size: [0.0035, 0.026, 0.133] });
+  readObjects({ comb: AutoMovieArchetypeComb.part() }, ({ site }) => {
     const face = site("comb", "face");
     assertTriple(face.at, [0, 0, 0.0665], "ends of the teeth");
     assertTriple(face.out, [0, -1, 0], "toward the hair");
@@ -28,7 +28,7 @@ test("stands a comb on its teeth and is held at its spine", () => {
 test("weighs a comb without the gaps between its teeth", () =>
   readObjects(
     {
-      coarse: Comb.part({
+      coarse: AutoMovieArchetypeComb.part({
         length: 0.1,
         width: 0.03,
         thickness: 0.004,
@@ -53,7 +53,7 @@ for (const count of [8, 16]) {
 
   test(`a comb draws ${count} bevels from one tooth and one contact envelope`, () => {
     const leaf = AutoMovieGeometryModel.expandPartGroups(
-      Comb.part(sizes), (error) => assert.fail(error.reason),
+      AutoMovieArchetypeComb.part(sizes), (error) => assert.fail(error.reason),
     ).uses.teeth!.part;
     assert.ok(leaf.type === "leaf");
     let forms = 0;
@@ -64,7 +64,7 @@ for (const count of [8, 16]) {
     });
     try {
       const compile = (part: IAutoMoviePartLeaf, detail: "low" | "high") =>
-        requireArchetypeFixture(compiler.model.compile(A.model("teeth", A.use(part, { detail })))).model;
+        requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePart.model("teeth", AutoMovieArchetypePart.use(part, { detail })))).model;
       const low = compile(leaf, "low");
       assert.equal(forms, 1);
       const high = compile(leaf, "high");
@@ -74,8 +74,8 @@ for (const count of [8, 16]) {
       assertNear(low.properties.mass, 925 * count * (0.002 * 0.002) * 0.02, "teeth mass");
       const explicit = compile({
         ...leaf,
-        drawing: Sketch.group<string>(Array.from({ length: count }, (_, index) => ({
-          form: Sketch.bevel<string>({ width: 0.002, height: 0.02, depth: 0.002, inset: 0.0002 }),
+        drawing: AutoMovieArchetypeSketch.group<string>(Array.from({ length: count }, (_, index) => ({
+          form: AutoMovieArchetypeSketch.bevel<string>({ width: 0.002, height: 0.02, depth: 0.002, inset: 0.0002 }),
           offset: { x: 0, y: 0, z: index * 0.004 + 0.001 - length / 2 },
         }))),
       }, "high");
@@ -98,7 +98,7 @@ for (const count of [8, 16]) {
   });
 
   test(`a measured comb shares its mass with ${count} teeth in proportion to solid stock`, () => {
-    const part = Comb.part({ ...sizes, kg: 0.01 });
+    const part = AutoMovieArchetypeComb.part({ ...sizes, kg: 0.01 });
     const teeth = AutoMovieGeometryModel.expandPartGroups(
       part, (error) => assert.fail(error.reason),
     ).uses.teeth!.part;
@@ -120,13 +120,13 @@ for (const count of [8, 16]) {
 test("a comb refuses fractional teeth before drawing even with a stated mass", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = Comb.part({ teeth: 3.5, kg: 0.01 });
+    const part = AutoMovieArchetypeComb.part({ teeth: 3.5, kg: 0.01 });
     const rejected: unknown[] = [];
     const expanded = AutoMovieGeometryModel.expandPartGroups(part, (error) => rejected.push(error.value));
     assert.deepEqual(rejected, [3.5]);
     assert.equal(Object.hasOwn(expanded.uses, "teeth"), false);
     for (const detail of ["low", "high"] as const) {
-      const result = compiler.model.compile(A.model("comb", A.use(part, { detail })));
+      const result = compiler.model.compile(AutoMovieArchetypePart.model("comb", AutoMovieArchetypePart.use(part, { detail })));
       assert.ok(!result.success);
       assert.deepEqual(
         result.errors.map(({ producer, kind, path, value }) => [producer, kind, path, value]),

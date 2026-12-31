@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 /** Share of its inertia that a line of points gets about itself, so that it has a turn. */
 const LEAST: number = 1 / 1_073_741_824;
@@ -100,7 +100,7 @@ export function dampPoints(
   const b: number = (c01 * tx + c11 * ty + c12 * tz) * invDet;
   const c: number = (c02 * tx + c12 * ty + c22 * tz) * invDet;
 
-  const kept: number = Math3.pow(1 - damping, length);
+  const kept: number = AutoMovieGeometryMath.pow(1 - damping, length);
   for (let i: number = 0; i < points.length; ++i) {
     const point: number = points[i]!;
     if (led[point]) continue;

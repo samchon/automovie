@@ -5,7 +5,7 @@ import { secondKind } from "../special-functions/ellipticIntegrals/secondKind";
 /** Recover both semi-axes with a single evaluation of the complete elliptic integral. */
 export function ovalSection(
   input: IAutoMovieModelOvalSection,
-): { across: number; along: number } {
+): { across: number; along: number; middle?: readonly [number, number] } {
   const { perimeter, ratio } = input;
   let { across, along } = input;
   if (perimeter !== undefined || ratio !== undefined) {
@@ -30,5 +30,5 @@ export function ovalSection(
     Math.max(across, along) === Infinity
   )
     throw new RangeError("An oval needs two representable positive semi-axes");
-  return { across, along };
+  return input.middle ? { across, along, middle: input.middle } : { across, along };
 }

@@ -20,6 +20,10 @@ import { stiffShape } from "../flight-timing/stiffShape";
 import { turnsOfFlight } from "../flight-timing/turnsOfFlight";
 import { placeStarts } from "../frame-moving/placeStarts";
 import { readPose } from "../frame-moving/readPose";
+import { SHORTER } from "../least-work/SHORTER";
+import { attitudeVariation } from "../least-work/attitudeVariation";
+import { curveStretch } from "../least-work/curveStretch";
+import { multiplyVariation } from "../least-work/multiplyVariation";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IMassGroup } from "../mass-leading/IMassGroup";
 import { inertiaOf } from "../mass-leading/inertiaOf";
@@ -32,7 +36,8 @@ import { struckTurnings } from "../strike-resolving/struckTurnings";
 import type { BearsTurn } from "./BearsTurn";
 import type { ITurn } from "./ITurn";
 import type { ITurnPart } from "./ITurnPart";
-import type { IUnloadedAttitudeEdge } from "./clampUnloadedAttitude";
+import type { IUnloadedAttitudeEdge } from "./IUnloadedAttitudeEdge";
+import { boundWindup } from "./boundWindup";
 import { findWindups } from "./findWindups";
 import { windRoot } from "./windRoot";
 
@@ -334,6 +339,19 @@ export function turnRoot(
         const turn: ITurn = plainly(part, second, side, () => own)!;
         return part.phase === null ? turn : windRoot(windups, second, turn);
       },
+      bound: (span, own) => {
+        const part: ITurnPart | null = partAt(parts, span.start + (span.end - span.start) / 2, "right");
+        if (part === null || span.start < part.interval.start || part.interval.end < span.end) return null;
+        const { by: rule } = part;
+        // The turn that lies on the movement so far stands, and does not change its rates.
+        const stretch: ReturnType<typeof curveStretch> = "kind" in rule ? curveStretch(rule, span) : null;
+        const turn: Float64Array | null = "kind" in rule
+          ? stretch === null ? SHORTER : attitudeVariation(stretch)
+          : own();
+        return turn === null || part.phase === null
+          ? turn
+          : windups.reduce((sum, windup) => multiplyVariation(boundWindup(windup, span), sum), turn);
+      },
     },
   };
 }
@@ -346,6 +364,16 @@ interface ITurned {
     side: AutoMovieCompilerSide,
     own: ITurn,
   ) => ITurn;
+
+  /**
+   * Bound what `read` gives over a part without a bend, or give `null` where nothing bounds it.
+   *
+   * @param own Bounds the unmodified turn over the same part.
+   */
+  readonly bound: (
+    span: IAutoMovieMotionInterval,
+    own: () => Float64Array | null,
+  ) => Float64Array | null;
 
   /** Seconds at which a flight bends. */
   readonly bends: readonly number[];
@@ -364,7 +392,7 @@ function isPositiveDefiniteInertia(inertia: Float64Array): boolean {
     number,
   ];
   const greatest: number = Math.max(xx, yy, zz);
-  if (!(greatest > 0)) return false;
+  if (greatest <= 0) return false;
   const det: number =
     xx * (yy * zz - yz * yz) +
     xy * (yz * zx - xy * zz) +

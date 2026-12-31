@@ -19,7 +19,7 @@ export function exportOutputTime(
   const words: Uint32Array = new Uint32Array(values.buffer);
   const bits: number = words[0]!;
   words[0] = bits - 1;
-  if (offset + rate * values[0]! === second) return inverse;
+  if (offset + rate * (values[0]!) === second) return inverse;
   words[0] = bits + 1;
-  return offset + rate * values[0]! === second ? inverse : candidate;
+  return offset + rate * (values[0]!) === second ? inverse : candidate;
 }

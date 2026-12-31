@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
@@ -29,7 +29,7 @@ export function declarePassengerBand({
   readonly railDiameter: number;
 }): Pick<IStandingBodies, "mounts" | "exports"> {
   const grip = (y: PartMeasure) => gripSite(
-    pitch, M.times(0.5, railDiameter), [M.times(-1, handrail), y, 0], facing("-x", "+z"),
+    pitch, MEASURE.times(0.5, railDiameter), [MEASURE.times(-1, handrail), y, 0], facing("-x", "+z"),
   );
   const tread = declareStandingBodies({
     base: "tread",
@@ -39,7 +39,7 @@ export function declarePassengerBand({
         sites: {
           [name]: padSite([width, pitch], [0, 0, 0], facing("-x", "+y")),
           leftGrip: grip(rail),
-          rightGrip: grip(M.times(-1, rail)),
+          rightGrip: grip(MEASURE.times(-1, rail)),
         },
       },
     },
@@ -48,11 +48,11 @@ export function declarePassengerBand({
     [name, "leftGrip", "rightGrip"].map((id) => [id, { use, name: id, each: "copy" as const }]),
   );
   const places = contacts("treads");
-  const band: IAutoMoviePartAssembly = A.assemble({
+  const band: IAutoMoviePartAssembly = AutoMovieArchetypePart.assemble({
     base: "comb",
     uses: {
-      comb: A.use(A.frame({ base: placedPort({ accepts: "base" }) })),
-      treads: A.use(tread, {
+      comb: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ base: placedPort({ accepts: "base" }) })),
+      treads: AutoMovieArchetypePart.use(tread, {
         course: {
           shape,
           spacing: { most: pitch },
@@ -61,7 +61,7 @@ export function declarePassengerBand({
       }),
     },
     joins: {},
-    ports: { base: A.ref("comb", "base"), ...places },
+    ports: { base: AutoMovieArchetypePart.ref("comb", "base"), ...places },
     sites: places,
     controls: { run: { channel: "run" } },
     rig: { channels: [{ id: "run", unit: "m", range: null, rest: 0 }] },
@@ -74,7 +74,7 @@ export function declarePassengerBand({
     exports: {
       ports: exported,
       sites: exported,
-      controls: { run: A.ref("carrier", "run") },
+      controls: { run: AutoMovieArchetypePart.ref("carrier", "run") },
     },
   };
 }

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeShowcase as Showcase } from "../../../models/furniture/AutoMovieArchetypeShowcase";
+import { AutoMovieArchetypeShowcase } from "../../../models/furniture/AutoMovieArchetypeShowcase";
 import { MOST_COPIES } from "../../authored-measures/MOST_COPIES";
 import { catalogueSizing } from "../../authored-measures/catalogueSizing";
 import type { IPartContact } from "../mechanism/IPartContact";
@@ -24,11 +24,11 @@ import { passedOn } from "../mechanism/passedOn";
 import { times } from "../mechanism/times";
 
 /** Declare a glass display case whose two rear panes slide past each other for the clerk. */
-export function declareShowcasePart(params: Showcase.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareShowcasePart(params: AutoMovieArchetypeShowcase.IPartParams = {}): IAutoMoviePartAssembly {
   const { model, shelves: asked = 2, mass, drawings, ...stated } = params;
   const { size, sizing } = catalogueSizing(
-    "showcase", model ?? "PW/SC482", Showcase.UNITS, Showcase.MODELS,
-    { ...stated, mass }, Showcase.REFERENCE,
+    "showcase", model ?? "PW/SC482", AutoMovieArchetypeShowcase.UNITS, AutoMovieArchetypeShowcase.MODELS,
+    { ...stated, mass }, AutoMovieArchetypeShowcase.REFERENCE,
   );
   const { length, height, depth, base, post, glass, slotHeight, slotWidth } = size;
   const x: PartMeasure = times(0.5, length);

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieVector3,
@@ -24,7 +24,7 @@ export function measureRigChain(
     placeRigSite(rig, frames, rig.ends[end]!.site).position,
   ];
   return places.slice(1).reduce(
-    (sum, place, index) => sum + V.distance(place, places[index]!),
+    (sum, place, index) => sum + AutoMovieGeometryVector3.distance(place, places[index]!),
     0,
   );
 }

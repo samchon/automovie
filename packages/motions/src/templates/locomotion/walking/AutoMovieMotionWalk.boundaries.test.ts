@@ -6,6 +6,7 @@ import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
+import { openingOf } from "../../../internal/test/openingOf";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { findStatement } from "../../../internal/test/staging/findStatement";
 import { numberOf } from "../../../internal/test/staging/numberOf";
@@ -14,14 +15,20 @@ import { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
 
 const start = { ...STAGE_START, offset: 0.15 };
 const clock = { id: "cross", from: start, body: "actor", seconds: 0.6, shared: 0.25, loads: 0.35 };
-const at = (id: string) => ({ type: "instant", id: "@Passage/" + id });
+const at = (id: string) => ({ type: "instant" as const, id: "@Passage/" + id });
 
 test.each([8, 16])("each of %i steps lifts and lands on its stated part without turning unrelated steps", (count) => {
   for (const first of ["left", "right"] as const) {
     const other = first === "left" ? "right" : "left";
     let treads = 0, trunks = 0;
+    // Each foot steps twice in a row. It leaves again with the next step, or after the two of the other one.
+    const leaves = (index: number): string | null => {
+      const next = index + (index % 2 === 0 ? 2 : 4);
+      return next > count ? null : "off" + next;
+    };
     const steps = Array.from({ length: count }, (_, index): AutoMovieMotionWalk.IStep => ({
       side: index % 4 < 2 ? first : other,
+      until: leaves(index),
       z: (index + 1) * 0.1,
       get on() {
         ++treads;
@@ -34,7 +41,7 @@ test.each([8, 16])("each of %i steps lifts and lands on its stated part without 
     }));
     const group = AutoMovieMotionWalk.walk({
       ...clock, by: "scene", on: "Sole", arms: null, lifts: 0.04, lowers: -0.03,
-      trunk: AutoMovieMotionWalk.TRUNK, steps,
+      trunk: AutoMovieMotionWalk.TRUNK, steps, opening: openingOf(first, "off1", "off3"),
     });
     assert.deepEqual([treads, trunks], [count, count]);
     const way = findStatement(group, "way", "group").statements;
@@ -53,11 +60,13 @@ test.each([8, 16])("each of %i steps lifts and lands on its stated part without 
       const swing = findStatement(group, "way/named0At" + (3 * index + 1), "goal");
       assert(swing.aim.type === "frame" && swing.aim.in.type === "aligned" && swing.aim.in.place.type === "carried");
       assert.deepEqual(swing.aim.frame, site);
-      assert.deepEqual(swing.aim.in.place.frame, facing(held(site, start)));
+      assert.deepEqual(swing.aim.in.place.frame, facing(held(site, at("begin"))));
       assert.deepEqual(swing.approach?.from, at("off" + (index + 1)));
       const plant = contacts[index + 2]!;
       assert.deepEqual(plant.b, facing(site));
       assert.deepEqual(plant.during.from, at("land" + (index + 1)));
+      const release = leaves(index);
+      assert.deepEqual(plant.during.to, release === null ? null : at(release));
     }
     const chest = goals.flatMap(({ id, aim }) => {
       if (aim.type !== "frame" || aim.frame.type !== "body" || aim.frame.frame !== "chest") return [];
@@ -79,7 +88,8 @@ test.each([8, 16])("each of %i steps lifts and lands on its stated part without 
 test.each(["left", "right"] as const)("a %s rolling step lifts the whole sole and leaves the default for the next step", (side) => {
   const group = AutoMovieMotionWalk.walk({
     ...clock, by: "scene", on: "ToePads", arms: null, lifts: 0.04,
-    steps: [{ side, z: 0.1, on: AutoMovieMotionWalk.ROLLS }, { side, z: 0.2 }],
+    steps: [{ side, z: 0.1, until: "off2", on: AutoMovieMotionWalk.ROLLS }, { side, z: 0.2, until: null }],
+    opening: openingOf(side, "off1", null),
   });
   for (const [index, part] of ["Sole", "ToePads"].entries()) {
     const { aim } = findStatement(group, "way/named0At" + (3 * index + 1), "goal");
@@ -108,7 +118,8 @@ test.each(["left", "right"] as const)("stationary heels settle together after cl
   } as const;
   const closing = AutoMovieMotionWalk.walk({
     ...gait, arms: null, settles: 0.2,
-    steps: [{ side: first, z: 0.1 }, { side: first, z: 0.2 }, { side: other, z: 0.2 }],
+    steps: [{ side: first, z: 0.1, until: "off2" }, { side: first, z: 0.2, until: null }, { side: other, z: 0.2, until: null }],
+    opening: openingOf(first, "off1", "off3"),
   });
   const heels = stationaryHeels(closing);
   assert.equal(heels.length, 4);
@@ -142,13 +153,15 @@ test.each(["left", "right"] as const)("the first %s swing and opposite support f
   const ground = shifted(onPart("platform", "top"), { x: 0.4, z: 0.2 }, rotatedBy("y", 30));
   const to = onPart("bridge", "entry");
   for (const [first, second] of [[0.5, 0.5], [0.25, 0.75]] as const) for (const deck of [ground, undefined, ground]) {
-    const marks = [{ side, to, lift: 0.05, leans: first }, { side, to: onPart("bridge", "exit"), lift: 0.05, leans: second }] as const;
+    const marks = [{ side, until: "off2", to, lift: 0.05, leans: first }, { side, until: null, to: onPart("bridge", "exit"), lift: 0.05, leans: second }] as const;
     const walk = AutoMovieMotionWalk.onMarks({
-      ...clock, stood: STAGE_START, marks, ...(deck === undefined ? {} : { ground: deck }),
+      ...clock, stood: STAGE_START, marks, opening: openingOf(side, "off1", null), ...(deck === undefined ? {} : { ground: deck }),
     });
     const original = (foot: string) => {
       const frame = facing(held(onPart("actor", foot + "Sole"), STAGE_START));
-      return deck === undefined ? frame : { type: "carried", frame, from: held(deck, STAGE_START), to: deck };
+      if (deck === undefined) return frame;
+      const support = { ...deck, shared: "@Passage/ground" };
+      return { type: "carried", frame, from: held(support, STAGE_START), to: support };
     };
     const release = findStatement(walk, "way/rootAt0", "goal");
     assert.deepEqual(release.when, { type: "moment", at: at("off1") });
@@ -177,7 +190,7 @@ test.each(["left", "right"] as const)("the loaded %s transfer only changes the l
   const transfer = (leans: number) => {
     const group = AutoMovieMotionWalk.onMarks({
       ...clock, loads: 0.4, ground, body: { id: "walker", names: { leftSole: "foot0", rightSole: "foot1" } },
-      marks: [{ side, to, lift: 0.04, leans }],
+      opening: openingOf(side, "off1", null), marks: [{ side, until: null, to, lift: 0.04, leans }],
     });
     const release = findStatement(group, "way/named0At0", "goal");
     assert(release.aim.type === "frame");
@@ -201,7 +214,8 @@ test.each(["left", "right"] as const)("the loaded %s transfer only changes the l
       assert.deepEqual(arrival.aim.hold?.[axis], { type: "held", value: 0 });
     }
     assert.deepEqual(arrival.aim.in.members.map(({ frame }) => frame), [
-      { type: "carried", frame: facing(held(bearing, start)), from: held(ground, start), to: ground }, to,
+      { type: "carried", frame: facing(held(bearing, at("begin"))), from: held(ground, at("begin")), to: ground },
+      { ...to, shared: "@Passage/mark0" },
     ]);
     assert.deepEqual(arrival.aim.in.members.map(({ weight }) => numberOf(weight)), [1 - leans, leans]);
     assert.deepEqual(findStatement(group, "way/balance1", "goal").when, { type: "interval", from: at("land1"), to: null });
@@ -219,17 +233,18 @@ test.each(["left", "right"] as const)("a turn on the %s foot keeps the carrier a
   const sign = side === "left" ? 1 : -1;
   const ground = onPart("ground", "top");
   const deck = onPart("carrier", "deck");
-  const ledge = shifted(deck, { x: sign * 0.1, z: 0.3 }, rotatedBy("y", sign * 30));
-  const exit = shifted(ground, { x: sign * 0.2, z: 0.5 });
+  const entry = shifted(deck, { x: sign * 0.1, z: 0.3 }, rotatedBy("y", sign * 30));
+  const leaving = shifted(ground, { x: sign * 0.2, z: 0.5 });
   const cut = { ...STAGE_START, offset: 1.8 };
   const walk = AutoMovieMotionWalk.onMarks({
-    ...clock, ground, until: cut,
+    ...clock, ground, until: cut, opening: openingOf(side, "off1", "off2"),
     marks: [
-      { side, to: ledge, lift: 0.05, leans: 0.5 },
-      { side: other, to: shifted(ground, { z: 0.3 }), lift: 0.05, leans: 0.5 },
-      { side, to: exit, lift: 0.06, leans: 0.5 },
+      { side, until: "off3", to: entry, lift: 0.05, leans: 0.5 },
+      { side: other, until: null, to: shifted(ground, { z: 0.3 }), lift: 0.05, leans: 0.5 },
+      { side, until: null, to: leaving, lift: 0.06, leans: 0.5 },
     ],
   });
+  const [ledge, exit] = [{ ...entry, shared: "@Passage/mark0" }, { ...leaving, shared: "@Passage/mark2" }];
   const plant = findStatement(walk, "way/touch2", "relation");
   assert.deepEqual(plant.a, ledge);
   assert.deepEqual(plant.b, facing(onPart("actor", side + "Sole")));

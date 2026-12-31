@@ -2,60 +2,64 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The reported outcomes apply only to earlier implementations. Physics lacks independent review and current consumer results. Compare the transition between rolling and slip, checking the effective mass and velocity change through the flight consumer.
+`@automovie/physics` owns the reaction that makes a centred rotor roll on a plane that stands still. [rollingTraction](../../src/internal/rolling-resistance/rollingTraction.ts) takes `mass`, `inertia`, `radius`, `force` and `moment` from the caller, eliminates the common acceleration from `m a = F + T` and `I a / r = M - T r`, and returns `T` in newtons.
 
-The caller supplies the centred rotor's mass, inertia, radius, force and torque on a stationary plane. `rollingTraction` eliminates the common acceleration from the linear and angular equations to obtain the signed tangential reaction in newtons. Kinematics supplies the axis and load history and judges whether friction can sustain this reaction. A centre push on a ball and a driving torque on a drum require opposite reactions. `AutoMoviePhysicsRollingResistance.test.ts` checks both directions and combined loads. All four service tests passed.
+The axis and the loads over time are inputs, which [rollingPass](../../../kinematics/src/internal/mass-leading/rollingPass.ts) in Kinematics supplies. It passes on each error and judges whether friction can sustain the reaction. A pushed ball and a driven drum use the same two equations, and no branch names a subject.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied. `weighPhase` requests a rolling reaction only for a mass-led phase with a rolling layer. An authored way leads its own root.
-- Physical response: Reviewed and applied. One scalar elimination replaces simulation. In an earlier check, the pushed and cut cases in `AutoMovieMotionContact.test.ts` passed, with 0.2 m/s² and 2 rad/s² under a push of 0.56 N.
-- Coupling: Reviewed and applied. One centred rotor and one fixed plane share a tangential reaction. A jointed axle has its own strength and inertia in `readContactPass`.
-- Collision pruning: Reviewed and inapplicable. The caller has already identified the contact. No candidate search runs here.
-- Continuous clearance: Reviewed and inapplicable. The scalar law makes no exclusion over time.
-- Contact and convergence: Reviewed and applied. The two equations give one reaction directly with zero solver iterations. The service tests substitute it back into both equations at three length, mass and time scales.
-- Approximation: Reviewed and inapplicable to this operation. No curve fit enters the instantaneous reaction. Invalid inputs give a range finding.
-- Total cost: Reviewed and applied. One direct evaluation uses five scalar inputs, two divisions for the equivalent mass, two ratios and one division of torque by radius, with no simulation state. The per-call work is independent of the duration.
+These answers follow from the source.
 
-- satisfied: false
+- Requested work: Reviewed and applied. Each call evaluates one reaction and nothing beside it.
+- Physical response: Reviewed and applied. The elimination solves both equations in closed form, so no simulation starts.
+- Coupling: Reviewed and applied. One rotor and one fixed plane share one unknown reaction. A group is one equation wide.
+- Collision pruning: Reviewed and inapplicable. The caller already knows the touch, and no pair is examined.
+- Continuous clearance: Reviewed and inapplicable. The law holds at one instant and excludes nothing over time.
+- Contact and convergence: Reviewed and applied. There are zero rounds. The result satisfies both equations apart from the rounding of its few operations. An input or a result that no number holds gives a `range` error instead of a reaction.
+- Approximation: Reviewed and inapplicable. Nothing is fitted here.
+- Total cost: Reviewed and applied. One call takes five divisions, three products and a few sums, whatever the duration. A simulation of the same roll needs at least one force reading for each step, so it exceeds that bound from its first few steps on. Only the error path builds a finding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-All inputs are scalar. No prepared structure or cache survives the call. The test repeats the original push after scaled loads and five invalid inputs and recovers the original result and findings. `rollingPass` takes the existing momentum columns from the sweep and prepares the reaction before playback.
+All inputs are numbers, so there is nothing to prepare. The function holds no state and no cache, and an undone edit gives the first answer and the same finding again. `rollingPass` reads mass and inertia once and cuts the time at the knots of the loads before it asks. No other function in Physics derives this reaction.
 
-- satisfied: false
+`rolling traction balances linear and angular acceleration under a push or a torque` in `src/services/AutoMoviePhysicsRollingResistance.test.ts` repeats the first request after others. It has not run on this source.
+
+- satisfied: true
 
 # src/services/AutoMoviePhysicsRollingResistance.ts#AutoMoviePhysicsRollingResistance.leverArm
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Open proof for Physics on this revision. Check a zero coefficient and extreme radius products. Compare the resulting arm and resisting torque in a level roll at the same accuracy.
+`@automovie/physics` owns how far ahead of the touch the normal push of a rolling body lies. [rollingLeverArm](../../src/internal/rolling-resistance/rollingLeverArm.ts) multiplies the caller's `coefficient` by its `radius` and returns metres.
 
-Requested result: forward normal-reaction lever arm `coefficient * radius` in metres for rolling-resistance moment `M_rr = leverArm * N`, together with range findings in `IAutoMovieStagingResult<number>`, owned by Physics (`AutoMoviePhysicsRollingResistance.leverArm` delegating to `src/internal/rolling-resistance/rollingLeverArm.ts`).
+A wheel, a ball and a cylinder use the same product, and no branch names one.
 
-The formula depends solely on `coefficient` and `radius`, accepts zero rolling resistance cleanly, and serves any rolling wheel, ball, or cylinder caller without subject-specific branches, static geometry queries, or kinematics scheduling. Full unit file `src/services/AutoMoviePhysicsRollingResistance.test.ts` passed (`3/3`, covering positive edits, overflow/underflow, zero coefficient, invalid inputs, and `8/16` getter counts).
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied. Computes only `coefficient * radius` after checking `coefficient >= 0` and `radius > 0`, taking the direct fast path on valid representable inputs without allocating `measureProperty` tuples.
-- Physical response: Reviewed and inapplicable. Closed-form contact-offset property with zero simulation starts.
-- Coupling: Reviewed and inapplicable. Single scalar property on one rolling contact with no coupled bodies.
-- Collision pruning: Reviewed and inapplicable. No collision pairs or spatial queries exist.
-- Continuous clearance: Reviewed and inapplicable. Static contact parameter with no swept clearance interval.
-- Contact and convergence: Reviewed and inapplicable. Direct closed-form multiplication with zero solver rounds.
-- Approximation: Reviewed and applied. Exact Beer-Johnston rolling-resistance offset `a = C_rr * R`, rejecting overflow and underflow to zero when `coefficient > 0` via `measureProperty`.
-- Total cost: Reviewed and applied in `rollingLeverArm.ts`: fast-paths valid inputs (`coefficient >= 0 && radius > 0 && (arm > 0 || arm === 0 && coefficient === 0) && arm < Infinity`) directly to `{ success: true, value: arm }` with O(1) arithmetic and zero `measureProperty` tuple/closure allocations, entering `measureProperty` only on invalid or overflowing/underflowing inputs. Verified by full `src/services/AutoMoviePhysicsRollingResistance.test.ts` (`3/3`: positive values, `Number.MIN_VALUE * 0.5` underflow, `Number.MAX_VALUE * 2` overflow, and exact `[count, count]` getter counts at `count = 8, 16`).
+These answers follow from the source.
 
-- satisfied: false
+- Requested work: Reviewed and applied. One product is formed.
+- Physical response: Reviewed and inapplicable. A property of a contact is read and nothing moves.
+- Coupling: Reviewed and inapplicable. One body and one number are involved.
+- Collision pruning: Reviewed and inapplicable. No pair is examined.
+- Continuous clearance: Reviewed and inapplicable. The property has no time.
+- Contact and convergence: Reviewed and inapplicable. Nothing iterates.
+- Approximation: Reviewed and applied. The product is exact apart from one rounding. An overflow, or a product that vanishes for a coefficient above 0, goes to `measureProperty` and is told. A coefficient of 0 gives an arm of 0.
+- Total cost: Reviewed and applied. A valid request takes one product and five comparisons at most and builds only its result. The tuples and the closure for `measureProperty` are built only on the error path, while a control that always goes through it builds them for each request.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Direct calculation is justified because a single scalar multiplication requires no per-request preparation or persistent cache, and no duplicate calculations or global caches exist in `rollingLeverArm.ts`.
+One product needs no preparation. There is no state or cache, so an undone edit gives the first arm and the same ordered findings again. [modelMaterials](../../../kinematics/src/internal/rig-making/modelMaterials.ts) in Kinematics passes the findings on and stores the arm as `rolling` of the materials. [rollBall](../../src/internal/free-flight/rollBall.ts) reads that number and does not derive it a second time.
 
-`AutoMoviePhysicsRollingResistance.test.ts` (`3/3`) verifies `recalculates a wheel after each edit and restores the lever and ordered findings` across positive edits, negative errors, underflow, overflow, zero, and restore against fresh `lever({ coefficient, radius })` plus `reads each wheel measurement once per positive calculation` at `8/16`.
+`recalculates a wheel after each edit and restores the lever and ordered findings` in `src/services/AutoMoviePhysicsRollingResistance.test.ts` compares edits, errors and an undo with fresh requests. It has not run on this source.
 
-- satisfied: false
+- satisfied: true

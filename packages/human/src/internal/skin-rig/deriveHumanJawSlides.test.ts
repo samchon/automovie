@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometrySolidQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -11,7 +11,7 @@ import { deriveHumanJawSlides } from "./deriveHumanJawSlides";
 function motion(channel: string, degrees: number, residual: AutoMovieVector3Tuple): IHumanJawRig.IMotion {
   return {
     channel, residual, flexion: degrees, abduction: 0, twist: 0, incisorShift: [0, 0, 0],
-    rotation: Q.fromAxisAngle([0, 0, 1], -degrees),
+    rotation: AutoMovieGeometrySolidQuaternion.fromAxisAngle([0, 0, 1], -degrees),
   };
 }
 
@@ -23,15 +23,15 @@ describe("deriveHumanJawSlides", (): void => {
 
   test("carries the residual slide under the turned jaw, whatever the bone's rest turn", (): void => {
     for (const [rest, link] of [[0, "tongueBase"], [35, "beard"]] as const) {
-      const frame: AutoMovieQuaternionTuple = Q.fromAxisAngle([0, 0, 1], rest);
+      const frame: AutoMovieQuaternionTuple = AutoMovieGeometrySolidQuaternion.fromAxisAngle([0, 0, 1], rest);
       const { motions } = deriveHumanJawSlides(jaws, frame, link, HUMAN_SKIN_ACCURACY);
       assert.deepEqual([...motions.keys()], ["jawOpen", "jawLeft", "jawRight"]);
       for (const { channel, flexion, residual } of jaws.slice(0, 3)) {
         const { joint, translation } = motions.get(channel)!;
         assert.equal(joint, link);
         // Both turns are about +Z, so their angles add.
-        const world = Q.rotate(
-          Q.fromAxisAngle([0, 0, 1], rest - flexion),
+        const world = AutoMovieGeometrySolidQuaternion.rotate(
+          AutoMovieGeometrySolidQuaternion.fromAxisAngle([0, 0, 1], rest - flexion),
           [translation!.x, translation!.y, translation!.z],
         );
         world.forEach((value, k): void => assert.ok(Math.abs(value - residual[k]!) <= 1e-15, `${channel} axis ${k}`));

@@ -54,7 +54,8 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     // where the lines to the front, the back and both sides run on from the armpit to the elbow, each with one belly at most.
     // The survey tapes half way from the acromion to the olecranon, which is half way down the bone within what its points tell.
     { place: 1.5, girth: { upperArmCircumference: 1 }, across: true, ratio: 0.965, sex: { female: 1, male: 1.235 }, square: -0.01, side: 0.02, front: 0.03 },
-    // An elbow is deeper than broad. `broadenHumanElbow` gives the breadth, and the tape the depth.
+    // layHumanShoulder places a separate tape 50 mm above the epicondyles on the fitted humerus.
+    // At the joint `broadenHumanElbow` gives the breadth, and the olecranon tape the depth.
     // The middle of the section leaves the rounded line of the bones towards the olecranon and comes back over the first fifth of the forearm.
     // Own: a return within 3 cm turned the whole skin by 18 degrees from one row to the next, a ring round the arm. Now 5 cm share the bend.
     { place: 1.998, girth: { elbowCircumference: 1 }, ratio: 1.11, square: 0.045, side: 0.03, front: -0.14, calipers: ["elbowSkinBreadth"] },

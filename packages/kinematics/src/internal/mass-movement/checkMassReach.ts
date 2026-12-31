@@ -1,15 +1,15 @@
 import {
-  AutoMovieGeometryBernsteinSubdivision64 as Bernstein,
+  AutoMovieGeometryBernsteinSubdivision64,
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieStagedCurve,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieKinematicsMassMovement as Movement } from "../../services/AutoMovieKinematicsMassMovement";
+import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { IMassWorld } from "./IMassWorld";
 import { cutVectorTerms } from "./cutVectorTerms";
 import { listCurveKnots } from "./listCurveKnots";
@@ -23,7 +23,7 @@ import { listCurveKnots } from "./listCurveKnots";
  */
 export function checkMassReach(
   centre: IAutoMovieStagedCurve,
-  { middle, fixed, span }: Movement.IReach,
+  { middle, fixed, span }: AutoMovieKinematicsMassMovement.IReach,
   { frame, tolerance, near }: Pick<IMassWorld, "frame" | "tolerance" | "near">,
 ): number | undefined {
   const limit = span + tolerance;
@@ -31,7 +31,7 @@ export function checkMassReach(
   const from = times[0]!;
   const to = times[times.length - 1]!;
   const knots = listCurveKnots(middle, from, to);
-  const control = (v: Vector): AutoMovieVector3Tuple =>
+  const control = (v: IAutoMovieVector3): AutoMovieVector3Tuple =>
     fixed ? [v.x, v.y, v.z] : [0, frame.enter(v).y, 0];
   let next = 0;
   let begin = from;
@@ -41,15 +41,15 @@ export function checkMassReach(
     if (end === times[i]) ++i;
     const a = cutVectorTerms(centre, { begin, end });
     const b = cutVectorTerms(middle, { begin, end });
-    const p = V.subtract(a[0]!, b[0]!);
-    const q = V.subtract(a[1]!, b[1]!);
-    const r = V.subtract(a[2]!, b[2]!);
-    const s = V.subtract(a[3]!, b[3]!);
+    const p = AutoMovieGeometryVector3.subtract(a[0]!, b[0]!);
+    const q = AutoMovieGeometryVector3.subtract(a[1]!, b[1]!);
+    const r = AutoMovieGeometryVector3.subtract(a[2]!, b[2]!);
+    const s = AutoMovieGeometryVector3.subtract(a[3]!, b[3]!);
     const open = visit([
       control(p),
-      control(V.addScaled(p, q, 1 / 3)),
-      control(V.addScaled(V.addScaled(p, q, 2 / 3), r, 1 / 3)),
-      control(V.add(p, V.add(q, V.add(r, s)))),
+      control(AutoMovieGeometryVector3.addScaled(p, q, 1 / 3)),
+      control(AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.addScaled(p, q, 2 / 3), r, 1 / 3)),
+      control(AutoMovieGeometryVector3.add(p, AutoMovieGeometryVector3.add(q, AutoMovieGeometryVector3.add(r, s)))),
     ], begin, end);
     if (open !== undefined) return open;
     begin = end;
@@ -62,7 +62,7 @@ export function checkMassReach(
     if (!outside(points[1]!) && !outside(points[2]!)) return undefined;
     const mid = left + (right - left) / 2;
     if (mid === left || mid === right || right - left <= near) return mid;
-    const [before, after] = Bernstein.split(points, 0.5);
+    const [before, after] = AutoMovieGeometryBernsteinSubdivision64.split(points, 0.5);
     return visit(before, left, mid) ?? visit(after, mid, right);
   }
 

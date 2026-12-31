@@ -1,9 +1,9 @@
 import {
   AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometryMath,
-  AutoMovieGeometryMeshInspectionOperations as Inspection,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   IAutoMovieImplicitRegion,
@@ -35,6 +35,7 @@ import { HUMAN_CONTACT_WORK } from "./HUMAN_CONTACT_WORK";
 import type { IHumanContactBakeContext } from "./IHumanContactBakeContext";
 import type { IHumanContactBakeJob } from "./IHumanContactBakeJob";
 import type { IHumanContactFieldTask } from "./IHumanContactFieldTask";
+import type { IHumanContactMiss } from "./IHumanContactMiss";
 import type { IHumanContactSampleRequest } from "./IHumanContactSampleRequest";
 import type { IHumanContactSampleResult } from "./IHumanContactSampleResult";
 import type { IHumanImplicitContact } from "./IHumanImplicitContact";
@@ -58,9 +59,10 @@ import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
  * needs no field: both limbs lie flat on the plane that halves the angle
  * (`createHumanContactBakeEvaluator`).
  * Every other contact depends on more than one angle and is resolved per pose.
- * Each baked contact is sampled from rest to the end of each side on which the
- * joint folds, until linear interpolation between samples stays within half the clearance, so that
- * it carries neither side across the crease.
+ * For each direction of flexion, compare the interpolated correction with the
+ * sampled corrections and the onset estimate. The limit is half the clearance.
+ * No speed bound is known for the full correction, so the error at other angles
+ * remains unknown.
  *
  * @param input.mesh The body mesh, skinned, with its rest normals and the
  *   targets preparation gave it so far.
@@ -72,7 +74,8 @@ import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
  * @param input.onProgress Reports entry to region selection, field fitting,
  *   each joint's binding and baking, then selection of dynamic pairs.
  * @returns The contact to store on the mesh, null when no pair has fields,
- *   and the baked targets to append to the mesh's.
+ *   and the baked targets to append to the mesh's. `missed` lists spans with no interior
+ *   sample or a sampled or estimated error above half the clearance at the sample limit.
  */
 export function prepareHumanImplicitContact(input: {
   mesh: IAutoMovieMesh;
@@ -105,7 +108,7 @@ export function prepareHumanImplicitContact(input: {
   // triangle by its area, so they turn with the diagonal that splits a flat
   // face. A corner's angle is the same under every split (Thurmer and Wuthrich
   // 1998, "Computing vertex normals from polygonal facets").
-  const normals: Float64Array = Inspection.computeAngleWeightedVertexNormals({
+  const normals: Float64Array = AutoMovieGeometryMeshInspectionOperations.computeAngleWeightedVertexNormals({
     vertices: positionsF64,
     triangles: Uint32Array.from(triangles),
   }).normals;
@@ -366,7 +369,7 @@ export function prepareHumanImplicitContact(input: {
       const parent: string | null | undefined = parents.get(child);
       if (parent === undefined || parent === null || !movingBones.has(parent)) continue;
       const at: IAutoMovieVector3 = restOf(parent).worldPosition;
-      const way: number = V.distance([position.x, position.y, position.z], [at.x, at.y, at.z]);
+      const way: number = AutoMovieGeometrySolidVector.distance([position.x, position.y, position.z], [at.x, at.y, at.z]);
       if (way > (farthestChild.get(parent)?.way ?? 0))
         farthestChild.set(parent, { way, position });
     }
@@ -495,6 +498,7 @@ export function prepareHumanImplicitContact(input: {
     jobs: activeJobs,
   };
 
+  const tolerance: number = clearance / 2;
   // A step asks for every joint at once, so it holds enough for each thread.
   for (const { bone } of jobs) {
     input.onProgress?.(`bind.${bone}`);
@@ -513,7 +517,7 @@ export function prepareHumanImplicitContact(input: {
           ): AutoMovieGeometryImplicitSkinning.IInBetweenSpec => ({
             from,
             to,
-            tolerance: clearance / 2,
+            tolerance,
             limit: SAMPLES,
           })),
           (requests): IHumanContactSampleResult[] =>
@@ -564,6 +568,16 @@ export function prepareHumanImplicitContact(input: {
       );
   }
 
+  // A knot that moves nothing makes no target, but the span after it can still be off.
+  const missed: IHumanContactMiss[] = jobs.flatMap(({ bone }, index): IHumanContactMiss[] => {
+    const kept: IBakedSample[] = keptByJob[index]!;
+    return kept.flatMap((sample, k): IHumanContactMiss[] =>
+      sample.missed === undefined
+        ? []
+        : [{ bone, from: sample.angle, to: kept[k + 1]!.angle, distance: sample.missed, tolerance }],
+    );
+  });
+
   // A shift counts by the whole steps in which the skin stores it.
   const steps: number = skinShapeSteps("positions");
   const stored = (shift: number): number => Math.round(shift * steps) / steps;
@@ -609,6 +623,7 @@ export function prepareHumanImplicitContact(input: {
   return {
     contact: resolved.length === 0 ? null : { ...base, pairs: resolved },
     targets,
+    ...(missed.length > 0 && { missed }),
   };
 
   /** Join one kind of work, in several threads where the caller gives them. */
@@ -882,7 +897,15 @@ function reflectImplicitRegion(
     betas[i + 2] = -source.betas[i + 2]!;
   }
   const b = source.bounds;
+  const segment = source.fit?.segment;
+  const fit: IAutoMovieImplicitRegion.IFit | undefined = source.fit && {
+    ...source.fit,
+    joined: [...source.fit.joined],
+    // Segment endpoints keep their joint order. Only box extrema swap.
+    segment: segment ? [segment[0]!, segment[1]!, -segment[2]!, segment[3]!, segment[4]!, -segment[5]!] : null,
+  };
   return {
+    ...(fit && { fit }),
     centres,
     alphas: Array.from(source.alphas),
     betas,
@@ -891,14 +914,17 @@ function reflectImplicitRegion(
   };
 }
 
-/** Reflect a sparse baked hinge sample across the sagittal plane, preserving strictly ascending vertex order. */
+/**
+ * Reflect a sparse baked hinge sample across the sagittal plane, preserving strictly ascending
+ * vertex order. Its angle and sampled error are those of the other side.
+ */
 function reflectBakedSample(
   sample: AutoMovieGeometryImplicitSkinning.IInBetweenSample,
   partners: Int32Array,
 ): AutoMovieGeometryImplicitSkinning.IInBetweenSample {
   const count: number = sample.vertices.length;
   if (count === 0)
-    return { angle: sample.angle, vertices: new Int32Array(0), shifts: new Float64Array(0) };
+    return { ...sample, vertices: new Int32Array(0), shifts: new Float64Array(0) };
   const across: Int32Array = new Int32Array(count);
   const order: number[] = new Array<number>(count);
   for (let i: number = 0; i < count; ++i) {
@@ -917,7 +943,7 @@ function reflectBakedSample(
     shifts[dst + 1] = sample.shifts[src + 1]!;
     shifts[dst + 2] = -sample.shifts[src + 2]!;
   }
-  return { angle: sample.angle, vertices, shifts };
+  return { ...sample, vertices, shifts };
 }
 
 /** Whether every skin fold patch and its driving swings have an exact sagittal mirror. */
@@ -940,13 +966,13 @@ function mirroredCorrectiveFolds(
     if (!boneA || !boneB || !parentA || !parentB) return false;
     return (
       isSagittalMirrorVec(
-        Q.rotateVector(boneA.worldRotation, a.axis),
-        Q.rotateVector(boneB.worldRotation, b.axis),
+        AutoMovieGeometryQuaternion.rotateVector(boneA.worldRotation, a.axis),
+        AutoMovieGeometryQuaternion.rotateVector(boneB.worldRotation, b.axis),
         tol,
       ) &&
       isSagittalMirrorVec(
-        Q.rotateVector(parentA.worldRotation, a.toward),
-        Q.rotateVector(parentB.worldRotation, b.toward),
+        AutoMovieGeometryQuaternion.rotateVector(parentA.worldRotation, a.toward),
+        AutoMovieGeometryQuaternion.rotateVector(parentB.worldRotation, b.toward),
         tol,
       )
     );
@@ -984,7 +1010,7 @@ function mirroredRelativePose(
   const deltaOf = (
     r: IAutoMovieResolvedBone,
     p: IAutoMovieResolvedBone,
-  ): IAutoMovieQuaternion => Q.multiply(p.worldRotation, Q.inverse(r.worldRotation));
+  ): IAutoMovieQuaternion => AutoMovieGeometryQuaternion.multiply(p.worldRotation, AutoMovieGeometryQuaternion.inverse(r.worldRotation));
   const isIdentity = (q: IAutoMovieQuaternion): boolean =>
     Math.abs(q.x) <= 1e-6 && Math.abs(q.y) <= 1e-6 && Math.abs(q.z) <= 1e-6;
   const movedBones: Set<string> = new Set();
@@ -1002,13 +1028,13 @@ function mirroredRelativePose(
     const deltaB: IAutoMovieQuaternion = deltaOf(restB, bonesB[mi]!);
     const movedA: boolean =
       !isIdentity(deltaA) ||
-      V.distance(
+      AutoMovieGeometrySolidVector.distance(
         [restA.worldPosition.x, restA.worldPosition.y, restA.worldPosition.z],
         [bonesA[i]!.worldPosition.x, bonesA[i]!.worldPosition.y, bonesA[i]!.worldPosition.z],
       ) > 1e-6;
     const movedB: boolean =
       !isIdentity(deltaB) ||
-      V.distance(
+      AutoMovieGeometrySolidVector.distance(
         [restB.worldPosition.x, restB.worldPosition.y, restB.worldPosition.z],
         [bonesB[mi]!.worldPosition.x, bonesB[mi]!.worldPosition.y, bonesB[mi]!.worldPosition.z],
       ) > 1e-6;

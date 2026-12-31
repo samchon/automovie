@@ -36,7 +36,7 @@ export function contentProduct(
       return modelDrivers(ask.content);
     case "moment": {
       const size: number = length(ask.demand.direction);
-      if (!(Math.abs(size - 1) <= UNIT_TOLERANCE)) issues.warnings.push({
+      if (Math.abs(size - 1) > UNIT_TOLERANCE) issues.warnings.push({
         ...familyFinding("model.product", "range", ["direction"], size,
           "The direction of an axis has length one, so this one is taken at that length.", "Give a direction of length one."),
         severity: "warning",

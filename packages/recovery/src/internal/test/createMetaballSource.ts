@@ -1,7 +1,7 @@
 import type {
-  AutoMovieVector3Tuple as Point,
+  AutoMovieVector3Tuple,
 } from "@automovie/interface";
-import type { IAutoMovieRecoveryMetaball as Artifact } from "../contracts";
+import type { IAutoMovieRecoveryMetaball } from "../contracts";
 
 /**
  * Independently tessellate an octahedral sphere or the star-shaped
@@ -11,27 +11,27 @@ export function createMetaballSource(
   radius: number = 50,
   x: number = 0,
   pair: boolean = false,
-): Artifact.ISource {
-  const directions: Point[] = [
+): IAutoMovieRecoveryMetaball.ISource {
+  const directions: AutoMovieVector3Tuple[] = [
     [1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1],
   ];
-  let triangles: Point[] = [];
+  let triangles: AutoMovieVector3Tuple[] = [];
   for (let i: number = 0; i < 4; ++i)
     triangles.push([4, i, (i + 1) % 4], [5, (i + 1) % 4, i]);
   const cache: Map<string, number> = new Map();
   function midpoint(a: number, b: number): number {
     const key: string = Math.min(a, b) + "," + Math.max(a, b);
     if (cache.has(key)) return cache.get(key)!;
-    const p: Point = directions[a]!;
-    const q: Point = directions[b]!;
-    const v: Point = [p[0] + q[0], p[1] + q[1], p[2] + q[2]];
+    const p: AutoMovieVector3Tuple = directions[a]!;
+    const q: AutoMovieVector3Tuple = directions[b]!;
+    const v: AutoMovieVector3Tuple = [p[0] + q[0], p[1] + q[1], p[2] + q[2]];
     const m: number = Math.hypot(...v);
     const id: number = directions.push([v[0] / m, v[1] / m, v[2] / m]) - 1;
     cache.set(key, id);
     return id;
   }
   for (let k: number = 0; k < 2; ++k) {
-    const divided: Point[] = [];
+    const divided: AutoMovieVector3Tuple[] = [];
     for (const [a, b, c] of triangles) {
       const u: number = midpoint(a, b);
       const v: number = midpoint(b, c);
@@ -40,7 +40,7 @@ export function createMetaballSource(
     }
     triangles = divided;
   }
-  const vertices: Point[] = directions.map(([a, b, c]): Point => {
+  const vertices: AutoMovieVector3Tuple[] = directions.map(([a, b, c]): AutoMovieVector3Tuple => {
     let r: number = radius;
     if (pair) {
       let lo: number = 0;

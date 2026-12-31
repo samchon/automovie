@@ -3,8 +3,10 @@ import type {
   IAutoMovieRigRange,
 } from "@automovie/interface";
 
-import { firstRigRowAbove, readRigRow } from "./readRigRow";
-import { readRows, rigRowTurn } from "./readRows";
+import { firstRigRowAbove } from "./firstRigRowAbove";
+import { readRigRow } from "./readRigRow";
+import { readRows } from "./readRows";
+import { rigRowTurn } from "./rigRowTurn";
 
 /** Bound the value of a table of two columns over an interval of its argument. */
 export function boundRows(

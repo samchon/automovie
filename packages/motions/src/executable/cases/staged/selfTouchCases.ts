@@ -15,7 +15,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { fingerBends } from "./fingerBends";
 import { handAt } from "./handAt";
@@ -99,7 +99,7 @@ function kiss(name: string, side: AutoMovieBodySide, to: Pick<handAt.IPlace, "ou
         returns: { end: palm, target: held(palm, STAGE_START), arrives: back, stance: UNSTATED },
       }),
       playRows("wears", 0.3, [[0, none], [arrives, first], [dwell, first], [moves, second], [stays, second], [back, none]]),
-      seen.moved(`${other}Palm`, STAGE_START.id, "kiss/contact", { most: limbs.arm(0.086) }),
+      bodySeen.moved(`${other}Palm`, STAGE_START.id, "kiss/contact", { most: limbs.arm(0.086) }),
     ];
   });
 }
@@ -115,7 +115,7 @@ function strokes(): readonly IStagedCase[] {
 /** The face is struck, pinched or buried. */
 function faces(): readonly IStagedCase[] {
   const struck: playRows.IShown = { "head.flexion": 12, ...FACES.exasperated };
-  const sinks = seen.moved("crown", STAGE_START.id, "gesture/shown", { most: limbs.leg(-0.022) }, AXES.up);
+  const sinks = bodySeen.moved("crown", STAGE_START.id, "gesture/shown", { most: limbs.leg(-0.022) }, AXES.up);
   return [
     signCase("gesture-facepalm", "handOverFace"),
     // The palm is dragged from the forehead over the nose to the mouth.

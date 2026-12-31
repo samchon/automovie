@@ -1,4 +1,4 @@
-import { HUMAN_HAIR_WAYS as WAYS } from "./HUMAN_HAIR_WAYS";
+import { HUMAN_HAIR_WAYS } from "./HUMAN_HAIR_WAYS";
 import type { IHumanHairLead } from "./IHumanHairLead";
 
 /**
@@ -25,7 +25,7 @@ export function opposeHumanHairWays(
 }
 
 /** A quarter of the way, over which its first direction is read. */
-const AWAY: number = 4 * Math.floor((WAYS - 1) / 4);
+const AWAY: number = 4 * Math.floor((HUMAN_HAIR_WAYS - 1) / 4);
 
 /** ESTIMATE: cosine of the angle from which two ways are opposed, 120 degrees. */
 const OPPOSED: number = -0.5;

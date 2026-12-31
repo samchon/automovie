@@ -1,6 +1,6 @@
 import type { IAutoMoviePartUse } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -22,7 +22,7 @@ export function aidHandle(
     return {
       components: {
         handle: {
-          part: "part" in handle ? handle : A.use(handle),
+          part: "part" in handle ? handle : AutoMovieArchetypePart.use(handle),
           at,
           turn,
           sites: { grip: "grip" },

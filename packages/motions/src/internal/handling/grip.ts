@@ -10,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionBend } from "../../primitives/act/IAutoMovieMotionBend";
 import type { IAutoMovieMotionJoin } from "../../primitives/act/IAutoMovieMotionJoin";
 import type { AutoMovieMotionClosing } from "../../primitives/closing/AutoMovieMotionClosing";
@@ -27,7 +28,7 @@ import { bounded } from "../statement/bounded";
 import { leaning } from "../statement/leaning";
 import { sharedNumber } from "../statement/sharedNumber";
 import { FINGERS } from "../whole-body/FINGERS";
-import type { IFingers as Fingers } from "../whole-body/IFingers";
+import type * as iFingers from "../whole-body/IFingers";
 import { limbsOf } from "../whole-body/limbsOf";
 import { outOf } from "../whole-body/outOf";
 import { sized } from "../whole-body/sized";
@@ -48,16 +49,16 @@ export namespace grip {
   }
 
   /** A hand round a bar, a handle or a rail, whose length runs along the `+X` of its site. */
-  export interface IBar extends IHand {
+  export interface IBar<Quantity extends IAutoMovieStagingNumber = number> extends IHand {
     readonly on: IAutoMovieFrameReference;
-    readonly radius: number;
-    readonly x?: number;
-    readonly turn?: number;
+    readonly radius: Quantity;
+    readonly x?: Quantity;
+    readonly turn?: Quantity;
     readonly hold?: "free" | "firm";
   }
 
   /** The hand round a bar as two frames that agree. `a` belongs to the thing and `b` to the hand. */
-  export function bar(props: IBar): IAutoMovieMotionJoin {
+  export function bar(props: IBar<IAutoMovieStagingNumber>): IAutoMovieMotionJoin {
     return {
       a: placeOf(props),
       b: AutoMovieMotionFrame.facing(closedOn(props)),
@@ -67,7 +68,7 @@ export namespace grip {
 
   /** The hand round a bar as a contact of `AutoMovieMotionPassage.course`, which lets both sites face each other itself. */
   export function barTouch(
-    props: IBar,
+    props: IBar<IAutoMovieStagingNumber>,
     span: Pick<IContact, "from" | "to" | "sets">,
   ): IContact {
     return {
@@ -118,10 +119,10 @@ export namespace grip {
   }
 
   /** Degrees of the three joints from the hand to the tip, and the spread of the first one. */
-  export type IDigit = Fingers.IDigit;
+  export type IDigit<Quantity extends IAutoMovieStagingNumber = number> = iFingers.IFingers.IDigit<Quantity>;
 
   /** The digits by their names. */
-  export type IFingers = Fingers;
+  export type IFingers<Quantity extends IAutoMovieStagingNumber = number> = iFingers.IFingers<Quantity>;
 
   /** A shape that a hand often takes. */
   export type Shape = keyof typeof FINGERS;
@@ -129,7 +130,7 @@ export namespace grip {
   /** The digits of a hand bent so. One that is not named is left open. */
   export function bends(
     { body, side }: IHand,
-    fingers: IFingers,
+    fingers: IFingers<IAutoMovieStagingNumber>,
   ): readonly IAutoMovieMotionBend[] {
     return Object.entries(fingers).flatMap(
       ([digit, [base, middle, end, spread]]) => {
@@ -139,7 +140,7 @@ export namespace grip {
         const bend = (
           joint: string,
           axis: string,
-          value: number,
+          value: IAutoMovieStagingNumber,
         ): IAutoMovieMotionBend => ({
           coordinate: bodyOf.joint(body, `${side}${digit}${joint}`, axis),
           value,
@@ -282,7 +283,7 @@ export namespace grip {
   /** A number of lengths of the arm, for the places of a hand, so that they fit every body. */
   export function arm(
     body: IAutoMovieMotionBody,
-    share: number,
+    share: IAutoMovieStagingNumber,
   ): sized.ILength {
     return limbsOf(body).arm(share);
   }
@@ -290,7 +291,7 @@ export namespace grip {
   /** A hand that goes back to where it was. */
   export interface IHome extends IHand {
     readonly stood: IAutoMovieInstantReference;
-    readonly arrives: number | IAutoMovieInstantReference;
+    readonly arrives: AutoMovieMotionWhen;
   }
 
   /** The palm of a body that stands still goes back to where it hung at a moment. */
@@ -302,7 +303,7 @@ export namespace grip {
   }
 }
 
-function placeOf({ on, x = 0, turn = 0 }: grip.IBar): IAutoMovieFrameReference {
+function placeOf({ on, x = 0, turn = 0 }: grip.IBar<IAutoMovieStagingNumber>): IAutoMovieFrameReference {
   return AutoMovieMotionFrame.beside(on, { x }, leaning({ yaw: turn }));
 }
 
@@ -310,7 +311,7 @@ function placeOf({ on, x = 0, turn = 0 }: grip.IBar): IAutoMovieFrameReference {
  * The axis of the bar as a hand that grips a cylinder has it: a few millimetres behind the knuckles,
  * and oblique, further from the roots of the fingers at the little one than at the index.
  */
-function closedOn({ body, side, radius }: grip.IBar): IAutoMovieFrameReference {
+function closedOn({ body, side, radius }: grip.IBar<IAutoMovieStagingNumber>): IAutoMovieFrameReference {
   return AutoMovieMotionFrame.beside(
     AutoMovieMotionFrame.on(body, `${side}Palm`),
     {

@@ -29,11 +29,15 @@ import type { IDatabase } from "./IDatabase";
 import type { IRecord } from "./IRecord";
 import type { ISourcePin } from "./ISourcePin";
 import { createDatabase } from "./createDatabase";
+import { forgetOwners } from "./forgetOwners";
+import { indexOwners } from "./indexOwners";
 import type { DeclarationKinds } from "./inputs/DeclarationKinds";
 import type { IDeclarationKind } from "./inputs/IDeclarationKind";
 import { collectionKey } from "./inputs/collectionKey";
 import { keepOwned } from "./keepOwned";
+import { keepReached } from "./keepReached";
 import { keepResult } from "./keepResult";
+import { scopeHolds } from "./scopeHolds";
 
 test.each([0, 1, Infinity])("a refused mutable edit targets the original name and leaves its pins intact at %s bytes", (capacity) => {
   const db = createDatabase({ capacity });
@@ -385,6 +389,159 @@ test.each([16, 32])("an inline edit keeps unchanged fields and bounds comparison
   db.close();
 });
 
+test.each([4, 8])("owner proofs charge %i records through rejection, publication and replacement", (count) => {
+  const trial = AutoMovieCompiler.createJobTrial();
+  const db = createDatabase({ trial: () => trial });
+  try {
+    const roots = Array.from({ length: count }, (_, i) => sequence(String(i), "first"));
+    assert.ok(db.submit("", roots).success);
+    const label = query(db, "owner-label", (context, id) => context.member("sequence", id)?.field("name")?.value);
+    const ask = () => read(db, (context) => roots.map(({ id }) => label(context, id)));
+    assert.deepEqual(ask(), roots.map(() => "first"));
+    const { store } = db;
+    const forest = db.snapshot("")!;
+    const rows = [...store.records.values()];
+    assert.equal(rows.length, count);
+    const members = rows.flatMap((row) => row.scope!.members);
+    assert.equal(members.length, count);
+    const scope = { members, collections: [], children: [] };
+    read(db, () => {
+      const original = store.bytes;
+      const before = trial.usage();
+      assert.ok(scopeHolds(store, scope, forest));
+      assert.equal(trial.usage().spent.dependencies - before.spent.dependencies, count);
+      assert.throws(() => keepReached(store, () => {
+        assert.equal(trial.usage().live, before.live + 8 * count);
+        throw new Error("interrupted selection");
+      }, () => assert.fail("a record was retired")), /interrupted selection/u);
+      assert.equal(trial.usage().live, before.live);
+      // Three references plus the record, order, incoming count and pending capacity.
+      const base = 24 + 40 * count;
+      const rejected = trial.usage();
+      let misses = 0;
+      indexOwners(store, () => {
+        ++misses;
+        return [];
+      });
+      assert.equal(store.ownerIndex, undefined);
+      assert.equal(misses, 1);
+      // Two pending rows cost four comparisons. Three cost six and four cost twelve.
+      assert.equal(trial.usage().spent.dependencies - rejected.spent.dependencies, count === 4 ? 2 : 4);
+      assert.equal(trial.usage().allocated - rejected.allocated, base);
+      assert.equal(trial.usage().live, rejected.live);
+      const published = trial.usage();
+      indexOwners(store, () => [forest]);
+      const edges = rows.reduce((sum, row) => sum + row.edges.length, 0);
+      // Visit each record, compare its member and subscribe to that member.
+      assert.equal(trial.usage().spent.dependencies - published.spent.dependencies, 3 * count + edges);
+      // Each distinct declaration adds one member entry and one reader.
+      const kept = base + 24 * count;
+      assert.equal(trial.usage().allocated - published.allocated, kept);
+      assert.equal(store.bytes - original, kept);
+      assert.equal(trial.usage().live, published.live);
+    });
+    const index = store.ownerIndex;
+    assert.ok(index && index.pending.size === 0);
+    assert.ok(db.submit("", { update: [sequence("0", "second")] }).success);
+    assert.deepEqual([...index.pending], [rows[0]]);
+    read(db, () => {
+      const before = trial.usage().spent.dependencies;
+      assert.equal(scopeHolds(store, scope, db.snapshot("")!), false);
+      assert.equal(trial.usage().spent.dependencies - before, 1);
+    });
+    forgetOwners(store);
+    assert.equal(store.charges.has(index), false);
+    assert.deepEqual(ask(), roots.map((_, i) => i === 0 ? "second" : "first"));
+    assert.equal(trial.usage().live, 0);
+  } finally {
+    db.close();
+  }
+});
+
+test.each([[4, 2], [8, 4], [12, 4]])("stop proving %i owners at %i pending lookups", (count, cutoff) => {
+  for (const missing of [cutoff - 1, cutoff]) {
+    const trial = AutoMovieCompiler.createJobTrial();
+    const db = createDatabase({ trial: () => trial });
+    try {
+      const ids = Array.from({ length: count }, (_, i) => String(i));
+      const present = ids.slice(missing);
+      assert.ok(db.submit("", present.map((id) => sequence(id, "present"))).success);
+      const lookup = query(db, "owner-lookup", (context, id) =>
+        context.member("sequence", id)?.field("name")?.value ?? "absent");
+      const ask = () => read(db, (context) => ids.map((id) => lookup(context, id)));
+      const expected = ids.map((_, i) => i < missing ? "absent" : "present");
+      assert.deepEqual(ask(), expected);
+      const { store } = db;
+      const rows = [...store.records.values()];
+      const forest = db.snapshot("")!;
+      assert.equal(rows.length, count);
+      read(db, () => {
+        for (const row of rows) assert.ok(scopeHolds(store, row.scope!, forest));
+        const before = trial.usage();
+        indexOwners(store, () => [forest]);
+        const after = trial.usage();
+        assert.equal(after.live, before.live);
+        if (missing === cutoff) {
+          assert.equal(store.ownerIndex, undefined);
+          // Each miss takes one candidate and one scope entry. The suffix needs no links.
+          assert.equal(after.spent.dependencies - before.spent.dependencies, 2 * missing);
+          assert.equal(after.allocated - before.allocated, 24 + 40 * count);
+        } else {
+          assert.ok(store.ownerIndex);
+          assert.deepEqual([...store.ownerIndex.pending], rows.slice(0, missing));
+        }
+      });
+      const edits = [...present].reverse().map((id) => sequence(id, "changed"));
+      assert.ok(db.submit("", { update: edits }).success);
+      assert.deepEqual(ask(), expected.map((name) => name === "absent" ? name : "changed"));
+      assert.ok(db.submit("", {
+        add: ids.slice(0, missing).map((id) => sequence(id, "present")),
+        update: present.map((id) => sequence(id, "present")),
+      }).success);
+      assert.deepEqual(ask(), ids.map(() => "present"));
+    } finally {
+      db.close();
+    }
+  }
+});
+
+test.each([8, 16])("retiring a prefix of %i rows carries only the surviving owners into the index", (count) => {
+  const trial = AutoMovieCompiler.createJobTrial();
+  const db = createDatabase({ trial: () => trial });
+  try {
+    const roots = Array.from({ length: count }, (_, i) => sequence(String(i), "first"));
+    assert.ok(db.submit("", roots).success);
+    const label = query(db, "owner-prefix", (context, id) => context.member("sequence", id)?.field("name")?.value);
+    const ask = () => read(db, (context) => roots.map(({ id }) => label(context, id)));
+    assert.deepEqual(ask(), roots.map(() => "first"));
+    const { store } = db;
+    const rows = [...store.records.values()];
+    const forest = db.snapshot("")!;
+    const last = rows.slice(-2);
+    assert.equal(rows.length, count);
+    read(db, () => {
+      const retired: IRecord[] = [];
+      const before = trial.usage();
+      keepReached(store, (row) => last.includes(row), (row) => retired.push(row), undefined, () => [forest]);
+      const after = trial.usage();
+      assert.deepEqual(retired, rows.slice(0, -2));
+      assert.deepEqual([...store.ownerIndex!.slots.keys()], last);
+      assert.equal(after.live, before.live);
+      // One selection, then at most one move and one index visit per survivor.
+      const bound = 8 * (count + 2 * last.length);
+      assert.ok(after.spent.traversed - before.spent.traversed <= bound);
+      forgetOwners(store);
+      const control = trial.usage();
+      indexOwners(store, () => [forest], rows);
+      assert.deepEqual([...store.ownerIndex!.slots.keys()], last);
+      assert.ok(8 * count + trial.usage().spent.traversed - control.spent.traversed > bound);
+    });
+    assert.deepEqual(ask(), roots.map(() => "first"));
+  } finally {
+    db.close();
+  }
+});
+
 test.each([16, 32])("owner checks share the selection of %i named rows", (count) => {
   const db = createDatabase();
   const parts = Array.from({ length: count }, (_, i) => ({ ...box().parts[0]!, id: String(i) }));
@@ -421,6 +578,88 @@ test("a pin that outlived its session is refused and brings nothing back", (): v
   assert.equal(result.errors[0]!.kind, "stale");
   assert.equal(db.store.queries.size, 0);
   pin.release();
+});
+
+test.each([8, 16])("one preparation for %i repeated scoped definitions across a conflict and undo", (count) => {
+  const { db, names } = observed();
+  const scope = [{ type: "sequence", id: "outer" }];
+  const input = (different: boolean, move: number) => ({
+    ...sequence("outer"),
+    uses: Array.from({ length: count }, (_, index) =>
+      sequence("shared", different && index === count - 1 ? "changed" : "first", {
+        file: "repeat.ts", line: move + index + 1, column: 1,
+      })),
+  });
+  function lookup(session: IDatabase) {
+    const label = query(session, "scoped.label", (context, id) =>
+      context.member("sequence", id, scope)?.field("name")?.value);
+    const run = session.bind("", []);
+    return () => run({}, (context) => ({
+      success: true,
+      value: Array.from({ length: count }, () => label(context, "shared")),
+    }));
+  }
+  const readNames = lookup(db);
+  try {
+    for (const [different, move] of [[false, 0], [false, 20], [true, 20], [false, 0]] as const) {
+      const source = input(different, move);
+      const edit = db.submit("", [source]);
+      assert.equal(edit.success, !different);
+      if (!edit.success) assert.deepEqual(edit.errors.map(({ kind, segments, sources }) =>
+        [kind, segments, sources.map(({ line }) => line)]), [
+        ["duplicate", [0, "uses", count - 1, "id"], [move + 1, move + count]],
+      ]);
+      const answer = readNames();
+      assert.deepEqual(answer.value, Array(count).fill("first"));
+      assert.equal(answer.success, !different);
+      const fresh = createDatabase();
+      try {
+        assert.equal(fresh.submit("", [structuredClone(source)]).success, !different);
+        assert.deepEqual(answer, lookup(fresh)());
+      } finally {
+        fresh.close();
+      }
+      assert.deepEqual(names, ["scoped.label"]);
+    }
+  } finally {
+    db.close();
+  }
+});
+
+test("inline copies and comparisons share the trial of the enclosing request", () => {
+  const owner = AutoMovieCompiler.createJobTrial({ traversed: 8 });
+  const peer = AutoMovieCompiler.createJobTrial();
+  let trial = owner;
+  const db = createDatabase({ trial: () => trial });
+  const local = {
+    ...sequence("outer"),
+    uses: [1, 2].map(() => ({ ...sequence("inner"), samples: Uint8Array.of(1, 2) })),
+  };
+  try {
+    const run = db.bind("", []);
+    const value = run({}, () => {
+      trial = peer;
+      const inner = run({ local }, (context) => ({
+        success: true, value: context.member("sequence", "outer")?.field("id")?.value,
+      }));
+      assert.deepEqual(inner, { success: true, value: "outer" });
+      return { success: true, value: inner.value };
+    });
+    assert.deepEqual(value, { success: true, value: "outer" });
+    const usage = owner.usage();
+    assert.equal(usage.spent.traversed, 8);
+    assert.equal(usage.exceeded, null);
+    assert.equal(usage.allocated, 4);
+    assert.equal(usage.live, 0);
+    assert.equal(peer.usage().spent.traversed, 0);
+    const invalid = { ...local, z: Symbol("invalid") };
+    const failed = run({ local: invalid }, () => assert.fail("Invalid input must stop the read"));
+    assert.ok(!failed.success);
+    assert.equal(peer.usage().allocated, 4);
+    assert.equal(peer.usage().live, 0);
+  } finally {
+    db.close();
+  }
 });
 
 test("two rows of one name are told, submitted or inline, and their declaration is read", (): void => {
@@ -506,6 +745,39 @@ test("only options that exclude each other may share an id", (): void => {
     assert.ok(!result.success);
     assert.equal(result.errors[0]!.kind, "duplicate");
   }
+});
+
+test.each([8, 16])("a session keeps the first source of %i exclusive choices through edits and undo", (count) => {
+  using compiler = new AutoMovieCompiler();
+  const model = box();
+  const rows = Array.from({ length: count }, (_, index) => ({
+    ...model.parts[0]!,
+    when: { axis: "size", option: String(index) },
+    location: { file: "choices.ts", line: index + 1, column: 1 },
+  }));
+  const clean = { ...model, parts: rows };
+  assert.ok(compiler.replace([clean]).success);
+  for (const line of [1, 101, 1]) {
+    const parts = [
+      { ...rows[0]!, location: { ...rows[0]!.location, line } },
+      ...rows.slice(1),
+      { ...rows.at(-1)!, location: { file: "end.ts", line: 13, column: 1 } },
+      { ...model.parts[0]!, location: { file: "all.ts", line: 7, column: 1 } },
+    ];
+    const edited = { ...model, parts };
+    const result = compiler.replace([edited]);
+    using fresh = new AutoMovieCompiler();
+    const cold = fresh.replace([structuredClone(edited)]);
+    assert.ok(!result.success && !cold.success);
+    assert.deepEqual(result.errors, cold.errors);
+    assert.deepEqual(result.errors.map(({ kind, segments, sources }) => [
+      kind, segments.slice(-3), sources.map((item) => [item.file, item.line]),
+    ]), [
+      ["duplicate", ["parts", count, "id"], [["choices.ts", count], ["end.ts", 13]]],
+      ["duplicate", ["parts", count + 1, "id"], [["choices.ts", line], ["all.ts", 7]]],
+    ]);
+  }
+  assert.ok(compiler.replace([clean]).success);
 });
 
 test("a kind that the session has never heard of states what it is made of", (): void => {

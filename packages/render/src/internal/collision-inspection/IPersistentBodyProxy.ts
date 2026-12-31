@@ -36,8 +36,13 @@ export interface IPersistentBodyProxy {
   reason: string | undefined;
   /** Padded least and greatest corner in the world, stated while `bounded`. */
   readonly bounds: Float64Array;
-  /** Replaced with the part. Motion reads the unpadded box at this placement. */
+  /** Outward bounds of the part's shape at any pose, kept while the shape stays the same. */
   shapeBounds?: ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapeBounds>;
+  /**
+   * World box that encloses the part's shape at its pose, rounded outward and
+   * without the padding of `bounds`. It is replaced with the part. A `bounded`
+   * proxy whose part is a shape always has it. Motion and contacts read it.
+   */
   placedBox?: IAutoMovieSubjectBox;
   /** Whether it has bounds, and so stands in the tree. */
   bounded: boolean;

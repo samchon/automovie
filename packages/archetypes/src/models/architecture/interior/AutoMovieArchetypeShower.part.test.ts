@@ -7,10 +7,10 @@ import { openPartFixture } from "../../../internal/test/archetypes/openPartFixtu
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeShower as Shower } from "./AutoMovieArchetypeShower";
+import { AutoMovieArchetypeShower } from "./AutoMovieArchetypeShower";
 
 test("puts the valve and the head of a shower across from its seat", (): void =>
-  readPart(Shower.part(), (shower) => {
+  readPart(AutoMovieArchetypeShower.part(), (shower) => {
     shower.spans([-0.5075, 0, 0], [0.5075, 2, 0.965]);
     assert.ok(Math.abs(shower.weigh().mass - 85) <= 1e-9);
     shower.stands("top", [0, 0.013, 0.5075], [0, 1, 0]);
@@ -35,14 +35,14 @@ test("keeps the seat and the valve of a shower within the ranges of the standard
     [0.43, 0.38, 0.965],
     [0.485, 0.405, 1.22],
   ] as const)
-    readPart(Shower.part({ seat, seatDepth, control }), (shower) => {
+    readPart(AutoMovieArchetypeShower.part({ seat, seatDepth, control }), (shower) => {
       shower.stands("seat", [0.4575 - seatDepth, 0.013 + seat, 0.47]);
       shower.stands("controlFace", [-0.4175, 0.013 + control, 0.47]);
     });
 });
 
 test("lets water run from every hole of a shower head on the declared ring", (): void => {
-  const part = Shower.part({
+  const part = AutoMovieArchetypeShower.part({
     stream: { flow: 1.5e-4, speed: 3, falls: 1.9 },
     build: { threads: 5, ring: 0.7 },
     headRadius: 0.05,
@@ -78,7 +78,7 @@ test("lets water run from every hole of a shower head on the declared ring", ():
 });
 
 test("honours custom shower sizes, mass and drawing overrides", (): void => {
-  const custom = Shower.part({
+  const custom = AutoMovieArchetypeShower.part({
     interior: 1.0,
     wall: 0.06,
     threshold: 0.02,
@@ -101,4 +101,4 @@ test("honours custom shower sizes, mass and drawing overrides", (): void => {
 });
 
 test("refuses a shower with no room left for its seat", (): void =>
-  refusePart(Shower.part({ seatGap: 1 }), /positive/));
+  refusePart(AutoMovieArchetypeShower.part({ seatGap: 1 }), /positive/));

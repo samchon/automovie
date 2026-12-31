@@ -46,6 +46,25 @@ const refuse = (reason: string) => () => ({
 });
 
 describe("A staging of which no movement comes out", (): void => {
+  test("the standing fallback charges one attempt before solving its clock", () => {
+    const events: string[] = [];
+    const base = bindPasses();
+    const failure = { orderStretches: refuse("no order") };
+    const result = compile({
+      ...failure,
+      debit(kind) { events.push(kind); },
+      onFallback() { events.push("fallback"); },
+      solveTimes(unit, props) {
+        if (unit.endsWith("/standing")) events.push("standing");
+        return base.solveTimes(unit, props);
+      },
+    });
+    assert.deepEqual(result, compile(failure));
+    const at = events.indexOf("fallback");
+    assert.equal(at, events.lastIndexOf("fallback"));
+    assert.deepEqual(events.slice(at - 1, at + 2), ["attempts", "fallback", "standing"]);
+  });
+
   test("only carried bodies point back to the actual earlier index, outside the motion digest", (): void => {
     const first = compile({ orderStretches: refuse("no order") }).compilation.motion;
     const earlier = AutoMovieKinematicsMotionPlaying.state({ motion: first, second: 2, side: "left" }).value;

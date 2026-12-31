@@ -2,6 +2,7 @@ import { AutoMovieGeometryCurve } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
 import { prepareLayers } from "../loose-simulation/prepareLayers";
+import { SPARE } from "./SPARE";
 
 /**
  * Read on how wide a disk a ball lies when it is pressed on a surface.
@@ -12,7 +13,7 @@ import { prepareLayers } from "../loose-simulation/prepareLayers";
  * sink in, nor than the ball, and a surface of which nobody knows how it gives way has none.
  *
  * @param radius Metres of the ball.
- * @returns Radius of the patch in metres, for a push in newtons.
+ * @returns Radius of the patch in metres, for a push in newtons. Pass a side to enclose a measured radius.
  * @reference Johnson, Contact Mechanics, 1985, section 4.3: a ball on an elastic foundation.
  */
 export function preparePatch(
@@ -20,6 +21,7 @@ export function preparePatch(
   radius: number,
 ): (
   press: number,
+  side?: "lower" | "upper",
 ) => number {
   if (!pressed)
     return (press) => (compliance === null ? 0 : Math.sqrt(2 * radius * Math.max(0, press) * compliance));
@@ -44,17 +46,40 @@ export function preparePatch(
     depth)) /
     3;
   // An even floor pushes back alike in every step, so the last answer mostly stands.
-  let [known, wide]: [number, number] = [0, 0];
-  return (press) => {
-    if (press === known) return wide;
-    known = press;
-    const end: number = knots.findIndex(
-      ([depth, pressure]) => pressure * areaAt(depth) >= press,
-    );
-    wide = press > 0
-      ? Math.min(radius, Math.sqrt(2 * radius * (end < 0 ? knots[knots.length - 1]![0] : depthIn(end, press))))
-      : 0;
-    return wide;
+  const cap = knots[knots.length - 1]![0];
+  let known = 0, depth = 0, wide = 0;
+  return (press, side) => {
+    if (press <= 0) return 0;
+    if (press !== known) {
+      known = press;
+      const end: number = knots.findIndex(
+        ([at, pressure]) => pressure * areaAt(at) >= press,
+      );
+      depth = end < 0 ? cap : depthIn(end, press);
+      wide = Math.min(radius, Math.sqrt(2 * radius * depth));
+    }
+    if (!side) return wide;
+    // Test the forward law independently of the accuracy of the inverse. At a vertical
+    // segment take the larger pressure for a lower depth bound and the smaller for an upper.
+    const lower = side === "lower";
+    const at = depth + (lower ? -1 : 1) * (8 * SPARE * cap);
+    const fallback = lower ? 0 : radius;
+    if (at <= 0 || at >= cap) return fallback;
+    const end = knots.findIndex(([d]) => lower ? d > at : d >= at);
+    if (end <= 0) return fallback;
+    const [[a, p], [b, q]] = [knots[end - 1]!, knots[end]!];
+    // Nonnegative interpolation weights avoid cancellation near either end.
+    const weighted = (b - at) * p + (at - a) * q;
+    const pressure = weighted / (b - a);
+    const area = areaAt(at);
+    const load = pressure * area;
+    // A relative rounding margin needs normal products. The physical cap still
+    // bounds every patch if a product underflows or overflows.
+    if (weighted < MIN_NORMAL || pressure < MIN_NORMAL || area < MIN_NORMAL ||
+        load < MIN_NORMAL || load === Infinity || 2 * radius * at < MIN_NORMAL) return fallback;
+    if (lower ? load * (1 + 4 * SPARE) <= press : load * (1 - 4 * SPARE) >= press)
+      return Math.sqrt(2 * radius * at) * (lower ? 1 - SPARE : 1 + SPARE);
+    return fallback;
   };
 
   /** Metres at which the push gets to `press` in the straight part that ends at a knot. */
@@ -74,3 +99,6 @@ export function preparePatch(
     return near + (share ?? 1) * (far - near);
   }
 }
+
+/** Smallest positive normal binary64 number. */
+const MIN_NORMAL: number = 2.2250738585072014e-308;

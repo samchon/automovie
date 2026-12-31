@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { ILooseCase } from "./ILooseCase";
@@ -17,7 +17,7 @@ export function readLost(
   const lost: Map<number, readonly number[]> = new Map();
   const states = readStartStates(start);
   if (!states) return lost;
-  const radians: number = Math3.radians(1);
+  const radians: number = AutoMovieGeometryMath.radians(1);
   for (const { part, parted } of states)
     for (const { link, values } of parted ?? []) {
       const number: number = joints.findIndex(

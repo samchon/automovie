@@ -9,6 +9,7 @@ import type { AutoMovieGeometryPopulationFormation } from "../../populationRunti
 import { prepareLerp } from "../keyframes/envelopes/prepareLerp";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { prepareFormationCueRatio } from "./prepareFormationCueRatio";
+import { prepareFormationMotionVariation } from "./prepareFormationMotionVariation";
 import { prepareFormationTiltBlend } from "./prepareFormationTiltBlend";
 import { prepareFormationVectorBlend } from "./prepareFormationVectorBlend";
 import { prepareHeldFormationSegments } from "./prepareHeldFormationSegments";
@@ -86,6 +87,7 @@ export function prepareSampleFormationMotion(
     (t: number): IAutoMovieSampledFormationMotion => sample(t).motion,
     {
       sample,
+      variation: prepareFormationMotionVariation(cues, sample, identity),
       prepareSlots: (
         design: IAutoMoviePopulationPlacement,
       ): AutoMovieGeometryPopulationFormation.IFormationSlots =>

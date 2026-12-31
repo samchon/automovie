@@ -31,11 +31,16 @@ export namespace AutoMovieMotionRun {
    */
   export const TRUNK: AutoMovieMotionWalk.ITrunk = RUN_TRUNK;
 
-  /** One footfall. Places and degrees count from where the feet stood, to the left and ahead. */
-  export interface IStep {
-    readonly x?: number;
-    readonly z: number;
-    readonly turn?: number;
+  /**
+   * One footfall. Places and degrees count from where the feet stood, to the left and ahead. A drawn
+   * place or turn has one value wherever the run uses that footfall.
+   *
+   * @template Quantity Plain numbers, or staging numbers that are drawn or read from a table.
+   */
+  export interface IStep<Quantity extends IAutoMovieStagingNumber = number> {
+    readonly x?: Quantity;
+    readonly z: Quantity;
+    readonly turn?: Quantity;
 
     /**
      * Seconds for which the foot before it bears, and seconds in the air, more than 0. A drawn number
@@ -48,7 +53,7 @@ export namespace AutoMovieMotionRun {
     readonly swings?: readonly AutoMovieBodySide[];
 
     /** How far the trunk turns on this step, where it differs from the run. `null`, no turn. */
-    readonly trunk?: AutoMovieMotionWalk.ITrunk | null;
+    readonly trunk?: AutoMovieMotionWalk.ITrunk<Quantity> | null;
   }
 
   /** How the body runs, in legs of whoever does. */
@@ -104,7 +109,7 @@ export namespace AutoMovieMotionRun {
   export interface IRun extends IForm {
     /** Who runs. */
     readonly body: IAutoMovieMotionBody;
-    readonly steps: readonly [IStep, ...IStep[]];
+    readonly steps: readonly [IStep<IAutoMovieStagingNumber>, ...IStep<IAutoMovieStagingNumber>[]];
 
     readonly by: AutoMovieMotionWalk.IBy;
 
@@ -118,9 +123,9 @@ export namespace AutoMovieMotionRun {
      * How far the trunk turns. As a foot leaves, the chest is ahead on its side, and the pelvis has
      * turned to the side of the other foot, which it keeps until that one lands. Not turned when
      * absent or `null`; pass {@link TRUNK} for the measured means. The head goes along, unless a
-     * look holds it.
+     * look holds it. A drawn turn has one value for all steps that do not state their own.
      */
-    readonly trunk?: AutoMovieMotionWalk.ITrunk | null;
+    readonly trunk?: AutoMovieMotionWalk.ITrunk<IAutoMovieStagingNumber> | null;
 
     /** Whether the heels come down at a landing too. They stay up in a sprint. The feet from which the run starts bear on their heels until the lean either way. */
     readonly heels: boolean;

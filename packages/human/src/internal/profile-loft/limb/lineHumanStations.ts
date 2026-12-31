@@ -100,12 +100,15 @@ export function lineHumanStations(
     if (!knee && below * above <= 0) return 0;
     const place = places[i]!;
     let spline: IAutoMovieNaturalCubicSpline;
-    if (split === last)
-      spline = lower ??= AutoMovieGeometryNaturalSpline.create(places, sizes);
-    else if (i < split)
-      spline = lower ??= AutoMovieGeometryNaturalSpline.create(places.slice(0, split + 1), sizes.slice(0, split + 1));
-    else
-      spline = upper ??= AutoMovieGeometryNaturalSpline.create(places.slice(split), sizes.slice(split));
+    if (split === last || i < split) {
+      lower ??= split === last
+        ? AutoMovieGeometryNaturalSpline.create(places, sizes)
+        : AutoMovieGeometryNaturalSpline.create(places.slice(0, split + 1), sizes.slice(0, split + 1));
+      spline = lower;
+    } else {
+      upper ??= AutoMovieGeometryNaturalSpline.create(places.slice(split), sizes.slice(split));
+      spline = upper;
+    }
     const natural = AutoMovieGeometryNaturalSpline.derivative(spline, place)[0];
     // Keep the incoming span monotone. The next span can descend
     // farther before turning up to the calf, but never turn early.

@@ -11,9 +11,9 @@ import type {
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import { AutoMovieGeometrySurfaceGapOperations as Surface } from "../../index";
-import { AutoMovieGeometryQuaternion as Q } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometrySurfaceGapOperations } from "../../index";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { createRandom } from "../counter-random/createRandom";
 import type { ISurfaceGap } from "./ISurfaceGap";
@@ -30,7 +30,7 @@ const STILL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const at = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
 const base = { id: "solid", material: "wood", transform: { position: at(0, 0, 0), rotation: STILL } };
 const place = (position: IAutoMovieVector3 = at(0, 0, 0), rotation: IAutoMovieQuaternion = STILL): IAutoMovieRigidTransform => ({ position, rotation });
-const about = (x: number, y: number, z: number, degrees: number): IAutoMovieQuaternion => Q.prepareAxisAngle(at(x, y, z))(degrees);
+const about = (x: number, y: number, z: number, degrees: number): IAutoMovieQuaternion => AutoMovieGeometryQuaternion.prepareAxisAngle(at(x, y, z))(degrees);
 const box = (x: number, y: number, z: number): IAutoMovieRigSolid => ({ ...base, kind: "box", halfExtents: at(x, y, z) });
 const sphere = (radius: number): IAutoMovieRigSolid => ({ ...base, kind: "sphere", radius });
 const cylinder = (halfLength: number, radius: number): IAutoMovieRigSolid => ({ ...base, kind: "cylinder", halfLength, radius });
@@ -63,13 +63,13 @@ function gap(
 ): ISurfaceGap | null {
   const one = prepare(a), two = prepare(b), out = createSurfaceGap();
   if (!readSurfaceGap(one, placeA, two, placeB, within, createSurfaceGapWorkspace([one, two]), out)) return null;
-  nearPoint(out.pointB, V.add(out.pointA, V.scale(out.normal, out.distance)));
-  near(V.length(out.normal), 1);
+  nearPoint(out.pointB, AutoMovieGeometryVector3.add(out.pointA, AutoMovieGeometryVector3.scale(out.normal, out.distance)));
+  near(AutoMovieGeometryVector3.length(out.normal), 1);
   return out;
 }
 const near = (actual: number, expected: number, tolerance: number = 1e-9): void =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not ${expected}`);
-const nearPoint = (actual: IAutoMovieVector3, expected: IAutoMovieVector3, tolerance: number = 1e-7): void => near(V.distance(actual, expected), 0, tolerance);
+const nearPoint = (actual: IAutoMovieVector3, expected: IAutoMovieVector3, tolerance: number = 1e-7): void => near(AutoMovieGeometryVector3.distance(actual, expected), 0, tolerance);
 
 const BOX = mesh([{ middle: at(0, 0, 0), half: at(0.5, 0.5, 0.5) }]);
 
@@ -81,15 +81,15 @@ function checkOffset(
   other: IAutoMovieRigidTransform = place(),
   rotation: IAutoMovieQuaternion = STILL,
 ): void {
-  const a = Surface.prepareSurfaceGap(solid);
-  const b = Surface.prepareSurfaceGap(wall);
+  const a = AutoMovieGeometrySurfaceGapOperations.prepareSurfaceGap(solid);
+  const b = AutoMovieGeometrySurfaceGapOperations.prepareSurfaceGap(wall);
   assert.ok(a.success && b.success);
-  const work = Surface.createSurfaceGapWorkspace([a.value, b.value]);
+  const work = AutoMovieGeometrySurfaceGapOperations.createSurfaceGapWorkspace([a.value, b.value]);
   for (const reverse of [false, true]) {
-    const out = Surface.createSurfaceGap();
+    const out = AutoMovieGeometrySurfaceGapOperations.createSurfaceGap();
     const read = (limit: number): boolean => reverse
-      ? Surface.readSurfaceGap(b.value, other, a.value, place(position, rotation), limit, work, out)
-      : Surface.readSurfaceGap(a.value, place(position, rotation), b.value, other, limit, work, out);
+      ? AutoMovieGeometrySurfaceGapOperations.readSurfaceGap(b.value, other, a.value, place(position, rotation), limit, work, out)
+      : AutoMovieGeometrySurfaceGapOperations.readSurfaceGap(a.value, place(position, rotation), b.value, other, limit, work, out);
     assert.ok(read(Infinity));
     assert.equal(out.distance, expected);
     assert.equal(read(0), expected < 0);
@@ -205,10 +205,10 @@ describe("readSurfaceGap", () => {
     const wall = mesh([{ middle: at(0, 0, -0.5), half: at(0.5, 0.5, 0.5) }]);
     for (const side of [1, -1])
       for (const axis of [at(0, side, 0), at(0, 0, side)]) {
-        const centre = V.add(at(0, 0, -0.5), V.scale(axis, 0.5));
+        const centre = AutoMovieGeometryVector3.add(at(0, 0, -0.5), AutoMovieGeometryVector3.scale(axis, 0.5));
         const ball = { ...base, kind: "sphere" as const, radius: d / 2, transform: place(centre) };
-        checkOffset(ball, V.scale(axis, -d), wall, -3 * d / 2);
-        checkOffset(ball, V.scale(axis, d), wall, d / 2);
+        checkOffset(ball, AutoMovieGeometryVector3.scale(axis, -d), wall, -3 * d / 2);
+        checkOffset(ball, AutoMovieGeometryVector3.scale(axis, d), wall, d / 2);
       }
     checkOffset(box(1, 1, 1), at(0, 0, 0), {
       ...base, kind: "mesh", closed: false,
@@ -518,7 +518,7 @@ describe("readSurfaceGap", () => {
     const spot = (size: number): IAutoMovieVector3 => at(between(-size, size), between(-size, size), between(-size, size));
     for (let trial = 0; trial < 60; ++trial) {
       const a = [box(0.2, 0.1, 0.15), sphere(0.2), cylinder(0.2, 0.1)][trial % 3]!;
-      const placeA = place(spot(0.9), Q.prepareAxisAngle(V.normalize(spot(1)))(between(-180, 180)));
+      const placeA = place(spot(0.9), AutoMovieGeometryQuaternion.prepareAxisAngle(AutoMovieGeometryVector3.normalize(spot(1)))(between(-180, 180)));
       const whole = gap(a, placeA, box(0.5, 0.5, 0.5), place())!, drawnBox = gap(a, placeA, BOX, place())!;
       if (whole.distance < 0) ++inside;
       if (whole.distance >= 0) {
@@ -528,7 +528,7 @@ describe("readSurfaceGap", () => {
       } else {
         // The shift does part them, so it is no shorter than the least one.
         assert.ok(drawnBox.distance <= whole.distance + 1e-7, `${drawnBox.distance} is less than ${whole.distance}`);
-        const parted = place(V.subtract(placeA.position, V.scale(drawnBox.normal, 1e-6 - drawnBox.distance)), placeA.rotation);
+        const parted = place(AutoMovieGeometryVector3.subtract(placeA.position, AutoMovieGeometryVector3.scale(drawnBox.normal, 1e-6 - drawnBox.distance)), placeA.rotation);
         assert.ok(gap(a, parted, box(0.5, 0.5, 0.5), place())!.distance > 0);
       }
     }
@@ -555,7 +555,7 @@ describe("readSurfaceGap", () => {
     const between = (low: number, high: number): number => low + (high - low) * random.float(drawn++);
     const spot = (size: number): IAutoMovieVector3 => at(between(-size, size), between(-size, size), between(-size, size));
     for (let trial = 0; trial < 60; ++trial) {
-      const placeA = place(spot(0.4), Q.prepareAxisAngle(V.normalize(spot(1)))(between(-180, 180)));
+      const placeA = place(spot(0.4), AutoMovieGeometryQuaternion.prepareAxisAngle(AutoMovieGeometryVector3.normalize(spot(1)))(between(-180, 180)));
       const work = createSurfaceGapWorkspace([one]), out = createSurfaceGap();
       let walks = 0, { mode } = work;
       Object.defineProperty(work, "mode", { get: () => mode, set: (next: typeof mode) => { mode = next; ++walks; } });
@@ -565,7 +565,7 @@ describe("readSurfaceGap", () => {
       all += walks;
       most = Math.max(most, walks);
       depth -= out.distance;
-      const free = place(V.subtract(placeA.position, V.scale(out.normal, 1e-6 - out.distance)), placeA.rotation);
+      const free = place(AutoMovieGeometryVector3.subtract(placeA.position, AutoMovieGeometryVector3.scale(out.normal, 1e-6 - out.distance)), placeA.rotation);
       const left = gap(bars, free, bars, place())!.distance;
       if (left <= 0) said.push(`round ${trial}: ${out.distance} leaves ${left}`);
     }
@@ -693,12 +693,12 @@ describe("readSurfaceGap", () => {
     const step = 1e-5;
     const still = place(at(0.1, 0.55, 0.2), about(1, 2, 3, 40));
     for (const lift of [0.3, -0.05]) {
-      const from = place(V.add(still.position, at(0, lift, 0)), still.rotation);
+      const from = place(AutoMovieGeometryVector3.add(still.position, at(0, lift, 0)), still.rotation);
       const read = gap(cylinder(0.2, 0.1), from, BOX, place())!;
       const velocity = at(0.3, -1, 0.2);
-      const after = gap(cylinder(0.2, 0.1), place(V.add(from.position, V.scale(velocity, step)), from.rotation), BOX, place())!;
+      const after = gap(cylinder(0.2, 0.1), place(AutoMovieGeometryVector3.add(from.position, AutoMovieGeometryVector3.scale(velocity, step)), from.rotation), BOX, place())!;
       // A rim of a tenth of a metre bends the gap by half the step over that radius.
-      near((after.distance - read.distance) / step, -V.dot(read.normal, velocity), 5e-4);
+      near((after.distance - read.distance) / step, -AutoMovieGeometryVector3.dot(read.normal, velocity), 5e-4);
     }
   });
 

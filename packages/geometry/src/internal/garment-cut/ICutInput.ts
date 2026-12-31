@@ -1,10 +1,12 @@
 import type {
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentSection,
+  IAutoMovieGarmentWearer,
 } from "@automovie/interface";
 
 export interface ICutInput {
   readonly garment: Omit<IAutoMovieGarmentDeclaration, "location" | "id" | "type">;
+  readonly joints?: IAutoMovieGarmentWearer["joints"];
   readonly sections: Readonly<Record<string, IAutoMovieGarmentSection>>;
   /** The wearing occurrence, independent of the subject used for drafting. */
   readonly wearing?: IWearing;

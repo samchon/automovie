@@ -1,6 +1,7 @@
 import type { IAutoMovieRetainedWorldRootComparison } from "@automovie/interface";
 
 import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
+import { isCount } from "../capture-journal/isCount";
 import { readCaptureRecordFields } from "../capture-journal/readCaptureRecordFields";
 
 /**
@@ -17,9 +18,7 @@ export function readStoredWorldRootCue(
     cue.id.trim() === "" ||
     typeof cue.shot !== "string" ||
     cue.shot.trim() === "" ||
-    typeof cue.entry !== "number" ||
-    !Number.isSafeInteger(cue.entry) ||
-    cue.entry < 0 ||
+    !isCount(cue.entry) ||
     !Array.isArray(cue.bodies) ||
     !cue.bodies.every((body: unknown): body is string => typeof body === "string") ||
     typeof cue.kind !== "string" ||

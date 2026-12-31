@@ -5,18 +5,17 @@ import type {
   IAutoMovieModelPlace,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
-  IAutoMoviePhysicalShape,
   IAutoMovieResult,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IAutoMovieGeometryModelSweep } from "../../model/IAutoMovieGeometryModelSweep";
 import { admitRigidTransform } from "../articulated-rig/admitRigidTransform";
 import { supportArea } from "../environment-runtime/supportArea";
 import { familyFinding } from "../family/familyFinding";
 import { findingSegments } from "../family/findingSegments";
 import { poseLines } from "../model-lines/poseLines";
-import { modelSweep } from "../model-sweep/modelSweep";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import { preparePhysicalShapeSpan } from "../physical-shape-reads/preparePhysicalShapeSpan";
@@ -40,6 +39,7 @@ import { modelGap } from "./modelGap";
 import { modelResult } from "./modelResult";
 import { modelSpan } from "./modelSpan";
 import { modelState } from "./modelState";
+import { modelSweepGeometry } from "./modelSweepGeometry";
 import { partSpan } from "./partSpan";
 import { poseModel } from "./poseModel";
 import { posedMesh } from "./posedMesh";
@@ -47,6 +47,8 @@ import { posedParts } from "./posedParts";
 import { posedPoint } from "./posedPoint";
 import { posedSolids } from "./posedSolids";
 import { prepareModelCores } from "./prepareModelCores";
+import { prepareShapeReads } from "./prepareShapeReads";
+import { prepareSweepSpace } from "./prepareSweepSpace";
 import { resolveModelProperties } from "./resolveModelProperties";
 import { selectModelPartIndices } from "./selectModelPartIndices";
 import { siteFrame } from "./siteFrame";
@@ -61,15 +63,17 @@ import { splitModel } from "./splitModel";
  */
 export function modelReader(
   record: IModelRecord, preparation: IAutoMovieModelReader.IPreparation, issues?: ModelIssues,
-  frozen: ReturnType<typeof freezeDrawings> = freezeDrawings({
-    parts: record.model.parts,
-    solids: record.solids,
-  }),
+  frozen?: ReturnType<typeof freezeDrawings>,
   resolveProperties?: () => IModelRecord["model"]["properties"],
+  sweep?: IAutoMovieGeometryModelSweep.Read,
 ): IAutoMovieModelReader {
   type Request = IAutoMovieModelReader.IRequest;
   type Sample = IAutoMovieModelReader.ISample;
   type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>, T | null>;
+  const drawings: ReturnType<typeof freezeDrawings> = frozen ?? freezeDrawings({
+    parts: record.model.parts,
+    solids: record.solids,
+  });
   let resolvedPropertiesCache: IModelRecord["model"]["properties"] | undefined;
   const readResolvedProperties = (): IModelRecord["model"]["properties"] => {
     if (resolveProperties) return resolveProperties();
@@ -115,6 +119,8 @@ export function modelReader(
     sites.size !== preparation.sites.length
   )
     miss(["sites"], "Duplicate table or site in model preparation", null);
+  if (!sweep && tables.delete("sweep"))
+    miss(["tables", preparation.tables.indexOf("sweep")], "Model sweep requires a physical solver.", "sweep");
   let availableSites: string | undefined;
   for (const id of sites) if (!affordanceIndex.has(id)) {
     availableSites ??=
@@ -129,6 +135,8 @@ export function modelReader(
   const state: ReturnType<typeof modelState> = modelState(record);
   const pose: ReturnType<typeof poseModel> = poseModel(record);
   const cores: ReturnType<typeof prepareModelCores> = prepareModelCores(record);
+  let sweepSpace: ReturnType<typeof prepareSweepSpace> | undefined;
+  const space = () => sweepSpace === undefined ? (sweepSpace = prepareSweepSpace(record)) : sweepSpace;
   type RestFinding = readonly [
     readonly (string | number)[],
     string,
@@ -221,15 +229,7 @@ export function modelReader(
     }
     return inverse;
   }
-  const spanned: WeakMap<
-    readonly IAutoMoviePhysicalShape[],
-    readonly ReturnType<typeof preparePhysicalShapeSpan>[]
-  > = new WeakMap();
-  function spansOf(shapes: readonly IAutoMoviePhysicalShape[]) {
-    let spans = spanned.get(shapes);
-    if (!spans) spanned.set(shapes, (spans = shapes.map(preparePhysicalShapeSpan)));
-    return spans;
-  }
+  const spansOf = prepareShapeReads(preparePhysicalShapeSpan);
   const joints: IAutoMovieModelProducts["joints"] = copyPlainContent(
     record.joints,
   );
@@ -329,9 +329,9 @@ export function modelReader(
       return modelResult("model.reader", (told): Sample => {
         const value = sample(request, told);
         if (value.type === "mesh") return value;
-        if (value.type === "pose") return detachParts(value, frozen);
+        if (value.type === "pose") return detachParts(value, drawings);
         if (value.type === "repose")
-          return { ...value, model: detachParts(value.model, frozen) };
+          return { ...value, model: detachParts(value.model, drawings) };
         return copyPlainContent(value);
       });
     });
@@ -347,7 +347,7 @@ export function modelReader(
       const lost = (field: string) => (reason: string, id: string): void =>
         told.tell("model.reader", "reference", [field], reason, id);
       if (request.type === "sweep")
-        return modelSweep(record, cores, request, state, pose, told);
+        return sweep!(modelSweepGeometry(record, cores, request, state, pose, told, space));
       if (request.type === "repose") {
         const contacts = new Map(Object.entries(request.contacts));
         const affordances = record.model.affordances.map((a) => {
@@ -445,14 +445,25 @@ export function modelReader(
         );
       }
       if (request.type === "state") return { type: "state", state: resolved };
-      const posed: ReturnType<typeof pose> = atRest
-        ? (restPose ??= pose(resolved))
-        : batchState && "resolved" in batchState
-          ? (batchState.posed ??=
-              (pathNode(poses, Object.values(resolved).flat()).value ??=
-                pose(resolved)))
-          : (pathNode(poses, Object.values(resolved).flat()).value ??=
-              pose(resolved));
+      let posed: ReturnType<typeof pose>;
+      if (atRest) {
+        restPose ??= pose(resolved);
+        posed = restPose;
+      } else if (batchState && "resolved" in batchState && batchState.posed) {
+        posed = batchState.posed;
+      } else {
+        const node = pathNode(poses, Object.values(resolved).flat());
+        node.value ??= pose(resolved);
+        posed = node.value;
+        if (batchState && "resolved" in batchState) batchState.posed = posed;
+      }
+
+
+
+
+
+
+
       // Scope diagnostics to the result, independently of what else may
       // already have been resolved in this batch at the same coordinates.
       if (posed.warnings) {
@@ -595,7 +606,7 @@ export function modelReader(
           for (const i of indices) {
             const part: IAutoMovieModelPart = posed.part ? posed.part(i) : posed.parts[i]!;
             const frame: IAutoMovieTransform = part.transform ?? identity();
-            const spans = spansOf(posed.solids(i, told));
+            const spans = spansOf(i, posed.solids(i, told));
             if (!spans.length) {
               if (request.geometry === "solids") {
                 if (request.parts !== null)

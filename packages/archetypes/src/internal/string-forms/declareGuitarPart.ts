@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { circleOutline } from "../device-parts/circleOutline";
@@ -118,7 +118,7 @@ export function declareGuitarPart(
   const middling: Measure = times(build.heelMiddle[1], heelHalf);
   const boardZ: Measure = plus(bodyDepth, times(0.5, board));
   const rounded: Parameters<typeof sectionLoft>[2]["carving"] = (rows) =>
-    Sketch.loft<string>(rows.map((row) => WOOD_SECTIONS.roundedBack(row)));
+    AutoMovieArchetypeSketch.loft<string>(rows.map((row) => WOOD_SECTIONS.roundedBack(row)));
   /** Height of the headstock's face this far beyond the nut. */
   const headFace = (beyond: Measure): Measure =>
     less(bodyDepth, times(build.headstock.lean, beyond));

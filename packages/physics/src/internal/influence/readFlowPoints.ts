@@ -3,6 +3,7 @@ import type { IFlowPoint } from "./IFlowPoint";
 import type { IFlowSolid } from "./IFlowSolid";
 import type { IFluidSurface } from "./IFluidSurface";
 import { inFluidOutline } from "./inFluidOutline";
+import { shareBelow } from "./shareBelow";
 
 interface IMutableFlowPoint {
   place: [number, number, number];
@@ -161,11 +162,11 @@ export function readFlowPoints(
       major = Math.max(largest, span - largest);
     }
 
-    let share: number = fraction(height, span, major, width);
+    let share: number = shareBelow(height, span, major, width);
     if (bed !== undefined) {
       const offset: number = y - bed;
       if (offset < vertical) {
-        const below: number = fraction(offset, vertical, bedMajor, 0);
+        const below: number = shareBelow(offset, vertical, bedMajor, 0);
         share = Math.max(0, share - below);
         height = Math.max(height, -offset - vertical + span);
       }
@@ -176,17 +177,4 @@ export function readFlowPoints(
     entry.surface = surface;
   }
   return out;
-}
-
-/** Share below a plane for the trapezoidal projection of one cell. */
-function fraction(height: number, span: number, major: number, width: number): number {
-  if (width > 2 * span) return Math.min(1, Math.max(0, 1 / 2 - height / width));
-  const minor = span - major;
-  const depth = span - Math.abs(height);
-  const tail = depth <= 0
-    ? 0
-    : depth < 2 * minor
-      ? (depth / minor) * (depth / major) / 8
-      : (depth - minor) / (2 * major);
-  return height < 0 ? 1 - tail : tail;
 }

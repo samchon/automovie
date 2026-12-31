@@ -5,9 +5,9 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import type { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { placeRelationSide } from "../mass-movement/placeRelationSide";
+import type { IContactSource } from "./IContactSource";
 import type { IPlacedLinks } from "./IPlacedLinks";
 
 /**
@@ -18,9 +18,9 @@ import type { IPlacedLinks } from "./IPlacedLinks";
  * @param within Bodies whose place already waits for this one.
  */
 export function readContactSide(
-  props: AutoMovieKinematicsContactPlacing.IProps, frame: IAutoMovieResolvedFrame, second: number,
+  props: IContactSource, frame: IAutoMovieResolvedFrame, second: number,
   placeLinks: (
-    input: AutoMovieKinematicsContactPlacing.IProps, body: number, links: readonly number[], at: number, chain: readonly number[],
+    input: IContactSource, body: number, links: readonly number[], at: number, chain: readonly number[],
   ) => IAutoMovieStagingResult<IPlacedLinks>,
   within: readonly number[],
 ): IAutoMovieStagingResult<IAutoMovieRigidTransform> {

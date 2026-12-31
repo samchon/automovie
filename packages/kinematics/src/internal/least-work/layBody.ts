@@ -9,6 +9,7 @@ import type {
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import type { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { IBaseUse } from "./IBaseUse";
 import type { IBodyBases } from "./IBodyBases";
 import type { IKeyedCurves } from "./IKeyedCurves";
@@ -19,6 +20,7 @@ import { coordinateTolerance } from "./coordinateTolerance";
 import { followCouplings } from "./followCouplings";
 import { layRoot } from "./layRoot";
 import { layTrack } from "./layTrack";
+import { openFit } from "./openFit";
 import { readBases } from "./readBases";
 import { readKnot } from "./readKnot";
 import { rootAxes } from "./rootAxes";
@@ -27,8 +29,8 @@ import { statedStart } from "./statedStart";
 /**
  * Lay the bases of one body, and tell what they miss.
  *
- * @param ground What was laid before, with every body that its root follows, and the frames of
- *   the movements without some statements.
+ * @param ground What was laid before, with every body that its root follows, the frames of the
+ *   movements without some statements, and what weighs the rigs for all bodies of this pass.
  * @param stated Numbers of the statements that give the body a base, rising.
  * @param way What a path or its mass gives its root, or `null`.
  * @param findings What is told is added here.
@@ -39,6 +41,7 @@ export function layBody(
     readonly schedule: IAutoMovieResolvedSchedule;
     readonly pieces: readonly IAutoMovieResolvedPieces[];
     readonly tracks: readonly AutoMovieKinematicsFrameReading.ITrack[];
+    readonly weigh?: ReturnType<typeof prepareWeights>;
   },
   body: number,
   stated: readonly number[],
@@ -69,18 +72,22 @@ export function layBody(
     wantCoords,
   );
 
+  const nameOf = (index: number): string => {
+    const { of, axis } = rig.coordinates[index]!;
+    return `${id} ${of}${axis === null ? "" : ` ${axis}`}`;
+  };
   const still: Float64Array = Float64Array.from(
     rig.coordinates,
-    (one, index: number): number => start?.values[index] ?? one.rest,
+    (one,index: number): number => start?.values[index] ?? one.rest,
   );
   const coordinates: (IAutoMovieStagedCurve | null)[] = rig.coordinates.map(
-    (one, index: number): IAutoMovieStagedCurve | null => {
+    (_, index: number): IAutoMovieStagedCurve | null => {
       if (wantCoords !== null && !wantCoords.has(index)) return null;
       const begins = statedStart(staging, body, index);
       const freedom: IAutoMovieRigFreedom | null = coordinateFreedom(rig, index);
       const laid = layTrack(
         {
-          name: `${id} ${one.of}${one.axis === null ? "" : ` ${one.axis}`}`,
+          name: nameOf(index),
           kind: "scalar",
           life,
           value: begins.value ? [start!.values[index]!] : null,
@@ -130,6 +137,8 @@ export function layBody(
     body,
     interval: life,
     ...root,
-    ...followCouplings(staging, body, life, named, { coordinates, still }),
+    ...followCouplings(staging, body, life, named, { coordinates, still }, (index, begin, end): void => {
+      findings.push(openFit(nameOf(index), coordinateTolerance(rig, index, staging.staging.tolerance), begin, end));
+    }),
   };
 }

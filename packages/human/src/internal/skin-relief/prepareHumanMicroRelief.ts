@@ -1,7 +1,7 @@
 import { HUMAN_SKIN_GRAIN } from "./HUMAN_SKIN_GRAIN";
 import type { IHumanMicroRelief } from "./IHumanMicroRelief";
 import { drawHumanSkinGrain } from "./drawHumanSkinGrain";
-import { grainTexel as at } from "./grainTexel";
+import { grainTexel } from "./grainTexel";
 import { projectHumanMicroRelief } from "./projectHumanMicroRelief";
 
 const { size: N, furrow: FURROW } = HUMAN_SKIN_GRAIN;
@@ -76,11 +76,11 @@ function drawNormals(height: Float32Array, gain: number): Uint8Array {
   const pixels: Uint8Array = new Uint8Array(3 * height.length);
   for (let y: number = 0, i: number = 0; y < N; ++y)
     for (let x: number = 0; x < N; ++x, i += 3) {
-      const along: number = gain * (height[at(x + 1, y)]! -
-        height[at(x - 1, y)]!) /
+      const along: number = gain * (height[grainTexel(x + 1, y)]! -
+        height[grainTexel(x - 1, y)]!) /
         2;
-      const down: number = gain * (height[at(x, y + 1)]! -
-        height[at(x, y - 1)]!) /
+      const down: number = gain * (height[grainTexel(x, y + 1)]! -
+        height[grainTexel(x, y - 1)]!) /
         2;
       const length: number = Math.sqrt(along * along + down * down + 1);
       pixels[i] = Math.round((1 - along / length) * 127.5);
@@ -99,18 +99,18 @@ function average(height: Float32Array, width: number): Float32Array {
   // The sum moves on by one pixel at a time. It starts anew on each line, so its rounding stays within that line.
   for (let y: number = 0; y < N; ++y) {
     let sum: number = 0;
-    for (let i: number = 0; i < width; ++i) sum += height[at(from + i, y)]!;
+    for (let i: number = 0; i < width; ++i) sum += height[grainTexel(from + i, y)]!;
     for (let x: number = 0; x < N; ++x) {
-      rows[at(x, y)] = sum / width;
-      sum += height[at(x + from + width, y)]! - height[at(x + from, y)]!;
+      rows[grainTexel(x, y)] = sum / width;
+      sum += height[grainTexel(x + from + width, y)]! - height[grainTexel(x + from, y)]!;
     }
   }
   for (let x: number = 0; x < N; ++x) {
     let sum: number = 0;
-    for (let i: number = 0; i < width; ++i) sum += rows[at(x, from + i)]!;
+    for (let i: number = 0; i < width; ++i) sum += rows[grainTexel(x, from + i)]!;
     for (let y: number = 0; y < N; ++y) {
-      out[at(x, y)] = sum / width;
-      sum += rows[at(x, y + from + width)]! - rows[at(x, y + from)]!;
+      out[grainTexel(x, y)] = sum / width;
+      sum += rows[grainTexel(x, y + from + width)]! - rows[grainTexel(x, y + from)]!;
     }
   }
   return out;

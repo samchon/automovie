@@ -11,16 +11,16 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypePackingTools as PackingTools } from "./AutoMovieArchetypePackingTools";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePackingTools } from "./AutoMovieArchetypePackingTools";
 
 test("lays a box cutter and stands a tape dispenser at its size and mass", () => {
-  assertObjectPart(PackingTools.part({ kind: "boxCutter" }), {
+  assertObjectPart(AutoMovieArchetypePackingTools.part({ kind: "boxCutter" }), {
     kg: 0.09,
     size: [0.036, 0.024, 0.16],
   });
   // The roll of 110 mm rests 12 mm over the handle of 110 mm.
-  assertObjectPart(PackingTools.part({ kind: "packingTapeDispenser" }), {
+  assertObjectPart(AutoMovieArchetypePackingTools.part({ kind: "packingTapeDispenser" }), {
     kg: 0.55,
     size: [0.056, 0.232, 0.055 + 0.055 + 0.0002 + 0.02 + 0.0002],
     bare: ["roller"],
@@ -28,7 +28,7 @@ test("lays a box cutter and stands a tape dispenser at its size and mass", () =>
 });
 
 test("pushes the blade out by the thumb", () =>
-  readObjects({ cutter: PackingTools.part({ kind: "boxCutter", sliderTravel: 0.05 }) }, ({ site }) => {
+  readObjects({ cutter: AutoMovieArchetypePackingTools.part({ kind: "boxCutter", sliderTravel: 0.05 }) }, ({ site }) => {
     for (const bladeSlider of [0, 0.05]) {
       const at = (name: string) => site("cutter", name, { bladeSlider }).at;
       assertTriple(at("tip"), [0.009, 0.009, 0.16 + bladeSlider], "tip");
@@ -47,9 +47,9 @@ test("leaves the stated blade channel and thumb slit and fits the two dispenser 
       [0.003, 0.008, 0.012, 0.004],
       [0.004, 0.01, 0.016, 0.006],
     ] as const) {
-      const span = (params: PackingTools.IPartParams) => {
+      const span = (params: AutoMovieArchetypePackingTools.IPartParams) => {
         const publication = requireArchetypeFixture(
-          compiler.model.compile(A.model("tool", A.use(PackingTools.part(params)))),
+          compiler.model.compile(AutoMovieArchetypePart.model("tool", AutoMovieArchetypePart.use(AutoMovieArchetypePackingTools.part(params)))),
         );
         const reader = requireArchetypeFixture(
           compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
@@ -76,7 +76,7 @@ test("leaves the stated blade channel and thumb slit and fits the two dispenser 
 
 test("hangs a supplied grip below the dispenser saddle", () => {
   const xyzw = [0, 0, 0, 1] as const;
-  const handle = A.leaf({
+  const handle = AutoMovieArchetypePart.leaf({
     element: {
       material: "wood",
       weight: { type: "measured", kg: 0.08 },
@@ -85,7 +85,7 @@ test("hangs a supplied grip below the dispenser saddle", () => {
     ports: { base: { accepts: "base", frame: { xyz: [0, -0.04, 0], xyzw } } },
     sites: { grip: { frame: { xyz: [0, 0.01, 0], xyzw }, surface: { type: "point" } } },
   });
-  const tape = PackingTools.part({ kind: "packingTapeDispenser", handle, handleLength: 0.12 });
+  const tape = AutoMovieArchetypePackingTools.part({ kind: "packingTapeDispenser", handle, handleLength: 0.12 });
   readObjects({ tape }, ({ site, extent }) => {
     assertTriple(site("tape", "grip").at, [0, 0.07, 0], "replacement grip");
     assertTriple(site("tape", "grip").out, [0, -1, 0], "down the handle");
@@ -96,11 +96,11 @@ test("hangs a supplied grip below the dispenser saddle", () => {
 test("spaces the cutter points across the roll and removes only the cutter for a bad count", () => {
   const compiler = new AutoMovieCompiler();
   const dispenser = (teeth: number) =>
-    PackingTools.part({ kind: "packingTapeDispenser", teeth, rollWidth: 0.05 });
+    AutoMovieArchetypePackingTools.part({ kind: "packingTapeDispenser", teeth, rollWidth: 0.05 });
   try {
     for (const teeth of [1, 5, 9]) {
       const publication = requireArchetypeFixture(
-        compiler.model.compile(A.model("dispenser", A.use(dispenser(teeth)))),
+        compiler.model.compile(AutoMovieArchetypePart.model("dispenser", AutoMovieArchetypePart.use(dispenser(teeth)))),
       );
       const reader = requireArchetypeFixture(
         compiler.model.prepare(publication, { tables: ["mesh"], sites: [] }),
@@ -135,7 +135,7 @@ test("spaces the cutter points across the roll and removes only the cutter for a
 
 test("turns the roll against the roller and thins it by the tape that leaves", () =>
   readObjects(
-    { tape: PackingTools.part({ kind: "packingTapeDispenser", rollDiameter: 0.12 }) },
+    { tape: AutoMovieArchetypePackingTools.part({ kind: "packingTapeDispenser", rollDiameter: 0.12 }) },
     ({ compiler, port }) => {
       // The tape runs over both at one speed, and the roll is six times as thick.
       const turn: number = (-15 * Math.PI) / 180;
@@ -164,10 +164,10 @@ for (const detail of ["low", "high"] as const)
     const compiler = new AutoMovieCompiler();
     try {
       for (const [roll, core, width] of [[0.055, 0.038, 0.048], [0.09, 0.045, 0.05]] as const) {
-        const part = PackingTools.part({
+        const part = AutoMovieArchetypePackingTools.part({
           kind: "packingTapeDispenser", rollDiameter: 2 * roll, coreDiameter: 2 * core, rollWidth: width,
         });
-        const model = requireArchetypeFixture(compiler.model.compile(A.model("tape", A.use(part, { detail }))));
+        const model = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePart.model("tape", AutoMovieArchetypePart.use(part, { detail }))));
         const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["mesh"], sites: [] }));
         const pieces = model.model.parts.filter(({ id }) => /\b(roll|hub|run)\b/.test(id));
         // The 110 mm handle and 12 mm saddle and clearance stand under the full roll.
@@ -220,12 +220,12 @@ for (const detail of ["low", "high"] as const)
   });
 
 test("binds the tape, hub and roller diameters to the same winding", () => {
-  const tape = portSites(PackingTools.part({
+  const tape = portSites(AutoMovieArchetypePackingTools.part({
     kind: "packingTapeDispenser", rollDiameter: { dimension: "full" },
     coreDiameter: { dimension: "hub" }, rollerDiameter: { dimension: "drive" },
   }));
   const fixture = openPartFixture({
-    tape: A.use(tape, {
+    tape: AutoMovieArchetypePart.use(tape, {
       draw: {
         family: "winding", units: { full: "m", hub: "m", drive: "m" },
         fixed: { full: 0.12, hub: 0.06, drive: 0.03 },

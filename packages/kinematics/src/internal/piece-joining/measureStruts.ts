@@ -5,6 +5,7 @@ import {
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
+  IAutoMovieStagedMotion,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -24,9 +25,11 @@ import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { followLoose } from "../loose-running/followLoose";
 import { listMatter } from "../loose-running/listMatter";
-import { groupPieces } from "../piece-joining/groupPieces";
-import { secondsWithin } from "../schedule-setting/secondsWithin";
+import { seenSeconds } from "../motion-measuring/seenSeconds";
 import { statementInterval } from "../schedule-setting/statementInterval";
+import { assembleMovement } from "./assembleMovement";
+import { findStrutOpen } from "./findStrutOpen";
+import { groupPieces } from "./groupPieces";
 
 /**
  * Tell how far the ways of ties that cannot be stretched are longer than these ties, between ends
@@ -34,13 +37,19 @@ import { statementInterval } from "../schedule-setting/statementInterval";
  *
  * Such ends are played as they are led, because a tie leads nothing. As long as something on its way moves by
  * itself the simulation holds the length, and that time is left out. The way is read at the moments of the
- * staging and at the bends of the movement, and not between them.
+ * staging, at the bends of the movement, in the middle between them and at each picture. These readings show a miss and
+ * prove nothing about the time between them. Where they show none, the curves of the motion have to prove it, and
+ * what they leave open is told as undecided.
+ *
+ * A tie that nothing read depends on is left out, because its bodies were not solved for.
  *
  * @param movement The movement that is played.
+ * @param motion The motion that was written from it. Absent, a draft of it is written once some tie needs a proof.
  */
 export function measureStruts(
   timed: ITimed,
   movement: Pick<IMovement, "pieces" | "masses" | "runs">,
+  motion?: IAutoMovieStagedMotion,
 ): readonly IPasses.IFinding[] {
   const { staging, schedule: { seconds }, requests } = timed;
   const { distance } = staging.staging.tolerance;
@@ -48,13 +57,23 @@ export function measureStruts(
     members.map((member) => ({ member, moves: movesIn(staging, [member]) })));
   let prepared: ReturnType<typeof prepareMembers> | undefined;
   let groups: ReturnType<typeof groupPieces> | undefined;
+  let written: IAutoMovieStagedMotion | null | undefined = motion;
+  // Whoever wrote the motion has told what its writing changed.
+  const draft = (): IAutoMovieStagedMotion | null =>
+    assembleMovement(
+      { ...timed, passes: { ...timed.passes, tell: () => undefined } },
+      movement,
+      { name: null, loose: movement.runs.map(({ run }) => run) },
+    ).value;
+  const unread: ReadonlySet<number> = new Set(timed.demand?.unread);
   return staging.statements.flatMap((
     resolved,
     statement,
   ): readonly IPasses.IFinding[] => {
     const { statement: influence, frames } = resolved;
     if (
-      influence.type !== "influence" || influence.law.type !== "tie" || influence.law.stretch !== null
+      influence.type !== "influence" || influence.law.type !== "tie" || influence.law.stretch !== null ||
+      unread.has(statement)
     )
       return [];
     const { law } = influence;
@@ -63,7 +82,7 @@ export function measureStruts(
     ): readonly IPasses.IFinding[] =>
       findings.map((finding) => placeFinding(staging, statement, finding));
     const whole: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
-    if (!(whole.start <= whole.end)) return [];
+    if (whole.start > whole.end) return [];
     const life: IAutoMovieMotionInterval | null = lifeOfFrames(staging, seconds, frames, whole);
     if (life === null)
       return tell(
@@ -105,7 +124,7 @@ export function measureStruts(
     const tieBodies = frames.flatMap(bodiesOfFrame);
     for (
       const second of
-      secondsWithin(life, [
+      seenSeconds(life, [
         ...seconds,
         ...bendsOf(
           staging,
@@ -133,7 +152,35 @@ export function measureStruts(
       if (worst === null || beyond > worst.over)
         worst = { second, over: beyond };
     }
-    if (worst === null || worst.over <= distance) return tell(...findings);
+    // Where something moves by itself at every reading, nothing is led that could be judged.
+    if (worst === null) return tell(...findings);
+    if (worst.over <= distance) {
+      written ??= written === null ? null : draft();
+      const [from, to, ...between] = frames;
+      const open: number | null = written === null ? life.start : findStrutOpen({
+        motion: written,
+        way: [from!, ...between, to!],
+        length,
+        life,
+        moments: seconds,
+        isLed,
+        distance,
+        shortest: staging.staging.tolerance.time,
+      });
+      if (open === null) return tell(...findings);
+      return tell(
+        ...findings,
+        stagingFinding({
+          kind: "undecided",
+          severity: "warning",
+          segments: ["law", "length"],
+          value: open,
+          expected: "A motion that proves how far its ends stay apart",
+          reason: `No second that was read has its way longer than the tie, but from ${open} s on the motion between these seconds does not prove it. What it ties is led, and a tie leads nothing.`,
+          fix: "Lead its ends with more room below the length, name sites of links for them, or let one move by itself.",
+        }),
+      );
+    }
     return tell(
       ...findings,
       stagingFinding({

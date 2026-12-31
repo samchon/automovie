@@ -8,7 +8,7 @@ import { prepareFoldOffsets } from "./prepareFoldOffsets";
 
 /**
  * Prepare what a pose adds to the rest vertices of a skin with folds: their
- * fairing.
+ * fairing. `prepareFoldOffsets` also tells how far a pose stays short of it.
  *
  * @param mesh A mesh whose skin has correctives.
  * @param rest The links at rest, where every displacement is zero.

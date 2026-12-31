@@ -22,7 +22,7 @@ import { AutoMovieMotionPropActs } from "../../../templates/interaction/handling
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -78,7 +78,7 @@ function bent(): IStagedCase {
       },
       stepsTo({ id: "walks", from: at("pushes/contact"), ...way }),
       // It has come round: its basket is on the left of its bar now, which was behind it.
-      seen.past(onPart("trolley", "load"), onPart("trolley", "grip"), AXES.left, "walks/end", { least: 0.15 }),
+      bodySeen.past(onPart("trolley", "load"), onPart("trolley", "grip"), AXES.left, "walks/end", { least: 0.15 }),
     ],
   });
 }
@@ -131,17 +131,17 @@ function climbed(): IStagedCase {
         pitched(0, 0, 0, 0, 0), pitched(1.6, 0, 0, 0, 0), pitched(2.2, 0, 0, 14, 0), pitched(3, 0.5, 0, 14), pitched(3.5, 0.5, 0, slope, 0),
         pitched(4.1, 0.62, KERB.height + 0.03, 0), pitched(4.9, 1.05, KERB.height, 0, 0),
       ]),
-      stepsTo({
-        id: "climbs", from: at(STAGE_START.id, 0.9), seconds: 0.7,
+      stepsTo.released({
+        id: "climbs", from: at(STAGE_START.id, 0.9), seconds: 0.7, opening: { left: "off1", right: "off3" },
         steps: [
           // The ball of the foot is on the axle, and the weight stays on the other one.
-          { side: "left", to: shifted(onPart("pram", "axleStep"), { z: -0.07 }), waits: 0.15, lift: 0.06, leans: 0.1 },
-          { side: "left", to: worldAt({ x: 0.1, y: 0, z: 0.35 }), waits: 0.65 }, { side: "right", to: worldAt({ x: -0.1, y: 0, z: 0.6 }), waits: 0.2 },
-          { side: "left", to: worldAt({ x: 0.1, y: 0, z: 0.95 }), waits: 0.6 },
+          { side: "left", until: "off2", to: shifted(onPart("pram", "axleStep"), { z: -0.07 }), waits: 0.15, lift: 0.06, leans: 0.1 },
+          { side: "left", until: "off4", to: worldAt({ x: 0.1, y: 0, z: 0.35 }), waits: 0.65 }, { side: "right", until: null, to: worldAt({ x: -0.1, y: 0, z: 0.6 }), waits: 0.2 },
+          { side: "left", until: null, to: worldAt({ x: 0.1, y: 0, z: 0.95 }), waits: 0.6 },
         ],
       }),
-      seen.moved(onPart("pram", "grip"), STAGE_START.id, at(STAGE_START.id, 2.2), { least: 0.05 }, AXES.down),
-      seen.moved(onPart("pram", "grip"), STAGE_START.id, at(STAGE_START.id, 4.9), { least: 0.098, most: 0.102 }, AXES.up),
+      bodySeen.moved(onPart("pram", "grip"), STAGE_START.id, at(STAGE_START.id, 2.2), { least: 0.05 }, AXES.down),
+      bodySeen.moved(onPart("pram", "grip"), STAGE_START.id, at(STAGE_START.id, 4.9), { least: 0.098, most: 0.102 }, AXES.up),
     ],
   });
 }

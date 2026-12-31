@@ -2,26 +2,41 @@ import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/int
 
 import { finiteBinary64Grid } from "../../binary64/finiteBinary64Grid";
 import { ORIGIN_RIGID_TRANSFORM } from "../../entity-preparation/ORIGIN_RIGID_TRANSFORM";
+import type { INearRay } from "./INearRay";
+import type { IRayLine } from "./IRayLine";
+import { nearRayInFrame } from "./nearRayInFrame";
+
+interface IFrame {
+  readonly transform: IAutoMovieRigidTransform;
+  readonly identity: boolean;
+
+  /** The transform on its integer grid, from the first exact line on. */
+  grid: readonly bigint[] | undefined;
+}
 
 /**
  * Express a ray in a collider's frame without first placing the collider
  * at a rounded world centre. Axial lines with exact translations stay on
- * the binary64 path. Otherwise keep the line on a single rational grid
- * through both inverse turns. Its parameter is shared by every solid.
+ * the binary64 path. Any other line is given twice: rounded with a bound of
+ * its error, which can rule a surface out, and on a single rational grid
+ * through both inverse turns, which places the crossing. The grid is
+ * calculated on its first reading. The line's parameter is shared by every solid.
  */
 export function prepareRayFrame(
   local: IAutoMovieRigidTransform,
   body: IAutoMovieRigidTransform = ORIGIN_RIGID_TRANSFORM,
 ) {
-  const frames = [body, local].filter(({ position: p, rotation: q }) =>
+  const frames: IFrame[] = [body, local].filter(({ position: p, rotation: q }) =>
     p.x !== 0 || p.y !== 0 || p.z !== 0 || q.x !== 0 || q.y !== 0 || q.z !== 0,
-  ).map(({ position: p, rotation: q }) => {
-    const identity: boolean = q.x === 0 && q.y === 0 && q.z === 0;
-    const g = finiteBinary64Grid([p.x, p.y, p.z, -q.x, -q.y, -q.z, q.w, 1]);
-    return { p, identity, g };
+  ).map((transform) => {
+    const { x, y, z } = transform.rotation;
+    return { transform, identity: x === 0 && y === 0 && z === 0, grid: undefined };
   });
   const simple: boolean = frames.every(({ identity }) => identity);
-  return (from: IAutoMovieVector3, along: IAutoMovieVector3) => {
+  return (
+    from: IAutoMovieVector3,
+    along: IAutoMovieVector3,
+  ): { from: IAutoMovieVector3; along: IAutoMovieVector3; line: IRayLine | undefined } => {
     const origin = { x: from.x, y: from.y, z: from.z };
     if (simple && Math.abs(along.x) + Math.abs(along.y) + Math.abs(along.z) === 1 &&
         (along.x === 0 || Math.abs(along.x) === 1) &&
@@ -29,19 +44,39 @@ export function prepareRayFrame(
         (along.z === 0 || Math.abs(along.z) === 1)) {
       let exact: boolean = true;
       let { x, y, z } = origin;
-      for (const { p } of frames) {
+      for (const { transform: { position: p } } of frames) {
         exact = exact && representable(x, p.x) && representable(y, p.y) && representable(z, p.z);
         if (!exact) break;
         x -= p.x;
         y -= p.y;
         z -= p.z;
       }
-      if (exact) return { from: { x, y, z }, along, grid: undefined };
+      if (exact) return { from: { x, y, z }, along, line: undefined };
     }
+    let near: INearRay | undefined = { from: origin, along, fromError: 0, alongError: 0 };
+    for (const { transform, identity } of frames)
+      near = near && nearRayInFrame(near, transform, identity);
+    let grid: readonly bigint[] | undefined;
+    return {
+      from: origin,
+      along,
+      line: { near, grid: () => (grid ??= exactLine(origin, along)) },
+    };
+  };
+
+  /** The line through every frame on one integer grid. */
+  function exactLine(origin: IAutoMovieVector3, along: IAutoMovieVector3): readonly bigint[] {
     const grid: bigint[] = finiteBinary64Grid([
       origin.x, origin.y, origin.z, along.x, along.y, along.z, 1,
     ]);
-    for (const { identity, g } of frames) {
+    for (const frame of frames) {
+      const { transform: { position: p, rotation: q }, identity } = frame;
+      frame.grid ??= finiteBinary64Grid([
+        p.x, p.y, p.z, -q.x, -q.y, -q.z, q.w, 1,
+      ]);
+      const g: readonly bigint[] = frame.grid;
+
+
       const factor: bigint = g[7]!;
       const unit: bigint = grid[6]!;
       for (let i: number = 0; i < 3; ++i) {
@@ -65,8 +100,8 @@ export function prepareRayFrame(
       }
       grid[6] = grid[6]! * norm;
     }
-    return { from: origin, along, grid };
-  };
+    return grid;
+  }
 }
 
 /** FastTwoSum applied to a difference. A rounded displacement may overflow. */

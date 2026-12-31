@@ -8,7 +8,7 @@ import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { assertPartColorChange } from "../../../internal/test/parts/assertPartColorChange";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeScarf as Scarf } from "./AutoMovieArchetypeScarf";
+import { AutoMovieArchetypeScarf } from "./AutoMovieArchetypeScarf";
 
 test.each(["flat", "drapedOpen", "singleLoop", "parisKnot"] as const)(
   "keeps the area weight of the %s scarf with a named cloth size",
@@ -16,15 +16,15 @@ test.each(["flat", "drapedOpen", "singleLoop", "parisKnot"] as const)(
     const cloth = { drape, length: 1.8, width: 0.25, thickness: 0.003, arealMass: 0.32 };
     // The same 0.45 square metres of fabric, whether folded or spread.
     for (const key of ["length", "width"] as const)
-      assertBoundPart("m", cloth[key], (size) => Scarf.part({ ...cloth, [key]: size }), {
+      assertBoundPart("m", cloth[key], (size) => AutoMovieArchetypeScarf.part({ ...cloth, [key]: size }), {
         mass: 0.144,
         sites: {},
       });
-    assertBoundPart("m", cloth.width, (width) => Scarf.part({ ...cloth, width, kg: 0.2 }), {
+    assertBoundPart("m", cloth.width, (width) => AutoMovieArchetypeScarf.part({ ...cloth, width, kg: 0.2 }), {
       mass: 0.2,
       sites: {},
     });
-    assertPartColorChange((color) => Scarf.part({ ...cloth, color }));
+    assertPartColorChange((color) => AutoMovieArchetypeScarf.part({ ...cloth, color }));
   },
 );
 
@@ -33,7 +33,7 @@ test("conserves scarf length when either the opening or the roll changes", () =>
     [180, 0.07, 0.02, 0.08], [180, 0.08, 0.02, 0.09],
     [180, 0.07, 0.04, 0.09], [270, 0.07, 0.02, 0.08],
   ] as const) {
-    const scarf = Scarf.part({
+    const scarf = AutoMovieArchetypeScarf.part({
       drape: "drapedOpen", turn, neckRadius, gatherDiameter,
       length: 1.8, leftTailLength: 0.65, tailWidth: 0.08,
     });
@@ -54,7 +54,7 @@ test("conserves scarf length when either the opening or the roll changes", () =>
 
 test("cuts the scarf knot corners without changing the folded tail thickness", () => {
   for (const knotCut of [0.005, 0.015]) {
-    const scarf = Scarf.part({
+    const scarf = AutoMovieArchetypeScarf.part({
       drape: "parisKnot", knotSize: 0.08, knotCut, neckRadius: 0.07,
       width: 0.24, thickness: 0.003, tailWidth: 0.08, leftTailLength: 0.18, length: 2,
     });
@@ -72,11 +72,11 @@ test("cuts the scarf knot corners without changing the folded tail thickness", (
   }
 });
 
-test.each(Scarf.CHOICES.drape)(
+test.each(AutoMovieArchetypeScarf.CHOICES.drape)(
   "declares a %s scarf standing on y = 0 at its areal mass",
   (drape) => {
-    const ref = Scarf.REFERENCE[drape];
-    const part = Scarf.part({ drape } as Scarf.IPartParams);
+    const ref = AutoMovieArchetypeScarf.REFERENCE[drape];
+    const part = AutoMovieArchetypeScarf.part({ drape } as AutoMovieArchetypeScarf.IPartParams);
     assertObjectPart(part, {
       kg: ref.length * ref.width * ref.arealMass,
       tolerance: 2e-3,
@@ -85,7 +85,7 @@ test.each(Scarf.CHOICES.drape)(
 );
 
 test("drops both tails from the ends of a three-quarter wrap", () => {
-  const scarf = Scarf.part({
+  const scarf = AutoMovieArchetypeScarf.part({
     drape: "drapedOpen", turn: 270, neckRadius: 0.07, gatherDiameter: 0.02,
   });
   readObjects({ scarf }, ({ site }) => {
@@ -97,22 +97,22 @@ test("drops both tails from the ends of a three-quarter wrap", () => {
 });
 
 test("exposes parisKnot knot site and supports yielding sheet on flat and worn scarves", () => {
-  const flat = Scarf.part({
+  const flat = AutoMovieArchetypeScarf.part({
     drape: "flat",
     sheet: { fabric: { bending: 1e-4 }, source: "wool" },
   });
-  const refFlat = Scarf.REFERENCE.flat;
+  const refFlat = AutoMovieArchetypeScarf.REFERENCE.flat;
   assertObjectPart(flat, { kg: refFlat.length * refFlat.width * refFlat.arealMass, tolerance: 2e-3 });
   assert.deepEqual(
     Object.keys(flat.sites!).sort(),
     ["knot", "leftTail", "neckFront", "rightTail", "wear"],
   );
 
-  const paris = Scarf.part({
+  const paris = AutoMovieArchetypeScarf.part({
     drape: "parisKnot",
     sheet: { fabric: { bending: 1e-4 }, source: "wool" },
   });
-  const refParis = Scarf.REFERENCE.parisKnot;
+  const refParis = AutoMovieArchetypeScarf.REFERENCE.parisKnot;
   assertObjectPart(paris, {
     kg: refParis.length * refParis.width * refParis.arealMass,
     tolerance: 2e-3,

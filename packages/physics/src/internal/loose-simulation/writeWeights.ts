@@ -20,6 +20,7 @@ import { readLawFrame } from "./readLawFrame";
  * @param old Places that a point would have at the end if it came to rest at once.
  * @param drive Speeds that nothing has changed.
  * @param length Seconds that turn a way from `old` into a speed.
+ * @param second End of the step. What jumps there counts as it was before.
  * @param kicks Newton seconds that the step gives each point, or `null`.
  */
 export function writeWeights(
@@ -41,7 +42,7 @@ export function writeWeights(
     pull,
     number,
   ) =>
-    (pull.law.type === "field" && second > pull.law.during.start && second <= pull.law.during.end ? [[readLawFrame(one, pull, places, states, second), number] as const] : []));
+    (pull.law.type === "field" && second > pull.law.during.start && second <= pull.law.during.end ? [[readLawFrame(one, pull, places, states, second, "left"), number] as const] : []));
   const pushes: Float64Array | null = pushPoints(
     one,
     "force",
@@ -68,6 +69,8 @@ export function writeWeights(
           second,
           frame,
           places.subarray(3 * point, 3 * point + 3),
+          0,
+          "left",
         );
         fx += more[0];
         fy += more[1];

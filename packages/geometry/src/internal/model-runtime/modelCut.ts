@@ -48,8 +48,20 @@ export function modelCut(
     garment.success ? [] : [...garment.errors];
   const warnings: typeof errors = [...(garment.warnings ?? [])];
   const sections: Map<string, IAutoMovieGarmentSection> = new Map();
+  let joints: Parameters<typeof cut>[4];
   if (demand.dressing) {
-    const draft: ReadonlySet<string> = collectSectionNames(expanded.figures);
+    const landmarks = new Set<string>();
+    const draft = collectSectionNames(expanded.figures, landmarks);
+    if (landmarks.size) {
+      const wearer = request.model.product(demand.dressing, { type: "wearer", stance: [] });
+      if (wearer.warnings) warnings.push(...wearer.warnings);
+      if (!wearer.success) errors.push(...wearer.errors);
+      if (wearer.value) {
+        const points = wearer.value.joints;
+        joints = Object.fromEntries([...landmarks].filter((name) => Object.hasOwn(points, name))
+          .map((name) => [name, points[name]]));
+      }
+    }
     const names: Set<string> = new Set(draft);
     for (const { fit } of expanded.passages ?? [])
       if (fit?.section !== undefined) names.add(fit.section);
@@ -69,7 +81,7 @@ export function modelCut(
     }
   }
   const answer = request.run(site, (context) =>
-    cut(context, expanded, Object.fromEntries(sections)),
+    cut(context, expanded, Object.fromEntries(sections), undefined, joints),
   );
   return beside<IAutoMovieGarmentCut, (typeof errors)[number]>(
     errors.length

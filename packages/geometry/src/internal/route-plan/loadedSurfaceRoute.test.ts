@@ -308,6 +308,7 @@ describe("loadedSurfaceRoute F21", () => {
     // 5. Work proof: environmentGround spatial queries over N=20 and 2N=40 loaded bays stay O(1) per query.
     for (const bayCount of [20, 40]) {
       let boundaryReads: number = 0;
+      let digests: number = 0;
       const bays: IAutoMovieVector3[] = Array.from({ length: bayCount + 1 }, (_, i) => {
         const x: number = (span * i) / bayCount;
         return { x, y: -(4 * sag / (span * span)) * x * (span - x), z: 0 };
@@ -317,7 +318,10 @@ describe("loadedSurfaceRoute F21", () => {
         spaceId: `bridge-${bayCount}/deck`,
         width: 1.6,
         nodes: bays,
-        digest: digestTestContent,
+        digest: (value) => {
+          ++digests;
+          return digestTestContent(value);
+        },
       });
       assert.equal(deckResult.success, true);
       const deck = deckResult.value;
@@ -339,6 +343,12 @@ describe("loadedSurfaceRoute F21", () => {
       const hit = reader({ spaceId: `bridge-${bayCount}/deck`, x: 10, z: 0 });
       assert.ok(hit !== null);
       assert.equal(boundaryReads, 0);
+      // A height needs no solid. The first question for solids builds and digests each bay once.
+      assert.deepEqual([digests], [0]);
+      const solids = deck.shapes;
+      assert.deepEqual([solids.length, digests], [bayCount, bayCount]);
+      assert.equal(deck.shapes, solids);
+      assert.deepEqual([digests], [bayCount]);
     }
   });
 

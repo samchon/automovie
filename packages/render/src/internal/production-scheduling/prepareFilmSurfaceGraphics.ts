@@ -23,9 +23,11 @@ import type { IFilmResponseStage } from "../film-compositing/IFilmResponseStage"
 import { createFilmResponseStage } from "../film-compositing/createFilmResponseStage";
 import { disposeFilmResponseStage } from "../film-compositing/disposeFilmResponseStage";
 import { drawFilmResponseStage } from "../film-compositing/drawFilmResponseStage";
+import { decodeImageBytes } from "../material-textures/decodeImageBytes";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { surfaceGraphicNodeName } from "../semantic-mask/surfaceGraphicNodeName";
-import { prepare as prepareSurfaceGraphics } from "../surface-graphics/prepare";
+import { createProjectAssetReader } from "../surface-graphics/createProjectAssetReader";
+import { prepare } from "../surface-graphics/prepare";
 import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 
 const MAX_MOUNTED_ENTRIES: number = 16;
@@ -120,7 +122,9 @@ function projectSurfaceGraphicFindings(
  * Automatic compiled-film surface-graphic runtime for `selectFilmSubject` (#8801).
  *
  * Mounts declared shot `surfaceGraphics` onto scene props on first visible shot
- * appearance (skipping surfaces a production already mounted manually), prepares
+ * appearance (skipping surfaces a production already mounted manually), reads
+ * the project fonts and images that the sequence records via Host
+ * `/__automovie/asset`, which compares their bytes with the record, prepares
  * visible moving-footage assets lazily via Host `/__automovie/footage` and
  * `@automovie/exchange`, and renders visible `"shot"` screen layers through the
  * film's real `seekShot` placement with depth-1 nested background suppression.
@@ -133,6 +137,7 @@ export function prepareFilmSurfaceGraphics(
   const shotStages: Map<string, IFilmResponseStage> = new Map();
   const modelTokens: WeakMap<IAutoMovieModel, number> = new WeakMap();
   let nextModelToken: number = 0;
+  const readAsset = createProjectAssetReader(props.reader.ledger);
   const fetchLayer:
     | ((
         entryId: string,
@@ -469,7 +474,7 @@ export function prepareFilmSurfaceGraphics(
           });
         }
 
-        const prepared = await prepareSurfaceGraphics({
+        const prepared = await prepare({
           shot: {
             id: view.shotId,
             surfaceGraphics: tracks,
@@ -479,6 +484,11 @@ export function prepareFilmSurfaceGraphics(
           models: [...modelsByObject.values()].map((item) => item.model),
           resolveNode: (node: string): IAutoMovieRenderModelObject | undefined =>
             propObjects.get(node),
+          readFontAsset: readAsset,
+          loadImage: async (asset: string): Promise<THREE.Texture> =>
+            props.loadImage
+              ? props.loadImage(view.shotId, asset)
+              : decodeImageBytes(asset, await readAsset(asset)),
           ...(props.readFootageAsset === undefined
             ? {}
             : { readFootageAsset: props.readFootageAsset }),
@@ -597,6 +607,8 @@ export namespace prepareFilmSurfaceGraphics {
   /** Inputs for mounting and driving compiled Film surface graphics on a subject. */
   export interface IProps {
     readonly reader: IAutoMovieProductionReader;
+    /** A wrapper over a verified project image owned by the film mount. */
+    readonly loadImage?: (shot: string, asset: string) => Promise<THREE.Texture>;
     readonly scene: THREE.Scene;
     readonly camera: THREE.Camera;
     readonly playAt: (

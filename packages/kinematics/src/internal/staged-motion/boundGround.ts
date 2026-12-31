@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySurfaceGroundOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySurfaceGroundOperations } from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentGroundGeometry,
   IAutoMovieHeightRule,
@@ -75,8 +75,11 @@ function planeHeights(
   if (graded) {
     const { originHeight, slopeX, slopeZ } = height;
     for (const { x, z } of corners) {
-      const rounded = originHeight + slopeX * x + slopeZ * z;
-      if (!Number.isNaN(rounded)) values.push(rounded);
+      const alongX = originHeight + slopeX * x;
+      const alongZ = slopeZ * z;
+      // Opposite overflows cancel to no height.
+      if (AutoMovieGeometryMath.overflowsBinary64(alongX) && alongX === -alongZ) continue;
+      values.push(alongX + alongZ);
     }
   }
   return values;

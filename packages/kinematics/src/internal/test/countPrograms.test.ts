@@ -1,14 +1,14 @@
-import { AutoMovieGeometrySparseQuadratic as Quadratic } from "@automovie/geometry";
+import { AutoMovieGeometrySparseQuadratic } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { countPrograms } from "./countPrograms";
 
 /** The nearest point of a box to a wish, with a free row that the solver leaves out. */
-const HESSIAN: Quadratic.IMatrix = { rows: 2, columns: 2, start: [0, 1, 2], index: [0, 1], value: [1, 1] };
-const CONSTRAINTS: Quadratic.IMatrix = { rows: 3, columns: 2, start: [0, 2, 3], index: [0, 2, 1], value: [1, 1, 1] };
+const HESSIAN: AutoMovieGeometrySparseQuadratic.IMatrix = { rows: 2, columns: 2, start: [0, 1, 2], index: [0, 1], value: [1, 1] };
+const CONSTRAINTS: AutoMovieGeometrySparseQuadratic.IMatrix = { rows: 3, columns: 2, start: [0, 2, 3], index: [0, 2, 1], value: [1, 1, 1] };
 
-const problem = (x: number, z: number, upper: number): Quadratic.IProblem => ({
+const problem = (x: number, z: number, upper: number): AutoMovieGeometrySparseQuadratic.IProblem => ({
   hessian: HESSIAN,
   linear: [-x, -z],
   constraints: CONSTRAINTS,
@@ -18,7 +18,7 @@ const problem = (x: number, z: number, upper: number): Quadratic.IProblem => ({
 
 test("a preparation checks each entry of its patterns once and solves nothing, and each solve counts as one", (): void => {
   const { value: prepared, programs, checks } = countPrograms(() =>
-    Quadratic.prepare({ hessian: HESSIAN, constraints: CONSTRAINTS }));
+    AutoMovieGeometrySparseQuadratic.prepare({ hessian: HESSIAN, constraints: CONSTRAINTS }));
   assert.equal(programs, 0);
   // Two sizes, two columns and the entries of each pattern.
   assert.equal(checks, 2 + 2 + 2 + (2 + 2 + 3));
@@ -38,7 +38,7 @@ test("a preparation checks each entry of its patterns once and solves nothing, a
 
 test("an act inside another counts for both", (): void => {
   const { value, programs } = countPrograms(() => {
-    const prepared = Quadratic.prepare({ hessian: HESSIAN, constraints: CONSTRAINTS });
+    const prepared = AutoMovieGeometrySparseQuadratic.prepare({ hessian: HESSIAN, constraints: CONSTRAINTS });
     prepared.solve(problem(2, 0, 1));
     return countPrograms(() => prepared.solve(problem(0, 2, 1))).programs;
   });

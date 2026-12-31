@@ -18,6 +18,20 @@ import { readKnot } from "./readKnot";
 
 const LEVEL = { x: 0, y: 0, z: 0, w: 1 };
 
+/** Count how often the curve of one coordinate is asked for, once for each solved second and a fixed number before. */
+function countAsked(curves: readonly (IAutoMovieStagedCurve | null)[], coordinate: number) {
+  let asked: number = 0;
+  return {
+    coordinates: new Proxy(curves, {
+      get(target, key) {
+        if (key === String(coordinate)) asked += 1;
+        return Reflect.get(target, key, target);
+      },
+    }),
+    count: (): number => asked,
+  };
+}
+
 test("a parallelogram follows its crank, and each second of the ring is solved once", (): void => {
   const at = (x: number, y: number): IAutoMovieVector3 => ({ x, y, z: 0 });
   const hinge = (id: string, parent: string, position: IAutoMovieVector3): IAutoMovieRigJoint => ({
@@ -33,21 +47,79 @@ test("a parallelogram follows its crank, and each second of the ring is solved o
   const end = (id: string, position: IAutoMovieVector3): IAutoMovieResolvedRig.IFixed => ({ link: numberOf(id), transform: { position, rotation: LEVEL } });
 
   let reads: number = 0;
+  let unproved: number = 0;
   const coefficients: Float64Array = Float64Array.of(0, 30, 0, 0);
   // The crank turns by 30 degrees in one second.
   const drive: IAutoMovieStagedCurve = { kind: "scalar", width: 1, times: Float64Array.of(0, 1), get coefficients() { reads += 1; return coefficients; } };
   readKnot(drive, 0, "right");
   const once: number = reads;
   reads = 0;
+  const asked = countAsked(rig.coordinates.map((_, index) => (index === crank ? drive : null)), crank);
   const found = followRing(
     rig, { type: "loop", a: end("top", at(2, 0)), b: end("rocker", at(0, 1)), hold: {} }, [top, rocker],
-    { coordinates: rig.coordinates.map((_, index) => (index === crank ? drive : null)), still: new Float64Array(3) },
-    { start: 0, end: 1 }, { distance: 0.001, time: 0.001, values: [0.1, 0.1] },
+    { coordinates: asked.coordinates, still: new Float64Array(3) },
+    { start: 0, end: 1 }, { distance: 0.001, time: 0.001, values: [0.1, 0.1] }, () => { unproved += 1; },
   );
-  // Both ends of the time and the three quarters between them, each once.
-  assert.equal(reads, 5 * once);
+  // Without a bound both ends of the time and the three quarters between them would be solved. The drive is
+  // taken once before that, and a bound of a piece reads its cubic without a solve.
+  const solves: number = asked.count() - 1;
+  assert.ok(solves <= 5, `${solves} solves`);
+  assert.ok(reads <= solves * once + solves, `${reads} readings of the crank for ${solves} solves`);
+  assert.equal(unproved, 0);
   const [level, side] = found!.map((one) => readKnot(one as IAutoMovieStagedCurve, 0.5, "right").value[0]!) as [number, number];
   assert.ok(Math.abs(level + 15) < 1e-9 && Math.abs(side - 15) < 1e-9, `${level} and ${side} degrees`);
+});
+
+test("a crank drives a rod and a slide within half of the tolerance at every second, not only at its knots", (): void => {
+  const [RADIUS, DISTANCE]: readonly [number, number] = [0.3, 0.001];
+  const reach: number = Math.sqrt(1 - RADIUS * RADIUS);
+  const joint = (id: string, parent: string, position: IAutoMovieVector3, motion: "turn" | "slide"): IAutoMovieRigJoint => ({
+    id, parent, child: id, frame: { position, rotation: LEVEL },
+    motion: { type: "axes", axes: [{
+      id: "one", motion, direction: motion === "turn" ? { x: 0, y: 0, z: 1 } : { x: 1, y: 0, z: 0 },
+      range: motion === "turn" ? { least: -360, most: 360 } : { least: -2, most: 2 }, rest: 0,
+    }] },
+  });
+  // The crank points up, and a rod of 1 m leads down from it to a slide along X.
+  const rig: IAutoMovieResolvedRig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: {
+    type: "rig", id: "engine", links: ["base", "crank", "rod", "piston"].map((id) => ({ id, mass: null, solids: [] })),
+    joints: [
+      joint("crank", "base", { x: 0, y: 0, z: 0 }, "turn"),
+      joint("rod", "crank", { x: 0, y: RADIUS, z: 0 }, "turn"),
+      joint("piston", "base", { x: reach, y: 0, z: 0 }, "slide"),
+    ],
+  } }));
+  const linkOf = (id: string): number => rig.links.findIndex((one) => one.id === id);
+  const [crank, rod, piston] = ["crank", "rod", "piston"].map((id) => rig.links[linkOf(id)]!.first) as [number, number, number];
+  const end = (id: string, position: IAutoMovieVector3): IAutoMovieResolvedRig.IFixed => ({ link: linkOf(id), transform: { position, rotation: LEVEL } });
+  const drive: IAutoMovieStagedCurve = { kind: "scalar", width: 1, times: Float64Array.of(0, 2), coefficients: Float64Array.of(0, 90, 0, 0) };
+  let unproved: number = 0;
+  const asked = countAsked(rig.coordinates.map((_, index) => (index === crank ? drive : null)), crank);
+  const found = followRing(
+    rig, { type: "loop", a: end("rod", { x: reach, y: -RADIUS, z: 0 }), b: end("piston", { x: 0, y: 0, z: 0 }), hold: {} }, [rod, piston],
+    { coordinates: asked.coordinates, still: new Float64Array(3) },
+    { start: 0, end: 2 }, { distance: DISTANCE, time: 0.001, values: [0.1, DISTANCE] }, () => { unproved += 1; },
+  );
+  assert.ok(found !== null);
+  const [turn, way] = found as readonly [IAutoMovieStagedCurve, IAutoMovieStagedCurve];
+  let farthest: number = 0;
+  for (let place = 0; place <= 211; ++place) {
+    const second: number = (2 * place) / 211;
+    const angle: number = (second * Math.PI) / 2;
+    // The height of the crank pin tilts the rod, and both together reach along X.
+    const height: number = RADIUS * Math.cos(angle);
+    const slides: number = Math.sqrt(1 - height * height) - RADIUS * Math.sin(angle) - reach;
+    const tilts: number = Math.asin(RADIUS) - Math.asin(height) - angle;
+    const miss: number = Math.hypot(
+      readKnot(way, second, "right").value[0]! - slides, (readKnot(turn, second, "right").value[0]! * Math.PI) / 180 - tilts,
+    );
+    assert.ok(miss <= DISTANCE / 2 + 1e-12, `${miss} m and radians at ${second} s`);
+    farthest = Math.max(farthest, miss);
+  }
+  assert.ok(farthest > 1e-9, "The movement is no cubic, so the curve misses it by something");
+  assert.equal(unproved, 0);
+  // Each piece takes both of its ends and nothing between them.
+  assert.ok(asked.count() - 1 <= 2 * (turn.times.length - 1), `${asked.count() - 1} solves for ${turn.times.length - 1} pieces`);
 });
 
 test("followRing prepares the planar chain once without sweeping unrelated links per solved second", (): void => {
@@ -254,23 +326,44 @@ test("followRing closes concurrent spherical degree-4 folds on both branches, ac
     const readsPerEval: number = driveReads;
     driveReads = 0;
 
+    let unproved: number = 0;
+    const asked = countAsked(built.rig.coordinates.map((_, i) => (i === built.spine ? drive : null)), built.spine);
     const found = followRing(
       watchedRig,
       { type: "loop", a: built.tipA, b: built.tipB, hold: openTurnsHold },
       [built.left, built.right],
-      { coordinates: built.rig.coordinates.map((_, i) => (i === built.spine ? drive : null)), still: new Float64Array(3) },
+      { coordinates: asked.coordinates, still: new Float64Array(3) },
       { start: 0, end: 1 },
       { distance: 0.0002, time: 0.001, values: [0.1, 0.1] },
+      () => { unproved += 1; },
     );
     assert.ok(found !== null, `spherical branch ${sign} should close in closed form`);
     assert.ok(sweepJointReads <= 10, `expected single shared derivative sweep (<= 10 joint reads), got ${sweepJointReads}`);
     const [leftOut, rightOut] = found;
-    // Two original intervals [0, 0.5] and [0.5, 1] are fit before foldCurve collapses a constant branch.
-    const piecesCount: number = leftOut instanceof Float64Array ? 2 : leftOut.times.length - 1;
-    assert.ok(
-      driveReads <= 5 * piecesCount * readsPerEval,
-      `expected <= ${5 * piecesCount * readsPerEval} reads for ${piecesCount} pieces, got ${driveReads}`,
-    );
+    // Each piece asks for both of its ends, and no second is solved twice from one side. Finding the axes, laying
+    // out both ways and listing the knots take the drive once each.
+    const solves: number = asked.count() - 3;
+    if (leftOut instanceof Float64Array) {
+      // The end stands on the axis of the spine, so nothing moves and the pieces are folded into one value. They
+      // follow from the turn of the spine alone: 0.1 w^4 d^4 / 384 metres for w radians per second, over the sine
+      // of the angle between both levers, at least 0.76 and then 0.5. A part of 1/8 s and one of 1/4 s keep this
+      // within the 7 micrometres of the ring. One more halving is left to a bound that is not the closest.
+      assert.ok(solves <= 2 * (8 + 4), `${solves} solves`);
+    } else assert.ok(solves <= 2 * (leftOut.times.length - 1), `${solves} solves for ${leftOut.times.length - 1} pieces`);
+    assert.ok(driveReads <= solves * readsPerEval + solves, `${driveReads} readings of the drive for ${solves} solves`);
+    assert.equal(unproved, 0);
+
+    // Between all knots the curves keep half of the distance that a ring may miss by, a tenth of the tolerance.
+    const lever: number = L * Math.PI / 180;
+    for (let place = 0; place <= 97; ++place) {
+      const second: number = place / 97;
+      const turned: number = second <= 0.5 ? 80 * second : 40 + 40 * (second - 0.5);
+      const want: number = sign > 0 ? alphaDeg(90 + turned) - alphaDeg(90) : 0;
+      const [l, r]: readonly number[] = [leftOut, rightOut].map((out) =>
+        out instanceof Float64Array ? out[0]! : readKnot(out, second, "right").value[0]!);
+      const miss: number = lever * Math.sqrt((l! - want) * (l! - want) + (r! + want) * (r! + want));
+      assert.ok(miss <= 0.1 * 0.0002, `branch ${sign} misses by ${miss} m at ${second} s`);
+    }
 
     const readOut = (out: IAutoMovieStagedCurve | Float64Array, second: number, side: "left" | "right") =>
       out instanceof Float64Array ? { value: out[0]!, rate: 0 } : { value: readKnot(out, second, side).value[0]!, rate: readKnot(out, second, side).rate[0]! };

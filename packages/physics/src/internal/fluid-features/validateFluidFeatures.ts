@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryViolationCollector,
-  AutoMovieGeometryBuiltSpaceObservationOperations as SharedBuiltSpaceObservation,
+  AutoMovieGeometryBuiltSpaceObservationOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieBuiltBoundary,
@@ -14,7 +14,7 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-const builtSpaceStatesVolume = SharedBuiltSpaceObservation.builtSpaceStatesVolume;
+const builtSpaceStatesVolume = AutoMovieGeometryBuiltSpaceObservationOperations.builtSpaceStatesVolume;
 import { validateFluidDomain } from "../fluid-validation/validateFluidDomain";
 
 import { appendNested } from "../validation-shared/appendNested";

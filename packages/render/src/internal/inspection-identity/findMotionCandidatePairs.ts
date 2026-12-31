@@ -6,9 +6,11 @@ import type {
 import { AutoMoviePhysicsBoxTree } from "@automovie/physics";
 
 import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMotionPose";
-import { boundSweptCollision } from "../collision-inspection/boundSweptCollision";
 import type { ICandidatesSweptItem } from "./ICandidatesSweptItem";
 import type { ILayerState } from "./ILayerState";
+import type { StrayingReader } from "./StrayingReader";
+import { boundPartSweep } from "./boundPartSweep";
+import { doesPartStir } from "./doesPartStir";
 import { measurePartDisplacement } from "./measurePartDisplacement";
 
 /**
@@ -17,10 +19,13 @@ import { measurePartDisplacement } from "./measurePartDisplacement";
  * Each mover looks before it goes into the tree, so it sees only earlier
  * movers. Stationary parts only query the finished tree, since every eligible
  * pair has a moving member. An empty tree needs no stationary bounds.
+ *
+ * @param strays How far each part strays. Absent, nothing is known of any.
  */
 export function findMotionCandidatePairs(
   first: ILayerState,
   last: ILayerState,
+  strays: StrayingReader = (): number => Infinity,
 ): readonly (readonly [string, string])[] {
   const moving: Omit<ICandidatesSweptItem, "box">[] = [];
   const stationary: (readonly [
@@ -37,11 +42,12 @@ export function findMotionCandidatePairs(
     begin: ICollisionMotionPose,
     end: ICollisionMotionPose,
     moved: number,
+    straying: number,
     owner: IAutoMovieSceneCollision.IGroup | undefined,
   ): void {
-    const box: IAutoMovieSubjectBox =
-      begin === end ? end.box : boundSweptCollision(begin, end, moved);
-    const { min, max }: IAutoMovieSubjectBox = box;
+    const { min, max }: IAutoMovieSubjectBox = boundPartSweep(
+      begin, end, moved, straying,
+    );
     const bounds: readonly number[] = [min.x, min.y, min.z, max.x, max.y, max.z];
     const group: string | undefined =
       owner === undefined ? undefined : `${owner.kind}:${owner.id}`;
@@ -58,11 +64,11 @@ export function findMotionCandidatePairs(
       if (groupPartners === undefined) partners.set(left, [right]);
       else groupPartners.push(right);
     });
-    if (moved === 0) return;
+    if (!doesPartStir(moved, straying)) return;
     tree.put(moving.length, bounds);
     moving.push({
       id,
-      moved,
+      stirs: true,
       ...(group === undefined ? {} : { group }),
     });
   }
@@ -72,12 +78,14 @@ export function findMotionCandidatePairs(
     const moved: number | null = measurePartDisplacement(first, last, id);
     if (begin === undefined || moved === null) continue;
     const part: IAutoMovieSceneCollision.IPart | undefined = last.parts.get(id);
-    if (moved === 0) stationary.push([id, begin, end, part?.group]);
-    else visit(id, begin, end, moved, part?.group);
+    const straying: number = strays(first, last, id);
+    if (doesPartStir(moved, straying))
+      visit(id, begin, end, moved, straying, part?.group);
+    else stationary.push([id, begin, end, part?.group]);
   }
   if (moving.length === 0) return [];
   for (const [id, begin, end, owner] of stationary)
-    visit(id, begin, end, 0, owner);
+    visit(id, begin, end, 0, 0, owner);
 
   // Sort each distinct first path once, then only its own partners.
   const pairs: (readonly [string, string])[] = [];

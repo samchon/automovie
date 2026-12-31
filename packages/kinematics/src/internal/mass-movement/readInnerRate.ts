@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieStagedCurve,
@@ -13,6 +13,6 @@ export function readInnerRate(
 ): IAutoMovieVector3 {
   const rates: Float64Array = new Float64Array(3);
   if (inner)
-    Cubic.readStagedCurve(inner, second, side, new Float64Array(3), rates);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(inner, second, side, new Float64Array(3), rates);
   return { x: rates[0]!, y: rates[1]!, z: rates[2]! };
 }

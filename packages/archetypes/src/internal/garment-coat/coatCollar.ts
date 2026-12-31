@@ -3,15 +3,14 @@ import type {
   IAutoMovieGarmentSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCoat as Coat } from "../../models/garment/AutoMovieArchetypeCoat";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeCoat } from "../../models/garment/AutoMovieArchetypeCoat";
+import { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 import { garmentDifference } from "../garment-pattern/garmentDifference";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
-import { sewRuns } from "../garment-pattern/sewRuns";
-import { collarBack } from "../garment-shirt/collarBack";
-import { fitCollar } from "../garment-shirt/fitCollar";
-import { shirtCollar } from "../garment-shirt/shirtCollar";
+import { collarBack } from "./collarBack";
 import { coatLapel } from "./coatLapel";
 import { coatNeck } from "./coatNeck";
 import { coatNotchedCollar } from "./coatNotchedCollar";
@@ -30,19 +29,23 @@ const SIDES = ["left", "right"] as const;
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): a collar of cloth,
  *   undercollar and canvas
  */
-export function coatCollar(params: Coat.IParams, lap?: number): IGarmentPart {
+export function coatCollar(params: AutoMovieArchetypeCoat.IParams, lap?: number): IGarmentPart {
   const neck = coatNeck(params);
   if (neck.type === "stand")
-    return shirtCollar(params, neck.params.collar, lap);
+    return AutoMovieArchetypeShirt.collar({
+      body: params,
+      collar: neck.params.collar,
+      ...(lap === undefined ? {} : { lap }),
+    });
   const { width, standHeight } = neck.params.collar;
-  const notched: Coat.ITailored | null =
+  const notched: AutoMovieArchetypeCoat.ITailored | null =
     neck.type === "notched" ? neck.params : null;
-  const { figures, unknowns, solve, seams } = fitCollar(
-    params,
-    "lapel",
-    "collar",
-    !!notched,
-  );
+  const { figures, unknowns, solve, seams } = AutoMovieArchetypeShirt.fitCollar({
+    body: params,
+    front: "lapel",
+    back: "collar",
+    down: !!notched,
+  });
   const edge = { at: 0, plus: { "lapel.edge": 1 } };
   const behind = (
     side: "left" | "right",
@@ -78,9 +81,21 @@ export function coatCollar(params: Coat.IParams, lap?: number): IGarmentPart {
         : collarBack({ id: "collar", height: width, level: width, allowance: params.allowance.neck }),
     ].map((piece) => ({ ...piece, plies: params.plies?.collar ?? (notched ? PLIES : 1) })),
     seams: [
-      ...seams,
-      sewRuns("left.gorge", "left.lapel", "collar", ["gorge"], ["left"]),
-      sewRuns("right.gorge", "collar", "right.lapel", ["right"], ["gorge"]),
+      ...seams!,
+      ...AutoMovieArchetypeGarment.sew({
+        id: "left.gorge",
+        a: "left.lapel",
+        b: "collar",
+        runs: ["gorge"],
+        others: ["left"],
+      }).seams!,
+      ...AutoMovieArchetypeGarment.sew({
+        id: "right.gorge",
+        a: "collar",
+        b: "right.lapel",
+        runs: ["right"],
+        others: ["gorge"],
+      }).seams!,
     ],
     folds: [
       ...SIDES.map((side) => ({

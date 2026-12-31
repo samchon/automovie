@@ -41,6 +41,10 @@ export function readFabric(
     bend: run?.bend ?? sheet.bend,
     stretch,
   };
+  // Fixing both lengths and their angle fixes the metric in every direction.
+  // Project these three constraints together even when a warp was supplied.
+  if (stretch === null && (stated === null || stated === undefined) && shear === null)
+    return { ...own, across: null, shear: null, contraction: 0 };
   if (sheet.thread !== undefined || stated !== undefined)
     return { ...own, across: stated === undefined ? stretch : stated, shear, contraction: null };
   if (stretch === null)

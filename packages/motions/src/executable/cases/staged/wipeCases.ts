@@ -17,7 +17,7 @@ import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
 import { ON_FACE } from "./ON_FACE";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { limbs } from "./limbs";
 import { propAct } from "./propAct";
@@ -74,9 +74,9 @@ function wipes(name: string, ahead: number, upright: boolean = false): IStagedCa
       propAct.slides({ id: "wipes", from: BEGIN, on: patch, end: onPart("a", "rightPalm"), arrives: 0.5, tilt: 12, points: [[0, -radius], around[0]!, ...around.slice(1)] }),
       propAct.home(at("wipes/end"), "right", 0.5),
       ...(upright ? [
-        propAct.keeps("stays upright", STAGE_START, propAct.comes(chest, held(chest, STAGE_START), 0.1, propAct.within(5))), seen.apart("rightPalm", "rightUpperArm", ["wipes/contact", "wipes/end"], { least: limbs.arm(0.9) }),
-      ] : [seen.apart("rightPalm", patch, ["wipes/contact", "wipes/end"], { least: radius - 0.01, most: radius + 0.01 })]),
-      ...(ahead > 1 && !upright ? [seen.past("sternum", onPart("a"), AXES.ahead, ["wipes/contact", "wipes/end"], { least: limbs.leg(0.11) })] : []),
+        propAct.keeps("stays upright", STAGE_START, propAct.comes(chest, held(chest, STAGE_START), 0.1, propAct.within(5))), bodySeen.apart("rightPalm", "rightUpperArm", ["wipes/contact", "wipes/end"], { least: limbs.arm(0.9) }),
+      ] : [bodySeen.apart("rightPalm", patch, ["wipes/contact", "wipes/end"], { least: radius - 0.01, most: radius + 0.01 })]),
+      ...(ahead > 1 && !upright ? [bodySeen.past("sternum", onPart("a"), AXES.ahead, ["wipes/contact", "wipes/end"], { least: limbs.leg(0.11) })] : []),
     ],
   });
 }

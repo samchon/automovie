@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -34,7 +34,7 @@ export function blownGlobe<D extends string>(
     ...side,
     ...side.map(({ x, y }) => ({ x: difference<D>(x, wall), y })).reverse(),
   ];
-  return Sketch.revolve<D>([...outline, outline[0]!]);
+  return AutoMovieArchetypeSketch.revolve<D>([...outline, outline[0]!]);
 }
 
 type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

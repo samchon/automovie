@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryFrameRuleOperations as Rule } from "@automovie/geometry";
+import type { AutoMovieGeometryFrameRuleOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPose,
@@ -26,7 +26,7 @@ export function moveFrameColumns(
   frame: IAutoMovieResolvedFrame,
   readMoves?: (body: number, link: number) => Float64Array | undefined,
 ): IAutoMovieStagingResult<IMovedFrame> {
-  const placed: IAutoMovieStagingResult<Rule.IFramePlace> = placeFrame(
+  const placed: IAutoMovieStagingResult<AutoMovieGeometryFrameRuleOperations.IFramePlace> = placeFrame(
     scene.placing,
     frame,
   );

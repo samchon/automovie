@@ -4,7 +4,7 @@ import type {
   IAutoMovieCubicBezierCurve64,
 } from "@automovie/interface";
 
-import { contourStripOracle as O } from "./engine/contourStripOracle";
+import { contourStripOracle } from "./engine/contourStripOracle";
 
 /**
  * Independent dimensioned rectangles, signed identity-edge incidence and
@@ -20,14 +20,14 @@ export namespace contourLoftBoundaryOracle {
     centerX: number,
     halfWidth: number,
     halfDepth: number,
-  ): O.V[] {
+  ): contourStripOracle.V[] {
     return [
       [-1, -1],
       [1, -1],
       [1, 1],
       [-1, 1],
     ].map(
-      ([x, z]: number[]): O.V => [centerX + x * halfWidth, y, z * halfDepth],
+      ([x, z]: number[]): contourStripOracle.V => [centerX + x * halfWidth, y, z * halfDepth],
     );
   }
 
@@ -42,7 +42,7 @@ export namespace contourLoftBoundaryOracle {
       for (let k: number = 0; k < 3; k++) {
         const a: number = ids[i + k],
           b: number = ids[i + ((k + 1) % 3)],
-          key: string = O.edge(a, b);
+          key: string = contourStripOracle.edge(a, b);
         const record: { uses: number; orientation: number } = output.get(
           key,
         ) ?? {
@@ -121,8 +121,8 @@ export namespace contourLoftBoundaryOracle {
         return (
           curve !== undefined &&
           construction.phases?.length === construction.points.length &&
-          construction.points.every((point: O.V, i: number): boolean => {
-            const expected: O.V = O.evaluate(curve, construction.phases![i]);
+          construction.points.every((point: contourStripOracle.V, i: number): boolean => {
+            const expected: contourStripOracle.V = contourStripOracle.evaluate(curve, construction.phases![i]);
             return point.every((value: number, k: number): boolean =>
               nclose(
                 value,

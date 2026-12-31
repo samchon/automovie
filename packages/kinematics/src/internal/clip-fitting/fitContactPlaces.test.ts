@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieRigidTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -123,16 +123,57 @@ test.each([16, 32])("standing hold readers integrate a %i metre cubic without a 
   let hi = 1;
   for (let step = 0; step < 50; ++step) {
     const t = (lo + hi) / 2;
-    if (t - 0.5 + (1 + t - M.pow(t, 3)) * (1 - 3 * t * t) > 0) lo = t;
+    if (t - 0.5 + (1 + t - AutoMovieGeometryMath.pow(t, 3)) * (1 - 3 * t * t) > 0) lo = t;
     else hi = t;
   }
   const dx = lo - 0.5;
-  const dz = 1 + lo - M.pow(lo, 3);
+  const dz = 1 + lo - AutoMovieGeometryMath.pow(lo, 3);
   const farthest = Math.sqrt(dx * dx + dz * dz);
   const actual = radiusAt(0, 0, 0.5, -1, Math.sqrt(1.25));
   assert.ok(Math.abs(actual - farthest) <= 0.001);
   assert.equal(unresolved, 0);
   assert.deepEqual(ignored, [0, 0]);
+});
+
+test("standing hold readers bound a rotating tip and report an exhausted subdivision", () => {
+  const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: createChain([1], () => ({
+    type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 1, z: 0 },
+      rest: 0, range: { least: -180, most: 180 } }],
+  })) }));
+  const empty = new Float64Array();
+  const frames = [0, 1].map((time) => ({
+    time, jumps: false, numbers: empty, places: empty, turns: empty, mirrors: empty,
+  }));
+  const poses = frames.map(({ time }) => ({
+    root: Float64Array.of(0, 0, 0, 0, 0, 0, 1), values: Float64Array.of(90 * time),
+  }));
+  const rates = frames.map(() => ({
+    travel: new Float64Array(3), turning: new Float64Array(3), values: Float64Array.of(90),
+  }));
+  const start = { ...TRIAL_ORIGIN, position: { x: 1, y: 0, z: 0 } };
+  const finish = { position: { x: 0, y: 0, z: -1 }, rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } };
+  const sites = [{ ...touch, link: 1, frame: start }];
+  const fit = (distance: number) => {
+    const open = new Set<number>();
+    const sample = prepareHoldSamples({
+      clip: { id: "arc", name: null, duration: 1, loop: "none", tracks: [] },
+      rig, links: [], body: "arm", from: { type: "instant", id: "start" },
+      map: { place: { in: { type: "world" }, turn: TRIAL_ORIGIN.rotation, root: TRIAL_ORIGIN },
+        pairs: [], contacts: [], slides: [], chains: [], channels: [], ends: [], scale: 1, pace: 1 },
+      tolerance: { distance, angle: 0.2, time: 0.001 },
+    }, [], sites, frames, { poses, rates, kept: [0, 1], distance: 0, angle: 0 }, 1, (contact) => open.add(contact));
+    const [held] = fitContactPlaces(sites, [{ contact: 0, during }], frames, (_, i) => i ? finish : start, [{}], sample);
+    return { held: held!, open: [...open] };
+  };
+  const { held, open } = fit(0.001);
+  assert.deepEqual(open, []);
+  // The centroid of a unit quarter circle is (2/π, -2/π). The two endpoints are farthest from it.
+  const mean = 2 / Math.PI;
+  assert.ok(Math.abs(held.place.x - mean) <= 0.001);
+  assert.ok(Math.abs(held.place.z + mean) <= 0.001);
+  assert.ok(Math.abs(held.slide - AutoMovieGeometryMath.hypot(1 - mean, mean)) <= 0.001);
+  assert.equal(held.lift, 0);
+  assert.deepEqual(fit(1e-9).open, [0]);
 });
 
 test("standing hold readers sweep the contacted chain once per fraction across sites", () => {

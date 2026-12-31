@@ -2,12 +2,14 @@ import type {
   IAutoMovieResolvedPose,
   IAutoMovieResolvedRig,
   IAutoMovieStagingResult,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { sameValue } from "../motion-measuring/sameValue";
 import { answerWith } from "../staged-answers/answerWith";
-import { createGroundReuse, type IGroundReuse } from "../statement-measuring/prepareGround";
+import { createGroundReuse } from "../statement-measuring/createGroundReuse";
+import type { IGroundReuse } from "../statement-measuring/IGroundReuse";
 import type { IPoseHold } from "./IPoseHold";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseState } from "./IPoseState";
@@ -33,8 +35,9 @@ import { turnNearer } from "./turnNearer";
  */
 export function solvePose(
   props: AutoMovieKinematicsPoseSolve.IProps,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieStagingResult<AutoMovieKinematicsPoseSolve.ISolved, AutoMovieKinematicsPoseSolve.ISolved> {
-  return perform(props);
+  return perform(props, work);
 }
 
 type Props = AutoMovieKinematicsPoseSolve.IProps;
@@ -45,7 +48,7 @@ interface IReading {
 
 export namespace solvePose {
   /** Share immutable rig layouts and the last reading only within this play. */
-  export function prepare(): (props: Props) => ReturnType<typeof solvePose> {
+  export function prepare(): typeof AutoMovieKinematicsPoseSolve.solve {
     const reuse = createGroundReuse();
     const layouts = new Map<IAutoMovieResolvedRig, ReturnType<typeof preparePoseRig>>();
     const layout: typeof preparePoseRig = (rig) => {
@@ -58,13 +61,13 @@ export namespace solvePose {
     };
     let last: IReading | undefined;
     let busy = false;
-    return (props) => {
-      if (busy) return solvePose(props);
+    return (props, work) => {
+      if (busy) return solvePose(props, work);
       const previous = last;
       busy = true;
       last = undefined;
       try {
-        return perform(props, previous, (reading) => {
+        return perform(props, work, previous, (reading) => {
           last = reading;
         }, layout, reuse);
       } finally {
@@ -121,6 +124,7 @@ function sameInputs(a: Props, b: Props): boolean {
 
 function perform(
   props: Props,
+  work?: IAutoMovieWorkObserver,
   previous?: IReading,
   save?: (reading: IReading) => void,
   layout?: typeof preparePoseRig,
@@ -130,7 +134,8 @@ function perform(
     ? reuse(props, previous)
     : null;
   // A rate query that failed the identity check starts from a fresh problem.
-  const problem: IPoseProblem = reused ?? stateProblem(props, props.rounds === 0 ? undefined : layout, ground);
+  const base: IPoseProblem = reused ?? stateProblem(props, props.rounds === 0 ? undefined : layout, ground);
+  const problem = work ? { ...base, work } : base;
   const searched: ISolvedSteps = reused === null
     ? searchPose(problem)
     : { state: previous!.state, rounds: 0, stopped: "settled", eased: true };
@@ -169,7 +174,7 @@ function perform(
     state.findings.length === 0 &&
     problem.findings.length === 0
   )
-    save({ problem, state });
+    save({ problem: base, state });
   const selected = problem.bodies.length > 1 ? new Set(problem.bodies.map(({ body }) => body)) : null;
   return answerWith(
     {

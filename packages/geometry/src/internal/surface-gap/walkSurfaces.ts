@@ -59,8 +59,9 @@ export function walkSurfaces(
   const twoA: number = splitA ? a.nodes[fromA + 6]! : nodeA, twoB: number = splitA ? nodeB : b.nodes[fromB + 6]!;
   const one: number = boundNodes(a, b, work, oneA, oneB), two: number = boundNodes(a, b, work, twoA, twoB);
   // A box distance is a lower bound on separation, not on penetration.
-  // When seeking the deepest cut, keep every potentially overlapping box.
-  const deepest = work.mode === "nearest" && work.enough === -Infinity;
+  // When seeking the deepest cut or all as deep, keep every potentially overlapping box.
+  const deepest = (work.mode === "nearest" && work.enough === -Infinity) ||
+    (work.mode === "gather" && work.limit <= 0);
   if (one <= two) {
     if (one < work.limit || (deepest && one <= 0)) walkSurfaces(a, b, work, oneA, oneB);
     if (two < work.limit || (deepest && two <= 0)) walkSurfaces(a, b, work, twoA, twoB);

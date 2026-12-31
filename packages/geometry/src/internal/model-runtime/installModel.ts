@@ -15,10 +15,18 @@ import type {
   IAutoMovieModelProducts,
   IAutoMovieModelPublication,
   IAutoMovieModelReader,
+  IAutoMoviePreparedModelReader,
   IAutoMovieResult,
   IAutoMovieSuppliedModel,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryPartLaws } from "../../model/AutoMovieGeometryPartLaws";
+import type { IAutoMovieGeometryModelSweep } from "../../model/IAutoMovieGeometryModelSweep";
+import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
+import { PART_CARRIER } from "../model-compiler/PART_CARRIER";
+import { PART_SWEEP } from "../model-compiler/PART_SWEEP";
+import { pinModelReader } from "../model-compiler/pinModelReader";
+import { prepareCompiledPart } from "../model-compiler/prepareCompiledPart";
 import { beside } from "../family/beside";
 import { familyFinding } from "../family/familyFinding";
 import { unanswered } from "../family/unanswered";
@@ -83,6 +91,7 @@ import { suppliedModel } from "./suppliedModel";
  */
 export function installModel(
   registry: IAutoMovieCompilerRegistry, providers: readonly IAutoMovieCompilerModelProvider[],
+  sweep?: IAutoMovieGeometryModelSweep.Read,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerModel {
   type Finding = IAutoMovieModelReader.Finding;
   type Source = IAutoMovieCompilerModel.ISource;
@@ -96,6 +105,8 @@ export function installModel(
   // query returns that plan instead of building a model without its wearer.
   type Initial<Value> = { output: Value } | IModelMount.IPlan;
   type Published = {
+    readonly parts?: IAutoMovieGeometryPartCompiled;
+    readonly revision?: number;
     readonly record: IModelRecord;
     /** The frozen drawings and solids of the record, behind a function since the record is charged for them. */
     readonly frozen: () => ReturnType<typeof freezeDrawings>;
@@ -605,8 +616,17 @@ export function installModel(
   }
   return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerModel => {
     const providerFor = bindProviders(request);
+    function providerOf(source: Source): IAutoMovieCompilerModelProvider.IView | undefined {
+      if (typeof source === "string") return undefined;
+      const slot = kinds.get("target" in source ? source.target : source.type);
+      return slot && providerFor(slot.view);
+    }
     const view: IAutoMovieCompilerModel & {
-      [PUBLISH_PART]: (record: IModelRecord) => IAutoMovieModelPublication;
+      [PART_CARRIER]: (target: string) => IAutoMovieCompilerModelProvider.IView["carry"];
+      [PART_SWEEP]?: IAutoMovieGeometryModelSweep.Read;
+      [PUBLISH_PART]: (
+        record: IModelRecord, parts?: IAutoMovieGeometryPartCompiled, revision?: number,
+      ) => IAutoMovieModelPublication;
       [ENVIRONMENT_MODEL]: (
         source: Source,
         seed?: number,
@@ -614,26 +634,50 @@ export function installModel(
       [LENT_PRODUCT]: typeof product;
     } = {
       compile: (source) => view[ENVIRONMENT_MODEL](source),
-      [PUBLISH_PART]: (record) => expose(keep(record)),
+      [PART_CARRIER](target) {
+        const slot = kinds.get(target);
+        return slot && providerFor(slot.view).carry;
+      },
+      ...(sweep && { [PART_SWEEP]: sweep }),
+      [PUBLISH_PART]: (record, parts, revision) => expose({
+        ...keep(record), ...(parts && { parts }), revision: revision ?? request.revision ?? 0,
+      }),
       [ENVIRONMENT_MODEL](
         source: Source,
         seed?: number,
       ): Result<IAutoMovieModelPublication> {
+        const provider = seed === undefined ? providerOf(source) : undefined;
+        if (provider?.compile) return provider.compile(source);
         const result = read<Published>(source, publish, seed);
         // An opaque answer comes back uncopied; detach the public model so caller mutations
         // cannot corrupt the cached compiler record.
         if (result.value === null) return unanswered(result);
-        const publication = expose(result.value);
+        const publication = expose({ ...result.value, revision: request.revision ?? 0 });
         const warnings = result.warnings && { warnings: [...result.warnings] };
         return result.success ? { success: true, value: publication, ...warnings }
           : { success: false, value: publication, errors: [...result.errors], ...warnings };
       },
-      prepare(source, preparation): Result<IAutoMovieModelReader> {
+      prepare(source, preparation): Result<IAutoMoviePreparedModelReader> {
+        if (typeof source !== "object" || !("key" in source)) {
+          const provider = providerOf(source);
+          if (provider?.prepare) return provider.prepare(source, preparation);
+        }
         const result = read<Published>(source, publish);
         if (result.value === null) return unanswered(result);
-        const { record, frozen, properties }: Published = result.value;
-        return beside<IAutoMovieModelReader, Told>(result, modelResult("model.prepare",
-          (issues) => modelReader(record, preparation, issues, frozen(), properties)));
+        const { record, frozen, properties, parts } = result.value;
+        const revision: number = result.value.revision ?? request.revision ?? 0;
+        if (parts)
+          return beside<IAutoMoviePreparedModelReader, Told>(result, prepareCompiledPart(
+            view, parts, { ports: [], controls: [], ...preparation.parts, model: preparation }, revision,
+          ));
+        return beside<IAutoMoviePreparedModelReader, Told>(result, modelResult("model.prepare", (issues) => {
+          for (const field of ["ports", "controls"] as const)
+            preparation.parts?.[field].forEach((name, index) =>
+              issues.tell("model.prepare", "reference", ["parts", field, index],
+                "This model has no occurrence export of that name.", name));
+          const reader = modelReader(record, preparation, issues, frozen(), properties, sweep);
+          return pinModelReader(revision, reader.joints, reader);
+        }));
       },
       product,
       [LENT_PRODUCT]: (...args) => project(args, (value) => value),
@@ -671,6 +715,21 @@ export function installModel(
       return project(args, copyPlainContent);
     }
 
+    /** Complete a public scene while allowing drawing-only readers to skip the body. */
+    function providerScene(
+      source: Source, slot: IModelSlot, includeBody: boolean,
+    ): Result<IAutoMovieModel> {
+      const provider = providerFor(slot.view);
+      const scene = provider.product(source, { type: "scene" });
+      if (!includeBody || scene.value?.body !== null || !slot.products.includes("body"))
+        return scene;
+      const body = provider.product(source, { type: "body" });
+      const result = joinFindings(scene, body);
+      return body.value === null ? result : {
+        ...result, value: { ...scene.value, body: body.value },
+      };
+    }
+
     /** Read one product, which `own` detaches from the record of a publication. */
     function project<const T extends Product>(
       args: T, own: <Value>(
@@ -689,12 +748,23 @@ export function installModel(
         ? kinds.get("target" in source ? source.target : source.type)
         : undefined;
       if (slot?.products.includes(demand.type))
-        return providerFor(slot.view).product(...args);
+        return demand.type === "scene"
+          ? providerScene(source as Source, slot, true)
+          : providerFor(slot.view).product(...args);
       const offers: readonly string[] = [
         ...(slot?.products ?? []),
         ...DRAWN_PRODUCTS,
       ];
       return read<Projection>(source, (context, target) => {
+        if ("record" in target && target.parts) {
+          const type = demand.type;
+          const parts = target.parts;
+          if (type === "acoustic" || type === "frictions" || type === "beams" ||
+              type === "relations" || type === "fits")
+            return ready<Projection>(modelResult<Projection>("model.product", (issues) =>
+              own(issues.take<Projection>(AutoMovieGeometryPartLaws[type](parts)), target.frozen()),
+            ));
+        }
         if (!offers.includes(demand.type)) return { success: false, value: null, errors: [
           familyFinding("model.product", "unsupported", [], demand.type, `This model has no product ${demand.type}.`,
             `Ask it for ${offers.join(", ")}.`),
@@ -713,7 +783,8 @@ export function installModel(
         return ready<Projection>(modelAttempt("model.product", (issues) =>
           own(modelProduct(target.record, demand, issues), target.frozen()),
         ));
-      }, undefined, [], offers.includes(demand.type) ? providerTablesForDemand(demand.type) : []);
+      }, undefined, [], offers.includes(demand.type) ? providerTablesForDemand(demand.type) : [],
+      demand.type === "provenance");
     }
 
     function resolve(
@@ -737,6 +808,7 @@ export function installModel(
       seed?: number,
       mounts: readonly (readonly string[])[] = [],
       neededTables: readonly (keyof IModelTables)[] = MODEL_TABLES,
+      includeBody: boolean = neededTables === MODEL_TABLES,
     ): Result<Value> {
       // Publications, supplied scenes and already placed models need no
       // further request to another family.
@@ -780,9 +852,7 @@ export function installModel(
             `Ask it for ${slot.products.join(" or ")}.`),
         ] }));
         const provider = providerFor(slot.view);
-        const scene = provider.product(source as Source, {
-          type: "scene",
-        });
+        const scene = providerScene(source as Source, slot, includeBody);
         if (scene.value === null) return unanswered(scene);
         // A scene names no joint of its own, so what the provider calculates beside it is laid over its record.
         const tables: { -readonly [Name in keyof IModelTables]: IModelTables[Name] } = {};
@@ -852,8 +922,7 @@ export function installModel(
       function resolveMount(plan: IModelMount.IPlan): Result<IModelMount> {
         const { wearer, names } = plan;
         const asked: string | null = plan.target === "site" ? plan.id : null;
-        const wearerSlot = kinds.get(wearer.target);
-        const carry = wearerSlot && providerFor(wearerSlot.view).carry;
+        const carry = view[PART_CARRIER](wearer.target);
         if (carry) {
           const carried = carry(wearer, {
             names,

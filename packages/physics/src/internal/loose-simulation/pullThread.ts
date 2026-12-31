@@ -42,6 +42,7 @@ export function pullThread(
   let pulls: Float64Array;
   if (scratch !== undefined) {
     if (scratch.lags.length < count) {
+      sweep.workspace?.doubles(11 * count);
       scratch.lags = new Float64Array(count);
       scratch.gives = new Float64Array(count);
       scratch.ways = new Float64Array(3 * count);
@@ -57,6 +58,7 @@ export function pullThread(
     pivots.fill(0, 0, count);
     pulls.fill(0, 0, count);
   } else {
+    sweep.workspace?.doubles(11 * count);
     lags = new Float64Array(count);
     gives = new Float64Array(count);
     ways = new Float64Array(3 * count);
@@ -68,6 +70,7 @@ export function pullThread(
     pulls = new Float64Array(count);
   }
   const invLen: number = settles ? 0 : 1 / length;
+  sweep.workspace?.work.debit("operations", count);
   for (let edge: number = 0; edge < count; ++edge) {
     const lag: number = settles ? 0 : retardations[edge]! * invLen;
     lags[edge] = lag;

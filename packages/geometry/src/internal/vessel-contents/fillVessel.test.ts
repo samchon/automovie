@@ -4,14 +4,18 @@ import { describe, test } from "vitest";
 
 import { AutoMovieGeometryVesselContents } from "../../space/AutoMovieGeometryVesselContents";
 import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
-import { atanBinary64, tanBinary64 } from "../binary64/binary64Operations";
+import { atanBinary64 } from "../binary64/binary64Operations";
 import { cutBelow } from "./cutBelow";
 import { fillVessel } from "./fillVessel";
 import { measureBelow } from "./measureBelow";
 
 describe("fillVessel.surfaces", (): void => {
-  test("the first strict loss uses adjacent five-degree rows even if capacity recovers", () => {
+  test("each tilt lies within a third of a degree of the first loss even if capacity recovers", () => {
     const about = { x: 0, y: 0, z: 1 };
+    const near = (actual: number, tangent: number, degrees: number): void => {
+      const exact: number = atanBinary64(tangent) * 180 / Math.PI;
+      assert.ok(Math.abs(actual - exact) <= degrees, `${actual} is not ${exact}`);
+    };
     const box = (width: number) => AutoMovieGeometryVesselContents.prepare({
       positions: Array.from({ length: 8 }, (_, i) => [
         i & 1 ? width : 0, i & 2 ? 1 : 0, i & 4 ? 1 : 0,
@@ -22,21 +26,75 @@ describe("fillVessel.surfaces", (): void => {
       ],
     });
     const room = box(1);
-    const tangent = (degrees: number) => tanBinary64(degrees * Math.PI / 180);
-    assert.equal(room.tilts(about, { x: 0, y: 2.5, z: 0 })(1), 55);
+    // From a lip 1.5 above the rim the far upper corner is the first one to pass the plane.
+    near(room.tilts(about, { x: 0, y: 2.5, z: 0 })(1), 1.5, 0.3125);
+    // At 90 degrees plus b the room holds 0.25 * (1 - tan(b)), and at 180 degrees it holds 0.25 again.
     const tilt = room.tilts(about, { x: 0.25, y: 0.75, z: 0 });
-    const crossed: number = 100 + 5 * (0.2 - tangent(10)) / (tangent(15) - tangent(10));
-    assert.ok(Math.abs(tilt(0.2) - crossed) <= 1e-11);
+    const crossed: number = tilt(0.2);
+    near(crossed - 90, 0.2, 0.001);
     assert.equal(tilt(0), 180);
     assert.equal(tilt(1), 0);
-    assert.ok(Math.abs(tilt(0.2) - crossed) <= 1e-11);
+    assert.equal(tilt(0.2), crossed);
+    // Below the full depth a box of width w holds 1 - w * tan(a) / 2.
     const lip = { x: 0, y: 1, z: 0 };
-    const smooth: number = room.tilts(about, lip)(2 / 3);
-    assert.ok(Math.abs(smooth - atanBinary64(2 / 3) * 180 / Math.PI) < 0.164);
-    // At five degrees the retained cross section is a triangle of width cot(5°).
-    const wide: number = box(64).tilts(about, lip)(0.5);
-    assert.ok(Math.abs(wide - 2.5 / (1 - 1 / (128 * tangent(5)))) < 1e-11);
-    assert.ok(wide - atanBinary64(1 / 64) * 180 / Math.PI > 0.5);
+    near(room.tilts(about, lip)(2 / 3), 2 / 3, 0.001);
+    // Half of a box is left when the plane reaches its far lower corner, from where on it loses more slowly.
+    near(box(64).tilts(about, lip)(0.5), 1 / 64, 0.001);
+  });
+
+  test("a loss that is made good within five degrees is found, and a share that is only just held is not lost", () => {
+    // Seen from the lip, the first block passes below the level plane where the second has not yet come up to it.
+    const blocks = [
+      { x: [7.4, 7.5], y: [-6.6, -6.5] },
+      { x: [-7.2, -7.1], y: [6.7, 6.8] },
+      { x: [-0.1, 0.1], y: [-5.1, -5] },
+    ] as const;
+    const outward = [
+      0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5, 0, 1, 5, 0, 5, 4,
+      2, 6, 7, 2, 7, 3, 0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6,
+    ];
+    const room = AutoMovieGeometryVesselContents.prepare({
+      positions: blocks.flatMap(({ x, y }) => Array.from({ length: 8 }, (_, i) => [x[i & 1]!, y[(i >> 1) & 1]!, i & 4 ? 0.1 : 0]).flat()),
+      indices: blocks.flatMap((_, block) => outward.map((corner) => 8 * block + corner)),
+    });
+    const lip = { x: 0, y: 0, z: 0 };
+    const up = (degrees: number) => ({ x: Math.sin(degrees * Math.PI / 180), y: Math.cos(degrees * Math.PI / 180), z: 0 });
+    // Both ends of the row from 40 to 45 degrees hold three quarters, and its middle holds a half.
+    for (const [degrees, share] of [[40, 0.75], [42.5, 0.5], [45, 0.75]] as const)
+      assert.ok(Math.abs(room.holds(up(degrees), lip) - share) < 1e-12);
+    const tilt = room.tilts({ x: 0, y: 0, z: 1 }, lip);
+    const first: number = atanBinary64(6.5 / 7.5) * 180 / Math.PI;
+    assert.ok(Math.abs(tilt(0.75) - first) <= 0.3125, `${tilt(0.75)}`);
+    // The middle of the third block passes the plane at 90 degrees, when only half of it and the second block are held.
+    assert.ok(Math.abs(tilt(0.5) - 90) <= 0.3125, `${tilt(0.5)}`);
+  });
+
+  test("a small rest that runs out wholly is told although the vessel takes as much in again", () => {
+    // Up to 27 degrees the first block runs out. The second is all that is left, and the third comes up after it.
+    const blocks = [
+      { x: [4, 6], y: [-2, -1], z: 2 },
+      { x: [7.4, 7.5], y: [-6.6, -6.5], z: 0.1 },
+      { x: [-7.2, -7.1], y: [6.7, 6.8], z: 0.1 },
+    ] as const;
+    const outward = [
+      0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5, 0, 1, 5, 0, 5, 4,
+      2, 6, 7, 2, 7, 3, 0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6,
+    ];
+    const room = AutoMovieGeometryVesselContents.prepare({
+      positions: blocks.flatMap(({ x, y, z }) => Array.from({ length: 8 }, (_, i) => [x[i & 1]!, y[(i >> 1) & 1]!, i & 4 ? z : 0]).flat()),
+      indices: blocks.flatMap((_, block) => outward.map((corner) => 8 * block + corner)),
+    });
+    const small: number = 0.001 / 4.002;
+    assert.ok(small < 1 / 1024);
+    const lip = { x: 0, y: 0, z: 0 };
+    for (const [degrees, share] of [[30, small], [40, small], [42.3, 0], [45, small]] as const) {
+      const rad: number = degrees * Math.PI / 180;
+      assert.ok(Math.abs(room.holds({ x: Math.sin(rad), y: Math.cos(rad), z: 0 }, lip) - share) < 1e-9);
+    }
+    // Half of a block is held when its middle passes the plane.
+    const lost: number = atanBinary64(6.55 / 7.45) * 180 / Math.PI;
+    const tilt: number = room.tilts({ x: 0, y: 0, z: 1 }, lip)(small / 2);
+    assert.ok(Math.abs(tilt - lost) <= 0.3125, `${tilt} is not ${lost}`);
   });
 
   test("indexed boxes retain volume, fill and cuts when projected areas leave binary64", () => {
@@ -223,32 +281,34 @@ describe("fillVessel.surfaces", (): void => {
     assert.ok(Object.is(room.holds({ x: 0, y: 1, z: 0 }, { x: 0, y: 10, z: 0 }), 1));
     assert.ok(Object.is(room.holds({ x: 0, y: 1, z: 0 }, { x: 0, y: -10, z: 0 }), 0));
 
-    // Tilts table matches direct holds-sampled 5-degree linear interpolation.
+    // A dense scan turns the triangles themselves about the axis and measures what is below the turned lip.
     const about: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-    const tilt = room.tilts(about, lip);
-    const table: number[] = Array.from({ length: 37 }, (_, row: number): number => {
-      const rad: number = (row * 5 * Math.PI) / 180;
-      const sine: number = Math.sin(rad);
-      const cosine: number = Math.cos(rad);
-      const along: number = about.y * (1 - cosine);
-      return room.holds(
-        {
-          x: about.x * along + sine * about.z,
-          y: about.y * along + cosine,
-          z: about.z * along - sine * about.x,
-        },
-        lip,
-      );
-    });
-    for (const share of [0, 0.1, 0.25, 0.5, 0.75, 0.95, 1.2]) {
-      const idx: number = table.findIndex((h: number): boolean => h < share);
-      const expected: number =
-        idx === 0
-          ? 0
-          : idx < 0
-            ? 180
-            : 5 * (idx - 1 + (table[idx - 1]! - share) / (table[idx - 1]! - table[idx]!));
-      assert.ok(Math.abs(tilt(share) - expected) <= 1e-11, `tilt(${share}): ${tilt(share)} vs ${expected}`);
+    const every: number = 1 / 16;
+    for (const axis of [about, { x: 0.36, y: 0.48, z: 0.8 }]) {
+      const turnedHeight = (degrees: number, x: number, y: number, z: number): number => {
+        const rad: number = (degrees * Math.PI) / 180;
+        // Only the height of a turned point counts, by the formula of Rodrigues.
+        return y * Math.cos(rad) + (axis.z * x - axis.x * z) * Math.sin(rad) +
+          axis.y * (axis.x * x + axis.y * y + axis.z * z) * (1 - Math.cos(rad));
+      };
+      const held: number[] = Array.from({ length: 180 / every + 1 }, (_, step: number): number => {
+        const heightOf = (x: number, y: number, z: number): number => turnedHeight(step * every, x, y, z);
+        const normal: readonly number[] = [heightOf(1, 0, 0), heightOf(0, 1, 0), heightOf(0, 0, 1)];
+        return signFlip * measureBelow(raw, normal, heightOf(lip.x, lip.y, lip.z)) / room.volume;
+      });
+      const tilt = room.tilts(axis, lip);
+      const firstBelow = (share: number): number => {
+        const step: number = held.findIndex((value: number): boolean => value < share);
+        return step < 0 ? 180 : step * every;
+      };
+      for (const share of [0.1, 0.25, 0.5, 0.75, 0.95]) {
+        const answer: number = tilt(share);
+        // Any loss can end the search, and one deeper than 1/1024 of the share has to.
+        assert.ok(answer >= firstBelow(share - 1e-12) - every - 0.3125, `tilt(${share}): ${answer}`);
+        assert.ok(answer <= firstBelow(share - share / 1024 - 1e-12) + 0.3125, `tilt(${share}): ${answer}`);
+      }
+      assert.equal(tilt(0), 180);
+      assert.equal(tilt(1.2), 0);
     }
 
     // Degenerate zero-volume vessel keeps exact boundary return values.
@@ -303,6 +363,124 @@ describe("fillVessel.surfaces", (): void => {
     // Positive control: shifting the lip height changes the tilt angle.
     const angleB: number = room.tilts({ x: 0, y: 0, z: 1 }, { x: -0.5, y: 1, z: 0 })(0.5);
     assert.ok(Math.abs(angleA - angleB) > 1);
+  });
+
+  /**
+   * A square cup whose half width grows from 1 to 2 over a height of 1, so it holds `4 * ((1 + h)^3 - 1) / 3`
+   * below `h`. Its floor has `2 * n * n` triangles, or rises by `lean` toward +X inside the same walls.
+   */
+  const cupOf = (n: number, lean: number = 0) => {
+    const far: number = 1 + lean;
+    const vertices: number[] = [
+      -1, 0, -1, far, lean, -far, far, lean, far, -1, 0, 1,
+      -2, 1, -2, 2, 1, -2, 2, 1, 2, -2, 1, 2,
+    ];
+    const faces: number[] = [
+      0, 4, 5, 0, 5, 1, 1, 5, 6, 1, 6, 2, 2, 6, 7, 2, 7, 3, 3, 7, 4, 3, 4, 0,
+      4, 7, 6, 4, 6, 5,
+    ];
+    if (n === 1) faces.push(0, 1, 2, 0, 2, 3);
+    else {
+      for (let z: number = 0; z <= n; ++z)
+        for (let x: number = 0; x <= n; ++x) vertices.push((2 * x) / n - 1, 0, (2 * z) / n - 1);
+      for (let z: number = 0; z < n; ++z)
+        for (let x: number = 0; x < n; ++x) {
+          const a: number = 8 + z * (n + 1) + x;
+          faces.push(a, a + 1, a + n + 2, a, a + n + 2, a + n + 1);
+        }
+    }
+    return { positions: vertices, indices: faces };
+  };
+
+  /** Turn a cup about Z and then X, and give what is up in it. */
+  const turnedCup = (n: number) => {
+    const turn = (x: number, y: number, z: number): [number, number, number] => {
+      const across: number = Math.sin(0.7) * x + Math.cos(0.7) * y;
+      return [
+        Math.cos(0.7) * x - Math.sin(0.7) * y,
+        Math.cos(0.4) * across - Math.sin(0.4) * z,
+        Math.sin(0.4) * across + Math.cos(0.4) * z,
+      ];
+    };
+    const { positions: source, indices: faces } = cupOf(n);
+    const turned: number[] = [];
+    for (let i: number = 0; i < source.length; i += 3) turned.push(...turn(source[i]!, source[i + 1]!, source[i + 2]!));
+    const [x, y, z] = turn(0, 1, 0);
+    return { room: fillVessel({ positions: turned, indices: faces }), up: { x, y, z } };
+  };
+
+  test("a widening cup that a rotation turned upright fills to its closed volume, also over a floor of many triangles", (): void => {
+    for (const n of [1, 8, 16]) {
+      const { room, up } = turnedCup(n);
+      assert.ok(Math.abs(room.volume - 28 / 3) < 1e-12);
+      const read = room.surfaces({ up });
+      for (const share of [0.001, 0.05, 0.25, 0.5, 0.75, 0.99]) {
+        // The volume may miss by 2^-30 of the room, over a surface of at least 4 square metres.
+        const exact: number = Math.cbrt(1 + 7 * share) - 1;
+        assert.ok(Math.abs(read(share).height - exact) <= 1e-8, `${n}, ${share}: ${read(share).height} is not ${exact}`);
+      }
+    }
+  });
+
+  test("a floor whose corners the sweep takes for one level still fills to its closed volume", (): void => {
+    // The floor lies on the side of a wedge of two square metres times its rise.
+    const lean: number = 2 ** -18;
+    const wedge: number = 2 * lean;
+    const read = fillVessel(cupOf(1, lean)).surfaces({ up: { x: 0, y: 1, z: 0 } });
+    for (const share of [0.25, 0.75]) {
+      const { height } = read(share);
+      const exact: number = Math.cbrt(1 + 0.75 * (wedge + share * (28 / 3 - wedge))) - 1;
+      assert.ok(Math.abs(height - exact) <= 1e-8, `${height} is not ${exact}`);
+    }
+  });
+
+  test("a cut closes a room around a pillar and two separate rooms with lids of their own area", (): void => {
+    /** Volume within triangles, and their area seen from above, which every one has to face. */
+    const measure = (triangles: Float64Array): { readonly volume: number; readonly area: number; readonly level: boolean } => {
+      let volume: number = 0;
+      let area: number = 0;
+      let level: boolean = true;
+      for (let i: number = 0; i < triangles.length; i += 9) {
+        const corner = (at: number) => ({ x: triangles[i + at]!, y: triangles[i + at + 1]!, z: triangles[i + at + 2]! });
+        const a = corner(0);
+        const b = corner(3);
+        const c = corner(6);
+        volume += (a.x * (b.y * c.z - b.z * c.y) + a.y * (b.z * c.x - b.x * c.z) + a.z * (b.x * c.y - b.y * c.x)) / 6;
+        const seen: number = ((b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z)) / 2;
+        area += seen;
+        level &&= seen > 0;
+      }
+      return { volume, area, level };
+    };
+    const ring = (low: number, high: number, y: number): number[] => [low, y, low, high, y, low, high, y, high, low, y, high];
+    const walls: number[] = [];
+    for (let i: number = 0; i < 4; ++i) {
+      const j: number = (i + 1) % 4;
+      walls.push(
+        i, 8 + i, 8 + j, i, 8 + j, j,
+        4 + i, 12 + j, 12 + i, 4 + i, 4 + j, 12 + j,
+        i, j, 4 + j, i, 4 + j, 4 + i,
+        8 + i, 12 + j, 8 + j, 8 + i, 12 + i, 12 + j,
+      );
+    }
+    const box = (low: number, high: number): number[] => [...ring(low, high, 0), ...ring(low, high, 2)];
+    const boxed: readonly number[] = [0, 1, 2, 0, 2, 3, 0, 4, 5, 0, 5, 1, 1, 5, 6, 1, 6, 2, 2, 6, 7, 2, 7, 3, 3, 7, 4, 3, 4, 0, 4, 7, 6, 4, 6, 5];
+    const rooms = [
+      // A pillar of 2 by 2 stands in a room of 4 by 4.
+      { positions: [...ring(0, 4, 0), ...ring(1, 3, 0), ...ring(0, 4, 2), ...ring(1, 3, 2)], indices: walls, area: 12 },
+      { positions: [...box(0, 1), ...box(5, 7)], indices: [...boxed, ...boxed.map((corner) => corner + 8)], area: 5 },
+    ];
+    for (const { area, ...source } of rooms) {
+      const room = fillVessel(source);
+      assert.ok(Math.abs(room.volume - 2 * area) < 1e-12);
+      const plane = room.surface({ share: 0.375, up: { x: 0, y: 1, z: 0 } });
+      assert.ok(Math.abs(plane.height - 0.75) < 1e-8);
+      const cut = room.cut(plane);
+      const lid = measure(cut.lid);
+      assert.ok(lid.level);
+      assert.ok(Math.abs(lid.area - area) < 1e-12, `${lid.area}`);
+      assert.ok(Math.abs(measure(cut.walls).volume + lid.volume - 0.75 * area) < 1e-6);
+    }
   });
 
   test("cutBelow skips triangles wholly above the cut plane with single coordinate reads per vertex", (): void => {

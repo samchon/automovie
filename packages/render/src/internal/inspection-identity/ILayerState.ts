@@ -14,6 +14,8 @@ export interface ILayerState {
   readonly seconds: number;
   readonly layerId: string;
   readonly localSeconds: number;
+  /** Whether delivery requires the collision obligations of the layer. Absent, it does not. */
+  readonly required?: boolean;
   readonly allowances: ReadonlyMap<string, readonly IAutoMovieSceneCollision.IAllowance[]>;
   readonly collected: AutoMovieRenderInspectionGeometry.IResult;
   readonly parts: ReadonlyMap<string, IAutoMovieSceneCollision.IPart>;

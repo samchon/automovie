@@ -2,7 +2,7 @@ import type { SourceFile } from "typescript/ast";
 import {
   SymbolFlags,
   type Checker,
-  type Symbol as ExportedSymbol,
+  type Symbol,
   type Project,
 } from "typescript/sync";
 
@@ -17,18 +17,18 @@ import {
 export function listPublicNames(project: Project, root: string): string[] {
   const checker: Checker = project.checker;
   const source: SourceFile | undefined = project.program.getSourceFile(root);
-  const entry: ExportedSymbol | undefined = source &&
+  const entry: Symbol | undefined = source &&
     checker.getSymbolAtLocation(source);
   if (entry === undefined) throw new Error(`Missing module ${root}`);
   const names: string[] = [];
 
   function visit(
-    module: ExportedSymbol,
+    module: Symbol,
     path: readonly string[],
     within: readonly number[],
   ): void {
     for (const member of checker.getExportsOfModule(module)) {
-      const target: ExportedSymbol = member.flags & SymbolFlags.Alias
+      const target: Symbol = member.flags & SymbolFlags.Alias
         ? checker.getAliasedSymbol(member)
         : member;
       const name: string[] = [...path, member.name];

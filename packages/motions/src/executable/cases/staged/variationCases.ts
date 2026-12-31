@@ -21,7 +21,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { companyCase } from "./companyCase";
 import { limbs } from "./limbs";
@@ -88,7 +88,7 @@ function shownAgain(level: ILevel): IStagedCase {
     return [
       ...moments.flat(), propAct.passes("shows", BEGIN, [first!, ...others]), propAct.shapes("opens", STAGE_START, "right", FINGERS.flat, 0.3, null),
       manner("a", ["shows", ...moments.flat().map(({ id }) => id)], 7),
-      ...moments.map((_, index) => seen.apart(palm, mark, `shows/arrival${2 * index}`, { most: farthest })),
+      ...moments.map((_, index) => bodySeen.apart(palm, mark, `shows/arrival${2 * index}`, { most: farthest })),
     ];
   });
 }
@@ -110,7 +110,7 @@ function rapped(level: ILevel): IStagedCase {
       return [
         ...moments.flat(), propAct.shapes("fist", STAGE_START, "right", FINGERS.fist, 0.4, null),
         propAct.pressesAt("raps", BEGIN, knuckles, [first!, ...others], 0.08, { clear: 0.06, hold: propAct.nearly(35) }), manner("a", ["raps", ...moments.flat().map(({ id }) => id)], 11),
-        ...moments.flatMap((_, index) => [AXES.left, AXES.up].map((along) => seen.past(knuckles, top, along, `raps/contact${index}`, { least: -half, most: half }))),
+        ...moments.flatMap((_, index) => [AXES.left, AXES.up].map((along) => bodySeen.past(knuckles, top, along, `raps/contact${index}`, { least: -half, most: half }))),
       ];
     },
   });
@@ -126,7 +126,7 @@ function waved(): IStagedCase {
       const swings = Array.from({ length: 3 }, () => [hand(person, -0.42, 1.55, 0.2), hand(person, -0.3, 1.58, 0.2)]).flat();
       return [
         ...moments, propAct.passes(`${person} waves`, BEGIN, [hand(person, -0.3, 1.58, at(`raised ${person}`)), ...swings]), manner(person, moments.map(({ id }) => id), 3),
-        seen.past(onPart(person, "rightPalm"), onPart(person, "chest"), AXES.up, `${person} waves/arrival0`, { least: limbs.metre(0.1, person) }),
+        bodySeen.past(onPart(person, "rightPalm"), onPart(person, "chest"), AXES.up, `${person} waves/arrival0`, { least: limbs.metre(0.1, person) }),
       ];
     }),
   });
@@ -142,7 +142,7 @@ function thrown(seed: number): IStagedCase {
         kind: "handball", hands: [{ side: "right", lies: { x: 0, y: 0.1, z: -1 } }], release: { x: -0.22, y: 1.5, z: 0.4 }, back: { x: -0.08, y: 0, z: -0.45 }, leaves: { target: mark, arrives: 0.45 }, preparation: 0.7,
         delivery: { type: "drawn", law: "normal", mean: 0.26, deviation: 0.02, most: 0.04, per: "occurrence", key: "delivery", seed },
       }),
-      seen.apart(onPart("ball", "grip"), mark, "throw/arrival", { most: 0.01 }),
+      bodySeen.apart(onPart("ball", "grip"), mark, "throw/arrival", { most: 0.01 }),
     ],
   });
 }
@@ -161,7 +161,7 @@ function stood(level: keyof typeof SWAYS): IStagedCase {
     ...([["aside", AXES.left, 5], ["ahead", AXES.ahead, 6]] as const).map(([id, move, seed]) => AutoMovieMotionPosture.layOver({
       id: `sways ${id}`, location: here(), from: STAGE_START, lasts: null, ramp: 0.5, size: SWAYS[level], law: { type: "noise", seed, frequency: 0.4, parts: 2 }, on: [{ type: "frame", frame: onPart("a"), in: { type: "world" }, move }],
     })),
-    seen.moved(onPart("a"), STAGE_START.id, [STAGE_START.id, null], { most: SWAYS[level] * Math.SQRT2 + 0.001 }),
+    bodySeen.moved(onPart("a"), STAGE_START.id, [STAGE_START.id, null], { most: SWAYS[level] * Math.SQRT2 + 0.001 }),
   ]);
 }
 
@@ -196,7 +196,7 @@ function struck(level: keyof typeof SKILL_VALUES): IStagedCase {
         id: "manner of a", location: here(), body: "a", during: during(STAGE_START, null),
         of: ["strike"], values: [{ name: "skill", value: SKILL_VALUES[level] }], seed: 13,
       }),
-      seen.apart(knuckles, face, "strike/contact", { most: farthest + 0.02 }),
+      bodySeen.apart(knuckles, face, "strike/contact", { most: farthest + 0.02 }),
     ],
   });
 }
@@ -220,7 +220,7 @@ function jumped(level: keyof typeof SKILL_VALUES): IStagedCase {
         id: "manner of a", location: here(), body: "a", during: during(STAGE_START, null),
         of: ["hop"], values: [{ name: "skill", value: SKILL_VALUES[level] }], seed: 17,
       }),
-      seen.moved(onPart("a"), "hop/takeoff", "hop/air", { least: 0.05 }, AXES.up),
+      bodySeen.moved(onPart("a"), "hop/takeoff", "hop/air", { least: 0.05 }, AXES.up),
     ],
   });
 }

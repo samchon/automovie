@@ -8,7 +8,7 @@ Correct the declared property or the step that misreads it. Never add an offset,
 
 ## Mesh attributes
 
-Use the same prepared attributes for the unsplit mesh, morph region pieces, live edits and export. Shade before splitting so every copy of a seam vertex receives the same value.
+Use the same prepared attributes for the unsplit mesh, morph region pieces, live edits and export. Shade before splitting; give every copy of a seam vertex the same value.
 
 When normals are omitted, match the installed Three release's `BufferGeometry.computeVertexNormals` on binary32 positions. Preserve binary32 rounding in partial sums, including the loss of small face contributions.
 

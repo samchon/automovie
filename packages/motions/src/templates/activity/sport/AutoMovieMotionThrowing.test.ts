@@ -14,11 +14,15 @@ import { assertRootBearing } from "../../../internal/test/staging/assertRootBear
 import { assertThrown } from "../../../internal/test/staging/assertThrown";
 import { deliveryStand } from "../../../internal/test/staging/deliveryStand";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { drawnAbout } from "../../../internal/test/staging/drawnAbout";
+import { findStatement } from "../../../internal/test/staging/findStatement";
+import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { reacherTip } from "../../../internal/test/staging/reacherTip";
+import { sharedDraws } from "../../../internal/test/staging/sharedDraws";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionThrowing } from "./AutoMovieMotionThrowing";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
@@ -79,6 +83,40 @@ describe("A thing that is thrown and caught", (): void => {
     assertNear(distanceOf(played.frame("arm", "tip", 1.8).position, BACK), 0, "back");
     assertJoined(played, "arm", [null, "tip"], ["throws/turn", "throws/lets0", "throws/release", "throws/finish", "throws/end"]);
     assertJoined(played, "ball", [null], ["throws/turn", "throws/lets0", "throws/release"]);
+  });
+
+  test("each guide holds the thing from the begin until its own time after the turning point", (): void => {
+    const group = AutoMovieMotionThrowing.throwObject({
+      ...THROW, delivery: 0.4, goes: null, returns: [],
+      guides: [{ a: onPart("other", "tip"), b: middle, hold: OPEN, lets: 0.2 }, { a: onPart("third", "tip"), b: middle, lets: at("cue") }],
+    });
+    for (const [index, holder, bounds] of [
+      [0, "other", [{ after: at("@Throwing/turn"), least: 0, prefers: 0.2 }]],
+      [1, "third", [{ after: at("@Throwing/turn"), least: 0 }, { after: at("cue"), least: 0, most: 0 }]],
+    ] as const) {
+      assert.deepEqual(findStatement(group, `lets${index}`, "instant").bounds, bounds);
+      const { a, b, hold, during } = findStatement(group, `way/guides${index}/way/holds`, "relation");
+      assert.deepEqual([a, b, hold], [onPart(holder, "tip"), middle, index === 0 ? OPEN : undefined]);
+      assert.deepEqual([during.from, during.to], [at("@Contact/contact"), at("@Contact/end")]);
+      assert.deepEqual(findStatement(group, `way/guides${index}/contact`, "instant").bounds, [{ after: at("@Contact/begin"), least: 0, most: 0 }]);
+      assert.deepEqual(findStatement(group, `way/guides${index}/end`, "instant").bounds?.at(-1), { after: at(`@Throwing/lets${index}`), least: 0, most: 0 });
+    }
+  });
+
+  test("a drawn end calls off the throw, its guides and its return at one moment, and the steps go on", (): void => {
+    const act = AutoMovieMotionThrowing.throwObject({
+      ...THROW, until: { ...STAGE_START, offset: drawnAbout(0.7) }, delivery: 0.4,
+      goes: { beats: [{ name: "stride", arrives: 0.5, sets: null, turns: null, root: null, named: [], joints: [], free: [] }], contacts: [], balanced: [] },
+      guides: [{ a: onPart("other", "tip"), b: middle, hold: OPEN, lets: 0.2 }],
+      returns: [{ end: onPart("arm", "tip"), target: worldAt(BACK), arrives: 0.5, stance: UNSTATED }],
+    });
+    assert.deepEqual(sharedDraws(act), new Map([[0.7, "@Throwing/cut.offset"]]));
+    // The guide and the return stand in the outer way, and the throw has its own.
+    const cut = findStatement(act, "way", "group");
+    assert.ok(cut.until !== undefined);
+    assert.deepEqual(cut.statements.map(({ id }) => id), ["guides0", "returns0"]);
+    assert.deepEqual(findStatement(act, "throws/way", "group").until, cut.until);
+    assert.equal(findStatement(act, "goes/way", "group").until, undefined);
   });
 
   test("a thing that is let go flies on with the speed that the hand gave it", (): void => {

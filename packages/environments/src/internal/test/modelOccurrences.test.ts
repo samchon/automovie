@@ -13,7 +13,7 @@ const panel = {
 const path = { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 15 }] };
 
 for (const method of ["carrier", "building"] as const)
-  test(method + " serializes one model definition and two separate uses", () => {
+  test(method + " keeps each stated model and its own source position", () => {
     const build = (depth: number) => {
       const second = {
         ...panel, location: { file: "place.ts", line: 20, column: 3 },
@@ -45,15 +45,12 @@ for (const method of ["carrier", "building"] as const)
         return fill.model;
       });
     };
-    const changed = uses(0.08);
-    assert.deepEqual(changed[0], panel);
-    assert.ok(changed[1] && "type" in changed[1] && changed[1].type === "model");
-    const same = uses(0.04);
-    assert.deepEqual(same[0], panel);
-    assert.deepEqual(JSON.parse(JSON.stringify(same[1])), {
-      type: "reference", target: "model", id: "panel", location: { file: "place.ts", line: 20, column: 3 },
-    });
-    assert.deepEqual(uses(0.08), changed);
+    for (const depth of [0.08, 0.04, 0.08])
+      assert.deepEqual(uses(depth), [panel, {
+        type: "model", id: "panel", name: "panel", draw: { family: "panel", units: {} }, physics: null,
+        location: { file: "place.ts", line: 20, column: 3 },
+        parts: [{ id: "body", shape: { type: "box", width: 1, height: 2, depth } }],
+      }]);
   });
 
 test("a deck with dimensions survives removal of its supplied part", () => {

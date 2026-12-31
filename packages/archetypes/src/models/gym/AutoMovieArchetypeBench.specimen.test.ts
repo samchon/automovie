@@ -6,12 +6,12 @@ import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeBench as Bench } from "./AutoMovieArchetypeBench";
+import { AutoMovieArchetypeBench } from "./AutoMovieArchetypeBench";
 
 test("The seat starts at the front edge and the adjustable pads share weight by length", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = Bench.part({
+    const part = AutoMovieArchetypeBench.part({
       length: 1.4, width: 0.34, height: 0.48, seat: 0.32, pad: 0.06, leg: 0.028,
       inset: 0.18, padMaterial: "fabric", frameMaterial: "aluminium",
       massKg: 33,
@@ -37,7 +37,7 @@ test("The seat starts at the front edge and the adjustable pads share weight by 
     const depths = seat.outline.map(({ z }) => z);
     assertNear(Math.max(...depths) - Math.min(...depths), 0.32, "seat depth");
     const { mass, padMass, ...sizes } = GYM_INPUTS.adjustableBench;
-    const adjustable = readPartProducts(compiler, Bench.part({
+    const adjustable = readPartProducts(compiler, AutoMovieArchetypeBench.part({
       ...sizes, massKg: mass, padKg: padMass + 4.5, padMaterial: "fabric", frameMaterial: "aluminium",
     }));
     assert.deepEqual(adjustable.errors, []);

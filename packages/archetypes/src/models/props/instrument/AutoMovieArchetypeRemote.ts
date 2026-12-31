@@ -14,7 +14,7 @@ import { REMOTE_COLORS } from "../../../internal/handheld-electronics/REMOTE_COL
 import { REMOTE_MODELS } from "../../../internal/handheld-electronics/REMOTE_MODELS";
 import { createRemoteArchetype } from "../../../internal/handheld-electronics/createRemoteArchetype";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
 
 /** Constructs an upright remote with two grasp frames and front keys that press. */
@@ -82,13 +82,19 @@ export namespace AutoMovieArchetypeRemote {
    * - `key0`, `key1` and on: the smaller keys under it, row by row from the top,
    *   each from `-X` to `+X`, pressed like `button`.
    */
-  export type Affordance = "button" | "grip" | "pinch" | `key${number}`;
+  export type Affordance =
+    | "button"
+    | "buttonPush"
+    | "grip"
+    | "pinch"
+    | `key${number}`
+    | `keyPush${number}`;
 
   /** Apple's Siri Remote. */
   export type Model = keyof typeof REMOTE_MODELS;
 
   /** A maker's remote or one of the author's own sizes. */
-  export type IParams = Detail.IOptions & (IPublishedParams | ISpecimenParams);
+  export type IParams = AutoMovieArchetypeDetail.IOptions & (IPublishedParams | ISpecimenParams);
 
   /** Select a measured row and optionally constrain its dimensions. */
   export interface IPublishedParams

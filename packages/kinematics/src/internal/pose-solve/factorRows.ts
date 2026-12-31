@@ -1,3 +1,7 @@
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
+
+import { findGroup } from "./findGroup";
+
 /**
  * Factor a symmetric matrix by Cholesky and leave out each row that repeats earlier ones.
  *
@@ -15,6 +19,7 @@ export function factorRows(
   matrix: Float64Array,
   size: number,
   packed?: number,
+  work?: IAutoMovieWorkObserver,
 ): IRowFactor {
   const repeats: Uint8Array = new Uint8Array(size);
   if (size === 0)
@@ -29,25 +34,14 @@ export function factorRows(
   // Find connected components over non-zero lower-triangle entries without reordering rows.
   const parent: Int32Array = new Int32Array(size);
   for (let i: number = 0; i < size; ++i) parent[i] = i;
-  const find = (x: number): number => {
-    let root: number = x;
-    while (parent[root] !== root) root = parent[root]!;
-    let cur: number = x;
-    while (parent[cur] !== root) {
-      const next: number = parent[cur]!;
-      parent[cur] = root;
-      cur = next;
-    }
-    return root;
-  };
   let edges: number = 0;
   for (let row: number = 1; row < size; ++row) {
     const first: number = packed === undefined ? 0 : Math.max(0, row - packed);
     for (let column: number = first; column < row; ++column) {
       if (read(row, column) === 0) continue;
       band = Math.max(band, row - column);
-      const ra: number = find(row);
-      const rb: number = find(column);
+      const ra: number = findGroup(parent, row);
+      const rb: number = findGroup(parent, column);
       if (ra !== rb) {
         parent[rb] = ra;
         ++edges;
@@ -57,18 +51,18 @@ export function factorRows(
 
   // Avoid a permutation when the whole matrix can be factored in place.
   if (edges === size - 1 && !needsPivot(read, size)) {
-    const lower: Float64Array = factorBlock(read, size, repeats, band);
+    const lower: Float64Array = factorBlock(read, size, repeats, band, work);
     return {
       repeats,
       solve: (right: Float64Array): Float64Array =>
-        solveBlock(lower, repeats, size, right, band),
+        solveBlock(lower, repeats, size, right, band, work),
     };
   }
 
   // Group rows into connected components in strict ascending row order.
   const compMap: Map<number, number[]> = new Map();
   for (let row: number = 0; row < size; ++row) {
-    const root: number = find(row);
+    const root: number = findGroup(parent, row);
     let list: number[] | undefined = compMap.get(root);
     if (list === undefined) {
       list = [];
@@ -116,6 +110,7 @@ export function factorRows(
       m,
       subRepeats,
       width,
+      work,
     );
     for (let i: number = 0; i < m; ++i) repeats[rows[i]!] = subRepeats[i]!;
     blocks.push({
@@ -146,6 +141,7 @@ export function factorRows(
         m,
         subRight,
         block.band,
+        work,
       );
       for (let i: number = 0; i < m; ++i) answer[rows[i]!] = subAnswer[i]!;
     }
@@ -176,11 +172,14 @@ function factorBlock(
   size: number,
   repeats: Uint8Array,
   band: number,
+  work: IAutoMovieWorkObserver | undefined,
 ): Float64Array {
   const lower: Float64Array = new Float64Array(size * (band + 1));
   for (let row: number = 0; row < size; ++row) {
     const rowOff: number = (row + 1) * band;
     const first: number = Math.max(0, row - band);
+    // The inner products in this row have lengths 0 through row - first.
+    if (work) products(work, (row - first) * (row - first + 1) / 2);
     for (let column: number = first; column <= row; ++column) {
       const colOff: number = (column + 1) * band;
       let left: number = read(row, column);
@@ -206,11 +205,13 @@ function solveBlock(
   size: number,
   right: Float64Array,
   band: number,
+  work: IAutoMovieWorkObserver | undefined,
 ): Float64Array {
   const answer: Float64Array = new Float64Array(size);
   for (let row: number = 0; row < size; ++row) {
     if (repeats[row] === 1) continue;
     const rowOff: number = (row + 1) * band;
+    if (work) products(work, Math.min(row, band));
     let left: number = right[row]!;
     for (let inner: number = Math.max(0, row - band); inner < row; ++inner)
       left -= lower[rowOff + inner]! * answer[inner]!;
@@ -220,6 +221,7 @@ function solveBlock(
     if (repeats[row] === 1) continue;
     let left: number = answer[row]!;
     const end: number = Math.min(size, row + band + 1);
+    if (work) products(work, end - row - 1);
     for (let inner: number = row + 1; inner < end; ++inner)
       left -= lower[(inner + 1) * band + row]! * answer[inner]!;
     answer[row] = left / lower[(row + 1) * band + row]!;
@@ -251,4 +253,11 @@ interface IRowFactor {
 
   /** Solve for one right side. */
   readonly solve: (right: Float64Array) => Float64Array;
+}
+
+/** Products of two stored entries in the factor or one of the triangular solves. */
+function products(work: IAutoMovieWorkObserver | undefined, count: number): void {
+  if (!work || count <= 0) return;
+  work.debit("operations", count);
+  work.debit("traversed", count * 2 * Float64Array.BYTES_PER_ELEMENT);
 }

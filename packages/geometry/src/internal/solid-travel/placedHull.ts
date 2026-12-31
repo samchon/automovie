@@ -3,14 +3,14 @@ import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interfa
 import {
   MOTION_KEY_ONE,
   MOTION_KEY_ZERO,
-  addMotionKeyFractions as add,
-  compareMotionKeyFractions as compare,
-  divideMotionKeyFractions as divide,
-  multiplyMotionKeyFractions as multiply,
-  roundMotionKeyFraction as round,
-  scaleMotionKeyFraction as scale,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as fraction,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  divideMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
+  scaleMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
   type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import type { ITraveller } from "./ITraveller";
@@ -35,41 +35,41 @@ export function placedHull(
     // The approximate normal only chooses the direction of the square.
     // For every rational t, (1-t²,2t)/(1+t²) lies exactly on the circle.
     const t = rim ? slope(rotation, rim.direction) : MOTION_KEY_ZERO;
-    const square = multiply(t, t);
-    const unit = divide(fraction(shape.radius), add(MOTION_KEY_ONE, square));
-    const u = multiply(unit, subtract(MOTION_KEY_ONE, square));
-    const v = multiply(unit, scale(t, 2n));
-    let x = rim?.inner ? u : subtract(u, v);
-    let z = rim?.inner ? v : add(u, v);
+    const square = multiplyMotionKeyFractions(t, t);
+    const unit = divideMotionKeyFractions(toMotionKeyFraction(shape.radius), addMotionKeyFractions(MOTION_KEY_ONE, square));
+    const u = multiplyMotionKeyFractions(unit, subtractMotionKeyFractions(MOTION_KEY_ONE, square));
+    const v = multiplyMotionKeyFractions(unit, scaleMotionKeyFraction(t, 2n));
+    let x = rim?.inner ? u : subtractMotionKeyFractions(u, v);
+    let z = rim?.inner ? v : addMotionKeyFractions(u, v);
     for (let i = 0; i < 4; ++i) {
-      push([x, fraction(-shape.halfLength), z]);
-      push([x, fraction(shape.halfLength), z]);
-      [x, z] = [scale(z, -1n), x];
+      push([x, toMotionKeyFraction(-shape.halfLength), z]);
+      push([x, toMotionKeyFraction(shape.halfLength), z]);
+      [x, z] = [scaleMotionKeyFraction(z, -1n), x];
     }
   } else {
     const vertices: Float64Array = core.vertices;
     for (let i: number = 0; i < vertices.length; i += 3)
-      push([fraction(vertices[i]!), fraction(vertices[i + 1]!), fraction(vertices[i + 2]!)]);
+      push([toMotionKeyFraction(vertices[i]!), toMotionKeyFraction(vertices[i + 1]!), toMotionKeyFraction(vertices[i + 2]!)]);
   }
   return result;
 
   function push(point: readonly IMotionKeyFraction[]): void {
     const turned: readonly IMotionKeyFraction[] = rotateFractions(rotation, point, false);
     for (let i: number = 0; i < 3; ++i)
-      result.push(origin ? add(origin[i]!, turned[i]!) : turned[i]!);
+      result.push(origin ? addMotionKeyFractions(origin[i]!, turned[i]!) : turned[i]!);
   }
 }
 
 /** Choose the antipodal direction whose half-angle chart has no pole. */
 function slope(rotation: IAutoMovieQuaternion, normal: IAutoMovieVector3): IMotionKeyFraction {
-  const axis = rotateFractions(rotation, [normal.x, normal.y, normal.z].map(fraction), true);
+  const axis = rotateFractions(rotation, [normal.x, normal.y, normal.z].map(toMotionKeyFraction), true);
   const x = axis[0]!;
   const z = axis[2]!;
   if (x.numerator === 0n || z.numerator === 0n) return MOTION_KEY_ZERO;
-  const a = x.numerator < 0n ? scale(x, -1n) : x;
-  const b = z.numerator < 0n ? scale(z, -1n) : z;
-  const size = compare(a, b) > 0 ? a : b;
-  const u = round(divide(a, size));
-  const v = round(divide(x.numerator < 0n ? scale(z, -1n) : z, size));
-  return fraction(v / (u + Math.sqrt(u * u + v * v)));
+  const a = x.numerator < 0n ? scaleMotionKeyFraction(x, -1n) : x;
+  const b = z.numerator < 0n ? scaleMotionKeyFraction(z, -1n) : z;
+  const size = compareMotionKeyFractions(a, b) > 0 ? a : b;
+  const u = roundMotionKeyFraction(divideMotionKeyFractions(a, size));
+  const v = roundMotionKeyFraction(divideMotionKeyFractions(x.numerator < 0n ? scaleMotionKeyFraction(z, -1n) : z, size));
+  return toMotionKeyFraction(v / (u + Math.sqrt(u * u + v * v)));
 }

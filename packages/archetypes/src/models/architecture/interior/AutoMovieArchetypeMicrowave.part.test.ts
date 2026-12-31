@@ -3,12 +3,12 @@ import { test } from "vitest";
 
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeMicrowave as Microwave } from "./AutoMovieArchetypeMicrowave";
+import { AutoMovieArchetypeMicrowave } from "./AutoMovieArchetypeMicrowave";
 
 const KEYS = Array.from({ length: 12 }, (_, index) => `key${index + 1}Face`);
 
 test("opens the door of a microwave beside its panel of keys", (): void =>
-  readPart(Microwave.part(), (microwave) => {
+  readPart(AutoMovieArchetypeMicrowave.part(), (microwave) => {
     // The bar stands 3.5 cm before the door and is 7 mm thick from its axis.
     microwave.spans([-0.221, 0, 0], [0.221, 0.26, 0.387]);
     assert.ok(Math.abs(microwave.weigh().mass - 12.2) <= 1e-9);
@@ -24,7 +24,7 @@ test("opens the door of a microwave beside its panel of keys", (): void =>
   }));
 
 test("presses each key of a microwave alone, from the upper left", (): void =>
-  readPart(Microwave.part(), (microwave) => {
+  readPart(AutoMovieArchetypeMicrowave.part(), (microwave) => {
     // The panel is 12.2 cm wide about 0.16.
     microwave.stands("key1Face", [0.13, 0.175, 0.347], [0, 0, 1]);
     microwave.stands("key3Face", [0.19, 0.175, 0.347]);
@@ -35,4 +35,4 @@ test("presses each key of a microwave alone, from the upper left", (): void =>
   }));
 
 test("refuses a microwave whose cavity takes the whole depth", (): void =>
-  refusePart(Microwave.part({ cavityDepth: 0.33 }), /positive/));
+  refusePart(AutoMovieArchetypeMicrowave.part({ cavityDepth: 0.33 }), /positive/));

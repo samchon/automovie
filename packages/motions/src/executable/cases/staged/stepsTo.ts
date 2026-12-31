@@ -7,16 +7,25 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { walkSteps } from "../../../internal/test/walkSteps";
 import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
 import { GROUND_TOP } from "./GROUND_TOP";
+import { inTurn } from "./inTurn";
 
-/** `AutoMovieMotionWalk.onMarks` for the person `a`, who has stood since the begin of the staging. */
-export function stepsTo({ steps, ground = GROUND_TOP, ...way }: stepsTo.IWay): IAutoMovieStagingGroup {
-  const defaultLift = limbsOf("a").leg(0.055);
-  const [first, ...rest] = steps.map(({ lift = defaultLift, leans = 0.5, ...step }): AutoMovieMotionWalk.IMark => ({ ...step, lift, leans }));
-  return AutoMovieMotionWalk.onMarks({
-    ...way, marks: [first!, ...rest], shared: walkSteps.SHARED, loads: walkSteps.LOAD, ground, location: here(), body: "a", stood: STAGE_START,
-  });
+/** `AutoMovieMotionWalk.onMarks` for the person `a`, who has stood since the begin of the staging and whose feet take turns. */
+export function stepsTo({ steps, ...way }: stepsTo.IWay): IAutoMovieStagingGroup {
+  return stepsTo.released({ ...way, ...inTurn(steps) });
 }
 export namespace stepsTo {
+  /** The same for feet in any order, whose author states when each one leaves. */
+  export function released({ steps, ground = GROUND_TOP, ...way }: IReleasedWay): IAutoMovieStagingGroup {
+    const defaultLift = limbsOf("a").leg(0.055);
+    const [first, ...rest] = steps.map(({ lift = defaultLift, leans = 0.5, ...step }): AutoMovieMotionWalk.IMark => ({ ...step, lift, leans }));
+    return AutoMovieMotionWalk.onMarks({
+      ...way, marks: [first!, ...rest], shared: walkSteps.SHARED, loads: walkSteps.LOAD, ground, location: here(), body: "a", stood: STAGE_START,
+    });
+  }
+
+  /** A way whose releases its author states. */
+  export interface IReleasedWay extends Omit<IWay, "steps">, inTurn.IReleased<IStep> {}
+
   /** A way over places. */
   export interface IWay {
     /** Id of the act. */
@@ -42,7 +51,7 @@ export namespace stepsTo {
     readonly rests?: AutoMovieMotionWalk.IMarks["rests"];
   }
   /** A step, 0.055 of a leg high with the hips half way between both feet at its landing, but for what it states. */
-  export type IStep = Omit<AutoMovieMotionWalk.IMark, "lift" | "leans" | "waits"> & { readonly lift?: sized.ILength; readonly leans?: number; readonly waits?: number };
+  export type IStep = Omit<AutoMovieMotionWalk.IMark, "until" | "lift" | "leans" | "waits"> & { readonly lift?: sized.ILength; readonly leans?: number; readonly waits?: number };
 
   /** Seconds from the begin to the last landing. */
   export function lasts({ steps, seconds }: Pick<IWay, "steps" | "seconds">): number {

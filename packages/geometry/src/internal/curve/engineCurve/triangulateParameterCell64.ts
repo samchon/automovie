@@ -26,7 +26,7 @@ export function triangulateParameterCell64<T>(
     if (v < v0) v0 = v;
     if (v > v1) v1 = v;
   }
-  if (count < 4 || !(u0 < u1) || !(v0 < v1))
+  if (count < 4 || u0 >= u1 || v0 >= v1)
     throw new Error("A nonempty rectangular parameter perimeter required");
 
   // Partition perimeter points into bottom, top, left, right in a single pass.

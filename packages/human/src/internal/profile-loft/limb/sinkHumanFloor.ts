@@ -1,12 +1,12 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_SKIN_JOINS } from "../HUMAN_SKIN_JOINS";
-import { HUMAN_LIMB_DIRECTIONS as ROUND } from "./HUMAN_LIMB_DIRECTIONS";
-import { HUMAN_PELVIC_FLOOR as FLOOR } from "./HUMAN_PELVIC_FLOOR";
+import { HUMAN_LIMB_DIRECTIONS } from "./HUMAN_LIMB_DIRECTIONS";
+import { HUMAN_PELVIC_FLOOR } from "./HUMAN_PELVIC_FLOOR";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { meetHumanRing } from "./meetHumanRing";
 
@@ -60,15 +60,15 @@ export function sinkHumanFloor(
     if (height !== level) {
       level = height;
       const drop: number = seat - height;
-      descent = U.smoothstepBetween(0, FLOOR.buried * girdle, drop);
+      descent = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, HUMAN_PELVIC_FLOOR.buried * girdle, drop);
       // ESTIMATE: the middle starts down as soon as it leaves the seat.
       // Take half its share in the first third of a join, then the rest
       // as the thigh comes under it. One long easing leaves a ledge on
       // a deep hip. Taking it all at once makes a short hip turn too soon.
       const depth = drop / join;
-      const start = drop < FLOOR.second * girdle
-        ? U.smoothstepBetween(0, FLOOR.first * girdle, drop)
-        : 1 + U.smoothstepBetween(FLOOR.second * girdle, FLOOR.supported * girdle, drop);
+      const start = drop < HUMAN_PELVIC_FLOOR.second * girdle
+        ? AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, HUMAN_PELVIC_FLOOR.first * girdle, drop)
+        : 1 + AutoMovieGeometryUnitStepOperations.smoothstepBetween(HUMAN_PELVIC_FLOOR.second * girdle, HUMAN_PELVIC_FLOOR.supported * girdle, drop);
       follow = Math.min(1, 0.6 + 0.12 * depth) * (start / 2);
       // frame(1) is on the quadratic bend, not the knee joint. The
       // first half of the thigh is linear. Its inverse agrees with
@@ -80,14 +80,14 @@ export function sinkHumanFloor(
       left = section[0];
       front = exposed ? section[2] : Infinity;
       // The foremost column moves round the thigh on the way to the fold.
-      ring = ROUND.map((turn) => {
+      ring = HUMAN_LIMB_DIRECTIONS.map((turn) => {
         const [aside, , fore]: AutoMovieVector3Tuple = at(place, turn);
         front = Math.max(front, fore);
         return [aside, fore];
       });
       ahead = ring[0]![1];
     }
-    const share: number = descent * U.smoothstepBetween(floor, 2 * floor, x);
+    const share: number = descent * AutoMovieGeometryUnitStepOperations.smoothstepBetween(floor, 2 * floor, x);
     if (share === 0) return z > front ? [x, height, carry(z)] : point;
     const [across, along]: [number, number] = [x - left, z - ahead];
     const way: number = AutoMovieGeometryMath.hypot(across, along);

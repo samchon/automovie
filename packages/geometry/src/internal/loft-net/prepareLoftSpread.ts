@@ -199,7 +199,7 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
     for (let id: number = 0; id < count; ++id) {
       // A weak wish comes true in a small part only, so it asks for no longer way.
       const weight: number = weights[id]!;
-      if (!(weight > 0)) continue;
+      if (weight <= 0) continue;
       const pull: number = PULL * weight;
       const size: number = (weight === Infinity ? 1 : pull / (pull + 1)) *
         hypotBinary64(wishes[2 * id]!, wishes[2 * id + 1]!);
@@ -208,7 +208,7 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
       if (size > prev) greatest.set(owner, size);
     }
     const moves = (id: number): boolean => {
-      if (!(weights[id]! > 0) || (wishes[2 * id] === 0 && wishes[2 * id + 1] === 0)) return false;
+      if (weights[id]! <= 0 || (wishes[2 * id] === 0 && wishes[2 * id + 1] === 0)) return false;
       const reach: number = greatest.get(owners[id]!) ?? 0;
       // A firm shift exactly at the cutoff survives erasure. It must not
       // depend on a larger wish elsewhere on the owner to start its block.
@@ -220,7 +220,7 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
     const erase = (id: number): boolean => {
       const s0: number = shifts[2 * id]!;
       const s1: number = shifts[2 * id + 1]!;
-      if ((s0 === 0 && s1 === 0) || !(hypotBinary64(s0, s1) < least)) return false;
+      if ((s0 === 0 && s1 === 0) || hypotBinary64(s0, s1) >= least) return false;
       shifts[2 * id] = 0;
       shifts[2 * id + 1] = 0;
       return true;
@@ -291,7 +291,10 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         const ahead: number = (shifts[2 * twin1]! - baseS0) + lean * round1;
         const aside: number = rise * round1;
         if (second < 0) {
-          const grown: number = hypotBinary64(along + ahead, across + aside) / faceMetric[f]! - 1;
+          const length: number = hypotBinary64(along + ahead, across + aside);
+          // An edge without a length changes nothing where its ends go alike.
+          if (length === 0 && faceMetric[f] === 0) return 0;
+          const grown: number = length / faceMetric[f]! - 1;
           return Math.max(-grown / PRESSED, grown / STEEP);
         }
         const far: number = forms[f6 + 4]!;
@@ -319,7 +322,9 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         // The share of the stretch at which the mean ratio comes down to the least is a root of a square, and one over it is told.
         const bend: number = even * even +
           (FORM * (xx * xx + 2 * xy * xy + yy * yy) / 2 - (xx * yy - xy * xy)) / (1 - FORM);
-        return Math.max(-lowest / PRESSED, bend > 0 ? Math.sqrt(bend) - even : 0) / size;
+        const change: number = Math.max(-lowest / PRESSED, bend > 0 ? Math.sqrt(bend) - even : 0);
+        // A face without a size changes nothing where its vertices go alike.
+        return change === 0 ? 0 : change / size;
       };
       // What was stiffened for wishes that are gone eases again.
       for (const f of parts) if (stiffs[f]! > EDGE) {
@@ -450,7 +455,7 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
             const o2: number = 2 * ids[idx]!;
             inner += way[o2]! * met[o2]! + way[o2 + 1]! * met[o2 + 1]!;
           }
-          if (!(inner > 0)) break;
+          if (inner <= 0) break;
           const share: number = size / inner;
           let next: number = 0;
           for (let idx: number = 0; idx < idLen; ++idx) {
@@ -493,8 +498,7 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         let steep: boolean = false;
         for (const f of parts) {
           const change: number = changeOf(f);
-          // A face without a size changes nothing where its vertices go alike.
-          if (!(change > 1)) continue;
+          if (change <= 1) continue;
           left.push(corners[3 * f]!);
           leftFaces.push(f);
           const most: number = fixed(f) ? 0 : STIFFEST;

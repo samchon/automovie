@@ -59,7 +59,7 @@ test("holds each rail's gripping top the rail height above every nosing, 1.5 in 
     const radius: number = 0.02;
     const hyp: number = Math.hypot(0.15, 0.3);
     const half: number = WIDTH / 2;
-    for (const side of ["leftRail", "rightRail"] as const) {
+    for (const side of ["leftHandrail", "rightHandrail"] as const) {
       const mid = stairs.port(side).at;
       // ADA 505.5: 1.5 in clear between the rail and the flight's edge, to the millimetre.
       assert.ok(
@@ -92,7 +92,7 @@ test("follows the right slope, landing and extension of a custom flight", (): vo
   });
   const fixture = openPartFixture({ flight });
   try {
-    const grip = fixture.port("flight", "rightRail");
+    const grip = fixture.port("flight", "rightHandrail");
     near(grip.along, [0, 0.6, 0.8]);
     near(grip.out, [0, 0.8, -0.6]);
     near(grip.at, [-0.6, 1.235, 0.24]);
@@ -150,7 +150,7 @@ test("fits both handrails to the under50 width and omits all rail dimensions wit
     for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
       const grip = fixture.port("both", side + "Handrail");
       near(grip.at, [sign * 0.387, 1.2 - 0.01 * Math.sqrt(5), 0.3]);
-      const railCentre = flight.site(`${side}Rail`);
+      const railCentre = flight.site(`${side}Handrail`);
       near([railCentre.x, railCentre.y, railCentre.z], grip.at);
       const topRun = archetypeExtent(flight.reader, "z", ["rail-top-" + side]);
       assert.ok(Math.abs(topRun.low - 0.9) < 1e-9 && Math.abs(topRun.high - 1.32) < 1e-9);
@@ -185,7 +185,7 @@ test("fits single rails and bare flights to both occupancy widths", () => {
         near([landing.x, landing.y, landing.z], [0, 0.6, 0.9 + width / 2]);
         near(stairs.port("landing").at, [0, 0.6, 0.9 + width / 2]);
         for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
-          const name = `${side}Rail` as const;
+          const name = `${side}Handrail` as const;
           assert.equal(stairs.sites().includes(name), side === rail);
           assert.equal(flight.model.parts.some(({ id }) => id === "rail-top-" + side), side === rail);
           if (side !== rail) continue;
@@ -200,12 +200,12 @@ test("fits single rails and bare flights to both occupancy widths", () => {
 
 test("rails only the side asked for", (): void => {
   readPart(AutoMovieArchetypeStairs.part({ ...FLIGHT, rail: "left" }), (stairs) => {
-    assert.ok(stairs.sites().includes("leftRail"));
-    assert.ok(!stairs.sites().includes("rightRail"));
+    assert.ok(stairs.sites().includes("leftHandrail"));
+    assert.ok(!stairs.sites().includes("rightHandrail"));
   });
   readPart(AutoMovieArchetypeStairs.part({ ...FLIGHT, rail: "none" }), (stairs) => {
-    assert.ok(!stairs.sites().includes("leftRail"));
-    assert.ok(!stairs.sites().includes("rightRail"));
+    assert.ok(!stairs.sites().includes("leftHandrail"));
+    assert.ok(!stairs.sites().includes("rightHandrail"));
   });
 });
 

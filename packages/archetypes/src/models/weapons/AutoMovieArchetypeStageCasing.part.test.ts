@@ -4,10 +4,10 @@ import { test } from "vitest";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeStageCasing as Casing } from "./AutoMovieArchetypeStageCasing";
+import { AutoMovieArchetypeStageCasing } from "./AutoMovieArchetypeStageCasing";
 
 test("stands a spent .30-06 case at its catalogued length and rim", () => {
-  const part = Casing.part();
+  const part = AutoMovieArchetypeStageCasing.part();
   assertObjectPart(part, { kg: 0.013, size: [0.01204, 0.0633, 0.01204] });
   assert.deepEqual(Object.keys(part.sites!).sort(), ["grip", "mouth"]);
   readObjects({ casing: part }, ({ site }) => {
@@ -20,9 +20,9 @@ test("stands a spent .30-06 case at its catalogued length and rim", () => {
 test("weighs another case as brass and a stated one as stated", () =>
   readObjects(
     {
-      stated: Casing.part({ length: 0.08, kg: 0.02 }),
-      own: Casing.part({ length: 0.0633 }),
-      longer: Casing.part({ length: 0.0733 }),
+      stated: AutoMovieArchetypeStageCasing.part({ length: 0.08, kg: 0.02 }),
+      own: AutoMovieArchetypeStageCasing.part({ length: 0.0633 }),
+      longer: AutoMovieArchetypeStageCasing.part({ length: 0.0733 }),
     },
     ({ weigh }) => {
       assert.ok(Math.abs(weigh("stated").mass - 0.02) <= 1e-9);

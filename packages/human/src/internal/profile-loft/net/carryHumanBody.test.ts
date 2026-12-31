@@ -1,4 +1,4 @@
-import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V, AutoMovieGeometryTriangleGeometryOperations } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector, AutoMovieGeometryTriangleGeometryOperations } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanParameters } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -131,14 +131,14 @@ function judge(
     see?.(ids[0]!, ids[1]!, ids[2]!);
     const [a, b, c] = ids.map((id) => read(positions, id)) as [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple];
     for (const [p, q, r] of [[a, b, c], [b, c, a], [c, a, b]] as const) {
-      const [u, v] = [V.sub(q, p), V.sub(r, p)];
-      const scale: number = Math.sqrt(V.dot(u, u) * V.dot(v, v));
+      const [u, v] = [AutoMovieGeometrySolidVector.sub(q, p), AutoMovieGeometrySolidVector.sub(r, p)];
+      const scale: number = Math.sqrt(AutoMovieGeometrySolidVector.dot(u, u) * AutoMovieGeometrySolidVector.dot(v, v));
       // A collapsed edge leaves no opening at the opposite corner.
-      const cosine: number = scale === 0 ? 1 : V.dot(u, v) / scale;
+      const cosine: number = scale === 0 ? 1 : AutoMovieGeometrySolidVector.dot(u, v) / scale;
       if (cosine > greatest) [greatest, at] = [cosine, p];
     }
-    const out: AutoMovieVector3Tuple = ids.map((id) => read(normals, id)).reduce((sum, n) => V.add(sum, n));
-    if (V.dot(V.cross(V.sub(b, a), V.sub(c, a)), out) > 0) continue;
+    const out: AutoMovieVector3Tuple = ids.map((id) => read(normals, id)).reduce((sum, n) => AutoMovieGeometrySolidVector.add(sum, n));
+    if (AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(b, a), AutoMovieGeometrySolidVector.sub(c, a)), out) > 0) continue;
     turned.push(f);
   }
   return { sharpest: AutoMovieGeometryMath.acos(greatest) * 180 / Math.PI, at, turned };

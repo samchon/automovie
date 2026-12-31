@@ -19,12 +19,12 @@ import {
 } from "@automovie/physics";
 
 import { AutoMovieKinematicsLinkTravel } from "../../services/AutoMovieKinematicsLinkTravel";
-import type { AutoMovieKinematicsOpeningClearance as Clearance } from "../../services/AutoMovieKinematicsOpeningClearance";
+import type { AutoMovieKinematicsOpeningClearance } from "../../services/AutoMovieKinematicsOpeningClearance";
 import { provePairs } from "./provePairs";
 
 /** Keep obstacle extents and Physics readers local to the playback that owns the solids. */
-export function prepareOpeningClearance(): (props: Clearance.IProps) => Clearance.IResult {
-  const extents = new WeakMap<readonly IAutoMovieRigSolid[], number>();
+export function prepareOpeningClearance(): (props: AutoMovieKinematicsOpeningClearance.IProps) => AutoMovieKinematicsOpeningClearance.IResult {
+  const extents: Map<readonly IAutoMovieRigSolid[], number> = new Map();
   let solids: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections> | undefined;
   let proof: ReturnType<typeof AutoMoviePhysicsClearanceProof.prepare> | undefined;
   let path: IPath | undefined;
@@ -42,7 +42,7 @@ export function prepareOpeningClearance(): (props: Clearance.IProps) => Clearanc
     return measure(props, solids, proof, extent, path);
   };
 
-  function extent(list: readonly IAutoMovieRigSolid[], bounds: Clearance.IProps["bounds"]): number {
+  function extent(list: readonly IAutoMovieRigSolid[], bounds: AutoMovieKinematicsOpeningClearance.IProps["bounds"]): number {
     const saved = extents.get(list);
     if (saved !== undefined) return saved;
     let least = Infinity;
@@ -55,7 +55,7 @@ export function prepareOpeningClearance(): (props: Clearance.IProps) => Clearanc
   }
 }
 
-type Extent = (list: readonly IAutoMovieRigSolid[], bounds: Clearance.IProps["bounds"]) => number;
+type Extent = (list: readonly IAutoMovieRigSolid[], bounds: AutoMovieKinematicsOpeningClearance.IProps["bounds"]) => number;
 
 /** The playback and requested bodies determine the cuts at holders and jumps. */
 interface IPath {
@@ -68,12 +68,12 @@ interface IPath {
 
 /** Split at every hold change and jump before asking Physics for continuous proofs. */
 function measure(
-  props: Clearance.IProps,
+  props: AutoMovieKinematicsOpeningClearance.IProps,
   prepareSolids: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections>,
   prepareProof: ReturnType<typeof AutoMoviePhysicsClearanceProof.prepare>,
   extent: Extent,
   path: IPath,
-): Clearance.IResult {
+): AutoMovieKinematicsOpeningClearance.IResult {
   const { motion, asked, from, to } = path;
   const { numbers, opening, input: { bodies, gap } } = props;
   const { body: door, rests } = opening;
@@ -82,8 +82,8 @@ function measure(
   const errors: IAutoMovieError[] = [];
   let least: number = Infinity;
   let slacks: readonly number[] | undefined;
-  const blocked: Clearance.IBlockedPiece[] = [];
-  const undecided: Clearance.IUndecidedPiece[] = [];
+  const blocked: AutoMovieKinematicsOpeningClearance.IBlockedPiece[] = [];
+  const undecided: AutoMovieKinematicsOpeningClearance.IUndecidedPiece[] = [];
 
   for (const held of parts(from, to, holdings())) {
     const whole = travel(held);
@@ -350,9 +350,9 @@ function clearanceSlacks(gap: number, minExtent: number): readonly number[] {
 function minAskedSolidExtent(
   motion: IAutoMovieStagedMotion,
   asked: readonly number[],
-  rests: Clearance.IProps["opening"]["rests"],
+  rests: AutoMovieKinematicsOpeningClearance.IProps["opening"]["rests"],
   extent: Extent,
-  bounds: Clearance.IProps["bounds"],
+  bounds: AutoMovieKinematicsOpeningClearance.IProps["bounds"],
 ): number {
   let minimum: number = Infinity;
   for (const bodyNumber of asked)
@@ -364,7 +364,7 @@ function minAskedSolidExtent(
 
 function solidExtent(
   solid: IAutoMovieRigSolid,
-  prepared: Clearance.IProps["bounds"],
+  prepared: AutoMovieKinematicsOpeningClearance.IProps["bounds"],
 ): number {
   if (solid.kind === "terrain") return Infinity;
   if (solid.kind === "cylinder") {

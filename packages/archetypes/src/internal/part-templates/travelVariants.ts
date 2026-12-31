@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartAxis } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { IPartTravel } from "./IPartTravel";
 
 /**
@@ -15,6 +15,6 @@ export function travelVariants(
 ): readonly IAutoMoviePartAssembly.IVariant[] {
   return [
     { when: { axis, option: moving }, joins: { [name]: joint } },
-    { when: { axis, option: fixed }, joins: { [name]: A.fixed(joint.from, joint.to) } },
+    { when: { axis, option: fixed }, joins: { [name]: AutoMovieArchetypePart.fixed(joint.from, joint.to) } },
   ];
 }

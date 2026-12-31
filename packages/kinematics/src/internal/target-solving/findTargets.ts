@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionInterval,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
@@ -7,7 +6,6 @@ import type {
 import { holdsPlace } from "../contact-resting/holdsPlace";
 import { isRolled } from "../contact-resting/isRolled";
 import { placesRootAlone } from "../contact-resting/placesRootAlone";
-import { prepareActivity } from "../frame-moving/prepareActivity";
 import type { IStated } from "../joint-keeping/IStated";
 import { freedBy } from "../joint-keeping/freedBy";
 import { isRated } from "../joint-keeping/isRated";
@@ -21,6 +19,7 @@ import { statementInterval } from "../schedule-setting/statementInterval";
 import { uniteUnknowns } from "../span-correcting/uniteUnknowns";
 import type { ITarget } from "./ITarget";
 import { approachOf } from "./approachOf";
+import { prepareTargetTimes } from "./prepareTargetTimes";
 
 /**
  * Find the seconds at which one step needs a solved pose.
@@ -36,165 +35,32 @@ import { approachOf } from "./approachOf";
  * What opens for such a pose takes along what the couplings of its rig tie to it (`openTied`).
  *
  * @param step Number of the step. A second that an earlier one has finished is not asked again.
+ * @param times The sweep of this clock, for whoever asks for several steps. Absent, it is made here.
  */
-export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
+export function findTargets(
+  timed: ITimed,
+  step: number,
+  times: prepareTargetTimes.ITimes = prepareTargetTimes(timed),
+): readonly ITarget[] {
+  const { activity, rows } = times;
   const { staging, reads, schedule, steps } = timed;
   const { seconds } = schedule;
-  const activity = prepareActivity(staging, seconds);
+  const { stretches } = steps[step]!;
   const sections: readonly IRootSection[] = rootSections(timed, true);
   const isNow = (body: number, second: number): boolean => {
     const begin: number = seconds[staging.bodies[body]!.from]!;
-    return steps[step]!.stretches.some((one) => {
+    return stretches.some((one) => {
       const from: number = seconds[one.from]!;
       return one.body === body && (from < second || (from === second && second === begin)) && second <= seconds[one.to]!;
     });
   };
 
-  const asked: Map<number, number[]> = new Map();
-  const baseStarts: { readonly time: number; readonly number: number }[] = [];
-  const baseEnds: { readonly time: number; readonly number: number }[] = [];
-  const activeStarts: { readonly time: number; readonly number: number }[] = [];
-  const activeEnds: { readonly time: number; readonly number: number }[] = [];
-  const keyMoments: Map<number, number[]> = new Map();
-  const intervals: (IAutoMovieMotionInterval | undefined)[] = new Array(
-    staging.statements.length,
-  );
-
-  for (let number: number = 0; number < staging.statements.length; ++number) {
-    const resolved = staging.statements[number]!;
-    const { type } = resolved.statement;
-    if (type === "base") {
-      const interval: IAutoMovieMotionInterval = statementInterval(
-        staging,
-        seconds,
-        number,
-      );
-      if (interval.start <= interval.end) {
-        baseStarts.push({ time: interval.start, number });
-        baseEnds.push({ time: interval.end, number });
-      }
-      continue;
-    }
-    if (
-      type !== "goal" &&
-      type !== "relation" &&
-      type !== "coupling" &&
-      type !== "path" &&
-      type !== "keys"
-    )
-      continue;
-    if (type === "keys") {
-      const seenKeySeconds: Set<number> = new Set();
-      for (const { moment } of activity.keys(resolved).keys) {
-        const second: number = seconds[moment]!;
-        if (!(second < Infinity) || seenKeySeconds.has(second)) continue;
-        seenKeySeconds.add(second);
-        let kList: number[] | undefined = keyMoments.get(second);
-        if (kList === undefined) {
-          kList = [];
-          keyMoments.set(second, kList);
-        }
-        kList.push(number);
-        let list: number[] | undefined = asked.get(second);
-        if (list === undefined) {
-          list = [];
-          asked.set(second, list);
-        }
-        list.push(number);
-      }
-      continue;
-    }
-    const interval: IAutoMovieMotionInterval = statementInterval(
-      staging,
-      seconds,
-      number,
-    );
-    intervals[number] = interval;
-    if (interval.start <= interval.end) {
-      activeStarts.push({ time: interval.start, number });
-      activeEnds.push({ time: interval.end, number });
-    }
-    if (isRun(resolved)) continue;
-    const { start, end } = interval;
-    let startList: number[] | undefined = asked.get(start);
-    if (startList === undefined) {
-      startList = [];
-      asked.set(start, startList);
-    }
-    startList.push(number);
-    if (end !== start) {
-      let endList: number[] | undefined = asked.get(end);
-      if (endList === undefined) {
-        endList = [];
-        asked.set(end, endList);
-      }
-      endList.push(number);
-    }
-  }
-
-  const byTime = (
-    a: { readonly time: number; readonly number: number },
-    b: { readonly time: number; readonly number: number },
-  ): number => (a.time !== b.time ? a.time - b.time : a.number - b.number);
-  baseStarts.sort(byTime);
-  baseEnds.sort(byTime);
-  activeStarts.sort(byTime);
-  activeEnds.sort(byTime);
-
-  const openBases: Set<number> = new Set();
-  const openActive: Set<number> = new Set();
-  let baseStartPtr: number = 0;
-  let baseEndPtr: number = 0;
-  let activeStartPtr: number = 0;
-  let activeEndPtr: number = 0;
-  let basesDirty: boolean = true;
-  let activeDirty: boolean = true;
-  let cachedBases: readonly number[] = [];
-  let cachedActiveIntervals: readonly number[] = [];
-
-  return [...asked]
-    .sort(([a], [b]) => a - b)
-    .flatMap(([second, statements]): readonly ITarget[] => {
-      // Activate intervals with start <= second before expiring end < second so
-      // both ending and starting rows at a shared boundary are present.
-      while (baseStartPtr < baseStarts.length && baseStarts[baseStartPtr]!.time <= second) {
-        openBases.add(baseStarts[baseStartPtr]!.number);
-        ++baseStartPtr;
-        basesDirty = true;
-      }
-      while (baseEndPtr < baseEnds.length && baseEnds[baseEndPtr]!.time < second) {
-        openBases.delete(baseEnds[baseEndPtr]!.number);
-        ++baseEndPtr;
-        basesDirty = true;
-      }
-      if (basesDirty) {
-        cachedBases = Array.from(openBases).sort((a, b) => a - b);
-        basesDirty = false;
-      }
-
-      while (activeStartPtr < activeStarts.length && activeStarts[activeStartPtr]!.time <= second) {
-        openActive.add(activeStarts[activeStartPtr]!.number);
-        ++activeStartPtr;
-        activeDirty = true;
-      }
-      while (activeEndPtr < activeEnds.length && activeEnds[activeEndPtr]!.time < second) {
-        openActive.delete(activeEnds[activeEndPtr]!.number);
-        ++activeEndPtr;
-        activeDirty = true;
-      }
-      if (activeDirty) {
-        cachedActiveIntervals = Array.from(openActive).sort((a, b) => a - b);
-        activeDirty = false;
-      }
-
-      const bases: readonly number[] = cachedBases;
+  // Outside of its own stretches a step opens nothing, so nothing there needs a pose of it.
+  return rows
+    .filter(({ second }) => stretches.some(({ from, to }) => seconds[from]! <= second && second <= seconds[to]!))
+    .flatMap(({ second, statements, held, active, bases }): readonly ITarget[] => {
       const stated: IStated = statedBy(staging, bases);
       const freed: ReturnType<typeof freedBy> = freedBy(staging, bases);
-      const keysHere: readonly number[] | undefined = keyMoments.get(second);
-      const active: readonly number[] =
-        keysHere === undefined
-          ? cachedActiveIntervals
-          : [...cachedActiveIntervals, ...keysHere].sort((a, b) => a - b);
 
       const sectionCache: Map<number, IRootSection | null> = new Map();
       const sectionOf = (body: number): IRootSection | null => {
@@ -294,7 +160,7 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
                   section.interval.start < second && !staging.bodies[body]!.fixed &&
                   holdsPlace(staging, body, number) &&
                   !reads.bodies[body]!.root.some((other) =>
-                    other !== number && openActive.has(other) && holdsPlace(staging, body, other)))),
+                    other !== number && held.includes(other) && holdsPlace(staging, body, other)))),
               coordinates: coordinates.filter(
                 (one) =>
                   !waits?.has(one) && !isDecided(body, one) && rig.coordinates[one]!.least < rig.coordinates[one]!.most,
@@ -309,11 +175,8 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
       ): readonly IAutoMovieResolvedPart.IUnknown[] =>
         collectMovable(number, new Set());
       const needs: readonly number[] = statements.filter((number) => {
-        const interval = intervals[number];
         const approached: boolean = approachOf(staging.statements[number]!) !== null &&
-          (interval !== undefined
-            ? interval.start === second
-            : statementInterval(staging, seconds, number).start === second);
+          statementInterval(staging, seconds, number).start === second;
         const free = movable(number);
         if (free.some(({ body, root, coordinates }) => (root && isFree(body)) ||
           coordinates.some((one) => approached || !stated(body, one)))) return true;

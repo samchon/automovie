@@ -30,7 +30,7 @@ export interface IFrame extends IPlace {
     /** Replaying this result cannot recover the missing observations. */
     incompleteTrace?: true;
     /** Prior reads of records with dependencies, grouped by record. */
-    called?: Map<IRecord, IRecordEdge[]>;
+    called?: Map<IRecord, IRecordEdge | Set<string>>;
     /** Temporary references until the frame commits its edges or unwinds. */
     pending?: Set<IRecord>;
     /** Inputs read across the computation's forest stamps and overlays. */

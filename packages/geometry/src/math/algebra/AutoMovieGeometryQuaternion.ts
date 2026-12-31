@@ -3,28 +3,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { averageRotationsChordal as averageRotationsChordalQuaternion } from "../../internal/rotation/averageRotationsChordal";
-import { conjugateAxisAngle as conjugateAxisAngleQuaternion } from "../../internal/rotation/conjugateAxisAngle";
-import { fromAxisAngleVector as fromAxisAngleVectorQuaternion } from "../../internal/rotation/fromAxisAngleVector";
-import {
-  DEG2RAD as DEG2RADQuaternion,
-  angleAfterNormalize as angleAfterNormalizeQuaternion,
-  angle as angleQuaternion,
-  copy as copyQuaternion,
-  create as createQuaternion,
-  dot as dotQuaternion,
-  identity as identityQuaternion,
-  inverse as inverseQuaternion,
-  multiply as multiplyQuaternion,
-  normalize as normalizeQuaternion,
-  prepareArc as prepareArcQuaternion,
-  prepareAxisAngle as prepareAxisAngleQuaternion,
-  prepareSlerp as prepareSlerpQuaternion,
-  rotateVectorInto as rotateVectorIntoQuaternion,
-  rotateVector as rotateVectorQuaternion,
-  rotateVectorY as rotateVectorYQuaternion,
-} from "../../internal/rotation/quaternion";
-import { unconjugateAxisAngle as unconjugateAxisAngleQuaternion } from "../../internal/rotation/unconjugateAxisAngle";
+import * as averageRotationsChordalModule from "../../internal/rotation/averageRotationsChordal";
+import * as conjugateAxisAngleModule from "../../internal/rotation/conjugateAxisAngle";
+import * as fromAxisAngleVectorModule from "../../internal/rotation/fromAxisAngleVector";
+import * as quaternion from "../../internal/rotation/quaternion";
+import * as unconjugateAxisAngleModule from "../../internal/rotation/unconjugateAxisAngle";
 
 /**
  * Pure quaternion math over {@link IAutoMovieQuaternion}, components `(x, y, z,
@@ -42,11 +25,11 @@ export namespace AutoMovieGeometryQuaternion {
    * scalar part one.
    */
   export function identity(): IAutoMovieQuaternion {
-    return identityQuaternion();
+    return quaternion.identity();
   }
 
   /** Radians per degree, `π / 180`. */
-  export const DEG2RAD: number = DEG2RADQuaternion;
+  export const DEG2RAD: number = quaternion.DEG2RAD;
 
   /**
    * Create a quaternion from its components, stored as given without
@@ -64,7 +47,7 @@ export namespace AutoMovieGeometryQuaternion {
     z: number,
     w: number,
   ): IAutoMovieQuaternion {
-    return createQuaternion(x, y, z, w);
+    return quaternion.create(x, y, z, w);
   }
 
   /**
@@ -75,7 +58,7 @@ export namespace AutoMovieGeometryQuaternion {
    * @returns The copy, without the source's further members.
    */
   export function copy(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
-    return copyQuaternion(q);
+    return quaternion.copy(q);
   }
 
   /**
@@ -91,7 +74,7 @@ export namespace AutoMovieGeometryQuaternion {
     a: IAutoMovieQuaternion,
     b: IAutoMovieQuaternion,
   ): number {
-    return dotQuaternion(a, b);
+    return quaternion.dot(a, b);
   }
 
   /**
@@ -104,7 +87,7 @@ export namespace AutoMovieGeometryQuaternion {
     a: IAutoMovieQuaternion,
     b: IAutoMovieQuaternion,
   ): IAutoMovieQuaternion {
-    return multiplyQuaternion(a, b);
+    return quaternion.multiply(a, b);
   }
 
   /**
@@ -114,7 +97,7 @@ export namespace AutoMovieGeometryQuaternion {
    * components can propagate.
    */
   export function normalize(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
-    return normalizeQuaternion(q);
+    return quaternion.normalize(q);
   }
   /**
    * Return the conjugate normalized to a unit quaternion.
@@ -123,7 +106,7 @@ export namespace AutoMovieGeometryQuaternion {
    * identity. The result is a fresh quaternion.
    */
   export function inverse(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
-    return inverseQuaternion(q);
+    return quaternion.inverse(q);
   }
   /**
    * Snapshot an axis and return a function that builds its right-handed rotation
@@ -136,7 +119,7 @@ export namespace AutoMovieGeometryQuaternion {
   export function prepareAxisAngle(
     axis: IAutoMovieVector3,
   ): (angleDeg: number) => IAutoMovieQuaternion {
-    return prepareAxisAngleQuaternion(axis);
+    return quaternion.prepareAxisAngle(axis);
   }
 
   /**
@@ -150,7 +133,7 @@ export namespace AutoMovieGeometryQuaternion {
     q: IAutoMovieQuaternion,
     v: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return rotateVectorQuaternion(q, v);
+    return quaternion.rotateVector(q, v);
   }
 
   /**
@@ -181,7 +164,7 @@ export namespace AutoMovieGeometryQuaternion {
     v: IAutoMovieVector3,
     out: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return rotateVectorIntoQuaternion(q, v, out);
+    return quaternion.rotateVectorInto(q, v, out);
   }
 
   /** Read only the Y coordinate of a vector rotated by a unit quaternion. */
@@ -189,7 +172,7 @@ export namespace AutoMovieGeometryQuaternion {
     q: IAutoMovieQuaternion,
     v: IAutoMovieVector3,
   ): number {
-    return rotateVectorYQuaternion(q, v);
+    return quaternion.rotateVectorY(q, v);
   }
 
   /**
@@ -204,7 +187,7 @@ export namespace AutoMovieGeometryQuaternion {
     a: IAutoMovieQuaternion,
     b: IAutoMovieQuaternion,
   ): (ratio: number) => IAutoMovieQuaternion {
-    return prepareSlerpQuaternion(a, b);
+    return quaternion.prepareSlerp(a, b);
   }
 
   /**
@@ -219,7 +202,7 @@ export namespace AutoMovieGeometryQuaternion {
     a: IAutoMovieQuaternion,
     b: IAutoMovieQuaternion,
   ): (ratio: number) => IAutoMovieQuaternion {
-    return prepareArcQuaternion(a, b);
+    return quaternion.prepareArc(a, b);
   }
 
   /**
@@ -232,7 +215,7 @@ export namespace AutoMovieGeometryQuaternion {
     a: IAutoMovieQuaternion,
     b: IAutoMovieQuaternion,
   ): number {
-    return angleQuaternion(a, b);
+    return quaternion.angle(a, b);
   }
 
   /**
@@ -246,7 +229,7 @@ export namespace AutoMovieGeometryQuaternion {
     a: IAutoMovieQuaternion,
     b: IAutoMovieQuaternion,
   ): number {
-    return angleAfterNormalizeQuaternion(a, b);
+    return quaternion.angleAfterNormalize(a, b);
   }
 
   /**
@@ -260,7 +243,7 @@ export namespace AutoMovieGeometryQuaternion {
     basis: IAutoMovieQuaternion,
     axisAngle: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return conjugateAxisAngleQuaternion(basis, axisAngle);
+    return conjugateAxisAngleModule.conjugateAxisAngle(basis, axisAngle);
   }
 
   /**
@@ -275,7 +258,7 @@ export namespace AutoMovieGeometryQuaternion {
     basis: IAutoMovieQuaternion,
     axisAngle: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return unconjugateAxisAngleQuaternion(basis, axisAngle);
+    return unconjugateAxisAngleModule.unconjugateAxisAngle(basis, axisAngle);
   }
 
   /**
@@ -289,7 +272,7 @@ export namespace AutoMovieGeometryQuaternion {
   export function fromAxisAngleVector(
     axisAngle: IAutoMovieVector3,
   ): IAutoMovieQuaternion {
-    return fromAxisAngleVectorQuaternion(axisAngle);
+    return fromAxisAngleVectorModule.fromAxisAngleVector(axisAngle);
   }
 
   /**
@@ -305,6 +288,6 @@ export namespace AutoMovieGeometryQuaternion {
     rotations: readonly IAutoMovieQuaternion[],
     weights?: readonly number[],
   ): IAutoMovieQuaternion | null {
-    return averageRotationsChordalQuaternion(rotations, weights);
+    return averageRotationsChordalModule.averageRotationsChordal(rotations, weights);
   }
 }

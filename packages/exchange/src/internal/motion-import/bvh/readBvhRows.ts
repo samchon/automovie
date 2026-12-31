@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Quaternion } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieNodeChannel,
   IAutoMovieQuaternion,
@@ -64,9 +64,9 @@ export function readBvhRows(props: IReadBvhRowsProps): IAutoMovieTrack[] {
   const turn: Record<IBvhChannel["axis"], (
     angle: number,
   ) => IAutoMovieQuaternion> = {
-    x: Quaternion.prepareAxisAngle(axes[0]),
-    y: Quaternion.prepareAxisAngle(axes[1]),
-    z: Quaternion.prepareAxisAngle(axes[2]),
+    x: AutoMovieGeometryQuaternion.prepareAxisAngle(axes[0]),
+    y: AutoMovieGeometryQuaternion.prepareAxisAngle(axes[1]),
+    z: AutoMovieGeometryQuaternion.prepareAxisAngle(axes[2]),
   };
   const times: number[] = [];
   let sheared: boolean = false;
@@ -102,7 +102,7 @@ export function readBvhRows(props: IReadBvhRowsProps): IAutoMovieTrack[] {
         if (channel.kind === "scale") factors[channel.axis] = value;
         else if (channel.kind === "rotation") {
           const spin: IAutoMovieQuaternion = turn[channel.axis](value % 360);
-          turned = turned === null ? spin : Quaternion.multiply(turned, spin);
+          turned = turned === null ? spin : AutoMovieGeometryQuaternion.multiply(turned, spin);
         }
       }
       if (translation !== null) {

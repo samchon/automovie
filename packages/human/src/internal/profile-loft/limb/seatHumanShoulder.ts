@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector, AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
 import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
@@ -24,6 +24,7 @@ export function seatHumanShoulder(
   rows: Rows, skin: tautHumanShoulder.ITaut, columns: readonly (readonly Point[])[], joints: Readonly<Record<string, Point>>,
   body: seatHumanShoulder.IBody, half: number,
   notes?: IAutoMovieConstructionDiagnostic[],
+  tolerance: number = 1000 * HUMAN_SKIN_ACCURACY,
 ): Rows {
   // The dive and any return across the wall share the same level cuts.
   let trunk: ReturnType<typeof skin.over> | undefined;
@@ -72,7 +73,7 @@ export function seatHumanShoulder(
       for (let i = end, facing = 1, forward = 1; i >= 0; --i) {
         const at = reads[i];
         if (!at) continue;
-        facing = Math.min(facing, U.smoothstepBetween(0, FACING, sign * at.normal[2]));
+        facing = Math.min(facing, AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, FACING, sign * at.normal[2]));
         forward = Math.min(forward, sign * at.normal[2]);
         sideFace[i] ??= [];
         sideFace[i]![k] = { facing: forward };
@@ -111,7 +112,7 @@ export function seatHumanShoulder(
           // arm. The cubic's steepest slope is 3/4, so clearance never
           // decreases and the arm already far under the wall stays put.
           const retreat = gap <= 0 ? dive : gap >= 2 * dive ? 0
-            : dive * U.smoothstepBetween(2 * dive, 0, gap);
+            : dive * AutoMovieGeometryUnitStepOperations.smoothstepBetween(2 * dive, 0, gap);
           const kept = centre + KEPT * (own - centre);
           depth = Math.min(out, Math.max(out - retreat, kept));
         }
@@ -156,7 +157,7 @@ export function seatHumanShoulder(
         // Follow the connected flank to its first supported crossing.
         // Interior dips change neither end unless they block the lift.
         if (!b || b.facing <= 0 || !b.advance) return;
-        const chord: number = V.norm(V.sub(row[l]!, row[k]!));
+        const chord: number = AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(row[l]!, row[k]!));
         if (b.facing >= endFacing) {
           if (a <= 0) return;
           const t: number = (endFacing - a) / (b.facing - a);
@@ -180,7 +181,7 @@ export function seatHumanShoulder(
         const base: number = row[c]![2];
         // The cubic weight has zero end slopes. This follows the bare
         // and fully backed tangents without leaving the gap between them.
-        at.section = base + (at.full - base) * U.smoothstepBetween(0, length, distance);
+        at.section = base + (at.full - base) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, length, distance);
       }
 
       // A level section touches one cut of the chest/back. An oblique one
@@ -195,7 +196,7 @@ export function seatHumanShoulder(
         run.push([k, along]);
         const l: number = (k + step + width) % width;
         if (!samples[l]?.advance || samples[l]!.facing < endFacing) break;
-        along += V.norm(V.sub(row[l]!, row[k]!));
+        along += AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(row[l]!, row[k]!));
         k = l;
       }
       contacts.push({ i, length, reach, incline, run });
@@ -233,8 +234,8 @@ export function seatHumanShoulder(
       const supported: number = Math.max(0, pz - Math.max(uz, vz), full - Math.max(sign * left.advance!.full, sign * right.advance!.full));
       const excess: number = z - Math.max(a, b) - supported;
       if (excess <= 0) return at.section!;
-      const before: number = V.norm(V.sub(p, u));
-      const after: number = V.norm(V.sub(v, p));
+      const before: number = AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(p, u));
+      const after: number = AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(v, p));
       if (before <= 0 || after <= 0) return at.section!;
       const distance: number = before + after;
       const rise: number = b - a;
@@ -243,7 +244,7 @@ export function seatHumanShoulder(
       const tangent = (j: number, point: Point, height: number, dir: number): number => {
         const farRaw: number | undefined = face[j]?.[k]?.advance?.section;
         if (farRaw === undefined) return rise;
-        const chord: number = V.norm(V.sub(rows[j]![k]!, point));
+        const chord: number = AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(rows[j]![k]!, point));
         if (chord <= 0) return rise;
         const delta: number = dir * (sign * farRaw - height) * distance / chord;
         return rise > 0 ? Math.min(rise, Math.max(0, delta)) : Math.max(rise, Math.min(0, delta));
@@ -251,7 +252,7 @@ export function seatHumanShoulder(
       const t: number = before / distance;
       const from: number = tangent(i - 2, u, a, -1);
       const to: number = tangent(i + 2, v, b, 1);
-      const height: number = a + rise * U.smoothstepBetween(0, 1, t) + t * (1 - t) * ((1 - t) * from - t * to);
+      const height: number = a + rise * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, t) + t * (1 - t) * ((1 - t) * from - t * to);
       // Remove the excess and continue at most as far again toward
       // the interpolant. A vanishing excess cannot replace a whole
       // section. The change also vanishes at either support boundary.
@@ -264,7 +265,7 @@ export function seatHumanShoulder(
       // Keep the original seam classification. A wider advance must
       // also clear the oblique plane at its new end.
       const past: number = sign * (height - z) > 0 ? Math.min(advance.past, skin.seam([x, y, height])) : advance.past;
-      const depth: number = z + (height - z) * U.smoothstepBetween(0, span, past);
+      const depth: number = z + (height - z) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, span, past);
       if (depth !== z) {
         next[i]![k] = [x, y, depth];
         if (z === rows[i]![k]![2]) mark(i, k);
@@ -304,7 +305,7 @@ export function seatHumanShoulder(
       if (!advance?.roll) return;
       const [x, y, z] = next[i]![k]!;
       const lift: number = z - rows[i]![k]![2];
-      next[i]![k] = [x, y, z - lift * advance.roll * U.smoothstepBetween(0, span, advance.past)];
+      next[i]![k] = [x, y, z - lift * advance.roll * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, span, advance.past)];
     }));
   }
   keepFacing(rows, next, cells, mark, (i, k) => faces[0][i]?.[k]?.advance !== undefined || faces[1][i]?.[k]?.advance !== undefined);
@@ -322,7 +323,6 @@ export function seatHumanShoulder(
   if (notes && crossings?.length) {
     // Both passes move only in depth, so every wall reading still
     // belongs to the same point after the face constraints are applied.
-    const tolerance = 1000 * HUMAN_SKIN_ACCURACY;
     let worst = tolerance;
     let witness: bridgeHumanShoulder.ICrossing | undefined;
     for (const crossing of crossings) {
@@ -362,7 +362,7 @@ function rootOf(
   // need it only if the seat reaches them.
   const heights: number[][] = [];
   const rise = (i: number): number[] => {
-    heights[i] ??= rows[i]!.map((p) => V.dot(V.sub(pit.point, p), pit.normal));
+    heights[i] ??= rows[i]!.map((p) => AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(pit.point, p), pit.normal));
     return heights[i]!;
   };
   return (i, k) => {
@@ -377,8 +377,8 @@ function rootOf(
     // radius at 45 degrees, tapering to zero at the acromion itself.
     const fall = Math.SQRT1_2 * half;
     const cover = biacromialBreadth === undefined ? 0
-      : U.smoothstepBetween(0, fall, point[1] - skin.base + fall)
-        * U.smoothstepBetween(0, 0.45 * half, biacromialBreadth / 2 - point[0]);
+      : AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, fall, point[1] - skin.base + fall)
+        * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 0.45 * half, biacromialBreadth / 2 - point[0]);
     if (!ridge && !cover) return undefined;
     const left = (k + row.length - 1) % row.length;
     const right = (k + 1) % row.length;
@@ -386,7 +386,7 @@ function rootOf(
     // even on a refined grid. A tilted or unusually long cell may
     // reach it sooner on either diagonal. At its first touch both
     // the displacement and its derivative must have vanished.
-    let share = U.smoothstepBetween(0, reserve, free);
+    let share = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, reserve, free);
     const [low, middle, high] = [rise(i - 1), rise(i), rise(i + 1)];
     for (const height of [
       low[left]!, low[k]!, low[right]!, middle[left]!, middle[right]!,
@@ -394,9 +394,9 @@ function rootOf(
     ]) {
       if (height <= 0) return undefined;
       // An edge no longer than the reserve has no effect on the weight.
-      if (height < free) share *= U.smoothstepBetween(0, free, height);
+      if (height < free) share *= AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, free, height);
     }
-    const normal = V.unit(V.cross(V.sub(after[k]!, before[k]!), V.sub(row[right]!, row[left]!)));
+    const normal = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(after[k]!, before[k]!), AutoMovieGeometrySolidVector.sub(row[right]!, row[left]!)));
     return normal ? { share, normal, above, ridge, cover } : undefined;
   };
 }
@@ -437,10 +437,10 @@ function keepFacing(
     const across = move(i, l);
     if (from === down && from === across) return;
     const p = reference[i]![k]!;
-    const u = V.sub(reference[j]![k]!, p);
-    const v = V.sub(reference[i]![l]!, p);
-    const n = V.cross(u, v);
-    const square = V.dot(n, n);
+    const u = AutoMovieGeometrySolidVector.sub(reference[j]![k]!, p);
+    const v = AutoMovieGeometrySolidVector.sub(reference[i]![l]!, p);
+    const n = AutoMovieGeometrySolidVector.cross(u, v);
+    const square = AutoMovieGeometrySolidVector.dot(n, n);
     if (!square) return;
     const a = n[1] * v[0] - n[0] * v[1];
     const b = n[0] * u[1] - n[1] * u[0];

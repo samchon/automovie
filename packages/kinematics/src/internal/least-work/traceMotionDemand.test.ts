@@ -2,13 +2,46 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { findReads } from "../staging-reading/findReads";
+import { CLOTHED_RIG } from "../test/CLOTHED_RIG";
 import { GROUND_RIG } from "../test/GROUND_RIG";
 import { drawChain } from "../test/drawChain";
+import { relateBodies } from "../test/relateBodies";
 import { stateBodies } from "../test/stateBodies";
 import { atMoment } from "../test/trial/atMoment";
 import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
 import { traceMotionDemand } from "./traceMotionDemand";
+
+test("a fitted sheet needs both moments and the motion of its carrier through release", () => {
+  // Independent instants have no duration edges from the body's lifetime.
+  const { staging } = relateBodies({
+    bodies: [{ rig: CLOTHED_RIG }, { rig: drawChain("carrier", [{ length: 1 }]) }],
+    instants: { fit: 0.25, free: 0.75 }, end: 1, relations: [],
+  });
+  const fit = 0;
+  const free = 1;
+  const fitting = {
+    part: 0, layer: "linen", carrier: 1,
+    from: staging.statements[fit]!.from, to: staging.statements[free]!.from,
+  };
+  const outputs = [{ body: 0, links: Int32Array.of(0), channels: new Int32Array(), from: 0, to: 1 }];
+  const trace = (selected: boolean) => {
+    const source = {
+      ...staging,
+      bodies: staging.bodies.map((one, body) => body === 0 && selected ? { ...one, fittings: [fitting] } : one),
+    };
+    return traceMotionDemand({ staging: source, reads: findReads(source), outputs });
+  };
+  const fitted = trace(true);
+  const plain = trace(false);
+  for (const number of [fit, free]) {
+    assert.ok(fitted.statements.includes(number));
+    assert.ok(plain.unread.includes(number), JSON.stringify({ number, plain }));
+  }
+  assert.ok(fitted.unknowns.some(({ unknown, from, to }) =>
+    unknown.body === 1 && unknown.root && unknown.coordinates.includes(0) && from === 0 && to === 1));
+  assert.ok(plain.unknowns.every(({ unknown }) => unknown.body === 0));
+});
 
 test("one demand crosses a shared tie once and reaches no independent or removed member", (): void => {
   for (const count of [8, 16]) {

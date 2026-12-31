@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryEnvironment,
-  AutoMovieGeometryPlainContentOperations,
   AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
@@ -19,6 +18,7 @@ import type {
   IAutoMovieEnvironmentLightSet,
   IAutoMovieFilmView,
   IAutoMovieMedium,
+  IAutoMovieModelPublication,
   IAutoMovieResolvedCamera,
   IAutoMovieRigidTransform,
   IAutoMovieShot,
@@ -42,7 +42,7 @@ import { framesPerformer } from "../camera/framesPerformer";
 import { placeCamera } from "../camera/placeCamera";
 import { prepareFocus } from "../camera/prepareFocus";
 import { preparePlacement } from "../camera/preparePlacement";
-import { projection as project } from "../camera/projection";
+import * as projectionModule from "../camera/projection";
 import { pushPosition } from "../camera/pushPosition";
 import { targetPoint } from "../camera/targetPoint";
 import type { IFilmFinding } from "../diagnostics/IFilmFinding";
@@ -64,6 +64,9 @@ import { prepareFlames } from "../lighting/prepareFlames";
 import { prepareSceneMedia } from "../lighting/prepareSceneMedia";
 import { prepareSceneSky } from "../lighting/prepareSceneSky";
 import { resolveShotFlames } from "../lighting/resolveShotFlames";
+import { findCarrierLink } from "../populations/findCarrierLink";
+import { prepareCrowdViews } from "../populations/prepareCrowdViews";
+import { prepareReplacedOwner } from "../populations/prepareReplacedOwner";
 import type { IStagedScene } from "../staged/IStagedScene";
 import type { IStages } from "../staged/IStages";
 import { carrySite } from "../staged/carrySite";
@@ -71,8 +74,10 @@ import { isTouch } from "../staged/isTouch";
 import { namedBodies } from "../staged/namedBodies";
 import { prepareStagedScene } from "../staged/prepareStagedScene";
 import { stagedBody } from "../staged/stagedBody";
+import type { IPosedStageResult } from "./IPosedStageResult";
 import type { ISceneReader } from "./ISceneReader";
 import type { IShotReader } from "./IShotReader";
+import type { ITextureUses } from "./ITextureUses";
 import { activePlayTime } from "./activePlayTime";
 import { cameraParent } from "./cameraParent";
 import { contactParticipants } from "./contactParticipants";
@@ -82,10 +87,15 @@ import { prepareAdjustments } from "./prepareAdjustments";
 import { prepareCameraPush } from "./prepareCameraPush";
 import { prepareOptics } from "./prepareOptics";
 import { prepareRidingPlaces } from "./prepareRidingPlaces";
+import { prepareStagePoses } from "./prepareStagePoses";
+import { readSceneEnvironment } from "./readSceneEnvironment";
+import { replacedPaths } from "./replacedPaths";
 import { unsupportedReleases } from "./unsupportedReleases";
 import type { resolveShotScreenLayers } from "./resolveShotScreenLayers";
 import { resolveTimedSpanAt } from "./resolveTimedSpanAt";
+import { sceneTimeline } from "./sceneTimeline";
 import { selectShotOccurrences } from "./selectShotOccurrences";
+import type { shareFontFindings } from "./shareFontFindings";
 import { shotDemandBounds } from "./shotDemandBounds";
 import { stagedScene } from "./stagedScene";
 import { surfaceGraphics } from "./surfaceGraphics";
@@ -109,6 +119,8 @@ export function prepareShot(
   retainSource: boolean = false,
   span?: ISpan,
   knownShots?: ReadonlyMap<string, resolveShotScreenLayers.IShotDeclaration>,
+  admitFonts?: ReturnType<typeof shareFontFindings>,
+  textures?: ITextureUses,
 ): IFilmResult<IShotReader, IShotReader | null> {
   const { shot, staging, environment, range } = binding;
   const { lens, clearance, placement, solve } = shot;
@@ -172,59 +184,20 @@ export function prepareShot(
   const held: number | null = solve.type === "hold" ? solve.seconds : null;
   const stage: IAutoMovieFilmView["environment"] = environment &&
     take("scene", "The scene is drawn without its environment.", stages.environment(environment));
-  function world(): IFilmResult<IAutoMovieEnvironmentCollisionWorld, IAutoMovieEnvironmentCollisionWorld | null> {
+  function world(layout?: IAutoMovieCompiledEnvironment | null): IFilmResult<IAutoMovieEnvironmentCollisionWorld, IAutoMovieEnvironmentCollisionWorld | null> {
     const told: IFindings = { errors: [], warnings: [] };
-    return conclude(stage && take(
+    const selected = layout ?? stage;
+    return conclude(selected && take(
       "clearance",
       "The camera is held clear of nothing that stands in the environment.",
-      request.environment.collisionWorld(stage),
+      request.environment.collisionWorld(selected),
       told,
     ), told);
-  }
-  function detachEnvironmentData(
-    input: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentDeclaration>,
-  ): IAutoMovieEnvironmentDeclaration;
-  function detachEnvironmentData(input: unknown): unknown {
-    return AutoMovieGeometryPlainContentOperations.copyPlainContent(input);
   }
   const baseDecl: IAutoMovieEnvironmentDeclaration | null =
     environment !== null && stage !== null && typeof request.run === "function"
       ? take("scene", "The environment declaration is unavailable.",
-        stages.declaration(environment, () => request.run<IAutoMovieEnvironmentDeclaration | null, never>({}, (ctx) => {
-          const node = ctx.member("environment", environment!.id, environment!.scope);
-          const entries = node?.field("entries")?.value;
-          if (!node || !entries) return { success: true as const, value: null };
-          const axes = node.field("axes")?.value;
-          const choices = node.field("choices")?.value;
-          const northBearingDeg = node.field("northBearingDeg")?.value;
-          const couplings = node.field("couplings")?.value;
-          const lightSets = node.field("lightSets")?.value;
-          const seed = node.field("seed")?.value;
-          const frame = node.field("frame")?.value;
-          const space = node.field("space")?.value;
-          const openings = node.field("openings")?.value;
-          const links = node.field("links")?.value;
-          const controlLimits = node.field("controlLimits")?.value;
-          const sights = node.field("sights")?.value;
-          const data: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentDeclaration> = {
-            type: "environment",
-            id: node.id,
-            entries,
-            ...(axes ? { axes } : {}),
-            ...(choices ? { choices } : {}),
-            ...(northBearingDeg !== undefined ? { northBearingDeg } : {}),
-            ...(couplings ? { couplings } : {}),
-            ...(lightSets ? { lightSets } : {}),
-            ...(seed !== undefined ? { seed } : {}),
-            ...(frame ? { frame } : {}),
-            ...(space ? { space } : {}),
-            ...(openings ? { openings } : {}),
-            ...(links ? { links } : {}),
-            ...(controlLimits ? { controlLimits } : {}),
-            ...(sights ? { sights } : {}),
-          };
-          return { success: true as const, value: detachEnvironmentData(data) };
-        })))
+        readSceneEnvironment(request, stages, environment))
       : null;
   function buildEnvironmentPointsFor(
     targetStage: IAutoMovieCompiledEnvironment,
@@ -279,14 +252,17 @@ export function prepareShot(
       { shot, staging },
       inputs,
       stage?.placements ?? [],
-      { radius: clearance.radius, world },
+      {
+        radius: clearance.radius,
+        world,
+        layoutAt: (second, side) => activeStateAt(second, side)?.stage ?? null,
+      },
       resolveEnvironmentPoints,
       baseDecl?.space,
     ),
   );
   if (!played) return conclude<IShotReader | null>(null, found);
   const activePlayed: IStagedScene = played;
-  if (clearance.type === "push") gather(found, activePlayed.links());
   const { placed } = activePlayed;
   const scene: ISceneReader = stagedScene(activePlayed);
 
@@ -298,6 +274,7 @@ export function prepareShot(
       projection,
       start,
       held === null ? interval : [held, held],
+      request.work,
     ),
   );
   if (!plan) return conclude<IShotReader | null>(null, found);
@@ -329,7 +306,7 @@ export function prepareShot(
         turned.lens.far === lens.far);
     const gate: IAutoMovieFilmView.IProjection | null = sameLens
       ? projection
-      : project(turned.lens);
+      : projectionModule.projection(turned.lens);
     const evaluate: ILens["evaluate"] | null =
       gate && (sameLens ? basePlan : basePlan.forProjection(gate));
     let at: ILens | null = null;
@@ -426,15 +403,7 @@ export function prepareShot(
     tell("lightSet", "The scene has no environment, so no light set of it can be chosen.");
   }
 
-  const replacedPaths: (readonly string[])[] = [];
-  for (const [bodyId, placedBody] of played.placed) {
-    // Only unconditional replacements (without `replaces.from`) are excluded statically
-    // from rest riding placement buckets; timed `replaces.from` placements ride before
-    // takeover and are dynamically excluded once present in `sample.moved`.
-    if (staging.replaces.get(bodyId)?.from === undefined) {
-      replacedPaths.push(placedBody.path);
-    }
-  }
+  const excludedRides = replacedPaths(played, staging);
   const bindRiding = request.environment?.prepareRiding
     ? (layout: IAutoMovieCompiledEnvironment) => take(
         "scene", "The riding places are unavailable.", request.environment.prepareRiding!(layout),
@@ -442,7 +411,7 @@ export function prepareShot(
     : undefined;
   const ridingPlaces: prepareRidingPlaces.IPrepared | null =
     baseDecl !== null && stage !== null
-      ? prepareRidingPlaces(baseDecl, stage, replacedPaths, bindRiding)
+      ? prepareRidingPlaces(baseDecl, stage, excludedRides, bindRiding)
       : null;
   if (ridingPlaces !== null) {
     for (const reason of ridingPlaces.findings) {
@@ -525,7 +494,6 @@ export function prepareShot(
   }
   const parents: Map<object, IAutoMovieRigidTransform> = new Map();
   const parentPaths: Map<object, IAutoMovieEnvironmentAnchor["path"]> = new Map();
-  let hasRidingCameraParent: boolean = false;
   const activeStations = activePlacementStations(
     placement,
     start,
@@ -535,16 +503,11 @@ export function prepareShot(
     const parentPath: IAutoMovieEnvironmentAnchor["path"] | undefined = cameraParent(
       station,
     );
-    const parent: IAutoMovieRigidTransform | null = parentPath
-      ? anchor(parentPath, "placement")
-      : null;
-    if (parent && parentPath) {
-      parents.set(station, parent);
-      parentPaths.set(station, parentPath);
-      if (ridingPlaces?.ownsAnchor(parentPath) === true) {
-        hasRidingCameraParent = true;
-      }
-    } else if (parentPath)
+    if (!parentPath) continue;
+    parentPaths.set(station, parentPath);
+    const parent = anchor(parentPath, "placement");
+    if (parent) parents.set(station, parent);
+    else
       tell("placement", "The parent anchor is unavailable. The camera is placed in the axes of the world.");
   }
   const safeAnchorPath: IAutoMovieEnvironmentAnchor["path"] | null =
@@ -553,24 +516,36 @@ export function prepareShot(
       : null;
   const safeAnchor: IAutoMovieRigidTransform | null =
     safeAnchorPath !== null ? anchor(safeAnchorPath, "clearance") : null;
-  const hasRidingPlaces: boolean =
-    ridingPlaces !== null && ridingPlaces.ridingCount > 0;
-  const hasRidingSafeAnchor: boolean =
-    safeAnchorPath !== null &&
-    ridingPlaces?.ownsAnchor(safeAnchorPath) === true;
-  const hasRidingEnvironmentTarget: boolean =
-    hasRidingPlaces &&
-    [...inputs.environmentTargets.values()].some((targets): boolean =>
-      targets.some((target): boolean => ridingPlaces!.ownsAnchor(target.path)),
-    );
-  const needsRidingCameraRead: boolean =
-    hasRidingCameraParent || hasRidingEnvironmentTarget;
+  function cameraBindings(
+    riding: prepareRidingPlaces.IPrepared | null,
+    safe: IAutoMovieRigidTransform | null,
+  ) {
+    const parentRides = riding !== null &&
+      [...parentPaths.values()].some((path) => riding.ownsAnchor(path));
+    const targetRides = riding !== null &&
+      [...inputs.environmentTargets.values()].some((targets) =>
+        targets.some((target) => riding.ownsAnchor(target.path)),
+      );
+    return {
+      ridingPlaces: riding,
+      safeAnchor: safe,
+      safeRides: safeAnchorPath !== null && riding?.ownsAnchor(safeAnchorPath) === true,
+      targetRides,
+      cameraRides: parentRides || targetRides,
+    };
+  }
+  const baseCamera = {
+    ...cameraBindings(ridingPlaces, safeAnchor),
+    parents,
+    environmentPoints: resolveEnvironmentPoints,
+  };
+  type CameraLayout = typeof baseCamera;
 
   // Precompile distinct timed environment layouts once when D2 `environmentStates` are active
   // (0 work when absent; 0 layouts compiled during frame sampling). Matches ONLY occurrence paths
   // belonging to this shot's environment and keeps stage, draws, instances, lighting, media,
   // parents, anchors and riding places synchronized on the staging clock (#8919, #9039).
-  interface IStateVisual {
+  interface IStateVisual extends CameraLayout {
     readonly stage: IAutoMovieFilmView["environment"];
     readonly draws: readonly IAutoMovieCompilerEnvironment.IDraw[];
     readonly instances: readonly IAutoMovieCompilerEnvironment.IInstances[];
@@ -578,24 +553,48 @@ export function prepareShot(
     readonly hasPracticalLights: boolean;
     readonly carryLights: ReturnType<typeof prepareCarriedLights>;
     readonly media: prepareEnvironmentMedia.IHandle | null;
-    readonly ridingPlaces: prepareRidingPlaces.IPrepared | null;
-    readonly parents: Map<object, IAutoMovieRigidTransform>;
-    readonly environmentPoints?:
-      | ((
-          path: readonly [string, ...string[]],
-        ) => readonly IAutoMovieVector3[] | null)
-      | undefined;
+    readonly crowds: prepareCrowdViews.IPrepared | null;
   }
-  const envTimeline = played.motion.environmentStates;
+  /** The crowds of the scene in one of its layouts. Null when a picture shows none. */
+  function crowdsIn(
+    targetStage: IAutoMovieCompiledEnvironment | null,
+    riding: prepareRidingPlaces.IPrepared | null,
+  ): prepareCrowdViews.IPrepared | null {
+    const declared = binding.scenePopulations;
+    if (!display || !declared?.length || !stages.populations) return null;
+    const replaced: ReadonlySet<string> = new Set(
+      Array.from(activePlayed.placed.values(), ({ path }) => JSON.stringify(path)),
+    );
+    const ownerOf = prepareReplacedOwner(replaced.size === 0 ? [] :
+      (targetStage?.placements ?? []).filter(({ path }) => replaced.has(JSON.stringify(path))));
+    /** The innermost part of the riding place of a path that a body stands for. Without one the place never moves. */
+    const rideOf = (path: readonly string[]) =>
+      riding?.carriersForPath(path).find(({ part }) => replaced.has(JSON.stringify(part)));
+    const { crowds, errors, warnings } = stages.populations({
+      scene: binding.scene,
+      declared,
+      bodies: activePlayed.names.bodies,
+      environment: environment && targetStage && { id: environment.id, compiled: targetStage },
+      rides: (path): boolean => ownerOf(path) !== null || rideOf(path) !== undefined,
+    });
+    found.errors.push(...errors);
+    found.warnings.push(...warnings);
+    if (textures)
+      for (const { crowd } of crowds)
+        for (const model of crowd.models.values()) textures.model(model);
+    return crowds.length === 0 ? null : prepareCrowdViews(crowds, ownerOf, (model) =>
+      take("scene", "The seats on this placement go with its root.",
+        request.model.product(model, { type: "affordances" })) ?? [],
+      (path, place) => findCarrierLink(activePlayed, path, place),
+      (path) => {
+        const ride = rideOf(path);
+        return ride
+          ? findCarrierLink(activePlayed, ride.part, ride.port === null ? null : { id: ride.port })
+          : null;
+      });
+  }
   const timedVisuals = new Map<IStages.ILayout, IStateVisual>();
-  // An ambiguous ground cannot borrow a same-named body's transitions.
-  const root: string | undefined = staging.grounds.size === 1
-    ? staging.grounds.values().next().value
-    : staging.grounds.size === 0 ? environment?.id : undefined;
-  const timedSpans: readonly IStages.ISpan[] =
-    root !== undefined && envTimeline?.length && baseDecl !== null
-      ? stages.timeline(baseDecl, root, envTimeline, prepareState)
-      : [];
+  const timedSpans = sceneTimeline(stages, binding, baseDecl, played.motion, prepareState);
   function prepareState(layout: IStages.ILayout): void {
     const declForState: IAutoMovieEnvironmentDeclaration = layout.declaration;
     const compiled = take("scene", "The environment state layout is unavailable.", layout.result);
@@ -628,7 +627,7 @@ export function prepareShot(
       const stateRiding = prepareRidingPlaces(
         declForState,
         compiled,
-        replacedPaths,
+        excludedRides,
         bindRiding,
       );
       if (stateRiding !== null) {
@@ -639,10 +638,7 @@ export function prepareShot(
         for (const [station, path] of parentPaths) {
           const p = anchorOn(compiled, path, "placement");
           if (p !== null) stateParents.set(station, p);
-          else {
-            const fallback = parents.get(station);
-            if (fallback !== undefined) stateParents.set(station, fallback);
-          }
+          else tell("placement", "The parent anchor is unavailable. The camera is placed in the axes of the world.");
         }
       }
       const stateEnvPoints =
@@ -657,7 +653,11 @@ export function prepareShot(
         hasPracticalLights: stateHasPractical,
         carryLights: prepareCarriedLights(stateDraws, compiled.placements),
         media: stateMedia,
-        ridingPlaces: stateRiding,
+        ...cameraBindings(
+          stateRiding,
+          safeAnchorPath === null ? null : anchorOn(compiled, safeAnchorPath, "clearance"),
+        ),
+        crowds: crowdsIn(compiled, stateRiding),
         parents: stateParents,
         environmentPoints: stateEnvPoints,
       });
@@ -673,33 +673,28 @@ export function prepareShot(
     return layout ? timedVisuals.get(layout) ?? null : null;
   }
 
+  function cameraLayoutAt(second: number, side?: AutoMovieCompilerSide): CameraLayout {
+    return activeStateAt(second, side) ?? baseCamera;
+  }
+
   function ridingTableAt(
-    second: number,
-    side?: AutoMovieCompilerSide,
-    existingSample?: ISceneReader.ISample | null,
+    layout: CameraLayout,
+    sample: ISceneReader.ISample | null,
   ): prepareRidingPlaces.IPosedTable | null {
-    if (!hasRidingPlaces) return null;
-    const s: ISceneReader.ISample | null =
-      existingSample !== undefined ? existingSample : scene.read(second, side);
-    if (!s) return null;
-    return ridingPlaces!.poseTableAt(s.moved);
+    return sample && layout.ridingPlaces && (layout.cameraRides || layout.safeRides)
+      ? layout.ridingPlaces.poseTableAt(sample.moved)
+      : null;
   }
 
   function posedCameraSample(
     sample: ICameraSample,
     table: prepareRidingPlaces.IPosedTable | null,
-    overrideEnvPoints?: (
-      path: readonly [string, ...string[]],
-    ) => readonly IAutoMovieVector3[] | null,
+    layout: CameraLayout,
   ): ICameraSample {
-    const basePoints = overrideEnvPoints ?? sample.environmentPoints;
+    const basePoints = layout.environmentPoints ?? sample.environmentPoints;
     if (basePoints === undefined) return sample;
-    if (
-      table === null ||
-      table.deltas === null ||
-      !hasRidingEnvironmentTarget
-    ) {
-      return overrideEnvPoints === undefined
+    if (table === null || table.deltas === null || !layout.targetRides) {
+      return basePoints === sample.environmentPoints
         ? sample
         : { ...sample, environmentPoints: basePoints };
     }
@@ -720,13 +715,9 @@ export function prepareShot(
 
   function activeParentsFor(
     table: prepareRidingPlaces.IPosedTable | null,
-    baseParents: Map<object, IAutoMovieRigidTransform> = parents,
+    baseParents: Map<object, IAutoMovieRigidTransform>,
   ): Map<object, IAutoMovieRigidTransform> {
-    if (
-      table === null ||
-      table.deltas === null ||
-      !hasRidingCameraParent
-    ) {
+    if (table === null || table.deltas === null || baseParents.size === 0) {
       return baseParents;
     }
     const posedParents: Map<object, IAutoMovieRigidTransform> = new Map();
@@ -742,22 +733,19 @@ export function prepareShot(
 
   function desired(
     sample: ICameraSample,
-    table: prepareRidingPlaces.IPosedTable | null = null,
-    stateOverride: IStateVisual | null = null,
+    table: prepareRidingPlaces.IPosedTable | null,
+    layout: CameraLayout,
   ): IAutoMovieResolvedCamera | null {
     return through(sample.filmSecond, sample.side)?.evaluate(
-      posedCameraSample(sample, table, stateOverride?.environmentPoints),
-      activeParentsFor(table, stateOverride?.parents ?? parents),
+      posedCameraSample(sample, table, layout),
+      activeParentsFor(table, layout.parents),
       (key) => take("placement", "This camera placement is unavailable.", queries.placement(request, key)),
     ) ?? null;
   }
   const openingSecond: number = held ?? interval[0];
   const opening: ISceneReader.ISample | null = scene.read(openingSecond);
-  const openingState: IStateVisual | null = activeStateAt(openingSecond);
-  const openingTable: prepareRidingPlaces.IPosedTable | null =
-    needsRidingCameraRead
-      ? ridingTableAt(openingSecond, undefined, opening)
-      : null;
+  const openingState = cameraLayoutAt(openingSecond);
+  const openingTable = ridingTableAt(openingState, opening);
   // A camera that follows nobody has its place without a pose of the scene.
   const initial: IAutoMovieResolvedCamera | null = desired(
     opening?.camera ?? { filmSecond: openingSecond, ...NOBODY },
@@ -765,9 +753,8 @@ export function prepareShot(
     openingState,
   );
   const rests: boolean =
-    (held !== null || placement.type === "fixed") &&
-    !needsRidingCameraRead &&
-    !(hasTimedStates && parentPaths.size > 0);
+    held !== null || (placement.type === "fixed" &&
+      !baseCamera.cameraRides && !(hasTimedStates && parentPaths.size > 0));
   const unresolved = placement.type === "group"
     ? "The group cannot be framed at this orientation. Check its extent and the near and far clipping planes."
     : "The camera placement is unresolved at this time.";
@@ -785,7 +772,8 @@ export function prepareShot(
   const fixed: IAutoMovieResolvedCamera | null = rests ? initial : null;
 
   const pushes: IShotReader["pushes"][number][] = [];
-  if (clearance.type === "push") {
+  const pushLinks = clearance.type === "push" ? new Set<ReturnType<IStagedScene["links"]>>() : null;
+  if (clearance.type === "push" && pushLinks) {
     const { safe } = clearance;
     /** Why the push could not hold the camera: the field, the first second and how often. */
     const free: Map<string, { readonly field: string; readonly first: number; count: number }> = new Map();
@@ -804,23 +792,19 @@ export function prepareShot(
         ? opening
         : scene.read(second);
       if (!sample) return give("clearance", "The scene has no pose there.");
-      const sampleTable: prepareRidingPlaces.IPosedTable | null =
-        needsRidingCameraRead || hasRidingSafeAnchor
-          ? second === openingSecond
-            ? openingTable ?? ridingTableAt(second, undefined, sample)
-            : ridingTableAt(second, undefined, sample)
-          : null;
+      const layout = sample === opening ? openingState : cameraLayoutAt(second);
+      const sampleTable = sample === opening ? openingTable : ridingTableAt(layout, sample);
       const pose: IAutoMovieResolvedCamera | null = fixed ??
-        (sample === opening ? initial : desired(sample.camera, sampleTable));
+        (sample === opening ? initial : desired(sample.camera, sampleTable, layout));
       if (!pose)
         return give("placement", "The intended camera has no place there.");
       const from: IAutoMovieVector3 | null = safe.type === "anchor"
-        ? (safeAnchor === null
+        ? (layout.safeAnchor === null
             ? null
-            : hasRidingSafeAnchor && safeAnchorPath !== null && sampleTable !== null
-              ? sampleTable.transformFrame(safeAnchorPath, safeAnchor).position
-              : safeAnchor.position)
-        : targetPoint(inputs, posedCameraSample(sample.camera, sampleTable), safe);
+            : layout.safeRides && safeAnchorPath !== null && sampleTable !== null
+              ? sampleTable.transformFrame(safeAnchorPath, layout.safeAnchor).position
+              : layout.safeAnchor.position)
+        : targetPoint(inputs, posedCameraSample(sample.camera, sampleTable, layout), safe);
       if (!from) return give("clearance", "The safe point is unavailable.");
       sweep = sample.sweep({
         from,
@@ -833,7 +817,14 @@ export function prepareShot(
         ? { second, position, sweep }
         : give("clearance", "The safe point is blocked.");
     }
-    for (const second of samples) pushes.push(push(second));
+    for (const second of samples) {
+      const links = activePlayed.links(second);
+      if (!pushLinks.has(links)) {
+        pushLinks.add(links);
+        gather(found, links);
+      }
+      pushes.push(push(second));
+    }
     if (!samples.length) tell("clearance",
       "Push requires a production grid or a standalone grid. The camera stands where it is intended.");
     for (const [reason, { field, first, count }] of free)
@@ -854,23 +845,16 @@ export function prepareShot(
     sample: ICameraSample,
     { evaluate }: ILens,
     second: number,
-    side?: AutoMovieCompilerSide,
-    table: prepareRidingPlaces.IPosedTable | null = null,
-    stateOverride: IStateVisual | null = null,
+    side: AutoMovieCompilerSide | undefined,
+    table: prepareRidingPlaces.IPosedTable | null,
+    layout: CameraLayout,
   ): IAutoMovieResolvedCamera | null {
-    const ridingActive: boolean =
-      table !== null && table.deltas !== null && needsRidingCameraRead;
-    const stateActive: boolean =
-      stateOverride !== null &&
-      (parentPaths.size > 0 || inputs.environmentTargets.size > 0);
     let pose: IAutoMovieResolvedCamera | null =
-      ridingActive || stateActive
-        ? null
-        : (fixed ?? (!side && second === openingSecond ? initial : null));
+      fixed ?? (!side && second === openingSecond ? initial : null);
     if (!pose) {
       pose = evaluate(
-        posedCameraSample(sample, table, stateOverride?.environmentPoints),
-        activeParentsFor(table, stateOverride?.parents ?? parents),
+        posedCameraSample(sample, table, layout),
+        activeParentsFor(table, layout.parents),
         placeCamera,
       );
     }
@@ -890,17 +874,13 @@ export function prepareShot(
       ...NOBODY,
     };
     let table: prepareRidingPlaces.IPosedTable | null = null;
-    const stateOverride: IStateVisual | null = activeStateAt(second, side);
-    if (needsRidingCameraRead) {
+    const layout = cameraLayoutAt(second, side);
+    if (fixed === null && layout.cameraRides) {
       const full: ISceneReader.ISample | null = scene.read(second, side);
       if (!full)
         return nothing("source", "The requested pose or limit is unavailable.");
       sample = full.camera;
-      const stateRiding = stateOverride?.ridingPlaces ?? ridingPlaces;
-      table =
-        stateRiding !== null && stateRiding.ridingCount > 0
-          ? stateRiding.poseTableAt(full.moved)
-          : null;
+      table = ridingTableAt(layout, full);
     } else if (follows) {
       const posed: ICameraSample | null = scene.camera(second, side);
       if (!posed)
@@ -915,7 +895,7 @@ export function prepareShot(
       second,
       side,
       table,
-      stateOverride,
+      layout,
     );
     return pose
       ? { success: true, value: { camera: pose, projection: at.projection } }
@@ -925,26 +905,12 @@ export function prepareShot(
     second: number,
     side?: AutoMovieCompilerSide,
   ): ICameraSample | null {
-    const stateOverride: IStateVisual | null = activeStateAt(second, side);
-    const stateRiding = stateOverride?.ridingPlaces ?? ridingPlaces;
-    const activeRiding: boolean =
-      stateRiding !== null && stateRiding.ridingCount > 0;
-    if (!activeRiding && stateOverride?.environmentPoints === undefined) {
-      return activePlayed.follow(second, side);
-    }
-    let table: prepareRidingPlaces.IPosedTable | null = null;
-    let baseSample: ICameraSample = activePlayed.follow(second, side);
-    if (activeRiding && hasRidingEnvironmentTarget) {
-      const full: ISceneReader.ISample | null = scene.read(second, side);
-      if (full !== null) {
-        baseSample = full.camera;
-        table = stateRiding!.poseTableAt(full.moved);
-      }
-    }
+    const layout = cameraLayoutAt(second, side);
+    const full = layout.targetRides ? scene.read(second, side) : null;
     return posedCameraSample(
-      baseSample,
-      table,
-      stateOverride?.environmentPoints,
+      full?.camera ?? activePlayed.follow(second, side),
+      ridingTableAt(layout, full),
+      layout,
     );
   }
 
@@ -1120,7 +1086,7 @@ export function prepareShot(
       : undefined;
   const pictures = gather(
     found,
-    surfaceGraphics(display ? shot : {}, draws, end - start, screenContext),
+    surfaceGraphics(display ? shot : {}, draws, end - start, screenContext, admitFonts),
   )!;
   const hasFlames: boolean = burning.length > 0;
   const hasPracticalLights: boolean = hasPracticalEmitters(lighting);
@@ -1142,10 +1108,21 @@ export function prepareShot(
     hasPracticalLights,
     carryLights,
     media: environmentMedia,
-    ridingPlaces,
-    parents,
-    environmentPoints: resolveEnvironmentPoints,
+    ...baseCamera,
+    crowds: crowdsIn(stage, ridingPlaces),
   };
+  if (textures) {
+    for (const { selection } of binding.models) {
+      const publication: IAutoMovieModelPublication | null = take(
+        "scene",
+        "The staged model's image bindings are unavailable.",
+        request.model.compile(selection),
+      );
+      if (publication) textures.model(publication.model);
+    }
+    textures.visual(shot, baseVisual);
+    for (const visual of timedVisuals.values()) textures.visual(shot, visual);
+  }
   function visualAt(
     stagingSecond: number,
     side?: AutoMovieCompilerSide,
@@ -1231,199 +1208,10 @@ export function prepareShot(
     };
   }
 
-  // Check whether this shot can pose its retained environment snapshot at instant
-  // `second` (via `environment.pose`, #8892-#8894): active only when the request
-  // exposes `pose` AND either a staged body replaces an environment placement with
-  // joint coordinates or the environment declares moving enclosure sides.
-  interface IPoseablePlacedBody {
-    readonly bodyIndex: number;
-    readonly placementId: string;
-    readonly path: IAutoMovieEnvironmentAnchor["path"];
-    readonly coordinates: readonly {
-      readonly index: number;
-      readonly jointId: string;
-    }[];
-  }
-  const hasEnvironmentPose: boolean =
-    typeof request.environment?.pose === "function" &&
-    stages.pose !== undefined;
-  const poseablePlacedBodies: IPoseablePlacedBody[] = [];
-  const wallPickups: { id: string; from?: number }[] = [];
-  if (
-    stage !== null &&
-    hasEnvironmentPose &&
-    activePlayed.placed.size > 0
-  ) {
-    for (const [bodyId, placement] of activePlayed.placed) {
-      if (placement.release) {
-        const pickup = activePlayed.timedReplaces?.get(placement.id);
-        wallPickups.push({ id: placement.id, ...(pickup && { from: pickup.from }) });
-        continue;
-      }
-      const bodyIndex: number | undefined = activePlayed.names.bodies.get(bodyId);
-      if (bodyIndex === undefined) continue;
-      const body = activePlayed.motion.bodies[bodyIndex];
-      const rawCoords = body?.rig?.coordinates;
-      if (!rawCoords?.length) continue;
-      const coordinates: { readonly index: number; readonly jointId: string }[] = [];
-      for (let c: number = 0; c < rawCoords.length; ++c) {
-        const coord = rawCoords[c]!;
-        if (coord.motion === "channel") continue;
-        coordinates.push({ index: c, jointId: coord.of });
-      }
-      if (coordinates.length > 0) {
-        poseablePlacedBodies.push({
-          bodyIndex,
-          placementId: placement.id,
-          path: placement.path,
-          coordinates,
-        });
-      }
-    }
-  }
-  const canPoseStage: boolean =
-    hasEnvironmentPose &&
-    (poseablePlacedBodies.length > 0 || wallPickups.length > 0);
-
-  interface IPosedStageResult {
-    readonly pose?: ReturnType<IAutoMovieCompilerEnvironment["pose"]>;
-    readonly stage: IAutoMovieFilmView["environment"];
-    readonly posedPlacementIds: ReadonlySet<string> | null;
-  }
-  let lastPosed:
-    | {
-        readonly second: number;
-        readonly side: AutoMovieCompilerSide | undefined;
-        readonly result: IPosedStageResult;
-      }
-    | undefined;
-
-  // A retained reader may first cross a release after its compiler has closed.
-  // Prepare the reachable pairs of layout and released pieces while the play is traced.
-  interface IReleaseSpan {
-    readonly from: number;
-    readonly result: IPosedStageResult;
-  }
-  const releases: IReleaseSpan[] = [];
-  const readers = new Map<IStateVisual, IStages.PoseReader>();
-  if (canPoseStage) {
-    const first: number = Math.max(start, interval[0]);
-    const last: number = Math.min(end, interval[1]);
-    if (first <= last) {
-      const cuts = new Set<number>([first]);
-      for (const { from } of timedSpans)
-        if (from > first && from <= last) cuts.add(from);
-      if (poseablePlacedBodies.length) {
-        // A joint can move continuously on either side of a pickup. Keep its model
-        // readers for the reachable layouts, never the pose at the layout's opening.
-        const paths = poseablePlacedBodies.map(({ path }) => path);
-        const visuals = new Set([visualAt(first, "left")]);
-        for (const from of cuts) visuals.add(visualAt(from));
-        for (const visual of visuals) {
-          const reader = visual.stage && stages.preparePose?.(visual.stage, paths);
-          if (reader) readers.set(visual, reader);
-        }
-      } else {
-        for (const { from } of wallPickups)
-          if (from !== undefined && from > first && from <= last) cuts.add(from);
-        releases.push({ from: -Infinity, result: poseAt(first, "left") });
-        for (const from of [...cuts].sort((a, b) => a - b))
-          releases.push({ from, result: poseAt(from) });
-      }
-      if (display) for (const { result } of releases) {
-        if (result.posedPlacementIds === null || !result.stage) continue;
-        stages.display(result.stage);
-        if (typeof request.environment.instances === "function") stages.instances(result.stage);
-      }
-    }
-  }
-
-  function resolvePosedStageAt(
-    second: number,
-    side?: AutoMovieCompilerSide,
-    sampledStaged?: ReturnType<IStagedScene["read"]>,
-  ): IPosedStageResult {
-    return resolveTimedSpanAt(releases, second, side)?.result ?? poseAt(second, side, sampledStaged);
-  }
-
-  function poseAt(
-    second: number,
-    side?: AutoMovieCompilerSide,
-    sampledStaged?: ReturnType<IStagedScene["read"]>,
-  ): IPosedStageResult {
-    if (
-      sampledStaged === undefined &&
-      lastPosed !== undefined &&
-      Object.is(lastPosed.second, second) &&
-      lastPosed.side === side
-    ) {
-      return lastPosed.result;
-    }
-    const activeVisual: IStateVisual = visualAt(second, side);
-    const baseStage: IAutoMovieFilmView["environment"] = activeVisual.stage;
-    if (!canPoseStage || baseStage === null) {
-      const result: IPosedStageResult = {
-        stage: baseStage,
-        posedPlacementIds: null,
-      };
-      lastPosed = { second, side, result };
-      return result;
-    }
-    const released: string[] = [];
-    for (const { id, from } of wallPickups)
-      if (from === undefined || (side === "left" ? second > from : second >= from)) released.push(id);
-    let stagedSample = sampledStaged;
-    const states: IAutoMovieCompilerEnvironment.IState[] = [];
-    const posedIds: Set<string> = new Set();
-    for (const item of poseablePlacedBodies) {
-      stagedSample ??= activePlayed.read(second, side);
-      const bodyState = stagedSample.bodies[item.bodyIndex];
-      if (bodyState === undefined || bodyState.type !== "present") continue;
-      const jointValues: Record<string, number[]> = Object.create(null);
-      let wroteAny: boolean = false;
-      for (const { index, jointId } of item.coordinates) {
-        if (index >= bodyState.values.length) continue;
-        const val: number = bodyState.values[index]!;
-        if (!(val > -Infinity && val < Infinity)) continue;
-        let bucket = jointValues[jointId];
-        if (bucket === undefined) {
-          bucket = [];
-          Object.defineProperty(jointValues, jointId, {
-            value: bucket,
-            enumerable: true,
-            configurable: true,
-            writable: true,
-          });
-        }
-        bucket.push(val);
-        wroteAny = true;
-      }
-      if (wroteAny) {
-        states.push({ path: item.path, state: jointValues });
-        posedIds.add(item.placementId);
-      }
-    }
-    if (!states.length && !released.length) {
-      const result: IPosedStageResult = {
-        stage: baseStage,
-        posedPlacementIds: null,
-      };
-      lastPosed = { second, side, result };
-      return result;
-    }
-    // Omit raw `at` (defaults to 0) when `states` holds the active joint values
-    // at `second` so equal poses at distinct times (e.g., 0 -> 60 -> 90 -> 0)
-    // share the exact retained snapshot key and cache entry (#8894).
-    const input = { states, ...(released.length && { released }) };
-    const reader = readers.get(activeVisual);
-    const res = reader ? reader(input) : stages.pose!({ environment: baseStage, ...input });
-    const result: IPosedStageResult =
-      res?.value !== null && res?.value !== undefined
-        ? { stage: res.value, posedPlacementIds: posedIds, pose: res }
-        : { stage: baseStage, posedPlacementIds: null, ...(res && { pose: res }) };
-    lastPosed = { second, side, result };
-    return result;
-  }
+  const { canPoseStage, resolvePosedStageAt } = prepareStagePoses(
+    request, stages, activePlayed, (second, side) => visualAt(second, side).stage,
+    { first: Math.max(start, interval[0]), last: Math.min(end, interval[1]), timedSpans, display },
+  );
 
   function stageAt(
     second: number,
@@ -1455,7 +1243,8 @@ export function prepareShot(
     const activeHasRiding: boolean =
       activeRiding !== null && activeRiding.ridingCount > 0;
     const moved: readonly ISceneReader.IMoved[] =
-      hasFlames || activeVisual.hasPracticalLights || activeHasRiding
+      hasFlames || activeVisual.hasPracticalLights || activeHasRiding ||
+      activeVisual.crowds?.rides === true
         ? sample.moved
         : [];
     const movedIndex =
@@ -1479,16 +1268,12 @@ export function prepareShot(
       second,
       side,
       posed.table,
-      activeVisual === baseVisual ? null : activeVisual,
+      activeVisual,
     );
     if (!pose) return nothing("placement", unresolved);
     const focused: ReturnType<NonNullable<typeof focusAt>> = focusAt &&
       focusAt(
-        posedCameraSample(
-          sample.camera,
-          posed.table,
-          activeVisual === baseVisual ? undefined : activeVisual.environmentPoints,
-        ),
+        posedCameraSample(sample.camera, posed.table, activeVisual),
         pose,
         second - start,
       );
@@ -1612,6 +1397,10 @@ export function prepareShot(
       }),
       draws: activeDraws,
       ...(activeInstances.length === 0 ? {} : { instances: activeInstances }),
+      ...(display && (binding.scenePopulations?.length ?? 0) > 0 && {
+        populations: activeVisual.crowds?.read(second, moved, posed.table) ?? [],
+        populationsChange: hasTimedStates,
+      }),
       ...(activeHasRiding ? { ridingPlacementDeltas: posed.placementDeltas } : {}),
       ...(combinedMedia === undefined ? {} : { media: combinedMedia }),
       camera: pose, projection: at.projection,
@@ -1630,17 +1419,13 @@ export function prepareShot(
       return nothing("source", "The requested pose lies outside the source.");
     let camSample: ICameraSample | null;
     let table: prepareRidingPlaces.IPosedTable | null = null;
-    const stateOverride: IStateVisual | null = activeStateAt(second, side);
-    if (needsRidingCameraRead) {
+    const layout = cameraLayoutAt(second, side);
+    if (fixed === null && layout.cameraRides) {
       const full: ISceneReader.ISample | null = scene.read(second, side);
       if (!full)
         return nothing("source", "The requested pose or limit is unavailable.");
       camSample = full.camera;
-      const stateRiding = stateOverride?.ridingPlaces ?? ridingPlaces;
-      table =
-        stateRiding !== null && stateRiding.ridingCount > 0
-          ? stateRiding.poseTableAt(full.moved)
-          : null;
+      table = ridingTableAt(layout, full);
     } else {
       camSample = scene.camera(second, side);
       if (!camSample)
@@ -1654,12 +1439,12 @@ export function prepareShot(
       second,
       side,
       table,
-      stateOverride,
+      layout,
     );
     if (!pose) return nothing("placement", unresolved);
     const focused: ReturnType<NonNullable<typeof focusAt>> = focusAt &&
       focusAt(
-        posedCameraSample(camSample, table, stateOverride?.environmentPoints),
+        posedCameraSample(camSample, table, layout),
         pose,
         second - start,
       );
@@ -1822,10 +1607,13 @@ export function prepareShot(
       ...(screenContext && { screenTargets: screenContext.shots }),
       stage,
       stageAt,
+      posedStageAt: resolvePosedStageAt,
+      ridingAt: (second, side) => visualAt(second, side).ridingPlaces,
       posedPlacementsAt,
       staged: played,
       inputs,
       pushes,
+      ...(pushLinks && { pushLinks }),
       pushAt,
       contacts,
       ...(carriedImageIds !== undefined ? { carriedImageIds } : {}),

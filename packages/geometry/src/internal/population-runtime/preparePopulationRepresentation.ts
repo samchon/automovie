@@ -12,10 +12,14 @@ import { compiledLodModelDigest } from "./compiledLodModelDigest";
 import { modelRootRadius } from "./modelRootRadius";
 import { refusePopulation } from "./refusePopulation";
 
-/** Bind one inventory's model tables. Each prototype owns its returned levels. */
+/**
+ * Bind one inventory's model tables. Each prototype owns its returned levels. A model
+ * with a known digest is not hashed, and one with a stated radius is not measured.
+ */
 export function preparePopulationRepresentation(
   models: ReadonlyMap<string, IAutoMovieModel>,
   projectionRadii: ReadonlyMap<string, number>,
+  modelDigests?: ReadonlyMap<string, string>,
 ): (
   model: string,
   tiers: readonly IAutoMovieModelLod[],
@@ -30,7 +34,7 @@ export function preparePopulationRepresentation(
   function digest(id: string): string {
     let value: string | undefined = digests.get(id);
     if (value === undefined) {
-      value = compiledLodModelDigest(models, id);
+      value = modelDigests?.get(id) ?? compiledLodModelDigest(models, id);
       digests.set(id, value);
     }
     return value;

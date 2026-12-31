@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieRigJoint } from "@automovie/interface";
+import type { IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieRigJoint, IAutoMovieWorkObserver } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -12,6 +12,10 @@ import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { onBody } from "../test/trial/onBody";
 import { wishFrame } from "../test/wishFrame";
+import { beginPose } from "./beginPose";
+import { readState } from "./readState";
+import { stateProblem } from "./stateProblem";
+import { stepRanks } from "./stepRanks";
 
 const [BAR, TRUNK]: readonly [number, number] = [0.42, 0.5];
 
@@ -47,6 +51,87 @@ const RIG: IAutoMovieRig = {
 };
 
 describe("AutoMovieKinematicsPoseSolve.bind reuse and work bounds", (): void => {
+  test("a request pays for new pose trials and releases scratch on interruption", () => {
+    const stated = stateBodies({ bodies: [{ rig: RIG }], statements: [] });
+    const props = askPose(stated, { rounds: 0 });
+    const expected = AutoMovieKinematicsPoseSolve.solve(props);
+    const bound = AutoMovieKinematicsPoseSolve.bind({ kept: true });
+    const calls: [string, number][] = [];
+    let live = 0;
+    const work: IAutoMovieWorkObserver = {
+      debit(resource, count = 1) {
+        calls.push([resource, count]);
+      },
+      reserve(bytes) {
+        calls.push(["reserve", bytes]);
+        live += bytes;
+        return () => {
+          live -= bytes;
+          calls.push(["release", bytes]);
+        };
+      },
+    };
+    for (const solve of [AutoMovieKinematicsPoseSolve.solve, bound]) {
+      calls.length = 0;
+      assert.deepEqual(solve(props, work), expected);
+      assert.deepEqual(calls.slice(), [
+        ["attempts", 1], ["operations", 1], ["reserve", 72],
+        ["traversed", 16], ["traversed", 16], ["traversed", 16], ["release", 72],
+      ]);
+      assert.equal(live, 0);
+    }
+    calls.length = 0;
+    assert.deepEqual(bound(props, {
+      debit: () => assert.fail("a reused pose ran another trial"),
+      reserve: () => assert.fail("a reused pose allocated trial scratch"),
+    }), expected);
+    assert.equal(calls.length, 0);
+    const changed = { ...props, second: 0.5 };
+    assert.throws(() => bound(changed, {
+      ...work,
+      debit(resource) {
+        if (resource === "traversed") throw new Error("interrupted");
+      },
+    }), /interrupted/);
+    assert.equal(live, 0);
+    assert.deepEqual(bound(props), expected);
+
+    const empty = askPose(stated, {
+      rounds: 0,
+      part: { unknowns: [], statements: new Int32Array(), after: new Int32Array() },
+    });
+    calls.length = 0;
+    assert.deepEqual(bound(empty, work), AutoMovieKinematicsPoseSolve.solve(empty));
+    assert.deepEqual(calls.slice(), [["attempts", 1], ["operations", 1]]);
+    calls.length = 0;
+    assert.deepEqual(bound(empty, work), AutoMovieKinematicsPoseSolve.solve(empty));
+    assert.equal(calls.length, 0);
+
+    const problem = stateProblem(props);
+    const state = readState(problem, beginPose(problem));
+    let reserved = 0;
+    assert.throws(() => stepRanks({
+      ...problem,
+      work: {
+        ...work,
+        reserve(bytes) {
+          if (++reserved === 2) throw new Error("refused upper bound");
+          return work.reserve(bytes);
+        },
+      },
+    }, state, 1, null), /refused upper bound/);
+    assert.equal(live, 0);
+    calls.length = 0;
+    assert.deepEqual(stepRanks({ ...problem, work }, state, 1, null), stepRanks(problem, state, 1, null));
+    assert.equal(live, 0);
+    assert.ok(calls.some(([key]) => key === "reserve"));
+    calls.length = 0;
+    const keep = () => true;
+    assert.deepEqual(stepRanks({ ...problem, work }, state, 1, keep), stepRanks(problem, state, 1, keep));
+    assert.deepEqual(calls.slice(0, 2), [["reserve", 72], ["reserve", 72]]);
+    assert.equal(live, 0);
+  });
+
   test("reuses rig layout and last reading across warm, rate-only, reordered, edit and undo queries with cold positive control", (): void => {
     const lean: number = 5.4;
     const [whole, turn]: readonly [number, number] = [2 * BAR + TRUNK, (lean * Math.PI) / 180];
@@ -96,6 +181,23 @@ describe("AutoMovieKinematicsPoseSolve.bind reuse and work bounds", (): void => 
     const cold = acceptStaged(solver(baseProps));
     assert.equal(layoutBuilds, 1, "cold solve must build the pose rig layout once");
     assert.ok(cold.rounds > 0, "cold solve must actually run search rounds");
+
+    let attempts = 0;
+    let operations = 0;
+    let live = 0;
+    const work: IAutoMovieWorkObserver = {
+      debit(resource, count = 1) {
+        if (resource === "attempts") attempts += count;
+        if (resource === "operations") operations += count;
+      },
+      reserve(bytes) {
+        live += bytes;
+        return () => { live -= bytes; };
+      },
+    };
+    assert.deepEqual(acceptStaged(solver(baseProps, work)), cold);
+    assert.ok(attempts > 1 && operations > attempts);
+    assert.equal(live, 0);
 
     // Warm repeat, local edit and undo reuse the cached rig layout (0 rebuilds).
     const warmRepeat = acceptStaged(solver(baseProps));

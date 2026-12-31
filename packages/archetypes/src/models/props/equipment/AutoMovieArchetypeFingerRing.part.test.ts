@@ -4,17 +4,17 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeFingerRing as Ring } from "./AutoMovieArchetypeFingerRing";
+import { AutoMovieArchetypeFingerRing } from "./AutoMovieArchetypeFingerRing";
 
 test("declares a finger ring centred in the XY plane with an endless spin hinge", () => {
   // The reference circumference lies midway between the published 41 and 76 mm.
   const circumference = 0.0585;
-  const outerR = circumference / (2 * Math.PI) + Ring.REFERENCE.wire;
-  const part = Ring.part();
+  const outerR = circumference / (2 * Math.PI) + AutoMovieArchetypeFingerRing.REFERENCE.wire;
+  const part = AutoMovieArchetypeFingerRing.part();
   assertObjectPart(part, {
-    kg: Ring.REFERENCE.mass,
+    kg: AutoMovieArchetypeFingerRing.REFERENCE.mass,
     foot: -outerR,
-    size: [2 * outerR, 2 * outerR, Ring.REFERENCE.wire],
+    size: [2 * outerR, 2 * outerR, AutoMovieArchetypeFingerRing.REFERENCE.wire],
     tolerance: 2e-3,
   });
   assert.deepEqual(Object.keys(part.sites!).sort(), ["grip", "leftGrip", "rightGrip", "wear"]);
@@ -29,9 +29,9 @@ test("declares a finger ring centred in the XY plane with an endless spin hinge"
 
 test("sizes the opening separately from the wire and weighs the added steel", () =>
   readObjects({
-    small: Ring.part({ circumference: Math.PI * 0.016, wire: 0.002 }),
-    wide: Ring.part({ circumference: Math.PI * 0.02, wire: 0.002 }),
-    heavy: Ring.part({ circumference: Math.PI * 0.016, wire: 0.004 }),
+    small: AutoMovieArchetypeFingerRing.part({ circumference: Math.PI * 0.016, wire: 0.002 }),
+    wide: AutoMovieArchetypeFingerRing.part({ circumference: Math.PI * 0.02, wire: 0.002 }),
+    heavy: AutoMovieArchetypeFingerRing.part({ circumference: Math.PI * 0.016, wire: 0.004 }),
   }, ({ site, weigh, extent }) => {
     assertTriple(site("small", "grip").at, [0, 0.009, 0], "small grip");
     assertTriple(site("wide", "grip").at, [0, 0.011, 0], "wide grip");

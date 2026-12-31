@@ -27,6 +27,14 @@ export const MODEL_YIELD_FIELD: ModelField.IUnion<IAutoMovieModelYield> = {
           damping: MODEL_PLACE.seconds,
         },
       },
+      accuracy: {
+        fields: {
+          traction: { number: "kg/s2" },
+          compliance: { number: "s2/kg" },
+          tangentVariation: { number: "1/m" },
+          nodalError: MODEL_PLACE.metres,
+        },
+      },
       along: MODEL_PLACE.fixed,
       held: MODEL_PLACE.contacts,
       carries: MODEL_PLACE.parts,

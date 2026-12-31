@@ -15,7 +15,7 @@ import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappli
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { companyCase } from "./companyCase";
@@ -143,7 +143,7 @@ function blockings(): readonly IStagedCase[] {
         AutoMovieMotionGrappling.hold({
           id: "throws", location: here(), from: BEGIN, holds: [grabs("right", "leftUpperArmOuter")], arrives: 0.5, loads: 0.1, lasts: first === undefined ? 0.8 : at("draws/end"), stance: UNSTATED, returns: [],
         }),
-        first === undefined ? seen.moved(onPart("b"), STAGE_START.id, "throws/leaves", { most: 0.05 }) : propAct.brings("draws", at("throws/closed"), [first, ...others], 0.8),
+        first === undefined ? bodySeen.moved(onPart("b"), STAGE_START.id, "throws/leaves", { most: 0.05 }) : propAct.brings("draws", at("throws/closed"), [first, ...others], 0.8),
       ],
     });
   };
@@ -168,7 +168,7 @@ function led(armed: boolean): IStagedCase {
       ...(armed ? [AutoMovieMotionReach.bring({
         id: "points", location: here(), from: BEGIN, end: onPart("knife", "tip"), target: shifted(onPart("b", "rightShoulderTop"), { y: 0.1 }), arrives: at("leads/closed"), stays: at("leads/leaves"), stance: UNSTATED,
       })] : []),
-      seen.moved(onPart("b"), STAGE_START.id, "leads/leaves", { least: 0.25 }, AXES.ahead),
+      bodySeen.moved(onPart("b"), STAGE_START.id, "leads/leaves", { least: 0.25 }, AXES.ahead),
     ],
   });
 }
@@ -189,7 +189,7 @@ function disarmed(taken: boolean): IStagedCase {
       ...(taken ? [AutoMovieMotionHandling.takeFromCarrier({
         id: "takes", location: here(), from: at("struggles/leaves"), grip: barGrip.join("right", { on: onPart("knife", "grip"), radius: GRIP, x: -0.05 }), closes: graspOf({ on: "knife", radius: GRIP }), arrives: 0.35, loads: 0.15, holds: null, stance: UNSTATED,
       })] : []),
-      seen.apart(onPart("knife", "grip"), onPart(taken ? "a" : "b", "rightPalm"), "disarms/end", { most: 0.09 }),
+      bodySeen.apart(onPart("knife", "grip"), onPart(taken ? "a" : "b", "rightPalm"), "disarms/end", { most: 0.09 }),
     ],
   });
 }

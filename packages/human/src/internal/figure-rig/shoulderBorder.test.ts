@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieRigJointBall } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
@@ -53,8 +53,8 @@ test("Isolate shoulder border preparation and report failed angle brackets", () 
   })();
   // The follower moves the seed to the antipode of the interior mean,
   // then releases it. The first two looks lie outside on the same side.
-  const mean = Q.rotateVector(armBall("left").rotation, measured.plain.pole);
-  const direction = V.normalize(V.cross(mean, { x: 0, y: 0, z: 1 }));
+  const mean = AutoMovieGeometryQuaternion.rotateVector(armBall("left").rotation, measured.plain.pole);
+  const direction = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.cross(mean, { x: 0, y: 0, z: 1 }));
   const reversed = {
     ...active,
     axes: [{ ...active.axes[0]!, direction }, ...active.axes.slice(1)],
@@ -90,8 +90,8 @@ test("mirroring the left shoulder border matches the right shoulder border with 
       shoulderBorder("left", leftGirdle),
     );
     const direct: IAutoMovieRigJointBall.IBorder = shoulderBorder("right", rightGirdle);
-    assert.ok(V.distance(mirrored.pole, direct.pole) < 1e-6);
-    assert.ok(V.distance(mirrored.from, direct.from) < 1e-6);
+    assert.ok(AutoMovieGeometryVector3.distance(mirrored.pole, direct.pole) < 1e-6);
+    assert.ok(AutoMovieGeometryVector3.distance(mirrored.from, direct.from) < 1e-6);
     for (let azimuth: number = 0; azimuth < 360; azimuth += 5) {
       const diff: number = Math.abs(borderAt(mirrored, azimuth) - borderAt(direct, azimuth));
       assert.ok(diff <= ROW_MISS, `azimuth ${azimuth}: diff ${diff}`);

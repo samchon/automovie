@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it, test } from "vitest";
-import {
-  AutoMovieGeometryPhysicalInertiaTensor,
-  AutoMovieGeometryPhysicalInertiaTensor as Tensor,
-} from "./AutoMovieGeometryPhysicalInertiaTensor";
+import * as autoMovieGeometryPhysicalInertiaTensor from "./AutoMovieGeometryPhysicalInertiaTensor";
 import { physicalPrincipalAxes } from "../../internal/physical-mass-properties/physicalPrincipalAxes";
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
@@ -16,7 +13,7 @@ import { nclose, throwsError } from "@automovie/config";
 import { qunit } from "../../internal/test/archetypes/qunit";
 
 const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const identity: Tensor.IPlacement["inertiaRotation"] = { x: 0, y: 0, z: 0, w: 1 };
+const identity: autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.IPlacement["inertiaRotation"] = { x: 0, y: 0, z: 0, w: 1 };
 
 describe("prepareCompute", () => {
   it("prepares changed moments and mass while reading the current placement", () => {
@@ -26,7 +23,7 @@ describe("prepareCompute", () => {
       centerOfMass: { x: 1, y: 2, z: 3 },
       inertiaRotation: identity,
     };
-    const read = Tensor.prepareCompute([part]);
+    const read = autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.prepareCompute([part]);
     const first = read([part], origin);
     const expected = [[27, -4, -6], [-4, 22, -12], [-6, -12, 14]];
     matrix(first, expected);
@@ -36,7 +33,7 @@ describe("prepareCompute", () => {
     matrix(read([part], origin), [[28, -4, -6], [-4, 21, -12], [-6, -12, 14]]);
     part.inertia.x = 3;
     part.mass = 4;
-    const updated = Tensor.prepareCompute([part]);
+    const updated = autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.prepareCompute([part]);
     matrix(updated([part], origin), [[54, -8, -12], [-8, 43, -24], [-12, -24, 24]]);
     part.centerOfMass = { x: 1, y: 0, z: 0 };
     const reference: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -52,22 +49,22 @@ describe("prepareCompute", () => {
   });
 
   it("combines point masses and returns zero for an empty assembly", () => {
-    const mass: Tensor.IMass = { mass: 1, inertia: origin };
-    const a: Tensor.IPlacement = {
+    const mass: autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.IMass = { mass: 1, inertia: origin };
+    const a: autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.IPlacement = {
       centerOfMass: { x: 0, y: 0, z: 2 },
       inertiaRotation: identity,
     };
-    const b: Tensor.IPlacement = {
+    const b: autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.IPlacement = {
       centerOfMass: { x: 1, y: 0, z: 0 },
       inertiaRotation: identity,
     };
-    matrix(Tensor.prepareCompute([mass, mass])([a, b], origin), [[4, 0, 0], [0, 5, 0], [0, 0, 1]]);
-    matrix(Tensor.prepareCompute([])([], origin), [[0, 0, 0], [0, 0, 0], [0, 0, 0]]);
+    matrix(autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.prepareCompute([mass, mass])([a, b], origin), [[4, 0, 0], [0, 5, 0], [0, 0, 1]]);
+    matrix(autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.prepareCompute([])([], origin), [[0, 0, 0], [0, 0, 0], [0, 0, 0]]);
   });
 
   it("uses the moment captured at preparation even for accessor inputs", () => {
     let moment = 2;
-    const mass: Tensor.IMass = {
+    const mass: autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.IMass = {
       mass: 1,
       inertia: {
         get x() {
@@ -79,9 +76,9 @@ describe("prepareCompute", () => {
         z: 4,
       },
     };
-    const placed: Tensor.IPlacement = { centerOfMass: origin, inertiaRotation: identity };
-    const first = Tensor.prepareCompute([mass])([placed], origin);
-    const second = Tensor.prepareCompute([mass])([placed], origin);
+    const placed: autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.IPlacement = { centerOfMass: origin, inertiaRotation: identity };
+    const first = autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.prepareCompute([mass])([placed], origin);
+    const second = autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.prepareCompute([mass])([placed], origin);
     matrix(first, [[2, 0, 0], [0, 3, 0], [0, 0, 4]]);
     matrix(second, [[100, 0, 0], [0, 3, 0], [0, 0, 4]]);
   });
@@ -123,8 +120,8 @@ describe("AutoMovieGeometryPhysicalInertiaTensor.prepareSpin", (): void => {
    * 3. Dense and already diagonal tensors yield sorted moments (2,3,4). Returned
    *    principal axes satisfy T v=lambda v without assuming a sign for an
    *    eigenvector; a zero tensor is refused by its public contract.
-   * 4. Nonfinite centre data continue to produce nonfinite tensor/spin, even for
-   *    zero velocity, so eliminating an allocation cannot hide bad input.
+   * 4. The intrinsic spin is independent of the centre and mass when the
+   *    principal moments are fixed.
    *
    * Tensor/spin absolute rounding remains 1e-12, as the existing closed-form mass
    * test; principal residuals retain its 1e-9 covariance bound. This deferred
@@ -175,7 +172,7 @@ describe("AutoMovieGeometryPhysicalInertiaTensor.prepareSpin", (): void => {
               `${label}: tensor ${i},${j} is ${actual[i]![j]}, expected ${expected[i]![j]}`,
             );
     }
-    const tensorOf = AutoMovieGeometryPhysicalInertiaTensor.prepareCompute([part]);
+    const tensorOf = autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.prepareCompute([part]);
     const first: number[][] = tensorOf([part], about);
     checkTensor("dense shifted box", first);
     if (first[0] === first[1] || first[1] === first[2] || first[0] === first[2])
@@ -199,7 +196,7 @@ describe("AutoMovieGeometryPhysicalInertiaTensor.prepareSpin", (): void => {
 
     part.inertiaRotation = AutoMovieGeometryQuaternion.identity();
     const velocity: IAutoMovieVector3 = { x: 2, y: -3, z: 5 };
-    const spinAt = AutoMovieGeometryPhysicalInertiaTensor.prepareSpin(part);
+    const spinAt = autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.prepareSpin(part);
     const spin: IAutoMovieVector3 = spinAt(rotation, velocity);
     function checkSpin(label: string, actual: IAutoMovieVector3): void {
       if (
@@ -325,7 +322,7 @@ describe("AutoMovieGeometryPhysicalInertiaTensor.prepareSpin", (): void => {
       { x: 0.5, y: 0.5, z: 0.5, w: 0.5 },
       { x: 1 / Math.sqrt(14), y: -2 / Math.sqrt(14), z: 3 / Math.sqrt(14), w: 0 },
     ];
-    const shapes: readonly Tensor.IMass[] = [
+    const shapes: readonly autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.IMass[] = [
       // Slender rod along X.
       { mass: 0.5, inertia: { x: 1e-4, y: 0.25, z: 0.25 } },
       // Flat plate normal to Z.
@@ -335,8 +332,8 @@ describe("AutoMovieGeometryPhysicalInertiaTensor.prepareSpin", (): void => {
     ];
 
     for (const scale of [1e-2, 1, 1e2]) {
-      const scaledParts: Tensor.IMass[] = shapes.map(
-        (shape: Tensor.IMass): Tensor.IMass => ({
+      const scaledParts: autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.IMass[] = shapes.map(
+        (shape: autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.IMass): autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.IMass => ({
           mass: shape.mass * scale,
           inertia: {
             x: shape.inertia.x * scale * scale * scale,
@@ -345,8 +342,8 @@ describe("AutoMovieGeometryPhysicalInertiaTensor.prepareSpin", (): void => {
           },
         }),
       );
-      const placements: Tensor.IPlacement[] = rotations.map(
-        (rotation: IAutoMovieQuaternion, i: number): Tensor.IPlacement => ({
+      const placements: autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.IPlacement[] = rotations.map(
+        (rotation: IAutoMovieQuaternion, i: number): autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.IPlacement => ({
           centerOfMass: {
             x: (i - 1) * 1.5 * scale,
             y: (i + 0.5) * -0.75 * scale,
@@ -360,7 +357,7 @@ describe("AutoMovieGeometryPhysicalInertiaTensor.prepareSpin", (): void => {
         y: -0.9 * scale,
         z: 1.1 * scale,
       };
-      const tensor: number[][] = Tensor.prepareCompute(scaledParts)(
+      const tensor: number[][] = autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.prepareCompute(scaledParts)(
         placements,
         about,
       );
@@ -380,11 +377,11 @@ describe("AutoMovieGeometryPhysicalInertiaTensor.prepareSpin", (): void => {
           centerOfMass: placements[i]!.centerOfMass,
           inertiaRotation: placements[i]!.inertiaRotation,
         };
-        const own: number[][] = Tensor.prepareCompute([scaledParts[i]!])(
+        const own: number[][] = autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.prepareCompute([scaledParts[i]!])(
           [placements[i]!],
           placements[i]!.centerOfMass,
         );
-        const spin: IAutoMovieVector3 = Tensor.prepareSpin(part)(
+        const spin: IAutoMovieVector3 = autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.prepareSpin(part)(
           placements[i]!.inertiaRotation,
           omega,
         );
@@ -400,22 +397,18 @@ describe("AutoMovieGeometryPhysicalInertiaTensor.prepareSpin", (): void => {
       }
     }
 
-    // Nonfinite centre propagates through both tensor and spin.
-    const badPart: IAutoMovieCombinePhysicalMassProperties.IPart = {
+    // The spin is about the part's own centre, so neither its place nor its mass changes a bit.
+    const near: IAutoMovieCombinePhysicalMassProperties.IPart = {
       mass: 2,
       inertia: { x: 1, y: 2, z: 3 },
-      centerOfMass: { x: Number.NaN, y: 0, z: 0 },
+      centerOfMass: origin,
       inertiaRotation: identity,
     };
-    const badTensor: number[][] = Tensor.prepareCompute([badPart])(
-      [badPart],
-      origin,
-    );
-    assert.ok(Number.isNaN(badTensor[1]![1]!));
-    const badSpin: IAutoMovieVector3 = Tensor.prepareSpin(badPart)(
-      identity,
-      origin,
-    );
-    assert.ok(Number.isNaN(badSpin.y));
+    const far: IAutoMovieCombinePhysicalMassProperties.IPart = {
+      ...near, mass: 7, centerOfMass: { x: 2 ** 60, y: -5, z: 0.1 },
+    };
+    const turn: IAutoMovieQuaternion = rotations[1]!;
+    const velocity: IAutoMovieVector3 = { x: 1, y: -2, z: 4 };
+    assert.deepEqual(autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.prepareSpin(far)(turn, velocity), autoMovieGeometryPhysicalInertiaTensor.AutoMovieGeometryPhysicalInertiaTensor.prepareSpin(near)(turn, velocity));
   });
 });

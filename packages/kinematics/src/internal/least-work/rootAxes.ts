@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedFrame,
@@ -10,13 +13,16 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import type { RateBound } from "../mass-movement/RateBound";
 import { sameInput } from "../span-recalling/sameInput";
+import type { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { IMovingPlace } from "./IMovingPlace";
 import type { IPlaceState } from "./IPlaceState";
 import type { IRootAxes } from "./IRootAxes";
 import { movingFrame } from "./movingFrame";
 import { placeSeenFrom } from "./placeSeenFrom";
 import { placeWithin } from "./placeWithin";
+import { seenRates } from "./seenRates";
 import { standingFrame } from "./standingFrame";
 
 /** What is laid before the root of a body. */
@@ -29,6 +35,9 @@ interface IGround {
 
   /** Where the frames of the movements without some statements are. */
   readonly tracks: readonly AutoMovieKinematicsFrameReading.ITrack[];
+
+  /** Weighs the links of each rig for whoever asks beside this root. */
+  readonly weigh?: ReturnType<typeof prepareWeights>;
 }
 
 const NOTHING: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -127,6 +136,22 @@ export function rootAxes(
         read: (at: number, side: AutoMovieCompilerSide): IPlaceState | string =>
           seen(frame.read(at, side), at, side),
         knots: [...frame.knots, ...(ridden?.knots ?? [])],
+        rates: (from: number, to: number): RateBound => {
+          const own: RateBound = frame.rates(from, to);
+          if (ridden === null || own === null) return own;
+          const around: RateBound = ridden.rates(from, to);
+          if (around === null) return null;
+          if (own === "shorter" || around === "shorter") return "shorter";
+          const [there, here] = [frame.read(from, "right"), ridden.read(from, "right")];
+          return typeof there === "string" || typeof here === "string"
+            ? null
+            : seenRates(
+                around,
+                own,
+                AutoMovieGeometryVector3.distance(there.at.position, here.at.position),
+                to - from,
+              );
+        },
       };
       known.push({ named, place });
       return place;

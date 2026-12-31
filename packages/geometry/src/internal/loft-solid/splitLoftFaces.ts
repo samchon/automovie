@@ -32,7 +32,7 @@ export function splitLoftFaces({ positions, normals, faces }: {
     const area: number = wx * (directions[oa]! + directions[ob]! + directions[oc]!)
       + wy * (directions[oa + 1]! + directions[ob + 1]! + directions[oc + 1]!)
       + wz * (directions[oa + 2]! + directions[ob + 2]! + directions[oc + 2]!);
-    if (!(area > 0)) return TURNED;
+    if (area <= 0) return TURNED;
     if (!score) return 1;
     const size: number = hypotBinary64(wx, wy, wz) || Infinity;
     return Math.min(

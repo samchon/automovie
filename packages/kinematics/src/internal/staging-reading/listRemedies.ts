@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 
 import { ASSUMED_TOLERANCE } from "../staged-answers/ASSUMED_TOLERANCE";
 
@@ -14,6 +14,7 @@ const LISTS: ReadonlySet<string | number | undefined> = new Set([
   "coordinates",
   "by",
   "layers",
+  "fittings",
   "patches",
   "lays",
   "costs",
@@ -32,16 +33,16 @@ const LISTS: ReadonlySet<string | number | undefined> = new Set([
  */
 export function listRemedies(
   text: object,
-  segments: Reading.ReadingPath,
-): readonly Reading.IReadingRemedy[] {
-  const found: Reading.IReadingRemedy[] = [];
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
+): readonly AutoMovieGeometryRigReadingOperations.IReadingRemedy[] {
+  const found: AutoMovieGeometryRigReadingOperations.IReadingRemedy[] = [];
   let holder: Readonly<Record<string, unknown>> = {};
   let value: unknown = text;
   segments.forEach((segment: string | number, index: number): void => {
     const outer: Readonly<Record<string, unknown>> = holder;
     holder = (typeof value === "object" && value !== null ? value : {}) as Readonly<Record<string, unknown>>;
     value = holder[segment];
-    const at: Reading.ReadingPath = segments.slice(0, index + 1);
+    const at: AutoMovieGeometryRigReadingOperations.ReadingPath = segments.slice(0, index + 1);
     if (typeof segment === "number") {
       const list: string | number | undefined = segments[index - 1];
       const own: boolean = LISTS.has(list) || (list === "bodies" && index === 1)
@@ -59,8 +60,8 @@ export function listRemedies(
 /** What the staging states beside its bodies and statements. */
 function ofStaging(
   field: string,
-  segments: Reading.ReadingPath,
-): readonly Reading.IReadingRemedy[] {
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
+): readonly AutoMovieGeometryRigReadingOperations.IReadingRemedy[] {
   if (field === "statements") return [{ at: ["statements"], to: [] }];
   if (field === "tolerance")
     return [{ at: segments, to: ASSUMED_TOLERANCE[segments[1] as keyof typeof ASSUMED_TOLERANCE] }];
@@ -71,11 +72,11 @@ function ofStaging(
 /** A body without a place stands at the origin of the world. */
 function ofBody(
   field: string,
-  at: Reading.ReadingPath,
+  at: AutoMovieGeometryRigReadingOperations.ReadingPath,
   value: unknown,
-): readonly Reading.IReadingRemedy[] {
+): readonly AutoMovieGeometryRigReadingOperations.IReadingRemedy[] {
   if (field === "start")
-    return [{ at, to: { in: { type: "world" }, place: Reading.IDENTITY } }, ...(value === undefined ? [] : [{ at }])];
+    return [{ at, to: { in: { type: "world" }, place: AutoMovieGeometryRigReadingOperations.IDENTITY } }, ...(value === undefined ? [] : [{ at }])];
   if (field === "exists" || field === "layers") return [{ at }];
   return field === "fixed" ? [{ at, to: true }] : [];
 }
@@ -83,10 +84,10 @@ function ofBody(
 /** Fields without which a statement keeps its meaning. */
 function ofStatement(
   field: string,
-  at: Reading.ReadingPath,
+  at: AutoMovieGeometryRigReadingOperations.ReadingPath,
   holder: Readonly<Record<string, unknown>>,
   value: unknown,
-): readonly Reading.IReadingRemedy[] {
+): readonly AutoMovieGeometryRigReadingOperations.IReadingRemedy[] {
   if (value === undefined && field !== "until") return [];
   const { type } = holder;
   if (

@@ -9,6 +9,7 @@ import type {
 import { declareCordPart } from "../../../internal/hand-prop-parts/declareCordPart";
 import { CORD_UNITS } from "../../../internal/textile-geometry/CORD_UNITS";
 import { createCord } from "../../../internal/textile-geometry/createCord";
+import * as CordPrimitive from "../../../primitives/media/AutoMovieArchetypeCord";
 
 /** A line held in the hands: a rope or a shoelace. */
 export namespace AutoMovieArchetypeCord {
@@ -44,6 +45,21 @@ export namespace AutoMovieArchetypeCord {
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
     return declareCordPart(params, REFERENCE);
   }
+
+  /** Common points of a primitive cord in its frame. */
+  export type IBaseInput = CordPrimitive.AutoMovieArchetypeCord.IBaseInput;
+
+  /** Inputs of a primitive round cord through local points. */
+  export type IRoundInput = CordPrimitive.AutoMovieArchetypeCord.IRoundInput;
+
+  /** Inputs of a primitive flat cord through local points. */
+  export type IFlatInput = CordPrimitive.AutoMovieArchetypeCord.IFlatInput;
+
+  /** Declare a primitive round cord through local points. */
+  export const round = CordPrimitive.AutoMovieArchetypeCord.round;
+
+  /** Declare a primitive flat cord through local points. */
+  export const flat = CordPrimitive.AutoMovieArchetypeCord.flat;
 
   /** A number or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;

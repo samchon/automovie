@@ -1,8 +1,8 @@
 # Physical inputs
 
-Give total mass and each part's share only for uses that read them, such as carrying, impact, falling, balancing or pressing on a yielding surface.
+Declare total mass and part shares only for uses that read mass.
 
-State measured mass or actual material density. Never adjust density or volume to obtain a target mass.
+State measured mass or actual material density. Never adjust density or volume to reach a target mass.
 
 | Mass | Meaning |
 | --- | --- |
@@ -10,6 +10,6 @@ State measured mass or actual material density. Never adjust density or volume t
 | Unknown | The use needs mass but no source gives it |
 | Unrequested | No use reads mass |
 
-Keep these states distinct. If the contract cannot represent unknown mass, report the [missing capability](principle.md#missing-capabilities).
+Keep these states distinct. Report a [missing capability](principle.md#missing-capabilities) if the contract cannot represent unknown mass.
 
-For materials that slide, bounce or bend in use, cite sources for friction, restitution, damping and stiffness. Leave unsourced values unknown.
+Cite sources for friction, restitution, damping and stiffness on materials that slide, bounce or bend in use. Leave unsourced values unknown.

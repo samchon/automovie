@@ -4,6 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { sumDoubledArea } from "../planar-area/sumDoubledArea";
+import { polygonInside } from "../planar-outline/polygonInside";
+import { polygonsOverlap } from "../planar-outline/polygonsOverlap";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { planarRegionFailure } from "../planar-region/planarRegionFailure";
 import { EnvironmentFault } from "./EnvironmentFault";
@@ -40,11 +42,15 @@ export function slabReleases(
     }
     const massKg = densityKgPerM3 === undefined ? null :
       Math.abs(sumDoubledArea(outline, "x", "y")) / 2 * thickness * densityKgPerM3;
-    if (massKg !== null && (!Number.isFinite(massKg) || massKg <= 0)) {
+    // The product of area, thickness and density can overflow or vanish.
+    if (massKg !== null && (massKg === Infinity || massKg <= 0)) {
       report(new EnvironmentFault([...path, "densityKgPerM3"], "Expected a finite positive piece mass"));
       continue;
     }
     const host = hosts.find((face) => {
+      if (!polygonsOverlap(region.outer, face.outer)) return false;
+      if (!face.holes?.length && polygonInside(region.outer, face.outer)) return true;
+      // A hole, or an edge past the face by less than a weld, needs the area that remains outside.
       const outside = combinePlanarRegions([region], [face], "difference");
       return outside.success && !outside.value.length;
     });
@@ -53,8 +59,10 @@ export function slabReleases(
       continue;
     }
     const row = cuts.get(host) ?? [];
-    if (row.length || excluded.length) {
-      const overlap = combinePlanarRegions([region], [...excluded, ...row], "intersection");
+    // Rings that share no point share no area. Those that only touch are left to the areas.
+    const near = [...excluded, ...row].filter((other) => polygonsOverlap(region.outer, other.outer));
+    if (near.length) {
+      const overlap = combinePlanarRegions([region], near, "intersection");
       if (!overlap.success || overlap.value.length) {
         report(new EnvironmentFault([...path, "outline"], "Slab piece " + id + " overlaps another cut"));
         continue;

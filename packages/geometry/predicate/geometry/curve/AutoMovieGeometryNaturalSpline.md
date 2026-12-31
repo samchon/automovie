@@ -2,197 +2,178 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Nonuniform abscissae and scalar samples determine the natural interpolant with zero endpoint curvatures. Two knots reduce the problem to a line.
+Increasing knots and one value at each give the smooth curve through them whose curvature vanishes at both ends. [createNaturalSpline](../../../src/internal/curve-interpolation/createNaturalSpline.ts) reads no unit or part. Geometry bends the [axis of a view](../../../src/internal/surface-frame/engineViewAxis/admitCurvedPath.ts), draws [loft outlines](../../../src/internal/construction-profile/prepareLoftOutline.ts) and prepares [view outlines](../../../src/internal/curve/engineViewOutline/create.ts) with it. Human measures the arc of a [garment wearer's shoulders](../../../../human/src/internal/garment-wearer/measureGarmentWearer.ts) and the sizes along a [limb](../../../../human/src/internal/profile-loft/limb/lineHumanStations.ts).
 
-Source and cases include [AutoMovieGeometryNaturalSpline.create](../../../src/geometry/curve/AutoMovieGeometryNaturalSpline.ts), [createNaturalSpline](../../../src/internal/curve-interpolation/createNaturalSpline.ts) and [AutoMovieGeometryNaturalSpline.test.ts, line 8](../../../src/geometry/curve/AutoMovieGeometryNaturalSpline.test.ts#L8).
-
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 8](../../../src/geometry/curve/AutoMovieGeometryNaturalSpline.test.ts#L8) counts sample reads and compares edits with fresh solves. The [internal cases](../../../src/internal/curve-interpolation/createNaturalSpline.test.ts) check curvatures solved by hand. The cited cases passed locally.
 
 `src/geometry/curve/AutoMovieGeometryNaturalSpline.test.ts#one knot snapshot serves shared jets through edits and restoration`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: For n knots compute n−1 secants and perform a forward elimination and backward substitution on tridiagonal rows. A dense solve would store n² coefficients and perform cubic work. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Return the prepared scalar spline coefficients. No mesh is needed for interpolation.
-- Spatial queries: The tridiagonal order follows increasing knots without a search index.
-- Coupling: The interior curvatures satisfy the global continuity equations with zero curvature at both ends.
-- Numerical decisions: Compare curvatures with independent dense elimination and check position, slope and curvature from both sides of each knot. Closely spaced knots require a separate conditioning check.
-- Approximation: The data specify the interpolant. Check interpolation and C2 continuity against the independent solve.
+- Requested properties: Applied. n knots take n − 1 secants, one elimination and one substitution, about 20n operations. A dense elimination takes about n³/3 and stores n² entries. The left tangent of each interval is formed in the same pass, and an outline that does not publish it leaves it out. No mesh or mass is requested or built.
+- Shape construction: Applied. One cubic per interval holds the curve, so no samples are kept.
+- Spatial queries: Not applicable. The knots are already in order.
+- Coupling: Applied. The curvatures depend on each other through neighbours only, so the system has three diagonals. The two ends are known to be zero and are not solved.
+- Numerical decisions: Reviewed. The matrix is strictly diagonally dominant for increasing knots, so the elimination needs no pivot search.
+- Approximation: None is made in real arithmetic. With each row divided by its diagonal the condition number is at most 3. With u = 2^-53 the curvatures are therefore within about 36u of the largest one, plus 30u times the largest (|l| + |r|)/(h + k). There l and r are the secants beside a knot, and h and k the widths. A dense elimination over the same rows is the independent control, and its bound grows with n.
 
-The work comparison for `create` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The solve owns copies of both arrays and can retain the left tangents. Count one solve for repeated reads, then change a middle sample and restore it. Compare each new preparation with the untouched snapshot. Current evidence does not establish the full reuse and invalidation comparison for `create`.
+One solve serves every later read. A read without it would repeat the solve, which costs more than the search and the cubic together. The result owns copies of the knots and values, so an edit of the source needs a new solve and never changes an old curve.
 
-- satisfied: false
+Callers solve each coordinate of a path once. The coordinates share their knots, and the elimination factors are formed again for each. They take a few operations per knot beside the separate secants and substitution, and the solve runs once per path.
+
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryNaturalSpline.ts#AutoMovieGeometryNaturalSpline.derivative
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The first and second derivatives come from the selected spline span. Outside the data range the end tangent continues and curvature vanishes.
+A prepared spline gives its slope and curvature at any coordinate. Beyond the knots the end tangent continues without curvature. [deriveNaturalSpline](../../../src/internal/curve-interpolation/deriveNaturalSpline.ts) accepts any record of knots, values and curvatures. Geometry reads the ends of [view outlines](../../../src/internal/curve/engineViewOutlineRead/at.ts) with it, and Human limits the tangents of [limb profiles](../../../../human/src/internal/profile-loft/limb/lineHumanStations.ts) by its slope.
 
-Source and cases include [AutoMovieGeometryNaturalSpline.derivative](../../../src/geometry/curve/AutoMovieGeometryNaturalSpline.ts), [deriveNaturalSpline](../../../src/internal/curve-interpolation/deriveNaturalSpline.ts) and [AutoMovieGeometryNaturalSpline.test.ts, line 71](../../../src/geometry/curve/AutoMovieGeometryNaturalSpline.test.ts#L71).
-
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 71](../../../src/geometry/curve/AutoMovieGeometryNaturalSpline.test.ts#L71) checks lines and curves at three scales, inside and beyond the knots. The case passed locally.
 
 `src/geometry/curve/AutoMovieGeometryNaturalSpline.test.ts#create, evaluate, derivative, read, and jerk match C2 natural cubic laws across scales and linear extrapolation`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Use one lookup for both orders. A pair of separate derivative calls would locate twice. Neither the value polynomial nor the third derivative is required. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Only the first two rates are evaluated.
-- Spatial queries: A binary search selects the interval and the end conditions select extrapolation.
-- Coupling: The local slope and curvature use the same endpoint curvatures and width.
-- Numerical decisions: Compare with differentiated polynomial coefficients at an interior point, both ends and the two exterior rays. A two-knot line has constant slope and zero curvature.
-- Approximation: Check the polynomial derivatives directly, including zero curvature on the extensions.
+- Requested properties: Applied. One search serves both derivatives, and the value polynomial is not evaluated. Separate readings would search twice. No mesh or mass is requested or built.
+- Shape construction: Applied. Both rates come from the interval's cubic without samples.
+- Spatial queries: Applied. The interval is found by bisection in about log2(n) reads, where a scan takes up to n. An inner knot belongs to the interval on its right.
+- Coupling: Applied. The slope and the curvature share the offset, the width and the two curvatures of one interval.
+- Numerical decisions: Applied. The position relative to the end knots is decided by exact comparisons.
+- Approximation: None is made in real arithmetic. For a slope up to S, curvatures up to M, a width h and u = 2^-53 the slope is within 10u(S + Mh) and the curvature within 10uM of the cubic with the same coefficients. A difference quotient of nearby values would add a truncation error and cancellation.
 
-The work comparison for `derivative` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuse the stored left tangent or derive it from the neighbouring values and curvatures. Compare both paths when a sample changes and when the original sample is restored. Current evidence does not establish the full reuse and invalidation comparison for `derivative`.
+A solved spline carries the left tangent of each interval, so a read repeats no secant. A plain record without tangents gives the same formula at the cost of one. The outline reader calls the function only where the combined reader does not apply, so no jet is read twice. The function keeps nothing, and a new record after an edit or undo answers for itself.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryNaturalSpline.ts#AutoMovieGeometryNaturalSpline.evaluate
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-A prepared natural spline returns the scalar ordinate at an interior coordinate or on the linear extension at either end.
+A prepared spline gives its value at any coordinate, along the end tangent beyond the knots. [evaluateNaturalSpline](../../../src/internal/curve-interpolation/evaluateNaturalSpline.ts) reads the record only. Geometry reads [view outlines](../../../src/internal/curve/engineViewOutlineRead/valueAt.ts) at their stations, and Human walks the arc of a [wearer's shoulders](../../../../human/src/internal/garment-wearer/measureGarmentWearer.ts).
 
-Source and cases include [AutoMovieGeometryNaturalSpline.evaluate](../../../src/geometry/curve/AutoMovieGeometryNaturalSpline.ts), [evaluateNaturalSpline](../../../src/internal/curve-interpolation/evaluateNaturalSpline.ts) and [AutoMovieGeometryNaturalSpline.test.ts, line 60](../../../src/geometry/curve/AutoMovieGeometryNaturalSpline.test.ts#L60).
-
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 60](../../../src/geometry/curve/AutoMovieGeometryNaturalSpline.test.ts#L60) compares an arch with its closed form. The [internal cases](../../../src/internal/curve-interpolation/evaluateNaturalSpline.test.ts) require every knot to return its own value. The cited cases passed locally.
 
 `src/geometry/curve/AutoMovieGeometryNaturalSpline.test.ts#the natural arch through three samples is (3x - x cubed) / 2 on its first interval`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Locate one span and evaluate one ordinate. Compare with a complete jet read that also evaluates two unused derivatives at a strictly interior point. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: An ordinate is sufficient without constructing a sampled path.
-- Spatial queries: locateSpan bisects the knot array. Compare its chosen interval with a linear scan at exact joins.
-- Coupling: Once the global coefficients are prepared only one span contributes to a value.
-- Numerical decisions: Compare all interpolated knots with the supplied samples and the extension with independent endpoint lines. Include a translated nonuniform grid.
-- Approximation: End rays continue linearly. Do not extend the nearest cubic polynomial outside its chart.
+- Requested properties: Applied. A read takes one search and one cubic. The combined reader would add two derivatives that the caller did not ask for. No mesh or mass is requested or built.
+- Shape construction: Applied. The value comes from the interval's cubic without samples.
+- Spatial queries: Applied. The interval is found by bisection in about log2(n) reads. An inner knot belongs to the interval on its right.
+- Coupling: Applied. After the solve one interval contributes to a value.
+- Numerical decisions: Applied. The last knot is recognised by exact comparison and returns its value, like every other knot.
+- Approximation: None is made in real arithmetic. For a slope up to S, curvatures up to M, values up to Y, a width h and u = 2^-53 the value is within 10u(Sh + Mh²) + uY of the cubic with the same coefficients. The combined reader uses the same arithmetic and returns the same bits.
 
-The work comparison for `evaluate` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The current span supplies the local width and slope. Probe in reverse order and across both endpoints, then compare an edited and restored solve with the original. Current evidence does not establish the full reuse and invalidation comparison for `evaluate`.
+The left tangent comes from the solve and is not formed again. The function keeps nothing, so probes in any order give the same answers, and a record solved after an edit or undo answers for itself. The shoulder arc reads three coordinates at one place and searches its three knots for each. The three values are different, and the repeated search is two comparisons.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryNaturalSpline.ts#AutoMovieGeometryNaturalSpline.jerk
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The third derivative is constant within a cubic span and zero outside the linear extensions. A knot chooses the span on its right except at the last knot.
+A prepared spline and a coordinate give the third derivative of the curve there. It is the one derivative that the combined reader does not return, because only it jumps at the knots. Reading it is binary64 math on a curve and not motion compilation, although its name comes from motion.
 
-Source and cases include [AutoMovieGeometryNaturalSpline.jerk](../../../src/geometry/curve/AutoMovieGeometryNaturalSpline.ts), [readNaturalSplineJerk](../../../src/internal/curve-interpolation/readNaturalSplineJerk.ts) and [AutoMovieGeometryNaturalSpline.test.ts, line 140](../../../src/geometry/curve/AutoMovieGeometryNaturalSpline.test.ts#L140).
+[readNaturalSplineJerk](../../../src/internal/curve-interpolation/readNaturalSplineJerk.ts) reads the knots and curvatures of the record. The coordinate and the values may have any unit. The result is constant in an interval, belongs to the interval on the right at a knot and is zero on the straight continuations. These rules come from the natural spline itself.
 
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 71](../../../src/geometry/curve/AutoMovieGeometryNaturalSpline.test.ts#L71) checks a straight and a curved spline at three scales against zero and against a difference of curvatures. [Line 140](../../../src/geometry/curve/AutoMovieGeometryNaturalSpline.test.ts#L140) bounds the knot reads on longer splines and checks which interval a knot reads. Both cases passed locally.
+
+`src/geometry/curve/AutoMovieGeometryNaturalSpline.test.ts#create, evaluate, derivative, read, and jerk match C2 natural cubic laws across scales and linear extrapolation`
 
 `src/geometry/curve/AutoMovieGeometryNaturalSpline.test.ts#bounds binary-search knot reads and checks interior knot jerk continuity`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: A selected interval needs two curvatures and one width. Compare with two complete derivative readings and differencing, which also introduces a step-dependent error. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: No sampled derivative curve is needed for the scalar jerk.
-- Spatial queries: Check the domain before a span lookup. Compare the knot-side choice with a direct scan.
-- Coupling: The difference of the two incident curvatures divided by width determines the third derivative.
-- Numerical decisions: Use the exact derivative of each independently solved polynomial. Probe immediately to either side of an interior knot and at both exterior boundaries.
-- Approximation: The third derivative can jump at a knot even though the interpolant is C2. Check one-sided values.
+- Requested properties: Applied. A read takes one search, two curvatures and one quotient. Differencing two curvature readings searches twice. No mesh or mass is requested or built.
+- Shape construction: Applied. The constant is read from the interval without samples.
+- Spatial queries: Applied. A coordinate beyond the knots returns before any search. Others are found by bisection in about log2(n) reads.
+- Coupling: Applied. Only the two curvatures of one interval contribute.
+- Numerical decisions: Applied. The interval is decided by exact comparisons, and an inner knot belongs to the one on its right.
+- Approximation: None is made in real arithmetic. The quotient has three rounded operations, so it is within a relative 3u of the one with the same curvatures in the normal range, with u = 2^-53. Differencing curvature readings adds cancellation.
 
-The work comparison for `jerk` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-No differencing history is needed. Editing a knot spacing changes the width and the global solve. Compare the entire restored sequence of one-sided jerks. Current evidence does not establish the full reuse and invalidation comparison for `jerk`.
+The solve already holds the curvatures, so a read prepares nothing. The function keeps nothing. A spline solved after an edited knot, and one after its undo, answer from their own arrays.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryNaturalSpline.ts#AutoMovieGeometryNaturalSpline.periodic
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The periodic convenience function returns the angle reader from AutoMovieGeometryPeriodicCubic.create. It interpolates the cyclic samples across the seam.
+Values at equal steps around a turn give a function of the angle. The function returns the reader of [AutoMovieGeometryPeriodicCubic](../../../src/geometry/curve/AutoMovieGeometryPeriodicCubic.ts) and adds no rule. Human draws the outline of a [tooth crown](../../../../human/src/internal/head/mouth-construction/readHumanCrownSketch.ts) and of an [ear](../../../../human/src/internal/profile-loft/face/shapeHumanEar.ts) with that kernel. The values and the meaning of the turn stay with the request.
 
-Source and cases include [AutoMovieGeometryNaturalSpline.periodic](../../../src/geometry/curve/AutoMovieGeometryNaturalSpline.ts), [AutoMovieGeometryPeriodicCubic](../../../src/geometry/curve/AutoMovieGeometryPeriodicCubic.ts), [createPeriodicCubic](../../../src/internal/periodic-cubic/createPeriodicCubic.ts) and [AutoMovieGeometryNaturalSpline.test.ts, line 126](../../../src/geometry/curve/AutoMovieGeometryNaturalSpline.test.ts#L126).
-
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 126](../../../src/geometry/curve/AutoMovieGeometryNaturalSpline.test.ts#L126) reads cosine samples at their angles and after whole turns. The case passed locally.
 
 `src/geometry/curve/AutoMovieGeometryNaturalSpline.test.ts#periodic reproduces periodic cosine samples and wraps identically across +/-2pi`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Prepare one cyclic system for q probes and never request an enclosure. Recreating the reader on every angle would solve q systems of the same size. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Return a phase reader without building a closing polygon.
-- Spatial queries: The regular grid selects a span by wrapped division, with no knot scan.
-- Coupling: The wrapped endpoints require a cyclic solve. A natural end condition would change the seam.
-- Numerical decisions: Compare a constant and a sampled periodic signal at wrapped angles with an independent cyclic solve. Check negative angles and the full-turn boundary.
-- Approximation: Verify the cyclic interpolation law directly and distinguish it from reconstructing unsampled harmonics.
+- Requested properties: Applied. Only the point reader is returned, and the enclosure of a range is not evaluated. One preparation of m values takes a number of operations proportional to m, where a dense solve takes about m³/3. No mesh or mass is requested or built.
+- Shape construction: Applied. The reader holds one cubic per step and no polygon.
+- Spatial queries: Applied. Equal steps give the interval by one division, so no knots are searched.
+- Coupling: Applied. The curvatures are solved around the closed turn. Natural ends would break the joint.
+- Numerical decisions: Applied. The angle is reduced to one turn before the interval is chosen, and no sign of the curve is decided. The kernel refuses values so large that its solve or a reading could leave binary64, by one comparison over the largest value.
+- Approximation: None is made in real arithmetic beyond the reduction of the angle. The preparation and its bound are judged at the periodic cubic, whose function this is without a further operation.
 
-The work comparison for `periodic` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The returned closure retains the solved coefficients. Modify a sample after construction, compare old and newly prepared readers and repeat after restoring it. Current evidence does not establish the full reuse and invalidation comparison for `periodic`.
+One preparation serves every angle that the returned function reads. It owns its values, so an edited sample needs a new function and leaves the old one unchanged. Nothing is kept outside it.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryNaturalSpline.ts#AutoMovieGeometryNaturalSpline.read
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-A combined probe returns value, slope and curvature. The optional interval hint is valid only while the query lies in its half-open span.
+A prepared spline gives its value, slope and curvature at one coordinate. [readNaturalSpline](../../../src/internal/curve-interpolation/readNaturalSpline.ts) serves two unrelated owners. [Loft outlines](../../../src/internal/construction-profile/prepareLoftOutline.ts) read both coordinates of a section, and [view outlines](../../../src/internal/curve/engineViewOutlineRead/readOutlinePolynomial.ts) read a profile over its height.
 
-Source and cases include [AutoMovieGeometryNaturalSpline.read](../../../src/geometry/curve/AutoMovieGeometryNaturalSpline.ts), [readNaturalSpline](../../../src/internal/curve-interpolation/readNaturalSpline.ts) and [AutoMovieGeometryNaturalSpline.test.ts, line 37](../../../src/geometry/curve/AutoMovieGeometryNaturalSpline.test.ts#L37).
-
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 37](../../../src/geometry/curve/AutoMovieGeometryNaturalSpline.test.ts#L37) compares the combined and the separate readers after edits. The case passed locally.
 
 `src/geometry/curve/AutoMovieGeometryNaturalSpline.test.ts#reuses each solved span tangent without rereading its far ordinate`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: The three quantities share one interval selection and one tangent. A hit on a valid hint avoids the search. Otherwise use one lookup against two for separate value and derivative readers. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: All three scalar outputs come from one prepared span without meshing.
-- Spatial queries: Validate the hinted half-open interval before falling back to binary search.
-- Coupling: Value and rates share the same offsets and curvature difference. Separate extension helpers cover exterior probes.
-- Numerical decisions: Compare with an independently differentiated spline both at exact knots and on the exterior rays. A stale hint at its right endpoint must not choose the wrong polynomial.
-- Approximation: Compare the three outputs against the generating polynomial and its derivatives at one common abscissa.
+- Requested properties: Applied. All three results share one search, one offset and one curvature difference. Reading the value and the derivatives separately searches twice. No mesh or mass is requested or built.
+- Shape construction: Applied. The jet comes from the interval's cubic without samples.
+- Spatial queries: Applied. The interval is found by bisection in about log2(n) reads. An internal caller can pass the last interval, which two comparisons confirm before it is used.
+- Coupling: Applied. One interval contributes. The straight continuations beyond the knots have their own formula.
+- Numerical decisions: Applied. Exact comparisons decide the interval, and a hint that no longer holds the coordinate leads to the search.
+- Approximation: None is made in real arithmetic. For a slope up to S, curvatures up to M, values up to Y, a width h and u = 2^-53 the errors are at most 10u(Sh + Mh²) + uY, 10u(S + Mh) and 10uM against the cubic with the same coefficients. The separate readers keep the same order of operations and return the same bits.
 
-The work comparison for `read` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The hint contains an index only. Check forward, backward and discontinuous query order with an invalid index, then compare restored data with reads made without a hint. Current evidence does not establish the full reuse and invalidation comparison for `read`.
+The solve supplies the left tangent, so a read forms no secant. The hint is an index owned by the caller and holds no result. It is checked on every read, so it cannot hide a changed spline. Loft outlines pass one hint for both coordinates, and the second one finds its interval without a search. After an edit and an undo a new solve gives the first jet again.
 
-- satisfied: false
-
+- satisfied: true

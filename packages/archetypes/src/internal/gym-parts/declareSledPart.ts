@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSled } from "../../models/gym/AutoMovieArchetypeSled";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -49,9 +49,9 @@ function build(
   const colors = { ...TRAINING_COLORS.sled, ...input.colors };
   const dress = (piece: string) => dressOf(TRAINING_DRESSES.sled, piece);
 
-  const halfSpacing: Measure = M.times(0.5, spacing);
-  const poleRadius: Measure = M.times(0.5, pole);
-  const poleHeight: Measure = M.less(height, base);
+  const halfSpacing: Measure = MEASURE.times(0.5, spacing);
+  const poleRadius: Measure = MEASURE.times(0.5, pole);
+  const poleHeight: Measure = MEASURE.less(height, base);
 
   return declareStandingBodies({
     base: "sled",
@@ -63,7 +63,7 @@ function build(
             color: colors.base,
             weight: { type: "allocated" },
             shape: { type: "box", width, height: base, depth: length },
-            at: [0, M.times(0.5, base), M.times(0.5, length)],
+            at: [0, MEASURE.times(0.5, base), MEASURE.times(0.5, length)],
             drawing: dress("base"),
           },
           leftPole: {
@@ -79,23 +79,23 @@ function build(
             color: colors.poles,
             weight: { type: "measured", kg: poleMass },
             shape: roundRod(poleHeight, poleRadius),
-            at: [M.times(-1, halfSpacing), base, poleInset],
+            at: [MEASURE.times(-1, halfSpacing), base, poleInset],
             drawing: dress("rightPole"),
           },
         },
         sites: {
           top: {
-            at: [0, base, M.times(0.5, length)],
+            at: [0, base, MEASURE.times(0.5, length)],
             surface: { type: "rectangle", width, depth: length },
           },
           left: {
-            at: [halfSpacing, M.less(height, hand), poleInset],
+            at: [halfSpacing, MEASURE.less(height, hand), poleInset],
             turn: SITE_FRAMES.OUT_NEG_Z_ALONG_POS_Y,
             surface: { type: "span", length: hand, radius: poleRadius },
             holds: { turnX: { type: "open" } },
           },
           right: {
-            at: [M.times(-1, halfSpacing), M.less(height, hand), poleInset],
+            at: [MEASURE.times(-1, halfSpacing), MEASURE.less(height, hand), poleInset],
             turn: SITE_FRAMES.OUT_NEG_Z_ALONG_POS_Y,
             surface: { type: "span", length: hand, radius: poleRadius },
             holds: { turnX: { type: "open" } },

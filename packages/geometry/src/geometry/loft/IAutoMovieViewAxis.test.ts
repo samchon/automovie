@@ -5,9 +5,11 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { requireGeometryValue } from "../../internal/test/engine/geometry/requireGeometryValue";
 import { AutoMovieGeometryViewAxis } from "../surface/AutoMovieGeometryViewAxis";
 import { AutoMovieGeometryViewParallelAxis } from "../surface/AutoMovieGeometryViewParallelAxis";
 import type { IAutoMovieViewAxis } from "./IAutoMovieViewAxis";
+import type { IAutoMovieViewPart } from "./IAutoMovieViewPart";
 
 function dot(a: readonly number[], b: readonly number[]): number {
   return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
@@ -57,21 +59,19 @@ function assertJetMatchesFiniteDifference(
   }
 }
 
+/** Outline through one knot every ten millimetres. */
+function outlineOf(values: readonly number[]): IAutoMovieViewPart.IOutline {
+  return {
+    knots: values.map((value: number, i: number) => ({ site: `source.${i}`, station: i * 10, value })),
+  };
+}
+
 describe("IAutoMovieViewAxis", (): void => {
   test("IAxis.at and IAxis.jet satisfy frame orthonormality, analytic derivative accuracy, and root/angle reparameterization", (): void => {
-    const levelAxis: IAutoMovieViewAxis.IAxis = AutoMovieGeometryViewAxis.level(
-      [
-        { station: 0, value: 0 },
-        { station: 10, value: 3 },
-        { station: 20, value: 1 },
-      ],
-      [
-        { station: 0, value: 0 },
-        { station: 10, value: -2 },
-        { station: 20, value: 4 },
-      ],
+    const levelAxis: IAutoMovieViewAxis.IAxis = requireGeometryValue(
+      AutoMovieGeometryViewAxis.level(outlineOf([0, 3, 1]), outlineOf([0, -2, 4])),
     );
-    const minimalAxis: IAutoMovieViewAxis.IAxis = AutoMovieGeometryViewAxis.minimal(
+    const minimalAxis: IAutoMovieViewAxis.IAxis = requireGeometryValue(AutoMovieGeometryViewAxis.minimal(
       [
         { station: 0, point: [0, 0, 0] },
         { station: 10, point: [2, 10, 1] },
@@ -79,7 +79,7 @@ describe("IAutoMovieViewAxis", (): void => {
       ],
       [1, 0, 0],
       2,
-    );
+    ));
     const jointedRes = AutoMovieGeometryViewAxis.jointed(
       [
         [0, 0, 0],
@@ -105,7 +105,7 @@ describe("IAutoMovieViewAxis", (): void => {
     if (!parallelRes.success) return;
 
     const cases: readonly [string, IAutoMovieViewAxis.IAxis, number][] = [
-      ["straight", AutoMovieGeometryViewAxis.straight([1, 2, 3], [0, 0, 1], [0, 1, 0]), 7],
+      ["straight", requireGeometryValue(AutoMovieGeometryViewAxis.straight([1, 2, 3], [0, 0, 1], [0, 1, 0])), 7],
       ["horizontal", AutoMovieGeometryViewAxis.horizontal(), 7],
       ["level", levelAxis, 7],
       ["minimal", minimalAxis, 7],
@@ -129,23 +129,19 @@ describe("IAutoMovieViewAxis", (): void => {
   test("IAxis.at avoids derivative work, reuses prepared axis tables, and preserves edit/undo parity", (): void => {
     for (const count of [16, 32]) {
       let xReads: number = 0;
-      const xKnots = new Proxy(
-        Array.from({ length: count }, (_, i: number) => ({
-          station: i * 10,
-          value: Math.sin(i * 0.4) * 5,
-        })),
-        {
+      const xValues: number[] = Array.from({ length: count }, (_, i: number) => Math.sin(i * 0.4) * 5);
+      const x: IAutoMovieViewPart.IOutline = {
+        knots: new Proxy(outlineOf(xValues).knots, {
           get(target, prop, receiver) {
             if (typeof prop === "string" && /^\d+$/.test(prop)) ++xReads;
             return Reflect.get(target, prop, receiver);
           },
-        },
+        }),
+      };
+      const z: IAutoMovieViewPart.IOutline = outlineOf(
+        Array.from({ length: count }, (_, i: number) => Math.cos(i * 0.4) * 3),
       );
-      const zKnots = Array.from({ length: count }, (_, i: number) => ({
-        station: i * 10,
-        value: Math.cos(i * 0.4) * 3,
-      }));
-      const axis: IAutoMovieViewAxis.IAxis = AutoMovieGeometryViewAxis.level(xKnots, zKnots);
+      const axis: IAutoMovieViewAxis.IAxis = requireGeometryValue(AutoMovieGeometryViewAxis.level(x, z));
       assert.equal(xReads, count);
 
       const probes: number[] = [5, 35, 75, 115];
@@ -169,18 +165,9 @@ describe("IAutoMovieViewAxis", (): void => {
       assert.equal(jetCalls, 1);
 
       // Edit and undo produce bit-exact parity against fresh axis.
-      const editedKnots = Array.from({ length: count }, (_, i: number) => ({
-        station: i * 10,
-        value: Math.sin(i * 0.4) * 5 + (i === 4 ? 12 : 0),
-      }));
-      const edited = AutoMovieGeometryViewAxis.level(editedKnots, zKnots);
-      const restored = AutoMovieGeometryViewAxis.level(
-        Array.from({ length: count }, (_, i: number) => ({
-          station: i * 10,
-          value: Math.sin(i * 0.4) * 5,
-        })),
-        zKnots,
-      );
+      const editedValues: number[] = xValues.map((value: number, i: number): number => value + (i === 4 ? 12 : 0));
+      const edited = requireGeometryValue(AutoMovieGeometryViewAxis.level(outlineOf(editedValues), z));
+      const restored = requireGeometryValue(AutoMovieGeometryViewAxis.level(outlineOf(xValues), z));
       assert.notDeepEqual(edited.at(35), frames[1]);
       assert.deepEqual(
         probes.map((s: number) => restored.at(s)),
@@ -206,7 +193,7 @@ describe("IAutoMovieViewAxis", (): void => {
         },
       },
     );
-    const minAxis = AutoMovieGeometryViewAxis.minimal(minKnots, [1, 0, 0], 5);
+    const minAxis = requireGeometryValue(AutoMovieGeometryViewAxis.minimal(minKnots, [1, 0, 0], 5));
     const afterBuild: number = minReads;
     for (const s of [0, 12.5, 47.5, 95, 110]) {
       minAxis.at(s);

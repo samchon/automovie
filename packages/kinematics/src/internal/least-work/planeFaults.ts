@@ -1,4 +1,4 @@
-import { AutoMovieGeometryExactPolynomialsOperations as Polynomial } from "@automovie/geometry";
+import { AutoMovieGeometryExactPolynomialsOperations } from "@automovie/geometry";
 
 import type { ICubicBounds } from "./ICubicBounds";
 import type { IFault } from "./IFault";
@@ -13,7 +13,7 @@ import { fillCells } from "./fillCells";
 export function planeFaults(
   start: number,
   seconds: number,
-  borders: readonly Polynomial.IGridRoot[],
+  borders: readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[],
   lineAt: (from: number, inside: number) => Float64Array,
   bounds: ICubicBounds,
 ): IFault[] {
@@ -38,7 +38,7 @@ export function planeFaults(
     // restarted at the left knot, even for adjacent original seconds.
     if (gaps.has(from) || (length > 0 && middle === 0)) {
       if ((gaps.get(from) ?? 0) <= 1 && check(0).length === 0 && check(length).length === 0) continue;
-      const interval = Polynomial.projectCubicRoot({ start: from, end: to }, start);
+      const interval = AutoMovieGeometryExactPolynomialsOperations.projectCubicRoot({ start: from, end: to }, start);
       faults.push({
         interval, worst: null, weight: 0, remains: { value: 0, unit: bounds.unit },
         cells: fillCells(interval, () => 0),
@@ -54,7 +54,7 @@ export function planeFaults(
       }
       // Only the local origin is valid when a row change rounds onto a
       // different absolute second. The correction must not use that time.
-      const interval = Polynomial.projectCubicRoot({ start: from, end: to }, start);
+      const interval = AutoMovieGeometryExactPolynomialsOperations.projectCubicRoot({ start: from, end: to }, start);
       faults.push({
         interval, worst: null, weight: fault.weight, remains: fault.remains,
         cells: fillCells(interval, () => fault.weight),

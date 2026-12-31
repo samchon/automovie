@@ -52,6 +52,32 @@ test("a helical spring follows the signed turn, taper and straight return at bot
       }
 });
 
+test("every chord of a winding stays by its law as closely as the stated resolution allows", () => {
+  for (const [radius, rise, turns] of [[0.125, 0.375, 1.25], [2, 0.5, -3], [0.01, 4, 0.75]] as const)
+    for (const segmentsPerTurn of [8, 16, 32]) {
+      const points = pathPoints({ points: [axis], helix: { start: 30, turns, rise, radius, segmentsPerTurn } });
+      const count: number = points.length - 1;
+      assert.equal(count, Math.abs(turns) * segmentsPerTurn);
+      const law = (share: number): IAutoMovieVector3 => {
+        const phase = Math.PI / 6 + 2 * Math.PI * turns * share;
+        return { x: axis.x + radius * Math.cos(phase), y: axis.y + rise * share, z: axis.z - radius * Math.sin(phase) };
+      };
+      let worst: number = 0;
+      for (let i: number = 0; i < count; ++i)
+        for (let j: number = 0; j <= 16; ++j) {
+          const t: number = j / 16;
+          const on = law((i + t) / count);
+          const mixed = (k: "x" | "y" | "z"): number => points[i]![k] * (1 - t) + points[i + 1]![k] * t;
+          worst = Math.max(worst, Math.hypot(mixed("x") - on.x, mixed("y") - on.y, mixed("z") - on.z));
+        }
+      // The middle of a chord lies the height of its arc inside, and an even course
+      // between two stations never departs by more than an eighth of the bend times the squared step.
+      const step: number = 2 * Math.PI / segmentsPerTurn;
+      assert.ok(worst >= radius * (1 - Math.cos(step / 2)) - 1e-12, `${worst} m`);
+      assert.ok(worst <= radius * step * step / 8 + 1e-12, `${worst} m`);
+    }
+});
+
 test("whole turns keep both radial coordinates and partial turns keep their last station", () => {
   for (const start of [37, 2 ** 55, -(2 ** 55)]) {
     const points = pathPoints({ points: [{ part: null, offset: axis }], helix: { ...winding, start, turns: -2 } });

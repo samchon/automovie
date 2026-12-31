@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IMassWant } from "./IMassWant";
 
@@ -10,31 +10,31 @@ import type { IMassWant } from "./IMassWant";
  * Equals along one direction meet at their weighted mean.
  */
 export function pullMassPlace(
-  place: Vector,
+  place: IAutoMovieVector3,
   wants: readonly IMassWant[],
-): Vector {
+): IAutoMovieVector3 {
   const rows = wants.flatMap(({ rank, weight, along }) =>
     along.map((one) => ({ rank, weight, ...one })),
   ).sort((a, b) => a.rank - b.rank);
-  const met: Vector[] = [];
-  let at: Vector = place;
+  const met: IAutoMovieVector3[] = [];
+  let at: IAutoMovieVector3 = place;
   for (const { rank, direction } of rows) {
-    const open: Vector = met.reduce(
-      (left, one) => V.addScaled(left, one, -V.dot(left, one)),
+    const open: IAutoMovieVector3 = met.reduce(
+      (left, one) => AutoMovieGeometryVector3.addScaled(left, one, -AutoMovieGeometryVector3.dot(left, one)),
       direction,
     );
-    const length: number = V.length(open);
+    const length: number = AutoMovieGeometryVector3.length(open);
     if (length < OPEN) continue;
     let [sum, weights]: [number, number] = [0, 0];
     for (const other of rows) {
-      const side: number = V.dot(other.direction, direction);
+      const side: number = AutoMovieGeometryVector3.dot(other.direction, direction);
       if (other.rank !== rank || Math.abs(side) < 1 - OPEN) continue;
       sum += other.weight * Math.sign(side) * other.place;
       weights += other.weight;
     }
-    if (!(weights > 0)) continue;
-    const way: Vector = V.scale(open, 1 / length);
-    at = V.addScaled(at, way, (sum / weights - V.dot(direction, at)) / length);
+    if (weights <= 0) continue;
+    const way: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(open, 1 / length);
+    at = AutoMovieGeometryVector3.addScaled(at, way, (sum / weights - AutoMovieGeometryVector3.dot(direction, at)) / length);
     met.push(way);
   }
   return at;

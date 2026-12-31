@@ -14,5 +14,7 @@ export interface IFormationRest {
     readonly layouts: IPopulationPreparedLayouts;
     readonly position: (slot: number) => IAutoMovieVector3;
     readonly terrain: ReturnType<typeof preparePopulationTerrain>;
+    /** Keep the normal of a resting slot for the member readers that lean from it. */
+    readonly hold: (slot: number, normal: IAutoMovieVector3 | null) => void;
   } | undefined;
 }

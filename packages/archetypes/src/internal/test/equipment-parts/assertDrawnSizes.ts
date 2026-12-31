@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
 import { quantity } from "../../authored-measures/quantity";
 import type { IPartFixture } from "../archetypes/IPartFixture";
 import { openPartFixture } from "../archetypes/openPartFixture";
@@ -45,7 +45,7 @@ export function assertDrawnSizes<Size extends string>(
     Object.fromEntries(names.map((name) => [name, value(name)])) as Record<Size, Value>;
   const drawn: IAutoMoviePartAssembly = portSites(part(by((name) => quantity<string>(name))));
   const use = (values: Readonly<Record<string, number>>): IAutoMoviePartUse =>
-    A.use(drawn, {
+    AutoMovieArchetypePart.use(drawn, {
       draw: {
         family: "equipment",
         unseeded: "midpoint",

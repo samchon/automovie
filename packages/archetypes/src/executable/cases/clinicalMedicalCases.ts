@@ -1,4 +1,4 @@
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
@@ -68,10 +68,10 @@ const GRIP = C.length / 2 + 0.55 * C.handleLength;
 
 /** What a clinician needs of the equipment. */
 export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
-  ...pairedPartCases("clinicalMedical-syringe-rack", () => A.assemble({
+  ...pairedPartCases("clinicalMedical-syringe-rack", () => AutoMovieArchetypePart.assemble({
     base: "rack",
     uses: {
-      rack: A.use(A.frame({
+      rack: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
         rail0: {
           frame: { xyz: [0, 0, 0], xyzw: [0, 0, Math.SQRT1_2, Math.SQRT1_2] },
           accepts: "support",
@@ -88,19 +88,19 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
       count: { name: "syringes", value: 2, least: 1, reason: "Each rail holds a syringe." },
       each: {
         uses: {
-          "pump{slot}": A.use(AutoMovieArchetypeClinicalMedical.part({ kind: "syringe" })),
+          "pump{slot}": AutoMovieArchetypePart.use(AutoMovieArchetypeClinicalMedical.part({ kind: "syringe" })),
         },
         joins: {
-          "carriage{slot}": A.slide(A.ref("rack", "rail{slot}"), A.ref("pump{slot}", "base"), [0, 0.1]),
+          "carriage{slot}": AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("rack", "rail{slot}"), AutoMovieArchetypePart.ref("pump{slot}", "base"), [0, 0.1]),
         },
         controls: {
           "shift{slot}": { joint: "carriage{slot}" },
-          "draw{slot}": A.ref("pump{slot}", "plunger"),
+          "draw{slot}": AutoMovieArchetypePart.ref("pump{slot}", "plunger"),
         },
-        ports: { "seat{slot}": A.ref("pump{slot}", "base") },
+        ports: { "seat{slot}": AutoMovieArchetypePart.ref("pump{slot}", "base") },
         sites: {
-          "pad{slot}": A.ref("pump{slot}", "plungerPad"),
-          "tip{slot}": A.ref("pump{slot}", "needleTip"),
+          "pad{slot}": AutoMovieArchetypePart.ref("pump{slot}", "plungerPad"),
+          "tip{slot}": AutoMovieArchetypePart.ref("pump{slot}", "needleTip"),
         },
       },
     }],

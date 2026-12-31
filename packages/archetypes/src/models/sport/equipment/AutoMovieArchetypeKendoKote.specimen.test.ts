@@ -6,7 +6,7 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeKendoKote as KendoKote } from "./AutoMovieArchetypeKendoKote";
+import { AutoMovieArchetypeKendoKote } from "./AutoMovieArchetypeKendoKote";
 
 test("The cuff ends at the wrist and clears the open thumb of the kote", () => {
   const compiler = new AutoMovieCompiler();
@@ -15,7 +15,7 @@ test("The cuff ends at the wrist and clears the open thumb of the kote", () => {
       area: 0.01, rows: [{ force: 75, depth: 0.003 }, { force: 150, depth: 0.006 }],
       greatest: 0.008,
     };
-    const part = KendoKote.part({
+    const part = AutoMovieArchetypeKendoKote.part({
       hand: "right", width: 0.14, height: 0.32, depth: 0.11, padThickness: 0.012,
       cuffLength: 0.16, cuffDiameter: 0.12, wristBend: 42, wearReach: 0.06,
       strikeReach: 0.05, thumbDiameter: 0.06, thumbLength: 0.09, thumbGap: 120,

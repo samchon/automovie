@@ -4,10 +4,12 @@ import type {
   IAutoMovieVisualApproximationPolicy,
 } from "@automovie/interface";
 
-import { atan2Binary64 } from "../../internal/binary64/binary64Operations/atan2Binary64";
-import { hypotBinary64 } from "../../internal/binary64/binary64Operations/hypotBinary64";
-import { DEG2RAD } from "../../internal/rotation/quaternion/DEG2RAD";
 import { RAD2DEG } from "../../internal/rotation/quaternion/RAD2DEG";
+import { distance } from "../../internal/vectors/vector3/distance";
+import { VISUAL_APPROXIMATION_POLICY } from "../../internal/visual-tolerance/VISUAL_APPROXIMATION_POLICY";
+import { fitsRotationTolerance } from "../../internal/visual-tolerance/fitsRotationTolerance";
+import { measureRotationError } from "../../internal/visual-tolerance/measureRotationError";
+import { relativeTolerance } from "../../internal/visual-tolerance/relativeTolerance";
 
 /**
  * Shared visual-approximation policy and deterministic error evaluators.
@@ -20,62 +22,22 @@ import { RAD2DEG } from "../../internal/rotation/quaternion/RAD2DEG";
  */
 export namespace AutoMovieGeometryTolerance {
   /** Canonical frozen visual-approximation policy shared across runtime packages. */
-  export const POLICY: IAutoMovieVisualApproximationPolicy = Object.freeze({
-    maxRotationDegrees: 0.5,
-    maxRelativePosition: 0.005,
-    maxRelativeSize: 0.005,
-  });
-
-  function rotationErrorRadians(
-    actual: IAutoMovieQuaternion,
-    expected: IAutoMovieQuaternion,
-  ): number {
-    const aScale: number = Math.max(
-      Math.abs(actual.x),
-      Math.abs(actual.y),
-      Math.abs(actual.z),
-      Math.abs(actual.w),
-    );
-    const eScale: number = Math.max(
-      Math.abs(expected.x),
-      Math.abs(expected.y),
-      Math.abs(expected.z),
-      Math.abs(expected.w),
-    );
-    if (!(aScale > 0 && aScale < Infinity && eScale > 0 && eScale < Infinity))
-      return NaN;
-    const ax: number = actual.x / aScale;
-    const ay: number = actual.y / aScale;
-    const az: number = actual.z / aScale;
-    const aw: number = actual.w / aScale;
-    const ex: number = expected.x / eScale;
-    const ey: number = expected.y / eScale;
-    const ez: number = expected.z / eScale;
-    const ew: number = expected.w / eScale;
-    // Relative quaternion actual * conj(expected): pairing antisymmetric differences before
-    // summing cancels identically to 0 for any 4-component equal/antipodal scaled quaternion,
-    // and norms cancel identically in atan2(|vec|, |w|) with zero 1 - cos(h) cancellation.
-    const rx: number = (ax * ew - aw * ex) + (az * ey - ay * ez);
-    const ry: number = (ay * ew - aw * ey) + (ax * ez - az * ex);
-    const rz: number = (az * ew - aw * ez) + (ay * ex - ax * ey);
-    const rw: number = ax * ex + ay * ey + az * ez + aw * ew;
-    const sinHalf: number = hypotBinary64(rx, ry, rz);
-    if (sinHalf === 0) return 0;
-    return 2 * atan2Binary64(sinHalf, Math.abs(rw));
-  }
+  export const POLICY: IAutoMovieVisualApproximationPolicy =
+    VISUAL_APPROXIMATION_POLICY;
 
   /**
    * Shortest orientation difference between two quaternions, in degrees.
    *
    * Evaluates `2 * atan2(|vec(actual * conj(expected))|, |w(actual * conj(expected))|)`
    * so equal and antipodal (including 4-component non-axis and scaled) quaternions evaluate
-   * to exact `0` without normalization or `1 - cos` cancellation loss. Returns `NaN` on invalid inputs.
+   * to exact `0` without normalization or `1 - cos` cancellation loss. Returns `NaN` when
+   * either quaternion has no direction.
    */
   export function rotationErrorDegrees(
     actual: IAutoMovieQuaternion,
     expected: IAutoMovieQuaternion,
   ): number {
-    return rotationErrorRadians(actual, expected) * RAD2DEG;
+    return measureRotationError(actual, expected) * RAD2DEG;
   }
 
   /**
@@ -88,9 +50,7 @@ export namespace AutoMovieGeometryTolerance {
     expected: IAutoMovieQuaternion,
     maxDegrees: number = POLICY.maxRotationDegrees,
   ): boolean {
-    if (!(maxDegrees >= 0 && maxDegrees <= POLICY.maxRotationDegrees))
-      return false;
-    return rotationErrorRadians(actual, expected) <= maxDegrees * DEG2RAD;
+    return fitsRotationTolerance(actual, expected, maxDegrees);
   }
 
   /** Euclidean local-space positional displacement between two points. */
@@ -98,11 +58,7 @@ export namespace AutoMovieGeometryTolerance {
     actual: IAutoMovieVector3,
     expected: IAutoMovieVector3,
   ): number {
-    return hypotBinary64(
-      actual.x - expected.x,
-      actual.y - expected.y,
-      actual.z - expected.z,
-    );
+    return distance(actual, expected);
   }
 
   /**
@@ -117,13 +73,12 @@ export namespace AutoMovieGeometryTolerance {
     characteristicExtent?: number,
     maxRelative: number = POLICY.maxRelativePosition,
   ): number {
-    if (!(maxRelative >= 0 && maxRelative <= POLICY.maxRelativePosition))
-      return NaN;
-    if (!(referenceExtent >= 0 && referenceExtent < Infinity)) return NaN;
-    const scale: number | undefined =
-      referenceExtent === 0 ? characteristicExtent : referenceExtent;
-    if (scale === undefined || !(scale > 0 && scale < Infinity)) return NaN;
-    return maxRelative * scale;
+    return relativeTolerance(
+      referenceExtent,
+      characteristicExtent,
+      maxRelative,
+      POLICY.maxRelativePosition,
+    );
   }
 
   /**
@@ -139,13 +94,10 @@ export namespace AutoMovieGeometryTolerance {
     characteristicExtent?: number,
     maxRelative: number = POLICY.maxRelativePosition,
   ): boolean {
-    const limit: number = positionTolerance(
-      referenceExtent,
-      characteristicExtent,
-      maxRelative,
+    return (
+      distance(actual, expected) <=
+      positionTolerance(referenceExtent, characteristicExtent, maxRelative)
     );
-    if (!(limit >= 0)) return false;
-    return positionError(actual, expected) <= limit;
   }
 
   /**
@@ -160,14 +112,12 @@ export namespace AutoMovieGeometryTolerance {
     characteristicExtent?: number,
     maxRelative: number = POLICY.maxRelativeSize,
   ): number {
-    if (!(maxRelative >= 0 && maxRelative <= POLICY.maxRelativeSize))
-      return NaN;
-    const magnitude: number = Math.abs(referenceSize);
-    if (!(magnitude >= 0 && magnitude < Infinity)) return NaN;
-    const scale: number | undefined =
-      magnitude === 0 ? characteristicExtent : magnitude;
-    if (scale === undefined || !(scale > 0 && scale < Infinity)) return NaN;
-    return maxRelative * scale;
+    return relativeTolerance(
+      Math.abs(referenceSize),
+      characteristicExtent,
+      maxRelative,
+      POLICY.maxRelativeSize,
+    );
   }
 
   /**
@@ -181,12 +131,9 @@ export namespace AutoMovieGeometryTolerance {
     characteristicExtent?: number,
     maxRelative: number = POLICY.maxRelativeSize,
   ): boolean {
-    const limit: number = sizeTolerance(
-      expectedSize,
-      characteristicExtent,
-      maxRelative,
+    return (
+      Math.abs(actualSize - expectedSize) <=
+      sizeTolerance(expectedSize, characteristicExtent, maxRelative)
     );
-    if (!(limit >= 0)) return false;
-    return Math.abs(actualSize - expectedSize) <= limit;
   }
 }

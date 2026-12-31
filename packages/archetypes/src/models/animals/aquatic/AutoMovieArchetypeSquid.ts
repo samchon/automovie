@@ -242,6 +242,8 @@ export namespace AutoMovieArchetypeSquid {
     readonly finBeat?: PartMeasure;
     readonly massKg?: PartMeasure;
     readonly material?: string;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     /** A rigid drawing cannot follow the mantle. Leave it out for high detail. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }

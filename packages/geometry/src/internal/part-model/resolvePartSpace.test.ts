@@ -135,6 +135,69 @@ describe("resolvePartSpace", () => {
     assert.equal(bad.errors.filter(({ reason }) => reason.includes("coincides")).length, 2);
   });
 
+  it("tells a wrong first or step frame of a chain at its own path and keeps the members before it", () => {
+    // A quaternion of length two is no turn.
+    const wrong = { xyz: [1, 0, 0], xyzw: [0, 0, 0, 2] } as const;
+    const chain = (first: IAutoMoviePartDeclaredFrame, step: IAutoMoviePartDeclaredFrame, signs: number) =>
+      AutoMovieGeometryModel.resolvePartSpace({ space: {
+        // A sign that aims at a member makes the chain known before its own turn comes.
+        type: "space", id: "lane", places: Array.from({ length: signs }, (_, i) => sign("sign" + i, ["cars", "a"])),
+        children: [
+          { name: "cars", space: unit, repeat: { keys: ["a", "b", "c"], relation: { type: "chain", first, step } } },
+          { name: "beside", space: unit, frame: frameAt(0, 9) },
+        ],
+      } });
+    const relation = ["children", 0, "repeat", "relation"];
+    const cars = (result: ReturnType<typeof chain>) => result.value?.occurrences
+      .filter(({ path }) => path[0] === "cars").map(({ path, worldFrame }) => [path[1], worldFrame.translation.x]);
+    for (const signs of [0, 1, 2]) {
+      const sound = chain(frameAt(2), frameAt(3), signs);
+      assert.ok(sound.success);
+      assert.deepEqual(cars(sound), [["a", 2], ["b", 5], ["c", 8]]);
+
+      const step = chain(frameAt(2), wrong, signs);
+      assert.ok(!step.success && step.value);
+      assert.deepEqual(cars(step), [["a", 2]]);
+      const told = step.errors.filter(({ segments }) => segments[0] === "children");
+      assert.deepEqual(told.map(({ segments }) => segments), [[...relation, "step"], [...relation, "step"]]);
+      assert.match(told[0]!.reason, /unit quaternion/);
+      assert.match(told[1]!.reason, /"c".*depend on missing predecessor "b"/);
+
+      const first = chain(wrong, frameAt(3), signs);
+      assert.ok(!first.success && first.value);
+      assert.deepEqual(cars(first), []);
+      const lost = first.errors.filter(({ segments }) => segments[0] === "children");
+      assert.deepEqual(lost.map(({ segments }) => segments), [[...relation, "first"], [...relation, "step"]]);
+      for (const { value } of [step, first])
+        assert.ok(value!.occurrences.some(({ path }) => path[0] === "beside"));
+    }
+  });
+
+  it("tells a station of no room or of no known place at its field and keeps the others", () => {
+    const area = { width: 0.5, depth: 0.5, height: 1.8 };
+    const anchor = ["crate"] as const;
+    const result = resolvePartSpace({ space: { ...unit, stations: [
+      { id: "sound", anchor, clearArea: { ...area, offset: { x: 5, y: 0, z: 0 } } },
+      { id: "flat", anchor, clearArea: { ...area, depth: 0 } },
+      { id: "inverted", anchor, clearArea: { ...area, height: -1 } },
+      { id: "lost", anchor: ["nowhere"] },
+      { id: "blind", anchor, focus: ["nowhere"] },
+      { id: "sound", anchor },
+      { id: "blocked", anchor, clearArea: area },
+    ] } });
+    assert.ok(!result.success && result.value);
+    assert.deepEqual(result.errors.map(({ kind, segments }) => [kind, ...segments]), [
+      ["range", "stations", "flat", "clearArea"],
+      ["range", "stations", "inverted", "clearArea"],
+      ["reference", "stations", "lost", "anchor"],
+      ["reference", "stations", "blind", "focus"],
+      ["duplicate", "stations", "sound"],
+      ["conflict", "stations", "blocked", "clearArea"],
+    ]);
+    assert.deepEqual(result.value.occurrences.map(({ path }) => path), [["crate"]]);
+    assert.ok(result.value.stations!.some(({ id }) => id === "sound"));
+  });
+
   it("indexes literal copy targets once for reverse-ordered signs", () => {
     for (const count of [16, 32]) {
       let reads = 0;
@@ -153,6 +216,35 @@ describe("resolvePartSpace", () => {
       const linearSearch = count * (count + 1) / 2;
       assert.ok(linearSearch > 6 * count);
     }
+  });
+
+  it("a passage with missing ends under an installed opening leaves its building at the origin", () => {
+    const direct = resolvePartSpace({ space: saloonSpace("host") });
+    assert.ok(direct.success);
+    const space = saloonSpace("host", {
+      place: { on: ["bridge"] },
+      entries: [{
+        type: "connect", id: "bridge",
+        content: {
+          type: "passage", width: 2, form: { type: "bridge", thickness: 0.2 },
+          finish: { color: "#777777" }, from: ["start"], to: ["end"],
+        },
+      }],
+    });
+    // An incomplete declaration may arrive before either end has been written.
+    const bridge = space.layout.entries[1]!;
+    assert.ok(bridge.type === "connect");
+    Reflect.deleteProperty(bridge.content, "from");
+    Reflect.deleteProperty(bridge.content, "to");
+    const result = resolvePartSpace({ space });
+    assert.ok(!result.success && result.value);
+    assert.deepEqual(result.errors.map(({ segments }) => segments), [
+      ["layout", "entries", "bridge", "content", "from"],
+      ["layout", "entries", "bridge", "content", "to"],
+      ["layout", "entries", "wing", "place", "on"],
+    ]);
+    assert.equal(result.value.openings.length, 1);
+    assert.deepEqual(result.value.openings[0]!.mountWorldFrame, direct.value.openings[0]!.mountWorldFrame);
   });
 
   it("uses the installed cut for exported room ports after an opening-only edit", () => {
@@ -233,6 +325,148 @@ describe("resolvePartSpace", () => {
       assert.deepEqual(result.value.openings, []);
       assert.deepEqual(result.value.occurrences.map(({ path }) => path), [["crate"]]);
     }
+  });
+
+  it("stands a scaled cut in the world and leaves free what a polygon drawn by hand leaves", () => {
+    const yaw: number = (40 * Math.PI) / 180;
+    const xyzw = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)] as const;
+    /** A point of the room, which stands turned about the vertical at twice its size. */
+    const inWorld = (x: number, y: number, z: number) => ({
+      x: 3 + 2 * (x * Math.cos(yaw) + z * Math.sin(yaw)),
+      y: 0.5 + 2 * y,
+      z: -2 + 2 * (z * Math.cos(yaw) - x * Math.sin(yaw)),
+    });
+    for (const sill of [-0.25, 0, 0.15]) {
+      const result = resolvePartSpace({ space: {
+        type: "space", id: "floor", places: [], children: [{
+          name: "hall", frame: { xyz: [3, 0.5, -2], xyzw }, scale: 2,
+          space: saloonSpace("room", { opening: { sill: 0.5 }, fills: {
+            cut: { type: "rectangle", width: 0.9, height: 2, sill }, passage: undefined,
+          } }),
+        }],
+      } });
+      assert.ok(result.success);
+      const [door] = result.value.openings;
+      const { translation: position, rotation } = door!.worldFrame;
+      const toWorld = preparePoint({ position, rotation });
+      // The wall of the room stands at x = 4, and its +X runs along -Z from z = 2. The mount lies 0.5 m up.
+      const rim = [[-0.45, sill], [0.45, sill], [0.45, sill + 2], [-0.45, sill + 2]] as const;
+      assert.equal(door!.cut.length, 4);
+      for (const [i, [x, y]] of door!.cut.entries()) {
+        const actual = toWorld({ x, y, z: 0 });
+        const expected = inWorld(4, 0.5 + rim[i]![1], 2 - rim[i]![0]);
+        near(actual.x, expected.x);
+        near(actual.y, expected.y);
+        near(actual.z, expected.z);
+      }
+
+      // The left leaf stands open and the right one shut. A crate stands over one lower corner.
+      const [qx, qy, qz, qw] = xyzw;
+      const free = AutoMovieGeometryModel.evaluatePartOpeningPassage(door!, { left: 90, right: 0 }, [{
+        id: "crate", kind: "box", material: "wood", halfExtents: { x: 0.2, y: 0.2, z: 0.2 },
+        transform: { position: inWorld(4, 0.5 + sill, 2.45), rotation: { x: qx, y: qy, z: qz, w: qw } },
+      }]);
+      assert.ok(free.success);
+      assert.equal(free.value.length, 1);
+      const corners = [
+        [-0.35, sill], [0.45, sill], [0.45, 0.4], [0, 0.4], [0, 1.6], [0.45, 1.6], [0.45, sill + 2],
+        [-0.45, sill + 2], [-0.45, 1.6], [-0.43, 1.6], [-0.43, 0.4], [-0.45, 0.4],
+        [-0.45, sill + 0.1], [-0.35, sill + 0.1],
+      ] as const;
+      const [outline] = free.value;
+      for (const [x, y] of corners)
+        assert.ok(outline!.some((point) => Math.hypot(point[0] - 2 * x, point[1] - 2 * y) < 1e-9), `${x}, ${y}`);
+      const area: number = outline!.reduce((sum, [x, y], i) => {
+        const next = outline![(i + 1) % outline!.length]!;
+        return sum + (x * next[1] - next[0] * y) / 2;
+      }, 0);
+      // The whole cut without the shut leaf, half the thickness of the open one and the crate.
+      const expected: number = 4 * (0.9 * 2 - 0.45 * 1.2 - 0.02 * 1.2 - 0.1 * 0.1);
+      assert.ok(Math.abs(area - expected) < 1e-9, `${area} against ${expected}`);
+    }
+  });
+
+  it("rebuilds no shape and lays out one room when a sill changes and returns", () => {
+    for (const count of [4, 8]) {
+      let layoutReads: number = 0;
+      let builds: number = 0;
+      const formsOf = (request: Parameters<typeof AutoMovieGeometryModel.buildForms>[0]) => {
+        ++builds;
+        return AutoMovieGeometryModel.buildForms(request);
+      };
+      const rooms = Array.from({ length: count }, (): IAutoMoviePartSpace => {
+        const plan = saloonSpace("room", { opening: { sill: 0.5 } });
+        const [wing] = plan.layout.entries;
+        assert.ok(wing?.type === "place" && wing.content.type === "building");
+        const { levels } = wing.content;
+        Object.defineProperty(wing.content, "levels", {
+          enumerable: true,
+          get: () => (++layoutReads, levels),
+        });
+        return plan;
+      });
+      const withSill = (sill: number): IAutoMoviePartSpace => row(rooms.map((room, i): IAutoMoviePartSpace => i !== 1 ? room : {
+        ...room, openings: [{ ...room.openings![0]!, cut: { type: "rectangle", width: 0.9, height: 2, sill } }],
+      }));
+      /** What one resolution costs, read before any comparison touches the layouts. */
+      const run = (space: IAutoMoviePartSpace, previous?: Parameters<typeof resolvePartSpace>[0]["previous"]) => {
+        layoutReads = 0;
+        builds = 0;
+        const result = resolvePartSpace({ space, formsOf, ...(previous && { previous }) });
+        return { result, layoutReads, builds };
+      };
+      const first = run(withSill(0));
+      assert.ok(first.result.success && first.builds > 0 && first.layoutReads > 0);
+      const lowered = run(withSill(-0.25), first.result.value);
+      assert.ok(lowered.result.success);
+      const returned = run(withSill(0), lowered.result.value);
+      // No number states the top of this cut, so its room alone loses the opening.
+      const refused = run(withSill(Number.MAX_VALUE), lowered.result.value);
+      assert.ok(!refused.result.success);
+      for (const [edited, sill] of [[lowered, -0.25], [returned, 0], [refused, Number.MAX_VALUE]] as const) {
+        assert.equal(edited.builds, 0);
+        assert.ok(edited.layoutReads * count <= first.layoutReads, `${edited.layoutReads} of ${first.layoutReads}`);
+        const fresh = run(withSill(sill));
+        assert.ok(fresh.builds > 0 && fresh.layoutReads > edited.layoutReads);
+        assert.deepEqual(edited.result, fresh.result);
+      }
+      assert.deepEqual(returned.result, first.result);
+      assert.deepEqual(lowered.result.value.openings[1]!.cut,
+        [[-0.45, -0.25], [0.45, -0.25], [0.45, 1.75], [-0.45, 1.75]]);
+    }
+  });
+
+  it("builds no shape for another color or weight while the caller keeps its forms", () => {
+    const kept = new Map<string, ReturnType<typeof AutoMovieGeometryModel.buildForms>>();
+    let builds: number = 0;
+    const formsOf = (request: Parameters<typeof AutoMovieGeometryModel.buildForms>[0]) => {
+      const key: string = JSON.stringify(request);
+      let forms = kept.get(key);
+      if (!forms) {
+        ++builds;
+        kept.set(key, (forms = AutoMovieGeometryModel.buildForms(request)));
+      }
+      return forms;
+    };
+    const space = (color: string, kg: number): IAutoMoviePartSpace => ({
+      type: "space", id: "room", places: [{ name: "crate", frame: frameAt(1), use: { part: {
+        type: "leaf", ports: {},
+        element: { shape: { type: "box", width: 0.2, height: 0.3, depth: 0.4 },
+          weight: { type: "measured", kg }, color, roughness: 0.5 },
+      } } }],
+    });
+    const first = resolvePartSpace({ space: space("#808080", 2), formsOf });
+    assert.ok(first.success && builds > 0);
+    builds = 0;
+    let previous = first.value;
+    for (const [color, kg] of [["#ff0000", 2], ["#ff0000", 5], ["#808080", 2]] as const) {
+      const edited = resolvePartSpace({ space: space(color, kg), formsOf, previous });
+      assert.ok(edited.success);
+      assert.deepEqual(edited, resolvePartSpace({ space: space(color, kg) }));
+      previous = edited.value;
+    }
+    assert.equal(builds, 0);
+    assert.deepEqual(previous, first.value);
   });
 
   it("reports signed doorway dimensions before cutting and closes only the rejected void", () => {
@@ -3128,6 +3362,49 @@ describe("resolvePartSpace", () => {
       assert.deepEqual(result, resolvePartSpace({ space }));
       assert.deepEqual(reads, ["row/a", "row/b"]);
       assert.deepEqual(builds, ["row/a=4", "row/b=6"]);
+    }
+  });
+
+  it("a choice alone on a copy overrides the common one and leaves its neighbours alone", () => {
+    const use: IAutoMoviePartUse = {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "box", width: 1, height: 1, depth: 1 },
+          weight: { type: "measured", kg: 1 }, color: "#888888", roughness: 0.5,
+        },
+        ports: {
+          face: { accepts: "both", frame: frameAt(0), when: { axis: "side", option: "up" } },
+          foot: { accepts: "base", frame: frameAt(0), when: { axis: "base", option: "on" } },
+        },
+      },
+      draw: {
+        family: "stand", units: {}, bands: {},
+        choices: {
+          side: { value: "up", options: { up: {}, down: {} } },
+          base: { value: "off", options: { on: {}, off: {} } },
+        },
+      },
+      choices: { side: "down", base: "on" },
+    };
+    const space = (side: string): IAutoMoviePartSpace => ({
+      type: "space", id: "stands", places: [{
+        name: "stand", frame: frameAt(0), use: { ...use, copies: [
+          { key: "left", frame: frameAt(-2) },
+          { key: "middle", frame: frameAt(0), choices: { side } },
+          { key: "right", frame: frameAt(2) },
+        ] },
+      }],
+    });
+    let previous: NonNullable<ReturnType<typeof resolvePartSpace>["value"]> | undefined;
+    for (const side of ["up", "down", "up"]) {
+      const current = space(side);
+      const result = resolvePartSpace({ space: current, previous });
+      assert.ok(result.success, JSON.stringify(result));
+      assert.deepEqual(result.value.occurrences.map(({ compiled }) => Object.keys(compiled.ports).sort()),
+        [["foot"], side === "up" ? ["face", "foot"] : ["foot"], ["foot"]]);
+      assert.deepEqual(result, resolvePartSpace({ space: current }));
+      previous = result.value;
     }
   });
 

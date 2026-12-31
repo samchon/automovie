@@ -35,6 +35,145 @@ const take = (fields: object): { readonly root: IRoot; readonly errors: readonly
 
 const dataOf = <Value>({ root }: ReturnType<typeof take>): Value => root.node.data as Value;
 
+describe("repeated declarations in one scope", () => {
+  const at = (line: number, fields: object = {}) => declare({
+    id: "inner", location: { file: "scene.ts", line, column: 1 }, ...fields,
+  });
+  function inspect(fields: object) {
+    const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [];
+    const told: typeof errors = [];
+    const root = snapshotRoot(KINDS, new Map(), declare(fields), [], errors, told);
+    assert.deepEqual(errors, []);
+    return {
+      members: root.children.map(({ id, sources, data }) => [id, sources.at(-1)?.line, data.name]),
+      findings: told.map(({ kind, segments, sources }) => [kind, segments, sources.map(({ line }) => line)]),
+    };
+  }
+
+  test("coalesce across positions, omitted record fields, map order and equal visible bytes", () => {
+    const a = new Map([["x", { a: 1 }], ["y", { a: 2 }]]);
+    const b = new Map([["y", { a: 2, b: undefined }], ["x", { a: 1, b: undefined }]]);
+    const one = at(1, { a, values: new Array(1), view: Uint8Array.of(0, 7, 8).subarray(1) });
+    const two = at(5, { a: b, values: new Array(1), view: Uint8Array.of(7, 8), option: undefined });
+    for (const [first, second] of [[one, two], [two, one]] as const)
+      assert.deepEqual(inspect({ first, second }), {
+        members: [["inner", first.location!.line, "alpha"]], findings: [],
+      });
+  });
+
+  test("distinguish a hole, a map value, binary content and view kind", () => {
+    for (const [a, b] of [
+      [new Array(1), [undefined]],
+      [new Map([["item", { value: -0 }]]), new Map([["item", { value: 0 }]])],
+      [Uint8Array.of(1, 2), Uint8Array.of(1, 3)],
+      [Uint8Array.of(1), Int8Array.of(1)],
+    ])
+      assert.deepEqual(inspect({ uses: [at(1, { a }), at(3, { a: b }), at(4, { a })] }), {
+        members: [["inner", 1, "alpha"]],
+        findings: [["duplicate", ["uses", 1, "id"], [1, 3]]],
+      });
+  });
+
+  test("keep the first nested and enclosing members and locate both conflicts", () => {
+    const outer = (line: number, name: string) => at(line, { id: "outer", inside: at(line + 1, { name }) });
+    assert.deepEqual(inspect({ uses: [outer(2, "first"), outer(7, "second"), outer(12, "first")] }), {
+      members: [["inner", 3, "first"], ["outer", 2, "alpha"]],
+      findings: [
+        ["duplicate", ["uses", 1, "inside", "id"], [3, 8]],
+        ["duplicate", ["uses", 1, "id"], [2, 7]],
+      ],
+    });
+  });
+
+  test("keep named list rows unique in either order with an inline definition", () => {
+    for (const [fields, path] of [
+      [{ rows: [at(1), at(2)] }, ["rows", 1, "id"]],
+      [{ before: at(1), rows: [at(2)] }, ["rows", 0, "id"]],
+      [{ rows: [at(1)], tail: at(2) }, ["tail", "id"]],
+    ] as const)
+      assert.deepEqual(inspect(fields), {
+        members: [["inner", 1, "alpha"]], findings: [["duplicate", path, [1, 2]]],
+      });
+  });
+});
+
+const CONDITIONAL: DeclarationKinds = new Map([["sequence", {
+  rows: { rows: { type: "row", choice: { field: "when", variable: "axis", admits: "option" } } },
+}]]);
+
+function choices(conditions: readonly unknown[], previous: ReadonlyMap<string, ICollection> = new Map(), move = 0) {
+  const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [];
+  const rows = conditions.map((when, index) => ({
+    id: "shared", when, location: { file: "input.ts", line: index + 1 + move, column: 1 },
+  }));
+  const root = snapshotRoot(CONDITIONAL, previous, declare({ rows }), [], errors);
+  return { root, findings: errors.map(({ kind, segments, sources }) =>
+    [kind, segments, sources.map(({ line }) => line)]) };
+}
+
+test.each([8, 16])("finds the earliest admitted option among %i exclusive rows with linear probes", (count) => {
+  const options = Array.from({ length: count }, (_, i) => "exclusive-" + i);
+  const rows: unknown[] = options.map((option) => ({ axis: "size", option }));
+  rows.push({ axis: "size", option: [options.at(-1), options[1]] }, []);
+  let lookups = 0;
+  let comparisons = 0;
+  const get = Map.prototype.get;
+  const has = Set.prototype.has;
+  const relevant = (key: unknown): boolean => typeof key === "string" && key.startsWith("exclusive-");
+  function measure() {
+    try {
+      Map.prototype.get = function (this: Map<unknown, unknown>, key: unknown) {
+        if (relevant(key)) ++lookups;
+        return get.call(this, key);
+      };
+      Set.prototype.has = function (this: Set<unknown>, key: unknown) {
+        if (relevant(key)) ++comparisons;
+        return has.call(this, key);
+      };
+      return choices(rows);
+    } finally {
+      Map.prototype.get = get;
+      Set.prototype.has = has;
+    }
+  }
+  const first = measure();
+  assert.deepEqual(first.findings, [
+    ["duplicate", ["rows", count, "id"], [2, count + 1]],
+    ["duplicate", ["rows", count + 1, "id"], [1, count + 2]],
+  ]);
+  // One direct exclusion for the first pair, then one lookup per
+  // insertion and per queried value. Pairwise comparisons alone cost 28/120.
+  assert.ok(lookups + comparisons <= 2 * count + 1, JSON.stringify({ lookups, comparisons }));
+  const previous = new Map([[collectionKey("sequence"), { members: new Map([["one", first.root.node]]) }]]);
+  const moved = choices(rows, previous, 20);
+  assert.deepEqual(moved.findings, choices(structuredClone(rows), new Map(), 20).findings);
+  assert.notEqual(moved.root.positions, first.root.positions);
+  assert.deepEqual(choices(rows, previous).findings, first.findings);
+});
+
+test("omitted variables, repeated tests and sparse sets keep the first compatible sibling", () => {
+  const size = (option: unknown) => ({ axis: "size", option });
+  const color = (option: unknown) => ({ axis: "color", option });
+  const rows = [
+    [size("small"), color("red")],
+    [size("small"), color("blue")],
+    size("large"),
+    [size(["large", "small"]), color("blue")],
+    [size("small"), color(["blue", "red"]), color("red")],
+    [size("small"), color(new Array(2))],
+    color([]),
+    [],
+  ];
+  assert.deepEqual(choices(rows).findings, [
+    ["duplicate", ["rows", 3, "id"], [2, 4]],
+    ["duplicate", ["rows", 4, "id"], [1, 5]],
+    ["range", ["rows", 5, "when"], [6]],
+    ["range", ["rows", 6, "when"], [7]],
+    ["duplicate", ["rows", 6, "id"], [3, 7]],
+    ["duplicate", ["rows", 7, "id"], [1, 8]],
+  ]);
+});
+
 test("preserves keyed model groups whose names also spell source fields", () => {
   const rows = (id: string) => ({
     byKey: Object.fromEntries(["location", "__proto__", "constructor"].map((key) => [

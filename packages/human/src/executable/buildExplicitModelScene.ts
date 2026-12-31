@@ -14,7 +14,7 @@ import {
 import * as THREE from "three";
 
 import type { IHumanMatrixStage } from "./IHumanMatrixStage";
-import { HUMAN_CAPTURE_RASTER as RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
+import { HUMAN_CAPTURE_RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
 import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
 import { createHumanMatrixStage } from "./createHumanMatrixStage";
 
@@ -70,8 +70,8 @@ export function buildExplicitModelScene(
       camera,
       durationSeconds: 1 / 30,
       fps: 30,
-      width: RASTER,
-      height: RASTER,
+      width: HUMAN_CAPTURE_RASTER,
+      height: HUMAN_CAPTURE_RASTER,
       marks: (): readonly IAutoMovieMark[] => [],
       seek: async (): Promise<void> => {},
       dispose: (): void => release([]),

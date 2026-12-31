@@ -8,10 +8,10 @@ export function certifyPrismIncidence(
   { faces, tolerance }: IAutoMoviePhysicalHullFaces.IHull,
 ): boolean {
   const n = points.length / 2;
-  if (n < 4 || faces.length !== n + 2 || !(tolerance >= 0)) return false;
+  if (n < 4 || faces.length !== n + 2 || tolerance < 0) return false;
   const low = points[0]!.z;
   const high = points[n]!.z;
-  if (!(high - low > tolerance && high - low < Infinity)) return false;
+  if (high - low <= tolerance || high - low === Infinity) return false;
   const back = faces[0]!;
   const front = faces[1]!;
   if (
@@ -35,7 +35,7 @@ export function certifyPrismIncidence(
       back.loop[n - 1 - i] !== b || front.loop[i] !== far
     ) return false;
     size = Math.max(size, Math.abs(b.x), Math.abs(b.y));
-    if (!(size < Infinity) || !(orient2d(a.x, a.y, b.x, b.y, c.x, c.y) > 0)) return false;
+    if (size === Infinity || orient2d(a.x, a.y, b.x, b.y, c.x, c.y) <= 0) return false;
     if (
       (a.x > b.x || (a.x === b.x && a.y > b.y)) &&
       (c.x > b.x || (c.x === b.x && c.y > b.y))
@@ -55,18 +55,19 @@ export function certifyPrismIncidence(
       loop[2] !== points[n + j] || loop[3] !== points[n + i] || normal.z !== 0
     ) return false;
     const magnitude = size * (Math.abs(normal.x) + Math.abs(normal.y)) + Math.abs(offset);
-    if (!(magnitude < Infinity)) return false;
+    // The bound on the products below can overflow.
+    if (magnitude === Infinity) return false;
     const guard = 16 * (Number.EPSILON * magnitude + Number.MIN_VALUE);
     const a = points[(i + n - 1) % n]!;
     const b = points[i]!;
     const c = points[j]!;
     const d = points[(j + 1) % n]!;
-    if (!(
-      normal.x * b.x + normal.y * b.y - offset > -tolerance + guard &&
-      normal.x * c.x + normal.y * c.y - offset > -tolerance + guard &&
-      normal.x * a.x + normal.y * a.y - offset < -tolerance - guard &&
-      normal.x * d.x + normal.y * d.y - offset < -tolerance - guard
-    )) return false;
+    if (
+      normal.x * b.x + normal.y * b.y - offset <= -tolerance + guard ||
+      normal.x * c.x + normal.y * c.y - offset <= -tolerance + guard ||
+      normal.x * a.x + normal.y * a.y - offset >= -tolerance - guard ||
+      normal.x * d.x + normal.y * d.y - offset >= -tolerance - guard
+    ) return false;
   }
   return true;
 }

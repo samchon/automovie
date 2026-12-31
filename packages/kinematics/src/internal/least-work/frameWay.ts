@@ -8,7 +8,6 @@ import type {
 
 import type { IFrameWay } from "./IFrameWay";
 import { carryingFrame } from "./carryingFrame";
-import { partedOver } from "./partedOver";
 import { piecesDuring } from "./piecesDuring";
 
 /**
@@ -16,7 +15,8 @@ import { piecesDuring } from "./piecesDuring";
  * told.
  *
  * A body that another one holds hangs on the link of the holder that its relation names.
- * The way ends at a link that came off, because nothing carries it.
+ * The way ends at a link that is off from the begin of the interval on, because nothing carries it.
+ * One that comes off inside of the interval is carried up to there.
  */
 export function frameWay(
   staging: IAutoMovieResolvedStaging,
@@ -35,7 +35,6 @@ export function frameWay(
     interval,
     byBody,
   );
-  const parted = own?.parted?.length ? partedOver(own, interval) : [];
   const tail: number = AutoMovieGeometryVector3.length(
     frame.transform.position,
   );
@@ -47,7 +46,7 @@ export function frameWay(
     link = rig.links[link]!.parent
   ) {
     nodes.unshift({ body: frame.body, link });
-    if (parted.length > 0 && parted.some((one) => one.link === link))
+    if (own?.parted?.some((one) => one.link === link && one.place.times[0]! <= interval.start))
       return { nodes, base, tail };
   }
 

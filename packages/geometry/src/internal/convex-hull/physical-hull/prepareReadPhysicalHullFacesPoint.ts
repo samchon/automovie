@@ -274,7 +274,7 @@ function prepareNearest(
             const candRes: number = Math.abs(
               nx * candX + ny * candY + nz * candZ - offset,
             );
-            if (!(rawRes < candRes)) {
+            if (candRes <= rawRes) {
               rx = candX;
               ry = candY;
               rz = candZ;

@@ -4,7 +4,8 @@ import { test } from "vitest";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { measureHumanFingerGap } from "../measureHumanFingerGap";
-import { readDigitSection, readHumanWeb } from "./readHumanWeb";
+import { readDigitSection } from "./readDigitSection";
+import { readHumanWeb } from "./readHumanWeb";
 import { resolveHumanJoinWidths } from "./resolveHumanJoinWidths";
 
 function shaft(x: number, y: number, half: number): IHumanSkinSketch {
@@ -30,6 +31,9 @@ test("the finger and toe seed lies between the facing walls despite unequal leng
   assert.equal(measureHumanFingerGap([a, b]), 1);
   const hand = { index: a, middle: b, ring: shaft(26, 15, 3), pinky: shaft(36, 13, 3),
     "middle.right": shaft(16, 22, 3) };
-  assert.equal(resolveHumanJoinWidths(hand).fingers, 1);
+  const left = resolveHumanJoinWidths(hand);
+  assert.equal(left.fingers, 1);
   assert.equal(resolveHumanJoinWidths(hand, "right").fingers, 0);
+  assert.throws(() => left.neck, /Missing part: head/u);
+  assert.equal(left.fingers, 1);
 });

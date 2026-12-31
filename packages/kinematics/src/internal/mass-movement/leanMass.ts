@@ -1,12 +1,12 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryPlanarGeometry,
   AutoMovieGeometryPlanarHull,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { BORNE } from "./BORNE";
@@ -36,7 +36,7 @@ import { prepareShiftLoads } from "./prepareShiftLoads";
 import { pullMassPlace } from "./pullMassPlace";
 import { readInnerRate } from "./readInnerRate";
 import { readMassLeads } from "./readMassLeads";
-import { readMassWay as readWay } from "./readMassWay";
+import { readMassWay } from "./readMassWay";
 import { readPressure } from "./readPressure";
 import { sameSupportContacts } from "./sameSupportContacts";
 import { settledMassLean } from "./settledMassLean";
@@ -44,7 +44,7 @@ import { solveLeanGains } from "./solveLeanGains";
 import { solveMassLean } from "./solveMassLean";
 import { sortSeconds } from "./sortSeconds";
 
-const NONE: Vector = { x: 0, y: 0, z: 0 };
+const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /** Part of a pendulum's time over which the force that lifts a mass counts as even. */
 const FINE: number = 0.25;
@@ -89,7 +89,7 @@ const [BEGUN, MET]: readonly [number, number] = [1e8, 1e6];
 const SAME: number = 1e-6;
 
 /** The two level axes, and all three of them. */
-const LEVEL: readonly Vector[] = [
+const LEVEL: readonly IAutoMovieVector3[] = [
   { x: 1, y: 0, z: 0 },
   { x: 0, y: 0, z: 1 },
 ];
@@ -131,7 +131,7 @@ export function leanMass(
   burdens: (
     second: number,
     side: AutoMovieCompilerSide,
-    centre: Vector,
+    centre: IAutoMovieVector3,
   ) => readonly IMassBurden[],
   rising: IMassTrack | null = null,
   pressure: readonly ReturnType<typeof listPressureCuts>[] = stretches.map((stretch) => listPressureCuts(stretch, world.near)),
@@ -141,13 +141,13 @@ export function leanMass(
   const { frame, fall, close, near } = world;
   const from: number = stretches[0]!.begin;
   const to: number = stretches[stretches.length - 1]!.end;
-  const last: Vector = (end ?? start).place;
+  const last: IAutoMovieVector3 = (end ?? start).place;
   const heightAt = (second: number): number =>
     start.place.y + ((second - from) / (to - from)) * (last.y - start.place.y);
-  const level = ({ x, z }: Vector): Vector => ({ x, y: 0, z });
+  const level = ({ x, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x, y: 0, z });
 
   const found: (IMassLean | null)[] = stretches.map(() => null);
-  if (!(fall > 0)) return found;
+  if (fall <= 0) return found;
   const leads = preparedLeads ?? stretches.map((one) => readMassLeads(one, frame));
   /** Whether contacts without a joint to the root settle the whole level way of a stretch. */
   const pins: readonly boolean[] = leads.map((own) =>
@@ -159,7 +159,7 @@ export function leanMass(
   if (!heights.some((height) => height > 0)) return found;
   const bySecond = new Map<number, IMassWant[]>();
   const closing: IMassWant[] = [];
-  const lines: readonly (readonly [second: number, place: Vector])[] = listLines();
+  const lines: readonly (readonly [second: number, place: IAutoMovieVector3])[] = listLines();
   /** Supports under the way itself, by stretch, side and second. Each is asked for by its clamp and by its checks. */
   const outlined: Map<string, Region | null> = new Map();
   /** Request-scoped load shifter reusing prepared quadratic solvers across passes in this lean. */
@@ -276,8 +276,8 @@ export function leanMass(
   }
 
   /** The places that are wanted, in order of time, from the begin on. */
-  function listLines(): readonly (readonly [number, Vector])[] {
-    const pinned: readonly (readonly [number, Vector])[] = stretches.flatMap(
+  function listLines(): readonly (readonly [number, IAutoMovieVector3])[] {
+    const pinned: readonly (readonly [number, IAutoMovieVector3])[] = stretches.flatMap(
       ({ begin, end: until, joins }, index) => (pins[index]
         ? [
             ...(index > 0 && !joins.length ? [[begin, level(pinAt(index, begin, "right").place)] as const] : []),
@@ -285,7 +285,7 @@ export function leanMass(
           ]
         : []),
     );
-    const found: (readonly [number, Vector])[] = [[from, level(start.place)]];
+    const found: (readonly [number, IAutoMovieVector3])[] = [[from, level(start.place)]];
     const times = wants.map((one) => one.second);
     const seconds = sortSeconds([...times, ...pinned.map(([one]) => one)], 0);
     // Preserve declaration order among wishes at exactly the same instant.
@@ -304,7 +304,7 @@ export function leanMass(
       const own = pin ? [] : (bySecond.get(second) ?? []).filter((one) =>
         one.transferLimits?.length || one.along.some(({ direction: { x, z } }) => x || z),
       );
-      const before: Vector = found[found.length - 1]![1];
+      const before: IAutoMovieVector3 = found[found.length - 1]![1];
       if (pin) found.push([second, pin[1]]);
       else if (own.length)
         found.push([second, level(pullMassPlace({ ...before, y: heightAt(second) }, own))]);
@@ -314,15 +314,15 @@ export function leanMass(
   }
 
   /** Where the mass would be if it went evenly between those places. */
-  function lineAt(second: number): Vector {
+  function lineAt(second: number): IAutoMovieVector3 {
     const next = firstNode(lines, second);
     if (next === lines.length) return lines[lines.length - 1]![1];
     const [until, place] = lines[next]!;
     const [since, before] = lines[Math.max(0, next - 1)]!;
     return until > since
-      ? V.addScaled(
+      ? AutoMovieGeometryVector3.addScaled(
           before,
-          V.subtract(place, before),
+          AutoMovieGeometryVector3.subtract(place, before),
           (second - since) / (until - since),
         )
       : place;
@@ -355,14 +355,14 @@ export function leanMass(
       const declared = at.some(({ along, transferLimits }) =>
         transferLimits?.length || along.some(({ within }) => within !== undefined));
       let height: number | undefined;
-      const add = (direction: Vector, least: number, most: number): void => {
+      const add = (direction: IAutoMovieVector3, least: number, most: number): void => {
         const horizontal = level(direction);
-        const length = V.length(horizontal);
+        const length = AutoMovieGeometryVector3.length(horizontal);
         if (length === 0) return;
         const offset = direction.y === 0 ? 0 :
           direction.y * (height ??= rising ? readRise(second, "left").height : heightAt(second));
         ranges.push({
-          direction: V.scale(horizontal, 1 / length),
+          direction: AutoMovieGeometryVector3.scale(horizontal, 1 / length),
           least: (least - offset) / length,
           most: (most - offset) / length,
         });
@@ -404,20 +404,20 @@ export function leanMass(
       const entry = beginOf(first);
       if (entry) {
         const pace = speedOf(first);
-        const capture = V.addScaled(level(entry.place), level(entry.rate), 1 / pace);
-        const outside = V.subtract(capture, place(first, stretches[first]!.begin, "right", capture, "wished"));
-        const distance = V.length(outside);
-        const miss = V.subtract(level(entry.rate), candidate[0]!.read(0).rate);
+        const capture = AutoMovieGeometryVector3.addScaled(level(entry.place), level(entry.rate), 1 / pace);
+        const outside = AutoMovieGeometryVector3.subtract(capture, place(first, stretches[first]!.begin, "right", capture, "wished"));
+        const distance = AutoMovieGeometryVector3.length(outside);
+        const miss = AutoMovieGeometryVector3.subtract(level(entry.rate), candidate[0]!.read(0).rate);
         const residual = distance <= close
           ? Math.max(Math.abs(miss.x), Math.abs(miss.z))
           : Math.abs(miss.x * outside.z - miss.z * outside.x) / distance;
-        if (!(residual <= pace * (world.tolerance / 100 + close))) return false;
+        if (residual > pace * (world.tolerance / 100 + close)) return false;
       }
       for (const [second, ranges] of transfers.ranges) {
-        const { place } = readWay(candidate, second, "left");
+        const { place } = readMassWay(candidate, second, "left");
         for (const { direction, least, most } of ranges) {
-          const at = V.dot(place, direction);
-          if (!(at >= least && at <= most)) return false;
+          const at = AutoMovieGeometryVector3.dot(place, direction);
+          if (at < least || at > most) return false;
         }
       }
       return true;
@@ -489,20 +489,20 @@ export function leanMass(
           const available = Math.max(1, Math.ceil(span / spacing) - 1);
           const count = Math.min(requested, remaining + 1, available);
           // Keep every law boundary even if the clock or work budget cannot fit its interior.
-          if (!(count >= requested)) unresolved ??= begin;
-          if (!(count > 1)) return cuts;
+          if (count < requested) unresolved ??= begin;
+          if (count <= 1) return cuts;
           remaining -= count - 1;
           let previous = begin;
           for (let part = 1; part <= count; ++part) {
             const next = part === count ? over : begin + span * (part / count);
-            if (!(next - previous > spacing && next - previous <= step)) unresolved ??= begin;
+            if (next - previous <= spacing || next - previous > step) unresolved ??= begin;
             if (part < count && previous < next && next < over) cuts.push(next);
             previous = next;
           }
           return cuts;
         }),
         ...(unresolved !== undefined && { unresolved }),
-        read: (second, side) => readWay(mine, second, side),
+        read: (second, side) => readMassWay(mine, second, side),
       };
     }
   }
@@ -552,7 +552,7 @@ export function leanMass(
       if (pass >= 2 && !needsFrictionPass) break;
       needsFrictionPass = false;
       let changed: boolean = false;
-      const nextLoads: Map<number, readonly (readonly [number, Vector])[]> = new Map(current);
+      const nextLoads: Map<number, readonly (readonly [number, IAutoMovieVector3])[]> = new Map(current);
       let cursor = 0;
       for (const index of active) {
         if (checkStretches && !checkStretches.has(index)) continue;
@@ -564,7 +564,7 @@ export function leanMass(
         const stretch: IMassStretch = stretches[index]!;
         const { begin: sBegin, end: sEnd, source: { inner, mass } } = stretch;
         const nodes = current.get(index)!;
-        const samples: { readonly second: number; readonly node: Vector; readonly existing: boolean }[] = [];
+        const samples: { readonly second: number; readonly node: IAutoMovieVector3; readonly existing: boolean }[] = [];
         const vertical = liftKnots[index] ?? [];
         const changing = pressureCuts[index];
         const checks: readonly number[] = !inner && !changing
@@ -584,7 +584,7 @@ export function leanMass(
           const mid = t + (tNext - t) / 2;
           let midpoint = pass === 0 && mid > t + spacing && tNext > mid + spacing;
           const insert = (second: number): void => {
-            const node = V.addScaled(p, V.subtract(pNext, p), (second - t) / (tNext - t));
+            const node = AutoMovieGeometryVector3.addScaled(p, AutoMovieGeometryVector3.subtract(pNext, p), (second - t) / (tNext - t));
             samples.push({ second, node, existing: false });
           };
           while (cut < checks.length && checks[cut]! < tNext - spacing) {
@@ -597,7 +597,7 @@ export function leanMass(
           if (midpoint) insert(mid);
         }
         let stretchChanged = false;
-        const updated: (readonly [number, Vector])[] = [];
+        const updated: (readonly [number, IAutoMovieVector3])[] = [];
         // partLoads preserves each inserted node's exact second. The two
         // sides share that node within a stretch, never across stretches.
         const constrain = (second: number, sides: readonly ILevelSide[]): void => {
@@ -626,7 +626,7 @@ export function leanMass(
           const leftY = left ? sampleVerticalAcceleration(before, second, true) : 0;
           const leftLift = Math.max(0, fall + leftY);
           const useLeft = left !== null &&
-            V.length(left.acceleration) * rightLift > V.length(right.acceleration) * leftLift;
+            AutoMovieGeometryVector3.length(left.acceleration) * rightLift > AutoMovieGeometryVector3.length(right.acceleration) * leftLift;
           // A smaller shear ratio can still lose the contact at a lift
           // change. Either side alone can require the first correction.
           const shared = left !== null && (vertical[bend] === second || !!inner || !!changing);
@@ -638,7 +638,7 @@ export function leanMass(
             const ay = previous ? leftY : rightY;
             const lift = previous ? leftLift : rightLift;
             const { place: levelPlace, acceleration: accHoriz } = sample;
-            const turning: Vector = inner
+            const turning: IAutoMovieVector3 = inner
               ? frame.enter(readInnerRate(inner, second, side))
               : NONE;
             const horizAcc: number = Math.sqrt(
@@ -651,12 +651,12 @@ export function leanMass(
               Math.abs(accHoriz.x * turning.x + accHoriz.z * turning.z) >
                 1e-4 * mass * lift * lift * Math.max(world.tolerance, 1e-3);
             if (!exceedsFriction && !hasYawCoupling && turning.y === 0 && !changing) continue;
-            const c: Vector = {
+            const c: IAutoMovieVector3 = {
               x: levelPlace.x,
               y: rising ? readRise(second, side).height : heightAt(second),
               z: levelPlace.z,
             };
-            const acc: Vector = { x: accHoriz.x, y: ay, z: accHoriz.z };
+            const acc: IAutoMovieVector3 = { x: accHoriz.x, y: ay, z: accHoriz.z };
             const carried = burdens(second, side, c);
             const pressure = readPressure(stretch, second, side, c, carried, frame);
             const raw = outlineMassRegion(
@@ -679,12 +679,12 @@ export function leanMass(
               let force = stretch.source.applied.length
                 ? frame.enter(pressure.applied)
                 : NONE;
-              for (const burden of carried) force = V.add(force, burden.force);
+              for (const burden of carried) force = AutoMovieGeometryVector3.add(force, burden.force);
               const x = accHoriz.x - force.x / mass;
               const z = accHoriz.z - force.z / mass;
               const shear = Math.sqrt(x * x + z * z);
               const normal = Math.max(0, fall + ay - force.y / mass);
-              if (!(shear > 0)) continue;
+              if (shear === 0) continue;
               const limit = 0.95 * maxFriction * normal;
               // Yaw can consume the remaining friction below the radial limit.
               if (shear <= limit && !hasYawCoupling && turning.y === 0) continue;
@@ -736,7 +736,7 @@ export function leanMass(
             if (areas.some((area) => area && measureRegionReserve(area.whole, candidate, close).reserve < -close))
               candidate = clampBy(candidate, areas, "wished");
           }
-          if (candidate !== node && V.distance(candidate, node) > close) {
+          if (candidate !== node && AutoMovieGeometryVector3.distance(candidate, node) > close) {
             updated.push([second, candidate]);
             stretchChanged = true;
           } else if (existing) updated.push([second, node]);
@@ -771,7 +771,7 @@ export function leanMass(
           for (let i = 0; i < curr!.length; ++i) {
             if (
               prev![i]![0] !== curr![i]![0] ||
-              V.distance(prev![i]![1], curr![i]![1]) > close
+              AutoMovieGeometryVector3.distance(prev![i]![1], curr![i]![1]) > close
             ) {
               moved = true;
               break;
@@ -783,10 +783,10 @@ export function leanMass(
           // stretches. Equal pressure and initial state determine the
           // same solution throughout this stretch.
           const second = stretches[index]!.begin;
-          const previous = readWay(beforeWay, second, "right");
-          const next = readWay(way, second, "right");
-          moved = V.distance(previous.place, next.place) > close ||
-            V.distance(previous.rate, next.rate) > close * speedOf(index);
+          const previous = readMassWay(beforeWay, second, "right");
+          const next = readMassWay(way, second, "right");
+          moved = AutoMovieGeometryVector3.distance(previous.place, next.place) > close ||
+            AutoMovieGeometryVector3.distance(previous.rate, next.rate) > close * speedOf(index);
         }
         if (moved) {
           checkStretches.add(index);
@@ -800,18 +800,18 @@ export function leanMass(
     function sampleWay(
       piece: IWay[number],
       second: number,
-    ): { readonly place: Vector; readonly acceleration: Vector; readonly speed: number } {
+    ): { readonly place: IAutoMovieVector3; readonly acceleration: IAutoMovieVector3; readonly speed: number } {
       const { speed, load } = piece.law;
       const u = second - piece.begin;
       const place = piece.read(u).place;
       if (!load) return { place, acceleration: NONE, speed };
-      const pressure = V.addScaled(V.addScaled(load[0], load[1], u), load[2], u * u);
-      return { place, acceleration: V.scale(V.subtract(place, pressure), speed * speed), speed };
+      const pressure = AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.addScaled(load[0], load[1], u), load[2], u * u);
+      return { place, acceleration: AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(place, pressure), speed * speed), speed };
     }
 
     /** The rate of a cubic is quadratic. Its two half-span means give the acceleration at either end. */
     function sampleVerticalAcceleration(t0: number, t1: number, last: boolean): number {
-      if (!rising || !(t1 > t0)) return 0;
+      if (!rising || t1 <= t0) return 0;
       const mid = t0 + (t1 - t0) / 2;
       const a = readRise(t0, "right").rate;
       const b = readRise(t1, "left").rate;
@@ -835,7 +835,7 @@ export function leanMass(
     for (const index of own) {
       const stretch: IMassStretch = stretches[index]!;
       const joins: boolean = index > first && stretch.joins.length > 0;
-      const zero: Vector = joins
+      const zero: IAutoMovieVector3 = joins
         ? level(joinMass(stretch, { place: NONE, rate: NONE }, frame).place)
         : NONE;
       const kept: number = joins
@@ -855,10 +855,10 @@ export function leanMass(
         const speed: number = speedOver(index, begin, cuts[part + 1]!, LIFT_FLOOR);
         const node = heights[index] ? readNodeSegment(nodes.get(index)!, begin, cuts[part + 1]!) : null;
         /** Exact parabola `[place, rate, bend]` of the load over `[begin, begin + seconds]`. */
-        const read = (): readonly [Vector, Vector, Vector] => {
+        const read = (): readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] => {
           const [nodePlace, nodeRate] = node!;
           if (!inner) return [nodePlace, nodeRate, NONE];
-          const spot = Cubic.locateCurvePiece(
+          const spot = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
             inner.times,
             begin,
             "right",
@@ -867,31 +867,31 @@ export function leanMass(
           if (spot.outside) return [nodePlace, nodeRate, NONE];
           const press = mass * speed * speed * tallOver(index, begin, cuts[part + 1]!);
           const u0: number =
-            begin - Cubic.curveKnotSecond(inner.times, spot.piece, spot.pass);
+            begin - AutoMovieGeometryCubicPieceOperations.curveKnotSecond(inner.times, spot.piece, spot.pass);
           const { coefficients, width } = inner;
           const at0: number = 4 * (width * spot.piece);
           const at1: number = at0 + 4;
           const at2: number = at0 + 8;
-          const toLoad = (raw: Vector): Vector => {
-            const turn: Vector = frame.enter(raw);
+          const toLoad = (raw: IAutoMovieVector3): IAutoMovieVector3 => {
+            const turn: IAutoMovieVector3 = frame.enter(raw);
             return { x: -turn.z / press, y: 0, z: turn.x / press };
           };
-          const load0: Vector = toLoad({
-            x: Cubic.cubicRate(coefficients, at0, u0),
-            y: Cubic.cubicRate(coefficients, at1, u0),
-            z: Cubic.cubicRate(coefficients, at2, u0),
+          const load0: IAutoMovieVector3 = toLoad({
+            x: AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, at0, u0),
+            y: AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, at1, u0),
+            z: AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, at2, u0),
           });
-          const load1: Vector = toLoad({
-            x: Cubic.cubicAcceleration(coefficients, at0, u0),
-            y: Cubic.cubicAcceleration(coefficients, at1, u0),
-            z: Cubic.cubicAcceleration(coefficients, at2, u0),
+          const load1: IAutoMovieVector3 = toLoad({
+            x: AutoMovieGeometryCubicPieceOperations.cubicAcceleration(coefficients, at0, u0),
+            y: AutoMovieGeometryCubicPieceOperations.cubicAcceleration(coefficients, at1, u0),
+            z: AutoMovieGeometryCubicPieceOperations.cubicAcceleration(coefficients, at2, u0),
           });
-          const load2: Vector = toLoad({
+          const load2: IAutoMovieVector3 = toLoad({
             x: 3 * coefficients[at0 + 3]!,
             y: 3 * coefficients[at1 + 3]!,
             z: 3 * coefficients[at2 + 3]!,
           });
-          return [V.add(nodePlace, load0), V.add(nodeRate, load1), load2];
+          return [AutoMovieGeometryVector3.add(nodePlace, load0), AutoMovieGeometryVector3.add(nodeRate, load1), load2];
         };
         const changes: readonly number[] = heights[index] && rising && seconds > world.fine
           ? changesOver(index, begin, cuts[part + 1]!, speed)
@@ -918,8 +918,8 @@ export function leanMass(
   function followPieces(
     pieces: Parameters<typeof solveMassLean>[0],
     lifts: readonly (ILift | null)[],
-    begun: Vector,
-    ended: Vector,
+    begun: IAutoMovieVector3,
+    ended: IAutoMovieVector3,
   ) {
     const varies: boolean = lifts.some((one) => one !== null);
     let led: typeof pieces = pieces;
@@ -932,20 +932,20 @@ export function leanMass(
         const [lift, { load, seconds }] = [lifts[index]!, piece];
         if (!lift || !load) return piece;
         // The piece has one speed, so its load lies where that gives the acceleration over the true one. The force and the way from the load both change, so their product bends.
-        const [one, middle, other]: readonly Vector[] = lift.changes.map((
+        const [one, middle, other]: readonly IAutoMovieVector3[] = lift.changes.map((
           change,
           half,
         ) => {
           const at: number = (half * seconds) / 2;
-          return V.scale(V.subtract(V.addScaled(lift.node[0], lift.node[1], at), before[index]!(at).place), change);
+          return AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(AutoMovieGeometryVector3.addScaled(lift.node[0], lift.node[1], at), before[index]!(at).place), change);
         });
-        const bend: Vector = V.addScaled(V.add(one!, other!), middle!, -2);
+        const bend: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.add(one!, other!), middle!, -2);
         return {
           ...piece,
           load: [
-            V.add(load[0], one!),
-            V.addScaled(load[1], V.subtract(V.subtract(other!, one!), V.scale(bend, 2)), 1 / seconds),
-            V.addScaled(load[2], bend, 2 / (seconds * seconds)),
+            AutoMovieGeometryVector3.add(load[0], one!),
+            AutoMovieGeometryVector3.addScaled(load[1], AutoMovieGeometryVector3.subtract(AutoMovieGeometryVector3.subtract(other!, one!), AutoMovieGeometryVector3.scale(bend, 2)), 1 / seconds),
+            AutoMovieGeometryVector3.addScaled(load[2], bend, 2 / (seconds * seconds)),
           ],
         };
       });
@@ -977,9 +977,9 @@ export function leanMass(
   ): number {
     if (!load) return Infinity;
     const [place, rate, bend] = load;
-    const beside: number = Math.max(...[0, seconds].map((second) => V.distance(
+    const beside: number = Math.max(...[0, seconds].map((second) => AutoMovieGeometryVector3.distance(
       read(second).place,
-      V.addScaled(V.addScaled(place, rate, second), bend, second * second + 2 / (speed * speed)),
+      AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.addScaled(place, rate, second), bend, second * second + 2 / (speed * speed)),
     )));
     const minScale: number = lift
       ? Math.max(0.1, 1 + Math.min(0, ...lift.changes))
@@ -1002,7 +1002,7 @@ export function leanMass(
     const tail: IMassStretch = stretches[after - 1]!;
     const { speed } = pieces[pieces.length - 1]!;
     const known: IMassPoint | null = beginOf(first);
-    const [begun, ended]: readonly [Vector, Vector] = [
+    const [begun, ended]: readonly [IAutoMovieVector3, IAutoMovieVector3] = [
       known
         ? level(known.place)
         : comeTo(first, readNode(nodes.get(first)!, stretches[first]!.begin)),
@@ -1024,18 +1024,18 @@ export function leanMass(
      *
      * @reference [Englsberger, section 5.3](https://mediatum.ub.tum.de/doc/1311519/1311519.pdf#page=68)
      */
-    function terminal(): Vector {
+    function terminal(): IAutoMovieVector3 {
       const stop: IMassPoint | null = stopOf(after);
       if (stop)
-        return V.addScaled(level(stop.place), level(stop.rate), 1 / speed);
-      const support: Vector = readNode(nodes.get(after - 1)!, tail.end);
+        return AutoMovieGeometryVector3.addScaled(level(stop.place), level(stop.rate), 1 / speed);
+      const support: IAutoMovieVector3 = readNode(nodes.get(after - 1)!, tail.end);
       if (after !== stretches.length) return support;
       type Along = IMassWant["along"][number];
       if (!closing.some(({ along }: IMassWant): boolean =>
         along.some(({ rate }: Along): boolean => rate !== undefined),
       ))
         return support;
-      const at: Vector = { ...support, y: heightAt(to) };
+      const at: IAutoMovieVector3 = { ...support, y: heightAt(to) };
       return level(
         pullMassPlace(
           at,
@@ -1046,7 +1046,7 @@ export function leanMass(
                 ({ direction, place, rate }: Along): Along => ({
                   direction,
                   place: rate === undefined
-                    ? V.dot(direction, at)
+                    ? AutoMovieGeometryVector3.dot(direction, at)
                     : place + rate / speed,
                 }),
               ),
@@ -1105,24 +1105,24 @@ export function leanMass(
     })[] = [];
     // First comes the speed at the begin, then the places that the supports bear, and at last what they cannot give in any time.
     const ask = (
-      missing: Vector,
+      missing: IAutoMovieVector3,
       second: number | null,
-      along: readonly Vector[],
+      along: readonly IAutoMovieVector3[],
       isBorne: boolean,
     ): void => {
       for (const { x, z } of along)
         wished.push({ x, z, second, miss: missing.x * x + missing.z * z, rank: isBorne ? (second === null ? 0 : 1) : 2 });
     };
     if (known) {
-      const miss = V.scale(V.subtract(level(known.rate), way[0]!.read(0).rate), 1 / pace);
-      const capture = V.addScaled(level(known.place), level(known.rate), 1 / pace);
-      const outside = V.subtract(capture, place(first, since, "right", capture, "wished"));
-      const distance = V.length(outside);
+      const miss = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(level(known.rate), way[0]!.read(0).rate), 1 / pace);
+      const capture = AutoMovieGeometryVector3.addScaled(level(known.place), level(known.rate), 1 / pace);
+      const outside = AutoMovieGeometryVector3.subtract(capture, place(first, since, "right", capture, "wished"));
+      const distance = AutoMovieGeometryVector3.length(outside);
       // Only the component beyond the support boundary can yield to a reachable
       // destination. The entry velocity along the boundary still has priority.
       if (distance <= close) ask(miss, null, LEVEL, true);
       else {
-        const normal = V.scale(outside, 1 / distance);
+        const normal = AutoMovieGeometryVector3.scale(outside, 1 / distance);
         ask(miss, null, [{ x: -normal.z, y: 0, z: normal.x }], true);
         ask(miss, null, [normal], false);
       }
@@ -1144,28 +1144,28 @@ export function leanMass(
       while (firstPiece < way.length && way[firstPiece]!.stretch < index) ++firstPiece;
       afterPiece = Math.max(firstPiece, afterPiece);
       while (afterPiece < way.length && way[afterPiece]!.stretch === index) ++afterPiece;
-      const there = readWay(way, second, "left", firstPiece, afterPiece).place;
+      const there = readMassWay(way, second, "left", firstPiece, afterPiece).place;
       const ranges = transfers?.ranges.get(second);
       if (ranges) {
         for (const range of ranges) {
           const { direction, least, most } = range;
           wished.push({
             x: direction.x, z: direction.z, second, range, rank: 1,
-            miss: (least + most) / 2 - V.dot(there, direction),
+            miss: (least + most) / 2 - AutoMovieGeometryVector3.dot(there, direction),
           });
         }
       }
       if (stop && second === over) {
-        ask(V.subtract(level(stop.place), there), second, LEVEL, true);
+        ask(AutoMovieGeometryVector3.subtract(level(stop.place), there), second, LEVEL, true);
         continue;
       }
       // Remove bounded axes before replacing two independent directions
       // with the level basis. Otherwise a rotated pair adds two soft rows.
       const along = directionsAt(second, ranges);
       if (!along.length) continue;
-      const missing: Vector = V.subtract(place, there);
-      const pulled: Vector = along.reduce(
-        (sum, one) => V.addScaled(sum, one, V.dot(missing, one)),
+      const missing: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(place, there);
+      const pulled: IAutoMovieVector3 = along.reduce(
+        (sum, one) => AutoMovieGeometryVector3.addScaled(sum, one, AutoMovieGeometryVector3.dot(missing, one)),
         there,
       );
       const changes: boolean = meets &&
@@ -1178,7 +1178,7 @@ export function leanMass(
         ...(sharedCuts[index]?.has(second) ? [regionOf(index, second, "right")] : []),
       ];
       // Along one direction alone the supports may bear it anywhere aside of its way.
-      const borne: Vector = nearestOf(
+      const borne: IAutoMovieVector3 = nearestOf(
         pulled,
         regions.map((region) =>
           along.length > 1
@@ -1186,13 +1186,13 @@ export function leanMass(
             : clampAlong(pulled, along[0]!, region),
         ),
       );
-      const out: Vector = V.subtract(pulled, borne);
-      const short: Vector = V.subtract(borne, there);
-      const isBorne: boolean = V.length(out) <= world.tolerance;
+      const out: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(pulled, borne);
+      const short: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(borne, there);
+      const isBorne: boolean = AutoMovieGeometryVector3.length(out) <= world.tolerance;
       // A wish that nothing bears asks for no more than its supports give. A mass that is farther out already goes along their border alone.
-      if (isBorne || V.dot(short, out) >= 0) ask(short, second, along, isBorne);
+      if (isBorne || AutoMovieGeometryVector3.dot(short, out) >= 0) ask(short, second, along, isBorne);
       else if (along.length > 1)
-        ask(short, second, [V.scale({ x: -out.z, y: 0, z: out.x }, 1 / V.length(out))], true);
+        ask(short, second, [AutoMovieGeometryVector3.scale({ x: -out.z, y: 0, z: out.x }, 1 / AutoMovieGeometryVector3.length(out))], true);
     }
     if (wished.every(({ miss, range, second }) =>
       Math.abs(miss) <= (range ? (range.most - range.least) / 2 :
@@ -1237,7 +1237,7 @@ export function leanMass(
           !transfers?.split.has(index - 1) &&
           before !== undefined &&
           before.node >= 0 &&
-          V.distance(before.place, place) <= close;
+          AutoMovieGeometryVector3.distance(before.place, place) <= close;
         // The end of a run is read from its last node, and a begin of which nothing is known from its first.
         const fixed: boolean = second > until ||
           (index === final &&
@@ -1331,16 +1331,16 @@ export function leanMass(
       faint: transfers ? 0 : FAINT,
     });
     const whole: number = moving.reduce((sum, { time }) => sum + time, 0);
-    const offset = (second: number | null): Vector => baseline === way
+    const offset = (second: number | null): IAutoMovieVector3 => baseline === way
       ? NONE
       : second === null
-        ? V.scale(
-            V.subtract(way[0]!.read(0).rate, baseline[0]!.read(0).rate),
+        ? AutoMovieGeometryVector3.scale(
+            AutoMovieGeometryVector3.subtract(way[0]!.read(0).rate, baseline[0]!.read(0).rate),
             1 / pace,
           )
-        : V.subtract(
-            readWay(way, second, "left").place,
-            readWay(baseline, second, "left").place,
+        : AutoMovieGeometryVector3.subtract(
+            readMassWay(way, second, "left").place,
+            readMassWay(baseline, second, "left").place,
           );
     shift ??= prepareShiftLoads();
     const shifts = shift(
@@ -1349,7 +1349,7 @@ export function leanMass(
       })),
       // Half of the tolerance is left to the cubics between the knots, and no first speed is seen below a hundredth of it.
       wished.map(({ x, z, miss, rank, second, range }, row): ILoadAsk => ({
-        x, z, miss: miss + V.dot(offset(second), { x, y: 0, z }), rank, gains: gains[row]!, ...(second === null
+        x, z, miss: miss + AutoMovieGeometryVector3.dot(offset(second), { x, y: 0, z }), rank, gains: gains[row]!, ...(second === null
           ? { spare: world.tolerance / 100, weight: BEGUN }
           : { spare: world.tolerance / 2, weight: MET }),
         ...(range && { within: changeWithin(range, second!) }),
@@ -1365,26 +1365,26 @@ export function leanMass(
     ]));
 
     function changeWithin({ direction, least, most }: ITransfer, second: number): readonly [number, number] {
-      const at = V.dot(readWay(baseline, second, "left").place, direction);
+      const at = AutoMovieGeometryVector3.dot(readMassWay(baseline, second, "left").place, direction);
       const margin = Math.min(READ * world.tolerance, (most - least) / 2);
       return [least + margin - at, most - margin - at];
     }
   }
 
   /** The level directions along which the mass is wanted somewhere at a second. Two that differ leave no place open. */
-  function directionsAt(second: number, ranges?: readonly ITransfer[]): readonly Vector[] {
+  function directionsAt(second: number, ranges?: readonly ITransfer[]): readonly IAutoMovieVector3[] {
     // Two independent inequalities already cover the level plane, even
     // when neither of their normals is a soft pose axis.
     if (ranges?.length && ranges.some(({ direction }) =>
-      Math.abs(V.dot(ranges[0]!.direction, direction)) < 1 - SAME)) return [];
-    const [along, ...others]: readonly Vector[] = (bySecond.get(second) ?? [])
+      Math.abs(AutoMovieGeometryVector3.dot(ranges[0]!.direction, direction)) < 1 - SAME)) return [];
+    const [along, ...others]: readonly IAutoMovieVector3[] = (bySecond.get(second) ?? [])
       .flatMap((one) => one.along)
       .map(({ direction }) => level(direction))
-      .filter((one) => V.length(one) > 0)
-      .map((one) => V.scale(one, 1 / V.length(one)))
-      .filter((axis) => !ranges?.some(({ direction }) => Math.abs(V.dot(axis, direction)) >= 1 - SAME));
+      .filter((one) => AutoMovieGeometryVector3.length(one) > 0)
+      .map((one) => AutoMovieGeometryVector3.scale(one, 1 / AutoMovieGeometryVector3.length(one)))
+      .filter((axis) => !ranges?.some(({ direction }) => Math.abs(AutoMovieGeometryVector3.dot(axis, direction)) >= 1 - SAME));
     if (!along && ranges) return [];
-    return !along || others.some((one) => Math.abs(V.dot(one, along)) < 1 - SAME)
+    return !along || others.some((one) => Math.abs(AutoMovieGeometryVector3.dot(one, along)) < 1 - SAME)
       ? LEVEL
       : [along];
   }
@@ -1396,7 +1396,7 @@ export function leanMass(
    * known. Before that it has come as far as an even acceleration brings it, so a
    * support that lasts for a moment only does not throw the mass aside.
    */
-  function comeTo(first: number, load: Vector): Vector {
+  function comeTo(first: number, load: IAutoMovieVector3): IAutoMovieVector3 {
     let known: number = first;
     while (
       known > 0 &&
@@ -1435,12 +1435,12 @@ export function leanMass(
         ? stretch.begin - stretches[index - 1]!.begin
         : 0;
       point =
-        { place: V.addScaled(point.place, point.rate, before), rate: point.rate };
+        { place: AutoMovieGeometryVector3.addScaled(point.place, point.rate, before), rate: point.rate };
       if (index > 0 && stretch.joins.length > 0)
         point = joinMass(stretch, point, frame);
     }
     return level(
-      V.addScaled(point.place, V.subtract(load, point.place), share * share),
+      AutoMovieGeometryVector3.addScaled(point.place, AutoMovieGeometryVector3.subtract(load, point.place), share * share),
     );
   }
 
@@ -1469,14 +1469,14 @@ export function leanMass(
       own[own.length - 1]!,
     ];
     const known: IMassPoint | null = beginOf(first);
-    const placed: Map<number, (readonly [number, Vector])[]> = new Map();
+    const placed: Map<number, (readonly [number, IAutoMovieVector3])[]> = new Map();
     for (const index of own) {
       if (!heights[index]) continue;
       const { begin, end: until } = stretches[index]!;
       const before = heights[index - 1] && index > first
         ? placed.get(index - 1)
         : undefined;
-      const nodes: (readonly [number, Vector])[] = [
+      const nodes: (readonly [number, IAutoMovieVector3])[] = [
         [
           begin,
           before && takes(index, begin, "right", joined(index, before[before.length - 1]![1]))
@@ -1512,7 +1512,7 @@ export function leanMass(
     }
     return placed;
 
-    function endOf(index: number, second: number): Vector {
+    function endOf(index: number, second: number): IAutoMovieVector3 {
       const trailingFree: boolean =
         index === final &&
         second < to &&
@@ -1531,7 +1531,7 @@ export function leanMass(
         1]!.joins.length
       )
         return place(index, second, "left", lineAt(second), rule);
-      const shared: Vector = clampBy(
+      const shared: IAutoMovieVector3 = clampBy(
         lineAt(second),
         [regionOf(index, second, "left"), regionOf(index + 1, second, "right")],
         rule,
@@ -1545,7 +1545,7 @@ export function leanMass(
   /** Once another chain plants after the last aim, balance about the
    * middle of the final pressure region. Its outline already accounts
    * for loads, friction and any preferred parts of the contacts. */
-  function standingPlace(index: number, second: number): Vector | null {
+  function standingPlace(index: number, second: number): IAutoMovieVector3 | null {
     const { begin, source: { reaches } } = stretches[index]!;
     if (!reaches || reaches.length < 2 || lines.at(-1)![0] >= begin ||
       reaches.length <= (stretches[index - 1]?.source.reaches?.length ?? 0) ||
@@ -1578,7 +1578,7 @@ export function leanMass(
   }
 
   /** The load of a stretch with more mass, from that of the mass before. */
-  function joined(index: number, load: Vector): Vector {
+  function joined(index: number, load: IAutoMovieVector3): IAutoMovieVector3 {
     const stretch: IMassStretch = stretches[index]!;
     return stretch.joins.length
       ? place(
@@ -1596,7 +1596,7 @@ export function leanMass(
     index: number,
     second: number,
     side: AutoMovieCompilerSide,
-    at: Vector,
+    at: IAutoMovieVector3,
   ): boolean {
     const region: Region | null = regionOf(index, second, side);
     return !region ||
@@ -1607,17 +1607,17 @@ export function leanMass(
     index: number,
     second: number,
     side: AutoMovieCompilerSide,
-    at: Vector,
+    at: IAutoMovieVector3,
     rule: Parameters<typeof clampMassPlace>[2],
-  ): Vector {
+  ): IAutoMovieVector3 {
     return clampBy(at, [regionOf(index, second, side)], rule);
   }
 
   function clampBy(
-    at: Vector,
+    at: IAutoMovieVector3,
     regions: readonly (Region | null)[],
     rule: Parameters<typeof clampMassPlace>[2],
-  ): Vector {
+  ): IAutoMovieVector3 {
     const { x, z } = clampMassPlace(
       at,
       regions.flatMap((one) => one ?? []),
@@ -1652,12 +1652,12 @@ export function leanMass(
     index: number,
     second: number,
     side: AutoMovieCompilerSide,
-    at: Vector,
+    at: IAutoMovieVector3,
   ): Region | null {
     const stretch: IMassStretch = stretches[index]!;
     const pushes: readonly IMassBurden[] = burdens(second, side, at);
     const pressure = readPressure(stretch, second, side, at, pushes, frame);
-    const outline = (habit: boolean, turning: Vector) =>
+    const outline = (habit: boolean, turning: IAutoMovieVector3) =>
       outlineMassRegion(
         stretch,
         second,
@@ -1671,10 +1671,10 @@ export function leanMass(
         round,
         pressure,
       );
-    const { y }: Vector = frame.enter(
+    const { y }: IAutoMovieVector3 = frame.enter(
       readInnerRate(stretch.source.inner, second, side),
     );
-    let turning: Vector = { x: 0, y, z: 0 };
+    let turning: IAutoMovieVector3 = { x: 0, y, z: 0 };
     let whole = outline(false, turning);
     if (!whole && y !== 0) {
       turning = NONE;
@@ -1737,7 +1737,7 @@ export function leanMass(
   function liftEnds(begin: number, end: number, first: number, last: number): readonly [number, number] {
     const time = end - begin;
     const mid = begin + time / 2;
-    if (!(begin < mid && mid < end)) {
+    if (mid <= begin || mid >= end) {
       const mean = (last - first) / time;
       return [mean, mean];
     }
@@ -1840,13 +1840,13 @@ interface ITransfers {
 
 /** Declared range at a transfer between two supporting sets. */
 interface ITransfer {
-  readonly direction: Vector;
+  readonly direction: IAutoMovieVector3;
   readonly least: number;
   readonly most: number;
 }
 
 /** The nodes of the load in each stretch that has supports. It goes straight between them. */
-type ILoads = ReadonlyMap<number, readonly (readonly [second: number, place: Vector])[]>;
+type ILoads = ReadonlyMap<number, readonly (readonly [second: number, place: IAutoMovieVector3])[]>;
 
 /** The movement over a run, piece by piece. */
 type IWay = readonly {
@@ -1864,14 +1864,14 @@ type IWay = readonly {
 
 /** Node load and relative changes of squared pendulum speed over one piece. */
 interface ILift {
-  readonly node: readonly [place: Vector, rate: Vector];
+  readonly node: readonly [place: IAutoMovieVector3, rate: IAutoMovieVector3];
   readonly changes: readonly number[];
 }
 
 /** A node of a load, and which one of those that move it is, or -1. */
 interface IParted {
   readonly second: number;
-  readonly place: Vector;
+  readonly place: IAutoMovieVector3;
   readonly node: number;
 }
 
@@ -1891,10 +1891,10 @@ interface ISpan {
 
 /** The nodes of a load, with more of them on its straight ways as far as a second. */
 function partLoads(
-  nodes: readonly (readonly [second: number, place: Vector])[],
+  nodes: readonly (readonly [second: number, place: IAutoMovieVector3])[],
   until: number,
   step: number,
-): readonly (readonly [second: number, place: Vector])[] {
+): readonly (readonly [second: number, place: IAutoMovieVector3])[] {
   return nodes.flatMap(([second, place], index) => {
     const [ahead, next] = nodes[index + 1] ?? [second, place];
     const most: number = Math.min(ahead, until);
@@ -1902,9 +1902,9 @@ function partLoads(
     const inner = Array.from({ length: count }, (
       _,
       part,
-    ): readonly [number, Vector] => {
+    ): readonly [number, IAutoMovieVector3] => {
       const share: number = ((most - second) * (part + 1)) / (count * (ahead - second));
-      return [second + share * (ahead - second), V.addScaled(place, V.subtract(next, place), share)];
+      return [second + share * (ahead - second), AutoMovieGeometryVector3.addScaled(place, AutoMovieGeometryVector3.subtract(next, place), share)];
     });
     // The last one is the next node itself, or stands where nothing behind it moves any more.
     return [[second, place] as const, ...(ahead > until ? inner : inner.slice(0, -1))];
@@ -1913,16 +1913,16 @@ function partLoads(
 
 /** Bring a place along a direction to where a region reaches in it. */
 function clampAlong(
-  place: Vector,
-  along: Vector,
+  place: IAutoMovieVector3,
+  along: IAutoMovieVector3,
   region: Region | null,
-): Vector {
+): IAutoMovieVector3 {
   const reaches: readonly number[] = (region?.whole.corners ?? []).map(
     ({ x, z }) => x * along.x + z * along.z,
   );
   if (reaches.length === 0) return place;
-  const at: number = V.dot(place, along);
-  return V.addScaled(
+  const at: number = AutoMovieGeometryVector3.dot(place, along);
+  return AutoMovieGeometryVector3.addScaled(
     place,
     along,
     Math.min(Math.max(at, Math.min(...reaches)), Math.max(...reaches)) - at,
@@ -1930,7 +1930,7 @@ function clampAlong(
 }
 
 /** First node at or after a second, or the number of nodes. */
-function firstNode(nodes: readonly (readonly [number, Vector])[], second: number): number {
+function firstNode(nodes: readonly (readonly [number, IAutoMovieVector3])[], second: number): number {
   let low = 0;
   let high = nodes.length;
   while (low < high) {
@@ -1943,31 +1943,31 @@ function firstNode(nodes: readonly (readonly [number, Vector])[], second: number
 
 /** Where a load that goes straight between its nodes is at a second. */
 function readNode(
-  nodes: readonly (readonly [second: number, place: Vector])[],
+  nodes: readonly (readonly [second: number, place: IAutoMovieVector3])[],
   second: number,
-): Vector {
+): IAutoMovieVector3 {
   const index = firstNode(nodes, second);
   const next = index === nodes.length ? 1 : Math.max(1, index);
   const [since, before] = nodes[next - 1]!;
   const [until, after] = nodes[next]!;
-  return V.addScaled(
+  return AutoMovieGeometryVector3.addScaled(
     before,
-    V.subtract(after, before),
+    AutoMovieGeometryVector3.subtract(after, before),
     (second - since) / (until - since),
   );
 }
 
 /** Every node is a cut. The first node at or beyond the end closes this segment. */
 function readNodeSegment(
-  nodes: readonly (readonly [second: number, place: Vector])[],
+  nodes: readonly (readonly [second: number, place: IAutoMovieVector3])[],
   begin: number,
   end: number,
-): readonly [place: Vector, rate: Vector] {
+): readonly [place: IAutoMovieVector3, rate: IAutoMovieVector3] {
   const next = Math.min(nodes.length - 1, Math.max(1, firstNode(nodes, end)));
   const [since, before] = nodes[next - 1]!;
   const [until, after] = nodes[next]!;
   const span: number = until - since;
-  if (!(span > 0)) return [before, NONE];
-  const rate: Vector = V.scale(V.subtract(after, before), 1 / span);
-  return [V.addScaled(before, rate, begin - since), rate];
+  if (span <= 0) return [before, NONE];
+  const rate: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(after, before), 1 / span);
+  return [AutoMovieGeometryVector3.addScaled(before, rate, begin - since), rate];
 }

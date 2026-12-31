@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieDirections,
   IAutoMovieFrameReference,
@@ -30,7 +30,7 @@ export function fillHold(
     const body: number | undefined = inner.type === "body"
       ? reading.bodies.get(inner.body)
       : undefined;
-    const layout: Reading.IRigLayout | null = body === undefined
+    const layout: AutoMovieGeometryRigReadingOperations.IRigLayout | null = body === undefined
       ? null
       : bodyLayout(reading, body);
     if (layout === null || inner.type !== "body" || inner.frame === undefined)

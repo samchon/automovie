@@ -37,8 +37,7 @@ export function coursedForms(
     const after: ICoursedSections.ISection = sections[i]!;
     if (after.begins) continue;
     const fits: number = fittingScale(before, after);
-    if (fits <= 1 && !(tight &&
-      tight.fits <= fits))
+    if (fits <= 1 && (!tight || tight.fits > fits))
       tight = { way: before.way, fits };
     const first: number = forms.length;
     if (faces.length > 1) {

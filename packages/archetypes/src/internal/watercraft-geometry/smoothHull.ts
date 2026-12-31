@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 
 type Bound<Value, D extends string> = IAutoMovieModelDeclaration.IBind<Value, D>;
@@ -25,7 +25,7 @@ export function smoothHull<D extends string>(
   flat: number,
 ): Bound<IAutoMovieModelDrawing.ILoft, D> {
   const face = (side: "outer" | "inner", corners: Corners<D>) => {
-    const outline: Sketch.ISection<D>["outline"][number][] = [];
+    const outline: AutoMovieArchetypeSketch.ISection<D>["outline"][number][] = [];
     const mark = (index: number) => ({ mark: `${side}${index}`, corner: true });
     const inward = side === "inner";
     for (let i = 0; i < corners.length; ++i) {
@@ -53,9 +53,9 @@ export function smoothHull<D extends string>(
     }
     return inward ? outline.reverse() : outline;
   };
-  return Sketch.loft<D>(
+  return AutoMovieArchetypeSketch.loft<D>(
     outer.map((points, station) =>
-      Sketch.section<D>(points[0]!.z, [
+      AutoMovieArchetypeSketch.section<D>(points[0]!.z, [
         ...face("outer", points),
         ...face("inner", inner[station]!),
       ]),

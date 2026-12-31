@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { FURNITURE_INPUTS } from "../../executable/cases/internal/FURNITURE_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
 import { AutoMovieArchetypeGurney } from "../../models/furniture/AutoMovieArchetypeGurney";
 import { AutoMovieArchetypeHospitalBed } from "../../models/furniture/AutoMovieArchetypeHospitalBed";
@@ -24,8 +24,8 @@ test("holds the raised rails and, once braked, the casters of a hospital bed", (
   assert.equal(held[0], "liftStageGear");
   assert.deepEqual(held.slice(-2), ["leftRailDropCatch", "rightRailDropCatch"]);
   assert.equal(held.length, 1 + 2 * 4 + 2);
-  assert.ok(compiler.model.compile(AutoMovieArchetypeHospitalBed.create({ ...bed.hospital }, 1)).success);
-  assert.ok(compiler.model.compile(AutoMovieArchetypeGurney.create({ ...bed.gurney }, 1)).success);
+  assert.ok(archetypeFamilyCompiler.model.compile(AutoMovieArchetypeHospitalBed.create({ ...bed.hospital }, 1)).success);
+  assert.ok(archetypeFamilyCompiler.model.compile(AutoMovieArchetypeGurney.create({ ...bed.gurney }, 1)).success);
 });
 
 test("adds feet and lift grips to a platform bed only with a foot height", (): void => {
@@ -33,7 +33,7 @@ test("adds feet and lift grips to a platform bed only with a foot height", (): v
     footHeight?: number;
   }): IAutoMovieModelPublication.IRest =>
     requireArchetypeFixture(
-      compiler.model.compile(
+      archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypePlatformBed.create(
           {
             kind: "double",

@@ -12,7 +12,7 @@ import { SCULPTING_STAND_COLORS } from "../../../internal/sculpting-stand/SCULPT
 import { SCULPTING_STAND_REFERENCE } from "../../../internal/sculpting-stand/SCULPTING_STAND_REFERENCE";
 import { SCULPTING_STAND_UNITS } from "../../../internal/sculpting-stand/SCULPTING_STAND_UNITS";
 import { createSculptingStandArchetype } from "../../../internal/sculpting-stand/createSculptingStandArchetype";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a sculptor's stand with a turning disc. */
 export namespace AutoMovieArchetypeSculptingStand {
@@ -77,7 +77,7 @@ export namespace AutoMovieArchetypeSculptingStand {
   }
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends IMeasures, Detail.IOptions {
+  export interface IParams extends IMeasures, AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

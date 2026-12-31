@@ -6,6 +6,7 @@ import type { IImpactPush } from "./IImpactPush";
 import type { IImpactResidual } from "./IImpactResidual";
 import type { IImpactSystem } from "./IImpactSystem";
 import { STILL } from "./STILL";
+import { holdOneTouch } from "./holdOneTouch";
 import { solveTouch } from "./solveTouch";
 import { stepTogether } from "./stepTogether";
 
@@ -98,7 +99,7 @@ export function pushTogether(
           ? (aim - speeds[row]!) / normal
           : delta;
         if (more === 0) continue;
-        // Fail closed when any candidate impulse or residual overflows or becomes NaN.
+        // A candidate impulse or residual that overflows is never accepted.
         if (more > -Infinity && more < Infinity) {
           // Finite difference; measure normalized cross-row velocity impact below.
         } else {
@@ -279,6 +280,21 @@ export function pushTogether(
     // tangential nullspace squeeze), adopting the result only if it reaches STILL.
     if (!triedEscape && (rejected >= NEWTON_BACKOFF || step >= ESCAPE_AT)) {
       triedEscape = true;
+      // Opposing tangential impulses can move almost freely between two supports while both
+      // look stuck. Eliminate each sticking block in turn to reach the sliding branch directly.
+      if (aims.length === 2 && aims.every(({ contact, fixed }) => contact.wide && contact.friction > 0 && fixed === null)) {
+        for (const index of [0, 1]) {
+          const pushes = holdOneTouch(inverse, begin, aims[index]!, aims[1 - index]!);
+          if (!pushes) continue;
+          projectCone(aims, pushes);
+          const candidate = move(pushes, trialSpeeds ??= new Float64Array(size));
+          trialScales.set(scales);
+          if (residualOf(candidate, trialScales) <= STILL) {
+            scales.set(trialScales);
+            return candidate;
+          }
+        }
+      }
       const esc: IImpactPush = {
         pushes: new Float64Array(size),
         speeds: begin.slice(),
@@ -323,8 +339,10 @@ export function pushTogether(
       // Start from the already manifold-polished `probe` left by the GS+Newton climb
       // (projected onto the cones) so the proximal nullspace ray leaves the manifold
       // straight toward the first active-set cone/normal boundary.
-      const rayPushes: Float64Array = regularized ??= new Float64Array(size);
-      const rayProx: Float64Array = proximalTrial ??= new Float64Array(size);
+      regularized ??= new Float64Array(size);
+      proximalTrial ??= new Float64Array(size);
+      const rayPushes: Float64Array = regularized;
+      const rayProx: Float64Array = proximalTrial;
       const rayCand: IImpactPush = probe;
       projectCone(aims, rayCand.pushes);
       move(rayCand.pushes, rayCand.speeds);
@@ -340,7 +358,7 @@ export function pushTogether(
           rayPushes,
         );
         const alpha: number = findConeBoundaryStep(aims, rayCand.pushes, rayProx);
-        if (!(alpha > 0 && alpha < 1)) break;
+        if (alpha === 1) break;
         const stepAlpha: number = Math.min(1, alpha * (1 + BOUNDARY_NUDGE));
         for (let k: number = 0; k < size; ++k)
           rayCand.pushes[k] =
@@ -406,7 +424,8 @@ export function pushTogether(
       // nullspace rim trap or strongly coupled multi-foot sliding kink), try
       // minimum-norm regularized Newton and damped Newton backtracking line search.
       if (after > STILL && trialMerit.sumSq >= SLOW_NEWTON * curMerit.sumSq) {
-        const proximal = proximalTrial ??= new Float64Array(size);
+        proximalTrial ??= new Float64Array(size);
+        const proximal = proximalTrial;
         const regNext: Float64Array = stepTogether(
           inverse,
           aims,
@@ -551,6 +570,8 @@ const BOUNDARY_NUDGE: number = 1e-4;
  * Find the smallest blocking step `alpha` in `(0, 1)` where the ray
  * `from + alpha * (to - from)` first hits a contact's normal non-negativity plane
  * or crosses its Coulomb friction cone boundary from strictly inside.
+ *
+ * @returns The step, above 0, or 1 when nothing blocks the ray.
  */
 function findConeBoundaryStep(
   aims: readonly IImpactAim[],
@@ -582,7 +603,8 @@ function findConeBoundaryStep(
       Math.abs(muPn),
       Math.abs(muDn),
     );
-    if (!(scale > 0 && scale < Infinity)) continue;
+    // Opposed impulses can overflow, and an overflowed one has no ratio to the others.
+    if (scale === 0 || scale === Infinity) continue;
     const spx: number = px / scale;
     const spy: number = py / scale;
     const sdx: number = dx / scale;
@@ -595,7 +617,7 @@ function findConeBoundaryStep(
     const a: number = sdx * sdx + sdy * sdy - smd * smd;
     const b: number = 2 * (spx * sdx + spy * sdy - smn * smd);
     const disc: number = b * b - 4 * a * c;
-    if (!(disc >= 0)) continue;
+    if (disc < 0) continue;
     const root: number = Math.sqrt(disc);
     let hit: number = 1;
     if (b >= 0) {

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieStagingManner } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
@@ -25,8 +25,8 @@ export function findManners(
   let bodies: ReadonlySet<string> | undefined;
   let silent: IReading | undefined;
   let forceContext: ReturnType<typeof isInForce.prepare> | undefined;
-  const targetsByManner: Map<IReadingEntry, readonly IReadingEntry[] | null> =
-    (reading.mannerTargets ??= new Map());
+  reading.mannerTargets ??= new Map();
+  const targetsByManner: Map<IReadingEntry, readonly IReadingEntry[] | null> = reading.mannerTargets;
   const matched: IReadingEntry[] = [];
   for (let i: number = 0; i < reading.manners.length; ++i) {
     const manner: IReadingEntry = reading.manners[i]!;
@@ -40,7 +40,7 @@ export function findManners(
       } else {
         const resolved: IReadingEntry[] = [];
         for (let j: number = 0; j < of.length; ++j) {
-          silent ??= { ...reading, report: Reading.openReport() };
+          silent ??= { ...reading, report: AutoMovieGeometryRigReadingOperations.openReport() };
           const found = findEntry(silent, [], manner.scope, of[j]!);
           if (found !== null) resolved.push(found.entry);
         }

@@ -4,12 +4,12 @@ import { test } from "vitest";
 
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeFoamRoller as FoamRoller } from "./AutoMovieArchetypeFoamRoller";
+import { AutoMovieArchetypeFoamRoller } from "./AutoMovieArchetypeFoamRoller";
 
 test("A roller gives both hands half the roll and a flat top contact patch", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = FoamRoller.part({
+    const part = AutoMovieArchetypeFoamRoller.part({
       length: 0.5, diameter: 0.16,
       massKg: 0.52,
       color: "#125368",

@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 
 import type { IHumanLimbTube } from "./IHumanLimbTube";
@@ -30,7 +30,7 @@ export function sinkHumanLimb(
   const { depth } = reach;
   const { girdle } = tube;
   const share: number = reach.sides
-    ? U.smoothstepBetween(
+    ? AutoMovieGeometryUnitStepOperations.smoothstepBetween(
         ...SIDES,
         Math.abs(AutoMovieGeometryMath.cos(direction * Math.PI / 180)),
       )

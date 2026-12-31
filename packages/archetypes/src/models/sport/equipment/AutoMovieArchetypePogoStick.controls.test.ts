@@ -8,10 +8,10 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypePogoStick as PogoStick } from "./AutoMovieArchetypePogoStick";
+import { AutoMovieArchetypePogoStick } from "./AutoMovieArchetypePogoStick";
 
 test("keeps the piston inside its bore from the ground to full compression", () => {
-  const part = PogoStick.part({
+  const part = AutoMovieArchetypePogoStick.part({
     leg: 0.6, compression: 0.15, stemLength: 0.72, barrelDiameter: 0.06, boreDiameter: 0.036,
     shaftDiameter: 0.032, footHeight: 0.05, footDiameter: 0.07, handleWidth: 0.48,
     handleDiameter: 0.03, gripLength: 0.13, pedalLength: 0.12, pedalDepth: 0.08,

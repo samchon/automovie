@@ -30,7 +30,7 @@ export function declaredTravel(
     map.contacts.length ||
     map.ends.length ||
     clip.loop === "repeat" ||
-    !(Math.abs(clip.duration) < Infinity)
+    Math.abs(clip.duration) === Infinity
   )
     return undefined;
   const index = map.carrier === undefined ? 0 : links.findIndex(({ id }) => id === map.carrier);
@@ -47,8 +47,8 @@ export function declaredTravel(
     track &&
     (track.times[0] !== 0 ||
       track.times.at(-1) !== clip.duration ||
-      track.values.some((value) => !(Math.abs(value) < Infinity)) ||
-      track.times.some((value) => !(Math.abs(value) < Infinity)))
+      track.values.some((value) => Math.abs(value) === Infinity) ||
+      track.times.some((value) => Math.abs(value) === Infinity))
   )
     return undefined;
   const posture = link.compare === link.rest.rotation

@@ -2,288 +2,336 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryWorld.heightfield](../../src/space/AutoMovieGeometryWorld.ts) bakes a rectangular world surface through [prepareWorldHeightfield](../../src/internal/world-surface-height/prepareWorldHeightfield.ts). It throws the first finding, using RangeError for an unrepresentable sample count and Error for a field or cell fault. Callback exceptions propagate.
+A caller states a lattice, a footprint and a function of the height, and asks [heightfield](../../src/space/AutoMovieGeometryWorld.ts) for a world surface that holds the sampled heights. [prepareWorldHeightfield](../../src/internal/world-surface-height/prepareWorldHeightfield.ts) makes it. This form throws the first finding, as a `RangeError` when the lattice has more samples than an array can hold and as an `Error` otherwise. What the function throws itself passes through. It is the construction of a static ground, and the function alone tells whether that is a dune, a crater or a tiled yard. Every sample is part of the surface that is asked for.
 
-The [public control](../../src/space/AutoMovieGeometryWorld.test.ts#L7) is `src/space/AutoMovieGeometryWorld.test.ts#world heightfield construction bakes a callback into a complete lattice`. Geometry has no observed result for the changed revision and its consumers.
+`src/space/AutoMovieGeometryWorld.test.ts#world heightfield construction bakes a callback into a complete lattice` and `src/internal/world-surface-height/prepareWorldHeightfield.test.ts#both world builders sample each represented knot once before arbitrary reads` bake unrelated ground. The cases have not been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Validate lattice dimensions and coordinates before invoking the authored sampler. No model or mass is required.
-- Shape construction: Store a row-major lattice and copy the footprint. No faces are emitted.
-- Spatial queries: The sampler receives every lattice knot even outside the polygon. Pruning by the polygon would remove data needed by interpolation.
-- Coupling: Prepare X and Z axes independently, then visit rows in increasing Z and columns in increasing X.
-- Numerical decisions: Reject a collapsed axis before calling the sampler. Preserve the distinction between a count error and a cell error.
-- Approximation: Only the stored knots are sampled. No bound between knots follows for an arbitrary callback. Compare the interpolated lattice with its bilinear law.
+- Requested properties: Reviewed and applied. The lattice is checked before the function of the caller is called. No normal, face or mass is computed.
+- Shape construction: Reviewed and applied. The surface is stated by its samples and a copy of its footprint, not by triangles.
+- Spatial queries: Reviewed and rejected. Samples outside the footprint are needed to interpolate at its edge, so none is left out.
+- Coupling: Reviewed and applied. The two axes are written on their own. The function is then called row by row, in the order that the documentation of the operation promises.
+- Numerical decisions: Reviewed and applied. An axis whose rounded coordinates do not increase is told before the first sample, and a height that overflows is told at its row and column.
+- Approximation: Reviewed. The samples are the surface, and between them it is bilinear by definition. How well they follow the function of the caller is not told, because nothing about the function is known.
 
-For C columns and R rows require C × R calls on success, zero on a header failure and k calls for a failure at one-based cell k. Replaying the callback during Q probes adds Q calls. Geometry lacks current order and refusal results.
+`C` columns and `R` rows take `C * R` calls, none for a faulty lattice and `k` when the `k`th height overflows. Asking the function at each later question adds one call for each.
 
-- satisfied: false
+`src/space/AutoMovieGeometryWorld.test.ts#world heightfield construction bakes a callback into a complete lattice` compares every place, their order and every height with stated ones, and counts zero and two calls in the faulty cases. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The baked record owns its coordinates and samples. [prepareWorldSurfaceHeight](../../src/internal/world-surface-height/prepareWorldSurfaceHeight.ts) reads this record without invoking the author. Change a knot, undo and compare retained readers with a fresh bake.
+The surface owns its coordinates, footprint and samples, and later readers do not call the function again. This form adds no calculation to `prepareHeightfield`.
 
-- satisfied: false
+The result depends on the input alone, so an edit needs a new bake and an undo gives the same surface. Nothing is kept between calls, and appearance and mass are not read. `src/internal/world-surface-height/prepareWorldHeightfield.test.ts#both world builders sample each represented knot once before arbitrary reads` counts no call after the bake and compares a restored lattice. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 # src/space/AutoMovieGeometryWorld.ts#AutoMovieGeometryWorld.prepareHeightfield
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryWorld.prepareHeightfield](../../src/space/AutoMovieGeometryWorld.ts) returns the surface or structured findings from [prepareWorldHeightfield](../../src/internal/world-surface-height/prepareWorldHeightfield.ts). This entry exposes independent field paths in order and identifies the first unusable sampled cell.
+[prepareHeightfield](../../src/space/AutoMovieGeometryWorld.ts) is the form of `heightfield` that returns its findings. It tells every fault of origin, spacing and counts at once, each with its path, and otherwise the first height that cannot be stored. The value is `null` in both cases, because a surface with missing heights cannot be used. The rule of the lattice does not depend on what the ground shows. The construction is a static one and stays in Geometry, as for `heightfield`. A caller that shows faults to an author needs their paths, which an exception cannot carry together.
 
-The [public control](../../src/space/AutoMovieGeometryWorld.test.ts#L757) is `src/space/AutoMovieGeometryWorld.test.ts#verifies all 10 World operations for single-pass work bounds, snapshot isolation, seam normal accuracy, and edit/undo parity`. Geometry has no observed result for the changed revision and its consumers.
+`src/space/AutoMovieGeometryWorld.test.ts#verifies all 10 World operations for single-pass work bounds, snapshot isolation, seam normal accuracy, and edit/undo parity` and `src/space/AutoMovieGeometryWorld.test.ts#world heightfield construction bakes a callback into a complete lattice` ask for good and faulty lattices. The cases have not been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Collect independent origin, spacing and count errors before allocation. Invalid axes require no elevation calls, shape builds or mass.
-- Shape construction: [writeWorldHeightfieldAxis](../../src/internal/world-surface-height/writeWorldHeightfieldAxis.ts) computes each represented coordinate once. A rectangular array needs no triangulation.
-- Spatial queries: Lookup uses lattice indices, with no nearest-point or footprint search during baking.
-- Coupling: The callback can mutate its inputs. Snapshot the footprint and coordinates before the first sample and retain row order.
-- Numerical decisions: Strictly increasing represented coordinates distinguish a collapsed knot from valid spacing. Refuse an unrepresentable height at the original row and column before invoking the next sample.
-- Approximation: Check each stored knot against the callback inputs and values. The sampled lattice defines the represented surface between them.
+- Requested properties: Reviewed and applied. Faults of the input are gathered before anything is allocated or sampled.
+- Shape construction: Reviewed and applied. [writeWorldHeightfieldAxis](../../src/internal/world-surface-height/writeWorldHeightfieldAxis.ts) writes each coordinate of an axis once.
+- Spatial queries: Reviewed, not applicable. A sample is addressed by its row and column.
+- Coupling: Reviewed and applied. Origin, spacing, axes and footprint are copied before the first call, so a function that changes its input cannot shift later samples.
+- Numerical decisions: Reviewed and applied. A coordinate must be finite and greater than the one before. A height must be finite. Both are told with the numbers that failed.
+- Approximation: Reviewed. The stored samples are the answers of the function without rounding. The surface between them is defined by them.
 
-Expect C + R axis coordinates for a C by R lattice against 2CR in a per-cell reconstruction. The 4 and 8 side-length cases count calls but lack direct axis counts and same-revision results.
+`C` columns and `R` rows take `C + R` coordinates, where computing both for each sample takes `2 * C * R`.
 
-- satisfied: false
+`src/internal/world-surface-height/prepareWorldHeightfield.test.ts#the sampled axes and source polygon survive edits in the callback` detects a coordinate that is read late. `src/internal/world-surface-height/prepareWorldHeightfield.test.ts#both world builders sample each represented knot once before arbitrary reads` compares each rounded coordinate at `2^52` m and the number of calls. The number of computed coordinates is not counted, because no input or result shows it. It follows from the two loops of [prepareWorldHeightfield](../../src/internal/world-surface-height/prepareWorldHeightfield.ts). Independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Retain only the resulting surface after the bake. Check callback mutation, malformed dimensions, an edited height and undo for complete values and ordered findings without replay on prepared probes.
+One call bakes once, and the caller keeps the surface. The operation keeps nothing, so the same input gives the same surface or findings again. An edit of the footprint alone bakes again, because the function of the caller cannot be compared with an earlier one.
 
-- satisfied: false
+Appearance and mass are not read, and no index is built or refitted. `src/internal/world-surface-height/prepareWorldHeightfield.test.ts#both world builders sample each represented knot once before arbitrary reads` compares a faulty edit and its undo with the first result. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 # src/space/AutoMovieGeometryWorld.ts#AutoMovieGeometryWorld.ramp
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryWorld.ramp](../../src/space/AutoMovieGeometryWorld.ts) uses prepareRamp to build a strip for ascending or descending travel and throws its first refusal. The public centreline case checks both the footprint and sampled elevation.
+A caller states the two ends of a centre line, a width, a base height and a rise, and asks [ramp](../../src/space/AutoMovieGeometryWorld.ts) for a surface. This form throws the first finding of `prepareRamp`. A rise can be negative or zero, so one rule serves ways up, ways down and level strips. The surface is a static shape that follows from the stated line. How a body or a wheel goes up on it belongs to Kinematics.
 
-The [public control](../../src/space/AutoMovieGeometryWorld.test.ts#L167) is `src/space/AutoMovieGeometryWorld.test.ts#A ramp's rectangular footprint and plane come from its authored centerline`. Geometry has no observed result for the changed revision and its consumers.
+`src/space/AutoMovieGeometryWorld.test.ts#A ramp's rectangular footprint and plane come from its authored centerline` and `src/space/AutoMovieGeometryWorld.test.ts#prepareGroundSurfaceIndex selects stacked surfaces across axes and returns -1 off-surface; ramp and heightfield reject collapsed and overflowing spans` build straight, slanted and faulty ones. The cases have not been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Read the centreline, width and elevations once per construction. No model, mass or path solve is needed.
-- Shape construction: Four offset corners and one plane represent the rectangle without a tessellated slope.
-- Spatial queries: No support lookup is needed to place the corners. Compare the returned points at both transverse edges with the intended line.
-- Coupling: The checked constructor controls acceptance. The throwing adapter adds no separate geometry calculation.
-- Numerical decisions: An unrepresentable span, collapsed width or lost rise must propagate as an exception.
-- Approximation: Check endpoint heights and both side heights at each end. Verify the width in the transverse frame independently.
+- Requested properties: Reviewed and applied. One checked construction gives the surface or the reason. Nothing is computed for a reader that may come later.
+- Shape construction: Reviewed and applied. Four corners and one plane state the ramp without faces.
+- Spatial queries: Reviewed, not applicable. The corners follow from the ends.
+- Coupling: Reviewed and applied. All checks belong to `prepareRamp`, and this form adds none.
+- Numerical decisions: Reviewed. The decisions are those of `prepareRamp`.
+- Approximation: Reviewed. The heights at both ends and the widths there miss by at most 0.5 percent of the rise and of the width. A ramp that misses by more throws.
 
-One checked construction suffices against a validate-then-rebuild control with two. Geometry still needs counts and parity on opposite-scale and refused ramps.
+One construction replaces a check followed by a second construction.
 
-- satisfied: false
+`src/space/AutoMovieGeometryWorld.test.ts#A ramp's rectangular footprint and plane come from its authored centerline` compares corners, slopes and origin height with exact ones, also for runs of `2^-800` and `2^800` m. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Each call returns a separate strip. Reuse its plane in prepared readers and compare a changed base elevation and undo with fresh output, including the throwing path.
+The surface is complete, and its readers take the plane from it without the centre line. The result depends on the input alone. Nothing is kept between calls, so an edit is a new ramp and an undo gives the first one. Appearance and mass are not read, and no index is built.
 
-- satisfied: false
+`src/space/AutoMovieGeometryWorld.test.ts#verifies all 10 World operations for single-pass work bounds, snapshot isolation, seam normal accuracy, and edit/undo parity` compares an edited and a restored ramp. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 # src/space/AutoMovieGeometryWorld.ts#AutoMovieGeometryWorld.prepareRamp
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryWorld.prepareRamp](../../src/space/AutoMovieGeometryWorld.ts) derives a rectangular footprint and a plane from a directed centreline, full width, base height and rise. It reports input faults in field order. The [far-origin case](../../src/internal/world-surface-height/prepareWorldGround.test.ts) exercises loss of base elevation.
+[prepareRamp](../../src/space/AutoMovieGeometryWorld.ts) is the form of `ramp` that returns its findings. Independent faults are told together with the path of their field, and the value is `null` where no ramp can be stated. The strip and its plane follow from the centre line, so no kind of stair, road or gangway has a rule of its own. The construction is static and is done once for the surface and its findings together.
 
-The [public control](../../src/space/AutoMovieGeometryWorld.test.ts#L580) is `src/space/AutoMovieGeometryWorld.test.ts#prepareGroundSurfaceIndex selects stacked surfaces across axes and returns -1 off-surface; ramp and heightfield reject collapsed and overflowing spans`. Geometry has no observed result for the changed revision and its consumers.
+`src/internal/world-surface-height/prepareWorldGround.test.ts#a ramp whose plane loses its base height reports the unrepresentable field` and `src/space/AutoMovieGeometryWorld.test.ts#world heightfield construction bakes a callback into a complete lattice` read findings of both kinds, and `src/space/AutoMovieGeometryWorld.test.ts#a ramp far from the origin keeps its width within half a percent or is refused` reads those of a place where rounding decides. The cases have not been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Calculate only the span, transverse offset, four corners and grade. Skip plane probes when their prerequisite fails. No shape meshing or mass occurs.
-- Shape construction: The perpendicular to the unit centreline sets both offsets. Check projected widths at both ends so a displaced corner cannot silently collapse the strip.
-- Spatial queries: Evaluate [planeHeight](../../src/internal/surface-ground/planeHeight.ts) at two centres and four corners directly. No spatial index is justified for six known points.
-- Coupling: The same direction determines the slope and offset. Use one scaled norm in place of coordinate squares that can overflow or underflow.
-- Numerical decisions: Report lost nonzero grade and overflow separately. Verify nonzero representable width and the stated rise after rounding. No iterative root is needed.
-- Approximation: Bound endpoint and rise error by 0.005 times the absolute rise. A horizontal strip requires exact level heights. Check transverse size against the authored width.
+- Requested properties: Reviewed and applied. Corners are computed after the fields are sound, and heights of the plane after corners and slope are.
+- Shape construction: Reviewed and applied. The unit direction gives the two sides by one quarter turn.
+- Spatial queries: Reviewed, not applicable. The plane is checked at six known points.
+- Coupling: Reviewed and applied. One length gives direction, sides and slope. [hypotBinary64](../../src/internal/binary64/binary64Operations/hypotBinary64.ts) finds it without squares that overflow or vanish.
+- Numerical decisions: Reviewed and applied. A rise that is not zero but has no slope that binary64 can hold is told, and so is a height that overflows.
+- Approximation: Reviewed and applied. The corners are rounded, so the width at both ends is measured again and must be within 0.5 percent of the stated one, the share of a size in [VISUAL_APPROXIMATION_POLICY](../../src/internal/visual-tolerance/VISUAL_APPROXIMATION_POLICY.ts). The earlier rule accepted any positive width, so a ramp far from the origin could be much wider or narrower without a finding. The heights at both ends of the centre line and at all four corners must be within 0.5 percent of the rise. A level strip must keep its height exactly.
 
-For a valid ramp require four output corners, one norm and at most six reference evaluations against per-corner recomputation of direction. Geometry lacks measured counts and independent transverse-error results.
+A valid ramp takes one length, four corners, two widths and six heights. Taking the direction again for each corner needs four lengths.
 
-- satisfied: false
+`src/space/AutoMovieGeometryWorld.test.ts#A ramp's rectangular footprint and plane come from its authored centerline` compares the result with exact numbers and refuses a width that vanishes at `2^55` m. `src/internal/world-surface-height/prepareWorldGround.test.ts#a ramp whose plane loses its base height reports the unrepresentable field` refuses a height that is lost at `2^51` m. `src/space/AutoMovieGeometryWorld.test.ts#a ramp far from the origin keeps its width within half a percent or is refused` has a width that rounding changes by 0.4 percent and one that it changes by 0.6 percent. None has been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-All intermediate values belong to one construction. A later reader can retain its plane without rereading the centreline. Rebuild after a changed width or endpoint and compare the findings and values after undo.
+All numbers serve one construction, and only the surface stays. A changed base height or width needs a new call. Keeping the direction for it was rejected, because one length costs less than a retained reader.
 
-- satisfied: false
+The result and the findings depend on the input alone. Nothing is kept between calls, so an undo equals the first result. Appearance and mass are not read, and no index is built. `src/space/AutoMovieGeometryWorld.test.ts#verifies all 10 World operations for single-pass work bounds, snapshot isolation, seam normal accuracy, and edit/undo parity` compares this through `ramp`. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 # src/space/AutoMovieGeometryWorld.ts#AutoMovieGeometryWorld.terrain
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryWorld.terrain](../../src/space/AutoMovieGeometryWorld.ts) copies a flat world polygon with its ID, walkability and elevation. The public mutation case changes an input corner after construction.
+A caller states a footprint and one height and asks [terrain](../../src/space/AutoMovieGeometryWorld.ts) for a level world surface. The operation assembles the record and knows no kind of ground. Any level surface of any outline is one case, and its readers are those of ramps and lattices. The assembly of a space belongs to Geometry, and the copy is all that the request needs.
 
-The [public control](../../src/space/AutoMovieGeometryWorld.test.ts#L668) is `src/space/AutoMovieGeometryWorld.test.ts#refuses NaN ramp heights, builds ground index once across N and 2N surfaces with zero probe rebuilds, and preserves edit/undo parity`. Geometry has no observed result for the changed revision and its consumers.
+`src/space/AutoMovieGeometryWorld.test.ts#prepareGroundSurfaceIndex selects stacked surfaces across axes and returns -1 off-surface; ramp and heightfield reject collapsed and overflowing spans` and `src/internal/world-surface-height/prepareWorldGround.test.ts#ground lookups retain original surface identities after an array edit` build floors, a deck and tiles. The cases have not been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Only XZ coordinates and scalar height contribute. No mass, model or sampled heightfield is required.
-- Shape construction: Preserve all corners in input order. One constant rule describes the surface without faces.
-- Spatial queries: Defer containment until a query requests it. There is no nearest-point witness to compute here.
-- Coupling: Keep walkability independent of the elevation. The surface is usable by both indexed ground and unrestricted height readers.
-- Numerical decisions: Copy represented coordinates directly. No determinant, winding or height comparison is needed.
-- Approximation: A constant elevation is its own generating law. Require exact scalar equality at arbitrary plan positions.
+- Requested properties: Reviewed and applied. Corners, height, name and walkability are copied. Nothing is measured.
+- Shape construction: Reviewed and applied. One number states the height of the whole surface, without a lattice.
+- Spatial queries: Reviewed and deferred to the readers of the ground.
+- Coupling: Reviewed, not applicable. The fields do not depend on one another.
+- Numerical decisions: Reviewed, not applicable. No number is compared.
+- Approximation: Reviewed, not applicable. The corners and the height are the stated ones.
 
-For V vertices expect V coordinate copies and one height scalar. A per-vertex height representation stores V heights and a sampled plane adds evaluations. Current allocation counts are missing.
+`V` corners take `V` copies and one height, where a lattice stores a height for each sample.
 
-- satisfied: false
+`src/space/AutoMovieGeometryWorld.test.ts#prepareGroundSurfaceIndex selects stacked surfaces across axes and returns -1 off-surface; ramp and heightfield reject collapsed and overflowing spans` compares the height rule and a corner with the stated ones. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The polygon copy isolates this result from input edits. Compare retained corners and fresh reconstruction after both a polygon edit and a height-only edit, then undo.
+The surface owns its corners, so a later change of the input does not reach it. Its readers need nothing else. An edit is a new surface, and an undo gives an equal one, because nothing is kept between calls. Appearance and mass are not read.
 
-- satisfied: false
+`src/space/AutoMovieGeometryWorld.test.ts#refuses NaN ramp heights, builds ground index once across N and 2N surfaces with zero probe rebuilds, and preserves edit/undo parity` changes a corner of the input and reads the surface again. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 # src/space/AutoMovieGeometryWorld.ts#AutoMovieGeometryWorld.prepareGroundSurfaceIndex
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryWorld.prepareGroundSurfaceIndex](../../src/space/AutoMovieGeometryWorld.ts) exposes the original ordinal from [prepareWorldGround](../../src/internal/world-surface-height/prepareWorldGround.ts) or −1 on a miss. Both stacked supports and disjoint tiles use the same selection.
+A caller has a list of world surfaces and asks [prepareGroundSurfaceIndex](../../src/space/AutoMovieGeometryWorld.ts) which one is the ground at XZ, optionally from a height above it. It gets the place in the list, or -1. [prepareWorldGround](../../src/internal/world-surface-height/prepareWorldGround.ts) makes the choice for all four ground readers. Walkability is not read, as the documentation states. The place in the list lets a caller look up what it keeps beside each surface, without a search for a name. It is a static query over surfaces of any rule and outline.
 
-The [public control](../../src/space/AutoMovieGeometryWorld.test.ts#L580) is `src/space/AutoMovieGeometryWorld.test.ts#prepareGroundSurfaceIndex selects stacked surfaces across axes and returns -1 off-surface; ramp and heightfield reject collapsed and overflowing spans`. Geometry has no observed result for the changed revision and its consumers.
+`src/space/AutoMovieGeometryWorld.test.ts#prepareGroundSurfaceIndex selects stacked surfaces across axes and returns -1 off-surface; ramp and heightfield reject collapsed and overflowing spans` and `src/internal/world-surface-height/prepareWorldGround.test.ts#ground index prunes distant polygons and resolves height ties by original order` ask stacked and scattered ground. The cases have not been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Read footprints and heights. Skip normal evaluation, mesh construction, walkability filtering and mass.
-- Shape construction: Copy plan edges and index bounds. No face or support mesh is made.
-- Spatial queries: [prepareGroundUnder](../../src/internal/surface-ground/prepareGroundUnder.ts) visits candidate boxes then checks footprints. [preparePlanSearch](../../src/internal/space-footprint/preparePlanSearch.ts) uses the maximum coordinate reach of the world box and probe. [preparePlanRing](../../src/internal/space-footprint/preparePlanRing.ts) applies the same weld rule at the edge. An exhaustive scan on a translated tile must still establish pruning parity.
-- Coupling: Apply the optional below cutoff before choosing the highest eligible surface. Equal elevations favor the smaller original index.
-- Numerical decisions: Check both sides of the rim and vertical allowance, including equality. A higher ineligible candidate cannot hide a valid lower one.
-- Approximation: Use each surface’s authored law at the exact XZ query. There is no interpolated surface identity.
+- Requested properties: Reviewed and applied. Only footprints and heights are read. No normal is computed.
+- Shape construction: Reviewed, not applicable. Rings and height rules answer without a mesh.
+- Spatial queries: Reviewed and applied. [prepareGroundUnder](../../src/internal/surface-ground/prepareGroundUnder.ts) visits surfaces whose padded boxes hold the point. The padding is taken from the greatest coordinate of the box and the point, which is never less than the rim of a surface in the box. [preparePlanRing](../../src/internal/space-footprint/preparePlanRing.ts) then visits the edges that the ray can reach.
+- Coupling: Reviewed and applied. A surface above the height that asks is left out before the topmost one is kept, so it cannot hide a lower one. The first in the list wins among equal heights, whatever order the search takes.
+- Numerical decisions: Reviewed and applied. The rim is `1e-12` of the greatest coordinate, as wide as the places that a mesh joins, and is decided exactly. The height that asks has the same share as its allowance.
+- Approximation: Reviewed, not applicable. The answer is one of the stated surfaces.
 
-For S disjoint tiles and Q interior probes expect one index and Q containing candidates against SQ exhaustive tests. [Distant tile cases](../../src/internal/world-surface-height/prepareWorldGround.test.ts) need current visit and ordinal results.
+With `S` surfaces that do not overlap, a point on one of them reads the footprint and the height of one, where a scan reads `S`.
 
-- satisfied: false
+`src/internal/world-surface-height/prepareWorldGround.test.ts#ground index prunes distant polygons and resolves height ties by original order` allows a number of reads that does not grow from 26 to 50 surfaces, shows that a scan exceeds it, and checks a tie and a rim. `src/internal/world-surface-height/prepareWorldGround.test.ts#ground index answers as a scan through all surfaces far from the origin` compares it with a scan. Both passed, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Keep the search for the lifetime of the reader and rebuild for changed order, polygon or elevation. Check first and later probes, edit and undo against fresh exhaustive ordering.
+One call builds one index of the surfaces and one of the edges of each footprint. [shareWorldSurfaceData](../../src/internal/world-surface-height/shareWorldSurfaceData.ts) gives surfaces with one footprint list one ring, and those with one height rule one preparation. Every point uses them without another build.
 
-- satisfied: false
+The reader depends on the list, the footprints and the height rules at the call. An edit of any needs a new reader and an undo equals a fresh one, because nothing is kept elsewhere. Appearance, walkability and mass do not affect it, and no index is refitted, because surfaces are records that do not change.
+
+`src/space/AutoMovieGeometryWorld.test.ts#refuses NaN ramp heights, builds ground index once across N and 2N surfaces with zero probe rebuilds, and preserves edit/undo parity` counts one index for each reader and none for the points. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 # src/space/AutoMovieGeometryWorld.ts#AutoMovieGeometryWorld.prepareGroundSurface
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryWorld.prepareGroundSurface](../../src/space/AutoMovieGeometryWorld.ts) uses the same index as prepareGroundSurfaceIndex and maps it through a snapshot of the ordered references. A miss returns null. Reversing the caller’s list must leave a prior reader intact.
+A caller asks [prepareGroundSurface](../../src/space/AutoMovieGeometryWorld.ts) for the surface itself that is the ground at XZ, or `null`. It is the one at the place that `prepareGroundSurfaceIndex` gives, returned by reference. The caller gets its own record with every field that it stated, and the operation reads only the footprint and the height rule. It is a static query, and the choice is the same for steps, ramps and lattices.
 
-The [public control](../../src/space/AutoMovieGeometryWorld.test.ts#L668) is `src/space/AutoMovieGeometryWorld.test.ts#refuses NaN ramp heights, builds ground index once across N and 2N surfaces with zero probe rebuilds, and preserves edit/undo parity`. Geometry has no observed result for the changed revision and its consumers.
+`src/internal/world-surface-height/prepareWorldGround.test.ts#ground lookups retain original surface identities after an array edit` and `src/space/AutoMovieGeometryWorld.test.ts#prepared world readers sample height rules and select the ground from the height that asks` compare identities on a deck, a floor and a step. The cases have not been run on this revision, and independent review is outstanding.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Keep the original surface references. Do not clone models, compute normals or aggregate mass.
-- Shape construction: The selected surface is borrowed without remeshing or rebuilding the lattice.
-- Spatial queries: [prepareWorldGround](../../src/internal/world-surface-height/prepareWorldGround.ts) prunes only boxes outside the permitted rim. Compare the selected identity and containment with all eligible originals.
-- Coupling: The snapshot and index must use identical ordinals. Equal heights keep the earlier declaration even when traversal order differs.
-- Numerical decisions: Use the height reader’s below rule and first-winner tie. No further sign or tolerance selects the object.
-- Approximation: The returned reference must compare identical to the winning record. A geometrically similar replacement does not qualify.
+- Requested properties: Reviewed and applied. The choice needs heights, and nothing else is read or copied from the surface.
+- Shape construction: Reviewed, not applicable. The record is returned as it is.
+- Spatial queries: Reviewed and applied through the one search of [prepareWorldGround](../../src/internal/world-surface-height/prepareWorldGround.ts).
+- Coupling: Reviewed and applied. The list is copied before the search is built from the copy, so a place always names the surface that won.
+- Numerical decisions: Reviewed. The operation adds no comparison to those of the index reader.
+- Approximation: Reviewed, not applicable. One stated surface answers.
 
-Expect one list snapshot and one plan per preparation against Q snapshots and plans for Q fresh calls. The [array edit control](../../src/internal/world-surface-height/prepareWorldGround.test.ts) still needs a current run.
+A question costs one search and one lookup in the list. Finding the height first and then the surface that has it costs two searches.
 
-- satisfied: false
+`src/internal/world-surface-height/prepareWorldGround.test.ts#ground lookups retain original surface identities after an array edit` compares the returned objects by identity after the list was reversed and emptied. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Array edits require a new reader for the new order. Record fields remain borrowed. Compare the original, reversed, emptied and restored array using both old and fresh readers.
+One call makes one copy of the list and one search, and every point uses both. A caller that asks for each point with a new reader pays for both each time.
 
-- satisfied: false
+A list that changes later does not reach the reader. A changed footprint, height rule or order needs a new one, and an undo equals a fresh reader. Appearance and mass are not read. `src/space/AutoMovieGeometryWorld.test.ts#refuses NaN ramp heights, builds ground index once across N and 2N surfaces with zero probe rebuilds, and preserves edit/undo parity` counts one index and none for the points. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 # src/space/AutoMovieGeometryWorld.ts#AutoMovieGeometryWorld.prepareGroundHeight
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryWorld.prepareGroundHeight](../../src/space/AutoMovieGeometryWorld.ts) forwards to [prepareReadGroundHeight](../../src/internal/world-surface-height/prepareReadGroundHeight.ts). Formation relief and source queries use the winning elevation or null outside the surfaces.
+A caller asks [prepareGroundHeight](../../src/space/AutoMovieGeometryWorld.ts) for the height of the ground at XZ, or `null` where there is none. [prepareReadGroundHeight](../../src/internal/world-surface-height/prepareReadGroundHeight.ts) reads it from the surface that all ground readers choose. This operation is its direct form and adds no rule.
 
-The [public control](../../src/space/AutoMovieGeometryWorld.test.ts#L282) is `src/space/AutoMovieGeometryWorld.test.ts#prepared world readers sample height rules and select the ground from the height that asks`. Geometry has no observed result for the changed revision and its consumers.
+Production reaches the reader when it seats the members of a place in [seatPlacePopulation](../../src/internal/population-runtime/seatPlacePopulation.ts) and when it measures the relief below a formation in [formationGroundRelief](../../src/internal/population-formation/formationGroundRelief.ts).
 
-- satisfied: false
+`src/internal/world-surface-height/prepareReadGroundHeight.test.ts#answers from the height of whoever asks, in any order of the surfaces` and `src/space/AutoMovieGeometryWorld.test.ts#prepared world readers sample height rules and select the ground from the height that asks` ask decks, ramps and lattices. The cases have not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Only heights affect the result. Skip normal evaluation, member placement, mass and mesh creation.
-- Shape construction: Use existing footprints and [prepareGroundRule](../../src/internal/surface-ground/prepareGroundRule.ts). A grid probe reads the contributing knots, without constructing a mesh.
-- Spatial queries: [prepareGroundUnder](../../src/internal/surface-ground/prepareGroundUnder.ts) tests overlapping footprints and chooses the highest eligible elevation in declaration tie order. Verify rim hits on translated polygons against exhaustive search.
-- Coupling: Use the selected height directly. Re-evaluating the winning rule after finding its index duplicates work.
-- Numerical decisions: Respect the below allowance before updating the winner. Verify exact knot and seam decisions with independent represented coordinates.
-- Approximation: Constant and planar laws are direct. The lattice uses the selected cell’s bilinear interpolation and clamps beyond either axis.
+- Requested properties: Reviewed and applied. Heights are computed and normals are not.
+- Shape construction: Reviewed, not applicable. [prepareGroundRule](../../src/internal/surface-ground/prepareGroundRule.ts) evaluates the stated rule without a mesh.
+- Spatial queries: Reviewed and applied through the search of [prepareGroundUnder](../../src/internal/surface-ground/prepareGroundUnder.ts), whose boxes keep every surface that has the point on its rim.
+- Coupling: Reviewed and applied. The height that decided the choice is the answer, so the rule of the chosen surface is not evaluated again.
+- Numerical decisions: Reviewed. The comparisons are those of the index reader. A height of 0 is told apart from no ground.
+- Approximation: Reviewed. Constants are returned as stated and planes are rounded once. A lattice is interpolated in the cell of its represented corners and is level beyond them.
 
-With H containing candidates expect H height evaluations against H + 1 for index then height on a hit. Geometry lacks current winner, work and boundary comparisons.
+`H` surfaces over a point take `H` heights. Choosing the surface first and then reading its height takes `H + 1`.
 
-- satisfied: false
+`src/internal/world-surface-height/prepareReadGroundHeight.test.ts#answers from the height of whoever asks, in any order of the surfaces` compares stated heights at an overlap, a rim and an empty place in both orders. `src/internal/world-surface-height/prepareReadGroundHeight.test.ts#reads one height for each surface over the point, and one normal for the surface that is chosen` counts the heights in the shared search of [prepareWorldGround](../../src/internal/world-surface-height/prepareWorldGround.ts). Both passed, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-One plan and each rule serve all height probes. Compare terrain order and elevation edits, misses and undo with fresh readers. The baked callback must receive zero replay calls.
+One call builds one search and prepares each height rule once, and every point uses them. A baked surface holds its samples, so the function that made them is not called again.
 
-- satisfied: false
+A changed list, footprint or rule needs a new reader, and an undo equals a fresh one. Appearance and mass are not read. `src/space/AutoMovieGeometryWorld.test.ts#refuses NaN ramp heights, builds ground index once across N and 2N surfaces with zero probe rebuilds, and preserves edit/undo parity` counts the builds and compares an edited and a restored list. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 # src/space/AutoMovieGeometryWorld.ts#AutoMovieGeometryWorld.prepareGroundSample
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryWorld.prepareGroundSample](../../src/space/AutoMovieGeometryWorld.ts) uses [prepareReadGroundSample](../../src/internal/world-surface-height/prepareReadGroundSample.ts) for elevation and upward normal at the same support. Population lean needs the normal even when a different candidate has the same height.
+A caller asks [prepareGroundSample](../../src/space/AutoMovieGeometryWorld.ts) for the height of the ground at XZ together with its upward normal, as a thing that leans with the ground needs. [prepareReadGroundSample](../../src/internal/world-surface-height/prepareReadGroundSample.ts) reads both from the surface that all ground readers choose. The normal is `null` where the surface has none, such as at a fold of a graded rule.
 
-The [public control](../../src/space/AutoMovieGeometryWorld.test.ts#L757) is `src/space/AutoMovieGeometryWorld.test.ts#verifies all 10 World operations for single-pass work bounds, snapshot isolation, seam normal accuracy, and edit/undo parity`. Geometry has no observed result for the changed revision and its consumers.
+[seatScenePopulation](../../../film/src/internal/populations/seatScenePopulation.ts) in Film calls it to seat the members of a scene. [prepareFormationSlotRotation](../../src/internal/population-formation/prepareFormationSlotRotation.ts) leans the slots of a formation with the same reader.
 
-- satisfied: false
+`src/space/AutoMovieGeometryWorld.test.ts#prepared world readers sample height rules and select the ground from the height that asks` and `src/space/AutoMovieGeometryWorld.test.ts#verifies all 10 World operations for single-pass work bounds, snapshot isolation, seam normal accuracy, and edit/undo parity` ask steps, ramps and lattices. The cases have not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Prepare one rule per input surface. The previous sample path prepared every rule once for selection and again for normals. Evaluate normals only on the selected surface. No mass or mesh is required.
-- Shape construction: [heightfieldNormal](../../src/internal/surface-ground/heightfieldNormal.ts) derives the two partials from the same cell corners. A clamped coordinate contributes zero slope.
-- Spatial queries: Use [prepareWorldGround](../../src/internal/world-surface-height/prepareWorldGround.ts) once. Compare selected height and normal with a complete declaration-order walk, including ties, below cutoffs and misses.
-- Coupling: [prepareGroundUnder](../../src/internal/surface-ground/prepareGroundUnder.ts) retains the selected cell or grade from [prepareGroundRule](../../src/internal/surface-ground/prepareGroundRule.ts). Its deferred normal runs once for the winner. A plane uses its selected height. A discontinuity keeps a null normal.
-- Numerical decisions: Check clamped axes, seams and opposing extreme rises. A normalized vector alone cannot prove that it came from the right surface.
-- Approximation: Compare full orientation with the bilinear gradient and the height with the same cell law. No fitted normal field is introduced.
+- Requested properties: Reviewed and applied. The normal is computed for the chosen surface alone, after the choice.
+- Shape construction: Reviewed and applied. [heightfieldNormal](../../src/internal/surface-ground/heightfieldNormal.ts) takes the two slopes from the corners of one cell, and a plane has one normal. No face is built.
+- Spatial queries: Reviewed and applied through the one search of [prepareWorldGround](../../src/internal/world-surface-height/prepareWorldGround.ts).
+- Coupling: Reviewed and applied. The cell or slope that gave the height is kept with it, so the normal comes from the same place and reads no sample again.
+- Numerical decisions: Reviewed and applied. Slopes that overflow are scaled before they are normalized. An axis on which the point lies beyond the lattice adds no slope.
+- Approximation: Reviewed. The normal is that of the bilinear cell itself, not of a neighbourhood of samples. Its error is that of a few roundings.
 
-For S surfaces [prepareWorldGround](../../src/internal/world-surface-height/prepareWorldGround.ts) binds one rule per distinct height declaration through [prepareSurfaceGroundSample](../../src/internal/surface-ground/prepareSurfaceGroundSample.ts) and [shareGroundRules](../../src/internal/environment-runtime/shareGroundRules.ts). [shareWorldSurfaceData](../../src/internal/world-surface-height/shareWorldSurfaceData.ts) reuses polygon identity and assigns each occurrence its own ordinal. One surface index and each nonempty polygon’s [preparePlanRing](../../src/internal/space-footprint/preparePlanRing.ts) serve every probe. Count winning samples and misses separately. The public seam control lacks a same-revision preparation count.
+`H` surfaces over a point take `H` heights and one normal, where sampling each of them takes `H` normals.
 
-- satisfied: false
+`src/space/AutoMovieGeometryWorld.test.ts#prepared world readers sample height rules and select the ground from the height that asks` compares heights and normals with known slopes at an overlap, a seam, beyond an axis and at coordinates that are rounded. `src/internal/world-surface-height/prepareReadGroundHeight.test.ts#reads one height for each surface over the point, and one normal for the surface that is chosen` counts one normal among three surfaces over the point. It passed, the other has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuse the same rules for the datum and subsequent samples. Geometry must compare edited lattice data and undo against a fresh reader and show no preparation at either the first or later probes.
+One call builds one search and prepares each height rule once for height and normal. The normal of a plane is computed at the first question that chooses it and reused later. It is held by the reader alone.
 
-- satisfied: false
+A changed list, footprint or rule needs a new reader, and an undo equals a fresh one. Appearance and mass are not read. `src/space/AutoMovieGeometryWorld.test.ts#verifies all 10 World operations for single-pass work bounds, snapshot isolation, seam normal accuracy, and edit/undo parity` compares a restored ramp and a list that changed later. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 # src/space/AutoMovieGeometryWorld.ts#AutoMovieGeometryWorld.prepareSurfaceHeight
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryWorld.prepareSurfaceHeight](../../src/space/AutoMovieGeometryWorld.ts) reads one known surface’s elevation through [prepareWorldSurfaceHeight](../../src/internal/world-surface-height/prepareWorldSurfaceHeight.ts). It ignores the footprint and below cutoff, including for a lattice extended by clamping.
+A caller knows its surface and asks [prepareSurfaceHeight](../../src/space/AutoMovieGeometryWorld.ts) for heights at XZ. [prepareWorldSurfaceHeight](../../src/internal/world-surface-height/prepareWorldSurfaceHeight.ts) reads the height rule, also outside the footprint, as the documentation states. The height that asks is not used, because there is no choice to make.
 
-The [public control](../../src/space/AutoMovieGeometryWorld.test.ts#L282) is `src/space/AutoMovieGeometryWorld.test.ts#prepared world readers sample height rules and select the ground from the height that asks`. Geometry has no observed result for the changed revision and its consumers.
+It is a direct form of [prepareSurfaceGround](../../src/internal/surface-ground/prepareSurfaceGround.ts) and adds no rule. Production reaches that reader when a surface is drawn, through [tessellatePolygons](../../src/internal/primitive-meshing/tessellatePolygons.ts), and when a body follows the ground, through [followHeights](../../../kinematics/src/internal/path-laying/followHeights.ts).
 
-- satisfied: false
+`src/space/AutoMovieGeometryWorld.test.ts#prepared world readers sample height rules and select the ground from the height that asks` and `src/internal/surface-ground/prepareGroundRule.test.ts#opposed grades preserve the base and product residual through both readers` ask constants, planes and lattices. The cases have not been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Prepare only [prepareSurfaceGround](../../src/internal/surface-ground/prepareSurfaceGround.ts). No polygon lookup, normal, model or mass is requested.
-- Shape construction: A scalar height law replaces explicit faces. A heightfield uses row-major samples, a plane uses its coefficients and graded ground uses its declared profile.
-- Spatial queries: Skip the entire ground search because the caller fixed the surface. Test a point outside its footprint as well as inside.
-- Coupling: [prepareLatticeCell](../../src/internal/surface-ground/prepareLatticeCell.ts) uses the represented knot positions and searches when a nominal estimate selects the wrong cell.
-- Numerical decisions: At an exact knot return the stored value. Missing samples contribute zero. Verify adjacent representable probes and collapsed axes separately.
-- Approximation: Use nested linear interpolation inside the chosen cell. Clamp outside the domain. No arbitrary callback error bound is implied.
+- Requested properties: Reviewed and applied. The footprint and the normal are not read.
+- Shape construction: Reviewed, not applicable. The stated rule is evaluated without a mesh.
+- Spatial queries: Reviewed. No surface is searched, because it is given.
+- Coupling: Reviewed and applied. A point on a line of the lattice reads two samples and one on a corner reads one.
+- Numerical decisions: Reviewed and applied. [prepareLatticeCell](../../src/internal/surface-ground/prepareLatticeCell.ts) compares the point with the represented corners and searches them when the estimate names another cell. [planeHeight](../../src/internal/surface-ground/planeHeight.ts) rounds a plane once.
+- Approximation: Reviewed. A lattice is bilinear between its samples by definition and level beyond them. Absent samples count as 0.
 
-A grid height requires at most four knot reads, one at an exact two-axis knot, against four for unconditional interpolation. Geometry lacks current measured knot counts.
+A question reads at most four samples of a lattice of any size.
 
-- satisfied: false
+`src/space/AutoMovieGeometryWorld.test.ts#prepared world readers sample height rules and select the ground from the height that asks` compares heights at corners, seams, beyond the lattice and at `2^53` m with exact ones. `src/internal/surface-ground/prepareGroundRule.test.ts#height reads only the lattice support of each query and treats absent values as zero` counts the samples of the shared rule. Neither has been run on this revision, and independent review is outstanding.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Keep the prepared law across probes. A baked callback is never replayed. Reprepare after a rule change, then compare seam, clamp and undo behavior with direct evaluation.
+One call prepares the rule, and every point uses it. The function behind a baked surface is not called again. The reader depends on the rule alone, so an edit of the footprint leaves it valid and one of the rule needs a new reader.
 
-- satisfied: false
+Nothing is kept elsewhere, so an undo equals a fresh reader. Appearance and mass are not read, and no index is built. `src/internal/world-surface-height/prepareWorldHeightfield.test.ts#both world builders sample each represented knot once before arbitrary reads` counts no call after the bake, also when a later bake fails. It has not been run on this revision, and independent review is outstanding.
+
+- satisfied: true

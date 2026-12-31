@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryBernsteinSubdivision64 as Bernstein,
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryRigRoomOperations as Room,
+  AutoMovieGeometryBernsteinSubdivision64,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryRigRoomOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieRigJointBall } from "@automovie/interface";
 
@@ -29,10 +29,10 @@ export function borderFaults(
   const x: Float64Array = curves[0]!;
   const y: Float64Array = curves[1]!;
   const read = (at: number): ISwing => {
-    const { angle, most } = Room.borderAround(
+    const { angle, most } = AutoMovieGeometryRigRoomOperations.borderAround(
       ball,
-      Cubic.cubicValue(x, 0, at),
-      Cubic.cubicValue(y, 0, at),
+      AutoMovieGeometryCubicPieceOperations.cubicValue(x, 0, at),
+      AutoMovieGeometryCubicPieceOperations.cubicValue(y, 0, at),
       0,
     )!;
     return { at, excess: angle.most - most.least, limit: most.least };
@@ -82,8 +82,8 @@ export function borderFaults(
       const middle: ISwing = read(center);
       if (middle.excess > peak.excess) peak = middle;
       if (right.at - left.at > shortest) {
-        const [ax, bx] = Bernstein.splitS(a, 0.5);
-        const [ay, by] = Bernstein.splitS(b, 0.5);
+        const [ax, bx] = AutoMovieGeometryBernsteinSubdivision64.splitS(a, 0.5);
+        const [ay, by] = AutoMovieGeometryBernsteinSubdivision64.splitS(b, 0.5);
         const first: ISwing = visit(
           left,
           middle,
@@ -108,8 +108,8 @@ export function borderFaults(
   }
   // Even in a stretch shorter than the time tolerance, visit each turn.
   const ends: number[] = [
-    ...Cubic.cubicTurns(x, 0, 0, seconds),
-    ...Cubic.cubicTurns(y, 0, 0, seconds),
+    ...AutoMovieGeometryCubicPieceOperations.cubicTurns(x, 0, 0, seconds),
+    ...AutoMovieGeometryCubicPieceOperations.cubicTurns(y, 0, 0, seconds),
     seconds,
   ];
   let left: ISwing = read(0);

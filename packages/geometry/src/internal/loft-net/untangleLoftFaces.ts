@@ -154,7 +154,7 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
       const [x, y, z] = [positions[p]! - positions[q]!, positions[p + 1]! - positions[q + 1]!, positions[p + 2]! - positions[q + 2]!];
       area += Math.sqrt(3) / 4 * (x * x + y * y + z * z);
     }
-    if (!(area > 0)) return false;
+    if (area <= 0) return false;
     area /= sides.length / 2;
     const reach: number = Math.sqrt(area);
     const round: number = area * Math.sqrt(CLOSE * CLOSE + FALL * least * least);

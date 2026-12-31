@@ -5,7 +5,7 @@ import {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { OTHER_KIND_REASON } from "../../../executable/cases/internal/OTHER_KIND_REASON";
 import { OWN_LONG_TOOL_INPUTS } from "../../../executable/cases/internal/OWN_LONG_TOOL_INPUTS";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
@@ -24,7 +24,7 @@ describe("AutoMovieArchetypeRake", (): void => {
       { ...OWN_LONG_TOOL_INPUTS.hoe, length: 0.1 },
     ]) {
       const faults = requireDrawnFaults(
-        compiler.model.compile(AutoMovieArchetypeRake.create(params)),
+        archetypeFamilyCompiler.model.compile(AutoMovieArchetypeRake.create(params)),
         params.kind,
       );
       assert.ok(faults.some(({ segments }) => segments.includes("length")), params.kind);
@@ -97,7 +97,7 @@ describe("AutoMovieArchetypeRake", (): void => {
 
   test("reports the stated tine count only on a comb", (): void => {
     for (const tines of [1, 2.5, 0x1_0000_0000]) {
-      const result = compiler.model.compile(AutoMovieArchetypeRake.create({
+      const result = archetypeFamilyCompiler.model.compile(AutoMovieArchetypeRake.create({
         ...OWN_LONG_TOOL_INPUTS.rake, tines, detail: "high",
       }));
       assert.ok(!result.success);

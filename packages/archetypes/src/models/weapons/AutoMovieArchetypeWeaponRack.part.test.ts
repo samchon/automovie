@@ -7,13 +7,13 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
-import { AutoMovieArchetypeWeaponRack as WeaponRack } from "./AutoMovieArchetypeWeaponRack";
+import { AutoMovieArchetypeWeaponRack } from "./AutoMovieArchetypeWeaponRack";
 
 test.each([
-  ["medievalExtreme", WeaponRack.part({ model: "medievalExtreme" }), 14, [0.66, 0.89, 0.23]],
-  ["gladney", WeaponRack.part({ model: "gladney" }), 14, [0.695, 0.71, 0.22]],
-  ["gladney with a deeper base", WeaponRack.part({ model: "gladney", depth: 0.23 }), 14, [0.695, 0.71, 0.23]],
-  ["an own width", WeaponRack.part({ slots: 4, width: 0.5, kg: 10 }), 10, [0.5, 0.89, 0.23]],
+  ["medievalExtreme", AutoMovieArchetypeWeaponRack.part({ model: "medievalExtreme" }), 14, [0.66, 0.89, 0.23]],
+  ["gladney", AutoMovieArchetypeWeaponRack.part({ model: "gladney" }), 14, [0.695, 0.71, 0.22]],
+  ["gladney with a deeper base", AutoMovieArchetypeWeaponRack.part({ model: "gladney", depth: 0.23 }), 14, [0.695, 0.71, 0.23]],
+  ["an own width", AutoMovieArchetypeWeaponRack.part({ slots: 4, width: 0.5, kg: 10 }), 10, [0.5, 0.89, 0.23]],
 ] as const)(
   "compiles %s at both low and high detail with equal mass and dressed base/rail",
   (label, part, kg, size) => {
@@ -32,7 +32,7 @@ test.each([
 );
 
 test("exposes numbered slot and rail sites matching the slot count", () => {
-  const rack = WeaponRack.part({ slots: 4, width: 0.75 });
+  const rack = AutoMovieArchetypeWeaponRack.part({ slots: 4, width: 0.75 });
   readObjects({ rack }, ({ sites, site, port }) => {
     assert.deepEqual([...sites("rack")].sort(), [
       "rail1", "rail2", "rail3", "rail4",
@@ -45,14 +45,14 @@ test("exposes numbered slot and rail sites matching the slot count", () => {
       assertNear(site("rack", `rail${index + 1}`).at[0], x, slot);
     }
   });
-  readObjects({ rack: WeaponRack.part({ slots: 1 }) }, ({ site }) => {
+  readObjects({ rack: AutoMovieArchetypeWeaponRack.part({ slots: 1 }) }, ({ site }) => {
     assertNear(site("rack", "slot1").at[0], 0, "single seat");
     assertNear(site("rack", "rail1").at[0], 0, "single notch");
   });
 });
 
 test("refuses a fractional slot count without adding a partial bay", () => {
-  const rack = WeaponRack.part({ slots: 2.5 });
+  const rack = AutoMovieArchetypeWeaponRack.part({ slots: 2.5 });
   refusePart(rack, /slots/);
   const findings: unknown[] = [];
   const partial = AutoMovieGeometryModel.expandPartGroups(rack, ({ segments, value }) =>

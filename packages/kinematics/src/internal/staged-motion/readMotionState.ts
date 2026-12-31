@@ -38,7 +38,7 @@ export function readMotionState(
   );
 
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
-  if (!(second >= start && second <= end))
+  if (second < start || second > end)
     errors.push(stagedFinding(PRODUCER, {
       kind: "range", segments: ["second"], value: second, expected: `A second from ${start} to ${end}`,
       reason: "The motion has no state there, so that of its nearest end is given.", fix: "Ask for a second inside the motion.",

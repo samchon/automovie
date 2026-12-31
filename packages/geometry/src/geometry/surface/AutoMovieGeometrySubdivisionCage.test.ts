@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { hypotBinary64 } from "../../internal/binary64/binary64Operations/hypotBinary64";
-import { AutoMovieGeometrySubdivisionCage as SubdivisionCage } from "./AutoMovieGeometrySubdivisionCage";
+import { AutoMovieGeometrySubdivisionCage } from "./AutoMovieGeometrySubdivisionCage";
 
 /** Closed unit cube control cage (8 vertices, all valence-3 extraordinary vertices, 6 quad faces). */
-function cubeCage(radius: number): SubdivisionCage.IInput {
+function cubeCage(radius: number): AutoMovieGeometrySubdivisionCage.IInput {
   const s: number = radius / Math.sqrt(3);
   const vertices: readonly AutoMovieVector3Tuple[] = [
     [-s, -s, -s],
@@ -42,8 +42,8 @@ function cubeCage(radius: number): SubdivisionCage.IInput {
 test("limit-surface fitting cancels Catmull-Clark shrinkage on a closed cage with extraordinary vertices", (): void => {
   const radius: number = 0.05;
   const input = cubeCage(radius);
-  const unfitted = SubdivisionCage.evaluate({ ...input, targets: undefined });
-  const fitted = SubdivisionCage.evaluate(input);
+  const unfitted = AutoMovieGeometrySubdivisionCage.evaluate({ ...input, targets: undefined });
+  const fitted = AutoMovieGeometrySubdivisionCage.evaluate(input);
 
   assert.equal(fitted.extraordinaryVertices.count, 8);
   assert.equal(fitted.extraordinaryVertices.maxValence, 3);
@@ -74,7 +74,7 @@ test("limit-surface fitting cancels Catmull-Clark shrinkage on a closed cage wit
     `extraordinary adjacent dihedral ${fitted.maxExtraordinaryDihedralDeg}`,
   );
   // Exact limit-surface projection puts fitted corners directly on the target radius within tolerance.
-  const projected = SubdivisionCage.evaluate({ ...input, projectToLimit: true });
+  const projected = AutoMovieGeometrySubdivisionCage.evaluate({ ...input, projectToLimit: true });
   const projectedCornerR: number = hypotBinary64(
     projected.positions[0]!,
     projected.positions[1]!,
@@ -87,7 +87,7 @@ test("limit-surface fitting cancels Catmull-Clark shrinkage on a closed cage wit
 });
 
 test("insufficient iteration cap reports an explicit non-converged fit finding", (): void => {
-  const result = SubdivisionCage.evaluate({
+  const result = AutoMovieGeometrySubdivisionCage.evaluate({
     ...cubeCage(0.05),
     maxIterations: 1,
     tolerance: 1e-9,
@@ -102,7 +102,7 @@ test("cyclically rotating quads and renumbering vertices preserves subdivided fa
   const base = cubeCage(0.05);
   const twoOwnerOwners: readonly number[] = [0, 0, 0, 0, 1, 1, 1, 1];
   const faceOwners: readonly number[] = [0, 1, 0, 1, 0, 1];
-  const orig = SubdivisionCage.evaluate({
+  const orig = AutoMovieGeometrySubdivisionCage.evaluate({
     ...base,
     parts: ["partA", "partB"],
     owners: twoOwnerOwners,
@@ -123,7 +123,7 @@ test("cyclically rotating quads and renumbering vertices preserves subdivided fa
       n - 1 - a,
     ],
   );
-  const permuted = SubdivisionCage.evaluate({
+  const permuted = AutoMovieGeometrySubdivisionCage.evaluate({
     ...base,
     vertices: revVerts,
     targets: revVerts,
@@ -240,7 +240,7 @@ test("matches independent exact linear limit solve across mixed valence 3/4/5 ca
     mixedFaces.push([bm, tm, tcNext, bcNext]);
   }
   const nVerts: number = mixedVerts.length;
-  const mixedInput: SubdivisionCage.IInput = {
+  const mixedInput: AutoMovieGeometrySubdivisionCage.IInput = {
     vertices: mixedVerts,
     faces: mixedFaces,
     parts: ["mixed"],
@@ -252,7 +252,7 @@ test("matches independent exact linear limit solve across mixed valence 3/4/5 ca
     maxIterations: 80,
     projectToLimit: true,
   };
-  const mixedResult = SubdivisionCage.evaluate(mixedInput);
+  const mixedResult = AutoMovieGeometrySubdivisionCage.evaluate(mixedInput);
   assert.equal(
     mixedResult.converged,
     true,
@@ -317,7 +317,7 @@ test("matches independent exact linear limit solve across mixed valence 3/4/5 ca
   const creaseFaces: readonly (readonly [number, number, number, number])[] = [
     [0, 1, 4, 3], [1, 2, 5, 4], [3, 4, 7, 6], [4, 5, 8, 7],
   ];
-  const creaseInput: SubdivisionCage.IInput = {
+  const creaseInput: AutoMovieGeometrySubdivisionCage.IInput = {
     vertices: creaseVerts,
     faces: creaseFaces,
     parts: ["sheet"],
@@ -327,7 +327,7 @@ test("matches independent exact linear limit solve across mixed valence 3/4/5 ca
     pinned: [0, 2, 6, 8],
     levels: 1,
   };
-  const creasedSubdiv = SubdivisionCage.evaluate(creaseInput);
+  const creasedSubdiv = AutoMovieGeometrySubdivisionCage.evaluate(creaseInput);
   // Vertex 4 has exactly 2 sharp crease edges (to 3 and 5): z_subdiv = 0.125*(0+0) + 0.75*0.8 = 0.6.
   assert.ok(Math.abs(creasedSubdiv.positions[3 * 4 + 2]! - 0.6) <= 1e-12);
   // Pinned corners stay bit-exact fixed.
@@ -342,22 +342,22 @@ test("matches independent exact linear limit solve across mixed valence 3/4/5 ca
     );
   }
   // At level 0 with projectToLimit, vertex 4 obeys exact (1/6, 4/6, 1/6) cubic B-spline limit stencil: z_limit = 4/6 * 0.8.
-  const creasedLimit = SubdivisionCage.evaluate({ ...creaseInput, levels: 0, projectToLimit: true });
+  const creasedLimit = AutoMovieGeometrySubdivisionCage.evaluate({ ...creaseInput, levels: 0, projectToLimit: true });
   assert.ok(Math.abs(creasedLimit.positions[3 * 4 + 2]! - (4 * 0.8) / 6) <= 1e-12);
 
   // 3. Scale sweep across 1e-6..1e3 preserves relative convergence and zero folded faces.
   for (const radius of [1e-6, 1e-3, 1, 1e3]) {
     const tol: number = radius * 1e-5;
-    const res = SubdivisionCage.evaluate({ ...cubeCage(radius), tolerance: tol, projectToLimit: true });
+    const res = AutoMovieGeometrySubdivisionCage.evaluate({ ...cubeCage(radius), tolerance: tol, projectToLimit: true });
     assert.equal(res.converged, true, `radius ${radius}`);
     assert.equal(res.foldedFaces, 0, `radius ${radius}`);
     assert.ok(res.finalLimitError <= tol, `radius ${radius}: ${res.finalLimitError}`);
   }
 
   // 4. Multi-level convergence (levels = 1 -> 2 -> 3) monotonically reduces extraordinary dihedral and radial drift.
-  const lvl1 = SubdivisionCage.evaluate({ ...cubeCage(0.05), levels: 1 });
-  const lvl2 = SubdivisionCage.evaluate({ ...cubeCage(0.05), levels: 2 });
-  const lvl3 = SubdivisionCage.evaluate({ ...cubeCage(0.05), levels: 3 });
+  const lvl1 = AutoMovieGeometrySubdivisionCage.evaluate({ ...cubeCage(0.05), levels: 1 });
+  const lvl2 = AutoMovieGeometrySubdivisionCage.evaluate({ ...cubeCage(0.05), levels: 2 });
+  const lvl3 = AutoMovieGeometrySubdivisionCage.evaluate({ ...cubeCage(0.05), levels: 3 });
   assert.ok(lvl3.maxExtraordinaryDihedralDeg < lvl2.maxExtraordinaryDihedralDeg);
   assert.ok(lvl2.maxExtraordinaryDihedralDeg < lvl1.maxExtraordinaryDihedralDeg);
   assert.ok(lvl3.evaluations > lvl2.evaluations && lvl2.evaluations > lvl1.evaluations);
@@ -366,7 +366,7 @@ test("matches independent exact linear limit solve across mixed valence 3/4/5 ca
   // 5. Empty cage and negative levels throw RangeError cleanly.
   assert.throws(
     () =>
-      SubdivisionCage.evaluate({
+      AutoMovieGeometrySubdivisionCage.evaluate({
         vertices: [],
         faces: [],
         parts: ["empty"],
@@ -376,15 +376,15 @@ test("matches independent exact linear limit solve across mixed valence 3/4/5 ca
     RangeError,
   );
   assert.throws(
-    () => SubdivisionCage.evaluate({ ...cubeCage(0.05), levels: -1 }),
+    () => AutoMovieGeometrySubdivisionCage.evaluate({ ...cubeCage(0.05), levels: -1 }),
     RangeError,
   );
 
   // 6. Repeated-call determinism and input immutability.
   const detInput = cubeCage(0.05);
   const detSnapshot: string = JSON.stringify(detInput);
-  const first = SubdivisionCage.evaluate(detInput);
-  const second = SubdivisionCage.evaluate(detInput);
+  const first = AutoMovieGeometrySubdivisionCage.evaluate(detInput);
+  const second = AutoMovieGeometrySubdivisionCage.evaluate(detInput);
   assert.equal(JSON.stringify(detInput), detSnapshot);
   assert.deepEqual(second, first);
 });

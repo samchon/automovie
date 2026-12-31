@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { ITrackLimits } from "../approach-laying/ITrackLimits";
@@ -58,7 +58,7 @@ export function landFreeRate(
   const rate = (3 * (b - a) / h - u) / 2;
   if (rate === v) return null;
   const coefficients = new Float64Array(4);
-  Cubic.writeCubicPiece(coefficients, 0, h, a, u, b, rate);
+  AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 0, h, a, u, b, rate);
   const next = { ...sum, coefficients };
   return countPassed(next, limits, 0) === 0 ? next : null;
 }

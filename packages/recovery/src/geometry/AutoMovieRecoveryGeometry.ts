@@ -24,12 +24,8 @@ import {
 import {
   projectRecoveryPlanePoint,
 } from "../internal/mesh-measurement/projectRecoveryPlanePoint";
-import {
-  cutExact as cutExactImplementation,
-} from "../internal/mesh-observations/cutExact";
-import {
-  prepareCutExact as prepareCutExactImplementation,
-} from "../internal/mesh-observations/prepareCutExact";
+import * as cutExactModule from "../internal/mesh-observations/cutExact";
+import * as prepareCutExactModule from "../internal/mesh-observations/prepareCutExact";
 
 /**
  * Cutting planes, plane coordinates and mesh measurements for Recovery geometry.
@@ -61,7 +57,7 @@ export namespace AutoMovieRecoveryGeometry {
     select?: ((triangle: number) => boolean) | undefined,
     chart?: IAutoMovieMeshPlaneCut.IScalarChart,
   ): IAutoMovieMeshPlaneContour[] {
-    return cutExactImplementation(skin, plane, select, chart);
+    return cutExactModule.cutExact(skin, plane, select, chart);
   }
 
   /**
@@ -82,7 +78,7 @@ export namespace AutoMovieRecoveryGeometry {
     candidates?: readonly number[],
     select?: (triangle: number) => boolean,
   ) => IAutoMovieMeshPlaneContour[] {
-    return prepareCutExactImplementation(
+    return prepareCutExactModule.prepareCutExact(
       skin,
       heights,
       retainSourceFaces,

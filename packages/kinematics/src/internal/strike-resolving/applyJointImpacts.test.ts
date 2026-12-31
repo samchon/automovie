@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve, IAutoMovieStaging } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -78,7 +78,7 @@ describe("The rates that an impact gives to joints", (): void => {
             for (const side of ["left", "right"] as const) {
               const values = new Float64Array(1);
               const rates = new Float64Array(1);
-              Cubic.readStagedCurve(result, second, side, values, rates);
+              AutoMovieGeometryCubicPieceOperations.readStagedCurve(result, second, side, values, rates);
               near(values[0]!, value, 1e-9, "the impact and the next key stay in place");
               near(rates[0]!, sign * (side === "left" ? left : right), 1e-9, `rate on the ${side}`);
             }

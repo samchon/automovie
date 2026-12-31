@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeVase } from "./AutoMovieArchetypeVase";
 
 describe("AutoMovieArchetypeVase", (): void => {
@@ -16,7 +16,7 @@ test("high detail shapes the wall and rounds the lip of a vase", () => {
   ] as const) {
     const vase = AutoMovieArchetypeVase.part({ diameter, height, kg: 1.2 });
     assertPartDualDetail({ vase });
-    const fixture = openPartFixture({ high: A.use(vase, { detail: "high" }) });
+    const fixture = openPartFixture({ high: AutoMovieArchetypePart.use(vase, { detail: "high" }) });
     try {
       const scene = requireArchetypeFixture(
         fixture.compiler.model.product(

@@ -1,4 +1,4 @@
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 
 /**
@@ -10,10 +10,10 @@ export function pointAgainst(
   lean: IStandingBodies.Measure,
   [x, y, z]: IStandingBodies.Point,
 ): IStandingBodies.Point {
-  const [sine, cosine] = [M.sine(lean), M.cosine(lean)];
+  const [sine, cosine] = [MEASURE.sine(lean), MEASURE.cosine(lean)];
   return [
     x,
-    M.plus(M.times(y, cosine), M.times(z, sine)),
-    M.less(M.times(z, cosine), M.times(y, sine)),
+    MEASURE.plus(MEASURE.times(y, cosine), MEASURE.times(z, sine)),
+    MEASURE.less(MEASURE.times(z, cosine), MEASURE.times(y, sine)),
   ];
 }

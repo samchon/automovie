@@ -26,7 +26,7 @@ import { AutoMovieEnvironmentTrack } from "../../primitives/AutoMovieEnvironment
 export function declareEnvironmentLift(
   input: AutoMovieEnvironmentLayout.ILiftProps,
 ): IAutoMovieEnvironmentCarrier {
-  const { stops, rest, gap, landingDepth, build, call, unlocking: zone = UNLOCKING } = input;
+  const { stops, rest, gap, landingDepth, build, call, unlocking: zone } = input;
   const ways = new Map(
     Object.entries(input.entrances).map(([id, { site, joints = [], doors }]) => [
       id,
@@ -45,8 +45,6 @@ export function declareEnvironmentLift(
       ...(call.site === undefined ? {} : { sites: { [call.site]: {} } }),
     } }) : call.model,
   };
-  // The cab, doors and fittings may share one model. Let the carrier register
-  // the first definition across all three roles and keep conflicts for diagnosis.
   const carrier = AutoMovieEnvironmentTrack.carrier({
     way: {
       direction: { x: 0, y: 1, z: 0 },
@@ -126,9 +124,3 @@ export function declareEnvironmentLift(
   });
   return { ...carrier, cars: [{ ...cab, model }] };
 }
-
-/**
- * Metres to either side of a stop within which the doors of a car may move those of the
- * landing with them (EN 81-20:2014, 5.3.8.1).
- */
-const UNLOCKING: number = 0.35;

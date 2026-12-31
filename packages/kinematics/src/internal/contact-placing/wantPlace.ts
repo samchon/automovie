@@ -9,12 +9,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
 import { refuseWay } from "../path-laying/refuseWay";
 import { findPieces } from "../pose-joining/findPieces";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { takeStaged } from "../staged-answers/takeStaged";
 import type { IContactSides } from "./IContactSides";
+import type { IContactSource } from "./IContactSource";
 import type { IContactSpan } from "./IContactSpan";
 import type { IPlacedLinks } from "./IPlacedLinks";
 import type { IWantedPlace } from "./IWantedPlace";
@@ -40,7 +40,7 @@ import { turnAbout } from "./turnAbout";
  * @param near Metres from the ground within which a base decides.
  */
 export function wantPlace(
-  props: AutoMovieKinematicsContactPlacing.IProps, { tip, ground, chain, end }: IContactSides, { from, to }: IContactSpan, at: number | null, near: number, findings: StagedFinding[],
+  props: IContactSource, { tip, ground, chain, end }: IContactSides, { from, to }: IContactSpan, at: number | null, near: number, findings: StagedFinding[],
 ): IWantedPlace | null {
   const { staging, pieces } = props;
   const { id, rig } = staging.bodies[tip.body]!;
@@ -83,6 +83,7 @@ export function wantPlace(
   );
   const joint = rig.rig.joints![rig.links[chain.links[0]!]!.joint]!;
   const complete = (place: IAutoMovieRigidTransform): IWantedPlace => ({
+    ground: grounds[1]!,
     tip: place,
     carrier: carriers[1]!,
     values: bodies[1]!.values,

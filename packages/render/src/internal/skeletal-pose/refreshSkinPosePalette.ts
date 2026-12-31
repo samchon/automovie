@@ -13,7 +13,9 @@ import { writeSkinJoint } from "./writeSkinJoint";
  * and bone matrices, comparing the actual matrices rather than trusting a
  * revision. Three's stored bind inverse serves both methods, since skin and
  * skeleton may move in different frames. A changed joint drops the posed
- * cache and the joint-only sphere.
+ * cache. A changed matrix drops the joint-only sphere and the rounding bound
+ * even where every joint stays, as when a mesh and its bones move together:
+ * the shader rounds by their distance from the origin of the world.
  */
 export function refreshSkinPosePalette(
   pose: ISkinPose,
@@ -37,6 +39,7 @@ export function refreshSkinPosePalette(
     16,
   );
   let changed: boolean = reset;
+  let moved: boolean = reset || bind || inverse;
   for (let i: number = 0; i < used.length; ++i) {
     const slot: number = used[i]!;
     const at: number = 32 + i * 32;
@@ -50,6 +53,7 @@ export function refreshSkinPosePalette(
       skeleton.boneInverses[slot] ?? SKIN_IDENTITY_MATRIX,
       at + 16,
     );
+    moved ||= world || rest;
     if (reset || bind || inverse || world || rest)
       changed =
         writeSkinJoint(
@@ -72,8 +76,9 @@ export function refreshSkinPosePalette(
           used[i]! * SKIN_JOINT_STRIDE + 16,
         ) || changed;
   }
-  if (changed) {
-    pose.posePosition = null;
+  if (changed) pose.posePosition = null;
+  if (changed || moved) {
+    pose.rounded = false;
     pose.enclosure = undefined;
   }
   pose.paletteMethod = mesh.method;

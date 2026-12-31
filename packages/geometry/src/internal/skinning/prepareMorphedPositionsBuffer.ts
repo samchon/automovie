@@ -104,7 +104,8 @@ export function prepareMorphedPositionsBuffer(
               if (result === rest) {
                 // The first active component may follow requested rest
                 // points. Restore this prefix only, never the whole mesh.
-                result = scratch ??= new Float64Array(rest.length);
+                scratch ??= new Float64Array(rest.length);
+                result = scratch;
                 writes = rest.length;
                 for (let j = 0; j <= at; ++j) {
                   const v = subset?.[j] ?? j;

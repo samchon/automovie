@@ -6,12 +6,12 @@ import type * as THREE from "three";
 
 import type { IApplyMaterialShaderPatchesPatch } from "../../internal/material-textures/IApplyMaterialShaderPatchesPatch";
 import { addRenderShaderPatch } from "../../internal/material-textures/addRenderShaderPatch";
-import { applyPracticalSurfaceMaterials as applyPracticalSurfaceMaterialsImplementation } from "../../internal/material-textures/applyPracticalSurfaceMaterials";
+import * as applyPracticalSurfaceMaterialsModule from "../../internal/material-textures/applyPracticalSurfaceMaterials";
 import { applyRenderShaderPatches } from "../../internal/material-textures/applyRenderShaderPatches";
 import { buildRenderMaterial } from "../../internal/material-textures/buildRenderMaterial";
 import { createDefaultRenderMaterial } from "../../internal/material-textures/createDefaultRenderMaterial";
 import type { SHADER_LINES } from "../../internal/shader-program/SHADER_LINES";
-import { editShader as editShaderImplementation } from "../../internal/shader-program/editShader";
+import * as editShaderModule from "../../internal/shader-program/editShader";
 import type { IAutoMovieRenderModelObject } from "../mesh/IAutoMovieRenderModelObject";
 import type { AutoMovieRenderTextureResolver } from "./AutoMovieRenderTextureResolver";
 import type { IAutoMovieRenderMaterialShaderPatch } from "./IAutoMovieRenderMaterialShaderPatch";
@@ -89,7 +89,7 @@ export namespace AutoMovieRenderMaterial {
     source: string,
     edits: readonly IShaderEdit[],
   ): string {
-    return editShaderImplementation(source, edits);
+    return editShaderModule.editShader(source, edits);
   }
 
   /** Apply shader patch operations in registration order. */
@@ -136,7 +136,7 @@ export namespace AutoMovieRenderMaterial {
       material: string,
     ) => THREE.Material | undefined,
   ): () => void {
-    return applyPracticalSurfaceMaterialsImplementation(
+    return applyPracticalSurfaceMaterialsModule.applyPracticalSurfaceMaterials(
       view,
       resolveNode,
       resolveMaterial,

@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryRotationVectorOperations as Turns,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryRotationVectorOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 
 import type { ICoverMeasure } from "../rig-asking/ICoverMeasure";
@@ -30,7 +30,7 @@ export function coverRow(
   const tolerance = ask.tolerance.distance;
   const turn = new Float64Array(4);
   const distance = (at: Float64Array): number => {
-    Turns.turnOfVector(
+    AutoMovieGeometryRotationVectorOperations.turnOfVector(
       at[3]! * RADIAN,
       at[4]! * RADIAN,
       at[5]! * RADIAN,
@@ -45,7 +45,7 @@ export function coverRow(
   const miss = distance(value);
   const change = new Float64Array(scene.width + 1);
   if (miss > 0) {
-    const arm = cover.ballA.radius + V.length(cover.ballA.centre);
+    const arm = cover.ballA.radius + AutoMovieGeometryVector3.length(cover.ballA.centre);
     const at = value.slice();
     // Keep the chord short of the other side of the surface and above
     // the rounding of a translation at this distance from the link.

@@ -464,6 +464,113 @@ test("implicit work partitions and requests only unresolved intervals once per a
   }
 });
 
+test("a bake that its limit ends states the greatest error it read in every span above the tolerance", () => {
+  // A line over a span of the width w leaves the square at a share s of it by w^2 s (1 - s).
+  const missedAt = (limit: number, tolerance: number): (number | undefined)[][] =>
+    AutoMovieGeometryImplicitSkinning.bakeInBetweens({
+      from: 0, to: 1, tolerance, limit,
+      sample: (angle) => ({ vertices: Int32Array.of(0), shifts: Float64Array.of(angle * angle, 0, 0) }),
+    }).map(({ angle, missed }) => [angle, missed]);
+  // Nothing was read between the ends.
+  assert.deepEqual(missedAt(2, 1 / 128), [[0, Infinity], [1, undefined]]);
+  assert.deepEqual(missedAt(3, 1 / 128), [[0, 1 / 16], [0.5, 1 / 16], [1, undefined]]);
+  // Of the two equal halves the first one is split. The other one keeps its error.
+  assert.deepEqual(missedAt(4, 1 / 128), [[0, 1 / 64], [0.25, 1 / 64], [0.5, 1 / 16], [1, undefined]]);
+  assert.deepEqual(missedAt(4, 1 / 32), [[0, undefined], [0.25, undefined], [0.5, 1 / 16], [1, undefined]]);
+  // Halves that lie at the tolerance have nothing to state.
+  assert.deepEqual(missedAt(3, 1 / 16), [[0, undefined], [0.5, undefined], [1, undefined]]);
+});
+
+test("an onset between two read angles alone states the error of the half that holds it", () => {
+  // From its onset on a vertex moves by one metre per unit. The line over the half with the onset passes it
+  // by the greatest distance there, 3/32, and the read quarter of that half by 1/16 alone.
+  for (const [onset, falling] of [
+    [3 / 8, false], [5 / 8, false], [7 / 8, false], [1 / 8, true], [3 / 8, true], [5 / 8, true],
+  ] as const) {
+    const kept = AutoMovieGeometryImplicitSkinning.bakeInBetweens({
+      from: 0, to: 1, tolerance: 5 / 64, limit: 3,
+      sample: (angle) => ({
+        vertices: Int32Array.of(0),
+        shifts: Float64Array.of(0, Math.max(0, falling ? onset - angle : angle - onset), 0),
+      }),
+    });
+    assert.deepEqual(
+      kept.map(({ angle, missed }) => [angle, missed]),
+      onset < 0.5
+        ? [[0, 3 / 32], [0.5, undefined], [1, undefined]]
+        : [[0, undefined], [0.5, 3 / 32], [1, undefined]],
+      `${onset} ${falling}`,
+    );
+  }
+});
+
+test("a stated speed bounds a contact that sets in and ends between two read angles", () => {
+  // It peaks at 3 mm at 3/8 and is over within a sixteenth on both sides, so no quarter reads it.
+  const speed = 0.048;
+  const heightAt = (angle: number): number => Math.max(0, 0.003 - speed * Math.abs(angle - 3 / 8));
+  const bake = (limit: number, stated?: number) => AutoMovieGeometryImplicitSkinning.bakeInBetweens({
+    from: 0, to: 1, tolerance: 1e-3, limit, ...(stated !== undefined && { speed: stated }),
+    sample: (angle) => ({ vertices: Int32Array.of(0), shifts: Float64Array.of(0, 0, heightAt(angle)) }),
+  });
+  /** The greatest error over each span at a thousand even angles. */
+  const errorsOf = (kept: ReturnType<typeof bake>): number[] => kept.slice(1).map((high, i) => {
+    const low = kept[i]!;
+    let worst = 0;
+    for (let k = 0; k <= 1000; ++k) {
+      const share = k / 1000;
+      const line = (1 - share) * low.shifts[2]! + share * high.shifts[2]!;
+      worst = Math.max(worst, Math.abs(heightAt(low.angle + share * (high.angle - low.angle)) - line));
+    }
+    return worst;
+  });
+  // Without the speed the bake passes the contact by, and only the read angles are promised.
+  const blind = bake(64);
+  assert.deepEqual(blind.map(({ angle, missed }) => [angle, missed]), [[0, undefined], [1, undefined]]);
+  assert.ok(Math.abs(errorsOf(blind)[0]! - 0.003) < 1e-15);
+  const kept = bake(64, speed);
+  assert.ok(kept.length < 64);
+  assert.ok(kept.every(({ missed }) => missed === undefined));
+  assert.ok(errorsOf(kept).every((error) => error <= 1e-3));
+  // A span whose ends alone are known is bounded by half of the way over it.
+  assert.deepEqual(bake(2, speed).map(({ missed }) => missed), [speed / 2, undefined]);
+  for (const limit of [3, 4, 5]) {
+    const short = bake(limit, speed);
+    assert.equal(short.length, limit);
+    assert.ok(short.some(({ missed }) => missed !== undefined));
+    errorsOf(short).forEach((error, i) =>
+      assert.ok(error <= (short[i]!.missed ?? 1e-3) + 1e-15, `${limit}: ${error} above ${short[i]!.missed}`));
+  }
+  // Nothing moves faster than zero, so a rest needs no angle between its ends.
+  let reads = 0;
+  assert.equal(AutoMovieGeometryImplicitSkinning.bakeInBetweens({
+    from: 0, to: 1, tolerance: 0, limit: 8, speed: 0,
+    sample: () => {
+      ++reads;
+      return { vertices: Int32Array.of(0), shifts: Float64Array.of(0, 0, 1) };
+    },
+  }).length, 2);
+  assert.equal(reads, 2);
+});
+
+test("speed bounds in a batch stop at the tolerance and retain unresolved adjacent angles", () => {
+  const spec = { from: 0, to: 1, tolerance: 0.5, limit: 8 };
+  const counts = [0, 0, 0, 0];
+  const result = AutoMovieGeometryImplicitSkinning.bakeInBetweensBatch([
+    { ...spec, speed: 1 - Number.EPSILON },
+    { ...spec, speed: 1 },
+    { ...spec, speed: 1 + Number.EPSILON },
+    { ...spec, from: 1, to: 1 + Number.EPSILON, tolerance: 0, speed: 1 },
+  ], (requests) => requests.map(({ specIndex }) => {
+    ++counts[specIndex]!;
+    return { vertices: new Int32Array(0), shifts: new Float64Array(0) };
+  }));
+  assert.deepEqual(counts, [2, 2, 5, 2]);
+  assert.deepEqual(result.map(([first]) => first!.missed), [undefined, undefined, undefined, Number.EPSILON / 2]);
+  assert.throws(() => AutoMovieGeometryImplicitSkinning.bakeInBetweensBatch(
+    [{ ...spec, speed: -1 }], () => { throw new Error("read before validation"); },
+  ), /nonnegative/);
+});
+
 test("implicit work keeps angles finite and unique at the ends of binary64 intervals", () => {
   const max = Number.MAX_VALUE;
   for (const [from, to, count] of [
@@ -492,4 +599,47 @@ test("implicit work keeps angles finite and unique at the ends of binary64 inter
     () => { ++calls; return []; },
   ));
   assert.equal(calls, 0);
+});
+
+test("a bake keeps its samples while its caller writes every answer into the same buffers", () => {
+  const skin = AutoMovieGeometryImplicitSkinning;
+  const spec = { from: 0, to: 1, tolerance: 1 / 128, limit: 8 };
+  const buffer = () => ({ vertices: Int32Array.of(0), shifts: new Float64Array(3) });
+  const fill = (into: ReturnType<typeof buffer>, angle: number) => {
+    into.shifts[0] = angle * angle;
+    return into;
+  };
+  const one = buffer();
+  const single = skin.bakeInBetweens({ ...spec, sample: (angle) => fill(one, angle) });
+  // Each step of a batch asks for several angles at once, so one buffer serves one place of a step.
+  const many = Array.from({ length: 8 }, buffer);
+  let steps = 0;
+  const [batch] = skin.bakeInBetweensBatch([spec], (wave) => {
+    ++steps;
+    return wave.map(({ angle }, i) => fill(many[i]!, angle));
+  });
+  assert.ok(steps > 1);
+  assert.deepEqual(batch, single);
+  assert.ok(single.length > 2);
+  for (const { angle, vertices, shifts } of single) {
+    assert.deepEqual(vertices, Int32Array.of(0));
+    assert.deepEqual(shifts, Float64Array.of(angle * angle, 0, 0));
+  }
+});
+
+test("a batch refuses a step that is not answered by one displacement for each angle", () => {
+  const answer = (angle: number) => ({ vertices: Int32Array.of(0), shifts: Float64Array.of(angle * angle, 0, 0) });
+  for (const wrong of [1, 2])
+    for (const change of [-1, 1]) {
+      let step = 0;
+      assert.throws(() => AutoMovieGeometryImplicitSkinning.bakeInBetweensBatch(
+        [{ from: 0, to: 1, tolerance: 1 / 128, limit: 8 }],
+        (wave) => {
+          const right = wave.map(({ angle }) => answer(angle));
+          if (++step !== wrong) return right;
+          return change < 0 ? right.slice(1) : [...right, answer(0)];
+        },
+      ), RangeError);
+      assert.equal(step, wrong);
+    }
 });

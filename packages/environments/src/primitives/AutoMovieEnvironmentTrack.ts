@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieEnvironmentCarrier,
   IAutoMovieEnvironmentCarrierCar,
   IAutoMovieEnvironmentCarrierSection,
@@ -57,13 +58,20 @@ export namespace AutoMovieEnvironmentTrack {
     readonly rest: number;
     /** Running site on the car. Absent, the origin lies on the way. */
     readonly site?: string;
+    /** Authored source location carried for diagnostics. */
+    readonly location?: IAutoMovieCompilerLocation;
   }
 
   export interface ITrackedRide {
     readonly id: string;
+    /** Each stop names its platform by the placement's literal name. */
     readonly ways: readonly IAutoMoviePartSpace.IWay[];
     readonly cars: readonly ITrackedCar[];
-    readonly platforms: readonly IAutoMoviePartPlacement.IFramed[];
+    /**
+     * Use `atStop` to line a platform up with a car at a stop, so that it moves
+     * with the stop. Use a frame for one that stands by itself.
+     */
+    readonly platforms: readonly (IAutoMoviePartPlacement.IFramed | IAutoMoviePartPlacement.IAtStop)[];
   }
 
   /** Run supplied cars on named ways with fixed platforms at the stops. */

@@ -16,7 +16,7 @@ import { uniformPredicateShift } from "../binary64/uniformPredicateShift";
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { quaternionFromBasis } from "../rotation/rotationOperations/quaternionFromBasis";
-import { add, cross, normalize, scale as scaleVector } from "../vectors/vector3";
+import * as vector3 from "../vectors/vector3";
 import type { IPreparedSweep } from "./IPreparedSweep";
 import type { ISweepPlace } from "./ISweepPlace";
 import { attemptSweep } from "./attemptSweep";
@@ -31,7 +31,8 @@ import { prepareSweepSpine } from "./prepareSweepSpine";
 export function prepareSweep(
   { sweep, columns, joints, deviation = DRAWN_DEVIATION }: Pick<IAutoMovieMeshSweep.IProps, "sweep" | "columns" | "joints" | "deviation">,
 ): IAutoMovieResult<IPreparedSweep, IAutoMovieGeometryError, null> {
-  const prepared = prepareSweepSpine(sweep.spine);
+  const fixed: boolean = sweep.orientation === "fixed";
+  const prepared = prepareSweepSpine(sweep.spine, fixed);
   if (!prepared.success) return prepared;
   const spine = prepared.value;
   const { stations } = sweep;
@@ -59,8 +60,8 @@ export function prepareSweep(
         return refuseGeometry("surface", "sweep station axes must span a representable plane", {
           path: `${path}.rotation.axes`, value: rotation.axes,
         });
-      const x = normalize(a);
-      (axes ??= new Map()).set(k, quaternionFromBasis(x, cross(z, x), z));
+      const x = vector3.normalize(a);
+      (axes ??= new Map()).set(k, quaternionFromBasis(x, vector3.cross(z, x), z));
     } else if (hypotBinary64(rotation.x, rotation.y, rotation.z, rotation.w) === 0)
       return refuseGeometry("surface", "sweep station rotation must be a non-zero quaternion", { path: `${path}.rotation`, value: rotation });
   }
@@ -103,7 +104,7 @@ export function prepareSweep(
   const orientation = orientSweep({
     transport: spine,
     knots: Float64Array.from(knots),
-    fixed: sweep.orientation === "fixed",
+    fixed,
   });
   for (const [k, { rotation: stated }] of stations.entries()) {
     if (!stated) continue;
@@ -129,6 +130,11 @@ export function prepareSweep(
     y: row[at + 1]!,
     z: row[at + 2]!,
   });
+  // The direction in which the path arrives, whatever the turn of the section.
+  const arrival = (at: number): IAutoMovieVector3 => {
+    spine.frame(at, row, 0);
+    return vector(9);
+  };
   return {
     ...prepared,
     value: {
@@ -143,7 +149,9 @@ export function prepareSweep(
           y: vector(6),
           normal: vector(9),
         };
-        const next: IAutoMovieVector3 | null = spine.next(at);
+        // Both lengths beside a corner run through a fixed section as it stands.
+        const next: IAutoMovieVector3 | null = fixed ? null : spine.next(at);
+        const way: IAutoMovieVector3 | null = next && arrival(at);
         const size: number = scale(at);
         return {
           frame,
@@ -155,21 +163,15 @@ export function prepareSweep(
             return pts;
           }),
           lift: ({ x, y }): IAutoMovieVector3 => {
-            const flat: IAutoMovieVector3 = add(
-              scaleVector(frame.x, x),
-              scaleVector(frame.y, y),
+            const flat: IAutoMovieVector3 = vector3.add(
+              vector3.scale(frame.x, x),
+              vector3.scale(frame.y, y),
             );
-            return add(
+            return vector3.add(
               frame.origin,
-              next === null
+              next === null || way === null
                 ? flat
-                : add(
-                    flat,
-                    scaleVector(
-                      frame.normal,
-                      mitreSlide(flat, frame.normal, next),
-                    ),
-                  ),
+                : vector3.add(flat, vector3.scale(way, mitreSlide(flat, way, next))),
             );
           },
         };
@@ -201,7 +203,7 @@ function stationNormal(a: IAutoMovieVector3, b: IAutoMovieVector3, terms: Float6
     shewchukCrossProduct(a[i], a[j], b[i], b[j], terms);
     return shewchukEstimate(4, terms);
   };
-  return normalize({ x: minor("y", "z"), y: minor("z", "x"), z: minor("x", "y") });
+  return vector3.normalize({ x: minor("y", "z"), y: minor("z", "x"), z: minor("x", "y") });
 }
 
 /** Merge extra interior marks into sorted spine marks, skipping any within 1e-12 of an earlier kept mark. */

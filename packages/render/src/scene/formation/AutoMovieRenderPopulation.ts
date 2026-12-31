@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { buildPopulation as buildPopulationInternal } from "../../internal/formation-instancing/buildPopulation";
+import * as buildPopulationModule from "../../internal/formation-instancing/buildPopulation";
 import type { IAutoMovieRenderBuildPopulationProps } from "./IAutoMovieRenderBuildPopulationProps";
 import type { IAutoMovieRenderPopulationObject } from "./IAutoMovieRenderPopulationObject";
 
@@ -21,7 +21,7 @@ export namespace AutoMovieRenderPopulation {
   export function buildPopulation(
     input: IAutoMovieRenderBuildPopulationProps,
   ): IAutoMovieRenderPopulationObject {
-    return buildPopulationInternal(input).value;
+    return buildPopulationModule.buildPopulation(input).value;
   }
 
   /**
@@ -34,6 +34,6 @@ export namespace AutoMovieRenderPopulation {
     IAutoMovieRenderPopulationObject,
     IAutoMovieConstraintError
   > {
-    return buildPopulationInternal(input);
+    return buildPopulationModule.buildPopulation(input);
   }
 }

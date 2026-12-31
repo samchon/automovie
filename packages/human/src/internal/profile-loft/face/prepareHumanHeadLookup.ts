@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHead } from "./IHumanHead";
@@ -23,11 +23,14 @@ const BESIDE: INet = {
  */
 export function prepareHumanHeadLookup(
   skin: IHumanHead["at"], view: "front" | "side",
+  precision: number = 1,
 ): {
   readonly at: (first: number, second: number) => number;
   readonly slope: (first: number, second: number) => readonly [number, number];
   readonly nasalSupport: (origin: AutoMovieVector3Tuple, sin: number, cos: number) => ReturnType<typeof projectHumanNasalWall>;
 } {
+  const close = CLOSE * precision;
+  const tangentSquared = TANGENT_SQUARED * precision * precision;
   const net = view === "front" ? NET : BESIDE;
   const [a, b, along] = view === "front"
     ? [0, 1, 2] as const
@@ -85,8 +88,8 @@ export function prepareHumanHeadLookup(
     let nearest: INode = find(first, second);
     let nearestAway: number = away(nearest.at);
     const slopesAt = ({ place, turn, at }: INode): ISlopes => ({
-      byPlace: V.scale(V.sub(skin(place + 1e-4, turn), at), 1e4),
-      byTurn: V.scale(V.sub(skin(place, turn + 1e-2), at), 1e2),
+      byPlace: AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(skin(place + 1e-4, turn), at), 1e4),
+      byTurn: AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(skin(place, turn + 1e-2), at), 1e2),
     });
     /** Ways along the place and the direction that lead from a point to the wanted one, as far as its slopes tell. */
     const wayFrom = (
@@ -120,7 +123,7 @@ export function prepareHumanHeadLookup(
     // Beyond the outline of the face no round comes nearer any more, and the nearest place stands.
     for (
       let round: number = 0;
-      round < ROUNDS && nearestAway > 0 && last > CLOSE;
+      round < ROUNDS && nearestAway > 0 && last > close;
       ++round
     ) {
       const way: readonly [number, number] | undefined = wayFrom(
@@ -128,16 +131,16 @@ export function prepareHumanHeadLookup(
         slopes,
       );
       if (!way) break;
-      if (nearestAway <= CLOSE * CLOSE && localStep(way)) {
+      if (nearestAway <= close * close && localStep(way)) {
         const correction = way[0] * slopes.byPlace[along] + way[1] * slopes.byTurn[along];
-        if (Math.abs(correction) <= CLOSE) break;
+        if (Math.abs(correction) <= close) break;
       }
       // The face depth can finish on the secant after a successful step.
       // Keep the correction inside the tangent neighbourhood and within
       // one two-hundredth of a grid interval (at most 0.02 degrees around the
       // head). At a grazing angle even a small projected miss can need a
       // long step along the skin. The ear has its own seating constraint.
-      if (view === "front" && !fresh && nearestAway < TANGENT_SQUARED && localStep(way)) {
+      if (view === "front" && !fresh && nearestAway < tangentSquared && localStep(way)) {
         const correction = way[0] * slopes.byPlace[along] + way[1] * slopes.byTurn[along];
         // Near a grazing incidence the depth changes much faster than
         // the projection. Keep solving on the surface in that case.
@@ -156,8 +159,8 @@ export function prepareHumanHeadLookup(
       };
       const now: number = away(next.at);
       if (now < nearestAway) {
-        const moved = V.sub(next.at, nearest.at);
-        last = V.norm(moved);
+        const moved = AutoMovieGeometrySolidVector.sub(next.at, nearest.at);
+        last = AutoMovieGeometrySolidVector.norm(moved);
         // A step of the net is one unit along either way. Skip Broyden's rank-1
         // update once steps drop below 1e-5 of a cell so float64 cancellation in
         // `next.at - nearest.at` is never amplified by dividing by `p² + t²`.
@@ -203,7 +206,7 @@ export function prepareHumanHeadLookup(
       let support: ReturnType<typeof projectHumanNasalWall> | undefined;
       return (left, out) => {
         find ??= sample();
-        support ??= projectHumanNasalWall(skin, grid, origin, sin, cos);
+        support ??= projectHumanNasalWall(skin, grid, origin, sin, cos, precision);
         return support(left, out);
       };
     },
@@ -213,14 +216,14 @@ export function prepareHumanHeadLookup(
       const { nearest, nearestAway, wayFrom } = result;
       const slopes = result.slopes!;
       // The short way that is left goes along the slope of the skin.
-      const rest: readonly [number, number] | undefined = nearestAway < TANGENT_SQUARED
+      const rest: readonly [number, number] | undefined = nearestAway < tangentSquared
         ? wayFrom(nearest, slopes)
         : undefined;
       const correction = rest && localStep(rest)
         ? rest[0] * slopes.byPlace[along] + rest[1] * slopes.byTurn[along]
         : 0;
       result.depth = nearest.at[along] +
-        (Math.abs(correction) <= CLOSE || correction * correction <= 4 * nearestAway ? correction : 0);
+        (Math.abs(correction) <= close || correction * correction <= 4 * nearestAway ? correction : 0);
       return result.depth;
     },
     slope: (first, second) => {
@@ -238,7 +241,7 @@ export function prepareHumanHeadLookup(
         ? slopes
         : view === "front" && first === 0
           ? {
-              byPlace: V.scale(V.sub(skin(nearest.place + 1e-4, nearest.turn), nearest.at), 1e4),
+              byPlace: AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(skin(nearest.place + 1e-4, nearest.turn), nearest.at), 1e4),
               byTurn: slopes.byTurn,
             }
           : slopesAt(nearest);

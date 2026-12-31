@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelConnection } from "./IAutoMovieModelConnection";
 import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
+import type { IAutoMovieModelSurfaceEnds } from "./IAutoMovieModelSurfaceEnds";
 
 /**
  * A straight bar between two anchors, such as a leg, rail, spoke or shaft.
@@ -36,6 +37,9 @@ export interface IAutoMovieModelShapeStrut {
 
   /** Centre of the second end; its orientation is ignored. */
   to: IAutoMovieModelAnchor;
+
+  /** End on named surfaces. Omit for the two stated anchors. */
+  readonly surfaceEnds?: IAutoMovieModelSurfaceEnds;
 
   /**
    * Length in radii of the bar, in place of the distance to `to`, which then

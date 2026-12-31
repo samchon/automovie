@@ -6,7 +6,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { TOOL_INPUTS } from "../../../executable/cases/internal/TOOL_INPUTS";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
@@ -29,12 +29,12 @@ describe("AutoMovieArchetypeSpoon", (): void => {
   test("ends the bowl at the authored length and opens it toward +Z, the handle from the origin up to it", (): void => {
     const { kind: _kind, ...spoonInputs } = TOOL_INPUTS.spoon;
     const publication = requireArchetypeFixture(
-      compiler.model.compile(
+      archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypeSpoon.create({ ...spoonInputs, length: 0.17 }),
       ),
     );
     const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+      archetypeFamilyCompiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
     );
     const { gripDiameter, mass } = publication.model.dimensions;
     assert.ok(gripDiameter !== undefined && mass !== undefined);
@@ -90,9 +90,9 @@ describe("AutoMovieArchetypeSpoon", (): void => {
         ...spoonInputs,
         ...own,
       });
-      const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+      const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(declaration));
       const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+        archetypeFamilyCompiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
       );
       const size = publication.model.dimensions;
       for (const [name, value] of Object.entries(own)) assert.equal(size[name], value, name);
@@ -119,7 +119,7 @@ describe("AutoMovieArchetypeSpoon", (): void => {
         "two walls round a hollow",
       );
     }
-    const faulty = compiler.model.compile(
+    const faulty = archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeSpoon.create({
         ...spoonInputs,
         bowlDepth: 0.0015,

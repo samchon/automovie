@@ -2,63 +2,46 @@ import type { IAutoMovieCompilerUndecided } from "@automovie/interface";
 
 import type { CollisionFreeCandidateOutcome } from "./CollisionFreeCandidateOutcome";
 import type { ICollisionFreeStepSizeResult } from "./ICollisionFreeStepSizeResult";
+import { findEarliestImpact } from "./findEarliestImpact";
 
 /**
  * Compute the largest certified collision-free step fraction `alphaMax in [0, 1]`
- * across a list of candidate pairs by monotonically shrinking `tmax` to the
- * earliest TOI found so far so later pairs short-circuit past `earliestToi`.
- *
- * @reference [IPC Toolkit](https://github.com/ipc-sim/ipc-toolkit): the step shortened
- *   pair by pair
+ * across a list of candidate pairs, each asked only up to the earliest impact so far.
  */
 export function collisionFreeStepSize(
   count: number,
   evaluate: (index: number, tmax: number) => CollisionFreeCandidateOutcome,
   initialMax: number = 1,
 ): ICollisionFreeStepSizeResult {
-  let earliestToi: number = initialMax > 0
+  const most: number = initialMax > 0
     ? initialMax < 1
       ? initialMax
       : 1
     : 0;
-  if (count <= 0 || earliestToi === 0) {
-    return { alphaMax: earliestToi, status: "clear" };
-  }
+  if (most === 0) return { alphaMax: 0, status: "clear" };
 
-  let hitIndex: number | undefined;
   let undecided: IAutoMovieCompilerUndecided | undefined;
-
-  for (let i: number = 0; i < count; ++i) {
-    const outcome: CollisionFreeCandidateOutcome = evaluate(i, earliestToi);
-    if (outcome.status === "hit") {
-      const clamped: number = outcome.toi < 0
-        ? 0
-        : outcome.toi > earliestToi
-          ? earliestToi
-          : outcome.toi;
-      if (clamped < earliestToi || hitIndex === undefined) {
-        earliestToi = clamped;
-        hitIndex = i;
-      }
-      if (earliestToi === 0) {
-        return { alphaMax: 0, status: "hit", hitIndex };
-      }
-    } else if (outcome.status === "undecided" && undecided === undefined) {
-      undecided = outcome.verdict;
-    }
-  }
-
-  if (undecided !== undefined) {
+  const { end, index } = findEarliestImpact<number>(
+    count,
+    0,
+    most,
+    (i, tmax) => {
+      const outcome: CollisionFreeCandidateOutcome = evaluate(i, tmax);
+      if (outcome.status === "undecided") undecided ??= outcome.verdict;
+      return outcome.status === "hit" ? outcome.toi : null;
+    },
+    (toi) => toi,
+  );
+  // A known impact at the begin settles the step whatever else is unresolved.
+  if (undecided !== undefined && end > 0)
     return {
       // No lower bound was supplied by the unresolved candidate.
       alphaMax: 0,
       status: "undecided",
-      ...(hitIndex !== undefined ? { hitIndex } : {}),
+      ...(index !== null ? { hitIndex: index } : {}),
       undecided,
     };
-  }
-  if (hitIndex !== undefined) {
-    return { alphaMax: earliestToi, status: "hit", hitIndex };
-  }
-  return { alphaMax: earliestToi, status: "clear" };
+  return index !== null
+    ? { alphaMax: end, status: "hit", hitIndex: index }
+    : { alphaMax: end, status: "clear" };
 }

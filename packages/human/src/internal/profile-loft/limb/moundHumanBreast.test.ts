@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -17,6 +17,16 @@ import { moundHumanBreast } from "./moundHumanBreast";
 import { prepareHumanBodyDrawing } from "./prepareHumanBodyDrawing";
 
 const BASE: IHumanBreastBase = { half: 66, fold: 64, upper: 100 };
+
+test("upper fullness fixes the observed meridian while the apex tape and return stay put", () => {
+  for (const fullness of [0, 25, 60, 100]) {
+    const observed = { ...BASE, fullness };
+    assert.ok(Math.abs(moundHumanBreast(observed, 0, 50) - fullness / 100) < 1e-12);
+    for (const up of [-64, -30, 0, 100])
+      for (const across of [-30, 0, 20])
+        assert.equal(moundHumanBreast(observed, across, up), moundHumanBreast(BASE, across, up));
+  }
+});
 
 test("movement of the centre and the medial boundary act on both sides of the apex", () => {
   const h = 1e-5;
@@ -120,7 +130,7 @@ test("reslicing and reversing chest rows preserves the physical section while a 
   for (let i: number = 0; i < skinPts.length; ++i) {
     const a = skinPts[i]!;
     const b = skinPts[(i + 1) % skinPts.length]!;
-    const len: number = M.hypot(b[0] - a[0], b[2] - a[2]);
+    const len: number = AutoMovieGeometryMath.hypot(b[0] - a[0], b[2] - a[2]);
     sumX += 0.5 * (a[0] + b[0]) * len;
     sumZ += 0.5 * (a[2] + b[2]) * len;
     totalLen += len;
@@ -163,8 +173,8 @@ test("reslicing and reversing chest rows preserves the physical section while a 
   // Equal chest & underbust tapes with different supported bustPointWidth produce distinct profiles.
   const wider = layHumanTrunk(joints, { ...body, bustPointWidth: body.bustPointWidth + 12 }, [], undefined, floor);
   assert.notEqual(
-    M.hypot(trunk.tube.at(bustPlace, 60)[0], trunk.tube.at(bustPlace, 60)[2]),
-    M.hypot(wider.tube.at(bustPlace, 60)[0], wider.tube.at(bustPlace, 60)[2]),
+    AutoMovieGeometryMath.hypot(trunk.tube.at(bustPlace, 60)[0], trunk.tube.at(bustPlace, 60)[2]),
+    AutoMovieGeometryMath.hypot(wider.tube.at(bustPlace, 60)[0], wider.tube.at(bustPlace, 60)[2]),
   );
   // A trunk form without a breast projection stays clean and reports no bust site.
   const { breast: _noBreast, ...plainForm } = HUMAN_TRUNK_FORM;

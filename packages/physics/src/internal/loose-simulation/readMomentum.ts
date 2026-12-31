@@ -13,18 +13,20 @@ import { MOMENTA } from "./MOMENTA";
  * as a force.
  *
  * @param state Its thirteen numbers about its centre of mass.
+ * @param scratch Optional 27 numbers. The returned momentum occupies its last three until the next read.
  */
 export function readMomentum(
   { shape }: Pick<ILooseRigid, "shape">,
   state: Float64Array,
   second: number,
+  scratch?: Float64Array,
 ): IRigidMomentum {
-  const own: Float64Array = new Float64Array(15);
-  const turn: Float64Array = new Float64Array(9);
+  const own: Float64Array = scratch ? scratch.subarray(0, 15) : new Float64Array(15);
+  const turn: Float64Array = scratch ? scratch.subarray(15, 24) : new Float64Array(9);
   shape.read(second, own);
   writeAttitude(state[3], state[4], state[5], state[6], turn, 0);
   const inertia: Float64Array = turnInertia(own, 6, turn);
-  const values: Float64Array = new Float64Array(MOMENTA);
+  const values: Float64Array = scratch ? scratch.subarray(24, 24 + MOMENTA) : new Float64Array(MOMENTA);
   const turning: readonly number[] = applyInertia(
     inertia,
     state.subarray(10, STATE),

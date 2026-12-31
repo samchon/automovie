@@ -16,7 +16,9 @@ interface IStation {
 export function projectHumanNasalWall(
   skin: IHumanHead["at"], grid: readonly IStation[],
   origin: AutoMovieVector3Tuple, sin: number, cos: number,
+  precision: number = 1,
 ): (left: number, out: number) => number | undefined {
+  const toleranceSquared = 1e-10 * precision * precision;
   const down = (p: AutoMovieVector3Tuple) => sin * (p[2] - origin[2]) - cos * (p[1] - origin[1]);
   const ahead = (p: AutoMovieVector3Tuple) => sin * (p[1] - origin[1]) + cos * (p[2] - origin[2]);
   const node = ({ place, turn, at }: IStation) => ({ place, turn, x: at[0], y: down(at) });
@@ -75,7 +77,7 @@ export function projectHumanNasalWall(
         for (let pass = 0; pass < 5; ++pass) {
           const at = skin(place, turn);
           const ex = left - at[0], ey = out - down(at);
-          if (ex * ex + ey * ey < 1e-10) return ahead(at);
+          if (ex * ex + ey * ey <= toleranceSquared) return ahead(at);
           const b = skin(place + 1e-5, turn);
           const c = skin(place, turn - 1e-3);
           const px = b[0] - at[0], py = down(b) - down(at);

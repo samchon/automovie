@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -11,14 +11,17 @@ import type { IHumanLimbTube } from "./IHumanLimbTube";
  *
  * @param way Unit direction in which the skin is looked for, forth and back.
  * @param initial Signed height already measured at the start, in millimetres, or null beyond an end.
- * @param precision Required residual in millimetres for an inverse used inside another skin query.
+ * @param requested Required residual in millimetres for an inverse used inside another skin query.
  */
 export function gapToHumanSkin(
   tube: Pick<IHumanLimbTube, "placeOf" | "over">, point: AutoMovieVector3Tuple, way: AutoMovieVector3Tuple, reach: number,
-  initial?: number | null, precision: number = ON,
+  initial?: number | null, requested: number = ON,
 ): number | null {
+  // Keep the original seam accuracy for coarse requests. A finer
+  // drawing reserves one tenth of its error for this inner inverse.
+  const precision: number = Math.min(ON, requested);
   const over = (step: number): number | null => {
-    const at: AutoMovieVector3Tuple = V.add(point, V.scale(way, step));
+    const at: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(point, AutoMovieGeometrySolidVector.scale(way, step));
     const place: number | null = tube.placeOf(at);
     return place === null ? null : tube.over(at, place);
   };
@@ -129,4 +132,4 @@ export function gapToHumanSkin(
  * visible error without refining a ray below what the skin resolves.
  */
 const ON: number = 0.01;
-const ROUNDS: number = 24;
+const ROUNDS: number = 53;

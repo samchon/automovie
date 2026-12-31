@@ -7,13 +7,13 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeDinghy as Dinghy } from "./AutoMovieArchetypeDinghy";
+import { AutoMovieArchetypeDinghy } from "./AutoMovieArchetypeDinghy";
 
 for (const jib of ["fitted", "none"] as const)
   test(`mainsheet return joins the moving clew to a fixed block with jib ${jib}`, () => {
-    const boat = Dinghy.part({
+    const boat = AutoMovieArchetypeDinghy.part({
       jib, boom: 2.2, mastAhead: 0.9, gooseneck: 1.15, sheetDiameter: 0.012, floorHeight: 0.01,
-      build: { sheet: { ...Dinghy.BUILD.sheet, up: 0.19, ahead: -0.17, swing: 85 } },
+      build: { sheet: { ...AutoMovieArchetypeDinghy.BUILD.sheet, up: 0.19, ahead: -0.17, swing: 85 } },
     });
     const fixture = openPartFixture({ boat });
     const ref = { type: "reference", target: "part-model", id: "boat" } as const;

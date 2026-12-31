@@ -15,6 +15,7 @@ import type { IHumanHipHeights } from "./IHumanHipHeights";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import type { IHumanTrunk } from "./IHumanTrunk";
+import { carryHumanForm } from "./carryHumanForm";
 import type { coupleHumanTrunkTapes } from "./coupleHumanTrunkTapes";
 import { frameHumanLimb } from "./frameHumanLimb";
 import { humanHipHeightsOf } from "./humanHipHeightsOf";
@@ -23,6 +24,7 @@ import { layHumanBust } from "./layHumanBust";
 import { layHumanHipLevels } from "./layHumanHipLevels";
 import { layHumanNeckBase } from "./layHumanNeckBase";
 import { layHumanTrunkWay } from "./layHumanTrunkWay";
+import { placeHumanHeight } from "./placeHumanHeight";
 import { placeHumanNeckMiddle } from "./placeHumanNeckMiddle";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 
@@ -68,12 +70,22 @@ export function layHumanTrunk(
   let previous: coupleHumanTrunkTapes.IReading | undefined;
   let proposal: readonly [number, number] | undefined;
   const effort = { fits: 0, rounds: 0, trials: 0 };
+  const fold = body.breastFoldHeight !== undefined && (body.sex === "female" || body.breastProjection !== undefined)
+    ? placeHumanHeight(way, body.breastFoldHeight) : null;
   for (let round: number = 1;; ++round) {
     const told: IAutoMovieConstructionDiagnostic[] = [];
     const miss: HumanGirthMiss = noteHumanGirths(told, "trunk");
     let neck = 0;
     let base = 0;
     let block: layHumanNeckBase.IBlock | undefined;
+    // Moving the apex for its upright tape must leave a stated fold
+    // at its standing level. Carry the rib tape and its supports too.
+    if (fold !== null && waistStation !== undefined && busted.breast) {
+      const { place } = busted.breast;
+      const prior = place - busted.breast.fold;
+      if (waistStation < prior && prior < place && waistStation < fold && fold < place && prior !== fold)
+        busted = carryHumanForm(busted, [0, waistStation, prior, place], [0, waistStation, fold, place]);
+    }
     // The neck needs the chest under it, and the tape down to the bust starts at the neck. The nape runs freely from the
     // chest up to cervicale, so only the fit of the whole trunk gives the trunk's own neck.
     const laid: IHumanLimbForm = layHumanNeckBase(
@@ -147,6 +159,25 @@ export function layHumanTrunk(
   }
 
   function finish({ off, laid, tube, bust, told, miss }: IRound): IHumanTrunk {
+    const mound = tube.mound;
+    if (mound && mound.height > 0) {
+      const bottom = tube.frame(mound.place - mound.fold).origin[1];
+      if (body.breastFoldHeight !== undefined && Math.abs(body.breastFoldHeight - bottom) > BUST)
+        miss("breastFoldHeight", mound.place - mound.fold, body.breastFoldHeight, bottom,
+          "The fold must stay above the waist and below the bust point.");
+      if (mound.sag !== undefined) {
+        const rise = tube.frame(mound.place).origin[1] - bottom;
+        const limit = Math.max(0, 9 * (4 * 27 / 3125) * rise);
+        if (mound.sag > limit)
+          miss("breastSag", mound.place, mound.sag, limit, "The lower pole must stay above the rib tape.");
+      }
+    } else if (body.breastFoldHeight !== undefined || body.breastBaseWidth !== undefined ||
+      body.breastProjection !== undefined || body.breastUpperFullness !== undefined || body.breastSag !== undefined) {
+      told.push({
+        node: "trunk", contract: "the measured breast profile has a projected section",
+        detail: "No breast projects from the fitted chest. Its attachment, fullness and sag remain unresolved.",
+      });
+    }
     if (bust && off > BUST)
       miss("sideNeckToBustPoint", bust.place, body.sideNeckToBustPoint!, bust.drawn);
     notes.push(...told);
@@ -160,7 +191,7 @@ export function layHumanTrunk(
       },
       tube,
       effort,
-      ...(bust && { bust: { turn: bust.turn, side: { place: bust.side.place, turn: bust.side.turn } } }),
+    ...(bust && { bust: { place: bust.place, turn: bust.turn, side: { place: bust.side.place, turn: bust.side.turn } } }),
     };
   }
 }
@@ -172,7 +203,7 @@ interface IRound {
   readonly laid: IHumanLimbForm;
   readonly tube: IHumanLimbTube;
   readonly bust: ReturnType<typeof layHumanBust>;
-  readonly told: readonly IAutoMovieConstructionDiagnostic[];
+  readonly told: IAutoMovieConstructionDiagnostic[];
   readonly miss: HumanGirthMiss;
 }
 /** A tape down to the bust that is farther off than this, in millimetres, is told. */

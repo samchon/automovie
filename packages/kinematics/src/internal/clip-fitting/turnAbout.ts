@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -9,11 +9,11 @@ export function turnAbout(
   axis: IAutoMovieVector3,
   angle: number,
 ): IAutoMovieQuaternion {
-  const sine: number = M.sin(angle / 2);
+  const sine: number = AutoMovieGeometryMath.sin(angle / 2);
   return {
     x: axis.x * sine,
     y: axis.y * sine,
     z: axis.z * sine,
-    w: M.cos(angle / 2),
+    w: AutoMovieGeometryMath.cos(angle / 2),
   };
 }

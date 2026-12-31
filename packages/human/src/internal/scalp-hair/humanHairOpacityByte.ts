@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 /**
  * Convert positive optical depth and the three edge fades to the atlas byte.
@@ -17,17 +17,17 @@ import { AutoMovieGeometryMath as M } from "@automovie/geometry";
 export function humanHairOpacityByte(
   z: number, inside: number, entered: number, left: number, grain: number,
 ): number {
-  const transmission: number = Math.max(LEAST, M.exp(-DEPTH * z));
+  const transmission: number = Math.max(LEAST, AutoMovieGeometryMath.exp(-DEPTH * z));
   const byte: number = scale(transmission, inside, entered, left, grain);
   if (Math.abs(byte - Math.floor(byte) - 0.5) > 1e-8) return Math.round(byte);
-  const cover: number = Math.min(254 / 255, 1 - M.exp(-z));
-  return Math.round(scale(M.pow(1 - cover, DEPTH), inside, entered, left, grain));
+  const cover: number = Math.min(254 / 255, 1 - AutoMovieGeometryMath.exp(-z));
+  return Math.round(scale(AutoMovieGeometryMath.pow(1 - cover, DEPTH), inside, entered, left, grain));
 }
 
 function scale(
   transmission: number, inside: number, entered: number, left: number, grain: number,
 ): number {
-  const thinned: number = M.exp(-2 * ((1 - transmission) / MOST));
+  const thinned: number = AutoMovieGeometryMath.exp(-2 * ((1 - transmission) / MOST));
   const opacity: number = MOST * (1 - thinned) / (1 + thinned);
   const shown: number = opacity * inside * entered * left;
   return 255 * Math.max(0, shown + 0.71 * shown * (1 - shown) * grain);
@@ -39,4 +39,4 @@ const MOST: number = 0.62;
 /** Optical depth of a strip over its coverage at a full cut. */
 const DEPTH: number = 0.55 + 0.83;
 
-const LEAST: number = M.pow(1 - 254 / 255, DEPTH);
+const LEAST: number = AutoMovieGeometryMath.pow(1 - 254 / 255, DEPTH);

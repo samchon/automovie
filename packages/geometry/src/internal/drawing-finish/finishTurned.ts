@@ -4,6 +4,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import type { ITurnedPoint } from "../form-geometry/ITurnedPoint";
 import { creaseMesh } from "../mesh-building/creaseMesh";
 import { transformMesh } from "../mesh-building/transformMesh";
@@ -36,7 +37,11 @@ export function finishTurned(
     ? cellWall(cell)
     : undefined;
   const [first, second] = SECTION_AXES[axis];
-  const points = meridianPoints(meridian, ruler.unit);
+  // What the edges along an arc miss adds to what those round the axis miss.
+  const within: number = meridian.some((item) => "center" in item && item.segments === undefined)
+    ? DRAWN_DEVIATION / 2
+    : DRAWN_DEVIATION;
+  const points = meridianPoints(meridian, ruler.unit, within);
   const profile: readonly ITurnedPoint[] = round
     ? followRoundWall(round, points, ruler, cell.middle.y)
     : points.map(([radius, height, flare]): ITurnedPoint => {
@@ -51,6 +56,8 @@ export function finishTurned(
       mesh: turnMeridian(
         wall ? openedAtAxis(profile) : profile,
         own ?? round?.arc,
+        false,
+        within,
       ),
     }),
   );
@@ -61,6 +68,7 @@ export function finishTurned(
 function meridianPoints(
   meridian: IAutoMovieModelDrawingFinish.ITurned["meridian"],
   unit: number,
+  within: number,
 ): readonly IAutoMovieModelDrawingFinish.IMeridianPoint[] {
   type Point = IAutoMovieModelDrawingFinish.IMeridianPoint;
   if (meridian.every((item): item is Point => !("center" in item))) return meridian;
@@ -74,7 +82,7 @@ function meridianPoints(
     const span = Math.abs(to - from);
     if (radius <= 0 || span === 0 || span >= 360)
       throw new RangeError("A meridian arc requires a positive radius and part of one turn.");
-    const segments = item.segments ?? roundSegments(radius * unit, span, { from: Math.min(from, to) });
+    const segments = item.segments ?? roundSegments(radius * unit, span, { from: Math.min(from, to), within });
     drawingBudget(points.length + segments + 1);
     const radii = { x: radius, y: radius };
     const arc = { center: { x: 0, y: 0 }, radii, from, to, segments };

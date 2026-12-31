@@ -390,7 +390,7 @@ describe("boneHeat", () => {
         return [{ x, y: 0.375, z: 0.25 }, { x: x + 1 / 16, y: 0.375, z: 0.25 }] as const;
       });
       const joints = Array.from({ length: count + 1 }, (_, i) => ({
-        at: { x: i ? 20 + i : 0.25, y: 0.125, z: 0.125 }, radius: 1 / 128,
+        at: { x: i ? 20 + i : 0.25, y: 0.125, z: 0.125 }, radius: 1 / 128, growth: 1 / 4,
       }));
       const read = (n: number) => AutoMovieGeometrySkinning.weighBones(
         mesh, [[bars[0]!], bars.slice(1, n)], undefined, joints.slice(0, n + 1),
@@ -534,6 +534,61 @@ describe("boneHeat", () => {
     }
   });
 
+  test("each joint limits the heat by its own growth, and one without a growth limits the whole surface", () => {
+    // The square of the first case. Only the second point lies nearer to the first joint than to its bar,
+    // and the second joint holds every distance to half a metre.
+    const near = { at: { x: 1, y: 0, z: 0 }, radius: 0.5, growth: 2 };
+    const far = { at: { x: 40, y: 0, z: 0 }, radius: 0.5 };
+    for (const [joints, expected] of [
+      // In sixths the diagonal is (14, 10, 8, 10), and then (14, 10, 14, 10).
+      [[near], [740 / 905, 339 / 905, 390 / 905, 701 / 905]],
+      [[near, far], [11 / 14, 3 / 10, 3 / 14, 7 / 10]],
+    ] as const) {
+      const { weights } = boneHeat({
+        vertices: [
+          { x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 },
+          { x: 1, y: 1, z: 0 }, { x: 0, y: 1, z: 0 },
+        ],
+        triangles: [0, 1, 2, 0, 2, 3],
+        bones: [
+          [[{ x: 0, y: 0, z: -0.5 }, { x: 0, y: 1, z: -0.5 }]],
+          [[{ x: 1, y: 0, z: -1 }, { x: 1, y: 1, z: -1 }]],
+        ],
+        joints, tolerance: 1e-9, sees: () => true,
+      });
+      for (const [i, share] of expected.entries())
+        assert.ok(Math.abs(weights[0]![i]! - share) < 1e-9, `point ${i}: ${weights[0]![i]}`);
+    }
+  });
+
+  test("a search among many joints of different growths finds the narrowest one of each point", () => {
+    type Joints = NonNullable<Parameters<typeof boneHeat>[0]["joints"]>;
+    const { vertices, triangles } = tetrahedron();
+    // The four points take 0.1, 0.3, 0.2 and 0.9 m, each from another joint. The last one has no growth.
+    const narrow: Joints = [
+      { at: { x: 0, y: 0, z: 0 }, radius: 0.1, growth: 2 },
+      { at: { x: 1, y: 0, z: 0 }, radius: 0.3, growth: 0.5 },
+      { at: { x: 0.5, y: 1, z: 0 }, radius: 0.2, growth: 1 },
+      { at: { x: 10, y: 10, z: 10 }, radius: 0.9 },
+    ];
+    const wide = Array.from({ length: 16 }, (_, i) => ({
+      at: { x: 20 + i, y: 0, z: 0 }, radius: 0.01, growth: 1,
+    }));
+    const read = (joints: Joints) => {
+      const [left, right]: [IAutoMovieVector3, IAutoMovieVector3] = [{ x: -4, y: 0, z: 0 }, { x: 6, y: 0, z: 0 }];
+      return boneHeat({
+        vertices: [...vertices, ...vertices], triangles: [...triangles, ...triangles.map((v) => v + 4)],
+        bones: [[[left, left]], [[right, right]]], joints, tolerance: 1e-9, sees: () => true,
+      });
+    };
+    // Four joints are read one by one, twenty through the bounds of their groups.
+    const direct = read(narrow);
+    const many = [...narrow, ...wide];
+    assert.deepEqual(read(many), direct);
+    assert.deepEqual(read(many.reverse()), direct);
+    for (const left of narrow) assert.notDeepEqual(read(narrow.filter((one) => one !== left)), direct);
+  });
+
   test("computes one triangle area per face on a 200-face heat problem (#8178)", () => {
     // 10 x 10 grid -> 121 vertices, 200 triangles.
     const cols: number = 10;
@@ -581,5 +636,22 @@ describe("boneHeat", () => {
     // the Laplacian); single-area-per-face reads each triangle's 3 vertices once (3 * 200) plus
     // 1x per vertex in bind() (121) -> <= 850 total vertex.x reads.
     assert.ok(vertexXReads <= 850, `expected <= 850 vertex.x reads, got ${vertexXReads}`);
+  });
+
+  test("a face moved out of the way and back gives the point behind it to the near bone and to the far one again", (): void => {
+    // A free point looks at one bone through the held face, and past its side at a farther one.
+    const bones = [0.1, 3].map((x: number) => {
+      const point: IAutoMovieVector3 = { x, y: 0, z: 2 };
+      return [[point, point]] as const;
+    });
+    const held = new Map([0, 1, 2].map((i: number) => [i, new Map([[0, 1]])] as const));
+    for (const [away, near] of [[0, 0], [10, 1], [0, 0]] as const) {
+      const { weights, blind } = AutoMovieGeometrySkinning.weighBones({
+        positions: [away - 1, -1, 1, away + 1, -1, 1, away, 1, 1, 0, 0, 0], indices: [0, 1, 2],
+      }, bones, held);
+      assert.deepEqual(blind, []);
+      assert.ok(Math.abs(weights[0]![3]! - near) < 1e-12);
+      assert.ok(Math.abs(weights[1]![3]! - 1 + near) < 1e-12);
+    }
   });
 });

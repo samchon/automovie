@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryUnitStepOperations,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -33,13 +33,13 @@ export function frameHumanLimb(
   joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple,
 ): IHumanLimbFrame {
   const bones: AutoMovieVector3Tuple[] = joints.slice(1).map((joint, i) =>
-    direct(V.sub(joint, joints[i]!)),
+    direct(AutoMovieGeometrySolidVector.sub(joint, joints[i]!)),
   );
   const fronts: AutoMovieVector3Tuple[] = [
     direct(
-      V.combine([
+      AutoMovieGeometrySolidVector.combine([
         [1, front],
-        [-V.dot(front, bones[0]!), bones[0]!],
+        [-AutoMovieGeometrySolidVector.dot(front, bones[0]!), bones[0]!],
       ]),
     ),
   ];
@@ -54,24 +54,24 @@ export function frameHumanLimb(
   }[] = [];
   for (let i: number = 1; i < bones.length; ++i) {
     const before: AutoMovieVector3Tuple = fronts[i - 1]!;
-    const cross: AutoMovieVector3Tuple = V.cross(bones[i - 1]!, bones[i]!);
+    const cross: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(bones[i - 1]!, bones[i]!);
     const angle: number = AutoMovieGeometryMath.atan2(
       bendSine(cross),
-      V.dot(bones[i - 1]!, bones[i]!),
+      AutoMovieGeometrySolidVector.dot(bones[i - 1]!, bones[i]!),
     );
     // A straight joint turns about any axis by nothing.
-    const axis: AutoMovieVector3Tuple = V.unit(cross) ?? before;
+    const axis: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(cross) ?? before;
     const along = bones[i - 1]!;
     bends.push({
       angle,
-      alongTurn: V.cross(axis, along),
-      alongHold: V.scale(axis, V.dot(along, axis)),
-      frontTurn: V.cross(axis, before),
-      frontHold: V.scale(axis, V.dot(before, axis)),
+      alongTurn: AutoMovieGeometrySolidVector.cross(axis, along),
+      alongHold: AutoMovieGeometrySolidVector.scale(axis, AutoMovieGeometrySolidVector.dot(along, axis)),
+      frontTurn: AutoMovieGeometrySolidVector.cross(axis, before),
+      frontHold: AutoMovieGeometrySolidVector.scale(axis, AutoMovieGeometrySolidVector.dot(before, axis)),
     });
-    fronts.push(V.rotate(before, axis, angle));
+    fronts.push(AutoMovieGeometrySolidVector.rotate(before, axis, angle));
   }
-  const sides: AutoMovieVector3Tuple[] = bones.map((b, i) => V.cross(b, fronts[i]!));
+  const sides: AutoMovieVector3Tuple[] = bones.map((b, i) => AutoMovieGeometrySolidVector.cross(b, fronts[i]!));
   // Section searches need the plane alone. Transport the front and side
   // only when drawing the section, keeping the same origin and normal.
   function read(place: number, point?: undefined, contact?: undefined, output?: IHumanRigFrame): IHumanRigFrame;
@@ -222,7 +222,7 @@ function bendSine(cross: AutoMovieVector3Tuple): number {
 }
 
 function direct(v: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  const unit: AutoMovieVector3Tuple | null = V.unit(v);
+  const unit: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(v);
   if (!unit) throw new RangeError("Two joints of a limb coincide.");
   return unit;
 }

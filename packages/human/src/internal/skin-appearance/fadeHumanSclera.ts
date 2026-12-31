@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 
 /**
  * Fade the tissue over the white of an eye into the wall behind the lids.
@@ -27,7 +27,7 @@ export function fadeHumanSclera(
       const aside: number = x + 0.5 - size / 2;
       const r: number = scale * Math.sqrt(aside * aside + up * up);
       if (r <= from) continue;
-      const share: number = U.smoothstepBetween(from, equator, r);
+      const share: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(from, equator, r);
       for (let c: number = 0; c < 3; ++c)
         out[i +
         c] = tint[i +

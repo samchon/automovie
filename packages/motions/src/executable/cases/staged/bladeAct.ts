@@ -16,7 +16,7 @@ import { AXES } from "./AXES";
 import { ballAct } from "./ballAct";
 import { barShape } from "./barShape";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { digitBends } from "./digitBends";
 import { fightAct } from "./fightAct";
@@ -103,7 +103,7 @@ export namespace bladeAct {
         id, location: here(), from, goes: null, arrives, lasts, sways: [], looks: [], stance: UNSTATED,
         raises: [{ end: onPart(name, "grip"), target: bodyWish.spot(person, grip, turned(stands)), hold: propAct.nearly(6), arrives: "guard", stance: UNSTATED }],
       }),
-      seen.apart(onPart(name, "grip"), bodyWish.spot(person, grip), `${id}/arrival`, { most: 0.03 }),
+      bodySeen.apart(onPart(name, "grip"), bodyWish.spot(person, grip), `${id}/arrival`, { most: 0.03 }),
     ];
   }
 

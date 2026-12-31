@@ -12,7 +12,7 @@ import { AXES } from "./AXES";
 import { GROUND_TOP } from "./GROUND_TOP";
 import { handAt } from "./handAt";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { floorWay } from "./floorWay";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
@@ -40,7 +40,7 @@ export function stretchCases(): readonly IStagedCase[] {
 function neckSide(): IStagedCase {
   const pose: setCase.IPose = { ...setCase.STANDS, feet: [floorWay.raised("crown", limbs.legs({ x: -0.129, y: 1.86 })), floorWay.raised("chin", limbs.legs({ x: -0.032 }))] };
   return standing("neckSide", pose, 0.6, [
-    seen.moved("crown", "set/still", HELD, { most: limbs.leg(-0.065) }, AXES.left), seen.leans("neck", "crown", AXES.up, HELD, { least: 15, most: 45 }), seen.moved("chest", "set/still", HELD, { most: limbs.leg(0.032) }),
+    bodySeen.moved("crown", "set/still", HELD, { most: limbs.leg(-0.065) }, AXES.left), bodySeen.leans("neck", "crown", AXES.up, HELD, { least: 15, most: 45 }), bodySeen.moved("chest", "set/still", HELD, { most: limbs.leg(0.032) }),
   ]);
 }
 
@@ -50,8 +50,8 @@ function overheadSide(): IStagedCase {
     hips: limbs.legs({ x: -0.043 }), chest: limbs.legs({ x: 0.054 }), arms: HANGING, hands: { left: { fingers: FINGERS.eased }, right: { fingers: FINGERS.flat, at: { ...limbs.reach(0.034, 1.276, 0.086), fingers: { x: -0.3, y: 1, z: 0 }, palm: { x: -1, y: -0.3, z: 0 } } } },
   };
   return standing("overheadSide", pose, 0.8, [
-    seen.past("rightPalm", "crown", AXES.up, HELD, { least: limbs.arm(0.087) }), seen.bent("rightLowerArm", HELD, -2, 30), seen.leans("hips", "neck", AXES.up, HELD, { least: 8, most: 30 }), seen.past("neck", "hips", AXES.left, HELD, { least: limbs.leg(0.054) }),
-    seen.moved("leftPalm", "set/still", HELD, { most: limbs.arm(-0.018) }, AXES.up),
+    bodySeen.past("rightPalm", "crown", AXES.up, HELD, { least: limbs.arm(0.087) }), bodySeen.bent("rightLowerArm", HELD, -2, 30), bodySeen.leans("hips", "neck", AXES.up, HELD, { least: 8, most: 30 }), bodySeen.past("neck", "hips", AXES.left, HELD, { least: limbs.leg(0.054) }),
+    bodySeen.moved("leftPalm", "set/still", HELD, { most: limbs.arm(-0.018) }, AXES.up),
   ]);
 }
 
@@ -60,7 +60,7 @@ function crossBody(): IStagedCase {
   const pose: setCase.IPose = {
     ...setCase.STANDS, hands: { left: { fingers: FINGERS.eased }, right: { fingers: FINGERS.flat, at: { ...limbs.reach(-0.552, 0.345, 0.362), fingers: { x: -1, y: 0, z: 0.1 }, palm: AXES.back } } },
   };
-  return standing("crossBody", pose, 0.9, [seen.past("rightPalm", "leftUpperArm", AXES.left, HELD, { least: limbs.arm(0.035) }), seen.past("rightPalm", "leftUpperArm", AXES.up, HELD, { least: limbs.arm(-0.206), most: limbs.arm(0.206) })], [
+  return standing("crossBody", pose, 0.9, [bodySeen.past("rightPalm", "leftUpperArm", AXES.left, HELD, { least: limbs.arm(0.035) }), bodySeen.past("rightPalm", "leftUpperArm", AXES.up, HELD, { least: limbs.arm(-0.206), most: limbs.arm(0.206) })], [
     { a: onPart("a", "rightElbow"), b: onPart("a", "leftPalm"), hold: tilted(60), from: "posed", to: "released", sets: "still" },
   ]);
 }
@@ -73,8 +73,8 @@ function calf(): IStagedCase {
   const over: setCase.IPose = { hips: limbs.legs({ y: -0.022, z: -0.108 }), arms: HANGING };
   const pose: setCase.IPose = { hips: limbs.legs({ y: -0.048, z: -0.09 }), chest: limbs.legs({ z: -0.032 }), arms: HANGING };
   return stepped("calf", { left: undefined, right: { z: -0.452 } }, over, pose, { from: "rightToePads", at: (span) => floorWay.tucked("right", limbs.leg(-0.452), span) }, [
-    seen.bent("rightLowerLeg", HELD, -2, 12), seen.bent("leftLowerLeg", HELD, 20, 55), seen.moved("hips", "set/still", HELD, { most: limbs.leg(-0.044) }, AXES.ahead), seen.past("rightHeel", GROUND_TOP, AXES.up, HELD, { least: limbs.leg(-0.01), most: limbs.leg(0.048) }),
-    seen.moved("rightToePads", "set/still", HELD, { most: limbs.leg(-0.431) }, AXES.ahead),
+    bodySeen.bent("rightLowerLeg", HELD, -2, 12), bodySeen.bent("leftLowerLeg", HELD, 20, 55), bodySeen.moved("hips", "set/still", HELD, { most: limbs.leg(-0.044) }, AXES.ahead), bodySeen.past("rightHeel", GROUND_TOP, AXES.up, HELD, { least: limbs.leg(-0.01), most: limbs.leg(0.048) }),
+    bodySeen.moved("rightToePads", "set/still", HELD, { most: limbs.leg(-0.431) }, AXES.ahead),
   ]);
 }
 
@@ -94,7 +94,7 @@ function quadriceps(): IStagedCase {
       { a: onPart("a", "rightFootTop"), b: onPart("a", "rightPalm"), hold: tilted(60), from: "posed", to: "released", sets: "shifts" },
     ],
     balanced: ALWAYS, fingers: FINGERS.eased,
-    also: [seen.bent("rightLowerLeg", HELD, 130, 180), seen.past("rightSole", GROUND_TOP, AXES.up, HELD, { least: limbs.leg(0.538) }), seen.bent("leftLowerLeg", HELD, -2, 15)],
+    also: [bodySeen.bent("rightLowerLeg", HELD, 130, 180), bodySeen.past("rightSole", GROUND_TOP, AXES.up, HELD, { least: limbs.leg(0.538) }), bodySeen.bent("leftLowerLeg", HELD, -2, 15)],
   });
 }
 
@@ -110,8 +110,8 @@ function triangle(): IStagedCase {
     feet: [floorWay.raised("hips", limbs.legs({ x: 0, y: 0.919, z: 0.355 })), floorWay.chestUp(limbs.leg(1.032)), floorWay.raised("rightUpperArm", limbs.legs({ y: 0.892 })), floorWay.raised("leftUpperArm", limbs.legs({ y: 1.323 }))],
   };
   return stepped("triangle", { left: { turn: 70 }, right: { z: 0.753 } }, over, pose, null, [
-    ...SIDES.map((side) => seen.bent(`${side}LowerLeg`, HELD, -2, 12)), seen.past("leftPalm", "rightPalm", AXES.up, HELD, { least: limbs.arm(0.863) }), seen.past("leftUpperArm", "rightUpperArm", AXES.up, HELD, { least: limbs.leg(0.216) }), seen.past("rightUpperArm", "hips", AXES.ahead, HELD, { least: limbs.leg(0.108) }),
-    seen.moved("rightSole", "set/still", HELD, { least: limbs.leg(0.431) }, AXES.ahead),
+    ...SIDES.map((side) => bodySeen.bent(`${side}LowerLeg`, HELD, -2, 12)), bodySeen.past("leftPalm", "rightPalm", AXES.up, HELD, { least: limbs.arm(0.863) }), bodySeen.past("leftUpperArm", "rightUpperArm", AXES.up, HELD, { least: limbs.leg(0.216) }), bodySeen.past("rightUpperArm", "hips", AXES.ahead, HELD, { least: limbs.leg(0.108) }),
+    bodySeen.moved("rightSole", "set/still", HELD, { least: limbs.leg(0.431) }, AXES.ahead),
   ]);
 }
 
@@ -124,7 +124,7 @@ function seatedFold(): IStagedCase {
 function hurdler(side: AutoMovieBodySide): IStagedCase {
   const [other, out]: readonly [AutoMovieBodySide, 1 | -1] = side === "left" ? ["right", -1] : ["left", 1];
   return folded(`floor-stretch-hurdler-${side}`, [side], { feet: [floorWay.raised(`${other}LowerLeg`, limbs.legs({ x: 0.452 * out, y: 0.108, z: -0.247 }))] }, [
-    seen.bent(`${other}LowerLeg`, HELD, 60, 145), seen.past(`${other}LowerLeg`, `${other}UpperLeg`, AXES[other], HELD, { least: limbs.leg(0.162) }),
+    bodySeen.bent(`${other}LowerLeg`, HELD, 60, 145), bodySeen.past(`${other}LowerLeg`, `${other}UpperLeg`, AXES[other], HELD, { least: limbs.leg(0.162) }),
   ], [{ a: onPart("a", `${side}ThighInner`), b: onPart("a", `${other}Sole`), hold: { ...tilted(50), x: ALONG, y: ZERO, z: ALONG }, from: "long", to: null, sets: "seated" }]);
 }
 
@@ -142,7 +142,7 @@ function folded(name: string, straight: readonly AutoMovieBodySide[], more: Pick
       ...SIDES.map((side) => down.on(`${side}ToePads`, "seated")),
     ],
     balanced: down.balanced, fingers: FINGERS.eased,
-    also: [...straight.map((side) => seen.bent(`${side}LowerLeg`, HELD, -2, 12)), seen.past("neck", "hips", AXES.ahead, HELD, { least: limbs.leg(0.269) }), seen.leans("hips", "neck", AXES.up, HELD, { least: 45, most: 80 }), ...also],
+    also: [...straight.map((side) => bodySeen.bent(`${side}LowerLeg`, HELD, -2, 12)), bodySeen.past("neck", "hips", AXES.ahead, HELD, { least: limbs.leg(0.269) }), bodySeen.leans("hips", "neck", AXES.up, HELD, { least: 45, most: 80 }), ...also],
   });
 }
 
@@ -162,8 +162,8 @@ function pnfHamstring(side: AutoMovieBodySide): IStagedCase {
     ],
     balanced: down.balanced,
     also: [
-      ...["reached", "contracts", "relaxes"].map((when) => seen.bent(`${side}UpperLeg`, `set/${when}`, 53, 67)), ...["deeper", "released"].map((when) => seen.bent(`${side}UpperLeg`, `set/${when}`, 68, 82)),
-      seen.bent(`${side}LowerLeg`, ["set/reached", "set/released"], -2, 12),
+      ...["reached", "contracts", "relaxes"].map((when) => bodySeen.bent(`${side}UpperLeg`, `set/${when}`, 53, 67)), ...["deeper", "released"].map((when) => bodySeen.bent(`${side}UpperLeg`, `set/${when}`, 68, 82)),
+      bodySeen.bent(`${side}LowerLeg`, ["set/reached", "set/released"], -2, 12),
     ],
   });
 }
@@ -202,7 +202,7 @@ function stepped(
       ...FOOT_PARTS.map((part) => footing(`right${part}`, {}, { from: "closed", to: null, sets: null })), ...(left === undefined ? [] : FOOT_PARTS.map((part) => footing(`left${part}`, {}, { from: "rest", to: null, sets: null }))),
     ],
     balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: "rises" }, { bodies: ["a"], from: "closed", to: left === undefined ? null : "shifts" }], fingers: FINGERS.eased,
-    also: [...also, seen.moved("rightSole", "set/still", "set/closed", { most: limbs.leg(0.032) })],
+    also: [...also, bodySeen.moved("rightSole", "set/still", "set/closed", { most: limbs.leg(0.032) })],
   });
 }
 

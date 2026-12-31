@@ -8,7 +8,7 @@ import { invertBlock } from "./invertBlock";
  *
  * @param values The blocks. They are used up.
  * @param right The right side, which becomes the solution.
- * @param scratch Optional caller-owned scratch buffer of length >= maxBlock.
+ * @param scratch Caller storage for one pivot and its block products, reused in every round.
  * @returns Whether every pivot has an inverse. Else the system has no single answer.
  */
 export function eliminateBlocks(
@@ -29,13 +29,11 @@ export function eliminateBlocks(
     schurDest,
     maxBlock,
   } = elimination;
-  let maxSide: number = 1;
-  for (let i: number = 0; i < sizes.length; ++i)
-    if (sizes[i]! > maxSide) maxSide = sizes[i]!;
-  const needed: number = maxBlock;
+  // Inversion finishes before the first block product. The next pivot
+  // discards that product, so the two uses can occupy the same memory.
+  const needed: number = 3 * maxBlock + 2 * Math.sqrt(maxBlock);
   const share: Float64Array =
     scratch && scratch.length >= needed ? scratch : new Float64Array(needed);
-  const invScratch: Float64Array = new Float64Array(3 * needed + 2 * maxSide);
 
   let schurCursor: number = 0;
   for (let turn: number = 0; turn < order.length; ++turn) {
@@ -43,7 +41,7 @@ export function eliminateBlocks(
     const size: number = sizes[node]!;
     const nodeStart: number = starts[node]!;
     const own: number = diagOffsets[node]!;
-    if (!invertBlock(values, own, size, invScratch)) return false;
+    if (!invertBlock(values, own, size, share)) return false;
     const lBegin: number = laterStarts[node]!;
     const lEnd: number = laterStarts[node + 1]!;
     if (size === 3) {

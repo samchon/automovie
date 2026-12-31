@@ -11,7 +11,7 @@ const NONE: readonly IAutoMovieStagedParted[] = [];
  * wherever one comes off, so each is off all that time.
  */
 export function partedDuring(
-  { parted }: IAutoMovieStagedBody,
+  { parted }: Pick<IAutoMovieStagedBody, "parted">,
   { interval: { start } }: Pick<IAutoMovieStagedPlacement, "interval">,
 ): readonly IAutoMovieStagedParted[] {
   return parted?.filter(({ interval }) => interval.start <= start) ?? NONE;

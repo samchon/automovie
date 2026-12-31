@@ -1,4 +1,4 @@
-import { baseOf as build } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type {
   IAutoMovieStagingBase,
   IAutoMovieStagingInterval,
@@ -13,5 +13,5 @@ export function baseOf(
   keys: readonly IAutoMovieStagingKeys.IKey[],
   rest: Partial<Pick<IAutoMovieStagingBase, "pace" | "root" | "ramp">> = {},
 ): IAutoMovieStagingBase {
-  return build(id, body, during, keys, rest);
+  return testInputs.baseOf(id, body, during, keys, rest);
 }

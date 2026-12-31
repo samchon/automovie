@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDrawing,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
@@ -52,7 +52,7 @@ export function drawBow<D extends string>(bow: {
   const entry = scaled<D>(0.25, tube);
   const approach = sum<D>(entry, radius);
   // Two quarter turns meet at the crown of a return bend.
-  const bend = Sketch.tube<D>({
+  const bend = AutoMovieArchetypeSketch.tube<D>({
     start: { x: 0, y: 0, z: scaled(-1, entry) },
     runs: [
       { toward: FORWARD, length: approach },
@@ -63,7 +63,7 @@ export function drawBow<D extends string>(bow: {
     radius: tube,
   });
   const turned = (meridian: Turned) =>
-    Sketch.revolve<D>(
+    AutoMovieArchetypeSketch.revolve<D>(
       meridian.map(([across, along]) => ({
         x: scaled(across, tube),
         y: scaled(along, tube),
@@ -76,7 +76,7 @@ export function drawBow<D extends string>(bow: {
   );
   return {
     part: id,
-    form: Sketch.group<D>([
+    form: AutoMovieArchetypeSketch.group<D>([
       { form: bend },
       ...(ferrules ? [{ form: ferrule, turn: { x: 90 } }] : []),
       ...(ferrules && half ? [{ form: ferrule, offset: { x: scaled(2, radius) }, turn: { x: 90 } }] : []),
@@ -88,7 +88,7 @@ export function drawBow<D extends string>(bow: {
               turn: { z: -90 },
             },
             {
-              form: Sketch.bevel<D>({
+              form: AutoMovieArchetypeSketch.bevel<D>({
                 width: scaled(0.2, tube), height: scaled(0.7, tube), depth: scaled(0.8, radius), inset: scaled(0.04, tube),
               }),
               offset: { x: low(1.85), z: scaled(0.3, radius) },

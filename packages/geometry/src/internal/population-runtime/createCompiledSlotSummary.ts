@@ -30,10 +30,12 @@ export function createCompiledSlotSummary(): IAutoMovieCreateCompiledSlotSummary
   };
 }
 
-/** The mean stays inside its endpoints, even at the binary64 range limit. */
+/**
+ * Weigh a value into a running mean.
+ *
+ * Finite values keep it finite. With both at the largest one the products and
+ * their sum round to at most that one, and smaller values round to no more.
+ */
 function include(previous: number, value: number, held: number, count: number): number {
-  if (previous === value) return value;
-  const next: number = previous * held + value / count;
-  // Only same-sign endpoints can overflow this weighted sum.
-  return Math.abs(next) === Infinity ? previous + (value - previous) / count : next;
+  return previous === value ? value : previous * held + value / count;
 }

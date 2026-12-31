@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieFrameReference } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -10,7 +10,7 @@ const ORIGIN = { position: { x: 0, y: 0, z: 0 }, rotation: STILL } as const;
 
 describe("settleFrame", (): void => {
   test("backs off along the authored reach and keeps the grip at coincidence", (): void => {
-    const report = Reading.openReport();
+    const report = AutoMovieGeometryRigReadingOperations.openReport();
     const reach = (x: number, z: number) => {
       const shift = { y: 1, along: { direction: { x, y: 0, z }, distance: -5 } };
       const result = settleFrame(report, [], { type: "offset", from: { type: "world" }, by: ORIGIN, shift }, () => null);
@@ -22,7 +22,7 @@ describe("settleFrame", (): void => {
   });
 
   test("recursively settles nested subframes of carried and aligned frames and reports nested findings", (): void => {
-    const report = Reading.openReport();
+    const report = AutoMovieGeometryRigReadingOperations.openReport();
     const rangeOf = (): readonly [number, number] => [0, 10];
     const body: IAutoMovieFrameReference = { type: "body", body: "actor", frame: "hand" };
     const shifted: IAutoMovieFrameReference = {
@@ -58,7 +58,7 @@ describe("settleFrame", (): void => {
     assert.equal(aligned.attitude.shift?.x, 2.5);
 
     assert.deepEqual(
-      report.errors.map(({ kind, segments }: Reading.IReadingFinding) => [kind, segments.join(".")]),
+      report.errors.map(({ kind, segments }: AutoMovieGeometryRigReadingOperations.IReadingFinding) => [kind, segments.join(".")]),
       [
         ["unsupported", "frames.0.frame.scatter"],
         ["unsupported", "frames.0.from"],

@@ -6,7 +6,7 @@ import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDe
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeBicycle as Bicycle } from "./AutoMovieArchetypeBicycle";
+import { AutoMovieArchetypeBicycle } from "./AutoMovieArchetypeBicycle";
 
 /** Full widths of the saddle in metres by their place along it, rear first. */
 function measureSaddle(parts: readonly IAutoMovieModelPart[]): [z: number, width: number][] {
@@ -25,7 +25,7 @@ function measureSaddle(parts: readonly IAutoMovieModelPart[]): [z: number, width
 
 test("the saddle holds its stated width, then tapers to its nose without reversing", (): void => {
   const [saddleLength, saddleWidth, wide, nose] = [0.32, 0.2, 0.8, 0.7] as const;
-  const part = Bicycle.part({
+  const part = AutoMovieArchetypeBicycle.part({
     saddleWidth,
     saddleLength,
     stem: 0.105,
@@ -54,7 +54,7 @@ test("the saddle holds its stated width, then tapers to its nose without reversi
 });
 
 test("the seat stays fixed at its top front through steering locks and crank turns", (): void => {
-  const part = Bicycle.part({
+  const part = AutoMovieArchetypeBicycle.part({
     saddleWidth: 0.18,
     saddleLength: 0.24,
     stem: 0.105,
@@ -81,10 +81,10 @@ test("a saddle may taper from its rear edge on or keep its width to the nose", (
   for (const [wide, nose] of [[0, 0.35], [1, 1]] as const) {
     const fixture = openPartFixture({
       low: {
-        part: Bicycle.part({
+        part: AutoMovieArchetypeBicycle.part({
           saddleWidth,
           stem: 0.105,
-          build: { saddle: { ...Bicycle.BUILD.saddle, wide, nose } },
+          build: { saddle: { ...AutoMovieArchetypeBicycle.BUILD.saddle, wide, nose } },
         }),
         detail: "low",
       },

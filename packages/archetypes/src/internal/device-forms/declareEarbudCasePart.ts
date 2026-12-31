@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEarbuds } from "../../models/props/instrument/AutoMovieArchetypeEarbuds";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -103,7 +103,7 @@ export function declareEarbudCasePart(
       ...cutShell("base", { ...shell, from: wall, to: seam }, base),
       deckFront: {
         ...front,
-        drawing: Sketch.sweep<string>({
+        drawing: AutoMovieArchetypeSketch.sweep<string>({
           correspondence: "parameter",
           spine: {
             points: [

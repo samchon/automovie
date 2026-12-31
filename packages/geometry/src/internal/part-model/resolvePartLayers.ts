@@ -1,9 +1,11 @@
 import type {
+  AutoMovieAcousticMaterial,
   IAutoMovieColor,
   IAutoMovieMaterial,
   IAutoMovieMesh,
   IAutoMovieModelDeclaration,
   IAutoMovieModelShape,
+  IAutoMovieModelSubstance,
   IAutoMoviePartLayer,
   IAutoMoviePrimitiveShape,
 } from "@automovie/interface";
@@ -12,14 +14,13 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { holdsChoice } from "../family/holdsChoice";
-import { expandTubeIntervals } from "../model-form/expandTubeIntervals";
+import { cap } from "../loft/engineLoftTopology/cap";
 import type { ModelIssues } from "../model-runtime/ModelIssues";
 import { COMMON_MATERIALS } from "../physical-material/COMMON_MATERIALS";
 import { roundCounts } from "../primitive-meshing/roundCounts";
 import type { IResolvedPartLayers } from "./IResolvedPartLayers";
 import { bindPartPayload } from "./bindPartPayload";
-
-type CoverMassItem = IResolvedPartLayers["coverMasses"][number];
+import { coverShape } from "./coverShape";
 
 /**
  * Validate and resolve inside-out `IAutoMoviePartLayer` declarations (`"coat"` and `"cover"`)
@@ -27,13 +28,16 @@ type CoverMassItem = IResolvedPartLayers["coverMasses"][number];
  *
  * - Reports duplicate `order` collisions on overlapping targets and unknown face references
  *   without letting an invalid coat erase a valid physical cover.
- * - Accumulates radial prefixes for whole-part physical `"cover"` layers (`r0 -> r0 + t1 -> ...`),
- *   computing exact annular shell volume and inertia without double-counting the core.
+ * - Grows the shape by each whole-part `"cover"` from the inside outward and gives the shapes
+ *   between which each cover lies. A cover that cannot grow the part is told.
  * - Splits face-targeted paint zones / face layers into disjoint drawing meshes with metric UVs.
  */
 export function resolvePartLayers<TShape extends IAutoMovieModelShape>(props: {
   readonly shape: TShape;
   readonly baseSubstance: string | null;
+
+  /** The substance that the element itself states, which a cover may name too. */
+  readonly ownSubstance?: IAutoMovieModelSubstance | undefined;
   readonly layers:
     | readonly IAutoMovieModelDeclaration.IBind<IAutoMoviePartLayer, string>[]
     | undefined;
@@ -48,6 +52,7 @@ export function resolvePartLayers<TShape extends IAutoMovieModelShape>(props: {
   const {
     shape,
     baseSubstance,
+    ownSubstance,
     layers,
     choices,
     values,
@@ -82,7 +87,7 @@ export function resolvePartLayers<TShape extends IAutoMovieModelShape>(props: {
       );
       if (!bound) continue;
 
-      if (!(bound.order >= 0) || bound.order === Infinity) {
+      if (bound.order < 0 || bound.order === Infinity) {
         issues.tell(
           "model.drawing",
           "range",
@@ -94,7 +99,7 @@ export function resolvePartLayers<TShape extends IAutoMovieModelShape>(props: {
       }
 
       if (bound.type === "cover") {
-        if (!(bound.thickness > 0) || bound.thickness === Infinity) {
+        if (bound.thickness <= 0 || bound.thickness === Infinity) {
           issues.tell(
             "model.mass",
             "range",
@@ -165,6 +170,14 @@ export function resolvePartLayers<TShape extends IAutoMovieModelShape>(props: {
           wholeCovers.push({ layer: bound, path: layerPath });
         }
       } else {
+        if (bound.type === "cover")
+          issues.tell(
+            "model.form",
+            "unsupported",
+            [...layerPath, "faces"],
+            "A cover adds thickness and mass to a whole part only, so on named faces it is just drawn.",
+            targets.join(", "),
+          );
         for (const faceName of targets) {
           let list = faceBuckets.get(faceName);
           if (!list) {
@@ -186,198 +199,32 @@ export function resolvePartLayers<TShape extends IAutoMovieModelShape>(props: {
     faceVisuals.set(faceName, list[list.length - 1]!);
   }
 
-  // Accumulate radial prefixes for whole-part physical covers (`r0 -> r0 + t1 -> ...`).
   let exposedSubstance: string | null = baseSubstance;
-  let totalCoverThickness: number = 0;
+  // Each cover lies on what the ones below it leave outside. The stations of a tube stay those
+  // that are declared, so a finding of the covered form names them by their own index.
   let expandedShape: IAutoMovieModelShape = shape;
-  const coverMasses: CoverMassItem[] = [];
-
-  if (wholeCovers.length > 0) {
-    for (const entry of wholeCovers) {
-      totalCoverThickness += entry.layer.thickness;
-      exposedSubstance = entry.layer.substance;
+  const coverMasses: IResolvedPartLayers<TShape>["coverMasses"][number][] = [];
+  for (const { layer, path } of wholeCovers) {
+    const outside: IAutoMovieModelShape | null = coverShape(expandedShape, layer.thickness);
+    if (outside === null) {
+      issues.tell(
+        "model.form",
+        "unsupported",
+        path,
+        `A cover adds thickness and mass to a box, sphere, capsule, cylinder or tube, not to a shape of type "${shape.type}".`,
+        shape.type,
+      );
+      continue;
     }
-    if (shape.type === "cylinder") {
-      let rIn: number = shape.radius;
-      const len: number = shape.height;
-      for (const { layer, path } of wholeCovers) {
-        const rOut: number = rIn + layer.thickness;
-        const vol: number = Math.PI * len * (rOut - rIn) * (rOut + rIn);
-        if (!drawnOnly && vol > 0) {
-          const density: number = substanceDensity(layer.substance);
-          const mass: number = density * vol;
-          const r2Sum: number = rIn * rIn + rOut * rOut;
-          const iy: number = 0.5 * r2Sum;
-          const ixz: number = (3 * r2Sum + len * len) / 12;
-          if (mass > 0 && mass < Infinity) {
-            coverMasses.push({
-              substance: layer.substance,
-              thickness: layer.thickness,
-              innerRadius: rIn,
-              outerRadius: rOut,
-              volume: vol,
-              mass,
-              unitInertia: { x: ixz, y: iy, z: ixz },
-              path,
-            });
-          }
-        }
-        rIn = rOut;
-      }
-      expandedShape = { ...shape, radius: rIn };
-    } else if (shape.type === "capsule") {
-      let rIn: number = shape.radius;
-      const len: number = shape.height;
-      for (const { layer, path } of wholeCovers) {
-        const rOut: number = rIn + layer.thickness;
-        const cylVol: number = Math.PI * len * (rOut - rIn) * (rOut + rIn);
-        const capVol: number = (4 / 3) * Math.PI * (rOut * rOut * rOut - rIn * rIn * rIn);
-        const vol: number = cylVol + capVol;
-        if (!drawnOnly && vol > 0) {
-          const density: number = substanceDensity(layer.substance);
-          const mass: number = density * vol;
-          const r2Sum: number = rIn * rIn + rOut * rOut;
-          const iy: number = 0.5 * r2Sum;
-          const ixz: number = (3 * r2Sum + len * len) / 12;
-          if (mass > 0 && mass < Infinity) {
-            coverMasses.push({
-              substance: layer.substance,
-              thickness: layer.thickness,
-              innerRadius: rIn,
-              outerRadius: rOut,
-              volume: vol,
-              mass,
-              unitInertia: { x: ixz, y: iy, z: ixz },
-              path,
-            });
-          }
-        }
-        rIn = rOut;
-      }
-      expandedShape = { ...shape, radius: rIn };
-    } else if (shape.type === "tube") {
-      const stations = issues.attempt("model.form", [...layersPath.slice(0, -1), "element", "shape", "stations"],
-        () => expandTubeIntervals(shape.stations)) ?? [];
-      let prefix: number = 0;
-      for (const { layer, path } of wholeCovers) {
-        const nextPrefix: number = prefix + layer.thickness;
-        let vol: number = 0;
-        let maxR: number = 0;
-        let minY: number = Infinity;
-        let maxY: number = -Infinity;
-        for (let si: number = 0; si + 1 < stations.length; ++si) {
-          const s0 = stations[si]!;
-          const s1 = stations[si + 1]!;
-          const h: number = Math.abs(s1.y - s0.y);
-          if (s0.y < minY) minY = s0.y;
-          if (s1.y < minY) minY = s1.y;
-          if (s0.y > maxY) maxY = s0.y;
-          if (s1.y > maxY) maxY = s1.y;
-          const rIn0: number = s0.outer + prefix;
-          const rIn1: number = s1.outer + prefix;
-          const rOut0: number = s0.outer + nextPrefix;
-          const rOut1: number = s1.outer + nextPrefix;
-          if (rOut0 > maxR) maxR = rOut0;
-          if (rOut1 > maxR) maxR = rOut1;
-          const outerFrustum: number =
-            (Math.PI * h * (rOut0 * rOut0 + rOut0 * rOut1 + rOut1 * rOut1)) / 3;
-          const innerFrustum: number =
-            (Math.PI * h * (rIn0 * rIn0 + rIn0 * rIn1 + rIn1 * rIn1)) / 3;
-          vol += Math.max(0, outerFrustum - innerFrustum);
-        }
-        if (!drawnOnly && vol > 0) {
-          const density: number = substanceDensity(layer.substance);
-          const mass: number = density * vol;
-          const span: number = Math.max(0, maxY - minY);
-          const rInMean: number = Math.max(0, maxR - layer.thickness);
-          const r2Sum: number = rInMean * rInMean + maxR * maxR;
-          const iy: number = 0.5 * r2Sum;
-          const ixz: number = (3 * r2Sum + span * span) / 12;
-          if (mass > 0 && mass < Infinity) {
-            coverMasses.push({
-              substance: layer.substance,
-              thickness: layer.thickness,
-              innerRadius: rInMean,
-              outerRadius: maxR,
-              volume: vol,
-              mass,
-              unitInertia: { x: ixz, y: iy, z: ixz },
-              path,
-            });
-          }
-        }
-        prefix = nextPrefix;
-      }
-      if (stations.length) expandedShape = {
-        ...shape,
-        stations: stations.map((st) => ({
-          ...st,
-          outer: st.outer + totalCoverThickness,
-        })),
-      };
-    } else if (shape.type === "sphere") {
-      let rIn: number = shape.radius;
-      for (const { layer, path } of wholeCovers) {
-        const rOut: number = rIn + layer.thickness;
-        const rIn3: number = rIn * rIn * rIn;
-        const rOut3: number = rOut * rOut * rOut;
-        const vol: number = (4 / 3) * Math.PI * (rOut3 - rIn3);
-        if (!drawnOnly && vol > 0) {
-          const density: number = substanceDensity(layer.substance);
-          const mass: number = density * vol;
-          const rIn5: number = rIn3 * rIn * rIn;
-          const rOut5: number = rOut3 * rOut * rOut;
-          const unitI: number = 0.4 * ((rOut5 - rIn5) / (rOut3 - rIn3));
-          if (mass > 0 && mass < Infinity) {
-            coverMasses.push({
-              substance: layer.substance,
-              thickness: layer.thickness,
-              innerRadius: rIn,
-              outerRadius: rOut,
-              volume: vol,
-              mass,
-              unitInertia: { x: unitI, y: unitI, z: unitI },
-              path,
-            });
-          }
-        }
-        rIn = rOut;
-      }
-      expandedShape = { ...shape, radius: rIn };
-    } else if (shape.type === "box") {
-      let w: number = shape.width;
-      let h: number = shape.height;
-      let d: number = shape.depth;
-      for (const { layer, path } of wholeCovers) {
-        const nw: number = w + 2 * layer.thickness;
-        const nh: number = h + 2 * layer.thickness;
-        const nd: number = d + 2 * layer.thickness;
-        const vol: number = nw * nh * nd - w * h * d;
-        if (!drawnOnly && vol > 0) {
-          const density: number = substanceDensity(layer.substance);
-          const mass: number = density * vol;
-          const ix: number = (nh * nh + nd * nd) / 12;
-          const iy: number = (nw * nw + nd * nd) / 12;
-          const iz: number = (nw * nw + nh * nh) / 12;
-          if (mass > 0 && mass < Infinity) {
-            coverMasses.push({
-              substance: layer.substance,
-              thickness: layer.thickness,
-              innerRadius: 0,
-              outerRadius: totalCoverThickness,
-              volume: vol,
-              mass,
-              unitInertia: { x: ix, y: iy, z: iz },
-              path,
-            });
-          }
-        }
-        w = nw;
-        h = nh;
-        d = nd;
-      }
-      expandedShape = { ...shape, width: w, height: h, depth: d };
-    }
+    const density: number | undefined = drawnOnly
+      ? undefined
+      : coverDensity(layer.substance, ownSubstance, issues, [...path, "substance"]);
+    if (density !== undefined)
+      coverMasses.push({
+        inside: expandedShape as TShape, outside: outside as TShape, density, path,
+      });
+    exposedSubstance = layer.substance;
+    expandedShape = outside;
   }
 
   let wholeLook: IResolvedPartLayers["wholeLook"];
@@ -591,7 +438,6 @@ export function resolvePartLayers<TShape extends IAutoMovieModelShape>(props: {
   return {
     shape: expandedShape as TShape,
     exposedSubstance,
-    totalCoverThickness,
     coverMasses,
     ...(wholeLook !== undefined ? { wholeLook } : {}),
     faceVisuals,
@@ -600,34 +446,53 @@ export function resolvePartLayers<TShape extends IAutoMovieModelShape>(props: {
   };
 }
 
-function substanceDensity(substance: string): number {
-  const entry = Object.hasOwn(COMMON_MATERIALS, substance)
-    ? COMMON_MATERIALS[substance]
-    : undefined;
-  const acoustic = entry?.acoustic;
-  if (
-    typeof acoustic === "object" &&
-    acoustic !== null &&
-    acoustic.type === "substance" &&
-    acoustic.density > 0
-  ) {
-    return acoustic.density;
+/**
+ * Chosen densities by what a material sounds as, kg/m³, near those of steel, hardwood,
+ * polycarbonate, soda-lime glass, concrete and rubber.
+ */
+const CLASS_DENSITIES: Readonly<Record<Extract<AutoMovieAcousticMaterial, string>, number>> = {
+  metal: 7850,
+  wood: 700,
+  plastic: 1200,
+  glass: 2500,
+  stone: 2400,
+  soft: 1150,
+};
+
+/** The stated density of a substance, or that of its class with a warning. */
+function coverDensity(
+  id: string,
+  own: IAutoMovieModelSubstance | undefined,
+  issues: ModelIssues,
+  path: readonly (string | number)[],
+): number | undefined {
+  const known: IAutoMovieModelSubstance | undefined = own?.id === id
+    ? own
+    : Object.hasOwn(COMMON_MATERIALS, id) ? COMMON_MATERIALS[id] : undefined;
+  const acoustic: AutoMovieAcousticMaterial | undefined = known?.acoustic;
+  const stated: number | undefined = known?.density?.value ??
+    (typeof acoustic === "object" && acoustic.type === "substance" ? acoustic.density : undefined);
+  if (stated !== undefined) return stated;
+  if (typeof acoustic !== "string") {
+    issues.tell(
+      "model.mass",
+      "reference",
+      path,
+      `The density of "${id}" is not known, so this cover weighs nothing.`,
+      id,
+    );
+    return undefined;
   }
-  if (typeof acoustic !== "string") return 0;
-  switch (acoustic) {
-    case "metal":
-      return 7850;
-    case "wood":
-      return 700;
-    case "plastic":
-      return 1200;
-    case "glass":
-      return 2500;
-    case "stone":
-      return 2400;
-    case "soft":
-      return 1150;
-  }
+  const density: number = CLASS_DENSITIES[acoustic];
+  issues.warn(
+    "model.mass",
+    "missing",
+    path,
+    `"${id}" states no density, so this cover weighs ${density} kg/m³, as its class "${acoustic}" does.`,
+    id,
+    "Name the substance that the element states, with its measured density.",
+  );
+  return density;
 }
 
 function materializeOverride(
@@ -762,10 +627,7 @@ function buildUnwrappedCylinder(
     normals.push(0, 1, 0);
     uvs.push(x, z);
   }
-  for (let i: number = 0; i < sides; ++i) {
-    const next: number = (i + 1) % sides;
-    indices.push(topCenter, topCenter + 1 + next, topCenter + 1 + i);
-  }
+  cap(indices, Array.from({ length: sides }, (_, i) => topCenter + 1 + i), topCenter, true);
   const topCount: number = indices.length - topStart;
 
   // Bottom cap (-Y)
@@ -782,10 +644,7 @@ function buildUnwrappedCylinder(
     normals.push(0, -1, 0);
     uvs.push(x, z);
   }
-  for (let i: number = 0; i < sides; ++i) {
-    const next: number = (i + 1) % sides;
-    indices.push(bottomCenter, bottomCenter + 1 + i, bottomCenter + 1 + next);
-  }
+  cap(indices, Array.from({ length: sides }, (_, i) => bottomCenter + 1 + i), bottomCenter, false);
   const bottomCount: number = indices.length - bottomStart;
 
   return {

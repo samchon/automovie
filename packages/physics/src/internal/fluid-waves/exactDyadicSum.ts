@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryBinary64Operations as Binary,
+  AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 
@@ -81,7 +81,7 @@ export function exactDyadicSum(
   const neg: boolean = sumM < 0n;
   const absM: bigint = neg ? -sumM : sumM;
   const scaledE: number = sumE + shiftExp;
-  const mag: number = Binary.roundDyadicQuotient(
+  const mag: number = AutoMovieGeometryBinary64Operations.roundDyadicQuotient(
     { significand: absM, exponent: scaledE },
     { significand: 1n, exponent: 0 },
   );

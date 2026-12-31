@@ -14,7 +14,7 @@ const mount = at(1);
 
 function lower(spec: Partial<IAutoMoviePartAssembly.IFreeBend.ISpec>) {
   return bendPartFree({
-    shape, cell, drawing, part: "beam", mountLink: "support",
+    shape, cells: [cell], drawing, part: "beam", mountLink: "support",
     rootToMount: mount, allocateId: (id) => "local/" + id,
     bend: {
       id: "fold", about: { x: 1, y: 0, z: 0 }, held: "last",

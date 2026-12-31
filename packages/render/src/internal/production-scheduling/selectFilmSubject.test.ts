@@ -1760,6 +1760,106 @@ describe("selectFilmSubject", (): void => {
     }
   });
 
+  interface IProxyDemand {
+    readonly name: string;
+    readonly metallic: number;
+    /** Props with a practical cue before and after half a second. */
+    readonly first: readonly string[];
+    readonly late: readonly string[];
+    readonly relit: boolean;
+    readonly reads: number;
+    readonly valid: readonly (boolean | undefined)[];
+  }
+  test.each<IProxyDemand>([
+    // 24 frames in one second give 16 samples, read once for both props.
+    { name: "a late cue on one prop", metallic: 0, first: [], late: ["set/a"], relit: false, reads: 16, valid: [false, true] },
+    { name: "another light before any draw", metallic: 0, first: [], late: [], relit: true, reads: 16, valid: [false, false] },
+    { name: "metal, which no picture shows", metallic: 1, first: [], late: [], relit: false, reads: 0, valid: [undefined, undefined] },
+    { name: "cues on both props from the start", metallic: 0, first: ["set/a", "set/b"], late: ["set/a", "set/b"], relit: false, reads: 0, valid: [undefined, undefined] },
+  ])("reads the cameras of a play only where a picture can stand for a prop: $name", async ({ metallic, first, late, relit, reads, valid }): Promise<void> => {
+    const addresses: readonly string[] = ["set/a", "set/b"];
+    // 128 triangles over 16 views cost 2048, and a picture 128 + 64 * 64 * 4 / 64 + 16 * 2 = 416.
+    const draws: IAutoMovieCompilerEnvironment.IDraw[] = addresses.map((placement) => {
+      const plane: THREE.PlaneGeometry = new THREE.PlaneGeometry(2, 2, 8, 8);
+      const base: IAutoMovieModel = createModel();
+      const model: IAutoMovieModel = {
+        ...base,
+        id: placement,
+        materials: [{ ...base.materials[0]!, metallic }],
+        parts: [{
+          ...base.parts[0]!,
+          geometry: {
+            type: "mesh",
+            mesh: {
+              positions: Array.from(plane.getAttribute("position").array),
+              normals: Array.from(plane.getAttribute("normal").array),
+              uvs: Array.from(plane.getAttribute("uv").array),
+              indices: Array.from(plane.getIndex()!.array),
+              skin: null,
+              targets: [],
+            },
+          },
+        }],
+      };
+      plane.dispose();
+      return { placement, model };
+    });
+    let cameraReads: number = 0;
+    const production: IAutoMovieProductionReader = Object.assign(
+      Object.create(createTestProduction([{ shot: "props", duration: 1 }])) as IAutoMovieProductionReader,
+      {
+        layer(entry: string, second: number) {
+          const changed: boolean = second >= 0.5;
+          return {
+            success: true as const,
+            value: {
+              type: "play" as const,
+              entry,
+              shot: "props",
+              view: {
+                shotId: "props",
+                shotSecond: second,
+                lighting: { emitters: relit && changed ? [{ id: "flash", intensity: 4 }] : [], image: null },
+                practicalSurfaces: (changed ? late : first).map((node) => ({ node, part: "part-1", material: "lit" })),
+                draws,
+                instances: [],
+              },
+            },
+          };
+        },
+        layerCamera() {
+          ++cameraReads;
+          return {
+            success: true as const,
+            value: {
+              camera: { position: { x: 0, y: 0, z: 35 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+              projection: { left: -0.5, right: 0.5, bottom: -0.5, top: 0.5, near: 0.5, far: 200 },
+            },
+          };
+        },
+      },
+    );
+    const mounted: IAutoMovieRenderDrawScene = await AutoMovieRenderFilm.subject(
+      "proxy-demand",
+      film({ playback: { production } }).film,
+    ).create();
+    try {
+      const readValid = (): (boolean | undefined)[] => addresses.map((address) => {
+        const handle: IImageProxy | undefined =
+          mounted.scene.getObjectByName(address)?.userData.automovieImageProxy;
+        return handle?.valid;
+      });
+      await mounted.seek(0.25);
+      assert.equal(cameraReads, reads);
+      assert.deepEqual(readValid(), reads === 0 ? [undefined, undefined] : [true, true]);
+      await mounted.seek(0.75);
+      assert.deepEqual(readValid(), valid);
+      assert.equal(cameraReads, reads);
+    } finally {
+      mounted.dispose();
+    }
+  });
+
   test("draws and picks ten declared plants by their addresses", async (): Promise<void> => {
     const oakModel: IAutoMovieModelDeclaration = {
       type: "model",

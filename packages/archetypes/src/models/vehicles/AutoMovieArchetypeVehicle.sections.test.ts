@@ -9,28 +9,28 @@ import { openPartFixture } from "../../internal/test/archetypes/openPartFixture"
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeAircraft as Aircraft } from "./air/AutoMovieArchetypeAircraft";
-import { AutoMovieArchetypeHelicopter as Helicopter } from "./air/AutoMovieArchetypeHelicopter";
-import { AutoMovieArchetypeSpacecraft as Spacecraft } from "./air/AutoMovieArchetypeSpacecraft";
-import { AutoMovieArchetypeDragged as Dragged } from "./land/AutoMovieArchetypeDragged";
-import { AutoMovieArchetypePram as Pram } from "./land/AutoMovieArchetypePram";
-import { AutoMovieArchetypeServiceJack as Jack } from "./land/AutoMovieArchetypeServiceJack";
-import { AutoMovieArchetypeShoppingTrolley as Trolley } from "./land/AutoMovieArchetypeShoppingTrolley";
-import { AutoMovieArchetypeTransitBus as Bus } from "./land/AutoMovieArchetypeTransitBus";
-import { AutoMovieArchetypeWheelbarrow as Barrow } from "./land/AutoMovieArchetypeWheelbarrow";
-import { AutoMovieArchetypeWheelchair as Wheelchair } from "./land/AutoMovieArchetypeWheelchair";
-import { AutoMovieArchetypeCableCar as CableCar } from "./rail/AutoMovieArchetypeCableCar";
-import { AutoMovieArchetypeRailCarriage as RailCarriage } from "./rail/AutoMovieArchetypeRailCarriage";
-import { AutoMovieArchetypeBoat as Boat } from "./water/AutoMovieArchetypeBoat";
-import { AutoMovieArchetypeCanoe as Canoe } from "./water/AutoMovieArchetypeCanoe";
-import { AutoMovieArchetypeCanoePaddle as CanoePaddle } from "./water/AutoMovieArchetypeCanoePaddle";
-import { AutoMovieArchetypeDeck as Deck } from "./water/AutoMovieArchetypeDeck";
-import { AutoMovieArchetypeKayak as Kayak } from "./water/AutoMovieArchetypeKayak";
-import { AutoMovieArchetypeKayakPaddle as KayakPaddle } from "./water/AutoMovieArchetypeKayakPaddle";
-import { AutoMovieArchetypePullingBoat as PullingBoat } from "./water/AutoMovieArchetypePullingBoat";
-import { AutoMovieArchetypeRowboat as Rowboat } from "./water/AutoMovieArchetypeRowboat";
-import { AutoMovieArchetypeScenicShip as Ship } from "./water/AutoMovieArchetypeScenicShip";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeAircraft } from "./air/AutoMovieArchetypeAircraft";
+import { AutoMovieArchetypeHelicopter } from "./air/AutoMovieArchetypeHelicopter";
+import { AutoMovieArchetypeSpacecraft } from "./air/AutoMovieArchetypeSpacecraft";
+import { AutoMovieArchetypeDragged } from "./land/AutoMovieArchetypeDragged";
+import { AutoMovieArchetypePram } from "./land/AutoMovieArchetypePram";
+import { AutoMovieArchetypeServiceJack } from "./land/AutoMovieArchetypeServiceJack";
+import { AutoMovieArchetypeShoppingTrolley } from "./land/AutoMovieArchetypeShoppingTrolley";
+import { AutoMovieArchetypeTransitBus } from "./land/AutoMovieArchetypeTransitBus";
+import { AutoMovieArchetypeWheelbarrow } from "./land/AutoMovieArchetypeWheelbarrow";
+import { AutoMovieArchetypeWheelchair } from "./land/AutoMovieArchetypeWheelchair";
+import { AutoMovieArchetypeCableCar } from "./rail/AutoMovieArchetypeCableCar";
+import { AutoMovieArchetypeRailCarriage } from "./rail/AutoMovieArchetypeRailCarriage";
+import { AutoMovieArchetypeBoat } from "./water/AutoMovieArchetypeBoat";
+import { AutoMovieArchetypeCanoe } from "./water/AutoMovieArchetypeCanoe";
+import { AutoMovieArchetypeCanoePaddle } from "./water/AutoMovieArchetypeCanoePaddle";
+import { AutoMovieArchetypeDeck } from "./water/AutoMovieArchetypeDeck";
+import { AutoMovieArchetypeKayak } from "./water/AutoMovieArchetypeKayak";
+import { AutoMovieArchetypeKayakPaddle } from "./water/AutoMovieArchetypeKayakPaddle";
+import { AutoMovieArchetypePullingBoat } from "./water/AutoMovieArchetypePullingBoat";
+import { AutoMovieArchetypeRowboat } from "./water/AutoMovieArchetypeRowboat";
+import { AutoMovieArchetypeScenicShip } from "./water/AutoMovieArchetypeScenicShip";
 
 type Point = readonly [number, number, number];
 
@@ -38,7 +38,7 @@ function inspect(
   part: IAutoMoviePartAssembly,
   check: (parts: readonly IAutoMovieModelPart[]) => void,
 ): void {
-  const fixture = openPartFixture({ plain: part, fine: A.use(part, { detail: "high" }) });
+  const fixture = openPartFixture({ plain: part, fine: AutoMovieArchetypePart.use(part, { detail: "high" }) });
   try {
     for (const id of ["plain", "fine"])
       check(requireArchetypeFixture(fixture.compiler.parts.appearance(id)).parts);
@@ -81,9 +81,9 @@ function section(
 }
 
 test("vehicle sections join both wing braces and gear legs and keep the windshield across the cabin", () => {
-  inspect(Aircraft.part({
+  inspect(AutoMovieArchetypeAircraft.part({
     length: 9, span: 12, height: 3, wingArea: 18,
-    build: { propeller: { ...Aircraft.BUILD.propeller, diameter: 2, clearance: 0.25 } },
+    build: { propeller: { ...AutoMovieArchetypeAircraft.BUILD.propeller, diameter: 2, clearance: 0.25 } },
   }), (parts) => {
     section(parts, "body-windshield", [0, 1.5, 1.62], [0, 2.16, 0.9], 1.14, 0.006);
     for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
@@ -95,9 +95,9 @@ test("vehicle sections join both wing braces and gear legs and keep the windshie
 
 for (const blades of [2, 3])
   test(`vehicle sections keep the nose panels and skid tubes under a rotor of ${blades} blades`, () => {
-    const craft = Helicopter.part({
+    const craft = AutoMovieArchetypeHelicopter.part({
       width: 1.6, length: 12, height: 3.4, rotor: 10, tailRotor: 1.6,
-      build: { mainRotor: { ...Helicopter.BUILD.mainRotor, blades } },
+      build: { mainRotor: { ...AutoMovieArchetypeHelicopter.BUILD.mainRotor, blades } },
     });
     readPart(craft, (reader) => {
       for (let i = 0; i < blades; i++) {
@@ -116,9 +116,9 @@ for (const blades of [2, 3])
 
 test("vehicle sections close both spacecraft cheeks at two nose widths", () => {
   for (const [width, tip] of [[0.5, 1.1], [0.75, 1.675]] as const)
-    inspect(Spacecraft.part({
+    inspect(AutoMovieArchetypeSpacecraft.part({
       length: 8, width: 4.6, cabinHeight: 3,
-      build: { skin: 0.1, nose: { ...Spacecraft.BUILD.nose, length: 0.25, width } },
+      build: { skin: 0.1, nose: { ...AutoMovieArchetypeSpacecraft.BUILD.nose, length: 0.25, width } },
     }), (parts) => {
       for (const [side, sign] of [["port", 1], ["starboard", -1]] as const)
         section(parts, `body-${side}Cheek`, [sign * 2.25, 1.5, 2], [sign * tip, 1.5, 4], 0.1, 3, "z");
@@ -126,8 +126,8 @@ test("vehicle sections close both spacecraft cheeks at two nose widths", () => {
 });
 
 test("vehicle sections put the hood lip directly over the pivot partway through folding", () => {
-  readPart(Pram.part(), (pram) => pram.omits("hood", "hoodFold"));
-  readPart(Pram.part({ hood: { radius: 0.3, cover: 120 } }), (pram) => {
+  readPart(AutoMovieArchetypePram.part(), (pram) => pram.omits("hood", "hoodFold"));
+  readPart(AutoMovieArchetypePram.part({ hood: { radius: 0.3, cover: 120 } }), (pram) => {
     assertTriple(pram.port("hoodEdge", { hood: 30 }).at, [0, 0.9888, -0.046655], "upright lip");
     assertNear(pram.follows("hoodFold", "hood", 30), 15, "middle gore");
     pram.rejectsDrive({ hoodFold: 15 });
@@ -136,7 +136,7 @@ test("vehicle sections put the hood lip directly over the pivot partway through 
 
 test("vehicle sections carry the wheelchair back from the seat drop at its own recline", () => {
   for (const [drop, slope] of [[0, 0], [0.04, 0], [0.04, 0.2]] as const) {
-    const chair = Wheelchair.part({
+    const chair = AutoMovieArchetypeWheelchair.part({
       seatHeight: 0.5, seatDepth: 0.4, seatWidth: 0.42, backHeight: 0.4, backThickness: 0.04,
       height: 1, gripDiameter: 0.04, gripLength: 0.12, frameTube: 0.02,
       seatTilt: Math.atan(drop / 0.4) * 180 / Math.PI, backAngle: Math.atan(slope) * 180 / Math.PI,
@@ -157,7 +157,7 @@ function bounds(parts: readonly IAutoMovieModelPart[], name: string) {
 
 test("vehicle sections carry the plough beam and both handles from the standard", () => {
   for (const length of [2.4, 2.6]) {
-    const plough = Dragged.part({
+    const plough = AutoMovieArchetypeDragged.part({
       kind: "plough", length, height: 0.55, handleHeight: 1.05, handleSpread: 0.74,
       beamRise: 0.4, standardWidth: 0.08, beamDiameter: 0.07, handleDiameter: 0.04,
     });
@@ -178,7 +178,7 @@ test("vehicle sections carry the plough beam and both handles from the standard"
 });
 
 test("vehicle sections connect the jack crank to the grip through a turn and a half", () => {
-  const part = Jack.part({ jackRise: 0.04, jackLift: 0.06, crankReach: 0.13 });
+  const part = AutoMovieArchetypeServiceJack.part({ jackRise: 0.04, jackLift: 0.06, crankReach: 0.13 });
   inspect(part, (parts) => {
     section(parts, "turn-shaft", [0, 0.154, 0.038], [0, 0.154, 0.063], 0.022, 0.022);
     section(parts, "turn-arm", [0, 0.154, 0.063], [0.13, 0.154, 0.063], 0.016, 0.016);
@@ -197,7 +197,7 @@ test("vehicle sections connect the jack crank to the grip through a turn and a h
 
 test("vehicle sections keep the trolley basket wires over all four trailing forks", () => {
   for (const [across, along] of [[5, 6], [7, 8]] as const)
-    inspect(Trolley.part({
+    inspect(AutoMovieArchetypeShoppingTrolley.part({
       castor: "mm100", width: 0.6, length: 1, rearGap: 0.2, wire: 0.004,
       handleHeight: 1, wires: { across, along, up: 3 },
     }), (parts) => {
@@ -219,7 +219,7 @@ test("vehicle sections keep the trolley basket wires over all four trailing fork
 });
 
 test("vehicle sections carry the bus rail and its straps independently of steering", () => {
-  const part = Bus.part({ standingFittings: { straps: 2 } });
+  const part = AutoMovieArchetypeTransitBus.part({ standingFittings: { straps: 2 } });
   inspect(part, (parts) => {
     checkStays(parts, 0.3, 2.2556, 2.7686, [-2.2, 0.6, 3.4]);
     const rail = bounds(parts, "body-overheadRail");
@@ -237,7 +237,7 @@ test("vehicle sections carry the bus rail and its straps independently of steeri
 
 test("vehicle sections keep both wheelbarrow feet on the ground as the tray rises", () => {
   for (const trayHeight of [0.32, 0.37])
-    inspect(Barrow.part({
+    inspect(AutoMovieArchetypeWheelbarrow.part({
       length: 1.6, wheelDiameter: 0.4, frameWidth: 0.3, frameTube: 0.03,
       trayHeight, sheet: 0.002, trayFloorLength: 0.5, trayBehind: 0.3,
     }), (parts) => {
@@ -257,7 +257,7 @@ test("vehicle sections keep both wheelbarrow feet on the ground as the tray rise
 
 test("vehicle sections meet the cable grip and cabin roof at both hanger lengths", () => {
   for (const hangerLength of [1.6, 2]) {
-    const car = CableCar.part({
+    const car = AutoMovieArchetypeCableCar.part({
       cabinWidth: 2.2, cabinHeight: 2.4, cabinLength: 3, hangerLength, hangerDiameter: 0.1,
       doorWidth: 1.2, wall: 0.06, seatHeight: 0.44, seatDepth: 0.48,
       build: { swing: 30, grip: { width: 2, height: 1.6, depth: 3 } },
@@ -303,9 +303,9 @@ function checkStays(
 
 test("vehicle sections suspend each rail carriage strap between two stays reaching the ceiling", () => {
   for (const [straps, pitch, panes] of [[2, 1.5, 28], [2, 1.1, 36], [3, 1.1, 36]] as const) {
-    const car = RailCarriage.part({
+    const car = AutoMovieArchetypeRailCarriage.part({
       principal: "rearDoor", standingFittings: { straps },
-      build: { window: { ...RailCarriage.BUILD.window, pitch } },
+      build: { window: { ...AutoMovieArchetypeRailCarriage.BUILD.window, pitch } },
     });
     const step = 9 / straps;
     inspect(car, (parts) => {
@@ -344,7 +344,7 @@ function gunwales(
 }
 
 test("vehicle sections run to both raised ends of the unrowed canoe", () => {
-  const part = Canoe.part({ length: 5, beam: 1, draft: 0.1, depth: 0.4, endHeight: 0.6 });
+  const part = AutoMovieArchetypeCanoe.part({ length: 5, beam: 1, draft: 0.1, depth: 0.4, endHeight: 0.6 });
   inspect(part, (parts) => gunwales(parts, 5, 1.25, 0.5, 0.3, 0.02, 0.5));
   readPart(part, (boat) => {
     boat.stands("gunwale", [0.5, 0.3, 0]);
@@ -359,7 +359,7 @@ test("vehicle sections keep the rowboat locks at midships as both gunwales lengt
       length, beam: 1.2, depth: 0.5, draft: 0.15, mass: 60, transomWidth: 0.6,
       oarLength: 2.6, oarInboard: 0.6, bladeLength: 0.5, bladeWidth: 0.12, bladeClear: 0.1,
     };
-    for (const part of [Boat.part({ ...hull, kind: "rowboat" }), Rowboat.part(hull)]) {
+    for (const part of [AutoMovieArchetypeBoat.part({ ...hull, kind: "rowboat" }), AutoMovieArchetypeRowboat.part(hull)]) {
       inspect(part, (parts) => gunwales(parts, length, length / 4, 0.6, 0.35, 0.36, 0.35));
       readPart(part, (boat) => {
         for (const [side, sign, y] of [["left", 1, 0.46], ["right", -1, 0.41]] as const)
@@ -377,7 +377,7 @@ test("vehicle sections keep the rowboat locks at midships as both gunwales lengt
 });
 
 test("vehicle sections hold the pulling boat sweeps over their own gunwales", () => {
-  const part = PullingBoat.part({
+  const part = AutoMovieArchetypePullingBoat.part({
     length: 6, beam: 1.8, depth: 0.7, draft: 0.25, mass: 640, transomWidth: 0.6,
     thwarts: 3, thwartRoom: 0.8, thwartBelow: 0.2, oarLength: 3, oarInboard: 0.7,
     bladeLength: 0.5, bladeWidth: 0.12, oarSweep: 50,
@@ -402,7 +402,7 @@ test("vehicle sections hold the pulling boat sweeps over their own gunwales", ()
 
 test("vehicle sections leave the ship gate open when a shorter pitch adds a starboard post", () => {
   for (const [postSpacing, bays] of [[2, 12], [1.99, 13]] as const)
-    inspect(Ship.part({ kind: "squareSail", length: 36, gate: 2, postSpacing }), (parts) => {
+    inspect(AutoMovieArchetypeScenicShip.part({ kind: "squareSail", length: 36, gate: 2, postSpacing }), (parts) => {
       for (const [name, start, end, count] of [
         ["starboardRun", -12, 12, bays], ["portAftRun", -12, -1, 6], ["portForeRun", 1, 12, 6],
       ] as const) {
@@ -422,7 +422,7 @@ test("vehicle sections add a guardrail bay beyond three metres and keep both end
     [3, 1, [-1.4925, 0, 1.4925]], [3.015, 1, [-1.5, -0.5, 0.5, 1.5]],
     [3, 0.9, [-1.4925, 0, 1.4925]],
   ] as const)
-    inspect(Deck.part({ length, beam: 2, height, guard: height === 1 ? "iso5480" : "specimen" }), (parts) => {
+    inspect(AutoMovieArchetypeDeck.part({ length, beam: 2, height, guard: height === 1 ? "iso5480" : "specimen" }), (parts) => {
       for (const [side, x] of [["left", 0.97], ["right", -0.97]] as const) {
         const posts = parts.filter(({ id }) => id.includes(`body-${side}Stanchion`))
           .map((part) => AutoMovieGeometryModel.restExtent([part]))
@@ -446,7 +446,7 @@ test("vehicle sections add a guardrail bay beyond three metres and keep both end
 
 test("vehicle sections join the canoe blade to the centre of the cross grip at two lengths", () => {
   for (const [length, root, crown] of [[1.6, -0.3, 0.78], [1.8, -0.4, 0.88]] as const) {
-    const paddle = CanoePaddle.part({
+    const paddle = AutoMovieArchetypeCanoePaddle.part({
       length, bladeLength: 0.5, topGripDiameter: 0.04, topGripLength: 0.14, shaftDiameter: 0.032,
     });
     inspect(paddle, (parts) => {
@@ -464,7 +464,7 @@ test("vehicle sections join the canoe blade to the centre of the cross grip at t
 
 test("vehicle sections meet under the ferrule as the kayak paddle feathers", () => {
   for (const [ferruleLength, middle] of [[0.2, 0.35], [0.4, 0.4]] as const) {
-    const paddle = KayakPaddle.part({
+    const paddle = AutoMovieArchetypeKayakPaddle.part({
       length: 2.2, bladeLength: 0.5, ferruleLength, featherTurn: 45, shaftDiameter: 0.03,
       gripSpacing: 0.6, gripLength: 0.15,
     });
@@ -497,7 +497,7 @@ test("vehicle sections retain the kayak cockpit and raised keel ends at two hull
       seatAstern: 0.12, footAhead: 0.55, plateWidth: 0.09, plateHeight: 0.18, mass: 24,
     }, 2.15, 0.3, 0.17, 0.21, 0.3705],
   ] as const) {
-    const { model } = prepareArchetype(Kayak.create(params, 7));
+    const { model } = prepareArchetype(AutoMovieArchetypeKayak.create(params, 7));
     const points = (label: string) => model.parts
       .filter(({ name }) => name === label)
       .flatMap(({ id }) => model.cells.get(id)!.points);
@@ -518,13 +518,13 @@ test("vehicle sections retain the kayak cockpit and raised keel ends at two hull
 
 test("vehicle sections keep the kayak back on the seat as the foot plates tilt", () => {
   for (const [recline, plateTilt] of [[0, 0], [30, 0], [30, 60]] as const) {
-    const kayak = Kayak.part({
+    const kayak = AutoMovieArchetypeKayak.part({
       length: 4, beam: 0.8, depth: 0.36, draft: 0.16, coaming: 0.02,
       seatDepth: 0.4, seatWidth: 0.4, seatAstern: 0.35, seatHeight: 0.1, backHeight: 0.18,
       footSpacing: 0.28, footHeight: 0.14, footAhead: 0.6, footTravel: 0.15, plateTilt,
       build: {
-        back: { ...Kayak.BUILD.back, sunk: 0.02, behind: 0.5, wide: 0.8, thick: 0.04, recline },
-        brace: { ...Kayak.BUILD.brace, thick: 0.04 },
+        back: { ...AutoMovieArchetypeKayak.BUILD.back, sunk: 0.02, behind: 0.5, wide: 0.8, thick: 0.04, recline },
+        brace: { ...AutoMovieArchetypeKayak.BUILD.brace, thick: 0.04 },
       },
     });
     const a = recline * Math.PI / 180;

@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBearing } from "./IBearing";
 import type { ILoadOutcome } from "./ILoadOutcome";
@@ -33,7 +33,7 @@ const { factor4x4, solve4x4 } = SupportLoadSolver4x4;
  */
 export function prepareLoadSearch(
   bearings: readonly IBearing[],
-  push: Vector,
+  push: IAutoMovieVector3,
   demand: Float64Array,
   extent: number,
   warm?: ILoadWarmBasis,

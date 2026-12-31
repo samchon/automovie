@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { difference } from "../authored-measures/difference";
@@ -35,11 +35,11 @@ export function declareGrass(
   const mirrored: Expr = scaled(-0.5, bladeWidth);
   // Fold both halves of a blade into a shallow V and taper the fold to the tip.
   const depth = scaled<Dimension>(0.5, form.bladeThickness);
-  const section = (at: number, share: number): Sketch.ISection<Dimension> => {
+  const section = (at: number, share: number): AutoMovieArchetypeSketch.ISection<Dimension> => {
     const edge = scaled(share, half);
     const other = scaled(share, mirrored);
     const crease = scaled(share, depth);
-    return Sketch.section(scaled(at, blade), [
+    return AutoMovieArchetypeSketch.section(scaled(at, blade), [
       { point: [edge, 0], corner: true },
       { point: [edge, crease], corner: true },
       { point: [0, 0], corner: true },
@@ -101,10 +101,10 @@ export function declareGrass(
           drawings: detail !== "high" ? [] : [
             {
               part: "blade",
-              form: Sketch.loft([
+              form: AutoMovieArchetypeSketch.loft([
                 section(0, 1),
                 section(0.5, 0.5),
-                Sketch.section(blade, [{ point: [0, 0] }]),
+                AutoMovieArchetypeSketch.section(blade, [{ point: [0, 0] }]),
               ]),
             },
           ],

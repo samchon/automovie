@@ -4,8 +4,10 @@ import type { ICrossingAnswer } from "./ICrossingAnswer";
 import type { ICrossingBudget } from "./ICrossingBudget";
 import type { ICrossingLaw } from "./ICrossingLaw";
 import type { ICrossingSlot } from "./ICrossingSlot";
+import type { ICrossingSurface } from "./ICrossingSurface";
 import { boxCrossingPart } from "./boxCrossingPart";
 import { doCrossingBoxesMeet } from "./doCrossingBoxesMeet";
+import { isCrossingBoxOpen } from "./isCrossingBoxOpen";
 import { isTouchByBoxes } from "./isTouchByBoxes";
 import { measureCrossingExtent } from "./measureCrossingExtent";
 import { poseCrossingPart } from "./poseCrossingPart";
@@ -20,7 +22,7 @@ import { takeCrossingPart } from "./takeCrossingPart";
  * Only a new box, an expansion or a group change can add a neighbour. A pair
  * loses its answer when a part moves or changes shape. A pair also
  * loses it when its allowances change. A pair that the budget cut off has none and is read
- * again.
+ * again, and so is one that the caller passed over, once it is asked for.
  */
 export function prepareSurfaceCrossing(
   props: AutoMoviePhysicsSurfaceCrossing.IProps,
@@ -44,8 +46,9 @@ export function prepareSurfaceCrossing(
   function secondOf(key: Pair): number {
     return typeof key === "number" ? key % count : Number(key % stride!);
   }
-  const excluded = new Set<Pair>();
-  for (const [a, b] of props.exclusions) excluded.add(keyOf(a, b));
+  const excluded: ReadonlySet<Pair> | null = props.exclusions.length === 0
+    ? null
+    : new Set(props.exclusions.map(([a, b]): Pair => keyOf(a, b)));
   const gives: Map<Pair, number> = new Map();
   for (const { a, b, depth } of props.gives)
     gives.set(keyOf(a, b), Math.max(gives.get(keyOf(a, b)) ?? 0, depth));
@@ -59,6 +62,12 @@ export function prepareSurfaceCrossing(
   let snapshot: AutoMoviePhysicsSurfaceCrossing.IAllowance[] = [];
   const laws: Map<Pair, ICrossingLaw> = new Map();
   let zeroAllowance: ICrossingLaw | undefined;
+  /** What the caller last told that a near pair always admits, where that is more than nothing. */
+  const told: Map<Pair, number> = new Map();
+  /** The near pairs that the present reading passes over. */
+  let passed: Set<Pair> | null = null;
+  /** The parts as a caller may take them to other queries, made when it is first asked. */
+  const surfaces: (ICrossingSurface | undefined)[] = [];
   /** Reusable set of parts modified during a single read(). */
   const moved: Set<number> = new Set();
   /** Cached sorted keys of `answers` to avoid sorting on unchanged/rest frames. */
@@ -106,7 +115,7 @@ export function prepareSurfaceCrossing(
     const known: ICrossingLaw | undefined = laws.get(key);
     if (known !== undefined) return known;
     const pair = present.get(key);
-    const give: number = gives.get(key) ?? 0;
+    const give: number = Math.max(gives.get(key) ?? 0, told.get(key) ?? 0);
     if (pair === undefined && give === 0)
       return (zeroAllowance ??= prepareCrossingLaw(0, EMPTY_PAIR_ALLOWANCES));
     const law: ICrossingLaw = prepareCrossingLaw(
@@ -124,8 +133,15 @@ export function prepareSurfaceCrossing(
     return (
       a !== b &&
       (group === undefined || group !== slots[b]!.group) &&
-      !excluded.has(keyOf(a, b))
+      excluded?.has(keyOf(a, b)) !== true
     );
+  }
+
+  /** Its slot moves with the part, so it stands where the part does and shares its posed vertices. */
+  function surfaceOf(index: number): ICrossingSurface {
+    const slot: ICrossingSlot = slots[index]!;
+    const known: ICrossingSurface | undefined = surfaces[index];
+    return known?.shape === slot.shape ? known : (surfaces[index] = { shape: slot.shape, slot });
   }
 
   /** Take over the shapes and places, and populate `moved` with the parts that changed. */
@@ -273,6 +289,36 @@ export function prepareSurfaceCrossing(
   }
 
   /**
+   * Ask the caller for each near pair. A pair that it passes over keeps what is known of it. One
+   * that admits another depth than before loses its answer.
+   */
+  function choose(
+    keys: readonly Pair[],
+    ask: AutoMoviePhysicsSurfaceCrossing.IReading["ask"],
+  ): void {
+    passed?.clear();
+    if (ask === undefined && told.size === 0) return;
+    for (const key of keys) {
+      let depth: number = 0;
+      if (ask !== undefined) {
+        const a: number = firstOf(key);
+        const b: number = secondOf(key);
+        const said: number | null = ask({ a, b, surfaceA: surfaceOf(a), surfaceB: surfaceOf(b) });
+        if (said === null) {
+          (passed ??= new Set()).add(key);
+          continue;
+        }
+        depth = said;
+      }
+      if (depth === (told.get(key) ?? 0)) continue;
+      if (depth === 0) told.delete(key);
+      else told.set(key, depth);
+      laws.delete(key);
+      setAnswer(key, null);
+    }
+  }
+
+  /**
    * Judge the pairs without an answer in a ring that begins behind the last one that was tried,
    * so a pair that costs more than the budget keeps no other one waiting.
    *
@@ -284,7 +330,7 @@ export function prepareSurfaceCrossing(
     let start: number = 0;
     for (let i: number = 0; i < keys.length; ++i) {
       const key: Pair = keys[i]!;
-      if (answers.get(key) === null) {
+      if (answers.get(key) === null && passed?.has(key) !== true) {
         waiting.push(key);
         if (key <= tried) ++start;
       }
@@ -297,6 +343,11 @@ export function prepareSurfaceCrossing(
       const one: ICrossingSlot = slots[a]!;
       const other: ICrossingSlot = slots[secondOf(key)]!;
       const clear = !needGeometry.has(key) && isTouchByBoxes(one, other, tolerance);
+      if (!clear && (isCrossingBoxOpen(one) || isCrossingBoxOpen(other))) {
+        setAnswer(key, { type: "open" });
+        ++judged;
+        continue;
+      }
       if (!clear && budget.left <= 0) {
         needGeometry.add(key);
         continue;
@@ -331,6 +382,7 @@ export function prepareSurfaceCrossing(
         sortedKeys.sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
         keysDirty = false;
       }
+      choose(sortedKeys, reading.ask);
       // As in a standalone judgment, count from an exactly decrementable limit.
       const whole: number = reading.budget > 0
         ? Math.min(Math.floor(reading.budget), Number.MAX_SAFE_INTEGER)
@@ -341,6 +393,7 @@ export function prepareSurfaceCrossing(
       const left: AutoMoviePhysicsSurfaceCrossing.ILeft[] = [];
       for (let i: number = 0; i < sortedKeys.length; ++i) {
         const key: Pair = sortedKeys[i]!;
+        if (passed?.has(key)) continue;
         const a: number = firstOf(key);
         const b: number = secondOf(key);
         const answer: ICrossingAnswer | null = answers.get(key)!;

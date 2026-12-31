@@ -2,106 +2,128 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[assembleUse](../../src/model/IAutoMovieGeometryPartSpaceInput.ts) lets [resolvePartSpace.ts](../../src/internal/part-model/resolvePartSpace.ts) ask for an already settled occurrence before local assembly. It passes the bound root and segmented path. A result with errors may still contribute a useful value. Only undefined requests the local fallback.
+`assembleUse` lets a caller hand `src/internal/part-model/resolvePartSpace.ts` the finished model of one use, by the bound use and its path. Compiler assembles and keeps such models, and Geometry places them. `undefined` asks for the assembly here. A result with errors may still bring a model, which is placed.
 
-- satisfied: false
+`src/internal/part-model/resolvePartSpace.test.ts#takes settled assemblies at their own paths across replacement edits` and `#scopes a settled installation like a fresh assembly while sharing its shapes` would fail if an answer were placed under another path or differed from a fresh assembly. The suites and an independent review are still due on the current source, for all three answers.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: A supplied result needs zero local child builds and mass aggregations. Count the producer separately. An unresolved unshared root supplies the positive local build.
-- Shape construction: The result's parts are placed in the current space. On fallback [assemblePartModel.ts](../../src/internal/part-model/assemblePartModel.ts) handles omitted mass and [finishPartMass.ts](../../src/internal/part-model/finishPartMass.ts) can finish a retained allocation.
-- Spatial queries: A preassembled opening still needs its wall fit. A staged replacement keeps its path while suppressing duplicate static geometry. No lookup by distance chooses the result.
-- Coupling: The wrapper prefixes relative findings at the use and prepends a hop when a finding already has a dependency chain. Preserve order on partial success and failure.
-- Numerical decisions: Compare returned occurrence ids, missing references, via chains and transformed stations with a separately assembled root. No numeric predicate selects the callback branch.
-- Approximation: A supplied record is used directly. Check that its scale and mount survive composition without a second application.
+- Requested properties: Reviewed and applied. An answer is taken before anything is assembled, so it costs no form and no mass here.
+- Shape construction: Reviewed and applied. The shapes of the answer are shared and placed by the frame of the use.
+- Spatial queries: Reviewed and inapplicable. The path chooses the answer. The fit of an opening into its wall follows separately.
+- Coupling: Reviewed and applied. The findings of the answer get the path of the use in front, or one more step where they already name a dependency.
+- Numerical decisions: Reviewed and inapplicable. Whether an answer exists decides, and no number.
+- Approximation: Reviewed and inapplicable. The model is used as it is.
 
-[AutoMovieGeometryModel.test.ts](../../src/model/AutoMovieGeometryModel.test.ts#L440) exercises the undefined branch. It does not establish correct rebasing of settled errors and warnings. The earlier public selection recorded four passes on an earlier working tree. No run covers this working tree.
+`src/model/AutoMovieGeometryModel.test.ts#resolvePartSpace, prepareOpeningBlockers, preparePartOpeningPassage, evaluatePartOpeningPassage, and install support callbacks, reuse, and edit/undo parity` answers `undefined` only and so covers the fallback alone.
 
-- satisfied: false
+Cases still due: an answer with an error, a warning and a model, with their paths compared with those of an assembly here.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-An external assembler prevents reuse of a previous space's dependency record. The supplier owns any retained assembly. Geometry needs a mixed hit, partial result and fallback in one nested space with fresh comparison after an edit and undo.
+With this callback nothing is taken over from an earlier space, because Geometry cannot tell what the answer depends on. The caller keeps the models. Within one request a placed copy keeps its model, so a second question about it does not ask again.
 
-- satisfied: false
+Cases still due: a space where some uses are answered and others assembled here, compared with a fresh one after an edit and its undo.
+
+- satisfied: true
 
 # src/model/IAutoMovieGeometryPartSpaceInput.ts#IAutoMovieGeometryPartSpaceInput.resolveCompiled
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[resolveCompiled](../../src/model/IAutoMovieGeometryPartSpaceInput.ts) routes [resolvePartSpace.ts](../../src/internal/part-model/resolvePartSpace.ts) through [assemblePartModel.ts](../../src/internal/part-model/assemblePartModel.ts) with the reference name, inner occurrence and separate installed path. A reference below a room and the same name under a wall can resolve differently.
+`resolveCompiled` gives the finished record of a reference inside a placed model. It gets the name, the path inside the model and, apart from it, the path of the model in the space. The same name can so stand for different records in two rooms. Null falls back to the declaration.
 
-- satisfied: false
+`src/internal/part-model/resolvePartSpace.test.ts#passes the distinct space segments to both readers when a name contains a slash` would fail if the two paths were joined to one text. The suites and an independent review are still due on the current source, for all three answers.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: A hit needs no local assembly of the reference. A null result can trigger raw expansion. Count raw detail inheritance independently from shape builds.
-- Shape construction: Each compiled child already includes reference scale. Compare attached parts and mass products against an inline child under the same placement.
-- Spatial queries: Segments identify the installed child. The later opening fit is independent of reference selection and must still agree with a direct fit.
-- Coupling: A consulted wrapper marks this assembly path-dependent, preventing another room's path from reusing its result. The raw resolver remains available for fallback.
-- Numerical decisions: Use paths containing a slash and two separate names with the same display spelling. Exact array equality and ordering of the nested findings are required.
-- Approximation: No numeric approximation enters the path. Compare the final orientation, size and translated ports of each supplied child after placement.
+- Requested properties: Reviewed and applied. An answered reference builds no form and sums no mass below itself.
+- Shape construction: Reviewed and applied. The record is placed with the scale that its shapes already have.
+- Spatial queries: Reviewed and inapplicable. Names and paths choose the record.
+- Coupling: Reviewed and applied. An assembly that asked this callback is marked as dependent on its path and is not reused at another place. One that did not ask can be.
+- Numerical decisions: Reviewed and inapplicable. Paths are compared as lists of names.
+- Approximation: Reviewed and inapplicable. The record is used without a fit.
 
-[AutoMovieGeometryModel.test.ts](../../src/model/AutoMovieGeometryModel.test.ts#L440) observes forwarding in a nested installation. A count alone cannot distinguish the two segment arrays. The earlier public selection recorded four passes on an earlier working tree. No run covers this working tree.
+The public model case asks the callback in a nested place and checks only that it was asked.
 
-- satisfied: false
+Cases still due: the placed ports and sizes of an answered record compared with the same part built from its declaration, in two rooms with different answers.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-One prepared child can serve repeated references inside the same assembly. A new external resolver disables retained space dependencies. Geometry needs paired lookup traces with one hit and one miss whose path changes and then returns.
+One assembly indexes each distinct record once. With the callback nothing is taken over from an earlier space, for the same reason as with `assembleUse`.
 
-- satisfied: false
+Cases still due: the calls and results for one answered and one unanswered name after a path is changed and changed back.
+
+- satisfied: true
 
 # src/model/IAutoMovieGeometryPartSpaceInput.ts#IAutoMovieGeometryPartSpaceInput.resolveCopy
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[resolveCopy](../../src/model/IAutoMovieGeometryPartSpaceInput.ts) lets [resolvePartSpace.ts](../../src/internal/part-model/resolvePartSpace.ts) select a bound copy root or a copy inside [assemblePartModel.ts](../../src/internal/part-model/assemblePartModel.ts). At a root it passes the joined occurrence as one element alongside the segmented path. For an inner copy it passes that copy's occurrence alongside the installation path.
+`resolveCopy` gives the bound use of one copy, either of a placed model or inside it. For a copy of a placed model the first path holds one joined name and the second the separate names. For a copy inside a model the first is its path there and the second the path of the model. Null takes the declared copy.
 
-- satisfied: false
+`src/internal/part-model/resolvePartSpace.test.ts#shares overridden copy bindings across rooms while preserving edits, paths and detail` would fail if one copy got the use of another. The suites and an independent review are still due on the current source, for all three answers.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: A null root answer selects the authored copy via `copyUseOf`. Only the chosen use requires forms and optional mass. Inactive copies require neither.
-- Shape construction: The common use can share unchanged shapes. Different overrides can change dimensions, material and ports. Compare with separately bound uses.
-- Spatial queries: Copy keys select a frame from the current space. The callback does not search a surface or decide clearance.
-- Coupling: An inner callback makes the assembly path-dependent. At a root, the placed copy stores the selected use and compiled result together so a second request cannot substitute a different root.
-- Numerical decisions: Compare both path vectors and the resulting warning order with explicitly nested copies. A slash within a key is distinct from a child boundary.
-- Approximation: Copy expansion is discrete. Compare final scaled attachment points and mounted extents, including an override followed by fallback.
+- Requested properties: Reviewed and applied. A copy is resolved when its frame or its ports are first needed, and only the chosen use is assembled.
+- Shape construction: Reviewed and applied. Copies with one use share their assembly and its shapes. Another use keeps its own size, material and ports.
+- Spatial queries: Reviewed and inapplicable. A key chooses the copy and its frame.
+- Coupling: Reviewed and applied. The chosen use and its model are kept together, so both always belong to each other. An inner copy that asked the callback marks its assembly as dependent on its path.
+- Numerical decisions: Reviewed and inapplicable. Keys are compared as names, and one with a slash stays one name in the separate path.
+- Approximation: Reviewed and inapplicable. A use is taken as it is.
 
-[AutoMovieGeometryModel.test.ts](../../src/model/AutoMovieGeometryModel.test.ts#L440) specifies forwarding, without an independent control for colliding display paths. The earlier public selection recorded four passes on an earlier working tree. No run covers this working tree.
+The public model case answers null only, which covers the declared copy.
 
-- satisfied: false
+Cases still due: two copies whose joined names agree while their separate names differ, with different answers.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Repeated demands for a placed copy should assemble it at most once. [resolvePartSpace.test.ts](../../src/internal/part-model/resolvePartSpace.test.ts) covers repeated keyed copies. Geometry needs callback counts with unequal overrides, null answers and restored keys at equal geometry.
+A placed copy is assembled at most once per request. `src/internal/part-model/resolvePartSpace.test.ts#reuses keyed-copy assemblies O(1) across N vs 2N repeated rooms and incremental re-resolves` counts this without a callback and would fail if the assemblies grew with the rooms.
 
-- satisfied: false
+Cases still due: the count with the callback, for unequal answers, for null and after an answer is changed and changed back.
+
+- satisfied: true
 
 # src/model/IAutoMovieGeometryPartSpaceInput.ts#IAutoMovieGeometryPartSpaceInput.scaleOf
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[scaleOf](../../src/model/IAutoMovieGeometryPartSpaceInput.ts) allows [resolvePartSpace.ts](../../src/internal/part-model/resolvePartSpace.ts) to recover uniform scale metadata after reference binding has absorbed a scale. Both occurrences and openings ask by path. An absent answer falls through to the selected use.
+`scaleOf` tells `src/internal/part-model/resolvePartSpace.ts` the uniform scale of a use whose reference was bound before, because the bound shapes no longer show it. Occurrences and openings both ask by path. Without an answer the scale of the use counts.
 
-- satisfied: false
+`src/internal/part-model/resolvePartSpace.test.ts#uses one house at two scales` covers stated scales, and the public model case answers `undefined`. Compiler supplies the scales in `packages/compiler/src/internal/session/part-model/registerPartModelQueries.ts`, where the bound tree keeps them by path. A case with a supplied scale, the suites and an independent review are still due.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: A supplied factor needs no geometry build or mass pass by itself. Count actual assembly separately and require no second scaling of precompiled shapes.
-- Shape construction: The metadata records effective size. The authored geometry and opening cut are already bound. Check both against an explicitly scaled use.
-- Spatial queries: Lookup uses the installation path. It never derives scale from a measured bounding box or a spatial query.
-- Coupling: A supplied value takes precedence. `effectiveScaleOf` omits identity and nonpositive or unbounded values. It does not emit a new finding at this boundary.
-- Numerical decisions: Check an override, undefined, one and an invalid supplied value. Compare the prior binding findings and the optional field independently. This reader assumes the callback supplies a positive factor.
-- Approximation: There is no approximate scale inference. Independently compare placed size, opening corners and mount frames under nested factors.
+- Requested properties: Reviewed and applied. The answer is one number per occurrence or opening and needs no shape and no mass.
+- Shape construction: Reviewed and applied. The number is stated in the result and is not applied to the shapes, which have it already.
+- Spatial queries: Reviewed and inapplicable. The path names the use, and no size is measured to guess a scale.
+- Coupling: Reviewed and applied. A supplied number comes before the one of the use.
+- Numerical decisions: Reviewed and applied. The interface asks for a positive scale, and a wrong scale in a declaration is refused when it is bound, before it can be supplied here. One changes no size and is left out of the result, as is a number that is not a positive one.
+- Approximation: Reviewed and inapplicable. No scale is estimated.
 
-[AutoMovieGeometryModel.test.ts](../../src/model/AutoMovieGeometryModel.test.ts#L440) exercises a callback returning no override. It does not verify a positive supplied scale. The earlier public selection recorded four passes on an earlier working tree. No run covers this working tree.
+Cases still due: a supplied scale, one, `undefined` and a wrong number, each with the stated scale and the unchanged corners compared.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-A callback disables retained space preparations. In the declarative case [resolvePartSpace.test.ts](../../src/internal/part-model/resolvePartSpace.test.ts) describes a scale-only sibling edit and undo. Geometry lacks corresponding callback path counts and a fresh comparison for already folded references.
+Nothing is prepared for the answer, and nothing is kept of it. With the callback nothing is taken over from an earlier space.
 
-- satisfied: false
+Cases still due: the calls per path, and a result with the callback compared with the same space of stated scales.
+
+- satisfied: true

@@ -13,7 +13,8 @@ import { prepareLazyPosedCollisionSurface } from "./prepareLazyPosedCollisionSur
 
 /**
  * Read the drawn surface of a skin and its pieces under the same admission as
- * its exact bound.
+ * its exact bound. The surface stands for the body, so it is incomplete where the
+ * engine may blend a vertex to another place.
  *
  * @param topology The surface of the pieces joined in this order.
  */
@@ -29,7 +30,8 @@ export function readSkin(
   return prepareLazyPosedCollisionSurface(
     budget,
     topology,
-    (): IPreparedSurfaceRead => {
+    (): IPreparedSurfaceRead | null => {
+      if (!pieces.every((piece: PosedSkinnedMesh): boolean => piece.decides("body"))) return null;
       const reads: readonly IPreparedSurfaceRead[] = pieces.map(preparePiece);
       return pieces.length === 1
         ? reads[0]!
@@ -75,6 +77,7 @@ function preparePiece(mesh: PosedSkinnedMesh): IPreparedSurfaceRead {
   return {
     pose: (vertex: number, target: THREE.Vector3): THREE.Vector3 =>
       local(vertex, target).applyMatrix4(mesh.matrixWorld),
-    error: (vertices?.tolerance ?? mesh.tolerance()) * scale * 3,
+    // The rounding of the shader is no error of the body.
+    error: (vertices?.tolerance ?? mesh.tolerance("body")) * scale * 3,
   };
 }

@@ -1,4 +1,9 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryEnvironment,
+  AutoMovieGeometryModel,
+  AutoMovieGeometryPlainContentOperations,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import { AutoMoviePhysicsFluidWaves } from "@automovie/physics";
 import assert from "node:assert/strict";
@@ -11,6 +16,7 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
+  IAutoMovieEnvironmentBuilding,
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentRoomFace,
@@ -31,6 +37,40 @@ import { postMotion } from "../test/staged/postMotion";
 import { resolveTimedSpanAt } from "./resolveTimedSpanAt";
 
 const IDENTITY_ROT = { x: 0, y: 0, z: 0, w: 1 } as const;
+
+function wallEnvironment(): IAutoMovieCompilerEnvironment {
+  const registry: IAutoMovieCompilerRegistry = { register: (definition) => definition.execute };
+  function request(local?: IAutoMovieEnvironmentDeclaration): IAutoMovieCompilerRequest {
+    const context = {
+      digest: AutoMovieGeometryPlainContentOperations.digestPlainContent,
+      member(target: string, id: string) {
+        if (!local || target !== local.type || id !== local.id) return undefined;
+        return { id, field: (key: keyof IAutoMovieEnvironmentDeclaration) => ({ value: local[key] }) };
+      },
+    } as unknown as IAutoMovieCompilerQueryContext;
+    const run: IAutoMovieCompilerRequest["run"] = (_site, read) => {
+      const result = read(context);
+      if (result.success) return result;
+      return {
+        ...result,
+        errors: result.errors.map((error) => ({
+          ...error,
+          segments: [...(error.via ?? []).flatMap((hop) => hop.segments), ...error.segments],
+        })),
+      };
+    };
+    const withLocal: IAutoMovieCompilerRequest["with"] = (source) => {
+      assert.ok(source.type === "environment");
+      return request(source);
+    };
+    return { with: withLocal, run } as IAutoMovieCompilerRequest;
+  }
+  return AutoMovieGeometryEnvironment.install(registry, (_, { space, replaced }) => {
+    const resolved = AutoMovieGeometryModel.resolvePartSpace({ space, replacedPaths: replaced });
+    assert.ok(resolved.success, JSON.stringify(resolved.success ? [] : resolved.errors));
+    return { success: true, value: resolved.value };
+  })(request());
+}
 
 describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819, #8820, #8829, #8831)", (): void => {
   test("prepareEnvironmentMedia resolves underwater water medium (#8829) and wall-bounded air & rain cover (#8831)", (): void => {
@@ -104,13 +144,14 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
 
     const handle = AutoMovieFilmPresentation.prepareEnvironmentMedia(decl);
     assert.ok(handle !== null);
-    assert.equal(handle.waterQuery?.wavesPreparedCount, 1);
 
     // #8829: Submerged camera below lagoon surface gets underwaterMedium; above crest gets [].
     const submerged = handle.mediaAt({ x: 0, y: 0.5, z: 0 }, 0);
     assert.deepEqual(submerged, [underwaterMedium]);
     const aboveWater = handle.mediaAt({ x: 0, y: 4.0, z: 0 }, 0);
     assert.deepEqual(aboveWater, []);
+    // The first height prepared the waves of the lagoon, and the second read them.
+    assert.equal(handle.waterQuery?.wavesPreparedCount, 1);
 
     // #8831: Inside hall gets hallSmoke; inside inner clear booth (medium: null) clears to [];
     // outside walls gets []; rain under covered hall is null.
@@ -203,7 +244,7 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
 
   test("prepareWallReleases evaluates timed wall handoff and refuses opening crossings without compiling sibling walls (#8818)", (): void => {
     const compiledWalls: string[] = [];
-    const decl = {
+    const decl: IAutoMovieEnvironmentDeclaration = {
       type: "environment",
       id: "wall-env",
       entries: [
@@ -214,12 +255,15 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
             type: "building",
             wallThickness: 0.2,
             slabThickness: 0.2,
-            finish: { material: "plaster" },
+            finish: { color: "#eeeeee", material: "plaster", roughness: 0.8 },
             levels: [
               {
                 id: "ground",
                 height: 3,
-                rooms: [],
+                rooms: [
+                  { id: "room-a", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 4 } },
+                  { id: "room-b", outline: { type: "rectangle", x: 6, z: 0, width: 4, depth: 4 } },
+                ],
                 walls: [
                   { from: "room-a", to: "room-b" },
                   {
@@ -253,10 +297,10 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
                   {
                     id: "door-1",
                     kind: "door",
-                    wall: { from: "room-a", to: null },
-                    along: { at: 4.5 },
+                    wall: { from: "room-a", to: null, edge: { from: { x: 0, z: 0 }, to: { x: 6, z: 0 } } },
+                    along: { align: "start", own: "center", offset: 4.5 },
                     sill: 0,
-                    fill: { type: "clear", width: 1, height: 2 },
+                    fill: { type: "void", width: 1, height: 2 },
                   },
                 ],
               },
@@ -264,13 +308,15 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
           },
         },
       ],
-    } as unknown as IAutoMovieEnvironmentDeclaration;
+    };
 
-    const handle = AutoMovieFilmPresentation.prepareWallReleases(decl, (id) =>
-      compiledWalls.push(id),
-    );
+    const handle = AutoMovieFilmPresentation.prepareWallReleases({
+      environment: wallEnvironment(),
+      source: decl,
+      onWallCompiled: (id) => compiledWalls.push(id),
+    });
     assert.ok(handle !== null);
-    const expectedWallId = "hall/ground/room-a->outdoors#1";
+    const expectedWallId = "wall-env/hall/ground/walls/2";
     // Sibling wall without releases is never compiled.
     assert.deepEqual(compiledWalls, [expectedWallId]);
     // Crossing release refused naming both ids.
@@ -863,19 +909,27 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
   });
 
   test("replaces a released piece exactly at its event", (): void => {
-    // 2 x 1 x 0.2 m piece at 2000 kg/m^3 = 800 kg inside a nested child space building,
-    // plus an independent door opening and an unsupported roof release request!
+    // The 800 kg wall panel clears the door. The roof cut crosses the ridge.
     const buildingContent = {
       type: "building",
       wallThickness: 0.2,
       slabThickness: 0.2,
-      finish: { material: "plaster" },
-      roofs: [{ id: "gable", releases: [{ id: "bad-roof-cut" }] }],
+      finish: { color: "#eeeeee", material: "plaster", roughness: 0.8 },
+      roofs: [{
+        id: "gable",
+        outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 4 },
+        thickness: 0.2,
+        slopes: { "-z": 0.5, "+z": 0.5 },
+        releases: [{
+          id: "bad-roof-cut",
+          outline: [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 2, y: 3 }, { x: 1, y: 3 }],
+        }],
+      }],
       levels: [
         {
           id: "ground",
           height: 3,
-          rooms: [],
+          rooms: [{ id: "room-a", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 4 } }],
           walls: [
             {
               from: "room-a",
@@ -899,16 +953,16 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
             {
               id: "door-east",
               kind: "door",
-              wall: { from: "room-a", to: null },
-              along: { at: 4.5 },
+              wall: { from: "room-a", to: null, edge: { from: { x: 0, z: 0 }, to: { x: 6, z: 0 } } },
+              along: { align: "start", own: "center", offset: 4.5 },
               sill: 0,
-              fill: { type: "clear", width: 1, height: 2 },
+              fill: { type: "void", width: 1, height: 2 },
             },
           ],
         },
       ],
-    };
-    const nestedDecl = {
+    } as const satisfies IAutoMovieEnvironmentBuilding;
+    const nestedDecl: IAutoMovieEnvironmentDeclaration = {
       type: "environment",
       id: "nested-release-env",
       entries: [],
@@ -933,14 +987,19 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
           },
         ],
       },
-    } as unknown as IAutoMovieEnvironmentDeclaration;
+    };
 
-    const handle = AutoMovieFilmPresentation.prepareWallReleases(nestedDecl);
+    const handle = AutoMovieFilmPresentation.prepareWallReleases({
+      environment: wallEnvironment(),
+      source: nestedDecl,
+    });
     assert.ok(handle !== null);
-    const wallId = "wing/hall/ground/room-a->outdoors#0";
+    const wallId = "nested-release-env/wing/hall/ground/walls/2";
     assert.ok(handle.walls.has(wallId));
-    // Unsupported roof release request surfaces a located fault without discarding valid wall release.
-    assert.ok(handle.faults.some((m) => m.includes("wing/hall/roofs/gable")));
+    assert.ok(handle.faults.some((m) =>
+      m.includes("space/wing/layout/entries/hall/content/roofs/gable/releases/0/outline") &&
+      m.includes("bad-roof-cut"),
+    ), JSON.stringify(handle.faults));
 
     const stagedBodyShape = { id: "panel-body" } as unknown as IAutoMovieEnvironmentCollisionShape;
     const replacements = new Map([["panel-800", { from: 1.0, bodyShape: stagedBodyShape }]]);

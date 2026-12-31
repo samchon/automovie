@@ -12,12 +12,12 @@ import { readPart } from "../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { tallyPartColors } from "../../internal/test/archetypes/tallyPartColors";
-import { AutoMovieArchetypeLandmine as Landmine } from "./AutoMovieArchetypeLandmine";
-import { AutoMovieArchetypeParallelBars as ParallelBars } from "./AutoMovieArchetypeParallelBars";
-import { AutoMovieArchetypeRing as Ring } from "./AutoMovieArchetypeRing";
-import { AutoMovieArchetypeStillRings as StillRings } from "./AutoMovieArchetypeStillRings";
-import { AutoMovieArchetypeUnevenBars as UnevenBars } from "./AutoMovieArchetypeUnevenBars";
-import { AutoMovieArchetypeWristRoller as WristRoller } from "./AutoMovieArchetypeWristRoller";
+import { AutoMovieArchetypeLandmine } from "./AutoMovieArchetypeLandmine";
+import { AutoMovieArchetypeParallelBars } from "./AutoMovieArchetypeParallelBars";
+import { AutoMovieArchetypeRing } from "./AutoMovieArchetypeRing";
+import { AutoMovieArchetypeStillRings } from "./AutoMovieArchetypeStillRings";
+import { AutoMovieArchetypeUnevenBars } from "./AutoMovieArchetypeUnevenBars";
+import { AutoMovieArchetypeWristRoller } from "./AutoMovieArchetypeWristRoller";
 
 const near = (
   actual: number,
@@ -34,7 +34,7 @@ const sine = (degrees: number): number => Math.sin((degrees * Math.PI) / 180);
 const cosine = (degrees: number): number => Math.cos((degrees * Math.PI) / 180);
 
 test("stands two bars side by side, open on feet or closed by crossbars", () => {
-  readPart(ParallelBars.part(), (dip) => {
+  readPart(AutoMovieArchetypeParallelBars.part(), (dip) => {
     // Rails of 40 mm at 1.3 m, on feet that reach 150 mm out from girders of 60 mm.
     dip.spans([-0.455, 0, -0.3], [0.455, 1.32, 0.3]);
     dip.stands("leftGrip", [0.275, 1.3, 0], [0, 1, 0]);
@@ -42,7 +42,7 @@ test("stands two bars side by side, open on feet or closed by crossbars", () => 
     assertTriple(dip.port("leftGrip").along, [0, 0, 1], "a bar runs ahead");
     near(dip.weigh().mass, 30, "dip station");
   });
-  readPart(ParallelBars.part({ kind: "parallelBars" }), (bars) => {
+  readPart(AutoMovieArchetypeParallelBars.part({ kind: "parallelBars" }), (bars) => {
     // The upper edges of rails 50 mm high at 2 m; girders of 60 mm under rails 0.5 m apart.
     bars.spans([-0.28, 0, -1.75], [0.28, 2, 1.75]);
     bars.stands("leftGrip", [0.25, 1.975, 0], [0, 1, 0]);
@@ -56,8 +56,8 @@ test("stands two bars side by side, open on feet or closed by crossbars", () => 
     bars.refuses({ barLeftSag: 0.061 }, { barRightSag: -0.01 });
   });
   const fixture = openPartFixture({
-    dip: ParallelBars.part(),
-    closed: ParallelBars.part({ kind: "parallelBars", sag: undefined }),
+    dip: AutoMovieArchetypeParallelBars.part(),
+    closed: AutoMovieArchetypeParallelBars.part({ kind: "parallelBars", sag: undefined }),
   });
   try {
     // Two rails; two girders, four uprights and four feet, or two crossbars in their place.
@@ -69,7 +69,7 @@ test("stands two bars side by side, open on feet or closed by crossbars", () => 
 });
 
 test("keeps each uneven bar guy at its floor anchor when the posts and feet change", () => {
-  const bars = UnevenBars.part({
+  const bars = AutoMovieArchetypeUnevenBars.part({
     length: 2.5, between: 2.2, lowHeight: 1.7, highHeight: 2.6, diameter: 0.04,
     diagonal: 1.46, post: 0.06, foot: 0.04, footWidth: 0.16, overhang: 0.35,
     guySpan: 4, guyDepth: 3.6, guyDiameter: 0.012, sag: false,
@@ -93,18 +93,18 @@ test("keeps each uneven bar guy at its floor anchor when the posts and feet chan
 
 test("a bound diagonal leaves a 1.2 m run between rails 0.9 m apart in height", () => {
   const setup = { lowHeight: 1.7, highHeight: 2.6, diameter: 0.04, sag: false } as const;
-  assertBoundPart("m", 1.46, (diagonal) => UnevenBars.part({ ...setup, diagonal }), {
+  assertBoundPart("m", 1.46, (diagonal) => AutoMovieArchetypeUnevenBars.part({ ...setup, diagonal }), {
     mass: 110,
     sites: {
       lowBar: { at: [0, 1.68, -0.6], out: [0, 1, 0] },
       highBar: { at: [0, 2.58, 0.6], out: [0, 1, 0] },
     },
   });
-  refusePart(UnevenBars.part({ ...setup, diagonal: 0.5 }), /perpendicular offset exceeds the distance/);
+  refusePart(AutoMovieArchetypeUnevenBars.part({ ...setup, diagonal: 0.5 }), /perpendicular offset exceeds the distance/);
 });
 
 test("sets uneven bars apart by their inner diagonal", () => {
-  readPart(UnevenBars.part(), (bars) => {
+  readPart(AutoMovieArchetypeUnevenBars.part(), (bars) => {
     const [low, high] = [bars.port("lowBar").at, bars.port("highBar").at];
     // The upper edges at 1.75 and 2.55 m of rails 39.8 mm thick, 1.555 m clear between them.
     near(low[1], 1.7301, "low");
@@ -119,7 +119,7 @@ test("sets uneven bars apart by their inner diagonal", () => {
     bars.shifts("highBar", { highBarSag: 0.05 }, [0, -0.05, 0]);
     bars.refuses({ highBarSag: 0.086 });
   });
-  const fixture = openPartFixture({ bars: UnevenBars.part({ sag: false }) });
+  const fixture = openPartFixture({ bars: AutoMovieArchetypeUnevenBars.part({ sag: false }) });
   try {
     const { min, max } = fixture.extent("bars");
     near(min.y, 0, "on the floor");
@@ -138,7 +138,7 @@ test("sets uneven bars apart by their inner diagonal", () => {
 });
 
 test("swings, sways and turns each still ring about its cable's end", () => {
-  readPart(StillRings.part(), (rings) => {
+  readPart(AutoMovieArchetypeStillRings.part(), (rings) => {
     // The lower inner edge at 2.9 m of a ring 28 mm thick, hung 3 m over it.
     rings.stands("leftGrip", [0.25, 2.886, 0], [0, 1, 0]);
     rings.stands("rightGrip", [-0.25, 2.886, 0], [0, 1, 0]);
@@ -156,7 +156,7 @@ test("swings, sways and turns each still ring about its cable's end", () => {
     rings.shifts("rightGrip", { leftPivot: 30, leftSway: 20, leftTwist: 90 }, [0, 0, 0]);
     rings.refuses({ leftPivot: 80.1 }, { rightSway: -80.1 }, { rightTwist: 181 });
   });
-  const fixture = openPartFixture({ rings: StillRings.part({ ringKg: 0.4, massKg: 150 }) });
+  const fixture = openPartFixture({ rings: AutoMovieArchetypeStillRings.part({ ringKg: 0.4, massKg: 150 }) });
   try {
     near(fixture.extent("rings").max.y, 6, "a beam of 100 mm over the cables");
     near(fixture.weigh("rings").mass, 150, "mass");
@@ -170,7 +170,7 @@ test("swings, sways and turns each still ring about its cable's end", () => {
 });
 
 test("ropes a boxing ring round and gives where a fighter leans", () => {
-  readPart(Ring.part(), (ring) => {
+  readPart(AutoMovieArchetypeRing.part(), (ring) => {
     // 6.1 m inside the ropes, 0.85 m of apron on each side and the axis of the top rope,
     // which is 40 mm thick, 1.3 m over a canvas at 1 m.
     ring.spans([-3.9, 0, -3.9], [3.9, 2.32, 3.9]);
@@ -185,7 +185,7 @@ test("ropes a boxing ring round and gives where a fighter leans", () => {
     ring.stands("corner4", [3.55, 2.3, -3.55]);
     near(ring.weigh().mass, 1100, "mass");
   });
-  readPart(Ring.part({ give: 0.3, topRope: 1.17 }), (ring) => {
+  readPart(AutoMovieArchetypeRing.part({ give: 0.3, topRope: 1.17 }), (ring) => {
     ring.stands("northRope", [0, 2.17, 3.05]);
     ring.shifts("northRope", { northRope4Sag: 0.3 }, [0, 0, 0.3]);
     ring.shifts("northRope", { northRope3Sag: 0.3 }, [0, 0, 0]);
@@ -195,8 +195,8 @@ test("ropes a boxing ring round and gives where a fighter leans", () => {
     ring.refuses({ northRope4Sag: 0.31 }, { northRope4Sag: -0.01 });
   });
   const fixture = openPartFixture({
-    tied: Ring.part(),
-    cornered: Ring.part({ postInset: 0.85, levels: [0.5, 1.2] }),
+    tied: AutoMovieArchetypeRing.part(),
+    cornered: AutoMovieArchetypeRing.part({ postInset: 0.85, levels: [0.5, 1.2] }),
   });
   try {
     // Four posts with a tie to each of four ropes, or posts at the very corners.
@@ -214,7 +214,7 @@ test("ropes a boxing ring round and gives where a fighter leans", () => {
 });
 
 test("swings, lifts and spins a bar in a landmine", () => {
-  readPart(Landmine.part(), (mine) => {
+  readPart(AutoMovieArchetypeLandmine.part(), (mine) => {
     // The tube of 254 mm begins 60 mm behind the pin and is 60 mm thick.
     mine.spans([-0.15, 0, -0.314], [0.15, 0.12, 0.15]);
     mine.stands("sleeve", [0, 0.09, -0.06], [0, 0, 1]);
@@ -238,7 +238,7 @@ test("swings, lifts and spins a bar in a landmine", () => {
 });
 
 test("winds a load up on a wrist roller by the arc that the bar turns", () => {
-  readPart(WristRoller.part(), (roller) => {
+  readPart(AutoMovieArchetypeWristRoller.part(), (roller) => {
     // Grips of 152.4 mm at both ends of a bar of 393.7 mm.
     roller.stands("leftGrip", [0.12065, 0, 0], [0, 1, 0]);
     roller.stands("rightGrip", [-0.12065, 0, 0], [0, 1, 0]);
@@ -261,9 +261,9 @@ const size = (axis: "x" | "y" | "z") => (fixture: IPartFixture, id: string): num
 };
 const place = (port: string, k: 0 | 1 | 2) => (fixture: IPartFixture, id: string): number =>
   fixture.port(id, port).at[k];
-const parallel = ParallelBars.BANDS.parallelBars;
-const bars = (input: ParallelBars.IPartParams) =>
-  ParallelBars.part({ kind: "parallelBars", ...input });
+const parallel = AutoMovieArchetypeParallelBars.BANDS.parallelBars;
+const bars = (input: AutoMovieArchetypeParallelBars.IPartParams) =>
+  AutoMovieArchetypeParallelBars.part({ kind: "parallelBars", ...input });
 /** Clear space between the two uneven bars. */
 const diagonal = (fixture: IPartFixture, id: string): number => {
   const [low, high] = [fixture.port(id, "lowBar").at, fixture.port(id, "highBar").at];
@@ -271,8 +271,8 @@ const diagonal = (fixture: IPartFixture, id: string): number => {
 };
 
 test("draws each size of hung apparatus from the middle of its norm to both ends", () => {
-  const uneven = UnevenBars.BANDS;
-  const rings = StillRings.BANDS;
+  const uneven = AutoMovieArchetypeUnevenBars.BANDS;
+  const rings = AutoMovieArchetypeStillRings.BANDS;
   const band = (row: IAutoMovieModelBand | undefined): IAutoMovieModelBand => row!;
   assertDrawnSizes({
     "parallel bars' edge": {
@@ -282,37 +282,37 @@ test("draws each size of hung apparatus from the middle of its norm to both ends
       make: (length) => bars({ length }), band: band(parallel.length), read: size("z"),
     },
     "low bar's edge": {
-      make: (lowHeight) => UnevenBars.part({ lowHeight }),
+      make: (lowHeight) => AutoMovieArchetypeUnevenBars.part({ lowHeight }),
       band: band(uneven.lowHeight),
       read: (fixture, id) => place("lowBar", 1)(fixture, id) + 0.0199,
     },
     "high bar's edge": {
-      make: (highHeight) => UnevenBars.part({ highHeight, sag: false }),
+      make: (highHeight) => AutoMovieArchetypeUnevenBars.part({ highHeight, sag: false }),
       band: band(uneven.highHeight),
       read: size("y"),
     },
     "uneven bars' diagonal": {
-      make: (between) => UnevenBars.part({ diagonal: between }),
+      make: (between) => AutoMovieArchetypeUnevenBars.part({ diagonal: between }),
       band: band(uneven.diagonal),
       read: diagonal,
     },
     "rings' spacing": {
-      make: (spacing) => StillRings.part({ spacing }),
+      make: (spacing) => AutoMovieArchetypeStillRings.part({ spacing }),
       band: band(rings.spacing),
       read: (fixture, id) => 2 * place("leftGrip", 0)(fixture, id),
     },
     "rings' height": {
-      make: (innerHeight) => StillRings.part({ innerHeight }),
+      make: (innerHeight) => AutoMovieArchetypeStillRings.part({ innerHeight }),
       band: band(rings.innerHeight),
       read: (fixture, id) => place("leftGrip", 1)(fixture, id) + 0.014,
     },
     "rings' thickness": {
-      make: (diameter) => StillRings.part({ diameter }),
+      make: (diameter) => AutoMovieArchetypeStillRings.part({ diameter }),
       band: band(rings.diameter),
       read: (fixture, id) => 2 * (2.9 - place("leftGrip", 1)(fixture, id)),
     },
     "rings' suspension": {
-      make: (suspension) => StillRings.part({ suspension }),
+      make: (suspension) => AutoMovieArchetypeStillRings.part({ suspension }),
       band: band(rings.suspension),
       // The beam of 100 mm lies over the cables.
       read: (fixture, id) => fixture.extent(id).max.y - 0.1 - 2.9,
@@ -322,11 +322,11 @@ test("draws each size of hung apparatus from the middle of its norm to both ends
 
 test("keeps the weight, the places and the size of hung apparatus in high detail", () =>
   assertHighDetailKeeps({
-    dip: ParallelBars.part(),
-    parallel: ParallelBars.part({ kind: "parallelBars" }),
-    uneven: UnevenBars.part(),
-    rings: StillRings.part(),
-    ring: Ring.part(),
-    landmine: Landmine.part(),
-    roller: WristRoller.part(),
+    dip: AutoMovieArchetypeParallelBars.part(),
+    parallel: AutoMovieArchetypeParallelBars.part({ kind: "parallelBars" }),
+    uneven: AutoMovieArchetypeUnevenBars.part(),
+    rings: AutoMovieArchetypeStillRings.part(),
+    ring: AutoMovieArchetypeRing.part(),
+    landmine: AutoMovieArchetypeLandmine.part(),
+    roller: AutoMovieArchetypeWristRoller.part(),
   }));

@@ -10,7 +10,6 @@ import { HAND_LIGHT_DRESSES } from "../../../internal/practical-lighting/HAND_LI
 import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { createFireTorchArchetype } from "../../../internal/practical-lighting/createFireTorchArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import type { AutoMovieArchetypeLight } from "../household/AutoMovieArchetypeLight";
 
 /** Declares a period scene torch with a shaft hold and an upward tip socket. */
 export namespace AutoMovieArchetypeFireTorch {
@@ -41,8 +40,11 @@ export namespace AutoMovieArchetypeFireTorch {
     );
   }
 
-  /** Dimensions resolved in the shared practical-light draw. */
-  export type Dimension = AutoMovieArchetypeLight.Dimension;
+  /** Dimensions of the fire torch in metres and kilograms. */
+  export type Dimension = "length" | "diameter" | "headDiameter" | "headLength" | "mass";
+
+  /** A published catalogue source or the author's own specimen. */
+  export type Size = "published" | "specimen";
 
   /** Power `grip` on the shaft and `light` pointing up at the head. */
   export type Affordance = "grip" | "light";

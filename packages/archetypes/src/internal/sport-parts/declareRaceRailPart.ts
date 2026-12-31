@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMovieArchetypeRaceRail";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -52,13 +52,13 @@ function layOval(
   const { lap, radius, height, post, spacing, mass } = size;
   const matter = { material: "aluminium", color, weight: { type: "allocated" } } as const;
   const drawing = dressOf(TRACK_DRESSES.raceRail, "post");
-  const halfLap: Measure = M.times(0.5, lap);
-  const turn: Measure = M.times(Math.PI, radius);
-  const straight: Measure = M.less(halfLap, turn);
+  const halfLap: Measure = MEASURE.times(0.5, lap);
+  const turn: Measure = MEASURE.times(Math.PI, radius);
+  const straight: Measure = MEASURE.less(halfLap, turn);
 
   // A post and the rail from its head to the next post's.
   const length: Measure = { dimension: STRETCH };
-  const start: Measure = M.times(-0.5, length);
+  const start: Measure = MEASURE.times(-0.5, length);
   const stretch = declareStandingBodies({
     base: "stretch",
     bodies: {
@@ -78,9 +78,9 @@ function layOval(
   });
 
   // The fewest posts that stand no farther apart than the spacing.
-  const posts: Measure = M.times(-1, {
+  const posts: Measure = MEASURE.times(-1, {
     function: "floor",
-    of: M.over(M.times(-1, turn), spacing),
+    of: MEASURE.over(MEASURE.times(-1, turn), spacing),
   });
   const bend = declareStandingBodies({
     base: "bend",
@@ -105,7 +105,7 @@ function layOval(
         }, { ...matter, shape: roundRod(height, post) }, drawing),
       },
     },
-    totalKg: M.times(posts, mass),
+    totalKg: MEASURE.times(posts, mass),
   });
 
   const half = declareStandingBodies({
@@ -114,7 +114,7 @@ function layOval(
     mounts: {
       straight: {
         body: "half",
-        at: [M.times(-1, radius), 0, M.times(-0.5, straight)],
+        at: [MEASURE.times(-1, radius), 0, MEASURE.times(-0.5, straight)],
         // What the turn takes of half a lap is left out, which may leave no straight at all.
         part: repeatedRow("half/stretch", stretch, {
           shape: { type: "line", along: "z", align: "min", length: halfLap },
@@ -125,7 +125,7 @@ function layOval(
       },
       bend: {
         body: "half",
-        at: [M.times(-1, radius), 0, M.times(0.5, straight)],
+        at: [MEASURE.times(-1, radius), 0, MEASURE.times(0.5, straight)],
         part: bend,
       },
     },
@@ -136,7 +136,7 @@ function layOval(
       rail: {
         sites: {
           start: {
-            at: [M.times(-1, radius), 0, M.times(-0.5, straight)],
+            at: [MEASURE.times(-1, radius), 0, MEASURE.times(-0.5, straight)],
             surface: { type: "point" },
           },
         },

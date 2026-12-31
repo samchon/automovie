@@ -18,6 +18,7 @@ import type { IPageArchiveMemory } from "./IPageArchiveMemory";
 import type { IPageArchivePlugin } from "./IPageArchivePlugin";
 import type { IViteClientEnvironment } from "./IViteClientEnvironment";
 import type { IViteConfigLoader } from "./IViteConfigLoader";
+import { createAssetPlugin } from "./createAssetPlugin";
 import { createBundleInputPlugin } from "./createBundleInputPlugin";
 import { createFootagePlugin } from "./createFootagePlugin";
 import { createFrameTransport } from "./createFrameTransport";
@@ -156,6 +157,7 @@ export async function serveProductionDrawPage(
       plugins: [
         archiver,
         createFootagePlugin(props.root, port),
+        createAssetPlugin(props.root, port),
         createMotionTrackPlugin(props.root, port, sdkIdentity, positions),
         createPositionPagePlugin(props.root, positions),
         {

@@ -37,6 +37,8 @@ test("a person of the mean stature and mass has the mean of every measure", (): 
     for (const key of [
       "craniovertebralAngle", "highHipCircumference", "forearmBreadth", "acrossBackShoulderWidth",
       "rectusAbdominisThickness", "abdominalSubcutaneousFatThickness",
+      "breastBaseWidth", "breastFoldHeight", "breastProjection", "breastUpperFullness", "breastSag",
+      "trapeziusSlope", "deltoidHeight", "glutealFoldLength",
     ] as const) {
       assert.equal(prediction(fit.value, key), undefined);
       assert.deepEqual(fit.value.missing.find((item): boolean => item.key === key), { key, reason: "unmodelled" });

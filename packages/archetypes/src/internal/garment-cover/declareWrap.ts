@@ -1,24 +1,23 @@
-import type { IAutoMovieGarmentDeclaration as D } from "@automovie/interface";
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
-import type { AutoMovieArchetypeWrap as Cover } from "../../models/garment/AutoMovieArchetypeWrap";
-import { AutoMovieArchetypeGarmentClosure as C } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeWrap } from "../../models/garment/AutoMovieArchetypeWrap";
+import { AutoMovieArchetypeGarmentClosure } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
 import { garmentCount } from "../garment-pattern/garmentCount";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
-import { sewRuns } from "../garment-pattern/sewRuns";
 
-export function declareWrap(params: Cover.IParams): G.IBlock {
+export function declareWrap(params: AutoMovieArchetypeWrap.IParams): AutoMovieArchetypeGarment.IBlock {
   const { id, width, length, overlap, courses, origin, ring, fastening, button, grain = {
     x: 1,
     y: 0,
   }, ...cloth } = params;
   const height: string = `${id}.height`;
   const lap: string = `${id}.overlap`;
-  const middle: D.Coordinate = { at: 0, plus: { [height]: 0.5 } };
-  const inset: D.Coordinate = { at: 0, plus: { [lap]: 0.5 } };
+  const middle: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { [height]: 0.5 } };
+  const inset: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { [lap]: 0.5 } };
   const bands = garmentCount(`${id}.courses`, courses, 1);
   const panel = `${id}.{i}`;
-  const band = G.strip({
+  const band = AutoMovieArchetypeGarment.strip({
     ...cloth,
     id: panel,
     width: length,
@@ -31,14 +30,14 @@ export function declareWrap(params: Cover.IParams): G.IBlock {
     },
     free: { left: `${id}.start`, right: `${id}.end` },
   });
-  const pair: D.IClosure = {
+  const pair: IAutoMovieGarmentDeclaration.IClosure = {
     id: `${panel}.${fastening}`,
     left: { panel, point: { x: inset, y: middle } },
     right: { panel, point: { x: { at: length, plus: { [lap]: -0.5 } }, y: middle } },
   };
-  const fastener: G.IPart = fastening === undefined ? {} : fastening === "tie"
-    ? C.tie(pair)
-    : C.button({
+  const fastener: AutoMovieArchetypeGarment.IPart = fastening === undefined ? {} : fastening === "tie"
+    ? AutoMovieArchetypeGarmentClosure.tie(pair)
+    : AutoMovieArchetypeGarmentClosure.button({
         ...pair,
         body: button,
         at: {
@@ -72,7 +71,13 @@ export function declareWrap(params: Cover.IParams): G.IBlock {
         ports: { bottom: band.ports.bottom! },
       },
       afterFirst: {
-        seams: [sewRuns(panel, `${id}.{i.previous}`, panel, ["top"], ["bottom"])],
+        seams: AutoMovieArchetypeGarment.sew({
+          id: panel,
+          a: `${id}.{i.previous}`,
+          b: panel,
+          runs: ["top"],
+          others: ["bottom"],
+        }).seams!,
       },
       atLast: {
         openings: { [panel]: { top: `${id}.top` } },
@@ -88,13 +93,15 @@ export function declareWrap(params: Cover.IParams): G.IBlock {
         reason: "the cut encloses the course",
       },
       bands.limit,
-      {
-        path: `${id}.overlap`,
-        value: overlap,
-        minimum: 0,
-        below: length,
-        reason: "the lap leaves length to wrap",
-      },
+      ...(fastening === undefined
+        ? []
+        : [{
+            path: `${id}.overlap`,
+            value: overlap,
+            minimum: 0,
+            below: length,
+            reason: "the lap leaves length to wrap",
+          }]),
     ],
   };
 }

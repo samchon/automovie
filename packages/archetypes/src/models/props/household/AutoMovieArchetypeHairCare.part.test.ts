@@ -12,8 +12,8 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeHairCare as HairCare } from "./AutoMovieArchetypeHairCare";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeHairCare } from "./AutoMovieArchetypeHairCare";
 
 /** One replacement covers the field. All other physical cells stay present and transparent. */
 function drawnPins(
@@ -61,7 +61,7 @@ function drawnPins(
 }
 
 for (const head of ["paddle", "round"] as const) {
-  const brush = (factor: number) => HairCare.part(head === "paddle"
+  const brush = (factor: number) => AutoMovieArchetypeHairCare.part(head === "paddle"
     ? { head, bristleField: [3 * factor, 5 * factor, 3 * factor] }
     : { head, rings: 4, ringBristles: 8 * factor });
 
@@ -84,7 +84,7 @@ for (const head of ["paddle", "round"] as const) {
           ...leaf, element: { ...leaf.element, weight: { type: "measured", kg } },
         };
         const compile = (id: string, part: IAutoMoviePartLeaf, detail: "low" | "high") => {
-          const declaration = A.model(id, A.use(part, { detail }));
+          const declaration = AutoMovieArchetypePart.model(id, AutoMovieArchetypePart.use(part, { detail }));
           requireArchetypeFixture(compiler.parts.replace([declaration]));
           const ref = { type: "reference", target: "part-model", id } as const;
           const { model } = requireArchetypeFixture(compiler.model.compile(ref));
@@ -144,12 +144,12 @@ for (const head of ["paddle", "round"] as const) {
   });
 
   test(`the ${head} brush refuses fractional rows even with a whole total`, () => {
-    const part = HairCare.part(head === "paddle"
+    const part = AutoMovieArchetypeHairCare.part(head === "paddle"
       ? { head, bristleField: [1.5, 2.5] }
       : { head, rings: 3.5, ringBristles: 4 });
     const compiler = new AutoMovieCompiler();
     try {
-      const result = compiler.model.compile(A.model("brush", A.use(part, { detail: "low" })));
+      const result = compiler.model.compile(AutoMovieArchetypePart.model("brush", AutoMovieArchetypePart.use(part, { detail: "low" })));
       assert.ok(!result.success);
       const refused = result.errors.filter(({ path }) => path.includes("repeat.count"));
       assert.equal(refused.length, head === "paddle" ? 2 : 1, JSON.stringify(result.errors));
@@ -160,8 +160,8 @@ for (const head of ["paddle", "round"] as const) {
 }
 
 test("a paddle with one column puts all three bristles on the centre line", () => {
-  const declaration = HairCare.create({
-    kind: "hairbrush", ...HairCare.REFERENCE.hairbrush, bristleField: [3], bristleSpacing: 0.012,
+  const declaration = AutoMovieArchetypeHairCare.create({
+    kind: "hairbrush", ...AutoMovieArchetypeHairCare.REFERENCE.hairbrush, bristleField: [3], bristleSpacing: 0.012,
   });
   const { model, reader } = prepareArchetype(declaration, { tables: ["extent"] });
   assertNear(model.properties!.mass, 0.12, "paddle mass");
@@ -178,13 +178,13 @@ test("a single column or ring stays centred when the brush is drawn", () => {
   const compiler = new AutoMovieCompiler();
   try {
     for (const [part, axis, thickness] of [
-      [HairCare.part({ head: "paddle", bristleField: [3] }), 0, 0.024],
-      [HairCare.part({ head: "round", rings: 1, ringBristles: 8 }), 1, 0.01415],
+      [AutoMovieArchetypeHairCare.part({ head: "paddle", bristleField: [3] }), 0, 0.024],
+      [AutoMovieArchetypeHairCare.part({ head: "round", rings: 1, ringBristles: 8 }), 1, 0.01415],
     ] as const) {
       const leaf = part.uses.bristles!.part;
       assert.ok(leaf.type === "leaf");
       const { model } = requireArchetypeFixture(
-        compiler.model.compile(A.model("pins", A.use(leaf, { detail: "high" }))),
+        compiler.model.compile(AutoMovieArchetypePart.model("pins", AutoMovieArchetypePart.use(leaf, { detail: "high" }))),
       );
       const count = axis === 0 ? 3 : 8;
       assertNear(model.properties!.mass, 925 * count * Math.PI * 0.001 ** 2 * thickness, "pin stock");
@@ -212,8 +212,8 @@ test("the paddle brush refuses columns that overrun the cushion, including bound
   const compiler = new AutoMovieCompiler();
   try {
     for (const detail of ["low", "high"] as const) {
-      const brush = HairCare.part({ bristleSpacing: { dimension: "pitch" } });
-      const compile = (pitch: number) => compiler.model.compile(A.model("brush", A.use(brush, {
+      const brush = AutoMovieArchetypeHairCare.part({ bristleSpacing: { dimension: "pitch" } });
+      const compile = (pitch: number) => compiler.model.compile(AutoMovieArchetypePart.model("brush", AutoMovieArchetypePart.use(brush, {
         detail, draw: { family: "brush", units: { pitch: "m" }, fixed: { pitch } },
       })));
       requireArchetypeFixture(compile(0.013));
@@ -228,15 +228,15 @@ test("the paddle brush refuses columns that overrun the cushion, including bound
 });
 
 test("a brush beyond array length stays compact at low detail and refuses excessive drawing work", () => {
-  const brush = HairCare.part({ head: "round", rings: 65536, ringBristles: 65536 });
+  const brush = AutoMovieArchetypeHairCare.part({ head: "round", rings: 65536, ringBristles: 65536 });
   const pins = brush.uses.bristles!.part;
   assert.ok(pins.type === "leaf");
   const compiler = new AutoMovieCompiler();
   try {
-    const low = requireArchetypeFixture(compiler.model.compile(A.model("pins", A.use(pins, { detail: "low" }))));
+    const low = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePart.model("pins", AutoMovieArchetypePart.use(pins, { detail: "low" }))));
     assert.ok(low.model.properties);
     assertNear(low.model.properties.mass, 2 ** 32 * 925 * Math.PI * 0.001 ** 2 * 0.01415, "mass of all pins");
-    const high = compiler.model.compile(A.model("brush", A.use(brush, { detail: "high" })));
+    const high = compiler.model.compile(AutoMovieArchetypePart.model("brush", AutoMovieArchetypePart.use(brush, { detail: "high" })));
     assert.ok(!high.success);
     assert.ok(high.errors.some(({ reason }) => reason.includes("Drawing work budget")), JSON.stringify(high.errors));
   } finally {
@@ -245,19 +245,19 @@ test("a brush beyond array length stays compact at low detail and refuses excess
 });
 
 test("lays a paddle brush on its back with its bristles up", () => {
-  assertObjectPart(HairCare.part(), {
+  assertObjectPart(AutoMovieArchetypeHairCare.part(), {
     kg: 0.12,
     // Head, half of it as the cushion's rise, and the bristles with their round ends.
     size: [0.0762, 0.018 + 0.009 + 0.014 + 0.001, 0.0986 + 0.13],
     tolerance: 1e-4,
   });
-  readObjects({ brush: HairCare.part() }, ({ site }) =>
+  readObjects({ brush: AutoMovieArchetypeHairCare.part() }, ({ site }) =>
     assertTriple(site("brush", "bristleFace").at, [0, 0.042, 0.0986 + 0.065], "tips"),
   );
 });
 
 test("a single ring supports the round brush at the middle of the bristle field", () => {
-  const brush = HairCare.part({ head: "round", rings: 1, ringBristles: 8 });
+  const brush = AutoMovieArchetypeHairCare.part({ head: "round", rings: 1, ringBristles: 8 });
   readObjects({ brush }, ({ site, extent }) => {
     const { out } = site("brush", "bristleFace");
     // The near edge of the one ring is 1 mm short of the barrel centre.
@@ -268,7 +268,7 @@ test("a single ring supports the round brush at the middle of the bristle field"
 });
 
 test("lays a round brush on its butt and its first ring", () => {
-  const brush = HairCare.part({ head: "round" });
+  const brush = AutoMovieArchetypeHairCare.part({ head: "round" });
   assertObjectPart(brush, { kg: 0.09, tolerance: 1e-4 });
   readObjects({ brush }, ({ site, extent }) => {
     const { at, out } = site("brush", "bristleFace");
@@ -288,7 +288,7 @@ test("lays a round brush on its butt and its first ring", () => {
 });
 
 test("stands a hairdryer on its handle and slides its switch up", () => {
-  const dryer = HairCare.part({ kind: "hairdryer" });
+  const dryer = AutoMovieArchetypeHairCare.part({ kind: "hairdryer" });
   assertObjectPart(dryer, {
     kg: 0.55,
     size: [0.09, 0.13 + 0.09, 0.19 + 0.05],
@@ -310,8 +310,8 @@ test("stands a hairdryer on its handle and slides its switch up", () => {
 test("gives a hairdryer the motor that its author weighed", () =>
   readObjects(
     {
-      light: HairCare.part({ kind: "hairdryer", motorMass: 0.1 }),
-      heavy: HairCare.part({ kind: "hairdryer", motorMass: 0.3 }),
+      light: AutoMovieArchetypeHairCare.part({ kind: "hairdryer", motorMass: 0.1 }),
+      heavy: AutoMovieArchetypeHairCare.part({ kind: "hairdryer", motorMass: 0.3 }),
     },
     ({ weigh }) => {
       const more: number = weigh("heavy").mass - weigh("light").mass;
@@ -320,7 +320,7 @@ test("gives a hairdryer the motor that its author weighed", () =>
   ));
 
 test.each([0.04, 0.05])("rests the bristles of a %d m round head on the first ring", (headWidth) =>
-  readObjects({ brush: HairCare.part({ head: "round", headWidth }) }, ({ site }) => {
+  readObjects({ brush: AutoMovieArchetypeHairCare.part({ head: "round", headWidth }) }, ({ site }) => {
     const { at, out } = site("brush", "bristleFace");
     const reach = headWidth / 2 + 0.012;
     const sine = -out[2];
@@ -333,7 +333,7 @@ test.each([0.04, 0.05])("rests the bristles of a %d m round head on the first ri
 
 test("the head, handle and bristle radius set the paddle contacts independently", () => {
   for (const bristleRadius of [0.0008, 0.0012]) {
-    const paddle = HairCare.part({
+    const paddle = AutoMovieArchetypeHairCare.part({
       handleLength: 0.14, handleThickness: 0.02, headLength: 0.12, headThickness: 0.018,
       bristleLength: 0.015, bristleRadius, build: { dome: 0.2 },
     });
@@ -342,15 +342,15 @@ test("the head, handle and bristle radius set the paddle contacts independently"
       assertTriple(site("paddle", "bristleFace").at, [0, 0.0376 + bristleRadius, 0.2], "pin ends");
     });
   }
-  assertPartColorChange((head) => HairCare.part({ colors: { head } }));
-  assertPartColorChange((barrel) => HairCare.part({ head: "round", colors: { barrel } }));
+  assertPartColorChange((head) => AutoMovieArchetypeHairCare.part({ colors: { head } }));
+  assertPartColorChange((barrel) => AutoMovieArchetypeHairCare.part({ head: "round", colors: { barrel } }));
 });
 
 test("a dryer keeps its nozzle fixed as the setback, grille and switch travel change", () => {
   const build = { kind: "hairdryer", bodyLength: 0.2, handleLength: 0.14, bodyDiameter: 0.1,
     nozzleLength: 0.06, switchTravel: 0.01 } as const;
-  const ring = HairCare.part({ ...build, handleSetback: 0.06, build: { spokes: 0 } });
-  const grille = HairCare.part({ ...build, handleSetback: 0.08, build: { spokes: 5 } });
+  const ring = AutoMovieArchetypeHairCare.part({ ...build, handleSetback: 0.06, build: { spokes: 0 } });
+  const grille = AutoMovieArchetypeHairCare.part({ ...build, handleSetback: 0.08, build: { spokes: 5 } });
   readObjects({ ring, grille }, ({ site, weigh, compiler }) => {
     for (const [id, setback, count] of [["ring", 0.06, 0], ["grille", 0.08, 5]] as const) {
       const scene = requireArchetypeFixture(compiler.parts.appearance(id));
@@ -365,5 +365,5 @@ test("a dryer keeps its nozzle fixed as the setback, grille and switch travel ch
     assert.ok(weigh("grille").mass > weigh("ring").mass);
   });
   readPart(grille, (dryer) => dryer.refuses({ powerSwitch: 0.011 }));
-  assertPartColorChange((body) => HairCare.part({ kind: "hairdryer", colors: { body } }));
+  assertPartColorChange((body) => AutoMovieArchetypeHairCare.part({ kind: "hairdryer", colors: { body } }));
 });

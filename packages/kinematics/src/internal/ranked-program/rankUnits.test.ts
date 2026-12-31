@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieKinematicsRankedProgram as Program } from "../../services/AutoMovieKinematicsRankedProgram";
+import { AutoMovieKinematicsRankedProgram } from "../../services/AutoMovieKinematicsRankedProgram";
 import { cascadeEquations } from "../test/cascadeEquations";
 
-function solve(size: number, ranks: Program.IRank[], rounds = 100, start: Program.IProps["start"] = null, cost = 1): Program.IStep {
-  const result = Program.solve({ size, weights: new Float64Array(size).fill(cost), start, ranks, rounds });
+function solve(size: number, ranks: AutoMovieKinematicsRankedProgram.IRank[], rounds = 100, start: AutoMovieKinematicsRankedProgram.IProps["start"] = null, cost = 1): AutoMovieKinematicsRankedProgram.IStep {
+  const result = AutoMovieKinematicsRankedProgram.solve({ size, weights: new Float64Array(size).fill(cost), start, ranks, rounds });
   assert.ok(result.success);
   return result.value;
 }
 
-function rank(rows: number[][], lower: number[], upper = lower): Program.IRank {
+function rank(rows: number[][], lower: number[], upper = lower): AutoMovieKinematicsRankedProgram.IRank {
   return { matrix: Float64Array.from(rows.flat()), lower: Float64Array.from(lower), upper: Float64Array.from(upper), weights: null };
 }
 

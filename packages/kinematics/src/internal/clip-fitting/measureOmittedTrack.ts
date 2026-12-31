@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
 } from "@automovie/geometry";
 import type { IAutoMovieTrack } from "@automovie/interface";
 
@@ -75,14 +75,14 @@ export function measureOmittedTrack(
     return most;
   }
   const fixed = rotation
-    ? Q.normalize({ x: rest[0]!, y: rest[1]!, z: rest[2]!, w: rest[3]! })
+    ? AutoMovieGeometryQuaternion.normalize({ x: rest[0]!, y: rest[1]!, z: rest[2]!, w: rest[3]! })
     : null;
   const basis = fixed && [fixed.x, fixed.y, fixed.z, fixed.w];
   function measure(row: readonly number[]): number {
-    if (!fixed) return M.hypot(row[0]!, row[1]!, row[2]!);
+    if (!fixed) return AutoMovieGeometryMath.hypot(row[0]!, row[1]!, row[2]!);
     const [x, y, z, w] = row;
-    return M.degrees(
-      Q.angle(Q.normalize({ x: x!, y: y!, z: z!, w: w! }), fixed),
+    return AutoMovieGeometryMath.degrees(
+      AutoMovieGeometryQuaternion.angle(AutoMovieGeometryQuaternion.normalize({ x: x!, y: y!, z: z!, w: w! }), fixed),
     );
   }
 
@@ -135,8 +135,8 @@ export function measureOmittedTrack(
         accumulate(stationary, derivative(along), square, 2);
         accumulate(stationary, along, derivative(square), -1);
         candidates =
-          [...M.polynomialUnitRoots(along), ...M.polynomialUnitRoots(stationary)];
-      } else candidates = M.polynomialUnitRoots(derivative(square));
+          [...AutoMovieGeometryMath.polynomialUnitRoots(along), ...AutoMovieGeometryMath.polynomialUnitRoots(stationary)];
+      } else candidates = AutoMovieGeometryMath.polynomialUnitRoots(derivative(square));
       for (const t of candidates) {
         if (t <= 0 || t >= 1) continue;
         const point = curves.map((curve) => evaluate(curve, t));

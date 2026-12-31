@@ -1,4 +1,4 @@
-import type { ICaptureRecordFields as IFields } from "./ICaptureRecordFields";
+import type { ICaptureRecordFields } from "./ICaptureRecordFields";
 
 /**
  * The record state and fields shared by cleanup and evidence readers.
@@ -11,5 +11,5 @@ export interface IStoredCaptureRecord {
   /**
    * The original JSON object.
    */
-  readonly fields: IFields;
+  readonly fields: ICaptureRecordFields;
 }

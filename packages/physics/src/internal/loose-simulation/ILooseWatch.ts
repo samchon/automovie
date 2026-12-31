@@ -18,6 +18,13 @@ export interface ILooseWatch {
   readonly cornerGaps?: Float64Array;
   readonly edgeGaps?: Float64Array;
 
+  /** Strict distance rejections in search order, corners before edges. */
+  readonly apart?: {
+    readonly words: readonly number[];
+    readonly way: number;
+    readonly radii: Float64Array;
+  };
+
   /** How far points were from the solids. */
   readonly room: ILooseRoom;
 }

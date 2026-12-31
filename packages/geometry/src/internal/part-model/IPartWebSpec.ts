@@ -25,6 +25,14 @@ export interface IPartWebSpec {
 
   /** Authoring path for diagnostics. */
   readonly path: readonly (string | number)[];
+
+  /**
+   * Whether the web was reflected or joined into another tree after its mesh was made.
+   *
+   * Its triangles and normals follow the order of its anchors at every pose, so its mesh is
+   * made again from the anchors in the frame of the model.
+   */
+  readonly moved?: true;
 }
 
 export namespace IPartWebSpec {

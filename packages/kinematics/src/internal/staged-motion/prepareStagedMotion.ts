@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
-import { weighLinks } from "../tree-sweep/weighLinks";
+import { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { IPlayback } from "./IPlayback";
 import { activeCurves } from "./activeCurves";
 import { cutSections } from "./cutSections";
@@ -25,12 +25,14 @@ import { spanLoose } from "./spanLoose";
  *   on the way to them are read, and the links that hold others must be named. Absent, the
  *   whole body is read.
  * @param demand One moment, held frames with their startup checks, or any moment.
+ * @param weigh Weighs each rig once for whoever prepares several readings. Absent, this one weighs for itself.
  */
 export function prepareStagedMotion(
   motion: IAutoMovieStagedMotion,
   asked: readonly boolean[],
   wants: ReadonlyMap<number, AutoMovieKinematicsTreeSweep.IWant> = new Map(),
   demand: ReturnType<typeof momentWithin> | "held" | null = null,
+  weigh: ReturnType<typeof prepareWeights> = prepareWeights(),
 ): IPlayback {
   const only = demand === "held" ? null : demand;
   const computed: boolean[] = [...asked];
@@ -135,11 +137,12 @@ export function prepareStagedMotion(
       section.order !== cuts.sections[0]!.order)
     ? activeCurves(motion, cuts.sections, curves, coordinates, groups, terminals)
     : undefined;
-  const weighed: readonly (ReturnType<typeof weighLinks> | null)[] = motion.bodies.map((
+  // Bodies with one rig share its masses, and each of them still tells what was assumed for it.
+  const weighed: readonly (ReturnType<typeof weigh> | null)[] = motion.bodies.map((
     body,
     number,
   ) =>
-    (computed[number] && wants.get(number)?.mass ? weighLinks(body.rig) : null));
+    (computed[number] && wants.get(number)?.mass ? weigh(body.rig) : null));
   const wantsPlain: AutoMovieKinematicsTreeSweep.IWant[] = motion.bodies.map(
     (_, number) => ({ ...(wants.get(number) ?? {}), velocities: false }),
   );
@@ -152,6 +155,7 @@ export function prepareStagedMotion(
     groups,
     ...(active && { active }),
     ...(demand === "held" && { selectedPieces: true }),
+    ...(only && { singleMoment: true }),
     firstTerminal,
     terminals,
     still,

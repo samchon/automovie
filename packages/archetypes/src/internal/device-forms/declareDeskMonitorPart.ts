@@ -163,7 +163,7 @@ export function declareDeskMonitorPart(
       at: button,
       on: "tilt",
     };
-    sites[named("powerButton")] = {
+    sites[named("powerButtonPush")] = {
       at: button,
       turn: OBJECT_TURNS.Y_TO_NEG_Y,
       surface: { type: "round", radius: half(buttonDiameter) },

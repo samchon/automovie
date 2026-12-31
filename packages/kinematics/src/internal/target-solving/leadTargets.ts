@@ -33,6 +33,7 @@ import { prepareMovement } from "./prepareMovement";
 import { preparePeakShapes } from "./preparePeakShapes";
 import { preparePostures } from "./preparePostures";
 import { prepareTargetBodies } from "./prepareTargetBodies";
+import type { prepareTargetTimes } from "./prepareTargetTimes";
 import { rankTargets } from "./rankTargets";
 import { straightWays } from "./straightWays";
 import { trackAnswers } from "./trackAnswers";
@@ -59,6 +60,7 @@ import { weighTargets } from "./weighTargets";
  * @param initial The movement with everything that earlier steps have finished.
  * @param earlier What the steps before this one have solved, for a hold that goes on from them.
  * @param heard Where masses go at the second of a target, by a movement that was led through these targets before.
+ * @param times The sweep of this clock, shared by the steps of a play. Absent, this step makes its own.
  */
 export function leadTargets(
   declared: ITimed,
@@ -66,12 +68,13 @@ export function leadTargets(
   step: number,
   earlier: readonly ISolvedKnot[] = [],
   heard: ReadonlyMap<number, readonly AutoMovieKinematicsPoseSolve.IMassPlace[]> = new Map(),
+  times?: prepareTargetTimes.ITimes,
 ): ILed {
   const { movement: start, targets: found } = layWayJoints(
     declared,
     initial,
     step,
-    findTargets(declared, step),
+    findTargets(declared, step, times),
   );
   if (found.length === 0)
     return {
@@ -296,7 +299,10 @@ export function leadTargets(
   // Rates read the same position pass until every arrival has been fitted.
   // No speed question means no array of knots or moment index.
   let positions: ReturnType<typeof solvedPrefix> | undefined;
-  const positionsOf = () => positions ??= solvedPrefix(targets.map(({ knot }) => knot));
+  const positionsOf = () => {
+    positions ??= solvedPrefix(targets.map(({ knot }) => knot));
+    return positions;
+  };
   for (const index of targets.keys()) {
     if (handedBack.has(index)) continue;
     const rates = fitRates(

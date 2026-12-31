@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryMath,
-  AutoMovieGeometrySeparationOperations as Separation,
+  AutoMovieGeometrySeparationOperations,
 } from "@automovie/geometry";
 
 import type { IClearanceBreach } from "./IClearanceBreach";
@@ -44,7 +44,8 @@ export function readClearanceEnd(
       return { near: -Infinity, far: Infinity, normal: directionOf(best), breach: null };
     best.near = distance;
     best.far = distance;
-    best.under = best.over = 0;
+    best.under = 0;
+    best.over = 0;
     best.distance = distance;
   } else {
     const cutoff: number = upperSum(gap, enough);
@@ -129,13 +130,13 @@ export function readClearanceEnd(
 }
 
 function belowLoopLimit(
-  projection: Separation.ISeparationGap,
+  projection: AutoMovieGeometrySeparationOperations.ISeparationGap,
   gap: number,
   slack: number,
   open: number,
 ): boolean {
   const terms = AutoMovieGeometryBinary64Operations.finiteBinary64Grid([1, gap, slack, open]);
-  return Separation.compareSeparationGaps(projection, {
+  return AutoMovieGeometrySeparationOperations.compareSeparationGaps(projection, {
     squared: 0n, radius: terms[2]! + terms[3]! - terms[1]!,
     scale: 1 - terms[0]!.toString(2).length, denominator: 1n,
   }) < 0;

@@ -8,6 +8,7 @@ import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinema
 import { prepareMovementGround } from "../clearance-measuring/prepareMovementGround";
 import { isSameStage } from "../staged-motion/isSameStage";
 import { prepareTieGround } from "../stated-ties/prepareTieGround";
+import { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { IPreparedCheck } from "./IPreparedCheck";
 import type { IRigRequirement } from "./IRigRequirement";
 import { askPlainMeasure } from "./askPlainMeasure";
@@ -28,10 +29,13 @@ import { statementMoments } from "./statementMoments";
  * List what the rigs ask of every movement of a staging, and when each statement asks.
  *
  * None of it hangs on a movement, so all looks at one staging at the same seconds share it.
+ *
+ * @param given Weighs the links of each rig for whoever asks beside this check.
  */
 export function prepareCheck(
   { staging, schedule, reads }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "reads">,
   prior?: IPreparedCheck | null,
+  given?: IPreparedCheck["weigh"],
 ): IPreparedCheck {
   const time: IAutoMovieMotionInterval = {
     start: schedule.seconds[0]!,
@@ -42,6 +46,8 @@ export function prepareCheck(
     prior !== null &&
     prior.reads === reads &&
     isSameStage(prior.staging, staging);
+  const weigh: IPreparedCheck["weigh"] = given ??
+    (sameStage ? prior!.weigh : prepareWeights());
   const nameOf: ReturnType<typeof nameRequirements> = nameRequirements();
   const joined: ReturnType<typeof joinBodies> = joinBodies(staging);
   const reasons: ReturnType<typeof prepareJumpReasons> = prepareJumpReasons({
@@ -76,6 +82,7 @@ export function prepareCheck(
     staging,
     schedule,
     reads,
+    weigh,
     holders,
     distances: () => {
       distances ??= prepareMovementGround({ staging, schedule });
@@ -137,7 +144,7 @@ export function prepareCheck(
           moment: number,
         ): IAutoMovieMotionInterval =>
           ({ start: schedule.seconds[moment]!, end: schedule.seconds[moment]! })),
-        ground: before !== null && before !== undefined ? before.ground : prepareTieGround(staging, number),
+        ground: before !== null && before !== undefined ? before.ground : prepareTieGround(staging, number, weigh),
         plain: before !== null && before !== undefined ? before.plain : askPlainMeasure(staging.statements, number),
       };
     }),

@@ -16,7 +16,7 @@ import { readCaptureObservation } from "../internal/capture-inspection/readCaptu
 import { readCapturePicks } from "../internal/capture-inspection/readCapturePicks";
 import { isCaptureFileName } from "../internal/capture-journal/isCaptureFileName";
 import { readOwnedCaptureFiles } from "../internal/capture-journal/readOwnedCaptureFiles";
-import { describeWorldFrame as describeWorldFrameInternal } from "../internal/capture-stills/describeWorldFrame";
+import * as describeWorldFrameModule from "../internal/capture-stills/describeWorldFrame";
 import { readCaptureComparison } from "../internal/capture-stills/readCaptureComparison";
 import { readCaptureWorldRoot } from "../internal/capture-stills/readCaptureWorldRoot";
 import { readRetainedCaptureFrames } from "../internal/capture-stills/readRetainedCaptureFrames";
@@ -39,7 +39,8 @@ export namespace AutoMovieGeometryCaptureRecord {
    *
    * @param value A drawn row's parsed `picks` member.
    * @returns The picks, or null when the value is not an array of picks, each
-   *   with its point, its hits nearest first and the paths it skipped.
+   *   with its point within the picture, its hits nearest first and the paths it
+   *   skipped. A hit whose surface point names no triangle place is refused.
    */
   export function picks(value: unknown): IAutoMovieInspectionPick[] | null {
     return readCapturePicks(value);
@@ -148,7 +149,7 @@ export namespace AutoMovieGeometryCaptureRecord {
    * @param id Name of the frame that the positions are measured in.
    */
   export function describeWorldFrame(id: string): string {
-    return describeWorldFrameInternal(id);
+    return describeWorldFrameModule.describeWorldFrame(id);
   }
 
   /**

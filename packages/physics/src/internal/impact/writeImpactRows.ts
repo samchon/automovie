@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
 import type { IImpactBody } from "./IImpactBody";
@@ -18,12 +18,12 @@ export function writeImpactRows(
   { bodies, joins }: AutoMoviePhysicsImpact.IProps,
   prepared: readonly (IImpactBody | null)[],
   touches: readonly IImpactTouch[],
-  origin: Vector,
+  origin: IAutoMovieVector3,
 ): readonly [rows: IImpactShare[][], free: number] {
   const rows: IImpactShare[][] = touches.flatMap((
     { source: { a, b, point, response }, axes },
   ) => {
-    const arm: Vector = V.subtract(point, origin);
+    const arm: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(point, origin);
     const [from, to]: readonly AutoMoviePhysicsImpact.ISide[] = response
       ? [a, b]
       : [
@@ -38,7 +38,7 @@ export function writeImpactRows(
           [from, -1],
           [to, 1],
         ],
-        V.cross(arm, axis),
+        AutoMovieGeometryVector3.cross(arm, axis),
         axis,
         origin,
       ),
@@ -71,10 +71,10 @@ export function writeImpactRows(
   for (const { a, b, point, rows: held, speeds } of joins)
     for (let index: number = 0; index < speeds.length; ++index) {
       const [rx, ry, rz, x, y, z] = held.subarray(6 * index, 6 * index + 6);
-      const way: Vector = V.create(x, y, z);
-      const turn: Vector = V.add(
-        V.create(rx, ry, rz),
-        V.cross(V.subtract(point, origin), way),
+      const way: IAutoMovieVector3 = AutoMovieGeometryVector3.create(x, y, z);
+      const turn: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
+        AutoMovieGeometryVector3.create(rx, ry, rz),
+        AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.subtract(point, origin), way),
       );
       rows.push(
         writeImpactShares(

@@ -6,7 +6,8 @@ import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
  *
  * Beyond the coplanar gap a pair can only face. Bound the dot product of
  * the nodes' winding normals from below to discard directions that cannot
- * oppose one another. A positive margin needs one XYZ normal per triangle.
+ * oppose one another. A positive margin needs one XYZ normal per triangle, of
+ * any length, whose products of two stay within binary64.
  *
  * `gap` is the distance in metres that rounding can leave between two boxes
  * whose triangles share a plane and overlap in it.
@@ -15,7 +16,8 @@ import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
  * itself descends to its children paired with themselves and with each other,
  * and two distinct nodes descend while their boxes meet, splitting each one
  * that is internal. A leaf paired with itself visits its own triangles pair by
- * pair, which Bullet's single-object leaves never hold.
+ * pair, which Bullet's single-object leaves never hold. A visit that returns
+ * true ends the walk.
  * https://github.com/bulletphysics/bullet3/blob/d3afe76132fc76b0f9b2359cbaef47a3766e7fbb/src/BulletCollision/BroadphaseCollision/btDbvt.h#L822-L880
  * (zlib)
  *
@@ -29,7 +31,7 @@ export function visitMeshSelfPairs(
   box: Float64Array,
   margin: number,
   gap: number,
-  visit: (triangle: number, other: number) => void,
+  visit: (triangle: number, other: number) => unknown,
   normals: Float64Array,
   outNormalBounds?: Float64Array,
 ): void {
@@ -96,9 +98,9 @@ export function visitMeshSelfPairs(
     }
   }
   // The square and the squared distance it is compared with are off by at most
-  // eight roundings of their own size.
+  // eight roundings of their own size, or of the least number where they underflow.
   const margin2Slack: number = margin * margin +
-    roundingBound(8, margin * margin);
+    roundingBound(8, margin * margin) + 8 * Number.MIN_VALUE;
   const reach: number = Math.max(margin, gap);
   function meet(a: number, b: number): boolean {
     const p: number = 6 * a;
@@ -190,7 +192,8 @@ export function visitMeshSelfPairs(
       if (aLeaf) {
         const end: number = first[a]! + span[a]!;
         for (let i: number = first[a]!; i < end; ++i)
-          for (let j: number = i + 1; j < end; ++j) visit(order[i]!, order[j]!);
+          for (let j: number = i + 1; j < end; ++j)
+            if (visit(order[i]!, order[j]!) === true) return;
       } else {
         if (top + 6 > stackCap) {
           stackCap <<= 1;
@@ -214,7 +217,7 @@ export function visitMeshSelfPairs(
       const bEnd: number = first[b]! + span[b]!;
       for (let i: number = first[a]!; i < aEnd; ++i)
         for (let j: number = first[b]!; j < bEnd; ++j)
-          visit(order[i]!, order[j]!);
+          if (visit(order[i]!, order[j]!) === true) return;
     } else {
       if (top + 8 > stackCap) {
         stackCap <<= 1;

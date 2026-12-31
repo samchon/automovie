@@ -7,7 +7,7 @@ import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartD
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 
 describe("AutoMovieArchetypeArmour.bone", (): void => {
@@ -98,11 +98,11 @@ describe("a named piece of armour", (): void => {
   test("declares pure part variants", () => {
     const session: AutoMovieCompiler = new AutoMovieCompiler();
     const changes = (root: IAutoMoviePartUse): boolean =>
-      requireArchetypeFixture(session.update(A.model("armour-part", root)));
+      requireArchetypeFixture(session.update(AutoMovieArchetypePart.model("armour-part", root)));
     const make = (params?: AutoMovieArchetypeArmour.IPartParams): IAutoMoviePartUse =>
-      A.use(AutoMovieArchetypeArmour.part(params));
+      AutoMovieArchetypePart.use(AutoMovieArchetypeArmour.part(params));
     try {
-      requireArchetypeFixture(session.add(A.model("armour-part", make())));
+      requireArchetypeFixture(session.add(AutoMovieArchetypePart.model("armour-part", make())));
       assert.equal(changes(make()), false);
       for (const next of [
         () => make({ kind: "closedHelmet", visorLift: 65 }),

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 /** Read the rotation vector of a unit quaternion, radians, the shorter way round. */
 export function readTurn(
@@ -7,7 +7,7 @@ export function readTurn(
   const size: number = Math.sqrt(x * x + y * y + z * z);
   if (size === 0) return [0, 0, 0];
   const share: number = (2 *
-    Math3.atan2(w < 0 ? -size : size, Math.abs(w))) /
+    AutoMovieGeometryMath.atan2(w < 0 ? -size : size, Math.abs(w))) /
     size;
   return [share * x, share * y, share * z];
 }

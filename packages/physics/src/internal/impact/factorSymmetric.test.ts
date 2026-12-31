@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig, IAutoMovieRigSolid, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -958,20 +958,20 @@ describe("impact optimization guards (W16, R9)", (): void => {
       times: Float64Array.of(0, 10),
       coefficients: Float64Array.from(values.flatMap((v) => [v, 0, 0, 0])),
     });
-    const hipRad: number = Math3.radians(-38.75);
-    const kneeRad: number = Math3.radians(77.51);
-    const rotX = (rad: number) => ({ x: Math3.sin(rad / 2), y: 0, z: 0, w: Math3.cos(rad / 2) });
+    const hipRad: number = AutoMovieGeometryMath.radians(-38.75);
+    const kneeRad: number = AutoMovieGeometryMath.radians(77.51);
+    const rotX = (rad: number) => ({ x: AutoMovieGeometryMath.sin(rad / 2), y: 0, z: 0, w: AutoMovieGeometryMath.cos(rad / 2) });
     const walkerRig = (id: string): IAutoMovieResolvedRig => {
       const solids: IAutoMovieRigSolid[] = [
         { kind: "box", id: "trunkHull", material: "rubber", halfExtents: { x: 0.1, y: 0.05, z: 0.3 }, transform: { position: { x: 0, y: 0.06, z: 0 }, rotation: level } },
         ...feet.flatMap(([hx, hz], leg): IAutoMovieRigSolid[] => {
-          const sinH: number = Math3.sin(hipRad);
-          const cosH: number = Math3.cos(hipRad);
+          const sinH: number = AutoMovieGeometryMath.sin(hipRad);
+          const cosH: number = AutoMovieGeometryMath.cos(hipRad);
           const thighCenter = { x: hx, y: -0.15 * cosH, z: hz - 0.15 * sinH };
           const kneePos = { x: hx, y: -0.3 * cosH, z: hz - 0.3 * sinH };
           const shankAngle: number = hipRad + kneeRad;
-          const sinS: number = Math3.sin(shankAngle);
-          const cosS: number = Math3.cos(shankAngle);
+          const sinS: number = AutoMovieGeometryMath.sin(shankAngle);
+          const cosS: number = AutoMovieGeometryMath.cos(shankAngle);
           const shankCenter = { x: kneePos.x, y: kneePos.y - 0.15 * cosS, z: kneePos.z - 0.15 * sinS };
           return [
             {
@@ -1069,19 +1069,19 @@ describe("impact optimization guards (W16, R9)", (): void => {
     // Case 5: Exact Social 77e8a3c2069 [1.55, 1.80] ground witness (zero thigh overlap,
     // single walker entering at x=0.015026423595455817, y=0.4655, vx=-0.04427611248477706,
     // hip=-39.08264166 deg, knee=78.16528332 deg, 4 feet on wood ground).
-    const hipRad5: number = Math3.radians(-39.08264166);
-    const kneeRad5: number = Math3.radians(78.16528332);
+    const hipRad5: number = AutoMovieGeometryMath.radians(-39.08264166);
+    const kneeRad5: number = AutoMovieGeometryMath.radians(78.16528332);
     const walkerRig5 = (id: string): IAutoMovieResolvedRig => {
       const solids: IAutoMovieRigSolid[] = [
         { kind: "box", id: "trunkHull", material: "rubber", halfExtents: { x: 0.1, y: 0.05, z: 0.3 }, transform: { position: { x: 0, y: 0.06, z: 0 }, rotation: level } },
         ...feet.flatMap(([hx, hz], leg): IAutoMovieRigSolid[] => {
-          const sinH: number = Math3.sin(hipRad5);
-          const cosH: number = Math3.cos(hipRad5);
+          const sinH: number = AutoMovieGeometryMath.sin(hipRad5);
+          const cosH: number = AutoMovieGeometryMath.cos(hipRad5);
           const thighCenter = { x: hx, y: -0.15 * cosH, z: hz - 0.15 * sinH };
           const kneePos = { x: hx, y: -0.3 * cosH, z: hz - 0.3 * sinH };
           const shankAngle: number = hipRad5 + kneeRad5;
-          const sinS: number = Math3.sin(shankAngle);
-          const cosS: number = Math3.cos(shankAngle);
+          const sinS: number = AutoMovieGeometryMath.sin(shankAngle);
+          const cosS: number = AutoMovieGeometryMath.cos(shankAngle);
           const shankCenter = { x: kneePos.x, y: kneePos.y - 0.15 * cosS, z: kneePos.z - 0.15 * sinS };
           return [
             {
@@ -1186,8 +1186,8 @@ describe("impact optimization guards (W16, R9)", (): void => {
         },
       ];
       const moves: (ReturnType<typeof moveAt> | null)[] = [null];
-      const sinH: number = Math3.sin(hipRad5);
-      const cosH: number = Math3.cos(hipRad5);
+      const sinH: number = AutoMovieGeometryMath.sin(hipRad5);
+      const cosH: number = AutoMovieGeometryMath.cos(hipRad5);
       const shankAngle: number = hipRad5 + kneeRad5;
       for (const [leg, [hx, hz]] of feet.entries()) {
         const kneePos = { x: hx, y: -0.3 * cosH, z: hz - 0.3 * sinH };
@@ -1470,7 +1470,7 @@ describe("impact optimization guards (W16, R9)", (): void => {
       assert.equal(extResidual.max, 0, `extreme scale ${scale} failed with residual ${extResidual.max}`);
       for (const row of [0, 3]) {
         const pn: number = extRes.pushes[row]!;
-        const pt: number = Math3.hypot(extRes.pushes[row + 1]!, extRes.pushes[row + 2]!);
+        const pt: number = AutoMovieGeometryMath.hypot(extRes.pushes[row + 1]!, extRes.pushes[row + 2]!);
         assert.ok(Math.abs(pn - scale) <= 1e-12 * scale, `scale=${scale} pn=${pn}`);
         assert.ok(Math.abs(pt - 0.5 * scale) <= 1e-12 * scale, `scale=${scale} pt=${pt}`);
         assert.ok(Math.abs(extRes.speeds[row]!) <= 1e-12 * scale);
@@ -1542,7 +1542,7 @@ describe("impact optimization guards (W16, R9)", (): void => {
     }
     for (const row of [0, 3]) {
       const pn: number = cOut.pushes[row]!;
-      const pt: number = Math3.hypot(cOut.pushes[row + 1]!, cOut.pushes[row + 2]!);
+      const pt: number = AutoMovieGeometryMath.hypot(cOut.pushes[row + 1]!, cOut.pushes[row + 2]!);
       assert.ok(pn >= 0 && pt <= 0.7 * pn + 1e-12);
       assert.ok(cOut.speeds[row]! >= -STILL * cScales[row]! * 4);
     }

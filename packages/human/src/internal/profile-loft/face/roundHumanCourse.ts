@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -23,27 +23,27 @@ export function roundHumanCourse(
   if (!ways.length) return [];
   const rounded: AutoMovieVector3Tuple[] = [];
   let corner = points[1]!;
-  let entry = V.sub(points[0]!, corner);
-  let incoming = V.norm(entry);
+  let entry = AutoMovieGeometrySolidVector.sub(points[0]!, corner);
+  let incoming = AutoMovieGeometrySolidVector.norm(entry);
   for (let i = 0; i < ways.length; ++i) {
     const after = points[i + 2]!;
-    const exit = V.sub(after, corner);
-    const outgoing = V.norm(exit);
+    const exit = AutoMovieGeometrySolidVector.sub(after, corner);
+    const outgoing = AutoMovieGeometrySolidVector.norm(exit);
     const way = ways[i]!;
     const from: number = incoming > 0 ? Math.min(MOST, way / incoming) : 0;
     const to: number = outgoing > 0 ? Math.min(MOST, way / outgoing) : 0;
     const cosine: number = incoming > 0 && outgoing > 0
-      ? -V.dot(entry, exit) / (incoming * outgoing) : 1;
+      ? -AutoMovieGeometrySolidVector.dot(entry, exit) / (incoming * outgoing) : 1;
     const weight: number = Math.sqrt(Math.max(0, (1 + Math.min(1, cosine)) / 2));
     for (const t of SHARES) {
       const s: number = 1 - t;
       const denominator: number = s * s + 2 * weight * s * t + t * t;
       const profile: AutoMovieVector2Tuple = [from * s * s / denominator, to * t * t / denominator];
-      rounded.push(V.combine([[1, corner], [profile[0], entry], [profile[1], exit]]));
+      rounded.push(AutoMovieGeometrySolidVector.combine([[1, corner], [profile[0], entry], [profile[1], exit]]));
     }
     // The previous exit is this corner's entry. Its limit depends on
     // the corner, so only the edge length carries across.
-    entry = V.scale(exit, -1);
+    entry = AutoMovieGeometrySolidVector.scale(exit, -1);
     corner = after;
     incoming = outgoing;
   }

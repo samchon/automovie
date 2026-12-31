@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
 import type { IImpactBody } from "./IImpactBody";
@@ -20,7 +20,7 @@ export function pushBodies(
   { bodies, pushes }: AutoMoviePhysicsImpact.IProps,
   prepared: readonly (IImpactBody | null)[],
   systems: readonly IImpactSystem[],
-  origin: Vector,
+  origin: IAutoMovieVector3,
 ): number {
   if (pushes.length === 0) return 0;
   // A body can be read by a system even if it answers only in another.
@@ -33,9 +33,9 @@ export function pushBodies(
         affected.get(body)?.push({ system, row, read });
   let work: number = 0;
   for (const { on, point, impulse, moment } of pushes) {
-    const turn: Vector = V.add(
-      V.cross(V.subtract(point, origin), impulse),
-      moment ?? V.create(),
+    const turn: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
+      AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.subtract(point, origin), impulse),
+      moment ?? AutoMovieGeometryVector3.create(),
     );
     const sides: readonly IImpactShare[] = writeImpactShares(
       bodies,

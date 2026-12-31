@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeFoldingKnife } from "../../models/props/tool/AutoMovieArchetypeFoldingKnife";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
@@ -210,23 +210,23 @@ function bladeOf(
     spine: Measure,
     edge: Measure,
     front: Measure,
-  ): Sketch.ISection => {
+  ): AutoMovieArchetypeSketch.ISection => {
     const knot = (
       side: 1 | -1,
       thick: Measure,
       z: Measure,
-    ): Sketch.ISection["outline"][number] => ({
+    ): AutoMovieArchetypeSketch.ISection["outline"][number] => ({
       point: [scaled<string>(scaled<string>(0.5, side), thick), scaled<string>(z, half)],
       corner: true,
     });
-    return Sketch.section<string>(difference<string>(along, scaled<string>(0.5, blade)), [
+    return AutoMovieArchetypeSketch.section<string>(difference<string>(along, scaled<string>(0.5, blade)), [
       knot(1, front, edge),
       knot(1, bladeThickness, spine),
       knot(-1, bladeThickness, spine),
       knot(-1, front, edge),
     ]);
   };
-  return Sketch.loft<string>([
+  return AutoMovieArchetypeSketch.loft<string>([
     section(0, 1, -1, bladeThickness),
     section(ricasso, 1, -1, bladeThickness),
     section(scaled<string>(sum<string>(1, shape.grind), ricasso), 1, -1, edgeThickness),

@@ -31,6 +31,8 @@ export function proveShallowPassage({
     other.slots[0].shape.stated.indices.length === 0
   )
     return true;
+  // An unlimited depth allows every placement, and below it could meet an opposite infinity.
+  if (depth === Infinity || tolerance === Infinity) return true;
   const arcOne: number | null = one.arc();
   if (arcOne === null) return false;
   const arcOther: number | null = other.arc();
@@ -102,7 +104,9 @@ export function proveShallowPassage({
 
 /** Synchronous call-local scratch buffers (proveShallowPassage makes no callbacks). */
 const DIR_SCRATCH: Float64Array = new Float64Array(27);
-DIR_SCRATCH[0] = DIR_SCRATCH[4] = DIR_SCRATCH[8] = 1;
+DIR_SCRATCH[0] = 1;
+DIR_SCRATCH[4] = 1;
+DIR_SCRATCH[8] = 1;
 const OPEN_DIRS: Int32Array = new Int32Array(18);
 const RANGE_A: Float64Array = new Float64Array(2);
 const RANGE_B: Float64Array = new Float64Array(2);

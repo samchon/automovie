@@ -7,30 +7,30 @@ import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeScubaSet as ScubaSet } from "./AutoMovieArchetypeScubaSet";
+import { AutoMovieArchetypeScubaSet } from "./AutoMovieArchetypeScubaSet";
 
 test("declares a scuba set centred on its back plate at reference mass and sites", () => {
-  const part = ScubaSet.part();
+  const part = AutoMovieArchetypeScubaSet.part();
   assertObjectPart(part, {
-    kg: ScubaSet.REFERENCE.mass,
-    foot: -0.5 * ScubaSet.REFERENCE.length,
+    kg: AutoMovieArchetypeScubaSet.REFERENCE.mass,
+    foot: -0.5 * AutoMovieArchetypeScubaSet.REFERENCE.length,
     tolerance: 2e-3,
   });
   assert.deepEqual(Object.keys(part.sites!).sort(), ["hosePort", "regulator", "wear"]);
   return readObjects({ scuba: part }, ({ site }) => {
-    assertTriple(site("scuba", "wear").at, [0, 0, -ScubaSet.REFERENCE.jacketDepth], "wear");
+    assertTriple(site("scuba", "wear").at, [0, 0, -AutoMovieArchetypeScubaSet.REFERENCE.jacketDepth], "wear");
     assertTriple(site("scuba", "wear").out, [0, 0, -1], "wear out");
     assertTriple(site("scuba", "hosePort").out, [1, 0, 0], "hosePort out");
   });
 });
 
 test("declares a yielding hose when hose matter is given", () => {
-  const part = ScubaSet.part({
+  const part = AutoMovieArchetypeScubaSet.part({
     hose: { stretch: 1e4, bend: 1e-2, twist: 1e-2, damping: 0.1, source: "scuba hose" },
   });
   assertObjectPart(part, {
-    kg: ScubaSet.REFERENCE.mass,
-    foot: -0.5 * ScubaSet.REFERENCE.length,
+    kg: AutoMovieArchetypeScubaSet.REFERENCE.mass,
+    foot: -0.5 * AutoMovieArchetypeScubaSet.REFERENCE.length,
     tolerance: 2e-3,
   });
   assert.ok("hose" in part.uses);
@@ -38,7 +38,7 @@ test("declares a yielding hose when hose matter is given", () => {
 
 test("binds measured cloth to the jacket on the back plate", () => {
   const sheet = { fabric: { bending: 0.00003, shear: 36 }, source: "cloth test" };
-  const measured = partYields(ScubaSet.part({ sheet }));
+  const measured = partYields(AutoMovieArchetypeScubaSet.part({ sheet }));
   const panels = ["jacket"];
   const names = new Set(Object.keys(measured).map((key) => key.split(":")[0]));
   assert.deepEqual(names, new Set(panels));
@@ -49,7 +49,7 @@ test("binds measured cloth to the jacket on the back plate", () => {
     assert.ok(value.held.length > 0, key);
     assert.equal(value.along, "y");
   }
-  assert.deepEqual(Object.keys(partYields(ScubaSet.part({}))), []);
+  assert.deepEqual(Object.keys(partYields(AutoMovieArchetypeScubaSet.part({}))), []);
 });
 
 test("holds the jacket and hose independently and carries only the second stage", () => {
@@ -64,8 +64,8 @@ test("holds the jacket and hose independently and carries only the second stage"
   for (const sheet of [undefined, cloth])
     for (const hose of [undefined, tube]) {
       const params = { ...sizes, sheet, hose };
-      const part = ScubaSet.part({ ...params, kg: 18 });
-      const { model, site } = prepareArchetype(ScubaSet.create({ ...params, mass: 18 }, 1));
+      const part = AutoMovieArchetypeScubaSet.part({ ...params, kg: 18 });
+      const { model, site } = prepareArchetype(AutoMovieArchetypeScubaSet.create({ ...params, mass: 18 }, 1));
       assert.ok(Math.abs(model.properties!.mass - 18) <= 1e-9);
       readObjects({ set: part }, (built) => {
         assert.ok(Math.abs(built.weigh("set").mass - 18) <= 1e-9);

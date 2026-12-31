@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMovieTolerance } from "@automovie/interface";
 
@@ -26,6 +26,8 @@ import { selectClipLinks } from "./selectClipLinks";
  * An interval is halved while an interior sample misses by more than half the error.
  * A cubic can cross its chord in the middle and turn on both sides. Check the middle
  * of each half then, and keep those readings for the children of a split.
+ *
+ * These readings only choose the samples. What lies between them is proved later, by `prepareGapProof`.
  *
  * @param read Reads the recording at a second.
  * @param error Greatest errors in the lengths of the recording. The keys take the other half.
@@ -178,12 +180,12 @@ function differs(
   return active.some((link, i) => {
     const p = 3 * link;
     const k = 3 * i;
-    const position = V.create(place(p, k), place(p + 1, k + 1), place(p + 2, k + 2));
-    if (V.distance(position, vectorAt(middle.places, p)) > error.distance / 2) return true;
+    const position = AutoMovieGeometryVector3.create(place(p, k), place(p + 1, k + 1), place(p + 2, k + 2));
+    if (AutoMovieGeometryVector3.distance(position, vectorAt(middle.places, p)) > error.distance / 2) return true;
     const turn = joinClipTurns(
       quaternionAt(from.turns, 4 * link), vectorAt(fromRate.turning, k),
       quaternionAt(to.turns, 4 * link), vectorAt(toRate.turning, k),
     );
-    return M.degrees(Q.angle(turn(read), quaternionAt(middle.turns, 4 * link))) > error.angle / 2;
+    return AutoMovieGeometryMath.degrees(AutoMovieGeometryQuaternion.angle(turn(read), quaternionAt(middle.turns, 4 * link))) > error.angle / 2;
   });
 }

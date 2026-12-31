@@ -1,6 +1,7 @@
 import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerRegistry,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsWaySearch } from "../../services/AutoMoviePhysicsWaySearch";
@@ -20,6 +21,7 @@ import type { IWaySearch } from "./IWaySearch";
  */
 export function prepareWaySearch(
   props: AutoMoviePhysicsWaySearch.IProps,
+  work?: IAutoMovieWorkObserver,
 ): { readonly search: IWaySearch; readonly errors: readonly IFinding[] } {
   const { bodies, freedoms, stages } = props;
   const errors: IFinding[] = [];
@@ -48,6 +50,7 @@ export function prepareWaySearch(
   for (let i: number = 0; i < uniqueSeconds.length; ++i) {
     const second: number = uniqueSeconds[i]!;
     const offset: number = validSeconds.length * stride;
+    work?.debit("operations");
     if (props.pose(second, none, rawDeclared.subarray(offset, offset + stride)))
       validSeconds.push(second);
   }

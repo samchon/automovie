@@ -135,7 +135,7 @@ function commonPeriod(
 ): IAutoMovieStagedCurve | null {
   const scale: number = 1 << 29;
   const duration: number = end - start;
-  if (!(duration > 0) || !Number.isSafeInteger(duration * scale) ||
+  if (duration <= 0 || !Number.isSafeInteger(duration * scale) ||
     !Number.isSafeInteger(end * scale)) return null;
   let count: number = 0;
   for (const { times, repeats, terminal } of curves) {

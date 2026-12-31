@@ -6,7 +6,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { limbs } from "./limbs";
@@ -89,10 +89,10 @@ function standing(): IStagedCase {
         [0.2, { ...head(), ...ASIDE }],
         [0.7, head()],
       ]),
-      seen.apart("leftPalm", "rightPalm", ["gesture/stroke0", `gesture/stroke${STROKES}`], { least: limbs.arm(0.3) }),
-      seen.past("rightPalm", "sternum", AXES.ahead, ["gesture/stroke0", `gesture/stroke${STROKES}`], { least: 0 }),
-      seen.moved("rightPalm", "gesture/stroke0", `gesture/stroke${STROKES / 2}`, { least: limbs.arm(1.6 * ROUND) }),
-      seen.moved("rightMiddlePad", `gesture/stroke${STROKES + 1}`, `gesture/stroke${STROKES + 3}`, { least: limbs.arm(0.3) }),
+      bodySeen.apart("leftPalm", "rightPalm", ["gesture/stroke0", `gesture/stroke${STROKES}`], { least: limbs.arm(0.3) }),
+      bodySeen.past("rightPalm", "sternum", AXES.ahead, ["gesture/stroke0", `gesture/stroke${STROKES}`], { least: 0 }),
+      bodySeen.moved("rightPalm", "gesture/stroke0", `gesture/stroke${STROKES / 2}`, { least: limbs.arm(1.6 * ROUND) }),
+      bodySeen.moved("rightMiddlePad", `gesture/stroke${STROKES + 1}`, `gesture/stroke${STROKES + 3}`, { least: limbs.arm(0.3) }),
     ],
   });
 }
@@ -111,7 +111,7 @@ function turnedOver(): IStagedCase {
   return handCase("sign-phrase-seated", {
     wears: { "head.abduction": -10 },
     strokes: [shown(0.7, side), shown(0.25, up), shown(0.25, side), shown(0.25, up), shown(0.25, side, 0.3)],
-    also: [playRows("shrugs", 0.3, [[0, shoulders({})], [0.75, shoulders({})], [0.2, shoulders({ up: 18 })], [0.75, shoulders({ up: 18 })], [0.3, shoulders({})]]), seen.past("leftPalm", "sternum", AXES.ahead, ["gesture/stroke0", "gesture/stroke4"], { least: 0 })],
+    also: [playRows("shrugs", 0.3, [[0, shoulders({})], [0.75, shoulders({})], [0.2, shoulders({ up: 18 })], [0.75, shoulders({ up: 18 })], [0.3, shoulders({})]]), bodySeen.past("leftPalm", "sternum", AXES.ahead, ["gesture/stroke0", "gesture/stroke4"], { least: 0 })],
   });
 }
 

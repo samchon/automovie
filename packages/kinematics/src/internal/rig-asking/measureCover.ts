@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigRelationCovered,
@@ -41,7 +41,7 @@ const FINE: number = 1 / 64;
  */
 export function measureCover(
   rig: IAutoMovieResolvedRig,
-  { of, on, tolerance = Reading.PLACEMENT_ACCURACY }: IAutoMovieRigRelationCovered,
+  { of, on, tolerance = AutoMovieGeometryRigReadingOperations.PLACEMENT_ACCURACY }: IAutoMovieRigRelationCovered,
 ): ICoverMeasure | string {
   const [upper, lower] = [siteOf(of), siteOf(on)];
   if (typeof upper === "string") return upper;

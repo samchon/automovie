@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import { checkCurvePieces } from "./checkCurvePieces";
@@ -11,13 +11,13 @@ export function boundCurve(
 ): readonly [number, number] {
   const rise: number = curve.repeats?.rise[0] ?? 0;
   const value: Float64Array = new Float64Array(1);
-  Cubic.readStagedCurve(curve, start, "right", value);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, start, "right", value);
   const initial: number = value[0]!;
-  Cubic.readStagedCurve(curve, end, "left", value);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, end, "left", value);
   let low: number = Math.min(initial, value[0]!);
   let high: number = Math.max(initial, value[0]!);
   checkCurvePieces(curve, start, end, (piece, from, to, first, last) => {
-    const { least, greatest } = Cubic.cubicRange(curve.coefficients, 4 * piece, from, to);
+    const { least, greatest } = AutoMovieGeometryCubicPieceOperations.cubicRange(curve.coefficients, 4 * piece, from, to);
     low = Math.min(low, least + rise * (rise < 0 ? last : first));
     high = Math.max(high, greatest + rise * (rise < 0 ? first : last));
     return true;

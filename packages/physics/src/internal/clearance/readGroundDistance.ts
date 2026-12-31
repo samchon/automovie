@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 
 import type { IClearanceCorners } from "./IClearanceCorners";
 import type { IClearanceGround } from "./IClearanceGround";
@@ -205,7 +205,7 @@ export function readGroundDistance(
     const projection = projectGroundFace(corners, places, atA, ground, cache, ceiling, work);
     if (projection) {
       const { found } = work.separation;
-      Separation.roundSeparationGrid(projection, out, within, found);
+      AutoMovieGeometrySeparationOperations.roundSeparationGrid(projection, out, within, found);
       if (out.near >= within) return false;
       if (spread) out.far = upperSum(out.far, spread);
       else if (out.near !== out.far) work.trialGap = projection;

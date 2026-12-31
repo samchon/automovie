@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrameFixed,
@@ -104,6 +104,7 @@ export function foldPins(
   let rounds = 0;
   const abandon = () => rounds ? { state: null, rounds } : null;
   while (rounds < limit) {
+    problem.work?.debit("operations");
     const rows = state.rows.flat().filter((row) => !row.implied);
     if (rows.length !== 3 * pins.length || rows.some((row) =>
       row.lower !== row.upper || (row.part !== "x" && row.part !== "y" && row.part !== "z"))) return abandon();
@@ -127,7 +128,7 @@ export function foldPins(
     const matrix = Float64Array.from(
       directions.flatMap((x) => directions.map((y) => inner(x, y))),
     );
-    const factor = factorRows(matrix, outer.length);
+    const factor = factorRows(matrix, outer.length, undefined, problem.work);
     if (factor.repeats.includes(1)) return abandon();
     const delta = factor.solve(
       Float64Array.from(directions, (axis) => -inner(axis, offsets)),
@@ -143,7 +144,7 @@ export function foldPins(
       const gram = Float64Array.from(
         normals.flatMap((normal) => pulls.map((pull) => dot(normal, pull))),
       );
-      const loads = factorRows(gram, normals.length).solve(
+      const loads = factorRows(gram, normals.length, undefined, problem.work).solve(
         Float64Array.from(normals, (normal) => dot(normal, delta)),
       );
       for (const [i, pull] of pulls.entries())
@@ -203,9 +204,9 @@ function differentiate(
   const ab = dot(a, b);
   const bb = dot(b, b);
   const det = aa * bb - ab * ab;
-  if (!(det > Number.EPSILON * aa * bb)) return false;
-  const normal = V.normalize(
-    V.cross({ x: x[a]!, y: y[a]!, z: z[a]! }, { x: x[b]!, y: y[b]!, z: z[b]! }),
+  if (det <= Number.EPSILON * aa * bb) return false;
+  const normal = AutoMovieGeometryVector3.normalize(
+    AutoMovieGeometryVector3.cross({ x: x[a]!, y: y[a]!, z: z[a]! }, { x: x[b]!, y: y[b]!, z: z[b]! }),
   );
   const across = Float64Array.from(
     columns,
@@ -266,7 +267,7 @@ function straightPin(problem: IPoseProblem, start: IPoseState) {
     (axis) => !rows.some(({ part }) => part === axis),
   );
   const normal = missing
-    ? Q.rotateVector(ask.a.transform.rotation, {
+    ? AutoMovieGeometryQuaternion.rotateVector(ask.a.transform.rotation, {
         x: 0,
         y: 0,
         z: 0,
@@ -312,7 +313,7 @@ function close(
   const axis = (link: number) => {
     const { motion } = rig.rig.joints![rig.links[link]!.joint]!;
     return motion.type === "axes"
-      ? Q.rotateVector(
+      ? AutoMovieGeometryQuaternion.rotateVector(
           frameOfLink(frames, link).rotation,
           motion.axes[0]!.direction,
         )
@@ -323,29 +324,29 @@ function close(
   if (
     !first ||
     !second ||
-    V.length(V.cross(first, second)) > 1e-12 ||
+    AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(first, second)) > 1e-12 ||
     upper.parent < 0
   )
     return false;
   const base = frameOfLink(frames, lower.parent).position;
   const end = frameOfLink(frames, frame.link);
-  const inPlane = (v: IAutoMovieVector3) => V.subtract(
+  const inPlane = (v: IAutoMovieVector3) => AutoMovieGeometryVector3.subtract(
     v,
-    V.scale(second, V.dot(v, second)),
+    AutoMovieGeometryVector3.scale(second, AutoMovieGeometryVector3.dot(v, second)),
   );
-  const u = inPlane(V.subtract(end.position, base));
-  const v = inPlane(Q.rotateVector(end.rotation, frame.transform.position));
-  const desired = inPlane(V.subtract(target, base));
-  const firstLength = V.length(u);
-  const secondLength = V.length(v);
+  const u = inPlane(AutoMovieGeometryVector3.subtract(end.position, base));
+  const v = inPlane(AutoMovieGeometryQuaternion.rotateVector(end.rotation, frame.transform.position));
+  const desired = inPlane(AutoMovieGeometryVector3.subtract(target, base));
+  const firstLength = AutoMovieGeometryVector3.length(u);
+  const secondLength = AutoMovieGeometryVector3.length(v);
   const product = firstLength * secondLength;
   if (product === 0) return false;
   let angle: number;
   if (extension) {
-    if (extension.normal && V.length(V.cross(second, extension.normal)) > 1e-12)
+    if (extension.normal && AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(second, extension.normal)) > 1e-12)
       return false;
     const reach = firstLength + secondLength;
-    const radius = V.length(desired);
+    const radius = AutoMovieGeometryVector3.length(desired);
     const rounding = 32 * Number.EPSILON * reach;
     if (extension.beyond && radius > 0 && radius < Math.abs(firstLength - secondLength) - rounding)
       angle = Math.PI;
@@ -353,15 +354,15 @@ function close(
       angle = 0;
     else return false;
   } else {
-    const cosine = (V.dot(desired, desired) -
-      V.dot(u, u) -
-      V.dot(v, v)) /
+    const cosine = (AutoMovieGeometryVector3.dot(desired, desired) -
+      AutoMovieGeometryVector3.dot(u, u) -
+      AutoMovieGeometryVector3.dot(v, v)) /
       (2 *
       product);
-    if (!(Math.abs(cosine) < 1)) return false;
-    angle = M.acos(cosine);
+    if (Math.abs(cosine) >= 1) return false;
+    angle = AutoMovieGeometryMath.acos(cosine);
   }
-  const current = M.atan2(V.dot(second, V.cross(u, v)), V.dot(u, v));
+  const current = AutoMovieGeometryMath.atan2(AutoMovieGeometryVector3.dot(second, AutoMovieGeometryVector3.cross(u, v)), AutoMovieGeometryVector3.dot(u, v));
   const period = 2 * Math.PI;
   if (
     box.most[b]! - box.least[b]! >= period ||
@@ -380,13 +381,13 @@ function close(
     bend = turn;
   }
   if (bend === undefined) return false;
-  const folded = V.add(
+  const folded = AutoMovieGeometryVector3.add(
     u,
-    Q.rotateVector(Q.fromAxisAngleVector(V.scale(second, bend)), v),
+    AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.fromAxisAngleVector(AutoMovieGeometryVector3.scale(second, bend)), v),
   );
-  const turn = M.atan2(
-    V.dot(first, V.cross(folded, desired)),
-    V.dot(folded, desired),
+  const turn = AutoMovieGeometryMath.atan2(
+    AutoMovieGeometryVector3.dot(first, AutoMovieGeometryVector3.cross(folded, desired)),
+    AutoMovieGeometryVector3.dot(folded, desired),
   );
   step[a] = turn + period * Math.ceil((box.least[a]! - turn) / period);
   step[b] = bend;

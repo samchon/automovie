@@ -178,6 +178,96 @@ describe("A way past an obstacle", (): void => {
   const X: Point = [1, 0, 0], Y: Point = [0, 1, 0], Z: Point = [0, 0, 1];
   const line = (second: number): Point => [2 * second - 2, 0, 0];
 
+  describe("way search work", () => {
+    const check = (positions: readonly number[], refused?: "all" | "side" | "first") => {
+      const seconds = positions.map((_, index) => index);
+      const calls: number[] = [];
+      const counts = { attempts: 0, renewals: 0, operations: 0 };
+      const props: AutoMoviePhysicsWaySearch.IProps = {
+        bodies: prepare([ball(0.1), ball(1)]),
+        seconds: [...seconds, 0],
+        freedoms: [{ cost: 1 }], slack: 0.01,
+        stages: [{ until: seconds.length, pairs: [{ type: "inside", a: 0, b: 1, gap: 0 }] }],
+        pose: (second, [departure], out) => {
+          calls.push(second);
+          if (refused === "all" || (departure !== 0 && (refused === "side" || (refused === "first" && second === 1))))
+            return false;
+          out.set([positions[second]! + departure!, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1]);
+          return true;
+        },
+        lean: (_second, _departures, link, _point, out) => out.set([link === 0 ? 1 : 0, 0, 0]),
+        hold: within([-1, 1]),
+      };
+      const result = AutoMoviePhysicsWaySearch.find(props, {
+        debit(resource, count = 1) {
+          if (resource !== "operations" && resource !== "attempts" && resource !== "renewals")
+            assert.fail(resource);
+          counts[resource] += count;
+        },
+        reserve: () => assert.fail("unexpected reservation"),
+      });
+      const measured = calls.splice(0);
+      assert.deepEqual(result, AutoMoviePhysicsWaySearch.find(props));
+      assert.deepEqual(measured, calls);
+      assert.deepEqual(calls.slice(0, seconds.length), seconds);
+      assert.equal(result.success, refused !== "all");
+      return { ...result.value, counts, extra: calls.slice(seconds.length) };
+    };
+
+    test("counts declared poses and active pairs without trying a detour at a fixed endpoint", () => {
+      for (const size of [8, 16]) {
+        const positions = Array.from({ length: size }, () => 0.5);
+        const clear = check(positions);
+        assert.deepEqual(clear, {
+          departures: [], left: null, extra: [], counts: { attempts: 0, renewals: 0, operations: 2 * size },
+        });
+        positions[0] = positions[size / 2] = 1.1;
+        const blocked = check(positions);
+        assert.deepEqual(blocked.counts, clear.counts);
+        assert.deepEqual(blocked.extra, []);
+        assert.deepEqual(blocked.departures, []);
+        assert.equal(blocked.left?.second, 0);
+        assert.ok(Math.abs(blocked.left!.missing - 0.2) < 1e-12);
+        assert.deepEqual(check(positions, "all").counts, { attempts: 0, renewals: 0, operations: size });
+      }
+    });
+
+    test("counts a side and one eased attempt, including failures before a pair can be read", () => {
+      const positions = [0.5, 0.5, 1.1, 0.5, 0.5];
+      const single = check(positions);
+      // Five declarations, the side and two changed seconds each read one
+      // pair. The original deepest pair supplies the side normal once more.
+      assert.deepEqual(single.extra, [2, 1, 3]);
+      assert.deepEqual(single.counts, { attempts: 1, renewals: 0, operations: 17 });
+      assert.equal(single.left, null);
+      assert.ok(Math.abs(read(single.departures, 2)[0]! + 0.21) < 1e-12);
+      const side = check(positions, "side");
+      assert.deepEqual(side.extra, [2]);
+      assert.deepEqual(side.counts, { attempts: 0, renewals: 0, operations: 12 });
+      const first = check(positions, "first");
+      assert.deepEqual(first.extra, [2, 1]);
+      assert.deepEqual(first.counts, { attempts: 1, renewals: 0, operations: 14 });
+      assert.deepEqual(side.left, first.left);
+      assert.equal(first.left?.second, 2);
+    });
+
+    test("charges a held attempt once and stops charging when it loses", () => {
+      const held = check([0.5, 1.05, 1.1, 0.5, 0.5]);
+      assert.deepEqual(held.extra, [2, 1, 3, 1, 3]);
+      assert.deepEqual(held.counts, { attempts: 2, renewals: 1, operations: 21 });
+      assert.equal(held.left, null);
+      assert.ok(Math.abs(read(held.departures, 1)[0]! + 0.21) < 1e-12);
+      // A full correction at the first interior second breaches the opposite
+      // wall by 0.16 m. Half the correction misses by only 0.055 m.
+      const early = check([0.5, -0.85, 1.1, 0.5, 0.5]);
+      assert.deepEqual(early.extra, [2, 1, 3, 1]);
+      assert.deepEqual(early.counts, { attempts: 2, renewals: 1, operations: 19 });
+      assert.equal(early.left?.second, 1);
+      assert.ok(Math.abs(early.left!.missing - 0.055) < 1e-12);
+      assert.ok(Math.abs(read(early.departures, 1)[0]! + 0.105) < 1e-12);
+    });
+  });
+
   test("two freedoms share a departure against their costs, and the cheaper one goes further", (): void => {
     // It stands on the diagonal beside the way, so both directions lead out.
     const [first, second] = curves(drift([ball(0.1), ball(0.2)], [line, () => [0, -0.1, -0.1]], [[{ axis: Y, cost: 1 }, { axis: Z, cost: 4 }]])).map((curve) => read([curve], 1)[0] ?? 0) as [number, number];

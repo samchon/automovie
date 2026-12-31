@@ -1,10 +1,12 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedStaging,
+  IAutoMovieRigidTransform,
   IAutoMovieStagingOpponent,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReach";
+import { cutConvex } from "../mass-movement/cutConvex";
 import { refuseWay } from "../path-laying/refuseWay";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IContactSides } from "./IContactSides";
@@ -46,12 +48,15 @@ const ORIGIN: IPlanePoint = { x: 0, z: 0 };
  *
  * @param limits Lines by which the relation limits the place itself.
  * @param yaw Turn of the end about the normal of the ground, radians.
+ * @param under The ground frame in the world.
+ * @param height Height of the contact in that frame, metres.
  * @param taken Where others stand on the same ground.
  * @param tolerance Metres that count as none.
  */
 export function choosePlace(
   staging: IAutoMovieResolvedStaging, statement: number, { tip, ground, end }: IContactSides, faces: boolean,
-  wanted: IPlanePoint, yaw: number, spots: readonly IReachSpot[], reach: AutoMovieKinematicsReach.IReach,
+  wanted: IPlanePoint, yaw: number, under: IAutoMovieRigidTransform, height: number,
+  spots: readonly IReachSpot[], reach: AutoMovieKinematicsReach.IReach,
   limits: readonly IPlaceShape[], aside: IPlanePoint, taken: readonly ITakenPlace[], tolerance: number, findings: StagedFinding[],
 ): INearestPlace {
   const name: string = staging.statements[statement]!.address.path.join("/");
@@ -69,7 +74,6 @@ export function choosePlace(
     (part) => turnOutline(part, faces, yaw),
   );
   const corners: readonly IPlanePoint[] = shapes.flat();
-  const parts = readOutline(staging, ground, tolerance);
   const owner = ground.type === "fixed" && ground.body !== -1
     ? staging.bodies[ground.body]!
     : null;
@@ -79,6 +83,36 @@ export function choosePlace(
     part: (owner && ground.type === "fixed" && owner.rig.sites[ground.site]?.id) || "",
     field: "surface",
     limit: { value: 0, unit: "m" },
+  };
+  // The terrain domain is vertical in the world. Intersect its columns with the contact plane,
+  // then use the same inward border and reflected pad as for ordinary patches and occupied places.
+  const excluded: ITakenPlace[] = [];
+  const parts = readOutline(staging, ground, tolerance, ({ boundary, holes }) => {
+    const origin = AutoMovieGeometryRigidTransform.preparePoint(under)({ x: 0, y: height, z: 0 });
+    const rotate = AutoMovieGeometryRigidTransform.prepareDirection(under);
+    const u = rotate({ x: 1, y: 0, z: 0 });
+    const v = rotate({ x: 0, y: 0, z: 1 });
+    const determinant = u.x * v.z - u.z * v.x;
+    if (Math.abs(determinant) <= 16 * Number.EPSILON) {
+      tell({
+        kind: "undecided", value: determinant,
+        expected: "A contact plane that projects onto the ground",
+        reason: "The supporting frame stands on edge, so the terrain border cannot be placed in its plane.",
+        fix: "Use a supporting frame with an upward normal.",
+      }, "warning");
+      return null;
+    }
+    const local = ({ x, z }: IPlanePoint): IPlanePoint => ({
+      x: ((x - origin.x) * v.z - (z - origin.z) * v.x) / determinant,
+      z: ((z - origin.z) * u.x - (x - origin.x) * u.z) / determinant,
+    });
+    for (const hole of holes)
+      for (const outline of cutConvex(hole.map(local))) excluded.push({ outline, by });
+    return cutConvex(boundary.map(local));
+  });
+  const holes = {
+    whole: takenShapes(excluded, shapes),
+    origin: takenShapes(excluded, [[ORIGIN]]),
   };
   // Nothing lies inside of a point or of an edge, so there the origin of the end counts.
   const borders: readonly IBorder[] = parts?.length
@@ -100,7 +134,7 @@ export function choosePlace(
         to,
         [...more, ...border[side]],
         aside,
-        beside,
+        holes[side].length ? [...holes[side], ...beside] : beside,
       );
       return found && (!best || found.moved < best.moved) ? found : best;
     }, null);
@@ -129,6 +163,10 @@ export function choosePlace(
       fix: "Let one of them rest elsewhere or at another time, or let the carrier pass nearer to free ground.",
     });
   if (partly) {
+    // A small hole can be covered without containing any corner. Its expanded border bounds
+    // the distance by which the origin must move before that overlap disappears.
+    const overlap = holes.whole.reduce((worst, area) =>
+      Math.max(worst, -Math.max(...area.map((edge) => excessOver(edge, partly)))), 0);
     const over: number = corners.reduce(
       (most, corner) =>
         Math.max(
@@ -152,7 +190,7 @@ export function choosePlace(
             Infinity,
           ),
         ),
-      0,
+      overlap,
     );
     if (over > tolerance)
       tell({

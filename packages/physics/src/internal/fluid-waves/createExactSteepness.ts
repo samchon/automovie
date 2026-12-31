@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryBinary64Operations as Binary,
+  AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
@@ -47,7 +47,7 @@ export function createExactSteepness(): IExactSteepness {
       const oneM: bigint = 1n << BigInt(-sumE);
       if (sumM >= oneM) return 0;
       const defM: bigint = oneM - sumM;
-      const nearest: number = Binary.roundDyadicQuotient(
+      const nearest: number = AutoMovieGeometryBinary64Operations.roundDyadicQuotient(
         { significand: defM, exponent: sumE },
         { significand: 1n, exponent: 0 },
       );

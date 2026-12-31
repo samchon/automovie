@@ -195,8 +195,9 @@ export function layPartSpace(
   /** The entries whose anchors an entry reads. */
   function supports(entry: IAutoMovieEnvironmentEntry): string[] {
     if (entry.type === "connect") {
-      const { from, to, over = [] } = entry.content;
-      return [from[0], to[0], ...over.map(({ at }) => at[0])];
+      const { from, to, over } = entry.content;
+      // A missing end needs no entry. The layout tells of it at its own field.
+      return [from, to, ...(over ?? []).map((stop) => stop?.at)].flatMap((path) => path?.[0] ?? []);
     }
     const rooms = environmentKind(entry.content.type)?.rooms?.(
       entry.content,

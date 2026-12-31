@@ -9,7 +9,7 @@ import { AutoMovieMotionTouch } from "../../../templates/interaction/touch/AutoM
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { digitBends } from "./digitBends";
 import { goesHome } from "./goesHome";
@@ -52,7 +52,7 @@ function blown(side: AutoMovieBodySide): IStagedCase {
       opens: { bends: digitBends("a", side, "flat"), arrives: 0.2 }, stays: 0.25, returns: goesHome({ side, arrives: 0.4 }), stance: UNSTATED,
     }),
     playRows("puckers", BEGIN, [[0, { mouthPucker: 0 }], [0.4, { mouthPucker: 0.7 }], [0.25, { mouthPucker: 0.5 }], [0.35, { mouthPucker: 0 }]]),
-    seen.past(`${side}Palm`, "mouth", AXES.ahead, "blows/sent", { least: limbs.arm(0.345) }),
+    bodySeen.past(`${side}Palm`, "mouth", AXES.ahead, "blows/sent", { least: limbs.arm(0.345) }),
   ]);
 }
 

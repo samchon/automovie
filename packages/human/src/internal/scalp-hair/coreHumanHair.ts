@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_HAIR_BRIGHTEST } from "../hair-material/HUMAN_HAIR_BRIGHTEST";
-import { HUMAN_HAIR_SOURCE_HEIGHT as HEAD_RADIUS } from "./HUMAN_HAIR_SOURCE_HEIGHT";
+import { HUMAN_HAIR_SOURCE_HEIGHT } from "./HUMAN_HAIR_SOURCE_HEIGHT";
 import type { IHumanHairCover } from "./IHumanHairCover";
 import type { IHumanHairMass } from "./IHumanHairMass";
 import type { IHumanHairShade } from "./IHumanHairShade";
@@ -176,10 +176,10 @@ export function coreHumanHair(
   const density: Float32Array = fields[0]!;
   // Short cuts deposit thinner density shells across curved parietal/crown transitions,
   // so ease the isosurface threshold proportionally to reach / headRadius for continuous crown coverage.
-  const reachRatio: number = reach / HEAD_RADIUS;
+  const reachRatio: number = reach / HUMAN_HAIR_SOURCE_HEIGHT;
   const shareThreshold: number = 0.88 -
     0.2 * (1 -
-    U.smoothstepBetween(0.42, 0.77, reachRatio));
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.42, 0.77, reachRatio));
   const threshold: number = Math.max(0.08, shareThreshold * Math.min(
     ...(mixed ? [fields[6]!, density.map((value: number, at: number): number => value - fields[6]![at]!)] : [density]).map(usual),
   ));
@@ -237,7 +237,7 @@ export function coreHumanHair(
       1]! * face[1] +
       normals[3 * i +
       2]! * face[2];
-    const outward: number = U.smoothstepBetween(-0.35, 0.25, facing);
+    const outward: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(-0.35, 0.25, facing);
     // The strips over it have more light than it has, and it would show between them as a dark patch.
     lights.push(
       open(
@@ -255,7 +255,7 @@ export function coreHumanHair(
     for (let c: number = 0; c < 3; ++c)
       colors.push(Math.min(1, light * fields[1 + c]![at]! / full));
     const shrink: number = 0.003 *
-      U.smoothstepBetween(0.01, 0.15, -place[1]) *
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.01, 0.15, -place[1]) *
       outward;
     let norm: number = 0;
     for (let axis: number = 0; axis < 3; ++axis) {
@@ -270,7 +270,7 @@ export function coreHumanHair(
     const [u, v]: readonly [number, number] = chartHumanHairCore(...place);
     uvs.push(u, v / height);
     plains.push(
-      U.smoothstepBetween(0, POLE, v) * U.smoothstepBetween(0, 0.5, facing),
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, POLE, v) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 0.5, facing),
     );
   }
 
@@ -298,7 +298,7 @@ export function coreHumanHair(
   }
   const hem = prepareHumanHairHem(places);
   const shown: number[] = places.map((_: unknown, i: number): number =>
-    hem(i, tips[i]!, reach) * U.smoothstepBetween(0, Math.min(ENTRY, reach / 4), reach * runs[i]!));
+    hem(i, tips[i]!, reach) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, Math.min(ENTRY, reach / 4), reach * runs[i]!));
   const double = (values: readonly number[]): number[] => [
     ...values,
     ...sources.map((i: number): number => values[i]!),
@@ -361,7 +361,7 @@ export function coreHumanHair(
       const nx: number = normals[p3]!;
       const ny: number = normals[p3 + 1]!;
       const nz: number = normals[p3 + 2]!;
-      const own: number = U.smoothstepBetween(
+      const own: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(
         0, 0.5, away[0] * nx + away[1] * ny + away[2] * nz,
       );
       const mx: number = away[0] + own * (nx - away[0]);
@@ -417,7 +417,7 @@ export function coreHumanHair(
       }
       if (norm !== 0) {
         const step: number = Math.min(0, Math.max(-2 * cell, sum / norm)) -
-          GAP * U.smoothstepBetween(0, 0.12, runs[i]!);
+          GAP * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 0.12, runs[i]!);
         positions[p3] = px + step * fx;
         positions[p3 + 1] = py + step * fy;
         positions[p3 + 2] = pz + step * fz;
@@ -428,7 +428,7 @@ export function coreHumanHair(
         const rx: number = positions[p3]! - centre[0];
         const ry: number = positions[p3 + 1]! - centre[1];
         const rz: number = positions[p3 + 2]! - centre[2];
-        if (ry / HEAD_RADIUS >= -0.35) {
+        if (ry / HUMAN_HAIR_SOURCE_HEIGHT >= -0.35) {
           const curR: number = AutoMovieGeometryMath.hypot(rx, ry, rz);
           const minR: number = skullFloor(rx, ry, rz);
           if (curR > 1e-6 && curR < minR) {

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { createFileSystem } from "typescript/fs";
-import { API, SymbolFlags, type Symbol as ExportSymbol } from "typescript/sync";
+import { API, SymbolFlags, type Symbol } from "typescript/sync";
 import { test } from "vitest";
 
 import { findWorkspaceRoot } from "./findWorkspaceRoot.ts";
@@ -83,7 +83,7 @@ function published(): Map<string, string[]> {
         const barrel = checker.getSymbolAtLocation(entry);
         assert.ok(barrel);
         for (const symbol of checker.getExportsOfModule(barrel)) {
-          const target: ExportSymbol = symbol.flags & SymbolFlags.Alias
+          const target: Symbol = symbol.flags & SymbolFlags.Alias
             ? checker.getAliasedSymbol(symbol) : symbol;
           const declaration = target.declarations[0];
           if (!declaration) continue;
@@ -94,7 +94,10 @@ function published(): Map<string, string[]> {
           const names: string[] = [];
           if (target.flags & SymbolFlags.Module)
             for (const child of checker.getExportsOfModule(target))
-              if (child.flags & SymbolFlags.Function) names.push(symbol.name + "." + child.name);
+              if ((child.flags & SymbolFlags.Function) !== 0 ||
+                ((child.flags & SymbolFlags.Variable) !== 0 &&
+                  checker.getTypeOfSymbol(child).getCallSignatures().length > 0))
+                names.push(symbol.name + "." + child.name);
           if (names.length === 0) names.push(symbol.name);
           for (const name of names) {
             const id = file + "#" + name;
@@ -198,8 +201,8 @@ test("gives each former call one outcome in one package", () => {
   const destinations = read<IDestination[]>("Destinations");
   const names = published();
   const owners = new Map(placeLedger.map((row) => [row.key, row.owner]));
-  assert.equal(calls.length, 519);
-  assert.equal(new Set(calls.map(key)).size, 519);
+  assert.equal(calls.length, 518);
+  assert.equal(new Set(calls.map(key)).size, 518);
   assert.equal(new Set(calls.map((row) => row.module)).size, 482);
   const check = (rows: IEntry[]) => compare(calls, rows, destinations, names, owners);
   assert.deepEqual(check(entries), []);
@@ -214,27 +217,23 @@ test("gives each former call one outcome in one package", () => {
     .includes(key(one) + ": missing " + wheel[0]!.variants[0]));
   assert.ok(check([...entries, { ...one, target: "second" }])
     .includes(`${key(one)}: ${one.target} and second`));
-  const car = entries.find((row) => row.method === "coasterCar")!;
   const track = entries.find((row) => row.method === "trackedRide")!;
-  for (const row of [car, track]) {
-    const other = row === car ? "environments" : "archetypes";
-    assert.ok(check(entries.map((item) => item === row ? { ...row, package: other } : item))
-      .includes(`${key(row)}: ${row.package} vs ${other}`));
-  }
+  const other = track.package === "environments" ? "archetypes" : "environments";
+  assert.ok(check(entries.map((item) => item === track ? { ...track, package: other } : item))
+    .includes(`${key(track)}: ${track.package} vs ${other}`));
   const retired = entries.find((row) => row.target === null)!;
   assert.ok(check(entries.map((row) => row === retired ? { ...row, reason: "" } : row))
     .includes(key(retired) + ": missing reason"));
-  // The former room operation now resolves to the vehicle's published factory.
-  const factory = entries.find((row) => row.target === car.target && row !== car);
+  // The vehicle's published factory resolves its former target.
+  const factory = entries.find((row) => nameOf(row) === "AutoMovieArchetypeCoasterCar.create")!;
   assert.ok(factory);
-  assert.equal(nameOf(factory), "AutoMovieArchetypeCoasterCar.create");
-  assert.equal(names.has(key(car)), false);
+  assert.equal(names.has(key(factory)), true);
   assert.deepEqual(names.get(key(factory)), ["archetypes"]);
   names.delete(key(factory));
-  assert.ok(check(entries).includes(car.target + ": published by neither package"));
+  assert.ok(check(entries).includes(factory.target + ": published by neither package"));
   names.set(key(factory), ["archetypes"]);
   names.set("templates/car.ts#" + nameOf(factory), ["environments"]);
-  assert.ok(check(entries).includes(car.target + ": published by archetypes, environments"));
+  assert.ok(check(entries).includes(factory.target + ": published by archetypes, environments"));
 });
 
 test("the place ledger covers every call, source, statement and consumer once", () => {

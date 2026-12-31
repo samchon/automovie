@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { recoveryStereoChart as chart } from "../test/recovery/recoveryStereoChart";
+import { recoveryStereoChart } from "../test/recovery/recoveryStereoChart";
 import { factorRecoveryMapMetric } from "./factorRecoveryMapMetric";
 
 describe("factorRecoveryMapMetric", (): void => {
@@ -22,7 +22,7 @@ describe("factorRecoveryMapMetric", (): void => {
 
   test("preserves coupled quadratic lengths and offsets through whitening", (): void => {
     for (const damping of [0, 1]) {
-      const measured = factorRecoveryMapMetric([block], chart.minimumRatio, damping, chart.budget);
+      const measured = factorRecoveryMapMetric([block], recoveryStereoChart.minimumRatio, damping, recoveryStereoChart.budget);
       const row = measured.metric.whiten({ indices: [0, 1, 2, 3], values: [2, 4, 8, 16], offset: 7 });
       const squared: number = row.values.reduce((sum: number, value: number): number => sum + value ** 2, 0);
       assert.equal(row.offset, 7, "the covector offset survives whitening");
@@ -36,7 +36,7 @@ describe("factorRecoveryMapMetric", (): void => {
       pointRows: [[2, 0, 0], [0, 3, 0], [0, 0, 4], [0, 0, 0]],
       right: [4, 9, 16, 25],
     };
-    const result = factorRecoveryMapMetric([diagonal], chart.minimumRatio, 0, chart.budget);
+    const result = factorRecoveryMapMetric([diagonal], recoveryStereoChart.minimumRatio, 0, recoveryStereoChart.budget);
     assert.deepEqual([result.cameraScales, result.pointScales], [[5], [[2, 3, 4]]]);
     // The physical covector divided by its column scales is (1, 1, 1, 1).
     const row = result.metric.whiten({ indices: [0, 1, 2, 3], values: [5, 2, 3, 4], offset: 7 });
@@ -45,6 +45,6 @@ describe("factorRecoveryMapMetric", (): void => {
   });
 
   test("refuses when point elimination removes all camera evidence", (): void => {
-    assert.throws(() => factorRecoveryMapMetric([{ ...block, cameraRows: [[1], [0], [0], [0]] }], chart.minimumRatio, 1, chart.budget));
+    assert.throws(() => factorRecoveryMapMetric([{ ...block, cameraRows: [[1], [0], [0], [0]] }], recoveryStereoChart.minimumRatio, 1, recoveryStereoChart.budget));
   });
 });

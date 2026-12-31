@@ -38,9 +38,9 @@ export namespace IAutoMovieLocalHermiteStream64 {
      */
     paths: readonly IAutoMovieCubicBezierCurve64[];
     /**
-     * Positive finite field-to-piecewise-linear Taylor estimate request in
-     * millimetres; binary64 evaluation is not an outward-rounded or
-     * source-fidelity certificate.
+     * Permitted distance between the field and its faces, millimetres. Every
+     * leaf's error bound keeps it, rounding included. It says nothing about the
+     * source that the field stands for.
      *
      * @exclusiveMinimum 0
      */

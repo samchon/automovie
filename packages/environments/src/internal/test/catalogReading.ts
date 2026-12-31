@@ -158,16 +158,11 @@ export function catalogReading(
       return [subject.minimumViewingDistance, geometry];
     case "northBearingDeg":
       return [declaration.northBearingDeg, geometry];
-    case "controlLimits": case "axes":
-      return [subject.type === "space" ? subject[option] : declaration[option], geometry];
-    case "unlocking": {
-      const track = requireFixture(api.track({ environment, path: ["unit"] }));
-      assert.ok(track.couplings?.length);
-      return [track.couplings.map((coupling) => {
-        assert.equal(coupling.type, "sum");
-        return coupling.terms[1]?.table?.rows.map(({ at }) => at);
-      }), geometry];
-    }
+    case "controlLimits":
+      return [subject.type === "space" ? subject.controlLimits : declaration.controlLimits, geometry];
+    case "axes":
+      // A composed space owns its axes. The site, structure and ground templates give theirs to the layout.
+      return [subject.type === "space" ? subject.axes ?? subject.layout?.axes : declaration.axes, geometry];
     default:
       assert.fail("No catalog reader for " + option);
   }

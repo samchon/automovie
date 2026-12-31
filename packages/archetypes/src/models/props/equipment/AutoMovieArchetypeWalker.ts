@@ -15,8 +15,8 @@ import type { IMobilityAidInputs } from "../../../internal/mobility-aid-geometry
 import { MOBILITY_AID_DRESSES } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_DRESSES";
 import { MOBILITY_AID_MODELS } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_MODELS";
 import { MOBILITY_AID_UNITS } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_UNITS";
-import { ROLLATOR_BUILD as ROLLATOR_MADE } from "../../../internal/mobility-aid-geometry/ROLLATOR_BUILD";
-import { ROLLATOR_COLORS as ROLLATOR_PAINT } from "../../../internal/mobility-aid-geometry/ROLLATOR_COLORS";
+import * as rollatorbuild from "../../../internal/mobility-aid-geometry/ROLLATOR_BUILD";
+import * as rollatorcolors from "../../../internal/mobility-aid-geometry/ROLLATOR_COLORS";
 import { WALKER_BANDS } from "../../../internal/mobility-aid-geometry/WALKER_BANDS";
 import { WALKER_FRAME_BUILD } from "../../../internal/mobility-aid-geometry/WALKER_FRAME_BUILD";
 import { WALKER_FRAME_COLORS } from "../../../internal/mobility-aid-geometry/WALKER_FRAME_COLORS";
@@ -303,7 +303,7 @@ export namespace AutoMovieArchetypeWalker {
 
   /** The authored colors of a rollator whose author states none. */
   export const ROLLATOR_COLORS: Readonly<Record<RollatorColored, string>> =
-    ROLLATOR_PAINT;
+    rollatorcolors.ROLLATOR_COLORS;
 
   /** The rollator's settings; the author states every dimension. */
   export interface IRollatorParams
@@ -382,7 +382,7 @@ export namespace AutoMovieArchetypeWalker {
   }
 
   /** The rollator's build; its sizes are estimates. */
-  export const ROLLATOR_BUILD: Readonly<IRollatorBuild> = ROLLATOR_MADE;
+  export const ROLLATOR_BUILD: Readonly<IRollatorBuild> = rollatorbuild.ROLLATOR_BUILD;
 
   /** One rollator, in metres and kilograms. Its sizes are estimates. */
   export const ROLLATOR_REFERENCE = {

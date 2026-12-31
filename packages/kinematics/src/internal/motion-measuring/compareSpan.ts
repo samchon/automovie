@@ -63,13 +63,17 @@ export function compareSpan(
         let far = boundDifference(one, limit, high, true);
         // Even an exact gap can lose the tolerance decision on subtraction.
         // If only rounding straddles the threshold, keep the proven side.
+        // An open bound or tolerance has no place on the binary grid.
         if (low === high && near < far && near <= threshold && threshold <= far &&
-          Number.isFinite(threshold) && Number.isFinite(one) && Number.isFinite(limit) && Number.isFinite(low)) {
+          [one, limit, low, threshold].every((part) => Math.abs(part) < Infinity)) {
           const grid = AutoMovieGeometryBinary64Operations.finiteBinary64Grid([one, limit, low, threshold]);
           const sign = grid[0]! - grid[1]! + grid[2]! - grid[3]!;
           if (sign < 0n) far = near;
           else if (sign > 0n) near = far;
-          else near = far = threshold;
+          else {
+            far = threshold;
+            near = threshold;
+          }
         }
         least = Math.min(least, near);
         most = Math.max(most, far);

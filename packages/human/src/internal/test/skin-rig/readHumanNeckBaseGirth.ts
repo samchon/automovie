@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanSkinContour } from "../../garment-wearer/IHumanSkinContour";
@@ -48,11 +48,11 @@ export function readHumanNeckBaseGirth({ cut, neckBack, sideNeckCenter }: {
     return { ...far, z: (Math.min(...ends) + Math.max(...ends)) / 2 };
   };
   const [left, right]: [IAutoMovieVector3, IAutoMovieVector3] = [sideOf(1), sideOf(-1)];
-  const middle: IAutoMovieVector3 = V.scale(V.add(left, right), 0.5);
-  const front: IAutoMovieVector3 = V.normalize(V.subtract({ ...middle, x: neckBack.x }, neckBack));
-  const up: IAutoMovieVector3 = V.normalize(V.cross(front, LEFT));
+  const middle: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(left, right), 0.5);
+  const front: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract({ ...middle, x: neckBack.x }, neckBack));
+  const up: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.cross(front, LEFT));
   const skin: IAutoMovieVector3[] = cut(neckBack, up).flatMap((contour) => contour.points)
-    .filter((point) => point.x <= left.x && point.x >= right.x && V.dot(V.subtract(point, neckBack), front) >= 0);
+    .filter((point) => point.x <= left.x && point.x >= right.x && AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(point, neckBack), front) >= 0);
   const girth: number = findHumanSkinTape(
     [{ points: [neckBack, left, right, ...skin], chords: [], faces: [] }], middle, { left: LEFT, front, up },
   )!.girth;

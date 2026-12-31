@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSuspensionTrainer } from "../../models/gym/AutoMovieArchetypeSuspensionTrainer";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -42,16 +42,16 @@ export function declareSuspensionTrainerPart(
   const colors = { ...STRENGTH_COLORS.suspensionTrainer, ...input.colors };
   const dress = (piece: string) => dressOf(STRENGTH_DRESSES.suspensionTrainer, piece);
 
-  const halfSpread: Measure = M.times(0.5, spread);
-  const halfHandle: Measure = M.times(0.5, handleLength);
-  const handleRadius: Measure = M.times(0.5, handleDiameter);
-  const thin: Measure = M.times(0.5, webbing);
-  const halfThick: Measure = M.times(0.5, thickness);
-  const pivot: Measure = M.less(height, anchor);
-  const level: Measure = M.less(pivot, length);
-  const tread: Measure = M.less(level, cradle);
-  const drop: Measure = M.less(length, yoke);
-  const gather: Measure = M.less(drop, handleDiameter);
+  const halfSpread: Measure = MEASURE.times(0.5, spread);
+  const halfHandle: Measure = MEASURE.times(0.5, handleLength);
+  const handleRadius: Measure = MEASURE.times(0.5, handleDiameter);
+  const thin: Measure = MEASURE.times(0.5, webbing);
+  const halfThick: Measure = MEASURE.times(0.5, thickness);
+  const pivot: Measure = MEASURE.less(height, anchor);
+  const level: Measure = MEASURE.less(pivot, length);
+  const tread: Measure = MEASURE.less(level, cradle);
+  const drop: Measure = MEASURE.less(length, yoke);
+  const gather: Measure = MEASURE.less(drop, handleDiameter);
 
   const bodies: Record<string, IStandingBodies.IBody> = {
     anchor: {
@@ -77,10 +77,10 @@ export function declareSuspensionTrainerPart(
   const lines: Record<string, IStandingBodies.ILine> = {};
 
   for (const { name, side } of SIDES) {
-    const cx: Measure = M.times(side, halfSpread);
-    const minX: Measure = M.less(cx, halfHandle);
-    const maxX: Measure = M.plus(cx, halfHandle);
-    const yokeTopY: Measure = M.plus(level, yoke);
+    const cx: Measure = MEASURE.times(side, halfSpread);
+    const minX: Measure = MEASURE.less(cx, halfHandle);
+    const maxX: Measure = MEASURE.plus(cx, halfHandle);
+    const yokeTopY: Measure = MEASURE.plus(level, yoke);
 
     bodies[`${name}Swung`] = {};
     bodies[`${name}Aimed`] = {};
@@ -135,7 +135,7 @@ export function declareSuspensionTrainerPart(
           holds: { turnX: { type: "open" } },
         },
         [`${name}Cradle`]: {
-          at: [cx, M.plus(tread, thin), 0],
+          at: [cx, MEASURE.plus(tread, thin), 0],
           surface: { type: "rectangle", width: handleLength, depth: webbing },
         },
       },

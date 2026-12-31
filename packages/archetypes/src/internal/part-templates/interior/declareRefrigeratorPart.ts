@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefrigerator as Refrigerator } from "../../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
+import { AutoMovieArchetypeRefrigerator } from "../../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
 import { hungDoor } from "../furniture/hungDoor";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -18,19 +18,19 @@ import { plus } from "../mechanism/plus";
 import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
 
-type Dimension = Exclude<Refrigerator.Dimension, "mass">;
+type Dimension = Exclude<AutoMovieArchetypeRefrigerator.Dimension, "mass">;
 
 /**
  * Declare a fridge over a freezer with its back at `Z = 0`, whose two doors hang on the `+X`
  * side, each with its own handle.
  */
 export function declareRefrigeratorPart(
-  params: Refrigerator.IPartParams = {},
+  params: AutoMovieArchetypeRefrigerator.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { build: own, mass, drawings, ...stated } = params;
-  const build: Refrigerator.IBuild = { ...Refrigerator.BUILD, ...own };
+  const build: AutoMovieArchetypeRefrigerator.IBuild = { ...AutoMovieArchetypeRefrigerator.BUILD, ...own };
   const { freezer, swing, wall, door, glass, handle } = build;
-  const size = sized<Dimension>(middled<Refrigerator.Dimension>(Refrigerator.BANDS), stated);
+  const size = sized<Dimension>(middled<AutoMovieArchetypeRefrigerator.Dimension>(AutoMovieArchetypeRefrigerator.BANDS), stated);
   const { height, width, depth, pullHeight } = size;
   const x: PartMeasure = times(0.5, width);
   const inner: PartMeasure = minus(width, times(2, wall));
@@ -97,7 +97,7 @@ export function declareRefrigeratorPart(
       // The bar ends where the leaf does.
       freezerDoor: leaf("freezerGrip", 0, divider, minus(divider, times(0.5, handle.length)), 5),
     },
-    totalKg: mass ?? middling(Refrigerator.BANDS.mass!),
+    totalKg: mass ?? middling(AutoMovieArchetypeRefrigerator.BANDS.mass!),
     drawings,
     groups: [{
       count: { name: "shelves", value: build.shelves, least: 0, reason: "A fridge can stand on its divider alone." },

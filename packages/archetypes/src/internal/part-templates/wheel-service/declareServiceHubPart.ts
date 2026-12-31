@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWheelService as WheelService } from "../../../models/vehicles/land/AutoMovieArchetypeWheelService";
+import type { AutoMovieArchetypeWheelService } from "../../../models/vehicles/land/AutoMovieArchetypeWheelService";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
@@ -23,7 +23,7 @@ import { serviceSize } from "./serviceSize";
  * `X = 0`.
  */
 export function declareServiceHubPart(
-  params: WheelService.IPartParams = {},
+  params: AutoMovieArchetypeWheelService.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const size = serviceSize(params);
   const { radius, flangeThickness, pilotRadius, pilotLength, carrierLength, carrierDrop } = size;

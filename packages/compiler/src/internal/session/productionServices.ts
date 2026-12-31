@@ -4,17 +4,19 @@ import {
   AutoMovieGeometryModel,
 } from "@automovie/geometry";
 import type { IAutoMovieCompilerRegistry } from "@automovie/interface";
+import { AutoMoviePhysicsModelSweep } from "@automovie/physics";
 
 import { installMotion } from "../placed-continuity/installMotion";
 import { installStaging } from "../staging/installStaging";
 import type { IServiceHost } from "./IServiceHost";
 import type { IServices } from "./IServices";
 import { installParts } from "./part-model/installParts";
+import { prepareEnvironmentWaves } from "./prepareEnvironmentWaves";
 
 /** Installation functions only. The session owns every registration and binding. */
 export const productionServices: IServices = Object.freeze({
   model: (registry: IAutoMovieCompilerRegistry, host: IServiceHost) =>
-    AutoMovieGeometryModel.install(registry, host.providers()),
+    AutoMovieGeometryModel.install(registry, host.providers(), AutoMoviePhysicsModelSweep.read),
   parts: installParts,
   environment: (
     registry: IAutoMovieCompilerRegistry,
@@ -37,6 +39,7 @@ export const productionServices: IServices = Object.freeze({
       (context, key) => openPartModelQueries(registry).space(context, key),
       (context, key) => openPartModelQueries(registry).partUse(context, key),
       environmentKinds,
+      prepareEnvironmentWaves,
     );
   },
   motion: installMotion,

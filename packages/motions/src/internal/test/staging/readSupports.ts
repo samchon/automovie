@@ -8,8 +8,9 @@ import assert from "node:assert/strict";
  * the way at a second that only a played staging knows.
  *
  * @param group The act, or the group within it that holds the beats and the inner group `way`.
+ * @param around Label of the act around the group, where a contact may last to the `end` of that act.
  */
-export function readSupports(group: IAutoMovieStagingGroup, body: string): readSupports.ISupports {
+export function readSupports(group: IAutoMovieStagingGroup, body: string, around?: string): readSupports.ISupports {
   const moments = group.statements.filter((one) => one.type === "instant");
   const beats = moments.map(({ id }) => id);
   const way = group.statements.find((one) => one.type === "group");
@@ -20,12 +21,14 @@ export function readSupports(group: IAutoMovieStagingGroup, body: string): readS
     assert.ok(i >= 0, ref.id);
     return i;
   };
+  const lasts = (to: IAutoMovieInstantReference): boolean =>
+    around !== undefined && to.type === "instant" && to.offset === undefined && to.id === `@${around}/end`;
   const spans = way.statements.flatMap((one) => {
     if (one.type !== "relation") return [];
     const { b, during } = one;
     if (!(b.type === "offset" && b.from.type === "body" && b.from.body === body && b.from.frame)) return [];
     const from = index(during.from);
-    const to = during.to === null ? beats.length : index(during.to);
+    const to = during.to === null || lasts(during.to) ? beats.length : index(during.to);
     assert.ok(from < to, one.id);
     return [{ part: b.from.frame, from, to }];
   });

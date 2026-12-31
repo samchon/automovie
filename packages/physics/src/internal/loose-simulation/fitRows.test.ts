@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -6,6 +6,15 @@ import { SAME } from "./SAME";
 import { fitRows } from "./fitRows";
 
 describe("Rigid rows at a change of speed", (): void => {
+  test("equal positions cannot hide an interior velocity on unequal intervals", (): void => {
+    const rows = [0, 3, 0].map((rate) => Float64Array.of(2, rate));
+    const { times, pieces } = fitRows([0, 0.25, 1], rows, (_found, _row, error) => error[0] <= 0.001);
+    assert.deepEqual(times, Float64Array.of(0, 0.25, 1));
+    // The midpoint weights of the two tangents are h/8 and -h/8.
+    assert.equal(AutoMovieGeometryCubicPieceOperations.cubicValue(pieces[0], 0, 0.125), 2 - 3 * 0.25 / 8);
+    assert.equal(AutoMovieGeometryCubicPieceOperations.cubicValue(pieces[1], 0, 0.375), 2 + 3 * 0.75 / 8);
+  });
+
   test("one impact row ends both neighbouring fits without probing through the impact", (): void => {
     for (const count of [8, 16]) {
       const seconds = Array.from({ length: count + 1 }, (_, i) => i / count);
@@ -19,8 +28,8 @@ describe("Rigid rows at a change of speed", (): void => {
       assert.deepEqual(times, Float64Array.of(0, 0.25, 0.75, 1));
       assert.ok(probes <= count - 3);
       for (const [i, piece] of pieces.entries()) {
-        assert.equal(Cubic.cubicValue(piece, 0, 0), times[i]);
-        assert.equal(Cubic.cubicRate(piece, 0, 0), 1);
+        assert.equal(AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 0, 0), times[i]);
+        assert.equal(AutoMovieGeometryCubicPieceOperations.cubicRate(piece, 0, 0), 1);
       }
     }
   });
@@ -41,12 +50,12 @@ describe("Rigid rows at a change of speed", (): void => {
         assert.deepEqual(times, Float64Array.of(0, start, end, 1));
         assert.equal(pieces.length, 3);
         for (const fraction of [0, 0.5, 1]) {
-          assert.equal(Cubic.cubicValue(pieces[0], 0, start * fraction), origin);
-          assert.equal(Cubic.cubicRate(pieces[0], 0, start * fraction), 0);
-          assert.equal(Cubic.cubicValue(pieces[1], 0, width * fraction), origin + width * fraction);
-          assert.equal(Cubic.cubicRate(pieces[1], 0, width * fraction), 1);
-          assert.equal(Cubic.cubicValue(pieces[2], 0, (1 - end) * fraction), origin + width);
-          assert.equal(Cubic.cubicRate(pieces[2], 0, (1 - end) * fraction), 0);
+          assert.equal(AutoMovieGeometryCubicPieceOperations.cubicValue(pieces[0], 0, start * fraction), origin);
+          assert.equal(AutoMovieGeometryCubicPieceOperations.cubicRate(pieces[0], 0, start * fraction), 0);
+          assert.equal(AutoMovieGeometryCubicPieceOperations.cubicValue(pieces[1], 0, width * fraction), origin + width * fraction);
+          assert.equal(AutoMovieGeometryCubicPieceOperations.cubicRate(pieces[1], 0, width * fraction), 1);
+          assert.equal(AutoMovieGeometryCubicPieceOperations.cubicValue(pieces[2], 0, (1 - end) * fraction), origin + width);
+          assert.equal(AutoMovieGeometryCubicPieceOperations.cubicRate(pieces[2], 0, (1 - end) * fraction), 0);
         }
       }
   });
@@ -60,9 +69,9 @@ describe("Rigid rows at a change of speed", (): void => {
         Float64Array.of(1, outgoing), Float64Array.of(1 + outgoing * meet, outgoing),
       ];
       const { pieces } = fitRows([0, meet, meet, 1], rows, (found, row) => found[0] === row[0]);
-      assert.equal(Cubic.cubicValue(pieces[0], 0, meet / 2), 1 - incoming * meet / 8);
-      assert.equal(Cubic.cubicRate(pieces[0], 0, meet), incoming);
-      assert.equal(Cubic.cubicRate(pieces[1], 0, 0), outgoing);
+      assert.equal(AutoMovieGeometryCubicPieceOperations.cubicValue(pieces[0], 0, meet / 2), 1 - incoming * meet / 8);
+      assert.equal(AutoMovieGeometryCubicPieceOperations.cubicRate(pieces[0], 0, meet), incoming);
+      assert.equal(AutoMovieGeometryCubicPieceOperations.cubicRate(pieces[1], 0, 0), outgoing);
     }
   });
 });

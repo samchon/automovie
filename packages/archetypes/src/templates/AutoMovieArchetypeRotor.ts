@@ -1,20 +1,26 @@
-import type { IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
-import type { IMountedPart } from "../internal/templates/IMountedPart";
+import type {
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
+
+import type { IAutoMovieArchetypeMounted } from "./IAutoMovieArchetypeMounted";
+import type { IRotorMember } from "./IRotorMember";
 import { declareRotorPart } from "../internal/templates/declareRotorPart";
 
-/** One revolving hub with fixed members carried on its own ports. */
+/** One endless revolving hub with mounted members carried on its own ports. */
 export namespace AutoMovieArchetypeRotor {
   export interface IInput {
     readonly base: string;
     readonly body: IAutoMoviePart | IAutoMoviePartUse;
-    readonly hub: Omit<IMountedPart, "joint">;
+    readonly hub: IAutoMovieArchetypeMounted.IFixed;
     /** Local occurrence that carries the members. Defaults to "hub". */
     readonly hubName?: string;
-    readonly members: Readonly<Record<string, Omit<IMountedPart, "joint" | "at"> & { readonly socket: string }>>;
-    readonly publish?: Pick<IAutoMoviePartAssembly, "ports" | "controls" | "sites" | "bands" | "totalKg" | "rig">;
+    readonly members: Readonly<Record<string, IRotorMember>>;
+    readonly publish?: IAutoMovieArchetypeMounted.Publish;
   }
 
-  /** One revolving hub with fixed members carried on its own ports. */
+  /** One endless revolving hub with mounted members carried on its own ports. */
   export function part(input: IInput): IAutoMoviePartAssembly {
     return declareRotorPart(input);
   }

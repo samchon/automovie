@@ -10,6 +10,7 @@ import type { IHumanSkinForms } from "../../profile-loft/IHumanSkinForms";
 import { floorHumanChin } from "../../profile-loft/face/floorHumanChin";
 import type { IHumanLimbTube } from "../../profile-loft/limb/IHumanLimbTube";
 import type { IHumanTrunk } from "../../profile-loft/limb/IHumanTrunk";
+import { carryHumanShoulder } from "../../profile-loft/limb/carryHumanShoulder";
 import { joinHumanShoulders } from "../../profile-loft/limb/joinHumanShoulders";
 import { layHumanTrunk } from "../../profile-loft/limb/layHumanTrunk";
 import { prepareHumanBodyDrawing } from "../../profile-loft/limb/prepareHumanBodyDrawing";
@@ -44,7 +45,7 @@ export function drawHumanTestBody(params: IAutoMovieHumanParameters, forms?: For
     const hand = arm && draw.hand(arm, joints, {}, forms);
     // Without the arm, torso still lays the standing shoulder on its joints.
     const joined = trunk && hand && joinHumanShoulders(trunk, [{ rows: hand.arm.rows, half: hand.arm.half, joints }], body);
-    const seated = hand && { ...hand.arm, ...(joined && { rows: joined.arms[0]! }) };
+    const seated = hand && (joined ? carryHumanShoulder(hand.arm, joined.arms[0]!) : hand.arm);
     const foot = leg && draw.foot(leg, joints, forms);
     const right = legs?.right && foot && (legs.separate.foot
       ? draw.foot(legs.right, legs.second, forms).leg : draw.joinFoot(legs.right, foot));

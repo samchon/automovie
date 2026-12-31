@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { readPart } from "../../internal/test/archetypes/readPart";
-import { AutoMovieArchetypeBookcase as Bookcase } from "./AutoMovieArchetypeBookcase";
-import { AutoMovieArchetypeDrawerUnit as DrawerUnit } from "./AutoMovieArchetypeDrawerUnit";
-import { AutoMovieArchetypeHingedCabinet as HingedCabinet } from "./AutoMovieArchetypeHingedCabinet";
-import { AutoMovieArchetypeStorage as Storage } from "./AutoMovieArchetypeStorage";
+import { AutoMovieArchetypeBookcase } from "./AutoMovieArchetypeBookcase";
+import { AutoMovieArchetypeDrawerUnit } from "./AutoMovieArchetypeDrawerUnit";
+import { AutoMovieArchetypeHingedCabinet } from "./AutoMovieArchetypeHingedCabinet";
+import { AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
 
 test("divides a bookcase over its base board into equal bays", (): void => {
-  readPart(Bookcase.part(), (bookcase) => {
+  readPart(AutoMovieArchetypeBookcase.part(), (bookcase) => {
     bookcase.spans([-0.4, 0, -0.14], [0.4, 2.02, 0.14]);
     // From the base board of 0.12 m to the roof's underside at 2 m, five bays of 0.376 m.
     for (const shelf of [1, 2, 3, 4, 5])
@@ -18,7 +18,7 @@ test("divides a bookcase over its base board into equal bays", (): void => {
     assert.ok(Math.abs(bookcase.weigh().mass - 34) <= 1e-9);
     assert.equal(bookcase.sites().length, 7);
   });
-  readPart(Bookcase.part({ height: 1.06, shelves: 3, mass: 20 }), (low) => {
+  readPart(AutoMovieArchetypeBookcase.part({ height: 1.06, shelves: 3, mass: 20 }), (low) => {
     for (const shelf of [1, 2, 3])
       low.stands(`shelf${shelf}`, [0, 0.14 + (0.92 / 3) * (shelf - 1), 0.01]);
     assert.equal(low.sites().length, 5);
@@ -27,19 +27,19 @@ test("divides a bookcase over its base board into equal bays", (): void => {
 
 test("gives every named piece the declaration of its own family", (): void => {
   for (const [kind, part] of [
-    ["bookcase", Bookcase.part()],
-    ["wardrobe", HingedCabinet.part()],
-    ["locker", HingedCabinet.part({ kind: "locker" })],
-    ["chest", DrawerUnit.part()],
-    ["filingCabinet", DrawerUnit.part({ kind: "filingCabinet" })],
+    ["bookcase", AutoMovieArchetypeBookcase.part()],
+    ["wardrobe", AutoMovieArchetypeHingedCabinet.part()],
+    ["locker", AutoMovieArchetypeHingedCabinet.part({ kind: "locker" })],
+    ["chest", AutoMovieArchetypeDrawerUnit.part()],
+    ["filingCabinet", AutoMovieArchetypeDrawerUnit.part({ kind: "filingCabinet" })],
   ] as const)
-    assert.deepEqual(Storage.part({ kind }), part, kind);
+    assert.deepEqual(AutoMovieArchetypeStorage.part({ kind }), part, kind);
 });
 
 test("builds a cupboard without a name from its parts", (): void =>
   readPart(
-    Storage.part({
-      form: { ...Storage.FORMS.wardrobe, name: "cupboard", hinges: "left", shelves: 2 },
+    AutoMovieArchetypeStorage.part({
+      form: { ...AutoMovieArchetypeStorage.FORMS.wardrobe, name: "cupboard", hinges: "left", shelves: 2 },
       width: 0.5,
       height: 1.2,
       pullHeight: 0.8,
@@ -60,7 +60,7 @@ test("builds a cupboard without a name from its parts", (): void =>
   ));
 
 test("the receiving case checks its model without losing its shelf count", () => {
-  const wardrobe = Storage.part({ kind: "wardrobe", model: "CLIP top 110", shelves: 2 });
+  const wardrobe = AutoMovieArchetypeStorage.part({ kind: "wardrobe", model: "CLIP top 110", shelves: 2 });
   const draw = wardrobe.uses[wardrobe.base]!.draw!;
   assert.equal(draw.choices!.model!.value, "CLIP top 110");
   readPart(wardrobe, (casework) => {
@@ -70,7 +70,7 @@ test("the receiving case checks its model without losing its shelf count", () =>
   });
   for (const [kind, model] of [["wardrobe", "3832-E12"], ["chest", "12x12"]] as const)
     assert.throws(
-      () => readPart(Storage.part({ kind, model }), (part) => void part.weigh()),
+      () => readPart(AutoMovieArchetypeStorage.part({ kind, model }), (part) => void part.weigh()),
       (error: unknown) => error instanceof Error && Array.isArray(error.cause) &&
         error.cause.some((finding) => finding.reason === "Unknown option on model" && finding.value === model),
     );

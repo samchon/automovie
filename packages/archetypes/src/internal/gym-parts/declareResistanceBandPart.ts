@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeResistanceBand } from "../../models/gym/AutoMovieArchetypeResistanceBand";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { chosenBySize } from "../part-templates/chosenBySize";
@@ -34,22 +34,22 @@ export function declareResistanceBandPart(
     const handleLength: Measure = input.handleLength ?? 0.13;
     const handleDiameter: Measure = input.handleDiameter ?? 0.032;
     const strap: Measure = input.strap ?? 0.09;
-    const strapDiameter: Measure = input.strapDiameter ?? M.times(0.5, handleDiameter);
+    const strapDiameter: Measure = input.strapDiameter ?? MEASURE.times(0.5, handleDiameter);
     const massKg: Measure = input.massKg ?? 0.35;
 
-    const radius: Measure = M.times(0.5, diameter);
-    const handleRadius: Measure = M.times(0.5, handleDiameter);
-    const strapRadius: Measure = M.times(0.5, strapDiameter);
-    const level: Measure = M.most(radius, handleRadius);
-    const reach: Measure = M.plus(M.times(0.5, length), strap);
-    const halfHandle: Measure = M.times(0.5, handleLength);
+    const radius: Measure = MEASURE.times(0.5, diameter);
+    const handleRadius: Measure = MEASURE.times(0.5, handleDiameter);
+    const strapRadius: Measure = MEASURE.times(0.5, strapDiameter);
+    const level: Measure = MEASURE.most(radius, handleRadius);
+    const reach: Measure = MEASURE.plus(MEASURE.times(0.5, length), strap);
+    const halfHandle: Measure = MEASURE.times(0.5, handleLength);
 
     const bodies: Record<string, IStandingBodies.IBody> = {
       center: {
         sites: {
           tread: {
-            at: [0, M.plus(level, radius), 0],
-            surface: { type: "rectangle", width: M.times(0.5, length), depth: diameter },
+            at: [0, MEASURE.plus(level, radius), 0],
+            surface: { type: "rectangle", width: MEASURE.times(0.5, length), depth: diameter },
           },
         },
       },
@@ -62,8 +62,8 @@ export function declareResistanceBandPart(
     ] as const;
 
     for (const { name, side, aimTurn, twistTurn } of halves) {
-      const hx: Measure = M.times(side, reach);
-      const joinX: Measure = M.times(side, M.times(0.5, length));
+      const hx: Measure = MEASURE.times(side, reach);
+      const joinX: Measure = MEASURE.times(side, MEASURE.times(0.5, length));
       bodies[`${name}Swung`] = {};
       bodies[`${name}Aimed`] = {};
       bodies[`${name}Twisted`] = {};
@@ -74,7 +74,7 @@ export function declareResistanceBandPart(
             color: colors.handles,
             weight: { type: "allocated" },
             shape: roundRod(handleLength, handleRadius),
-            at: [hx, level, M.times(-1, halfHandle)],
+            at: [hx, level, MEASURE.times(-1, halfHandle)],
             turn: PART_FRAMES.Y_TO_POS_Z,
             drawing: dress(`handle-${name}`),
           },
@@ -84,7 +84,7 @@ export function declareResistanceBandPart(
             weight: { type: "allocated" },
             ...strutBetween(
               [joinX, level, 0],
-              [hx, level, M.times(-1, halfHandle)],
+              [hx, level, MEASURE.times(-1, halfHandle)],
               strapRadius,
             ),
           },
@@ -175,10 +175,10 @@ export function declareResistanceBandPart(
   const opening: Measure = input.opening ?? 0;
   const massKg: Measure = input.massKg ?? 0.4;
 
-  const inside: Measure = M.times(0.5, opening);
-  const outside: Measure = M.plus(inside, thickness);
-  const run: Measure = M.plus(inside, M.times(0.5, thickness));
-  const halfWidth: Measure = M.times(0.5, width);
+  const inside: Measure = MEASURE.times(0.5, opening);
+  const outside: Measure = MEASURE.plus(inside, thickness);
+  const run: Measure = MEASURE.plus(inside, MEASURE.times(0.5, thickness));
+  const halfWidth: Measure = MEASURE.times(0.5, width);
   // A band whose two runs lie on each other has no eye at its bends.
   const open = { axis: "loop", option: "open" };
 
@@ -189,8 +189,8 @@ export function declareResistanceBandPart(
       surface: { type: "span", length: width, radius: outside },
     },
     tread: {
-      at: [0, M.times(2, outside), 0],
-      surface: { type: "rectangle", width, depth: M.times(2, outside) },
+      at: [0, MEASURE.times(2, outside), 0],
+      surface: { type: "rectangle", width, depth: MEASURE.times(2, outside) },
     },
     nearLoop: {
       at: [0, outside, 0],
@@ -214,7 +214,7 @@ export function declareResistanceBandPart(
   };
 
   const bandRun = (side: 1 | -1): IStandingBodies.ILine => {
-    const y: Measure = M.plus(outside, M.times(side, run));
+    const y: Measure = MEASURE.plus(outside, MEASURE.times(side, run));
     return {
       material: "rubber",
       color: colors.band,
@@ -241,7 +241,7 @@ export function declareResistanceBandPart(
               type: "tube",
               arc: { from: 180, to: 360 },
               stations: [
-                { y: M.times(-1, halfWidth), inner: inside, outer: outside },
+                { y: MEASURE.times(-1, halfWidth), inner: inside, outer: outside },
                 { y: halfWidth, inner: inside, outer: outside },
               ],
             },
@@ -262,7 +262,7 @@ export function declareResistanceBandPart(
               type: "tube",
               arc: { from: 0, to: 180 },
               stations: [
-                { y: M.times(-1, halfWidth), inner: inside, outer: outside },
+                { y: MEASURE.times(-1, halfWidth), inner: inside, outer: outside },
                 { y: halfWidth, inner: inside, outer: outside },
               ],
             },

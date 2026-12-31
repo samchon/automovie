@@ -2,204 +2,201 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryViewAxis.horizontal](../../../src/geometry/surface/AutoMovieGeometryViewAxis.ts), through [horizontal.ts](../../../src/internal/surface-frame/engineViewAxis/horizontal.ts), selects a level section at the station height with chart axes along positive X and Z. Both constant and changing section profiles can use it.
+[horizontal.ts](../../../src/internal/surface-frame/engineViewAxis/horizontal.ts) returns the level plane at a height, with chart axes along positive X and Z. [frameConstructionViews.ts](../../../src/internal/solid-construction/frameConstructionViews.ts) calls it for every level construction axis without an origin path. Its answer places the sections of a drawn loft and the seams of a part, whatever their outlines are.
 
-[AutoMovieGeometryViewAxis.test.ts](../../../src/geometry/surface/AutoMovieGeometryViewAxis.test.ts) checks cardinal axes and height. Compare signed stations with explicit horizontal planes.
-
-The current changes remain unverified. Independent controls and affected consumer suites remain unverified for this page.
-
-Related assertions appear in `src/geometry/surface/AutoMovieGeometryViewAxis.test.ts#verifies straight, horizontal, level, jointed, runs, minimal and normal across scales, axes and refusals`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Delegate once to straight with constant directions. No spline, shape or mass is created.
-- Shape construction: Every plane is a translation of the same basis. No joins or trim faces are evaluated.
-- Spatial queries: Height directly selects the plane without index visits.
-- Coupling: The cross of Z and X is positive Y. Drift and rotation derivatives therefore require no solve.
-- Numerical decisions: The basis order fixes handedness. Check the exact normal at negative and positive heights.
-- Approximation: Linear height is the generating law. Compare all three origin coordinates with the requested height.
+- Requested properties: Reviewed and applied. The reader computes one plane per station. No outline is prepared, where `level` would prepare up to two for the same planes.
+- Shape construction: Reviewed, nothing to apply. A frame has no faces.
+- Spatial queries: Reviewed, nothing to apply. The station is the height, so there is nothing to search.
+- Coupling: Reviewed and applied. The axes are constant, so only the height varies and nothing is solved.
+- Numerical decisions: Reviewed and applied. The constant axes are exactly unit and square, so [fixedAxis.ts](../../../src/internal/surface-frame/engineViewAxis/fixedAxis.ts) takes them without the admission that `straight` performs.
+- Approximation: Reviewed, nothing to apply. The height is multiplied by one and added to zero, so it is exact.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The prepared straight reader retains the constant basis. Change a returned frame and compare the next reading with a fresh axis. No probe builds another reader.
+One cross product is prepared. Every station gets new tuples, so an edited frame cannot change the next reading. There is no input to edit.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewAxis.ts#AutoMovieGeometryViewAxis.jointed
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryViewAxis.jointed](../../../src/geometry/surface/AutoMovieGeometryViewAxis.ts), through [jointed.ts](../../../src/internal/surface-frame/engineViewAxis/jointed.ts), constructs section frames along a path through centres with rounded corners. Path refusal precedes the independent choice of an up direction.
+[jointed.ts](../../../src/internal/surface-frame/engineViewAxis/jointed.ts) prepares a path of straight segments and corner turns and squares the authored up direction to the first segment. [frameConstructionViews.ts](../../../src/internal/solid-construction/frameConstructionViews.ts) calls it for every jointed construction axis, with or without the roll of [rollViewAxis.ts](../../../src/internal/view-loft-inputs/rollViewAxis.ts).
 
-[AutoMovieGeometryViewAxis.test.ts](../../../src/geometry/surface/AutoMovieGeometryViewAxis.test.ts) covers the first projected direction and invalid paths. Include parallel up, zero up, straight runs and a curved joint.
+A zero up direction is reported together with the faults of the path. Whether it lies along the first segment can only be judged on an admitted path. When the path fails, the declared roll's own faults from [findViewRollFaults.ts](../../../src/internal/view-loft-inputs/findViewRollFaults.ts) are reported too.
 
-Related assertions appear in `src/geometry/surface/AutoMovieGeometryViewAxis.test.ts#verifies straight, horizontal, level, jointed, runs, minimal and normal across scales, axes and refusals` and `src/geometry/surface/AutoMovieGeometryViewAxis.test.ts#reuses prepared level, minimal, jointed and straight axes across probes without rereading inputs and preserves edit/undo parity`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: One path preparation precedes one seed projection. A failed prerequisite prevents frame construction. No mesh or mass enters.
-- Shape construction: ViewJointedPath.create supplies an analytic frame reader. A sweep mesh is unnecessary.
-- Spatial queries: The prepared path selects turns by station. It never chooses the spatially closest segment at a crossing.
-- Coupling: Reuse the first direction and the up length in AxisDirection.project, then normalize the projected vector with its returned norm.
-- Numerical decisions: Check the strict 1e-9 relative projection threshold and the path diagnostic order. This is a conditioning criterion, separate from exact parallelism.
-- Approximation: Compare origin and twist along a turn with independent tangent integration, including the initial projection and end station.
+- Requested properties: Reviewed and applied. One path preparation and one projection serve all stations. A refused path stops before the projection. The ends of the turns are listed only when a drawing asks for the marks of the axis.
+- Shape construction: Reviewed, nothing to apply. The axis returns frames and builds no faces.
+- Spatial queries: Reviewed and applied in `AutoMovieGeometryViewJointedPath.create`, which finds a turn by station order.
+- Coupling: Reviewed and applied. The chart is carried by the turns themselves, so no separate transport is solved. A roll prepares its final sine and cosine once instead of at every station past its end.
+- Numerical decisions: Reviewed, no exact predicate applies. A projection of at most 1e-9 of the direction's length is refused, because rounding would then decide the chart angle.
+- Approximation: Reviewed. Orientation has no fitted part. The truncation of a position inside a turn is below 1e-13 of the length read, as shown for `AutoMovieGeometryViewJointedPath.integrate`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The returned reader copies the starting data and turn records. Count one preparation and no centre rereads across probes. Change a centre or up vector and compare restored results with a fresh reader.
+The reader owns copies of the starting basis and of the turns, and all stations use them. [prepareLoftAxes.ts](../../../src/internal/part-model/prepareLoftAxes.ts) prepares a seamed loft's axis once for one request. An edited centre, half length or direction needs a new axis.
 
-- satisfied: false
+`src/geometry/surface/AutoMovieGeometryViewAxis.test.ts#reuses prepared level, minimal, jointed and straight axes across probes without rereading inputs and preserves edit/undo parity` counts input reads and compares a repeated preparation. The focused local run passes.
+
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewAxis.ts#AutoMovieGeometryViewAxis.level
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryViewAxis.level](../../../src/geometry/surface/AutoMovieGeometryViewAxis.ts), through [level.ts](../../../src/internal/surface-frame/engineViewAxis/level.ts), prepares the lateral X and Z offsets independently as natural splines of height while preserving level chart axes.
+[level.ts](../../../src/internal/surface-frame/engineViewAxis/level.ts) keeps every plane level while its origin follows two outlines of the height. The outlines keep their jets, range and parameter, as the construction axis declares them. [frameConstructionViews.ts](../../../src/internal/solid-construction/frameConstructionViews.ts) calls it for every level axis with an origin path. The parallel axis shares the same reader, [prepareOriginAxis.ts](../../../src/internal/surface-frame/engineViewParallelAxis/prepareOriginAxis.ts).
 
-[AutoMovieGeometryViewAxis.test.ts](../../../src/geometry/surface/AutoMovieGeometryViewAxis.test.ts) covers linear drift and stationary offsets. Compare unequal knot layouts and exterior readings.
+Both outlines are judged, and each finding names the path of its coordinate. [findOriginStationFaults.ts](../../../src/internal/solid-construction/findOriginStationFaults.ts) adds the section stations that lie outside an outline's parameter, so no section reads a plane that does not exist.
 
-Related assertions appear in `src/geometry/surface/AutoMovieGeometryViewAxis.test.ts#verifies straight, horizontal, level, jointed, runs, minimal and normal across scales, axes and refusals` and `src/geometry/surface/AutoMovieGeometryViewAxis.test.ts#reuses prepared level, minimal, jointed and straight axes across probes without rereading inputs and preserves edit/undo parity`.
+`src/geometry/surface/AutoMovieGeometryViewAxis.test.ts#marks where a level origin turns back, where a curve has its knots and where a jointed path starts and ends a turn` requires the origin to only rise or only fall between two marks. An outline can do so and still meet its chord at every place that a drawing compares. The axis therefore takes the drawn range and its deviation, and [findHiddenBends.ts](../../../src/internal/curve/engineViewOutline/findHiddenBends.ts) adds the marks that keep such a bend in sight. `src/internal/view-loft-inputs/mergeAxisMarks.test.ts#draws a drift that only rises and yet meets its chord at both quarters and the middle`, `src/internal/view-loft-inputs/mergeAxisMarks.test.ts#draws an origin over an angle that meets its chord at both quarters and the middle` and `src/internal/view-loft-inputs/mergeAxisMarks.test.ts#draws an origin over a root beside sections that change` compare lofts with their walls drawn from their ends alone. `src/internal/surface-frame/engineViewAxis/level.test.ts#keeps the authored jets of an origin outline` compares an eased origin with its closed form.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Prepare exactly two offset curves. A jet reads each value and both derivatives together. No mesh or mass is computed.
-- Shape construction: The moving origin is sufficient. Following the path tangent would tilt a level section.
-- Spatial queries: Each spline locates its own span because the authored heights may differ. Spatial proximity is irrelevant.
-- Coupling: Height has derivative one and acceleration zero. ViewAxisJet.fixed and parameter carry the remaining rates into the selected coordinate.
-- Numerical decisions: Check endpoint continuation along the end tangent, exact chart directions and derivative ordering at knots.
-- Approximation: Use a linear offset and a curved reference with independent natural boundary conditions to compare interior positions and rates.
+- Requested properties: Reviewed and applied. A frame reads one value from each distinct outline and no derivative. The marks of the outlines are solved only when a drawing asks for them.
+- Shape construction: Reviewed, nothing to apply. The axis returns frames.
+- Spatial queries: Reviewed and applied. Each distinct outline finds its span by one binary search, in at most log2(n) + 1 comparisons for n knots. Two outlines have knots of their own, so one search cannot answer for both.
+- Coupling: Reviewed and applied. An outline shared by both coordinates is prepared and read once, where separate coordinates would do both twice. The height enters without an outline.
+- Numerical decisions: Reviewed, no exact predicate applies. Overflowing outline coefficients are refused.
+- Approximation: Reviewed and applied. The declared outline is itself the polynomial that is evaluated. Its marks bound what a drawing cannot see, as shown for `AutoMovieGeometryViewParallelAxis.create`, whose origin reader the axis shares.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Hold both fitted splines with the reader and require zero re-fits for all stations. Edit one offset, restore it and compare origin and derivatives with fresh preparation.
+Each distinct outline is prepared once from copied knots, and all stations reuse it. A new knot, jet, range or parameter needs a new axis, and a restored one gives the values of a fresh calculation. `src/geometry/loft/IAutoMovieViewAxis.test.ts#IAxis.at avoids derivative work, reuses prepared axis tables, and preserves edit/undo parity` requires one read of each knot and compares an edit with its undo. The focused local run passes.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewAxis.ts#AutoMovieGeometryViewAxis.minimal
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryViewAxis.minimal](../../../src/geometry/surface/AutoMovieGeometryViewAxis.ts), through [minimal.ts](../../../src/internal/surface-frame/engineViewAxis/minimal.ts), transports the initial chart direction along a three-coordinate natural spline using double reflection. Station probes request a value or its analytic frame jet.
+[minimal.ts](../../../src/internal/surface-frame/engineViewAxis/minimal.ts) carries a first chart direction along a natural cubic spline with minimal rotation. [frameConstructionViews.ts](../../../src/internal/solid-construction/frameConstructionViews.ts) calls it for every curved construction axis, for sections of any profile.
 
-[AutoMovieGeometryViewAxis.test.ts](../../../src/geometry/surface/AutoMovieGeometryViewAxis.test.ts) covers exterior, interior and on-step readings and reversed probe order. Compare regular and subnormal speeds.
+[admitCurvedPath.ts](../../../src/internal/surface-frame/engineViewAxis/admitCurvedPath.ts) returns one finding for each broken premise: a nonpositive step, a zero direction, fewer than two knots or a station that does not increase. A direction along the first tangent and a tangent that vanishes or reverses are refused too. No premise throws. The axis also names its knots as marks, because only between two knots does the curve follow one cubic.
 
-Related assertions appear in `src/geometry/surface/AutoMovieGeometryViewAxis.test.ts#verifies straight, horizontal, level, jointed, runs, minimal and normal across scales, axes and refusals` and `src/geometry/surface/AutoMovieGeometryViewAxis.test.ts#reuses prepared level, minimal, jointed and straight axes across probes without rereading inputs and preserves edit/undo parity`.
+`src/geometry/surface/AutoMovieGeometryViewAxis.test.ts#verifies straight, horizontal, level, jointed, runs, minimal and normal across scales, axes and refusals` requires the findings of three independent faults in order. `src/internal/surface-frame/engineViewAxis/minimal.test.ts#refuses a first direction along the curve and a curve that turns back on itself` covers the other two refusals. The focused local run passes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Prepare three splines and the transport nodes. A jet measures speed once and shares the normalized tangent with the frame instead of computing a second length. No mesh or mass is requested.
-- Shape construction: The sampled transport supplies orientation while the origin is read from the generating curve. The last partial step fixes the exterior frame.
-- Spatial queries: The ordered table advances through at most n minus two interior knots for m steps, replacing m independent searches. One located span at a probe supplies all three coordinates and any partial reflection. [The internal cases](../../../src/internal/surface-frame/engineViewAxis/minimal.test.ts) compare frame and jet values at endpoints and in spans.
-- Coupling: Each node depends on its predecessor. A partial interval needs at most one double reflection. The jet differentiates the rotation-minimizing law at that frame.
-- Numerical decisions: Reject a nonpositive or nonfinite step and a count outside array capacity. Each stored point, tangent and transported basis uses the same indexed station, avoiding disagreement between a rounded step sum and an indexed product. An unrepresentable reciprocal speed requires component division. A zero or overflowing speed leaves no jet.
-- Approximation: Compare a refined transport and analytic straight continuation, including twist, interior derivative errors and the offset point displacement. Reproducibility alone gives no error bound.
+- Requested properties: Reviewed and applied. Preparation fits three splines and carries one direction. A frame samples the curve once and carries the direction over one partial step.
+- Shape construction: Reviewed, nothing to apply. The axis returns frames.
+- Spatial queries: Reviewed and applied. One span serves all three coordinates. A second binary search over the prepared nodes finds the start of the last partial step. Without the nodes, a read would carry the direction from the first knot over every step before its station.
+- Coupling: Reviewed and applied. Each node depends on the one before it, so the transport runs once in order. Pieces end at the knots, so each lies on one cubic. A sample finds the slope of its span once for the point and both derivatives, and it serves the bound and the transport.
+- Numerical decisions: Reviewed, no exact predicate applies. A piece that cannot be divided further without a proved regular tangent is refused.
+- Approximation: Reviewed and applied. [boundReflectionTwist.ts](../../../src/internal/surface-frame/engineViewAxis/boundReflectionTwist.ts) bounds the twist of one double reflection at every station inside its piece. A piece is divided until its bound fits its share by length of the 0.05 degrees in [TRANSPORT_TWIST.ts](../../../src/internal/surface-frame/engineViewAxis/TRANSPORT_TWIST.ts). The sum therefore stays within a tenth of the rotation limit. A section's rim at distance r from the origin moves by less than 0.0009 r.
 
-- satisfied: false
+Every sampled station becomes a node, so no sample is wasted. The bound is zero for a planar axis, which is never divided beyond the authored step. It falls with the fourth power of a piece's length while the share falls linearly, so one division lowers their ratio about eightfold on a smooth piece.
+
+The bound was derived by hand and does not include the rounding of the reflections. `src/geometry/surface/AutoMovieGeometryViewAxis.test.ts#divides the pieces of a twisting curve until its chart keeps the budget and leaves a flat one whole` compares one twisting curve with a march of far shorter steps and counts the pieces of a planar one. The focused local run passes.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-One node table belongs to the copied knots, first direction and step. Count no knot reads or table builds on later probes. Compare step edits and restored station order with fresh preparation.
+One node table belongs to the copied knots, first direction and step. Reads use its points, tangents and directions and write nothing. An edit of any input needs a new axis.
 
-- satisfied: false
+`src/internal/surface-frame/engineViewAxis/minimal.test.ts#hoists spline and transport preparation out of returned at() and jet() methods with zero knot reads per query` requires that no read touches a knot. The focused local run passes.
+
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewAxis.ts#AutoMovieGeometryViewAxis.normal
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryViewAxis.normal](../../../src/geometry/surface/AutoMovieGeometryViewAxis.ts), through [normal.ts](../../../src/internal/surface-frame/engineViewAxis/normal.ts), returns the advancement direction from the two ordered section axes. Both oblique and level frames use the same convention.
+[normal.ts](../../../src/internal/surface-frame/engineViewAxis/normal.ts) returns the direction in which stations advance, the cross product of `v` and `u`. It reads any section frame and knows nothing of the axis that made it.
 
-[AutoMovieGeometryViewAxis.test.ts](../../../src/geometry/surface/AutoMovieGeometryViewAxis.test.ts) checks the horizontal and rotated bases. Compare reversal of the input order.
+[fixedAxis.ts](../../../src/internal/surface-frame/engineViewAxis/fixedAxis.ts) moves its plane along this direction and gives it as the origin's rate. It serves every declared straight axis, whatever its origin and tilt, and the level axis without an origin path. Archetypes and authored lofts declare both kinds, and [frameConstructionViews.ts](../../../src/internal/solid-construction/frameConstructionViews.ts) prepares them for drawings and seams.
 
-Related assertions appear in `src/geometry/surface/AutoMovieGeometryViewAxis.test.ts#a prepared straight frame keeps its basis, origin and normal together`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: One cross product reads two triples. Origin, derivatives, mesh and mass are unused.
-- Shape construction: The plane already exists. No surface is rebuilt.
-- Spatial queries: The two vectors are explicit and require no search.
-- Coupling: Use v crossed with u without a normalization solve. Unit length follows only for an orthonormal pair.
-- Numerical decisions: Check the orientation against cardinal axes. This arithmetic result is not an exact face admission predicate.
-- Approximation: Compare each component with independent minors, including a nonunit basis. No transport approximation occurs.
+- Requested properties: Reviewed and applied. One cross product reads two triples and ignores the origin.
+- Shape construction: Reviewed, nothing to apply. No face is made.
+- Spatial queries: Reviewed, nothing to apply. Both vectors are given.
+- Coupling: Reviewed, nothing to solve. The result is unit for a unit and square basis, so no length is computed.
+- Numerical decisions: Reviewed, no exact predicate applies. The order of the factors fixes the orientation.
+- Approximation: Reviewed, nothing to fit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The result is calculated directly from the current axes. Changing origin alone cannot affect it. Restore a swapped basis and compare against a new frame.
+The function keeps nothing. A fixed axis calls it once and reads the result at every station. An edited and restored basis gives the same bits.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewAxis.ts#AutoMovieGeometryViewAxis.runs
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryViewAxis.runs](../../../src/geometry/surface/AutoMovieGeometryViewAxis.ts), through [runs.ts](../../../src/internal/surface-frame/engineViewAxis/runs.ts), maps distances along original segments to stations on their remaining straight portions after the two neighbouring setbacks.
+[runs.ts](../../../src/internal/surface-frame/engineViewAxis/runs.ts) gives the straight part of each segment that its neighbouring turns leave, with its stations. A caller can place a site given as a distance along a segment.
 
-[AutoMovieGeometryViewAxis.test.ts](../../../src/geometry/surface/AutoMovieGeometryViewAxis.test.ts) covers run endpoints and bad paths. Compare the original segment coordinates with the integrated station intervals.
+[jointed.ts](../../../src/internal/surface-frame/engineViewAxis/jointed.ts) names the ends of the runs that border a turn as marks of its axis, through the same [placeRuns.ts](../../../src/internal/surface-frame/engineViewAxis/placeRuns.ts). [mergeAxisMarks.ts](../../../src/internal/view-loft-inputs/mergeAxisMarks.ts) adds the marks to the stations of a loft's wall, so that a turn between two sections is drawn. [prepareLoftForm.ts](../../../src/internal/section-form/prepareLoftForm.ts) requests them for every loft and [meshLoftWithSeam.ts](../../../src/internal/part-model/meshLoftWithSeam.ts) for lofts that a seam joins, whatever their path and profile are.
 
-Related assertions appear in `src/geometry/surface/AutoMovieGeometryViewAxis.test.ts#verifies straight, horizontal, level, jointed, runs, minimal and normal across scales, axes and refusals`.
+`src/internal/view-loft-inputs/mergeAxisMarks.test.ts#gives a loft a section plane at both ends of a turn between its two sections` covers a turn that no section marks. The focused local run passes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: One path preparation and one record per segment replace building and probing a full frame reader. No chart seed, mesh or mass is needed.
-- Shape construction: Straight intervals describe available placement spans before any sections are lofted.
-- Spatial queries: Authored index supplies the adjacent turns directly. No nearest segment is selected.
-- Coupling: A run starts at the prior turn end and stops before the next setback. ViewJointedPath.prepare checks their common length budget.
-- Numerical decisions: Preserve path refusal order and inspect equality when the two setbacks consume the segment. No exact face sign is involved.
-- Approximation: Check that station change equals retained length and that the next run starts after exactly one turn span. Include the integrated setback error.
+- Requested properties: Reviewed and applied. One path preparation yields one record per segment. No frame reader is built.
+- Shape construction: Reviewed, nothing to apply. The records precede any section.
+- Spatial queries: Reviewed, nothing to apply. A segment's index names its two turns.
+- Coupling: Reviewed and applied. `AutoMovieGeometryViewJointedPath.prepare` refuses turns that use up or overrun a segment, so every run has a positive length.
+- Numerical decisions: Reviewed, no exact predicate applies. Refusals of the path are returned unchanged.
+- Approximation: Reviewed. The length that a turn takes comes from the complete series, whose truncation is at rounding level.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuse lengths and turns within this mapping. The returned intervals hold no search state. Compare a resized corner and its undo with fresh path and interval calculations.
+The path is prepared once per call, and the records hold no other state. A jointed axis needs its frames and its runs. It places the runs on the path that it has already prepared, so no second preparation happens there.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewAxis.ts#AutoMovieGeometryViewAxis.straight
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryViewAxis.straight](../../../src/geometry/surface/AutoMovieGeometryViewAxis.ts), through [straight.ts](../../../src/internal/surface-frame/engineViewAxis/straight.ts), moves a section origin along the constant normal of the supplied basis. The horizontal special case and oblique planes share this reader.
+[straight.ts](../../../src/internal/surface-frame/engineViewAxis/straight.ts) moves a plane along its own normal. [frameConstructionViews.ts](../../../src/internal/solid-construction/frameConstructionViews.ts) calls it for every straight construction axis, for any profile.
 
-[AutoMovieGeometryViewAxis.test.ts](../../../src/geometry/surface/AutoMovieGeometryViewAxis.test.ts) covers input copying and signed displacement. Compare an oblique section with an independent rigid basis.
+[admitChartDirections.ts](../../../src/internal/surface-frame/engineViewAxis/admitChartDirections.ts) refuses directions that are not unit and square, as the axis declaration promises. The parallel axis shares that judgement.
 
-Related assertions appear in `src/geometry/surface/AutoMovieGeometryViewAxis.test.ts#a prepared straight frame keeps its basis, origin and normal together` and `src/geometry/surface/AutoMovieGeometryViewAxis.test.ts#reuses prepared level, minimal, jointed and straight axes across probes without rereading inputs and preserves edit/undo parity`.
+`src/geometry/surface/AutoMovieGeometryViewAxis.test.ts#a prepared straight frame keeps its basis, origin and normal together` edits the caller's inputs after the preparation. `src/internal/surface-frame/engineViewAxis/straight.test.ts#refuses chart directions that are not unit or not square` covers the refusal. The focused local run passes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: One cross product at preparation serves q station probes instead of q crosses. No spline, mesh or mass is built.
-- Shape construction: The generating profile remains outside the frame reader. Translation requires no tessellation.
-- Spatial queries: A supplied station uniquely identifies the plane. No hierarchy is needed.
-- Coupling: Use the same normal in the translation and first derivative, zero acceleration and fixed chart axes.
-- Numerical decisions: Check the ordered cross of v and u. No unit correction is applied to already admitted directions.
-- Approximation: Compare the translated origin and both derivatives to the linear law. Parameter jets use the selected inverse map only.
+- Requested properties: Reviewed and applied. One cross product is prepared, and a frame costs three products and three sums. A frame that finds its normal again would add a cross product at every station.
+- Shape construction: Reviewed, nothing to apply. A translation needs no faces.
+- Spatial queries: Reviewed, nothing to apply. The station names the plane.
+- Coupling: Reviewed and applied. Only the origin changes with the station, so nothing is solved.
+- Numerical decisions: Reviewed and applied. The two lengths and the product must agree with a unit and square basis within 64 binary64 roundings, which leaves room for directions normalized by a caller. The largest admitted error, about 1.4e-14, is far below every tolerance. No exact predicate applies.
+- Approximation: Reviewed, nothing to fit. The linear law is evaluated directly.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Copy all three input tuples once and return fresh axes. Change an input and a previous result separately, then compare repeated reads and a restored declaration with a new reader.
+The axis copies its three inputs once and returns new tuples. All stations use one prepared normal. An edited input needs a new axis, and a restored one gives the same bits.
 
-- satisfied: false
-
+- satisfied: true

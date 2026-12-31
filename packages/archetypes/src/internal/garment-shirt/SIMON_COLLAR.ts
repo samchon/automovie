@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
 
 /**
  * Shape of a shirt collar's leaf, the defaults of the source's options with the shares
@@ -8,7 +8,7 @@ import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/Auto
  *   and the flare of its shirt's collar, and the handles and the hinge, stated there as
  *   shares of the whole length
  */
-export const SIMON_COLLAR: Shirt.ILeaf = {
+export const SIMON_COLLAR: AutoMovieArchetypeShirt.ILeaf = {
   /** Degrees between the seam and the front edge that runs up to the collar's point. */
   angle: 85,
 

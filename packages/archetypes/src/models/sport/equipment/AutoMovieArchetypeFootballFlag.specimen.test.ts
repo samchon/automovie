@@ -7,13 +7,13 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeFootballFlag as FootballFlag } from "./AutoMovieArchetypeFootballFlag";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeFootballFlag } from "./AutoMovieArchetypeFootballFlag";
 
 test("Five cloth strips give the flag four independently limited folds", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = FootballFlag.part({
+    const part = AutoMovieArchetypeFootballFlag.part({
       length: 0.5, width: 0.05, thickness: 0.002, fold: 35, lengths: 5,
       massKg: 0.03,
       colors: { flag: "#125368" },
@@ -43,7 +43,7 @@ test("Five cloth strips give the flag four independently limited folds", () => {
       reader.refuses({ fold1: 36 }, { fold4: -36 });
     });
     for (const lengths of [1, 2]) {
-      const short = FootballFlag.part({ length: 0.5, lengths, massKg: 0.03 });
+      const short = AutoMovieArchetypeFootballFlag.part({ length: 0.5, lengths, massKg: 0.03 });
       const result = readPartProducts(compiler, short);
       assert.deepEqual(result.errors, []);
       assert.deepEqual(Object.keys(result.controls!), lengths === 1 ? [] : ["fold1"]);
@@ -62,8 +62,8 @@ test("Five cloth strips give the flag four independently limited folds", () => {
       });
     }
     for (const lengths of [0, 2.5]) {
-      const broken = FootballFlag.part({ lengths });
-      const result = compiler.model.compile(A.model("invalid", A.use(broken)));
+      const broken = AutoMovieArchetypeFootballFlag.part({ lengths });
+      const result = compiler.model.compile(AutoMovieArchetypePart.model("invalid", AutoMovieArchetypePart.use(broken)));
       assert.ok(!result.success);
       assert.ok(result.errors.some(({ kind, segments, value }) =>
         kind === "range" && segments.at(-1) === "lengths" && value === lengths,

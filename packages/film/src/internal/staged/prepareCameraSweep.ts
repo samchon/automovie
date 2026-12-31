@@ -26,11 +26,10 @@ export function prepareCameraSweep(
   const { slack } = links;
   const places: Float64Array = new Float64Array(7 * links.count);
   placeCameraLinks(links, bodies, places);
-  let takenOverStaticIds: Set<string> | undefined;
   const solids: AutoMoviePhysicsBallSweep.ISolidObstacle[] = links.solids.map(
-    ({ id, of, replacedBy }): AutoMoviePhysicsBallSweep.ISolidObstacle => {
+    ({ id, of, convex, replacedBy }): AutoMoviePhysicsBallSweep.ISolidObstacle => {
       if (typeof of === "number") {
-        return { id, body: of, active: bodies[of]!.type === "present" };
+        return { id, body: of, active: bodies[of]!.type === "present", convex };
       }
       if (replacedBy !== undefined) {
         const takenOver: boolean =
@@ -39,12 +38,10 @@ export function prepareCameraSweep(
               ? second > replacedBy.from
               : second >= replacedBy.from
             : bodies[replacedBy.body]?.type === "present";
-        if (takenOver) {
-          takenOverStaticIds ??= new Set();
-          takenOverStaticIds.add(id);
-        }
+        // The body stands in its own solids now, so the static entry is absent for all lines.
+        if (takenOver) return { id, body: replacedBy.body, active: false };
       }
-      return { id, bounds: of };
+      return { id, bounds: of, convex };
     },
   );
   const loose: AutoMoviePhysicsBallSweep.ILooseObstacle[] = [];
@@ -72,12 +69,6 @@ export function prepareCameraSweep(
     });
   return ({ from, to, ball, excluded, allowed }): IAutoMovieCompilerFilm.ISweep => {
     const { link, pair } = links[ball];
-    const effectiveAllowed: ReadonlySet<string> | undefined =
-      takenOverStaticIds === undefined
-        ? allowed
-        : allowed === undefined
-          ? takenOverStaticIds
-          : new Set([...allowed, ...takenOverStaticIds]);
     return sweep({
       from,
       to,
@@ -87,7 +78,7 @@ export function prepareCameraSweep(
         radius: slack + (ball === "camera" ? links.radius : 0),
       },
       ...(excluded ? { excluded } : {}),
-      ...(effectiveAllowed ? { allowed: effectiveAllowed } : {}),
+      ...(allowed ? { allowed } : {}),
       ignoreEndTouch: ball === "sight",
     });
   };

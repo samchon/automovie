@@ -1,4 +1,4 @@
-import type { IAutoMovieSolidCombination as Solid } from "@automovie/interface";
+import type { IAutoMovieSolidCombination } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -8,12 +8,12 @@ import { prepareMeshSelfContact } from "../mesh-crossing/prepareMeshSelfContact"
 import { measureMeshPieces } from "../mesh-inspection/measureMeshPieces";
 import { prepareSolidCombination } from "./prepareSolidCombination";
 
-const a: Solid.IBox = { type: "box", min: [0, 0, 0], max: [0.1, 0.1, 0.1] };
-const b: Solid.IBox = { type: "box", min: [0.09, 0, 0], max: [0.19, 0.1, 0.1] };
-const union: Solid.IUnion = {
+const a: IAutoMovieSolidCombination.IBox = { type: "box", min: [0, 0, 0], max: [0.1, 0.1, 0.1] };
+const b: IAutoMovieSolidCombination.IBox = { type: "box", min: [0.09, 0, 0], max: [0.19, 0.1, 0.1] };
+const union: IAutoMovieSolidCombination.IUnion = {
   type: "union", children: [{ type: "operand", name: "a" }, { type: "operand", name: "b" }],
 };
-const request: Solid = {
+const request: IAutoMovieSolidCombination = {
   operands: { a, b }, term: union, deviation: 0.00001, single: true, wall: { thickness: 0.006 },
 };
 

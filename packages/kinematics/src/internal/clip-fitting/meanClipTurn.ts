@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryRotationOperations,
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -26,17 +26,17 @@ export function meanClipTurn(
   const first: IAutoMovieVector3 = vectors[0]!;
   const sum: IAutoMovieVector3 = vectors.reduce<IAutoMovieVector3>(
     (whole, vector, index) => {
-      const length: number = V.length(vector);
+      const length: number = AutoMovieGeometryVector3.length(vector);
       const back: IAutoMovieVector3 = length > 0
-        ? V.scale(vector, 1 - (2 * Math.PI) / length)
+        ? AutoMovieGeometryVector3.scale(vector, 1 - (2 * Math.PI) / length)
         : vector;
-      return V.addScaled(
+      return AutoMovieGeometryVector3.addScaled(
         whole,
-        V.distance(back, first) < V.distance(vector, first) ? back : vector,
+        AutoMovieGeometryVector3.distance(back, first) < AutoMovieGeometryVector3.distance(vector, first) ? back : vector,
         weights[index]!,
       );
     },
     { x: 0, y: 0, z: 0 },
   );
-  return { x: M.degrees(sum.x), y: M.degrees(sum.y), z: M.degrees(sum.z) };
+  return { x: AutoMovieGeometryMath.degrees(sum.x), y: AutoMovieGeometryMath.degrees(sum.y), z: AutoMovieGeometryMath.degrees(sum.z) };
 }

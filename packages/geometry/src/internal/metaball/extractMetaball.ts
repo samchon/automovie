@@ -11,12 +11,15 @@ import { weldDistance } from "../mesh-topology/weldDistance";
 import { upperSum } from "../shape-separation/upperSum";
 import type { IMetaballCorner } from "./IMetaballCorner";
 import type { IMetaballFrontier } from "./IMetaballFrontier";
+import type { IMetaballReach } from "./IMetaballReach";
 import type { IMetaballSupport } from "./IMetaballSupport";
 import { boundMetaball } from "./boundMetaball";
 import { certifyMetaballCell } from "./certifyMetaballCell";
 import { evaluateMetaball } from "./evaluateMetaball";
 import { inspectMetaballMesh } from "./inspectMetaballMesh";
+import { inspectMetaballPatch } from "./inspectMetaballPatch";
 import { marchMetaballCell } from "./marchMetaballCell";
+import { measureMetaballReach } from "./measureMetaballReach";
 import { narrowMetaball } from "./narrowMetaball";
 import { orientMetaballFace } from "./orientMetaballFace";
 import { outsideMetaballLevel } from "./outsideMetaballLevel";
@@ -47,6 +50,7 @@ export function extractMetaball(
     maxVertices = Infinity,
     maxTriangles = Infinity,
     maxBytes = Infinity,
+    retain = true,
   } = options;
   if (spacing <= 0) throw new RangeError("Metaball spacing must be positive.");
   if (maxDensityError < 0)
@@ -65,7 +69,7 @@ export function extractMetaball(
     maxTriangles === Infinity &&
     maxBytes === Infinity;
   const recordFrontier: boolean =
-    unboundedBudgets && frontier?.onStore !== undefined;
+    retain && unboundedBudgets && frontier?.onStore !== undefined;
 
   const positions: number[] = [];
   const normals: number[] = [];
@@ -85,7 +89,6 @@ export function extractMetaball(
   let densityErrorBound: number = 0;
   let unresolved: number = 0;
   let meshComplete: boolean = true;
-  let aborted: boolean = false;
   let activeCellNode: IAutoMovieMeshQueryHierarchy<IMetaballSupport> = root;
   let recordingTile: IRecordingTile | null = null;
   // The normalized distance, cubic and subtraction can move a regular
@@ -123,7 +126,6 @@ export function extractMetaball(
     type: AutoMovieGeometryMetaball.IError["type"],
     message: string,
   ): never {
-    aborted = true;
     report(type, message);
     throw stop;
   }
@@ -174,6 +176,11 @@ export function extractMetaball(
     chargeInterval();
     return boundMetaball(node, low, high, segment, reached);
   }
+  /** Refuse an edit where a first extraction would, whose map holds every vertex. */
+  function limitVertices(count: number): void {
+    if (count > MAP_ENTRIES)
+      abort("budget", `The surface needs more vertices than the ${MAP_ENTRIES} that one map holds.`);
+  }
   function vertex(a: IMetaballCorner, b: IMetaballCorner): number | null {
     // All simplex edges have componentwise comparable endpoints. Three
     // difference bits distinguish the seven outgoing edges from the point.
@@ -201,6 +208,7 @@ export function extractMetaball(
     const id: number = positions.length / 3;
     if (id >= maxVertices || positions.length > 0xffff_ffff - 3)
       abort("budget", `The surface needs more vertices than maxVertices, ${maxVertices}, or one position buffer holds.`);
+    limitVertices(id + 1);
     reserve(512);
     const p: AutoMovieVector3Tuple = [...(atCorner ? near : lo).point];
     if (!atCorner) {
@@ -306,9 +314,8 @@ export function extractMetaball(
     const tilesX: number = Math.ceil(size[0]! / 8);
     const tilesY: number = Math.ceil(size[1]! / 8);
     const tilesZ: number = Math.ceil(size[2]! / 8);
-    const safeTileIds: boolean =
-      tilesX <= Number.MAX_SAFE_INTEGER / Math.max(1, tilesY) &&
-      tilesX * tilesY <= Number.MAX_SAFE_INTEGER / Math.max(1, tilesZ);
+    // The bound on point IDs above also keeps every tile number exact.
+    const tileCount: number = tilesX * tilesY * tilesZ;
     const allHaveIds: boolean = supports.every((s) => s.id !== undefined);
     const nextDfsOrder: readonly string[] =
       (recordFrontier || frontier?.previous !== undefined) && allHaveIds
@@ -320,7 +327,6 @@ export function extractMetaball(
     const canReuseFrontier: boolean =
       prev !== undefined &&
       prev.complete &&
-      safeTileIds &&
       unboundedBudgets &&
       allHaveIds &&
       prev.spacing === spacing &&
@@ -340,17 +346,12 @@ export function extractMetaball(
     const dirtyBoxes: readonly IBox3[] = canReuseFrontier
       ? diffSupportBoxes(prev!.supports, supports)
       : [];
+    const touchedTiles = (
+      boxes: readonly IBox3[], limit: number, margin: number = 0,
+    ): Set<number> | null =>
+      collectTileIndices(boxes, anchor, start, size, spacing, [tilesX, tilesY, tilesZ], limit, margin);
     const dirtyTileSet: Set<number> | null = canReuseFrontier
-      ? collectDirtyTileIndices(
-          dirtyBoxes,
-          anchor,
-          start,
-          size,
-          spacing,
-          tilesX,
-          tilesY,
-          tilesZ,
-        )
+      ? touchedTiles(dirtyBoxes, MAP_ENTRIES)
       : null;
     // Guard V8 lattice MAP_ENTRIES conservatively across successive incremental edits.
     const dirtyCornerUpperBound: number =
@@ -444,7 +445,6 @@ export function extractMetaball(
         const before: number = indices.length;
         if (meshComplete && !marchMetaballCell(corners, mask, vertex, face)) {
           meshComplete = false;
-          if (recordingTile !== null) recordingTile.meshComplete = false;
           report(
             "unresolved",
             "An interpolated crossing has no surface normal.",
@@ -522,186 +522,234 @@ export function extractMetaball(
     }
     checked.clear();
     const shouldStore: boolean =
-      recordFrontier && safeTileIds && allHaveIds && !peakReported;
-    const nextTiles: Map<number, IMetaballFrontier.ITile> | null = shouldStore
-      ? new Map()
-      : null;
-    const recordingByTile: Map<number, IRecordingTile> | null = shouldStore
-      ? new Map()
-      : null;
+      recordFrontier && allHaveIds && !peakReported;
+    const nextTiles: Map<number, IMetaballFrontier.ITile> = new Map();
+    const vertexStarts: number[] = [];
+    const faceStarts: number[] = [];
+    let overflowed: boolean = false;
+    /** Retain a tile that assembled its part of the mesh from the given vertex and face on. */
+    function keepTile(
+      tileIndex: number, tile: IMetaballFrontier.ITile, firstVertex: number, firstFace: number,
+    ): void {
+      if (!shouldStore) return;
+      if (nextTiles.size >= MAP_ENTRIES) {
+        overflowed = true;
+        return;
+      }
+      nextTiles.set(tileIndex, tile);
+      vertexStarts.push(firstVertex);
+      faceStarts.push(firstFace);
+    }
     // Eight-cell tiles only accelerate empty-space rejection. All cells use
     // the same integer lattice and the same edge map across tile boundaries.
-    if (useFrontier && dirtyTileSet !== null) {
-      // Sparse merge: visit only retained active tiles and dirty tiles in canonical (tz, ty, tx) order.
-      const candidates: number[] = Array.from(dirtyTileSet);
-      for (const activeIndex of prev!.tiles.keys()) {
-        if (!dirtyTileSet.has(activeIndex)) candidates.push(activeIndex);
-      }
-      candidates.sort((a, b) => a - b);
-      const strideZ: number = tilesX * tilesY;
-      for (const tileIndex of candidates) {
-        if (!dirtyTileSet.has(tileIndex)) {
-          const reused: IMetaballFrontier.ITile | undefined = prev!.tiles.get(tileIndex);
-          if (reused !== undefined) {
-            if (nextTiles !== null && nextTiles.size < MAP_ENTRIES)
-              nextTiles.set(tileIndex, reused);
-            const localToGlobal: number[] = new Array<number>(reused.vertices.length);
-            for (let vi: number = 0; vi < reused.vertices.length; ++vi) {
-              const v: IMetaballFrontier.IVertex = reused.vertices[vi]!;
-              let globalId: number | undefined = edges.get(v.key);
-              if (globalId === undefined) {
-                globalId = positions.length / 3;
-                positions.push(v.pos[0], v.pos[1], v.pos[2]);
-                normals.push(v.normal[0], v.normal[1], v.normal[2]);
-                if (shouldStore) vertexKeys.push(v.key);
-                edges.set(v.key, globalId);
-              }
-              localToGlobal[vi] = globalId;
-            }
-            for (const [a, b, c] of reused.triangles) {
-              indices.push(localToGlobal[a]!, localToGlobal[b]!, localToGlobal[c]!);
-            }
-            densityErrorBound = Math.max(densityErrorBound, reused.densityErrorBound);
-            unresolved += reused.unresolved;
-            if (!reused.meshComplete) {
-              meshComplete = false;
-              report(
-                "unresolved",
-                "An interpolated crossing has no surface normal.",
-              );
-            }
+    function visitTile(tileIndex: number): void {
+      const tx: number = tileIndex % tilesX;
+      const ty: number = Math.floor(tileIndex / tilesX) % tilesY;
+      const tz: number = Math.floor(tileIndex / (tilesX * tilesY));
+      const x: number = tx * 8;
+      const y: number = ty * 8;
+      const z: number = tz * 8;
+      const ex: number = Math.min(size[0]!, x + 8);
+      const ey: number = Math.min(size[1]!, y + 8);
+      const ez: number = Math.min(size[2]!, z + 8);
+      const low: AutoMovieVector3Tuple = point(x, y, z);
+      const high: AutoMovieVector3Tuple = point(ex, ey, ez);
+      frontier?.onTileEvaluated?.(tx, ty, tz);
+      chargeInterval();
+      const interval: [number, number] = [0, 0];
+      const tile: IAutoMovieMeshQueryHierarchy<IMetaballSupport> | null =
+        narrowMetaball(root, low, high, interval);
+      const [min, max] = interval;
+      if (tile === null || min > 1 || max < 1) return;
+      const record: IRecordingTile | null = shouldStore
+        ? {
+            vertices: [],
+            vertexMap: new Map(),
+            triangles: [],
+            densityErrorBound: 0,
+            unresolved: 0,
           }
+        : null;
+      const firstVertex: number = positions.length / 3;
+      const firstFace: number = indices.length / 3;
+      recordingTile = record;
+      for (let k: number = z; k < ez; ++k)
+        for (let j: number = y; j < ey; ++j)
+          for (let i: number = x; i < ex; ++i)
+            cell(i, j, k, tile);
+      recordingTile = null;
+      if (record !== null)
+        keepTile(tileIndex, {
+          vertices: record.vertices,
+          triangles: record.triangles,
+          densityErrorBound: record.densityErrorBound,
+          unresolved: record.unresolved,
+        }, firstVertex, firstFace);
+    }
+    // An edit renumbers the vertices of the retained mesh. Only a tile that
+    // touches a changed one can share a vertex with it, so only there are
+    // vertices matched by their edge. Every other vertex is still introduced
+    // by the same tile and keeps its place in that tile's run.
+    const kept: IMetaballFrontier.IMesh | null = useFrontier ? prev!.mesh : null;
+    const moved: Uint32Array = new Uint32Array(kept === null ? 0 : kept.keys.length);
+    /** Add a retained tile that touches a changed one. */
+    function matchTile(ordinal: number, reused: IMetaballFrontier.ITile): void {
+      // The vertices that the tile introduced before come in ascending order.
+      let own: number = kept!.vertexStarts[ordinal]!;
+      const ownEnd: number = kept!.vertexStarts[ordinal + 1]!;
+      const localToGlobal: number[] = new Array<number>(reused.vertices.length);
+      for (let vi: number = 0; vi < reused.vertices.length; ++vi) {
+        const v: IMetaballFrontier.IVertex = reused.vertices[vi]!;
+        let globalId: number | undefined = edges.get(v.key);
+        if (globalId === undefined) {
+          globalId = positions.length / 3;
+          limitVertices(globalId + 1);
+          positions.push(v.pos[0], v.pos[1], v.pos[2]);
+          normals.push(v.normal[0], v.normal[1], v.normal[2]);
+          if (recordFrontier) vertexKeys.push(v.key);
+          edges.set(v.key, globalId);
+        }
+        localToGlobal[vi] = globalId;
+        if (own < ownEnd && kept!.keys[own] === v.key) moved[own++] = globalId;
+      }
+      for (const [a, b, c] of reused.triangles)
+        indices.push(localToGlobal[a]!, localToGlobal[b]!, localToGlobal[c]!);
+    }
+    /** Copy a tile away from every changed one. Tiles that touch a changed one may ask for its vertices. */
+    function copyTile(ordinal: number, asked: boolean): void {
+      const { vertexStarts: runs, faceStarts: faceRuns, keys } = kept!;
+      const from: number = runs[ordinal]!;
+      const end: number = runs[ordinal + 1]!;
+      const shift: number = positions.length / 3 - from;
+      limitVertices(end + shift);
+      for (let v: number = from; v < end; ++v) {
+        moved[v] = v + shift;
+        if (recordFrontier) vertexKeys.push(keys[v]!);
+        if (asked) edges.set(keys[v]!, v + shift);
+      }
+      for (let i: number = 3 * from; i < 3 * end; ++i) {
+        positions.push(kept!.positions[i]!);
+        normals.push(kept!.normals[i]!);
+      }
+      const last: number = 3 * faceRuns[ordinal + 1]!;
+      for (let i: number = 3 * faceRuns[ordinal]!; i < last; ++i)
+        indices.push(moved[kept!.indices[i]!]!);
+    }
+    // What the changed tiles and those that touch them hold, for the inspection.
+    const nearFaces: [number, number][] = [];
+    const nearVertices: [number, number][] = [];
+    const changed: Set<number> = new Set();
+    let isLocal: boolean = false;
+    if (useFrontier) {
+      const dirty: number[] = Array.from(dirtyTileSet!).sort((a, b) => a - b);
+      // Naming more tiles than the mesh has vertices costs more than matching all of these.
+      const limit: number = Math.min(MAP_ENTRIES, kept!.keys.length);
+      const touching: Set<number> | null = touchedTiles(dirtyBoxes, limit, 1);
+      const beyond: Set<number> | null = touchedTiles(dirtyBoxes, limit, 2);
+      isLocal = touching !== null && beyond !== null;
+      const gather = (add: () => void): void => {
+        const vertex: number = positions.length / 3;
+        const face: number = indices.length / 3;
+        add();
+        nearVertices.push([vertex, positions.length / 3]);
+        nearFaces.push([face, indices.length / 3]);
+      };
+      const revisit = (tileIndex: number): void => {
+        const from: number = indices.length;
+        gather(() => visitTile(tileIndex));
+        for (let i: number = from; i < indices.length; ++i) changed.add(indices[i]!);
+      };
+      // Retained and changed tiles keep the order of a complete visit.
+      let next: number = 0;
+      let ordinal: number = -1;
+      for (const [tileIndex, reused] of prev!.tiles) {
+        ++ordinal;
+        while (next < dirty.length && dirty[next]! < tileIndex) revisit(dirty[next++]!);
+        if (dirty[next] === tileIndex) {
+          revisit(dirty[next++]!);
           continue;
         }
-        const tz: number = Math.floor(tileIndex / strideZ);
-        const rem: number = tileIndex - tz * strideZ;
-        const ty: number = Math.floor(rem / tilesX);
-        const tx: number = rem - ty * tilesX;
-        const x: number = tx * 8;
-        const y: number = ty * 8;
-        const z: number = tz * 8;
-        const ex: number = Math.min(size[0]!, x + 8);
-        const ey: number = Math.min(size[1]!, y + 8);
-        const ez: number = Math.min(size[2]!, z + 8);
-        const low: AutoMovieVector3Tuple = point(x, y, z);
-        const high: AutoMovieVector3Tuple = point(ex, ey, ez);
-        frontier?.onTileEvaluated?.(tx, ty, tz);
-        chargeInterval();
-        const interval: [number, number] = [0, 0];
-        const tile: IAutoMovieMeshQueryHierarchy<IMetaballSupport> | null =
-          narrowMetaball(root, low, high, interval);
-        const [min, max] = interval;
-        if (tile === null || min > 1 || max < 1) continue;
-        const tileRec: IRecordingTile | null = shouldStore
-          ? {
-              vertices: [],
-              vertexMap: new Map(),
-              triangles: [],
-              densityErrorBound: 0,
-              unresolved: 0,
-              meshComplete: true,
-            }
-          : null;
-        recordingTile = tileRec;
-        for (let k: number = z; k < ez; ++k)
-          for (let j: number = y; j < ey; ++j)
-            for (let i: number = x; i < ex; ++i)
-              cell(i, j, k, tile);
-        recordingTile = null;
-        if (tileRec !== null && recordingByTile !== null)
-          recordingByTile.set(tileIndex, tileRec);
+        densityErrorBound = Math.max(densityErrorBound, reused.densityErrorBound);
+        unresolved += reused.unresolved;
+        // After a failed crossing no mesh is delivered, only what later cells hide is counted.
+        if (!meshComplete) continue;
+        const firstVertex: number = positions.length / 3;
+        const firstFace: number = indices.length / 3;
+        if (!isLocal || touching!.has(tileIndex)) gather(() => matchTile(ordinal, reused));
+        else copyTile(ordinal, beyond!.has(tileIndex));
+        keepTile(tileIndex, reused, firstVertex, firstFace);
       }
-    } else {
-      let tileIndex: number = 0;
-      for (let tz: number = 0; tz < tilesZ; ++tz) {
-        const z: number = tz * 8;
-        for (let ty: number = 0; ty < tilesY; ++ty) {
-          const y: number = ty * 8;
-          for (let tx: number = 0; tx < tilesX; ++tx) {
-            const x: number = tx * 8;
-            const currentTileIndex: number = tileIndex++;
-            const ex: number = Math.min(size[0]!, x + 8);
-            const ey: number = Math.min(size[1]!, y + 8);
-            const ez: number = Math.min(size[2]!, z + 8);
-            const low: AutoMovieVector3Tuple = point(x, y, z);
-            const high: AutoMovieVector3Tuple = point(ex, ey, ez);
-            frontier?.onTileEvaluated?.(tx, ty, tz);
-            chargeInterval();
-            const interval: [number, number] = [0, 0];
-            const tile: IAutoMovieMeshQueryHierarchy<IMetaballSupport> | null =
-              narrowMetaball(root, low, high, interval);
-            const [min, max] = interval;
-            if (tile === null || min > 1 || max < 1) {
-              continue;
-            }
-            const tileRec: IRecordingTile | null = shouldStore
-              ? {
-                  vertices: [],
-                  vertexMap: new Map(),
-                  triangles: [],
-                  densityErrorBound: 0,
-                  unresolved: 0,
-                  meshComplete: true,
-                }
-              : null;
-            recordingTile = tileRec;
-            for (let k: number = z; k < ez; ++k)
-              for (let j: number = y; j < ey; ++j)
-                for (let i: number = x; i < ex; ++i)
-                  cell(i, j, k, tile);
-            recordingTile = null;
-            if (tileRec !== null && recordingByTile !== null)
-              recordingByTile.set(currentTileIndex, tileRec);
-          }
+      while (next < dirty.length) revisit(dirty[next++]!);
+      // A vertex that only lost faces stays in a tile beside the changed one.
+      for (const tileIndex of dirty)
+        for (const { key } of prev!.tiles.get(tileIndex)?.vertices ?? []) {
+          const id: number | undefined = edges.get(key);
+          if (id !== undefined) changed.add(id);
         }
-      }
+    } else {
+      // The density is zero in a tile outside every support box.
+      const touched: Set<number> | null =
+        touchedTiles(supports, Math.min(tileCount, MAP_ENTRIES));
+      if (touched === null)
+        for (let tileIndex: number = 0; tileIndex < tileCount; ++tileIndex) visitTile(tileIndex);
+      else
+        for (const tileIndex of Array.from(touched).sort((a, b) => a - b)) visitTile(tileIndex);
     }
+    // Without a changed tile the mesh is the one that passed before.
+    const isSame: boolean = useFrontier && dirtyTileSet!.size === 0;
+    const inspected: { simple: IMetaballReach | null } = { simple: isSame ? kept!.simple : null };
     if (meshComplete && indices.length) {
-      const defect: string | null = inspectMetaballMesh(mesh);
-      if (defect) abort("invalid-mesh", defect);
+      if (!isSame && !inspectEdit()) {
+        const defect: string | null = inspectMetaballMesh(
+          mesh,
+          recordFrontier
+            ? () => {
+                inspected.simple = measureMetaballReach(positions, indices);
+              }
+            : undefined,
+        );
+        if (defect) abort("invalid-mesh", defect);
+      }
       output = mesh;
     }
-    // Publish a reusable frontier only after full extraction and mesh validation succeed.
-    if (
-      shouldStore &&
-      nextTiles !== null &&
-      recordingByTile !== null &&
-      meshComplete &&
-      !aborted &&
-      !peakReported
-    ) {
-      let overflowed: boolean = false;
-      for (const [idx, rec] of recordingByTile) {
-        if (nextTiles.size >= MAP_ENTRIES) {
-          overflowed = true;
-          break;
-        }
-        nextTiles.set(idx, {
-          vertices: rec.vertices,
-          triangles: rec.triangles,
-          densityErrorBound: rec.densityErrorBound,
-          unresolved: rec.unresolved,
-          meshComplete: rec.meshComplete,
-        });
-      }
-      if (!overflowed) {
-        frontier!.onStore!({
-          spacing,
-          anchor,
-          start: [start[0]!, start[1]!, start[2]!],
-          size: [size[0]!, size[1]!, size[2]!],
-          multiSupport: supports.length > 1,
-          supports: supports.slice(),
-          dfsOrder: nextDfsOrder,
-          tiles: nextTiles,
-          cornerCount: useFrontier
-            ? prev!.cornerCount + lattice.size
-            : lattice.size,
-          peaks: nextPeaks,
-          complete: true,
-        });
-      }
+    /** Prove the edited mesh sound from what lies beside the changed tiles. */
+    function inspectEdit(): boolean {
+      const before: IMetaballReach | null = isLocal ? kept!.simple : null;
+      if (before === null) return false;
+      const reach: IMetaballReach = measureMetaballReach(positions, indices);
+      if (!inspectMetaballPatch({
+        positions, indices, reach, before, spacing, faces: nearFaces, vertices: nearVertices, changed,
+      })) return false;
+      inspected.simple = reach;
+      return true;
     }
+    // Publish a reusable frontier only after full extraction and mesh validation succeed.
+    if (shouldStore && meshComplete && !overflowed)
+      frontier!.onStore!({
+        spacing,
+        anchor,
+        start: [start[0]!, start[1]!, start[2]!],
+        size: [size[0]!, size[1]!, size[2]!],
+        multiSupport: supports.length > 1,
+        supports: supports.slice(),
+        dfsOrder: nextDfsOrder,
+        tiles: nextTiles,
+        // The caller may write to the delivered arrays.
+        mesh: isSame ? kept! : {
+          positions: Float64Array.from(positions),
+          normals: Float64Array.from(normals),
+          indices: Uint32Array.from(indices),
+          keys: Float64Array.from(vertexKeys),
+          vertexStarts: Uint32Array.from([...vertexStarts, positions.length / 3]),
+          faceStarts: Uint32Array.from([...faceStarts, indices.length / 3]),
+          simple: inspected.simple,
+        },
+        cornerCount: useFrontier
+          ? prev!.cornerCount + lattice.size
+          : lattice.size,
+        peaks: nextPeaks,
+        complete: true,
+      });
   } catch (error) {
     if (error !== stop) throw error;
   }
@@ -726,13 +774,9 @@ interface IRecordingTile {
   readonly triangles: (readonly [number, number, number])[];
   densityErrorBound: number;
   unresolved: number;
-  meshComplete: boolean;
 }
 
-interface IBox3 {
-  readonly low: readonly [number, number, number];
-  readonly high: readonly [number, number, number];
-}
+type IBox3 = Pick<IMetaballSupport, "low" | "high">;
 
 function diffSupportBoxes(
   before: readonly IMetaballSupport[],
@@ -746,7 +790,7 @@ function diffSupportBoxes(
   for (const [id, oldSup] of prevById) {
     const newSup: IMetaballSupport | undefined = nextById.get(id);
     if (!newSup) {
-      dirty.push(boxOfSupport(oldSup));
+      dirty.push(oldSup);
     } else if (
       oldSup.radius !== newSup.radius ||
       oldSup.strength !== newSup.strength ||
@@ -754,20 +798,13 @@ function diffSupportBoxes(
       !Object.is(oldSup.centre[1], newSup.centre[1]) ||
       !Object.is(oldSup.centre[2], newSup.centre[2])
     ) {
-      dirty.push(boxOfSupport(oldSup), boxOfSupport(newSup));
+      dirty.push(oldSup, newSup);
     }
   }
   for (const [id, newSup] of nextById) {
-    if (!prevById.has(id)) dirty.push(boxOfSupport(newSup));
+    if (!prevById.has(id)) dirty.push(newSup);
   }
   return dirty;
-}
-
-function boxOfSupport(support: IMetaballSupport): IBox3 {
-  return {
-    low: [support.low[0]!, support.low[1]!, support.low[2]!],
-    high: [support.high[0]!, support.high[1]!, support.high[2]!],
-  };
 }
 
 function pointInAnyBox(
@@ -776,12 +813,12 @@ function pointInAnyBox(
 ): boolean {
   for (const b of boxes) {
     if (
-      p[0]! >= b.low[0] &&
-      p[0]! <= b.high[0] &&
-      p[1]! >= b.low[1] &&
-      p[1]! <= b.high[1] &&
-      p[2]! >= b.low[2] &&
-      p[2]! <= b.high[2]
+      p[0]! >= b.low[0]! &&
+      p[0]! <= b.high[0]! &&
+      p[1]! >= b.low[1]! &&
+      p[1]! <= b.high[1]! &&
+      p[2]! >= b.low[2]! &&
+      p[2]! <= b.high[2]!
     ) {
       return true;
     }
@@ -789,18 +826,24 @@ function pointInAnyBox(
   return false;
 }
 
-function collectDirtyTileIndices(
+/**
+ * Tiles that the boxes touch, or null when the boxes together count as many as the limit.
+ *
+ * @param margin Further tiles to take on every side of a box.
+ */
+function collectTileIndices(
   boxes: readonly IBox3[],
   anchor: readonly [number, number, number],
   start: readonly number[],
   size: readonly number[],
   spacing: number,
-  tilesX: number,
-  tilesY: number,
-  tilesZ: number,
-): Set<number> {
+  [tilesX, tilesY, tilesZ]: readonly [number, number, number],
+  limit: number,
+  margin: number,
+): Set<number> | null {
   const out: Set<number> = new Set();
   const strideZ: number = tilesX * tilesY;
+  let visits: number = 0;
   // Compare the rounded endpoints used by point(). Both tiles own
   // a shared face, even if several endpoints round to the same value.
   function edge(axis: number, tiles: number, value: number, last: boolean): number {
@@ -816,12 +859,14 @@ function collectDirtyTileIndices(
     return last ? low - 1 : low;
   }
   for (const b of boxes) {
-    const tx0: number = edge(0, tilesX, b.low[0], false);
-    const ty0: number = edge(1, tilesY, b.low[1], false);
-    const tz0: number = edge(2, tilesZ, b.low[2], false);
-    const tx1: number = edge(0, tilesX, b.high[0], true);
-    const ty1: number = edge(1, tilesY, b.high[1], true);
-    const tz1: number = edge(2, tilesZ, b.high[2], true);
+    const tx0: number = Math.max(0, edge(0, tilesX, b.low[0]!, false) - margin);
+    const ty0: number = Math.max(0, edge(1, tilesY, b.low[1]!, false) - margin);
+    const tz0: number = Math.max(0, edge(2, tilesZ, b.low[2]!, false) - margin);
+    const tx1: number = Math.min(tilesX - 1, edge(0, tilesX, b.high[0]!, true) + margin);
+    const ty1: number = Math.min(tilesY - 1, edge(1, tilesY, b.high[1]!, true) + margin);
+    const tz1: number = Math.min(tilesZ - 1, edge(2, tilesZ, b.high[2]!, true) + margin);
+    visits += (tx1 - tx0 + 1) * (ty1 - ty0 + 1) * (tz1 - tz0 + 1);
+    if (visits >= limit) return null;
     for (let tz: number = tz0; tz <= tz1; ++tz)
       for (let ty: number = ty0; ty <= ty1; ++ty)
         for (let tx: number = tx0; tx <= tx1; ++tx)

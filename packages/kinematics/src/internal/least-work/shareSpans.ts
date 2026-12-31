@@ -124,14 +124,15 @@ export function shareSpans(
       Object.is(before.start + (b - after.start) / pace, a);
     const source = first.problem.span;
     const target = view.problem.span;
-    if (!(pace > 0 && Number.isFinite(pace)) ||
-      !Object.is(before.start + later, after.start) || !Object.is(after.start - later, before.start) ||
-      !matches(before.end, after.end) ||
-      !matches(source.violated.start, target.violated.start) ||
-      !matches(source.violated.end, target.violated.end) ||
-      source.seconds.length !== target.seconds.length ||
-      !source.seconds.every((second, i) => matches(second, target.seconds[i]!)))
-      return { type: "own" };
+    // The ratio of two spans can overflow.
+    const reversible: boolean = pace > 0 && pace < Infinity &&
+      Object.is(before.start + later, after.start) && Object.is(after.start - later, before.start) &&
+      matches(before.end, after.end) &&
+      matches(source.violated.start, target.violated.start) &&
+      matches(source.violated.end, target.violated.end) &&
+      source.seconds.length === target.seconds.length &&
+      source.seconds.every((second, i) => matches(second, target.seconds[i]!));
+    if (!reversible) return { type: "own" };
     return {
       type: "copy",
       span,

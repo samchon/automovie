@@ -4,13 +4,13 @@ import { test } from "vitest";
 import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
 import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
-import { AutoMovieArchetypeMyriapod as Myriapod } from "./AutoMovieArchetypeMyriapod";
+import { AutoMovieArchetypeMyriapod } from "./AutoMovieArchetypeMyriapod";
 
 for (const segments of [12, 8])
   test(`Myriapod draws detailed plates on its ${segments} segments without changing physical parts`, () => {
-    const myriapod = Myriapod.part({
-      length: Myriapod.REFERENCE.length,
-      massKg: Myriapod.REFERENCE.mass,
+    const myriapod = AutoMovieArchetypeMyriapod.part({
+      length: AutoMovieArchetypeMyriapod.REFERENCE.length,
+      massKg: AutoMovieArchetypeMyriapod.REFERENCE.mass,
       segments,
       bend: 60,
     });
@@ -24,11 +24,11 @@ for (const segments of [12, 8])
     try {
       const tail = fixture.port("myriapod", "tail").at;
       assert.ok(
-        Math.abs(tail[2] + Myriapod.REFERENCE.length) <= 1e-9,
-        `tail at ${tail[2]} vs -${Myriapod.REFERENCE.length}`,
+        Math.abs(tail[2] + AutoMovieArchetypeMyriapod.REFERENCE.length) <= 1e-9,
+        `tail at ${tail[2]} vs -${AutoMovieArchetypeMyriapod.REFERENCE.length}`,
       );
       assert.ok(
-        Math.abs(fixture.weigh("myriapod").mass - Myriapod.REFERENCE.mass) <= 1e-9,
+        Math.abs(fixture.weigh("myriapod").mass - AutoMovieArchetypeMyriapod.REFERENCE.mass) <= 1e-9,
         "mass",
       );
     } finally {

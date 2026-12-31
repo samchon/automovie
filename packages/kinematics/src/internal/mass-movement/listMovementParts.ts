@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IMovementPart } from "../least-work/IMovementPart";
-import { changesDuringFrom } from "./changesDuring";
+import { changesDuringFrom } from "./changesDuringFrom";
 import { selectMovement } from "./selectMovement";
 
 /**

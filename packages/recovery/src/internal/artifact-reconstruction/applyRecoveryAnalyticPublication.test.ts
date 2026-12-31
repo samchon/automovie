@@ -8,14 +8,14 @@ import type {
   IAutoMovieRecoveryInputHashes,
 } from "../contracts";
 
-import { recoveryPrismOracle as prism } from "../test/recovery/recoveryPrismOracle";
+import { recoveryPrismOracle } from "../test/recovery/recoveryPrismOracle";
 import { applyRecoveryAnalyticPublication } from "./applyRecoveryAnalyticPublication";
 
 describe("applyRecoveryAnalyticPublication", (): void => {
   const hashes: IAutoMovieRecoveryInputHashes = { curveBundleSha256: "a".repeat(64), continuationSha256: "b".repeat(64) };
   /** The saved square at station 0 republished on a normalized phase, its controls unchanged. */
   function normalized(): IAutoMovieCubicBezierCurve64 {
-    const [section] = prism.makeInput(false).loft.sections;
+    const [section] = recoveryPrismOracle.makeInput(false).loft.sections;
     const [loop] = section.loops;
     return { ...loop.curve, phaseUnit: "normalized", phaseIntervals: [0.25, 0.25, 0.25, 0.25] };
   }
@@ -24,7 +24,7 @@ describe("applyRecoveryAnalyticPublication", (): void => {
   }
 
   test("replaces only the named saved curve and records its separate data estimate", (): void => {
-    const bundle: prism.Input = prism.makeInput(false);
+    const bundle: recoveryPrismOracle.Input = recoveryPrismOracle.makeInput(false);
     const override: IAutoMovieCubicBezierCurve64 = normalized();
     const applied = applyRecoveryAnalyticPublication(bundle, publication(override), hashes);
     assert.equal(applied.loft.sections[0].loops[0].curve, override);
@@ -41,7 +41,7 @@ describe("applyRecoveryAnalyticPublication", (): void => {
   });
 
   test("refuses a publication bound to other inputs or applied twice", (): void => {
-    const bundle: prism.Input = prism.makeInput(false);
+    const bundle: recoveryPrismOracle.Input = recoveryPrismOracle.makeInput(false);
     const once = applyRecoveryAnalyticPublication(bundle, publication(normalized()), hashes);
     for (const other of [
       { ...hashes, curveBundleSha256: "d".repeat(64) },
@@ -53,7 +53,7 @@ describe("applyRecoveryAnalyticPublication", (): void => {
   });
 
   test("keeps the original curve of an override with an unknown name, a millimetre phase or a torn end", (): void => {
-    const bundle: prism.Input = prism.makeInput(false);
+    const bundle: recoveryPrismOracle.Input = recoveryPrismOracle.makeInput(false);
     const leavesOut = (row: IAutoMovieCubicBezierCurve64, pattern: RegExp): void => {
       const applied = applyRecoveryAnalyticPublication(bundle, publication(row), hashes);
       assert.equal(applied.loft.sections[0].loops[0].curve, bundle.loft.sections[0].loops[0].curve);

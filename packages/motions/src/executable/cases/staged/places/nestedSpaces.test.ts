@@ -35,7 +35,7 @@ import { test } from "vitest";
 
 import { requireFixture } from "./requireFixture";
 import { AutoMovieArchetypePanel } from "@automovie/archetypes";
-import { AutoMovieArchetypePart as A } from "@automovie/archetypes";
+import { AutoMovieArchetypePart } from "@automovie/archetypes";
 import { AutoMovieArchetypeCoasterCar } from "@automovie/archetypes";
 
 const IDENTITY_QUAT: readonly [number, number, number, number] = [0, 0, 0, 1];
@@ -60,7 +60,7 @@ function block(
   depth: number,
   ports: IAutoMoviePartLeaf["ports"],
 ): IAutoMoviePartLeaf {
-  return A.leaf({
+  return AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width, height, depth },
       weight: { type: "density", kgPerM3: 500 },
@@ -80,7 +80,7 @@ function framelessDoubleOpening(
 ): IAutoMoviePartAssembly {
   const halfWidth: number = width / 2;
   const leafWidth: number = halfWidth - 0.005;
-  const installFrame = A.frame(
+  const installFrame = AutoMovieArchetypePart.frame(
     {
       mount: port(0, 0, 0, "base"),
       leftJamb: port(-halfWidth, height / 2, 0, "support"),
@@ -101,27 +101,27 @@ function framelessDoubleOpening(
   const rightLeaf: IAutoMoviePartLeaf = block(leafWidth, height, thickness, {
     hinge: port(leafWidth / 2, 0, 0, "base"),
   });
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "install",
     uses: {
-      install: A.use(installFrame),
-      leftLeaf: A.use(leftLeaf),
-      rightLeaf: A.use(rightLeaf),
+      install: AutoMovieArchetypePart.use(installFrame),
+      leftLeaf: AutoMovieArchetypePart.use(leftLeaf),
+      rightLeaf: AutoMovieArchetypePart.use(rightLeaf),
     },
     joins: {
-      leftSwing: A.hinge(
-        A.ref("install", "leftJamb"),
-        A.ref("leftLeaf", "hinge"),
+      leftSwing: AutoMovieArchetypePart.hinge(
+        AutoMovieArchetypePart.ref("install", "leftJamb"),
+        AutoMovieArchetypePart.ref("leftLeaf", "hinge"),
         [-90, 90],
       ),
-      rightSwing: A.hinge(
-        A.ref("install", "rightJamb"),
-        A.ref("rightLeaf", "hinge"),
+      rightSwing: AutoMovieArchetypePart.hinge(
+        AutoMovieArchetypePart.ref("install", "rightJamb"),
+        AutoMovieArchetypePart.ref("rightLeaf", "hinge"),
         [-90, 90],
       ),
     },
-    ports: { mount: A.ref("install", "mount") },
-    sites: { passage: A.ref("install", "passage") },
+    ports: { mount: AutoMovieArchetypePart.ref("install", "mount") },
+    sites: { passage: AutoMovieArchetypePart.ref("install", "passage") },
     controls: {
       leftSwing: { joint: "leftSwing" },
       rightSwing: { joint: "rightSwing" },
@@ -131,19 +131,19 @@ function framelessDoubleOpening(
 
 /** A housing whose flange turns without end about +Y, with its mount 0.04 m above the middle of the housing. */
 function serviceHub(): IAutoMoviePartModel {
-  return A.model(
+  return AutoMovieArchetypePart.model(
     "service-hub",
-    A.use(
-      A.assemble({
+    AutoMovieArchetypePart.use(
+      AutoMovieArchetypePart.assemble({
         base: "housing",
         uses: {
-          housing: A.use(
+          housing: AutoMovieArchetypePart.use(
             block(0.3, 0.04, 0.3, {
               foot: port(0, -0.02, 0, "base"),
               bearing: port(0, 0.02, 0, "support"),
             }),
           ),
-          flange: A.use(
+          flange: AutoMovieArchetypePart.use(
             block(0.12, 0.02, 0.12, {
               pivot: port(0, -0.01, 0, "base"),
               mount: port(0, 0.01, 0, "support"),
@@ -151,15 +151,15 @@ function serviceHub(): IAutoMoviePartModel {
           ),
         },
         joins: {
-          spin: A.hinge(
-            A.ref("housing", "bearing"),
-            A.ref("flange", "pivot"),
+          spin: AutoMovieArchetypePart.hinge(
+            AutoMovieArchetypePart.ref("housing", "bearing"),
+            AutoMovieArchetypePart.ref("flange", "pivot"),
             "endless",
           ),
         },
         ports: {
-          base: A.ref("housing", "foot"),
-          mount: A.ref("flange", "mount"),
+          base: AutoMovieArchetypePart.ref("housing", "foot"),
+          mount: AutoMovieArchetypePart.ref("flange", "mount"),
         },
         controls: { spin: { joint: "spin" } },
       }),
@@ -169,10 +169,10 @@ function serviceHub(): IAutoMoviePartModel {
 
 /** A 2 kg wheel about +Y whose seat is the middle of its lower face. */
 function detachableWheel(): IAutoMoviePartModel {
-  return A.model(
+  return AutoMovieArchetypePart.model(
     "detachable-wheel",
-    A.use(
-      A.leaf({
+    AutoMovieArchetypePart.use(
+      AutoMovieArchetypePart.leaf({
         element: {
           shape: {
             type: "tube",
@@ -266,9 +266,9 @@ test("declares nested spaces, frameless openings and timed port attachments", ()
     assert.equal(nclose(doorwayAnchor.frame.position.z, 2, 1e-9), true);
 
     // 2. Frameless two-leaf opening assembly and independent hub/wheel models register with distinct identities.
-    const doubleDoorModel: IAutoMoviePartModel = A.model(
+    const doubleDoorModel: IAutoMoviePartModel = AutoMovieArchetypePart.model(
       "frameless-double-door",
-      A.use(framelessDoubleOpening(1.2, 2.1, 0.04)),
+      AutoMovieArchetypePart.use(framelessDoubleOpening(1.2, 2.1, 0.04)),
     );
     const hubModel: IAutoMoviePartModel = serviceHub();
     const wheelModel: IAutoMoviePartModel = detachableWheel();
@@ -278,9 +278,9 @@ test("declares nested spaces, frameless openings and timed port attachments", ()
     assert.equal(
       requireFixture(
         compiler.update(
-          A.model(
+          AutoMovieArchetypePart.model(
             "frameless-double-door",
-            A.use(framelessDoubleOpening(1.2, 2.1, 0.04)),
+            AutoMovieArchetypePart.use(framelessDoubleOpening(1.2, 2.1, 0.04)),
           ),
         ),
       ),
@@ -289,9 +289,9 @@ test("declares nested spaces, frameless openings and timed port attachments", ()
     assert.equal(
       requireFixture(
         compiler.update(
-          A.model(
+          AutoMovieArchetypePart.model(
             "frameless-double-door",
-            A.use(framelessDoubleOpening(1.4, 2.1, 0.04)),
+            AutoMovieArchetypePart.use(framelessDoubleOpening(1.4, 2.1, 0.04)),
           ),
         ),
       ),
@@ -316,7 +316,7 @@ test("declares nested spaces, frameless openings and timed port attachments", ()
     };
     const opening: IAutoMoviePartOpening = {
       path: ["house", "ground", "doorway"],
-      use: A.use(doorRef),
+      use: AutoMovieArchetypePart.use(doorRef),
       mount: "mount",
       cut: [
         [-0.6, 0],
@@ -331,7 +331,7 @@ test("declares nested spaces, frameless openings and timed port attachments", ()
       id: "workshop-room",
       layout,
       places: [
-        { name: "benchHub", frame: frame(1.5, 0, 2), use: A.use(hubRef) },
+        { name: "benchHub", frame: frame(1.5, 0, 2), use: AutoMovieArchetypePart.use(hubRef) },
       ],
       openings: [opening],
     });
@@ -349,7 +349,7 @@ test("declares nested spaces, frameless openings and timed port attachments", ()
       // @ts-expect-error A space cannot occupy a part slot.
       const badPart: IAutoMoviePart = room;
       // @ts-expect-error AutoMovieArchetypePart.use accepts only IAutoMoviePart or a part-model reference.
-      A.use(room);
+      AutoMovieArchetypePart.use(room);
       void badPart;
     };
     void verifySpaceRejectedInPartSlot;
@@ -432,9 +432,9 @@ function passageArea(
 test("evaluates nested room opening passage polygons independently for west and east occurrences", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const doorModel: IAutoMoviePartModel = A.model(
+    const doorModel: IAutoMoviePartModel = AutoMovieArchetypePart.model(
       "frameless-double-door",
-      A.use(framelessDoubleOpening(1.2, 2.1, 0.04)),
+      AutoMovieArchetypePart.use(framelessDoubleOpening(1.2, 2.1, 0.04)),
     );
     requireFixture(compiler.parts.replace([doorModel]));
     const room: IAutoMoviePartSpace = AutoMovieEnvironmentSpace.compose({
@@ -515,7 +515,7 @@ test("attaches and releases the wheel on the hub interval while preserving spin 
         {
           name: "ceilingHub",
           frame: { xyz: [1.5, 2.5, 2], xyzw: [1, 0, 0, 0] },
-          use: A.use(hubRef),
+          use: AutoMovieArchetypePart.use(hubRef),
         },
       ],
     });
@@ -673,7 +673,7 @@ function userSlidingOpening(
     -Math.SQRT1_2,
     Math.SQRT1_2,
   ];
-  const install = A.frame(
+  const install = AutoMovieArchetypePart.frame(
     {
       mount: port(0, 0, 0, "base"),
       track: { frame: { xyz: [0, height / 2, 0], xyzw: railQuat }, accepts: "support" },
@@ -687,7 +687,7 @@ function userSlidingOpening(
       },
     },
   );
-  const leaf: IAutoMoviePartLeaf = A.leaf({
+  const leaf: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width, height, depth: thickness },
       material: "glass",
@@ -697,18 +697,18 @@ function userSlidingOpening(
       carrier: { frame: { xyz: [0, 0, 0], xyzw: railQuat }, accepts: "base" },
     },
   });
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "install",
-    uses: { install: A.use(install), leaf: A.use(leaf) },
+    uses: { install: AutoMovieArchetypePart.use(install), leaf: AutoMovieArchetypePart.use(leaf) },
     joins: {
-      open: A.slide(
-        A.ref("install", "track"),
-        A.ref("leaf", "carrier"),
+      open: AutoMovieArchetypePart.slide(
+        AutoMovieArchetypePart.ref("install", "track"),
+        AutoMovieArchetypePart.ref("leaf", "carrier"),
         [0, width],
       ),
     },
-    ports: { mount: A.ref("install", "mount") },
-    sites: { passage: A.ref("install", "passage") },
+    ports: { mount: AutoMovieArchetypePart.ref("install", "mount") },
+    sites: { passage: AutoMovieArchetypePart.ref("install", "passage") },
     controls: { open: { joint: "open" } },
   });
 }
@@ -718,16 +718,16 @@ function ceilingLamp(channelId: string): IAutoMoviePartAssembly {
   const lampBody: IAutoMoviePartLeaf = block(0.3, 0.08, 0.3, {
     mount: port(0, 0.04, 0, "base"),
   });
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "body",
-    uses: { body: A.use(lampBody) },
+    uses: { body: AutoMovieArchetypePart.use(lampBody) },
     joins: {},
-    ports: { mount: A.ref("body", "mount") },
+    ports: { mount: AutoMovieArchetypePart.ref("body", "mount") },
     controls: { dimmer: { channel: channelId } },
     lights: {
       [channelId]: {
         type: "point",
-        at: A.ref("body", "mount"),
+        at: AutoMovieArchetypePart.ref("body", "mount"),
         color: { r: 1, g: 0.96, b: 0.9, a: null, hex: null },
         intensity: 80,
         range: 8,
@@ -837,9 +837,9 @@ test("reuses an opening in independent rooms", () => {
   const compiler = new AutoMovieCompiler();
   try {
     // 1. Register one shared AC32 frameless two-leaf door and one user-provided slider.
-    const doubleDoorModel: IAutoMoviePartModel = A.model(
+    const doubleDoorModel: IAutoMoviePartModel = AutoMovieArchetypePart.model(
       "shared-two-leaf-door",
-      A.use(
+      AutoMovieArchetypePart.use(
         AutoMovieArchetypePanel.doubleSwing({
           openingWidth: 1.2,
           leafHeight: 1.4,
@@ -848,17 +848,17 @@ test("reuses an opening in independent rooms", () => {
         }),
       ),
     );
-    const sliderModel: IAutoMoviePartModel = A.model(
+    const sliderModel: IAutoMoviePartModel = AutoMovieArchetypePart.model(
       "user-slider",
-      A.use(userSlidingOpening(1.4, 2.1, 0.04)),
+      AutoMovieArchetypePart.use(userSlidingOpening(1.4, 2.1, 0.04)),
     );
-    const groundLampModel: IAutoMoviePartModel = A.model(
+    const groundLampModel: IAutoMoviePartModel = AutoMovieArchetypePart.model(
       "ground-lamp",
-      A.use(ceilingLamp("groundLight")),
+      AutoMovieArchetypePart.use(ceilingLamp("groundLight")),
     );
-    const upperLampModel: IAutoMoviePartModel = A.model(
+    const upperLampModel: IAutoMoviePartModel = AutoMovieArchetypePart.model(
       "upper-lamp",
-      A.use(ceilingLamp("upperLight")),
+      AutoMovieArchetypePart.use(ceilingLamp("upperLight")),
     );
     for (const model of [
       doubleDoorModel,
@@ -1201,24 +1201,24 @@ test("reuses an opening in independent rooms", () => {
 
 /** A flap in a wall that turns up about its upper edge, as of a serving hatch, metres. */
 function servingHatch(width: number, height: number): IAutoMoviePartAssembly {
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "install",
     uses: {
-      install: A.use(
-        A.frame(
+      install: AutoMovieArchetypePart.use(
+        AutoMovieArchetypePart.frame(
           { mount: port(0, 0, 0, "base"), lintel: { frame: { xyz: [0, height, 0], xyzw: [0, 0, -Math.SQRT1_2, Math.SQRT1_2] }, accepts: "support" } },
           { mouth: { frame: frame(0, 0, 0), surface: { type: "rectangle", width, depth: 0.04 }, width, height } },
         ),
       ),
-      flap: A.use(
+      flap: AutoMovieArchetypePart.use(
         block(width, height, 0.04, {
           edge: { frame: { xyz: [0, height / 2, 0], xyzw: [0, 0, -Math.SQRT1_2, Math.SQRT1_2] }, accepts: "base" },
         }),
       ),
     },
-    joins: { raise: A.hinge(A.ref("install", "lintel"), A.ref("flap", "edge"), [0, 90]) },
-    ports: { mount: A.ref("install", "mount") },
-    sites: { mouth: A.ref("install", "mouth") },
+    joins: { raise: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("install", "lintel"), AutoMovieArchetypePart.ref("flap", "edge"), [0, 90]) },
+    ports: { mount: AutoMovieArchetypePart.ref("install", "mount") },
+    sites: { mouth: AutoMovieArchetypePart.ref("install", "mouth") },
     controls: { raise: { joint: "raise" } },
   });
 }
@@ -1268,14 +1268,14 @@ test("binds an unlisted fill by its public names", () => {
       });
     const saloon: Fill = {
       type: "model",
-      model: A.use(framelessDoubleOpening(1.2, 2.1, 0.04)),
+      model: AutoMovieArchetypePart.use(framelessDoubleOpening(1.2, 2.1, 0.04)),
       aperture: "passage",
       joints: ["leftSwing", "rightSwing"],
       values: { leftSwing: 90, rightSwing: -90 },
     };
     const hatch: Fill = {
       type: "model",
-      model: A.use(servingHatch(0.9, 0.7)),
+      model: AutoMovieArchetypePart.use(servingHatch(0.9, 0.7)),
       aperture: "mouth",
       joints: ["raise"],
     };
@@ -1313,14 +1313,14 @@ test("binds an unlisted fill by its public names", () => {
     requireFixture(
       compile([{
         id: "kitchen", offset: 0, sill: 1,
-        fill: { ...hatch, model: A.use(foreign, { slot: { names: { ports: { mount: "foot" } } } }) },
+        fill: { ...hatch, model: AutoMovieArchetypePart.use(foreign, { slot: { names: { ports: { mount: "foot" } } } }) },
       }]),
     );
 
     // An unknown name is told where it is bound, with the names that the part publishes.
     const at = "$.entries.house.content.levels.ground.openings.kitchen.fill.model.slot.demand.";
     for (const [fill, path, asked, published] of [
-      [{ ...hatch, model: A.use(foreign) }, "mount", "mount", ["foot"]],
+      [{ ...hatch, model: AutoMovieArchetypePart.use(foreign) }, "mount", "mount", ["foot"]],
       [{ ...hatch, aperture: "passage" }, "sites.passage", "passage", ["mouth"]],
       [{ ...hatch, joints: ["rise"] }, "controls.rise", "rise", ["raise"]],
     ] as const) {
@@ -1340,7 +1340,7 @@ test("binds an unlisted fill by its public names", () => {
     const outline = [
       { x: -0.45, y: 0 }, { x: 0.45, y: 0 }, { x: 0.45, y: 2.1 }, { x: -0.45, y: 2.1 },
     ];
-    const tight = compile([{ id: "kitchen", offset: 0, outline, fill: { ...hatch, model: A.use(servingHatch(1.2, 2.1)) } }]);
+    const tight = compile([{ id: "kitchen", offset: 0, outline, fill: { ...hatch, model: AutoMovieArchetypePart.use(servingHatch(1.2, 2.1)) } }]);
     assert.ok(!tight.success && tight.value !== null);
     assert.deepEqual(tight.errors.map(({ path }) => path), [at + "maxSize.x"]);
     assert.equal(tight.errors[0]!.causes![0]!.value, 1.2);
@@ -1364,7 +1364,7 @@ test("binds an unlisted fill by its public names", () => {
         id: "kitchen", offset: 0, outline,
         fill: {
           ...hatch,
-          model: A.use(servingHatch(0.9, 2.1), {
+          model: AutoMovieArchetypePart.use(servingHatch(0.9, 2.1), {
             ...given,
             slot: {
               demand: {
@@ -1396,7 +1396,7 @@ test("binds an unlisted fill by its public names", () => {
       id: "kitchen", offset: 0, outline,
       fill: {
         ...hatch,
-        model: A.use(servingHatch(1.2, 2.1), { slot: { demand: { maxSize: { x: 1.5 } } } }),
+        model: AutoMovieArchetypePart.use(servingHatch(1.2, 2.1), { slot: { demand: { maxSize: { x: 1.5 } } } }),
       },
     }]);
     assert.ok(!wide.success && wide.value !== null);
@@ -1406,7 +1406,7 @@ test("binds an unlisted fill by its public names", () => {
     requireFixture(
       compile([{
         id: "kitchen", offset: 0, sill: 1,
-        fill: { ...hatch, model: A.use(foreign, { slot: { demand: { mount: "foot" } } }) },
+        fill: { ...hatch, model: AutoMovieArchetypePart.use(foreign, { slot: { demand: { mount: "foot" } } }) },
       }]),
     );
 
@@ -1416,7 +1416,7 @@ test("binds an unlisted fill by its public names", () => {
       requireFixture(
         compile(Array.from({ length: count }, (_, index) => ({
           id: `way${index}`,
-          fill: { ...saloon, model: A.use(framelessDoubleOpening(1.2, 2.1, count / 1000)) },
+          fill: { ...saloon, model: AutoMovieArchetypePart.use(framelessDoubleOpening(1.2, 2.1, count / 1000)) },
           offset: (index - (count - 1) / 2) * 2,
         }))),
       );
@@ -1429,38 +1429,38 @@ test("binds an unlisted fill by its public names", () => {
 
 /** An open goods platform whose floor lies at `y = 0`, with one gate of 1.1 m that swings in, metres. */
 function openPlatform(): IAutoMoviePartAssembly {
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "deck",
     uses: {
-      deck: A.use({
+      deck: AutoMovieArchetypePart.use({
         ...block(1.4, 0.1, 1.6, { post: port(-0.66, 0.6, 0.77, "support") }),
         sites: { floor: { frame: frame(0, 0.05, 0), surface: { type: "rectangle", width: 1.4, depth: 1.6 } } },
       }),
-      gate: A.use(block(1.32, 1.1, 0.04, { hinge: port(-0.66, 0, 0, "base") })),
+      gate: AutoMovieArchetypePart.use(block(1.32, 1.1, 0.04, { hinge: port(-0.66, 0, 0, "base") })),
     },
-    joins: { gate: A.hinge(A.ref("deck", "post"), A.ref("gate", "hinge"), [0, 90]) },
+    joins: { gate: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("deck", "post"), AutoMovieArchetypePart.ref("gate", "hinge"), [0, 90]) },
     ports: {},
-    sites: { floor: A.ref("deck", "floor") },
+    sites: { floor: AutoMovieArchetypePart.ref("deck", "floor") },
     controls: { gate: { joint: "gate" } },
   });
 }
 
 /** A gate of 1.1 m before a way of 1.4 m by 2 m that swings out to the landing, metres. */
 function landingGate(): IAutoMoviePartAssembly {
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "install",
     uses: {
-      install: A.use(
-        A.frame(
+      install: AutoMovieArchetypePart.use(
+        AutoMovieArchetypePart.frame(
           { mount: port(0, 0, 0, "base"), post: port(0.66, 0.55, 0, "support") },
           { way: { frame: frame(0, 0, 0), surface: { type: "rectangle", width: 1.4, depth: 0.04 }, width: 1.4, height: 2 } },
         ),
       ),
-      gate: A.use(block(1.32, 1.1, 0.04, { hinge: port(0.66, 0, 0, "base") })),
+      gate: AutoMovieArchetypePart.use(block(1.32, 1.1, 0.04, { hinge: port(0.66, 0, 0, "base") })),
     },
-    joins: { wicket: A.hinge(A.ref("install", "post"), A.ref("gate", "hinge"), [0, 90]) },
-    ports: { mount: A.ref("install", "mount") },
-    sites: { way: A.ref("install", "way") },
+    joins: { wicket: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("install", "post"), AutoMovieArchetypePart.ref("gate", "hinge"), [0, 90]) },
+    ports: { mount: AutoMovieArchetypePart.ref("install", "mount") },
+    sites: { way: AutoMovieArchetypePart.ref("install", "way") },
     controls: { wicket: { joint: "wicket" } },
   });
 }
@@ -1470,16 +1470,16 @@ test("runs a lift with a supplied platform", () => {
   try {
     type Lift = AutoMovieEnvironmentLayout.ILiftProps;
     const hoist: Lift = {
-      car: A.use(openPlatform()),
+      car: AutoMovieArchetypePart.use(openPlatform()),
       entrances: {
         yard: {
           site: "floor",
           joints: ["gate"],
-          doors: { type: "model", model: A.use(landingGate()), aperture: "way", joints: ["wicket"] },
+          doors: { type: "model", model: AutoMovieArchetypePart.use(landingGate()), aperture: "way", joints: ["wicket"] },
         },
       },
       call: {
-        model: A.use({
+        model: AutoMovieArchetypePart.use({
           ...block(0.1, 0.1, 0.02, { mount: port(0, 0, -0.01, "base") }),
           sites: { press: { frame: frame(0, 0, 0.01), surface: { type: "round", radius: 0.02 } } },
         }),
@@ -1490,6 +1490,7 @@ test("runs a lift with a supplied platform", () => {
       rest: { stop: "lower", doors: "open" },
       gap: 0.05,
       landingDepth: 1.5,
+      unlocking: 0.35,
       build: { wall: 0.1, slab: 0.2, pit: 0.3, overhead: 1.2 },
     };
     const declare = (lift: Lift) => AutoMovieEnvironmentLayout.lift(lift);
@@ -1619,14 +1620,14 @@ test("reports an inconsistent stair connection and compiles after repair", () =>
 });
 
 function boardingRide(route: "along" | "across" | "bend", gap: number, supplied: boolean) {
-  const car = A.leaf({
+  const car = AutoMovieArchetypePart.leaf({
     ...block(1, 0.5, 2, {}),
     sites: {
       running: { frame: frame(0, -0.25, 0), surface: { type: "point" } },
       boarding: { frame: frame(0.5, 0, 0), surface: { type: "point" } },
     },
   });
-  const deck = A.leaf({
+  const deck = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 3, height: 0.25, depth: 3 },
       weight: { type: "drawing" }, material: "steel", color: "#882244", roughness: 0.25,
@@ -1893,7 +1894,7 @@ test("keeps a nested ride route and its stops when only the lead car moves", () 
 
 test("stands the running sites of a mine cart and a monorail cabin at the same stop", () => {
   const cars = [3, 5].map((length) => {
-    const part = A.leaf({
+    const part = AutoMovieArchetypePart.leaf({
       element: {
         shape: { type: "box", width: 1, height: 1, depth: length },
         material: "steel", weight: { type: "measured", kg: 320 },
@@ -1952,7 +1953,7 @@ test("declares coasterCarPart and single-ownership trackedRideSpace inside a ter
         restraint: true,
         width: 1.3,
       });
-    const customWheel: IAutoMoviePartLeaf = A.leaf({
+    const customWheel: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
       element: {
         shape: {
           type: "tube",
@@ -1977,23 +1978,23 @@ test("declares coasterCarPart and single-ownership trackedRideSpace inside a ter
         wheelWidth: 0.06,
       });
 
-    const carModel: IAutoMoviePartModel = A.model("coaster-car", A.use(bareCar));
+    const carModel: IAutoMoviePartModel = AutoMovieArchetypePart.model("coaster-car", AutoMovieArchetypePart.use(bareCar));
     requireFixture(compiler.add(carModel));
     assert.equal(
       requireFixture(
-        compiler.update(A.model("coaster-car", A.use(bareCar))),
+        compiler.update(AutoMovieArchetypePart.model("coaster-car", AutoMovieArchetypePart.use(bareCar))),
       ),
       false,
     );
     assert.equal(
       requireFixture(
-        compiler.update(A.model("coaster-car", A.use(restrainedCar))),
+        compiler.update(AutoMovieArchetypePart.model("coaster-car", AutoMovieArchetypePart.use(restrainedCar))),
       ),
       true,
     );
     assert.equal(
       requireFixture(
-        compiler.update(A.model("coaster-car", A.use(customCar))),
+        compiler.update(AutoMovieArchetypePart.model("coaster-car", AutoMovieArchetypePart.use(customCar))),
       ),
       true,
     );
@@ -2001,8 +2002,8 @@ test("declares coasterCarPart and single-ownership trackedRideSpace inside a ter
     // Compile restrained and custom-wheel coaster cars through compiler.parts and verify mass & controls.
     requireFixture(
       compiler.parts.replace([
-        A.model("coaster-restrained", A.use(restrainedCar)),
-        A.model("coaster-custom", A.use(customCar)),
+        AutoMovieArchetypePart.model("coaster-restrained", AutoMovieArchetypePart.use(restrainedCar)),
+        AutoMovieArchetypePart.model("coaster-custom", AutoMovieArchetypePart.use(customCar)),
       ]),
     );
     const restrainedProps = requireFixture(
@@ -2158,7 +2159,7 @@ test("resolves each keyed room placement once and reports duplicate and missing 
   try {
     const part = block(0.5, 0.5, 0.5, { base: port(0, 0, 0, "base") });
     const rig = { type: "reference", target: "part-model", id: "crate" } as const;
-    requireFixture(compiler.parts.replace([A.model(rig.id, A.use(part))]));
+    requireFixture(compiler.parts.replace([AutoMovieArchetypePart.model(rig.id, AutoMovieArchetypePart.use(part))]));
     const room = (right: string) => AutoMovieEnvironmentRoom.roomSpace({
       id: "room", pieces: [{
         name: "stock", frame: frame(0, 0, 0), part: { part,
@@ -2260,13 +2261,13 @@ function finishedBlock(width: number, height: number, depth: number): IAutoMovie
 }
 
 function appliance(width: number): IAutoMoviePartUse {
-  return A.use(finishedBlock(width, 1, 0.5), {
+  return AutoMovieArchetypePart.use(finishedBlock(width, 1, 0.5), {
     slot: { demand: { mount: "base" } },
   });
 }
 
 test("resolves each keyed room placement after rotating, editing, replacing and restoring a gym", () => {
-  const piece = A.leaf({
+  const piece = AutoMovieArchetypePart.leaf({
     ...block(0.25, 0.5, 0.125, { base: port(0, 0, 0, "base") }),
     sites: { grip: { frame: frame(0, 0.25, 0), surface: { type: "round", radius: 0.05 } } },
   });
@@ -2320,7 +2321,7 @@ test("resolves each keyed room placement after rotating, editing, replacing and 
 test("resolves each keyed room placement with independent sites, drawings and world bounds", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const cube = A.leaf({
+    const cube = AutoMovieArchetypePart.leaf({
       ...block(0.25, 0.25, 0.25, { base: port(0, 0, 0, "base") }),
       sites: { top: { frame: frame(0, 0.125, 0), surface: { type: "round", radius: 0.1 } } },
     });
@@ -2467,7 +2468,7 @@ test("binds a replacement kitchen appliance and both counters to their explicit 
 test("keeps the keys of lockers along a wall when a middle group goes", () => {
   using compiler = new AutoMovieCompiler();
   const locker = appliance(0.75);
-  const tall = A.use(finishedBlock(0.75, 1.5, 0.5), { slot: { demand: { mount: "base" } } });
+  const tall = AutoMovieArchetypePart.use(finishedBlock(0.75, 1.5, 0.5), { slot: { demand: { mount: "base" } } });
   const layout = (keys: readonly string[], replace = false, owner = compiler) => {
     const room = requireFixture(owner.environment.compile({
       type: "environment", id: "corridor",
@@ -2658,9 +2659,9 @@ test("checks signed leaf swing, changing clear passage polygon and blocked carri
         back: port(0, 0, size / 2, "base"),
       });
     const models: readonly IAutoMoviePartModel[] = [
-      A.model(
+      AutoMovieArchetypePart.model(
         "two-leaf-door",
-        A.use(
+        AutoMovieArchetypePart.use(
           AutoMovieArchetypePanel.doubleSwing({
             openingWidth: 1.2,
             leafHeight: 1.4,
@@ -2669,9 +2670,9 @@ test("checks signed leaf swing, changing clear passage polygon and blocked carri
           }),
         ),
       ),
-      A.model("porter", A.use(cube(0.36))),
-      A.model("cargo", A.use(cube(0.4))),
-      A.model("post", A.use(cube(0.2))),
+      AutoMovieArchetypePart.model("porter", AutoMovieArchetypePart.use(cube(0.36))),
+      AutoMovieArchetypePart.model("cargo", AutoMovieArchetypePart.use(cube(0.4))),
+      AutoMovieArchetypePart.model("post", AutoMovieArchetypePart.use(cube(0.2))),
     ];
     requireFixture(compiler.parts.replace(models));
     const ref = (id: string): IAutoMovieCompilerReference<"part-model"> => ({
@@ -2848,14 +2849,14 @@ test("verifies staged ride car replacement removes its static obstacle during sc
     };
     requireFixture(
       compiler.parts.replace([
-        A.model(
+        AutoMovieArchetypePart.model(
           "coaster-car",
-          A.use(AutoMovieArchetypeCoasterCar.part({ mass: 320 })),
+          AutoMovieArchetypePart.use(AutoMovieArchetypeCoasterCar.part({ mass: 320 })),
         ),
-        A.model(
+        AutoMovieArchetypePart.model(
           "gate",
-          A.use(
-            A.frame(
+          AutoMovieArchetypePart.use(
+            AutoMovieArchetypePart.frame(
               { mount: port(0, 0, 0, "base") },
               {
                 passage: {
@@ -2868,9 +2869,9 @@ test("verifies staged ride car replacement removes its static obstacle during sc
             ),
           ),
         ),
-        A.model(
+        AutoMovieArchetypePart.model(
           "inspector",
-          A.use(block(0.2, 0.2, 0.2, { middle: port(0, 0, 0) })),
+          AutoMovieArchetypePart.use(block(0.2, 0.2, 0.2, { middle: port(0, 0, 0) })),
         ),
       ]),
     );

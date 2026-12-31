@@ -33,6 +33,9 @@ export interface IStagingPlay {
    */
   readonly ridingSupports?: readonly IAutoMovieStagingRidingSupport[];
 
+  /** Body ids whose start comes from a placement when no earlier state supplies it. */
+  readonly placementStarts?: readonly string[];
+
   /**
    * The answer for another edition of the staging. The bodies that both move in the same way keep its
    * movement, and the answer is the same as without it. Absent or `null`, everything is played.

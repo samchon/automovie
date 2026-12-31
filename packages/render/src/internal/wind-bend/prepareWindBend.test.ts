@@ -148,6 +148,92 @@ describe("AutoMovieRenderWindBend.prepare", () => {
     assert.deepEqual(all.map(({ material }) => material), materials);
   });
 
+  it.each([3, 6])("draws the gusts once for %i meshes in one wind", (count) => {
+    let draws: number = 0;
+    const wind: IAutoMovieWind = {
+      ...GUSTY,
+      gusts: {
+        ...GUSTY.gusts!,
+        get seed(): string {
+          ++draws;
+          return GUSTY.gusts!.seed;
+        },
+      },
+    };
+    /** The cells of all meshes, and how often the seed was read for them. */
+    const bind = (calls: readonly number[]) => {
+      draws = 0;
+      const meshes: THREE.Mesh[] = [];
+      const handles = calls.map((size) => {
+        const own = Array.from({ length: size }, () => blades(new THREE.MeshStandardMaterial()));
+        meshes.push(...own);
+        return AutoMovieRenderWindBend.prepare({ wind, plates: own.map((mesh) => ({ mesh, beam: BEAM })) });
+      });
+      const used: number = draws;
+      for (const handle of handles) handle.apply(1.5);
+      assert.equal(draws, used);
+      const cells = meshes.map((mesh) => bendOf(mesh).uniforms.automovieBendGusts.value.map((gust) => gust.toArray()));
+      for (const handle of handles) handle.dispose();
+      return { used, cells };
+    };
+    const one: number = bind([1]).used;
+    assert.ok(one > 0);
+    const together = bind([count]);
+    assert.equal(together.used, one);
+    // A preparation for each mesh draws the same gusts as often as there are meshes.
+    const apart = bind(Array.from({ length: count }, () => 1));
+    assert.equal(apart.used, count * one);
+    assert.equal(together.cells.length, count);
+    assert.deepEqual(together.cells, apart.cells);
+    assert.equal(bind([0]).used, 0);
+  });
+
+  it("tells each mesh once what could not be read of the wind and turns it by the rest", () => {
+    const meshes = [0, 1].map(() => blades(new THREE.MeshStandardMaterial()));
+    const plates = meshes.map((mesh) => ({ mesh, beam: BEAM }));
+    const { shear: _, ...uniform } = GUSTY;
+    // A shear from no height means nothing, so the gusty mean blows alike at every height.
+    const partly = AutoMovieRenderWindBend.prepare({ wind: { ...GUSTY, shear: { height: 0, exponent: 0.2 } }, plates });
+    for (const mesh of meshes) {
+      const faults = readDrawFaults(mesh);
+      assert.deepEqual(faults.map(({ code, category }) => [code, category]), [["wind-bend-partial", "warning"]]);
+      assert.equal(faults[0]!.message.split("a height above zero").length, 2);
+    }
+    const cells = meshes.map((mesh) => bendOf(mesh).uniforms.automovieBendGusts.value.map((gust) => gust.toArray()));
+    partly.dispose();
+    const whole = AutoMovieRenderWindBend.prepare({ wind: uniform, plates });
+    for (const [i, mesh] of meshes.entries()) {
+      assert.deepEqual(readDrawFaults(mesh), []);
+      assert.deepEqual(bendOf(mesh).uniforms.automovieBendGusts.value.map((gust) => gust.toArray()), cells[i]);
+    }
+    whole.dispose();
+  });
+
+  it("tells an assumed drag and a steep bend side by side, and takes both back at the next preparation", () => {
+    const mesh = blades(new THREE.MeshStandardMaterial());
+    const { drag: _, ...undragged } = BEAM;
+    // The slope at the tip is that of one square metre per square second times the square of the speed.
+    const { slope } = AutoMoviePhysicsWind.plates(BEAM, GUSTY).value;
+    const top: number = new THREE.Box3().setFromObject(mesh).max.y;
+    const told = (share: number, beam: AutoMoviePhysicsWind.IBeam, sheared: boolean): readonly (string | undefined)[] => {
+      const handle = AutoMovieRenderWindBend.prepare({
+        // The stated mean blows at the top of the mesh.
+        wind: { mean: { x: Math.sqrt(share / slope), y: 0, z: 0 }, ...(sheared ? { shear: { height: top, exponent: 0.2 } } : {}) },
+        plates: [{ mesh, beam }],
+      });
+      handle.dispose();
+      const faults = readDrawFaults(mesh);
+      assert.ok(faults.every(({ code, category }) => code === "wind-bend-rough" && category === "warning"));
+      return faults.map(({ about }) => about).sort();
+    };
+    for (const sheared of [false, true]) {
+      assert.deepEqual(told(1.01, undragged, sheared), ["beam.drag", "beam.stiffness"]);
+      assert.deepEqual(told(0.99, undragged, sheared), ["beam.drag"]);
+      assert.deepEqual(told(1.01, BEAM, sheared), ["beam.stiffness"]);
+      assert.deepEqual(told(0.99, BEAM, sheared), []);
+    }
+  });
+
   it("turns the leaves of a skin and of a shape after another function, with their own shadows", () => {
     const rigid: THREE.Mesh = blades(new THREE.MeshStandardMaterial());
     const count: number = rigid.geometry.getAttribute("position").count;
@@ -353,7 +439,7 @@ function bendOf(mesh: THREE.Mesh): IWindBend {
   return deformation!;
 }
 
-/** A leaf: 4 cm of stem bearing 30 cm² of blade. */
+/** A leaf: 4 cm of stem bearing 30 cm² of blade. It states its drag, since an assumed one is told. */
 const BEAM: AutoMoviePhysicsWind.IBeam = {
   length: 0.04,
   radius: 0.0012,
@@ -361,6 +447,7 @@ const BEAM: AutoMoviePhysicsWind.IBeam = {
   stiffness: 2e8,
   density: 900,
   area: 0.003,
+  drag: 1,
   damping: 0.3,
 };
 

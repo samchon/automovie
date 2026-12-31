@@ -238,22 +238,27 @@ export function prepareSceneModel(
           }
           clearDrawFaults(group, "rig-stale");
           rest();
-          const { object, bare, silent, write, prepare }: IAutoMovieRenderBodyBinding =
+          const { object, bare, silent, carrier, write, prepare }: IAutoMovieRenderBodyBinding =
             bindStagedBody(built, body, (resource): void => void owned.push(resource));
           return {
             object,
             bare,
             silent,
-            write: (sample): void => {
+            // Another shape can have put the nodes elsewhere in their links.
+            carrier: (node): string | null => shapeRevision === bound ? carrier(node) : null,
+            write:(sample): void => {
               admit();
               write(sample);
             },
-            prepare: (motion): IAutoMovieRenderBodyPlayer => {
+            prepare: (motion, skins): IAutoMovieRenderBodyPlayer => {
               admit();
-              const player: IAutoMovieRenderBodyPlayer = prepare(motion);
+              // A report can edit the shape before preparation returns.
               const solved: number = shapeRevision;
+              const player: IAutoMovieRenderBodyPlayer = prepare(motion, solved === bound ? skins : undefined);
               return {
                 ...player,
+                carrier: (node): string | null =>
+                  shapeRevision === bound && shapeRevision === solved ? player.carrier(node) : null,
                 write: (sample, second, side): void => {
                   admit();
                   // Surfaces of another shape are not laid on this one.

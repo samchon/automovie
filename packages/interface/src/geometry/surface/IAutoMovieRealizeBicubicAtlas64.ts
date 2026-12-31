@@ -59,9 +59,8 @@ export namespace IAutoMovieRealizeBicubicAtlas64 {
      */
     complete: boolean;
     /**
-     * Whether the terminal generator met its requested binary64 approximation
-     * estimate and the result is complete; independent of source-fit and normal
-     * qualifications.
+     * Whether the result is complete and the error bound of every cell keeps the
+     * requested tolerance; independent of source-fit and normal qualifications.
      */
     approximationQualified: boolean;
     /** Ordered messages from admission, retained chunks and the terminal result. */
@@ -79,7 +78,7 @@ export namespace IAutoMovieRealizeBicubicAtlas64 {
   }
 
   /**
-   * Work totals and maximum cell estimate across retained atlas chunks, shared
+   * Work totals and largest cell error bound across retained atlas chunks, shared
    * by realization and Recovery counts.
    */
   export interface IResultCounts {
@@ -89,8 +88,8 @@ export namespace IAutoMovieRealizeBicubicAtlas64 {
      */
     retainedCoarseCells: number;
     /**
-     * Total proposed faces omitted for zero or nonfinite geometric area in
-     * retained chunks.
+     * Total proposed faces of retained chunks whose published corners are exactly
+     * collinear. A face with area is kept, even where that area leaves binary64.
      */
     omittedZeroAreaTriangles: number;
     /**
@@ -99,8 +98,9 @@ export namespace IAutoMovieRealizeBicubicAtlas64 {
      */
     unresolvedVertexNormals: number;
     /**
-     * Largest represented cell's binary64 Taylor error estimate, in millimetres
-     * despite metre output geometry.
+     * Largest error bound of a represented cell, in millimetres despite metre
+     * output geometry. The bound covers the distance between the cell's surface
+     * and its faces, with the rounding of the published corners.
      */
     maxErrorBoundMm: number;
   }
@@ -132,8 +132,9 @@ export namespace IAutoMovieRealizeBicubicAtlas64 {
     v1: number;
 
     /**
-     * Cell approximation estimate in millimetres. When coarse retention is
-     * selected this estimate can exceed the requested tolerance.
+     * Upper bound of the distance between the cell's surface and its faces, in
+     * millimetres. When coarse retention is selected it can exceed the requested
+     * tolerance.
      */
     approximationBoundMm: number;
   }

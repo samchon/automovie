@@ -8,11 +8,11 @@ import { requireArchetypeFixture } from "../../internal/test/archetypes/requireA
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeFireRing as FireRing } from "./AutoMovieArchetypeFireRing";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeFireRing } from "./AutoMovieArchetypeFireRing";
 
 test("FireRing selects a detailed plate without changing physical parts", () => {
-  const ring = FireRing.part({ kind: "campground", plates: 8 });
+  const ring = AutoMovieArchetypeFireRing.part({ kind: "campground", plates: 8 });
   assertPartDualDetail({ ring });
 });
 
@@ -21,7 +21,7 @@ test("both round and plated campground fire rings stand on the stated wall and k
   const height: number = 8 * 0.0254;
   const wall: number = (3 / 16) * 0.0254;
   for (const options of [{}, { plates: 8 }] as const) {
-    const ring = FireRing.part({ kind: "campground", ...options });
+    const ring = AutoMovieArchetypeFireRing.part({ kind: "campground", ...options });
     assertPartDualDetail({ ring });
     const fixture = openPartFixture({ ring });
     try {
@@ -41,13 +41,13 @@ test.each([4, 8])("keeps the edge and clear bore of a %i-plate fire ring", (plat
   const size = { diameter: 0.8, height: 0.12, wall: 0.02, plates };
   const color = "#704725";
   const params = { kind: "campground", source: "specimen", ...size, mass: 17, colors: { wall: color } } as const;
-  const plain = FireRing.create(params);
-  const high = FireRing.create({ ...params, detail: "high" });
+  const plain = AutoMovieArchetypeFireRing.create(params);
+  const high = AutoMovieArchetypeFireRing.create({ ...params, detail: "high" });
   const pair = assertArchetypeDetail(plain, high);
   assert.ok(pair.drawn.has("plate"));
   const { site, model } = prepareArchetype(plain);
   assertNear(model.dimensions.mass!, 17, "specimen mass");
-  const thin = prepareArchetype(FireRing.create({ ...params, wall: 0.01 }));
+  const thin = prepareArchetype(AutoMovieArchetypeFireRing.create({ ...params, wall: 0.01 }));
   const lip = thin.site("edge");
   assertTriple([lip.x, lip.y, lip.z], [0, 0.12, 0.395], "half as thick");
   const center = thin.site("fire");
@@ -55,17 +55,17 @@ test.each([4, 8])("keeps the edge and clear bore of a %i-plate fire ring", (plat
   assert.ok(model.materials.some(({ baseColor }) => baseColor.hex === color));
   const edge = site("edge");
   assertTriple([edge.x, edge.y, edge.z], [0, 0.12, 0.39], "edge of the first plate");
-  const ring = FireRing.part({
+  const ring = AutoMovieArchetypeFireRing.part({
     ...size, color, material: "iron", massKg: 17,
     drawing: { type: "truncate", share: 0.125 },
   });
   assertPartDualDetail({ ring });
-  const band = FireRing.part({ ...size, wall: 0.01, color, material: "iron", massKg: 17 });
-  const stock = FireRing.part({ ...size, color, material: "iron", massKg: 17 });
+  const band = AutoMovieArchetypeFireRing.part({ ...size, wall: 0.01, color, material: "iron", massKg: 17 });
+  const stock = AutoMovieArchetypeFireRing.part({ ...size, color, material: "iron", massKg: 17 });
   const fixture = openPartFixture({
     ring, stock, band,
-    detailed: A.use(ring, { detail: "high" }),
-    standard: A.use(stock, { detail: "high" }),
+    detailed: AutoMovieArchetypePart.use(ring, { detail: "high" }),
+    standard: AutoMovieArchetypePart.use(stock, { detail: "high" }),
   });
   try {
     assertTriple(fixture.port("band", "edge").at, [0, 0.12, 0.395], "narrow lip");

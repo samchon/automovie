@@ -107,10 +107,8 @@ export function compilePartWeb(
     (link: string): IAutoMovieTransform => localLinkFrames.get(link) ?? identity(),
   );
 
-  // Use a neutral non-physical placeholder box solely for partLook appearance resolution.
   const look = partLook(
     {
-      shape: { type: "box", width: 0.1, height: 0.1, depth: 0.001 },
       ...(web.material !== undefined ? { material: web.material } : {}),
       ...(web.color !== undefined ? { color: web.color } : {}),
       ...(web.roughness !== undefined ? { roughness: web.roughness } : {}),

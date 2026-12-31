@@ -12,7 +12,11 @@ export function asksPreparation(source: string, partial: true): boolean | undefi
 export function asksPreparation(source: string, partial = false): boolean | undefined {
   let rest: string = source.replace(/^\uFEFF?(?:#![^\r\n]*)?/u, "");
   for (;;) {
-    rest = rest.replace(BLANK, "");
+    const blank: RegExpExecArray | null = BLANK.exec(rest);
+    if (blank !== null) {
+      rest = rest.slice(blank[0].length);
+      continue;
+    }
     const directive: RegExpExecArray | null = DIRECTIVE.exec(rest);
     if (directive === null)
       return partial && /^(?:$|["'/#\uFFFD])/u.test(rest) ? undefined : false;
@@ -24,7 +28,7 @@ export function asksPreparation(source: string, partial = false): boolean | unde
 }
 
 /** Space and comments. */
-const BLANK: RegExp = /^(?:\s|\/\/[^\r\n]*|\/\*[\s\S]*?\*\/)+/u;
+const BLANK: RegExp = /^(?:\s+|\/\/[^\r\n]*|\/\*[\s\S]*?\*\/)/u;
 
 /** One string statement, ended by a semicolon, a line or the text. */
 const DIRECTIVE: RegExp =

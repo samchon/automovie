@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeKitchenSink as KitchenSink } from "../../../models/architecture/interior/AutoMovieArchetypeKitchenSink";
+import { AutoMovieArchetypeKitchenSink } from "../../../models/architecture/interior/AutoMovieArchetypeKitchenSink";
 import { BASIN_MIXER } from "../../plumbing-fixtures/BASIN_MIXER";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { blockSolid } from "../mechanism/blockSolid";
@@ -18,17 +18,17 @@ import { times } from "../mechanism/times";
 import { basinMixer } from "./basinMixer";
 import { holedSlab } from "./holedSlab";
 
-type Dimension = Exclude<KitchenSink.Dimension, "mass">;
+type Dimension = Exclude<AutoMovieArchetypeKitchenSink.Dimension, "mass">;
 
 /** Declare a worktop on its cabinet about the origin, with a bowl in it and a mixer behind. */
 export function declareKitchenSinkPart(
-  params: KitchenSink.IPartParams = {},
+  params: AutoMovieArchetypeKitchenSink.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const { mass = KitchenSink.REFERENCE.mass, stream, drawings, ...stated } = params;
+  const { mass = AutoMovieArchetypeKitchenSink.REFERENCE.mass, stream, drawings, ...stated } = params;
   const size = sized<Dimension>(
     {
-      ...middled<KitchenSink.Dimension>(KitchenSink.BANDS),
-      ...KitchenSink.REFERENCE,
+      ...middled<AutoMovieArchetypeKitchenSink.Dimension>(AutoMovieArchetypeKitchenSink.BANDS),
+      ...AutoMovieArchetypeKitchenSink.REFERENCE,
       ...BASIN_MIXER,
     },
     stated,

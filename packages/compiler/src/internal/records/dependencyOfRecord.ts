@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type { IAutoMovieCompilerDependency } from "@automovie/interface";
 
 import type { IEdge } from "./IEdge";
@@ -6,8 +6,8 @@ import type { IRecord } from "./IRecord";
 import type { IStore } from "./IStore";
 import { LOCAL_EDITION } from "./LOCAL_EDITION";
 import { chargeEdges } from "./chargeEdges";
+import { digestLoans } from "./digestLoans";
 import type { IRoot } from "./inputs/IRoot";
-import { traceLoans } from "./traceLoans";
 import { traceProjection } from "./traceProjection";
 import { versionOf } from "./versionOf";
 
@@ -25,6 +25,9 @@ export function dependencyOfRecord(
   active: Set<IRecord> = new Set(),
 ): IAutoMovieCompilerDependency {
   const pending: IVisit[] = [];
+  const trial = store.activeTrial;
+  // A suspended parent consumes the digest directly when its child returns.
+  let returned: string | undefined;
   function enter(next: IRecord): IAutoMovieCompilerDependency | undefined {
     const cached = next.depCache;
     if (cached && cached.trace === next.trace &&
@@ -56,6 +59,7 @@ export function dependencyOfRecord(
       const step: IVisit = pending[pending.length - 1]!;
       const current: IRecord = step.record;
       if (step.tokens.length < step.count) {
+        if (returned === undefined) trial?.debit("dependencies");
         const edge: IEdge = current.edges[step.tokens.length]!;
         if (edge.type === "input") {
           step.tokens.push([
@@ -65,33 +69,42 @@ export function dependencyOfRecord(
         } else {
           if (edge.version !== edge.record.version || edge.serial !== edge.record.serial)
             return INCOMPLETE;
-          const child = enter(traceProjection(edge.record, current));
-          if (!child) continue;
-          if (!child.complete) return INCOMPLETE;
-          step.tokens.push(["r", child.digest, serializeInner(edge.inner)]);
+          if (returned === undefined) {
+            const child = enter(traceProjection(edge.record, current));
+            if (!child) continue;
+            if (!child.complete || child.digest === null) return INCOMPLETE;
+            returned = child.digest;
+          }
+          step.tokens.push(["r", returned, serializeInner(edge.inner)]);
+          returned = undefined;
         }
         continue;
       }
-      if (current.loanTrace === undefined && current.lent.length) {
-        if (step.loan < current.lent.length) {
+      // A sealed loan trace already names every lender, even if its live link has since been released.
+      if (current.loanTrace === undefined && step.loan < current.lent.length) {
+        if (returned === undefined) {
+          trial?.debit("dependencies");
           const child = enter(current.lent[step.loan]!);
           if (!child) continue;
-          if (!child.complete) return INCOMPLETE;
-          ++step.loan;
-          continue;
+          if (!child.complete || child.digest === null) return INCOMPLETE;
+          returned = child.digest;
         }
-        current.loanTrace = traceLoans(current.lent, (child) => child.restoredDependency
-          ? { complete: true, digest: child.restoredDependency }
-          : child.depCache ?? INCOMPLETE);
-        if (current.loanTrace === null) return INCOMPLETE;
+        step.loans ??= new Set();
+        step.loans.add(returned);
+        returned = undefined;
+        ++step.loan;
+        continue;
       }
+      // Sealing itself is work, even if the version or digest cannot be read.
+      trial?.debit("dependencies");
+      if (step.loans) current.loanTrace = digestLoans(step.loans);
       let version: string = current.version;
       if (current.query.key && LOCAL_EDITION in current.query.key) {
         const key = current.key.input;
         if (!Array.isArray(key)) return INCOMPLETE;
         version = versionOf(key[1]);
       }
-      const digest: string = Plain.digestPlainContent([
+      const digest: string = AutoMovieGeometryPlainContentOperations.digestPlainContent([
         current.query.name, current.installation, version,
         current.edges.length > 0 ? 1 : 0, step.tokens, current.loanTrace ?? [],
       ]);
@@ -101,6 +114,7 @@ export function dependencyOfRecord(
       };
       chargeEdges(store, current);
       pending.pop();
+      returned = digest;
       active.delete(current);
       if (!pending.length) return { complete: true, digest };
     }
@@ -115,6 +129,7 @@ interface IVisit {
   readonly count: number;
   readonly tokens: unknown[];
   loan: number;
+  loans?: Set<string>;
 }
 
 const INCOMPLETE: IAutoMovieCompilerDependency = { complete: false, digest: null };

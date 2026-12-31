@@ -78,16 +78,11 @@ export function prepareLooseParts(
   object.updateWorldMatrix(true, true);
   let every: ReadonlySet<THREE.Object3D> | undefined;
   const drawn: readonly (IDrawn | null)[] = (rig.rig.loose ?? []).map(
-    (loose: IAutoMovieRigLoose): IDrawn | null =>
-      loose.type === "joints"
-        ? null
-        : prepareMatter(
-            loose,
-            { object, parts },
-            root,
-            own,
-            every ??= new Set(parts.values()),
-          ),
+    (loose: IAutoMovieRigLoose): IDrawn | null => {
+      if (loose.type === "joints") return null;
+      every ??= new Set(parts.values());
+      return prepareMatter(loose, { object, parts }, root, own, every);
+    },
   );
   const hasDrawn: boolean = drawn.some(
     (part: IDrawn | null): boolean => part !== null,
@@ -303,8 +298,8 @@ function prepareMatter(
     });
 
     mesh.geometry.dispose();
-    const geometry: THREE.BufferGeometry = mesh.geometry =
-      new THREE.BufferGeometry();
+    const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+    mesh.geometry = geometry;
     const vertices: number = surface.points.length;
     const grouping: IMaterialGrouping = state?.grouping ??
       group(surface, points);

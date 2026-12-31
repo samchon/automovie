@@ -7,6 +7,7 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { collisionIndex } from "../environment-runtime/collisionIndex";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { planeHeight } from "../surface-ground/planeHeight";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import type { IGroundRelief } from "./IGroundRelief";
 import type { IGroundSlope } from "./IGroundSlope";
 import { groundHeightRange } from "./groundHeightRange";
@@ -199,7 +200,7 @@ export namespace shapedRelief {
           for (const { index: i } of entry.segments(box)) {
             const p = points[i]!;
             const q = points[i + 1]!;
-            const span = hypotBinary64(q.x - p.x, q.z - p.z);
+            const span = horizontalDistance(p, q);
             if (span) rise = Math.max(rise, Math.abs(heights[i + 1]! - heights[i]!) / span);
             gap = Math.max(gap, Math.abs(heights[i]! - height), Math.abs(heights[i + 1]! - height));
           }

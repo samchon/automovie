@@ -20,11 +20,10 @@ import { carvedForm } from "../../internal/detail-forms/carvedForm";
 import { easedForm } from "../../internal/detail-forms/easedForm";
 import { turnedForm } from "../../internal/detail-forms/turnedForm";
 import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
-import { declareArticulatedPart } from "../../internal/part-templates/declareArticulatedPart";
-import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
+import { AutoMovieArchetypeBlock } from "../../primitives/shapes/AutoMovieArchetypeBlock";
 import { partFrame } from "../../internal/part-templates/partFrame";
 import { partPort } from "../../internal/part-templates/partPort";
-import { AutoMovieArchetypePart as Part } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 
 import { ARMOUR_BANDS } from "../../internal/costume-fittings/ARMOUR_BANDS";
 import { ARMOUR_BUILD } from "../../internal/costume-fittings/ARMOUR_BUILD";
@@ -669,10 +668,18 @@ export namespace AutoMovieArchetypeArmour {
                 [1, 1, 1, 3],
               ]);
 
-    const shell: IAutoMoviePartLeaf = declareSolidPart({
-      shape: { type: "box", width, height, depth },
-      material,
-      weight: shellWeight,
+    const shellBlock = AutoMovieArchetypeBlock.part({
+      width,
+      height,
+      depth,
+      matter: {
+        material,
+        weight: shellWeight,
+      },
+      drawing: params.drawing ?? (kind === "mail" && params.mail ? undefined : defaultShellDrawing),
+    });
+    const shell: IAutoMoviePartLeaf = {
+      ...shellBlock,
       ports: {
         base: partPort([0, scaled(-0.5, height), 0], "base"),
         hinge: partPort([scaled(scaled<never>(0.5, sideSign), width), 0, 0], "support", PART_FRAMES.Y_TO_POS_X),
@@ -699,8 +706,7 @@ export namespace AutoMovieArchetypeArmour {
             }
           : {}),
       },
-      drawing: params.drawing ?? (kind === "mail" && params.mail ? undefined : defaultShellDrawing),
-    });
+    };
     if (kind === "mail" && params.mail !== undefined)
       return declareMailPart(shell, { width, height, depth }, params.mail, params.totalKg);
 
@@ -709,57 +715,71 @@ export namespace AutoMovieArchetypeArmour {
     const controls: Record<string, { readonly joint: string }> = {};
 
     if (kind === "closedHelmet") {
-      parts["visor"] = declareSolidPart({
-        shape: { type: "box", width, height: scaled(0.45, height), depth: scaled(0.2, depth) },
-        material,
-        weight: childWeight(1, 0.15),
+      parts["visor"] = {
+        ...AutoMovieArchetypeBlock.part({
+          width,
+          height: scaled(0.45, height),
+          depth: scaled(0.2, depth),
+          matter: { material, weight: childWeight(1, 0.15) },
+          drawing: easedForm(0.14),
+        }),
         ports: { pivot: partPort([0, 0, scaled(-0.5, depth)], "base", PART_FRAMES.Y_TO_POS_X) },
-        drawing: easedForm(0.14),
-      });
-      joins["visor"] = Part.hinge(Part.ref("shell", "hinge"), Part.ref("visor", "pivot"), [0, params.visorLift ?? 75]);
+      };
+      joins["visor"] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("shell", "hinge"), AutoMovieArchetypePart.ref("visor", "pivot"), [0, params.visorLift ?? 75]);
       controls["visor"] = { joint: "visor" };
     } else if (kind === "cuirass" || kind === "vambrace" || kind === "greave") {
-      parts["plate"] = declareSolidPart({
-        shape: { type: "box", width, height, depth: scaled(0.5, depth) },
-        material,
-        weight: childWeight(1, 0.45),
+      parts["plate"] = {
+        ...AutoMovieArchetypeBlock.part({
+          width,
+          height,
+          depth: scaled(0.5, depth),
+          matter: { material, weight: childWeight(1, 0.45) },
+          drawing: easedForm(0.14),
+        }),
         ports: { pivot: partPort([scaled(scaled<never>(0.5, sideSign), width), 0, 0], "base", PART_FRAMES.Y_TO_POS_X) },
-        drawing: easedForm(0.14),
-      });
-      joins["open"] = Part.hinge(Part.ref("shell", "hinge"), Part.ref("plate", "pivot"), [0, params.openTravel ?? 90]);
+      };
+      joins["open"] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("shell", "hinge"), AutoMovieArchetypePart.ref("plate", "pivot"), [0, params.openTravel ?? 90]);
       controls["open"] = { joint: "open" };
     } else if (kind === "gauntlet") {
-      parts["mitten"] = declareSolidPart({
-        shape: { type: "box", width, height: scaled(0.45, height), depth: scaled(0.4, depth) },
-        material,
-        weight: childWeight(1, 0.25),
+      parts["mitten"] = {
+        ...AutoMovieArchetypeBlock.part({
+          width,
+          height: scaled(0.45, height),
+          depth: scaled(0.4, depth),
+          matter: { material, weight: childWeight(1, 0.25) },
+          drawing: easedForm(0.14),
+        }),
         ports: { pivot: partPort([0, scaled(-0.225, height), 0], "base", PART_FRAMES.Y_TO_POS_X) },
-        drawing: easedForm(0.14),
-      });
-      parts["thumbPlate"] = declareSolidPart({
-        shape: { type: "box", width: scaled(0.3, width), height: scaled(0.35, height), depth: scaled(0.3, depth) },
-        material,
-        weight: childWeight(1, 0.15),
+      };
+      parts["thumbPlate"] = {
+        ...AutoMovieArchetypeBlock.part({
+          width: scaled(0.3, width),
+          height: scaled(0.35, height),
+          depth: scaled(0.3, depth),
+          matter: { material, weight: childWeight(1, 0.15) },
+          drawing: easedForm(0.14),
+        }),
         ports: { pivot: partPort([0, scaled(-0.175, height), 0], "base", PART_FRAMES.Y_TO_POS_Z) },
-        drawing: easedForm(0.14),
-      });
-      joins["fingers"] = Part.hinge(Part.ref("shell", "hinge"), Part.ref("mitten", "pivot"), [0, params.fingerBend ?? 75]);
-      joins["thumb"] = Part.hinge(Part.ref("shell", "thumbHinge"), Part.ref("thumbPlate", "pivot"), [0, params.thumbBend ?? 45]);
+      };
+      joins["fingers"] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("shell", "hinge"), AutoMovieArchetypePart.ref("mitten", "pivot"), [0, params.fingerBend ?? 75]);
+      joins["thumb"] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("shell", "thumbHinge"), AutoMovieArchetypePart.ref("thumbPlate", "pivot"), [0, params.thumbBend ?? 45]);
       controls["fingers"] = { joint: "fingers" };
       controls["thumb"] = { joint: "thumb" };
     }
 
-    return declareArticulatedPart({
+    return AutoMovieArchetypePart.assemble({
       base: "shell",
-      parts,
+      uses: Object.fromEntries(
+        Object.entries(parts).map(([name, part]) => [name, "type" in part ? AutoMovieArchetypePart.use(part) : part]),
+      ),
       joins,
-      ports: { base: Part.ref("shell", "base") },
+      ports: { base: AutoMovieArchetypePart.ref("shell", "base") },
       sites: {
-        wear: Part.ref("shell", "wear"),
+        wear: AutoMovieArchetypePart.ref("shell", "wear"),
         ...(kind === "mail"
           ? {
-              frontYoke: Part.ref("shell", "frontYoke"),
-              backYoke: Part.ref("shell", "backYoke"),
+              frontYoke: AutoMovieArchetypePart.ref("shell", "frontYoke"),
+              backYoke: AutoMovieArchetypePart.ref("shell", "backYoke"),
             }
           : {}),
       },

@@ -67,7 +67,7 @@ export function writeLocations(outdir: string): void {
         const next: string | undefined = code[at + read.length];
         if (entry.generatedLine !== line && next !== "." && next !== "(") continue;
         requires = true;
-        replacement = `${CREATE_REQUIRE}(${JSON.stringify(pathToFileURL(source).href)})`;
+        replacement = `${CREATE_REQUIRE}.createRequire(${JSON.stringify(pathToFileURL(source).href)})`;
       }
       changed = true;
       if (at > lastEmit) parts.push(code.slice(lastEmit, at));
@@ -77,7 +77,7 @@ export function writeLocations(outdir: string): void {
     if (!changed) continue;
     if (lastEmit < code.length) parts.push(code.slice(lastEmit));
     const prefix: string = requires
-      ? `import { createRequire as ${CREATE_REQUIRE} } from "node:module";`
+      ? `import * as ${CREATE_REQUIRE} from "node:module";`
       : "";
     fs.writeFileSync(file, prefix + parts.join(""));
   }

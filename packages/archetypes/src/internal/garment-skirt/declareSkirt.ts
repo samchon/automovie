@@ -3,19 +3,15 @@ import type {
   IAutoMovieGarmentLimit,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarmentClosure as Closure } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
-import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
-import type { AutoMovieArchetypeSkirt as Skirt } from "../../models/garment/AutoMovieArchetypeSkirt";
-import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
+import { AutoMovieArchetypeGarmentClosure } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeSkirt } from "../../models/garment/AutoMovieArchetypeSkirt";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentDifference } from "../garment-pattern/garmentDifference";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
-import { pocketMouth } from "../garment-pattern/pocketMouth";
 import { pocketMouths } from "../garment-pattern/pocketMouths";
-import { pocketPart } from "../garment-pattern/pocketPart";
 import { segmentsLimit } from "../garment-pattern/segmentsLimit";
-import { sewRuns } from "../garment-pattern/sewRuns";
 import { teethLimits } from "../garment-pattern/teethLimits";
 import { skirtBlock } from "./skirtBlock";
 import { skirtPanels } from "./skirtPanels";
@@ -54,9 +50,9 @@ const QUARTER: Readonly<Record<(typeof GARMENT_QUARTERS)[number], string>> = {
  *   waist curve iteration and chino pocket layout
  */
 export function declareSkirt(
-  draft: Skirt.IBlockDraft,
-  options?: Skirt.IBlockOptions,
-): G.IBlock {
+  draft: AutoMovieArchetypeSkirt.IBlockDraft,
+  options?: AutoMovieArchetypeSkirt.IBlockOptions,
+): AutoMovieArchetypeGarment.IBlock {
   const attached: boolean = options?.attachedWaist ?? false;
   // A stated number is checked before the figures are read, a formula after.
   const stated = (
@@ -145,7 +141,7 @@ export function declareSkirt(
         ),
         ...zip("left").points,
       ],
-      openings: pockets(face).map(pocketMouth),
+      openings: pockets(face).map((pocket) => AutoMovieArchetypeGarment.mouth(pocket)),
       runs: [
         // The waist, which a dart splits as FreeSewing's chinos draw it.
         {
@@ -257,44 +253,32 @@ export function declareSkirt(
     };
   });
   const bags = FACES.flatMap((face, i) =>
-    pockets(face).map((pocket) => pocketPart(panels[i]!, pocket)),
+    pockets(face).map((pocket) => AutoMovieArchetypeGarment.pocket({ panel: panels[i]!, pocket })),
   );
   const slider = draft.zip?.length
-    ? Closure.hardware({
-        site: {
-          type: "ledge" as const,
-          id: "zipPull",
-          at: { type: "run" as const, piece: "front", run: "left.hip" },
-          stops: [
-            ...draft.zip.map((_, i) => ({
-              closure: `zip.${i}`,
-              at: {
-                type: "mark" as const,
-                piece: "front",
-                point: `zip.${i}`,
-                toward: "left.waist",
+    ? AutoMovieArchetypeGarmentClosure.pull({
+        id: "zipPull",
+        piece: "front",
+        closure: "zip",
+        rest: { point: "left.seat", toward: "left.waist" },
+        marks: draft.zip.map((_, i) => ({
+          point: `zip.${i}`,
+          toward: "left.waist",
+        })),
+        ...(attached
+          ? {}
+          : {
+              top: {
+                closure: "zip.waist",
+                // At the last corner the next edge runs along the waist.
+                point: "left.waist",
+                toward: "centre",
               },
-            })),
-            ...(attached
-              ? []
-              : [
-                  {
-                    closure: "zip.waist",
-                    at: {
-                      type: "mark" as const,
-                      piece: "front",
-                      point: "left.waist",
-                      // At the last corner the next edge runs along the waist.
-                      toward: "centre",
-                    },
-                  },
-                ]),
-          ],
-        },
-        body: draft.slider ?? GARMENT_FASTENERS.slider,
+            }),
+        ...(draft.slider === undefined ? {} : { body: draft.slider }),
       })
     : undefined;
-  const cut: G.IBlock = {
+  const cut: AutoMovieArchetypeGarment.IBlock = {
     ports: skirtPanels(panels),
     figures: [
       { id: "hipDrop", value: hipDrop },
@@ -389,14 +373,20 @@ export function declareSkirt(
     ),
     // The notch at the hip keeps the ease above it.
     seams: [
-      {
-        ...sewRuns("left", "front", "back", draft.zip ? ["left"] : ["left", "left.hip"]),
+      ...AutoMovieArchetypeGarment.sew({
+        id: "left",
+        a: "front",
+        b: "back",
+        runs: draft.zip ? ["left"] : ["left", "left.hip"],
         ease: "spread",
-      },
-      {
-        ...sewRuns("right", "front", "back", ["right.hip", "right"]),
+      }).seams!,
+      ...AutoMovieArchetypeGarment.sew({
+        id: "right",
+        a: "front",
+        b: "back",
+        runs: ["right.hip", "right"],
         ease: "spread",
-      },
+      }).seams!,
       ...bags.flatMap(({ seams }) => seams),
     ],
     overlays: bags.flatMap(({ overlays }) => overlays),
@@ -496,5 +486,5 @@ export function declareSkirt(
       }),
     ],
   };
-  return options?.id === undefined ? cut : G.block({ id: options.id, part: cut });
+  return options?.id === undefined ? cut : AutoMovieArchetypeGarment.block({ id: options.id, part: cut });
 }

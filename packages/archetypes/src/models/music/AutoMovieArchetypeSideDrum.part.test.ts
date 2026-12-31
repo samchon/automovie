@@ -7,20 +7,20 @@ import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeSideDrum as Drum } from "./AutoMovieArchetypeSideDrum";
+import { AutoMovieArchetypeSideDrum } from "./AutoMovieArchetypeSideDrum";
 
 // The hoops are 1.05 of 355.6 mm wide and stand 0.02 of 304.8 mm out of both skins.
 test("stands the side drum on its lower hoop", () =>
-  assertObjectPart(Drum.part(), { kg: 6, size: [0.37338, 0.316992, 0.37338], tolerance: 1e-3 }));
+  assertObjectPart(AutoMovieArchetypeSideDrum.part(), { kg: 6, size: [0.37338, 0.316992, 0.37338], tolerance: 1e-3 }));
 
 test("weighs a side drum of stated sizes, rods and snares by its matter", () => {
-  const { rods, snares } = Drum.BUILD;
+  const { rods, snares } = AutoMovieArchetypeSideDrum.BUILD;
   readObjects(
     {
-      same: Drum.part({ depth: 12 * 0.0254 }),
-      tenor: Drum.part({ build: { snares: null } }),
-      roped: Drum.part({ build: { rods: null } }),
-      more: Drum.part({ build: { rods: { ...rods!, count: 10 }, snares } }),
+      same: AutoMovieArchetypeSideDrum.part({ depth: 12 * 0.0254 }),
+      tenor: AutoMovieArchetypeSideDrum.part({ build: { snares: null } }),
+      roped: AutoMovieArchetypeSideDrum.part({ build: { rods: null } }),
+      more: AutoMovieArchetypeSideDrum.part({ build: { rods: { ...rods!, count: 10 }, snares } }),
     },
     ({ weigh }) => {
       // The stated depth is the reference one, so the matter has to give the reference mass.
@@ -43,7 +43,7 @@ test("weighs a side drum of stated sizes, rods and snares by its matter", () => 
 });
 
 test("pairs each side drum rod with its lug and leaves a gap for the sling", () => {
-  const drum = Drum.part({ diameter: 0.4, build: { rods: { ...Drum.BUILD.rods!, count: 6 } } });
+  const drum = AutoMovieArchetypeSideDrum.part({ diameter: 0.4, build: { rods: { ...AutoMovieArchetypeSideDrum.BUILD.rods!, count: 6 } } });
   readObjects({ drum }, ({ compiler }) => {
     const model = { type: "reference", target: "part-model", id: "drum" } as const;
     const scene = requireArchetypeFixture(compiler.model.product(model, { type: "scene" }));
@@ -67,7 +67,7 @@ test("pairs each side drum rod with its lug and leaves a gap for the sling", () 
 });
 
 test("puts the head and the sling of the side drum where its size has them", () =>
-  readObjects({ drum: Drum.part(), low: Drum.part({ depth: 0.2 }) }, ({ site }) => {
+  readObjects({ drum: AutoMovieArchetypeSideDrum.part(), low: AutoMovieArchetypeSideDrum.part({ depth: 0.2 }) }, ({ site }) => {
     assertTriple(site("drum", "head").at, [0, 0.310896, 0], "head");
     assertTriple(site("drum", "head").out, [0, 1, 0], "it faces up");
     assertTriple(site("drum", "sling").at, [0.1778, 0.280416, 0], "sling under the upper hoop");
@@ -76,7 +76,7 @@ test("puts the head and the sling of the side drum where its size has them", () 
   }));
 
 test("seats a rope-tensioned tenor drum on its stated hoops without rods, lugs or snares", () => {
-  const drum = Drum.part({
+  const drum = AutoMovieArchetypeSideDrum.part({
     diameter: 0.4, depth: 0.25, kg: 4.5,
     build: { hoop: { wide: 1.04, height: 0.11, proud: 0.03 }, rods: null, snares: null },
   });
@@ -92,17 +92,17 @@ test("seats a rope-tensioned tenor drum on its stated hoops without rods, lugs o
 
 test("rejects a stated row with too few rods or snares or a fractional count", () => {
   for (const count of [0, 2.5])
-    refusePart(Drum.part({ build: { rods: { ...Drum.BUILD.rods!, count } } }), /rods/);
+    refusePart(AutoMovieArchetypeSideDrum.part({ build: { rods: { ...AutoMovieArchetypeSideDrum.BUILD.rods!, count } } }), /rods/);
   for (const count of [0, 1, 2.5])
-    refusePart(Drum.part({ build: { snares: { ...Drum.BUILD.snares!, count } } }), /snares/);
+    refusePart(AutoMovieArchetypeSideDrum.part({ build: { snares: { ...AutoMovieArchetypeSideDrum.BUILD.snares!, count } } }), /snares/);
 });
 
 test("weighs a changed side drum shell or skin by its matter even at the reference sizes", () =>
   readObjects({
-    plain: Drum.part({ build: {} }),
-    measured: Drum.part({ depth: 0.3048 }),
-    thick: Drum.part({ build: { shell: 0.04 } }),
-    double: Drum.part({ build: { skin: 0.008 } }),
+    plain: AutoMovieArchetypeSideDrum.part({ build: {} }),
+    measured: AutoMovieArchetypeSideDrum.part({ depth: 0.3048 }),
+    thick: AutoMovieArchetypeSideDrum.part({ build: { shell: 0.04 } }),
+    double: AutoMovieArchetypeSideDrum.part({ build: { skin: 0.008 } }),
   }, ({ weigh }) => {
     assert.ok(Math.abs(weigh("plain").mass - 6) <= 1e-6);
     assert.ok(weigh("thick").mass > weigh("measured").mass, "the thicker shell adds wood");

@@ -96,6 +96,7 @@ export type * from "./IAutoMovieModelSolve";
 export type * from "./IAutoMovieModelSource";
 export type * from "./IAutoMovieModelSpaceOctave";
 export type * from "./IAutoMovieModelSubstance";
+export type * from "./IAutoMovieModelSurfaceEnds";
 export type * from "./IAutoMovieModelTravel";
 export type * from "./IAutoMovieModelUnknown";
 export type * from "./IAutoMovieModelValue";

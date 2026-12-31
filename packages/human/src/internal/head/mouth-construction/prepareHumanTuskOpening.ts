@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type {
   IAutoMovieHumanTusk,
   IAutoMovieMesh,
@@ -7,6 +7,7 @@ import type {
 
 import type { IHumanSurface } from "../../profile-loft/IHumanSurface";
 import type { IHumanMouth } from "../../profile-loft/face/IHumanMouth";
+import { resolveHumanRim } from "../../skin-net/resolveHumanRim";
 
 /**
  * Part both walls once. Share the larger displacement where requests
@@ -16,9 +17,12 @@ import type { IHumanMouth } from "../../profile-loft/face/IHumanMouth";
  */
 export function prepareHumanTuskOpening(
   mouth: IHumanMouth,
-  { positions, parts, owners }: Pick<IHumanSurface, "positions" | "parts" | "owners">,
+  { positions, parts, owners, net, pairedLipMargins }: Pick<
+    IHumanSurface, "positions" | "parts" | "owners" | "net" | "pairedLipMargins"
+  >,
   skin: { mesh: IAutoMovieMesh; owners: string[][] },
   requests: readonly { tusk: IAutoMovieHumanTusk; hits: readonly IAutoMovieMeshCrossing[] }[],
+  rejected?: (tusk: IAutoMovieHumanTusk, reason: string) => void,
 ): ReadonlySet<IAutoMovieHumanTusk> {
   const openings: IOpening[] = [];
   const parted = new Set<IAutoMovieHumanTusk>();
@@ -31,6 +35,25 @@ export function prepareHumanTuskOpening(
     }
   }
   if (!parted.size) return parted;
+  // The seal may have exactly the same height on both walls. Resolve
+  // their material sides before moving any row, including refined ones.
+  const walls = new Map<number, number>();
+  const unavailable = (reason: string): ReadonlySet<IAutoMovieHumanTusk> => {
+    for (const tusk of parted) rejected?.(tusk, reason);
+    return new Set<IAutoMovieHumanTusk>();
+  };
+  if (net && (pairedLipMargins || net.rims.lip || net.rims.slit)) for (const name of ["lip", "slit"]) {
+    if (!net.rims[name] && !parts.includes(name === "lip" ? "lips" : "lipSlit")) continue;
+    const rim = resolveHumanRim(net, name, owners.length);
+    if (!rim) return unavailable(`Missing or ambiguous ${name} paths.`);
+    for (const [line, sign] of [[rim.upper, 1], [rim.lower, -1]] as const)
+      for (const [i, v] of line.entries()) {
+        const direction = i === 0 || i === line.length - 1 ? 0 : sign;
+        if (walls.has(v) && walls.get(v) !== direction)
+          return unavailable(`Conflicting wall directions at ${name} row ${v}.`);
+        walls.set(v, direction);
+      }
+  }
   const { half, breadth, lap, slit } = mouth;
   const { from, to } = slit.open;
   const low = Math.min(...openings.map(({ left }) => left)) - lap;
@@ -43,6 +66,8 @@ export function prepareHumanTuskOpening(
     const side = Math.abs(z) / half;
     const off = 1000 * positions[i + 1]! - mouth.middle(side);
     if (Math.abs(off) >= breadth) continue;
+    const direction = walls.get(i / 3) ?? Math.sign(off);
+    if (!direction) continue;
     let gap = 0;
     for (const { left, right, upper, lower } of openings) {
       const span = 1 - Math.max(
@@ -50,17 +75,17 @@ export function prepareHumanTuskOpening(
       );
       if (span > 0)
         gap =
-          Math.max(gap, (off > 0 ? upper : lower) * U.smoothstepBetween(0, 1, span));
+          Math.max(gap, (direction > 0 ? upper : lower) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, span));
     }
     if (gap === 0) continue;
     const behind = (mouth.contact(side)[1] -
       1000 * positions[i]!) /
       slit.behind(side);
     if (behind >= to) continue;
-    const depth = U.smoothstepBetween(0, 1, (to - behind) / (to - from));
+    const depth = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, (to - behind) / (to - from));
     positions[i +
       1]! +=
-      Math.sign(off) * gap * (1 -
+      direction * gap * (1 -
       Math.abs(off) / breadth) * depth / 1000;
   }
   return parted;

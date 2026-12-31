@@ -35,9 +35,12 @@ export function frameHumanHair(path: Float64Array): Float64Array {
       ty = lastY;
       tz = lastZ;
     } else {
-      lastX = tx /= size;
-      lastY = ty /= size;
-      lastZ = tz /= size;
+      tx /= size;
+      lastX = tx;
+      ty /= size;
+      lastY = ty;
+      tz /= size;
+      lastZ = tz;
     }
     if (k === 0) {
       // The first axis lies across the head, level.

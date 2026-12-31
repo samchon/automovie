@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import type { AutoMovieArchetypeUnderwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 
 /**
  * What a cut leaves of the proportions of a knitted top without sleeves.
@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garm
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): the defaults of the
  *   options of Bibi by Jonathan Haas, on Brian
  */
-export const BIBI_BLOCK: Underwear.IBraBlock = {
+export const BIBI_BLOCK: AutoMovieArchetypeUnderwear.IBraBlock = {
   /** The neck's girth over its half width. */
   collar: 4.8,
 

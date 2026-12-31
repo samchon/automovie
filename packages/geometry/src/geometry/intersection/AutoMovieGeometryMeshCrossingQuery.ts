@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IMeshCrossingSnapshot } from "../../internal/mesh-crossing/IMeshCrossingSnapshot";
-import type { IMeshCrossingTriangle } from "../../internal/mesh-crossing/IMeshCrossingTriangle";
+import { measureMeshCrossingCell } from "../../internal/mesh-crossing/measureMeshCrossingCell";
 import { measureMeshCrossings } from "../../internal/mesh-crossing/measureMeshCrossings";
 import { prepareMeshCrossingGeometry } from "../../internal/mesh-crossing/prepareMeshCrossingGeometry";
 import { prepareMeshSelfContact } from "../../internal/mesh-crossing/prepareMeshSelfContact";
@@ -52,7 +52,8 @@ export class AutoMovieGeometryMeshCrossingQuery {
    * neighbours by construction and never reported. Every other pair is tested
    * by the strict crossing predicate `measure` uses; within `margin`, a pair
    * whose faces point against each other is reported as facing with its least
-   * distance.
+   * distance. Faces at a right angle within the rounding of their corners can be
+   * reported or not.
    *
    * @param mesh Mesh whose topology, physical vertices and positions build the
    *   hierarchy.
@@ -60,7 +61,9 @@ export class AutoMovieGeometryMeshCrossingQuery {
    *   vertex IDs in render order. The values identify this rest mesh only.
    *   Retaining the array retains no query state. An observer exception propagates.
    * @returns The measurement of posed positions, with as many scalars as the
-   *   mesh's positions.
+   *   mesh's positions. A true `stopAtFirst` ends it at the first crossing in
+   *   traversal order and lists that one alone. Facing pairs met before it are
+   *   still reported.
    * @throws Error when triangle buffers or physical vertices are malformed, and
    *   from the measurement for a different scalar count, an interior tolerance
    *   outside [0, 0.5) or a negative margin.
@@ -71,6 +74,7 @@ export class AutoMovieGeometryMeshCrossingQuery {
   ): (
     positions: ArrayLike<number>,
     options?: IAutoMovieMeshSelfCrossingOptions,
+    stopAtFirst?: boolean,
   ) => IAutoMovieMeshSelfContact {
     return prepareMeshSelfContact(mesh, onPhysical);
   }
@@ -102,22 +106,33 @@ export class AutoMovieGeometryMeshCrossingQuery {
    * are ordered by the first mean-extent grid cell the triangles share, in
    * X/Y/Z order, then by the source target triangle ordinal.
    *
-   * @param first Current subject mesh, read without modifying its buffers.
+   * @param first Current subject mesh, read without modifying its buffers, or a
+   *   prepared snapshot, whose triangles are not indexed again.
    * @param options Pair population, contact tolerance and point classifier.
    * @returns A new crossing array, empty when no witnesses are found.
    * @throws Error for malformed subject buffers or out-of-range tolerance.
    */
   public measure(
-    first: IAutoMovieMesh,
+    first: IAutoMovieMesh | AutoMovieGeometryMeshCrossingQuery,
     options?: IAutoMovieMeshCrossingOptions,
   ): IAutoMovieMeshCrossing[] {
-    return measureMeshCrossings(
-      this.snapshot.hierarchy,
-      this.cell,
-      first,
-      options,
-      false,
-    );
+    this.cell ??= measureMeshCrossingCell(this.snapshot.triangles);
+    return first instanceof AutoMovieGeometryMeshCrossingQuery
+      ? measureMeshCrossings(
+          this.snapshot.hierarchy,
+          this.cell,
+          undefined,
+          options,
+          false,
+          first.snapshot,
+        )
+      : measureMeshCrossings(
+          this.snapshot.hierarchy,
+          this.cell,
+          first,
+          options,
+          false,
+        );
   }
 
   /**
@@ -134,10 +149,15 @@ export class AutoMovieGeometryMeshCrossingQuery {
     first: IAutoMovieMesh | AutoMovieGeometryMeshCrossingQuery,
     options?: IAutoMovieMeshCrossingOptions,
   ): boolean {
+    // Only a point classifier can observe the candidate order.
+    const cell: number | undefined =
+      options?.acceptTransversePoint === undefined
+        ? undefined
+        : (this.cell ??= measureMeshCrossingCell(this.snapshot.triangles));
     if (first instanceof AutoMovieGeometryMeshCrossingQuery)
       return measureMeshCrossings(
         this.snapshot.hierarchy,
-        this.cell,
+        cell,
         undefined,
         options,
         true,
@@ -145,7 +165,7 @@ export class AutoMovieGeometryMeshCrossingQuery {
       ).length > 0;
     return measureMeshCrossings(
       this.snapshot.hierarchy,
-      this.cell,
+      cell,
       first,
       options,
       true,
@@ -175,30 +195,16 @@ export class AutoMovieGeometryMeshCrossingQuery {
   /** Fixed target topology, current positions and hierarchy. */
   private readonly snapshot: IMeshCrossingSnapshot;
 
-  /** Grid step for deterministic candidate ordering in current coordinates. */
-  private readonly cell: number;
+  /** Candidate ordering step, absent until the first ordered read. */
+  private cell: number | undefined;
 
   /*
-   * Retain the prepared state and derive its candidate ordering grid step.
+   * Retain the prepared state of one snapshot.
    */
   private constructor(snapshot: IMeshCrossingSnapshot) {
     this.snapshot = snapshot;
-    const triangles: readonly IMeshCrossingTriangle[] =
-      snapshot.triangles;
-    const span: number =
-      triangles.length === 0
-        ? 0
-        : triangles.reduce(
-            (total: number, triangle: IMeshCrossingTriangle): number =>
-              total +
-              Math.max(
-                triangle.high[0]! - triangle.low[0]!,
-                triangle.high[1]! - triangle.low[1]!,
-                triangle.high[2]! - triangle.low[2]!,
-              ),
-            0,
-          ) / triangles.length;
-    this.cell = span > 0 ? span : 1;
+    // Keep an own writable property for the later assignment.
+    this.cell = undefined;
     Object.defineProperties(this, {
       snapshot: { enumerable: false },
       cell: { enumerable: false },

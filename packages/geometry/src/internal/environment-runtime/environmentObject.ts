@@ -29,6 +29,7 @@ export function environmentObject(
     if ("part" in body.model && body.model.course)
       throw new EnvironmentFault([...at, "course"], "An object cannot use both copies and a course.");
     const seen = new Set<string>();
+    const models = new Map<typeof copies[number]["model"], ReturnType<typeof builder.lookup>>();
     const emit: (() => void)[] = [];
     for (const { key, frame: own, index, model: use } of copies) {
       const field = [...at, "copies", index];
@@ -39,7 +40,8 @@ export function environmentObject(
         const transform = partFrameToTransform(own);
         const placed = world({ position: transform.translation, rotation: transform.rotation });
         const path = [id, key] as const;
-        const model = builder.lookup(id, use);
+        const model = models.get(use) ?? builder.lookup(id, use);
+        models.set(use, model);
         publish(path, placed);
         builder.sites(path, placed, model);
         emit.push(() => builder.place(path, placed, model, body.prop, [index]));

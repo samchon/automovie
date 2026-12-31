@@ -93,6 +93,11 @@ export namespace AutoMovieGeometryPhysicalShapeRay {
     /**
      * Read the outermost surface point in a direction.
      *
+     * Each shape is a closed set and is read without an allowance. A tangent and a
+     * start on the surface count. A surface behind the start does not, however
+     * near. A caller that admits either within a tolerance of its own does so on a
+     * miss. The point and the normal are worked out when they are first read.
+     *
      * @param from Any point in the body's frame, metres, inside a shape or not.
      * @param direction The nonzero direction to look in, of any length.
      * @returns The point, or undefined where no shape lies in this direction.

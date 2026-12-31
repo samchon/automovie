@@ -14,6 +14,7 @@ import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { footprintDoubleArea } from "../space-footprint/footprintDoubleArea";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import type { IRoomFace } from "./IRoomFace";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
@@ -75,7 +76,7 @@ export function buildingRoofs(
     /** How far inside each edge a point lies. */
     const edges: readonly IPlanSlope[] = boundary.map((a, i) => {
       const b = boundary[(i + 1) % boundary.length]!;
-      const length: number = hypotBinary64(b.x - a.x, b.z - a.z) * Math.sign(turn);
+      const length: number = horizontalDistance(a, b) * Math.sign(turn);
       if (!length)
         throw new EnvironmentFault([...field, "outline"], "Expected a roof with an area and no corner stated twice in a row");
       const [x, z]: [number, number] = [
@@ -253,7 +254,7 @@ export function buildingRoofs(
           area[0]!.z) - (p.z -
           area[0]!.z) * (q.x -
           area[0]!.x);
-        around += hypotBinary64(q.x - p.x, q.z - p.z);
+        around += horizontalDistance(p, q);
       }
       return Math.abs(twice) > eps * around;
     }

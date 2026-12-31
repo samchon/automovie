@@ -6,7 +6,7 @@ import { assertPartPlay } from "../../../internal/test/archetypes/assertPartPlay
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { shiftPartPort } from "../../../internal/test/archetypes/shiftPartPort";
-import { AutoMovieArchetypeAircraft as Aircraft } from "./AutoMovieArchetypeAircraft";
+import { AutoMovieArchetypeAircraft } from "./AutoMovieArchetypeAircraft";
 
 /** The published 172S: 8.28 m long, 11 m across, 2.72 m high, with a wing of 174 sq ft. */
 const CHORD: number = (174 * 0.3048 * 0.3048) / 11;
@@ -15,7 +15,7 @@ const sine = (degrees: number): number => Math.sin((degrees * Math.PI) / 180);
 const cosine = (degrees: number): number => Math.cos((degrees * Math.PI) / 180);
 
 const flying = (read: (fixture: IPartFixture) => void): void => {
-  const fixture: IPartFixture = openPartFixture({ aircraft: Aircraft.part() });
+  const fixture: IPartFixture = openPartFixture({ aircraft: AutoMovieArchetypeAircraft.part() });
   try {
     read(fixture);
   } finally {
@@ -170,7 +170,7 @@ test("refuses an aircraft control beyond its stop or led by another", (): void =
   }));
 
 test("poses a detailed aircraft as the plain one", (): void => {
-  const part = Aircraft.part({
+  const part = AutoMovieArchetypeAircraft.part({
     drawings: {
       "propeller-blades": {
         type: "bevel",
@@ -198,4 +198,4 @@ test("poses a detailed aircraft as the plain one", (): void => {
 });
 
 test("holds a shut aircraft door until its handle is pulled", () =>
-  assertPartPlay.catchAtRest(Aircraft.part(), "leftDoor", 40, "leftDoorRelease"));
+  assertPartPlay.catchAtRest(AutoMovieArchetypeAircraft.part(), "leftDoor", 40, "leftDoorRelease"));

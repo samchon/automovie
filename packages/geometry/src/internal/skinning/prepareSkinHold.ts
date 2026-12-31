@@ -7,6 +7,7 @@ import type {
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IJointTransform } from "./IJointTransform";
 import type { ISkinBone } from "./ISkinBone";
+import type { ISkinHoldRule } from "./ISkinHoldRule";
 import { listHeldVertices } from "./listHeldVertices";
 import { prepareJointTransforms } from "./prepareJointTransforms";
 import { prepareSkinBlend } from "./prepareSkinBlend";
@@ -22,9 +23,9 @@ import { restoreSkinOffset } from "./restoreSkinOffset";
  * at rest. A point that came nearer is left alone, because a fold is no matter of distance.
  *
  * Its bones have to agree. The way back is the power mean of the excess over the bones, with
- * the shares of the blend and the exponent 1/2, so one bone that the point has not left holds
- * the way back small. A joint without pieces, such as a skull that nothing rides, counts as a
- * bone that is not left.
+ * the shares of the blend. The caller halves the exponent 1 as often as it wants a bone that
+ * the point has not left to hold the way back smaller. A joint without pieces, such as a skull
+ * that nothing rides, counts as a bone that is not left.
  *
  * Calculated here is the nearest point on a few straight pieces for each bone of a blended
  * point (`listHeldVertices`). Nothing is iterated.
@@ -32,7 +33,10 @@ import { restoreSkinOffset } from "./restoreSkinOffset";
  * @param mesh A skinned mesh.
  * @param bones The bones of its joints at rest.
  * @param rest The links at rest.
- * @returns The evaluator. It adds the way back at one pose to displacements that are zero.
+ * @param rule How far a point comes back where its bones disagree.
+ * @returns The evaluator. It adds the way back at one pose to displacements that are zero, and
+ *   returns the greatest distance by which a posed point stays short of it, as
+ *   `restoreSkinOffset` limits the way back to rest.
  * @reference Kim and Han 2014, "Bulging-free dual quaternion skinning", Computer Animation and
  *   Virtual Worlds 25: the bulge and its repair after the blend. The law here is its own.
  */
@@ -40,7 +44,9 @@ export function prepareSkinHold(
   mesh: IAutoMovieMesh,
   bones: readonly ISkinBone[],
   rest: readonly IAutoMovieResolvedBone[],
-): (posed: readonly IAutoMovieResolvedBone[], offsets: Float64Array) => void {
+  rule: ISkinHoldRule = {},
+): (posed: readonly IAutoMovieResolvedBone[], offsets: Float64Array) => number {
+  const halvings: number = rule.halvings ?? 0;
   const skin: IAutoMovieMeshSkin = mesh.skin!;
   const stride: number = skin.influences ?? 4;
   const pieces: ReadonlyMap<string, ISkinBone["pieces"]> = new Map(
@@ -70,7 +76,7 @@ export function prepareSkinHold(
   const slots: number[] = [];
   const shares: number[] = [];
   const kept: number[] = [];
-  for (const { vertex: v, share } of listHeldVertices(skin, bones)) {
+  for (const { vertex: v, share } of listHeldVertices(skin, bones, rule)) {
     let sum: number = 0;
     for (let k: number = stride *
       v; k < stride * (v +
@@ -95,7 +101,7 @@ export function prepareSkinHold(
     starts.push(slots.length);
   }
 
-  if (!held.length) return () => {};
+  if (!held.length) return () => 0;
   const transforms = prepareJointTransforms(skin.joints, rest);
   let joints: readonly IJointTransform[];
   const evaluate = prepareSkinBlend(mesh, rest, undefined,
@@ -103,7 +109,8 @@ export function prepareSkinHold(
   const points: Float64Array = new Float64Array(mesh.positions.length);
   const matrices: Float64Array = new Float64Array(9 * held.length);
 
-  return (posed, offsets): void => {
+  return (posed, offsets): number => {
+    let short: number = 0;
     evaluate(posed)(held, matrices, points);
     for (let i: number = 0; i < held.length; ++i) {
       const o: number = 3 * held[i]!;
@@ -131,7 +138,9 @@ export function prepareSkinHold(
         const excess: number = now - kept[k]!;
         if (excess <= 0) continue;
         mean += shares[k]! * excess;
-        agreed += shares[k]! * Math.sqrt(excess);
+        let root: number = excess;
+        for (let n: number = 0; n < halvings; ++n) root = Math.sqrt(root);
+        agreed += shares[k]! * root;
         const share: number = (shares[k]! * excess) / now;
         const wx: number = share * (lx - near[0]!);
         const wy: number = share * (ly - near[1]!);
@@ -144,8 +153,10 @@ export function prepareSkinHold(
         backZ += wz + q.w * tz + q.x * ty - q.y * tx;
       }
       if (mean <= 0) continue;
-      const whole: number = (-takes[i]! * agreed * agreed) / mean;
-      restoreSkinOffset(
+      // Squaring undoes each halved exponent.
+      for (let n: number = 0; n < halvings; ++n) agreed *= agreed;
+      const whole: number = (-takes[i]! * agreed) / mean;
+      short = Math.max(short, restoreSkinOffset(
         matrices,
         9 * i,
         whole * backX,
@@ -153,8 +164,9 @@ export function prepareSkinHold(
         whole * backZ,
         offsets,
         o,
-      );
+      ));
     }
+    return short;
   };
 
   /** The distance of a point from some pieces, whose nearest point goes to `near`. */

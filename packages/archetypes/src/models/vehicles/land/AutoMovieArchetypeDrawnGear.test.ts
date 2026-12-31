@@ -8,19 +8,19 @@ import { openPartFixture } from "../../../internal/test/archetypes/openPartFixtu
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeCarriage as Carriage } from "./AutoMovieArchetypeCarriage";
-import { AutoMovieArchetypeChariot as Chariot } from "./AutoMovieArchetypeChariot";
-import { AutoMovieArchetypeHorseCart as HorseCart } from "./AutoMovieArchetypeHorseCart";
-import { AutoMovieArchetypeLimber as Limber } from "./AutoMovieArchetypeLimber";
-import { AutoMovieArchetypeRickshaw as Rickshaw } from "./AutoMovieArchetypeRickshaw";
-import { AutoMovieArchetypeWagon as Wagon } from "./AutoMovieArchetypeWagon";
+import { AutoMovieArchetypeCarriage } from "./AutoMovieArchetypeCarriage";
+import { AutoMovieArchetypeChariot } from "./AutoMovieArchetypeChariot";
+import { AutoMovieArchetypeHorseCart } from "./AutoMovieArchetypeHorseCart";
+import { AutoMovieArchetypeLimber } from "./AutoMovieArchetypeLimber";
+import { AutoMovieArchetypeRickshaw } from "./AutoMovieArchetypeRickshaw";
+import { AutoMovieArchetypeWagon } from "./AutoMovieArchetypeWagon";
 
 const RADIAN = 180 / Math.PI;
 
 test("drawn chariot pole keeps its length as its end rises to the stated height", () => {
   for (const [poleLength, tongueHeight] of [[2.4, 1.2], [2.4, 1.5], [2.6, 1.5]] as const)
     readPart(
-      Chariot.part({ model: "specimen", wheelDiameter: 0.94, poleLength, tongueHeight }),
+      AutoMovieArchetypeChariot.part({ model: "specimen", wheelDiameter: 0.94, poleLength, tongueHeight }),
       (chariot) => {
         const [x, y, z] = chariot.port("coupling").at;
         assertNear(x, 0, "middle");
@@ -28,18 +28,18 @@ test("drawn chariot pole keeps its length as its end rises to the stated height"
         assertNear(Math.hypot(y - 0.47, z), poleLength, "from the axle to the yoke");
       },
     );
-  refusePart(Chariot.part({ model: "specimen", poleLength: 2.4, tongueHeight: 3 }), /poleRun/);
+  refusePart(AutoMovieArchetypeChariot.part({ model: "specimen", poleLength: 2.4, tongueHeight: 3 }), /poleRun/);
 });
 
 test("drawn chariot raises its yoke to the withers of the pair before it", () => {
   for (const height of [1.45, 1.7]) {
     const animal = { affordances: [{ id: "withers", frame: { translation: { x: 0, y: height, z: 0 } } }] };
-    readPart(Chariot.part({ animal, wheelDiameter: 0.94, poleLength: 2.4 }), (chariot) => {
+    readPart(AutoMovieArchetypeChariot.part({ animal, wheelDiameter: 0.94, poleLength: 2.4 }), (chariot) => {
       const [, y, z] = chariot.port("coupling").at;
       assertNear(y, height, "yoke on the withers");
       assertNear(Math.hypot(y - 0.47, z), 2.4, "pole kept whole");
     });
-    refusePart(Chariot.part({ animal, tongueHeight: height + 0.2 }), /yoke/);
+    refusePart(AutoMovieArchetypeChariot.part({ animal, tongueHeight: height + 0.2 }), /yoke/);
   }
 });
 
@@ -47,7 +47,7 @@ test("drawn wagon turns until its front wheels reach the bed and lowers its tong
   const [wheel, base, hitch] = [0.55, 1.9, 0.12];
   for (const [poleLength, tongueHeight, turnGap] of [[3.2, 0.6, 0.01], [3, 0.9, 0.04]] as const)
     readPart(
-      Wagon.part({
+      AutoMovieArchetypeWagon.part({
         frontWheelDiameter: 2 * wheel, wheelbase: base, poleHitch: hitch, poleLength, tongueHeight,
         track: 1.6, wheelWidth: 0.06, width: 1, board: 0.03, turnGap,
       }),
@@ -78,7 +78,7 @@ test("drawn wagon turns until its front wheels reach the bed and lowers its tong
 
 test("drawn carriage holds a level pole and stops at its stated lock on both sides", () => {
   for (const [frontLock, poleLength] of [[25, 2.6], [40, 3]] as const)
-    readPart(Carriage.part({ frontLock, poleLength }), (carriage) => {
+    readPart(AutoMovieArchetypeCarriage.part({ frontLock, poleLength }), (carriage) => {
       const [, wheel, front] = carriage.port("frontLeftSpinMark").at;
       const base = front - wheel;
       carriage.stands("coupling", [0, wheel, base + poleLength]);
@@ -92,10 +92,10 @@ test("drawn carriage holds a level pole and stops at its stated lock on both sid
 });
 
 test("drawn horse cart points each line grip from the hand to the terret", () => {
-  const terret = HorseCart.REFERENCE.animal.affordances
+  const terret = AutoMovieArchetypeHorseCart.REFERENCE.animal.affordances
     .find(({ id }) => id === "leftTerret")!.frame.translation;
   for (const [lineGripHeight, lineGripAhead] of [[1.35, 0.3], [1.55, 0.45]] as const)
-    readPart(HorseCart.part({ lineGripHeight, lineGripAhead }), (cart) => {
+    readPart(AutoMovieArchetypeHorseCart.part({ lineGripHeight, lineGripAhead }), (cart) => {
       const rise = terret.y - lineGripHeight;
       const run = cart.port("coupling").at[2] - lineGripAhead;
       const length = Math.hypot(rise, run);
@@ -108,7 +108,7 @@ test("drawn horse cart points each line grip from the hand to the terret", () =>
 });
 
 test("drawn limber spreads its spokes evenly round either hub", () => {
-  const fixture = openPartFixture({ limber: Limber.part({ spokes: 5 }) });
+  const fixture = openPartFixture({ limber: AutoMovieArchetypeLimber.part({ spokes: 5 }) });
   try {
     const { parts } = requireArchetypeFixture(fixture.compiler.parts.appearance("limber"));
     for (const spin of ["leftSpin", "rightSpin"]) {
@@ -134,8 +134,8 @@ test("drawn limber spreads its spokes evenly round either hub", () => {
 
 test("drawn rickshaw folds its hood over the seat that a bare one keeps", () => {
   const cover = 120;
-  const covered = Rickshaw.part({ hood: { radius: 0.6, cover, cloth: 0.005, height: 0.25 } });
-  const fixture = openPartFixture({ covered, bare: Rickshaw.part() });
+  const covered = AutoMovieArchetypeRickshaw.part({ hood: { radius: 0.6, cover, cloth: 0.005, height: 0.25 } });
+  const fixture = openPartFixture({ covered, bare: AutoMovieArchetypeRickshaw.part() });
   try {
     for (const site of ["coupling", "footboard", "leftGrip", "rightGrip", "seat"])
       assert.deepEqual(fixture.port("covered", site), fixture.port("bare", site), site);
@@ -155,5 +155,5 @@ test("drawn rickshaw folds its hood over the seat that a bare one keeps", () => 
     fixture.close();
   }
   readPart(covered, (rickshaw) => rickshaw.refuses({ hood: -1 }, { hood: 81 }));
-  readPart(Rickshaw.part(), (rickshaw) => rickshaw.omits("hood", "hoodFold"));
+  readPart(AutoMovieArchetypeRickshaw.part(), (rickshaw) => rickshaw.omits("hood", "hoodFold"));
 });

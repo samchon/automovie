@@ -1,4 +1,4 @@
-import { placeBody as build } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieRig, IAutoMovieStagingBody } from "@automovie/interface";
 
 /** A body of a staging where its root begins, in the world unless `start` names a frame. */
@@ -8,5 +8,5 @@ export function placeBody(
   start: Partial<NonNullable<IAutoMovieStagingBody["start"]>> = {},
   fixed: boolean = false,
 ): IAutoMovieStagingBody {
-  return build(id, rig, start, fixed);
+  return testInputs.placeBody(id, rig, start, fixed);
 }

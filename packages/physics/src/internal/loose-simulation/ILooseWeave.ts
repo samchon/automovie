@@ -10,13 +10,9 @@ export interface ILooseWeave {
   /** Every two cords that do not pass each other freely, by the first times the count of all cords plus the second. */
   readonly crosses: ReadonlyMap<number, ILooseCross>;
 
-  /** Reusable refittable piece AABB trees and buffers across steps while piece count is unchanged. */
+  /** Boxes of all pieces and the tree over them. Every search writes both for its own step. All spans of a request share them. */
   readonly treeCache?: {
-    nearCount: number;
-    nearBoxes: Float64Array;
-    nearTree: IBoxTree | null;
-    crossCount: number;
-    crossBoxes: Float64Array;
-    crossTree: IBoxTree | null;
+    readonly boxes: Float64Array;
+    tree: IBoxTree | null;
   };
 }

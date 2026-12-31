@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeBathtub as Bathtub } from "../../../models/architecture/interior/AutoMovieArchetypeBathtub";
+import { AutoMovieArchetypeBathtub } from "../../../models/architecture/interior/AutoMovieArchetypeBathtub";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { blockSolid } from "../mechanism/blockSolid";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
@@ -17,13 +17,13 @@ import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
 import { holedSlab } from "./holedSlab";
 
-type Dimension = Exclude<Bathtub.Dimension, "mass" | "waterDepth">;
+type Dimension = Exclude<AutoMovieArchetypeBathtub.Dimension, "mass" | "waterDepth">;
 
 /** Declare a bath along the wall at `Z = 0`, whose bather leans on its `-X` end. */
-export function declareBathtubPart(params: Bathtub.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareBathtubPart(params: AutoMovieArchetypeBathtub.IPartParams = {}): IAutoMoviePartAssembly {
   const { mass, drawings, ...stated } = params;
   const size = sized<Dimension>(
-    { ...middled<Bathtub.Dimension>(Bathtub.BANDS), ...Bathtub.REFERENCE },
+    { ...middled<AutoMovieArchetypeBathtub.Dimension>(AutoMovieArchetypeBathtub.BANDS), ...AutoMovieArchetypeBathtub.REFERENCE },
     stated,
   );
   const { length, width, rim, wellDepth, wellLength, wellWidth } = size;
@@ -60,7 +60,7 @@ export function declareBathtubPart(params: Bathtub.IPartParams = {}): IAutoMovie
         },
       },
     },
-    totalKg: mass ?? middling(Bathtub.BANDS.mass!),
+    totalKg: mass ?? middling(AutoMovieArchetypeBathtub.BANDS.mass!),
     drawings,
   });
 }

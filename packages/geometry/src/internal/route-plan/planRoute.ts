@@ -10,6 +10,7 @@ import type { IIndexMinHeap } from "../priority-queue/IIndexMinHeap";
 import { createIndexMinHeap } from "../priority-queue/createIndexMinHeap";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import { FINEST } from "./FINEST";
 import type { IRouteBody } from "./IRouteBody";
 import type { IRouteBreach } from "./IRouteBreach";
@@ -320,7 +321,7 @@ export function planRoute(
         const step: number = move.length + body.girth * Math.abs(move.turn);
         if (cost <= step) continue;
         const to: IRoutePose = moveRoutePose(start.pose, move);
-        if (cost > step + hypotBinary64(goal.x - to.x, goal.z - to.z))
+        if (cost > step + horizontalDistance(goal, to))
           return false;
       }
       return true;
@@ -398,7 +399,7 @@ export function planRoute(
 
   /** Metres on the plan from a stand to the goal. */
   function away({ pose }: IRouteStand): number {
-    return hypotBinary64(goal.x - pose.x, goal.z - pose.z);
+    return horizontalDistance(goal, pose);
   }
 
   /**

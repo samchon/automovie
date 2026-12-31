@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieFormationMotionState } from "@automovie/interface";
+import type { IAutoMovieFormationMotionState, IAutoMovieVector3 } from "@automovie/interface";
 
+import { watchMath } from "../test/watchMath";
 import { prepareTransformFormationPoint } from "./prepareTransformFormationPoint";
 
 function motion(
@@ -38,5 +39,24 @@ describe("prepareTransformFormationPoint", () => {
     // Depth scale leaves a purely lateral point in place.
     const still = read(motion(0, 1, 3));
     assert.ok(Math.abs(still.z + 7) < 1e-14 && Math.abs(still.x - 10) < 1e-14);
+  });
+
+  test("turns its point back once for all states", () => {
+    const point = { x: 12, y: 1, z: -7 };
+    for (const count of [8, 16]) {
+      const states = Array.from({ length: count }, (_, i) => motion(100 + i, 2, 3));
+      let kept: IAutoMovieVector3[] = [];
+      let fresh: IAutoMovieVector3[] = [];
+      // Above 45 degrees each frame reduces its angle once.
+      const reductions: number = watchMath("trunc", (): void => {
+        kept = states.map(prepareTransformFormationPoint(point, anchor, 100));
+      }).length;
+      const control: number = watchMath("trunc", (): void => {
+        fresh = states.map((state) => prepareTransformFormationPoint(point, anchor, 100)(state));
+      }).length;
+      assert.ok(reductions > 0 && reductions <= count + 1, `${reductions} reductions`);
+      assert.ok(control > count + 1, `${control} reductions`);
+      assert.deepEqual(kept, fresh);
+    }
   });
 });

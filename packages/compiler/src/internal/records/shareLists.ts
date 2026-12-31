@@ -90,7 +90,7 @@ export function shareLists(
     }
     if (Array.isArray(next) && Array.isArray(old) && candidates!.has(old) &&
         !store.charges.has(next) && !taken.has(old)) {
-      if (equalNumbers(old, next)) {
+      if (equalNumbers(old, next, store.activeTrial)) {
         matches.set(next, old);
         taken.add(old);
         return true;
@@ -130,7 +130,7 @@ export function shareLists(
     if (old !== next && store.charges.has(fresh)) return true;
     // The lengths come first, because a view of a buffer that was given away cannot be asked.
     if (fresh.byteLength === buffer.byteLength && oldInfo.whole && nextInfo.whole &&
-        (old === next || equalBinaries(old, next))) {
+        (old === next || equalBinaries(old, next, store.activeTrial?.debit))) {
       matches.set(next, old);
       claimed.add(buffer);
       return true;
@@ -140,12 +140,19 @@ export function shareLists(
 }
 
 /** A dense list of numbers cannot contain a mutable descendant or an alias. */
-function equalNumbers(before: readonly unknown[], after: readonly unknown[]): boolean {
+function equalNumbers(before: readonly unknown[], after: readonly unknown[], trial: IStore["activeTrial"]): boolean {
   if (before.length !== after.length ||
-      Object.getPrototypeOf(before) !== Array.prototype || Object.getPrototypeOf(after) !== Array.prototype ||
-      Reflect.ownKeys(before).length !== before.length + 1 || Reflect.ownKeys(after).length !== after.length + 1)
+      Object.getPrototypeOf(before) !== Array.prototype || Object.getPrototypeOf(after) !== Array.prototype)
     return false;
+  const leftKeys = Reflect.ownKeys(before).length;
+  trial?.debit("operations", leftKeys);
+  if (leftKeys !== before.length + 1) return false;
+  const rightKeys = Reflect.ownKeys(after).length;
+  trial?.debit("operations", rightKeys);
+  if (rightKeys !== after.length + 1) return false;
   for (let i: number = 0; i < after.length; ++i) {
+    trial?.debit("operations");
+    trial?.debit("traversed", 16);
     // The store owns the earlier list and froze its data slots. Only the
     // fresh one can still hide an accessor or a slot that does not enumerate.
     const left: unknown = before[i];

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -22,7 +22,7 @@ test("zero entry speed leaves just the three cubics of the eased step", (): void
       assert.equal(curve.coefficients[1], rate?.[0] ?? 0);
       // Opening rest-to-rest piece must have exact zero curvature so Sturm level checks see no negative ULP dip.
       assert.equal(curve.coefficients[2], 0);
-      const piece0 = Cubic.cubicRange(curve.coefficients, 0, 0, BEND);
+      const piece0 = AutoMovieGeometryCubicPieceOperations.cubicRange(curve.coefficients, 0, 0, BEND);
       const sign: number = Math.sign(distance);
       assert.ok(sign > 0 ? piece0.least >= 0 : piece0.greatest <= 0);
       assert.equal(result.end.second, 1);

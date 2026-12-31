@@ -17,7 +17,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { airWay } from "./airWay";
 import { armWaves } from "./armWaves";
 import { beat } from "../../../internal/whole-body/beat";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { footing } from "./footing";
 import { handAt } from "./handAt";
@@ -64,8 +64,8 @@ function handstand(): IStagedCase {
           ...tumbleWay.lands(lead, lead1, 0, { from: "release", down: "closes", rises: null, to: null, sets: "held" }), tumbleWay.sole(other, aside(other, 0.1, 0.5), 0, { from: "stood", to: null, sets: "release" }),
         ],
       }),
-      ...SIDES.flatMap((side) => [seen.past(`${side}Palm`, GROUND_TOP, AXES.up, ["tumbles/handsDown", "tumbles/release"], { least: -0.01, most: 0.02 }), seen.past(`${side}Foot`, "hips", AXES.up, ["tumbles/inverted", "tumbles/held"], { least: limbs.leg(0.753) })]),
-      seen.moved("hips", "tumbles/inverted", ["tumbles/inverted", "tumbles/held"], { most: limbs.leg(0.064) }),
+      ...SIDES.flatMap((side) => [bodySeen.past(`${side}Palm`, GROUND_TOP, AXES.up, ["tumbles/handsDown", "tumbles/release"], { least: -0.01, most: 0.02 }), bodySeen.past(`${side}Foot`, "hips", AXES.up, ["tumbles/inverted", "tumbles/held"], { least: limbs.leg(0.753) })]),
+      bodySeen.moved("hips", "tumbles/inverted", ["tumbles/inverted", "tumbles/held"], { most: limbs.leg(0.064) }),
     ],
   });
 }
@@ -118,8 +118,8 @@ function dive(): IStagedCase {
       }),
       armWaves("arms go back", at(STAGE_START.id, still), [[[-30, 10], sinks]]),
       ...SIDES.map((side) => propAct.keeps(`${side} arm stays up`, at("dives/low"), propAct.comes(onPart("a", `${side}Palm`), handAt(side, over), pushes + 0.3, propAct.nearly(35)))),
-      seen.moved("hips", "dives/takeoff", "enters", { least: limbs.leg(8.603) }, AXES.down), seen.past("hips", "crown", AXES.up, "enters", { least: limbs.leg(0.43) }), seen.past("leftFoot", "hips", AXES.up, "enters", { least: limbs.leg(0.54) }), seen.past("crown", "leftPalm", AXES.up, "enters", { least: limbs.arm(0.17) }),
-      seen.past(onPart("a"), surface, AXES.up, at(STAGE_START.id, still + sinks + pushes + turns + stops), { least: -water, most: 0 }),
+      bodySeen.moved("hips", "dives/takeoff", "enters", { least: limbs.leg(8.603) }, AXES.down), bodySeen.past("hips", "crown", AXES.up, "enters", { least: limbs.leg(0.43) }), bodySeen.past("leftFoot", "hips", AXES.up, "enters", { least: limbs.leg(0.54) }), bodySeen.past("crown", "leftPalm", AXES.up, "enters", { least: limbs.arm(0.17) }),
+      bodySeen.past(onPart("a"), surface, AXES.up, at(STAGE_START.id, still + sinks + pushes + turns + stops), { least: -water, most: 0 }),
     ],
   });
 }

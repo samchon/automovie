@@ -4,14 +4,14 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { representableBinary64 } from "../binary64/representableBinary64";
 import {
   MOTION_KEY_ZERO,
-  addMotionKeyFractions as add,
-  compareMotionKeyFractions as compare,
-  divideMotionKeyFractions as divide,
-  multiplyMotionKeyFractions as multiply,
-  roundMotionKeyFraction as round,
-  scaleMotionKeyFraction as scale,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as fraction,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  divideMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
+  scaleMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
   type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import type { ISurfaceGap } from "../surface-gap/ISurfaceGap";
@@ -47,7 +47,7 @@ export function readTravelWitness(
     const rotation: IAutoMovieRigidTransform["rotation"] = forward ? b.rotation : a.rotation;
     // The core is symmetric about the origin, so projection preserves
     // this first-to-second orientation in either argument order.
-    const difference: IMotionKeyFraction[] = y.map((value, i) => subtract(value, x[i]!));
+    const difference: IMotionKeyFraction[] = y.map((value, i) => subtractMotionKeyFractions(value, x[i]!));
     const local: readonly IMotionKeyFraction[] = shape.kind === "sphere" ? difference :
       rotateFractions(shape.transform.rotation, rotateFractions(rotation, difference, true), true);
     const [offset] = pointOffset(local, shape);
@@ -55,19 +55,19 @@ export function readTravelWitness(
       rotateFractions(rotation, rotateFractions(shape.transform.rotation, offset, false), false);
     let largest: IMotionKeyFraction = MOTION_KEY_ZERO;
     for (const value of delta) {
-      const size: IMotionKeyFraction = value.numerator < 0n ? scale(value, -1n) : value;
-      if (compare(size, largest) > 0) largest = size;
+      const size: IMotionKeyFraction = value.numerator < 0n ? scaleMotionKeyFraction(value, -1n) : value;
+      if (compareMotionKeyFractions(size, largest) > 0) largest = size;
     }
     if (largest.numerator > 0n) {
-      const scaled: number[] = delta.map((value) => round(divide(value, largest)));
+      const scaled: number[] = delta.map((value) => roundMotionKeyFraction(divideMotionKeyFractions(value, largest)));
       const length: number = hypotBinary64(scaled[0]!, scaled[1]!, scaled[2]!);
       const radius: IMotionKeyFraction = other.source.kind === "sphere" || other.source.kind === "capsule"
-        ? fraction(other.source.radius) : MOTION_KEY_ZERO;
+        ? toMotionKeyFraction(other.source.radius) : MOTION_KEY_ZERO;
       for (const [i, axis] of (["x", "y", "z"] as const).entries()) {
         const normal: number = scaled[i]! / length;
-        const centre: IMotionKeyFraction = forward ? add(x[i]!, delta[i]!) : y[i]!;
+        const centre: IMotionKeyFraction = forward ? addMotionKeyFractions(x[i]!, delta[i]!) : y[i]!;
         out.normal[axis] = normal;
-        out.pointB[axis] = round(subtract(centre, multiply(radius, fraction(normal))));
+        out.pointB[axis] = roundMotionKeyFraction(subtractMotionKeyFractions(centre, multiplyMotionKeyFractions(radius, toMotionKeyFraction(normal))));
       }
       return [out.pointB.x, out.pointB.y, out.pointB.z].every(representableBinary64);
     }
@@ -75,14 +75,14 @@ export function readTravelWitness(
   const zero = { x: 0, y: 0, z: 0 };
   const one = solidFrame(own, placedCentre(first, a.rotation, zero, time), a.rotation);
   const two = solidFrame(other, placedCentre(second, b.rotation, zero, time), b.rotation);
-  const relative: number[] = two.origin.map((coordinate, i) => round(subtract(coordinate, one.origin[i]!)));
+  const relative: number[] = two.origin.map((coordinate, i) => roundMotionKeyFraction(subtractMotionKeyFractions(coordinate, one.origin[i]!)));
   if (!relative.every(representableBinary64)) return false;
   if (!readSurfaceGap(own.body, { position: zero, rotation: one.rotation }, other.body, {
     position: { x: relative[0]!, y: relative[1]!, z: relative[2]! }, rotation: two.rotation,
   }, Infinity, workspace(), out)) return false;
   for (const [i, key] of (["x", "y", "z"] as const).entries()) {
     if (!representableBinary64(out.pointB[key]) || !representableBinary64(out.normal[key])) return false;
-    out.pointB[key] = round(add(one.origin[i]!, fraction(out.pointB[key])));
+    out.pointB[key] = roundMotionKeyFraction(addMotionKeyFractions(one.origin[i]!, toMotionKeyFraction(out.pointB[key])));
     if (!representableBinary64(out.pointB[key])) return false;
   }
   return true;

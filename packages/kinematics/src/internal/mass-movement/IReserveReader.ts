@@ -1,5 +1,6 @@
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
   IAutoMovieStagingOpponentLimit,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -26,8 +27,13 @@ export interface IReserveReader {
     exact?: boolean,
   ) => IAutoMovieStagingResult<number> & { readonly origin?: ReserveOrigin };
 
-  /** After a successful right-hand reading, prove the whole smooth interval or defer to sampling. */
-  readonly within?: (part: IMovementPart) => boolean;
+  /**
+   * Prove that the reserve misses at no second of an interval inside one of the parts by more than the readings allow.
+   *
+   * It answers `false` where the bound does not tell, which is no proof of the opposite, and `null` where no shorter
+   * interval inside would tell either. Absent, no interval has a proof.
+   */
+  readonly within?: (interval: IAutoMovieMotionInterval) => boolean | null;
 
   /** Name what the contacts would have to give at a second at which no place would help, as {@link limitsOfLoad} does. */
   readonly limits: (

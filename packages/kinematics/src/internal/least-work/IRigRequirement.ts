@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryExactPolynomialsOperations as Polynomial } from "@automovie/geometry";
+import type { AutoMovieGeometryExactPolynomialsOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -44,6 +44,6 @@ export namespace IRigRequirement {
       seconds: number,
       rows: Float64Array,
       width: number,
-    ) => readonly Polynomial.IGridRoot[];
+    ) => readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[];
   }
 }

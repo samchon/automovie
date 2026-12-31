@@ -4,7 +4,7 @@ import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { sameValue } from "../motion-measuring/sameValue";
 import { sameInput } from "../span-recalling/sameInput";
-import { prepareRelations } from "../statement-measuring/holdingRelations";
+import { prepareRelations } from "../statement-measuring/prepareRelations";
 import type { IPoseHistory } from "./IPoseHistory";
 
 /**
@@ -19,10 +19,11 @@ export function recallPoses(
   replay?: ITimed["replay"],
 ): Pick<IPasses, "solvePose"> {
   const known: Map<string, IPoseHistory.IAnswer> = new Map();
-  const relations = new WeakMap<PoseAsked["staging"], {
+  // Asked only for questions that the replay keeps, so no staging lives longer here than there.
+  const relations: Map<PoseAsked["staging"], {
     readonly seconds: Float64Array;
     readonly read: ReturnType<typeof prepareRelations>;
-  }>();
+  }> = new Map();
   function relationsOf({ staging, seconds }: PoseAsked): ReturnType<typeof prepareRelations> {
     const bound = relations.get(staging);
     if (bound?.seconds === seconds) return bound.read;
@@ -141,7 +142,8 @@ export function recallPoses(
       (props.boundReach !== undefined && props.boundReach !== AutoMovieKinematicsReach.bound))
       return solvePose(unit, props);
     const { boundReach: _bound, ...asked } = props;
-    const components: (IPoseHistory.IComponent | null)[] = entry.components ??= [];
+    entry.components ??= [];
+    const components: (IPoseHistory.IComponent | null)[] = entry.components;
     const prior = preceding?.get(unit)?.components?.[components.length];
     if (prior && Object.is(prior.second, moment.second) && prior.side === moment.side &&
       samePoseInput(prior.asked, asked, relationsOf)) {

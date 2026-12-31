@@ -33,7 +33,12 @@ import { matterAt } from "../staged/matterAt";
 import { stagedBody } from "../staged/stagedBody";
 import type { IShotReader } from "./IShotReader";
 import { claimedTouch } from "./claimedTouch";
+import { eventEnvironment } from "./eventEnvironment";
 import { stagedFacts } from "./stagedFacts";
+
+type Occurrence = ISoundOccurrenceSample & Pick<IAutoMovieShotEventContract, "kind"> & {
+  readonly filmSecond: number;
+};
 
 /**
  * Sample the sound of an event of a staged scene: one that its shot declares, or
@@ -58,13 +63,23 @@ import { stagedFacts } from "./stagedFacts";
  *   into being with it, and one at a place without matter, which a warning names.
  */
 export function stagedOccurrence(
-  { binding, stage, staged, contacts, camera }: IShotReader,
+  { binding, stage, staged, contacts, camera, posedStageAt, stageAt, ridingAt }: IShotReader,
   event: IAutoMovieCompilerFilm.IEvent, path: string,
   search: AutoMovieKinematicsStagedSampling.SolidSearch =
     AutoMovieKinematicsStagedSampling.prepareNearestSolid,
   edgeCache?: Map<IAutoMovieRigSolid, ContactEdges | null>,
-): IAutoMovieResult<(ISoundOccurrenceSample & Pick<IAutoMovieShotEventContract, "kind"> & { readonly filmSecond: number }) | null,
-  IAutoMovieConstraintError, null> {
+): IAutoMovieResult<Occurrence | null, IAutoMovieConstraintError> {
+  let errors: IAutoMovieConstraintError[] | undefined;
+  let warnings: IAutoMovieConstraintError[] | undefined;
+  function withFindings(
+    result: IAutoMovieResult<Occurrence | null, IAutoMovieConstraintError>,
+  ): IAutoMovieResult<Occurrence | null, IAutoMovieConstraintError> {
+    if (!errors && !warnings) return result;
+    const beside = warnings ? { warnings: [...warnings, ...(result.warnings ?? [])] } : {};
+    return errors
+      ? { success: false, value: result.value, errors: [...errors, ...(result.success ? [] : result.errors)], ...beside }
+      : { ...result, ...beside };
+  }
   function fail(
     reason: string,
   ): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
@@ -177,24 +192,55 @@ export function stagedOccurrence(
     sources.push({ centroid: place.point, count: 1, variance: 0 });
     impactSpeed = place.speed;
   } else {
+    // A placement can ride a body outside the subject set. Use the scene's
+    // pickup mask for those reads and keep ordinary body-only reads narrow.
+    const needsLayout = subjects.some((id) => {
+      if (!staged.names.bodies.has(id)) return staged.placed.size > 0;
+      const placement = staged.placed.get(id);
+      return placement !== undefined && staged.timedReplaces?.has(placement.id);
+    });
+    const sample = needsLayout
+      ? staged.read(filmSecond)
+      : staged.playerFor(subjectsOfEvent()).read({ second: filmSecond });
+    let layout: IShotReader["stage"] | undefined;
     const facts: ReturnType<typeof stagedFacts> = stagedFacts(
       staged,
-      staged.playerFor(subjectsOfEvent()).read({ second: filmSecond }),
-      stage,
+      sample,
+      () => {
+        if (layout !== undefined) return layout;
+        if (!posedStageAt) {
+          layout = stageAt ? stageAt(filmSecond, sample.side) : stage;
+          return layout;
+        }
+        layout = eventEnvironment(staged, sample, posedStageAt, ridingAt, (answer) => {
+          for (const finding of [...(answer.success ? [] : answer.errors), ...(answer.warnings ?? [])]) {
+            const target = finding.severity === "warning" ? (warnings ??= []) : (errors ??= []);
+            target.push({
+              ...finding,
+              domain: "constraint",
+              kind: "coverage",
+              path,
+              cause: finding.kind,
+              reason: `${finding.path} — ${finding.reason}`,
+            });
+          }
+        });
+        return layout;
+      },
     );
     for (const id of subjects) {
       const centroid: IAutoMovieVector3 | string = facts.point({
         kind: "node",
         id,
       });
-      if (typeof centroid === "string") return fail(centroid);
+      if (typeof centroid === "string") return withFindings(fail(centroid));
       sources.push({ centroid, count: 1, variance: 0 });
     }
   }
   const view: IFilmResult<Pick<IAutoMovieFilmView, "camera" | "projection">> = camera(
     filmSecond,
   );
-  if (!view.success) return fail(view.errors[0]!.reason);
+  if (!view.success) return withFindings(fail(view.errors[0]!.reason));
   const { camera: listener } = view.value;
   const mass: ReturnType<typeof resolveSourceMass> = resolveSourceMass(
     binding,
@@ -202,7 +248,7 @@ export function stagedOccurrence(
     sources,
     path,
   );
-  if (!mass.success) return mass;
+  if (!mass.success) return withFindings(mass);
   const measured: ReturnType<typeof sampleSoundOccurrence> = sampleSoundOccurrence({
     id: event.id, path, kind, sound, time: filmSecond - start,
     read: () => ({ success: true, value: { mass: mass.value, ...(kind === "contact" ? {
@@ -223,9 +269,9 @@ export function stagedOccurrence(
       },
     } : {}) } }),
   }, () => listener);
-  return measured.success
+  return withFindings(measured.success
     ? { ...measured, value: { ...measured.value, kind, filmSecond } }
-    : measured;
+    : measured);
 }
 
 /** What the matter of a body tells of its sound where it is touched. */

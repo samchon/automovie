@@ -16,7 +16,7 @@ import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { bladeAct } from "./bladeAct";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { companyCase } from "./companyCase";
 import { fightAct } from "./fightAct";
@@ -102,7 +102,7 @@ function guard(name: string, stated: IGuard, side: AutoMovieBodySide, quick: boo
     does: () => [
       ...bladeAct.held({ thing: "sword", side }), ...bladeAct.guards({ ...stands, arrives: quick ? 0.35 : 0.7, lasts: 0.5 }), propAct.home(at("guard/end"), side),
       // The blade points where the name says, and the point stays there.
-      seen.past(POINT, GRIP, AutoMovieGeometryVector3.normalize(stands.blade), ["guard/arrival", "guard/end"], { least: 0.7 }), seen.moved(POINT, "guard/arrival", "guard/end", { most: 0.05 }),
+      bodySeen.past(POINT, GRIP, AutoMovieGeometryVector3.normalize(stands.blade), ["guard/arrival", "guard/end"], { least: 0.7 }), bodySeen.moved(POINT, "guard/arrival", "guard/end", { most: 0.05 }),
     ],
   });
 }
@@ -112,7 +112,7 @@ function lowThenHigh(): IStagedCase {
     seconds: 3.2, things: () => [bladeAct.thing("sword")],
     does: () => [
       ...bladeAct.held({ thing: "sword" }), ...bladeAct.guards({ ...GUARDS.low, id: "low", lasts: 0.5 }), ...bladeAct.guards({ ...GUARDS.high, id: "high", from: at("low/end"), lasts: 0.5 }), propAct.home(at("high/end")),
-      seen.moved(POINT, "low/arrival", "high/arrival", { least: limbs.metre(0.4) }, AXES.up),
+      bodySeen.moved(POINT, "low/arrival", "high/arrival", { least: limbs.metre(0.4) }, AXES.up),
     ],
   });
 }
@@ -125,7 +125,7 @@ function onDisplay(): IStagedCase {
     does: () => [
       ...bladeAct.held({ thing: "sword" }),
       AutoMovieMotionStriking.guard({ id: "guard", location: here(), from: BEGIN, goes: null, arrives: 0.45, lasts: 0.55, sways: [], looks: [], stance: UNSTATED, raises: [{ end: onPart("sword"), target: place, hold: propAct.ANYHOW, arrives: "guard", stance: UNSTATED }] }),
-      propAct.home(at("guard/end")), seen.apart(onPart("sword"), place, ["guard/arrival", "guard/end"], { most: 0.03 }),
+      propAct.home(at("guard/end")), bodySeen.apart(onPart("sword"), place, ["guard/arrival", "guard/end"], { most: 0.03 }),
     ],
   });
 }
@@ -144,7 +144,7 @@ function enGarde(): IStagedCase {
         contacts: [stanceWay.placed("right", {}, { from: "begin", to: "loads", sets: null }), stanceWay.placed("right", { z: limbs.inLegs(metres) }, { from: "guard", to: null, sets: null }, limbs.legOf("a")), stanceWay.placed("left", {}, { from: "begin", to: null, sets: null })],
       }),
       ...bladeAct.held({ thing: "sword" }), ...bladeAct.guards({ grip: v(-0.18, 1.1, 0.68), blade: v(0, 0.35, 0.94), edge: v(0, -1, 0.35), arrives: at("goes/guard") }),
-      seen.past(POINT, GRIP, AXES.ahead, "goes/guard", { least: 0.6 }), seen.past(POINT, GRIP, AXES.up, "goes/guard", { least: 0.17 }), seen.past("rightSole", "leftSole", AXES.ahead, "goes/guard", { least: limbs.metre(metres - 0.05), most: limbs.metre(metres + 0.05) }),
+      bodySeen.past(POINT, GRIP, AXES.ahead, "goes/guard", { least: 0.6 }), bodySeen.past(POINT, GRIP, AXES.up, "goes/guard", { least: 0.17 }), bodySeen.past("rightSole", "leftSole", AXES.ahead, "goes/guard", { least: limbs.metre(metres - 0.05), most: limbs.metre(metres + 0.05) }),
     ],
   });
 }
@@ -169,7 +169,7 @@ function cut(name: string, from: keyof typeof LINES, { kind = "sword", side = "r
     does: () => [
       ...bladeAct.held({ thing: kind, side }),
       ...bladeAct.strikes({ ...bladeAct.line(kind, source, place, side), kind, side, site: bladeAct.CUTS[kind], on: worldAt(place), from: BEGIN, speed, preparation, delivery }),
-      seen.moved(onPart(kind, bladeAct.CUTS[kind]), "blow/turn", "blow/contact", { least: limbs.metre(0.15) }, v(-source.x, -source.y, 0)),
+      bodySeen.moved(onPart(kind, bladeAct.CUTS[kind]), "blow/turn", "blow/contact", { least: limbs.metre(0.15) }, v(-source.x, -source.y, 0)),
     ],
   });
 }
@@ -180,7 +180,7 @@ function bareHand(): IStagedCase {
     seconds: 2.4,
     does: () => [
       ...fightAct.guards({ sides: [], arrives: 0.3 }), ...fightAct.blows({ from: BEGIN, end: fightAct.bottomOf("left"), on: worldAt(v(0.15, 1.15, 0.52)), struck: { bodies: ["ground"] }, back: v(0.05, 0.6, -0.25), along: v(0, -1, 0.25), speed: 5, chest: [20, -10], preparation: 0.45, delivery: 0.2, returns: [goesHome({ side: "left" })] }),
-      seen.moved(fightAct.bottomOf("left"), "blow/turn", "blow/contact", { most: limbs.metre(-0.3) }, AXES.up),
+      bodySeen.moved(fightAct.bottomOf("left"), "blow/turn", "blow/contact", { most: limbs.metre(-0.3) }, AXES.up),
     ],
   });
 }
@@ -224,11 +224,11 @@ function thrust(name: string, { kind = "sword", side = "right", on, spares, step
         kind, side, site: "tip", on: worldAt(place), from: BEGIN, back: v(0, -0.02, step === undefined ? -0.35 : -0.35 - 0.5 * step.metres), along: AXES.ahead, speed: spares === undefined ? 3 : null, stands: bladeAct.AHEADS, chest: side === "left" ? [25, -20] : [-25, 20],
         ...(step === undefined ? {} : { preparation: at("goes/loads"), delivery: at("goes/plants") }), returns: ends,
       }),
-      seen.past(point, onPart(kind, "grip"), AXES.ahead, "blow/contact", { least: 0.9 * (bladeAct.REACH[kind].ends - 0.04) }),
-      ...(spares === undefined ? [] : [seen.apart(point, worldAt({ ...FAR, x: -FAR.x * outOf(side) }), ["blow/begin", "blow/end"], { least: spares })]),
+      bodySeen.past(point, onPart(kind, "grip"), AXES.ahead, "blow/contact", { least: 0.9 * (bladeAct.REACH[kind].ends - 0.04) }),
+      ...(spares === undefined ? [] : [bodySeen.apart(point, worldAt({ ...FAR, x: -FAR.x * outOf(side) }), ["blow/begin", "blow/end"], { least: spares })]),
       ...(step === undefined ? [] : [
-        seen.moved("rightSole", "blow/begin", "goes/plants", { least: limbs.metre(step.metres - 0.05) }, AXES.ahead), seen.moved("leftToePads", "blow/begin", "goes/plants", { most: limbs.leg(0.021) }),
-        seen.moved("rightSole", "blow/begin", "goes/stands", step.returns ? { most: 0.03 } : { least: limbs.metre(step.metres - 0.05) }), ...(step.returns ? [] : [seen.moved("leftSole", "goes/plants", "goes/stands", { least: limbs.leg(0.162) }, AXES.ahead)]),
+        bodySeen.moved("rightSole", "blow/begin", "goes/plants", { least: limbs.metre(step.metres - 0.05) }, AXES.ahead), bodySeen.moved("leftToePads", "blow/begin", "goes/plants", { most: limbs.leg(0.021) }),
+        bodySeen.moved("rightSole", "blow/begin", "goes/stands", step.returns ? { most: 0.03 } : { least: limbs.metre(step.metres - 0.05) }), ...(step.returns ? [] : [bodySeen.moved("leftSole", "goes/plants", "goes/stands", { least: limbs.leg(0.162) }, AXES.ahead)]),
       ]),
     ],
   });
@@ -239,7 +239,7 @@ function riposte(): IStagedCase {
   return companyCase("blade-bind-then-riposte", {
     seconds: 3.2, things: () => [bladeAct.thing("sword")],
     does: () => [
-      ...bladeAct.held({ thing: "sword" }), ...bladeAct.guards({ ...PARRIES.highInside, id: "bind", arrives: 0.4, lasts: 0.6 }), seen.moved(POINT, "bind/arrival", "bind/end", { most: 0.05 }),
+      ...bladeAct.held({ thing: "sword" }), ...bladeAct.guards({ ...PARRIES.highInside, id: "bind", arrives: 0.4, lasts: 0.6 }), bodySeen.moved(POINT, "bind/arrival", "bind/end", { most: 0.05 }),
       ...bladeAct.strikes({ kind: "sword", site: "tip", on: worldAt(FAR), from: at("bind/end"), back: v(0.05, 0, -0.3), along: AXES.ahead, speed: 3, stands: bladeAct.AHEADS, preparation: 0.3 }),
     ],
   });
@@ -258,7 +258,7 @@ function duel(): IStagedCase {
         id: "parry", location: here(), from: BEGIN, reads: 0.25, goes: null, arrives: 0.35, contact: at("blow/contact"), lasts: 0.5, stance: UNSTATED, returns: [goesHome({ person: "b" })],
         answers: [{ end: onPart("rival", "grip"), target: bodyWish.spot("b", v(-0.06, 1.12, 0.42), bladeAct.turned({ blade: v(-0.1, 0.92, 0.35), edge: v(-1, 0, 0) })), hold: propAct.nearly(10), stance: UNSTATED }],
       }),
-      seen.apart(POINT, breast, ["blow/begin", "parry/leaves"], { least: 0.1 }),
+      bodySeen.apart(POINT, breast, ["blow/begin", "parry/leaves"], { least: 0.1 }),
     ],
   });
 }
@@ -274,7 +274,7 @@ function stabOverhand(): IStagedCase {
         kind: "knife", reverse: true, site: "tip", on: worldAt(v(-0.12, 1.15, 0.58)), from: BEGIN, back: v(-0.08, 0.38, -0.12), along: v(0, -0.93, 0.35), speed: 4,
         stands: [{ blade: v(0, -0.5, 0.86), edge: v(0, 0.86, 0.5) }, { blade, edge }, { blade, edge }], chest: [-20, 15],
       }),
-      seen.moved(onPart("knife", "tip"), "blow/turn", "blow/contact", { most: limbs.metre(-0.1) }, AXES.up), seen.past(onPart("knife", "grip"), onPart("knife", "tip"), AXES.up, "blow/contact", { least: 0.1 }),
+      bodySeen.moved(onPart("knife", "tip"), "blow/turn", "blow/contact", { most: limbs.metre(-0.1) }, AXES.up), bodySeen.past(onPart("knife", "grip"), onPart("knife", "tip"), AXES.up, "blow/contact", { least: 0.1 }),
     ],
   });
 }

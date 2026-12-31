@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryLoftAssembly as Assembly, AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import { test } from "vitest";
 
@@ -18,7 +18,7 @@ import { HUMAN_EAR_FACTORIES } from "./HUMAN_EAR_FACTORIES";
 import { HUMAN_EAR_FORM } from "./HUMAN_EAR_FORM";
 import { drawHumanEar } from "./drawHumanEar";
 import { drawHumanEarHollow } from "./drawHumanEarHollow";
-import { humanSkinGenerator } from "./intersectHumanSkinStrip";
+import { humanSkinGenerator } from "./humanSkinGenerator";
 import { layHumanFace } from "./layHumanFace";
 import { roundHumanCourse } from "./roundHumanCourse";
 import { shapeHumanEar } from "./shapeHumanEar";
@@ -45,13 +45,13 @@ test("the turned ear follows the exposed helix and the oblique meatus across ins
     assert.deepEqual(right[i]!.point, [-x, y, z]);
     assert.equal(site.share, 0.5);
     assert.equal(helix.helixTurns![Math.round(site.station)], i / columns.length);
-    assert.ok(V.distance(site.point, helix.rows[Math.round(site.station)]![helix.rows[0]!.length / 2]!) < ROUND_OFF);
+    assert.ok(AutoMovieGeometrySolidVector.distance(site.point, helix.rows[Math.round(site.station)]![helix.rows[0]!.length / 2]!) < ROUND_OFF);
   }
   const entrance = traceHumanConchaJoin(concha, earCanal, columns, false);
   assert.deepEqual(entrance.notes, []);
   for (const site of entrance.bore[0]!) {
     const at = humanSkinGenerator(earCanal, site.share * earCanal.rows[0]!.length);
-    assert.ok(V.distance(site.point, at(site.station)) < ROUND_OFF);
+    assert.ok(AutoMovieGeometrySolidVector.distance(site.point, at(site.station)) < ROUND_OFF);
   }
 });
 
@@ -63,7 +63,7 @@ test("the helix and conchal backing add tissue and the external meatus enters th
   const read = (omit?: string) => {
     const keep = new Set(Object.keys(sketches).filter((key) => key !== omit));
     const { tree, mirror } = composeHumanSkin(keepHumanSkinParts(HUMAN_SKIN_ASSEMBLY, keep)!, sketches);
-    return Assembly.prepareDistance(tree, mirror);
+    return AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror);
   };
   const skin = read();
   for (const part of ["helix", "conchaBack"] as const) {
@@ -77,12 +77,12 @@ test("the helix and conchal backing add tissue and the external meatus enters th
   const beforeBowl = read("concha");
   assert.ok(parts.concha.rows[2]!.some((floor, k) => {
     const roof = parts.ear.rows[2]![k]!;
-    const inside = V.scale(V.add(roof, floor), 0.5);
+    const inside = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(roof, floor), 0.5);
     return beforeBowl(inside) < -0.1 && skin(inside) > 0.1;
   }), "a conchal cut must remove plate tissue outside the meatus");
   const solid = read("earCanal");
   for (const [index, row] of parts.earCanal.rows.entries()) {
-    const middle = V.scale(V.add(row[0]!, row[row.length / 2]!), 0.5);
+    const middle = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(row[0]!, row[row.length / 2]!), 0.5);
     for (const side of [-1, 1]) {
       const at: AutoMovieVector3Tuple = [middle[0] * side, middle[1], middle[2]];
       assert.ok(skin(at) > 0, `filled external meatus ${index}`);
@@ -293,8 +293,8 @@ test("the hollow leaves the margin at the inward end of a flat return", () => {
   const { rows } = drawHumanEarHollow({ ...plate, middle: [0, 0, 0], place: (point) => point }, [{
     section: [[9, 0, 3], [8, 0, 0], [4, 0, 0], [8, 0, 0], [5, 0, -6]],
     low: -6, base: [6, 0, 0], rim: [7, 0, 2], edge: [9, 0, 3],
-    outward: [1, 0, 0], root: 0, middleHeight: 0,
-  }]);
+    outward: [1, 0, 0], across: [1, 0, 0], root: 0, middleHeight: 0,
+  }], [1]);
   assert.ok(nclose(rows[2]![0]![0], 4 - 0.045 * 20, ROUND_OFF));
 });
 
@@ -344,10 +344,10 @@ test.each(["smallWoman", "largeMan"] as const)("an ear follows each knot of its 
     let most: number = 0;
     for (const [k, turn] of turns.entries()) {
       const edge: AutoMovieVector3Tuple = flat(ear.edge(turn));
-      const out: AutoMovieVector3Tuple = V.unit(V.sub(edge, middle))!;
-      const far = (point: AutoMovieVector3Tuple): number => V.dot(out, V.sub(flat(point), middle));
+      const out: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(edge, middle))!;
+      const far = (point: AutoMovieVector3Tuple): number => AutoMovieGeometrySolidVector.dot(out, AutoMovieGeometrySolidVector.sub(flat(point), middle));
       // The outline leaves its authored place only as far as the helix needs beside the concha.
-      const shift: number = V.norm(V.sub(edge, requested(turn)));
+      const shift: number = AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(edge, requested(turn)));
       const room: number = far(requested(turn)) - far(ear.rim(turn));
       assert.ok(nclose(shift, Math.max(0, ear.helix - room), ROUND_OFF), `shift at ${turn}`);
       most = Math.max(most, shift);
@@ -364,12 +364,12 @@ test.each(["smallWoman", "largeMan"] as const)("an ear follows each knot of its 
       const [, moved, at] = /up to (\S+) mm at turn (\S+) /.exec(notes[0]!.detail)!;
       assert.equal(notes[0]!.contract, "outline outside the concha");
       assert.ok(nclose(Number(moved), most, ROUND_OFF));
-      assert.ok(nclose(V.norm(V.sub(flat(ear.edge(Number(at))), requested(Number(at)))), most, ROUND_OFF));
+      assert.ok(nclose(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(flat(ear.edge(Number(at))), requested(Number(at)))), most, ROUND_OFF));
     }
     // Radius on each axis against the plain ray, so both scales of the ear cancel in a quotient.
     const radius = (turn: number): readonly [back: number, up: number] => {
-      const [back, up] = V.sub(requested(turn), middle);
-      return [back / M.sin(2 * Math.PI * turn), up / -M.cos(2 * Math.PI * turn)];
+      const [back, up] = AutoMovieGeometrySolidVector.sub(requested(turn), middle);
+      return [back / AutoMovieGeometryMath.sin(2 * Math.PI * turn), up / -AutoMovieGeometryMath.cos(2 * Math.PI * turn)];
     };
     return { notes, radius };
   };
@@ -415,7 +415,7 @@ test.each([24, 48])("Limit ear ray comparison and hollow construction to request
   const measures = { length: 64, breadth: 30, protrusion: 16 };
   const turns: number[] = [];
   let upper = 0;
-  const reach = (turn: number) => 1 + 0.1 * M.cos(2 * Math.PI * turn);
+  const reach = (turn: number) => 1 + 0.1 * AutoMovieGeometryMath.cos(2 * Math.PI * turn);
   const ear = shapeHumanEar({
     tragion,
     side: (up) => {
@@ -456,9 +456,9 @@ test.each([12, 24])("the hollow shares the foot and rim radii through %i section
     return {
       section: [[9, 0, 3], [8, 0, 0], [4, 0, 0], [8, 0, 0], [5, 0, -6]],
       low: -6, base: point(6, 0), rim: point(7, 2), edge: [9, 0, 3],
-      outward: [1, 0, 0], root: 0, middleHeight: 0,
+      outward: [1, 0, 0], across: [1, 0, 0], root: 0, middleHeight: 0,
     };
-  }));
+  }), Array.from({ length: count }, () => 1 / count));
   const measured = draw(true);
   assert.deepEqual(measured, draw(false));
   // One head contact, one radius of the foot and one of the rim.
@@ -478,7 +478,7 @@ test.each([72, 144])("the ear prepares the ring reliefs once for %i measured ray
   });
   const form = { ...HUMAN_EAR_FORM, rim: { ...rim, reach: { ...rim.reach, swellings } } };
   let calls = 0;
-  const outline = (turn: number) => 1 + 0.2 * M.sin(2 * Math.PI * turn);
+  const outline = (turn: number) => 1 + 0.2 * AutoMovieGeometryMath.sin(2 * Math.PI * turn);
   const ear = shapeHumanEar(head, measures, form, (turn) => {
     ++calls;
     return outline(turn);
@@ -513,7 +513,7 @@ test.each([4, 8])("the attachment on %i ears reuses both ends of the first cross
     const measured = turns.slice(start);
     assert.ok(measured.length > 1);
     extra += measured.length - new Set(measured).size;
-    const joint = M.bracketedRoot((turn) => ear.rooted(turn) - 0.5, 0.5, 0.8, 1e-8);
+    const joint = AutoMovieGeometryMath.bracketedRoot((turn) => ear.rooted(turn) - 0.5, 0.5, 0.8, 1e-8);
     const height = (1 + HUMAN_EAR_FORM.from) * lengths.length - attachmentDrop;
     assert.ok(Math.abs(ear.edge(joint)[1] - height) < 0.03);
     assert.deepEqual(ear.edge(joint), free.edge(joint));
@@ -596,7 +596,7 @@ test.each([72, 144])("Reuse the conchal center and skip free strip work on fully
   assert.deepEqual(blended.ear, control.ear);
   for (const [i, row] of blended.earHollow.rows.entries())
     for (const [j, point] of row.entries())
-      assert.ok(V.norm(V.sub(point, control.earHollow.rows[i]![j]!)) < ROUND_OFF);
+      assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(point, control.earHollow.rows[i]![j]!)) < ROUND_OFF);
   assert.ok(centres === 1 && buried === 0 && free <= knots - full && offsets <= knots - full,
     JSON.stringify({ centres, free, offsets, buried, full }));
 });
@@ -620,17 +620,17 @@ test.each([8, 16])("Reuse the conchal center and skip free strip work on fully r
   for (let i = 0; i < count; ++i) {
     const corner = points[i + 1]!;
     const reach = (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
-      const edge = V.sub(point, corner);
-      const length = V.norm(edge);
-      return V.scale(edge, length ? Math.min(0.46, ways[i]! / length) : 0);
+      const edge = AutoMovieGeometrySolidVector.sub(point, corner);
+      const length = AutoMovieGeometrySolidVector.norm(edge);
+      return AutoMovieGeometrySolidVector.scale(edge, length ? Math.min(0.46, ways[i]! / length) : 0);
     };
     const a = reach(points[i]!);
     const b = reach(points[i + 2]!);
     for (let j = 0; j < 4; ++j) {
       const t = (2 * j + 1) / 8;
-      const offset = V.add(V.scale(a, (1 - t) * (1 - t)), V.scale(b, t * t));
-      const miss = V.sub(course[4 * i + j]!, V.add(corner, offset));
-      assert.ok(V.norm(miss) < ROUND_OFF);
+      const offset = AutoMovieGeometrySolidVector.add(AutoMovieGeometrySolidVector.scale(a, (1 - t) * (1 - t)), AutoMovieGeometrySolidVector.scale(b, t * t));
+      const miss = AutoMovieGeometrySolidVector.sub(course[4 * i + j]!, AutoMovieGeometrySolidVector.add(corner, offset));
+      assert.ok(AutoMovieGeometrySolidVector.norm(miss) < ROUND_OFF);
     }
   }
   assert.ok(reads <= points.length, String(reads));

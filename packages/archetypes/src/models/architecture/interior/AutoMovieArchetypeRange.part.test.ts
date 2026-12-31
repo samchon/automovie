@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeRange as Range } from "./AutoMovieArchetypeRange";
+import { AutoMovieArchetypeRange } from "./AutoMovieArchetypeRange";
 
 test("stands a range from its least height to its greatest", (): void => {
   for (const [params, height] of [
@@ -11,7 +11,7 @@ test("stands a range from its least height to its greatest", (): void => {
     [{ height: 0.85 }, 0.85],
     [{ height: 0.92 }, 0.92],
   ] as const)
-    readPart(Range.part(params), (range) => {
+    readPart(AutoMovieArchetypeRange.part(params), (range) => {
       range.stands("top", [0, height, 0.275], [0, 1, 0]);
       // Each zone lies in the middle of its quarter of the hob.
       range.stands("zone1", [-0.15, height, 0.4125], [0, 1, 0]);
@@ -26,7 +26,7 @@ test("stands a range from its least height to its greatest", (): void => {
 });
 
 test("drops the oven door of a range level with its floor", (): void =>
-  readPart(Range.part(), (range) => {
+  readPart(AutoMovieArchetypeRange.part(), (range) => {
     // The bar lies 0.632 up the leaf and 3 cm before it.
     range.shifts("ovenGrip", { ovenDoor: 90 }, [0, -0.632 - 0.03, 0.632 - 0.03]);
     range.shifts("rack", { ovenDoor: 90 }, [0, 0, 0]);
@@ -34,7 +34,7 @@ test("drops the oven door of a range level with its floor", (): void =>
   }));
 
 test("turns each knob of a range alone toward the left of its cook", (): void =>
-  readPart(Range.part(), (range) => {
+  readPart(AutoMovieArchetypeRange.part(), (range) => {
     const up = (knob: number, state: Readonly<Record<string, number>>): readonly number[] =>
       range.port(`knob${knob}Face`, state).along;
     for (const [actual, expected] of [
@@ -58,4 +58,4 @@ test("turns each knob of a range alone toward the left of its cook", (): void =>
   }));
 
 test("refuses a range too low for its oven", (): void =>
-  refusePart(Range.part({ height: 0.24 }), /positive/));
+  refusePart(AutoMovieArchetypeRange.part({ height: 0.24 }), /positive/));

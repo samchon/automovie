@@ -1,15 +1,16 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
+import { AutoMovieGeometryMath, AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
+import { humanApproximation } from "../../test/skin-rig/humanApproximation";
 import { F_AVERAGE_PARAMETERS } from "../../../executable/F_AVERAGE_PARAMETERS";
 import { humanAcromionForward } from "../../arm/shoulder-datum/humanAcromionForward";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
+import { fitHumanObliqueTapes } from "./fitHumanObliqueTapes";
 import { frameHumanLimb } from "./frameHumanLimb";
 import { layHumanShoulder } from "./layHumanShoulder";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
@@ -43,6 +44,78 @@ const outsideOf = (change: Partial<IAutoMovieHumanBodyMeasures>): number => {
 };
 
 describe("layHumanShoulder", (): void => {
+  test("a stated crest moves along the same humerus and reports a bounded breadth", () => {
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    // A straight centreline makes the transverse half breadth directly readable.
+    const arm = raised(0);
+    arm[0] = [SHOULDER[0], SHOULDER[1] + 140, SHOULDER[2]];
+    const draw = (deltoidHeight: number, bideltoidBreadth: number, biacromialBreadth = BODY.biacromialBreadth) =>
+      layHumanShoulder(HUMAN_ARM_FORM, arm, {
+        ...BODY, axillaHeight: 1200, deltoidHeight, bideltoidBreadth, biacromialBreadth,
+      }, undefined, notes);
+    const high = draw(60, 432);
+    const low = draw(75, 432);
+    assert.ok(high.stations[ARMPIT - 1]!.place < low.stations[ARMPIT - 1]!.place);
+    assert.deepEqual(high.stations.slice(ARMPIT + 2), low.stations.slice(ARMPIT + 2));
+    for (const bone of [362, 374])
+      for (const breadth of [416, 432]) {
+        const crest = draw(75, breadth, bone).stations[ARMPIT - 1]!;
+        assert.ok(Math.abs(SHOULDER[0] + crest.outside! - breadth / 2) < CALLIPER);
+      }
+    assert.equal(notes.length, 0);
+    assert.deepEqual(draw(75, 600), draw(75, 700));
+    assert.equal(notes.length, 2);
+    const residuals = notes.map(({ detail }) => Number(/residual (-?[\d.]+) mm/.exec(detail)?.[1]));
+    assert.ok(residuals[0]! < 0);
+    assert.ok(Math.abs(residuals[0]! - residuals[1]! - 50) < 1e-9);
+    draw(160, 432);
+    assert.ok(notes.some(({ contract }) => contract.includes("section passes through")));
+  });
+
+  test("repeated readings on one scale balance the two extreme perimeter errors in either order", () => {
+    const tube = prepareHumanLimbTube(layHumanShoulder(HUMAN_ARM_FORM, ARM, BODY), ARM, AHEAD, BODY);
+    // Diameters in a ratio of two. At scale 1.1 the two target
+    // perimeters miss by +10 and -10 mm, the smallest possible maximum.
+    const read = (asked: number, level: number) => ({
+      tape: "arm", level, asked, read: (one: IHumanLimbTube) => one.girdle * level,
+    });
+    const a = read(100, 1);
+    const b = read(230, 2);
+    for (const tapes of [[a, b], [b, a], [a, a, b]]) {
+      const misses: number[] = [];
+      const fitted = fitHumanObliqueTapes(tapes, (factors) => ({
+        ...tube, rest: undefined, girdle: 100 * (factors.arm ?? 1),
+      }), (_, __, asked, drawn) => { misses.push(drawn - asked); });
+      assert.ok(Math.abs(fitted.girdle - 110) < 1e-9);
+      assert.equal(misses.length, tapes.length);
+      assert.ok(misses.every((miss) => Math.abs(Math.abs(miss) - 10) < 1e-9));
+    }
+  });
+
+  test("a repeated observation leaves the coupled oblique fit unchanged", () => {
+    const tube = prepareHumanLimbTube(layHumanShoulder(HUMAN_ARM_FORM, ARM, BODY), ARM, AHEAD, BODY);
+    // Adding the two equations gives a + b = 2. Subtracting gives
+    // 8(a - b) = 1.6, so the two scales must be 1.1 and 0.9.
+    const one = { tape: "a", level: 1, asked: 100.8, read: (t: IHumanLimbTube) => t.girdle };
+    const two = { tape: "b", level: 2, asked: 99.2, read: (t: IHumanLimbTube) => t.tipGirdle! };
+    for (const readings of [[one, two], [two, one], [one, { ...one }, two], [two, one, { ...two }]]) {
+      const steps: number[][] = [];
+      let visits = 0;
+      const fitted = fitHumanObliqueTapes(readings.map((row) => ({
+        ...row, read: (t: IHumanLimbTube) => { ++visits; return row.read(t); },
+      })), ({ a = 1, b = 1 }) => {
+        steps.push([a, b]);
+        return { ...tube, rest: undefined, girdle: 54 * a + 46 * b, tipGirdle: 46 * a + 54 * b };
+      }, () => assert.fail("Both requested perimeters are feasible."));
+      assert.equal(steps.length, 3);
+      assert.equal(visits, steps.length * readings.length);
+      const [a, b] = steps.at(-1)!;
+      assert.ok(Math.abs(a! - 1.1) < 1e-9 && Math.abs(b! - 0.9) < 1e-9);
+      assert.ok(Math.abs(fitted.girdle - one.asked) < 1e-9);
+      assert.ok(Math.abs(fitted.tipGirdle! - two.asked) < 1e-9);
+    }
+  });
+
   test("the buried arm fits the shoulder opening without resizing the axillary tape", () => {
     const opening = BODY.acromialHeight - BODY.axillaHeight;
     for (const diameter of [opening - 1, opening, opening + 1, 2 * opening]) {
@@ -69,8 +142,8 @@ describe("layHumanShoulder", (): void => {
     const way = HUMERUS - 1.5 - 0.8 * length;
     assert.ok(typeof measured.across === "number");
     assert.ok(Math.abs((measured.across - 2) * HUMERUS - way) < 1e-9);
-    const bone = V.unit(V.sub(ARM[3]!, ARM[2]!))!;
-    const centre = V.add(ARM[2]!, V.scale(bone, way));
+    const bone = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(ARM[3]!, ARM[2]!))!;
+    const centre = AutoMovieGeometrySolidVector.add(ARM[2]!, AutoMovieGeometrySolidVector.scale(bone, way));
     assert.ok(Math.abs(frameHumanLimb(ARM, AHEAD).ahead(centre, measured.place)) < 0.001);
   });
 
@@ -209,8 +282,8 @@ describe("layHumanShoulder", (): void => {
   test.each([15, 45, 80])("takes the axillary girth as far down the humerus as the armpit lies under the joint, with an arm raised by %s degrees", (angle): void => {
     const joints: AutoMovieVector3Tuple[] = raised(angle);
     const form: IHumanLimbForm = layHumanShoulder(HUMAN_ARM_FORM, joints, BODY);
-    const along: AutoMovieVector3Tuple = V.unit(V.sub(joints[2]!, SHOULDER))!;
-    const armpit: AutoMovieVector3Tuple = V.add(SHOULDER, V.scale(along, SHOULDER[1] - BODY.axillaHeight));
+    const along: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(joints[2]!, SHOULDER))!;
+    const armpit: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(SHOULDER, AutoMovieGeometrySolidVector.scale(along, SHOULDER[1] - BODY.axillaHeight));
     assert.ok(Math.abs(frameHumanLimb(joints, AHEAD).ahead(armpit, form.stations[ARMPIT]!.place)) <= CALLIPER);
   });
 
@@ -237,7 +310,7 @@ describe("layHumanShoulder", (): void => {
     const frame = frameHumanLimb(joints, AHEAD);
     const { origin, side } = frame(first.place);
     assert.ok(Math.abs(frame.ahead(acromion, first.place)) <= CALLIPER);
-    assert.ok(Math.abs(first.outside! + V.dot(side, V.sub(acromion, origin))) <= CALLIPER);
+    assert.ok(Math.abs(first.outside! + AutoMovieGeometrySolidVector.dot(side, AutoMovieGeometrySolidVector.sub(acromion, origin))) <= CALLIPER);
   });
 
   test("carries the acromial depth over the joint and lets it go at the widest section", (): void => {
@@ -265,14 +338,14 @@ describe("layHumanShoulder", (): void => {
   test("stands out farthest over the deltoid and runs without a corner into the upper arm", (): void => {
     const form: IHumanLimbForm = layHumanShoulder(HUMAN_ARM_FORM, ARM, BODY);
     const { at }: IHumanLimbTube = prepareHumanLimbTube(form, ARM, AHEAD, BODY);
-    const along: AutoMovieVector3Tuple = V.unit(V.sub(ARM[2]!, SHOULDER))!;
-    const out: AutoMovieVector3Tuple = V.cross(along, AHEAD);
+    const along: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(ARM[2]!, SHOULDER))!;
+    const out: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(along, AHEAD);
     /** Way of the outer side from the bone, at a way down from the acromion of the hanging arm. */
     const course: number[] = Array.from({ length: 12 }, (_, i) => {
-      const point: AutoMovieVector3Tuple = V.add(SHOULDER, V.scale(along, 10 * i + 50 - (BODY.acromialHeight - SHOULDER[1])));
+      const point: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(SHOULDER, AutoMovieGeometrySolidVector.scale(along, 10 * i + 50 - (BODY.acromialHeight - SHOULDER[1])));
       return Math.max(...TURNS.map((turn) => {
-        const place: number = AutoMovieGeometryIllinois.root((one) => V.dot(along, V.sub(at(one, turn), point)), 0.9, 1.6, 1e-3, 40)!;
-        return Math.abs(V.dot(V.sub(at(place, turn), SHOULDER), out));
+        const place: number = AutoMovieGeometryIllinois.root((one) => AutoMovieGeometrySolidVector.dot(along, AutoMovieGeometrySolidVector.sub(at(one, turn), point)), 0.9, 1.6, 1e-3, 40)!;
+        return Math.abs(AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(at(place, turn), SHOULDER), out));
       }));
     });
     const farthest: number = 10 * course.indexOf(Math.max(...course)) + 50;
@@ -291,16 +364,16 @@ describe("layHumanShoulder", (): void => {
   test("has the axillary girth on a tape that lies square to the humerus", (): void => {
     const form: IHumanLimbForm = layHumanShoulder(HUMAN_ARM_FORM, ARM, BODY);
     const { at }: IHumanLimbTube = prepareHumanLimbTube(form, ARM, AHEAD, BODY);
-    const along: AutoMovieVector3Tuple = V.unit(V.sub(ARM[2]!, SHOULDER))!;
-    const out: AutoMovieVector3Tuple = V.cross(along, AHEAD);
-    const armpit: AutoMovieVector3Tuple = V.add(SHOULDER, V.scale(along, SHOULDER[1] - BODY.axillaHeight));
+    const along: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(ARM[2]!, SHOULDER))!;
+    const out: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(along, AHEAD);
+    const armpit: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(SHOULDER, AutoMovieGeometrySolidVector.scale(along, SHOULDER[1] - BODY.axillaHeight));
     const points: [number, number][] = Array.from({ length: 120 }, (_, i) => {
-      const place: number = AutoMovieGeometryIllinois.root((one) => V.dot(along, V.sub(at(one, 3 * i), armpit)), 0.9, 1.6, 1e-3, 40)!;
-      const point: AutoMovieVector3Tuple = V.sub(at(place, 3 * i), armpit);
-      return [V.dot(point, out), V.dot(point, AHEAD)];
+      const place: number = AutoMovieGeometryIllinois.root((one) => AutoMovieGeometrySolidVector.dot(along, AutoMovieGeometrySolidVector.sub(at(one, 3 * i), armpit)), 0.9, 1.6, 1e-3, 40)!;
+      const point: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(at(place, 3 * i), armpit);
+      return [AutoMovieGeometrySolidVector.dot(point, out), AutoMovieGeometrySolidVector.dot(point, AHEAD)];
     });
     const tape: number = tapeHumanPoints(points);
-    assert.ok(within.size(tape, BODY.axillaryArmCircumference), `${tape} for ${BODY.axillaryArmCircumference}`);
+    assert.ok(humanApproximation.size(tape, BODY.axillaryArmCircumference), `${tape} for ${BODY.axillaryArmCircumference}`);
   });
 
   test("keeps the stations in their order from the clavicle to the elbow", (): void => {
@@ -318,7 +391,7 @@ describe("layHumanShoulder", (): void => {
     for (const { place, outside } of laid) {
       const { origin, side } = tube.frame(place);
       // The side axis of a left arm points to the body. A calliper meets the farthest point of the section, which the back of the deltoid shares.
-      const drawn: number = Math.max(...TURNS.map((turn) => -V.dot(side, V.sub(tube.at(place, turn), origin))));
+      const drawn: number = Math.max(...TURNS.map((turn) => -AutoMovieGeometrySolidVector.dot(side, AutoMovieGeometrySolidVector.sub(tube.at(place, turn), origin))));
       assert.ok(Math.abs(drawn - outside!) <= CALLIPER, `${drawn} for ${outside} at ${place}`);
     }
   });
@@ -335,9 +408,9 @@ describe("layHumanShoulder", (): void => {
     const { place }: IHumanLimbForm.IStation = form.stations[ARMPIT + after]!;
     const { at, frame }: IHumanLimbTube = prepareHumanLimbTube(form, ARM, AHEAD, body);
     const { origin, side, front } = frame(place);
-    const skin: AutoMovieVector3Tuple[] = Array.from({ length: 120 }, (_, i) => V.sub(at(place, 3 * i), origin));
+    const skin: AutoMovieVector3Tuple[] = Array.from({ length: 120 }, (_, i) => AutoMovieGeometrySolidVector.sub(at(place, 3 * i), origin));
     const [breadth, depth]: number[] = [side, front].map((axis) => {
-      const ways: number[] = skin.map((point) => V.dot(point, axis));
+      const ways: number[] = skin.map((point) => AutoMovieGeometrySolidVector.dot(point, axis));
       return Math.max(...ways) - Math.min(...ways);
     });
     // Own: 2 mm, a fiftieth of the depth.

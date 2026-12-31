@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IBoneTree } from "../part-templates/IBoneTree";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -34,7 +34,7 @@ export function declareQuadrupedAxes(
   // A range counted from another direction starts where the bone stands from that direction.
   const rest: IStandingBodies.Measure = !("from" in flexion)
     ? 0
-    : M.less(
+    : MEASURE.less(
         lean,
         flexion.from === "above"
           ? above
@@ -49,7 +49,7 @@ export function declareQuadrupedAxes(
   return {
     [bone]: {
       turn: PART_FRAMES.Y_TO_POS_X_ROLL,
-      range: [M.less(flexion.least, rest), M.less(flexion.most, rest)],
+      range: [MEASURE.less(flexion.least, rest), MEASURE.less(flexion.most, rest)],
     },
     [`${bone}Abduction`]: {
       enabled: free(abduction),

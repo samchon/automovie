@@ -27,6 +27,7 @@ import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
 import { foldAll } from "./foldAll";
 import { layByBody } from "./layByBody";
+import { listOpenFits } from "./listOpenFits";
 import { overlayAdded } from "./overlayAdded";
 
 /**
@@ -131,6 +132,7 @@ export function playMovement(
     }
     return ledJoints;
   };
+  const swings: Map<number, ReadonlyMap<number, IAutoMovieMotionInterval>> = new Map(made?.swings);
   const joints: IAutoMovieStagingResult<IMadeMovement.IParts> = layByBody(
     listInputs(movement.stated, added.pieces, inner, moved),
     made?.joints,
@@ -150,6 +152,7 @@ export function playMovement(
         for (const body of bodies)
           if (ledJointsRef.has(body)) ensureLedJoints().delete(body);
       }
+      for (const body of bodies) swings.delete(body);
       // A joint that one stop has braked before keeps the curve from before that one.
       const remember = (
         body: number,
@@ -164,7 +167,13 @@ export function playMovement(
       ): void => void ensureLedJoints().set(body, records);
       const stood: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepLocks(
         timed,
-        keepSwings(timed, keepRanges(timed, folded.value, remember), inner, remember),
+        keepSwings(
+          timed,
+          keepRanges(timed, folded.value, remember),
+          inner,
+          remember,
+          (body, unproved): void => void swings.set(body, unproved),
+        ),
       );
       return stood.success
         ? endReleases(
@@ -253,12 +262,16 @@ export function playMovement(
       added,
       pieces,
       locks: holdLocks(timed, pieces),
-      slips: rolled.value.findings,
+      slips: [
+        ...rolled.value.findings,
+        ...listOpenFits(staging, { ...(ledJointsRef && { led: ledJointsRef }), swings, carried: carried.value }),
+      ],
       made: {
         of,
         joints: joints.value,
         ...(beforeStopsRef?.size ? { beforeStops: beforeStopsRef } : {}),
         ...(ledJointsRef?.size ? { led: ledJointsRef } : {}),
+        ...(swings.size > 0 ? { swings } : {}),
         carried: carried.value,
         rooted: rooted.value,
         kept: kept.value,

@@ -2,6 +2,7 @@ import type { IAutoMovieCompilerRegistry } from "@automovie/interface";
 
 import type { ICameraServices } from "./ICameraServices";
 import { registerFilm } from "./registerFilm";
+import { registerPopulationModel } from "./registerPopulationModel";
 
 export function filmQueries(
   registry: IAutoMovieCompilerRegistry,
@@ -25,10 +26,13 @@ export function filmQueries(
       ReturnType<ICameraServices["frame"]>
     >
   >;
+  /** Absent for a reader that keeps no measure beyond its own preparation. */
+  populationModel?: ReturnType<typeof registerPopulationModel>;
 } {
   return {
     projection: registerFilm(registry, "film.projection", services.projection),
     exposure: registerFilm(registry, "film.exposure", services.exposure),
     placement: registerFilm(registry, "film.frame", services.frame),
+    populationModel: registerPopulationModel(registry),
   };
 }

@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -31,11 +31,11 @@ export function solveAxisAngles(
 ): readonly { readonly angles: readonly number[]; readonly open: readonly boolean[] }[] {
   if (axes.length === 0) return [{ angles: [], open: [] }];
   if (axes.length === 1) {
-    const sine: number = V.dot(wanted, axes[0]!);
-    const open: boolean = M.hypot(sine, wanted.w) < CLIP_DEGENERATE;
+    const sine: number = AutoMovieGeometryVector3.dot(wanted, axes[0]!);
+    const open: boolean = AutoMovieGeometryMath.hypot(sine, wanted.w) < CLIP_DEGENERATE;
     return [
       {
-        angles: [open ? before[0]! : 2 * M.atan2(sine, wanted.w)],
+        angles: [open ? before[0]! : 2 * AutoMovieGeometryMath.atan2(sine, wanted.w)],
         open: [open],
       },
     ];
@@ -50,17 +50,17 @@ export function solveAxisAngles(
     return [{ angles: [pair.first, pair.second], open: [false, pair.open] }];
   }
   const [a, b, c] = axes as readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
-  const along: number = V.dot(a, b) * V.dot(b, c);
-  const level: number = V.dot(a, c) - along;
-  const volume: number = V.dot(a, V.cross(b, c));
-  const swing: number = M.hypot(level, volume);
+  const along: number = AutoMovieGeometryVector3.dot(a, b) * AutoMovieGeometryVector3.dot(b, c);
+  const level: number = AutoMovieGeometryVector3.dot(a, c) - along;
+  const volume: number = AutoMovieGeometryVector3.dot(a, AutoMovieGeometryVector3.cross(b, c));
+  const swing: number = AutoMovieGeometryMath.hypot(level, volume);
   const parallel: boolean = swing < CLIP_DEGENERATE;
   const middles: number[] = [];
   if (parallel) middles.push(before[1]!);
   else {
-    const centre: number = M.atan2(volume, level);
-    const away: number = M.acos(
-      M.clamp((V.dot(a, Q.rotateVector(wanted, c)) - along) / swing, -1, 1),
+    const centre: number = AutoMovieGeometryMath.atan2(volume, level);
+    const away: number = AutoMovieGeometryMath.acos(
+      AutoMovieGeometryMath.clamp((AutoMovieGeometryVector3.dot(a, AutoMovieGeometryQuaternion.rotateVector(wanted, c)) - along) / swing, -1, 1),
     );
     middles.push(centre + away);
     if (away > 0 && away < Math.PI) middles.push(centre - away);
@@ -68,9 +68,9 @@ export function solveAxisAngles(
   return middles.map((middle) => {
     const turn: IAutoMovieQuaternion = turnAbout(b, middle);
     const pair: IClipAxisPair = solveAxisPair(
-      Q.multiply(wanted, Q.inverse(turn)),
+      AutoMovieGeometryQuaternion.multiply(wanted, AutoMovieGeometryQuaternion.inverse(turn)),
       a,
-      Q.rotateVector(turn, c),
+      AutoMovieGeometryQuaternion.rotateVector(turn, c),
       before[2]!,
     );
     return {

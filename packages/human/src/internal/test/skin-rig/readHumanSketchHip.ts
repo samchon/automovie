@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures, IAutoMovieVector3 } from "@automovie/interface";
@@ -110,7 +110,7 @@ export function readHumanSketchHip(
  */
 function between(row: readonly AutoMovieVector3Tuple[]): AutoMovieVector3Tuple[] {
   const at = (i: number): AutoMovieVector3Tuple => row[(i + row.length) % row.length]!;
-  return row.flatMap((point, i) => [point, V.combine([[-1 / 16, at(i - 1)], [9 / 16, point], [9 / 16, at(i + 1)], [-1 / 16, at(i + 2)]])]);
+  return row.flatMap((point, i) => [point, AutoMovieGeometrySolidVector.combine([[-1 / 16, at(i - 1)], [9 / 16, point], [9 / 16, at(i + 1)], [-1 / 16, at(i + 2)]])]);
 }
 
 /** Triangulate the closed sketch, reversing the lateral coordinate for a right thigh. */

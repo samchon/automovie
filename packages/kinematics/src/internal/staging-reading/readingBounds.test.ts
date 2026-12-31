@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedDuration,
   IAutoMovieResolvedMoment,
@@ -128,7 +128,7 @@ test("nested cycles count the actual passes and refuse the product before openin
 test("a principal moment cannot exceed the other two at any scale", () => {
   for (const scale of [1e-16, 1, 5e307]) {
     for (const ratio of [1, 2, 3]) {
-      const report = Reading.openReport("mass");
+      const report = AutoMovieGeometryRigReadingOperations.openReport("mass");
       const zero = { x: 0, y: 0, z: 0 };
       checkRigMass(report, ["mass"], {
         mass: 1, centre: zero, products: zero,
@@ -244,10 +244,10 @@ test.each([16, 32])("%i new offsets and shares extend the known clock without re
 test("RD13: mendText groups remedies once per level instead of scanning all remedies per slot", (): void => {
   const items: readonly number[] = Array.from({ length: 64 }, (_, i) => i);
   let atReads: number = 0;
-  const remedies: readonly Reading.IReadingRemedy[] = Array.from({ length: 16 }, (_, i) => {
-    const path: Reading.ReadingPath = ["items", i * 4];
+  const remedies: readonly AutoMovieGeometryRigReadingOperations.IReadingRemedy[] = Array.from({ length: 16 }, (_, i) => {
+    const path: AutoMovieGeometryRigReadingOperations.ReadingPath = ["items", i * 4];
     return {
-      get at(): Reading.ReadingPath {
+      get at(): AutoMovieGeometryRigReadingOperations.ReadingPath {
         ++atReads;
         return path;
       },
@@ -270,7 +270,7 @@ test("RD13: approachKeys pre-indexes own parts instead of scanning parts per coo
   let coordReads: number = 0;
   const atoms = own.map((entry, i) => ({
     type: "coordinate" as const,
-    path: ["approach", "own", i] as Reading.ReadingPath,
+    path: ["approach", "own", i] as AutoMovieGeometryRigReadingOperations.ReadingPath,
     owner: entry as unknown as Readonly<Record<string, unknown>>,
     use: {
       body: 0,
@@ -352,17 +352,20 @@ test("RD13: prepareBounds reuses prepared leastDistances solver across alternati
   }));
   const reading = { entries: [], moments, durations } as unknown as Parameters<typeof prepareBounds>[0];
   const bounds = prepareBounds(reading);
-  // Query 4 distinct stops (exceeds the 2-entry result cache).
-  for (const stop of [0, 5, 10, 15]) {
-    const dist = bounds(stop);
-    assert.equal(dist[n - 1], n - 1 - stop);
-  }
+  // Query 4 distinct stops towards 3 later moments (exceeds the 2 destinations that are kept).
+  for (const stop of [0, 5, 10, 15])
+    for (const last of [n - 1, n - 2, n - 3])
+      assert.equal(bounds(stop, last), last - stop);
   // Solver builds SCC graph once (23 duration reads) instead of 4 * 23 = 92 reads.
   assert.equal(leastReads, n - 1);
+  // A bound that is added counts from then on.
+  durations.push({ from: 0, to: 5, least: 9, most: Infinity, prefers: null, statement: null, limit: null });
+  assert.equal(bounds(0, n - 1), 9 + (n - 1 - 5));
+  assert.equal(bounds(5, n - 1), n - 1 - 5);
 });
 
 test("RD13: locateDeclared.prepare indexes leftOut once and matches oracle with gaps", (): void => {
-  const leftOut: readonly Reading.ReadingPath[] = [
+  const leftOut: readonly AutoMovieGeometryRigReadingOperations.ReadingPath[] = [
     ["statements", 1],
     ["statements", 4],
     ["statements", 7],
@@ -387,8 +390,8 @@ test("RD13: locateDeclared.prepare indexes leftOut once and matches oracle with 
 
   // Counted-work guard: indexing 32 left-out paths once reads each entry once across 32 queries.
   let entryReads: number = 0;
-  const countedLeftOut: readonly Reading.ReadingPath[] = Array.from({ length: 32 }, (_, i) => {
-    const row: Reading.ReadingPath = ["statements", i * 2];
+  const countedLeftOut: readonly AutoMovieGeometryRigReadingOperations.ReadingPath[] = Array.from({ length: 32 }, (_, i) => {
+    const row: AutoMovieGeometryRigReadingOperations.ReadingPath = ["statements", i * 2];
     return new Proxy(row, {
       get(target, prop, receiver) {
         if (prop === "0") ++entryReads;

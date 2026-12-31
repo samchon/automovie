@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
@@ -141,11 +141,11 @@ export function createDinghyArchetype(
     from: number,
     to: number,
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension>["form"] =>
-    Sketch.loft<Dimension>([0, 0.5, 1].map((share) => {
+    AutoMovieArchetypeSketch.loft<Dimension>([0, 0.5, 1].map((share) => {
       const up = sum<never>(from, scaled<never>(share, difference<never>(to, from)));
       // The free edge runs straight from the clew to the head.
       const chord: Expr = scaled(difference<never>(1, up), boom);
-      return Sketch.section<Dimension>(sum(own("gooseneck"), scaled(up, luff)), BELLY.map((
+      return AutoMovieArchetypeSketch.section<Dimension>(sum(own("gooseneck"), scaled(up, luff)), BELLY.map((
         [aft, out, face, corner],
       ) => ({
         point: [

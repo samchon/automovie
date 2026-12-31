@@ -8,6 +8,8 @@ on:
       - "scripts/e2e-template.ts"
       - "scripts/sdk.ts"
       - "website/scripts/checkSkin.ts"
+      - "website/scripts/checkCutout.ts"
+      - "website/scripts/checkSkinPrecision.ts"
       - "website/scripts/drawSkin.ts"
       - "website/src/smoke/launchBrowser.ts"
       - "website/package.json"

@@ -6,7 +6,7 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeHighJump as HighJump } from "./AutoMovieArchetypeHighJump";
+import { AutoMovieArchetypeHighJump } from "./AutoMovieArchetypeHighJump";
 
 function painted(product: ReturnType<typeof readPartProducts>, member: string, expected: string): void {
   const pieces = Object.entries(product.looks!).filter(([id]) => id.includes(`/${member}:`));
@@ -17,7 +17,7 @@ function painted(product: ReturnType<typeof readPartProducts>, member: string, e
 test("The standards seat a removable bar on flat supports or vault pegs", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = HighJump.part({
+    const part = AutoMovieArchetypeHighJump.part({
       crossbar: false, holds: "supports", height: 1.8, diameter: 0.032,
       span: 4.06, above: 0.24, baseWidth: 0.28, baseHeight: 0.05, baseLength: 0.74,
       uprightDiameter: 0.06, supportLength: 0.048, supportWidth: 0.042,
@@ -48,7 +48,7 @@ test("The standards seat a removable bar on flat supports or vault pegs", () => 
       assertNear(piece("leftSupport").y.size, 0.012, "leftSupport y size");
       assertNear(piece("leftSupport").y.high, 1.784, "leftSupport y high");
     });
-    const vault = HighJump.part({
+    const vault = AutoMovieArchetypeHighJump.part({
       kind: "poleVault", holds: "pegs", height: 4.4, span: 4.3, uprightSpan: 5.1,
       uprightDiameter: 0.06, armDiameter: 0.04, pegDiameter: 0.012, pegLength: 0.055,
       pegBacking: 0.042, box: true, boxLength: 1.1, boxFloor: 1.0, boxDepth: 0.28,
@@ -95,7 +95,7 @@ test("The standards seat a removable bar on flat supports or vault pegs", () => 
           Math.abs(a - x) < 1e-6 && Math.abs(b - y) < 1e-6 && Math.abs(c - z) < 1e-6,
         ), "expected vertex " + [x, y, z].join(", "));
     }, "low");
-    const bar = HighJump.crossbarPart({
+    const bar = AutoMovieArchetypeHighJump.crossbarPart({
       length: 4, diameter: 0.032, endWidth: 0.034, endLength: 0.18, barKg: 1.9,
       colors: { bar: "#205788", end: "#ed8041" },
     });

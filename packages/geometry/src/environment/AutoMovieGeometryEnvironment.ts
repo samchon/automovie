@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentGround,
@@ -22,30 +23,30 @@ import type {
 import { applyEnvironmentChoices } from "../internal/environment-runtime/applyEnvironmentChoices";
 import { environmentGround } from "../internal/environment-runtime/environmentGround";
 import { environmentSight } from "../internal/environment-runtime/environmentSight";
-import { evaluateWallRelease as evaluateWallReleaseInternal } from "../internal/environment-runtime/evaluateWallRelease";
+import * as evaluateWallReleaseModule from "../internal/environment-runtime/evaluateWallRelease";
 import { installEnvironment } from "../internal/environment-runtime/installEnvironment";
-import { joinEnvironmentLinks as joinEnvironmentLinksInternal } from "../internal/environment-runtime/joinEnvironmentLinks";
-import { prepareJoinedEnvironmentLinks as prepareJoinedEnvironmentLinksInternal } from "../internal/environment-runtime/prepareJoinedEnvironmentLinks";
+import * as joinEnvironmentLinksModule from "../internal/environment-runtime/joinEnvironmentLinks";
+import * as prepareJoinedEnvironmentLinksModule from "../internal/environment-runtime/prepareJoinedEnvironmentLinks";
 import { loadedDeckGround } from "../internal/environment-runtime/loadedDeckGround";
-import { measureRoomAcoustics as measureRoomAcousticsInternal } from "../internal/environment-runtime/measureRoomAcoustics";
-import { orderRidingPlaces as orderRidingPlacesInternal } from "../internal/environment-runtime/orderRidingPlaces";
-import { planLinkRoute as planLinkRouteInternal } from "../internal/environment-runtime/planLinkRoute";
-import { poseRidingPlaces as poseRidingPlacesInternal } from "../internal/environment-runtime/poseRidingPlaces";
-import { prepareEnvironmentAir as prepareEnvironmentAirInternal } from "../internal/environment-runtime/prepareEnvironmentAir";
-import { prepareHollowedMatter as prepareHollowedMatterInternal } from "../internal/environment-runtime/prepareHollowedMatter";
-import { prepareLinkRouteGraph as prepareLinkRouteGraphInternal } from "../internal/environment-runtime/prepareLinkRouteGraph";
-import { prepareOccurrenceIndex as prepareOccurrenceIndexInternal } from "../internal/environment-runtime/prepareOccurrenceIndex";
-import { preparePlacementIterations as preparePlacementIterationsInternal } from "../internal/environment-runtime/preparePlacementIterations";
-import { prepareRoomLocator as prepareRoomLocatorInternal } from "../internal/environment-runtime/prepareRoomLocator";
-import { prepareWaterQuery as prepareWaterQueryInternal } from "../internal/environment-runtime/prepareWaterQuery";
-import { reconcileTerrainBorders as reconcileTerrainBordersInternal } from "../internal/environment-runtime/reconcileTerrainBorders";
-import { resolveEnvironmentCoupling as resolveEnvironmentCouplingInternal } from "../internal/environment-runtime/resolveEnvironmentCoupling";
-import { resolveSpaceStations as resolveSpaceStationsInternal } from "../internal/environment-runtime/resolveSpaceStations";
-import { roomOfPoint as roomOfPointInternal } from "../internal/environment-runtime/roomOfPoint";
-import { routeJoinedSpaces as routeJoinedSpacesInternal } from "../internal/environment-runtime/routeJoinedSpaces";
-import { bindPartSpaceQuantities as bindPartSpaceQuantitiesInternal } from "../internal/part-model/bindPartSpaceQuantities";
-import { expandPartSpaceRepeat as expandPartSpaceRepeatInternal } from "../internal/part-model/expandPartSpaceRepeat";
-import { prepareReplacementPaths as prepareReplacementPathsInternal } from "../internal/part-model/prepareReplacementPaths";
+import { measureRoomAcoustics } from "../internal/environment-runtime/measureRoomAcoustics";
+import * as orderRidingPlacesModule from "../internal/environment-runtime/orderRidingPlaces";
+import * as planLinkRouteModule from "../internal/environment-runtime/planLinkRoute";
+import * as poseRidingPlacesModule from "../internal/environment-runtime/poseRidingPlaces";
+import * as prepareEnvironmentAirModule from "../internal/environment-runtime/prepareEnvironmentAir";
+import * as prepareHollowedMatterModule from "../internal/environment-runtime/prepareHollowedMatter";
+import * as prepareLinkRouteGraphModule from "../internal/environment-runtime/prepareLinkRouteGraph";
+import * as prepareOccurrenceIndexModule from "../internal/environment-runtime/prepareOccurrenceIndex";
+import * as preparePlacementIterationsModule from "../internal/environment-runtime/preparePlacementIterations";
+import * as prepareRoomLocatorModule from "../internal/environment-runtime/prepareRoomLocator";
+import * as prepareWaterQueryModule from "../internal/environment-runtime/prepareWaterQuery";
+import * as reconcileTerrainBordersModule from "../internal/environment-runtime/reconcileTerrainBorders";
+import { resolveEnvironmentCoupling } from "../internal/environment-runtime/resolveEnvironmentCoupling";
+import * as resolveSpaceStationsModule from "../internal/environment-runtime/resolveSpaceStations";
+import * as roomOfPointModule from "../internal/environment-runtime/roomOfPoint";
+import { routeJoinedSpaces } from "../internal/environment-runtime/routeJoinedSpaces";
+import * as bindPartSpaceQuantitiesModule from "../internal/part-model/bindPartSpaceQuantities";
+import * as expandPartSpaceRepeatModule from "../internal/part-model/expandPartSpaceRepeat";
+import * as prepareReplacementPathsModule from "../internal/part-model/prepareReplacementPaths";
 import { resolveOccurrencePathForReplacement } from "../internal/part-model/resolveOccurrencePathForReplacement";
 import { digestPlainContent } from "../internal/plain-content/digestPlainContent";
 import { askRoute } from "../internal/route-plan/askRoute";
@@ -61,7 +62,7 @@ export namespace AutoMovieGeometryEnvironment {
   export function preparePlacementIterations(
     root: IAutoMoviePartSpace,
   ): (path: readonly string[], source?: (string | number)[]) => number[] {
-    return preparePlacementIterationsInternal(root);
+    return preparePlacementIterationsModule.preparePlacementIterations(root);
   }
 
   /**
@@ -71,9 +72,9 @@ export namespace AutoMovieGeometryEnvironment {
    * a space or repeat selections the authored path passes through unchanged.
    */
   export function prepareReplacementPaths(
-    space: IAutoMoviePartSpace | undefined,
+    space: IAutoMovieCompilerQueryContext.IData<IAutoMoviePartSpace> | undefined,
   ): (placement: IAutoMovieStagingBody.IPlacement) => readonly string[] {
-    return prepareReplacementPathsInternal(
+    return prepareReplacementPathsModule.prepareReplacementPaths(
       space,
       AutoMovieGeometryEnvironment.expandPartSpaceRepeat,
     );
@@ -82,7 +83,7 @@ export namespace AutoMovieGeometryEnvironment {
   /** Expand a replacement's repeat ordinals into literal occurrence names. */
   export function replacementPath(
     placement: IAutoMovieStagingBody.IPlacement,
-    space?: IAutoMoviePartSpace,
+    space?: IAutoMovieCompilerQueryContext.IData<IAutoMoviePartSpace>,
   ): readonly string[] {
     return resolveOccurrencePathForReplacement(
       placement,
@@ -104,7 +105,8 @@ export namespace AutoMovieGeometryEnvironment {
   }
 
   /**
-   * Install the environment family in the owning compiler's registry, accepting optional registered content kinds (#8827).
+   * Install the environment family in the owning compiler's registry, accepting optional registered content kinds (#8827)
+   * and the law by which stated waves run. Without that law a route through moving water has no known depth.
    */
   export function install(
     ...args: Parameters<typeof installEnvironment>
@@ -138,10 +140,10 @@ export namespace AutoMovieGeometryEnvironment {
    * Pure and idempotent on already-bound spaces.
    */
   export function bindPartSpaceQuantities(
-    space: Parameters<typeof bindPartSpaceQuantitiesInternal>[0],
-    options?: Parameters<typeof bindPartSpaceQuantitiesInternal>[1],
-  ): ReturnType<typeof bindPartSpaceQuantitiesInternal> {
-    return bindPartSpaceQuantitiesInternal(space, options);
+    space: Parameters<typeof bindPartSpaceQuantitiesModule.bindPartSpaceQuantities>[0],
+    options?: Parameters<typeof bindPartSpaceQuantitiesModule.bindPartSpaceQuantities>[1],
+  ): ReturnType<typeof bindPartSpaceQuantitiesModule.bindPartSpaceQuantities> {
+    return bindPartSpaceQuantitiesModule.bindPartSpaceQuantities(space, options);
   }
 
   /**
@@ -151,7 +153,7 @@ export namespace AutoMovieGeometryEnvironment {
    * deferring enumeration until the caller requests the whole key array.
    */
   export function expandPartSpaceRepeat(
-    repeat: IAutoMoviePartSpace.IChildRepeat,
+    repeat: IAutoMovieCompilerQueryContext.IData<IAutoMoviePartSpace.IChildRepeat>,
     sourcePath: readonly (string | number)[] = [],
     mode: "all" | "compact" = "all",
   ): {
@@ -159,7 +161,7 @@ export namespace AutoMovieGeometryEnvironment {
     readonly generated?: { readonly count: number; readonly prefix: string };
     readonly errors: readonly IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[];
   } {
-    return expandPartSpaceRepeatInternal(repeat, sourcePath, mode);
+    return expandPartSpaceRepeatModule.expandPartSpaceRepeat(repeat, sourcePath, mode);
   }
 
   /**
@@ -184,15 +186,17 @@ export namespace AutoMovieGeometryEnvironment {
     if (!built.success && built.value === null) {
       return { success: false, value: null, errors: built.errors };
     }
-    const { patches, shapes } = built.value!;
-    const sample = environmentGround(patches, new Set([props.spaceId]));
+    const deck: loadedDeckGround.IValue = built.value!;
+    const sample = environmentGround(deck.patches, new Set([props.spaceId]));
     const value: ILoadedDeckReader = {
-      shapes,
+      get shapes(): readonly IAutoMovieEnvironmentCollisionShape[] {
+        return deck.shapes;
+      },
       ground: (point) => sample(point),
       route: ({ obstacles, ...rest }) =>
         askRoute({
           ...rest,
-          scene: obstacles && obstacles.length > 0 ? [...shapes, ...obstacles] : shapes,
+          scene: obstacles && obstacles.length > 0 ? [...deck.shapes, ...obstacles] : deck.shapes,
         }),
     };
     return built.success
@@ -202,6 +206,7 @@ export namespace AutoMovieGeometryEnvironment {
 
   /** Walkable ground and route consumers over a neutral loaded deck spine. */
   export interface ILoadedDeckReader {
+    /** One ground solid for each usable bay, built at the first read. */
     readonly shapes: readonly IAutoMovieEnvironmentCollisionShape[];
     /**
      * Sample the prepared deck ground surface at one world point.
@@ -230,7 +235,7 @@ export namespace AutoMovieGeometryEnvironment {
   export function prepareLinkRouteGraph(
     graph: IAutoMovieEnvironmentRouteGraph,
   ): IPreparedLinkRouteGraph {
-    return prepareLinkRouteGraphInternal(graph);
+    return prepareLinkRouteGraphModule.prepareLinkRouteGraph(graph);
   }
 
   /** Once-prepared link-route graph handle accepted by `planLinkRoute`. */
@@ -255,7 +260,7 @@ export namespace AutoMovieGeometryEnvironment {
   export function planLinkRoute(
     props: IPlanLinkRouteProps,
   ): IAutoMovieResult<ILinkRoute, ILinkRouteError, ILinkRoute | null> {
-    return planLinkRouteInternal(props);
+    return planLinkRouteModule.planLinkRoute(props);
   }
 
   /** Request to route a body over an environment route graph by physical manner limits. */
@@ -360,7 +365,7 @@ export namespace AutoMovieGeometryEnvironment {
     faces: readonly IAutoMovieEnvironmentRoomFace[],
     openSides: readonly IRoomOpenSide[] = [],
   ): IRoomAcousticsSummary {
-    return measureRoomAcousticsInternal(faces, openSides);
+    return measureRoomAcoustics(faces, openSides);
   }
 
   /** Prepared room locator answering point-containment and room acoustics without recomputing geometry per probe (#8812 / #8835). */
@@ -385,7 +390,7 @@ export namespace AutoMovieGeometryEnvironment {
     regions: readonly IRoomRegionDescriptor[],
     onRegionPrepared?: (spaceId: string) => void,
   ): IRoomLocator {
-    return prepareRoomLocatorInternal(regions, onRegionPrepared) as IRoomLocator;
+    return prepareRoomLocatorModule.prepareRoomLocator(regions, onRegionPrepared) as IRoomLocator;
   }
 
   /**
@@ -398,7 +403,7 @@ export namespace AutoMovieGeometryEnvironment {
     regions: readonly IRoomRegionDescriptor[],
     point: IAutoMovieVector3,
   ): { readonly spaceId: string; readonly enclosed: boolean } | null {
-    return roomOfPointInternal(regions, point);
+    return roomOfPointModule.roomOfPoint(regions, point);
   }
 
   /** One place node in a riding-place hierarchy (#8811). */
@@ -424,7 +429,7 @@ export namespace AutoMovieGeometryEnvironment {
   export function orderRidingPlaces(
     nodes: readonly IRidingPlaceNode[],
   ): IRidingPlaceOrder {
-    const tree = orderRidingPlacesInternal(nodes);
+    const tree = orderRidingPlacesModule.orderRidingPlaces(nodes);
     return {
       order: tree.order,
       cycles: tree.cycles,
@@ -452,7 +457,7 @@ export namespace AutoMovieGeometryEnvironment {
     ) => RidingPlaceCarrierFrame,
     onFrameComposed?: (placeId: string) => void,
   ): ReadonlyMap<string, IAutoMovieRigidTransform> {
-    return poseRidingPlacesInternal(
+    return poseRidingPlacesModule.poseRidingPlaces(
       { order, cycles: [], faults: [] },
       partFrameAtInstant,
       onFrameComposed,
@@ -559,14 +564,14 @@ export namespace AutoMovieGeometryEnvironment {
       readonly maxGap?: number;
     };
   }): IPreparedJoinedEnvironmentLinks {
-    const prepared = prepareJoinedEnvironmentLinksInternal(props);
+    const prepared = prepareJoinedEnvironmentLinksModule.prepareJoinedEnvironmentLinks(props);
     return {
       at: (state) => {
         const joined = prepared.at(state);
         return {
           graph: joined.graph,
           refusals: joined.refusals,
-          route: (from, to) => routeJoinedSpacesInternal({ joined, from, to }),
+          route: (from, to) => routeJoinedSpaces({ joined, from, to }),
         };
       },
       routeAt: (routeProps) => prepared.routeAt(routeProps),
@@ -588,11 +593,11 @@ export namespace AutoMovieGeometryEnvironment {
       readonly maxGap?: number;
     };
   }): IJoinedRouteAnswer {
-    const joined = joinEnvironmentLinksInternal(props);
+    const joined = joinEnvironmentLinksModule.joinEnvironmentLinks(props);
     return {
       graph: joined.graph,
       refusals: joined.refusals,
-      route: (from, to) => routeJoinedSpacesInternal({ joined, from, to }),
+      route: (from, to) => routeJoinedSpaces({ joined, from, to }),
     };
   }
 
@@ -601,9 +606,9 @@ export namespace AutoMovieGeometryEnvironment {
    * overlaps in one frame evaluation per station without moving any solid (#8809).
    */
   export function resolveSpaceStations(
-    props: Parameters<typeof resolveSpaceStationsInternal>[0],
-  ): ReturnType<typeof resolveSpaceStationsInternal> {
-    return resolveSpaceStationsInternal(props);
+    props: Parameters<typeof resolveSpaceStationsModule.resolveSpaceStations>[0],
+  ): ReturnType<typeof resolveSpaceStationsModule.resolveSpaceStations> {
+    return resolveSpaceStationsModule.resolveSpaceStations(props);
   }
 
   /**
@@ -611,9 +616,9 @@ export namespace AutoMovieGeometryEnvironment {
    * samples and public-named path/stream/water continuations (#8816).
    */
   export function reconcileTerrainBorders(
-    props: Parameters<typeof reconcileTerrainBordersInternal>[0],
-  ): ReturnType<typeof reconcileTerrainBordersInternal> {
-    return reconcileTerrainBordersInternal(props);
+    props: Parameters<typeof reconcileTerrainBordersModule.reconcileTerrainBorders>[0],
+  ): ReturnType<typeof reconcileTerrainBordersModule.reconcileTerrainBorders> {
+    return reconcileTerrainBordersModule.reconcileTerrainBorders(props);
   }
 
   /**
@@ -621,9 +626,9 @@ export namespace AutoMovieGeometryEnvironment {
    * post-release state for one wall without compiling sibling walls (#8818).
    */
   export function evaluateWallRelease(
-    props: Parameters<typeof evaluateWallReleaseInternal>[0],
-  ): ReturnType<typeof evaluateWallReleaseInternal> {
-    return evaluateWallReleaseInternal(props);
+    props: Parameters<typeof evaluateWallReleaseModule.evaluateWallRelease>[0],
+  ): ReturnType<typeof evaluateWallReleaseModule.evaluateWallRelease> {
+    return evaluateWallReleaseModule.evaluateWallRelease(props);
   }
 
   /**
@@ -631,19 +636,20 @@ export namespace AutoMovieGeometryEnvironment {
    * backed directly by `collisionIndex` (#8819).
    */
   export function prepareOccurrenceIndex(
-    placements: Parameters<typeof prepareOccurrenceIndexInternal>[0],
-  ): ReturnType<typeof prepareOccurrenceIndexInternal> {
-    return prepareOccurrenceIndexInternal(placements);
+    placements: Parameters<typeof prepareOccurrenceIndexModule.prepareOccurrenceIndex>[0],
+  ): ReturnType<typeof prepareOccurrenceIndexModule.prepareOccurrenceIndex> {
+    return prepareOccurrenceIndexModule.prepareOccurrenceIndex(placements);
   }
 
   /**
    * Prepare shared water surface, wet-line, wade-depth, flow, and underwater camera medium
    * queries once per water body for ground, routes, physics buoyancy, and film views (#8829).
+   * The caller supplies the law by which stated waves run, and it is asked at the first read of such water.
    */
   export function prepareWaterQuery(
-    props: Parameters<typeof prepareWaterQueryInternal>[0],
-  ): ReturnType<typeof prepareWaterQueryInternal> {
-    return prepareWaterQueryInternal(props);
+    props: Parameters<typeof prepareWaterQueryModule.prepareWaterQuery>[0],
+  ): ReturnType<typeof prepareWaterQueryModule.prepareWaterQuery> {
+    return prepareWaterQueryModule.prepareWaterQuery(props);
   }
 
   /**
@@ -651,9 +657,9 @@ export namespace AutoMovieGeometryEnvironment {
    * and keeping rain out under cover (#8831).
    */
   export function prepareEnvironmentAir(
-    props: Parameters<typeof prepareEnvironmentAirInternal>[0],
-  ): ReturnType<typeof prepareEnvironmentAirInternal> {
-    return prepareEnvironmentAirInternal(props);
+    props: Parameters<typeof prepareEnvironmentAirModule.prepareEnvironmentAir>[0],
+  ): ReturnType<typeof prepareEnvironmentAirModule.prepareEnvironmentAir> {
+    return prepareEnvironmentAirModule.prepareEnvironmentAir(props);
   }
 
   /**
@@ -661,9 +667,9 @@ export namespace AutoMovieGeometryEnvironment {
    * layers, walls/ceilings with separate roughness, mouth loops, and thickness checks (#8838).
    */
   export function prepareHollowedMatter(
-    props: Parameters<typeof prepareHollowedMatterInternal>[0],
-  ): ReturnType<typeof prepareHollowedMatterInternal> {
-    return prepareHollowedMatterInternal(props);
+    props: Parameters<typeof prepareHollowedMatterModule.prepareHollowedMatter>[0],
+  ): ReturnType<typeof prepareHollowedMatterModule.prepareHollowedMatter> {
+    return prepareHollowedMatterModule.prepareHollowedMatter(props);
   }
 
   /**
@@ -671,8 +677,8 @@ export namespace AutoMovieGeometryEnvironment {
    * into explicit numeric `rows`, preserving explicit numeric tables unchanged.
    */
   export function resolveCoupling(
-    coupling: Parameters<typeof resolveEnvironmentCouplingInternal>[0],
-  ): ReturnType<typeof resolveEnvironmentCouplingInternal> {
-    return resolveEnvironmentCouplingInternal(coupling);
+    coupling: Parameters<typeof resolveEnvironmentCoupling>[0],
+  ): ReturnType<typeof resolveEnvironmentCoupling> {
+    return resolveEnvironmentCoupling(coupling);
   }
 }

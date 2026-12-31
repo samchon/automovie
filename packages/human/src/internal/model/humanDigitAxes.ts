@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
@@ -45,24 +45,24 @@ export function humanDigitAxes(
     // The last bone continues the one before it.
     const along: IAutoMovieVector3 | undefined = next.get(bone) ??
       (last ? rest.translation
-        : anatomicalToRest && Q.rotateVector(anatomicalToRest.rotation, UP));
-    if (along === undefined || V.length(along) === 0) continue;
-    const out: IAutoMovieVector3 = V.scale(
-      V.normalize(along),
+        : anatomicalToRest && AutoMovieGeometryQuaternion.rotateVector(anatomicalToRest.rotation, UP));
+    if (along === undefined || AutoMovieGeometryVector3.length(along) === 0) continue;
+    const out: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+      AutoMovieGeometryVector3.normalize(along),
       side === "left" ? 1 : -1,
     );
-    const upright: IAutoMovieVector3 = V.subtract(UP, V.scale(out, out.y));
-    if (V.length(upright) === 0) continue;
-    const level: IAutoMovieVector3 = V.normalize(upright);
+    const upright: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(UP, AutoMovieGeometryVector3.scale(out, out.y));
+    if (AutoMovieGeometryVector3.length(upright) === 0) continue;
+    const level: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(upright);
     const roll: number = rolled ? THUMB_ROLL : 0;
-    const back: IAutoMovieVector3 = V.add(
-      V.scale(level, AutoMovieGeometryMath.cos(roll)),
-      V.scale(V.cross(out, level), AutoMovieGeometryMath.sin(roll)),
+    const back: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
+      AutoMovieGeometryVector3.scale(level, AutoMovieGeometryMath.cos(roll)),
+      AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.cross(out, level), AutoMovieGeometryMath.sin(roll)),
     );
     result.set(bone, {
-      flexion: plain(V.cross(out, back)),
+      flexion: plain(AutoMovieGeometryVector3.cross(out, back)),
       // The ring and little fingers spread away from the middle one, the others toward the thumb.
-      abduction: plain(V.scale(back, spread)),
+      abduction: plain(AutoMovieGeometryVector3.scale(back, spread)),
       twist: plain(out),
     });
   }

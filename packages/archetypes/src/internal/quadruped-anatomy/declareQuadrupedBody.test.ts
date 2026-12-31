@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { EQUID_INPUTS } from "../../executable/cases/internal/EQUID_INPUTS";
-import { AutoMovieArchetypeQuadrupedBody as Body } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeEquid as Equid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
 import { measureArchetypeJoin } from "../test/archetypes/measureArchetypeJoin";
 import { posedSkin } from "../test/archetypes/posedSkin";
 import { prepareArchetype } from "../test/archetypes/prepareArchetype";
@@ -16,14 +16,14 @@ import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixt
 for (const detail of ["low", "high"] as const)
   for (const size of ["horse", "pony"] as const) {
     test(`moving joins keep all four ${detail} ${size} soles on the coat as the pasterns turn`, () => {
-      const { reader, model } = prepareArchetype(Equid.equid("equid", {
+      const { reader, model } = prepareArchetype(AutoMovieArchetypeEquid.equid("equid", {
         ...EQUID_INPUTS[size], detail,
       }, 17), { tables: ["pose", "gap"] });
       const coat = model.parts.find(({ id }) => id === "skin");
       assert.ok(coat);
       const drape = posedSkin(coat);
-      const legs = Body.LIMBS.map((limb) => {
-        const [, , cannon, pastern] = Body.BONES[limb];
+      const legs = AutoMovieArchetypeQuadrupedBody.LIMBS.map((limb) => {
+        const [, , cannon, pastern] = AutoMovieArchetypeQuadrupedBody.BONES[limb];
         const joint = reader.joints.find(({ id }) => id === pastern);
         assert.ok(joint && joint.parent === cannon, pastern);
         return { cannon, pastern, axes: joint.axes };
@@ -57,7 +57,7 @@ for (const detail of ["low", "high"] as const)
     });
 
     test(`moving joins connect the ${detail} ${size} saddle panels to the deck and coat`, () => {
-      const { publication, reader } = prepareArchetype(Equid.equid("equid", {
+      const { publication, reader } = prepareArchetype(AutoMovieArchetypeEquid.equid("equid", {
         ...EQUID_INPUTS[size], tack: EQUID_INPUTS.equipment.saddle, detail,
       }, 17), { tables: ["pose", "gap"] });
       const measure = measureArchetypeJoin(publication);

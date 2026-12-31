@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 
 /**
  * Interpolate periodic grain in scan order. Consume each line before the next.
@@ -18,7 +18,7 @@ export function scanGrainNoise(
     const u: number = (x * cells) / size;
     near[x] = Math.floor(u);
     far[x] = (near[x]! + 1) % cells;
-    share[x] = U.smoothstep(u - near[x]!);
+    share[x] = AutoMovieGeometryUnitStepOperations.smoothstep(u - near[x]!);
   }
   return (points: ArrayLike<number>, transpose: boolean = false) => {
     const out: Float64Array = new Float64Array(size);

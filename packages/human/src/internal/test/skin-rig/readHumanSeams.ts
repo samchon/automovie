@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryLoftAssembly as Assembly } from "@automovie/geometry";
+import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 
 /**
  * Count how often each two parts of a mesh meet.
@@ -8,7 +8,7 @@ import type { AutoMovieGeometryLoftAssembly as Assembly } from "@automovie/geome
  *
  * @returns The pairs that meet, in the order of `parts`, and the number of seams between two parts.
  */
-export function readHumanSeams({ indices, owners, parts }: Pick<Assembly.IMesh, "indices" | "owners" | "parts">): {
+export function readHumanSeams({ indices, owners, parts }: Pick<AutoMovieGeometryLoftAssembly.IMesh, "indices" | "owners" | "parts">): {
   readonly pairs: readonly (readonly [string, string])[];
   readonly between: (one: string, other: string) => number;
 } {

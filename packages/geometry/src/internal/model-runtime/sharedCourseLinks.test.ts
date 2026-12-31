@@ -7,19 +7,20 @@ import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { ModelIssues } from "./ModelIssues";
 import { prepareCourseLine } from "./prepareCourseLine";
 import { sharedCourseLinks } from "./sharedCourseLinks";
+import { sharedCoursePins } from "./sharedCoursePins";
 
 test("shared ends locate each pin once while the chain stays on one piece", () => {
   for (const count of [8, 16]) {
     const line = prepareCourseLine({ type: "path", pieces: [{ radius: 10, turn: 90 }] });
     let reads = 0;
-    const chain = sharedCourseLinks({
+    const pins = sharedCoursePins({
       ...line,
       placeAt(way) {
         ++reads;
         return line.placeAt(way);
       },
     }, 0.5);
-    const frames = chain(0.25, count);
+    const frames = sharedCourseLinks(pins(0.25, count));
     assert.equal(frames.length, count);
     const turn = 2 * Math.asin(0.025);
     for (const [i, { translation }] of frames.entries()) {

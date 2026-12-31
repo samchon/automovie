@@ -30,7 +30,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
@@ -99,7 +99,7 @@ function passedAlong(): IStagedCase {
           stacks: { place: { a: tableAt.spot({}, 180, "stack"), b: facing(onPart("pail")), clear: 0.05 }, arrives: 0.9, releases: 0.2, opens: null, returns: goesHome({ person: "c", side: "left" }), stays: null, pose: UNSTATED },
         }],
       }),
-      seen.moved(onPart("pail"), STAGE_START.id, "goes/end", { least: 1 }, AXES.right),
+      bodySeen.moved(onPart("pail"), STAGE_START.id, "goes/end", { least: 1 }, AXES.right),
     ],
   });
 }
@@ -148,7 +148,7 @@ function throughDoor(): IStagedCase {
       AutoMovieMotionHandling.putDown({
         id: "sets down", location: here(), from: at("goes/end"), grip: null, place: lies(far), arrives: 1.2, releases: 0.2, opens: null, returns: null, stays: null, stance: UNSTATED,
       }),
-      seen.past(onPart("table", "back"), onPart("table", "face"), AXES.up, at("goes/begin", 0.7 * walks), { least: 0.1 }),
+      bodySeen.past(onPart("table", "back"), onPart("table", "face"), AXES.up, at("goes/begin", 0.7 * walks), { least: 0.1 }),
     ],
   });
 }
@@ -292,7 +292,7 @@ function tugged(): IStagedCase {
       ...([["a", -1], ["b", 1]] as const).map(([person, way]) => gaitOf.walks({ ...gait, person, way, id: `${person} steps`, location: here(), from: at("pulls/closed") })),
       propAct.leads("rope falls", at("pulls/leaves"), middle, [[along(fallen), 0.25], [along(fallen, radius), 0.45]], propAct.ANYHOW),
       propAct.joins("rope lies on the ground", at("rope falls/arrival1"), { a: middle, b: along(fallen, radius), hold: propAct.ANYHOW }, null),
-      seen.moved(middle, STAGE_START.id, "pulls/leaves", { least: lost - 0.05 }, AXES.back),
+      bodySeen.moved(middle, STAGE_START.id, "pulls/leaves", { least: lost - 0.05 }, AXES.back),
     ],
   });
 }
@@ -313,7 +313,7 @@ function shielded(crouch: number): IStagedCase {
         stance: crouch === 0 ? UNSTATED : { ...UNSTATED, named: [{ frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: { y: -0.12 }, spread: { distance: 0.04, angle: 20 } }] },
         returns: [goesHome({ side: "left", arrives: 0.6 }), goesHome({ arrives: 0.6 }), goesHome({ person: "b", arrives: 0.6 })],
       }),
-      seen.past("upperBack", onPart("b", "sternum"), AXES.back, "shields/contact", { least: limbs.metre(0.02) }),
+      bodySeen.past("upperBack", onPart("b", "sternum"), AXES.back, "shields/contact", { least: limbs.metre(0.02) }),
     ],
   });
 }

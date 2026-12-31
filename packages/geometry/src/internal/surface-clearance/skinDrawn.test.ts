@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometrySurfaceClearanceOperations as Clearance } from "../../index";
+import { AutoMovieGeometrySurfaceClearanceOperations } from "../../index";
 
 const STILL: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
@@ -24,7 +24,7 @@ function measureSkin(links: IAutoMovieRigLink[], mesh: IAutoMovieMesh) {
     geometry: { type: "mesh", mesh },
   };
   let probes = 0;
-  const solids = new Map([...Clearance.linkSolids(links)].map(([id, queries]) => [
+  const solids = new Map([...AutoMovieGeometrySurfaceClearanceOperations.linkSolids(links)].map(([id, queries]) => [
     id,
     queries.map(({ id, distance }) => ({
       id,
@@ -34,8 +34,8 @@ function measureSkin(links: IAutoMovieRigLink[], mesh: IAutoMovieMesh) {
       },
     })),
   ] as const));
-  const { far, lost } = Clearance.skinDrawn(links, [part], null, frames, solids);
-  const drawn = Clearance.measureDrawnClearance({
+  const { far, lost } = AutoMovieGeometrySurfaceClearanceOperations.skinDrawn(links, [part], null, frames, solids);
+  const drawn = AutoMovieGeometrySurfaceClearanceOperations.measureDrawnClearance({
     links, frames, drawing: [part], rootLinkId: links[0]!.id,
     partsByLink: new Map(), placedPartIds: new Set(),
   });
@@ -113,9 +113,10 @@ test("skinDrawn rechecks source positions, winning joints and live solids after 
   vertices[3] = 2;
   weights[6] = 0;
   weights[7] = 1;
-  check(4, { roller: 0, shaft: 0.5 });
+  // The shared triangle asks the hub for both corners of the roller, and the drum for the corner of the shaft.
+  check(4 + 3, { roller: 0, shaft: 0.5 });
   shaft = { ...shaft, solids: [{ kind: "sphere", id: "hub", transform: STILL, material: "steel", radius: 0.25 }] };
-  check(4, { roller: 0, shaft: 0.75 });
+  check(4 + 3, { roller: 0, shaft: 0.75 });
   weights[6] = weights[7] = 0.5;
   check(3, { roller: 0, shaft: 0 });
 });
@@ -163,16 +164,100 @@ test("skinDrawn keeps unmeasured corners separate and refuses partial position r
       boneIndices: [0, 1, 0, 0], weights: [1, 1, 1, 1],
     },
   };
+  // Three corners belong to the roller. The corner of the unknown joint is measured for it once more.
   assert.deepEqual(measureSkin([roller], mesh), {
-    probes: 3, result: { far: [["roller", 0.5]], lost: true, drawn: {} },
+    probes: 3 + 1, result: { far: [["roller", 0.5]], lost: true, drawn: {} },
   });
   positions.pop();
   assert.throws(() => measureSkin([roller], mesh), RangeError);
 });
 
+test("skinDrawn bounds a triangle across a gap for both of its links and measures a seam corner once", () => {
+  const ball = (id: string, x: number): IAutoMovieRigLink => ({
+    id, mass: null,
+    solids: [{
+      kind: "sphere", id: `${id}-ball`, material: "steel", radius: 1,
+      transform: { ...STILL, position: { x, y: 0, z: 0 } },
+    }],
+  });
+  // Every corner lies on the ball of its own link. The faces between the balls lie on none.
+  const mesh: IAutoMovieMesh = {
+    positions: [1, 0, 0, 0, 1, 0, 4, 0, 0, 4, 0, 0, 0, -1, 0],
+    indices: [0, 1, 2, 0, 3, 4], normals: null, uvs: null,
+    physicalVertices: { sources: [{ domain: "web", id: 1, count: 4 }], vertices: [0, 1, 2, 2, 3] },
+    skin: { joints: ["near", "far"], influences: 1, boneIndices: [0, 0, 1, 1, 0], weights: [1, 1, 1, 1, 1] },
+  };
+  const links = [ball("near", 0), ball("far", 5)];
+  const joined = measureSkin(links, mesh);
+  const split = measureSkin(links, { ...mesh, physicalVertices: undefined });
+  const far = new Map(joined.result.far);
+  assert.ok(Math.abs(far.get("near")! - 3) < 1e-12);
+  assert.ok(Math.abs(far.get("far")! - (Math.sqrt(26) - 1)) < 1e-12);
+  assert.deepEqual(split.result, joined.result);
+  // Four points for their own links and four for the other one. The copy adds one of each without its source.
+  assert.deepEqual([joined.probes, split.probes], [8, 10]);
+});
+
+test("skinDrawn places a skin over rigid parts by the links that carry them", () => {
+  const frames = new Map([[roller.id, { ...STILL, position: { x: 2, y: 0, z: 0 } }]]);
+  const part: IAutoMovieModelPart = {
+    id: "cover", name: null, attachedBone: null, material: null, transform: null,
+    geometry: { type: "mesh", mesh: {
+      positions: [2, 0, 0, 3.5, 0, 0, 2, 0.5, 0], indices: [0, 1, 2], normals: null, uvs: null,
+      skin: {
+        joints: ["panel"], influences: 1, boneIndices: [0, 0, 0], weights: [1, 1, 1],
+        // The bind belongs to the part, which rests on its link, so it does not move the surface.
+        binds: [{ translation: { x: 9, y: 0, z: 0 }, rotation: STILL.rotation, scale: { x: 1, y: 1, z: 1 } }],
+      },
+    } },
+  };
+  const measure = (carriers?: ReadonlyMap<string, string>) =>
+    AutoMovieGeometrySurfaceClearanceOperations.skinDrawn([roller], [part], null, frames, AutoMovieGeometrySurfaceClearanceOperations.linkSolids([roller]), carriers);
+  const { far, lost } = measure(new Map([["panel", roller.id]]));
+  assert.equal(lost, false);
+  assert.ok(Math.abs(far.get(roller.id)! - 0.5) < 1e-12);
+  assert.equal(measure().lost, true);
+});
+
+test("skinDrawn maps each corner of a triangle by the bind of its own helper joint", () => {
+  const owner: IAutoMovieRigLink = {
+    id: "owner", mass: null,
+    solids: [{
+      kind: "box", id: "core", material: "steel", transform: STILL, halfExtents: { x: 1, y: 1, z: 1 },
+    }],
+  };
+  const helpers = [["upper", 2], ["lower", -2]] as const;
+  const skinRig: IAutoMovieSkinRig = {
+    root: STILL,
+    rig: {
+      type: "rig", id: "frame",
+      links: [owner, ...helpers.map(([id]) => ({ id, mass: null, solids: [] }))],
+      joints: helpers.map(([id, y]) => ({
+        id, parent: "owner", child: id, frame: { ...STILL, position: { x: 0, y, z: 0 } },
+        motion: { type: "axes", axes: [] },
+      })),
+    },
+  };
+  // The mesh was modelled with its lower helper at -5 m. At rest that corner lies 0.75 m below the helper,
+  // at -2.75 m, which is 1.75 m out of the box. The upper corners lie 1.5 m and 1 m out.
+  const binds = [2, -5].map((y) => ({
+    translation: { x: 0, y, z: 0 }, rotation: STILL.rotation, scale: { x: 1, y: 1, z: 1 },
+  }));
+  const part: IAutoMovieModelPart = {
+    id: "sleeve", name: null, attachedBone: null, material: null, transform: null,
+    geometry: { type: "mesh", mesh: {
+      positions: [0, 2.5, 0, 0.5, 2, 0, 0, -5.75, 0], indices: [0, 1, 2], normals: null, uvs: null,
+      skin: { joints: ["upper", "lower"], binds, influences: 1, boneIndices: [0, 0, 1], weights: [1, 1, 1] },
+    } },
+  };
+  const { far, lost } = AutoMovieGeometrySurfaceClearanceOperations.skinDrawn([owner], [part], skinRig, new Map(), AutoMovieGeometrySurfaceClearanceOperations.linkSolids([owner]));
+  assert.equal(lost, false);
+  assert.ok(Math.abs(far.get("owner")! - 1.75) < 1e-9, `${far.get("owner")}`);
+});
+
 describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
   test("prepareOutside measures analytic cylinder and convex box distances", (): void => {
-    const cylDist = Clearance.prepareOutside({
+    const cylDist = AutoMovieGeometrySurfaceClearanceOperations.prepareOutside({
       kind: "cylinder",
       id: "drum",
       material: "steel",
@@ -185,7 +270,7 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
     assert.ok(Math.abs(cylDist({ x: 2, y: 2, z: 0 }) - 0.5) < 1e-12);
     assert.ok(Math.abs(cylDist({ x: 2, y: 4, z: 0 }) - Math.hypot(0.5, 1)) < 1e-12);
 
-    const boxDist = Clearance.prepareOutside({
+    const boxDist = AutoMovieGeometrySurfaceClearanceOperations.prepareOutside({
       kind: "box",
       id: "block",
       material: "wood",
@@ -277,8 +362,8 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
       },
     };
 
-    const solidsByLink = Clearance.linkSolids([ownerLink]);
-    const result = Clearance.skinDrawn(
+    const solidsByLink = AutoMovieGeometrySurfaceClearanceOperations.linkSolids([ownerLink]);
+    const result = AutoMovieGeometrySurfaceClearanceOperations.skinDrawn(
       [ownerLink],
       [skinnedPart],
       skinRig,
@@ -365,8 +450,8 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
         },
       },
     };
-    const solidsByLink = Clearance.linkSolids([ownerLink, emptyLink]);
-    const noBindsRes = Clearance.skinDrawn(
+    const solidsByLink = AutoMovieGeometrySurfaceClearanceOperations.linkSolids([ownerLink, emptyLink]);
+    const noBindsRes = AutoMovieGeometrySurfaceClearanceOperations.skinDrawn(
       [ownerLink, emptyLink],
       [noBindsPart],
       skinRig,
@@ -393,13 +478,13 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
       transform: null,
       geometry: { type: "primitive", shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 } },
     };
-    const ownerRes = Clearance.skinDrawn([ownerLink], [onOwner], skinRig, new Map(), solidsByLink);
+    const ownerRes = AutoMovieGeometrySurfaceClearanceOperations.skinDrawn([ownerLink], [onOwner], skinRig, new Map(), solidsByLink);
     assert.equal(ownerRes.lost, false);
     assert.ok(Math.abs(ownerRes.far.get("owner")! - 0.1) < 1e-9);
 
     // crest on helper sits at owner local (0, 1, 0) with halfExtent 0.1 -> corner at (0.1, 1.1, 0.1),
     // outside ownerBox (halfExtent 0.5) by 0.6 along Y.
-    const helperRes = Clearance.skinDrawn([ownerLink], [onHelper], skinRig, new Map(), solidsByLink);
+    const helperRes = AutoMovieGeometrySurfaceClearanceOperations.skinDrawn([ownerLink], [onHelper], skinRig, new Map(), solidsByLink);
     assert.equal(helperRes.lost, false);
     assert.ok(Math.abs(helperRes.far.get("owner")! - 0.6) < 1e-9);
 
@@ -412,7 +497,7 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
       transform: null,
       geometry: { type: "primitive", shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 } },
     };
-    const hollowRes = Clearance.skinDrawn(
+    const hollowRes = AutoMovieGeometrySurfaceClearanceOperations.skinDrawn(
       [ownerLink, emptyLink],
       [onHollow],
       skinRig,
@@ -431,7 +516,7 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
       transform: null,
       geometry: { type: "primitive", shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 } },
     };
-    const lostRes = Clearance.skinDrawn([ownerLink], [unknownBone], skinRig, new Map(), solidsByLink);
+    const lostRes = AutoMovieGeometrySurfaceClearanceOperations.skinDrawn([ownerLink], [unknownBone], skinRig, new Map(), solidsByLink);
     assert.equal(lostRes.lost, true);
   });
 
@@ -502,7 +587,7 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
       geometry: { type: "primitive", shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 } },
     };
 
-    const measured = Clearance.measureDrawnClearance({
+    const measured = AutoMovieGeometrySurfaceClearanceOperations.measureDrawnClearance({
       links: [rootLink, limbLink, emptyLink],
       frames,
       rootLinkId: "root",
@@ -519,7 +604,7 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
     assert.equal(measured["empty"], undefined);
 
     // Unplaced rigid part omits rootLinkId while keeping other links.
-    const unplaced = Clearance.measureDrawnClearance({
+    const unplaced = AutoMovieGeometrySurfaceClearanceOperations.measureDrawnClearance({
       links: [rootLink, limbLink],
       frames,
       rootLinkId: "root",
@@ -539,19 +624,19 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
       transform: { position: { x: 0, y: 0.2, z: 0 }, rotation: STILL.rotation },
       halfExtents: { x: 0.15, y: 0.2, z: 0.1 },
     } as const;
-    const patch = Clearance.contactFacePatch(STILL, [boxSolid]);
+    const patch = AutoMovieGeometrySurfaceClearanceOperations.contactFacePatch(STILL, [boxSolid]);
     assert.equal(patch.type, "patch");
     assert.equal(patch.outline.length, 4);
 
     // Contact plane shifted away from the box faces -> point.
-    const lifted = Clearance.contactFacePatch(
+    const lifted = AutoMovieGeometrySurfaceClearanceOperations.contactFacePatch(
       { position: { x: 0, y: -0.5, z: 0 }, rotation: STILL.rotation },
       [boxSolid],
     );
     assert.equal(lifted.type, "point");
 
     // Round solids have no flat face corners -> point.
-    const round = Clearance.contactFacePatch(STILL, [
+    const round = AutoMovieGeometrySurfaceClearanceOperations.contactFacePatch(STILL, [
       { kind: "sphere", id: "ball", material: "rubber", transform: STILL, radius: 0.2 },
     ]);
     assert.equal(round.type, "point");
@@ -566,7 +651,7 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
       radius: 0.5,
       halfLength: 1,
     } as const;
-    const solids = Clearance.linkSolids([{ id: "link", mass: null, solids: [cylSolid] }]).get("link")!;
+    const solids = AutoMovieGeometrySurfaceClearanceOperations.linkSolids([{ id: "link", mass: null, solids: [cylSolid] }]).get("link")!;
 
     // Exact concentric cylinder inside solid -> 0.
     const exactPart: IAutoMovieModelPart = {
@@ -577,7 +662,7 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
       transform: null,
       geometry: { type: "primitive", shape: { type: "cylinder", radius: 0.5, height: 2 } },
     };
-    assert.equal(Clearance.partOutside(exactPart, STILL, solids), 0);
+    assert.equal(AutoMovieGeometrySurfaceClearanceOperations.partOutside(exactPart, STILL, solids), 0);
 
     // Slightly tilted cylinder (5e-5 rad about Z -> 1 - cos(2.5e-5) = 3.125e-10 < 1e-9,
     // strictly inside the old quadratic dot slack, yet protruding ~5e-5 m at end caps) must be > 0.
@@ -588,7 +673,7 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
       id: "tilted",
       transform: { translation: { x: 0, y: 0, z: 0 }, rotation: tinyTilt, scale: { x: 1, y: 1, z: 1 } },
     };
-    const tiltedDist: number = Clearance.partOutside(tiltedPart, STILL, solids);
+    const tiltedDist: number = AutoMovieGeometrySurfaceClearanceOperations.partOutside(tiltedPart, STILL, solids);
     assert.ok(tiltedDist > 2e-5, `expected positive protrusion for 5e-5 rad tilt, got ${tiltedDist}`);
 
     // Sub-nanometre radial oversize (+5e-10 m < 1e-9) and translation shift (+5e-10 m < 1e-9) must be > 0.
@@ -597,14 +682,14 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
       id: "wide",
       geometry: { type: "primitive", shape: { type: "cylinder", radius: 0.5 + 5e-10, height: 2 } },
     };
-    assert.ok(Clearance.partOutside(widePart, STILL, solids) > 0);
+    assert.ok(AutoMovieGeometrySurfaceClearanceOperations.partOutside(widePart, STILL, solids) > 0);
 
     const shiftedPart: IAutoMovieModelPart = {
       ...exactPart,
       id: "shifted",
       transform: { translation: { x: 5e-10, y: 0, z: 0 }, rotation: STILL.rotation, scale: { x: 1, y: 1, z: 1 } },
     };
-    assert.ok(Clearance.partOutside(shiftedPart, STILL, solids) > 0);
+    assert.ok(AutoMovieGeometrySurfaceClearanceOperations.partOutside(shiftedPart, STILL, solids) > 0);
 
     // Slightly tilted capsule (5e-5 rad) against identical capsule solid must also report > 0.
     const capSolid = {
@@ -615,7 +700,7 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
       radius: 0.2,
       halfLength: 1,
     } as const;
-    const capSolids = Clearance.linkSolids([{ id: "capLink", mass: null, solids: [capSolid] }]).get("capLink")!;
+    const capSolids = AutoMovieGeometrySurfaceClearanceOperations.linkSolids([{ id: "capLink", mass: null, solids: [capSolid] }]).get("capLink")!;
     const tiltedCapsule: IAutoMovieModelPart = {
       id: "tiltedCap",
       name: "tiltedCap",
@@ -624,7 +709,7 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
       transform: { translation: { x: 0, y: 0, z: 0 }, rotation: tinyTilt, scale: { x: 1, y: 1, z: 1 } },
       geometry: { type: "primitive", shape: { type: "capsule", radius: 0.2, height: 2 } },
     };
-    assert.ok(Clearance.partOutside(tiltedCapsule, STILL, capSolids) > 2e-5);
+    assert.ok(AutoMovieGeometrySurfaceClearanceOperations.partOutside(tiltedCapsule, STILL, capSolids) > 2e-5);
   });
 
   test("skinDrawn records exact 0 clearance for fully enclosed skinned meshes (same-owner and mixed-owner triangles)", (): void => {
@@ -654,7 +739,7 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
         },
       ],
     };
-    const solidsByLink = Clearance.linkSolids([ownerA, ownerB]);
+    const solidsByLink = AutoMovieGeometrySurfaceClearanceOperations.linkSolids([ownerA, ownerB]);
     const frames: ReadonlyMap<string, IAutoMovieRigidTransform> = new Map([
       ["owner", STILL],
       ["other", STILL],
@@ -682,7 +767,7 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
         },
       },
     };
-    const sameRes = Clearance.skinDrawn([ownerA], [enclosedSameOwner], null, frames, solidsByLink);
+    const sameRes = AutoMovieGeometrySurfaceClearanceOperations.skinDrawn([ownerA], [enclosedSameOwner], null, frames, solidsByLink);
     assert.equal(sameRes.lost, false);
     assert.equal(sameRes.far.get("owner"), 0);
 
@@ -708,7 +793,7 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
         },
       },
     };
-    const mixedRes = Clearance.skinDrawn([ownerA, ownerB], [enclosedMixed], null, frames, solidsByLink);
+    const mixedRes = AutoMovieGeometrySurfaceClearanceOperations.skinDrawn([ownerA, ownerB], [enclosedMixed], null, frames, solidsByLink);
     assert.equal(mixedRes.lost, false);
     assert.equal(mixedRes.far.get("owner"), 0);
     assert.equal(mixedRes.far.get("other"), 0);

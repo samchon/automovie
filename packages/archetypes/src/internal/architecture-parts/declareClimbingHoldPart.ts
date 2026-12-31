@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeClimbingHold as ClimbingHold } from "../../models/architecture/structure/AutoMovieArchetypeClimbingHold";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { AutoMovieArchetypeClimbingHold } from "../../models/architecture/structure/AutoMovieArchetypeClimbingHold";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { CLIMBING_HOLD_COLOR } from "../mounted-fixtures/CLIMBING_HOLD_COLOR";
 import { CLIMBING_HOLD_UNITS } from "../mounted-fixtures/CLIMBING_HOLD_UNITS";
@@ -14,11 +14,11 @@ import { dressOf } from "../sport-parts/dressOf";
 import { edgeSite } from "./edgeSite";
 import { padSite } from "./padSite";
 
-type Dimension = ClimbingHold.Dimension;
+type Dimension = AutoMovieArchetypeClimbingHold.Dimension;
 
 /** Declare a wall-mounted climbing ledge as a reusable part. */
 export function declareClimbingHoldPart(
-  params: ClimbingHold.IPartParams = {},
+  params: AutoMovieArchetypeClimbingHold.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { color = CLIMBING_HOLD_COLOR, ...stated } = params;
   return declareDrawnPart<Dimension>(
@@ -32,7 +32,7 @@ export function declareClimbingHoldPart(
         mass: authoredLimit("kg", "Climbing hold mass"),
       },
     },
-    sized<Dimension>(ClimbingHold.REFERENCE, stated),
+    sized<Dimension>(AutoMovieArchetypeClimbingHold.REFERENCE, stated),
     ({ width, rise, depth, mass }) =>
       declareStandingBodies({
         base: "body",
@@ -41,7 +41,7 @@ export function declareClimbingHoldPart(
             solids: {
               ledge: {
                 shape: { type: "box", width, height: rise, depth },
-                at: [0, M.times(0.5, rise), M.times(0.5, depth)],
+                at: [0, MEASURE.times(0.5, rise), MEASURE.times(0.5, depth)],
                 material: "composite",
                 color,
                 weight: { type: "allocated" },
@@ -50,7 +50,7 @@ export function declareClimbingHoldPart(
             },
             sites: {
               grip: edgeSite(width, [0, rise, depth], facing("+z", "+x")),
-              toe: padSite([width, depth], [0, rise, M.times(0.5, depth)], facing("+y")),
+              toe: padSite([width, depth], [0, rise, MEASURE.times(0.5, depth)], facing("+y")),
             },
           },
         },

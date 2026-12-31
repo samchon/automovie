@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeMirror as Mirror } from "./AutoMovieArchetypeMirror";
+import { AutoMovieArchetypeMirror } from "./AutoMovieArchetypeMirror";
 
 const RADIAN = Math.PI / 180;
 const INCH = 0.0254;
@@ -14,7 +14,7 @@ test("hangs the glass of a wall mirror flush in its frame", (): void => {
     ["18x30", 18, 30],
     ["24x72", 24, 72],
   ] as const)
-    readPart(Mirror.part({ kind: "wall", size }), (mirror) => {
+    readPart(AutoMovieArchetypeMirror.part({ kind: "wall", size }), (mirror) => {
       // The foot of the glass is 1.016 m up, and the frame is 3/4 in wide and deep.
       const foot = 1.016 - 0.75 * INCH;
       mirror.spans(
@@ -27,13 +27,13 @@ test("hangs the glass of a wall mirror flush in its frame", (): void => {
 });
 
 test("tilts a cheval mirror on its pins only where a tilt is stated", (): void => {
-  readPart(Mirror.part({ kind: "cheval" }), (mirror) => {
+  readPart(AutoMovieArchetypeMirror.part({ kind: "cheval" }), (mirror) => {
     mirror.spans([-0.26, 0, -0.26], [0.26, 1.67, 0.26]);
     mirror.stands("face", [0, 0.855, 0.015], [0, 0, 1]);
     assert.ok(Math.abs(mirror.weigh().mass - 10) <= 1e-9);
     mirror.omits("tilt");
   });
-  readPart(Mirror.part({ kind: "cheval", tilt: 20 }), (mirror) => {
+  readPart(AutoMovieArchetypeMirror.part({ kind: "cheval", tilt: 20 }), (mirror) => {
     for (const tilt of [-20, 20])
       mirror.shifts("face", { tilt }, [
         0,
@@ -45,4 +45,4 @@ test("tilts a cheval mirror on its pins only where a tilt is stated", (): void =
 });
 
 test("refuses a mirror whose frame leaves no glass", (): void =>
-  refusePart(Mirror.part({ kind: "wall", frame: 0.4 }), /positive/));
+  refusePart(AutoMovieArchetypeMirror.part({ kind: "wall", frame: 0.4 }), /positive/));

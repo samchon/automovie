@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
@@ -118,7 +118,7 @@ export function declareShipSails({
           { id, z, yard, width, drop },
         ) => ({
           part: `sail-${id}`,
-          form: Sketch.loft<Scoped>([...CUTS].reverse().map(([down, filled]) => {
+          form: AutoMovieArchetypeSketch.loft<Scoped>([...CUTS].reverse().map(([down, filled]) => {
             const face = (side: 1 | -1) => FILL.map(([across, share, thick]) => ({
               point: [
                 scaled<Scoped>(scaled<never>(0.5, across), width),
@@ -129,7 +129,7 @@ export function declareShipSails({
               ] as const,
               ...(across === 1 || across === -1 ? { corner: true } : {}),
             }));
-            return Sketch.section<Scoped>(
+            return AutoMovieArchetypeSketch.section<Scoped>(
               difference<Scoped>(difference<Scoped>(yard, radius), scaled<Scoped>(down, drop)),
               [...face(-1), ...face(1).reverse()],
             );

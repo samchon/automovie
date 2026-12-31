@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { roundRod } from "../part-templates/roundRod";
 import { DOG_BODY_MEASURES } from "../quadruped-anatomy/DOG_BODY_MEASURES";
@@ -29,15 +29,15 @@ export function declareDogPart(
       // Upright ears as wide apart as the eyes and as thick as the forefoot is round, each
       // rooted its own radius inside the skull on the line from the poll.
       ears: ({ head, fittings }) => {
-        const radius: IStandingBodies.Measure = M.times(
-          M.over(foreCircumference, M.times(2, Math.PI)),
+        const radius: IStandingBodies.Measure = MEASURE.times(
+          MEASURE.over(foreCircumference, MEASURE.times(2, Math.PI)),
           scale,
         );
         fittings.push({
           bindings: {
-            eyeOffset: M.times(0.5, M.times(eyes, scale)),
+            eyeOffset: MEASURE.times(0.5, MEASURE.times(eyes, scale)),
             skullRadius: head.radius,
-            rootRadius: M.less(head.radius, radius),
+            rootRadius: MEASURE.less(head.radius, radius),
           },
           draw: {
             family: "dogEars",
@@ -56,7 +56,7 @@ export function declareDogPart(
           root: [{ dimension: "rootSide" }, { dimension: "rootHeight" }, 0],
           lean: 0,
           splay: 0,
-          solid: { shape: roundRod(M.times(ear, scale), radius) },
+          solid: { shape: roundRod(MEASURE.times(ear, scale), radius) },
         };
       },
       fittings: (figure) =>

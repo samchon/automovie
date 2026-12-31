@@ -12,7 +12,7 @@ import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import { declareWindowCoveringPart } from "../../../internal/part-templates/interior/declareWindowCoveringPart";
-import { BLINDS_BUILD as BLINDS } from "../../../internal/window-covering/BLINDS_BUILD";
+import * as blindsbuild from "../../../internal/window-covering/BLINDS_BUILD";
 import { WINDOW_COVERING_BANDS } from "../../../internal/window-covering/WINDOW_COVERING_BANDS";
 import { WINDOW_COVERING_COLORS } from "../../../internal/window-covering/WINDOW_COVERING_COLORS";
 import { WINDOW_COVERING_REFERENCE } from "../../../internal/window-covering/WINDOW_COVERING_REFERENCE";
@@ -329,7 +329,7 @@ export namespace AutoMovieArchetypeWindowCovering {
   }
 
   /** The build of a blind whose author states none; the sizes are estimates. */
-  export const BLINDS_BUILD: Readonly<IBlindsBuild> = BLINDS;
+  export const BLINDS_BUILD: Readonly<IBlindsBuild> = blindsbuild.BLINDS_BUILD;
 
   /** Source location, required kind and the measurements of that kind. */
   export type IParams = ICurtainParams | ICurtainPanelParams | IBlindsParams;

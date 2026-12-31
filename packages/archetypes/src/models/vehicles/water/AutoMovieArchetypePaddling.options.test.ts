@@ -7,16 +7,16 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeCanoePaddle as CanoePaddle } from "./AutoMovieArchetypeCanoePaddle";
-import { AutoMovieArchetypeKayak as Kayak } from "./AutoMovieArchetypeKayak";
-import { AutoMovieArchetypeKayakPaddle as KayakPaddle } from "./AutoMovieArchetypeKayakPaddle";
+import { AutoMovieArchetypeCanoePaddle } from "./AutoMovieArchetypeCanoePaddle";
+import { AutoMovieArchetypeKayak } from "./AutoMovieArchetypeKayak";
+import { AutoMovieArchetypeKayakPaddle } from "./AutoMovieArchetypeKayakPaddle";
 
 test("paddling seat and foot plates follow the keel and stop at the stated rail travel", () => {
-  const kayak = Kayak.part({
+  const kayak = AutoMovieArchetypeKayak.part({
     length: 4, beam: 0.8, depth: 0.36, draft: 0.16, coaming: 0.02, mass: 25,
     seatDepth: 0.4, seatAstern: 0.35, seatHeight: 0.1, footSpacing: 0.28, footHeight: 0.14,
     footAhead: 0.6, footTravel: 0.15, plateTilt: 60,
-    build: { brace: { ...Kayak.BUILD.brace, thick: 0.04 } },
+    build: { brace: { ...AutoMovieArchetypeKayak.BUILD.brace, thick: 0.04 } },
   });
   readPart(kayak, (boat) => {
     boat.spans([-0.4, -0.16, -2], [0.4, 0.21, 2]);
@@ -35,7 +35,7 @@ test("paddling seat and foot plates follow the keel and stop at the stated rail 
 });
 
 test("paddling blade follows the stated outline from its shoulder to its tip", () => {
-  const blade = (half: number, rise: number) => CanoePaddle.part({
+  const blade = (half: number, rise: number) => AutoMovieArchetypeCanoePaddle.part({
     bladeWidth: 0.2, bladeThickness: 0.008, bladeRidge: 0.01, build: {
       blade: {
         root: 0.75,
@@ -60,11 +60,11 @@ test("paddling blade follows the stated outline from its shoulder to its tip", (
 });
 
 test("paddling grips span the stated shaft and crown while the ferrule shortens the free shaft", () => {
-  const canoe = CanoePaddle.part({
+  const canoe = AutoMovieArchetypeCanoePaddle.part({
     length: 1.6, topGripDiameter: 0.04, topGripLength: 0.14, shaftDiameter: 0.032,
     gripLength: 0.16, bladeWidth: 0.22, bladeThickness: 0.009, bladeRidge: 0.012,
   });
-  const kayak = KayakPaddle.part({
+  const kayak = AutoMovieArchetypeKayakPaddle.part({
     length: 2.2, bladeLength: 0.5, ferruleLength: 0.2, featherTurn: 45,
     shaftDiameter: 0.03, gripSpacing: 0.6, gripLength: 0.15, build: { ferrule: 1.4 },
   });

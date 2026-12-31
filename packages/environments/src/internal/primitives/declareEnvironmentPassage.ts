@@ -21,7 +21,7 @@ export function declareEnvironmentPassage(
     to: readAnchor(props.to),
     fit: (["from", "to"] as const).filter((end): boolean => {
       const endpoint: AutoMovieEnvironmentFeature.IPassageEndpoint = props[end];
-      return "opening" in endpoint && endpoint.type !== "anchor";
+      return Boolean(endpoint) && "opening" in endpoint && endpoint.type !== "anchor";
     }),
     form: props.form,
     ...(props.over === undefined ? {} : { over: props.over }),
@@ -36,6 +36,7 @@ export function declareEnvironmentPassage(
 function readAnchor(
   endpoint: AutoMovieEnvironmentFeature.IPassageEndpoint,
 ): IAutoMovieEnvironmentPassage["from"] {
-  if (!("anchor" in endpoint || "opening" in endpoint)) return endpoint;
+  // The span keeps a missing end, which the compiler reports there beside the other entries.
+  if (!endpoint || !("anchor" in endpoint || "opening" in endpoint)) return endpoint;
   return endpoint.type === "anchor" ? endpoint.anchor : endpoint.opening;
 }

@@ -10,30 +10,30 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertMatterMass } from "../../../internal/test/parts/assertMatterMass";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeBarHospitality as Bar } from "./AutoMovieArchetypeBarHospitality";
+import { AutoMovieArchetypeBarHospitality } from "./AutoMovieArchetypeBarHospitality";
 
 const STREAM = { flow: 1e-5, speed: 0.4, falls: 0.1, color: "#5a3418" } as const;
 
 test("stands a shaker, its cap and a tamper on the bar", () => {
-  assertObjectPart(Bar.part(), { kg: 0.26, size: [0.09, 0.14 + 0.045 + 0.02, 0.09] });
-  assertObjectPart(Bar.part({ kind: "shakerCap" }), { kg: 0.04, size: [0.044, 0.035, 0.044] });
-  assertObjectPart(Bar.part({ kind: "tamper" }), { kg: 0.5, size: [0.058, 0.08, 0.058] });
+  assertObjectPart(AutoMovieArchetypeBarHospitality.part(), { kg: 0.26, size: [0.09, 0.14 + 0.045 + 0.02, 0.09] });
+  assertObjectPart(AutoMovieArchetypeBarHospitality.part({ kind: "shakerCap" }), { kg: 0.04, size: [0.044, 0.035, 0.044] });
+  assertObjectPart(AutoMovieArchetypeBarHospitality.part({ kind: "tamper" }), { kg: 0.5, size: [0.058, 0.08, 0.058] });
 });
 
 test("stands an espresso machine with its tamper on top", () => {
-  assertObjectPart(Bar.part({ kind: "espressoMachine", stream: STREAM }), {
+  assertObjectPart(AutoMovieArchetypeBarHospitality.part({ kind: "espressoMachine", stream: STREAM }), {
     kg: 12,
     // The portafilter reaches one handle past the group, whose axis is 75 mm behind the front.
     size: [0.34, 0.42 + 0.08, 0.2 + 0.125 + 0.16],
     bare: ["steamWand", "brewButton"],
   });
-  assertMatterMass(Bar.part({ kind: "espressoMachine", width: 0.34 }), 12);
-  assertMatterMass(Bar.part({ kind: "tamper", tamperHeight: 0.08 }), 0.5);
+  assertMatterMass(AutoMovieArchetypeBarHospitality.part({ kind: "espressoMachine", width: 0.34 }), 12);
+  assertMatterMass(AutoMovieArchetypeBarHospitality.part({ kind: "tamper", tamperHeight: 0.08 }), 0.5);
 });
 
 test("closes a shaker with its cap", () =>
   readObjects(
-    { shaker: Bar.part({ stream: STREAM }), cap: Bar.part({ kind: "shakerCap" }) },
+    { shaker: AutoMovieArchetypeBarHospitality.part({ stream: STREAM }), cap: AutoMovieArchetypeBarHospitality.part({ kind: "shakerCap" }) },
     ({ site }) => {
       const [seat, capSeat] = [site("cap", "seat"), site("shaker", "capSeat")];
       assertTriple(capSeat.at, [0, 0.185, 0], "shoulder");
@@ -46,7 +46,7 @@ test("closes a shaker with its cap", () =>
   ));
 
 test("turns the portafilter out of its group and lifts the wand to the front", () =>
-  readObjects({ machine: Bar.part({ kind: "espressoMachine" }) }, ({ site, port }) => {
+  readObjects({ machine: AutoMovieArchetypeBarHospitality.part({ kind: "espressoMachine" }) }, ({ site, port }) => {
     const [head, under, spout]: readonly [number, number, number] = [0.42, 0.42 - 0.11, 0.2 - 0.075];
     const level: number = under - 0.03 - 0.5 * 0.65 * 0.035;
     const reach: number = 0.5 * (1.3 * 0.0375 + 0.16);
@@ -75,7 +75,7 @@ test("turns the portafilter out of its group and lifts the wand to the front", (
   }));
 
 test("leaves the tamper off a machine that has none", () => {
-  const { controls, sites } = Bar.part({ kind: "espressoMachine", tamper: false });
+  const { controls, sites } = AutoMovieArchetypeBarHospitality.part({ kind: "espressoMachine", tamper: false });
   assert.deepEqual(Object.keys(controls ?? {}), ["portafilter", "steamWand", "brewButton"]);
   assert.ok(!("tamper" in (sites ?? {})));
 });
@@ -85,11 +85,11 @@ test("the widest station of a tamper fixes its grip even below the crown", () =>
     kind: "tamper", tamperDiameter: 0.06, tamperHeight: 0.1,
     build: { tamperFace: 0.2, tamperKnob: [[0, 0.5], [0.45, 0.8], [1, 0.3]] },
   } as const;
-  const { site, affordance } = prepareArchetype(Bar.create({ ...params, mass: 0.5 }));
+  const { site, affordance } = prepareArchetype(AutoMovieArchetypeBarHospitality.create({ ...params, mass: 0.5 }));
   assertNear(affordance("tamper").aperture!, 0.048, "widest point");
   assertNear(affordance("tamper").length!, 0.08, "wood above the face");
   assertNear(site("tamper").y, 0.06, "middle of knob");
-  const tamper = Bar.part({ ...params, kg: 0.5 });
+  const tamper = AutoMovieArchetypeBarHospitality.part({ ...params, kg: 0.5 });
   readObjects({ tamper }, (fixture) => {
     assertTriple(fixture.site("tamper", "tamper").at, [0, 0.06, 0], "hold");
     assertNear(fixture.weigh("tamper").mass, 0.5, "weighed tamper");
@@ -101,8 +101,8 @@ test("the widest station of a tamper fixes its grip even below the crown", () =>
 });
 
 test.each([0.0008, 0.0015])("matches cap and shaker seats in %d m metal", (wallThickness) => {
-  const shaker = Bar.part({ wallThickness });
-  const cap = Bar.part({ kind: "shakerCap", wallThickness });
+  const shaker = AutoMovieArchetypeBarHospitality.part({ wallThickness });
+  const cap = AutoMovieArchetypeBarHospitality.part({ kind: "shakerCap", wallThickness });
   readObjects({ shaker, cap }, ({ compiler, site }) => {
     const contacts = (id: string) => requireArchetypeFixture(compiler.model.product(
       { type: "reference", target: "part-model", id }, { type: "affordances" },
@@ -126,9 +126,9 @@ test.each([0.0008, 0.0015])("matches cap and shaker seats in %d m metal", (wallT
 });
 
 test("a turned shoulder changes the steel below the same mouth and a shorter straight cap lowers the grip", () => {
-  const full = Bar.part({ tinHeight: 0.15, build: { shoulderTurn: 0.25 } });
-  const narrow = Bar.part({ tinHeight: 0.15, build: { shoulderTurn: 0.75 } });
-  const cap = Bar.part({ kind: "shakerCap", capHeight: 0.04, build: { straight: 0.6, crown: 0.8 } });
+  const full = AutoMovieArchetypeBarHospitality.part({ tinHeight: 0.15, build: { shoulderTurn: 0.25 } });
+  const narrow = AutoMovieArchetypeBarHospitality.part({ tinHeight: 0.15, build: { shoulderTurn: 0.75 } });
+  const cap = AutoMovieArchetypeBarHospitality.part({ kind: "shakerCap", capHeight: 0.04, build: { straight: 0.6, crown: 0.8 } });
   readObjects({ full, narrow, cap }, ({ site, weigh }) => {
     for (const id of ["full", "narrow"]) {
       assertTriple(site(id, "mouth").at, [0, 0.215, 0], "mouth");
@@ -138,7 +138,7 @@ test("a turned shoulder changes the steel below the same mouth and a shorter str
     assertTriple(site("cap", "grip").at, [0, 0.012, 0], "middle of straight wall");
   });
   readPartPieces(cap, (extent) => assertNear(extent("top").x.size, 0.0352, "crown diameter"));
-  assertPartColorChange((color) => Bar.part({ color }));
-  assertPartColorChange((color) => Bar.part({ kind: "shakerCap", color }));
-  assertPartColorChange((tamperKnob) => Bar.part({ kind: "tamper", colors: { tamperKnob } }));
+  assertPartColorChange((color) => AutoMovieArchetypeBarHospitality.part({ color }));
+  assertPartColorChange((color) => AutoMovieArchetypeBarHospitality.part({ kind: "shakerCap", color }));
+  assertPartColorChange((tamperKnob) => AutoMovieArchetypeBarHospitality.part({ kind: "tamper", colors: { tamperKnob } }));
 });

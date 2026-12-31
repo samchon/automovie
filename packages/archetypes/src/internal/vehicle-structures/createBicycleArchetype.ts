@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
@@ -504,7 +504,7 @@ export function createBicycleArchetype(
     // Keep the underside on the seat post and the crown under the seat site.
     const bottom: Value = scaled<Dimension>(-1, crown);
     // Equal chords above and below give a vertical tangent at each width extremum.
-    return Sketch.section<Dimension>({ operator: "*", left: at, right: saddleLength }, [
+    return AutoMovieArchetypeSketch.section<Dimension>({ operator: "*", left: at, right: saddleLength }, [
       { point: [bottom, 0] },
       { point: [0, scaled(-1, half)] },
       { point: [crown, 0] },
@@ -517,7 +517,7 @@ export function createBicycleArchetype(
   const shoulder: Value = difference<Dimension>(saddle.wide, 0.5);
   const third: Value = { operator: "/", left: difference<Dimension>(1, saddle.wide), right: 3 };
   const sixth: Value = { operator: "/", left: difference<Dimension>(1, saddle.nose), right: 6 };
-  const sections: Sketch.ISection<Dimension>[] = [seatSection(-0.5, 1)];
+  const sections: AutoMovieArchetypeSketch.ISection<Dimension>[] = [seatSection(-0.5, 1)];
   if (saddle.wide !== 0) sections.push(seatSection(shoulder, 1));
   // Coincident ends of different widths still reach the loft checker.
   if (saddle.wide !== 1 || saddle.nose !== 1) sections.push(
@@ -525,7 +525,7 @@ export function createBicycleArchetype(
     seatSection(difference<Dimension>(0.5, third), sum<Dimension>(saddle.nose, sixth)),
     seatSection(0.5, saddle.nose),
   );
-  const form = Sketch.loft(sections, {
+  const form = AutoMovieArchetypeSketch.loft(sections, {
     type: "straight",
     origin: { x: 0, y: 0, z: 0 },
     u: { x: 0, y: 1, z: 0 },

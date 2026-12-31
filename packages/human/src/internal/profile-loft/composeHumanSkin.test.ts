@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryLoftAssembly as Assembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -9,7 +9,8 @@ import { drawHumanTestBody } from "../test/skin-rig/drawHumanTestBody";
 import { HUMAN_SKIN_ASSEMBLY } from "./HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinNode } from "./IHumanSkinNode";
 import type { IHumanSkinSketch } from "./IHumanSkinSketch";
-import { composeHumanSkin, isSelfSymmetricSketch } from "./composeHumanSkin";
+import { composeHumanSkin } from "./composeHumanSkin";
+import { isSelfSymmetricSketch } from "./isSelfSymmetricSketch";
 import { keepHumanSkinParts } from "./keepHumanSkinParts";
 
 /** A short octagonal tube in millimetres. The fourth point after the back is the front. */
@@ -47,18 +48,18 @@ test("the ring and little finger leave a web through the rounded palm join on bo
   const arm = keepHumanSkinParts(HUMAN_SKIN_ASSEMBLY, new Set(Object.keys(sketches)))!;
   const { tree, mirror } = composeHumanSkin(arm, sketches);
   assert.ok(mirror);
-  const distance = Assembly.prepareDistance(tree, mirror);
+  const distance = AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror);
   // Check the first intact shaft section beyond each web. Missing digits
   // would leave the old bridge point outside too.
   const centers = ["index", "middle", "ring", "pinky"].map((name) => {
     const finger = sketches[name]!;
     const row = finger.rows[finger.places!.findIndex((place) => place >= 1.45)]!;
-    const center = V.scale(V.sum(...row), 1 / row.length);
+    const center = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sum(...row), 1 / row.length);
     assert.ok(distance(center) < -finger.detail, `missing ${name} shaft`);
     return center;
   });
   for (let i = 1; i < centers.length; ++i) {
-    const gap = distance(V.scale(V.add(centers[i - 1]!, centers[i]!), 0.5));
+    const gap = distance(AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(centers[i - 1]!, centers[i]!), 0.5));
     assert.ok(gap > sketches.pinky!.detail, `shaft gap ${i} has only ${gap} mm clearance`);
   }
   // On the former bridge the three unjoined skins were each over 3.6 mm away.
@@ -82,6 +83,34 @@ test("each finger blend follows its own narrowest web without changing a section
     }),
   });
   const sketches = Object.fromEntries(fingers.map((name, i) => [name, finger(10 * i)]));
+  // Each free shaft straddles two rows. A reflected hand must use
+  // their common measurement, even when both sides have their own join.
+  let visits = 0;
+  const counted = Object.fromEntries(Object.entries(sketches).map(([name, sketch]) => [
+    name, { ...sketch, rows: new Proxy(sketch.rows, {
+      get(rows, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++visits;
+        return Reflect.get(rows, key);
+      },
+    }) },
+  ]));
+  const pair = composeHumanSkin(assembly, counted);
+  assert.ok(pair.mirror);
+  assert.equal(pair.tree.type, "union");
+  assert.deepEqual(pair.tree.children.map((node) => node.type === "union" && node.radius), [4, 4]);
+  assert.deepEqual(pair.notes, []);
+  const budget = 2 * fingers.length;
+  assert.ok(visits <= budget, `${visits} rows for the reflected pair`);
+  visits = 0;
+  for (const node of pair.tree.children) {
+    const separate = composeHumanSkin(assembly.child, counted);
+    assert.equal(node.type, "union");
+    assert.equal(separate.tree.type, "union");
+    assert.equal(separate.tree.radius, node.radius);
+    assert.deepEqual(separate.notes, pair.notes);
+  }
+  assert.ok(visits > budget, "two independent measurements read both sets of sections");
+
   const widths = (x: number, stagger = 0) => {
     const parts: Record<string, IHumanSkinSketch> = { ...sketches, "pinky.right": finger(x, stagger) };
     const { tree, mirror, notes } = composeHumanSkin(assembly, parts);
@@ -103,8 +132,17 @@ test("each finger blend follows its own narrowest web without changing a section
   assert.deepEqual(widths(28, -2), widths(28));
   assert.deepEqual(widths(26, 2), widths(26));
   const touching = widths(26);
-  assert.deepEqual(touching.radii, [4, 0.2]);
-  assert.equal(touching.notes.length, 1);
+  // The two 3 mm walls meet at x = 23. A sampling floor of one
+  // quarter of the 0.8 mm cell must not widen the physical join.
+  assert.deepEqual(touching.radii, [4, 0]);
+  assert.deepEqual(touching.notes, [{
+    node: "index",
+    contract: "each web keeps the clearance of its free shafts",
+    detail: "The 0 mm shaft gap limits the round below the 0.2 mm local sampling floor. Kept the physical gap limit.",
+  }]);
+  const thin = composeHumanSkin(assembly, { ...sketches, index: { ...sketches.index!, half: 0.05 } });
+  assert.deepEqual(thin.notes.map((note) => note.detail), ["left", "right"].map((side) =>
+    `The 0.1 mm round is below the 0.2 mm local sampling floor on the ${side} drawing. Retained the requested width.`));
 });
 
 test.each([8, 16])("Prove which reflected loft settlements survive a unilateral socket edit over %i intervals", (count) => {
@@ -121,10 +159,10 @@ test.each([8, 16])("Prove which reflected loft settlements survive a unilateral 
     const { tree, mirror } = composeHumanSkin(HUMAN_SKIN_ASSEMBLY, { ...sketches, ...changes });
     const joins: number[] = [];
     const order: string[] = [];
-    const parts = new Map<string, Assembly.IPart>();
+    const parts = new Map<string, AutoMovieGeometryLoftAssembly.IPart>();
     const shared: string[] = [];
     const cutters: string[] = [];
-    const visit = (node: Assembly.INode, cut: boolean): void => {
+    const visit = (node: AutoMovieGeometryLoftAssembly.INode, cut: boolean): void => {
       if (node.type !== "part") {
         joins.push(node.radius);
         node.children.forEach((child, i) => visit(child, cut || (node.type === "difference" && i > 0)));
@@ -136,7 +174,7 @@ test.each([8, 16])("Prove which reflected loft settlements survive a unilateral 
       else if (node.name.endsWith(".right")) {
         const left = parts.get(node.name.slice(0, -6))!;
         assert.deepEqual(left.places, []);
-        assert.deepEqual(node.places, [Assembly.reflection({ point: [0, 0, 0], normal: [1, 0, 0] })]);
+        assert.deepEqual(node.places, [AutoMovieGeometryLoftAssembly.reflection({ point: [0, 0, 0], normal: [1, 0, 0] })]);
         if (left.sketch === node.sketch) shared.push(left.name);
       }
     };
@@ -145,8 +183,14 @@ test.each([8, 16])("Prove which reflected loft settlements survive a unilateral 
   };
   const rest = read({});
   assert.ok(rest.mirror);
-  assert.equal(rest.order.length - rest.cutters.length, 68);
-  assert.equal(rest.shared.length, 31);
+  // Each of the ten digits has an extensor. Four further raised
+  // parts follow the ribs, elbow, thumb base and medial foot.
+  const reliefs = [
+    "thumb", "index", "middle", "ring", "pinky", "bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe",
+  ].map((digit) => digit + "Extensor").concat("costalMargin", "olecranon", "thenarPad", "navicular");
+  for (const part of reliefs) assert.ok(rest.shared.includes(part), part);
+  assert.equal(rest.order.length - rest.cutters.length, 68 + 2 * reliefs.length);
+  assert.equal(rest.shared.length, 31 + reliefs.length);
   for (const name of ["helix", "conchaBack", "noseRim", "patella", "scapula"])
     assert.ok(rest.shared.includes(name), name);
   assert.ok(rest.parts.has("noseTip"));
@@ -164,7 +208,7 @@ test.each([8, 16])("Prove which reflected loft settlements survive a unilateral 
   // Matching local shapes and frames alone do not certify a settlement.
   // The cutter differs even when the entire additive list is unchanged.
   const limbs = edited.shared.filter((name) => !["lids", "ear", "helix", "conchaBack", "noseWing", "noseRim"].includes(name));
-  assert.equal(limbs.length, 25);
+  assert.equal(limbs.length, 25 + reliefs.length);
   for (const name of limbs) {
     assert.deepEqual(edited.parts.get(name), rest.parts.get(name));
     assert.deepEqual(edited.parts.get(name + ".right"), rest.parts.get(name + ".right"));
@@ -184,7 +228,7 @@ test.each([8, 16])("Prove which reflected loft settlements survive a unilateral 
   assert.deepEqual(read({}), rest);
 });
 
-function trunk(sketch: IHumanSkinSketch): Assembly.IPart {
+function trunk(sketch: IHumanSkinSketch): AutoMovieGeometryLoftAssembly.IPart {
   const { tree } = composeHumanSkin("trunk", { trunk: sketch });
   assert.equal(tree.type, "part");
   return tree;
@@ -214,8 +258,8 @@ test("the notch keeps each side's share of a bone without moving the measured ro
       assert.ok(nclose(joint + share * (source.suprasternale! - joint), source.places![i]!, 8 * Number.EPSILON));
     }
   }
-  const { net } = Assembly.prepareNet(trunk(first));
-  const carried = Assembly.carry(net, trunk(next));
+  const { net } = AutoMovieGeometryLoftAssembly.prepareNet(trunk(first));
+  const carried = AutoMovieGeometryLoftAssembly.carry(net, trunk(next));
   if (carried.incompatible !== null) assert.fail(carried.incompatible.join(", "));
   assert.equal(carried.positions.length, 3 * net.owners.length);
   const { suprasternale: _place, ...other } = tube([1, 2, 2.744, 3, 4], 2.744);
@@ -225,8 +269,8 @@ test("the notch keeps each side's share of a bone without moving the measured ro
     { ...other, turns: [{ row: 2, points: [4], landmark: "cervicale" }] },
     { ...next, turns: [{ row: 4, points: [3] }] },
     tube([1, 2, 3, 3.25, 4], 3.25),
-  ]) assert.ok(Assembly.carry(net, trunk(different)).incompatible?.length);
-  assert.ok(Assembly.carry(net, trunk(next), { point: [0, 0, 0], normal: [1, 0, 0] }).incompatible?.length);
+  ]) assert.ok(AutoMovieGeometryLoftAssembly.carry(net, trunk(different)).incompatible?.length);
+  assert.ok(AutoMovieGeometryLoftAssembly.carry(net, trunk(next), { point: [0, 0, 0], normal: [1, 0, 0] }).incompatible?.length);
 });
 
 test("reflection shares the addressed sketch and preserves the order of its turns", () => {
@@ -267,7 +311,7 @@ for (const part of ["lips", "earHollow", "lipSlit"]) {
         head, lips: other, ear: wall(15, 15), [part]: other,
         lids, "lids.right": { ...lids, half },
       });
-      return Assembly.prepareDistance(tree, mirror);
+      return AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror);
     };
     const sample = (half: number, detail: number) => {
       const distance = read(half, detail);
@@ -363,9 +407,9 @@ test("An asymmetric 0.2298 shoulder join keeps the left surface invariant while 
       ? { trunk, arm }
       : { trunk, arm, "arm.right": { ...arm, half: rightHalf } };
     const composed = composeHumanSkin(shoulderNode, sketches);
-    const distance = Assembly.prepareDistance(composed.tree, composed.mirror);
+    const distance = AutoMovieGeometryLoftAssembly.prepareDistance(composed.tree, composed.mirror);
     const radii: number[] = [];
-    const walk = (node: Assembly.INode): void => {
+    const walk = (node: AutoMovieGeometryLoftAssembly.INode): void => {
       if (node.type === "part") return;
       radii.push(node.radius);
       node.children.forEach(walk);

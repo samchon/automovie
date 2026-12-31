@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryQuaternion,
   AutoMovieGeometryTolerance,
 } from "@automovie/geometry";
 import type { IAutoMovieClip, IAutoMovieRig, IAutoMovieTrack } from "@automovie/interface";
@@ -23,7 +23,7 @@ import { transferAttitudes } from "./transferAttitudes";
 
 const REST = {
   translation: TRIAL_ORIGIN.position,
-  rotation: Q.identity(),
+  rotation: AutoMovieGeometryQuaternion.identity(),
   scale: { x: 1, y: 1, z: 1 },
 };
 
@@ -80,7 +80,7 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
         clip,
         map: {
           carrier: carrierId,
-          place: { in: { type: "world" as const }, root: TRIAL_ORIGIN, turn: Q.identity() },
+          place: { in: { type: "world" as const }, root: TRIAL_ORIGIN, turn: AutoMovieGeometryQuaternion.identity() },
           pairs: [{ from: carrierId, to: rig.links[0]!.id, align: "attitude" as const }],
           slides: [],
           chains: [],
@@ -118,7 +118,7 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
         places[3 * carrierIndex + 2] = track.values[3 * k + 2]!;
         return { time, jumps: false, places, turns: compared.turns, mirrors: compared.mirrors, numbers: compared.numbers };
       });
-      const joint = { link: 0, sources: [carrierIndex, carrierIndex] as const, share: 1, rest: Q.identity() };
+      const joint = { link: 0, sources: [carrierIndex, carrierIndex] as const, share: 1, rest: AutoMovieGeometryQuaternion.identity() };
       const fullTransfer = transferAttitudes(props, preparedLinks, [joint], compared, fullFrames, new Float64Array(1), 1);
       const compactTransfer = transferAttitudes(props, preparedLinks, [joint], compared, direct, new Float64Array(1), 1);
       assert.deepEqual(compactTransfer.poses, fullTransfer.poses);
@@ -151,7 +151,7 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
       links,
       map: {
         carrier: "extra-7",
-        place: { in: { type: "world" as const }, root: TRIAL_ORIGIN, turn: Q.identity() },
+        place: { in: { type: "world" as const }, root: TRIAL_ORIGIN, turn: AutoMovieGeometryQuaternion.identity() },
         pairs: [{ from: "extra-7", to: rig.links[0]!.id, align: "attitude" as const }],
         slides: [],
         chains: [],
@@ -270,7 +270,7 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
       tracks: [],
     };
     const map = {
-      place: { in: { type: "world" as const }, root: TRIAL_ORIGIN, turn: Q.identity() },
+      place: { in: { type: "world" as const }, root: TRIAL_ORIGIN, turn: AutoMovieGeometryQuaternion.identity() },
       pairs: [],
       chains: [],
       slides: [],
@@ -352,7 +352,7 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
     const links = [{ id: "root", parent: null, rest: REST }];
     const clip: IAutoMovieClip = { id: "deriv", name: null, duration: 6, loop: "none", tracks: [] };
     const map = {
-      place: { in: { type: "world" as const }, root: TRIAL_ORIGIN, turn: Q.identity() },
+      place: { in: { type: "world" as const }, root: TRIAL_ORIGIN, turn: AutoMovieGeometryQuaternion.identity() },
       pairs: [],
       chains: [],
       slides: [],
@@ -485,11 +485,11 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
     // so positional percentage error is measured strictly against local limb extent (0.5% * 1.0 m = 0.005 m),
     // never world-origin magnitude.
     const limbExtent = 1.0;
-    const farOrigin = { position: { x: 1000, y: -500, z: 250 }, rotation: Q.identity() };
+    const farOrigin = { position: { x: 1000, y: -500, z: 250 }, rotation: AutoMovieGeometryQuaternion.identity() };
     const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: makeRig() }));
     const links = [{ id: "root", parent: null, rest: REST }];
     const map = {
-      place: { in: { type: "world" as const }, root: farOrigin, turn: Q.identity() },
+      place: { in: { type: "world" as const }, root: farOrigin, turn: AutoMovieGeometryQuaternion.identity() },
       pairs: [],
       chains: [],
       slides: [],
@@ -689,8 +689,8 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
       const [qx, qy, qz, qw] = zQuat(deg);
       return { x: qx, y: qy, z: qz, w: qw };
     };
-    assert.equal(AutoMovieGeometryTolerance.withinRotation(zQuatObj(0.5), Q.identity()), true);
-    assert.equal(AutoMovieGeometryTolerance.withinRotation(zQuatObj(0.501), Q.identity()), false);
+    assert.equal(AutoMovieGeometryTolerance.withinRotation(zQuatObj(0.5), AutoMovieGeometryQuaternion.identity()), true);
+    assert.equal(AutoMovieGeometryTolerance.withinRotation(zQuatObj(0.501), AutoMovieGeometryQuaternion.identity()), false);
 
     const belowAngle = runBump(0.499, 0, { distance: 0.02, angle: 0.5, time: 0.001 });
     assert.deepEqual(belowAngle.kept, [0, 4]);
@@ -842,7 +842,7 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
       assert.deepEqual(withoutIncoming.kept, [0, 4]);
     }
 
-    // 8. Prismatic child (bounded fast path vs unbounded forced fallback) and offset site forcing fallback.
+    // 8. Prismatic child with and without a range on the fast path, and offset site forcing fallback.
     {
       const makePrismaticRig = (bounded: boolean) => acceptStaged(AutoMovieKinematicsRigAdmission.admit({
         rig: createChain([0.5, 0.5], (j) => j === 0
@@ -886,7 +886,7 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
         return { kept: res.kept, bodyAtCalls, sweepCalls, ...pub };
       };
 
-      // Bounded prismatic child: downstream reach = 0.5 + 0.5 + 0.25 = 1.25 m; 0.12 deg * 1.25 m + 0.001 m = 0.00362 m <= 0.005 m -> 0 FK calls!
+      // Bounded prismatic child: downstream reach = 0.5 + 0.5 + about 0.001 m; 0.12 deg * 1.001 m + 0.001 m = 0.0031 m <= 0.005 m -> 0 FK calls!
       const boundedRes = runPrismatic(true);
       assert.deepEqual(boundedRes.kept, [0, 4]);
       assert.equal(boundedRes.withinPosition, true);
@@ -895,12 +895,13 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
       assert.equal(boundedRes.sweepCalls, 0);
       assert.ok(boundedRes.maxPosErr <= 0.005 && boundedRes.maxAngleDeg <= 0.5);
 
-      // Unbounded prismatic child: computeDownstreamReach returns null -> forces FK fallback (bodyAt > 0, sweep > 0) with identical keys.
+      // Unbounded prismatic child: the recorded slide of at most 0.001 m bounds the reach, not the range, so it needs no FK either.
       const unboundedRes = runPrismatic(false);
       assert.deepEqual(unboundedRes.kept, [0, 4]);
       assert.equal(unboundedRes.withinPosition, true);
       assert.equal(unboundedRes.withinRotation, true);
-      assert.ok(unboundedRes.bodyAtCalls > 0 && unboundedRes.sweepCalls > 0);
+      assert.equal(unboundedRes.bodyAtCalls, 0);
+      assert.equal(unboundedRes.sweepCalls, 0);
       assert.ok(unboundedRes.maxPosErr <= 0.005 && unboundedRes.maxAngleDeg <= 0.5);
 
       // Offset site along rotation axis Z at (0, 0, -4) on part-0:
@@ -912,7 +913,7 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
           ...axialRigBase,
           sites: [{
             ...axialRigBase.sites![0]!,
-            on: { type: "link", id: "part-0", frame: { position: { x: 0, y: 0, z: -4 }, rotation: Q.identity() } },
+            on: { type: "link", id: "part-0", frame: { position: { x: 0, y: 0, z: -4 }, rotation: AutoMovieGeometryQuaternion.identity() } },
           }],
         },
       }));

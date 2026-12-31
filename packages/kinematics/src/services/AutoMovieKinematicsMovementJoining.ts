@@ -5,22 +5,22 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
-import { cutCurve as theCutCurve } from "../internal/curve-writing/cutCurve";
-import { EMPTY_LAYER as THE_EMPTY_LAYER } from "../internal/frame-adding/EMPTY_LAYER";
+import * as cutCurveModule from "../internal/curve-writing/cutCurve";
+import * as emptylayer from "../internal/frame-adding/EMPTY_LAYER";
 import type { IAddedLayer } from "../internal/frame-adding/IAddedLayer";
-import type { IMovedFrame as MovedFrame } from "../internal/frame-adding/IMovedFrame";
-import { isSameFrame as theIsSameFrame } from "../internal/frame-moving/isSameFrame";
+import type * as iMovedFrame from "../internal/frame-adding/IMovedFrame";
+import * as isSameFrameModule from "../internal/frame-moving/isSameFrame";
 import type { ILooseRun } from "../internal/loose-running/ILooseRun";
-import { EMPTY_OUTSIDE as THE_EMPTY_OUTSIDE } from "../internal/outside-influence/EMPTY_OUTSIDE";
+import * as emptyoutside from "../internal/outside-influence/EMPTY_OUTSIDE";
 import type { IOutside } from "../internal/outside-influence/IOutside";
 import { cutPieces } from "../internal/piece-joining/cutPieces";
 import { followPieces } from "../internal/piece-joining/followPieces";
-import { layRuns as theLayRuns } from "../internal/piece-joining/layRuns";
+import * as layRunsModule from "../internal/piece-joining/layRuns";
 
 /** Cut and join the curves of movements. */
 export namespace AutoMovieKinematicsMovementJoining {
   /** A frame that additions move, with where they want it. */
-  export type IMovedFrame = MovedFrame;
+  export type IMovedFrame = iMovedFrame.IMovedFrame;
 
   /**
    * Take the part of a curve between two seconds inside it. No value changes.
@@ -33,7 +33,7 @@ export namespace AutoMovieKinematicsMovementJoining {
     start: number,
     end: number,
   ): IAutoMovieStagedCurve {
-    return theCutCurve(curve, start, end);
+    return cutCurveModule.cutCurve(curve, start, end);
   }
 
   /** Take the part of a body's curves between two seconds. No value changes. */
@@ -70,7 +70,7 @@ export namespace AutoMovieKinematicsMovementJoining {
     pieces: readonly IAutoMovieResolvedPieces[],
     runs: readonly Pick<ILooseRun, "pieces">[],
   ): readonly IAutoMovieResolvedPieces[] {
-    return theLayRuns(pieces, runs);
+    return layRunsModule.layRuns(pieces, runs);
   }
 
   /**
@@ -83,12 +83,12 @@ export namespace AutoMovieKinematicsMovementJoining {
     a: IAutoMovieResolvedFrame,
     b: IAutoMovieResolvedFrame,
   ): boolean {
-    return theIsSameFrame(a, b);
+    return isSameFrameModule.isSameFrame(a, b);
   }
 
   /** A layer of additions for no seconds. Whoever is handed it lays a new one from their laws. */
-  export const EMPTY_LAYER: IAddedLayer = THE_EMPTY_LAYER;
+  export const EMPTY_LAYER: IAddedLayer = emptylayer.EMPTY_LAYER;
 
   /** Nothing that pushes from outside, as before anything was measured. */
-  export const EMPTY_OUTSIDE: IOutside = THE_EMPTY_OUTSIDE;
+  export const EMPTY_OUTSIDE: IOutside = emptyoutside.EMPTY_OUTSIDE;
 }

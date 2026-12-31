@@ -284,10 +284,15 @@ function followMesh(
   const frames: Frame[] = [];
   for (let i: number = 0; i < corners.length; ++i) {
     const { rows, shares, offset }: IMeshBind = corners[i]!;
-    const axes: Frame = frames[carriers[i]!] ??=
+    const carrier = carriers[i]!;
+    frames[carrier] ??=
       frameMeshFace(skin, rows) ?? carryFrame(rows, sheet, rest, skin, (
         face: number,
       ): void => report?.(face));
+    const axes: Frame = frames[carrier]!;
+
+
+
     for (let axis: number = 0; axis < 3; ++axis) {
       let place: number = 0;
       for (let k: number = 0; k < 3; ++k)

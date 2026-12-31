@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeTableKnife } from "../../models/props/tool/AutoMovieArchetypeTableKnife";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -79,14 +79,14 @@ function bladeOf(
   thickness: Measure,
 ): IObjectPart.IPiece["drawing"] {
   const back: Measure = scaled<string>(-0.5, width);
-  const section = (y: Measure, edge: Measure, curve?: Sketch.ISection["curve"]): Sketch.ISection =>
-    Sketch.section<string>(y, [
+  const section = (y: Measure, edge: Measure, curve?: AutoMovieArchetypeSketch.ISection["curve"]): AutoMovieArchetypeSketch.ISection =>
+    AutoMovieArchetypeSketch.section<string>(y, [
       { point: [scaled<string>(0.5, thickness), back], corner: true },
       { point: [0, edge], corner: true },
       { point: [scaled<string>(-0.5, thickness), back], corner: true },
     ], curve);
   const shoulder: Measure = difference<string>(scaled<string>(0.5, blade), width);
-  return Sketch.loft<string>([
+  return AutoMovieArchetypeSketch.loft<string>([
     section(scaled<string>(-0.5, blade), scaled<string>(0.5, width)),
     section(shoulder, scaled<string>(0.5, width), { quarter: "start", segments: ROUNDING }),
     section(scaled<string>(0.5, blade), sum<string>(back, thickness)),

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { requireArchetypeFixture as take } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeCat } from "../../models/animals/domestic/AutoMovieArchetypeCat";
 import { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
 import { AutoMovieArchetypeDonkey } from "../../models/animals/domestic/AutoMovieArchetypeDonkey";
@@ -12,7 +12,7 @@ import { AutoMovieArchetypePony } from "../../models/animals/equid/AutoMovieArch
 import { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
 import { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
 import { AutoMovieArchetypeQuadruped } from "../../models/animals/domestic/AutoMovieArchetypeQuadruped";
-import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 import { QUADRUPED_INPUTS } from "./internal/QUADRUPED_INPUTS";
 
 const families = {
@@ -30,7 +30,7 @@ const families = {
 describe("a four-legged animal of any kind", (): void => {
   for (const kind of AutoMovieArchetypeQuadruped.KINDS)
     test(`builds a ${kind} of its own kind`, (): void => {
-      const result = compiler.model.compile(AutoMovieArchetypeQuadruped.create(QUADRUPED_INPUTS[kind], 3));
+      const result = archetypeFamilyCompiler.model.compile(AutoMovieArchetypeQuadruped.create(QUADRUPED_INPUTS[kind], 3));
       assert.ok(
         result.success,
         result.success
@@ -38,7 +38,7 @@ describe("a four-legged animal of any kind", (): void => {
           : result.errors.map(({ reason }) => reason).join("\n"),
       );
       assert.equal(result.value.model.archetype, kind);
-      const direct = take(compiler.model.compile(families[kind]()));
+      const direct = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(families[kind]()));
       const selected = result.value;
       assert.ok(direct.model.properties && direct.model.properties.mass > 0, kind);
       assert.deepEqual(selected.model.properties, direct.model.properties, kind);
@@ -46,13 +46,13 @@ describe("a four-legged animal of any kind", (): void => {
       assert.deepEqual(selected.model.affordances, direct.model.affordances, kind);
       const sites = direct.model.affordances.map(({ id }) => id);
       assert.ok(sites.length > 0, kind);
-      const family = take(compiler.model.prepare(direct, { tables: ["pose"], sites }));
-      const dispatch = take(compiler.model.prepare(selected, { tables: ["pose"], sites }));
+      const family = requireArchetypeFixture(archetypeFamilyCompiler.model.prepare(direct, { tables: ["pose"], sites }));
+      const dispatch = requireArchetypeFixture(archetypeFamilyCompiler.model.prepare(selected, { tables: ["pose"], sites }));
       assert.deepEqual(dispatch.joints, family.joints, kind);
       for (const angle of [-10, 0, 5]) {
         const state = { head: [angle, 0, 0] };
-        const expected = take(family.read({ type: "pose", state }));
-        const actual = take(dispatch.read({ type: "pose", state }));
+        const expected = requireArchetypeFixture(family.read({ type: "pose", state }));
+        const actual = requireArchetypeFixture(dispatch.read({ type: "pose", state }));
         assert.deepEqual(actual.affordances, expected.affordances, kind + " at " + angle);
       }
     });

@@ -3,16 +3,16 @@ import { describe, test } from "vitest";
 
 import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
 import { readPart } from "../../../internal/test/archetypes/readPart";
-import { AutoMovieArchetypePram as Pram } from "./AutoMovieArchetypePram";
+import { AutoMovieArchetypePram } from "./AutoMovieArchetypePram";
 
 describe("AutoMovieArchetypePram", (): void => {
   test("its wheels turn freely, except those a brake can hold", (): void => {
-    readPart(Pram.part(), (pram) => {
+    readPart(AutoMovieArchetypePram.part(), (pram) => {
       for (const wheel of ["frontLeftSpin", "frontRightSpin", "backLeftSpin", "backRightSpin"])
         pram.port("base", { [wheel]: 90 });
     });
     readPart(
-      Pram.part({ brake: { travel: 25, pedalLength: 0.08, pedalWidth: 0.07 } }),
+      AutoMovieArchetypePram.part({ brake: { travel: 25, pedalLength: 0.08, pedalWidth: 0.07 } }),
       (pram) => {
         // With the brake engaged, the rear wheels lock while the front wheels turn freely.
         pram.locks({ brake: 25 }, { brake: 25, backLeftSpin: 15 });
@@ -23,7 +23,7 @@ describe("AutoMovieArchetypePram", (): void => {
   });
 
   test("honors explicit tyreDepth, wheelRim, castorTrail and build", (): void => {
-    const part = Pram.part({
+    const part = AutoMovieArchetypePram.part({
       tyreDepth: 0.022,
       wheelRim: 0.014,
       castorTrail: 0.035,

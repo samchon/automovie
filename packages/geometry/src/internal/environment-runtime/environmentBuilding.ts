@@ -148,7 +148,8 @@ export function environmentBuilding(
   const lowest = levels.reduce((value, level) => Math.min(value, level.y), Infinity);
   type Piece = { cores: ReturnType<typeof prepareSeparationCore>[]; pose: IAutoMovieRigidTransform };
   const solids = new Map<string, Piece[]>();
-  const inherited = state.buildingFinish ??= new Map<string, true>();
+  state.buildingFinish ??= new Map<string, true>();
+  const inherited = state.buildingFinish;
   const flights = buildingStairs(builder, id, body, frame, levels, layer, bears);
   const flightsByTo = new Map<string, (typeof flights)[number][]>();
   const flightsByFrom = new Map<string, (typeof flights)[number][]>();
@@ -508,8 +509,11 @@ export function environmentBuilding(
         const cutBox = faceRectangle(shape);
         const cutWidth: number = cutBox.right - cutBox.left;
         const cutHeight: number = cutBox.top - cutBox.bottom;
-        const wide: boolean = width > cutWidth + 1e-9;
-        const tall: boolean = height > cutHeight + 1e-9;
+        const rounding: number = weldDistance(Math.max(
+          Math.abs(cutBox.left), Math.abs(cutBox.right), Math.abs(cutBox.bottom), Math.abs(cutBox.top), width, height,
+        ));
+        const wide: boolean = width > cutWidth + rounding;
+        const tall: boolean = height > cutHeight + rounding;
         if (wide || tall) {
           const reason: string = wide && tall
             ? `Opening fill frame (${width} by ${height} m) exceeds outline size (${cutWidth} by ${cutHeight} m)`

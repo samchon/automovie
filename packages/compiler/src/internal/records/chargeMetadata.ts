@@ -1,4 +1,5 @@
 import type { IStore } from "./IStore";
+import { sampleWorking } from "./sampleWorking";
 
 /** Acquire or release a reference to storage used by a lazy encoding. */
 export function chargeMetadata(store: IStore, owner: object, bytes?: number): void {
@@ -14,4 +15,5 @@ export function chargeMetadata(store: IStore, owner: object, bytes?: number): vo
     store.bytes += bytes;
     store.peak = Math.max(store.peak, store.bytes);
   }
+  if (store.activeTrial) sampleWorking(store);
 }

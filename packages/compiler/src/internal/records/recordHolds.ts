@@ -20,13 +20,15 @@ export function recordHolds(
   store?: IStore,
 ): boolean {
   const pending: ICheck[] = [];
+  const trial = (inner?.request.store ?? store)?.activeTrial;
   const active: Set<IRecord> | undefined = inner && new Set();
   function enter(next: IRecord, place?: IPlace): boolean {
     if (next.released || next.busy || next.retry) return false;
     const scope: IForest = place?.forest ?? forest;
     let proofs = tested;
     if (inner && scope !== forest) {
-      const views = inner.request.borrowed ??= new Map();
+      inner.request.borrowed ??= new Map();
+      const views = inner.request.borrowed;
       const known = views.get(scope);
       if (known) proofs = known;
       else views.set(scope, proofs = new Map());
@@ -57,6 +59,7 @@ export function recordHolds(
         pending.pop();
         continue;
       }
+      trial?.debit("dependencies");
       if (edge.inner.length && !inner) return false;
       const at: IPlace | undefined = edge.inner.length
         ? layOver(inner!.request, current.place!, edge.inner)

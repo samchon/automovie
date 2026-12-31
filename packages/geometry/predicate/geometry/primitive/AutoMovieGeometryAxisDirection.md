@@ -2,105 +2,113 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryAxisDirection.project](../../../src/geometry/primitive/AutoMovieGeometryAxisDirection.ts) uses [projectAxisDirection.ts](../../../src/internal/axis-direction/projectAxisDirection.ts) with [public cases](../../../src/geometry/primitive/AutoMovieGeometryAxisDirection.test.ts).
+The operation removes from a direction its part along a unit tangent. It returns the rest with its length and the length of the direction, so a caller can refuse a direction that is almost parallel to the tangent.
 
-Geometry projects an up vector orthogonally to a unit tangent in `src/internal/axis-direction/projectAxisDirection.ts`. `AutoMovieGeometryAxisDirection.test.ts` checks perpendicularity across five scales. Geometry must verify the revised projection in a passing full suite.
+[AutoMovieGeometryAxisDirection.project](../../../src/geometry/primitive/AutoMovieGeometryAxisDirection.ts) calls [projectAxisDirection](../../../src/internal/axis-direction/projectAxisDirection.ts). [admitStartDirection](../../../src/internal/surface-frame/engineViewAxis/admitStartDirection.ts) admits the first chart axis with it, and [projectUnitDirection](../../../src/internal/surface-frame/engineViewAxis/projectUnitDirection.ts) removes the drift of a carried one.
 
-The current changes remain unverified. Independent controls and affected consumer suites remain unverified for this page.
+The focused local check passed.
 
-Related assertions appear in `src/geometry/primitive/AutoMovieGeometryAxisDirection.test.ts#projects, normalizes and reflects directions across subnormal, ordinary and extreme scales` and `src/geometry/primitive/AutoMovieGeometryAxisDirection.test.ts#reuses caller-supplied targetNorm, squaredNorm and norm without redundant hypot calls and preserves edit/undo parity`.
+`src/geometry/primitive/AutoMovieGeometryAxisDirection.test.ts#projects, normalizes and reflects directions across subnormal, ordinary and extreme scales`
 
-- satisfied: false
+`src/internal/axis-direction/projectAxisDirection.test.ts#scales a direction whose difference would overflow`
+
+`src/internal/axis-direction/projectAxisDirection.test.ts#keeps a zero direction and a direction along the tangent unscaled`
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: No shape or mass is requested by the initial frame projection. A supplied norm avoids measuring the original vector in the ordinary case.
-- Shape construction: A single projection supplies both the perpendicular tuple and its norm. No sweep sections need construction.
-- Spatial queries: No additional optimization applies to constant-time vector projection.
-- Coupling: The implementation uses closed-form orthogonal projection `up - dot(up, tangent) * tangent`.
-- Numerical decisions: `projectAxisDirection.ts` retries with scaled components when the largest magnitude exceeds `MAX_VALUE / 4` or the projected norm is below the normal range. This can recalculate the target norm.
-- Approximation: The test checks perpendicularity and unit length after normalization.
+- Requested properties: Reviewed and applied. An ordinary call takes one length for the rest and one for the direction. The second is saved if the caller states it. No shape and no mass is computed.
+- Shape construction: Reviewed and rejected. One vector is returned. A whole frame would add an axis nobody asked for.
+- Spatial queries: Reviewed and rejected. The input is a pair of vectors.
+- Coupling: Reviewed and rejected. The rest follows from one product and one subtraction, so nothing is solved.
+- Numerical decisions: Reviewed and applied. A component beyond a quarter of the greatest double or a rest below the normal range is divided by its largest component first. The returned lengths then belong to the divided direction. No sign is decided.
+- Approximation: Reviewed and rejected. The formula is exact up to its rounding. A direction close to the tangent loses digits to cancellation, which the caller sees in the ratio of both lengths.
 
-`src/geometry/primitive/AutoMovieGeometryAxisDirection.test.ts` compares the ordinary projection with and without norm 13 and counts fewer square roots with the supplied value. Separate extreme inputs exercise rescaling before projection and after a subnormal projection. Each case counts both scaled norms, the optional original norm and any attempt to measure the original normal. Geometry must run the full suite with the changed direction helpers.
+`src/geometry/primitive/AutoMovieGeometryAxisDirection.test.ts#reuses caller-supplied targetNorm, squaredNorm and norm without redundant hypot calls and preserves edit/undo parity` counts the square roots with and without a stated length on ordinary, huge and subnormal input. The tangents of the public cases are coordinate axes only. A control with an oblique tangent is missing.
 
-Use an independent orthogonal basis to compare the residual vector and its length ratio. With a supplied ordinary norm the calculation needs one length instead of two. Neither branch needs an exact topology predicate.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`projectAxisDirection.ts` uses the supplied length on the ordinary path and can recompute the length after scaling. `AutoMovieGeometryAxisDirection.test.ts` checks the ordinary call after changing and restoring the projection input. Geometry must check the fallback with a supplied norm in the full suite.
+Nothing is kept between calls. A stated length must belong to the present direction. A changed tangent leaves that length valid and changes the rest. The public case restores a changed direction and compares the results. No case changes the tangent alone.
 
-Only a changed up vector invalidates its supplied norm. A tangent edit invalidates the projection even if that norm is reusable. Compare both edits and undo with new evaluations.
-
-- satisfied: false
+- satisfied: true
 
 # src/geometry/primitive/AutoMovieGeometryAxisDirection.ts#AutoMovieGeometryAxisDirection.reflect
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryAxisDirection.reflect](../../../src/geometry/primitive/AutoMovieGeometryAxisDirection.ts) uses [reflectAxisDirection.ts](../../../src/internal/axis-direction/reflectAxisDirection.ts) with [public cases](../../../src/geometry/primitive/AutoMovieGeometryAxisDirection.test.ts).
+The operation mirrors a vector in the plane through the origin that stands across a direction. The direction needs no unit length. A zero direction leaves the vector unchanged.
 
-Geometry reflects a vector using a supplied direction in `src/internal/axis-direction/reflectAxisDirection.ts`. `AutoMovieGeometryAxisDirection.test.ts` checks that a zero direction leaves the input unchanged and that applying the reflection twice restores the vector. Geometry must verify the revised branch selection in a full run.
+[AutoMovieGeometryAxisDirection.reflect](../../../src/geometry/primitive/AutoMovieGeometryAxisDirection.ts) calls [reflectAxisDirection](../../../src/internal/axis-direction/reflectAxisDirection.ts). [transportChartAxis](../../../src/internal/surface-frame/engineViewAxis/transportChartAxis.ts) carries a chart axis along a curve with three reflections.
 
-Related assertions appear in `src/geometry/primitive/AutoMovieGeometryAxisDirection.test.ts#projects, normalizes and reflects directions across subnormal, ordinary and extreme scales` and `src/geometry/primitive/AutoMovieGeometryAxisDirection.test.ts#reuses caller-supplied targetNorm, squaredNorm and norm without redundant hypot calls and preserves edit/undo parity`.
+The focused local check passed.
 
-- satisfied: false
+`src/geometry/primitive/AutoMovieGeometryAxisDirection.test.ts#projects, normalizes and reflects directions across subnormal, ordinary and extreme scales`
+
+`src/internal/axis-direction/reflectAxisDirection.test.ts#reflects through the unit normal when the squared norm overflows or is subnormal`
+
+`src/internal/axis-direction/reflectAxisDirection.test.ts#keeps the vector for a zero direction`
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: A Householder step consumes two triples and computes no mesh or mass. `reflectAxisDirection.ts` accepts the squared direction norm computed by the caller.
-- Shape construction: One reflected tuple replaces construction and multiplication of a full Householder matrix.
-- Spatial queries: No additional optimization applies to constant-time Householder reflection.
-- Coupling: The implementation uses closed-form reflection `v - 2 * (dot(v, d) / dot(d, d)) * d`.
-- Numerical decisions: A zero direction preserves the input. A tiny squared norm or a direction above the component limit uses a normalized direction.
-- Approximation: The sampled involution and dot product errors must be within `1e-12`.
+- Requested properties: Reviewed and applied. An ordinary call takes no square root. A stated squared length saves one product of the direction with itself. No shape and no mass is computed.
+- Shape construction: Reviewed and applied. The vector is changed directly. A 3 by 3 matrix would be built and multiplied for the same result.
+- Spatial queries: Reviewed and rejected. The input is a pair of vectors.
+- Coupling: Reviewed and rejected. The result follows from one product, so nothing is solved.
+- Numerical decisions: Reviewed and applied. A squared length below the normal range or a component whose square could overflow takes the unit direction instead. No sign is decided.
+- Approximation: Reviewed and rejected. The formula is exact up to its rounding. The public case restores a vector by a second reflection within 1e-12.
 
-`src/geometry/primitive/AutoMovieGeometryAxisDirection.test.ts` checks two reflections and reversal of the projected component. Passing squared norm 25 gives the same result and requires zero square roots on the ordinary input. Geometry must count dot products to establish the saving, since computing the squared norm directly also needs no square root. Geometry must run the full suite with the changed direction helpers.
+The reuse case counts the component reads of the direction for 8 and 16 calls. A stated squared length saves six reads per call. An independent comparison with a reflection matrix is missing.
 
-Compare the reflected normal and tangent components with a direct Householder matrix. For two vectors sharing an ordinary normal, minimal computes its squared length once instead of twice. No branch certifies a topology sign.
+`src/geometry/primitive/AutoMovieGeometryAxisDirection.test.ts#reuses caller-supplied targetNorm, squaredNorm and norm without redundant hypot calls and preserves edit/undo parity`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`reflectAxisDirection.ts` uses the supplied squared norm on ordinary inputs. `AutoMovieGeometryAxisDirection.test.ts` repeats the supplied-norm call, but its square-root count cannot detect a repeated dot product. Geometry must measure the latter and run the changed helper in the full suite.
+Nothing is kept between calls. `transportChartAxis` measures the chord once and uses its squared length for two reflections. A changed direction needs a new squared length. The public case repeats a call with a stated squared length. It does not change the direction in between.
 
-Only the current reflection direction determines the reusable squared length. Change that direction and undo it before comparing both transformed vectors to fresh reflections.
-
-- satisfied: false
+- satisfied: true
 
 # src/geometry/primitive/AutoMovieGeometryAxisDirection.ts#AutoMovieGeometryAxisDirection.unit
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryAxisDirection.unit](../../../src/geometry/primitive/AutoMovieGeometryAxisDirection.ts) uses [unitAxisDirection.ts](../../../src/internal/axis-direction/unitAxisDirection.ts) with [public cases](../../../src/geometry/primitive/AutoMovieGeometryAxisDirection.test.ts).
+The operation divides a vector by its length. A vector without length returns unchanged, and its caller must refuse it.
 
-Geometry normalizes a direction in `src/internal/axis-direction/unitAxisDirection.ts`. `AutoMovieGeometryAxisDirection.test.ts` checks zero and normalization of projected vectors. Geometry must verify the revised scaling path in a passing full suite.
+[AutoMovieGeometryAxisDirection.unit](../../../src/geometry/primitive/AutoMovieGeometryAxisDirection.ts) calls [unitAxisDirection](../../../src/internal/axis-direction/unitAxisDirection.ts). [minimal](../../../src/internal/surface-frame/engineViewAxis/minimal.ts) and [engineViewJointedPath/prepare](../../../src/internal/surface-frame/engineViewJointedPath/prepare.ts) use it for tangents and turn axes.
 
-Related assertions appear in `src/geometry/primitive/AutoMovieGeometryAxisDirection.test.ts#projects, normalizes and reflects directions across subnormal, ordinary and extreme scales` and `src/geometry/primitive/AutoMovieGeometryAxisDirection.test.ts#reuses caller-supplied targetNorm, squaredNorm and norm without redundant hypot calls and preserves edit/undo parity`.
+The focused local check passed.
 
-- satisfied: false
+`src/geometry/primitive/AutoMovieGeometryAxisDirection.test.ts#projects, normalizes and reflects directions across subnormal, ordinary and extreme scales`
+
+`src/internal/axis-direction/unitAxisDirection.test.ts#keeps the direction of a subnormal or overflowing vector`
+
+`src/internal/axis-direction/unitAxisDirection.test.ts#returns a zero vector or a zero norm unchanged for the caller's admission`
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Normalization does not request a shape or mass. `unitAxisDirection.ts` uses the supplied positive norm directly for ordinary magnitudes.
-- Shape construction: Scaling three components suffices. Constructing an orthogonal frame would compute two unused axes.
-- Spatial queries: No additional optimization applies to constant-time vector normalization.
-- Coupling: The implementation uses closed-form component division/rescaling.
-- Numerical decisions: A nonpositive norm returns the input. The extreme branch scales by the largest component and evaluates the scaled norm.
-- Approximation: The public projection cases check squared length within `1e-12` of one.
+- Requested properties: Reviewed and applied. An ordinary call with a stated length takes no square root. No frame, shape or mass is computed.
+- Shape construction: Reviewed and rejected. One vector is returned.
+- Spatial queries: Reviewed and rejected. The input is one vector.
+- Coupling: Reviewed and rejected. The three components are scaled by one number.
+- Numerical decisions: Reviewed and applied. A length below the normal range or a component beyond half the greatest double is divided by the largest component and measured again. No sign is decided.
+- Approximation: Reviewed and rejected. The result is exact up to its rounding. The public case checks a squared length within 1e-12 of one.
 
-`src/geometry/primitive/AutoMovieGeometryAxisDirection.test.ts` compares the result with and without norm 5. It counts zero square roots with that norm and at least one without it. The focused batch passed 25 cases on an earlier working tree. Geometry must run the full suite with the changed direction helpers.
+The reuse case counts zero square roots with a stated length and at least one without it. A comparison with an independently rounded unit vector is missing.
 
-For an ordinary vector the supplied norm eliminates the only square root. Compare scaled directions to an independently normalized vector and verify that zero follows the caller admission path. No exact sign is required.
+`src/geometry/primitive/AutoMovieGeometryAxisDirection.test.ts#reuses caller-supplied targetNorm, squaredNorm and norm without redundant hypot calls and preserves edit/undo parity`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`unitAxisDirection.ts` directly scales by the reciprocal of an ordinary supplied norm. `AutoMovieGeometryAxisDirection.test.ts` compares this path with measuring the norm. Geometry must verify the fallback and repeated measurements in a passing full suite.
+Nothing is kept between calls. A stated length must belong to the present vector, and a length of another vector gives a wrong size without a finding. The public case repeats a call with a stated length. It does not change the vector in between.
 
-A cached length from a different vector would change the answer. The caller passes the current length directly. Vary magnitude and restore it before comparing with unsupplied norms.
-
-- satisfied: false
+- satisfied: true

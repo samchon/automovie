@@ -1,4 +1,4 @@
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { turnedFrame } from "../part-templates/turnedFrame";
 
@@ -10,5 +10,5 @@ import { turnedFrame } from "../part-templates/turnedFrame";
 export function turnAgainst(
   lean: IStandingBodies.Measure,
 ): IStandingBodies.ITurns {
-  return turnedFrame("x", M.times(-1, lean));
+  return turnedFrame("x", MEASURE.times(-1, lean));
 }

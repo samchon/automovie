@@ -8,10 +8,10 @@ import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypePlyoBox as PlyoBox } from "./AutoMovieArchetypePlyoBox";
+import { AutoMovieArchetypePlyoBox } from "./AutoMovieArchetypePlyoBox";
 
 test("fits the lid inside the painted shell and rejects a negative clear width", () => {
-  const part = PlyoBox.part({
+  const part = AutoMovieArchetypePlyoBox.part({
     width: 0.5, depth: 0.65, height: 0.42, board: 0.022, material: "composite",
     colors: { box: "#124563" },
   });
@@ -39,6 +39,6 @@ test("fits the lid inside the painted shell and rejects a negative clear width",
     const lid = extent("lid");
     assertTriple([lid.x.size, lid.y.size, lid.z.size], [0.456, 0.022, 0.606], "lid");
   });
-  refusePart(PlyoBox.part({ width: 0.5, depth: 0.65, height: 0.6, board: 0.26 }),
+  refusePart(AutoMovieArchetypePlyoBox.part({ width: 0.5, depth: 0.65, height: 0.6, board: 0.26 }),
     /width|lid|bottom|positive/iu);
 });

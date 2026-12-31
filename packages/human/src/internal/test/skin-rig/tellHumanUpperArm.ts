@@ -7,7 +7,7 @@
  * from packages/human. A number names a station of the form and a word a swelling, each with its field. `--turns` before the person prints how
  * the skin turns round the bend of the elbow.
  */
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
@@ -37,15 +37,15 @@ function tell(name: string, variants: readonly string[]): void {
     const rows: AutoMovieVector3Tuple[][] = Array.from({ length: 170 }, (_, i) => Array.from({ length: 60 }, (_, turn) => tube.at(0.95 + 0.01 * i, 6 * turn)));
     const cuts: readonly (readonly number[])[] = PLACES.map((place) => {
       const bone: number = Math.floor(place + 1e-9);
-      const way: AutoMovieVector3Tuple = V.sub(bones[bone + 1]!, bones[bone]!);
-      const axis: AutoMovieVector3Tuple = V.unit(way)!;
-      const centre: AutoMovieVector3Tuple = V.add(bones[bone]!, V.scale(way, place - bone));
-      const front: AutoMovieVector3Tuple = V.unit(V.sub([0, 0, 1], V.scale(axis, axis[2])))!;
-      const side: AutoMovieVector3Tuple = V.cross(axis, front);
-      const cut: AutoMovieVector3Tuple[] = cutHumanArmRows(rows, centre, axis).map((point) => V.sub(point, centre));
-      return ([[side, -1], [side, 1], [front, 1], [front, -1]] as const).map(([to, sign]) => Math.max(...cut.map((point) => sign * V.dot(point, to))));
+      const way: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(bones[bone + 1]!, bones[bone]!);
+      const axis: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(way)!;
+      const centre: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(bones[bone]!, AutoMovieGeometrySolidVector.scale(way, place - bone));
+      const front: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub([0, 0, 1], AutoMovieGeometrySolidVector.scale(axis, axis[2])))!;
+      const side: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(axis, front);
+      const cut: AutoMovieVector3Tuple[] = cutHumanArmRows(rows, centre, axis).map((point) => AutoMovieGeometrySolidVector.sub(point, centre));
+      return ([[side, -1], [side, 1], [front, 1], [front, -1]] as const).map(([to, sign]) => Math.max(...cut.map((point) => sign * AutoMovieGeometrySolidVector.dot(point, to))));
     });
-    const armpit: number = 1 + (bones[1]![1] - body.axillaHeight) / V.distance(bones[1]!, bones[2]!);
+    const armpit: number = 1 + (bones[1]![1] - body.axillaHeight) / AutoMovieGeometrySolidVector.distance(bones[1]!, bones[2]!);
     console.log(`${variant || "as stated"}, axillary ${tapeHumanAcross(tube, bones, armpit)?.toFixed(1) ?? "missing"} for ${body.axillaryArmCircumference.toFixed(1)}, upper arm ${tapeHumanAcross(tube, bones, 1.5)?.toFixed(1) ?? "missing"} for ${body.upperArmCircumference.toFixed(1)}${lost.length ? `, not met: ${lost.join(", ")}` : ""}`);
     WAYS.forEach((way, i) => console.log(`  ${way}: ${cuts.map((sizes) => sizes[i]!.toFixed(1)).join(" ")}`));
     console.log(`  breadth: ${cuts.map((sizes) => (sizes[0]! + sizes[1]!).toFixed(1)).join(" ")}`);
@@ -62,16 +62,16 @@ function tellTurns(name: string, variants: readonly string[]): void {
   const [joints, body] = [humanCanonicalJointsOf(params), humanBodyAnatomyResolve(params)];
   const bones: AutoMovieVector3Tuple[] = ["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"].map((joint) => joints[joint]!);
   const places: readonly number[] = Array.from({ length: 21 }, (_, i) => 1.6 + 0.04 * i);
-  const [upper, lower]: AutoMovieVector3Tuple[] = [V.unit(V.sub(bones[2]!, bones[1]!))!, V.unit(V.sub(bones[3]!, bones[2]!))!];
-  const ahead: AutoMovieVector3Tuple = V.unit(V.sub(V.scale(lower!, V.dot(upper!, lower!)), upper!))!;
-  const lean = (way: AutoMovieVector3Tuple): number => AutoMovieGeometryMath.atan2(V.dot(way, ahead), V.dot(way, lower!)) * 180 / Math.PI;
+  const [upper, lower]: AutoMovieVector3Tuple[] = [AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(bones[2]!, bones[1]!))!, AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(bones[3]!, bones[2]!))!];
+  const ahead: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(AutoMovieGeometrySolidVector.scale(lower!, AutoMovieGeometrySolidVector.dot(upper!, lower!)), upper!))!;
+  const lean = (way: AutoMovieVector3Tuple): number => AutoMovieGeometryMath.atan2(AutoMovieGeometrySolidVector.dot(way, ahead), AutoMovieGeometrySolidVector.dot(way, lower!)) * 180 / Math.PI;
   console.log(`${name}, humerus ${lean(upper!).toFixed(1)}, rows from ${places.map((place) => place.toFixed(2)).join(" ")}`);
   for (const variant of ["", ...variants]) {
     const tube: IHumanLimbTube = prepareHumanLimbTube(layHumanShoulder(changeHumanArmForm(variant), bones, body), bones, [0, 0, 1], body, () => undefined, undefined, true);
     console.log(variant || "as stated");
     for (const [line, turn] of [["front", 90], ["back", 270], ["outside", 180]] as const) {
       const skin: AutoMovieVector3Tuple[] = places.map((place) => tube.at(place, turn));
-      const leans: number[] = skin.slice(1).map((point, i) => lean(V.sub(point, skin[i]!)));
+      const leans: number[] = skin.slice(1).map((point, i) => lean(AutoMovieGeometrySolidVector.sub(point, skin[i]!)));
       const sharpest: number = leans.slice(1).reduce((far, one, i) => (Math.abs(one - leans[i]!) > Math.abs(far) ? one - leans[i]! : far), 0);
       console.log(`  ${line}: ${leans.map((one) => one.toFixed(0)).join(" ")}, sharpest turn ${sharpest.toFixed(1)}`);
     }

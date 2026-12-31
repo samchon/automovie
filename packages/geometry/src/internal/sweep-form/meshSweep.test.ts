@@ -276,6 +276,113 @@ describe("meshSweep", () => {
     near(Number(/where ([\d.]+) of its size fits/.exec(reason)![1]), 0.5, 0.01);
   });
 
+  /** Section axes at the start of the path, with X cross Y as the normal. */
+  const turned = (x: IAutoMovieVector3, y: IAutoMovieVector3, size: number = 0.1): Partial<IAutoMovieSweep> => ({
+    stations: [{ at: 0, section: polygon(size), rotation: { axes: [x, y] } }],
+  });
+
+  test("tells where a fixed section moves within its plane or back through it, and gives a model form no drawing", () => {
+    for (const [points, corners, at, warned] of [
+      // The second length lies in the section plane and starts after one of two metres.
+      [[place(0, 0, 0), place(0, 0, 1), place(1, 0, 1)], "mitred", 1 / 2, undefined],
+      // Lengths of 2, √2 and 2 metres. The section faces along the first two and back on the third.
+      [[place(0, 0, 0), place(0, 0, 2), place(1, 0, 3), place(1, 0, 1)], "mitred", (2 + Math.SQRT2) / (4 + Math.SQRT2), undefined],
+      [[place(0, 0, 0), place(0, 0, 3), place(0, 0, 1)], "round", 3 / 5, ["$input.spine.points[1]"]],
+    ] as const) {
+      const form: IAutoMovieSweep = {
+        orientation: "fixed",
+        spine: { points: [...points], normal: place(1, 0, 0), corners },
+        stations: [{ at: 0, section: polygon(0.1) }],
+      };
+      const result = meshSweep({ sweep: form });
+      assert.ok(!result.success && result.value);
+      assert.deepEqual(result.errors.map(({ path }) => path), ["$input.sweep.orientation"]);
+      near(result.errors[0]!.value as number, at);
+      assert.deepEqual(result.warnings?.map(({ path }) => path), warned);
+      const drawing = AutoMovieGeometryModel.drawForm({ type: "sweep", sweep: form });
+      assert.ok(!drawing.success);
+      assert.equal(drawing.value, null);
+      assert.deepEqual(drawing.errors.map(({ kind, segments }) => [kind, segments]), [["range", ["sweep", "orientation"]]]);
+      near(drawing.errors[0]!.value as number, at);
+    }
+  });
+
+  test("tells station axes that lie along the spine or face back, and gives a model form no drawing", () => {
+    const up: IAutoMovieVector3[] = [place(0, 0, 0), place(0, 0, 1)];
+    // X cross Y is -Y and -Z, while the path runs along +Z.
+    for (const y of [place(0, 0, 1), place(0, -1, 0)]) {
+      const form: IAutoMovieSweep = sweep(polygon(0.1), up, place(1, 0, 0), turned(place(1, 0, 0), y));
+      const result = meshSweep({ sweep: form });
+      assert.ok(!result.success && result.value);
+      assert.deepEqual(result.errors.map(({ path, value }) => [path, value]), [["$input.sweep.stations", 0]]);
+      const drawing = AutoMovieGeometryModel.drawForm({ type: "sweep", sweep: form });
+      assert.ok(!drawing.success);
+      assert.equal(drawing.value, null);
+      assert.deepEqual(drawing.errors.map(({ kind, segments, value }) => [kind, segments, value]), [["range", ["sweep", "stations"], 0]]);
+    }
+  });
+
+  test("tells a section that faces back before a bend too tight for it", () => {
+    const points: IAutoMovieVector3[] = Array.from({ length: 17 }, (_, k) =>
+      place(0.1 * Math.cos((k * Math.PI) / 16), 0.1 * Math.sin((k * Math.PI) / 16), 0));
+    const spine = { points, normal: place(0, 0, 1), tangents: { start: place(0, 1, 0), end: place(0, -1, 0) } };
+    // The path starts along +Y, and Z cross -X is -Y.
+    const result = meshSweep({ sweep: { spine, stations: [
+      { at: 0, section: round(0.2), rotation: { axes: [place(0, 0, 1), place(-1, 0, 0)] } },
+    ] } });
+    assert.ok(!result.success && result.value);
+    assert.deepEqual(result.errors.map(({ path }) => path), ["$input.sweep.stations", "$input.sweep.spine"]);
+  });
+
+  test("draws fixed and turned sections that keep facing along the spine", () => {
+    // A slant of 45 degrees leaves its cosine of the 0.04 m² across a path of 1 m.
+    const slant: IAutoMovieSweep = sweep(polygon(0.1), [place(0, 0, 0), place(0, 0, 1)], place(1, 0, 0),
+      turned(place(1, 0, 0), place(0, 1, -1)));
+    near(volume(drawn({ sweep: slant })), 0.04 * Math.SQRT1_2);
+    // A fixed section of 0.04 m² rises by 2 m, however far it moves aside.
+    const rising: IAutoMovieSweep = sweep(polygon(0.1), [], place(1, 0, 0), {
+      orientation: "fixed",
+      spine: { points: [place(0, 0, 0), place(0, 0, 1), place(1, 0, 2)], normal: place(1, 0, 0), corners: "mitred" },
+    });
+    const mesh: IAutoMovieMesh = drawn({ sweep: rising });
+    near(volume(mesh), 0.04 * 2);
+    // Every ring stays in its own horizontal plane, the one at the corner too.
+    for (const { z } of corners(mesh)) near(z, Math.round(z));
+    for (const form of [slant, rising])
+      assert.ok(AutoMovieGeometryModel.drawForm({ type: "sweep", sweep: form }).success);
+    // A turn within the plane goes back with a carried section.
+    const back = meshSweep({ sweep: sweep(polygon(0.1), [place(0, 0, 0), place(0, 0, 3), place(0, 0, 1)], place(1, 0, 0),
+      turned(place(0, 1, 0), place(-1, 0, 0))) });
+    assert.ok(back.success, JSON.stringify(back));
+  });
+
+  test("lets chosen rows span a half circle of a carried section", () => {
+    const points: IAutoMovieVector3[] = Array.from({ length: 33 }, (_, k) =>
+      place(Math.cos((k * Math.PI) / 32), Math.sin((k * Math.PI) / 32), 0));
+    // Both planes hold the diameter from one ring to the other.
+    drawn({ rows: [0, 1], sweep: sweep(round(0.1), points, place(0, 0, 1), {
+      spine: { points, normal: place(0, 0, 1), tangents: { start: place(0, 1, 0), end: place(0, -1, 0) } },
+    }) });
+  });
+
+  test("mitres a slanted section in the plane that halves the turn", () => {
+    const points: IAutoMovieVector3[] = [place(0, 0, 0), place(3, 0, 0), place(3, 2, 0)];
+    const mesh = drawn({ sweep: sweep(polygon(0.1), [], place(0, 0, 1), {
+      spine: { points, normal: place(0, 0, 1), corners: "mitred" },
+      // Z cross (-1, -1, 0) is (1, -1, 0), at 45 degrees to the path.
+      ...turned(place(0, 0, 1), place(-1, -1, 0)),
+    }) });
+    // The cosine of the slant leaves its share of 0.04 m² across the 5 m of the centre line.
+    near(volume(mesh), 0.04 * Math.SQRT1_2 * 5);
+    const corner: IAutoMovieVector3[] = corners(mesh).filter(({ x, y }) => x > 2.5 && y < 0.5);
+    assert.ok(corner.length > 0);
+    for (const { x, y } of corner) {
+      near(x - 3, -y);
+      // The walls of the first length stand where the slanted section puts them.
+      near(Math.abs(y), 0.1 * Math.SQRT1_2);
+    }
+  });
+
   test("runs its texture in metres along the spine and rebuilds alike", () => {
     const props: IAutoMovieMeshSweep.IProps = { sweep: sweep(polygon(0.1), [place(0, 0, 0), place(2, 0, 0), place(2, 2, 0)], place(0, 0, 1)) };
     assert.deepEqual(drawn(props), drawn(props));

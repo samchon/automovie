@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import { boundAttitude } from "./boundAttitude";
@@ -96,7 +96,7 @@ function lengthAt(
 ): number {
   let squared = 0;
   for (let at = base; at < base + 16; at += 4) {
-    const value = Cubic.cubicValue(coefficients, at, second);
+    const value = AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, at, second);
     squared += value * value;
   }
   return Math.sqrt(squared);

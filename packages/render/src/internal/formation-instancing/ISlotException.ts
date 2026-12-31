@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryPopulationFormation } from "@automovie/geometry";
 import type { IAutoMovieFormationSlotState } from "@automovie/interface";
 
 import type { IPopulationBatch } from "./IPopulationBatch";
@@ -24,6 +25,12 @@ export interface ISlotException {
 
   /** The authored motion of this member at shot-local seconds. */
   readonly sample: (t: number) => IAutoMovieFormationSlotState;
+
+  /**
+   * The most that `sample` changes over a span of seconds, or null where it holds one
+   * state. A hero that takes or leaves the slot switches the member.
+   */
+  readonly variation: AutoMovieGeometryPopulationFormation.IFormationSlotReader["variation"];
 
   /** The last placement written to every level for this arrangement. */
   placement: ISlotExceptionPlacement | null;

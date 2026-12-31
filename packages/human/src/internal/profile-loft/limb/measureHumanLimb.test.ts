@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -67,8 +67,8 @@ test.each([[1e308, 1e308], [1e308, 6], [0.125, 0.375], [14, 1e308]] as const)(
     });
     const seam = 100 * Math.PI / 180 * (21.6 - 24 / Math.SQRT2);
     const opening = 100 * Math.PI / 180 * 8.6;
-    const muscle = thickness * (seam / M.hypot(seam, layer));
-    const navel = -0.724 * opening * (layer / M.hypot(opening, layer));
+    const muscle = thickness * (seam / AutoMovieGeometryMath.hypot(seam, layer));
+    const navel = -0.724 * opening * (layer / AutoMovieGeometryMath.hypot(opening, layer));
     for (const name of ["rectusLower", "rectus", "rectusUpper"])
       assert.ok(Math.abs(swellings[name]! / muscle - 1) < 1e-12, name);
     assert.ok(Math.abs(swellings.navel! / navel - 1) < 1e-12);

@@ -47,7 +47,7 @@ import { turnedMatter } from "./turnedMatter";
 export function radialForms(
   shape: IAutoMovieModelShapeDome | IAutoMovieModelShapeEllipsoid | IAutoMovieModelShapeRing |
     IAutoMovieModelShapeTube | IAutoMovieModelShapeTorus,
-  tell: (field: string, reason: string) => void,
+  tell: (field: string | readonly (string | number)[], reason: string, value?: number) => void,
 ): IModelForm[] {
   const result: IModelForm[] = [];
   const plan = shape.type === "torus" ? torusPlan(shape) : undefined;
@@ -112,16 +112,20 @@ export function radialForms(
       if (wallClamped)
         tell("stations", "Inner radius exceeds tube wall; clamped to the tube wall");
       let outOfOrder: boolean = false;
-      for (let i: number = 1; i < sanitized.length; ++i)
-        if (sanitized[i - 1]!.y >= sanitized[i]!.y) {
-          outOfOrder = true;
-          break;
-        }
+      for (let i: number = 1; i < sanitized.length; ++i) {
+        const below: number = sanitized[i - 1]!.y;
+        const { y } = sanitized[i]!;
+        if (below < y) continue;
+        outOfOrder = true;
+        tell(
+          ["stations", i, "y"],
+          `Tube station heights must increase, but station ${i} at ${y} m does not lie above station ${i - 1} at ${below} m; stations are ordered by height`,
+          y,
+        );
+      }
       const ordered: IAutoMovieModelShapeTube.IStation[] = outOfOrder
         ? [...sanitized].sort((a, b) => a.y - b.y)
         : sanitized;
-      if (outOfOrder)
-        tell("stations", "Tube station heights must increase; stations are ordered by height");
       const stations = roundTube(ordered);
       let estimatedCells: number = 0;
       for (let i: number = 1; i < stations.length; ++i) {

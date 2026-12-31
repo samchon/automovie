@@ -36,6 +36,26 @@ describe("rollViewAxis", () => {
     assert.ok(middle.u[0] > 0 && middle.u[2] > 0, `${middle.u}`);
   });
 
+  test("marks the start and the end of the roll among the marks of the axis it turns", () => {
+    for (const [marks, expected] of [
+      [undefined, [2, 10]],
+      [[0, 5, 10, 14], [0, 2, 5, 10, 14]],
+    ] as const) {
+      const rolled = rollViewAxis(
+        marks === undefined ? base : {
+          ...base,
+          // The turned axis asks its base for the same stretch and deviation.
+          marks: (from, to, deviation) => {
+            assert.deepEqual([from, to, deviation], [0, 14, 0.5]);
+            return [...marks];
+          },
+        }, 2, 10, [0, 0, 1],
+      );
+      assert.ok(rolled.success);
+      assert.deepEqual(rolled.value.marks!(0, 14, 0.5), expected);
+    }
+  });
+
   test("returns the base axis when the target already lies along u", () => {
     const rolled = rollViewAxis(base, 0, 10, [3, 0, 0]);
     assert.deepEqual(rolled, { success: true, value: base });

@@ -1,10 +1,12 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySeparationOperations as Separation,
+  AutoMovieGeometrySeparationOperations,
 } from "@automovie/geometry";
 
+import type { IClearanceReadout } from "./IClearanceReadout";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
+import { copyReadout } from "./copyReadout";
 import { readSurfaceBalls } from "./readSurfaceBalls";
 import { readSurfaceTriangle } from "./readSurfaceTriangle";
 
@@ -19,7 +21,8 @@ import { readSurfaceTriangle } from "./readSurfaceTriangle";
  * @param touch Search no further once they are as near as this.
  * @param work Its `found` receives the separation, from A to B, and its `searchError` how far
  *   rounding may move the distance.
- * @returns The distance, or `Infinity` when none is nearer than `within`.
+ * @param reading Keep both bounds and the witnesses for a distance request.
+ * @returns The distance (its lower endpoint for a reading), or `Infinity` when none is nearer than `within`.
  */
 export function searchSurfaces(
   a: Float64Array,
@@ -30,6 +33,7 @@ export function searchSurfaces(
   within: number,
   touch: number,
   work: IClearanceWorkspace,
+  reading?: IClearanceReadout,
 ): number {
   const { surfaceSeparation: separation, found, surfaceStack: stack, leafBoxes: bBoxes } = work;
   const cornersA: number = SURFACE_TREE_HEADER + 8 * a[0]!;
@@ -83,9 +87,16 @@ export function searchSurfaces(
   const ty: number = dpy + qaw * uy + caz * ux - cax * uz;
   const tz: number = dpz + qaw * uz + cax * uy - cay * ux;
 
+  // The ball of every node lies about a centre in the box of its root. Allow for both
+  // turns, the translation, the norm and the sums, as the leaves do for their corners.
+  const error: number =
+    roundingOf(dpx, dpy, dpz, 0) + roundingOf(a[1]!, a[2]!, a[3]!, a[4]!) +
+    roundingOf(b[1]!, b[2]!, b[3]!, b[4]!) + 128 * Number.MIN_VALUE;
+
   let least: number = Infinity;
   const { searchError } = work;
-  searchError.under = searchError.over = 0;
+  searchError.under = 0;
+  searchError.over = 0;
   // The header of a tree has the ball of its root behind the number of its nodes.
   if (between(a, 1, b, 1) >= within) return least;
   const ballsA: Float64Array = readSurfaceBalls(work, a);
@@ -223,7 +234,7 @@ export function searchSurfaces(
             firstIndexB + j,
           );
           if (
-            Separation.separateCores(
+            AutoMovieGeometrySeparationOperations.separateCores(
               triangleA,
               places,
               atA,
@@ -233,8 +244,25 @@ export function searchSurfaces(
               bestLimit,
               separation,
               found,
+              false,
+              reading !== undefined,
             )
           ) {
+            if (reading) {
+              // Only the upper bound can exclude the next candidate.
+              // Adjacent gaps can share it but have different projections.
+              const { near, far } = separation.sphere;
+              const gap = separation.exact;
+              if (far === least && gap && work.trialGap &&
+                AutoMovieGeometrySeparationOperations.compareSeparationGaps(gap, work.trialGap) >= 0) continue;
+              least = far;
+              reading.near = near;
+              reading.far = far;
+              work.trialGap = gap;
+              copyReadout(found, reading);
+              if (near <= touch) return near;
+              continue;
+            }
             least = found.distance;
             // Also a pair that a nearer one replaced may lie nearer than it was read.
             const { certified, sphere } = separation;
@@ -271,9 +299,9 @@ export function searchSurfaces(
       const b1: number = ballOf(a, ballsA, firstNodeA);
       const b2: number = ballOf(a, ballsA, secondNodeA);
       one = AutoMovieGeometryMath.hypot(ballsA[b1]! - bxA, ballsA[b1 + 1]! - byA, ballsA[b1 + 2]! - bzA) -
-        ballsA[b1 + 3]! - rb;
+        ballsA[b1 + 3]! - rb - error;
       other = AutoMovieGeometryMath.hypot(ballsA[b2]! - bxA, ballsA[b2 + 1]! - byA, ballsA[b2 + 2]! - bzA) -
-        ballsA[b2 + 3]! - rb;
+        ballsA[b2 + 3]! - rb - error;
     } else {
       const ballA: number = ballOf(a, ballsA, nodeA);
       one = between(ballsA, ballA, ballsB, ballOf(b, ballsB, firstNodeB));
@@ -303,9 +331,9 @@ export function searchSurfaces(
       }
     }
   }
-  return least;
+  return reading && least < Infinity ? reading.near : least;
 
-  /** The distance of two balls, each of four numbers: centre and radius. */
+  /** A lower bound of the distance of two balls, each of four numbers: centre and radius. */
   function between(
     ofA: Float64Array,
     ballA: number,
@@ -319,8 +347,18 @@ export function searchSurfaces(
     const byA: number = m10 * bx + m11 * by + m12 * bz + ty;
     const bzA: number = m20 * bx + m21 * by + m22 * bz + tz;
     return AutoMovieGeometryMath.hypot(ofA[ballA]! - bxA, ofA[ballA + 1]! - byA, ofA[ballA + 2]! - bzA) -
-      ofA[ballA + 3]! - ofB[ballB + 3]!;
+      ofA[ballA + 3]! - ofB[ballB + 3]! - error;
   }
+}
+
+/**
+ * Metres by which rounding may move a length that is worked out from points within a ball.
+ *
+ * Each coordinate is scaled before the sum, which therefore cannot overflow for finite ones.
+ */
+function roundingOf(x: number, y: number, z: number, radius: number): number {
+  const share: number = 128 * Number.EPSILON;
+  return share * Math.abs(x) + share * Math.abs(y) + share * Math.abs(z) + 2 * share * radius;
 }
 
 /** Where the ball of a node stands in the list of its tree, written there when nobody asked for it before. */

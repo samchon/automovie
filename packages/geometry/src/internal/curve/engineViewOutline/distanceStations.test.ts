@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { create } from "./create";
 import { distanceStations } from "./distanceStations";
+import { value } from "../engineViewOutlineRead/value";
 import { readMissingGeometryRefusal } from "../../test/engine/geometry/readMissingGeometryRefusal";
+import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 
 // The graph y = s on [0, 2].
@@ -15,6 +18,17 @@ const line: IAutoMovieViewOutline.IOutline = {
   ends: {},
   parameter: undefined,
   spline: { xs: [0, 2], ys: [0, 2], curvatures: [0, 0] },
+};
+
+// The graph s = 1 - cos x, y = x / 2 for x in [0, pi].
+const angled: IAutoMovieViewOutline.IOutline = {
+  ...line,
+  knots: [
+    { site: "a", station: 0, value: 0 },
+    { site: "b", station: 2, value: Math.PI / 2 },
+  ],
+  parameter: { type: "angle", bottom: 0, top: 2 },
+  spline: { xs: [0, Math.PI], ys: [0, Math.PI / 2], curvatures: [0, 0] },
 };
 
 describe("distanceStations", () => {
@@ -50,18 +64,74 @@ describe("distanceStations", () => {
     });
   });
 
-  test("refuses a foreign domain and an angle parameter", () => {
+  test("refuses a foreign domain", () => {
     assert.equal(
       readMissingGeometryRefusal(distanceStations(line, 2, 0, [-1, 1])),
       "source graph distance needs a target and closed domain within its source knots",
     );
-    const angled = distanceStations(
-      { ...line, parameter: { type: "angle", bottom: 0, top: 2 } },
-      2,
-      0,
-      [0, 2],
-    );
-    assert.equal(angled.success, false);
+  });
+
+  test("finds a foot on an outline over an angle", () => {
+    // With s = 1 - cos x and y = x / 2, the tangent at x = pi / 3 is (sqrt(3), 1) / 2 and the
+    // graph passes through (1 / 2, pi / 6). A point on its normal has its foot there.
+    const depth = 0.1;
+    const targetStation = 0.5 - depth / 2;
+    const targetValue = Math.PI / 6 + (depth * Math.sqrt(3)) / 2;
+    const result = distanceStations(angled, targetStation, targetValue, [0, 2]);
+    assert.ok(result.success);
+    // The station's rate over the span is at most pi, and a root is known to a millionth of it.
+    const foot = result.value.find((s: number) => Math.abs(s - 0.5) <= Math.PI * 1e-6);
+    assert.ok(foot !== undefined);
+    const distance = Math.hypot(foot - targetStation, Math.acos(1 - foot) / 2 - targetValue);
+    assert.ok(Math.abs(distance - depth) <= 1e-9);
+  });
+
+  test("finds a point on a level outline over an angle", () => {
+    // The value never changes, so the stations alone decide.
+    const result = distanceStations({
+      ...angled,
+      knots: [{ site: "a", station: 0, value: 0 }, { site: "b", station: 2, value: 0 }],
+      spline: { xs: [0, Math.PI], ys: [0, 0], curvatures: [0, 0] },
+    }, 0.5, 0, [0, 2]);
+    assert.ok(result.success);
+    assert.ok(result.value.some((s: number) => Math.abs(s - 0.5) <= Math.PI * 1e-6));
+  });
+
+  test("lists a station as near as a dense scan's over an angle", () => {
+    const knots = [[0, 0], [1, 1.5], [3, 1], [4, 0]].map(([station, height], i: number) => ({
+      site: `k${i}`, station: station!, value: height!,
+    }));
+    const jet = { first: 2, second: null };
+    const domain: [number, number] = [0.4, 3.7];
+    for (const authored of [
+      knots,
+      knots.map((knot, i: number) => (i === 1 ? { ...knot, jet } : knot)),
+    ]) {
+      const outline = requireGeometryValue(create({ knots: authored }, { bottom: 0, top: 4 }));
+      for (const [station, height] of [[1, 3], [2.2, 0.2], [3.9, 1.4], [-5, -2]] as const) {
+        const distance = (s: number): number =>
+          Math.hypot(s - station, requireGeometryValue(value(outline, s)) - height);
+        const listed = requireGeometryValue(distanceStations(outline, station, height, domain));
+        let scanned = Infinity;
+        for (let i = 0; i <= 4000; i++)
+          scanned = Math.min(
+            scanned,
+            distance(Math.min(domain[1], domain[0] + ((domain[1] - domain[0]) * i) / 4000)),
+          );
+        assert.ok(Math.min(...listed.map(distance)) <= scanned + 1e-9);
+      }
+    }
+  });
+
+  test("returns the ends of a domain whose stations share one angle", () => {
+    // Neighbouring numbers lie twice as far apart above one, so many pairs of stations share an angle.
+    for (let i = 0; i < 64; i++) {
+      const domain: [number, number] = [0.9 + i * 2 ** -53, 0.9 + (i + 1) * 2 ** -53];
+      assert.deepEqual(distanceStations(angled, 0.5, 3, domain), {
+        success: true,
+        value: domain,
+      });
+    }
   });
 
   test("locates subdomain spans in O(log N) instead of scanning all N spans and knots (NM17)", () => {

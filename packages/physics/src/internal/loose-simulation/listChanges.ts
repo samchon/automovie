@@ -5,10 +5,12 @@ import { listPassed } from "./listPassed";
 
 /** List the seconds at which something that is known begins, ends or jumps, in no order. */
 export function listChanges(
-  { props: { contacts, changes, interval: { start, end: stop } }, matters, unlinks, movers, holds, laws, pushes, rigids, shifts, poses, locks, drives }: ILooseCase,
+  { props: { contacts, changes, supports, interval: { start, end: stop } }, matters, unlinks, movers, holds, laws, pushes, rigids, shifts, poses, locks, drives }: ILooseCase,
 ): readonly number[] {
   const jumps = (source: Parameters<typeof listJumps>[0]): number[] => listJumps(source, start, stop);
   return [
+    ...(supports ?? []).flatMap(({ during, closes }) =>
+      closes ? [during.start, during.start + closes, during.end] : [during.start, during.end]),
     ...[...holds, ...locks, ...drives, ...contacts, ...changes.filter((
       change,
     ) => change.type !== "cut"), ...laws.map((

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
@@ -10,19 +10,19 @@ import { openPartFixture } from "../../../internal/test/archetypes/openPartFixtu
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { tallyPartColors } from "../../../internal/test/archetypes/tallyPartColors";
-import { AutoMovieArchetypeRunnerSled as Sled } from "./AutoMovieArchetypeRunnerSled";
-import { AutoMovieArchetypeSki as Ski } from "./AutoMovieArchetypeSki";
-import { AutoMovieArchetypeSnowboard as Snowboard } from "./AutoMovieArchetypeSnowboard";
-import { AutoMovieArchetypeVaultingPole as Pole } from "./AutoMovieArchetypeVaultingPole";
+import { AutoMovieArchetypeRunnerSled } from "./AutoMovieArchetypeRunnerSled";
+import { AutoMovieArchetypeSki } from "./AutoMovieArchetypeSki";
+import { AutoMovieArchetypeSnowboard } from "./AutoMovieArchetypeSnowboard";
+import { AutoMovieArchetypeVaultingPole } from "./AutoMovieArchetypeVaultingPole";
 
 test("sets the rider and the six knees on a shorter sled", () => {
-  const custom = Sled.part({
+  const custom = AutoMovieArchetypeRunnerSled.part({
     length: 1.2, width: 0.5, height: 0.22, nose: 0.2, seat: 0.25, barDepth: 0.06,
     runnerWidth: 0.014, runnerHeight: 0.03, kneeLength: 0.04, kneeInset: 0.12,
     inset: 0.06, deckThickness: 0.024, steer: 7, massKg: 6.6,
     colors: { runners: "#1b4167", wood: "#a67630" },
   });
-  const fixture = openPartFixture({ custom, stock: Sled.part({ model: "flexibleFlyer48" }) });
+  const fixture = openPartFixture({ custom, stock: AutoMovieArchetypeRunnerSled.part({ model: "flexibleFlyer48" }) });
   try {
     const stock = fixture.extent("stock");
     assertNear(stock.max.z - stock.min.z, 48 * 0.0254, "short catalogue sled");
@@ -62,7 +62,7 @@ test("sets the rider and the six knees on a shorter sled", () => {
 });
 
 test("places both holds below the tip of a custom vaulting pole", () => {
-  const pole = Pole.part({
+  const pole = AutoMovieArchetypeVaultingPole.part({
     length: 4.5, hold: 0.15, handLength: 0.12, spacing: 0.5,
     diameter: 0.04, massKg: 2.1, links: 15, turn: 150,
   });
@@ -83,7 +83,7 @@ test("places both holds below the tip of a custom vaulting pole", () => {
 });
 
 test("shapes the two ski ends independently and weighs the ski by its length", () => {
-  const ski = Ski.part({
+  const ski = AutoMovieArchetypeSki.part({
     length: 1.6, linearMass: 0.9, tipLength: 0.25, tailLength: 0.15, tipRise: 0.052,
     tailRise: 0.018, tip: 0.13, tail: 0.11, endWidth: 0.08, endThickness: 0.006,
     contact: 1.05, waist: 0.09, stance: 0.04,
@@ -104,7 +104,7 @@ test("shapes the two ski ends independently and weighs the ski by its length", (
 });
 
 test("opens a ski heel about its back edge after release", () => {
-  const ski = Ski.part({
+  const ski = AutoMovieArchetypeSki.part({
     size: "163cm", waist: 0.09, camber: 0.006, thickness: 0.014, stance: 0.04,
     bindingLength: 0.08, bindingHeight: 0.04, bindingWidth: 0.06, soleLength: 0.3,
     heelLift: 60, massKg: 1.6, colors: { ski: "#ad341c", binding: "#243c41" },
@@ -142,7 +142,7 @@ test("releases the two snowboard straps independently and reverses both highback
     massKg: 3.2, colors: { deck: "#296458", pads: "#408cb2", straps: "#112244" },
   } as const;
   for (const goofy of [false, true]) {
-    const deck = Snowboard.part({ ...params, goofy });
+    const deck = AutoMovieArchetypeSnowboard.part({ ...params, goofy });
     const fixture = openPartFixture({ deck });
     try {
       assert.deepEqual(tallyPartColors(fixture, "deck"), {
@@ -186,14 +186,14 @@ test("releases the two snowboard straps independently and reverses both highback
 });
 
 test("divides a vaulting pole at the drawn hold and keeps its top fixed", () => {
-  const pole = Pole.part({
+  const pole = AutoMovieArchetypeVaultingPole.part({
     length: { dimension: "shaft" }, hold: { dimension: "over" },
     handLength: { dimension: "palm" }, spacing: { dimension: "apart" },
     turn: 60, links: 3,
   });
   assert.equal(pole.bends?.length, 1);
   assert.equal(pole.bends?.[0]?.part, "pole/rod");
-  readPart(A.use(pole, {
+  readPart(AutoMovieArchetypePart.use(pole, {
     draw: {
       family: "holds", units: { shaft: "m", over: "m", palm: "m", apart: "m" },
       fixed: { shaft: 3.2, over: 0.2, palm: 0.12, apart: 1.2 },
@@ -206,5 +206,5 @@ test("divides a vaulting pole at the drawn hold and keeps its top fixed", () => 
     part.shifts("tip", { bend2: 20 }, [0, 2 - 2 * Math.cos(angle), -2 * Math.sin(angle)]);
     part.refuses({ bend2: 20.01 });
   });
-  refusePart(Pole.part({ links: 2.5 }), /links|integer/i);
+  refusePart(AutoMovieArchetypeVaultingPole.part({ links: 2.5 }), /links|integer/i);
 });

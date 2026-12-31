@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMeshSkinCorrectives,
@@ -79,22 +79,22 @@ export function deriveSkinFolds(
     const above: IAutoMovieResolvedBone = resolved.get(parent)!;
     const axes: IHumanJointAxes = joints.axes[bone] ?? DEFAULT_JOINT_AXES;
     // The line of the bone is its twist axis, on the side away from its parent.
-    const line: IAutoMovieVector3 = Q.rotateVector(
+    const line: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
       worldRotation,
-      V.normalize(axes.twist),
+      AutoMovieGeometryVector3.normalize(axes.twist),
     );
-    const away: IAutoMovieVector3 = V.subtract(joint, above.worldPosition);
-    const along: IAutoMovieVector3 = V.scale(
+    const away: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(joint, above.worldPosition);
+    const along: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
       line,
-      V.dot(line, onward(bone) ?? away) < 0 ? -1 : 1,
+      AutoMovieGeometryVector3.dot(line, onward(bone) ?? away) < 0 ? -1 : 1,
     );
-    const awayLength: number = V.length(away);
+    const awayLength: number = AutoMovieGeometryVector3.length(away);
     // An angled two-axis junction (such as a limb leaving a trunk or girdle)
     // compresses skin diagonally across the concave web beside the joint, where
     // the ray `joint + toward * depth` shoots into the trunk interior instead of
     // landing on the skin point that stopped the empty ball.
     const angledJunction: boolean =
-      awayLength > 0 && V.dot(away, along) / awayLength < JUNCTION_ALIGN;
+      awayLength > 0 && AutoMovieGeometryVector3.dot(away, along) / awayLength < JUNCTION_ALIGN;
     const axisDirections: Record<"flexion" | "abduction", IAutoMovieVector3[]> = {
       flexion: [],
       abduction: [],
@@ -103,19 +103,19 @@ export function deriveSkinFolds(
       const range: IHumanAngleRange | null = constraint[name];
       if (range === null) continue;
       const { sign = 1, neutral = 0 } = joints.rests[bone]?.[name] ?? {};
-      const about: IAutoMovieVector3 = Q.rotateVector(
+      const about: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
         worldRotation,
-        V.normalize(axes[name]),
+        AutoMovieGeometryVector3.normalize(axes[name]),
       );
       for (const end of [range.min, range.max]) {
         const turn: number = (sign * (end - neutral) * Math.PI) / 180;
         if (Math.abs(turn) <= ONSET) continue;
-        const toward: IAutoMovieVector3 = V.scale(
-          V.cross(about, along),
+        const toward: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+          AutoMovieGeometryVector3.cross(about, along),
           Math.sign(turn),
         );
-        if (V.length(toward) <= 0) continue;
-        axisDirections[name].push(V.normalize(toward));
+        if (AutoMovieGeometryVector3.length(toward) <= 0) continue;
+        axisDirections[name].push(AutoMovieGeometryVector3.normalize(toward));
       }
     }
     if (axisDirections.flexion.length > 0 || axisDirections.abduction.length > 0)
@@ -230,8 +230,8 @@ export function deriveSkinFolds(
       (paired ??= hasMirroredPositions(partners))
     ) {
       const bent: IAutoMovieResolvedBone = resolved.get(entry.bone)!;
-      const parentRotInv = Q.inverse(resolved.get(entry.parent)!.worldRotation);
-      const bentRotInv = Q.inverse(bent.worldRotation);
+      const parentRotInv = AutoMovieGeometryQuaternion.inverse(resolved.get(entry.parent)!.worldRotation);
+      const bentRotInv = AutoMovieGeometryQuaternion.inverse(bent.worldRotation);
       for (const rec of prior.records) {
         const inside: number[] = [];
         for (const v of rec.inside) {
@@ -252,8 +252,8 @@ export function deriveSkinFolds(
             {
               bone: entry.bone,
               parent: entry.parent,
-              axis: Q.rotateVector(bentRotInv, entry.along),
-              toward: Q.rotateVector(parentRotInv, mToward),
+              axis: AutoMovieGeometryQuaternion.rotateVector(bentRotInv, entry.along),
+              toward: AutoMovieGeometryQuaternion.rotateVector(parentRotInv, mToward),
             },
           ],
         });
@@ -287,9 +287,9 @@ export function deriveSkinFolds(
     if (concaveJunction) {
       for (const flex of entry.flexion)
         for (const abd of entry.abduction) {
-          const diagonal: IAutoMovieVector3 = V.add(flex, abd);
-          if (V.length(diagonal) <= 0) continue;
-          const unit: IAutoMovieVector3 = V.normalize(diagonal);
+          const diagonal: IAutoMovieVector3 = AutoMovieGeometryVector3.add(flex, abd);
+          if (AutoMovieGeometryVector3.length(diagonal) <= 0) continue;
+          const unit: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(diagonal);
           const before: number = pendingFolds.length;
           press(
             entry.bone,
@@ -393,7 +393,7 @@ export function deriveSkinFolds(
     const riders = children.get(bone)?.map((child) => resolved.get(child)!.worldPosition);
     return !riders
       ? null
-      : V.subtract(V.mean(riders), resolved.get(bone)!.worldPosition);
+      : AutoMovieGeometryVector3.subtract(AutoMovieGeometryVector3.mean(riders), resolved.get(bone)!.worldPosition);
   }
 
   /** Lay the fold where a bend to one side presses the skin. */
@@ -414,7 +414,7 @@ export function deriveSkinFolds(
     if (depth <= 0 || depth === Infinity || hit.tangent === null) return;
     const center: IAutoMovieVector3 = useTangent
       ? hit.tangent
-      : V.addScaled(joint, toward, depth);
+      : AutoMovieGeometryVector3.addScaled(joint, toward, depth);
     const inside: number[] = [];
     const margin: number = depth * (1 + 1e-12);
     let bLo: number = ((center.y - margin - minY) * invBinH) | 0;
@@ -448,9 +448,9 @@ export function deriveSkinFolds(
         {
           bone,
           parent,
-          axis: Q.rotateVector(Q.inverse(bent.worldRotation), along),
-          toward: Q.rotateVector(
-            Q.inverse(resolved.get(parent)!.worldRotation),
+          axis: AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(bent.worldRotation), along),
+          toward: AutoMovieGeometryQuaternion.rotateVector(
+            AutoMovieGeometryQuaternion.inverse(resolved.get(parent)!.worldRotation),
             toward,
           ),
         },

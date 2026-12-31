@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type {
   AutoMovieStagingUnit,
   IAutoMovieResolvedStaging,
@@ -54,7 +54,7 @@ export function measureTie(
     ];
   const read: IComparison | null = readMembers(scene, ask, statement, findings);
   if (read === null) return [];
-  const { value, slopes }: Room.IRigFollow = Room.slackOf(rig, law, read.value);
+  const { value, slopes }: AutoMovieGeometryRigRoomOperations.IRigFollow = AutoMovieGeometryRigRoomOperations.slackOf(rig, law, read.value);
   const [least, most]: readonly [number, number] =
     law.type === "sum" ? [law.least, law.most] : [0, 0];
   /** The change of the slack, at a corner that of the side to which a step goes. */

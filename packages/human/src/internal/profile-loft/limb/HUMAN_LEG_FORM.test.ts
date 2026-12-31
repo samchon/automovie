@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
 import { HUMAN_AVERAGE_PARAMETERS } from "../../parameter-resolution/HUMAN_AVERAGE_PARAMETERS";
-import { HUMAN_TEST_LEGS as PEOPLE } from "../../test/skin-rig/HUMAN_TEST_LEGS";
+import { HUMAN_TEST_LEGS } from "../../test/skin-rig/HUMAN_TEST_LEGS";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
 import { readHumanTestLeg } from "../../test/skin-rig/readHumanTestLeg";
 import { standHumanTestLeg } from "../../test/skin-rig/standHumanTestLeg";
@@ -48,7 +48,7 @@ test.each([false, true])("the knee tape lets the sides descend to the hollow wit
 });
 
 test.each(["woman", "man"] as const)("signed leg response at fixed knee and calf planes of a synthetic %s", (name) => {
-  const body = PEOPLE[name];
+  const body = HUMAN_TEST_LEGS[name];
   // Stature and the upright bones are fixed. Never follow the maximum
   // as the edited section moves up or down relative to the tape.
   const read = (leg: IHumanLimbTube, place: number) => tapeHumanPoints(
@@ -75,10 +75,10 @@ test.each(["woman", "man"] as const)("signed leg response at fixed knee and calf
   }
 });
 
-const legs = new Map<keyof typeof PEOPLE, IHumanLimbTube>();
+const legs = new Map<keyof typeof HUMAN_TEST_LEGS, IHumanLimbTube>();
 afterAll(() => legs.clear());
 
-function legOf(name: keyof typeof PEOPLE): IHumanLimbTube {
+function legOf(name: keyof typeof HUMAN_TEST_LEGS): IHumanLimbTube {
   const found = legs.get(name);
   if (found) return found;
   const leg = standHumanTestLeg(name);
@@ -145,7 +145,7 @@ const EVEN: number = 2;
 test.each(["woman", "man"] as const)("the patella, its pads and the two tendon attachments of a %s have distinct relief", (name) => {
   // Hold the underlying girths fixed. A second fit would spend the
   // missing relief elsewhere on the same tape and hide its location.
-  const { girths, swellings } = measureHumanLimb(HUMAN_LEG_FORM, PEOPLE[name]);
+  const { girths, swellings } = measureHumanLimb(HUMAN_LEG_FORM, HUMAN_TEST_LEGS[name]);
   const radii = girths.map((girth) => girth / (2 * Math.PI));
   const skin = shapeHumanLimb(HUMAN_LEG_FORM, radii, swellings);
   const relief = (mark: string) => {
@@ -156,8 +156,8 @@ test.each(["woman", "man"] as const)("the patella, its pads and the two tendon a
   const bone = relief("patella");
   const tendon = relief("quadricepsTendon");
   const shin = relief("tibialTuberosity");
-  const top = 1.015 - 22 / (0.251 * PEOPLE[name].stature);
-  const bottom = 1.015 + 22 / (0.251 * PEOPLE[name].stature);
+  const top = 1.015 - 22 / (0.251 * HUMAN_TEST_LEGS[name].stature);
+  const bottom = 1.015 + 22 / (0.251 * HUMAN_TEST_LEGS[name].stature);
   assert.ok(tendon(top, 90) > tendon(1.015, 90) && tendon(1.015, 90) > tendon(bottom, 90));
   assert.ok(bone(1.015, 90) > bone(top, 90) && bone(1.015, 90) > bone(bottom, 90));
   assert.ok(pads(1.015, 120) / pads(1.015, 90) > bone(1.015, 120) / bone(1.015, 90));
@@ -174,7 +174,7 @@ test.each(["woman", "man"] as const)("the thigh of a %s runs down to the kneecap
 
 test.each(["woman", "man"] as const)("the thigh of a %s widens from the upper border of the kneecap as surveyed ones do", (name): void => {
   const leg: IHumanLimbTube = legOf(name);
-  const { stature, lowerThighCircumference }: (typeof PEOPLE)[typeof name] = PEOPLE[name];
+  const { stature, lowerThighCircumference }: (typeof HUMAN_TEST_LEGS)[typeof name] = HUMAN_TEST_LEGS[name];
   // Source: 377 (23), 409 (30) and 462 (29) mm at the border, 50 and 100 mm over it (Medicina 2024, 60:1860). The border lies 22 mm over the middle.
   for (const [over, more] of [[0, 0], [50, 32], [100, 85]] as const) {
     const place: number = 1.015 - (22 + over) / (0.251 * stature);
@@ -239,7 +239,7 @@ test.each(["woman", "man"] as const)("the inner line of a %s runs from the thigh
 test.each([["woman", 0.31, 0.323], ["man", 0.304, 0.331]] as const)("the knee of a %s has the surveyed shares of its girth", (name, broad, deep): void => {
   const leg: IHumanLimbTube = legOf(name);
   const points: AutoMovieVector3Tuple[] = Array.from({ length: 120 }, (_, i) => leg.at(1.015, 3 * i));
-  const girth: number = PEOPLE[name].kneeCircumference;
+  const girth: number = HUMAN_TEST_LEGS[name].kneeCircumference;
   const spans: number[] = [0, 2].map((axis) => Math.max(...points.map((point) => point[axis]!)) - Math.min(...points.map((point) => point[axis]!)));
   // The depth of the survey holds to 0.01 of the girth, and so may the breadth.
   assert.ok(Math.abs(spans[0]! / girth - broad) < 0.01 && Math.abs(spans[1]! / girth - deep) < 0.01, spans.map((span) => (span / girth).toFixed(3)).join(" "));

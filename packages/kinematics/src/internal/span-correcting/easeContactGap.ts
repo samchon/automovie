@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
@@ -39,11 +39,11 @@ export function easeContactGap(
   const highBound: number = limits.most + tolerance;
   const fitsPiece = (coeffs: Float64Array, at: number, duration: number): boolean => {
     if (checkSpeed) {
-      const rate = Cubic.cubicRange(coeffs, at, 0, duration, 1);
+      const rate = AutoMovieGeometryCubicPieceOperations.cubicRange(coeffs, at, 0, duration, 1);
       if (Math.max(-rate.least, rate.greatest) > speedCap) return false;
     }
     if (checkRange) {
-      const value = Cubic.cubicRange(coeffs, at, 0, duration);
+      const value = AutoMovieGeometryCubicPieceOperations.cubicRange(coeffs, at, 0, duration);
       if (value.least < lowBound || value.greatest > highBound) return false;
     }
     return true;
@@ -71,7 +71,7 @@ export function easeContactGap(
     const change = 2 * b + 3 * c * h;
     const excess = -c * h;
     const least = Math.abs(excess) + Math.sqrt(excess * excess + change * change);
-    if (excess === 0 || !(least <= accelCap)) return null;
+    if (excess === 0 || least > accelCap) return null;
     const first = Math.sign(excess) * least;
     const split = start + h * (1 + change / first) / 2;
     if (isOneSecond(start, split) || isOneSecond(split, end)) return null;
@@ -84,8 +84,8 @@ export function easeContactGap(
     coefficients[1] = old[at + 1]!;
     coefficients[2] = b + share * (first / 2 - b);
     coefficients[3] = (1 - share) * c;
-    coefficients[4] = Cubic.cubicValue(coefficients, 0, t);
-    coefficients[5] = Cubic.cubicRate(coefficients, 0, t);
+    coefficients[4] = AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 0, t);
+    coefficients[5] = AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, 0, t);
     coefficients[6] = (1 - share) * (b + 3 * c * t) - share * first / 2;
     coefficients[7] = coefficients[3]!;
     if (!fitsPiece(coefficients, 0, t) || !fitsPiece(coefficients, 4, end - split))

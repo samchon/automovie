@@ -3,7 +3,6 @@ import type {
   IAutoMovieDirections,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
-  IAutoMovieNumberSum,
   IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
@@ -34,8 +33,8 @@ const { on: onPart, facing } = AutoMovieMotionFrame;
 /**
  * Ways of a body from standing into a crouch and onto one knee or both, and up again.
  *
- * How far a foot steps back is a share of a leg, and how low the body comes is said by its knees,
- * all of them chosen. A knee bends by about 140 degrees and an ankle up by little more than ten, so
+ * How far a foot steps back is a share of a leg that the author gives, and how low the body comes is
+ * said by its knees. A knee bends by about 140 degrees and an ankle up by little more than ten, so
  * who crouches low stands on the balls of the feet.
  */
 export function kneelWays({ body, stood, ground }: kneelWays.IWho) {
@@ -109,9 +108,13 @@ export function kneelWays({ body, stood, ground }: kneelWays.IWho) {
    * until `kept`. When it rises, it stands again at `rest`.
    */
   const kneel = (
-    { side, on, leans: slope, braced, seconds: { step, lower, settle, hold, load, follows, rest }, rises }: kneelWays.IKneel,
+    { side, on, leans: slope, form, braced, seconds: { step, lower, settle, hold, load, follows, rest }, rises }: kneelWays.IKneel,
   ): kneelWays.IWay => {
     const leans = sharedNumber("@Passage/lean", slope);
+    // The way there and back, and both feet as they stand apart, refer to one form.
+    const back = sharedNumber("@Passage/form.back", form.back);
+    const share = sharedNumber("@Passage/form.share", form.share);
+    const halfBack = sum({ value: back, factor: [0.5, -1] });
     const other: AutoMovieBodySide = otherOf(side);
     const above: IPose = {
       bears: { [`${other}Sole`]: 1 },
@@ -119,13 +122,13 @@ export function kneelWays({ body, stood, ground }: kneelWays.IWho) {
       arms: HANGING,
     };
     const apart: IPose = {
-      bears: { [`${other}Sole`]: APART.stands, [`${side}ToePads`]: APART.steps },
+      bears: { [`${other}Sole`]: sum(1, { value: share, factor: -1 }), [`${side}ToePads`]: share },
       hips: null,
       arms: HANGING,
     };
     const swing: IPose = {
       ...above,
-      feet: [footRaised(side, legs({ y: LIFTS.steps, z: HALF_BACK }))],
+      feet: [footRaised(side, legs({ y: sharedNumber("@Passage/form.steps", form.steps), z: halfBack }))],
     };
     /** Upright thighs under a trunk that leans, so the hips are bent by as much. */
     const upright = (
@@ -149,7 +152,7 @@ export function kneelWays({ body, stood, ground }: kneelWays.IWho) {
     };
     const passing: IPose = {
       ...shifting,
-      feet: [footRaised(other, legs({ y: LIFTS.follows, z: HALF_BACK }))],
+      feet: [footRaised(other, legs({ y: sharedNumber("@Passage/form.follows", form.follows), z: halfBack }))],
     };
     const midpoint = (from: string, to: string): IAutoMovieInstantReference => ({
       type: "between", from: PASSAGE.at(from), to: PASSAGE.at(to), share: 0.5,
@@ -166,7 +169,7 @@ export function kneelWays({ body, stood, ground }: kneelWays.IWho) {
       kneeEnd: string | null,
       toeEnd: string | null,
     ): readonly IContact[] => [
-      { ...footing(`${one}ToePads`, legs({ z: BACK }), { from: toes, to: toeEnd, sets: null }), hold: KNELT },
+      { ...footing(`${one}ToePads`, legs({ z: sum({ value: back, factor: -1 }) }), { from: toes, to: toeEnd, sets: null }), hold: KNELT },
       // It comes down where the shank over its toes lets it.
       { a: ground, b: onPart(body, `${one}Knee`), hold: { ...KNEE, x: kept(from), y: ZERO, z: kept(from) }, from, to: kneeEnd, sets },
     ];
@@ -244,6 +247,24 @@ export namespace kneelWays {
     };
   }
 
+  /** How the feet go on the way onto the knees and up again. Lengths are legs of whoever kneels. */
+  export interface IForm {
+    /** How far behind its stand a foot steps back. */
+    readonly back: IAutoMovieStagingNumber;
+
+    /** How high the first foot passes over the ground on its way back and home. */
+    readonly steps: IAutoMovieStagingNumber;
+
+    /** How high the other foot passes behind the first knee. */
+    readonly follows: IAutoMovieStagingNumber;
+
+    /** Share of the mass over the toe pads of the foot that has stepped back. The rest is over the other sole. */
+    readonly share: IAutoMovieStagingNumber;
+  }
+
+  /** The form of an unhurried kneel. Chosen, not measured. */
+  export const FORM: Readonly<Record<keyof IForm, number>> = { back: 0.95, steps: 0.065, follows: 0.16, share: 0.4 };
+
   /** A kneel. */
   export interface IKneel {
     /** The knee that comes down first. */
@@ -254,6 +275,9 @@ export namespace kneelWays {
 
     /** Degrees by which the trunk leans ahead on both knees. On one knee it stays upright. */
     readonly leans: IAutoMovieStagingNumber;
+
+    /** Step back, passing heights and weight between the feet, such as `FORM`. */
+    readonly form: IForm;
 
     /** Whether the hands lie on the thighs. Else they hang. */
     readonly braced: boolean;
@@ -296,16 +320,6 @@ const LOWS = {
   seat: { knee: 120, leans: 30, flat: false },
   deep: { knee: FOLDED, leans: 20, flat: false },
 } as const;
-
-/** Legs ahead to where a foot steps back, and half of it. */
-const BACK: number = -0.95;
-const HALF_BACK: IAutoMovieNumberSum = sum({ value: BACK, factor: 0.5 });
-
-/** Legs by which a foot passes over the ground: the one that steps back, and the other one behind the first knee. */
-const LIFTS = { steps: 0.065, follows: 0.16 } as const;
-
-/** Shares of the mass over the sole that stands and the toe pads of the foot that has stepped back. */
-const APART = { stands: 0.6, steps: 0.4 } as const;
 
 /** Degrees by which an arm stands off the side, and an arm that hangs ahead of a crouch. */
 const OUT: number = 5;

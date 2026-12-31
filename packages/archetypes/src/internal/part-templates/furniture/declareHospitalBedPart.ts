@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeHospitalBed as HospitalBed } from "../../../models/furniture/AutoMovieArchetypeHospitalBed";
+import { AutoMovieArchetypeHospitalBed } from "../../../models/furniture/AutoMovieArchetypeHospitalBed";
 import { BED_BANDS } from "../../bed-geometry/BED_BANDS";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -20,15 +20,15 @@ import { bedContacts } from "./bedContacts";
 import { careRails } from "./careRails";
 import { careUndercarriage } from "./careUndercarriage";
 
-type Dimension = Exclude<HospitalBed.Dimension, "mass">;
+type Dimension = Exclude<AutoMovieArchetypeHospitalBed.Dimension, "mass">;
 
 /** Declare a hospital bed whose litter lifts, whose backrest turns up and whose rails drop. */
 export function declareHospitalBedPart(
-  params: HospitalBed.IPartParams = {},
+  params: AutoMovieArchetypeHospitalBed.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { build: own, mass, drawings, ...stated } = params;
-  const build = { ...HospitalBed.BUILD, ...own };
-  const { mass: usual, thickness: foam } = HospitalBed.REFERENCE;
+  const build = { ...AutoMovieArchetypeHospitalBed.BUILD, ...own };
+  const { mass: usual, thickness: foam } = AutoMovieArchetypeHospitalBed.REFERENCE;
   const listed: Record<string, PartMeasure> = { thickness: foam };
   for (const [name, figure] of Object.entries(BED_BANDS.hospital)) listed[name] = middling(figure);
   const size = sized<Dimension>(listed, stated);

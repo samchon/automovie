@@ -1,5 +1,3 @@
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
-
 import { finiteBinary64Grid } from "../binary64/finiteBinary64Grid";
 import { integerSqrt } from "../exact-polynomials/motionKeyFraction/integerSqrt";
 import { roundMotionKeyFraction } from "../exact-polynomials/motionKeyFraction/roundMotionKeyFraction";
@@ -10,24 +8,17 @@ import { roundMotionKeyFraction } from "../exact-polynomials/motionKeyFraction/r
  * Project onto the transverse plane without dividing by the axial component.
  * A common infinitesimal displacement (+epsilon, +epsilon squared) in that
  * plane chooses the same side of every shared edge, including a tip fan.
+ *
+ * @param values Origin, direction and the four corners in section order.
  */
 export function projectLoftCell(
-  positions: Float64Array,
-  sections: Int32Array,
-  slot: number,
-  origin: AutoMovieVector3Tuple,
-  direction: AutoMovieVector3Tuple,
+  values: readonly number[],
   k: number,
   emit: (t: number, exit: boolean) => void,
 ): boolean {
   type Vertex = readonly [x: bigint, y: bigint, z: bigint];
   const x: number = (k + 1) % 3;
   const y: number = (k + 2) % 3;
-  const values: number[] = [...origin, ...direction];
-  for (let j: number = 0; j < 4; ++j) {
-    const offset: number = 3 * sections[slot + j]!;
-    values.push(positions[offset]!, positions[offset + 1]!, positions[offset + 2]!);
-  }
   const grid: bigint[] = finiteBinary64Grid(values);
   const depth: bigint = grid[k + 3]!;
   const corners: Vertex[] = [];

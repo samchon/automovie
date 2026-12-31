@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPose,
   IAutoMovieRig,
@@ -33,7 +33,6 @@ import { placeBody } from "../test/trial/placeBody";
 import { placeGround } from "../test/trial/placeGround";
 import { spanOf } from "../test/trial/spanOf";
 import { turnBy } from "../test/trial/turnBy";
-import { FINITE_MASS_BUFFERS } from "../tree-sweep/FINITE_MASS_BUFFERS";
 import { layWays } from "../way-playing/layWays";
 import type { IMassGroup } from "./IMassGroup";
 import { findLed } from "./findLed";
@@ -73,11 +72,23 @@ test("centre-only mass requests skip both momentum products on reversed groups",
     }) };
     let products = 0;
     let sweeps = 0;
+    let columns = 0;
     const probe: Pick<IPasses, "sweepTree"> = {
       sweepTree(props) {
         ++sweeps;
         const result = passes.sweepTree(props);
-        if (!result.success || !result.value.mass) return result;
+        if (!result.success) return result;
+        if (result.value.action) {
+          const action = new Proxy(result.value.action, {
+            get(target, key) {
+              if (key === "velocity" || key === "turning") ++products;
+              return Reflect.get(target, key, target);
+            },
+          });
+          return { ...result, value: { ...result.value, action } };
+        }
+        if (!result.value.mass) return result;
+        columns += result.value.mass.derivative.length + result.value.mass.turning.length;
         const mass = new Proxy(result.value.mass, {
           get(target, key) {
             if (key === "derivative" || key === "turning") ++products;
@@ -98,6 +109,12 @@ test("centre-only mass requests skip both momentum products on reversed groups",
     assert.equal(full.velocity.x, 0);
     assert.ok(products >= 2 * n);
     assert.equal(sweeps, 2 * n);
+    assert.equal(columns, 0);
+    const complete = order.map((body) => valueOf(probe.sweepTree({
+      rig: staging.bodies[body]!.rig, pose: bodies[n - 1 - body]!, want: { mass: true },
+    })).mass!);
+    assert.deepEqual(full, joinMasses(complete, [...bodies].reverse()));
+    assert.equal(columns, 36 * n);
   }
 });
 
@@ -439,9 +456,7 @@ describe("What lies on a mass that a step moves", (): void => {
     assert.equal(holderReads, 3 * holdersList.length);
   });
 
-  test("mass products read only 6 root columns for certified buffers across U=8/16, preserve Infinity*0 NaN on uncertified maps, and match StepPlaying.play parity (#8143)", (): void => {
-    // 1. Compare certified sweepMass buffers at U = 8 and U = 16 joints: inertiaOfMasses reads only
-    //    the 6 root columns per row (<= 108 entries per body, constant across U=8 and U=16).
+  test("the momentum of bodies whose joints stand reads six root columns whatever the number of joints (#8143)", (): void => {
     const measureInertiaReads = (jointCount: number) => {
       const chainRig: IAutoMovieRig = {
         ...drawChain(
@@ -498,57 +513,67 @@ describe("What lies on a mass that a step moves", (): void => {
         want: { mass: true },
       })).mass!);
 
-      // The proxy forwards numeric reads to the very buffer certified by the
-      // sweep. A detached copy lacks that proof and must scan every column.
-      let certifiedReads = 0;
-      let uncertifiedReads = 0;
-      const counted = (array: Float64Array, certified: boolean) => {
-        const view = new Proxy(array, {
+      let reads = 0;
+      const counted = swept.map((m) => {
+        const watch = (array: Float64Array) => new Proxy(array, {
           get(target, prop) {
-            if (typeof prop === "string" && /^\d+$/.test(prop)) {
-              if (certified) ++certifiedReads;
-              else ++uncertifiedReads;
-            }
+            if (typeof prop === "string" && /^\d+$/.test(prop)) ++reads;
             return Reflect.get(target, prop, target);
           },
         });
-        if (certified) {
-          assert.ok(FINITE_MASS_BUFFERS.has(array));
-          FINITE_MASS_BUFFERS.add(view);
-        }
-        return view;
-      };
-      const certified = inertiaOfMasses(swept.map((m) => ({
-        ...m, derivative: counted(m.derivative, true), turning: counted(m.turning, true),
-      })), bodies, 0);
-      const uncertifiedSwept = swept.map((m) => ({
-        ...m,
-        derivative: counted(m.derivative.slice(), false),
-        turning: counted(m.turning.slice(), false),
-      }));
-      const reference = inertiaOfMasses(uncertifiedSwept, bodies, 0);
-      assert.ok(certifiedReads <= 108 * bodies.length);
-      assert.ok(uncertifiedReads > 108 * bodies.length);
-      assert.deepEqual(certified, reference);
-      for (let i = 0; i < 6; ++i) near(certified[i]!, reference[i]!, 1e-12, `inertia[${i}] U=${jointCount}`);
-
-      // Verify rotated-frame invariance of inertia tensor and joinMasses opposite-rate parity.
-      const joined = joinMasses(swept, bodies);
-      const joinedUncertified = joinMasses(uncertifiedSwept, bodies);
-      near(joined.mass, joinedUncertified.mass, 1e-12, "joined mass");
-      near(joined.centre.x, joinedUncertified.centre.x, 1e-12, "joined centre.x");
-      near(joined.velocity.x, joinedUncertified.velocity.x, 1e-12, "joined velocity.x");
-      near(joined.turning.y, joinedUncertified.turning.y, 1e-12, "joined turning.y");
-
-      // Uncertified buffer with Infinity in a joint column (>= 6) must preserve Infinity * 0 -> NaN.
-      const poisoned = swept.map((m, idx) => {
-        if (idx !== 0) return m;
-        const badTurning = m.turning.slice();
-        badTurning[6] = Infinity;
-        return { ...m, turning: badTurning };
+        return { ...m, derivative: watch(m.derivative), turning: watch(m.turning) };
       });
-      const poisonedInertia = inertiaOfMasses(poisoned, bodies, 0);
-      assert.ok(Number.isNaN(poisonedInertia[0]!), "uncertified Infinity*0 must preserve NaN");
+      const readsOf = (act: () => unknown): number => {
+        reads = 0;
+        act();
+        return reads;
+      };
+      // Six numbers of the turn of each root are the whole inertia of its body.
+      const inertia = inertiaOfMasses(swept, bodies, 0);
+      const inertiaReads = readsOf(() => assert.deepEqual(inertiaOfMasses(counted, bodies, 0), inertia));
+      assert.equal(inertiaReads, 6 * bodies.length);
+
+      // By the whole momentum maps: all bodies turn as one by 1 rad/s about an axis of the first root.
+      const [{ root }] = bodies as readonly [IAutoMovieResolvedPose.IBody];
+      const { cross, scale, subtract } = AutoMovieGeometryVector3;
+      const { inverse, rotateVector } = AutoMovieGeometryQuaternion;
+      for (const [axis, [x, y, z]] of [
+        [{ x: 1, y: 0, z: 0 }, [0, 5, 4]], [{ x: 0, y: 1, z: 0 }, [5, 1, 3]], [{ x: 0, y: 0, z: 1 }, [4, 3, 2]],
+      ] as const) {
+        const spin = rotateVector(root.rotation, axis);
+        const { turning } = joinMasses(swept, bodies.map((one) => ({
+          velocity: { linear: cross(spin, subtract(one.root.position, root.position)), angular: scale(spin, 180 / Math.PI) }, rates: null,
+        })));
+        const column = rotateVector(inverse(root.rotation), turning);
+        for (const [found, expected] of [[inertia[x], column.x], [inertia[y], column.y], [inertia[z], column.z]] as const)
+          near(found!, expected, 1e-12, `inertia about ${JSON.stringify(axis)}`);
+      }
+
+      // A stiff thing has the same inertia whatever its joints would move.
+      const width = 6 + jointCount;
+      const other = (array: Float64Array) => array.map((one, at) => (at % width < 6 ? one : one + 1));
+      const elsewhere = swept.map((m) => ({ ...m, derivative: other(m.derivative), turning: other(m.turning) }));
+      assert.deepEqual(inertiaOfMasses(elsewhere, bodies, 0), inertia);
+
+      // Rates of 0 say the same as none. They take every column, which is the control of the count.
+      const withRates = (factor: number) =>
+        bodies.map(({ velocity, rates }) => ({ velocity, rates: rates!.map((rate) => factor * rate) }));
+      const standing = bodies.map(({ velocity }) => ({ velocity, rates: null }));
+      const still = joinMasses(swept, standing);
+      const rootReads = readsOf(() => assert.deepEqual(joinMasses(counted, standing), still));
+      const wholeReads = readsOf(() => assert.deepEqual(joinMasses(counted, withRates(0)), still));
+      assert.ok(rootReads <= 2 * 3 * 6 * bodies.length, String(rootReads));
+      assert.ok(wholeReads > 2 * 3 * 6 * bodies.length, String(wholeReads));
+
+      // Speeds add up, so opposite joint rates cancel around the movement of the roots.
+      const [ahead, back] = [joinMasses(swept, bodies), joinMasses(swept, withRates(-1))];
+      near(ahead.mass, 2 * jointCount, 1e-12, "joined mass");
+      assert.deepEqual([ahead.mass, ahead.centre], [still.mass, still.centre]);
+      for (const axis of ["x", "y", "z"] as const) {
+        near((ahead.velocity[axis] + back.velocity[axis]) / 2, still.velocity[axis], 1e-12, `joined velocity.${axis}`);
+        near((ahead.turning[axis] + back.turning[axis]) / 2, still.turning[axis], 1e-12, `joined turning.${axis}`);
+      }
+      assert.ok(Math.abs(ahead.velocity.x - still.velocity.x) > 1e-6, "The joint rates move the common centre");
 
       // Zero-mass control: zero total mass preserves finite joined centre and zero inertia.
       const zeroMasses = swept.map((m) => ({
@@ -558,12 +583,12 @@ describe("What lies on a mass that a step moves", (): void => {
       }));
       const zeroInertia = inertiaOfMasses(zeroMasses, bodies, 0);
       for (let i = 0; i < 6; ++i) assert.equal(zeroInertia[i], 0);
-      return { uncertifiedReads, certified };
+      return { inertiaReads, rootReads, wholeReads };
     };
     const u8 = measureInertiaReads(8);
     const u16 = measureInertiaReads(16);
-    assert.ok(u16.uncertifiedReads > u8.uncertifiedReads, "uncertified full scan grows with U");
-
+    assert.deepEqual([u16.inertiaReads, u16.rootReads], [u8.inertiaReads, u8.rootReads]);
+    assert.ok(u16.wholeReads > u8.wholeReads, "A scan of every column grows with the joints");
   });
 
   test("StepPlaying.play keeps mass sweep parity across a repeated stack, edit and undo (#8143)", () => {

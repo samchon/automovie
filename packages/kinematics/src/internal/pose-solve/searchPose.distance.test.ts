@@ -2,7 +2,7 @@ import type { IAutoMovieStagingGoal } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieKinematicsPoseSolve as Pose } from "../../services/AutoMovieKinematicsPoseSolve";
+import { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
@@ -77,7 +77,7 @@ test("a proved miss on another slide preserves the distance and its own lower bo
         bodies: [{ rig: cart("cart"), fixed: true }, { rig: cart("other"), fixed: true }],
         statements,
       });
-      const result = Pose.solve(askPose(stated));
+      const result = AutoMovieKinematicsPoseSolve.solve(askPose(stated));
       assert.ok(result.success);
       const { answers, pose } = result.value;
       const outcome = (id: string) => answers.find(({ statement }) => statement === stated.numbers.get(id))!.outcome;
@@ -110,14 +110,14 @@ test("an untried slide is undecided until it has a round to move", () => {
   const stated = stateBodies({
     bodies: [{ rig: cart("cart"), fixed: true }], statements: [slide("cart", 0.1)],
   });
-  const result = Pose.solve(askPose(stated, { rounds: 0 }));
+  const result = AutoMovieKinematicsPoseSolve.solve(askPose(stated, { rounds: 0 }));
   assert.ok(result.success);
   assert.equal(result.value.rounds, 0);
   assert.equal(result.value.stopped, "rounds");
   assert.equal(result.value.eased, false);
   assert.equal(result.value.answers[0]!.outcome.type, "undecided");
   assert.equal(result.value.pose.bodies[0]!.values[0], 0);
-  const tried = Pose.solve(askPose(stated));
+  const tried = AutoMovieKinematicsPoseSolve.solve(askPose(stated));
   assert.ok(tried.success);
   assert.equal(tried.value.answers[0]!.outcome.type, "met");
   assert.ok(Math.abs(tried.value.pose.bodies[0]!.values[0]! - 0.1) <= 0.001);

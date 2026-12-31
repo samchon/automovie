@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /** Radius in millimetres with which a closed level outline turns at each point, over the three chords beside it, and the least radius of an ellipse as broad and as deep. */
@@ -7,14 +7,14 @@ export function readHumanOutlineRadii(row: readonly AutoMovieVector3Tuple[]): { 
   const [broad, deep]: number[] = [0, 1].map((axis) => (Math.max(...flat.map((point) => point[axis]!)) - Math.min(...flat.map((point) => point[axis]!))) / 2);
   const chords = flat.map(([left, ahead], i) => {
     const [next, on] = flat[(i + 1) % flat.length]!;
-    return { way: M.hypot(next - left, on - ahead), turn: M.atan2(on - ahead, next - left) * 180 / Math.PI };
+    return { way: AutoMovieGeometryMath.hypot(next - left, on - ahead), turn: AutoMovieGeometryMath.atan2(on - ahead, next - left) * 180 / Math.PI };
   });
   return {
     ellipse: Math.min(broad! * broad! / deep!, deep! * deep! / broad!),
     // From the middle of the chord before the point over the next one to the middle of the third.
     radii: flat.map((_, i) => {
       const [first, over, last] = [-1, 0, 1].map((step) => chords[(i + step + chords.length) % chords.length]!);
-      return (first!.way / 2 + over!.way + last!.way / 2) / Math.abs(M.shortestDegrees(last!.turn - first!.turn) * Math.PI / 180);
+      return (first!.way / 2 + over!.way + last!.way / 2) / Math.abs(AutoMovieGeometryMath.shortestDegrees(last!.turn - first!.turn) * Math.PI / 180);
     }),
   };
 }

@@ -26,11 +26,13 @@ export function bendSheet(
   cells: readonly number[],
   bends: readonly (IPreparedSheetBend | null)[],
 ): void {
+  sweep.workspace?.doubles(12 + 3 + 9 + 54);
   const turns: Float64Array = new Float64Array(12);
   const misses: Float64Array = new Float64Array(3);
   const gives: Float64Array = new Float64Array(9);
   let moves: Float64Array = new Float64Array(54);
   for (const cell of cells) {
+    sweep.workspace?.work.debit("operations");
     const prepared: IPreparedSheetBend | null = bends[cell];
     if (prepared === null) continue;
     const { points, seats }: IPreparedSheetBend = prepared;
@@ -40,10 +42,13 @@ export function bendSheet(
     const shares: readonly ILooseSheet.ICurvature[] = curvatures[cell];
     let next: number = 0;
     const wide: number = 3 * points.length;
-    if (moves.length < 3 * wide) moves = new Float64Array(3 * wide);
-    else moves.fill(0, 0, 3 * wide);
+    if (moves.length < 3 * wide) {
+      sweep.workspace?.doubles(3 * wide);
+      moves = new Float64Array(3 * wide);
+    } else moves.fill(0, 0, 3 * wide);
     misses.fill(0);
     for (const { fold, xx, xy, yy } of shares) {
+      sweep.workspace?.work.debit("operations");
       const { points: own, angle }: ILooseFold = folds[fold];
       const opening: number = readFoldOpening(
         foldMoves(

@@ -10,6 +10,7 @@ import type { IRoot } from "./IRoot";
 import type { InputKinds } from "./InputKinds";
 import { isMap } from "./isMap";
 import { isPlainShape } from "./isPlainShape";
+import type { measureEdit } from "./measureEdit";
 import { sameBinary } from "./sameBinary";
 
 /**
@@ -29,6 +30,7 @@ export function matchesRoot(
   brands?: IBrands,
   known: InputKinds = new WeakMap(),
   owner: IAutoMovieCompilerOwner = { type: candidate.type, id: candidate.id },
+  meter?: ReturnType<typeof measureEdit>,
 ): boolean {
   if (
     !existing.clean ||
@@ -40,6 +42,7 @@ export function matchesRoot(
   const met = comparePairs();
 
   function match(raw: unknown, saved: unknown, isTop: boolean): boolean {
+    meter?.debit("operations");
     if (raw === null || typeof raw !== "object") return Object.is(raw, saved);
     if (saved === null || typeof saved !== "object") return false;
     return met(raw, saved, () => isSame(raw, saved, isTop));
@@ -48,8 +51,9 @@ export function matchesRoot(
   function isSame(raw: object, saved: object, isTop: boolean): boolean {
     // The canonical side already tells which slot the incoming value must have.
     if (saved instanceof Map) return isSameMap(raw, saved);
-    if (ArrayBuffer.isView(saved) || saved instanceof ArrayBuffer)
-      return sameBinary(raw, saved, brands, known);
+    if (ArrayBuffer.isView(saved) || saved instanceof ArrayBuffer) {
+      return sameBinary(raw, saved, brands, known, meter);
+    }
     if (Array.isArray(raw) || Array.isArray(saved)) {
       if (
         !Array.isArray(raw) ||
@@ -95,6 +99,8 @@ export function matchesRoot(
     }
     const skipLocation: boolean = located || rawLoc === undefined || isTop;
     const rawKeys: readonly string[] = Object.keys(rawRec);
+    const order = existing.orders?.get(saved);
+    if (order && rawKeys.some((name, i) => order.get(name) !== i)) return false;
     let expectedCount: number = rawKeys.length;
     if (skipLocation && Object.hasOwn(rawRec, "location")) --expectedCount;
     if (expectedCount !== Object.keys(savedRec).length) return false;

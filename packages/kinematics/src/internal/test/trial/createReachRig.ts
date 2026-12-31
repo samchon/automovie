@@ -1,4 +1,4 @@
-import { createReachRig as build } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieRig } from "@automovie/interface";
 
 /**
@@ -10,5 +10,5 @@ import type { IAutoMovieRig } from "@automovie/interface";
  * @param rest Degrees at which each hinge rests.
  */
 export function createReachRig(id: string, axes: readonly ("x" | "y")[], length: number, rest: number): IAutoMovieRig {
-  return build(id, axes, length, rest);
+  return testInputs.createReachRig(id, axes, length, rest);
 }

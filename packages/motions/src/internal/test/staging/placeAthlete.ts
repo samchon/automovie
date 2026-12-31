@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieQuaternion, IAutoMovieRigSite, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ORIGIN } from "../../statement/ORIGIN";
@@ -53,7 +53,7 @@ export function placeAthlete(
     ...face,
     site("seat", "trunk", -0.09, -0.04, seat === "flat"
       ? rotatedBy("z", 180)
-      : Q.multiply(rotatedBy("x", M.degrees(M.atan2(0.04, 0.09))), rotatedBy("z", 180))),
+      : AutoMovieGeometryQuaternion.multiply(rotatedBy("x", AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(0.04, 0.09))), rotatedBy("z", 180))),
     site("lowerBack", "trunk", 0.1, -0.1, rotatedBy("x", -90)),
     site("upperBack", "chest", 0.1, -0.1, rotatedBy("x", -90)),
     site("headBack", "head", 0.05, -0.1, rotatedBy("x", -90)),

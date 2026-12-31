@@ -1,8 +1,8 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
  * Find the shortest allowed turn that gives a two-link chain its requested reach.
@@ -16,9 +16,9 @@ import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
  * @reference [Elias and Wen](https://arxiv.org/abs/2211.05737) subproblem 3, circle and sphere intersection.
  */
 export function hingeTurn(
-  upper: Vector,
-  lower: Vector,
-  axis: Vector,
+  upper: IAutoMovieVector3,
+  lower: IAutoMovieVector3,
+  axis: IAutoMovieVector3,
   first: number,
   second: number,
   reach: number,
@@ -27,11 +27,11 @@ export function hingeTurn(
   tolerance: number,
   sameBend = false,
 ): number {
-  const u: Vector = V.scale(upper, 1 / first);
-  const v: Vector = V.scale(lower, 1 / second);
-  const axial: number = V.dot(u, axis) * V.dot(v, axis);
-  const a: number = V.dot(u, v) - axial;
-  const b: number = V.dot(u, V.cross(axis, v));
+  const u: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(upper, 1 / first);
+  const v: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(lower, 1 / second);
+  const axial: number = AutoMovieGeometryVector3.dot(u, axis) * AutoMovieGeometryVector3.dot(v, axis);
+  const a: number = AutoMovieGeometryVector3.dot(u, v) - axial;
+  const b: number = AutoMovieGeometryVector3.dot(u, AutoMovieGeometryVector3.cross(axis, v));
   const radius: number = Math.sqrt(a * a + b * b);
   const long: number = Math.max(first, second);
   const short: number = Math.min(first, second);
@@ -47,14 +47,14 @@ export function hingeTurn(
       1) -
       short / long) -
       axial;
-  const phase: number = M.atan2(b, a);
+  const phase: number = AutoMovieGeometryMath.atan2(b, a);
   // A target beyond the circle gives its nearest stationary point.
   // At full extension the two roots coincide. The normalised dot
   // product can leave a spurious bend even at exactly the sum of the
   // lengths. Test the geometric upper bound before taking the inverse.
   const arc: number = reach >= first + second
     ? 0
-    : M.acos(Math.min(1, Math.max(-1, wanted / radius)));
+    : AutoMovieGeometryMath.acos(Math.min(1, Math.max(-1, wanted / radius)));
   const period: number = 2 * Math.PI;
   let best: number | null = null;
   for (const root of [phase + arc, phase - arc]) {
@@ -80,7 +80,7 @@ export function hingeTurn(
 
   // With neither root in range, the nearest attainable reach is at a stop.
   const miss = (turn: number): number =>
-    Math.abs(a * M.cos(turn) + b * M.sin(turn) - wanted);
+    Math.abs(a * AutoMovieGeometryMath.cos(turn) + b * AutoMovieGeometryMath.sin(turn) - wanted);
   const left: number = miss(least);
   const right: number = miss(most);
   return left < right || (left === right && -least < most) ? least : most;

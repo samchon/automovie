@@ -89,13 +89,13 @@ function resolveThickness(
     report.tell(
       "range",
       props.bulkDensity,
-      "a bulk density above 0 kg/m³",
-      `Cloth "${id}" states a bulk density of ${props.bulkDensity} kg/m³. Water-equivalent thickness (${density / WATER} m) is taken instead.`,
-      "State a bulk density above 0 kg/m³.",
+      "a bulk density above 0 kg/m³ that gives a representable thickness",
+      `Cloth "${id}" states a bulk density of ${props.bulkDensity} kg/m³, which gives no thickness. Water-equivalent thickness (${density / WATER} m) is taken instead.`,
+      "State a bulk density above 0 kg/m³ and check its magnitude and unit.",
     );
-    return density / WATER;
+    return waterThicknessOf(id, density, report);
   }
-  const waterThickness: number = density / WATER;
+  const waterThickness: number = waterThicknessOf(id, density, report);
   if (props.thickness === undefined)
     report.tell(
       "missing",
@@ -105,6 +105,25 @@ function resolveThickness(
       "State thickness in metres or bulkDensity in kilograms per cubic metre.",
     );
   return waterThickness;
+}
+
+/** Thickness of water of the same areal mass, m. A density that was refused has none and is told already. */
+function waterThicknessOf(
+  id: string,
+  density: number,
+  report: IFindingReport,
+): number {
+  const thickness: number = density / WATER;
+  // The quotient of a tiny density can round to zero, which no sheet has.
+  if (thickness === 0 && density > 0)
+    report.tell(
+      "range",
+      density,
+      "an areal density with a representable water-equivalent thickness",
+      `Cloth "${id}" states an areal density of ${density} kg/m², whose water-equivalent thickness rounds to 0 m.`,
+      "Check the magnitude and unit of the areal density, or state the thickness in metres.",
+    );
+  return thickness;
 }
 
 function resolveBending(

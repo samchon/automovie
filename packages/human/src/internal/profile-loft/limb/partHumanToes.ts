@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryIllinois,
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -10,7 +10,9 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
+import { HUMAN_TOE_WEB } from "./HUMAN_TOE_WEB";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
+import type { IHumanToeSkin } from "./IHumanToeSkin";
 
 /**
  * Minimum number of sampling cells across the physical toe gap so facing skins do not bridge.
@@ -18,19 +20,15 @@ import type { IHumanLimbTube } from "./IHumanLimbTube";
  */
 const MIN_GAP_CELLS: number = 3;
 /** ESTIMATE in mm at the reference adult foot. Preserve the original 2.1 mm clearance at any drawing resolution. */
-const PHYSICAL_GAP: number = 2.1;
+const PHYSICAL_GAP: number = HUMAN_TOE_WEB.gap;
 /** Physical smoothing distance across the web transition at reference adult foot scale, in millimetres, so no edge shows. */
 const PHYSICAL_SOFT: number = 0.5;
-/**
- * Places between which the web ends, half way between the places that a point has
- * on both toes. So both skins give way at once, though one toe starts farther
- * forward than the other. The gap opens most quickly in the middle
- * and meets both the web and the free skin with zero slope. ESTIMATE: the floor lies short of the middle joint of
- * the toes, read on one woman.
- */
-const WEB = { from: 1.55, to: 2.2 } as const;
 
 interface IPartHumanToesOptions {
+  /** Axial residual of a grounded web landmark in millimetres. */
+  readonly accuracyMm?: number;
+  /** Anatomical names in the order of the supplied tubes. */
+  readonly names?: readonly string[];
   /** World height of the supporting plane for toes already stood on the ground, in millimetres. */
   readonly ground?: number;
   /** Intended physical gap between adjacent toes before the web (and overlap inside it), in millimetres. */
@@ -66,7 +64,7 @@ interface IPartHumanToesOptions {
 export function partHumanToes(
   toes: readonly IHumanLimbTube[],
   options: IPartHumanToesOptions = {},
-): IHumanLimbTube[] {
+): IHumanToeSkin[] {
   const scale: number = options.scale ?? 1;
   const gap: number = options.gap ?? PHYSICAL_GAP * scale;
   const soft: number = options.soft ?? PHYSICAL_SOFT * scale;
@@ -85,12 +83,25 @@ export function partHumanToes(
     ) => other !== undefined);
     if (beside.length === 0) return toe;
     const supports: number[] = [...(toe.supports ?? [])];
-    for (const other of beside) {
-      for (const target of [WEB.from, (WEB.from + WEB.to) / 2, WEB.to]) {
-        const place = webStation(toe, other, target);
-        if (place !== undefined) supports.push(place);
-      }
-    }
+    const contact = (j: number): IHumanToeSkin["towardHallux"] => {
+      const other = toes[j];
+      if (!other) return undefined;
+      const station = (target: number): number | undefined => webStation(toe, other, target, (reason) => {
+        const name = (k: number): string => options.names?.[k] ?? `toe${k + 1}`;
+        options.report?.({
+          node: name(Math.min(i, j)) + "Web",
+          contract: "a web landmark lies on both grounded toes",
+          detail: `At mean station ${target} from ${name(i)} towards ${name(j)}, ${reason}.`,
+        });
+      }, options.accuracyMm);
+      const floor = station(HUMAN_TOE_WEB.from);
+      const middle = station((HUMAN_TOE_WEB.from + HUMAN_TOE_WEB.to) / 2);
+      const exit = station(HUMAN_TOE_WEB.to);
+      for (const place of [floor, middle, exit]) if (place !== undefined) supports.push(place);
+      return [floor, exit];
+    };
+    const towardHallux = contact(i - 1);
+    const towardLittle = contact(i + 1);
     // The grounded origin belongs to a whole row. The other toe's
     // station and both contact distances still depend on each ray.
     let station: number | undefined;
@@ -98,7 +109,7 @@ export function partHumanToes(
     const gaps: ((place: number) => number)[] = [];
     const adjacent: AutoMovieVector3Tuple = [0, 0, 0];
     const difference: AutoMovieVector3Tuple = [0, 0, 0];
-    return { ...toe, supports, at: (place, direction) => {
+    return { ...toe, supports, towardHallux, towardLittle, at: (place, direction) => {
       const point: AutoMovieVector3Tuple = toe.at(place, direction);
       let x = point[0];
       let y = point[1];
@@ -128,9 +139,9 @@ export function partHumanToes(
         difference[0] = next[0] - bone[0];
         difference[1] = next[1] - bone[1];
         difference[2] = next[2] - bone[2];
-        const across: AutoMovieVector3Tuple | null = V.unit(difference);
+        const across: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(difference);
         if (!across) continue;
-        const apart: number = V.dot(across, difference);
+        const apart: number = AutoMovieGeometrySolidVector.dot(across, difference);
         // Each toe reaches as far towards the other bone as that bone does not stand out of it.
         const own = apart - toe.over(next, place);
         if (rx === undefined) {
@@ -139,7 +150,7 @@ export function partHumanToes(
           rz = point[2] - bone[2];
         }
         const out = across[0] * rx + across[1] * ry + across[2] * rz;
-        const share = U.smoothstepBetween(WEB.from, WEB.to, (place + level) / 2);
+        const share = AutoMovieGeometryUnitStepOperations.smoothstepBetween(HUMAN_TOE_WEB.from, HUMAN_TOE_WEB.to, (place + level) / 2);
         // At a closed web no separation is applied, and a ray outside
         // the lift's support cannot be moved by its neighbour.
         const offset = (own - out) / (ROUND * own);
@@ -169,7 +180,7 @@ export function partHumanToes(
             const height = point[1] - options.ground;
             const span = 3 * Math.abs(rise) + soft;
             if (height < span) {
-              vertical = rise * U.smoothstepBetween(0, span, height);
+              vertical = rise * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, span, height);
               const horizontal = across[0] * across[0] + across[2] * across[2];
               // When the two bones lie almost vertically above one
               // another the ground and the parting plane are nearly
@@ -194,10 +205,21 @@ export function partHumanToes(
  * bone station. At the desired mean the other station is 2t - s.
  * Use the grounded inverse, including the shear of the other toe.
  */
-function webStation(toe: IHumanLimbTube, other: IHumanLimbTube, target: number): number | undefined {
+function webStation(
+  toe: IHumanLimbTube, other: IHumanLimbTube, target: number, report: (reason: string) => void,
+  accuracyMm: number = 1000 * HUMAN_SKIN_ACCURACY,
+): number | undefined {
   const low = Math.max(toe.reach.from, 2 * target - other.reach.to);
   const high = Math.min(toe.reach.to, 2 * target - other.reach.from);
-  if (!(low < high)) return undefined;
+  if (low >= high) {
+    report(`the shared interval has width ${high - low} bone lengths (required above 0)`);
+    return undefined;
+  }
+  let least = Infinity;
+  let witness = low;
+  let lastPlace: number | undefined;
+  let actual = false;
+  let miss = Infinity;
   const gap = (place: number): number => {
     const level = Math.max(other.reach.from, Math.min(other.reach.to, 2 * target - place));
     const { origin, along } = other.frame(level);
@@ -205,16 +227,26 @@ function webStation(toe: IHumanLimbTube, other: IHumanLimbTube, target: number):
     const projection = other.placeOf(point);
     // Beyond a tip use its axial half space to bracket the search.
     // Only an actual inverse can establish a section inside the web.
-    if (projection === null) return V.dot(V.sub(point, origin), along);
-    return Math.sign(projection - level) * V.distance(other.frame(projection).origin, origin);
+    const error = projection === null ? AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(point, origin), along)
+      : Math.sign(projection - level) * AutoMovieGeometrySolidVector.distance(other.frame(projection).origin, origin);
+    lastPlace = place;
+    actual = projection !== null;
+    miss = Math.abs(error);
+    if (miss < least) {
+      least = miss;
+      witness = place;
+    }
+    return error;
   };
-  const tolerance: number = 1000 * HUMAN_SKIN_ACCURACY;
-  const root = AutoMovieGeometryIllinois.root(gap, low, high, tolerance, 24);
-  if (root === null || root <= low || root >= high) return undefined;
-  const level = 2 * target - root;
-  const { origin } = other.frame(level);
-  const actual = other.placeOf(toe.at(root, toe.bearing(origin, root).direction));
-  return actual !== null && V.distance(other.frame(actual).origin, origin) <= tolerance ? root : undefined;
+  // A loose drawing must still resolve the contact within the original axial limit.
+  const tolerance: number = Math.min(accuracyMm, 1000 * HUMAN_SKIN_ACCURACY);
+  const root = AutoMovieGeometryIllinois.root(gap, low, high, tolerance, 53);
+  if (root !== null && root > low && root < high) {
+    if (lastPlace !== root) gap(root);
+    if (actual && miss <= tolerance) return root;
+  }
+  report(`no interior inverse was resolved. The smallest sampled axial gap was ${least} mm at station ${witness} (limit ${tolerance} mm)`);
+  return undefined;
 }
 
 /** The web runs out round a toe over this share of the toe's reach. Own. */

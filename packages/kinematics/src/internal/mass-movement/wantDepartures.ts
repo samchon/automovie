@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassStretch } from "./IMassStretch";
@@ -112,7 +112,7 @@ export function wantDepartures(
       first = last;
       continue;
     }
-    const classes: { readonly direction: Vector; readonly items: IProjected[] }[] = [];
+    const classes: { readonly direction: IAutoMovieVector3; readonly items: IProjected[] }[] = [];
     // On a half circle the determinant orders unit vectors by angle.
     rows.sort(({ direction: a }, { direction: b }) => a.z * b.x - a.x * b.z);
     for (const row of rows) {
@@ -140,12 +140,12 @@ interface IProjected {
   readonly second: number;
   readonly rank: number;
   readonly weight: number;
-  readonly direction: Vector;
+  readonly direction: IAutoMovieVector3;
   readonly place: number;
 }
 
 function fitDeparture(
-  direction: Vector,
+  direction: IAutoMovieVector3,
   items: readonly IProjected[],
   begin: number,
   near: number,
@@ -181,7 +181,7 @@ function fitDeparture(
       stt += w * dt * dt;
       stp += w * dt * (one.place - anchor.place);
     }
-    if (!(stt > 0)) continue;
+    if (stt === 0) continue;
     const rate: number = stp / stt;
     return {
       second: begin,
@@ -235,16 +235,16 @@ function weightedLine(
     stt += w * dt * dt;
     stp += w * dt * (one.place - mean.place);
   }
-  if (!(stt > 0)) return null;
+  if (stt === 0) return null;
   const rate: number = stp / stt;
   return mean.place - rate * mean.tau;
 }
 
 function canonicalize(
-  direction: Vector,
-): { readonly direction: Vector; readonly sign: 1 | -1 } {
+  direction: IAutoMovieVector3,
+): { readonly direction: IAutoMovieVector3; readonly sign: 1 | -1 } {
   const sign: 1 | -1 = direction.x < 0 || (direction.x === 0 && direction.z < 0) ? -1 : 1;
-  return sign > 0 ? { direction, sign } : { direction: V.scale(direction, -1), sign };
+  return sign > 0 ? { direction, sign } : { direction: AutoMovieGeometryVector3.scale(direction, -1), sign };
 }
 
 /** Whether only the weight moves a mass, with no external forces or airborne holds. */
@@ -257,12 +257,12 @@ function joinsOrPushes({ joins, pushes }: IMassStretch): boolean {
 }
 
 /** At the cut of the half circle two adjacent directions can have opposite signs. */
-function orient(row: IProjected, direction: Vector): IProjected {
-  return V.dot(row.direction, direction) < 0 ? { ...row, place: -row.place } : row;
+function orient(row: IProjected, direction: IAutoMovieVector3): IProjected {
+  return AutoMovieGeometryVector3.dot(row.direction, direction) < 0 ? { ...row, place: -row.place } : row;
 }
 
-function isCollinear(one: Vector, other: Vector): boolean {
-  return V.length(V.cross(one, other)) <= COLLINEAR;
+function isCollinear(one: IAutoMovieVector3, other: IAutoMovieVector3): boolean {
+  return AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(one, other)) <= COLLINEAR;
 }
 
 /**

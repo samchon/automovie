@@ -1,8 +1,8 @@
 import {
-  AutoMovieGeometryBinary64Operations as Binary,
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryOutwardIntervalOperations as O,
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryOutwardIntervalOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -12,14 +12,14 @@ import type {
 
 import type { IClipLink } from "./IClipLink";
 import type { IClipTouch } from "./IClipTouch";
-import type { IContactCurve as ICurve } from "./IContactCurve";
+import type { IContactCurve } from "./IContactCurve";
 import type { IContactPiece } from "./IContactPiece";
 import type { listTouchLinks } from "./listTouchLinks";
 import { partitionTouchTracks } from "./partitionTouchTracks";
 import { placeClipSpot } from "./placeClipSpot";
 import { sweepClipLinks } from "./sweepClipLinks";
 
-type Range = O.IOutwardInterval;
+type Range = AutoMovieGeometryOutwardIntervalOperations.IOutwardInterval;
 type Jet = readonly [value: Range, rate: Range];
 type Row = readonly Jet[];
 type Polynomial = readonly Range[];
@@ -45,7 +45,7 @@ function sum(a: Range, b: Range): Range {
     const total: number = x + y;
     const part: number = total - x;
     const tail: number = (x - (total - part)) + (y - part);
-    return (upper ? tail > 0 : tail < 0) ? M.adjacentFloat64(total, upper) : total;
+    return (upper ? tail > 0 : tail < 0) ? AutoMovieGeometryMath.adjacentFloat64(total, upper) : total;
   }
   const lo: number = edge(a[0], b[0], false);
   const hi: number = edge(a[1], b[1], true);
@@ -58,14 +58,14 @@ function product(a: Range, b: Range): Range {
   if (b === ONE) return a;
   if (a[0] === -1 && a[1] === -1) return negate(b);
   if (b[0] === -1 && b[1] === -1) return negate(a);
-  return O.multiplyOutwardIntervals(a, b);
+  return AutoMovieGeometryOutwardIntervalOperations.multiplyOutwardIntervals(a, b);
 }
 
 function quotient(a: Range, b: Range): Range {
   if (a[0] === 0 && a[1] === 0) return ZERO;
   if (a === ZERO || b === ONE) return a;
   if (a[0] === a[1] && a[0] === b[0] && b[0] === b[1]) return ONE;
-  return O.divideOutwardIntervals(a, b);
+  return AutoMovieGeometryOutwardIntervalOperations.divideOutwardIntervals(a, b);
 }
 
 function add(a: Jet, b: Jet): Jet {
@@ -156,11 +156,11 @@ function polynomial(coefficients: Polynomial, t: Range): Jet {
 
 /** The ratio spans [0,1]. Sine rises on the shorter quaternion arc and cosine falls. */
 function sine(angle: Range, speed: Range): Jet {
-  const down = (x: number): number => M.adjacentFloat64(x, false);
-  const up = (x: number): number => M.adjacentFloat64(x, true);
+  const down = (x: number): number => AutoMovieGeometryMath.adjacentFloat64(x, false);
+  const up = (x: number): number => AutoMovieGeometryMath.adjacentFloat64(x, true);
   return [
-    [down(M.sin(angle[0])), angle[1] >= Math.PI / 2 ? 1 : up(M.sin(angle[1]))],
-    product([down(M.cos(angle[1])), up(M.cos(angle[0]))], speed),
+    [down(AutoMovieGeometryMath.sin(angle[0])), angle[1] >= Math.PI / 2 ? 1 : up(AutoMovieGeometryMath.sin(angle[1]))],
+    product([down(AutoMovieGeometryMath.cos(angle[1])), up(AutoMovieGeometryMath.cos(angle[0]))], speed),
   ];
 }
 
@@ -185,8 +185,8 @@ function enclose<T>(read: () => T): T | null {
 }
 
 /** Use the exact source segment, including its incoming and outgoing tangents. */
-function curve(track: IAutoMovieTrack | null, rest: Row, index: number): ICurve {
-  const fixed = (row: Row): ICurve => ({
+function curve(track: IAutoMovieTrack | null, rest: Row, index: number): IContactCurve {
+  const fixed = (row: Row): IContactCurve => ({
     read: () => row, fixed: true, coefficients: row.map(([value]) => [value]), origin: 0, duration: ONE,
   });
   if (track === null) return fixed(rest);
@@ -206,7 +206,7 @@ function curve(track: IAutoMovieTrack | null, rest: Row, index: number): ICurve 
     if (a.every((component, i) => component === b[i])) return fixed(constant(a));
     // Same normalized-chord switch as Geometry's prepareSlerp.
     if (Math.abs(dot) <= 0.9995) {
-      const theta: Range = point(M.acos(Math.abs(dot)));
+      const theta: Range = point(AutoMovieGeometryMath.acos(Math.abs(dot)));
       const read = (time: Range): Row => {
         const rate: Range = quotient(theta, span);
         const angle: Range = product(sum(time, point(-origin)), rate);
@@ -242,9 +242,9 @@ function curve(track: IAutoMovieTrack | null, rest: Row, index: number): ICurve 
 
 interface ILink {
   readonly parent: number;
-  readonly position: ICurve;
-  readonly rotation: ICurve;
-  readonly scale: ICurve;
+  readonly position: IContactCurve;
+  readonly rotation: IContactCurve;
+  readonly scale: IContactCurve;
 }
 
 interface ILocal {
@@ -339,9 +339,9 @@ export function* prepareTouchMotion(
   if (plan.curves) plan.partition = partition;
   const { times, steps, updates } = partition;
   const cursors = new Map<IAutoMovieTrack, number>();
-  const channels: Map<IAutoMovieTrack, ICurve> = new Map();
+  const channels: Map<IAutoMovieTrack, IContactCurve> = new Map();
   let invalid = false;
-  const segment = (track: IAutoMovieTrack | null, rest: Row, start: number): ICurve => {
+  const segment = (track: IAutoMovieTrack | null, rest: Row, start: number): IContactCurve => {
     if (track === null) return curve(null, rest, -1);
     const index = updates.get(start)?.get(track) ?? cursors.get(track) ?? -1;
     if (index !== cursors.get(track) || !channels.has(track)) {
@@ -429,7 +429,7 @@ export function* prepareTouchMotion(
       // leaf scale or a common movement need not change either relative frame.
       const next = local.map((row, i) => {
         const link = links[i]!;
-        const after = (track: IAutoMovieTrack | null, current: ICurve): ICurve =>
+        const after = (track: IAutoMovieTrack | null, current: IContactCurve): IContactCurve =>
           track?.interpolation === "step" ? channels.get(track) ?? current : current;
         return {
           parent: row.parent, position: after(link.translation, row.position),
@@ -454,7 +454,7 @@ export function* prepareTouchMotion(
         const frame = sweepClipLinks(links, (link) => {
           const i = indices.get(link)!;
           const row = rows[i]!;
-          const values = (channel: ICurve) => channel.read(point(end)).map(([v]) => v[0] / 2 + v[1] / 2);
+          const values = (channel: IContactCurve) => channel.read(point(end)).map(([v]) => v[0] / 2 + v[1] / 2);
           const [x, y, z] = values(row.position);
           const [a, b, c, w] = values(row.rotation);
           const [sx, sy, sz] = values(row.scale);
@@ -466,10 +466,10 @@ export function* prepareTouchMotion(
         });
         const p = placeClipSpot(frame, { link: tip, at: touch.point.at });
         const s = placeClipSpot(frame, { link: support, at: touch.support.at });
-        const back = Q.inverse(s.rotation);
+        const back = AutoMovieGeometryQuaternion.inverse(s.rotation);
         return {
-          rotation: Q.multiply(back, p.rotation),
-          position: Q.rotateVector(back, {
+          rotation: AutoMovieGeometryQuaternion.multiply(back, p.rotation),
+          position: AutoMovieGeometryQuaternion.rotateVector(back, {
             x: p.position.x - s.position.x, y: p.position.y - s.position.y, z: p.position.z - s.position.z,
           }),
         };
@@ -522,13 +522,13 @@ export function* prepareTouchMotion(
 function scaleTangent(value: number, span: Range): Range {
   const productValue = value * span[0];
   // An overflowing product cannot be a term of the exact cancellation.
-  if (span[0] === span[1] && !M.overflowsBinary64(productValue) &&
-      Binary.binary64SumProductsSign([[value, span[0]], [-productValue]]) === 0) return point(productValue);
+  if (span[0] === span[1] && !AutoMovieGeometryMath.overflowsBinary64(productValue) &&
+      AutoMovieGeometryBinary64Operations.binary64SumProductsSign([[value, span[0]], [-productValue]]) === 0) return point(productValue);
   return product(point(value), span);
 }
 
 /** Clear the native denominator to certify both coefficients of the restricted line. */
-function rebase(source: ICurve, start: number, end: number): ICurve | undefined {
+function rebase(source: IContactCurve, start: number, end: number): IContactCurve | undefined {
   const d = source.duration[0];
   if (!source.coefficients || d !== source.duration[1]) return undefined;
   const coefficients: Polynomial[] = [];
@@ -543,9 +543,9 @@ function rebase(source: ICurve, start: number, end: number): ICurve | undefined 
     const b = a + v * ((start - source.origin) / d);
     const w = v * ((end - start) / d);
     // Keep the original line if either rebased coefficient overflows.
-    if (M.overflowsBinary64(b) || M.overflowsBinary64(w) ||
-        Binary.binary64SumProductsSign([[a, d], [v, start], [-v, source.origin], [-b, d]]) !== 0 ||
-        Binary.binary64SumProductsSign([[v, end], [-v, start], [-w, d]]) !== 0) return undefined;
+    if (AutoMovieGeometryMath.overflowsBinary64(b) || AutoMovieGeometryMath.overflowsBinary64(w) ||
+        AutoMovieGeometryBinary64Operations.binary64SumProductsSign([[a, d], [v, start], [-v, source.origin], [-b, d]]) !== 0 ||
+        AutoMovieGeometryBinary64Operations.binary64SumProductsSign([[v, end], [-v, start], [-w, d]]) !== 0) return undefined;
     coefficients.push([point(b), point(w)]);
   }
   return { ...source, coefficients, origin: start, duration: sum(point(end), point(-start)) };

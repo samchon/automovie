@@ -2,7 +2,9 @@ import type { IAutoMovieMesh, IAutoMovieResolvedBone } from "@automovie/interfac
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { fitImplicitRegion } from "../implicit-surface/fitImplicitRegion";
 import { prepareMeshContact } from "../implicit-surface/prepareMeshContact";
+import { buildTestCapsules } from "../test/implicit-surface/buildTestCapsules";
 import { prepareSkinContact } from "./prepareSkinContact";
 
 const STILL = { x: 0, y: 0, z: 0, w: 1 };
@@ -152,5 +154,61 @@ describe("prepareSkinContact", () => {
       runFolds(bentBones, repeatedOffsets);
       assert.deepEqual(repeatedOffsets, bentOffsets);
     }
+  });
+
+  it("leaves nothing of a corrected pose in a free one that follows it", () => {
+    const rest = [link("chassis", null, 0), link("mast", "chassis", 0.4)];
+    const turned = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
+    const bent = [rest[0]!, { ...rest[1]!, localRotation: turned, worldRotation: turned }];
+    const read = (binding: ReturnType<typeof prepareSkinContact>, bones: IAutoMovieResolvedBone[]) => {
+      const outPositions = new Float32Array(18).fill(7);
+      const outNormals = new Float32Array(18).fill(7);
+      return { answer: binding.evaluate({ bones, outPositions, outNormals }), outPositions, outNormals };
+    };
+    const kept = prepareSkinContact({ mesh, rest });
+    for (const bones of [bent, rest, bent])
+      assert.deepEqual(read(kept, bones), read(prepareSkinContact({ mesh, rest }), bones));
+    const { answer, outPositions, outNormals } = read(kept, rest);
+    assert.equal(answer.displacedCount, 0);
+    assert.deepEqual(outPositions, Float32Array.from(mesh.positions));
+    assert.ok(outNormals.every((x) => x === 0));
+  });
+
+  it("leaves nothing of a push between two regions in a free pose that follows it", () => {
+    // Two tubes of 0.03 m radius lie 0.07 m apart. The mast carries the upper one 8 mm into the lower one.
+    const { positions, normals, indices, count } = buildTestCapsules(0.07);
+    const { HALF, RADIUS } = buildTestCapsules;
+    const regions = [0, 1].map((region) => fitImplicitRegion(
+      positions, normals, Array.from({ length: count }, (_, vertex) => region * count + vertex),
+      [-HALF, 0, 0.07 * region, HALF, 0, 0.07 * region], [false, false], 50,
+    )!);
+    const ofRegion = Array.from({ length: 2 * count }, (_, vertex) => Math.floor(vertex / count));
+    const tubes: IAutoMovieMesh = {
+      positions, normals: null, uvs: null, indices,
+      skin: { joints: ["chassis", "mast"], influences: 1, boneIndices: ofRegion, weights: ofRegion.map(() => 1) },
+      contact: { regions, carriers: ["chassis", "mast"], vertexRegions: ofRegion, pairs: [[0, 1]], clearance: 2.5e-4 },
+    };
+    const rest = [link("chassis", null, 0), link("mast", "chassis", 0)];
+    const press = [rest[0]!, { ...rest[1]!, worldPosition: { x: 0, y: 0, z: 2 * RADIUS - 0.008 - 0.07 } }];
+    const read = (binding: ReturnType<typeof prepareSkinContact>, bones: IAutoMovieResolvedBone[]) => {
+      const outPositions = new Float32Array(positions.length).fill(7);
+      const outNormals = new Float32Array(positions.length).fill(7);
+      return { answer: binding.evaluate({ bones, outPositions, outNormals }), outPositions, outNormals };
+    };
+    const kept = prepareSkinContact({ mesh: tubes, rest });
+    const [pushed, free, again] = [press, rest, press].map((bones) => read(kept, bones));
+    assert.deepEqual(pushed, read(prepareSkinContact({ mesh: tubes, rest }), press));
+    assert.deepEqual(again, pushed);
+    assert.equal(pushed!.answer.regions, 2);
+    // The lower tube gives way downwards and the upper one upwards.
+    const lift = (region: number): number => ofRegion.reduce(
+      (sum, own, vertex) => own === region ? sum + pushed!.outPositions[3 * vertex + 2]! - positions[3 * vertex + 2]! : sum, 0,
+    );
+    assert.ok(lift(0) < -1e-3 && lift(1) > 1e-3, `${lift(0)} and ${lift(1)}`);
+    // The boxes of the fields can still meet there, so the number of regions is left open.
+    assert.equal(free!.answer.displacedCount, 0);
+    assert.equal(free!.answer.missed, undefined);
+    assert.deepEqual(free!.outPositions, Float32Array.from(positions));
+    assert.ok(free!.outNormals.every((x) => x === 0));
   });
 });

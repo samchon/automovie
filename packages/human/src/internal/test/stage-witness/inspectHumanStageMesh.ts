@@ -51,12 +51,12 @@ export function inspectHumanStageMesh(
   const physicalVertexOf: Int32Array = new Int32Array(vertexCount);
   const physicalPositions: AutoMovieVector3Tuple[] = [];
   let physicalVertices: number = 0;
+  let split = -1;
   if (mesh.physicalVertices !== undefined) {
     if (mesh.physicalVertices.length !== vertexCount)
       throw new RangeError("Every chart vertex needs its physical row.");
     const idMap: Map<number, number> = new Map();
     let worst = 0;
-    let split = -1;
     for (let v: number = 0; v < vertexCount; ++v) {
       if (!referencedRows[v]) {
         // Crossing queries still need a valid source row for unused points.
@@ -100,6 +100,37 @@ export function inspectHumanStageMesh(
       physicalVertexOf[v] = v;
       physicalPositions.push([positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!]);
     }
+  }
+
+  // Each chart copy must independently keep its prescribed physical point.
+  let outside: IHumanStageMeshReport["outside"];
+  if (spec.outside) {
+    const { feature, points, tolerance } = spec.outside;
+    const seen = new Set<number>();
+    for (let v = 0; v < vertexCount; ++v) {
+      if (!referencedRows[v]) continue;
+      const row = mesh.physicalVertices?.[v] ?? v;
+      const expected = points.get(row);
+      if (!expected) continue;
+      seen.add(row);
+      const distance = Math.hypot(
+        positions[3 * v]! - expected[0], positions[3 * v + 1]! - expected[1], positions[3 * v + 2]! - expected[2],
+      );
+      if (!outside || distance > outside.distance) outside = { row, distance };
+    }
+    if (seen.size < points.size) for (const [row, point] of points) {
+      if (seen.has(row)) continue;
+      findings.push({
+        stage, feature, kind: "missingRow", side: sideOf(point), measured: points.size - seen.size, limit: 0,
+        detail: `Missing physical row ${row} outside the edited band of ${feature}.`,
+      });
+      break;
+    }
+    if (outside && outside.distance > tolerance) findings.push({
+      stage, feature, kind: "stageDrift", side: sideOf(points.get(outside.row)!),
+      measured: outside.distance, limit: tolerance,
+      detail: `Physical row ${outside.row} outside the edited band of ${feature} moved ${outside.distance} m.`,
+    });
   }
 
   // Edge incidence and directed orientation consistency on physical vertices.
@@ -250,6 +281,7 @@ export function inspectHumanStageMesh(
     new Map();
   let outwardReversedFaces: number = 0;
   let firstOutwardFlipPt: AutoMovieVector3Tuple | null = null;
+  let firstOutwardFace = -1;
   const normals = stage === "sealedTrimmed" ? mesh.normals : undefined;
   const area = normals && new Float64Array(3 * physicalVertices);
   for (let t: number = 0; t < triCount; ++t) {
@@ -311,12 +343,15 @@ export function inspectHumanStageMesh(
         (ay + by + cy) / 3,
         (az + bz + cz) / 3,
       ];
-      const expected: AutoMovieVector3Tuple | null = spec.expectedOutward(centroid);
+      const expected: AutoMovieVector3Tuple | null = spec.expectedOutward(centroid, t);
       if (expected !== null) {
         const dot: number = nx * expected[0] + ny * expected[1] + nz * expected[2];
         if (dot <= 0) {
           ++outwardReversedFaces;
-          if (firstOutwardFlipPt === null) firstOutwardFlipPt = centroid;
+          if (firstOutwardFlipPt === null) {
+            firstOutwardFlipPt = centroid;
+            firstOutwardFace = t;
+          }
         }
       }
     }
@@ -378,7 +413,8 @@ export function inspectHumanStageMesh(
       kind: "reversedFace",
       side: sideOf(at),
       feature: "orientation",
-      detail: `Reversed face winding detected (${inconsistentEdgeFlips} opposing edge pairs, ${outwardReversedFaces} outward mismatches, ${inwardComponents} inward closed sheets).`,
+      detail: `Reversed face winding detected (${inconsistentEdgeFlips} opposing edge pairs, ${outwardReversedFaces} outward mismatches, ${inwardComponents} inward closed sheets).` +
+        (firstOutwardFace < 0 ? "" : ` First outward mismatch at face ${firstOutwardFace}.`),
       measured: reversedFaces,
       limit: 0,
     });
@@ -422,7 +458,19 @@ export function inspectHumanStageMesh(
   }
   let selfIntersections: number = 0;
   if (spec.checkSelfIntersections !== false) {
-    const hits = inspectHumanStageIntersections(positions, indices, physicalVertexOf);
+    // Retain the claimed topology above. A separated copy cannot share
+    // a crossing exclusion with the original, even on the same chart.
+    let crossingRows = physicalVertexOf;
+    if (split >= 0) {
+      const seen = new Map<string, number>();
+      crossingRows = physicalVertexOf.map((id, v) => {
+        const key = `${id}:${positions[3 * v]},${positions[3 * v + 1]},${positions[3 * v + 2]}`;
+        const row = seen.get(key) ?? seen.size;
+        seen.set(key, row);
+        return row;
+      });
+    }
+    const hits = inspectHumanStageIntersections(positions, indices, crossingRows);
     selfIntersections = hits.length;
     const first = hits[0];
     if (first !== undefined) {
@@ -440,7 +488,7 @@ export function inspectHumanStageMesh(
 
   // Follow the physical edges. A vertex set alone cannot distinguish a
   // permutation or a chord that skips an intervening refined sample.
-  for (const { name, side, closed } of spec.boundaries ?? []) {
+  for (const { name, side, closed, shared } of spec.boundaries ?? []) {
     const rows = mesh.boundaries?.[name];
     const needed = closed ? 3 : 2;
     if (!rows || rows.length < needed) {
@@ -467,6 +515,14 @@ export function inspectHumanStageMesh(
         findings.push({
           stage, side, kind: "rimOrder", feature: name, measured: i, limit: rows.length,
           detail: `Boundary ${name} leaves its physical path at sample ${i} (${row} to ${next}).`,
+        });
+        break;
+      }
+      if (shared && hasNext && edge && (edge.forward.length !== 1 || edge.backward.length !== 1)) {
+        findings.push({
+          stage, side, kind: "rimOrder", feature: name, measured: i, limit: rows.length,
+          detail: `Shared rail ${name} at sample ${i} (${rows[i]} to ${rows[(i + 1) % rows.length]}) ` +
+            `needs one face in each direction. Found faces ${edge.faces.join(", ")}.`,
         });
         break;
       }
@@ -602,6 +658,7 @@ export function inspectHumanStageMesh(
     nonManifoldVertices,
     reversedFaces,
     selfIntersections,
+    ...(outside && { outside }),
     findings,
   };
 }

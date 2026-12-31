@@ -8,13 +8,16 @@ import type {
 } from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
+import { approached } from "../../../internal/statement/approached";
 import { brought } from "../../../internal/statement/brought";
 import { comes } from "../../../internal/statement/comes";
 import { during } from "../../../internal/statement/during";
 import { labelled } from "../../../internal/statement/labelled";
 import { sharedNumber } from "../../../internal/statement/sharedNumber";
 import { standing } from "../../../internal/statement/standing";
+import { stood } from "../../../internal/statement/stood";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieMotionStance";
@@ -175,38 +178,39 @@ export namespace AutoMovieMotionHeldTool {
             position === null ? at("begin") : at("way/places/arrival"),
             0,
           ),
-          after("squeeze", at("way/works/contact"), 0),
+          comes("squeeze", at("placed"), meets),
           after("worked", at("way/works/value0"), 0),
           after("release", at("way/works/value1"), 0),
           after("end", at("way/works/end"), 0),
         ],
         lasting: borne(stance, at("end")),
         way: [
-          ...(position === null ? [] : [
-            brought("places", location, at("begin"), position, at("works/end")),
-            {
-              type: "lock" as const,
-              id: "waits",
-              during: during(at("begin"), at("placed")),
-              coordinates: [coordinate],
-            },
-          ]),
+          ...(position === null ? [] : [brought("places", location, at("begin"), position, at("works/end"))]),
+          // It drives from the begin on, so the joint waits while the tool is placed. The member sets out behind that.
           AutoMovieMotionContact.drive({
             ...by,
             id: "works",
             location,
-            from: at("placed"),
-            arrives: meets,
+            from: at("begin"),
+            begin: approached(by.begin, at("placed")),
+            arrives: at("squeeze"),
             coordinate,
             pace,
             lasts: 0,
-            stance: standing(stance),
+            stance: UNSTATED,
             values: [
               { value: worked, when: squeezes },
               { value: worked, when: dwell },
               { value: released, when: releases },
             ],
           }),
+          ...stood(
+            meets === 0
+              ? during(at("squeeze"), at("works/end"))
+              : { ...during(at("placed"), at("squeeze")), ...(typeof meets === "number" ? {} : { atCoincidence: { to: at("works/end") } }) },
+            at("squeeze"),
+            standing(stance),
+          ),
         ],
       }),
     );

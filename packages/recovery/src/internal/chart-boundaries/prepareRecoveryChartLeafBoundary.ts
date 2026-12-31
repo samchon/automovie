@@ -1,4 +1,7 @@
-import { AutoMovieGeometryBernsteinSubdivision64 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBernsteinAlgebra64,
+  AutoMovieGeometryBernsteinSubdivision64,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieResult,
@@ -125,10 +128,7 @@ export function prepareRecoveryChartLeafBoundary(
               ? original[0]!
               : local === 1
                 ? original[3]!
-                : AutoMovieGeometryBernsteinSubdivision64.split(
-                    original,
-                    local,
-                  )[0][3]!;
+                : AutoMovieGeometryBernsteinAlgebra64.value(original, local);
           if (
             old !== undefined &&
             isCorner &&

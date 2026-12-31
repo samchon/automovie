@@ -1,4 +1,4 @@
-import { AutoMovieGeometryBinary64Operations as Binary } from "@automovie/geometry";
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 
 import { buildBoxTree } from "../loose-simulation/buildBoxTree";
 import { findBoxes } from "../loose-simulation/findBoxes";
@@ -15,7 +15,7 @@ export function prepareTetrahedra(points: Float32Array, cells: Uint32Array): {
   const opposite: number[] = [];
   const hidden = new Set<number>();
   function side(a: number, b: number, c: number, x: number, y: number, z: number): number {
-    return Binary.orient3d(
+    return AutoMovieGeometryBinary64Operations.orient3d(
       points[a]!, points[a + 1]!, points[a + 2]!,
       points[b]!, points[b + 1]!, points[b + 2]!,
       points[c]!, points[c + 1]!, points[c + 2]!, x, y, z,
@@ -70,9 +70,12 @@ export function prepareTetrahedra(points: Float32Array, cells: Uint32Array): {
   return {
     faces,
     contains(x, y, z) {
-      query[0] = query[3] = x;
-      query[1] = query[4] = y;
-      query[2] = query[5] = z;
+      query[0] = x;
+      query[1] = y;
+      query[2] = z;
+      query[3] = x;
+      query[4] = y;
+      query[5] = z;
       for (const cell of findBoxes(tree, bounds, query, 0)) {
         const i = 4 * cell;
         const a = corners[i]!;
@@ -80,8 +83,10 @@ export function prepareTetrahedra(points: Float32Array, cells: Uint32Array): {
         const c = corners[i + 2]!;
         const d = corners[i + 3]!;
         let sign: number = orientations[cell]!;
-        if (sign === 0)
-          orientations[cell] = sign = Math.sign(side(a, b, c, points[d]!, points[d + 1]!, points[d + 2]!)) || 2;
+        if (sign === 0) {
+          sign = Math.sign(side(a, b, c, points[d]!, points[d + 1]!, points[d + 2]!)) || 2;
+          orientations[cell] = sign;
+        }
         if (sign !== 2 && sign * side(a, b, c, x, y, z) >= 0 &&
           sign * side(a, d, b, x, y, z) >= 0 &&
           sign * side(a, c, d, x, y, z) >= 0 &&

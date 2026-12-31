@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieRig,
@@ -102,9 +102,10 @@ describe("What two sides that touch do at one second", (): void => {
     const { state, point, slip, along } = read(sampleOf(2, -2 / RADIUS));
     assert.equal(state, "rolls");
     assert.ok(slip < NEAR);
+    assert.ok(along);
     for (const one of along) assert.ok(Math.abs(one - 2) < NEAR, `${along}`);
     // It touches along a line as wide as the tyre.
-    assert.ok(M.hypot(point.x, point.y) < NEAR);
+    assert.ok(AutoMovieGeometryMath.hypot(point.x, point.y) < NEAR);
     assert.ok(Math.abs(point.z) < RADIUS / 5 + NEAR);
   });
 
@@ -112,11 +113,13 @@ describe("What two sides that touch do at one second", (): void => {
     const dragged = read(sampleOf(2, 0));
     assert.equal(dragged.state, "slides");
     assert.ok(Math.abs(dragged.slip - 2) < NEAR);
+    assert.ok(dragged.along);
     assert.ok(Math.abs(dragged.along[0] - 2) < NEAR && dragged.along[1] < NEAR);
     const spun = read(sampleOf(0, 3), [tread, top]);
     assert.equal(spun.state, "slides");
     assert.ok(Math.abs(spun.slip - 3 * RADIUS) < NEAR);
     // The sides stand in the order in which they were asked.
+    assert.ok(spun.along);
     assert.ok(Math.abs(spun.along[0] - 3 * RADIUS) < NEAR && spun.along[1] < NEAR);
   });
 
@@ -179,6 +182,7 @@ describe("What two sides that touch do at one second", (): void => {
         }));
         assert.equal(seen.state, "rolls");
         assert.ok(seen.slip < 1e-10);
+        assert.ok(seen.along);
         for (const along of seen.along)
           assert.ok(Math.abs(along - Math.abs(speed) / 2) < 1e-9, String(along));
       }
@@ -266,6 +270,7 @@ describe("What two sides that touch do at one second", (): void => {
       }));
       assert.equal(rolling.state, "rolls");
       assert.ok(rolling.slip < 1e-11, `${kind} high-spin pure rolling slip was ${rolling.slip}`);
+      assert.ok(rolling.along);
       assert.ok(Math.abs(rolling.along[0]! - speed) < 1e-11, `${kind} along[0] was ${rolling.along[0]}`);
       assert.ok(Math.abs(rolling.along[1]! - speed) < 1e-11, `${kind} along[1] was ${rolling.along[1]}`);
     }
@@ -335,6 +340,7 @@ describe("What two sides that touch do at one second", (): void => {
       const expectedAlong = speed * (rLarge / (rLarge + rSmall));
       assert.equal(seen.state, "rolls");
       assert.ok(seen.slip < 1e-7 * speed, `slip=${seen.slip}`);
+      assert.ok(seen.along);
       for (const along of seen.along)
         assert.ok(Math.abs(along - expectedAlong) < 1e-6 * speed, `along=${along}, expected=${expectedAlong}`);
     }

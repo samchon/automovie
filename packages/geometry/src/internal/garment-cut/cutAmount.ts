@@ -1,7 +1,9 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
+import type { ICutSource } from "./ICutSource";
+
 export function cutAmount(
-  values: ReadonlyMap<string, number>,
+  values: ICutSource<number>,
   amount: IAutoMovieGarmentDeclaration.Amount,
 ): number {
   if (typeof amount === "number") return amount;

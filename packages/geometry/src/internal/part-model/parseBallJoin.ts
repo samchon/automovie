@@ -301,6 +301,29 @@ function validateFreedom(
       return undefined;
     }
   }
+  if (freedom.rangeBy !== undefined) {
+    const { rows } = freedom.rangeBy;
+    const least: number = range?.least ?? -Infinity;
+    const most: number = range?.most ?? Infinity;
+    const wrong: number = rows.findIndex((row, index) => {
+      const rises: boolean = index === 0
+        ? row.at > -Infinity
+        : row.at > rows[index - 1]!.at;
+      const ordered: boolean = row.least > -Infinity && row.most < Infinity && row.least <= row.most;
+      const within: boolean = row.least >= least && row.most <= most;
+      return !rises || row.at === Infinity || !ordered || !within;
+    });
+    if (rows.length < 2 || wrong >= 0) {
+      issues.tell(
+        "model.assembly",
+        "range",
+        [...path, "rangeBy", "rows", ...(wrong >= 0 ? [wrong] : [])],
+        `Ball join "${joinName}" coordinate "${coord}" narrows its range by at least two rows of rising places, each with an ordered range inside its own.`,
+        wrong >= 0 ? rows[wrong]!.at : rows.length,
+      );
+      return undefined;
+    }
+  }
   return {
     range: range ? { least: range.least, most: range.most } : null,
     rest,

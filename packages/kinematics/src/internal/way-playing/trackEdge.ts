@@ -14,17 +14,25 @@ import type {
 } from "@automovie/interface";
 
 import type { IRootCurves } from "../curve-writing/IRootCurves";
+import { boundRow } from "../curve-writing/boundRow";
 import { fitMotion } from "../curve-writing/fitMotion";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IMoving } from "../frame-moving/IMoving";
 import { WORLD } from "../frame-moving/WORLD";
+import { boundMotion } from "../frame-moving/boundMotion";
 import { carryMotion } from "../frame-moving/carryMotion";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { invertMotion } from "../frame-moving/invertMotion";
 import { relativeMotion } from "../frame-moving/relativeMotion";
 import { frameBends } from "../frame-owners/frameBends";
+import { boundAim } from "../least-work/boundAim";
+import { multiplyVariation } from "../least-work/multiplyVariation";
+import { seenRates } from "../least-work/seenRates";
+import { standRates } from "../least-work/standRates";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
+import type { RateBound } from "../mass-movement/RateBound";
+import { rigidFrameLink } from "./rigidFrameLink";
 
 /**
  * Follow the straight edge between two frames as one stiff thing.
@@ -32,6 +40,9 @@ import type { ITimed } from "../leg-solving/ITimed";
  * Its frame goes with the first end and is turned beside that one only as far as the edge itself
  * turns there. So an edge that one link carries moves exactly as the link does. Turning about its
  * own line is of no meaning for a line and is left out.
+ *
+ * Between two bends the rates of both frames bound that turn. Where the ends can meet, or the edge can turn
+ * by a half, nothing bounds it, and that is told.
  *
  * Two ends that come nearer or go apart have no edge of one length. It keeps the length that it has
  * at the begin, which is told. An edge no longer than the tolerance is `null`.
@@ -74,14 +85,45 @@ export function trackEdge(
     1 / length,
   );
 
+  /** Where the second end is in the axes of the first one, at each second that was read on its right side. */
+  const seen: Map<number, IAutoMovieVector3> = new Map();
+  const [one, other] = ends.map((end) => boundMotion(timed, pieces, end)) as [
+    ReturnType<typeof boundMotion>, ReturnType<typeof boundMotion>,
+  ];
+  const [from, toward] = ends.map((end) => rigidFrameLink(end)) as [ReturnType<typeof rigidFrameLink>, ReturnType<typeof rigidFrameLink>];
+  const isOneLink: boolean = from !== null && toward !== null && from.body === toward.body && from.link === toward.link;
+  /** The edge is turned beside its first end as an axis is that is aimed at the second one. */
+  const rates = ({ start, end }: IAutoMovieMotionInterval): RateBound => {
+    const near: RateBound = one?.rates(start, end) ?? null;
+    if (isOneLink || near === null) return near;
+    const far: RateBound = other?.rates(start, end) ?? null;
+    const position: IAutoMovieVector3 | undefined = seen.get(start);
+    if (far === null || position === undefined) return null;
+    if (near === "shorter" || far === "shorter") return "shorter";
+    const aimed: RateBound = boundAim(
+      { axis: begin },
+      standRates(0),
+      seenRates(near, far, AutoMovieGeometryVector3.length(position), end - start),
+      { from: WORLD.at, toward: { ...WORLD.at, position } },
+      end - start,
+    );
+    return aimed === null || aimed === "shorter"
+      ? aimed
+      : { place: near.place, turn: multiplyVariation(near.turn, aimed.turn) };
+  };
+
   let apart: number = 0;
   const move: IAutoMovieStagingResult<IRootCurves> = fitMotion({
     interval,
-    bends: frameBends(staging, timed.schedule.seconds, pieces, ends, interval, []),
+    bends: frameBends(staging, timed.schedule.seconds, pieces, ends, interval, [
+      ...(one?.knots ?? []), ...(other?.knots ?? []),
+    ]),
+    bound: boundRow(rates),
     read: (second, side) => {
       const now: ReturnType<typeof read> = read(second, side);
       if (!now.success) return now;
       const [a, { at: { position }, velocity: { linear } }] = now.value;
+      if (side === "right") seen.set(second, position);
       const far: number = AutoMovieGeometryVector3.length(position);
       apart = Math.max(apart, Math.abs(far - length));
       return {

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -12,8 +12,8 @@ const key = (second: number, height: number, rate: number) => ({ second, place: 
 function endsOf(from: ReturnType<typeof key>, to: ReturnType<typeof key>): readonly [number, number] {
   const length: number = to.second - from.second;
   const numbers: Float64Array = new Float64Array(4);
-  Cubic.writeCubicPiece(numbers, 0, length, from.place.y, from.rate.y, to.place.y, to.rate.y);
-  return [Cubic.cubicAcceleration(numbers, 0, 0), Cubic.cubicAcceleration(numbers, 0, length)];
+  AutoMovieGeometryCubicPieceOperations.writeCubicPiece(numbers, 0, length, from.place.y, from.rate.y, to.place.y, to.rate.y);
+  return [AutoMovieGeometryCubicPieceOperations.cubicAcceleration(numbers, 0, 0), AutoMovieGeometryCubicPieceOperations.cubicAcceleration(numbers, 0, length)];
 }
 
 test.each([

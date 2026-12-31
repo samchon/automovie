@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -34,10 +34,10 @@ export function declareGolfHeadPart(input: {
   readonly massKg: Measure;
 }): IAutoMoviePartAssembly {
   const { width, depth, height, loft, back, toe, color, massKg } = input;
-  const half: Measure = M.times(0.5, depth);
-  const fall = M.times(0.5, input.setback);
+  const half: Measure = MEASURE.times(0.5, depth);
+  const fall = MEASURE.times(0.5, input.setback);
   const behind: Measure = back === "upright" ? 0 : fall;
-  const middle: Measure = M.times(M.times(0.5, toe), width);
+  const middle: Measure = MEASURE.times(MEASURE.times(0.5, toe), width);
   return declareStandingBodies({
     base: "head",
     bodies: {
@@ -51,10 +51,10 @@ export function declareGolfHeadPart(input: {
               type: "extrusion",
               // Its side seen from the heel: up the face from the sole and down the back.
               outer: [
-                { x: M.plus(half, fall), y: 0 },
-                { x: M.less(half, fall), y: height },
-                { x: M.times(-1, M.plus(half, behind)), y: height },
-                { x: M.less(behind, half), y: 0 },
+                { x: MEASURE.plus(half, fall), y: 0 },
+                { x: MEASURE.less(half, fall), y: height },
+                { x: MEASURE.times(-1, MEASURE.plus(half, behind)), y: height },
+                { x: MEASURE.less(behind, half), y: 0 },
               ],
               depth: width,
             },
@@ -65,19 +65,19 @@ export function declareGolfHeadPart(input: {
         },
         sites: {
           head: {
-            at: [middle, M.times(0.5, height), 0],
+            at: [middle, MEASURE.times(0.5, height), 0],
             // The head's centre points down in the club's frame.
             turn: { turns: [
-              { axis: "z", degrees: M.times(toe, input.lean) },
+              { axis: "z", degrees: MEASURE.times(toe, input.lean) },
               { axis: "x", degrees: 180 },
             ] },
             surface: { type: "point" },
           },
           face: {
-            at: [middle, M.times(0.5, height), half],
+            at: [middle, MEASURE.times(0.5, height), half],
             // `+X` runs to the heel.
             turn: { turns: [
-              { axis: "x", degrees: M.less(90, loft) },
+              { axis: "x", degrees: MEASURE.less(90, loft) },
               { axis: "y", degrees: toe < 0 ? 0 : 180 },
             ] },
             surface: {

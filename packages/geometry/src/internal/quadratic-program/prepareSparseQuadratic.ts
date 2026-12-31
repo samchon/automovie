@@ -203,8 +203,10 @@ export function prepareSparseQuadratic(
         );
         conic.numeric = numeric;
       }
-      const stateBuffer: Float64Array = (conic.stateBuffer ??=
-        new Float64Array(n + 2 * m));
+      conic.stateBuffer ??=
+        new Float64Array(n + 2 * m);
+      const stateBuffer: Float64Array = conic.stateBuffer;
+
       stateBuffer.fill(0);
       const result: ReturnType<typeof solveQuadraticInterior> = solveQuadraticInterior(
         numeric.scaled,

@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 type Point = AutoMovieVector3Tuple;
@@ -33,8 +33,8 @@ export function sharedHumanJoinTangents(
     for (let i: number = 0; i < sites.length; ++i) {
       const line = sites[i]!, controls = lines[i]!;
       const a = line[0]!, b = line[line.length - 1]!;
-      append(a, { start: true, other: b, handle: V.sub(controls[1]!, controls[0]!), fitted: fitted.has(line) });
-      append(b, { start: false, other: a, handle: V.sub(controls[3]!, controls[2]!), fitted: fitted.has(line) });
+      append(a, { start: true, other: b, handle: AutoMovieGeometrySolidVector.sub(controls[1]!, controls[0]!), fitted: fitted.has(line) });
+      append(b, { start: false, other: a, handle: AutoMovieGeometrySolidVector.sub(controls[3]!, controls[2]!), fitted: fitted.has(line) });
     }
   }
   const common = new Map<number, Point>();
@@ -43,10 +43,10 @@ export function sharedHumanJoinTangents(
     const incoming = list.find((end) => !end.start);
     const outgoing = list.find((end) => end.start);
     if (!incoming || !outgoing || landed[incoming.other] !== 1 || landed[outgoing.other] !== 1) continue;
-    if (V.dot(incoming.handle, outgoing.handle) <= 0) continue;
+    if (AutoMovieGeometrySolidVector.dot(incoming.handle, outgoing.handle) <= 0) continue;
     const tangent: Point = !incoming.fitted ? incoming.handle : !outgoing.fitted ? outgoing.handle
-      : V.sub(position(outgoing.other), position(incoming.other));
-    if (V.dot(tangent, incoming.handle) > 0 && V.dot(tangent, outgoing.handle) > 0) common.set(id, tangent);
+      : AutoMovieGeometrySolidVector.sub(position(outgoing.other), position(incoming.other));
+    if (AutoMovieGeometrySolidVector.dot(tangent, incoming.handle) > 0 && AutoMovieGeometrySolidVector.dot(tangent, outgoing.handle) > 0) common.set(id, tangent);
   }
   return common;
 }

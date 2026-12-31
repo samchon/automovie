@@ -1,11 +1,11 @@
-import type { IAutoMovieGarmentStretchFit as Fit } from "@automovie/interface";
+import type { IAutoMovieGarmentStretchFit } from "@automovie/interface";
 import assert from "node:assert/strict";
 
 /** Carry the entire skin 12 mm along X. Every layer must keep its fit in the new frame. */
 export function assertGarmentTranslation(
-  fit: Fit,
+  fit: IAutoMovieGarmentStretchFit,
   skin: ArrayLike<number>,
-  neutral: Fit.IReport,
+  neutral: IAutoMovieGarmentStretchFit.IReport,
 ): Float32Array[] {
   const moved = Float64Array.from(skin, (v, i) => i % 3 === 0 ? v + 0.012 : v);
   const rest = fit.layers.map(({ name, positions }) => ({ name, positions: positions.slice() }));
@@ -37,7 +37,7 @@ export function assertGarmentTranslation(
   assert.ok(report.contacts);
   assert.equal(report.contacts.length, contacts.length);
   for (const { inner, outer, gap } of contacts) {
-    const next: Fit.IContact | undefined = report.contacts.find((c) => c.inner === inner && c.outer === outer);
+    const next: IAutoMovieGarmentStretchFit.IContact | undefined = report.contacts.find((c) => c.inner === inner && c.outer === outer);
     assert.ok(next, `${inner ?? "skin"} to ${outer}`);
     assert.ok(next.gap >= 0 && Math.abs(next.gap - gap) < 1e-6, JSON.stringify(next));
   }

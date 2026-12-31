@@ -36,7 +36,7 @@ export function measureSlabCuts(
   const baseRegion: IAutoMoviePlanarRegion = { outer: normalizedSlab };
   const initialArea: number = Math.abs(measurePlanarArea(normalizedSlab));
 
-  if (!(thickness > 0) || initialArea === 0) {
+  if (thickness <= 0 || initialArea === 0) {
     return {
       remaining: [baseRegion],
       genusDelta: 0,

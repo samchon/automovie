@@ -7,7 +7,7 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeEscalator } from "./AutoMovieArchetypeEscalator";
 
 /** What rounding leaves of a placed part, metres. */
@@ -23,7 +23,7 @@ describe("AutoMovieArchetypeEscalator band", (): void => {
         rise: { dimension: "storey" }, speed, transition, build: { pitch: 0.35 },
       });
       const fixture = openPartFixture({
-        escalator: A.use(part, {
+        escalator: AutoMovieArchetypePart.use(part, {
           draw: { family: "tower", units: { storey: "m" }, fixed: { storey: 7 } },
         }),
       });
@@ -42,7 +42,7 @@ describe("AutoMovieArchetypeEscalator band", (): void => {
     });
     for (const [storey, count] of [[6, 2], [6.000000000000001, 3], [7, 3], [5, 2], [6, 2]] as const) {
       const fixture = openPartFixture({
-        escalator: A.use(part, {
+        escalator: AutoMovieArchetypePart.use(part, {
           draw: { family: "tower", units: { storey: "m" }, fixed: { storey } },
         }),
       });

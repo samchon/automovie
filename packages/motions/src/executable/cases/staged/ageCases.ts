@@ -18,7 +18,7 @@ import { BEGIN } from "./BEGIN";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { chairArms } from "./chairArms";
 import { companyCase } from "./companyCase";
 import { floorWay } from "./floorWay";
@@ -73,8 +73,8 @@ function rises(push: "armrests" | "thighs"): IStagedCase {
     contacts: [...seatWay.feet(), seatWay.bears({ from: "begin", to: "seatOff", sets: null })],
     balanced: [{ bodies: ["a"], from: "standing", to: null }],
     also: [
-      seen.moved("sternum", "set/braced", "set/rock1", { least: limbs.leg(0.05) }, AXES.ahead), seen.moved("sternum", "set/rock1", "set/rockBack1", { most: limbs.leg(-0.05) }, AXES.ahead),
-      seen.moved(onPart("a"), "set/seatOff", "set/standing", { least: limbs.leg(0.22) }, AXES.up),
+      bodySeen.moved("sternum", "set/braced", "set/rock1", { least: limbs.leg(0.05) }, AXES.ahead), bodySeen.moved("sternum", "set/rock1", "set/rockBack1", { most: limbs.leg(-0.05) }, AXES.ahead),
+      bodySeen.moved(onPart("a"), "set/seatOff", "set/standing", { least: limbs.leg(0.22) }, AXES.up),
     ],
   }), push === "armrests" ? "armchair" : "stool");
 }
@@ -123,8 +123,8 @@ function hops(foot: AutoMovieBodySide, person: "f-small" | "m-tall"): IStagedCas
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "gather" }, { bodies: ["a"], from: "stood", to: null }],
     also: [
-      ...[1, 2, 3].map((n) => seen.past(`${foot}Sole`, GROUND_TOP, AXES.up, at(`set/leave${n}`, 0.12), { least: limbs.leg(0.033) })),
-      seen.bent(`${other}LowerLeg`, ["set/leave1", "set/land3"], 55, 130),
+      ...[1, 2, 3].map((n) => bodySeen.past(`${foot}Sole`, GROUND_TOP, AXES.up, at(`set/leave${n}`, 0.12), { least: limbs.leg(0.033) })),
+      bodySeen.bent(`${other}LowerLeg`, ["set/leave1", "set/land3"], 55, 130),
     ],
   }), person), name: `age-hop-${foot}` };
 }
@@ -167,7 +167,7 @@ function toddles(reach: typeof limbs.reach): IStagedCase {
     also: [
       playRows("rolls", 1.2, pulsed(rolls(0), [rolls(5), rolls(-5)], { count: 6, seconds: 0.55 })),
       playRows.once("totters", 1.8, { "chest.flexion": 9, "head.flexion": -6 }, [0.2, 0.1, 0.3]),
-      ...SIDES.map((side) => seen.past(`${side}Palm`, `${side}ShoulderTop`, AXES.up, ["walk/land2", "walk/land6"], { least: 0 })),
+      ...SIDES.map((side) => bodySeen.past(`${side}Palm`, `${side}ShoulderTop`, AXES.up, ["walk/land2", "walk/land6"], { least: 0 })),
     ],
   });
 }
@@ -178,7 +178,7 @@ function plops(rest: typeof floorWay.lain): IStagedCase {
   return setCase("age-plop-down", {
     positions: [{ ...down, name: "seatContact", arrives: 0.45 }, { ...down, chest: limbs.legs({ z: -0.55 }), name: "settles", arrives: 0.4 }, { ...down, chest: limbs.legs({ z: -0.55 }), name: "rests", arrives: 0.6 }],
     contacts: [...seatWay.feet(), rest("seat", { from: "seatContact", to: null, sets: "still" })], balanced: [],
-    also: SIDES.map((side) => seen.past(`${side}Knee`, onPart("a", `${side}UpperLeg`), AXES.up, "set/rests", { least: limbs.leg(0.05) })),
+    also: SIDES.map((side) => bodySeen.past(`${side}Knee`, onPart("a", `${side}UpperLeg`), AXES.up, "set/rests", { least: limbs.leg(0.05) })),
   });
 }
 

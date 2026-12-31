@@ -1,21 +1,19 @@
 # Combine layers
 
-Use `AutoMovieArchetypeDressing.draft` for the items worn together on one wearer. List every layer from the skin outward, including intermediate layers.
+Combine items worn together on one wearer in a single `IAutoMovieDressing` declaration through the public dressing primitive, listing every layer from skin outward.
 
-Give each occurrence a distinct layer ID with `AutoMovieArchetypeDressing.layer`. Pass a complete garment declaration as `garment`. Use `AutoMovieArchetypePatch.draft` for a separate patch and a [block](composition.md#choose-a-piece) for a sewn patch.
+Give each occurrence a distinct layer ID passing a complete garment declaration as `garment`. Use a separate dressing layer for an unsewn patch and a scoped garment block for a sewn patch.
 
-For a cut that references body measurements, set `cutFor` when the reference wearer differs from the wearer of the dressing. Leave the layer's supports on the wearer of the dressing.
+When a cut references body measurements from a different wearer than the dressing's wearer, set `cutFor` and keep the layer's supports on the dressing's wearer.
 
-State each layer's placement, [supports](supports.md) and opening passages. Give its fabric the density stated in the cut and specify the permitted stretch.
+State each layer's placement, [supports](supports.md), opening passages, cut-matching fabric density and permitted stretch.
 
-For a cut with closures, list the shut closures in `fastened`. Use an empty list for an open garment.
+For a cut with closures, list shut closures in `fastened` or pass `[]` for an open garment.
 
-Set each layer's skin-to-midplane clearance to at least half the fabric's thickness. Allow for intervening layers and required gaps.
-
-Keep each face at least half its own thickness from the skin, including extra plies.
+Set each layer's skin-to-midplane clearance to at least half its fabric thickness, allowing for intervening layers and required gaps, and keep each face at least half its own thickness (including extra plies) from the skin.
 
 ## Coverage
 
-Request `coverage` explicitly on the dressing. Include regions specified by a patch. Expect no judgment when `coverage` is omitted.
+Request `coverage` explicitly on the dressing, including regions specified by a patch; omission requests no judgment.
 
-Define each region's bounds with its opening margins. List the layer IDs that may cover it together in `by`. Set the shared `standoff` range for all regions along the outward skin normal.
+Define each region's bounds with opening margins, list the covering layer IDs in `by`, and set the shared `standoff` range along the outward skin normal.

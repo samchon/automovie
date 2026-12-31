@@ -1,6 +1,6 @@
 import { AutoMovieGeometryNaturalSpline } from "../../../geometry/curve/AutoMovieGeometryNaturalSpline";
 import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
-import { value as valueViewHermite } from "../engineViewHermite/value";
+import { value } from "../engineViewHermite/value";
 
 /**
  * Read the polynomial value at an admitted parameter, keeping exact pole zeros.
@@ -14,5 +14,5 @@ export function valueAt(
     ? 0
     : outline.hermite === undefined
       ? AutoMovieGeometryNaturalSpline.evaluate(outline.spline, x)
-      : valueViewHermite(outline.hermite, x);
+      : value(outline.hermite, x);
 }

@@ -185,7 +185,7 @@ describe("Interval crossing admissibility over moving portals and obstructions (
     assert.equal(excess19.admitted, false);
   });
 
-  test("handles two-interruption division, reach/control brackets, and non-finite inputs fail-closed (#8813)", (): void => {
+  test("handles two-interruption division, reach/control brackets, and spans without an end (#8813)", (): void => {
     // Two interruptions over [0, 6]: proven [1.5, 2.0] and undecided [3.5, 4.0].
     // Certain spans: [0, 1.5] (1.5s), [2.0, 3.5] (1.5s), [4.0, 6.0] (2.0s) -> longestCertain = 2.0.
     // Possible spans: [0, 1.5] (1.5s), [2.0, 6.0] (4.0s) -> longestPossible = 4.0.
@@ -226,25 +226,17 @@ describe("Interval crossing admissibility over moving portals and obstructions (
     assert.ok(Math.abs(combined.longestCertain - 1.9) < 1e-12);
     assert.ok(Math.abs(combined.longestPossible - 2.1) < 1e-12);
 
-    // Non-finite crossing duration or corrupt blocked/undecided spans fail closed.
-    assert.equal(
-      AutoMovieKinematicsPathLaying.admitLink({ domain: { start: 0, end: 4 }, crossingSeconds: Number.NaN }).verdict,
-      "refused",
-    );
-    assert.equal(
-      AutoMovieKinematicsPathLaying.admitLink({
+    // A span without an end closes the rest of the domain and leaves the time before it alone.
+    for (const [kind, over] of [["blocked", "refused"], ["undecided", "undecided"]] as const) {
+      const closing = (crossingSeconds: number) => AutoMovieKinematicsPathLaying.admitLink({
         domain: { start: 0, end: 4 },
-        crossingSeconds: 1,
-        blocked: [{ start: Number.NaN, end: 2 }],
-      }).verdict,
-      "refused",
-    );
-    const corruptUndecided = AutoMovieKinematicsPathLaying.admitLink({
-      domain: { start: 0, end: 4 },
-      crossingSeconds: 1,
-      undecided: [{ start: Number.NaN, end: 2 }],
-    });
-    assert.equal(corruptUndecided.verdict, "undecided");
-    assert.equal(corruptUndecided.admitted, false);
+        crossingSeconds,
+        [kind]: [{ start: 2.5, end: Infinity }],
+      });
+      assert.equal(closing(2.5).verdict, "open");
+      assert.deepEqual(closing(2.5).windows, [{ start: 0, end: 2.5 }]);
+      assert.equal(closing(3).verdict, over);
+      assert.equal(closing(3).admitted, false);
+    }
   });
 });

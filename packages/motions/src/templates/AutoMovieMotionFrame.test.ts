@@ -9,6 +9,7 @@ import { assertNear } from "../internal/test/staging/assertNear";
 import { checkVaried } from "../internal/test/staging/checkVaried";
 import { compileActs } from "../internal/test/staging/compileActs";
 import { distanceOf } from "../internal/test/staging/distanceOf";
+import { drawnAbout } from "../internal/test/staging/drawnAbout";
 import { placeBox } from "../internal/test/staging/placeBox";
 import { playActs } from "../internal/test/staging/playActs";
 import { useStageCompiler } from "../internal/test/staging/useStageCompiler";
@@ -46,6 +47,10 @@ describe("The places and moments of an act", (): void => {
     assert.deepEqual(AutoMovieMotionFrame.beside(floor, {}, AutoMovieMotionFrame.turned("y", 90)), {
       type: "offset", from: floor, by: { position: origin, rotation: { ...level, turns: [{ axis: "y", degrees: 90 }] } }, shift: {},
     });
+    // A drawn or tabled angle stays the quantity that the author wrote.
+    const table = { type: "table", by: "skill", rows: [{ at: 0, value: 10 }, { at: 1, value: 30 }] } as const;
+    for (const degrees of [drawnAbout(30), table])
+      assert.deepEqual(AutoMovieMotionFrame.turned("x", degrees), { ...level, turns: [{ axis: "x", degrees }] });
   });
 
   test("a site that is faced keeps its place and turns half about its own +Z", (): void => {
@@ -65,6 +70,10 @@ describe("The places and moments of an act", (): void => {
     const kept = AutoMovieMotionFrame.kept(lifts);
     assert.deepEqual(Object.keys(kept).sort(), ["turnX", "turnY", "turnZ", "x", "y", "z"]);
     for (const direction of Object.values(kept)) assert.deepEqual(direction, { type: "kept", at: lifts });
+    // The moment identifies its draw, so all directions have to state it alike.
+    const offset = drawnAbout(-0.5);
+    for (const direction of Object.values(AutoMovieMotionFrame.kept(AutoMovieMotionFrame.moment("picks/lifts", offset))))
+      assert.deepEqual(direction, { type: "kept", at: { type: "instant", id: "picks/lifts", offset } });
   });
 
   test("frame and moment references compose into a played action that varies under a manner", (): void => {

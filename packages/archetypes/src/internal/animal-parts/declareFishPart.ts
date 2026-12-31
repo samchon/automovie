@@ -5,16 +5,18 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
-import { AutoMovieArchetypeChain as Chain } from "../../templates/AutoMovieArchetypeChain";
+import { AutoMovieArchetypeChain } from "../../templates/AutoMovieArchetypeChain";
 import { difference } from "../authored-measures/difference";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { scaled } from "../authored-measures/scaled";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { FISH_COLORS } from "../fish-geometry/FISH_COLORS";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeOutline } from "../../primitives/shapes/AutoMovieArchetypeOutline";
+import { AutoMovieArchetypePlate } from "../../primitives/shapes/AutoMovieArchetypePlate";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { PartMeasure } from "./PartMeasure";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 import { profiledAnimalPart } from "./profiledAnimalPart";
@@ -64,7 +66,7 @@ export function declareFishPart(
             rightPectoralRoot: partPort([scaled(-0.5, b.width), segLen, 0], "support", PART_FRAMES.IDENTITY),
           } : {}),
         },
-        share: M.over(0.8, count),
+        share: MEASURE.over(0.8, count),
         color: i === 0 ? FISH_COLORS.head : FISH_COLORS.flanks,
         ...(i === 0 ? { drawing: input.drawing ?? ROUND_DRESSES.bar } : {}),
       };
@@ -77,42 +79,58 @@ export function declareFishPart(
 
   const tailLength = difference(length, peduncle);
   // Attached to `body.tail` whose local +Y runs along world -Z and +Z along world +Y.
-  const caudalFin = A.leaf({
-    element: {
-      shape: { type: "box", width: finThickness, height: tailLength, depth: caudalSpread },
+  const caudalPlate = AutoMovieArchetypePlate.part({
+    outline: AutoMovieArchetypeOutline.rectangle({ width: finThickness, height: tailLength }),
+    thickness: caudalSpread,
+    matter: {
       material,
       color: FISH_COLORS.fins,
       weight: { type: "allocated", share: 0.08 },
     },
+    drawing: APPARATUS_DRESSES.sheetX,
+  });
+  const caudalFin: IAutoMoviePartLeaf = {
+    ...caudalPlate,
     ports: {
+      ...caudalPlate.ports,
       base: partPort([0, scaled(-0.5, tailLength), 0], "base", PART_FRAMES.IDENTITY),
       tip: partPort([0, scaled(0.5, tailLength), 0], "support", PART_FRAMES.IDENTITY),
     },
-    drawing: APPARATUS_DRESSES.sheetX,
-  });
+  };
 
-  const dorsalFin = A.leaf({
-    element: {
-      shape: { type: "box", width: finThickness, height: dorsalHeight, depth: scaled(1.5, segLen) },
+  const dorsalPlate = AutoMovieArchetypePlate.part({
+    outline: AutoMovieArchetypeOutline.rectangle({ width: finThickness, height: dorsalHeight }),
+    thickness: scaled(1.5, segLen),
+    matter: {
       material,
       color: FISH_COLORS.fins,
       weight: { type: "allocated", share: 0.04 },
     },
-    ports: {
-      base: partPort([0, scaled(-0.5, dorsalHeight), 0], "base", PART_FRAMES.IDENTITY),
-    },
     drawing: APPARATUS_DRESSES.sheetX,
   });
+  const dorsalFin: IAutoMoviePartLeaf = {
+    ...dorsalPlate,
+    ports: {
+      ...dorsalPlate.ports,
+      base: partPort([0, scaled(-0.5, dorsalHeight), 0], "base", PART_FRAMES.IDENTITY),
+    },
+  };
 
-  const makePectoral = (side: 1 | -1): IAutoMoviePartLeaf =>
-    A.leaf({
-      element: {
-        shape: { type: "box", width: pectoralLength, height: finThickness, depth: scaled(0.6, pectoralLength) },
+  const makePectoral = (side: 1 | -1): IAutoMoviePartLeaf => {
+    const plate = AutoMovieArchetypePlate.part({
+      outline: AutoMovieArchetypeOutline.rectangle({ width: pectoralLength, height: finThickness }),
+      thickness: scaled(0.6, pectoralLength),
+      matter: {
         material,
         color: FISH_COLORS.fins,
         weight: { type: "allocated", share: 0.04 },
       },
+      drawing: APPARATUS_DRESSES.sheetY,
+    });
+    return {
+      ...plate,
       ports: {
+        ...plate.ports,
         root: partPort(
           [scaled(-0.5, scaled(side, pectoralLength)), 0, 0],
           "base",
@@ -120,55 +138,55 @@ export function declareFishPart(
         ),
         tip: partPort([scaled(0.5, scaled(side, pectoralLength)), 0, 0], "support"),
       },
-      drawing: APPARATUS_DRESSES.sheetY,
-    });
+    };
+  };
 
-  const anchor = A.frame({
+  const anchor = AutoMovieArchetypePart.frame({
     base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
     bodyMount: partPort([0, 0, 0], "support", PART_FRAMES.IDENTITY),
   });
 
   const negBeat = scaled(-1, finBeat);
-  const growth = Chain.growth({ base: "anchor", body: anchor }, {
+  const growth = AutoMovieArchetypeChain.growth({ base: "anchor", body: anchor }, {
     body: {
-      part: bodyChain, at: A.ref("anchor", "bodyMount"),
+      part: bodyChain, at: AutoMovieArchetypePart.ref("anchor", "bodyMount"),
       demand: { mount: "base" }, joinName: "bodyMount",
     },
     caudal: {
-      part: caudalFin, at: A.ref("body", "tail"),
+      part: caudalFin, at: AutoMovieArchetypePart.ref("body", "tail"),
       demand: { mount: "base" }, joinName: "caudalMount",
     },
     dorsal: {
-      part: dorsalFin, at: A.ref("body", "dorsalMount"),
+      part: dorsalFin, at: AutoMovieArchetypePart.ref("body", "dorsalMount"),
       demand: { mount: "base" }, joinName: "dorsalMount",
     },
     leftPectoral: {
-      part: makePectoral(1), at: A.ref("body", "leftPectoralRoot"),
+      part: makePectoral(1), at: AutoMovieArchetypePart.ref("body", "leftPectoralRoot"),
       demand: { mount: "root" }, joint: { type: "hinge", range: [negBeat, finBeat] },
     },
     rightPectoral: {
-      part: makePectoral(-1), at: A.ref("body", "rightPectoralRoot"),
+      part: makePectoral(-1), at: AutoMovieArchetypePart.ref("body", "rightPectoralRoot"),
       demand: { mount: "root" }, joint: { type: "hinge", range: [negBeat, finBeat] },
     },
   });
   const controls: Record<string, IAutoMoviePartAssembly.Control> = { ...growth.controls };
   for (let i: number = 1; i < count; i += 1) {
     const seg: string = `segment${i}`;
-    controls[seg] = A.ref("body", seg);
+    controls[seg] = AutoMovieArchetypePart.ref("body", seg);
   }
 
   const sites: Record<string, IAutoMoviePartRef> = {
-    rest: A.ref("body", "body1Rest"),
+    rest: AutoMovieArchetypePart.ref("body", "body1Rest"),
   };
 
-  return profiledAnimalPart(A.assemble({
+  return profiledAnimalPart(AutoMovieArchetypePart.assemble({
     ...growth,
     ports: {
-      base: A.ref("anchor", "base"),
-      leftPectoralTip: A.ref("leftPectoral", "tip"),
-      rightPectoralTip: A.ref("rightPectoral", "tip"),
-      dorsalRoot: A.ref("body", "dorsalMount"),
-      tailTip: A.ref("caudal", "tip"),
+      base: AutoMovieArchetypePart.ref("anchor", "base"),
+      leftPectoralTip: AutoMovieArchetypePart.ref("leftPectoral", "tip"),
+      rightPectoralTip: AutoMovieArchetypePart.ref("rightPectoral", "tip"),
+      dorsalRoot: AutoMovieArchetypePart.ref("body", "dorsalMount"),
+      tailTip: AutoMovieArchetypePart.ref("caudal", "tip"),
     },
     controls,
     sites,

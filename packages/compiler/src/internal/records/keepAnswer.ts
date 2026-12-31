@@ -10,6 +10,7 @@ import { charge } from "./charge";
 import { chargeRecord } from "./chargeRecord";
 import { dependencyOfRecord } from "./dependencyOfRecord";
 import { durabilityOfEdges } from "./durabilityOfEdges";
+import { forgetOwners } from "./forgetOwners";
 import { hasNewlyKept } from "./hasNewlyKept";
 import { linkEdges } from "./linkEdges";
 import { measureValue } from "./measureValue";
@@ -23,7 +24,7 @@ import { traceLoans } from "./traceLoans";
 export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, props: {
   readonly answer: IAnswer;
   /** The preceding execution of this unit may now be in a different record. */
-  readonly before?: IAnswer | null;
+  readonly before?: Pick<IAnswer, "value"> | null;
   readonly edges: readonly IEdge[];
   readonly lent?: ReadonlySet<IRecord>;
   readonly input?: Pick<IRecord, "version"> & IOwnedInput;
@@ -36,6 +37,7 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
   readonly retry?: boolean;
 }): IAnswer {
   const { store }: IRequest = request;
+  forgetOwners(store);
   const { answer, edges, lent, input, fromShared, usedRequest }: typeof props = props;
   // Even an equal answer can have switched dependencies. A new record has no readers yet.
   if (record.serial !== 0) {
@@ -77,6 +79,7 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
     : null;
   const ownScope: string = record.query.installation ?? store.installation;
   let mixedScope: boolean = Boolean(usedRequest);
+  store.activeTrial?.debit("dependencies", record.lent.length + (lent?.size ?? 0));
   for (let i: number = 0; i < record.lent.length; ++i) {
     const child: IRecord = record.lent[i]!;
     if (!child.released && lent?.has(child)) continue;
@@ -93,7 +96,7 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
   // A planned handoff may release a child before this frame returns. A shared
   // entry cannot retain the session's graph. Capture only under trace demand.
   if (record.loanTrace === undefined && lent?.size && store.traces.at(-1)?.complete && (request.plan || store.shared))
-    record.loanTrace = traceLoans(lent, (child) => dependencyOfRecord(store, child));
+    record.loanTrace = traceLoans(lent, (child) => dependencyOfRecord(store, child), store.activeTrial);
   for (const child of lent ?? []) {
     const childScope: string = child.installation;
     if (!mixedScope && childScope !== "" && childScope !== ownScope)

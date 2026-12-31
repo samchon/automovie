@@ -1,4 +1,4 @@
-import type { AutoMovieGeometrySparseQuadratic as Quadratic } from "@automovie/geometry";
+import type { AutoMovieGeometrySparseQuadratic } from "@automovie/geometry";
 
 import type { IBoundedValues } from "./IBoundedValues";
 
@@ -13,7 +13,7 @@ import type { IBoundedValues } from "./IBoundedValues";
  */
 export function projectContactBlocks(
   system: IBoundedValues,
-  matrix: Quadratic.IMatrix,
+  matrix: AutoMovieGeometrySparseQuadratic.IMatrix,
   base: Float64Array,
   targetX: number,
   targetZ: number,
@@ -93,7 +93,7 @@ function matches(
 
 function prepareBasis(
   system: IBoundedValues,
-  matrix: Quadratic.IMatrix,
+  matrix: AutoMovieGeometrySparseQuadratic.IMatrix,
   active: Int8Array,
   fixed: Uint8Array | null,
 ): IBasis {

@@ -134,7 +134,7 @@ export function readCollisionInstances(
           },
           topology === null
             ? undefined
-            : prepareRigidCollisionSurface(UNBOUNDED_COLLISION_BUDGET, topology, placement),
+            : prepareRigidCollisionSurface(UNBOUNDED_COLLISION_BUDGET, topology, placement, mesh, slot),
         );
         continue;
       }
@@ -149,7 +149,7 @@ export function readCollisionInstances(
     if (cycle === undefined || take === undefined) {
       add(
         { ...owner, geometry: { kind: "envelope", bounds } },
-        prepareRigidCollisionSurface(budget, topology, placement),
+        prepareRigidCollisionSurface(budget, topology, placement, mesh, slot),
       );
       continue;
     }

@@ -17,7 +17,8 @@ import { isRated } from "../joint-keeping/isRated";
 import { restNear } from "../joint-keeping/restNear";
 import { coordinateName } from "../least-work/coordinateName";
 import { coordinateTolerance } from "../least-work/coordinateTolerance";
-import { statementInterval as activeInterval } from "../least-work/statementInterval";
+import * as activeTime from "../least-work/statementInterval";
+import { straysAcross } from "../least-work/straysAcross";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { compareScores } from "../leg-solving/compareScores";
@@ -71,7 +72,8 @@ type Fold = NonNullable<ISpanWork["failedFolds"]>[number];
  * While the movement below is the same only new seconds are
  * solved. At a joint with limited speed or acceleration each new interior pose also has to be within
  * reach of its neighbours. A pair that no such joint can join reopens both ends together once. What only an
- * acceleration forbids is taken from it where no answer is lost. Where a pose misses its place to stay within reach
+ * acceleration forbids, alone or together with a speed cap, is retried without losing a met contact.
+ * Where a pose misses its place to stay within reach
  * of a neighbour, the neighbour gives way if less is missed then.
  *
  * A pose that a wish has already got is no second question. Where the movement goes through it and
@@ -108,7 +110,7 @@ export function solveSpan(
   const { passes, staging, schedule } = timed;
   const { span } = work;
   const roots = correctionRoots(timed, span.unknowns);
-  const plan = prepareSolvePlan((asked) => passes.orderSolve(asked));
+  const plan = prepareSolvePlan((asked) => passes.orderSolve(asked), passes.weighRig);
   const relevantUnder: readonly IAutoMovieResolvedPieces[] = relevantCorrections(
     below.corrections,
     work.between,
@@ -135,6 +137,7 @@ export function solveSpan(
     knots: readonly ISolvedKnot[];
     points: number[];
     anchors: ReadonlySet<number>;
+    fixed: ReadonlySet<number>;
   } | undefined;
   // A redundant chain can reach one fixed site with different folds.
   // When both adjoining cubics slip, fit the new splits and the
@@ -216,7 +219,7 @@ export function solveSpan(
                 const { statement } = resolved;
                 if (statement.type !== "meeting" && !(statement.type === "goal" &&
                   statement.aim.type === "measure" && statement.aim.measure.type === "clearance")) return false;
-                const held = activeInterval(resolved, schedule);
+                const held = activeTime.statementInterval(resolved, schedule);
                 return held !== null && held.start <= second && second <= held.end &&
                   held.start < end && start < held.end && timed.reads.statements[index]!.may.some((one) =>
                     one.body === body && one.coordinates.includes(axis));
@@ -247,6 +250,10 @@ export function solveSpan(
           span.unknowns.some((own) => own.body === body &&
             coordinates.some((axis) => own.coordinates.includes(axis))));
     });
+  // A retry cannot recover a lost contact at a second already solved.
+  // Even discarding the knot would leave that contact without its answer.
+  let preserving: ReadonlyMap<number, ISolvedKnot> | undefined;
+  let lostContact = false;
   const solve = (
     seconds: readonly number[],
     movement: IMovement,
@@ -269,6 +276,8 @@ export function solveSpan(
     );
     const knots: ISolvedKnot[] = [];
     const record = (knot: ISolvedKnot): void => {
+      const prior = preserving?.get(knot.second);
+      if (prior && prior !== knot && !keepsContact(prior, knot)) lostContact = true;
       knots.push(knot);
       if (firsts === null) done.push(knot);
     };
@@ -311,6 +320,7 @@ export function solveSpan(
     const latest = (one: ISolvedKnot | undefined): ISolvedKnot | undefined =>
       one === undefined ? undefined : (revised.get(one.second) ?? one);
     for (const second of seconds) {
+      if (lostContact) break;
       const again = reopen.get(second);
       const stands: ISolvedKnot | undefined = knownBySecond.get(second);
       if (stands !== undefined) {
@@ -649,8 +659,8 @@ export function solveSpan(
         const through = middle.values[axis]!;
         const to = right.values[axis]!;
         const excursion = Math.min(Math.abs(through - from), Math.abs(through - to));
-        if (!(excursion > Math.abs(to - from) &&
-          excursion > coordinateTolerance(rig, axis, staging.staging.tolerance))) continue;
+        if (excursion <= Math.abs(to - from) ||
+          excursion <= coordinateTolerance(rig, axis, staging.staging.tolerance)) continue;
         if (!found) return true;
         found.push({ second: knot.second, statement: index, body, axis, through,
           start: a.second, end: b.second });
@@ -668,10 +678,25 @@ export function solveSpan(
   function protectedPoints(knots: readonly ISolvedKnot[]) {
     if (boundaries?.knots !== knots) {
       const points: number[] = [];
-      for (const { second } of span.bends ?? []) points.push(second);
+      const goals: number[] = [];
+      // Adjacent cubics need not evaluate a shared tangent identically.
+      // If higher derivatives alone require the split and the rate alone
+      // cannot, keep the second without fixing its fold. A distinct
+      // incoming pose or a handover still fixes the knot below.
+      const length = span.interval.end - span.interval.start;
+      const bends: number[] = [];
+      for (const { second, rate, acceleration, jerk } of span.bends ?? []) {
+        if (rate === 0 || (straysAcross({ rate: 0, acceleration, jerk: jerk ?? 0 }, length) &&
+          !straysAcross({ rate, acceleration: 0 }, length))) bends.push(second);
+        else points.push(second);
+      }
       for (const index of span.statements) {
-        const active = activeInterval(staging.statements[index]!, schedule);
-        if (active) points.push(active.start, active.end);
+        const resolved = staging.statements[index]!;
+        const active = activeTime.statementInterval(resolved, schedule);
+        if (active) {
+          if (resolved.statement.type === "goal") goals.push(active.start, active.end);
+          else points.push(active.start, active.end);
+        }
         for (const { moment } of timed.reads.statements[index]!.values)
           points.push(schedule.seconds[moment]!);
       }
@@ -686,9 +711,14 @@ export function solveSpan(
         for (const { moment, solved } of knot.openings ?? [])
           if (solved) points.push(schedule.seconds[moment]!);
       }
-      const anchors = new Set(points);
+      // An ordinary goal requires its second, but can admit another pose at
+      // that same second. Reads, locks, cuts and handovers still fix the pose.
+      const fixed = new Set(points);
+      points.push(...goals);
+      const anchors = goals.length ? new Set(points) : fixed;
+      for (const second of bends) points.push(second);
       for (const second of span.seconds) points.push(second);
-      boundaries = { knots, points: points.sort((a, b) => a - b), anchors };
+      boundaries = { knots, points: points.sort((a, b) => a - b), anchors, fixed };
     }
     return boundaries;
   }
@@ -809,7 +839,8 @@ export function solveSpan(
     // would have to gain its way or its rate faster than it may. Reopen both
     // neighbours once, without consuming another division or reusing either answer.
     const { knots, unreachable = [] } = result.value;
-    const strained = (travel?.strained(knots) ?? []).filter(({ start, end }) =>
+    const strains = travel?.strained(knots) ?? [];
+    const strained = strains.filter(({ start, end }) =>
       !settled.has(start) || !settled.has(end));
     const endpoints = new Set(
       [...unreachable, ...strained].flatMap(({ start, end }) => [start, end]),
@@ -837,14 +868,20 @@ export function solveSpan(
           knownBySecond.set(knot.second, knot);
       }
     }
-    const again = fit();
+    preserving = new Map(knots.map((knot) => [knot.second, knot]));
+    const again = fit(result.value);
+    preserving = undefined;
     if (!again.success) return again;
+    if (lostContact) {
+      lostContact = false;
+      return result;
+    }
     if (!keepsContacts(knots, again.value.knots)) return result;
     if (unreachable.length > 0) return again;
-    // More time also takes away what only an acceleration misses, so no pose gives up what it
+    // More time also takes away what only the rates miss, so no pose gives up what it
     // meets for it. Another fold of the same contact, or a free joint, costs nothing.
     return countMissed(again.value.knots) <= countMissed(knots) &&
-      travel!.strained(again.value.knots).length < travel!.strained(knots).length
+      travel!.strained(again.value.knots).length < strains.length
       ? again
       : result;
   }
@@ -861,9 +898,13 @@ export function solveSpan(
   function giveWay(work: ISpanWork): IAutoMovieStagingResult<ISpanWork> {
     let knots: readonly ISolvedKnot[] = work.knots;
     let grown: IMovement | null = null;
-    for (const { by, run } of travel?.pressed(knots, isBetween) ?? []) {
-      if (run.every((second) => settled.has(second)) || protectedAt(knots, by) ||
-        run.some((second) => protectedAt(knots, second))) continue;
+    // A strained gap has already had both neighbours reopened by fitTogether.
+    // Extending the same retry through its next neighbour can disturb an
+    // independent pose and makes the solve grow past the measured gap.
+    for (const { by, run } of travel?.pressed(knots, (second) => isBetween(second) && !reopen.has(second)) ?? []) {
+      if (reopen.has(by) || run.every((second) => settled.has(second))) continue;
+      const { fixed } = protectedPoints(knots);
+      if (fixed.has(by) || run.some((second) => fixed.has(second))) continue;
       // Behind the begin of a lock a leading second reads what those before it have led.
       if (!isBetween(by) && groupLockedSeconds(span, below.locks ?? holdLocks(timed, below.pieces)).length > 1) continue;
       if (grown === null) {
@@ -897,30 +938,31 @@ export function solveSpan(
   /** A smaller total miss cannot replace a settled contact with a missing or failed read. */
   function keepsContacts(before: readonly ISolvedKnot[], after: readonly ISolvedKnot[]): boolean {
     const at = new Map(after.map((knot) => [knot.second, knot]));
-    for (const knot of before) {
-      const current = at.get(knot.second);
-      if (current === knot) continue;
-      const met = new Map<number, number>();
-      for (const part of knot.parts)
-        for (const { statement, outcome } of part.answers)
-          if (outcome.type === "met" && staging.statements[statement]?.statement.type === "relation")
-            met.set(statement, (met.get(statement) ?? 0) + 1);
-      if (!met.size) continue;
-      for (const part of current?.parts ?? [])
-        for (const { statement, outcome } of part.answers) {
-          const count = met.get(statement);
-          if (count === undefined || outcome.type !== "met") continue;
-          if (count === 1) met.delete(statement);
-          else met.set(statement, count - 1);
-        }
-      if (met.size) return false;
-    }
-    return true;
+    return before.every((knot) => keepsContact(knot, at.get(knot.second)));
   }
 
-  function fit(): IAutoMovieStagingResult<ISpanWork> {
+  function keepsContact(knot: ISolvedKnot, current: ISolvedKnot | undefined): boolean {
+    if (current === knot) return true;
+    const met = new Map<number, number>();
+    for (const part of knot.parts)
+      for (const { statement, outcome } of part.answers)
+        if (outcome.type === "met" && staging.statements[statement]?.statement.type === "relation")
+          met.set(statement, (met.get(statement) ?? 0) + 1);
+    if (!met.size) return true;
+    for (const part of current?.parts ?? [])
+      for (const { statement, outcome } of part.answers) {
+        const count = met.get(statement);
+        if (count === undefined || outcome.type !== "met") continue;
+        if (count === 1) met.delete(statement);
+        else met.set(statement, count - 1);
+      }
+    return met.size === 0;
+  }
+
+  function fit(previous?: ISpanWork): IAutoMovieStagingResult<ISpanWork> {
     const first: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solveFirst();
     if (!first.success) return first;
+    if (lostContact && previous) return { success: true, value: previous };
     let knots: readonly ISolvedKnot[] = first.value;
     const keep: boolean =
       isSame && reopen.size === 0 &&
@@ -961,6 +1003,7 @@ export function solveSpan(
         first.value,
       );
       if (!others.success) return others;
+      if (lostContact && previous) return { success: true, value: previous };
       knots =
         [...first.value, ...others.value].sort((a, b) => a.second - b.second);
       discardSplits(knots, unjoined, failed);
@@ -1008,6 +1051,7 @@ export function solveSpan(
     const prefix = solvedPrefix(done);
     let unchanged = knownBySecond.size > 0 && work.findings.length === 0;
     for (const seconds of groups) {
+      if (lostContact) break;
       const led: ReturnType<typeof join> | null = done.length === 0
         ? null
         : join(done);
@@ -1068,7 +1112,7 @@ export function solveSpan(
       const resolved = staging.statements[number]!;
       if (resolved.statement.type !== "relation") continue;
       if (resolved.statement.meet !== "frames") return false;
-      const held = activeInterval(resolved, schedule);
+      const held = activeTime.statementInterval(resolved, schedule);
       if (held === null || held.end <= start || held.start >= end) continue;
       if ((held.start > start && !borders.has(held.start)) ||
         (held.end < end && !borders.has(held.end))) return false;

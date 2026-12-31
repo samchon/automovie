@@ -15,7 +15,7 @@ import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { normalize } from "../vectors/vector3/normalize";
 import { scale } from "../vectors/vector3/scale";
-import { integrateSpectralVariance } from "./integrateSpectralVariance";
+import { measureBandAmplitude } from "./measureBandAmplitude";
 import { spectralSpreadAxis } from "./spectralSpreadAxis";
 
 const MIN_NORMAL: number = powerOfTwo(-1022);
@@ -67,12 +67,7 @@ export function drawSpectralWaves(
         : Math.sqrt(product);
       const heading: IAutoMovieVector3 = turn === undefined ? direction
         : rotateVector(turn(spread * (2 * random.float(2 * i + 1) - 1)), direction);
-      const amplitude: number = integrateSpectralVariance(
-        spectrum.density,
-        low,
-        high,
-        "amplitude",
-      );
+      const amplitude: number = measureBandAmplitude(spectrum.density, low, high);
       const vector: IAutoMovieVector3 = scale(heading, wavenumber);
       if (spatial) return { amplitude, vector, phase: 2 * Math.PI * random.float(2 * i) };
       return {

@@ -1,4 +1,4 @@
-import type { AutoMovieCompiler } from "@automovie/compiler";
+import type { AutoMovieCompiler, IAutoMovieCompilerJobRequest } from "@automovie/compiler";
 
 import { PAGE_ARCHIVE_BYTES } from "./PAGE_ARCHIVE_BYTES";
 
@@ -15,9 +15,11 @@ export function createResolvedArchiveDelivery(
   replace: boolean,
   run: () => Promise<IResult>,
   write: (result: IResult) => Promise<void>,
+  trial?: IAutoMovieCompilerJobRequest.ITrial,
 ) => Promise<void> {
   const jobs: Map<string, IJob> = new Map();
-  return async (key, replace, run, write) => {
+  return async (key, replace, run, write, trial) => {
+    trial?.debit("dependencies");
     let job = jobs.get(key);
     if (!job || (replace && (!job.replace || job.settled))) {
       const next: IJob = {
@@ -26,6 +28,7 @@ export function createResolvedArchiveDelivery(
         settled: false,
         result: acquire(PAGE_ARCHIVE_BYTES).then((release) => {
           next.release = release;
+          if (trial) next.releaseAdmission = trial.reserve(PAGE_ARCHIVE_BYTES, "admission");
           signal.throwIfAborted();
           return run();
         }).finally(() => {
@@ -36,15 +39,24 @@ export function createResolvedArchiveDelivery(
       };
       jobs.set(key, next);
       job = next;
-    }
+      if (trial) next.trial = trial;
+    } else trial?.dispatch("joins");
     ++job.writers;
     try {
       const result = await job.result;
       signal.throwIfAborted();
+      // The first writer adopts the handout. Later writers share that
+      // backing even if its original HTTP request has disconnected.
+      if (job.trial && result.success && !job.drop)
+        job.drop = job.trial.hold(result.value.bytes.buffer);
+      trial?.dispatch("writes");
+      if (result.success) trial?.debit("traversed", result.value.bytes.length);
       await write(result);
     } finally {
       if (--job.writers === 0) {
         if (jobs.get(key) === job) jobs.delete(key);
+        job.drop?.();
+        job.releaseAdmission?.();
         job.release?.();
       }
     }
@@ -59,4 +71,7 @@ interface IJob {
   writers: number;
   settled: boolean;
   release?: () => void;
+  trial?: IAutoMovieCompilerJobRequest.ITrial;
+  releaseAdmission?: () => void;
+  drop?: () => void;
 }

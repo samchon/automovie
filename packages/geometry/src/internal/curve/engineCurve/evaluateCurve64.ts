@@ -11,10 +11,7 @@ import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMa
 import { writeSineCosine } from "../../binary64/binary64Operations";
 import type { ICurvePhaseProbe } from "./ICurvePhaseProbe";
 import { assertCurve64 } from "./assertCurve64";
-import { evaluateBernstein64 } from "./evaluateBernstein64";
-
-// Synchronous 2-slot trig scratch (no callbacks; overwritten on every call).
-const TRIG_SCRATCH: Float64Array = new Float64Array(2);
+import { evaluateAdmittedBernstein64 } from "./evaluateAdmittedBernstein64";
 
 /**
  * Evaluate a curve point and tangent at a phase of its declared chart.
@@ -34,9 +31,10 @@ export function evaluateCurve64(
     if (parameter > 1) throw new Error("An analytic oval uses one turn");
     const oval: IAutoMovieAnalyticOvalCurve64 = curve;
     const angle: number = 2 * Math.PI * parameter;
-    writeSineCosine(angle, TRIG_SCRATCH, 0);
-    const sin: number = TRIG_SCRATCH[0]!;
-    const cos: number = TRIG_SCRATCH[1]!;
+    const waves: Float64Array = new Float64Array(2);
+    writeSineCosine(angle, waves, 0);
+    const sin: number = waves[0]!;
+    const cos: number = waves[1]!;
     const rc: number = oval.radiusU * cos;
     const rs: number = oval.radiusV * sin;
     const trc: number = -oval.radiusU * sin;
@@ -78,10 +76,8 @@ export function evaluateCurve64(
           controls: curve.spans[index]!,
         }
       : curve.pieces[index]!;
-  const evaluated: IAutoMovieEvaluateBernstein64.IResult = evaluateBernstein64(
-    piece,
-    t,
-  );
+  const evaluated: IAutoMovieEvaluateBernstein64.IResult =
+    evaluateAdmittedBernstein64(piece, t);
   const dx: number = evaluated.derivative[0];
   const dy: number = evaluated.derivative[1];
   const dz: number = evaluated.derivative[2];

@@ -41,8 +41,9 @@ export function prepareClipSequenceSelections<Candidate extends ITimedClipCandid
   function bindSchedule(
     ordered: readonly Candidate[],
   ): IClipStartSchedule<Candidate> {
-    const lengths: Map<number, Map<number, IClipStartFamily<Candidate>>> =
-      (clocks ??= new Map());
+    clocks ??= new Map();
+    const lengths: Map<number, Map<number, IClipStartFamily<Candidate>>> = clocks;
+
     let starts: Map<number, IClipStartFamily<Candidate>> | undefined =
       lengths.get(ordered.length);
     if (starts === undefined) {

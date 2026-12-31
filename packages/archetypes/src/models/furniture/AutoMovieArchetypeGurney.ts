@@ -13,7 +13,7 @@ import { BED_COLORS } from "../../internal/bed-geometry/BED_COLORS";
 import { BED_UNITS } from "../../internal/bed-geometry/BED_UNITS";
 import type { IBedInputs } from "../../internal/bed-geometry/IBedInputs";
 import { createGurneyArchetype } from "../../internal/bed-geometry/createGurneyArchetype";
-import { AutoMovieArchetypeRunner as Runner } from "../../templates/AutoMovieArchetypeRunner";
+import { AutoMovieArchetypeRunner } from "../../templates/AutoMovieArchetypeRunner";
 import { declareGurneyPart } from "../../internal/part-templates/furniture/declareGurneyPart";
 
 /** Constructs a stretcher that rolls and lifts, with long-edge seat frames. */
@@ -155,6 +155,6 @@ export namespace AutoMovieArchetypeGurney {
    * Its `base` port is on the floor under its middle.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareGurneyPart(params, Runner.part);
+    return declareGurneyPart(params, AutoMovieArchetypeRunner.part);
   }
 }

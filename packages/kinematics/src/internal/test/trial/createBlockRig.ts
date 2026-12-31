@@ -1,4 +1,4 @@
-import { createBlockRig as build } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 /** A thing without joints: one even box around its origin. */
@@ -14,5 +14,5 @@ export function createBlockRig(props: {
     readonly patch?: { readonly x: number; readonly z: number };
   }[];
 }): IAutoMovieRig {
-  return build(props);
+  return testInputs.createBlockRig(props);
 }

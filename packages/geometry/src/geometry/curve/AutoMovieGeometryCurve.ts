@@ -60,10 +60,17 @@ export namespace AutoMovieGeometryCurve {
    * local reasons; no replacement terminal, contour association or critical
    * coordinate is inferred. Duplicate names quarantine every participant rather
    * than selecting one owner.
+   *
+   * @returns The events with their local reasons, or `null` with the error of
+   *   the event whose bracket is missing.
    */
   export function admitContourEvents64(
     input: IAutoMovieContourLoft64,
-  ): IAutoMovieAdmitContourEvents64.IResult {
+  ): IAutoMovieResult<
+    IAutoMovieAdmitContourEvents64.IResult,
+    IAutoMovieGeometryError,
+    null
+  > {
     return implementation.admitContourEvents64(input);
   }
 
@@ -84,14 +91,14 @@ export namespace AutoMovieGeometryCurve {
    * finite coefficient arrays. Rational weights are positive and finite. An
    * optional control cache must agree with the finite represented
    * numerator-to-denominator quotients. Piece phase widths increase the
-   * cumulative phase at each step. An analytic oval uses orthonormal axes and
-   * positive radii over one turn.
+   * cumulative phase at each step. A hybrid piece uses a unit axis. An analytic
+   * oval uses orthonormal axes and positive radii over one turn.
    *
    * @param curve The caller's generating coefficients and phase units.
    * @throws Error when the representation fails admission.
    */
   export function assertCurve64(curve: IAutoMovieCurvePrimitive64): void {
-    return implementation.assertCurve64(curve);
+    implementation.assertCurve64(curve);
   }
 
   /**
@@ -194,9 +201,8 @@ export namespace AutoMovieGeometryCurve {
 
   /**
    * Accumulate emitted contour-face area vectors and normalize each vertex
-   * once. Positions remain in the original common millimetre chart. Opposing
-   * areas can cancel; a zero accumulated vector stays zero without a substitute
-   * normal.
+   * once, in any one unit of the positions. A vertex whose areas nearly cancel
+   * is summed exactly, and only an exactly zero sum gives a zero normal.
    */
   export function computeContourNormals64(
     vertices: readonly Readonly<AutoMovieVector3Tuple>[],
@@ -271,12 +277,11 @@ export namespace AutoMovieGeometryCurve {
    *
    * Seed and target first derivatives use the caller's same parameter domain;
    * optional second derivatives are propagated analytically for curve consumers.
-   * With `maxCurvature` the search is proven: a thin wall between two reads is not
-   * passed, and a refusal means that no crossing exists within the search
-   * distance. Without it the bound is estimated from the field's own second
-   * derivatives and the result says so. A level that is missing or only touched
-   * throws with sixteen intervals of ray samples; the seed is never returned as
-   * replacement geometry.
+   * With `maxCurvature`, a missing level rules out a crossing within the
+   * search distance. A reported touch can hide two crossings closer than
+   * the search resolution or rounding permits. Both failures include samples
+   * over sixteen ray intervals. Without a stated bound the search estimates
+   * curvature from the field and returns `proven: false` on success.
    */
   export function evaluateImplicitProjection64(
     props: IAutoMovieEvaluateImplicitProjection64.IProps,
@@ -312,14 +317,16 @@ export namespace AutoMovieGeometryCurve {
    * and zero sine. State the number of equal angular spans, or the distance the
    * polynomial may lie from the analytic curve. Phase is in turns. The curve
    * position is h times the outward normal plus h' times the tangent, and
-   * h + h'' must stay positive.
+   * h + h'' must stay positive. A stated distance takes the fewest spans whose
+   * remainder estimate keeps it, and the phase widths sum to exactly one turn.
    *
    * The analytic perimeter integrates the support function in millimetres. The
    * radius and Hermite remainder are finite numerical estimates of analytic
    * bounds. They qualify the chosen polynomial representation.
    *
    * @throws Error for invalid harmonics or partition, unresolved positive
-   *   curvature radius or qualifications and controls that overflow.
+   *   curvature radius, a stated distance below the rounding of the controls or
+   *   qualifications and controls that overflow.
    */
   export function generateSupportCurve64(
     props: IAutoMovieGenerateSupportCurve64.IProps,
@@ -327,7 +334,12 @@ export namespace AutoMovieGeometryCurve {
     return implementation.generateSupportCurve64(props);
   }
 
-  /** Preserve the contour stage's original millimetre and metre area predicates. */
+  /**
+   * Measure twice a contour face's area in square millimetres and, at the
+   * coordinates that a mesh publishes, in square metres.
+   *
+   * Each value is zero exactly when its three corners are collinear.
+   */
   export function measureContourFace64(
     p: AutoMovieVector3Tuple,
     q: AutoMovieVector3Tuple,
@@ -341,10 +353,11 @@ export namespace AutoMovieGeometryCurve {
    * deviation.
    *
    * Integrate each span's local speed at eight interior Gauss–Legendre nodes and
-   * halve the span until halving moves its length by no more than its share of
-   * the deviation. Return the finer length and the remaining difference. Only
-   * interior nodes contribute to this cubic measurement. An integrated length
-   * that overflows and a deviation that is not positive raise an error.
+   * halve a part until the bound on its error fits the deviation. The returned
+   * difference is an upper bound on the error of the length, including
+   * rounding, and not a comparison of two estimates. It exceeds the deviation
+   * only by what rounding leaves unresolved. An integrated length that overflows
+   * and a deviation that is not positive raise an error.
    *
    * @param curve Admitted curve in millimetres.
    * @param deviationMm Permitted deviation of the length, millimetres.
@@ -357,15 +370,16 @@ export namespace AutoMovieGeometryCurve {
   }
 
   /**
-   * Measure a curve length in millimetres to a permitted deviation.
+   * Estimate curve length in millimetres from samples of its derivative.
    *
    * Use pure derivatives in millimetres per chart unit on finite increasing
-   * charts. Each piece is halved until halving moves the length by no more than
-   * its share of the deviation. A checked derivative returns its findings at the
-   * first refused sample and preserves the same quadrature on admitted inputs.
+   * charts. Supply speed bounds for every piece to enclose the published
+   * length. A panel limit or rounding can leave the target undecided.
+   * Without bounds a feature between nodes can escape both estimates.
+   * A checked derivative returns its findings at the first failed sample.
    *
    * @param pieces Original derivative readers with finite closed domains.
-   * @param deviationMm Permitted deviation over all pieces, millimetres.
+   * @param deviationMm Target total error in millimetres, estimated when bounds are absent.
    * @returns Finite finer length and remaining difference in millimetres, or the
    * findings from a refused original derivative, chart or quadrature step.
    */
@@ -373,16 +387,16 @@ export namespace AutoMovieGeometryCurve {
     pieces: readonly IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>[],
     deviationMm: number,
     checked: true,
-  ): IAutoMovieResult<IAutoMovieCurveLengthMeasurement64, ErrorT | IAutoMovieGeometryError, null>;
+  ): IAutoMovieResult<IAutoMovieMeasureCurveLength64.IMeasurement, ErrorT | IAutoMovieGeometryError, null>;
   export function measureCurveLength64(
     pieces: IAutoMovieMeasureCurveLength64.IPieces,
     deviationMm: number,
-  ): IAutoMovieCurveLengthMeasurement64;
+  ): IAutoMovieMeasureCurveLength64.IMeasurement;
   export function measureCurveLength64<ErrorT extends IAutoMovieError>(
     pieces: readonly (IAutoMovieMeasureCurveLength64.IPiece | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>)[],
     deviationMm: number,
     checked?: true,
-  ): IAutoMovieCurveLengthMeasurement64 | IAutoMovieResult<IAutoMovieCurveLengthMeasurement64, ErrorT | IAutoMovieGeometryError, null> {
+  ): IAutoMovieMeasureCurveLength64.IMeasurement | IAutoMovieResult<IAutoMovieMeasureCurveLength64.IMeasurement, ErrorT | IAutoMovieGeometryError, null> {
     const result = implementation.measureCurveLength64(pieces, deviationMm);
     if (checked === true) return result;
     if (!result.success)
@@ -416,8 +430,9 @@ export namespace AutoMovieGeometryCurve {
 
   /**
    * Freezes branch slit choices before emission and expands them through shared
-   * contour refinements. All prepare calls must finish before the first
-   * resolve; ring order and point identities remain fixed. Polygon-chord slit
+   * contour refinements. Resolving a singleton or a prepared selection closes
+   * preparation. An unknown selection throws and leaves preparation open.
+   * Keep ring order and point identities fixed during resolution. Polygon-chord slit
    * parameters are chosen once; the insertion callback supplies the actual
    * source-authoritative endpoint. Subsequent cuts of the same sheet edge
    * enrich that walk without recomputing a nearest point or welding separate
@@ -439,8 +454,10 @@ export namespace AutoMovieGeometryCurve {
   /**
    * Prepare a physical-station Hermite field and its bounded interval planner.
    *
-   * The field borrows the supplied millimetre paths. Keep them unchanged
-   * while reading or planning. A plan computes one interval on demand. An
+   * The field keeps its own station spacings, phases and controls. A plan reads
+   * the input again only for its name, number of paths, tolerance and cell
+   * budget, so keep those while planning. A plan computes one interval on
+   * demand. Its error bounds are rounded upward. An
    * unrepresentable derivative estimate or exhausted cell budget explains why
    * the interval has no retained leaves.
    *
@@ -513,10 +530,19 @@ export namespace AutoMovieGeometryCurve {
     );
   }
 
-  /** Admit saved contour events and build the local physical section document. */
+  /**
+   * Admit saved contour events and build the local physical section document.
+   *
+   * @returns The document. When only interval addresses are refused, the
+   *   document comes with their errors. Any other failure has `null`.
+   */
   export function prepareContourDocument64(
     input: IAutoMovieContourLoft64,
-  ): IAutoMoviePrepareContourDocument64Document {
+  ): IAutoMovieResult<
+    IAutoMoviePrepareContourDocument64Document,
+    IAutoMovieGeometryError,
+    IAutoMoviePrepareContourDocument64Document | null
+  > {
     return implementation.prepareContourDocument64(input);
   }
 
@@ -628,8 +654,9 @@ export namespace AutoMovieGeometryCurve {
    * both rings once. Publish geometry in metres and face areas in square
    * millimetres.
    *
-   * Retain finite positive-area faces with incidence diagnostics. Unresolved
-   * normals are zero. Invalid rings or walks and overflowing area sums throw.
+   * Omit a face only where its published corners are collinear or its area
+   * overflows, and retain every other face with incidence diagnostics.
+   * Unresolved normals are zero.
    *
    * @throws Error for invalid rings or walks, or if a pair's retained areas
    *   overflow when summed.
@@ -682,9 +709,14 @@ export namespace AutoMovieGeometryCurve {
    * Tessellate a fixed parametric atlas using shared canonical boundary
    * samples.
    *
-   * Supply integer lattice counts in [1, 128], finite chart positions and first
-   * partials in millimetres, and four directed edges in bottom, right, top and
-   * left order. Output positions use metres. Nonlinear restrictions supply
+   * Supply positive integer lattice counts or a positive deviation in
+   * millimetres for each direction. Supply uniform second partial and point
+   * error bounds to enclose the deviation of published faces. Without these
+   * bounds chord and twist samples can miss features
+   * inside a cell. A chart whose minimum grid exceeds the vertex budget adds
+   * no boundary requests. Supply chart positions and first partials in
+   * millimetres and directed edges in bottom, right, top and left order.
+   * Output positions use metres. Nonlinear restrictions supply
    * paired parameterize and localize callbacks. Chart requests keep their exact
    * phase keys and original local addresses.
    *
@@ -739,9 +771,10 @@ export namespace AutoMovieGeometryCurve {
    * follow emitted triangle order, including after local omissions.
    *
    * Exact Bernstein restrictions refine each unit cell using the same-parameter
-   * Taylor estimate Muu/8+Muv/4+Mvv/8. Second-partial coefficient norms bound
-   * these derivatives in exact arithmetic; binary64 estimates are not
-   * outward-rounded certificates. Every incident patch registers boundary
+   * Taylor bound Muu/8+Muv/4+Mvv/8. Second-partial coefficient norms bound
+   * these derivatives. The bound is rounded upward and includes the rounding of
+   * the halvings and of the published corners, so a tolerance below that
+   * rounding ends at the cell budget. Every incident patch registers boundary
    * requests before emission. Line registries add hanging corners to
    * parameter-boundary triangulations without a global grid. Bottom/top chains
    * are zipped before exterior hanging edges are split, using their existing
@@ -784,7 +817,15 @@ export namespace AutoMovieGeometryCurve {
    * normal qualifications. Malformed global policy, retention flags or
    * coefficient registry addresses throw before the first chunk.
    */
-  export const tessellateBicubicAtlas64 = implementation.tessellateBicubicAtlas64;
+  export function tessellateBicubicAtlas64(
+    input: IAutoMovieBicubicAtlasTessellation64.IInput,
+  ): Generator<
+    IAutoMovieBicubicAtlasTessellation64.IChunk,
+    IAutoMovieBicubicAtlasTessellation64.ISummary,
+    void
+  > {
+    return implementation.tessellateBicubicAtlas64(input);
+  }
 
   /**
    * Stream a conforming open mesh of the local linear physical Hermite field.
@@ -799,9 +840,10 @@ export namespace AutoMovieGeometryCurve {
    * toleranceMm, using maxima of Bernstein second-derivative coefficient norms
    * on each local unit cell. Taylor's formula and barycentric coordinate
    * variances <=1/4 bound the same-parameter affine error of each parameter
-   * triangle in exact arithmetic. Binary64 estimates are not outward-rounded
-   * certificates. This bound concerns the new Hermite field, not source-surface
-   * distance, monotonicity or injectivity. Bottom/top boundary chains are
+   * triangle. The bound is rounded upward and includes the rounding of the
+   * halvings and of the published corners. It concerns the new Hermite field,
+   * not source-surface distance, monotonicity or injectivity, and not the
+   * rounding of the field's own cell controls. Bottom/top boundary chains are
    * zipped and exterior hanging edges subdivided using existing samples only.
    * Identical translated polygons with matching phase samples retain
    * station-parallel face planes; general normal error is unbounded.
@@ -815,5 +857,13 @@ export namespace AutoMovieGeometryCurve {
    * C1 requires same-chart C1 input paths; crease/G1 input does not acquire
    * parametric C1 from station interpolation.
    */
-  export const tessellateLocalHermite64 = implementation.tessellateLocalHermite64;
+  export function tessellateLocalHermite64(
+    input: IAutoMovieLocalHermiteStream64.IInput,
+  ): Generator<
+    IAutoMovieLocalHermiteStream64.IChunk,
+    IAutoMovieLocalHermiteStream64.ISummary,
+    void
+  > {
+    return implementation.tessellateLocalHermite64(input);
+  }
 }

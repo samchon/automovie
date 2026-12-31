@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeExerciseBall } from "../../models/gym/AutoMovieArchetypeExerciseBall";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { EXERCISE_BALL_DRESSES } from "../ball-equipment/EXERCISE_BALL_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -28,7 +28,7 @@ export function declareExerciseBallPart({
   rebound,
   ...traits
 }: AutoMovieArchetypeExerciseBall.IPartParams = {}): IAutoMoviePartAssembly {
-  const radius: IStandingBodies.Measure = M.times(0.5, diameter);
+  const radius: IStandingBodies.Measure = MEASURE.times(0.5, diameter);
   const palm = (turn: IStandingBodies.Turn): IStandingBodies.ISite => ({
     at: [0, radius, 0],
     turn,
@@ -51,7 +51,7 @@ export function declareExerciseBallPart({
         at: [0, diameter, 0],
         surface: { type: "rectangle", width: radius, depth: radius },
       },
-      seat: frontEdgeSeat([0, diameter, M.times(0.5, radius)], radius, radius),
+      seat: frontEdgeSeat([0, diameter, MEASURE.times(0.5, radius)], radius, radius),
     },
     rig: { symmetries: [declareMirrorSymmetry([["leftGrip", "rightGrip"]])] },
   });

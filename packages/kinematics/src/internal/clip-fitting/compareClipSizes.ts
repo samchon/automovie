@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieClipMap,
   IAutoMovieResolvedRig,
@@ -44,9 +44,9 @@ export function compareClipSizes(
     const one = both[i]!;
     for (let j: number = i + 1; j < both.length; ++j) {
       const other = both[j]!;
-      const target: number = V.distance(one.target, other.target);
+      const target: number = AutoMovieGeometryVector3.distance(one.target, other.target);
       if (target <= farthest) continue;
-      const source: number = V.distance(one.source, other.source);
+      const source: number = AutoMovieGeometryVector3.distance(one.source, other.source);
       if (source === 0) continue;
       const scale = clipChainRatio(target, source);
       if (typeof scale === "string") continue;

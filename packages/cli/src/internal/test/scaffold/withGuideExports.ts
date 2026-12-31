@@ -6,7 +6,7 @@ import {
   JsxEmit,
   ModuleKind,
   SymbolFlags,
-  type Symbol as TsSymbol,
+  type Symbol,
 } from "typescript/sync";
 import { parse } from "yaml";
 
@@ -63,7 +63,7 @@ export function withGuideExports(
     try {
       const project = snapshot.getProjects()[0]!;
       const checker = project.checker;
-      const packages = new Map<string, Map<string, TsSymbol>>();
+      const packages = new Map<string, Map<string, Symbol>>();
       for (const [name, file] of entries) {
         const source = project.program.getSourceFile(file);
         const root = source && checker.getSymbolAtLocation(source);

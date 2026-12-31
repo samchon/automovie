@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerRegistry,
@@ -54,7 +54,7 @@ export function prepareClearanceSelections(
     const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
     const faults: (string | null)[] = new Array(stated.length).fill(null);
     const trees: (Float64Array | null)[][] = new Array(stated.length);
-    const cores: (Separation.ISeparationCore | null)[][] = new Array(stated.length);
+    const cores: (AutoMovieGeometrySeparationOperations.ISeparationCore | null)[][] = new Array(stated.length);
     const balls = new Float64Array(4 * stated.length);
     const links: AutoMoviePhysicsClearancePreparing.ILink[] = new Array(stated.length);
     for (let link: number = 0; link < stated.length; ++link) {
@@ -112,7 +112,7 @@ export function prepareClearanceSelections(
       const solids: IAutoMovieRigSolid[] = prior?.solids ?? [];
       links[link] = { ...own, parent: isCarried ? parent : -1, solids };
       const linkTrees: (Float64Array | null)[] = prior?.trees ?? [];
-      const linkCores: (Separation.ISeparationCore | null)[] = prior?.cores ?? [];
+      const linkCores: (AutoMovieGeometrySeparationOperations.ISeparationCore | null)[] = prior?.cores ?? [];
       trees[link] = linkTrees;
       cores[link] = linkCores;
       if (prior) {
@@ -269,11 +269,11 @@ export function prepareClearanceSelections(
       }
     }
 
-    function core(solid: IAutoMovieRigSolid): Separation.ISeparationCore | null {
+    function core(solid: IAutoMovieRigSolid): AutoMovieGeometrySeparationOperations.ISeparationCore | null {
       if (solid.kind === "mesh" || solid.kind === "terrain") return null;
       return solid.kind === "cylinder"
         ? encloseCylinder(solid, CYLINDER_SIDES)
-        : Separation.prepareSeparationCore(solid);
+        : AutoMovieGeometrySeparationOperations.prepareSeparationCore(solid);
     }
   };
 }
@@ -300,7 +300,7 @@ const EMPTY_PREPARED: IPreparedList = {
 
 interface IShape {
   readonly tree: Float64Array | null;
-  readonly core: Separation.ISeparationCore | null;
+  readonly core: AutoMovieGeometrySeparationOperations.ISeparationCore | null;
   /** Row in this request only. Never set on retained shapes. */
   singleton?: number;
 }
@@ -308,7 +308,7 @@ interface IShape {
 interface IPreparedList {
   readonly solids: IAutoMovieRigSolid[];
   readonly trees: (Float64Array | null)[];
-  readonly cores: (Separation.ISeparationCore | null)[];
+  readonly cores: (AutoMovieGeometrySeparationOperations.ISeparationCore | null)[];
   readonly ball: Float64Array;
 }
 

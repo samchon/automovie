@@ -6,14 +6,14 @@ import {
 import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedPose,
-  IAutoMovieRigLink,
+  IAutoMovieResolvedRig,
   IAutoMovieRigMass,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMoviePhysicsContentsWeighing,
-  AutoMoviePhysicsImpact,
+  type AutoMoviePhysicsImpact,
 } from "@automovie/physics";
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
@@ -21,6 +21,7 @@ import { WORLD } from "../frame-moving/WORLD";
 import { frameOfLink } from "../frame-moving/frameOfLink";
 import { velocityOfLink } from "../frame-moving/velocityOfLink";
 import type { ITimed } from "../leg-solving/ITimed";
+import { weighRig } from "../leg-solving/weighRig";
 import type { IImpactBody } from "./IImpactBody";
 
 const AXES: readonly IAutoMovieVector3[] = [
@@ -29,18 +30,11 @@ const AXES: readonly IAutoMovieVector3[] = [
   { x: 0, y: 0, z: 1 },
 ];
 
-/** The axes between two links of a joint have a frame and weigh nothing. */
-const NOTHING: IAutoMovieRigMass = {
-  mass: 0,
-  centre: { x: 0, y: 0, z: 0 },
-  moments: { x: 0, y: 0, z: 0 },
-  products: { x: 0, y: 0, z: 0 },
-};
-
 /**
  * Write a body as an impact takes it: its masses, its speeds and what its joints let move.
  *
- * A vessel weighs what it holds in the pose just before the impact.
+ * A vessel weighs what it holds in the pose just before the impact. A link without a stated mass
+ * weighs what `weighRig` assumes, and `assumed` tells it where the impact can move that link.
  *
  * A coordinate without a room, one that follows others, one that is firm, and one whose subtree
  * carries no mass or inertia keep their rates. One that stands at an end of its range moves only
@@ -86,20 +80,11 @@ export function impactBody(
     z: list[at + 2 * step]!,
   });
 
-  const declarations = new Map<string, IAutoMovieRigLink>();
-  for (const link of rig.rig.links) {
-    const { id } = link;
-    if (!declarations.has(id)) declarations.set(id, link);
-  }
+  const weighed: ReturnType<typeof weighRig> = weighRig(passes, rig);
   const masses: readonly IAutoMovieRigMass[] = AutoMoviePhysicsContentsWeighing.weigh(
     {
       rig,
-      masses: rig.links.map(({ id }) => {
-        const declared = declarations.get(id);
-        return declared === undefined
-          ? NOTHING
-          : AutoMoviePhysicsImpact.weigh(declared);
-      }),
+      masses: weighed.masses,
       read: (coordinate) => pose.values[coordinate]!,
     },
   );
@@ -193,8 +178,35 @@ export function impactBody(
         links,
         freedoms,
       },
+      assumed: rig.mass === null
+        ? assumedIn(rig, fixed ? freedoms : null, weighed.findings).map((
+            finding,
+          ) => ({ ...finding, segments: ["bodies", one.body] }))
+        : [],
     },
   };
+}
+
+/**
+ * Keep the assumed masses that count in an impact: with a fixed root, only those of links that a
+ * free joint carries.
+ *
+ * @param freedoms Those of a fixed root, or `null` when the root answers and moves every link.
+ */
+function assumedIn(
+  { rig, links }: IAutoMovieResolvedRig,
+  freedoms: readonly AutoMoviePhysicsImpact.IFreedom[] | null,
+  findings: ReturnType<typeof weighRig>["findings"],
+): ReturnType<typeof weighRig>["findings"] {
+  if (freedoms === null || findings.length === 0) return findings;
+  const free = freedoms.filter(({ state }) => state !== "stiff");
+  const carried: ReadonlySet<string> = new Set(
+    links.flatMap(({ id }, link) =>
+      free.some((one) => one.link <= link && link <= one.last) ? [id] : []),
+  );
+  // A finding on a link names it by its number in the declaration.
+  return findings.filter(({ segments: [, number] }) =>
+    typeof number === "number" && carried.has(rig.links[number]!.id));
 }
 
 /** An inertia in the axes of a link, seen in those of the world: xx, yy, zz, yz, zx, xy. */

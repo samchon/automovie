@@ -24,9 +24,11 @@ export function meshHumanShape(
   accuracy: number = HUMAN_SKIN_ACCURACY,
 ) {
   const separate = pairedMaterial(assembly);
-  if (!finish) return separate ? meshHumanSurface(assembly, sketches) : buildHumanSurface(assembly, sketches, undefined, accuracy);
+  if (!finish) return separate
+    ? meshHumanSurface(assembly, sketches, undefined, "all", accuracy)
+    : buildHumanSurface(assembly, sketches, undefined, accuracy);
   let clearance: inspectHumanSeal.Measure | undefined;
-  const surface = separate ? meshHumanSurface(assembly, sketches, "deferNormals")
+  const surface = separate ? meshHumanSurface(assembly, sketches, "deferNormals", "all", accuracy)
     : buildHumanSurface(assembly, sketches, "deferNormals", accuracy, undefined, (inspect) => { clearance = inspect; });
   const notes = [...surface.notes];
   let stage = "seal";

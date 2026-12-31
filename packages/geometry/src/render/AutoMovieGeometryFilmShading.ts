@@ -7,13 +7,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { irradianceGrid as irradianceGridInternal } from "../internal/film-shading/irradianceGrid";
-import { irradianceOf as irradianceOfInternal } from "../internal/film-shading/irradianceOf";
-import { prepareIrradianceProjection as prepareProjection } from "../internal/film-shading/prepareIrradianceProjection";
-import { projectIrradianceProbe as projectIrradianceProbeInternal } from "../internal/film-shading/projectIrradianceProbe";
-import { sampleIrradianceVolume as sampleIrradianceVolumeInternal } from "../internal/film-shading/sampleIrradianceVolume";
-import { sliceVisibility as sliceVisibilityInternal } from "../internal/film-shading/sliceVisibility";
-import { sphericalBasis as sphericalBasisInternal } from "../internal/film-shading/sphericalBasis";
+import { irradianceGrid } from "../internal/film-shading/irradianceGrid";
+import { irradianceOf } from "../internal/film-shading/irradianceOf";
+import * as prepareIrradianceProjectionModule from "../internal/film-shading/prepareIrradianceProjection";
+import { projectIrradianceProbe } from "../internal/film-shading/projectIrradianceProbe";
+import { sampleIrradianceVolume } from "../internal/film-shading/sampleIrradianceVolume";
+import { sliceVisibility } from "../internal/film-shading/sliceVisibility";
+import { sphericalBasis } from "../internal/film-shading/sphericalBasis";
 
 /** Headless probe measurements and reference integrals for film shading. */
 export namespace AutoMovieGeometryFilmShading {
@@ -40,7 +40,7 @@ export namespace AutoMovieGeometryFilmShading {
     probes: IAutoMovieFilmShading.IProbes,
     maxPositions: number = Infinity,
   ): IIrradianceGrid {
-    return irradianceGridInternal(probes, maxPositions);
+    return irradianceGrid(probes, maxPositions);
   }
 
   /** An irradiance volume's grid and its probe positions. */
@@ -70,7 +70,7 @@ export namespace AutoMovieGeometryFilmShading {
     probe: Pick<IAutoMovieIrradianceProbe, "coefficients">,
     normal: IAutoMovieVector3,
   ): [number, number, number] {
-    return irradianceOfInternal(probe, normal);
+    return irradianceOf(probe, normal);
   }
 
   /**
@@ -104,7 +104,7 @@ export namespace AutoMovieGeometryFilmShading {
     low: number,
     high: number,
   ): number {
-    return sliceVisibilityInternal(normal, length, low, high);
+    return sliceVisibility(normal, length, low, high);
   }
 
   /**
@@ -122,7 +122,7 @@ export namespace AutoMovieGeometryFilmShading {
     y: number,
     z: number,
   ): number[] {
-    return sphericalBasisInternal(x, y, z);
+    return sphericalBasis(x, y, z);
   }
 
   /**
@@ -153,7 +153,7 @@ export namespace AutoMovieGeometryFilmShading {
   export function projectAutoMovieIrradianceProbe(
     props: IAutoMovieProjectIrradianceProbe.IProps,
   ): IAutoMovieIrradianceProbe {
-    return projectIrradianceProbeInternal(props);
+    return projectIrradianceProbe(props);
   }
 
   /** World axes of a square cube face, in readback order. */
@@ -184,7 +184,7 @@ export namespace AutoMovieGeometryFilmShading {
     size: number,
     frames: readonly IProbeFrame[],
   ): (faces: readonly IProbePixels[]) => IAutoMovieIrradianceProbe {
-    return prepareProjection(size, frames);
+    return prepareIrradianceProjectionModule.prepareIrradianceProjection(size, frames);
   }
 
   /**
@@ -206,6 +206,6 @@ export namespace AutoMovieGeometryFilmShading {
   export function sampleAutoMovieIrradianceVolume(
     props: IAutoMovieSampleIrradianceVolume.IProps,
   ): [number, number, number] {
-    return sampleIrradianceVolumeInternal(props);
+    return sampleIrradianceVolume(props);
   }
 }

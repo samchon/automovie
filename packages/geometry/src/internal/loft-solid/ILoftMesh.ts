@@ -1,4 +1,5 @@
 import type { ILoftContourAccounting } from "./ILoftContourAccounting";
+import type { ILoftFaceBound } from "./ILoftFaceBound";
 
 /** Closed triangle mesh of a composition. */
 export interface ILoftMesh {
@@ -32,6 +33,8 @@ export interface ILoftMesh {
     readonly count: number;
     readonly at: readonly [number, number, number] | null;
   };
+  /** Distance of the faces from the surface, where the caller states a tolerance for it. */
+  readonly faces?: ILoftFaceBound;
   /** General clear-run bypass and restart accounting from the contour pass. */
   readonly contour?: ILoftContourAccounting;
 }

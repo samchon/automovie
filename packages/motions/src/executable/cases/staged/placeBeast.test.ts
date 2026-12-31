@@ -1,10 +1,10 @@
 import {
-  AutoMovieArchetypeCrab as Crab,
-  AutoMovieArchetypeFrog as Frog,
-  AutoMovieArchetypeJellyfish as Jellyfish,
-  AutoMovieArchetypeMyriapod as Myriapod,
-  AutoMovieArchetypeSpider as Spider,
-  AutoMovieArchetypeSquid as Squid,
+  AutoMovieArchetypeCrab,
+  AutoMovieArchetypeFrog,
+  AutoMovieArchetypeJellyfish,
+  AutoMovieArchetypeMyriapod,
+  AutoMovieArchetypeSpider,
+  AutoMovieArchetypeSquid,
 } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
@@ -16,15 +16,15 @@ import { placeBeast } from "./placeBeast";
 import { requireFixture } from "./places/requireFixture";
 
 for (const [kind, size, mass, specimen] of [
-  ["crab", 0.15, 0.35, () => Crab.part({ width: 0.15, massKg: 0.35 })],
-  ["frog", 0.09, 0.06, () => Frog.part({ length: 0.09, massKg: 0.06 })],
-  ["spider", 0.06, 0.03, () => Spider.part({ length: 0.06, massKg: 0.03 })],
-  ["myriapod", 0.18, 0.02, () => Myriapod.part({ length: 0.18, massKg: 0.02 })],
-  ["squid", 0.25, 0.45, () => Squid.part({
+  ["crab", 0.15, 0.35, () => AutoMovieArchetypeCrab.part({ width: 0.15, massKg: 0.35 })],
+  ["frog", 0.09, 0.06, () => AutoMovieArchetypeFrog.part({ length: 0.09, massKg: 0.06 })],
+  ["spider", 0.06, 0.03, () => AutoMovieArchetypeSpider.part({ length: 0.06, massKg: 0.03 })],
+  ["myriapod", 0.18, 0.02, () => AutoMovieArchetypeMyriapod.part({ length: 0.18, massKg: 0.02 })],
+  ["squid", 0.25, 0.45, () => AutoMovieArchetypeSquid.part({
     mantleLength: 0.25, mantleDiameter: 0.07, finSpan: 0.16,
     armLength: 0.1, tentacleLength: 0.2, massKg: 0.45,
   })],
-  ["jellyfish", 0.24, 0.5, () => Jellyfish.part({
+  ["jellyfish", 0.24, 0.5, () => AutoMovieArchetypeJellyfish.part({
     bellDiameter: 0.24, bellHeight: 0.1, bellWall: 0.012, tentacleLength: 0.3, massKg: 0.5,
   })],
 ] as const)

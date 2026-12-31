@@ -21,7 +21,7 @@ export function fewerRows(
     const start: IBentPart.IRow = rows[fromIdx]!;
     const end: IBentPart.IRow = rows[toIdx]!;
     const span: number = end.leader - start.leader;
-    if (!(span > 0)) return false;
+    if (span <= 0) return false;
     const df: number = end.follower - start.follower;
     for (let j: number = fromIdx + 1; j < toIdx; ++j) {
       const mid: IBentPart.IRow = rows[j]!;
@@ -38,11 +38,11 @@ export function fewerRows(
     const prev: IBentPart.IRow = rows[k - 1]!;
     const dx: number = curr.leader - anchor.leader;
     const monotone: boolean = curr.leader > prev.leader && dx > 0;
-    const slope: number = monotone ? (curr.follower - anchor.follower) / dx : NaN;
+    const rise: number = curr.follower - anchor.follower;
     const validEndpoint: boolean =
       monotone &&
-      slope >= slopeLo &&
-      slope <= slopeHi &&
+      rise / dx >= slopeLo &&
+      rise / dx <= slopeHi &&
       (k === anchorIdx + 1 || chordFitsAll(anchorIdx, k));
     if (!validEndpoint) {
       if (k - 1 > anchorIdx) {

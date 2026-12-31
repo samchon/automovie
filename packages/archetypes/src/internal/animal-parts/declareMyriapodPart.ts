@@ -6,13 +6,15 @@ import type {
 import type { AutoMovieArchetypeMyriapod } from "../../models/animals/wildlife/AutoMovieArchetypeMyriapod";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { sum } from "../authored-measures/sum";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { scaled } from "../authored-measures/scaled";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { MYRIAPOD_COLORS } from "../myriapod-geometry/MYRIAPOD_COLORS";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBlock } from "../../primitives/shapes/AutoMovieArchetypeBlock";
+import { AutoMovieArchetypeTurned } from "../../primitives/shapes/AutoMovieArchetypeTurned";
 import type { PartMeasure } from "./PartMeasure";
 import { declareLimbChainPart } from "./declareLimbChainPart";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
@@ -42,62 +44,73 @@ export function declareMyriapodPart(
 
   const standH = scaled(0.9, segLen);
   const hip = scaled(-0.2, radius);
-  const ground = A.frame({
+  const ground = AutoMovieArchetypePart.frame({
     base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
   });
 
-  const head = A.leaf({
-    element: {
-      shape: { type: "box", width: scaled(2, radius), height: scaled(1.2, radius), depth: segLen },
+  const headBlock = AutoMovieArchetypeBlock.part({
+    width: scaled(2, radius),
+    height: scaled(1.2, radius),
+    depth: segLen,
+    matter: {
       material,
       color: MYRIAPOD_COLORS.body,
-      weight: { type: "allocated", share: M.over(1, segments) },
+      weight: { type: "allocated", share: MEASURE.over(1, segments) },
     },
+    drawing: input.drawing ?? APPARATUS_DRESSES.sheetY,
+  });
+  const head: IAutoMoviePartLeaf = {
+    ...headBlock,
     ports: {
       front: partPort([0, 0, scaled(0.5, segLen)], "base", PART_FRAMES.IDENTITY),
       back: partPort([0, 0, scaled(-0.5, segLen)], "support", PART_FRAMES.IDENTITY),
       leftFeelerRoot: partPort([scaled(0.5, radius), 0, scaled(0.5, segLen)], "support", PART_FRAMES.IDENTITY),
       rightFeelerRoot: partPort([scaled(-0.5, radius), 0, scaled(0.5, segLen)], "support", PART_FRAMES.IDENTITY),
     },
-    drawing: input.drawing ?? APPARATUS_DRESSES.sheetY,
-  });
+  };
 
-  const makeFeeler = (): IAutoMoviePartLeaf =>
-    A.leaf({
-      element: {
-        shape: {
-          type: "tube",
-          stations: [
-            { y: 0, outer: scaled(0.6, legR), inner: 0 },
-            { y: scaled(1.4, segLen), outer: scaled(0.25, legR), inner: 0 },
-          ],
-        },
+  const makeFeeler = (): IAutoMoviePartLeaf => {
+    const turned = AutoMovieArchetypeTurned.solid({
+      stations: [
+        { y: 0, radius: scaled(0.6, legR) },
+        { y: scaled(1.4, segLen), radius: scaled(0.25, legR) },
+      ],
+      matter: {
         material,
         color: MYRIAPOD_COLORS.limbs,
         weight: { type: "allocated", share: 0.005 },
       },
+    });
+    return {
+      ...turned,
       ports: {
         root: partPort([0, 0, 0], "base", PART_FRAMES.Y_TO_NEG_Z),
         tip: partPort([0, scaled(1.4, segLen), 0], "support", PART_FRAMES.IDENTITY),
       },
-    });
+    };
+  };
 
   // Reusable legged body segment repeated with explicit keys for keyed edits.
-  const segBody = A.leaf({
-    element: {
-      shape: { type: "box", width: scaled(2, radius), height: scaled(1.1, radius), depth: segLen },
+  const segBlock = AutoMovieArchetypeBlock.part({
+    width: scaled(2, radius),
+    height: scaled(1.1, radius),
+    depth: segLen,
+    matter: {
       material,
       color: MYRIAPOD_COLORS.body,
-      weight: { type: "allocated", share: M.over(0.8, segments) },
+      weight: { type: "allocated", share: MEASURE.over(0.8, segments) },
     },
+    drawing: APPARATUS_DRESSES.sheetY,
+  });
+  const segBody: IAutoMoviePartLeaf = {
+    ...segBlock,
     ports: {
       front: partPort([0, 0, scaled(0.5, segLen)], "base", PART_FRAMES.IDENTITY),
       back: partPort([0, 0, scaled(-0.5, segLen)], "support", PART_FRAMES.IDENTITY),
       leftLegRoot: partPort([radius, hip, 0], "support", PART_FRAMES.IDENTITY),
       rightLegRoot: partPort([scaled(-1, radius), hip, 0], "support", PART_FRAMES.IDENTITY),
     },
-    drawing: APPARATUS_DRESSES.sheetY,
-  });
+  };
 
   const leftLeg = declareLimbChainPart({
     height: sum(standH, hip),
@@ -107,12 +120,12 @@ export function declareMyriapodPart(
       {
         key: "hip", jointName: "leftJoint1", length: legLen,
         drop: scaled(0.24, segLen), toward: "left",
-        radius: legR, range: [-45, 45], share: M.over(0.04, segments),
+        radius: legR, range: [-45, 45], share: MEASURE.over(0.04, segments),
       },
       {
         key: "knee", jointName: "leftJoint2", length: legLen,
         drop: "ground", toward: "left",
-        radius: scaled(0.7, legR), range: [-80, 20], share: M.over(0.04, segments),
+        radius: scaled(0.7, legR), range: [-80, 20], share: MEASURE.over(0.04, segments),
       },
     ],
   });
@@ -124,62 +137,62 @@ export function declareMyriapodPart(
       {
         key: "hip", jointName: "rightJoint1", length: legLen,
         drop: scaled(0.24, segLen), toward: "right",
-        radius: legR, range: [-45, 45], share: M.over(0.04, segments),
+        radius: legR, range: [-45, 45], share: MEASURE.over(0.04, segments),
       },
       {
         key: "knee", jointName: "rightJoint2", length: legLen,
         drop: "ground", toward: "right",
-        radius: scaled(0.7, legR), range: [-80, 20], share: M.over(0.04, segments),
+        radius: scaled(0.7, legR), range: [-80, 20], share: MEASURE.over(0.04, segments),
       },
     ],
   });
 
-  const segmentUnit: IAutoMoviePartAssembly = A.assemble({
+  const segmentUnit: IAutoMoviePartAssembly = AutoMovieArchetypePart.assemble({
     base: "body",
     uses: {
-      body: A.use(segBody),
-      leftLeg: A.use(leftLeg),
-      rightLeg: A.use(rightLeg),
+      body: AutoMovieArchetypePart.use(segBody),
+      leftLeg: AutoMovieArchetypePart.use(leftLeg),
+      rightLeg: AutoMovieArchetypePart.use(rightLeg),
     },
     joins: {
-      leftLegMount: A.fixed(A.ref("body", "leftLegRoot"), A.ref("leftLeg", "base")),
-      rightLegMount: A.fixed(A.ref("body", "rightLegRoot"), A.ref("rightLeg", "base")),
+      leftLegMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "leftLegRoot"), AutoMovieArchetypePart.ref("leftLeg", "base")),
+      rightLegMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "rightLegRoot"), AutoMovieArchetypePart.ref("rightLeg", "base")),
     },
     ports: {
-      leftFoot: A.ref("leftLeg", "tip"),
-      rightFoot: A.ref("rightLeg", "tip"),
-      front: A.ref("body", "front"),
-      back: A.ref("body", "back"),
+      leftFoot: AutoMovieArchetypePart.ref("leftLeg", "tip"),
+      rightFoot: AutoMovieArchetypePart.ref("rightLeg", "tip"),
+      front: AutoMovieArchetypePart.ref("body", "front"),
+      back: AutoMovieArchetypePart.ref("body", "back"),
     },
     controls: {
-      leftJoint1: A.ref("leftLeg", "leftJoint1"),
-      leftJoint2: A.ref("leftLeg", "leftJoint2"),
-      rightJoint1: A.ref("rightLeg", "rightJoint1"),
-      rightJoint2: A.ref("rightLeg", "rightJoint2"),
+      leftJoint1: AutoMovieArchetypePart.ref("leftLeg", "leftJoint1"),
+      leftJoint2: AutoMovieArchetypePart.ref("leftLeg", "leftJoint2"),
+      rightJoint1: AutoMovieArchetypePart.ref("rightLeg", "rightJoint1"),
+      rightJoint2: AutoMovieArchetypePart.ref("rightLeg", "rightJoint2"),
     },
     sites: {
-      leftFoot: A.ref("leftLeg", "foot"),
-      rightFoot: A.ref("rightLeg", "foot"),
+      leftFoot: AutoMovieArchetypePart.ref("leftLeg", "foot"),
+      rightFoot: AutoMovieArchetypePart.ref("rightLeg", "foot"),
     },
   });
 
   const key = "seg-{segment}";
   const joint = "segment{segment}";
   const feet = {
-    "leftFoot{segment}": A.ref("segments", "leftFoot", key),
-    "rightFoot{segment}": A.ref("segments", "rightFoot", key),
+    "leftFoot{segment}": AutoMovieArchetypePart.ref("segments", "leftFoot", key),
+    "rightFoot{segment}": AutoMovieArchetypePart.ref("segments", "rightFoot", key),
   };
   const mirror = declareMirrorSymmetry([
     ["leftFoot{segment}", "rightFoot{segment}"],
     ["leftJoint1Segment{segment}", "rightJoint1Segment{segment}"],
     ["leftJoint2Segment{segment}", "rightJoint2Segment{segment}"],
   ], [joint]);
-  const front = A.ref("segments", "front", key);
+  const front = AutoMovieArchetypePart.ref("segments", "front", key);
 
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "ground",
-    uses: { ground: A.use(ground) },
-    ports: { base: A.ref("ground", "base") },
+    uses: { ground: AutoMovieArchetypePart.use(ground) },
+    ports: { base: AutoMovieArchetypePart.ref("ground", "base") },
     joins: {},
     groups: [{
       count, index: "segment", first: 2, extra: -1,
@@ -187,16 +200,16 @@ export function declareMyriapodPart(
         totalKg: massKg,
         childPorts: { ground: { headMount: partPort([0, standH, 0], "support") } },
         uses: {
-          head: A.use(head),
-          leftFeeler: A.use(makeFeeler()),
-          rightFeeler: A.use(makeFeeler()),
-          segments: A.repeat(A.use(segmentUnit), []),
+          head: AutoMovieArchetypePart.use(head),
+          leftFeeler: AutoMovieArchetypePart.use(makeFeeler()),
+          rightFeeler: AutoMovieArchetypePart.use(makeFeeler()),
+          segments: AutoMovieArchetypePart.repeat(AutoMovieArchetypePart.use(segmentUnit), []),
         },
         joins: {
-          headMount: A.fixed(A.ref("ground", "headMount"), A.ref("head", "front")),
-          leftFeelerJoint1: A.hinge(A.ref("head", "leftFeelerRoot"), A.ref("leftFeeler", "root"), [-60, 60]),
-          rightFeelerJoint1: A.hinge(A.ref("head", "rightFeelerRoot"), A.ref("rightFeeler", "root"), [-60, 60]),
-          [joint]: A.hinge(A.ref("head", "back"), front, [negBend, bend]),
+          headMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("ground", "headMount"), AutoMovieArchetypePart.ref("head", "front")),
+          leftFeelerJoint1: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("head", "leftFeelerRoot"), AutoMovieArchetypePart.ref("leftFeeler", "root"), [-60, 60]),
+          rightFeelerJoint1: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("head", "rightFeelerRoot"), AutoMovieArchetypePart.ref("rightFeeler", "root"), [-60, 60]),
+          [joint]: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("head", "back"), front, [negBend, bend]),
         },
         controls: {
           leftFeelerJoint1: { joint: "leftFeelerJoint1" },
@@ -204,8 +217,8 @@ export function declareMyriapodPart(
           [joint]: { joint },
         },
         ports: {
-          leftFeelerTip: A.ref("leftFeeler", "tip"),
-          rightFeelerTip: A.ref("rightFeeler", "tip"),
+          leftFeelerTip: AutoMovieArchetypePart.ref("leftFeeler", "tip"),
+          rightFeelerTip: AutoMovieArchetypePart.ref("rightFeeler", "tip"),
         },
         rig: {
           symmetries: [declareMirrorSymmetry(
@@ -215,23 +228,23 @@ export function declareMyriapodPart(
       },
       afterFirst: {
         joins: {
-          [joint]: A.hinge(A.ref("segments", "back", "seg-{segment.previous}"), front, [negBend, bend]),
+          [joint]: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("segments", "back", "seg-{segment.previous}"), front, [negBend, bend]),
         },
         controls: { [joint]: { joint } },
       },
       each: {
         copies: { segments: [{ key }] },
         controls: {
-          "leftJoint1Segment{segment}": A.ref("segments", "leftJoint1", key),
-          "leftJoint2Segment{segment}": A.ref("segments", "leftJoint2", key),
-          "rightJoint1Segment{segment}": A.ref("segments", "rightJoint1", key),
-          "rightJoint2Segment{segment}": A.ref("segments", "rightJoint2", key),
+          "leftJoint1Segment{segment}": AutoMovieArchetypePart.ref("segments", "leftJoint1", key),
+          "leftJoint2Segment{segment}": AutoMovieArchetypePart.ref("segments", "leftJoint2", key),
+          "rightJoint1Segment{segment}": AutoMovieArchetypePart.ref("segments", "rightJoint1", key),
+          "rightJoint2Segment{segment}": AutoMovieArchetypePart.ref("segments", "rightJoint2", key),
         },
         ports: feet,
         sites: feet,
         symmetries: { mirror: { parts: mirror.parts, values: mirror.values } },
       },
-      atLast: { ports: { tail: A.ref("segments", "back", key) } },
+      atLast: { ports: { tail: AutoMovieArchetypePart.ref("segments", "back", key) } },
     }],
   });
 }

@@ -8,10 +8,10 @@ import { openPartFixture } from "../../../internal/test/archetypes/openPartFixtu
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeCar as Car } from "./AutoMovieArchetypeCar";
+import { AutoMovieArchetypeCar } from "./AutoMovieArchetypeCar";
 
 test("car model selection rejects a saloon catalogue row on a van", () => {
-  refusePart(Car.part({ kind: "van", model: "corolla" }), /model|corolla/);
+  refusePart(AutoMovieArchetypeCar.part({ kind: "van", model: "corolla" }), /model|corolla/);
 });
 
 test("car finishes reach their named components without bleeding between materials", () => {
@@ -20,7 +20,7 @@ test("car finishes reach their named components without bleeding between materia
     engine: "#f29624", metal: "#bbbbc4", trim: "#464a56", column: "#312d3f", buckleButtons: "#fd5414",
   };
   const fixture = openPartFixture({
-    painted: Car.part({
+    painted: AutoMovieArchetypeCar.part({
       colors, cockpit: { transmission: "manual", start: "key", parkingBrake: "lever" },
     }),
   });
@@ -55,17 +55,17 @@ test("car finishes reach their named components without bleeding between materia
 
 test("car roof, seats, bonnet and lamps take independent build dimensions", () => {
   const build = {
-    sheet: { ...Car.BUILD.sheet, roof: 0.06, floor: 0.09, pane: 0.007, wall: 0.08 },
-    seat: { ...Car.BUILD.seat, width: 0.46, depth: 0.52, cushion: 0.14, backHeight: 0.65, backDepth: 0.08 },
-    bonnet: { ...Car.BUILD.bonnet, lid: 0.025, inset: 0.04 },
-    boot: { ...Car.BUILD.boot, sedanLid: 0.035, hatchLid: 0.045, inset: 0.03 },
-    lamps: { ...Car.BUILD.lamps, head: { width: 0.24, height: 0.5 }, front: 0.06, margin: 0.04, proud: 0.008 },
+    sheet: { ...AutoMovieArchetypeCar.BUILD.sheet, roof: 0.06, floor: 0.09, pane: 0.007, wall: 0.08 },
+    seat: { ...AutoMovieArchetypeCar.BUILD.seat, width: 0.46, depth: 0.52, cushion: 0.14, backHeight: 0.65, backDepth: 0.08 },
+    bonnet: { ...AutoMovieArchetypeCar.BUILD.bonnet, lid: 0.025, inset: 0.04 },
+    boot: { ...AutoMovieArchetypeCar.BUILD.boot, sedanLid: 0.035, hatchLid: 0.045, inset: 0.03 },
+    lamps: { ...AutoMovieArchetypeCar.BUILD.lamps, head: { width: 0.24, height: 0.5 }, front: 0.06, margin: 0.04, proud: 0.008 },
   };
   const sizes = {
     build, width: 1.8, height: 1.5, floorHeight: 0.3, beltHeight: 1, bonnetDrop: 0.1, bumperTop: 0.5,
     wheelbase: 2.8, length: 4.6, frontOverhang: 0.9, doorAxle: 0.6,
   };
-  const fixture = openPartFixture({ sedan: Car.part(sizes), hatch: Car.part({ ...sizes, kind: "hatchback" }) });
+  const fixture = openPartFixture({ sedan: AutoMovieArchetypeCar.part(sizes), hatch: AutoMovieArchetypeCar.part({ ...sizes, kind: "hatchback" }) });
   try {
     const scene = requireArchetypeFixture(fixture.compiler.parts.appearance("sedan"));
     const bounds = (key: string) => AutoMovieGeometryModel.restExtent(
@@ -95,8 +95,8 @@ test("car roof, seats, bonnet and lamps take independent build dimensions", () =
 });
 
 test("car cargo doors and tailgate stop at the angles of their separate fittings", () => {
-  const build = { opening: { cargoDoors: 120, tailgate: 60 }, sheet: { ...Car.BUILD.sheet, wall: 0.1 } };
-  readPart(Car.part({ build, kind: "pickup", bedDepth: 0.5 }), (truck) => {
+  const build = { opening: { cargoDoors: 120, tailgate: 60 }, sheet: { ...AutoMovieArchetypeCar.BUILD.sheet, wall: 0.1 } };
+  readPart(AutoMovieArchetypeCar.part({ build, kind: "pickup", bedDepth: 0.5 }), (truck) => {
     for (const tailgate of [0, 30, 60]) {
       const angle = tailgate * Math.PI / 180;
       truck.shifts("tailgateGrip", { tailgateRelease: 1, tailgate },
@@ -105,7 +105,7 @@ test("car cargo doors and tailgate stop at the angles of their separate fittings
     truck.refuses({ tailgateRelease: 1, tailgate: 60.1 });
     truck.omits("cargoLeftDoor", "cargoRightDoor");
   });
-  readPart(Car.part({ build, kind: "van", width: 2, drive: "right" }), (van) => {
+  readPart(AutoMovieArchetypeCar.part({ build, kind: "van", width: 2, drive: "right" }), (van) => {
     for (const [door, sign] of [["cargoLeftDoor", 1], ["cargoRightDoor", -1]] as const) {
       const release = door + "Release";
       for (const turn of [0, 60, 120]) {

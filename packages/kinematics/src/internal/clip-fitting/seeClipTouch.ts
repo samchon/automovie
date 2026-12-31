@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { IClipFrame } from "./IClipFrame";
@@ -10,7 +10,7 @@ export function seeClipTouch(
   { point, support }: IClipTouch,
   frame: IClipFrame,
 ): IAutoMovieRigidTransform {
-  return Rigid.prepareRelative(placeClipSpot(frame, support))(
+  return AutoMovieGeometryRigidTransform.prepareRelative(placeClipSpot(frame, support))(
     placeClipSpot(frame, point),
   );
 }

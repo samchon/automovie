@@ -4,12 +4,12 @@ import * as THREE from "three";
 
 import { vertexColourMesh } from "../test/render/vertexColourMesh";
 import { vertexColourModel } from "../test/render/vertexColourModel";
-import { flattenInstancedModel as prepareInstancedModel } from "./flattenInstancedModel";
+import * as flattenInstancedModelModule from "./flattenInstancedModel";
 
 function flattenInstancedModel(
-  ...inputs: Parameters<typeof prepareInstancedModel>
-): NonNullable<ReturnType<typeof prepareInstancedModel>["value"]> {
-  const result: ReturnType<typeof prepareInstancedModel> = prepareInstancedModel(...inputs);
+  ...inputs: Parameters<typeof flattenInstancedModelModule.flattenInstancedModel>
+): NonNullable<ReturnType<typeof flattenInstancedModelModule.flattenInstancedModel>["value"]> {
+  const result: ReturnType<typeof flattenInstancedModelModule.flattenInstancedModel> = flattenInstancedModelModule.flattenInstancedModel(...inputs);
   assert.ok(result.success);
   return result.value;
 }

@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryQuaternion,
   AutoMovieGeometrySkinning,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -178,11 +178,11 @@ export function createHumanContactBakeEvaluator(
       return null;
     }
     const restBone: IAutoMovieResolvedBone = rest[boneIdx]!;
-    const jointWorldRot: IAutoMovieQuaternion = Q.multiply(
+    const jointWorldRot: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
       rest[parentIdx]!.worldRotation,
       joint.frame.rotation,
     );
-    const worldAxis: IAutoMovieVector3 = Q.rotateVector(jointWorldRot, {
+    const worldAxis: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(jointWorldRot, {
       x: dir.x / dirLen,
       y: dir.y / dirLen,
       z: dir.z / dirLen,
@@ -281,7 +281,7 @@ export function createHumanContactBakeEvaluator(
         const parent = parents.get(child);
         if (parent === undefined || parent === null || !moving.has(parent)) continue;
         const at = find(rest, parent).worldPosition;
-        const way = V.distance([position.x, position.y, position.z], [at.x, at.y, at.z]);
+        const way = AutoMovieGeometrySolidVector.distance([position.x, position.y, position.z], [at.x, at.y, at.z]);
         if (way > (farthest.get(parent)?.way ?? 0)) farthest.set(parent, { way, position });
       }
       indexed = true;

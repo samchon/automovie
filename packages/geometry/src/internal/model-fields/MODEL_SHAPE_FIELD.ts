@@ -75,6 +75,7 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
     cone: ROUND,
     strut: {
       type: MODEL_PLACE.fixed,
+      surfaceEnds: { fields: { from: MODEL_PLACE.part, to: MODEL_PLACE.part } },
       radius: {
         number: "m",
         fields: {
@@ -176,6 +177,8 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
     },
     path: {
       type: MODEL_PLACE.fixed,
+      surfaceEnds: { fields: { from: MODEL_PLACE.part, to: MODEL_PLACE.part } },
+      bendRadius: MODEL_PLACE.metres,
       helix: {
         fields: {
           start: MODEL_PLACE.degrees,
@@ -324,6 +327,7 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
     },
     loft: {
       type: MODEL_PLACE.fixed,
+      floorThickness: MODEL_PLACE.metres,
       order: MODEL_LOFT_ORDER_FIELD,
       outer: { list: LOFT_SECTION },
       curves: {
@@ -407,6 +411,7 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
       },
       bend: MODEL_PLACE.degrees,
       cup: { number: "1/m" },
+      fuller: { fields: { width: MODEL_PLACE.ratio, depth: MODEL_PLACE.metres } },
       twist: MODEL_PLACE.degrees,
       crossed: MODEL_PLACE.fixed,
       rows: MODEL_PLACE.ratio,

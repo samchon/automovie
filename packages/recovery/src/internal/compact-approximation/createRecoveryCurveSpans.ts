@@ -36,6 +36,14 @@ export function createRecoveryCurveSpans(
     undefined,
   );
   const n: number = degree === undefined ? 5 : Math.max(1, degree);
+  // The binomial rows up to the most derivatives that one end of an interval gives.
+  const binomials: number[][] = Array.from(
+    { length: Math.ceil((n + 1) / 2) },
+    (_: unknown, k: number): number[] =>
+      Array.from({ length: k + 1 }, (_: unknown, j: number): number =>
+        AutoMovieGeometryBernsteinAlgebra64.choose(k, j),
+      ),
+  );
 
   /** The interval that contains `t`; at a support, the one that starts there. */
   function find(t: number): number {
@@ -77,10 +85,7 @@ export function createRecoveryCurveSpans(
       }
       for (let k: number = 0; k < count; k++)
         for (let j: number = 0; j <= k; j++) {
-          const choose: number = AutoMovieGeometryBernsteinAlgebra64.choose(
-            k,
-            j,
-          );
+          const choose: number = binomials[k]![j]!;
           for (const axis of [0, 1] as const) {
             const place: number = side === "right" ? k : n - k;
             nets[axis][place] =

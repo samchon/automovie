@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
@@ -8,7 +8,7 @@ import type {
   IAutoMovieResolvedFrameDerived,
   IAutoMovieRigMass,
   IAutoMovieStagingResult,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
@@ -94,6 +94,7 @@ export function placeRelationSide(
                     second,
                     side,
                   ),
+                  source.weigh?.(staging.bodies[body]!.rig).masses,
                 ),
               ),
             }
@@ -136,6 +137,7 @@ export function placeRelationSide(
       {
         staging, schedule, pieces: from.value, phase: Math.max(0, phase),
         ...(source.tolerance && { tolerance: source.tolerance }),
+        ...(source.weigh && { weigh: source.weigh }),
         ...(!held && source.placingAt && { placingAt: source.placingAt }),
         ...(!held && source.firstOf && { firstOf: source.firstOf }),
       },
@@ -208,20 +210,20 @@ function findCentre(
   const shares: readonly number[] = masses.map((one) => (mass > 0
     ? one.mass / mass
     : 1 / masses.length));
-  const mean = (of: (link: number) => Vector): Vector => shares.reduce(
-    (sum, share, link) => V.addScaled(sum, of(link), share),
+  const mean = (of: (link: number) => IAutoMovieVector3): IAutoMovieVector3 => shares.reduce(
+    (sum, share, link) => AutoMovieGeometryVector3.addScaled(sum, of(link), share),
     { x: 0, y: 0, z: 0 },
   );
-  const at = (link: number): Vector => mass > 0
-    ? Rigid.preparePoint(readLinkFrame(frames, link))(masses[link]!.centre)
+  const at = (link: number): IAutoMovieVector3 => mass > 0
+    ? AutoMovieGeometryRigidTransform.preparePoint(readLinkFrame(frames, link))(masses[link]!.centre)
     : readLinkFrame(frames, link).position;
   return {
     mass,
     centre: mean(at),
     velocity: velocities && mean((link) => {
       const [x, y, z, a, b, c] = velocities.subarray(6 * link, 6 * link + 6);
-      const arm: Vector = V.subtract(at(link), readLinkFrame(frames, link).position);
-      return V.addScaled({ x: x!, y: y!, z: z! }, V.cross({ x: a!, y: b!, z: c! }, arm), Math.PI / 180);
+      const arm: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(at(link), readLinkFrame(frames, link).position);
+      return AutoMovieGeometryVector3.addScaled({ x: x!, y: y!, z: z! }, AutoMovieGeometryVector3.cross({ x: a!, y: b!, z: c! }, arm), Math.PI / 180);
     }),
     derivative: new Float64Array(),
     turning: new Float64Array(),

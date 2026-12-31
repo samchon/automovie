@@ -17,6 +17,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieGeometryPartLaws } from "./AutoMovieGeometryPartLaws";
+
 /**
  * Immutable structural, physical and provenance tables compiled from a part-model tree.
  *
@@ -26,6 +28,9 @@ import type {
  * stay identical across Low and High detail.
  */
 export interface IAutoMovieGeometryPartCompiled {
+  /** Active scopes for physical products evaluated on demand. */
+  readonly partLaws?: readonly AutoMovieGeometryPartLaws.IScope[];
+
   /** Stable identifier of the compiled model. */
   readonly id: string;
 
@@ -219,6 +224,9 @@ export namespace IAutoMovieGeometryPartCompiled {
     /** Accepted structural connection direction. */
     readonly accepts: IAutoMoviePartPort["accepts"];
 
+    /** Bound endpoints of a sheet pin in the port frame. */
+    readonly edgeRun?: IAutoMoviePartPort.IEdgeRun;
+
     /** Optional radial mating specification in metres. */
     readonly fit?: IAutoMoviePartPort.IFit;
 
@@ -333,6 +341,12 @@ export namespace IAutoMovieGeometryPartCompiled {
     /** Whether this boundary originates from a supplied import without matching loft feature. */
     readonly unmappedImport: boolean;
 
+    /** Reflection of the owning occurrence, as `IOccurrence` says. `boundary` states the unreflected loft. */
+    readonly mirror?: readonly [number, number, number];
+
+    /** Scale of the owning occurrence, as `IOccurrence` says. `boundary` states the unscaled loft. */
+    readonly scale?: number;
+
     /** Relative declaration path for diagnostics. */
     readonly sourcePath: readonly (string | number)[];
   }
@@ -345,7 +359,7 @@ export namespace IAutoMovieGeometryPartCompiled {
     /** Second boundary endpoint, or `null` if its reference failed to resolve. */
     readonly b: IBoundary | null;
 
-    /** Requested continuity policy and tolerances. */
+    /** Requested continuity policy and tolerances. Its distance has the scale of the assembly that states it. */
     readonly policy: IAutoMoviePartSeamPolicy;
 
     /** Occurrence path of the assembly declaring this seam. */
@@ -384,7 +398,10 @@ export namespace IAutoMovieGeometryPartCompiled {
     /** Optional bound high-detail replacement drawing form for a leaf occurrence. */
     readonly drawingForm: IAutoMovieModelDrawing["form"] | null;
 
-    /** Bound shape in the drawing frame, for finishes that follow the generating outline. */
+    /**
+     * Bound shape in the drawing frame with the covers of the leaf, for finishes that follow the
+     * generating outline. Its sizes are those before occurrence scaling.
+     */
     readonly shape?: IAutoMovieModelShape;
 
     /** The centered tube of a walled strut, including overlap, before occurrence scaling. */

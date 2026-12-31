@@ -1,7 +1,7 @@
 import type { IAutoMoviePartUse } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { HIGH_JUMP_BANDS } from "../track-apparatus/HIGH_JUMP_BANDS";
@@ -39,10 +39,10 @@ export function vaultBox(
     boxTop = size("boxTop"),
   } = input;
   // The length of the floor is measured along its slope.
-  const footAt: Measure = M.less({ dimension: "boxRun" }, boxLength);
-  const front = (side: number): Point => [M.times(M.times(0.5, side), boxWidth), 0, M.times(-1, boxLength)];
-  const foot = (side: number): Point => [M.times(M.times(0.5, side), boxEnd), M.times(-1, boxDepth), footAt];
-  const top = (side: number): Point => [M.times(M.times(0.5, side), boxTop), 0, 0];
+  const footAt: Measure = MEASURE.less({ dimension: "boxRun" }, boxLength);
+  const front = (side: number): Point => [MEASURE.times(MEASURE.times(0.5, side), boxWidth), 0, MEASURE.times(-1, boxLength)];
+  const foot = (side: number): Point => [MEASURE.times(MEASURE.times(0.5, side), boxEnd), MEASURE.times(-1, boxDepth), footAt];
+  const top = (side: number): Point => [MEASURE.times(MEASURE.times(0.5, side), boxTop), 0, 0];
   /** A plate between corners of its inside face and the same ones the thickness behind it. */
   const plate = (
     corners: readonly Point[],
@@ -55,9 +55,9 @@ export function vaultBox(
         .flatMap(([a, b, c]): readonly Point[] => [
           [a, b, c],
           [
-            M.plus(a, M.times(x, plateThickness)),
-            M.plus(b, M.times(y, plateThickness)),
-            M.plus(c, M.times(z, plateThickness)),
+            MEASURE.plus(a, MEASURE.times(x, plateThickness)),
+            MEASURE.plus(b, MEASURE.times(y, plateThickness)),
+            MEASURE.plus(c, MEASURE.times(z, plateThickness)),
           ],
         ])
         .map(([a, b, c]) => ({ x: a, y: b, z: c })),
@@ -80,6 +80,6 @@ export function vaultBox(
       leftBoxSide: plate([front(1), foot(1), top(1)], [1, 0, 0]),
       rightBoxSide: plate([front(-1), foot(-1), top(-1)], [-1, 0, 0]),
     },
-    sites: { box: { at: [0, M.times(-1, boxDepth), footAt], surface: { type: "point" } } },
+    sites: { box: { at: [0, MEASURE.times(-1, boxDepth), footAt], surface: { type: "point" } } },
   };
 }

@@ -1,4 +1,3 @@
-import type { IFlightCase } from "./IFlightCase";
 import type { IFlightWay } from "./IFlightWay";
 import { STATE } from "./STATE";
 import { prepareFlightEvents } from "./prepareFlightEvents";
@@ -14,7 +13,7 @@ import { stepFreely } from "./stepFreely";
  * @returns Movements behind each other, without a gap.
  */
 export function fallFreely(
-  given: Pick<IFlightCase, "body" | "mass" | "gravity" | "outside" | "sway">,
+  given: Parameters<typeof stepFreely>[0],
   state: Float64Array,
   start: number,
   end: number,

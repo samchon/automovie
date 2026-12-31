@@ -14,6 +14,7 @@ import { assertNear } from "../../internal/test/staging/assertNear";
 import { assertRootBearing } from "../../internal/test/staging/assertRootBearing";
 import { assertTipAim } from "../../internal/test/staging/assertTipAim";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
+import { findStatement } from "../../internal/test/staging/findStatement";
 import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
@@ -64,7 +65,7 @@ const assertStringRests = (played: Required<IPlayedActs>): void => {
 };
 
 describe("Things that are shot", (): void => {
-  test.each([8, 16])("one posture sends %i plain drives together without moving a draw", (count) => {
+  test.each([8, 16])("each of %i drives is a posture of its own from the break to the launch, in the stated order", (count) => {
     const drive = (i: number) => ({ coordinate: { body: "weapon", of: `lever${i}` }, value: i });
     const drives = Array.from({ length: count }, (_, i) => drive(i));
     const drawn = { type: "drawn", per: "occurrence", law: "even", mean: 3, deviation: 1 } as const;
@@ -78,18 +79,40 @@ describe("Things that are shot", (): void => {
         assert.ok(inside);
         const values = inside.statements.map((goal) => {
           assert.ok(goal.type === "goal" && goal.aim.type === "measure" && goal.aim.measure.type === "coordinate");
-          return [goal.aim.measure.coordinate, goal.aim.within.least];
+          assert.deepEqual(goal.approach, { from: at("@Posture/begin") });
+          return [goal.aim.measure.coordinate, goal.aim.within.least, goal.aim.within.most, goal.aim.tolerance];
         });
+        assert.deepEqual(findStatement(one, "begin", "instant").bounds, [{ after: at("@Shooting/break"), least: 0, most: 0 }]);
+        assert.deepEqual(findStatement(one, "arrival", "instant").bounds?.at(-1), { after: at("@Shooting/launch"), least: 0, most: 0 });
         return { id: one.id, values };
       });
     };
-    const plain = [{ id: "drives0", values: drives.map(({ coordinate, value }) => [coordinate, value]) }];
+    const plain = drives.map(({ coordinate, value }, i) => ({ id: `drives${i}`, values: [[coordinate, value, value, undefined]] }));
     assert.deepEqual(groups([]), []);
     assert.deepEqual(groups(drives), plain);
+    // A drawn value or spread changes the posture that states it and no other one.
     const varied = groups([drives[0]!, drives[1]!, { ...drive(2), value: drawn }, { ...drive(3), spread: drawn }, ...drives.slice(4)]);
-    assert.deepEqual(varied.map(({ id }) => id), ["drives0", "drives2", "drives3", "drives4"]);
-    assert.deepEqual(varied.flatMap(({ values }) => values), drives.map(({ coordinate, value }) => [coordinate, value === 2 ? drawn : value]));
+    assert.deepEqual(varied, plain.map((one, i) =>
+      i === 2 ? { ...one, values: [[drives[2]!.coordinate, drawn, drawn, undefined]] }
+        : i === 3 ? { ...one, values: [[drives[3]!.coordinate, 3, 3, drawn]] } : one));
     assert.deepEqual(groups(drives), plain);
+  });
+
+  test("a hand that takes the string and the hold that follows read one drawn grip", () => {
+    const depth = { type: "drawn", per: "occurrence", law: "even", mean: 0.01, deviation: 0.002 } as const;
+    const nock = { type: "offset", from: onPart("weapon", "nock"), by: { position: ORIGIN, rotation: LEVEL }, shift: { z: depth } } as const;
+    const draws = AutoMovieMotionShooting.drawBow({
+      id: "draws", from: STAGE_START, draws: [{ a: tip, b: nock, hold: OPEN, lead: 1 }], meets: 0.6, pulls: 0.8, lasts: 0.5, holds: null,
+      anchors: [{ type: "placed", end: tip, target: worldAt({ x: 0, y: 0.9, z: 0.45 }) }], raises: [], aims: [], stance: UNSTATED,
+    });
+    const { a, b } = findStatement(draws, "draws0/way/holds", "relation");
+    const { aim } = findStatement(draws, "way/meets0/way/arrives", "goal");
+    assert.ok(aim.type === "frame");
+    assert.deepEqual([aim.frame, aim.in], [a, b]);
+    // One name for the frame gives both statements the same draw.
+    assert.ok(b.type === "offset" && b.shared !== undefined);
+    assert.deepEqual(b.shift, nock.shift);
+    assert.deepEqual(findStatement(draws, "draws0/begin", "instant").bounds, findStatement(draws, "way/meets0/arrival", "instant").bounds?.slice(1));
   });
 
   test.each([1, 0] as const)("an end takes the string, draws it to its anchor and lets it go, lead %i", (lead): void => {

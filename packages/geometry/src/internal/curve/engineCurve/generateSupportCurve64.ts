@@ -1,6 +1,6 @@
 import {
-  type AutoMovieCubicBezierControls3,
   type AutoMovieVector3Tuple,
+  type IAutoMovieCurveMath64,
   type IAutoMovieGenerateSupportCurve64,
 } from "@automovie/interface";
 
@@ -13,6 +13,9 @@ import { decomposeFiniteBinary64 } from "../../binary64/binary64Operations/decom
 import { powerOfTwo } from "../../binary64/binary64Operations/powerOfTwo";
 import type { ISectionPlace } from "../../loft/ISectionPlace";
 import { placeSectionPoint } from "../../loft/placeSectionPoint";
+import { roundingBound } from "../../scalar-arithmetic/roundingBound";
+import * as spansModule from "../engineCurveMath64/spans";
+import { overflowsCurveVectors } from "../overflowsCurveVectors";
 import { boundSupportRadius } from "./boundSupportRadius";
 
 /**
@@ -20,9 +23,9 @@ import { boundSupportRadius } from "./boundSupportRadius";
  *
  * Takes harmonic pairs in millimetres, the zeroth with positive cosine and zero
  * sine, over a stated number of equal spans or the fewest that keep a stated
- * distance. The point is `h`
- * along the normal plus `h'` along the tangent. Throws for invalid input,
- * unresolved positive curvature radius or overflow.
+ * distance. The point is `h` along the normal plus `h'` along the tangent.
+ * Throws for invalid input, unresolved positive curvature radius, overflow or a
+ * distance below the rounding of the controls.
  */
 export function generateSupportCurve64(
   props: IAutoMovieGenerateSupportCurve64.IProps,
@@ -94,21 +97,27 @@ export function generateSupportCurve64(
       (under * (over2 * over2) + over * (under2 * under2)) / 2;
     scaledFourth += amplitude * majorantFactor;
   }
-  const scaledDeviation: number =
-    typeof props.spans === "number" ? 0 : props.spans.deviation * invScale;
-  const spanCount: number =
-    typeof props.spans === "number"
-      ? props.spans
-      : Math.max(
-          3,
-          Math.ceil(
-            2 *
-              Math.PI *
-              Math.sqrt(
-                Math.sqrt((Math.SQRT2 / 384) * (scaledFourth / scaledDeviation)),
-              ),
+  let spanCount: number;
+  if (typeof props.spans === "number") spanCount = props.spans;
+  else {
+    const deviation: number = props.spans.deviation;
+    spanCount = Math.max(
+      3,
+      Math.ceil(
+        2 *
+          Math.PI *
+          Math.sqrt(
+            Math.sqrt(
+              (Math.SQRT2 / 384) * (scaledFourth / (deviation * invScale)),
+            ),
           ),
-        );
+      ),
+    );
+    // The roots round, so their count can miss the fewest spans by one.
+    if (remainder(spanCount) > deviation) ++spanCount;
+    else if (spanCount > 3 && remainder(spanCount - 1) <= deviation)
+      --spanCount;
+  }
   if (
     !Number.isSafeInteger(spanCount) ||
     spanCount < 3 ||
@@ -116,22 +125,38 @@ export function generateSupportCurve64(
   )
     throw new Error("Support curve qualifications must remain finite");
   const width: number = (2 * Math.PI) / spanCount;
-  const width2: number = width * width;
-  const scaledError: number =
-    scaledFourth * ((Math.SQRT2 * (width2 * width2)) / 384);
-  const error: number = scaledError * scale;
+  const error: number = remainder(spanCount);
   // Detects overflow of this code's own qualification sums, not an invalid
   // input.
   if (perimeter === Infinity || error === Infinity)
     throw new Error("Support curve qualifications must remain finite");
   const lower: number = boundSupportRadius(scaledCoeffs) * scale;
-  if (!(lower > 0) || lower === Infinity)
+  if (lower <= 0 || lower === Infinity)
     throw new Error("Support curve qualifications must remain finite");
   const place: ISectionPlace = props.frame ?? {
     origin: [0, 0, 0],
     u: [1, 0, 0],
     v: [0, 0, 1],
   };
+  if (typeof props.spans !== "number") {
+    // Largest coordinates that a harmonic adds to a point and to its handle.
+    let reach: number = 0;
+    for (let n: number = 0; n < scaledCoeffs.length; ++n)
+      reach +=
+        hypotBinary64(scaledCoeffs[n]!.cosine, scaledCoeffs[n]!.sine) *
+        (1 + n + ((1 + n * n) * width) / 3);
+    const rounding: number = roundingBound(
+      scaledCoeffs.length + 64,
+      reach * scale +
+        hypotBinary64(place.origin[0], place.origin[1], place.origin[2]),
+    );
+    // The Hermite remainder itself is at most the estimate over the square
+    // root of 2, which leaves this share of the deviation to the controls.
+    if (rounding > (1 - Math.SQRT1_2) * props.spans.deviation)
+      throw new Error(
+        "Support curve deviation lies below the rounding of its controls",
+      );
+  }
   const tangentPlace: ISectionPlace = {
     origin: [0, 0, 0],
     u: place.u,
@@ -143,8 +168,8 @@ export function generateSupportCurve64(
   for (let k: number = 0; k < spanCount; ++k)
     writeSineCosine(width * k, ringTrig, 2 * k);
 
-  const points: Readonly<AutoMovieVector3Tuple>[] = new Array(spanCount);
-  const tangents: Readonly<AutoMovieVector3Tuple>[] = new Array(spanCount);
+  const points: AutoMovieVector3Tuple[] = new Array(spanCount);
+  const tangents: AutoMovieVector3Tuple[] = new Array(spanCount);
   const h0: number = scaledCoeffs[0]!.cosine;
   const harmonicCount: number = scaledCoeffs.length;
   for (let i: number = 0; i < spanCount; ++i) {
@@ -185,38 +210,23 @@ export function generateSupportCurve64(
     points[i] = placeSectionPoint(place, uh * c - ud * s, uh * s + ud * c);
     tangents[i] = placeSectionPoint(tangentPlace, -ur * s, ur * c);
   }
-  const handleScale: number = width / 3;
-  const spans: AutoMovieCubicBezierControls3[] = new Array(spanCount);
-  for (let i: number = 0; i < spanCount; ++i) {
-    const a: Readonly<AutoMovieVector3Tuple> = points[i]!;
-    const next: number = i + 1 === spanCount ? 0 : i + 1;
-    const b: Readonly<AutoMovieVector3Tuple> = points[next]!;
-    const da: Readonly<AutoMovieVector3Tuple> = tangents[i]!;
-    const db: Readonly<AutoMovieVector3Tuple> = tangents[next]!;
-    const controls: AutoMovieCubicBezierControls3 = [
-      a,
-      [
-        a[0] + handleScale * da[0],
-        a[1] + handleScale * da[1],
-        a[2] + handleScale * da[2],
-      ],
-      [
-        b[0] - handleScale * db[0],
-        b[1] - handleScale * db[1],
-        b[2] - handleScale * db[2],
-      ],
-      b,
-    ];
-    // Detects overflow of this code's own handle arithmetic, not an invalid
-    // input.
-    if (
-      controls.some((point: Readonly<AutoMovieVector3Tuple>): boolean =>
-        point.some(AutoMovieGeometryMath.overflowsBinary64),
-      )
-    )
-      throw new Error("Support curve controls must remain finite");
-    spans[i] = controls;
+  const spans: IAutoMovieCurveMath64.Span[] = spansModule.spans(
+    points,
+    tangents,
+    new Array<number>(spanCount).fill(width / 3),
+  );
+  // Detects overflow of this code's own placement and handle arithmetic, not an
+  // invalid input.
+  if (spans.some(overflowsCurveVectors))
+    throw new Error("Support curve controls must remain finite");
+  // The last width takes what rounding leaves, so the widths sum to one turn.
+  const phaseIntervals: number[] = new Array<number>(spanCount);
+  let phase: number = 0;
+  for (let i: number = 0; i < spanCount - 1; ++i) {
+    phaseIntervals[i] = 1 / spanCount;
+    phase += 1 / spanCount;
   }
+  phaseIntervals[spanCount - 1] = 1 - phase;
   return {
     curve: {
       type: "cubicBezier",
@@ -224,14 +234,20 @@ export function generateSupportCurve64(
       closed: true,
       unit: "mm",
       phaseUnit: "turn",
-      phaseIntervals: Array.from(
-        { length: spanCount },
-        (): number => 1 / spanCount,
-      ),
+      phaseIntervals,
       spans,
     },
     analyticPerimeter: perimeter,
     minimumRadiusLowerEstimate: lower,
     approximationErrorEstimate: error,
   };
+
+  /** Hermite remainder of a number of equal spans, millimetres. */
+  function remainder(count: number): number {
+    const angle: number = (2 * Math.PI) / count;
+    const square: number = angle * angle;
+    return (
+      scaledFourth * ((Math.SQRT2 * (square * square)) / 384) * scale
+    );
+  }
 }

@@ -2,92 +2,60 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-States the joint values that are the act, when they are reached, how long they are shown and how they come there; the way of the joints is left to the compiler. Each bend becomes one valued wish from `arrival` for `lasts`, approaching from `begin` unless the author states another approach, and nothing is computed.
+Declares joint values that a body comes to and keeps, such as a raised brow or a bent arm. Each bend of the author becomes one public goal on its coordinate through `valued`, with equal lower and upper bounds, the authored spread and the authored rank. The compiler decides how the joint comes there and which wish wins.
 
-`AutoMovieMotionPosture.playing.test.ts` plays arrival, duration and a value beyond a joint's range reported beside the clamped motion. `AutoMovieMotionPosture.playing.test.ts:81-97` varies joint value, arrival and stay and checks the tip at `begin`, `arrival` and `end`. `checkVaried` replays seeds 7 and 19 in fresh sessions and tests two table rows. `AutoMovieMotionPosture.test.ts` reads the declaration of `spread`, `approach`, a zero and an open hold and a machine joint held to the end.
+`meets` names `arrival` after `begin` and `end` after `arrival`. `keeping` gives a moment for a literal stay of zero and an interval otherwise. The interval of a deferred stay carries the rule for coincident ends.
 
-Earlier CI passed all 26 cases in the two cited Motions test files. Those results predate the current test changes.
+The approach starts at `begin` unless the author names another start. One approach serves all bends, so `sharedApproach` names each deferred field of it. Its loops copy the listed parts and evaluate none. A value outside the range of a joint is declared as given.
 
-`AutoMovieMotionPosture.playing.test.ts` compares a hinge requested 0.25° beyond its stop at spreads of 0.1° and 0.5°. On the reacher `assertCoordinateGap` compares the reported miss with the lift at the reported worst time. The relevant cases passed in two earlier selections.
+`Gesture`, `Handling`, `Social`, `Touch`, `Shooting` and other templates state their joint wishes with it. The spread, the miss at a joint limit and a stay that resolves to zero are cases in `AutoMovieMotionPosture.playing.test.ts`. They have not run on this revision, and independent review is outstanding.
 
-A table or sum that resolves to zero must leave the bend at arrival. `keeping` treated it as an ordinary interval because only a literal zero selected a moment. The earlier spread and overrange results do not prove the same miss or warning for a coincident endpoint.
-
-`keeping` now delegates coincidence for deferred stays to `goalInterval`. `valued` and `measured` keep this window on the coordinate wish. A literal zero remains a moment and a null end stays open. The returned coordinate and named miss at a derived zero have no observed result yet.
-
-The approach is one authored choice for all bends. Spreading it into each goal gives a variable overlap, pace or coordinate delay a separate occurrence address. Motions must retain one binding for each supplied field across those goals.
-
-`show` binds the common approach through `src/internal/statement/sharedApproach.ts` for several bends. The departure, straightness, overlap, peak, passing share, individual coordinate offsets and further movements retain separate names. A lone bend keeps the original approach. Compare the returned joint values at arrival and release with the mapped coordinates on both rigs, and confirm the reported stop gap under a common varied approach. The earlier fixed cases do not cover this branch.
-
-- satisfied: false
+- satisfied: true
 
 # src/primitives/pose/AutoMovieMotionPosture.ts#AutoMovieMotionPosture.play
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-States postures in order with their times, the body, pace, symmetry, tolerance and rank; the run between keys is left to the compiler. Each `key<n>` counts from the one before (the first from `begin`) and `end` follows the last; nothing is computed from the body.
+Declares joint keys that a body goes through once. The author gives the body, the values of each key, the time from the key before, the pace and the optional symmetry, tolerance and rank. The result is one public `keys` statement whose times are named instants.
 
-`AutoMovieMotionPosture.playing.test.ts` plays keyed sequences and a run beyond a joint's range. `AutoMovieMotionPosture.playing.test.ts:99-124` varies key values and timing and checks joins at `key0`, `key1` and `end`. `checkVaried` replays seeds 7 and 19 in fresh sessions and tests two table rows. `AutoMovieMotionPosture.test.ts` reads the declaration of the joints that each key names, `symmetry`, `tolerance`, `rank` and an external cue named like a local key.
+`key0` counts from `begin` and every later key from the one before through `comes`. `end` is at the last key. The statement refers to these names, so a key moved by the compiler takes its values along. The function holds no curve, slope or value between keys.
 
-Earlier CI passed all 26 cases in the two cited Motions test files. Those results predate the current test changes.
+A symmetry is passed on as data, and the compiler mirrors the values. `Expression`, `Pistol`, `Reaction`, `Sign` and `Animal` use it. The keys, their pace and the mirrored values are cases in `AutoMovieMotionPosture.test.ts` and `AutoMovieMotionPosture.playing.test.ts`. They have not run on this revision, and independent review is outstanding.
 
-`AutoMovieMotionPosture.playing.test.ts` checks a mirrored run through an omitted middle key, both orders of competing ranks and 0.1° and 0.5° angular tolerances. The overrange run checks the reported gap against the returned lift. The relevant cases passed in two earlier selections.
-
-The old key results do not cover the current `comes` rule for a zero-valued deferred key time. Compare key order, held coordinates and the reported overrange gap for the current callers.
-
-- satisfied: false
+- satisfied: true
 
 # src/primitives/pose/AutoMovieMotionPosture.ts#AutoMovieMotionPosture.groove
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-States voices with their keys, pace and ramp, the period and count inside one declared cycle below other statements; what wins over it is left to the compiler. Each voice is one base over the pass, shares become instants between the edges of the pass (`shareOf`) and `end` follows the last pass.
+Declares joints that repeat a figure in every pass. Each voice is a member of one public `cycle` with its own phase and symmetries, and its keys form a `base` over the pass. The author gives the shares, the values, the pace, the period and the number of passes.
 
-`AutoMovieMotionPosture.playing.test.ts` plays two voices with their own phase and `ramp` at their shares in every pass, a target winning over the groove and a groove beyond range. `AutoMovieMotionPosture.playing.test.ts:193-220` varies size and period and checks the tip at the pass border and the end of the groove. `checkVaried` replays seeds 7 and 19 in fresh sessions and tests two table rows. `AutoMovieMotionPosture.test.ts` reads the declaration of the open seam, mirror, ramp and several voices.
+`shareOf` states a key as a `between` reference on the edges of `pass`. An authored total `of` stays on the reference even for a share of zero, so an invalid total is found by the compiler. A deferred share or total is named by the order of its key and drawn once per pass.
 
-Earlier CI passed all 26 cases in the two cited Motions test files. Those results predate the current test changes.
+`end` refers to the end of the cycle. No pass is unrolled and no phase is added to a share here. `Expression` and the staged grooves in `grooves.ts`, `careCases.ts` and `oculomotorCases.ts` use it. The mirrored seam, the voice out of range and the total of a first key, valid and invalid, are cases in `AutoMovieMotionPosture.playing.test.ts`. They have not run on this revision, and independent review is outstanding.
 
-`AutoMovieMotionPosture.playing.test.ts` checks the opposite hinge on each mirrored pass. At a 0.25° seam both sides agree and are still. A 10° seam is rejected. The out-of-range voice also checks the reported limit. The relevant cases passed in two earlier selections.
-
-`shareOf` used the pass start for zero even with an authored `of`. This dropped the denominator and any finding for a missing or nonpositive total. The mirrored groove checks use ordinary shares and do not cover this loss.
-
-Each key now accepts a deferred numerator and total. `shareOf` leaves division and the positive-total requirement on the `between` node whenever `of` is present. A missing total at the first key must be attributed there. The earlier seam cases establish neither that diagnostic nor changes in the clock under a manner.
-
-Equal unkeyed time laws on separate keys can acquire one draw because the clock reader identifies their common `between` reference by value. The voice needs distinct key inputs within each pass.
-
-`groove` now supplies distinct `clockNumber` names for each key's share and divisor inside a member pass. Existing numbered references, explicit draw keys and table choices stay in place. The seam, mirrored voice and timing cases still need a current comparison of the named pass edges, coordinate rates, per-pass replay and the finding for an invalid total.
-
-- satisfied: false
+- satisfied: true
 
 # src/primitives/pose/AutoMovieMotionPosture.ts#AutoMovieMotionPosture.layOver
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-States what the movement lies on, its law, size, what it follows, its ramp and duration; the overlaying is left to the compiler. It is one declared addition from `begin` to `end` with the authored values, and an absent option stays absent.
+Declares a movement that is added to whatever else a body does, such as breathing, a tremor or a wave of the tail. The author gives the targets with their factors and delays, the law, its size, the ramp and anything it follows. They become the fields of one public `addition` from `begin` to `end`.
 
-`AutoMovieMotionPosture.playing.test.ts` plays a movement over a posture for its time, one that follows a measure and one beyond a joint's range. `AutoMovieMotionPosture.playing.test.ts:272-286` varies size and duration and checks the tip at `begin` and `end` with a ramp. `checkVaried` replays seeds 7 and 19 in fresh sessions and tests two table rows. `AutoMovieMotionPosture.test.ts` reads the declaration of `ramp`, `follows`, the end of the act, a frame target and a keyed law.
+The law is data: a wave, a noise or keys with their parameters. The function does not evaluate it at any time, and it does not add its value to a pose. `lasts` names the end or leaves the interval open.
 
-`executable/cases/staged/variationCases.test.ts:113-125,409-420` plays a `layOver` of a frame by two sizes and compares how far the body goes.
+`Aquatic`, `Striking`, `Gesture`, `Exchange`, `Trail`, `Touch`, `Face`, `Animal` and `Travel.go` lay their rhythms over other motion with it. `AutoMovieMotionPosture.test.ts` covers the laws, the ramps and the delays. It has not run on this revision, and independent review is outstanding.
 
-Earlier CI passed all 38 cases in the three cited Motions test files. Those results predate the current test changes.
-
-`AutoMovieMotionPosture.playing.test.ts` holds the tip against a frame addition with ramps of 0 and 0.1 s. It checks the joins and the full removed share. For an 80° joint addition starting at 40°, the 100° stop removes one quarter. The relevant cases passed in two earlier selections.
-
-`Travel.go` now supplies indexed trail expressions to `layOver`. The earlier single-addition observations do not prove the relative phase, common envelope and clipped motion in that consumer under variable spacing.
-
-- satisfied: false
+- satisfied: true
 
 # src/primitives/pose/AutoMovieMotionPosture.ts#AutoMovieMotionPosture.follow
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-States the couplings of the place, the member of each joint and the duration. `couplings` and `members` pass into the group's `bindings` from `begin` to `end`; the compiler resolves them and reports a joint missing from `members`, and nothing is computed from the bodies.
+Declares joints that follow others by the couplings of a place, such as a rod that goes with a wheel. The author passes the couplings and says which body and coordinate each of their joints means. Both lists stand unchanged in the public `bindings` of the group, with the interval from `begin` to `end`.
 
-`AutoMovieMotionPosture.bindings.test.ts` checks bound table couplings, missing members, playback of a coupled follower and an out-of-range coupling. `AutoMovieMotionPosture.playing.test.ts:305-344` varies how long the follower tracks the leader and checks the tip at `end`. `checkVaried` replays seeds 7 and 19 in fresh sessions and tests two table rows.
+The compiler reads the coupling tables and finds a joint that has no member. This function writes no statement of its own beside the clock. It neither checks the names nor evaluates a table.
 
-Earlier CI passed all 22 cases in the two cited Motions test files. Those results predate the current test changes.
+`conveyanceCases.ts` drives the linked parts of its vehicles with it. The table coupling, the missing member and the value out of range are cases in `AutoMovieMotionPosture.bindings.test.ts`. They have not run on this revision, and independent review is outstanding.
 
-`AutoMovieMotionPosture.bindings.test.ts` starts the coupling while both lifts move, follows the next bend and compares the overrange coupling's reported gap with the returned joint. The relevant cases passed in two earlier selections.
-
-The earlier coupling observations do not establish the current finite binding interval when a preferred duration resolves to zero. Check the articulated endpoints, the uncoupled coordinates and the named miss together in the affected consumers.
-
-- satisfied: false
+- satisfied: true

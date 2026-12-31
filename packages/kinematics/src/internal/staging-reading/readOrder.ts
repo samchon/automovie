@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieInstantReference } from "@automovie/interface";
 
 import type { IOwnEdge } from "./IOwnEdge";
@@ -49,7 +49,7 @@ export function readOrder(reading: IReading): IReadingOrder {
 }
 
 function silent(): IReading["report"] {
-  return Reading.openReport();
+  return AutoMovieGeometryRigReadingOperations.openReport();
 }
 
 /** Write the bounds that need no computed number. */
@@ -59,7 +59,7 @@ function boundPlainly(reading: IReading): void {
     const { node, segments, address } = entry;
     const momentOf = (
       reference: IAutoMovieInstantReference | IOwnEdge,
-      field: Reading.ReadingPath,
+      field: AutoMovieGeometryRigReadingOperations.ReadingPath,
     ): number => findMoment(reading, entry, reference, [...segments, ...field]);
     if (node.type === "group" || node.type === "manner") continue;
     // The first part of a cut relation speaks for all of them.

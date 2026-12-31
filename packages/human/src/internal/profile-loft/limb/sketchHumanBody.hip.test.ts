@@ -3,7 +3,7 @@ import type { AutoMovieVector3Tuple, IAutoMovieHumanParameters } from "@automovi
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
-import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
+import { humanApproximation } from "../../test/skin-rig/humanApproximation";
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
@@ -65,7 +65,7 @@ test.each(["caio", "jun", "kojo"])("the seat and upper thigh of %s meet their ta
   const thigh = sliceHumanSkin(fold, [leg.rows], []);
   for (const [section, asked] of [[seat, body.hipCircumference], [thigh, body.thighCircumference]] as const) {
     const drawn = tapeHumanPoints(section);
-    assert.ok(within.size(drawn, asked), `${drawn} for ${asked}`);
+    assert.ok(humanApproximation.size(drawn, asked), `${drawn} for ${asked}`);
   }
 });
 
@@ -74,7 +74,7 @@ test.each(["luiza", "karim", "oscar"])("the front of %s descends onto the thigh 
   assert.ok(leg && trunk);
   const height: number = HUMAN_MEASURE_PLANES.thighCircumference({ joints }, body).point[1];
   const tape: number = tapeHumanPoints(sliceHumanSkin(height, [leg.rows], []));
-  assert.ok(within.size(tape, body.thighCircumference), `${tape} for ${body.thighCircumference}`);
+  assert.ok(humanApproximation.size(tape, body.thighCircumference), `${tape} for ${body.thighCircumference}`);
   // The supporting column changes from the middle of the trunk to the
   // thigh. Neither part alone measures the turn across that change.
   for (const degrees of [-90, -45, 0, 45, 90]) {
@@ -217,7 +217,7 @@ describe.each(PEOPLE)("the hip of %s", (_, params): void => {
   test("stands out farthest behind at the height of the seat", (): void => {
     const [body, hip] = drawOnce();
     const { buttockHeight } = body.body;
-    if (!within.size(hip.seat, buttockHeight)) assert.fail(tellHumanTestHip(body, hip));
+    if (!humanApproximation.size(hip.seat, buttockHeight)) assert.fail(tellHumanTestHip(body, hip));
   });
 
   test("runs from the waist into the thigh without an edge", (): void => {
@@ -298,7 +298,7 @@ describe.each(PEOPLE)("the hip of %s", (_, params): void => {
     const [body, hip] = drawOnce();
     const { hipCircumference, hipBreadth, buttockDepth } = body.body;
     const wrong: string[] = [hipCircumference, hipBreadth, buttockDepth].flatMap((asked, i) =>
-      (!within.size(hip.sizes[i]!, asked) ? [`${["girth", "breadth", "depth"][i]} ${(hip.sizes[i]! - asked).toFixed(1)}`] : []));
+      (!humanApproximation.size(hip.sizes[i]!, asked) ? [`${["girth", "breadth", "depth"][i]} ${(hip.sizes[i]! - asked).toFixed(1)}`] : []));
     assert.deepEqual(wrong, [], wrong.length ? tellHumanTestHip(body, hip) : undefined);
   });
 });

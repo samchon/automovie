@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDraw, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeBicycle as Bicycle } from "../../../models/vehicles/land/AutoMovieArchetypeBicycle";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeBicycle } from "../../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import { scaled } from "../../authored-measures/scaled";
 import { pitchRadius } from "../../vehicle-structures/pitchRadius";
 import type { IStatedCount } from "../IStatedCount";
@@ -35,8 +35,8 @@ const ARMS: number = 1;
  * @param axle The middle of the sprocket.
  */
 export function bicycleChain(
-  gear: Bicycle.IGear,
-  build: Bicycle.IChain,
+  gear: AutoMovieArchetypeBicycle.IGear,
+  build: AutoMovieArchetypeBicycle.IChain,
   bracket: PartPoint,
   axle: PartPoint,
 ): Readonly<{
@@ -65,16 +65,16 @@ export function bicycleChain(
   ];
 
   // One link oriented with pin-to-pin pitch along course +Z and width along course -Y.
-  const linkPart: IAutoMoviePartAssembly = A.assemble({
+  const linkPart: IAutoMoviePartAssembly = AutoMovieArchetypePart.assemble({
     base: "mount",
     uses: {
-      mount: A.use(
-        A.frame({
+      mount: AutoMovieArchetypePart.use(
+        AutoMovieArchetypePart.frame({
           origin: { frame: { xyz: [0, 0, 0], type: "facing", ...facing("+z", "+x") }, accepts: "support" },
         }),
       ),
-      body: A.use(
-        A.leaf({
+      body: AutoMovieArchetypePart.use(
+        AutoMovieArchetypePart.leaf({
           element: {
             shape: {
               type: "extrusion",
@@ -100,24 +100,24 @@ export function bicycleChain(
         }),
       ),
     },
-    joins: { link: A.fixed(A.ref("mount", "origin"), A.ref("body", "origin")) },
+    joins: { link: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("mount", "origin"), AutoMovieArchetypePart.ref("body", "origin")) },
   });
 
-  const coursePart: IAutoMoviePartAssembly = A.assemble({
+  const coursePart: IAutoMoviePartAssembly = AutoMovieArchetypePart.assemble({
     base: "anchor",
     uses: {
-      anchor: A.use(
-        A.frame({
+      anchor: AutoMovieArchetypePart.use(
+        AutoMovieArchetypePart.frame({
           base: { frame: { xyz: [0, 0, 0], xyzw: PART_FRAMES.IDENTITY }, accepts: "base" },
           axis: { frame: { xyz: [0, 0, 0], xyzw: PART_FRAMES.IDENTITY }, accepts: "support" },
         }),
       ),
-      driver: A.use(
-        A.frame({
+      driver: AutoMovieArchetypePart.use(
+        AutoMovieArchetypePart.frame({
           base: { frame: { xyz: [0, 0, 0], xyzw: PART_FRAMES.IDENTITY }, accepts: "base" },
         }),
       ),
-      link: A.use(linkPart, {
+      link: AutoMovieArchetypePart.use(linkPart, {
         course: {
           shape: {
             type: "path",
@@ -137,11 +137,11 @@ export function bicycleChain(
       }),
     },
     joins: {
-      drive: A.hinge(A.ref("anchor", "axis"), A.ref("driver", "base"), "endless", {
+      drive: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("anchor", "axis"), AutoMovieArchetypePart.ref("driver", "base"), "endless", {
         drive: "follower",
       }),
     },
-    ports: { base: A.ref("anchor", "base") },
+    ports: { base: AutoMovieArchetypePart.ref("anchor", "base") },
     controls: { drive: { joint: "drive" } },
   });
 

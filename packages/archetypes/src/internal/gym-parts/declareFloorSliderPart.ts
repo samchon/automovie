@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFloorSlider } from "../../models/gym/AutoMovieArchetypeFloorSlider";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { roundRod } from "../part-templates/roundRod";
@@ -22,8 +22,8 @@ export function declareFloorSliderPart({
   ...input
 }: AutoMovieArchetypeFloorSlider.IPartParams = {}): IAutoMoviePartAssembly {
   const colors = { ...STRENGTH_COLORS.floorSlider, ...input.colors };
-  const radius: IStandingBodies.Measure = M.times(0.5, diameter);
-  const pad: IStandingBodies.Measure = M.less(thickness, base);
+  const radius: IStandingBodies.Measure = MEASURE.times(0.5, diameter);
+  const pad: IStandingBodies.Measure = MEASURE.less(thickness, base);
   return declareStandingBodies({
     base: "slider",
     bodies: {
@@ -34,7 +34,7 @@ export function declareFloorSliderPart({
             shape: roundRod(base, radius),
             material: underside,
             color: colors.plate,
-            share: M.times(MATERIAL_DENSITIES.polyethylene, base),
+            share: MEASURE.times(MATERIAL_DENSITIES.polyethylene, base),
             drawing: dressOf(STRENGTH_DRESSES.floorSlider, "base"),
           },
           pad: {
@@ -42,7 +42,7 @@ export function declareFloorSliderPart({
             at: [0, base, 0],
             material: topside,
             color: colors.pad,
-            share: M.times(MATERIAL_DENSITIES.foamRubber, pad),
+            share: MEASURE.times(MATERIAL_DENSITIES.foamRubber, pad),
             drawing: dressOf(STRENGTH_DRESSES.floorSlider, "pad"),
           },
         },

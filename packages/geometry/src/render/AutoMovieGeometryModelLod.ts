@@ -18,13 +18,23 @@ export namespace AutoMovieGeometryModelLod {
    * Prepare camera-independent geometric LOD tiers for profitable models.
    * Compatible parts share a reduction source across thresholds and retries.
    * Each tier preserves source stream precision, meets the model-space error
-   * budget and reduces both triangle and upload byte counts.
+   * budget and reduces both triangle and upload byte counts. No tier has more
+   * triangles than a finer one, and a threshold that reduces nothing further
+   * adds none. A model below its reuse demand is measured and never reduced.
    */
   export function prepare(request: IRequest): IPrepared {
     return prepareCertifiedModelLod(request);
   }
 
-  /** Deterministically select the coarsest tier certified for every view, falling back to full original. */
+  /**
+   * Deterministically select the coarsest tier certified for every view, falling back to full original.
+   *
+   * A certificate covers the scale of each part and is stated in the space of the model. Views
+   * are stated there too. A caller that draws the model under a further scale divides depths,
+   * extents and the deformation margin by its greatest factor, and multiplies orthographic
+   * focal scales by it. A normal turns by up to the greatest factor over the least more under
+   * that scale, so the caller divides the normal limit by this ratio.
+   */
   export function select(
     prepared: IPrepared,
     views: IView | readonly IView[],

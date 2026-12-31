@@ -1,8 +1,10 @@
 import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IHumanLoftField } from "./IHumanLoftField";
 import { crossHumanLoft } from "./crossHumanLoft";
-import { projectHumanSection } from "./projectHumanSection";
+import { projectHumanFibre } from "./projectHumanFibre";
+import { resolveHumanSupport } from "./resolveHumanSupport";
 
 type Field = ReturnType<typeof AutoMovieGeometryLoftAssembly.prepareField>;
 type Reading = ReturnType<Field>;
@@ -31,7 +33,7 @@ interface IFit {
  * A fibre never supplies a constraint to the other side or another chart.
  */
 export function fitHumanLoftResidual(
-  field: Field & { readonly project?: ReturnType<typeof AutoMovieGeometryLoftAssembly.prepareProjection>["project"] },
+  field: IHumanLoftField,
   point: AutoMovieVector3Tuple,
   axis: AutoMovieVector3Tuple,
   owner: string,
@@ -39,36 +41,43 @@ export function fitHumanLoftResidual(
   tolerance: number,
   projection?: AutoMovieGeometryLoftAssembly.IProjection,
 ): IFit {
-  const centre = field(point);
+  // A clear ball agrees with the complete field at the measured point,
+  // even when its line later needs a continuation on the full assembly.
+  const isolated = projection ? null : projectHumanFibre.isolate(field, point, axis, span, tolerance, owner);
+  const centre = (isolated ?? field)(point);
   const residual = centre.distance;
   const slope: number = centre.normal[0] * axis[0] + centre.normal[1] * axis[1] + centre.normal[2] * axis[2];
   const refuse = (refusal: string): IFit => ({ residual, accepted: false, field, reading: centre, refusal });
   if (centre.part !== owner) return refuse(`the measured point belongs to ${centre.part}`);
   if (slope <= 0) return refuse(`the original outward slope is ${slope}`);
-  if (!projection && field.project) projection = projectHumanSection(field.project, point, axis, span, tolerance);
-  if (Math.abs(residual) <= tolerance * slope) {
+  const within = Math.abs(residual) <= tolerance * slope;
+  if (!within && span <= 2 * Math.abs(residual))
+    return refuse(`the residual reaches beyond the ${span / 2} mm support`);
+  const query = projection ? undefined : projectHumanFibre(field, point, axis, span, tolerance, owner, isolated);
+  projection ??= query?.section;
+  const base = query?.field ?? field;
+  const read: Field = (p) => p === point ? centre : base(p);
+  if (within) {
     if (projection) {
       const witness = crossHumanLoft(
-        field, point, axis, Math.min(span, tolerance), tolerance, projection, owner, undefined, new Set([owner]),
+        read, point, axis, Math.min(span, tolerance), tolerance, projection, owner, undefined, new Set([owner]),
       );
       if (!witness.resolved) return refuse("the measured site has no outward crossing on its own chart");
     }
     return { residual, accepted: true, field, reading: centre };
   }
-  // A target beyond the surrounding support, or one whose slope
-  // vanishes, cannot define a local correction of this sheet.
-  if (span <= 2 * Math.abs(residual)) return refuse(`the residual reaches beyond the ${span / 2} mm support`);
   if (projection) {
     // Both normal guards must belong to this same exposed sheet. A second
     // entry would let the correction seal a passage or reach a facing wall.
     const local = projection.boundaries.filter(({ t }) => Math.abs(t) <= span);
-    if (projection.ambiguous) return refuse("the supporting section is singular");
     if (local.length !== 1 || !local[0]!.exit || local[0]!.cut || local[0]!.part !== owner)
       return refuse(`${local.length} crossings in the ${span} mm support do not isolate the measured chart`);
     if (Math.abs(local[0]!.t) >= span / 2)
       return refuse(`the original chart crosses at ${local[0]!.t} mm outside the constant correction`);
+    if (!resolveHumanSupport(read, projection, point, axis, span / 2, owner))
+      return refuse("the supporting section has no isolated continuation on the original chart");
   }
-  const along = (t: number) => field([
+  const along = (t: number) => read([
     point[0] + t * axis[0],
     point[1] + t * axis[1],
     point[2] + t * axis[2],
@@ -111,8 +120,17 @@ export function fitHumanLoftResidual(
     const length: number = Math.sqrt(x * x + y * y + z * z);
     return { ...reading, distance: reading.distance + delta.distance, normal: [x / length, y / length, z / length] };
   };
-  return {
-    residual, accepted: true, correction, correct, reading: correct(point, centre),
-    field: (p) => correct(p, p === point ? centre : field(p)),
-  };
+  // The two outer guard pairs constrain the extent of the correction.
+  // The retained site must also have a material exit in its own error
+  // interval after the correction, including on a continued section.
+  const corrected: Field = (p) => correct(p, p === point ? centre : field(p));
+  const guard: number = Math.min(span / 2, tolerance);
+  for (const sign of [-1, 1]) {
+    const side = along(sign * guard);
+    // Both probes are in the constant part of the correction. A
+    // different root, even on the same drawing, cannot certify this site.
+    if (side.part !== owner || sign * (side.distance - residual) <= 0)
+      return refuse("the corrected tape has no signed outward crossing within the projection limit");
+  }
+  return { residual, accepted: true, correction, correct, reading: correct(point, centre), field: corrected };
 }

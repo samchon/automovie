@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -142,14 +142,14 @@ function placeOf(skin: IAutoMovieSkinRig): (values?: IValues) => Map<string, IFr
     const frames: Map<string, IFrame> = framesOf(poser.place(values).bones);
     const jaw: IFrame = frames.get("jaw")!;
     const [x, y, z, w]: AutoMovieQuaternionTuple = jaw.rotation;
-    const back: AutoMovieQuaternionTuple = Q.multiply(still.rotation, [-x, -y, -z, w]);
+    const back: AutoMovieQuaternionTuple = AutoMovieGeometrySolidQuaternion.multiply(still.rotation, [-x, -y, -z, w]);
     return new Map([...frames].map(([bone, { position, rotation }]): [string, IFrame] => {
-      const arm: AutoMovieVector3Tuple = Q.rotate(back, [
+      const arm: AutoMovieVector3Tuple = AutoMovieGeometrySolidQuaternion.rotate(back, [
         position[0] - jaw.position[0], position[1] - jaw.position[1], position[2] - jaw.position[2],
       ]);
       return [bone, {
         position: [still.position[0] + arm[0], still.position[1] + arm[1], still.position[2] + arm[2]],
-        rotation: Q.multiply(back, rotation),
+        rotation: AutoMovieGeometrySolidQuaternion.multiply(back, rotation),
       }];
     }));
   };
@@ -173,7 +173,7 @@ function tipAt(
     0,
   ];
   const posed: IFrame = place(read(tongue)).get("tongueTip")!;
-  const arm: AutoMovieVector3Tuple = Q.rotate(posed.rotation, offset);
+  const arm: AutoMovieVector3Tuple = AutoMovieGeometrySolidQuaternion.rotate(posed.rotation, offset);
   return [
     (posed.position[0] + arm[0]) * 1000,
     (posed.position[1] + arm[1]) * 1000,
@@ -421,7 +421,7 @@ describe("deriveHumanTongueRig", (): void => {
   test("rests where its tongue does whatever the jaw's frame", (): void => {
     const turned: IFrame = {
       position: [0.01, -0.04, 0],
-      rotation: Q.fromAxisAngle([0, 0, 1], 12),
+      rotation: AutoMovieGeometrySolidQuaternion.fromAxisAngle([0, 0, 1], 12),
     };
     const a = place();
     const b = placeOf(stateTongue(deriveHumanTongueRig(rest(), turned), turned))();
@@ -476,7 +476,7 @@ describe("deriveHumanTongueRig", (): void => {
   test("no sum of the fields carries the tongue through the floor of its mouth", (): void => {
     const turned: IFrame = {
       position: [0.01, -0.04, 0],
-      rotation: Q.fromAxisAngle([0, 0, 1], 12),
+      rotation: AutoMovieGeometrySolidQuaternion.fromAxisAngle([0, 0, 1], 12),
     };
     // Rounding of metres below one, in millimetres.
     const rounding: number = 1e-10;
@@ -491,7 +491,7 @@ describe("deriveHumanTongueRig", (): void => {
         const still = plain();
         const lowest = (frames: ReadonlyMap<string, IFrame>): number => {
           return 1000 * Math.min(...own.floor.points.map(({ position: p, links, weights }): number => {
-            const arm: AutoMovieVector3Tuple = Q.rotate(jaw.rotation, [p.x, p.y, p.z]);
+            const arm: AutoMovieVector3Tuple = AutoMovieGeometrySolidQuaternion.rotate(jaw.rotation, [p.x, p.y, p.z]);
             const point: AutoMovieVector3Tuple = [
               jaw.position[0] + arm[0], jaw.position[1] + arm[1], jaw.position[2] + arm[2],
             ];
@@ -499,8 +499,8 @@ describe("deriveHumanTongueRig", (): void => {
               const from: IFrame = still.get(joint)!;
               const to: IFrame = frames.get(joint)!;
               const [x, y, z, w]: AutoMovieQuaternionTuple = from.rotation;
-              const moved: AutoMovieVector3Tuple = Q.rotate(
-                Q.multiply(to.rotation, [-x, -y, -z, w]),
+              const moved: AutoMovieVector3Tuple = AutoMovieGeometrySolidQuaternion.rotate(
+                AutoMovieGeometrySolidQuaternion.multiply(to.rotation, [-x, -y, -z, w]),
                 [point[0] - from.position[0], point[1] - from.position[1], point[2] - from.position[2]],
               );
               return height + weights[k]! * (to.position[1] + moved[1]);
@@ -540,8 +540,8 @@ describe("deriveHumanTongueRig", (): void => {
         links.forEach((joint, k): void => {
           const [from, to] = [rested.get(joint)!, frames.get(joint)!];
           const [x, y, z, w]: AutoMovieQuaternionTuple = from.rotation;
-          const arm: AutoMovieVector3Tuple = Q.rotate(
-            Q.multiply(to.rotation, [-x, -y, -z, w]),
+          const arm: AutoMovieVector3Tuple = AutoMovieGeometrySolidQuaternion.rotate(
+            AutoMovieGeometrySolidQuaternion.multiply(to.rotation, [-x, -y, -z, w]),
             [p.x + JAW.position[0] - from.position[0], p.y + JAW.position[1] - from.position[1], p.z - from.position[2]],
           );
           for (const a of [0, 1, 2] as const) sum[a] += 1000 * weights[k]! * (to.position[a] + arm[a]);
@@ -613,7 +613,7 @@ describe("deriveHumanTongueRig", (): void => {
 
   test("rolls the dorsum toward the person's left at roll 1", (): void => {
     const up = (tongue: IAutoMovieHumanTonguePose): AutoMovieVector3Tuple =>
-      Q.rotate(
+      AutoMovieGeometrySolidQuaternion.rotate(
         place(read(tongue)).get("tongueBlade")!.rotation,
         [0, 1, 0],
       );

@@ -35,3 +35,4 @@ export type * from "./IAutoMovieTetrahedralizedMesh";
 export type * from "./IAutoMovieTrack";
 export type * from "./IAutoMovieVisualApproximationPolicy";
 export type * from "./IAutoMovieWeldMeshVertices";
+export type * from "./IAutoMovieWorkObserver";

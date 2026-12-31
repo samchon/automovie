@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { sum } from "../authored-measures/sum";
@@ -134,11 +134,11 @@ function build(
       ...(input.drawing && { childDrawings: { "culm{culm}/culm": input.drawing } }),
     },
   });
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "ground",
-    uses: { ground: A.use(A.frame({ base: placedPort({ accepts: "both" }) })) },
+    uses: { ground: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ base: placedPort({ accepts: "both" }) })) },
     joins: {},
-    ports: { base: A.ref("ground", "base") },
+    ports: { base: AutoMovieArchetypePart.ref("ground", "base") },
     ...(input.massKg !== undefined && { totalKg: mass }),
     groups: [{
       index: "blade",
@@ -168,7 +168,7 @@ function lean(
     childPorts: { ground: { [pivot]: placedPort({ at, turn }) } },
     joins: {
       ...laid.joins,
-      [name]: A.hinge(A.ref("ground", pivot), A.ref(name, pivot), [-90, 90]),
+      [name]: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("ground", pivot), AutoMovieArchetypePart.ref(name, pivot), [-90, 90]),
     },
     controls: { [name]: { joint: name } },
   };

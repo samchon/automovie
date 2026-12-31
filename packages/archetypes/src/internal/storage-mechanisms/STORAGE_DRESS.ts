@@ -4,7 +4,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { ICellDress } from "../detail-forms/ICellDress";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
-import { JOINERY_DRESSES as JOINERY } from "../detail-forms/JOINERY_DRESSES";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { block } from "../detail-forms/block";
 import { bodies } from "../detail-forms/bodies";
 import { pocket } from "../detail-forms/pocket";
@@ -58,15 +58,15 @@ const angle = (x: 1 | -1, z: 1 | -1): IDetailForm.Dress => {
 };
 
 const SHARED: readonly IDetailForm.Row[] = [
-  [/^pull(-(left|right))?-foot-\d$/, JOINERY.rose],
-  [/^pull(-(left|right))?$/, JOINERY.pull],
-  [/^(trackLeft|runnerRight)$/, JOINERY.channelLeft],
-  [/^(trackRight|runnerLeft)$/, JOINERY.channelRight],
+  [/^pull(-(left|right))?-foot-\d$/, JOINERY_DRESSES.rose],
+  [/^pull(-(left|right))?$/, JOINERY_DRESSES.pull],
+  [/^(trackLeft|runnerRight)$/, JOINERY_DRESSES.channelLeft],
+  [/^(trackRight|runnerLeft)$/, JOINERY_DRESSES.channelRight],
   [/^leg-1$/, angle(1, 1)],
   [/^leg-2$/, angle(-1, 1)],
   [/^leg-3$/, angle(1, -1)],
   [/^leg-4$/, angle(-1, -1)],
-  [/^(side-(left|right)|back|roof|bottom|plinth|shelf|box.*)$/, JOINERY.board],
+  [/^(side-(left|right)|back|roof|bottom|plinth|shelf|box.*)$/, JOINERY_DRESSES.board],
 ];
 
 const LEFT = louvred(1);
@@ -82,7 +82,7 @@ const STEEL: readonly IDetailForm.Row[] = [
 export const STORAGE_DRESS: Readonly<Record<
   AutoMovieArchetypeStorage.IForm["matter"] | "steelLeft", readonly IDetailForm.Row[]
 >> = {
-  wood: [...SHARED, [/^(door(-(left|right))?|front)$/, JOINERY.leaf]],
+  wood: [...SHARED, [/^(door(-(left|right))?|front)$/, JOINERY_DRESSES.leaf]],
   steel: [...STEEL, [/^door$/, RIGHT]],
   steelLeft: [...STEEL, [/^door$/, LEFT]],
 };

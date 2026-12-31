@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieGarmentDeclaration as D,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieCompilerLocation,
   IAutoMovieDressing,
 } from "@automovie/interface";
@@ -10,30 +10,30 @@ import { declareLayer } from "../../internal/garment-assembly/declareLayer";
 /** Wear any combination of cuts, innermost first. */
 export namespace AutoMovieArchetypeDressing {
   export interface ILayer extends Omit<IAutoMovieDressing.ILayer, "garment"> {
-    readonly garment: D;
+    readonly garment: IAutoMovieGarmentDeclaration;
   }
 
   /** Support and opening requirements for one occurrence of an inline cut. */
   export interface IParams extends ILayer {
-    readonly holds?: D["holds"];
+    readonly holds?: IAutoMovieGarmentDeclaration["holds"];
     /**
      * Replace the passage list for this use. An empty list clears it.
      * Name closures on the assembled cut, layers in the dressing and sections on its wearer.
      * A fit checks a measured rectangular aperture in one state. Girth alone checks length.
      */
-    readonly passages?: D["passages"];
+    readonly passages?: IAutoMovieGarmentDeclaration["passages"];
   }
 
   /** A shared cut keeps its own openings. The compiler applies these lists after resolving it. */
   export interface IReference extends Omit<IAutoMovieDressing.ILayer, "garment"> {
-    readonly garment: Exclude<IAutoMovieDressing.ILayer["garment"], D>;
+    readonly garment: Exclude<IAutoMovieDressing.ILayer["garment"], IAutoMovieGarmentDeclaration>;
     /** Replace only this use's supports. An empty list releases the held rims. */
-    readonly holds?: D["holds"];
+    readonly holds?: IAutoMovieGarmentDeclaration["holds"];
     /**
      * Use this occurrence's closure state and intervening layer IDs in each fit.
      * Omission inherits the referenced list. An empty list clears it.
      */
-    readonly passages?: D["passages"];
+    readonly passages?: IAutoMovieGarmentDeclaration["passages"];
   }
 
   export interface IStack extends Omit<

@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryBinary64Operations as Binary,
+  AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 
@@ -33,16 +33,17 @@ export function outlinePointPair(
   const b = last.corners[0]!;
   // Both support readers translate to the first corner before turning.
   if (a.y !== b.y || a.x !== 0 || a.z !== 0 || (b.x === 0 && b.z === 0) ||
-      Binary.orient2d(b.x, b.z, force.x, force.z, 0, 0) !== 0) return undefined;
+      AutoMovieGeometryBinary64Operations.orient2d(b.x, b.z, force.x, force.z, 0, 0) !== 0) return undefined;
   const strong = first.friction! > last.friction! ? 0 : 1;
   const low = contacts[1 - strong]!.friction! * force.y;
   const high = contacts[strong]!.friction! * force.y;
   const shear = AutoMovieGeometryMath.hypot(force.x, force.z);
-  if (!(low < shear && shear <= high && high < Infinity)) return undefined;
+  // The product of a friction and a force can overflow.
+  if (shear <= low || shear > high || high === Infinity) return undefined;
   // A transverse component can disappear in the rounded norm. In that
   // case even the stronger contact alone may lack enough friction.
   const grip = contacts[strong]!.friction!;
-  const excess = Binary.binary64SumProductsSign([
+  const excess = AutoMovieGeometryBinary64Operations.binary64SumProductsSign([
     [force.x, force.x], [force.z, force.z], [-grip, grip, force.y, force.y],
   ]);
   if (excess === undefined || excess > 0) return undefined;
@@ -50,7 +51,7 @@ export function outlinePointPair(
   // If subtracting two close capacities can move the clipped endpoint
   // farther than the existing spatial rounding, defer to the cone solve.
   const width = high - low;
-  if (!(span > near) || (8 * Number.EPSILON * high + Number.MIN_VALUE) / width * span > near)
+  if (span <= near || (8 * Number.EPSILON * high + Number.MIN_VALUE) / width * span > near)
     return undefined;
   const least = (shear - low) / width;
   const rise = (height - a.y) / force.y;

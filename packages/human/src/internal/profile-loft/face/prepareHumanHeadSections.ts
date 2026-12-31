@@ -1,4 +1,8 @@
-import { AutoMovieGeometryPchip64, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPchip64,
+  AutoMovieGeometryPchipField64,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
 
 import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import type { IHumanHead } from "./IHumanHead";
@@ -67,10 +71,23 @@ export function prepareHumanHeadSections(
     const stations: number[] = [place, ...sites.map((point) => point.place), place];
     const slopes: number[] = AutoMovieGeometryPchip64.slopes(bearings, stations);
     // Both continuations are level, towards the nape and across the mirror.
-    slopes[0] = slopes[slopes.length - 1] = 0;
+    slopes[slopes.length - 1] = 0;
+    slopes[0] = 0;
     return new AutoMovieGeometryPchip64(bearings, stations, slopes);
   });
-  const columns = new Map<number, AutoMovieGeometryPchip64>();
+  // The face search reads a complete row. The neck and vault searches
+  // can reject a station after a single meridian. Keep one adjacent
+  // support across each split for the original two-secant slopes.
+  const vault = levels.indexOf(site.frontotemporale.place);
+  const lower = levels.slice(0, 4);
+  const upper = levels.slice(vault - 1);
+  const face = levels.slice(1, vault + 2);
+  const rows = face.map((): number[] => []);
+  const columns = new Map<number, {
+    readonly index: number;
+    readonly neck: AutoMovieGeometryPchip64;
+    readonly vault: AutoMovieGeometryPchip64;
+  }>();
   for (const turn of turns) {
     const folds = jaw(turn);
     const column: number[] = [from, folds.place, folds.border];
@@ -78,17 +95,33 @@ export function prepareHumanHeadSections(
       // Release the mandibular offset over the lower face. The
       // posterior meridians retain their own nape and occipital arcs.
       if (place < site.sublabiale.place) {
-        column.push(place + (folds.border - border) * U.smoothstepBetween(site.sublabiale.place, border, place));
+        column.push(place + (folds.border - border) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(site.sublabiale.place, border, place));
         continue;
       }
       column.push(turn > 0 && turn < 90 ? guides[i]?.at(turn) ?? place : place);
     }
-    if (column.some((level, i) => level !== levels[i]))
-      columns.set(turn, new AutoMovieGeometryPchip64(levels, column));
+    if (column.every((level, i) => level === levels[i])) continue;
+    columns.set(turn, {
+      index: rows[0]!.length,
+      neck: new AutoMovieGeometryPchip64(lower, column.slice(0, lower.length)),
+      vault: new AutoMovieGeometryPchip64(upper, column.slice(vault - 1)),
+    });
+    for (let i = 0; i < rows.length; ++i) rows[i]!.push(column[i + 1]!);
   }
+  const field = columns.size ? new AutoMovieGeometryPchipField64(face, rows) : undefined;
+  let station: number | undefined;
+  let row: number[] | undefined;
   const along = (place: number, turn: number): number => {
     if (place >= site.eurion.place) return place;
-    return columns.get(turn)?.at(place) ?? place;
+    const column = columns.get(turn);
+    if (!column) return place;
+    if (place < border) return column.neck.at(place);
+    if (place >= site.frontotemporale.place) return column.vault.at(place);
+    if (!row || place !== station) {
+      row = field!.at(place);
+      station = place;
+    }
+    return row[column.index]!;
   };
   return { levels, along };
 }

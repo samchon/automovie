@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -10,19 +10,19 @@ import { measureFlatSupport } from "./measureFlatSupport";
 import { readContactWrench } from "./readContactWrench";
 import { turnSupportQuestion } from "./turnSupportQuestion";
 
-const ZERO: Vector = { x: 0, y: 0, z: 0 };
+const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /** Four corners about a middle, on the ground or on an upright wall. */
-function patch(relation: number, normal: Vector, middle: Vector, most: number | null): AutoMovieKinematicsMassSupport.IContact {
+function patch(relation: number, normal: IAutoMovieVector3, middle: IAutoMovieVector3, most: number | null): AutoMovieKinematicsMassSupport.IContact {
   return {
     relation, normal, friction: 0.8, force: null, share: null, most, pull: null, habit: null,
-    corners: [-1, 1].flatMap((a) => [-1, 1].map((b): Vector =>
-      V.add(middle, normal.y === 1 ? { x: a * 0.05, y: 0, z: b * 0.13 } : { x: a * 0.05, y: b * 0.09, z: 0 }))),
+    corners: [-1, 1].flatMap((a) => [-1, 1].map((b): IAutoMovieVector3 =>
+      AutoMovieGeometryVector3.add(middle, normal.y === 1 ? { x: a * 0.05, y: 0, z: b * 0.13 } : { x: a * 0.05, y: b * 0.09, z: 0 }))),
   };
 }
 
 test.each([8, 16])("%i vertical turns reuse the flat outline when reporting the reaction", (count) => {
-  const up: Vector = { x: 0, y: 1, z: 0 };
+  const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const props: AutoMovieKinematicsMassSupport.IProps = {
     mass: 70, gravity: { ...ZERO, y: -10 }, centre: up, acceleration: ZERO,
     turning: { ...ZERO, y: 2 }, force: ZERO, moment: ZERO, contacts: [patch(0, up, ZERO, null)],
@@ -76,7 +76,7 @@ test.each([false, true])("the wall bears a load behind the heel only up to relea
   for (const contacts of [[foot], feet]) {
     for (const state of [props, moving]) {
       const { centre, turning, acceleration } = state;
-      const force = V.scale(V.subtract(acceleration, props.gravity), props.mass);
+      const force = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(acceleration, props.gravity), props.mass);
       const pressure = centre.z - (turning.x + centre.y * force.z) / force.y;
       const held = measure({ ...state, contacts: [...contacts, wall] });
       const released = measure({ ...state, contacts });
@@ -94,7 +94,7 @@ test.each([false, true])("the wall bears a load behind the heel only up to relea
 });
 
 test.each([null, 60])("a load that is known to be borne has the forces of its whole support, with %s N at most on a hand", (most: number | null): void => {
-  const up: Vector = { x: 0, y: 1, z: 0 };
+  const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   // Two soles on the ground and a hand on a wall in front.
   const contacts: readonly AutoMovieKinematicsMassSupport.IContact[] = [
     patch(0, up, { x: -0.12, y: 0, z: 0 }, null),
@@ -112,7 +112,7 @@ test.each([null, 60])("a load that is known to be borne has the forces of its wh
   );
   assert.ok(whole.reserve > 0);
   assert.deepEqual(loads, whole.loads);
-  const given: Vector = loads.reduce((sum, { force }) => V.add(sum, force), ZERO);
-  assert.ok(V.distance(given, { x: 0, y: 70 * 9.81, z: 0 }) <= 1e-3, JSON.stringify(given));
+  const given: IAutoMovieVector3 = loads.reduce((sum, { force }) => AutoMovieGeometryVector3.add(sum, force), ZERO);
+  assert.ok(AutoMovieGeometryVector3.distance(given, { x: 0, y: 70 * 9.81, z: 0 }) <= 1e-3, JSON.stringify(given));
   assert.ok(-loads[2]!.force.z > 10 && -loads[2]!.force.z <= (most ?? Infinity) + 0.1, JSON.stringify(loads[2]));
 });

@@ -12,7 +12,7 @@ import { STAGE_FOOTWEAR_KINDS } from "../../../internal/wearable-geometry/STAGE_
 import { STAGE_FOOTWEAR_REFERENCE } from "../../../internal/wearable-geometry/STAGE_FOOTWEAR_REFERENCE";
 import { createStageFootwearArchetype } from "../../../internal/wearable-geometry/createStageFootwearArchetype";
 import { declareStageFootwearPart } from "../../../internal/wearable-geometry/declareStageFootwearPart";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares an open shoe for the stage that a foot goes into. */
 export namespace AutoMovieArchetypeStageFootwear {
@@ -142,7 +142,7 @@ export namespace AutoMovieArchetypeStageFootwear {
     extends
       Record<Measure, number>,
       Partial<Record<Exclude<Dimension, Measure>, number>>,
-      Detail.IOptions {
+      AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

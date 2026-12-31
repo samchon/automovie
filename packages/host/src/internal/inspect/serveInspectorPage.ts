@@ -4,6 +4,7 @@ import type { AutoMovieHostInspect } from "../../inspect/AutoMovieHostInspect";
 import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
 import type { IPageArchivePlugin } from "../page/IPageArchivePlugin";
 import type { IViteConfigLoader } from "../page/IViteConfigLoader";
+import { createAssetPlugin } from "../page/createAssetPlugin";
 import { createFootagePlugin } from "../page/createFootagePlugin";
 import { createMotionTrackPlugin } from "../page/createMotionTrackPlugin";
 import { createPageArchivePlugin } from "../page/createPageArchivePlugin";
@@ -74,6 +75,7 @@ export async function serveInspectorPage(
             // immediately; keep disk authoritative instead of caching in RAM.
             archives,
             createFootagePlugin(props.root, port),
+            createAssetPlugin(props.root, port),
             createMotionTrackPlugin(props.root, port, sdkIdentity, positions),
             createPositionPagePlugin(props.root, positions),
           ],

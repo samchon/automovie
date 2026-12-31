@@ -1,3 +1,5 @@
+import type * as THREE from "three";
+
 /** The sampled slot state a written matrix encodes, and its culling reach. */
 export interface ISlotExceptionPlacement {
   /** Authored offset x the matrix encodes. */
@@ -17,6 +19,9 @@ export interface ISlotExceptionPlacement {
   readonly tiltY: number | undefined;
   readonly tiltZ: number | undefined;
   readonly tiltW: number | undefined;
+
+  /** Motion in the group that carries the member, absent where nothing does. */
+  readonly carry?: THREE.Matrix4 | undefined;
 
   /** Whether the matrix is written at unit or zero scale. */
   readonly present: boolean;

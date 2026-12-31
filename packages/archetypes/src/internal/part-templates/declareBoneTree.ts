@@ -7,7 +7,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { difference } from "../authored-measures/difference";
 import type { IBoneTree } from "./IBoneTree";
 import { asPartUse } from "./asPartUse";
@@ -26,7 +26,7 @@ export function declareBoneTree(input: IBoneTree): IAutoMoviePartAssembly {
   const groups: IAutoMoviePartAssembly.IGroup[] = [];
   const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {};
   const ports: Record<string, IAutoMoviePartRef> = {
-    base: A.ref(input.base, "base"),
+    base: AutoMovieArchetypePart.ref(input.base, "base"),
   };
   const sites: Record<string, IAutoMoviePartRef> = {};
   const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
@@ -44,11 +44,11 @@ export function declareBoneTree(input: IBoneTree): IAutoMoviePartAssembly {
     attached[`bone/${child}`] = placedPort(bone.basis ?? bone);
     if (bone.basis !== undefined) {
       const basis = `${child}/basis`;
-      uses[basis] = A.use(A.frame({
+      uses[basis] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
         in: placedPort({ accepts: "base" }),
         out: placedPort(bone),
       }));
-      joins[basis] = A.fixed(A.ref(parent, `bone/${child}`), A.ref(basis, "in"));
+      joins[basis] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(parent, `bone/${child}`), AutoMovieArchetypePart.ref(basis, "in"));
     }
   }
 
@@ -64,9 +64,9 @@ export function declareBoneTree(input: IBoneTree): IAutoMoviePartAssembly {
     for (const [key, mount] of Object.entries(bone.mounts ?? {})) {
       own[`mount/${key}`] = placedPort(mount);
       uses[key] = asPartUse(mount.part);
-      joins[key] = A.fixed(
-        A.ref(name, `mount/${key}`),
-        A.ref(key, mount.port ?? "base"),
+      joins[key] = AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref(name, `mount/${key}`),
+        AutoMovieArchetypePart.ref(key, mount.port ?? "base"),
       );
     }
 
@@ -75,8 +75,8 @@ export function declareBoneTree(input: IBoneTree): IAutoMoviePartAssembly {
       const last: boolean = k === axes.length - 1;
       const seat: string = `${name}/${k}`;
       const moved: string = last ? name : `${name}/${k + 1}`;
-      uses[seat] = A.use(
-        A.frame({
+      uses[seat] = AutoMovieArchetypePart.use(
+        AutoMovieArchetypePart.frame({
           // The first frame stands at the bone's rest, and each later one on the axis before it.
           in: placedPort({
             ...(k > 0 ? { turn: axes[k - 1]![1].turn } : {}),
@@ -88,8 +88,8 @@ export function declareBoneTree(input: IBoneTree): IAutoMoviePartAssembly {
       if (last) own["in"] = placedPort({ turn: axis.turn, accepts: "base" });
       const joint: IAutoMoviePartAxis = {
         type: axis.type ?? "hinge",
-        from: A.ref(seat, "out"),
-        to: A.ref(moved, "in"),
+        from: AutoMovieArchetypePart.ref(seat, "out"),
+        to: AutoMovieArchetypePart.ref(moved, "in"),
         range: axis.range,
         ...(axis.home !== undefined ? { home: axis.home } : {}),
         ...(axis.drive !== undefined ? { drive: axis.drive } : {}),
@@ -110,27 +110,27 @@ export function declareBoneTree(input: IBoneTree): IAutoMoviePartAssembly {
             index: "axis",
             count,
             enabled: difference<never>(1, axis.enabled),
-            atFirst: { joins: { [key]: A.fixed(joint.from, joint.to) } },
+            atFirst: { joins: { [key]: AutoMovieArchetypePart.fixed(joint.from, joint.to) } },
           },
         );
       }
     });
     if (bone.parent !== undefined)
-      joins[`bone/${name}`] = A.fixed(
-        bone.basis === undefined ? A.ref(bone.parent, `bone/${name}`) : A.ref(`${name}/basis`, "out"),
-        axes.length > 0 ? A.ref(`${name}/0`, "in") : A.ref(name, name),
+      joins[`bone/${name}`] = AutoMovieArchetypePart.fixed(
+        bone.basis === undefined ? AutoMovieArchetypePart.ref(bone.parent, `bone/${name}`) : AutoMovieArchetypePart.ref(`${name}/basis`, "out"),
+        axes.length > 0 ? AutoMovieArchetypePart.ref(`${name}/0`, "in") : AutoMovieArchetypePart.ref(name, name),
       );
 
     const laid = layBody(name, bone, own);
     Object.assign(uses, laid.uses);
     groups.push(...laid.groups);
     Object.assign(joins, laid.joins);
-    if (!bone.internal) ports[name] = A.ref(name, name);
+    if (!bone.internal) ports[name] = AutoMovieArchetypePart.ref(name, name);
     Object.assign(ports, laid.ports);
     Object.assign(sites, laid.sites);
   }
 
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: input.base,
     ...(groups.length ? { groups } : {}),
     uses,

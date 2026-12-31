@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
@@ -22,11 +22,11 @@ export function declareDogEars(
   const { eyes, ear } = DOG_BODY_MEASURES[cohort];
   const radius = quantity("foreRadius");
   const headRadius = quantity("headRadius");
-  const height = M.times(ear, scale);
-  const beside = M.times(0.5, M.times(eyes, scale));
+  const height = MEASURE.times(ear, scale);
+  const beside = MEASURE.times(0.5, MEASURE.times(eyes, scale));
   const ears = [
     ["leftEar", beside],
-    ["rightEar", M.times(-1, beside)],
+    ["rightEar", MEASURE.times(-1, beside)],
   ] as const;
   return {
     parts: ears.map(([id]) => ({

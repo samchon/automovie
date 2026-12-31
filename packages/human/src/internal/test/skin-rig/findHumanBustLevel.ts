@@ -1,4 +1,4 @@
-import { AutoMovieGeometryIllinois, AutoMovieGeometryPlanarGeometry as Planar, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryIllinois, AutoMovieGeometryPlanarGeometry, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieHumanBodyMeasures, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanSkinContour } from "../../garment-wearer/IHumanSkinContour";
@@ -47,7 +47,7 @@ export function findHumanBustLevel({ cut, stated, neck, support, low, high, owne
   const frontAt = (height: number): { point: IAutoMovieVector3; face: number } => {
     const center = { ...(axisAt?.(height) ?? neck), y: height };
     const section = findHumanSkinTape(cut(center, UP), center, { left: LEFT, front: FRONT, up: UP });
-    if (!section || Planar.placeInRing({ x: 0, y: 0 }, section.hull) <= 0)
+    if (!section || AutoMovieGeometryPlanarGeometry.placeInRing({ x: 0, y: 0 }, section.hull) <= 0)
       throw new Error(`No trunk skin enclosing its axis at height ${height}.`);
     const { points, chords, faces } = section.contour;
     let best: { point: IAutoMovieVector3; face: number } | undefined;
@@ -66,10 +66,10 @@ export function findHumanBustLevel({ cut, stated, neck, support, low, high, owne
   const way = (height: number) => {
     const { point, face } = frontAt(height);
     if (point.x === side.x && point.z === side.z) throw new Error(`No upright tape plane at height ${height}.`);
-    const ahead: IAutoMovieVector3 = V.normalize({ x: point.x - side.x, y: 0, z: point.z - side.z });
-    const flat = (one: IAutoMovieVector3): [number, number] => [V.dot(V.subtract(one, side), ahead), one.y - side.y];
+    const ahead: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize({ x: point.x - side.x, y: 0, z: point.z - side.z });
+    const flat = (one: IAutoMovieVector3): [number, number] => [AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(one, side), ahead), one.y - side.y];
     const end: readonly [number, number] = flat(point);
-    const contours = cut(side, V.cross(UP, ahead));
+    const contours = cut(side, AutoMovieGeometryVector3.cross(UP, ahead));
     // Both planes pass through the same triangle at the bust point. A separate
     // section of an arm or the chin cannot carry a tape over the chest.
     const chest = contours.find((one) => one.faces.includes(face)) ?? touching(contours, point);
@@ -108,12 +108,12 @@ function touching(contours: readonly IHumanSkinContour[], point: IAutoMovieVecto
   for (const contour of contours)
     for (const [i, j] of contour.chords) {
       const start = contour.points[i]!;
-      const edge = V.subtract(contour.points[j]!, start);
-      const offset = V.subtract(point, start);
-      const square: number = V.dot(edge, edge);
-      const share: number = square > 0 ? Math.max(0, Math.min(1, V.dot(edge, offset) / square)) : 0;
-      const gap = V.subtract(offset, V.scale(edge, share));
-      const distance: number = V.dot(gap, gap);
+      const edge = AutoMovieGeometryVector3.subtract(contour.points[j]!, start);
+      const offset = AutoMovieGeometryVector3.subtract(point, start);
+      const square: number = AutoMovieGeometryVector3.dot(edge, edge);
+      const share: number = square > 0 ? Math.max(0, Math.min(1, AutoMovieGeometryVector3.dot(edge, offset) / square)) : 0;
+      const gap = AutoMovieGeometryVector3.subtract(offset, AutoMovieGeometryVector3.scale(edge, share));
+      const distance: number = AutoMovieGeometryVector3.dot(gap, gap);
       if (distance < least) {
         least = distance;
         best = contour;
@@ -121,7 +121,7 @@ function touching(contours: readonly IHumanSkinContour[], point: IAutoMovieVecto
     }
   // Both points came through the same frame, in millimetres. A remote
   // section is never a substitute for a missing chord.
-  const rounding = Planar.planarRounding([point, { x: point.z, y: point.y }]);
+  const rounding = AutoMovieGeometryPlanarGeometry.planarRounding([point, { x: point.z, y: point.y }]);
   if (!best || !(least <= rounding * rounding))
     throw new Error(`No upright cut through ${JSON.stringify(point)}.`);
   return best;

@@ -6,6 +6,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 import type { ICurvePhaseProbe } from "./ICurvePhaseProbe";
 import { assertCurve64Count } from "./assertCurve64Count";
 
@@ -14,28 +15,33 @@ import { assertCurve64Count } from "./assertCurve64Count";
  *
  * Bernstein pieces need whole degrees, dense coefficients and positive rational
  * weights; a control cache must match its quotients. Piece phase widths must
- * increase the cumulative phase. An analytic oval needs orthonormal axes and
- * positive radii over one turn. Throws on failure.
+ * increase the cumulative phase. A hybrid piece needs a unit axis. An analytic
+ * oval needs orthonormal axes and positive radii over one turn. Throws on
+ * failure.
+ *
+ * @returns The whole phase in the declared unit: the widths summed in order, or
+ *   one turn for an oval.
  */
 export function assertCurve64(
   curve: IAutoMovieCurvePrimitive64,
   probe?: ICurvePhaseProbe,
-): void {
+): number {
   if (!curve.name.trim())
     throw new Error("Explicit curve identity, topology and units required");
   if (curve.type === "analyticOval") {
-    if (!(curve.radiusU > 0) || !(curve.radiusV > 0))
+    if (curve.radiusU <= 0 || curve.radiusV <= 0)
       throw new Error("Invalid analytic oval");
+    // Unit lengths come first, so the last product cannot overflow.
     if (
-      !(Math.abs(AutoMovieGeometrySolidVector.dot(curve.u, curve.u) - 1) <=
-        64 * Number.EPSILON) ||
-      !(Math.abs(AutoMovieGeometrySolidVector.dot(curve.v, curve.v) - 1) <=
-        64 * Number.EPSILON) ||
-      !(Math.abs(AutoMovieGeometrySolidVector.dot(curve.u, curve.v)) <=
-        64 * Number.EPSILON)
+      Math.abs(AutoMovieGeometrySolidVector.dot(curve.u, curve.u) - 1) >
+        64 * Number.EPSILON ||
+      Math.abs(AutoMovieGeometrySolidVector.dot(curve.v, curve.v) - 1) >
+        64 * Number.EPSILON ||
+      Math.abs(AutoMovieGeometrySolidVector.dot(curve.u, curve.v)) >
+        64 * Number.EPSILON
     )
       throw new Error("Orthonormal oval axes required");
-    return;
+    return 1;
   }
   const pieces: readonly (
     | AutoMovieCubicBezierControls3
@@ -49,7 +55,7 @@ export function assertCurve64(
     const next: number = cumulative + width;
     // A width too small to advance the running sum leaves an unresolved
     // phase boundary.
-    if (!(width > 0) || !(next > cumulative))
+    if (width <= 0 || next <= cumulative)
       throw new Error("Unresolved parameter partition");
     if (probe !== undefined && probe.index < 0) {
       // An interior seam opens to the right. Only the final span includes its end.
@@ -62,9 +68,9 @@ export function assertCurve64(
     }
     cumulative = next;
   }
-  if (curve.type === "cubicBezier") return;
+  if (curve.type === "cubicBezier") return cumulative;
   for (const piece of curve.pieces) {
-    if (!(piece.degree >= 0) || !Number.isInteger(piece.degree))
+    if (piece.degree < 0 || !Number.isInteger(piece.degree))
       throw new Error("Invalid actual Bernstein degree");
     const coefficients: readonly Readonly<AutoMovieVector3Tuple>[] =
       piece.primitive === "polynomialBezier"
@@ -84,8 +90,7 @@ export function assertCurve64(
     if (piece.primitive === "polynomialBezier") continue;
     assertCurve64Count(piece.weights, piece.degree + 1);
     for (const w of piece.weights)
-      if (!(w >
-        0))
+      if (w <= 0)
         throw new Error("Positive denominator coefficients required");
     if (piece.controls !== undefined) {
       assertCurve64Count(piece.controls, coefficients.length);
@@ -101,15 +106,24 @@ export function assertCurve64(
             throw new Error("Unresolved rational cache quotient");
           const alias: number = piece.controls[i]![k]!;
           if (
-            !(Math.abs(quotient - alias) <=
-              32 *
-                Number.EPSILON *
-                Math.max(Math.abs(quotient), Math.abs(alias), Number.MIN_VALUE))
+            Math.abs(quotient - alias) >
+            32 *
+              Number.EPSILON *
+              Math.max(Math.abs(quotient), Math.abs(alias), Number.MIN_VALUE)
           )
             throw new Error("Contradictory derived cache");
         }
     }
-    if (piece.primitive === "rationalPlanePolynomialAxisBezier")
+    if (piece.primitive === "rationalPlanePolynomialAxisBezier") {
       assertCurve64Count(piece.axisControls);
+      if (
+        Math.abs(
+          hypotBinary64(piece.axis[0], piece.axis[1], piece.axis[2]) - 1,
+        ) >
+        64 * Number.EPSILON
+      )
+        throw new Error("A unit axis required");
+    }
   }
+  return cumulative;
 }

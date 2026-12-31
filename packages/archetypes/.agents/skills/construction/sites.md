@@ -2,15 +2,15 @@
 
 Declare the visible surface, collider and usable region from the same dimensions in the part's frame. Keep the site usable at every size, variant and detail level.
 
-State `surface` and `holds` for each site. Leave the action and approach to the caller and the surrounding free space to the compiler. Never restrict use to a fixed list of kinds.
+State `surface` and `holds` for each site. Leave action and approach to the caller and surrounding free space to the compiler. Never restrict use to a fixed list of kinds.
 
-Offer a body-specific position, such as a kneeling point, only alongside a site covering the whole surface.
+Offer a body-specific position only alongside a site covering the whole surface.
 
 ## Site names and frames
 
-Use camelCase in the order side, part, role, as in `frontLeftWheelRest`. Omit inapplicable qualifiers, as in `leftGrip` and `doorGrip`. Use the role alone for a unique site of that role.
+Use camelCase in the order side, part, role (as in `frontLeftWheelRest`), omitting inapplicable qualifiers (as in `leftGrip`, `doorGrip`) and using the role alone when unique.
 
-Name a joint and its control after the moving part. Give its site a distinct name such as `triggerFace` for `trigger`. Never add a compiler-generated suffix.
+Name a joint and its control after the moving part. Give its site a distinct name without compiler-generated suffixes.
 
 For a model facing `+Z`, use `+X` for its own left. Name the axis before the side on a model without a front.
 
@@ -33,12 +33,12 @@ Point `+X` along the bearing surface or span. Choose `+Y` by role.
 
 Center the origin on the bearing surface except for seats and bars. Give an edge its own site.
 
-- For a seat, use the midpoint of the top front edge. Center the bearing surface half its depth along local `-Z` from there.
-- For a bar, use the midpoint of the held length on its axis. Give the radius in the `span` surface.
+- For a seat, place the origin at the midpoint of the top front edge and center the bearing surface half its depth along local `-Z`.
+- For a bar, place the origin at the midpoint of the held length on its axis and give the radius in the `span` surface.
 
 ## Mirrored pairs
 
-Declare mirrored joints, sites and ends explicitly in `rig.symmetries`. On assemblies use controls or public sites. Never infer a pair from names or identify it by ports.
+Declare mirrored joints, sites and ends explicitly in `rig.symmetries`. On assemblies, name controls or public sites. Never infer a pair from names or identify it by ports.
 
 List every sign-changing coordinate in `values`, including joints on the mirror plane.
 

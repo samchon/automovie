@@ -5,17 +5,17 @@ import { it } from "vitest";
 import { nclose } from "@automovie/config";
 
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
-import { AutoMovieArchetypeWrap as W } from "./AutoMovieArchetypeWrap";
-import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeWrap } from "./AutoMovieArchetypeWrap";
+import { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
 
-const towel: W.IParams = {
+const towel: AutoMovieArchetypeWrap.IParams = {
   id: "towel", length: 0.9, width: 0.2, overlap: 0.1, courses: 2, ring: "waist",
   allowance: 0, origin: { x: 0, y: 0, z: 0.18 },
 };
 
 it("sews courses while keeping the ends free between buttons or ties", () => {
   for (const fastening of ["button", "tie", undefined] as const) {
-    const cut = cutGarment(W.draft(undefined, { cut: { ...towel, fastening }, density: 0.31 }));
+    const cut = cutGarment(AutoMovieArchetypeWrap.draft(undefined, { cut: { ...towel, fastening }, density: 0.31 }));
     assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
     assert.equal(cut.value.topology!.seams.length, 1);
     assert.equal(cut.value.topology!.rims.length, 1);
@@ -46,7 +46,7 @@ it("sews courses while keeping the ends free between buttons or ties", () => {
 it("places one or three courses above a moved origin and sews only adjoining edges", () => {
   const origin = { x: 0.1, y: 0.3, z: 0.07 };
   for (const courses of [1, 3]) {
-    const band = W.wrap({
+    const band = AutoMovieArchetypeWrap.wrap({
       ...towel, id: "sash", ring: "trunk", origin, courses, length: 1.2, width: 0.08,
       overlap: 0.18, fastening: "tie", grain: { x: 0, y: 1 }, allowance: 0.005,
     });
@@ -56,7 +56,7 @@ it("places one or three courses above a moved origin and sews only adjoining edg
     assert.ok(ports);
     assert.deepEqual(ports.bottom!.runs.map(({ piece, run }) => [piece, run]), [["sash.0", "bottom"]]);
     assert.deepEqual(ports.top!.runs.map(({ piece, run }) => [piece, run]), [[`sash.${courses - 1}`, "top"]]);
-    const cut = cutGarment(G.draft(undefined, { id: "stack", parts: [band], density: 0.25 }));
+    const cut = cutGarment(AutoMovieArchetypeGarment.draft(undefined, { id: "stack", parts: [band], density: 0.25 }));
     assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
     const { placements, topology, pattern, closures } = cut.value;
     assert.ok(topology);
@@ -93,9 +93,9 @@ it("places one or three courses above a moved origin and sews only adjoining edg
 });
 
 it("sews two scoped wraps through their public ends", () => {
-  const part = W.wrap({ ...towel, fastening: "button" });
-  const lower = G.block({ id: "lower", part });
-  const upper = G.block({ id: "upper", part });
+  const part = AutoMovieArchetypeWrap.wrap({ ...towel, fastening: "button" });
+  const lower = AutoMovieArchetypeGarment.block({ id: "lower", part });
+  const upper = AutoMovieArchetypeGarment.block({ id: "upper", part });
   const a = AutoMovieCompiler.expandGarmentGroups(lower);
   const b = AutoMovieCompiler.expandGarmentGroups(upper);
   assert.ok(a.success && b.success);
@@ -103,9 +103,9 @@ it("sews two scoped wraps through their public ends", () => {
   const bottom = b.value.ports!.bottom!;
   assert.deepEqual(top.runs.map(({ piece, run }) => [piece, run]), [["lower.towel.1", "lower.top"]]);
   assert.deepEqual(bottom.runs.map(({ piece, run }) => [piece, run]), [["upper.towel.0", "upper.bottom"]]);
-  const cut = cutGarment(G.draft(undefined, {
+  const cut = cutGarment(AutoMovieArchetypeGarment.draft(undefined, {
     id: "wide", density: 0.31,
-    parts: [lower, upper, G.join({ id: "middle", a: top, b: bottom })],
+    parts: [lower, upper, AutoMovieArchetypeGarment.join({ id: "middle", a: top, b: bottom })],
     // Both wraps are free by default. The two facing runs belong to the join.
     groups: [{
       count: { name: "courses", value: towel.courses, least: 1, reason: "each wrap has courses" },
@@ -124,15 +124,15 @@ it("sews two scoped wraps through their public ends", () => {
 });
 
 it("requires length outside the lap", () => {
-  const cut = cutGarment(G.draft(undefined, {
-    id: "bad", parts: [W.wrap({ ...towel, overlap: 0.9 })], density: 0.3,
+  const cut = cutGarment(AutoMovieArchetypeGarment.draft(undefined, {
+    id: "bad", parts: [AutoMovieArchetypeWrap.wrap({ ...towel, overlap: 0.9 })], density: 0.3,
   }));
   assert.ok(!cut.success && cut.errors.some((e) => e.path.includes("towel.overlap")));
 });
 
 it("requires a whole number of courses", () => {
   for (const courses of [1.5, 0, 2 ** 32]) {
-    const draft = W.draft(undefined, { density: 0.2, cut: { ...towel, courses, fastening: courses === 1.5 ? undefined : "button" } });
+    const draft = AutoMovieArchetypeWrap.draft(undefined, { density: 0.2, cut: { ...towel, courses, fastening: courses === 1.5 ? undefined : "button" } });
     assert.deepEqual(draft.pieces, []);
     assert.deepEqual(draft.seams, []);
     assert.deepEqual(draft.closures, []);

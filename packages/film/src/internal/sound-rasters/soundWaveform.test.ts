@@ -9,7 +9,7 @@ import type {
 
 import { createSoundPropagationTestInputs } from "../test/engine/audio/createSoundPropagationTestInputs";
 import { productionSoundRefused } from "../test/engine/productionSoundRefused";
-import { requireProductionSoundMix as renderProductionSound } from "../test/engine/audio/requireProductionSoundMix";
+import { requireProductionSoundMix } from "../test/engine/audio/requireProductionSoundMix";
 import { soundSpectrogram } from "./soundSpectrogram";
 import { soundWaveform } from "./soundWaveform";
 
@@ -31,7 +31,7 @@ describe("soundWaveform", (): void => {
       ],
     };
     const mixed: IAutoMovieRenderedProductionSound =
-      renderProductionSound({
+      requireProductionSoundMix({
         plan,
         // A 0.3 s 220 Hz line at 0.1 peak inside its 0.4 s window.
         dialogue: new Map([

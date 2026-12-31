@@ -7,7 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { createHumanSkinInstance } from "../skin-rig/createHumanSkinInstance";
 import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
 import { stateHumanValues } from "../test/skin-rig/stateHumanValues";
@@ -17,7 +17,7 @@ import { poseHumanAttachment } from "./poseHumanAttachment";
 import { sampleHumanKeyPoses } from "./sampleHumanKeyPoses";
 
 test("attachment poses keep the driven rows and probe without preparing unrelated folds", (): void => {
-  const base: IAutoMovieHumanPreparedSkin = Skin.prepare(createHumanTubeConstruction(1, { contact: false }));
+  const base: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(createHumanTubeConstruction(1, { contact: false }));
   const body: IAutoMovieMesh = base.bodyMesh;
   const skin: NonNullable<IAutoMovieMesh["skin"]> = body.skin!;
   const probe: IAutoMovieMesh = {

@@ -60,4 +60,42 @@ describe("measureGuideSeparation", (): void => {
     assert.ok(hugeRadial.settled);
     assert.ok(hugeRadial.greatest < Infinity && Math.abs(hugeRadial.greatest - 1e308) <= 1e-12 * 1e308, `got ${hugeRadial.greatest}`);
   });
+
+  test("a guide of a millimetre past its gap is told within 0.5 %, with the same poses at every smaller size", (): void => {
+    // Two arms of length `size` turn by up to 60 degrees at the origin and at the first end.
+    // The squared distance to the stretched end is (6 + 2 cos b - 4 cos a - 4 cos(a + b)) size²,
+    // which is greatest at both ends of the travel, where it is 7 size².
+    const guide = (size: number, gap: number) => {
+      const end: IAutoMovieVector3 = { x: 2 * size, y: 0, z: 0 };
+      const turn = (x: number): IGuideStep => ({
+        turns: true,
+        origin: { x, y: 0, z: 0 },
+        axis: { x: 0, y: 0, z: 1 },
+        range: [-60, 60],
+      });
+      return measureGuideSeparation([turn(0), turn(size)], end, end, gap * size);
+    };
+    const size: number = 2 ** -11;
+    const small = guide(size, 2);
+    const true7: number = Math.sqrt(7);
+    assert.ok(small.settled);
+    assert.ok(small.poses > 1);
+    assert.ok(small.greatest <= true7 * size * (1 + 1e-12) && small.bound >= true7 * size * (1 - 1e-12));
+    assert.ok(small.bound - small.greatest <= 0.005 * small.greatest, `${small.greatest} to ${small.bound}`);
+
+    // Sizes that differ by a power of two take the same steps, bit for bit.
+    for (const smaller of [2 ** -12, 2 ** -16, 2 ** -40]) {
+      const other = guide(smaller, 2);
+      assert.equal(other.poses, small.poses);
+      assert.equal(other.greatest / smaller, small.greatest / size);
+      assert.equal(other.bound / smaller, small.bound / size);
+    }
+
+    // The gap alone decides, however small the guide is.
+    for (const at of [1, size, 2 ** -40]) {
+      const [within, past] = [guide(at, true7 * 1.001), guide(at, true7 * 0.999)];
+      assert.ok(within.settled && within.greatest <= true7 * 1.001 * at && within.bound <= true7 * 1.001 * at);
+      assert.ok(past.settled && past.greatest > true7 * 0.999 * at);
+    }
+  });
 });

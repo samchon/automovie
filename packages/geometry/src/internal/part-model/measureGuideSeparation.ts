@@ -5,6 +5,7 @@ import { writeSineCosine } from "../binary64/binary64Operations/writeSineCosine"
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { addScaled, cross, distance, dot, subtract } from "../vectors/vector3";
+import { VISUAL_APPROXIMATION_POLICY } from "../visual-tolerance/VISUAL_APPROXIMATION_POLICY";
 import type { IGuideSeparation } from "./IGuideSeparation";
 import type { IGuideStep } from "./IGuideStep";
 import { boundGuideReach } from "./boundGuideReach";
@@ -26,7 +27,8 @@ const ROUNDS: number = 32;
  * over their lines, which answers for turns that are free. Where a stop holds them back,
  * the travel is divided into spans. The value, the slopes and the greatest curvature at the
  * middle of a span bound the distance in it, and only a span is halved that may exceed
- * `gap`, or the greatest distance found once that exceeds `gap`.
+ * `gap`, or the greatest distance found once that exceeds `gap`. `gap` alone decides whether
+ * the ends part too far. How closely the greatest distance is told follows only after that.
  *
  * @param steps Folded steps from `from` to `to`.
  * @param gap Distance that the ends may reach. Below it the greatest one is not asked for.
@@ -94,7 +96,7 @@ export function measureGuideSeparation(
     ),
   ];
   for (let span: ISpan | undefined = open.pop(); span; span = open.pop()) {
-    if (span.bound <= (greatest > gap ? greatest + RESOLUTION : gap)) {
+    if (span.bound <= (greatest > gap ? greatest + unknown() : gap)) {
       bound = Math.max(bound, span.bound);
       continue;
     }
@@ -152,8 +154,17 @@ export function measureGuideSeparation(
       const apart: number = distance(target, to);
       const gain: number = apart - greatest;
       if (gain > 0) greatest = apart;
-      if (gain <= RESOLUTION / ROUNDS || steps.length === 1) return;
+      if (gain <= unknown() / ROUNDS || steps.length === 1) return;
     }
+  }
+
+  /**
+   * Metres by which the greatest distance found may fall short of the true one.
+   *
+   * Below 2 mm the permitted share of a size is less than `RESOLUTION`.
+   */
+  function unknown(): number {
+    return Math.min(RESOLUTION, VISUAL_APPROXIMATION_POLICY.maxRelativeSize * greatest);
   }
 
   /** Where `to` stands before each step, with the steps after it at their values. */

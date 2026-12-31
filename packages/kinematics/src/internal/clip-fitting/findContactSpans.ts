@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryBinary64Operations as Binary,
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryOutwardIntervalOperations as O,
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryOutwardIntervalOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieClipContactFound,
@@ -11,7 +11,7 @@ import type {
 import type { IContactPiece } from "./IContactPiece";
 import { classifyContactPolynomial } from "./classifyContactPolynomial";
 
-type Range = O.IOutwardInterval;
+type Range = AutoMovieGeometryOutwardIntervalOperations.IOutwardInterval;
 type Bounds = ReturnType<IContactPiece["read"]>;
 type Decision = "inside" | "outside" | "open";
 
@@ -44,8 +44,8 @@ function decide(bounds: Bounds, distance: number, speed: number, affine?: boolea
       const [lo, hi] = bounds[i]!;
       if (lo === 0 && hi === 0) continue;
       const magnitude: Range = [Math.max(0, lo, -hi), Math.min(speed, Math.max(-lo, hi))];
-      const ratio: Range = O.divideOutwardIntervals(magnitude, [speed, speed]);
-      squared = O.addOutwardIntervals(squared, O.multiplyOutwardIntervals(ratio, ratio));
+      const ratio: Range = AutoMovieGeometryOutwardIntervalOperations.divideOutwardIntervals(magnitude, [speed, speed]);
+      squared = AutoMovieGeometryOutwardIntervalOperations.addOutwardIntervals(squared, AutoMovieGeometryOutwardIntervalOperations.multiplyOutwardIntervals(ratio, ratio));
     }
     if (squared[0] > 1) return "outside";
     if (squared[1] > 1 && bounds[1][0] === bounds[1][1] &&
@@ -53,7 +53,7 @@ function decide(bounds: Bounds, distance: number, speed: number, affine?: boolea
       // Resolve a constant speed at the inclusive threshold once. A finer
       // clock could never distinguish the rounded sum of these squares.
       const [, [x], [y], [z]] = bounds;
-      const difference = Binary.binary64SumProductsSign([[x, x], [y, y], [z, z], [-speed, speed]]);
+      const difference = AutoMovieGeometryBinary64Operations.binary64SumProductsSign([[x, x], [y, y], [z, z], [-speed, speed]]);
       if (difference === undefined) return "open";
       if (difference > 0) return "outside";
     } else slow = slow && squared[1] <= 1;
@@ -70,7 +70,7 @@ function crossing(
     const dy = affine.delta[1]!;
     const level = (dy > 0) === entering ? -distance : distance;
     // Keep the unrounded numerator and denominator for comparing clock values.
-    const sign = (t: number) => Binary.binary64SumProductsSign([
+    const sign = (t: number) => AutoMovieGeometryBinary64Operations.binary64SumProductsSign([
       [t, dy], [-start, dy], [affine.height, affine.duration], [-level, affine.duration],
     ]);
     const t = Math.min(hi, Math.max(lo, start + (level - affine.height) / dy * affine.duration));
@@ -79,7 +79,7 @@ function crossing(
     if (side !== undefined) {
       const up = (side < 0) === (dy > 0);
       if (up ? t < hi : t > lo) {
-        const other = M.adjacentFloat64(t, up);
+        const other = AutoMovieGeometryMath.adjacentFloat64(t, up);
         const across = sign(other);
         if (across === 0) return [other, other];
         if (across === -side) return up ? [t, other] : [other, t];
@@ -92,7 +92,7 @@ function crossing(
 /** Compare a difference without rounding the subtraction at a duration threshold. */
 function compare(a: number, b: number, threshold: number): number {
   if (threshold === Infinity) return -1;
-  return Binary.binary64SumProductsSign([[a], [-b], [-threshold]]) ?? 0;
+  return AutoMovieGeometryBinary64Operations.binary64SumProductsSign([[a], [-b], [-threshold]]) ?? 0;
 }
 
 /**
@@ -118,7 +118,7 @@ export function findContactSpans(
     const { start, end, read, cut } = piece;
     if (cut) barrier = spans.length;
     const line = piece.affine;
-    const sign = line && speed < Infinity ? Binary.binary64SumProductsSign([
+    const sign = line && speed < Infinity ? AutoMovieGeometryBinary64Operations.binary64SumProductsSign([
       ...line.delta.map((v) => [v, v]), [-speed, speed, line.duration, line.duration],
     ]) : undefined;
     const classify = (bounds: Bounds) => decide(bounds, distance, speed, sign === undefined ? undefined : sign <= 0);
@@ -308,7 +308,7 @@ export function findContactSpans(
     if (compare(finish[0], begin[1], least) < 0 && compare(finish[1], begin[0], least) >= 0) {
       const line = lines.get(begin);
       if (line && line === lines.get(finish) && least < Infinity && distance < Infinity) {
-        const sign = Binary.binary64SumProductsSign([[2, distance, line.duration], [-least, Math.abs(line.delta[1]!)]]);
+        const sign = AutoMovieGeometryBinary64Operations.binary64SumProductsSign([[2, distance, line.duration], [-least, Math.abs(line.delta[1]!)]]);
         if (sign !== undefined) return sign >= 0;
       }
       begin = refine(begin);

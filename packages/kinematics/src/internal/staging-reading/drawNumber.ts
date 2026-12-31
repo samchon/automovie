@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryRandom,
-  AutoMovieGeometryMath as GeometryMath,
-  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigReadingOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieNumberDrawn,
@@ -15,7 +15,7 @@ import type { IReadingEntry } from "./IReadingEntry";
 import { admitManner } from "./admitManner";
 import { canonicalValue } from "./canonicalValue";
 import { findManners } from "./findManners";
-import { numberBodyIds } from "./statementBodyIds";
+import { numberBodyIds } from "./numberBodyIds";
 
 /**
  * Draw a number by its law.
@@ -31,18 +31,18 @@ import { numberBodyIds } from "./statementBodyIds";
 export function drawNumber(
   reading: IReading,
   entry: IReadingEntry,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   value: IAutoMovieNumberDrawn,
   origin?: IDrawOrigin,
 ): number | null {
   const { report } = reading;
   const { law, mean, deviation, most = Infinity, per } = value;
   const sound: readonly boolean[] = [
-    Reading.checkNumber(report, [...segments, "deviation"], deviation, {
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "deviation"], deviation, {
       least: 0,
     }),
-    Reading.checkNumber(report, [...segments, "most"], value.most, { least: 0 }),
-    law !== "lognormal" || Reading.checkNumber(report, [...segments, "mean"], mean, { above: 0 }),
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "most"], value.most, { least: 0 }),
+    law !== "lognormal" || AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "mean"], mean, { above: 0 }),
   ];
   if (sound.includes(false)) return null;
   const holder: IReadingEntry = holds(entry)
@@ -85,12 +85,12 @@ export function drawNumber(
   }
   const least: number = most >= mean
     ? -Infinity
-    : GeometryMath.log((mean - most) / mean) / deviation;
+    : AutoMovieGeometryMath.log((mean - most) / mean) / deviation;
   const upper: number = most === Infinity
     ? Infinity
-    : GeometryMath.log((mean + most) / mean) / deviation;
+    : AutoMovieGeometryMath.log((mean + most) / mean) / deviation;
   const drawn: number = mean *
-    GeometryMath.exp(deviation * drawCutNormal(draw, least, upper));
+    AutoMovieGeometryMath.exp(deviation * drawCutNormal(draw, least, upper));
   return Math.min(mean + most, Math.max(mean - most, drawn));
 
   function holds({ segments: own }: IReadingEntry): boolean {
@@ -108,7 +108,7 @@ export function drawNumber(
     if (stated !== undefined) return identify(stated);
     const ids: readonly string[] = Array.from(numberBodyIds(entry));
     if (ids.length === 1) return identify(ids[0]!);
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "ambiguous",
       segments: [...segments, "per"],
       value: per,

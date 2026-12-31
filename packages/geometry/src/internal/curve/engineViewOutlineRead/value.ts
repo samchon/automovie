@@ -6,6 +6,7 @@ import type {
 import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { mapStation } from "../engineViewParameter/mapStation";
+import { outsideParameter } from "../engineViewParameter/outsideParameter";
 import { valueAt } from "./valueAt";
 
 /** Read the scalar value without derivatives or allocation. */
@@ -15,6 +16,6 @@ export function value(
 ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
   const x: number | null = mapStation(outline.parameter, station);
   if (x === null)
-    return refuseGeometry("measurement", `station ${station} overflows inside the source parameter domain`);
+    return refuseGeometry("measurement", outsideParameter(outline.parameter!, station).message);
   return { success: true, value: valueAt(outline, station, x) };
 }

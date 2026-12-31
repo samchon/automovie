@@ -6,6 +6,4 @@ Read every body, including the polygon man, as data. Never import `@automovie/hu
 
 Expose `three` publicly only in Render and `@automovie/viewer`. In another package's subject module, import `three` to build what Render draws only outside the package barrel and within that package's import rules.
 
-Use injected hosts for files, processes, compression, digests and pages. Keep React imports and static or dynamic `node:` lookups out of shipped Render code.
-
-Allow Node built-ins in unpublished tests and test helpers. Keep test dependencies out of every shipped import path.
+Use injected hosts for files, processes, compression, digests and pages. Follow the [Node built-in restriction](../../../../../.agents/skills/development/implementation.md#determinism) and keep React imports out of shipped Render code.

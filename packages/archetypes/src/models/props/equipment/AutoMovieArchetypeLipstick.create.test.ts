@@ -10,7 +10,7 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { posedPiece } from "../../../internal/test/archetypes/posedPiece";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeLipstick as Lipstick } from "./AutoMovieArchetypeLipstick";
+import { AutoMovieArchetypeLipstick } from "./AutoMovieArchetypeLipstick";
 
 const colors = { works: "#6a5744", case: "#183950", bullet: "#ad2145" };
 const stick = {
@@ -31,7 +31,7 @@ function span(points: readonly IAutoMovieVector3[]) {
 for (const detail of ["low", "high"] as const)
   test(`keeps the lipstick cup, wax and sliding cap clear through both strokes in ${detail} detail`, () => {
     const { model, reader, site, affordance } = prepareArchetype(
-      Lipstick.create({ ...stick, capLength: 0.03, detail }),
+      AutoMovieArchetypeLipstick.create({ ...stick, capLength: 0.03, detail }),
       { tables: ["mesh", "pose"] },
     );
     const piece = posedPiece(model, reader);
@@ -87,12 +87,12 @@ for (const detail of ["low", "high"] as const)
   });
 
 test("leaves the lipstick drive usable without a cap and rejects a cap shorter than the wax", () => {
-  const bare = prepareArchetype(Lipstick.create(stick), { tables: ["pose"] });
+  const bare = prepareArchetype(AutoMovieArchetypeLipstick.create(stick), { tables: ["pose"] });
   assert.ok(!bare.model.parts.some(({ name }) => name === "cap" || name === "capEnd"));
   assert.ok(!bare.reader.joints.some(({ id }) => id === "cap"));
   assert.ok(!bare.model.affordances.some(({ id }) => id === "capGrip"));
   assertNear(bare.site("face", { twist: [135] }).z, 0.089, "bare half stroke");
-  const short = Lipstick.create({ ...stick, capLength: 0.017 });
+  const short = AutoMovieArchetypeLipstick.create({ ...stick, capLength: 0.017 });
   const faults = requireDrawnFaults(archetypeFamilyCompiler.model.compile(short));
   assert.ok(faults.some(({ segments }) => segments.includes("capLength")));
   assertNear(bare.site("face", { twist: [270] }).z, 0.08, "retained full stroke");

@@ -5,15 +5,15 @@ import { MATTER_DENSITIES } from "../../internal/object-parts/MATTER_DENSITIES";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePracticeBaton as Baton } from "./AutoMovieArchetypePracticeBaton";
+import { AutoMovieArchetypePracticeBaton } from "./AutoMovieArchetypePracticeBaton";
 
 const INCH = 0.0254;
 const RADIUS: number = 0.625 * INCH;
 
 // The Monadnock batons are 24 and 26 inches long and 1.25 inches thick.
 test.each([
-  ["MP24", Baton.part(), 0.45, 24],
-  ["MP26", Baton.part({ model: "mp26" }), MATTER_DENSITIES.plastic * Math.PI * RADIUS * RADIUS * 26 * INCH, 26],
+  ["MP24", AutoMovieArchetypePracticeBaton.part(), 0.45, 24],
+  ["MP26", AutoMovieArchetypePracticeBaton.part({ model: "mp26" }), MATTER_DENSITIES.plastic * Math.PI * RADIUS * RADIUS * 26 * INCH, 26],
 ] as const)("stands the baton %s on its butt at its maker's size", (_, part, kg, inches) => {
   assertObjectPart(part, { kg, size: [2 * RADIUS, inches * INCH, 2 * RADIUS] });
   assert.deepEqual(Object.keys(part.sites!).sort(), ["face", "grip"]);
@@ -22,7 +22,7 @@ test.each([
 
 test("holds a baton near its butt and strikes with its front below the tip", () =>
   readObjects(
-    { baton: Baton.part(), choked: Baton.part({ hold: 0.2, sweet: 0.1, kg: 0.5 }) },
+    { baton: AutoMovieArchetypePracticeBaton.part(), choked: AutoMovieArchetypePracticeBaton.part({ hold: 0.2, sweet: 0.1, kg: 0.5 }) },
     ({ site, weigh }) => {
       const grip = site("baton", "grip");
       assertTriple(grip.at, [0, 0.08, 0], "grip");

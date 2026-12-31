@@ -7,7 +7,7 @@ import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent"
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeLongGun } from "./AutoMovieArchetypeLongGun";
 import { AutoMovieArchetypeStageBayonet } from "./AutoMovieArchetypeStageBayonet";
 
@@ -29,9 +29,9 @@ test("slides its socket over the musket's barrel with half a millimetre to spare
   for (const barrelRadius of [undefined, 0.013]) {
     const musket = requireArchetypeFixture(
       compiler.model.compile(
-        A.model(
+        AutoMovieArchetypePart.model(
           `musket-${barrelRadius ?? "default"}`,
-          A.use(
+          AutoMovieArchetypePart.use(
             AutoMovieArchetypeLongGun.part({
               kind: "musket",
               model: "shortLand",
@@ -51,7 +51,7 @@ test("slides its socket over the musket's barrel with half a millimetre to spare
     });
     const bayonet = requireArchetypeFixture(
       compiler.model.compile(
-        A.model(`bayonet-${barrelRadius ?? "default"}`, A.use(bayonetPart)),
+        AutoMovieArchetypePart.model(`bayonet-${barrelRadius ?? "default"}`, AutoMovieArchetypePart.use(bayonetPart)),
       ),
     );
     const mount = bayonet.model.affordances.find((site) => site.id === "mount")!;
@@ -66,7 +66,7 @@ test("slides its socket over the musket's barrel with half a millimetre to spare
 test("takes the musket's stud into its slot with the socket's front end at the muzzle", (): void => {
   const musket = requireArchetypeFixture(
     compiler.model.compile(
-      A.model("musket-stud", A.use(AutoMovieArchetypeLongGun.part({ kind: "musket", model: "shortLand" }))),
+      AutoMovieArchetypePart.model("musket-stud", AutoMovieArchetypePart.use(AutoMovieArchetypeLongGun.part({ kind: "musket", model: "shortLand" }))),
     ),
   );
   const reader = requireArchetypeFixture(
@@ -92,7 +92,7 @@ test("takes the musket's stud into its slot with the socket's front end at the m
 test("opens the socket at the crank's rear end, hung from the crank's top, and holds it at its middle", (): void => {
   const bayonetPart = AutoMovieArchetypeStageBayonet.part();
   const bayonet = requireArchetypeFixture(
-    compiler.model.compile(A.model("bayonet-crank", A.use(bayonetPart))),
+    compiler.model.compile(AutoMovieArchetypePart.model("bayonet-crank", AutoMovieArchetypePart.use(bayonetPart))),
   );
   const reader = requireArchetypeFixture(
     compiler.model.prepare(bayonet, { tables: ["extent"], sites: [] }),

@@ -1,10 +1,10 @@
-import { AutoMovieGeometryMath as GeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
 import { AutoMovieArchetypeCoat } from "./AutoMovieArchetypeCoat";
-import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
 import type { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
 
 function quarters(value: number): AutoMovieArchetypeShirt.IQuarters {
@@ -74,14 +74,14 @@ describe("AutoMovieArchetypeCoat", (): void => {
     const top = AutoMovieArchetypeCoat.block({
       ...KINDS[0]!, pocket: undefined, belt: BELT,
     }, { id: "jacket", attachedWaist: true });
-    const tails = G.QUARTERS.flatMap((quarter) => {
-      const tail = G.strip({
+    const tails = AutoMovieArchetypeGarment.QUARTERS.flatMap((quarter) => {
+      const tail = AutoMovieArchetypeGarment.strip({
         id: quarter, width: 0.27, length: 0.14, allowance: 0.01,
         free: { left: "slit", right: "slit", bottom: "hem" },
       });
-      return [tail, G.join({ id: quarter, a: top.ports[`waist.${quarter}`]!, b: tail.ports.top! })];
+      return [tail, AutoMovieArchetypeGarment.join({ id: quarter, a: top.ports[`waist.${quarter}`]!, b: tail.ports.top! })];
     });
-    const result = cutGarment(G.draft(undefined, { id: "tails", density: TORSO.density, parts: [top, ...tails] }));
+    const result = cutGarment(AutoMovieArchetypeGarment.draft(undefined, { id: "tails", density: TORSO.density, parts: [top, ...tails] }));
     assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
     const { sites, topology, overlays, closures } = result.value;
     assert.ok(sites.every(({ id }) => !/Pocket|Hem|\.wear/.test(id)));
@@ -98,7 +98,7 @@ describe("AutoMovieArchetypeCoat", (): void => {
   it("keeps the pocket slits and zipper stops local to each coat block", (): void => {
     const params = { ...KINDS[3]!, zip: true, hemBand: 0.04 };
     const coat = AutoMovieArchetypeCoat.block(params, { id: "rain" });
-    const result = cutGarment(G.draft(undefined, { id: "outer", density: TORSO.density, parts: [coat] }));
+    const result = cutGarment(AutoMovieArchetypeGarment.draft(undefined, { id: "outer", density: TORSO.density, parts: [coat] }));
     assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
     const { topology, sites } = result.value;
     const slider = sites.find(({ id }) => id === "rain.zipPull")!;
@@ -110,7 +110,7 @@ describe("AutoMovieArchetypeCoat", (): void => {
       assert.ok(sites.some(({ id }) => id === mouth));
     }
     const broken = AutoMovieArchetypeCoat.block({ ...params, pocket: undefined, stations: [] }, { id: "rain" });
-    const refused = cutGarment(G.draft(undefined, { id: "bad", density: TORSO.density, parts: [broken] }));
+    const refused = cutGarment(AutoMovieArchetypeGarment.draft(undefined, { id: "bad", density: TORSO.density, parts: [broken] }));
     assert.ok(!refused.success && refused.errors.some(({ path }) => path === "$.rain.stations"));
   });
 
@@ -197,19 +197,19 @@ describe("AutoMovieArchetypeCoat", (): void => {
     const run = (panel: string, id: string) => panels.find((one) => one.id === panel)!.edges.find((edge) => edge.id === id)!.points;
     // Both charts have the seam on the way from the neckline to the notch.
     const turned = (from: { x: number; y: number }, to: { x: number; y: number }): number =>
-      GeometryMath.atan2(to.y - from.y, to.x - from.x);
+      AutoMovieGeometryMath.atan2(to.y - from.y, to.x - from.x);
     for (const [seam, end, degrees] of [
       [run("left.lapel", "gorge"), run("left.lapel", "notch"), 0],
       [[...run("collar", "left")].reverse(), [...run("collar", "left.notch")].reverse(), notchAngle ?? 45],
     ] as const) {
       const [a, b, c] = [seam[0]!, seam.at(-1)!, end.at(-1)!];
-      assert.ok(Math.abs(GeometryMath.hypot(c.x - b.x, c.y - b.y) - COLLARS.tailored.notch) < 1e-12);
+      assert.ok(Math.abs(AutoMovieGeometryMath.hypot(c.x - b.x, c.y - b.y) - COLLARS.tailored.notch) < 1e-12);
       assert.ok(Math.abs((turned(a, b) - turned(b, c)) * 180 / Math.PI - degrees) < 1e-9);
     }
     // The lapel's point lies its whole width from where the roll line crosses the seam.
     const roll = result.value.folds.find(({ id }) => id === "left.roll")!.points.at(-1)!;
     const point = run("left.lapel", "outer")[0]!;
-    assert.ok(Math.abs(GeometryMath.hypot(point.x - roll.x, point.y - roll.y) - COLLARS.tailored.lapel) < 1e-9);
+    assert.ok(Math.abs(AutoMovieGeometryMath.hypot(point.x - roll.x, point.y - roll.y) - COLLARS.tailored.lapel) < 1e-9);
   });
 
   it("holds a belt at a loop on each back and closes it in front", (): void => {

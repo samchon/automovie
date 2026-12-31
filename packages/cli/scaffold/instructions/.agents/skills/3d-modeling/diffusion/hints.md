@@ -8,11 +8,11 @@ For fixed appearance, supply a reference image with these features.
 - plain contrasting background or real alpha (avoid gradients and reflective floors)
 - even diffuse lighting (avoid baked shadow patches)
 - distant front or three-quarter view with a long lens (avoid perspective distortion)
-- every small required part (eye, finger, lever) readable and separated from neighbors
+- every small required part readable and separated from neighbors
 
 If the model crops images or removes backgrounds automatically, send a square image with real alpha to protect the silhouette.
 
-For transparent, mirrored or subpixel-thin parts such as glass or hair, supply opaque references or [build the parts](../crafting/SKILL.md) in code.
+For transparent, mirrored or subpixel-thin parts, supply opaque references or [build the parts](../crafting/SKILL.md) in code.
 
 ### Pose
 

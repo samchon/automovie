@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeBeerTap as BeerTap } from "../../../models/architecture/interior/AutoMovieArchetypeBeerTap";
+import { AutoMovieArchetypeBeerTap } from "../../../models/architecture/interior/AutoMovieArchetypeBeerTap";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
@@ -16,7 +16,7 @@ import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 
-type Dimension = Exclude<BeerTap.Dimension, "mass">;
+type Dimension = Exclude<AutoMovieArchetypeBeerTap.Dimension, "mass">;
 
 const SIDES = [
   ["left", 0.5],
@@ -24,10 +24,10 @@ const SIDES = [
 ] as const;
 
 /** Declare a beer tower on its counter with two faucets toward `+Z`, each with its own lever. */
-export function declareBeerTapPart(params: BeerTap.IPartParams = {}): IAutoMoviePartAssembly {
-  const { mass = BeerTap.REFERENCE.mass, drawings, ...stated } = params;
+export function declareBeerTapPart(params: AutoMovieArchetypeBeerTap.IPartParams = {}): IAutoMoviePartAssembly {
+  const { mass = AutoMovieArchetypeBeerTap.REFERENCE.mass, drawings, ...stated } = params;
   const size = sized<Dimension>(
-    { ...middled<BeerTap.Dimension>(BeerTap.BANDS), ...BeerTap.REFERENCE },
+    { ...middled<AutoMovieArchetypeBeerTap.Dimension>(AutoMovieArchetypeBeerTap.BANDS), ...AutoMovieArchetypeBeerTap.REFERENCE },
     stated,
   );
   const { height, plate, headDiameter, headWidth, faucetDrop, pull } = size;

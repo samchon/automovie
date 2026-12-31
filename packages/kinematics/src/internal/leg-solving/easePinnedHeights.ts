@@ -1,8 +1,8 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryRigRoomOperations as Room,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryRigRoomOperations,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ILevelFrame } from "../mass-movement/ILevelFrame";
 import type { IMassStretch } from "../mass-movement/IMassStretch";
@@ -19,14 +19,14 @@ import { smoothTwoLinkSnap } from "./smoothTwoLinkSnap";
 export function easePinnedHeights({
   own, first, inside, stretches, level, frame, goes, comes, fallOver,
 }: {
-  readonly own: { readonly second: number; readonly place: Vector; readonly passes?: boolean }[];
+  readonly own: { readonly second: number; readonly place: IAutoMovieVector3; readonly passes?: boolean }[];
   readonly first: number;
   readonly inside: readonly number[];
   readonly stretches: readonly IMassStretch[];
   readonly level: IMassTrack;
   readonly frame: ILevelFrame;
-  readonly goes: readonly Vector[];
-  readonly comes: readonly Vector[];
+  readonly goes: readonly IAutoMovieVector3[];
+  readonly comes: readonly IAutoMovieVector3[];
   readonly fallOver: (key: number) => number;
 }): void {
   // Each change of support ends a stencil, even if its two sides coincide.
@@ -67,7 +67,7 @@ export function easePinnedHeights({
     const values = new Float64Array(3);
     const chains: smoothTwoLinkSnap.IChain[] = [];
     const pinsByKey: {
-      readonly displacement: Vector;
+      readonly displacement: IAutoMovieVector3;
       readonly firstLength: number;
       readonly secondLength: number;
     }[][] = Array.from({ length: count }, () => []);
@@ -75,7 +75,7 @@ export function easePinnedHeights({
     for (const { middle, bars, folded } of reaches) {
       const [upperLength, lowerLength] = bars!;
       const targets = seconds.map((second, i) => {
-        Cubic.readStagedCurve(middle, second, i === 0 ? "right" : "left", values);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(middle, second, i === 0 ? "right" : "left", values);
         return frame.enter({ x: values[0]!, y: values[1]!, z: values[2]! });
       });
       for (let i = 0; i < count; ++i) {
@@ -106,8 +106,8 @@ export function easePinnedHeights({
     // |b - c|) via Geometry's boundTwoLinkAxisReach before invoking smoothTwoLinkSnap.
     const maxShift = new Float64Array(count);
     for (let i = 1; i < count - 1; ++i) {
-      if (!(minShift[i]! < 0)) continue;
-      const reached = Room.boundTwoLinkAxisReach(
+      if (minShift[i]! >= 0) continue;
+      const reached = AutoMovieGeometryRigRoomOperations.boundTwoLinkAxisReach(
         { x: 0, y: 1, z: 0 },
         { least: minShift[i]!, most: 0 },
         pinsByKey[i]!,

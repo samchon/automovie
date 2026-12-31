@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -24,7 +24,7 @@ export function declareDeerAntlers(
 ): IQuadrupedFragment<never> {
   const { curve, tipWidth, baseLong, baseShort, rootLean, tines, tineLength, tineRadius, tineLean } = antlers;
   const headRadius = quantity("headRadius");
-  const radius = M.times(0.25, M.plus(baseLong, baseShort));
+  const radius = MEASURE.times(0.25, MEASURE.plus(baseLong, baseShort));
   const beams = [
     ["leftAntler", 1],
     ["rightAntler", -1],
@@ -38,7 +38,7 @@ export function declareDeerAntlers(
     ([id, side]): Part => {
       const root: Anchor = {
         ...poll,
-        turn: { z: M.times(-side, rootLean) },
+        turn: { z: MEASURE.times(-side, rootLean) },
         reach: { y: difference(headRadius, radius) },
       };
       return {
@@ -51,7 +51,7 @@ export function declareDeerAntlers(
           to: {
             part: "head",
             cast: {
-              from: { ...poll, offset: { x: M.times(side, M.times(0.5, tipWidth)) } },
+              from: { ...poll, offset: { x: MEASURE.times(side, MEASURE.times(0.5, tipWidth)) } },
               toward: { x: 0, y: 1, z: 0 },
               stop: { distance: curve, from: root },
             },
@@ -63,7 +63,7 @@ export function declareDeerAntlers(
   const branches = beams.map(([id]): Part => {
     const from: Anchor = {
       part: id,
-      align: { y: { share: M.over({ dimension: "{tine}" }, M.plus(quantity("tines"), 1)) } },
+      align: { y: { share: MEASURE.over({ dimension: "{tine}" }, MEASURE.plus(quantity("tines"), 1)) } },
     };
     return {
       id: id + "Tine{tine}",
@@ -71,20 +71,20 @@ export function declareDeerAntlers(
       roughness: 0.8,
       shape: {
         type: "strut",
-        radius: M.times(radius, tineRadius),
+        radius: MEASURE.times(radius, tineRadius),
         from,
         to: {
           ...from,
           axes: "model",
           turn: { x: tineLean },
-          reach: { y: M.times(curve, tineLength) },
+          reach: { y: MEASURE.times(curve, tineLength) },
         },
       },
     };
   });
   return {
     parts,
-    fits: [{ parts: ["head", "leftAntler", "rightAntler"], depth: M.times(2, radius) }],
+    fits: [{ parts: ["head", "leftAntler", "rightAntler"], depth: MEASURE.times(2, radius) }],
     carried: { head: parts.map(({ id }) => id) },
     groups: [{
       index: "tine", first: 1,

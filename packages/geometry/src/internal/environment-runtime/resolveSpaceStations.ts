@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { EnvironmentFault } from "./EnvironmentFault";
@@ -16,7 +17,8 @@ import { collisionIndex } from "./collisionIndex";
 import { environmentFrame } from "./environmentFrame";
 import { stationPathKey } from "./stationPathKey";
 
-const EPS: number = 1e-12;
+/** Sine of the angle under which the edges of two boxes count as parallel and add no axis. */
+const PARALLEL: number = 1e-12;
 
 /**
  * Resolve declared space stations (`approach`, `use`, `leave` sites and clear-area checks)
@@ -96,32 +98,15 @@ export function resolveSpaceStations(props: {
           );
         }
       } else {
-        const raw = station.focus as IAutoMovieVector3;
-        if (
-          raw &&
-          typeof raw.x === "number" &&
-          typeof raw.y === "number" &&
-          typeof raw.z === "number" &&
-          Number.isFinite(raw.x) &&
-          Number.isFinite(raw.y) &&
-          Number.isFinite(raw.z)
-        ) {
-          focusPos = raw;
-        } else {
-          localFaults.push(
-            new EnvironmentFault(
-              [...stationPath, "focus"],
-              `Station "${station.id}" focus coordinates must be finite`,
-            ),
-          );
-        }
+        focusPos = station.focus as IAutoMovieVector3;
       }
 
       if (focusPos !== undefined) {
         const dx: number = focusPos.x - anchorFrame.position.x;
         const dz: number = focusPos.z - anchorFrame.position.z;
         const horiz: number = hypotBinary64(dx, dz);
-        if (horiz > EPS) {
+        // A focus above or below the anchor leaves no heading beside the rounding of its place.
+        if (horiz > placeWeldDistance([focusPos, anchorFrame.position])) {
           // Closed-form half-angle quaternion rotating local +Z to (dx, 0, dz)/horiz around +Y (zero trig).
           rotation = yawQuaternionFromXZ(dx / horiz, dz / horiz);
         }
@@ -156,17 +141,7 @@ export function resolveSpaceStations(props: {
       const ox: number = offset?.x ?? 0;
       const oy: number = offset?.y ?? 0;
       const oz: number = offset?.z ?? 0;
-      if (
-        Number.isFinite(width) &&
-        width > 0 &&
-        Number.isFinite(depth) &&
-        depth > 0 &&
-        Number.isFinite(height) &&
-        height > 0 &&
-        Number.isFinite(ox) &&
-        Number.isFinite(oy) &&
-        Number.isFinite(oz)
-      ) {
+      if (width > 0 && depth > 0 && height > 0) {
         const hx: number = width * 0.5;
         const hy: number = height * 0.5;
         const hz: number = depth * 0.5;
@@ -194,7 +169,7 @@ export function resolveSpaceStations(props: {
               hz,
               solid.bounds,
             );
-            if (penetration > EPS) {
+            if (penetration > 0) {
               overlaps.push({ solidId: solid.id, depth: penetration });
               localFaults.push(
                 new EnvironmentFault(
@@ -250,7 +225,7 @@ function yawQuaternionFromXZ(s: number, c: number): IAutoMovieQuaternion {
 /**
  * Exact 15-axis SAT penetration depth between an oriented box `(center, u0, u1, u2, hx, hy, hz)`
  * and a world AABB `b`, normalized by axis length so rotated clear areas have zero false
- * empty-corner overlaps.
+ * empty-corner overlaps. Boxes that overlap by no more than their weld distance give 0.
  */
 function obbVsAabbOverlapDepth(
   cA: IAutoMovieVector3,
@@ -265,16 +240,18 @@ function obbVsAabbOverlapDepth(
   const bx: number = (b.max.x - b.min.x) * 0.5;
   const by: number = (b.max.y - b.min.y) * 0.5;
   const bz: number = (b.max.z - b.min.z) * 0.5;
-  if (!(bx > 0 && by > 0 && bz > 0)) return 0;
+  if (bx <= 0 || by <= 0 || bz <= 0) return 0;
   const dx: number = (b.min.x + b.max.x) * 0.5 - cA.x;
   const dy: number = (b.min.y + b.max.y) * 0.5 - cA.y;
   const dz: number = (b.min.z + b.max.z) * 0.5 - cA.z;
 
+  // Boxes that only touch part or overlap by the rounding of their places.
+  const weld: number = placeWeldDistance([cA, b.min, b.max, { x: hx, y: hy, z: hz }]);
   let minPen: number = Infinity;
 
   const testAxis = (lx: number, ly: number, lz: number): boolean => {
     const len: number = hypotBinary64(lx, ly, lz);
-    if (len <= EPS) return true;
+    if (len <= PARALLEL) return true;
     const inv: number = 1 / len;
     const nx: number = lx * inv;
     const ny: number = ly * inv;
@@ -286,7 +263,7 @@ function obbVsAabbOverlapDepth(
       hz * Math.abs(u2.x * nx + u2.y * ny + u2.z * nz);
     const rB: number = bx * Math.abs(nx) + by * Math.abs(ny) + bz * Math.abs(nz);
     const pen: number = rA + rB - dist;
-    if (pen <= EPS) return false;
+    if (pen <= weld) return false;
     if (pen < minPen) minPen = pen;
     return true;
   };

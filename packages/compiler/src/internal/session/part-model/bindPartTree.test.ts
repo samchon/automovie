@@ -862,6 +862,39 @@ describe("bindPartTree, the draw of a part", () => {
     assert.deepEqual(costs, [n, n]);
   });
 
+  test("reopens overlapping seeded and unseeded branches when their shared return edge changes", () => {
+    using compiler = new AutoMovieCompiler();
+    const model = (id: string, root: IAutoMoviePartUse): IAutoMoviePartModel =>
+      ({ type: "part-model", id, root });
+    const common = [
+      model("entry", refer("fork")),
+      model("fork", row({ a: refer("left", { seed: 7 }), b: refer("right") })),
+      model("left", refer("join")),
+      model("right", refer("join")),
+    ];
+    const leaf = post({ bands: { width: band(1, 2), height: band(1, 2) } });
+    assert.ok(compiler.parts.replace([...common, model("join", leaf)]).success);
+    const original = compiler.parts.appearance("entry");
+    assert.ok(original.success);
+    const pin = compiler.pin();
+    try {
+      for (const root of [refer("fork"), refer("right"), leaf, refer("fork")]) {
+        const models = [...common, model("join", root)];
+        assert.ok(compiler.parts.replace(models).success);
+        for (const id of ["entry", "right", "left"]) {
+          using fresh = new AutoMovieCompiler({ capacity: 0 });
+          assert.ok(fresh.parts.replace(models).success);
+          const answer = compiler.parts.appearance(id);
+          assert.deepEqual(answer, fresh.parts.appearance(id));
+          assert.equal(answer.success, root === leaf);
+        }
+        assert.deepEqual(pin.parts.appearance("entry"), original);
+      }
+    } finally {
+      pin.release();
+    }
+  });
+
   test.each([8, 16])("shares the suffixes of %i references across outlines and edits", (length) => {
     let reads = 0;
     using compiler = new AutoMovieCompiler({
@@ -3252,4 +3285,203 @@ describe("bindPartTree, the draw of a part", () => {
       assert.equal(binds.length, count + 1, `Positive control must bind N+1=${count + 1} times, got ${binds.length}`);
     }
   });
+});
+
+describe("assembly draws in the shared model graph", () => {
+  const ref = { target: "part-model", id: "upright" } as const;
+  const draw: IAutoMovieModelDraw = {
+    family: "upright",
+    units: { ...METRES, gauge: "m" },
+    seed: 97,
+    bands: { width: band(0.2, 0.6) },
+    choices: { style: {
+      value: "plain",
+      options: { plain: { figures: { gauge: 0.03 } }, heavy: { figures: { gauge: 0.05 } } },
+    } },
+    limits: { width: { unit: "m", minimum: 0.1, maximum: 0.7, source: "Stock width" } },
+    laws: { height: TWICE },
+    constraints: [{ terms: { width: 1 }, maximum: 0.4, reason: "Opening width" }],
+  };
+  const missing = { type: "reference", target: "part-model", id: "inactive" } as const;
+  const heavy = { axis: "style", option: "heavy" } as const;
+  const assembly: IAutoMoviePartAssembly = {
+    type: "assembly", base: "post", draw, joins: {},
+    uses: {
+      post: { part: { ...POST, drawing: {
+        type: "bevel", width: { dimension: "width" }, height: { dimension: "height" },
+        depth: 0.1, inset: 0.01,
+      } } },
+      byChoice: { when: heavy, part: missing },
+      byNumber: { enabled: 0, part: missing },
+    },
+    variants: [{ when: heavy, uses: { byVariant: { part: missing } } }],
+    ports: { end: { use: "post", name: "end" } },
+  };
+  function upright(root: Partial<IAutoMoviePartUse> = {}): IAutoMoviePartModel {
+    return { type: "part-model", id: ref.id, root: { part: assembly, ...root } };
+  }
+
+  test("publishes the constrained draw once and prunes inactive references before binding", () => {
+    const runs: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) { if (type === "execute") runs.push(name); },
+    });
+    assert.ok(compiler.add(upright({ detail: "low" })).success);
+    const result = compiler.model.compile(ref);
+    assert.ok(result.success);
+    const { dimensions, provenance } = result.value.model;
+    const width = dimensions.width!;
+    assert.ok(width >= 0.2 && width <= 0.4);
+    assert.equal(dimensions.height, width * 2);
+    assert.equal(dimensions.gauge, 0.03);
+    assert.equal(provenance.models.style, "plain");
+    assert.equal(provenance.figures.gauge, "style");
+    assert.equal(provenance.units.height, "m");
+    assert.deepEqual(provenance.bands.width?.source, source);
+    assert.deepEqual(compiler.model.product(ref, { type: "dimensions" }).value, dimensions);
+    assert.deepEqual(compiler.model.product(ref, { type: "provenance" }).value, provenance);
+    assert.equal(runs.filter((name) => name === "partModel.draw").length, 1);
+    assert.equal(runs.filter((name) => name === "partModel.bind").length, 1);
+    assert.equal(runs.filter((name) => name === "partModel.compile").length, 1);
+    assert.ok(!runs.includes("partModel.drawing"));
+    assert.ok(!runs.includes("partModel.law"));
+    assert.ok(compiler.update(upright({ detail: "high" })).success);
+    const detailed = compiler.model.compile(ref);
+    assert.ok(detailed.success);
+    assert.deepEqual(detailed.value.model.dimensions, dimensions);
+    assert.deepEqual(detailed.value.model.provenance, provenance);
+    assert.ok(runs.includes("partModel.drawing"));
+    assert.ok(compiler.update(upright({ seed: 31 })).success);
+    const changed = compiler.model.product(ref, { type: "dimensions" });
+    assert.ok(changed.success);
+    assert.notEqual(changed.value.width, width);
+    assert.ok(compiler.update(upright({ values: { width: 0.8 } })).success);
+    const outside = compiler.model.compile(ref);
+    assert.ok(!outside.success && outside.value);
+    assert.ok(outside.errors.some((error) => error.segments.slice(-2).join("/") === "values/width"));
+    assert.equal(outside.value.model.dimensions.width, 0.8);
+  });
+
+  test("shares invariant draw and shape answers while retaining publication ownership", () => {
+    const shared = AutoMovieCompiler.createSharedStore();
+    try {
+      using first = new AutoMovieCompiler({ shared });
+      assert.ok(first.add(upright()).success);
+      const publication = first.model.compile(ref);
+      assert.ok(publication.success);
+      const runs: string[] = [];
+      using second = new AutoMovieCompiler({
+        shared, observe({ type, name }) { if (type === "execute") runs.push(name); },
+      });
+      assert.ok(second.add(upright()).success);
+      const own = second.model.compile(ref);
+      assert.ok(own.success);
+      assert.deepEqual(own.value.model, publication.value.model);
+      assert.ok(!runs.includes("partModel.draw") && !runs.includes("partModel.forms"));
+      const foreign = second.model.prepare(publication.value, { tables: [], sites: [] });
+      assert.ok(!foreign.success && foreign.value === null);
+      assert.ok(second.update(upright({ values: { width: 0.25 } })).success);
+      assert.deepEqual(first.model.compile(ref).value?.model, publication.value.model);
+    } finally {
+      shared.close();
+    }
+  });
+
+  test("pins both read projections to the same revision across edits and close", () => {
+    const runs: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) { if (type === "execute") runs.push(name); },
+    });
+    const revision = compiler.parts.replace([upright({ values: { width: 0.25 } })]);
+    assert.ok(revision.success);
+    const parts = { controls: [], ports: ["end"] };
+    const model = { tables: ["repose"], sites: [] } as const;
+    const publication = compiler.model.compile(ref);
+    const first = compiler.parts.prepare(ref.id, { ...parts, model });
+    const second = compiler.model.prepare(ref, { ...model, parts });
+    assert.ok(first.success && second.success && publication.success);
+    assert.equal(runs.filter((name) => name === "partModel.compile").length, 1);
+    assert.ok(compiler.update(upright({ values: { width: 0.375 } })).success);
+    const fresh = compiler.parts.prepare(ref.id, parts);
+    assert.ok(fresh.success);
+    assert.deepEqual(fresh.value.pose({}).value?.ports.end?.xyz, [0.375, 0.75, 0]);
+    fresh.value.close();
+    const kept = compiler.model.prepare(publication.value, { ...model, parts });
+    assert.ok(kept.success);
+    compiler.close();
+    runs.length = 0;
+    const request = { type: "repose", contacts: {} } as const;
+    const expected = first.value.read(request);
+    assert.ok(expected.success);
+    assert.equal(expected.value.model.dimensions.mass, 1);
+    for (const reader of [first.value, second.value, kept.value]) {
+      assert.ok(Object.isFrozen(reader));
+      assert.equal(reader.revision, revision.value);
+      assert.deepEqual(reader.pose({}).value?.ports.end?.xyz, [0.25, 0.5, 0]);
+      assert.deepEqual(reader.batch([request, request]), [expected, expected]);
+      reader.close();
+      const stale = reader.read(request);
+      assert.ok(!stale.success && stale.errors[0]?.kind === "stale");
+      assert.ok(!reader.pose({}).success);
+    }
+    assert.deepEqual(runs, []);
+  });
+});
+
+test("an occurrence can replace a referenced assembly draw and retain scoped provenance", () => {
+  const tile: IAutoMoviePartModel = {
+    type: "part-model", id: "tile",
+    root: { part: {
+      type: "assembly", base: "post", uses: { post: { part: POST } }, joins: {},
+      draw: {
+        family: "tile", units: METRES, laws: { height: TWICE },
+        choices: { size: { value: "small", options: { small: { figures: { width: 0.125 } } } } },
+      },
+    } },
+  };
+  const ref = { type: "reference", target: "part-model", id: tile.id } as const;
+  const holder: IAutoMoviePartModel = {
+    type: "part-model", id: "holder",
+    root: { part: {
+      type: "assembly", base: "base", joins: {},
+      uses: {
+        base: { part: ref },
+        sample: {
+          part: ref,
+          draw: {
+            family: "sample", units: METRES,
+            choices: { finish: { options: {
+              first: { figures: { width: 0.25 } }, last: { figures: { width: 0.5 } },
+            } } },
+            laws: { height: TWICE },
+          },
+          choices: { finish: "last" },
+          copies: [
+            { key: "a", frame: { xyz: [2, 0, 0], xyzw: [0, 0, 0, 1] } },
+            { key: "b", frame: { xyz: [4, 0, 0], xyzw: [0, 0, 0, 1] } },
+          ],
+        },
+      },
+    } },
+  };
+  const runs: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    observe({ type, name }) { if (type === "execute") runs.push(name); },
+  });
+  assert.ok(compiler.parts.replace([tile, holder]).success);
+  const result = compiler.model.compile({ target: "part-model", id: holder.id });
+  assert.ok(result.success);
+  const { dimensions, provenance } = result.value.model;
+  assert.equal(dimensions["base/height"], 0.25);
+  assert.equal(provenance.figures["base/width"], "base/size");
+  for (const key of ["a", "b"]) {
+    const prefix = "sample[" + key + "]/";
+    assert.equal(dimensions[prefix + "width"], 0.5);
+    assert.equal(dimensions[prefix + "height"], 1);
+    assert.equal(provenance.units[prefix + "height"], "m");
+    assert.equal(provenance.models[prefix + "finish"], "last");
+    assert.equal(provenance.figures[prefix + "width"], prefix + "finish");
+    assert.ok(!Object.hasOwn(provenance.models, prefix + "size"));
+  }
+  assert.equal(runs.filter((name) => name === "partModel.draw").length, 2);
 });

@@ -5,7 +5,7 @@ import { describe, test } from "vitest";
 import { CYMBAL_INPUTS } from "../../executable/cases/internal/CYMBAL_INPUTS";
 import { DRUMSTICK_INPUTS } from "../../executable/cases/internal/DRUMSTICK_INPUTS";
 import { VIOLIN_BOW_INPUTS } from "../../executable/cases/internal/VIOLIN_BOW_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeCymbal } from "../../models/music/AutoMovieArchetypeCymbal";
 import { AutoMovieArchetypeDrumstick } from "../../models/music/AutoMovieArchetypeDrumstick";
@@ -17,12 +17,12 @@ const { INCH } = AutoMovieArchetypeUnits;
 
 describe("AutoMovieArchetypeCymbal.create", (): void => {
   const cymbal = requireArchetypeFixture(
-    compiler.model.compile(
+    archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeCymbal.create({ ...CYMBAL_INPUTS, id: "crash" }),
     ),
   );
   const reader = requireArchetypeFixture(
-    compiler.model.prepare(cymbal, { tables: ["extent"], sites: [] }),
+    archetypeFamilyCompiler.model.prepare(cymbal, { tables: ["extent"], sites: [] }),
   );
 
   test("mounts a 16-inch crash plate on the felt of a tripod's mast standing on the floor", (): void => {
@@ -46,12 +46,12 @@ describe("AutoMovieArchetypeCymbal.create", (): void => {
 
 describe("AutoMovieArchetypeDrumstick.create", (): void => {
   const stick = requireArchetypeFixture(
-    compiler.model.compile(
+    archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeDrumstick.create({ ...DRUMSTICK_INPUTS }),
     ),
   );
   const reader = requireArchetypeFixture(
-    compiler.model.prepare(stick, { tables: ["extent"], sites: [] }),
+    archetypeFamilyCompiler.model.prepare(stick, { tables: ["extent"], sites: [] }),
   );
 
   test("reaches the Vic Firth 5A's 16 in from the butt at the origin along +Y, weighing 50 g", (): void => {
@@ -73,12 +73,12 @@ describe("AutoMovieArchetypeDrumstick.create", (): void => {
 
 describe("AutoMovieArchetypeViolinBow.create", (): void => {
   const bow = requireArchetypeFixture(
-    compiler.model.compile(
+    archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeViolinBow.create({ ...VIOLIN_BOW_INPUTS }),
     ),
   );
   const reader = requireArchetypeFixture(
-    compiler.model.prepare(bow, { tables: ["extent"], sites: [] }),
+    archetypeFamilyCompiler.model.prepare(bow, { tables: ["extent"], sites: [] }),
   );
 
   test("lies 745 mm along +X with 649 mm of hair, weighing 61 g", (): void => {

@@ -154,13 +154,14 @@ export function findBodyReadings(
         sides === null || sides.ahead === 0 || interval === null || isHanging(one)
       )
         return;
+      const needed: number = interval.end + sides.ahead;
+      let next: number = Infinity;
+      for (const second of seconds) if (second >= needed && second < next) next = second;
       for (const reader of sides.changed) for (const body of sides.read) {
         if (body === reader) continue;
         const stated: number = seconds[bodies[body]!.to]!;
         const last: number = stated < Infinity ? stated : seconds[1]!;
-        const at: number = Math.min(last, ...Array.from(seconds).filter((
-          second: number,
-        ): boolean => second >= interval.end + sides.ahead));
+        const at: number = Math.min(last, next);
         readings.push({ reader, body, from: interval.start, to: interval.end, closed: true, at, mutual: false });
       }
     });

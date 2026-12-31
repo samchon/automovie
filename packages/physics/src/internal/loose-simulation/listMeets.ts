@@ -28,6 +28,7 @@ export function listMeets(
     for (const [b, other] of solids.entries()) {
       // Two solids that both move stand in the list once.
       if (other.rigid === rigid || (other.rigid >= 0 && b < a)) continue;
+      one.work?.debit("operations");
       if (one.links?.links[b]?.solids.length === 0) continue;
       const joined = together(rigid, b);
       if (formerly) {

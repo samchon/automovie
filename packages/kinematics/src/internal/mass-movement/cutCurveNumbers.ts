@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { IMassSpan } from "./IMassSpan";
@@ -17,7 +17,7 @@ export function cutCurveNumbers(
   { begin, end, side }: IMassSpan,
 ): readonly (readonly number[])[] {
   const middle = begin + (end - begin) / 2;
-  const { piece, pass, seconds, outside } = Cubic.locateCurvePiece(
+  const { piece, pass, seconds, outside } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
     times,
     middle,
     begin === end ? side ?? "right" : middle === end ? "left" : "right",
@@ -28,13 +28,13 @@ export function cutCurveNumbers(
   if (outside) return Array.from({ length: width }, (_, component) => {
     const value = seconds > 0 && terminal
       ? terminal[component]!
-      : Cubic.cubicValue(coefficients, 4 * (width * piece + component), seconds);
+      : AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 4 * (width * piece + component), seconds);
     return [value + (repeats ? pass * repeats.rise[component]! : 0), 0, 0, 0];
   });
   const read: Float64Array = new Float64Array(4);
-  const offset = begin - Cubic.curveKnotSecond(times, piece, pass);
+  const offset = begin - AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, piece, pass);
   return Array.from({ length: width }, (_, component): readonly number[] => {
-    Cubic.restartCubicPiece(
+    AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
       read,
       0,
       coefficients,

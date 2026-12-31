@@ -5,7 +5,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertJoined } from "../../../internal/test/staging/assertJoined";
 import { assertNear } from "../../../internal/test/staging/assertNear";
-import { bowLeanError as leanError } from "../../../internal/test/staging/bowLeanError";
+import { bowLeanError } from "../../../internal/test/staging/bowLeanError";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { playActs } from "../../../internal/test/staging/playActs";
@@ -31,7 +31,7 @@ describe("Bowing and curtsying of a person", (): void => {
       assertNear(played.second(`bows/${name}`), second, name);
     }
     const error = (second: number, degrees: number) =>
-      leanError(played.frame("a", null, second).position, played.frame("a", "chest", second).position, degrees);
+      bowLeanError(played.frame("a", null, second).position, played.frame("a", "chest", second).position, degrees);
     assertNear(error(1, 35), 0, "trunk lean at low", 3 + ANGLE_ROUNDOFF);
     assertNear(error(1.4, 35), 0, "the trunk stays low", 3 + ANGLE_ROUNDOFF);
     for (const side of ["left", "right"] as const) for (const second of [0.3, 1, 1.4, 2]) {
@@ -53,7 +53,7 @@ describe("Bowing and curtsying of a person", (): void => {
       ],
     });
     const error = (second: number, degrees: number) =>
-      leanError(played.frame("a", null, second).position, played.frame("a", "chest", second).position, degrees);
+      bowLeanError(played.frame("a", null, second).position, played.frame("a", "chest", second).position, degrees);
     assertNear(error(1.2, 35), 0, "the first bow is down", bow.tolerance + ANGLE_ROUNDOFF);
     assertNear(error(played.second("second/low"), 20), 0, "the second one leans from upright", bow.tolerance + ANGLE_ROUNDOFF);
     assertNear(error(played.second("second/risen"), 0), 0, "second final inclination", 0.5);

@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
 } from "@automovie/geometry";
 import type {
   IAutoMovieClipFit,
@@ -25,25 +25,29 @@ import type { IClipKeys } from "./IClipKeys";
 import type { IClipLink } from "./IClipLink";
 import type { IClipNumber } from "./IClipNumber";
 import type { IClipPose } from "./IClipPose";
+import type { IClipPoseRate } from "./IClipPoseRate";
 import type { IClipSpan } from "./IClipSpan";
+import type { IClipSpent } from "./IClipSpent";
 import type { IClipTouch } from "./IClipTouch";
 import type { IClipTransfer } from "./IClipTransfer";
 import type { IClipWay } from "./IClipWay";
+import type { IGapProof } from "./IGapProof";
 import { addClipSeconds } from "./addClipSeconds";
 import { carryClipEnds } from "./carryClipEnds";
 import { checkClipClock } from "./checkClipClock";
 import { clipFinding } from "./clipFinding";
 import { clipLinkClosure } from "./clipLinkClosure";
-import { comparedClipLinks } from "./comparedClipLinks";
 import { compareClipPoses } from "./compareClipPoses";
 import { compareClipSizes } from "./compareClipSizes";
 import { compareRigValues } from "./compareRigValues";
+import { comparedClipLinks } from "./comparedClipLinks";
 import { declaredTravel } from "./declaredTravel";
 import { findContactSpans } from "./findContactSpans";
-import { findRigCoordinates } from "./findRigCoordinates";
 import { fitContactPlaces } from "./fitContactPlaces";
 import { guardClipTurns } from "./guardClipTurns";
 import { keyClipPoses } from "./keyClipPoses";
+import { layClipEnds } from "./layClipEnds";
+import { listChannelCoordinates } from "./listChannelCoordinates";
 import { listClipOmissions } from "./listClipOmissions";
 import { listClipSeconds } from "./listClipSeconds";
 import { listRigChain } from "./listRigChain";
@@ -52,12 +56,15 @@ import { measureClipScale } from "./measureClipScale";
 import { nameRigCoordinate } from "./nameRigCoordinate";
 import { orderClipLeaders } from "./orderClipLeaders";
 import { prepareClipBody } from "./prepareClipBody";
+import { prepareClipEnds } from "./prepareClipEnds";
 import { prepareClipFrames } from "./prepareClipFrames";
 import { prepareClipJoints } from "./prepareClipJoints";
-import { prepareClipLinks, usedClipLinks } from "./prepareClipLinks";
+import { prepareClipLinks } from "./prepareClipLinks";
 import { prepareClipTouches } from "./prepareClipTouches";
+import { prepareGapProof } from "./prepareGapProof";
 import { prepareHoldSamples } from "./prepareHoldSamples";
 import { prepareTouchMotion } from "./prepareTouchMotion";
+import { rateClipPoses } from "./rateClipPoses";
 import { readCarrierTravel } from "./readCarrierTravel";
 import { sampleClip } from "./sampleClip";
 import { seeClipTouch } from "./seeClipTouch";
@@ -67,6 +74,7 @@ import { startClipBody } from "./startClipBody";
 import { sweepClipLinks } from "./sweepClipLinks";
 import { sweepClipPose } from "./sweepClipPose";
 import { transferAttitudes } from "./transferAttitudes";
+import { usedClipLinks } from "./usedClipLinks";
 import { visitTouchPlans } from "./visitTouchPlans";
 import { warnClipFit } from "./warnClipFit";
 import { writeClipStatements } from "./writeClipStatements";
@@ -316,45 +324,116 @@ export function fitClip(
   const carrier = readCarrierTravel(map, links, clip.duration, clip.loop === "repeat", scale, tolerance.distance);
   const edges = new Set(spans.flatMap(({ during }) => [during.start, during.end]));
   for (const t of carrier.firm) edges.add(t);
-  const { frames, fits, unresolved } = direct ? { frames: direct, fits: undefined, unresolved: false } : guardClipTurns(
-    addClipSeconds(readFrame!, first, [...edges]), readFrame!, joints.find(({ link }) => link === 0)!,
-    links, compared, map.place.turn, clip.loop === "repeat", tolerance.angle,
-  );
+  const channels: readonly number[] = listChannelCoordinates(props);
+  // Zero records both sides. Later contacts cannot make that coordinate one-sided again.
+  const touchCoords = new Map<number, readonly number[]>();
+  const sources = spans.length && leaders.length
+    ? new Map(leaders.map(({ follower, leaders }) => [follower, leaders] as const))
+    : undefined;
+  const coordinatesOf = (end: number) => {
+    const known = touchCoords.get(end);
+    if (known) return known;
+    const coords: number[] = [];
+    for (const link of listRigChain(rig, end)) {
+      const { first, count } = rig.links[link]!;
+      for (let d = 0; d < count; ++d) coords.push(first + d);
+    }
+    // A coupled joint is written through its leaders. They need the same
+    // sided rate even if the recording drives a different branch of the rig.
+    if (sources) {
+      const used = new Set(coords);
+      for (const coordinate of used)
+        for (const leader of sources.get(coordinate) ?? []) used.add(leader);
+      const reached = [...used];
+      touchCoords.set(end, reached);
+      return reached;
+    }
+    touchCoords.set(end, coords);
+    return coords;
+  };
+  const byContact: number[][] = touches.map(() => []);
+  for (const [index, { contact }] of spans.entries()) byContact[contact]!.push(index);
+  const carried = prepareClipEnds(props, links, compared, rested, findings);
+
+  const solve = (frames: readonly IClipFrame[]): IClipTransfer =>
+    transferAttitudes(props, links, joints, compared, frames, values, scale, leaders, channels);
+
+  /** Everything that follows from the choice of the samples. */
+  const lay = (given: readonly IClipFrame[]) => {
+    const { frames, fits, unresolved } = direct ? { frames: direct, fits: undefined, unresolved: false } : guardClipTurns(
+      given, readFrame!, joints.find(({ link }) => link === 0)!,
+      links, compared, map.place.turn, clip.loop === "repeat", tolerance.angle,
+    );
+    const transfer: IClipTransfer = solve(frames);
+    const travel = frames.map(({ time, jumps }, i) =>
+      carrier.read(time, jumps ? -1 : frames[i - 1]?.jumps ? 1 : undefined));
+    const contactSides: Map<number, Map<number, -1 | 0 | 1>> = new Map();
+    const timeToFrame = new Map<number, number>();
+    if (spans.length)
+      for (let i = 0; i < frames.length; ++i) timeToFrame.set(frames[i]!.time, i);
+    const markSide = (
+      frame: number | undefined,
+      coords: readonly number[],
+      side: -1 | 1,
+    ): void => {
+      if (frame === undefined || coords.length === 0) return;
+      let mapAt: Map<number, -1 | 0 | 1> | undefined = contactSides.get(frame);
+      if (mapAt === undefined) {
+        mapAt = new Map();
+        contactSides.set(frame, mapAt);
+      }
+      for (const c of coords) {
+        const prev: -1 | 0 | 1 | undefined = mapAt.get(c);
+        if (prev === undefined) mapAt.set(c, side);
+        else if (prev === -side) mapAt.set(c, 0);
+      }
+    };
+    for (const { contact, during: { start, end } } of spans) {
+      const coords: readonly number[] = coordinatesOf(touches[contact]!.endIndex!);
+      markSide(timeToFrame.get(start), coords, 1);
+      const finish = timeToFrame.get(end)!;
+      markSide(frames[finish - 1]?.jumps ? finish - 1 : finish, coords, -1);
+    }
+    const keyTimes: ReadonlySet<number> | undefined = rated || !contactSides.size
+      ? undefined
+      : new Set(sourceSeconds.map(({ time }) => time));
+    const rates: readonly IClipPoseRate[] = rateClipPoses({
+      props, frames, poses: transfer.poses, channels, contactSides, keyTimes, travel, numbers,
+      incoming: carrier.incoming, isMovedOnly: direct !== undefined,
+    });
+    return {
+      frames, fits, unresolved, transfer, travel, timeToFrame, contactSides, keyTimes, rates, poses: transfer.poses,
+      ends: layClipEnds(carried, frames, clip.loop === "repeat"),
+    };
+  };
+  let laid = lay(direct ?? addClipSeconds(readFrame!, first, [...edges]));
+  let proof: IGapProof | undefined;
+  if (!direct) {
+    const prove = prepareGapProof({
+      props, links, joints, compared, numbers, channels, led: leaders, values, scale, read: readFrame!, sweep,
+      solve: (frame) => solve([frame]).poses[0]!,
+    });
+    let budget: number = 4096 + laid.frames.length;
+    proof = prove(laid, budget);
+    while (proof.open.length > 0) {
+      budget -= proof.open.length;
+      laid = lay(addClipSeconds(readFrame!, laid.frames, proof.open));
+      proof = prove(laid, budget);
+    }
+  }
+  const { frames, fits, unresolved, transfer, travel, timeToFrame, contactSides, keyTimes, rates } = laid;
   if (unresolved || uncertainScale) tell([clipFinding("warning", {
     kind: "undecided", segments: ["clip"], value: clip.duration,
     expected: `A root attitude within ${tolerance.angle} degrees`,
     reason: "The recording does not establish a continuous root turn within the requested angle.",
     fix: "Split the rotation into shorter, nonsingular arcs and key each scale reversal.",
   })]);
-
-  const transfer: IClipTransfer = transferAttitudes(
-    props,
-    links,
-    joints,
-    compared,
-    frames,
-    values,
-    scale,
-    leaders,
-  );
-  const resolve = map.channels.length ? findRigCoordinates(rig) : undefined;
-  const channels: readonly number[] = map.channels.map(
-    ({ to }) => resolve!({ of: to })!.coordinates[0]!,
-  );
-  const cut: Map<number, IClipTransfer.ICut> = new Map(transfer.cut);
-  const applyChannels = (pose: IClipPose, frame: IClipFrame): void => map.channels.forEach((
-    { factor, offset },
-    index,
-  ) => {
-    const coordinate: number = channels[index]!;
-    const { least, most } = rig.coordinates[coordinate]!;
-    const value: number = frame.numbers[index]! * factor + offset;
-    const kept: number = Math.min(most, Math.max(least, value));
-    pose.values[coordinate] = kept;
-    if (Math.abs(value - kept) > (cut.get(coordinate)?.most ?? 0))
-      cut.set(coordinate, { most: Math.abs(value - kept), at: frame.time });
-  });
-  if (channels.length) transfer.poses.forEach((pose, second) => applyChannels(pose, frames[second]!));
+  if (proof?.isUndecided) tell([clipFinding("warning", {
+    kind: "undecided", segments: ["clip"], value: clip.duration,
+    expected: `Links within ${tolerance.distance} m and ${tolerance.angle} degrees of the recording between its samples`,
+    reason: `A constrained pose lacks a bound on its unavoidable miss, or refinement ended without a proof between recorded samples at the requested resolution of ${tolerance.time} s.`,
+    fix: "Check the original motion at the affected instants and key any sudden change as a step.",
+  })]);
 
   // Sampling the root or a moving support alone never needs a rig sweep.
   const bodies: Float64Array[] = [];
@@ -368,58 +447,17 @@ export function fitClip(
   const holding: readonly IAutoMovieDirections[] = touches.map(
     ({ entry, siteIndex }) => entry.hold ?? rig.rig.sites![siteIndex!]!.holds ?? {},
   );
-  const travel = frames.map(({ time, jumps }, i) =>
-    carrier.read(time, jumps ? -1 : frames[i - 1]?.jumps ? 1 : undefined));
+  // Neither pose nor end reduction may replace an unresolved gap by a longer chord.
   const firm: readonly number[] = frames.flatMap(({ time, jumps }, index) =>
-    index === 0 || index === frames.length - 1 || edges.has(time) || jumps || frames[index - 1]!.jumps || frames[index + 1]?.jumps
+    index === 0 || index === frames.length - 1 || proof?.retained.has(index) || edges.has(time) || jumps || frames[index - 1]!.jumps || frames[index + 1]?.jumps
       ? [index]
       : [],
   );
-  // Zero records both sides. Later contacts cannot make that coordinate one-sided again.
-  const contactSides: Map<number, Map<number, -1 | 0 | 1>> = new Map();
-  const timeToFrame = new Map<number, number>();
-  if (spans.length)
-    for (let i = 0; i < frames.length; ++i) timeToFrame.set(frames[i]!.time, i);
-  const touchCoords = new Map<number, readonly number[]>();
-  const coordinatesOf = (end: number) => {
-    const known = touchCoords.get(end);
-    if (known) return known;
-    const coords: number[] = [];
-    for (const link of listRigChain(rig, end)) {
-      const { first, count } = rig.links[link]!;
-      for (let d = 0; d < count; ++d) coords.push(first + d);
-    }
-    touchCoords.set(end, coords);
-    return coords;
+  /** The greater part of the tolerance that the gaps on both sides of a sample take. */
+  const spentAt = (index: number): IClipSpent => {
+    const [before, behind] = [proof!.spent[index - 1]!, proof!.spent[index]!];
+    return { distance: Math.max(before.distance, behind.distance), angle: Math.max(before.angle, behind.angle) };
   };
-  const markSide = (
-    frame: number | undefined,
-    coords: readonly number[],
-    side: -1 | 1,
-  ): void => {
-    if (frame === undefined || coords.length === 0) return;
-    let mapAt: Map<number, -1 | 0 | 1> | undefined = contactSides.get(frame);
-    if (mapAt === undefined) {
-      mapAt = new Map();
-      contactSides.set(frame, mapAt);
-    }
-    for (const c of coords) {
-      const prev: -1 | 0 | 1 | undefined = mapAt.get(c);
-      if (prev === undefined) mapAt.set(c, side);
-      else if (prev === -side) mapAt.set(c, 0);
-    }
-  };
-  const byContact: number[][] = touches.map(() => []);
-  for (const [index, { contact, during: { start, end } }] of spans.entries()) {
-    byContact[contact]!.push(index);
-    const coords: readonly number[] = coordinatesOf(touches[contact]!.endIndex!);
-    markSide(timeToFrame.get(start), coords, 1);
-    const finish = timeToFrame.get(end)!;
-    markSide(frames[finish - 1]?.jumps ? finish - 1 : finish, coords, -1);
-  }
-  const keyTimes: ReadonlySet<number> | undefined = rated || !contactSides.size
-    ? undefined
-    : new Set(sourceSeconds.map(({ time }) => time));
   const keys: IClipKeys = keyClipPoses(
     props,
     frames,
@@ -437,6 +475,8 @@ export function fitClip(
     place,
     channels,
     direct !== undefined,
+    rates,
+    proof && spentAt,
   );
   const offset = props.from.offset === undefined ? 0 : readWritten(props.from.offset);
   const clock = checkClipClock(frames, keys, offset ?? 0, pace, tolerance,
@@ -476,7 +516,7 @@ export function fitClip(
     const after = seen(contact, i);
     const a = before.position;
     const b = after.position;
-    if (a.x === b.x && a.y === b.y && a.z === b.z && Q.angle(before.rotation, after.rotation) === 0) return span;
+    if (a.x === b.x && a.y === b.y && a.z === b.z && AutoMovieGeometryQuaternion.angle(before.rotation, after.rotation) === 0) return span;
     return { ...span, cutAfter: true };
   });
   const holds: readonly IClipHold[] = !spans.length ? [] : fitContactPlaces(
@@ -518,6 +558,9 @@ export function fitClip(
     rested,
     firm,
     findings,
+    laid.ends,
+    // The gaps may already have taken the other half.
+    direct ? tolerance.distance : tolerance.distance / 2,
   );
   const moved: readonly number[] = [...transfer.moved, ...channels];
   const written: readonly IAutoMovieStagingStatement[] = writeClipStatements(
@@ -563,7 +606,7 @@ export function fitClip(
     error: { distance: keys.distance, angle: keys.angle, time: clock.drift },
     keys: keys.kept.reduce((count, i) => count + (frames[i]!.jumps ? 0 : 1) + (clock.inserts.get(i)?.length ?? 0), 0),
     omitted: listClipOmissions(props, declared, transfer.lost),
-    clipped: [...cut].sort(([one], [other]) => one - other).map(
+    clipped: [...transfer.cut].sort(([one], [other]) => one - other).map(
       ([coordinate, { most, at }]) => ({
         coordinate: coordinateName(coordinate),
         most,
@@ -575,8 +618,8 @@ export function fitClip(
       let most: number = 0;
       let at: number = 0;
       transfer.wanted.get(link)?.forEach((attitude, second) => {
-        const missing: number = M.degrees(
-          Q.angle(attitude, quaternionAt(observedAt(second), 7 * link + 3)),
+        const missing: number = AutoMovieGeometryMath.degrees(
+          AutoMovieGeometryQuaternion.angle(attitude, quaternionAt(observedAt(second), 7 * link + 3)),
         );
         if (missing <= most) return;
         most = missing;

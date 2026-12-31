@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryPeriodicCubic,
-  AutoMovieGeometryUnitStepOperations as U,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometrySolidVector,
   type IAutoMoviePeriodicCubic,
 } from "@automovie/geometry";
 import type {
@@ -30,7 +30,9 @@ export function shapeHumanEar(
   outline?: Line,
   knots: number = 0,
   report?: (note: IAutoMovieConstructionDiagnostic) => void,
+  precision: number = 1,
 ): IHumanEar {
+  const tolerance = SEEN * precision;
   const lines = (
     { reach, height }: Readonly<Record<keyof ILines, IRing>>,
   ): ILines =>
@@ -64,7 +66,7 @@ export function shapeHumanEar(
       back * along - out * away,
       back * away + out * along,
     ];
-    return V.add(tragion, [
+    return AutoMovieGeometrySolidVector.add(tragion, [
       left,
       up * upright - behind * leaning,
       -up * leaning - behind * upright,
@@ -158,7 +160,7 @@ export function shapeHumanEar(
           (share) => share === LOW_TURN ? lowBeyond : share === 1 ? highBeyond : beyond(share),
           LOW_TURN,
           1,
-          CLOSE,
+          CLOSE * precision,
         );
   const thickness: number = plateThickness ?? form.thickness * wide;
 
@@ -243,9 +245,9 @@ export function shapeHumanEar(
       // The centred cubic has unit derivative at the support and
       // becomes constant outside one and a half chord lengths.
       const along = run > 0 ? (point[0] - anchor[0]) / run : 0;
-      const turn = 2 * U.smoothstepBetween(-1.5, 1.5, along) - 1;
-      const front = 1 - U.smoothstepBetween(bottomRay[0], form.breadth * wide, point[0]);
-      placed[0] -= (excess + tilt * turn) * front * U.smoothstepBetween(0, 1, point[1] / anchor[1]);
+      const turn = 2 * AutoMovieGeometryUnitStepOperations.smoothstepBetween(-1.5, 1.5, along) - 1;
+      const front = 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(bottomRay[0], form.breadth * wide, point[0]);
+      placed[0] -= (excess + tilt * turn) * front * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, point[1] / anchor[1]);
     }
     return placed;
   };
@@ -290,8 +292,8 @@ export function shapeHumanEar(
       line.edge.height(turn),
       line.furrow.height(turn),
     ];
-    const share: number = U.smoothstepBetween(0, 1, (turn - form.tail.turn) / form.tail.ease + 0.5) *
-      U.smoothstepBetween(0, 1, (form.root.lobule - turn) / form.root.ease + 0.5);
+    const share: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, (turn - form.tail.turn) / form.tail.ease + 0.5) *
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, (form.root.lobule - turn) / form.root.ease + 0.5);
     return wide * (edge + share * (Math.min(edge, bottom) - edge));
   };
 
@@ -312,7 +314,7 @@ export function shapeHumanEar(
         least = Math.abs(gap);
         best = out;
       }
-      if (least < SEEN || i === ROUNDS) break;
+      if (least <= tolerance || i === ROUNDS) break;
       // Keep subsequent secants within the bracket once it exists.
       if (i && (gap < 0) !== (prior < 0)) {
         bracket = [Math.min(out, previous), Math.max(out, previous)];
@@ -328,9 +330,9 @@ export function shapeHumanEar(
         out = (bracket[0] + bracket[1]) / 2;
       if (out === previous) break;
     }
-    if (least >= SEEN) report?.({
+    if (least > tolerance) report?.({
       node: "ear", contract: "plate on the head",
-      detail: `The closest projection at (${back}, ${up}) mm misses the head by ${least} mm.`,
+      detail: `The closest projection at (${back}, ${up}) mm misses the head by ${least} mm (tolerance ${tolerance} mm).`,
     });
     return best;
   };
@@ -357,7 +359,7 @@ export function shapeHumanEar(
       form.crus.height *
       wide *
       (1 -
-      U.smoothstepBetween(0, 1, share)) *
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, share)) *
       AutoMovieGeometryMath.exp(-(off * off));
   };
   /** The front edge comes free where the measured attachment ends. */
@@ -365,22 +367,29 @@ export function shapeHumanEar(
     const above = (turn: number): number => outer(turn)[1] - (form.from +
       1) * length +
       drop;
-    let start = 0.5;
+    // The uppermost authored ray can precede the vertical diameter.
+    // Walk its anterior branch only as far as the lobule attachment.
+    let start = crown;
     let top = above(start);
-    if (top < 0) return start;
-    for (let i = 1; i < PLACES; ++i) {
-      const end = 0.5 + i / PLACES / 2;
+    const stop = form.root.lobule;
+    const steps = Math.ceil((stop - start) * 2 * PLACES);
+    for (let i = 1; i <= steps; ++i) {
+      const end = i === steps ? stop : crown + i / (2 * PLACES);
       const bottom = above(end);
-      if (bottom < 0)
+      if (top >= 0 && bottom <= 0)
         return AutoMovieGeometryMath.bracketedRoot(
           (turn) => turn === start ? top : turn === end ? bottom : above(turn),
           start,
           end,
-          EXACT,
+          EXACT * precision,
         );
       start = end;
       top = bottom;
     }
+    report?.({
+      node: "ear", contract: "attachmentDrop",
+      detail: `The anterior edge does not reach the requested ${drop} mm drop before the lobule. Kept the profile attachment.`,
+    });
     return form.root.helix;
   };
   const free: number = attachmentDrop === undefined
@@ -406,7 +415,7 @@ export function shapeHumanEar(
     edge: (turn) => [...outer(turn), wide * line.edge.height(turn)],
     ...(outline && { requestedEdge: requested }),
     behind: (turn) => [...between(turn, line.behind.reach(turn)), wide * line.furrow.height(turn) - thickness * line.behind.depth(turn)],
-    rooted: (turn) => U.smoothstepBetween(0, 1, (turn - free) / form.root.ease + 0.5) * U.smoothstepBetween(0, 1, (form.root.lobule - turn) / form.root.free + 0.5),
+    rooted: (turn) => AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, (turn - free) / form.root.ease + 0.5) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, (form.root.lobule - turn) / form.root.free + 0.5),
     wide, helix: tube,
     narrow: form.narrow,
     head, place, flat,

@@ -8,12 +8,12 @@ import type { IAutoMovieMeshPhysicalVertices } from "@automovie/interface";
 
 import type { IHumanSkinMarkTable } from "./IHumanSkinMarkTable";
 import type { IHumanSkinMarkField } from "./IHumanSkinMarkField";
-import type { IHumanSkinMarks as IPreparedMarks } from "./IHumanSkinMarks";
-import type { IHumanSkinMarksInput as IPreparationInput } from "./IHumanSkinMarksInput";
-import { prepareHumanSkinMarks as prepareFields } from "./prepareHumanSkinMarks";
+import type * as iHumanSkinMarks from "./IHumanSkinMarks";
+import type * as iHumanSkinMarksInput from "./IHumanSkinMarksInput";
+import * as prepareHumanSkinMarksModule from "./prepareHumanSkinMarks";
 
 /** Two fields by their density and one by its count, with their weights. */
-interface IHumanSkinMarksInput extends Omit<IPreparationInput, "fields"> {
+interface IHumanSkinMarksInput extends Omit<iHumanSkinMarksInput.IHumanSkinMarksInput, "fields"> {
   freckleWeights: ArrayLike<number>;
   moleWeights: ArrayLike<number>;
   acneWeights: ArrayLike<number>;
@@ -21,7 +21,7 @@ interface IHumanSkinMarksInput extends Omit<IPreparationInput, "fields"> {
 }
 
 /** The same three fields by name, an absent one empty. */
-interface IHumanSkinMarks extends Pick<IPreparedMarks, "retainedBytes"> {
+interface IHumanSkinMarks extends Pick<iHumanSkinMarks.IHumanSkinMarks, "retainedBytes"> {
   freckles: IHumanSkinMarkTable;
   moles: IHumanSkinMarkTable;
   acne: IHumanSkinMarkTable;
@@ -53,7 +53,7 @@ function prepareHumanSkinMarks(source: IHumanSkinMarksInput): IHumanSkinMarks {
       "acne", 3, source.acneWeights, seed, { type: "density", perSquareCm: acne.density }, acne.diameterMm, acne.severity,
     )]),
   ];
-  const marks: IPreparedMarks = prepareFields({ ...source, fields: layers });
+  const marks: iHumanSkinMarks.IHumanSkinMarks = prepareHumanSkinMarksModule.prepareHumanSkinMarks({ ...source, fields: layers });
   function read(name: string): IHumanSkinMarkTable {
     const at: number = layers.findIndex((layer: IHumanSkinMarkField): boolean => layer.name === name);
     return at >= 0 ? marks.tables[at]! : ({ count: 0 } as IHumanSkinMarkTable);
@@ -895,8 +895,8 @@ test("a placed field after 256 empty fields keeps its colour, relief and filter"
     }, 2, 0.75),
     relief: 0.001,
   });
-  const marks = prepareFields({ ...input(f, {}, filter), fields });
-  const fixed = prepareFields({ ...input(f, {}, 0.25), fields });
+  const marks = prepareHumanSkinMarksModule.prepareHumanSkinMarks({ ...input(f, {}, filter), fields });
+  const fixed = prepareHumanSkinMarksModule.prepareHumanSkinMarks({ ...input(f, {}, 0.25), fields });
   assert.equal(marks.retainedBytes, fixed.retainedBytes + filter.byteLength);
   assert.equal(marks.tables[256]!.count, 1);
   assert.equal(marks.raised![0], 1);
@@ -924,14 +924,14 @@ test("Avoid unused triangle addresses and repeated areas for placed marks", (): 
         return values[Number(key)];
       },
     }) };
-    const one = prepareFields({ ...source, fields: [placed] });
+    const one = prepareHumanSkinMarksModule.prepareHumanSkinMarks({ ...source, fields: [placed] });
     const alone = addresses;
-    const mixed = prepareFields({ ...source, fields: [placed, ranked] });
+    const mixed = prepareHumanSkinMarksModule.prepareHumanSkinMarks({ ...source, fields: [placed, ranked] });
     assert.ok(addresses > alone);
     assert.ok(sameTable(one.tables[0]!, mixed.tables[0]!));
-    assert.ok(sameTable(mixed.tables[1]!, prepareFields({ ...source, fields: [ranked] }).tables[0]!));
-    assert.throws(() => prepareFields({ ...source, fields: [{ ...placed, weights: [] }] }), RangeError);
-    assert.ok(sameTable(one.tables[0]!, prepareFields({ ...source, fields: [placed] }).tables[0]!));
+    assert.ok(sameTable(mixed.tables[1]!, prepareHumanSkinMarksModule.prepareHumanSkinMarks({ ...source, fields: [ranked] }).tables[0]!));
+    assert.throws(() => prepareHumanSkinMarksModule.prepareHumanSkinMarks({ ...source, fields: [{ ...placed, weights: [] }] }), RangeError);
+    assert.ok(sameTable(one.tables[0]!, prepareHumanSkinMarksModule.prepareHumanSkinMarks({ ...source, fields: [placed] }).tables[0]!));
     let reads = 0;
     const order = Int32Array.from({ length: count }, (_, i) => i);
     const rest = new Proxy(Float64Array.from(f.positions), {

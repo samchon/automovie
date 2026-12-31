@@ -7,7 +7,7 @@ import { buildPart } from "../../internal/test/archetypes/buildPart";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { assertRoundMass } from "../../internal/test/parts/assertRoundMass";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeProjectile as Projectile } from "./AutoMovieArchetypeProjectile";
+import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 
 const INCH: number = 0.0254;
 const POUND: number = 0.45359237;
@@ -15,23 +15,23 @@ const FLETCHING = { length: 0.05, height: 0.012, place: 0.03, mass: 0.001 } as c
 
 // Aston and Spencer's arrows, NMM 11461 and Met 33754, Roberts's shot and the M67.
 test.each([
-  ["westminster arrow", Projectile.part(), 0.05, 0.7845],
-  ["Mary Rose arrow", Projectile.part({ model: "az472" }), 0.0625, 0.7845],
-  ["bolt nmm11461", Projectile.part({ kind: "bolt" }), 0.068, 0.36],
-  ["bolt met33754", Projectile.part({ kind: "bolt", model: "met33754" }), 0.074, 0.437],
+  ["westminster arrow", AutoMovieArchetypeProjectile.part(), 0.05, 0.7845],
+  ["Mary Rose arrow", AutoMovieArchetypeProjectile.part({ model: "az472" }), 0.0625, 0.7845],
+  ["bolt nmm11461", AutoMovieArchetypeProjectile.part({ kind: "bolt" }), 0.068, 0.36],
+  ["bolt met33754", AutoMovieArchetypeProjectile.part({ kind: "bolt", model: "met33754" }), 0.074, 0.437],
   [
     "headed arrow",
-    Projectile.part({ length: 0.76, diameter: 0.008, head: 0.025, headWidth: 0.01, fletching: FLETCHING, kg: 0.026 }),
+    AutoMovieArchetypeProjectile.part({ length: 0.76, diameter: 0.008, head: 0.025, headWidth: 0.01, fletching: FLETCHING, kg: 0.026 }),
     0.026,
     0.76,
   ],
-  ["musket ball", Projectile.part({ kind: "ball" }), 0.0324, 0.0176],
-  ["six-pounder's shot", Projectile.part({ kind: "roundShot" }), 6.1 * POUND, 3.58 * INCH],
-  ["twelve-pounder's shot", Projectile.part({ kind: "roundShot", model: "twelvePounder" }), 12.3 * POUND, 4.52 * INCH],
-  ["grenade", Projectile.part({ kind: "grenade" }), (14 / 16) * POUND, 3.53 * INCH],
-  ["cartridge", Projectile.part({ kind: "cartridge" }), (1.32 / 16) * POUND, 2.6 * INCH],
+  ["musket ball", AutoMovieArchetypeProjectile.part({ kind: "ball" }), 0.0324, 0.0176],
+  ["six-pounder's shot", AutoMovieArchetypeProjectile.part({ kind: "roundShot" }), 6.1 * POUND, 3.58 * INCH],
+  ["twelve-pounder's shot", AutoMovieArchetypeProjectile.part({ kind: "roundShot", model: "twelvePounder" }), 12.3 * POUND, 4.52 * INCH],
+  ["grenade", AutoMovieArchetypeProjectile.part({ kind: "grenade" }), (14 / 16) * POUND, 3.53 * INCH],
+  ["cartridge", AutoMovieArchetypeProjectile.part({ kind: "cartridge" }), (1.32 / 16) * POUND, 2.6 * INCH],
   // Granite of specific gravity 2.66 in the middle of the band of half a kilogram to one.
-  ["stone", Projectile.part({ kind: "stone" }), 0.75, Math.cbrt((6 * 0.75) / (Math.PI * 2660))],
+  ["stone", AutoMovieArchetypeProjectile.part({ kind: "stone" }), 0.75, Math.cbrt((6 * 0.75) / (Math.PI * 2660))],
 ] as const)("stands the projectile %s at its record's height and mass", (_, part, kg, height) =>
   assertObjectPart(part, { kg, size: [undefined, height, undefined] }),
 );
@@ -40,7 +40,7 @@ test("keeps the shaft and reports an invalid count when fletching is specified",
   const compiler = new AutoMovieCompiler();
   try {
     for (const count of [0, -1, 2.5, 0x1_0000_0000]) {
-      const result = buildPart(compiler, Projectile.part({
+      const result = buildPart(compiler, AutoMovieArchetypeProjectile.part({
         length: 0.8,
         fletching: { ...FLETCHING, count },
       }));
@@ -65,12 +65,12 @@ test("gives each kind of projectile every place of its create", () => {
     ["cartridge", ["end", "grip"]],
     ["stone", ["body"]],
   ] as const)
-    assert.deepEqual(Object.keys(Projectile.part({ kind }).sites!).sort(), sites, kind);
+    assert.deepEqual(Object.keys(AutoMovieArchetypeProjectile.part({ kind }).sites!).sort(), sites, kind);
 });
 
 test("takes a projectile where the hand and the string meet it", () =>
   readObjects(
-    { arrow: Projectile.part(), shot: Projectile.part({ kind: "roundShot" }), bolt: Projectile.part({ kind: "bolt" }) },
+    { arrow: AutoMovieArchetypeProjectile.part(), shot: AutoMovieArchetypeProjectile.part({ kind: "roundShot" }), bolt: AutoMovieArchetypeProjectile.part({ kind: "bolt" }) },
     ({ site }) => {
       assertTriple(site("arrow", "nock").out, [0, -1, 0], "nock");
       assertTriple(site("arrow", "nockGrip").at, [0, 0.03, 0], "fingers");
@@ -87,15 +87,15 @@ test("takes a projectile where the hand and the string meet it", () =>
 test("weighs a changed projectile by its matter", () =>
   readObjects(
     {
-      bare: Projectile.part({ length: 0.8 }),
-      longer: Projectile.part({ length: 0.9 }),
-      fletched: Projectile.part({ length: 0.8, fletching: FLETCHING }),
-      headed: Projectile.part({ length: 0.825, head: 0.025, headWidth: 0.01, headKg: 0.007 }),
-      steel: Projectile.part({ length: 0.825, head: 0.025, headWidth: 0.01 }),
-      ironShot: Projectile.part({ kind: "roundShot", diameter: 0.05 }),
-      stoneShot: Projectile.part({ kind: "roundShot", diameter: 0.05, matter: "stone" }),
-      pebble: Projectile.part({ kind: "stone", diameter: 0.05, gravity: 2.4 }),
-      stated: Projectile.part({ kind: "stone", diameter: 0.05, kg: 0.2 }),
+      bare: AutoMovieArchetypeProjectile.part({ length: 0.8 }),
+      longer: AutoMovieArchetypeProjectile.part({ length: 0.9 }),
+      fletched: AutoMovieArchetypeProjectile.part({ length: 0.8, fletching: FLETCHING }),
+      headed: AutoMovieArchetypeProjectile.part({ length: 0.825, head: 0.025, headWidth: 0.01, headKg: 0.007 }),
+      steel: AutoMovieArchetypeProjectile.part({ length: 0.825, head: 0.025, headWidth: 0.01 }),
+      ironShot: AutoMovieArchetypeProjectile.part({ kind: "roundShot", diameter: 0.05 }),
+      stoneShot: AutoMovieArchetypeProjectile.part({ kind: "roundShot", diameter: 0.05, matter: "stone" }),
+      pebble: AutoMovieArchetypeProjectile.part({ kind: "stone", diameter: 0.05, gravity: 2.4 }),
+      stated: AutoMovieArchetypeProjectile.part({ kind: "stone", diameter: 0.05, kg: 0.2 }),
     },
     ({ weigh, extent }) => {
       const { mass } = weigh("bare");

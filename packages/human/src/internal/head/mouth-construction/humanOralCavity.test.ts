@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -30,7 +30,7 @@ test("checks humanOralCavity against an independent control", () => {
     assert.equal(left.crown.missing ?? false, missing);
     assert.equal(right.crown.missing ?? false, missing);
     const x = right.neck[0] + right.axis[0] * right.crown.height;
-    const plane = mouth.edge[1] + (mouth.edge[0] - x) * M.tan(occlusalCant * Math.PI / 180);
+    const plane = mouth.edge[1] + (mouth.edge[0] - x) * AutoMovieGeometryMath.tan(occlusalCant * Math.PI / 180);
     const height = plane + 0.55 * (right.neck[2] - left.neck[2]);
     assert.ok(height > mouth.tongue.dorsum + 2);
     assert.ok(Math.abs(mouth.palate[1] - height) < 1e-9);

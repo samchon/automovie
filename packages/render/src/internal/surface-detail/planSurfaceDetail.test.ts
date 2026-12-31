@@ -1,37 +1,37 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieSurfaceDetail as Detail } from "@automovie/interface";
+import type { IAutoMovieSurfaceDetail } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { planSurfaceDetail } from "./planSurfaceDetail";
 
-const LEVELS: readonly Detail.ILevel[] = [
+const LEVELS: readonly IAutoMovieSurfaceDetail.ILevel[] = [
   { id: "full", drift: 0 }, { id: "half", drift: 0.004 }, { id: "far", drift: 0.02 },
 ];
-const settings: Detail = {
+const settings: IAutoMovieSurfaceDetail = {
   pixels: 1, lookahead: 0.5, promotions: 8, demotion: { seconds: 0.5, share: 0.5 },
 };
 /** A right angle of view, so that one metre at depth `d` takes `500 / d` pixels. */
-const camera: Detail.ICamera = {
+const camera: IAutoMovieSurfaceDetail.ICamera = {
   camera: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   fovY: 90, aspect: 1, near: 0.1, far: 1000, height: 1000,
 };
 const RADIUS: number = 1;
 /** A surface whose nearest place is at a depth. */
-function at(id: string, depth: number, change: Partial<Detail.IItem> = {}): Detail.IItem {
+function at(id: string, depth: number, change: Partial<IAutoMovieSurfaceDetail.IItem> = {}): IAutoMovieSurfaceDetail.IItem {
   return { id, levels: LEVELS, sphere: { center: { x: 0, y: 0, z: -depth - RADIUS }, radius: RADIUS }, ...change };
 }
 
 /** Plan frames of a tenth of a second one after the other. */
-function run(frames: readonly (readonly Detail.IItem[])[], change: Partial<Detail> = {}): Detail.IPlan[] {
-  const plans: Detail.IPlan[] = [];
+function run(frames: readonly (readonly IAutoMovieSurfaceDetail.IItem[])[], change: Partial<IAutoMovieSurfaceDetail> = {}): IAutoMovieSurfaceDetail.IPlan[] {
+  const plans: IAutoMovieSurfaceDetail.IPlan[] = [];
   for (const items of frames)
     plans.push(planSurfaceDetail({ ...settings, ...change }, {
       camera, items, previous: plans.at(-1)?.state ?? null, elapsed: plans.length ? 0.1 : 0,
     }));
   return plans;
 }
-function levels(plans: readonly Detail.IPlan[], item: number = 0): number[] {
+function levels(plans: readonly IAutoMovieSurfaceDetail.IPlan[], item: number = 0): number[] {
   return plans.map(({ items }) => items[item]!.level);
 }
 
@@ -48,7 +48,7 @@ describe("planSurfaceDetail", () => {
   });
 
   it("reads the delivered window and a higher picture as a larger show", () => {
-    const level = (change: Partial<Detail.ICamera>): number =>
+    const level = (change: Partial<IAutoMovieSurfaceDetail.ICamera>): number =>
       planSurfaceDetail(settings, {
         camera: { ...camera, ...change }, items: [at("flag", 3)], previous: null, elapsed: 0,
       }).items[0]!.level;
@@ -96,7 +96,7 @@ describe("planSurfaceDetail", () => {
   });
 
   it("leaves the coarsest level to a surface beside the picture, and sees one that is about to enter", () => {
-    const beside = (x: number): Detail.IItem =>
+    const beside = (x: number): IAutoMovieSurfaceDetail.IItem =>
       at("flag", 0, { sphere: { center: { x, y: 0, z: -4 }, radius: RADIUS } });
     const [away] = run([[beside(8)]]);
     assert.deepEqual([away!.items[0]!.visible, away!.items[0]!.level], [false, 2]);
@@ -110,14 +110,14 @@ describe("planSurfaceDetail", () => {
   for (const count of [16, 32])
   it(`reads only the adjacent level for demotion after selecting among ${count} levels`, () => {
     let driftReads: number = 0;
-    const manyLevels: readonly Detail.ILevel[] = Array.from({ length: count }, (_, i) => ({
+    const manyLevels: readonly IAutoMovieSurfaceDetail.ILevel[] = Array.from({ length: count }, (_, i) => ({
       id: `lod-${i}`,
       get drift(): number {
         ++driftReads;
         return i * 0.005;
       },
     }));
-    const item = (depth: number): Detail.IItem => at("flag", depth, { levels: manyLevels });
+    const item = (depth: number): IAutoMovieSurfaceDetail.IItem => at("flag", depth, { levels: manyLevels });
     const first = planSurfaceDetail(settings, {
       camera, items: [item(1)], previous: null, elapsed: 0,
     });

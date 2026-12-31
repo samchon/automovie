@@ -11,6 +11,7 @@ import type { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { ICubicEvidence } from "../least-work/ICubicEvidence";
+import type { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { prepareFrameReaders } from "./prepareFrameReaders";
 
 /** What every measure of one motion reads. */
@@ -21,6 +22,9 @@ export interface IMeasureContext {
 
   /** Prepare the bodies of a frame for this report's played or laid motion. */
   readonly selectBodies?: ReturnType<typeof prepareFrameReaders>;
+
+  /** Weighs the links of each rig once, for all measures of this report. */
+  readonly weigh?: ReturnType<typeof prepareWeights>;
 
   /** The played relation for a statement, if it produced one. */
   readonly relationAt?: (statement: number) => IAutoMovieStagedRelation | null;

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -33,8 +33,8 @@ export function declareRestingBall(input: IBallTraits & {
   readonly rig?: IStandingBodies["rig"];
 }): IAutoMoviePartAssembly {
   const { shape, diameter, length = diameter, material, restitution, rolling } = input;
-  const radius: IStandingBodies.Measure = M.times(0.5, diameter);
-  const half: IStandingBodies.Measure = M.times(0.5, length);
+  const radius: IStandingBodies.Measure = MEASURE.times(0.5, diameter);
+  const half: IStandingBodies.Measure = MEASURE.times(0.5, length);
   const middle: IStandingBodies.Measure = shape === "disc" ? half : radius;
   const solid: Pick<IStandingBodies.ISolid, "shape" | "at"> =
     shape === "disc"
@@ -73,7 +73,7 @@ export function declareRestingBall(input: IBallTraits & {
                 surface: { type: "span", length: diameter, radius },
                 holds: { turnX: { type: "open" } },
               },
-          top: { at: [0, M.times(2, middle), 0], surface: { type: "point" } },
+          top: { at: [0, MEASURE.times(2, middle), 0], surface: { type: "point" } },
           ...(shape === "disc"
             ? {
                 edge: {

@@ -1,13 +1,13 @@
 import type { IAutoMovieModelConstraint, IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInfusionStand as Stand } from "../../models/props/equipment/AutoMovieArchetypeInfusionStand";
+import type { AutoMovieArchetypeInfusionStand } from "../../models/props/equipment/AutoMovieArchetypeInfusionStand";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 
 /** Constrain the telescoping tubes and the radial reach of the base. */
 export function infusionStandFits(
-  stand: Stand.IStand,
+  stand: AutoMovieArchetypeInfusionStand.IStand,
   held: IAutoMovieModelDeclaration.IExpression<never>,
 ): readonly IAutoMovieModelConstraint<"height" | "diameter" | "width">[] {
   const travel = difference<never>(stand.highest, stand.lowest);

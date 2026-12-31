@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
@@ -62,7 +62,7 @@ export function strikeRigids(
   second: number,
 ): { readonly state: ILooseState; readonly pushes: readonly ILooseLoad[]; readonly strikes: readonly ILooseStrike[]; readonly parted: readonly number[]; readonly dropped: readonly number[] } {
   const { report, rigids, shifts, movers, solids, carriers, joints, holds, distance, time, props: { gravity } } = one;
-  const degrees: number = Math3.degrees(1);
+  const degrees: number = AutoMovieGeometryMath.degrees(1);
   const weight: number = Math.sqrt(
     gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
@@ -364,8 +364,8 @@ export function strikeRigids(
       continue;
     const [first, firm]: readonly ILooseEnd[] = a.rigid >= 0 ? [a, b] : [b, a];
     const [near, far] = [
-      readEnd(one, a, state.places, state.rigids, second),
-      readEnd(one, b, state.places, state.rigids, second),
+      readEnd(one, a, state.places, state.rigids, second, "left"),
+      readEnd(one, b, state.places, state.rigids, second, "left"),
     ];
     const { frame } = far;
     const ways: readonly (readonly number[])[] = Array.from({ length: directions.length / 3 }, (

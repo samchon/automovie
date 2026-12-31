@@ -6,7 +6,7 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../internal/test/archetypes/readPart";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeCableMachine } from "./AutoMovieArchetypeCableMachine";
 
 const { column, crossover, pulldown, row } = GYM_INPUTS.cableMachine;
@@ -49,7 +49,7 @@ describe("AutoMovieArchetypeCableMachine", (): void => {
     const machine = AutoMovieArchetypeCableMachine.part({
       ...toPartParams(column), draw: { dimension: "stroke" }, ratio: 2,
     });
-    readPart(A.use(machine, {
+    readPart(AutoMovieArchetypePart.use(machine, {
       draw: { family: "cable", units: { stroke: "m" }, fixed: { stroke: 0.8 } },
     }), (part) => {
       assertNear(part.follows("stack", "draw", 0.8), 0.4, "lift at full extension");

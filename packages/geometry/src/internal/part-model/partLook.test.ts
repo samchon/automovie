@@ -68,6 +68,22 @@ describe("partLook", () => {
     expect(glowing.material?.id).not.toBe(coated.material?.id);
   });
 
+  it("reads the same look with, without and with another shape", () => {
+    const stated = { material: "oak", color: "#80a040", roughness: 0.3, metallic: 0.2, opacity: 0.5 } as const;
+    const bad = { ...stated, baseColor: { r: 2, g: 0, b: 0, a: null, hex: null } } as const;
+    const shapes = [{}, { shape: BOX }, { shape: { type: "sphere", radius: 3 } }] as const;
+    for (const look of [stated, bad]) {
+      const read = shapes.map((shape) => {
+        const issues = new ModelIssues();
+        return { look: partLook({ ...look, ...shape }, issues, ["root", "element"]), errors: issues.errors };
+      });
+      expect(read[0]!.look.material).not.toBeNull();
+      expect(read[0]!.errors.length).toBe(look === bad ? 1 : 0);
+      expect(read[1]).toEqual(read[0]);
+      expect(read[2]).toEqual(read[0]);
+    }
+  });
+
   it("rejects negative emissive channels with a range finding", () => {
     const issues = new ModelIssues();
     const result = partLook(

@@ -30,7 +30,11 @@ export namespace AutoMovieGeometryPatchNetwork {
     readonly reverse?: boolean;
   }
 
-  /** Measure the connected path along these sides, including its last edge. */
+  /**
+   * Resize the connected path along these sides about its centre to a length,
+   * including its last edge. Other sides keep their controls and follow the
+   * corners they share with the path.
+   */
   export interface IHold {
     readonly path: readonly ISide[];
     readonly metres: number;

@@ -27,11 +27,12 @@ export function prepareHumanJawPose(input: {
   mesh: IAutoMovieMesh;
   rig: IHumanSkinPoser;
   vertices: Iterable<number>;
+  onMiss?: (vertex: number, share: number) => void;
 }): NonNullable<IHumanMouthTargetInput["jaw"]>["pose"] {
   const { mesh, rig: { rest, place } }: typeof input = input;
   const vertices: number[] = [...new Set(input.vertices)];
   const turnBack: ReturnType<typeof prepareHumanSkinTurnBack> =
-    prepareHumanSkinTurnBack(mesh, rest);
+    prepareHumanSkinTurnBack(mesh, rest, input.onMiss);
   // Prepare skinning weights and joint transforms once; pre-skinning morph
   // deltas are accumulated into `combined` and passed as pre-skinning offsets.
   const bareSkin = mesh.skin === null

@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
@@ -180,12 +180,12 @@ export function createStandingLampArchetype(
   const post = scaled(0.5, quantity<Dimension>("post"));
   // The upper shoulder ends in a collar wide enough to carry the stem.
   const shoulder = difference(radius, post);
-  return Detail.apply(model, {
+  return AutoMovieArchetypeDetail.apply(model, {
     detail,
     drawings: [
       {
         part: "base",
-        form: Sketch.loft([
+        form: AutoMovieArchetypeSketch.loft([
           roundSection(scaled(-0.5, plate), radius),
           roundSection(
             scaled(-0.2, plate),

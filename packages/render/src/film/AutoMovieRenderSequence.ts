@@ -13,8 +13,8 @@ import type {
 
 import { planChunkedRenderSequence } from "../internal/chunked-sequence/planChunkedRenderSequence";
 import { planRenderSequence } from "../internal/chunked-sequence/planRenderSequence";
-import { renderChunkedSequence as renderInternal } from "../internal/chunked-sequence/renderChunkedSequence";
-import { renderChunkedSequenceAndSee as renderAndSeeInternal } from "../internal/chunked-sequence/renderChunkedSequenceAndSee";
+import { renderChunkedSequence } from "../internal/chunked-sequence/renderChunkedSequence";
+import { renderChunkedSequenceAndSee } from "../internal/chunked-sequence/renderChunkedSequenceAndSee";
 
 /** Public operations for Auto Movie Render Sequence. */
 export namespace AutoMovieRenderSequence {
@@ -44,7 +44,7 @@ export namespace AutoMovieRenderSequence {
       IAutoMovieSequenceRenderResult.ICapture | null
     >
   > {
-    return renderInternal(plan, adapters);
+    return renderChunkedSequence(plan, adapters);
   }
 
   /** Render a sequence through the supplied host and retain its review artifact. */
@@ -57,7 +57,7 @@ export namespace AutoMovieRenderSequence {
       IAutoMovieSequenceRenderResult.ICapture | null
     >
   > {
-    return renderAndSeeInternal(request);
+    return renderChunkedSequenceAndSee(request);
   }
 
   /**

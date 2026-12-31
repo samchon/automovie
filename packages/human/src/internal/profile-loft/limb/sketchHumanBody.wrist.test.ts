@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -8,7 +8,7 @@ import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/huma
 import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
-import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
+import { humanApproximation } from "../../test/skin-rig/humanApproximation";
 import { reflectHumanJoints } from "../reflectHumanJoints";
 import { HUMAN_PALM_FORM } from "./HUMAN_PALM_FORM";
 import { drawHumanArms } from "./drawHumanArms";
@@ -44,8 +44,8 @@ test.each([0.874, 0.899])("an explicit palm retains the wrist tape and the obliq
   const row = arm.rows[index(knuckle)]!;
   const direct = sketchHumanHand(own, body, [], {}, drawing).palm;
   const { origin, side, front } = direct.frame(knuckle);
-  const normal = V.cross(side, front);
-  for (const point of row) assert.ok(Math.abs(V.dot(V.sub(point, origin), normal)) < 1e-8);
+  const normal = AutoMovieGeometrySolidVector.cross(side, front);
+  for (const point of row) assert.ok(Math.abs(AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(point, origin), normal)) < 1e-8);
   assert.deepEqual(row[0], direct.at(knuckle, 0));
 });
 
@@ -53,31 +53,31 @@ test.each(["averageWoman", "averageMan", "heavyMan", "smallWoman", "child"] as c
   "the arm of %s narrows to its wrist once and widens into the hand without an edge", (name): void => {
     const { joints, body, sketches } = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params, undefined, "arm");
     const { point, normal } = HUMAN_MEASURE_PLANES.handCircumference({ joints });
-    const knuckles = sketches.arm!.rows.find((row) => row.every((p) => Math.abs(V.dot(V.sub(p, point), normal)) < 1e-8));
+    const knuckles = sketches.arm!.rows.find((row) => row.every((p) => Math.abs(AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, point), normal)) < 1e-8));
     assert.ok(knuckles, "missing row on the hand tape");
     assert.equal(knuckles.length, 42);
-    const axis = V.unit(V.sub(joints.leftIndexProximal!, joints.leftLittleProximal!))!;
-    const back = V.cross(axis, normal);
-    const tape = tapeHumanPoints(knuckles.map((p) => [V.dot(p, axis), V.dot(p, back)]));
-    assert.ok(within.size(tape, body.handCircumference), `${tape} for ${body.handCircumference}`);
+    const axis = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(joints.leftIndexProximal!, joints.leftLittleProximal!))!;
+    const back = AutoMovieGeometrySolidVector.cross(axis, normal);
+    const tape = tapeHumanPoints(knuckles.map((p) => [AutoMovieGeometrySolidVector.dot(p, axis), AutoMovieGeometrySolidVector.dot(p, back)]));
+    assert.ok(humanApproximation.size(tape, body.handCircumference), `${tape} for ${body.handCircumference}`);
     const wrist: AutoMovieVector3Tuple = joints.leftHand!;
-    const along: AutoMovieVector3Tuple = V.unit(V.sub(wrist, joints.leftLowerArm!))!;
-    const side: AutoMovieVector3Tuple = V.unit(V.cross(along, [0, 0, 1]))!;
-    const front: AutoMovieVector3Tuple = V.cross(side, along);
+    const along: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(wrist, joints.leftLowerArm!))!;
+    const side: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(along, [0, 0, 1]))!;
+    const front: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(side, along);
     const { rows } = sketches.arm!;
     const girths: number[] = Array.from({ length: 24 }, (_, i) => {
       const height: number = STEP * (i - 22);
       return tapeHumanPoints(rows.slice(1).flatMap((row, r) => row.flatMap((b, k): [number, number][] => {
         const a: AutoMovieVector3Tuple = rows[r]![k]!;
-        const [low, high]: [number, number] = [V.dot(V.sub(a, wrist), along) - height, V.dot(V.sub(b, wrist), along) - height];
+        const [low, high]: [number, number] = [AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(a, wrist), along) - height, AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(b, wrist), along) - height];
         if (low < 0 === high < 0) return [];
-        const point: AutoMovieVector3Tuple = V.add(a, V.scale(V.sub(b, a), low / (low - high)));
-        return [[V.dot(point, side), V.dot(point, front)]];
+        const point: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(a, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(b, a), low / (low - high)));
+        return [[AutoMovieGeometrySolidVector.dot(point, side), AutoMovieGeometrySolidVector.dot(point, front)]];
       })));
     });
     const told: string = girths.map((girth, i) => `${STEP * (i - 22)}: ${girth.toFixed(1)}`).join(", ");
     const least: number = girths.indexOf(Math.min(...girths));
-    assert.ok(within.size(girths[least]!, body.wristCircumference), `${body.wristCircumference} for ${told}`);
+    assert.ok(humanApproximation.size(girths[least]!, body.wristCircumference), `${body.wristCircumference} for ${told}`);
     girths.slice(1).forEach((girth, i) => assert.ok((i < least ? girths[i]! - girth : girth - girths[i]!) > -ROWS, told));
     girths.slice(2).forEach((girth, i) => assert.ok(Math.abs(girth - 2 * girths[i + 1]! + girths[i]!) < EDGE, told));
   },

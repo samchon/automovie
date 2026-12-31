@@ -63,8 +63,9 @@ export function prepareRoomFaces(
     const up: V = cross(direction, right);
     const flat = (p: V): V => ({ x: dot(p, right), y: 0, z: dot(p, up) });
     const parts = models.get(id)!.parts.map((part) => {
-      const name = surfaces[part.id] ?? material;
-      const substance: AutoMovieModelMaterial | null = name === null ? null : substances?.[name] ?? name;
+      const name = Object.hasOwn(surfaces, part.id) ? surfaces[part.id] ?? material : material;
+      const substance: AutoMovieModelMaterial | null = name !== null && substances && Object.hasOwn(substances, name)
+        ? substances[name] ?? name : name;
       return { substance, area: facingArea(part, flat) };
     });
     return (outline) => {

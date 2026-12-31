@@ -8,6 +8,7 @@ import type {
   IAutoMovieProductionSoundEvent,
   IAutoMovieSoundPropagationProfile,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import { bandDecibels } from "../sound-propagation/bandDecibels";
@@ -55,10 +56,13 @@ export function mixEventEchoes(
   sampleAtFrame: ISoundSampleClock["at"],
   stage: ISoundStage,
   signal: Float64Array,
+  work?: IAutoMovieWorkObserver,
 ): IRoomEchoes.IOmission {
   const { propagation, spreadRadiusMeters: spread, listenerRotation } = event;
   if (propagation?.boundary === "trimmed-at-segment")
     return { omittedPaths: 0, omittedPeakBound: 0 };
+  work?.debit("operations", signal.length);
+  work?.debit("traversed", signal.byteLength);
   let signalPeak: number = 0;
   for (let i: number = 0; i < signal.length; ++i) {
     const magnitude: number = Math.abs(signal[i]!);
@@ -107,6 +111,7 @@ export function mixEventEchoes(
 
   const candidates: ICandidate[] = [];
   for (let index: number = 0; index < echoes.paths.length; ++index) {
+    work?.debit("dependencies");
     const { image, losses }: IRoomEchoes.IPath = echoes.paths[index]!;
     const way: IAutoMovieVector3 = subtract(image, event.listener);
     const metres: number = AutoMovieGeometryMath.hypot(length(way), spread);
@@ -153,58 +158,65 @@ export function mixEventEchoes(
   const order: number[] = candidates
     .map((_, i): number => i)
     .sort((a, b): number => candidates[a]!.bound - candidates[b]!.bound || a - b);
-  const omitted: Uint8Array = new Uint8Array(candidates.length);
-  let omittedPaths: number = 0;
-  let omittedPeakBound: number = 0;
-  for (const i of order) {
-    const bound: number = candidates[i]!.bound;
-    if (candidates[i]!.end <= 0) {
-      omitted[i] = 1;
-      ++omittedPaths;
-      continue;
+  const release: (() => void) | undefined = work?.reserve(candidates.length + stage.channels * Float64Array.BYTES_PER_ELEMENT);
+  try {
+    const omitted: Uint8Array = new Uint8Array(candidates.length);
+    let omittedPaths: number = 0;
+    let omittedPeakBound: number = 0;
+    for (const i of order) {
+      const bound: number = candidates[i]!.bound;
+      if (candidates[i]!.end <= 0) {
+        omitted[i] = 1;
+        ++omittedPaths;
+        continue;
+      }
+      if (omittedPeakBound + bound < omissionLimit) {
+        omitted[i] = 1;
+        omittedPeakBound += bound;
+        ++omittedPaths;
+      } else break;
     }
-    if (omittedPeakBound + bound < omissionLimit) {
-      omitted[i] = 1;
-      omittedPeakBound += bound;
-      ++omittedPaths;
-    } else break;
-  }
 
-  const gains: Float64Array = new Float64Array(stage.channels);
-  for (let i: number = 0; i < candidates.length; ++i) {
-    if (omitted[i] === 1) continue;
-    const { way, metres, ways, middle, linearGain, first, end }: ICandidate =
-      candidates[i]!;
-    const { losses }: IRoomEchoes.IPath = echoes.paths[i]!;
-    let high: number = ways * air(HIGH);
-    for (let l: number = 0; l < losses.length; ++l)
-      high += losses[l]!.decibels(HIGH);
-    // A face that takes more of the middle than of the high tones leaves both at the middle's level.
-    const pole: number = highFrequencyPole(
-      powBinary64(10, Math.min(0, high - middle) / 20),
-      sampleRate,
-    );
-    stage.place(
-      inverseListenerRotation
-        ? scale(
-            rotateVector(inverseListenerRotation, way),
-            1 / Math.max(metres, 1e-9),
-          )
-        : { x: 0, y: 0, z: 0 },
-      gains,
-    );
-    const gain: number = linearGain * (1 - pole);
-    let heard: number = 0;
-    for (let index: number = 0; index < end; ++index) {
-      heard = signal[index]! * gain + heard * pole;
-      for (let channel: number = 0; channel < gains.length; ++channel)
-        pcm[(first +
-          index) * gains.length +
-          channel]! +=
-          heard * gains[channel]!;
+    const gains: Float64Array = new Float64Array(stage.channels);
+    for (let i: number = 0; i < candidates.length; ++i) {
+      if (omitted[i] === 1) continue;
+      const { way, metres, ways, middle, linearGain, first, end }: ICandidate =
+        candidates[i]!;
+      const { losses }: IRoomEchoes.IPath = echoes.paths[i]!;
+      let high: number = ways * air(HIGH);
+      for (let l: number = 0; l < losses.length; ++l)
+        high += losses[l]!.decibels(HIGH);
+      // A face that takes more of the middle than of the high tones leaves both at the middle's level.
+      const pole: number = highFrequencyPole(
+        powBinary64(10, Math.min(0, high - middle) / 20),
+        sampleRate,
+      );
+      stage.place(
+        inverseListenerRotation
+          ? scale(
+              rotateVector(inverseListenerRotation, way),
+              1 / Math.max(metres, 1e-9),
+            )
+          : { x: 0, y: 0, z: 0 },
+        gains,
+      );
+      const gain: number = linearGain * (1 - pole);
+      work?.debit("operations", end * (3 + 2 * gains.length));
+      work?.debit("traversed", end * (Float64Array.BYTES_PER_ELEMENT + gains.byteLength + 2 * gains.length * Float32Array.BYTES_PER_ELEMENT));
+      let heard: number = 0;
+      for (let index: number = 0; index < end; ++index) {
+        heard = signal[index]! * gain + heard * pole;
+        for (let channel: number = 0; channel < gains.length; ++channel)
+          pcm[(first +
+            index) * gains.length +
+            channel]! +=
+            heard * gains[channel]!;
+      }
     }
+    return { omittedPaths, omittedPeakBound };
+  } finally {
+    release?.();
   }
-  return { omittedPaths, omittedPeakBound };
 }
 
 /** Hertz at which an echo has its level. */

@@ -4,7 +4,7 @@ Write a custom action only when no combination of installed actions expresses th
 
 ## What the source may hold
 
-Follow the [installed motion guide](../development/sdk.md#declarations) for primitive and template design, composition, helpers and verification.
+Follow `node_modules/@automovie/motions/AGENTS.md` under [installed declarations](../development/sdk.md#declarations) for primitive and template design, composition, helpers and verification.
 
 ## Order of work
 

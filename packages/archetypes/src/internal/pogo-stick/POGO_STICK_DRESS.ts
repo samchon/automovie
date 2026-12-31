@@ -1,4 +1,4 @@
-import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { turnedForm } from "../detail-forms/turnedForm";
@@ -7,8 +7,8 @@ import { turnedForm } from "../detail-forms/turnedForm";
 export const POGO_STICK_DRESS: readonly IDetailForm.Row[] = [
   [/^barrel$/, ROUND_DRESSES.easedRing],
   [/^(stem|shaft)$/, ROUND_DRESSES.bar],
-  [/^handle$/, A.twoGrips],
-  [/Pedal$/, A.treadY],
+  [/^handle$/, APPARATUS_DRESSES.twoGrips],
+  [/Pedal$/, APPARATUS_DRESSES.treadY],
   [
     /^foot$/,
     turnedForm([

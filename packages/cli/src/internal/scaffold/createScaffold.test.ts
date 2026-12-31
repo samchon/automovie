@@ -17,7 +17,7 @@ describe("createScaffold", (): void => {
     assert.deepEqual(config.include, ["evidence.config.ts", "lint.config.ts", "vite.config.ts", "src", "test"]);
     assert.equal(config.compilerOptions.outDir, "lib");
     assert.equal(config.compilerOptions.rewriteRelativeImportExtensions, true);
-    assert.match(member["evidence.config.ts"]!, /requireSatisfied: true/u);
+    assert.doesNotMatch(member["evidence.config.ts"]!, /\brequireSatisfied\b/u);
     assert.match(member["PROJECT.md"]!, /\(\.\.\/\.\.\/\.\.\/\.agents\/skills\/production\/project-context\.md\)/u);
     assert.match(member["lint.config.ts"]!, /export default AutoMovieCliLint\.PRESET;/u);
     assert.deepEqual(

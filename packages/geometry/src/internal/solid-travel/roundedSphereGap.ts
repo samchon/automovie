@@ -1,13 +1,13 @@
 import {
-  addMotionKeyFractions as add,
-  compareMotionKeyFractions as compare,
-  divideMotionKeyFractions as divide,
-  multiplyMotionKeyFractions as multiply,
-  roundMotionKeyFraction as round,
-  scaleMotionKeyFraction as scale,
-  sqrtMotionKeyFraction as sqrt,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as fraction,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  divideMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
+  scaleMotionKeyFraction,
+  sqrtMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
   type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import { binary64TimeGrid } from "../exact-polynomials/solveUnitPolynomialRoots";
@@ -24,45 +24,45 @@ export function roundedSphereGap(
 ): number {
   // Rationalize the difference. Even when the two lengths nearly cancel,
   // dividing by their sum encloses the gap in just a few adjacent values.
-  const difference: IMotionKeyFraction = subtract(distanceSquared, multiply(radii, radii));
+  const difference: IMotionKeyFraction = subtractMotionKeyFractions(distanceSquared, multiplyMotionKeyFractions(radii, radii));
   if (difference.numerator === 0n) return 0;
-  if (distanceSquared.numerator === 0n) return round(scale(radii, -1n));
-  if (radii.numerator === 0n) return sqrt(distanceSquared, 0);
+  if (distanceSquared.numerator === 0n) return roundMotionKeyFraction(scaleMotionKeyFraction(radii, -1n));
+  if (radii.numerator === 0n) return sqrtMotionKeyFraction(distanceSquared, 0);
   const grid: ReturnType<typeof binary64TimeGrid> = binary64TimeGrid();
-  const upperRoot: number = sqrt(distanceSquared, 1);
-  const lowerRoot: number = sqrt(distanceSquared, -1);
-  const lowerSum: IMotionKeyFraction = add(radii, fraction(lowerRoot));
-  const highRatio: IMotionKeyFraction = divide(difference, lowerSum);
+  const upperRoot: number = sqrtMotionKeyFraction(distanceSquared, 1);
+  const lowerRoot: number = sqrtMotionKeyFraction(distanceSquared, -1);
+  const lowerSum: IMotionKeyFraction = addMotionKeyFractions(radii, toMotionKeyFraction(lowerRoot));
+  const highRatio: IMotionKeyFraction = divideMotionKeyFractions(difference, lowerSum);
   const lowRatio: IMotionKeyFraction = upperRoot === Infinity
-    ? fraction(0)
-    : divide(difference, add(radii, fraction(upperRoot)));
+    ? toMotionKeyFraction(0)
+    : divideMotionKeyFractions(difference, addMotionKeyFractions(radii, toMotionKeyFraction(upperRoot)));
   const positive: boolean = difference.numerator > 0n;
-  let lo: bigint = grid.index(round(positive ? lowRatio : highRatio, -1));
-  let hi: bigint = grid.index(round(positive ? highRatio : lowRatio, 1));
+  let lo: bigint = grid.index(roundMotionKeyFraction(positive ? lowRatio : highRatio, -1));
+  let hi: bigint = grid.index(roundMotionKeyFraction(positive ? highRatio : lowRatio, 1));
   const side = (gap: IMotionKeyFraction): number => {
-    const length: IMotionKeyFraction = add(radii, gap);
-    return length.numerator < 0n ? -1 : compare(multiply(length, length), distanceSquared);
+    const length: IMotionKeyFraction = addMotionKeyFractions(radii, gap);
+    return length.numerator < 0n ? -1 : compareMotionKeyFractions(multiplyMotionKeyFractions(length, length), distanceSquared);
   };
   // Detect overflow of the signed separation before reading a witness.
   if (grid.time(lo) === -Infinity) {
     ++lo;
-    if (side(fraction(grid.time(lo))) > 0) return -Infinity;
+    if (side(toMotionKeyFraction(grid.time(lo))) > 0) return -Infinity;
   }
   if (grid.time(hi) === Infinity) {
     --hi;
-    if (side(fraction(grid.time(hi))) < 0) return Infinity;
+    if (side(toMotionKeyFraction(grid.time(hi))) < 0) return Infinity;
   }
   while (hi - lo > 1n) {
     const mid: bigint = (lo + hi) >> 1n;
     const value: number = grid.time(mid);
-    const sign: number = side(fraction(value));
+    const sign: number = side(toMotionKeyFraction(value));
     if (sign === 0) return value;
     if (sign < 0) lo = mid;
     else hi = mid;
   }
   const lower: number = grid.time(lo);
   const upper: number = grid.time(hi);
-  const middle: number = side(scale(add(fraction(lower), fraction(upper)), 1n, 2n));
+  const middle: number = side(scaleMotionKeyFraction(addMotionKeyFractions(toMotionKeyFraction(lower), toMotionKeyFraction(upper)), 1n, 2n));
   const gap: number = middle > 0 || (middle === 0 && (lo & 1n) === 0n) ? lower : upper;
   return gap === 0 && !positive ? -0 : gap;
 }

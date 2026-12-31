@@ -37,7 +37,8 @@ export function prepareGrowth(
       moving = [];
       for (const { may } of reads.statements)
         for (const { body, coordinates } of may) {
-          const list = (moving[body] ??= new Set<number>());
+          moving[body] ??= new Set<number>();
+          const list = moving[body];
           for (const coordinate of coordinates) list.add(coordinate);
         }
     }

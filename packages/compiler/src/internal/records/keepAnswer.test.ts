@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import { read } from "../test/read";
 import { sequence } from "../test/sequence";
 import { createDatabase } from "./createDatabase";
 import { releaseRecord } from "./releaseRecord";
 
 test.each([8, 16])("retains the invariant loans of %i reads across revalidation, reorder and release", (size) => {
-  const db = createDatabase();
+  const trial = AutoMovieCompiler.createJobTrial();
+  const db = createDatabase({ trial: () => trial });
   try {
     let builds = 0;
     let runs = 0;
@@ -58,11 +60,23 @@ test.each([8, 16])("retains the invariant loans of %i reads across revalidation,
     for (const item of children.slice(1)) assert.equal(item.lenders, undefined);
     assert.equal(builds, size);
     assert.equal(runs, 4);
-    releaseRecord(db.store, children[0]!);
+    read(db, () => {
+      const before = trial.usage().spent.dependencies;
+      releaseRecord(db.store, children[0]!);
+      // One queue removal and one reverse link to the surviving parent.
+      assert.equal(trial.usage().spent.dependencies - before, 2);
+    });
     assert.equal(repeated.lent.length, 0);
     assert.equal(children[0]!.lenders, undefined);
-    ask("restored", forward);
+    const restored = ask("restored", forward);
     assert.equal(builds, size + 1);
+    read(db, () => {
+      const count = 1 + restored.edges.length + size;
+      const before = trial.usage().spent.dependencies;
+      releaseRecord(db.store, restored);
+      assert.equal(trial.usage().spent.dependencies - before, count);
+      for (const child of db.store.records.values()) assert.equal(child.lenders, undefined);
+    });
   } finally {
     db.close();
   }

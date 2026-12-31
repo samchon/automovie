@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDrawing,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { sum } from "../authored-measures/sum";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -22,7 +22,7 @@ export function roundedPanel<D extends string>(
   });
   const x = difference<D>(scaled(0.5, width), radius);
   const z = difference<D>(scaled(0.5, depth), radius);
-  const outline: Sketch.ISection<D>["outline"] = [0, 90, 180, 270].map((from) => ({
+  const outline: AutoMovieArchetypeSketch.ISection<D>["outline"] = [0, 90, 180, 270].map((from) => ({
     center: {
       x: from === 90 || from === 180 ? scaled(-1, x) : x,
       y: from >= 180 ? scaled(-1, z) : z,
@@ -34,9 +34,9 @@ export function roundedPanel<D extends string>(
     start: { corner: true },
     end: { corner: true },
   }));
-  return Sketch.loft([
-    Sketch.section(scaled(-0.5, height), outline),
-    Sketch.section(scaled(0.5, height), outline),
+  return AutoMovieArchetypeSketch.loft([
+    AutoMovieArchetypeSketch.section(scaled(-0.5, height), outline),
+    AutoMovieArchetypeSketch.section(scaled(0.5, height), outline),
   ]);
 }
 

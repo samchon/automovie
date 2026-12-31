@@ -415,7 +415,8 @@ export function certifyReducedMesh(
     px: number, py: number, pz: number, surf: IPreparedSurface,
   ): Hit {
     const { tree, bounds, pending } = searchIndex(surf, observe);
-    const gaps: Float64Array = pendingDistances ??= new Float64Array(pending.length);
+    pendingDistances ??= new Float64Array(pending.length);
+    const gaps: Float64Array = pendingDistances;
     gaps[0] = 0;
     let best: Square | undefined;
     let bestTri: number = -1;

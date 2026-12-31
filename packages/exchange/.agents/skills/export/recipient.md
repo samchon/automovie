@@ -1,6 +1,6 @@
 # Qualify a recipient
 
-Test both glTF and GLB. Move each delivery to another directory to expose dependencies on the original location.
+Test both glTF and GLB after moving each delivery to another directory.
 
 Require an untruncated Khronos validator report with zero errors and zero warnings.
 
@@ -8,7 +8,7 @@ Decode the delivery with an independent library. Import it with each consumer's 
 
 ## Compare playback
 
-Check keys and interior instants for drift, including nonlinear conversions between field of view and focal length.
+Check keys and interior instants for drift, including nonlinear property conversions.
 
 Require exact agreement where specified. For approximate comparisons near zero, justify a positive absolute tolerance in the encoded units.
 

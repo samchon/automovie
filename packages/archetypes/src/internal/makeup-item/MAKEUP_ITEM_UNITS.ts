@@ -6,8 +6,6 @@ import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/
 export const MAKEUP_ITEM_UNITS: Readonly<
   Record<AutoMovieArchetypeMakeupItem.Dimension, AutoMovieModelUnit>
 > = {
-  diameter: "m",
-  thickness: "m",
   handleLength: "m",
   handleDiameter: "m",
   ferruleLength: "m",

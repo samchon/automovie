@@ -1,7 +1,7 @@
 import type { IAutoMovieResolvedBone, IAutoMovieRigCoupling, IAutoMovieVector3 } from "@automovie/interface";
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -62,15 +62,15 @@ test("each joint stands where it is registered and lies as the segment of its ow
   );
   for (const { bone, worldPosition } of bones.values()) {
     const [x, y, z] = rig.jointPositions.get(bone)!;
-    assert.ok(V.distance(worldPosition, { x, y, z }) < 1e-12, bone);
+    assert.ok(AutoMovieGeometryVector3.distance(worldPosition, { x, y, z }) < 1e-12, bone);
   }
   const frontOf = (bone: string): IAutoMovieVector3 =>
-    Q.rotateVector(bones.get(bone)!.worldRotation, { x: 1, y: 0, z: 0 });
+    AutoMovieGeometryQuaternion.rotateVector(bones.get(bone)!.worldRotation, { x: 1, y: 0, z: 0 });
   const [left] = body.leftFrames.get("hand")!.axes;
-  assert.ok(V.distance(frontOf("rightHand"), { x: 0.8, y: 0, z: 0.6 }) < 1e-12);
-  assert.ok(V.distance(frontOf("leftHand"), { x: left[0], y: left[1], z: left[2] }) < 1e-12);
+  assert.ok(AutoMovieGeometryVector3.distance(frontOf("rightHand"), { x: 0.8, y: 0, z: 0.6 }) < 1e-12);
+  assert.ok(AutoMovieGeometryVector3.distance(frontOf("leftHand"), { x: left[0], y: left[1], z: left[2] }) < 1e-12);
   for (const bone of FACE)
-    assert.ok(V.distance(frontOf(bone), { x: 1, y: 0, z: 0 }) < 1e-12, bone);
+    assert.ok(AutoMovieGeometryVector3.distance(frontOf(bone), { x: 1, y: 0, z: 0 }) < 1e-12, bone);
 });
 
 test("hip abduction carries the knee outward through seated flexion", (): void => {

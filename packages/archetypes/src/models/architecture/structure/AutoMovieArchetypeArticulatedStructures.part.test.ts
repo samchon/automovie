@@ -5,24 +5,24 @@ import { describe, test } from "vitest";
 
 import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeBellFrame as BellFrame } from "./AutoMovieArchetypeBellFrame";
-import { AutoMovieArchetypeBin as Bin } from "./AutoMovieArchetypeBin";
-import { AutoMovieArchetypeLoadingTower as LoadingTower } from "./AutoMovieArchetypeLoadingTower";
-import { AutoMovieArchetypeRoundabout as Roundabout } from "./AutoMovieArchetypeRoundabout";
-import { AutoMovieArchetypeSeesaw as Seesaw } from "./AutoMovieArchetypeSeesaw";
-import { AutoMovieArchetypeSwing as Swing } from "./AutoMovieArchetypeSwing";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBellFrame } from "./AutoMovieArchetypeBellFrame";
+import { AutoMovieArchetypeBin } from "./AutoMovieArchetypeBin";
+import { AutoMovieArchetypeLoadingTower } from "./AutoMovieArchetypeLoadingTower";
+import { AutoMovieArchetypeRoundabout } from "./AutoMovieArchetypeRoundabout";
+import { AutoMovieArchetypeSeesaw } from "./AutoMovieArchetypeSeesaw";
+import { AutoMovieArchetypeSwing } from "./AutoMovieArchetypeSwing";
 
 describe("articulated structure and playground part families (AC32)", () => {
   test("preserves physics, sites, and joints while adding distinct high-detail geometry", () => {
     assertPartDualDetail({
-      "bin-wheelie": Bin.part({ kind: "wheelieBin", model: "240L" }),
-      "bin-dumpster": Bin.part({ kind: "dumpster", model: "2yd" }),
-      bellFrame: BellFrame.part(),
-      loadingTower: LoadingTower.part(),
-      roundabout: Roundabout.part(),
-      seesaw: Seesaw.part(),
-      swing: Swing.part(),
+      "bin-wheelie": AutoMovieArchetypeBin.part({ kind: "wheelieBin", model: "240L" }),
+      "bin-dumpster": AutoMovieArchetypeBin.part({ kind: "dumpster", model: "2yd" }),
+      bellFrame: AutoMovieArchetypeBellFrame.part(),
+      loadingTower: AutoMovieArchetypeLoadingTower.part(),
+      roundabout: AutoMovieArchetypeRoundabout.part(),
+      seesaw: AutoMovieArchetypeSeesaw.part(),
+      swing: AutoMovieArchetypeSwing.part(),
     });
   });
 
@@ -30,10 +30,10 @@ describe("articulated structure and playground part families (AC32)", () => {
     const compiler = new AutoMovieCompiler();
     try {
       const replaced = compiler.parts.replace([
-        A.model("wheelie", A.use(Bin.part({ kind: "wheelieBin", model: "360L" }))),
-        A.model("dumpster", A.use(Bin.part({ kind: "dumpster", model: "3yd" }))),
-        A.model("bell", A.use(BellFrame.part())),
-        A.model("tower", A.use(LoadingTower.part())),
+        AutoMovieArchetypePart.model("wheelie", AutoMovieArchetypePart.use(AutoMovieArchetypeBin.part({ kind: "wheelieBin", model: "360L" }))),
+        AutoMovieArchetypePart.model("dumpster", AutoMovieArchetypePart.use(AutoMovieArchetypeBin.part({ kind: "dumpster", model: "3yd" }))),
+        AutoMovieArchetypePart.model("bell", AutoMovieArchetypePart.use(AutoMovieArchetypeBellFrame.part())),
+        AutoMovieArchetypePart.model("tower", AutoMovieArchetypePart.use(AutoMovieArchetypeLoadingTower.part())),
       ]);
       assert.equal(
         replaced.success,
@@ -102,10 +102,10 @@ describe("articulated structure and playground part families (AC32)", () => {
     const compiler = new AutoMovieCompiler();
     try {
       for (const [id, part] of [
-        ["bad-wheelie", Bin.part({ kind: "wheelieBin", model: "2yd" })],
-        ["bad-dumpster", Bin.part({ kind: "dumpster", model: "240L" })],
+        ["bad-wheelie", AutoMovieArchetypeBin.part({ kind: "wheelieBin", model: "2yd" })],
+        ["bad-dumpster", AutoMovieArchetypeBin.part({ kind: "dumpster", model: "240L" })],
       ] as const) {
-        assert.equal(compiler.parts.replace([A.model(id, A.use(part))]).success, true);
+        assert.equal(compiler.parts.replace([AutoMovieArchetypePart.model(id, AutoMovieArchetypePart.use(part))]).success, true);
         const prepared = compiler.parts.prepare(id, { ports: [], controls: [] });
         assert.equal(prepared.success, false, `${id} should reject wrong-kind model`);
         assert.ok(
@@ -124,10 +124,10 @@ describe("articulated structure and playground part families (AC32)", () => {
       const wheelieColors = { body: "#114422", wheel: "#222233" };
       const dumpsterColors = { body: "#334455", lid: "#111122" };
       const replaced = compiler.parts.replace([
-        A.model(
+        AutoMovieArchetypePart.model(
           "custom-wheelie",
-          A.use(
-            Bin.part({
+          AutoMovieArchetypePart.use(
+            AutoMovieArchetypeBin.part({
               kind: "wheelieBin",
               model: "240L",
               width: 0.72,
@@ -139,10 +139,10 @@ describe("articulated structure and playground part families (AC32)", () => {
             }),
           ),
         ),
-        A.model(
+        AutoMovieArchetypePart.model(
           "custom-dumpster",
-          A.use(
-            Bin.part({
+          AutoMovieArchetypePart.use(
+            AutoMovieArchetypeBin.part({
               kind: "dumpster",
               model: "2yd",
               width: 2.3,
@@ -203,10 +203,10 @@ describe("articulated structure and playground part families (AC32)", () => {
     try {
       const colors = { timber: "#664422", floor: "#775533", trim: "#553311", hub: "#333344" };
       const replaced = compiler.parts.replace([
-        A.model(
+        AutoMovieArchetypePart.model(
           "custom-tower",
-          A.use(
-            LoadingTower.part({
+          AutoMovieArchetypePart.use(
+            AutoMovieArchetypeLoadingTower.part({
               width: 2.6,
               platformHeight: 3.1,
               boardingHeight: 0.45,
@@ -255,9 +255,9 @@ describe("articulated structure and playground part families (AC32)", () => {
     const compiler = new AutoMovieCompiler();
     try {
       const replaced = compiler.parts.replace([
-        A.model("roundabout", A.use(Roundabout.part({ bars: 4 }))),
-        A.model("seesaw", A.use(Seesaw.part())),
-        A.model("swing", A.use(Swing.part())),
+        AutoMovieArchetypePart.model("roundabout", AutoMovieArchetypePart.use(AutoMovieArchetypeRoundabout.part({ bars: 4 }))),
+        AutoMovieArchetypePart.model("seesaw", AutoMovieArchetypePart.use(AutoMovieArchetypeSeesaw.part())),
+        AutoMovieArchetypePart.model("swing", AutoMovieArchetypePart.use(AutoMovieArchetypeSwing.part())),
       ]);
       assert.equal(
         replaced.success,

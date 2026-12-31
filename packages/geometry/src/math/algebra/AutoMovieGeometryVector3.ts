@@ -3,33 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  addScaled as addScaledVector3,
-  add as addVector3,
-  boxCorners as boxCornersVector3,
-  component as componentVector3,
-  copy as copyVector3,
-  create as createVector3,
-  crossDifferenceInto as crossDifferenceIntoVector3,
-  cross as crossVector3,
-  distance as distanceVector3,
-  dot as dotVector3,
-  elevation as elevationVector3,
-  equals as equalsVector3,
-  fromHeading as fromHeadingVector3,
-  heading as headingVector3,
-  horizontalDistance as horizontalDistanceVector3,
-  horizontal as horizontalVector3,
-  length as lengthVector3,
-  mean as meanVector3,
-  normalizeTuple as normalizeTupleVector3,
-  normalize as normalizeVector3,
-  prepareLerp as prepareLerpVector3,
-  scale as scaleVector3,
-  subtract as subtractVector3,
-  toTuple as toTupleVector3,
-} from "../../internal/vectors/vector3";
-import { angleBetween as angleBetweenVector3 } from "../../internal/vectors/vector3/angleBetween";
+import * as vector3 from "../../internal/vectors/vector3";
+import * as angleBetweenModule from "../../internal/vectors/vector3/angleBetween";
 
 /**
  * Pure vector math over {@link IAutoMovieVector3} records and Cartesian tuples.
@@ -51,7 +26,7 @@ export namespace AutoMovieGeometryVector3 {
     y?: number,
     z?: number,
   ): IAutoMovieVector3 {
-    return createVector3(x, y, z);
+    return vector3.create(x, y, z);
   }
 
   /**
@@ -62,7 +37,7 @@ export namespace AutoMovieGeometryVector3 {
    * @returns The copy, without the source's further members.
    */
   export function copy(a: IAutoMovieVector3): IAutoMovieVector3 {
-    return copyVector3(a);
+    return vector3.copy(a);
   }
 
   /**
@@ -72,7 +47,7 @@ export namespace AutoMovieGeometryVector3 {
    * @returns A fresh tuple.
    */
   export function toTuple(a: IAutoMovieVector3): AutoMovieVector3Tuple {
-    return toTupleVector3(a);
+    return vector3.toTuple(a);
   }
 
   /**
@@ -83,7 +58,7 @@ export namespace AutoMovieGeometryVector3 {
    * @returns The component.
    */
   export function component(a: IAutoMovieVector3, axis: number): number {
-    return componentVector3(a, axis);
+    return vector3.component(a, axis);
   }
 
   /**
@@ -95,7 +70,7 @@ export namespace AutoMovieGeometryVector3 {
    * @returns Whether every component equals its counterpart.
    */
   export function equals(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
-    return equalsVector3(a, b);
+    return vector3.equals(a, b);
   }
 
   /**
@@ -107,7 +82,7 @@ export namespace AutoMovieGeometryVector3 {
   export function mean(
     points: readonly IAutoMovieVector3[],
   ): IAutoMovieVector3 {
-    return meanVector3(points);
+    return vector3.mean(points);
   }
 
   /**
@@ -117,7 +92,7 @@ export namespace AutoMovieGeometryVector3 {
    * @returns The vector with a zero Y.
    */
   export function horizontal(a: IAutoMovieVector3): IAutoMovieVector3 {
-    return horizontalVector3(a);
+    return vector3.horizontal(a);
   }
 
   /**
@@ -129,10 +104,10 @@ export namespace AutoMovieGeometryVector3 {
    * @returns The distance in the XZ plane.
    */
   export function horizontalDistance(
-    a: IAutoMovieVector3,
-    b: IAutoMovieVector3,
+    a: Pick<IAutoMovieVector3, "x" | "z">,
+    b: Pick<IAutoMovieVector3, "x" | "z">,
   ): number {
-    return horizontalDistanceVector3(a, b);
+    return vector3.horizontalDistance(a, b);
   }
 
   /**
@@ -145,8 +120,8 @@ export namespace AutoMovieGeometryVector3 {
    * @param a The direction, Y up; its height and length change nothing.
    * @returns Degrees in (-180, 180]; 0 for a vertical direction.
    */
-  export function heading(a: IAutoMovieVector3): number {
-    return headingVector3(a);
+  export function heading(a: Pick<IAutoMovieVector3, "x" | "z">): number {
+    return vector3.heading(a);
   }
 
   /**
@@ -159,7 +134,7 @@ export namespace AutoMovieGeometryVector3 {
    * @returns Degrees in [-90, 90], positive upward; 0 for a zero vector.
    */
   export function elevation(a: IAutoMovieVector3): number {
-    return elevationVector3(a);
+    return vector3.elevation(a);
   }
 
   /**
@@ -172,7 +147,7 @@ export namespace AutoMovieGeometryVector3 {
    * @returns `(sin heading, 0, cos heading)`.
    */
   export function fromHeading(heading: number): IAutoMovieVector3 {
-    return fromHeadingVector3(heading);
+    return vector3.fromHeading(heading);
   }
 
   /**
@@ -187,7 +162,7 @@ export namespace AutoMovieGeometryVector3 {
     min: IAutoMovieVector3,
     max: IAutoMovieVector3,
   ): IAutoMovieVector3[] {
-    return boxCornersVector3(min, max);
+    return vector3.boxCorners(min, max);
   }
 
   /**
@@ -200,7 +175,7 @@ export namespace AutoMovieGeometryVector3 {
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return addVector3(a, b);
+    return vector3.add(a, b);
   }
 
   /**
@@ -213,7 +188,7 @@ export namespace AutoMovieGeometryVector3 {
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return subtractVector3(a, b);
+    return vector3.subtract(a, b);
   }
 
   /**
@@ -223,7 +198,7 @@ export namespace AutoMovieGeometryVector3 {
    * rounding and overflow.
    */
   export function scale(a: IAutoMovieVector3, s: number): IAutoMovieVector3 {
-    return scaleVector3(a, s);
+    return vector3.scale(a, s);
   }
 
   /**
@@ -238,7 +213,7 @@ export namespace AutoMovieGeometryVector3 {
     b: IAutoMovieVector3,
     s: number,
   ): IAutoMovieVector3 {
-    return addScaledVector3(a, b, s);
+    return vector3.addScaled(a, b, s);
   }
 
   /**
@@ -248,7 +223,7 @@ export namespace AutoMovieGeometryVector3 {
    * vectors the mathematical result is the cosine of their angle.
    */
   export function dot(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-    return dotVector3(a, b);
+    return vector3.dot(a, b);
   }
 
   /**
@@ -261,7 +236,7 @@ export namespace AutoMovieGeometryVector3 {
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return crossVector3(a, b);
+    return vector3.cross(a, b);
   }
 
   /**
@@ -278,7 +253,7 @@ export namespace AutoMovieGeometryVector3 {
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
   ): void {
-    crossDifferenceIntoVector3(target, origin, a, b);
+    vector3.crossDifferenceInto(target, origin, a, b);
   }
 
   /**
@@ -289,7 +264,7 @@ export namespace AutoMovieGeometryVector3 {
    * The mathematical length itself can exceed the finite numeric range.
    */
   export function length(a: IAutoMovieVector3): number {
-    return lengthVector3(a);
+    return vector3.length(a);
   }
 
   /**
@@ -306,7 +281,7 @@ export namespace AutoMovieGeometryVector3 {
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
   ): number {
-    return angleBetweenVector3(a, b);
+    return angleBetweenModule.angleBetween(a, b);
   }
 
   /**
@@ -318,7 +293,7 @@ export namespace AutoMovieGeometryVector3 {
    * finite range can produce a nonfinite result.
    */
   export function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-    return distanceVector3(a, b);
+    return vector3.distance(a, b);
   }
 
   /**
@@ -331,7 +306,7 @@ export namespace AutoMovieGeometryVector3 {
    * coordinates where their model requires them.
    */
   export function normalize(a: IAutoMovieVector3): IAutoMovieVector3 {
-    return normalizeVector3(a);
+    return vector3.normalize(a);
   }
 
   /**
@@ -343,7 +318,7 @@ export namespace AutoMovieGeometryVector3 {
   export function normalizeTuple(
     value: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    return normalizeTupleVector3(value);
+    return vector3.normalizeTuple(value);
   }
 
   /**
@@ -360,6 +335,6 @@ export namespace AutoMovieGeometryVector3 {
     from: IAutoMovieVector3,
     to: IAutoMovieVector3,
   ): (ratio: number) => IAutoMovieVector3 {
-    return prepareLerpVector3(from, to);
+    return vector3.prepareLerp(from, to);
   }
 }

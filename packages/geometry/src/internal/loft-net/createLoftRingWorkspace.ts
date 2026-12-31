@@ -9,7 +9,7 @@ const EVEN: number = 4 * Math.sqrt(3);
 
 /** Exact power-of-two factor mapping `maxSpan` into `[1, 2]` when outside `[1e-30, 1e30]`. */
 function powerScaleFor(maxSpan: number): number {
-  if (!(maxSpan > 0 && maxSpan < Infinity)) return 1;
+  if (maxSpan === 0 || maxSpan === Infinity) return 1;
   if (maxSpan > 1e-30 && maxSpan < 1e30) return 1;
   const exp: number = decomposeFiniteBinary64(maxSpan).exponent + 52;
   const shift: number = Math.max(-500, Math.min(500, -exp));

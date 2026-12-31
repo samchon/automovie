@@ -3,6 +3,7 @@ import type { IAutoMovieStagingGroup } from "@automovie/interface";
 import { after } from "../../../internal/statement/after";
 import { comes } from "../../../internal/statement/comes";
 import { labelled } from "../../../internal/statement/labelled";
+import { sharedMoment } from "../../../internal/statement/sharedMoment";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
@@ -41,24 +42,27 @@ export namespace AutoMovieMotionSelectiveSetDown {
    * @returns The act with the moments `begin`, `retained`, `stowed`, `selected`, `settled`,
    *   `leaves` and `end`.
    */
-  export function stage(props: IStage): IAutoMovieStagingGroup {
+  export function stage({ until, ...props }: IStage): IAutoMovieStagingGroup {
     const { location } = props;
+    // Each part owns its interruptible motion and the supports that outlast it.
+    const cut = until === undefined ? {} : { until: sharedMoment("@SelectiveSetDown/cut", until) };
     return act(props, ({ takes, stows: { stance, ...grip }, stowed, selects: { closes, ...selects }, sets: { opens, returns, ...sets } }) => {
       const closing = opens !== null && closes?.parts === null ? closes : null;
       const home = returns === null ? null : { ...returns };
       return {
         moments: [
-          after("retained", at("way/takes/contact"), 0),
-          after("stowed", at("way/stows/end"), 0),
-          after("selected", at("way/selects/contact"), 0),
-          after("settled", at("way/sets/contact"), 0),
-          after("leaves", at("way/sets/leaves"), 0),
+          after("retained", at("takes/contact"), 0),
+          after("stowed", at("stows/end"), 0),
+          after("selected", at("selects/contact"), 0),
+          after("settled", at("sets/contact"), 0),
+          after("leaves", at("sets/leaves"), 0),
           // A cut can cancel the return. Its planned finish still belongs to this act.
           comes("end", at("leaves"), home === null ? 0 : home.arrives),
         ],
-        way: [
+        lasting: [
           AutoMovieMotionHandling.pickUp({
             ...takes,
+            ...cut,
             id: "takes",
             location,
             from: at("begin"),
@@ -66,6 +70,7 @@ export namespace AutoMovieMotionSelectiveSetDown {
             stays: 0,
           }),
           AutoMovieMotionFingerActs.regrasp({
+            ...cut,
             id: "stows",
             location,
             from: at("takes/end"),
@@ -75,6 +80,7 @@ export namespace AutoMovieMotionSelectiveSetDown {
           }),
           AutoMovieMotionHandling.pickUp({
             ...selects,
+            ...cut,
             closes: closing === null ? closes : null,
             id: "selects",
             location,
@@ -84,6 +90,7 @@ export namespace AutoMovieMotionSelectiveSetDown {
           }),
           ...(closing === null ? [] : [AutoMovieMotionClosing.close({
             ...closing,
+            ...cut,
             id: "closes",
             location,
             from: at("selects/begin"),
@@ -93,6 +100,7 @@ export namespace AutoMovieMotionSelectiveSetDown {
           })]),
           AutoMovieMotionHandling.putDown({
             ...sets,
+            ...cut,
             opens,
             returns: home === null ? null : { ...home, arrives: at("end") },
             id: "sets",
@@ -101,6 +109,7 @@ export namespace AutoMovieMotionSelectiveSetDown {
             grip: null,
           }),
         ],
+        way: [],
       };
     });
   }

@@ -110,4 +110,18 @@ describe("AutoMovieGeometryBernsteinGrid64", (): void => {
     aEq[0]![1] = 0;
     assert.deepEqual(AutoMovieGeometryBernsteinGrid64.hermite(aEq, bEq, daEq, dbEq, 3), h0);
   });
+
+  test("keeps the end rates of a linear grid over the smallest station width", () => {
+    // A rise of three units of 2^-74 in 2^-1074 gives a rate of 3 * 2^1000.
+    const unit: number = 2 ** -74;
+    const rate: AutoMovieVector3Tuple[] = [[0, 0, 3 * 2 ** 1000]];
+    const grid = AutoMovieGeometryBernsteinGrid64.hermite(
+      [[0, 0, 0], [1, 0, 0]],
+      [[0, 0, 3 * unit], [1, 0, 3 * unit]],
+      rate,
+      rate,
+      Number.MIN_VALUE,
+    );
+    assert.deepEqual(grid, [0, 1, 2, 3].map((k) => [[0, 0, k * unit], [1, 0, k * unit]]));
+  });
 });

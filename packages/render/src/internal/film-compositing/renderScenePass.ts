@@ -16,8 +16,7 @@ import { findRenderPass } from "../render-passes/findRenderPass";
 import { readPassTraits } from "../render-passes/readPassTraits";
 import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
 import { collectImageProxyOverrides } from "../image-proxy/collectImageProxyOverrides";
-import { collectModelLodOverrides } from "../model-lod/collectModelLodOverrides";
-import { withScopedGeometry } from "../model-lod/withScopedGeometry";
+import { withDetailTiers } from "../model-lod/withDetailTiers";
 import { collectSceneVisibilityOverrides } from "../visibility/collectSceneVisibilityOverrides";
 import { withScopedVisibility } from "../visibility/withScopedVisibility";
 import { readSceneMedia } from "../volumetric-lighting/readSceneMedia";
@@ -120,12 +119,14 @@ export function renderScenePass(
       pass === "reflection" ? "reflection" : lit ? "beauty" : "structural";
     const isPanorama: boolean = camera instanceof PanoramaCamera;
     const shadowsActive: boolean = renderer.shadowMap.enabled === true;
-    // Read viewport lazily and safely ONLY when at least one visible mesh in
-    // the scene carries certified LOD metadata, so context-free renderers never
-    // receive unnecessary viewport calls or mask draw errors.
+    // Read viewport lazily and safely ONLY when at least one visible object in
+    // the scene carries certified LOD metadata or an image proxy, so context-free
+    // renderers never receive unnecessary viewport calls or mask draw errors.
     let hasCertifiedLod: boolean = false;
+    let hasImageProxy: boolean = false;
     if (passKind === "beauty" && !isPanorama) {
       scene.traverseVisible((object: THREE.Object3D): void => {
+        if (object.userData.automovieImageProxy !== undefined) hasImageProxy = true;
         if (
           !hasCertifiedLod &&
           object instanceof THREE.Mesh &&
@@ -136,7 +137,7 @@ export function renderScenePass(
       });
     }
     const viewport: { readonly width: number; readonly height: number } | null =
-      hasCertifiedLod ? readPassViewport(renderer) : null;
+      hasCertifiedLod || hasImageProxy ? readPassViewport(renderer) : null;
     function draw(view: THREE.Camera): void {
       const visibilityOverrides = collectSceneVisibilityOverrides(
         scene,
@@ -151,26 +152,23 @@ export function renderScenePass(
         passKind,
         {
           ...passFlags,
+          viewport,
           ...(environment === undefined ? {} : { environment }),
         },
       );
-      const lodOverrides = hasCertifiedLod
-        ? collectModelLodOverrides(
-            scene,
-            view,
-            viewport,
-            passKind,
-            undefined,
-            passFlags,
-          ).overrides
-        : [];
+      function paint(): void {
+        if (!lit) drawStructuralScene(renderer, scene, view, pass, passes);
+        else if (readSceneMedia(scene).length !== 0)
+          drawSceneMedium(renderer, scene, view);
+        else drawBeautyScene(renderer, scene, view);
+      }
       withScopedVisibility([...visibilityOverrides, ...proxyOverrides], (): void => {
-        withScopedGeometry(lodOverrides, (): void => {
-          if (!lit) drawStructuralScene(renderer, scene, view, pass, passes);
-          else if (readSceneMedia(scene).length !== 0)
-            drawSceneMedium(renderer, scene, view);
-          else drawBeautyScene(renderer, scene, view);
-        });
+        if (hasCertifiedLod)
+          withDetailTiers(
+            { scene, camera: view, viewport, pass: passKind, ...passFlags },
+            paint,
+          );
+        else paint();
       });
     }
     if (camera instanceof PanoramaCamera)

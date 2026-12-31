@@ -1,8 +1,9 @@
-import { AutoMovieGeometryRigPoseOperations as RigPose } from "@automovie/geometry";
+import { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type { IAutoMovieRigPose, IAutoMovieRigidTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { activateHumanCalves } from "../muscle-bellies/activateHumanCalves";
 import { createHumanHingeRig } from "../test/skin-rig/createHumanHingeRig";
 import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
 import { deriveHumanTubeRig } from "../test/skin-rig/deriveHumanTubeRig";
@@ -13,7 +14,7 @@ import { stateHumanSkinRig } from "./stateHumanSkinRig";
 const hinged = createHumanHingeRig("hips", { x: 0, y: 0, z: 1 }, [
   { link: "leftLowerLeg", parent: "hips", at: { x: 0, y: -1, z: 0 }, most: 90 },
 ]);
-const poser = RigPose.prepareRigPoser({
+const poser = AutoMovieGeometryRigPoseOperations.prepareRigPoser({
   ...hinged,
   rig: {
     ...hinged.rig,
@@ -32,7 +33,7 @@ for (const id of ["carriage", "boom.joint"])
       { link: id, parent: "rail", at: { x: 1, y: 0, z: 0 }, most: 90 },
     ]);
     const channel = `${id}.flexion`;
-    const machine = RigPose.prepareRigPoser({
+    const machine = AutoMovieGeometryRigPoseOperations.prepareRigPoser({
       ...source,
       rig: {
         ...source.rig,
@@ -48,6 +49,46 @@ for (const id of ["carriage", "boom.joint"])
     ]);
     assert.deepEqual(warnings, [[[], [45]], [[], [45]]]);
   });
+
+test("only a requested calf effort without sampled support warns after resolving duplicates", () => {
+  const channels = [...activateHumanCalves.channels];
+  const machine = AutoMovieGeometryRigPoseOperations.prepareRigPoser({ ...hinged, rig: { ...hinged.rig, channels } });
+  const present = channels[0]!.id, empty = channels[1]!.id, absent = channels[2]!.id;
+  const { admit: read } = prepareAdmitHumanSkinPose(machine, [
+    { name: present.toUpperCase(), indices: [0], positions: [0, 1, 0], normals: null },
+    { name: empty.toUpperCase(), indices: [0], positions: [1, 0, 0], normals: null },
+    { name: empty, indices: [], positions: [], normals: null },
+  ]);
+  const off = poseOf({ [absent]: 0, [empty]: 0, [present]: 1 });
+  assert.deepEqual(read(off).warnings, []);
+  for (const id of [empty, absent]) {
+    const on = poseOf({ [id]: 0.5 });
+    const { warnings } = read(on);
+    assert.equal(warnings.length, 1);
+    assert.equal(warnings[0]!.severity, "warning");
+    assert.equal(warnings[0]!.value, 0.5);
+    assert.ok(warnings[0]!.reason.includes(id));
+    const replaced = read({ root: null, values: [...on.values, ...off.values] });
+    assert.equal(replaced.warnings.length, 1);
+    assert.match(replaced.warnings[0]!.reason, /more than once/u);
+  }
+});
+
+test("a retained calf row needs a position change to carry voluntary effort", () => {
+  const channels = [...activateHumanCalves.channels];
+  const machine = AutoMovieGeometryRigPoseOperations.prepareRigPoser({ ...hinged, rig: { ...hinged.rig, channels } });
+  const flat = channels[0]!.id, driven = channels[1]!.id;
+  const { admit: read } = prepareAdmitHumanSkinPose(machine, [
+    { name: flat, positions: new Float32Array(3), normals: [0, 1, 0] },
+    { name: flat.toUpperCase(), positions: [1, 0, 0], normals: null },
+    { name: driven, indices: [0, 1], positions: [0, 0, 0, 0, 0, -1], normals: null },
+  ]);
+  assert.deepEqual(read(poseOf({ [flat]: 0, [driven]: 1 })).warnings, []);
+  const { warnings } = read(poseOf({ [flat]: 0.5, [driven]: 1 }));
+  assert.equal(warnings.length, 1);
+  assert.ok(warnings[0]!.reason.includes(flat));
+  assert.equal(warnings[0]!.value, 0.5);
+});
 
 test("a pose inside every limit is drawn as it is, without a word", (): void => {
   const pose: IAutoMovieRigPose = poseOf({ leftLowerLeg: { flexion: 90 }, jawOpen: 1 });
@@ -90,7 +131,7 @@ test("what the skin does not have and the earlier of two values are told", (): v
 });
 
 /** A face with one channel for both inner brows, which plays half of each side that it lacks. */
-const brows = RigPose.prepareRigPoser({
+const brows = AutoMovieGeometryRigPoseOperations.prepareRigPoser({
   ...hinged,
   rig: { ...hinged.rig, channels: [{ id: "browInnerUp", unit: "share", range: { least: 0, most: 1 }, rest: 0 }] },
 });
@@ -131,7 +172,7 @@ test.each([
 /** The rig of a small person whose eyes turn this far outward, with one channel that turns the left one. */
 function eyesOf(outer: number): ReturnType<typeof prepareAdmitHumanSkinPose>["admit"] {
   const { skeleton, jointAxes, restFrames } = deriveHumanTubeRig(createHumanTubeConstruction(1, { eyeTurn: { outer } }));
-  return prepareAdmitHumanSkinPose(RigPose.prepareRigPoser(stateHumanSkinRig({
+  return prepareAdmitHumanSkinPose(AutoMovieGeometryRigPoseOperations.prepareRigPoser(stateHumanSkinRig({
     skeleton: { ...skeleton, helpers: [], floors: [] }, jointAxes, restFrames,
     expressionJoints: [{ channel: "eyeLookOutLeft", joint: "leftEye", flexion: 0, abduction: 0, twist: 40 }],
   }))).admit;

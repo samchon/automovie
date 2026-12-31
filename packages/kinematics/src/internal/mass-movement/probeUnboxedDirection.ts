@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySparseQuadratic as Quadratic,
+  AutoMovieGeometrySparseQuadratic,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { IBoundedSystem } from "./IBoundedSystem";
@@ -28,7 +28,7 @@ import { prepareMassCsc } from "./prepareMassCsc";
  */
 export function probeUnboxedDirection(
   question: Pick<IBearingQuestion, "contacts" | "force" | "twist">,
-  about: Vector,
+  about: IAutoMovieVector3,
   length: number,
   directions: readonly (readonly [x: number, z: number])[],
 ): readonly (
@@ -81,7 +81,7 @@ export function probeUnboxedDirection(
     idIndex[col] = col;
   }
   idStart[count] = count;
-  const idHessian: Quadratic.IMatrix = {
+  const idHessian: AutoMovieGeometrySparseQuadratic.IMatrix = {
     rows: count,
     columns: count,
     start: idStart,
@@ -96,16 +96,16 @@ export function probeUnboxedDirection(
     recEntryVals,
     recEntryCount,
   );
-  const recPrepared: Quadratic.IPrepared = Quadratic.prepare({
+  const recPrepared: AutoMovieGeometrySparseQuadratic.IPrepared = AutoMovieGeometrySparseQuadratic.prepare({
     hessian: idHessian,
     constraints: recCsc.matrix,
   });
   const zeroLinear: number[] = new Array<number>(count).fill(0);
 
   // Lazily prepare the unboxed directional LP only if at least one direction is not a recession ray.
-  let lpPrepared: Quadratic.IPrepared | null = null;
-  let lpHessian: Quadratic.IMatrix | null = null;
-  let lpMatrix: Quadratic.IMatrix | null = null;
+  let lpPrepared: AutoMovieGeometrySparseQuadratic.IPrepared | null = null;
+  let lpHessian: AutoMovieGeometrySparseQuadratic.IMatrix | null = null;
+  let lpMatrix: AutoMovieGeometrySparseQuadratic.IMatrix | null = null;
   const lpLinear: number[] = new Array<number>(count).fill(0);
   const ensureLp = (): void => {
     if (lpPrepared !== null) return;
@@ -128,7 +128,7 @@ export function probeUnboxedDirection(
       system.entryCount,
     ).matrix;
     lpPrepared =
-      Quadratic.prepare({ hessian: lpHessian, constraints: lpMatrix });
+      AutoMovieGeometrySparseQuadratic.prepare({ hessian: lpHessian, constraints: lpMatrix });
   };
 
   const { units, lower, upper } = system;
@@ -136,7 +136,7 @@ export function probeUnboxedDirection(
     recEntryVals[system.entryCount] = dx;
     recEntryVals[system.entryCount + 1] = dz;
     recCsc.fill(recEntryVals, recEntryCount);
-    const recResult: Quadratic.IResult = recPrepared.solve({
+    const recResult: AutoMovieGeometrySparseQuadratic.IResult = recPrepared.solve({
       hessian: idHessian,
       linear: zeroLinear,
       constraints: recCsc.matrix,
@@ -164,7 +164,7 @@ export function probeUnboxedDirection(
     ensureLp();
     lpLinear[0] = -dx;
     lpLinear[1] = -dz;
-    const result: Quadratic.IResult = lpPrepared!.solve({
+    const result: AutoMovieGeometrySparseQuadratic.IResult = lpPrepared!.solve({
       hessian: lpHessian!,
       linear: lpLinear,
       constraints: lpMatrix!,
@@ -190,7 +190,7 @@ export function probeUnboxedDirection(
  * Algebraically verify that `r` belongs to the homogeneous recession cone and advances `dx*r_0 + dz*r_1 = 1`.
  */
 function verifyRecessionRay(
-  matrix: Quadratic.IMatrix,
+  matrix: AutoMovieGeometrySparseQuadratic.IMatrix,
   r: readonly number[],
   recLower: readonly number[],
   recUpper: readonly number[],

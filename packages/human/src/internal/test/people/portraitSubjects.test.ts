@@ -6,7 +6,7 @@ import { test } from "vitest";
 
 import { HUMAN_SHAPE_REGIONS } from "../../../executable/capture/HUMAN_SHAPE_REGIONS";
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
-import { subjects as shapeSubjects } from "../../../executable/shapeSubjects";
+import * as shapeSubjectsModule from "../../../executable/shapeSubjects";
 import { HUMAN_TEST_PEOPLE } from "./HUMAN_TEST_PEOPLE";
 import { subjects } from "./portraitSubjects";
 import { repeatHumanHeadViews } from "./repeatHumanHeadViews";
@@ -35,7 +35,7 @@ test("the original adults have distinct skull, neck, shoulder and posed edge ins
 test("an explicit shape lists only its own regions on both sides of the coverage boundary", (): void => {
   const person = HUMAN_TEST_PEOPLE.averageMan.params;
   for (const ageYears of [17, 18]) {
-    const selected = shapeSubjects({ ...person, body: { ...person.body, ageYears } });
+    const selected = shapeSubjectsModule.subjects({ ...person, body: { ...person.body, ageYears } });
     assert.deepEqual(Object.keys(selected), Object.keys(HUMAN_SHAPE_REGIONS));
   }
 });

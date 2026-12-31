@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { AutoMovieCompilerSide, IAutoMovieStagedCurve } from "@automovie/interface";
 
 import { equalCurves } from "../staged-motion/equalCurves";
@@ -41,7 +41,7 @@ export function prepareGroundLift(
       vertical[4 * piece + power] = y;
     }
     if (right <= begin || left >= end) continue;
-    const range = Cubic.cubicRange(
+    const range = AutoMovieGeometryCubicPieceOperations.cubicRange(
       vertical, 4 * piece, Math.max(begin, left) - left, Math.min(end, right) - left,
     );
     covered = true;
@@ -53,8 +53,8 @@ export function prepareGroundLift(
       highest,
       knots: listCurveKnots(place, begin, end),
       read: (second: number, side: AutoMovieCompilerSide): number => {
-        const { piece, seconds } = Cubic.locateCurvePiece(times, second, side, 1);
-        return Cubic.cubicValue(vertical, 4 * piece, seconds);
+        const { piece, seconds } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, second, side, 1);
+        return AutoMovieGeometryCubicPieceOperations.cubicValue(vertical, 4 * piece, seconds);
       },
     };
   return null;

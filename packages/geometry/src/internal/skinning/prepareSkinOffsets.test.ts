@@ -8,8 +8,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieGeometrySkinning } from "../../skinning/AutoMovieGeometrySkinning";
+import { prepareMeshContact } from "../implicit-surface/prepareMeshContact";
 import { multiply } from "../rotation/quaternion";
+import { prepareFoldOffsets } from "./prepareFoldOffsets";
 import { prepareSkinBlend } from "./prepareSkinBlend";
+import { prepareSkinContact } from "./prepareSkinContact";
 import { prepareSkinFoldTopology } from "./prepareSkinFoldTopology";
 import { prepareSkinMesh } from "./prepareSkinMesh";
 import { prepareSkinOffsets } from "./prepareSkinOffsets";
@@ -322,7 +325,7 @@ describe("prepareSkinOffsets", (): void => {
     for (const x of place(REST)) assert.equal(Math.abs(x), 0);
   });
 
-  test("the bone turned furthest works a fold, and overlapping folds take the larger share", (): void => {
+  test("the bone turned furthest works a fold, and each pass takes the larger share of the folds with passes left", (): void => {
     const idle: IAutoMovieMeshSkinCorrectives.ISwing = {
       ...bend({ x: -1, y: 0, z: 0 }), bone: "chassis",
     };
@@ -332,9 +335,76 @@ describe("prepareSkinOffsets", (): void => {
       passes: 2,
       swings: [idle, ...FOLD.swings],
     };
-    check(fan([FOLD, wide]), bones("z", 1.7), 1 - 0.3 ** 2);
+    // Two passes of the wide fold leave the third one to the other.
+    for (const folds of [[FOLD, wide], [wide, FOLD]])
+      check(fan(folds), bones("z", 1.7), 1 - 0.3 ** 2 * 0.6);
     // One that rests leaves the place to the other, however large its share.
     check(fan([FOLD, { ...wide, swings: [idle] }]), bones("z", 1.7), 1 - 0.6 ** 3);
+  });
+
+  test("two folds with other passes change places in a pose without a jump", (): void => {
+    const late: IAutoMovieMeshSkinCorrectives.IFold = { ...FOLD, share: 0.7, passes: 2, from: 1, to: 2 };
+    /** What a fold takes of the way in one pass at a bend. */
+    const each = ({ share, from, to }: IAutoMovieMeshSkinCorrectives.IFold, bend: number): number => {
+      const t: number = Math.min(1, Math.max(0, (bend - from) / (to - from)));
+      return share * t * t * (3 - 2 * t);
+    };
+    let [below, above]: [number, number] = [1.3, 1.7];
+    while (above - below > 1e-7) {
+      const middle: number = (below + above) / 2;
+      if (each(late, middle) < each(FOLD, middle)) below = middle;
+      else above = middle;
+    }
+    for (const folds of [[FOLD, late], [late, FOLD]]) {
+      const mesh: IAutoMovieMesh = fan(folds);
+      // Below the change the first fold spends its three passes. Above it the late one spends two
+      // and leaves the third pass to the other.
+      for (const bend of [1.3, below])
+        check(mesh, bones("z", bend), 1 - (1 - each(FOLD, bend)) ** 3);
+      for (const bend of [above, 1.7])
+        check(mesh, bones("z", bend), 1 - (1 - each(late, bend)) ** 2 * (1 - each(FOLD, bend)));
+      const place = prepareSkinMesh(mesh, REST);
+      const [before, after]: number[][] = [place(bones("z", below)), place(bones("z", above))];
+      for (let k: number = 0; k < before!.length; ++k)
+        assert.ok(Math.abs(before![k]! - after![k]!) < 1e-6, `component ${k}`);
+    }
+  });
+
+  test("a nearly collapsed blend tells how far its fold stays short, and an ordinary one tells nothing", (): void => {
+    const degree: number = Math.PI / 180;
+    const mesh: IAutoMovieMesh = fan();
+    const folds = prepareFoldOffsets(mesh, REST);
+    const contact = prepareSkinContact({ mesh, rest: REST });
+    const missAt = (posed: IAutoMovieResolvedBone[]) =>
+      contact.evaluate({ bones: posed, outPositions: new Float32Array(24) }).missed;
+    const posed: IAutoMovieResolvedBone[] = bones("z", 179.9 * degree);
+    const before: number[] = bare(posed);
+    const after: number[] = prepareSkinMesh(mesh, REST)(posed);
+    // Three passes ask for this share of the way from the centre to the mean of the ring.
+    const way: number[] = [0, 1, 2].map((k): number =>
+      (1 - 0.6 ** 3) * ([2, 3, 4, 5, 6, 7].reduce((sum, v): number => sum + before[3 * v + k]! / 6, 0) - before[k]!));
+    const left: number = Math.hypot(...way.map((x, k): number => before[k]! + x - after[k]!));
+    // The blend shrinks this way by sin(0.05 deg). The damping is a quarter of the square of sin(0.25 deg).
+    const ratio: number = Math.sin(0.05 * degree) / Math.sin(0.25 * degree);
+    const expected: number = Math.hypot(way[0]!, way[1]!) * 0.25 / (ratio * ratio + 0.25);
+    assert.ok(expected > 0.1);
+    folds.offsets(posed);
+    assert.ok(Math.abs(folds.short - left) < 1e-9, `${folds.short} instead of ${left}`);
+    assert.ok(Math.abs(folds.short - expected) < 1e-9, `${folds.short} instead of ${expected}`);
+    assert.equal(missAt(posed)!.short, folds.short);
+    // A strain of no width corrects nothing, so its readers hand on the distance of the folds alone.
+    const strained: IAutoMovieMesh = { ...mesh, skin: { ...mesh.skin!, strain: { maximum: 2, radii: [0, 0] } } };
+    const { instantiate, instantiatePositions } = prepareMeshContact(strained, REST);
+    const { skin, project } = instantiatePositions();
+    assert.equal(skin(posed, new Float64Array(24))!.short, folds.short);
+    assert.equal(project(posed, new Float64Array(24))!.short, folds.short);
+    assert.equal(instantiate()(posed).missed!.short, folds.short);
+    // Half a degree before the half turn the way back is whole, and the evaluator forgets the pose before.
+    for (const clear of [bones("z", 179.4 * degree), REST]) {
+      folds.offsets(clear);
+      assert.equal(folds.short, 0);
+      assert.equal(missAt(clear), undefined);
+    }
   });
 
   test("a vertex that no fold may move stays, and so does its seam copy", (): void => {

@@ -38,6 +38,20 @@ describe("supportStations", () => {
     }
   });
 
+  test("returns the ends of a domain whose stations share one angle", () => {
+    // Neighbouring numbers lie twice as far apart above one, so many pairs of stations share an angle.
+    for (let i = 0; i < 64; i++) {
+      const domain: [number, number] = [0.9 + i * 2 ** -53, 0.9 + (i + 1) * 2 ** -53];
+      assert.deepEqual(supportStations({
+        ...outline,
+        parameter: { type: "angle", bottom: 0, top: 2 },
+        domain: [0, 2],
+        knots: [{ site: "a", station: 0, value: 0 }, { site: "b", station: 2, value: -Math.PI / 2 }],
+        spline: { xs: [0, Math.PI], ys: [0, -Math.PI / 2], curvatures: [0, 0] },
+      }, 1, 1, domain), { success: true, value: domain });
+    }
+  });
+
   test("maximizes a quintic against its independently specified linear tilt", () => {
     // 5s/16 - s^5 has one interior maximum at s = 1/2, of height 1/8.
     const result = supportStations({

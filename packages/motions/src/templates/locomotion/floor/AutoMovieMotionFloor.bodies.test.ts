@@ -8,6 +8,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertCutParity } from "../../../internal/test/staging/assertCutParity";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { compileActs } from "../../../internal/test/staging/compileActs";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { playActs } from "../../../internal/test/staging/playActs";
@@ -113,6 +114,18 @@ describe("Going down to the floor and rising back up", (): void => {
       for (const { site, y } of heights)
         assertNear(y, 0, `${site} bears on the ground at ${beat} from the ${side}`, 0.001);
     }
+  });
+
+  test.each([["down", "stands"], ["up", "seated"]] as const)("a time for a beat that the way %s does not set is told: %s", (way, beat): void => {
+    const common = { id: way, from: STAGE_START, body: "a", side: "right", ground: GROUND_TOP, form: AutoMovieMotionFloor.FORM, still: 0.3, seconds: { [beat]: 0.9 } } as const;
+    const result = compileActs({
+      bodies: [GROUND, placeAthlete("a", "f-average", "floor", "flat")],
+      statements: [way === "down"
+        ? AutoMovieMotionFloor.down({ ...common, onto: "seat" })
+        : AutoMovieMotionFloor.up({ ...common, off: "seat", stood: STAGE_START })],
+    });
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ path, reason }) => (path + reason).includes(`seconds/${beat}`)), JSON.stringify(result.errors));
   });
 
   test.each([-0.54, -0.57])("a person takes its own seconds to sit down on the floor and to stand up with the seat at %s legs", (seat): void => {

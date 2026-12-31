@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeContact as Contact } from "../../../primitives/AutoMovieArchetypeContact";
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeRetailCheckout as RetailCheckout } from "../../../models/furniture/AutoMovieArchetypeRetailCheckout";
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeRetailCheckout } from "../../../models/furniture/AutoMovieArchetypeRetailCheckout";
 import { MOST_COPIES } from "../../authored-measures/MOST_COPIES";
 import { countLimit } from "../../authored-measures/countLimit";
 import { RETAIL_CHECKOUT_FIT } from "../../retail-checkout/RETAIL_CHECKOUT_FIT";
@@ -18,7 +18,7 @@ import { declareDrawnPart } from "../mechanism/declareDrawnPart";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { edgeContact } from "../mechanism/edgeContact";
 import { facing } from "../mechanism/facing";
-import { AutoMovieArchetypeDrive as Drive } from "../../../templates/AutoMovieArchetypeDrive";
+import { AutoMovieArchetypeDrive } from "../../../templates/AutoMovieArchetypeDrive";
 import { heft } from "../mechanism/heft";
 import { ledgeContact } from "../mechanism/ledgeContact";
 import { minus } from "../mechanism/minus";
@@ -31,7 +31,7 @@ import { tubeSolid } from "../mechanism/tubeSolid";
 import { wireArc } from "../mechanism/wireArc";
 import { repeatedRow } from "../repeatedRow";
 
-type Dimension = Exclude<RetailCheckout.Dimension, "mass" | "headBackWidth" | "headChamfer">;
+type Dimension = Exclude<AutoMovieArchetypeRetailCheckout.Dimension, "mass" | "headBackWidth" | "headChamfer">;
 type Size = Readonly<Record<Dimension, PartMeasure>>;
 type Layout = Pick<IPartMechanism, "members" | "fixtures" | "couplings">;
 
@@ -40,19 +40,19 @@ const BELT_RIB = { pitch: 0.1, height: 0.001 } as const;
 
 /** Declare a handheld barcode scanner, or a checkout counter with a running belt. */
 export function declareRetailCheckoutPart(
-  params: RetailCheckout.IPartParams = {},
+  params: AutoMovieArchetypeRetailCheckout.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { kind = "checkoutCounter", slats, mass, drawings, ...stated } = params;
   if (kind === "barcodeScanner") {
     // The part uses a rectangular head. Only the profiled model has a back width and chamfers.
     const { headBackWidth: _back, headChamfer: _chamfer, ...reference } =
-      RetailCheckout.REFERENCE.barcodeScanner;
+      AutoMovieArchetypeRetailCheckout.REFERENCE.barcodeScanner;
     const { headBackWidth: _backLimit, headChamfer: _chamferLimit, ...limits } =
       RETAIL_CHECKOUT_FIT.barcodeScanner.limits;
-    return declareDrawnPart<RetailCheckout.Dimension | "halfDepth" | "slope" | "fall" | "offset">(
+    return declareDrawnPart<AutoMovieArchetypeRetailCheckout.Dimension | "halfDepth" | "slope" | "fall" | "offset">(
       {
         family: "barcodeScanner",
-        units: { ...RetailCheckout.UNITS, halfDepth: "m", slope: "degrees", fall: "m", offset: "m" },
+        units: { ...AutoMovieArchetypeRetailCheckout.UNITS, halfDepth: "m", slope: "degrees", fall: "m", offset: "m" },
         limits,
         constraints: RETAIL_CHECKOUT_FIT.rectangularHead,
         laws: {
@@ -62,7 +62,7 @@ export function declareRetailCheckoutPart(
           offset: { type: "projection", length: "halfDepth", angle: "slope", axis: "along" },
         },
       },
-      sized<RetailCheckout.Dimension>(reference, { ...stated, mass }),
+      sized<AutoMovieArchetypeRetailCheckout.Dimension>(reference, { ...stated, mass }),
       (size) => declareMechanismPart({
         ...scanner(size),
         totalKg: size.mass,
@@ -70,10 +70,10 @@ export function declareRetailCheckoutPart(
       }),
     );
   }
-  return declareDrawnPart<RetailCheckout.Dimension | "slats">(
+  return declareDrawnPart<AutoMovieArchetypeRetailCheckout.Dimension | "slats">(
     {
       family: "retailCheckout",
-      units: { ...RetailCheckout.UNITS, slats: "" },
+      units: { ...AutoMovieArchetypeRetailCheckout.UNITS, slats: "" },
       limits: {
         ...RETAIL_CHECKOUT_FIT.checkoutCounter.limits,
         ...(slats === undefined ? {} : {
@@ -82,7 +82,7 @@ export function declareRetailCheckoutPart(
       },
       constraints: RETAIL_CHECKOUT_FIT.checkoutCounter.constraints,
     },
-    { ...sized<RetailCheckout.Dimension>(RetailCheckout.REFERENCE.checkoutCounter, { ...stated, mass }), slats },
+    { ...sized<AutoMovieArchetypeRetailCheckout.Dimension>(AutoMovieArchetypeRetailCheckout.REFERENCE.checkoutCounter, { ...stated, mass }), slats },
     (size) => declareMechanismPart({
       ...counter(size, slats === undefined ? undefined : size.slats),
       totalKg: size.mass,
@@ -207,11 +207,11 @@ function counter(size: Size, slats: PartMeasure | undefined): Layout {
   const straight: PartMeasure = minus(size.baggingReach, size.baggingRadius);
   const tread = { type: "facing", xyz: [0, 0, 0], ...facing("-x", "+z") } as const;
   const slat = { name: "slat", each: "copy" } as const;
-  const ribPart: IAutoMoviePartAssembly = A.assemble({
+  const ribPart: IAutoMoviePartAssembly = AutoMovieArchetypePart.assemble({
     base: "mount",
     uses: {
-      mount: A.use(
-        A.frame({
+      mount: AutoMovieArchetypePart.use(
+        AutoMovieArchetypePart.frame({
           tread: { frame: tread, accepts: "support" },
           origin: {
             frame: { xyz: [times(0.5, BELT_RIB.height), 0, 0], xyzw: PART_FRAMES.IDENTITY },
@@ -219,7 +219,7 @@ function counter(size: Size, slats: PartMeasure | undefined): Layout {
           },
         }, {
           tread: {
-            ...Contact.of({
+            ...AutoMovieArchetypeContact.of({
               frame: tread,
               shape: { type: "pad", width: BELT_RIB.pitch, depth: beltWidth },
             }),
@@ -227,8 +227,8 @@ function counter(size: Size, slats: PartMeasure | undefined): Layout {
           },
         }),
       ),
-      body: A.use(
-        A.leaf({
+      body: AutoMovieArchetypePart.use(
+        AutoMovieArchetypePart.leaf({
           element: {
             shape: {
               type: "box",
@@ -246,20 +246,20 @@ function counter(size: Size, slats: PartMeasure | undefined): Layout {
         }),
       ),
     },
-    joins: { rib: A.fixed(A.ref("mount", "origin"), A.ref("body", "origin")) },
-    ports: { tread: A.ref("mount", "tread") },
-    sites: { tread: A.ref("mount", "tread") },
+    joins: { rib: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("mount", "origin"), AutoMovieArchetypePart.ref("body", "origin")) },
+    ports: { tread: AutoMovieArchetypePart.ref("mount", "tread") },
+    sites: { tread: AutoMovieArchetypePart.ref("mount", "tread") },
   });
 
-  const beltCourse: IAutoMoviePartAssembly = A.assemble({
+  const beltCourse: IAutoMoviePartAssembly = AutoMovieArchetypePart.assemble({
     base: "anchor",
     uses: {
-      anchor: A.use(
-        A.frame({
+      anchor: AutoMovieArchetypePart.use(
+        AutoMovieArchetypePart.frame({
           base: { frame: { xyz: [0, 0, 0], xyzw: PART_FRAMES.IDENTITY }, accepts: "base" },
         }),
       ),
-      rib: A.use(ribPart, {
+      rib: AutoMovieArchetypePart.use(ribPart, {
         course: {
           shape: { type: "oval", radius: beltRadius, lap: beltLap },
           spacing: { most: BELT_RIB.pitch },
@@ -268,7 +268,7 @@ function counter(size: Size, slats: PartMeasure | undefined): Layout {
       }),
     },
     joins: {},
-    ports: { base: A.ref("anchor", "base"), slat: { use: "rib", name: "tread", each: "copy" } },
+    ports: { base: AutoMovieArchetypePart.ref("anchor", "base"), slat: { use: "rib", name: "tread", each: "copy" } },
     sites: { slat: { use: "rib", name: "tread", each: "copy" } },
     controls: { run: { channel: "run" } },
     rig: {
@@ -377,7 +377,7 @@ function counter(size: Size, slats: PartMeasure | undefined): Layout {
       },
     },
     couplings: slats === undefined ? [] : [
-      Drive.follow({ id: "slatRunFollows", leader: "run", follower: "slatRun" }),
+      AutoMovieArchetypeDrive.follow({ id: "slatRunFollows", leader: "run", follower: "slatRun" }),
     ],
   };
 }
@@ -392,9 +392,9 @@ function loadPatches(
   const width: PartMeasure = { operator: "/", left: length, right: count };
   return repeatedRow(
     "patch",
-    A.frame(
+    AutoMovieArchetypePart.frame(
       { slat: { frame, accepts: "support" } },
-      { slat: Contact.of({ frame, shape: { type: "pad", width, depth } }) },
+      { slat: AutoMovieArchetypeContact.of({ frame, shape: { type: "pad", width, depth } }) },
     ),
     {
       shape: { type: "line", along: "x", align: "min", length, space: "around" },

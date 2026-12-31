@@ -191,6 +191,15 @@ export namespace AutoMovieHumanParameters {
     readonly author: IAdmission;
     /** Observed body sites, prediction errors and unresolved sites. */
     readonly estimate: IBodyEstimate;
+    /**
+     * Source of each facial profile constraint before surface fitting.
+     * Observations retain their millimetres in author.parameters.head.
+     * Estimates use the local anatomical law when the head is drawn.
+     */
+    readonly headProfile: Readonly<Record<
+      "cheekHeight" | "cheekProminence" | "chinWidth" | "browProjection" | "bridgeBreadth" | "cheekFullness",
+      "observed" | "estimated"
+    >>;
     /** Effective construction input. Reuse it directly without applying the design twice. */
     readonly parameters: Readonly<IAutoMovieHumanParameters>;
     /** Body resolver defaults fill remaining gaps only in this projection. */

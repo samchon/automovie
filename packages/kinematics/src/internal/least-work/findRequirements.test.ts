@@ -2,7 +2,7 @@ import type { IAutoMovieResolvedPieces, IAutoMovieStagingPath } from "@automovie
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { AutoMovieKinematicsBaseChecking as Checking } from "../../services/AutoMovieKinematicsBaseChecking";
+import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import { acceptStaged } from "../test/acceptStaged";
@@ -87,11 +87,11 @@ test("independent wanted edit keeps both earlier sides and the other prescribed 
       }));
     const changed = pieces.map((piece) => piece.body === 0 && piece.interval.end === duration
       ? observePiece({ ...piece, place: lineCurve("place", duration - 1, duration, [0, 0, 0], [0, 0, 1]) }) : piece);
-    const input: Checking.IProps = { staging, schedule, reads, pieces, interval, wanted, last: null, clearances: [], masses: [] };
+    const input: AutoMovieKinematicsBaseChecking.IProps = { staging, schedule, reads, pieces, interval, wanted, last: null, clearances: [], masses: [] };
     const base = prepareCheck(input);
     const asked: number[] = [];
     const rigs: number[] = [];
-    const prepared: Checking.IPrepared = {
+    const prepared: AutoMovieKinematicsBaseChecking.IPrepared = {
       ...base,
       parts: (props, rig, statement) => {
         checking = true;
@@ -112,7 +112,7 @@ test("independent wanted edit keeps both earlier sides and the other prescribed 
         }
       },
     };
-    const parts = (checked: Checking.IChecked, number: number) => {
+    const parts = (checked: AutoMovieKinematicsBaseChecking.IChecked, number: number) => {
       const row = checked.answers.requirements.find((one) => one.asked?.name === `${number}/0/`);
       assert.equal(row?.parts?.length, duration);
       return row!.parts!;
@@ -128,9 +128,9 @@ test("independent wanted edit keeps both earlier sides and the other prescribed 
     resetPieceRates();
     assert.deepEqual(asked.splice(0), [0, 1, 2, 3]);
     assert.deepEqual(rigs.splice(0), [0, 1]);
-    let last: Checking.ILast = { ...input, checked: first };
+    let last: AutoMovieKinematicsBaseChecking.ILast = { ...input, checked: first };
     for (const [step, now] of [changed, changed, pieces].entries()) {
-      const next: Checking.IProps = { ...input, pieces: now };
+      const next: AutoMovieKinematicsBaseChecking.IProps = { ...input, pieces: now };
       const checked = acceptStaged(passes.checkBase("lines", { ...next, prepared, last }));
       assert.equal(rates[1], 0);
       assert.deepEqual(pieceRates[1], new Array<number>(duration).fill(0));
@@ -184,7 +184,7 @@ test("work at a held boundary follows the side that the contact reads", () => {
       };
     });
   const { staging, schedule, reads, passes } = stage(hold);
-  const base: Checking.IProps = {
+  const base: AutoMovieKinematicsBaseChecking.IProps = {
     staging, schedule, reads, pieces: pieces(0, 0.02, 0.02), interval: { start: 0, end: 3 },
     masses: [], clearances: [], wanted: [], last: null,
   };
@@ -213,10 +213,10 @@ test("work at a held boundary follows the side that the contact reads", () => {
   assert.ok(visits > 0 && visits < statements.length);
   const coldProps = { ...base, pieces: changed.pieces };
   assert.deepEqual(updated, findRequirements(coldProps, keepAnswers(coldProps), prepareHeldReads(coldProps)));
-  const run = (input: Checking.IProps, now: IAutoMovieResolvedPieces[], last: Checking.ILast | null) => {
+  const run = (input: AutoMovieKinematicsBaseChecking.IProps, now: IAutoMovieResolvedPieces[], last: AutoMovieKinematicsBaseChecking.ILast | null) => {
     let probes = 0;
     const { reads } = input;
-    const props: Checking.IProps = {
+    const props: AutoMovieKinematicsBaseChecking.IProps = {
       ...input, pieces: now, last,
       reads: { ...reads, statements: reads.statements.map((one) => ({
         ...one, get ends() { ++probes; return one.ends; },

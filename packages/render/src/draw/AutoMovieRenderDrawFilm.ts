@@ -8,7 +8,7 @@ import type {
 import type * as THREE from "three";
 
 import type { IDrawFilm } from "../internal/draw-session/IDrawFilm";
-import { clearFiller as clearFilmFiller } from "../internal/draw-session/clearFiller";
+import * as clearFillerModule from "../internal/draw-session/clearFiller";
 import { createDrawFilm } from "../internal/draw-session/createDrawFilm";
 import { prepareDrawFilm } from "../internal/draw-session/prepareDrawFilm";
 import { shareDrawFilms } from "../internal/draw-session/shareDrawFilms";
@@ -176,7 +176,7 @@ export namespace AutoMovieRenderDrawFilm {
     Partial<Pick<THREE.WebGLRenderer, "getClearColor" | "setClearColor" | "getClearAlpha">>;
 
   /** Clear a source-free interval and restore the renderer for the following shot. */
-  export const clearFiller: typeof clearFilmFiller = clearFilmFiller;
+  export const clearFiller: typeof clearFillerModule.clearFiller = clearFillerModule.clearFiller;
 
   /**
    * The beauty stages, the graphics plate and the held layers a picture draws

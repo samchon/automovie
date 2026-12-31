@@ -1,10 +1,10 @@
 import * as THREE from "three";
 
-import { applyCaptureCanvasSize as applyCaptureCanvasSizeInternal } from "../internal/display/applyCaptureCanvasSize";
+import * as applyCaptureCanvasSizeModule from "../internal/display/applyCaptureCanvasSize";
 import { controlDisplayFrame } from "../internal/display/controlDisplayFrame";
 import { createDisplayClock } from "../internal/display/createDisplayClock";
 import { createDisplayUpload } from "../internal/display/createDisplayUpload";
-import { createViewportResize as createViewportResizeInternal } from "../internal/display/createViewportResize";
+import * as createViewportResizeModule from "../internal/display/createViewportResize";
 import "../internal/display/declareCompletedFrameEvent";
 import { publishDisplayFrame } from "../internal/display/publishDisplayFrame";
 import { redrawDisplayFrame } from "../internal/display/redrawDisplayFrame";
@@ -496,13 +496,13 @@ export namespace AutoMovieViewerDisplay {
   export function createViewportResize(
     request: AutoMovieViewerDisplay.IViewportResizeRequest,
   ): (width: number, height: number, pixelRatio: number) => boolean {
-    return createViewportResizeInternal(request);
+    return createViewportResizeModule.createViewportResize(request);
   }
 
   /** Apply CSS dimensions only when both are positive. */
   export function applyCaptureCanvasSize(
     request: AutoMovieViewerDisplay.IApplyCaptureCanvasSizeRequest,
   ): void {
-    return applyCaptureCanvasSizeInternal(request);
+    return applyCaptureCanvasSizeModule.applyCaptureCanvasSize(request);
   }
 }

@@ -2,7 +2,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieGeometryLoftAssembly as Assembly } from "../../geometry/solid/AutoMovieGeometryLoftAssembly";
+import { AutoMovieGeometryLoftAssembly } from "../../geometry/solid/AutoMovieGeometryLoftAssembly";
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
@@ -434,7 +434,7 @@ test("no face lies turned over along a thin rim, alone or where a third body is 
 });
 
 /** An upright body of elliptic sections, half as high as `high` tells. */
-const bulbSketch = (detail: number, high: number, wide: number, deep: number): Assembly.ISketch => ({
+const bulbSketch = (detail: number, high: number, wide: number, deep: number): AutoMovieGeometryLoftAssembly.ISketch => ({
   detail, start: [0, -high, 0], end: [0, high, 0],
   rows: [1, 2, 3, 4, 5, 6, 7].map((i) => Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => {
     const [level, turn]: [number, number] = [i * Math.PI / 8, j * Math.PI / 8];
@@ -453,7 +453,7 @@ test("a translated narrow join keeps local edges and reflected charts on both si
   const apart = 9.8;
   const sketch = bulbSketch(1.5, radius, radius, radius);
   const extent = (y: number, z: number): number[] => {
-    const mesh = Assembly.mesh({
+    const mesh = AutoMovieGeometryLoftAssembly.mesh({
       type: "union", radius: 0.2, children: [
         { type: "part", name: "a", sketch, places: [standAt(apart, y, z)] },
         { type: "part", name: "b", sketch, places: [{ axes: REFLECTED.axes, origin: [-apart, y, z] }] },
@@ -652,7 +652,7 @@ const tellFaces = (tree: ILoftComposition, { positions, normals, indices }: ILof
     const size: number = hypotBinary64(...area);
     const facing: number[] = ids.map((id) => dot(area, at(normals, id)) / size);
     if (facing[0]! + facing[1]! + facing[2]! > 0) return [];
-    const off = (p: AutoMovieVector3Tuple): string => told([tree, ...bodies].map((body) => (readLoftComposition(body, ...p)?.distance ?? NaN) / CELL));
+    const off = (p: AutoMovieVector3Tuple): string => told([tree, ...bodies].map((body) => (readLoftComposition(body, ...p)?.distance ?? Infinity) / CELL));
     const real: AutoMovieVector3Tuple[] = ids.map((id) => {
       const sum: AutoMovieVector3Tuple = [0, 0, 0];
       for (const { weight, reading: { normal } } of readLoftComposition(tree, ...at(positions, id))!.parts) normal.forEach((n, k) => sum[k]! += weight * n);
@@ -1549,9 +1549,9 @@ test("conservative local blend refinement resolves narrow ear-like cuts without 
   }
 
   // Public Assembly.mesh and Assembly.prepareDistance parity with IBlend.detail.
-  const pubHead: Assembly.ISketch = bulbSketch(1.4, 10, 9, 9);
-  const pubCut: Assembly.ISketch = bulbSketch(1.9, 5, 4, 4);
-  const pubTree: Assembly.INode = {
+  const pubHead: AutoMovieGeometryLoftAssembly.ISketch = bulbSketch(1.4, 10, 9, 9);
+  const pubCut: AutoMovieGeometryLoftAssembly.ISketch = bulbSketch(1.9, 5, 4, 4);
+  const pubTree: AutoMovieGeometryLoftAssembly.INode = {
     type: "difference",
     radius: 0.4,
     detail: 0.4,
@@ -1560,8 +1560,8 @@ test("conservative local blend refinement resolves narrow ear-like cuts without 
       { type: "part", name: "cut", sketch: pubCut, places: [standAt(7, 0, 0)] },
     ],
   };
-  const pubMesh: Assembly.IMesh = Assembly.mesh(pubTree);
-  const pubDist = Assembly.prepareDistance(pubTree);
+  const pubMesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(pubTree);
+  const pubDist = AutoMovieGeometryLoftAssembly.prepareDistance(pubTree);
   assert.deepEqual(pubMesh.turned, { count: 0, at: null });
   assert.equal(countDoubled(pubMesh), 0);
   let maxPubDist: number = 0;
@@ -1594,7 +1594,7 @@ test("distant fine parts inside a local-blend base incur zero extra reads and do
     rz: number,
     rings: number = 9,
     cols: number = 14,
-  ): Assembly.ISketch => ({
+  ): AutoMovieGeometryLoftAssembly.ISketch => ({
     detail,
     rows: Array.from({ length: rings }, (_, i) => {
       const phi: number = (Math.PI * (i + 1)) / (rings + 1);

@@ -76,11 +76,23 @@ export function prepareHumanSections(
       : selection.side
         ? [selection.side]
         : ["left", "right"];
-    const builder = humanSectionFactory(selection.factory, factories)!;
+    const builder = humanSectionFactory(selection.factory, factories);
     // The admitted anatomical builder returns its measured input unchanged.
     // Custom forms may contain empty or damaged regions and still need validation.
-    if (!forms && selection.factory === "anatomical" && selection.revision === builder.revision) continue;
+    if (!forms && selection.factory === "anatomical" && selection.revision === builder?.revision) continue;
     for (const side of targets) {
+      const node = region + (side === "right" ? ".right" : "");
+      const refuse = (reason: string): void => {
+        const source = `${selection.factory}@${selection.revision} on ${side ? side + " " : ""}${region}`;
+        notes.push({
+          node, contract: "ordered section joins",
+          detail: `${source}. ${reason} Kept the measured sections.`,
+        });
+      };
+      if (!builder || builder.revision !== selection.revision) {
+        refuse(builder ? `The installed revision is ${builder.revision}.` : "No section builder is installed.");
+        continue;
+      }
       const source: IHumanSkinForms = sides[side ?? "left"];
       const digits = owner === "fingers" || owner === "toes"
         ? (source[owner] ?? DEFAULTS[owner])
@@ -94,22 +106,24 @@ export function prepareHumanSections(
       const input = stations.map(({ place, ratio, square, side, front }) =>
         Object.freeze({ place, ratio, square, side, front }),
       );
-      const result = builder.prepare({
-        selection,
-        side,
-        measurements,
-        joints,
-        accuracyMm,
-        stations: Object.freeze(input),
-      });
-      const node = region + (side === "right" ? ".right" : "");
+      let result: ReturnType<typeof builder.prepare>;
+      try {
+        result = builder.prepare({
+          selection, side, measurements, joints, accuracyMm, stations: Object.freeze(input),
+        });
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        refuse(`Section preparation failed. ${error.message}`);
+        continue;
+      }
       for (const note of result.notes ?? []) notes.push({ ...note, node });
       const rows = result.stations;
-      if (rows.length !== input.length || !rows.length || !input.every((
+      if (!rows || rows.length !== input.length || !rows.length || !input.every((
         row,
         i,
       ) => {
-        const next = rows[i]!;
+        const next = rows[i];
+        if (!next) return false;
         // The superellipse exponent is positive only below the box diagonal.
         // Both normalized semi-axes must survive the split of their sum.
         const across: number = 2 / (1 + next.ratio);
@@ -121,11 +135,7 @@ export function prepareHumanSections(
           next.square > -1 && 1 + next.square < Math.SQRT2 &&
           (owner !== "trunk" || row.side === next.side);
       })) {
-        notes.push({
-          node,
-          contract: "ordered section joins",
-          detail: `The ${selection.factory} profile must preserve every station address, positive axes and the trunk midline. Kept the measured sections.`,
-        });
+        refuse("Preserve every station address, positive axes and the trunk midline.");
         continue;
       }
       const changes = new Map<IHumanLimbForm.IStation, IHumanLimbForm.IStation>();

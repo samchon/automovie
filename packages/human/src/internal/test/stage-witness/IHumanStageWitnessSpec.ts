@@ -14,6 +14,8 @@ export interface IHumanStageWitnessSpec {
     readonly name: string;
     readonly side: "left" | "right" | "midline";
     readonly closed: boolean;
+    /** A material rail has one incident face in each direction, even on an open patch. */
+    readonly shared?: boolean;
   }[];
   /** Whether to run non-adjacent physical triangle-triangle intersection checks (default true). */
   readonly checkSelfIntersections?: boolean;
@@ -23,8 +25,14 @@ export interface IHumanStageWitnessSpec {
   readonly expectedEuler?: number;
   /** Separate sheets can share the requested Euler sum. Check their count independently. */
   readonly expectedComponents?: number;
-  /** Optional independent outward normal field to detect reversed faces locally. */
-  readonly expectedOutward?: (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple | null;
+  /** Independent positions outside the edited band, in posed metres by physical row. */
+  readonly outside?: {
+    readonly feature: string;
+    readonly points: ReadonlyMap<number, AutoMovieVector3Tuple>;
+    readonly tolerance: number;
+  };
+  /** Independent field at the centroid, or the reference normal of this material face. */
+  readonly expectedOutward?: (point: AutoMovieVector3Tuple, face: number) => AutoMovieVector3Tuple | null;
   /** Two sample counts `[coarse, fine]` per full circle for section slope and curvature checks (default `[16, 32]`). */
   readonly profileSampleCounts?: readonly [coarse: number, fine: number];
   /** Maximum allowed vertex-to-surface drift in metres between consecutive retained stages. */

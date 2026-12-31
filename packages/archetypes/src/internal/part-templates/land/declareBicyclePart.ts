@@ -1,6 +1,6 @@
 import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeBicycle as Bicycle } from "../../../models/vehicles/land/AutoMovieArchetypeBicycle";
+import { AutoMovieArchetypeBicycle } from "../../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import { ellipsePoints } from "../../object-parts/ellipsePoints";
 import { BICYCLE_REFERENCE } from "../../vehicle-structures/BICYCLE_REFERENCE";
 import { CRANK_OFFSETS } from "../CRANK_OFFSETS";
@@ -15,7 +15,7 @@ import { barSolid } from "../mechanism/barSolid";
 import { boxSolid } from "../mechanism/boxSolid";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
-import { AutoMovieArchetypeDrive as Drive } from "../../../templates/AutoMovieArchetypeDrive";
+import { AutoMovieArchetypeDrive } from "../../../templates/AutoMovieArchetypeDrive";
 import { gripContact } from "../mechanism/gripContact";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
@@ -35,12 +35,12 @@ import { bicycleChain } from "./bicycleChain";
  * Declare a bicycle on its wheels with its front toward `+Z` and its bottom bracket over the
  * origin.
  */
-export function declareBicyclePart(params: Bicycle.IPartParams = {}): IAutoMoviePartAssembly {
-  const { build, drawings, gears = Bicycle.REFERENCE.gears, spokes = 28, ...stated } = params;
-  const form: Bicycle.IBuild = { ...Bicycle.BUILD, ...build };
+export function declareBicyclePart(params: AutoMovieArchetypeBicycle.IPartParams = {}): IAutoMoviePartAssembly {
+  const { build, drawings, gears = AutoMovieArchetypeBicycle.REFERENCE.gears, spokes = 28, ...stated } = params;
+  const form: AutoMovieArchetypeBicycle.IBuild = { ...AutoMovieArchetypeBicycle.BUILD, ...build };
   const { saddle, tubes } = form;
   // The stem is the stock one of 100 mm, a middle one of its maker's eight.
-  const given = sized<Bicycle.Dimension>({ ...BICYCLE_REFERENCE, stem: 0.1 }, stated);
+  const given = sized<AutoMovieArchetypeBicycle.Dimension>({ ...BICYCLE_REFERENCE, stem: 0.1 }, stated);
   const seatTube: PartMeasure = stated.seatTube ?? times(form.seatTube, given.saddleHeight);
   const size: typeof given = { ...given, seatTube };
   const { headAngle, seatAngle, bottomBracket, saddleLength, saddleWidth, forkOffset } = size;
@@ -280,10 +280,10 @@ export function declareBicyclePart(params: Bicycle.IPartParams = {}): IAutoMovie
     ...(chain === undefined ? {} : { fixtures: { chain: chain.fixture } }),
     couplings: [
       // Each pedal stays level as the crank turns.
-      Drive.follow({ id: "leftSpindleFollows", follower: "leftSpindle", leader: "crank" }, -1),
-      Drive.follow({ id: "rightSpindleFollows", follower: "rightSpindle", leader: "crank" }, -1),
+      AutoMovieArchetypeDrive.follow({ id: "leftSpindleFollows", follower: "leftSpindle", leader: "crank" }, -1),
+      AutoMovieArchetypeDrive.follow({ id: "rightSpindleFollows", follower: "rightSpindle", leader: "crank" }, -1),
       ...(chain === undefined ? [] : [
-        Drive.follow({ id: "chainDriveFollows", follower: "chainDrive", leader: "crank" }),
+        AutoMovieArchetypeDrive.follow({ id: "chainDriveFollows", follower: "chainDrive", leader: "crank" }),
       ]),
       ...gears.map((gear, place) => freewheel(gear, place, gears.length)),
     ],
@@ -341,7 +341,7 @@ export function declareBicyclePart(params: Bicycle.IPartParams = {}): IAutoMovie
  * @param place Where the gear stands among all, which a channel selects.
  */
 function freewheel(
-  { chainring, sprocket }: Bicycle.IGear,
+  { chainring, sprocket }: AutoMovieArchetypeBicycle.IGear,
   place: number,
   count: number,
 ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, string> {

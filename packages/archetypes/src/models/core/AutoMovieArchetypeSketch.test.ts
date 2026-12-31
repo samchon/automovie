@@ -5,8 +5,8 @@ import { test } from "vitest";
 import { scaled } from "../../internal/authored-measures/scaled";
 import { assertArchetypeDetail } from "../../internal/test/archetypes/assertArchetypeDetail";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
-import { AutoMovieArchetypeDetail as Detail } from "./AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "./AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeDetail } from "./AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "./AutoMovieArchetypeSketch";
 
 type Dimension = "width" | "height";
 
@@ -23,8 +23,8 @@ function column(width: number, height: number, seed: number): IAutoMovieModelDec
 }
 
 test("lofts an elliptic column with a quarter turn between its stations", () => {
-  const ring = (at: number, scale: number, curve?: Sketch.ISection<Dimension>["curve"]) =>
-    Sketch.section<Dimension>(scaled<Dimension>(at, { dimension: "height" }), [{
+  const ring = (at: number, scale: number, curve?: AutoMovieArchetypeSketch.ISection<Dimension>["curve"]) =>
+    AutoMovieArchetypeSketch.section<Dimension>(scaled<Dimension>(at, { dimension: "height" }), [{
       center: { x: 0, y: 0 },
       radii: {
         x: scaled<Dimension>(scale, { dimension: "width" }),
@@ -32,12 +32,12 @@ test("lofts an elliptic column with a quarter turn between its stations", () => 
       },
       from: 0, to: 360, start: { mark: "east" }, segments: 16,
     }], curve);
-  const form = Sketch.loft([
+  const form = AutoMovieArchetypeSketch.loft([
     ring(-0.5, 0.5, { quarter: "start", segments: 3 }),
     ring(0.5, 0.25),
   ]);
   const model = column(0.4, 1, 29);
-  const high = Detail.apply(model, { detail: "high", drawings: [{ part: "stone", form }] });
+  const high = AutoMovieArchetypeDetail.apply(model, { detail: "high", drawings: [{ part: "stone", form }] });
   assertArchetypeDetail(model, high);
   const geometry = prepareArchetype(high).model.parts[0]!.geometry;
   assert.ok(geometry.type === "mesh");
@@ -53,14 +53,14 @@ test("lofts an unlisted column through symbolic cross sections at two aspect rat
   const ring = (at: number, share: number) => {
     const x = scaled(share, { dimension: "width" } as const);
     const left = scaled(-share, { dimension: "width" } as const);
-    return Sketch.section(scaled(at, { dimension: "height" } as const), [
+    return AutoMovieArchetypeSketch.section(scaled(at, { dimension: "height" } as const), [
       { point: [x, 0] }, { point: [0, x] }, { point: [left, 0] }, { point: [0, left] },
     ]);
   };
-  const form = Sketch.loft([ring(-0.5, 0.5), ring(0, 0.35), ring(0.5, 0.5)]);
+  const form = AutoMovieArchetypeSketch.loft([ring(-0.5, 0.5), ring(0, 0.35), ring(0.5, 0.5)]);
   for (const [width, height, seed] of [[0.4, 1, 29], [0.8, 0.5, 43]] as const) {
     const model = column(width, height, seed);
-    const high = Detail.apply(model, { detail: "high", drawings: [{ part: "stone", form }] });
+    const high = AutoMovieArchetypeDetail.apply(model, { detail: "high", drawings: [{ part: "stone", form }] });
     assertArchetypeDetail(model, high);
     const compiled = prepareArchetype(high);
     const geometry = compiled.model.parts[0]!.geometry;
@@ -76,15 +76,15 @@ test("lofts an unlisted column through symbolic cross sections at two aspect rat
 
 function columnDrawings(): IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.IForm, Dimension>[] {
   return [
-    Sketch.sweep({
+    AutoMovieArchetypeSketch.sweep({
       correspondence: "parameter",
       spine: { points: [{ x: 0, y: -0.5, z: 0 }, { x: 0, y: 0.5, z: 0 }], normal: { x: 1, y: 0, z: 0 } },
       stations: [{ at: 0, section: { type: "polygon", points: [
         { x: -0.4, y: -0.4 }, { x: 0.4, y: -0.4 }, { x: 0, y: 0.4 },
       ] } }],
     }),
-    Sketch.bevel({ width: { dimension: "width" }, depth: 1, height: { dimension: "height" }, inset: 0.1 }),
-    Sketch.mesh({
+    AutoMovieArchetypeSketch.bevel({ width: { dimension: "width" }, depth: 1, height: { dimension: "height" }, inset: 0.1 }),
+    AutoMovieArchetypeSketch.mesh({
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
       indices: [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3], normals: null, uvs: null, skin: null,
     }),
@@ -98,7 +98,7 @@ const HEIGHT = { dimension: "height" } as const;
 function drawn(form: IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.IForm, Dimension>): [number, number, number[][]][] {
   return ([[0.4, 1], [0.8, 0.5]] as const).map(([width, height]) => {
     const model = column(width, height, 5);
-    const { detailed } = assertArchetypeDetail(model, Detail.apply(model, { detail: "high", drawings: [{ part: "stone", form }] }));
+    const { detailed } = assertArchetypeDetail(model, AutoMovieArchetypeDetail.apply(model, { detail: "high", drawings: [{ part: "stone", form }] }));
     const { geometry } = detailed[0]!;
     assert.ok(geometry.type === "mesh");
     const p = Array.from(geometry.mesh.positions);
@@ -109,17 +109,17 @@ const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-9;
 
 test("padded blocks and tubes retain raw expressions and invalid measures for Geometry", () => {
   const block = { width: WIDTH, height: HEIGHT, depth: 0.2, round: 0.04, corner: -0.01 };
-  assert.deepEqual(Sketch.padded<Dimension>(block), { type: "padded", ...block });
+  assert.deepEqual(AutoMovieArchetypeSketch.padded<Dimension>(block), { type: "padded", ...block });
   const tube = {
     start: { x: 0, y: HEIGHT, z: 0 }, radius: 0.01, setback: -0.02,
     runs: [{ toward: { x: 3, y: 0, z: 0 }, length: WIDTH }],
   };
-  assert.deepEqual(Sketch.tube<Dimension>(tube), { type: "tube", ...tube });
+  assert.deepEqual(AutoMovieArchetypeSketch.tube<Dimension>(tube), { type: "tube", ...tube });
 });
 
 test("a padded block has sharp end corners once the inset consumes the corner radius", () => {
   for (const corner of [0.025, 0.03]) {
-    const form = Sketch.padded<Dimension>({ width: WIDTH, height: HEIGHT, depth: 0.2, round: 0.03, corner });
+    const form = AutoMovieArchetypeSketch.padded<Dimension>({ width: WIDTH, height: HEIGHT, depth: 0.2, round: 0.03, corner });
     for (const [width, height, points] of drawn(form))
       for (const end of [-height / 2, height / 2])
         for (const x of [-1, 1])
@@ -130,7 +130,7 @@ test("a padded block has sharp end corners once the inset consumes the corner ra
 });
 
 test("a padded block may lie along X with corners of their own radius", () => {
-  const form = Sketch.padded<Dimension>({ width: HEIGHT, height: WIDTH, depth: 0.2, along: "x", round: 0.02, corner: 0.05 });
+  const form = AutoMovieArchetypeSketch.padded<Dimension>({ width: HEIGHT, height: WIDTH, depth: 0.2, along: "x", round: 0.02, corner: 0.05 });
   for (const [width, height, points] of drawn(form)) {
     const at = (x: number) => points.filter((point) => near(point[0]!, x));
     assert.ok(near(Math.max(...at(height / 2).map(([, y]) => y!)), width / 2 - 0.02));
@@ -146,7 +146,7 @@ test("a padded block may lie along X with corners of their own radius", () => {
 });
 
 test("a padded block fills its size, rounds its edges and rises to its crown", () => {
-  const form = Sketch.padded<Dimension>({ width: WIDTH, height: 0.12, depth: scaled(0.5, WIDTH), round: 0.03, crown: 0.04 });
+  const form = AutoMovieArchetypeSketch.padded<Dimension>({ width: WIDTH, height: 0.12, depth: scaled(0.5, WIDTH), round: 0.03, crown: 0.04 });
   for (const [width, , points] of drawn(form)) {
     const most = (axis: number, level: (y: number) => boolean) =>
       Math.max(...points.filter(([, y]) => level(y!)).map((point) => Math.abs(point[axis]!)));
@@ -160,7 +160,7 @@ test("a padded block fills its size, rounds its edges and rises to its crown", (
 });
 
 test("a tube keeps its radius along straight runs and round a bend", () => {
-  const form = Sketch.tube<Dimension>({
+  const form = AutoMovieArchetypeSketch.tube<Dimension>({
     start: { x: 0, y: scaled(-0.5, HEIGHT), z: 0 }, radius: 0.01, setback: 0.05,
     runs: [{ toward: { x: 0, y: 1, z: 0 }, length: HEIGHT }, { toward: { x: 0.6, y: 0, z: 0.8 }, length: WIDTH }],
   });
@@ -182,5 +182,5 @@ test("a tube keeps its radius along straight runs and round a bend", () => {
 for (const form of columnDrawings())
   test(`${form.type} preserves the column's rigid contract`, () => {
     const model = column(1, 1, 3);
-    assertArchetypeDetail(model, Detail.apply(model, { detail: "high", drawings: [{ part: "stone", form }] }));
+    assertArchetypeDetail(model, AutoMovieArchetypeDetail.apply(model, { detail: "high", drawings: [{ part: "stone", form }] }));
   });

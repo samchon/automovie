@@ -17,7 +17,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { gripOf } from "./gripOf";
@@ -69,8 +69,8 @@ function squeezed(tucked: boolean): IStagedCase {
     goes, things: () => [wall("left wall", half + 0.15), wall("right wall", -half - 0.15)],
     also: () => [
       // Between the walls the right shoulder goes ahead of the left one.
-      seen.past("rightUpperArm", "leftUpperArm", AXES.ahead, ["goes/land5", "goes/land9"], { least: limbs.leg(0.323) }),
-      ...(tucked ? SIDES.flatMap((side) => propAct.steadies(`${side} hand tucks`, side, at(STAGE_START.id, 0.1), propAct.worked(chest(side)), 0.6, goes.ends)) : SIDES.map((side) => seen.past(onPart("a"), `${side}Palm`, AXES.up, ["goes/land3", "goes/land9"], { least: 0 }))),
+      bodySeen.past("rightUpperArm", "leftUpperArm", AXES.ahead, ["goes/land5", "goes/land9"], { least: limbs.leg(0.323) }),
+      ...(tucked ? SIDES.flatMap((side) => propAct.steadies(`${side} hand tucks`, side, at(STAGE_START.id, 0.1), propAct.worked(chest(side)), 0.6, goes.ends)) : SIDES.map((side) => bodySeen.past(onPart("a"), `${side}Palm`, AXES.up, ["goes/land3", "goes/land9"], { least: 0 }))),
     ],
   });
 }
@@ -121,10 +121,10 @@ function perched(name: string, { meets, ahead = 0.02, aside = 0, leans, crosses,
     ],
     beside: () => [inHand.lying(partModel("ledge", AutoMovieArchetypeWall.part({ kind: "low", height: LEDGE, length: 2, thickness: 0.3, mass: 600 })), { at: { x: 0, y: 0, z: -0.3 }, fixed: true })],
     also: [
-      seen.past("seat", worldAt({ x: 0, y: LEDGE, z: 0 }), AXES.up, ["set/contact", "set/rise"], { least: -0.03, most: 0.03 }),
-      ...meets.map(([end, on]) => seen.apart(end, on, ["set/rested", "set/rise"], { most: 0.04 })),
+      bodySeen.past("seat", worldAt({ x: 0, y: LEDGE, z: 0 }), AXES.up, ["set/contact", "set/rise"], { least: -0.03, most: 0.03 }),
+      ...meets.map(([end, on]) => bodySeen.apart(end, on, ["set/rested", "set/rise"], { most: 0.04 })),
       ...(leans === undefined ? [] : [leaning(...leans)]),
-      ...(crosses === undefined ? [] : [seen.past(`${crosses}Heel`, `${otherOf(crosses)}Heel`, AXES.left, ["set/rested", "set/rise"], far === 1 ? { least: limbs.metre(0.02) } : { most: limbs.metre(-0.02) })]),
+      ...(crosses === undefined ? [] : [bodySeen.past(`${crosses}Heel`, `${otherOf(crosses)}Heel`, AXES.left, ["set/rested", "set/rise"], far === 1 ? { least: limbs.metre(0.02) } : { most: limbs.metre(-0.02) })]),
     ],
   });
 }
@@ -157,8 +157,8 @@ function propped(foot: AutoMovieBodySide, bends: boolean): IStagedCase {
     balanced: ALWAYS,
     beside: () => [inHand.lying(partModel("step", AutoMovieArchetypePlyoBox.part({ height: BOX, width: 0.7, depth: 0.55, massKg: 19 })), { at: { x: 0, y: 0, z: 0.5 }, fixed: true })],
     also: [
-      seen.past(`${foot}Sole`, onPart("step", "top"), AXES.up, ["set/placed", "set/relax"], { least: -0.02, most: 0.02 }),
-      bends ? seen.apart(`${foot}Forearm`, `${foot}ThighFront`, ["set/rest", "set/relax"], { most: limbs.leg(0.053) }) : seen.past("chest", onPart("a"), AXES.ahead, ["set/rest", "set/relax"], { most: limbs.leg(0.086) }),
+      bodySeen.past(`${foot}Sole`, onPart("step", "top"), AXES.up, ["set/placed", "set/relax"], { least: -0.02, most: 0.02 }),
+      bends ? bodySeen.apart(`${foot}Forearm`, `${foot}ThighFront`, ["set/rest", "set/relax"], { most: limbs.leg(0.053) }) : bodySeen.past("chest", onPart("a"), AXES.ahead, ["set/rest", "set/relax"], { most: limbs.leg(0.086) }),
     ],
   });
 }

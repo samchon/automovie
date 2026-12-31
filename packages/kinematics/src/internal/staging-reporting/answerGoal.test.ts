@@ -2,7 +2,7 @@ import type { IAutoMovieResolvedMass, IAutoMovieStagingLoad } from "@automovie/i
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieKinematicsBaseChecking as Checking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
 import { createContext } from "../motion-measuring/createContext";
@@ -109,7 +109,7 @@ test("an earlier full turn changes a point verdict at the same final pose and ra
   const masses: readonly IAutoMovieResolvedMass[] = [{
     phase: 0, bodies: Int32Array.of(0), interval: motion.interval, mass: 1, load: null, centre: motion.curves[0]!,
   }];
-  let last: Checking.ILast | null = null;
+  let last: AutoMovieKinematicsBaseChecking.ILast | null = null;
   for (const spin of [true, false, true]) {
     // Both paths rest at 360 degrees from one second on.
     const curves = motion.curves.map((curve, number) => number === index ? {
@@ -117,12 +117,12 @@ test("an earlier full turn changes a point verdict at the same final pose and ra
       coefficients: Float64Array.of(...(spin ? [0, 0, 1080, -720] : [360, 0, 0, 0]), 360, 0, 0, 0),
     } : curve);
     const played = { ...basis, motion: { ...motion, curves } };
-    const props: Checking.IProps = {
+    const props: AutoMovieKinematicsBaseChecking.IProps = {
       staging, schedule, reads, masses, interval: motion.interval,
       pieces: viewPieces(staging, played.motion), last: null, wanted: [], clearances: [],
     };
-    const checked: Checking.IChecked = acceptStaged(Checking.check({ ...props, last }));
-    assert.deepEqual(checked, acceptStaged(Checking.check(props)));
+    const checked: AutoMovieKinematicsBaseChecking.IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...props, last }));
+    assert.deepEqual(checked, acceptStaged(AutoMovieKinematicsBaseChecking.check(props)));
     const misses = checked.violations.filter(({ statement }) => statement === basis.numberOf("aim"));
     assert.deepEqual(misses.map(({ interval, worst, remains }) => ({ interval, worst, remains })), spin ? [] : [{
       interval: { start: 2, end: 2 }, worst: 2, remains: { unit: "deg", value: -180 },

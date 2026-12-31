@@ -1,4 +1,4 @@
-import { createLimbWalker as build } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieRig } from "@automovie/interface";
 
 /**
@@ -6,5 +6,5 @@ import type { IAutoMovieRig } from "@automovie/interface";
  * Their root is on the floor. The ankles stand 0.1 m above it at rest.
  */
 export function createLimbWalker(layout: "flat" | "marked"): IAutoMovieRig {
-  return build(layout);
+  return testInputs.createLimbWalker(layout);
 }

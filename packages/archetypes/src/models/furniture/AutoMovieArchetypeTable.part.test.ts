@@ -6,15 +6,15 @@ import { openPartFixture } from "../../internal/test/archetypes/openPartFixture"
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeTable as Table } from "./AutoMovieArchetypeTable";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeTable } from "./AutoMovieArchetypeTable";
 
 const INCH = 0.0254;
 const EDGES = ["back", "face", "left", "perchEdge", "right", "stack", "top"];
 const GRIPS = ["frontLeftGrip", "frontRightGrip", "rearLeftGrip", "rearRightGrip"];
 
 test("stands a dining table on its legs with every edge and grip", (): void =>
-  readPart(Table.part(), (table) => {
+  readPart(AutoMovieArchetypeTable.part(), (table) => {
     const height = 29 * INCH;
     table.spans([-0.6, 0, -0.4], [0.6, height, 0.4]);
     assert.ok(Math.abs(table.weigh().mass - 34) <= 1e-9);
@@ -37,7 +37,7 @@ test("stands a dining table on its legs with every edge and grip", (): void =>
 
 test("stands every named table on the floor at its height and mass", (): void => {
   const fixture: IPartFixture = openPartFixture(
-    Object.fromEntries(Table.KINDS.map((kind) => [kind, Table.part({ kind })])),
+    Object.fromEntries(AutoMovieArchetypeTable.KINDS.map((kind) => [kind, AutoMovieArchetypeTable.part({ kind })])),
   );
   try {
     for (const [kind, height, mass] of [
@@ -67,7 +67,7 @@ test("stands every named table on the floor at its height and mass", (): void =>
 test("rejects a size from another table catalogue", () => {
   for (const [kind, size] of [["dining", "length30"], ["serviceCounter", "height19"]] as const) {
     assert.throws(
-      () => readPart(Table.part({ kind, size }), (table) => void table.weigh()),
+      () => readPart(AutoMovieArchetypeTable.part({ kind, size }), (table) => void table.weigh()),
       (error: unknown) => error instanceof Error && Array.isArray(error.cause) &&
         error.cause.some((finding) =>
           finding.reason === "Unknown option on size" && finding.value === size),
@@ -76,16 +76,16 @@ test("rejects a size from another table catalogue", () => {
 });
 
 test("takes the listed length of a counter and the listed height of a pupil desk", (): void => {
-  readPart(Table.part({ kind: "serviceCounter", size: "length50" }), (counter) =>
+  readPart(AutoMovieArchetypeTable.part({ kind: "serviceCounter", size: "length50" }), (counter) =>
     counter.spans([-25 * INCH, 0, -15 * INCH], [25 * INCH, 36 * INCH, 15 * INCH]),
   );
-  readPart(Table.part({ kind: "pupilDesk", size: "height19" }), (desk) =>
+  readPart(AutoMovieArchetypeTable.part({ kind: "pupilDesk", size: "height19" }), (desk) =>
     desk.spans([-12 * INCH, 0, -9 * INCH], [12 * INCH, 19 * INCH, 9 * INCH]),
   );
 });
 
 test("lifts an altar by the ledges past its pedestals", (): void =>
-  readPart(Table.part({ kind: "altar" }), (altar) => {
+  readPart(AutoMovieArchetypeTable.part({ kind: "altar" }), (altar) => {
     altar.stands(
       "frontLeftGrip",
       [36 * INCH - 0.1, 40 * INCH - 0.02, 15 * INCH - 0.03],
@@ -96,7 +96,7 @@ test("lifts an altar by the ledges past its pedestals", (): void =>
 
 test("builds a table without a name from its parts", (): void =>
   readPart(
-    Table.part({
+    AutoMovieArchetypeTable.part({
       form: { name: "refectory table", support: "pedestals" },
       height: 0.75,
       length: 2.4,
@@ -112,7 +112,7 @@ test("builds a table without a name from its parts", (): void =>
 
 test("binds the length of a table to a size of its use", (): void => {
   const source = { type: "estimate", reason: "a hall of the test" } as const;
-  const long = A.use(Table.part({ length: { dimension: "span" } }), {
+  const long = AutoMovieArchetypePart.use(AutoMovieArchetypeTable.part({ length: { dimension: "span" } }), {
     draw: {
       family: "hall",
       units: { span: "m" },
@@ -127,7 +127,7 @@ test("binds the length of a table to a size of its use", (): void => {
 
 test("refuses a table whose length is bound to an angle", () => {
   const source = { type: "estimate", reason: "angle of a folding panel" } as const;
-  const wrong = A.use(Table.part({ length: { dimension: "span" } }), {
+  const wrong = AutoMovieArchetypePart.use(AutoMovieArchetypeTable.part({ length: { dimension: "span" } }), {
     draw: {
       family: "hall",
       units: { span: "degrees" },
@@ -138,4 +138,4 @@ test("refuses a table whose length is bound to an angle", () => {
 });
 
 test("refuses a pedestal narrower than its two boards", (): void =>
-  refusePart(Table.part({ kind: "altar", pedestalWidth: 0.04 }), /positive/));
+  refusePart(AutoMovieArchetypeTable.part({ kind: "altar", pedestalWidth: 0.04 }), /positive/));

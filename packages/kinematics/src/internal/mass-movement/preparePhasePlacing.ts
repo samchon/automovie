@@ -1,8 +1,8 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryRotationOperations as Rotation,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
@@ -14,7 +14,7 @@ import type {
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieStagingVelocity,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
@@ -33,7 +33,7 @@ import { takeRelationSide } from "./takeRelationSide";
 type Speed = Required<IAutoMovieStagingVelocity>;
 type Sweep = AutoMovieKinematicsTreeSweep.ISweep;
 
-const ZERO: Vector = { x: 0, y: 0, z: 0 };
+const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /**
  * Share sweeps at prepared knots on the same side of a phase.
@@ -249,7 +249,7 @@ export function preparePhasePlacing(
       body,
       second,
       side,
-      Rigid.prepareCompose(placed.value[0]!.at)(start.place),
+      AutoMovieGeometryRigidTransform.prepareCompose(placed.value[0]!.at)(start.place),
       start.values,
       effectiveSpeeds ? { linear: ZERO, angular: ZERO } : null,
       effectiveSpeeds ? new Float64Array(start.values.length) : null,
@@ -360,8 +360,8 @@ export function preparePhasePlacing(
         if (own.holder < 0) {
           const fv: Float64Array = frameValuesScratch;
           const fc: Float64Array | null = effectiveSpeeds ? frameChangeScratch : null;
-          Cubic.readStagedCurve(own.place, second, side, fv, fc, 0);
-          Cubic.readStagedCurve(own.attitude, second, side, fv, fc, 3);
+          AutoMovieGeometryCubicPieceOperations.readStagedCurve(own.place, second, side, fv, fc, 0);
+          AutoMovieGeometryCubicPieceOperations.readStagedCurve(own.attitude, second, side, fv, fc, 3);
           const rx: number = fv[3]!;
           const ry: number = fv[4]!;
           const rz: number = fv[5]!;
@@ -379,7 +379,7 @@ export function preparePhasePlacing(
             const ty: number = fc[4]!;
             const tz: number = fc[5]!;
             const negW: number = -fc[6]!;
-            const scale: number = (2 * Rotation.RAD2DEG) / (size * size);
+            const scale: number = (2 * AutoMovieGeometryRotationOperations.RAD2DEG) / (size * size);
             velocity = {
               linear: { x: fc[0]!, y: fc[1]!, z: fc[2]! },
               angular: {
@@ -429,7 +429,7 @@ export function preparePhasePlacing(
               break;
             }
             const link = readLinkFrame(holderResult.value.frames, held.value.link);
-            root = Rigid.prepareCompose(link)(place);
+            root = AutoMovieGeometryRigidTransform.prepareCompose(link)(place);
             if (speed)
               velocity = carriedSpeed(link, place.position, speed,
                 readLinkSpeed(holderResult.value.velocities, held.value.link));
@@ -498,31 +498,31 @@ function readSpeed(
   rotation: IAutoMovieRigidTransform["rotation"],
   size: number,
 ): Speed {
-  const turn: Vector = { x: change[3]!, y: change[4]!, z: change[5]! };
-  const twice: Vector = V.subtract(
-    V.addScaled(V.scale(turn, rotation.w), rotation, -change[6]!),
-    V.cross(turn, rotation),
+  const turn: IAutoMovieVector3 = { x: change[3]!, y: change[4]!, z: change[5]! };
+  const twice: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+    AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.scale(turn, rotation.w), rotation, -change[6]!),
+    AutoMovieGeometryVector3.cross(turn, rotation),
   );
   return {
     linear: { x: change[0]!, y: change[1]!, z: change[2]! },
-    angular: V.scale(twice, (2 * Rotation.RAD2DEG) / (size * size)),
+    angular: AutoMovieGeometryVector3.scale(twice, (2 * AutoMovieGeometryRotationOperations.RAD2DEG) / (size * size)),
   };
 }
 
 function carriedSpeed(
   link: IAutoMovieRigidTransform,
-  position: Vector,
+  position: IAutoMovieVector3,
   speed: Speed,
   lead: Speed,
 ): Speed {
-  const direct = Rigid.prepareDirection(link);
+  const direct = AutoMovieGeometryRigidTransform.prepareDirection(link);
   const arm = direct(position);
   return {
-    linear: V.add(
-      V.addScaled(lead.linear, V.cross(lead.angular, arm), 1 / Rotation.RAD2DEG),
+    linear: AutoMovieGeometryVector3.add(
+      AutoMovieGeometryVector3.addScaled(lead.linear, AutoMovieGeometryVector3.cross(lead.angular, arm), 1 / AutoMovieGeometryRotationOperations.RAD2DEG),
       direct(speed.linear),
     ),
-    angular: V.add(lead.angular, direct(speed.angular)),
+    angular: AutoMovieGeometryVector3.add(lead.angular, direct(speed.angular)),
   };
 }
 

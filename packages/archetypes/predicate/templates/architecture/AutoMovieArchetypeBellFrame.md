@@ -1,0 +1,7 @@
+# src/templates/architecture/AutoMovieArchetypeBellFrame.ts#AutoMovieArchetypeBellFrame.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/AutoMovieArchetypeBellFrame/declareBellFramePart.ts#declareBellFramePart`, which composes public primitives only. The timber frame is declared by `AutoMovieArchetypeBlock.part`, the bell by `AutoMovieArchetypeTurned.cone`, joined with `AutoMovieArchetypePart.fixed`, and the step, bell, clapper and lip contacts are built with `AutoMovieArchetypeContact` and `AutoMovieArchetypeLocalFrame` projections. The hanging bell is a `Turned.cone` with the valid `apex` mount, and the clapper contact faces `-Y` to match its port. Authored measures, symbolic expressions and invalid values pass straight to those declarations without local solving, fitting, tolerance, randomness or repair. The geometry, mass and compiler owners evaluate the emitted part declaration, joins and exports. `src/templates/architecture/AutoMovieArchetypeBellFrame.test.ts` covers structural capabilities, symbolic preservation, faulty value preservation and mirrored use; execution and independent review remain unverified here.
+
+- satisfied: true

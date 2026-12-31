@@ -111,7 +111,8 @@ export function prepareRoomScene(
               ) {
                 return false;
               }
-              const classify = (query ??= createMeshWindingQuery(mesh, true));
+              query ??= createMeshWindingQuery(mesh, true);
+              const classify = query;
               const cls = classify([lx, ly, lz]);
               return cls.inside || cls.surface;
             },

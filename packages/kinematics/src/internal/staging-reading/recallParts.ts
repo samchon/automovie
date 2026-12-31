@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
@@ -20,7 +20,7 @@ export function recallParts(
   const { entries, numbered } = reading;
   if (entries.every(({ node }): boolean => node.type !== "relation" || node.except === undefined)) return;
   const listed: readonly IReadingEntry[] = [...entries];
-  const quiet: IReading = { ...reading, report: Reading.openReport() };
+  const quiet: IReading = { ...reading, report: AutoMovieGeometryRigReadingOperations.openReport() };
   entries.length = 0;
   numbered.length = 0;
   for (const entry of listed) {

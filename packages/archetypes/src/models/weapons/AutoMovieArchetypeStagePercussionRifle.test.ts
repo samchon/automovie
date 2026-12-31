@@ -8,7 +8,7 @@ import { STAGE_PERCUSSION_RIFLE_PROFILE } from "../../internal/stage-prop-geomet
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeStagePercussionRifle } from "./AutoMovieArchetypeStagePercussionRifle";
 
 const compiler = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024 });
@@ -16,7 +16,7 @@ afterAll(() => compiler.close());
 
 const PART = AutoMovieArchetypeStagePercussionRifle.part();
 const GUN = requireArchetypeFixture(
-  compiler.model.compile(A.model("percussion-rifle", A.use(PART))),
+  compiler.model.compile(AutoMovieArchetypePart.model("percussion-rifle", AutoMovieArchetypePart.use(PART))),
 );
 const READER = requireArchetypeFixture(
   compiler.model.prepare(GUN, { tables: ["extent"], sites: [] }),

@@ -15,6 +15,7 @@ export function environmentShape(
   entryId: string, partId: string, index: number, parent: IAutoMovieRigidTransform,
   shape: IAutoMoviePhysicalShape, anchored: boolean, material: AutoMovieModelMaterial | null,
   substances?: Readonly<Record<string, IAutoMovieModelSubstance>>,
+  measure: ReturnType<typeof preparePhysicalShapeBoundsFromFrame> = preparePhysicalShapeBoundsFromFrame(shape),
 ): IAutoMovieEnvironmentCollisionShape {
   const frame: IAutoMovieRigidTransform = prepareCompose(parent)(shape.transform);
   return {
@@ -24,7 +25,7 @@ export function environmentShape(
     anchored,
     material: material === null ? null : materialRecord(material, substances),
     frame,
-    bounds: preparePhysicalShapeBoundsFromFrame(shape)(frame.position, frame.rotation),
+    bounds: measure(frame.position, frame.rotation),
     geometry: shape.kind === "box"
       ? { kind: "box", halfExtents: shape.halfExtents }
       : shape.kind === "sphere"

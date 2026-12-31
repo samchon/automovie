@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCue } from "../../models/sport/equipment/AutoMovieArchetypeCue";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -35,22 +35,22 @@ export function declareCuePart(
     ...CUE_REFERENCE,
     ...input,
   };
-  const butt: Measure = M.times(
+  const butt: Measure = MEASURE.times(
     0.5,
     input.butt ?? CUE_BUTTS[input.buttSize ?? "standard"].butt,
   );
-  const tip: Measure = M.times(0.5, input.tip ?? CUE_SHAFTS[input.shaft ?? "13mm"].tip);
-  const neck: Measure = M.times(0.5, joint);
-  const bolt: Measure = M.times(0.5, pin);
+  const tip: Measure = MEASURE.times(0.5, input.tip ?? CUE_SHAFTS[input.shaft ?? "13mm"].tip);
+  const neck: Measure = MEASURE.times(0.5, joint);
+  const bolt: Measure = MEASURE.times(0.5, pin);
   /** Where the leather, the ferrule and the thin end of the shaft begin. */
-  const leatherAt: Measure = M.less(M.less(length, buttLength), leather);
-  const ferruleAt: Measure = M.less(leatherAt, ferrule);
-  const thinAt: Measure = M.less(ferruleAt, taper);
-  const shaftSpan: Measure = M.less(ferruleAt, collar);
+  const leatherAt: Measure = MEASURE.less(MEASURE.less(length, buttLength), leather);
+  const ferruleAt: Measure = MEASURE.less(leatherAt, ferrule);
+  const thinAt: Measure = MEASURE.less(ferruleAt, taper);
+  const shaftSpan: Measure = MEASURE.less(ferruleAt, collar);
   /** How much of the shaft's taper is left at its middle, from 1 at the joint. */
-  const left: Measure = M.most(
+  const left: Measure = MEASURE.most(
     0,
-    M.less(1, M.over(M.times(0.5, shaftSpan), M.less(thinAt, collar))),
+    MEASURE.less(1, MEASURE.over(MEASURE.times(0.5, shaftSpan), MEASURE.less(thinAt, collar))),
   );
   const whole: Measure | undefined =
     input.massKg ?? (piece === "whole" ? bandMiddle(CUE_BANDS.mass!) : undefined);
@@ -93,7 +93,7 @@ export function declareCuePart(
       type: "tube",
       stations: [
         { y: 0, outer: neck },
-        { y: M.less(thinAt, collar), outer: tip },
+        { y: MEASURE.less(thinAt, collar), outer: tip },
         { y: shaftSpan, outer: tip },
       ],
     },
@@ -111,7 +111,7 @@ export function declareCuePart(
     surface: { type: "span", length: span, radius },
     holds: { turnX: { type: "open" } },
   });
-  const grip: Measure = M.less(buttLength, collar);
+  const grip: Measure = MEASURE.less(buttLength, collar);
   return declareStandingBodies({
     base: "cue",
     bodies: {
@@ -122,7 +122,7 @@ export function declareCuePart(
                 ...takesRest(
                   turned(
                     "butt",
-                    M.times(-1, buttLength),
+                    MEASURE.times(-1, buttLength),
                     roundRod(grip, butt, neck),
                     "wood",
                     maple,
@@ -131,7 +131,7 @@ export function declareCuePart(
                 ),
                 ...turned(
                   "buttCollar",
-                  M.times(-1, collar),
+                  MEASURE.times(-1, collar),
                   roundRod(collar, neck),
                   "steel",
                   steel,
@@ -174,21 +174,21 @@ export function declareCuePart(
           ...(piece !== "shaft"
             ? {
                 buttGrip: bar(
-                  M.times(-0.5, M.plus(buttLength, collar)),
+                  MEASURE.times(-0.5, MEASURE.plus(buttLength, collar)),
                   grip,
-                  M.times(0.5, M.plus(butt, neck)),
+                  MEASURE.times(0.5, MEASURE.plus(butt, neck)),
                 ),
               }
             : {}),
           ...(piece !== "butt"
             ? {
                 shaftGrip: bar(
-                  M.times(0.5, M.plus(collar, ferruleAt)),
+                  MEASURE.times(0.5, MEASURE.plus(collar, ferruleAt)),
                   shaftSpan,
-                  M.plus(tip, M.times(M.less(neck, tip), left)),
+                  MEASURE.plus(tip, MEASURE.times(MEASURE.less(neck, tip), left)),
                 ),
                 tip: {
-                  at: [M.less(length, buttLength), butt, 0],
+                  at: [MEASURE.less(length, buttLength), butt, 0],
                   turn: PART_FRAMES.Y_TO_POS_X,
                   surface: { type: "round", radius: tip },
                 } satisfies IStandingBodies.ISite,

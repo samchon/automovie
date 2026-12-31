@@ -6,10 +6,10 @@ import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPa
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
-import { AutoMovieArchetypeSquid as Squid } from "./AutoMovieArchetypeSquid";
+import { AutoMovieArchetypeSquid } from "./AutoMovieArchetypeSquid";
 
 test("spreads the two fins across the stated span and raises both edges together", () => {
-  const fixture = openPartFixture({ squid: Squid.part({ finSpan: 0.18, mantleLength: 0.4 }) });
+  const fixture = openPartFixture({ squid: AutoMovieArchetypeSquid.part({ finSpan: 0.18, mantleLength: 0.4 }) });
   try {
     const { min, max } = fixture.extent("squid");
     assert.ok(Math.abs(min.x + 0.09) < 1e-6 && Math.abs(max.x - 0.09) < 1e-6,
@@ -29,7 +29,7 @@ test("spreads the two fins across the stated span and raises both edges together
 
 test("publishes a mirror only for an arm layout without an unmatched arm off centre", () => {
   for (const arms of [1, 3, 5, 6, 7, 8, 9, 10]) {
-    const squid = Squid.part({ arms });
+    const squid = AutoMovieArchetypeSquid.part({ arms });
     const fixture = openPartFixture({ squid });
     try {
       const arm = "arm" + arms;
@@ -47,7 +47,7 @@ test("publishes a mirror only for an arm layout without an unmatched arm off cen
 });
 
 test("Squid selects a detailed mantle without changing physical parts", () => {
-  const squid = Squid.part({ mantleDiameter: 0.07, finBeat: 45 });
+  const squid = AutoMovieArchetypeSquid.part({ mantleDiameter: 0.07, finBeat: 45 });
   assertPartDualDetail({ squid });
   assertPartDetail(squid, {
     ports: ["base"],

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigRelation,
@@ -36,7 +36,7 @@ export function findRigRules(
       if (relation.type === "covered") return [];
       const { gap, type } = relation;
       const tolerance: number = relation.type === "apart"
-        ? relation.tolerance ?? Reading.PLACEMENT_ACCURACY
+        ? relation.tolerance ?? AutoMovieGeometryRigReadingOperations.PLACEMENT_ACCURACY
         : relation.tolerance;
       const [a, b] = relation.type === "apart"
         ? [relation.a, relation.b]

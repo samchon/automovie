@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeMattress as Mattress } from "../../../models/furniture/AutoMovieArchetypeMattress";
+import { AutoMovieArchetypeMattress } from "../../../models/furniture/AutoMovieArchetypeMattress";
 import { MATTRESS_SIZES } from "../../bed-geometry/MATTRESS_SIZES";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { blockSolid } from "../mechanism/blockSolid";
@@ -24,10 +24,10 @@ const INSET = { side: 0.25, end: 0.05 } as const;
 const HAND: number = 0.1;
 
 /** Declare a loose mattress on the floor, whose foot section turns up where a lift is stated. */
-export function declareMattressPart(params: Mattress.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareMattressPart(params: AutoMovieArchetypeMattress.IPartParams = {}): IAutoMoviePartAssembly {
   const { size: name, footLift } = params;
-  const { thickness } = Mattress.REFERENCE;
-  const size = sized<Exclude<Mattress.Dimension, "mass">>(
+  const { thickness } = AutoMovieArchetypeMattress.REFERENCE;
+  const size = sized<Exclude<AutoMovieArchetypeMattress.Dimension, "mass">>(
     { ...MATTRESS_SIZES[name ?? "single"].figures, thickness },
     { width: params.width, length: params.length, thickness: params.thickness },
   );
@@ -47,7 +47,7 @@ export function declareMattressPart(params: Mattress.IPartParams = {}): IAutoMov
 
 function buildMattress(
   size: Readonly<Record<"width" | "length" | "thickness", PartMeasure>>,
-  { squeeze, mass, drawings }: Mattress.IPartParams,
+  { squeeze, mass, drawings }: AutoMovieArchetypeMattress.IPartParams,
   limit?: PartMeasure,
 ): IAutoMoviePartAssembly {
   const x: PartMeasure = times(0.5, size.width);
@@ -91,7 +91,7 @@ function buildMattress(
       ["leftSide", "rightSide"],
       ...(limit === undefined ? [] : [["frontLeftGrip", "frontRightGrip"] as const]),
     ],
-    totalKg: mass ?? Mattress.REFERENCE.mass,
+    totalKg: mass ?? AutoMovieArchetypeMattress.REFERENCE.mass,
     drawings,
   });
 }

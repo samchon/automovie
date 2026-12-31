@@ -3,17 +3,27 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { comparePieces } from "../internal/parting/comparePieces";
 import { partBody } from "../internal/parting/partBody";
 
 /** Tell how the pieces of a body move at the second at which it comes apart. */
 export namespace AutoMoviePhysicsBodyParting {
   /** What is asked. All of it is in the axes of the world. */
-  export interface IProps {
+  export interface IProps extends IComparison {
     /** The body just before. */
     readonly whole: IWhole;
 
     /** What becomes of it. */
     readonly pieces: readonly IPiece[];
+  }
+
+  /** What is compared. All of it is in the axes of the world. */
+  export interface IComparison {
+    /** The body just before. */
+    readonly whole: IMass;
+
+    /** What becomes of it. */
+    readonly pieces: readonly IMass[];
 
     /**
      * Relative tolerance for comparing the pieces' mass, centre, and inertia
@@ -101,5 +111,17 @@ export namespace AutoMoviePhysicsBodyParting {
     props: IProps,
   ): IAutoMovieStagingResult<IParted, IParted> {
     return partBody(props);
+  }
+
+  /**
+   * Compare the pieces of a body with the whole, without the movement of either.
+   *
+   * It tells what `part` tells of their masses, centres and inertias, for a caller that knows how
+   * the pieces go on.
+   *
+   * @returns Kilograms of the body that no piece has. Below 0 the pieces have more.
+   */
+  export function compare(props: IComparison): IAutoMovieStagingResult<number, number> {
+    return comparePieces(props, "AutoMoviePhysicsBodyParting.compare");
   }
 }

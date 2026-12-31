@@ -10,7 +10,7 @@ import { cutFree } from "./cutFree";
 import { cutLegShares } from "./cutLegShares";
 import { cutLegs } from "./cutLegs";
 import { cutLength } from "./cutLength";
-import { cutStation } from "./cutStation";
+import { prepareCutStation } from "./prepareCutStation";
 
 /** @param corners Receives each vertex at a corner of the piece's drawn outline. */
 export function cutRing(
@@ -48,6 +48,7 @@ export function cutRing(
     const stops: number[] = [...stations.keys()].sort(
       (a: number, b: number): number => a - b,
     );
+    const at: (distance: number) => IAutoMovieVector2 = prepareCutStation(edge.points);
     let skip: number = 0;
     for (const [i, t] of stops.entries()) {
       if (t < skip) continue;
@@ -55,9 +56,7 @@ export function cutRing(
       station.index =
         t === 1 && ring.length && runs.size === 1 ? start : flat.length;
       if (t === 1) continue;
-      const p: IAutoMovieVector2 = t === 0
-        ? edge.points[0]!
-        : cutStation(edge.points, t * length);
+      const p: IAutoMovieVector2 = at(t * length);
       append(p, run.panel);
       if (
         t === 0 ||
@@ -73,7 +72,8 @@ export function cutRing(
         const shares: number[] = cutLegShares(legs, lines, near, spacing);
         const [first, second] = legs.map(({ points }) => {
           const reach: number = cutLength(points);
-          return shares.map((share) => cutStation(points, share * reach));
+          const along: (distance: number) => IAutoMovieVector2 = prepareCutStation(points);
+          return shares.map((share) => along(share * reach));
         }) as [IAutoMovieVector2[], IAutoMovieVector2[]];
         const a: { index: number }[] = [station];
         const b: { index: number }[] = [stations.get(skip)!];

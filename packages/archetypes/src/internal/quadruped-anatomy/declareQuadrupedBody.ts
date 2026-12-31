@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { scaled } from "../authored-measures/scaled";
 import type { ILeggedContact } from "../entity-rigs/ILeggedContact";
 import type { IDeclareQuadrupedBodyProps } from "./IDeclareQuadrupedBodyProps";
@@ -48,9 +48,9 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
   } {
   const { body, withers, section, ears } = props;
   const { croup } = body;
-  const ofHeight = (share: Value): Value => M.times(share, withers);
+  const ofHeight = (share: Value): Value => MEASURE.times(share, withers);
   /** The same measure the other way along its axis. */
-  const opposite = (value: Value): Value => M.times(-1, value);
+  const opposite = (value: Value): Value => MEASURE.times(-1, value);
   const back: Value = ofHeight(body.back);
   const { trunk, track } = declareQuadrupedFrame(props);
   /** From the middle of the trunk to either end of its axis. */
@@ -337,15 +337,15 @@ function reach(
     ? {
         ...from,
         axes: "model",
-        turn: { x: M.less(90, bar.pitch) },
+        turn: { x: MEASURE.less(90, bar.pitch) },
         reach: { y: step(measureQuadruped(bar.length, scale)) },
       }
     : {
         ...from,
         axes: "model",
         reach: {
-          y: step(M.times(bar.rise, scale)),
-          z: step(M.times(bar.ahead, scale)),
+          y: step(MEASURE.times(bar.rise, scale)),
+          z: step(MEASURE.times(bar.ahead, scale)),
         },
       };
 }

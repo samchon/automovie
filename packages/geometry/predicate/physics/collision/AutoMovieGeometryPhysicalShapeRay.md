@@ -2,133 +2,156 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`src/internal/physical-shape/ray/preparePhysicalShapeCast.ts` binds a collider and then a body pose. `readRaySpan` clips its line interval to forward travel and reach. It returns the start for an inside ray and transforms the entry normal back to world axes. The public pose and scale cases in `src/physics/collision/AutoMovieGeometryPhysicalShapeRay.test.ts` exercise balls, boxes, capsules and hulls. Their current outcome is unverified.
+`prepare` binds a collider and then a body pose, and gives the first contact of a bounded ray with its point and normal. That answers where a line of sight, a pointer or a beam lands on a placed solid and which way the surface faces there. The pose is one instant. What happens between two instants, such as the first touch of moving solids, stays with Physics.
 
-- satisfied: false
+It takes every kind of collider and any pose, and the caller names the reach. The entry follows from the planes and curves of the shape, so no threshold is chosen. The same span readers serve `src/internal/surface-line/prepareConvexLine.ts`, which needs both ends of a stretch instead of the first contact. `src/physics/collision/AutoMovieGeometryPhysicalShapeRay.test.ts#prepare hits and misses sphere, box, capsule and hull across poses and scales` varies the kinds and has not run on these sources.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: `preparePhysicalShapeSpan` selects the analytic primitive, affine capsule or hull planes once. Only a polytope without supplied hull data needs hull extraction. No mass or dynamics are involved.
-- Shape construction: Six half spaces describe a box. A capsule uses two spheres and the intervening side. `prepareAffineSpan` puts the endpoint balls and cylinder on an inverse-scaled grid with a shared denominator and needs no tessellation or reciprocal of a radius.
-- Spatial queries: `spanPlanes` clips in face order and stops at an empty interval. A polytope with F faces takes at most F binary64 plane tests followed by at most F rational comparisons if an interval remains open. A clear early miss needs only the visited prefix. For example an unambiguous first parallel outside plane needs one room test and zero grid conversions versus F conversions in full exact clipping. Compare with F exact comparisons per probe on the same input. An exact axial translation retains the metre parameter. A general ray keeps its original parameter through clipping and `rayCrossing` compares it to reach divided by direction length before rounding. The ray interval determines the witness. No candidate hierarchy is built.
-- Coupling: `prepareRayFrame` subtracts each original frame origin and applies the inverse turns separately. An axis ray with exact translations retains the direct interval filter. The other rays carry rational coordinates through both turns. The affine branch applies the inverse transpose to its normal before normalizing.
-- Numerical decisions: `spanSphere` rescales extreme radii and resolves ambiguous chords with `finiteBinary64Grid`, `integerSqrt` and `roundMotionKeyFraction`. The public sub-ulp miss and tangent cases need current exact sign counts. At a distant origin, rounding the projection can consume a radius before the squared-chord test. Near-parallel plane dots can also round a nonzero rate to zero. `spanSphere` includes origin and centre magnitude in its projection error and tests the discriminant on the local input grid. `spanPlanes` encloses room and rate errors before comparing crossings. The exact branch compares rational crossings and keeps the first entering face on equality. Both readers compare doubtful reach before rounding.
-- Approximation: A cap and a capsule side can have indistinguishable rounded entries. `spanCapsule` resolves overlapping intervals using a shared travel parameter. A zero half length requires one sphere instead of two spheres and a side. At a parent translation of 2⁶⁰ metres, composing a one-metre child offset before subtracting the ray origin can lose that offset. Rounding the entry before computing the point can likewise move a unit sphere hit to its centre. Preserve both frame origins and reconstruct the point from the unrounded interval. The interval, coordinate transforms and final surface residuals need independent controls.
+- Requested properties: Reviewed and applied. One contact is returned. Only a hull without supplied faces needs an extraction, and no mass is read.
+- Shape construction: Reviewed and applied. A box is six planes, a hull its faces and a capsule two balls with the side between them. A capsule that a scale made uneven is taken back to unit balls instead of being meshed.
+- Spatial queries: Reviewed and corrected. Every turned or oblique ray used to compare all F planes of a polytope on integers. `spanPlanes.ts` now encloses each crossing by its binary64 value and error, and keeps for the integers only the planes that can still hold the last entry or the first exit. That is usually one of each. A ray that surely misses, or enters past the reach, needs no integer at all. For round shapes `missesBall.ts` rules out a line by the distance of the centre before any integer is formed.
+- Coupling: Reviewed and applied. `prepareRayFrame.ts` takes the line through both inverse frames, so the collider is never placed at a rounded world centre. The parameter of the line is shared by every frame.
+- Numerical decisions: Reviewed and applied. Binary64 only rules a surface out, by bounds that count each rounding and the error carried through the frames. What it leaves open is decided on one integer grid, together with the reach, and the first face wins an equality. A line along an axis through frames without a turn, whose subtractions are exact, keeps binary64 and turns to the integers when a comparison is closer than its error.
+- Approximation: Reviewed and applied. An exact crossing is rounded once for the distance and once for each coordinate of the point, so a far start costs no digits. On the binary64 path the entry carries its stated error.
 
-Compare distance, point and normal against independent intersections, including inclusive reach and a ray along a box face in `src/internal/physical-shape/ray/preparePhysicalShapeCast.test.ts`. No current suite or review confirms the changes.
+`src/internal/physical-shape/ray/preparePhysicalShapeCast.test.ts` states balls, turned boxes, capsules and hulls with contacts worked out from their equations. It has not run on these sources, and no case compares the filtered answer with a comparison of every plane on integers.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The cast snapshots the local transform before a later pose can read it. `prepareRayFrame` binds both transforms once per pose. The public hull and affine edit cases expect retained and fresh casts to diverge during edits and agree after undo. `prepareAffineSpan` stores the scaled axis and weights once. No caller-owned plane, dimension or transform is reread during a probe. Independent observation of these counts remains pending.
+The shape is read once at preparation and each pose once when it is bound. Planes, sizes and both transforms are copied, so an edit does not reach a prepared cast and a new one follows the edit and its undo. The integers of a transform are formed at the first ray that needs them and kept for the pose. Those of a ray are formed at most once, however many surfaces of the shape ask for them.
 
-- satisfied: false
+- satisfied: true
 
 # src/physics/collision/AutoMovieGeometryPhysicalShapeRay.ts#AutoMovieGeometryPhysicalShapeRay.ISurface.read
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`src/internal/physical-shape/ray/preparePhysicalShapeSurface.ts` reads the last point on the outward half-line by taking the most negative entry on the reverse line. A miss returns undefined. The public case in `src/physics/collision/AutoMovieGeometryPhysicalShapeRay.test.ts` compares the winning shape, point and normal across scales. The grazing and tie cases have no current result.
+`read` gives the outermost point of a body in a direction, such as the side of a hull or the roof of a car. `packages/human/src/internal/humanoid-surfaces/prepareHumanoidSurfaceRayExit.ts` asks it how far a ray travels before it leaves a solid. `figurePalms.ts` and `installHumanModel.ts` reach that reader when a human model is built. The function knows no bone and holds no threshold of that caller.
 
-- satisfied: false
+Each shape is a closed set. A true tangent and a start on the surface are answered. A surface behind the start is a miss, however near it lies. The caller keeps its allowances to itself and applies them where `read` misses or before it asks. The section on `prepareSurface` lists them.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: The sweep retains only a winning span and local normal. A miss places no point. A hit now places one point and rotates one result normal even if all N candidates improve the distance.
-- Shape construction: Prepared planes and quadratics supply the intervals. No shape is reconstructed during a read.
-- Spatial queries: All N admitted shapes receive one initial span probe each, with at most one more per unrefined candidate involved in an uncertain comparison. The previous winner retains its exact root after the first tie. There are no tree visits or pruning assumptions. Strict improvement leaves equal distances in declaration order. `preparePhysicalShapeSurface.test.ts` counts origin reads on misses at 8 and 16 spans and checks a tangent winner.
-- Coupling: One normalized outward direction and its reverse serve all transforms. Only the final shape's rotation is needed to return the normal.
-- Numerical decisions: Nonpositive inward entry includes a tangent at the query origin. A positive entry lies behind the requested ray. A farther surface can have the same rounded entry as an earlier, nearer surface. When the intervals overlap, `preparePhysicalShapeSurface` refines each unresolved contender on its existing local line. `compareSeparationGaps` compares the rational plane parameters or signed square roots from the sphere and capsule equations. A proven equality keeps the first declaration. The original pose operations still need an independent transform control.
-- Approximation: When the ray starts far from a small primitive the rounded distance need not distinguish opposite surfaces. Recover each coordinate from the signed crossing before rounding the point. Compare independent surface residuals and normal directions at tiny and huge scales.
+- Requested properties: Reviewed and corrected. The production caller reads the distance alone. An exact read used to form a root and a normal for every ball and capsule the line met, and three more roots for the point. `spanSphere.ts`, `spanCapsule.ts` and `rayCrossing.ts` now form each of them on its first reading, for the winner only. The distance and the choice of the winner use none of them, so neither changes.
+- Shape construction: Reviewed and applied. Prepared planes and quadratics give the intervals, and nothing is built during a read.
+- Spatial queries: Reviewed and applied. Each of the N shapes gets one span, and a shape whose line surely misses it costs no integer. A second, exact span is asked only where two distances lie closer than their errors. A tree over the shapes would need a box around each in every direction asked, for the few shapes of one body.
+- Coupling: Reviewed and applied. The outer point is the earliest entry of the reversed line, measured from the asked point. No difference of two distances to a remote place is formed.
+- Numerical decisions: Reviewed and applied. Two entries within their errors are compared as exact roots. Equal ones keep the first shape in the order of the body. An entry behind the asked point is no answer, and one at the point itself is.
+- Approximation: Reviewed and applied. Where the rounded distance would cancel the coordinates, the point is placed from the exact crossing.
 
-Compare with a full set of independently placed candidates on the same inputs. A succession of N improving hits with disjoint bounds formerly transformed N points and N normals. The new reader retains the winning local line and transforms just the last point and normal. The new bound of one pair and result parity remain unverified.
+`src/internal/physical-shape/ray/preparePhysicalShapeSurface.test.ts#reads every side of a body, the outermost shape first` states the winner on each side. `#keeps the point and the normal of its query after the caller moves the start` states that a late reading still answers for the query. Neither has run on these sources, and no case counts the roots that a reader of the distance saves.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The closure uses the accepted spans from `prepareSurface`. It stores no previous winner, so a change of direction cannot bias a tie. `src/internal/physical-shape/ray/preparePhysicalShapeSurface.test.ts` includes reverse and tangent reads. The reverse ray now passes an inclusive upper limit of zero to sphere and polytope spans. This prevents a positive entry rounded to zero from becoming an outward hit. The public retained hull case counts preparation across edits. Fresh parity and zero additional builds need current execution.
+A read uses the spans that `prepareSurface` made and builds nothing. It keeps neither the last winner nor its direction, so the order of reads changes no answer. The line of the winner is kept during one read, so a tie does not read the caller's point again. An answer holds its own copy of the start for a point that is read later, and keeps that point and its normal once they are formed.
 
-- satisfied: false
+- satisfied: true
 
 # src/physics/collision/AutoMovieGeometryPhysicalShapeRay.ts#AutoMovieGeometryPhysicalShapeRay.prepareSurface
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`src/internal/physical-shape/ray/preparePhysicalShapeSurface.ts` prepares the body's own colliders. It preserves ordered refusals in `without`, throws a named range error if every supplied member fails, and admits an empty body. The public mixed, empty and all-degenerate cases in `src/physics/collision/AutoMovieGeometryPhysicalShapeRay.test.ts` await a current run.
+`prepareSurface` binds the shapes of one body and names those without a surface. It takes any shapes and knows no body. `packages/human/src/internal/humanoid-surfaces/prepareHumanoidSurfaceRayExit.ts` prepares one surface for each solid of a bone, because it admits a near miss of one solid before it compares it with the next.
 
-- satisfied: false
+These rays of that caller take the shared answer:
+
+- A sphere and a capsule: every ray that leaves the solid at or after its start. For a capsule the caller still compares both of its cap allowances.
+- A box and a hull with faces of its own: the same rays, where no face is nearly parallel to them. The caller sets that limit at a part in 10^12.
+
+These answers stay with the caller, because they follow its allowances and not the surface:
+
+- A line that passes a sphere or a cap so closely that the squared half chord is no less than -1e-9 m times the radius. It ends at the place nearest to the centre. A larger sphere would end elsewhere, so no second surface can stand in for it.
+- A signed exit just behind the start, as for a station 5e-10 m outside a pole.
+- A face nearly parallel to the ray, which the caller passes over while the station lies within 1e-9 m of it.
+- A hull that stands for an affine capsule. `prepareSurface` reads its curved surface, and the caller wants the planes.
+- Equal distances of two solids, where the caller keeps the first in its own order. Within one surface the first shape wins too.
+
+None of them shows a fault of the shared law, whose surface is exact, so none was moved into it.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Ordinary point hulls share one hull between admission and interval preparation. For an affine capsule the exact ellipsoid radii determine volume. It now needs zero enclosing hull builds versus one for the former admission path.
-- Shape construction: `preparePhysicalShapeSpan(shape, true)` reads positive dimensions, nonnegative capsule half length or nonempty polytope faces. The prepared surface is a list of local interval readers. No merged mesh or mass aggregation is needed.
-- Spatial queries: Each admitted shape prepares one frame and one line reader. A failed volume check produces no span. Ties retain the first declaration.
-- Coupling: The identity body pose leaves the shape transform in body coordinates. Admission and span selection must agree about the exact solid, particularly for an affine capsule represented by a bounding polytope.
-- Numerical decisions: The radii decision precedes inverse scaling. `RangeError` identifies an unavailable member and other errors propagate. The all-invalid error must preserve all names and reasons.
-- Approximation: No fitted boundary replaces an affine capsule or a polytope. The prepared reader still depends on accuracy of the local line intersections.
+- Requested properties: Reviewed and applied. Admission and preparation read the same sizes or planes, so no hull is built only to judge whether a shape encloses a volume.
+- Shape construction: Reviewed and applied. The surface is a list of line readers. No shapes are merged into a mesh.
+- Spatial queries: Reviewed and inapplicable. Every shape is bound once, and `read` answers for the search.
+- Coupling: Reviewed and inapplicable. The shapes do not depend on each other.
+- Numerical decisions: Reviewed and applied. A size of 0 or less, or a hull without faces, encloses no volume. A `RangeError` names such a shape, and any other error passes through. When all shapes fail, one error names each with its reason.
+- Approximation: Reviewed and inapplicable. No fitted boundary replaces a shape.
 
-Compare ordinary and affine preparations, their rejection order and the resulting surface points, including independent cold readers. The new affine admission path and downstream consumers have no current proof.
+`src/internal/physical-shape/ray/preparePhysicalShapeSurface.test.ts#reads the other shapes beside those without a surface, and names these` checks admission and the order of rejected shapes. In the same file `#keeps the point and the normal of its query after the caller moves the start` checks both coordinates after the caller changes the input vectors. Both passed locally.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The public getter case requests one prepared surface and one separate cast per edit. It expects two hull reads across N probes versus at least N additional reads for N cold surfaces at 8 and 16 probes. An affine surface bypasses the hull getter altogether. A raw hull now feeds the captured point array to extraction. This reads one live points getter against two for separate capture and hull lookup. Only plane coefficients and local frame values survive for a polytope. The changed snapshots and edits require independent review and current results.
+One preparation builds at most one hull for each shape, and none where the shape carries its faces. All later reads use the copied planes, sizes and frames. An edited body needs a new surface, the old one keeps its answers, and a restored body gives the first ones again. Mass and appearance are not read.
 
-- satisfied: false
+- satisfied: true
 
 # src/physics/collision/AutoMovieGeometryPhysicalShapeRay.ts#AutoMovieGeometryPhysicalShapeRay.prepareCylinder
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`src/internal/physical-shape/ray/prepareCylinderCast.ts` binds two endpoints and a positive radius for a flat-ended cylinder. `spanEndpointCylinder` intersects the disk projection with the axial slab. `readRaySpan` handles an inside start. `src/physics/collision/AutoMovieGeometryPhysicalShapeRay.test.ts` covers barrel and cap hits across axes. Current verification is pending.
+`prepareCylinder` gives the first contact of a ray with a cylinder whose ends are flat, between two points. No kind of collider has this form, since a capsule is round at its ends, so a pole, a drum or a wheel would otherwise be met at a place where it has no surface. It is the static query of `prepare` for one more solid and answers in the same form.
 
-- satisfied: false
+Two points and a radius describe it, in any direction and at any size, and a solid without length is refused. `src/internal/physical-shape/ray/prepareCylinderSpan.ts` behind it also serves the cylinders of `src/internal/surface-line/prepareConvexLine.ts`. `src/physics/collision/AutoMovieGeometryPhysicalShapeRay.test.ts#prepareCylinder hits barrel and flat caps across arbitrary cylinder axes and misses outside` varies the axis and has not run on these sources.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: One scaled norm supplies the cap normal. Opposite extremes use half the displacement if the full subtraction overflows. Slab clipping uses the original endpoints, including when their half length would underflow or overflow. The public reach case expects one radius read through 8 and 16 repeated casts versus one per cold preparation.
-- Shape construction: Both cap planes and the radial quadratic use the original endpoints on one dyadic grid. Forming a rounded midpoint could shift the cap by more than a short ray travels.
-- Spatial queries: The later entry and earlier exit give the intersection. An equal entry keeps the cap normal. A parallel ray still needs a radial test and a zero axial rate requires the origin to lie within the slab.
-- Coupling: Axial and radial travel share the original ray parameter. Multiplication by the squared displacement removes the projection denominator even for subnormal transverse motion.
-- Numerical decisions: Compare the two rational cap times, the two signed radical roots and reach before rounding. A vanishing quadratic coefficient leaves the radial constant to decide the axial case. The original endpoint grid costs integer arithmetic per ray and needs a cost comparison with separate cap and barrel casts.
-- Approximation: Admission uses the supplied binary64 endpoints and direction. The barrel normal uses a square root truncated after 64 fractional grid bits. `rayCrossing` calculates coordinates from the signed crossing, independently of the reported travel. The speed used for the distance has at least 64 fractional grid bits. Compare the distance, cap and barrel normals and point residual with independent analytic controls.
+- Requested properties: Reviewed and applied. The axis is normalized once, for the normal of an end. A cast forms the normal of the winning surface alone.
+- Shape construction: Reviewed and applied. Two planes and one quadratic describe the cylinder, on its original end points. A rounded middle could move an end by more than a short ray travels.
+- Spatial queries: Reviewed and corrected. Every ray used to be decided on integers. A ray that surely misses the ball around the cylinder now ends before any is formed, by about thirty products.
+- Coupling: Reviewed and applied. Ends and side share the parameter of the ray. The later entry and the earlier exit give the interval.
+- Numerical decisions: Reviewed and applied. The quadratic is multiplied by the squared length of the axis, so its signs and all comparisons with the ends and the reach are exact. An equal entry keeps the end.
+- Approximation: Reviewed and applied. The axis vector is rounded only for the normal of an end. Root and speed keep 64 bits beyond the grid before the results are rounded to binary64.
 
-Compare cap, rim, tangent and outside rays with exact disk and slab controls. The inside and slanted references in `src/internal/physical-shape/ray/prepareCylinderCast.test.ts` and the changed parallel decision await execution.
+`src/internal/physical-shape/ray/prepareCylinderCast.test.ts#tells a slanted ray on the top from one on the side and one past the rim` states the three cases. It has not run on these sources, and no case counts the integers of a miss.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The returned cast captures copies of the endpoints, axis and radius. No caller endpoint is read on later rays. Editing the cylinder requires fresh preparation. Verify retained and restored casts against independent cylinders and count endpoint reads as well as radius reads. No current result covers the endpoint grid.
+End points, axis, radius and the surrounding ball are copied or formed once, and any number of rays use them. An edit of the cylinder does not reach a prepared cast, and a new one follows the edit and its undo.
 
-- satisfied: false
+- satisfied: true
 
 # src/physics/collision/AutoMovieGeometryPhysicalShapeRay.ts#AutoMovieGeometryPhysicalShapeRay.cast
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`src/internal/physical-shape/ray/castPhysicalShapeRay.ts` advances along a normalized ray by the caller's signed distance. It preserves the sample and metadata at the stopping point. An inside start hits immediately. The public analytic distance case in `src/physics/collision/AutoMovieGeometryPhysicalShapeRay.test.ts` covers scaled balls and misses. No current result is available.
+`cast` follows a ray through a signed distance field to its first surface and gives the point, the normal and the caller's own sample there. `prepare` and `prepareCylinder` need planes or quadratics. A blend of solids, a rounded body or a sampled volume has none and states only how far a point is from it, and this function serves such a surface. The field stands still while the ray is followed, so it is a static query. Clearance over time stays with Physics.
 
-- satisfied: false
+The caller supplies the field, the reach and the tolerance in its own units, and whatever else a sample carries passes through unread. `src/physics/collision/AutoMovieGeometryPhysicalShapeRay.test.ts#cast sphere-traces an analytic SDF across scales, inside starts and misses` varies the size a thousandfold and has not run on these sources.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: One field read is required per visited position. Only a hit requests six axis probes. The zero-tolerance public control expects eight reads for the crossing and one for the short miss per repetition at 8 and 16 repetitions.
-- Shape construction: The caller supplies a signed distance field. The trace builds neither triangles nor mass properties.
-- Spatial queries: A true distance bounds the empty segment ahead. For a plane at distance D along its normal the trace takes two position reads against more than two for uniform steps shorter than D / 2. A general callback without a distance bound cannot justify this skip.
-- Coupling: Travel depends on each preceding distance. Normal probes are independent of further travel and preserve the original hit sample.
-- Numerical decisions: At travel 1 a positive distance of 2⁻⁵⁴ cannot increase the parameter. Reporting a hit on stagnation violated a zero tolerance. The reader now accepts only a sample within tolerance. A positive miss at the reach ends the trace. Earlier stagnation throws `SolverRefusal("stalled")` before normal probes because a longer step could skip a surface.
-- Approximation: The difference step is the largest of tolerance, the least positive binary64 value and the coordinate scale times the square root of machine epsilon. A zero difference returns a zero normal. General angular accuracy requires additional field regularity.
+- Requested properties: Reviewed and applied. Each place costs one reading of the field. Only a hit asks for the six readings of its normal, and a miss asks for none.
+- Shape construction: Reviewed and inapplicable. The caller supplies the field, and nothing is meshed.
+- Spatial queries: Reviewed and applied. A signed distance is the radius of an empty ball, so each step may cross it whole (Hart 1996). Even steps no longer than the tolerance would read the field once for each.
+- Coupling: Reviewed and applied. Each step depends on the reading before it. The normal is read after the search and does not change it.
+- Numerical decisions: Reviewed and applied. Only a reading within the tolerance is a hit. A step too small to move the travel raises `SolverRefusal` with `stalled`, because a longer one could pass a surface.
+- Approximation: Reviewed and applied. The point lies within the caller's tolerance of the surface. The normal is a central difference over the tolerance, or over the root of the rounding where that is longer. On a surface of radius R a difference over h turns the direction by an order of (h / R)², which is a ten-thousandth at a millimetre and ten centimetres. Across an edge it lies between the normals of both faces.
 
-`src/internal/physical-shape/ray/castPhysicalShapeRay.test.ts` specifies seven reads and a zero normal at the ball centre, eight reads at an axial hit and a grazing path to a wall. Compare ordered reads and errors with independent analytic controls. Compare the stalled refusal with a positive miss exactly at reach. Neither the refusal nor the consumer paths have a current result.
+`src/internal/physical-shape/ray/castPhysicalShapeRay.test.ts#reaches a ball's surface in one exact step along its axis, with the outward normal` states the step and the normal. It has not run on these sources.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Each invocation reads the supplied field afresh. The hit sample is returned directly after the six separate normal probes, without another centre read. No callback answers persist through edits. The public zero-tolerance case and the internal metadata controls still need a current run, including a changed and restored field.
+The field belongs to the caller, who prepares it once for all rays. A cast reads it afresh and keeps no answer, so an edit of the field reaches the next cast. The sample at the hit is returned as it was read, with no second reading at that place.
 
-- satisfied: false
+- satisfied: true

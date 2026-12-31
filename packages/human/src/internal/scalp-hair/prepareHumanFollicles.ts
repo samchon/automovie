@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -80,7 +80,7 @@ function waver(
   const y: number = (point[1] - centre[1]) * invScale;
   const z: number = (point[0] - centre[0]) * invScale;
   const anterior: number = 0.35 +
-    0.65 * U.smoothstepBetween(-0.02 * scale, 0.03 * scale, point[0] - centre[0]);
+    0.65 * AutoMovieGeometryUnitStepOperations.smoothstepBetween(-0.02 * scale, 0.03 * scale, point[0] - centre[0]);
   return scale * anterior * (
     0.0024 * AutoMovieGeometryMath.sin(0.11 * x + 0.08 * z) +
     0.0012 * AutoMovieGeometryMath.sin(0.31 * x - 0.27 * y + 0.19 * z) +

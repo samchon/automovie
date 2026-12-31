@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeStartingGate } from "../../models/sport/field/AutoMovieArchetypeStartingGate";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -46,19 +46,19 @@ export function declareStartingGatePart(
   const colors = { ...TRACK_COLORS.startingGate, ...input.colors };
   const dress = (piece: string) => dressOf(TRACK_DRESSES.startingGate, piece);
   const steel = { material: "steel", weight: { type: "allocated" } } as const;
-  const clear: Measure = M.less(pitch, partition);
-  const middle: Measure = M.plus(doorFoot, M.times(0.5, doorHeight));
-  const thin: Measure = M.times(0.5, leafThickness);
-  const rear: Measure = M.times(-1, depth);
+  const clear: Measure = MEASURE.less(pitch, partition);
+  const middle: Measure = MEASURE.plus(doorFoot, MEASURE.times(0.5, doorHeight));
+  const thin: Measure = MEASURE.times(0.5, leafThickness);
+  const rear: Measure = MEASURE.times(-1, depth);
   const ends = [["front", 0], ["rear", rear]] as const;
   const partitionRow = (k: Measure, total: Measure, suffix: string) => {
-    const x = M.times(M.less(k, M.times(0.5, total)), pitch);
+    const x = MEASURE.times(MEASURE.less(k, MEASURE.times(0.5, total)), pitch);
     const row: Record<string, IStandingBodies.Solid> = {
       [`partition${suffix}`]: {
         ...steel,
         color: colors.partition,
         shape: { type: "box", width: partition, height: doorHeight, depth },
-        at: [x, middle, M.times(-0.5, depth)],
+        at: [x, middle, MEASURE.times(-0.5, depth)],
         drawing: dress("partition"),
       },
     };
@@ -66,7 +66,7 @@ export function declareStartingGatePart(
       row[`${end}Post${suffix}`] = {
         ...steel,
         color: colors.frame,
-        shape: roundRod(height, M.times(0.5, partition)),
+        shape: roundRod(height, MEASURE.times(0.5, partition)),
         at: [x, 0, z],
         drawing: dress(`post-${end}`),
       };
@@ -79,10 +79,10 @@ export function declareStartingGatePart(
         ...steel,
         color: colors.frame,
         shape: {
-          type: "box", width: M.plus(M.times(total, pitch), partition),
+          type: "box", width: MEASURE.plus(MEASURE.times(total, pitch), partition),
           height: partition, depth: partition,
         },
-        at: [0, M.less(height, M.times(0.5, partition)), z],
+        at: [0, MEASURE.less(height, MEASURE.times(0.5, partition)), z],
         drawing: dress(`beam-${end}`),
       };
     return row;
@@ -101,9 +101,9 @@ export function declareStartingGatePart(
     const port = `joint/${name}`;
     const hinge = {
       at: [
-        M.plus(at[0], M.times(M.times(0.5, side), width)),
+        MEASURE.plus(at[0], MEASURE.times(MEASURE.times(0.5, side), width)),
         at[1],
-        M.plus(at[2], M.times(face, thin)),
+        MEASURE.plus(at[2], MEASURE.times(face, thin)),
       ],
       turn: side === face ? PART_FRAMES.IDENTITY : PART_FRAMES.Y_TO_NEG_Y,
     } as const;
@@ -119,7 +119,7 @@ export function declareStartingGatePart(
       },
       sites: {
         [name]: {
-          at: [at[0], at[1], M.less(at[2], thin)],
+          at: [at[0], at[1], MEASURE.less(at[2], thin)],
           turn: PART_FRAMES.Y_TO_NEG_Z,
           surface: { type: "rectangle", width, depth: doorHeight },
         },
@@ -133,7 +133,7 @@ export function declareStartingGatePart(
       joins: {
         ...laid.joins,
         [name]: {
-          type: "hinge", from: A.ref("gate", port), to: A.ref(leaf, port),
+          type: "hinge", from: AutoMovieArchetypePart.ref("gate", port), to: AutoMovieArchetypePart.ref(leaf, port),
           range: [0, swing], ...(drive && { drive }),
         },
       },
@@ -142,10 +142,10 @@ export function declareStartingGatePart(
     };
   };
   const k = { dimension: "{stall}" };
-  const x = M.times(M.less(k, M.times(0.5, M.less(stalls, 1))), pitch);
+  const x = MEASURE.times(MEASURE.less(k, MEASURE.times(0.5, MEASURE.less(stalls, 1))), pitch);
   const door = (side: 1 | -1, drive?: "follower") => hang(
-    "door{leaf.flat}", side === -1 ? "leafLeft" : "leafRight", M.times(0.5, clear),
-    [M.plus(x, M.times(M.times(0.25, side), clear)), middle, 0], side, 1, drive,
+    "door{leaf.flat}", side === -1 ? "leafLeft" : "leafRight", MEASURE.times(0.5, clear),
+    [MEASURE.plus(x, MEASURE.times(MEASURE.times(0.25, side), clear)), middle, 0], side, 1, drive,
   );
   const pair = (drive?: "follower"): IAutoMoviePartAssembly.IGroup => ({
     index: "leaf",
@@ -165,7 +165,7 @@ export function declareStartingGatePart(
           index: "stall", count,
           sites: {
             "stall{stall}": {
-              at: [x, 0, M.times(-0.5, depth)],
+              at: [x, 0, MEASURE.times(-0.5, depth)],
               surface: { type: "rectangle", width: clear, depth },
             },
           },

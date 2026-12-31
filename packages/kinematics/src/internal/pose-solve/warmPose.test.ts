@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPose,
   IAutoMovieRig,
@@ -311,8 +311,8 @@ describe("warmPose", (): void => {
       const swept = sweepScene(problem.ground, pose, []).placing.links[0]!.frames;
       const effectorWorld = frameOfLink(swept, effectorLink);
       const anchor = frameOfLink(swept, referenceLink);
-      const targetWorld = V.add(anchor.position, Q.rotateVector(anchor.rotation, reference.frame.position));
-      return V.distance(effectorWorld.position, targetWorld);
+      const targetWorld = AutoMovieGeometryVector3.add(anchor.position, AutoMovieGeometryQuaternion.rotateVector(anchor.rotation, reference.frame.position));
+      return AutoMovieGeometryVector3.distance(effectorWorld.position, targetWorld);
     };
     assert.ok(
       distOf(warmed) < distOf(begun) - 0.3,

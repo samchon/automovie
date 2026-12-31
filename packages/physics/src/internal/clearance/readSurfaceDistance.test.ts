@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryMath as Math3,
-  AutoMovieGeometrySeparationOperations as Separation,
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySeparationOperations,
   AutoMovieGeometryTriangleGeometryOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieRigSolid, IAutoMovieRigSolidMesh } from "@automovie/interface";
@@ -49,7 +49,7 @@ function closedCylinder(radius: number, halfHeight: number, sides: number): IAut
     const y: number = row === 0 ? -halfHeight : halfHeight;
     for (let col: number = 0; col < sides; ++col) {
       const angle: number = (2 * Math.PI * col) / sides;
-      positions.push(radius * Math3.cos(angle), y, radius * Math3.sin(angle));
+      positions.push(radius * AutoMovieGeometryMath.cos(angle), y, radius * AutoMovieGeometryMath.sin(angle));
     }
   }
   const bottomCenter: number = 2 * sides;
@@ -465,10 +465,10 @@ test.each([false, true])("retained sphere projections order overlapping residual
   assert.deepEqual([a.residual?.near, b.residual?.far], [d, d]);
   assert.equal(a.residual?.far, d + 2 ** -106);
   assert.equal(b.residual?.near, d);
-  assert.equal(Separation.compareSeparationGaps(b.projection, a.projection), -1);
-  assert.equal(Separation.compareSeparationGaps(a.projection, b.projection), 1);
-  assert.equal(Separation.compareSeparationGaps(order.value[0]!.projection!, order.value[2]!.projection!), 0);
-  assert.equal(Separation.compareSeparationGaps(direct.value[1]!.projection!, direct.value[0]!.projection!), -1);
+  assert.equal(AutoMovieGeometrySeparationOperations.compareSeparationGaps(b.projection, a.projection), -1);
+  assert.equal(AutoMovieGeometrySeparationOperations.compareSeparationGaps(a.projection, b.projection), 1);
+  assert.equal(AutoMovieGeometrySeparationOperations.compareSeparationGaps(order.value[0]!.projection!, order.value[2]!.projection!), 0);
+  assert.equal(AutoMovieGeometrySeparationOperations.compareSeparationGaps(direct.value[1]!.projection!, direct.value[0]!.projection!), -1);
   assert.equal(JSON.stringify(hits.value), JSON.stringify(hits.value.map((hit) => ({ ...hit }))));
 });
 
@@ -922,7 +922,7 @@ test.each([1, 2 ** 50, 2 ** 54])("two turns retain the edge of a mesh at x=%d", 
     const dot = x * fixed(poses[0]!) + y * fixed(poses[1]!);
     assert.equal(dot !== 0n, offset === 1);
     assert.ok(dot * dot < x * x + y * y);
-    const worst = offset ? Math3.adjacentFloat64(-radius, true) : -radius;
+    const worst = offset ? AutoMovieGeometryMath.adjacentFloat64(-radius, true) : -radius;
     const hits = ask("apart", 0, -radius, "below", -radius, worst);
     assert.deepEqual(hits[0]!.pointB, hits[1]!.pointA);
     assert.equal(hits[0]!.pointB.z, 0.25);
@@ -1171,11 +1171,43 @@ test.each(["mesh", "sphere", "nested"])("several %s walls compare the widest exa
       assert.equal(hit.exact, false);
       // The combined wall reports a lower bound, so rounding up to the
       // 0.25 cutoff would contradict admission.
-      assert.equal(hit.distance, Math3.adjacentFloat64(0.25, false));
+      assert.equal(hit.distance, AutoMovieGeometryMath.adjacentFloat64(0.25, false));
       assert.equal(hit.pointA.x, nested ? 0.25 : 2 ** -60 - 2 ** -57);
       assert.equal(hit.pointB.x, nested ? 0.5 : -0.25);
       assert.equal(hit.normal.x, nested ? 1 : -1);
     }
+  }
+});
+
+test("a single wall proves containment depth until the box crosses a second wall", () => {
+  const box = { ...unitBox, halfExtents: { x: 0.125, y: 0.125, z: 0.125 } };
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+    links: [box, closedUnitBoxTopAtZero()].map((solid) => ({
+      parent: -1, line: null, solids: [solid],
+    })),
+  });
+  assert.ok(prepared.success);
+  const pairs = [{ type: "inside", a: 0, b: 1, gap: 0 }] as const;
+  const props = { bodies: prepared.value, pairs };
+  const read = AutoMoviePhysicsClearance.prepare(props);
+  const places = Float64Array.of(0, 0, -1 / 16, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+  for (const x of [0, 7 / 16, -7 / 16, 0]) {
+    places[0] = x;
+    const answer = read(places);
+    assert.ok(answer.success);
+    assert.deepEqual(answer, AutoMoviePhysicsClearanceReading.read({ ...props, places }));
+    const hit = answer.value[0]!;
+    // At either rim the farthest corner protrudes by 1/16 m along
+    // each of two perpendicular axes. One plane alone misses the diagonal.
+    const distance = x === 0 ? -1 / 16 : -Math.SQRT2 / 16;
+    assert.ok(hit.near <= distance && distance <= hit.far);
+    if (x === 0) {
+      assert.ok(hit.exact);
+      assert.equal(hit.distance, distance);
+      assert.equal(hit.pointA.z, 1 / 16);
+      assert.equal(hit.pointB.z, 0);
+      assert.equal(hit.normal.z, 1);
+    } else assert.ok(hit.far < -1 / 16);
   }
 });
 
@@ -1421,8 +1453,8 @@ describe("readSurfaceDistance closed-surface face and edge cuts", (): void => {
     // sees both normal signs while all 3 corners stay strictly outside the cylinder.
     for (let step: number = 0; step < 20; ++step) {
       const theta: number = (2 * Math.PI * (step + 0.35)) / 20;
-      const nx: number = Math3.cos(theta);
-      const nz: number = Math3.sin(theta);
+      const nx: number = AutoMovieGeometryMath.cos(theta);
+      const nz: number = AutoMovieGeometryMath.sin(theta);
       const tx: number = -nz;
       const tz: number = nx;
       const rMid: number = radius - 0.002;

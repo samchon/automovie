@@ -694,6 +694,42 @@ test("selects occurrences by a measured comparison after choices and retains sou
     [["parts", 0, "enabled"], ["parts", 1, "enabled"]]);
 });
 
+test("a condition of one keeps its nodes like a list without conditions, and one of zero leaves them out", () => {
+  const shape = { type: "box", width: rise, height: 1, depth: 1 };
+  const unread = { ...shape, width: { dimension: "absent" } };
+  const connection = (part: string) => ({ parent: { part: "base" }, child: { part } });
+  // Three ways to state one and zero, and the parts that then stand.
+  const conditions: readonly (readonly [one: unknown, zero: unknown])[] = [
+    [1, 0],
+    [{ operator: ">", left: rise, right: 0.1 }, { operator: ">", left: rise, right: 0.3 }],
+    [{ operator: "*", left: 2, right: half }, { operator: "-", left: half, right: half }],
+  ];
+  for (const [one, zero] of conditions)
+    for (const stands of [true, false, true]) {
+      const enabled: unknown = stands ? one : zero;
+      const given = bind({
+        parts: [{ id: "base", shape }, { id: "side", enabled, shape: stands ? shape : unread }, { id: "cap", shape }],
+        connections: [{ ...connection("side"), enabled }, connection("cap")],
+        fits: [{ parts: ["base", "cap"] }, { parts: ["base", "side"], enabled, depth: stands ? rise : weight }],
+      });
+      const explicit = bind({
+        parts: ["base", ...(stands ? ["side"] : []), "cap"].map((id) => ({ id, shape })),
+        connections: [...(stands ? ["side"] : []), "cap"].map(connection),
+        fits: [{ parts: ["base", "cap"] }, ...(stands ? [{ parts: ["base", "side"], depth: rise }] : [])],
+      });
+      assert.deepEqual(given.issues.errors, []);
+      for (const field of ["parts", "connections", "fits"] as const)
+        assert.deepEqual(given.input[field], explicit.input[field]);
+    }
+  // Any other number, and a length or a mass, is told at the condition, and its node is left out.
+  const wrong = [half, 2, -1, rise, weight];
+  const { input, issues } = bind({
+    parts: [{ id: "base", shape }, ...wrong.map((enabled, i) => ({ id: `wrong${i}`, enabled, shape: unread }))],
+  });
+  assert.deepEqual(input.parts.map(({ id }) => id), ["base"]);
+  assert.deepEqual(issues.errors.map(({ segments }) => segments), wrong.map((_, i) => ["parts", i + 1, "enabled"]));
+});
+
 /**
  * 1. A part with a list of choices stands where all of them are drawn, whatever the model.
  * 2. An axis the draw does not have is told at its place in the list.

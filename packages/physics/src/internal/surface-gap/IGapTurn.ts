@@ -27,6 +27,9 @@ export interface IGapTurn {
   /** The angle of the turn, radians, at most half a turn. */
   readonly angle: number;
 
-  /** Metres by which a point may be off this motion at one of the ends. */
+  /**
+   * Metres by which a point may be off this motion at one of the ends, together with the rounding
+   * of a frame placed between them.
+   */
   readonly off: number;
 }

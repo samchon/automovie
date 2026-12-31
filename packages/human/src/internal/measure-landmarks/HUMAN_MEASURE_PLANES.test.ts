@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -10,9 +10,9 @@ const SHOULDER: AutoMovieVector3Tuple = [170, 1290, 0];
 /** An arm of two bones of 300 and 260 mm, held aside by an angle and bent forward by another. */
 const armOf = (aside: number, bend: number): Record<string, AutoMovieVector3Tuple> => {
   const [out, fold]: number[] = [aside, bend].map((degrees) => degrees * Math.PI / 180);
-  const elbow: AutoMovieVector3Tuple = V.add(SHOULDER, [300 * AutoMovieGeometryMath.sin(out!), -300 * AutoMovieGeometryMath.cos(out!), 0]);
+  const elbow: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(SHOULDER, [300 * AutoMovieGeometryMath.sin(out!), -300 * AutoMovieGeometryMath.cos(out!), 0]);
   const lower: AutoMovieVector3Tuple = [260 * AutoMovieGeometryMath.sin(out!) * AutoMovieGeometryMath.cos(fold!), -260 * AutoMovieGeometryMath.cos(out!) * AutoMovieGeometryMath.cos(fold!), 260 * AutoMovieGeometryMath.sin(fold!)];
-  return { leftUpperArm: SHOULDER, leftLowerArm: elbow, leftHand: V.add(elbow, lower) };
+  return { leftUpperArm: SHOULDER, leftLowerArm: elbow, leftHand: AutoMovieGeometrySolidVector.add(elbow, lower) };
 };
 const LEG: Readonly<Record<string, AutoMovieVector3Tuple>> = { leftUpperLeg: [90, 880, 40], leftLowerLeg: [110, 470, 20], leftFoot: [120, 80, 0] };
 
@@ -24,21 +24,21 @@ describe("the planes of the measures", (): void => {
     for (const aside of [0, 45]) {
       const joints: Record<string, AutoMovieVector3Tuple> = armOf(aside, 0);
       const { point, normal }: IHumanMeasurePlane = HUMAN_MEASURE_PLANES.axillaryArmCircumference({ joints }, { axillaHeight: 1235 });
-      near(V.sub(point, SHOULDER), V.scale(normal, 1290 - 1235));
-      near(V.scale(normal, 300), V.sub(joints.leftLowerArm!, SHOULDER));
+      near(AutoMovieGeometrySolidVector.sub(point, SHOULDER), AutoMovieGeometrySolidVector.scale(normal, 1290 - 1235));
+      near(AutoMovieGeometrySolidVector.scale(normal, 300), AutoMovieGeometrySolidVector.sub(joints.leftLowerArm!, SHOULDER));
     }
   });
 
   test("count the heights of a person from the floor", (): void => {
     const lift = (joints: Readonly<Record<string, AutoMovieVector3Tuple>>): Record<string, AutoMovieVector3Tuple> =>
-      Object.fromEntries(Object.entries(joints).map(([name, joint]) => [name, V.add(joint, [0, 200, 0])]));
+      Object.fromEntries(Object.entries(joints).map(([name, joint]) => [name, AutoMovieGeometrySolidVector.add(joint, [0, 200, 0])]));
     const stated = { axillaHeight: 1235, glutealFurrowHeight: 700, inseam: 640, midpatellaHeight: 450 } as const;
     const read = (joints: Readonly<Record<string, AutoMovieVector3Tuple>>, floor: number): readonly IHumanMeasurePlane[] => [
       HUMAN_MEASURE_PLANES.axillaryArmCircumference, HUMAN_MEASURE_PLANES.thighCircumference, HUMAN_MEASURE_PLANES.kneeCircumference, HUMAN_MEASURE_PLANES.inseam,
     ].map((plane) => plane({ joints, floor }, stated));
     const [on, over] = [read({ ...armOf(0, 0), ...LEG }, 0), read(lift({ ...armOf(0, 0), ...LEG }), 200)];
     on.forEach(({ point, normal }, i) => {
-      near(V.add(point, [0, 200, 0]), over[i]!.point);
+      near(AutoMovieGeometrySolidVector.add(point, [0, 200, 0]), over[i]!.point);
       near(normal, over[i]!.normal);
     });
   });
@@ -47,10 +47,10 @@ describe("the planes of the measures", (): void => {
     const joints: Record<string, AutoMovieVector3Tuple> = armOf(20, 90);
     const { point, normal }: IHumanMeasurePlane = HUMAN_MEASURE_PLANES.elbowCircumference({ joints });
     near(point, joints.leftLowerArm!);
-    const [upper, lower]: AutoMovieVector3Tuple[] = [V.sub(joints.leftLowerArm!, SHOULDER), V.sub(joints.leftHand!, joints.leftLowerArm!)].map((bone) => V.unit(bone)!);
-    near([V.dot(normal, upper!)], [V.dot(normal, lower!)]);
-    near([V.dot(normal, V.cross(upper!, lower!))], [0]);
-    near(HUMAN_MEASURE_PLANES.wristCircumference({ joints }).point, V.sub(joints.leftHand!, V.scale(lower!, 1.5)));
+    const [upper, lower]: AutoMovieVector3Tuple[] = [AutoMovieGeometrySolidVector.sub(joints.leftLowerArm!, SHOULDER), AutoMovieGeometrySolidVector.sub(joints.leftHand!, joints.leftLowerArm!)].map((bone) => AutoMovieGeometrySolidVector.unit(bone)!);
+    near([AutoMovieGeometrySolidVector.dot(normal, upper!)], [AutoMovieGeometrySolidVector.dot(normal, lower!)]);
+    near([AutoMovieGeometrySolidVector.dot(normal, AutoMovieGeometrySolidVector.cross(upper!, lower!))], [0]);
+    near(HUMAN_MEASURE_PLANES.wristCircumference({ joints }).point, AutoMovieGeometrySolidVector.sub(joints.leftHand!, AutoMovieGeometrySolidVector.scale(lower!, 1.5)));
   });
 
   test("lie across the heads of the long bones of a hand and a foot, square to the palm and to the floor", (): void => {
@@ -60,7 +60,7 @@ describe("the planes of the measures", (): void => {
       leftHalluxProximal: [60, 20, 150], leftToe5Proximal: [125, 12, 120],
     };
     const hand: IHumanMeasurePlane = HUMAN_MEASURE_PLANES.handCircumference({ joints });
-    near([hand.normal[0], V.dot(hand.normal, V.sub(joints.leftIndexProximal!, joints.leftLittleProximal!))], [0, 0]);
+    near([hand.normal[0], AutoMovieGeometrySolidVector.dot(hand.normal, AutoMovieGeometrySolidVector.sub(joints.leftIndexProximal!, joints.leftLittleProximal!))], [0, 0]);
     near(hand.point, [0, -0.874 * 95, 0.874 * 5]);
     const foot: IHumanMeasurePlane = HUMAN_MEASURE_PLANES.ballOfFootCircumference({ joints });
     near([foot.normal[1], 65 * foot.normal[0] - 30 * foot.normal[2]], [0, 0]);

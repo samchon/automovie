@@ -1,0 +1,7 @@
+# src/templates/AutoMovieArchetypeWheeledChassis.ts#AutoMovieArchetypeWheeledChassis.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeWheeledChassis.part` delegates once to `src/internal/templates/wheeled-chassis/declareWheeledChassis.ts#declareWheeledChassis`. The helper imports only `@automovie/interface`, public `AutoMovieArchetypePart`, `AutoMovieArchetypeBandRoll` and `AutoMovieArchetypeCoupling`. It names the chassis body, wheel stations, bays, closures, seats, lamps and cockpit controls; builds suspension slide, steering hinge and rolling hinge declarations on internal frame children with authored axle frames; declares rolling bands through `AutoMovieArchetypeBandRoll.of` against the generated roll control; and wires drive or follow relations through `AutoMovieArchetypeCoupling.follow` or `.stroke`. Caller couplings, including latch couplings, are appended unchanged and duplicate public names become empty-condition variants.
+
+No wheel radius, travel, suspension drop, steering angle, rolling arc, band contact or latch state is computed locally. The geometry, compiler and kinematics owners bind frames, place and pose joints, check bands and collisions, evaluate couplings and compute mass and findings. `src/templates/wheeledChassis.test.ts` checks suspended, steered and driven wheels, rolling bands, cargo site publishing, closures, seats and cockpit controls, coupling merge and a faulty wheel mount; the cases are written and not run here.

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
-import { AutoMovieKinematicsTouchFinding as Touch } from "../../services/AutoMovieKinematicsTouchFinding";
+import { AutoMovieKinematicsTouchFinding } from "../../services/AutoMovieKinematicsTouchFinding";
 import { standCurve } from "../curve-writing/standCurve";
 import type { ITimed } from "../leg-solving/ITimed";
 import { momentKeys } from "../staging-opening/momentKeys";
@@ -81,14 +81,14 @@ describe("A touch of two solid links that lasts", (): void => {
       };
       const touch: IFoundTouch = { meeting, moment, second: 0.5, until: null, outside: "a", a: on(0, 0), b: on(1, 0) };
       const touches = Array.from({ length: count }, () => touch);
-      const laid = Touch.lay({
+      const laid = AutoMovieKinematicsTouchFinding.lay({
         ...timed, staging: watched, touches,
         leg: { second: 0, by: null, decided: [], passed: new Map(), curved: new Map(), locks: [] },
       });
       assert.ok(laid.success);
       const written = reads;
       reads = 0;
-      const found = Touch.find({ ...timed, staging: watched }, {
+      const found = AutoMovieKinematicsTouchFinding.find({ ...timed, staging: watched }, {
         pieces, touches, measured: [], counts: new Map(), begin: 0, ends: () => Float64Array.of(interval.end, interval.end),
         write: () => null,
       });
@@ -97,7 +97,7 @@ describe("A touch of two solid links that lasts", (): void => {
         touches.map((_, i) => index < 0 ? from + i : index));
       assert.equal(laid.value.leg.passed.size, 0);
       if (index < 0) {
-        const passed = Touch.lay({
+        const passed = AutoMovieKinematicsTouchFinding.lay({
           ...timed, touches,
           leg: { second: 0.5, by: null, decided: [], passed: new Map(), curved: new Map(), locks: [] },
         });

@@ -77,6 +77,60 @@ describe("How deep a load presses matter", (): void => {
     }
   });
 
+  /** Matter that keeps nothing, with one row for each force and depth. */
+  function layers(area: number, rows: readonly (readonly [force: number, depth: number])[]): IAutoMovieRigMaterial {
+    return { id: "layers", pressed: { area, rows: rows.map(([force, depth]) => ({ force, depth })), greatest: 0.05 } };
+  }
+
+  test("tells a pressure just below a plateau from the plateau, where quotients or products round alike", (): void => {
+    const least: number = Number.EPSILON;
+    // A third is not a binary number, and the greater area moves the quotient by less than the rounding.
+    assert.equal(5 / (15 + 8 * least), 5 / 15);
+    // The square of 1 + e is 1 + 2 e + e e, and its last term is rounded away.
+    assert.equal((1 + least) * (1 + least), 1 + 2 * least);
+    for (const [face, row, force, area, depth] of [
+      [3, 1, 5, 15 + 8 * least, 0.01],
+      [3, 1, 5, 15, 0.02],
+      [1, 1 + least, 1 + 2 * least, 1 + least, 0.01],
+      [1, 1 + least, 1 + least, 1, 0.02],
+    ] as const) {
+      const material = layers(face, [[row, 0.01], [row, 0.02], [2 * row, 0.03]]);
+      const read = AutoMoviePhysicsPressing.press({ materials: [material, rubber], force, area });
+      assert.ok(read.success);
+      near([read.value.depths[0]], [depth]);
+    }
+  });
+
+  test("reads the rows by the pressure where a load times an area leaves the numbers", (): void => {
+    for (const [unit, face, product] of [[1e200, 1e150, Infinity], [1e-200, 1e-150, 0]] as const) {
+      assert.equal(unit * face, product);
+      const material = layers(face, [[unit, 0.01], [3 * unit, 0.03]]);
+      const load = (force: number): ReturnType<typeof AutoMoviePhysicsPressing.press> =>
+        AutoMoviePhysicsPressing.press({ materials: [material, { id: "stone" }], force, area: 2 * face });
+      // Twice the pressure of the first row lies halfway to the second one.
+      const between = load(4 * unit);
+      assert.ok(between.success);
+      near(between.value.depths, [0.02, 0]);
+      const beyond = load(16 * unit);
+      assert.deepEqual(beyond.success ? [] : beyond.errors.map(({ kind }) => kind), ["range"]);
+      near(beyond.value.depths, [0.05, 0]);
+    }
+  });
+
+  test("matter whose last rows bear one force gives way to its greatest depth at that force", (): void => {
+    const material = layers(1, [[1, 0.01], [2, 0.02], [2, 0.03]]);
+    // The course goes on as steeply as between the last two rows, so no greater force is needed.
+    for (const [force, depth, kinds] of [
+      [2 - Number.EPSILON, 0.02, []],
+      [2, 0.05, []],
+      [2 + 2 * Number.EPSILON, 0.05, ["range"]],
+    ] as const) {
+      const read = AutoMoviePhysicsPressing.press({ materials: [material, { id: "stone" }], force, area: 1 });
+      assert.deepEqual(read.success ? [] : read.errors.map(({ kind }) => kind), kinds);
+      near(read.value.depths, [depth, 0]);
+    }
+  });
+
   test("without a load nothing gives way, and a load without an area is told", (): void => {
     near(press(0, 0.01).value.depths, [0, 0]);
     const read = press(100, 0);

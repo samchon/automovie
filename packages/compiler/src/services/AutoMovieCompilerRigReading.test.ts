@@ -788,7 +788,7 @@ describe("The rig of a declaration", (): void => {
     }
   });
 
-  test("defers canonical rig admission past drawn offsets so drawn part-model references admit once", (): void => {
+  test("shares one physical admission when a part-model reference requires drawn offsets", (): void => {
     const runs: string[] = [];
     using compiler = new AutoMovieCompiler({
       observe({ type, name }) {
@@ -838,13 +838,40 @@ describe("The rig of a declaration", (): void => {
     assert.ok(compiler.add(staging).success);
     const motion = compiler.staging.motion({ staging: staging.id });
     assert.ok(motion.success, JSON.stringify(motion.success ? [] : motion.errors));
-    // With deferred admission in `installRigReading`, `withDrawn` attaches the drawn offset BEFORE
-    // calling `admitRig`, so `stagingCompilation.canonicalRig` runs ONCE (not once pre-drawn and once post-drawn).
+    // Measured admission reuses the physical links and binds the offset by link id.
     assert.equal(runs.filter((n) => n === "rigReading.drawn").length, 1);
     assert.equal(runs.filter((n) => n === "stagingCompilation.canonicalRig").length, 1);
     // Warm repeat runs zero queries.
     const beforeWarm = runs.length;
     assert.deepEqual(compiler.staging.motion({ staging: staging.id }), motion);
     assert.equal(runs.length, beforeWarm);
+    const original = motion.value.bodies[0]!.rig;
+    // At a bevel corner two coordinates are inset by 2 cm and one is full size.
+    const offset = Math.sqrt(0.05 * 0.05 + 2 * 0.03 * 0.03);
+    assert.ok(nclose(original.rig.links[0]!.drawn!, offset, staging.tolerance.distance));
+    assert.ok(original.structure);
+    const { part } = padded.root;
+    for (const size of [0.2, 0.3]) {
+      const drawing = { ...part.drawing, width: size, height: size, depth: size };
+      assert.ok(compiler.parts.update({
+        ...padded, root: { ...padded.root, part: { ...part, drawing } },
+      }).success);
+      const answer = compiler.staging.motion({ staging: staging.id });
+      assert.ok(answer.success);
+      const next = answer.value.bodies[0]!.rig;
+      assert.ok(nclose(next.rig.links[0]!.drawn!, size === 0.2 ? 0 : offset, staging.tolerance.distance));
+      assert.equal(next.structure, original.structure);
+      assert.equal(next.digest === original.digest, size === 0.3);
+      assert.equal(runs.filter((n) => n === "stagingCompilation.canonicalRig").length, 1);
+    }
+    const element = { ...part.element, weight: { ...part.element.weight, kg: 3 } };
+    assert.ok(compiler.parts.update({
+      ...padded, root: { ...padded.root, part: { ...part, element } },
+    }).success);
+    const heavier = compiler.staging.motion({ staging: staging.id });
+    assert.ok(heavier.success);
+    assert.equal(heavier.value.bodies[0]!.rig.mass, 3);
+    assert.notEqual(heavier.value.bodies[0]!.rig.structure, original.structure);
+    assert.equal(runs.filter((n) => n === "stagingCompilation.canonicalRig").length, 2);
   });
 });

@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryQuaternion as Quaternion,
-  AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryVector3 as Vector,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -18,14 +18,14 @@ export function measureWalkPatch(
   assert(outline.length && samples.length);
   const points = outline.map(({ x, z }) => ({ x, y: 0, z }));
   const track = samples.map(({ second, side, foot, support }) => {
-    const frame = Rigid.prepareRelative(support.frame)(foot.frame);
-    const forward = Quaternion.rotateVector(frame.rotation, { x: 0, y: 0, z: 1 });
+    const frame = AutoMovieGeometryRigidTransform.prepareRelative(support.frame)(foot.frame);
+    const forward = AutoMovieGeometryQuaternion.rotateVector(frame.rotation, { x: 0, y: 0, z: 1 });
     const yaw = Math.atan2(forward.x, forward.z) * 180 / Math.PI;
-    const place = Rigid.preparePoint(frame);
-    const world = Rigid.preparePoint(foot.frame);
-    const velocity = (p: IAutoMovieVector3) => Quaternion.rotateVector(
-      Quaternion.inverse(support.frame.rotation),
-      Vector.subtract(foot.velocity(p), support.velocity(p)),
+    const place = AutoMovieGeometryRigidTransform.preparePoint(frame);
+    const world = AutoMovieGeometryRigidTransform.preparePoint(foot.frame);
+    const velocity = (p: IAutoMovieVector3) => AutoMovieGeometryQuaternion.rotateVector(
+      AutoMovieGeometryQuaternion.inverse(support.frame.rotation),
+      AutoMovieGeometryVector3.subtract(foot.velocity(p), support.velocity(p)),
     );
     const corners = points.map(place);
     const low = Math.min(...corners.map((p) => p.y));
@@ -49,12 +49,12 @@ export function measureWalkPatch(
   for (const [i, to] of track.entries()) {
     const previous = track[Math.max(0, i - 1)]!;
     assert(previous.second <= to.second);
-    travel += Vector.horizontalDistance(previous.frame.position, to.frame.position);
+    travel += AutoMovieGeometryVector3.horizontalDistance(previous.frame.position, to.frame.position);
     for (const [j, p] of to.corners.entries())
-      distances[j] = distances[j]! + Vector.horizontalDistance(previous.corners[j]!, p);
+      distances[j] = distances[j]! + AutoMovieGeometryVector3.horizontalDistance(previous.corners[j]!, p);
     for (let k = 0; k <= i; ++k) {
       const from = track[k]!;
-      const drift = Vector.horizontalDistance(from.frame.position, to.frame.position);
+      const drift = AutoMovieGeometryVector3.horizontalDistance(from.frame.position, to.frame.position);
       const angle = Math.abs(delta(from.yaw, to.yaw));
       if (drift > origin) {
         origin = drift;
@@ -65,7 +65,7 @@ export function measureWalkPatch(
         yawPair = [from, to];
       }
       for (let j = 0; j < points.length; ++j) {
-        const distance = Vector.horizontalDistance(from.corners[j]!, to.corners[j]!);
+        const distance = AutoMovieGeometryVector3.horizontalDistance(from.corners[j]!, to.corners[j]!);
         if (distance > slip) {
           slip = distance;
           first = from;
@@ -75,11 +75,11 @@ export function measureWalkPatch(
       }
     }
   }
-  const displacement = Vector.subtract(last.corners[corner]!, first.corners[corner]!);
-  const translation = Vector.subtract(last.frame.position, first.frame.position);
-  const rotated = (frame: IAutoMovieRigidTransform) => Quaternion.rotateVector(frame.rotation, points[corner]!);
-  const rotation = Vector.subtract(rotated(last.frame), rotated(first.frame));
-  const residual = Vector.distance(displacement, Vector.add(translation, rotation));
+  const displacement = AutoMovieGeometryVector3.subtract(last.corners[corner]!, first.corners[corner]!);
+  const translation = AutoMovieGeometryVector3.subtract(last.frame.position, first.frame.position);
+  const rotated = (frame: IAutoMovieRigidTransform) => AutoMovieGeometryQuaternion.rotateVector(frame.rotation, points[corner]!);
+  const rotation = AutoMovieGeometryVector3.subtract(rotated(last.frame), rotated(first.frame));
+  const residual = AutoMovieGeometryVector3.distance(displacement, AutoMovieGeometryVector3.add(translation, rotation));
   assert(residual < 1e-9);
   const deepest = track.reduce((a, b) => a.low <= b.low ? a : b);
   const fastest = track.reduce((a, b) => a.speed >= b.speed ? a : b);

@@ -1,5 +1,5 @@
 import { vclose } from "@automovie/config";
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
@@ -422,7 +422,7 @@ describe("joinSpan carried-root replay gating and correctSpans closure replay", 
         const expected: IAutoMovieVector3 = { x: 0, y, z };
         const distance: number = timed.staging.staging.tolerance.distance;
         assert.ok(vclose(position, expected, distance), JSON.stringify({ second, side, position, expected }));
-        const along: IAutoMovieVector3 = Q.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+        const along: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
         assert.ok(vclose(along, expected, distance), JSON.stringify({ second, side, along, expected }));
       }
     });

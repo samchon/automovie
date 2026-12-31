@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
@@ -25,7 +25,7 @@ export function prepareHumanWristJoin(
   const tolerance = sections?.accuracyMm ?? 1000 * HUMAN_SKIN_ACCURACY;
   const suffix = right ? ".right" : "";
   const count = arm.rows[0]!.length;
-  const axial = (point: AutoMovieVector3Tuple) => V.dot(V.sub(point, origin), along);
+  const axial = (point: AutoMovieVector3Tuple) => AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(point, origin), along);
   const sample = (column: number) => {
     const palm = palmAt(hand.wrist, column);
     const radial = profile.at(wrist, bearing(column));
@@ -51,7 +51,7 @@ export function prepareHumanWristJoin(
             detail: `Column ${column} reaches ${axial(high)} mm along the forearm at station ${guard}, expected above 0 mm.`,
           });
         } else {
-          while (V.distance(low, high) > tolerance) {
+          while (AutoMovieGeometrySolidVector.distance(low, high) > tolerance) {
             const mid: number = (start + end) / 2;
             if (mid === start || mid === end) break;
             const point = palmAt(mid, column);
@@ -80,9 +80,9 @@ export function prepareHumanWristJoin(
         builder.addVertexXYZ(right ? -p[0] : p[0], p[1], p[2], owner, place, column / count);
       const a = vertex(radial, wrist);
       const b = shared ? a : vertex(palm, hand.wrist);
-      if (shared && V.distance(radial, palm) > tolerance) sections?.notes.push({
+      if (shared && AutoMovieGeometrySolidVector.distance(radial, palm) > tolerance) sections?.notes.push({
         node: "arm" + suffix, contract: "the two measured wrist paths meet",
-        detail: `At column ${column} the two guides differ by ${V.distance(radial, palm)} mm, limit ${tolerance} mm. Retained the stylion.`,
+        detail: `At column ${column} the two guides differ by ${AutoMovieGeometrySolidVector.distance(radial, palm)} mm, limit ${tolerance} mm. Retained the stylion.`,
       });
       armTape.push(a);
       palmTape.push(b);
@@ -117,8 +117,8 @@ export function prepareHumanWristJoin(
         const mid = sample(column < 0 ? column + count : column >= count ? column - count : column);
         if (mid.column === a.column || mid.column === b.column) break;
         if (!best || Math.abs(mid.height) < Math.abs(best.height)) best = mid;
-        if (mid.height === 0 || (V.distance(lowPoint, highPoint) <= tolerance
-          && V.distance(mid.palm, mid.radial) <= tolerance)) break;
+        if (mid.height === 0 || (AutoMovieGeometrySolidVector.distance(lowPoint, highPoint) <= tolerance
+          && AutoMovieGeometrySolidVector.distance(mid.palm, mid.radial) <= tolerance)) break;
         if (mid.height * a.height > 0) {
           low = t;
           lowPoint = mid.palm;

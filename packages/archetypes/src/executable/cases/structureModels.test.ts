@@ -11,7 +11,7 @@ import { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTe
 import { AutoMovieArchetypeSpacecraft } from "../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
 import { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
 import { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
-import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 import { PRAM_INPUTS } from "./internal/PRAM_INPUTS";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
@@ -27,10 +27,10 @@ const near = (
   );
 
 function build(declaration: IAutoMovieModelDeclaration) {
-  const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+  const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(declaration));
   const { model } = publication;
   const reader = requireArchetypeFixture(
-    compiler.model.prepare(publication, {
+    archetypeFamilyCompiler.model.prepare(publication, {
       tables: ["extent", "pose"],
       sites: model.affordances.map(({ id }) => id),
     }),
@@ -63,7 +63,7 @@ describe("a deck", (): void => {
       [{ length: 0, beam: 1.4, plate: 0.02 }, "length"],
       [{ length: 4, beam: 0.12, plate: 0.02 }, "beam"],
     ] as const) {
-      const result = compiler.model.compile(AutoMovieArchetypeDeck.create(params));
+      const result = archetypeFamilyCompiler.model.compile(AutoMovieArchetypeDeck.create(params));
       const faults = requireDrawnFaults(result, `${name}`);
       assert.ok(
         faults.some(({ segments }) => segments.includes(name)),
@@ -165,7 +165,7 @@ describe("a spacecraft", (): void => {
   });
 
   test("reports a hatch too narrow", (): void => {
-    const faulty = compiler.model.compile(
+    const faulty = archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeSpacecraft.create({ hatchWidth: 0.4 }, 19),
     );
     const faults = requireDrawnFaults(faulty);
@@ -253,7 +253,7 @@ describe("a relief family tent", (): void => {
   });
 
   test("reports an inner tent wider than the outer one", (): void => {
-    const faulty = compiler.model.compile(
+    const faulty = archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeTent.create(
         { kind: "reliefFamily", width: 0.97 * 4, cabinWidth: 1.03 * 3.8 },
         1,

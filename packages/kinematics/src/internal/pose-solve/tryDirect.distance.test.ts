@@ -52,6 +52,30 @@ function linear(distance: number, offset: number, stated: boolean, measure: bool
 }
 
 describe("A projected translation and the local trust region", (): void => {
+  test.each([0, 1e-6, -1e-6])("position pins reverse a baseline with offset %s radians", (offset) => {
+    const sites = [
+      { x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 0.3, z: 0 }, { x: 0, y: 0, z: 0.25 },
+    ].map((position, i) => ({ id: "point" + i, frame: { ...TRIAL_ORIGIN, position } }));
+    const rig = createBlockRig({ id: "moving", half, mass: 1, sites });
+    const c = Math.cos(offset);
+    const s = Math.sin(offset);
+    const given = stateBodies({
+      bodies: [{ rig }],
+      statements: sites.map(({ id, frame: { position: { x, y, z } } }) =>
+        wishFrame({ id: "pin-" + id, of: onBody("moving", id), hold: {
+          x: -c * x + s * y, y: -s * x - c * y, z,
+        } })),
+    });
+    const result = AutoMovieKinematicsPoseSolve.solve(askPose(given, { rounds: 1 }));
+    assert.ok(result.success);
+    assert.equal(result.value.rounds, 0);
+    assert.equal(result.value.answers.length, 3 * sites.length);
+    assert.ok(result.value.answers.every(({ outcome }) => outcome.type === "met"));
+    const { rotation } = result.value.pose.bodies[0]!.root;
+    assert.ok(Math.abs(Math.abs(rotation.z) - Math.cos(offset / 2)) < 1e-12);
+    assert.ok(Math.abs(rotation.w * Math.sign(rotation.z) + Math.sin(offset / 2)) < 1e-12);
+  });
+
   test.each([8, 16])("%i position pins determine a proper root turn in one placement", (count) => {
     const sites = Array.from({ length: count }, (_, i) => ({
       id: "point" + i,

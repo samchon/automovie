@@ -4,14 +4,14 @@ import { test } from "vitest";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeDrumstick as Stick } from "./AutoMovieArchetypeDrumstick";
+import { AutoMovieArchetypeDrumstick } from "./AutoMovieArchetypeDrumstick";
 
 // The bead of 9 mm radius is wider than the shaft of 0.565 in.
 test("stands the drumstick on its butt", () =>
-  assertObjectPart(Stick.part(), { kg: 0.05, size: [0.018, 0.4064, 0.018], tolerance: 2e-4 }));
+  assertObjectPart(AutoMovieArchetypeDrumstick.part(), { kg: 0.05, size: [0.018, 0.4064, 0.018], tolerance: 2e-4 }));
 
 test("weighs a drumstick of stated sizes by its wood", () =>
-  readObjects({ same: Stick.part({ length: 0.4064 }), long: Stick.part({ length: 0.43 }) }, ({ weigh }) => {
+  readObjects({ same: AutoMovieArchetypeDrumstick.part({ length: 0.4064 }), long: AutoMovieArchetypeDrumstick.part({ length: 0.43 }) }, ({ weigh }) => {
     // The stated length is the reference one, so the wood has to give the reference mass.
     const { mass } = weigh("same");
     assert.ok(Math.abs(mass - 0.05) <= 5e-4, `${mass} kg`);
@@ -19,7 +19,7 @@ test("weighs a drumstick of stated sizes by its wood", () =>
   }));
 
 test("puts the hand and the striking face of the drumstick on its axis and its bead", () =>
-  readObjects({ stick: Stick.part({ grip: 0.12 }) }, ({ site }) => {
+  readObjects({ stick: AutoMovieArchetypeDrumstick.part({ grip: 0.12 }) }, ({ site }) => {
     const grip = site("stick", "grip");
     assertTriple(grip.at, [0, 0.12, 0], "hand");
     assertTriple(grip.along, [0, 1, 0], "it closes round the shaft");
@@ -32,7 +32,7 @@ test("puts the hand and the striking face of the drumstick on its axis and its b
 
 test("a broad shaft leaves the striking face on the custom bead", () =>
   readObjects({
-    stick: Stick.part({
+    stick: AutoMovieArchetypeDrumstick.part({
       length: 0.42, diameter: 0.016, grip: 0.105, bead: 0.01,
       shaftFraction: 0.75, neckRatio: 0.55, kg: 0.065,
     }),

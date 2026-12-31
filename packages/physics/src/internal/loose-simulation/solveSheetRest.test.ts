@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRigLooseSheet, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -66,7 +66,7 @@ describe("solveSheetRest", (): void => {
     const positions: number[] = [-half, half].flatMap((x: number): number[] =>
       Array.from({ length: sides }, (_: unknown, k: number): number[] => {
         const turn: number = (2 * Math.PI * k) / sides;
-        return [x, radius * Math3.cos(turn), radius * Math3.sin(turn)];
+        return [x, radius * AutoMovieGeometryMath.cos(turn), radius * AutoMovieGeometryMath.sin(turn)];
       }).flat());
     const indices: number[] = Array.from({ length: sides }, (_: unknown, k: number): number[] => {
       const next: number = (k + 1) % sides;
@@ -131,12 +131,12 @@ describe("solveSheetRest", (): void => {
     const radius: number = 0.05;
     const thickness: number = 0.001;
     const solid: IGarmentObstacle = bar(radius, 8, 0.3, thickness);
-    const inner: number = radius * Math3.cos(Math.PI / 8) + thickness;
-    const side: number = 2 * inner * Math3.sin(Math.PI / 6) / Math3.cos(Math.PI / 6);
+    const inner: number = radius * AutoMovieGeometryMath.cos(Math.PI / 8) + thickness;
+    const side: number = 2 * inner * AutoMovieGeometryMath.sin(Math.PI / 6) / AutoMovieGeometryMath.cos(Math.PI / 6);
     for (const fraction of [0.8, 0.9]) {
       const cloth: IAutoMovieRigLooseSheet = grid(6, 1, [side * fraction, 0.03], thickness, 0.2, (i, j) => {
         const turn: number = (i + 0.25) * Math.PI * 2 / 6;
-        return [j * 0.03, 1.6 * radius * Math3.cos(turn), 1.6 * radius * Math3.sin(turn) + (i === 6 ? 0.005 : 0)];
+        return [j * 0.03, 1.6 * radius * AutoMovieGeometryMath.cos(turn), 1.6 * radius * AutoMovieGeometryMath.sin(turn) + (i === 6 ? 0.005 : 0)];
       });
       const stitches = [[0, 6], [7, 13]] as const;
       const props = requestGarment(cloth, thickness, raiseObstacles([solid], thickness), [], stitches, NONE, 0.5);
@@ -178,7 +178,7 @@ describe("solveSheetRest", (): void => {
       const over: number = Math.abs(along) - quarter;
       return over > 0
         ? [column * cell, -over, Math.sign(along) * reach]
-        : [column * cell, reach * Math3.cos(along / reach), reach * Math3.sin(along / reach)];
+        : [column * cell, reach * AutoMovieGeometryMath.cos(along / reach), reach * AutoMovieGeometryMath.sin(along / reach)];
     });
     // Nothing rubs, so the middle row is kept on the crest.
     const crest = [0, 1, 2].map((column) => ({ particle: 3 * (rows / 2) + column, height: 0, up: { x: 0, y: 0, z: 1 } }));
@@ -186,7 +186,7 @@ describe("solveSheetRest", (): void => {
       cloth, thickness, raiseObstacles([bar(radius, 16, 0.3, thickness)], thickness), crest, [], DOWN, 0.5));
     assert.equal(rests, true);
     // Its squares are wider than the bar, so it hangs over it like a roof. Both slopes bear on the bar, and do not give way into it.
-    const [flat, near]: [number, number] = [Math3.cos(Math.PI / 16), 2 * readGarmentNear(thickness)];
+    const [flat, near]: [number, number] = [AutoMovieGeometryMath.cos(Math.PI / 16), 2 * readGarmentNear(thickness)];
     for (const next of [-3, 3]) {
       const [a, b]: [number, number] = [3 * crest[1]!.particle, 3 * (crest[1]!.particle + next)];
       const [y, z]: [number, number] = [value[b + 1]! - value[a + 1]!, value[b + 2]! - value[a + 2]!];
@@ -206,7 +206,7 @@ describe("solveSheetRest", (): void => {
       const over: number = Math.abs(along) - quarter;
       return over > 0
         ? [2 * column * cell, -over, Math.sign(along) * reach]
-        : [2 * column * cell, reach * Math3.cos(along / reach), reach * Math3.sin(along / reach)];
+        : [2 * column * cell, reach * AutoMovieGeometryMath.cos(along / reach), reach * AutoMovieGeometryMath.sin(along / reach)];
     });
     const request = requestGarment(cloth, thickness, raiseObstacles([bar(radius, 48, 0.2, thickness)], thickness), [], [], DOWN, 0.5);
     const [slides, stays] = [0.05, 0.7].map((friction) => {
@@ -573,7 +573,7 @@ describe("solveSheetRest", (): void => {
       const cloth: IAutoMovieRigLooseSheet = grid(wound + laps, rows, [long * cell, cell], thickness, 0.2, (column, row): Place => {
         const turn: number = (2 * Math.PI * column) / wound;
         const reach: number = wide * radius + (rise * column) / wound;
-        return [(row - rows / 2) * cell, reach * Math3.cos(turn), reach * Math3.sin(turn)];
+        return [(row - rows / 2) * cell, reach * AutoMovieGeometryMath.cos(turn), reach * AutoMovieGeometryMath.sin(turn)];
       });
       const tied: number = (wound + laps + 1) * (rows / 2) + 1;
       const one = prepareLoose(createFindingReport("wound"), requestGarment(
@@ -588,10 +588,10 @@ describe("solveSheetRest", (): void => {
   test("a tube that is too narrow for the bar in it rests drawn around it", (): void => {
     const [radius, thickness, rows, high]: [number, number, number, number] = [0.05, 0.001, 4, 0.05];
     // The least square around a bar with eight sides lies on four of them.
-    const side: number = 2 * (radius * Math3.cos(Math.PI / 8) + thickness);
+    const side: number = 2 * (radius * AutoMovieGeometryMath.cos(Math.PI / 8) + thickness);
     const cloth: IAutoMovieRigLooseSheet = grid(4, rows, [0.87 * side, high], thickness, 0.2, (column, row): Place => {
       const turn: number = (Math.PI * (column + 1 / 4)) / 2;
-      return [row * high, 1.6 * radius * Math3.cos(turn), 1.6 * radius * Math3.sin(turn)];
+      return [row * high, 1.6 * radius * AutoMovieGeometryMath.cos(turn), 1.6 * radius * AutoMovieGeometryMath.sin(turn)];
     }, true);
     const { rests, value } = settleLooseRest(requestGarment(
       cloth, thickness, raiseObstacles([bar(radius, 8, 0.4, thickness)], thickness), [], [], NONE, 0.5));

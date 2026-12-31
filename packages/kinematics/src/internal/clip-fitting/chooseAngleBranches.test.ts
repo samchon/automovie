@@ -351,6 +351,184 @@ test.each([16, 32])("jump dominance prunes higher-jump prefixes on two-sided ran
   assert.deepEqual(rollback, [[0], [0], [0], [0], [0], [120]]);
 });
 
+/** A recording of one coordinate. `null` is a second that leaves it open. */
+type Rows = readonly (readonly number[] | null)[];
+
+/** Jumps, degrees outside and the whole change of a sequence that is given with its start. */
+type Cost = readonly [number, number, number];
+
+/** Add one step to the sums of a sequence. */
+function addStep(
+  [jumps, outside, change]: Cost, before: number, angle: number, isFirst: boolean,
+  { least, most }: { readonly least: number; readonly most: number },
+): Cost {
+  const moved = Math.abs(angle - before);
+  return [
+    jumps + Number(!isFirst && moved > 90),
+    outside + Math.max(0, angle - most, least - angle),
+    change + moved,
+  ];
+}
+
+const isLess = (one: Cost, other: Cost): boolean => {
+  const at = one.findIndex((value, i) => value !== other[i]);
+  return at >= 0 && one[at]! < other[at]!;
+};
+
+/** Scan the copies of an angle for the nearest one inside a range, of two equally near ones the greater. */
+function nearestCopy(
+  base: number, before: number, { least, most }: { readonly least: number; readonly most: number },
+): number {
+  let found = Infinity;
+  // No recording here is long enough to wind farther, at half a turn for each second.
+  for (let k = -36; k <= 36; ++k) {
+    const angle = base + 360 * k;
+    if (angle >= least && angle <= most && Math.abs(angle - before) <= Math.abs(found - before)) found = angle;
+  }
+  return found;
+}
+
+/** Go through every sequence of solutions, each at the copy that is nearest to the angle before. */
+function leastCost(
+  rows: Rows, range: { readonly least: number; readonly most: number }, winds: boolean, start: number,
+): Cost {
+  let best: Cost = [Infinity, Infinity, Infinity];
+  const visit = (i: number, before: number, cost: Cost): void => {
+    if (i === rows.length) {
+      if (isLess(cost, best)) best = cost;
+      return;
+    }
+    const row = rows[i]!;
+    for (const angle of row === null ? [before] : row.map((base) => winds ? nearestCopy(base, before, range) : base))
+      visit(i + 1, angle, addStep(cost, before, angle, i === 0, range));
+  };
+  visit(0, start, [0, 0, 0]);
+  return best;
+}
+
+/** Choose for the rows, with the work that it takes. */
+function chooseRows(
+  rows: Rows, range: { readonly least: number; readonly most: number }, winds: boolean, start: number = 0,
+) {
+  const solves = rows.map(() => 0);
+  const { value, calls } = watchHost(Math, "round", () => Array.from(chooseAngleBranches({
+    count: rows.length, start: [start], ranges: [range], winds: [winds],
+    solve: (i, before) => {
+      solves[i]! += 1;
+      return rows[i] === null
+        ? [{ angles: before, open: [true] }]
+        : rows[i]!.map((angle) => ({ angles: [angle], open: [false] }));
+    },
+  })));
+  const angles = value.map(([angle]) => angle!);
+  const cost = angles.reduce<Cost>(
+    (sum, angle, i) => addStep(sum, i ? angles[i - 1]! : start, angle, i === 0, range), [0, 0, 0],
+  );
+  return { angles, cost, solves, windings: calls.length };
+}
+
+/** A lower limit, or the same one mirrored above. */
+const limitOf = (sign: number, limit: number) => sign > 0
+  ? { least: -limit, most: Infinity }
+  : { least: -Infinity, most: limit };
+
+test.each([16, 32, 64])("a jump that nothing avoids at the end of %i seconds does not stop the pruning", (count) => {
+  const drift = count - 2;
+  for (const sign of [1, -1]) {
+    const rows = [...Array.from({ length: drift }, (_, i) => [-i, 180 - i]), [0], [150]]
+      .map((row) => row.map((angle) => sign * angle));
+    // Far from the limit one branch for each solution stays. Near to it a third one can still be lifted.
+    // Two solutions behind each branch in one pass, or in the trial and once more behind it.
+    for (const [limit, most] of [[1e6, 4 * count], [1000, 10 * count]] as const) {
+      const { angles, cost, solves, windings } = chooseRows(rows, limitOf(sign, limit), true);
+      // The way along the first solution has its one jump at the end. Any change to the other one adds a jump.
+      assert.deepEqual(angles, [...Array.from({ length: drift }, (_, i) => (i ? -sign * i : 0)), 0, sign * 150]);
+      assert.deepEqual(cost, [1, 0, 2 * (drift - 1) + 150]);
+      assert.deepEqual(solves, rows.map(() => 1));
+      assert.ok(windings <= most, `${windings} windings at the limit ${limit}`);
+    }
+  }
+  // Kept to the end, the copies that some way reaches grow by one every second.
+  const rows = [...Array.from({ length: drift }, (_, i) => [-i, 180 - i]), [0], [150]];
+  let reached = new Set([0]);
+  let all = 0;
+  for (const row of rows) {
+    all += reached.size * row.length;
+    reached = new Set([...reached].flatMap((before) => row.map((base) => nearestCopy(base, before, limitOf(1, 1000)))));
+  }
+  assert.ok(all > 10 * count, `${all} windings of all branches`);
+});
+
+test.each([16, 32, 64])("jumps that come again and again over %i seconds are each gone back for one time", (count) => {
+  const rows = Array.from({ length: count }, (_, i) => (i % 8 < 6 ? [-(i % 8), 180 - (i % 8)] : [i % 8 === 6 ? 0 : 150]));
+  for (const sign of [1, -1]) {
+    const turned = rows.map((row) => row.map((angle) => sign * angle));
+    const { cost, solves, windings } = chooseRows(turned, limitOf(sign, 1e6), true);
+    assert.deepEqual(solves, rows.map(() => 1));
+    assert.ok(windings <= 8 * count, `${windings} windings`);
+    if (count === 16) assert.deepEqual(cost, leastCost(turned, limitOf(sign, 1e6), true, 0));
+  }
+});
+
+test.each([16, 32])("branches with a common past publish it although several go on at %i frames", (count) => {
+  // Every four seconds the ways above and below meet at 0, from where alone both are reached again.
+  // The other solution there is never a way back, once without a jump and once behind one.
+  for (const aside of [90, 120]) {
+    let peak = 0;
+    let solves = 0;
+    const result: number[] = [];
+    const choices = chooseAngleBranches({
+      count, start: [0], ranges: [{ least: -180, most: 180 }], winds: [false],
+      solve: (i) => {
+        ++solves;
+        peak = Math.max(peak, i - result.length);
+        return (i % 4 ? [20, -20] : [0, aside]).map((a) => ({ angles: [a], open: [false] }));
+      },
+    });
+    for (const angles of choices) result.push(angles[0]!);
+    assert.deepEqual(result, Array.from({ length: count }, (_, i) => (i % 4 ? 20 : 0)));
+    assert.equal(solves, count);
+    // No second ever has one branch alone, so without the common past all would wait for the end.
+    assert.equal(peak, 3);
+  }
+});
+
+test("an open coordinate behind a late jump sees every branch and decides like all sequences", () => {
+  const drift = Array.from({ length: 6 }, (_, i) => [-i, 180 - i]);
+  for (const sign of [1, -1]) {
+    for (const end of [[[10], [100]], [[170, 350]], [[-90], [180]]]) {
+      for (const limit of [1e6, 400, 0]) {
+        const rows: Rows = [...drift, [0, 170], [150], null, ...end]
+          .map((row) => row && row.map((angle) => sign * angle));
+        const range = limitOf(sign, limit);
+        const { cost, solves } = chooseRows(rows, range, true);
+        assert.deepEqual(cost, leastCost(rows, range, true, 0));
+        for (const [i, row] of rows.entries()) if (row) assert.equal(solves[i], 1);
+      }
+    }
+  }
+});
+
+test("steps of exactly 90 and 180 degrees decide like all sequences, with and without a limit", () => {
+  let seed = 7;
+  const draw = (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return 30 * ((seed % 13) - 6);
+  };
+  for (let run = 0; run < 40; ++run) {
+    const rows = Array.from({ length: 9 }, (_, i) => (i % 4 === 3 ? [draw()] : [draw(), draw()]));
+    for (const [range, winds] of [
+      [{ least: 0, most: Infinity }, true], [{ least: -Infinity, most: 90 }, true],
+      [{ least: -720, most: Infinity }, true], [{ least: -Infinity, most: Infinity }, true],
+      [{ least: -60, most: 90 }, false],
+    ] as const) {
+      const { angles, cost, solves } = chooseRows(rows, range, winds, 30);
+      assert.deepEqual(cost, leastCost(rows, range, winds, 30), `${run}: ${angles.join()} of ${JSON.stringify(rows)}`);
+      assert.deepEqual(solves, rows.map(() => 1));
+    }
+  }
+});
+
 test("multi-axis one-sided winding dominance matches exhaustive two-axis enumeration", () => {
   // Two winding axes with one-sided bounds [0, Infinity] and [-Infinity, 0], 5 frames.
   const rows: readonly (readonly [readonly [number, number], readonly [number, number]])[] = [

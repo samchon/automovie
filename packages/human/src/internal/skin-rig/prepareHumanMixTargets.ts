@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometrySkinning,
-  AutoMovieGeometryRigPoseOperations as RigPose,
+  AutoMovieGeometryRigPoseOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -82,6 +82,7 @@ export function prepareHumanMixTargets(
   const turnBack: ReturnType<typeof prepareHumanSkinTurnBack> = prepareHumanSkinTurnBack(
     mesh,
     restBones,
+    input.onMiss,
   );
   // An expression moves the face alone, so only its vertices are posed.
   const face: Int32Array = Int32Array.from(opening.surround(input.vertices));
@@ -184,7 +185,7 @@ export function prepareHumanMixTargets(
     ) => Float64Array;
   };
   let evaluator: PrepareEval | undefined;
-  let weigh: ReturnType<typeof RigPose.prepareShapeWeights>;
+  let weigh: ReturnType<typeof AutoMovieGeometryRigPoseOperations.prepareShapeWeights>;
 
   function evalState(): PrepareEval {
     evaluator ??= prepare();
@@ -201,7 +202,7 @@ export function prepareHumanMixTargets(
         { ...mesh, skin: bareSkin, targets },
         restBones,
       );
-    weigh = RigPose.prepareShapeWeights(targets, poser);
+    weigh = AutoMovieGeometryRigPoseOperations.prepareShapeWeights(targets, poser);
     const resolve = (
       names: readonly string[],
       known?: IHumanPlacedRig,
@@ -657,7 +658,7 @@ export function prepareHumanMixTargets(
         full.push(0xffffffff >>> (32 - Math.min(32, left)));
       starts.push(full.length);
     }
-    const factors = driven.length === 0 ? undefined : RigPose.prepareShapeWeights(
+    const factors = driven.length === 0 ? undefined : AutoMovieGeometryRigPoseOperations.prepareShapeWeights(
       driven.flatMap((i) => {
         const target: IAutoMovieMeshMorphTarget = targets[i]!;
         return target.weight!.factors.map((factor) => ({
@@ -1125,7 +1126,7 @@ function sameFrames(a: Float64Array, b: Float64Array): boolean {
 
 /** Channels that can neither move a joint nor alter another value. */
 function independentChannels(
-  { coordinates, couplings }: RigPose.INumberedRig,
+  { coordinates, couplings }: AutoMovieGeometryRigPoseOperations.INumberedRig,
 ): ReadonlyMap<string, number> {
   const used = new Set<number>();
   for (const { by } of coordinates) if (by) used.add(by.coordinate);

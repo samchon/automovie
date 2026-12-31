@@ -21,7 +21,7 @@ import { sharedNumber } from "../../../internal/statement/sharedNumber";
 import { sum } from "../../../internal/statement/sum";
 import { WALK_TRUNK } from "../../../internal/whole-body/WALK_TRUNK";
 import { beat } from "../../../internal/whole-body/beat";
-import { foothold as treads } from "../../../internal/whole-body/foothold";
+import { foothold } from "../../../internal/whole-body/foothold";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import type { sized } from "../../../internal/whole-body/sized";
 import { spreadsOf } from "../../../internal/whole-body/spreadsOf";
@@ -45,35 +45,42 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
  * `leftUpperArm`, or says which of its own take their place.
  */
 export namespace AutoMovieMotionWalk {
-  /** Where a person would stand over a foot: the middle below the hips, and degrees of the turn to the left. */
-  export interface IPlace {
-    readonly x?: number;
-    readonly y?: number;
-    readonly z?: number;
-    readonly turn?: number;
+  /**
+   * Where a person would stand over a foot: the middle below the hips, and degrees of the turn to the left.
+   *
+   * @template Quantity Plain numbers, or staging numbers that are drawn or read from a table.
+   */
+  export interface IPlace<Quantity extends IAutoMovieStagingNumber = number> {
+    readonly x?: Quantity;
+    readonly y?: Quantity;
+    readonly z?: Quantity;
+    readonly turn?: Quantity;
   }
 
-  /** One footfall. */
-  export interface IStep extends IPlace {
+  /** One footfall. A drawn quantity of it has one value wherever the walk uses that step. */
+  export interface IStep<Quantity extends IAutoMovieStagingNumber = number> extends IPlace<Quantity> {
     readonly side: AutoMovieBodySide;
 
-    /** Seconds since the landing before, where they are others than those of the walk. */
+    /** Moment that releases this landing, `off<n>` of this foot's own next step. With `null` the foot stays. */
+    readonly until: string | null;
+
+    /** Seconds since the landing before, where they are others than those of the walk. All parts of the step share one draw. */
     readonly seconds?: IAutoMovieStagingNumber;
 
     /** Seconds for which both feet stand before it, beside their share of the step. */
     readonly waits?: IAutoMovieStagingNumber;
 
     /** Legs by which this foot is up on its way, where they are others than those of the walk. */
-    readonly lifts?: number;
+    readonly lifts?: Quantity;
 
     /** Degrees by which the ground rises there, the way the toes look. Level when absent. */
-    readonly slope?: number;
+    readonly slope?: Quantity;
 
     /** What bears from this landing until the foot leaves again, where it differs from the walk. */
     readonly on?: ISolePart | readonly [ITread, ...ITread[]];
 
     /** How far the trunk turns on this step, where it differs from the walk. `null`, no turn. */
-    readonly trunk?: ITrunk | null;
+    readonly trunk?: ITrunk<Quantity> | null;
   }
 
   /** The parts of a sole that bear. */
@@ -99,9 +106,9 @@ export namespace AutoMovieMotionWalk {
   }
 
   /** Degrees by which the pelvis and the chest turn about the upright to each side of the way. */
-  export interface ITrunk {
-    readonly pelvis: number;
-    readonly chest: number;
+  export interface ITrunk<Angle extends IAutoMovieStagingNumber = number> {
+    readonly pelvis: Angle;
+    readonly chest: Angle;
   }
 
   /**
@@ -124,11 +131,20 @@ export namespace AutoMovieMotionWalk {
   /** What the footfalls are counted in: legs of whoever walks, or metres of the scene where a tread or a thing says where they are. */
   export type IBy = "leg" | "scene";
 
-  /** A walk. */
+  /** The moment at which each foot leaves its first stand, or `null` where it stays. */
+  export type IOpening = Readonly<Record<AutoMovieBodySide, string | null>>;
+
+  /**
+   * A walk. A drawn length or angle of the walk itself has one value for all steps. A step that shall
+   * differ states its own.
+   */
   export interface IWalk {
     /** Who walks. */
     readonly body: IAutoMovieMotionBody;
-    readonly steps: readonly IStep[];
+    readonly steps: readonly IStep<IAutoMovieStagingNumber>[];
+
+    /** Moment that releases each foot from where it stood, `off<n>` of its first step. With `null` it stays. */
+    readonly opening: IOpening;
     readonly by: IBy;
 
     /**
@@ -153,7 +169,7 @@ export namespace AutoMovieMotionWalk {
 
     /**
      * Share of a step for which both feet bear: more in a slow, old or careful walk, less in a
-     * brisk one. It lies between 0 and 1.
+     * brisk one. It lies between 0 and 1. One draw holds for all steps.
      */
     readonly shared: IAutoMovieStagingNumber;
 
@@ -167,26 +183,26 @@ export namespace AutoMovieMotionWalk {
     readonly hold?: IAutoMovieDirections;
 
     /** Degrees by which the toes point out at each landing more than they did in the stand, negative inward. 0 when absent. */
-    readonly toes?: number;
+    readonly toes?: IAutoMovieStagingNumber;
 
     /** Legs by which a foot is up as it passes the other one, and by which it passes farther out. 0 aside when absent. */
-    readonly lifts: number;
-    readonly passes?: number;
+    readonly lifts: IAutoMovieStagingNumber;
+    readonly passes?: IAutoMovieStagingNumber;
 
     /** Legs by which the hips are higher on the way, negative when lower. The feet alone decide when absent. */
-    readonly lowers?: number;
+    readonly lowers?: IAutoMovieStagingNumber;
 
     /** Legs by which hips whose height is stated are higher in the middle of a step than at a landing. 0 when absent. */
-    readonly bobs?: number;
+    readonly bobs?: IAutoMovieStagingNumber;
 
     /** How much lower the hips are besides, in what the footfalls are counted in, as over treads that are one below the other. 0 when absent. */
-    readonly sinks?: number;
+    readonly sinks?: IAutoMovieStagingNumber;
 
     /** Legs by which the chest is ahead of the hips. */
-    readonly leans?: number;
+    readonly leans?: IAutoMovieStagingNumber;
 
     /** How the hands swing beside the hips. `null`, another act says what they do. */
-    readonly arms: ISwing | null;
+    readonly arms: ISwing<IAutoMovieStagingNumber> | null;
 
     /**
      * How far the trunk turns against the legs. At a landing the pelvis is ahead on the side of the
@@ -194,25 +210,25 @@ export namespace AutoMovieMotionWalk {
      * {@link TRUNK} for the measured means, or state another turn on a step that differs. The head
      * goes along, unless a look holds it.
      */
-    readonly trunk?: ITrunk | null;
+    readonly trunk?: ITrunk<IAutoMovieStagingNumber> | null;
 
     /** Bodies that the person carries. */
     readonly carries?: readonly string[];
   }
 
   /** Where the hands are at each landing, in lengths of the arm from the hips. */
-  export interface ISwing {
+  export interface ISwing<Quantity extends IAutoMovieStagingNumber = number> {
     /** By which the hand of the other side is ahead of the middle of its swing as a foot lands. */
-    readonly swings: number;
+    readonly swings: Quantity;
 
     /** To the side of the hips. */
-    readonly out: number;
+    readonly out: Quantity;
 
     /** By which the middle of the swing is ahead of the hips. 0 when absent. */
-    readonly ahead?: number;
+    readonly ahead?: Quantity;
 
     /** Share of `swings` by which the hand on the side of the foot is behind that middle. 1 when absent. */
-    readonly back?: number;
+    readonly back?: Quantity;
   }
 
   /** The moment that places are counted from. */
@@ -349,10 +365,13 @@ export namespace AutoMovieMotionWalk {
      */
     readonly marks: readonly [IMark, ...IMark[]];
 
-    /** Seconds from one landing to the next, where no step waits. */
+    /** Moment that releases each foot from where it stood, `off<n>` of its first step. With `null` it stays. */
+    readonly opening: IOpening;
+
+    /** Seconds from one landing to the next, where no step waits. A drawn number is drawn anew for each part of a step. */
     readonly seconds: IAutoMovieStagingNumber;
 
-    /** Share of such a step for which both feet bear, between 0 and 1. */
+    /** Share of such a step for which both feet bear, between 0 and 1. One draw holds for all steps. */
     readonly shared: IAutoMovieStagingNumber;
 
     /** Seconds in which weight shifts off the first foot when the first mark states no `waits`. */
@@ -369,6 +388,9 @@ export namespace AutoMovieMotionWalk {
   export interface IMark {
     readonly side: AutoMovieBodySide;
 
+    /** Moment that releases this landing, `off<n>` of this foot's own next step. With `null` the foot stays. */
+    readonly until: string | null;
+
     /** Where the middle of the sole comes to, with `+Y` up and `+Z` the way the toes look. */
     readonly to: IAutoMovieFrameReference;
 
@@ -384,13 +406,15 @@ export namespace AutoMovieMotionWalk {
 
   /**
    * Shift over the supporting foot without tipping sideways at first release, then put one foot
-   * after the other on stated places. A foot stays where it landed until it leaves again.
+   * after the other on stated places. A foot stays where it landed until the moment its mark states.
    *
    * @returns The act with the moments `begin`, `off1`, `mid1` and `land1` and so on for each step, and `end`.
    */
   export function onMarks(
-    { id, location, from, until, body, stood: origin, marks, seconds, shared, loads, ground: carrier, rests }: IMarks,
+    { id, location, from, until, body, stood: origin, marks, opening, seconds, shared: overlaps, loads, ground: carrier, rests }: IMarks,
   ): IAutoMovieStagingGroup {
+    // Both halves of a swing and the time on both feet divide one step.
+    const shared = sharedNumber("@Passage/doubleSupport", overlaps);
     const stood = standingAt(from, origin);
     const spreads = spreadsOf(body);
     const soleOf = (side: AutoMovieBodySide): IAutoMovieFrameReference => onPart(
@@ -398,9 +422,9 @@ export namespace AutoMovieMotionWalk {
       `${side}Sole`,
     );
     // A mark can contain a draw. The swing, landing, contact and next step share its frame.
-    const strides = marks.map(({ side, to, waits, lift, leans }, index) =>
+    const strides = marks.map(({ side, until: leaves, to, waits, lift, leans }, index) =>
       walkHelpers.stride({
-        side, to: sharedFrame(`@Passage/mark${index}`, to), waits, lift,
+        side, until: leaves, to: sharedFrame(`@Passage/mark${index}`, to), waits, lift,
         leans: sharedNumber(`@Passage/landingShare${index}`, leans),
       }, index));
     const { left, right } = rests ?? {};
@@ -410,7 +434,7 @@ export namespace AutoMovieMotionWalk {
     };
     const ground = carrier === undefined ? undefined : sharedFrame("@Passage/ground", carrier);
     const supportOf = (side: AutoMovieBodySide) => initial[side] ?? ground;
-    const feet = footfallsOf(strides);
+    const feet = footfallsOf(strides, opening);
     const bearing = otherOf(strides[0]!.side);
     /** Where a foot stands before a step. */
     const before = (
@@ -470,9 +494,9 @@ export namespace AutoMovieMotionWalk {
       ],
       contacts: feet.stands.map(({ side, step, from, to }): IContact => {
         const span = { from, to, sets: null };
-        if (step !== null) return { a: step.to, b: soleOf(side), hold: treads.HOLDS.Sole, ...span };
+        if (step !== null) return { a: step.to, b: soleOf(side), hold: foothold.HOLDS.Sole, ...span };
         const support = supportOf(side);
-        return support === undefined ? treads({ body, stood, part: `${side}Sole`, span }) : { a: support, b: soleOf(side), hold: keptFrom(stood), ...span };
+        return support === undefined ? foothold({ body, stood, part: `${side}Sole`, span }) : { a: support, b: soleOf(side), hold: keptFrom(stood), ...span };
       }),
     });
   }

@@ -13,7 +13,15 @@ type Run = AutoMovieKinematicsLooseStopping.ILooseRun;
 test("a draft is written again only when something that it reads is another object", (): void => {
   let written: number = 0;
   const draft = keepDraft(() => ({ success: true, value: { digest: `${++written}` } as IAutoMovieStagedMotion }));
-  const timed = { staging: {}, schedule: {}, tracks: [], begin: 0 } as unknown as Timed;
+  let charged = 0;
+  const timed = {
+    staging: {}, schedule: {}, tracks: [], begin: 0,
+    passes: { debit(resource: string) {
+      assert.equal(resource, "drafts");
+      assert.equal(charged, written);
+      ++charged;
+    } },
+  } as unknown as Timed;
   const movement = { pieces: [], runs: [] } as unknown as Movement;
   const run = { loose: [], events: [], opened: [], findings: [] } as unknown as Run;
   const first = draft(timed, movement, [run], 2);
@@ -35,5 +43,6 @@ test("a draft is written again only when something that it reads is another obje
     draft(...asked);
     draft(...asked);
     assert.equal(written, index + 2);
+    assert.equal(charged, written);
   });
 });

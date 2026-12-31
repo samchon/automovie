@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryLooseSiteOperations,
-  AutoMovieGeometryQuaternion as Quaternion,
+  AutoMovieGeometryQuaternion,
 } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
@@ -244,7 +244,7 @@ export function prepareEnds(
         site,
         points: read,
         offset: beside
-          ? Quaternion.rotateVector(Quaternion.inverse(rotation), position)
+          ? AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(rotation), position)
           : null,
         root: place(end.body, 0, at).end,
       },

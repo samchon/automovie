@@ -6,7 +6,7 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeKendoTare as KendoTare } from "./AutoMovieArchetypeKendoTare";
+import { AutoMovieArchetypeKendoTare } from "./AutoMovieArchetypeKendoTare";
 
 test("The belt carries three front flaps ahead of the shorter rear flaps", () => {
   const compiler = new AutoMovieCompiler();
@@ -15,7 +15,7 @@ test("The belt carries three front flaps ahead of the shorter rear flaps", () =>
       area: 0.01, rows: [{ force: 75, depth: 0.003 }, { force: 150, depth: 0.006 }],
       greatest: 0.008,
     };
-    const part = KendoTare.part({
+    const part = AutoMovieArchetypeKendoTare.part({
       width: 0.45, height: 0.24, depth: 0.025, padThickness: 0.015, beltHeight: 0.06,
       beltTurn: 30, beltBend: 48, flapWidth: 0.14, flapSwing: 60,
       rearFlapWidth: 0.12, rearFlapHeight: 0.18, pressed,

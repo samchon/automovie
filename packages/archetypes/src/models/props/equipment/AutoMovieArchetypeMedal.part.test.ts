@@ -4,12 +4,12 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeMedal as Medal } from "./AutoMovieArchetypeMedal";
+import { AutoMovieArchetypeMedal } from "./AutoMovieArchetypeMedal";
 
 test("hangs a medal along -Y from its ribbon top at published size and mass", () => {
   // A 16.25 inch ribbon and the midpoints of the 76.2–85 mm and 450–556 g bands.
   const [ribbon, diameter, mass] = [0.41275, 0.0806, 0.503] as const;
-  const part = Medal.part();
+  const part = AutoMovieArchetypeMedal.part();
   assertObjectPart(part, {
     kg: mass,
     foot: -(ribbon + diameter),
@@ -27,7 +27,7 @@ test("hangs a medal along -Y from its ribbon top at published size and mass", ()
 test("supports yielding ribbon sheet", () => {
   // A 16.25 inch ribbon and the midpoints of the 76.2–85 mm and 450–556 g bands.
   const [ribbon, diameter, mass] = [0.41275, 0.0806, 0.503] as const;
-  const part = Medal.part({
+  const part = AutoMovieArchetypeMedal.part({
     sheet: { fabric: { bending: 1e-4 }, source: "polyester ribbon" },
   });
   assertObjectPart(part, { kg: mass, foot: -(ribbon + diameter), tolerance: 2e-3 });
@@ -40,8 +40,8 @@ test("leaves the pinch above the disc and the ribbon opening behind the nape", (
     thickness: 0.006, holdHeight: 0.045,
   };
   readObjects({
-    narrow: Medal.part({ ...dimensions, ribbonWidth: 0.025 }),
-    wide: Medal.part({ ...dimensions, ribbonWidth: 0.04 }),
+    narrow: AutoMovieArchetypeMedal.part({ ...dimensions, ribbonWidth: 0.025 }),
+    wide: AutoMovieArchetypeMedal.part({ ...dimensions, ribbonWidth: 0.04 }),
   }, ({ site, weigh }) => {
     assertTriple(site("narrow", "nape").at, [0, -0.0015, 0], "nape");
     assertTriple(site("narrow", "wear").at, [0, -0.4, -0.003], "disc");

@@ -54,9 +54,10 @@ import { framesOfLaw } from "./framesOfLaw";
  * @param props.finds Whether physics finds the movement of a part only now, so that the finished movement
  *   does not tell where it is. Absent, it tells it of all.
  * @param props.interval Seconds that are asked. What is found now is found from their begin on.
- * @param props.tells Whether the laws tell where a rule names no single frame, which puts functions into the
- *   answer. Absent, they do not.
- * @param props.tell Takes the findings, each at its statement.
+ * @param props.doubt Takes the number of a statement, and where a rule in its frames names no single frame. It is
+ *   called while the laws are read, and puts functions into the answer. The finding has no place in the declaration
+ *   yet, so that it can be kept for another edition. Absent, nothing of it is told.
+ * @param props.tell Takes the other findings, each at its statement.
  */
 export function readLaws(props: {
   readonly timed: ITimed;
@@ -66,10 +67,10 @@ export function readLaws(props: {
   readonly owns: (body: number, link: number) => boolean;
   readonly finds?: (part: IPart) => boolean;
   readonly interval: IAutoMovieMotionInterval;
-  readonly tells?: boolean;
+  readonly doubt?: (statement: number, finding: IPasses.IFinding) => void;
   readonly tell: IPasses["tell"];
 }): readonly ILaw[] {
-  const { timed, pieces, runs = [], bodies, owns, interval } = props;
+  const { timed, pieces, runs = [], bodies, owns, interval, doubt: hear } = props;
   const { finds = () => false } = props;
   const { staging, schedule: { seconds } } = timed;
   const bodySet: ReadonlySet<number> = new Set(bodies);
@@ -94,7 +95,7 @@ export function readLaws(props: {
     if (law.type === "tie" && law.stretch === null) continue;
     const whole: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
     // Its moment waits for something that never comes.
-    if (!(whole.start <= whole.end)) continue;
+    if (whole.start > whole.end) continue;
     const tell = (finding: IPasses.IFinding): void => props.tell(placeFinding(staging, statement, finding));
 
     /** The bodies of a common mass with all that they carry in some seconds. */
@@ -223,7 +224,7 @@ export function readLaws(props: {
         carries,
         finds,
         groupOf: groupIn(during),
-        weigh: (body) => massesOfLinks(staging, pieces, body, written.start),
+        weigh: (body) => massesOfLinks(staging, pieces, body, written.start, timed.passes.weighRig?.(staging.bodies[body]!.rig).masses),
         track: (frame) => {
           const same = known.find((one) => isSameFrame(one.frame, frame));
           if (same !== undefined) return same.move;
@@ -242,15 +243,13 @@ export function readLaws(props: {
           known.push({ frame, move });
           return move;
         },
-        ...(props.tells
-          ? {
-              undecided: (second, doubt) => {
-                if (doubts.has(doubt)) return;
-                doubts.add(doubt);
-                tell(doubtFrame(second, doubt));
-              },
-            }
-          : {}),
+        ...(hear && {
+          undecided: (second, doubt) => {
+            if (doubts.has(doubt)) return;
+            doubts.add(doubt);
+            hear(statement, doubtFrame(second, doubt));
+          },
+        }),
       });
       switch (law.type) {
         case "force":

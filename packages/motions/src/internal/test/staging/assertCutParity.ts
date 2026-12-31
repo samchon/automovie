@@ -74,7 +74,10 @@ export namespace assertCutParity {
     return first;
   }
 
-  /** Interrupt one moving act. Keep the history and contacts of the other acts in the staging. */
+  /**
+   * Interrupt one moving act. Keep the history and contacts of the other acts in the staging.
+   * The act calls off its own way and that of each listed child act beside it.
+   */
   export function movingAct(
     whole: Required<IPlayedActs>,
     interrupted: Required<IPlayedActs>,
@@ -82,10 +85,13 @@ export namespace assertCutParity {
     body: string,
     part: string | null,
     next: string = "end",
+    children: readonly string[] = [],
   ): void {
     const second = interrupted.second("cut");
     const index = interrupted.motion.bodies.findIndex((member) => member.id === body);
-    assertHistory(whole, interrupted, id, second, next);
+    const owned = ([act, member, part]: readonly string[]) =>
+      act === id && (member === "way" || (member !== undefined && children.includes(member) && part === "way"));
+    assertHistory(whole, interrupted, id, second, next, owned);
     const { left: incomingPose } = replay(whole, second);
     const { left, right } = replay(interrupted, second);
     const moving = left.bodies[index];
@@ -94,12 +100,11 @@ export namespace assertCutParity {
       moving.velocities.some((rate) => Math.abs(rate) > 0.001), id + " moves into the cut");
     assertActJoins(interrupted, body, part === null ? [null] : [null, part], ["cut"]);
 
-    // The interruption releases only this act's way, with no replacement or impulse.
+    // The interruption releases only what this act calls off, with no replacement or impulse.
     assertMotion(whole, incomingPose, interrupted, left);
     assertMotion(interrupted, left, interrupted, right);
 
     // A stance beside the way or another act can keep its own contacts.
-    const owned = (path: readonly string[]) => path[0] === id && path[1] === "way";
     const active = (play: Required<IPlayedActs>, side: "left" | "right") =>
       Array.from(play.reader.read({ second, side }).relations, (i) => play.motion.relations[i]!.statement);
     const before = active(whole, "left");
@@ -150,6 +155,7 @@ export namespace assertCutParity {
 /** Compare planned clocks, including repeated passes, and the contacts before cancellation. */
 function assertHistory(
   whole: Required<IPlayedActs>, cut: Required<IPlayedActs>, id: string, second: number, next: string = "end",
+  cancelled?: (path: readonly string[]) => boolean,
 ) {
   assert.ok(whole.motion.interval.start < second && second < whole.motion.interval.end);
   assert.ok(cut.motion.interval.start < second && second < cut.motion.interval.end);
@@ -172,8 +178,13 @@ function assertHistory(
   }
   const events = ({ motion }: IPlayedActs) => motion.events.filter((event) =>
     event.statement.path[0] === id && (event.kind === "instant" || (event.second < second && event.relation >= 0)));
-  const planned = events(whole);
+  // The schedule above retains every beat. A cancelled way emits no event at or after its cut.
+  const planned = events(whole).filter((event) =>
+    event.second < second || !cancelled?.(event.statement.path));
   const stopped = events(cut);
+  for (const event of stopped)
+    if (cancelled?.(event.statement.path))
+      assert.ok(event.second < second, event.statement.path.join("/") + " fired after cancellation");
   // An open hold has an arrival but no end. Check the specific beat beyond the interruption.
   const target = id + "/" + next;
   assert.ok(planned.some((event) => event.kind === "instant" && event.statement.path.join("/") === target && event.second > second), target);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 
 import { looseTrials } from "../test/looseTrials";
 
@@ -10,7 +10,7 @@ test("loose trial grips reconstruct the angular velocity of the carried site", (
     const { stage, prepare } = looseTrials(shape, true);
     const trial = prepare();
     const { speeds, root: { angular } } = stage;
-    const rootRate: number[] = [angular.x, angular.y, angular.z].map((v) => v * Q.DEG2RAD);
+    const rootRate: number[] = [angular.x, angular.y, angular.z].map((v) => v * AutoMovieGeometryQuaternion.DEG2RAD);
     for (const index of [0, 63, 17, 0]) {
       const before: number = trial.reads.rest;
       const placed = trial.place(index);
@@ -35,7 +35,7 @@ test("loose trial grips reconstruct the angular velocity of the carried site", (
             rate += root.turn[3 * row + axis] * rootRate[axis];
         // The independent unit-speed contractions and the direct fit
         // round in different orders. Compare in radians per second.
-        assert.ok(Math.abs(rate - degrees * Q.DEG2RAD) < 1e-12);
+        assert.ok(Math.abs(rate - degrees * AutoMovieGeometryQuaternion.DEG2RAD) < 1e-12);
       }
     }
     assert.deepEqual(trial.findings, []);

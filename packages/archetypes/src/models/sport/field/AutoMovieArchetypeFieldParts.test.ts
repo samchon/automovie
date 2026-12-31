@@ -13,21 +13,21 @@ import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { tallyPartColors } from "../../../internal/test/archetypes/tallyPartColors";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeCricketWicket as CricketWicket } from "./AutoMovieArchetypeCricketWicket";
-import { AutoMovieArchetypeFieldGoal as FieldGoal } from "./AutoMovieArchetypeFieldGoal";
-import { AutoMovieArchetypeHurdle as Hurdle } from "./AutoMovieArchetypeHurdle";
-import { AutoMovieArchetypeIcePatch as IcePatch } from "./AutoMovieArchetypeIcePatch";
-import { AutoMovieArchetypeJumpPit as JumpPit } from "./AutoMovieArchetypeJumpPit";
-import { AutoMovieArchetypePoolEdge as PoolEdge } from "./AutoMovieArchetypePoolEdge";
-import { AutoMovieArchetypePoolWater as PoolWater } from "./AutoMovieArchetypePoolWater";
-import { AutoMovieArchetypePuttingGreen as PuttingGreen } from "./AutoMovieArchetypePuttingGreen";
-import { AutoMovieArchetypeRaceRail as RaceRail } from "./AutoMovieArchetypeRaceRail";
-import { AutoMovieArchetypeStartingBlock as StartingBlock } from "./AutoMovieArchetypeStartingBlock";
-import { AutoMovieArchetypeStartingGate as StartingGate } from "./AutoMovieArchetypeStartingGate";
-import { AutoMovieArchetypeTarget as Target } from "./AutoMovieArchetypeTarget";
-import { AutoMovieArchetypeThrowingCircle as ThrowingCircle } from "./AutoMovieArchetypeThrowingCircle";
-import { AutoMovieArchetypeWaterPoloGoal as WaterPoloGoal } from "./AutoMovieArchetypeWaterPoloGoal";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCricketWicket } from "./AutoMovieArchetypeCricketWicket";
+import { AutoMovieArchetypeFieldGoal } from "./AutoMovieArchetypeFieldGoal";
+import { AutoMovieArchetypeHurdle } from "./AutoMovieArchetypeHurdle";
+import { AutoMovieArchetypeIcePatch } from "./AutoMovieArchetypeIcePatch";
+import { AutoMovieArchetypeJumpPit } from "./AutoMovieArchetypeJumpPit";
+import { AutoMovieArchetypePoolEdge } from "./AutoMovieArchetypePoolEdge";
+import { AutoMovieArchetypePoolWater } from "./AutoMovieArchetypePoolWater";
+import { AutoMovieArchetypePuttingGreen } from "./AutoMovieArchetypePuttingGreen";
+import { AutoMovieArchetypeRaceRail } from "./AutoMovieArchetypeRaceRail";
+import { AutoMovieArchetypeStartingBlock } from "./AutoMovieArchetypeStartingBlock";
+import { AutoMovieArchetypeStartingGate } from "./AutoMovieArchetypeStartingGate";
+import { AutoMovieArchetypeTarget } from "./AutoMovieArchetypeTarget";
+import { AutoMovieArchetypeThrowingCircle } from "./AutoMovieArchetypeThrowingCircle";
+import { AutoMovieArchetypeWaterPoloGoal } from "./AutoMovieArchetypeWaterPoloGoal";
 
 const near = (
   actual: number,
@@ -41,7 +41,7 @@ const near = (
   );
 
 test("stands a hurdle across the lane at its race's height", () => {
-  readPart(Hurdle.part(), (hurdle) => {
+  readPart(AutoMovieArchetypeHurdle.part(), (hurdle) => {
     // 1.19 m wide, on feet of 30 mm that reach 0.6 m from behind the uprights.
     hurdle.spans([-0.595, 0, -0.585], [0.595, 1.067, 0.015]);
     // The edge on the runner's side of a bar 20 mm deep, 4 mm of it cut round.
@@ -60,7 +60,7 @@ test("stands a hurdle across the lane at its race's height", () => {
 
 test("tilts the hurdle of every race under the weight that the rule asks for", () => {
   const fixture = openPartFixture(
-    Object.fromEntries(Hurdle.CHOICES.kind.map((kind) => [kind, Hurdle.part({ kind })])),
+    Object.fromEntries(AutoMovieArchetypeHurdle.CHOICES.kind.map((kind) => [kind, AutoMovieArchetypeHurdle.part({ kind })])),
   );
   try {
     for (const [kind, height] of [
@@ -79,7 +79,7 @@ test("tilts the hurdle of every race under the weight that the rule asks for", (
 
 test("needs more force to tilt a hurdle whose weights slide toward the runner", () => {
   readPart(
-    Hurdle.part({
+    AutoMovieArchetypeHurdle.part({
       height: 0.5, width: 0.8, massKg: 3, footLength: 0.4, postThickness: 0.025, barHeight: 0.04,
       barDepth: 0.016, barEdge: 0.005, railHeight: 0.2, weightKg: 0.6, weightLength: 0.08,
       weightHeight: 0.05, weightSetback: 0.25, barKg: 0.1,
@@ -94,7 +94,7 @@ test("needs more force to tilt a hurdle whose weights slide toward the runner", 
     },
   );
   const [near110, far110] = [0.4, 0.5].map((weightSetback) => {
-    const fixture = openPartFixture({ hurdle: Hurdle.part({ weightSetback }) });
+    const fixture = openPartFixture({ hurdle: AutoMovieArchetypeHurdle.part({ weightSetback }) });
     try {
       return fixture.weigh("hurdle").centre[2];
     } finally {
@@ -106,28 +106,28 @@ test("needs more force to tilt a hurdle whose weights slide toward the runner", 
 });
 
 test("draws a hurdle's sizes from its rule, its pieces in their colors", () => {
-  const { height, width } = Hurdle.BANDS.women100;
+  const { height, width } = AutoMovieArchetypeHurdle.BANDS.women100;
   assertDrawnSizes({
     height: {
-      make: (up) => Hurdle.part({ kind: "women100", height: up }),
+      make: (up) => AutoMovieArchetypeHurdle.part({ kind: "women100", height: up }),
       band: height!,
       read: (fixture, id) => fixture.port(id, "top").at[1],
     },
     width: {
-      make: (across) => Hurdle.part({ kind: "women100", width: across }),
+      make: (across) => AutoMovieArchetypeHurdle.part({ kind: "women100", width: across }),
       band: width!,
       read: (fixture, id) => 2 * fixture.extent(id).max.x,
     },
   });
   const own: string = "#0a141e";
-  const fixture = openPartFixture({ hurdle: Hurdle.part({ colors: { bar: own } }) });
+  const fixture = openPartFixture({ hurdle: AutoMovieArchetypeHurdle.part({ colors: { bar: own } }) });
   try {
     assert.deepEqual(tallyPartColors(fixture, "hurdle"), {
       // The cross bar is painted like the uprights.
       [own]: 1, "#8a8d91": 3, "#2c2f33": 2, "#3b3f45": 2,
     });
     const taken = fixture.compiler.parts.update(
-      A.model("hurdle", A.use(Hurdle.part({ kind: "women400" }))),
+      AutoMovieArchetypePart.model("hurdle", AutoMovieArchetypePart.use(AutoMovieArchetypeHurdle.part({ kind: "women400" }))),
     );
     assert.ok(taken.success);
     near(fixture.port("hurdle", "top").at[1], 0.762, "another race");
@@ -137,7 +137,7 @@ test("draws a hurdle's sizes from its rule, its pieces in their colors", () => {
 });
 
 test("sinks a jump's sand beyond its board, level with the runway", () => {
-  readPart(JumpPit.part(), (pit) => {
+  readPart(AutoMovieArchetypeJumpPit.part(), (pit) => {
     // A board 1.22 m by 0.2 m by 0.1 m before the line, the sand from 2 m to 10 m past it.
     pit.spans([-1.4375, -0.3, -0.2], [1.4375, 0, 10]);
     pit.stands("board", [0, 0, -0.1], [0, 1, 0]);
@@ -145,7 +145,7 @@ test("sinks a jump's sand beyond its board, level with the runway", () => {
     // Pine of 510 and sand of 1600 kilograms per cubic metre.
     near(pit.weigh().mass, 1.22 * 0.1 * 0.2 * 510 + 2.875 * 0.3 * 8 * 1600, "mass");
   });
-  readPart(JumpPit.part({ kind: "tripleJump", width: 3 }), (pit) => {
+  readPart(AutoMovieArchetypeJumpPit.part({ kind: "tripleJump", width: 3 }), (pit) => {
     // The men's line lies 13 m before the sand.
     pit.spans([-1.5, -0.3, -0.2], [1.5, 0, 22]);
     pit.stands("sand", [0, 0, 17.5], [0, 1, 0]);
@@ -153,26 +153,26 @@ test("sinks a jump's sand beyond its board, level with the runway", () => {
 });
 
 test("draws a jump pit's sizes from the rule", () => {
-  const { boardLength, boardWidth, width, gap } = JumpPit.BANDS.longJump;
+  const { boardLength, boardWidth, width, gap } = AutoMovieArchetypeJumpPit.BANDS.longJump;
   assertDrawnSizes({
     width: {
-      make: (across) => JumpPit.part({ width: across }),
+      make: (across) => AutoMovieArchetypeJumpPit.part({ width: across }),
       band: width!,
       read: (fixture, id) => 2 * fixture.extent(id).max.x,
     },
     boardWidth: {
-      make: (along) => JumpPit.part({ boardWidth: along }),
+      make: (along) => AutoMovieArchetypeJumpPit.part({ boardWidth: along }),
       band: boardWidth!,
       read: (fixture, id) => -fixture.extent(id).min.z,
     },
     boardLength: {
       // Sand narrower than the board leaves the board as the widest.
-      make: (across) => JumpPit.part({ boardLength: across, width: 1 }),
+      make: (across) => AutoMovieArchetypeJumpPit.part({ boardLength: across, width: 1 }),
       band: boardLength!,
       read: (fixture, id) => 2 * fixture.extent(id).max.x,
     },
     gap: {
-      make: (before) => JumpPit.part({ gap: before, reach: 10 }),
+      make: (before) => AutoMovieArchetypeJumpPit.part({ gap: before, reach: 10 }),
       band: gap!,
       read: (fixture, id) => 2 * fixture.port(id, "sand").at[2] - 10,
     },
@@ -180,16 +180,16 @@ test("draws a jump pit's sizes from the rule", () => {
 });
 
 test("refuses race rail posts at zero spacing and turns longer than the lap", () => {
-  refusePart(RaceRail.part({ spacing: 0 }), /The posts stand apart/);
-  refusePart(RaceRail.part({ lap: 60, radius: 10 }), /The two turns fit in the lap/);
+  refusePart(AutoMovieArchetypeRaceRail.part({ spacing: 0 }), /The posts stand apart/);
+  refusePart(AutoMovieArchetypeRaceRail.part({ lap: 60, radius: 10 }), /The two turns fit in the lap/);
 });
 
 test("spaces posts on a bend with the radius and spacing drawn in metres", () => {
-  const rail = RaceRail.part({
+  const rail = AutoMovieArchetypeRaceRail.part({
     lap: 80 + 20 * Math.PI, radius: { dimension: "bend" }, spacing: { dimension: "gap" }, massKg: 12,
   });
   const fixture = openPartFixture({
-    rail: A.use(rail, {
+    rail: AutoMovieArchetypePart.use(rail, {
       draw: { family: "track", units: { bend: "m", gap: "m" }, fixed: { bend: 10, gap: 6 } },
     }),
   });
@@ -202,7 +202,7 @@ test("spaces posts on a bend with the radius and spacing drawn in metres", () =>
 });
 
 test("weighs each post and its rail at the custom height and radius", () => {
-  const rail = RaceRail.part({
+  const rail = AutoMovieArchetypeRaceRail.part({
     lap: 80 + 20 * Math.PI, radius: 10, spacing: 6, height: 1.2, post: 0.05,
     massKg: 12, colors: { rail: "#8d2360" },
   });
@@ -223,7 +223,7 @@ test("adds a post only when a race rail stretch would exceed its spacing", () =>
   for (const [spacing, straight, bend] of [
     [Math.PI - 0.001, 9, 11], [Math.PI, 8, 10], [Math.PI + 0.001, 8, 10],
   ] as const) {
-    const rail = RaceRail.part({ lap: 36 * Math.PI, radius: 10, spacing, massKg: 10 });
+    const rail = AutoMovieArchetypeRaceRail.part({ lap: 36 * Math.PI, radius: 10, spacing, massKg: 10 });
     const fixture = openPartFixture({ rail });
     try {
       assertTriple(fixture.port("rail", "start").at, [-10, 0, -4 * Math.PI], "home");
@@ -236,7 +236,7 @@ test("adds a post only when a race rail stretch would exceed its spacing", () =>
 });
 
 test("states a race rail once however many posts it has", () => {
-  const stated = (spacing: number): number => JSON.stringify(RaceRail.part({ spacing })).length;
+  const stated = (spacing: number): number => JSON.stringify(AutoMovieArchetypeRaceRail.part({ spacing })).length;
   assert.equal(stated(8), stated(4));
 });
 
@@ -244,9 +244,9 @@ test("runs a rail round two straights and two half circles", () => {
   // 40 m of straight on either side of two turns of 10 m.
   const lap: number = 2 * Math.PI * 10 + 80;
   const fixture = openPartFixture({
-    small: RaceRail.part({ lap, radius: 10, spacing: 6 }),
-    circle: RaceRail.part({ lap: 2 * Math.PI * 10, radius: 10, spacing: 6 }),
-    track: RaceRail.part(),
+    small: AutoMovieArchetypeRaceRail.part({ lap, radius: 10, spacing: 6 }),
+    circle: AutoMovieArchetypeRaceRail.part({ lap: 2 * Math.PI * 10, radius: 10, spacing: 6 }),
+    track: AutoMovieArchetypeRaceRail.part(),
   });
   try {
     // The home straight starts at -X and runs toward +Z.
@@ -271,7 +271,7 @@ test("runs a rail round two straights and two half circles", () => {
     // Half the mile of a flat track less a turn of 140 m, from its middle.
     near(
       fixture.port("track", "start").at[2],
-      -(RaceRail.REFERENCE.lap! / 2 - Math.PI * 140) / 2,
+      -(AutoMovieArchetypeRaceRail.REFERENCE.lap! / 2 - Math.PI * 140) / 2,
       "straight",
     );
   } finally {
@@ -283,7 +283,7 @@ test("leans the plates of a starting block behind the line and slides them on it
   const [sine, cosine] = [Math.sin((25 * Math.PI) / 180), Math.cos((25 * Math.PI) / 180)];
   // Halfway up a face 190 mm high, whose foot lies 26 mm above the rail's top at this lean.
   const up: number = 0.0375 + 0.095 * cosine + 0.026 * sine;
-  readPart(StartingBlock.part(), (block) => {
+  readPart(AutoMovieArchetypeStartingBlock.part(), (block) => {
     block.spans([-0.1525, -0.009, -0.85], [0.1525, 0.0375 + 0.19 * cosine + 0.026 * sine, 0]);
     // The right foot goes ahead, the runner facing +Z.
     block.stands("front", [-0.095, up, -0.1 - 0.095 * sine], [0, sine, cosine]);
@@ -298,7 +298,7 @@ test("leans the plates of a starting block behind the line and slides them on it
     near(block.weigh().mass, 7.7, "mass");
   });
   readPart(
-    StartingBlock.part({ model: "PBS15-02-W", frontFoot: "left", rearAngle: 45 }),
+    AutoMovieArchetypeStartingBlock.part({ model: "PBS15-02-W", frontFoot: "left", rearAngle: 45 }),
     (block) => {
       const half: number = Math.SQRT1_2;
       near(block.port("front").at[0], 0.105, "left foot ahead");
@@ -313,7 +313,7 @@ test("leans the plates of a starting block behind the line and slides them on it
 });
 
 test("leans the front and rear plates of a starting block by their own angles", () => {
-  readPart(StartingBlock.part({ angle: 40, rearAngle: 10 }), (block) => {
+  readPart(AutoMovieArchetypeStartingBlock.part({ angle: 40, rearAngle: 10 }), (block) => {
     for (const [name, back, side, degrees] of [
       ["front", 0.1, -1, 40], ["rear", 0.35, 1, 10],
     ] as const) {
@@ -331,7 +331,7 @@ test("lays the sector of a throwing circle beyond its stop board or its rim", ()
   // A sector of 60 degrees from the middle of a circle 2 m across.
   const [sine, cosine] = [0.5, Math.sqrt(0.75)];
   for (const [stopBoard, near0] of [[true, 1 + 0.112 + 0.13], [false, 1 + 0.13]] as const)
-    readPartPieces(ThrowingCircle.part({
+    readPartPieces(AutoMovieArchetypeThrowingCircle.part({
       event: "shot", stopBoard, diameter: 2, sector: 60, stopSpan: 60, sectorLength: 5, line: 0.05,
     }), (extent) => {
       for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
@@ -354,7 +354,7 @@ test("lays the sector of a throwing circle beyond its stop board or its rim", ()
 
 test("cuts one straight groove through the shoulder and the crown of every stump", () => {
   for (const grooveWidth of [0.008, 0.016])
-    readPartPieces(CricketWicket.part({ diameter: 0.035, crown: 0.028, grooveWidth }), (extent) => {
+    readPartPieces(AutoMovieArchetypeCricketWicket.part({ diameter: 0.035, crown: 0.028, grooveWidth }), (extent) => {
       for (const stump of ["leftStump", "middleStump", "rightStump"]) {
         const [behind, ahead] = [extent(`${stump}Front`).z, extent(`${stump}Back`).z]
           .sort((a, b) => a.low - b.low);
@@ -363,13 +363,13 @@ test("cuts one straight groove through the shoulder and the crown of every stump
       }
     });
   // A groove wider than the crown leaves no wood at its top.
-  refusePart(CricketWicket.part({ crown: 0.028, grooveWidth: 0.03 }), /The perpendicular offset exceeds the distance/);
+  refusePart(AutoMovieArchetypeCricketWicket.part({ crown: 0.028, grooveWidth: 0.03 }), /The perpendicular offset exceeds the distance/);
 });
 
 test("sets the two digits of a dartboard's number apart in proportion to the board", () => {
   const [small, large] = [0.45, 0.9].map((width) => {
     let read = { gap: 0, middle: 0, tall: 0 };
-    readPartPieces(Target.part({ kind: "dartboard", width, face: width * 0.75, middle: 1.7 }), (_, points) => {
+    readPartPieces(AutoMovieArchetypeTarget.part({ kind: "dartboard", width, face: width * 0.75, middle: 1.7 }), (_, points) => {
       // Twenty stands upright over the bull, each digit a drawn wire.
       const along = (digit: string, axis: 0 | 1): readonly number[] =>
         points(digit).map((point) => point[axis]);
@@ -389,7 +389,7 @@ test("sets the two digits of a dartboard's number apart in proportion to the boa
 });
 
 test("opens the front of a starting gate together and each rear door alone", () => {
-  readPart(StartingGate.part({ stalls: 4 }), (gate) => {
+  readPart(AutoMovieArchetypeStartingGate.part({ stalls: 4 }), (gate) => {
     // Four stalls of 0.9906 m and a partition of 80 mm.
     gate.spans([-2.0212, 0, -2.64], [2.0212, 2.6, 0.04]);
     gate.stands("stall0", [-1.4859, 0, -1.3], [0, 1, 0]);
@@ -418,9 +418,9 @@ test("opens the front of a starting gate together and each rear door alone", () 
 test("paints track apparatus piece by piece and takes a keyed edit", () => {
   const own: string = "#0a141e";
   const fixture = openPartFixture({
-    pit: JumpPit.part({ colors: { sand: own } }),
-    block: StartingBlock.part({ colors: { cover: own } }),
-    gate: StartingGate.part({ stalls: 4, colors: { door: own } }),
+    pit: AutoMovieArchetypeJumpPit.part({ colors: { sand: own } }),
+    block: AutoMovieArchetypeStartingBlock.part({ colors: { cover: own } }),
+    gate: AutoMovieArchetypeStartingGate.part({ stalls: 4, colors: { door: own } }),
   });
   try {
     assert.deepEqual(tallyPartColors(fixture, "pit"), { "#f2f2ee": 1, [own]: 1 });
@@ -433,7 +433,7 @@ test("paints track apparatus piece by piece and takes a keyed edit", () => {
       "#d8d8d8": 12, "#2f6b3a": 5, [own]: 12,
     });
     const taken = fixture.compiler.parts.update(
-      A.model("gate", A.use(StartingGate.part({ stalls: 2 }))),
+      AutoMovieArchetypePart.model("gate", AutoMovieArchetypePart.use(AutoMovieArchetypeStartingGate.part({ stalls: 2 }))),
     );
     assert.ok(taken.success);
     near(fixture.port("gate", "stall1").at[0], 0.4953, "two stalls");
@@ -447,10 +447,10 @@ test("takes each sector line from the end of a custom runway arc in both declara
     runway: true, length: 30, width: 6, radius: 5, line: 0.05,
     lineHeight: 0.005, arcWidth: 0.1, sectorLength: 5,
   };
-  const fixture = openPartFixture({ runway: ThrowingCircle.part({ ...sizes, massKg: 5 }) });
+  const fixture = openPartFixture({ runway: AutoMovieArchetypeThrowingCircle.part({ ...sizes, massKg: 5 }) });
   try {
     for (const model of [
-      ThrowingCircle.create({ ...sizes, mass: 5 }),
+      AutoMovieArchetypeThrowingCircle.create({ ...sizes, mass: 5 }),
       { type: "reference", target: "part-model", id: "runway" } as const,
     ]) {
       const scene = requireArchetypeFixture(fixture.compiler.model.product(model, { type: "scene" }));
@@ -476,7 +476,7 @@ test("takes each sector line from the end of a custom runway arc in both declara
 
 test("keeps round and square post and crossbar sections distinct at both details", () => {
   for (const section of ["round", "square"] as const) {
-    const goal = FieldGoal.part({ width: 4, height: 1.6, bar: 0.08, section, pocket: null });
+    const goal = AutoMovieArchetypeFieldGoal.part({ width: 4, height: 1.6, bar: 0.08, section, pocket: null });
     for (const detail of ["low", "high"] as const)
       readPartPieces(goal, (extent, points) => {
         near(extent("postLeft").x.size, 0.08, "left post width");
@@ -492,7 +492,7 @@ test("keeps round and square post and crossbar sections distinct at both details
         }
       }, detail);
   }
-  const pocket = (pitch: number) => FieldGoal.part({
+  const pocket = (pitch: number) => AutoMovieArchetypeFieldGoal.part({
     width: 4, height: 1.6, bar: 0.08, pocket: { pitch, base: 1.6, crest: 0.4, twine: 0.004, stay: 0.025 },
   });
   let coarse = 0;
@@ -501,7 +501,7 @@ test("keeps round and square post and crossbar sections distinct at both details
 });
 
 test("sizes the two floats independently of the rear stays and the rigid water polo net", () => {
-  const goal = (build: Partial<WaterPoloGoal.IBuild>) => WaterPoloGoal.part({
+  const goal = (build: Partial<AutoMovieArchetypeWaterPoloGoal.IBuild>) => AutoMovieArchetypeWaterPoloGoal.part({
     width: 3, height: 1, depth: 0.65, bar: 0.08, massKg: 39, hemEdges: true,
     build: { rear: 0.4, rows: 4, columns: 12, ...build },
   });
@@ -547,11 +547,11 @@ test("a measured goal net hangs by its edges and the water stays open underneath
   const mesh = { weight: 0.12, source: "test net", fabric: { bending: 0.001 } };
   const colors = { net: "#437291", frame: "#ecdaaa" };
   try {
-    const field = FieldGoal.part({
+    const field = AutoMovieArchetypeFieldGoal.part({
       width: 4, height: 1.6, bar: 0.08, massKg: 52, section: "round", mesh, colors,
       pocket: { base: 1.6, crest: 0.4, twine: 0.004, pitch: 0.04, stay: 0.025 },
     });
-    const water = WaterPoloGoal.part({
+    const water = AutoMovieArchetypeWaterPoloGoal.part({
       width: 2, height: 1, bar: 0.06, depth: 0.86, massKg: 24, colors,
       build: { rear: 0.4, cord: 0.003 }, mesh: { ...mesh, pitch: 0.06 },
     });
@@ -574,7 +574,7 @@ test("a measured goal net hangs by its edges and the water stays open underneath
       const paints = Object.values(goal.looks!).map(({ color }) => color);
       assert.ok(paints.includes(colors.frame) && paints.includes(colors.net));
     }
-    for (const part of [FieldGoal.part({ mesh, pocket: null }), FieldGoal.part(), WaterPoloGoal.part()]) {
+    for (const part of [AutoMovieArchetypeFieldGoal.part({ mesh, pocket: null }), AutoMovieArchetypeFieldGoal.part(), AutoMovieArchetypeWaterPoloGoal.part()]) {
       const goal = readPartProducts(compiler, part);
       assert.deepEqual(goal.errors, []);
       assert.deepEqual(goal.yields, {});
@@ -586,7 +586,7 @@ test("a measured goal net hangs by its edges and the water stays open underneath
 });
 
 test("declares cricket wicket, field goals, ice, pool, green, targets, throwing circles and water polo goal", () => {
-  readPart(CricketWicket.part(), (wicket) => {
+  readPart(AutoMovieArchetypeCricketWicket.part(), (wicket) => {
     near(wicket.weigh().mass, 1.5, "cricket wicket mass", 1e-4);
     assert.deepEqual(wicket.sites(), [
       "leftBail",
@@ -597,20 +597,20 @@ test("declares cricket wicket, field goals, ice, pool, green, targets, throwing 
     ]);
   });
 
-  readPart(FieldGoal.part({ kind: "iceHockeyGoal", hemEdges: true }), (goal) => {
+  readPart(AutoMovieArchetypeFieldGoal.part({ kind: "iceHockeyGoal", hemEdges: true }), (goal) => {
     near(goal.weigh().mass, 30, "ice hockey goal mass", 1e-4);
     for (const site of ["mouth", "crossbar", "leftPost", "rightPost", "hemCrossbar", "hemFoot"]) {
       assert.ok(goal.sites().includes(site), `missing ${site}`);
     }
   });
 
-  readPart(IcePatch.part(), (ice) => {
+  readPart(AutoMovieArchetypeIcePatch.part(), (ice) => {
     assert.ok(ice.weigh().mass > 300, "ice patch density mass");
     assert.deepEqual(ice.sites(), ["top"]);
     ice.stands("top", [0, 0, 0], [0, 1, 0]);
   });
 
-  readPart(PoolEdge.part({ platform: true }), (edge) => {
+  readPart(AutoMovieArchetypePoolEdge.part({ platform: true }), (edge) => {
     near(edge.weigh().mass, 3050, "pool edge mass", 1e-4);
     assert.deepEqual(edge.sites(), [
       "backstrokeGrip",
@@ -625,38 +625,38 @@ test("declares cricket wicket, field goals, ice, pool, green, targets, throwing 
     ]);
   });
 
-  readPart(PoolWater.part(), (water) => {
+  readPart(AutoMovieArchetypePoolWater.part(), (water) => {
     assert.deepEqual(water.sites(), ["water"]);
     water.stands("water", [0, 0, 0], [0, 1, 0]);
   });
 
-  readPart(PuttingGreen.part(), (green) => {
+  readPart(AutoMovieArchetypePuttingGreen.part(), (green) => {
     near(green.weigh().mass, 1000, "putting green mass", 1e-4);
     assert.deepEqual(green.sites(), ["cup", "green"]);
   });
 
-  readPart(Target.part({ kind: "dartboard" }), (board) => {
+  readPart(AutoMovieArchetypeTarget.part({ kind: "dartboard" }), (board) => {
     near(board.weigh().mass, 4.99, "dartboard mass", 1e-4);
     assert.deepEqual(board.sites(), ["face"]);
     near(board.port("face").at[1], 1.73, "dartboard bull height", 1e-4);
   });
 
-  readPart(Target.part({ kind: "archery" }), (archery) => {
+  readPart(AutoMovieArchetypeTarget.part({ kind: "archery" }), (archery) => {
     near(archery.weigh().mass, 20, "archery target mass", 1e-4);
     assert.deepEqual(archery.sites(), ["face"]);
   });
 
-  readPart(ThrowingCircle.part({ event: "shot" }), (shot) => {
+  readPart(AutoMovieArchetypeThrowingCircle.part({ event: "shot" }), (shot) => {
     near(shot.weigh().mass, 5, "shot circle mass", 1e-4);
     assert.deepEqual(shot.sites(), ["circle"]);
   });
 
-  readPart(ThrowingCircle.part({ event: "javelin" }), (jav) => {
+  readPart(AutoMovieArchetypeThrowingCircle.part({ event: "javelin" }), (jav) => {
     near(jav.weigh().mass, 5, "javelin runway mass", 1e-4);
     assert.deepEqual(jav.sites(), ["arc"]);
   });
 
-  readPart(WaterPoloGoal.part({ hemEdges: true }), (wp) => {
+  readPart(AutoMovieArchetypeWaterPoloGoal.part({ hemEdges: true }), (wp) => {
     near(wp.weigh().mass, 35, "water polo goal mass", 1e-4);
     for (const site of ["mouth", "hemCrossbar", "hemRail", "hemPostLeft", "hemRearRight"]) {
       assert.ok(wp.sites().includes(site), `missing ${site}`);
@@ -666,20 +666,20 @@ test("declares cricket wicket, field goals, ice, pool, green, targets, throwing 
 
 test("keeps the weight, the places and the size of field apparatus in high detail", () =>
   assertHighDetailKeeps({
-    hurdle: Hurdle.part(),
-    pit: JumpPit.part(),
-    block: StartingBlock.part(),
-    gate: StartingGate.part({ stalls: 2 }),
-    rail: RaceRail.part({ lap: 160, radius: 10 }),
-    cricketWicket: CricketWicket.part(),
-    footballGoal: FieldGoal.part({ kind: "footballGoal" }),
-    iceHockeyGoal: FieldGoal.part({ kind: "iceHockeyGoal" }),
-    icePatch: IcePatch.part(),
-    poolEdge: PoolEdge.part({ platform: true }),
-    puttingGreen: PuttingGreen.part(),
-    dartboard: Target.part({ kind: "dartboard" }),
-    archery: Target.part({ kind: "archery" }),
-    shotCircle: ThrowingCircle.part({ event: "shot" }),
-    javelinRunway: ThrowingCircle.part({ event: "javelin" }),
-    waterPoloGoal: WaterPoloGoal.part(),
+    hurdle: AutoMovieArchetypeHurdle.part(),
+    pit: AutoMovieArchetypeJumpPit.part(),
+    block: AutoMovieArchetypeStartingBlock.part(),
+    gate: AutoMovieArchetypeStartingGate.part({ stalls: 2 }),
+    rail: AutoMovieArchetypeRaceRail.part({ lap: 160, radius: 10 }),
+    cricketWicket: AutoMovieArchetypeCricketWicket.part(),
+    footballGoal: AutoMovieArchetypeFieldGoal.part({ kind: "footballGoal" }),
+    iceHockeyGoal: AutoMovieArchetypeFieldGoal.part({ kind: "iceHockeyGoal" }),
+    icePatch: AutoMovieArchetypeIcePatch.part(),
+    poolEdge: AutoMovieArchetypePoolEdge.part({ platform: true }),
+    puttingGreen: AutoMovieArchetypePuttingGreen.part(),
+    dartboard: AutoMovieArchetypeTarget.part({ kind: "dartboard" }),
+    archery: AutoMovieArchetypeTarget.part({ kind: "archery" }),
+    shotCircle: AutoMovieArchetypeThrowingCircle.part({ event: "shot" }),
+    javelinRunway: AutoMovieArchetypeThrowingCircle.part({ event: "javelin" }),
+    waterPoloGoal: AutoMovieArchetypeWaterPoloGoal.part(),
   }));

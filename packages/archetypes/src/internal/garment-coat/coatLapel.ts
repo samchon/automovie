@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCoat as Coat } from "../../models/garment/AutoMovieArchetypeCoat";
+import type { AutoMovieArchetypeCoat } from "../../models/garment/AutoMovieArchetypeCoat";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { coatGorge } from "./coatGorge";
 
@@ -18,7 +18,7 @@ import { coatGorge } from "./coatGorge";
  *   its jacket
  */
 export function coatLapel(
-  params: Coat.ITailored | Coat.ICardigan,
+  params: AutoMovieArchetypeCoat.ITailored | AutoMovieArchetypeCoat.ICardigan,
   side: "left" | "right",
   /** Chart coordinate of the front's edge relative to the centre. */
   lap: IAutoMovieGarmentDeclaration.Coordinate,
@@ -98,6 +98,6 @@ export function coatLapel(
 }
 
 /** The bulge of the source's shawl. */
-const BULGE: NonNullable<Coat.IShawl["bulge"]> = { along: 0.3, out: 0.2 };
+const BULGE: NonNullable<AutoMovieArchetypeCoat.IShawl["bulge"]> = { along: 0.3, out: 0.2 };
 
 type Outline = Pick<IAutoMovieGarmentDeclaration.IPiece, "points" | "runs">;

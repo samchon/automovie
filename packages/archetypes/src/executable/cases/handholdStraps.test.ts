@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
-import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 import { BUILDING_INPUTS } from "./internal/BUILDING_INPUTS";
 
 // HAPPICH's six straps: each loop's drop below the rail, metres, with the mass
@@ -21,7 +21,7 @@ test("draws each hanging strap as one of HAPPICH's six, and every one of them", 
   const drawn = new Set<string>();
   for (let seed: number = 0; seed < 200; ++seed) {
     const strap = requireArchetypeFixture(
-      compiler.model.compile(
+      archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypeHandhold.create(
           { ...BUILDING_INPUTS.strap },
           seed,

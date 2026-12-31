@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeDoubleScull as DoubleScull } from "../../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
+import { AutoMovieArchetypeDoubleScull } from "../../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
 import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartMember } from "../mechanism/IPartMember";
@@ -19,13 +19,13 @@ import { oarMembers } from "./oarMembers";
 
 /** Declare a rigged racing shell for two on its waterline, with its bow toward `+Z`. */
 export function declareDoubleScullPart(
-  params: DoubleScull.IPartParams = {},
+  params: AutoMovieArchetypeDoubleScull.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { build, drawings, ...stated } = params;
-  const form: DoubleScull.IBuild = { ...DoubleScull.BUILD, ...build };
+  const form: AutoMovieArchetypeDoubleScull.IBuild = { ...AutoMovieArchetypeDoubleScull.BUILD, ...build };
   const { rigger } = form;
-  const size = sized<DoubleScull.Dimension>(
-    { ...DoubleScull.REFERENCE, ...middled(DoubleScull.BANDS) },
+  const size = sized<AutoMovieArchetypeDoubleScull.Dimension>(
+    { ...AutoMovieArchetypeDoubleScull.REFERENCE, ...middled(AutoMovieArchetypeDoubleScull.BANDS) },
     stated,
   );
   const sculls: PartMeasure = times(4, size.oarMass);
@@ -40,7 +40,7 @@ export function declareDoubleScullPart(
     ["bow", size.bowAhead],
     ["stroke", times(-1, size.strokeAstern)],
   ] as const) {
-    const names = (side: DoubleScull.Side) => ({
+    const names = (side: AutoMovieArchetypeDoubleScull.Side) => ({
       sweep: `${station}${side}Sweep`,
       dip: `${station}${side}Dip`,
       feather: `${station}${side}Feather`,

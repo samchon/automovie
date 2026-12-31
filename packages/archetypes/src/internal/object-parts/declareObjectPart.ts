@@ -9,7 +9,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeShell as Shell } from "../../templates/AutoMovieArchetypeShell";
+import { AutoMovieArchetypeShell } from "../../templates/AutoMovieArchetypeShell";
 import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { IMountedPart } from "../templates/IMountedPart";
 import { asPartUse } from "../part-templates/asPartUse";
@@ -154,7 +154,7 @@ function bodyOf(input: IObjectPart, member: boolean) {
     );
 
   if (input.panels !== undefined) {
-    const shell = Shell.part({ base: OBJECT, body: uses[OBJECT]!, panels });
+    const shell = AutoMovieArchetypeShell.part({ base: OBJECT, body: uses[OBJECT]!, panels });
     Object.assign(uses, shell.uses);
     Object.assign(joins, shell.joins, attachments);
   }

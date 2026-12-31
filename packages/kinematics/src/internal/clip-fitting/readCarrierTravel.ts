@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMovieClipMap } from "@automovie/interface";
 
@@ -27,7 +27,7 @@ export function readCarrierTravel(
 ) {
   const index = map.carrier === undefined ? 0 : links.findIndex(({ id }) => id === map.carrier);
   const link = links[index]!;
-  const at = { position: V.create(0, 0, 0), rotation: Q.identity() };
+  const at = { position: AutoMovieGeometryVector3.create(0, 0, 0), rotation: AutoMovieGeometryQuaternion.identity() };
   const touch = { point: { link: index, at }, support: { link: -1, at } };
   const plan = link.parent >= 0 ? listTouchLinks(links, touch, false) : undefined;
   // The carrier's own rotation and scale do not move its origin.
@@ -44,7 +44,7 @@ export function readCarrierTravel(
   const zero = new Float64Array(3);
   const fixed = !pieces && (!track || track.interpolation === "step" || constantClipTrack(track));
   const world = (x: number, y: number, z: number) => {
-    const v = V.scale(Q.rotateVector(map.place.turn, V.create(x, y, z)), scale);
+    const v = AutoMovieGeometryVector3.scale(AutoMovieGeometryQuaternion.rotateVector(map.place.turn, AutoMovieGeometryVector3.create(x, y, z)), scale);
     return Float64Array.of(v.x, v.y, v.z);
   };
   const read = (time: number, side?: -1 | 1): Float64Array => {
@@ -113,7 +113,7 @@ export function readCarrierTravel(
         const right = pending.pop()!;
         const row = piece.read(left, right);
         const spread = (i: number) => row![i]![1] - row![i]![0];
-        if (!row || (right - left) * scale * M.hypot(spread(1), spread(2), spread(3)) > distance / 2) {
+        if (!row || (right - left) * scale * AutoMovieGeometryMath.hypot(spread(1), spread(2), spread(3)) > distance / 2) {
           const mid = left + (right - left) / 2;
           if (remaining-- > 0 && left < mid && mid < right) {
             firm.add(mid);
@@ -125,7 +125,7 @@ export function readCarrierTravel(
         left = right;
       }
     }
-    const length = (v: Float64Array) => M.hypot(v[0]!, v[1]!, v[2]!);
+    const length = (v: Float64Array) => AutoMovieGeometryMath.hypot(v[0]!, v[1]!, v[2]!);
     for (const [i, t] of knots.entries()) {
       const before = native ? (i ? tangent(9 * i) : zero) : read(t === 0 && repeat ? duration : t, -1);
       const after = native ? (i + 1 < knots.length ? tangent(9 * i + 6) : zero)
@@ -138,7 +138,7 @@ export function readCarrierTravel(
         if (next === undefined) continue;
         const source = side < 0 ? before : after;
         if (source === chosen) continue;
-        const mismatch = M.hypot(source[0]! - chosen[0]!, source[1]! - chosen[1]!, source[2]! - chosen[2]!);
+        const mismatch = AutoMovieGeometryMath.hypot(source[0]! - chosen[0]!, source[1]! - chosen[1]!, source[2]! - chosen[2]!);
         if (!mismatch) continue;
         // The absolute Hermite rate weights sum to h u(1-u) <= h/4.
         // Reserve the remaining distance budget for key reduction.

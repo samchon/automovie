@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBody,
   IAutoMovieStagingBody,
@@ -9,6 +9,7 @@ import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import { bodyLayout } from "./bodyLayout";
 import { bodyReader } from "./bodyReader";
+import { findBody } from "./findBody";
 import { findMoment } from "./findMoment";
 import { readLayers } from "./readLayers";
 import { readStart } from "./readStart";
@@ -20,6 +21,7 @@ import { restValues } from "./restValues";
  *
  * @param changes The statements that were read and begin or end bodies.
  * @param begins Ids of all bodies that a declared change begins, taken or not.
+ * @param placement How the default placement competes with a previous state at the opening.
  */
 export function readBody(
   reading: IReading,
@@ -27,10 +29,11 @@ export function readBody(
   index: number,
   changes: readonly IBodyChange[],
   begins: ReadonlySet<string>,
+  placement?: "placed" | "continued",
 ): IAutoMovieResolvedBody | null {
   const { report, rigs } = reading;
   const reader: IReadingEntry = bodyReader(reading, body, index);
-  const segments: Reading.ReadingPath = reader.segments;
+  const segments: AutoMovieGeometryRigReadingOperations.ReadingPath = reader.segments;
   const rig = rigs[index]!;
   const { exists, start, fixed = false, id } = body;
   let from: number = exists === undefined
@@ -39,7 +42,10 @@ export function readBody(
   let to: number = exists === undefined || exists.to === null
     ? 1
     : findMoment(reading, reader, exists.to, [...segments, "exists", "to"]);
-  let begin: IAutoMovieResolvedBody.IStart | null = start === undefined || rig === null
+  const beginsByChange = (start === undefined || placement !== undefined) &&
+    exists === undefined && begins.has(id);
+  let begin: IAutoMovieResolvedBody.IStart | null = start === undefined || rig === null ||
+    beginsByChange || (placement === "continued" && from === 0)
     ? null
     : readStart(reading, reader, index, start);
   let [begun, ended]: [boolean, boolean] = [false, false];
@@ -56,18 +62,12 @@ export function readBody(
     [from, begun] = [moment, true];
     if (rig !== null)
       begin =
-        { in: frame, place: Reading.IDENTITY, velocity: null, values: restValues(rig), rates: new Float64Array(rig.coordinates.length) };
+        { in: frame, place: AutoMovieGeometryRigReadingOperations.IDENTITY, velocity: null, values: restValues(rig), rates: new Float64Array(rig.coordinates.length) };
   }
   // A change in a group that nobody has taken begins the body never, or not yet.
-  if (
-    begun === false &&
-    start === undefined &&
-    exists === undefined &&
-    begins.has(id)
-  )
-    [from, to] = [1, 1];
+  if (!begun && beginsByChange) [from, to] = [1, 1];
   if (exists !== undefined && from === to && from >= 0)
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "range", segments: [...segments, "exists"], value: id, expected: "A begin before the end", reason: `"${id}" begins and ends at one moment.`,
       fix: "Let it last, or remove it.",
     });
@@ -80,7 +80,7 @@ export function readBody(
     { kind },
   ): boolean => kind === "terrain"))
   )
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "conflict", segments: [...segments, "fixed"], value: false, expected: "A body that stays",
       reason: `"${id}" holds a ground that is stated in the world, so it cannot move.`, fix: "State fixed.",
     });
@@ -95,10 +95,36 @@ export function readBody(
   ): readonly number[] => {
     const found = bodyLayout(reading, index)?.names.frames.get(name);
     if (found?.kind === "loose") return [found.index];
-    Reading.refuseName(report, [...segments, "simulates", place], name, "a loose part", (rig.rig.loose ?? []).map((
+    AutoMovieGeometryRigReadingOperations.refuseName(report, [...segments, "simulates", place], name, "a loose part", (rig.rig.loose ?? []).map((
       one,
     ): string => one.id));
     return [];
+  });
+  const fittings = body.fittings?.flatMap((
+    { part, carrier, layer, during, closes }, place,
+  ): readonly IAutoMovieResolvedBody.IFitting[] => {
+    const path = [...segments, "fittings", place];
+    const found = bodyLayout(reading, index)?.names.frames.get(part);
+    const sheet = found?.kind === "loose" ? rig.rig.loose?.[found.index] : undefined;
+    if (sheet?.type !== "sheet" || found?.kind !== "loose") {
+      AutoMovieGeometryRigReadingOperations.refuseName(report, [...path, "part"], part, "a sheet",
+        (rig.rig.loose ?? []).flatMap((one) => one.type === "sheet" ? [one.id] : []));
+      return [];
+    }
+    const wearer = findBody(report, reading.bodies, [...path, "carrier"], carrier);
+    const begin = findMoment(reading, reader, during.from, [...path, "during", "from"]);
+    const end = during.to === null ? 1 : findMoment(reading, reader, during.to, [...path, "during", "to"]);
+    if (closes !== undefined) AutoMovieGeometryRigReadingOperations.checkNumber(report, [...path, "closes"], closes, { least: 0, unit: "s" });
+    if (wearer < 0 || begin < 0 || end < 0) return [];
+    if (begin === end) {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
+        kind: "range", segments: [...path, "during"], value: layer, expected: "A positive fitting interval",
+        reason: "The sheet would lose its support at the moment it begins.",
+        fix: "End the fit after it begins.",
+      });
+      return [];
+    }
+    return [{ part: found.index, carrier: wearer, layer, from: begin, to: end, ...(closes !== undefined && { closes }) }];
   });
   return {
     id,
@@ -106,6 +132,7 @@ export function readBody(
     fixed,
     ...(pickup !== undefined && pickup >= 0 ? { pickup } : {}),
     ...(simulates === undefined ? {} : { simulates }),
+    ...(fittings?.length && { fittings }),
     ...(body.settles === undefined ? {} : { settles: body.settles }),
     ...(body.layers === undefined ? {} : { layers: readLayers(reading, reader, index, body.layers) }),
     start: begin,
@@ -114,7 +141,7 @@ export function readBody(
   };
 
   function twice(what: string): void {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       told: true,
       kind: "duplicate",
       segments,

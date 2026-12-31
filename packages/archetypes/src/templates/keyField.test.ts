@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -8,9 +9,50 @@ import { readPart } from "../internal/test/archetypes/readPart";
 import { readPartProducts } from "../internal/test/part-changes/readPartProducts";
 import { portSites } from "../internal/test/parts/portSites";
 import { readObjects } from "../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeKeyBank as Bank } from "../models/music/AutoMovieArchetypeKeyBank";
-import { AutoMovieArchetypeKeyField as KeyField } from "./AutoMovieArchetypeKeyField";
+import { AutoMovieArchetypePart } from "../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeKeyField } from "./AutoMovieArchetypeKeyField";
+
+const IDENTITY = { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] } as const;
+const DOWN = { xyz: [0, 0, 0], xyzw: [1, 0, 0, 0] } as const;
+
+function plainKey(
+  width: number,
+  height: number,
+  length: number,
+  stroke: IAutoMovieModelDeclaration.IExpression<string>,
+  kg: number,
+): IAutoMoviePartAssembly {
+  const half = height / 2;
+  return AutoMovieArchetypePart.assemble({
+    base: "slot",
+    uses: {
+      slot: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
+        base: { frame: IDENTITY, accepts: "base" },
+        track: { frame: DOWN, accepts: "support" },
+      })),
+      cap: AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+        element: {
+          shape: { type: "box", width, height, depth: length },
+          material: "plastic",
+          weight: { type: "measured", kg },
+        },
+        ports: { mount: { frame: { xyz: [0, -half, 0], xyzw: DOWN.xyzw }, accepts: "base" } },
+        sites: {
+          face: {
+            frame: { xyz: [0, half, 0], xyzw: IDENTITY.xyzw },
+            surface: { type: "rectangle", width, depth: length },
+          },
+        },
+      })),
+    },
+    joins: {
+      press: { type: "slide", from: AutoMovieArchetypePart.ref("slot", "track"), to: AutoMovieArchetypePart.ref("cap", "mount"), range: [0, stroke] },
+    },
+    controls: { press: { joint: "press" } },
+    ports: { base: AutoMovieArchetypePart.ref("slot", "base") },
+    sites: { face: AutoMovieArchetypePart.ref("cap", "face") },
+  });
+}
 
 test("three unrelated fillings keep their own contacts", () => {
   const frame = { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] } as const;
@@ -20,17 +62,17 @@ test("three unrelated fillings keep their own contacts", () => {
     ["lift", { type: "sphere", radius: 0.03 }, 0.35],
     ["typewriter", { type: "tube", stations: [{ y: 0, outer: 0.03 }, { y: 0.1, outer: 0.02 }] }, 0.2],
   ] as const) {
-    const filling = A.leaf({
+    const filling = AutoMovieArchetypePart.leaf({
       element: { shape, material: "wood", weight: { type: "measured", kg } },
       ports: { root: mount },
       sites: { [name]: { frame, surface: { type: "point" } } },
     });
     const slot = {
-      part: filling, demand: { mount: "root" }, at: A.ref("base", "socket"),
+      part: filling, demand: { mount: "root" }, at: AutoMovieArchetypePart.ref("base", "socket"),
       publish: { sites: { touch: name } },
     };
-    const part = KeyField.part({
-      base: "base", body: A.frame({ socket: mount }),
+    const part = AutoMovieArchetypeKeyField.part({
+      base: "base", body: AutoMovieArchetypePart.frame({ socket: mount }),
       keys: { key: { ...slot, stroke: 0.012 } },
     });
     readPart(part, (product) => {
@@ -38,23 +80,24 @@ test("three unrelated fillings keep their own contacts", () => {
       assert.ok(product.sites().includes("touch"), name);
       product.refuses({ key: 0.013 });
     });
+    assert.ok(part.sites?.touch);
   }
 });
 
 test("a rigid cap takes one declared stroke along the socket axis", () => {
   const down = { frame: { xyz: [0, 0, 0], xyzw: [1, 0, 0, 0] }, accepts: "both" } as const;
   const face = { frame: { xyz: [0, 0.005, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } } as const;
-  const cap = A.leaf({
+  const cap = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 0.02, height: 0.01, depth: 0.08 },
       material: "wood", weight: { type: "measured", kg: 0.03 },
     },
     ports: { foot: down }, sites: { face },
   });
-  const make = (stroke: Bank.Measure) => KeyField.part({
-    base: "bed", body: A.frame({ socket: down }),
+  const make = (stroke: IAutoMovieModelDeclaration.IExpression<string>) => AutoMovieArchetypeKeyField.part({
+    base: "bed", body: AutoMovieArchetypePart.frame({ socket: down }),
     keys: { tap: {
-      part: cap, demand: { mount: "foot" }, at: A.ref("bed", "socket"),
+      part: cap, demand: { mount: "foot" }, at: AutoMovieArchetypePart.ref("bed", "socket"),
       stroke, publish: { sites: { top: "face" } },
     } },
   });
@@ -72,10 +115,10 @@ test("a rigid cap takes one declared stroke along the socket axis", () => {
 });
 
 test("a rotating bed carries one child press per named copy through edits and undo", () => {
-  const key = Bank.key({ width: 0.02, height: 0.014, length: 0.1, stroke: { dimension: "dip" }, kg: 0.04 });
-  const part = A.use(portSites({
-    ...key, ports: { foot: A.ref("slot", "base") }, controls: { lower: { joint: "press" } },
-    sites: { touch: A.ref("cap", "face") },
+  const key = plainKey(0.02, 0.014, 0.1, { dimension: "dip" }, 0.04);
+  const part = AutoMovieArchetypePart.use(portSites({
+    ...key, ports: { foot: AutoMovieArchetypePart.ref("slot", "base") }, controls: { lower: { joint: "press" } },
+    sites: { touch: AutoMovieArchetypePart.ref("cap", "face") },
   }), {
     slot: { names: { ports: { base: "foot" }, controls: { press: "lower" }, sites: { face: "touch" } } },
     draw: { family: "button", units: { dip: "m" } },
@@ -85,19 +128,20 @@ test("a rotating bed carries one child press per named copy through edits and un
       frame: { xyz: [x, 0, 0], xyzw: [Math.SQRT1_2, 0, 0, Math.SQRT1_2] }, accepts: "support",
     } as const);
     const copies = [
-      { key: "treble", values: { dip }, detail: "low", seed: 19 },
-      { key: "bass", values: { dip: 0.006 }, detail: "high", seed: 7 },
+      { key: "treble", site: "trebleFace", values: { dip }, detail: "low", seed: 19 },
+      { key: "bass", site: "bassFace", values: { dip: 0.006 }, detail: "high", seed: 7 },
     ] as const;
-    const field = KeyField.part({
-      base: "bed", body: A.frame({ left: socket(-0.02), right: socket(0.02) }),
+    const field = AutoMovieArchetypeKeyField.part({
+      base: "bed", body: AutoMovieArchetypePart.frame({ left: socket(-0.02), right: socket(0.02) }),
       keys: { notes: {
         type: "pressed", part,
-        copies: copies.map((copy) => ({ ...copy, at: A.ref("bed", copy.key === "bass" ? "left" : "right") })),
+        copies: copies.map((copy) => ({ ...copy, at: AutoMovieArchetypePart.ref("bed", copy.key === "bass" ? "left" : "right") })),
       } },
-      publish: { ports: Object.fromEntries(copies.map(({ key }) => [key, A.ref("notes", "site:touch", key)])) },
+      publish: { ports: Object.fromEntries(copies.map(({ key }) => [key, AutoMovieArchetypePart.ref("notes", "site:touch", key)])) },
     });
-    assert.deepEqual(field.uses.notes?.copies, copies);
+    assert.deepEqual(field.uses.notes?.copies, copies.map(({ site: _site, ...copy }) => copy));
     assert.deepEqual(Object.keys(field.controls ?? {}), ["treble", "bass"]);
+    assert.deepEqual(Object.keys(field.sites ?? {}).sort(), ["bassFace", "trebleFace"]);
     assert.deepEqual(Object.values(field.joins).map((join) => join.type), ["fixed", "fixed"]);
     return field;
   };

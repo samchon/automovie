@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
@@ -9,6 +9,8 @@ import type {
 
 import type { ILedCoordinate } from "../rig-asking/ILedCoordinate";
 import type { ICurveKnot } from "./ICurveKnot";
+import type { IFitProof } from "./IFitProof";
+import { boundLaw } from "./boundLaw";
 import { cutSeconds } from "./cutSeconds";
 import { fitCurve } from "./fitCurve";
 import { foldCurve } from "./foldCurve";
@@ -21,11 +23,12 @@ import { readKnot } from "./readKnot";
  * to be written.
  *
  * Each value is that of the law and each rate that of the law along the way of the leaders.
- * Between them it is written within the tolerance. A table of one round is a line between two of its
- * rows, so it is written piece by piece.
+ * Between them it is written within the tolerance, which the rates of the leaders prove at every
+ * second. A table of one round is a line between two of its rows, so it is written piece by piece.
  *
  * @param tolerance Greatest difference of two values of the coordinate that are one.
  * @param shortest Seconds below which nothing is halved any more.
+ * @param open Receives both ends of what was written without a proof.
  */
 export function followLed(
   rig: IAutoMovieResolvedRig,
@@ -34,7 +37,8 @@ export function followLed(
   life: IAutoMovieMotionInterval,
   tolerance: number,
   shortest: number,
-  tablePiece?: ReturnType<typeof prepareTablePieces>,
+  tablePiece: ReturnType<typeof prepareTablePieces> | undefined,
+  open: IFitProof["open"],
 ): IAutoMovieStagedCurve | Float64Array | null {
   const curves: readonly (IAutoMovieStagedCurve | null)[] = leaders.map(
     (leader: number) => coordinates[leader]!,
@@ -44,7 +48,7 @@ export function followLed(
     life.end <= life.start ||
     curves.every((curve): boolean => curve === null)
   )
-    return Float64Array.of(Room.followerOf(rig, coupling, follower, values)!.value);
+    return Float64Array.of(AutoMovieGeometryRigRoomOperations.followerOf(rig, coupling, follower, values)!.value);
   if (coupling.type === "table" && !coupling.repeats) {
     const leader = curves[0]!;
     return foldCurve(followTable(leader, coupling.rows, tolerance, undefined, undefined,
@@ -64,12 +68,13 @@ export function followLed(
       values[leader] = value[0]!;
       step[leader] = sign * rate[0]!;
     }
-    const { value, slopes }: Room.IRigFollow = Room.followerOf(rig, coupling, follower, values, step)!;
+    const { value, slopes }: AutoMovieGeometryRigRoomOperations.IRigFollow = AutoMovieGeometryRigRoomOperations.followerOf(rig, coupling, follower, values, step)!;
     const rate: number = slopes.reduce((
       sum: number,
       { leader, falling, growing },
     ): number => sum + sign * step[leader]! * (step[leader]! < 0 ? falling : growing), 0);
     return { second, value: [value], rate: [rate] };
-  }, cutSeconds(curves, life, []), tolerance, shortest, curves.some((curve) => !!curve?.terminal));
+  }, cutSeconds(curves, life, []), tolerance, shortest, curves.some((curve) => !!curve?.terminal),
+  boundLaw(rig, { coupling, follower, leaders }, curves, still, open));
   return typeof written === "string" ? null : foldCurve(written);
 }

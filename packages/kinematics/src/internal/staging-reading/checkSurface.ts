@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryPlanarIntersectionOperations as Planar,
-  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryPlanarIntersectionOperations,
+  AutoMovieGeometryRigReadingOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieRigSurface,
@@ -13,14 +13,14 @@ import type {
  * @param link Number of the site's link in the declared rig, -1 for none.
  */
 export function checkSurface(
-  { rig, names }: Reading.IRigLayout,
-  report: Reading.IReadingReport,
-  segments: Reading.ReadingPath,
+  { rig, names }: AutoMovieGeometryRigReadingOperations.IRigLayout,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   surface: IAutoMovieRigSurface,
   link: number,
 ): void {
   if (surface.type === "patch") {
-    const failure: string | null = Planar.planarRingFailure(
+    const failure: string | null = AutoMovieGeometryPlanarIntersectionOperations.planarRingFailure(
       surface.outline.map(({ x, z }) => ({ x, y: z })),
       "outline",
     );
@@ -29,7 +29,7 @@ export function checkSurface(
   }
   if (surface.type === "line") {
     const { points, closed, radius } = surface;
-    Reading.checkNumber(report, [...segments, "radius"], radius, {
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "radius"], radius, {
       least: 0,
       unit: "m",
     });
@@ -44,22 +44,22 @@ export function checkSurface(
     });
   }
   if (surface.type !== "solid") return;
-  const solid: Reading.IRigSolidPlace | undefined = names.solids.get(
+  const solid: AutoMovieGeometryRigReadingOperations.IRigSolidPlace | undefined = names.solids.get(
     surface.solid,
   );
   if (link >= 0 && solid?.link !== link)
-    Reading.refuseName(report, [...segments, "solid"], surface.solid, "a solid of the site's own link", rig.links[link]!.solids.map((
+    AutoMovieGeometryRigReadingOperations.refuseName(report, [...segments, "solid"], surface.solid, "a solid of the site's own link", rig.links[link]!.solids.map((
       { id },
     ): string => id));
 
   function refuse(
-    place: Reading.ReadingPath,
+    place: AutoMovieGeometryRigReadingOperations.ReadingPath,
     value: number | readonly number[],
     expected: string,
     reason: string,
     fix: string,
   ): void {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "range",
       segments: place,
       value,

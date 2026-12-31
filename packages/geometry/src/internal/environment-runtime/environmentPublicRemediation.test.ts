@@ -13,9 +13,13 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { AutoMovieGeometryEnvironment } from "../../environment/AutoMovieGeometryEnvironment";
+import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 import { expBinary64 } from "../binary64/binary64Operations/expBinary64";
+import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
+import { prepareLocalPoint } from "../rigid-transforms/rigidTransform";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
+import { dot } from "../vectors/vector3";
 import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
 import { buildEnclosedRegion } from "./buildEnclosedRegion";
 import { environmentFrame } from "./environmentFrame";
@@ -151,6 +155,42 @@ function makeRoomDescriptor(
 }
 
 describe("AutoMovieGeometryEnvironment public remediation controls", () => {
+  it.each([0, 1])("keeps a backdrop crossing of half-width %s when the viewing limit squares to zero", (width) => {
+    const result = AutoMovieGeometryEnvironment.checkBackdropDistance({
+      bounds: { min: { x: -width, y: -1, z: -1 }, max: { x: width, y: 1, z: 1 } },
+      minimumViewingDistance: 2 ** -600,
+      samples: [{ time: 0, position: { x: -2, y: 0, z: 0 } }, { time: 4, position: { x: 2, y: 0, z: 0 } }],
+    });
+    assert.equal(result.minimumDistance, 0);
+    assert.equal(result.ok, false);
+    assert.deepEqual(result.breaches, [{ start: 2 - width, end: 2 + width, minimumDistance: 0 }]);
+  });
+
+  it.each([2 ** 600, Infinity])("preserves one metre of backdrop clearance under a limit of %s", (limit) => {
+    const result = AutoMovieGeometryEnvironment.checkBackdropDistance({
+      bounds: { min: { x: -1, y: -1, z: -1 }, max: { x: 1, y: 1, z: 1 } },
+      minimumViewingDistance: limit,
+      samples: [{ time: 2, position: { x: -2, y: 2, z: 0 } }, { time: 6, position: { x: 2, y: 2, z: 0 } }],
+    });
+    assert.equal(result.minimumDistance, 1);
+    assert.equal(result.ok, false);
+    assert.deepEqual(result.breaches, [{ start: 2, end: 6, minimumDistance: 1 }]);
+  });
+
+  it("retains a grazing backdrop breach when its ends round to the same time", () => {
+    const result = AutoMovieGeometryEnvironment.checkBackdropDistance({
+      bounds: { min: { x: 0, y: -1, z: -1 }, max: { x: 0, y: 1, z: 1 } },
+      minimumViewingDistance: 1 + Number.EPSILON,
+      samples: [
+        { time: 0, position: { x: -(2 ** 36), y: 2, z: 0 } },
+        { time: 2, position: { x: 2 ** 36, y: 2, z: 0 } },
+      ],
+    });
+    assert.equal(result.minimumDistance, 1);
+    assert.equal(result.ok, false);
+    assert.deepEqual(result.breaches, [{ start: 1, end: 1, minimumDistance: 1 }]);
+  });
+
   it("checks backdrop distance across 2^-40 and 2^600 scales and separated high-time breaches", () => {
     for (const s of [1, Math.pow(2, -40), Math.pow(2, 600)]) {
       const res = AutoMovieGeometryEnvironment.checkBackdropDistance({
@@ -323,18 +363,20 @@ describe("AutoMovieGeometryEnvironment public remediation controls", () => {
     assert.equal(n200.keys.length, 200);
   });
 
-  it("avoids far-origin cancellation and rejects non-finite loaded decks", () => {
-    const bad = AutoMovieGeometryEnvironment.prepareLoadedDeck({
-      entryId: "bad-deck",
-      spaceId: "bad-space",
-      width: Number.NaN,
-      nodes: [
-        { x: 0, y: 0, z: 0 },
-        { x: 2, y: 0, z: 0 },
-      ],
-    });
-    assert.equal(bad.success, false);
-    assert.equal(bad.value, null);
+  it("avoids far-origin cancellation and rejects loaded decks without a bounded width", () => {
+    for (const width of [0, -2, Infinity]) {
+      const bad = AutoMovieGeometryEnvironment.prepareLoadedDeck({
+        entryId: "bad-deck",
+        spaceId: "bad-space",
+        width,
+        nodes: [
+          { x: 0, y: 0, z: 0 },
+          { x: 2, y: 0, z: 0 },
+        ],
+      });
+      assert.equal(bad.success, false, String(width));
+      assert.equal(bad.value, null);
+    }
 
     // Far-origin bay: a = (2^50, 1/64, 0) -> b = (2^50 + 2, 65/64, 0).
     // Origin-intercept plane suffers catastrophic cancellation; bay-anchored heightfield stays exact.
@@ -410,6 +452,36 @@ describe("AutoMovieGeometryEnvironment public remediation controls", () => {
     }
   });
 
+  it("selects the first room on a shared wall in both room readers and air", () => {
+    const wall: number = 10_000_000;
+    for (const first of [0, 1]) {
+      const regions = [first, 1 - first].map((side, declarationIndex) => buildEnclosedRegion({
+        spaceId: String(side), path: [String(side)], declarationIndex,
+        spec: {
+          extrude: { outline: { type: "rectangle", x: wall + 4 * (side - 1), z: 0, width: 4, depth: 4 }, height: 4 },
+          air: { medium: { scattering: side + 1, absorption: 0, anisotropy: 0 } },
+        },
+      }).record);
+      const descriptors = regions.map(({ spaceId, path, bounds, faces }) => ({
+        spaceId, path, bounds, faces: faces.map((face) => ({ ...face, openings: [] })),
+      }));
+      const locator = AutoMovieGeometryEnvironment.prepareRoomLocator(descriptors);
+      const air = AutoMovieGeometryEnvironment.prepareEnvironmentAir({ regions });
+      assert.deepEqual(air.faults, []);
+      for (const offset of [0, 1, -1, 0]) {
+        const point = { x: wall + offset, y: 2, z: 2 };
+        const chosen: number = offset === 0 ? first : offset > 0 ? 1 : 0;
+        const spaceId: string = String(chosen);
+        assert.deepEqual(locator.at(point), { spaceId, enclosed: true });
+        assert.deepEqual(AutoMovieGeometryEnvironment.roomOfPoint(descriptors, point), locator.at(point));
+        assert.equal(locator.measure(spaceId)!.volumeCubicMeters, 64);
+        const medium = { scattering: chosen + 1, absorption: 0, anisotropy: 0 };
+        assert.deepEqual(air.mediumAt(point), { spaceId, medium });
+        assert.deepEqual(air.mediaFor(point).map(({ spaceId, medium }) => ({ spaceId, medium })), [{ spaceId, medium }]);
+      }
+    }
+  });
+
   it("handles 2000-node riding chains iteratively and reuses order across instants", () => {
     const depth: number = 2000;
     const nodes: AutoMovieGeometryEnvironment.IRidingPlaceNode[] = Array.from(
@@ -456,12 +528,19 @@ describe("AutoMovieGeometryEnvironment public remediation controls", () => {
       assert.ok(Math.abs(fwd.z - fz / r) <= 1e-12);
     }
 
-    // 2. Non-finite focus emits a fault without corrupting station rotation.
-    const badFocus = AutoMovieGeometryEnvironment.resolveSpaceStations({
-      stations: [{ id: "s", anchor: ["s", "base"], focus: { x: Number.NaN, y: 0, z: 1 } }],
-      anchors,
-    });
-    assert.equal(badFocus.faults.length, 1);
+    // 2. A focus straight above gives no heading, so the station keeps the rotation of its anchor.
+    //    A focus on a missing anchor is a fault, and the station keeps that rotation as well.
+    const turned = new Map<string, IAutoMovieRigidTransform>([
+      ["s/base", { position: { x: 0, y: 0, z: 0 }, rotation: ROT_Y_45 }],
+    ]);
+    for (const [focus, faults] of [[{ x: 0, y: 3, z: 0 }, 0], [["missing"], 1]] as const) {
+      const kept = AutoMovieGeometryEnvironment.resolveSpaceStations({
+        stations: [{ id: "s", anchor: ["s", "base"], focus }],
+        anchors: turned,
+      });
+      assert.equal(kept.faults.length, faults);
+      assert.deepEqual(kept.stations[0]!.frame.rotation, ROT_Y_45);
+    }
 
     // 3. 45-deg rotated clearArea: solid sitting in empty AABB corner has 0 overlap (SAT OBB vs AABB!),
     //    while solid intruding into the rotated OBB reports positive overlap.
@@ -633,6 +712,61 @@ describe("AutoMovieGeometryEnvironment public remediation controls", () => {
     const t2 = res.atInstant(2, reps);
     assert.equal(t2.pieceObstacles[0], stagedBody);
     assert.equal(t2.drawnFaceAreaSquareMeters, 14);
+  });
+
+  it("admits a release only above the rounding area of the wall", () => {
+    // On a unit square the weld is 1e-12 m along four sides of one metre each.
+    const limit: number = 4e-12;
+    const strip = (height: number) => [
+      { x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: height }, { x: 0, y: height },
+    ];
+    for (const height of [adjacentFloat64(limit, false), limit, adjacentFloat64(limit, true)]) {
+      const result = AutoMovieGeometryEnvironment.evaluateWallRelease({
+        wallId: "unit", wallFrame: environmentFrame(), wallThickness: 1, openings: [],
+        wallOutline: strip(1), releases: [{ id: "edge", outline: strip(height) }],
+      });
+      assert.deepEqual(result.faults.map(({ segments }) => segments),
+        height <= limit ? [["walls", "unit", "releases", "edge", "outline"]] : []);
+      assert.deepEqual(result.pieces.map(({ areaSquareMeters }) => areaSquareMeters), height <= limit ? [] : [height]);
+      assert.equal(result.remainingWallVolumeCubicMeters, height <= limit ? 1 : 1 - height);
+    }
+  });
+
+  it("cuts the full wall thickness while leaving a released panel's notch free", () => {
+    const wall = AutoMovieGeometryEnvironment.evaluateWallRelease({
+      wallId: "wall", wallFrame: environmentFrame(), wallThickness: 0.5, openings: [],
+      wallOutline: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 4 }, { x: 0, y: 4 }],
+      releases: [
+        { id: "el", thickness: 0.25, densityKgPerM3: 40, outline: [
+          { x: 1, y: 1 }, { x: 3, y: 1 }, { x: 3, y: 2 }, { x: 2, y: 2 }, { x: 2, y: 3 }, { x: 1, y: 3 },
+        ] },
+        { id: "crossed", thickness: 0, densityKgPerM3: -1, outline: [
+          { x: 0, y: 0 }, { x: 2, y: 2 }, { x: 0, y: 2 }, { x: 2, y: 0 },
+        ] },
+      ],
+    });
+    assert.deepEqual(wall.faults.map(({ segments }) => segments),
+      ["outline", "thickness", "densityKgPerM3"].map((field) => ["walls", "wall", "releases", "crossed", field]));
+    assert.equal(wall.remainingWallVolumeCubicMeters, 6.5);
+    assert.deepEqual(wall.pieces.map((piece) => [piece.releaseId, piece.volumeCubicMeters, piece.massKg]),
+      [["el", 0.75, 30]]);
+    const rest = wall.atInstant(0, new Map());
+    const occupied = (x: number, y: number, z: number): boolean => rest.pieceObstacles.some(({ geometry, frame }) => {
+      const p = prepareLocalPoint(frame)({ x, y, z });
+      if (geometry.kind === "box") {
+        const h = geometry.halfExtents;
+        return Math.abs(p.x) <= h.x && Math.abs(p.y) <= h.y && Math.abs(p.z) <= h.z;
+      }
+      assert.equal(geometry.kind, "hull");
+      return buildPhysicalHullFaces(geometry.points).faces.every((face) => dot(face.normal, p) <= face.offset);
+    });
+    assert.equal(occupied(2.5, 2.5, 0), false);
+    assert.equal(occupied(2.5, 1.5, 0.1), true);
+    assert.equal(occupied(1.5, 2.5, -0.1), true);
+    assert.equal(occupied(1.5, 2.5, 0.2), false);
+    const repeated = wall.atInstant(1, new Map());
+    assert.equal(repeated.pieceMassKg, 30);
+    for (const [i, shape] of rest.pieceObstacles.entries()) assert.equal(repeated.pieceObstacles[i], shape);
   });
 
   it("short-circuits panoramic null passes in prepareOccurrenceIndex()", () => {

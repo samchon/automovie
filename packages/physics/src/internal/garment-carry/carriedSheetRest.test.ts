@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryMeshCrossingQuery, AutoMovieGeometryMeshFollow as Mesh } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryMeshCrossingQuery, AutoMovieGeometryMeshFollow } from "@automovie/geometry";
 import type { IAutoMovieRigLooseSheet } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -21,7 +21,7 @@ test.each(["mesh", "fixed"])("the one solver of sheets brings a sleeve to rest o
   const lattice = spacing === "mesh"
     ? readSheetLattice(straight)
     : { cell: 0.022, detour: 0.004, home: 0.05 };
-  const follow = Mesh.prepare(straight, undefined, undefined, lattice);
+  const follow = AutoMovieGeometryMeshFollow.prepare(straight, undefined, undefined, lattice);
   assert.ok(follow.success);
   const carry = follow.value(sleeve.positions);
   assert.ok(carry.success);
@@ -43,7 +43,7 @@ test.each(["mesh", "fixed"])("the one solver of sheets brings a sleeve to rest o
   const budget = { left: props.most };
   const { state: { places }, rests } = settleLoose(prepareLoose(report, props), budget, true);
 
-  const touch = prepareGarmentTouch(Mesh.prepareSheet(bent.indices, bent.positions.length / 3), bent.positions);
+  const touch = prepareGarmentTouch(AutoMovieGeometryMeshFollow.prepareSheet(bent.indices, bent.positions.length / 3), bent.positions);
   const place: Float64Array = new Float64Array(8);
   const gaps: readonly number[] = Array.from({ length: places.length / 3 }, (_, point) =>
     touch.any(places[3 * point]!, places[3 * point + 1]!, places[3 * point + 2]!, 0.01, place));

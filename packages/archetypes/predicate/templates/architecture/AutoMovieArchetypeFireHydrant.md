@@ -1,0 +1,7 @@
+# src/templates/architecture/AutoMovieArchetypeFireHydrant.ts#AutoMovieArchetypeFireHydrant.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/AutoMovieArchetypeFireHydrant/declareFireHydrantPart.ts#declareFireHydrantPart`, which composes public primitives only. The barrel and bonnet are `AutoMovieArchetypeTurned.solid` leaves with `0.5 * diameter` and `0.5 * nut` expressions made by public `AutoMovieArchetypeMeasure.product`, fixed with `AutoMovieArchetypePart.fixed`; hose mouths, pumper and nut contacts are `AutoMovieArchetypeContact` declarations framed and projected by `AutoMovieArchetypeLocalFrame`. Left and right hose mouth contacts use separate `-X` and `+X` frames with matching bounds. Authored measures, symbolic expressions and invalid values pass straight to those declarations without local solving, fitting, tolerance, randomness or repair. The geometry, mass and compiler owners evaluate the emitted part declaration, joins and exports. `src/templates/architecture/AutoMovieArchetypeFireHydrant.test.ts` covers structural capabilities, symbolic preservation, faulty value preservation and mirrored use; execution and independent review remain unverified here.
+
+- satisfied: true

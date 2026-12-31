@@ -6,15 +6,16 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeMakeupItem as Makeup } from "./AutoMovieArchetypeMakeupItem";
+import { AutoMovieArchetypeCompactMirror } from "./AutoMovieArchetypeCompactMirror";
+import { AutoMovieArchetypeMakeupItem } from "./AutoMovieArchetypeMakeupItem";
 
 test("opens a powder compact over its pan", () => {
-  assertObjectPart(Makeup.part(), { kg: 0.09, size: [undefined, 0.0228, undefined] });
-  readObjects({ compact: Makeup.part() }, ({ site }) => {
+  assertObjectPart(AutoMovieArchetypeCompactMirror.part(), { kg: 0.09, size: [undefined, 0.0228, undefined] });
+  readObjects({ compact: AutoMovieArchetypeCompactMirror.part() }, ({ site }) => {
     // A quarter of the thickness lies under the pan, which is a fifth thick.
     assertTriple(site("compact", "pan").at, [0, 0.45 * 0.0228, 0], "pan");
     assertTriple(
-      site("compact", "mirrorFace", { lid: 150 }).out,
+      site("compact", "face", { lidHinge: 150 }).out,
       [0, Math.sqrt(3) / 2, 0.5],
       "mirror in the open lid",
     );
@@ -22,7 +23,7 @@ test("opens a powder compact over its pan", () => {
 });
 
 test("lays a makeup brush on its butt and its widest bristles", () => {
-  const part = Makeup.part({ kind: "makeupBrush" });
+  const part = AutoMovieArchetypeMakeupItem.part({ kind: "makeupBrush" });
   assertObjectPart(part, { kg: 0.0495, size: [0.03, undefined, undefined] });
   readObjects({ brush: part }, ({ site }) => {
     // The bristles stand 10.8 mm out over the butt, 187 mm away from it.
@@ -40,7 +41,7 @@ test("lays a makeup brush on its butt and its widest bristles", () => {
 });
 
 test("lays a mascara wand on the rim of its cap and its hairs", () => {
-  const part = Makeup.part({ kind: "mascaraWand" });
+  const part = AutoMovieArchetypeMakeupItem.part({ kind: "mascaraWand" });
   assertObjectPart(part, { kg: 0.007, size: [0.018, undefined, undefined] });
   readObjects({ wand: part }, ({ site }) => {
     // The hairs stand 4.5 mm less out than the rim, 54.5 mm away from it.
@@ -57,11 +58,11 @@ test("lays a mascara wand on the rim of its cap and its hairs", () => {
 });
 
 test("fills a mascara tube between its bottom and its shoulder", () => {
-  assertObjectPart(Makeup.part({ kind: "mascaraTube" }), {
+  assertObjectPart(AutoMovieArchetypeMakeupItem.part({ kind: "mascaraTube" }), {
     kg: 0.018,
     size: [0.018, 0.0725 + 0.014, 0.018],
   });
-  const part = Makeup.part({ kind: "mascaraTube", mascara: { level: 0.75, density: 1000 } });
+  const part = AutoMovieArchetypeMakeupItem.part({ kind: "mascaraTube", mascara: { level: 0.75, density: 1000 } });
   readObjects({ tube: part }, ({ site, compiler }) => {
     assertTriple(site("tube", "wandSeat").at, [0, 0.0725, 0], "shoulder");
     const { parts, outputs = [] } = requireArchetypeFixture(

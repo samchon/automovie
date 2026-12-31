@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -8,14 +8,17 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
+import { held } from "../../../internal/statement/held";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
+import { openingOf } from "../../../internal/test/openingOf";
 import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertCutParity } from "../../../internal/test/staging/assertCutParity";
+import { assertMirrored } from "../../../internal/test/staging/assertMirrored";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { assertRelationChange } from "../../../internal/test/staging/assertRelationChange";
 import { assertSupportRate } from "../../../internal/test/staging/assertSupportRate";
@@ -34,7 +37,7 @@ import { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
 
 const ground = onPart("ground", "top");
 const clock = { loads: 0.35, seconds: 0.6, shared: 0.25 };
-const at = (id: string) => ({ type: "instant", id: "@Passage/" + id });
+const at = (id: string) => ({ type: "instant" as const, id: "@Passage/" + id });
 const motion = { ...clock, id: "cross", from: { ...STAGE_START, offset: 0.15 } };
 const executions = new Map<string, number>();
 useStageCompiler({
@@ -48,15 +51,18 @@ test.each(["left", "right"] as const)("transfer off the %s foot preserves the ot
   const sign = side === "left" ? 1 : -1;
   const mark = shifted(ground, { x: sign * 0.1, z: 0.2 }, rotatedBy("y", sign * 15));
   const make = (z: number) => {
-    const rest = shifted(onPart("turntable", "top"), { z });
+    const turntable = shifted(onPart("turntable", "top"), { z });
     const group = AutoMovieMotionWalk.onMarks({
-      ...motion, body: "actor", ground, rests: { [side]: rest },
+      ...motion, body: "actor", ground, rests: { [side]: turntable }, opening: openingOf(side, "off1", "off3"),
       marks: [
-        { side, lift: 0.05, leans: 0.5, to: mark, waits: 0.4 },
-        { side, lift: 0.05, leans: 0.5, to: shifted(mark, { z: 0.1 }) },
-        { side: other, lift: 0.05, leans: 0.5, to: shifted(mark, { x: -sign * 0.2 }) },
+        { side, until: "off2", lift: 0.05, leans: 0.5, to: mark, waits: 0.4 },
+        { side, until: null, lift: 0.05, leans: 0.5, to: shifted(mark, { z: 0.1 }) },
+        { side: other, until: null, lift: 0.05, leans: 0.5, to: shifted(mark, { x: -sign * 0.2 }) },
       ],
     });
+    // Contact, swing and hips refer to one named support. The sole keeps the place on it that it had at the begin.
+    const rest = { ...turntable, shared: `@Passage/${side}Rest` };
+    const stood = { type: "carried", frame: facing(held(onPart("actor", side + "Sole"), at("begin"))), from: held(rest, at("begin")), to: rest };
     const release = findStatement(group, "way/named0At0", "goal");
     assert(release.aim.type === "frame");
     assert.deepEqual(release.aim.frame, { type: "mass", bodies: ["actor"] });
@@ -68,7 +74,7 @@ test.each(["left", "right"] as const)("transfer off the %s foot preserves the ot
     const stays = initial[side === "left" ? 1 : 0]!;
     assert.deepEqual(stays.a, ground);
     assert.deepEqual(stays.during.to, at("off3"));
-    for (const [i, from] of [rest, mark].entries()) {
+    for (const [i, from] of [stood, { ...mark, shared: "@Passage/mark0" }].entries()) {
       const goal = findStatement(group, "way/named0At" + (3 * i + 1), "goal");
       assert(goal.aim.type === "frame" && goal.aim.in.type === "between");
       assert.deepEqual(goal.aim.in.members[0]!.frame, from);
@@ -83,7 +89,8 @@ test.each([1, 2])("walk and onMarks declare their own releases for %i walkers", 
   for (let i = 0; i < count; ++i) {
     const group = AutoMovieMotionWalk.walk({
       ...motion, body: "actor" + i, by: "scene", on: "Sole", arms: null, lifts: 0.06,
-      steps: [{ side: "left", z: 0.08 }, { side: "left", z: 0.16 }, { side: "right", z: 0.16 }],
+      steps: [{ side: "left", z: 0.08, until: "off2" }, { side: "left", z: 0.16, until: null }, { side: "right", z: 0.16, until: null }],
+      opening: { left: "off1", right: "off3" },
     });
     for (const [index, part] of ["leftSole", "leftSole", "rightSole"].entries()) {
       const goal = findStatement(group, "way/named0At" + (3 * index + 1), "goal");
@@ -111,12 +118,13 @@ test.each([1, 2])("public courses keep planted material through a repeated step 
     });
     const props = {
       ...motion, id: id + "Steps", body: { id, names: { leftSole: "foot0", rightSole: "foot1" } },
+      opening: { left: "off1", right: "off3" },
     };
     const steps = [
-      { side: "left", z: 0.08 }, { side: "left", z: 0.16 }, { side: "right", z: 0.16 },
+      { side: "left", z: 0.08, until: "off2" }, { side: "left", z: 0.16, until: null }, { side: "right", z: 0.16, until: null },
     ] as const;
-    const target = ({ side, z }: typeof steps[number]) => ({
-      side, lift: 0.04, leans: 0.5, to: shifted(ground, { x: i * 1.5 + (side === "left" ? 0.1 : -0.1), z }),
+    const target = ({ side, z, until }: typeof steps[number]) => ({
+      side, until, lift: 0.04, leans: 0.5, to: shifted(ground, { x: i * 1.5 + (side === "left" ? 0.1 : -0.1), z }),
     });
     const course = i === 0
       ? AutoMovieMotionWalk.onMarks({ ...props, ground, marks: [target(steps[0]), target(steps[1]), target(steps[2])] })
@@ -234,7 +242,8 @@ test.each([0.15, 0.85])("a moving platform carries both footholds when the hips 
       AutoMovieMotionWalk.onMarks({
         id: "cross", from: STAGE_START, ground, body: { id: "walker", names: { leftSole: "foot0", rightSole: "foot1" } },
         seconds: 0.6, shared: 0.25, loads: 0.4,
-        marks: [{ side: "left", to: shifted(ground, { x: 0.1, z: 0.12 }), lift: 0.04, leans }],
+        opening: { left: "off1", right: null },
+        marks: [{ side: "left", until: null, to: shifted(ground, { x: 0.1, z: 0.12 }), lift: 0.04, leans }],
       }),
     ],
   });
@@ -264,18 +273,43 @@ test.each([0.15, 0.85])("a moving platform carries both footholds when the hips 
   assertNear(distanceOf(velocityAt(played, "walker", "foot0", land, "right"), speed), 0, "lands with platform", 0.001);
 });
 
+/** A walker that loads one foot, steps with the other and lands with the hips at a share of the way. */
+const loadedStep = (leans: number, side: AutoMovieBodySide) => ({
+  bodies: [GROUND, placeWalker({ id: "walker", legs: 2, height: 0.52, speed: 0, sole: { x: 0.03, z: 0.06 } })],
+  course: {
+    id: "cross", from: STAGE_START, ground, body: { id: "walker", names: { leftSole: "foot0", rightSole: "foot1" } },
+    seconds: 0.6, shared: 0.25, loads: 0.4,
+    opening: openingOf(side, "off1", null),
+    marks: [{ side, until: null, to: shifted(ground, { x: side === "left" ? 0.1 : -0.1, z: 0.12 }), lift: 0.04, leans }],
+  } satisfies AutoMovieMotionWalk.IMarks,
+});
+
+test.each([0.15, 0.85])("a loaded walker at share %s moves in mirror images from either foot", (leans) => {
+  const does = (side: AutoMovieBodySide) => {
+    const { bodies, course } = loadedStep(leans, side);
+    return playActs({ seconds: 1.5, bodies, statements: [AutoMovieMotionWalk.onMarks(course)] });
+  };
+  const plays = { left: does("left"), right: does("right") };
+  const moments = ["cross/off1", "cross/mid1", "cross/land1"];
+  assertMirrored(plays, moments.flatMap((moment) => [
+    [moment, "walker", (side: AutoMovieBodySide) => (side === "left" ? "foot0" : "foot1")],
+    [moment, "walker", (side: AutoMovieBodySide) => (side === "left" ? "foot1" : "foot0")],
+  ] as const));
+  // The mass lies at the root, so the hips are the centre that the load moves.
+  for (const moment of moments) {
+    const [left, right] = [plays.left, plays.right].map((play) => play.frame("walker", null, play.second(moment)).position);
+    assertNear(left!.x, -right!.x, `the hips at ${moment}, x`);
+    for (const axis of ["y", "z"] as const) assertNear(left![axis], right![axis], `the hips at ${moment}, ${axis}`);
+  }
+});
+
 test.each([
   [0.15, "left"], [0.85, "left"],
   [0.15, "right"], [0.85, "right"],
 ] as const)("a loaded walker shifts the hips between the same marks at share %s stepping %s", (leans, side) => {
   const sign = side === "left" ? 1 : -1;
   const foot = side === "left" ? "foot0" : "foot1";
-  const bodies = [GROUND, placeWalker({ id: "walker", legs: 2, height: 0.52, speed: 0, sole: { x: 0.03, z: 0.06 } })];
-  const course: AutoMovieMotionWalk.IMarks = {
-    id: "cross", from: STAGE_START, ground, body: { id: "walker", names: { leftSole: "foot0", rightSole: "foot1" } },
-    seconds: 0.6, shared: 0.25, loads: 0.4,
-    marks: [{ side, to: shifted(ground, { x: 0.1 * sign, z: 0.12 }), lift: 0.04, leans }],
-  };
+  const { bodies, course } = loadedStep(leans, side);
   const played = playActs({ seconds: 1.5, bodies, statements: [AutoMovieMotionWalk.onMarks(course)] });
   assertActJoins(played, "walker", [null, "foot0", "foot1"], ["cross/off1", "cross/mid1", "cross/land1"]);
   const off = played.second("cross/off1");

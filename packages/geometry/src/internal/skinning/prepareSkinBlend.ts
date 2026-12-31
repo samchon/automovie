@@ -14,6 +14,10 @@ import { shareSkinTransforms } from "./shareSkinTransforms";
 
 /** Blend one pose, preparing any required offsets only on the first position read.
  * The fold patch uses this same blend without an offset source.
+ *
+ * Dual quaternions of several joints can cancel at a vertex. Their sum then has no direction
+ * beyond its rounding, and the vertex follows the joint with the greatest weight, the first
+ * one on a tie.
  */
 export function prepareSkinBlend(
   mesh: IAutoMovieMesh,
@@ -43,6 +47,9 @@ export function prepareSkinBlend(
   const weights: Float64Array = Float64Array.from(skin.weights);
   const dual: boolean = skin.method === "dual-quaternion";
   const jointCount: number = skin.joints.length;
+  // The weights add up to one and the quaternions are units. Each of the four sums of `stride`
+  // products so rounds by at most `stride` half units, and their length by twice that.
+  const cancelled: number = stride * Number.EPSILON;
   for (let vertex: number = 0; vertex < count; ++vertex) {
     const base: number = stride * vertex;
     let sum: number = 0;
@@ -181,7 +188,20 @@ export function prepareSkinBlend(
             dz += weight * jRotDual[jOff + 6]!;
             dw += weight * jRotDual[jOff + 7]!;
           }
-          const inv: number = 1 / hypotBinary64(rx, ry, rz, rw);
+          let size: number = hypotBinary64(rx, ry, rz, rw);
+          if (size <= cancelled) {
+            const jOff: number = heaviest(base, end);
+            rx = jRotDual[jOff]!;
+            ry = jRotDual[jOff + 1]!;
+            rz = jRotDual[jOff + 2]!;
+            rw = jRotDual[jOff + 3]!;
+            dx = jRotDual[jOff + 4]!;
+            dy = jRotDual[jOff + 5]!;
+            dz = jRotDual[jOff + 6]!;
+            dw = jRotDual[jOff + 7]!;
+            size = hypotBinary64(rx, ry, rz, rw);
+          }
+          const inv: number = 1 / size;
           const nx: number = rx * inv;
           const ny: number = ry * inv;
           const nz: number = rz * inv;
@@ -280,7 +300,8 @@ export function prepareSkinBlend(
       if (shared && slot >= 0) {
         // The boundary can ask for a point after a matrix-only request
         // for the same row. Keep all twelve coefficients for this pose.
-        map = shared.maps[slot] ??= new Float64Array(12);
+        shared.maps[slot] ??= new Float64Array(12);
+        map = shared.maps[slot];
         if (shared.stamps[slot] !== pose) {
           if (dual) blendDual(vertex, true);
           else blendLinear(vertex, true);
@@ -408,13 +429,34 @@ export function prepareSkinBlend(
         dw += weight * jRotDual[jOff + 7]!;
       }
     }
-    const inv: number = 1 / hypotBinary64(rx, ry, rz, rw);
+    let size: number = hypotBinary64(rx, ry, rz, rw);
+    if (size <= cancelled) {
+      const jOff: number = heaviest(base, end);
+      rx = jRotDual[jOff]!;
+      ry = jRotDual[jOff + 1]!;
+      rz = jRotDual[jOff + 2]!;
+      rw = jRotDual[jOff + 3]!;
+      dx = jRotDual[jOff + 4]!;
+      dy = jRotDual[jOff + 5]!;
+      dz = jRotDual[jOff + 6]!;
+      dw = jRotDual[jOff + 7]!;
+      size = hypotBinary64(rx, ry, rz, rw);
+    }
+    const inv: number = 1 / size;
     writeRotation(map, 0, rx * inv, ry * inv, rz * inv, rw * inv);
     if (!point) return;
     const factor: number = 2 * inv * inv;
     map[9] = factor * (rw * dx - dw * rx + ry * dz - rz * dy);
     map[10] = factor * (rw * dy - dw * ry + rz * dx - rx * dz);
     map[11] = factor * (rw * dz - dw * rz + rx * dy - ry * dx);
+  }
+
+  /** The packed row of the joint with the greatest weight, the first one on a tie. */
+  function heaviest(base: number, end: number): number {
+    let most: number = base;
+    for (let k: number = base + 1; k < end; ++k)
+      if (weights[k]! > weights[most]!) most = k;
+    return 8 * indices[most]!;
   }
 
   /** Write the row-major matrix of a unit quaternion at `offset` of `m`. */

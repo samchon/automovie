@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type { IReadingReport } from "./IReadingReport";
 import type { ReadingPath } from "./ReadingPath";
 import { UNIT_TOLERANCE } from "./UNIT_TOLERANCE";
@@ -25,7 +25,7 @@ export function checkSquare(
     checkDirection(report, [...segments, along], axis),
     checkDirection(report, [...segments, beside], side),
   ].every(Boolean);
-  const lean: number = V.dot(axis, side);
+  const lean: number = AutoMovieGeometryVector3.dot(axis, side);
   if (!straight || Math.abs(lean) <= UNIT_TOLERANCE) return;
   const at: ReadingPath = [...segments, beside];
   const square: IAutoMovieVector3 | null = squareTo(side, axis);

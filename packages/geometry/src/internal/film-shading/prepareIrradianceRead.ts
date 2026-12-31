@@ -29,7 +29,9 @@ export function prepareIrradianceRead(
       throw new RangeError("irradiance direction ratio underflows binary64");
     const basis: number[] = sphericalBasis(nx, ny, nz);
     return ({ coefficients }, result = [0, 0, 0]) => {
-      result[0] = result[1] = result[2] = 0;
+      result[2] = 0;
+      result[1] = 0;
+      result[0] = 0;
       let exact: ReturnType<typeof accumulateIrradiance> = undefined;
       for (let k: number = 0; k < 9; ++k) {
         exact = accumulateIrradiance(

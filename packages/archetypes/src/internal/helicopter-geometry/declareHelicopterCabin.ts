@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -52,7 +52,7 @@ function shell(
   wall: number,
 ): Drawing["form"] {
   const outward: 1 | -1 = upper ? 1 : -1;
-  return Sketch.loft<Dimension>(
+  return AutoMovieArchetypeSketch.loft<Dimension>(
     ribs.map(({ z, half, low, high }) => {
       const radius = scaled<Dimension>(0.25, half);
       const end = upper ? high : low;
@@ -74,7 +74,7 @@ function shell(
         { x, y, ...knot },
       ) =>
         ({ ...knot, point: [y, x] as const }));
-      return Sketch.section<Dimension>(z, upper ? ring : ring.reverse());
+      return AutoMovieArchetypeSketch.section<Dimension>(z, upper ? ring : ring.reverse());
     }),
     { type: "straight", origin: { x: 0, y: 0, z: 0 }, u: { x: 0, y: 1, z: 0 }, v: { x: 1, y: 0, z: 0 } },
   );

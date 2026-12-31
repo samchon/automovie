@@ -2,7 +2,7 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 
@@ -15,12 +15,12 @@ const IDENTITY: IAutoMovieTransform = {
 describe("a crossbow", (): void => {
   test("couples string to crank for the cranequin and frees string for stirrup spanning", (): void => {
     const cranequin = requireArchetypeFixture(
-      compiler.model.compile(
+      archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypeBow.create({ kind: "crossbow", triggerTravel: 0.01, spanning: "cranequin" }, 1),
       ),
     );
     const cranequinReader = requireArchetypeFixture(
-      compiler.model.prepare(cranequin, { tables: ["site"], sites: ["nock"] }),
+      archetypeFamilyCompiler.model.prepare(cranequin, { tables: ["site"], sites: ["nock"] }),
     );
     assert.ok(cranequin.model.affordances.some(({ id }) => id === "crank"));
     assert.equal(
@@ -38,7 +38,7 @@ describe("a crossbow", (): void => {
     );
 
     const stirrup = requireArchetypeFixture(
-      compiler.model.compile(
+      archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypeBow.create(
           { kind: "crossbow", triggerTravel: 0.01, spanning: "stirrup" },
           1,
@@ -46,7 +46,7 @@ describe("a crossbow", (): void => {
       ),
     );
     const stirrupReader = requireArchetypeFixture(
-      compiler.model.prepare(stirrup, { tables: ["site"], sites: ["nock"] }),
+      archetypeFamilyCompiler.model.prepare(stirrup, { tables: ["site"], sites: ["nock"] }),
     );
     assert.equal(stirrup.model.affordances.some(({ id }) => id === "crank"), false);
     const rest = requireArchetypeFixture(

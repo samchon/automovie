@@ -14,7 +14,8 @@ import { pathValue } from "../path-tree/pathValue";
 import type { IModelPiece } from "./IModelPiece";
 import { ModelIssues } from "./ModelIssues";
 import { invertFrame } from "./invertFrame";
-import { drawSurface, type modelSurface } from "./modelSurface";
+import { drawSurface } from "./drawSurface";
+import type { modelSurface } from "./modelSurface";
 
 /**
  * Replace entries in the publication array after measuring the original pieces.

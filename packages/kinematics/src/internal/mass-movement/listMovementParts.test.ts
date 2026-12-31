@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionInterval, IAutoMovieResolvedFrame, IAutoMovieResolvedPieces, IAutoMovieStagedCurve } from "@automovie/interface";
-import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -8,7 +8,8 @@ import { standCurve } from "../curve-writing/standCurve";
 import { GROUND_RIG } from "../test/GROUND_RIG";
 import { relateBodies } from "../test/relateBodies";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
-import { changesDuring, changesDuringFrom } from "./changesDuring";
+import { changesDuring } from "./changesDuring";
+import { changesDuringFrom } from "./changesDuringFrom";
 import { listMovementParts } from "./listMovementParts";
 
 describe("Pieces needed to check support", (): void => {
@@ -102,7 +103,7 @@ describe("Pieces needed to check support", (): void => {
             continue;
           const from: number = repeats ? 0 : Math.min(length, Math.max(0, start - begin));
           const to: number = repeats ? length : Math.min(length, Math.max(from, end - begin));
-          const range = Cubic.cubicRange(coefficients, 4 * (width * piece + c), from, to);
+          const range = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, 4 * (width * piece + c), from, to);
           least = Math.min(least, range.least);
           greatest = Math.max(greatest, range.greatest);
         }

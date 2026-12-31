@@ -14,13 +14,13 @@ export function catalogueSizing<D extends string>(
   units: Readonly<Record<D, AutoMovieModelUnit>>,
   models: Readonly<Record<string, Figures<D>>>,
   stated: Readonly<Partial<Record<D, Measure | undefined>>>,
-  reference: Readonly<Partial<Record<D, Measure>>> = {},
+  reference?: Readonly<Partial<Record<D, Measure>>>,
 ) {
   const size = {} as Record<D, Measure>;
   const bindings: Record<string, Measure> = {};
   for (const key of Object.keys(units) as D[]) {
     size[key] = { dimension: key };
-    const value = stated[key] ?? reference[key];
+    const value = stated[key] ?? reference?.[key];
     if (value !== undefined) bindings[key] = value;
   }
   const options = Object.fromEntries(Object.entries(models).map(([name, row]) => {

@@ -7,7 +7,7 @@ import { HANDGUN_MODELS } from "../../internal/firearm-geometry/HANDGUN_MODELS";
 import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetail";
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeHandgun } from "./AutoMovieArchetypeHandgun";
 
 const compiler = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024 });
@@ -16,12 +16,12 @@ afterAll(() => compiler.close());
 test("weighs a full G17 its magazine's 237 g more than an empty one", (): void => {
   const empty = requireArchetypeFixture(
     compiler.model.compile(
-      A.model("g17-empty", A.use(AutoMovieArchetypeHandgun.part({ frame: "fullSize" }))),
+      AutoMovieArchetypePart.model("g17-empty", AutoMovieArchetypePart.use(AutoMovieArchetypeHandgun.part({ frame: "fullSize" }))),
     ),
   );
   const loaded = requireArchetypeFixture(
     compiler.model.compile(
-      A.model("g17-loaded", A.use(AutoMovieArchetypeHandgun.part({ frame: "fullSize", loaded: true }))),
+      AutoMovieArchetypePart.model("g17-loaded", AutoMovieArchetypePart.use(AutoMovieArchetypeHandgun.part({ frame: "fullSize", loaded: true }))),
     ),
   );
   assert.ok(nclose(empty.model.properties!.mass, HANDGUN_MODELS.fullSize.g17.mass, 1e-9));
@@ -31,7 +31,7 @@ test("weighs a full G17 its magazine's 237 g more than an empty one", (): void =
 test("draws a pistol's slide and sights back and leaves its muzzle", (): void => {
   const compact = AutoMovieArchetypeHandgun.part({ frame: "compact" });
   const publication = requireArchetypeFixture(
-    compiler.model.compile(A.model("g19", A.use(compact, { seed: 4 }))),
+    compiler.model.compile(AutoMovieArchetypePart.model("g19", AutoMovieArchetypePart.use(compact, { seed: 4 }))),
   );
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, { tables: ["pose"], sites: [] }),
@@ -70,7 +70,7 @@ test("uses the same measured hammer arc for a revolver and its assembled part", 
   } as const;
   const declarations = [
     AutoMovieArchetypeHandgun.create(params, 1),
-    A.model("measured-revolver", A.use(AutoMovieArchetypeHandgun.part(params))),
+    AutoMovieArchetypePart.model("measured-revolver", AutoMovieArchetypePart.use(AutoMovieArchetypeHandgun.part(params))),
   ];
   for (const declaration of declarations) {
     const publication = requireArchetypeFixture(compiler.model.compile(declaration));
@@ -93,7 +93,7 @@ test("uses the same measured hammer arc for a revolver and its assembled part", 
 test("brings the next chamber to the place of the last as the hammer reaches full cock", (): void => {
   const revolver = AutoMovieArchetypeHandgun.part({ frame: "revolver" });
   const publication = requireArchetypeFixture(
-    compiler.model.compile(A.model("revolver", A.use(revolver, { seed: 2 }))),
+    compiler.model.compile(AutoMovieArchetypePart.model("revolver", AutoMovieArchetypePart.use(revolver, { seed: 2 }))),
   );
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, { tables: ["pose"], sites: [] }),

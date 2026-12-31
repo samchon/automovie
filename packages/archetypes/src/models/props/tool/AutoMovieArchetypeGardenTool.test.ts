@@ -2,7 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypeGardenTool } from "./AutoMovieArchetypeGardenTool";
 
 const { handTrowel, pruningShears, seedling, seedlingPlug, nurseryPot } =
@@ -45,7 +45,7 @@ const pot = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   });
 
 const compiles = (declaration: IAutoMovieModelDeclaration): boolean =>
-  compiler.model.compile(declaration).success;
+  archetypeFamilyCompiler.model.compile(declaration).success;
 
 describe("AutoMovieArchetypeGardenTool", (): void => {
   test("builds each kind from its reference layout", (): void => {

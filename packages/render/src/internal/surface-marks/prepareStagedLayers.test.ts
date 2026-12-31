@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedRig,
   IAutoMovieStagedLayer,
   IAutoMovieStagedMotion,
+  IAutoMovieStagedSamplePresent,
 } from "@automovie/interface";
 import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import assert from "node:assert/strict";
@@ -15,6 +16,7 @@ import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { stageOne } from "../test/render/stageOne";
 import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
+import type { IMotionRow } from "./IMotionRow";
 import { SURFACE_LAYER } from "./SURFACE_LAYER";
 import { advanceStampEpoch } from "./advanceStampEpoch";
 import { listPassingSolids } from "./listPassingSolids";
@@ -232,6 +234,38 @@ describe("the drawn matter over a link", (): void => {
     assert.ok(readDrawFaults(target.object).some(
       (fault) => fault.code === "layer-uneven" && fault.about === "foam taken",
     ));
+  });
+
+  test("a ball too fast for its size is told for the matter and the dents that it leaves gaps in", (): void => {
+    const { current, target, rig, still } = floor();
+    const source = current.bodies[0]!;
+    const motion: IAutoMovieStagedMotion = { ...current, bodies: [source, {
+      ...source,
+      id: "ball",
+      rig: { ...source.rig, rig: { ...source.rig.rig, links: source.rig.rig.links.map((link, i) => i ? link : { ...link, solids: [{
+        id: "ball", kind: "sphere", material: "steel", radius: 0.05,
+        transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      }] }) } },
+    }] };
+    const standing = (x: number, y: number): IAutoMovieStagedSamplePresent => ({
+      type: "present", frames: Float64Array.of(x, y, 0, 0, 0, 0, 1, x, y, 0, 0, 0, 0, 1),
+      velocities: null, values: new Float64Array(1), rates: null, loose: [], looseSpeeds: null, cells: [],
+    });
+    const bind = prepareStagedLayers(target, rig, still, new Map());
+    // A part is a third of the radius, so the ball goes 36 parts in a picture and then 120, of which 64 are read.
+    for (const [speed, told] of [[18, false], [60, true], [18, false]] as const) {
+      const row: IMotionRow = (second) => ({
+        second, side: "right", relations: new Int32Array(0),
+        bodies: [standing(0, 0), standing(speed * (second - 0.5), 0.04)],
+      });
+      const bound = { motion, body: 0, interval: current.interval, read: () => ({ type: "absent" as const }) };
+      assert.ok(prepareStagedMarks(target, rig, bound, undefined, () => row));
+      assert.ok(bind(bound, () => row));
+      const faults = readDrawFaults(target.object);
+      assert.deepEqual(faults.map(({ code, about }) => `${code} ${about}`).sort(),
+        told ? ["layer-coarse foam", "marks-coarse plate"] : []);
+      for (const { message } of faults) assert.ok(message.includes("too fast for its size"), message);
+    }
   });
 
   test("belongs to the link that moves the mesh, a mirrored one still turned outward", (): void => {

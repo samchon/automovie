@@ -1,8 +1,10 @@
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedPieces,
+  IAutoMovieResolvedRig,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
+  IAutoMovieRigMass,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -43,6 +45,18 @@ export namespace AutoMovieKinematicsContactReading {
      * both sides over the phase. Absent, it is.
      */
     readonly slips?: boolean;
+
+    /**
+     * Gives the masses of the links of a rig in their order, for a caller that reads several groups
+     * or phases of one request. It has to give the same answer for one rig object, and its owner
+     * tells which of them are assumed.
+     *
+     * It is asked only for a rig on whose common mass a frame lies, or whose axle passes a force
+     * on. Absent, the read weighs each such rig once and tells what it assumes.
+     */
+    readonly weigh?: (rig: IAutoMovieResolvedRig) => {
+      readonly masses: readonly IAutoMovieRigMass[];
+    };
   }
 
   /**
@@ -71,6 +85,12 @@ export namespace AutoMovieKinematicsContactReading {
    * contact that slides goes with the borne side while that lies on the bearing one as a whole,
    * and a round side with the point below its middle.
    *
+   * Between two readings the slip is bounded by the rates of both frames, and for a wheel by those
+   * of its axle and of its turn about it. A ball over a ball follows the line between both centres.
+   * A slide that this bound cannot rule out is told as `undecided`. No bound follows the touch
+   * between any other two curved surfaces, nor where several points of a turning side are equally
+   * low or a disc lies flat for a while, so such a touch is told as `undecided` too.
+   *
    * A round side that turns by a coordinate of its own passes on what the `strength` of that
    * coordinate gives, with the friction of its bearing and what speeds up its turn. Where a
    * statement gives the turn and no strength is known, nothing bounds it.
@@ -80,6 +100,8 @@ export namespace AutoMovieKinematicsContactReading {
    * until the outlines meet again and bears no load while apart. A frame placed
    * by bodies on both sides also gives a conflict and bears nothing. A frame whose place nobody can tell gives no
    * contact, and one whose rates have no bound is followed at a fixed fineness, with a warning.
+   * A mass that a frame or an axle needs and that its rig does not state is assumed, with one
+   * warning for each such body. With `weigh` the owner of that function tells it instead.
    *
    * Whoever weighs, proves or measures a support asks here, so that all of them press
    * on the same places. A bearer without a movement is told as `missing`, and so is

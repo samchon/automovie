@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import { HUMAN_SQUARE_LIMITS } from "./HUMAN_SQUARE_LIMITS";
 
@@ -11,12 +11,12 @@ export function weighHumanAxes(square: number, trunk: boolean): (x: number, y: n
   if (square === 0) return (x, y) => x * x / (x * x + y * y);
   if (!trunk) {
     if (square > 0) {
-      const p = 1 / (0.5 - M.log(1 + square) / Math.LN2);
+      const p = 1 / (0.5 - AutoMovieGeometryMath.log(1 + square) / Math.LN2);
       return (x, y) => {
         const a = Math.abs(x);
         const b = Math.abs(y);
         if (a === b) return 0.5;
-        const q = M.pow(Math.min(a, b) / Math.max(a, b), p);
+        const q = AutoMovieGeometryMath.pow(Math.min(a, b) / Math.max(a, b), p);
         return (a > b ? 1 : q) / (1 + q);
       };
     }

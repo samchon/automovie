@@ -52,7 +52,7 @@ describe("AutoMovieArchetypeCamera", (): void => {
       const gripPort = site("camera", "grip");
       assert.ok(Math.abs(gripPort.out[0] + 1) <= 1e-9, "taken from -X");
       assert.ok(Math.abs(gripPort.at[0] - (-0.1094 / 2 + 0.0265 / 2)) <= 1e-9, "bar at -X");
-      assert.ok(Math.abs(site("camera", "button").at[1] - 0.0619) <= 1e-9, "shutter atop bar");
+      assert.ok(Math.abs(site("camera", "buttonPush").at[1] - 0.0619) <= 1e-9, "shutter atop bar");
 
       const support = affordances.find((entry) => entry.id === "support")!;
       assert.ok(support.surface?.type === "line", "support line");

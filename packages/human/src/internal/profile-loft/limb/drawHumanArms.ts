@@ -21,6 +21,8 @@ interface ISide {
 
 interface IInput {
   readonly body: Measures;
+  /** Part of the registered drawing input, including for symmetric arms. */
+  readonly accuracyMm?: number;
   readonly ridge?: IHumanLimbForm.IShoulder;
   readonly hands: readonly (ISide & { readonly fingers: IAutoMovieHumanFingerGirths })[];
   readonly separateArm: boolean;
@@ -36,9 +38,9 @@ interface IArms {
  * The caller reads its own findings on each side, even where two hands share one arm.
  */
 export function drawHumanArms(
-  { body, ridge, hands, separateArm }: IInput,
+  { body, ridge, hands, separateArm, accuracyMm }: IInput,
 ): IArms {
-  const draw = prepareHumanBodyDrawing.upper(body);
+  const draw = prepareHumanBodyDrawing.upper(body, accuracyMm);
   const upper = separateArm ? hands : hands.slice(0, 1);
   const armNotes: IAutoMovieConstructionDiagnostic[][] = upper.map(() => []);
   const arms = upper.map(({ own, drawing }, i) =>
@@ -61,6 +63,7 @@ export namespace drawHumanArms {
     body: Measures, sides: readonly ISide[], separate: { readonly arm: boolean; readonly hand: boolean },
     fingers: IAutoMovieHumanPair<IAutoMovieHumanFingerGirths>,
     ridge?: IHumanLimbForm.IShoulder,
+    accuracyMm?: number,
   ): IInput {
     const hands = (separate.hand ? sides : sides.slice(0, 1)).map(
       ({ own, drawing }, i) => {
@@ -85,17 +88,18 @@ export namespace drawHumanArms {
       },
     );
     const {
-      stature, sex, bodyFatPercentage, cervicaleForward, axillaHeight, acromialHeight, biacromialBreadth, bideltoidBreadth,
+      stature, sex, bodyFatPercentage, cervicaleForward, axillaHeight, acromialHeight, biacromialBreadth, bideltoidBreadth, deltoidHeight,
       sideNeckPointHeight, neckCircumference, axillaryArmCircumference, upperArmCircumference, elbowCircumference, elbowBreadth,
       forearmCircumference, forearmBreadth, forearmDepth, wristCircumference, wristBreadth, wristSkinBreadth, wristDepth,
       handCircumference, thumbBreadth,
     } = body;
     return {
       hands, separateArm: separate.arm,
+      ...(accuracyMm !== undefined && { accuracyMm }),
       ...(ridge && { ridge }),
       // A supplied station can name any tape. A reference arm reads just its own tapes and the base of the neck.
       body: hands.some(({ drawing }) => drawing) ? body : {
-        stature, sex, bodyFatPercentage, cervicaleForward, axillaHeight, acromialHeight, biacromialBreadth, bideltoidBreadth,
+        stature, sex, bodyFatPercentage, cervicaleForward, axillaHeight, acromialHeight, biacromialBreadth, bideltoidBreadth, deltoidHeight,
         sideNeckPointHeight, neckCircumference, axillaryArmCircumference, upperArmCircumference, elbowCircumference, elbowBreadth,
         forearmCircumference, forearmBreadth, forearmDepth, wristCircumference, wristBreadth, wristSkinBreadth, wristDepth,
         ...(forearmBreadth !== undefined || forearmDepth !== undefined ? { forearmLength: body.forearmLength } : {}),

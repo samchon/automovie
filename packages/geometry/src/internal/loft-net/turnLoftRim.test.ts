@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieGeometryMath as M } from "../../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftRimOffset } from "./ILoftRimOffset";
 import { faceLoftRim } from "./faceLoftRim";
@@ -81,13 +81,13 @@ test("a vertex past a bend of the rim goes round it instead of straight on", ():
 test("a retraced rim takes a neighbour continuously from rest through motion in either direction", () => {
   const radius = GIRTH / (2 * Math.PI);
   const on = (turn: number, y: number): [number, number, number] =>
-    [radius * M.cos(2 * Math.PI * turn), y, radius * M.sin(2 * Math.PI * turn)];
+    [radius * AutoMovieGeometryMath.cos(2 * Math.PI * turn), y, radius * AutoMovieGeometryMath.sin(2 * Math.PI * turn)];
   const walk = Array.from({ length: COUNT }, (_, i) => i);
   const points = walk.map((i) => on(i / COUNT, 0));
   walk.splice(4, 2, 5, 4);
   const ordered = orderLoftRim(walk, (i) => i / COUNT, points, 0.01, () => 0);
   assert.ok(ordered.every((id, i) => id === i));
-  const chord = 2 * radius * M.sin(Math.PI / COUNT);
+  const chord = 2 * radius * AutoMovieGeometryMath.sin(Math.PI / COUNT);
   const rim = { closed: true, ways: Array.from({ length: COUNT + 1 }, (_, i) => i * chord) };
   const lines = ordered.map((id) => ({ station: 0, turn: id / COUNT }));
   for (const height of [0, 1e-7, -1e-7, 2e-7, -2e-7, 0.05, -0.05, 1]) {
@@ -318,7 +318,7 @@ test("slopeLoftRim and faceLoftRim orient an open rim consistently on both parts
       differential: ({ turn }: ILoftPlace) => {
         const theta: number = 2 * Math.PI * turn;
         const axis = [0, 1, 0] as const;
-        const round = [-2 * Math.PI * hand0 * M.sin(theta), 0, 2 * Math.PI * hand0 * M.cos(theta)] as const;
+        const round = [-2 * Math.PI * hand0 * AutoMovieGeometryMath.sin(theta), 0, 2 * Math.PI * hand0 * AutoMovieGeometryMath.cos(theta)] as const;
         return [axis, round] as const;
       },
     };
@@ -332,7 +332,7 @@ test("slopeLoftRim and faceLoftRim orient an open rim consistently on both parts
     const angles: readonly number[] = [0, 0.05, 0.1, 0.15, 0.2];
     const meetings = angles.map((t) => {
       const theta: number = 2 * Math.PI * t * hand0;
-      const [x, z]: [number, number] = [M.cos(theta), M.sin(theta)];
+      const [x, z]: [number, number] = [AutoMovieGeometryMath.cos(theta), AutoMovieGeometryMath.sin(theta)];
       const p0: ILoftPlace = { ...placeOf(0, t), at: [x, 0, z], normal: [x, 0, z] };
       const p1: ILoftPlace = { ...placeOf(x, -hand1 * z), at: [x, 0, z], normal: [0, 1, 0] };
       return { at: [x, 0, z] as const, places: [p0, p1] as const };

@@ -6,7 +6,7 @@ import type {
   IAutoMovieRecoveryError,
 } from "../contracts";
 
-import type { AutoMovieRecoveryPhotoCalibration as Calibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
+import type { AutoMovieRecoveryPhotoCalibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
 import { createRecoveryCameraChart } from "../camera-calibration/createRecoveryCameraChart";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 
@@ -15,7 +15,7 @@ import { recoveryFinding } from "../operation-results/recoveryFinding";
  * negative uncertainty is named, and the chart does not depend on it.
  */
 export function preparePhotoChart(
-  view: Calibration.IChart,
+  view: AutoMovieRecoveryPhotoCalibration.IChart,
 ): IAutoMovieResult<
   IAutoMovieRecoveryCameraChartCreation.IResult,
   IAutoMovieRecoveryError,

@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type {
@@ -314,7 +314,7 @@ function continuousMaximum(
     if (next !== from || seconds <= 0) return null;
     const polynomial: IPolynomial = read(row);
     const { coefficients } = polynomial;
-    Cubic.restartCubicPiece(at, 0, coefficients, 0, from - start);
+    AutoMovieGeometryCubicPieceOperations.restartCubicPiece(at, 0, coefficients, 0, from - start);
     if (value === undefined) {
       if (!matches(left, at)) return null;
       fromValue = at[0]!;
@@ -326,7 +326,7 @@ function continuousMaximum(
       return null;
     next = Math.min(end, right.second);
     const h: number = next - start;
-    Cubic.restartCubicPiece(at, 0, coefficients, 0, h);
+    AutoMovieGeometryCubicPieceOperations.restartCubicPiece(at, 0, coefficients, 0, h);
     value = at[0]!;
     rate = at[1]!;
     const c0: number = Math.abs(coefficients[0]!);

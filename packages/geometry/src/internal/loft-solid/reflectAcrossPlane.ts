@@ -1,14 +1,14 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { AutoMovieGeometrySolidVector as V } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftPlane } from "./ILoftPlane";
 
 /** The place of a part that is reflected across a plane: p - 2 n (n (p - o)). */
 export function reflectAcrossPlane({ point, normal }: ILoftPlane): ILoftFrame {
-  const n: AutoMovieVector3Tuple | null = V.unit(normal);
+  const n: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(normal);
   if (!n) throw new RangeError("A plane needs a normal with a length.");
-  const twice: number = 2 * V.dot(n, point);
+  const twice: number = 2 * AutoMovieGeometrySolidVector.dot(n, point);
   const nx: number = n[0];
   const ny: number = n[1];
   const nz: number = n[2];

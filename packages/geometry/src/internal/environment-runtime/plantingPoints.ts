@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import { environmentFrame } from "./environmentFrame";
 import { environmentOutline } from "./environmentOutline";
@@ -30,7 +30,7 @@ export function plantingPoints(
     z = center.z - radius;
     width = 2 * radius;
     depth = width;
-    inside = (p) => hypotBinary64(p.x - center.x, p.z - center.z) <= radius;
+    inside = (p) => horizontalDistance(p, center) <= radius;
   } else {
     const { boundary, holes } = environmentOutline(area, environmentFrame());
     const contains = prepareSurfaceContainsPoint(boundary);

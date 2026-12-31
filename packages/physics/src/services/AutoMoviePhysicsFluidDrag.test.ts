@@ -3,11 +3,12 @@ import type {
   IAutoMovieRigLink,
   IAutoMovieRigSolid,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMoviePhysicsFluidDrag } from "../index";
+import { AutoMoviePhysicsFluidDrag, AutoMoviePhysicsInfluencePreparing } from "../index";
 
 const STILL = { x: 0, y: 0, z: 0, w: 1 };
 const LAID = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
@@ -50,6 +51,87 @@ const frames: ReadonlyMap<string, IAutoMovieRigidTransform> = new Map([
 ]);
 
 describe("Fluid drag area measurement and whole-body drag normalization", (): void => {
+  test.each([300, -300])("keeps the projected area and multiplier at a length scale of 2^%i", (power) => {
+    const side: number = 2 ** power;
+    const area: number = side * side;
+    const half: number = side / 2;
+    const links = [link("board", { ...plate, halfExtents: { x: half, y: half, z: half } })];
+    const out = { x: 0, y: 1, z: 0 };
+    assert.equal(shown({ links, out, frames, flow: { drag: 1 } }), area);
+    const normalized = AutoMoviePhysicsFluidDrag.normalizeLinks({
+      links, frames, drag: { out, area, coefficient: area },
+      report: (finding) => assert.fail(finding.reason),
+    });
+    assert.equal(normalized[0]!.flow!.drag, area);
+  });
+
+  test("reports an unrepresentable positive multiplier without cancelling drag", () => {
+    const links = [link("board", plate)];
+    const findings: string[] = [];
+    const result = AutoMoviePhysicsFluidDrag.normalizeLinks({
+      links, frames, drag: { out: { x: 0, y: 1, z: 0 }, area: 0.01, coefficient: Number.MIN_VALUE },
+      report: ({ kind }) => findings.push(kind),
+    });
+    assert.equal(result, links);
+    assert.deepEqual(findings, ["range"]);
+  });
+
+  test("matches the push of unit pressure on a compound link after a solid edit and undo", () => {
+    const interval = { start: 0, end: 1 };
+    const flow = { drag: 1.25 };
+    const out = { x: 0, y: 1, z: 0 };
+    const solids: IAutoMovieRigSolid[] = [plate, knob];
+    const links = [link("board", ...solids)];
+    const request = { links, frames, out, flow };
+    const first = AutoMoviePhysicsFluidDrag.measureArea(request);
+    for (const radius of [0.05, 0.1, 0.05]) {
+      links[0] = link("board", plate, { ...knob, radius });
+      const area = AutoMoviePhysicsFluidDrag.measureArea(request);
+      assert.ok(area.success);
+      assert.ok(nclose(area.value, 1.25 * (0.24 + Math.PI * radius * radius), 1e-12));
+      if (radius === 0.05) assert.deepEqual(area, first);
+      const prepared = AutoMoviePhysicsInfluencePreparing.prepare({
+        body: { body: 0, links: [{ mass: 1, centre: ORIGIN, solids: links[0]!.solids, flow, moves: null }] },
+        gravity: ORIGIN, interval, tolerance: 1e-4,
+        laws: [{
+          type: "fluid", on: [0], statement: 0, during: interval, size: null,
+          bounded: false, density: 2, viscosity: 0, flow: out,
+          surface: { type: "told", read: (_, frame) => {
+            frame.fill(0);
+            frame[3] = frame[7] = frame[11] = 1;
+          } },
+        }],
+      });
+      assert.ok(prepared.success);
+      const force = new Float64Array(6);
+      prepared.value.read(0, Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0), force);
+      assert.ok(nclose(force[1]!, area.value, 1e-12));
+      for (const i of [0, 2, 3, 4, 5]) assert.ok(force[i] === 0);
+    }
+  });
+
+  test.each([8, 16])("measures %i framed links once for all multipliers", (count) => {
+    let reads: number = 0;
+    const poses = new Map<string, IAutoMovieRigidTransform>();
+    const links = Array.from({ length: count }, (_, index) => {
+      const id = String(index);
+      poses.set(id, { position: ORIGIN, get rotation() { ++reads; return STILL; } });
+      return link(id, plate);
+    });
+    const out = { x: 0, y: 1, z: 0 };
+    const ask = (coefficient: number) => AutoMoviePhysicsFluidDrag.normalizeLinks({
+      links, frames: poses, drag: { coefficient, area: 0.48 * count, out },
+    });
+    assert.equal(ask(-1), links);
+    assert.equal(reads, 0);
+    const result = ask(1);
+    assert.equal(reads, count);
+    for (const one of result) assert.ok(nclose(one.flow!.drag!, 2, 1e-12));
+    reads = 0;
+    for (const [index, one] of result.entries()) assert.deepEqual(ask(1)[index], one);
+    assert.equal(reads, count * count);
+  });
+
   test("reports failed projections in order and restores normalized drag after frame edits", () => {
     const links = [link("board", plate), link("leaf", knob)];
     const poses = new Map(frames);
@@ -122,6 +204,52 @@ describe("Fluid drag area measurement and whole-body drag normalization", (): vo
         }
       }
     }
+  });
+
+  test("shows no less than the outline over the root of 3 and no more than the greatest area along an own axis", (): void => {
+    const place = { id: "one", material: "wood", transform: PLACE };
+    const [x, y, z, r, h] = [0.3, 0.01, 0.2, 0.05, 0.4];
+    const across = (f: IAutoMovieVector3): number => Math.sqrt(f.x * f.x + f.z * f.z);
+    const end: number = Math.PI * r * r;
+    /** A sheet with one corner a metre out on each axis. */
+    const corner: IAutoMovieRigSolid = {
+      ...place, kind: "mesh", closed: false,
+      positions: Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1), indices: Uint32Array.of(0, 1, 2),
+    };
+    // Each solid with its outline along a unit direction, the greatest one along an own axis and the most that a direction shows over the law.
+    const solids: readonly (readonly [IAutoMovieRigSolid, (f: IAutoMovieVector3) => number, number, number])[] = [
+      [{ ...place, kind: "sphere", radius: r }, () => end, end, 1],
+      [
+        { ...place, kind: "box", halfExtents: { x, y, z } },
+        (f) => 4 * (y * z * Math.abs(f.x) + z * x * Math.abs(f.y) + x * y * Math.abs(f.z)), 4 * z * x, Math.sqrt(3),
+      ],
+      [{ ...place, kind: "cylinder", radius: r, halfLength: h }, (f) => 4 * r * h * across(f) + end * Math.abs(f.y), 4 * r * h, Math.SQRT2],
+      [{ ...place, kind: "capsule", radius: r, halfLength: h }, (f) => 4 * r * h * across(f) + end, 4 * r * h + end, Math.SQRT2],
+      // Half a square metre lies over each plane of the axes.
+      [corner, (f) => Math.abs(f.x + f.y + f.z) / 2, 0.5, Math.sqrt(3)],
+    ];
+    for (const [solid, outline, greatest, most] of solids)
+      for (const out of [
+        { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 },
+        { x: 1, y: 1, z: 1 }, { x: 1, y: -2, z: 0.5 }, { x: 0.1, y: 5, z: -0.1 }, { x: 3, y: 0.2, z: 3 },
+      ]) {
+        const length: number = Math.hypot(out.x, out.y, out.z);
+        const f: IAutoMovieVector3 = { x: out.x / length, y: out.y / length, z: out.z / length };
+        const law: number = shown({ links: [link("board", solid)], frames, out, flow: { drag: 1 } });
+        assert.ok(outline(f) <= most * law * (1 + 1e-12), `${solid.kind} ${outline(f)} ${law}`);
+        assert.ok(law <= greatest * (1 + 1e-12));
+        // What is convex shows no less than the law, and all of it along its own axes.
+        if (solid.kind !== "mesh") assert.ok(outline(f) >= law * (1 - 1e-12));
+        if (Math.max(Math.abs(f.x), Math.abs(f.y), Math.abs(f.z)) === 1) assert.ok(nclose(outline(f), law, 1e-12));
+      }
+    // The sheet reaches the root of 3 along its normal, and counts along its own plane where it shows nothing.
+    const sheet = (out: IAutoMovieVector3): number => shown({ links: [link("board", corner)], frames, out, flow: { drag: 1 } });
+    assert.ok(nclose(sheet({ x: 1, y: 1, z: 1 }), 0.5, 1e-12));
+    assert.ok(nclose(sheet({ x: 1, y: -1, z: 0 }), 0.5, 1e-12));
+    // A plate in the shade of an equal one counts as if it stood free.
+    const behind: IAutoMovieRigSolid = { ...plate, id: "behind", transform: { position: { x: 0, y: 1, z: 0 }, rotation: STILL } };
+    const pair: number = shown({ links: [link("board", plate, behind)], frames, out: { x: 0, y: 1, z: 0 }, flow: { drag: 1 } });
+    assert.ok(nclose(pair, 2 * 0.24, 1e-12));
   });
 
   test("normalizes a single sphere without an explicit direction, and leaves unmeasurable or undirected links unchanged", (): void => {
@@ -242,6 +370,25 @@ describe("Fluid drag area measurement and whole-body drag normalization", (): vo
         AutoMoviePhysicsFluidDrag.normalizeLinks({ drag: invalid, links: carried, frames }),
         carried,
       );
+    }
+  });
+
+  test("warns once of each reason for which a stated drag is not laid on the links", (): void => {
+    const up = { x: 0, y: 1, z: 0 };
+    for (const [drag, solids, kind] of [
+      [{ coefficient: -1, area: 0.2, out: up }, [plate], "range"],
+      [{ coefficient: 1, area: 0, out: up }, [plate], "range"],
+      [{ coefficient: 1, area: 0.1 }, [plate, knob], "missing"],
+      // The sail lies level and shows nothing to its edge.
+      [{ coefficient: 1, area: 0.1, out: { x: 1, y: 0, z: 0 } }, [sail], "range"],
+      // The multiplier that this load needs is greater than any number.
+      [{ coefficient: Number.MAX_VALUE, area: 1, out: up }, [plate], "range"],
+    ] as const) {
+      const links = [link("board", ...solids)];
+      const findings: { readonly kind: string; readonly severity: string }[] = [];
+      const report = (finding: { readonly kind: string; readonly severity: string }): void => { findings.push(finding); };
+      assert.equal(AutoMoviePhysicsFluidDrag.normalizeLinks({ drag, links, frames, report }), links);
+      assert.deepEqual(findings.map((one) => [one.kind, one.severity]), [[kind, "warning"]]);
     }
   });
 

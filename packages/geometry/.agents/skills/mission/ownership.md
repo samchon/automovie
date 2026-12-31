@@ -19,6 +19,6 @@ Assign work by responsibility. If existing code belongs elsewhere, flag it for m
 | `@automovie/human` | Anatomical modeling |
 | `@automovie/kinematics` | Rig construction, pose solving, scheduling and balance over compiled motion |
 | `@automovie/physics` | Clearance over time, contact mechanics, physical durations, coupled dynamics and simulation |
-| `@automovie/render` | GPU pass planning and irradiance probe shading |
-| `@automovie/film` | Broadcast loudness targets |
+| `@automovie/render` | Scene drawing, GPU pass planning and irradiance probe shading |
+| `@automovie/film` | Film compilation, camera placement, take admission and broadcast loudness targets |
 | `@automovie/compiler` | SDK query planning, sessions and cross-request stores |

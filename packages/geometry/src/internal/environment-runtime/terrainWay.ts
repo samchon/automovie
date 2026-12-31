@@ -5,8 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { heading } from "../vectors/vector3/heading";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import { TERRAIN_PIECES } from "./TERRAIN_PIECES";
 import { environmentFrame } from "./environmentFrame";
 import { terrainPlane } from "./terrainPlane";
@@ -34,7 +35,7 @@ export function terrainWay(
   const margin = Math.max(0, verge);
   // A point stated again in the same place leads nowhere, so it is passed over.
   const points = declared.filter(
-    (p, i) => !i || hypotBinary64(p.x - declared[i - 1]!.x, p.z - declared[i - 1]!.z) > 0,
+    (p, i) => !i || horizontalDistance(declared[i - 1]!, p) > 0,
   );
   if (points.length < declared.length) tell("Coincident points on " + id);
   if (points.length < 2 || width <= 0)
@@ -52,7 +53,7 @@ export function terrainWay(
       length,
       x: dx / length,
       z: dz / length,
-      heading: atan2Binary64(dx, dz) * 180 / Math.PI,
+      heading: heading({ x: dx, z: dz }),
     };
   });
   const bends = points.map((_, i) => {

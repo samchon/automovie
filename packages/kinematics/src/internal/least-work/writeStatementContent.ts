@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
@@ -125,7 +125,7 @@ export function writeStatementContent(
   }
 
   function writeNumbers(
-    segments: Reading.ReadingPath,
+    segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
     values: readonly number[],
   ): void {
     content.text(problemValue(segments));
@@ -135,7 +135,7 @@ export function writeStatementContent(
   }
 
   function writeTurn(
-    segments: Reading.ReadingPath,
+    segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
     rotation: IAutoMovieQuaternion,
   ): void {
     content.text(problemValue(segments));

@@ -38,6 +38,9 @@ export interface IAutoMovieModelShapeBlade {
    */
   cup?: number;
 
+  /** Longitudinal recess centred on the midrib. Omit for a continuous upper face. */
+  readonly fuller?: IAutoMovieModelShapeBlade.IFuller;
+
   /** Turn of the tip about the midrib against the base, degrees; none when absent. */
   twist?: number;
 
@@ -57,6 +60,23 @@ export interface IAutoMovieModelShapeBlade {
   rows: number;
 }
 export namespace IAutoMovieModelShapeBlade {
+  /** Recess across the local section of a drawn strip. */
+  export interface IFuller {
+    /**
+     * Fraction of the section width occupied by the recess.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
+    readonly width: number;
+    /**
+     * Maximum inward displacement in metres, zero at a collapsed section.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly depth: number;
+  }
+
   /** The width at a place along the blade. */
   export interface IWidth {
     /**

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieStaging,
@@ -15,14 +15,18 @@ export function createReading(
   rigs: Readonly<Record<string, IAutoMovieResolvedRig | null>>,
   decisions: IReadingDecisions,
   closed: boolean = false,
+  onOccurrence?: IReading["onOccurrence"],
+  debit?: IReading["debit"],
 ): IReading {
   const bodies: Map<string, number> = new Map<string, number>();
   const reading: IReading = {
+    ...(onOccurrence && { onOccurrence }),
+    ...(debit && { debit }),
     staging,
     bodies,
     closed,
     decisions,
-    report: Reading.openReport(producer),
+    report: AutoMovieGeometryRigReadingOperations.openReport(producer),
     rigs: staging.bodies.map(({ id }): IAutoMovieResolvedRig | null =>
       Object.hasOwn(rigs, id) ? rigs[id]! : null,
     ),
@@ -48,7 +52,7 @@ export function createReading(
     order: null,
     layouts: new Map(),
     rests: new Map(),
-    ordinals: rankOrdinals(staging.statements),
+    ordinals: rankOrdinals(staging.statements, debit),
     usedValues: new Set(),
     moments: (["begin", "end"] as const).map((side) => ({
       statement: null,
@@ -62,7 +66,7 @@ export function createReading(
     const first: number | undefined = bodies.get(id);
     if (first === undefined) bodies.set(id, index);
     else
-      Reading.addFinding(reading.report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(reading.report, {
         kind: "duplicate",
         segments: ["bodies", index, "id"],
         value: id,
@@ -71,7 +75,7 @@ export function createReading(
         fix: "Give one of both another id.",
       });
     if (first === undefined && reading.rigs[index] === null)
-      Reading.addFinding(reading.report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(reading.report, {
         kind: "reference",
         segments: ["bodies", index, "rig"],
         value: id,

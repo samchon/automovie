@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeScenicShip as ScenicShip } from "../../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import { AutoMovieArchetypeScenicShip } from "../../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import { quantity } from "../../authored-measures/quantity";
 import { sum } from "../../authored-measures/sum";
 import { SCENIC_SHIP_FORMS } from "../../watercraft-geometry/SCENIC_SHIP_FORMS";
@@ -30,7 +30,7 @@ import { vehicleCopies } from "../vehicleCopies";
 import { shipOars } from "./shipOars";
 import { shipSails } from "./shipSails";
 
-const NAMES = Object.keys(SCENIC_SHIP_UNITS) as ScenicShip.Dimension[];
+const NAMES = Object.keys(SCENIC_SHIP_UNITS) as AutoMovieArchetypeScenicShip.Dimension[];
 
 
 /** How each oar hangs in its lock over the deck. */
@@ -40,15 +40,15 @@ const HANG = oarHang<keyof ShipSize>(
 );
 
 /** Declare a fictional ship on its waterline with its bow toward `+Z`, rowed, sailed or powered. */
-export function declareScenicShipPart(params: ScenicShip.IPartParams): IAutoMoviePartAssembly {
+export function declareScenicShipPart(params: AutoMovieArchetypeScenicShip.IPartParams): IAutoMoviePartAssembly {
   const { build: made, benches = 4, masts, drawings } = params;
-  const form: ScenicShip.IForm =
+  const form: AutoMovieArchetypeScenicShip.IForm =
     params.kind === "own" ? params.form : SCENIC_SHIP_FORMS[params.kind].form;
-  const build: ScenicShip.IBuild = { ...ScenicShip.BUILD, ...made };
-  const reference: Readonly<Partial<Record<ScenicShip.Dimension, number>>> =
-    params.kind === "own" ? referShip(form) : ScenicShip.REFERENCE[params.kind];
-  const sizes: Readonly<Partial<Record<ScenicShip.Dimension, PartMeasure>>> = params;
-  const own: Readonly<Partial<Record<ScenicShip.Dimension, PartMeasure>>> = Object.fromEntries(
+  const build: AutoMovieArchetypeScenicShip.IBuild = { ...AutoMovieArchetypeScenicShip.BUILD, ...made };
+  const reference: Readonly<Partial<Record<AutoMovieArchetypeScenicShip.Dimension, number>>> =
+    params.kind === "own" ? referShip(form) : AutoMovieArchetypeScenicShip.REFERENCE[params.kind];
+  const sizes: Readonly<Partial<Record<AutoMovieArchetypeScenicShip.Dimension, PartMeasure>>> = params;
+  const own: Readonly<Partial<Record<AutoMovieArchetypeScenicShip.Dimension, PartMeasure>>> = Object.fromEntries(
     NAMES.map((name) => [name, sizes[name] ?? reference[name]]),
   );
   return declareDrawnPart<keyof ShipSize>(
@@ -73,11 +73,11 @@ export function declareScenicShipPart(params: ScenicShip.IPartParams): IAutoMovi
 
 function shipOf(
   size: ShipSize,
-  form: ScenicShip.IForm,
-  build: ScenicShip.IBuild,
+  form: AutoMovieArchetypeScenicShip.IForm,
+  build: AutoMovieArchetypeScenicShip.IBuild,
   benches: number,
-  masts: ScenicShip.IPartParams["masts"],
-  drawings: ScenicShip.IPartParams["drawings"],
+  masts: AutoMovieArchetypeScenicShip.IPartParams["masts"],
+  drawings: AutoMovieArchetypeScenicShip.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const oars = form.oars ? shipOars(benches, size, build) : undefined;
   const outfits: readonly IShipOutfit[] = [
@@ -136,7 +136,7 @@ function shipOf(
 function decks(
   rowed: boolean,
   size: ShipSize,
-  { aftDeck }: ScenicShip.IBuild,
+  { aftDeck }: AutoMovieArchetypeScenicShip.IBuild,
 ): Readonly<Record<string, IPartContact>> {
   const { freeboard, beam, walkway, railRadius } = size;
   // Inboard of the port rail; the passage of a rowed ship runs down its middle.

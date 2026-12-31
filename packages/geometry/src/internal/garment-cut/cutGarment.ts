@@ -36,6 +36,7 @@ import { expandGarmentGroups } from "./expandGarmentGroups";
 import { fieldPath } from "./fieldPath";
 import { fitPanels } from "./fitPanels";
 import { leaveOpenings } from "./leaveOpenings";
+import { nameGarmentPart } from "./nameGarmentPart";
 import { openEdges } from "./openEdges";
 import { sewPanels } from "./sewPanels";
 
@@ -109,9 +110,14 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
       })),
     };
     strained ||= errors.length > 0;
-    const { charts: fitted, faults } = fitPanels(garment, values);
+    const { charts: fitted, faults, undrawn } = fitPanels(garment, values);
     for (const fault of faults)
-      leave(path, `${fault}. The pieces are drawn at the last values.`);
+      leave(path, `${fault}. ${undrawn.length ? "The unknowns keep their last values." : "The pieces are drawn at the last values."}`);
+    if (undrawn.length) {
+      strained ||= errors.length > 0;
+      for (const reason of undrawn) leave(path, reason);
+      return uncut();
+    }
     for (const limit of pending) check(limit, fitted);
     strained ||= errors.length > 0;
     const near: number = cutNear(
@@ -299,7 +305,8 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     }
 
     const unsewn: Set<string> = new Set();
-    let sewn: ReturnType<typeof sewPanels> | undefined;
+    const sew: ReturnType<typeof sewPanels> = sewPanels();
+    let sewn: ReturnType<typeof sew> | undefined;
     while (!sewn) {
       const { panels: open, opened } = openEdges(
         panels,
@@ -314,7 +321,7 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
         leave(["seams"], `Unsewn edge ${name}. It is left open.`);
       }
       try {
-        sewn = sewPanels(
+        sewn = sew(
           open,
           seams,
           [...overlays.values()],
@@ -426,6 +433,8 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
       }
     }
     const solids: Map<string, IAutoMovieGarmentCut.ISolid> = new Map();
+    /** The names that the forms of the solids get as parts of a model. */
+    const parts: Set<string> = new Set();
     for (const [i, solid] of (garment.solids ?? []).entries()) {
       const at: Path = ["solids", i];
       attempt(at, () => {
@@ -438,24 +447,32 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
           return;
         }
         if (!named("solid", at, solid.id, solids)) return;
-        const hasMass: boolean = solid.mass !== undefined;
-        const hasDensity: boolean = solid.density !== undefined;
-        if (!hasMass && !hasDensity)
+        const { mass, density } = solid;
+        if (mass === undefined && density === undefined)
           tell("range", [...at, "mass"], null, "A solid weighs something; state either its mass or its density. It is drawn and weighs nothing.", "State either mass in kilograms or density in kilograms per cubic metre.");
-        else if (hasMass && hasDensity)
-          tell("range", [...at, "density"], solid.density! > -Infinity && solid.density! < Infinity ? solid.density! : null, "A solid states either its mass or its density, not both. Its mass is used.", "Remove either mass or density.");
-        if (hasMass && !(solid.mass! > 0 && solid.mass! < Infinity))
-          tell("range", [...at, "mass"], solid.mass! > -Infinity && solid.mass! < Infinity ? solid.mass! : null, "A solid weighs something. It is drawn and weighs nothing.", "State its mass in kilograms.");
-        if (
-          !hasMass && hasDensity && !(solid.density! > 0 && solid.density! < Infinity)
-        )
-          tell("range", [...at, "density"], solid.density! > -Infinity && solid.density! < Infinity ? solid.density! : null, "A solid's density is positive. It is drawn and weighs nothing.", "State its bulk density in kilograms per cubic metre.");
-        solids.set(solid.id, cutSolid(
+        else if (mass !== undefined && density !== undefined)
+          tell("range", [...at, "density"], density, "A solid states either its mass or its density, not both. Its mass is used.", "Remove either mass or density.");
+        if (mass !== undefined && mass <= 0)
+          tell("range", [...at, "mass"], mass, "A solid weighs something. It is drawn and weighs nothing.", "State its mass in kilograms.");
+        if (mass === undefined && density !== undefined && density <= 0)
+          tell("range", [...at, "density"], density, "A solid's density is positive. It is drawn and weighs nothing.", "State its bulk density in kilograms per cubic metre.");
+        const cut: IAutoMovieGarmentCut.ISolid = cutSolid(
           solid,
           ({ segments, reason, fix }) =>
             tell("range", [...at, "shape", ...segments], null, reason, fix),
           (amount) => cutAmount(values, amount),
-        ));
+        );
+        const names: readonly string[] = cut.forms.map((_, form) =>
+          nameGarmentPart(garment.name, solid.id, form),
+        );
+        if (names.some((name) => parts.has(name))) {
+          tell("reference", [...at, "id"], solid.id,
+            "A form of this solid gets the same part name as a form of another. The solid is left out, and the rest is cut.",
+            "Give the solid an id that is not the id of another with a number after a point.");
+          return;
+        }
+        for (const name of names) parts.add(name);
+        solids.set(solid.id, cut);
       });
     }
     const value: IAutoMovieGarmentCut = {
@@ -588,6 +605,11 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
     leave(path, error.message);
+    return uncut();
+  }
+
+  /** What is told where a piece cannot be drawn. */
+  function uncut(): IAutoMovieResult.IFailure<null, Finding> {
     return {
       success: false,
       value: null,

@@ -2,7 +2,7 @@ import { AutoMovieGeometryModel } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeWateringCan as WateringCan } from "../../../index";
+import { AutoMovieArchetypeWateringCan } from "../../../index";
 import { assertAuthoredCount } from "../../../internal/test/archetypes/assertAuthoredCount";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
@@ -11,8 +11,8 @@ import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart"
 import { readObjects } from "../../../internal/test/parts/readObjects";
 
 test("raises a can's spout from its foot to the rose", () => {
-  assertObjectPart(WateringCan.part(), { kg: 0.55 });
-  readObjects({ can: WateringCan.part() }, ({ site }) => {
+  assertObjectPart(AutoMovieArchetypeWateringCan.part(), { kg: 0.55 });
+  readObjects({ can: AutoMovieArchetypeWateringCan.part() }, ({ site }) => {
     // From 5 cm up the 10 cm radius, 20 cm up and 22 cm forward.
     const mouth = site("can", "mouth");
     assertTriple(mouth.at, [0, 0.25, 0.32], "end of the spout");
@@ -31,7 +31,7 @@ test("raises a can's spout from its foot to the rose", () => {
 
 test("weighs a can of another size by its walls and carries it at both handles", () =>
   readObjects(
-    { plastic: WateringCan.part({ bodyHeight: 0.24 }), steel: WateringCan.part({ bodyHeight: 0.24, matter: "steel" }) },
+    { plastic: AutoMovieArchetypeWateringCan.part({ bodyHeight: 0.24 }), steel: AutoMovieArchetypeWateringCan.part({ bodyHeight: 0.24, matter: "steel" }) },
     ({ site, weigh }) => {
       assert.ok(Math.abs(weigh("steel").mass / weigh("plastic").mass - 7850 / 925) <= 1e-9);
       // 8 cm over the cover and 6 cm behind the body, both to the axis of the bar.
@@ -43,11 +43,11 @@ test("weighs a can of another size by its walls and carries it at both handles",
 test("each handle moves independently of the rose and the stated mass", () => {
   const sizes = { spoutRise: 0.24, spoutReach: 0.18, kg: 0.8 };
   readObjects({
-    plain: WateringCan.part(sizes),
-    high: WateringCan.part({ ...sizes, topHandleRise: 0.1 }),
-    far: WateringCan.part({ ...sizes, rearHandleReach: 0.09 }),
-    long: WateringCan.part({ ...sizes, roseLength: 0.05 }),
-    heavy: WateringCan.part({ ...sizes, kg: 1.1 }),
+    plain: AutoMovieArchetypeWateringCan.part(sizes),
+    high: AutoMovieArchetypeWateringCan.part({ ...sizes, topHandleRise: 0.1 }),
+    far: AutoMovieArchetypeWateringCan.part({ ...sizes, rearHandleReach: 0.09 }),
+    long: AutoMovieArchetypeWateringCan.part({ ...sizes, roseLength: 0.05 }),
+    heavy: AutoMovieArchetypeWateringCan.part({ ...sizes, kg: 1.1 }),
   }, ({ site, weigh }) => {
     for (const id of ["plain", "high", "far", "long", "heavy"]) {
       assertTriple(site(id, "topGrip").at, [0, id === "high" ? 0.32 : 0.3, 0], id);
@@ -61,12 +61,12 @@ test("each handle moves independently of the rose and the stated mass", () => {
 const stream = { flow: 0.0001, speed: 0.5, falls: 0.3, color: "#4da6ff" };
 
 test("pours water from the rose holes by the pouring channel", () => {
-  const part = WateringCan.part({ stream });
+  const part = AutoMovieArchetypeWateringCan.part({ stream });
   const rows = part.groups?.find(({ index }) => index === "row");
   const columns = rows?.each?.groups?.find(({ index }) => index === "column");
   assert.ok(rows && columns);
   assert.deepEqual(rows.count, {
-    name: "rows", value: WateringCan.BUILD.rows, least: 1, most: 0xffff_ffff,
+    name: "rows", value: AutoMovieArchetypeWateringCan.BUILD.rows, least: 1, most: 0xffff_ffff,
     reason: "Water leaves by the holes.",
   });
   assert.deepEqual(columns.count, rows.count);
@@ -77,7 +77,7 @@ test("pours water from the rose holes by the pouring channel", () => {
   const pouring = controls.pouring;
   assert.ok(pouring && pouring.kind === "channel" && pouring.writable);
   assert.deepEqual([pouring.unit, pouring.range, pouring.home], ["share", [0, 1], 0]);
-  const count = WateringCan.BUILD.rows * WateringCan.BUILD.rows;
+  const count = AutoMovieArchetypeWateringCan.BUILD.rows * AutoMovieArchetypeWateringCan.BUILD.rows;
   assert.ok(scene.outputs);
   assert.equal(scene.outputs.length, count);
   const outlets = new Set<string>();
@@ -95,7 +95,7 @@ test("pours water from the rose holes by the pouring channel", () => {
 
 test("a refused row count omits only the water and reports the authored rows once", () =>
   assertAuthoredCount({
-    part: (rows) => WateringCan.part({ stream, kg: 0.55, build: rows === undefined ? {} : { rows } }),
+    part: (rows) => AutoMovieArchetypeWateringCan.part({ stream, kg: 0.55, build: rows === undefined ? {} : { rows } }),
     input: "rows",
     least: 1,
     built: (rows) => rows * rows,
@@ -105,10 +105,10 @@ test("a refused row count omits only the water and reports the authored rows onc
 
 test("one outlet takes the whole flow at the centre and a dry can needs no stream rows", () => {
   const sizes = { spoutRise: 0.24, spoutReach: 0.18 };
-  const dry = WateringCan.part({ ...sizes, build: { rows: -1 } });
-  assert.deepEqual(dry, WateringCan.part(sizes));
+  const dry = AutoMovieArchetypeWateringCan.part({ ...sizes, build: { rows: -1 } });
+  assert.deepEqual(dry, AutoMovieArchetypeWateringCan.part(sizes));
   assert.equal(dry.groups?.length ?? 0, 0);
-  const part = WateringCan.part({ ...sizes, build: { rows: 1, reach: 0.4 }, stream });
+  const part = AutoMovieArchetypeWateringCan.part({ ...sizes, build: { rows: 1, reach: 0.4 }, stream });
   const { scene } = requireArchetypeFixture(AutoMovieGeometryModel.assemblePart({ id: "can", root: { part } }));
   const [one, ...rest] = scene.outputs ?? [];
   assert.ok(one?.to.type === "stream");
@@ -127,7 +127,7 @@ test.each([
   [0.065, 0.4, 0.0118, 0.00708, 0.00944],
 ] as const)("carries all four outlets on the tilted face of a short spout with diameter %s and reach %s",
 (roseDiameter, reach, dx, dy, dz) => {
-  const part = WateringCan.part({
+  const part = AutoMovieArchetypeWateringCan.part({
     spoutRise: 0.24,
     spoutReach: 0.18,
     roseDiameter,

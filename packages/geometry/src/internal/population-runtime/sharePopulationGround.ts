@@ -17,7 +17,8 @@ export function sharePopulationGround(): (
     // A different order can change the winner of an equal-height tie.
     let subset: ISubset = root;
     for (const surface of surfaces) {
-      const next: Map<IAutoMovieWorldSurface, ISubset> = (subset.next ??= new Map());
+      subset.next ??= new Map();
+      const next: Map<IAutoMovieWorldSurface, ISubset> = subset.next;
       let child: ISubset | undefined = next.get(surface);
       if (child === undefined) next.set(surface, (child = {}));
       subset = child;

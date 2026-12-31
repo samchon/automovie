@@ -38,7 +38,7 @@ export function proveGap({
   const measured = measureSurfaceGap(sideA, sideB, limit, limit);
   if (measured === null) return null;
   const gap: number = lowerSum(measured, -unsure);
-  if (!(gap > least)) return null;
+  if (gap <= least) return null;
   const nested = doesPieceLieWithin(one, sideA, other, sideB, gap);
   if (nested === null) return null;
   const within = nested || doesPieceLieWithin(other, sideB, one, sideA, gap);

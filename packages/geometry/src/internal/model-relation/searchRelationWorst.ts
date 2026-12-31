@@ -80,18 +80,18 @@ export function searchRelationWorst(
 
   visitAxis(0, 0, []);
 
-  // 2. Single-axis interior samples (all other drivers at zero) in exact `relationStates` order.
+  // 2. Single-axis interior samples (all other drivers at rest) in exact `relationStates` order.
   if (drivers.length > 0) {
-    const zeroAssigned: Map<string, readonly number[]> = new Map();
-    for (const driver of drivers) zeroAssigned.set(driver.id, driver.zeroRow);
+    const restAssigned: Map<string, readonly number[]> = new Map();
+    for (const driver of drivers) restAssigned.set(driver.id, driver.restRow);
 
     for (const driver of drivers) {
       if (!driver.innerRows.length) continue;
       for (const row of driver.innerRows) {
         if (upperBound) {
-          zeroAssigned.set(driver.id, row);
-          const bound: number = upperBound(zeroAssigned, false);
-          zeroAssigned.set(driver.id, driver.zeroRow);
+          restAssigned.set(driver.id, row);
+          const bound: number = upperBound(restAssigned, false);
+          restAssigned.set(driver.id, driver.restRow);
           if (bound <= threshold()) continue;
         }
         const at: IAutoMovieModelReader.IState = { [driver.id]: row };

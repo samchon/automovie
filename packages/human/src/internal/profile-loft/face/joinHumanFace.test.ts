@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanParameters } from "@automovie/interface";
 import { test } from "vitest";
 
@@ -144,13 +144,13 @@ function turnedOver(
   // inverted triangle. Increasing distance in the winding direction
   // distinguishes a normal disagreement from an inward facing chord.
   function across(centre: AutoMovieVector3Tuple, area: AutoMovieVector3Tuple): string {
-    const normal = V.unit(area);
+    const normal = AutoMovieGeometrySolidVector.unit(area);
     if (!normal) return "degenerate";
     const { tree, mirror, used } = composeHumanSkin(node, sketches);
     const read = AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror);
     const step = Math.min(...[...used].map((name) => sketches[name]!.detail)) / 4;
     const values = [-step, 0, step].map((offset) => {
-      const [forward, up, right] = V.add(V.scale(centre, 1000), V.scale(normal, offset));
+      const [forward, up, right] = AutoMovieGeometrySolidVector.add(AutoMovieGeometrySolidVector.scale(centre, 1000), AutoMovieGeometrySolidVector.scale(normal, offset));
       return read([-right, up, forward]);
     });
     return `signed distances in mm at -${step}, 0, +${step} mm along winding: ${values}`;
@@ -177,21 +177,21 @@ function turnedOver(
     const ids = corners(indices[i]!, indices[i + 1]!, indices[i + 2]!);
     const points = ids.map((id) => read(positions, id));
     const [a, b, c] = points as [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple];
-    const area = V.cross(V.sub(b, a), V.sub(c, a));
-    if (V.dot(area, V.combine(ids.map((id) => [1, read(normals, id)]))) > 0) continue;
+    const area = AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(b, a), AutoMovieGeometrySolidVector.sub(c, a));
+    if (AutoMovieGeometrySolidVector.dot(area, AutoMovieGeometrySolidVector.combine(ids.map((id) => [1, read(normals, id)]))) > 0) continue;
     ++total;
     const band = region(a[1], b[1], c[1], lowest);
     if (band === "below") continue;
-    const centre = V.scale(V.add(a, V.add(b, c)), 1 / 3);
+    const centre = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(a, AutoMovieGeometrySolidVector.add(b, c)), 1 / 3);
     const names = [...new Set(ids.map((id) => parts[owners[id]!]!))].sort();
     const site: string = `${names.join("+")} ${band} ${centre.map((one) => Math.round(100 * one)).join(",")}`;
     first ??= `before retaining the exterior: ${before}. ${across(centre, area)}. ` +
-      `face ${i / 3}, twice area ${V.norm(area) * 1e6} mm²: ` + ids.map((id, k) => {
+      `face ${i / 3}, twice area ${AutoMovieGeometrySolidVector.norm(area) * 1e6} mm²: ` + ids.map((id, k) => {
       const normal = read(normals, id);
       const owner = parts[owners[id]!]!;
       return `${id} ${owner} chart(${charts[2 * id]},${charts[2 * id + 1]}) ` +
         `original distances in mm ${names.map((name) => `${name} ${original(name, points[k]!)}`).join(", ")} ` +
-        `${points[k]!.map((one) => (1000 * one).toFixed(3)).join()} faces ${normal.map((one) => one.toFixed(3)).join()} dot ${V.dot(area, normal) * 1e6}`;
+        `${points[k]!.map((one) => (1000 * one).toFixed(3)).join()} faces ${normal.map((one) => one.toFixed(3)).join()} dot ${AutoMovieGeometrySolidVector.dot(area, normal) * 1e6}`;
     }).join("; ");
     turned.set(site, (turned.get(site) ?? 0) + 1);
   }
@@ -207,7 +207,7 @@ function turnedOver(
     const axes: AutoMovieVector3Tuple[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
     const trace = (read: typeof joined) => axes.map((axis) =>
       [-1, -0.5, 0, 0.5, 1].map((offset) =>
-        read(V.add(point, V.scale(axis, offset * step))).toFixed(3),
+        read(AutoMovieGeometrySolidVector.add(point, AutoMovieGeometrySolidVector.scale(axis, offset * step))).toFixed(3),
       ).join(" "),
     );
     const samples = [...new Set([...used, ...parts])].flatMap((name) => {
@@ -276,7 +276,7 @@ test.each([2, 4])("Track disconnected face components independently of triangle 
   assert.equal(witness.stage, "exterior selection");
   const previous = componentLocation("2 loose pieces, one of them 78.1, 1563.1, 49.1 mm left")!;
   assert.equal(previous.stage, "contour");
-  assert.ok(V.norm(V.sub(witness.point, previous.point)) < 1e-9);
+  assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(witness.point, previous.point)) < 1e-9);
   assert.deepEqual(read(true).slice(1), first.slice(1));
   assert.deepEqual(read(false), first);
 });
@@ -361,8 +361,8 @@ test.each(["averageWoman", "averageMan"] as const)("the skin of %s beside the no
     const slopes = (read: typeof body) => [0.1, 0.5].map((share) => {
       const step = share * drawnLid.detail;
       return axes.map((axis) => {
-        const delta = V.scale(axis, step);
-        return (read(V.add(point, delta)) - read(V.sub(point, delta))) / (2 * step);
+        const delta = AutoMovieGeometrySolidVector.scale(axis, step);
+        return (read(AutoMovieGeometrySolidVector.add(point, delta)) - read(AutoMovieGeometrySolidVector.sub(point, delta))) / (2 * step);
       });
     });
     const gradients = {
@@ -520,7 +520,7 @@ test.each(["caio", "imani"])("the cut cheek of %s holds the canine gums in one u
   assert.equal(canines.length, 4);
   const missed = canines.flatMap(({ neck, out, crown, name }) => {
     // A small sagittal offset keeps the ray off the exact transverse row.
-    const gum = V.add(neck, V.scale(out, crown.depth / 2 + 1));
+    const gum = AutoMovieGeometrySolidVector.add(neck, AutoMovieGeometrySolidVector.scale(out, crown.depth / 2 + 1));
     const hit = cheek(surface, [(gum[0] + 0.0001234) / 1000, gum[1] / 1000, gum[2] / 1000]);
     return hit?.lining && hit.inward ? [] : [{ name, gum, hit }];
   });

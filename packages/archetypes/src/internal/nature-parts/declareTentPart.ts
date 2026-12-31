@@ -18,7 +18,7 @@ import { passedOn } from "../part-templates/mechanism/passedOn";
 import { roundRod } from "../part-templates/roundRod";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
 
 type Measure = IStandingBodies.Measure;
@@ -398,17 +398,17 @@ function strip(
   level: Measure,
   canvas: Measure,
   [wide, middle, side]: readonly [Measure, Measure, Measure],
-): Sketch.ISection {
+): AutoMovieArchetypeSketch.ISection {
   const point = (
     x: Measure,
     y: Measure,
-  ): Sketch.ISection["outline"][number] => ({
+  ): AutoMovieArchetypeSketch.ISection["outline"][number] => ({
     point: [x, difference(y, level)],
     corner: true,
   });
   const across = scaled(0.5, wide);
   const other = scaled(-0.5, wide);
-  return Sketch.section<string>(station, [
+  return AutoMovieArchetypeSketch.section<string>(station, [
     point(across, side),
     point(across, sum(side, canvas)),
     point(0, sum(middle, canvas)),
@@ -420,13 +420,13 @@ function strip(
 
 /** The whole end of a roof, in the turned axes of the panel that stands for it. */
 function roofEnd(input: {
-  near: Sketch.ISection;
-  far: Sketch.ISection;
-  axis: Parameters<typeof Sketch.loft<string>>[1];
+  near: AutoMovieArchetypeSketch.ISection;
+  far: AutoMovieArchetypeSketch.ISection;
+  axis: Parameters<typeof AutoMovieArchetypeSketch.loft<string>>[1];
   end: number;
 }): IStandingBodies.ISolid["drawing"] {
   const { near, far, axis, end } = input;
-  return Sketch.loft<string>(end === 1 ? [far, near] : [near, far], axis);
+  return AutoMovieArchetypeSketch.loft<string>(end === 1 ? [far, near] : [near, far], axis);
 }
 
 /** The way through an open door, from the middle of its sill. */

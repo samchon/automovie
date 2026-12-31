@@ -15,7 +15,7 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { goesHome } from "./goesHome";
@@ -68,7 +68,7 @@ function wrestled(winner: "one" | "other", side: AutoMovieBodySide): IStagedCase
         id: "pinned", location: here(), from: at("sways/end"), a: onPart("table", "top"), b: onPart(loser, `${side}HandBack`), hold: { ...tilted(50), x: OPEN, z: OPEN }, arrives: pins, lasts: stays, stance: UNSTATED,
       }),
       AutoMovieMotionClosing.close({ ...graspOf({ person: "b", side, on: "a", open: "eased" }), id: "answers", location: here(), from: at("bout/begin"), arrives: at("bout/contact"), closes: at("bout/closed"), lasts: at("bout/leaves") }),
-      seen.past(palm, worldAt(ORIGIN), ahead(winner) === 1 ? AXES.left : AXES.right, "pinned/contact", { least: limbs.metre(0.1) }),
+      bodySeen.past(palm, worldAt(ORIGIN), ahead(winner) === 1 ? AXES.left : AXES.right, "pinned/contact", { least: limbs.metre(0.1) }),
     ],
   });
 }

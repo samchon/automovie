@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -56,8 +56,8 @@ test("a single swinging hinge returns to its keyed fold between two supports", (
       const middle = fold((a + b) / 2);
       for (let i = 0; i <= 40; ++i) {
         const angle = fold(a + (b - a) * i / 40);
-        const slip = 2 * length * Math.abs(M.sin(M.radians(angle - middle) / 2));
-        const gap = length * (1 - M.cos(M.radians(angle)));
+        const slip = 2 * length * Math.abs(AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(angle - middle) / 2));
+        const gap = length * (1 - AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(angle)));
         assert.ok(Math.max(gap, slip) <= TRIAL_SETTING.tolerance.distance);
       }
       assert.ok(Math.abs(readTerm(curve, a, "right")[1]) <= 1e-8);

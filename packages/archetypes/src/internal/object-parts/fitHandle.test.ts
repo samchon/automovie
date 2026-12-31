@@ -2,24 +2,24 @@ import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/inte
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypePart as Part } from "../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeBroom as Broom } from "../../models/props/tool/AutoMovieArchetypeBroom";
-import { AutoMovieArchetypeCraftTool as CraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
-import { AutoMovieArchetypeFishingRod as FishingRod } from "../../models/props/tool/AutoMovieArchetypeFishingRod";
-import { AutoMovieArchetypeFoldingKnife as FoldingKnife } from "../../models/props/tool/AutoMovieArchetypeFoldingKnife";
-import { AutoMovieArchetypeForestAxe as ForestAxe } from "../../models/props/tool/AutoMovieArchetypeForestAxe";
-import { AutoMovieArchetypeGardenTool as GardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
-import { AutoMovieArchetypeHammer as Hammer } from "../../models/props/tool/AutoMovieArchetypeHammer";
-import { AutoMovieArchetypeHandSaw as HandSaw } from "../../models/props/tool/AutoMovieArchetypeHandSaw";
-import { AutoMovieArchetypeMop as Mop } from "../../models/props/tool/AutoMovieArchetypeMop";
-import { AutoMovieArchetypePackingTools as PackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
-import { AutoMovieArchetypeRake as Rake } from "../../models/props/tool/AutoMovieArchetypeRake";
-import { AutoMovieArchetypeScrewdriver as Screwdriver } from "../../models/props/tool/AutoMovieArchetypeScrewdriver";
-import { AutoMovieArchetypeShavingRazor as ShavingRazor } from "../../models/props/tool/AutoMovieArchetypeShavingRazor";
-import { AutoMovieArchetypeShovel as Shovel } from "../../models/props/tool/AutoMovieArchetypeShovel";
-import { AutoMovieArchetypeSpinningRod as SpinningRod } from "../../models/props/tool/AutoMovieArchetypeSpinningRod";
-import { AutoMovieArchetypeTableKnife as TableKnife } from "../../models/props/tool/AutoMovieArchetypeTableKnife";
-import { AutoMovieArchetypeWoodworkingTool as WoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBroom } from "../../models/props/tool/AutoMovieArchetypeBroom";
+import { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
+import { AutoMovieArchetypeFishingRod } from "../../models/props/tool/AutoMovieArchetypeFishingRod";
+import { AutoMovieArchetypeFoldingKnife } from "../../models/props/tool/AutoMovieArchetypeFoldingKnife";
+import { AutoMovieArchetypeForestAxe } from "../../models/props/tool/AutoMovieArchetypeForestAxe";
+import { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
+import { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovieArchetypeHammer";
+import { AutoMovieArchetypeHandSaw } from "../../models/props/tool/AutoMovieArchetypeHandSaw";
+import { AutoMovieArchetypeMop } from "../../models/props/tool/AutoMovieArchetypeMop";
+import { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
+import { AutoMovieArchetypeRake } from "../../models/props/tool/AutoMovieArchetypeRake";
+import { AutoMovieArchetypeScrewdriver } from "../../models/props/tool/AutoMovieArchetypeScrewdriver";
+import { AutoMovieArchetypeShavingRazor } from "../../models/props/tool/AutoMovieArchetypeShavingRazor";
+import { AutoMovieArchetypeShovel } from "../../models/props/tool/AutoMovieArchetypeShovel";
+import { AutoMovieArchetypeSpinningRod } from "../../models/props/tool/AutoMovieArchetypeSpinningRod";
+import { AutoMovieArchetypeTableKnife } from "../../models/props/tool/AutoMovieArchetypeTableKnife";
+import { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
 import { assertTriple } from "../test/archetypes/assertTriple";
 import { readObjects } from "../test/parts/readObjects";
 
@@ -27,7 +27,7 @@ type Triple = readonly [number, number, number];
 
 /** A round stick 20 cm long whose every site lies on its middle. */
 function stick(kg: number, matter: "wood" | "rubber" = "wood"): IAutoMoviePartLeaf {
-  return Part.leaf({
+  return AutoMovieArchetypePart.leaf({
     element: {
       shape: {
         type: "tube",
@@ -67,67 +67,67 @@ const TOOLS: Readonly<
     }
   >
 > = {
-  broom: { tool: (handle) => Broom.part({ handle }), socket: [0, 0.08, 0], away: [0, 1, 0] },
+  broom: { tool: (handle) => AutoMovieArchetypeBroom.part({ handle }), socket: [0, 0.08, 0], away: [0, 1, 0] },
   // Half of the cross stands over the pivot, which lies a shaft's diameter over the pad.
-  mop: { tool: (handle) => Mop.part({ handle }), socket: [0, 0.065, 0], away: [0, 1, 0] },
-  shovel: { tool: (handle) => Shovel.part({ handle }), socket: [0, 0.29, 0], away: [0, 1, 0] },
-  forestAxe: { tool: (handle) => ForestAxe.part({ handle }), socket: [0, 0.09, 0], away: [0, 1, 0] },
-  rake: { tool: (handle) => Rake.part({ handle }), socket: [0, 0.03, 0], away: [0, 1, 0] },
+  mop: { tool: (handle) => AutoMovieArchetypeMop.part({ handle }), socket: [0, 0.065, 0], away: [0, 1, 0] },
+  shovel: { tool: (handle) => AutoMovieArchetypeShovel.part({ handle }), socket: [0, 0.29, 0], away: [0, 1, 0] },
+  forestAxe: { tool: (handle) => AutoMovieArchetypeForestAxe.part({ handle }), socket: [0, 0.09, 0], away: [0, 1, 0] },
+  rake: { tool: (handle) => AutoMovieArchetypeRake.part({ handle }), socket: [0, 0.03, 0], away: [0, 1, 0] },
   hoe: {
-    tool: (handle) => Rake.part({ kind: "hoe", handle }),
+    tool: (handle) => AutoMovieArchetypeRake.part({ kind: "hoe", handle }),
     socket: [0, 0.1, 0],
     away: [0, 1, 0],
   },
-  hammer: { tool: (handle) => Hammer.part({ handle }), socket: [0, 0.3002, 0], away: [0, -1, 0] },
-  handSaw: { tool: (handle) => HandSaw.part({ handle }), socket: [0, 0.09, 0], away: [0, -1, 0] },
+  hammer: { tool: (handle) => AutoMovieArchetypeHammer.part({ handle }), socket: [0, 0.3002, 0], away: [0, -1, 0] },
+  handSaw: { tool: (handle) => AutoMovieArchetypeHandSaw.part({ handle }), socket: [0, 0.09, 0], away: [0, -1, 0] },
   // 8 1/4 inches with a shank of 4 inches.
   screwdriver: {
-    tool: (handle) => Screwdriver.part({ handle }),
+    tool: (handle) => AutoMovieArchetypeScrewdriver.part({ handle }),
     socket: [0, 4.25 * 0.0254, 0],
     away: [0, -1, 0],
   },
   tableKnife: {
-    tool: (handle) => TableKnife.part({ handle }),
+    tool: (handle) => AutoMovieArchetypeTableKnife.part({ handle }),
     socket: [0, 0.1, 0],
     away: [0, -1, 0],
   },
   fishingRod: {
-    tool: (handle) => FishingRod.part({ handle }),
+    tool: (handle) => AutoMovieArchetypeFishingRod.part({ handle }),
     socket: [0, 0.12, 0],
     away: [0, -1, 0],
   },
   spinningRod: {
-    tool: (handle) => SpinningRod.part({ handle }),
+    tool: (handle) => AutoMovieArchetypeSpinningRod.part({ handle }),
     socket: [0, 0.12, 0],
     away: [0, -1, 0],
   },
   shavingRazor: {
-    tool: (handle) => ShavingRazor.part({ handle }),
+    tool: (handle) => AutoMovieArchetypeShavingRazor.part({ handle }),
     socket: [0, 0.007, 5.4 * 0.0254 - 0.015],
     away: [0, 0, -1],
   },
   paintbrush: {
-    tool: (handle) => CraftTool.part({ handle }),
+    tool: (handle) => AutoMovieArchetypeCraftTool.part({ handle }),
     socket: [0, 0, 0.258],
     away: [0, 0, -1],
   },
   handTrowel: {
-    tool: (handle) => GardenTool.part({ handle }),
+    tool: (handle) => AutoMovieArchetypeGardenTool.part({ handle }),
     socket: [0, 0.016, 0.115],
     away: [0, 0, -1],
   },
   foldingKnife: {
-    tool: (scales) => FoldingKnife.part({ scales }),
+    tool: (scales) => AutoMovieArchetypeFoldingKnife.part({ scales }),
     socket: [0, 0, 3 * 0.0254 + 0.025 - 0.008],
     away: [0, 0, -1],
   },
   tapeDispenser: {
-    tool: (handle) => PackingTools.part({ kind: "packingTapeDispenser", handle }),
+    tool: (handle) => AutoMovieArchetypePackingTools.part({ kind: "packingTapeDispenser", handle }),
     socket: [0, 0.11, 0],
     away: [0, -1, 0],
   },
   chisel: {
-    tool: (handle) => WoodworkingTool.part({ kind: "chisel", handle }),
+    tool: (handle) => AutoMovieArchetypeWoodworkingTool.part({ kind: "chisel", handle }),
     socket: [0, 0.13, 0],
     away: [0, -1, 0],
   },

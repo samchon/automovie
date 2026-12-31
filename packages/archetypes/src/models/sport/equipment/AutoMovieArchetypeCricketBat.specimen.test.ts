@@ -5,12 +5,12 @@ import { test } from "vitest";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeCricketBat as CricketBat } from "./AutoMovieArchetypeCricketBat";
+import { AutoMovieArchetypeCricketBat } from "./AutoMovieArchetypeCricketBat";
 
 test("The willow has a bowed striking face and a raised spine at the swell", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = CricketBat.part({
+    const part = AutoMovieArchetypeCricketBat.part({
       length: 0.94, head: 0.46, width: 0.104, depth: 0.064, edge: 0.038,
       ridge: 0.016, handleDiameter: 0.034, swell: 0.23, toeDepth: 0.032,
       shoulder: 0.04, shoulderDepth: 0.036, camber: 0.003, crown: 0.05, bow: 0.01,

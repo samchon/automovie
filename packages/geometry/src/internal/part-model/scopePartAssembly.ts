@@ -21,7 +21,10 @@ export function scopePartAssembly(
     ...source,
     id,
     model: { ...source.model, id, name: id },
-    scene: { ...source.scene, id, name: id },
+    scene: {
+      ...source.scene, id, name: id,
+      ...(source.scene.drawingGroups && { drawingGroups: source.scene.drawingGroups.map(scope) }),
+    },
     features: source.features.map((feature) => ({
       ...feature, source: { ...feature.source, path: path(feature.source.path) },
     })),
@@ -73,7 +76,15 @@ function nameLeaf(
       surfaces: table(source.model.surfaces),
       yields: table(source.model.yields),
     },
-    scene: { ...source.scene, parts },
+    scene: {
+      ...source.scene,
+      parts,
+      ...(source.scene.drawingGroups && {
+        drawingGroups: source.scene.drawingGroups.map((group) => ({
+          ...group, partId: names.get(group.partId) ?? group.partId,
+        })),
+      }),
+    },
     masses,
     moments: table(source.moments),
     links: table(source.links),

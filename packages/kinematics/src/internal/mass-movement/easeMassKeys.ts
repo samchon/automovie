@@ -1,12 +1,12 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { limitMonotoneTangents } from "../motion-path/timing/limitMonotoneTangents";
 
-const NONE: Vector = { x: 0, y: 0, z: 0 };
+const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /**
  * Give each key of a run its rate, so that no piece runs beyond the keys at its ends.
@@ -30,16 +30,16 @@ const NONE: Vector = { x: 0, y: 0, z: 0 };
  */
 export function easeMassKeys(
   given: readonly INode[],
-  leaves: Vector | null,
-  arrives: Vector | null,
-  timeOf: (rate: Vector, node: INode, sign: 1 | -1) => number,
+  leaves: IAutoMovieVector3 | null,
+  arrives: IAutoMovieVector3 | null,
+  timeOf: (rate: IAutoMovieVector3, node: INode, sign: 1 | -1) => number,
   placeAt: (
     second: number,
     node: INode,
-    rate: Vector,
+    rate: IAutoMovieVector3,
     sign: 1 | -1,
-    chord: Vector,
-  ) => Vector,
+    chord: IAutoMovieVector3,
+  ) => IAutoMovieVector3,
   swings: (from: IRatedNode, to: IRatedNode) => boolean = () => false,
   roundHeight: boolean = false,
 ): readonly IRatedNode[] {
@@ -73,9 +73,9 @@ const MONOTONE: number = 3;
 /** The keys without those that the run only passes while it takes up a rate at one of its ends. */
 function leavePassed(
   nodes: readonly INode[],
-  leaves: Vector | null,
-  arrives: Vector | null,
-  timeOf: (rate: Vector, node: INode, sign: 1 | -1) => number,
+  leaves: IAutoMovieVector3 | null,
+  arrives: IAutoMovieVector3 | null,
+  timeOf: (rate: IAutoMovieVector3, node: INode, sign: 1 | -1) => number,
   upright: boolean,
 ): readonly INode[] {
   let [first, last]: [number, number] = [1, nodes.length - 1];
@@ -114,27 +114,27 @@ function readBetween(
   const length: number = to.second - from.second;
   const numbers: Float64Array = new Float64Array(12);
   for (const [axis, name] of (["x", "y", "z"] as const).entries())
-    Cubic.writeCubicPiece(numbers, 4 * axis, length, from.place[name], from.rate[name], to.place[name], to.rate[name]);
-  const read = (law: typeof Cubic.cubicValue): Vector => ({
+    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(numbers, 4 * axis, length, from.place[name], from.rate[name], to.place[name], to.rate[name]);
+  const read = (law: typeof AutoMovieGeometryCubicPieceOperations.cubicValue): IAutoMovieVector3 => ({
     x: law(numbers, 0, second - from.second),
     y: law(numbers, 4, second - from.second),
     z: law(numbers, 8, second - from.second),
   });
-  return { place: read(Cubic.cubicValue), rate: read(Cubic.cubicRate) };
+  return { place: read(AutoMovieGeometryCubicPieceOperations.cubicValue), rate: read(AutoMovieGeometryCubicPieceOperations.cubicRate) };
 }
 
 function easeNodes(
   nodes: readonly INode[],
-  leaves: Vector | null,
-  arrives: Vector | null,
-  timeOf: (rate: Vector, node: INode, sign: 1 | -1) => number,
+  leaves: IAutoMovieVector3 | null,
+  arrives: IAutoMovieVector3 | null,
+  timeOf: (rate: IAutoMovieVector3, node: INode, sign: 1 | -1) => number,
   placeAt: (
     second: number,
     node: INode,
-    rate: Vector,
+    rate: IAutoMovieVector3,
     sign: 1 | -1,
-    chord: Vector,
-  ) => Vector,
+    chord: IAutoMovieVector3,
+  ) => IAutoMovieVector3,
   swings: (from: IRatedNode, to: IRatedNode) => boolean,
   roundHeight: boolean,
 ): readonly IRatedNode[] {
@@ -169,23 +169,23 @@ function easeNodes(
   if (added.length === 2 && (isOne || added[0]!.second === added[1]!.second))
     added.splice(0, 2, {
       second: added[0]!.second,
-      place: V.scale(V.add(added[0]!.place, added[1]!.place), 0.5),
+      place: AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(added[0]!.place, added[1]!.place), 0.5),
     });
   keys.push(...added);
   keys.sort((a, b) => a.second - b.second);
 
   const times: readonly number[] = keys.map(({ second }) => second);
-  const slopes: readonly Vector[] = keys.slice(1).map((key, index) =>
+  const slopes: readonly IAutoMovieVector3[] = keys.slice(1).map((key, index) =>
     slopeOf(keys[index]!, key),
   );
-  const held: readonly boolean[] = slopes.map((slope) => V.length(slope) === 0);
-  const given = (index: number): Vector | null => (index === 0
+  const held: readonly boolean[] = slopes.map((slope) => AutoMovieGeometryVector3.length(slope) === 0);
+  const given = (index: number): IAutoMovieVector3 | null => (index === 0
     ? leaves
     : index === keys.length - 1
       ? arrives
       : null);
-  const rates: readonly Vector[] = keys.map((_, index) => {
-    const known: Vector | null = given(index);
+  const rates: readonly IAutoMovieVector3[] = keys.map((_, index) => {
+    const known: IAutoMovieVector3 | null = given(index);
     const [before, after] = [slopes[index - 1], slopes[index]];
     if (known) return known;
     if (!before || !after || held[index - 1] || held[index]) return NONE;
@@ -193,12 +193,12 @@ function easeNodes(
       times[index]! - times[index - 1]!,
       times[index + 1]! - times[index]!,
     ];
-    return V.scale(
-      V.addScaled(V.scale(before, two), after, one),
+    return AutoMovieGeometryVector3.scale(
+      AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.scale(before, two), after, one),
       1 / (one + two),
     );
   });
-  const limited: readonly Vector[] = limitMonotoneTangents(
+  const limited: readonly IAutoMovieVector3[] = limitMonotoneTangents(
     times,
     keys.map(({ place }) => place),
     held,
@@ -220,7 +220,7 @@ function easeNodes(
   function settle(
     edge: INode,
     other: INode,
-    rate: Vector,
+    rate: IAutoMovieVector3,
     seconds: number,
     sign: 1 | -1,
   ): readonly INode[] {
@@ -238,15 +238,15 @@ function easeNodes(
       ? [edge, other]
       : [other, edge];
     const share: number = (second - from.second) / (to.second - from.second);
-    const chord: Vector = V.addScaled(
-      V.scale(from.place, 1 - share),
+    const chord: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
+      AutoMovieGeometryVector3.scale(from.place, 1 - share),
       to.place,
       share,
     );
-    const place: Vector = placeAt(second, edge, rate, sign, chord);
+    const place: IAutoMovieVector3 = placeAt(second, edge, rate, sign, chord);
     const left: number = Math.abs(other.second - second);
     const isThrown: boolean = !isOne && left < seconds &&
-      2 * V.length(rate) * left * left < 3 * V.distance(place, other.place) * seconds;
+      2 * AutoMovieGeometryVector3.length(rate) * left * left < 3 * AutoMovieGeometryVector3.distance(place, other.place) * seconds;
     return isThrown ? [] : [{ second, place }];
   }
 }
@@ -254,19 +254,19 @@ function easeNodes(
 /** A key: where the mass is at a second, beside what carries it. */
 interface INode {
   readonly second: number;
-  readonly place: Vector;
+  readonly place: IAutoMovieVector3;
 
   /** Whether the run may go beside this place, because nothing asks for it. Absent, not. */
   readonly passes?: boolean;
 }
 
 interface IRatedNode extends INode {
-  readonly rate: Vector;
+  readonly rate: IAutoMovieVector3;
 }
 
-function slopeOf(from: INode, to: INode): Vector {
-  return V.scale(
-    V.subtract(to.place, from.place),
+function slopeOf(from: INode, to: INode): IAutoMovieVector3 {
+  return AutoMovieGeometryVector3.scale(
+    AutoMovieGeometryVector3.subtract(to.place, from.place),
     1 / (to.second - from.second),
   );
 }
@@ -281,14 +281,14 @@ function slopeOf(from: INode, to: INode): Vector {
  *
  * @param upright Whether the rate and the way are those of a height.
  */
-function runsBeyond(rate: Vector, from: INode, to: INode, upright: boolean): boolean {
-  if (V.length(rate) === 0) return false;
-  const slope: Vector = slopeOf(from, to);
-  const square: number = V.dot(slope, slope);
+function runsBeyond(rate: IAutoMovieVector3, from: INode, to: INode, upright: boolean): boolean {
+  if (AutoMovieGeometryVector3.length(rate) === 0) return false;
+  const slope: IAutoMovieVector3 = slopeOf(from, to);
+  const square: number = AutoMovieGeometryVector3.dot(slope, slope);
   if (square === 0) return true;
-  const along: number = V.dot(rate, slope) / square;
-  const aside: Vector = V.addScaled(rate, slope, -along);
-  return along < (upright ? -1 : 0) || along > MONOTONE || V.dot(aside, aside) > square;
+  const along: number = AutoMovieGeometryVector3.dot(rate, slope) / square;
+  const aside: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(rate, slope, -along);
+  return along < (upright ? -1 : 0) || along > MONOTONE || AutoMovieGeometryVector3.dot(aside, aside) > square;
 }
 
 /**

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelRig } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMotorcycle as Motorcycle } from "../../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
+import type { AutoMovieArchetypeMotorcycle } from "../../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartLight } from "../mechanism/IPartLight";
@@ -24,7 +24,7 @@ import { vehicleLamps } from "./vehicleLamps";
  * @param frontOn Member carrying the front lamp cluster (`"steering"` or `"body"`).
  */
 export function motorcycleLamps(
-  lamps: Motorcycle.ILamps,
+  lamps: AutoMovieArchetypeMotorcycle.ILamps,
   front: PartPoint,
   rear: PartPoint,
   frontOn: "body" | "steering",

@@ -33,7 +33,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import type { fingerBends } from "./fingerBends";
 import { goesWay } from "./goesWay";
@@ -103,7 +103,7 @@ function twoWheeled(name: string, { machine, site = "seat", seat, feet, grip, cr
       ...(crank === undefined ? [] : [AutoMovieMotionPosture.play({
         id: "pedals", location: here(), from: at("rides/contact"), body: "machine", pace: { type: "eased" }, keys: [{ when: 0, values: [{ of: "crank", value: 0 }] }, { when: lasts, values: [{ of: "crank", value: crank }] }],
       })]),
-      seen.moved(onPart("a"), "rides/contact", "rides/end", { least: 5.5 }, AXES.ahead),
+      bodySeen.moved(onPart("a"), "rides/contact", "rides/end", { least: 5.5 }, AXES.ahead),
     ],
   });
 }
@@ -136,7 +136,7 @@ function mounted(): IStagedCase {
         passes: { behind: { out: 0.35, up: 0.2, ahead: -0.6 }, over: { out: -0.3, up: 0.2, ahead: -0.5 } }, clears: 0.1, mount: "machine", seatHold: SEAT_HOLD,
         times: { holds: 0.39 * 2.8, behind: 0.26 * 0.61 * 2.8, over: 0.2 * 0.61 * 2.8, planted: 0.26 * 0.61 * 2.8, seated: 0.28 * 0.61 * 2.8 },
       }),
-      seen.moved("rightSole", "mounts/holds", "mounts/planted", { most: limbs.leg(-0.431) }, AXES.left),
+      bodySeen.moved("rightSole", "mounts/holds", "mounts/planted", { most: limbs.leg(-0.431) }, AXES.left),
     ],
   });
 }
@@ -156,7 +156,7 @@ function horsed(): readonly IStagedCase[] {
   return [
     companyCase("riding-mount-horse", {
       seconds: 4.6, persons: [], things: (person) => [stands(), besideSeat(person, seat, 0.65, 0.05)],
-      does: () => [...closes(), AutoMovieMotionMount.mount({ ...astride, id: "mounts", from: STAGE_START, times: mountTimes }), seen.moved(onPart("a"), "mounts/holds", "mounts/rises", { least: limbs.leg(0.323) }, AXES.up), seen.moved(onPart("a"), "mounts/rises", "mounts/seated", { most: limbs.leg(-0.108) }, AXES.left)],
+      does: () => [...closes(), AutoMovieMotionMount.mount({ ...astride, id: "mounts", from: STAGE_START, times: mountTimes }), bodySeen.moved(onPart("a"), "mounts/holds", "mounts/rises", { least: limbs.leg(0.323) }, AXES.up), bodySeen.moved(onPart("a"), "mounts/rises", "mounts/seated", { most: limbs.leg(-0.108) }, AXES.left)],
     }),
     companyCase("riding-dismount-horse", {
       seconds: 5, persons: [], things: (person) => [stands(), placeOnSeat({ person, seat, back: 0.22, sole: 0.68, values: ASTRIDE })],
@@ -167,7 +167,7 @@ function horsed(): readonly IStagedCase[] {
           ...astride, id: "dismounts", from: at("holds on/end"), onto: ["ground"], footHold: FOOT_HOLD, times: dismountTimes,
           landing: { out: 0.42, otherAhead: -0.12, sideAhead: 0.12, hipsAhead: 0 },
         }),
-        seen.moved(onPart("a"), "dismounts/begin", "dismounts/stands", { most: limbs.leg(-0.431) }, AXES.up),
+        bodySeen.moved(onPart("a"), "dismounts/begin", "dismounts/stands", { most: limbs.leg(-0.431) }, AXES.up),
       ],
     }),
   ];
@@ -272,7 +272,7 @@ function towed(): IStagedCase {
       })),
       propAct.keeps("the bar is before the chest", STAGE_START, propAct.comes(bar, onPart("a", "chest"), 0.8, { x: SLACK, y: bounded(0.2), z: { type: "bounded", least: 0.3, most: 0.55 }, ...OPEN_TURNS })),
       propAct.joins("rope is fast", STAGE_START, { a: onPart("rope", "car"), b: hitch, hold: propAct.ANYHOW }, null), propAct.joins("rope has the bar", STAGE_START, { a: onPart("rope", "bar"), b: onPart("bar"), hold: propAct.ANYHOW }, null),
-      seen.moved(onPart("a"), STAGE_START.id, at(STAGE_START.id, seconds), { least: 5.5 }, AXES.ahead),
+      bodySeen.moved(onPart("a"), STAGE_START.id, at(STAGE_START.id, seconds), { least: 5.5 }, AXES.ahead),
     ],
   });
 }

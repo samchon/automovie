@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
 import { forwarded } from "./forwarded";
 
 /**
@@ -13,9 +13,9 @@ export function passedOn(
   part: IAutoMoviePartAssembly,
   options: Omit<IAutoMoviePartUse, "part">,
 ): IAutoMoviePartAssembly {
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "drawn",
-    uses: { drawn: A.use(part, options) },
+    uses: { drawn: AutoMovieArchetypePart.use(part, options) },
     joins: {},
     ...forwarded("drawn", part),
   });

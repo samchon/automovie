@@ -9,10 +9,10 @@ import type {
 
 import type { IMovement } from "../internal/leg-solving/IMovement";
 import type { ITimed } from "../internal/leg-solving/ITimed";
-import type { ILooseCourse as LooseCourse } from "../internal/loose-running/ILooseCourse";
-import type { ILooseLeg as LooseLeg } from "../internal/loose-running/ILooseLeg";
-import type { ILooseRequest as LooseRequest } from "../internal/loose-running/ILooseRequest";
-import type { ILooseRun as LooseRun } from "../internal/loose-running/ILooseRun";
+import type * as iLooseCourse from "../internal/loose-running/ILooseCourse";
+import type * as iLooseLeg from "../internal/loose-running/ILooseLeg";
+import type * as iLooseRequest from "../internal/loose-running/ILooseRequest";
+import type * as iLooseRun from "../internal/loose-running/ILooseRun";
 import { moverOfLoose } from "../internal/loose-running/moverOfLoose";
 import { stiffLoose } from "../internal/loose-running/stiffLoose";
 import { stopLoose } from "../internal/loose-running/stopLoose";
@@ -21,20 +21,20 @@ import type { AutoMovieKinematicsMotionWriting } from "./AutoMovieKinematicsMoti
 /** End the runs of loose things at a second, and hold still what is not run. */
 export namespace AutoMovieKinematicsLooseStopping {
   /** How loose things that are run together have moved in one leg and behind it. */
-  export type ILooseCourse = LooseCourse;
+  export type ILooseCourse = iLooseCourse.ILooseCourse;
 
   /** The runs of one request of loose things in one leg. */
-  export type ILooseLeg = LooseLeg;
+  export type ILooseLeg = iLooseLeg.ILooseLeg;
 
   /** Loose things that are run together, with what they wait for and what waits for them. */
-  export type ILooseRequest = LooseRequest;
+  export type ILooseRequest = iLooseRequest.ILooseRequest;
 
   /**
    * The movement of one request of loose things from one second to a later one.
    *
    * Numbers of statements and bodies are those of the reading that it was run with.
    */
-  export type ILooseRun = LooseRun;
+  export type ILooseRun = iLooseRun.ILooseRun;
 
   /**
    * Let everything that moves by itself have a run that ends at a second.
@@ -76,13 +76,15 @@ export namespace AutoMovieKinematicsLooseStopping {
    * Tell what moves a part: a simulation, the lag behind what carries it, or, for loose joints, the pose of its body.
    *
    * It is decided by what the author asks and states about a loose part, and by nothing of the
-   * movement. So the part is moved in one way through all of its life. A whole body is always
+   * movement. A part counts as simulated if it is simulated at any second of its life.
+   * A sheet can follow by its lag until a fitted support begins or a statement requires forces.
+   * A whole body is always
    * simulated here, and so are joints that a change releases.
    */
   export function moverOf(
     timed: Pick<ITimed, "staging" | "schedule">,
     part: AutoMoviePhysicsLooseSimulation.IPart,
   ): AutoMoviePhysicsLooseFollowing.IChosen["by"] {
-    return moverOfLoose(timed, part);
+    return moverOfLoose(timed, part).by;
   }
 }

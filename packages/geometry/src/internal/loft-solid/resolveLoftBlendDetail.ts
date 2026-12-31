@@ -17,6 +17,6 @@ export function resolveLoftBlendDetail(
   detail: number | undefined,
   cell: number,
 ): number {
-  if (detail === undefined || !(detail < cell)) return cell;
+  if (detail === undefined || detail >= cell) return cell;
   return Math.max(detail, MIN_BLEND_CELL_SHARE * cell);
 }

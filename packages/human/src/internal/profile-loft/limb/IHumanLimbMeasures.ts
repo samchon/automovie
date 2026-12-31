@@ -11,5 +11,12 @@ export interface IHumanLimbMeasures {
   /** Breadth and depth of the chest over the breasts, where the person states both. */
   readonly chest?: readonly [breadth: number, depth: number];
   /** Distance of the bust points and the tape over them. A chest without breasts has none. */
-  readonly breast?: { readonly width: number; readonly girth: number };
+  readonly breast?: {
+    readonly width: number;
+    readonly girth: number;
+    readonly baseWidth?: number;
+    readonly projection?: number;
+    readonly fullness?: number;
+    readonly sag?: number;
+  };
 }

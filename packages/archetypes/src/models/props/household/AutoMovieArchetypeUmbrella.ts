@@ -14,7 +14,7 @@ import { UMBRELLA_UNITS } from "../../../internal/handheld-accessories/UMBRELLA_
 import { createUmbrellaArchetype } from "../../../internal/handheld-accessories/createUmbrellaArchetype";
 import { declareUmbrellaPart } from "../../../internal/household-parts/declareUmbrellaPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeUmbrellaRunner } from "./AutoMovieArchetypeUmbrellaRunner";
 
 /** Declares a stick umbrella, open or closed. */
@@ -110,7 +110,7 @@ export namespace AutoMovieArchetypeUmbrella {
    * length, canopy and mass, its build and the authored grip diameter.
    */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, Detail.IOptions {
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
 

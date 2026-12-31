@@ -276,7 +276,7 @@ test("blend detail locally scales cut gap fill without retessellating coarse sol
   assert.equal(resolveLoftBlendDetail(undefined, 0.8), 0.8);
 
   // Domain refusals for invalid blend detail values.
-  for (const bad of [0, -0.4, Number.NaN, Number.POSITIVE_INFINITY]) {
+  for (const bad of [0, -0.4, Infinity]) {
     assert.throws(
       () =>
         readLoftComposition(

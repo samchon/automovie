@@ -5,16 +5,16 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeSqueezeTube as SqueezeTube } from "./AutoMovieArchetypeSqueezeTube";
+import { AutoMovieArchetypeSqueezeTube } from "./AutoMovieArchetypeSqueezeTube";
 
 test("keeps the measured indentation law on the barrel alone", () => {
   const squeeze = {
     type: "squeeze", area: 0.0002, greatest: 0.009, source: "indentation test",
     readings: [{ load: 2, depth: 0.001 }, { load: 5, depth: 0.004 }],
   } as const;
-  assertObjectPart(SqueezeTube.part({ squeeze }), { kg: 0.068, foot: -0.0125, tolerance: 2e-4 });
+  assertObjectPart(AutoMovieArchetypeSqueezeTube.part({ squeeze }), { kg: 0.068, foot: -0.0125, tolerance: 2e-4 });
   for (const law of [squeeze, undefined]) {
-    const part = SqueezeTube.part({ squeeze: law });
+    const part = AutoMovieArchetypeSqueezeTube.part({ squeeze: law });
     const result = AutoMovieGeometryModel.assemblePart({ id: "tube", root: { part } });
     assert.ok(result.success, JSON.stringify(result.success ? null : result.errors));
     assert.deepEqual(Object.values(result.value.model.yields), law === undefined ? [] : [law]);
@@ -25,13 +25,13 @@ test("keeps the measured indentation law on the barrel alone", () => {
 
 test("turns a tube's cap on its nozzle through two turns", () => {
   // The axis of the 25 mm barrel lies on the origin.
-  assertObjectPart(SqueezeTube.part({ length: 0.12, kg: 0.05 }), {
+  assertObjectPart(AutoMovieArchetypeSqueezeTube.part({ length: 0.12, kg: 0.05 }), {
     kg: 0.05,
     size: [0.025, 0.025, 0.12],
     foot: -0.0125,
     tolerance: 2e-4,
   });
-  readObjects({ tube: SqueezeTube.part({ length: 0.12 }) }, ({ site }) => {
+  readObjects({ tube: AutoMovieArchetypeSqueezeTube.part({ length: 0.12 }) }, ({ site }) => {
     const quarter = site("tube", "capGrip", { cap: 90 });
     const shut = site("tube", "capGrip");
     assertTriple(shut.at, quarter.at, "middle of the cap");
@@ -46,9 +46,9 @@ test("turns a tube's cap on its nozzle through two turns", () => {
 test("takes the diameter of each maker's tube", () =>
   readObjects(
     {
-      alltub19: SqueezeTube.part({ model: "alltub19" }),
-      alltub25: SqueezeTube.part(),
-      alltub40: SqueezeTube.part({ model: "alltub40" }),
+      alltub19: AutoMovieArchetypeSqueezeTube.part({ model: "alltub19" }),
+      alltub25: AutoMovieArchetypeSqueezeTube.part(),
+      alltub40: AutoMovieArchetypeSqueezeTube.part({ model: "alltub40" }),
     },
     ({ extent }) => {
       for (const millimetres of [19, 25, 40]) {

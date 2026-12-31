@@ -8,10 +8,10 @@ import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeWoodenDummy as WoodenDummy } from "./AutoMovieArchetypeWoodenDummy";
+import { AutoMovieArchetypeWoodenDummy } from "./AutoMovieArchetypeWoodenDummy";
 
 test("carries mirrored arms above the sized slatted frame and knee", () => {
-  const part = WoodenDummy.part({
+  const part = AutoMovieArchetypeWoodenDummy.part({
     diameter: 0.2, height: 1.4, shoulder: 1.4, upperDrop: 0.28, lowerDrop: 0.42,
     below: 0.09, armRadius: 0.028, legRadius: 0.044, tip: 0.14, arm: 0.35, play: 6,
     mount: { span: 1.6, upper: 1.5, lower: 0.8, slat: 0.08, slatDepth: 0.035, post: 0.12 },

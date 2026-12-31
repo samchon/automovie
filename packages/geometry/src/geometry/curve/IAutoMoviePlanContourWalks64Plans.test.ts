@@ -170,4 +170,63 @@ describe("IAutoMoviePlanContourWalks64Plans", (): void => {
       assert.deepEqual(restored.first, base.first);
     }
   });
+
+  test("one walk through three rings keeps the area of a pierced plate and of separate islands", (): void => {
+    const arrangements: readonly { area: number; rings: readonly (readonly [number, number])[][] }[] = [
+      // An L of area 80 with a triangular hole of area 2 and a square one of area 4, both turning the other way.
+      {
+        area: 74,
+        rings: [
+          [[0, 0], [12, 0], [12, 4], [4, 4], [4, 12], [0, 12]],
+          [[8, 1], [10, 3], [10, 1]],
+          [[1, 8], [1, 10], [3, 10], [3, 8]],
+        ],
+      },
+      // A triangle of area 8, a square of area 4 and a pentagon of area 12, all turning alike.
+      {
+        area: 24,
+        rings: [
+          [[0, 0], [4, 0], [0, 4]],
+          [[6, 1], [8, 1], [8, 3], [6, 3]],
+          [[12, 0], [16, 0], [16, 2], [14, 4], [12, 2]],
+        ],
+      },
+    ];
+    for (const { area, rings: outlines } of arrangements) {
+      const owners: Map<AutoMovieVector3Tuple, ITestRing> = new Map();
+      const identities: Map<AutoMovieVector3Tuple, string> = new Map();
+      const rings: ITestRing[] = outlines.map((outline, r) => {
+        const ring: ITestRing = { id: `r${r}`, points: outline.map(([x, z]) => [x, 0, z]) };
+        ring.points.forEach((p, k) => {
+          owners.set(p, ring);
+          identities.set(p, `r${r}:${k}`);
+        });
+        return ring;
+      });
+      const plans = AutoMovieGeometryCurve.planContourWalks64<ITestRing>(
+        (p) => owners.get(p),
+        (p) => identities.get(p),
+        (p, a) => {
+          const ring = owners.get(a)!;
+          ring.points.splice(ring.points.indexOf(a) + 1, 0, p);
+          owners.set(p, ring);
+          identities.set(p, `cut${identities.size}`);
+        },
+      );
+      plans.prepare(rings, [0, 1, 2]);
+      const walk = plans.resolve(rings, [0, 1, 2]);
+
+      // Both sides of a slit cancel, so the signed areas of the rings add. All coordinates are whole.
+      let doubled: number = 0;
+      walk.forEach(([x, , z], i) => {
+        const next = walk[(i + 1) % walk.length]!;
+        doubled += x * next[2] - next[0] * z;
+      });
+      assert.equal(doubled, 2 * area);
+      // The walk passes every ring point once, and each of its two slits repeats the point at either end.
+      const points = rings.flatMap((ring) => ring.points);
+      assert.equal(walk.length, points.length + 4);
+      for (const p of points) assert.ok(walk.includes(p));
+    }
+  });
 });

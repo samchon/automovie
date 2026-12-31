@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRequest,
   IAutoMovieSequence,
   IAutoMovieSequenceClipKey,
   IAutoMovieSequenceDisplay,
@@ -37,6 +38,7 @@ export function layoutLayers(
   sources: ReadonlyMap<string, ISourceRange | null>,
   edit: Omit<IEdit, "layers">,
   ids: Set<string>,
+  debit?: IAutoMovieCompilerRequest["debit"],
 ): IFilmResult<ILayerSpan[], ILayerSpan[]> {
   const found: IFindings = { errors: [], warnings: [] };
   const spans: ILayerSpan[] = [];
@@ -66,6 +68,7 @@ export function layoutLayers(
     names.add(layer.id);
     let previous: IRatio | null = null;
     for (const [j, clip] of layer.clips.entries()) {
+      debit?.("operations");
       const segments: readonly (string | number)[] = ["layers", i, "clips", j];
       const { id, playbackRate, start: at } = clip;
       if (ids.has(id)) {
@@ -137,6 +140,7 @@ export function layoutLayers(
       const opening: number = displayTime(start);
       const closing: number = displayTime(end);
       if (opening >= closing) continue;
+      debit?.("occurrences");
       previous = end;
       const central: IAutoMovieSequenceDisplay.IRange = {
         start: displayTime(offset),

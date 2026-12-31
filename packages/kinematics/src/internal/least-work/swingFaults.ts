@@ -2,7 +2,7 @@ import {
   AutoMovieGeometryBernsteinAlgebra64,
   AutoMovieGeometryBernsteinSubdivision64,
   AutoMovieGeometryCubicPieceOperations,
-  AutoMovieGeometryExactPolynomialsOperations as Polynomial,
+  AutoMovieGeometryExactPolynomialsOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type { IAutoMovieRigRange } from "@automovie/interface";
@@ -76,16 +76,16 @@ export function swingFaults(
       controls,
       shortest,
     );
-    const absolute = Polynomial.projectCubicRoot({ start: from, end: to }, start);
-    const peak = Polynomial.projectCubicRoot({ start: at, end: at }, start);
+    const absolute = AutoMovieGeometryExactPolynomialsOperations.projectCubicRoot({ start: from, end: to }, start);
+    const peak = AutoMovieGeometryExactPolynomialsOperations.projectCubicRoot({ start: at, end: at }, start);
     let worst: number | null = null;
     let best = 1 + ROUNDING;
     // The summit may project outside this quadrant or onto a range
     // violation. Recheck both its neighbours and the inner endpoints.
     for (const second of new Set([
-      Polynomial.projectCubicRoot({ start: from, end: from }, start).end,
+      AutoMovieGeometryExactPolynomialsOperations.projectCubicRoot({ start: from, end: from }, start).end,
       peak.start, peak.end,
-      Polynomial.projectCubicRoot({ start: to, end: to }, start).start,
+      AutoMovieGeometryExactPolynomialsOperations.projectCubicRoot({ start: to, end: to }, start).start,
     ])) {
       const local = second - start;
       if (local < from || local > to) continue;
@@ -146,7 +146,7 @@ export function swingFaults(
       (level: number): number[] =>
         level === -Infinity || level === Infinity
           ? []
-          : Polynomial.encloseCubicLevel(one, seconds, level).interior.flatMap((root) => [root.start, root.end]),
+          : AutoMovieGeometryExactPolynomialsOperations.encloseCubicLevel(one, seconds, level).interior.flatMap((root) => [root.start, root.end]),
     );
   const cuts: readonly number[] = [
     0,
@@ -160,7 +160,7 @@ export function swingFaults(
     ];
     if (from === to && seconds > 0) continue;
     const middle: number = from + (to - from) / 2;
-    if (from < to && !(from < middle && middle < to)) {
+    if (from < to && (middle <= from || middle >= to)) {
       // There is no readable interior point to choose a quadrant. Each
       // half-angle gives a monotone square on its side of the origin.
       const upper: number = swings.reduce((total, curve, slot) => {
@@ -175,7 +175,7 @@ export function swingFaults(
         return total + Math.max(square(min), square(max));
       }, 0);
       if (upper > 1 + ROUNDING) {
-        const interval = Polynomial.projectCubicRoot({ start: from, end: to }, start);
+        const interval = AutoMovieGeometryExactPolynomialsOperations.projectCubicRoot({ start: from, end: to }, start);
         faults.push({
           interval, worst: null, weight: 0, remains: { value: 0, unit: "share" },
           cells: fillCells(interval, () => 0),

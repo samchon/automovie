@@ -27,6 +27,8 @@ import type {
 import type { IAutoMovieGeometryUnreadNames } from "../../model/IAutoMovieGeometryUnreadNames";
 import type { IAutoMovieGeometryUnreadNamesInput } from "../../model/IAutoMovieGeometryUnreadNamesInput";
 import { createRandom } from "../counter-random/createRandom";
+import { applyChoiceOverrides } from "../model-compiler/applyChoiceOverrides";
+import { deriveNumericSeed } from "../counter-random/deriveNumericSeed";
 import { deriveSeed } from "../counter-random/deriveSeed";
 import { familyFinding } from "../family/familyFinding";
 import { holdsChoice } from "../family/holdsChoice";
@@ -69,8 +71,8 @@ interface ISizeScope {
   readonly parent: ISizeScope | null;
   readonly own: Map<string, number>;
   readonly shadowed?: ReadonlySet<string>;
-  /** Records reads of names undeclared in any lexical scope (for registered reference inputs). */
-  readonly freeReads?: Set<string>;
+  /** Node of a name that a referenced model receives, made when the model first reads it. */
+  readonly input?: (name: string) => number;
 }
 
 interface ICoordNode {
@@ -99,8 +101,8 @@ interface IPartExports {
 }
 
 interface IRefAnalysis {
-  readonly rootInputNodes: ReadonlyMap<string, number>;
-  readonly freeReads: ReadonlySet<string>;
+  /** Nodes of the names that the model takes from its use, by name. */
+  readonly inputs: ReadonlyMap<string, number>;
   readonly exports: IPartExports;
 }
 
@@ -117,7 +119,8 @@ interface IJoinedEntry<T> {
  * resolved `"part-model"` references, counts limits, checks, outcomes, forms, courses, outputs,
  * laws, latches, shares and loops as consumers, ignores absent variants and unit-only dictionary
  * entries, exempts passive joints, and avoids duplicating follower-without-law errors already
- * emitted by `resolvePartCouplings`.
+ * emitted by `resolvePartCouplings`. A reference whose model is unknown counts as reading every
+ * name passed to it.
  */
 export function findUnreadNames(
   input: IAutoMovieGeometryUnreadNamesInput,
@@ -131,12 +134,21 @@ export function findUnreadNames(
   const coordNodes: ICoordNode[] = [];
   const candidates: IDeclaredCandidate[] = [];
   const warnings: Finding[] = [];
+  const toldConditions: Set<string> = new Set();
   const activeRefs: Set<string> = new Set();
   if (input.id !== "") activeRefs.add(input.id);
   const refMemo: Map<string, IRefAnalysis> = new Map();
+  const visitedRefs: Set<string> = new Set();
   const declarations = new Map<string, IAutoMoviePartUse | null>();
-  // A choice group is reusable only while no visited guard reads occurrence values.
-  let guardedReads = 0;
+  /**
+   * Guards, open axes and references into an enclosing model visited so far. A guard and an
+   * open axis read the values of one occurrence, an open axis its seed too, and such a
+   * reference depends on what encloses it, so an analysis that met one belongs to that
+   * occurrence alone.
+   */
+  let occurrenceReads = 0;
+  /** Whether one declaration was visited more than once, so that its places repeat. */
+  let revisited = false;
 
   const rootScope: ISizeScope | null = createRootGivenScope(input.values);
   const rootExports: IPartExports = visitUse({
@@ -145,7 +157,8 @@ export function findUnreadNames(
     at: ["root"],
     sizeScope: rootScope,
     choices: {},
-    seed: () => input.seed,
+    seed: () => undefined,
+    givenSeed: () => input.seed,
     givenValues: input.values,
     givenChoices: input.choices,
   });
@@ -161,22 +174,34 @@ export function findUnreadNames(
   propagateCoordReach(coordNodes);
 
   const items: IAutoMovieGeometryUnreadNames.IItem[] = [];
-  // Copies may select different bodies for the same declaration. Its size is
-  // read if any active copy reads it. Copy overrides have their own paths.
-  const usedPaths = new Set<string>();
-  if (guardedReads > 0)
-    for (const node of sizeNodes)
-      if (node.consumed && node.reportable) usedPaths.add(JSON.stringify(node.segments));
+  // Occurrences may select different bodies for the same declaration. A name is
+  // read if any of them reads it, and is told once. Copy overrides have their own paths.
+  const settledPaths = new Set<string>();
+  if (revisited)
+    for (const candidate of candidates) {
+      if (candidate.kind === "size") {
+        const node: ISizeNode = sizeNodes[candidate.nodeId]!;
+        if (node.consumed) settledPaths.add(JSON.stringify(node.segments));
+        continue;
+      }
+      const node: ICoordNode = coordNodes[candidate.nodeId]!;
+      if (candidate.kind === "joint") {
+        if (node.reached) settledPaths.add(JSON.stringify(node.segments));
+      } else if (node.hasConsumer)
+        settledPaths.add(JSON.stringify(node.publishedControl!.segments));
+    }
+  const settles = (segments: Path): boolean => {
+    if (!revisited) return false;
+    const path: string = JSON.stringify(segments);
+    if (settledPaths.has(path)) return true;
+    settledPaths.add(path);
+    return false;
+  };
   const reportedCoords: Set<number> = new Set();
   for (const candidate of candidates) {
     if (candidate.kind === "size") {
       const node: ISizeNode = sizeNodes[candidate.nodeId]!;
-      if (!node.reportable || node.consumed) continue;
-      if (guardedReads > 0) {
-        const path = JSON.stringify(node.segments);
-        if (usedPaths.has(path)) continue;
-        usedPaths.add(path);
-      }
+      if (!node.reportable || node.consumed || settles(node.segments)) continue;
       items.push({ kind: "size", name: node.name, segments: node.segments });
       warnings.push(
         unreadWarning(
@@ -194,6 +219,7 @@ export function findUnreadNames(
       if (node.publishedControl === undefined || node.hasConsumer) continue;
       reportedCoords.add(candidate.nodeId);
       const { name, segments } = node.publishedControl;
+      if (settles(segments)) continue;
       items.push({ kind: "control", name, segments });
       warnings.push(
         unreadWarning(
@@ -211,7 +237,8 @@ export function findUnreadNames(
       node.kind !== "joint" ||
       node.reached ||
       node.drive === "passive" ||
-      node.drive === "follower"
+      node.drive === "follower" ||
+      settles(node.segments)
     )
       continue;
     reportedCoords.add(candidate.nodeId);
@@ -292,18 +319,8 @@ export function findUnreadNames(
   }
 
   function markSizeRead(scope: ISizeScope | null, name: string): void {
-    for (let cur: ISizeScope | null = scope; cur !== null; cur = cur.parent) {
-      if (cur.shadowed?.has(name)) return;
-      const hit: number | undefined = cur.own.get(name);
-      if (hit !== undefined) {
-        sizeNodes[hit]!.consumed = true;
-        return;
-      }
-      if (cur.freeReads !== undefined) {
-        cur.freeReads.add(name);
-        return;
-      }
-    }
+    const id: number | undefined = resolveSizeId(scope, name);
+    if (id !== undefined) sizeNodes[id]!.consumed = true;
   }
 
   function resolveSizeId(scope: ISizeScope | null, name: string): number | undefined {
@@ -311,6 +328,7 @@ export function findUnreadNames(
       if (cur.shadowed?.has(name)) return undefined;
       const hit: number | undefined = cur.own.get(name);
       if (hit !== undefined) return hit;
+      if (cur.input !== undefined) return cur.input(name);
     }
     return undefined;
   }
@@ -323,7 +341,7 @@ export function findUnreadNames(
   function enabled(expression: IAutoMoviePartUse["enabled"], scope: ISizeScope): boolean {
     if (expression === undefined) return true;
     if (typeof expression === "number") return expression === 1;
-    ++guardedReads;
+    ++occurrenceReads;
     readPayload(expression, scope);
     const quantities = scope.quantities?.();
     if (!quantities) return true;
@@ -360,10 +378,12 @@ export function findUnreadNames(
   ): boolean {
     if (when === undefined) return true;
     return holdsChoice(choices, when, (fault) => {
-      warnings.push({
-        ...fault.finding("model.unread", place),
-        severity: "warning",
-      });
+      const finding = fault.finding("model.unread", place);
+      // A declaration can be visited more than once, and its place says all of the fault.
+      const key: string = JSON.stringify(finding.segments);
+      if (toldConditions.has(key)) return;
+      toldConditions.add(key);
+      warnings.push({ ...finding, severity: "warning" });
     });
   }
 
@@ -373,17 +393,22 @@ export function findUnreadNames(
     readonly at: Path;
     readonly sizeScope: ISizeScope | null;
     readonly choices: Readonly<Record<string, string>>;
+    /** Seed of the occurrence around this one, from which an unseeded use derives its own. */
     readonly seed: () => number | undefined;
+    /** Seed that this occurrence is given. It precedes every stated one and is used as it is. */
+    readonly givenSeed?: () => number | undefined;
     readonly givenValues?: Readonly<Record<string, number>>;
+    /** The names a reference receives that its model declares or hands on, bound ones included. */
+    readonly givenNames?: ReadonlySet<string>;
     readonly passed?: () => IQuantities;
     readonly givenChoices?: Readonly<Record<string, string>>;
     readonly copy?: { readonly value: IAutoMoviePartCopy; readonly at: Path };
-    readonly freeReadsCollector?: Set<string>;
-    readonly rootInputOut?: Map<string, number>;
+    /** Node of a name that this root of a referenced model receives. */
+    readonly input?: (name: string) => number;
     readonly ownNodesOut?: Map<string, number>;
   }): IPartExports {
     const {
-      use,
+      use: original,
       path,
       at,
       sizeScope,
@@ -392,20 +417,22 @@ export function findUnreadNames(
       givenValues,
       givenChoices,
       copy,
-      freeReadsCollector,
-      rootInputOut,
+      input: received,
       ownNodesOut,
     } = occurrence;
 
-    const ownSeed: number | undefined =
-      copy?.value.seed ?? use.seed ?? use.draw?.seed;
+    const use: IAutoMoviePartUse = !original.draw && original.part.type === "assembly" && original.part.draw
+      ? { ...original, draw: original.part.draw } : original;
+    const ownSeed = (): number | undefined =>
+      occurrence.givenSeed?.() ?? copy?.value.seed ?? use.seed ?? use.draw?.seed;
     let derivedSeed: number | undefined;
     const seed = (): number | undefined => {
-      if (ownSeed !== undefined || derivedSeed !== undefined)
-        return ownSeed ?? derivedSeed;
+      const own: number | undefined = ownSeed();
+      if (own !== undefined || derivedSeed !== undefined)
+        return own ?? derivedSeed;
       const outer: number | undefined = aroundSeed();
       if (outer !== undefined)
-        derivedSeed = deriveNumericSeedInternal(outer, ...path);
+        derivedSeed = deriveNumericSeed(outer, ...path);
       return derivedSeed;
     };
 
@@ -419,23 +446,31 @@ export function findUnreadNames(
     const isRef: boolean = use.part.type === "reference";
     const selection = use.draw?.clauses?.length ? selectModelClauses(use.draw) : undefined;
     const selectedDraw = selection?.draw ?? use.draw;
-    let resolved: IQuantities | undefined;
-    function quantities(): IQuantities {
-      if (resolved) return resolved;
-      const outer = sizeScope?.quantities?.();
-      const passed = occurrence.passed?.();
-      const fixed = { ...statedValues, ...passed?.values };
+    let fixedByOccurrence: Readonly<Record<string, number>> | undefined;
+    /** The sizes that hold before the draw: stated, passed and bound ones. */
+    function fixedValues(): Readonly<Record<string, number>> {
+      if (fixedByOccurrence) return fixedByOccurrence;
+      const passedValues = occurrence.passed?.().values;
+      const fixed = { ...statedValues, ...passedValues };
+      const outer = use.bindings && sizeScope?.quantities?.();
       if (outer && use.bindings)
         for (const [name, expression] of Object.entries(use.bindings)) {
           if (use.values?.[name] !== undefined || copy?.value.values?.[name] !== undefined ||
-              givenValues?.[name] !== undefined) continue;
+              givenValues?.[name] !== undefined || passedValues?.[name] !== undefined) continue;
           try {
             fixed[name] = evaluatePartExpression(expression, outer.values, outer.units, use.draw?.units[name]);
           } catch (error) {
             if (!(error instanceof RangeError)) throw error;
           }
         }
-      const enclosing = isRef ? undefined : outer;
+      return (fixedByOccurrence = fixed);
+    }
+    let resolved: IQuantities | undefined;
+    function quantities(): IQuantities {
+      if (resolved) return resolved;
+      const passed = occurrence.passed?.();
+      const fixed = fixedValues();
+      const enclosing = isRef ? undefined : sizeScope?.quantities?.();
       const values: Record<string, number> = { ...enclosing?.values, ...fixed };
       const draw = use.draw;
       if (draw) {
@@ -454,11 +489,8 @@ export function findUnreadNames(
     }
     const localScope: ISizeScope = {
       quantities,
-      parent: isRef ? null : sizeScope,
+      parent: sizeScope,
       own: ownMap,
-      ...(freeReadsCollector !== undefined
-        ? { freeReads: freeReadsCollector }
-        : {}),
     };
 
     // Collect explicit values stated on the use/copy/given for draw option eligibility and active-size detection.
@@ -480,6 +512,8 @@ export function findUnreadNames(
     if (copy !== undefined) recordStated(copy.value.values, [...copy.at, "values"]);
     recordStated(givenValues, null);
 
+    /** Declared sizes that nothing here gives a value. The draw leaves them out. */
+    const unsupplied: Set<string> = new Set();
     // Resolve active draw choices and active declared dimensions before discarding draw metadata.
     let activeChoices: Readonly<Record<string, string>> = aroundChoices;
     if (selectedDraw !== undefined) {
@@ -495,12 +529,15 @@ export function findUnreadNames(
           Object.keys(explicitChoices).length > 0
             ? applyChoiceOverrides(draw.choices, explicitChoices)
             : draw.choices;
-        const effectiveSeed: number | undefined = seed();
+        // Only an open axis reads the seed and the sizes of this occurrence.
+        const open: boolean = hasOpenAxis(mergedChoices);
+        if (open) ++occurrenceReads;
+        const effectiveSeed: number | undefined = open ? seed() : undefined;
         const choiceDraw: IAutoMovieModelDraw = {
           ...draw,
           choices: mergedChoices,
           ...(effectiveSeed !== undefined ? { seed: effectiveSeed } : {}),
-          fixed: statedValues,
+          fixed: open ? fixedValues() : statedValues,
         };
         const choiceErrors: Finding[] = [];
         const unavailable: Set<string> = new Set();
@@ -525,12 +562,16 @@ export function findUnreadNames(
       const activeLimits: Map<string, DrawLimit> = new Map();
       const activeLaws: Map<string, DrawLaw> = new Map();
       const optionDeclaredPath: Map<string, Path> = new Map();
+      const optionValues: Set<string> = new Set();
       for (const [k, lim] of Object.entries(draw.limits ?? {}))
         if (lim !== undefined) activeLimits.set(k, lim);
       for (const [k, law] of Object.entries(draw.laws ?? {}))
         if (law !== undefined) activeLaws.set(k, law);
       for (const { axis, name: optName, option } of selectedOptions) {
         const optPath: Path = [...at, "draw", "choices", axis, "options", optName];
+        for (const group of [option.fixed, option.figures, option.bands])
+          for (const [k, v] of Object.entries(group ?? {}))
+            if (v !== undefined) optionValues.add(k);
         for (const [k, v] of Object.entries(option.fixed ?? {})) {
           if (v !== undefined && !optionDeclaredPath.has(k))
             optionDeclaredPath.set(k, [...optPath, "fixed", k]);
@@ -563,6 +604,18 @@ export function findUnreadNames(
       // entries present solely in a shared `draw.units` table for other variants are excluded.
       const activeDims: Set<string> = new Set();
       for (const dim of Object.keys(draw.units)) {
+        // A limit bounds a value and gives none, and a row about a size without one is left out.
+        if (
+          Object.hasOwn(statedValues, dim) ||
+          occurrence.givenNames?.has(dim) ||
+          activeLaws.has(dim) ||
+          draw.bands?.[dim] !== undefined ||
+          optionValues.has(dim) ||
+          Object.hasOwn(draw.wearer ?? {}, dim) ||
+          Object.hasOwn(use.bindings ?? {}, dim)
+        )
+          activeDims.add(dim);
+        else unsupplied.add(dim);
         const declPath: Path | undefined = activeDrawDimensionPath(
           draw,
           dim,
@@ -573,26 +626,20 @@ export function findUnreadNames(
           givenValues,
         );
         if (declPath === undefined) {
-          // For referenced models, track non-reportable input slots so later occurrences
-          // supplying this unit key can still link into the referenced model's laws and reads.
-          if (rootInputOut !== undefined) {
-            const inputId: number = addSizeNode(dim, [...at, "draw", "units", dim], false);
-            ownMap.set(dim, inputId);
-            rootInputOut.set(dim, inputId);
-          }
+          // A referenced model takes this size from its use, so its laws and reads link to that.
+          if (received !== undefined) ownMap.set(dim, received(dim));
           continue;
         }
-        activeDims.add(dim);
+        // Uses share an analysis by the names they hand on, whether stated or bound.
+        const given: boolean = occurrence.givenNames?.has(dim) ??
+          (givenValues !== undefined && Object.hasOwn(givenValues, dim));
         const reportable: boolean =
-          givenValues === undefined ||
-          !Object.hasOwn(givenValues, dim) ||
-          hasLocalDrawDeclaration(draw, dim, optionDeclaredPath);
+          !given || hasLocalDrawDeclaration(draw, dim, optionDeclaredPath);
         const path: Path = selection && declPath[at.length] === "draw"
           ? [...at, "draw", ...selection.source(declPath.slice(at.length + 1))]
           : declPath;
         const id: number = addSizeNode(dim, path, reportable);
         ownMap.set(dim, id);
-        if (rootInputOut !== undefined) rootInputOut.set(dim, id);
       }
 
       // Limits count as consumers (both the bounded dimension and any named bound dimension).
@@ -643,7 +690,6 @@ export function findUnreadNames(
         collectExpressionDims(expr, (depDim) => {
           const depId: number | undefined = resolveSizeId(sizeScope, depDim);
           if (depId !== undefined) targetNode.deps.push(depId);
-          else markSizeRead(sizeScope, depDim);
         });
       }
     }
@@ -666,16 +712,29 @@ export function findUnreadNames(
       }
     }
 
+    if (received !== undefined) {
+      // A received size replaces the one that the root states, however the root states it.
+      for (const [name, nodeId] of ownMap) {
+        const inputId: number = received(name);
+        if (inputId !== nodeId) sizeNodes[nodeId]!.deps.push(inputId);
+      }
+      // A reference at the root of a model hands on every name that the model receives.
+      if (isRef)
+        for (const name of occurrence.givenNames ?? [])
+          if (!ownMap.has(name)) ownMap.set(name, received(name));
+    }
+
     if (ownNodesOut !== undefined) {
       for (const [name, nodeId] of ownMap) ownNodesOut.set(name, nodeId);
     }
 
-    // Use-level payload reads: `share`, `slot.demand.maxSize`, `course` (except nested part).
-    if (use.share !== undefined) readPayload(use.share, localScope);
+    // The assembly around the use reads its share and course with its own sizes. The greatest
+    // size of the slot reads those of the use first.
+    if (use.share !== undefined) readPayload(use.share, sizeScope);
     if (use.slot?.demand?.maxSize !== undefined)
       readPayload(use.slot.demand.maxSize, localScope);
     if (copy === undefined && use.course !== undefined)
-      readPayload(use.course, localScope);
+      readPayload(use.course, sizeScope);
 
     // Build effective inner scope (shadowing `course.ordinal` when present).
     const ordinal: string | undefined =
@@ -690,10 +749,15 @@ export function findUnreadNames(
       return visitReference({
         refId: part.id,
         at,
-        bridgeOwn: ownMap,
+        // Binding hands on the sizes that have a value.
+        bridgeOwn: unsupplied.size === 0
+          ? ownMap
+          : new Map([...ownMap].filter(([name]) => !unsupplied.has(name))),
         passed: quantities,
         givenValues: statedValues,
-        givenChoices: explicitChoices,
+        givenChoices: use.draw ? activeChoices : explicitChoices,
+        replacesDraw: use.draw !== undefined,
+        ownSeed,
         seed,
       });
     }
@@ -711,66 +775,90 @@ export function findUnreadNames(
   function visitReference(params: {
     readonly refId: string;
     readonly at: Path;
+    readonly replacesDraw: boolean;
     readonly bridgeOwn: ReadonlyMap<string, number>;
     readonly passed: () => IQuantities;
     readonly givenValues: Readonly<Record<string, number>>;
     readonly givenChoices: Readonly<Record<string, string>>;
+    /** Seed that the occurrence states or is given, without a derived one. */
+    readonly ownSeed: () => number | undefined;
     readonly seed: () => number | undefined;
   }): IPartExports {
-    const { refId, bridgeOwn, givenValues, givenChoices, seed } = params;
-    if (refId === "" || input.resolve === undefined)
-      return EMPTY_EXPORTS;
+    const { refId, bridgeOwn, givenValues, givenChoices, ownSeed, seed } = params;
     let target = declarations.get(refId);
     if (target === undefined) {
-      target = input.resolve(refId);
+      target = refId === "" ? null : (input.resolve?.(refId) ?? null);
       declarations.set(refId, target);
     }
-    if (target === null) {
-      // Unresolved reference: cannot prove its passed bindings/values are unused.
-      for (const nodeId of bridgeOwn.values()) sizeNodes[nodeId]!.consumed = true;
-      return EMPTY_EXPORTS;
-    }
-    if (activeRefs.has(refId)) {
+    if (target === null || activeRefs.has(refId)) {
+      // What an unknown or enclosing model does with the names is not known here. An unknown one
+      // is unknown everywhere, but another one is cut off only inside itself.
+      if (target !== null) ++occurrenceReads;
       for (const nodeId of bridgeOwn.values()) sizeNodes[nodeId]!.consumed = true;
       return EMPTY_EXPORTS;
     }
 
-    const choiceKey: string = serializeChoiceKey(givenChoices);
-    const memoKey: string = `${refId}\0${choiceKey}`;
+    // The names that the model declares and receives decide which of its rows are active.
+    // A model that is itself a reference hands the others on, where they decide the same.
+    if (params.replacesDraw)
+      target = { ...target, draw: undefined, part: target.part.type === "assembly"
+        ? { ...target.part, draw: undefined } : target.part };
+    else if (!target.draw && target.part.type === "assembly" && target.part.draw)
+      target = { ...target, draw: target.part.draw };
+    const units = target.draw?.units ?? {};
+    const handsOn: boolean = target.part.type === "reference";
+    const givenNames: ReadonlySet<string> = new Set(
+      [...bridgeOwn.keys()]
+        .filter((name) => handsOn || params.replacesDraw || Object.hasOwn(units, name))
+        .sort(compareCodeUnits),
+    );
+    const memoKey: string = JSON.stringify([
+      refId, params.replacesDraw, serializeChoiceKey(givenChoices), ...givenNames,
+    ]);
     let analysis: IRefAnalysis | undefined = refMemo.get(memoKey);
     if (analysis === undefined) {
+      if (visitedRefs.has(refId)) revisited = true;
+      visitedRefs.add(refId);
       activeRefs.add(refId);
+      const seeded: boolean = target.seed !== undefined || target.draw?.seed !== undefined;
       try {
-        const before = guardedReads;
-        const rootInputNodes: Map<string, number> = new Map();
-        const freeReads: Set<string> = new Set();
+        const before = occurrenceReads;
+        const targetAt: Path = ["references", refId, "root"];
+        const inputs: Map<string, number> = new Map();
+        const received = (name: string): number => {
+          let id: number | undefined = inputs.get(name);
+          if (id === undefined) {
+            id = addSizeNode(name, [...targetAt, "values", name], false);
+            inputs.set(name, id);
+          }
+          return id;
+        };
         const exports: IPartExports = visitUse({
           use: target,
           path: [refId],
-          at: ["references", refId, "root"],
-          sizeScope: null,
-          choices: {},
-          seed,
+          at: targetAt,
+          // Binding reads the root of the model with the sizes that its use hands on.
+          sizeScope: { parent: null, own: inputs, quantities: params.passed, input: received },
+          choices: params.replacesDraw ? givenChoices : {},
+          seed: () => undefined,
+          // Binding hands on the seed itself. A seeded model gives way only to a stated one.
+          givenSeed: seeded ? ownSeed : seed,
           givenValues,
+          givenNames,
           givenChoices,
           passed: params.passed,
-          freeReadsCollector: freeReads,
-          rootInputOut: rootInputNodes,
+          input: received,
         });
-        analysis = { rootInputNodes, freeReads, exports };
-        if (before === guardedReads) refMemo.set(memoKey, analysis);
+        analysis = { inputs, exports };
+        if (before === occurrenceReads) refMemo.set(memoKey, analysis);
       } finally {
         activeRefs.delete(refId);
       }
     }
 
-    // Link this occurrence's passed bindings/values to the referenced model's root inputs.
+    // Link the sizes that this occurrence passes to those that the referenced model takes.
     for (const [name, bridgeId] of bridgeOwn) {
-      if (analysis.freeReads.has(name)) {
-        sizeNodes[bridgeId]!.consumed = true;
-        continue;
-      }
-      const targetInputId: number | undefined = analysis.rootInputNodes.get(name);
+      const targetInputId: number | undefined = analysis.inputs.get(name);
       if (targetInputId !== undefined)
         sizeNodes[targetInputId]!.deps.push(bridgeId);
     }
@@ -784,6 +872,7 @@ export function findUnreadNames(
     choices: Readonly<Record<string, string>>,
   ): IPartExports {
     readPayload(leaf.element, scope);
+    readPayload(leaf.rising, scope);
     for (const [portName, port] of Object.entries(leaf.ports)) {
       if (!testWhen(choices, port.when, [...at, "ports", portName])) continue;
       readPayload(port, scope);
@@ -1040,7 +1129,7 @@ export function findUnreadNames(
     for (const g of guides) readPayload(g.value, scope);
     for (const o of outputs) readPayload(o.value, scope);
 
-    // Visit active child uses once (grouping keyed copies by distinct choice override).
+    // Visit active child uses once, keyed copies once per set of choices and of stated names.
     const absentUses: Set<string> = new Set();
     const childExports: Map<string, IPartExports> = new Map();
     const childCopyExports: Map<string, Map<string, IPartExports>> = new Map();
@@ -1055,7 +1144,7 @@ export function findUnreadNames(
       }
       if (childUse.copies !== undefined) {
         const perCopy: Map<string, IPartExports> = new Map();
-        const visitedChoiceGroups: Map<
+        const visitedGroups: Map<
           string,
           {
             readonly exports: IPartExports;
@@ -1067,11 +1156,18 @@ export function findUnreadNames(
           const copyEntry: IAutoMoviePartCopy = childUse.copies[i]!;
           const copyAt: Path = [...useAt, "copies", i];
           if (copyEntry.frame !== undefined) readPayload(copyEntry.frame, scope);
-          const groupKey: string = serializeChoiceKey(copyEntry.choices);
-          let copyGroup = visitedChoiceGroups.get(groupKey);
+          const statedNames: readonly string[] = Object.entries(copyEntry.values ?? {})
+            .filter(([, value]) => value !== undefined)
+            .map(([name]) => name)
+            .sort(compareCodeUnits);
+          const groupKey: string = JSON.stringify([
+            serializeChoiceKey(copyEntry.choices), ...statedNames,
+          ]);
+          let copyGroup = visitedGroups.get(groupKey);
           if (copyGroup === undefined) {
+            if (i > 0) revisited = true;
             const ownNodes: Map<string, number> = new Map();
-            const before = guardedReads;
+            const before = occurrenceReads;
             const copyExports: IPartExports = visitUse({
               use: childUse,
               path: [...path, `${useName}[${copyEntry.key}]`],
@@ -1083,20 +1179,13 @@ export function findUnreadNames(
               ownNodesOut: ownNodes,
             });
             copyGroup = { exports: copyExports, ownNodes };
-            if (before === guardedReads) visitedChoiceGroups.set(groupKey, copyGroup);
-          } else if (copyEntry.values !== undefined) {
-            // Copy shares the choice variant; link its values to the shared group's own nodes
-            // or enclosing scope so used values are marked consumed and unused extras are reported.
-            for (const [vName, vVal] of Object.entries(copyEntry.values)) {
-              if (vVal === undefined) continue;
-              const sharedId: number | undefined = copyGroup.ownNodes.get(vName);
-              const valId: number = addSizeNode(vName, [...copyAt, "values", vName], true);
-              if (sharedId !== undefined) {
-                sizeNodes[sharedId]!.deps.push(valId);
-              } else {
-                const outerId: number | undefined = resolveSizeId(scope, vName);
-                if (outerId !== undefined) sizeNodes[outerId]!.deps.push(valId);
-              }
+            if (before === occurrenceReads) visitedGroups.set(groupKey, copyGroup);
+          } else {
+            // The first copy of the group stated the same names, so each has a node there.
+            // A value of this copy is read where that node is.
+            for (const name of statedNames) {
+              const valueId: number = addSizeNode(name, [...copyAt, "values", name], true);
+              sizeNodes[copyGroup.ownNodes.get(name)!]!.deps.push(valueId);
             }
           }
           perCopy.set(copyEntry.key, copyGroup.exports);
@@ -1332,6 +1421,17 @@ export function findUnreadNames(
       return undefined;
     };
 
+    // A coordinate that narrows a ball is read wherever the ball is.
+    for (const { name, join } of activeJoinEntries) {
+      if (join.type !== "ball") continue;
+      const ballId: number = localJoinCoords.get(name)!;
+      for (const { rangeBy } of [join.x, join.y, join.twist]) {
+        const byId: number | undefined =
+          rangeBy === undefined ? undefined : resolveLocalCoordinate(rangeBy.coordinate.of);
+        if (byId !== undefined && byId !== ballId) coordNodes[ballId]!.consumerDeps.push(byId);
+      }
+    }
+
     // Process rig coordinates (`rangeBy` limits) and couplings (laws, latches, loops).
     for (const { value: rig } of rigs) {
       for (const coord of rig.coordinates ?? []) {
@@ -1363,10 +1463,6 @@ const EMPTY_STRING_MAP: ReadonlyMap<string, string> = new Map();
 const EMPTY_EXPORTS: IPartExports = { controls: EMPTY_MAP, sites: EMPTY_STRING_MAP };
 const EMPTY_JOINS: Readonly<Record<string, JoinSpec>> = {};
 
-function deriveNumericSeedInternal(seed: number, ...ids: string[]): number {
-  return Number.parseInt(deriveSeed(String(seed), ...ids).slice(0, 13), 16);
-}
-
 function mergeChoices(
   useChoices: Readonly<Record<string, string>> | undefined,
   copyChoices: Readonly<Record<string, string>> | undefined,
@@ -1394,39 +1490,22 @@ function serializeChoiceKey(
   return JSON.stringify(keys.map((k) => [k, choices[k]]));
 }
 
-function applyChoiceOverrides(
+/**
+ * Whether a drawn option can depend on the seed or the sizes of an occurrence. A single
+ * option and a stated one are taken as they are, and only their own axes follow.
+ */
+function hasOpenAxis(
   choices: Readonly<Record<string, IAutoMovieModelChoice<string, string>>>,
-  overrides: Readonly<Record<string, string>>,
-): Readonly<Record<string, IAutoMovieModelChoice<string, string>>> {
-  let changed: boolean = false;
-  const out: Record<string, IAutoMovieModelChoice<string, string>> = {};
-  for (const [axis, choice] of Object.entries(choices)) {
-    const hasOverride: boolean = Object.hasOwn(overrides, axis);
-    let optionsChanged: boolean = false;
-    const nextOptions: Record<string, IAutoMovieModelOption<string>> = {};
-    for (const [optName, opt] of Object.entries(choice.options)) {
-      if (opt.choices !== undefined) {
-        const sub = applyChoiceOverrides(opt.choices, overrides);
-        if (sub !== opt.choices) {
-          optionsChanged = true;
-          nextOptions[optName] = { ...opt, choices: sub };
-          continue;
-        }
-      }
-      nextOptions[optName] = opt;
-    }
-    if (hasOverride || optionsChanged) {
-      changed = true;
-      out[axis] = {
-        ...choice,
-        ...(hasOverride ? { value: overrides[axis] } : {}),
-        ...(optionsChanged ? { options: nextOptions } : {}),
-      };
-    } else {
-      out[axis] = choice;
-    }
+): boolean {
+  for (const { value, options } of Object.values(choices)) {
+    const names: readonly string[] = Object.keys(options);
+    if (names.length === 0) continue;
+    const stated: boolean = value !== undefined && Object.hasOwn(options, value);
+    if (!stated && names.length > 1) return true;
+    const below = options[stated ? value! : names[0]!]!.choices;
+    if (below !== undefined && hasOpenAxis(below)) return true;
   }
-  return changed ? out : choices;
+  return false;
 }
 
 function hasLocalDrawDeclaration(
@@ -1569,12 +1648,13 @@ function collectDrawLawDims(
         onDim(law.distance);
         onDim(law.perpendicular);
         return;
+      case "solve":
+        collectExpressionDims(law.measure, onDim);
+        collectExpressionDims(law.value, onDim);
+        if (law.minimum !== undefined) collectExpressionDims(law.minimum, onDim);
+        if (law.maximum !== undefined) collectExpressionDims(law.maximum, onDim);
+        return;
     }
-    collectExpressionDims(law.measure, onDim);
-    collectExpressionDims(law.value, onDim);
-    if (law.minimum !== undefined) collectExpressionDims(law.minimum, onDim);
-    if (law.maximum !== undefined) collectExpressionDims(law.maximum, onDim);
-    return;
   }
   collectExpressionDims(law, onDim);
 }

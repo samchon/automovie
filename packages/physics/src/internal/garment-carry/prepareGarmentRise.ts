@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryMeshFollow as Mesh } from "@automovie/geometry";
+import type { AutoMovieGeometryMeshFollow } from "@automovie/geometry";
 
 import type { IGarmentRise } from "./IGarmentRise";
 
@@ -11,7 +11,7 @@ import type { IGarmentRise } from "./IGarmentRise";
  * @param offsets Change in half thickness of each face, which it stands out by.
  */
 export function prepareGarmentRise(
-  sheet: Mesh.ISheet,
+  sheet: AutoMovieGeometryMeshFollow.ISheet,
   offsets?: Float64Array,
 ): IGarmentRise {
   const { indices, starts, faces } = sheet;

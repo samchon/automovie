@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieStaging,
   IAutoMovieStagingChoice,
@@ -17,7 +17,7 @@ import { writeTracks } from "./writeTracks";
 /** Bind group declarations once, before ranking, unrolling or repairing their statements. */
 export function coordinateTracks(
   staging: IAutoMovieStaging,
-  report: Reading.IReadingReport,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
 ): IAutoMovieStaging {
   const path: (string | number)[] = [];
   return visit(staging);

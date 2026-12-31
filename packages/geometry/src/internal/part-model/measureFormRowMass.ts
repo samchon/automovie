@@ -34,7 +34,8 @@ export function measureFormRowMass(
   const row = form.rows[rowIndex];
   if (!row) return null;
   const matter = analyticMatter(row.shape);
-  if (matter === null || !(matter.volume > 0 && matter.volume < Infinity)) return null;
+  // The product of three finite sizes can overflow.
+  if (matter === null || matter.volume <= 0 || matter.volume === Infinity) return null;
 
   const mass: number =
     form.mass === "kept"
@@ -42,7 +43,8 @@ export function measureFormRowMass(
       : form.restVolume > 0
         ? form.restMass * (matter.volume / form.restVolume)
         : 0;
-  if (!(mass > 0 && mass < Infinity)) return null;
+  // The ratio of the volumes can overflow.
+  if (mass <= 0 || mass === Infinity) return null;
 
   const mirroredCom: IAutoMovieVector3 =
     form.mirror === "x"
@@ -138,7 +140,7 @@ function analyticMatter(
       iyyOrigin -= hm.iyyOrigin;
       ixyOrigin -= hm.ixyOrigin;
     }
-    if (!(area > 0 && area < Infinity)) return null;
+    if (area <= 0) return null;
     const cx: number = sx / area;
     const cy: number = sy / area;
     const d: number = shape.depth;
@@ -154,7 +156,7 @@ function analyticMatter(
     const correction = jxy === 0 ? 0 : jxy * (jxy / (radius + Math.abs(diff)));
     const lam1 = Math.max(jxx, jyy) + correction;
     const lam2 = Math.min(jxx, jyy) - correction;
-    if (!(lam2 > 0 && lam1 < Infinity)) return null;
+    if (lam2 <= 0) return null;
     const halfTheta = radius > 0 ? 0.25 * atan2Binary64(-jxy, diff) : 0;
     const inertiaRotation: IAutoMovieQuaternion = {
       x: 0,
@@ -194,6 +196,7 @@ function polygonMoments2D(
   let ixx: number = 0;
   let iyy: number = 0;
   let ixy: number = 0;
+  let size: number = 0;
   for (let i: number = 0; i < n; ++i) {
     const a = ring[i]!;
     const b = ring[(i + 1) % n]!;
@@ -201,6 +204,7 @@ function polygonMoments2D(
     const ay = a.y - origin.y;
     const bx = b.x - origin.x;
     const by = b.y - origin.y;
+    size = Math.max(size, Math.abs(ax), Math.abs(ay));
     const cross: number = ax * by - bx * ay;
     twiceArea += cross;
     sx += (ax + bx) * cross;
@@ -209,9 +213,11 @@ function polygonMoments2D(
     iyy += (ax * ax + ax * bx + bx * bx) * cross;
     ixy += (ax * by + 2 * ax * ay + 2 * bx * by + bx * ay) * cross;
   }
+  // No partial sum exceeds 12 n size^4, so nothing above overflowed where this is finite.
+  if (12 * n * size * size * size * size === Infinity) return null;
   const sign: number = twiceArea >= 0 ? 1 : -1;
   const area: number = Math.abs(twiceArea) / 2;
-  if (!(area > 0 && area < Infinity)) return null;
+  if (area === 0) return null;
   return {
     area,
     cx: (sign * sx) / (6 * area),

@@ -1,9 +1,9 @@
 import type { IAutoMoviePlanarRegion, IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
 
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { sumDoubledArea } from "../planar-area/sumDoubledArea";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import type { IRoomFace } from "./IRoomFace";
 import type { IRoomOpenSide } from "./IRoomOpenSide";
 import { planPieces } from "./planPieces";
@@ -54,7 +54,7 @@ export function roomCover(
   return { faces, sky };
 
   function extend(a: V, b: V): void {
-    const span = hypotBinary64(b.x - a.x, b.z - a.z);
+    const span = horizontalDistance(a, b);
     if (span === 0) return;
     const x = (b.x - a.x) / span;
     const z = (b.z - a.z) / span;

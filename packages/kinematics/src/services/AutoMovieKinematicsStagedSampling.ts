@@ -11,14 +11,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { bodySpeed as readBodySpeed } from "../internal/staged-motion/bodySpeed";
-import { isBodyStillOn as readBodyStillOn } from "../internal/staged-motion/isBodyStillOn";
-import { linkFrame as readLinkFrame } from "../internal/staged-motion/linkFrame";
-import { nearestLoosePoint as readNearestLoosePoint } from "../internal/staged-motion/nearestLoosePoint";
+import * as bodySpeedModule from "../internal/staged-motion/bodySpeed";
+import * as isBodyStillOnModule from "../internal/staged-motion/isBodyStillOn";
+import * as linkFrameModule from "../internal/staged-motion/linkFrame";
+import * as nearestLoosePointModule from "../internal/staged-motion/nearestLoosePoint";
 import { nearestSolid } from "../internal/staged-motion/nearestSolid";
-import { pointVelocity as readPointVelocity } from "../internal/staged-motion/pointVelocity";
-import { sidePlace as readSidePlace } from "../internal/staged-motion/sidePlace";
-import { sideVelocity as readSideVelocity } from "../internal/staged-motion/sideVelocity";
+import * as pointVelocityModule from "../internal/staged-motion/pointVelocity";
+import * as sidePlaceModule from "../internal/staged-motion/sidePlace";
+import * as sideVelocityModule from "../internal/staged-motion/sideVelocity";
 
 /** Read world frame positions, matter velocities, RMS body speed and stillness from staged samples. */
 export namespace AutoMovieKinematicsStagedSampling {
@@ -73,7 +73,7 @@ export namespace AutoMovieKinematicsStagedSampling {
     points: Float32Array | undefined,
     point: IAutoMovieVector3,
   ): INearestLoosePoint | null {
-    return readNearestLoosePoint(points, point);
+    return nearestLoosePointModule.nearestLoosePoint(points, point);
   }
 
   /**
@@ -83,7 +83,7 @@ export namespace AutoMovieKinematicsStagedSampling {
     sample: Pick<IAutoMovieStagedSamplePresent, "frames">,
     link: number,
   ): IAutoMovieRigidTransform {
-    return readLinkFrame(sample, link);
+    return linkFrameModule.linkFrame(sample, link);
   }
 
   /**
@@ -97,7 +97,7 @@ export namespace AutoMovieKinematicsStagedSampling {
     sample: Pick<IAutoMovieStagedSample, "bodies">,
     side: IAutoMovieResolvedFrame,
   ): IAutoMovieVector3 | null {
-    return readSidePlace(motion, sample, side);
+    return sidePlaceModule.sidePlace(motion, sample, side);
   }
 
   /**
@@ -115,7 +115,7 @@ export namespace AutoMovieKinematicsStagedSampling {
     point: IAutoMovieVector3,
     search?: SolidSearch,
   ): IAutoMovieVector3 | null {
-    return readSideVelocity(motion, sample, side, point, search);
+    return sideVelocityModule.sideVelocity(motion, sample, side, point, search);
   }
 
   /**
@@ -128,7 +128,7 @@ export namespace AutoMovieKinematicsStagedSampling {
     link: number,
     point: IAutoMovieVector3,
   ): IAutoMovieVector3 | null {
-    return readPointVelocity(sample, link, point);
+    return pointVelocityModule.pointVelocity(sample, link, point);
   }
 
   /**
@@ -143,7 +143,7 @@ export namespace AutoMovieKinematicsStagedSampling {
     sample: Pick<IAutoMovieStagedSamplePresent, "frames" | "velocities">,
     linksById?: ReadonlyMap<string, IAutoMovieRigLink>,
   ): number | null {
-    return readBodySpeed(rig, sample, linksById);
+    return bodySpeedModule.bodySpeed(rig, sample, linksById);
   }
 
   /**
@@ -158,6 +158,6 @@ export namespace AutoMovieKinematicsStagedSampling {
     start: number,
     end: number,
   ): boolean {
-    return readBodyStillOn(motion, body, start, end);
+    return isBodyStillOnModule.isBodyStillOn(motion, body, start, end);
   }
 }

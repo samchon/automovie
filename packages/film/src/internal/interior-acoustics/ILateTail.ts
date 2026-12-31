@@ -1,3 +1,5 @@
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
+
 /** The late reverberation of one room at one sample rate. */
 export interface ILateTail {
   /** Length after the last source frame, where the level is 60 dB down. */
@@ -9,5 +11,6 @@ export interface ILateTail {
    */
   add(
     samples: Float32Array<ArrayBufferLike>, from: number, to: number, output: Float32Array<ArrayBufferLike>, gain: number,
+    work?: IAutoMovieWorkObserver,
   ): void;
 }

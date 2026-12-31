@@ -46,8 +46,10 @@ export function readState(
   spared?: ReadonlyMap<number, readonly number[]>,
   prune: boolean = false,
 ): IPoseState {
+  problem.work?.debit("attempts");
   const { props, ground, statements, ties, additions, freedoms, bodies, ranks, limbs, lengths, bends } = problem;
   const { staging, part, near, solids } = props;
+  problem.work?.debit("operations");
   const scene: IMeasuringScene = sweepScene(ground, pose, part.unknowns);
   const findings: StagedFinding[] = [];
   const rows: IPoseRow[][] = ranks.map((): IPoseRow[] => []);
@@ -55,7 +57,8 @@ export function readState(
   // the first occurrence, just as a scan from the first row would.
   const byPhase: Map<number, IPoseRow[]>[] = [];
   ranks.forEach(({ phase, rank }, i) => {
-    const group = byPhase[phase] ??= new Map<number, IPoseRow[]>();
+    byPhase[phase] ??= new Map<number, IPoseRow[]>();
+    const group = byPhase[phase];
     if (!group.has(rank)) group.set(rank, rows[i]!);
   });
   const rankOf = (phase: number, rank: number): IPoseRow[] => byPhase[phase]!.get(
@@ -64,13 +67,15 @@ export function readState(
 
   rankOf(0, 0).push(...rigRows(problem, scene, pose, findings));
   for (const number of ties)
-    for (const ask of ground.asks.get(number)!)
+    for (const ask of ground.asks.get(number)!) {
+      problem.work?.debit("operations");
       for (const row of measureAsk(staging, scene, ask, number, findings)) {
         const { asked: { least, most }, tolerance } = row;
         // One that does not bind now asks for nothing.
         if (least > -Infinity || most < Infinity)
           rankOf(0, 1).push(poseRow(freedoms, { ...row, tolerance: RIG_SHARE * tolerance }, { statement: number, ask }));
       }
+    }
 
   for (const [number, target] of [
     ...statements.map((number: number) => [number, rankOf(1, staging.statements[number]!.rank!)] as const),
@@ -81,6 +86,7 @@ export function readState(
     for (const ask of ground.asks.get(number)!) {
       // Pairs of solids have ranks of their own and are read together.
       if (ask.type === "solids" && solids !== null) continue;
+      problem.work?.debit("operations");
       const own: IPoseRow[] = ask.type === "place" && ask.kept === true
         ? rankOf(2, 1)
         : target;
@@ -164,13 +170,21 @@ export function readState(
   const poseByBody: Map<number, IAutoMovieResolvedPose.IBody> = new Map(
     pose.bodies.map((one) => [one.body, one]),
   );
-  const values: Float64Array = new Float64Array(freedoms.length);
-  for (let i: number = 0; i < freedoms.length; ++i) {
-    const { body, coordinate } = freedoms[i]!;
-    if (coordinate >= 0)
-      values[i] = poseByBody.get(bodies[body]!.body)!.values[coordinate]!;
+  const release = freedoms.length ? problem.work?.reserve(freedoms.length * Float64Array.BYTES_PER_ELEMENT) : undefined;
+  let ease: IPoseEase;
+  try {
+    const values: Float64Array = new Float64Array(freedoms.length);
+    for (let i: number = 0; i < freedoms.length; ++i) {
+      const { body, coordinate } = freedoms[i]!;
+      if (coordinate >= 0) {
+        problem.work?.debit("traversed", 2 * Float64Array.BYTES_PER_ELEMENT);
+        values[i] = poseByBody.get(bodies[body]!.body)!.values[coordinate]!;
+      }
+    }
+    ease = easeWeights(freedoms, values, departure);
+  } finally {
+    release?.();
   }
-  const ease: IPoseEase = easeWeights(freedoms, values, departure);
   // A pose that serves every wish at its least cost asks for no step, so no length bounds one.
   if (
     limbs.size > 0 &&

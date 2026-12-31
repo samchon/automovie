@@ -2,403 +2,364 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Vector addition aligns degrees before combining controls. Equal-length paths and a constant added to a line exercise different elevation branches.
+Vector addition aligns degrees before combining controls. [addBernsteinVector](../../../src/internal/bernstein-polynomials/addBernsteinVector.ts) does this for the public [add](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts) and for two different calculations. [prepareBernsteinHermiteGrid](../../../src/internal/bernstein-polynomials/prepareBernsteinHermiteGrid.ts) adds a scaled rate path to an endpoint path to place a handle. [differentiateBernsteinGrid](../../../src/internal/bernstein-polynomials/differentiateBernsteinGrid.ts) subtracts one row of a surface from the next to get its rate. [Curve grids](../../../src/internal/curve/engineCurveGrid64/tessellate.ts) request both, and Recovery draws open runs with them. The [bicubic atlas](../../../src/internal/curve/engineCurve/prepareBicubicJet64.ts), which Recovery and Render realize, requests the rate of patches with stated controls. The operands are any two control paths, and the only decision is which of them has fewer controls.
 
-Source and cases include [AutoMovieGeometryBernsteinAlgebra64.add](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts), [addBernsteinVector](../../../src/internal/bernstein-polynomials/addBernsteinVector.ts) and [AutoMovieGeometryBernsteinAlgebra64.test.ts, line 198](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L198).
-
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 198](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L198) adds paths of equal and unequal degree. The case passed locally.
 
 `src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#bounds reads, multi-step elevation, product convolution, and edit-undo parity`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: For N aligned triples write N results. Direct scaled addition eliminates the N intermediate scaled triples in the former add-after-scale loop. Elevate only the shorter operand. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: The elevated vector rows retain their degree and require no refit or triangles.
-- Spatial queries: Indices pair coefficients of equal degree, independent of spatial proximity.
-- Coupling: After degree alignment each coordinate uses its own scaled sum.
-- Numerical decisions: Compare each resulting coordinate with the sum of independently evaluated inputs, including a negative factor and different degrees.
-- Approximation: The target law is the sum of the two curves. Include elevation and scaled-add rounding in the comparison.
+- Requested properties: Applied. For N aligned triples the sum allocates N result triples and nothing else. Scaling the second path first and then adding allocates 2N for the same 3N products and 3N additions. No mesh or mass is requested or built.
+- Shape construction: Applied. Only the shorter operand is elevated. Elevating both to their common degree would also copy the longer one.
+- Spatial queries: Not applicable. Controls of equal degree pair by index.
+- Coupling: Applied. After alignment each coordinate is its own scaled sum, so nothing is solved.
+- Numerical decisions: Not applicable. The degree comparison is between integers, and no sign is decided.
+- Approximation: None is made. Each coordinate is `p + factor * q` with two roundings, in the same order as the scale-then-add control. Both therefore return the same bits. Unequal degrees add the elevation error stated under `elevate`.
 
-The work comparison for `add` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The result owns each triple. Count three reads of the tracked three-control operand, then change one coefficient and compare restored outputs with the original. Current evidence does not establish the full reuse and invalidation comparison for `add`.
+Every returned triple is new, and the function keeps no state. Its result depends only on the two paths and the factor, so an edited input gives the fresh result and restoring the input restores it. The Hermite grid elevates its end paths once and passes the elevated rows to both additions, which therefore elevate nothing again unless a rate has a lower degree.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts#AutoMovieGeometryBernsteinAlgebra64.addS
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The scalar sum uses the maximum operand degree, with an optional scale on the second polynomial.
+The scalar sum uses the larger operand degree, with an optional scale on the second polynomial. Its callers ask for unrelated quantities. Recovery subtracts a fitted piece from a measured coordinate in [decideRecoveryPolynomialError](../../../../recovery/src/internal/compact-approximation/decideRecoveryPolynomialError.ts). Kinematics adds two squared swing shares in [swingFaults](../../../../kinematics/src/internal/least-work/swingFaults.ts) and a square to a line in [comfortControls](../../../../kinematics/src/internal/motion-measuring/comfortControls.ts). [addBernsteinScalar](../../../src/internal/bernstein-polynomials/addBernsteinScalar.ts) knows only two coefficient rows and the factor. The meaning of the polynomials stays with the callers.
 
-Source and cases include [AutoMovieGeometryBernsteinAlgebra64.addS](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts), [addBernsteinScalar](../../../src/internal/bernstein-polynomials/addBernsteinScalar.ts) and [AutoMovieGeometryBernsteinAlgebra64.test.ts, line 198](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L198).
-
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 198](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L198) covers equal and unequal degrees. The case passed locally.
 
 `src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#bounds reads, multi-step elevation, product convolution, and edit-undo parity`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Two N-control rows require N products and N additions with no alignment copies. Elevating both rows to their existing degree would also copy 2N scalars. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: The scalar result is another control row without a sample grid.
-- Spatial queries: An index identifies both terms. There is no spatial pruning.
-- Coupling: Only the shorter input requires alignment before componentwise addition.
-- Numerical decisions: Use the equal-degree control [1,2,3,4] plus twice its reverse and a mixed-degree constant to check scale and degree separately.
-- Approximation: Evaluate the resulting scalar polynomial against the weighted input sum. No fitted curve replaces it.
+- Requested properties: Applied. Two rows of N coefficients take N products, N additions and one result row. Elevating both to their existing degree would copy 2N more entries. No mesh or mass is requested or built.
+- Shape construction: Not applicable. The result is a coefficient row.
+- Spatial queries: Not applicable. An index identifies both terms.
+- Coupling: Applied. Only a shorter operand is aligned, and then every coefficient stands alone.
+- Numerical decisions: Not applicable. No sign is decided here. Callers bound their own rounding.
+- Approximation: None is made. Each coefficient is `x + factor * y` with two roundings, as in the control that elevates both rows, so equal degrees give the same bits. With `[1,2,3,4]`, its reverse and a factor of two both return `[9,8,7,6]`. Unequal degrees add the elevation error stated under `elevateScalar`.
 
-The work comparison for `addS` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Only a short row needs a temporary elevation. Check four source reads in the equal-degree case and isolation after changing the output array. Current evidence does not establish the full reuse and invalidation comparison for `addS`.
+The sum returns a new row and keeps nothing. A row of the common degree is read in place and never written. Editing a coefficient changes the next result alone, and undoing the edit restores it. The named callers build each operand once per span and keep the sum for their own subdivision.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts#AutoMovieGeometryBernsteinAlgebra64.choose
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The coefficient for integer indices supplies weights for scalar and vector Bernstein convolution. Both edges of the same Pascal row share the symmetry rule.
+The coefficient for integer indices `0 <= k <= n` is a property of the basis, not of a caller. [binomialCoefficient](../../../src/internal/bernstein-polynomials/binomialCoefficient.ts) fills the rows for [polynomial products](../../../src/internal/bernstein-polynomials/binomialRow.ts). Recovery converts endpoint derivatives to controls with it in [createRecoveryCurveSpans](../../../../recovery/src/internal/compact-approximation/createRecoveryCurveSpans.ts) and forms the integrals of basis products in [fitRecoveryTangentPiece](../../../../recovery/src/internal/compact-approximation/fitRecoveryTangentPiece.ts).
 
-Source and cases include [AutoMovieGeometryBernsteinAlgebra64.choose](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts), [binomialCoefficient](../../../src/internal/bernstein-polynomials/binomialCoefficient.ts) and [AutoMovieGeometryBernsteinAlgebra64.test.ts, line 9](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L9).
-
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 9](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L9) covers coefficients past the safe integers. The case passed locally.
 
 `src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#rounds each Pascal coefficient once, even past the safe integer limit`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: A single request takes at most min(k,n−k) recurrence steps. At the far edge a forward-only computation takes k. Product preparation fills both halves of each distinct row in one traversal. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: The result counts subsets. No curve is constructed here.
-- Spatial queries: Symmetry chooses the shorter recurrence without geometric tests.
-- Coupling: Each integer quotient uses the previous coefficient. A centre value also supplies its reflected index.
-- Numerical decisions: Multiply before division while the integer numerator is safe. Continue with integer arithmetic beyond it. Compare 11 choose 5, central coefficients past 53 bits and the overflow case against exact integers.
-- Approximation: The integer result is rounded to binary64. Overflow depends on the coefficient, independently of any later product.
+- Requested properties: Applied. A request takes at most `min(k, n - k)` recurrence steps. The forward recurrence takes k, so `k = n - 1` costs it n − 1 steps against one. No mesh or mass is requested or built.
+- Shape construction: Not applicable. The result counts subsets.
+- Spatial queries: Not applicable.
+- Coupling: Applied. Each step multiplies the previous coefficient, so no factorial is formed.
+- Numerical decisions: Reviewed. The only comparison asks whether a product is a safe integer. A true product above the limit rounds to at least 2^53 and cannot pass it. Each accepted step divides `C(n, i-1) * (n - i + 1)` by `i`, whose quotient is the integer `C(n, i)`, so the division is exact.
+- Approximation: Reviewed. Past the safe integers the recurrence continues in big integers and rounds once at the end. The result is therefore the binary64 number nearest to the true coefficient, or Infinity from 2^1024 on. Dividing the multiplier first would already round `C(11, 5) = 462`.
 
-The work comparison for `choose` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-A direct coefficient needs no table. The convolution owns any filled row. Check alternating small and large degrees and verify that no partial row escapes to another product. Current evidence does not establish the full reuse and invalidation comparison for `choose`.
+The function keeps no table, and its result depends on its two indices alone. A product asks for a whole row and fills its two halves in one pass, and that row ends with the product.
 
-- satisfied: false
+The callers of the public function hold the coefficients they read again. The Gram factor in [fitRecoveryTangentPiece](../../../../recovery/src/internal/compact-approximation/fitRecoveryTangentPiece.ts) takes the row of its degree d and the row of 2d. Both are read once for all spans of a fit and mirrored from their first halves, which takes floor(d / 2) + d + 2 requests. Asking inside the factorization would take 3(d + 1)(d + 2)/2 requests for every span. [createRecoveryCurveSpans](../../../../recovery/src/internal/compact-approximation/createRecoveryCurveSpans.ts) reads its triangle once and uses it at both ends of every interval. The next fit reads its rows again. At degree five that is nine requests of at most five steps each, which is too little to carry a table between fits.
+
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts#AutoMovieGeometryBernsteinAlgebra64.dScalar
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-One scaled forward difference per adjacent control gives the scalar rate. A constant has the single zero coefficient.
+One scaled forward difference per adjacent pair gives the rate of a scalar polynomial. [emitSupportLoft64](../../../src/internal/loft/emitSupportLoft64.ts) needs the growth of a face's support offset along a loft. Recovery needs three derivative orders of a planar section over a chart width in [prepareRecoveryPlanarSection](../../../../recovery/src/internal/conic-approximation/prepareRecoveryPlanarSection.ts). [differentiateBernsteinScalar](../../../src/internal/bernstein-polynomials/differentiateBernsteinScalar.ts) serves both with a row and a scale. A constant has the single zero coefficient, so its rate can still be evaluated.
 
-Source and cases include [AutoMovieGeometryBernsteinAlgebra64.dScalar](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts), [differentiateBernsteinScalar](../../../src/internal/bernstein-polynomials/differentiateBernsteinScalar.ts) and [AutoMovieGeometryBernsteinAlgebra64.test.ts, line 51](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L51).
-
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 51](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L51) differentiates a ramp and a constant. The case passed locally.
 
 `src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#differentiates and elevates scalar and vector coefficients without changing the curve`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: A degree d above zero takes d differences and d+1 input reads, against 2d reads and d temporary entries for a copied tail. A constant bypasses the loop. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Each adjacent difference supplies one control in the derivative row.
-- Spatial queries: Adjacent indices determine the operands without a search.
-- Coupling: The common degree scales all forward differences. A constant has the zero derivative.
-- Numerical decisions: The public ramp has four equal rates. Compare a nonuniform quadratic and scaled derivative with the analytic polynomial, preserving the order of multiplication.
-- Approximation: The target derivative follows from differentiating the basis. No finite-difference step in parameter space is needed.
+- Requested properties: Applied. A degree d above zero takes d differences and d + 1 coefficient reads. Pairing the row with a copied tail reads 2d coefficients and stores d more. No mesh or mass is requested or built.
+- Shape construction: Applied. The derivative is a polynomial of one degree less, so no samples are needed.
+- Spatial queries: Not applicable. Adjacent indices are the operands.
+- Coupling: Applied. The previous coefficient is carried to the next difference, and nothing else is shared.
+- Numerical decisions: Not applicable. The only test is for degree zero.
+- Approximation: None is made. The derivative of a Bernstein polynomial has the coefficients `d * (c[i+1] - c[i])`. Each result has three roundings and lies within a relative 3u of the exact value, with u = 2^-53, unless it leaves the normal range. The copied-tail control performs the same operations and returns the same bits. A finite difference in the parameter would add a step error.
 
-The work comparison for `dScalar` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-One previous coefficient suffices between adjacent differences. Edit an interior control and require changes only to its two incident differences, then compare undo with fresh differentiation. Current evidence does not establish the full reuse and invalidation comparison for `dScalar`.
+The function returns a new row and keeps nothing. An interior control enters two differences, so an edit changes just these and an undo restores them. The support loft differentiates an offset once per interval edge and evaluates that row at every station. Recovery derives each order from the row of the order before it.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts#AutoMovieGeometryBernsteinAlgebra64.elevate
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Raising a vector polynomial preserves its chart and endpoints. Degree reduction is outside this operation.
+Raising the degree of a vector polynomial keeps its curve, chart and ends. Recovery raises a chord to a cubic in [fitRecoveryBezierPolyline](../../../../recovery/src/internal/polyline-fitting/fitRecoveryBezierPolyline.ts), so that it can bound the distance to a fitted cubic control by control. [prepareBernsteinHermiteGrid](../../../src/internal/bernstein-polynomials/prepareBernsteinHermiteGrid.ts) raises end paths to the degree of their rates. [elevateBernsteinVector](../../../src/internal/bernstein-polynomials/elevateBernsteinVector.ts) refuses a reduction, because a lower degree cannot hold every curve.
 
-Source and cases include [AutoMovieGeometryBernsteinAlgebra64.elevate](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts), [elevateBernsteinVector](../../../src/internal/bernstein-polynomials/elevateBernsteinVector.ts) and [AutoMovieGeometryBernsteinAlgebra64.test.ts, line 51](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L51).
-
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 51](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L51) compares the raised path with the original. The case passed locally.
 
 `src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#differentiates and elevates scalar and vector coefficients without changing the curve`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: At degree step n, blend n−1 triples with n−1 shared weights. Three independent scalar elevations would form 3(n−1) weights and three projected arrays. Equal degree only clones. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: The elevated control polygon represents the same vector path at a higher degree.
-- Spatial queries: A backward traversal preserves both neighbouring inputs without a spatial index.
-- Coupling: The interpolation weight for a control is shared across the three components.
-- Numerical decisions: Check each raised coordinate against an independently evaluated original at endpoints and interior points. The descending update preserves the old predecessor until its final use.
-- Approximation: Compare the original and elevated paths through repeated degree changes, including accumulated rounding.
+- Requested properties: Applied. The step to degree n blends n − 1 triples with n − 1 weights. Raising the three coordinates separately forms 3(n − 1) weights and three projected rows. Equal degrees only copy. No mesh or mass is requested or built.
+- Shape construction: Applied. The raised controls describe the same curve, so nothing is refitted.
+- Spatial queries: Not applicable.
+- Coupling: Applied. The three coordinates share one weight. Writing from the last control down leaves each predecessor unread until its final use, so one row suffices.
+- Numerical decisions: Not applicable. The degree test compares integers.
+- Approximation: None is made in real arithmetic. A step blends two controls no larger than M with weights that add to one and adds at most 4Mu to first order in u = 2^-53. Raising d to D therefore moves a control by at most 4(D − d)Mu. The coordinatewise control runs the same operations in the same order and returns the same bits. The two ends are copies and stay exact.
 
-The work comparison for `elevate` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The owned row grows by one copied endpoint per step. Mutate a raised control and check isolation of both the original and the adjacent output after a fresh call. Current evidence does not establish the full reuse and invalidation comparison for `elevate`.
+The returned triples are copies, also at an equal degree, so no edit of the result reaches the input. The function keeps nothing, and its result after an edit or an undo is the fresh one. The Hermite grid raises each end path once and reuses the raised row for its handle. The polyline fit raises each chord once, before its first span, and compares every candidate curve and every divided span with the same raised chord.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts#AutoMovieGeometryBernsteinAlgebra64.elevateScalar
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The scalar recurrence raises a polynomial to the requested degree, retaining its two endpoint values and refusing reduction.
+The scalar recurrence raises a polynomial to the requested degree and refuses a reduction. Recovery brings basis functions and measured coordinates to one degree for a least-squares fit in [fitRecoveryTangentPiece](../../../../recovery/src/internal/compact-approximation/fitRecoveryTangentPiece.ts). Kinematics raises a cubic comfort term to the degree of its square in [comfortControls](../../../../kinematics/src/internal/motion-measuring/comfortControls.ts). [elevateBernsteinScalar](../../../src/internal/bernstein-polynomials/elevateBernsteinScalar.ts) reads only the row and the degree.
 
-Source and cases include [AutoMovieGeometryBernsteinAlgebra64.elevateScalar](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts), [elevateBernsteinScalar](../../../src/internal/bernstein-polynomials/elevateBernsteinScalar.ts) and [AutoMovieGeometryBernsteinAlgebra64.test.ts, line 198](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L198).
-
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 198](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L198) raises a row by several degrees. The cited cases passed locally.
 
 `src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#bounds reads, multi-step elevation, product convolution, and edit-undo parity`
 
 `src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#scales, adds and multiplies coefficients at the resulting degree`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Allocate D+1 entries once for a target degree D. From d to D the recurrence performs the sum of n−1 blends for n=d+1 through D. Allocating a row at each step writes every intermediate endpoint again. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: The endpoints survive each elevation step while interior controls change.
-- Spatial queries: The destination index determines the two adjacent controls.
-- Coupling: Descending writes preserve the previous degree until both operands have been read.
-- Numerical decisions: Compare [1,−3,5] raised to degree eight with its explicit quadratic at the public sample phases and at the two endpoints.
-- Approximation: Degree elevation is a polynomial identity over the reals. Repeated rounded blends need an error comparison.
+- Requested properties: Applied. A target degree D takes one row of D + 1 entries. A new row at each step from degree d writes n + 1 entries for every n from d + 1 to D. The blends are the same. No mesh or mass is requested or built.
+- Shape construction: Not applicable. The result is a coefficient row.
+- Spatial queries: Not applicable.
+- Coupling: Applied. Writing downward keeps the previous degree in place until both operands are read.
+- Numerical decisions: Not applicable. The degree test compares integers.
+- Approximation: None is made in real arithmetic. The bound of `elevate` holds per coefficient, 4(D − d)Mu for coefficients up to M and u = 2^-53. The control with a new row per step reads the same operands and returns the same bits. Both ends stay exact.
 
-The work comparison for `elevateScalar` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-A descending update reuses one private array. Check a same-degree copy, a changed middle coefficient and restoration without retaining an earlier row. Current evidence does not establish the full reuse and invalidation comparison for `elevateScalar`.
+The row is new at every degree, including an unchanged one, and nothing outlives the call. The result after an edit or an undo is the fresh one. The fit raises each basis row and each coordinate once per span and reuses them for every equation of that span.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts#AutoMovieGeometryBernsteinAlgebra64.product
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The scalar product convolves the two Bernstein rows with binomial weights at the summed degree.
+The product of two scalar polynomials has the summed degree, and binomial weights convolve the two rows. Kinematics squares the swing of a joint in [swingFaults](../../../../kinematics/src/internal/least-work/swingFaults.ts) and [sourceSwing](../../../../kinematics/src/internal/staging-reporting/sourceSwing.ts), and the distance of a coordinate from its comfortable value in [comfortControls](../../../../kinematics/src/internal/motion-measuring/comfortControls.ts). [multiplyBernsteinScalar](../../../src/internal/bernstein-polynomials/multiplyBernsteinScalar.ts) admits any two rows and names no motion.
 
-Source and cases include [AutoMovieGeometryBernsteinAlgebra64.product](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts), [multiplyBernsteinScalar](../../../src/internal/bernstein-polynomials/multiplyBernsteinScalar.ts), [binomialRow](../../../src/internal/bernstein-polynomials/binomialRow.ts) and [AutoMovieGeometryBernsteinAlgebra64.test.ts, line 198](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L198).
-
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 198](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L198) compares products with pointwise values. The cited cases passed locally.
 
 `src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#bounds reads, multi-step elevation, product convolution, and edit-undo parity`
 
 `src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#scales, adds and multiplies coefficients at the resulting degree`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: With positive degrees m and n, visit exactly (m+1)(n+1) pairs. Each distinct Pascal row r takes floor(r/2) recurrence steps. Recomputing each entry separately costs the sum of min(i,r−i), which exceeds that bound for r at least three. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: The result degree is the sum of the input degrees. No point samples enter the convolution.
-- Spatial queries: Pairs contribute by the sum of their indices, without candidate pruning.
-- Coupling: The binomial weight depends on both input degrees and the resulting index. Equal degrees can share a row.
-- Numerical decisions: Compare degree four times degree three with independent pointwise products, including cancellation. The table stores rounded coefficients, so representable intermediate products still matter.
-- Approximation: The polynomial product is the control law. Check any nonfinite intermediate weight before treating the output as bounded.
+- Requested properties: Applied. Degrees m and n above zero visit (m + 1)(n + 1) pairs. Filling a Pascal row r takes floor(r / 2) steps. Asking for its entries one by one takes floor(r² / 4), which is more for every r from three on. A constant operand multiplies the other row directly and fills no Pascal row. No mesh or mass is requested or built.
+- Shape construction: Applied. The coefficients of the product describe it completely, so no samples are fitted.
+- Spatial queries: Not applicable.
+- Coupling: Applied. Equal degrees share one Pascal row. The weight of a pair depends on nothing but its indices.
+- Numerical decisions: Not applicable. The branches test degrees.
+- Approximation: None is made in real arithmetic. The weights of one coefficient add to one. With u = 2^-53 a coefficient is therefore within (7 + min(m, n))u·max|a|·max|b| of the exact one, to first order. Multiplying the two values at a phase is the independent control and has the same limit in real arithmetic. The Pascal rows are finite up to a summed degree of 1029, and the callers use degree six.
 
-The work comparison for `product` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Equal degrees share one numerator row. With a constant operand every weight is one, so a direct scale skips all Pascal rows. Count row creation and retained bytes as well as terms on repeated and edited inputs. Current evidence does not establish the full reuse and invalidation comparison for `product`.
+The Pascal rows belong to one call. The motion callers square each cubic once per span and then subdivide the product, so no product is formed twice for one input. Nothing survives the call, and a restored input gives the first result again.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts#AutoMovieGeometryBernsteinAlgebra64.productV
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-A scalar times a vector polynomial produces three component products in the same degree and chart.
+A scalar and a vector polynomial over one chart give the coefficients of their product. This is binary64 math on Bernstein rows, the vector counterpart of `product`. [multiplyBernsteinVector](../../../src/internal/bernstein-polynomials/multiplyBernsteinVector.ts) reads the two rows only.
 
-Source and cases include [AutoMovieGeometryBernsteinAlgebra64.productV](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts), [multiplyBernsteinVector](../../../src/internal/bernstein-polynomials/multiplyBernsteinVector.ts), [binomialRow](../../../src/internal/bernstein-polynomials/binomialRow.ts) and [AutoMovieGeometryBernsteinAlgebra64.test.ts, line 198](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L198).
+Any two degrees are admitted, and the result has their sum as its degree. The branches for a constant operand follow from the degree. A varying weight on a path and a constant factor are therefore the same request, and neither names a shape or a unit.
 
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#bounds reads, multi-step elevation, product convolution, and edit-undo parity`
+[Line 117](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L117) checks a product worked out by hand. [Line 138](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L138) compares a line times a quadratic path with the products of their values at three scales. [Line 198](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L198) does the same for a quartic and a cubic path. The cited cases passed locally.
 
 `src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#scales, adds and multiplies coefficients at the resulting degree`
 
-- satisfied: false
+`src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#preserves polynomial identities across scales, signs, and axes, and shows edge/refusal cases`
+
+`src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#bounds reads, multi-step elevation, product convolution, and edit-undo parity`
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: For positive degrees each of (m+1)(n+1) pairs forms one scalar weight. Three independent scalar convolutions form three weights per pair. Pascal preparation scans each distinct half-row once. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: A scalar polynomial scales the vector path pointwise without changing its parameterization.
-- Spatial queries: A result index receives all valid coefficient pairs. There are no spatial candidates.
-- Coupling: One pair weight feeds all three vector coordinates. Independent channels need no solve.
-- Numerical decisions: Check the three coordinates against the corresponding scalar products at common phases. A factor of zero and opposite signs exercise cancellation and sign propagation.
-- Approximation: Compare with multiplying the scalar and vector values after independent evaluation, including weight rounding.
+- Requested properties: Applied. Degrees above zero form one weight for each of (m + 1)(n + 1) pairs. Three scalar products form three weights per pair and fill the Pascal rows three times. No mesh or mass is requested or built.
+- Shape construction: Applied. The result is the exact product curve in coefficient form, without samples.
+- Spatial queries: Not applicable.
+- Coupling: Applied. One pair weight serves the three coordinates, which are otherwise independent.
+- Numerical decisions: Not applicable. The branches test degrees.
+- Approximation: None is made in real arithmetic. Each coordinate runs the operations of the scalar product in the same order, so the three separate products return the same bits. The bound stated under `product` holds per coordinate.
 
-The work comparison for `productV` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The local binomial rows and denominator serve all coordinates. When either degree is zero, scale directly and prepare no binomial rows. Change one vector component, then restore it and compare all three returned coefficient streams. Current evidence does not establish the full reuse and invalidation comparison for `productV`.
+The Pascal rows and the pair weights serve the three coordinates within one call and end with it. A constant operand prepares no row. The returned triples are new, so an edited and restored input gives the first result again.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts#AutoMovieGeometryBernsteinAlgebra64.scalar
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The scalar reader evaluates a constant through a general-degree Bernstein row at a supplied parameter, preserving the supplied endpoints.
+The reader returns a scalar polynomial at a phase. [planSupportLoft64](../../../src/internal/loft/planSupportLoft64.ts) and [emitSupportLoft64](../../../src/internal/loft/emitSupportLoft64.ts) read section centres, support offsets and their growth. Recovery reads fitted image curves in [evaluateRecoveryCompactCurve](../../../../recovery/src/internal/compact-approximation/evaluateRecoveryCompactCurve.ts) and planar sources in [prepareRecoveryPlanarSource](../../../../recovery/src/internal/conic-approximation/prepareRecoveryPlanarSource.ts). [evaluateBernsteinScalar](../../../src/internal/bernstein-polynomials/evaluateBernsteinScalar.ts) branches on the degree alone.
 
-Source and cases include [AutoMovieGeometryBernsteinAlgebra64.scalar](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts), [evaluateBernsteinScalar](../../../src/internal/bernstein-polynomials/evaluateBernsteinScalar.ts) and [AutoMovieGeometryBernsteinAlgebra64.test.ts, line 26](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L26).
-
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 26](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L26) reads degrees up to four. The case passed locally.
 
 `src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#evaluates scalar and vector polynomials through quartic degree and copies endpoints`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Each endpoint takes one read. At an interior phase the triangular recurrence uses d(d+1)/2 blends for degree d. Degrees through three avoid the general scratch array. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: A single ordinate needs no array of sampled points.
-- Spatial queries: The requested parameter selects a reduction, without a span search.
-- Coupling: Each reduction consumes adjacent values from the same prior level. The cubic specialization follows the same order.
-- Numerical decisions: The scalar and cubic branches use the weighted form when endpoint subtraction overflows. Check opposite extreme controls at one half and the one-hot polynomial t to the power d.
-- Approximation: The polynomial itself supplies the reference. Compare rounded blends near cancellation and both endpoints.
+- Requested properties: Applied. An end reads one coefficient. The full reduction spends d(d + 1)/2 blends there for degree d. Degrees up to three allocate nothing, while the general reduction copies d + 1 coefficients. No mesh or mass is requested or built.
+- Shape construction: Not applicable. One ordinate is returned.
+- Spatial queries: Not applicable. The caller supplies the phase.
+- Coupling: Applied. Each blend uses two neighbours of the level before, and the short degrees keep that order.
+- Numerical decisions: Reviewed. The one decision detects an overflowing difference and then weighs the two ends separately, so opposite extreme coefficients still give a finite value.
+- Approximation: None is made in real arithmetic. For a phase in [0, 1] and coefficients up to M, a blend adds at most 5Mu with u = 2^-53, so the value is within 5dMu to first order. The short degrees run the blends of the general reduction and return its bits inside the chart. At the ends the reader returns the coefficient itself, where the reduction could round.
 
-The work comparison for `scalar` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The general branch reduces one owned row. Alternate cubic and higher-degree reads after a coefficient edit to expose contamination or mutation. Current evidence does not establish the full reuse and invalidation comparison for `scalar`.
+A read keeps nothing and never writes to its coefficients, because the general branch reduces its own copy. The callers prepare a curve once and read it at many phases. An edited coefficient acts on the next read, and undoing it restores the value.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts#AutoMovieGeometryBernsteinAlgebra64.scale
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-A single scalar changes each coefficient of a vector field without changing degree or sampling the path.
+A vector polynomial and a factor give the polynomial whose every value is scaled by the factor. This is binary64 math on a Bernstein row of any degree. [scaleBernsteinVector](../../../src/internal/bernstein-polynomials/scaleBernsteinVector.ts) has no threshold and no branch.
 
-Source and cases include [AutoMovieGeometryBernsteinAlgebra64.scale](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts), [scaleBernsteinVector](../../../src/internal/bernstein-polynomials/scaleBernsteinVector.ts) and [AutoMovieGeometryBernsteinAlgebra64.test.ts, line 117](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L117).
+Two calculations in Geometry read it for different reasons. [Curve grids](../../../src/internal/curve/engineCurveGrid64/tessellate.ts) convert the control rows of a surface piece from millimetres to metres. [multiplyBernsteinVector](../../../src/internal/bernstein-polynomials/multiplyBernsteinVector.ts) uses it for a constant scalar polynomial. The meaning of the factor stays with them.
 
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 117](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L117) scales a single control. [Line 138](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L138) compares a quadratic path times a negative factor with its scaled values at three scales. Both cases passed locally.
 
 `src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#scales, adds and multiplies coefficients at the resulting degree`
 
-- satisfied: false
+`src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#preserves polynomial identities across scales, signs, and axes, and shows edge/refusal cases`
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: N input triples produce N detached triples with 3N products. Degree elevation, face construction and mass aggregation have no role. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: All control vectors retain their indices and degree.
-- Spatial queries: The fixed multiplier applies to every component without any proximity test.
-- Coupling: One factor is common to all triples. Different points have no dependency.
-- Numerical decisions: The public zero factor distinguishes signed zeros. Compare positive and negative factors with direct coordinate products, including a constant path.
-- Approximation: Compare evaluation of the scaled controls with scaling after evaluation. Their rounding order can differ.
+- Requested properties: Applied. N triples take 3N products and N new triples. Convolving with a constant polynomial would add N weights and three Pascal rows. No mesh or mass is requested or built.
+- Shape construction: Not applicable. The path keeps its degree and is not sampled.
+- Spatial queries: Not applicable.
+- Coupling: Applied. The coordinates share the factor and nothing else.
+- Numerical decisions: Not applicable. No sign or tolerance is tested.
+- Approximation: None is made. Each coordinate is one rounded product. The convolution would multiply by a weight of exactly one first, so both give the same bits.
 
-The work comparison for `scale` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-No probe index can avoid reading the requested coefficient stream. Reuse the input across two factors and verify the first output after mutating the second. Current evidence does not establish the full reuse and invalidation comparison for `scale`.
+The function returns new triples and keeps nothing. Every control is part of the result, so preparation could save no read. The curve grid scales the 16 controls of a surface piece once instead of every vertex and partial that it reads from them. The result depends on the path and the factor alone, and restoring either restores it.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts#AutoMovieGeometryBernsteinAlgebra64.tangent
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The vector derivative maps a degree d path to d scaled control differences. A constant returns an empty vector row.
+The derivative of a degree d path has d scaled control differences, and that of a constant has no control. Recovery needs the speed and the acceleration of a curve for two unrelated requests. [locateRecoveryCubicPoint](../../../../recovery/src/internal/level-sections/locateRecoveryCubicPoint.ts) finds the parameter of a mesh vertex on a section curve, and [fitRecoveryBezierPolyline](../../../../recovery/src/internal/polyline-fitting/fitRecoveryBezierPolyline.ts) moves a cubic towards measured points. [differentiateBernsteinVector](../../../src/internal/bernstein-polynomials/differentiateBernsteinVector.ts) reads a path and a chart factor.
 
-Source and cases include [AutoMovieGeometryBernsteinAlgebra64.tangent](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts), [differentiateBernsteinVector](../../../src/internal/bernstein-polynomials/differentiateBernsteinVector.ts) and [AutoMovieGeometryBernsteinAlgebra64.test.ts, line 51](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L51).
-
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 51](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L51) differentiates a ramp and a constant. The case passed locally.
 
 `src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#differentiates and elevates scalar and vector coefficients without changing the curve`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: For d positive, read d+1 tuples once, compute d times the scale once and write d results. The copied-tail version read 2d source tuples and allocated d difference triples before scaling. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: There is one vector coefficient per adjacent pair for a nonconstant curve.
-- Spatial queries: A direct ordered pass forms the derivative without candidate selection.
-- Coupling: Coordinate differences share the degree and requested gain. No neighbouring output is needed.
-- Numerical decisions: Check a cubic ramp, a constant and a nonuniform derivative against componentwise polynomial derivatives. Keep the vector constant convention separate from the scalar one.
-- Approximation: The analytic derivative determines the expected values even at endpoints. A sampled secant is insufficient there.
+- Requested properties: Applied. A degree d above zero reads d + 1 controls and writes d triples. Pairing the path with its copied tail reads 2d controls and allocates d difference triples before it scales them. No mesh or mass is requested or built.
+- Shape construction: Applied. The derivative is itself a Bernstein path, so no samples are needed.
+- Spatial queries: Not applicable.
+- Coupling: Applied. The degree and the chart factor are multiplied once for all coordinates.
+- Numerical decisions: Not applicable. The only test is for a constant.
+- Approximation: None is made. Each coordinate has three roundings and lies within a relative 3u of the exact derivative control, with u = 2^-53, unless it leaves the normal range. The two-pass control multiplies the same difference by the same factor and returns the same bits.
 
-The work comparison for `tangent` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Carry one control forward. An interior edit has two incident differences. Count the reads and verify unchanged endpoints after restoring the control. Current evidence does not establish the full reuse and invalidation comparison for `tangent`.
+The function returns new triples and keeps nothing. The callers differentiate a path once. [prepareRecoveryCubicJet](../../../../recovery/src/internal/level-sections/prepareRecoveryCubicJet.ts) derives the speed and acceleration of a section curve for all points located on it. The polyline fit carries the derivative of an accepted curve into its next step. An interior control enters two differences, so an edit changes just these and an undo restores them.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts#AutoMovieGeometryBernsteinAlgebra64.value
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The value reader interpolates complete XYZ coefficients and returns a detached point for both endpoint and interior probes.
+The reader returns a new point of a vector path at a phase. Geometry places the [boundary ends](../../../src/internal/curve/engineCurve/prepareBicubicAtlasBoundary64.ts) of atlas patches with it. Recovery reads event curves in [prepareRecoveryEventCurve](../../../../recovery/src/internal/event-curves/prepareRecoveryEventCurve.ts), section points in [locateRecoveryCubicPoint](../../../../recovery/src/internal/level-sections/locateRecoveryCubicPoint.ts) and image lofts in [compileRecoveryImageLoft](../../../../recovery/src/internal/loft-compilation/compileRecoveryImageLoft.ts). [evaluateBernsteinVector](../../../src/internal/bernstein-polynomials/evaluateBernsteinVector.ts) depends on the controls and the phase alone.
 
-Source and cases include [AutoMovieGeometryBernsteinAlgebra64.value](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.ts), [evaluateBernsteinVector](../../../src/internal/bernstein-polynomials/evaluateBernsteinVector.ts) and [AutoMovieGeometryBernsteinAlgebra64.test.ts, line 198](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L198).
-
-The earlier record reports 30 of 30 passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 198](../../../src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#L198) counts the reads at an end. The cited cases passed locally.
 
 `src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#bounds reads, multi-step elevation, product convolution, and edit-undo parity`
 
 `src/geometry/curve/AutoMovieGeometryBernsteinAlgebra64.test.ts#evaluates scalar and vector polynomials through quartic degree and copies endpoints`
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: One endpoint reads one triple. Inside a degree d path, d+1 copied controls support d(d+1)/2 vector blends. Allocating a fresh row per level would allocate that many extra triples. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Only one point is evaluated. No face or tangent is needed.
-- Spatial queries: The reduction follows coefficient order, without a nearest-point query.
-- Coupling: The coordinates share a parameter but evolve independently in each working row.
-- Numerical decisions: Compare the quartic and product curves with independent coordinate formulas. Opposite extreme endpoints exercise the weighted branch of the coordinate blend.
-- Approximation: Use the Bernstein basis sum as a separate reference for the rounded de Casteljau result.
+- Requested properties: Applied. An end copies one control, where the full reduction spends d(d + 1)/2 vector blends. A cubic allocates only its result, while a working row copies four controls. Other degrees copy d + 1 controls once, against d(d + 1)/2 triples for a new row per level. No mesh or mass is requested or built.
+- Shape construction: Not applicable. One point is returned.
+- Spatial queries: Not applicable. The caller supplies the phase.
+- Coupling: Applied. The coordinates share the phase and are reduced separately.
+- Numerical decisions: Reviewed. The only decision detects an overflowing coordinate difference and then weighs the ends separately.
+- Approximation: None is made in real arithmetic. The bound stated under `scalar` holds per coordinate, 5dMu to first order. [evaluateCubicScalar](../../../src/internal/bernstein-polynomials/evaluateCubicScalar.ts) runs the blends of the working row in the same order, so the cubic branch returns the bits of the general one.
 
-The work comparison for `value` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The active prefix shrinks in the local row. Check the one-read endpoint proxy and mutate the result before a later probe to ensure that the input was never used for scratch. Current evidence does not establish the full reuse and invalidation comparison for `value`.
+A read keeps nothing and returns a new point. The working row is a copy, so neither a later probe nor an edit of the result can reach the controls. The callers prepare a path once and keep the points they need again. In the polyline fit, the points of a candidate curve at its parameters serve the sum of squares, the slide, the error and the next step. A search for a point on a section curve starts from the point its sampling already read. An edited control acts on the next read, and undoing it restores the point.
 
-- satisfied: false
-
+- satisfied: true

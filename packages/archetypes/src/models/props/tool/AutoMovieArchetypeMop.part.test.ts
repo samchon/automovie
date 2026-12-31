@@ -3,13 +3,13 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeMop as Mop } from "./AutoMovieArchetypeMop";
+import { AutoMovieArchetypeMop } from "./AutoMovieArchetypeMop";
 
 test("stands a mop on its pad", () =>
-  assertObjectPart(Mop.part(), { kg: 0.7, size: [0.3, 1.39, 0.12] }));
+  assertObjectPart(AutoMovieArchetypeMop.part(), { kg: 0.7, size: [0.3, 1.39, 0.12] }));
 
 test("turns the pad on its cross both ways while the shaft stays", () =>
-  readObjects({ mop: Mop.part({ swivel: 60 }) }, ({ site }) => {
+  readObjects({ mop: AutoMovieArchetypeMop.part({ swivel: 60 }) }, ({ site }) => {
     // The cross lies a shaft's diameter over the pad of 30 mm.
     const pivot: number = 0.055;
     for (const angle of [-60, 60]) {

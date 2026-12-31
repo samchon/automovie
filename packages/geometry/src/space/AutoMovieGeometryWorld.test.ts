@@ -577,6 +577,23 @@ describe("AutoMovieGeometryWorld prepared surface heights", (): void => {
     assert.deepEqual(stepSample(uncovered), null, "an uncovered point has no height or normal");
   });
 
+  test("a ramp far from the origin keeps its width within half a percent or is refused", (): void => {
+    // Numbers above 2^40 lie 2^-12 apart and those below it half as far, so half a unit is lost on one side only.
+    const [far, unit] = [2 ** 40, 2 ** -12];
+    const build = (units: number) => AutoMovieGeometryWorld.prepareRamp({
+      id: "far", from: { x: far, z: 0 }, to: { x: far, z: 1 }, width: units * unit, baseHeight: 0, rise: 0, walkable: true,
+    });
+    // One half of 125 units is 0.4 percent.
+    const kept = build(125);
+    assert.ok(kept.success);
+    const { polygon } = kept.value;
+    assert.deepEqual([polygon[0]!.x, polygon[3]!.x].map((x) => (x - far) / unit), [-62.5, 62]);
+    // One half of 83 units is 0.6 percent.
+    const refused = build(83);
+    assert.ok(!refused.success);
+    assert.deepEqual(refused.errors.map(({ path }) => path), ["$input.width"]);
+  });
+
   test("prepareGroundSurfaceIndex selects stacked surfaces across axes and returns -1 off-surface; ramp and heightfield reject collapsed and overflowing spans", (): void => {
     const poly = [
       { x: -10, z: -10 },

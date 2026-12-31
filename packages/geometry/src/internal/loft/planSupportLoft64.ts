@@ -172,6 +172,7 @@ export function planSupportLoft64(
     for (const [key, curve] of span.curves) {
       const i: number = curve.pair[0],
         j: number = curve.pair[1];
+      const allowance: number = supportSlackRounding(scale, curve.determinant);
       for (let k: number = 0; k < normals.length; k++) {
         if (k === i || k === j) continue;
         let separated: boolean = true;
@@ -180,10 +181,6 @@ export function planSupportLoft64(
             normals[k][0] * curve.x[q] +
             normals[k][1] * curve.z[q] -
             field.offsets[k][q];
-          const allowance: number = supportSlackRounding(
-            scale,
-            curve.determinant,
-          );
           if (slack <= allowance) {
             separated = false;
             break;
@@ -369,7 +366,8 @@ export function planSupportLoft64(
       if (
         before >= middle ||
         middle >= after ||
-        !(physicalBefore < physicalMiddle && physicalMiddle < physicalAfter)
+        physicalBefore >= physicalMiddle ||
+        physicalMiddle >= physicalAfter
       )
         return fail(
           "unresolved-support-events: interval midpoint is unrepresentable",

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPieces,
@@ -291,7 +291,7 @@ describe("Contact placement overlap indexing and work bounds", (): void => {
     }
     for (const stmt of [4, 6, 7]) {
       assert.ok(
-        M.hypot(byStmt.get(stmt)!.values[0]!, byStmt.get(stmt)!.values[2]! - 0.9) >= 0.1 - 1e-9,
+        AutoMovieGeometryMath.hypot(byStmt.get(stmt)!.values[0]!, byStmt.get(stmt)!.values[2]! - 0.9) >= 0.1 - 1e-9,
         `statement ${stmt} should overlap and displace`,
       );
       assert.ok(byStmt.get(stmt)!.by !== null, `statement ${stmt} should name the obstructing held contact`);

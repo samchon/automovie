@@ -23,15 +23,20 @@ import { stepGapBoxes } from "./stepGapBoxes";
  * on at which the boxes no longer part. A side ends where the surfaces touch within the
  * tolerance.
  *
- * @param tolerance Metres that a pair which moves as one may move against each other.
- * @returns The time between the two sides, or `null` where they come together.
+ * @param tolerance Metres that a pair may move against each other and still need no gap.
+ * @returns The time between the two sides, or `null` where they come together or the pair moves
+ *   no farther than that against each other all the way.
  */
 export function boundTurningMeeting(
   a: IGapWay,
   b: IGapWay,
   tolerance: number,
 ): AutoMoviePhysicsSurfaceGap.IMeeting | null {
-  const unsure: number = upperSum(a.unsure, b.unsure);
+  const strayA: number | null = a.stray();
+  if (strayA === null) return { from: 0, to: 1 };
+  const strayB: number | null = b.stray();
+  if (strayB === null) return { from: 0, to: 1 };
+  const unsure: number = upperSum(upperSum(a.unsure, strayA), upperSum(b.unsure, strayB));
   // The change in relative placement can include both endpoint errors.
   const room: number = lowerSum(lowerSum(tolerance, -unsure), -unsure);
   if (room >= 0 && moveAsOne(a.slots, b.slots, room)) return null;
@@ -41,14 +46,16 @@ export function boundTurningMeeting(
   if (other === null) return { from: 0, to: 1 };
   const least: number = upperSum(unsure, upperSum(one.off, other.off));
   if (least === Infinity) return { from: 0, to: 1 };
-  const relative = upperHypot3(
+  const relative: number = upperHypot3(
     difference(one.way[0]!, other.way[0]!),
     difference(one.way[1]!, other.way[1]!),
     difference(one.way[2]!, other.way[2]!),
   );
-  const remaining = lowerSum(lowerSum(tolerance, -least), -least);
-  if (relative <= remaining && sharedTurnDrift(one, other) <= lowerSum(remaining, -relative))
-    return null;
+  const drift: number = upperSum(
+    relative,
+    Math.min(boundTurnDrift(one, other), boundTurnDrift(other, one)),
+  );
+  if (drift <= lowerSum(lowerSum(tolerance, -least), -least)) return null;
   /** Metres by which the gap may close in the whole time. */
   const speed: number = upperSum(
     relative,
@@ -122,34 +129,41 @@ function difference(a: number, b: number): number {
 }
 
 /**
- * In the shared rotating frame the initial centre offset d sweeps an
- * arc of length angle * |pole x d|. The difference of the two straight
- * centre displacements contributes separately, with unchanged norm.
+ * Metres by which the turns may move a point of `b` as seen from the turning `a`, at any moment.
+ *
+ * Seen from `a`, the offset of the two middles sweeps an arc about the pole of `a`. Two turns by
+ * the vectors u and v carry a point at the distance r from the middle at most r |u - v| apart. The
+ * ways of the middles are not counted.
  */
-function sharedTurnDrift(a: IGapTurn, b: IGapTurn): number {
-  if (a.angle !== b.angle) return Infinity;
-  if (a.angle === 0) return 0;
-  const p = a.pole;
-  for (let k = 0; k < 3; ++k)
-    if (p[k] !== b.pole[k]) return Infinity;
-  const x = a.start[0]! - b.start[0]!;
-  const y = a.start[1]! - b.start[1]!;
-  const z = a.start[2]! - b.start[2]!;
-  const scale = Math.abs(x) + Math.abs(y) + Math.abs(z);
+function boundTurnDrift(a: IGapTurn, b: IGapTurn): number {
+  const { pole, angle, start }: IGapTurn = a;
+  const x: number = start[0]! - b.start[0]!;
+  const y: number = start[1]! - b.start[1]!;
+  const z: number = start[2]! - b.start[2]!;
+  const scale: number = Math.abs(x) + Math.abs(y) + Math.abs(z);
   if (scale === Infinity) return Infinity;
-  const radial = upperHypot3(
-    p[1]! * z - p[2]! * y,
-    p[2]! * x - p[0]! * z,
-    p[0]! * y - p[1]! * x,
+  const radial: number = upperHypot3(
+    pole[1]! * z - pole[2]! * y,
+    pole[2]! * x - pole[0]! * z,
+    pole[0]! * y - pole[1]! * x,
   );
-  // Include normalization, centre subtraction and both products per component.
-  const error = 16 * (Number.EPSILON * scale + Number.MIN_VALUE);
-  return upperProduct(a.angle, upperSum(radial, error));
+  // Each component subtracts the middles and forms two products and their difference.
+  const error: number = 16 * (Number.EPSILON * scale + Number.MIN_VALUE);
+  const twist: number = upperHypot3(
+    angle * pole[0]! - b.angle * b.pole[0]!,
+    angle * pole[1]! - b.angle * b.pole[1]!,
+    angle * pole[2]! - b.angle * b.pole[2]!,
+  );
+  const twistError: number = 8 * Number.EPSILON * (angle + b.angle);
+  return upperSum(
+    upperProduct(angle, upperSum(radial, error)),
+    upperProduct(upperSum(twist, twistError), b.radius),
+  );
 }
 
 /**
- * With fixed frames the relative translation is linear. A common turn
- * at the endpoints does not suffice because the two centres follow chords.
+ * With fixed frames the relative translation is linear. Equal relative placement at both ends does
+ * not suffice for frames that turn, because each middle goes straight.
  */
 function moveAsOne(
   [a, toA]: readonly [ICrossingSlot, ICrossingSlot],

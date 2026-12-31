@@ -46,6 +46,7 @@ interface IRidingPlaceBinding {
     readonly pathKey: string;
   }[];
   readonly spaceIndices: readonly number[];
+  readonly carriers: readonly prepareRidingPlaces.ICarrier[];
 }
 
 function toRigidFrame(t: IAutoMovieTransform): IAutoMovieRigidTransform {
@@ -153,6 +154,7 @@ export function prepareRidingPlaces(
       findings,
       ridingCount: 0,
       ownsAnchor: (): boolean => false,
+      carriersForPath: (): readonly prepareRidingPlaces.ICarrier[] => [],
       poseTableAt: (): prepareRidingPlaces.IPosedTable => emptyTable,
       deltasAt: (): null => null,
       poseAt: (_moved, baseStage) => ({
@@ -304,6 +306,10 @@ export function prepareRidingPlaces(
       restLocalCarrierInParent,
       placementEntries: placementsByRide.get(node.id) ?? [],
       spaceIndices: spacesByRide.get(node.id) ?? [],
+      carriers: [
+        ...(node.part ? [{ part: node.part, port: node.port }] : []),
+        ...(parentBinding?.carriers ?? []),
+      ],
     };
     bindings.push(binding);
     bindingById.set(node.id, binding);
@@ -438,6 +444,10 @@ export function prepareRidingPlaces(
     ridingCount: bindings.length,
     ownsAnchor(anchorPath: readonly string[]): boolean {
       return deepestRidingOwner(anchorPath) !== null;
+    },
+    carriersForPath(path): readonly prepareRidingPlaces.ICarrier[] {
+      const owner: string | null = deepestRidingOwner(path);
+      return owner === null ? [] : bindingById.get(owner)!.carriers;
     },
     poseTableAt(
       moved: readonly ISceneReader.IMoved[],
@@ -712,11 +722,27 @@ export namespace prepareRidingPlaces {
     readonly placementDeltas: Readonly<Record<string, IAutoMovieRigidTransform>>;
   }
 
+  /** What a riding place is declared to ride on. */
+  export interface ICarrier {
+    /** Path of the placement, on whose own body the place rides while it has one. */
+    readonly part: readonly [string, ...string[]];
+
+    /** Port of the part that holds the place, or null for its root. */
+    readonly port: string | null;
+  }
+
   /** Prepared shot-lifetime riding-place handle. */
   export interface IPrepared {
     readonly findings: readonly string[];
     readonly ridingCount: number;
     ownsAnchor(anchorPath: readonly string[]): boolean;
+
+    /**
+     * What can carry a path, from its innermost riding place outwards. At each second it
+     * goes with the first one whose placement a body stands for then, and it stays at
+     * rest without one.
+     */
+    carriersForPath(path: readonly string[]): readonly ICarrier[];
     poseTableAt(moved: readonly ISceneReader.IMoved[]): IPosedTable;
     deltasAt(
       moved: readonly ISceneReader.IMoved[],

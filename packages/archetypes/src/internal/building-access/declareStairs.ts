@@ -210,17 +210,6 @@ export function declareStairs(
         color: colors.rail,
         shape: { type: "strut", radius, from, to },
       });
-    sites.push({
-      id: `${side}Rail`,
-      symmetry: "round",
-      at: {
-        part: `rail-${side}`,
-        axes: "model",
-        facing,
-      },
-      aperture: railDiameter,
-      length: { between: [low, high] },
-    });
     // The glide line of a hand along the sloped bar, foot to head.
     sites.push({
       id: `${side}Handrail`,
@@ -232,7 +221,7 @@ export function declareStairs(
   }
   return {
     type: "model",
-    ...(rail === "both" ? { rig: { symmetries: sidesAlike([["leftRail", "rightRail"], ["leftHandrail", "rightHandrail"]]) } } : {}),
+    ...(rail === "both" ? { rig: { symmetries: sidesAlike([["leftHandrail", "rightHandrail"]]) } } : {}),
     id,
     location,
     name: "stairs",

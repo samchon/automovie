@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
 import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeBowlingPin as Pin } from "../../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBowlingPin } from "../../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
 import { declareStandingBodies } from "../../part-templates/declareStandingBodies";
 import { passedOn } from "../../part-templates/mechanism/passedOn";
 import { zeroOrMore } from "../../part-templates/zeroOrMore";
@@ -17,13 +17,13 @@ import { requireArchetypeFixture } from "./requireArchetypeFixture";
 
 test("Share profile bevel and travel declarations without introducing local solves: compare a bound pin to a specimen", () => {
   const inch = 0.0254;
-  const specimen = Pin.create({
+  const specimen = AutoMovieArchetypeBowlingPin.create({
     sizes: "specimen", mass: 1.55, height: 15 * inch, baseDiameter: 2.031 * inch,
     bellyHeight: 5 * inch, bellyDiameter: 4.766 * inch,
     neckHeight: 11 * inch, neckDiameter: 1.797 * inch, headDiameter: 2.546 * inch,
   });
   const fixture = openPartFixture({
-    pin: A.use(Pin.part({ bellyHeight: { dimension: "centre" }, neckHeight: 11 * inch, massKg: 1.55 }), {
+    pin: AutoMovieArchetypePart.use(AutoMovieArchetypeBowlingPin.part({ bellyHeight: { dimension: "centre" }, neckHeight: 11 * inch, massKg: 1.55 }), {
       draw: { family: "rack", units: { centre: "m" }, fixed: { centre: 5 * inch } },
     }),
   });
@@ -57,10 +57,10 @@ for (const count of [8, 16])
           baseDiameter: 2.031 * inch, bellyDiameter: 4.766 * inch,
           bellyHeight: 4.5 * inch, neckHeight: 10 * inch, neckDiameter: 1.797 * inch,
         };
-        const model = Pin.create({ sizes: "specimen", ...sizes, mass: 1.55 });
+        const model = AutoMovieArchetypeBowlingPin.create({ sizes: "specimen", ...sizes, mass: 1.55 });
         assert.deepEqual(model.parts.map(({ id }) => id),
           ["foot", "lower-band", "neck", "upper-band", "head", "crown"]);
-        const part = Pin.part(sizes);
+        const part = AutoMovieArchetypeBowlingPin.part(sizes);
         for (const [key, row, y, diameter] of [
           ["foot", 1, 0.75, 2.828], ["foot", 4, 4.5, 4.766],
           ["lowerBand", 0, 9.375, 1.965], ["neck", 0, 10, 1.797],
@@ -87,7 +87,7 @@ for (const count of [8, 16])
   });
 
 function block(height?: number): IAutoMoviePartLeaf {
-  return A.leaf({
+  return AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 0.2, height: 0.1, depth: 0.2 },
       weight: { type: "measured", kg: 1 },
@@ -111,10 +111,10 @@ function block(height?: number): IAutoMoviePartLeaf {
 }
 
 function component(height: number): IAutoMoviePartAssembly {
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "body",
-    uses: { body: A.use(block(height)) },
-    ports: { base: A.ref("body", "base") },
+    uses: { body: AutoMovieArchetypePart.use(block(height)) },
+    ports: { base: AutoMovieArchetypePart.ref("body", "base") },
     joins: {},
   });
 }

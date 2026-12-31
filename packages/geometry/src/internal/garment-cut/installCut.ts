@@ -14,6 +14,7 @@ export function installCut(registry: IAutoMovieCompilerRegistry): (
   garment: IAutoMovieCompilerQueryContext.IData<IAutoMovieGarmentDeclaration>,
   sections: Readonly<Record<string, IAutoMovieGarmentSection>>,
   wearing?: ICutInput["wearing"],
+  joints?: ICutInput["joints"],
 ) => ReturnType<typeof cutGarment> {
   const call = registry.register(CUT_QUERY);
   return (
@@ -21,7 +22,8 @@ export function installCut(registry: IAutoMovieCompilerRegistry): (
     { type: _type, id: _id, ...garment }: IAutoMovieCompilerQueryContext.IData<IAutoMovieGarmentDeclaration>,
     sections: Readonly<Record<string, IAutoMovieGarmentSection>>,
     wearing?: ICutInput["wearing"],
+    joints?: ICutInput["joints"],
   ): ReturnType<typeof cutGarment> => call(context, {
-    input: { garment, sections, ...(wearing && { wearing }) },
+    input: { garment, sections, ...(joints && { joints }), ...(wearing && { wearing }) },
   });
 }

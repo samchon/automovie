@@ -143,7 +143,9 @@ function asObject(
 function readSuffix(at: string, value: unknown): string {
   if (
     typeof value !== "string" ||
-    !/^(?:\.[a-z0-9-]+)*\.(?:mp4|mov)$/u.test(value)
+    !/^\.[a-z0-9.-]+$/u.test(value) ||
+    value.includes("..") ||
+    !(value.endsWith(".mp4") || value.endsWith(".mov"))
   )
     throw new Error(
       `${at}.suffix must end in .mp4 or .mov, such as ".web.mp4", in lowercase letters, digits and hyphens.`,

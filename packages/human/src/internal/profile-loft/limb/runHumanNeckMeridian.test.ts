@@ -6,6 +6,19 @@ import { joinHumanNeckSide } from "./joinHumanNeckSide";
 import { runHumanNeckMeridian } from "./runHumanNeckMeridian";
 
 const HEIGHTS = { shoulder: 1340, base: 1395, neck: 1432 };
+
+test("a measured side neck tangent belongs to both adjacent spans", () => {
+  const widths = { shoulder: 182, base: 75, neck: 53 };
+  const run = runHumanNeckMeridian(widths, HEIGHTS, 45);
+  assert.equal(run.limited, undefined);
+  // A 45 degree tangent runs one millimetre outward per millimetre down.
+  for (const step of [-0.001, 0.001])
+    assert.ok(Math.abs((75 - run.at(HEIGHTS.base + step)) / step - 1) < 0.0001);
+  assert.equal(run.at(HEIGHTS.shoulder), widths.shoulder);
+  assert.equal(run.at(HEIGHTS.neck), widths.neck);
+  assert.ok(runHumanNeckMeridian(widths, HEIGHTS, 0).limited! > 0);
+  assert.ok(runHumanNeckMeridian(widths, HEIGHTS, 90).limited! < 90);
+});
 const lines = (at: (height: number) => number, from: number, to: number): number[] =>
   Array.from({ length: 201 }, (_, i) => at(from + (to - from) * i / 200));
 

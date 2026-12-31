@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
-import { HALF_EASED_STEP } from "../path-timing/easedStep";
+import { HALF_EASED_STEP } from "../path-timing/HALF_EASED_STEP";
 import { stepShare } from "../path-timing/stepShare";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IWayPart } from "./IWayPart";
@@ -33,7 +33,7 @@ import { turnByStep } from "./turnByStep";
  * where it left turns on the spot.
  *
  * @param tolerance Greatest error of the attitude, degrees.
- * @param findings Gets a way on which nothing moves.
+ * @param findings Gets a way on which nothing moves, and a tolerance that needs too many knots.
  *
  * @reference [IHMC open robotics software](https://github.com/ihmcrobotics/ihmc-open-robotics-software): a swing through two waypoints by cubics. The method alone.
  * @reference [F. N. Fritsch and J. Butland, A method for constructing local monotone piecewise cubic interpolants](https://doi.org/10.1137/0905021): the harmonic mean of two slopes.
@@ -156,6 +156,7 @@ export function layFreeEnd(
     1,
     HALF_EASED_STEP.bends,
     tolerance,
+    findings,
   );
   const complete = (place: IWayPart): ReturnType<typeof layFreeEnd> => ({
     success: true,

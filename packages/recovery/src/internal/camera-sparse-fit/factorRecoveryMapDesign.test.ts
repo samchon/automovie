@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { recoveryStereoChart as chart } from "../test/recovery/recoveryStereoChart";
+import { recoveryStereoChart } from "../test/recovery/recoveryStereoChart";
 import { factorRecoveryMapDesign } from "./factorRecoveryMapDesign";
 
 describe("factorRecoveryMapDesign", (): void => {
@@ -18,7 +18,7 @@ describe("factorRecoveryMapDesign", (): void => {
   const right: number[] = [6, 20, 6, 20];
 
   test("compresses an independent design to its column count", (): void => {
-    const factor = factorRecoveryMapDesign(design, right, chart.minimumRatio, chart.budget);
+    const factor = factorRecoveryMapDesign(design, right, recoveryStereoChart.minimumRatio, recoveryStereoChart.budget);
     assert.deepEqual([factor.rows.length, factor.solveRows.length], [4, 2], "original and compressed row counts");
     // The column norms are √(2² + 2²) and √(4² + 4²).
     assert.ok(Math.abs(factor.scales[0]! - Math.sqrt(8)) <= ORTHOGONAL_ROUNDING, "first column norm");

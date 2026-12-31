@@ -203,6 +203,45 @@ test("compareSubject cuts a surface across any level view", (): void => {
   assert.ok(nclose(parts.value![0]!.residual, 0, 1e-8));
 });
 
+test("compareSubject reads a surface once for the sections of several regions", (): void => {
+  // Beside each other a pyramid as above and one of half its width, so 400 and 200 mm across halfway up.
+  const corners: readonly number[] = [
+    0, 0, 0, 0.4, 0, 0, 0.4, 0, 0.8, 0, 0, 0.8, 0.2, 2, 0.4,
+    1, 0, 0, 1.4, 0, 0, 1.4, 0, 0.4, 1, 0, 0.4, 1.2, 2, 0.2,
+  ];
+  const faces: readonly number[] = [0, 1, 2, 0, 2, 3, 0, 4, 1, 1, 4, 2, 2, 4, 3, 3, 4, 0];
+  const span = (right: number) => ({ left: 0, right, y: 1000 });
+  const sections: IAutoMovieRecoveryPhotoSubject["sections"] = [
+    { name: "mug", region: ["mug"], measures: [{ field: "wide", direction: ACROSS }] },
+    { name: "jug", region: ["jug"], measures: [{ field: "slim", direction: ACROSS }] },
+  ];
+  function ask(count: number): number {
+    let reads: number = 0;
+    const positions: number[] = new Proxy([...corners], {
+      get(target: number[], key: string | symbol): unknown {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        return Reflect.get(target, key);
+      },
+    });
+    const result = compareSubject({ ...solid(), sections: sections.slice(0, count) }, [{
+      type: "front",
+      marks: { levels: { ground: 2000, top: 0 }, spans: count === 1 ? { wide: span(400) } : { wide: span(400), slim: span(200) } },
+    }], {
+      mesh: {
+        positions, indices: [...faces, ...faces.map((corner: number): number => corner + 5)], owners: ["mug", "jug"],
+        coordinates: corners.map((_, i: number): number => i % 3 === 0 && i >= 15 ? 1 : 0),
+      },
+    }, { height: 2000 });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    assert.deepEqual(result.value.map(({ field }) => field).sort(), ["slim", "wide"].slice(2 - count));
+    for (const { residual } of result.value) assert.ok(nclose(residual, 0, 1e-8));
+    return reads;
+  }
+  const one: number = ask(1);
+  assert.ok(one >= corners.length);
+  assert.equal(ask(2), one);
+});
+
 test("listPhotoSites offers what a camera shows", (): void => {
   assert.deepEqual(listPhotoSites(HUMAN_PHOTO_SUBJECT, "side").widths, ["chestDepth", "waistDepth", "buttockDepth"]);
   assert.deepEqual(listPhotoSites(HUMAN_PHOTO_SUBJECT, "back"), listPhotoSites(HUMAN_PHOTO_SUBJECT, "front"));

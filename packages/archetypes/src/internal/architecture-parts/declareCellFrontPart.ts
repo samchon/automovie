@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCellFront } from "../../models/architecture/building/AutoMovieArchetypeCellFront";
 import { specimenChoice } from "../authored-measures/specimenChoice";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import { CELL_FRONT_BANDS } from "../mounted-fixtures/CELL_FRONT_BANDS";
@@ -81,17 +81,17 @@ export function declareCellFrontPart(
       mass: params.mass ?? CELL_FRONT_REFERENCE.mass,
     },
     ({ height, diameter, spacing, brace, flat, flatWidth, mass, barCount }) => {
-      const radius = M.times(0.5, diameter);
-      const halfH = M.times(0.5, height);
-      const span = M.plus(M.times(M.less(barCount, 1), spacing), diameter);
-      const flatZ = M.times(-1, M.plus(radius, M.times(0.5, flat)));
+      const radius = MEASURE.times(0.5, diameter);
+      const halfH = MEASURE.times(0.5, height);
+      const span = MEASURE.plus(MEASURE.times(MEASURE.less(barCount, 1), spacing), diameter);
+      const flatZ = MEASURE.times(-1, MEASURE.plus(radius, MEASURE.times(0.5, flat)));
       const barDrawing = dressOf(FIXTURE_DETAILS.cellFront, "bar");
       const flatDrawing = dressOf(FIXTURE_DETAILS.cellFront, "flat");
 
       const grips = { bar: { use: "uprights", name: "bar", each: "copy" as const } };
       return declareStandingBodies({
         base: "grille",
-        totalKg: M.times(barCount, mass),
+        totalKg: MEASURE.times(barCount, mass),
         bodies: {
           grille: { ports: { mount: { at: [0, 0, 0], accepts: "base" } } },
         },
@@ -117,7 +117,7 @@ export function declareCellFrontPart(
             part: standingRow("grille", "flat", {
               shape: {
                 type: "line", along: "y", align: "min",
-                length: M.less(M.less(height, brace), M.times(0.5, flatWidth)),
+                length: MEASURE.less(MEASURE.less(height, brace), MEASURE.times(0.5, flatWidth)),
               },
               spacing: brace,
               first: 1,

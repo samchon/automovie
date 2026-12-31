@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 import { types } from "node:util";
 
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
 import type { IPartDetailCheck } from "./IPartDetailCheck";
 import { compareDrawnDetail } from "./compareDrawnDetail";
 import { comparePartPhysics } from "./comparePartPhysics";
@@ -70,8 +70,8 @@ export function checkPartDetailCoverage(
       const ids = [`m${start + i}-low`, `m${start + i}-high`] as const;
       built.push({ subject, ids, part });
       models.push(
-        A.model(ids[0], A.use(part, { detail: "low" })),
-        A.model(ids[1], A.use(part, { detail: "high" })),
+        AutoMovieArchetypePart.model(ids[0], AutoMovieArchetypePart.use(part, { detail: "low" })),
+        AutoMovieArchetypePart.model(ids[1], AutoMovieArchetypePart.use(part, { detail: "high" })),
       );
     }
 

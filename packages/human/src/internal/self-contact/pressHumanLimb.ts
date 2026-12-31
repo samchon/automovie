@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -37,12 +37,12 @@ export function pressHumanLimb(
   const stations: Float64Array = new Float64Array(count);
   const sides: Float64Array = new Float64Array(count);
   const heights: Float64Array = new Float64Array(count);
-  const lean: number = Math.max(LEAN, -V.dot(normal, inward));
-  const slope: number = V.dot(along, normal);
-  const across: AutoMovieVector3Tuple = V.cross(axis, normal);
+  const lean: number = Math.max(LEAN, -AutoMovieGeometrySolidVector.dot(normal, inward));
+  const slope: number = AutoMovieGeometrySolidVector.dot(along, normal);
+  const across: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(axis, normal);
   /** Along the plane, from the hinge to where the limbs meet. */
-  const open: AutoMovieVector3Tuple = V.dot(across, V.add(inward, along)) < 0
-    ? V.scale(across, -1)
+  const open: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.dot(across, AutoMovieGeometrySolidVector.add(inward, along)) < 0
+    ? AutoMovieGeometrySolidVector.scale(across, -1)
     : across;
   const jx: number = joint[0];
   const jy: number = joint[1];

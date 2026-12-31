@@ -1,7 +1,13 @@
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMatrix2,
+} from "@automovie/geometry";
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import type { IGarmentFaceLimit } from "./IGarmentFaceLimit";
 import { measureGarmentStretch } from "./measureGarmentStretch";
+
+const { orient2d } = AutoMovieGeometryBinary64Operations;
 
 /**
  * Prepare how far one face of a cloth may be drawn out.
@@ -23,14 +29,13 @@ export function prepareGarmentFaceLimit(
     b.y - a.y,
     c.y - a.y,
   ];
-  const area: number = flat[0] * flat[3] - flat[1] * flat[2];
-  if (area === 0) return null;
-  const inverse: [number, number, number, number] = [
-    flat[3] / area,
-    -flat[1] / area,
-    -flat[2] / area,
-    flat[0] / area,
-  ];
+  // The exact sign, since rounded products can hide a face without area.
+  if (orient2d(flat[0], flat[2], flat[1], flat[3], 0, 0) === 0) return null;
+  const [upper, lower] = AutoMovieGeometryMatrix2.inverse([
+    [flat[0], flat[1]],
+    [flat[2], flat[3]],
+  ]);
+  const inverse: [number, number, number, number] = [...upper, ...lower];
   const worn: number = measureGarmentStretch(positions, {
     corners,
     inverse,

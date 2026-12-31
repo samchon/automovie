@@ -6,15 +6,15 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { assertPartColorChange } from "../../../internal/test/parts/assertPartColorChange";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeChessPiece as Piece } from "./AutoMovieArchetypeChessPiece";
+import { AutoMovieArchetypeChessPiece } from "./AutoMovieArchetypeChessPiece";
 
 test("applies the selected finish to the drawn parts at both detail levels", () =>
-  assertPartColorChange((color) => Piece.part({ kind: "king", side: "white", colors: { white: color } })));
+  assertPartColorChange((color) => AutoMovieArchetypeChessPiece.part({ kind: "king", side: "white", colors: { white: color } })));
 
-test.each(Piece.KINDS)("stands the %s chess piece at its tournament height and mass", (kind) => {
-  const part = Piece.part({ kind });
+test.each(AutoMovieArchetypeChessPiece.KINDS)("stands the %s chess piece at its tournament height and mass", (kind) => {
+  const part = AutoMovieArchetypeChessPiece.part({ kind });
   assertObjectPart(part, {
-    kg: Piece.REFERENCE[kind].mass,
+    kg: AutoMovieArchetypeChessPiece.REFERENCE[kind].mass,
     size: [undefined, CHESS_PIECE_HEIGHTS[kind], undefined],
     tolerance: 2e-3,
   });
@@ -22,7 +22,7 @@ test.each(Piece.KINDS)("stands the %s chess piece at its tournament height and m
 });
 
 test("places rest at the base and grip on the stem of a white king", () =>
-  readObjects({ king: Piece.part({ kind: "king", side: "white" }) }, ({ site }) => {
+  readObjects({ king: AutoMovieArchetypeChessPiece.part({ kind: "king", side: "white" }) }, ({ site }) => {
     assertTriple(site("king", "rest").at, [0, 0, 0], "rest");
     assertTriple(site("king", "rest").out, [0, -1, 0], "rest downward");
     const grip = site("king", "grip").at;
@@ -36,9 +36,9 @@ test("places the pinch below turned, carved and hollow heads of the stated heigh
     side: "white", colors: { white: "#eec487" },
   } as const;
   readObjects({
-    king: Piece.part({ ...sizes, kind: "king", finial: 0.01 }),
-    knight: Piece.part({ ...sizes, kind: "knight", headThickness: 0.014 }),
-    rook: Piece.part({ ...sizes, kind: "rook", merlon: 0.006, wall: 0.003 }),
+    king: AutoMovieArchetypeChessPiece.part({ ...sizes, kind: "king", finial: 0.01 }),
+    knight: AutoMovieArchetypeChessPiece.part({ ...sizes, kind: "knight", headThickness: 0.014 }),
+    rook: AutoMovieArchetypeChessPiece.part({ ...sizes, kind: "rook", merlon: 0.006, wall: 0.003 }),
   }, ({ site, extent }) => {
     assertTriple(site("king", "grip").at, [0, 0.035, 0], "below the finial");
     for (const id of ["knight", "rook"]) {

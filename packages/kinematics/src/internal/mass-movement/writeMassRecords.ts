@@ -1,13 +1,13 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedMass,
   IAutoMovieStagedCurve,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { writeMotionPiece } from "../curve-writing/writeMotionPiece";
@@ -43,7 +43,7 @@ export function writeMassRecords(
   burdens: (
     second: number,
     side: AutoMovieCompilerSide,
-    centre: Vector,
+    centre: IAutoMovieVector3,
   ) => IWrench,
   at: (second: number, side: AutoMovieCompilerSide) => number = (second) => second,
   transfers: readonly appliedTerms.ITransfer[] = [],
@@ -78,7 +78,7 @@ export function writeMassRecords(
       ? null
       : { force: write(), moment: write() };
     const cuts: number[] | null = load && (transfers.length || applied.some(({ at }) => at)) ? [begin] : null;
-    const fall: number = V.length(gravity);
+    const fall: number = AutoMovieGeometryVector3.length(gravity);
     let maximumError = 0;
     const edgeAccelLimit: number = 1e-4 * (fall || 1);
     const boundarySplits: {
@@ -93,7 +93,7 @@ export function writeMassRecords(
         ({ place, rate }) => ({ place: leave(place), rate: leave(rate) }),
       );
       const middle: number = from + (to - from) / 2;
-      let middleRate: Vector | undefined;
+      let middleRate: IAutoMovieVector3 | undefined;
       const h: number = to - from;
       const isLandingEdge: boolean =
         piece === 0 && Boolean(landings?.has(from)) && !applied.length && !holders.length;
@@ -119,8 +119,8 @@ export function writeMassRecords(
           const err = Math.abs(travel - (b - a));
           const rounding = 8 * Number.EPSILON *
             (Math.abs(a) + Math.abs(b) + h * (Math.abs(u) + Math.abs(v) + h * Math.abs(g)));
-          if (!(err <= Math.min(tolerance, rounding))) fitsSingle = false;
-          if (!(err <= tolerance && (6 * err) / (h * h) <= edgeAccelLimit)) fitsSplit = false;
+          if (err > Math.min(tolerance, rounding)) fitsSingle = false;
+          if (err > tolerance || (6 * err) / (h * h) > edgeAccelLimit) fitsSplit = false;
           single.set([a, u, g / 2, cubic], 4 * axis);
         }
         if (fitsSingle) {
@@ -170,8 +170,8 @@ export function writeMassRecords(
           const err = Math.abs(travel - (b - a));
           const rounding = 8 * Number.EPSILON *
             (Math.abs(a) + Math.abs(b) + h * (Math.abs(u) + Math.abs(v) + h * Math.abs(g)));
-          if (!(err <= Math.min(tolerance, rounding))) fitsSingle = false;
-          if (!(err <= tolerance && (6 * err) / (h * h) <= edgeAccelLimit)) fitsSplit = false;
+          if (err > Math.min(tolerance, rounding)) fitsSingle = false;
+          if (err > tolerance || (6 * err) / (h * h) > edgeAccelLimit) fitsSplit = false;
           single.set([a, u, quadratic, cubic], 4 * axis);
         }
         if (fitsSingle) {
@@ -219,7 +219,7 @@ export function writeMassRecords(
         // to the interpolation nodes is at most 1/81 of the fourth power
         // of the span. Allow for rounding the two interior nodes outward.
         const { force, moment } = appliedTerms(applied, centre, { begin: from, end: to }, transfers);
-        const bound = V.length(moment[4]!) + 5 * V.length(moment[5]!) + 15 * V.length(moment[6]!);
+        const bound = AutoMovieGeometryVector3.length(moment[4]!) + 5 * AutoMovieGeometryVector3.length(moment[5]!) + 15 * AutoMovieGeometryVector3.length(moment[6]!);
         let inherited = 0;
         if (errors)
           for (const { record, share } of transfers)
@@ -243,7 +243,7 @@ export function writeMassRecords(
         const [a, b, c, d] = lift;
         const rounding = 64 * Number.EPSILON * (mass * fall +
           Math.abs(a!) + Math.abs(b!) + Math.abs(c!) + Math.abs(d!));
-        const minimum = Cubic.cubicRange(lift, 0, 0, 1).least - rounding;
+        const minimum = AutoMovieGeometryCubicPieceOperations.cubicRange(lift, 0, 0, 1).least - rounding;
         // At takeoff or landing the lift and the interpolation remainder
         // vanish together. The two inner Bernstein terms bound the lift
         // below by k u(1-u), up to rounding of the endpoint reactions.
@@ -341,8 +341,8 @@ export function writeMassRecords(
     }
     function writeLoad(
       piece: number,
-      start: Vector,
-      finish: Vector,
+      start: IAutoMovieVector3,
+      finish: IAutoMovieVector3,
       target: IAutoMovieResolvedMass.ILoad,
     ): void {
       const from = times[piece]!;
@@ -399,23 +399,23 @@ export function writeMassRecords(
       second: number,
       side: AutoMovieCompilerSide,
       piece: number,
-      place: Vector,
+      place: IAutoMovieVector3,
     ): IWrench {
       const since: number = second - times[piece]!;
       const [x, y, z]: readonly number[] = [0, 1, 2].map((axis) =>
-        Cubic.cubicAcceleration(centre.coefficients, 4 * (3 * piece + axis), since),
+        AutoMovieGeometryCubicPieceOperations.cubicAcceleration(centre.coefficients, 4 * (3 * piece + axis), since),
       );
       // A nearby calculated key cannot move a stated force or change the active bearer.
       const given: IWrench = sumAppliedForces(applied, second, side, place);
       const laid: IWrench = burdens(second, side, place);
       return {
-        force: V.subtract(
-          V.scale(V.subtract({ x: x!, y: y!, z: z! }, gravity), mass),
-          V.add(given.force, laid.force),
+        force: AutoMovieGeometryVector3.subtract(
+          AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract({ x: x!, y: y!, z: z! }, gravity), mass),
+          AutoMovieGeometryVector3.add(given.force, laid.force),
         ),
-        moment: V.subtract(
+        moment: AutoMovieGeometryVector3.subtract(
           readInnerRate(inner, inner ? at(second, side) : second, side),
-          V.add(given.moment, laid.moment),
+          AutoMovieGeometryVector3.add(given.moment, laid.moment),
         ),
       };
     }

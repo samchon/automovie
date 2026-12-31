@@ -15,7 +15,7 @@ import { AXES } from "./AXES";
 import { GROUND } from "./GROUND";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { levelOf } from "./levelOf";
 import { movedCase } from "./movedCase";
@@ -63,7 +63,7 @@ function towed(model: typeof partModel.from): IStagedCase {
       AutoMovieMotionTravel.tow({
         id: "bar draws", location: here(), from: STAGE_START, by: levelOf(tug, { z: -apart }), at: levelOf(drawn), rolls: { on: GROUND_TOP, treads: WHEELS.map((wheel) => onPart("towed", `${wheel}#tread`)) }, lasts: null,
       }),
-      seen.moved(onPart("towed"), STAGE_START.id, at(STAGE_START.id, lasts), { least: far - 0.1, most: far + 0.1 }, AXES.ahead),
+      bodySeen.moved(onPart("towed"), STAGE_START.id, at(STAGE_START.id, lasts), { least: far - 0.1, most: far + 0.1 }, AXES.ahead),
     ],
   }));
 }
@@ -129,7 +129,7 @@ function digs(): readonly IStagedCase[] {
         statements: [
           ...thingMoves({ thing: { body }, marks: [{ at: 0 }], lasts, keys: { swing: column("swing"), boom: column("boom"), stick: column("stick"), bucket: column("bucket") } }),
           // Between entry and exit at grade the teeth take a 15 to 20 cm bite of soil.
-          seen.past(onPart("excavator", "teeth"), GROUND_TOP, AXES.down,
+          bodySeen.past(onPart("excavator", "teeth"), GROUND_TOP, AXES.down,
             at(STAGE_START.id, (times[1]! + times[2]!) / 2), { least: 0.15, most: 0.2 }),
         ],
       };

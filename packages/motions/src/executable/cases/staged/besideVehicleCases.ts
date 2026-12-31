@@ -26,7 +26,7 @@ import { AutoMovieMotionStrike } from "../../../primitives/target/AutoMovieMotio
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -84,7 +84,7 @@ function wheeled(model: typeof partModel.from): IStagedCase {
         AutoMovieMotionContact.hold({
           ...barGrip.join("right", { on: onPart("bicycle", "leftGrip"), radius: GRIP }), id: "holds the grip", location: here(), from: BEGIN, arrives: CLOSES, lasts: null, stance: UNSTATED,
         }),
-        seen.past(onPart("a"), onPart("bicycle", "seat"), AXES.left, ["holds the grip/contact", null], { least: limbs.metre(0.3) }),
+        bodySeen.past(onPart("a"), onPart("bicycle", "seat"), AXES.left, ["holds the grip/contact", null], { least: limbs.metre(0.3) }),
       ];
     },
   }));
@@ -108,7 +108,7 @@ function glided(): IStagedCase {
       goesWay("a", held(onPart("a"), STAGE_START), [along(0, 0, 0), along(holds, 0, 0), along(off, pulls, pace), along(caught, pulls + pace * (caught - off), pace), along(stopped, apart, 0), along(seconds, apart, 0)]),
       propAct.shapes("left closes", STAGE_START, "left", barGrip.closed(GRIP), 0.7, moment(off)), propAct.shapes("left closes again", moment(opens), "left", barGrip.closed(GRIP), caught - opens, null),
       ...propAct.steadies("holds", "left", STAGE_START, grip("first"), holds, off - holds, null), ...propAct.steadies("catches", "left", moment(off), grip("second"), caught - off, null),
-      seen.moved(onPart("a"), "holds/end", "catches/contact", { least: 1 }, AXES.ahead),
+      bodySeen.moved(onPart("a"), "holds/end", "catches/contact", { least: 1 }, AXES.ahead),
     ],
   });
 }
@@ -141,8 +141,8 @@ function struck(): IStagedCase {
         }],
         otherwise: [standsStill("a", here(), null, at("hit/met"))],
       }),
-      seen.moved(onPart("a"), "hit/met", at("hit/met", 1.5), { least: 1 }, AXES.ahead),
-      seen.past(onPart("a"), GROUND_TOP, AXES.up, at(STAGE_START.id, 4), { most: limbs.metre(0.4) }),
+      bodySeen.moved(onPart("a"), "hit/met", at("hit/met", 1.5), { least: 1 }, AXES.ahead),
+      bodySeen.past(onPart("a"), GROUND_TOP, AXES.up, at(STAGE_START.id, 4), { most: limbs.metre(0.4) }),
     ],
   });
 }

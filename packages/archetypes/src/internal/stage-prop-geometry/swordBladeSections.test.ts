@@ -1,24 +1,24 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypePart as Part } from "../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeSword as Sword } from "../../models/weapons/AutoMovieArchetypeSword";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { openPartFixture } from "../test/archetypes/openPartFixture";
 import { prepareArchetype } from "../test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
 
-const SHAPE = Sword.SHAPES.longsword;
+const SHAPE = AutoMovieArchetypeSword.SHAPES.longsword;
 
 /** Read the physical stations of the model and the drawn corners of the interchangeable part. */
-const halves = (build: Sword.IShape): number[][] => {
+const halves = (build: AutoMovieArchetypeSword.IShape): number[][] => {
   const kind = "longsword";
-  const { model } = prepareArchetype(Sword.create({ kind, model: "crecy", build }));
+  const { model } = prepareArchetype(AutoMovieArchetypeSword.create({ kind, model: "crecy", build }));
   const stations = new Set<number>();
   for (const { id, name } of model.parts)
     if (name === "blade")
       for (const point of model.cells.get(id)!.points) stations.add(point.y);
   const fixture = openPartFixture({
-    sword: Part.use(Sword.part({ kind, model: "crecy", build, kg: 1.39 }), { detail: "high" }),
+    sword: AutoMovieArchetypePart.use(AutoMovieArchetypeSword.part({ kind, model: "crecy", build, kg: 1.39 }), { detail: "high" }),
   });
   try {
     const scene = requireArchetypeFixture(fixture.compiler.parts.appearance("sword"));

@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieKinematicsLooseStopping } from "../../services/AutoMovieKinematicsLooseStopping";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
 import { draftWindow } from "./draftWindow";
+import { sameDraftClock } from "./sameDraftClock";
 
 /**
  * Write each draft once as long as nothing is played behind it.
@@ -23,9 +24,10 @@ export function keepDraft(write: Draft): Draft {
       last.pieces === movement.pieces &&
       last.loose.length === loose.length &&
       last.loose.every((one, index) => isSameRun(one, loose[index]!)) &&
-      hasSameMembers(last.timed, timed)
+      sameDraftClock(last.timed, timed)
     )
       return last.answer;
+    timed.passes?.debit?.("drafts");
     const window = from === undefined || loose.length
       ? null
       : draftWindow(timed, movement.pieces, from);
@@ -69,16 +71,4 @@ function isSameRun(
   return one.loose === other.loose &&
     one.events === other.events &&
     one.opened === other.opened;
-}
-
-function hasSameMembers(
-  one: AutoMovieKinematicsStepPlaying.ITimed,
-  other: AutoMovieKinematicsStepPlaying.ITimed,
-): boolean {
-  if (one === other) return true;
-  const names = Object.keys(
-    one,
-  ) as (keyof AutoMovieKinematicsStepPlaying.ITimed)[];
-  return names.length === Object.keys(other).length &&
-    names.every((name) => one[name] === other[name]);
 }

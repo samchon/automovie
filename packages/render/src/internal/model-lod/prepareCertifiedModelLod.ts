@@ -12,8 +12,17 @@ const SUPPORTED_ATTRIBUTES: ReadonlySet<string> = new Set([
   "uv",
   "color",
 ]);
-const COLOR_ATTRIBUTE_TOLERANCE: number = 1 / 255;
+/**
+ * Linear colour, just under half of the smallest step that an 8-bit sRGB channel
+ * shows. That step is 1 / (255 * 12.92), at the dark end of the curve.
+ */
+const COLOR_ATTRIBUTE_TOLERANCE: number = 1.5e-4;
 const UV_ATTRIBUTE_TOLERANCE: number = 1e-3;
+/**
+ * Stop refining the angular bound within a tenth of the default 0.5 degree view limit.
+ * Selection still compares the upper bound with the full requested limit.
+ */
+const NORMAL_SLACK_DEGREES: number = 0.05;
 const RAD_TO_DEG: number = 180 / Math.PI;
 
 /**
@@ -25,11 +34,14 @@ const RAD_TO_DEG: number = 180 / Math.PI;
  *   unprofitable single-use sources (`expectedUses < minUses`, default 2) with
  *   zero generated geometry and zero retained bytes.
  * - Verifies `authored.geometry` buffers match `authored.reduced` and rejects
- *   any mismatched or translated unrelated buffer.
+ *   any mismatched or translated unrelated buffer, or another attribute set.
  * - Preserves exact attribute TypedArray constructors and `normalized` flags
- *   (e.g. `Uint8Array` normalized color stays `Uint8Array` normalized).
- * - Verifies per-vertex `color`, `uv` and `normal` interpolation across every
- *   removed vertex before admitting a reduced tier.
+ *   (e.g. `Uint8Array` normalized color stays `Uint8Array` normalized). A
+ *   source without normals gives tiers without normals.
+ * - Holds the drawn `color` and `uv` to their limits over both whole surfaces
+ *   before admitting a reduced tier, so another diagonal between kept vertices
+ *   counts too. The certificate gets the greatest turn of a normal at a source
+ *   vertex, and the tier an upper bound of the turn anywhere.
  * - Releases all generated buffer references from `tiers` on `dispose()`.
  */
 export function prepareCertifiedModelLod(
@@ -51,6 +63,7 @@ export function prepareCertifiedModelLod(
       geometry: sourceGeometry,
       triangles: sourceTriangles,
       certificate: null,
+      maxNormalAngleDegrees: 0,
       bytes: 0,
       authored: false,
     },
@@ -72,21 +85,29 @@ export function prepareCertifiedModelLod(
   ) {
     // Geometry certifies the coordinates read by the draw, including normalized
     // integer positions. Compacting a tier copies the original storage unchanged.
-    const positions: ArrayLike<number> = posAttr.normalized
-      ? Array.from({ length: posAttr.count * 3 }, (_, i: number): number =>
-          readComponent(posAttr, Math.floor(i / 3), i % 3),
-        )
-      : posAttr.array;
+    let decodedPositions: ArrayLike<number> | undefined;
+    const positions = (): ArrayLike<number> => {
+      decodedPositions ??= decodeRows(posAttr);
+      return decodedPositions;
+    };
     const indices: ArrayLike<number> = indexAttr.array;
+    const expectedUses: number = props.expectedUses ?? 1;
+    const minUses: number = props.minUses ?? 2;
+    // Every candidate compares the same decoded rows of the source.
+    let decoded: ReadonlyMap<string, ISourceRows> | undefined;
+    function sourceRows(): ReadonlyMap<string, ISourceRows> {
+      decoded ??= decodeSourceRows(sourceGeometry);
+      return decoded;
+    }
     // A caller may supply a single-use lock iterator. Consume it at most once,
     // and only when there is a candidate to certify or generate.
     let prepared: AutoMovieGeometryMeshReduction.IPrepared | undefined;
     function reduction(): AutoMovieGeometryMeshReduction.IPrepared {
-      return prepared ??= AutoMovieGeometryMeshReduction.prepare({
-        positions,
+      prepared ??= AutoMovieGeometryMeshReduction.prepare({
+        positions: positions(),
         indices,
-        expectedUses: props.expectedUses ?? 1,
-        minUses: props.minUses ?? 2,
+        expectedUses,
+        minUses,
         ...(props.lockedVertices === undefined
           ? {}
           : { lockedVertices: props.lockedVertices }),
@@ -94,84 +115,80 @@ export function prepareCertifiedModelLod(
           ? {}
           : { faceGroups: props.faceGroups }),
       });
+      return prepared;
     }
 
     // 1. Independently certify any authored reduced candidate tiers first,
     //    verifying that authored.geometry actually matches authored.reduced.
     for (const authored of props.authoredTiers ?? []) {
-      if (
-        !authoredGeometryMatchesReduced(
-          sourceGeometry,
-          positions,
-          authored.geometry,
-          authored.reduced,
-        )
-      )
-        continue;
+      const keptNormalAngleDegrees: number | null = matchAuthoredGeometry(
+        sourceGeometry,
+        positions(),
+        authored.geometry,
+        authored.reduced,
+      );
+      if (keptNormalAngleDegrees === null) continue;
       const cert: AutoMovieGeometryMeshReduction.ICertificate =
         reduction().certify(authored.reduced, authored.error);
       if (!cert.certified || cert.reducedTriangleCount >= sourceTriangles) continue;
-      const attrCheck = verifyRemovedVertexAttributes(
-        sourceGeometry,
-        positions,
+      const turn: INormalTurn | null = certifyTierAttributes(
+        reduction(),
+        sourceRows(),
         authored.reduced,
-        cert.twoSidedError,
+        authored.error,
+        authored.geometry,
       );
-      if (attrCheck.preserved) {
-        const mergedCert: AutoMovieGeometryMeshReduction.ICertificate =
-          attrCheck.maxNormalAngleDegrees > cert.maxNormalAngleDegrees
-            ? {
-                ...cert,
-                maxNormalAngleDegrees: attrCheck.maxNormalAngleDegrees,
-              }
-            : cert;
-        tiers.push({
-          tierIndex: tiers.length,
-          geometry: authored.geometry,
-          triangles: mergedCert.reducedTriangleCount,
-          certificate: mergedCert,
-          bytes: 0,
-          authored: true,
-        });
-        ++certifiedTiers;
-      }
+      if (turn === null) continue;
+      const mergedCert: AutoMovieGeometryMeshReduction.ICertificate = {
+        ...cert,
+        maxNormalAngleDegrees: Math.max(
+          cert.maxNormalAngleDegrees,
+          keptNormalAngleDegrees,
+          turn.atVertices,
+        ),
+      };
+      tiers.push({
+        tierIndex: tiers.length,
+        geometry: authored.geometry,
+        triangles: mergedCert.reducedTriangleCount,
+        certificate: mergedCert,
+        maxNormalAngleDegrees: Math.max(mergedCert.maxNormalAngleDegrees, turn.anywhere),
+        bytes: 0,
+        authored: true,
+      });
+      ++certifiedTiers;
     }
 
     // 2. Generate camera-independent certified reduced tiers only when profitable.
     // Ignore non-positive or infinite error ceilings when deriving finite reduction tiers.
-    const sortedErrors: number[] = [
-      ...new Set(
-        props.errors.filter((e: number): boolean => e > 0 && e < Infinity),
-      ),
-    ].sort((a: number, b: number): number => a - b);
+    const usable = (error: number): boolean => error > 0 && error < Infinity;
+    skippedUnprofitable = expectedUses < minUses && props.errors.some(usable);
+    const sortedErrors: number[] = skippedUnprofitable
+      ? []
+      : [...new Set(props.errors.filter(usable))].sort((a: number, b: number): number => a - b);
     for (const error of sortedErrors) {
       ++reductionAttempts;
       const result: AutoMovieGeometryMeshReduction.ICertifiedResult =
         reduction().reduceCertified(error);
-      if (result.certificate.reason === "unprofitable") {
-        skippedUnprofitable = true;
-        break;
-      }
       if (
         result.reduced === null ||
         !result.certificate.certified ||
         result.certificate.reducedTriangleCount >= sourceTriangles
       )
         continue;
-      const attrCheck = verifyRemovedVertexAttributes(
-        sourceGeometry,
-        positions,
+      const turn: INormalTurn | null = certifyTierAttributes(
+        reduction(),
+        sourceRows(),
         result.reduced,
-        result.certificate.twoSidedError,
+        error,
       );
-      if (!attrCheck.preserved) continue;
+      if (turn === null) continue;
 
       const mergedCert: AutoMovieGeometryMeshReduction.ICertificate =
-        attrCheck.maxNormalAngleDegrees >
-        result.certificate.maxNormalAngleDegrees
+        turn.atVertices > result.certificate.maxNormalAngleDegrees
           ? {
               ...result.certificate,
-              maxNormalAngleDegrees: attrCheck.maxNormalAngleDegrees,
+              maxNormalAngleDegrees: turn.atVertices,
             }
           : result.certificate;
 
@@ -188,6 +205,7 @@ export function prepareCertifiedModelLod(
         geometry: reducedGeo,
         triangles: mergedCert.reducedTriangleCount,
         certificate: mergedCert,
+        maxNormalAngleDegrees: Math.max(mergedCert.maxNormalAngleDegrees, turn.anywhere),
         bytes,
         authored: false,
       });
@@ -262,25 +280,33 @@ function isSupportedSourceGeometry(
   return true;
 }
 
-function authoredGeometryMatchesReduced(
+/**
+ * Match an authored geometry with the reduction it declares. Give the greatest
+ * angle between the normals of a kept vertex, in degrees, or null when the
+ * geometry draws something else.
+ */
+function matchAuthoredGeometry(
   source: THREE.BufferGeometry,
   sourcePositions: ArrayLike<number>,
   authored: THREE.BufferGeometry,
   reduced: AutoMovieGeometryMeshReduction.IReduced,
-): boolean {
+): number | null {
   const authPos = authored.getAttribute("position");
   const authIdx = authored.getIndex();
   if (!(authPos instanceof THREE.BufferAttribute) || authIdx === null)
-    return false;
-  if (!isSupportedSourceGeometry(authored, authIdx.count)) return false;
+    return null;
+  if (!isSupportedSourceGeometry(authored, authIdx.count)) return null;
+  // An attribute that the source lacks would change the drawing too.
+  for (const name of Object.keys(authored.attributes))
+    if (source.getAttribute(name) === undefined) return null;
   if (
     authPos.itemSize !== 3 ||
     authPos.count !== reduced.vertices.length ||
     authIdx.count !== reduced.indices.length
   )
-    return false;
+    return null;
   for (let i: number = 0; i < reduced.indices.length; ++i) {
-    if (authIdx.array[i] !== reduced.indices[i]) return false;
+    if (authIdx.array[i] !== reduced.indices[i]) return null;
   }
   for (let i: number = 0; i < reduced.vertices.length; ++i) {
     const srcVertex: number = reduced.vertices[i]!;
@@ -291,8 +317,9 @@ function authoredGeometryMatchesReduced(
       authPos.getY(i) !== sourcePositions[srcVertex * 3 + 1] ||
       authPos.getZ(i) !== sourcePositions[srcVertex * 3 + 2]
     )
-      return false;
+      return null;
   }
+  let maxNormalAngleDegrees: number = 0;
   for (const name of Object.keys(source.attributes)) {
     if (name === "position") continue;
     const srcAttr = source.getAttribute(name);
@@ -303,19 +330,51 @@ function authoredGeometryMatchesReduced(
       srcAttr.itemSize !== dstAttr.itemSize ||
       dstAttr.count !== reduced.vertices.length
     )
-      return false;
+      return null;
+    const tolerance: number =
+      name === "uv" ? UV_ATTRIBUTE_TOLERANCE : COLOR_ATTRIBUTE_TOLERANCE;
     for (let i: number = 0; i < reduced.vertices.length; ++i) {
       const sv: number = reduced.vertices[i]!;
+      if (name === "normal") {
+        const angle: number | null = normalAngleDegrees(
+          srcAttr.getX(sv), srcAttr.getY(sv), srcAttr.getZ(sv),
+          dstAttr.getX(i), dstAttr.getY(i), dstAttr.getZ(i),
+        );
+        if (angle === null) return null;
+        maxNormalAngleDegrees = Math.max(maxNormalAngleDegrees, angle);
+        continue;
+      }
       for (let c: number = 0; c < srcAttr.itemSize; ++c) {
         if (
           Math.abs(readComponent(dstAttr, i, c) - readComponent(srcAttr, sv, c)) >
-          COLOR_ATTRIBUTE_TOLERANCE
+          tolerance
         )
-          return false;
+          return null;
       }
     }
   }
-  return true;
+  return maxNormalAngleDegrees;
+}
+
+/**
+ * The angle between two directions of any length, in degrees. The arctangent
+ * keeps small angles, where a cosine would round to one. Null without a direction.
+ */
+function normalAngleDegrees(
+  ax: number, ay: number, az: number,
+  bx: number, by: number, bz: number,
+): number | null {
+  const a: number = AutoMovieGeometryMath.hypot(ax, ay, az);
+  const b: number = AutoMovieGeometryMath.hypot(bx, by, bz);
+  if (a <= 0 || b <= 0) return null;
+  const px: number = ax / a, py: number = ay / a, pz: number = az / a;
+  const qx: number = bx / b, qy: number = by / b, qz: number = bz / b;
+  const sine: number = AutoMovieGeometryMath.hypot(
+    py * qz - pz * qy,
+    pz * qx - px * qz,
+    px * qy - py * qx,
+  );
+  return AutoMovieGeometryMath.atan2(sine, px * qx + py * qy + pz * qz) * RAD_TO_DEG;
 }
 
 function readComponent(
@@ -359,7 +418,6 @@ function buildReducedGeometry(
       ? Uint32Array.from(reduced.indices)
       : Uint16Array.from(reduced.indices);
   geo.setIndex(new THREE.BufferAttribute(indexArray, 1));
-  if (geo.getAttribute("normal") === undefined) geo.computeVertexNormals();
   geo.computeBoundingBox();
   geo.computeBoundingSphere();
   return geo;
@@ -375,126 +433,91 @@ function measureGeometryBytes(geometry: THREE.BufferGeometry): number {
   return bytes;
 }
 
-function verifyRemovedVertexAttributes(
-  source: THREE.BufferGeometry,
-  positions: ArrayLike<number>,
+/**
+ * Hold the colour and texture coordinates of a tier to their limits over both
+ * whole surfaces, and bound the turn of its normals. Null where a limit breaks.
+ *
+ * An authored tier draws its own rows, one for each reduced vertex. A generated
+ * tier copies those of the source. No turn refuses a tier here, since the limit
+ * of a view decides that.
+ *
+ * @param distance The surface error for which the tier is certified.
+ */
+function certifyTierAttributes(
+  reduction: AutoMovieGeometryMeshReduction.IPrepared,
+  source: ReadonlyMap<string, ISourceRows>,
   reduced: AutoMovieGeometryMeshReduction.IReduced,
-  maxGeoError: number,
-): { readonly preserved: boolean; readonly maxNormalAngleDegrees: number } {
-  const rawColor = source.getAttribute("color");
-  const rawUv = source.getAttribute("uv");
-  const rawNormal = source.getAttribute("normal");
-  const colorAttr: THREE.BufferAttribute | null =
-    rawColor instanceof THREE.BufferAttribute ? rawColor : null;
-  const uvAttr: THREE.BufferAttribute | null =
-    rawUv instanceof THREE.BufferAttribute ? rawUv : null;
-  const normalAttr: THREE.BufferAttribute | null =
-    rawNormal instanceof THREE.BufferAttribute ? rawNormal : null;
-  if (colorAttr === null && uvAttr === null && normalAttr === null)
-    return { preserved: true, maxNormalAngleDegrees: 0 };
-
-  const keptSet: Set<number> = new Set(reduced.vertices);
-  const vertexCount: number = Math.floor(positions.length / 3);
-  const triCount: number = Math.floor(reduced.indices.length / 3);
-  if (triCount === 0) return { preserved: false, maxNormalAngleDegrees: 180 };
-
-  const p: THREE.Vector3 = new THREE.Vector3();
-  const a: THREE.Vector3 = new THREE.Vector3();
-  const b: THREE.Vector3 = new THREE.Vector3();
-  const c: THREE.Vector3 = new THREE.Vector3();
-  const tri: THREE.Triangle = new THREE.Triangle(a, b, c);
-  const closest: THREE.Vector3 = new THREE.Vector3();
-  const bary: THREE.Vector3 = new THREE.Vector3();
-  const distLimit: number = Math.max(1e-6, maxGeoError) * 1.05 + 1e-5;
-  const distLimitSq: number = distLimit * distLimit;
-  let maxNormalAngleDegrees: number = 0;
-
-  for (let v: number = 0; v < vertexCount; ++v) {
-    if (keptSet.has(v)) continue;
-    p.set(positions[v * 3]!, positions[v * 3 + 1]!, positions[v * 3 + 2]!);
-
-    let bestDistSq: number = Infinity;
-    let bestTri: number = -1;
-    let bestBaryX: number = 0;
-    let bestBaryY: number = 0;
-    let bestBaryZ: number = 0;
-
-    for (let t: number = 0; t < triCount; ++t) {
-      const i0: number = reduced.vertices[reduced.indices[t * 3]!]!;
-      const i1: number = reduced.vertices[reduced.indices[t * 3 + 1]!]!;
-      const i2: number = reduced.vertices[reduced.indices[t * 3 + 2]!]!;
-      a.set(positions[i0 * 3]!, positions[i0 * 3 + 1]!, positions[i0 * 3 + 2]!);
-      b.set(positions[i1 * 3]!, positions[i1 * 3 + 1]!, positions[i1 * 3 + 2]!);
-      c.set(positions[i2 * 3]!, positions[i2 * 3 + 1]!, positions[i2 * 3 + 2]!);
-      tri.closestPointToPoint(p, closest);
-      const dSq: number = closest.distanceToSquared(p);
-      if (dSq < bestDistSq) {
-        bestDistSq = dSq;
-        bestTri = t;
-        tri.getBarycoord(closest, bary);
-        bestBaryX = bary.x;
-        bestBaryY = bary.y;
-        bestBaryZ = bary.z;
-      }
-    }
-    if (bestTri < 0 || bestDistSq > distLimitSq)
-      return { preserved: false, maxNormalAngleDegrees: 180 };
-
-    const i0: number = reduced.vertices[reduced.indices[bestTri * 3]!]!;
-    const i1: number = reduced.vertices[reduced.indices[bestTri * 3 + 1]!]!;
-    const i2: number = reduced.vertices[reduced.indices[bestTri * 3 + 2]!]!;
-
-    if (colorAttr !== null) {
-      for (let k: number = 0; k < colorAttr.itemSize; ++k) {
-        const expected: number = readComponent(colorAttr, v, k);
-        const interp: number =
-          bestBaryX * readComponent(colorAttr, i0, k) +
-          bestBaryY * readComponent(colorAttr, i1, k) +
-          bestBaryZ * readComponent(colorAttr, i2, k);
-        if (Math.abs(expected - interp) > COLOR_ATTRIBUTE_TOLERANCE)
-          return { preserved: false, maxNormalAngleDegrees: 180 };
-      }
-    }
-
-    if (uvAttr !== null) {
-      for (let k: number = 0; k < uvAttr.itemSize; ++k) {
-        const expected: number = readComponent(uvAttr, v, k);
-        const interp: number =
-          bestBaryX * readComponent(uvAttr, i0, k) +
-          bestBaryY * readComponent(uvAttr, i1, k) +
-          bestBaryZ * readComponent(uvAttr, i2, k);
-        if (Math.abs(expected - interp) > UV_ATTRIBUTE_TOLERANCE)
-          return { preserved: false, maxNormalAngleDegrees: 180 };
-      }
-    }
-
-    if (normalAttr !== null) {
-      const ex: number = normalAttr.getX(v);
-      const ey: number = normalAttr.getY(v);
-      const ez: number = normalAttr.getZ(v);
-      const ix: number =
-        bestBaryX * normalAttr.getX(i0) +
-        bestBaryY * normalAttr.getX(i1) +
-        bestBaryZ * normalAttr.getX(i2);
-      const iy: number =
-        bestBaryX * normalAttr.getY(i0) +
-        bestBaryY * normalAttr.getY(i1) +
-        bestBaryZ * normalAttr.getY(i2);
-      const iz: number =
-        bestBaryX * normalAttr.getZ(i0) +
-        bestBaryY * normalAttr.getZ(i1) +
-        bestBaryZ * normalAttr.getZ(i2);
-      const iLen: number = AutoMovieGeometryMath.hypot(ix, iy, iz);
-      const eLen: number = AutoMovieGeometryMath.hypot(ex, ey, ez);
-      if (iLen <= 0 || eLen <= 0)
-        return { preserved: false, maxNormalAngleDegrees: 180 };
-      const cosAngle: number = Math.max(
-        -1,
-        Math.min(1, (ex * ix + ey * iy + ez * iz) / (eLen * iLen)),
-      );
-      const angleDeg: number = AutoMovieGeometryMath.acos(cosAngle) * RAD_TO_DEG;
-      if (angleDeg > maxNormalAngleDegrees) maxNormalAngleDegrees = angleDeg;
-    }
+  distance: number,
+  authored?: THREE.BufferGeometry,
+): INormalTurn | null {
+  if (source.size === 0) return { atVertices: 0, anywhere: 0 };
+  const drawn = (name: string): { readonly reduced?: ArrayLike<number> } => {
+    const attr = authored?.getAttribute(name);
+    return attr instanceof THREE.BufferAttribute ? { reduced: decodeRows(attr) } : {};
+  };
+  const attributes: AutoMovieGeometryMeshReduction.IAttribute[] = [];
+  for (const [name, limit] of [
+    ["color", COLOR_ATTRIBUTE_TOLERANCE],
+    ["uv", UV_ATTRIBUTE_TOLERANCE],
+  ] as const) {
+    const own: ISourceRows | undefined = source.get(name);
+    if (own !== undefined)
+      attributes.push({ source: own.rows, ...drawn(name), size: own.size, limit });
   }
-  return { preserved: true, maxNormalAngleDegrees };
+  const normal: ISourceRows | undefined = source.get("normal");
+  const { certified, maxVertexNormalAngleDegrees, maxNormalAngleDegrees } =
+    reduction.certifyAttributes(reduced, {
+      distance,
+      attributes,
+      ...(normal === undefined
+        ? {}
+        : {
+            normals: {
+              source: normal.rows,
+              ...drawn("normal"),
+              maxDegrees: 180,
+              slackDegrees: NORMAL_SLACK_DEGREES,
+            },
+          }),
+    });
+  return certified
+    ? { atVertices: maxVertexNormalAngleDegrees, anywhere: maxNormalAngleDegrees }
+    : null;
+}
+
+/** How far a tier turns the normals of its source, in degrees. */
+interface INormalTurn {
+  /** Greatest turn at a source vertex that the tier removed. */
+  readonly atVertices: number;
+  /** Upper bound over both whole surfaces. */
+  readonly anywhere: number;
+}
+
+/** The decoded rows of one attribute, one for each source vertex. */
+interface ISourceRows {
+  readonly rows: ArrayLike<number>;
+  readonly size: number;
+}
+
+/** Decode the drawn attributes of a source other than its places. */
+function decodeSourceRows(
+  source: THREE.BufferGeometry,
+): ReadonlyMap<string, ISourceRows> {
+  const decoded: Map<string, ISourceRows> = new Map();
+  for (const name of ["color", "uv", "normal"]) {
+    const attr = source.getAttribute(name);
+    if (attr instanceof THREE.BufferAttribute)
+      decoded.set(name, { rows: decodeRows(attr), size: attr.itemSize });
+  }
+  return decoded;
+}
+
+/** The numbers that a draw reads. Only a normalized attribute needs a copy. */
+function decodeRows(attr: THREE.BufferAttribute): ArrayLike<number> {
+  const { itemSize } = attr;
+  return attr.normalized
+    ? Array.from({ length: attr.count * itemSize }, (_, i: number): number =>
+        readComponent(attr, Math.floor(i / itemSize), i % itemSize),
+      )
+    : attr.array;
 }

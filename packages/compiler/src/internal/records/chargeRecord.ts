@@ -1,5 +1,6 @@
 import type { IRecord } from "./IRecord";
 import type { IStore } from "./IStore";
+import { sampleWorking } from "./sampleWorking";
 
 /**
  * An identity can be much longer than the projected input it names.
@@ -14,4 +15,5 @@ export function chargeRecord(store: IStore, record: IRecord): void {
   store.bytes += bytes - (record.metadataBytes ?? 0);
   record.metadataBytes = bytes;
   store.peak = Math.max(store.peak, store.bytes);
+  if (store.activeTrial) sampleWorking(store);
 }

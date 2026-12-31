@@ -10,10 +10,10 @@ import { describe, test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeLoadMount as LoadMount } from "../../../models/animals/equid/AutoMovieArchetypeLoadMount";
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeWateringCan as WateringCan } from "../../../models/props/container/AutoMovieArchetypeWateringCan";
-import { AutoMovieArchetypeBasketballHoop as Hoop } from "../../../models/sport/court/AutoMovieArchetypeBasketballHoop";
+import { AutoMovieArchetypeLoadMount } from "../../../models/animals/equid/AutoMovieArchetypeLoadMount";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeWateringCan } from "../../../models/props/container/AutoMovieArchetypeWateringCan";
+import { AutoMovieArchetypeBasketballHoop } from "../../../models/sport/court/AutoMovieArchetypeBasketballHoop";
 import type { IPartDetailCheck } from "./IPartDetailCheck";
 import { checkPartDetailCoverage } from "./checkPartDetailCoverage";
 import { collectCommittedPartFamilies } from "./collectCommittedPartFamilies";
@@ -33,7 +33,7 @@ const BASE_PORT = {
 };
 
 function plainBox(): IAutoMoviePart {
-  return A.leaf({
+  return AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 0.2, height: 0.1, depth: 0.1 },
       weight: { type: "density", kgPerM3: 500 },
@@ -43,7 +43,7 @@ function plainBox(): IAutoMoviePart {
 }
 
 function detailedBox(): IAutoMoviePart {
-  return A.leaf({
+  return AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 0.2, height: 0.1, depth: 0.2 },
       weight: { type: "density", kgPerM3: 500 },
@@ -62,7 +62,7 @@ function detailedBox(): IAutoMoviePart {
 }
 
 function invalidHighDrawingBox(): IAutoMoviePart {
-  return A.leaf({
+  return AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 0.2, height: 0.1, depth: 0.1 },
       weight: { type: "density", kgPerM3: 500 },
@@ -131,23 +131,23 @@ describe("part low-vs-high detail inventory coverage", (): void => {
       type: "revolve",
       profile: [{ x: 0.04, y: -0.05 }, { x: 0.04, y: 0.05 }],
     } as const;
-    const part = A.assemble({
+    const part = AutoMovieArchetypePart.assemble({
       base: "stand",
       uses: {
-        stand: A.use(A.frame({
+        stand: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
           base: BASE_PORT,
           mount0: { frame: BASE_PORT.frame, accepts: "support" },
           mount1: { frame: { ...BASE_PORT.frame, xyz: [0.3, 0, 0] }, accepts: "support" },
         })),
       },
-      ports: { base: A.ref("stand", "base") },
+      ports: { base: AutoMovieArchetypePart.ref("stand", "base") },
       joins: {},
       groups: [{
         index: "pad",
         count: { name: "pads", value: 2, least: 1, reason: "The stand holds a pad." },
         each: {
-          uses: { "pad{pad}": A.use(plainBox()) },
-          joins: { "mount{pad}": A.fixed(A.ref("stand", "mount{pad}"), A.ref("pad{pad}", "base")) },
+          uses: { "pad{pad}": AutoMovieArchetypePart.use(plainBox()) },
+          joins: { "mount{pad}": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("stand", "mount{pad}"), AutoMovieArchetypePart.ref("pad{pad}", "base")) },
         },
         atFirst: {
           childDrawings: {
@@ -160,7 +160,7 @@ describe("part low-vs-high detail inventory coverage", (): void => {
         atLast: { childDrawings: { "pad{pad}": form } },
       }],
     });
-    const fixture = openPartFixture({ stand: A.use(part, { detail: "high" }) });
+    const fixture = openPartFixture({ stand: AutoMovieArchetypePart.use(part, { detail: "high" }) });
     try {
       const appearance = requireArchetypeFixture(fixture.compiler.parts.appearance("stand"));
       assert.ok(appearance);
@@ -294,10 +294,10 @@ describe("part low-vs-high detail inventory coverage", (): void => {
   });
 
   test("leaves both sockets and the pad on a bare mount without inventing matter", () => {
-    const bare = LoadMount.part({ halfSpan: 0.2, padLength: 0.3 });
+    const bare = AutoMovieArchetypeLoadMount.part({ halfSpan: 0.2, padLength: 0.3 });
     const fixture = openPartFixture({
-      low: A.use(bare, { detail: "low" }),
-      high: A.use(bare, { detail: "high" }),
+      low: AutoMovieArchetypePart.use(bare, { detail: "low" }),
+      high: AutoMovieArchetypePart.use(bare, { detail: "high" }),
     });
     try {
       for (const id of ["low", "high"]) {
@@ -323,14 +323,14 @@ describe("part low-vs-high detail inventory coverage", (): void => {
       key: `backboard-${thickness}`,
       owner: "AC35" as const,
       target: "AC35:BasketballHoop",
-      build: () => Hoop.part({ thickness }),
+      build: () => AutoMovieArchetypeBasketballHoop.part({ thickness }),
     })));
     assert.deepEqual(report.findings, []);
     assert.equal(report.differing, 3);
   });
 
   test("points each rim grip away from the centre and along its own tangent", () => {
-    const fixture = openPartFixture({ hoop: Hoop.part({ hold: 30 }) });
+    const fixture = openPartFixture({ hoop: AutoMovieArchetypeBasketballHoop.part({ hold: 30 }) });
     try {
       for (const [name, sign] of [["leftRimGrip", 1], ["rightRimGrip", -1], ["rimGrip", 0]] as const) {
         const { out, along } = fixture.port("hoop", name);
@@ -348,12 +348,12 @@ describe("part low-vs-high detail inventory coverage", (): void => {
       key: `watering-can-${wallThickness}`,
       owner: "AC36" as const,
       target: "AC36:WateringCan",
-      build: () => WateringCan.part({ wallThickness }),
+      build: () => AutoMovieArchetypeWateringCan.part({ wallThickness }),
     })));
     assert.deepEqual(report.findings, []);
     assert.equal(report.differing, 3);
     // Read the cover alone so the body, rose and handles cannot hide a filled bore.
-    const cover = WateringCan.part({ wallThickness: 0.003 }).uses["cover"]!;
+    const cover = AutoMovieArchetypeWateringCan.part({ wallThickness: 0.003 }).uses["cover"]!;
     const fixture = openPartFixture({ cover: { ...cover, detail: "high" } });
     try {
       const appearance = requireArchetypeFixture(fixture.compiler.parts.appearance("cover"));
@@ -541,7 +541,6 @@ describe("part low-vs-high detail inventory coverage", (): void => {
   test("verifies create-named composable assembly builders and extra part exports", (): void => {
     const keys: ReadonlySet<string> = new Set([
       "models/gym/AutoMovieArchetypeSleeve.ts#AutoMovieArchetypeSleeve.create",
-      "models/music/AutoMovieArchetypeKeyBank.ts#AutoMovieArchetypeKeyBank.create",
       "models/props/tool/AutoMovieArchetypeShear.ts#AutoMovieArchetypeShear.create",
       "models/weapons/AutoMovieArchetypeStageCarriage.ts#AutoMovieArchetypeStageCarriage.create",
       "models/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partHub",

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieLandmarkSet,
   IAutoMovieVector3,
@@ -30,8 +30,8 @@ export function keypointPlaces(figure: Pick<IHumanFigure, "solids" | "joints" | 
   const face: ReadonlyMap<number, IAutoMovieVector3> = faceKeypoints({ solids, joints, face: figure.face });
   const toes: readonly IAutoMovieLandmarkSet.IPoint[] = KEYPOINT_TOES.map(
     ({ side }, index): IAutoMovieLandmarkSet.IPoint => {
-      const middle: IAutoMovieVector3 = V.scale(
-        V.add(
+      const middle: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+        AutoMovieGeometryVector3.add(
           jointTip(joints, `${side}HalluxDistal`),
           jointTip(joints, `${side}Toe5Distal`),
         ),
@@ -40,7 +40,7 @@ export function keypointPlaces(figure: Pick<IHumanFigure, "solids" | "joints" | 
       return at(
         `toe.${index}`,
         `${side}Toes`,
-        V.subtract(middle, figurePart(solids, `${side}Toes`).carrier.origin),
+        AutoMovieGeometryVector3.subtract(middle, figurePart(solids, `${side}Toes`).carrier.origin),
       );
     },
   );

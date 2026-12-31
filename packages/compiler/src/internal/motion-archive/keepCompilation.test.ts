@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerStorage,
   IAutoMovieDeclaration,
@@ -545,7 +545,7 @@ describe("Stored compilation robustness: demand alternation, nested causes, miss
     const validRows = readArchive(storedBefore.bytes);
     assert.equal(validRows.length, 1);
     const poisonedBytes = writeArchive([
-      { ...validRows[0]!, answer: Plain.encodePlainContent({ malformed: true }).bytes },
+      { ...validRows[0]!, answer: AutoMovieGeometryPlainContentOperations.encodePlainContent({ malformed: true }).bytes },
     ]);
     badStorage.objects.set(seeded.address, {
       ...storedBefore,

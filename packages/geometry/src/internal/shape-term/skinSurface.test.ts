@@ -7,7 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieGeometrySkinning as Skin } from "../../skinning/AutoMovieGeometrySkinning";
+import { AutoMovieGeometrySkinning } from "../../skinning/AutoMovieGeometrySkinning";
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
 import { ModelIssues } from "../model-runtime/ModelIssues";
@@ -130,7 +130,7 @@ test("measures the radius left by a twist", () => {
       const keys = held.keys.bind(held);
       held.keys = () => { ++solves; return keys(); };
       const prepare = () => {
-        const heat = Skin.weighBones({ positions: mesh.positions, indices: mesh.indices! },
+        const heat = AutoMovieGeometrySkinning.weighBones({ positions: mesh.positions, indices: mesh.indices! },
           links.map(({ from, to }) => [[from, to]]), held);
         assert.deepEqual(heat.blind, []);
         const weights: number[] = [];
@@ -142,7 +142,7 @@ test("measures the radius left by a twist", () => {
           }
         const bound = { ...mesh, skin: { method: "linear" as const, influences: names.length,
           joints: names, weights, boneIndices } };
-        return Skin.prepareSkinMesh(bound, rest);
+        return AutoMovieGeometrySkinning.prepareSkinMesh(bound, rest);
       };
       for (const n of [4, 8]) {
         solves = 0;

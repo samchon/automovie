@@ -3,7 +3,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFloorCushion as FloorCushion } from "../../../models/furniture/AutoMovieArchetypeFloorCushion";
+import { AutoMovieArchetypeFloorCushion } from "../../../models/furniture/AutoMovieArchetypeFloorCushion";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
@@ -23,16 +23,16 @@ import { seatContact } from "../mechanism/seatContact";
 import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
 
-type Dimension = Exclude<FloorCushion.Dimension, "mass" | "seam">;
+type Dimension = Exclude<AutoMovieArchetypeFloorCushion.Dimension, "mass" | "seam">;
 type Size = Readonly<Record<Dimension, PartMeasure>>;
 
 /** Declare a zabuton, a pouf or a slumped bean bag with its back bolster. */
 export function declareFloorCushionPart(
-  params: FloorCushion.IPartParams = {},
+  params: AutoMovieArchetypeFloorCushion.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const {
     kind = "zabuton",
-    slump = FloorCushion.PROFILE,
+    slump = AutoMovieArchetypeFloorCushion.PROFILE,
     sink,
     build: own,
     mass,
@@ -40,8 +40,8 @@ export function declareFloorCushionPart(
     drawings,
     ...stated
   } = params;
-  const build = { ...FloorCushion.BUILD, ...own };
-  const { mass: usual, ...reference } = FloorCushion.REFERENCE[kind];
+  const build = { ...AutoMovieArchetypeFloorCushion.BUILD, ...own };
+  const { mass: usual, ...reference } = AutoMovieArchetypeFloorCushion.REFERENCE[kind];
   const size: Size = sized<Dimension>(reference, stated);
   const members =
     kind === "zabuton"
@@ -128,7 +128,7 @@ function pouf(
 function beanBag(
   size: Size,
   free: number,
-  { below, seam, above }: FloorCushion.IProfile,
+  { below, seam, above }: AutoMovieArchetypeFloorCushion.IProfile,
   sink: PartMeasure | undefined,
   squeeze: IAutoMovieModelYieldSqueeze | undefined,
 ): Members {
@@ -141,7 +141,7 @@ function beanBag(
     minus(plus(height, times(0.5, size.bolsterHeight)), roll),
     minus(roll, radius),
   ];
-  const bag = (outline: readonly FloorCushion.ISlump[], kg: number): IPartSolid => ({
+  const bag = (outline: readonly AutoMovieArchetypeFloorCushion.ISlump[], kg: number): IPartSolid => ({
     material: "polyester",
     at: [0, 0, 0],
     shape: {

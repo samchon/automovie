@@ -20,7 +20,7 @@ import { AXES } from "./AXES";
 import { ballAct } from "./ballAct";
 import { ballGrip } from "./ballGrip";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { GROUND_TOP } from "./GROUND_TOP";
 import { inHand } from "./inHand";
@@ -53,9 +53,9 @@ export function dribbles(side: AutoMovieBodySide, count: number): readonly IAuto
       stance: { ...UNSTATED, named: [{ frame: palm, in: bodyWish.aimed("a", { x: 0.34 * out, y: 0.92, z: 0.32 }, AXES.down, AXES.ahead), place: ORIGIN, spread: { distance: 0.03, angle: 15 } }] },
     }),
     bodyWish.goes("the hips sink", "a", undefined, { at: at("dribble/thrown"), from: BEGIN }, { y: 0.84, z: -0.06 }), ballAct.LANDS,
-    ...["dribble/thrown", "dribble/caught"].map((when) => seen.apart(ball, palm, when, { most: ballAct.RADIUS.basketball + 0.02 })), seen.past(ball, "hips", AXES[side], "dribble/thrown", { least: limbs.metre(0.25) }),
+    ...["dribble/thrown", "dribble/caught"].map((when) => bodySeen.apart(ball, palm, when, { most: ballAct.RADIUS.basketball + 0.02 })), bodySeen.past(ball, "hips", AXES[side], "dribble/thrown", { least: limbs.metre(0.25) }),
     // It never sinks into the ground and comes back to the hand.
-    seen.past(ball, GROUND_TOP, AXES.up, ["dribble/thrown", "dribble/caught"], { least: ballAct.RADIUS.basketball - 0.015, most: 1 }),
+    bodySeen.past(ball, GROUND_TOP, AXES.up, ["dribble/thrown", "dribble/caught"], { least: ballAct.RADIUS.basketball - 0.015, most: 1 }),
   ];
 }
 export namespace dribbles {

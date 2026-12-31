@@ -16,7 +16,7 @@ import { declarePourVesselPart } from "../../../internal/container-parts/declare
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { IObjectPart } from "../../../internal/object-parts/IObjectPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A ceramic serving cup or pouring pitcher. */
 export namespace AutoMovieArchetypePourVessel {
@@ -171,7 +171,7 @@ export namespace AutoMovieArchetypePourVessel {
   }
 
   /** Select a serving vessel and optionally fix its size, mass, build and contents. */
-  export interface IParams extends Detail.IOptions {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

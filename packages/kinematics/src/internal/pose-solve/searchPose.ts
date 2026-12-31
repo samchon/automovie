@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieResolvedPose } from "@automovie/interface";
 import { AutoMoviePhysicsClearanceProof } from "@automovie/physics";
 
@@ -89,8 +89,29 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
       break;
     shifted = state;
   }
+  const neighbour = adjacentFold(problem, shifted);
+  if (neighbour) return { state: neighbour, rounds: kept.rounds, stopped: "settled", eased: false };
   if (shifted !== kept.state) return { ...kept, state: shifted, eased: false };
   return kept;
+}
+
+/**
+ * A travel limit can trap a chain on the wrong fold of a held point. At the
+ * end of a span there is one neighbouring fold to try. Take only its open
+ * joint values and require every rank to settle again at this second. Solid
+ * approaches need the sweep from their own opening in projectContacts.
+ */
+function adjacentFold(problem: IPoseProblem, state: IPoseState): IPoseState | null {
+  const { reach } = problem.props;
+  if (!reach?.jointsOnly || reach.other || reach.direction === undefined || problem.props.solids ||
+      !state.misses.some(({ most }) => most > 1) || state.findings.length || problem.findings.length ||
+      !state.box.limits.some((bound) => bound?.field === "acceleration" || bound?.field === "speed") ||
+      problem.bodies.some(({ body, root }) => root || !reach.from.bodies.some((one) => one.body === body))) return null;
+  const step = departPose(problem, reach.from, state.pose);
+  if (!step.some((value) => value !== 0)) return null;
+  const next = readState(problem, movePose(problem, state.pose, step), undefined, true);
+  return !next.findings.length && next.misses.every(({ most }) => most <= SETTLED) &&
+    comparePoses(next, state, 0) && keepsPins(state, next) ? next : null;
 }
 
 /**
@@ -107,11 +128,14 @@ function fixedMassMiss(problem: IPoseProblem, start: IPoseState): boolean {
     if (row.statement < 0 && row.limit?.field === "mass") {
       if (row.change.some((value) => value !== 0)) return false;
       if (error > 1) missed = true;
-    } else if (!(error <= SETTLED)) return false;
+    } else if (error > SETTLED) return false;
   }
   if (!missed) return false;
   const { staging, part, masses } = problem.props;
-  const writes = prepareMassWriters();
+  // The problem has weighed these bodies, and without a finding every mass is stated.
+  const weighed = new Map(masses.flatMap(({ bodies }) =>
+    Array.from(bodies, (body) => [staging.bodies[body]!.rig, problem.ground.masses!.get(body)!] as const)));
+  const writes = prepareMassWriters((rig) => ({ masses: weighed.get(rig)!, findings: [] }));
   return part.unknowns.every((unknown) =>
     !masses.some(({ bodies }) => bodies.includes(unknown.body)) ||
     !writes(staging.bodies[unknown.body]!.rig, unknown));
@@ -148,11 +172,11 @@ function aimRoot(problem: IPoseProblem, start: IPoseState): IPoseState | null {
       bodiesOfFrame(moving === "b" ? ask.a : ask.b).includes(body)) return null;
   const target = holdTarget(start.scene, ask, moving, attitude);
   if (!target?.rotation) return null;
-  const rotation = Q.multiply(target.rotation, Q.inverse(frame.transform.rotation));
+  const rotation = AutoMovieGeometryQuaternion.multiply(target.rotation, AutoMovieGeometryQuaternion.inverse(frame.transform.rotation));
   // Turning an offset site with its position open leaves the root in place.
   const pose = { bodies: start.pose.bodies.map((one) => one.body === body
     ? { ...one, root: {
-        position: attitude ? one.root.position : V.subtract(target.position, Q.rotateVector(rotation, frame.transform.position)),
+        position: attitude ? one.root.position : AutoMovieGeometryVector3.subtract(target.position, AutoMovieGeometryQuaternion.rotateVector(rotation, frame.transform.position)),
         rotation,
       } }
     : one) };
@@ -209,26 +233,26 @@ function aimHinge(problem: IPoseProblem, start: IPoseState): IPoseState | null {
   if (!target || !swept) return null;
   const pivot = frameOfLink(swept.frames, link);
   const end = frameOfLink(swept.frames, frame.link);
-  const axis = Q.rotateVector(pivot.rotation, motion.axes[0]!.direction);
+  const axis = AutoMovieGeometryQuaternion.rotateVector(pivot.rotation, motion.axes[0]!.direction);
   let turn: number;
   if (attitude) {
     if (!target.rotation) return null;
-    const present = Q.multiply(end.rotation, frame.transform.rotation);
-    const delta = Q.multiply(target.rotation, Q.inverse(present));
+    const present = AutoMovieGeometryQuaternion.multiply(end.rotation, frame.transform.rotation);
+    const delta = AutoMovieGeometryQuaternion.multiply(target.rotation, AutoMovieGeometryQuaternion.inverse(present));
     const sign = delta.w < 0 ? -1 : 1;
-    turn = 2 * M.atan2(sign * V.dot(axis, delta), sign * delta.w);
+    turn = 2 * AutoMovieGeometryMath.atan2(sign * AutoMovieGeometryVector3.dot(axis, delta), sign * delta.w);
   } else {
-    const point = V.add(end.position, Q.rotateVector(end.rotation, frame.transform.position));
-    const from = V.cross(axis, V.subtract(point, pivot.position));
-    const to = V.cross(axis, V.subtract(target.position, pivot.position));
-    const radius = V.length(from);
-    if (!(radius > ask.tolerance.distance) ||
-        Math.abs(V.length(to) - radius) > ask.tolerance.distance) return null;
-    turn = M.atan2(V.dot(axis, V.cross(from, to)), V.dot(from, to));
+    const point = AutoMovieGeometryVector3.add(end.position, AutoMovieGeometryQuaternion.rotateVector(end.rotation, frame.transform.position));
+    const from = AutoMovieGeometryVector3.cross(axis, AutoMovieGeometryVector3.subtract(point, pivot.position));
+    const to = AutoMovieGeometryVector3.cross(axis, AutoMovieGeometryVector3.subtract(target.position, pivot.position));
+    const radius = AutoMovieGeometryVector3.length(from);
+    if (radius <= ask.tolerance.distance ||
+        Math.abs(AutoMovieGeometryVector3.length(to) - radius) > ask.tolerance.distance) return null;
+    turn = AutoMovieGeometryMath.atan2(AutoMovieGeometryVector3.dot(axis, AutoMovieGeometryVector3.cross(from, to)), AutoMovieGeometryVector3.dot(from, to));
   }
   if (turn < least) turn += period;
   else if (turn > most) turn -= period;
-  if (!(least <= turn && turn <= most) || turn === 0) return null;
+  if (turn < least || turn > most || turn === 0) return null;
   const pose = movePose(problem, start.pose, Float64Array.of(turn));
   const state = readState(problem, pose, undefined, true);
   return !state.findings.length && state.misses.every(({ most }) => most <= SETTLED)

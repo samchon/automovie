@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieClip, IAutoMovieTrack } from "@automovie/interface";
 
 import type { ClipFindingReport } from "./ClipFindingReport";
@@ -130,7 +130,7 @@ function settleTrack(
     let length = 1;
     if (path === "rotation") {
       const at = index * stride + turned;
-      length = M.hypot(values[at]!, values[at + 1]!, values[at + 2]!, values[at + 3]!);
+      length = AutoMovieGeometryMath.hypot(values[at]!, values[at + 1]!, values[at + 2]!, values[at + 3]!);
       if (length === 0 || length === Infinity) {
         if (none < 0) none = index;
         continue;
@@ -166,7 +166,7 @@ function settleTrack(
   const packed: number[] = [];
   let twice: IKey | undefined;
   for (const [i, key] of keys.entries()) {
-    if (i && !(key.time > keys[i - 1]!.time)) {
+    if (i && key.time <= keys[i - 1]!.time) {
       if (key.time === keys[i - 1]!.time) twice ??= key;
       continue;
     }

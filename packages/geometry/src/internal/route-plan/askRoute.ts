@@ -40,7 +40,7 @@ export function askRoute(
       }));
   }
   const planned: number = errors.length;
-  if (!(spacing > 0))
+  if (spacing <= 0)
     errors.push(missGeometry("construction", "The spacing of a route is not positive.", {
       path: "$input.spacing", value: spacing, expected: "Metres above 0", fix: "State the metres between two searched places.",
     }));

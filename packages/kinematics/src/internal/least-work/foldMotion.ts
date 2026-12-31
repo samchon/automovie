@@ -178,7 +178,7 @@ function foldBody(
         );
         // Dimensionless unit-quaternion drift threshold (1e-6) above which summed constant attitudes are re-normalized; 1e-12 (~4,000 binary64 ULPs) guards division by a degenerate near-zero quaternion.
         if (Math.abs(norm - 1) > 1e-6) {
-          if (!(norm > 1e-12)) warn(interval.start, interval.end);
+          if (norm <= 1e-12) warn(interval.start, interval.end);
           const unit: Float64Array = norm > 1e-12
             ? Float64Array.of(
                 folded[0]! / norm,

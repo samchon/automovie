@@ -1,15 +1,14 @@
 import type {
-  IAutoMovieResolvedBody,
   IAutoMovieResolvedPhase,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
-import type { AutoMovieKinematicsSurfacePreparing } from "../../services/AutoMovieKinematicsSurfacePreparing";
 import { sameInput } from "../span-recalling/sameInput";
 import { bodiesOfStatement } from "../staging-opening/bodiesOfStatement";
 import type { ILookLikeness } from "./ILookLikeness";
+import { declaredBody } from "./declaredBody";
 import { looseCuts } from "./looseCuts";
 
 /**
@@ -104,7 +103,7 @@ export function compareLooks(
     body: (number) => {
       let found: boolean | undefined = bodies.get(number);
       if (found === undefined) {
-        found = sameInput(declared(last.staging.bodies[number]!), declared(staging.bodies[number]!));
+        found = sameInput(declaredBody(last.staging.bodies[number]!), declaredBody(staging.bodies[number]!));
         bodies.set(number, found);
       }
       return found;
@@ -119,14 +118,6 @@ function onlyMoves(
   { statement: { type } }: IAutoMovieResolvedStatement,
 ): boolean {
   return type === "goal" || type === "keys";
-}
-
-/** A body without the solids that a caller holds ready beside its rig, which say nothing that the rig does not. */
-function declared(
-  body: IAutoMovieResolvedBody & AutoMovieKinematicsSurfacePreparing.ISurfaces,
-): IAutoMovieResolvedBody {
-  const { lines: _lines, gaps: _gaps, ...said } = body;
-  return said;
 }
 
 /** The first second at which a moment or a phase is another one. */
@@ -368,8 +359,8 @@ function compareShiftedLooks(
       let found: boolean | undefined = bodies.get(number);
       if (found === undefined) {
         found = sameInput(
-          declared(last.staging.bodies[number]!),
-          declared(staging.bodies[number]!),
+          declaredBody(last.staging.bodies[number]!),
+          declaredBody(staging.bodies[number]!),
         );
         bodies.set(number, found);
       }

@@ -18,12 +18,16 @@ import { spendCollisionWork } from "./spendCollisionWork";
  * @param budget Posed vertices available on first read.
  * @param topology The drawn triangles.
  * @param world The world matrix copied at placement, never mutated after.
+ * @param drawn The mesh or batch that draws it. Absent for a surface of no scene.
+ * @param slot The instance of the batch, as `ICollisionPartSurface.slot`.
  * @returns The snapshot surface.
  */
 export function prepareRigidCollisionSurface(
   budget: ICollisionSurfaceBudget,
   topology: ICollisionTopology,
   world: THREE.Matrix4,
+  drawn?: THREE.Object3D,
+  slot?: number,
 ): ICollisionPartSurface {
   let admitted: boolean | undefined;
   const admit = (): boolean =>
@@ -47,5 +51,7 @@ export function prepareRigidCollisionSurface(
     admit,
     snapshot: true,
     rigidSnapshot: { topology, world },
+    ...(drawn === undefined ? {} : { drawn }),
+    ...(slot === undefined ? {} : { slot }),
   };
 }

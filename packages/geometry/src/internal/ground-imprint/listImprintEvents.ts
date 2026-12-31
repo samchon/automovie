@@ -6,12 +6,15 @@ import { movesWithin } from "./movesWithin";
  * Seconds at which a contact is pressed: its start, and then so many that no
  * vertex of the body moves farther than one spacing between two of them. A body
  * that stands still is pressed once. The last event is its leaving.
+ *
+ * The body is posed only as the events are taken. Besides the event that was taken last, only the two ends
+ * of each half of the time that is still open are held.
  */
-export function listImprintEvents(
+export function* listImprintEvents(
   contact: AutoMovieGeometryGroundImprint.IContact,
   index: number,
   spacing: number,
-): IImprintEvent[] {
+): Generator<IImprintEvent, undefined, undefined> {
   interface IPress {
     readonly time: number;
     readonly surface: AutoMovieGeometryGroundImprint.ISurface;
@@ -20,7 +23,7 @@ export function listImprintEvents(
     return { time, surface: contact.surface(time) };
   }
   const first: IPress = read(contact.start);
-  const events: IImprintEvent[] = [{ time: first.time, contact: index, surface: first.surface }];
+  yield { time: first.time, contact: index, surface: first.surface };
   if (contact.end > contact.start) {
     // Explicit stack maintains left-to-right DFS order with invariant:
     // the last emitted press equals `from.surface`.
@@ -33,7 +36,7 @@ export function listImprintEvents(
       // A jump of the body has no second between its two sides.
       if (time <= from.time || time >= to.time) {
         if (movesWithin(from.surface, to.surface, 0) !== "same")
-          events.push({ time: to.time, contact: index, surface: to.surface });
+          yield { time: to.time, contact: index, surface: to.surface };
         continue;
       }
       const middle: IPress = read(time);
@@ -42,15 +45,15 @@ export function listImprintEvents(
         const secondHalf = movesWithin(middle.surface, to.surface, spacing);
         if (secondHalf !== "far") {
           if (firstHalf !== "same")
-            events.push({ time: middle.time, contact: index, surface: middle.surface });
+            yield { time: middle.time, contact: index, surface: middle.surface };
           if (secondHalf !== "same")
-            events.push({ time: to.time, contact: index, surface: to.surface });
+            yield { time: to.time, contact: index, surface: to.surface };
           continue;
         }
       }
       stack.push([middle, to], [from, middle]);
     }
   }
-  events.push({ time: contact.end, contact: index, surface: null });
-  return events;
+  yield { time: contact.end, contact: index, surface: null };
+  return undefined;
 }

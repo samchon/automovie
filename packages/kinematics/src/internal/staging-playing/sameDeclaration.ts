@@ -9,5 +9,5 @@ export function sameDeclaration(
 ): boolean {
   return Object.is(a.rank, b.rank) &&
     Object.is(a.materialFriction, b.materialFriction) &&
-    sameInput(a.statement, b.statement);
+    sameInput(a.statement, b.statement, "declaration");
 }

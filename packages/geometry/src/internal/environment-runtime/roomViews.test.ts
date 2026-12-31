@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
-import { box as tessellateBox } from "../primitive-meshing/box";
+import { box } from "../primitive-meshing/box";
 import { inverse, preparePoint } from "../rigid-transforms/rigidTransform";
 import { prepareAxisAngle } from "../rotation/quaternion";
 import { digestTestContent } from "../test/model/digestTestContent";
@@ -388,7 +388,7 @@ describe("roomViews", () => {
 
     // 5. Open screen (box missing top face -> fails isClosedOrientedMesh):
     //    still occludes room faces behind it, does NOT reject an eye inside its open interior!
-    const openBoxTess = tessellateBox(1.2, 2.0, 1.2);
+    const openBoxTess = box(1.2, 2.0, 1.2);
     // Drop the +Y face (face index 2: 6 indices starting at index 12).
     const openIndices = [...openBoxTess.indices.slice(0, 12), ...openBoxTess.indices.slice(18)];
     const openScreenModel: IAutoMovieModel = {

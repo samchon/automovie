@@ -1,5 +1,5 @@
 import { qclose } from "@automovie/config";
-import { AutoMovieGeometryMath as Math3, AutoMovieGeometryTolerance as Tolerance } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryTolerance } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -10,7 +10,7 @@ import { readPrincipal } from "./readPrincipal";
 import { turnAbout } from "./turnAbout";
 import { turnVectorBy } from "./turnVectorBy";
 
-const ROTATION_LIMIT_DEG: number = Tolerance.POLICY.maxRotationDegrees;
+const ROTATION_LIMIT_DEG: number = AutoMovieGeometryTolerance.POLICY.maxRotationDegrees;
 
 function toQuatObj(q: readonly number[]): { readonly x: number; readonly y: number; readonly z: number; readonly w: number } {
   return { x: q[0]!, y: q[1]!, z: q[2]!, w: q[3]! };
@@ -22,7 +22,7 @@ function shortestAngleDeg(a: readonly number[], b: readonly number[]): number {
     1,
     Math.abs(a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]! + a[3]! * b[3]!),
   );
-  return Math3.degrees(2 * Math3.acos(dot));
+  return AutoMovieGeometryMath.degrees(2 * AutoMovieGeometryMath.acos(dot));
 }
 
 /** Rotate every point in a flat 3N cloud by quaternion `q` and optionally shift by `offset`. */
@@ -250,7 +250,7 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
     const refHalfX = referenceHornTurn(restAxes, targetHalfX);
     assert.ok(qclose(toQuatObj(refHalfX), toQuatObj(halfTurnX), 1e-12));
     assert.ok(
-      Tolerance.withinRotation(toQuatObj(halfRes.turn), toQuatObj(halfTurnX)),
+      AutoMovieGeometryTolerance.withinRotation(toQuatObj(halfRes.turn), toQuatObj(halfTurnX)),
       `exact half-turn X missed: err=${shortestAngleDeg(halfRes.turn, halfTurnX)} deg`,
     );
     const optHalfX = measureOptimality(halfRes.turn, covariance(restAxes, targetHalfX));
@@ -276,7 +276,7 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
       const thinRef = referenceHornTurn(scaledFrom, scaledTo);
       assert.ok(qclose(toQuatObj(thinRef), toQuatObj(halfTurnX), 1e-10), `Horn ref failed at scale=${scale}`);
       assert.ok(
-        Tolerance.withinRotation(toQuatObj(thinRes.turn), toQuatObj(halfTurnX)),
+        AutoMovieGeometryTolerance.withinRotation(toQuatObj(thinRes.turn), toQuatObj(halfTurnX)),
         `thin ε=2^-22 half-turn scale=${scale} missed: err=${shortestAngleDeg(thinRes.turn, halfTurnX)} deg`,
       );
       assert.equal(thinRes.stepCalls, 0);
@@ -291,7 +291,7 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
     const tiltedThinTo = rotateCloud(tiltedThinFrom, qHalfTilt);
     const tiltedThinRes = fitTurnCounted(tiltedThinFrom, tiltedThinTo, id);
     assert.ok(
-      Tolerance.withinRotation(toQuatObj(tiltedThinRes.turn), toQuatObj(qHalfTilt)),
+      AutoMovieGeometryTolerance.withinRotation(toQuatObj(tiltedThinRes.turn), toQuatObj(qHalfTilt)),
       `tilted thin ε=2^-22 half-turn missed: err=${shortestAngleDeg(tiltedThinRes.turn, qHalfTilt)} deg`,
     );
     assert.ok(tiltedThinRes.totalOps <= 4, `tilted thin took ${tiltedThinRes.totalOps} total ops`);
@@ -323,7 +323,7 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
       for (let piece: number = 0; piece < 3; ++piece) {
         const q = [attitudes[4 * piece]!, attitudes[4 * piece + 1]!, attitudes[4 * piece + 2]!, attitudes[4 * piece + 3]!];
         assert.ok(
-          Tolerance.withinRotation(toQuatObj(q), toQuatObj(halfTurnX)),
+          AutoMovieGeometryTolerance.withinRotation(toQuatObj(q), toQuatObj(halfTurnX)),
           `composed layAttitudes side=${side} piece ${piece} missed 180 deg half-turn X: err=${shortestAngleDeg(q, halfTurnX)} deg`,
         );
       }
@@ -335,17 +335,17 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
       const from = Float64Array.from(
         Array.from({ length: 10 }, (_, i) => {
           const t: number = i / 9 - 0.5;
-          return [t * aspect, Math3.sin(i * 1.7) * 0.5, Math3.cos(i * 2.3) * 0.5];
+          return [t * aspect, AutoMovieGeometryMath.sin(i * 1.7) * 0.5, AutoMovieGeometryMath.cos(i * 2.3) * 0.5];
         }).flat(),
       );
       for (const axis of [[1, 0, 0], [0, 1, 0], [0, 0, 1], tilted] as const)
         for (const deg of [150, 175, 179, 179.9, 180]) {
-          const rad: number = Math3.radians(deg);
+          const rad: number = AutoMovieGeometryMath.radians(deg);
           const qTrue = turnAbout(axis[0] * rad, axis[1] * rad, axis[2] * rad);
           const to = rotateCloud(from, qTrue);
           const res = fitTurnCounted(from, to, id);
           assert.ok(
-            Tolerance.withinRotation(toQuatObj(res.turn), toQuatObj(qTrue)),
+            AutoMovieGeometryTolerance.withinRotation(toQuatObj(res.turn), toQuatObj(qTrue)),
             `near-half-turn aspect=${aspect} axis=[${axis.join(",")}] deg=${deg}: err=${shortestAngleDeg(res.turn, qTrue)} deg > 0.5`,
           );
           assert.ok(res.totalOps <= 14, `near-half-turn aspect=${aspect} deg=${deg} took ${res.totalOps} total ops`);
@@ -418,7 +418,7 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
       assert.ok(qclose(toQuatObj(refScaled), toQuatObj(unitRef), 1e-10));
       const res = fitTurnCounted(f, t, id);
       assert.ok(
-        Tolerance.withinRotation(toQuatObj(res.turn), toQuatObj(refScaled)),
+        AutoMovieGeometryTolerance.withinRotation(toQuatObj(res.turn), toQuatObj(refScaled)),
         `scale=${scale} err=${shortestAngleDeg(res.turn, refScaled)} deg`,
       );
     }
@@ -430,7 +430,7 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
       const pts: number[] = [];
       for (let i: number = 0; i < 10; ++i) {
         const t: number = i / 9 - 0.5;
-        pts.push(t * aspect, Math3.sin(i * 1.7) * 0.5, Math3.cos(i * 2.3) * 0.5);
+        pts.push(t * aspect, AutoMovieGeometryMath.sin(i * 1.7) * 0.5, AutoMovieGeometryMath.cos(i * 2.3) * 0.5);
       }
       return Float64Array.from(pts);
     };
@@ -443,20 +443,20 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
     const refFit = referenceHornTurn(unitCloud, refCloud);
     assert.ok(qclose(toQuatObj(refFit), toQuatObj([-refFit[0], -refFit[1], -refFit[2], -refFit[3]]), 1e-14));
     for (const [deltaDeg, shouldPass] of [[0.49, true], [0.51, false]] as const) {
-      const perturbedQ = multiplyTurns(turnAbout(Math3.radians(deltaDeg), 0, 0), refPoseQ);
+      const perturbedQ = multiplyTurns(turnAbout(AutoMovieGeometryMath.radians(deltaDeg), 0, 0), refPoseQ);
       const perturbedCloud = rotateCloud(unitCloud, perturbedQ, [-40, 12, 30]);
       const measured = referenceHornTurn(unitCloud, perturbedCloud);
       assert.equal(
-        Tolerance.withinRotation(toQuatObj(measured), toQuatObj(refFit)),
+        AutoMovieGeometryTolerance.withinRotation(toQuatObj(measured), toQuatObj(refFit)),
         shouldPass,
         `measured pose offset ${deltaDeg} deg expected pass=${shouldPass}`,
       );
     }
     // Exact inclusive 0.50 deg boundary control (using exact half-angle sin/cos matching AutoMovieGeometryTolerance).
-    const baseAt30 = { x: Math3.sin(Math3.radians(15)), y: 0, z: 0, w: Math3.cos(Math3.radians(15)) };
-    const exactAt305 = { x: Math3.sin(Math3.radians(15.25)), y: 0, z: 0, w: Math3.cos(Math3.radians(15.25)) };
-    assert.equal(Tolerance.withinRotation(exactAt305, baseAt30), true);
-    assert.equal(Tolerance.withinRotation({ x: -exactAt305.x, y: 0, z: 0, w: -exactAt305.w }, baseAt30), true);
+    const baseAt30 = { x: AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(15)), y: 0, z: 0, w: AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(15)) };
+    const exactAt305 = { x: AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(15.25)), y: 0, z: 0, w: AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(15.25)) };
+    assert.equal(AutoMovieGeometryTolerance.withinRotation(exactAt305, baseAt30), true);
+    assert.equal(AutoMovieGeometryTolerance.withinRotation({ x: -exactAt305.x, y: 0, z: 0, w: -exactAt305.w }, baseAt30), true);
 
     // Zero-rotation explicit control: identical clouds exit immediately with 0 total ops and 0 deg error.
     const zeroRes = fitTurnCounted(unitCloud, unitCloud, id);
@@ -472,14 +472,14 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
     for (const aspect of [1, 5, 15, 30]) {
       const from = buildCloud(aspect);
       for (const deg of [5, 25, 60, 85, 90]) {
-        const rad: number = Math3.radians(deg);
+        const rad: number = AutoMovieGeometryMath.radians(deg);
         const qTrue = turnAbout(axis[0] * rad, axis[1] * rad, axis[2] * rad);
         const to = rotateCloud(from, qTrue);
         const res = fitTurnCounted(from, to, id);
         const err: number = shortestAngleDeg(res.turn, qTrue);
         if (err > maxRigidErr) maxRigidErr = err;
         assert.ok(
-          Tolerance.withinRotation(toQuatObj(res.turn), toQuatObj(qTrue)),
+          AutoMovieGeometryTolerance.withinRotation(toQuatObj(res.turn), toQuatObj(qTrue)),
           `rigid aspect=${aspect} deg=${deg}: err=${err} deg > 0.5`,
         );
         assert.ok(res.totalOps <= 12, `aspect=${aspect} deg=${deg} took ${res.totalOps} total ops`);
@@ -494,7 +494,7 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
       }
 
       // Sheared/deformed cloud compared against fully independent normalized Horn 4x4 optimum.
-      const rad60: number = Math3.radians(60);
+      const rad60: number = AutoMovieGeometryMath.radians(60);
       const q60 = turnAbout(axis[0] * rad60, axis[1] * rad60, axis[2] * rad60);
       const sheared = new Float64Array(from.length);
       for (let i: number = 0; i < from.length; i += 3) {
@@ -517,7 +517,7 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
       if (shearErr > maxShearedErr) maxShearedErr = shearErr;
       if (shearErr > 1e-6) sawNonzeroApprox = true;
       assert.ok(
-        Tolerance.withinRotation(toQuatObj(resShear.turn), toQuatObj(refQ)),
+        AutoMovieGeometryTolerance.withinRotation(toQuatObj(resShear.turn), toQuatObj(refQ)),
         `sheared aspect=${aspect}: err=${shearErr} deg > 0.5`,
       );
       assert.ok(resShear.totalOps <= 8, `sheared aspect=${aspect} took ${resShear.totalOps} total ops`);

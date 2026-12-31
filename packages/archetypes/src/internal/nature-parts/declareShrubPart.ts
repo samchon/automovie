@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSkin as Skin } from "../../templates/AutoMovieArchetypeSkin";
+import { AutoMovieArchetypeSkin } from "../../templates/AutoMovieArchetypeSkin";
 import { STOCK_ROUGHNESS } from "../authored-measures/STOCK_ROUGHNESS";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { standingBodyGroup } from "../part-templates/standingBodyGroup";
@@ -103,7 +103,7 @@ export function declareShrubPart(
       },
     },
   });
-  const surface = Skin.declare({
+  const surface = AutoMovieArchetypeSkin.declare({
     outcome: "drawn",
     web: {
       parts: [], meridians: 4, roughness: STOCK_ROUGHNESS, smooth: true,

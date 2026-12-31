@@ -5,12 +5,12 @@ import { test } from "vitest";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeBalancePole as BalancePole } from "./AutoMovieArchetypeBalancePole";
+import { AutoMovieArchetypeBalancePole } from "./AutoMovieArchetypeBalancePole";
 
 test("The pole exposes mirrored hands that turn freely about the rod", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = BalancePole.part({
+    const part = AutoMovieArchetypeBalancePole.part({
       length: 5.4, grip: 0.68, hand: 0.14, diameter: 0.036,
       massKg: 7.3,
       color: "#125368",

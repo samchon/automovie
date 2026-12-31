@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 
 /**
  * Prepare the height of the skin wrinkles that a compression drives at a surface point, metres.
@@ -74,9 +74,9 @@ export function prepareHumanCompressionWrinkles(
         centers[3 * k + 2] = c + ((bits >>> 20) & 1023) / 1024 - 0.5;
       }
     }
-    const fx: number = U.smoothstep(x - ix);
-    const fy: number = U.smoothstep(y - iy);
-    const fz: number = U.smoothstep(z - iz);
+    const fx: number = AutoMovieGeometryUnitStepOperations.smoothstep(x - ix);
+    const fy: number = AutoMovieGeometryUnitStepOperations.smoothstep(y - iy);
+    const fz: number = AutoMovieGeometryUnitStepOperations.smoothstep(z - iz);
     // The shoulder reaches a quarter of a cell. Square the projection
     // before normalizing so both signs of the principal axis agree.
     const scale: number = 16 / squared;
@@ -97,7 +97,7 @@ export function prepareHumanCompressionWrinkles(
         (k & 2 ? fy : 1 - fy) * (k & 4 ? fz : 1 - fz);
       field += weight * (11 * u - 1) * fourth * fourth;
     }
-    return depth * U.smoothstepBetween(0, 1, strain) * field;
+    return depth * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, strain) * field;
   };
 }
 

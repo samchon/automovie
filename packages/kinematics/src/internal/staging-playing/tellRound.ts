@@ -49,7 +49,8 @@ export function tellRound(
       task: reserve
         ? `${task}:reserve:${JSON.stringify(
             [reserve.second, reserve.side, reserve.origin, String(remains.value), reserve.limits],
-            (_key, value: unknown) => typeof value === "number" && !Number.isFinite(value)
+            // JSON has no infinity, and an open bound must stay apart from a missing one.
+            (_key, value: unknown) => typeof value === "number" && Math.abs(value) === Infinity
               ? { number: String(value) }
               : value,
           )}`

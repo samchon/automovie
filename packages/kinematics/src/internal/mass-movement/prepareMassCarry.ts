@@ -1,11 +1,11 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieStagedCurve,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IMassCourse } from "./IMassCourse";
@@ -21,7 +21,7 @@ import { placeStretchContacts } from "./placeStretchContacts";
 import { prepareContactCarry } from "./prepareContactCarry";
 import { readMassBase } from "./readMassBase";
 
-const NONE: Vector = { x: 0, y: 0, z: 0 };
+const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const REST: IMassPoint = { place: NONE, rate: NONE };
 
 /**
@@ -64,27 +64,27 @@ export function prepareMassCarry(
     ) => upright)
     )
       return alone;
-    const from: Vector = readRise(rise, begin, "right").place;
+    const from: IAutoMovieVector3 = readRise(rise, begin, "right").place;
     return (second: number, side: AutoMovieCompilerSide, bearer?: IMassTrack.Bearer): IMassPoint => {
       const [{ place, rate }, risen]: readonly IMassPoint[] = [
         alone(second, side, bearer),
         readRise(rise, second, side),
       ];
       return {
-        place: V.add(place!, V.subtract(risen!.place, from)),
-        rate: V.add(rate!, risen!.rate),
+        place: AutoMovieGeometryVector3.add(place!, AutoMovieGeometryVector3.subtract(risen!.place, from)),
+        rate: AutoMovieGeometryVector3.add(rate!, risen!.rate),
       };
     };
   });
-  const before: Vector[] = [];
-  let sum: Vector = NONE;
+  const before: IAutoMovieVector3[] = [];
+  let sum: IAutoMovieVector3 = NONE;
   for (const [index, { end }] of stretches.entries()) {
     before.push(sum);
-    sum = V.add(sum, own[index]!(end, "left").place);
+    sum = AutoMovieGeometryVector3.add(sum, own[index]!(end, "left").place);
   }
   return (index, second, side, bearer) => {
     const { place, rate }: IMassPoint = own[index]!(second, side, bearer);
-    return { place: V.add(before[index]!, place), rate };
+    return { place: AutoMovieGeometryVector3.add(before[index]!, place), rate };
   };
 
   /** How the joints place the mass over its root. */
@@ -97,7 +97,7 @@ export function prepareMassCarry(
       new Float64Array(3),
       new Float64Array(3),
     ];
-    Cubic.readStagedCurve(rise, second, side, place, rate);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(rise, second, side, place, rate);
     return {
       place: frame.enter({ x: place[0]!, y: place[1]!, z: place[2]! }),
       rate: frame.enter({ x: rate[0]!, y: rate[1]!, z: rate[2]! }),
@@ -108,10 +108,10 @@ export function prepareMassCarry(
     { read }: IMassLean,
     { begin }: IMassStretch,
   ): (second: number, side: AutoMovieCompilerSide) => IMassPoint {
-    const from: Vector = read(begin, "right").place;
+    const from: IAutoMovieVector3 = read(begin, "right").place;
     return (second, side) => {
       const { place, rate }: IMassPoint = read(second, side);
-      return { place: V.subtract(place, from), rate };
+      return { place: AutoMovieGeometryVector3.subtract(place, from), rate };
     };
   }
 
@@ -123,10 +123,10 @@ export function prepareMassCarry(
   ): IMassTrack["read"] {
     if (own.length === 0) return alone;
     const since = (read: IMassTrack["read"]): IMassTrack["read"] => {
-      const from: Vector = read(begin, "right").place;
+      const from: IAutoMovieVector3 = read(begin, "right").place;
       return (second, side, bearer) => {
         const { place, rate }: IMassPoint = read(second, side, bearer);
-        return { place: V.subtract(place, from), rate };
+        return { place: AutoMovieGeometryVector3.subtract(place, from), rate };
       };
     };
     const ways: readonly IMassLed["read"][] = own.map(({ read }) =>
@@ -152,27 +152,27 @@ export function prepareMassCarry(
       const known: readonly IMassLaid[] = holders.flatMap(
         (holder) => leaders[holder] ?? [],
       );
-      const from: readonly Vector[] = known.map(
+      const from: readonly IAutoMovieVector3[] = known.map(
         (one) => one.read(begin, "right").place,
       );
       return (second, side, bearer) => known.reduce<IMassPoint>((total, one, index) => {
         const { place, rate }: IMassPoint = bearer ? bearer(one, second, side) : one.read(second, side);
         return {
-          place: V.addScaled(
+          place: AutoMovieGeometryVector3.addScaled(
             total.place,
-            V.subtract(place, from[index]!),
+            AutoMovieGeometryVector3.subtract(place, from[index]!),
             1 / known.length,
           ),
-          rate: V.addScaled(total.rate, rate, 1 / known.length),
+          rate: AutoMovieGeometryVector3.addScaled(total.rate, rate, 1 / known.length),
         };
       }, REST);
     }
     if (!level) return () => REST;
-    const from: Vector = level.read(begin, "right").place;
+    const from: IAutoMovieVector3 = level.read(begin, "right").place;
     const placed = placeStretchContacts(stretch, begin, "right");
     if (!placed.length) return () => REST;
     if (law === "swings") {
-      const pivot: Vector = V.mean(
+      const pivot: IAutoMovieVector3 = AutoMovieGeometryVector3.mean(
         placed.flatMap(({ corners }) => corners.map(frame.enter)),
       );
       const [x, z]: readonly [number, number] = [
@@ -195,16 +195,16 @@ export function prepareMassCarry(
         };
       };
     }
-    const normal: Vector = V.mean(
+    const normal: IAutoMovieVector3 = AutoMovieGeometryVector3.mean(
       placed.map((one) => (one.normal ? frame.enter(one.normal) : NONE)),
     );
-    const rise = (way: Vector): number => (Math.abs(normal.y) > WALL
+    const rise = (way: IAutoMovieVector3): number => (Math.abs(normal.y) > WALL
       ? -(normal.x * way.x + normal.z * way.z) / normal.y
       : 0);
     return (second, side) => {
       const { place, rate }: IMassPoint = level.read(second, side);
       return {
-        place: { x: 0, y: rise(V.subtract(place, from)), z: 0 },
+        place: { x: 0, y: rise(AutoMovieGeometryVector3.subtract(place, from)), z: 0 },
         rate: { x: 0, y: rise(rate), z: 0 },
       };
     };

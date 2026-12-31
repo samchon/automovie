@@ -1,9 +1,9 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigReadingOperations as Reading,
-  AutoMovieGeometryRotationOperations as Rotation,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -22,8 +22,8 @@ import type { ReadOperand } from "./ReadOperand";
  * @reference [Ozz Animation](https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f/include/ozz/base/maths/quaternion.h): direction alignment and quaternion products.
  */
 export function orientRotation(
-  report: Reading.IReadingReport,
-  segments: Reading.ReadingPath,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   stated: IAutoMovieStagingRotation,
   read: ReadOperand,
 ): IAutoMovieQuaternion {
@@ -41,25 +41,25 @@ export function orientRotation(
         "degrees",
       ]);
       if (degrees === null || degrees === 0) continue;
-      const next: IAutoMovieQuaternion = Rotation.axisAngle(
+      const next: IAutoMovieQuaternion = AutoMovieGeometryRotationOperations.axisAngle(
         AXES[turn.axis],
         degrees,
       );
-      from = from ? Q.multiply(from, next) : next;
+      from = from ? AutoMovieGeometryQuaternion.multiply(from, next) : next;
     }
   if (!from) return { x, y, z, w };
   return w === 1 && x === 0 && y === 0 && z === 0
     ? from
-    : Q.multiply(from, stated);
+    : AutoMovieGeometryQuaternion.multiply(from, stated);
 }
 
 function aligned(
-  report: Reading.IReadingReport,
-  segments: Reading.ReadingPath,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   { ahead, up, reflect }: IAutoMovieStagingRotation.IAlignment,
 ): IAutoMovieQuaternion | undefined {
   if (ahead.x === 0 && ahead.y === 0 && ahead.z === 0) {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "range",
       segments: [...segments, "ahead"],
       value: [ahead.x, ahead.y, ahead.z],
@@ -72,13 +72,13 @@ function aligned(
   }
   const forward: IAutoMovieVector3 = image(ahead);
   if (up) {
-    const side: IAutoMovieVector3 = V.cross(image(up), forward);
+    const side: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(image(up), forward);
     if (side.x !== 0 || side.y !== 0 || side.z !== 0) {
-      const z: IAutoMovieVector3 = V.normalize(forward);
-      const x: IAutoMovieVector3 = V.normalize(side);
-      return M.quaternionFromBasis(x, V.cross(z, x), z);
+      const z: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(forward);
+      const x: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(side);
+      return AutoMovieGeometryMath.quaternionFromBasis(x, AutoMovieGeometryVector3.cross(z, x), z);
     }
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "range",
       segments: [...segments, "up"],
       value: [up.x, up.y, up.z],
@@ -88,7 +88,7 @@ function aligned(
       remedy: { at: [...segments, "up"] },
     });
   }
-  return Rotation.shortestArcBetween(AXES.z, forward);
+  return AutoMovieGeometryRotationOperations.shortestArcBetween(AXES.z, forward);
 
   function image(direction: IAutoMovieVector3): IAutoMovieVector3 {
     return reflect

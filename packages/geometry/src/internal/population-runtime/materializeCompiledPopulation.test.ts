@@ -164,8 +164,18 @@ describe("materializeCompiledPopulation Q1 and Q2", (): void => {
 
   test("seats members at the sites of a place", () => {
     // 1. Place-bound grounding & lane parity (#8817): materializeCompiledPopulation reads
-    //    `props.place.groundAt` and `props.place.ways` identically to legacy `world`.
-    const slopeGround = (x: number, _z: number) => ({ y: 0.5 + 0.1 * x });
+    //    `props.place.surfaces` and `props.place.ways` identically to legacy `world`.
+    const slopeGround: IAutoMovieWorldSurface = {
+      id: "plaza-ground",
+      walkable: true,
+      polygon: [
+        { x: -20, z: -20 },
+        { x: 40, z: -20 },
+        { x: 40, z: 20 },
+        { x: -20, z: 20 },
+      ],
+      height: { kind: "plane", originHeight: 0.5, slopeX: 0.1, slopeZ: 0 },
+    };
     const lanePop: IAutoMoviePopulationDesign = {
       id: "lane-crowd",
       model: "walker",
@@ -182,7 +192,7 @@ describe("materializeCompiledPopulation Q1 and Q2", (): void => {
       population: lanePop,
       projectionRadii: new Map([["walker", 0.4]]),
       place: {
-        groundAt: slopeGround,
+        surfaces: [slopeGround],
         ways: new Map([
           ["march-road", [{ x: 0, y: 0.5, z: 0 }, { x: 10, y: 1.5, z: 0 }, { x: 20, y: 2.5, z: 0 }]],
         ]),

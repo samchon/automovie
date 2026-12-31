@@ -1,10 +1,10 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigReadingOperations as Reading,
-  AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
@@ -17,10 +17,11 @@ import type {
   IAutoMovieRigMaterial,
   IAutoMovieRigSite,
   IAutoMovieRigSolid,
+  IAutoMovieRigidTransform,
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieTolerance,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
@@ -30,7 +31,10 @@ import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKi
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import { AutoMovieKinematicsNumberWriting } from "../../services/AutoMovieKinematicsNumberWriting";
 import { directionsBetween } from "../frame-moving/directionsBetween";
+import type { IFrameRates } from "../least-work/IFrameRates";
+import { declaredBody } from "../least-work/declaredBody";
 import { firstLaid } from "../least-work/firstLaid";
+import { assumedMasses } from "../mass-leading/assumedMasses";
 import { prepareNamed } from "../rig-asking/prepareNamed";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
@@ -41,6 +45,7 @@ import { pairFriction } from "../staging-reading/pairFriction";
 import { relationMomentStart } from "../staging-reading/relationMomentStart";
 import type { IRollingPair } from "../surface-rolling/IRollingPair";
 import { seePair } from "../surface-rolling/seePair";
+import { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { ContactSlip } from "./ContactSlip";
 import type { IBodyPlacing } from "./IBodyPlacing";
 import type { IContactRound } from "./IContactRound";
@@ -50,8 +55,12 @@ import type { IPhaseContactReader } from "./IPhaseContactReader";
 import type { IPreparedTouch } from "./IPreparedTouch";
 import type { IRelationSide } from "./IRelationSide";
 import type { ISitePlace } from "./ISitePlace";
+import type { RateBound } from "./RateBound";
+import type { SlipBend } from "./SlipBend";
+import { boundSlipBend } from "./boundSlipBend";
 import { changesDuring } from "./changesDuring";
 import { collectPhaseLinks } from "./collectPhaseLinks";
+import { completeSide } from "./completeSide";
 import { firstContactPieces } from "./firstContactPieces";
 import { followContact } from "./followContact";
 import { listCarriers } from "./listCarriers";
@@ -62,9 +71,11 @@ import { placeRelationSide } from "./placeRelationSide";
 import { placeRelationSites } from "./placeRelationSites";
 import { preparePhasePlacing } from "./preparePhasePlacing";
 import { prepareRestingValues } from "./prepareRestingValues";
+import { prepareRollingBend } from "./prepareRollingBend";
 import { readContactAt } from "./readContactAt";
 import { readContactPass } from "./readContactPass";
 import { readContactSliding } from "./readContactSliding";
+import { readSpanRates } from "./readSpanRates";
 import { refuseMass } from "./refuseMass";
 import { seeRolling } from "./seeRolling";
 import { takeRelationSide } from "./takeRelationSide";
@@ -72,7 +83,7 @@ import { traceContactSlides } from "./traceContactSlides";
 
 const SERVICE: string = "AutoMovieKinematicsContactReading.read";
 
-const UP: Vector = { x: 0, y: 1, z: 0 };
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /**
  * Prepare phase topology, knots, and shared per-`(body, second, side)` kinematics once for an
@@ -228,15 +239,15 @@ export function preparePhaseContacts(
           }
         : null;
 
-    const translationAxes: readonly (readonly ["x" | "y" | "z", Vector])[] = [
+    const translationAxes: readonly (readonly ["x" | "y" | "z", IAutoMovieVector3])[] = [
       ["x", { x: 1, y: 0, z: 0 }],
       ["y", { x: 0, y: 1, z: 0 }],
       ["z", { x: 0, y: 0, z: 1 }],
     ];
-    const openLocalAxes: readonly Vector[] = translationAxes
+    const openLocalAxes: readonly IAutoMovieVector3[] = translationAxes
       .filter(([name]) => hold[name]?.type === "open")
       .map(([, axis]) => axis);
-    const slidingLocalAxes: readonly Vector[] = translationAxes
+    const slidingLocalAxes: readonly IAutoMovieVector3[] = translationAxes
       .filter(([name]) => {
         const direction = hold[name];
         if (direction === undefined) return false;
@@ -285,16 +296,22 @@ export function preparePhaseContacts(
     const isFrameJoint: boolean = rigid || (holdsAllTranslations &&
       (isOffSiteSurface(a, siteA, distanceTolerance) ||
         isOffSiteSurface(b, siteB, distanceTolerance)));
-    // A held surface slip alone gives no location. A known in-plane
-    // offset, however, belongs to the turning frame. Reconstruct that
-    // frame first and apply its site offset on the requested side.
+    // Between flat faces the slip counts from the relative place at first contact.
+    // A round face instead rolls from point to point.
+    const plant = statement.meet === "surfaces" &&
+      siteA?.surface.type === "patch" && siteB?.surface.type === "patch" &&
+      (["x", "z"] as const).every((name) => {
+        const direction = hold[name];
+        return !direction || (direction.type === "held" && (direction.value ?? 0) === 0);
+      });
+    const rested = resolved.rests?.every((rest) => rest !== null) === true;
     const turns = openRotation || (["turnX", "turnY", "turnZ"] as const).some((name) => {
       const direction = hold[name];
       return direction?.type === "bounded" || (direction?.type === "held" &&
         direction.value !== undefined && typeof direction.value !== "number");
     });
     const pivots = turns && !isFrameJoint && (statement.meet === "surfaces"
-      ? resolved.rests?.every((rest) => rest !== null) === true
+      ? rested || plant
       : holdsAllTranslations);
 
     relationSides.push(sides);
@@ -318,7 +335,9 @@ export function preparePhaseContacts(
       isFrameJoint,
       openRotation,
       pivots,
+      plant: plant && !rested,
       frames: [frames[0]!, frames[1]!],
+      weighed: [],
       openLocalAxes,
       slidingLocalAxes,
       roundComputed: false,
@@ -328,6 +347,7 @@ export function preparePhaseContacts(
       anchor: null,
       slipGrid: [],
       roundUnknown: false,
+      roundUnproved: false,
       roundSlidesComputed: false,
       roundSlides: [],
       roundPassComputed: false,
@@ -358,9 +378,15 @@ export function preparePhaseContacts(
   const spans = new Map<IAutoMovieResolvedFrame, ReturnType<typeof listContactSpans>>();
   let resting: ReturnType<typeof prepareRestingValues> | undefined;
   let firstOf: ReturnType<typeof firstLaid> | undefined;
-  /** Neither of both changes over the seconds of the phase. */
+  // Whoever hands its weigher over tells what that one assumes. A lone reader tells it here.
+  const ownWeigh: ReturnType<typeof prepareWeights> | null = props.weigh ? null : prepareWeights();
+  let data: IMovementSource["staging"] | undefined;
   const source: IMovementSource = {
     staging, schedule, pieces, phase, placingAt,
+    declared: () => {
+      data ??= { ...staging, bodies: staging.bodies.map(declaredBody) };
+      return data;
+    },
     firstOf: (body) => (firstOf ??= firstLaid(pieces))(body),
     spansOf: (side) => {
       let known = spans.get(side.frame);
@@ -371,10 +397,29 @@ export function preparePhaseContacts(
       }
       return known;
     },
+    weigh: props.weigh ?? ownWeigh!,
     carriers: () => (carriers ??= listCarriers(props)),
     resting: (statement, findings) =>
       (resting ??= prepareRestingValues({ staging, schedule, pieces }))(statement, findings),
   };
+  for (const entry of entries) {
+    if (entry.kind !== "relation") continue;
+    // Which side bears follows from the named bodies. How a side moves follows from all that it weighs.
+    const { sides, borne } = entry;
+    const whole: readonly [IRelationSide, IRelationSide] = [completeSide(source, sides[0]), completeSide(source, sides[1])];
+    entry.sides = whole;
+    entry.order = borne ? whole : [whole[1], whole[0]];
+    if (ownWeigh && (whole[0].weighed || whole[1].weighed))
+      entry.weighed = [...new Set(whole.flatMap((one) => one.weighed ?? []))].sort((a, b) => a - b);
+  }
+
+  /** Tell once in an answer what is assumed of the masses of a body that it weighs. */
+  function tellAssumed(body: number, told: Set<number>, findings: StagedFinding[]): void {
+    if (!ownWeigh || told.has(body)) return;
+    told.add(body);
+    for (const finding of assumedMasses(staging.bodies[body]!.rig, { weighRig: ownWeigh }))
+      findings.push({ ...finding, segments: ["bodies", body] });
+  }
 
   // The preceding phase may use another holder. Its sweep cannot use
   // the link mask prepared for this phase. Share each reference time
@@ -382,8 +427,24 @@ export function preparePhaseContacts(
   let history: ReturnType<typeof preparePhasePlacing> | undefined;
   const remembered = new Map<number, IBodyPlacing>();
   for (const entry of entries) {
-    if (entry.kind !== "relation" || entry.isSurfaces || entry.sides.some((one) => one.slides)) continue;
+    if (entry.kind !== "relation" || entry.sides.some((one) => one.slides)) continue;
     const resolved = staging.statements[entry.relation]!;
+    if (entry.isSurfaces) {
+      if (!entry.plant) continue;
+      const at = schedule.seconds[resolved.from]!;
+      const place = at === interval.start
+        ? placingAt(interval, at, false, "right")
+        : (history ??= preparePhasePlacing(SERVICE, staging, pieces, false))(interval, at, false, "right");
+      // Before the first pose solve a limb may have no movement yet.
+      if (entry.sides.some(({ body }) => body >= 0 && !staging.bodies[body]!.fixed && !place.piece?.(body)?.place))
+        continue;
+      const pair = placePair(source, entry.sides, place, at);
+      if (pair) {
+        const { x, z } = AutoMovieGeometryRigidTransform.prepareLocalPoint(pair[0].at)(pair[1].at.position);
+        entry.kept = new Map([[0, x], [2, z]]);
+      }
+      continue;
+    }
     const { statement } = resolved;
     if (statement.type !== "relation" || !statement.hold ||
       !Object.values(statement.hold).some((one) => one?.type === "kept")) continue;
@@ -393,7 +454,7 @@ export function preparePhaseContacts(
     for (const { moment, of } of keptValues(listAtoms(resolved))) {
       if (of.type !== "direction") continue;
       const at = schedule.seconds[moment]!;
-      if (!Number.isFinite(at)) continue;
+      if (at === Infinity) continue;
       let six = byMoment.get(at);
       if (!six) {
         let placing = remembered.get(at);
@@ -420,7 +481,7 @@ export function preparePhaseContacts(
         six = directionsBetween(frames[0].at, frames[1].at);
         byMoment.set(at, six);
       }
-      const axis = Reading.DIRECTION_NAMES.indexOf(of.direction);
+      const axis = AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.indexOf(of.direction);
       held.set(axis, six[axis]!);
     }
     entry.kept = held;
@@ -437,6 +498,15 @@ export function preparePhaseContacts(
     if (!bearer.success) return null;
     const other = placeRelationSide(SERVICE, movement, order[1].frame, now, at, side);
     return other.success ? [bearer.value, other.value] : null;
+  }
+
+  /** Bound the rates of the frame of a side over a part without a knot. */
+  function ratesOver(
+    side: IRelationSide,
+    part: IAutoMovieMotionInterval,
+  ): RateBound {
+    if (side.bodies.every((body) => staging.bodies[body]!.fixed)) return STILL;
+    return readSpanRates(source.spansOf!(side), part);
   }
 
   function isKnownSlipSide({ body, slides }: IRelationSide): boolean {
@@ -466,6 +536,7 @@ export function preparePhaseContacts(
     const contacts: AutoMovieKinematicsMassMovement.IContact[] = [];
     const instant: AutoMovieKinematicsMassSupport.IContact[] = [];
     const findings: StagedFinding[] = [];
+    const assumed: Set<number> = new Set();
 
     for (const entry of entries) {
       if (entry.kind === "findings") {
@@ -474,6 +545,7 @@ export function preparePhaseContacts(
       }
       if (entry.staticFindings.length > 0)
         findings.push(...entry.staticFindings);
+      for (const body of entry.weighed) tellAssumed(body, assumed, findings);
 
       const {
         relation,
@@ -496,7 +568,8 @@ export function preparePhaseContacts(
         slipKnown,
       } = entry;
       const distanceTolerance: number = limits.distance;
-      const movement: IMovementSource = entry.movement ??= { ...source, tolerance: limits };
+      entry.movement ??= { ...source, tolerance: limits };
+      const movement: IMovementSource = entry.movement;
 
       let placement: IMovingContact.IPlacement | undefined;
       const placed: readonly [ISitePlace, ISitePlace] | null = takeStaged(
@@ -529,17 +602,17 @@ export function preparePhaseContacts(
       }
       let found: ReturnType<typeof outlineContactArea> | null = null;
       let area: {
-        readonly corners: readonly Vector[];
-        readonly habit: readonly Vector[] | null;
-        readonly normal: Vector | null;
+        readonly corners: readonly IAutoMovieVector3[];
+        readonly habit: readonly IAutoMovieVector3[] | null;
+        readonly normal: IAutoMovieVector3 | null;
       };
       if (isFrameJoint) {
         const jointSide: IRelationSide = sides[borne];
-        const jointPoint: Vector =
+        const jointPoint: IAutoMovieVector3 =
           jointSide.at === jointSide.place
             ? other.at.position
-            : Rigid.prepareCompose(other.at)(
-                Rigid.prepareRelative(jointSide.place)(jointSide.at),
+            : AutoMovieGeometryRigidTransform.prepareCompose(other.at)(
+                AutoMovieGeometryRigidTransform.prepareRelative(jointSide.place)(jointSide.at),
               ).position;
         if (!entry.sites[0] && !entry.sites[1]) {
           // Three noncollinear bilateral reactions span a force and
@@ -551,7 +624,7 @@ export function preparePhaseContacts(
             ({ site }) => site?.surface.type === "patch",
           );
           if (flat?.site?.surface.type === "patch") {
-            const toWorld = Rigid.preparePoint(flat.at);
+            const toWorld = AutoMovieGeometryRigidTransform.preparePoint(flat.at);
             area = {
               corners: flat.site.surface.outline.map(({ x, z }) =>
                 toWorld({ x, y: 0, z }),
@@ -564,8 +637,8 @@ export function preparePhaseContacts(
               ({ site }) => site?.surface.type === "line",
             );
             if (lined?.site?.surface.type === "line") {
-              const pts: readonly Vector[] = lined.site.surface.points.map(
-                Rigid.preparePoint(lined.at),
+              const pts: readonly IAutoMovieVector3[] = lined.site.surface.points.map(
+                AutoMovieGeometryRigidTransform.preparePoint(lined.at),
               );
               area = {
                 corners: expandLineCorners(pts, lined.site.surface.radius),
@@ -601,7 +674,7 @@ export function preparePhaseContacts(
             area = {
               corners:
                 lined?.site?.surface.type === "line"
-                  ? lined.site.surface.points.map(Rigid.preparePoint(lined.at))
+                  ? lined.site.surface.points.map(AutoMovieGeometryRigidTransform.preparePoint(lined.at))
                   : [jointPoint],
               habit: null,
               normal: null,
@@ -635,7 +708,7 @@ export function preparePhaseContacts(
       //   to `u_open` without Coulomb sliding friction along the free axis.
       // - 2 open axes with non-zero projection on `area.normal` -> omit (a single normal row
       //   cannot zero two independent open directions).
-      let guideNormal: Vector | null = null;
+      let guideNormal: IAutoMovieVector3 | null = null;
       let anchorRotation: IAutoMovieQuaternion | null = null;
       const getAnchorRotation = (): IAutoMovieQuaternion => {
         if (anchorRotation !== null) return anchorRotation;
@@ -643,20 +716,20 @@ export function preparePhaseContacts(
         anchorRotation =
           sides[0].at === sides[0].place
             ? baseSite.at.rotation
-            : Rigid.prepareCompose(baseSite.at)(
-                Rigid.prepareRelative(sides[0].place)(sides[0].at),
+            : AutoMovieGeometryRigidTransform.prepareCompose(baseSite.at)(
+                AutoMovieGeometryRigidTransform.prepareRelative(sides[0].place)(sides[0].at),
               ).rotation;
         return anchorRotation;
       };
       if (openLocalAxes.length > 0) {
         if (area.normal !== null) {
           const rotation: IAutoMovieQuaternion = getAnchorRotation();
-          const openWorldAxes: readonly Vector[] = openLocalAxes.map((axis) =>
-            Q.rotateVector(rotation, axis),
+          const openWorldAxes: readonly IAutoMovieVector3[] = openLocalAxes.map((axis) =>
+            AutoMovieGeometryQuaternion.rotateVector(rotation, axis),
           );
           if (
             openWorldAxes.some(
-              (axis) => Math.abs(V.dot(axis, area.normal!)) > OPEN_NORMAL_TOL,
+              (axis) => Math.abs(AutoMovieGeometryVector3.dot(axis, area.normal!)) > OPEN_NORMAL_TOL,
             )
           ) {
             if (openWorldAxes.length === 1) guideNormal = openWorldAxes[0]!;
@@ -672,16 +745,16 @@ export function preparePhaseContacts(
       const maySlide: boolean =
         area.normal !== null &&
         slidingLocalAxes.some((axis) => {
-          const worldAxis: Vector = Q.rotateVector(getAnchorRotation(), axis);
-          const normalPart: number = V.dot(worldAxis, area.normal!);
+          const worldAxis: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(getAnchorRotation(), axis);
+          const normalPart: number = AutoMovieGeometryVector3.dot(worldAxis, area.normal!);
           return (
-            V.length(V.addScaled(worldAxis, area.normal!, -normalPart)) >
+            AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.addScaled(worldAxis, area.normal!, -normalPart)) >
             OPEN_NORMAL_TOL
           );
         });
-      const separated = typeof found === "string" &&
-        (entry.pivots || maySlide) && guideNormal === null &&
-        bearer.site?.surface.type === "patch" && other.site?.surface.type === "patch";
+      const separated = typeof found === "string" && guideNormal === null &&
+        other.site?.surface.type === "patch" && (bearer.solid?.shape.kind === "terrain" ||
+          ((entry.pivots || maySlide) && bearer.site?.surface.type === "patch"));
       if (typeof found === "string")
         findings.push(
           ...refuseMass(
@@ -745,15 +818,31 @@ export function preparePhaseContacts(
       let slides: readonly AutoMovieKinematicsMassMovement.ISlide[] = [];
       if (traceSlides && friction !== null) {
         let unknown = false;
+        let unproved = false;
         const slipFriction: number = Math.min(
           friction,
           slidingFriction ?? friction,
         );
         if (round !== null) {
           if (!entry.roundSlidesComputed) {
+            // A part is read before its bound, so the place at its begin is known by then.
+            const begins = new Map<number, IAutoMovieRigidTransform>();
             const rollingSlip: ContactSlip = (stretch, at) => {
               const seen = seeRolling(props, round.pair, stretch, at);
-              return seen && V.scale(seen.slip, round.borne ? 1 : -1);
+              if (seen && at < stretch.end) begins.set(at, seen.at);
+              return seen && AutoMovieGeometryVector3.scale(seen.slip, round.borne ? 1 : -1);
+            };
+            const bound = prepareRollingBend(
+              source,
+              interval,
+              round.pair,
+              round.borne ? order : [order[1], order[0]],
+              ratesOver,
+              limits.time,
+            );
+            const bend: SlipBend = (_, part) => {
+              const at = begins.get(part.start);
+              return at ? bound(part, at) : null;
             };
             entry.roundSlides = traceContactSlides(
               rollingSlip,
@@ -761,24 +850,32 @@ export function preparePhaseContacts(
               slipFriction,
               limits,
               () => { entry.roundUnknown = true; },
+              bend,
+              () => { entry.roundUnproved = true; },
             );
             entry.roundSlidesComputed = true;
           }
           slides = entry.roundSlides;
           unknown = entry.roundUnknown;
+          unproved = entry.roundUnproved;
         } else {
           const pair: IPlacedPair | null = placePair(movement, order, placing, second);
           if (pair !== null) {
-            const middle: Vector = V.mean(area.corners);
-            const own: Vector = Rigid.prepareLocalPoint(pair[0].at)(middle);
-            const back: IAutoMovieQuaternion = Q.inverse(pair[0].at.rotation);
-            const upright: Vector = Q.rotateVector(back, area.normal!);
+            const middle: IAutoMovieVector3 = AutoMovieGeometryVector3.mean(area.corners);
+            const own: IAutoMovieVector3 = AutoMovieGeometryRigidTransform.prepareLocalPoint(pair[0].at)(middle);
+            const back: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(pair[0].at.rotation);
+            const upright: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(back, area.normal!);
             const anchorKey: string = `${exactNumberKey(own.x)},${exactNumberKey(own.y)},${exactNumberKey(own.z)},${exactNumberKey(upright.x)},${exactNumberKey(upright.y)},${exactNumberKey(upright.z)}`;
             if (entry.anchor?.key === anchorKey) {
               slides = entry.anchor.slides;
               unknown = entry.anchor.unknown;
+              unproved = entry.anchor.unproved;
             } else {
-              const slip: ContactSlip = (stretch, at, sample) => {
+              const framesAt = (
+                stretch: IAutoMovieMotionInterval,
+                at: number,
+                sample?: number,
+              ): IPlacedPair | null => {
                 // Only the fixed grid recurs across anchors. Keep its two frames,
                 // releasing the full sweeps and all adaptive probes after use.
                 let frames = sample === undefined
@@ -788,38 +885,63 @@ export function preparePhaseContacts(
                   frames = placePair(movement, order, placingAt(stretch, at, true), at);
                   if (sample !== undefined) entry.slipGrid[sample] = frames;
                 }
+                return frames;
+              };
+              const bend: SlipBend = (stretch, part, sample) => {
+                const first = ratesOver(order[0], part);
+                const last = ratesOver(order[1], part);
+                if (!first || !last) return null;
+                if (first === "shorter" || last === "shorter") return Infinity;
+                const frames = framesAt(stretch, part.start, sample);
+                if (!frames) return null;
+                const point: IAutoMovieVector3 = AutoMovieGeometryRigidTransform.preparePoint(frames[0].at)(own);
+                const arm: number = AutoMovieGeometryVector3.length(own);
+                const length: number = part.end - part.start;
+                return boundSlipBend(first, last, arm,
+                  AutoMovieGeometryVector3.distance(point, frames[1].at.position) +
+                    length * (first.place[1]! + arm * first.turn[1]! + last.place[1]!));
+              };
+              const slip: ContactSlip = (stretch, at, sample) => {
+                const frames = framesAt(stretch, at, sample);
                 if (!frames) return null;
                 const [p0, p1] = frames;
                 if (!p0.velocity || !p1.velocity) return null;
-                const point: Vector = Rigid.preparePoint(p0.at)(own);
-                const under: Vector = V.add(
+                const point: IAutoMovieVector3 = AutoMovieGeometryRigidTransform.preparePoint(p0.at)(own);
+                const under: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
                   p0.velocity.linear,
-                  V.scale(
-                    V.cross(
+                  AutoMovieGeometryVector3.scale(
+                    AutoMovieGeometryVector3.cross(
                       p0.velocity.angular,
-                      V.subtract(point, p0.at.position),
+                      AutoMovieGeometryVector3.subtract(point, p0.at.position),
                     ),
                     AutoMovieGeometryMath.radians(1),
                   ),
                 );
-                const over: Vector = V.add(
+                const over: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
                   p1.velocity.linear,
-                  V.scale(
-                    V.cross(
+                  AutoMovieGeometryVector3.scale(
+                    AutoMovieGeometryVector3.cross(
                       p1.velocity.angular,
-                      V.subtract(point, p1.at.position),
+                      AutoMovieGeometryVector3.subtract(point, p1.at.position),
                     ),
                     AutoMovieGeometryMath.radians(1),
                   ),
                 );
-                const up: Vector = Q.rotateVector(p0.at.rotation, upright);
-                const passed: Vector = V.subtract(over, under);
-                return V.addScaled(passed, up, -V.dot(passed, up));
+                const up: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(p0.at.rotation, upright);
+                const passed: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(over, under);
+                return AutoMovieGeometryVector3.addScaled(passed, up, -AutoMovieGeometryVector3.dot(passed, up));
               };
-              slides =
-                traceContactSlides(slip, knots, slipFriction, limits, () => { unknown = true; });
+              slides = traceContactSlides(
+                slip,
+                knots,
+                slipFriction,
+                limits,
+                () => { unknown = true; },
+                bend,
+                () => { unproved = true; },
+              );
               // Each direction curve can be as long as the whole grid.
-              entry.anchor = { key: anchorKey, slides, unknown };
+              entry.anchor = { key: anchorKey, slides, unknown, unproved };
             }
           } else unknown = true;
         }
@@ -828,6 +950,14 @@ export function preparePhaseContacts(
             SERVICE, "missing", relation, "The slip of both surfaces",
             `The direction or duration of slip on relation ${relation} could not be read. Unresolved runs use friction at rest.`,
             "Give both movements and a time tolerance that separates the changes of direction.",
+          ).errors[0]!,
+          severity: "warning",
+        });
+        else if (unproved) findings.push({
+          ...refuseMass(
+            SERVICE, "undecided", relation, "A slip bounded between its readings",
+            `The slip of relation ${relation} was read at single seconds, and a short slide between them is not ruled out. The contact keeps its friction at rest there.`,
+            "Name frames that links carry, let a round side touch a plane or a ball touch a ball, or give the movement more time.",
           ).errors[0]!,
           severity: "warning",
         });
@@ -847,6 +977,8 @@ export function preparePhaseContacts(
           entry.roundPassComputed = true;
         }
         passes = entry.roundPass;
+        // Only a force of the axle counts the inertia of the wheel, and so the masses of its body.
+        if (passes?.least) tellAssumed(round.pair.round.body, assumed, findings);
         if (entry.passUndecided)
           findings.push({
             ...refuseMass(
@@ -948,8 +1080,8 @@ export function preparePhaseContacts(
   }
 
   return {
-    readAt: (second = interval.start, side) => {
-      const { contacts, findings } = evaluate(second, true, side);
+    readAt: (second, side) => {
+      const { contacts, findings } = evaluate(second === undefined ? interval.start : second, true, side);
       return answerWith(contacts, findings);
     },
     readInstant: (second, side) => {
@@ -965,6 +1097,12 @@ export function preparePhaseContacts(
  * Matches `supportAnchor.ts` (`1e-6`, invariant under length and rotation rescaling).
  */
 const OPEN_NORMAL_TOL: number = 1e-6;
+
+/** Rates of a frame that no body moves. The slip uses its place only through a reading. */
+const STILL: IFrameRates = {
+  place: new Float64Array(5),
+  turn: Float64Array.of(1, 0, 0, 0, 0),
+};
 
 type IPlaced = AutoMovieKinematicsFrameReading.IPlaced;
 
@@ -982,40 +1120,40 @@ function siteOffsetDistance(
 ): number {
   if (side.slides || site === null || side.at === side.place) return 0;
   if (site.surface.type === "patch")
-    return Math.abs(Rigid.prepareLocalPoint(side.place)(side.at.position).y);
+    return Math.abs(AutoMovieGeometryRigidTransform.prepareLocalPoint(side.place)(side.at.position).y);
   if (site.surface.type === "point")
-    return V.distance(side.place.position, side.at.position);
+    return AutoMovieGeometryVector3.distance(side.place.position, side.at.position);
   return 0;
 }
 
 /** Expand a cylindrical line site of positive radius into non-collinear footprint corners. */
 function expandLineCorners(
-  points: readonly Vector[],
+  points: readonly IAutoMovieVector3[],
   radius: number,
-): readonly Vector[] {
+): readonly IAutoMovieVector3[] {
   if (points.length < 2 || radius <= 0) return points;
-  const first: Vector = points[0]!;
-  const last: Vector = points[points.length - 1]!;
-  const span: Vector = V.subtract(last, first);
-  const length: number = V.length(span);
+  const first: IAutoMovieVector3 = points[0]!;
+  const last: IAutoMovieVector3 = points[points.length - 1]!;
+  const span: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(last, first);
+  const length: number = AutoMovieGeometryVector3.length(span);
   if (length <= 0) return expandPointCorners(first, radius);
-  const axis: Vector = V.scale(span, 1 / length);
-  const ref: Vector =
+  const axis: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(span, 1 / length);
+  const ref: IAutoMovieVector3 =
     Math.abs(axis.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
-  const side: Vector = V.normalize(V.cross(axis, ref));
+  const side: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.cross(axis, ref));
   return [
-    V.addScaled(first, side, radius),
-    V.addScaled(first, side, -radius),
-    V.addScaled(last, side, radius),
-    V.addScaled(last, side, -radius),
+    AutoMovieGeometryVector3.addScaled(first, side, radius),
+    AutoMovieGeometryVector3.addScaled(first, side, -radius),
+    AutoMovieGeometryVector3.addScaled(last, side, radius),
+    AutoMovieGeometryVector3.addScaled(last, side, -radius),
   ];
 }
 
 /** Expand a firm off-surface point joint to three non-collinear corners of its offset radius. */
 function expandPointCorners(
-  centre: Vector,
+  centre: IAutoMovieVector3,
   radius: number,
-): readonly Vector[] {
+): readonly IAutoMovieVector3[] {
   const height: number = (radius * Math.sqrt(3)) / 2;
   return [
     { x: centre.x + radius, y: centre.y, z: centre.z },
@@ -1029,9 +1167,9 @@ function exactNumberKey(value: number): string {
 }
 
 /** Direction from the side that bears to the other one, or `null` when neither names a site. */
-function readNormal(bearer: ISitePlace, borne: ISitePlace): Vector | null {
-  if (bearer.site) return Rigid.prepareDirection(bearer.at)(UP);
-  return borne.site ? V.scale(Rigid.prepareDirection(borne.at)(UP), -1) : null;
+function readNormal(bearer: ISitePlace, borne: ISitePlace): IAutoMovieVector3 | null {
+  if (bearer.site) return AutoMovieGeometryRigidTransform.prepareDirection(bearer.at)(UP);
+  return borne.site ? AutoMovieGeometryVector3.scale(AutoMovieGeometryRigidTransform.prepareDirection(borne.at)(UP), -1) : null;
 }
 
 function prepareLoad(
@@ -1073,7 +1211,7 @@ function readPreparedLoad(
   if (prepared.kind === "constant")
     return { type: prepared.type, value: prepared.value, curve: null };
   const read: Float64Array = new Float64Array(1);
-  Cubic.readStagedCurve(
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(
     prepared.curve,
     second,
     side,
@@ -1253,12 +1391,12 @@ type IPhaseEntry =
       readonly relation: number;
       staticFindings: readonly StagedFinding[];
       kept?: ReadonlyMap<number, number>;
-      readonly sides: readonly [IRelationSide, IRelationSide];
+      sides: readonly [IRelationSide, IRelationSide];
       readonly sites: readonly [IAutoMovieRigSite | null, IAutoMovieRigSite | null];
       readonly solids: readonly (IAutoMovieRigSolid | undefined)[];
       touch?: IPreparedTouch;
       readonly borne: 0 | 1;
-      readonly order: readonly [IRelationSide, IRelationSide];
+      order: readonly [IRelationSide, IRelationSide];
       readonly limits: IAutoMovieTolerance;
       movement?: IMovementSource;
       readonly friction: number | null;
@@ -1271,9 +1409,12 @@ type IPhaseEntry =
       readonly isFrameJoint: boolean;
       readonly openRotation: boolean;
       readonly pivots: boolean;
+      readonly plant: boolean;
       readonly frames: readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
-      readonly openLocalAxes: readonly Vector[];
-      readonly slidingLocalAxes: readonly Vector[];
+      /** Bodies that its frames weigh. Empty where the caller weighs and tells. */
+      weighed: readonly number[];
+      readonly openLocalAxes: readonly IAutoMovieVector3[];
+      readonly slidingLocalAxes: readonly IAutoMovieVector3[];
       roundComputed: boolean;
       round: IContactRound | null;
       knots: readonly number[] | null;
@@ -1281,8 +1422,10 @@ type IPhaseEntry =
       followFindingFree?: boolean;
       readonly slipGrid: (IPlacedPair | null)[];
       roundUnknown: boolean;
+      roundUnproved: boolean;
       anchor: {
         readonly unknown: boolean;
+        readonly unproved: boolean;
         readonly key: string;
         readonly slides: readonly AutoMovieKinematicsMassMovement.ISlide[];
       } | null;

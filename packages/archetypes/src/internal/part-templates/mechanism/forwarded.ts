@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
 
 /**
  * Publish all that a part publishes under the same names, whichever of its choices hold.
@@ -21,7 +21,7 @@ export function forwarded(
         name,
         "each" in ref && ref.each === "copy"
           ? { use, name, each: "copy" as const }
-          : A.ref(use, name),
+          : AutoMovieArchetypePart.ref(use, name),
       ]),
     );
   return {
@@ -32,7 +32,7 @@ export function forwarded(
     controls: places("controls"),
     bands: places("bands"),
     boundaries: Object.fromEntries(
-      rows.flatMap((row) => Object.keys(row.boundaries ?? {})).map((name) => [name, A.ref(use, name)]),
+      rows.flatMap((row) => Object.keys(row.boundaries ?? {})).map((name) => [name, AutoMovieArchetypePart.ref(use, name)]),
     ),
   };
 }

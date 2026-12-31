@@ -12,17 +12,17 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieRecoveryHumanPhoto as RootEntryHumanPhoto } from "../../index";
-import { AutoMovieRecoveryHumanPhoto as PhotoEntryHumanPhoto } from "../../photo/index";
-import type { AutoMovieRecoveryHumanPhoto as Photo } from "../../photo/AutoMovieRecoveryHumanPhoto";
+import { AutoMovieRecoveryHumanPhoto } from "../../index";
+import * as photo from "../../photo/index";
+import type * as autoMovieRecoveryHumanPhoto from "../../photo/AutoMovieRecoveryHumanPhoto";
 import { createPhotoHead } from "../test/createPhotoHead";
 import { RECOVERY_HUMAN_PHOTO_ANATOMY_FIELDS } from "./RECOVERY_HUMAN_PHOTO_ANATOMY_FIELDS";
 import { resolvePhotoParameters } from "./resolvePhotoParameters";
 
 type Admission = IAutoMovieResult<
-  Photo.IAdmission,
+  autoMovieRecoveryHumanPhoto.AutoMovieRecoveryHumanPhoto.IAdmission,
   IAutoMovieAdmissionError<"human">,
-  Photo.IAdmission | null
+  autoMovieRecoveryHumanPhoto.AutoMovieRecoveryHumanPhoto.IAdmission | null
 >;
 
 const finding: IAutoMovieAdmissionError<"human"> = {
@@ -34,7 +34,7 @@ const mended: IAutoMovieHumanParameters = { body: { anatomy: { stature: 2 } }, h
 const measures = {} as IAutoMovieHumanBodyMeasures;
 
 /** A Human that admits everything alike and measures only the record it mended. */
-function human(admission: Admission): Photo.IHuman<never> {
+function human(admission: Admission): autoMovieRecoveryHumanPhoto.AutoMovieRecoveryHumanPhoto.IHuman<never> {
   return {
     AutoMovieHumanParameters: {
       admit: (): Admission => admission,
@@ -51,8 +51,8 @@ function human(admission: Admission): Photo.IHuman<never> {
 }
 
 describe("resolvePhotoParameters", (): void => {
-  const author: Photo.IAdmission = { parameters: mended, identity: "mended" };
-  const inputs: readonly (Photo.IResolution | string)[] = [{ baseline: { head } }, "{}"];
+  const author: autoMovieRecoveryHumanPhoto.AutoMovieRecoveryHumanPhoto.IAdmission = { parameters: mended, identity: "mended" };
+  const inputs: readonly (autoMovieRecoveryHumanPhoto.AutoMovieRecoveryHumanPhoto.IResolution | string)[] = [{ baseline: { head } }, "{}"];
 
   test("previews the record Human mended together with its findings", (): void => {
     for (const input of inputs)
@@ -69,7 +69,7 @@ describe("resolvePhotoParameters", (): void => {
   });
 
   test("keeps the proportions of unscaled photos at the height Human expects", (): void => {
-    const known: Photo.IHuman<never> = {
+    const known: autoMovieRecoveryHumanPhoto.AutoMovieRecoveryHumanPhoto.IHuman<never> = {
       AutoMovieHumanParameters: {
         admit: (parameters: IAutoMovieHumanParameters): Admission => ({
           success: true, value: { parameters, identity: JSON.stringify(parameters.body.anatomy) },
@@ -82,7 +82,7 @@ describe("resolvePhotoParameters", (): void => {
           ({ stature: 1600, waistHeight: 990, ...body.anatomy }) as IAutoMovieHumanBodyMeasures,
       },
     };
-    const input: Photo.IResolution = {
+    const input: autoMovieRecoveryHumanPhoto.AutoMovieRecoveryHumanPhoto.IResolution = {
       baseline: { head },
       measurement: {
         anatomy: {},
@@ -107,16 +107,16 @@ describe("resolvePhotoParameters", (): void => {
     // What is saved as told by the photos holds no height.
     assert.deepEqual(result.value.author.parameters.body.anatomy, {});
 
-    const scaled: Photo.IResolution = { ...input, measurement: { ...input.measurement!, anatomy: { stature: 1700 } } };
+    const scaled: autoMovieRecoveryHumanPhoto.AutoMovieRecoveryHumanPhoto.IResolution = { ...input, measurement: { ...input.measurement!, anatomy: { stature: 1700 } } };
     assert.equal(resolvePhotoParameters(scaled, known).value?.assumed, undefined);
   });
 
   test("preserves partial products, warnings and ordered findings across both Recovery entries for valid, repaired, unavailable and reordered inputs", (): void => {
-    const entries: readonly { readonly resolve: typeof RootEntryHumanPhoto.resolve }[] = [
-      RootEntryHumanPhoto,
-      PhotoEntryHumanPhoto,
+    const entries: readonly { readonly resolve: typeof AutoMovieRecoveryHumanPhoto.resolve }[] = [
+      AutoMovieRecoveryHumanPhoto,
+      photo.AutoMovieRecoveryHumanPhoto,
     ];
-    assert.equal(RootEntryHumanPhoto.resolve, PhotoEntryHumanPhoto.resolve);
+    assert.equal(AutoMovieRecoveryHumanPhoto.resolve, photo.AutoMovieRecoveryHumanPhoto.resolve);
 
     interface ITestEstimate {
       readonly observed: Readonly<IAutoMovieHumanBodyAnatomy>;
@@ -125,9 +125,9 @@ describe("resolvePhotoParameters", (): void => {
     }
 
     type TestPreviewResult = IAutoMovieResult<
-      Photo.IPreview<ITestEstimate>,
+      autoMovieRecoveryHumanPhoto.AutoMovieRecoveryHumanPhoto.IPreview<ITestEstimate>,
       IAutoMovieAdmissionError<"human">,
-      Photo.IPreview<ITestEstimate> | null
+      autoMovieRecoveryHumanPhoto.AutoMovieRecoveryHumanPhoto.IPreview<ITestEstimate> | null
     >;
 
     function findingPaths(
@@ -162,7 +162,7 @@ describe("resolvePhotoParameters", (): void => {
     function createRealisticHuman(options?: {
       readonly failOnScaledStature?: boolean;
       readonly toldOnlyErrorWhenNoStature?: boolean;
-    }): Photo.IHuman<ITestEstimate> {
+    }): autoMovieRecoveryHumanPhoto.AutoMovieRecoveryHumanPhoto.IHuman<ITestEstimate> {
       function evaluateAnatomy(
         input: IAutoMovieHumanParameters,
         prior?: IAutoMovieHumanSurveyPrior,
@@ -250,7 +250,7 @@ describe("resolvePhotoParameters", (): void => {
             const { mended, errors, warnings, unavailable } = evaluateAnatomy(input);
             const beside = warnings.length ? { warnings } : {};
             if (unavailable) return { success: false, value: null, errors, ...beside };
-            const admitted: Photo.IAdmission = {
+            const admitted: autoMovieRecoveryHumanPhoto.AutoMovieRecoveryHumanPhoto.IAdmission = {
               parameters: mended,
               identity: JSON.stringify(mended),
             };
@@ -281,18 +281,18 @@ describe("resolvePhotoParameters", (): void => {
             input: IAutoMovieHumanParameters,
             prior: IAutoMovieHumanSurveyPrior,
           ): IAutoMovieResult<
-            Photo.IPreview<ITestEstimate>,
+            autoMovieRecoveryHumanPhoto.AutoMovieRecoveryHumanPhoto.IPreview<ITestEstimate>,
             IAutoMovieAdmissionError<"human">,
-            Photo.IPreview<ITestEstimate> | null
+            autoMovieRecoveryHumanPhoto.AutoMovieRecoveryHumanPhoto.IPreview<ITestEstimate> | null
           > {
             const { mended, errors, warnings, unavailable } = evaluateAnatomy(input, prior);
             const beside = warnings.length ? { warnings } : {};
             if (unavailable) return { success: false, value: null, errors, ...beside };
-            const authorRecord: Photo.IAdmission = {
+            const authorRecord: autoMovieRecoveryHumanPhoto.AutoMovieRecoveryHumanPhoto.IAdmission = {
               parameters: mended,
               identity: JSON.stringify(mended),
             };
-            const previewVal: Photo.IPreview<ITestEstimate> = {
+            const previewVal: autoMovieRecoveryHumanPhoto.AutoMovieRecoveryHumanPhoto.IPreview<ITestEstimate> = {
               author: authorRecord,
               parameters: mended,
               measures: resolveMeasures(mended),
@@ -374,7 +374,7 @@ describe("resolvePhotoParameters", (): void => {
     ];
 
     for (const entry of entries) {
-      const realistic: Photo.IHuman<ITestEstimate> = createRealisticHuman();
+      const realistic: autoMovieRecoveryHumanPhoto.AutoMovieRecoveryHumanPhoto.IHuman<ITestEstimate> = createRealisticHuman();
 
       // 1. Valid domain with survey prior + warnings: both told-only warning and scaled output survive!
       const validCanonical: TestPreviewResult = entry.resolve(
@@ -438,7 +438,7 @@ describe("resolvePhotoParameters", (): void => {
       assert.deepEqual(combinedReordered, combinedCanonical);
 
       // 3. Told-only error must NEVER be silently cleared when scaled succeeds!
-      const toldOnlyHuman: Photo.IHuman<ITestEstimate> = createRealisticHuman({
+      const toldOnlyHuman: autoMovieRecoveryHumanPhoto.AutoMovieRecoveryHumanPhoto.IHuman<ITestEstimate> = createRealisticHuman({
         toldOnlyErrorWhenNoStature: true,
       });
       const toldOnlyResult: TestPreviewResult = entry.resolve(
@@ -484,7 +484,7 @@ describe("resolvePhotoParameters", (): void => {
 
       // 4c. Unavailable scaled product (scaled.value === null) retains surviving partial told.value
       //     AND preserves all scaled + told errors and warnings (never silently drops scaled.errors!).
-      const failScaledHuman: Photo.IHuman<ITestEstimate> = createRealisticHuman({
+      const failScaledHuman: autoMovieRecoveryHumanPhoto.AutoMovieRecoveryHumanPhoto.IHuman<ITestEstimate> = createRealisticHuman({
         failOnScaledStature: true,
       });
       const scaledUnavailable: TestPreviewResult = entry.resolve(

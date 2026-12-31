@@ -1,8 +1,8 @@
 import {
   type IMotionKeyFraction,
-  addMotionKeyFractions as add,
-  multiplyMotionKeyFractions as multiply,
-  toMotionKeyFraction as exact,
+  addMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  toMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 
 export function exactPlaneHeight(
@@ -12,8 +12,8 @@ export function exactPlaneHeight(
   x: number,
   z: number,
 ): IMotionKeyFraction {
-  return add(
-    exact(origin),
-    add(multiply(exact(slopeX), exact(x)), multiply(exact(slopeZ), exact(z))),
+  return addMotionKeyFractions(
+    toMotionKeyFraction(origin),
+    addMotionKeyFractions(multiplyMotionKeyFractions(toMotionKeyFraction(slopeX), toMotionKeyFraction(x)), multiplyMotionKeyFractions(toMotionKeyFraction(slopeZ), toMotionKeyFraction(z))),
   );
 }

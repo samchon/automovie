@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeWashingMachine as WashingMachine } from "../../../models/architecture/interior/AutoMovieArchetypeWashingMachine";
+import { AutoMovieArchetypeWashingMachine } from "../../../models/architecture/interior/AutoMovieArchetypeWashingMachine";
 import { DRUM_SIDES } from "../../cabinet-and-appliance/DRUM_SIDES";
 import { drumLaws } from "../../cabinet-and-appliance/drumLaws";
 import { declareDrawnPart } from "../mechanism/declareDrawnPart";
@@ -24,7 +24,7 @@ import { tubeSolid } from "../mechanism/tubeSolid";
 import { piercedBoard } from "./piercedBoard";
 import { turnedKnob } from "./turnedKnob";
 
-type Dimension = WashingMachine.Dimension | "drumShell" | "drumHalfAngle" | "drumCorner" | "lipOuter";
+type Dimension = AutoMovieArchetypeWashingMachine.Dimension | "drumShell" | "drumHalfAngle" | "drumCorner" | "lipOuter";
 
 const octagon = (flat: PartMeasure) => [
   {
@@ -44,18 +44,18 @@ const octagon = (flat: PartMeasure) => [
  * and the shut door covers.
  */
 export function declareWashingMachinePart(
-  params: WashingMachine.IPartParams = {},
+  params: AutoMovieArchetypeWashingMachine.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { build: own, drawings, ...stated } = params;
   const { panel, door, swing, lip, sheet, gap, shaft, handle, dial } = {
-    ...WashingMachine.BUILD,
+    ...AutoMovieArchetypeWashingMachine.BUILD,
     ...own,
   };
   return declareDrawnPart<Dimension>(
     {
       family: "washingMachine",
       units: {
-        ...WashingMachine.UNITS,
+        ...AutoMovieArchetypeWashingMachine.UNITS,
         drumShell: "m",
         drumHalfAngle: "degrees",
         drumCorner: "m",
@@ -67,7 +67,7 @@ export function declareWashingMachinePart(
       },
     },
     sized<Dimension>(
-      middled<WashingMachine.Dimension>(WashingMachine.BANDS),
+      middled<AutoMovieArchetypeWashingMachine.Dimension>(AutoMovieArchetypeWashingMachine.BANDS),
       stated,
     ),
     (size) => {

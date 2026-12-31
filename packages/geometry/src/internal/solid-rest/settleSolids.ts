@@ -28,8 +28,13 @@ import { turnUntilTouch } from "./turnUntilTouch";
  * Let a thing tip from support to support until it stays.
  *
  * Each solid is the hull of its core points widened by a radius, so the thing touches the ground with the balls
- * that lie deepest, and the hull is never built. Every turn lowers the centre of mass, so no support comes
- * twice and the walk ends.
+ * that lie deepest, and the hull is never built.
+ *
+ * A turn keeps the distance between the centre of mass and the corner or edge about which it goes. The next one
+ * is nearer to the point under the centre at the same height, so with one radius that distance falls with every
+ * change. No corner or edge then comes twice, and `n` corners take fewer than `4 * n` turns. With several radii
+ * one can come back lower down. The walk still ends, because a turn that does not lower the represented height
+ * of the centre is the last one.
  */
 export function settleSolids({
   solids,
@@ -66,12 +71,11 @@ export function settleSolids({
   const tolerance: number = weldDistance(reach);
 
   const warnings: IAutoMovieConstraintError[] = [];
-  const maxSteps: number = Math.max(64, 4 * own.length);
   const corners = own.map(({ radius }) => ({ x: 0, y: 0, z: 0, radius }));
   const touching: IRestCorner[] = [];
   const hull = prepareVertices("x", "z");
   let last: number = Infinity;
-  for (let step: number = 0; step < maxSteps; ++step) {
+  while (true) {
     let height: number = -Infinity;
     for (let i: number = 0; i < own.length; ++i) {
       const corner = corners[i]!;
@@ -83,16 +87,12 @@ export function settleSolids({
       if (corner.radius - corner.y >= height - tolerance) touching.push(corner);
     const support: readonly IRestCorner[] = outline(touching, hull);
     const tip: IRestTip | null = findRestTip(support, tolerance);
-    // Below the rounding of its height, or at the deterministic step budget, stop cleanly.
-    const stalled: boolean = tip !== null &&
-      (height >= last ||
-      step === maxSteps - 1);
+    // Below the rounding of the height no further turn can be told from none.
+    const stalled: boolean = tip !== null && height >= last;
     if (stalled)
       warnings.push(
         finding("warning", "physics", "$input.solids", height, "A support under the centre of mass.",
-          height >= last
-            ? "The next support did not lower the represented height of the centre of mass."
-            : `A stable support was not found in ${maxSteps} steps.`,
+          "The next support did not lower the represented height of the centre of mass.",
           "Take the attitude as it is, or state another rotation."),
       );
     if (tip === null || stalled) return rest(height, support);
@@ -110,7 +110,6 @@ export function settleSolids({
       ),
     );
   }
-  return rest(last, []);
 
   function rest(
     height: number,

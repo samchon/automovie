@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -17,11 +17,11 @@ test("the sections of a bent limb are square and follow each other without a jum
   let last: IHumanRigFrame = frame(-0.2);
   for (let place: number = -0.2; place <= 3.2; place += 0.01) {
     const now: IHumanRigFrame = frame(place);
-    for (const axis of [now.along, now.front, now.side]) near(V.norm(axis), 1, 1e-9);
-    near(V.dot(now.along, now.front), 0, 1e-9);
-    near(V.dot(now.along, now.side), 0, 1e-9);
-    assert.ok(V.norm(V.sub(now.origin, last.origin)) < 3.1, `${place}`);
-    assert.ok(V.dot(now.along, last.along) > 0.999 && V.dot(now.front, last.front) > 0.999, `${place}`);
+    for (const axis of [now.along, now.front, now.side]) near(AutoMovieGeometrySolidVector.norm(axis), 1, 1e-9);
+    near(AutoMovieGeometrySolidVector.dot(now.along, now.front), 0, 1e-9);
+    near(AutoMovieGeometrySolidVector.dot(now.along, now.side), 0, 1e-9);
+    assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(now.origin, last.origin)) < 3.1, `${place}`);
+    assert.ok(AutoMovieGeometrySolidVector.dot(now.along, last.along) > 0.999 && AutoMovieGeometrySolidVector.dot(now.front, last.front) > 0.999, `${place}`);
     last = now;
   }
 });
@@ -30,8 +30,8 @@ test("the middle runs through the middle of each bone and along it", (): void =>
   for (const bone of [0, 1, 2]) {
     const [from, to]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [JOINTS[bone]!, JOINTS[bone + 1]!];
     const { origin, along }: IHumanRigFrame = frame(bone + 0.5);
-    near(V.norm(V.sub(origin, V.scale(V.add(from, to), 0.5))), 0, 1e-9);
-    near(V.dot(along, V.unit(V.sub(to, from))!), 1, 1e-9);
+    near(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(origin, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(from, to), 0.5))), 0, 1e-9);
+    near(AutoMovieGeometrySolidVector.dot(along, AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(to, from))!), 1, 1e-9);
   }
 });
 
@@ -44,7 +44,7 @@ test("a section search uses the same plane as the drawing at bends, on bones and
   const point: AutoMovieVector3Tuple = [7, -326, 2];
   for (const place of [3.2, -0.2, 1.5, 0.5, 1.2, 2, 1.2]) {
     const { along, origin }: IHumanRigFrame = path(place);
-    assert.equal(path.ahead(point, place), V.dot(along, V.sub(point, origin)));
+    assert.equal(path.ahead(point, place), AutoMovieGeometrySolidVector.dot(along, AutoMovieGeometrySolidVector.sub(point, origin)));
   }
 });
 
@@ -61,7 +61,7 @@ test("a bend reads the three joint positions once without drawing the straight s
   for (const [place, joints] of [[1.25, 3], [2.8, 2]] as const) {
     const { origin, along }: IHumanRigFrame = frame(place);
     reads = 0;
-    assert.equal(drawn.ahead(point, place), V.dot(along, V.sub(point, origin)));
+    assert.equal(drawn.ahead(point, place), AutoMovieGeometrySolidVector.dot(along, AutoMovieGeometrySolidVector.sub(point, origin)));
     assert.equal(reads, 3 * joints);
   }
 
@@ -74,7 +74,7 @@ test("a bend reads the three joint positions once without drawing the straight s
   };
   for (const place of [0.75, 1.25, 1.75, 2.25]) {
     const section = frame(place);
-    const missed = V.add(section.origin, V.scale(section.along, 2 * contact.tolerance));
+    const missed = AutoMovieGeometrySolidVector.add(section.origin, AutoMovieGeometrySolidVector.scale(section.along, 2 * contact.tolerance));
     const before = accepted.length;
     reads = 0;
     assert.ok(drawn.ahead(missed, place, contact) > contact.tolerance);
@@ -108,9 +108,9 @@ test("a turned single bone searches every plane without drawing a trial frame", 
     for (const place of [-0.1, lean.from, 0.61, lean.to, 1.1]) {
       const section = reference(place);
       assert.deepEqual(turned(place), section);
-      const miss = V.add(section.origin, V.scale(section.along, 0.1));
+      const miss = AutoMovieGeometrySolidVector.add(section.origin, AutoMovieGeometrySolidVector.scale(section.along, 0.1));
       const before = accepted.length;
-      assert.equal(turned.ahead(miss, place, contact), V.dot(section.along, V.sub(miss, section.origin)));
+      assert.equal(turned.ahead(miss, place, contact), AutoMovieGeometrySolidVector.dot(section.along, AutoMovieGeometrySolidVector.sub(miss, section.origin)));
       assert.equal(accepted.length, before);
       assert.ok(turned.ahead(section.origin, place, contact) === 0);
       assert.equal(accepted.length, before + 1);
@@ -140,7 +140,7 @@ test("private section destinations are written only on a hit and never change a 
       assert.equal(draw.into!(place, out), out);
       assert.deepEqual(out, expected);
       const before = hits;
-      draw.ahead(V.add(expected.origin, expected.along), place, contact);
+      draw.ahead(AutoMovieGeometrySolidVector.add(expected.origin, expected.along), place, contact);
       assert.equal(hits, before);
       assert.deepEqual(out, expected);
       draw.ahead(expected.origin, place, contact);
@@ -158,6 +158,6 @@ test("a turned joint keeps the basis of each moving section", (): void => {
     const section = turns(place);
     assert.deepEqual(section.origin, frame(place).origin);
     assert.deepEqual(section.front, frame(place).front);
-    assert.equal(turns.ahead(point, place), V.dot(section.along, V.sub(point, section.origin)));
+    assert.equal(turns.ahead(point, place), AutoMovieGeometrySolidVector.dot(section.along, AutoMovieGeometrySolidVector.sub(point, section.origin)));
   }
 });

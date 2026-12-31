@@ -2,7 +2,7 @@ import {
   AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
-import type { IAutoMovieProductionAcousticResponse } from "@automovie/interface";
+import type { IAutoMovieProductionAcousticResponse, IAutoMovieWorkObserver } from "@automovie/interface";
 
 import type { ILateTail } from "./ILateTail";
 import { prepareBandSplit } from "./prepareBandSplit";
@@ -44,7 +44,9 @@ export function prepareLateTail(
   sampleRate: number,
   channels: number,
   freeSeconds: number,
+  work?: IAutoMovieWorkObserver,
 ): ILateTail {
+  work?.debit("operations");
   const free: number = freeSeconds * sampleRate;
   // A power of two for the fast Hadamard transform, whose rows give each
   // channel its own signs at both ends.
@@ -66,6 +68,7 @@ export function prepareLateTail(
         return { frames: Infinity, add: () => {} };
       coprime = true;
       for (let j: number = 0; j < i; ++j) {
+        work?.debit("operations");
         if (divisor(lengths[j]!, length) > 1) {
           ++length;
           coprime = false;
@@ -105,7 +108,7 @@ export function prepareLateTail(
   const low: number = bands?.[0]?.reverberationTimeSeconds ??
     reverberationSeconds;
   const split = bands && bands.length > 2
-    ? prepareBandSplit(bands, sampleRate)
+    ? prepareBandSplit(bands, sampleRate, work)
     : null;
   const endpoint = split ? undefined : bands?.at(-1);
   const hz = endpoint?.hz ?? 0;
@@ -133,7 +136,7 @@ export function prepareLateTail(
   const entryMask: number = span - 1;
   return {
     frames,
-    add: (samples, from, to, output, gain): void => {
+    add: (samples, from, to, output, gain, trial): void => {
       // Silence at either end of the source sounds nowhere in its tail.
       let first: number = from * channels;
       while (first < (to + 1) * channels && samples[first] === 0) ++first;
@@ -144,79 +147,94 @@ export function prepareLateTail(
       last = Math.floor(last / channels);
       const end: number = Math.min(last + frames, output.length / channels - 1);
       if (end - first < lengths[0]!) return;
-      const separate = branches.length > 1 ? split!.open(channels) : null;
-      const fed: number = separate ? last + split!.ring : last;
-      // A line outside the delivered interval is silent and needs no
-      // storage. All active branches advance through the same delays.
-      const banks = branches.map(() => Array.from(lengths, (length) =>
-        length <= end - first ? new Float64Array(length) : null));
-      const places = new Float64Array(count);
-      const previous: Float64Array = new Float64Array(upper ? count : 0);
-      const older: Float64Array = new Float64Array(upper ? count : 0);
-      const source: Float64Array = new Float64Array(span);
-      const state: Float64Array = new Float64Array(count);
-      const exitOffset: number = count / 2;
-      function advance(
-        frame: number,
-        branch: number,
-        input: Float64Array | undefined,
-      ): void {
-        const lines = banks[branch]!;
-        const [feedback, entry] = branches[branch]!;
-        for (let i: number = 0; i < count; ++i)
-          state[i] = lines[i]?.[places[i]!] ?? 0;
-        mix(state, invSqrt);
-        const frameBase: number = frame * channels;
-        for (let c: number = 0; c < channels; ++c) {
-          const at: number = frameBase + c;
-          output[at] = output[at]! + state[exitOffset + c]! * exitScale[c]! * gain;
-        }
-        const feeding: boolean = frame <= fed;
-        if (feeding) {
-          source.fill(0);
-          for (let c: number = 0; c < channels; ++c)
-            source[1 + c] = input ? input[c]! : samples[frameBase + c]!;
-          transformEntries(source);
-        }
-        for (let i: number = 0; i < count; ++i) {
-          const line = lines[i];
-          if (!line) continue;
-          const place: number = places[i]!;
-          const injected: number = feeding ? source[i & entryMask]! : 0;
-          const lower: number = feeding
-            ? feedback[i]! * state[i]! + entry[i]! * injected
-            : feedback[i]! * state[i]!;
-          if (upper === null) line[place] = lower;
-          else {
-            // A = z^-1 (z^-1 - c) / (1 - c z^-1) has unit magnitude,
-            // +1 at DC and -1 at the upper centre. Mixing (L+H)/2 with
-            // A (L-H)/2 bounds feedback by max(L,H), even if one is zero.
-            const higher: number = feeding
-              ? upper[0][i]! * state[i]! + upper[1][i]! * injected
-              : upper[0][i]! * state[i]!;
-            const shifted: number = older[i]! - cosine * previous[i]!;
-            older[i] = previous[i]! + cosine * shifted;
-            previous[i] = (lower - higher) / 2;
-            line[place] = (lower + higher) / 2 + shifted;
+      const releases: (() => void)[] | undefined = trial && [];
+      // Delay indices, state, input, optional upper-band history and split outputs.
+      if (trial && releases) {
+        const scratch: number = (upper ? 4 : 2) * count + span +
+          (branches.length > 1 ? channels * branches.length : 0);
+        releases.push(trial.reserve(scratch * Float64Array.BYTES_PER_ELEMENT));
+      }
+      try {
+        const separate = branches.length > 1 ? split!.open(channels) : null;
+        const fed: number = separate ? last + split!.ring : last;
+        // A line outside the delivered interval is silent and needs no
+        // storage. All active branches advance through the same delays.
+        const banks = branches.map(() => Array.from(lengths, (length) => {
+          if (length > end - first) return null;
+          if (trial && releases) releases.push(trial.reserve(length * Float64Array.BYTES_PER_ELEMENT));
+          return new Float64Array(length);
+        }));
+        const places = new Float64Array(count);
+        const previous: Float64Array = new Float64Array(upper ? count : 0);
+        const older: Float64Array = new Float64Array(upper ? count : 0);
+        const source: Float64Array = new Float64Array(span);
+        const state: Float64Array = new Float64Array(count);
+        const exitOffset: number = count / 2;
+        function advance(
+          frame: number,
+          branch: number,
+          input: Float64Array | undefined,
+        ): void {
+          trial?.debit("operations", count);
+          const lines = banks[branch]!;
+          const [feedback, entry] = branches[branch]!;
+          for (let i: number = 0; i < count; ++i)
+            state[i] = lines[i]?.[places[i]!] ?? 0;
+          mix(state, invSqrt);
+          const frameBase: number = frame * channels;
+          for (let c: number = 0; c < channels; ++c) {
+            const at: number = frameBase + c;
+            output[at] = output[at]! + state[exitOffset + c]! * exitScale[c]! * gain;
+          }
+          const feeding: boolean = frame <= fed;
+          if (feeding) {
+            source.fill(0);
+            for (let c: number = 0; c < channels; ++c)
+              source[1 + c] = input ? input[c]! : samples[frameBase + c]!;
+            transformEntries(source);
+          }
+          for (let i: number = 0; i < count; ++i) {
+            const line = lines[i];
+            if (!line) continue;
+            const place: number = places[i]!;
+            const injected: number = feeding ? source[i & entryMask]! : 0;
+            const lower: number = feeding
+              ? feedback[i]! * state[i]! + entry[i]! * injected
+              : feedback[i]! * state[i]!;
+            if (upper === null) line[place] = lower;
+            else {
+              // A = z^-1 (z^-1 - c) / (1 - c z^-1) has unit magnitude,
+              // +1 at DC and -1 at the upper centre. Mixing (L+H)/2 with
+              // A (L-H)/2 bounds feedback by max(L,H), even if one is zero.
+              const higher: number = feeding
+                ? upper[0][i]! * state[i]! + upper[1][i]! * injected
+                : upper[0][i]! * state[i]!;
+              const shifted: number = older[i]! - cosine * previous[i]!;
+              older[i] = previous[i]! + cosine * shifted;
+              previous[i] = (lower - higher) / 2;
+              line[place] = (lower + higher) / 2 + shifted;
+            }
           }
         }
-      }
-      // Each band falls by 60 dB in its own time, and is then left out like the
-      // whole tail after the longest.
-      const ends: readonly number[] = times.map((seconds): number =>
-        branches.length > 1 ? last + Math.ceil(seconds * sampleRate) + lengths[0]! : end);
-      for (let frame = first; frame <= end; ++frame) {
-        // Feeding zeros after the last source frame includes the
-        // crossover's own decay in the delivered interval.
-        const input = frame <= fed
-          ? separate?.(samples, frame <= last ? frame * channels : null)
-          : undefined;
-        for (let b = 0; b < branches.length; ++b)
-          if (frame <= ends[b]!) advance(frame, b, input?.[b]);
-        for (let i: number = 0; i < count; ++i) {
-          const next: number = places[i]! + 1;
-          places[i] = next === lengths[i] ? 0 : next;
+        // Each band falls by 60 dB in its own time, and is then left out like the
+        // whole tail after the longest.
+        const ends: readonly number[] = times.map((seconds): number =>
+          branches.length > 1 ? last + Math.ceil(seconds * sampleRate) + lengths[0]! : end);
+        for (let frame = first; frame <= end; ++frame) {
+          // Feeding zeros after the last source frame includes the
+          // crossover's own decay in the delivered interval.
+          const input = frame <= fed
+            ? separate?.(samples, frame <= last ? frame * channels : null, trial)
+            : undefined;
+          for (let b = 0; b < branches.length; ++b)
+            if (frame <= ends[b]!) advance(frame, b, input?.[b]);
+          for (let i: number = 0; i < count; ++i) {
+            const next: number = places[i]! + 1;
+            places[i] = next === lengths[i] ? 0 : next;
+          }
         }
+      } finally {
+        if (releases) for (const release of releases) release();
       }
     },
   };

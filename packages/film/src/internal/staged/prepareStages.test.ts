@@ -160,7 +160,9 @@ test.each([8, 16])("shares ordered choices and failed layout reads across %i pla
   let matched = 0;
   let declarations = 0;
   const requests: string[] = [];
+  const work = { occurrences: 0, dependencies: 0, boundaries: 0, operations: 0 };
   const stages = prepareStages({
+    debit(kind: keyof typeof work, units = 1) { work[kind] += units; },
     trace(read: () => unknown) {
       const value = read();
       return { value, dependency: { complete: true, digest: String(requests.length) } };
@@ -179,6 +181,7 @@ test.each([8, 16])("shares ordered choices and failed layout reads across %i pla
     from: Math.floor(i / 2),
     get choices() {
       ++matched;
+      assert.equal(work.occurrences, matched);
       return { '["deck"]': { lamp: i % 2 ? "missing" : "on" }, '["elsewhere"]': { lamp: "off" } };
     },
   }));
@@ -187,28 +190,37 @@ test.each([8, 16])("shares ordered choices and failed layout reads across %i pla
       target: "environment", id: "yard", scope: [{ type: "scene", id: scope }],
     }, () => {
       ++declarations;
-      return { type: "environment", id: "yard", entries: [] };
-    })!;
+      return { success: true, value: { type: "environment", id: "yard", entries: [] } };
+    });
+    assert.ok(declaration.success && declaration.value !== null);
     const findings: string[] = [];
-    const spans = stages.timeline(declaration, "deck", rows, ({ result }) => {
+    const spans = stages.timeline(declaration.value, "deck", rows, ({ result }) => {
       findings.push(result.success ? result.warnings![0]!.reason : result.errors[0]!.reason);
     });
     return { findings, spans };
   });
   const first = play("one");
-  assert.deepEqual(first.value.findings, ["dim", ...Array(2 * count).fill("missing bulb")]);
+  assert.deepEqual(first.value.findings, rows.map((_, i) => i % 2 ? "missing bulb" : "dim"));
   assert.deepEqual(first.value.spans.map(({ from, layout }) => [from, layout!.result.success]),
     rows.map(({ from }, i) => [from, i % 2 === 0]));
   assert.deepEqual(first.dependencies.map((dependency) => dependency.digest),
-    ["0", "1", ...Array(2 * count).fill("2")]);
+    ["0", ...rows.map((_, i) => i % 2 ? "2" : "1")]);
   for (let i = 1; i < count; ++i) assert.deepEqual(play("one"), first);
   assert.deepEqual(requests, ["on", "missing"]);
   assert.deepEqual([matched, declarations], [rows.length, 1]);
+  assert.deepEqual(work, {
+    occurrences: rows.length, boundaries: rows.length / 2,
+    operations: 2 * rows.length + 2, dependencies: count * (rows.length + 1),
+  });
   const other = play("two");
   assert.deepEqual(other.value.findings, first.value.findings);
   assert.notDeepEqual(other.dependencies, first.dependencies);
   assert.deepEqual(requests, ["on", "missing", "on", "missing"]);
   assert.deepEqual([matched, declarations], [2 * rows.length, 2]);
+  assert.deepEqual(work, {
+    occurrences: 2 * rows.length, boundaries: rows.length,
+    operations: 4 * rows.length + 4, dependencies: (count + 1) * (rows.length + 1),
+  });
 });
 
 test("a motion and an environment are prepared once for all shots that share them", (): void => {

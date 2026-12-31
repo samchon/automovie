@@ -6,7 +6,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import type { grooves } from "./grooves";
@@ -58,7 +58,7 @@ function crawls(name: string, count: number, inPlace: boolean): IStagedCase {
   };
   const looks = (degrees: number): playRows.IShown => ({ "head.twist": 0.6 * degrees, "neck.twist": 0.4 * degrees });
   const palmAt = (side: AutoMovieBodySide, share: number, within: IAutoMovieStagingBound): readonly IAutoMovieStagingStatement[] =>
-    Array.from({ length: count - 1 }, (_, cycle) => seen.past(`${side}Palm`, SURFACE, AXES.up, swimWay.moment(cycles, cycle, share), within));
+    Array.from({ length: count - 1 }, (_, cycle) => bodySeen.past(`${side}Palm`, SURFACE, AXES.up, swimWay.moment(cycles, cycle, share), within));
   const [turns, ...others] = Array.from({ length: count }, (_, cycle) => [[0.2, -roll], [0.7, roll], [1, -0.5 * roll]].map(([share, degrees]) => ({ at: swimWay.stroke(cycles, cycle, share!), z: z(cycle + share!), deep, roll: degrees! }))).flat();
   const way: swimWay.ISwims = {
     ...cycles, lying: "prone", marks: [{ at: 0, deep }, { at: cycles.begins, deep, roll: -0.5 * roll }, turns!, ...others], rows: CRAWL,
@@ -102,7 +102,7 @@ function flies(): IStagedCase {
     seconds: total, persons: [], things: (person) => [swimWay.swimmer(person, way)],
     does: () => [
       ...swimWay.swims(way),
-      ...SIDES.map((side) => seen.past(`${side}Palm`, SURFACE, AXES.up, swimWay.moment(cycles, 0, 0.8), { least: 0 })),
+      ...SIDES.map((side) => bodySeen.past(`${side}Palm`, SURFACE, AXES.up, swimWay.moment(cycles, 0, 0.8), { least: 0 })),
       immersed(total),
     ],
   });
@@ -139,7 +139,7 @@ function treads(name: string, count: number): IStagedCase {
       // The palms look a little to where they go.
       ...swimWay.strokes([palm(0.25, 0.4, -0.3), palm(0.5, 0.3, 0), palm(0.75, 0.4, 0.3), palm(1, 0.51, 0)], cycles),
       knee("left", 0, { most: 90 }), knee("right", 0, { least: 90 }), knee("left", 0.5, { least: 90 }), knee("right", 0.5, { most: 90 }),
-      seen.past("chin", SURFACE, AXES.up, [at(STAGE_START.id, begins), at(STAGE_START.id, total)], { least: 0 }), immersed(total),
+      bodySeen.past("chin", SURFACE, AXES.up, [at(STAGE_START.id, begins), at(STAGE_START.id, total)], { least: 0 }), immersed(total),
     ],
   });
 }
@@ -153,7 +153,7 @@ function floats(): IStagedCase {
     does: () => [
       swimWay.goes("supine", [{ at: 0, deep: 0.12 }, { at: 0.25 * seconds, deep: high }, { at: 0.75 * seconds, deep: low }, { at: seconds, deep: 0.12 }]), playRows("spreads", 0.1, [[0, still(SPREAD)], [0.8, SPREAD], [seconds - 0.9, SPREAD]]),
       propAct.brings("arms go out", at(STAGE_START.id, 0.1), both((side) => propAct.comes(onPart("a", `${side}Palm`), handAt(side, { ...limbs.reach(1.069, 0.517, 0), fingers: { x: 1, y: 0.2, z: 0 }, palm: AXES.ahead }), 1, propAct.nearly(30))), seconds - 1.1),
-      seen.past("nose", SURFACE, AXES.up, [at(STAGE_START.id, 1), at(STAGE_START.id, seconds)], { least: 0 }), immersed(seconds),
+      bodySeen.past("nose", SURFACE, AXES.up, [at(STAGE_START.id, 1), at(STAGE_START.id, seconds)], { least: 0 }), immersed(seconds),
     ],
   });
 }
@@ -163,7 +163,7 @@ function falters(): IStagedCase {
   const cycles: swimWay.ICycles = { begins: 0.3, seconds: 1.6, count: 2 };
   const total: number = cycles.begins + cycles.count * cycles.seconds;
   const kick = (side: AutoMovieBodySide, hip: number, knee: number): playRows.IShown => ({ [`${side}UpperLeg.flexion`]: hip, [`${side}LowerLeg.flexion`]: knee, [`${side}Foot.flexion`]: -20 });
-  const mouth = (share: number, within: IAutoMovieStagingBound) => seen.past("mouth", SURFACE, AXES.up, swimWay.moment(cycles, 1, share), within);
+  const mouth = (share: number, within: IAutoMovieStagingBound) => bodySeen.past("mouth", SURFACE, AXES.up, swimWay.moment(cycles, 1, share), within);
   const [sinks, ...others] = Array.from({ length: cycles.count }, (_, cycle) => [[0.35, 0.8, 12], [0.7, 0.54, 4], [1, 0.62, 6]].map(([share, deep, pitch]) => ({ at: swimWay.stroke(cycles, cycle, share!), deep: deep!, pitch: pitch!, roll: share === 0.35 ? 6 : -4 }))).flat();
   const rows = [
     { share: 0.2, ...limbs.reach(0.724, 0.862, 0.414), fingers: { x: 0.5, y: 1, z: 0.4 }, palm: AXES.ahead }, { share: 0.45, ...limbs.reach(0.828, 0.379, 0.552), fingers: { x: 0.6, y: 0.1, z: 1 }, palm: AXES.down },
@@ -218,7 +218,7 @@ function pulls(): IStagedCase {
   return companyCase("swim-immersed-breaststroke", {
     seconds: total, persons: [], things: (person) => [swimWay.swimmer(person, way)],
     does: () => [
-      ...swimWay.swims(way), seen.apart("leftHeel", "seat", swimWay.moment(cycles, 0, 0.65), { most: limbs.metre(0.5) }),
+      ...swimWay.swims(way), bodySeen.apart("leftHeel", "seat", swimWay.moment(cycles, 0, 0.65), { most: limbs.metre(0.5) }),
       ...below(total),
     ],
   });
@@ -226,12 +226,12 @@ function pulls(): IStagedCase {
 
 /** The hips end below the surface. */
 function immersed(seconds: number): IAutoMovieStagingStatement {
-  return seen.past(onPart("a"), SURFACE, AXES.up, at(STAGE_START.id, seconds), { most: 0, least: -WATER });
+  return bodySeen.past(onPart("a"), SURFACE, AXES.up, at(STAGE_START.id, seconds), { most: 0, least: -WATER });
 }
 
 /** Nothing of the body comes up to the surface. */
 function below(seconds: number): readonly IAutoMovieStagingStatement[] {
-  return ["headBack", "upperBack", "seat"].map((part) => seen.past(part, SURFACE, AXES.up, [STAGE_START.id, at(STAGE_START.id, seconds)], { most: -0.1 }));
+  return ["headBack", "upperBack", "seat"].map((part) => bodySeen.past(part, SURFACE, AXES.up, [STAGE_START.id, at(STAGE_START.id, seconds)], { most: -0.1 }));
 }
 
 function both<T>(of: (side: AutoMovieBodySide) => T): readonly [T, T] {

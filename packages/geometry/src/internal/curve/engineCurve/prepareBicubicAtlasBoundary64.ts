@@ -8,8 +8,8 @@ import {
 
 import { AutoMovieGeometryBernsteinAlgebra64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinAlgebra64";
 import { AutoMovieGeometryBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinSubdivision64";
-import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
-import { clone as clone64 } from "../engineCurveMath64/clone";
+import { phase } from "../engineCanonicalBoundary64/phase";
+import { clone } from "../engineCurveMath64/clone";
 import type { IAtlasIdentifiedPoint } from "./IAtlasIdentifiedPoint";
 import type { IPrepareBicubicAtlasBoundary64DeclaredItem } from "./IPrepareBicubicAtlasBoundary64DeclaredItem";
 import type { PrepareBicubicAtlasBoundary64Use } from "./PrepareBicubicAtlasBoundary64Use";
@@ -20,10 +20,14 @@ import type { PrepareBicubicAtlasBoundary64Use } from "./PrepareBicubicAtlasBoun
  * Every patch side is given a binding. A side without a stated one takes the
  * interval that a side with the same four control ids states, or else the whole
  * of the cubic of its own four control ids.
+ *
+ * @param nets Receives each stated side's four controls in its own direction,
+ *   under `patch:side`.
  */
 export function prepareBicubicAtlasBoundary64(
   input: IAutoMovieBicubicAtlasTessellation64.IInput,
   sides: readonly (readonly number[])[],
+  nets?: Map<string, AutoMovieBernsteinPolynomial64>,
 ): IAutoMoviePrepareBicubicAtlasBoundary64.IResult {
   const curves: Map<string, AutoMovieBernsteinPolynomial64> = new Map();
   const controlCount: number = input.controlsMm.length;
@@ -44,7 +48,7 @@ export function prepareBicubicAtlasBoundary64(
         throw new Error(
           "A canonical cubic requires one name and four valid controls",
         );
-      pts[k] = clone64(input.controlsMm[id]!);
+      pts[k] = clone(input.controlsMm[id]!);
     }
     curves.set(authority.id, pts);
   }
@@ -116,12 +120,12 @@ export function prepareBicubicAtlasBoundary64(
       throw new Error(
         "A patch side requires one valid oriented canonical binding",
       );
-    const first: IAutoMovieCanonicalBoundaryPhase64 = canonicalPhase64(
+    const first: IAutoMovieCanonicalBoundaryPhase64 = phase(
         binding.start,
         binding.end,
         0,
       ),
-      last: IAutoMovieCanonicalBoundaryPhase64 = canonicalPhase64(
+      last: IAutoMovieCanonicalBoundaryPhase64 = phase(
         binding.start,
         binding.end,
         1,
@@ -139,6 +143,7 @@ export function prepareBicubicAtlasBoundary64(
     if (binding.start > binding.end) net.reverse();
     net[0] = AutoMovieGeometryBernsteinAlgebra64.value(controls, first.value);
     net[3] = AutoMovieGeometryBernsteinAlgebra64.value(controls, last.value);
+    nets?.set(key, net);
     unite(
       `control:${use.ids[0]}`,
       `authority:${binding.authority}:${first.key}`,
@@ -202,12 +207,12 @@ export function prepareBicubicAtlasBoundary64(
         break;
       }
     }
-    const phaseStart: IAutoMovieCanonicalBoundaryPhase64 = canonicalPhase64(
+    const phaseStart: IAutoMovieCanonicalBoundaryPhase64 = phase(
       start,
       end,
       0,
     );
-    const phaseEnd: IAutoMovieCanonicalBoundaryPhase64 = canonicalPhase64(
+    const phaseEnd: IAutoMovieCanonicalBoundaryPhase64 = phase(
       start,
       end,
       1,
@@ -268,7 +273,7 @@ export function prepareBicubicAtlasBoundary64(
       authority,
       ids.map(
         (id: number): AutoMovieVector3Tuple =>
-          clone64(
+          clone(
             (positions.get(root(`control:${id}`)) ?? input.controlsMm[id])!,
           ),
       ),

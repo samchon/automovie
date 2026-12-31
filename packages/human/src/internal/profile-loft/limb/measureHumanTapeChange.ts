@@ -1,7 +1,7 @@
-import { AutoMovieGeometryPlanarHull as Hull } from "@automovie/geometry";
+import { AutoMovieGeometryPlanarHull } from "@automovie/geometry";
 
-const boundary = Hull.prepareVertices(0, 1);
-const perimeter = Hull.prepareBoundaryLength(0, 1);
+const boundary = AutoMovieGeometryPlanarHull.prepareVertices(0, 1);
+const perimeter = AutoMovieGeometryPlanarHull.prepareBoundaryLength(0, 1);
 
 /**
  * Measure a moving tape on the actual active hull. Each edge takes

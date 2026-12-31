@@ -13,7 +13,7 @@ import { DEER_CONSTRUCTION } from "../../../internal/quadruped-anatomy/DEER_CONS
 import type { DeerCohortsName } from "../../../internal/quadruped-anatomy/DeerCohortsName";
 import { createDeerArchetype } from "../../../internal/quadruped-anatomy/createDeerArchetype";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
-import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../../../internal/quadruped-placement/ICreateCohortQuadrupedParams";
+import type { ICreateCohortQuadrupedParams } from "../../../internal/quadruped-placement/ICreateCohortQuadrupedParams";
 import { declareDeerPart } from "../../../internal/animal-parts/declareDeerPart";
 import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLead } from "../domestic/AutoMovieArchetypeQuadrupedLead";
@@ -55,7 +55,7 @@ export namespace AutoMovieArchetypeDeer {
    * Bare reference mass may be omitted; authored equipment requires explicit
    * complete mass.
    */
-  export interface IParams extends IcreateCohortQuadrupedParams {
+  export interface IParams extends ICreateCohortQuadrupedParams {
     readonly location?: IAutoMovieCompilerLocation;
     /** Fix male4+ or female2+; seeded omission draws between them. */
     cohort?: DeerCohortsName;

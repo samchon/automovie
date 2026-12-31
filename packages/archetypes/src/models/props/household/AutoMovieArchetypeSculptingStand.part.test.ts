@@ -4,11 +4,11 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { assertRoundMass } from "../../../internal/test/parts/assertRoundMass";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeSculptingStand as Stand } from "./AutoMovieArchetypeSculptingStand";
+import { AutoMovieArchetypeSculptingStand } from "./AutoMovieArchetypeSculptingStand";
 
 test("stands a sculptor's stand and turns its disc with the edge that is pinched", () => {
-  assertObjectPart(Stand.part(), { kg: 14, size: [undefined, 1.05, undefined] });
-  readObjects({ stand: Stand.part() }, ({ site }) => {
+  assertObjectPart(AutoMovieArchetypeSculptingStand.part(), { kg: 14, size: [undefined, 1.05, undefined] });
+  readObjects({ stand: AutoMovieArchetypeSculptingStand.part() }, ({ site }) => {
     assertTriple(site("stand", "top").at, [0, 1.05, 0], "place of the work");
     assertTriple(site("stand", "edge").at, [0, 1.0375, 0.175], "edge at rest");
     const turned = site("stand", "edge", { turn: 450 });
@@ -20,7 +20,7 @@ test("stands a sculptor's stand and turns its disc with the edge that is pinched
 test("weighs an author's own sculptor's stand by its base, its tube and its wooden disc", () =>
   readObjects(
     {
-      low: Stand.part({
+      low: AutoMovieArchetypeSculptingStand.part({
         height: 0.8,
         discDiameter: 0.3,
         discThickness: 0.02,

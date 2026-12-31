@@ -154,7 +154,7 @@ export function modelLinks(
       const firstAt: number = form.rows[0]!.at;
       const lastAt: number = form.rows[form.rows.length - 1]!.at;
       const span: number = lastAt - firstAt;
-      if (!(span > 0)) continue;
+      if (span <= 0) continue;
       if (form.restMass !== null && form.restMass > 0 && form.restMass < Infinity) {
         const massRows: IAutoMovieRigContents.IRow[] = [];
         let allValid: boolean = true;

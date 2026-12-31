@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type { IAutoMovieResolvedPieces, IAutoMovieResolvedPose, IAutoMovieResolvedSpan, IAutoMovieStagedCurve } from "@automovie/interface";
@@ -27,8 +27,8 @@ describe("joinSpan clear-lift acceleration easing", (): void => {
     Math.max(
       ...Array.from(curve.times.slice(1), (end, i) =>
         Math.max(
-          Math.abs(Cubic.cubicAcceleration(curve.coefficients, 4 * i, 0)),
-          Math.abs(Cubic.cubicAcceleration(curve.coefficients, 4 * i, end - curve.times[i]!)),
+          Math.abs(AutoMovieGeometryCubicPieceOperations.cubicAcceleration(curve.coefficients, 4 * i, 0)),
+          Math.abs(AutoMovieGeometryCubicPieceOperations.cubicAcceleration(curve.coefficients, 4 * i, end - curve.times[i]!)),
         ),
       ),
     );
@@ -215,7 +215,7 @@ describe("joinSpan clear-lift acceleration easing", (): void => {
       const h = end - start;
       for (const [q1, v1] of [[8, 100], [5.5, 320]] as const) {
         const coefficients = new Float64Array(4);
-        Cubic.writeCubicPiece(coefficients, 0, h, 0, 0, q1, v1);
+        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 0, h, 0, 0, q1, v1);
         const raw: IAutoMovieStagedCurve = {
           kind: "scalar",
           width: 1,
@@ -301,7 +301,7 @@ describe("joinSpan clear-lift acceleration easing", (): void => {
       const end = 0.5;
       const h = end - start;
       const rawCoeffs = new Float64Array(4);
-      Cubic.writeCubicPiece(rawCoeffs, 0, h, 0, 0, 5.5, 320);
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(rawCoeffs, 0, h, 0, 0, 5.5, 320);
       const excessCurve: IAutoMovieStagedCurve = {
         kind: "scalar",
         width: 1,

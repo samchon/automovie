@@ -7,7 +7,7 @@ import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartD
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
@@ -107,11 +107,11 @@ describe("AutoMovieArchetypeWeaponRack", (): void => {
   test("declares pure part variants", () => {
     const session: AutoMovieCompiler = new AutoMovieCompiler();
     const changes = (root: IAutoMoviePartUse): boolean =>
-      requireArchetypeFixture(session.update(A.model("weaponrack-part", root)));
+      requireArchetypeFixture(session.update(AutoMovieArchetypePart.model("weaponrack-part", root)));
     const make = (params?: AutoMovieArchetypeWeaponRack.IPartParams): IAutoMoviePartUse =>
-      A.use(AutoMovieArchetypeWeaponRack.part(params));
+      AutoMovieArchetypePart.use(AutoMovieArchetypeWeaponRack.part(params));
     try {
-      requireArchetypeFixture(session.add(A.model("weaponrack-part", make())));
+      requireArchetypeFixture(session.add(AutoMovieArchetypePart.model("weaponrack-part", make())));
       assert.equal(changes(make()), false);
       for (const next of [
         () => make({ model: "gladney", slots: 6 }),

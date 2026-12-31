@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { STATIONERY_INPUTS } from "../../executable/cases/internal/STATIONERY_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 import { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
 import { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArchetypePen";
@@ -20,7 +20,7 @@ test("each measured stationery field reports a zero specimen at the field", () =
   for (const kind of Object.keys(MADE) as (keyof typeof MADE)[])
     for (const [field, value] of Object.entries(STATIONERY_INPUTS[kind])) {
       if (typeof value !== "number") continue;
-      const faults = requireDrawnFaults(compiler.model.compile(MADE[kind]({ [field]: 0 })), field);
+      const faults = requireDrawnFaults(archetypeFamilyCompiler.model.compile(MADE[kind]({ [field]: 0 })), field);
       assert.ok(faults.some(({ segments }) => segments.includes(field)), `${kind}.${field}`);
     }
 });

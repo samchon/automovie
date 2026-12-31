@@ -1,20 +1,22 @@
-import type { AutoMovieArchetypeCoat as Coat } from "../../models/garment/AutoMovieArchetypeCoat";
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
+
+import type { AutoMovieArchetypeCoat } from "../../models/garment/AutoMovieArchetypeCoat";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
 import { CHARLIE_POCKETS } from "../garment-pattern/CHARLIE_POCKETS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
-import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
-import type { IGarmentPocket } from "../garment-pattern/IGarmentPocket";
-import { pocketMouth } from "../garment-pattern/pocketMouth";
-import { pocketPart } from "../garment-pattern/pocketPart";
 
 /** The level mouth in one front and the straight bag below it, drawn in the chart of that front. */
 export function coatPocket(
-  { level, centre, depth, gap = CHARLIE_POCKETS.gap, plies = CHARLIE_POCKETS.plies }: Coat.IPocket,
+  { level, centre, depth, gap = CHARLIE_POCKETS.gap, plies = CHARLIE_POCKETS.plies }: AutoMovieArchetypeCoat.IPocket,
   allowance: number,
   side: "left" | "right",
-): { readonly mouth: ReturnType<typeof pocketMouth>; readonly part: IGarmentPart } {
+): {
+  readonly mouth: IAutoMovieGarmentDeclaration.IOpening;
+  readonly part: ReturnType<typeof AutoMovieArchetypeGarment.pocket>;
+} {
   const inner = { at: centre, plus: { "pocket.width": -0.5 } };
   const outer = { at: centre, plus: { "pocket.width": 0.5 } };
-  const pocket: IGarmentPocket = {
+  const pocket: AutoMovieArchetypeGarment.IPocket = {
     id: side === "left" ? "leftPocket" : "rightPocket",
     mouth: [
       { x: outer, y: level },
@@ -31,9 +33,9 @@ export function coatPocket(
     stand: GARMENT_STAND.bag.bodice,
   };
   return {
-    mouth: pocketMouth(pocket),
-    part: pocketPart(
-      {
+    mouth: AutoMovieArchetypeGarment.mouth(pocket),
+    part: AutoMovieArchetypeGarment.pocket({
+      panel: {
         id: `${side}.front`,
         grain: { x: 0, y: 1 },
         mirror: side === "right",
@@ -47,6 +49,6 @@ export function coatPocket(
         },
       },
       pocket,
-    ),
+    }),
   };
 }

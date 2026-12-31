@@ -26,6 +26,8 @@ import * as THREE from "three";
  * A layer without its outline tolerance is refused by that field. A finding of the
  * layout or of a glyph, such as an unmapped code point or a word wider than the
  * box, comes beside the letters that are drawn.
+ *
+ * `prepareGeometry` may give a result that other layers use too, so it is only read.
  */
 export function createSurfaceGraphicText(
   faceWidth: number,
@@ -34,6 +36,8 @@ export function createSurfaceGraphicText(
   font: IAutoMovieFont,
   path: string,
   fallbacks: readonly IAutoMovieFont[] = [],
+  prepareGeometry: typeof AutoMovieGeometryTypography.prepareTextGeometry =
+    AutoMovieGeometryTypography.prepareTextGeometry,
 ): IAutoMovieResult<THREE.BufferGeometry, IAutoMovieConstraintError | IAutoMovieGeometryError, THREE.BufferGeometry | null> {
   const { tolerance }: typeof layer = layer;
   if (tolerance === undefined)
@@ -45,7 +49,7 @@ export function createSurfaceGraphicText(
       fix: "State the layer's tolerance in metres.",
     }] };
   const prepared: ReturnType<typeof AutoMovieGeometryTypography.prepareTextGeometry> =
-    AutoMovieGeometryTypography.prepareTextGeometry({
+    prepareGeometry({
       font,
       fallbacks,
       text: layer.text,

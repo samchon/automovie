@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSeatbeltTongue as SeatbeltTongue } from "../../../models/vehicles/land/AutoMovieArchetypeSeatbeltTongue";
+import { AutoMovieArchetypeSeatbeltTongue } from "../../../models/vehicles/land/AutoMovieArchetypeSeatbeltTongue";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
 import { boxSolid } from "../mechanism/boxSolid";
@@ -19,10 +19,10 @@ import { times } from "../mechanism/times";
  * for the webbing above and a grip moulded round it between them.
  */
 export function declareSeatbeltTonguePart(
-  params: SeatbeltTongue.IPartParams = {},
+  params: AutoMovieArchetypeSeatbeltTongue.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { drawings, ...stated } = params;
-  const size = sized<SeatbeltTongue.Dimension>(SeatbeltTongue.REFERENCE, stated);
+  const size = sized<AutoMovieArchetypeSeatbeltTongue.Dimension>(AutoMovieArchetypeSeatbeltTongue.REFERENCE, stated);
   const { width, slotHeight, slotRib, bladeLength, gripHeight, gripThickness } = size;
   const slot: PartMeasure = plus(gripHeight, slotRib);
   const top: PartMeasure = plus(slot, slotHeight, slotRib);

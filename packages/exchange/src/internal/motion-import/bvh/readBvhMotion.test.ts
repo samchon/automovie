@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Quaternion } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 
 import type {
@@ -107,11 +107,11 @@ describe("readBvhMotion", (): void => {
         .replace("HIERARCHY", "Hierarchy").replace("End Site", "end site").replace("Frame Time:", "FRAME TIME:"),
     );
     function about(x: number, z: number, degrees: number): IAutoMovieQuaternion {
-      return Quaternion.prepareAxisAngle({ x, y: 0, z })(degrees);
+      return AutoMovieGeometryQuaternion.prepareAxisAngle({ x, y: 0, z })(degrees);
     }
     // Zrotation and xrotation are intrinsic, so later factors multiply on the right.
-    const wanted: IAutoMovieQuaternion = Quaternion.multiply(
-      Quaternion.multiply(about(0, 1, 30), about(1, 0, 40)), about(0, 1, -30),
+    const wanted: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+      AutoMovieGeometryQuaternion.multiply(about(0, 1, 30), about(1, 0, 40)), about(0, 1, -30),
     );
     const [x, y, z, w]: number[] = track(source, "rotation").values;
     for (const [actual, value] of [[x, wanted.x], [y, wanted.y], [z, wanted.z], [w, wanted.w]])
@@ -128,7 +128,7 @@ describe("readBvhMotion", (): void => {
 
   test("turns offsets, positions and rotation axes by the declared basis", (): void => {
     // Z up to Y up: file (x, y, z) is world (x, z, -y).
-    const basis: IAutoMovieQuaternion = Quaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90);
+    const basis: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90);
     const source: IAutoMovieMotionImport = read(single("Zposition Zrotation", ["5 90", "5 90"]), { basis });
     const at: number[] = track(source, "translation").values;
     for (const [i, value] of [1, 5, -2].entries()) assert.ok(nclose(at[i]!, value, 1e-12));
@@ -279,7 +279,7 @@ Frame Time: 0.1
   });
 
   test("tells once that a scale is skewed by the basis", (): void => {
-    const basis: IAutoMovieQuaternion = Quaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30);
+    const basis: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30);
     const source: IAutoMovieMotionImport = read(single("Yscale", ["1", "2", "2"]), { basis });
     // 2 cos^2 + sin^2 along Y and 2 sin^2 + cos^2 along Z.
     for (const [place, value] of [1, 1, 1, 1, 1.75, 1.25, 1, 1.75, 1.25].entries())
@@ -313,7 +313,7 @@ Frame Time: 0.1
     for (const metersPerUnit of [0, -1, Number.NaN, Number.POSITIVE_INFINITY])
       assert.throws((): unknown => read(good, { metersPerUnit }), /metersPerUnit must be positive/u);
     // Reject scaled point overflow before basis rotation so opposite infinities cannot cancel into NaN.
-    const rotateZ90: IAutoMovieQuaternion = Quaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
+    const rotateZ90: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
     assert.throws(
       (): unknown => read(single("Xposition", ["0"], "1e308 1e308 0"), { metersPerUnit: 10, basis: rotateZ90 }),
       /exceeds the metre range/u,

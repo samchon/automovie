@@ -5,7 +5,7 @@ import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
-import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 import { readArchetypeMeasure } from "./internal/readArchetypeMeasure";
 import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
 
@@ -31,7 +31,7 @@ function near(actual: number, expected: number, label: string): void {
  */
 describe("a rowboat's oars", (): void => {
   const publication = requireArchetypeFixture(
-    compiler.model.compile(
+    archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeBoat.create(
         {
           kind: "rowboat",
@@ -43,7 +43,7 @@ describe("a rowboat's oars", (): void => {
   );
   const boat = publication.model;
   const reader = requireArchetypeFixture(
-    compiler.model.prepare(publication, {
+    archetypeFamilyCompiler.model.prepare(publication, {
       tables: ["distance", "pose"],
       sites: boat.affordances.map(({ id }) => id),
     }),
@@ -68,7 +68,7 @@ describe("a rowboat's oars", (): void => {
       near(
         lock.y -
           readArchetypeMeasure(
-            { compiler, publication, reader, state: {}, faulty: false },
+            { compiler: archetypeFamilyCompiler, publication, reader, state: {}, faulty: false },
             {
               type: "distance",
               from: { at: {} },
@@ -126,7 +126,7 @@ describe("a rowboat's oars", (): void => {
       near(
         readArchetypeMeasure(
           {
-            compiler,
+            compiler: archetypeFamilyCompiler,
             publication,
             reader,
             state: { [`${side}Oar`]: [oar.travel] },

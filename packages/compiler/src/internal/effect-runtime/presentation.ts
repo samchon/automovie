@@ -4,7 +4,7 @@ import type {
   IAutoMovieCompilerReader,
   IAutoMovieEffectSample,
   IAutoMovieResult,
-  IAutoMovieCompilerMotion as Motion,
+  IAutoMovieCompilerMotion,
 } from "@automovie/interface";
 import { AutoMoviePhysicsEffect, AutoMoviePhysicsFluid } from "@automovie/physics";
 
@@ -40,20 +40,20 @@ function stream<T>(
   prepare: () => (time: number) => T,
   /** Tells what a sample is not that was asked for. */
   doubt?: (time: number, sample: T) => IAutoMovieCompilerFinding | null,
-): Result<IAutoMovieCompilerReader<Motion.IEffectTime, Result<T>>> {
+): Result<IAutoMovieCompilerReader<IAutoMovieCompilerMotion.IEffectTime, Result<T>>> {
   return admit(producer, () => {
     const sample = prepare();
-    function read({ time }: Motion.IEffectTime): Result<T> {
+    function read({ time }: IAutoMovieCompilerMotion.IEffectTime): Result<T> {
       const taken: Result<T> = admit(producer, () => sample(time));
       const told: IAutoMovieCompilerFinding | null | undefined = taken.success ? doubt?.(time, taken.value) : null;
       return taken.success && told ? { ...taken, warnings: [told] } : taken;
     }
-    return { read, batch: (requests: readonly Motion.IEffectTime[]) => requests.map(read) };
+    return { read, batch: (requests: readonly IAutoMovieCompilerMotion.IEffectTime[]) => requests.map(read) };
   });
 }
 
 // Only operations are shared. Each call owns its prepared stream and findings.
-export const presentation = Object.freeze<Motion["physics"]>({
+export const presentation = Object.freeze<IAutoMovieCompilerMotion["physics"]>({
   fluid: ({ feature, domain }) => stream(
     "motion.fluid",
     () => AutoMoviePhysicsFluid.prepare({ feature, domain }),
@@ -110,7 +110,7 @@ export const presentation = Object.freeze<Motion["physics"]>({
     const sample = AutoMoviePhysicsEffect.prepare(effect, (stop: number): void => {
       overflow = stop;
     });
-    function read({ time }: Motion.IEffectTime): SampleResult {
+    function read({ time }: IAutoMovieCompilerMotion.IEffectTime): SampleResult {
       overflow = null;
       const value: IAutoMovieEffectSample = sample(time);
       if (overflow !== null) {
@@ -136,7 +136,7 @@ export const presentation = Object.freeze<Motion["physics"]>({
       maxParticles: effect.recipe.budget.maxParticles,
       capacity: sample.capacity,
       read,
-      batch: (requests: readonly Motion.IEffectTime[]) => requests.map(read),
+      batch: (requests: readonly IAutoMovieCompilerMotion.IEffectTime[]) => requests.map(read),
     };
     return findings.length > 0
       ? { success: false, value: reader, errors: findings }

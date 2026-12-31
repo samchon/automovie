@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import * as fs from "node:fs";
@@ -53,6 +54,79 @@ async function run(
 }
 
 describe("runPageArchiveChild", (): void => {
+  test("accounts for divided work, cached stages and damaged entries in the same trial", async () => {
+    const stages = path.join(folder, "charged");
+    const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    let runs = 0;
+    for (const state of ["cold", "warm", "damaged"] as const) {
+      written = "";
+      if (state === "damaged") fs.truncateSync(path.join(stages, fs.readdirSync(stages)[0]!), 3);
+      const trial = AutoMovieCompiler.createJobTrial({ occurrences: 4 });
+      const child = trial.beginChild();
+      await run((_spec, host) => {
+        const meter = host.beginTrial!(AutoMovieCompiler.createJobTrial);
+        const before = meter.usage().spent.traversed;
+        const items = host.divide!("twice", null)([1, 2]);
+        assert.deepEqual(items, [2, 4]);
+        const result = host.keep!("sum", () => {
+          ++runs;
+          return 6;
+        }, items);
+        const archive = Uint8Array.of(result);
+        assert.equal(host.digest(archive).length, 32);
+        assert.ok(meter.usage().spent.traversed > before + archive.length);
+        assert.equal(meter.usage().live, 0);
+        return { identity: "sum", archive };
+      }, { limits: child.limits, stages }, {
+        programs: { sum: "one" },
+        divided: { twice: () => (item: number) => 2 * item },
+      });
+      child.finish(JSON.parse(written.slice("report: ".length)).usage);
+      const { spent, live, exceeded, incomplete } = trial.usage();
+      assert.equal(incomplete, false);
+      assert.equal(exceeded, null);
+      assert.equal(live, 0);
+      assert.equal(spent.occurrences, 4);
+      assert.equal(spent.reads, 1);
+      assert.equal(spent.builds, state === "warm" ? 0 : 1);
+      assert.equal(spent.verifications, state === "cold" ? 0 : 1);
+      assert.equal(spent.fallbacks, state === "damaged" ? 1 : 0);
+      assert.equal(spent.writes, state === "warm" ? 1 : 2);
+      assert.deepEqual([...fs.readFileSync(output)], [6]);
+    }
+    assert.equal(runs, 2);
+    assert.equal(stderr.mock.calls.length, 1);
+  });
+
+  test("returns balanced work and process peaks on success and refusal", async () => {
+    for (const fails of [false, true]) {
+      written = "";
+      const parent = AutoMovieCompiler.createJobTrial({ dependencies: 2 });
+      const child = parent.beginChild();
+      const result = run((_spec, host) => {
+        const trial = host.beginTrial!(AutoMovieCompiler.createJobTrial);
+        const bytes = Buffer.byteLength(JSON.stringify({ spec: null, output, limits: child.limits }));
+        assert.equal(host.beginTrial!(AutoMovieCompiler.createJobTrial), trial);
+        assert.equal(trial.usage().spent.traversed, 2 * bytes);
+        assert.ok(trial.usage().peak.live >= 2 * bytes);
+        assert.equal(trial.usage().live, 0);
+        trial.debit("dependencies", 2);
+        if (fails) throw new Error("refused");
+        return { identity: "i", archive: Uint8Array.of(1, 2, 3) };
+      }, { limits: child.limits });
+      if (fails) await assert.rejects(result, /refused/u);
+      else await result;
+      const report = JSON.parse(written.slice("report: ".length)) as { readonly usage: unknown };
+      child.finish(report.usage);
+      const usage = parent.usage();
+      assert.equal(usage.incomplete, false);
+      assert.equal(usage.spent.dependencies, 2);
+      assert.equal(usage.spent.writes, fails ? 0 : 1);
+      assert.ok(usage.peak.live > 0 && usage.peak.rss > 0);
+      assert.equal(usage.live, 0);
+    }
+  });
+
   test("reports a damaged stage once and serves the repaired archive", async () => {
     const stages = path.join(folder, "stages");
     const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);

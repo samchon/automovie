@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBattleRope } from "../../models/gym/AutoMovieArchetypeBattleRope";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
@@ -52,11 +52,11 @@ function ropeOnPost(
   colors: Readonly<Record<keyof typeof STRENGTH_COLORS.battleRope, string>>,
 ): IAutoMoviePartAssembly {
   const dress = (piece: string) => dressOf(STRENGTH_DRESSES.battleRope, piece);
-  const radius: Measure = M.times(0.5, diameter);
-  const level: Measure = M.times(0.5, handleDiameter);
-  const round: Measure = M.times(0.5, post);
-  const apart: Measure = M.times(0.5, spread);
-  const front: Measure = M.times(-1, reach);
+  const radius: Measure = MEASURE.times(0.5, diameter);
+  const level: Measure = MEASURE.times(0.5, handleDiameter);
+  const round: Measure = MEASURE.times(0.5, post);
+  const apart: Measure = MEASURE.times(0.5, spread);
+  const front: Measure = MEASURE.times(-1, reach);
   const bodies: Record<string, IStandingBodies.IBody> = {
     anchor: {
       solids: {
@@ -64,8 +64,8 @@ function ropeOnPost(
           material: "fabric",
           color: colors.rope,
           weight: { type: "allocated" },
-          shape: roundRod(M.times(2, round), radius),
-          at: [M.times(-1, round), height, 0],
+          shape: roundRod(MEASURE.times(2, round), radius),
+          at: [MEASURE.times(-1, round), height, 0],
           turn: PART_FRAMES.Y_TO_POS_X,
           drawing: dress("bight"),
         },
@@ -83,8 +83,8 @@ function ropeOnPost(
   const lines: Record<string, IStandingBodies.ILine> = {};
 
   for (const { name, side } of SIDES) {
-    const anchorX: Measure = M.times(side, round);
-    const handleX: Measure = M.times(side, apart);
+    const anchorX: Measure = MEASURE.times(side, round);
+    const handleX: Measure = MEASURE.times(side, apart);
     const pivot: IStandingBodies.Point = [anchorX, height, 0];
 
     bodies[`${name}Swung`] = {};
@@ -104,7 +104,7 @@ function ropeOnPost(
       },
       sites: {
         [`${name}Grip`]: {
-          at: [handleX, level, M.less(front, M.times(0.5, hand))],
+          at: [handleX, level, MEASURE.less(front, MEASURE.times(0.5, hand))],
           turn: SITE_FRAMES.OUT_POS_Y_ALONG_POS_Z,
           surface: { type: "span", length: hand, radius: level },
           holds: { turnX: { type: "open" } },
@@ -142,7 +142,7 @@ function ropeOnPost(
       child: `${name}Handle`,
       at: [handleX, level, front],
       turn: PART_FRAMES.Y_TO_POS_Z,
-      range: [M.times(-1, pay), gather],
+      range: [MEASURE.times(-1, pay), gather],
     };
 
     lines[`rope-${name}`] = {

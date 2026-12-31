@@ -18,10 +18,12 @@ export function scopeOfEdges(
   forest: IForest,
 ): IReadScope | null {
   if (edges.length === 0) return null;
+  const trial = store.activeTrial;
   const memberKeys: Map<string, readonly [string, string]> = new Map();
   const collectionKeys: Set<string> = new Set();
   const childChecks: Map<IRecord, readonly [string, number, number]> = new Map();
   for (let i: number = 0; i < edges.length; ++i) {
+    trial?.debit("dependencies");
     const edge: IEdge = edges[i]!;
     if (edge.inner.length > 0) return null;
     if (edge.type === "input") {
@@ -49,6 +51,7 @@ export function scopeOfEdges(
         edge.serial,
         edge.record.trace,
       ]);
+      trial?.debit("dependencies", child.members.length + child.collections.length);
       for (let j: number = 0; j < child.members.length; ++j) {
         const [collection, id] = child.members[j]!;
         memberKeys.set(`${collection.length}:${collection}|${id}`, [
@@ -59,6 +62,7 @@ export function scopeOfEdges(
       for (let j: number = 0; j < child.collections.length; ++j)
         collectionKeys.add(child.collections[j]![0]);
       for (let j: number = 0; j < child.children.length; ++j) {
+        trial?.debit("dependencies");
         const [nested, version, serial, trace] = child.children[j]!;
         const prior = childChecks.get(nested);
         if (
@@ -81,6 +85,7 @@ export function scopeOfEdges(
     }
     return id;
   };
+  trial?.debit("dependencies", memberKeys.size + collectionKeys.size + childChecks.size);
   const members: (readonly [string, string, number])[] = [];
   for (const [collection, id] of memberKeys.values())
     members.push([

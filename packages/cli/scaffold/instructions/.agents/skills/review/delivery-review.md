@@ -83,7 +83,10 @@ When the commission measures the first candidate, open its record at intake with
 
 ## Repairs
 
-Finish review before [routing repairs by cause](../production/reorganization.md#repair-owners). Locate each failed criterion at the exact passage, time or frame.
+Finish review before sending each repair owner the exact passage, time or frame, failed criterion and observed loss.
+
+- Send blocking, performance, camera, edit and sound defects to the film owner.
+- Send missing or faulty story decisions exposed by faithful staging to [their owner](../story/repair.md#where-a-decision-belongs).
 
 Mark times on a video with a [verified render report](../production/media-records.md#render-reports) using `pnpm run review --file <video>`. Otherwise record its SHA-256 and decoded frame or timestamp in the acceptance record.
 

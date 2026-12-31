@@ -3,7 +3,7 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieStaging,
 } from "@automovie/interface";
-import { AutoMovieKinematicsMotionPlaying as Playing } from "@automovie/kinematics";
+import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { types } from "node:util";
 import { test } from "vitest";
@@ -41,7 +41,7 @@ function drawnCycle(body: string, value: IAutoMovieNumberDrawn): IAutoMovieStagi
 }
 
 function readChannel(motion: IAutoMovieStagedMotion, index: number) {
-  const player = Playing.prepare({ motion });
+  const player = AutoMovieKinematicsMotionPlaying.prepare({ motion });
   assert.ok(player.success);
   return (second: number) => {
     const body = player.value.read({ second, rates: true }).bodies[index]!;

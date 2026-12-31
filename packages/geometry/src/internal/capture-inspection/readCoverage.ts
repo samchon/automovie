@@ -1,9 +1,9 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import { readTime } from "../capture-clock/readTime";
-import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
+import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
 import { isCount } from "../capture-journal/isCount";
-import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
+import { readCaptureRecordFields } from "../capture-journal/readCaptureRecordFields";
 
 /**
  * Read a coverage interval and the diagnostic outcome spanning it.
@@ -11,8 +11,8 @@ import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCapt
 export function readCoverage(
   value: unknown,
 ): IAutoMovieInspectionDiagnostics.ICoverageRange | null {
-  const fields: IFields | null = fieldsOf(value);
-  const coverage: IFields | null = fieldsOf(fields?.coverage);
+  const fields: ICaptureRecordFields | null = readCaptureRecordFields(value);
+  const coverage: ICaptureRecordFields | null = readCaptureRecordFields(fields?.coverage);
   if (
     fields === null ||
     coverage === null ||

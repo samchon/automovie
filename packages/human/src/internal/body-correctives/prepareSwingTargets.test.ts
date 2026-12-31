@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySkinning } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigPoseOperations,
+  AutoMovieGeometrySkinning,
+} from "@automovie/geometry";
 import type { IAutoMovieMesh, IAutoMovieRigJointMotion, IAutoMovieSkinRig } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -14,6 +18,7 @@ import { prepareSwingTargets } from "./prepareSwingTargets";
 
 const AROUND: number = 24;
 const ALONG: number = 40;
+const HOLD = { halvings: 1, alone: 0.01, whole: 0.05 };
 const still = { x: 0, y: 0, z: 0, w: 1 };
 const at = (y: number) => ({ x: 0, y, z: 0 });
 
@@ -114,7 +119,7 @@ test("each side of a ball has shapes that bring the skin back to its bones at th
   ].map((side) => `boom_swing_x${side}`));
 
   const { rest, place } = prepareHumanSkinPoser(rigOf(BALL));
-  const hold = AutoMovieGeometrySkinning.prepareSkinHold(mesh, LINES, rest);
+  const hold = AutoMovieGeometrySkinning.prepareSkinHold(mesh, LINES, rest, HOLD);
   targets.slice(3).forEach(({ weight, indices, positions }, i): void => {
     const [{ coordinate, curve }] = weight!.factors as [(typeof weight & object)["factors"][number]];
     assert.deepEqual(coordinate, { of: "boom", axis: "x" });
@@ -130,6 +135,77 @@ test("each side of a ball has shapes that bring the skin back to its bones at th
         assert.ok(Math.abs(positions[3 * n + k]! - way[3 * v + k]!) < 1e-5);
     });
   });
+});
+
+test("four diagonal swing samples follow the full hold at the same angle as axial controls", () => {
+  if (BALL.type !== "ball") assert.fail();
+  const mesh = sleeve();
+  const axis = { ...BALL, y: BALL.x };
+  const base = rigOf(axis);
+  const { rest, place } = prepareHumanSkinPoser(base);
+  const hold = AutoMovieGeometrySkinning.prepareSkinHold(mesh, LINES, rest, HOLD);
+  const swing = (x: number, y: number) => [
+    { coordinate: { of: "boom", axis: "x" }, value: x },
+    { coordinate: { of: "boom", axis: "y" }, value: y },
+  ];
+  function samples(rig: IAutoMovieSkinRig) {
+    const targets = prepareSwingTargets(mesh, rig, LINES, 1e-4);
+    const { poser } = prepareHumanSkinPoser(rig);
+    const weights = AutoMovieGeometryRigPoseOperations.prepareShapeWeights(targets, poser);
+    return (x: number, y: number) => {
+      const gains = weights(poser.pose({ root: null, values: swing(x, y) }));
+      const offset = new Float64Array(mesh.positions.length);
+      for (const [i, target] of targets.entries()) {
+        const rows = target.indices!;
+        for (let j = 0; j < rows.length; ++j) for (let k = 0; k < 3; ++k)
+          offset[3 * rows[j]! + k]! += gains[i]! * target.positions[3 * j + k]!;
+      }
+      return offset;
+    };
+  }
+  const axial = samples(base);
+  // In the original frame x turns around Z and y around X. Turning
+  // the frame by 45 degrees puts both signed axes on the bisectors.
+  const d = Math.SQRT1_2;
+  const diagonal = samples(rigOf({ ...axis, side: { x: d, y: 0, z: d } }));
+  const directions = [[1, 0], [d, d], [0, 1], [-d, d], [-1, 0], [-d, -d], [0, -1], [d, -d]] as const;
+  const failures: string[] = [];
+  for (const angle of [30, 60, 90, 0]) {
+    const offsets = directions.map(([x, y], i) => i % 2 === 0
+      ? axial(angle * x, angle * y)
+      : diagonal(angle * (x + y) * d, angle * (y - x) * d));
+    for (const [i, [x, y]] of directions.entries()) {
+      if (angle === 0) assert.deepEqual(offsets[i], new Float64Array(mesh.positions.length));
+      else assert.ok(offsets[i]!.some((value) => value !== 0), JSON.stringify({ angle, x, y }));
+      // At a bisector the adjacent samples each have half the weight.
+      const next = (i + 1) % directions.length;
+      for (const share of [0, 0.5]) {
+        const u = (1 - share) * x + share * directions[next]![0];
+        const v = (1 - share) * y + share * directions[next]![1];
+        const radius = Math.hypot(u, v);
+        const a = angle * (u / radius), b = angle * (v / radius);
+        const reference = new Float64Array(mesh.positions.length);
+        hold(place(swing(a, b)).bones, reference);
+        const error = (values: Float64Array) => {
+          let component = 0, distance = 0;
+          for (let j = 0; j < reference.length; j += 3) {
+            const dx = values[j]! - reference[j]!;
+            const dy = values[j + 1]! - reference[j + 1]!;
+            const dz = values[j + 2]! - reference[j + 2]!;
+            component = Math.max(component, Math.abs(dx), Math.abs(dy), Math.abs(dz));
+            distance = Math.max(distance, Math.hypot(dx, dy, dz));
+          }
+          return { component, distance };
+        };
+        const sampled = error(offsets[i]!.map((value, j) => (1 - share) * value + share * offsets[next]![j]!));
+        const separate = error(axial(a, b));
+        if (!(sampled.component <= separate.component && sampled.distance <= separate.distance &&
+          (share !== 0 || sampled.distance <= 1e-4)))
+          failures.push(JSON.stringify({ angle, a, b, sampled, separate }));
+      }
+    }
+  }
+  assert.deepEqual(failures, []);
 });
 
 test("the curve of a falling side rises in its source too", (): void => {
@@ -240,8 +316,13 @@ test("a folded swing reads the same full influence rows once for its positions a
   assert.deepEqual([plain.reads, folded.reads], [plain.reads, plain.reads + 1]);
 });
 
-test("ball range lookup handles asymmetric ranges and compacted active folds match full-mesh offsets", (): void => {
-  const { mesh, rig, moved, fold } = asymmetricSwing();
+test.each(["single", "overlap", "reversed"])("asymmetric ball ranges and compact %s folds match full-mesh offsets", (order): void => {
+  const { mesh: source, rig, moved, fold } = asymmetricSwing();
+  // The weaker fold continues after the stronger one runs out of passes.
+  const folds = [fold];
+  if (order !== "single") folds.push({ ...fold, share: fold.share / 2, passes: 2 * fold.passes });
+  if (order === "reversed") folds.reverse();
+  const mesh = { ...source, skin: { ...source.skin!, correctives: { moved, folds } } };
   const targets = prepareSwingTargets(mesh, rig, LINES, 1e-4);
   assert.deepEqual(targets.map(({ name }) => name), [
     "boom_swing_xLow1", "boom_swing_xLow2", "boom_swing_xLow3",
@@ -253,7 +334,7 @@ test("ball range lookup handles asymmetric ranges and compacted active folds mat
   const { rest, place } = prepareHumanSkinPoser(rig);
   const bones = place([{ coordinate: { of: "boom", axis: "x" }, value: 90 }]).bones;
   const way: Float64Array = new Float64Array(mesh.positions.length);
-  AutoMovieGeometrySkinning.prepareSkinHold(mesh, LINES, rest)(bones, way);
+  AutoMovieGeometrySkinning.prepareSkinHold(mesh, LINES, rest, HOLD)(bones, way);
   const held: number[] = Array.from(way, (delta, i): number => mesh.positions[i]! + delta);
   const wideFull: Float64Array = AutoMovieGeometrySkinning.prepareSkinOffsets(
     {
@@ -261,7 +342,7 @@ test("ball range lookup handles asymmetric ranges and compacted active folds mat
       positions: held,
       skin: {
         ...mesh.skin!,
-        correctives: { moved, folds: [{ ...fold, passes: Math.round(fold.passes * 2.3) }] },
+        correctives: { moved, folds: folds.map((one) => ({ ...one, passes: Math.round(one.passes * 2.3) })) },
       },
     },
     rest,
@@ -274,6 +355,75 @@ test("ball range lookup handles asymmetric ranges and compacted active folds mat
     for (let k: number = 0; k < 3; ++k)
       assert.ok(Math.abs(high3.positions[3 * n + k]! - expected[3 * v + k]!) < 1e-12);
   });
+});
+
+test.each([false, true])("the swing graph matches an isolated fold patch with both copies moving %s", (both) => {
+  const { mesh: sleeve, rig, moved, fold } = asymmetricSwing();
+  const seam = AROUND * ALONG / 2 + AROUND / 2;
+  const copy = sleeve.positions.length / 3;
+  const indices = Array.from(sleeve.indices!);
+  assert.equal(indices[6 * seam], seam);
+  indices[6 * seam] = copy;
+  const duplicate = (values: ArrayLike<number>, width: number) => {
+    const rows = Array.from(values);
+    return [...rows, ...rows.slice(width * seam, width * (seam + 1))];
+  };
+  const skin = sleeve.skin!;
+  const active = both ? [...moved, copy] : moved;
+  const mesh: IAutoMovieMesh = {
+    ...sleeve, indices,
+    positions: duplicate(sleeve.positions, 3), normals: duplicate(sleeve.normals!, 3),
+    physicalVertices: {
+      sources: [{ domain: "sleeve", id: 0, count: copy }],
+      vertices: Array.from({ length: copy + 1 }, (_, i) => i === copy ? seam : i),
+    },
+    skin: {
+      ...skin, weights: duplicate(skin.weights, 2), boneIndices: duplicate(skin.boneIndices, 2),
+      correctives: { moved: active, folds: [fold] },
+    },
+  };
+  const target = prepareSwingTargets(mesh, rig, LINES, 1e-4)[5]!;
+  const { rest, place } = prepareHumanSkinPoser(rig);
+  const bones = place([{ coordinate: { of: "boom", axis: "x" }, value: 90 }]).bones;
+  const hold = new Float64Array(mesh.positions.length);
+  AutoMovieGeometrySkinning.prepareSkinHold(mesh, LINES, rest, HOLD)(bones, hold);
+
+  // Build a separate graph from just the strip and its two fixed
+  // neighbouring rings. Keep the copies joined by source identity.
+  const first = moved[0]! - AROUND, end = moved.at(-1)! + AROUND + 1;
+  const rows = [...Array.from({ length: end - first }, (_, i) => first + i), copy];
+  const local = (v: number) => v === copy ? rows.length - 1 : v - first;
+  const gather = (values: ArrayLike<number>, width: number) =>
+    rows.flatMap((v) => Array.from({ length: width }, (_, k) => values[width * v + k]!));
+  const patch: IAutoMovieMesh = {
+    positions: gather(mesh.positions, 3), normals: gather(mesh.normals!, 3), uvs: null,
+    indices: indices.slice(6 * first, 6 * (end - AROUND)).map(local),
+    physicalVertices: { sources: mesh.physicalVertices!.sources, vertices: rows.map((v) => v === copy ? seam : v) },
+    skin: {
+      ...skin, weights: gather(mesh.skin!.weights, 2), boneIndices: gather(mesh.skin!.boneIndices, 2),
+      correctives: { moved: active.map(local), folds: [fold] },
+    },
+  };
+  assert.ok(patch.indices!.length < indices.length);
+  const ordinary = AutoMovieGeometrySkinning.prepareSkinOffsets(patch, rest)(bones);
+  const wide = AutoMovieGeometrySkinning.prepareSkinOffsets({
+    ...patch,
+    positions: gather(Array.from(hold, (x, i) => mesh.positions[i]! + x), 3),
+    skin: {
+      ...patch.skin!,
+      correctives: { moved: active.map(local), folds: [{ ...fold, passes: Math.round(2.3 * fold.passes) }] },
+    },
+  }, rest)(bones);
+  const requested = Array.from(target.indices!);
+  assert.ok(requested.includes(seam) && requested.includes(copy));
+  for (const [i, v] of requested.entries()) {
+    if (v !== copy && (v < first || v >= end)) continue;
+    for (let k = 0; k < 3; ++k) {
+      const j = 3 * local(v) + k;
+      const expected = hold[3 * v + k]! + wide[j]! - ordinary[j]!;
+      assert.ok(Math.abs(target.positions[3 * i + k]! - expected) < 1e-12, `row ${v} axis ${k}`);
+    }
+  }
 });
 
 test("resolving bordered ball endpoints never calls poser.pose", (): void => {

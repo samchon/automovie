@@ -63,7 +63,7 @@ export function measureInfluence(
     bodies: living,
     owns: () => true,
     interval,
-    tells: true,
+    doubt: (statement, finding) => tell(placeFinding(staging, statement, finding)),
     tell,
   });
 
@@ -129,7 +129,7 @@ export function measureInfluence(
       influencedBody(
         body,
         rig,
-        massesOfLinks(staging, pieces, body, track.interval.start),
+        massesOfLinks(staging, pieces, body, track.interval.start, timed.passes.weighRig?.(rig).masses),
         linkMoves,
       ),
     );

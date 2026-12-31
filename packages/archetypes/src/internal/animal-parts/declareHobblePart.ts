@@ -9,7 +9,8 @@ import { partPort } from "../part-templates/partPort";
 import { dressOf } from "../sport-parts/dressOf";
 import { HOBBLE_COLORS } from "../tack/HOBBLE_COLORS";
 import { TACK_DRESSES } from "../tack/TACK_DRESSES";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeTurned } from "../../primitives/shapes/AutoMovieArchetypeTurned";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 
 /**
@@ -30,27 +31,28 @@ export function declareHobblePart(
   const halfSpacing = scaled(0.5, strap);
   const halfStrap = difference(halfSpacing, outerR);
 
-  const carrier = A.frame({
+  const carrier = AutoMovieArchetypePart.frame({
     base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
     leftCuff: partPort([halfSpacing, 0, 0], "support", PART_FRAMES.IDENTITY),
     rightCuff: partPort([scaled(-1, halfSpacing), 0, 0], "support", PART_FRAMES.IDENTITY),
     strapAxis: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_X),
   });
 
-  const makeCuff = (): IAutoMoviePartLeaf =>
-    A.leaf({
-      element: {
-        shape: {
-          type: "tube",
-          stations: [
-            { y: scaled(-0.5, cuffWidth), outer: outerR, inner: cannon },
-            { y: scaled(0.5, cuffWidth), outer: outerR, inner: cannon },
-          ],
-        },
+  const makeCuff = (): IAutoMoviePartLeaf => {
+    const turned = AutoMovieArchetypeTurned.solid({
+      stations: [
+        { y: scaled(-0.5, cuffWidth), radius: outerR, bore: cannon },
+        { y: scaled(0.5, cuffWidth), radius: outerR, bore: cannon },
+      ],
+      matter: {
         material,
         color: HOBBLE_COLORS.cuff,
         weight: { type: "allocated", share: 0.4 },
       },
+      drawing: input.drawing ?? dressOf(TACK_DRESSES.hobble, "leftCuff"),
+    });
+    return {
+      ...turned,
       ports: {
         center: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
         cannon: partPort([0, 0, 0], "support", PART_FRAMES.IDENTITY, {
@@ -66,48 +68,48 @@ export function declareHobblePart(
           surface: { type: "round", radius: cannon },
         },
       },
-      drawing: input.drawing ?? dressOf(TACK_DRESSES.hobble, "leftCuff"),
-    });
+    };
+  };
 
-  const strapLeaf = A.leaf({
-    element: {
-      shape: {
-        type: "tube",
-        stations: [
-          { y: scaled(-1, halfStrap), outer: cordRadius, inner: 0 },
-          { y: halfStrap, outer: cordRadius, inner: 0 },
-        ],
-      },
+  const strapTurned = AutoMovieArchetypeTurned.solid({
+    stations: [
+      { y: scaled(-1, halfStrap), radius: cordRadius },
+      { y: halfStrap, radius: cordRadius },
+    ],
+    matter: {
       material: "rope",
       color: HOBBLE_COLORS.strap,
       weight: { type: "allocated", share: 0.2 },
     },
+  });
+  const strapLeaf: IAutoMoviePartLeaf = {
+    ...strapTurned,
     ports: {
       center: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
     },
-  });
+  };
 
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "carrier",
     uses: {
-      carrier: A.use(carrier),
-      leftCuff: A.use(makeCuff()),
-      rightCuff: A.use(makeCuff()),
-      strap: A.use(strapLeaf),
+      carrier: AutoMovieArchetypePart.use(carrier),
+      leftCuff: AutoMovieArchetypePart.use(makeCuff()),
+      rightCuff: AutoMovieArchetypePart.use(makeCuff()),
+      strap: AutoMovieArchetypePart.use(strapLeaf),
     },
     joins: {
-      leftCuffMount: A.fixed(A.ref("carrier", "leftCuff"), A.ref("leftCuff", "center")),
-      rightCuffMount: A.fixed(A.ref("carrier", "rightCuff"), A.ref("rightCuff", "center")),
-      strapMount: A.fixed(A.ref("carrier", "strapAxis"), A.ref("strap", "center")),
+      leftCuffMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("carrier", "leftCuff"), AutoMovieArchetypePart.ref("leftCuff", "center")),
+      rightCuffMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("carrier", "rightCuff"), AutoMovieArchetypePart.ref("rightCuff", "center")),
+      strapMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("carrier", "strapAxis"), AutoMovieArchetypePart.ref("strap", "center")),
     },
     ports: {
-      base: A.ref("carrier", "base"),
-      leftCannon: A.ref("leftCuff", "cannon"),
-      rightCannon: A.ref("rightCuff", "cannon"),
+      base: AutoMovieArchetypePart.ref("carrier", "base"),
+      leftCannon: AutoMovieArchetypePart.ref("leftCuff", "cannon"),
+      rightCannon: AutoMovieArchetypePart.ref("rightCuff", "cannon"),
     },
     sites: {
-      leftCuff: A.ref("leftCuff", "cuff"),
-      rightCuff: A.ref("rightCuff", "cuff"),
+      leftCuff: AutoMovieArchetypePart.ref("leftCuff", "cuff"),
+      rightCuff: AutoMovieArchetypePart.ref("rightCuff", "cuff"),
     },
     totalKg: massKg,
     rig: {

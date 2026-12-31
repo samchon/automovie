@@ -4,10 +4,10 @@
 
 Determine [demand](#demand) and [accuracy](solving.md#tolerance) first. Skip work that affects no picture, sound, requested result, effect or check.
 
-1. Use the declared inputs and relations. For motion, start with a path, cycle, constraint or base motion with a target. Change only the parts and instants needed to correct unmet constraints. Stay as close as possible to the requested pose or motion.
+1. Use the declared inputs and relations. Change only the parts and instants needed to satisfy unmet constraints, staying as close as possible to the declared values.
 2. Evaluate a closed form where its conditions hold.
-3. Solve only the remaining unknowns, such as joints reaching a target or the [time of first contact](solving.md#root-finding).
-4. Simulate only affected parts and intervals when the declaration requires simulation or the preceding methods cannot supply the response. Include the full interval each response depends on. If only final rest matters and no simulation is required, solve for rest.
+3. Solve only the remaining unknowns and [contact times](solving.md#root-finding).
+4. Simulate only affected parts and intervals when preceding methods cannot supply the required response. Include the full interval each response depends on. If only final rest matters, solve for rest.
 
 Choose the sufficient method with the least [total work](measurement.md#judge-the-change). Compare simpler formulas, pruning, [approximation](accuracy.md#approximate), [reuse](reuse.md#decide) and changes of representation.
 
@@ -22,14 +22,12 @@ Choose the sufficient method with the least [total work](measurement.md#judge-th
 
 - Identify the outputs, witnesses and findings each reader needs. Distinguish unrequested values from missing ones. Never report an uncomputed value as zero or success.
 - Trace dependencies through the whole declaration AST, model and context across calls. Include validation and observable effects.
-- Before method-specific preparation, compute only what decides the method and count that work.
-- Prepare only what the selected method and checks use. Preserve required findings for rejected alternatives. Skip mass aggregation for a prescribed path alone and include it when a balance check needs it.
+- Before method-specific preparation, compute only what decides the method and count that work. Prepare only what the selected method and checks use, preserving required findings for rejected alternatives.
 - Describe costly work as data before execution so planners can skip or share it. Never invoke a callback to discover its needs.
 - Solve demands, bodies and time spans together only where they constrain one another. Run each calculation after its inputs. Leave independent work unordered.
 - Never propose, test or use JavaScript workers for calculations, even for a single request.
-- Compute each shared result once per request, even in recursion. Pass it directly to consumers with its findings.
+- Compute each shared result once per request, even in recursion, and pass it directly to consumers. Preserve each use's events, random draws and findings, omitting only optional findings exclusive to a skipped value.
 - Pass valid proofs to reports. Reuse them only for the result, conditions and [interval](accuracy.md#check-an-interval) they cover. Never replay a motion to check what a solve already proved.
-- Preserve each use's events, random draws and findings when sharing results. Omit only optional findings exclusive to a skipped value.
 
 ## Pending work
 
@@ -45,11 +43,10 @@ Choose the sufficient method with the least [total work](measurement.md#judge-th
 
 ## Data and traversal
 
-- Before a costly query, use the cheapest exact witness or bound to reject misses. Try a geometric witness first when it can avoid a costlier winding number or narrowphase distance.
-- Exclude a candidate only from the decisions the proof covers. Keep a surface excluded from contact in a field search if it can affect the maximum.
-- Traverse only the active frontier via compact adjacency such as compressed sparse row indices. Avoid full mesh, rig or scene scans per step.
-- Keep symbolic and intermediate expressions flat under repeated composition. Use linear combinations or indexed arrays where suitable.
+- Reject misses with the cheapest exact witness or outward-rounded bound before running a costlier query. Exclude a candidate only from decisions that proof covers.
+- Traverse only the active frontier via compact adjacency instead of scanning whole meshes, rigs or scenes per step.
+- Keep composed symbolic and intermediate expressions flat using linear combinations or indexed arrays.
 
 ## Order
 
-Keep the declared order in sums, ties and findings. Preserve results across worker counts, hash orders and completion orders.
+Keep the declared order in sums, ties and findings across execution, hash and completion orders.

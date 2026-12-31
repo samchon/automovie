@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { adjacentFloat64 } from "../../internal/binary64/binary64Operations/adjacentFloat64";
 import { QUADRIC } from "../../internal/mesh-reduction/QUADRIC";
 import { fillQuadrics } from "../../internal/mesh-reduction/fillQuadrics";
 import { readQuadric } from "../../internal/mesh-reduction/readQuadric";
+import { countLeastUnits } from "../../internal/test/engine/countLeastUnits";
 import { sampleSimplex } from "../../internal/test/engine/sampleSimplex";
 import { closestPointOnTriangle } from "../../internal/triangle-geometry/closestPointOnTriangle";
 import { AutoMovieGeometryMeshReduction } from "./AutoMovieGeometryMeshReduction";
@@ -823,6 +825,306 @@ test("certifyProjectedError refuses extreme focal lengths and NaN view inputs", 
   });
   assert.equal(nanDepth.certified, false);
   assert.equal(nanDepth.reason, "no_depth_bound");
+});
+
+test("one reader gives each tier and certificate that a separate request gives", () => {
+  const { positions, indices } = ball(10, 12, 24);
+  const groups = indices.filter((_, i) => i % 3 === 0).map((v) => positions[3 * v]! < 0 ? 0 : 1);
+  const locks = [40, 41];
+  const request = { positions: positions.slice(), indices: indices.slice(), faceGroups: groups.slice(), expectedUses: 4 };
+  const reader = AutoMovieGeometryMeshReduction.prepare({ ...request, lockedVertices: locks.values() });
+  // The reader owns its copies, so these edits reach none of its answers.
+  request.positions.fill(0);
+  request.indices.fill(0);
+  request.faceGroups.fill(0);
+  const separate = (error: number, lockedVertices: number[]) =>
+    AutoMovieGeometryMeshReduction.reduceCertified({
+      positions, indices, faceGroups: groups, expectedUses: 4, error, lockedVertices,
+    });
+  const first = reader.reduceCertified(0.25);
+  assert.ok(first.reduced !== null);
+  const free: number = Array.from({ length: positions.length / 3 }, (_, v) => v)
+    .find((v) => !first.reduced!.vertices.includes(v))!;
+  for (const [error, extra] of [[1, []], [0.25, [free, free, -1]], [0.1, []], [0.25, []]] as const) {
+    const tier = reader.reduceCertified(error, extra);
+    assert.deepEqual(tier, separate(error, [...locks, ...extra]));
+    if (extra.length > 0) assert.ok(tier.reduced === null || tier.reduced.vertices.includes(free));
+  }
+  assert.deepEqual(reader.reduceCertified(0.25), first);
+  // Tiers that somebody else made, checked in both ways.
+  for (const made of [0.05, 0.25, 1]) {
+    const reduced = AutoMovieGeometryMeshReduction.reduce(positions, indices, made);
+    for (const error of [0.1, 0.5])
+      assert.deepEqual(
+        reader.certify(reduced, error),
+        AutoMovieGeometryMeshReduction.certify(positions, indices, reduced, error, {
+          faceGroups: groups, lockedVertices: locks,
+        }),
+      );
+  }
+});
+
+test("certifyAttributes refuses a turned diagonal that certify admits, up to the exact limit", () => {
+  // The source has the diagonal from 1 to 2 and the tier the one from 0 to 3.
+  const { positions, indices } = sheet(1);
+  const turned = { vertices: [0, 1, 2, 3], indices: [0, 1, 3, 0, 3, 2] };
+  const reader = AutoMovieGeometryMeshReduction.prepare({ positions, indices });
+  assert.equal(reader.certify(turned, 0).certified, true);
+  // The ends of one diagonal hold a value and those of the other none, so the middle
+  // changes by the whole value.
+  for (const [size, together, change] of [[1, false, 1], [4, false, 1], [2, true, Math.SQRT2]] as const) {
+    const source: number[] = [0, 3, 3, 0].flatMap((value) => new Array<number>(size).fill(value));
+    const ask = (limit: number) =>
+      reader.certifyAttributes(turned, { distance: 0, attributes: [{ source, size, limit, together }] });
+    const refused = ask(3 * change * (1 - 1e-9));
+    assert.equal(refused.certified, false);
+    assert.deepEqual([...refused.violating].sort(), [0, 1, 2, 3]);
+    assert.equal(ask(3 * change * (1 + 1e-9)).certified, true, `${size}`);
+    // The source itself changes nothing.
+    assert.equal(reader.certifyAttributes(
+      { vertices: [0, 1, 2, 3], indices }, { distance: 0, attributes: [{ source, size, limit: 0, together }] },
+    ).certified, true);
+  }
+  // No limit of a turn admits a broken stream, and none is needed without one.
+  const normals = { source: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], maxDegrees: Infinity };
+  assert.equal(reader.certifyAttributes(
+    turned, { distance: 0, attributes: [{ source: [0, 3, 3, 0], size: 1, limit: 1 }], normals },
+  ).certified, false);
+  assert.deepEqual(reader.certifyAttributes(turned, { distance: 0, attributes: [], normals }), {
+    certified: true, violating: [], maxNormalAngleDegrees: 0, maxVertexNormalAngleDegrees: 0,
+  });
+});
+
+test("certifyAttributes admits tiers of a ball whose streams follow it and bounds every sampled turn", () => {
+  const radius: number = 10;
+  const { positions, indices } = ball(radius, 12, 24);
+  const reader = AutoMovieGeometryMeshReduction.prepare({ positions, indices });
+  const slackDegrees: number = 0.5;
+  for (const error of [0.25, 0.5, 1]) {
+    const { reduced } = reader.reduceCertified(error);
+    assert.ok(reduced !== null && reduced.indices.length < indices.length, String(error));
+    // A stream that follows the place changes by at most the distance of the points.
+    const place = { source: positions, size: 3, limit: 2 * error };
+    const answer = reader.certifyAttributes(reduced, {
+      distance: 2 * error, attributes: [place], normals: { source: positions, maxDegrees: 180, slackDegrees },
+    });
+    assert.equal(answer.certified, true, String(error));
+    assert.ok(answer.maxVertexNormalAngleDegrees <= answer.maxNormalAngleDegrees);
+
+    // From points of the source to the nearest of the tier, by a scan of all faces.
+    const weights: Float64Array = new Float64Array(3);
+    const corner = (v: number): [number, number, number] => [positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!];
+    let turn: number = 0;
+    for (let i: number = 0; i < indices.length; i += 3)
+      for (const point of sampleSimplex([0, 1, 2].map((k) => corner(indices[i + k]!)), 3)) {
+        let least: number = Infinity;
+        let facing: number[] = [];
+        for (let f: number = 0; f < reduced.indices.length; f += 3) {
+          const end = (k: number): [number, number, number] => corner(reduced.vertices[reduced.indices[f + k]!]!);
+          const ends = [end(0), end(1), end(2)] as const;
+          const squared: number = closestPointOnTriangle(...point, ...ends[0], ...ends[1], ...ends[2], weights);
+          if (squared >= least) continue;
+          least = squared;
+          facing = [0, 1, 2].map((k) => ends.reduce((sum, place, e) => sum + weights[e]! * place[k]!, 0));
+        }
+        // The normals are the places, so the angle at the centre is the turn.
+        const cosine: number = point.reduce((sum, x, k) => sum + x * facing[k]!, 0) /
+          Math.hypot(...point) / Math.hypot(...facing);
+        turn = Math.max(turn, Math.acos(Math.min(1, cosine)) * 180 / Math.PI);
+      }
+    assert.ok(turn <= answer.maxNormalAngleDegrees + 1e-5, `${turn} above ${answer.maxNormalAngleDegrees}`);
+    // The turn of the ball's own normals over one point is far below the bend of its faces.
+    assert.ok(answer.maxNormalAngleDegrees <= turn + 2 * slackDegrees + 1, `${answer.maxNormalAngleDegrees} for ${turn}`);
+    assert.equal(reader.certifyAttributes(reduced, {
+      distance: 2 * error, attributes: [], normals: { source: positions, maxDegrees: turn / 2 },
+    }).certified, false);
+
+    // A stream that jumps at one removed vertex names it, and a retry that keeps it holds there.
+    const lost: number = positions.findIndex((_, v) => v < positions.length / 3 && !reduced.vertices.includes(v));
+    const mark: number[] = Array.from({ length: positions.length / 3 }, (_, v) => +(v === lost));
+    const marked = { distance: 2 * error, attributes: [{ source: mark, size: 1, limit: 0.5 }] };
+    assert.deepEqual(reader.certifyAttributes(reduced, marked).violating, [lost]);
+    assert.ok(reader.reduceCertified(error, [lost]).reduced?.vertices.includes(lost) ?? true);
+    // Other streams and tiers in between leave the first answer as it was.
+    assert.deepEqual(reader.certifyAttributes(reduced, {
+      distance: 2 * error, attributes: [place], normals: { source: positions, maxDegrees: 180, slackDegrees },
+    }), answer);
+  }
+});
+
+test("certifyAttributes compares the rows that a tier draws itself, on kept vertices too", () => {
+  const { positions, indices } = sheet(2);
+  const reader = AutoMovieGeometryMeshReduction.prepare({ positions, indices });
+  // The middle vertex 4 goes, and the tier lists the others in another order.
+  const vertices: number[] = [8, 7, 6, 5, 3, 2, 1, 0];
+  const faces: number[] = [0, 1, 3, 1, 2, 5, 5, 8, 7, 7, 6, 3, 1, 5, 7, 1, 7, 3];
+  const reduced = { vertices, indices: faces.map((v) => vertices.indexOf(v)) };
+  const source: number[] = Array.from({ length: 9 }, (_, v) => positions[3 * v]! + 2 * positions[3 * v + 2]!);
+  const own: number[] = vertices.map((v) => source[v]!);
+  const ask = (rows: number[], tier = reduced) => reader.certifyAttributes(
+    tier, { distance: 0, attributes: [{ source, reduced: rows, size: 1, limit: 0.1 }] },
+  );
+  assert.equal(reader.certify(reduced, 0).certified, true);
+  assert.equal(ask(own).certified, true);
+  // The same rows under the numbers of the source belong to other vertices.
+  assert.equal(ask(source).certified, false);
+  // Every triangle can stay while a kept row moves.
+  const whole = { vertices: [0, 1, 2, 3, 4, 5, 6, 7, 8], indices };
+  for (const [move, holds] of [[0, true], [0.099, true], [0.101, false]] as const) {
+    const rows: number[] = source.map((value, v) => value + (v === 4 ? move : 0));
+    assert.equal(ask(rows, whole).certified, holds, String(move));
+    assert.equal(ask(rows, whole).violating.includes(4), !holds);
+  }
+  // A vertex listed twice holds one row.
+  const twice = { vertices: [...whole.vertices, 4], indices };
+  assert.equal(ask([...source, source[4]!], twice).certified, true);
+  assert.deepEqual(ask([...source, source[4]! + 0.01], twice).violating, [4]);
+  // Too few rows and foreign vertices leave nothing to name.
+  for (const refused of [
+    ask(source.slice(1), whole),
+    ask(source, { vertices: [0, 1, 9], indices: [0, 1, 2] }),
+    ask(source, { vertices: [0, 1, 2], indices: [0, 1, 3] }),
+  ])
+    assert.deepEqual(refused, {
+      certified: false, violating: [], maxNormalAngleDegrees: 180, maxVertexNormalAngleDegrees: 180,
+    });
+});
+
+test.each([4, 8])("a reader reads its source once for all unprofitable tiers of a sheet of %i", (side) => {
+  const { positions, indices } = sheet(side);
+  let callerReads = 0;
+  let ownReads = 0;
+  const counted = (values: number[], visit: () => void): number[] => new Proxy(values, {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) visit();
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const caller = counted(positions, () => { ++callerReads; });
+  const from = Array.from;
+  let reader: AutoMovieGeometryMeshReduction.IPrepared;
+  Array.from = new Proxy(from, {
+    apply(target, receiver, args) {
+      const copy = Reflect.apply(target, receiver, args);
+      return args[0] === caller ? counted(copy as number[], () => { ++ownReads; }) : copy;
+    },
+  });
+  try {
+    reader = AutoMovieGeometryMeshReduction.prepare({ positions: caller, indices, expectedUses: 1 });
+  } finally {
+    Array.from = from;
+  }
+  assert.equal(callerReads, positions.length);
+  const first = reader.reduceCertified(0.5);
+  // One pass for the digest and two for the bounds.
+  assert.ok(ownReads > 0 && ownReads <= 3 * positions.length, String(ownReads));
+  const once: number = ownReads;
+  const others = [0.25, 0.125, 0.5].map((error) => reader.reduceCertified(error));
+  assert.equal(ownReads, once);
+  assert.equal(callerReads, positions.length);
+  assert.equal(new Set(others.map(({ certificate }) => certificate.digest)).size, 3);
+  assert.deepEqual(others[2], first);
+});
+
+test("a refused first candidate gives way to one at half of the error", () => {
+  // Vertex 0 lies in the plane of 1, 2 and 3, and vertex 4 stands 0.04 above it.
+  // Without 0 the edge from 1 to 3 passes 0.01 under the source at (1, 0, 0). Its
+  // own middle is only 0.04 * 5 / 36 = 0.0056 off, where the reduction looks.
+  const positions: number[] = [
+    1, 0, 1, 0, 0, 0, 5, 0, 6, 10, 0, 0, 1, 0.04, -3,
+    // A flat square whose middle may go at any error.
+    21, 0, 1, 20, 0, 0, 20, 0, 2, 22, 0, 2, 22, 0, 0,
+  ];
+  const indices: number[] = [
+    0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1,
+    5, 6, 7, 5, 7, 8, 5, 8, 9, 5, 9, 6,
+  ];
+  const error: number = 0.008;
+  const candidate = AutoMovieGeometryMeshReduction.reduce(positions, indices, error);
+  assert.deepEqual(candidate.vertices, [1, 2, 3, 4, 6, 7, 8, 9]);
+  assert.equal(
+    AutoMovieGeometryMeshReduction.certify(positions, indices, candidate, error).reason,
+    "forward_uncertified",
+  );
+  const tighter = AutoMovieGeometryMeshReduction.reduce(positions, indices, error / 2);
+  assert.deepEqual(tighter.vertices, [0, 1, 2, 3, 4, 6, 7, 8, 9]);
+  const { reduced, certificate } = AutoMovieGeometryMeshReduction.reduceCertified({ positions, indices, error });
+  assert.deepEqual(reduced, tighter);
+  assert.equal(certificate.certified, true);
+  assert.equal(certificate.requestedError, error);
+  assert.equal(certificate.twoSidedError, 0);
+  assert.equal(certificate.reducedTriangleCount, 6);
+});
+
+test("group numbers of any kind keep the seam between two groups", () => {
+  const { positions, indices } = sheet(4);
+  const reduce = (low: number, high: number) => AutoMovieGeometryMeshReduction.reduceCertified({
+    positions, indices, error: 1e-3,
+    faceGroups: indices.filter((_, i) => i % 3 === 0).map((v) => positions[3 * v]! < 2 ? low : high),
+  });
+  const plain = reduce(0, 1);
+  // Vertices 10 to 14 stand on the line x = 2 between the groups.
+  assert.ok([11, 12, 13].every((v) => plain.reduced!.vertices.includes(v)));
+  for (const [low, high] of [[-1, 0], [0, 2 ** 32], [-1, 2 ** 32 - 1], [0.25, 0.75], [2 ** 40, -(2 ** 40)]] as const)
+    assert.deepEqual(reduce(low, high), plain, `${low} and ${high}`);
+  for (const same of [-1, 2 ** 40, 0.5]) {
+    const { vertices } = reduce(same, same).reduced!;
+    assert.ok([11, 12, 13].every((v) => !vertices.includes(v)), String(same));
+  }
+});
+
+test("a pixel limit is admitted exactly from the projected error upward", () => {
+  const { certificate } = AutoMovieGeometryMeshReduction.reduceCertified({ ...sheet(4), error: 1e-3 });
+  const one: bigint = countLeastUnits(1);
+  let admitted = 0;
+  let refused = 0;
+  for (const [geometry, deformation, lens, depth, extent, near] of [
+    // The focal lengths 3 and 4 give a length of 5 e (z + b) / z^2 pixels.
+    [2 ** -10, 0, 0, 3, 1, 5 / 2304],
+    [2 ** -10, 0, 0.1, 3, 1, 0.1 + 5 / 2304],
+    [1, 0, 0, 4, 4, 2.5],
+    [1, 2 ** -60, 0, 4, 4, 2.5],
+    [1, 2 ** -60, 0.125, 4, 4, 2.625],
+    [0.1, 0.2, 0.3, 0.7, 0.9, 0.3 + 1.5 * 1.6 / 0.49],
+    // Quotients of numbers at both ends of the range.
+    [2 ** -1000, 0, 0, 2 ** -1000, 2 ** -1000, 10],
+    [2 ** 1000, 0, 0, 2 ** 1000, 0, 5],
+    // Without a depth the length is 5 e.
+    [1, 2 ** -60, 0, null, 0, 5],
+    [0.1, 0.2, 0.3, null, 0, 1.8],
+  ] as const) {
+    const view = {
+      focalLengthX: 3, focalLengthY: -4, deformationMargin: deformation, lensErrorPixels: lens,
+      ...(depth === null
+        ? { projection: "orthographic" as const }
+        : { projection: "perspective" as const, minDepth: depth, maxExtentX: extent, maxExtentY: extent }),
+    };
+    const limits: number[] = [near];
+    for (let step = 0; step < 4; ++step) {
+      limits.push(adjacentFloat64(limits.at(-1)!, true));
+      limits.unshift(adjacentFloat64(limits[0]!, false));
+    }
+    const error: bigint = countLeastUnits(geometry) + countLeastUnits(deformation);
+    const [z, b] = depth === null ? [one, 0n] : [countLeastUnits(depth), countLeastUnits(extent)];
+    // Whether a number of pixels is at least the length, without a quotient.
+    const reaches = (pixels: number): boolean =>
+      (countLeastUnits(pixels) - countLeastUnits(lens)) * z * z >= 5n * error * (z + b) * one;
+    for (const maxPixelError of limits) {
+      const verdict = AutoMovieGeometryMeshReduction.certifyProjectedError(
+        { ...certificate, certified: true, twoSidedError: geometry, maxNormalAngleDegrees: 0 },
+        { ...view, maxPixelError },
+      );
+      const holds: boolean = reaches(maxPixelError);
+      assert.equal(verdict.certified, holds, `${geometry} ${deformation} ${depth}: ${maxPixelError}`);
+      // The reported number bounds the length from above on either side.
+      assert.ok(reaches(verdict.pixelError));
+      if (holds) {
+        assert.ok(verdict.pixelError <= maxPixelError);
+        ++admitted;
+      } else ++refused;
+    }
+  }
+  assert.ok(admitted >= 10 && refused >= 10, `${admitted} ${refused}`);
 });
 
 test("reduce bounds collapse coordinate reads across N and 2N sheets and matches fresh across edit and undo", () => {

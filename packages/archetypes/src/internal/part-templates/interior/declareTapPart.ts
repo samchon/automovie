@@ -1,17 +1,17 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeMixer } from "../../../models/architecture/interior/AutoMovieArchetypeMixer";
-import { AutoMovieArchetypeTap as Tap } from "../../../models/architecture/interior/AutoMovieArchetypeTap";
+import { AutoMovieArchetypeTap } from "../../../models/architecture/interior/AutoMovieArchetypeTap";
 import { middled } from "../mechanism/middled";
 import { sized } from "../mechanism/sized";
 
-type Dimension = Exclude<Tap.Dimension, "mass">;
+type Dimension = Exclude<AutoMovieArchetypeTap.Dimension, "mass">;
 
 /** Declare a mixer tap on its counter, whose lever turns from cold at 0 to hot. */
-export function declareTapPart(params: Tap.IPartParams = {}): IAutoMoviePartAssembly {
-  const { mass = Tap.REFERENCE.mass, stream, drawings, ...stated } = params;
+export function declareTapPart(params: AutoMovieArchetypeTap.IPartParams = {}): IAutoMoviePartAssembly {
+  const { mass = AutoMovieArchetypeTap.REFERENCE.mass, stream, drawings, ...stated } = params;
   const size = sized<Dimension>(
-    { ...middled<Tap.Dimension>(Tap.BANDS), ...Tap.REFERENCE },
+    { ...middled<AutoMovieArchetypeTap.Dimension>(AutoMovieArchetypeTap.BANDS), ...AutoMovieArchetypeTap.REFERENCE },
     stated,
   );
   return AutoMovieArchetypeMixer.compose({

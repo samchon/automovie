@@ -3,13 +3,13 @@ import { nclose, throwsError } from "@automovie/config";
 import assert from "node:assert/strict";
 import type { IAutoMovieContourLoft64 } from "@automovie/interface";
 
-import { contourLoftBoundaryOracle as B } from "../contourLoftBoundaryOracle";
+import { contourLoftBoundaryOracle } from "../contourLoftBoundaryOracle";
 import {
   assertContourLoftMalformedCurves,
 } from "./assertContourLoftMalformedCurves";
-import { contourStripOracle as O } from "./contourStripOracle";
+import { contourStripOracle } from "./contourStripOracle";
 
-const { rectangle, intervalTriangles, aligned }: typeof B = B;
+const { rectangle, intervalTriangles, aligned }: typeof contourLoftBoundaryOracle = contourLoftBoundaryOracle;
 
 /**
  * Preserve local interval and event admission scenarios.
@@ -23,7 +23,7 @@ export function assertContourLoftBoundaryAdmission(): void {
           x: number,
           j: number,
         ): IAutoMovieContourLoft64.ISection["loops"][number] => ({
-          curve: O.curve(`local-${i}-${j}`, rectangle(y, x, 1, 1)),
+          curve: contourStripOracle.curve(`local-${i}-${j}`, rectangle(y, x, 1, 1)),
           winding: 1,
         }),
       ),
@@ -104,7 +104,7 @@ export function assertContourLoftBoundaryAdmission(): void {
           x: number,
           j: number,
         ): IAutoMovieContourLoft64.ISection["loops"][number] => ({
-          curve: O.curve(`admission-${i}-${j}`, rectangle(y, x, 1, 1)),
+          curve: contourStripOracle.curve(`admission-${i}-${j}`, rectangle(y, x, 1, 1)),
           winding: 1,
         }),
       ),
@@ -214,7 +214,7 @@ export function assertContourLoftBoundaryAdmission(): void {
           x: number,
           j: number,
         ): IAutoMovieContourLoft64.ISection["loops"][number] => ({
-          curve: O.curve(`birth-${i}-${j}`, rectangle(y, x, 1, 1)),
+          curve: contourStripOracle.curve(`birth-${i}-${j}`, rectangle(y, x, 1, 1)),
           winding: 1,
         }),
       ),

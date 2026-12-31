@@ -7,7 +7,9 @@ import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 import type { ModelIssues } from "../model-runtime/ModelIssues";
 import type { IProvenSeam } from "./IProvenSeam";
 import { meshLoftWithSeam } from "./meshLoftWithSeam";
+import { partDrawingScale } from "./partDrawingScale";
 import { partRingKey } from "./partRingKey";
+import type { prepareLoftAxes } from "./prepareLoftAxes";
 import { sharePartRings } from "./sharePartRings";
 
 /**
@@ -15,10 +17,13 @@ import { sharePartRings } from "./sharePartRings";
  *
  * Parts that seams connect stand or fall together, because they share their corners. Where
  * the drawn parts do not close, each of their seams is told and all keep their own drawing.
+ *
+ * @param axisOf The axes that the proofs of these seams have read.
  */
 export function drawPartSeams(
   seams: readonly IProvenSeam[],
   issues: ModelIssues,
+  axisOf: ReturnType<typeof prepareLoftAxes>,
 ): readonly IDrawnPart[] {
   const { phases, twisted } = sharePartRings(seams);
   for (const { path } of twisted)
@@ -59,10 +64,11 @@ export function drawPartSeams(
       const topology: IAutoMovieMeshTopology = inspectMeshTopology(
         mergeMeshes(
           keys.map((key) => {
-            const { boundary: { frameInLink }, mesh }: IDrawnPart = made.get(key)!;
+            const { boundary, mesh }: IDrawnPart = made.get(key)!;
             return transformMesh(mesh, {
-              translation: frameInLink.translation,
-              rotation: frameInLink.rotation,
+              translation: boundary.frameInLink.translation,
+              rotation: boundary.frameInLink.rotation,
+              scale: partDrawingScale(boundary),
             });
           }),
         ),
@@ -104,11 +110,11 @@ export function drawPartSeams(
         loop, end, strip, onto, bend,
       })),
       uvMode: continuous ? "continuous" : "split",
-    });
+    }, axisOf);
   }
 }
 
-/** The new drawing of a part, and one of the boundaries that stand on it. */
+/** The new drawing of a part at its stated size, and one of the boundaries that stand on it. */
 interface IDrawnPart {
   readonly boundary: IAutoMovieGeometryPartCompiled.IBoundary;
   readonly mesh: IAutoMovieMesh;

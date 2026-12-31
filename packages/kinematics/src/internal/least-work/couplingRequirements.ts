@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type {
   AutoMovieStagingUnit,
   IAutoMovieMotionInterval,
@@ -82,7 +82,7 @@ export function couplingRequirements(
       const valueOf = (read: readonly number[]): number => {
         for (const [slot, one] of coordinates.entries())
           values[one] = read[slot]!;
-        return Room.sumOf(coupling, values).value;
+        return AutoMovieGeometryRigRoomOperations.sumOf(coupling, values).value;
       };
       const sides: readonly (readonly [limit: number, least: number, most: number])[] =
         least === most ? [[most, least, most]] : [[least, least, Infinity], [most, -Infinity, most]];
@@ -117,7 +117,7 @@ export function couplingRequirements(
     }
     if (coupling.type !== "latch" && coupling.type !== "loop") {
       const { follower } = coupling;
-      const led: ILedCoordinate = { coupling, follower, leaders: Room.leadersOf(coupling, follower) };
+      const led: ILedCoordinate = { coupling, follower, leaders: AutoMovieGeometryRigRoomOperations.leadersOf(coupling, follower) };
       const field: string = coupling.type === "rod" ? "rod" : "rows";
       return [{
         ...add(field, 0, (stretch: IJointStretch): readonly IFault[] =>

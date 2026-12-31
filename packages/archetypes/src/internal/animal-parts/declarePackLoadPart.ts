@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import { AutoMovieArchetypeLoadMount as LoadMount } from "../../models/animals/equid/AutoMovieArchetypeLoadMount";
+import { AutoMovieArchetypeLoadMount } from "../../models/animals/equid/AutoMovieArchetypeLoadMount";
 import type { PartMeasure } from "./PartMeasure";
 
 /**
@@ -24,12 +24,12 @@ export function declarePackLoadPart(input: {
   const leftKg = input.leftKg === undefined ? 12 : input.leftKg;
   const rightKg = input.rightKg === undefined ? 12 : input.rightKg;
 
-  return LoadMount.part({
+  return AutoMovieArchetypeLoadMount.part({
     halfSpan: input.halfSpan ?? 0.28,
     padLength: input.padLength ?? length,
     ...(leftKg !== null
       ? {
-          leftLoad: LoadMount.loadBox({
+          leftLoad: AutoMovieArchetypeLoadMount.loadBox({
             length,
             height,
             thickness,
@@ -41,7 +41,7 @@ export function declarePackLoadPart(input: {
       : {}),
     ...(rightKg !== null
       ? {
-          rightLoad: LoadMount.loadBox({
+          rightLoad: AutoMovieArchetypeLoadMount.loadBox({
             length,
             height,
             thickness,

@@ -4,11 +4,11 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeFoldingKnife as FoldingKnife } from "./AutoMovieArchetypeFoldingKnife";
+import { AutoMovieArchetypeFoldingKnife } from "./AutoMovieArchetypeFoldingKnife";
 
 test("folds a knife shut into its handle", () =>
   // A stud of 6 mm stands 1.8 mm out of either side of the 12 mm handle.
-  assertObjectPart(FoldingKnife.part({ studRadius: 0.003, kg: 0.1 }), {
+  assertObjectPart(AutoMovieArchetypeFoldingKnife.part({ studRadius: 0.003, kg: 0.1 }), {
     kg: 0.1,
     size: [0.0156, 0.022, 3 * 0.0254 + 0.025],
     foot: -0.011,
@@ -17,7 +17,7 @@ test("folds a knife shut into its handle", () =>
 test("turns the blade with its stud half round to its open point", () => {
   const own = { blade: 0.09, handle: 0.115, setback: 0.01, stud: 0.015, bladeWidth: 0.016 } as const;
   readObjects(
-    { knife: FoldingKnife.part({ ...own, studRadius: 0.002 }), reference: FoldingKnife.part() },
+    { knife: AutoMovieArchetypeFoldingKnife.part({ ...own, studRadius: 0.002 }), reference: AutoMovieArchetypeFoldingKnife.part() },
     ({ site, weigh }) => {
       const { mass } = weigh("reference");
       assert.ok(Math.abs(mass - 0.09) <= 1e-9, `${mass} kg`);

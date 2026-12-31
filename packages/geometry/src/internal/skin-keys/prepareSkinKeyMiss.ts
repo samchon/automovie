@@ -1,7 +1,7 @@
 import type { IAutoMovieSkinSurface } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
-import { MINIMUM_NORMAL_BINARY64 as NORMAL } from "../binary64/MINIMUM_NORMAL_BINARY64";
+import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
 
 /**
  * Prepare the largest distance of a solved surface from the line between two
@@ -74,8 +74,8 @@ export function prepareSkinKeyMiss(
         const one = distance / divisor;
         // Keep one square root for the usual range. A squared operand or quotient
         // outside the normal range loses information even for a finite ratio.
-        if (distance >= NORMAL && distance < Infinity && divisor >= NORMAL &&
-            divisor < Infinity && one >= NORMAL && one < Infinity) {
+        if (distance >= MINIMUM_NORMAL_BINARY64 && distance < Infinity && divisor >= MINIMUM_NORMAL_BINARY64 &&
+            divisor < Infinity && one >= MINIMUM_NORMAL_BINARY64 && one < Infinity) {
           if (one > square) square = one;
         } else {
           const scaled = limit > 1

@@ -7,11 +7,11 @@ import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeRitualProps as Ritual } from "./AutoMovieArchetypeRitualProps";
+import { AutoMovieArchetypeRitualProps } from "./AutoMovieArchetypeRitualProps";
 
 test("sets the front edge of a cushion's seat on its flat face", () => {
-  assertObjectPart(Ritual.part(), { kg: 1.8, size: [0.33, 0.18, 0.33], tolerance: 1e-3 });
-  readObjects({ cushion: Ritual.part() }, ({ site }) => {
+  assertObjectPart(AutoMovieArchetypeRitualProps.part(), { kg: 1.8, size: [0.33, 0.18, 0.33], tolerance: 1e-3 });
+  readObjects({ cushion: AutoMovieArchetypeRitualProps.part() }, ({ site }) => {
     // A square in the round face of 0.74 of the diameter has its corners on it.
     const side: number = (0.74 * 0.33) / Math.SQRT2;
     assertTriple(site("cushion", "seat").at, [0, 0.18, side / 2], "front edge");
@@ -19,11 +19,11 @@ test("sets the front edge of a cushion's seat on its flat face", () => {
 });
 
 test("lays a mat with its tassels on the ground and its places from the near end on", () => {
-  const mat = Ritual.part({ kind: "prayerMat" });
+  const mat = AutoMovieArchetypeRitualProps.part({ kind: "prayerMat" });
   // The figures stand a twentieth of the thickness over the pile.
   assertObjectPart(mat, { kg: 0.8, size: [0.7, 0.0063, 1.15 + 2 * 0.0345] });
   readObjects(
-    { mat, moved: Ritual.part({ kind: "prayerMat", kneeDistance: 0.3 }) },
+    { mat, moved: AutoMovieArchetypeRitualProps.part({ kind: "prayerMat", kneeDistance: 0.3 }) },
     ({ site, weigh }) => {
       assertTriple(site("mat", "kneeZone").at, [0, 0.006, 0.42 - 0.575], "knees");
       assertTriple(site("mat", "foreheadZone").at, [0, 0.006, 1 - 0.575], "forehead");
@@ -35,8 +35,8 @@ test("lays a mat with its tassels on the ground and its places from the near end
 });
 
 test("holds an incense stick at its bare end and plants it in the ash of its burner", () => {
-  const stick = Ritual.part({ kind: "incenseStick" });
-  const burner = Ritual.part({ kind: "incenseBurner" });
+  const stick = AutoMovieArchetypeRitualProps.part({ kind: "incenseStick" });
+  const burner = AutoMovieArchetypeRitualProps.part({ kind: "incenseBurner" });
   assertObjectPart(stick, { kg: 0.001, size: [0.004, 0.234, 0.004], tolerance: 1e-4 });
   assertObjectPart(burner, { kg: 0.8, size: [0.1, 0.067, 0.1], tolerance: 1e-3 });
   readObjects({ stick, burner }, ({ site }) => {
@@ -47,8 +47,8 @@ test("holds an incense stick at its bare end and plants it in the ash of its bur
 });
 
 test("weighs a cushion and a mat by their matter as their references weigh", () => {
-  assertMatterMass(Ritual.part({ height: 0.18 }), 1.8);
-  assertMatterMass(Ritual.part({ kind: "prayerMat", width: 0.7 }), 0.8);
+  assertMatterMass(AutoMovieArchetypeRitualProps.part({ height: 0.18 }), 1.8);
+  assertMatterMass(AutoMovieArchetypeRitualProps.part({ kind: "prayerMat", width: 0.7 }), 0.8);
 });
 
 test("binds measured squeeze to body in RitualProps", () => {
@@ -56,8 +56,8 @@ test("binds measured squeeze to body in RitualProps", () => {
     type: "squeeze", area: 0.0002, greatest: 0.002, source: "indentation test",
     readings: [{ load: 2, depth: 0.0005 }, { load: 5, depth: 0.001 }],
   } as const;
-  const part = Ritual.part({ squeeze });
-  const mat = Ritual.part({ kind: "prayerMat", kneeDistance: 0.37 });
+  const part = AutoMovieArchetypeRitualProps.part({ squeeze });
+  const mat = AutoMovieArchetypeRitualProps.part({ kind: "prayerMat", kneeDistance: 0.37 });
   readObjects({ cushion: part, mat }, ({ site, weigh }) => {
     assertTriple(site("cushion", "seat").at, [0, 0.18, 0.1221 / Math.SQRT2], "soft seat");
     assertTriple(site("mat", "kneeZone").at, [0, 0.006, -0.205], "knees on the mat");
@@ -66,11 +66,11 @@ test("binds measured squeeze to body in RitualProps", () => {
   for (const value of Object.values(partYields(part, "body"))) {
     assert.deepEqual(value, squeeze);
   }
-  assert.deepEqual(Object.keys(partYields(Ritual.part())), []);
+  assert.deepEqual(Object.keys(partYields(AutoMovieArchetypeRitualProps.part())), []);
 });
 
 test("spaces the three burner feet around a smaller ring under a wider floor", () => {
-  const burner = Ritual.part({
+  const burner = AutoMovieArchetypeRitualProps.part({
     kind: "incenseBurner", diameter: 0.12, footDiameter: 0.012,
     footHeight: 0.01, build: { feet: 0.5 },
   });

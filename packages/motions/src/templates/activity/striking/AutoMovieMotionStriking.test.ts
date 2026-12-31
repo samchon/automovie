@@ -14,17 +14,21 @@ import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertCutParity } from "../../../internal/test/staging/assertCutParity";
 import { assertEventOrder } from "../../../internal/test/staging/assertEventOrder";
 import { assertJoined } from "../../../internal/test/staging/assertJoined";
+import { assertMovingCut } from "../../../internal/test/staging/assertMovingCut";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { assertOutlastingBearing } from "../../../internal/test/staging/assertOutlastingBearing";
 import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { assertTipAim } from "../../../internal/test/staging/assertTipAim";
 import { deliveryStand } from "../../../internal/test/staging/deliveryStand";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { drawnAbout } from "../../../internal/test/staging/drawnAbout";
 import { findStatement } from "../../../internal/test/staging/findStatement";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { reacherTip } from "../../../internal/test/staging/reacherTip";
+import { sharedDraws } from "../../../internal/test/staging/sharedDraws";
 import { velocityAt } from "../../../internal/test/staging/velocityAt";
 import { withStageCompiler } from "../../../internal/test/staging/withStageCompiler";
 import { worldAt } from "../../../internal/test/staging/worldAt";
@@ -354,6 +358,58 @@ describe("Bodies that fight", (): void => {
     for (const contact of ["trade/contact0", "trade/contact1"]) assertKeepsSpeed(played, "arm", contact);
     assertActJoins(played, "arm", [null, "tip"], ["trade/set0", "trade/contact0", "trade/set1", "trade/contact1", "trade/end"]);
     assertActJoins(played, "other", [null, "tip"], ["trade/answer1x0/read", "trade/answer1x0/arrival", "trade/answer1x0/leaves"]);
+  });
+
+  test("a cut calls off a blow and its answer, and both bearings hold to their planned ends", (): void => {
+    const { id: _, from: __, ...given } = BLOW;
+    const stays = (body: string, place: IAutoMovieVector3) => [{ type: "stays" as const, end: onPart(body), on: worldAt(place) }];
+    const start: IAutoMovieVector3 = { ...START, x: START.x + ASIDE.x };
+    const played = playActs({
+      seconds: 1.9, bodies: BODIES,
+      statements: [
+        { type: "instant", id: "cut", at: { type: "second", second: 1.25 } },
+        AutoMovieMotionStriking.exchange({
+          id: "trade", from: STAGE_START, until: { type: "instant", id: "cut" }, blows: [{
+            when: 0, blow: { ...given, bearings: stays("arm", ORIGIN) }, answers: [{
+              reads: 0.3, goes: null, arrives: 0.4, lasts: 0.2, stance: { ...UNSTATED, bearings: stays("other", ASIDE) },
+              answers: [{ end: onPart("other", "tip"), target: worldAt(UP), stance: UNSTATED }],
+              returns: [{ end: onPart("other", "tip"), target: worldAt(start), arrives: 0.5, stance: UNSTATED }],
+            }],
+          }],
+        }),
+      ],
+    });
+    for (const [name, second] of [["contact0", 1], ["end", 1.3], ["answer0x0/leaves", 1.2], ["answer0x0/end", 1.7]] as const)
+      assertNear(played.second(`trade/${name}`), second, name);
+    for (const body of ["arm", "other"]) assertMovingCut(played, body, "tip", 1.25);
+    assertOutlastingBearing(played, "trade/blow0/hits", "arm", 0);
+    assertOutlastingBearing(played, "trade/answer0x0", "other", ASIDE.x);
+    assert.ok(distanceOf(played.frame("other", "tip", 1.7).position, start) > 0.001, "the answer does not go back");
+  });
+
+  test("a drawn end calls off every blow and answer at one moment, and the steps and the grips go on", (): void => {
+    const until = { ...STAGE_START, offset: drawnAbout(0.7) };
+    const { id: _, from: __, ...given } = BLOW;
+    const goes = { beats: [{ name: "step", arrives: 0.6, sets: null, turns: null, root: null, named: [], joints: [], free: [] }], contacts: [], balanced: [] } as const;
+    const armed = { ...given, grips: [{ a: onPart("other", "tip"), b: onPart("arm", "tip") }], goes } as const;
+    const answer = {
+      reads: 0.3, goes, arrives: 0.4, lasts: 0.2, stance: UNSTATED, returns: [],
+      answers: [{ end: onPart("other", "tip"), target: worldAt(UP), stance: UNSTATED }],
+    } as const;
+    const blow = AutoMovieMotionStriking.blow({ ...armed, id: "hits", from: STAGE_START, until });
+    const trade = AutoMovieMotionStriking.exchange({
+      id: "trade", from: STAGE_START, until, blows: [{ when: 0.1, blow: given, answers: [] }, { when: 0.5, blow: armed, answers: [answer] }],
+    });
+    for (const [act, name, cut, kept, grip] of [
+      [blow, "@Striking/cut.offset", ["way", "hits/way"], ["goes/way"], "hits/grip0"],
+      [trade, "@StrikingExchange/cut.offset", ["blow0/way", "blow0/hits/way", "blow1/way", "blow1/hits/way", "answer1x0/way"], ["blow1/goes/way", "answer1x0/goes/way"], "blow1/hits/grip0"],
+    ] as const) {
+      assert.deepEqual(sharedDraws(act), new Map([[0.7, name]]));
+      for (const part of cut)
+        assert.deepEqual(findStatement(act, part, "group").until, { ...STAGE_START, offset: { type: "shared", id: name, number: until.offset } }, part);
+      for (const part of kept) assert.equal(findStatement(act, part, "group").until, undefined, part);
+      assert.equal(findStatement(act, grip, "relation").during.to, null);
+    }
   });
 
   test("blow covers held implement grips/holds and body goes course", (): void => {

@@ -8,11 +8,12 @@ import type {
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { preparePoint, prepareRelative } from "../rigid-transforms/rigidTransform";
 import { rotateVector } from "../rotation/quaternion";
-import { cross, dot, normalize, subtract } from "../vectors/vector3";
+import { cross, distance, dot, equals, normalize, subtract } from "../vectors/vector3";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
 import type { IRoomFace } from "./IRoomFace";
@@ -23,6 +24,7 @@ import { environmentFrame } from "./environmentFrame";
 import { joinRegionFaces } from "./joinRegionFaces";
 import { measureFaceArea3d } from "./measureFaceArea3d";
 import { measureRegionVolume } from "./measureRegionVolume";
+import { sweepCells } from "./sweepCells";
 import { sweepRings } from "./sweepRings";
 
 const EPS: number = 1e-12;
@@ -46,6 +48,7 @@ export function buildEnclosedRegion(props: {
   readonly record: IEnvironmentRegionRecord;
   readonly faults: readonly EnvironmentFault[];
   readonly movingGaps: Readonly<Record<string, number>>;
+  readonly cutSweep?: () => IAutoMovieVector3[][];
 } {
   const frame: IAutoMovieRigidTransform =
     props.spec.frame ?? props.frame ?? environmentFrame();
@@ -311,10 +314,12 @@ export function buildEnclosedRegion(props: {
   }
 
   const sweep = props.spec.sweep;
+  let cutSweep: (() => IAutoMovieVector3[][]) | undefined;
+  const area: number = sweep && sweep.section.length >= 3 ? measurePlanarArea(sweep.section) : 0;
+  const near = sweep ? placeWeldDistance(sweep.path) : 0;
   if (sweep && (sweep.path.length < 2 || sweep.section.length < 3 ||
-      measurePlanarArea(sweep.section) === 0 ||
-      sweep.path.some((p, i) => i > 0 && p.x === sweep.path[i - 1]!.x &&
-        p.y === sweep.path[i - 1]!.y && p.z === sweep.path[i - 1]!.z))) {
+      area === 0 ||
+      sweep.path.some((p, i) => i > 0 && distance(p, sweep.path[i - 1]!) <= near))) {
     faults.push(new EnvironmentFault(["entries", ...props.path, "content", "sweep"],
       "A sweep needs distinct consecutive stations and a section with positive area"));
   } else if (sweep) {
@@ -322,25 +327,49 @@ export function buildEnclosedRegion(props: {
     const sw = sweep;
     const swMat = sw.finish?.material ?? null;
     const sectionCCW: readonly IAutoMovieVector2[] =
-      measurePlanarArea(sw.section) >= 0 ? sw.section : [...sw.section].reverse();
-    const rings: IAutoMovieVector3[][] = sweepRings(sw.path, sectionCCW);
+      area > 0 ? sw.section : [...sw.section].reverse();
+    const rings = sweepRings(sw.path, sectionCCW, (station) => {
+      faults.push(new EnvironmentFault(["entries", ...props.path, "content", "sweep", "path", station],
+        "The sweep turns back here too sharply for its section"));
+    });
+    const world: IAutoMovieVector3[][] = rings.map(({ points }) => points.map(toWorld));
+    let cells: IAutoMovieVector3[][] | undefined;
+    cutSweep = () => (cells ??= sweepCells(sectionCCW, world));
+    function wall(id: string, direction: IAutoMovieVector3, outline: IAutoMovieVector3[]): void {
+      const normal: IAutoMovieVector3 = toWorldDir(direction);
+      if (measureFaceArea3d(outline, normal) < 0) outline.reverse();
+      sweepFaces.push({ id, kind: "wall", normal, behind: null, material: swMat, outline, holes: [], openings: [] });
+    }
     const nSec: number = sectionCCW.length;
 
     for (let s = 0; s + 1 < rings.length; ++s) {
-      const r0 = rings[s]!;
-      const r1 = rings[s + 1]!;
+      const r0 = rings[s]!.points;
+      const r1 = rings[s + 1]!.points;
+      const from: IAutoMovieVector3[] = world[s]!;
+      const to: IAutoMovieVector3[] = world[s + 1]!;
       for (let j = 0; j < nSec; ++j) {
         const jNext: number = (j + 1) % nSec;
         const quad: IAutoMovieVector3[] = [r0[j]!, r1[j]!, r1[jNext]!, r0[jNext]!];
+        const corners: IAutoMovieVector3[] = [from[j]!, to[j]!, to[jNext]!, from[jNext]!];
+        const id = `${props.path.join("/")}/sweep/${s}/${j}`;
+        // A mitre may reach its neighbour exactly on either edge of the wall.
+        const first: boolean = equals(quad[0]!, quad[1]!);
+        const last: boolean = equals(quad[2]!, quad[3]!);
+        if (first || last) {
+          if (first && last) continue;
+          const middle: number = first ? 2 : 1;
+          wall(id, normalize(cross(subtract(quad[3]!, quad[0]!), subtract(quad[middle]!, quad[0]!))),
+            [corners[0]!, corners[middle]!, corners[3]!]);
+          continue;
+        }
         const e1: IAutoMovieVector3 = subtract(quad[1]!, quad[0]!);
         const e2: IAutoMovieVector3 = subtract(quad[3]!, quad[0]!);
         // A CCW section has its interior to the left of each edge. Right cross up
         // points against travel even when the section excludes the path origin.
         const n: IAutoMovieVector3 = normalize(cross(e2, e1));
-        const id = `${props.path.join("/")}/sweep/${s}/${j}`;
         const diagonal = subtract(quad[2]!, quad[0]!);
         if (Math.abs(dot(n, diagonal)) <= weldDistance(hypotBinary64(diagonal.x, diagonal.y, diagonal.z))) {
-          faces.push(makeWorldFace(id, "wall", n, quad, [], swMat, toWorld, toWorldDir));
+          wall(id, n, corners);
           continue;
         }
         // The cutter uses the same section ordering for its tetrahedron edges.
@@ -348,22 +377,20 @@ export function buildEnclosedRegion(props: {
         for (const k of [start, start + 2]) {
           const a = quad[k]!, b = quad[(k + 1) % 4]!, c = quad[(k + 2) % 4]!;
           const normal = normalize(cross(subtract(c, a), subtract(b, a)));
-          faces.push(makeWorldFace(k === start ? id : id + "/2", "wall", normal, [a, b, c], [],
-            swMat, toWorld, toWorldDir));
+          wall(k === start ? id : id + "/2", normal,
+            [corners[k]!, corners[(k + 1) % 4]!, corners[(k + 2) % 4]!]);
         }
       }
     }
 
-    const startDir: IAutoMovieVector3 = normalize(subtract(sw.path[1]!, sw.path[0]!));
-    const endDir: IAutoMovieVector3 = normalize(
-      subtract(sw.path[sw.path.length - 2]!, sw.path[sw.path.length - 1]!),
-    );
+    const startDir: IAutoMovieVector3 = rings[0]!.frame.normal;
+    const endDir: IAutoMovieVector3 = rings[rings.length - 1]!.frame.normal;
     const span = Math.max(...sectionCCW.map((p) => p.x)) - Math.min(...sectionCCW.map((p) => p.x));
     for (const [end, normal, ring] of [
-      ["start", startDir, rings[0]!], ["end", endDir, rings[rings.length - 1]!],
+      ["start", startDir, world[0]!], ["end", { x: -endDir.x, y: -endDir.y, z: -endDir.z }, world[world.length - 1]!],
     ] as const) {
       const id = props.path.join("/") + "/sweep/" + end;
-      faces.push(makeWorldFace(id, "wall", normal, ring, [], swMat, toWorld, toWorldDir));
+      wall(id, normal, ring.slice());
       if (sw.closed === false) caps.set(id, { id: "sweep-" + end, width: span });
     }
   }
@@ -412,6 +439,7 @@ export function buildEnclosedRegion(props: {
     },
     faults,
     movingGaps,
+    ...(cutSweep && { cutSweep }),
   };
 }
 

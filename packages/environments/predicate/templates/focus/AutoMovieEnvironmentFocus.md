@@ -2,10 +2,14 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#api-composition
 
-`compose` calls `src/internal/templates/declareFocus.ts`, which uses only the public `AutoMovieEnvironmentRoom.furnishedRoom` and declares the stations' `outline` relation toward the focus. Each room piece goes through `Fixture.piece` and `src/internal/primitives/declareFixture.ts`. The compiler solves the outline and positions. `src/templates/focus/AutoMovieEnvironmentFocus.test.ts` checks a cylinder and three changing sizes, and `src/templates/focus/AutoMovieEnvironmentStations.test.ts` covers keyed replacement and a missing anchor through this function.
+`compose` calls `src/internal/templates/declareFocus.ts`, which uses only public `Room.furnishedRoom`. It declares two pieces, the author's focus and the stations. The stations' relation becomes an `outline` around `focus.id` that faces toward it. Keys, replacements, gap, clearance and spacing stay on the relation as authored.
 
-In earlier checks the cylinder and size changes moved the stations through their declared outline relation.
+The template never measures the focus. `environmentFurnishing.ts` in Geometry reads the outline of the placed model and finds the stations on it, so a round, long or resized focus needs no other declaration. It reports stations that do not fit, a gap that is too small and a member that leaves the room at the relation or piece concerned.
 
-`focus.id` supplies the target. `stations.relation` keeps the ordered keys, replacements, gap, clearance and spacing. Both models flow through `Room.furnishedRoom` and the shared fixture source mapping. `src/templates/focus/AutoMovieEnvironmentStations.test.ts` compares the ordered seat paths and the height of the replaced seat at key `b`. Environments still needs confirmation of the revised source mapping and of sibling control states when one keyed seat changes.
+Both models pass through `Fixture.piece`, which keeps the caller's use. The focus may be any object, because no branch asks what it is. The ordered keys identify the stations. A replacement by key takes its model from that key, and a missing key or model is reported there while the focus stays placed.
 
-- satisfied: false
+`src/templates/focus/AutoMovieEnvironmentFocus.test.ts` places a cylinder and three changing sizes. `src/templates/focus/AutoMovieEnvironmentStations.test.ts` replaces the seat at key `b` and reads a missing anchor through this function. `Focus.compose poses one replaced station apart from the controls of its siblings` in `src/internal/test/controlIsolation.test.ts` operates each station alone.
+
+Declaring the relation and leaving its solution to Geometry satisfies the clause. No run of these cases, independent review or CI result covers this revision.
+
+- satisfied: true

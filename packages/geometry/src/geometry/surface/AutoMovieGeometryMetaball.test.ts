@@ -463,3 +463,28 @@ test("exposes explicit frontier without hidden symbols and reuses unchanged tile
   assert.equal(incUndo.success, true);
   assert.deepEqual(incUndo.value, first.value);
 });
+
+test("an extraction that keeps nothing gives the mesh and the findings of one that does", () => {
+  const model = (radius: number): IAutoMovieMetaball => ({
+    version: 1,
+    balls: [ball("a", [0, 0, 0], 1, 8), ball("b", [4, 0, 0], radius, 8)],
+  });
+  // No face of a curved surface has the density of the level throughout, so the second call has a finding.
+  for (const options of [{ spacing: 0.25 }, { spacing: 0.25, maxDensityError: 0 }]) {
+    const kept = AutoMovieGeometryMetaball.prepare(model(1));
+    const dropped = AutoMovieGeometryMetaball.prepare(model(1));
+    const result = kept.extract(options);
+    assert.equal(result.success, options.maxDensityError === undefined);
+    assert.deepEqual(dropped.extract({ ...options, retain: false }), result);
+    assert.ok(kept.frontier !== undefined);
+    assert.equal(dropped.frontier, undefined);
+
+    // After an edit it still reads what the reader before it kept, and leaves that in place.
+    const edited = AutoMovieGeometryMetaball.prepare(model(0.92), kept);
+    assert.deepEqual(
+      edited.extract({ ...options, retain: false }),
+      AutoMovieGeometryMetaball.prepare(model(0.92)).extract(options),
+    );
+    assert.equal(edited.frontier, kept.frontier);
+  }
+});

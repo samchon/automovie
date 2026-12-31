@@ -4,40 +4,40 @@ import { test } from "vitest";
 
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeLugWrench as LugWrench } from "./AutoMovieArchetypeLugWrench";
-import { AutoMovieArchetypeServiceJack as ServiceJack } from "./AutoMovieArchetypeServiceJack";
-import { AutoMovieArchetypeServiceWheel as ServiceWheel } from "./AutoMovieArchetypeServiceWheel";
-import { AutoMovieArchetypeWheelFastener as WheelFastener } from "./AutoMovieArchetypeWheelFastener";
-import { AutoMovieArchetypeWheelHub as WheelHub } from "./AutoMovieArchetypeWheelHub";
-import { AutoMovieArchetypeWheelService as WheelService } from "./AutoMovieArchetypeWheelService";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeLugWrench } from "./AutoMovieArchetypeLugWrench";
+import { AutoMovieArchetypeServiceJack } from "./AutoMovieArchetypeServiceJack";
+import { AutoMovieArchetypeServiceWheel } from "./AutoMovieArchetypeServiceWheel";
+import { AutoMovieArchetypeWheelFastener } from "./AutoMovieArchetypeWheelFastener";
+import { AutoMovieArchetypeWheelHub } from "./AutoMovieArchetypeWheelHub";
+import { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
 
 /** A hub with its wheel, its fastener and a wrench set on that, each joined by its ports. */
 function changed(
-  hub: WheelService.IPartParams = {},
-  wheel: WheelService.IPartParams = hub,
+  hub: AutoMovieArchetypeWheelService.IPartParams = {},
+  wheel: AutoMovieArchetypeWheelService.IPartParams = hub,
 ): IAutoMoviePartAssembly {
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "hub",
     uses: {
-      hub: A.use(WheelService.partHub(hub)),
-      wheel: A.use(WheelService.partWheel(wheel)),
-      fastener: A.use(WheelService.partFastener(hub)),
-      wrench: A.use(WheelService.partWrench(hub)),
+      hub: AutoMovieArchetypePart.use(AutoMovieArchetypeWheelService.partHub(hub)),
+      wheel: AutoMovieArchetypePart.use(AutoMovieArchetypeWheelService.partWheel(wheel)),
+      fastener: AutoMovieArchetypePart.use(AutoMovieArchetypeWheelService.partFastener(hub)),
+      wrench: AutoMovieArchetypePart.use(AutoMovieArchetypeWheelService.partWrench(hub)),
     },
     joins: {
-      seat: A.fixed(A.ref("hub", "mount"), A.ref("wheel", "mount")),
-      thread: A.fixed(A.ref("hub", "fastenerMount"), A.ref("fastener", "mount")),
-      socket: A.fixed(A.ref("fastener", "drive"), A.ref("wrench", "drive")),
+      seat: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("hub", "mount"), AutoMovieArchetypePart.ref("wheel", "mount")),
+      thread: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("hub", "fastenerMount"), AutoMovieArchetypePart.ref("fastener", "mount")),
+      socket: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("fastener", "drive"), AutoMovieArchetypePart.ref("wrench", "drive")),
     },
     ports: {
-      base: A.ref("hub", "base"),
-      fastenerMount: A.ref("hub", "fastenerMount"),
-      fastenerSeat: A.ref("wheel", "fastenerSeat"),
-      wheelGrip: A.ref("wheel", "leftGrip"),
-      wrenchGrip: A.ref("wrench", "grip"),
+      base: AutoMovieArchetypePart.ref("hub", "base"),
+      fastenerMount: AutoMovieArchetypePart.ref("hub", "fastenerMount"),
+      fastenerSeat: AutoMovieArchetypePart.ref("wheel", "fastenerSeat"),
+      wheelGrip: AutoMovieArchetypePart.ref("wheel", "leftGrip"),
+      wrenchGrip: AutoMovieArchetypePart.ref("wrench", "grip"),
     },
-    controls: { spin: A.ref("hub", "spin"), turn: A.ref("fastener", "turn") },
+    controls: { spin: AutoMovieArchetypePart.ref("hub", "spin"), turn: AutoMovieArchetypePart.ref("fastener", "turn") },
   });
 }
 
@@ -69,7 +69,7 @@ test("refuses a bore that bites into the pilot or stands loose on it", (): void 
 });
 
 test("stands a service wheel on its tread with a grip at either side", (): void =>
-  readPart(ServiceWheel.part(), (wheel) => {
+  readPart(AutoMovieArchetypeServiceWheel.part(), (wheel) => {
     wheel.spans([0, 0, -0.32], [0.19, 0.64, 0.32]);
     wheel.stands("mount", [0, 0.32, 0], [1, 0, 0]);
     wheel.stands("leftGrip", [0.172, 0.32, 0.32], [0, 0, 1]);
@@ -79,7 +79,7 @@ test("stands a service wheel on its tread with a grip at either side", (): void 
   }));
 
 test("spins the pilot of a hub on a carrier that stands still", (): void =>
-  readPart(WheelHub.part(), (hub) => {
+  readPart(AutoMovieArchetypeWheelHub.part(), (hub) => {
     assert.deepEqual(hub.sites(), ["fastenerMount", "liftMount", "mount"]);
     hub.stands("mount", [0, 0.32, 0], [1, 0, 0]);
     // Under a carrier 145 mm long behind a flange of 55 mm.
@@ -90,7 +90,7 @@ test("spins the pilot of a hub on a carrier that stands still", (): void =>
   }));
 
 test("winds a jack up to the carrier of the hub beside it", (): void =>
-  readPart(ServiceJack.part(), (jack) => {
+  readPart(AutoMovieArchetypeServiceJack.part(), (jack) => {
     assert.deepEqual(jack.sites(), ["grip", "mount"]);
     // As high as the underside of the carrier before it lifts.
     jack.stands("mount", [0, 0.22, 0], [0, 1, 0]);
@@ -104,13 +104,13 @@ test("winds a jack up to the carrier of the hub beside it", (): void =>
   }));
 
 test("winds a jack of half the pitch twice as far", (): void =>
-  readPart(ServiceJack.part({ jackRise: 0.04 }), (jack) => {
+  readPart(AutoMovieArchetypeServiceJack.part({ jackRise: 0.04 }), (jack) => {
     jack.shifts("mount", { turn: 720 }, [0, 0.08, 0]);
     jack.refuses({ turn: 721 });
   }));
 
 test("turns the head of a fastener about its stem", (): void =>
-  readPart(WheelFastener.part(), (fastener) => {
+  readPart(AutoMovieArchetypeWheelFastener.part(), (fastener) => {
     assert.deepEqual(fastener.sites(), ["drive", "mount"]);
     fastener.stands("mount", [0, 0, 0], [1, 0, 0]);
     fastener.stands("drive", [0.034, 0, 0], [1, 0, 0]);
@@ -119,7 +119,7 @@ test("turns the head of a fastener about its stem", (): void =>
   }));
 
 test("holds a wrench by its bar", (): void =>
-  readPart(LugWrench.part(), (wrench) => {
+  readPart(AutoMovieArchetypeLugWrench.part(), (wrench) => {
     assert.deepEqual(wrench.sites(), ["drive", "grip"]);
     wrench.stands("drive", [0, 0, 0], [1, 0, 0]);
     wrench.stands("grip", [0.176, 0.185, 0], [1, 0, 0]);
@@ -128,15 +128,15 @@ test("holds a wrench by its bar", (): void =>
 
 test("declares one part from its own family and from the wheel service", (): void => {
   const stated = { radius: 0.3, width: 0.2, pilotLength: 0.03, mass: 7 } as const;
-  assert.deepEqual(WheelService.partHub(stated), WheelHub.part(stated));
-  assert.deepEqual(WheelService.partWheel(stated), ServiceWheel.part(stated));
-  assert.deepEqual(WheelService.partFastener(stated), WheelFastener.part(stated));
-  assert.deepEqual(WheelService.partWrench(stated), LugWrench.part(stated));
-  assert.deepEqual(WheelService.partJack(stated), ServiceJack.part(stated));
+  assert.deepEqual(AutoMovieArchetypeWheelService.partHub(stated), AutoMovieArchetypeWheelHub.part(stated));
+  assert.deepEqual(AutoMovieArchetypeWheelService.partWheel(stated), AutoMovieArchetypeServiceWheel.part(stated));
+  assert.deepEqual(AutoMovieArchetypeWheelService.partFastener(stated), AutoMovieArchetypeWheelFastener.part(stated));
+  assert.deepEqual(AutoMovieArchetypeWheelService.partWrench(stated), AutoMovieArchetypeLugWrench.part(stated));
+  assert.deepEqual(AutoMovieArchetypeWheelService.partJack(stated), AutoMovieArchetypeServiceJack.part(stated));
 });
 
 test("refuses a fastener whose clamp has no thickness", (): void =>
-  refusePart(WheelFastener.part({ clampThickness: 0 }), /heights must increase/));
+  refusePart(AutoMovieArchetypeWheelFastener.part({ clampThickness: 0 }), /heights must increase/));
 
 test("refuses a jack whose saddle has no thickness", (): void =>
-  refusePart(ServiceJack.part({ saddleThickness: 0 }), /positive/));
+  refusePart(AutoMovieArchetypeServiceJack.part({ saddleThickness: 0 }), /positive/));

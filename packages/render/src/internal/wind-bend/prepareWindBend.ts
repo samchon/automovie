@@ -26,7 +26,8 @@ import { readWindBlades } from "./readWindBlades";
 /**
  * Bind flexible plate meshes to turn on their anchors in a declared wind field.
  *
- * `AutoMoviePhysicsWind.plates` supplies the physical beam response once. Each
+ * `AutoMoviePhysicsWind.prepare` reads the wind once for all meshes, and
+ * `AutoMoviePhysicsWind.plates` supplies the beam response of each. Each
  * connected piece's anchor and tip are extracted ({@link readWindBlades}) into
  * two vertex attributes, and every material drawing the mesh (including shadow
  * projections) shares one deformation patch. Materials are copied and restored
@@ -44,7 +45,9 @@ import { readWindBlades } from "./readWindBlades";
  *
  * A mesh stands still, and names why, when a piece has no anchor and tip, and
  * when nothing of the wind or of the beam can be read. A wind of which only a part
- * can be read turns it by that part, and the mesh names the rest.
+ * can be read turns it by that part, and the mesh names the rest. A mesh that turns
+ * names as warnings what was assumed of its beam, and a wind that can bend it
+ * beyond the slopes for which the beam law holds, at its height when prepared.
  */
 export function prepareWindBend(
   props: IAutoMovieRenderPrepareWindBendProps,
@@ -58,6 +61,14 @@ export function prepareWindBend(
     if (primary !== undefined) restoreRenderModeState(steps, primary);
     else restoreRenderModeState(steps);
   }
+  if (props.plates.length === 0)
+    return { apply: (): void => {}, dispose: (): void => {} };
+  // All plates stand in one wind, so its gusts are drawn once.
+  const air: ReturnType<typeof AutoMoviePhysicsWind.prepare> =
+    AutoMoviePhysicsWind.prepare(props.wind);
+  const unread: readonly string[] = air.success
+    ? []
+    : air.errors.map((error) => error.expected);
   try {
     for (const { mesh, beam } of props.plates) {
       const { customDepthMaterial, customDistanceMaterial }: THREE.Mesh = mesh;
@@ -69,15 +80,17 @@ export function prepareWindBend(
       }
       clearDrawFaults(mesh, STILL);
       clearDrawFaults(mesh, OTHERWISE);
+      clearDrawFaults(mesh, ROUGH);
       const others: readonly IVertexDeformation[] = readVertexDeformations(
         mesh,
       );
       const result: ReturnType<typeof AutoMoviePhysicsWind.plates> =
-        AutoMoviePhysicsWind.plates(beam, props.wind);
+        AutoMoviePhysicsWind.plates(beam, air.value);
       const plates: AutoMoviePhysicsWind.IPlates = result.value;
-      const refused: string = result.success
-        ? ""
-        : result.errors.map((error) => error.expected).join("; ");
+      const refused: string = [
+        ...unread,
+        ...(result.success ? [] : result.errors.map((error) => error.expected)),
+      ].join("; ");
       if (plates.peak(Infinity) === 0) {
         if (refused) stand(refused);
         continue;
@@ -121,7 +134,23 @@ export function prepareWindBend(
         mesh,
         geometry.boundingBox!,
       );
-      const peak: number = (plates.peak(top) * Math.PI) / 180;
+      function rough(about: string, reason: string): void {
+        setDrawFault(mesh, {
+          code: ROUGH,
+          about,
+          category: "warning",
+          message: `The wind-bending mesh "${mesh.name}" turns only roughly: ${reason}`,
+        });
+      }
+      for (const { axis, reason } of result.warnings ?? []) rough(axis, reason);
+      const highest: number = plates.peak(top);
+      // Under shear the slope depends on the height, so Physics cannot tell it beforehand.
+      if (plates.shear !== null && highest >= STEEP)
+        rough(
+          "beam.stiffness",
+          `The wind at its height can turn a tip by ${highest.toFixed(1)} degrees, and the law of the beam holds well below ${STEEP}.`,
+        );
+      const peak: number = (highest * Math.PI) / 180;
       const reach: number = 2 *
         AutoMovieGeometryMath.sin(peak / 2) *
         blades.reach *
@@ -242,6 +271,9 @@ export function prepareWindBend(
 
 const STILL: string = "wind-bend-still";
 const OTHERWISE: string = "wind-bend-partial";
+const ROUGH: string = "wind-bend-rough";
+/** Degrees of the turn at a slope of 1, from which on the beam law bounds nothing. */
+const STEEP: number = 45;
 
 /** Measure highest world Y and maximum scale anisotropy across all placements. */
 function measurePlacements(

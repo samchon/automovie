@@ -7,12 +7,12 @@ import { scaled } from "../../internal/authored-measures/scaled";
 import { assertArchetypeDetail } from "../../internal/test/archetypes/assertArchetypeDetail";
 import { separateModelDrawings } from "../../internal/test/archetypes/separateModelDrawings";
 import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
-import { AutoMovieArchetypeScenicBasket as Basket } from "../props/container/AutoMovieArchetypeScenicBasket";
-import { AutoMovieArchetypeFork as Fork } from "../props/household/AutoMovieArchetypeFork";
-import { AutoMovieArchetypeRake as Rake } from "../props/tool/AutoMovieArchetypeRake";
-import { AutoMovieArchetypeBand as Band } from "./AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDetail as Detail } from "./AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "./AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeScenicBasket } from "../props/container/AutoMovieArchetypeScenicBasket";
+import { AutoMovieArchetypeFork } from "../props/household/AutoMovieArchetypeFork";
+import { AutoMovieArchetypeRake } from "../props/tool/AutoMovieArchetypeRake";
+import { AutoMovieArchetypeBand } from "./AutoMovieArchetypeBand";
+import { AutoMovieArchetypeDetail } from "./AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "./AutoMovieArchetypeSketch";
 
 type BarbellAffordance = "grip" | "spinLeft" | "spinRight";
 type BarbellDimension = "diameter" | "between" | "sleeveLength" | "sleeveDiameter" | "mass";
@@ -41,11 +41,11 @@ function barbellDeclaration(
         mass: "kg",
       },
       bands: {
-        diameter: Band.value("m", diameter, TEST_SOURCE),
-        between: Band.value("m", between, TEST_SOURCE),
-        sleeveLength: Band.value("m", sleeveLength, TEST_SOURCE),
-        sleeveDiameter: Band.value("m", sleeveDiameter, TEST_SOURCE),
-        mass: Band.value("kg", mass, TEST_SOURCE),
+        diameter: AutoMovieArchetypeBand.value("m", diameter, TEST_SOURCE),
+        between: AutoMovieArchetypeBand.value("m", between, TEST_SOURCE),
+        sleeveLength: AutoMovieArchetypeBand.value("m", sleeveLength, TEST_SOURCE),
+        sleeveDiameter: AutoMovieArchetypeBand.value("m", sleeveDiameter, TEST_SOURCE),
+        mass: AutoMovieArchetypeBand.value("kg", mass, TEST_SOURCE),
       },
     },
     parts: [
@@ -126,7 +126,7 @@ function barbellDeclaration(
 test("low detail never reads the drawing list and high detail preserves rotating sleeves and grips", () => {
   const width = { dimension: "diameter" } as const;
   const span = { dimension: "between" } as const;
-  const form = Sketch.revolve([
+  const form = AutoMovieArchetypeSketch.revolve([
     { x: scaled(0.45, width), y: scaled(-0.5, span) },
     { x: scaled(0.5, width), y: scaled(-0.49, span) },
     { x: scaled(0.5, width), y: scaled(0.49, span) },
@@ -135,24 +135,24 @@ test("low detail never reads the drawing list and high detail preserves rotating
   for (const kind of ["mens", "womens"] as const) {
     const bar = barbellDeclaration(kind);
     const unused = { get drawings(): never { return assert.fail("low mode read a drawing"); } };
-    assert.equal(Detail.apply(bar, unused), bar);
-    const low = Detail.apply(bar, { detail: "low", drawings: [{ part: "shaft", form }] });
-    const high = Detail.apply(bar, { detail: "high", drawings: [{ part: "shaft", form }] });
+    assert.equal(AutoMovieArchetypeDetail.apply(bar, unused), bar);
+    const low = AutoMovieArchetypeDetail.apply(bar, { detail: "low", drawings: [{ part: "shaft", form }] });
+    const high = AutoMovieArchetypeDetail.apply(bar, { detail: "high", drawings: [{ part: "shaft", form }] });
     assertArchetypeDetail(low, high, [{ spinLeft: [90], spinRight: [-135] }]);
-    assert.deepEqual(Detail.apply(high, { detail: "low", drawings: [] }), low);
-    assert.equal(Detail.apply(bar, { detail: "high", drawings: [] }), bar);
+    assert.deepEqual(AutoMovieArchetypeDetail.apply(high, { detail: "low", drawings: [] }), low);
+    assert.equal(AutoMovieArchetypeDetail.apply(bar, { detail: "high", drawings: [] }), bar);
   }
 });
 
 test("a broken drawing leaves the original model available with a named finding", () => {
   const model = barbellDeclaration("mens");
   const form: IAutoMovieModelDrawing.IBevel = { type: "bevel", width: 1, height: 1, depth: 1, inset: 0.5 };
-  assertArchetypeFault(Detail.apply(model, { detail: "high", drawings: [{ part: "shaft", form }] }), /Bevel inset/);
+  assertArchetypeFault(AutoMovieArchetypeDetail.apply(model, { detail: "high", drawings: [{ part: "shaft", form }] }), /Bevel inset/);
 });
 
 for (const [name, create] of [
-  ["fork", (detail: Detail.TMode) => Fork.create({ ...Fork.REFERENCE, tines: 3, detail })],
-  ["rake", (detail: Detail.TMode) => Rake.create({ ...OWN_LONG_TOOL_INPUTS.rake, detail })],
+  ["fork", (detail: AutoMovieArchetypeDetail.TMode) => AutoMovieArchetypeFork.create({ ...AutoMovieArchetypeFork.REFERENCE, tines: 3, detail })],
+  ["rake", (detail: AutoMovieArchetypeDetail.TMode) => AutoMovieArchetypeRake.create({ ...OWN_LONG_TOOL_INPUTS.rake, detail })],
 ] as const)
   test(`replacing the ${name} drawing removes the old sweep but keeps the physical teeth`, () => {
     const low: IAutoMovieModelDeclaration = create("low");
@@ -164,10 +164,10 @@ for (const [name, create] of [
     assert.equal(sweep.index, solid.index);
     const handle = high.drawings?.find(({ part }) => part === "handle");
     assert.ok(handle);
-    const replaced = Detail.apply(high, { detail: "high", drawings: [handle] });
+    const replaced = AutoMovieArchetypeDetail.apply(high, { detail: "high", drawings: [handle] });
     assert.deepEqual(replaced, { ...low, drawings: [handle] });
     assert.deepEqual(assertArchetypeDetail(low, replaced).drawn, new Set(["handle"]));
-    assert.deepEqual(Detail.apply(high, { detail: "low", drawings: [] }), low);
+    assert.deepEqual(AutoMovieArchetypeDetail.apply(high, { detail: "low", drawings: [] }), low);
     assert.deepEqual(high, create("high"));
 
     // The same count can supply both a removable sweep and rows of physical teeth.
@@ -180,14 +180,14 @@ for (const [name, create] of [
       ...physical,
       groups: physical.groups.map((group) => group === sectioned ? { ...sectioned, each: sweep.each } : group),
     };
-    assert.deepEqual(Detail.apply(mixed, { detail: "low", drawings: [] }), physical);
-    const dressed = Detail.apply(mixed, { detail: "high", drawings: [handle] });
+    assert.deepEqual(AutoMovieArchetypeDetail.apply(mixed, { detail: "low", drawings: [] }), physical);
+    const dressed = AutoMovieArchetypeDetail.apply(mixed, { detail: "high", drawings: [handle] });
     assert.deepEqual(assertArchetypeDetail(physical, dressed).drawn, new Set(["handle"]));
   });
 
 test("one panel drawing follows the first half, middle and last half of a basket", () => {
-  const high: IAutoMovieModelDeclaration = Basket.create({
-    kind: "woodenFishBasket", ...Basket.REFERENCE, build: { panels: 5 }, detail: "high",
+  const high: IAutoMovieModelDeclaration = AutoMovieArchetypeScenicBasket.create({
+    kind: "woodenFishBasket", ...AutoMovieArchetypeScenicBasket.REFERENCE, build: { panels: 5 }, detail: "high",
   });
   const group = high.groups?.find(({ index }) => index === "panel");
   assert.ok(group);
@@ -202,30 +202,30 @@ test("one panel drawing follows the first half, middle and last half of a basket
     ...high,
     groups: [{ ...base, when, firstHalf: plainSide, atMiddle: plainMiddle, lastHalf: plainSide }],
   };
-  const selected = Detail.apply(low, { detail: "high", drawings });
+  const selected = AutoMovieArchetypeDetail.apply(low, { detail: "high", drawings });
   assert.deepEqual(selected.groups, [{ ...base, when, firstHalf: side, atMiddle: middle, lastHalf: side }]);
   assert.deepEqual(assertArchetypeDetail(low, selected).drawn, new Set([
     "willow-panel-0", "willow-panel-1", "willow-panel-2", "willow-panel-3", "willow-panel-4",
   ]));
-  assert.deepEqual(Detail.apply(selected, { detail: "low", drawings: [] }), low);
+  assert.deepEqual(AutoMovieArchetypeDetail.apply(selected, { detail: "low", drawings: [] }), low);
   // A partial last row must not add a sixth panel or lift the drawing out of the row.
   const count = { name: "rows", value: 3, least: 1, reason: "Two panels share a row." };
   const rows = {
     ...high,
     groups: [{ ...base, when, sections: [{ count, each: [plainSide, plainMiddle] }] }],
   };
-  const striped = Detail.apply(rows, { detail: "high", drawings });
+  const striped = AutoMovieArchetypeDetail.apply(rows, { detail: "high", drawings });
   assert.deepEqual(striped.groups, [{ ...base, when, sections: [{ count, each: [side, middle] }] }]);
   assert.deepEqual(assertArchetypeDetail(rows, striped).drawn, new Set([
     "willow-panel-0", "willow-panel-1", "willow-panel-2", "willow-panel-3", "willow-panel-4",
   ]));
-  assert.deepEqual(Detail.apply(striped, { detail: "low", drawings: [] }), rows);
+  assert.deepEqual(AutoMovieArchetypeDetail.apply(striped, { detail: "low", drawings: [] }), rows);
 });
 
 test("the bar's counted collars stay with their group drawing through selection and removal", () => {
   const bar = barbellDeclaration("mens");
-  const shaft = Sketch.revolve([{ x: 0.014, y: -0.655 }, { x: 0.014, y: 0.655 }]);
-  const collar = Sketch.revolve([{ x: 0.016, y: -0.005 }, { x: 0.016, y: 0.005 }]);
+  const shaft = AutoMovieArchetypeSketch.revolve([{ x: 0.014, y: -0.655 }, { x: 0.014, y: 0.655 }]);
+  const collar = AutoMovieArchetypeSketch.revolve([{ x: 0.016, y: -0.005 }, { x: 0.016, y: 0.005 }]);
   const group: IAutoMovieModelDeclaration.IGroup<BarbellDimension> = {
     index: "collar",
     count: { name: "collars", value: 2, least: 2, reason: "One collar at either grip." },
@@ -238,13 +238,13 @@ test("the bar's counted collars stay with their group drawing through selection 
       },
     },
   };
-  const drawings = [{ part: "shaft", form: Sketch.group([{ form: shaft }]) }];
-  const high = Detail.apply({ ...bar, groups: [group] }, { detail: "high", drawings });
+  const drawings = [{ part: "shaft", form: AutoMovieArchetypeSketch.group([{ form: shaft }]) }];
+  const high = AutoMovieArchetypeDetail.apply({ ...bar, groups: [group] }, { detail: "high", drawings });
   assert.deepEqual(high.groups, [group]);
   assert.deepEqual(separateModelDrawings(high).physical, bar);
-  assert.deepEqual(Detail.apply(high, { detail: "low", drawings: [] }), bar);
+  assert.deepEqual(AutoMovieArchetypeDetail.apply(high, { detail: "low", drawings: [] }), bar);
   const plain = [{ part: "shaft", form: shaft }];
-  assert.deepEqual(Detail.apply(high, { detail: "high", drawings: plain }), { ...bar, drawings: plain });
+  assert.deepEqual(AutoMovieArchetypeDetail.apply(high, { detail: "high", drawings: plain }), { ...bar, drawings: plain });
   const { drawn, after } = assertArchetypeDetail(bar, high, [{ spinLeft: [90] }]);
   assert.deepEqual(drawn, new Set(["shaft"]));
   for (const y of [-0.505, 0.505]) {

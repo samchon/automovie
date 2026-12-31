@@ -4,6 +4,9 @@ import type { IReachSpot } from "./IReachSpot";
 
 /** Where an end would stand if nothing limited it, seen from its ground. */
 export interface IWantedPlace {
+  /** The supporting frame in the world at the comparison time. */
+  readonly ground: IAutoMovieRigidTransform;
+
   /** The end in the ground's frame, before the half turn between two surfaces. */
   readonly tip: IAutoMovieRigidTransform;
 

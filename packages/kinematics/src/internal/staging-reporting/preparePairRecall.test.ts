@@ -6,11 +6,11 @@ import { joinMeasured } from "../clearance-measuring/joinMeasured";
 import type { IPairLaw } from "./IPairLaw";
 import type { ISolidUnit } from "./ISolidUnit";
 import { listedGap } from "./listedGap";
-import { preparePairRecall as prepare } from "./preparePairRecall";
+import * as preparePairRecallModule from "./preparePairRecall";
 
 const resolution: number = 0.001;
-const preparePairRecall = (entries: Parameters<typeof prepare>[0]): ReturnType<typeof prepare> =>
-  prepare(entries, resolution);
+const preparePairRecall = (entries: Parameters<typeof preparePairRecallModule.preparePairRecall>[0]): ReturnType<typeof preparePairRecallModule.preparePairRecall> =>
+  preparePairRecallModule.preparePairRecall(entries, resolution);
 
 const law = (more: Partial<IPairLaw> = {}): IPairLaw => ({
   type: "clear",
@@ -66,7 +66,7 @@ describe("What the last check has read of a pair", (): void => {
     assert.equal(recall(law(), other, extra, whole), null);
     assert.equal(recall(law({ type: "solid" }), one, other, whole), null);
     assert.equal(recall(law({ slack: 0.005 }), one, other, whole), null);
-    assert.equal(prepare([clear], resolution / 2)(law(), one, other, whole), null);
+    assert.equal(preparePairRecallModule.preparePairRecall([clear], resolution / 2)(law(), one, other, whole), null);
     const { proof: _proof, ...unproven } = clear;
     assert.equal(preparePairRecall([unproven])(law(), one, other, whole), null);
     const inside = preparePairRecall([{

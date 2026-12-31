@@ -14,8 +14,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { requireFixture } from "./requireFixture";
-import { AutoMovieArchetypePart as A } from "@automovie/archetypes";
-import { AutoMovieArchetypePanel as P } from "@automovie/archetypes";
+import { AutoMovieArchetypePart } from "@automovie/archetypes";
+import { AutoMovieArchetypePanel } from "@automovie/archetypes";
 
 function bareRoomLayout(
   width: number,
@@ -67,7 +67,7 @@ function bareRoomLayout(
 test("preserves independent swing and passage", () => {
   const compiler = new AutoMovieCompiler();
   const changes = (id: string, root: IAutoMoviePartUse): boolean =>
-    requireFixture(compiler.update(A.model(id, root)));
+    requireFixture(compiler.update(AutoMovieArchetypePart.model(id, root)));
 
   try {
     // 1. Bare wall opening compiles through the public environment SDK at the shared partition plane.
@@ -90,24 +90,24 @@ test("preserves independent swing and passage", () => {
     assert.equal(compiledLayout.placements.filter(({ path }) => path.at(-1) === "portal").length, 0);
 
     // 2. Frameless double-swing, guided single pivot with return spring and sliding leaf register distinctly.
-    const saloon = P.doubleSwing({
+    const saloon = AutoMovieArchetypePanel.doubleSwing({
       openingWidth: 1.2,
       leafHeight: 1.2,
       bottomGap: 0.5,
       swing: 90,
       spring: { stiffness: 12, damping: 3 },
     });
-    const saloonModel: IAutoMoviePartModel = A.model(
+    const saloonModel: IAutoMoviePartModel = AutoMovieArchetypePart.model(
       "saloon-opening",
-      A.use(saloon),
+      AutoMovieArchetypePart.use(saloon),
     );
     requireFixture(compiler.add(saloonModel));
-    assert.equal(changes("saloon-opening", A.use(saloon)), false);
+    assert.equal(changes("saloon-opening", AutoMovieArchetypePart.use(saloon)), false);
 
     for (const next of [
       () =>
-        A.use(
-          P.doubleSwing({
+        AutoMovieArchetypePart.use(
+          AutoMovieArchetypePanel.doubleSwing({
             openingWidth: 1.2,
             leafHeight: 1.2,
             bottomGap: 0.5,
@@ -116,8 +116,8 @@ test("preserves independent swing and passage", () => {
           }),
         ),
       () =>
-        A.use(
-          P.doubleSwing({
+        AutoMovieArchetypePart.use(
+          AutoMovieArchetypePanel.doubleSwing({
             openingWidth: 1.2,
             leafHeight: 1.2,
             bottomGap: 0.5,
@@ -125,8 +125,8 @@ test("preserves independent swing and passage", () => {
           }),
         ),
       () =>
-        A.use(
-          P.pivot({
+        AutoMovieArchetypePart.use(
+          AutoMovieArchetypePanel.pivot({
             openingWidth: 0.9,
             openingHeight: 2.1,
             guideGap: 0.001,
@@ -134,8 +134,8 @@ test("preserves independent swing and passage", () => {
           }),
         ),
       () =>
-        A.use(
-          P.pivot({
+        AutoMovieArchetypePart.use(
+          AutoMovieArchetypePanel.pivot({
             openingWidth: 0.9,
             openingHeight: 2.1,
             hingeSide: "right",
@@ -143,14 +143,14 @@ test("preserves independent swing and passage", () => {
           }),
         ),
       () =>
-        A.use(P.slide({ openingWidth: 1.0, openingHeight: 2.1, travel: 1.0 })),
+        AutoMovieArchetypePart.use(AutoMovieArchetypePanel.slide({ openingWidth: 1.0, openingHeight: 2.1, travel: 1.0 })),
     ]) {
       assert.equal(changes("saloon-opening", next()), true);
       assert.equal(changes("saloon-opening", next()), false);
     }
 
     // 3. Place the frameless two-leaf opening into two reused room spaces with explicit cut profile and controls.
-    assert.equal(changes(saloonModel.id, A.use(saloon)), true);
+    assert.equal(changes(saloonModel.id, AutoMovieArchetypePart.use(saloon)), true);
     const openingRef: IAutoMovieCompilerReference<"part-model"> = {
       type: "reference",
       target: "part-model",
@@ -158,9 +158,9 @@ test("preserves independent swing and passage", () => {
     };
     const opening: IAutoMoviePartOpening = {
       path: ["hallway", "ground", "portal"],
-      use: A.use(openingRef),
+      use: AutoMovieArchetypePart.use(openingRef),
       mount: "mount",
-      cut: P.cutProfile(1.2, 2.1),
+      cut: AutoMovieArchetypePanel.cutProfile(1.2, 2.1),
       passage: "passage",
       controls: ["leftSwing", "rightSwing"],
     };
@@ -236,7 +236,7 @@ test("evaluates opposite-signed saloon leaf swing, changing clear passage polygo
   const compiler = new AutoMovieCompiler();
   try {
     const layout: IAutoMovieEnvironmentDeclaration = bareRoomLayout(1.2, 2.1);
-    const saloon = P.doubleSwing({
+    const saloon = AutoMovieArchetypePanel.doubleSwing({
       openingWidth: 1.2,
       leafHeight: 1.2,
       bottomGap: 0.5,
@@ -246,9 +246,9 @@ test("evaluates opposite-signed saloon leaf swing, changing clear passage polygo
       swing: 90,
       spring: { stiffness: 12, damping: 3 },
     });
-    const saloonModel: IAutoMoviePartModel = A.model(
+    const saloonModel: IAutoMoviePartModel = AutoMovieArchetypePart.model(
       "saloon-opening",
-      A.use(saloon),
+      AutoMovieArchetypePart.use(saloon),
     );
     const replaced = compiler.parts.replace([saloonModel]);
     assert.equal(
@@ -264,9 +264,9 @@ test("evaluates opposite-signed saloon leaf swing, changing clear passage polygo
     };
     const opening: IAutoMoviePartOpening = {
       path: ["hallway", "ground", "portal"],
-      use: A.use(openingRef),
+      use: AutoMovieArchetypePart.use(openingRef),
       mount: "mount",
-      cut: P.cutProfile(1.2, 2.1),
+      cut: AutoMovieArchetypePanel.cutProfile(1.2, 2.1),
       passage: "passage",
       controls: ["leftSwing", "rightSwing"],
     };

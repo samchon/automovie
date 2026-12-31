@@ -5,13 +5,13 @@ import { test } from "vitest";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeJumpRopeHandle as JumpRopeHandle } from "./AutoMovieArchetypeJumpRopeHandle";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeJumpRopeHandle } from "./AutoMovieArchetypeJumpRopeHandle";
 
 test("The cord mount accepts a fixed child beyond the freely held barrel", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = JumpRopeHandle.part({
+    const part = AutoMovieArchetypeJumpRopeHandle.part({
       length: 0.18, diameter: 0.028,
       massKg: 0.075,
       color: "#125368",
@@ -33,14 +33,14 @@ test("The cord mount accepts a fixed child beyond the freely held barrel", () =>
     readPart(part, (reader) => {
       reader.stands("cordMount", [0, 0, 0.09]);
     });
-    const joined = A.assemble({
+    const joined = AutoMovieArchetypePart.assemble({
       base: "handle",
       uses: {
-        handle: A.use(part),
-        end: A.use(JumpRopeHandle.part({ length: 0.06, diameter: 0.01, massKg: 0.02 })),
+        handle: AutoMovieArchetypePart.use(part),
+        end: AutoMovieArchetypePart.use(AutoMovieArchetypeJumpRopeHandle.part({ length: 0.06, diameter: 0.01, massKg: 0.02 })),
       },
-      joins: { cord: A.fixed(A.ref("handle", "cordMount"), A.ref("end", "base")) },
-      ports: { end: A.ref("end", "grip") },
+      joins: { cord: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("handle", "cordMount"), AutoMovieArchetypePart.ref("end", "base")) },
+      ports: { end: AutoMovieArchetypePart.ref("end", "grip") },
     });
     readPart(joined, (reader) => {
       reader.stands("end", [0, 0, 0.09]);

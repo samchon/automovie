@@ -92,7 +92,7 @@ export function measureCameraNearClip(
     );
 
   // 1. Keep meshes whose world box can reach in front of the near plane in view.
-  const chosen: ISelectedCameraMeshes | undefined = selectCameraMeshes(
+  const chosen: ISelectedCameraMeshes | "undecided" | undefined = selectCameraMeshes(
     meshes,
     triangleBudget,
     (box: Box3): boolean => !excluded(box),
@@ -102,6 +102,12 @@ export function measureCameraNearClip(
       "near-clip", "over-budget", "$input.triangleBudget", triangleBudget,
       `Near-clip check needs more than ${triangleBudget} triangles.`,
       "Increase the triangle budget for the near-clip measurement.",
+    );
+  if (chosen === "undecided")
+    return refuseCameraMeasurement(
+      "near-clip", "unmeasured", "$input.meshes", null,
+      "The rounding of the shader leaves the drawn place of a skin undecided, because joints nearly cancel at a vertex, the skin is far from the origin of the world, or its material draws below highp.",
+      "Turn joints that share a vertex less than a whole turn apart, place the scene nearer to the origin, and leave the precision of the material at highp.",
     );
   const { selected, triangles }: ISelectedCameraMeshes = chosen;
 

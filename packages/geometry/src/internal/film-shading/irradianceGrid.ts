@@ -20,7 +20,7 @@ export function irradianceGrid(
   const min: IAutoMovieFilmShading.IProbes["min"] = { x: lower.x, y: lower.y, z: lower.z };
   const max: IAutoMovieFilmShading.IProbes["max"] = { x: upper.x, y: upper.y, z: upper.z };
   let spacing: number = probes.spacing;
-  if (!(spacing > 0 && spacing < Infinity))
+  if (spacing <= 0)
     throw new RangeError("irradiance grid spacing must be positive");
   if (maxPositions !== Infinity &&
       (!Number.isSafeInteger(maxPositions) || maxPositions < 1))
@@ -28,7 +28,7 @@ export function irradianceGrid(
   for (const axis of ["x", "y", "z"] as const) {
     const low: number = min[axis];
     const high: number = max[axis];
-    if (!(low <= high && low > -Infinity && high < Infinity))
+    if (low > high)
       throw new RangeError(
         `irradiance grid bounds on ${axis} must have min <= max`,
       );
@@ -43,20 +43,16 @@ export function irradianceGrid(
       throw new RangeError("irradiance grid count is not a safe integer");
     return axisCount;
   }
-  let counts: IAutoMovieIrradianceVolume["counts"];
-  let total: number;
-  for (;;) {
-    counts = {
+  function countAxes(): IAutoMovieIrradianceVolume["counts"] {
+    return {
       x: count(min.x, max.x),
       y: count(min.y, max.y),
       z: count(min.z, max.z),
     };
-    total = counts.x * counts.y * counts.z;
-    if (total <= maxPositions) {
-      if (!Number.isSafeInteger(total))
-        throw new RangeError("irradiance grid probe count is not a safe integer");
-      break;
-    }
+  }
+  let counts: IAutoMovieIrradianceVolume["counts"] = countAxes();
+  let total: number = counts.x * counts.y * counts.z;
+  while (total > maxPositions) {
     if (spacing === Number.MAX_VALUE)
       throw new RangeError("irradiance grid cannot fit at any representable pitch");
     // An infinite volume ratio gives no usable cube root. Each axis must
@@ -73,7 +69,11 @@ export function irradianceGrid(
     spacing = wider <= spacing
       ? adjacentFloat64(spacing, true)
       : Math.min(wider, Number.MAX_VALUE);
+    counts = countAxes();
+    total = counts.x * counts.y * counts.z;
   }
+  if (!Number.isSafeInteger(total))
+    throw new RangeError("irradiance grid probe count is not a safe integer");
   // A JavaScript array length has only 32 unsigned bits.
   if (total > 0xffff_ffff)
     throw new RangeError("irradiance grid exceeds the position array length");

@@ -242,12 +242,22 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
         bodies: fresh.value, places, near, pairs: mixed.map((i) => pairs[i]!),
       }));
       assert.equal(views, 0);
-      // Independent one-shot readers must be visible to both counters.
+      // A one-shot reader never packs a mesh rejected by the link balls.
       nodes = 0;
       for (const result of repeated.value) {
         const cold = AutoMoviePhysicsClearanceReading.read({
           bodies: snapshot, places, near, pairs: [pairs[index]!],
         });
+        assert.ok(cold.success);
+        assert.deepEqual(result, cold.value[0]);
+      }
+      assert.equal(views, x === 3 ? count : 0);
+      assert.equal(nodes, count * cost);
+      // Explicit preparation packs even the distant pair, exactly once
+      // per reader. Its later search still costs nothing on rejection.
+      views = nodes = 0;
+      for (const result of repeated.value) {
+        const cold = AutoMoviePhysicsClearance.prepare({ bodies: snapshot, pairs: [pairs[index]!] })(places, near);
         assert.ok(cold.success);
         assert.deepEqual(result, cold.value[0]);
       }
@@ -504,6 +514,36 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
     assert.equal(exact.value[0]!.exact, true);
     assert.ok(Math.abs(exact.value[0]!.distance - 0.4) < 1e-9);
     assert.deepEqual(reader.readPair("apart", 0, 1, 0.05, places, 0.5), exact.value[0]);
+  });
+
+  test("two mesh faces sharing both endpoints select the nearer projection in either order", () => {
+    const sheet = (...heights: number[]): IAutoMovieRigSolidMesh => ({
+      ...boxShell(1, 1, 1), closed: false,
+      positions: Float64Array.from(heights.flatMap((y) => [-1, y, -1, 1, y, -1, 0, y, 1])),
+      indices: Uint32Array.from({ length: 3 * heights.length }, (_, i) => i),
+    });
+    const step = 2 ** -55;
+    const pairs = [{ type: "apart", a: 0, b: 1, gap: 0 }, { type: "apart", a: 1, b: 0, gap: 0 }] as const;
+    const places = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1);
+    for (const heights of [[-step, -2 * step], [-2 * step, -step]]) {
+      const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+        links: [sheet(0), sheet(...heights)].map((solid) => ({ parent: -1, line: null, solids: [solid] })),
+      });
+      assert.ok(prepared.success);
+      const props = { bodies: prepared.value, pairs };
+      const read = AutoMoviePhysicsClearance.prepare(props);
+      // Both gaps round up to 1. The strict cutoff must admit both,
+      // and only the residual distinguishes the nearer sheet.
+      const reference = AutoMoviePhysicsClearanceReading.read({ ...props, places });
+      assert.ok(reference.success);
+      assert.deepEqual(read(places, 1), reference);
+      for (const [i, hit] of reference.value.entries()) {
+        assert.ok(hit.exact);
+        assert.deepEqual([hit.near, hit.distance, hit.far], [1 - 4 * step, 1, 1]);
+        assert.deepEqual(hit.residual, { near: -2 * step, far: -2 * step });
+        assert.equal(hit.normal.y, i === 0 ? 1 : -1);
+      }
+    }
   });
 
   test("readClearances and prepareClearanceReader never leak prior-pair ball witnesses across inside/concentric pruned pairs", (): void => {

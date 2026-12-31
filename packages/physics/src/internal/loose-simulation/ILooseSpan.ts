@@ -25,6 +25,9 @@ export interface ILooseSpan {
    */
   readonly arrange: (couplings: readonly ILooseCoupling[]) => ILooseSystem;
 
+  /** End the live numeric solves of this span. */
+  readonly release?: () => void;
+
   /** Every point and piece of a cord with every solid that it may meet. */
   readonly pairs: readonly ILoosePair[];
 

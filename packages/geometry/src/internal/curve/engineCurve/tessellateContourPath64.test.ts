@@ -4,9 +4,35 @@ import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieTessellateContourPath64 } from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { contourStripOracle } from "../../test/engine/contourStripOracle";
 import { tessellateContourPath64 } from "./tessellateContourPath64";
 
 describe("tessellateContourPath64", () => {
+  test("joins rings of different counts in each order of steps, from any pair of first points", (): void => {
+    const lower: contourStripOracle.V[] = contourStripOracle.polygon(4, 0, 1000, 0.02);
+    const upper: contourStripOracle.V[] = contourStripOracle.polygon(3, 700, 600, 0, 200);
+    const points: contourStripOracle.V[] = [...lower, ...upper];
+    for (const steps of ["PQPQPQP", "PPQPQPQ"])
+      for (const [startP, startQ] of [[0, 0], [1, 2], [3, 1]] as const) {
+        const { mesh, pairs } = tessellateContourPath64({
+          topologyDomain: "unequal",
+          polygons: [
+            { id: "lower", stationMm: 0, pointsMm: lower },
+            { id: "upper", stationMm: 700, pointsMm: upper },
+          ],
+          pairs: [{ id: "strip", pId: "lower", qId: "upper", startP, startQ, steps, objectiveAreaMm2: 0 }],
+        });
+        // The oracle walks the lower ring forwards, so it reads each face the other way round.
+        const indices: ArrayLike<number> = mesh.indices!;
+        const faces: contourStripOracle.Triangle[] = Array.from({ length: indices.length / 3 }, (_: unknown, face: number): contourStripOracle.Triangle =>
+          [2, 1, 0].map((k: number): contourStripOracle.V => points[indices[3 * face + k]!]!) as contourStripOracle.Triangle);
+        const [report] = pairs;
+        assert.deepEqual([faces.length, report!.triangles, report!.omittedTriangles], [7, 7, 0]);
+        assert.ok(contourStripOracle.admits(lower, upper, faces), `${steps} from ${startP}, ${startQ}`);
+        assert.ok(Math.abs(report!.areaMm2 / contourStripOracle.area(faces) - 1) < 1e-12, `${report!.areaMm2}`);
+      }
+  });
+
   test("triangulates closed contour paths in authored order and refuses malformed panels", (): void => {
     function contourStrip(
       widthMm: number,

@@ -14,7 +14,7 @@ import type { ILegRead } from "../internal/leg-solving/ILegRead";
 import type { IPasses } from "../internal/leg-solving/IPasses";
 import type { ITimed } from "../internal/leg-solving/ITimed";
 import { adoptState } from "../internal/staging-opening/adoptState";
-import { declareRigs as theDeclareRigs } from "../internal/staging-opening/declareRigs";
+import * as declareRigsModule from "../internal/staging-opening/declareRigs";
 import { goingOn } from "../internal/staging-opening/goingOn";
 import { readDeclaration } from "../internal/staging-opening/readDeclaration";
 import { silenceReading } from "../internal/staging-opening/silenceReading";
@@ -98,7 +98,7 @@ export namespace AutoMovieKinematicsStagingOpening {
   export function declareRigs(
     timed: Pick<ITimed, "staging" | "rigs">,
   ): IAutoMovieResolvedStaging {
-    return theDeclareRigs(timed);
+    return declareRigsModule.declareRigs(timed);
   }
 
   /**

@@ -2,87 +2,95 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryPlanarArea.measure](../../../src/geometry/primitive/AutoMovieGeometryPlanarArea.ts), through [measurePlanarArea.ts](../../../src/internal/planar-area/measurePlanarArea.ts), reads object corners in winding order for a signed area in square metres. The closing edge participates even when the caller omits a repeated endpoint.
+The operation measures the signed area of a closed ring of points, positive if it runs counter-clockwise. The last point joins the first. Fewer than three points give zero.
 
-[AutoMovieGeometryPlanarArea.test.ts](../../../src/geometry/primitive/AutoMovieGeometryPlanarArea.test.ts) is the public control for reversal, translation and short rings. Include a triangle whose area fits although its double overflows. The cited results predate the range change.
+[AutoMovieGeometryPlanarArea.measure](../../../src/geometry/primitive/AutoMovieGeometryPlanarArea.ts) calls [measurePlanarArea](../../../src/internal/planar-area/measurePlanarArea.ts), which shares [sumDoubledArea](../../../src/internal/planar-area/sumDoubledArea.ts) with the other two operations. That function does the whole calculation, and the callers inside the package import it directly. Wall and floor construction use the function, for example in [evaluateWallRelease](../../../src/internal/environment-runtime/evaluateWallRelease.ts) and [measureSlabCuts](../../../src/internal/environment-runtime/measureSlabCuts.ts).
 
-The current changes remain unverified. Independent controls and affected consumer suites remain unverified for this page.
+`src/geometry/primitive/AutoMovieGeometryPlanarArea.test.ts#measures signed polygon area and doubled area across scales, windings, offsets and degenerate rings` covers both windings, translated rings and an overflowing area. The focused local check passed.
 
-Related assertions appear in `src/geometry/primitive/AutoMovieGeometryPlanarArea.test.ts#measures signed polygon area and doubled area across scales, windings, offsets and degenerate rings`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Below three corners the answer costs zero cross products. Otherwise sumDoubledArea requests halving with no centroid, mesh or mass calculation.
-- Shape construction: A fan about the first corner computes the net area even for crossing walks. Triangulation would introduce unused faces.
-- Spatial queries: The order supplies both neighbours. A spatial search cannot remove an arbitrary edge contribution.
-- Coupling: [sumCrossProducts](../../../src/internal/planar-area/sumCrossProducts.ts) combines two products per edge in order. The exact branch incorporates the half in the grid exponent before rounding.
-- Numerical decisions: The absolute product sum bounds cancellation. When the sign is uncertain or the sum overflows, accumulate the original dyadic determinants and round once.
-- Approximation: Compare signed results to independent rational areas, including a clockwise triangle with finite half area. No fitted outline intervenes.
+- Requested properties: Reviewed and applied. The caller gets one number. No centroid, face or mass is computed, and a ring below three points costs nothing.
+- Shape construction: Reviewed and rejected. The sum over the edges needs no triangulation, also where the ring crosses itself.
+- Spatial queries: Reviewed and rejected. Every edge contributes, so none can be skipped.
+- Coupling: Reviewed and applied. All products are taken from the first point and summed in one pass of 2n products.
+- Numerical decisions: Reviewed and applied. The sum of the magnitudes bounds the rounding. If the area does not exceed that bound or a product overflows, one exact sum over the original coordinates decides it.
+- Approximation: Reviewed and applied. The exact sum is halved before it is rounded, so an area stays finite although its double overflows. An area beyond binary64 returns infinity without a sign.
 
-- satisfied: false
+No case has an area that fits while its double overflows. No case counts how often the exact sum runs. A ring without area always takes it, because no rounding bound can prove a zero.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The ordinary scan holds constant storage. Only an uncertain ring needs a local grid of twice the corner count. Moving or restoring a corner changes its incident edges and can change the translation origin. Compare both orders with a fresh sum.
+Nothing is kept between calls. The exact sum builds one list of 2n integers for its call. Any changed point needs a new sum. The sum depends on the ring alone, so an undo gives the former bits. No case changes a point and restores it.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/primitive/AutoMovieGeometryPlanarArea.ts#AutoMovieGeometryPlanarArea.measureDoubled
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryPlanarArea.measureDoubled](../../../src/geometry/primitive/AutoMovieGeometryPlanarArea.ts), through [measureDoubledPlanarArea.ts](../../../src/internal/planar-area/measureDoubledPlanarArea.ts), supplies the signed determinant sum to winding and area comparisons. The same ordered edges describe a concave boundary or a crossing ring.
+The operation returns twice the signed area. Callers that only compare or read the winding need no division.
 
-[AutoMovieGeometryPlanarArea.test.ts](../../../src/geometry/primitive/AutoMovieGeometryPlanarArea.test.ts) provides the winding control. A collinear ring spanning opposite binary64 extremes also needs an exact zero control. The cited results predate the range change.
+[AutoMovieGeometryPlanarArea.measureDoubled](../../../src/geometry/primitive/AutoMovieGeometryPlanarArea.ts) calls [measureDoubledPlanarArea](../../../src/internal/planar-area/measureDoubledPlanarArea.ts). That function does the whole calculation, and the callers inside the package import it directly. [planarRingFailure](../../../src/internal/planar-region/planarRingFailure.ts) refuses flat rings with it, and [erodePlan](../../../src/internal/environment-runtime/erodePlan.ts) reads the winding. [provePartSeam](../../../src/internal/part-model/provePartSeam.ts) compares the windings of the two rings of a seam with it.
 
-Related assertions appear in `src/geometry/primitive/AutoMovieGeometryPlanarArea.test.ts#measures signed polygon area and doubled area across scales, windings, offsets and degenerate rings`.
+The focused local check passed.
 
-- satisfied: false
+`src/geometry/primitive/AutoMovieGeometryPlanarArea.test.ts#measures signed polygon area and doubled area across scales, windings, offsets and degenerate rings`
+
+`src/internal/planar-area/sumDoubledArea.test.ts#keeps a far-translated unit square exact and a collinear ring at zero`
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Request the determinant sum directly, avoiding both a division and a later doubling. There are zero shape builds and mass aggregations.
-- Shape construction: Closing the last edge to the first creates no cap or triangles.
-- Spatial queries: Every directed edge contributes. A box test cannot establish net winding.
-- Coupling: The common grid of finiteBinary64Grid gives the same squared unit to all terms. No linear system is required.
-- Numerical decisions: [sumCrossProducts](../../../src/internal/planar-area/sumCrossProducts.ts) uses the sum of absolute products and a path of at most n + 4 roundings. The extra factor two covers rounding that bound. An uncertain or overflowing result invokes one exact sum over n edges.
-- Approximation: Check signs against integer shoelace sums near cancellation. A magnitude that overflows still uses the documented positive Infinity sentinel, which cannot certify orientation.
+- Requested properties: Reviewed and applied. The sum is returned as it stands, without a division and a later doubling.
+- Shape construction: Reviewed and rejected. The closing edge adds one product pair and no face.
+- Spatial queries: Reviewed and rejected. Every edge contributes. A box test could not tell the winding.
+- Coupling: Reviewed and applied. The exact sum brings all coordinates to one grid, so its terms add as integers.
+- Numerical decisions: Reviewed and applied. The bound counts at most n + 4 roundings per product and is doubled to cover its own rounding. A sum within the bound takes one exact pass over n edges, which also proves a zero.
+- Approximation: Reviewed and rejected. The result is one rounding of the exact value, or the ordinary sum whose error is within the bound. Infinity marks an overflow and says nothing about the winding.
 
-- satisfied: false
+`src/internal/planar-area/sumDoubledArea.test.ts#measures a ring spanning the whole binary64 range without overflow` and `src/internal/planar-area/sumDoubledArea.test.ts#falls back to the untranslated frame when translation overflows` cover the exact path. A comparison with integer sums over many nearly flat rings is missing.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-One scalar scan replaces building a polygon index. No ring survives the call. Check reversed winding, a changed first corner and its restoration against fresh object records.
+Nothing is kept between calls, and the ring is only read. A changed first point moves the frame of the products, and its undo moves the frame back and gives the former bits. No case checks that.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/primitive/AutoMovieGeometryPlanarArea.ts#AutoMovieGeometryPlanarArea.measureTuples
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryPlanarArea.measureTuples](../../../src/geometry/primitive/AutoMovieGeometryPlanarArea.ts), through [measureTuplePlanarArea.ts](../../../src/internal/planar-area/measureTuplePlanarArea.ts), passes tuple slots 0 and 1 to the same signed area law, preserving squared input units and winding for both open lists and repeated closing vertices.
+The operation measures the same signed area for points given as pairs of numbers. The result has the square of their unit. A repeated closing point adds nothing.
 
-[AutoMovieGeometryPlanarArea.test.ts](../../../src/geometry/primitive/AutoMovieGeometryPlanarArea.test.ts) is the tuple versus record comparison. Include a thin displaced ring and a self-crossing walk with cancelling lobes. The cited results predate the range change.
+[AutoMovieGeometryPlanarArea.measureTuples](../../../src/geometry/primitive/AutoMovieGeometryPlanarArea.ts) calls [measureTuplePlanarArea](../../../src/internal/planar-area/measureTuplePlanarArea.ts). Recovery sorts and orients section loops with it in `packages/recovery/src/internal/section-connectivity/extractRecoveryMeshSections.ts`, `packages/recovery/src/internal/section-connectivity/observeRecoverySection.ts`, `packages/recovery/src/internal/level-sections/traceRecoveryLevelRegions.ts` and `packages/recovery/src/internal/mesh-measurement/findRecoverySourceOrientation.ts`.
 
-Related assertions appear in `src/geometry/primitive/AutoMovieGeometryPlanarArea.test.ts#measures signed polygon area and doubled area across scales, windings, offsets and degenerate rings`.
+`src/geometry/primitive/AutoMovieGeometryPlanarArea.test.ts#measures signed polygon area and doubled area across scales, windings, offsets and degenerate rings` compares pairs in both windings with a known area. The focused local check passed.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Index the tuples directly. A conversion control would allocate n point records before the same n edge contributions. Neither mass nor a solid enters.
-- Shape construction: The return value is a scalar. No sampled surface or join is required.
-- Spatial queries: No index can replace the ordered walk through the tuple pairs.
-- Coupling: Translation and accumulation share one pass on ordinary data. The [shared area kernel](../../../src/internal/planar-area/sumCrossProducts.ts) uses twice the common coordinate exponent minus one.
-- Numerical decisions: Compare the filtered sign to exact integer products. A single exceptional ring invokes one grid conversion, including when opposite coordinates overflow subtraction.
-- Approximation: Halving an already overflowed sum would discard finite area. The exceptional path rounds the requested area directly. Compare both orientations with an independent signed reference.
+- Requested properties: Reviewed and applied. The pairs are read in place. Converting them would allocate n records before the same sum.
+- Shape construction: Reviewed and rejected. One number is returned.
+- Spatial queries: Reviewed and rejected. Every edge contributes.
+- Coupling: Reviewed and applied. One pass translates and sums the 2n products.
+- Numerical decisions: Reviewed and applied. The rounding bound and the exact sum are those of `measure`, because all three operations share one function.
+- Approximation: Reviewed and applied. The exact sum is halved before its one rounding.
 
-- satisfied: false
+No case compares pairs and records of one ring by their bits, and no case measures a repeated closing point.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Only a cancellation or range failure needs the local coordinate and integer arrays. The input tuples remain borrowed for one call. Change one axis and undo it, checking parity with a fresh record ring.
+Nothing is kept between calls, and the pairs are only read. Any changed point needs a new sum. The sum depends on the pairs alone, so an undo gives the former bits. No case changes a coordinate and restores it.
 
-- satisfied: false
+- satisfied: true

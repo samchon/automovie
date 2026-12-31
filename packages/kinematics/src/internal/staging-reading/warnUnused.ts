@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBody,
   IAutoMovieResolvedDuration,
@@ -32,7 +32,8 @@ export function warnUnused(
   ];
   const read: ReadonlySet<number> = new Set([
     end,
-    ...bodies.flatMap(({ from, to, layers = [] }): readonly number[] => [
+    ...bodies.flatMap(({ from, to, layers = [], fittings = [] }): readonly number[] => [
+      ...fittings.flatMap((fit) => [fit.from, fit.to]),
       from, to, ...layers.flatMap(({ lays }) => lays.flatMap((
         { begin, end: last },
       ) => [begin, last])),
@@ -58,14 +59,14 @@ export function warnUnused(
       node.at === undefined &&
       read.has(moment) === false
     )
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         warning: true, kind: "missing", segments, value: node.id, expected: "A bound, a second or a reader",
         reason: `Nothing fixes "${node.id}" and nothing happens at it.`, fix: "State its bounds, or remove it.",
       });
     if (node.type === "manner")
       node.values?.forEach(({ name }, index: number): void => {
         if (usedValues.has(`${segments.join(".")} ${name}`) === false)
-          Reading.addFinding(report, {
+          AutoMovieGeometryRigReadingOperations.addFinding(report, {
             warning: true, kind: "unsupported", segments: [...segments, "values", index], value: name, expected: "A value that a table reads",
             reason: `No number of a statement reads "${name}".`, fix: "Read it in a table, or remove it.",
           });

@@ -91,6 +91,7 @@ export function testRecord(
         continue;
       }
 
+      request.store.activeTrial?.debit("dependencies");
       const at: IPlace = layOver(request, step.place, edge.inner);
       if (edge.type === "input") step.changed = !inputHolds(at.forest, edge, request);
       else {

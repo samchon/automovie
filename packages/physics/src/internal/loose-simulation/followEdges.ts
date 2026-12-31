@@ -1,4 +1,4 @@
-import type { AutoMovieVector3Tuple as Place } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { FRAME } from "../influence/FRAME";
@@ -48,7 +48,7 @@ export function followEdges(
   );
   for (const edge of edges) {
     const { statement, during } = edge;
-    const [from, to]: readonly (readonly [Place, Place])[] = [
+    const [from, to]: readonly (readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple])[] = [
       placeEdge(edge, begin),
       placeEdge(edge, end),
     ];
@@ -80,7 +80,7 @@ export function followEdges(
       function restIn(
         cell: number,
         all: Float64Array,
-        line: readonly [Place, Place],
+        line: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple],
       ): readonly number[] | null {
         const corners: readonly number[] = [
           ...cells.subarray(3 * cell, 3 * cell + 3),
@@ -138,7 +138,7 @@ export function followEdges(
       const edge = edges.find((own) => own.statement === statement);
       if (!change || !edge) return entry;
       const { first, count, mesh: { cells } } = after[matter];
-      const [now, line]: readonly [Float64Array, readonly [Place, Place]] = [
+      const [now, line]: readonly [Float64Array, readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple]] = [
         all.subarray(3 * first, 3 * (first + count)),
         placeEdge(edge, end),
       ];
@@ -175,7 +175,7 @@ interface IFollowed {
 function placeEdge(
   { from, to, move }: AutoMoviePhysicsLooseSimulation.IEdge,
   second: number,
-): readonly [Place, Place] {
+): readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple] {
   const frame: Float64Array = new Float64Array(FRAME);
   readMoveFrame(move, second, frame, 0);
   return [readPoint(frame, 0, from), readPoint(frame, 0, to)];

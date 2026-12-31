@@ -1,10 +1,10 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import { difference as less } from "../authored-measures/difference";
-import { scaled as times } from "../authored-measures/scaled";
-import { sum as plus } from "../authored-measures/sum";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
@@ -55,11 +55,11 @@ export function declareClinicalMedicalPart(
     if (value !== undefined) bindings[key] = value;
   }
   const base = assembly.uses[assembly.base]!;
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     ...assembly,
     uses: {
       ...assembly.uses,
-      [assembly.base]: A.use(base.part, {
+      [assembly.base]: AutoMovieArchetypePart.use(base.part, {
         ...base,
         draw: clinicalDraw(params),
         bindings,
@@ -106,29 +106,29 @@ function declareStethoscopePart(
     earDiameter,
   } = size;
 
-  const tubeR: Measure = times(0.5, tubeDiameter);
-  const chestR: Measure = times(0.5, chestDiameter);
-  const discR: Measure = times(build.chest.diaphragm, chestR);
+  const tubeR: Measure = scaled(0.5, tubeDiameter);
+  const chestR: Measure = scaled(0.5, chestDiameter);
+  const discR: Measure = scaled(build.chest.diaphragm, chestR);
   const { heights } = build.chest;
-  const discH: Measure = times(heights.disc, chestThickness);
-  const over = (share: number): Measure => less(times(share, chestThickness), discH);
-  const neckR: Measure = times(build.chest.neck, chestR);
-  const neckY: Measure = times(0.5, plus(
-    times(heights.waist[0], chestThickness),
-    times(heights.waist[1], chestThickness),
+  const discH: Measure = scaled(heights.disc, chestThickness);
+  const over = (share: number): Measure => difference(scaled(share, chestThickness), discH);
+  const neckR: Measure = scaled(build.chest.neck, chestR);
+  const neckY: Measure = scaled(0.5, sum(
+    scaled(heights.waist[0], chestThickness),
+    scaled(heights.waist[1], chestThickness),
   ));
-  const stemEndZ: Measure = less(stemLength, chestDiameter);
-  const yokeArmX: Measure = times(build.yoke.arms, tubeDiameter);
-  const elbowX: Measure = times(build.bow.out, earSpread);
-  const elbowZ: Measure = times(-1, times(build.bow.back, armLength));
-  const earX: Measure = times(0.5, earSpread);
-  const earY: Measure = times(0.5, earDiameter);
-  const earZ: Measure = times(-1, armLength);
-  const springX: Measure = times(0.5, plus(yokeArmX, elbowX));
-  const springZ: Measure = times(0.5, elbowZ);
+  const stemEndZ: Measure = difference(stemLength, chestDiameter);
+  const yokeArmX: Measure = scaled(build.yoke.arms, tubeDiameter);
+  const elbowX: Measure = scaled(build.bow.out, earSpread);
+  const elbowZ: Measure = scaled(-1, scaled(build.bow.back, armLength));
+  const earX: Measure = scaled(0.5, earSpread);
+  const earY: Measure = scaled(0.5, earDiameter);
+  const earZ: Measure = scaled(-1, armLength);
+  const springX: Measure = scaled(0.5, sum(yokeArmX, elbowX));
+  const springZ: Measure = scaled(0.5, elbowZ);
   const drape: IObjectPart.ISite = {
     holds: { turnX: { type: "open" } },
-    surface: { type: "span", length: times(build.drape, stemLength), radius: tubeR },
+    surface: { type: "span", length: scaled(build.drape, stemLength), radius: tubeR },
     matter: "rubber",
   };
 
@@ -136,10 +136,10 @@ function declareStethoscopePart(
     diaphragm: rodPiece(discR, discH, {
       matter: "plastic",
       color: colors.diaphragm,
-      at: [0, times(0.5, discH), stemLength],
+      at: [0, scaled(0.5, discH), stemLength],
       sites: {
         chestpiece: {
-          at: [0, times(-0.5, discH), 0],
+          at: [0, scaled(-0.5, discH), 0],
           turn: OBJECT_TURNS.Y_TO_NEG_Y,
           surface: { type: "round", radius: discR },
           matter: "plastic",
@@ -157,8 +157,8 @@ function declareStethoscopePart(
           { y: over(heights.waist[1]), outer: neckR },
           {
             y: over(heights.bell),
-            outer: times(build.chest.bell, chestR),
-            inner: times(build.chest.cup, chestR),
+            outer: scaled(build.chest.bell, chestR),
+            inner: scaled(build.chest.cup, chestR),
           },
         ],
       },
@@ -167,7 +167,7 @@ function declareStethoscopePart(
       at: [0, discH, stemLength],
       sites: {
         chestGrip: {
-          at: [0, less(neckY, discH), 0],
+          at: [0, difference(neckY, discH), 0],
           holds: { turnY: { type: "open" } },
           surface: { type: "round", radius: neckR },
           matter: "steel",
@@ -175,9 +175,9 @@ function declareStethoscopePart(
       },
     },
     chestStem: rodBetween(
-      times(build.chestStem, tubeR),
+      scaled(build.chestStem, tubeR),
       [0, tubeR, stemEndZ],
-      [0, neckY, less(stemLength, times(build.chest.stem, chestDiameter))],
+      [0, neckY, difference(stemLength, scaled(build.chest.stem, chestDiameter))],
       { matter: "steel", color: colors.metal },
     ),
     stem:
@@ -201,22 +201,22 @@ function declareStethoscopePart(
               neckDrape: {
                 ...drape,
                 turn: OBJECT_TURNS.X_TO_POS_Z,
-                at: [0, tubeR, times(0.5, stemEndZ)],
+                at: [0, tubeR, scaled(0.5, stemEndZ)],
               },
             },
           }
         : rodPiece(tubeR, stemEndZ, {
             matter: "rubber",
             color: colors.tube,
-            at: [0, tubeR, times(0.5, stemEndZ)],
+            at: [0, tubeR, scaled(0.5, stemEndZ)],
             turn: OBJECT_TURNS.Y_TO_POS_Z,
             sites: { neckDrape: { ...drape, turn: OBJECT_TURNS.UPRIGHT_FACING_NEG_Z } },
           }),
     yoke: {
       shape: bevelledBlock(
         "yoke",
-        { x: times(build.yoke.width, tubeDiameter), y: tubeDiameter, z: times(build.yoke.length, tubeDiameter) },
-        times(build.yoke.bevel, tubeDiameter),
+        { x: scaled(build.yoke.width, tubeDiameter), y: tubeDiameter, z: scaled(build.yoke.length, tubeDiameter) },
+        scaled(build.yoke.bevel, tubeDiameter),
         colors.tube,
       ).shape,
       matter: "rubber",
@@ -229,20 +229,20 @@ function declareStethoscopePart(
     }),
     rightArm: rodBetween(
       tubeR,
-      [times(-1, yokeArmX), tubeR, 0],
-      [times(-1, elbowX), tubeR, elbowZ],
+      [scaled(-1, yokeArmX), tubeR, 0],
+      [scaled(-1, elbowX), tubeR, elbowZ],
       { matter: "rubber", color: colors.tube },
     ),
     leftEarTube: rodBetween(
-      times(build.earTube, tubeR),
+      scaled(build.earTube, tubeR),
       [elbowX, tubeR, elbowZ],
       [earX, earY, earZ],
       { matter: "steel", color: colors.metal },
     ),
     rightEarTube: rodBetween(
-      times(build.earTube, tubeR),
-      [times(-1, elbowX), tubeR, elbowZ],
-      [times(-1, earX), earY, earZ],
+      scaled(build.earTube, tubeR),
+      [scaled(-1, elbowX), tubeR, elbowZ],
+      [scaled(-1, earX), earY, earZ],
       { matter: "steel", color: colors.metal },
     ),
     leftEarpiece: ballPiece(earY, {
@@ -253,9 +253,9 @@ function declareStethoscopePart(
     rightEarpiece: ballPiece(earY, {
       matter: "rubber",
       color: colors.tips,
-      at: [times(-1, earX), earY, earZ],
+      at: [scaled(-1, earX), earY, earZ],
     }),
-    headSpring: rodPiece(times(build.spring, tubeR), times(2, springX), {
+    headSpring: rodPiece(scaled(build.spring, tubeR), scaled(2, springX), {
       matter: "steel",
       color: colors.metal,
       at: [0, tubeR, springZ],
@@ -275,13 +275,13 @@ function declareStethoscopePart(
     rig: { symmetries: sidesAlike([["leftEarpiece", "rightEarpiece"]]) },
     sites: {
       leftEarpiece: {
-        at: [earX, earY, less(earZ, earY)],
+        at: [earX, earY, difference(earZ, earY)],
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
         surface: { type: "point" },
         matter: "rubber",
       },
       rightEarpiece: {
-        at: [times(-1, earX), earY, less(earZ, earY)],
+        at: [scaled(-1, earX), earY, difference(earZ, earY)],
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
         surface: { type: "point" },
         matter: "rubber",
@@ -298,8 +298,8 @@ function declareStethoscopePart(
   // The yoke holds the tube. Its loose end carries the chestpiece.
   const joins = { ...assembly.joins };
   for (const name of carried)
-    joins[`${name}Mount`] = A.fixed(A.ref("stem", name), A.ref(name, "base"));
-  return A.assemble({ ...assembly, joins });
+    joins[`${name}Mount`] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("stem", name), AutoMovieArchetypePart.ref(name, "base"));
+  return AutoMovieArchetypePart.assemble({ ...assembly, joins });
 }
 
 function declareSyringePart(
@@ -318,23 +318,23 @@ function declareSyringePart(
     stroke,
   } = size;
 
-  const radius: Measure = times(0.5, barrelDiameter);
-  const bore: Measure = less(radius, times(build.wall, barrelDiameter));
-  const front: Measure = times(0.5, barrelLength);
-  const back: Measure = times(-0.5, barrelLength);
-  const plate: Measure = times(build.plate, barrelDiameter);
-  const axisY: Measure = times(0.5, flangeDiameter);
-  const rodLength: Measure = plus(barrelLength, plate);
-  const sealX: Measure = less(front, plate);
-  const rodX: Measure = less(sealX, rodLength);
-  const thumbX: Measure = less(rodX, plate);
+  const radius: Measure = scaled(0.5, barrelDiameter);
+  const bore: Measure = difference(radius, scaled(build.wall, barrelDiameter));
+  const front: Measure = scaled(0.5, barrelLength);
+  const back: Measure = scaled(-0.5, barrelLength);
+  const plate: Measure = scaled(build.plate, barrelDiameter);
+  const axisY: Measure = scaled(0.5, flangeDiameter);
+  const rodLength: Measure = sum(barrelLength, plate);
+  const sealX: Measure = difference(front, plate);
+  const rodX: Measure = difference(sealX, rodLength);
+  const thumbX: Measure = difference(rodX, plate);
   const { shoulder, hub, rod } = build;
-  const shoulderEnd: Measure = plus(front, times(shoulder.length, barrelDiameter));
-  const hubLen: Measure = times(hub.length, barrelDiameter);
-  const hubEnd: Measure = plus(shoulderEnd, hubLen);
-  const restDia: Measure = times(build.rest, flangeDiameter);
+  const shoulderEnd: Measure = sum(front, scaled(shoulder.length, barrelDiameter));
+  const hubLen: Measure = scaled(hub.length, barrelDiameter);
+  const hubEnd: Measure = sum(shoulderEnd, hubLen);
+  const restDia: Measure = scaled(build.rest, flangeDiameter);
   const capSeat: IObjectPart.IPort = {
-    at: [plus(shoulderEnd, times(HUB_SEAT_SHARE, hubLen)), axisY, 0],
+    at: [sum(shoulderEnd, scaled(HUB_SEAT_SHARE, hubLen)), axisY, 0],
     turn: OBJECT_TURNS.Y_TO_POS_X,
   };
 
@@ -350,7 +350,7 @@ function declareSyringePart(
       bore,
       matter: "plastic",
       color: colors.barrel,
-      at: [less(back, times(0.5, plate)), axisY, 0],
+      at: [difference(back, scaled(0.5, plate)), axisY, 0],
       turn: OBJECT_TURNS.Y_TO_POS_X,
     }),
     shoulder: {
@@ -358,8 +358,8 @@ function declareSyringePart(
         type: "tube",
         stations: [
           { y: 0, outer: radius },
-          { y: times(shoulder.rim, barrelDiameter), outer: radius },
-          { y: times(shoulder.length, barrelDiameter), outer: times(shoulder.width, radius) },
+          { y: scaled(shoulder.rim, barrelDiameter), outer: radius },
+          { y: scaled(shoulder.length, barrelDiameter), outer: scaled(shoulder.width, radius) },
         ],
       },
       matter: "plastic",
@@ -367,62 +367,62 @@ function declareSyringePart(
       at: [front, axisY, 0],
       turn: OBJECT_TURNS.Y_TO_POS_X,
     },
-    hub: rodPiece(times(hub.width, radius), hubLen, {
+    hub: rodPiece(scaled(hub.width, radius), hubLen, {
       matter: "plastic",
       color: colors.hub,
-      at: [plus(shoulderEnd, times(0.5, hubLen)), axisY, 0],
+      at: [sum(shoulderEnd, scaled(0.5, hubLen)), axisY, 0],
       turn: OBJECT_TURNS.Y_TO_POS_X,
     }),
-    needle: rodPiece(times(0.5, needleDiameter), needleLength, {
+    needle: rodPiece(scaled(0.5, needleDiameter), needleLength, {
       matter: "steel",
       color: colors.needle,
-      at: [plus(hubEnd, times(0.5, needleLength)), axisY, 0],
+      at: [sum(hubEnd, scaled(0.5, needleLength)), axisY, 0],
       turn: OBJECT_TURNS.Y_TO_POS_X,
     }),
-    seal: rodPiece(less(bore, times(build.clear, bore)), plate, {
+    seal: rodPiece(difference(bore, scaled(build.clear, bore)), plate, {
       matter: "rubber",
       color: colors.seal,
-      at: [plus(sealX, times(0.5, plate)), axisY, 0],
+      at: [sum(sealX, scaled(0.5, plate)), axisY, 0],
       turn: OBJECT_TURNS.Y_TO_POS_X,
       on: "plunger",
     }),
     rod: boxPiece(
-      [rodLength, times(rod.width, barrelDiameter), times(rod.web, barrelDiameter)],
+      [rodLength, scaled(rod.width, barrelDiameter), scaled(rod.web, barrelDiameter)],
       {
         matter: "plastic",
         color: colors.plunger,
-        at: [plus(rodX, times(0.5, rodLength)), axisY, 0],
+        at: [sum(rodX, scaled(0.5, rodLength)), axisY, 0],
         on: "plunger",
       },
     ),
     rodRib: boxPiece(
-      [rodLength, times(rod.web, barrelDiameter), times(rod.width, barrelDiameter)],
+      [rodLength, scaled(rod.web, barrelDiameter), scaled(rod.width, barrelDiameter)],
       {
         matter: "plastic",
         color: colors.plunger,
-        at: [plus(rodX, times(0.5, rodLength)), axisY, 0],
+        at: [sum(rodX, scaled(0.5, rodLength)), axisY, 0],
         on: "plunger",
       },
     ),
-    thumbRest: rodPiece(times(0.5, restDia), plate, {
+    thumbRest: rodPiece(scaled(0.5, restDia), plate, {
       matter: "plastic",
       color: colors.plunger,
-      at: [plus(thumbX, times(0.5, plate)), axisY, 0],
+      at: [sum(thumbX, scaled(0.5, plate)), axisY, 0],
       turn: OBJECT_TURNS.Y_TO_POS_X,
       on: "plunger",
     }),
   };
 
-  const line: Measure = times(build.line, barrelLength);
+  const line: Measure = scaled(build.line, barrelLength);
   build.marks.forEach((share, index) => {
     pieces[`mark${index}`] = rodPiece(
-      plus(radius, times(build.clear, radius)),
+      sum(radius, scaled(build.clear, radius)),
       line,
       {
         bore: radius,
         matter: "plastic",
         color: colors.marks,
-        at: [plus(times(share, barrelLength), times(0.5, line)), axisY, 0],
+        at: [sum(scaled(share, barrelLength), scaled(0.5, line)), axisY, 0],
         turn: OBJECT_TURNS.Y_TO_POS_X,
       },
     );
@@ -445,7 +445,7 @@ function declareSyringePart(
         on: "plunger",
         at: [thumbX, axisY, 0],
         turn: OBJECT_TURNS.Y_TO_NEG_X_ROLL,
-        surface: { type: "round", radius: times(0.5, restDia) },
+        surface: { type: "round", radius: scaled(0.5, restDia) },
         matter: "plastic",
       },
       barrelGrip: {
@@ -456,12 +456,12 @@ function declareSyringePart(
       },
       flange: {
         turn: OBJECT_TURNS.X_TO_POS_Z,
-        at: [less(back, times(0.5, plate)), axisY, 0],
-        surface: { type: "span", length: flangeDiameter, radius: times(0.5, plate) },
+        at: [difference(back, scaled(0.5, plate)), axisY, 0],
+        surface: { type: "span", length: flangeDiameter, radius: scaled(0.5, plate) },
         matter: "plastic",
       },
       needleTip: {
-        at: [plus(hubEnd, needleLength), axisY, 0],
+        at: [sum(hubEnd, needleLength), axisY, 0],
         turn: OBJECT_TURNS.Y_TO_POS_X,
         surface: { type: "point" },
         matter: "steel",
@@ -488,13 +488,13 @@ function declareNeedleCapPart(
   const colors = { ...CLINICAL_COLORS.needleCap, ...params.colors };
   const { barrelDiameter, capLength } = size;
 
-  const barrelR: Measure = times(0.5, barrelDiameter);
-  const radius: Measure = times(build.width, barrelR);
-  const endLen: Measure = times(build.end, barrelDiameter);
-  const wallLen: Measure = less(capLength, endLen);
-  const half: Measure = times(0.5, capLength);
+  const barrelR: Measure = scaled(0.5, barrelDiameter);
+  const radius: Measure = scaled(build.width, barrelR);
+  const endLen: Measure = scaled(build.end, barrelDiameter);
+  const wallLen: Measure = difference(capLength, endLen);
+  const half: Measure = scaled(0.5, capLength);
   const seat: IObjectPart.IPort = {
-    at: [times(-1, half), radius, 0],
+    at: [scaled(-1, half), radius, 0],
     turn: OBJECT_TURNS.Y_TO_POS_X,
   };
 
@@ -503,16 +503,16 @@ function declareNeedleCapPart(
     pieces: dressPieces(
       {
         wall: rodPiece(radius, wallLen, {
-          bore: times(build.bore, barrelR),
+          bore: scaled(build.bore, barrelR),
           matter: "plastic",
           color: colors.cap,
-          at: [plus(times(-1, half), times(0.5, wallLen)), radius, 0],
+          at: [sum(scaled(-1, half), scaled(0.5, wallLen)), radius, 0],
           turn: OBJECT_TURNS.Y_TO_POS_X,
         }),
         end: rodPiece(radius, endLen, {
           matter: "plastic",
           color: colors.cap,
-          at: [less(half, times(0.5, endLen)), radius, 0],
+          at: [difference(half, scaled(0.5, endLen)), radius, 0],
           turn: OBJECT_TURNS.Y_TO_POS_X,
         }),
       },
@@ -544,19 +544,19 @@ function declareThermometerPart(
   const colors = { ...CLINICAL_COLORS.medicalThermometer, ...params.colors };
   const { length, width, thickness, probeLength, probeDiameter, buttonSize, travel } = size;
 
-  const front: Measure = times(0.5, length);
+  const front: Measure = scaled(0.5, length);
   const { window: win, plate, nose, grip, screen } = build;
-  const coverH: Measure = times(build.cover, thickness);
-  const floor: Measure = less(thickness, coverH);
-  const axisY: Measure = times(build.axis, thickness);
-  const keyX: Measure = times(build.key, length);
-  const windowX: Measure = times(win.along, length);
-  const screenLength: Measure = times(screen.fill, times(win.length, length));
-  const screenWidth: Measure = times(screen.fill, times(win.width, width));
-  const screenH: Measure = times(screen.thickness, thickness);
-  const keyH: Measure = plus(coverH, times(0.5, travel));
-  const keyBaseY: Measure = plus(floor, travel);
-  const keyTopY: Measure = plus(keyBaseY, keyH);
+  const coverH: Measure = scaled(build.cover, thickness);
+  const floor: Measure = difference(thickness, coverH);
+  const axisY: Measure = scaled(build.axis, thickness);
+  const keyX: Measure = scaled(build.key, length);
+  const windowX: Measure = scaled(win.along, length);
+  const screenLength: Measure = scaled(screen.fill, scaled(win.length, length));
+  const screenWidth: Measure = scaled(screen.fill, scaled(win.width, width));
+  const screenH: Measure = scaled(screen.thickness, thickness);
+  const keyH: Measure = sum(coverH, scaled(0.5, travel));
+  const keyBaseY: Measure = sum(floor, travel);
+  const keyTopY: Measure = sum(keyBaseY, keyH);
 
   return declareObjectPart({
     kg,
@@ -564,42 +564,42 @@ function declareThermometerPart(
       {
         body: {
           shape: bevelledBlock(
-            "body", { x: length, y: floor, z: width }, times(build.bevel, thickness), colors.case,
+            "body", { x: length, y: floor, z: width }, scaled(build.bevel, thickness), colors.case,
           ).shape,
           matter: "plastic",
           color: colors.case,
-          at: [0, times(0.5, floor), 0],
+          at: [0, scaled(0.5, floor), 0],
         },
         cover: {
           shape: {
             type: "extrusion",
             depth: coverH,
             outer: roundedOutline<string>(
-              times(plate.length, length),
-              times(plate.width, width),
-              times(plate.corner, width),
+              scaled(plate.length, length),
+              scaled(plate.width, width),
+              scaled(plate.corner, width),
             ),
             holes: [
               roundedOutline<string>(
-                times(win.length, length),
-                times(win.width, width),
-                times(win.corner, width),
+                scaled(win.length, length),
+                scaled(win.width, width),
+                scaled(win.corner, width),
                 { x: windowX, y: 0 },
               ),
-              circleOutline<string>(times(build.keyhole, times(0.5, buttonSize)), { x: keyX, y: 0 }),
+              circleOutline<string>(scaled(build.keyhole, scaled(0.5, buttonSize)), { x: keyX, y: 0 }),
             ],
           },
           matter: "plastic",
           color: colors.cover,
-          at: [0, plus(floor, times(0.5, coverH)), 0],
+          at: [0, sum(floor, scaled(0.5, coverH)), 0],
           turn: tilted("x", 90),
         },
         nose: {
           shape: {
             type: "tube",
             stations: [
-              { y: 0, outer: times(nose.root, times(0.5, thickness)) },
-              { y: times(nose.length, length), outer: times(nose.tip, times(0.5, probeDiameter)) },
+              { y: 0, outer: scaled(nose.root, scaled(0.5, thickness)) },
+              { y: scaled(nose.length, length), outer: scaled(nose.tip, scaled(0.5, probeDiameter)) },
             ],
           },
           matter: "plastic",
@@ -607,21 +607,21 @@ function declareThermometerPart(
           at: [front, axisY, 0],
           turn: OBJECT_TURNS.Y_TO_POS_X,
         },
-        probe: rodPiece(times(0.5, probeDiameter), probeLength, {
+        probe: rodPiece(scaled(0.5, probeDiameter), probeLength, {
           matter: "steel",
           color: colors.probe,
-          at: [plus(front, times(0.5, probeLength)), axisY, 0],
+          at: [sum(front, scaled(0.5, probeLength)), axisY, 0],
           turn: OBJECT_TURNS.Y_TO_POS_X,
         }),
         screen: boxPiece([screenLength, screenH, screenWidth], {
           matter: "glass",
           color: colors.screen,
-          at: [windowX, plus(floor, times(0.5, screenH)), 0],
+          at: [windowX, sum(floor, scaled(0.5, screenH)), 0],
         }),
-        key: rodPiece(times(0.5, buttonSize), keyH, {
+        key: rodPiece(scaled(0.5, buttonSize), keyH, {
           matter: "plastic",
           color: colors.key,
-          at: [keyX, plus(keyBaseY, times(0.5, keyH)), 0],
+          at: [keyX, sum(keyBaseY, scaled(0.5, keyH)), 0],
           on: "button",
         }),
       },
@@ -639,22 +639,22 @@ function declareThermometerPart(
       buttonPad: {
         on: "button",
         at: [keyX, keyTopY, 0],
-        surface: { type: "round", radius: times(0.5, buttonSize) },
+        surface: { type: "round", radius: scaled(0.5, buttonSize) },
         matter: "plastic",
       },
       grip: {
-        at: [times(grip.along, length), times(0.5, floor), 0],
-        surface: { type: "span", length: times(grip.length, length), radius: times(0.5, width) },
+        at: [scaled(grip.along, length), scaled(0.5, floor), 0],
+        surface: { type: "span", length: scaled(grip.length, length), radius: scaled(0.5, width) },
         matter: "plastic",
       },
       probeTip: {
-        at: [plus(front, probeLength), axisY, 0],
+        at: [sum(front, probeLength), axisY, 0],
         turn: OBJECT_TURNS.Y_TO_POS_X,
         surface: { type: "point" },
         matter: "steel",
       },
       face: {
-        at: [windowX, plus(floor, screenH), 0],
+        at: [windowX, sum(floor, screenH), 0],
         width: screenLength,
         depth: screenWidth,
         surface: { type: "rectangle", width: screenLength, depth: screenWidth },
@@ -673,11 +673,11 @@ function declareBandageRollPart(
   const colors = { ...CLINICAL_COLORS.bandageRoll, ...params.colors };
   const { diameter, coreDiameter, width, tailLength, tailThickness } = size;
 
-  const radius: Measure = times(0.5, diameter);
-  const core: Measure = times(0.5, coreDiameter);
-  const rollY: Measure = plus(tailThickness, radius);
+  const radius: Measure = scaled(0.5, diameter);
+  const core: Measure = scaled(0.5, coreDiameter);
+  const rollY: Measure = sum(tailThickness, radius);
   const thinned = thinnedRoll<string>(radius, core);
-  const tailStartZ: Measure = times(-1, times(build.under, diameter));
+  const tailStartZ: Measure = scaled(-1, scaled(build.under, diameter));
 
   return declareObjectPart({
     kg,
@@ -699,8 +699,8 @@ function declareBandageRollPart(
               shape: {
                 type: "tube",
                 stations: [
-                  { y: times(-0.5, width), outer: thinned.left, inner: core },
-                  { y: times(0.5, width), outer: thinned.left, inner: core },
+                  { y: scaled(-0.5, width), outer: thinned.left, inner: core },
+                  { y: scaled(0.5, width), outer: thinned.left, inner: core },
                 ],
               },
             },
@@ -711,12 +711,12 @@ function declareBandageRollPart(
         ...boxPiece([width, tailThickness, tailLength], {
           matter: "fabric",
           color: colors.cloth,
-          at: [times(-0.5, width), times(0.5, tailThickness), tailStartZ],
-          mount: [times(-0.5, width), 0, times(-0.5, tailLength)],
+          at: [scaled(-0.5, width), scaled(0.5, tailThickness), tailStartZ],
+          mount: [scaled(-0.5, width), 0, scaled(-0.5, tailLength)],
           sites: {
             tailEnd: {
-              at: [0, 0, times(0.5, tailLength)],
-              surface: { type: "span", length: width, radius: times(0.5, tailThickness) },
+              at: [0, 0, scaled(0.5, tailLength)],
+              surface: { type: "span", length: width, radius: scaled(0.5, tailThickness) },
               matter: "fabric",
             },
           },
@@ -724,8 +724,8 @@ function declareBandageRollPart(
             yields: { type: "sheet", along: "z", ...params.sheet },
             pins: {
               left: {
-                own: [times(0.5, width), 0, times(-0.5, tailLength)],
-                at: [times(0.5, width), times(0.5, tailThickness), tailStartZ],
+                own: [scaled(0.5, width), 0, scaled(-0.5, tailLength)],
+                at: [scaled(0.5, width), scaled(0.5, tailThickness), tailStartZ],
               },
             },
           }),
@@ -783,21 +783,21 @@ function declareStretcherPart(
   const { length, width, poleDiameter, handleLength, thickness, footHeight } = size;
 
   const ends = stretcherEnds<string>(length, handleLength, build);
-  const radius: Measure = times(0.5, poleDiameter);
-  const poleY: Measure = plus(footHeight, radius);
-  const poleLen: Measure = plus(length, times(2, handleLength));
-  const sleeveLen: Measure = times(build.sleeve, length);
-  const gripLen: Measure = times(build.gripLength, handleLength);
-  const canvasLow: Measure = plus(poleY, radius);
+  const radius: Measure = scaled(0.5, poleDiameter);
+  const poleY: Measure = sum(footHeight, radius);
+  const poleLen: Measure = sum(length, scaled(2, handleLength));
+  const sleeveLen: Measure = scaled(build.sleeve, length);
+  const gripLen: Measure = scaled(build.gripLength, handleLength);
+  const canvasLow: Measure = sum(poleY, radius);
   const sag = params.sheet === undefined ? params.sag : undefined;
 
   const corner = (side: 1 | -1, end: 1 | -1) => {
-    const x = times(side, times(0.5, width));
-    const z = times(end, times(0.5, length));
-    const half = times(0.5, thickness);
+    const x = scaled(side, scaled(0.5, width));
+    const z = scaled(end, scaled(0.5, length));
+    const half = scaled(0.5, thickness);
     return {
       own: [x, 0, z],
-      at: [x, plus(canvasLow, half), z],
+      at: [x, sum(canvasLow, half), z],
     } as const;
   };
   const cloth: Pick<IObjectPart.IPiece, "mount" | "at" | "pins" | "yields"> =
@@ -813,10 +813,10 @@ function declareStretcherPart(
         ? boxPiece([width, thickness, length], {
             matter: "fabric",
             color: colors.canvas,
-            at: [0, plus(canvasLow, times(0.5, thickness)), 0],
+            at: [0, sum(canvasLow, scaled(0.5, thickness)), 0],
             sites: {
               top: {
-                at: [0, times(0.5, thickness), 0],
+                at: [0, scaled(0.5, thickness), 0],
                 width,
                 depth: length,
                 surface: { type: "rectangle", width, depth: length },
@@ -845,21 +845,21 @@ function declareStretcherPart(
               follows: { solid: true, ports: true, mass: "kept" },
               rows: [
                 { at: 0 },
-                { at: 1, shape: stretcherCanvas<string>(length, width, thickness, sag), sites: { top: [0, less(thickness, sag), 0] } },
+                { at: 1, shape: stretcherCanvas<string>(length, width, thickness, sag), sites: { top: [0, difference(thickness, sag), 0] } },
               ],
             },
           },
   };
 
   for (const { side, sign } of POLES) {
-    const x: Measure = times(sign, times(0.5, width));
+    const x: Measure = scaled(sign, scaled(0.5, width));
     pieces[`${side}Pole`] = rodPiece(radius, poleLen, {
       matter: "aluminium",
       color: colors.poles,
       at: [x, poleY, 0],
       turn: OBJECT_TURNS.Y_TO_POS_Z,
     });
-    pieces[`${side}Sleeve`] = rodPiece(plus(radius, thickness), sleeveLen, {
+    pieces[`${side}Sleeve`] = rodPiece(sum(radius, thickness), sleeveLen, {
       bore: radius,
       matter: "fabric",
       color: colors.canvas,
@@ -869,7 +869,7 @@ function declareStretcherPart(
   }
 
   for (const { end, spreader } of ends) {
-    pieces[`spreader${end}`] = rodPiece(times(build.bar, radius), width, {
+    pieces[`spreader${end}`] = rodPiece(scaled(build.bar, radius), width, {
       matter: "aluminium",
       color: colors.spreaders,
       at: [0, poleY, spreader],
@@ -880,20 +880,20 @@ function declareStretcherPart(
   const sites: Record<string, IObjectPart.ISite> = {};
 
   for (const { side, sign } of POLES) {
-    const x: Measure = times(sign, times(0.5, width));
+    const x: Measure = scaled(sign, scaled(0.5, width));
     for (const { end, middle: gripCenterZ, spreader: footZ } of ends) {
       const partName: string = `${side}${end}Handle`;
-      pieces[`${partName}Grip`] = rodPiece(times(build.grip, radius), gripLen, {
+      pieces[`${partName}Grip`] = rodPiece(scaled(build.grip, radius), gripLen, {
         bore: radius,
         matter: "rubber",
         color: colors.grips,
         at: [x, poleY, gripCenterZ],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
       });
-      pieces[`${partName}Foot`] = rodPiece(times(build.foot, radius), poleY, {
+      pieces[`${partName}Foot`] = rodPiece(scaled(build.foot, radius), poleY, {
         matter: "aluminium",
         color: colors.spreaders,
-        at: [x, times(0.5, poleY), footZ],
+        at: [x, scaled(0.5, poleY), footZ],
       });
       sites[`${side}${end}Grip`] = {
         turn: OBJECT_TURNS.X_TO_POS_Z,
@@ -902,7 +902,7 @@ function declareStretcherPart(
         surface: {
           type: "span",
           length: gripLen,
-          radius: times(build.grip, radius),
+          radius: scaled(build.grip, radius),
         },
         matter: "rubber",
       };

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieRigSolid,
@@ -10,29 +10,33 @@ import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMovi
 import type { IFinding } from "../findings/IFinding";
 import { createFinding } from "../findings/createFinding";
 import { DRAG } from "./DRAG";
-import { FRAME } from "./FRAME";
 import type { IFlowSolid } from "./IFlowSolid";
+import type { IFluidPull } from "./IFluidPull";
 import type { IFluidRival } from "./IFluidRival";
 import type { IFluidSurface } from "./IFluidSurface";
 import type { IFrameReader } from "./IFrameReader";
+import type { IInfluenceOther } from "./IInfluenceOther";
 import type { IPreparedInfluence } from "./IPreparedInfluence";
 import type { IPreparedPush } from "./IPreparedPush";
+import type { IStreamShare } from "./IStreamShare";
 import { SETTLES } from "./SETTLES";
 import { WATER } from "./WATER";
+import { actsWithin } from "./actsWithin";
 import { carriersOf } from "./carriersOf";
 import { isUnheard } from "./isUnheard";
 import { measureSolid } from "./measureSolid";
 import { prepareFieldLaw } from "./prepareFieldLaw";
 import { prepareFlowSolid } from "./prepareFlowSolid";
 import { prepareFluidLaw } from "./prepareFluidLaw";
+import { prepareForceGap } from "./prepareForceGap";
 import { prepareForceLaw } from "./prepareForceLaw";
 import { prepareFrameLoad } from "./prepareFrameLoad";
 import { prepareFrameReader } from "./prepareFrameReader";
+import { prepareStream } from "./prepareStream";
 import { prepareTieLaw } from "./prepareTieLaw";
 import { prepareWaveFrame } from "./prepareWaveFrame";
 import type { createWaveFrameCache } from "./createWaveFrameCache";
 import { reachLink } from "./reachLink";
-import { readAcceleration } from "./readAcceleration";
 import { shiftSurfaceLevel } from "./shiftSurfaceLevel";
 
 /**
@@ -59,6 +63,7 @@ export function prepareInfluences(
   width: number,
   waveCache?: ReturnType<typeof createWaveFrameCache>,
   sample?: Parameters<typeof prepareFrameReader>[2],
+  precisionFailure?: (error: RangeError) => never,
 ): {
   readonly influences: readonly IPreparedInfluence[]; readonly pushes: readonly IPreparedPush[];
   readonly assume: (body: number) => number;
@@ -68,6 +73,7 @@ export function prepareInfluences(
   ) => number;
 } {
   type Law = AutoMoviePhysicsInfluencePreparing.ILaw;
+  type Field = AutoMoviePhysicsInfluencePreparing.ILaw.IField;
   type Fluid = AutoMoviePhysicsInfluencePreparing.ILaw.IFluid;
   const influences: IPreparedInfluence[] = [];
   const pushes: IPreparedPush[] = [];
@@ -121,9 +127,7 @@ export function prepareInfluences(
   function measure(solid: IAutoMovieRigSolid): ReturnType<typeof measureSolid> {
     let own = measured.get(solid);
     if (!own) {
-      hasFluid ??= laws.some((law) => law.type === "fluid" &&
-        law.during.start < law.during.end && law.during.end > interval.start &&
-        (interval.start === interval.end || law.during.start < interval.end));
+      hasFluid ??= laws.some(({ type, during }) => type === "fluid" && actsWithin(during, interval));
       own = measureSolid(solid, hasFluid);
       measured.set(solid, own);
     }
@@ -156,8 +160,6 @@ export function prepareInfluences(
   }));
 
   const selections = new Map<readonly IFlowSolid[], ReadonlySet<IFlowSolid>>();
-  type Field = { readonly law: AutoMoviePhysicsInfluencePreparing.ILaw.IField; readonly read: IFrameReader };
-  const fieldsByBody: (readonly Field[] | undefined)[] = [];
   const flows: (IFlowSolid | null | undefined)[][][] = [];
   const selected = new Map<Fluid, Map<number, readonly IFlowSolid[]>>();
   /** A rival must share the same placed solid, even for a partial selection. */
@@ -193,13 +195,34 @@ export function prepareInfluences(
     return result;
   }
 
+  const seats: Map<Field | Fluid, IFrameReader | null> = new Map();
+  /** The frame of a field or a fluid, or `null` where nothing tells how it moves. */
+  function readSeat(law: Field | Fluid): IFrameReader | null {
+    let seat: IFrameReader | null | undefined = seats.get(law);
+    if (seat === undefined) {
+      seat = readFrames(law, [law.type === "field" ? law.in : law.surface])?.[0] ?? null;
+      seats.set(law, seat);
+    }
+    return seat;
+  }
+
+  const streams: Map<Fluid, IStreamShare | null> = new Map();
+  /** The factor of the stream of a fluid, whose gusts are drawn once for all bodies. */
+  function readStreamOf(law: Fluid): IStreamShare | null {
+    let stream: IStreamShare | null | undefined = streams.get(law);
+    if (stream === undefined) {
+      stream = prepareStream(law);
+      streams.set(law, stream);
+    }
+    return stream;
+  }
+
   const surfaces: Map<Fluid, IFluidSurface | null> = new Map();
   /** The surface of a fluid, or `null` where nothing tells how its frame moves. */
   const readSurface = (law: Fluid): IFluidSurface | null => {
     const known: IFluidSurface | null | undefined = surfaces.get(law);
     if (known !== undefined) return known;
-    const baseRead: IFrameReader | null =
-      readFrames(law, [law.surface])?.[0] ?? null;
+    const baseRead: IFrameReader | null = readSeat(law);
     const levelCurve: IAutoMovieStagedCurve | null = law.level ?? null;
     const read: IFrameReader | null =
       baseRead && levelCurve
@@ -231,7 +254,7 @@ export function prepareInfluences(
     const wave: ReturnType<typeof prepareWaveFrame> | null = read && law.waves
       ? waveCache !== undefined
         ? waveCache.read(law.statement, law.waves, gravity, onWaveWarnings)
-        : prepareWaveFrame(law.waves, gravity, onWaveWarnings)
+        : prepareWaveFrame(law.waves, gravity, onWaveWarnings, precisionFailure)
       : null;
     if (wave && typeof wave !== "function")
       told.push(createFinding(
@@ -239,7 +262,11 @@ export function prepareInfluences(
         `The waves of statement ${law.statement} cannot be read: ${wave.axis} is ${wave.value}. Its surface stays plain.`, wave.fix,
       ));
     const surface: IFluidSurface | null = read
-      ? { read, wave: typeof wave === "function" ? wave : null, volume: law.volume }
+      ? {
+          read,
+          volume: law.volume,
+          ...(typeof wave === "function" ? { wave, change: wave.change } : { wave: null }),
+        }
       : null;
     surfaces.set(law, surface);
     return surface;
@@ -257,15 +284,13 @@ export function prepareInfluences(
         other.type !== "fluid" ||
         other === law ||
         !other.on.includes(number) ||
-        !(other.bounded === law.bounded ? index < place : other.bounded)
+        (other.bounded === law.bounded ? index >= place : law.bounded)
       )
         return [];
       const { during, bounded, statement } = other;
-      const [start, end]: readonly number[] = [
-        Math.max(during.start, law.during.start),
-        Math.min(during.end, law.during.end),
-      ];
-      if (start >= end || end <= interval.start || start > interval.end) return [];
+      const both: IAutoMovieMotionInterval = overlapOf(during, law.during);
+      if (!actsWithin(both, interval)) return [];
+      const { start, end } = both;
       const solids = readSolids(body, other);
       let reached = selections.get(solids);
       if (reached === undefined) {
@@ -281,21 +306,34 @@ export function prepareInfluences(
           `The fluids of statements ${statement} and ${law.statement} surround body ${number} between seconds ${start} and ${end}. Where both would be, only the first of them is.`,
           "Give them times that follow each other, or solids of their own.",
         ));
-      return [{ during, bounded, surface, solids: reached }];
+      // One without a surface takes all, wherever its frame is.
+      return [{
+        during, bounded, surface, solids: reached,
+        frame: bounded ? other.surface : null, curve: bounded ? (other.level ?? null) : null,
+      }];
     });
   };
+
+  /** The fields that change the weight of a fluid around some links of a body. */
+  function readPulls(body: number, law: Fluid, links: readonly number[]): readonly IFluidPull[] {
+    const { body: number } = bodies[body]!;
+    return laws.flatMap((field): readonly IFluidPull[] => {
+      if (field.type !== "field" || !actsWithin(overlapOf(field.during, law.during), interval)) return [];
+      const reached: ReadonlySet<number> = new Set(links.filter((link) => reachLink(field, number, link)?.length !== 0));
+      if (reached.size === 0) return [];
+      const read: IFrameReader | null = readSeat(field);
+      return read
+        ? [{ law: field, during: field.during, frame: field.in, curve: field.size, read, links: reached }]
+        : [];
+    });
+  }
 
   for (const [source, law] of laws.entries()) {
     const { statement, during } = law;
     if (law.type === "impulse") {
       if (during.start < interval.start || during.start > interval.end)
         continue;
-    } else if (
-      during.start >= during.end ||
-      during.start >= interval.end && interval.end > interval.start ||
-      during.end <= interval.start
-    )
-      continue;
+    } else if (!actsWithin(during, interval)) continue;
 
     if (law.type === "force" || law.type === "impulse") {
       const { at } = law;
@@ -327,9 +365,15 @@ export function prepareInfluences(
           bodies,
           body,
         );
-        if (law.type === "impulse")
-          pushes.push({ body, load, reads, law, place: readPlace, axes: readAxes });
-        else influences.push({ body, source, reads, edges: [], law: prepareForceLaw(law, load, readPlace, readAxes) });
+        if (law.type === "impulse") {
+          const pulse = { ...law, force: law.impulse };
+          const varies = prepareForceGap(pulse, load, readPlace, bodies);
+          pushes.push({
+            body, load, reads, law, place: readPlace, axes: readAxes,
+            varies,
+            ...(!varies && { enclosure: prepareForceGap(pulse, load, readPlace, bodies, true) }),
+          });
+        } else influences.push({ body, source, reads, others: [], law: prepareForceLaw(law, load, readPlace, readAxes, body, bodies) });
       }
       continue;
     }
@@ -366,7 +410,7 @@ export function prepareInfluences(
           body,
           source,
           reads,
-          edges: [],
+          others: [],
           law: prepareTieLaw(law, body, bodies, readers),
         });
       continue;
@@ -377,16 +421,15 @@ export function prepareInfluences(
       : law.surface;
     for (const [body, given] of bodies.entries()) {
       if (!law.on.includes(given.body)) continue;
-      const readers: readonly IFrameReader[] | null = readFrames(law, [frame]);
-      if (!readers) break;
-      const [read] = readers;
+      const read: IFrameReader | null = readSeat(law);
+      if (!read) break;
       if (law.type === "field") {
         influences.push({
           body,
           source,
           reads: list(body, [frame]),
-          edges: [],
-          law: prepareFieldLaw(law, body, given, weigh(body), read, (link) => volumeOf(body, link)),
+          others: [],
+          law: prepareFieldLaw(law, body, bodies, weigh(body), read, (link) => volumeOf(body, link)),
         });
         continue;
       }
@@ -407,11 +450,13 @@ export function prepareInfluences(
           `Nobody states how strongly the fluid of statement ${statement} pushes ${plain.length === 1 ? "link" : "links"} ${plain.join(", ")} of body ${given.body}. ${DRAG} times half of the density times the squared speed and the area that is shown is taken.`,
           "State the `drag` of these links, where a trial tells another number.",
         ));
-      // Only what displaces some of a fluid with a weight swings on its surface.
-      const swings: readonly number[] = law.bounded && law.density > 0
-        ? [...new Set(own.flatMap(({ link, volume }) => (volume > 0 ? [link] : [])))].filter(
-            (link) => given.links[link].flow?.settles === undefined,
-          )
+      /** The links that displace some of a fluid with a weight. */
+      const borne: readonly number[] = law.density > 0
+        ? [...new Set(own.flatMap(({ link, volume }) => (volume > 0 ? [link] : [])))]
+        : [];
+      // Only these swing on its surface.
+      const swings: readonly number[] = law.bounded
+        ? borne.filter((link) => given.links[link].flow?.settles === undefined)
         : [];
       if (swings.length > 0)
         told.push(createFinding(
@@ -420,47 +465,24 @@ export function prepareInfluences(
           "State the share as `settles` of these links.",
         ));
       const rivals: readonly IFluidRival[] = readRivals(body, law, source);
-      const fields = fieldsByBody[body] ??= laws.flatMap((
-        one,
-      ) =>
-        (one.type === "field" && one.on.includes(given.body) ? (readFrames(one, [one.in]) ?? []).map((
-          reader,
-        ) => ({ law: one, read: reader })) : []));
-      const carrier: Float64Array = new Float64Array(FRAME);
-      const sum: [number, number, number] = [0, 0, 0];
+      const pulls: readonly IFluidPull[] = readPulls(body, law, borne);
+      const others: readonly IInfluenceOther[] = [...rivals, ...pulls];
       influences.push({
         body,
         source,
-        edges: rivals.flatMap(({ during: { start, end } }) => [start, end]),
-        reads: list(body, [
-          frame,
-          ...laws.flatMap((one) =>
-            (one.type === "fluid" && one.on.includes(given.body) ? [one.surface] : [])),
-          ...fields.map(({ law: one }) => one.in),
-        ]),
+        others,
+        reads: list(body, [frame, ...others.flatMap(({ frame: one }) => (one ? [one] : []))]),
         law: prepareFluidLaw(
           law,
           body,
-          given,
+          bodies,
           own,
           readSurface(law)!,
           rivals,
           interval.end,
-          (second, links, at) => {
-            sum[0] = gravity.x;
-            sum[1] = gravity.y;
-            sum[2] = gravity.z;
-            for (const { law: field, read: readField } of fields) {
-              if (second < field.during.start || second >= field.during.end)
-                continue;
-              readField(second, links, carrier);
-              const value = readAcceleration(field, second, carrier, at);
-              sum[0] += value[0];
-              sum[1] += value[1];
-              sum[2] += value[2];
-            }
-            return sum;
-          },
+          gravity,
+          pulls,
+          readStreamOf(law),
           width,
         ),
       });
@@ -491,12 +513,17 @@ export function prepareInfluences(
  */
 const THIN: number = 10;
 
+/** The time that two have in common. It ends before it begins where there is none. */
+function overlapOf(a: IAutoMovieMotionInterval, b: IAutoMovieMotionInterval): IAutoMovieMotionInterval {
+  return { start: Math.max(a.start, b.start), end: Math.min(a.end, b.end) };
+}
+
 /** Read the least value of a curve of one number. */
 function readLeast({ times, coefficients, repeats, terminal }: IAutoMovieStagedCurve): number {
   if (times.length === 0) return 0;
   let least = Infinity;
   for (let piece = 0; piece + 1 < times.length; ++piece)
-    least = Math.min(least, Cubic.cubicRange(
+    least = Math.min(least, AutoMovieGeometryCubicPieceOperations.cubicRange(
       coefficients, 4 * piece, 0, times[piece + 1] - times[piece],
     ).least);
   // Every repeated piece shifts by the same rise. Only the last pass

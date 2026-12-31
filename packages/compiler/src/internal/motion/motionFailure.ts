@@ -1,6 +1,6 @@
 import type {
   IAutoMovieResult,
-  IAutoMovieCompilerRegistry as Registry,
+  IAutoMovieCompilerRegistry,
 } from "@automovie/interface";
 
 import { motionFinding } from "./motionFinding";
@@ -8,12 +8,12 @@ import { motionFinding } from "./motionFinding";
 export function motionFailure(
   producer: string,
   kind: string,
-  value: Registry.IRelative<string>["value"],
+  value: IAutoMovieCompilerRegistry.IRelative<string>["value"],
   expected: string,
   reason: string,
   segments: readonly (string | number)[] = [],
   detail?: motionFinding.IDetail,
-): IAutoMovieResult.IFailure<null, Registry.IRelative<string>> {
+): IAutoMovieResult.IFailure<null, IAutoMovieCompilerRegistry.IRelative<string>> {
   return {
     success: false,
     value: null,

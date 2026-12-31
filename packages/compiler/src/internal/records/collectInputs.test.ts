@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { createJobTrial } from "../job/createJobTrial";
 import type { IBasis } from "./IBasis";
 import type { IEdge } from "./IEdge";
 import type { IInputEdge } from "./IInputEdge";
@@ -21,7 +22,7 @@ const input = (id: string | undefined, root: string = "base"): IInputEdge => ({
   field: undefined,
 });
 
-const record = (...edges: readonly IEdge[]): IRecord => ({ edges }) as unknown as IRecord;
+const record = (...edges: readonly IEdge[]): IRecord => ({ edges, version: "", serial: 1 }) as unknown as IRecord;
 
 /** Reads a record, with a declaration of that root laid over its reads when one is named. */
 const link = (to: IRecord, laid?: string): IRecordEdge => ({
@@ -34,6 +35,22 @@ const link = (to: IRecord, laid?: string): IRecordEdge => ({
 
 const idsOf = (reads: readonly IRead[] | null): readonly (string | undefined)[] | null =>
   reads && reads.map(({ id }) => id);
+
+test.each([4, 8])("archive walks charge %i shared edges and their bases only when built", (count) => {
+  const base = record(input("shared"));
+  const parent = record(...Array.from({ length: count }, () => link(base)));
+  const known = new Map<IRecord, IBasis>();
+  // The parent and shared child have n + 1 edges and two stack removals.
+  // Reading the bases emits one distinct input. Only a cold walk builds the bases.
+  for (const expected of [2 * (count + 1) + 3, count + 4]) {
+    const trial = createJobTrial({ dependencies: expected - 1 });
+    assert.deepEqual(idsOf(collectInputs(parent, known, trial)), ["shared"]);
+    assert.equal(trial.usage().spent.dependencies, expected);
+    assert.equal(trial.usage().exceeded, "dependencies");
+  }
+  ++base.serial;
+  assert.equal(collectInputs(parent, new Map()), null);
+});
 
 test.each([8, 16])("equal sets of hidden roots visit each of %i dependencies once", (n) => {
   const known = new Map<IRecord, IBasis>();

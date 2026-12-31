@@ -4,7 +4,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import type { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
+import type { IContactSource } from "./IContactSource";
 import { placeLinks } from "./placeLinks";
 import { readContactSide } from "./readContactSide";
 
@@ -16,7 +16,7 @@ import { readContactSide } from "./readContactSide";
  * @param within Bodies whose place already waits for this one.
  */
 export function placeSide(
-  props: AutoMovieKinematicsContactPlacing.IProps, frame: IAutoMovieResolvedFrame, second: number, within: readonly number[] = [],
+  props: IContactSource, frame: IAutoMovieResolvedFrame, second: number, within: readonly number[] = [],
 ): IAutoMovieStagingResult<IAutoMovieRigidTransform> {
   return readContactSide(props, frame, second, placeLinks, within);
 }

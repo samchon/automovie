@@ -21,7 +21,7 @@ export function bandForms(
   { width, thickness, across }: IAutoMovieModelShapePath.ISection,
   closed: boolean,
 ): IModelForm[] {
-  if (!(width > 0 && thickness > 0))
+  if (width <= 0 || thickness <= 0)
     throw new RangeError("A flat path needs a positive width and thickness");
   const count: number = closed ? points.length : points.length - 1;
   const bars: readonly IBar[] = Array.from({ length: count }, (_, i): IBar => {

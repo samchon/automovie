@@ -1,6 +1,5 @@
 import type { IAutoMovieEnvironmentRouteGraph } from "@automovie/interface";
 
-import { hypotBinary64 } from "../binary64/binary64Operations";
 import {
   type IMotionKeyFraction,
   MOTION_KEY_ZERO,
@@ -8,6 +7,7 @@ import {
   roundMotionKeyFraction,
   toMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import type { IJoinedLinkRefusal } from "./IJoinedLinkRefusal";
 import type { IJoinedRouteBody } from "./IJoinedRouteBody";
 import { sectionSupport } from "./sectionSupport";
@@ -43,8 +43,9 @@ export function internalLinkRefusals(
       const a = section.points[i - 1]!;
       const b = section.points[i]!;
       if (support === "none") {
-        const metres = hypotBinary64(b.x - a.x, b.z - a.z);
-        if (!(metres < Infinity)) gap = Infinity;
+        const metres = horizontalDistance(a, b);
+        // An overflowed span has no exact fraction to add.
+        if (metres === Infinity) gap = Infinity;
         else open = addMotionKeyFractions(open, toMotionKeyFraction(metres));
       } else if (section.kind === "tread" || (section.kind === "grade" && a.x === b.x && a.z === b.z)) {
         sill = Math.max(sill, Math.abs(b.y - a.y));

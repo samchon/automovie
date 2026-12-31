@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRotationOperations as Rotation,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
@@ -9,7 +9,7 @@ import type { IBodyPlacing } from "./IBodyPlacing";
 import type { IMassPart } from "./IMassPart";
 import type { IMassReading } from "./IMassReading";
 
-const RAD2DEG: number = Rotation.RAD2DEG;
+const RAD2DEG: number = AutoMovieGeometryRotationOperations.RAD2DEG;
 
 /**
  * Read the centres and axes of the parts of a mass with their rates at one second.
@@ -112,7 +112,7 @@ export function readMassParts(
       pqz *= invNorm;
       pqw *= invNorm;
     } else {
-      const normalized = Q.normalize({ x: pqx, y: pqy, z: pqz, w: pqw });
+      const normalized = AutoMovieGeometryQuaternion.normalize({ x: pqx, y: pqy, z: pqz, w: pqw });
       pqx = normalized.x;
       pqy = normalized.y;
       pqz = normalized.z;

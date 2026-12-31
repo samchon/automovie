@@ -2,7 +2,7 @@ import type { IAutoMovieModelOption } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
 import { authoredLimit } from "../authored-measures/authoredLimit";
-import { ESCALATOR_TRANSITIONS as runs } from "./ESCALATOR_TRANSITIONS";
+import { ESCALATOR_TRANSITIONS } from "./ESCALATOR_TRANSITIONS";
 
 type Option = IAutoMovieModelOption<AutoMovieArchetypeEscalator.Dimension>;
 
@@ -19,8 +19,8 @@ export function inclinesEscalator(
 ): Readonly<Record<string, Option>> {
   // EN 115-1 horizontal run and transition radii (KONE 5.7 and 5.9).
   const low: Option = {
-    limits: { rise: { ...rise, maximum: runs.threshold } },
-    figures: runs.low,
+    limits: { rise: { ...rise, maximum: ESCALATOR_TRANSITIONS.threshold } },
+    figures: ESCALATOR_TRANSITIONS.low,
   };
   const ratings: Readonly<Record<string, Option>> = {
     "0.5": {
@@ -29,15 +29,15 @@ export function inclinesEscalator(
           options: {
             low,
             high: {
-              limits: { rise: { ...rise, minimum: runs.threshold, open: "minimum" } },
-              figures: runs.high,
+              limits: { rise: { ...rise, minimum: ESCALATOR_TRANSITIONS.threshold, open: "minimum" } },
+              figures: ESCALATOR_TRANSITIONS.high,
             },
           },
         },
       },
     },
-    "0.65": { limits: { rise }, figures: runs[0.65] },
-    "0.75": { limits: { rise }, figures: runs[0.75] },
+    "0.65": { limits: { rise }, figures: ESCALATOR_TRANSITIONS[0.65] },
+    "0.75": { limits: { rise }, figures: ESCALATOR_TRANSITIONS[0.75] },
   };
   const value = String(speed);
   const choices = { speed: { value, options: ratings } };

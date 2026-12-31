@@ -5,7 +5,7 @@ import { afterAll, test } from "vitest";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypePolearm } from "./AutoMovieArchetypePolearm";
 
 const compiler = new AutoMovieCompiler({ capacity: 32 * 1024 * 1024 });
@@ -15,9 +15,9 @@ test("brings a lance's tip to the Pattern 1894's overall 2.76 m whatever head le
   for (const headLength of [0.207, 0.24, 0.277]) {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        A.model(
+        AutoMovieArchetypePart.model(
           `lance-${headLength}`,
-          A.use(AutoMovieArchetypePolearm.part({ kind: "lance", headLength }), { seed: 1 }),
+          AutoMovieArchetypePart.use(AutoMovieArchetypePolearm.part({ kind: "lance", headLength }), { seed: 1 }),
         ),
       ),
     );
@@ -32,7 +32,7 @@ test("brings a lance's tip to the Pattern 1894's overall 2.76 m whatever head le
 test("grips a lance behind its centre of mass, so its steel head carries the point ahead of the couching hand", (): void => {
   const lance = AutoMovieArchetypePolearm.part({ kind: "lance" });
   const publication = requireArchetypeFixture(
-    compiler.model.compile(A.model("lance", A.use(lance))),
+    compiler.model.compile(AutoMovieArchetypePart.model("lance", AutoMovieArchetypePart.use(lance))),
   );
   const grip = publication.model.affordances.find((site) => site.id === "grip")!;
   assert.ok(
@@ -51,7 +51,7 @@ test.each([["met1989", 0.54], ["walesIron", 0.362]] as const)(
       kg: 2,
     });
     const publication = requireArchetypeFixture(
-      compiler.model.compile(A.model(`spear-${named}`, A.use(spear))),
+      compiler.model.compile(AutoMovieArchetypePart.model(`spear-${named}`, AutoMovieArchetypePart.use(spear))),
     );
     const reader = requireArchetypeFixture(
       compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),

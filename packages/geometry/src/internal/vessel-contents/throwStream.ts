@@ -38,7 +38,8 @@ export function throwStream({
   const { x: vx, y: vy, z: vz } = velocity;
   const { x: x0, y: y0, z: z0 } = from;
   const { count: segments, transverse, flight } = streamSegments(
-    vx, vy, vz, gx, gy, gz, falls, chordError, DEFAULT_RELATIVE_SAGITTA, MAX_SEGMENTS,
+    vx, vy, vz, gx, gy, gz, falls, chordError,
+    DEFAULT_RELATIVE_SAGITTA, DEFAULT_MAX_SEGMENTS, MAX_SEGMENTS,
   );
   const { pull, gravityPower, fall, fallPower, down, speedPower, time, timePower } = flight;
   // Choose an even speed exponent so the square root in the continuity
@@ -114,11 +115,20 @@ export function throwStream({
 }
 
 /**
- * Upper bound on uniform parabolic sample segments (`1024` segments = `1025` stations),
- * preventing unbounded allocation when a caller supplies an arbitrarily tiny `chordError`.
- * When reached, `N = MAX_SEGMENTS` uniform stations are returned.
+ * Most chords of a stream whose chord error is not stated.
+ *
+ * The default error is relative to the net fall, while a stream that is thrown up travels much farther.
+ * There this many chords miss the curve by `|g| T^2 / (8 * 1024^2)`, less than a millionth of its rise.
  */
-const MAX_SEGMENTS: number = 1024;
+const DEFAULT_MAX_SEGMENTS: number = 1024;
+
+/**
+ * Most chords of a stream whose chord error is stated.
+ *
+ * A fall from rest reaches it at an error of `falls / 2^46`. More would exhaust the memory of an ordinary
+ * process, so such an error is refused and never missed silently.
+ */
+const MAX_SEGMENTS: number = 1 << 22;
 
 /**
  * Fallback minimum stream speed in metres per second used only when the caller omits

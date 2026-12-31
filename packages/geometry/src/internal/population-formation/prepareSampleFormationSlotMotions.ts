@@ -4,18 +4,24 @@ import type {
 } from "@automovie/interface";
 
 import { IAutoMovieGeometryIdentityFormationSlotState } from "../../constants/IAutoMovieGeometryIdentityFormationSlotState";
+import type { AutoMovieGeometryPopulationFormation } from "../../populationRuntime/AutoMovieGeometryPopulationFormation";
 import type { IHeldFormationSegment } from "./IHeldFormationSegment";
 import { compareFormationSlotCues } from "./compareFormationSlotCues";
 import { prepareFormationSlotSegment } from "./prepareFormationSlotSegment";
+import { prepareFormationSlotVariation } from "./prepareFormationSlotVariation";
 import { prepareHeldFormationSegments } from "./prepareHeldFormationSegments";
+
+type Reader = AutoMovieGeometryPopulationFormation.IFormationSlotReader;
 
 export function prepareSampleFormationSlotMotions(
   motions: readonly IAutoMovieFormationSlotMotion[],
   formation: string,
   slots: readonly number[],
-): (slot: number) => (t: number) => IAutoMovieFormationSlotState {
-  const identity = (): IAutoMovieFormationSlotState =>
-    IAutoMovieGeometryIdentityFormationSlotState;
+): (slot: number) => Reader {
+  const identity: Reader = Object.assign(
+    (): IAutoMovieFormationSlotState => IAutoMovieGeometryIdentityFormationSlotState,
+    { variation: (): null => null },
+  );
   if (slots.length === 0 || motions.length === 0) return () => identity;
 
   const selected: Set<number> = new Set(slots);
@@ -45,7 +51,6 @@ export function prepareSampleFormationSlotMotions(
     return segment;
   }
 
-  type Reader = (t: number) => IAutoMovieFormationSlotState;
   const readers = new Map<number, Reader>();
   // Slots often receive a whole sequence together. Only reuse a reader
   // when every cue in its source order matches, including simultaneous cues.
@@ -62,9 +67,13 @@ export function prepareSampleFormationSlotMotions(
       continue;
     }
     const ordered = cues.length === 1 ? cues : [...cues].sort(compareFormationSlotCues);
-    const read: Reader = prepareHeldFormationSegments(
+    const held = prepareHeldFormationSegments(
       ordered.map(segmentOf),
       IAutoMovieGeometryIdentityFormationSlotState,
+    );
+    const read: Reader = Object.assign(
+      (t: number): IAutoMovieFormationSlotState => held(t),
+      { variation: prepareFormationSlotVariation(ordered, held) },
     );
     readers.set(slot, read);
     tracks.set(first, { cues, read });

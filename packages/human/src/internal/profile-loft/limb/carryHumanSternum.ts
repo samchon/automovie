@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
@@ -49,7 +49,7 @@ export function carryHumanSternum(
     else if (station.place > place) upper = Math.min(upper, station.place - place);
   }
   return (at, direction) => {
-    const angle = Math.abs(M.shortestDegrees(direction - 90));
+    const angle = Math.abs(AutoMovieGeometryMath.shortestDegrees(direction - 90));
     if (angle >= cuts.length - 1 || at <= place - fold || at >= place + upper) return 0;
     const t = Math.abs(at - place) / (at < place ? fold : upper);
     const rest = 1 - t;

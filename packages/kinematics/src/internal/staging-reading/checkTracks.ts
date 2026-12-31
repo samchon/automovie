@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieStagingGroup,
   IAutoMovieStagingStatement,
@@ -9,19 +9,19 @@ import type {
 export function checkTracks(
   group: IAutoMovieStagingGroup,
   { into, source }: IAutoMovieStagingTracks,
-  report: Reading.IReadingReport,
-  path: Reading.ReadingPath,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  path: AutoMovieGeometryRigReadingOperations.ReadingPath,
 ): boolean {
   const before: number = report.errors.length;
   if (
     !group.statements.some((one: IAutoMovieStagingStatement): boolean => one.type === "group" && one.id === into)
   )
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "reference", segments: [...path, "into"], value: into, expected: "A child group",
       reason: "The tracks have no group to hold them.", fix: "Name a child group of this statement.",
     });
   if (source.type === "samples") {
-    Reading.checkRising(
+    AutoMovieGeometryRigReadingOperations.checkRising(
       report,
       [...path, "source", "samples"],
       "second",
@@ -32,7 +32,7 @@ export function checkTracks(
     );
     source.reads.forEach(
       ({ rows }: IAutoMovieStagingTracks.IRead, index: number): void => {
-        Reading.checkRising(
+        AutoMovieGeometryRigReadingOperations.checkRising(
           report,
           [...path, "source", "reads", index, "rows"],
           "number",
@@ -42,7 +42,7 @@ export function checkTracks(
       },
     );
   } else {
-    Reading.checkNumber(report, [...path, "source", "change"], source.change, {
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...path, "source", "change"], source.change, {
       above: 0,
       unit: "s",
     });
@@ -50,12 +50,12 @@ export function checkTracks(
       { begin, end, shape, share }: IAutoMovieStagingTracks.ICue,
       index: number,
     ): void => {
-      const at: Reading.ReadingPath = [...path, "source", "cues", index];
-      Reading.checkNumber(report, [...at, "begin"], begin, { least: source.cues[index - 1]?.end ?? 0, unit: "s" });
-      Reading.checkNumber(report, [...at, "end"], end, { least: begin, unit: "s" });
-      Reading.checkNumber(report, [...at, "share"], share, { least: 0, most: 1 });
+      const at: AutoMovieGeometryRigReadingOperations.ReadingPath = [...path, "source", "cues", index];
+      AutoMovieGeometryRigReadingOperations.checkNumber(report, [...at, "begin"], begin, { least: source.cues[index - 1]?.end ?? 0, unit: "s" });
+      AutoMovieGeometryRigReadingOperations.checkNumber(report, [...at, "end"], end, { least: begin, unit: "s" });
+      AutoMovieGeometryRigReadingOperations.checkNumber(report, [...at, "share"], share, { least: 0, most: 1 });
       if (!Object.hasOwn(source.shapes, shape))
-        Reading.addFinding(report, {
+        AutoMovieGeometryRigReadingOperations.addFinding(report, {
           kind: "reference", segments: [...at, "shape"], value: shape, expected: "A named change",
           reason: "The interval names an unknown change.", fix: "Choose a name from shapes.",
         });

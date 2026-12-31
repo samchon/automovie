@@ -1,4 +1,4 @@
-import { createReachRig as shared } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieRig } from "@automovie/interface";
 
 /**
@@ -11,4 +11,4 @@ import type { IAutoMovieRig } from "@automovie/interface";
  */
 export const createReachRig: (
   id: string, axes: readonly ("x" | "y")[], length: number, rest: number,
-) => IAutoMovieRig = shared;
+) => IAutoMovieRig = testInputs.createReachRig;

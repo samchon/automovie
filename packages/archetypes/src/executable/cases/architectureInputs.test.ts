@@ -11,10 +11,10 @@ import { PLAYGROUND_INPUTS } from "./internal/PLAYGROUND_INPUTS";
 import { PLUMBING_INPUTS } from "./internal/PLUMBING_INPUTS";
 import { SWING_INPUTS } from "./internal/SWING_INPUTS";
 import { WALL_INPUTS } from "./internal/WALL_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 import { listArchetypeFamilies } from "./internal/listArchetypeFamilies";
 
-afterAll(() => compiler.close());
+afterAll(() => archetypeFamilyCompiler.close());
 
 type Create = (params?: Record<string, unknown>, seed?: number) => IAutoMovieModelDeclaration;
 
@@ -117,7 +117,7 @@ const VARIANTS: readonly (readonly [name: string, create: Create, drawn: boolean
 /** Everything a caller reads from the finished model except the record of its inputs. */
 const read = (publication: IAutoMovieModelPublication): string => {
   const { dimensions: _dimensions, provenance: _provenance, ...model } = publication.model;
-  const rig = requireArchetypeFixture(compiler.model.product(publication, { type: "statedRig" }));
+  const rig = requireArchetypeFixture(archetypeFamilyCompiler.model.product(publication, { type: "statedRig" }));
   return JSON.stringify({ model, rig }, (_key, value: unknown) => value instanceof Map ? [...value] : value);
 };
 
@@ -125,7 +125,7 @@ const read = (publication: IAutoMovieModelPublication): string => {
 const ignored = (
   create: Create, units: Readonly<Record<string, string>>, unstated: readonly string[], drawn: boolean,
 ): string[] => {
-  const compile = (params?: Record<string, unknown>) => compiler.model.compile(create(params, 1));
+  const compile = (params?: Record<string, unknown>) => archetypeFamilyCompiler.model.compile(create(params, 1));
   const { dimensions } = requireArchetypeFixture(compile()).model;
   assert.deepEqual(unstated.filter((name) => !(name in dimensions)), [], "an exemption of a size the model lacks");
   const own = Object.entries(dimensions).filter((entry): entry is [string, number] =>

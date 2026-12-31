@@ -14,6 +14,7 @@ import type { IBinding } from "./IBinding";
 import { eachOwner } from "./eachOwner";
 import { findScope } from "./findScope";
 import { projectEarlier } from "./projectEarlier";
+import { projectPopulations } from "./projectPopulations";
 import { projectStaging } from "./projectStaging";
 
 /**
@@ -26,10 +27,10 @@ import { projectStaging } from "./projectStaging";
 export function projectShot(
   context: IAutoMovieCompilerQueryContext,
   selection: IAutoMovieCompilerSelection<"shot">,
-  mode: "full" | "clock" = "full",
+  mode: "full" | "clock" | "events" = "full",
   cache?: IBindCache,
 ): IAutoMovieResult<IBinding.IProjected, IAutoMovieCompilerRegistry.IRelative<"edit">, IBinding.IProjected | null> {
-  const clockOnly: boolean = mode === "clock";
+  const clockOnly: boolean = mode !== "full";
   type IMissing = IAutoMovieCompilerRegistry.IRelative<"edit">;
   function missing(target: IAutoMovieCompilerSelection<"shot" | "scene" | "staging" | "environment">,
     segments: readonly string[], instead: string = ""): IMissing {
@@ -116,6 +117,9 @@ export function projectShot(
   }
   const sceneSky = clockOnly ? undefined : stage.field("sky")?.value;
   const sceneMedia = clockOnly ? undefined : stage.field("media")?.value;
+  const crowds: ReturnType<typeof projectPopulations> | undefined =
+    clockOnly ? undefined : projectPopulations(context, scene, stage);
+  if (crowds) errors.push(...crowds.errors);
   const earlier: ReturnType<typeof projectEarlier> = projectEarlier(
     context,
     scene,
@@ -125,10 +129,15 @@ export function projectShot(
     cache,
   );
   errors.push(...earlier.errors);
+  const events = member.field("events")?.value ?? [];
+  // Event facts can name a replacement or a timed set. Preserve those
+  // bindings without requesting models, optics or staging reports.
+  const facts = mode === "events" && environment !== null &&
+    events.some((event) => event.predicates?.length);
   const stagingKey: string | undefined =
     cache === undefined
       ? undefined
-      : `${mode}\0${JSON.stringify(eachOwner(staging))}\0${
+      : `${facts ? "facts" : mode}\0${JSON.stringify(eachOwner(staging))}\0${
           environment === null ? "" : JSON.stringify(eachOwner(environment))
         }`;
   let projectedStaging: Pick<IBinding.IProjected, "staging" | "models"> | undefined =
@@ -140,6 +149,7 @@ export function projectShot(
       source,
       environment,
       clockOnly,
+      facts,
     );
     projectedStaging = cache?.capture ? cache.capture(read, (value) => value.staging) : read();
     if (stagingKey !== undefined) cache?.stagings.set(stagingKey, projectedStaging);
@@ -159,6 +169,7 @@ export function projectShot(
     ...(backdropPatterns ? { backdropPatterns } : {}),
     ...(sceneSky !== undefined ? { sceneSky } : {}),
     ...(sceneMedia !== undefined && sceneMedia.length > 0 ? { sceneMedia } : {}),
+    ...(crowds?.populations.length ? { scenePopulations: crowds.populations } : {}),
     shot: {
       type: "shot",
       id: selection.id,
@@ -170,7 +181,7 @@ export function projectShot(
       surfaceGraphics: clockOnly ? [] : member.field("surfaceGraphics")?.value ?? [],
       fonts: clockOnly ? [] : member.field("fonts")?.value ?? [],
       flames: clockOnly ? [] : member.field("flames")?.value ?? [],
-      events: member.field("events")?.value ?? [],
+      events,
       placement: clockOnly ? CLOCK_PLACEMENT : member.field("placement")!.value,
       solve: member.field("solve")!.value,
       lens: clockOnly ? CLOCK_LENS : member.field("lens")!.value,

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
@@ -97,10 +97,10 @@ export function pairsNear(
           cached = null;
         } else {
           const at = 7 * travel.first[body]!;
-          const rotation = Q.multiply({
+          const rotation = AutoMovieGeometryQuaternion.multiply({
             x: places[at + 3]!, y: places[at + 4]!, z: places[at + 5]!, w: places[at + 6]!,
           }, box.transform.rotation);
-          cached = { inv: Q.inverse(rotation), halfExtents: box.halfExtents };
+          cached = { inv: AutoMovieGeometryQuaternion.inverse(rotation), halfExtents: box.halfExtents };
         }
       }
       boxCache.set(link, cached);
@@ -108,7 +108,7 @@ export function pairsNear(
     if (cached === null) return false;
     const radius = balls[4 * other + 3]!;
     const { inv, halfExtents } = cached;
-    const offset = Q.rotateVector(inv, {
+    const offset = AutoMovieGeometryQuaternion.rotateVector(inv, {
       x: balls[4 * other]! - balls[4 * link]!,
       y: balls[4 * other + 1]! - balls[4 * link + 1]!,
       z: balls[4 * other + 2]! - balls[4 * link + 2]!,
@@ -157,6 +157,6 @@ const PLACED: number = 1;
 const NOWHERE: number = 2;
 
 interface IBoxAxes {
-  readonly inv: ReturnType<typeof Q.inverse>;
+  readonly inv: ReturnType<typeof AutoMovieGeometryQuaternion.inverse>;
   readonly halfExtents: { readonly x: number; readonly y: number; readonly z: number };
 }

@@ -97,7 +97,7 @@ describe("Crouching and kneeling of a person", (): void => {
     const playKneel = (leans: number, braced: boolean) => playActs({
       bodies: [GROUND, body],
       statements: [AutoMovieMotionKneel.kneel({
-        id: "kneels", from: STAGE_START, body: "a", ground: onPart("ground", "top"), still: 0.3, side: "right", on: "both", leans, braced, rises: true,
+        id: "kneels", from: STAGE_START, body: "a", ground: onPart("ground", "top"), still: 0.3, side: "right", on: "both", leans, form: AutoMovieMotionKneel.FORM, braced, rises: true,
         seconds: { ...AutoMovieMotionKneel.SHIFTS, step: 0.4, lower: 0.5, settle: 0.3, hold: 0.3 },
       })],
     });
@@ -124,7 +124,7 @@ describe("Crouching and kneeling of a person", (): void => {
       bodies: [GROUND, placeAthlete("a", "f-average", "floor")],
       statements: [AutoMovieMotionKneel.kneel({
         id: "kneels", from: STAGE_START, body: "a", ground: onPart("ground", "top"), still: 0.21,
-        side: "right", on: "both", leans: 0, braced: false, rises: true,
+        side: "right", on: "both", leans: 0, form: AutoMovieMotionKneel.FORM, braced: false, rises: true,
         seconds: { step: 0.4, lower: 0.5, settle: 0.3, hold: 0.6, load: 0.4, follows: 0.12, rest: 0.42 },
       })],
     });

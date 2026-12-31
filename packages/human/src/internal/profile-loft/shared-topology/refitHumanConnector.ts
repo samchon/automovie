@@ -1,8 +1,9 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { HumanQuadManifoldBuilder } from "./HumanQuadManifoldBuilder";
-import { certifyHumanJoinPatch, prepareHumanJoinBand } from "./prepareHumanJoinBand";
+import { certifyHumanJoinPatch } from "./certifyHumanJoinPatch";
+import { prepareHumanJoinBand } from "./prepareHumanJoinBand";
 
 /**
  * Continue the exposed meridians after both rims have landed. Project the
@@ -30,13 +31,14 @@ export function refitHumanConnector(
   const count: number = lines.length;
   type Ends = readonly [Point | undefined, Point | undefined];
   const candidates: Point[][] = lines.slice();
+  const anchored: Point[][] = lines.slice();
   const planes: Ends[] = [];
   const active: Set<number> = new Set();
   const refused: Set<number> = new Set();
   const normalAt = (v: number): Point => [nx[v]!, ny[v]!, nz[v]!];
   const tangent = (v: number, handle: Point): Point | null => {
     const normal: Point = normalAt(v);
-    return V.unit(V.sub(handle, V.scale(normal, V.dot(handle, normal))));
+    return AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(handle, AutoMovieGeometrySolidVector.scale(normal, AutoMovieGeometrySolidVector.dot(handle, normal))));
   };
   // Follow the same physical generator into the parent. A corner of
   // a hole has two candidates and an explicit common diagonal. A
@@ -62,8 +64,8 @@ export function refitHumanConnector(
     if (parent === undefined || parent === inner || available[parent] !== 1) return handle;
     const p: Point = builder.getPosition(parent);
     const q: Point = builder.getPosition(v);
-    const delta: Point = start ? V.sub(q, p) : V.sub(p, q);
-    return V.dot(delta, handle) > 0 ? delta : handle;
+    const delta: Point = start ? AutoMovieGeometrySolidVector.sub(q, p) : AutoMovieGeometrySolidVector.sub(p, q);
+    return AutoMovieGeometrySolidVector.dot(delta, handle) > 0 ? delta : handle;
   };
   for (let i: number = 0; i < count; ++i) {
     const ids = sites[i]!;
@@ -71,7 +73,7 @@ export function refitHumanConnector(
     const start: number = ids[0]!;
     const end: number = ids[ids.length - 1]!;
     planes.push([undefined, undefined]);
-    if (!fitted.has(ids)) continue;
+    const prescribed: boolean = !fitted.has(ids);
     // A shared rail, tape or prescribed saddle is a constraint. It must
     // never be overwritten by the other band using it as an interior row.
     if (available[start] !== 1 || available[end] !== 1) {
@@ -80,14 +82,24 @@ export function refitHumanConnector(
     }
     const a: Point = builder.getPosition(start);
     const b: Point = builder.getPosition(end);
-    const first: Point | null = tangent(start, approach(i, true, V.sub(source[1]!, source[0]!)));
-    const last: Point | null = tangent(end, approach(i, false, V.sub(source[3]!, source[2]!)));
-    const scale: number = V.distance(a, b) / 3;
+    // The two ends can move independently when the union is rounded.
+    // Translate each complete handle with its end, including the saddle
+    // and the measured return. Neighbouring twist must never see a guide
+    // endpoint in place of the common physical rim.
+    const from: Point = AutoMovieGeometrySolidVector.sub(source[1]!, source[0]!);
+    const to: Point = AutoMovieGeometrySolidVector.sub(source[3]!, source[2]!);
+    anchored[i] = [a, AutoMovieGeometrySolidVector.add(a, from), AutoMovieGeometrySolidVector.sub(b, to), b];
+    candidates[i] = anchored[i]!;
+    const first: Point | null = tangent(start, prescribed ? from : approach(i, true, from));
+    const last: Point | null = tangent(end, prescribed ? to : approach(i, false, to));
+    const scale: number = AutoMovieGeometrySolidVector.distance(a, b) / 3;
     if (!first || !last || scale === 0) {
       refused.add(i);
       continue;
     }
-    candidates[i] = [a, V.add(a, V.scale(first, scale)), V.sub(b, V.scale(last, scale)), b];
+    const left: number = prescribed ? AutoMovieGeometrySolidVector.norm(from) : scale;
+    const right: number = prescribed ? AutoMovieGeometrySolidVector.norm(to) : scale;
+    candidates[i] = [a, AutoMovieGeometrySolidVector.add(a, AutoMovieGeometrySolidVector.scale(first, left)), AutoMovieGeometrySolidVector.sub(b, AutoMovieGeometrySolidVector.scale(last, right)), b];
     planes[i] = [normalAt(start), normalAt(end)];
     active.add(i);
   }
@@ -114,28 +126,31 @@ export function refitHumanConnector(
       if (!active.has(i)) continue;
       const [a, b, c, d] = controls as [Point, Point, Point, Point];
       for (let j: number = 0; j < ids.length; ++j) {
+        // The measured return already landed on its own fibres. Its
+        // inter-row Jacobian belongs to the interpolating lattice.
+        if (j > 0 && j + 1 < ids.length && !fitted.has(ids)) continue;
         const v: number = ids[j]!;
         const t: number = j / (ids.length - 1);
         const s: number = 1 - t;
-        const along: Point = V.combine([
-          [s * s, V.sub(b, a)], [2 * s * t, V.sub(c, b)], [t * t, V.sub(d, c)],
+        const along: Point = AutoMovieGeometrySolidVector.combine([
+          [s * s, AutoMovieGeometrySolidVector.sub(b, a)], [2 * s * t, AutoMovieGeometrySolidVector.sub(c, b)], [t * t, AutoMovieGeometrySolidVector.sub(d, c)],
         ]);
-        const normal: Point | null = V.unit(V.cross(band.transverse(i, t), along));
-        const dot: number = normal ? V.dot(normal, normalAt(v)) : 0;
+        const normal: Point | null = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(band.transverse(i, t), along));
+        const dot: number = normal ? AutoMovieGeometrySolidVector.dot(normal, normalAt(v)) : 0;
         if (!orientation && !reject.has(i)) orientation = Math.sign(dot);
         if (!normal || dot * orientation <= 0) {
           reject.add(i);
           break;
         }
         if (j === 0 || j + 1 === ids.length) continue;
-        const point: Point = V.combine([
+        const point: Point = AutoMovieGeometrySolidVector.combine([
           [s * s * s, a], [3 * t * s * s, b], [3 * t * t * s, c], [t * t * t, d],
         ]);
-        if (available[v] && V.distance(point, builder.getPosition(v)) > tolerance) {
+        if (available[v] && AutoMovieGeometrySolidVector.distance(point, builder.getPosition(v)) > tolerance) {
           reject.add(i);
           break;
         }
-        normals[i]![j] = orientation > 0 ? normal : V.scale(normal, -1);
+        normals[i]![j] = orientation > 0 ? normal : AutoMovieGeometrySolidVector.scale(normal, -1);
         points[i]![j] = point;
       }
     }
@@ -143,7 +158,7 @@ export function refitHumanConnector(
       for (const i of reject) {
         refused.add(i);
         active.delete(i);
-        candidates[i] = lines[i]!;
+        candidates[i] = anchored[i]!;
         planes[i] = [undefined, undefined];
       }
       continue;
@@ -151,6 +166,7 @@ export function refitHumanConnector(
     for (const i of active) {
       const ids = sites[i]!;
       lines[i] = candidates[i]!;
+      if (!fitted.has(ids)) continue;
       for (let j: number = 1; j + 1 < ids.length; ++j) {
         const v: number = ids[j]!;
         if (available[v]) continue;
@@ -160,6 +176,9 @@ export function refitHumanConnector(
     }
     break;
   }
-  if (onRefusal) for (const column of refused) onRefusal(column);
+  for (const column of refused) {
+    onRefusal?.(column);
+    lines[column] = anchored[column]!;
+  }
   return refused.size;
 }

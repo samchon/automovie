@@ -67,7 +67,7 @@ export function endStagedMotion(
         : endLoose(block, end))),
     })),
     events: props.events.filter(
-      ({ second }) => second <= end || !(second <= last),
+      ({ second }) => second <= end || second > last,
     ),
     ...(props.opened && {
       opened: props.opened.filter(({ second }) => second <= end),

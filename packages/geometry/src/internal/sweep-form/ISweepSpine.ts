@@ -11,7 +11,13 @@ export interface ISweepSpine {
   /** Whether the path bends between its points. */
   readonly round: boolean;
 
-  /** Write origin, first axis, second axis and normal of the section plane. */
+  /** Write the origin of the section plane. */
+  point(u: number, out: Float64Array, at: number): void;
+
+  /**
+   * Write origin, first axis, second axis and normal of the section plane. A path
+   * prepared for a fixed orientation has it at its start alone.
+   */
   frame(u: number, out: Float64Array, at: number): void;
 
   /** Direction in which a mitred path goes on from the corner at `u`, and null anywhere else. */

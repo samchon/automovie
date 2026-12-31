@@ -9,7 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
+import { missGeometry } from "../geometry-result/missGeometry";
 import { buildConvexHull } from "../mesh-building/buildConvexHull";
 import { creaseMesh } from "../mesh-building/creaseMesh";
 import { mergeMeshes } from "../mesh-building/mergeMeshes";
@@ -27,7 +29,7 @@ import { FormFailure } from "./FormFailure";
 import { arcSegments } from "./arcSegments";
 import { drawingBudget } from "./drawingBudget";
 import { ellipseAxes } from "./ellipseAxes";
-import { orderDrawingLoop } from "./orderLoft";
+import { orderDrawingLoop } from "./orderDrawingLoop";
 import { paddedDrawing } from "./paddedDrawing";
 import { quarterStep } from "./quarterStep";
 import { sectionKnots } from "./sectionKnots";
@@ -80,7 +82,12 @@ function groupedMesh(
         let mesh: IAutoMovieMesh | undefined = drawn.get(form);
         if (!mesh) {
           const own: IAutoMovieGeometryError[] = [];
-          drawn.set(form, (mesh = modelDrawingMesh(form, undefined, own)));
+          try {
+            mesh = modelDrawingMesh(form, undefined, own);
+          } catch (error) {
+            throw error instanceof RangeError ? bodyFailure(error, index) : error;
+          }
+          drawn.set(form, mesh);
           if (own.length) (reports ??= new Map()).set(form, own);
         }
         if (reports && warnings)
@@ -105,6 +112,16 @@ function groupedMesh(
   );
 }
 
+/** Place the failure of one body of a group at its form, as its warnings are. */
+function bodyFailure(error: RangeError, index: number): FormFailure {
+  const failure: FormFailure = error instanceof FormFailure ? error : new FormFailure("model.drawing", [
+    missGeometry("measurement", error.message, {
+      fix: "Correct the dimensions or placement at this model input.",
+    }),
+  ]);
+  return failure.within(`bodies[${index}].form`);
+}
+
 function draw(
   form: Exclude<IAutoMovieModelDrawing.IForm, IAutoMovieModelDrawing.IGroup>,
   hull?: IAutoMoviePhysicalHullFaces.IHull,
@@ -117,7 +134,7 @@ function draw(
       drawingBudget(6 * hull.vertices.length);
       return truncateHull(hull, form.share);
     case "loft":
-      return loft(form);
+      return loft(form, warnings);
     case "padded":
       return paddedDrawing(form);
     case "tube":
@@ -202,21 +219,25 @@ function draw(
   }
 }
 
-function loft(form: IAutoMovieModelDrawing.ILoft): IAutoMovieMesh {
+function loft(
+  form: IAutoMovieModelDrawing.ILoft,
+  warnings?: IAutoMovieGeometryError[],
+): IAutoMovieMesh {
   const expanded: IAutoMovieConstructionLoft = expandLoftCurves(form);
   if (expanded.axis.type === "curved") {
     const { knots, step } = expanded.axis;
-    if (step <= 0 || knots.length < 2)
-      throw new RangeError("A curved axis needs a positive step and two knots.");
-    drawingBudget(
-      knots.length + Math.ceil((knots.at(-1)!.station - knots[0]!.station) / step),
-    );
+    const span: number =
+      knots.length < 2 ? 0 : knots.at(-1)!.station - knots[0]!.station;
+    // An estimate, since the axis may divide its steps further. What it cannot count goes on to
+    // the axis, which tells the fault.
+    if (step > 0 && span > 0) drawingBudget(knots.length + Math.ceil(span / step));
   }
   // The lines round the walls and the rings each take half, because what they miss adds up.
   const deviation: number = DRAWN_DEVIATION / 2;
   const prepared = prepareLoftForm(expanded, deviation);
   if (!prepared.success)
     throw new FormFailure("model.drawing", prepared.errors);
+  if (prepared.warnings) warnings?.push(...prepared.warnings);
   const result = meshSections(prepared.value, deviation);
   if (!result.success) throw new FormFailure("model.drawing", result.errors);
   const { positions, indices } = result.value;
@@ -278,8 +299,8 @@ function expandLoftCurves(form: IAutoMovieModelDrawing.ILoft): IAutoMovieConstru
         if (
           !Array.isArray(bow) ||
           bow.length !== 2 ||
-          !Number.isFinite(bow[0]) ||
-          !Number.isFinite(bow[1])
+          overflowsBinary64(bow[0]) ||
+          overflowsBinary64(bow[1])
         )
           throw new RangeError("A loft curve bow must be a finite 2D offset.");
       } else if (curve.quarter !== "start" && curve.quarter !== "end") {

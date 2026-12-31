@@ -257,6 +257,39 @@ describe("Places of a body with six equal chains", (): void => {
     ends: (SIX_LEGGED_RIG.ends ?? []).map((end, index) => (index < 3 ? { ...end, rest: SIX_LEGGED_RIG.ends![0]!.rest } : end)),
   };
 
+  test.each([0, 90])("a sole at %i degrees clears the outer edge and a hole between its corners", (heading) => {
+    const standOn = (edge: number, hole: boolean) => {
+      const floor: IAutoMovieRig = {
+        ...GROUND_RIG,
+        links: [{ ...GROUND_RIG.links[0]!, solids: [{
+          kind: "terrain", id: "terrain", material: "earth",
+          ground: {
+            kind: "ground", spaceId: "outside", surfaceId: "earth", key: "earth",
+            rule: { kind: "constant", value: 0 },
+            boundary: [{ x: -2, z: -2 }, { x: 2, z: -2 }, { x: 2, z: edge }, { x: -2, z: edge }],
+            holes: hole ? [[
+              { x: 0.01, z: 0.855 }, { x: 0.01, z: 0.945 }, { x: 0.03, z: 0.945 }, { x: 0.03, z: 0.855 },
+            ]] : [],
+          },
+        }] }],
+        sites: [{ ...GROUND_RIG.sites![0]!, surface: { type: "solid", solid: "terrain" } }],
+      };
+      return only(ask({
+        relations: [{ id: "plant", a: ground, b: tip(0), from: 0.5, to: 1 }],
+        declared: soles, end: 1, root: ahead(0), floor,
+        hold: { ...REST, turnY: { type: "held", value: heading } },
+      }));
+    };
+    const beside = standOn(2, true);
+    const shift = heading === 0 ? 0.04 : 0.09;
+    near(beside.values[0], -shift, 1e-9);
+    near(beside.values[2], 0.9, 1e-9);
+    near(beside.moved, shift, 1e-9);
+    const rim = standOn(0.93, false);
+    near(rim.values[0], 0, 1e-9);
+    near(rim.values[2], heading === 0 ? 0.83 : 0.88, 1e-9);
+  });
+
   test("a step retains a continuing chain and its occupied neighbour across the join, but not a later visit", () => {
     const input = {
       declared: soles, end: 4, root: ahead(0),

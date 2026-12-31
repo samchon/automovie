@@ -114,7 +114,8 @@ export function humanDesignShape(
     anatomy.backNeckToWaist *= left.trunkLength / neutral.left.trunkLength;
   }
   anatomy.biacromialBreadth = left.shoulderBreadth;
-  anatomy.bideltoidBreadth += left.shoulderBreadth - measures.biacromialBreadth;
+  if (params.body.anatomy.bideltoidBreadth === undefined)
+    anatomy.bideltoidBreadth += left.shoulderBreadth - measures.biacromialBreadth;
   anatomy.bicristalBreadth = left.pelvisBreadth;
   anatomy.hipBreadth += left.pelvisBreadth - measures.bicristalBreadth;
   return { ...params, body: { ...params.body, anatomy }, head, extremities };

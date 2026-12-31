@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
@@ -62,7 +62,7 @@ export function readNumbers(
             segments,
             read,
           );
-          if (field.unit) Reading.checkDirection(report, segments, vector);
+          if (field.unit) AutoMovieGeometryRigReadingOperations.checkDirection(report, segments, vector);
           return vector;
         }
         case "rotation": {
@@ -72,11 +72,11 @@ export function readNumbers(
             value as IAutoMovieStagingRotation,
             read,
           );
-          Reading.checkRotation(report, segments, rotation);
+          AutoMovieGeometryRigReadingOperations.checkRotation(report, segments, rotation);
           return rotation;
         }
         case "transform":
-          Reading.checkRotation(
+          AutoMovieGeometryRigReadingOperations.checkRotation(
             report,
             [...segments, "rotation"],
             (value as { readonly rotation: IAutoMovieQuaternion }).rotation,
@@ -114,7 +114,7 @@ export function readNumbers(
               window.side !== "left" &&
               window.side !== "right"
             )
-              Reading.addFinding(report, {
+              AutoMovieGeometryRigReadingOperations.addFinding(report, {
                 kind: "range",
                 segments: [...segments, "side"],
                 value: window.side,
@@ -149,8 +149,8 @@ export function readNumbers(
           return value;
       }
     },
-    (segments: Reading.ReadingPath): void =>
-      Reading.addFinding(report, {
+    (segments: AutoMovieGeometryRigReadingOperations.ReadingPath): void =>
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "unsupported",
         segments,
         value: `${segments[segments.length - 1]}`,

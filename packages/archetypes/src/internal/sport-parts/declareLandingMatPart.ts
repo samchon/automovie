@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLandingMat } from "../../models/sport/equipment/AutoMovieArchetypeLandingMat";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { LANDING_MAT_COLOR } from "../sport-implements/LANDING_MAT_COLOR";
@@ -30,8 +30,8 @@ export function declareLandingMatPart(
   const frontPads: boolean = input.frontPads === true;
   const color: string = input.color ?? LANDING_MAT_COLOR;
 
-  const halfH: Measure = M.times(0.5, height);
-  const bedZ: Measure = frontPads ? M.times(0.5, padLength) : 0;
+  const halfH: Measure = MEASURE.times(0.5, height);
+  const bedZ: Measure = frontPads ? MEASURE.times(0.5, padLength) : 0;
   const yields =
     input.foam === undefined
       ? undefined
@@ -51,9 +51,9 @@ export function declareLandingMatPart(
   };
 
   if (frontPads) {
-    const padWidth: Measure = M.times(0.5, M.less(width, boxGap));
-    const padX: Measure = M.times(0.25, M.plus(width, boxGap));
-    const padZ: Measure = M.times(-0.5, length);
+    const padWidth: Measure = MEASURE.times(0.5, MEASURE.less(width, boxGap));
+    const padX: Measure = MEASURE.times(0.25, MEASURE.plus(width, boxGap));
+    const padZ: Measure = MEASURE.times(-0.5, length);
     solids["leftPad"] = {
       material: "composite",
       color,
@@ -68,7 +68,7 @@ export function declareLandingMatPart(
       color,
       weight: { type: "allocated" },
       shape: { type: "box", width: padWidth, height, depth: padLength },
-      at: [M.times(-1, padX), halfH, padZ],
+      at: [MEASURE.times(-1, padX), halfH, padZ],
       ...(dress !== undefined ? { drawing: dress } : {}),
       ...(yields !== undefined ? { yields } : {}),
     };

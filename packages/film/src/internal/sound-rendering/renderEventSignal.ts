@@ -2,6 +2,7 @@ import type {
   AutoMovieEventSoundSource,
   IAutoMovieProductionSoundEvent,
   IAutoMovieRandom,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import { CONTACT_MODES } from "../contact-foley/CONTACT_MODES";
@@ -31,13 +32,16 @@ export function renderEventSignal(
   sampleRate: number,
   limit: number,
   recording?: Float32Array<ArrayBufferLike>,
+  work?: IAutoMovieWorkObserver,
 ): Float64Array {
   if (limit <= 0) return new Float64Array();
   const source: AutoMovieEventSoundSource | undefined = event.sound?.source;
   if (source?.type === "graph")
-    return renderSoundGraph(source, sampleRate, event.seed, limit);
+    return renderSoundGraph(source, sampleRate, event.seed, limit, work);
   if (source && recording) {
     const gain: number = source.gain ?? 1;
+    work?.debit("operations", Math.min(recording.length, limit));
+    work?.debit("traversed", Math.min(recording.length, limit) * (Float32Array.BYTES_PER_ELEMENT + Float64Array.BYTES_PER_ELEMENT));
     return Float64Array.from(
       recording.subarray(0, limit),
       (value: number): number => value * gain,
@@ -87,6 +91,8 @@ export function renderEventSignal(
         }
       : undefined,
   );
+  work?.debit("operations", outLength);
+  work?.debit("traversed", outLength * Float64Array.BYTES_PER_ELEMENT);
   const out: Float64Array = new Float64Array(outLength);
   for (let index: number = 0; index < outLength; ++index)
     out[index] =

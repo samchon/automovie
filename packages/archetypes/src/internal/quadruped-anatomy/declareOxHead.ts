@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -46,7 +46,7 @@ export function declareOxHead(
           const base: Anchor = {
             ...poll,
             offset: {
-              x: scaled(M.times(sign, horns.apart), headRadius),
+              x: scaled(MEASURE.times(sign, horns.apart), headRadius),
               y: scaled(horns.rise, headRadius),
             },
           };
@@ -59,7 +59,7 @@ export function declareOxHead(
               from: base,
               to: {
                 ...base,
-                turn: { z: M.times(-sign, horns.lean) },
+                turn: { z: MEASURE.times(-sign, horns.lean) },
                 reach: { y: horns.length },
               },
             },
@@ -73,7 +73,7 @@ export function declareOxHead(
           const root: Anchor = {
             ...poll,
             offset: { x: scaled(sign, headRadius) },
-            reach: { x: M.times(-sign, ears.radius) },
+            reach: { x: MEASURE.times(-sign, ears.radius) },
           };
           return {
             id: `${side}Ear`,
@@ -123,7 +123,7 @@ export function declareOxHead(
             {
               id: "horns",
               at: { ...poll, offset: { y: scaled(horns.rise, headRadius) } },
-              width: scaled(M.times(2, horns.apart), headRadius),
+              width: scaled(MEASURE.times(2, horns.apart), headRadius),
             } as const,
           ]),
       {

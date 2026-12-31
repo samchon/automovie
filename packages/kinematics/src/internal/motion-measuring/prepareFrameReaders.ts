@@ -8,6 +8,7 @@ import { massBodies } from "../staged-motion/massBodies";
 import { playMoment } from "../staged-motion/playMoment";
 import { pointsAt } from "../staged-motion/pointsAt";
 import { prepareStagedMotion } from "../staged-motion/prepareStagedMotion";
+import { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { IFrameReader } from "./IFrameReader";
 import type { IFrameReading } from "./IFrameReading";
 
@@ -16,10 +17,14 @@ import type { IFrameReading } from "./IFrameReading";
  *
  * Only a complete preparation replaces the previous reader. A player that has borrowed
  * either reader can keep using it even during a nested preparation.
+ *
+ * @param weigh Weighs the links of each rig for whoever measures beside these readers. The same rigs
+ *   play both motions, so both share it.
  */
 export function prepareFrameReaders(
   played: IAutoMovieStagedMotion,
   laid: IAutoMovieStagedMotion | null,
+  weigh: ReturnType<typeof prepareWeights> = prepareWeights(),
 ): (
   motion: IAutoMovieStagedMotion,
   named: ReadonlySet<number>,
@@ -39,7 +44,7 @@ export function prepareFrameReaders(
           last.roots !== null && last.roots.length === roots.length &&
           roots.every((body, index) => body === last.roots![index])))
       return last.read;
-    const next: ISelection = build(motion, named, roots);
+    const next: ISelection = build(motion, named, roots, weigh);
     if (next.complete) {
       if (motion === played) current = next;
       else if (motion === laid) original = next;
@@ -59,6 +64,7 @@ function build(
   motion: IAutoMovieStagedMotion,
   named: ReadonlySet<number>,
   roots: Int32Array | null,
+  weigh: ReturnType<typeof prepareWeights>,
 ): ISelection {
   const selection: number[] = [...named].sort((a, b) => a - b);
   // Sweep every possible carrier of a held or delayed mass, but only emit
@@ -68,7 +74,7 @@ function build(
     for (const body of massBodies(motion, roots)) wants.set(body, { mass: true });
   const asked = motion.bodies.map((_, body) => named.has(body) || wants.has(body));
   const selected = asked.flatMap((keep, body) => keep ? [body] : []);
-  const playback: IPlayback = prepareStagedMotion(motion, asked, wants);
+  const playback: IPlayback = prepareStagedMotion(motion, asked, wants, null, weigh);
   const firstOf = firstExistence(motion);
   const read: IFrameReader = Object.assign(
     (

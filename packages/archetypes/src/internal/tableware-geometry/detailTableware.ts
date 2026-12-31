@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeTableware } from "../../models/props/household/AutoMovieArchetypeTableware";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -79,7 +79,7 @@ function footRing(): Drawings[number]["form"] {
     x: scaled(radius, inside),
     y: scaled(up, thickness),
   });
-  return Sketch.revolve<Dimension>([
+  return AutoMovieArchetypeSketch.revolve<Dimension>([
     row(0, 0.4),
     row(0.8, 0.4),
     row(0.86, 0.3),
@@ -111,7 +111,7 @@ function platterWall(): Drawings[number]["form"] {
       ),
     };
   };
-  return Sketch.sweep<Dimension>({
+  return AutoMovieArchetypeSketch.sweep<Dimension>({
     correspondence: "parameter",
     spine: {
       points: [

@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeLariat } from "../../models/sport/equipment/AutoMovieArchetypeLariat";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -16,7 +16,7 @@ import { SPORT_COLORS } from "../sport-implements/SPORT_COLORS";
 type Measure = IStandingBodies.Measure;
 
 /** What the hand gives way for each metre the hondo runs in: a circle's rope less that metre. */
-const GIVEN: Measure = M.less(M.times(2, Math.PI), 1);
+const GIVEN: Measure = MEASURE.less(MEASURE.times(2, Math.PI), 1);
 
 /**
  * A lariat laid open on the floor: loop centred over `base`, hondo at its `+Z` edge, spoke to
@@ -48,19 +48,19 @@ export function declareLariatPart(
   const massKg: Measure = input.massKg ?? 0.6;
   const colors = { ...SPORT_COLORS.lariat, ...input.colors };
 
-  const radius: Measure = M.times(0.5, diameter);
-  const loopRadius: Measure = M.times(0.5, loop);
-  const hondoRadius: Measure = M.times(0.5, M.less(hondoLength, diameter));
-  const closeTravel: Measure = M.times(0.5, M.less(loop, hondoLength));
-  const handZ: Measure = M.plus(M.times(0.5, M.plus(loop, hondoLength)), spoke);
-  const coilZ: Measure = M.plus(handZ, M.plus(slack, coilRadius));
-  const hondoY: Measure = M.plus(hondoRadius, radius);
+  const radius: Measure = MEASURE.times(0.5, diameter);
+  const loopRadius: Measure = MEASURE.times(0.5, loop);
+  const hondoRadius: Measure = MEASURE.times(0.5, MEASURE.less(hondoLength, diameter));
+  const closeTravel: Measure = MEASURE.times(0.5, MEASURE.less(loop, hondoLength));
+  const handZ: Measure = MEASURE.plus(MEASURE.times(0.5, MEASURE.plus(loop, hondoLength)), spoke);
+  const coilZ: Measure = MEASURE.plus(handZ, MEASURE.plus(slack, coilRadius));
+  const hondoY: Measure = MEASURE.plus(hondoRadius, radius);
 
   const { matter } = input;
-  const tailZ = M.plus(loopRadius, M.times(0.5, hondoLength));
+  const tailZ = MEASURE.plus(loopRadius, MEASURE.times(0.5, hondoLength));
   const rope = { material: "fabric", color: colors.rope, weight: { type: "allocated" } } as const;
   const cord = matter === undefined ? {} : { yields: { type: "cord" as const, matter } };
-  const stack = repeatedRow("spokeAndCoils/coil", A.leaf({
+  const stack = repeatedRow("spokeAndCoils/coil", AutoMovieArchetypePart.leaf({
     element: {
       ...rope,
       shape: { type: "torus", radius: coilRadius, tube: radius, segments: lengths },
@@ -71,7 +71,7 @@ export function declareLariatPart(
   }), {
     shape: {
       type: "line", along: "y", align: "min", space: "around",
-      length: M.times(turns, diameter),
+      length: MEASURE.times(turns, diameter),
     },
     count: turns, first: 0,
   }, []);
@@ -137,7 +137,7 @@ export function declareLariatPart(
         child: "spokeAndCoils",
         at: [0, radius, handZ],
         turn: PART_FRAMES.Y_TO_POS_Z,
-        range: [0, M.times(GIVEN, closeTravel)],
+        range: [0, MEASURE.times(GIVEN, closeTravel)],
         drive: "follower",
       },
     } : undefined,
@@ -148,7 +148,7 @@ export function declareLariatPart(
           id: "ropeLength",
           terms: [
             { coordinate: { of: "draw" }, factor: 1 },
-            { coordinate: { of: "close" }, factor: M.times(-1, GIVEN) },
+            { coordinate: { of: "close" }, factor: MEASURE.times(-1, GIVEN) },
           ],
           range: { least: 0, most: 0 },
         },
@@ -159,12 +159,12 @@ export function declareLariatPart(
   const ring = (size: Measure) => ({
     type: "torus" as const, radius: size, tube: radius, segments: lengths,
   });
-  const opening = A.leaf({
+  const opening = AutoMovieArchetypePart.leaf({
     element: { ...rope, shape: ring(loopRadius) },
     ports: {
       anchor: placedPort({
         accepts: "base",
-        at: matter === undefined ? [0, 0, 0] : [0, M.less(hondoY, diameter), loopRadius],
+        at: matter === undefined ? [0, 0, 0] : [0, MEASURE.less(hondoY, diameter), loopRadius],
       }),
     },
     ...cord,
@@ -172,17 +172,17 @@ export function declareLariatPart(
       form: {
         control: "closing",
         follows: { solid: true, ports: true, mass: "kept" },
-        rows: [{ at: 0 }, { at: 1, shape: ring(M.times(0.5, hondoLength)) }],
+        rows: [{ at: 0 }, { at: 1, shape: ring(MEASURE.times(0.5, hondoLength)) }],
       },
     } as const : {}),
   });
-  const strand = A.leaf({
+  const strand = AutoMovieArchetypePart.leaf({
     element: {
       ...rope,
       shape: {
         type: "strut", radius,
         from: { part: null, offset: { y: hondoY, z: tailZ } },
-        to: { part: null, offset: { y: radius, z: matter === undefined ? handZ : M.plus(handZ, slack) } },
+        to: { part: null, offset: { y: radius, z: matter === undefined ? handZ : MEASURE.plus(handZ, slack) } },
       },
     },
     ports: {
@@ -194,10 +194,10 @@ export function declareLariatPart(
     ...cord,
   });
   const carrier = matter === undefined ? "spokeAndCoils" : "loop";
-  const coilPort = placedPort({ at: [0, radius, M.less(coilZ, coilRadius)] });
+  const coilPort = placedPort({ at: [0, radius, MEASURE.less(coilZ, coilRadius)] });
   const loopPort = placedPort({ at: [0, diameter, 0] });
-  const loopSite = A.ref("loop", "loop");
-  const coilSite = A.ref(carrier, "coils");
+  const loopSite = AutoMovieArchetypePart.ref("loop", "loop");
+  const coilSite = AutoMovieArchetypePart.ref(carrier, "coils");
   const stackBody: IAutoMoviePartAssembly.IGroupBody = {
     ports: { coils: coilSite },
     sites: { coils: coilSite },
@@ -205,21 +205,21 @@ export function declareLariatPart(
       [carrier]: {
         coils: {
           frame: coilPort.frame,
-          surface: { type: "span", length: holdLength, radius: M.times(turns, radius) },
+          surface: { type: "span", length: holdLength, radius: MEASURE.times(turns, radius) },
         },
       },
     },
     ...(matter === undefined ? {
       childPorts: { [carrier]: { coils: coilPort, "mount/coils": placedPort({ at: [0, 0, coilZ] }) } },
-      uses: { coils: A.use(stack) },
-      joins: { coils: A.fixed(A.ref(carrier, "mount/coils"), A.ref("coils", "base")) },
+      uses: { coils: AutoMovieArchetypePart.use(stack) },
+      joins: { coils: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(carrier, "mount/coils"), AutoMovieArchetypePart.ref("coils", "base")) },
     } : {
       // A loose stack has a resting place but no fixed join holding the cord.
       childPorts: { [carrier]: { coils: coilPort } },
       uses: {
-        coils: A.use(stack, {
+        coils: AutoMovieArchetypePart.use(stack, {
           course: {
-            shape: { type: "line", along: "z", align: "min", length: M.times(2, coilZ), space: "around" },
+            shape: { type: "line", along: "z", align: "min", length: MEASURE.times(2, coilZ), space: "around" },
             count: 1,
           },
         }),
@@ -232,9 +232,9 @@ export function declareLariatPart(
       index: "length", count: rounds,
       empty: { groups: [{ index: "coil", count: coils }] },
       atFirst: {
-        uses: { "loop/loop": A.use(opening) },
+        uses: { "loop/loop": AutoMovieArchetypePart.use(opening) },
         joins: {
-          opening: A.fixed(A.ref("loop", matter === undefined ? "loop" : "eye"), A.ref("loop/loop", "anchor")),
+          opening: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("loop", matter === undefined ? "loop" : "eye"), AutoMovieArchetypePart.ref("loop/loop", "anchor")),
         },
         ports: { loop: loopSite },
         sites: { loop: loopSite },
@@ -242,7 +242,7 @@ export function declareLariatPart(
         childSites: { loop: { loop: { frame: loopPort.frame, surface: { type: "round", radius: loopRadius } } } },
         groups: [{ index: "coil", count: coils, atFirst: stackBody }],
         ...(matter === undefined ? {
-          controls: { closing: A.ref("loop/loop", "closing") },
+          controls: { closing: AutoMovieArchetypePart.ref("loop/loop", "closing") },
           rig: {
             couplings: [{
               type: "table" as const,
@@ -254,20 +254,20 @@ export function declareLariatPart(
         } : {}),
       },
     }],
-    uses: { ...body.uses, strand: A.use(strand) },
+    uses: { ...body.uses, strand: AutoMovieArchetypePart.use(strand) },
     joins: {
       ...body.joins,
-      strand: A.fixed(
-        matter === undefined ? A.ref("spokeAndCoils", "spoke") : A.ref("loop", "tail"),
-        A.ref("strand", "anchor"),
+      strand: AutoMovieArchetypePart.fixed(
+        matter === undefined ? AutoMovieArchetypePart.ref("spokeAndCoils", "spoke") : AutoMovieArchetypePart.ref("loop", "tail"),
+        AutoMovieArchetypePart.ref("strand", "anchor"),
       ),
     },
     ...(matter === undefined ? {
       lines: {
         given: {
-          material: "fabric", color: colors.rope, radius: M.times(0.9, radius),
-          from: { at: A.ref("hondo", "tail") },
-          to: { at: A.ref("spokeAndCoils", "spoke") },
+          material: "fabric", color: colors.rope, radius: MEASURE.times(0.9, radius),
+          from: { at: AutoMovieArchetypePart.ref("hondo", "tail") },
+          to: { at: AutoMovieArchetypePart.ref("spokeAndCoils", "spoke") },
         },
       },
     } : {}),
@@ -278,9 +278,9 @@ export function declareLariatPart(
   return passedOn(counted, {
     bindings: {
       stock: input.length,
-      run: matter === undefined ? spoke : M.plus(spoke, slack),
-      rise: M.less(hondoY, radius),
-      rings: M.plus(loop, M.times(2, hondoRadius), M.times(2, M.times(turns, coilRadius))),
+      run: matter === undefined ? spoke : MEASURE.plus(spoke, slack),
+      rise: MEASURE.less(hondoY, radius),
+      rings: MEASURE.plus(loop, MEASURE.times(2, hondoRadius), MEASURE.times(2, MEASURE.times(turns, coilRadius))),
     },
     draw: {
       family: "lariatStock",

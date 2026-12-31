@@ -56,9 +56,9 @@ describe("Selective set down under a manner", (): void => {
       ],
       numbers: {
         retained: checkVaried.span(0.7, "begin", "retained"),
-        overlap: checkVaried.span(0.2, "way/stows/regrasped", "stowed"),
+        overlap: checkVaried.span(0.2, "stows/regrasped", "stowed"),
         selected: checkVaried.span(0.7, "stowed", "selected"),
-        sets: checkVaried.span(0.7, "way/selects/end", "settled"),
+        sets: checkVaried.span(0.7, "selects/end", "settled"),
         releases: checkVaried.span(0.2, "settled", "leaves"),
       },
       holds: (played, who) => {

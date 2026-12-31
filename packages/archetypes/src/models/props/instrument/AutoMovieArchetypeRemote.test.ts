@@ -29,10 +29,10 @@ describe("AutoMovieArchetypeRemote", (): void => {
           { type: "affordances" },
         ),
       );
-      const button = site("remote", "button");
+      const button = site("remote", "buttonPush");
       near(button.at[2], THICKNESS / 2 + STROKE, "button proud on the front");
       near(button.out[2], 1, "button pressed into the front");
-      near(site("remote", "button", { button: STROKE }).at[2], THICKNESS / 2, "button flush pressed");
+      near(site("remote", "buttonPush", { button: STROKE }).at[2], THICKNESS / 2, "button flush pressed");
 
       const grip = affordances.find((entry) => entry.id === "grip")!;
       assert.ok(grip.surface?.type === "line", "grip line");
@@ -54,17 +54,19 @@ test("a custom keypad numbers each row across the face and presses only its sele
   const { create, part } = AutoMovieArchetypeRemote;
   const remote = prepareArchetype(create({ model: "siri", build }));
   const keys = ["key0", "key1", "key2", "key3", "key4", "key5"] as const;
+  const pushKeys = ["keyPush0", "keyPush1", "keyPush2", "keyPush3", "keyPush4", "keyPush5"] as const;
   assert.deepEqual(remote.model.affordances.map(({ id }) => id).filter((id) => /^key\d+$/.test(id)).sort(), keys);
   readObjects({ handset: part({ model: "siri", build }) }, ({ site, sites }) => {
-    assert.deepEqual(sites("handset").filter((id) => /^key\d+$/.test(id)).sort(), keys);
+    assert.deepEqual(sites("handset").filter((id) => /^keyPush\d+$/.test(id)).sort(), pushKeys);
     for (const [id, x, y] of [
-      ["key0", -0.00875, 0.0748], ["key1", 0, 0.0748], ["key2", 0.00875, 0.0748],
-      ["key3", -0.00875, 0.06255], ["key4", 0, 0.06255], ["key5", 0.00875, 0.06255],
+      ["keyPush0", -0.00875, 0.0748], ["keyPush1", 0, 0.0748], ["keyPush2", 0.00875, 0.0748],
+      ["keyPush3", -0.00875, 0.06255], ["keyPush4", 0, 0.06255], ["keyPush5", 0.00875, 0.06255],
     ] as const) {
+      const key = id.replace("keyPush", "key") as typeof keys[number];
       for (const press of [0, STROKE, 0]) {
-        const model = remote.site(id, { key4: [press] });
+        const model = remote.site(key, { key4: [press] });
         const [across, rise, front] = site("handset", id, { key4: press }).at;
-        const z = THICKNESS / 2 - (id === "key4" ? press : 0);
+        const z = THICKNESS / 2 - (key === "key4" ? press : 0);
         near(model.x, x, id);
         near(model.y, y, id);
         near(model.z, z, id);

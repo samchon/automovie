@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryBinary64Operations as Binary,
+  AutoMovieGeometryBinary64Operations,
   AutoMovieGeometrySurfaceGapOperations,
-  AutoMovieGeometrySeparationOperations as Separation,
+  AutoMovieGeometrySeparationOperations,
 } from "@automovie/geometry";
 
 import type { IClearanceGround } from "./IClearanceGround";
@@ -17,7 +17,7 @@ export function createClearanceWorkspace(
   const cores = solids.flatMap((solid) => solid.type === "convex" ? [solid.corners] : []);
   let includesTriangle = cores.length < solids.length;
   if (includesTriangle) cores.push(AutoMovieGeometrySurfaceGapOperations.createSurfaceGapTriangle());
-  let separation = Separation.createSeparationWorkspace(cores);
+  let separation = AutoMovieGeometrySeparationOperations.createSeparationWorkspace(cores);
   const spot: Float64Array = new Float64Array(7);
   let boundary: IClearanceGround["rings"] | undefined;
   let grids: bigint[][] | undefined;
@@ -34,7 +34,7 @@ export function createClearanceWorkspace(
       // A changing shape can introduce a surface after the convex workspace was made.
       // Both sides reuse the same maximum core dimensions.
       if (!includesTriangle) {
-        separation = Separation.createSeparationWorkspace([
+        separation = AutoMovieGeometrySeparationOperations.createSeparationWorkspace([
           ...cores, AutoMovieGeometrySurfaceGapOperations.createSurfaceGapTriangle(),
         ]);
         includesTriangle = true;
@@ -53,7 +53,11 @@ export function createClearanceWorkspace(
           if (!grids) retained.set(rings, grids = []);
         } else grids = [];
       }
-      return grids[index] ??= Binary.finiteBinary64Grid([1, ...rings[index]!.flatMap(({ x, y }) => [x, y])]);
+      const cached = grids[index];
+      if (cached) return cached;
+      const grid = AutoMovieGeometryBinary64Operations.finiteBinary64Grid([1, ...rings[index]!.flatMap(({ x, y }) => [x, y])]);
+      grids[index] = grid;
+      return grid;
     },
     releaseGround(ground) {
       retained?.delete(ground.rings);
@@ -69,7 +73,7 @@ export function createClearanceWorkspace(
     surfaceAxes: new Map(),
     overlaps: new Map(solids.map((solid) => [solid, new Set()])),
     sunk: new Map(),
-    found: Separation.createSeparation(),
+    found: AutoMovieGeometrySeparationOperations.createSeparation(),
     trial: createClearanceReadout(),
     trialGap: undefined,
     bestGap: undefined,

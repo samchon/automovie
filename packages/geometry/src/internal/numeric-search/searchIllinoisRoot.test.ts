@@ -85,6 +85,26 @@ describe("searchIllinoisRoot", () => {
     );
   });
 
+  test("reads the second end only when the first misses the tolerance", () => {
+    // The function cannot be read at 3, which a search that has its root at 1 never asks for.
+    for (const [root, expected] of [[1, [1]], [2, [1, 3]]] as const) {
+      const asked: number[] = [];
+      const result: IAutoMovieRootSearch = searchIllinoisRoot(
+        (x: number): number | null => {
+          asked.push(x);
+          return x === 3 ? null : x - root + 1e-13;
+        },
+        1,
+        3,
+        1e-12,
+        10,
+      );
+      assert.deepStrictEqual(asked, expected);
+      assert.equal(result.success, root === 1);
+      if (result.success) assert.equal(result.value, 1);
+    }
+  });
+
   test("refuses same-sign ends and stops at the first unread argument", () => {
     const asked: number[] = [];
     const refused: IAutoMovieRootSearch[] = [

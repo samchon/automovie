@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { scaled } from "../authored-measures/scaled";
 import type { IBoneTree } from "../part-templates/IBoneTree";
 import { asPartUse } from "../part-templates/asPartUse";
@@ -138,14 +138,14 @@ export function declareQuadrupedPart(
   // A whole part goes on at the port that waits for it, outside the animal's own mass.
   const attached = Object.entries(input.attachments ?? {});
   if (attached.length === 0) return animal;
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "animal",
     uses: {
-      animal: A.use(animal),
+      animal: AutoMovieArchetypePart.use(animal),
       ...Object.fromEntries(attached.map(([port, part]) => [port, asPartUse(part)])),
     },
     joins: Object.fromEntries(
-      attached.map(([port]) => [port, A.fixed(A.ref("animal", port), A.ref(port, "base"))]),
+      attached.map(([port]) => [port, AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("animal", port), AutoMovieArchetypePart.ref(port, "base"))]),
     ),
     ...forwarded("animal", animal),
   });

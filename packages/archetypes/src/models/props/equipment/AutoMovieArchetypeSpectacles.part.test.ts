@@ -6,13 +6,13 @@ import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertD
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeSpectacles as Spectacles } from "./AutoMovieArchetypeSpectacles";
+import { AutoMovieArchetypeSpectacles } from "./AutoMovieArchetypeSpectacles";
 
 // The front of 140 by 41 mm is 3 mm thick, and the temples reach 150 mm back from it.
 test.each(["eyeglasses", "sunglasses", "reading"] as const)(
   "stands the spectacles for %s open and folds their temples",
   (style) =>
-    assertObjectPart(Spectacles.part({ style }), {
+    assertObjectPart(AutoMovieArchetypeSpectacles.part({ style }), {
       kg: 0.03,
       size: [0.14, 0.041, 0.153],
       tolerance: 2e-4,
@@ -20,7 +20,7 @@ test.each(["eyeglasses", "sunglasses", "reading"] as const)(
 );
 
 test("folds each temple of the spectacles behind the front, the left one first", () =>
-  readObjects({ glasses: Spectacles.part() }, ({ site }) => {
+  readObjects({ glasses: AutoMovieArchetypeSpectacles.part() }, ({ site }) => {
     const [x, tip] = [0.0685, 0.0123];
     assertTriple(site("glasses", "leftTempleTip").at, [x, tip, -0.15], "left tip open");
     assertTriple(site("glasses", "rightTempleTip").at, [-x, tip, -0.15], "right tip open");
@@ -34,7 +34,7 @@ test("folds each temple of the spectacles behind the front, the left one first",
   }));
 
 test("draws the sizes of the front and of the temples", () =>
-  assertDrawnSizes((drawn) => Spectacles.part(drawn), {
+  assertDrawnSizes((drawn) => AutoMovieArchetypeSpectacles.part(drawn), {
     width: { band: trialBand(0.12, 0.16), read: ({ extent }) => extent.max.x - extent.min.x },
     height: { band: trialBand(0.035, 0.055), read: ({ site }) => 2 * site("grip")[1] },
     depth: { band: trialBand(0.13, 0.16), read: ({ extent }) => -extent.min.z },
@@ -42,7 +42,7 @@ test("draws the sizes of the front and of the temples", () =>
 
 test("weighs longer temples by their acetate", () =>
   readObjects(
-    { short: Spectacles.part({ depth: 0.14 }), long: Spectacles.part({ depth: 0.16 }) },
+    { short: AutoMovieArchetypeSpectacles.part({ depth: 0.14 }), long: AutoMovieArchetypeSpectacles.part({ depth: 0.16 }) },
     ({ weigh }) => {
       // Two temples, 3 mm square with their four edges cut by 0.6 mm.
       const more: number = 2 * 0.02 * (0.003 * 0.003 - 2 * 0.0006 * 0.0006) * 1300;
@@ -53,7 +53,7 @@ test("weighs longer temples by their acetate", () =>
 
 test("carries both temple tips from measured hinges and leaves the pads on the nose", () =>
   readObjects({
-    glasses: Spectacles.part({
+    glasses: AutoMovieArchetypeSpectacles.part({
       style: "reading", width: 0.15, thickness: 0.004, depth: 0.145, height: 0.04,
       bridge: 0.02, lensHeight: 0.025, noseHeight: 0.016, padHeight: 0.009,
       templeBend: 0.095, templeHeight: 0.031, tipHeight: 0.013, templeHold: 0.06,

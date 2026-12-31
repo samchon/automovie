@@ -18,7 +18,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { fingerBends } from "./fingerBends";
 import { handCase } from "./handCase";
@@ -61,7 +61,7 @@ function pulses(): readonly IStagedCase[] {
 /** Signs that two hands make together: one is formed and the other one comes to it. */
 function joined(): readonly IStagedCase[] {
   // The heart is open between the palms.
-  const open = seen.apart("rightPalm", "leftPalm", "gesture/shown", { least: limbs.arm(0.087) });
+  const open = bodySeen.apart("rightPalm", "leftPalm", "gesture/shown", { least: limbs.arm(0.087) });
   return [signCase("gesture-heart-twoHandHeart", "heart", { also: [open] }), signCase("gesture-heart-overheadHeart", "heartHigh", { also: [open] }), signCase("gesture-time-out", "timeOut")];
 }
 
@@ -94,7 +94,7 @@ function binoculars(): IStagedCase {
     strokes: [{ arrives: 0.7, lasts: 2.4, hands: { left: tube, right: tube } }],
     also: [
       playRows("searches", 1, [[0, level], [0.6, { "neck.twist": 12, "head.twist": 12 }], [1.1, { "neck.twist": -12, "head.twist": -12 }], [0.6, level]]),
-      ...SIDES.map((side) => seen.past(`${side}Palm`, "crown", AXES.ahead, "gesture/stroke0", { least: limbs.arm(0.138) })),
+      ...SIDES.map((side) => bodySeen.past(`${side}Palm`, "crown", AXES.ahead, "gesture/stroke0", { least: limbs.arm(0.138) })),
     ],
   });
 }
@@ -171,7 +171,7 @@ function over(side: AutoMovieBodySide, way: 1 | -1): IAutoMovieStagingCondition 
 
 /** The two fingers make a V. */
 function spread(side: AutoMovieBodySide): IAutoMovieStagingCondition {
-  return seen.apart(`${side}MiddleTip`, `${side}IndexTip`, "gesture/shown", { least: limbs.arm(0.052) });
+  return bodySeen.apart(`${side}MiddleTip`, `${side}IndexTip`, "gesture/shown", { least: limbs.arm(0.052) });
 }
 
 const { smile: SMILE } = FACES;

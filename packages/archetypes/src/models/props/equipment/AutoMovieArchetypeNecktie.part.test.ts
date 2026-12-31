@@ -4,33 +4,33 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeNecktie as Necktie } from "./AutoMovieArchetypeNecktie";
+import { AutoMovieArchetypeNecktie } from "./AutoMovieArchetypeNecktie";
 
-test.each(Necktie.CHOICES.kind)(
+test.each(AutoMovieArchetypeNecktie.CHOICES.kind)(
   "stands a %s on y = 0 at its reference mass",
   (kind) => {
-    const part = Necktie.part({ kind } as Necktie.IPartParams);
+    const part = AutoMovieArchetypeNecktie.part({ kind } as AutoMovieArchetypeNecktie.IPartParams);
     assertObjectPart(part, {
-      kg: Necktie.REFERENCE[kind].mass,
+      kg: AutoMovieArchetypeNecktie.REFERENCE[kind].mass,
       tolerance: 2e-3,
     });
   },
 );
 
 test("slides the necktie knot and blades down by knotDrop and supports yielding cloth/collar", () => {
-  const tie = Necktie.part({
+  const tie = AutoMovieArchetypeNecktie.part({
     kind: "necktie",
     sheet: { fabric: { bending: 1e-4 }, source: "silk" },
     collar: { stretch: 1e3, bend: 1e-4, twist: 1e-4, damping: 0.05, source: "silk collar" },
   });
-  assertObjectPart(tie, { kg: Necktie.REFERENCE.necktie.mass, tolerance: 2e-3 });
+  assertObjectPart(tie, { kg: AutoMovieArchetypeNecktie.REFERENCE.necktie.mass, tolerance: 2e-3 });
   assert.deepEqual(Object.keys(tie.sites!).sort(), ["knot", "narrowBlade", "wear", "wideBlade"]);
   return readObjects({ tie }, ({ site }) => {
     const restKnot = site("tie", "knot").at;
-    const dropped = site("tie", "knot", { knotDrop: Necktie.REFERENCE.necktie.knotDrop }).at;
+    const dropped = site("tie", "knot", { knotDrop: AutoMovieArchetypeNecktie.REFERENCE.necktie.knotDrop }).at;
     assertTriple(
       dropped,
-      [restKnot[0], restKnot[1] - Necktie.REFERENCE.necktie.knotDrop, restKnot[2]],
+      [restKnot[0], restKnot[1] - AutoMovieArchetypeNecktie.REFERENCE.necktie.knotDrop, restKnot[2]],
       "knot dropped",
     );
   });
@@ -38,11 +38,11 @@ test("slides the necktie knot and blades down by knotDrop and supports yielding 
 
 test("separates the two blade ends and places the bow grips at the wing tips", () =>
   readObjects({
-    long: Necktie.part({
+    long: AutoMovieArchetypeNecktie.part({
       kind: "necktie", length: 0.52, bladeWidth: 0.08, tailWidth: 0.035, thickness: 0.002,
       knotSize: 0.04, knotBase: 0.024, tailRise: 0.09, collarRadius: 0.07,
     }),
-    bow: Necktie.part({
+    bow: AutoMovieArchetypeNecktie.part({
       kind: "bowtie", wingHeight: 0.06, wingSpan: 0.14, knotHeight: 0.032,
       wingNeck: 0.016, collarRadius: 0.065, thickness: 0.003,
     }),

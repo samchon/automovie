@@ -65,9 +65,10 @@ export function prepareNearestSurfaceSearch(
     const within: number = limits?.within ?? Infinity;
     const enough: number = limits?.enough ?? -1;
     const target: number = enough * enough;
+    const enoughRounding: number = Number.EPSILON * target + Number.MIN_VALUE;
     const enoughSquared: number = enough < 0 ? -1 : target === Infinity
       ? Number.MAX_VALUE
-      : target - (Number.EPSILON * target + Number.MIN_VALUE);
+      : target - enoughRounding;
     const facing: INearestSurfaceLimits["facing"] = limits?.facing;
     const hasFacing: boolean = facing !== undefined;
     const fnx: number = hasFacing ? facing!.normal[0]! : 0;
@@ -81,6 +82,7 @@ export function prepareNearestSurfaceSearch(
     let least: number = limit + rounding;
     let lower: number = limit === Infinity ? Number.MAX_VALUE : limit - rounding;
     let distanceSquared: number = Infinity;
+    let squaredError: number = Infinity;
     let winner: IExactTriangleWitness | undefined;
     let exactOutput: boolean = false;
     let boundary: boolean = false;
@@ -181,8 +183,12 @@ export function prepareNearestSurfaceSearch(
       // precision from the winning face alone so a seed or a refit cannot
       // change the last bit merely by changing the visitation order.
       exactOutput = needsExactSurfaceWeights(squared, error, weights[0]!, weights[1]!, weights[2]!);
-      boundary = within !== Infinity && Math.abs(squared - limit) <= error + rounding;
+      // A distance that rounding cannot tell from a limit is measured exactly.
+      boundary =
+        (within !== Infinity && Math.abs(squared - limit) <= error + rounding) ||
+        (enough >= 0 && Math.abs(squared - target) <= error + enoughRounding);
       distanceSquared = squared;
+      squaredError = error;
       bestTriangle = tri;
       bestAt = at;
       bestA = weights[0]!;
@@ -236,6 +242,7 @@ export function prepareNearestSurfaceSearch(
         projected[k] = sum;
       }
     let distance: number;
+    let error: number;
     if (project || boundary) {
       const exact: IExactTriangleWitness = winner ?? exactTriangleWitness(
         corner, bestAt, bestAt + 3, bestAt + 6, x, y, z, values, retained,
@@ -247,12 +254,27 @@ export function prepareNearestSurfaceSearch(
         bestC = weights[2]!;
       }
       distance = writeTriangleProjection(exact, retained, project ? projected : undefined);
-    } else distance = Math.sqrt(distanceSquared);
+      // Rounded to nearest, it is off by at most half a unit in the last place.
+      const representable: boolean =
+        withinSurfaceRadius(exact, distance) && !withinSurfaceRadius(exact, distance, false);
+      error = representable ? 0 : Math.max(Number.MIN_VALUE, Number.EPSILON * distance);
+    } else {
+      distance = Math.sqrt(distanceSquared);
+      // Roots differ by the difference of the squares over the sum of the roots, so by at most
+      // e / distance. The square root adds eps / 2 of the distance. The squared residual exceeds
+      // its error e here, so rounding this bound costs less than the other 3.5 eps.
+      error = squaredError / distance + 4 * Number.EPSILON * distance;
+    }
+    // The point found is no farther than `enough`, so the sum must not exceed it either. The
+    // difference is exact up to twice the distance. Beyond that, the distance itself bounds the
+    // error above, because the error of the square stays below the square.
+    if (least <= enoughSquared) error = Math.min(error, distance, enough - distance);
     return {
       triangle: bestTriangle,
       weights: [bestA, bestB, bestC],
       point: projected,
       distance,
+      error,
     };
   };
 }

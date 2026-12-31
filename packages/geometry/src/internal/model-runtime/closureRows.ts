@@ -6,22 +6,19 @@ import { findDeadCentre } from "./findDeadCentre";
  *
  * Each step starts where the one before points, so the followed joint stays on the side on which
  * it rests. The straight way between two rows leaves the loop open by the square of the step, so
- * what one step leaves open tells how long the next one, or a second trial, may be. Where a step
+ * `opening` of one step tells how long the next one, or a second trial, may be. Where a step
  * finds no place that closes the loop, the dead centre ahead is solved for itself and becomes the
  * last row of that side. A side also ends where steps of any length fail.
  */
 export function closureRows(loop: IClosure): IClosure.IResult {
-  const { miss, ends, within, met, most, probe, maxStep } = loop;
-  const drivenDiff: number = miss(probe, 0) - miss(-probe, 0);
-  const driven: number = Math.abs(drivenDiff);
-  const restDiff: number = miss(0, probe) - miss(0, -probe);
+  const { miss, opening, ends, within, met, most, probe: [drive, follow], maxStep } = loop;
+  const driven: number = Math.abs(miss(drive, 0) - miss(-drive, 0));
+  const restDiff: number = miss(0, follow) - miss(0, -follow);
   if (Math.abs(restDiff) <= Math.max(driven * REST_RANK, 2 * met))
     return { rows: [[0, 0]], stops: [0] };
   const rows: IClosure.Row[] = [];
   const stops: number[] = [];
-  const resting: number = restDiff / (2 * probe);
-  const restTangent: number = -drivenDiff / restDiff;
-  const accept: number = within * ACCEPT_SHARE;
+  const resting: number = restDiff / (2 * follow);
   for (const [side, end] of ends.entries()) {
     const way: IClosure.Row[] = [[0, 0]];
     let stationCount: number = STEPS;
@@ -54,19 +51,11 @@ export function closureRows(loop: IClosure): IClosure.IResult {
         const found: ISettled | null = parts === 1 && dead
           ? { followed: dead[1], slope }
           : settle(goal, from[1] + rate * (goal - from[0]), slope);
-        let open: number | null =
+        const open: number | null =
           found !== null && Math.abs(found.followed - from[1]) <= most
-            ? openBetween(from, [goal, found.followed])
+            ? opening(from, [goal, found.followed])
             : null;
-        // On the first step from rest, check the already-measured rest tangent against the chord
-        // slope (zero extra probes) so a harmonic oscillation cannot alias across a coarse span.
-        if (open !== null && found !== null && from[0] === 0 && goal !== 0) {
-          const chordSlope: number = (found.followed - from[1]) / goal;
-          const tangentMiss: number =
-            0.25 * Math.abs(restTangent - chordSlope) * Math.abs(resting) * Math.abs(goal);
-          if (tangentMiss > 2 * accept && tangentMiss > open) open = tangentMiss;
-        }
-        if (found !== null && open !== null && open <= accept) {
+        if (found !== null && open !== null && open <= within) {
           way.push([goal, found.followed]);
           ({ slope } = found);
           const grown: number = tried * stretchOf(open);
@@ -93,21 +82,14 @@ export function closureRows(loop: IClosure): IClosure.IResult {
   }
   return { rows, stops };
 
-  /** How many times as long a step may be that leaves the loop open by just less than `accept`. */
+  /** How many times as long a step may be that leaves the loop open by just less than `within`. */
   function stretchOf(open: number): number {
-    return Math.min(2, Math.max(0.1, 0.9 * Math.sqrt(accept / open)));
-  }
-
-  /** The most that the loop opens on the straight way between two rows. */
-  function openBetween([from, start]: IClosure.Row, [to, end]: IClosure.Row): number {
-    return Math.max(...PROBES.map((part) =>
-      Math.abs(miss(from + part * (to - from), start + part * (end - start)))));
+    return Math.min(2, Math.max(0.1, 0.9 * Math.sqrt(within / open)));
   }
 
   /** How the distance changes with the followed joint. */
   function slopeAt(driver: number, followed: number): number {
-    const { probe } = loop;
-    return (miss(driver, followed + probe) - miss(driver, followed - probe)) / (2 * probe);
+    return (miss(driver, followed + follow) - miss(driver, followed - follow)) / (2 * follow);
   }
 
   /**
@@ -150,19 +132,6 @@ const STEPS: number = 8;
 
 /** Readings after which a search does not close in. */
 const ROUNDS: number = 32;
-
-/**
- * Interior probe fractions per span: midpoint (quadratic peak) plus irrational Gauss-Legendre
- * nodes `0.5 ± 1/(2*sqrt(3))` (exact cubic error extrema, immune to rational harmonic aliasing).
- */
-const PROBES: readonly number[] = [
-  0.5 - 1 / (2 * Math.sqrt(3)),
-  0.5,
-  0.5 + 1 / (2 * Math.sqrt(3)),
-];
-
-/** Safety factor on interior probe residuals so continuous error between probes stays <= within. */
-const ACCEPT_SHARE: number = 0.9;
 
 /** Share of the longest step below which a side ends, since no step from there closes the loop. */
 const LEAST: number = 1 / 1_099_511_627_776;

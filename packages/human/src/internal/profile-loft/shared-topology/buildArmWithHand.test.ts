@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMeshCrossingQuery, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMeshCrossingQuery, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -6,8 +6,10 @@ import { test } from "vitest";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
+import { attachHumanProfile } from "../limb/attachHumanProfile";
 import { HumanQuadManifoldBuilder } from "./HumanQuadManifoldBuilder";
-import { ARM_COLS, buildArmWithHand } from "./buildLimbManifolds";
+import { ARM_COLS } from "./ARM_COLS";
+import { buildArmWithHand } from "./buildArmWithHand";
 import { resolveHumanJoinWidths } from "./resolveHumanJoinWidths";
 
 function section(sketch: IHumanSkinSketch, place: number) {
@@ -20,7 +22,7 @@ const fingers = ["index", "middle", "ring", "pinky"] as const;
 type Finger = typeof fingers[number];
 
 function centre(row: readonly AutoMovieVector3Tuple[]): AutoMovieVector3Tuple {
-  return V.combine(row.map((p) => [1 / row.length, p]));
+  return AutoMovieGeometrySolidVector.combine(row.map((p) => [1 / row.length, p]));
 }
 
 function atPlace(sketch: IHumanSkinSketch, place: number): AutoMovieVector3Tuple {
@@ -28,7 +30,7 @@ function atPlace(sketch: IHumanSkinSketch, place: number): AutoMovieVector3Tuple
   const i = places.findIndex((p) => p >= place);
   if (places[i] === place) return centre(sketch.rows[i]!);
   const t = (place - places[i - 1]!) / (places[i]! - places[i - 1]!);
-  return V.combine([[1 - t, centre(sketch.rows[i - 1]!)], [t, centre(sketch.rows[i]!)]]);
+  return AutoMovieGeometrySolidVector.combine([[1 - t, centre(sketch.rows[i - 1]!)], [t, centre(sketch.rows[i]!)]]);
 }
 
 // Project every triangle edge clipped between the root exits and the first
@@ -39,12 +41,12 @@ function shaftSpans(
   points: readonly AutoMovieVector3Tuple[],
 ) {
   const origin = centre(roots);
-  const axis = V.sub(joint, roots[1]!);
-  const along = V.unit(axis)!;
-  const across = V.unit(V.cross(along, V.cross(V.sub(roots[3]!, roots[0]!), along)))!;
-  const limit = V.dot(axis, along);
-  const columns = points.map((p) => V.dot(V.sub(p, origin), across));
-  const heights = points.map((p) => V.dot(V.sub(p, origin), along));
+  const axis = AutoMovieGeometrySolidVector.sub(joint, roots[1]!);
+  const along = AutoMovieGeometrySolidVector.unit(axis)!;
+  const across = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(along, AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(roots[3]!, roots[0]!), along)))!;
+  const limit = AutoMovieGeometrySolidVector.dot(axis, along);
+  const columns = points.map((p) => AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, origin), across));
+  const heights = points.map((p) => AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, origin), along));
   return fingers.map(() => ({
     min: Infinity,
     max: -Infinity,
@@ -67,18 +69,23 @@ function hand(name: "averageWoman" | "averageMan" | "child" | "heavyMan", revers
   const parts = Object.keys(sketches);
   const owners = new Map(parts.map((part, i) => [part, i]));
   const builder = new HumanQuadManifoldBuilder();
-  const shoulder = section(sketches.arm!, 0.96);
+  const arm = sketches.arm!;
+  assert.ok(arm.profile?.palmAt && arm.deltoid);
+  // The fitted cap can precede 0.96. Start on its proximal side.
+  const start = arm.places![0]!;
+  assert.ok(start < arm.deltoid[0]);
+  const shoulder = section(arm, start);
   const loop = Array.from({ length: ARM_COLS }, (_, i) => {
     const column = reverseStart === undefined ? i : (reverseStart + ARM_COLS - i) % ARM_COLS;
     const [x, y, z] = shoulder[Math.floor(column * shoulder.length / ARM_COLS)]!;
-    return builder.addVertexXYZ(x, y, z, owners.get("arm")!, 0.96, i / ARM_COLS);
+    return builder.addVertexXYZ(x, y, z, owners.get("arm")!, start, i / ARM_COLS);
   });
   // Each drawing must consult its own proximal phalanges even
   // when an earlier hand had identical dimensions.
   const reads = { index: 0, middle: 0, ring: 0, pinky: 0 };
   function measured(part: Finger): IHumanSkinSketch {
     const sketch = sketches[part]!;
-    return {
+    return attachHumanProfile({
       ...sketch,
       rows: new Proxy(sketch.rows, {
         get(rows, key) {
@@ -89,7 +96,7 @@ function hand(name: "averageWoman" | "averageMan" | "child" | "heavyMan", revers
           return Reflect.get(rows, key);
         },
       }),
-    };
+    }, sketch.profile);
   }
   const input = { ...sketches };
   for (const finger of fingers) input[finger] = measured(finger);
@@ -155,8 +162,8 @@ function hand(name: "averageWoman" | "averageMan" | "child" | "heavyMan", revers
     const a = section(sketches[first]!, 1.45);
     const b = section(sketches[second]!, 1.45);
     const origin = centre(a);
-    const across = V.unit(V.sub(centre(b), origin))!;
-    const project = (p: AutoMovieVector3Tuple) => V.dot(V.sub(p, origin), across);
+    const across = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(centre(b), origin))!;
+    const project = (p: AutoMovieVector3Tuple) => AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, origin), across);
     const left = Math.max(...a.map(project));
     const right = Math.min(...b.map(project));
     const middle = project(centre(web));

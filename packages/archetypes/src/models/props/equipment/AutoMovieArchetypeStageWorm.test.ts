@@ -2,7 +2,7 @@ import { AutoMovieGeometryMeshRayQueryOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { publishedParts } from "../../../executable/cases/internal/publishedParts";
 import { OWN_LONG_TOOL_INPUTS } from "../../../executable/cases/internal/OWN_LONG_TOOL_INPUTS";
 import { FIELD_IMPLEMENTS_WORM } from "../../../internal/hand-tool-geometry/FIELD_IMPLEMENTS_WORM";
@@ -117,13 +117,13 @@ describe("AutoMovieArchetypeStageWorm", (): void => {
 
   test("the turned points start a quarter winding on opposite sides of the bore", () => {
     const build = { turns: 0.25, wound: 0.8, point: 1.5, tip: 0.08, taper: 0.4 };
-    const publication = requireArchetypeFixture(compiler.model.compile(
+    const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeStageWorm.create({ ...OWN_DIMS, mass: OWN_MASS, build }),
     ));
     const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+      archetypeFamilyCompiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
     );
-    const ids = (part: string) => publishedParts({ compiler, publication }, part);
+    const ids = (part: string) => publishedParts({ compiler: archetypeFamilyCompiler, publication }, part);
     const point = archetypeExtent(reader, "y", ids("branchLeftPoint"));
     assert.ok(Math.abs(point.low) < 1e-9);
     assert.ok(Math.abs(point.high - 0.0165) < 1e-9);
@@ -176,7 +176,7 @@ describe("AutoMovieArchetypeStageWorm", (): void => {
 });
 
 test("spans both sides of the axis through a full winding and the extra quarter turn", () => {
-  const publication = requireArchetypeFixture(compiler.model.compile(
+  const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(
     AutoMovieArchetypeStageWorm.create({
       ...OWN_DIMS,
       mass: OWN_MASS,
@@ -184,10 +184,10 @@ test("spans both sides of the axis through a full winding and the extra quarter 
     }),
   ));
   const reader = requireArchetypeFixture(
-    compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    archetypeFamilyCompiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
   );
   for (const name of ["branchLeft", "branchRight"]) {
-    const parts = publishedParts({ compiler, publication }, name);
+    const parts = publishedParts({ compiler: archetypeFamilyCompiler, publication }, name);
     const z = archetypeExtent(reader, "z", parts);
     assert.ok(z.low < -0.027 && z.high > 0.027);
     assert.ok(Math.abs(archetypeExtent(reader, "y", parts).high - 0.0855) < 1e-9);

@@ -6,14 +6,14 @@ import { openPartFixture } from "../../../internal/test/archetypes/openPartFixtu
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeRailCarriage as RailCarriage } from "./AutoMovieArchetypeRailCarriage";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeRailCarriage } from "./AutoMovieArchetypeRailCarriage";
 
-const { BUILD } = RailCarriage;
+const { BUILD } = AutoMovieArchetypeRailCarriage;
 const RADIAN = Math.PI / 180;
 
 test("stands a rail car on the rail at its published size", (): void =>
-  readPart(RailCarriage.part(), (car) => {
+  readPart(AutoMovieArchetypeRailCarriage.part(), (car) => {
     // 126 inches wide, 130 inches high and 75 feet long over the couplers.
     car.spans([-1.6002, 0, -11.43], [1.6002, 3.302, 11.43]);
     assert.ok(Math.abs(car.weigh().mass - 65_000 * 0.45359237) <= 1e-6);
@@ -25,7 +25,7 @@ test("stands a rail car on the rail at its published size", (): void =>
   }));
 
 test("opens both leaves of a rail car's doorway and no other", (): void =>
-  readPart(RailCarriage.part(), (car) => {
+  readPart(AutoMovieArchetypeRailCarriage.part(), (car) => {
     // A leaf is 27 inches wide.
     for (const door of ["rearDoor", "door", "frontDoor", "farDoor0", "farDoor1", "farDoor2"])
       for (const open of [0.3, 0.6858]) {
@@ -38,7 +38,7 @@ test("opens both leaves of a rail car's doorway and no other", (): void =>
   }));
 
 test("turns a rail car's truck with the wheelsets that roll under it", (): void =>
-  readPart(RailCarriage.part(), (car) => {
+  readPart(AutoMovieArchetypeRailCarriage.part(), (car) => {
     // The axle stands 45 inches before the truck's middle, on wheels of 15 inches.
     const [x, z] = [0.5 * 1.4351, 1.143 + 0.381];
     car.stands("frontTruckFrontAxleMark", [x, 0.381, 7.9248 + z]);
@@ -59,13 +59,13 @@ test("turns a rail car's truck with the wheelsets that roll under it", (): void 
 
 test("sets a rail car's seat anywhere in its band", (): void => {
   for (const seatHeight of [0.4318, 0.4572, 0.4826])
-    readPart(RailCarriage.part({ seatHeight }), (car) =>
+    readPart(AutoMovieArchetypeRailCarriage.part({ seatHeight }), (car) =>
       car.stands("seat", [-0.722, 1.016 + seatHeight, 1.9016], [0, 1, 0]),
     );
 });
 
 test("gives standing passengers of a rail car straps and a stop button", (): void =>
-  readPart(RailCarriage.part({ standingFittings: { straps: 4 } }), (car) => {
+  readPart(AutoMovieArchetypeRailCarriage.part({ standingFittings: { straps: 4 } }), (car) => {
     car.stands("overheadRail", [0.4426, 2.916, 0], [0, -1, 0]);
     // Four straps share nine metres, each half a step from the ends.
     [-3.375, -1.125, 1.125, 3.375].forEach((z, index) =>
@@ -81,7 +81,7 @@ test("gives standing passengers of a rail car straps and a stop button", (): voi
 
 test("builds a rail car on three trucks of three axles with doors in one side", (): void =>
   readPart(
-    RailCarriage.part({
+    AutoMovieArchetypeRailCarriage.part({
       build: {
         doorways: { platform: [{ id: "door", station: 0 }], far: [] },
         rows: [{ station: 2, count: 2, side: "platform" }],
@@ -102,7 +102,7 @@ test("builds a rail car on three trucks of three axles with doors in one side", 
 
 test("builds a rail car to the sizes that its author states", (): void =>
   readPart(
-    RailCarriage.part({
+    AutoMovieArchetypeRailCarriage.part({
       seatHeight: 0.45,
       build: {
         length: 20, width: 3, height: 3.4, floor: 1, ceiling: 2.2, mass: 30_000, wall: 0.05, threshold: 0.3,
@@ -130,14 +130,14 @@ test("builds a rail car to the sizes that its author states", (): void =>
 
 test("refuses a rail car whose windows begin over its doors", (): void =>
   refusePart(
-    RailCarriage.part({ build: { window: { ...BUILD.window, sill: 2.1 } } }),
+    AutoMovieArchetypeRailCarriage.part({ build: { window: { ...BUILD.window, sill: 2.1 } } }),
     /positive/,
   ));
 
 test("keeps the named principal doorway and its fittings when the list is reordered", () => {
   const { platform, far } = BUILD.doorways;
   for (const doors of [platform, [...platform].reverse()]) {
-    readPart(RailCarriage.part({
+    readPart(AutoMovieArchetypeRailCarriage.part({
       principal: "rearDoor",
       build: { doorways: { platform: doors, far } },
       standingFittings: { straps: 1 },
@@ -152,7 +152,7 @@ test("keeps the named principal doorway and its fittings when the list is reorde
 
 test("fills rail car windows between unsorted openings without crossing a doorway", () => {
   const { platform, far } = BUILD.doorways;
-  const car = RailCarriage.part({ build: { doorways: { platform: [...platform].reverse(), far } } });
+  const car = AutoMovieArchetypeRailCarriage.part({ build: { doorways: { platform: [...platform].reverse(), far } } });
   const fixture = openPartFixture({ car });
   try {
     const solids = requireArchetypeFixture(fixture.compiler.model.product(
@@ -178,15 +178,15 @@ test("fills rail car windows between unsorted openings without crossing a doorwa
 });
 
 test("omits principal sites for a rail car without the named platform door", () =>
-  readPart(RailCarriage.part({ principal: "door9" }), (car) =>
+  readPart(AutoMovieArchetypeRailCarriage.part({ principal: "door9" }), (car) =>
     assert.deepEqual(car.sites(), ["aisle", "seat"]),
   ));
 
 test("applies a rail car drawing to exactly one gap before it is divided into panes", () => {
   const { platform, far } = BUILD.doorways;
   const car = (inset: number) =>
-    A.use(
-      RailCarriage.part({
+    AutoMovieArchetypePart.use(
+      AutoMovieArchetypeRailCarriage.part({
         build: { doorways: { platform: [...platform].reverse(), far } },
         drawings: {
           "body-platformPane1": { type: "bevel", width: 0.008, height: 0.95, depth: 1.14968, inset },
@@ -196,7 +196,7 @@ test("applies a rail car drawing to exactly one gap before it is divided into pa
       { detail: "high" },
     );
   const fixture = openPartFixture({
-    plain: RailCarriage.part({ build: { doorways: { platform: [...platform].reverse(), far } } }),
+    plain: AutoMovieArchetypeRailCarriage.part({ build: { doorways: { platform: [...platform].reverse(), far } } }),
     first: car(0.001),
     second: car(0.002),
   });
@@ -229,16 +229,16 @@ test("applies a rail car drawing to exactly one gap before it is divided into pa
 
 test("uses one rail car sill drawing for the whole side without doorways", () => {
   const build = { doorways: { platform: BUILD.doorways.platform, far: [] } };
-  const plain = RailCarriage.part({ build });
-  const drawn = RailCarriage.part({
+  const plain = AutoMovieArchetypeRailCarriage.part({ build });
+  const drawn = AutoMovieArchetypeRailCarriage.part({
     build,
     drawings: {
       "body-farSill0": { type: "bevel", width: 0.04, height: 0.96, depth: 22.16, inset: 0.005 },
     },
   });
   const fixture = openPartFixture({
-    plain: A.use(plain, { detail: "high" }),
-    drawn: A.use(drawn, { detail: "high" }),
+    plain: AutoMovieArchetypePart.use(plain, { detail: "high" }),
+    drawn: AutoMovieArchetypePart.use(drawn, { detail: "high" }),
   });
   try {
     const shapes = (id: "plain" | "drawn") =>

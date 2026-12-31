@@ -6,7 +6,7 @@
  * from packages/human. The numbers are depths of the roots, as shares of the radius of each toe. Without one the
  * forms stand as they are.
  */
-import { AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
@@ -45,7 +45,7 @@ function tell(name: keyof typeof HUMAN_TEST_PEOPLE, depth: number | undefined): 
   for (let i: number = 0; i < indices.length; i += 3) {
     const ids: number[] = [indices[i]!, indices[i + 1]!, indices[i + 2]!];
     const [a, b, c]: AutoMovieVector3Tuple[] = ids.map((id) => read(positions, id));
-    if (V.dot(V.cross(V.sub(b!, a!), V.sub(c!, a!)), V.combine(ids.map((id) => [1, read(normals, id)]))) > 0) continue;
+    if (AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(b!, a!), AutoMovieGeometrySolidVector.sub(c!, a!)), AutoMovieGeometrySolidVector.combine(ids.map((id) => [1, read(normals, id)]))) > 0) continue;
     const owner: string = names[owners[ids[0]!]!]!;
     turned.set(owner, [...turned.get(owner) ?? [], a!]);
   }

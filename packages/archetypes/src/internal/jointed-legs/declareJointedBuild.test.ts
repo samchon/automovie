@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
-import { AutoMovieArchetypeCrab as Crab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
+import { AutoMovieArchetypeCrab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
 import { declareJointedBuild } from "./declareJointedBuild";
 import type { IJointedBuild } from "./IJointedBuild";
@@ -127,7 +127,7 @@ test("carries a body and a limb by the joint of their own side or of the middle"
     { part: "leftLeg", joint: "tailHinge" },
     { part: "rightLeg", joint: "tailHinge" },
   ]);
-  requireArchetypeFixture(archetypeFamilyCompiler.model.compile(Crab.create({ width: 0.12, mass: 0.18 })));
+  requireArchetypeFixture(archetypeFamilyCompiler.model.compile(AutoMovieArchetypeCrab.create({ width: 0.12, mass: 0.18 })));
 });
 
 test("reports a part whose joint is not in the build and still draws it", (): void => {
@@ -143,9 +143,9 @@ test("reports a part whose joint is not in the build and still draws it", (): vo
     { part: "leftClaw", joint: "ArmJoint1" },
     { part: "rightClaw", joint: "ArmJoint1" },
   ]);
-  const crab = Crab.create({
+  const crab = AutoMovieArchetypeCrab.create({
     width: 0.12, mass: 0.18,
-    build: { bodies: Crab.BUILD.bodies.map((body) =>
+    build: { bodies: AutoMovieArchetypeCrab.BUILD.bodies.map((body) =>
       body.id === "Claw" ? { ...body, rides: "ArmJoint1" } : body,
     ) },
   });

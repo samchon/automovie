@@ -5,12 +5,12 @@ import { test } from "vitest";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeKettlebell as Kettlebell } from "./AutoMovieArchetypeKettlebell";
+import { AutoMovieArchetypeKettlebell } from "./AutoMovieArchetypeKettlebell";
 
 test("The handle, horns and foot fit a bell with a stated window", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = Kettlebell.part({
+    const part = AutoMovieArchetypeKettlebell.part({
       height: 0.31, diameter: 0.2, handleDiameter: 0.04, window: 0.12, base: 0.14,
       massKg: 18,
       colors: { body: "#125368", handle: "#235391" },
@@ -63,7 +63,7 @@ test("The handle, horns and foot fit a bell with a stated window", () => {
       assertNear(piece("foot").x.size, 0.14, "foot x size");
       assertNear(piece("foot").z.size, 0.14, "foot z size");
     });
-    const impossible = readPartProducts(compiler, Kettlebell.part({
+    const impossible = readPartProducts(compiler, AutoMovieArchetypeKettlebell.part({
       diameter: 0.2, handleDiameter: 0.04, window: 0.18,
     }));
     assert.ok(impossible.errors.some(({ reason }) => /offset|distance|perpendicular|radius|real|reach/i.test(reason)));

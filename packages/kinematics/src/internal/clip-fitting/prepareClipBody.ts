@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
@@ -18,9 +18,9 @@ export function prepareClipBody(
     fixed ??= rig.sites.flatMap(({ link }, site) => link >= 0 ? [fixRigSite(rig, site)] : []);
     const sites = new Float64Array(3 * fixed.length);
     for (const [i, { link, transform }] of fixed.entries()) {
-      const { x, y, z } = V.add(
+      const { x, y, z } = AutoMovieGeometryVector3.add(
         vectorAt(links, 7 * link),
-        Q.rotateVector(quaternionAt(links, 7 * link + 3), transform.position),
+        AutoMovieGeometryQuaternion.rotateVector(quaternionAt(links, 7 * link + 3), transform.position),
       );
       sites[3 * i] = x;
       sites[3 * i + 1] = y;

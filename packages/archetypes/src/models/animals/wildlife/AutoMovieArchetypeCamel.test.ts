@@ -5,11 +5,11 @@ import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExte
 import { assertArchetypeDetail } from "../../../internal/test/archetypes/assertArchetypeDetail";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
-import { AutoMovieArchetypeCamel as Camel } from "./AutoMovieArchetypeCamel";
+import { AutoMovieArchetypeCamel } from "./AutoMovieArchetypeCamel";
 
 for (const [cohort, withers] of [["maur4", 1.766], ["maur5", 1.961]] as const)
   test(`the ${cohort} camel carries two measured humps through a change of detail`, () => {
-    const input: Camel.IParams = {
+    const input: AutoMovieArchetypeCamel.IParams = {
       cohort,
       mass: 510,
       colors: { coat: "#865427" },
@@ -18,9 +18,9 @@ for (const [cohort, withers] of [["maur4", 1.766], ["maur5", 1.961]] as const)
         { radius: 0.07, behind: 0.25, rise: 0.04, color: "#ba8741" },
       ],
     };
-    const low = Camel.create(input, 17);
-    assert.deepEqual(Camel.create({ ...input, detail: "low" }, 17), low);
-    const high = Camel.create({ ...input, detail: "high" }, 17);
+    const low = AutoMovieArchetypeCamel.create(input, 17);
+    assert.deepEqual(AutoMovieArchetypeCamel.create({ ...input, detail: "low" }, 17), low);
+    const high = AutoMovieArchetypeCamel.create({ ...input, detail: "high" }, 17);
     const { drawn } = assertArchetypeDetail(low, high);
     assert.ok(drawn.has("head"));
     const { model, reader } = prepareArchetype(high, { tables: ["extent"] });

@@ -43,8 +43,27 @@ type IDeliveryStream = Omit<
 const STREAM: RegExp =
   /^\s+Stream #0:(\d+)(?:\[[^\]]*\])?(?:\([^)]*\))?: ([A-Za-z]+): (.*)$/u;
 
-/** One fact of a listing: text up to a comma outside brackets. */
-const FACT: RegExp = /(?:\([^)]*\)|\[[^\]]*\]|[^,([])+/gu;
+/** Keep commas inside complete bracketed groups with their stream field. */
+function readFacts(detail: string): string[] {
+  const facts: string[] = [];
+  // An unmatched opener separates fields. Avoid searching the same suffix for each one.
+  const lastRound: number = detail.lastIndexOf(")");
+  const lastSquare: number = detail.lastIndexOf("]");
+  let start: number = 0;
+  for (let i: number = 0; i < detail.length; ++i) {
+    const character: string = detail[i]!;
+    if (character === "(" && i < lastRound) {
+      i = detail.indexOf(")", i + 1);
+    } else if (character === "[" && i < lastSquare) {
+      i = detail.indexOf("]", i + 1);
+    } else if (character === "," || character === "(" || character === "[") {
+      if (start < i) facts.push(detail.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  if (start < detail.length) facts.push(detail.slice(start).trim());
+  return facts;
+}
 
 /** Layouts whose name does not count the channels. */
 const NAMED_LAYOUTS: Readonly<Record<string, number>> = {
@@ -59,9 +78,7 @@ const NAMED_LAYOUTS: Readonly<Record<string, number>> = {
 };
 
 function readStream(kind: string, detail: string): IDeliveryStream {
-  const facts: string[] = (detail.match(FACT) ?? []).map(
-    (fact: string): string => fact.trim(),
-  );
+  const facts: string[] = readFacts(detail);
   const stream: IDeliveryStream = {
     codec_type: kind,
     codec_name: /^[^\s(]+/u.exec(facts[0] ?? "")?.[0] ?? "unknown",

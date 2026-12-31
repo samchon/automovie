@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieStagingAddress,
   IAutoMovieStagingCycle,
@@ -11,11 +11,11 @@ import type { IReadingScope } from "./IReadingScope";
 
 /** One occurrence of a declared statement. */
 export interface IReadingEntry {
-  /** The declaration for this occurrence, with any conditional interval selected before binding. */
+  /** The declaration for this occurrence, with its whole turns counted and any conditional interval selected before binding. */
   node: IAutoMovieStagingStatement;
 
   /** Its place in the staging. */
-  readonly segments: Reading.ReadingPath;
+  readonly segments: AutoMovieGeometryRigReadingOperations.ReadingPath;
 
   /** Its ids and passes. */
   readonly address: IAutoMovieStagingAddress;

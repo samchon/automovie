@@ -3,7 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { LOAD_COLORS } from "../load-models/LOAD_COLORS";
 import { LOAD_DRESSES } from "../load-models/LOAD_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -78,20 +78,20 @@ function buildBench(
   const { back, seat, width, height, pad, axle, tube, front, rear } = input;
   const { padMaterial = "leather", frameMaterial = "steel", roller } = input;
   const colors = { ...LOAD_COLORS.bench, ...input.colors };
-  const halfGap: Measure = M.times(0.5, input.gap);
+  const halfGap: Measure = MEASURE.times(0.5, input.gap);
   /** From the pads' top to both axles, and the height of the axles. */
   const drop = input.drop;
-  const level: Measure = M.less(height, drop);
-  const behind: Measure = M.times(-1, M.plus(halfGap, input.backInset));
-  const ahead: Measure = M.plus(halfGap, input.seatInset);
+  const level: Measure = MEASURE.less(height, drop);
+  const behind: Measure = MEASURE.times(-1, MEASURE.plus(halfGap, input.backInset));
+  const ahead: Measure = MEASURE.plus(halfGap, input.seatInset);
   /** Height of the risers, which take the arms over the yoke. */
   const swept: Measure = { operator: "max", left: input.backSweep, right: input.seatSweep };
-  const post: Measure = M.less(M.less(level, swept), M.times(2.5, tube));
+  const post: Measure = MEASURE.less(MEASURE.less(level, swept), MEASURE.times(2.5, tube));
   /** Between the two arms: the pad and half an axle's play on either side. */
-  const between: Measure = M.plus(width, axle);
-  const arm: Measure = M.times(0.5, M.plus(between, tube));
-  const yoke: Measure = M.plus(tube, post);
-  const top: Measure = M.less(height, M.times(0.5, pad));
+  const between: Measure = MEASURE.plus(width, axle);
+  const arm: Measure = MEASURE.times(0.5, MEASURE.plus(between, tube));
+  const yoke: Measure = MEASURE.plus(tube, post);
+  const top: Measure = MEASURE.less(height, MEASURE.times(0.5, pad));
 
   /** A square tube of the base, which shares its weight by volume with the others. */
   const beam = (
@@ -144,8 +144,8 @@ function buildBench(
   ) =>
     rod(
       name,
-      [M.times(-0.5, length), y, z],
-      [M.times(0.5, length), y, z],
+      [MEASURE.times(-0.5, length), y, z],
+      [MEASURE.times(0.5, length), y, z],
       radius,
       paint,
     );
@@ -164,16 +164,16 @@ function buildBench(
       drawing: dressOf(LOAD_DRESSES.bench, name),
     },
   });
-  const thin: Measure = M.times(0.5, axle);
-  const half: Measure = M.times(0.5, tube);
-  const backMiddle: Measure = M.times(-1, M.plus(halfGap, M.times(0.5, back)));
-  const head: Measure = M.times(-1, M.plus(halfGap, back));
+  const thin: Measure = MEASURE.times(0.5, axle);
+  const half: Measure = MEASURE.times(0.5, tube);
+  const backMiddle: Measure = MEASURE.times(-1, MEASURE.plus(halfGap, MEASURE.times(0.5, back)));
+  const head: Measure = MEASURE.times(-1, MEASURE.plus(halfGap, back));
   const headGrip = (side: 1 | -1): IStandingBodies.ISite => ({
-    at: [M.times(M.times(0.25, side), width), top, head],
+    at: [MEASURE.times(MEASURE.times(0.25, side), width), top, head],
     turn: PART_FRAMES.Y_TO_NEG_Z,
-    surface: { type: "span", length: M.times(0.5, width), radius: M.times(0.5, pad) },
+    surface: { type: "span", length: MEASURE.times(0.5, width), radius: MEASURE.times(0.5, pad) },
   });
-  const rollerZ: Measure = M.plus(halfGap, seat, roller?.reach ?? 0);
+  const rollerZ: Measure = MEASURE.plus(halfGap, seat, roller?.reach ?? 0);
   // Both pads share one measured weight. Their common section gives
   // the volume allocation the same proportion as their lengths.
   const pads = declareStandingBodies({
@@ -187,15 +187,15 @@ function buildBench(
             at: [0, height, backMiddle],
             surface: { type: "rectangle", width, depth: back },
           },
-          edge: sideEdge([M.times(0.5, width), height, backMiddle], back),
+          edge: sideEdge([MEASURE.times(0.5, width), height, backMiddle], back),
           leftHeadGrip: headGrip(1),
           rightHeadGrip: headGrip(-1),
         },
       },
       seat: {
-        solids: cushion("seat-pad", seat, M.plus(halfGap, M.times(0.5, seat))),
+        solids: cushion("seat-pad", seat, MEASURE.plus(halfGap, MEASURE.times(0.5, seat))),
         sites: {
-          seat: frontEdgeSeat([0, height, M.plus(halfGap, seat)], width, seat),
+          seat: frontEdgeSeat([0, height, MEASURE.plus(halfGap, seat)], width, seat),
         },
       },
     },
@@ -207,7 +207,7 @@ function buildBench(
         child: "back",
         at: [0, level, behind],
         turn: PART_FRAMES.Y_TO_POS_X,
-        range: [M.times(-1, input.decline), input.incline],
+        range: [MEASURE.times(-1, input.decline), input.incline],
       },
       // Raises the front edge.
       seatAngle: {
@@ -228,32 +228,32 @@ function buildBench(
       frame: {
         solids: {
           ...beam("foot-front", "x", input.frontFoot, [0, half, front]),
-          ...beam("foot-rear", "x", input.rearFoot, [0, half, M.times(-1, rear)]),
-          ...beam("spine", "z", M.less(M.plus(front, rear), tube), [
+          ...beam("foot-rear", "x", input.rearFoot, [0, half, MEASURE.times(-1, rear)]),
+          ...beam("spine", "z", MEASURE.less(MEASURE.plus(front, rear), tube), [
             0,
             half,
-            M.times(0.5, M.less(front, rear)),
+            MEASURE.times(0.5, MEASURE.less(front, rear)),
           ]),
-          ...beam("post", "y", post, [0, M.plus(tube, M.times(0.5, post)), 0]),
-          ...beam("yoke", "x", M.plus(between, M.times(2, tube)), [
+          ...beam("post", "y", post, [0, MEASURE.plus(tube, MEASURE.times(0.5, post)), 0]),
+          ...beam("yoke", "x", MEASURE.plus(between, MEASURE.times(2, tube)), [
             0,
-            M.plus(yoke, half),
+            MEASURE.plus(yoke, half),
             0,
           ]),
           ...Object.assign(
             {},
             ...(["left", "right"] as const).map((name) => {
-              const x: Measure = M.times(name === "left" ? 1 : -1, arm);
+              const x: Measure = MEASURE.times(name === "left" ? 1 : -1, arm);
               return {
                 ...beam(`riser-${name}`, "y", swept, [
                   x,
-                  M.plus(yoke, tube, M.times(0.5, swept)),
+                  MEASURE.plus(yoke, tube, MEASURE.times(0.5, swept)),
                   0,
                 ]),
-                ...beam(`arm-${name}`, "z", M.plus(M.less(ahead, behind), tube), [
+                ...beam(`arm-${name}`, "z", MEASURE.plus(MEASURE.less(ahead, behind), tube), [
                   x,
                   level,
-                  M.times(0.5, M.plus(ahead, behind)),
+                  MEASURE.times(0.5, MEASURE.plus(ahead, behind)),
                 ]),
               };
             }),
@@ -268,7 +268,7 @@ function buildBench(
                   roller.height,
                   rollerZ,
                   roller.length,
-                  M.times(0.5, roller.diameter),
+                  MEASURE.times(0.5, roller.diameter),
                   "pads",
                 ),
                 ...rod(
@@ -290,7 +290,7 @@ function buildBench(
                   surface: {
                     type: "span",
                     length: roller.length,
-                    radius: M.times(0.5, roller.diameter),
+                    radius: MEASURE.times(0.5, roller.diameter),
                   },
                   holds: { turnX: { type: "open" } },
                 },

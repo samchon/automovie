@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeLacrosseCrosse } from "../../models/sport/equipment/AutoMovieArchetypeLacrosseCrosse";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -55,18 +55,18 @@ function buildCrosse(
   const laces = { dimension: "{lace.count}" };
   const colors = { ...SPORT_COLORS.lacrosseCrosse, ...input.colors };
 
-  const middle: Measure = M.times(0.5, head);
-  const up: Measure = M.less(middle, M.times(0.5, rim));
-  const centre: Measure = M.plus(middle, M.times(0.5, rim));
-  const throatY: Measure = M.plus(centre, up);
-  const shaftRadius: Measure = M.times(0.5, depth);
+  const middle: Measure = MEASURE.times(0.5, head);
+  const up: Measure = MEASURE.less(middle, MEASURE.times(0.5, rim));
+  const centre: Measure = MEASURE.plus(middle, MEASURE.times(0.5, rim));
+  const throatY: Measure = MEASURE.plus(centre, up);
+  const shaftRadius: Measure = MEASURE.times(0.5, depth);
 
   const solids: Record<string, IStandingBodies.Solid> = {
     shaft: {
       material: "composite",
       color: colors.shaft,
       weight: { type: "allocated" },
-      shape: roundRod(M.less(length, throatY), shaftRadius),
+      shape: roundRod(MEASURE.less(length, throatY), shaftRadius),
       at: [0, throatY, 0],
       drawing: dressOf(SPORT_DRESSES.lacrosseCrosse, "shaft"),
     },
@@ -95,19 +95,19 @@ function buildCrosse(
     pocket: {
       at: [
         0,
-        M.less(middle, M.times(0.5, ballDiameter)),
-        M.less(ballSeat, pocketDepth),
+        MEASURE.less(middle, MEASURE.times(0.5, ballDiameter)),
+        MEASURE.less(ballSeat, pocketDepth),
       ],
       surface: { type: "point" },
     },
     scoop: {
-      at: [0, M.times(0.5, rim), rim],
+      at: [0, MEASURE.times(0.5, rim), rim],
       turn: PART_FRAMES.Y_TO_POS_Z,
-      surface: { type: "rectangle", width, depth: M.times(2, rim) },
+      surface: { type: "rectangle", width, depth: MEASURE.times(2, rim) },
     },
     grip: roundGrip(
-      [0, M.plus(throatY, M.times(0.5, M.less(length, throatY))), 0],
-      M.less(length, head),
+      [0, MEASURE.plus(throatY, MEASURE.times(0.5, MEASURE.less(length, throatY))), 0],
+      MEASURE.less(length, head),
       shaftRadius,
       SITE_FRAMES.OUT_POS_Z_ALONG_POS_Y,
     ),
@@ -122,10 +122,10 @@ function buildCrosse(
     name: "laces", value: stated, least,
     reason: "A measured pocket needs at least three ties around the rim.",
   };
-  const angle = M.less(90, M.times(360, M.over({ dimension: "{lace}" }, laces)));
-  const lx = M.times(across, M.cosine(angle));
-  const y = M.times(up, M.sine(angle));
-  const ly = M.plus(centre, y);
+  const angle = MEASURE.less(90, MEASURE.times(360, MEASURE.over({ dimension: "{lace}" }, laces)));
+  const lx = MEASURE.times(across, MEASURE.cosine(angle));
+  const y = MEASURE.times(up, MEASURE.sine(angle));
+  const ly = MEASURE.plus(centre, y);
   const line: IStandingBodies.Solid = {
       material: "composite",
       color: colors.mesh,
@@ -134,7 +134,7 @@ function buildCrosse(
         type: "strut",
         radius: string,
         from: { part: null, offset: { x: lx, y: ly, z: 0 } },
-        to: { part: null, offset: { x: 0, y: middle, z: M.times(-1, pocketDepth) } },
+        to: { part: null, offset: { x: 0, y: middle, z: MEASURE.times(-1, pocketDepth) } },
       },
     };
 
@@ -155,8 +155,8 @@ function buildCrosse(
     totalKg: mass,
   });
   if (mesh === undefined) return part;
-  const wall = M.times(2, string);
-  const bag = A.leaf({
+  const wall = MEASURE.times(2, string);
+  const bag = AutoMovieArchetypePart.leaf({
     element: {
       material: "fabric", color: colors.mesh, weight: { type: "allocated" },
       shape: {
@@ -166,8 +166,8 @@ function buildCrosse(
           { y: pocketDepth, radius: meshFoot, segments: laces },
         ],
         inner: [
-          { y: 0, radius: { x: M.less(across, wall), z: M.less(up, wall) }, segments: laces },
-          { y: pocketDepth, radius: M.less(meshFoot, wall), segments: laces },
+          { y: 0, radius: { x: MEASURE.less(across, wall), z: MEASURE.less(up, wall) }, segments: laces },
+          { y: pocketDepth, radius: MEASURE.less(meshFoot, wall), segments: laces },
         ],
       },
     },
@@ -180,12 +180,12 @@ function buildCrosse(
     groups: [...(part.groups ?? []), {
       index: "lace",
       count,
-      atFirst: { uses: { bag: A.use(bag) } },
+      atFirst: { uses: { bag: AutoMovieArchetypePart.use(bag) } },
       each: {
         childPorts: {
           bag: { [tie]: placedPort({ at: [lx, 0, y], turn: PART_FRAMES.Y_TO_POS_Z, accepts: "base" }) },
         },
-        joins: { [tie]: A.fixed(A.ref("crosse", tie), A.ref("bag", tie)) },
+        joins: { [tie]: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("crosse", tie), AutoMovieArchetypePart.ref("bag", tie)) },
       },
     }],
   };

@@ -7,10 +7,10 @@ import { assertPieceColors } from "../../internal/test/archetypes/assertPieceCol
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeRack as Rack } from "./AutoMovieArchetypeRack";
+import { AutoMovieArchetypeRack } from "./AutoMovieArchetypeRack";
 
 test("bores each pin position and reaches the hook and safety edges", () => {
-  const part = Rack.part({
+  const part = AutoMovieArchetypeRack.part({
     height: 1.9, width: 1.2, post: 0.08, front: 0.6, rear: 0.4, hook: 0.12, lip: 0.024,
     barDiameter: 0.03, hole: 0.018, pins: 4, lowest: 1, pitch: 0.1, pin: 2,
     safety: { height: 0.8, reach: 0.55, thickness: 0.054 },

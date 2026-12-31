@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeFeedingBottle } from "../../models/props/container/AutoMovieArchetypeFeedingBottle";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
@@ -204,12 +204,12 @@ export function createFeedingBottleArchetype(
   if (detail !== "high") return model;
   // The first two tube stations enclose one solid disc in barrel coordinates.
   // Above it the separate sectors carry the milk cavity and shoulder.
-  return Detail.apply(model, {
+  return AutoMovieArchetypeDetail.apply(model, {
     detail,
     drawings: [
       {
         part: { path: ["barrel"], feature: 0 },
-        form: Sketch.revolve<Dimension>([
+        form: AutoMovieArchetypeSketch.revolve<Dimension>([
           { x: inner, y: 0 },
           { x: difference(outer, scaled<never>(0.25, wall)), y: scaled<never>(0.4, wall) },
           { x: outer, y: wall },

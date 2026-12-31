@@ -16,7 +16,7 @@ import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
-import { distance, length as norm, normalize } from "../vectors/vector3";
+import * as vector3 from "../vectors/vector3";
 import type { IPartLineSpec } from "./IPartLineSpec";
 import { partLook } from "./partLook";
 
@@ -74,16 +74,14 @@ export function compilePartLine(
     return null;
   }
   if (
-    (radius !== null && !(radius > 0 && radius !== Infinity)) ||
+    (radius !== null && (radius <= 0 || radius === Infinity)) ||
     (section !== null &&
-      !(
-        section.width > 0 &&
-        section.width !== Infinity &&
-        section.thickness > 0 &&
-        section.thickness !== Infinity &&
-        norm(section.across) > 0 &&
-        norm(section.across) !== Infinity
-      ))
+      (section.width <= 0 ||
+        section.width === Infinity ||
+        section.thickness <= 0 ||
+        section.thickness === Infinity ||
+        vector3.length(section.across) === 0 ||
+        vector3.length(section.across) === Infinity))
   ) {
     issues.tell(
       "model.line",
@@ -94,15 +92,15 @@ export function compilePartLine(
     );
     return null;
   }
-  if (length !== undefined && !(length >= 0 && length !== Infinity)) {
+  if (length !== undefined && (length < 0 || length === Infinity)) {
     tell("range", "length", `Invalid line length on "${lineName}".`);
     length = undefined;
   }
-  if (density !== undefined && !(density > 0 && density !== Infinity)) {
+  if (density !== undefined && (density <= 0 || density === Infinity)) {
     tell("range", "density", `Invalid line density on "${lineName}".`);
     density = undefined;
   }
-  if (share !== undefined && !(share >= 0 && share !== Infinity)) {
+  if (share !== undefined && (share < 0 || share === Infinity)) {
     tell("range", "share", `Invalid line mass share on "${lineName}".`);
     share = undefined;
   }
@@ -116,7 +114,8 @@ export function compilePartLine(
   }
   if (
     deviation !== undefined &&
-    (!(deviation > 0 && deviation !== Infinity) ||
+    (deviation <= 0 ||
+      deviation === Infinity ||
       matter === null ||
       length === undefined)
   ) {
@@ -145,7 +144,7 @@ export function compilePartLine(
     if (at === null) return null;
     let round: IPartLineSpec.IPass["round"] = null;
     if (pass.round !== undefined) {
-      if (!(pass.round.radius > 0 && pass.round.radius !== Infinity)) {
+      if (pass.round.radius <= 0 || pass.round.radius === Infinity) {
         issues.tell(
           "model.line",
           "range",
@@ -157,7 +156,7 @@ export function compilePartLine(
       }
       if (
         pass.round.clearance !== undefined &&
-        !(pass.round.clearance >= 0 && pass.round.clearance !== Infinity)
+        (pass.round.clearance < 0 || pass.round.clearance === Infinity)
       ) {
         issues.tell(
           "model.line",
@@ -195,7 +194,7 @@ export function compilePartLine(
       let drive: IAutoMovieModelLine.IDrive | undefined;
       if (pass.round.drive !== undefined) {
         const rawDrive: IAutoMovieModelLine.IDrive = pass.round.drive;
-        if (!(rawDrive.friction >= 0 && rawDrive.friction !== Infinity)) {
+        if (rawDrive.friction < 0 || rawDrive.friction === Infinity) {
           issues.tell(
             "model.line",
             "range",
@@ -207,7 +206,7 @@ export function compilePartLine(
         }
         if (
           rawDrive.sliding !== undefined &&
-          !(rawDrive.sliding >= 0 && rawDrive.sliding <= rawDrive.friction)
+          (rawDrive.sliding < 0 || rawDrive.sliding > rawDrive.friction)
         ) {
           issues.tell(
             "model.line",
@@ -239,7 +238,7 @@ export function compilePartLine(
   }
 
   const normalizedSection: IAutoMovieModelLine.ISection | null =
-    section !== null ? { ...section, across: normalize(section.across) } : null;
+    section !== null ? { ...section, across: vector3.normalize(section.across) } : null;
 
   const restAnchor = (
     anchor: IPartLineSpec.IAnchor,
@@ -341,20 +340,8 @@ export function compilePartLine(
   );
   if (!form) return null;
 
-  const points = resolved.bars ?? resolved.points;
-  let height: number = 0;
-  for (let i: number = 1; i < points.length; ++i)
-    height += distance(points[i - 1]!, points[i]!);
   const look = partLook(
     {
-      shape: normalizedSection
-        ? {
-            type: "box",
-            width: normalizedSection.width,
-            height,
-            depth: normalizedSection.thickness,
-          }
-        : { type: "cylinder", height, radius: radius! },
       ...(line.material !== undefined ? { material: line.material } : {}),
       ...(line.color !== undefined ? { color: line.color } : {}),
       ...(line.roughness !== undefined ? { roughness: line.roughness } : {}),
@@ -387,6 +374,6 @@ export function compilePartLine(
 }
 
 function normalizeOrNull(v: IAutoMovieVector3): IAutoMovieVector3 | null {
-  const len: number = norm(v);
-  return len > 0 && len !== Infinity ? normalize(v) : null;
+  const len: number = vector3.length(v);
+  return len > 0 && len !== Infinity ? vector3.normalize(v) : null;
 }

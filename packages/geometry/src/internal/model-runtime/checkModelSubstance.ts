@@ -25,7 +25,7 @@ export function checkModelSubstance(
     const { density: _density, ...rest } = found;
     found = rest;
   }
-  if (found.scraping && !(found.scraping.power <= 0)) {
+  if (found.scraping && found.scraping.power > 0) {
     issues.tell(
       "model.material",
       "range",

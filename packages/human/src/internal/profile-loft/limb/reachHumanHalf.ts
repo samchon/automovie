@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryIllinois,
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -38,7 +38,7 @@ export function reachHumanHalf(
   const far: number = LOOK * trunk.girdle;
   const place = section ? section.place : trunk.placeOf(bone);
   if (place === null) return { out, skin: far, wall };
-  const over = (way: number): number => trunk.over(V.add(bone, V.scale(out, way)), place);
+  const over = (way: number): number => trunk.over(AutoMovieGeometrySolidVector.add(bone, AutoMovieGeometrySolidVector.scale(out, way)), place);
   const atWall = wall < far ? over(wall) : undefined;
   if (atWall !== undefined && atWall <= 0) return { out, skin: wall - atWall, wall };
   // The root starts at the same bone on every ray and can end at the

@@ -52,7 +52,7 @@ export function passBegin(
     .sort((a: number, b: number): number => seconds[a] - seconds[b] || a - b);
   for (const cut of calls) {
     const ended: ReadonlySet<number> = new Set(cuts
-      .filter(({ moment, to }): boolean => moment === cut && !(seconds[to] < seconds[cut]))
+      .filter(({ moment, to }): boolean => moment === cut && seconds[to] >= seconds[cut])
       .map(({ to }): number => to));
     plan = callOff(props, ground, plan, {
       seconds: seconds.map((second: number, moment: number): number => ended.has(moment) ? Infinity : second),
@@ -69,7 +69,7 @@ export function passBegin(
   ): void => {
     const [from, to] = [plan.seconds[duration.from], plan.seconds[duration.to]];
     if (
-      plan.left.has(index) || from === null || to === null || !(Math.max(from, to) <= past.second)
+      plan.left.has(index) || from === null || to === null || Math.max(from, to) > past.second
     )
       return;
     passed.add(index);

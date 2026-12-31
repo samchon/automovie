@@ -8,56 +8,7 @@ import { createBinaryMinHeap } from "../../priority-queue/createBinaryMinHeap";
 import type { IContourEdgeRowsUse } from "./IContourEdgeRowsUse";
 import type { IContourEdgeUse } from "./IContourEdgeUse";
 import { prepareContourWalk64 } from "./prepareContourWalk64";
-
-/** Compute triangle area directly from scalar coordinates without tuple allocations. */
-function triangleArea(
-  p: AutoMovieVector3Tuple,
-  q: AutoMovieVector3Tuple,
-  r: AutoMovieVector3Tuple,
-): number {
-  const px: number = p[0],
-    py: number = p[1],
-    pz: number = p[2];
-  let ux: number = q[0] - px,
-    uy: number = q[1] - py,
-    uz: number = q[2] - pz;
-  let vx: number = r[0] - px,
-    vy: number = r[1] - py,
-    vz: number = r[2] - pz;
-  const maxEdge: number = Math.max(
-    Math.abs(ux),
-    Math.abs(uy),
-    Math.abs(uz),
-    Math.abs(vx),
-    Math.abs(vy),
-    Math.abs(vz),
-  );
-  if (maxEdge > 1e150 || (maxEdge > 0 && maxEdge < 1e-150)) {
-    const inv: number = 1 / maxEdge;
-    ux *= inv;
-    uy *= inv;
-    uz *= inv;
-    vx *= inv;
-    vy *= inv;
-    vz *= inv;
-    return (
-      (hypotBinary64(
-        uy * vz - uz * vy,
-        uz * vx - ux * vz,
-        ux * vy - uy * vx,
-      ) *
-        (maxEdge / 2)) *
-      maxEdge
-    );
-  }
-  return (
-    hypotBinary64(
-      uy * vz - uz * vy,
-      uz * vx - ux * vz,
-      ux * vy - uy * vx,
-    ) / 2
-  );
-}
+import { triangleCrossLength64 } from "./triangleCrossLength64";
 
 /** Emit a periodic triangle strip between two area-spanning walks. */
 export function tessellateContourStrip64(
@@ -111,27 +62,37 @@ export function tessellateContourStrip64(
   const n: number = a.length;
   const m: number = b.length;
   const stride: number = m + 1;
+  // Twice the area of each step's triangle. A step that leaves the grid stays
+  // Infinity.
   const areas: Float64Array = new Float64Array((n + 1) * stride * 2).fill(
     Infinity,
   );
-  for (let i: number = 0; i <= n; i++) {
-    const ai: AutoMovieVector3Tuple = a[i === n ? 0 : i]!;
-    const aiNext: AutoMovieVector3Tuple = a[i + 1 === n ? 0 : i + 1]!;
-    const rowBase: number = i * stride;
-    for (let j: number = 0; j <= m; j++) {
-      const bj: AutoMovieVector3Tuple = b[j === m ? 0 : j]!;
-      const cell2: number = (rowBase + j) * 2;
-      if (i < n) {
-        const value: number = triangleArea(ai, aiNext, bj);
-        if (value >= 0) areas[cell2] = value;
-      }
-      if (j < m) {
-        const bjNext: AutoMovieVector3Tuple = b[j + 1 === m ? 0 : j + 1]!;
-        const value: number = triangleArea(ai, bjNext, bj);
-        if (value >= 0) areas[cell2 + 1] = value;
-      }
+  for (let i: number = 0; i < n; i++) {
+    const [px, py, pz]: AutoMovieVector3Tuple = a[i]!;
+    const [nx, ny, nz]: AutoMovieVector3Tuple = a[i + 1 === n ? 0 : i + 1]!;
+    for (let j: number = 0; j < m; j++) {
+      const [qx, qy, qz]: AutoMovieVector3Tuple = b[j]!;
+      const [rx, ry, rz]: AutoMovieVector3Tuple = b[j + 1 === m ? 0 : j + 1]!;
+      const cell2: number = (i * stride + j) * 2;
+      areas[cell2] = triangleCrossLength64(px, py, pz, nx, ny, nz, qx, qy, qz);
+      areas[cell2 + 1] = triangleCrossLength64(
+        px,
+        py,
+        pz,
+        rx,
+        ry,
+        rz,
+        qx,
+        qy,
+        qz,
+      );
     }
   }
+  // The last row and column of the grid repeat the first across the seam.
+  for (let i: number = 0; i < n; i++)
+    areas[(i * stride + m) * 2] = areas[i * stride * 2]!;
+  for (let j: number = 0; j < m; j++)
+    areas[(n * stride + j) * 2 + 1] = areas[j * 2 + 1]!;
   interface Path {
     tiles: [
       AutoMovieVector3Tuple,
@@ -279,7 +240,7 @@ export function tessellateContourStrip64(
       const id0: number = node(tile[0]);
       const id1: number = node(tile[1]);
       const id2: number = node(tile[2]);
-      // Reuse precomputed step area instead of recomputing triangleArea per tile.
+      // The step already holds its triangle's area.
       const measure: number = areas[steps[ti]!]!;
       if (id0 === id1 || id1 === id2 || id0 === id2 || measure <= 0)
         fail([ti], "A contour tiling has a repeated or unresolved-area face");

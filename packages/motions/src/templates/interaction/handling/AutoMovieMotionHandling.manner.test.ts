@@ -242,7 +242,8 @@ describe("Handling under a manner", (): void => {
       seconds: 2.5,
       props: drives ? PAIR.map((who) => placeBox({ id: `cube-${who}`, half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: checkVaried.placed(who, lies), pull: 10 })) : [],
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.6, at: ORIGIN, values: { lift: 95, bend: -140 } })),
-      cut: ["contact", "home", "tip"],
+      // What was driven home outlasts a cut on the way out. A cut before home leaves no deposit, which the plays of `ram` check.
+      cut: drives ? ["leaves", "end", "tip"] : ["contact", "home", "tip"],
       act: (who, { arrives, home, dwell, out }, stop) => [AutoMovieMotionHandling.ram({
         ...stop, id: checkVaried.actOf(who), from: STAGE_START,
         guide: { a: worldAt(checkVaried.placed(who, mouth)), b: onPart(who, "tip"), hold: open },

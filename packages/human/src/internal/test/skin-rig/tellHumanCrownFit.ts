@@ -6,7 +6,7 @@
  * `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts src/internal/test/skin-rig/tellHumanCrownFit.ts small middle large`
  * from packages/human.
  */
-import { AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanToothPlacement } from "@automovie/interface";
 
 import { meshHumanCrowns } from "../../head/mouth-construction/meshHumanCrowns";
@@ -27,7 +27,7 @@ function tell(tooth: IAutoMovieHumanToothPlacement, positions: ArrayLike<number>
     const off: number = Math.abs(distance(point));
     if (off <= far) continue;
     far = off;
-    share = V.dot(V.sub(point, tooth.neck), tooth.axis) / tooth.crown.height;
+    share = AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(point, tooth.neck), tooth.axis) / tooth.crown.height;
   }
   return `${far.toFixed(4)} at ${share.toFixed(2)}`;
 }

@@ -1,11 +1,9 @@
 # Test a type
 
-Never add a type, variant or field for a single motion, model or scene. Before implementing its consumers, establish the uses of each new or changed contract.
+Never add a type, variant or field for a single motion, model or scene. During design, establish the uses of each new or changed contract before implementing its consumers.
 
 - For authored inputs, write declarations that use the proposed type, variant or field.
-- For derived outputs, identify inputs that make the producer return the proposed result and describe how a reader uses it. Keep derived values out of authored declarations.
-
-Reserve test authoring and execution for their respective [workflow steps](../../../../../.agents/skills/development/workflow.md).
+- For derived outputs, identify inputs that make the producer return the proposed result and describe how a reader uses it.
 
 Require all three conditions.
 

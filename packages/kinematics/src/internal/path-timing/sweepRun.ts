@@ -273,7 +273,7 @@ export function sweepRun(
         }
       }
     }
-    if (!(minX <= maxX))
+    if (minX > maxX)
       return refusePath({
         kind: "missed",
         value: end,

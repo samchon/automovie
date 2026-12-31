@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDraw, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRunner as Runner } from "../../../templates/AutoMovieArchetypeRunner";
-import type { AutoMovieArchetypeCart as Cart } from "../../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeRunner } from "../../../templates/AutoMovieArchetypeRunner";
+import type { AutoMovieArchetypeCart } from "../../../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_COLORS } from "../../wheeled-carriages/CART_COLORS";
 import { CART_HEIGHT_LIMIT } from "../../wheeled-carriages/CART_HEIGHT_LIMIT";
 import { CART_UNITS } from "../../wheeled-carriages/CART_UNITS";
@@ -18,7 +18,7 @@ import type { ICartPlan } from "./ICartPlan";
 import { planNamedCart } from "./planNamedCart";
 import { planOwnCart } from "./planOwnCart";
 
-const ANIMAL: ReadonlySet<string> = new Set<Cart.AnimalDimension>([
+const ANIMAL: ReadonlySet<string> = new Set<AutoMovieArchetypeCart.AnimalDimension>([
   "withersHeight",
   "withersAhead",
   "buttockAhead",
@@ -33,7 +33,7 @@ const ANIMAL: ReadonlySet<string> = new Set<Cart.AnimalDimension>([
 ]);
 
 const NAMES = Object.keys(CART_UNITS).filter(
-  (name): name is Exclude<Cart.Dimension, Cart.AnimalDimension> => !ANIMAL.has(name),
+  (name): name is Exclude<AutoMovieArchetypeCart.Dimension, AutoMovieArchetypeCart.AnimalDimension> => !ANIMAL.has(name),
 );
 
 /**
@@ -43,13 +43,13 @@ const NAMES = Object.keys(CART_UNITS).filter(
  * Its iron weighs what its volume does, and the rest of its mass goes to its wood and its cloth.
  */
 export function declareCartPart(
-  params: Cart.INamedPartParams | Cart.IOwnPartParams,
-  runner?: typeof Runner.part,
+  params: AutoMovieArchetypeCart.INamedPartParams | AutoMovieArchetypeCart.IOwnPartParams,
+  runner?: typeof AutoMovieArchetypeRunner.part,
 ): IAutoMoviePartAssembly {
   const paint: CartPaint = { ...CART_COLORS, ...params.colors };
   const { outfits, sizes, limits, read, choices }: ICartPlan =
     params.kind === "own" ? planOwnCart(params, paint) : planNamedCart(params, paint);
-  const stated: Partial<Record<Cart.Dimension, PartMeasure>> = {};
+  const stated: Partial<Record<AutoMovieArchetypeCart.Dimension, PartMeasure>> = {};
   for (const name of NAMES) stated[name] = params[name];
   const own = sized<CartName>(sizes, stated);
   const laws: NonNullable<IAutoMovieModelDraw<CartName>["laws"]> = Object.assign(

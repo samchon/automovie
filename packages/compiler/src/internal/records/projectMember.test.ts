@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type { IAutoMovieCompilerQueryContext, IAutoMovieEnvironmentDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -33,7 +33,7 @@ test("a part that was read is encoded only when it is asked what it was, and the
   assert.equal(reads, 0);
   const seen: IEdge = edges.at(-1)!;
   assert.ok(seen.type === "input" && seen.mode === "value");
-  assert.equal(seen.digest, Plain.digestPlainContent({ width: 4 }));
+  assert.equal(seen.digest, AutoMovieGeometryPlainContentOperations.digestPlainContent({ width: 4 }));
   const once: number = reads;
   assert.equal(seen.digest?.length, 71);
   assert.equal(reads, once);

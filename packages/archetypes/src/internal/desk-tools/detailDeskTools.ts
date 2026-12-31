@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeDeskTools } from "../../models/props/household/AutoMovieArchetypeDeskTools";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -84,7 +84,7 @@ function shell(
   const half = scaled(0.5, quantity<Dimension>("width"));
   const back = scaled(0.5, quantity<Dimension>("length"));
   const front = difference<Dimension>(half, back);
-  return Sketch.sweep<Dimension>({
+  return AutoMovieArchetypeSketch.sweep<Dimension>({
     correspondence: "parameter",
     spine: {
       points: [{ x: 0, y: 0, z: scaled(-0.5, height) }, { x: 0, y: 0, z: scaled(0.5, height) }],

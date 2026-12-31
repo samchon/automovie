@@ -1,4 +1,4 @@
-import { AutoMovieGeometryFrameRuleOperations as Rule } from "@automovie/geometry";
+import { AutoMovieGeometryFrameRuleOperations } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import { FRAME } from "./FRAME";
@@ -49,9 +49,9 @@ export function prepareMade(
         if (!leaves) inner[i] = shares;
         placeFrame(own, places[i]!);
       }
-      const { value, shares, doubt }: Rule.IRuledFrame = placing.place(places);
+      const { value, shares, doubt }: AutoMovieGeometryFrameRuleOperations.IRuledFrame = placing.place(places);
       if (doubt !== null) undecided?.(second, doubt);
-      const laid: Rule.IFramePlace = Rule.fixFrame(value, at);
+      const laid: AutoMovieGeometryFrameRuleOperations.IFramePlace = AutoMovieGeometryFrameRuleOperations.fixFrame(value, at);
       writeStillFrame(laid.at, out, 0);
       out.set(laid.given!, 12);
       return { shares, members: inner };

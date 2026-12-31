@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 
 import type { IHumanHairRandom } from "../scalp-hair/IHumanHairRandom";
@@ -59,7 +59,7 @@ export function layoutHumanBrowHairs(
       ): [number, number, number] => {
         const along: number = i / (stations.length - 1);
         // Keep body fullness up through the lateral-third arch before tapering to the tail.
-        const taperAlong: number = U.smoothstepBetween(0.28, 1, along);
+        const taperAlong: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.28, 1, along);
         return [
           lateral,
           height,
@@ -100,13 +100,13 @@ export function layoutHumanBrowHairs(
   const way: Float64Array = new Float64Array(2 * rows);
   const densityScale: number = (0.24 +
     0.90 * density) *
-    U.smoothstepBetween(0, 0.25, density);
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 0.25, density);
   const caliberGain: number = 1 + 0.12 * fullness;
   let vertex: number = 0;
   for (let n: number = 0; n < guides; ++n) {
     const t0: number = 0.012 + 0.923 * (n + rand()) / guides;
-    const inner: number = 1 - U.smoothstepBetween(0.015, 0.27, t0);
-    const outer: number = U.smoothstepBetween(0.57, 0.98, t0);
+    const inner: number = 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.015, 0.27, t0);
+    const outer: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.57, 0.98, t0);
     const band: number = 2 * ((0.618034 * n + 0.21 * rand()) % 1) - 1;
     // Keep soft full vertical spread across the medial head while angling upward.
     const row: number = band * (0.94 - 0.14 * inner) - 0.16 * inner;
@@ -136,7 +136,7 @@ export function layoutHumanBrowHairs(
       const bend: number = arch + 0.21 * noise() + 0.079 * inner;
       const tilt: number = 0.36 * noise();
       const lift: number = 0.13 + 0.42 * rand();
-      const edge: number = U.smoothstepBetween(0.68, 1.26, Math.abs(root));
+      const edge: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.68, 1.26, Math.abs(root));
       // Full terminal caliber across medial head and body; gently finer toward the narrower tail
       // so hair area density stays balanced rather than darkening into a marker line at the tail.
       const radius: number = (0.054 + 0.024 * rand()) * caliberGain *
@@ -147,7 +147,7 @@ export function layoutHumanBrowHairs(
       const softness: number = clamp(
         (0.80 + 0.20 * rand()) *
         (stray ? 0.62 : 1) *
-        (0.80 + 0.20 * U.smoothstepBetween(0, 0.10, t)) *
+        (0.80 + 0.20 * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 0.10, t)) *
         (1 - 0.24 * outer) *
         (1 - 0.20 * edge),
         0,
@@ -169,7 +169,7 @@ export function layoutHumanBrowHairs(
         const after: number = 2 * Math.min(segments, k + 1);
         const dx: number = way[after]! - way[before]!;
         const dy: number = way[after + 1]! - way[before + 1]!;
-        const taper: number = (0.72 + 0.28 * U.smoothstepBetween(0, 0.20, u)) *
+        const taper: number = (0.72 + 0.28 * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 0.20, u)) *
           (1 - 0.94 * u * u);
         const mass: number = 0.001 * radius * taper * softness /
           Math.max(1e-6, hypot(dx, dy));

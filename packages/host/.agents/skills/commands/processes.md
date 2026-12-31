@@ -12,7 +12,7 @@ On abort, stop the child and destroy its output pipes even if a descendant holds
 
 ## Release resources
 
-Release every lease on every exit path. Close the browser before its page server.
+Release every lease, process, browser, page server and temporary folder on every exit path. Close the browser before its page server.
 
 Print the outcome only after release.
 

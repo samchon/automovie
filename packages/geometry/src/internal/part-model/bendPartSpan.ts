@@ -9,6 +9,7 @@ import type {
 import { asinBinary64 } from "../binary64/binary64Operations/asinBinary64";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IModelForm } from "../model-form/IModelForm";
+import { TURN_LIMIT } from "../model-runtime/TURN_LIMIT";
 import { cellCourse } from "../model-runtime/cellCourse";
 import { invertFrame } from "../model-runtime/invertFrame";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
@@ -16,6 +17,7 @@ import { compose } from "../rigid-transforms/transform/compose";
 import { facing } from "../rigid-transforms/transform/facing";
 import { identity } from "../rigid-transforms/transform/identity";
 import { of } from "../rigid-transforms/transform/of";
+import { roundingBound } from "../scalar-arithmetic/roundingBound";
 import { add, cross, dot, length, scale, subtract } from "../vectors/vector3";
 
 /** Rise shares of each quarter of one half for a cubic beam `f(t) = (3t - t^3) / 2`. */
@@ -23,8 +25,12 @@ const CUBIC_RISES: readonly number[] = [0.0859375, 0.2265625, 0.3203125, 0.36718
 const LINEAR_RISES: readonly number[] = [1];
 const RAD_TO_DEG: number = 180 / Math.PI;
 const PERP_TOLERANCE: number = 1e-6;
+
+/** Miss of a hinge between two rows for which a table is halved up to {@link FINE_DEPTH} times. */
 const ANGLE_TOLERANCE_DEG: number = 1e-5;
-const MAX_TABLE_DEPTH: number = 6;
+
+/** Halvings after which only an interval is halved that misses the limit of a turn. */
+const FINE_DEPTH: number = 6;
 
 /**
  * Lower one `IAutoMoviePartAssembly.IBend` on a straight single-cell leaf into two symmetric
@@ -80,7 +86,7 @@ export function bendPartSpan(input: {
   const pTo: IAutoMovieVector3 = toSlide(course.to);
   const spanVec: IAutoMovieVector3 = subtract(pTo, pFrom);
   const spanLen: number = length(spanVec);
-  if (!(spanLen > 0 && spanLen < Infinity))
+  if (spanLen === 0 || spanLen === Infinity)
     throw new RangeError("A bending span requires a positive finite course length.");
   const mid: IAutoMovieVector3 = scale(add(pFrom, pTo), 0.5);
   const u: IAutoMovieVector3 = scale(spanVec, 1 / spanLen);
@@ -133,7 +139,15 @@ export function bendPartSpan(input: {
     readonly rows: readonly { readonly leader: number; readonly follower: number }[];
   }[] = Array.from({ length: halfCount }, (_, idx: number) => {
     const rows = Object.freeze(
-      buildBendRows(lo, hi, slideHome, (disp) => thetaDeg(idx, disp)),
+      buildBendRows(
+        lo,
+        hi,
+        slideHome,
+        (disp) => thetaDeg(idx, disp),
+        rises[idx]! / segLen,
+        // The hinges of one half add their misses at its end.
+        (TURN_LIMIT / halfCount) * RAD_TO_DEG,
+      ),
     );
     // The table includes both end stops. Reuse their samples for the hinge.
     const angleLo: number = rows[0]!.follower;
@@ -238,11 +252,22 @@ export function bendPartSpan(input: {
   return { segments, reattach };
 }
 
+/**
+ * Lay the rows between which a hinge is read along a straight way.
+ *
+ * Every interval lies on one side of `home`, and its greatest miss is bounded by
+ * {@link greatestArcsineMiss}, not by a reading between its rows.
+ *
+ * @param steep Sine of the segment's own slope for each metre of the slide.
+ * @param limit Greatest miss of the hinge, degrees.
+ */
 function buildBendRows(
   lo: number,
   hi: number,
   home: number,
   evalAngle: (disp: number) => number,
+  steep: number,
+  limit: number,
 ): readonly { readonly leader: number; readonly follower: number }[] {
   if (lo === hi) {
     const val: number = evalAngle(lo - home);
@@ -253,14 +278,11 @@ function buildBendRows(
   }
   const rows: { readonly leader: number; readonly follower: number }[] = [];
   const sample = (a: number, fa: number, b: number, fb: number, depth: number): void => {
-    if (depth === MAX_TABLE_DEPTH) {
-      rows.push({ leader: b, follower: fb });
-      return;
-    }
+    const missed: number =
+      greatestArcsineMiss(steep * (a - home), steep * (b - home)) * RAD_TO_DEG;
     const m: number = 0.5 * (a + b);
-    const fm: number = evalAngle(m - home);
-    const linear: number = 0.5 * (fa + fb);
-    if (Math.abs(fm - linear) > ANGLE_TOLERANCE_DEG) {
+    if (missed > (depth < FINE_DEPTH ? ANGLE_TOLERANCE_DEG : limit) && a < m && m < b) {
+      const fm: number = evalAngle(m - home);
       sample(a, fa, m, fm, depth + 1);
       sample(m, fm, b, fb, depth + 1);
     } else {
@@ -277,4 +299,27 @@ function buildBendRows(
     sample(lo, fLo, hi, evalAngle(hi - home), 0);
   }
   return rows;
+}
+
+/**
+ * The farthest that the arcsine leaves the straight way between two sines of one sign, radians.
+ *
+ * The arcsine is convex there, so it is farthest where its slope `1 / sqrt(1 - t²)` is that of the
+ * straight way. A hinge is the arcsine of its own segment less that of the one before it, whose
+ * sine is smaller at every place. Both miss to the same side and the second one by less, so this
+ * bounds the miss of the hinge too.
+ */
+function greatestArcsineMiss(one: number, other: number): number {
+  const [low, high]: readonly [number, number] = [
+    Math.min(1, Math.abs(one), Math.abs(other)),
+    Math.min(1, Math.max(Math.abs(one), Math.abs(other))),
+  ];
+  if (low === high) return 0;
+  const from: number = asinBinary64(low);
+  const slope: number = (asinBinary64(high) - from) / (high - low);
+  const at: number = Math.min(
+    high,
+    Math.max(low, Math.sqrt(Math.max(0, (slope - 1) * (slope + 1))) / slope),
+  );
+  return from + slope * (at - low) - asinBinary64(at) + roundingBound(16, Math.PI / 2);
 }

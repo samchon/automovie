@@ -1,1 +1,5 @@
-export * from "./AutoMovieArchetypeContact";
+export * from "./assembly";
+export * from "./garment";
+export * from "./media";
+export * from "./physics";
+export * from "./shapes";

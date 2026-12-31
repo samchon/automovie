@@ -1,5 +1,6 @@
 import type { AutoMovieBodySide } from "@automovie/interface";
 
+import { ZERO } from "../statement/ZERO";
 import { sum } from "../statement/sum";
 import { FINGERS } from "../whole-body/FINGERS";
 import { FOOT_PARTS } from "../whole-body/FOOT_PARTS";
@@ -210,7 +211,15 @@ function marching(p: IBody, bent: limbsBent.IDegrees): IExerciseCourse {
  */
 function skip(p: IBody): IExerciseCourse {
   return {
-    goes: { positions: [], balanced: [{ from: SET_END, to: null }] }, rests: p.feet(),
+    goes: { positions: [], balanced: [{ from: SET_END, to: null }] },
+    // Rock over the width of the pad. Pitch and yaw in one rotation vector would tip that edge onto a corner.
+    rests: p.feet().map((rest): IExerciseCourse.IRest => rest.part.endsWith("ToePads") ? {
+      ...rest,
+      on: (span, lay) => {
+        const contact = rest.on(span, lay);
+        return { ...contact, hold: { ...contact.hold, turnY: ZERO, turnZ: ZERO } };
+      },
+    } : rest),
     set: p.set(p.pairs, (side) => {
       const bears: AutoMovieBodySide = otherOf(side);
       // The raised leg keeps its bend against the hips, and so flies with them.
@@ -219,10 +228,12 @@ function skip(p: IBody): IExerciseCourse {
       };
       /** So many legs higher, over the toes that bear. */
       const over = (rises: number): Pick<IPose, "hips" | "bears"> => ({ hips: p.risen(rises), bears: { [`${bears}ToePads`]: 1 } });
+      // Meet the floor on the same high toes, then sink as the heel comes down.
+      const high = over(0.043);
       return {
         positions: [
-          { ...over(-0.064), ...hop, name: "loaded", arrives: 0.25 }, { ...over(0.043), ...hop, name: "takeoff", arrives: 0.13 },
-          { hips: null, ...hop, name: "apex", arrives: 0.095 }, { hips: null, ...hop, name: "landed", arrives: 0.095 },
+          { ...over(-0.064), ...hop, name: "loaded", arrives: 0.25 }, { ...high, ...hop, name: "takeoff", arrives: 0.13 },
+          { hips: null, ...hop, name: "apex", arrives: 0.095 }, { ...high, ...hop, name: "landed", arrives: 0.095 },
           { ...over(-0.053), ...hop, name: "absorbed", arrives: 0.13 }, { ...STANDS, hands: p.armed([10, 60]), name: "down", arrives: 0.2 },
         ],
         lifts: [

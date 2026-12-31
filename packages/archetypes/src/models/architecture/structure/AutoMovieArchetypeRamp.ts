@@ -88,17 +88,14 @@ export namespace AutoMovieArchetypeRamp {
    * Names the contacts for staging travel up the ramp.
    *
    * `slope` is the full nominal inclined surface, `top` its uphill edge facing
-   * `-Z`, and `landing` the level surface beyond that edge. `leftRail` and
-   * `rightRail`, when present, are sloped bars on `+X` and `-X`. `leftHandrail`
-   * and `rightHandrail` are the same bars as the line a hand glides along, from
-   * the foot to the crest.
+   * `-Z`, and `landing` the level surface beyond that edge. `leftHandrail` and
+   * `rightHandrail`, when present, are the sloped bars on `+X` and `-X` as the
+   * line a hand glides along, from the foot to the crest.
    */
   export type Affordance =
     | "slope"
     | "top"
     | "landing"
-    | "leftRail"
-    | "rightRail"
     | "leftHandrail"
     | "rightHandrail";
 

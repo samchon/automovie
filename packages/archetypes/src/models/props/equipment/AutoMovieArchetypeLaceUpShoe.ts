@@ -12,7 +12,7 @@ import { LACE_UP_SHOE_REFERENCE } from "../../../internal/wearable-geometry/LACE
 import { LACE_UP_SHOE_UNITS } from "../../../internal/wearable-geometry/LACE_UP_SHOE_UNITS";
 import { createLaceUpShoeArchetype } from "../../../internal/wearable-geometry/createLaceUpShoeArchetype";
 import { declareLaceUpShoePart } from "../../../internal/wearable-geometry/declareLaceUpShoePart";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A shoe with open eyelets for a separately authored lace. */
 export namespace AutoMovieArchetypeLaceUpShoe {
@@ -163,7 +163,7 @@ export namespace AutoMovieArchetypeLaceUpShoe {
     extends
       Record<FootprintDimension, number>,
       Partial<Record<PlaceDimension | keyof IReference, number>>,
-      Detail.IOptions {
+      AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

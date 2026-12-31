@@ -6,7 +6,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { TOOL_INPUTS } from "../../../executable/cases/internal/TOOL_INPUTS";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { partMass } from "../../../internal/test/archetypes/partMass";
@@ -29,7 +29,7 @@ describe("AutoMovieArchetypeHandSaw", (): void => {
   test("reports the original tooth count before expanding the cutting edge", (): void => {
     const { kind: _kind, ...saw } = TOOL_INPUTS.saw;
     for (const teeth of [0, 2.5, 0x1_0000_0000]) {
-      const result = compiler.model.compile(
+      const result = archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypeHandSaw.create({ ...saw, teeth, toothDepth: 0.006 }),
       );
       assert.ok(!result.success);

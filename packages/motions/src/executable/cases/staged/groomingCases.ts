@@ -23,7 +23,7 @@ import { BEGIN } from "./BEGIN";
 import { LAID } from "./LAID";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { gripOf } from "./gripOf";
 import { handCase } from "./handCase";
@@ -148,7 +148,7 @@ function teeth(): IStagedCase {
       ]),
       propAct.home(at("part2/end"), "right", BACK), ...bows(at("part2/end"), 0.15, 0.7),
       playRows("mouth", 0.3, [[0, rests], [COMES, { jawOpen: 0.25, "head.flexion": 5 }], [brushed - COMES, { jawOpen: 0.25, "head.flexion": 5 }], [0.8, { jawOpen: 0.1, "head.flexion": 15 }], [0.2, { jawOpen: 0.4, "head.flexion": 15 }], [0.5, { jawOpen: 0.1, "head.flexion": 15 }], [0.8, rests]]),
-      seen.apart(bristles, "mouth", ["part0/begin", "part2/end"], { most: 0.045 }), seen.past("mouth", onPart("basin", "bowl"), AXES.up, "bows/brought", { least: 0.12, most: 0.18 }),
+      bodySeen.apart(bristles, "mouth", ["part0/begin", "part2/end"], { most: 0.045 }), bodySeen.past("mouth", onPart("basin", "bowl"), AXES.up, "bows/brought", { least: 0.12, most: 0.18 }),
     ],
   });
 }
@@ -181,7 +181,7 @@ function washesHands(): IStagedCase {
       propAct.brings("left lies below", at("wets/end"), [propAct.comes(onPart("a", "leftPalm"), below, 0.5, propAct.within(20))], at("rubs/end")),
       ...rubs({ id: "rubs", from: at("wets/end"), end: onPart("a", "rightPalm"), on: onPart("a", "leftPalm"), way: { z: 0.05 }, count: 4, seconds: 2, arrives: 0.5, hold: propAct.nearly(15) }),
       wets("rinses", at("rubs/end"), 0.8, 0.5), lever("closes", at("rinses/end"), 0), propAct.home(at("rinses/end"), "left", BACK), propAct.home(at("closes/end"), "right", BACK),
-      seen.apart("leftPalm", onPart("basin", "mouth"), ["rinses/brought", "rinses/end"], { most: 0.13 }),
+      bodySeen.apart("leftPalm", onPart("basin", "mouth"), ["rinses/brought", "rinses/end"], { most: 0.13 }),
     ],
   });
 }
@@ -200,7 +200,7 @@ function washesFace(): IStagedCase {
     does: () => [
       running("basin"), ...bows(BEGIN, 0.32, at("splashes/end")), wets("wets", BEGIN), ...rubsBoth(at("wets/end"), cheek, { way: { z: 0.04 }, count: 4, seconds: 2, arrives: 0.5 }),
       wets("rinses", at("right rubs/end"), 0.8, 0.5), propAct.brings("splashes", at("rinses/end"), [splash("left"), splash("right")], 0.5), ...SIDES.map((side) => propAct.home(at("splashes/end"), side, BACK)),
-      seen.moved("mouth", "bows/begin", "bows/brought", { most: limbs.leg(-0.13) }, AXES.up),
+      bodySeen.moved("mouth", "bows/begin", "bows/brought", { most: limbs.leg(-0.13) }, AXES.up),
     ],
   });
 }
@@ -220,7 +220,7 @@ function towels(): IStagedCase {
       const [id, corner] = [`${side} dries`, onPart("towel", side === "left" ? "nearLeft" : "nearRight")];
       return [
         ...takesMatter({ id, side, site: corner, from: BEGIN, reaches: COMES, places: [[drawn(side, 0), 0.9], ...[1, 2, 3, 4, 5].map((way): propAct.IStop => [drawn(side, way), 0.5]), [back(side), 0.9]], until: at(`${id}/arrival8`) }),
-        propAct.home(at(`${id}/arrival8`), side, BACK), seen.apart(`${side}Palm`, "crown", [`${id}/arrival2`, `${id}/arrival7`], { most: limbs.arm(0.59) }),
+        propAct.home(at(`${id}/arrival8`), side, BACK), bodySeen.apart(`${side}Palm`, "crown", [`${id}/arrival2`, `${id}/arrival7`], { most: limbs.arm(0.59) }),
       ];
     }),
   });
@@ -244,7 +244,7 @@ function combing(places: readonly [IAutoMovieFrameOffset, IAutoMovieFrameOffset,
     inHand.pinched("comb", { site: "grip", out: AXES.ahead, fingers: AXES.left }), pinches(),
     propAct.passes("combs comes", BEGIN, [propAct.comes(teethOf, first, COMES, propAct.within(20))]),
     propAct.rounds({ id: "combs", from: at("combs comes/arrival0"), end: teethOf, places: [[middle, 0.3], [last, 0.55], [over, 0.8], [first, 1]], count, seconds: seconds / count, hold: propAct.within(20) }),
-    propAct.home(at("combs/end"), "right", BACK), seen.moved(teethOf, "combs/begin", "combs/end", { most: 0.02 }),
+    propAct.home(at("combs/end"), "right", BACK), bodySeen.moved(teethOf, "combs/begin", "combs/end", { most: 0.02 }),
   ];
 }
 
@@ -304,7 +304,7 @@ function shaves(): IStagedCase {
       ...holdsRazor(), ...looks(onPart("mirror", "face"), 2.4),
       ...zones.flatMap(([id, on], index) => [
         ...shaved(id, index === 0 ? BEGIN : at(`rinses ${zones[index - 1]![0]}/end`), on, 3, 1.8, index === 0 ? COMES : 0.5), propAct.brings(`rinses ${id}`, at(`${id}/end`), [propAct.comes(onPart("razor", "face"), onPart("basin", "bowl"), 0.5, propAct.ANYHOW)], 0.8),
-        seen.apart(onPart("razor", "face"), on, `${id}/begin`, { most: 0.04 }),
+        bodySeen.apart(onPart("razor", "face"), on, `${id}/begin`, { most: 0.04 }),
       ]),
       propAct.home(at("rinses lip/end"), "right", BACK),
     ],
@@ -316,7 +316,7 @@ const FACES_US: companyCase.IPerson = { id: "b", at: { x: 0, y: 0, z: 0.5 }, fac
 function shavesPartner(): IStagedCase {
   return companyCase("grooming-shave-partner", {
     seconds: 0.3 + COMES + 1.6 + BACK + 0.4, persons: [{ id: "a" }, { ...FACES_US, layers: foamed([["leftCheek", 0.035]]) }], things: () => [razor()],
-    does: () => [...holdsRazor(), ...shaved("cheek", BEGIN, onPart("b", "leftCheek"), 2, 1.6, COMES), propAct.home(at("cheek/end"), "right", BACK), seen.apart(onPart("razor", "face"), onPart("b", "leftCheek"), ["cheek/begin", "cheek/end"], { most: 0.04 })],
+    does: () => [...holdsRazor(), ...shaved("cheek", BEGIN, onPart("b", "leftCheek"), 2, 1.6, COMES), propAct.home(at("cheek/end"), "right", BACK), bodySeen.apart(onPart("razor", "face"), onPart("b", "leftCheek"), ["cheek/begin", "cheek/end"], { most: 0.04 })],
   });
 }
 
@@ -343,7 +343,7 @@ function madeUp(name: string, { tool, tip, grip, on, way, count, seconds, view =
     seconds: 0.3 + COMES + seconds + BACK + 0.4, things: () => [tool(), compact()], ...(persons === undefined ? {} : { persons }),
     does: () => [
       inHand.pinched("tool", { site: grip, fingers: AXES.ahead }), pinches(), ...shows(view, at("applies/end")), ...rubs({ id: "applies", from: BEGIN, end, on, way: { z: way }, count, seconds, hold: tilted(70) }), propAct.home(at("applies/end"), "right", BACK),
-      ...(persons === undefined ? looks(onPart("compact", "face"), COMES + seconds - 0.4) : []), seen.apart(end, on, ["applies/begin", "applies/end"], { most: way + 0.01 }),
+      ...(persons === undefined ? looks(onPart("compact", "face"), COMES + seconds - 0.4) : []), bodySeen.apart(end, on, ["applies/begin", "applies/end"], { most: way + 0.01 }),
     ],
   });
 }
@@ -370,7 +370,7 @@ function mascara(): IStagedCase {
 function looksInCompact(): IStagedCase {
   return companyCase("grooming-compact-mirror", {
     seconds: 0.3 + COMES + 1.5 + BACK + 0.4, things: () => [compact()],
-    does: () => [...shows(VIEW, 1.5), ...looks(onPart("compact", "face"), 1.8, COMES), seen.apart(onPart("compact", "face"), "noseBridge", ["shows/brought", "shows/end"], { least: limbs.metre(0.15), most: limbs.metre(0.45) })],
+    does: () => [...shows(VIEW, 1.5), ...looks(onPart("compact", "face"), 1.8, COMES), bodySeen.apart(onPart("compact", "face"), "noseBridge", ["shows/brought", "shows/end"], { least: limbs.metre(0.15), most: limbs.metre(0.45) })],
   });
 }
 
@@ -411,7 +411,7 @@ function lathers(person: string, count: number, seconds: number): readonly IAuto
     return [
       propAct.shapes(`${side} spreads`, BEGIN, side, FINGERS.cupped, COMES, at(`${side} rubs/end`)), propAct.passes(`${side} comes`, BEGIN, [propAct.comes(palm, temple!, COMES, propAct.nearly(45))]),
       propAct.rounds({ id: `${side} rubs`, from: at(`${side} comes/arrival0`), end: palm, places: [[ear!, 0.5], [temple!, 1]], count, seconds: seconds / count, hold: propAct.nearly(45) }), propAct.home(at(`${side} rubs/end`), side, BACK),
-      seen.apart(palm, onPart(person, `${side}Temple`), `${side} rubs/begin`, { most: 0.015 }),
+      bodySeen.apart(palm, onPart(person, `${side}Temple`), `${side} rubs/begin`, { most: 0.015 }),
     ];
   });
 }
@@ -443,7 +443,7 @@ function washesBody(): IStagedCase {
       ...holdsSponge(), propAct.home(at("washes abdomen/end"), "right", BACK),
       ...parts.flatMap((part, index) => [
         ...rubs({ id: `washes ${part}`, from: index === 0 ? BEGIN : at(`washes ${parts[index - 1]!}/end`), end: onPart("sponge", "face"), on: onPart("a", part), way: { z: 0.05 }, count: 2, seconds: 1, arrives: index === 0 ? COMES : 0.5 }),
-        seen.apart(onPart("sponge", "face"), part, `washes ${part}/begin`, { most: 0.01 }),
+        bodySeen.apart(onPart("sponge", "face"), part, `washes ${part}/begin`, { most: 0.01 }),
       ]),
     ],
   });
@@ -458,7 +458,7 @@ function rinses(): IStagedCase {
     seconds: 0.3 + COMES + 4 + BACK + 0.4, things: () => [shower({ reach: 0.38, falls: 0.3 })],
     does: () => [
       running("shower"), propAct.brings("rinses", BEGIN, [before("left"), before("right")], 4), ...SIDES.map((side) => propAct.home(at("rinses/end"), side, BACK)), playRows.once("tips", 0.3, tips, [COMES, 4, BACK]),
-      ...SIDES.map((side) => seen.apart(`${side}Palm`, `${side}Cheek`, ["rinses/brought", "rinses/end"], { most: limbs.arm(0.103) })),
+      ...SIDES.map((side) => bodySeen.apart(`${side}Palm`, `${side}Cheek`, ["rinses/brought", "rinses/end"], { most: limbs.arm(0.103) })),
     ],
   });
 }
@@ -468,7 +468,7 @@ function washesHood(): IStagedCase {
   const patch = worldAt({ x: -0.15, y: workBench.TOP, z: 0.45 });
   return companyCase("grooming-wash-hood", {
     seconds: 0.3 + COMES + 2.4 + BACK + 0.4, things: () => [sponge()], tables: [workBench()],
-    does: () => [...holdsSponge(), ...rubs({ id: "washes", from: BEGIN, end: onPart("sponge", "face"), on: patch, way: { z: 0.12 }, count: 3, seconds: 2.4 }), propAct.home(at("washes/end"), "right", BACK), seen.apart(onPart("sponge", "face"), patch, "washes/begin", { most: 0.01 })],
+    does: () => [...holdsSponge(), ...rubs({ id: "washes", from: BEGIN, end: onPart("sponge", "face"), on: patch, way: { z: 0.12 }, count: 3, seconds: 2.4 }), propAct.home(at("washes/end"), "right", BACK), bodySeen.apart(onPart("sponge", "face"), patch, "washes/begin", { most: 0.01 })],
   });
 }
 
@@ -479,7 +479,7 @@ function washesLegs(): IStagedCase {
     seconds: 6.6, things: () => [basin()],
     does: () => [
       running("basin"), wets("wets", BEGIN), ...rubsBoth(at("wets/end"), thigh, { way: { z: 0.05 }, count: 4, seconds: 2, arrives: 0.5 }), wets("rinses", at("right rubs/end"), 0.8, 0.5), ...SIDES.map((side) => propAct.home(at("rinses/end"), side, BACK)),
-      ...SIDES.map((side) => seen.apart(`${side}Palm`, `${side}ThighFront`, `${side} rubs/begin`, { most: limbs.arm(0.017) })),
+      ...SIDES.map((side) => bodySeen.apart(`${side}Palm`, `${side}ThighFront`, `${side} rubs/begin`, { most: limbs.arm(0.017) })),
     ],
   });
 }

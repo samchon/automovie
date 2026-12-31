@@ -1,18 +1,18 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieRigContents } from "@automovie/interface";
 
 import { checkRigMass } from "./checkRigMass";
 
 /** Test what one room of a link holds: its channels, and its rows in rising order. */
 export function checkRigContents(
-  { names }: Reading.IRigLayout,
-  report: Reading.IReadingReport,
-  segments: Reading.ReadingPath,
+  { names }: AutoMovieGeometryRigReadingOperations.IRigLayout,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   { channels, rows }: IAutoMovieRigContents,
 ): void {
   channels.forEach(({ id }, index: number): void => {
     if (names.coordinates.get(id)?.kind === "channel") return;
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "reference",
       segments: [...segments, "channels", index, "id"],
       value: id,
@@ -22,8 +22,8 @@ export function checkRigContents(
     });
   });
   rows.forEach(({ share, mass }, index: number): void => {
-    const at: Reading.ReadingPath = [...segments, "rows", index];
-    Reading.checkNumber(
+    const at: AutoMovieGeometryRigReadingOperations.ReadingPath = [...segments, "rows", index];
+    AutoMovieGeometryRigReadingOperations.checkNumber(
       report,
       [...at, "share"],
       share,

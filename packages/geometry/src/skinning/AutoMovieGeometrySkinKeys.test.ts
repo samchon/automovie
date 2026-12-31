@@ -6,9 +6,9 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieGeometrySkinKeys as Keys } from "./AutoMovieGeometrySkinKeys";
+import { AutoMovieGeometrySkinKeys } from "./AutoMovieGeometrySkinKeys";
 
-type Model = Parameters<typeof Keys.prepareModel>[0];
+type Model = Parameters<typeof AutoMovieGeometrySkinKeys.prepareModel>[0];
 
 function rig(ids: string[]): NonNullable<Model["rig"]> {
   return {
@@ -24,7 +24,7 @@ function rig(ids: string[]): NonNullable<Model["rig"]> {
 test("skin keys group each output once, retaining order and exact-case priority", () => {
   for (const count of [8, 16]) {
     const ids = Array.from({ length: count }, (_, i) => "part" + i);
-    const { poser } = Keys.prepareModel({ parts: [], rig: rig([...ids, "Mix", "mix", "MIX"]) });
+    const { poser } = AutoMovieGeometrySkinKeys.prepareModel({ parts: [], rig: rig([...ids, "Mix", "mix", "MIX"]) });
     let reads = 0;
     const outputs: IAutoMovieModelOutput[] = ids.map((channel, i) => ({
       channel, factor: -i,
@@ -44,13 +44,28 @@ test("skin keys group each output once, retaining order and exact-case priority"
       outputs[0]!.factor = factor;
       expected[count - 1]![0]!.factor = factor;
       reads = 0;
-      assert.deepEqual(Keys.listShares(names, poser!.rig, outputs), expected);
+      assert.deepEqual(AutoMovieGeometrySkinKeys.listShares(names, poser!.rig, outputs), expected);
       assert.equal(reads, count);
     }
     reads = 0;
-    assert.deepEqual(Keys.listShares([], poser!.rig, outputs), []);
+    assert.deepEqual(AutoMovieGeometrySkinKeys.listShares([], poser!.rig, outputs), []);
     assert.equal(reads, 0);
   }
+});
+
+test("one binding of the outputs gives each mesh the channels that its own spellings ask for", () => {
+  const { poser } = AutoMovieGeometrySkinKeys.prepareModel({ parts: [], rig: rig(["Mix", "mix", "lift"]) });
+  const shares = AutoMovieGeometrySkinKeys.prepareShares(poser!.rig, [
+    { channel: "lift", factor: 3, to: { type: "morph", target: "lid" } },
+  ]);
+  // A free channel moves the target of its name, and one of another case where the mesh lacks its own.
+  const [upper, lower] = [{ channel: 0, factor: 1 }, { channel: 1, factor: 1 }];
+  const meshes = [
+    { names: ["Mix"], expected: [[upper, lower]] },
+    { names: ["mix", "Mix"], expected: [[lower], [upper]] },
+    { names: ["lid", "MIX", "lift"], expected: [[{ channel: 2, factor: 3 }], [upper, lower], []] },
+  ];
+  for (const { names, expected } of [...meshes, ...meshes]) assert.deepEqual(shares(names), expected);
 });
 
 test("skin keys skip idle meshes and empty dressing, sharing scale targets across solves", () => {
@@ -74,35 +89,35 @@ test("skin keys skip idle meshes and empty dressing, sharing scale targets acros
     };
   };
   const setup = rig(["grow"]);
-  const idle = Keys.prepareModel({ rig: setup, parts: [make(1, "root", false)], outputs });
+  const idle = AutoMovieGeometrySkinKeys.prepareModel({ rig: setup, parts: [make(1, "root", false)], outputs });
   assert.deepEqual(idle.skins, []);
-  const lost = Keys.prepareModel({ rig: setup, parts: [make(1, "absent", true)], outputs });
+  const lost = AutoMovieGeometrySkinKeys.prepareModel({ rig: setup, parts: [make(1, "absent", true)], outputs });
   assert.deepEqual(lost.lost, ["sheet"]);
   assert.equal(positionsRead, 0);
   assert.equal(outputsRead, 0);
-  assert.equal(Keys.dressModel({ get parts() { ++partsRead; return []; } }, idle, {
+  assert.equal(AutoMovieGeometrySkinKeys.dressModel({ get parts() { ++partsRead; return []; } }, idle, {
     wearer: { skin: "sheet", obstacles: [] }, layers: [],
     update: () => { throw new Error("no garment"); },
   }), idle);
   assert.equal(partsRead, 0);
-  let before: Keys.IModel | undefined;
+  let before: AutoMovieGeometrySkinKeys.IModel | undefined;
   for (const size of [1, 2, 1]) {
     const part = make(size, "root", true);
     const model = { rig: setup, parts: [part], outputs };
-    const changed = Keys.addScaleTargets(part, outputs);
+    const changed = AutoMovieGeometrySkinKeys.addScaleTargets(part, outputs);
     assert.ok(changed.geometry.type === "mesh" && part.geometry.type === "mesh");
     assert.equal(part.geometry.mesh.targets, undefined);
     const target = changed.geometry.mesh.targets![0]!;
-    assert.equal(target.name, Keys.scaleTarget(to));
+    assert.equal(target.name, AutoMovieGeometrySkinKeys.scaleTarget(to));
     assert.equal(target.positions[3], size);
     outputsRead = 0;
-    const prepared: Keys.IModel = Keys.prepareModel(model, before);
+    const prepared: AutoMovieGeometrySkinKeys.IModel = AutoMovieGeometrySkinKeys.prepareModel(model, before);
     assert.deepEqual(prepared.skins[0]!.reads, [0]);
     assert.deepEqual(prepared.skins[0]!.mesh, changed.geometry.mesh);
     const first = prepared.solve(prepared.poser!.rest);
     assert.deepEqual(prepared.solve(prepared.poser!.rest), first);
     assert.ok(outputsRead <= 2);
-    const fresh = Keys.prepareModel(model);
+    const fresh = AutoMovieGeometrySkinKeys.prepareModel(model);
     assert.deepEqual(first, fresh.solve(fresh.poser!.rest));
     before = prepared;
   }
@@ -116,7 +131,7 @@ test("skin keys measure only reached displacements across the limit and clear ea
       const limits = new Proxy(new Float64Array(count).fill(scale), {
         get(target, name) { ++probes; return Reflect.get(target, name, target); },
       });
-      const measure = Keys.prepareMiss(Int32Array.of(count - 1), count, limits);
+      const measure = AutoMovieGeometrySkinKeys.prepareMiss(Int32Array.of(count - 1), count, limits);
       const shifted = { ...empty, corrected: [scale, 0, 0] };
       assert.equal(measure(shifted, shifted, 0.5, { ...empty, corrected: [0, 0, 0] }), 1);
       for (const ratio of [0.5, 1, 2, 0.5]) {
@@ -124,7 +139,7 @@ test("skin keys measure only reached displacements across the limit and clear ea
           ...empty, vertices: Int32Array.of(count - 1), shifts: Float64Array.of(scale * ratio, 0, 0),
         };
         assert.equal(measure(empty, empty, 0.5, solved), ratio);
-        assert.equal(Keys.prepareMiss(new Int32Array(), count)(empty, empty, 0.5, solved), scale * ratio);
+        assert.equal(AutoMovieGeometrySkinKeys.prepareMiss(new Int32Array(), count)(empty, empty, 0.5, solved), scale * ratio);
       }
       assert.equal(probes, 5);
     }
@@ -135,13 +150,13 @@ test("skin keys describe distinct text and visit each field once through edits",
   for (const count of [128, 256]) {
     let reads = 0, label = "\ud800";
     const data = Array.from({ length: count }, () => ({ get name() { ++reads; return label; } }));
-    const first = Keys.describe(data);
+    const first = AutoMovieGeometrySkinKeys.describe(data);
     label = "\ufffd";
-    assert.notDeepEqual(Keys.describe(data), first);
+    assert.notDeepEqual(AutoMovieGeometrySkinKeys.describe(data), first);
     label = "\ud800";
-    assert.deepEqual(Keys.describe(data), first);
+    assert.deepEqual(AutoMovieGeometrySkinKeys.describe(data), first);
     assert.equal(reads, 3 * count);
-    assert.deepEqual(Keys.describe("\ud83d\ude80").subarray(9), new TextEncoder().encode("🚀"));
+    assert.deepEqual(AutoMovieGeometrySkinKeys.describe("\ud83d\ude80").subarray(9), new TextEncoder().encode("🚀"));
   }
 });
 
@@ -161,7 +176,7 @@ test("skin keys settle a non-empty garment with one wearer solve per pose throug
     };
   }
   const model: Model = { parts: [sheet("body", true), sheet("layer.patch", false)], rig: rig([]) };
-  const base = Keys.prepareModel(model);
+  const base = AutoMovieGeometrySkinKeys.prepareModel(model);
   assert.equal(base.skins.length, 1);
   const wearer = base.skins[0]!;
   let solves = 0;
@@ -169,8 +184,8 @@ test("skin keys settle a non-empty garment with one wearer solve per pose throug
   Object.defineProperty(wearer, "solve", {
     value: (...args: Parameters<typeof original>) => { ++solves; return original(...args); },
   });
-  function dress(source: Keys.IModel, amount: number, tick: () => void): Keys.IModel {
-    return Keys.dressModel(model, source, {
+  function dress(source: AutoMovieGeometrySkinKeys.IModel, amount: number, tick: () => void): AutoMovieGeometrySkinKeys.IModel {
+    return AutoMovieGeometrySkinKeys.dressModel(model, source, {
       wearer: { skin: "body", obstacles: [] },
       layers: [{
         name: "patch", positions: Float64Array.from(positions), indices,
@@ -187,12 +202,12 @@ test("skin keys settle a non-empty garment with one wearer solve per pose throug
   for (const lift of [0.125, 0.25, 0.125]) {
     let updates = 0;
     solves = 0;
-    const dressed: Keys.IModel = dress(base, lift, () => { ++updates; });
+    const dressed: AutoMovieGeometrySkinKeys.IModel = dress(base, lift, () => { ++updates; });
     assert.equal(dressed.poser, base.poser);
     assert.equal(dressed.skins[0], wearer);
     assert.equal(dressed.skins.length, base.skins.length + 1);
     assert.equal(solves, 0);
-    const fresh = dress(Keys.prepareModel(model), lift, () => {});
+    const fresh = dress(AutoMovieGeometrySkinKeys.prepareModel(model), lift, () => {});
     const expected = fresh.solve(fresh.poser!.rest);
     assert.deepEqual(expected.map(({ part }) => part), ["body", "layer.patch"]);
     assert.deepEqual(Array.from(expected[1]!.keys[0]!.surface.shifts), [0, 0, lift, 0, 0, lift, 0, 0, lift]);
@@ -203,4 +218,39 @@ test("skin keys settle a non-empty garment with one wearer solve per pose throug
     }
     assert.equal(base.skins.length, 1);
   }
+});
+
+test("one grouping of the outputs scales every part along its own axes, and reads each output once", () => {
+  let reads = 0;
+  // The two channels on x add up to the one on y, so both axes carry one weight.
+  const scales = [["leaf", "x", 1], ["leaf", "x", 2], ["leaf x", "z", 1], ["leaf", "y", 3]] as const;
+  const outputs: IAutoMovieModelOutput[] = scales.map(([part, axis, factor]) => ({
+    channel: "grow", factor, get to() { ++reads; return { type: "scale" as const, part, axis }; },
+  }));
+  const partOf = (id: string): IAutoMovieModelPart => ({
+    id, name: id, transform: null, material: null, attachedBone: null,
+    geometry: { type: "mesh", mesh: {
+      positions: [1, 2, 3], normals: [1, 2, 4], indices: null, uvs: null,
+      skin: { joints: ["root"], influences: 1, boneIndices: [0], weights: [1] },
+    } },
+  });
+  const expected = [
+    { id: "leaf", targets: [["#scale.x leaf", [1, 0, 0], [0, 0, 4]], ["#scale.y leaf", [0, 2, 0], [0, 0, 0]]] },
+    { id: "leaf x", targets: [["#scale.z leaf x", [0, 0, 3], [1, 2, 0]]] },
+    { id: "x leaf", targets: undefined },
+  ];
+  const scale = AutoMovieGeometrySkinKeys.prepareScaleTargets(outputs);
+  for (const { id, targets } of [...expected, ...[...expected].reverse()]) {
+    const part = partOf(id);
+    const { geometry } = scale(part);
+    assert.ok(geometry.type === "mesh");
+    assert.deepEqual(
+      geometry.mesh.targets?.map(({ name, positions, normals }) => [name, [...positions], [...normals!]]), targets,
+    );
+    if (!targets) assert.equal(scale(part).geometry, part.geometry);
+  }
+  assert.equal(reads, outputs.length);
+  const names = ["leaf", "leaf x", "x leaf"].flatMap((part) =>
+    (["x", "y", "z"] as const).map((axis) => AutoMovieGeometrySkinKeys.scaleTarget({ part, axis })));
+  assert.equal(new Set(names).size, 9);
 });

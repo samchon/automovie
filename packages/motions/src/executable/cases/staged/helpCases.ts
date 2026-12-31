@@ -44,7 +44,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
 import { touchCase } from "./touchCase";
 import { withThings } from "./withThings";
 import { HANGING } from "../../../internal/whole-body/HANGING";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 
 /**
  * Somebody helps another one down on a seat or up from a seat or the floor, offers an arm, and pats
@@ -122,7 +122,7 @@ function offers(): IStagedCase {
     (person) => [placePerson({ id: "b", person, at: { x: -0.5, y: 0, z: 0.87 }, facing: 180 })], () => [
       standsStill("b", here()), AutoMovieMotionReach.look({ id: "turns", location: here(), from: BEGIN, frame: onPart("a", "chest"), axis: AXES.ahead, toward: onPart("b", "chest"), within: 12, arrives: 0.7, lasts: 1.2 }),
       playRows("nods", 1.1, [[0, { "head.flexion": 0 }], [0.3, { "head.flexion": 8 }], [0.3, { "head.flexion": 0 }]]),
-      seen.apart("rightElbow", "rightRibs", "touch0/contact", { least: limbs.arm(0.138) }),
+      bodySeen.apart("rightElbow", "rightRibs", "touch0/contact", { least: limbs.arm(0.138) }),
     ]);
 }
 
@@ -159,7 +159,7 @@ function burped(): IStagedCase {
       }],
     }),
     { ...after("settled", at("pats/end"), 0.3), location: here() },
-    seen.apart(onPart("infant", "mouth"), "leftShoulderTop", "comes/contact", { most: limbs.metre(0.15) }),
+    bodySeen.apart(onPart("infant", "mouth"), "leftShoulderTop", "comes/contact", { most: limbs.metre(0.15) }),
   ]);
 }
 
@@ -177,7 +177,7 @@ function rocked(): IStagedCase {
       on: [onPart("infant"), onPart("a", "chest")].map((frame) => ({ type: "frame", frame, in: { type: "world" }, move: sideways })),
     }),
     { ...after("settled", at("sways/end"), 0.4), location: here() },
-    seen.moved(nape, "sways/begin", at("sways/begin", sum({ value: period, factor: 0.25 })), { least: limbs.metre(0.02) }, sideways),
+    bodySeen.moved(nape, "sways/begin", at("sways/begin", sum({ value: period, factor: 0.25 })), { least: limbs.metre(0.02) }, sideways),
   ]);
 }
 

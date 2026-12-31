@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import {
-  roundMotionKeyFraction as round,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as exact,
+  roundMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import { groundHeightRange } from "../graded-ground/groundHeightRange";
 import { prepareGroundAxes } from "../graded-ground/prepareGroundAxes";
@@ -74,7 +74,7 @@ export function groundShape(
     }
   }
   if (depth && bounds.min.y > -Infinity)
-    bounds.min.y = round(subtract(exact(bounds.min.y), exact(depth)), -1);
+    bounds.min.y = roundMotionKeyFraction(subtractMotionKeyFractions(toMotionKeyFraction(bounds.min.y), toMotionKeyFraction(depth)), -1);
   const plan = ({ x, z }: IAutoMovieVector3) => ({ x, z });
   const form = {
     rule,

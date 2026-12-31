@@ -2,10 +2,10 @@ import { test } from "vitest";
 
 import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
 import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
-import { AutoMovieArchetypeSpider as Spider } from "./AutoMovieArchetypeSpider";
+import { AutoMovieArchetypeSpider } from "./AutoMovieArchetypeSpider";
 
 test("Spider selects a detailed abdomen without changing physical parts", () => {
-  const spider = Spider.part({ length: 0.06, massKg: Spider.REFERENCE.mass });
+  const spider = AutoMovieArchetypeSpider.part({ length: 0.06, massKg: AutoMovieArchetypeSpider.REFERENCE.mass });
   assertPartDualDetail({ spider });
   assertPartDetail(spider, {
     ports: ["base"],

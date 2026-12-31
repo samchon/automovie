@@ -8,7 +8,7 @@ Allow only one asynchronous placement at a time. Draw and report the completed s
 
 Discard unfinished trail samples and refined pictures when the request changes, the playhead jumps or playback starts or stops.
 
-Increment `jump` for each seek to a different second and each restart so diagnostics exclude unplayed frames. Count a clock advance that wraps once or more as one jump.
+Increment `jump` once for each seek to a different second, each restart and each clock advance that wraps once or more.
 
 ## Canvas mount
 

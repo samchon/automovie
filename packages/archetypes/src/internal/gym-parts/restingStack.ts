@@ -1,6 +1,6 @@
 import type { IAutoMoviePartUse } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { STOCK_ROUGHNESS } from "../authored-measures/STOCK_ROUGHNESS";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { layeredForm } from "../detail-forms/layeredForm";
@@ -21,7 +21,7 @@ export function restingStack(
   plates: number,
 ): IAutoMoviePartUse {
   const mount = placedPort({ accepts: "base" });
-  const solid = A.leaf({
+  const solid = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width, height, depth },
       weight: { type: "measured", kg: { dimension: "remainingKg" } },
@@ -32,14 +32,14 @@ export function restingStack(
     ports: { base: mount },
     drawing: layeredForm(plates, APPARATUS_DRESSES.sheetY),
   });
-  return A.use(A.assemble({
+  return AutoMovieArchetypePart.use(AutoMovieArchetypePart.assemble({
     base: "guide",
     uses: {
-      guide: A.use(A.frame({ base: mount, seat: placedPort({}) })),
-      plates: A.use(solid, { when: { axis: "stack", option: "loaded" } }),
+      guide: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ base: mount, seat: placedPort({}) })),
+      plates: AutoMovieArchetypePart.use(solid, { when: { axis: "stack", option: "loaded" } }),
     },
-    joins: { seat: A.fixed(A.ref("guide", "seat"), A.ref("plates", "base")) },
-    ports: { base: A.ref("guide", "base") },
+    joins: { seat: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("guide", "seat"), AutoMovieArchetypePart.ref("plates", "base")) },
+    ports: { base: AutoMovieArchetypePart.ref("guide", "base") },
   }), chosenBySize({
     family: "restingStack",
     axis: "stack",

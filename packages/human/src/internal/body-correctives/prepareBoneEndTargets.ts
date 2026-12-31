@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMeshMorphTarget,
@@ -133,13 +133,13 @@ export function prepareBoneEndTargets(
     if (bone === undefined || above === undefined) return [];
     const joint: IAutoMovieVector3 = bone.worldPosition;
     const axes: IHumanJointAxes = joints.axes[end.bone] ?? DEFAULT_JOINT_AXES;
-    const across: IAutoMovieVector3 = V.normalize(Q.rotateVector(bone.worldRotation, axes.flexion));
-    const twist: IAutoMovieVector3 = V.normalize(Q.rotateVector(bone.worldRotation, axes.twist));
+    const across: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryQuaternion.rotateVector(bone.worldRotation, axes.flexion));
+    const twist: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryQuaternion.rotateVector(bone.worldRotation, axes.twist));
     const down: IAutoMovieVector3 =
-      V.dot(twist, V.subtract(joint, above.worldPosition)) < 0 ? V.scale(twist, -1) : twist;
+      AutoMovieGeometryVector3.dot(twist, AutoMovieGeometryVector3.subtract(joint, above.worldPosition)) < 0 ? AutoMovieGeometryVector3.scale(twist, -1) : twist;
     // The side that opens as the hinge flexes.
-    const open: IAutoMovieVector3 = V.scale(
-      V.cross(across, down),
+    const open: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+      AutoMovieGeometryVector3.cross(across, down),
       -(joints.rests[end.bone]?.flexion?.sign ?? 1),
     );
     if (fullPartners !== undefined) {
@@ -161,7 +161,7 @@ export function prepareBoneEndTargets(
         locallyMirrored(
           other.joint,
           joint,
-          NEAR * V.distance(joint, above.worldPosition),
+          NEAR * AutoMovieGeometryVector3.distance(joint, above.worldPosition),
           other.target,
         )
       ) {
@@ -182,7 +182,7 @@ export function prepareBoneEndTargets(
       }
     }
     observe?.(end.bone);
-    const length: number = V.distance(joint, above.worldPosition);
+    const length: number = AutoMovieGeometryVector3.distance(joint, above.worldPosition);
 
     // The skin around the joint: along the limb, across it and towards the open side. The skin of
     // a limb beside this one faces the joint and does not count.
@@ -247,12 +247,12 @@ export function prepareBoneEndTargets(
     const moved: number[] = [];
     for (const { v, along, x: own, z } of near) {
       const x: number = own - middle;
-      const from: number = M.hypot(x, z);
+      const from: number = AutoMovieGeometryMath.hypot(x, z);
       const depth: number = depthAt(along);
       if (z <= 0 || depth <= 0) continue;
       // The place on the drum in the direction of this one.
-      const share: number = M.pow(
-        M.pow(Math.abs(x) / half, end.square) + M.pow(z / depth, end.square),
+      const share: number = AutoMovieGeometryMath.pow(
+        AutoMovieGeometryMath.pow(Math.abs(x) / half, end.square) + AutoMovieGeometryMath.pow(z / depth, end.square),
         1 / end.square,
       );
       const gap: number = from / share - from;
@@ -264,9 +264,9 @@ export function prepareBoneEndTargets(
         rampBetween(end.reach[1] * half, end.reach[0] * half, Math.abs(along));
       if (push < least) continue;
       moved.push(v);
-      const out: IAutoMovieVector3 = V.add(
-        V.scale(across, (push * x) / from),
-        V.scale(open, (push * z) / from),
+      const out: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
+        AutoMovieGeometryVector3.scale(across, (push * x) / from),
+        AutoMovieGeometryVector3.scale(open, (push * z) / from),
       );
       shift[3 * v] = out.x;
       shift[3 * v + 1] = out.y;

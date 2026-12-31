@@ -346,7 +346,7 @@ describe("Least-work checking indexing, binary search and sharing guards", (): v
       still: new Float64Array(1),
     }];
     const boxGoal = staging.statements.find(({ statement }) => statement.type === "goal")!;
-    const ok: boolean = rootWithin(boxGoal, pieces, part, weighRows(120.2, [{
+    const ok: boolean | null = rootWithin(boxGoal, pieces, part, weighRows(120.2, [{
       part: "x",
       unit: "m",
       value: 0,

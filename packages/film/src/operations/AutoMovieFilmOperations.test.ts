@@ -11,6 +11,8 @@ import type {
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironmentRouteGraph,
   IAutoMovieFilmLayer,
+  IAutoMovieProductionSoundEvent,
+  IAutoMovieWorkObserver,
   IAutoMovieRigidTransform,
   IAutoMovieSequenceShot,
   IAutoMovieShot,
@@ -27,6 +29,8 @@ import {
   AutoMovieFilmSound,
 } from "../index";
 import { picturePoint } from "../internal/camera/picturePoint";
+import { createInteriorAcousticTestInputs } from "../internal/test/engine/audio/createInteriorAcousticTestInputs";
+import { recordFilmWork } from "../internal/test/recordFilmWork";
 import { createLineReceipt } from "../internal/test/engine/audio/createLineReceipt";
 import { HORSE_SITES, horseMotion } from "../internal/test/staged/horseMotion";
 import { pairMotion } from "../internal/test/staged/pairMotion";
@@ -39,6 +43,7 @@ function makeFilm(
   options?: {
     readonly environment?: IAutoMovieCompilerEnvironment;
     readonly frame?: (value: unknown) => unknown;
+    readonly work?: IAutoMovieCompilerRequest["work"];
   },
 ): IAutoMovieCompilerFilm {
   const registry: IAutoMovieCompilerRegistry = {
@@ -53,6 +58,7 @@ function makeFilm(
   };
   const bind = AutoMovieFilmOperations.install(registry);
   const context: IAutoMovieCompilerQueryContext = {
+    ...(options?.work && { work: options.work }),
     digest: (): string => "sha256:0",
     size: (): number => 0,
     index: (): readonly never[] => [],
@@ -78,6 +84,7 @@ function makeFilm(
     },
   };
   const request: IAutoMovieCompilerRequest = {
+    ...(options?.work && { work: options.work }),
     model: {
       product: () => ({ success: false, value: null, errors: [] }),
     } as unknown as IAutoMovieCompilerModel,
@@ -138,6 +145,49 @@ function makeShot(
 }
 
 describe("AutoMovieFilmOperations.install", (): void => {
+  test("a retained reader selects the current trial for new sound work only", (): void => {
+    let active: IAutoMovieWorkObserver | undefined;
+    const film = makeFilm([{
+      type: "sequence", id: "sound", name: null, rate: { numerator: 24, denominator: 1 },
+      entries: [{ type: "gap", id: "a", frames: 1, filler: { r: 0, g: 0, b: 0, a: 1, hex: null } }],
+    }], new Map(), new Map(), { work: () => active });
+    const prepared = film.prepare("sound");
+    assert.ok(prepared.success);
+    const first = recordFilmWork();
+    active = first.observer;
+    const events = film.sound(prepared.value);
+    assert.deepEqual(events, { success: true, value: { events: [] } });
+    assert.equal(first.counts.operations, 1);
+    const later = recordFilmWork();
+    active = later.observer;
+    assert.deepEqual(film.sound(prepared.value), events);
+    assert.equal(later.counts.operations, 0);
+    const event: IAutoMovieProductionSoundEvent = {
+      ...createInteriorAcousticTestInputs().soundPlan().events[0]!,
+      sound: { source: {
+        type: "graph", seconds: 4 / 48_000,
+        node: { type: "filter", pass: "low", hz: 1_000, input: { type: "oscillator", hz: 12_000 } },
+      } },
+    };
+    const input: AutoMovieFilmSound.IMixFilmProps = {
+      production: prepared.value, events: { events: [event] },
+      frameRate: { numerator: 24, denominator: 1 }, totalFrames: 1,
+      sound: { speakers: [], lines: [], cues: [] },
+      recordings: { lines: new Map(), assets: new Map() },
+    };
+    const mixed = AutoMovieFilmSound.mixFilm(input);
+    assert.ok(mixed.value.pcm.some((sample) => sample !== 0));
+    active = undefined;
+    assert.deepEqual(mixed, AutoMovieFilmSound.mixFilm(input));
+    // Four oscillator outputs, one coefficient set, four biquad steps
+    // and four stereo accumulation steps.
+    assert.equal(later.counts.dependencies, 2);
+    assert.equal(later.counts.operations, 65);
+    assert.equal(later.counts.traversed, 256);
+    assert.equal(later.counts.live, 0);
+    assert.equal(first.counts.operations, 1);
+  });
+
   /** Count the input placement reads of a full motion sample, excluding preparation. */
   function production(
     continuity: readonly IAutoMovieSequenceShot.IContinuity[],

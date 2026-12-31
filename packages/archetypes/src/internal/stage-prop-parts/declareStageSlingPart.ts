@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeStageSling } from "../../models/props/equipment/AutoMovieArchetypeStageSling";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
@@ -125,12 +125,12 @@ export function declareStageSlingPart(
     },
   });
   if (limp)
-    return A.assemble({
+    return AutoMovieArchetypePart.assemble({
       ...sling,
       joins: {
         ...sling.joins,
-        pouchMount: A.fixed(A.ref("cord", "pouch"), A.ref("pouch", "base")),
-        knotMount: A.fixed(A.ref("cord", "knot"), A.ref("knot", "base")),
+        pouchMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("cord", "pouch"), AutoMovieArchetypePart.ref("pouch", "base")),
+        knotMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("cord", "knot"), AutoMovieArchetypePart.ref("knot", "base")),
       },
     });
   return passedOn(sling, {

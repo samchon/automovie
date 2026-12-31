@@ -3,11 +3,14 @@ import type { IAutoMovieInstantReference, IAutoMovieStaging } from "@automovie/i
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
+import { inTurn } from "../../../executable/cases/staged/inTurn";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
+import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
+import { openingOf } from "../../../internal/test/openingOf";
 import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertCourseJoins } from "../../../internal/test/staging/assertCourseJoins";
@@ -18,9 +21,11 @@ import { assertMovingCut } from "../../../internal/test/staging/assertMovingCut"
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { assertRelationChange } from "../../../internal/test/staging/assertRelationChange";
 import { assertSupportRate } from "../../../internal/test/staging/assertSupportRate";
+import { compileActs } from "../../../internal/test/staging/compileActs";
 import { courseGoals } from "../../../internal/test/staging/courseGoals";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { drawActs } from "../../../internal/test/staging/drawActs";
+import { drawnAbout } from "../../../internal/test/staging/drawnAbout";
 import { findStatement } from "../../../internal/test/staging/findStatement";
 import { numberOf } from "../../../internal/test/staging/numberOf";
 import { placeBox } from "../../../internal/test/staging/placeBox";
@@ -29,7 +34,9 @@ import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { playInterrupted } from "../../../internal/test/staging/playInterrupted";
 import { readSupports } from "../../../internal/test/staging/readSupports";
+import { resolveVaried } from "../../../internal/test/staging/resolveVaried";
 import { secondsOf } from "../../../internal/test/staging/secondsOf";
+import { sharedDraws } from "../../../internal/test/staging/sharedDraws";
 import { stageWork } from "../../../internal/test/staging/stageWork";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { worldAt } from "../../../internal/test/staging/worldAt";
@@ -52,7 +59,7 @@ const near = (value: unknown, expected: number): void => assert.ok(Math.abs(numb
 
 const DEFAULTS = { still: 0.3, loads: 0.35, shared: 0.22, lifts: 0.055, on: AutoMovieMotionWalk.ROLLS, arms: { swings: 0.28, out: 0.41, ahead: 0.07, back: 0.8 } } as const;
 const EVEN = { first: "right", loads: 0.35, lowers: -0.035, on: AutoMovieMotionWalk.ROLLS } as const;
-const walk = { by: "leg", seconds: 0.6, ...DEFAULTS, steps: walkSteps.along({ legs: [{ z: 2, steps: 3 }] }) } as const;
+const walk = { by: "leg", seconds: 0.6, ...DEFAULTS, ...inTurn(walkSteps.along({ legs: [{ z: 2, steps: 3 }] })) } as const;
 
 /** The seconds of the moments of a walk, counted from its begin. */
 const timed = (way: Partial<AutoMovieMotionWalk.IWalk> = {}) =>
@@ -91,9 +98,9 @@ const contactsOf = (way: Partial<AutoMovieMotionWalk.IWalk>) =>
   findStatement(declaredWalk(way), "way", "group").statements.filter((one) => one.type === "relation");
 
 test("the parts of a sole come down and leave one after the other, and a foot that stays keeps both", (): void => {
-  const steps = [{ side: "left", z: 0.5 }, { side: "right", z: 1 }, { side: "left", z: 1 }] as const;
+  const ahead = inTurn([{ side: "left", z: 0.5 }, { side: "right", z: 1 }, { side: "left", z: 1 }]);
   const on = [{ part: "Heel", bears: "first" }, { part: "ToePads", bears: "last" }] as const;
-  const { beats, way } = readSupports(declaredWalk({ steps, on, still: 0, settles: 0.5 }), "a");
+  const { beats, way } = readSupports(declaredWalk({ ...ahead, on, still: 0, settles: 0.5 }), "a");
   assert.deepEqual(beats, ["begin", "off1", "mid1", "land1", "off2", "mid2", "land2", "off3", "mid3", "land3", "settled", "end"]);
   const balanced = way.statements.flatMap((goal) => {
     if (goal.type !== "goal" || goal.aim.type !== "measure" || goal.aim.measure.type !== "support") return [];
@@ -109,22 +116,22 @@ test("the parts of a sole come down and leave one after the other, and a foot th
 });
 
 test("a part of a sole that bears while the person stands is up on the way", (): void => {
-  const steps = [{ side: "left", z: 0.5 }, { side: "right", z: 0.5 }] as const;
-  const contacts = contactsOf({ steps, on: [{ part: "Heel", bears: "still" }] });
+  const closing = inTurn([{ side: "left", z: 0.5 }, { side: "right", z: 0.5 }]);
+  const contacts = contactsOf({ ...closing, on: [{ part: "Heel", bears: "still" }] });
   assert.deepEqual(contacts.map(({ during }) => [beatName(during.from), beatName(during.to)]), [["begin", "off1"], ["begin", "off1"], ["land2", null], ["land2", null]]);
 });
 
 const [HEEL, PADS] = [{ part: "Heel", bears: "first" }, { part: "ToePads", bears: "last" }] as const;
 
 test("a foot rolls heel-to-toes where nothing is stated, and follows a stated roll on the walk or a step", (): void => {
-  const ahead = [{ side: "left", z: 0.5 }, { side: "right", z: 1 }, { side: "left", z: 1 }] as const;
-  assert.deepEqual(contactsOf({ steps: ahead }), contactsOf({ steps: ahead, on: [HEEL, PADS] }));
-  const back = ahead.map((step) => ({ ...step, z: -step.z }));
+  const ahead = inTurn([{ side: "left", z: 0.5 }, { side: "right", z: 1 }, { side: "left", z: 1 }]);
+  assert.deepEqual(contactsOf(ahead), contactsOf({ ...ahead, on: [HEEL, PADS] }));
+  const back = { ...ahead, steps: ahead.steps.map((step) => ({ ...step, z: -step.z })) };
   // Absent, one roll for all; backward roll is stated explicitly.
-  assert.deepEqual(contactsOf({ steps: back }), contactsOf({ steps: back, on: AutoMovieMotionWalk.ROLLS }));
-  assert.deepEqual(contactsOf({ steps: back, on: AutoMovieMotionWalk.BACK }), contactsOf({ steps: back, on: [{ part: "ToePads", bears: "first" }, { part: "Heel", bears: "last" }] }));
-  const mixed = [ahead[0], { ...ahead[1], on: AutoMovieMotionWalk.BACK }, ahead[2]] as const;
-  const changed = contactsOf({ steps: mixed }).find(({ during }) => beatName(during.from) === "land2");
+  assert.deepEqual(contactsOf(back), contactsOf({ ...back, on: AutoMovieMotionWalk.ROLLS }));
+  assert.deepEqual(contactsOf({ ...back, on: AutoMovieMotionWalk.BACK }), contactsOf({ ...back, on: [{ part: "ToePads", bears: "first" }, { part: "Heel", bears: "last" }] }));
+  const mixed = { ...ahead, steps: ahead.steps.map((step) => step.side === "right" ? { ...step, on: AutoMovieMotionWalk.BACK } : step) };
+  const changed = contactsOf(mixed).find(({ during }) => beatName(during.from) === "land2");
   assert.deepEqual(changed?.b, facing(onPart("a", "rightToePads")));
 });
 
@@ -166,10 +173,10 @@ test("a heel can override the common hold without changing the pads, including b
 
 test("a sole that bears as a whole lies flat on a walk, in even steps and on marks, and a foot tips only over an edge", (): void => {
   const place = worldAt({ x: 0, y: 0, z: 0.4 });
-  const marks = assertCutDeclaration(AutoMovieMotionWalk.onMarks, { id: "marks", from: STAGE_START, body: "a", seconds: 0.6, shared: 0.25, loads: 0.3, marks: [{ side: "left", to: place, lift: 0.06, leans: 0.5 }] });
+  const marks = assertCutDeclaration(AutoMovieMotionWalk.onMarks, { id: "marks", from: STAGE_START, body: "a", seconds: 0.6, shared: 0.25, loads: 0.3, opening: { left: "off1", right: null }, marks: [{ side: "left", until: null, to: place, lift: 0.06, leans: 0.5 }] });
   const { ends } = AutoMovieMotionWalk.evenSteps({ ...EVEN, on: "Sole", body: "a", stood: STAGE_START, begins: "walks/begin", stops: "walks/end", by: "scene", step: 0.5, passes: 2, seconds: 0.5, shared: 0.2, lifts: 0.05 });
   const landed = findStatement(marks, "way/touch2", "relation");
-  assert.deepEqual(landed.a, place);
+  assert.deepEqual(landed.a, { ...place, shared: "@Passage/mark0" });
   const sole = ends[0].contacts[0];
   assert.ok(sole);
   for (const hold of [contactsOf({ steps: walk.steps, on: "Sole" }).at(-1)!.hold, sole.hold, landed.hold])
@@ -192,14 +199,14 @@ const facings = (way: Partial<AutoMovieMotionWalk.IWalk>, part?: "chest"): Reado
 };
 
 test("at a landing the pelvis is ahead on the side of the foot, the chest on the other, and a step may override it", (): void => {
-  const steps = [{ side: "left", z: 0.5 }, { side: "right", z: 1 }, { side: "left", z: 1 }] as const;
+  const ahead = inTurn([{ side: "left", z: 0.5 }, { side: "right", z: 1 }, { side: "left", z: 1 }]);
   const trunk = { pelvis: 3, chest: 8 };
-  const [hips, chest] = [facings({ steps, trunk }), facings({ steps, trunk }, "chest")];
+  const [hips, chest] = [facings({ ...ahead, trunk }), facings({ ...ahead, trunk }, "chest")];
   // The left side is ahead of a body that has turned to the right.
   near(hips.land1, -3); near(chest.land1, 8); near(hips.land2, 3); near(chest.land2, -8);
   for (const turns of [hips, chest]) { near(turns.mid2, 0); near(turns.land3, 0); }
   // Per-step trunk overrides the walk's trunk without heuristics.
-  const reversed = facings({ steps: [{ side: "left", z: -0.5, trunk: { pelvis: -3, chest: -8 } }, { side: "right", z: -1, trunk: null }, { side: "left", z: -1 }], trunk });
+  const reversed = facings({ ...inTurn([{ side: "left", z: -0.5, trunk: { pelvis: -3, chest: -8 } }, { side: "right", z: -1, trunk: null }, { side: "left", z: -1 }]), trunk });
   near(reversed.land1, 3);
   near(reversed.land2, 0);
 });
@@ -289,7 +296,8 @@ test("stationary contacts remain beside the passes in the direct and composed wa
       assert.deepEqual(end.contacts.map(({ b }) => b), part === null ? [] : [onPart("a", end.id + part)]);
       assert.ok(end.limb && end.limb.keys.length === 4);
     }
-    const act = assertCutDeclaration(AutoMovieMotionWalk.evenly, { ...gait, id: "walks", from: STAGE_START });
+    // Both count their places from the same stated stand.
+    const act = assertCutDeclaration(AutoMovieMotionWalk.evenly, { ...gait, stood: STAGE_START, id: "walks", from: STAGE_START });
     assert.deepEqual(act, assertCutDeclaration(AutoMovieMotionPassage.steps, { ...written, id: "walks", from: STAGE_START }));
     const cycle = findStatement(act, "way/pass", "cycle");
     assert.deepEqual(cycle.members.map(({ statements }) => statements.filter(({ type }) => type === "relation").length),
@@ -414,7 +422,7 @@ test("a cut before the first passing foot releases only the bearing sole and kee
     id: "walks", from: STAGE_START,
     body: { id: "walker", names: { leftSole: "foot0", rightSole: "foot1" } },
     by: "scene", on: "Sole", arms: null, lifts: 0.07, loads: 0.4, shared: 0.25, seconds: 0.6,
-    steps: [{ side: "left", z: 0.12 }, { side: "right", z: 0.12 }],
+    ...inTurn([{ side: "left", z: 0.12 }, { side: "right", z: 0.12 }]),
   } as const;
   const course = AutoMovieMotionWalk.walk({ ...props, until: { type: "instant", id: "cut" } });
   const played = playInterrupted(course, [body], "walker", "foot0", 0.55, ["touch1"]);
@@ -693,7 +701,7 @@ const shareOf = (length: unknown): unknown => {
 
 test("the hands swing about the stated middle, as far back as ahead and with no stand, bob or offset where none is stated", (): void => {
   const handsOf = (arms: AutoMovieMotionWalk.ISwing): Readonly<Record<string, number>> => {
-    const group = declaredWalk({ steps: [{ side: "left", z: 0.5 }, { side: "right", z: 0.5 }], arms });
+    const group = declaredWalk({ ...inTurn([{ side: "left", z: 0.5 }, { side: "right", z: 0.5 }]), arms });
     const { frame } = courseGoals(group, "a");
     return Object.fromEntries(["leftPalm", "rightPalm"].map((part) => {
       const z = frame("land1", part).hold?.z;
@@ -706,7 +714,7 @@ test("the hands swing about the stated middle, as far back as ahead and with no 
   const stated = handsOf({ swings: 0.25, out: 0.4, ahead: 0.1, back: 0.6 });
   near(stated.leftPalm, -0.05); near(stated.rightPalm, 0.35);
   const { still: _still, ...unstood } = DEFAULTS;
-  const group = AutoMovieMotionWalk.walk({ ...unstood, id: "walks", from: STAGE_START, steps: walk.steps, by: "leg", seconds: 0.6, body: "a", lowers: -0.03 });
+  const group = AutoMovieMotionWalk.walk({ ...unstood, id: "walks", from: STAGE_START, steps: walk.steps, opening: walk.opening, by: "leg", seconds: 0.6, body: "a", lowers: -0.03 });
   assert.equal(readSupports(group, "a").beats[1], "off1");
   const height = courseGoals(group, "a").frame("mid2").hold?.y;
   assert.ok(height?.type === "held");
@@ -715,7 +723,7 @@ test("the hands swing about the stated middle, as far back as ahead and with no 
 
 test("a walk goes by its stated waits, beside the leg that stands, highest over it, with what it carries over the feet", (): void => {
   const group = declaredWalk({
-    steps: [{ side: "left", z: 0.5, slope: 5, waits: 0.1 }, { side: "right", z: 1, slope: 5 }, { side: "left", z: 1 }],
+    ...inTurn([{ side: "left", z: 0.5, slope: 5, waits: 0.1 }, { side: "right", z: 1, slope: 5 }, { side: "left", z: 1 }]),
     toes: 8, passes: 0.04, lowers: -0.02, bobs: 0.03, leans: 0.05, carries: ["bag"],
   });
   const { beats, delay, way } = readSupports(group, "a");
@@ -768,11 +776,11 @@ describe("walking from a stated pose", () => {
         }),
         AutoMovieMotionWalk.walk({
           id: "walks", from: STAGE_START, body: "a", by: "leg", seconds: 0.6, ...DEFAULTS,
-          steps: [
+          ...inTurn([
             { side: "left", z: 0.5, slope: 5, waits: 0.1 },
             { side: "right", z: 1.0, slope: 5 },
             { side: "left", z: 1.0 },
-          ],
+          ]),
           toes: 8, passes: 0.04, lowers: -0.02, bobs: 0.03, sinks: 0.02, leans: 0.05,
           arms: { swings: 0.22, out: 0.41, ahead: 0.07, back: 0.8 }, carries: ["bag"],
         }),
@@ -802,7 +810,7 @@ describe("walking from a stated pose", () => {
       const { played } = drawActs({
         bodies: [GROUND, body],
         statements: [
-          AutoMovieMotionWalk.walk({ id: "walks", from: STAGE_START, body: "a", by: "leg", seconds, ...DEFAULTS, steps: [{ side: "left", z: 0.4 }, { side: "right", z: 0.4 }] }),
+          AutoMovieMotionWalk.walk({ id: "walks", from: STAGE_START, body: "a", by: "leg", seconds, ...DEFAULTS, ...inTurn([{ side: "left", z: 0.4 }, { side: "right", z: 0.4 }]) }),
           AutoMovieMotionVariation.manner({ id: "haste", body: "a", during: during(STAGE_START, null), of: ["walks"], values: [{ name: "haste", value: haste }] }),
         ],
       });
@@ -823,9 +831,10 @@ describe("walking from a stated pose", () => {
         id: "marks", from: STAGE_START, body: "a", seconds: 0.6, shared: 0.25, loads: 0.3,
         ground: onPart("ground", "top"),
         rests: { left: worldAt({ ...leftStart, y: 0 }), right: worldAt({ ...rightStart, y: 0 }) },
+        opening: { left: "off1", right: "off2" },
         marks: [
-          { side: "left", to: worldAt({ x: leftStart.x, y: 0, z: leftStart.z + 0.4 }), waits: 0.2, lift: 0.06, leans: 0.55 },
-          { side: "right", to: worldAt({ x: rightStart.x, y: 0, z: rightStart.z + 0.4 }), lift: 0.06, leans: 0.5 },
+          { side: "left", until: null, to: worldAt({ x: leftStart.x, y: 0, z: leftStart.z + 0.4 }), waits: 0.2, lift: 0.06, leans: 0.55 },
+          { side: "right", until: null, to: worldAt({ x: rightStart.x, y: 0, z: rightStart.z + 0.4 }), lift: 0.06, leans: 0.5 },
         ],
       })],
     });
@@ -854,9 +863,10 @@ describe("walking from a stated pose", () => {
       statements: [AutoMovieMotionWalk.onMarks({
         id: "cut", from: STAGE_START, ...(cancelled ? { until: { ...STAGE_START, offset: 0.4 } } : {}),
         body: "a", seconds: 0.6, shared: 0.25, loads: 0.3,
+        opening: { left: "off1", right: "off2" },
         marks: [
-          { side: "left", to: worldAt({ x: leftStart.x, y: 0, z: leftStart.z + 0.4 }), lift: 0.06, leans: 0.5 },
-          { side: "right", to: worldAt({ x: rightStart.x, y: 0, z: rightStart.z + advance }), lift: 0.06, leans: 0.5 },
+          { side: "left", until: null, to: worldAt({ x: leftStart.x, y: 0, z: leftStart.z + 0.4 }), lift: 0.06, leans: 0.5 },
+          { side: "right", until: null, to: worldAt({ x: rightStart.x, y: 0, z: rightStart.z + advance }), lift: 0.06, leans: 0.5 },
         ],
       })],
     });
@@ -910,7 +920,8 @@ test("an absent support on one side does not pin that foot to the world before t
     statements: [AutoMovieMotionWalk.onMarks({
       id: "crossing", from: STAGE_START, body: { id: "carrier", names: { leftSole: "foot0", rightSole: "foot1" } },
       seconds: 0.6, shared: 0.25, loads: 0.3, rests: { left: onPart("absentPlatform", "top") },
-      marks: [{ side: "left", to: worldAt({ x: 0.1, y: 0, z: 0.1 }), lift: 0.04, leans: 0.5 }],
+      opening: { left: "off1", right: null },
+      marks: [{ side: "left", until: null, to: worldAt({ x: 0.1, y: 0, z: 0.1 }), lift: 0.04, leans: 0.5 }],
     })],
   });
   const contacts = played.motion.relations.map(({ statement }) => statement.path.join("/"));
@@ -923,24 +934,26 @@ test.each([8, 16])("Expose prior landing and departure dependencies across stepp
     const other = first === "left" ? "right" : "left";
     const target = (i: number, height = 0) => worldAt({ x: body === "a" ? 0 : 2, y: height, z: i / 10 });
     for (const adjacent of [false, true]) for (const height of [0, 0.1, 0]) {
+      // Only the second mark can belong to the other foot. It then stays there.
+      const leaves = (i: number): string | null =>
+        i === count - 1 || (!adjacent && i === 1) ? null : i === 0 && !adjacent ? "off3" : "off" + (i + 2);
       const marks = [
-        { side: first, lift: 0.1, leans: 0.5, to: target(0, height) },
+        { side: first, until: leaves(0), lift: 0.1, leans: 0.5, to: target(0, height) },
         ...Array.from({ length: count - 1 }, (_, i) => ({
-          side: i === 0 && !adjacent ? other : first, lift: 0.1, leans: 0.5, to: target(i + 1),
+          side: i === 0 && !adjacent ? other : first, until: leaves(i + 1), lift: 0.1, leans: 0.5, to: target(i + 1),
         })),
       ] as const;
       const group = AutoMovieMotionWalk.onMarks({
-        id: "across", body, from: STAGE_START, marks, seconds: 0.6, shared: 0.25, loads: 0.3,
+        id: "across", body, from: STAGE_START, marks, opening: openingOf(first, "off1", adjacent ? null : "off2"),
+        seconds: 0.6, shared: 0.25, loads: 0.3,
       });
       for (const [i, mark] of marks.entries()) {
-        // Only the second mark can belong to the other foot. It then stays there.
-        const final = i === count - 1 || (!adjacent && i === 1);
-        const departure = i === 0 && !adjacent ? "off3" : "off" + (i + 2);
         const relation = findStatement(group, `way/touch${i + 2}`, "relation");
-        assert.deepEqual(relation.a, target(i, i === 0 ? height : 0));
+        assert.deepEqual(relation.a, { ...target(i, i === 0 ? height : 0), shared: `@Passage/mark${i}` });
         assert.deepEqual(relation.b, facing(onPart(body, mark.side + "Sole")));
         assert.deepEqual(relation.during.from, { type: "instant", id: `@Passage/land${i + 1}` });
-        assert.deepEqual(relation.during.to, final ? null : { type: "instant", id: "@Passage/" + departure });
+        const departure = leaves(i);
+        assert.deepEqual(relation.during.to, departure === null ? null : { type: "instant", id: "@Passage/" + departure });
       }
     }
   }
@@ -956,21 +969,25 @@ test.each([8, 16])("two walking declarations each read %i step sides once, inclu
       ++reads;
       return i === 1 && change ? "right" as const : "left" as const;
     },
+    get until() {
+      return i === count - 1 || (change && i === 1) ? null : change && i === 0 ? "off3" : "off" + (i + 2);
+    },
     lift: 0.06, leans: 0.5, z: i / 10, to: worldAt({ x: 0.1, y: 0, z: i / 10 }),
   });
   const marks = [step(0), ...Array.from({ length: count - 1 }, (_, i) => step(i + 1))] as const;
   for (change of [false, true, false]) {
     reads = 0;
-    const marked = AutoMovieMotionWalk.onMarks({ ...start, marks, seconds: 0.6, shared: 0.25, loads: 0.3 });
+    const opening = { left: "off1", right: change ? "off2" : null };
+    const marked = AutoMovieMotionWalk.onMarks({ ...start, marks, opening, seconds: 0.6, shared: 0.25, loads: 0.3 });
     const markedReads = reads;
-    const walked = AutoMovieMotionWalk.walk({ ...walk, ...start, steps: marks });
+    const walked = AutoMovieMotionWalk.walk({ ...walk, ...start, steps: marks, opening });
     assert.deepEqual([markedReads, reads - markedReads], [count, count]);
     for (const group of [marked, walked]) {
       const cut = findStatement(group, "way", "group").until;
       assert.ok(cut?.type === "instant" && cut.offset === 0.4);
     }
     const first = findStatement(marked, "way/touch2", "relation");
-    assert.deepEqual(first.a, marks[0].to);
+    assert.deepEqual(first.a, { ...marks[0].to, shared: "@Passage/mark0" });
     assert.deepEqual(first.during.to, { type: "instant", id: change ? "@Passage/off3" : "@Passage/off2" });
   }
 });
@@ -978,16 +995,21 @@ test.each([8, 16])("two walking declarations each read %i step sides once, inclu
 test("each marked landing leans from the current opposite support while the swing remains centred", () => {
   const rests = { left: onPart("ferry", "left"), right: onPart("ferry", "right") };
   const firstMark = onPart("pier", "near"), far = onPart("pier", "far");
+  /** A sole that has not stepped keeps the place on its support that it had as the act began. */
+  const stoodOn = (side: "left" | "right") => {
+    const begin = { type: "instant" as const, id: "@Passage/begin" };
+    return { type: "carried", frame: facing(held(onPart("a", side + "Sole"), begin)), from: held(rests[side], begin), to: rests[side] };
+  };
   const land = (leans: number) => {
     const group = AutoMovieMotionWalk.onMarks({
-      id: "cross", from: STAGE_START, body: "a", loads: 0.4, seconds: 0.5, shared: 0.25, rests,
-      marks: [{ side: "right", to: firstMark, lift: 0.06, leans }, { side: "left", to: far, lift: 0.08, leans: 0.625 }],
+      id: "cross", from: STAGE_START, body: "a", loads: 0.4, seconds: 0.5, shared: 0.25, rests, opening: { left: "off2", right: "off1" },
+      marks: [{ side: "right", until: null, to: firstMark, lift: 0.06, leans }, { side: "left", until: null, to: far, lift: 0.08, leans: 0.625 }],
     });
     const { frame } = courseGoals(group, "a");
     for (const [aim, start, end, share] of [
-      [frame("mid1", "rightSole"), rests.right, firstMark, 0.5],
-      [frame("land1"), rests.left, firstMark, leans],
-      [frame("mid2", "leftSole"), rests.left, far, 0.5],
+      [frame("mid1", "rightSole"), stoodOn("right"), firstMark, 0.5],
+      [frame("land1"), stoodOn("left"), firstMark, leans],
+      [frame("mid2", "leftSole"), stoodOn("left"), far, 0.5],
       [frame("land2"), firstMark, far, 0.625],
     ] as const) {
       assert.ok(aim.in.type === "between");
@@ -1006,15 +1028,16 @@ test("a marked transfer keeps separate draws for loading, swing time and the sec
     let targets = 0;
     const group = AutoMovieMotionWalk.onMarks({
       id: "cross", from: STAGE_START, body: "a", loads, seconds, shared: 0.25,
+      opening: { left: "off2", right: "off1" },
       marks: [
         {
-          side: "right", lift: 0.06, leans: 0.35,
+          side: "right", until: null, lift: 0.06, leans: 0.35,
           get to() {
             ++targets;
             return shifted(onPart("board", "near"), { z: draw() });
           },
         },
-        { side: "left", to: onPart("board", "far"), lift: 0.08, leans: 0.65, ...(secondWait ? { waits } : {}) },
+        { side: "left", until: null, to: onPart("board", "far"), lift: 0.08, leans: 0.65, ...(secondWait ? { waits } : {}) },
       ],
     });
     assert.equal(targets, 1);
@@ -1052,17 +1075,112 @@ test("a marked transfer keeps separate draws for loading, swing time and the sec
   assert.equal(overlap.terms[0]!.factor, 0.25);
 });
 
-test("on marks a foot swings from where it stands over to its mark and stays there until it leaves again", (): void => {
-  const until = { ...STAGE_START, offset: 0.4 };
-  const [first, second, third] = [worldAt({ x: 0.1, y: 0, z: 0.4 }), worldAt({ x: -0.1, y: 0, z: 0.8 }), worldAt({ x: 0.1, y: 0.2, z: 1.2 })];
+test("a drawn quantity of a step or of the whole walk has one name wherever the walk uses it", (): void => {
+  const names = sharedDraws(declaredWalk({
+    ...inTurn([
+      { side: "left", x: drawnAbout(0.01), z: drawnAbout(0.5), turn: drawnAbout(4), slope: drawnAbout(5), seconds: drawnAbout(0.62) },
+      { side: "right", z: 1 }, { side: "left", z: 1 },
+    ]),
+    shared: drawnAbout(0.22), toes: drawnAbout(8), passes: drawnAbout(0.04), lowers: drawnAbout(-0.02), leans: drawnAbout(0.05),
+    arms: { swings: drawnAbout(0.28), out: drawnAbout(0.41) }, trunk: { pelvis: drawnAbout(3), chest: drawnAbout(7) },
+  }));
+  assert.equal(names.size, 14);
+});
+
+test("even steps of a drawn length with a tabled double support are the literal ones for each performer", () => {
+  const shared = { type: "table", by: "caution", rows: [{ at: 0, value: 0.2 }, { at: 1, value: 0.4 }] } as const;
+  const gait = { ...EVEN, id: "walks", from: STAGE_START, body: "a", by: "scene", passes: 3, seconds: 0.5, lifts: 0.05 } as const;
+  const varied = AutoMovieMotionWalk.evenly({ ...gait, step: drawnAbout(0.6), shared });
+  assert.deepEqual(sharedDraws(varied), new Map([[0.6, "@Passage/stepLength"]]));
+  const text = JSON.stringify(varied);
+  const uses = (value: unknown): number => text.split(JSON.stringify(value)).length - 1;
+  const named = uses({ type: "shared", id: "@Passage/doubleSupport", number: shared });
+  assert.ok(named > 1);
+  assert.equal(uses(shared), named, "the double support outside its name");
+  // The heel comes down as the swing ends, and stays until the other foot lands half a pass later.
+  for (const [row, stand] of ([[0.4, 0.9], [0.3, 0.8]] as const).entries()) {
+    const read = resolveVaried(varied, row);
+    assert.deepEqual(read, resolveVaried(AutoMovieMotionWalk.evenly({ ...gait, step: 0.6, shared: shared.rows[row]!.value }), row));
+    for (const { statements } of findStatement(read, "way/pass", "cycle").members) {
+      const heel = statements.find((one) => one.type === "relation");
+      assert.ok(heel?.type === "relation");
+      const { from, to } = heel.during;
+      assert.ok(from.type === "between" && to?.type === "between");
+      near(from.share, stand[0]); near(to.share, stand[1]);
+    }
+  }
+});
+
+test("even steps draw the time of loading apart from that of a step, and each stand beside the passes reads what it waits for", () => {
+  const { beside, period, arrives, loads } = AutoMovieMotionWalk.evenSteps({
+    ...EVEN, on: "Sole", body: "a", stood: STAGE_START, begins: "walks/begin", stops: "walks/end", by: "scene", step: 0.5, passes: 2, shared: 0.2, lifts: 0.05,
+    loads: drawnAbout(0.35), seconds: drawnAbout(0.6),
+  });
+  assert.deepEqual(sharedDraws({ beside, period, arrives, loads }), new Map([[0.35, "@Passage/loads"], [0.6, "@Passage/stepSeconds"]]));
+  const [LOADS, SECONDS] = ["@Passage/loads", "@Passage/stepSeconds"];
+  const offsetOf = (moment: IAutoMovieInstantReference | null | undefined) => {
+    assert.ok(moment?.type === "instant");
+    return moment.offset ?? 0;
+  };
+  for (const [value, names, second] of [
+    [loads, [LOADS], 0.35], [period.least, [SECONDS], 1.2], [period.most, [SECONDS], 1.2],
+    // The right foot goes first. The left one stays down for a whole step more.
+    [offsetOf(beside[0]?.to), [LOADS], 0.35], [offsetOf(beside[1]?.to), [LOADS, SECONDS], 0.95],
+    // Of the last two landings the right one is a step before the end.
+    [offsetOf(beside[2]?.from), [SECONDS], -0.6], [offsetOf(beside[3]?.from), [], 0],
+    [offsetOf(arrives), [SECONDS], -0.3],
+  ] as const) {
+    assert.deepEqual([...new Set(JSON.stringify(value).match(/@Passage\/\w+/g))].sort(), names);
+    near(resolveVaried(value, 0), second);
+  }
+});
+
+test("over three marks one draw divides every step into both halves of its swing and the time on both feet", () => {
   const group = AutoMovieMotionWalk.onMarks({
-    id: "marks", from: STAGE_START, until, body: "a", seconds: 0.6, shared: 0.25, loads: 0.3, ground: onPart("ground", "top"),
+    id: "marks", from: STAGE_START, body: "a", seconds: 0.6, shared: drawnAbout(0.25), loads: 0.3, opening: { left: "off1", right: "off2" },
     marks: [
-      { side: "left", to: first, waits: 0.2, lift: 0.06, leans: 0.55 },
-      { side: "right", to: second, lift: 0.06, leans: 0.5 },
-      { side: "left", to: third, lift: 0.3, leans: 0.5 },
+      { side: "left", until: "off3", to: worldAt({ x: 0.1, y: 0, z: 0.4 }), lift: 0.06, leans: 0.5 },
+      { side: "right", until: null, to: worldAt({ x: -0.1, y: 0, z: 0.8 }), lift: 0.06, leans: 0.5 },
+      { side: "left", until: null, to: worldAt({ x: 0.1, y: 0, z: 1.2 }), lift: 0.06, leans: 0.5 },
     ],
   });
+  assert.deepEqual(sharedDraws(group), new Map([[0.25, "@Passage/doubleSupport"]]));
+  // Of 0.6 s both feet bear for 0.15 s, and each half of the swing takes 0.225 s.
+  const { delay } = readSupports(resolveVaried(group, 0), "a");
+  for (const step of [1, 2, 3]) {
+    near(delay(`off${step}`), step === 1 ? 0.3 : 0.15);
+    near(delay(`mid${step}`), 0.225);
+    near(delay(`land${step}`), 0.225);
+  }
+});
+
+test("a foot released at a moment that the walk does not have is told", (): void => {
+  const result = compileActs({
+    bodies: [GROUND, placeWalker({ id: "walker", legs: 2, height: 0.52, speed: 0, sole: { x: 0.03, z: 0.06 } })],
+    statements: [AutoMovieMotionWalk.walk({
+      id: "walks", from: STAGE_START, body: { id: "walker", names: { leftSole: "foot0", rightSole: "foot1" } },
+      by: "scene", on: "Sole", arms: null, lifts: 0.07, loads: 0.4, shared: 0.25, seconds: 0.6,
+      steps: [{ side: "left", z: 0.12, until: null }], opening: { left: "off1", right: "off7" },
+    })],
+  });
+  assert.ok(!result.success);
+  assert.ok(result.errors.some(({ path, reason }) => (path + reason).includes("off7")), JSON.stringify(result.errors));
+});
+
+test("on marks a foot swings from where it stands over to its mark and stays there until it leaves again", (): void => {
+  const until = { ...STAGE_START, offset: 0.4 };
+  const places = [worldAt({ x: 0.1, y: 0, z: 0.4 }), worldAt({ x: -0.1, y: 0, z: 0.8 }), worldAt({ x: 0.1, y: 0.2, z: 1.2 })] as const;
+  const group = AutoMovieMotionWalk.onMarks({
+    id: "marks", from: STAGE_START, until, body: "a", seconds: 0.6, shared: 0.25, loads: 0.3, ground: onPart("ground", "top"),
+    opening: { left: "off1", right: "off2" },
+    marks: [
+      { side: "left", until: "off3", to: places[0], waits: 0.2, lift: 0.06, leans: 0.55 },
+      { side: "right", until: null, to: places[1], lift: 0.06, leans: 0.5 },
+      { side: "left", until: null, to: places[2], lift: 0.3, leans: 0.5 },
+    ],
+  });
+  // The swing, the landing and the next step refer to one mark.
+  const [first, second, third] = places.map((place, index) => ({ ...place, shared: `@Passage/mark${index}` }));
   const touch = (index: number) => {
     const { a, b, during } = findStatement(group, `way/touch${index}`, "relation");
     const [from, to] = [during.from, during.to].map((one) => one?.type === "instant" ? one.id : null);

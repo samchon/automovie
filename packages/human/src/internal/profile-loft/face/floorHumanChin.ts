@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -54,7 +54,7 @@ export function floorHumanChin(
     -AutoMovieGeometryMath.cos(fall),
   ];
   const shortest: number = SHORTEST * (resolvedPoints.menton[0] - resolvedPoints.tragion[0]);
-  return { menton, way, shortest, end: V.add(menton, V.scale(way, shortest)) };
+  return { menton, way, shortest, end: AutoMovieGeometrySolidVector.add(menton, AutoMovieGeometrySolidVector.scale(way, shortest)) };
 }
 /**
  * Degrees by which the skin under the chin falls below the Frankfort plane where the person states none, as the contract declares it.

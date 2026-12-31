@@ -9,7 +9,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { STOCK_ROUGHNESS } from "../authored-measures/STOCK_ROUGHNESS";
 import type { IStandingBodies } from "./IStandingBodies";
 import { placedPort } from "./placedPort";
@@ -71,10 +71,12 @@ export function layBody(
         ...(site.when === undefined ? {} : { when: site.when }),
       };
       leafSites[id] = { frame, ...site };
-      sites[id] = ports[id] = A.ref(use, id);
+      const ref: IAutoMoviePartRef = AutoMovieArchetypePart.ref(use, id);
+      ports[id] = ref;
+      sites[id] = ref;
     }
-    uses[use] = A.use(
-      A.leaf({
+    uses[use] = AutoMovieArchetypePart.use(
+      AutoMovieArchetypePart.leaf({
         element: {
           shape: solid.shape,
           ...(solid.material !== undefined ? { material: solid.material } : {}),
@@ -96,7 +98,7 @@ export function layBody(
       }),
     );
     const support = solid.mount === undefined ? name : `${name}/${solid.mount.solid}`;
-    joins[use] = A.fixed(A.ref(support, `solid/${key}`), A.ref(use, "origin"));
+    joins[use] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(support, `solid/${key}`), AutoMovieArchetypePart.ref(use, "origin"));
   }
   for (const [key, { at, turn, ...site }] of Object.entries(body.sites ?? {})) {
     const port: IAutoMoviePartPort = {
@@ -105,14 +107,14 @@ export function layBody(
     };
     framePorts[key] = port;
     frameSites[key] = { frame: port.frame, ...site };
-    ports[key] = A.ref(name, key);
-    sites[key] = A.ref(name, key);
+    ports[key] = AutoMovieArchetypePart.ref(name, key);
+    sites[key] = AutoMovieArchetypePart.ref(name, key);
   }
   for (const [key, stated] of Object.entries(body.ports ?? {})) {
     framePorts[key] = placedPort(stated);
-    ports[key] = A.ref(name, key);
+    ports[key] = AutoMovieArchetypePart.ref(name, key);
   }
-  uses[name] = A.use(A.frame(framePorts, frameSites));
+  uses[name] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(framePorts, frameSites));
   const members = (row: IStandingBodies.IBody): IAutoMoviePartAssembly.IGroupBody => {
     const laid = layBody(name, row, {});
     const { [name]: _frame, ...pieces } = laid.uses;

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IBoxTree } from "../loose-simulation/IBoxTree";
 import { buildBoxTree } from "../loose-simulation/buildBoxTree";
@@ -43,7 +43,7 @@ export function buildSurfaceTree(corners: IIndexedCorners): IIndexedCorners {
     // Turned coordinates were rounded once from the original grid.
     // Include both rounding directions in every pruning and motion box.
     if (corners.source) for (let axis = 0; axis < 6; ++axis)
-      boxes[b + axis] = Math3.adjacentFloat64(boxes[b + axis]!, axis >= 3);
+      boxes[b + axis] = AutoMovieGeometryMath.adjacentFloat64(boxes[b + axis]!, axis >= 3);
   }
   const { order, nodes, nexts, firsts, counts }: IBoxTree = buildBoxTree(boxes);
   const count: number = Math.max(1, nexts.length);

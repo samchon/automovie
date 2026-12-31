@@ -167,11 +167,11 @@ describe("AutoMovieGeometryCurveParentContext and AutoMovieGeometryCurveAssembly
       // Repeated publish and wrong consumer throw.
       assert.throws(() => ctx.publish("rA", "root", boundary));
       assert.throws(() => ctx.bind("rA", "root", token));
-      assert.throws(() => ctx.point("missing", [0, 0, 0]));
-      assert.throws(() => ctx.direction("missing", [1, 0, 0]));
-      assert.throws(() => ctx.inversePoint("missing", [0, 0, 0]));
-      assert.throws(() => ctx.inverseDirection("missing", [1, 0, 0]));
-      assert.throws(() => ctx.frame("missing"));
+      assert.throws(() => ctx.point("missing", [0, 0, 0]), /^Error: Unknown bone$/);
+      assert.throws(() => ctx.direction("missing", [1, 0, 0]), /^Error: Unknown bone$/);
+      assert.throws(() => ctx.inversePoint("missing", [0, 0, 0]), /^Error: Unknown bone$/);
+      assert.throws(() => ctx.inverseDirection("missing", [1, 0, 0]), /^Error: Unknown bone$/);
+      assert.throws(() => ctx.frame("missing"), /^Error: Unknown bone$/);
 
       // AutoMovieGeometryCurveAssembly64.generate executes owner before consumer.
       const order: string[] = [];
@@ -245,43 +245,86 @@ describe("AutoMovieGeometryCurveParentContext and AutoMovieGeometryCurveAssembly
     );
   });
 
-  test("rejects NaN frames/points, bounds deep-chain orthogonality, avoids redundant clones on publish/bind, and preserves edit/undo parity", (): void => {
-    const idRot = [
-      [1, 0, 0],
-      [0, 1, 0],
-      [0, 0, 1],
-    ] as const;
+  test("keeps representable transforms whose partial sums overflow and refuses results that overflow", (): void => {
+    const big: number = Number.MAX_VALUE;
+    // A proper rotation with the rows (2, 2, 1) / 3, (-2, 1, 2) / 3 and (1, -2, 2) / 3.
+    const context = (
+      translationMm: readonly [number, number, number],
+      Kind: typeof AutoMovieGeometryCurveParentContext = AutoMovieGeometryCurveParentContext,
+    ) =>
+      new Kind(
+        [
+          {
+            bone: "root",
+            parent: null,
+            rotation: [
+              [2 / 3, 2 / 3, 1 / 3],
+              [-2 / 3, 1 / 3, 2 / 3],
+              [1 / 3, -2 / 3, 2 / 3],
+            ],
+            translationMm,
+          },
+        ],
+        [],
+      );
+    const vector = (x: number, y: number, z: number) => [x * big, y * big, z * big] as const;
+    // Each sum holds at most 2.6 of the limit in magnitude, and its terms carry about five roundings.
+    const near = (actual: readonly number[], shares: readonly number[]): void =>
+      shares.forEach((share: number, k: number): void =>
+        assert.ok(Math.abs(actual[k]! / big - share) <= 2.6 * 5 * Number.EPSILON, `${k}: ${actual[k]}`),
+      );
+    const origin = context([0, 0, 0]);
 
-    // NaN translation and NaN rotation are refused during construction; NaN point is refused in point().
+    // Two thirds of 0.9 twice give 1.2 before the last term brings the sum back.
+    near(origin.direction("root", vector(0.9, 0.9, -1)), [2.6 / 3, -2.9 / 3, -2.9 / 3]);
+    near(origin.inverseDirection("root", vector(0.9, -0.9, -1)), [2.6 / 3, 2.9 / 3, -2.9 / 3]);
     assert.throws(
-      () =>
-        new AutoMovieGeometryCurveParentContext(
-          [{ bone: "root", parent: null, rotation: idRot, translationMm: [Number.NaN, 0, 0] }],
-          [],
-        ),
-      /finite/,
+      () => origin.direction("root", vector(1, 1, 1)),
+      /^Error: Transformed curve direction must remain finite$/,
     );
     assert.throws(
-      () =>
-        new AutoMovieGeometryCurveParentContext(
-          [
-            {
-              bone: "root",
-              parent: null,
-              rotation: [[Number.NaN, 0, 0], [0, 1, 0], [0, 0, 1]],
-              translationMm: [0, 0, 0],
-            },
-          ],
-          [],
-        ),
-      /orthonormal/,
+      () => origin.inverseDirection("root", vector(1, -1, 1)),
+      /^Error: Transformed curve direction must remain finite$/,
     );
-    const simple = new AutoMovieGeometryCurveParentContext(
-      [{ bone: "root", parent: null, rotation: idRot, translationMm: [1, 2, 3] }],
-      [],
-    );
-    assert.throws(() => simple.point("root", [Number.NaN, 0, 0]), /finite/);
 
+    // The rotation alone gives 5 / 3 of the limit along x, and the translation removes 0.9 of it.
+    near(context(vector(-0.9, 0, 0)).point("root", vector(1, 1, 1)), [5 / 3 - 0.9, 1 / 3, 1 / 3]);
+    assert.throws(
+      () => origin.point("root", vector(1, 1, 1)),
+      /^Error: Transformed curve point must remain finite$/,
+    );
+    // Here the rotated point is 0.6 of the limit along x, and only the translation passes it.
+    assert.throws(
+      () => context(vector(0.9, 0, 0)).point("root", vector(0.9, 0, 0)),
+      /^Error: Transformed curve point must remain finite$/,
+    );
+
+    // The difference (1.5, 0.3, 0.3) leaves binary64, and its three coordinates in the frame are 0.9.
+    const far = vector(0.75, 0.3, 0.3);
+    near(context(vector(-0.75, 0, 0)).inversePoint("root", far), [0.9, 0.9, 0.9]);
+    assert.throws(
+      () => context(vector(-1, 0, 0)).inversePoint("root", vector(1, -1, 1)),
+      /^Error: Transformed curve point must remain finite$/,
+    );
+
+    // A replaced direction need not be linear, so its operand is formed at full size or refused.
+    let inversions: number = 0;
+    class Replaced extends AutoMovieGeometryCurveParentContext {
+      public override inverseDirection(_bone: string, value: readonly [number, number, number]) {
+        ++inversions;
+        return value;
+      }
+    }
+    assert.throws(
+      () => context(vector(-0.75, 0, 0), Replaced).inversePoint("root", far),
+      /^Error: Transformed curve point must remain finite$/,
+    );
+    assert.equal(inversions, 0);
+    assert.deepEqual(context([1, 2, 3], Replaced).inversePoint("root", [3, 5, 7]), [2, 3, 4]);
+    assert.equal(inversions, 1);
+  });
+
+  test("bounds deep-chain orthogonality, avoids redundant clones on publish/bind, and preserves edit/undo parity", (): void => {
     // Deep 16-bone rotated chain preserves bounded orthogonality drift and O(1) frame() lookups.
     const angle: number = Math.PI / 17;
     const c: number = Math.cos(angle);
@@ -403,5 +446,80 @@ describe("AutoMovieGeometryCurveParentContext and AutoMovieGeometryCurveAssembly
     assert.deepEqual(restoredCtx.direction("b15", probeDir), worldDir);
     assert.deepEqual(restoredCtx.inversePoint("b15", worldPt), backPt);
     assert.deepEqual(restoredCtx.inverseDirection("b15", worldDir), backDir);
+  });
+
+  test("places two branches and a second root apart and passes a boundary between them", (): void => {
+    const identity = [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+    ] as const;
+    const frames: readonly IAutoMovieCurveHierarchyFrame64[] = [
+      // A quarter turn about z carries (x, y, z) to (-y, x, z).
+      { bone: "cart", parent: null, rotation: [[0, -1, 0], [1, 0, 0], [0, 0, 1]], translationMm: [10, 0, 0] },
+      { bone: "left", parent: "cart", rotation: identity, translationMm: [0, 2, 0] },
+      // A half turn about x carries (x, y, z) to (x, -y, -z) before the cart turns it.
+      { bone: "right", parent: "cart", rotation: [[1, 0, 0], [0, -1, 0], [0, 0, -1]], translationMm: [0, -2, 0] },
+      { bone: "post", parent: null, rotation: identity, translationMm: [0, 0, 5] },
+    ];
+    const edges: readonly IAutoMovieCurveBoundaryEdge64[] = [
+      { id: "axle", ownerRegion: "wheel", ownerBone: "left", consumerRegion: "hub", consumerBone: "right" },
+      { id: "chain", ownerRegion: "hub", ownerBone: "right", consumerRegion: "anchor", consumerBone: "post" },
+    ];
+    const boundary = (id: string): IAutoMovieCurveBoundary64 => ({
+      id,
+      longitudinalUnit: "mm",
+      longitudinalAxis: [0, 1, 0],
+      section: {
+        type: "cubicBezier",
+        name: id,
+        unit: "mm",
+        closed: true,
+        phaseUnit: "turn",
+        phaseIntervals: [1],
+        spans: [[[1, 0, 0], [1, 0, 1], [-1, 0, 1], [1, 0, 0]]],
+      },
+      fullJ: [[[0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]]],
+    });
+    const received: [string, string[]][] = [];
+    const factory = (
+      region: string,
+      boundaries: readonly AutoMovieGeometryCurveAssembly64.IOwnedBoundary[],
+    ): AutoMovieGeometryCurveAssembly64.IFactory<AutoMovieGeometryCurveAssembly64.IRegionResult> => ({
+      region,
+      construct: (_context, upstream) => {
+        received.push([region, [...upstream.keys()]]);
+        return { boundaries };
+      },
+    });
+    const { context } = AutoMovieGeometryCurveAssembly64.generate({
+      frames,
+      edges,
+      factories: [
+        factory("anchor", []),
+        factory("hub", [{ bone: "right", value: boundary("chain") }]),
+        factory("wheel", [{ bone: "left", value: boundary("axle") }]),
+      ],
+    });
+    assert.deepEqual(received, [["wheel", []], ["hub", ["axle"]], ["anchor", ["chain"]]]);
+
+    for (const [bone, point, direction] of [
+      ["left", [6, 1, 3], [-2, 1, 3]],
+      ["right", [14, 1, -3], [2, 1, -3]],
+      ["post", [1, 2, 8], [1, 2, 3]],
+    ] as const) {
+      assert.deepEqual(context.point(bone, [1, 2, 3]), point);
+      assert.deepEqual(context.direction(bone, [1, 2, 3]), direction);
+      assert.deepEqual(context.inversePoint(bone, point), [1, 2, 3]);
+      assert.deepEqual(context.inverseDirection(bone, direction), [1, 2, 3]);
+    }
+    assert.deepEqual(
+      ["cart", "left", "right", "post"].map((bone) => context.frame(bone).translationMm),
+      [[10, 0, 0], [8, 0, 0], [12, 0, 0], [0, 0, 5]],
+    );
+    assert.deepEqual(
+      ["cart", "left", "right", "post"].map((bone) => context.frame(bone).parent),
+      [null, "cart", "cart", null],
+    );
   });
 });

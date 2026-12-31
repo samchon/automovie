@@ -6,6 +6,7 @@ import type {
 
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { detachModelData } from "../model-runtime/detachModelData";
 import { placeInRing } from "../planar-outline/placeInRing";
 import { combineHostPlans } from "./combineHostPlans";
@@ -302,8 +303,9 @@ export function lowerHostOpenings(
         const foot = addScaled(a!, across, w / 2);
         const outer = addScaled(foot, out, 2 * half);
         const exit = prepareLocalPoint(host.frame)(outer);
-        if (host.outline && placeInRing(exit, host.outline, 1e-9) === 1 &&
-          !host.holes?.some((hole) => placeInRing(exit, hole, 1e-9) >= 0)) {
+        const rounding = placeWeldDistance([outer, host.frame.position]);
+        if (host.outline && placeInRing(exit, host.outline, rounding) === 1 &&
+          !host.holes?.some((hole) => placeInRing(exit, hole, rounding) >= 0)) {
           report(new EnvironmentFault([...at, "host", "thickness"], "The bore stops inside the host"));
           continue;
         }

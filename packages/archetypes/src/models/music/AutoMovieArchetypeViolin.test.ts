@@ -5,7 +5,7 @@ import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetai
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeViolin } from "./AutoMovieArchetypeViolin";
 
 test("the shaped neck is as long as the plain one while the pegs turn", () => {
@@ -16,7 +16,7 @@ test("the shaped neck is as long as the plain one while the pegs turn", () => {
     state: { string1Peg: 90, string4Peg: -180 },
     label: "Violin",
   });
-  const fixture = openPartFixture({ high: A.use(violin, { detail: "high" }) });
+  const fixture = openPartFixture({ high: AutoMovieArchetypePart.use(violin, { detail: "high" }) });
   try {
     const scene = requireArchetypeFixture(
       fixture.compiler.model.product(

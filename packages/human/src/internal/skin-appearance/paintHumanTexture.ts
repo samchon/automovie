@@ -24,6 +24,7 @@ import { HUMAN_LID_OWNERS } from "../eye-rig/HUMAN_LID_OWNERS";
 import type { IHumanEyeGlobeSource } from "../head/eye-globe/IHumanEyeGlobeSource";
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
 import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
+import type { IHumanSurfaceNet } from "../profile-loft/IHumanSurfaceNet";
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
 import { gatherHumanSkinRows } from "../skin-charts/gatherHumanSkinRows";
 import { rasterizeHumanSkinTexels } from "../skin-charts/rasterizeHumanSkinTexels";
@@ -48,7 +49,6 @@ import { prepareHumanCompressionWrinkles } from "../skin-relief/prepareHumanComp
 import { prepareHumanMicroRelief } from "../skin-relief/prepareHumanMicroRelief";
 import { prepareHumanSkinRelief } from "../skin-relief/prepareHumanSkinRelief";
 import { weighHumanFaceSkin } from "../skin-relief/weighHumanFaceSkin";
-import { HUMAN_CANAL_OWNERS } from "../skin-rig/HUMAN_CANAL_OWNERS";
 import { HUMAN_EYE_POCKET_OWNERS } from "../skin-rig/HUMAN_EYE_POCKET_OWNERS";
 import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
 import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
@@ -97,6 +97,7 @@ import { prepareHumanSkinTexelRow } from "./prepareHumanSkinTexelRow";
 import { resolveHumanEye } from "./resolveHumanEye";
 import { sampleHumanSclera } from "./sampleHumanSclera";
 import { settleHumanSkinFinish } from "./settleHumanSkinFinish";
+import { readHumanCanals } from "./readHumanCanals";
 import { shadeHumanCanals } from "./shadeHumanCanals";
 import { tintHumanSclera } from "./tintHumanSclera";
 import { unwrapHumanGlobe } from "./unwrapHumanGlobe";
@@ -140,7 +141,7 @@ export function paintHumanTexture(
   prepared: Pick<
     IAutoMovieHumanPreparedSkin,
     "bodyMesh" | "coordinates" | "eyeMeshes" | "model" | "mouth" | "owners" | "restBones" | "revision" | "stationSpans"
-  >,
+  > & { readonly surfaceNet?: IHumanSurfaceNet },
   author: {
     appearance?: { skin?: IAutoMovieHumanSkinAppearance };
     pigmentation?: IAutoMovieHumanPigmentation;
@@ -605,7 +606,7 @@ function drawSkin(
     prepareHumanNailTexels(regions, corners, prepared.coordinates, own, tone.factors);
   const hasLids: boolean = prepared.owners.some((owner: string): boolean => HUMAN_LID_OWNERS.has(owner));
   const hasEyePocket: boolean = prepared.owners.some((owner: string): boolean => HUMAN_EYE_POCKET_OWNERS.has(owner));
-  const hasCanals: boolean = prepared.owners.some((owner: string): boolean => HUMAN_CANAL_OWNERS.has(owner));
+  const canals = readHumanCanals(prepared);
   const wall: Uint8Array = hasEyePocket
     ? findHumanConjunctiva(prepared, positions, corners)
     : new Uint8Array(corners.length / 3);
@@ -616,7 +617,7 @@ function drawSkin(
   const closed: Uint8Array | undefined =
     finish.marks === undefined && finish.paint === undefined
       ? undefined
-      : closeTriangles(prepared, regions, wall, corners, positions.length / 3);
+      : closeTriangles(canals, regions, wall, corners, positions.length / 3);
   let places: ReturnType<typeof weighHumanSkinPlaces> | undefined;
   const layers: readonly IHumanSkinMarkLayer[] = finish.marks === undefined
     ? []
@@ -652,18 +653,8 @@ function drawSkin(
     hasWall;
   if (!needAtlas) {
     let colors: Float32Array = tone.factors;
-    if (hasCanals) {
-      const canal: IHumanCanalLight = shadeHumanCanals(
-        positions,
-        corners,
-        Int32Array.from(
-          { length: positions.length / 3 },
-          (_: unknown, v: number): number =>
-            HUMAN_CANAL_OWNERS.has(prepared.owners[prepared.coordinates[3 * v]!]!)
-              ? prepared.coordinates[3 * v]!
-              : -1,
-        ),
-      );
+    if (canals) {
+      const canal: IHumanCanalLight = shadeHumanCanals(positions, corners, canals);
       colors = new Float32Array(tone.factors.length);
       for (let i: number = 0; i < colors.length; ++i)
         colors[i] = tone.factors[i]! * canal.colors[i]!;
@@ -1028,18 +1019,8 @@ function drawSkin(
     ]);
   }
 
-  const canal: IHumanCanalLight | null = hasCanals
-    ? shadeHumanCanals(
-        positions,
-        corners,
-        Int32Array.from(
-          { length: positions.length / 3 },
-          (_: unknown, v: number): number =>
-            HUMAN_CANAL_OWNERS.has(prepared.owners[prepared.coordinates[3 * v]!]!)
-              ? prepared.coordinates[3 * v]!
-              : -1,
-        ),
-      )
+  const canal: IHumanCanalLight | null = canals
+    ? shadeHumanCanals(positions, corners, canals)
     : null;
   // Without an authored pigment the lips keep the prepared colour.
   const red: Parameters<typeof bakeHumanSkinMarks>[4] = own === null || lips === null
@@ -1285,7 +1266,7 @@ function roundWall(
  * or an ear, or the wall behind the lids.
  */
 function closeTriangles(
-  { coordinates, owners }: Pick<IAutoMovieHumanPreparedSkin, "coordinates" | "owners">,
+  canals: Int32Array | undefined,
   regions: IHumanSkinRegions,
   wall: Uint8Array,
   corners: ArrayLike<number>,
@@ -1297,11 +1278,8 @@ function closeTriangles(
     [regions.lining, regions.nail.vertices, regions.edge.vertices]
   )
     for (let i: number = 0; i < vertices.length; ++i) covered[vertices[i]!] = 1;
-  const canal: Uint8Array = Uint8Array.from(owners, (name: string): number =>
-    Number(HUMAN_CANAL_OWNERS.has(name)),
-  );
-  for (let v: number = 0; v < count; ++v)
-    if (canal[coordinates[3 * v]!] === 1) covered[v] = 1;
+  if (canals) for (let v: number = 0; v < count; ++v)
+    if (canals[v]! >= 0) covered[v] = 1;
   return wall.map((walled: number, t: number): number => {
     const hits: number =
       covered[corners[3 * t]!]! +

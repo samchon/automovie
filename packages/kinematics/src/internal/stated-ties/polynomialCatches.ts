@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryExactPolynomialsOperations as Roots,
-  AutoMovieGeometryRigRoomOperations as Room,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryExactPolynomialsOperations,
+  AutoMovieGeometryRigRoomOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
@@ -95,11 +95,11 @@ export function polynomialCatches(
     for (const [slot, table] of (law.tables ?? []).entries()) {
       if (!table) continue;
       const cubic = cubics[law.coordinates[slot]!]!;
-      const ends = [0, ...Cubic.cubicTurns(cubic, 0, 0, 1), 1];
+      const ends = [0, ...AutoMovieGeometryCubicPieceOperations.cubicTurns(cubic, 0, 0, 1), 1];
       for (let k = 1; k < ends.length; ++k) {
         const from = ends[k - 1]!;
         split.add(from);
-        for (const level of levelsBetween(table, Cubic.cubicValue(cubic, 0, from), Cubic.cubicValue(cubic, 0, ends[k]!)))
+        for (const level of levelsBetween(table, AutoMovieGeometryCubicPieceOperations.cubicValue(cubic, 0, from), AutoMovieGeometryCubicPieceOperations.cubicValue(cubic, 0, ends[k]!)))
           for (const u of cubicLevels(cubic, 1, level)) split.add(u);
       }
     }
@@ -109,7 +109,7 @@ export function polynomialCatches(
       const hi = spans[k]!;
       if (lo > 0) cuts.add(start + lo * seconds);
       const derivative = slopeOf(law, cubics, (lo + hi) / 2);
-      for (const u of Roots.rootsViewPolynomial(derivative))
+      for (const u of AutoMovieGeometryExactPolynomialsOperations.rootsViewPolynomial(derivative))
         if (lo < u && u < hi) cuts.add(start + u * seconds);
     }
   }
@@ -130,8 +130,8 @@ function slopeOf(
     const term = cubics[member]!.slice();
     const table = law.tables?.[slot];
     if (table) {
-      const at = Cubic.cubicValue(term, 0, inside);
-      const row = Room.sumOf({
+      const at = AutoMovieGeometryCubicPieceOperations.cubicValue(term, 0, inside);
+      const row = AutoMovieGeometryRigRoomOperations.sumOf({
         ...law, coordinates: Int32Array.of(0), factors: Float64Array.of(1),
         tables: [table], times: undefined,
       }, [at]);

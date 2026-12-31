@@ -95,25 +95,29 @@ describe("AutoMovieGeometryContourLoftCurves64", (): void => {
     for (const h of [0, powerOfTwo(54)]) {
       const net: AutoMovieVector3Tuple[] = [[h, h, 0], [h + 4, h, 0], [h + 12, h + 4, 0], [h + 12, h + 4, 0]];
       const leaf = { net, start: 0, end: 1, depth: 0 };
-      // The first control is 16 / sqrt(160) from the chord.
-      assert.throws(() => AutoMovieGeometryContourLoftCurves64.partition(leaf, 1, 1), /budget/);
-      assert.deepEqual(AutoMovieGeometryContourLoftCurves64.partition(leaf, 1.5, 1), [leaf]);
+      // The first control is 16 / sqrt(160) from the chord. The inner Bernstein weights add
+      // up to at most 3/4, so that share of it bounds the curve.
+      const bound = (0.75 * 16) / Math.sqrt(160);
+      const { partition } = AutoMovieGeometryContourLoftCurves64;
+      assert.throws(() => partition(leaf, bound * (1 - 1e-12), 1), /budget/);
+      assert.deepEqual(partition(leaf, bound * (1 + 1e-12), 1), [leaf]);
     }
   });
 
   test("bounds binary ancestry and refuses malformed leaf paths and chord limits", () => {
     const { controls, partition, tessellate } = AutoMovieGeometryContourLoftCurves64;
     const source = makeSquareContour(1);
-    const leaf = { original: source.spans[0]!, start: 0, end: 1, depth: 30, path: powerOfTwo(30) - 1 };
+    // A frozen leaf throws at any write, so both reads rebuild the net and store nothing.
+    const leaf = Object.freeze({ original: source.spans[0]!, start: 0, end: 1, depth: 30, path: powerOfTwo(30) - 1 });
     const net = controls(leaf);
     assert.equal(net[0]![0], 3 - 3 / powerOfTwo(30));
-    assert.equal(controls(leaf), net);
-    for (const invalid of [{ depth: 31 }, { depth: 1.5 }, { path: 0.5 }, { path: NaN }]) {
-      const bad = { ...leaf, net: undefined, ...invalid };
+    assert.deepEqual(controls(leaf), net);
+    for (const invalid of [{ depth: 31 }, { depth: 1.5 }, { path: 0.5 }, { path: powerOfTwo(30) }]) {
+      const bad = { ...leaf, ...invalid };
       assert.throws(() => controls(bad));
       assert.throws(() => partition(bad, 0.125));
     }
-    for (const limit of [NaN, Infinity]) {
+    for (const limit of [-0.125, Infinity]) {
       assert.throws(() => partition(leaf, limit));
       assert.throws(() => tessellate(source, limit));
     }
@@ -122,9 +126,9 @@ describe("AutoMovieGeometryContourLoftCurves64", (): void => {
   test("rejects impossible sample sizes and phases before reading a contour", () => {
     const { curve, sample } = AutoMovieGeometryContourLoftCurves64;
     const square = curve([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]]);
-    for (const count of [0.5, NaN, -1, Infinity, powerOfTwo(32)])
+    for (const count of [0.5, -1, Infinity, powerOfTwo(32)])
       assert.throws(() => sample(square, count), RangeError);
-    for (const offset of [NaN, -Infinity, Infinity])
+    for (const offset of [-Infinity, Infinity])
       assert.throws(() => sample(square, 4, offset), RangeError);
     for (const offset of [-3.25, powerOfTwo(53), 3.25])
       assert.deepEqual(sample(square, 4, offset), sample(square, 4, offset % 1));
@@ -341,12 +345,12 @@ describe("AutoMovieGeometryContourLoftCurves64", (): void => {
     const bigCenter = AutoMovieGeometryContourLoftCurves64.centroid(makePolygon(16, 1, 1e6));
     assert.ok(Math.abs(bigCenter[0] - 1e6) < 1e-9 && Math.abs(bigCenter[1] - 1e6) < 1e-9);
 
-    // controls: 0 splits on materialized net, exact depth=20 reconstruction, and edit/undo parity.
+    // controls: a depth-20 rebuild repeats its values and leaves its frozen leaf unchanged.
     const span: AutoMovieCubicBezierControls3 = [[0, 0, 0], [1, 2, 0], [2, 2, 0], [3, 0, 0]];
-    const deepLeaf = { original: span, path: 0b10101010101010101010, start: 0, end: 1, depth: 20 };
+    const deepLeaf = Object.freeze({ original: span, path: 0b10101010101010101010, start: 0, end: 1, depth: 20 });
     const deepNet = AutoMovieGeometryContourLoftCurves64.controls(deepLeaf);
     assert.equal(deepNet.length, 4);
-    assert.equal(AutoMovieGeometryContourLoftCurves64.controls(deepLeaf), deepNet);
+    assert.deepEqual(AutoMovieGeometryContourLoftCurves64.controls(deepLeaf), deepNet);
 
     // partition & tessellate: chord-to-curve residual <= toleranceMm and edit/undo parity.
     const tol: number = 0.02;

@@ -164,7 +164,7 @@ export function correctSpans(
         (best && !plan.works && onlyLater(checked, best.look.checked))) best = undefined;
       else if (works.length && (best || (plan.works && works.some(({ span }) =>
         span.statements.some((index) => timed.staging.statements[index]?.statement.type === "relation"))))) {
-        const score = scoreMovement(timed.staging, checked);
+        const score = scoreMovement(timed.staging, checked, undefined, best?.score);
         if (!best || compareScores(score, best.score) <= 0)
           best = { movement, works, look, score };
       }
@@ -188,6 +188,10 @@ export function correctSpans(
         },
       };
     };
+    // Subdividing a covered miss can leave the original window and growth
+    // count unchanged. The plan still has work in that case. Only an empty
+    // plan ends the search, and the retained movement must keep the look
+    // that measured it even if the last subdivision made its score worse.
     if (plan.works === null) return end();
     if (plan.grown) {
       ++grown;

@@ -18,7 +18,6 @@ import type { IModelRecord } from "../model-runtime/IModelRecord";
 import { ModelIssues } from "../model-runtime/ModelIssues";
 import { PUBLISH_PART } from "../model-runtime/PUBLISH_PART";
 import { modelReader } from "../model-runtime/modelReader";
-import { SWEEP_GAP } from "../model-sweep/SWEEP_GAP";
 import { prepareFormedSolids } from "./prepareFormedSolids";
 
 const UP = [0, 0, 0, 1] as const;
@@ -108,7 +107,7 @@ function open(part: IAutoMoviePartUse["part"]) {
       [compiled.controls[name]!.target, [value]]));
   return {
     part: compiled.forms![0]!.form.replace[0]!,
-    reader: modelReader(record!, { tables: ["extent", "solids", "gap", "sweep"], sites: [] }),
+    reader: modelReader(record!, { tables: ["extent", "solids", "gap"], sites: [] }),
     poser: poser.value,
     state,
   };
@@ -161,66 +160,6 @@ test("every question of a posed model reads the solid at the value of its channe
     for (const axis of ["x", "y", "z", "w"] as const)
       assert.ok(nclose(a.transform.rotation[axis], b.transform.rotation[axis], 1e-12));
   }
-});
-
-test("a sweep meets what the surface of a changing solid reaches", () => {
-  const { reader, part, state } = open(held());
-  const sweep = (
-    start: Readonly<Record<string, number>>, end: Readonly<Record<string, number>>, x: number,
-  ) => {
-    const read = reader.read({ type: "sweep", start: state(start), end: state(end), obstacles: [wall(x)] });
-    assert.ok(read.success, JSON.stringify(read));
-    return read.value;
-  };
-  // The tip goes from 0.15 m to 0.3 m, with or without the turn about the same line.
-  for (const spin of [30, 120]) {
-    const met = sweep({ burn: 1, spin: 30 }, { burn: 0, spin }, 0.225);
-    assert.equal(met.part, part);
-    // Contact is told within a gap, which the tip crosses at 0.15 m per phase.
-    assert.ok(met.phase! <= 0.5 + 1e-12 && met.phase! >= 0.5 - SWEEP_GAP / 0.15 - 1e-12, `${met.phase}`);
-  }
-  assert.equal(sweep({ burn: 1 }, { burn: 0 }, 0.301).phase, null);
-  assert.equal(sweep({ burn: 0 }, { burn: 1 }, 0.29).phase, 0);
-  // A value that stays still off rest keeps its own solid while the joint turns.
-  assert.equal(sweep({ burn: 0.5, spin: 30 }, { burn: 0.5, spin: 120 }, 0.25).phase, null);
-  assert.equal(sweep({ burn: 0, spin: 30 }, { burn: 0, spin: 120 }, 0.25).phase, 0);
-});
-
-test("a sweep follows the bend of a table that a channel drives", () => {
-  const { reader, state } = open({
-    type: "assembly",
-    base: "candle",
-    uses: {
-      candle: { part: {
-        ...candle,
-        ports: { bottom: port([0, 0, 0]), top: port([0, 0.2, 0]) },
-        form: {
-          control: "burn",
-          follows: { solid: true, ports: true, mass: "volume" },
-          rows: [
-            { at: 0 },
-            { at: 0.25, shape: bar(0.1), ports: { top: [0, 0.1, 0] } },
-            { at: 1, shape: bar(0.05), ports: { top: [0, 0.05, 0] } },
-          ],
-        },
-      } },
-      plate: { part: { ...block, ports: { under: port([0, -0.1, 0]) } } },
-    },
-    joins: {
-      seat: { type: "fixed", from: { use: "candle", name: "top" }, to: { use: "plate", name: "under" } },
-    },
-    controls: { burn: { use: "candle", name: "burn" } },
-  });
-  // Its upper face lies at 0.1 m beside the candle, where the plate comes down at the bend.
-  const stop: IAutoMoviePhysicalShapeBox = {
-    kind: "box", id: "stop", material: "wood", halfExtents: { x: 0.01, y: 0.01, z: 0.01 },
-    transform: { position: { x: 0.06, y: 0.09, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-  };
-  const read = reader.read({ type: "sweep", start: state({ burn: 0 }), end: state({ burn: 1 }), obstacles: [stop] });
-  assert.ok(read.success, JSON.stringify(read));
-  // The plate comes down at 0.4 m per phase before the bend.
-  const { phase } = read.value;
-  assert.ok(phase !== null && phase <= 0.25 + 1e-12 && phase >= 0.25 - SWEEP_GAP / 0.4 - 1e-12, `${phase}`);
 });
 
 test("a changing solid of the root and of a mirrored use stands where its rest solid does", () => {

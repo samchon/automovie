@@ -1,11 +1,10 @@
+import { AutoMovieGeometryGarment } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentWearer,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IHumanSkinContour } from "./IHumanSkinContour";
-import { garmentWearerRows } from "./garmentWearerRows";
-import { prepareGarmentSectionRanges } from "./prepareGarmentSectionRanges";
 
 /**
  * Cut the whole skin with planes and separate the connected contours.
@@ -21,12 +20,12 @@ import { prepareGarmentSectionRanges } from "./prepareGarmentSectionRanges";
  */
 export function prepareHumanSkinContours(
   wearer: Pick<IAutoMovieGarmentWearer, "positions" | "indices" | "physicalVertices">,
-  rows: Uint32Array | null = garmentWearerRows(wearer) ?? null,
+  rows: Uint32Array | null = AutoMovieGeometryGarment.garmentWearerRows(wearer) ?? null,
 ): IContours {
   const { positions, indices } = wearer;
   const count: number = positions.length / 3;
   const corners: Uint32Array = Uint32Array.from(indices, (i) => rows?.[i] ?? i);
-  const near: ReturnType<typeof prepareGarmentSectionRanges> = prepareGarmentSectionRanges(
+  const near: ReturnType<typeof AutoMovieGeometryGarment.prepareGarmentSectionRanges> = AutoMovieGeometryGarment.prepareGarmentSectionRanges(
     positions,
     corners,
   );

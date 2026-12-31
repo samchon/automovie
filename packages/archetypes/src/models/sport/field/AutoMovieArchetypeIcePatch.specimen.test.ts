@@ -5,12 +5,12 @@ import { test } from "vitest";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeIcePatch as IcePatch } from "./AutoMovieArchetypeIcePatch";
+import { AutoMovieArchetypeIcePatch } from "./AutoMovieArchetypeIcePatch";
 
 test("The ice has a level skating face above its entire thickness", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = IcePatch.part({
+    const part = AutoMovieArchetypeIcePatch.part({
       width: 3.2, length: 5.6, thickness: 0.08,
       massKg: 1280,
       colors: { ice: "#125368" },

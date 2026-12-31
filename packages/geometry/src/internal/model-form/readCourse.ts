@@ -44,9 +44,12 @@ function readPieces(
     at,
     pieces: pieces.map((piece): ICourseLine.IPiece => {
       const start: number = way;
-      const end: number = way += "radius" in piece
+      way += "radius" in piece
         ? (piece.radius * Math.abs(piece.turn) * Math.PI) / 180
         : piece.length;
+      const end: number = way;
+
+
       return {
         start,
         end,

@@ -5,12 +5,12 @@ import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDe
 import { assertPartPlay } from "../../../internal/test/archetypes/assertPartPlay";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeOverheadBin as OverheadBin } from "./AutoMovieArchetypeOverheadBin";
+import { AutoMovieArchetypeOverheadBin } from "./AutoMovieArchetypeOverheadBin";
 
 const RADIAN = Math.PI / 180;
 
 test("lifts the door of an overhead bin with the latch on it", (): void =>
-  readPart(OverheadBin.part(), (bin) => {
+  readPart(AutoMovieArchetypeOverheadBin.part(), (bin) => {
     // The door bulges 90 mm before the shell, and the latch stands 8 mm on it.
     bin.spans([-0.5, 1.7, -0.25], [0.5, 2.08, 0.348]);
     assert.ok(Math.abs(bin.weigh().mass - 9) <= 1e-9);
@@ -30,10 +30,10 @@ test("lifts the door of an overhead bin with the latch on it", (): void =>
   }));
 
 test("holds the shut door of an overhead bin until its latch is pressed", () =>
-  assertPartPlay.catchAtRest(OverheadBin.part(), "doorHinge", 45, "latch", 0.005));
+  assertPartPlay.catchAtRest(AutoMovieArchetypeOverheadBin.part(), "doorHinge", 45, "latch", 0.005));
 
 test("honours custom sizes, mass, build release and drawing overrides on an overhead bin", (): void => {
-  const custom = OverheadBin.part({
+  const custom = AutoMovieArchetypeOverheadBin.part({
     width: 1.2,
     height: 0.42,
     depth: 0.56,
@@ -58,4 +58,4 @@ test("honours custom sizes, mass, build release and drawing overrides on an over
 });
 
 test("refuses an overhead bin no deeper than its walls", (): void =>
-  refusePart(OverheadBin.part({ depth: 0.02 }), /positive/));
+  refusePart(AutoMovieArchetypeOverheadBin.part({ depth: 0.02 }), /positive/));

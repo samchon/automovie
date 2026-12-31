@@ -1,8 +1,7 @@
-import type { AutoMovieGeometryFrameRuleOperations as Rule } from "@automovie/geometry";
+import type { AutoMovieGeometryFrameRuleOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
-  IAutoMovieResolvedPose,
   IAutoMovieRigMass,
 } from "@automovie/interface";
 
@@ -17,57 +16,20 @@ import { sameContent } from "../frame-reading/sameContent";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { takeStaged } from "../staged-answers/takeStaged";
 import { weighLinks } from "../tree-sweep/weighLinks";
+import type { IGroundReuse } from "./IGroundReuse";
 import type { IMeasuringGround } from "./IMeasuringGround";
 import type { IMeasuringScene } from "./IMeasuringScene";
 import type { StatementAsk } from "./StatementAsk";
 import { askStatement } from "./askStatement";
-import { prepareSolidOwners } from "./bodyOfSolid";
+import { prepareSolidOwners } from "./prepareSolidOwners";
 import { framesOfAsk } from "./framesOfAsk";
-import { prepareRelations } from "./holdingRelations";
+import { prepareRelations } from "./prepareRelations";
 import { innerFrames } from "./innerFrames";
 import { prepareSolidReader } from "./prepareSolidReader";
 import { prepareSweepPlan } from "./prepareSweepPlan";
 import { statementPairs } from "./statementPairs";
 import { sweepBodies } from "./sweepBodies";
 import { tellMeasured } from "./tellMeasured";
-
-/** Owned by one immutable play or statement sweep. */
-export interface IGroundReuse {
-  staging: AutoMovieKinematicsStatementMeasuring.IProps["staging"] | undefined;
-  questions?: askStatement.IPlans;
-  relations?: ReturnType<typeof prepareRelations>;
-  clearance?: IMeasuringGround["clearance"];
-  measuredPairs?: {
-    readonly selection: IMeasuringScene.ISelection;
-    readonly bodies: NonNullable<IMeasuringGround["sweepPlan"]>["bodies"];
-  };
-  sweeps?: Map<IAutoMovieResolvedPose, {
-    readonly frames: readonly IAutoMovieResolvedFrame[];
-    readonly swept: ReturnType<typeof sweepBodies>;
-  }>;
-  projectedFrames: readonly IAutoMovieResolvedFrameDerived[] | undefined;
-  bodiesWithLines: IFrameScene["bodies"] | undefined;
-  massesByBody: Map<number, ReturnType<typeof weighLinks>>;
-  keptCache: {
-    readonly propsKept: AutoMovieKinematicsStatementMeasuring.IProps["kept"];
-    readonly frames: readonly IAutoMovieResolvedFrame[];
-    readonly needed: KeptFrames | null;
-    readonly kept: Map<number, IMeasuringScene>;
-    readonly heldStays: readonly AutoMovieKinematicsFrameReading.IKept[];
-    readonly heldFindings: readonly StagedFinding[];
-    readonly sweepBodies: readonly (IMeasuringGround.ISweepBody | undefined)[];
-  } | undefined;
-}
-
-export function createGroundReuse(): IGroundReuse {
-  return {
-    staging: undefined,
-    projectedFrames: undefined,
-    bodiesWithLines: undefined,
-    massesByBody: new Map(),
-    keptCache: undefined,
-  };
-}
 
 function sameFrameList(
   a: readonly IAutoMovieResolvedFrame[],
@@ -136,7 +98,6 @@ export function prepareGround(
     reuse.sweeps = undefined;
     reuse.projectedFrames = undefined;
     reuse.bodiesWithLines = undefined;
-    reuse.massesByBody.clear();
     reuse.keptCache = undefined;
   }
   if (reuse && reuse.questions?.seconds !== seconds) {
@@ -268,11 +229,7 @@ export function prepareGround(
       for (const frame of demanded.get(at)!)
         for (const body of massGroup(relations, frame.bodies)) {
           if (precomputedMasses.has(body)) continue;
-          let weighed = reuse?.massesByBody.get(body);
-          if (weighed === undefined) {
-            weighed = weighLinks(staging.bodies[body]!.rig);
-            reuse?.massesByBody.set(body, weighed);
-          }
+          const weighed = (reuse?.weigh ?? weighLinks)(staging.bodies[body]!.rig);
           precomputedMasses.set(body, weighed.masses);
           findings.push(...weighed.findings);
         }
@@ -379,7 +336,7 @@ export function prepareGround(
       stays.some((one) => sameContent(one.frame, frame))
     )
       continue;
-    const placed: Rule.IFramePlace | null = takeStaged(
+    const placed: AutoMovieGeometryFrameRuleOperations.IFramePlace | null = takeStaged(
       placeFrame(there.placing, frame.of[0]!),
       findings,
     );
@@ -412,7 +369,10 @@ export function prepareGround(
       clearance = {
         solids,
         owner: prepareSolidOwners(solids),
-        reader: () => reader ??= prepareSolidReader(solids),
+        reader: () => {
+          reader ??= prepareSolidReader(solids);
+          return reader;
+        },
       };
     }
     if (reuse) reuse.clearance = clearance;

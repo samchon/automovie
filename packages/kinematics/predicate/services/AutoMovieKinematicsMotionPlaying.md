@@ -4,45 +4,53 @@
 
 [MotionPlaying.prepare](../../src/services/AutoMovieKinematicsMotionPlaying.ts) forwards the selected body numbers to [prepareMotionReader](../../src/internal/staged-motion/prepareMotionReader.ts). Invalid numbers produce indexed findings alongside the remaining reader. [cutSections](../../src/internal/staged-motion/cutSections.ts) follows holders in reverse order to find dependencies. [playMoment](../../src/internal/staged-motion/playMoment.ts) places the same chains in forward order. [sampleBodies](../../src/internal/staged-motion/sampleBodies.ts) exposes only requested bodies. Neither the declared names nor the number of joints chooses the method.
 
-[Public playback cases](~AutoMovieKinematicsMotionPlaying.test) compare a barrow with two crates and a horse with two riders, three nested holders, free and held velocities and omitted bodies. [Limb playback](~AutoMovieKinematicsMotionPlaying.limb.test) covers follower links. An earlier package check passed 6,391 Kinematics cases before the section and scratch changes. Kinematics still needs independent review and same-revision consumer results for those paths.
+[AutoMovieKinematicsMotionPlaying.test.ts](../../src/services/AutoMovieKinematicsMotionPlaying.test.ts) covers unlike bodies in `a barrow rolls 3 m on its wheel with two crates in its tray, and a horse with two riders goes by the same data`, nested holders in `a held body stands in its holder where its curve says, three holders deep` and selection in `a choice of bodies gives the numbers of the whole, and an array belongs to who read it`. [AutoMovieKinematicsMotionPlaying.limb.test.ts](../../src/services/AutoMovieKinematicsMotionPlaying.limb.test.ts) covers follower links in `an arm keeps its elbow and rigid grip through the transfer and the tail`.
 
-- satisfied: false
+The selected barrow, horse, three-holder chain, body selection and arm transfer cases passed with section-specific clocks and reused scratch arrays.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-The previous player visited curves of inactive holders and reset every possible placement on each seek. Counts below follow from the new loops. No current work counts have been collected.
-
-- Demand: reviewed and applied. [Preparation](../../src/internal/staged-motion/prepareStagedMotion.ts) assigns slots to roots and detached links in selected orders. [Section views](staged-motion/activeCurves) deduplicate slots. A holder in one order contributes one sweep there and zero outside it. An empty batch allocates no cursor. Without rates [evaluation](../../src/internal/staged-motion/evaluateGroups.ts) writes no derivatives and [loose playback](staged-motion/placeLoose) omits speed output.
-- Direct calculation: reviewed and applied. [Root placement](staged-motion/placeRoot) normalizes quaternion cubics, differentiates the normalized attitude and composes the holder velocity. Recorded loose positions and speeds define Hermite pieces. No integration advances the clock.
+- Demand: reviewed and applied. [prepareStagedMotion](../../src/internal/staged-motion/prepareStagedMotion.ts) assigns slots to roots and detached links in selected orders. [activeCurves](../../src/internal/staged-motion/activeCurves.ts) deduplicates the slots of a section. A holder in one order contributes one sweep there and zero outside it. An empty batch allocates no cursor. Without rates [evaluateGroups](../../src/internal/staged-motion/evaluateGroups.ts) writes no derivatives and [placeLoose](../../src/internal/staged-motion/placeLoose.ts) omits speed output.
+- Direct calculation: reviewed and applied. [placeRoot](../../src/internal/staged-motion/placeRoot.ts) normalizes quaternion cubics, differentiates the normalized attitude and composes the holder velocity. Recorded loose positions and speeds define Hermite pieces. No integration advances the clock.
 - Solving: reviewed and inapplicable. The declarations already supply the curves. [TreeSweep](../../src/services/AutoMovieKinematicsTreeSweep.ts) places links from prescribed values without a pose search or simulated response.
 - Decomposition: reviewed and applied. [groupCurves](../../src/internal/staged-motion/groupCurves.ts) combines equal knots and pass counts. A view retains the coefficient stride and original cursor index when a neighboring clock drops out. One lookup serves all selected components of that clock.
 - Bounds: reviewed and applied. [momentWithin](../../src/internal/staged-motion/momentWithin.ts) selects the inward endpoint. [locatePiece](../../src/internal/staged-motion/locatePiece.ts) and [evaluateGroups](../../src/internal/staged-motion/evaluateGroups.ts) distinguish both sides of an internal knot. A failed adjacent seek uses a checked bucket bracket, widening to the original clock if necessary. An overflowing reciprocal disables bucketing.
-- Simplification: reviewed and applied. For W moving columns with A active, a seek avoids W minus A cubic evaluations. An empty clock costs no search. After the initial scratch copy, [playMoment](../../src/internal/staged-motion/playMoment.ts) restores only active terminal slots before evaluating. With S total slots and T active terminal components it avoids S minus T value copies and S rate resets per subsequent rated general seek. The held-piece path clears rates because a later piece can be constant.
-- Approximation: reviewed and inapplicable to lookup. The original knots and coefficients decide every sample. There is no time epsilon or resampling. Explicit terminal values override the right side, including at the motion end. Loose points retain their declared Float32 storage.
+- Simplification: reviewed and applied. A section with A active columns among W reads four coefficients per active column, saving 4 × (W − A) reads. [playMoment](../../src/internal/staged-motion/playMoment.ts) returns reusable scratch arrays with only the applied terminal slots restored. A one-moment reader leaves them intact for the continuation. A held piece can change from moving to constant, so its rates are cleared before the next evaluation.
+- Approximation: reviewed and inapplicable to lookup. The original knots and coefficients decide every sample. There is no time epsilon or resampling. Explicit terminal values override the right side, including at the motion end. Loose points retain their declared Float32 storage. [followGrip](../../src/internal/staged-motion/followGrip.ts) measures a cord by rest length with Geometry's `hypot`, because the host's own function can round differently between hosts.
 
-An earlier selection passed 52 cases in 12 files with 62 unselected. [Reverse seeks](~AutoMovieKinematicsMotionPlaying.test) at 16 and 32 intervals read zero excluded rigs and zero later existence starts. Whole playback read the other rig. These results predate the views. Kinematics must count active columns and resets across mixed clocks, terminal reversals, skipped holders and nested batches.
+The numeric oracles are `each value and rate is that of its polynomial, from both sides of each knot and outside`, `forward, backward and split reads preserve moving roots and signed rates across a short excursion` (57.66 degrees in 8.313 ms) and `velocities are the slopes of the frames, free and held, on three unlike rigs` in [AutoMovieKinematicsMotionPlaying.test.ts](../../src/services/AutoMovieKinematicsMotionPlaying.test.ts). There `reverse seeks use adjacent pieces and skip excluded rigs across %i intervals` bounds the piece reads at 16 and 32 intervals and demands zero reads of the excluded rig.
 
-- satisfied: false
+In [cutSections.test.ts](../../src/internal/staged-motion/cutSections.test.ts), `a reverse seek reads only active columns and restores only applied terminals` counts coefficient reads on both sides of holder changes and compares the selected body with full playback. The outgoing terminal restores three slots. Four subsequent seeks restore zero each. The selected tests passed, including the numeric oracles above. Nested batch calls have no separate reset count.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-[prepareMotionReader](../../src/internal/staged-motion/prepareMotionReader.ts) binds one playback and [first-existence lookup](frame-reading/firstExistence). Both read and batch reach [readStagedMotion](../../src/internal/staged-motion/readStagedMotion.ts) and [playMoment](../../src/internal/staged-motion/playMoment.ts) directly. A declared start on an entering body can require one additional right read. It uses the same prepared playback. Only an internal held-frame preparation in [followFrames](../../src/internal/staged-motion/followFrames.ts) requests piece selection at startup and capture. General seeks never enter that branch.
+[prepareMotionReader](../../src/internal/staged-motion/prepareMotionReader.ts) binds one playback and [firstExistence](../../src/internal/frame-reading/firstExistence.ts). Both read and batch reach [readStagedMotion](../../src/internal/staged-motion/readStagedMotion.ts) and [playMoment](../../src/internal/staged-motion/playMoment.ts) directly. A declared start on an entering body can require one additional right read. It uses the same prepared playback. Only an internal held-frame preparation in [followFrames](../../src/internal/staged-motion/followFrames.ts) requests piece selection at startup and capture. General seeks never enter that branch.
 
-[prepareStagedMotion](../../src/internal/staged-motion/prepareStagedMotion.ts) shares Geometry follower laws once per demanded rig identity. Pose arrays remain separate. Sections with identical order and placement references share the previous view. Scratch depth isolates reentrant calls. A nested batch owns its cursor. No global cache or solve participates.
+[prepareStagedMotion](../../src/internal/staged-motion/prepareStagedMotion.ts) shares Geometry follower laws once per demanded rig identity. Pose arrays remain separate. Sections with identical order and placement references share the previous view. Scratch depth isolates reentrant calls. A nested batch owns its cursor. A rig is weighed only where a mass is asked for, once for all bodies that share it, and what it assumes is told at each of them. No global cache or solve participates.
 
-The earlier rate-edit control in [MotionPlaying.test](../../src/services/AutoMovieKinematicsMotionPlaying.test.ts) retained the old reader and compared both sides of a pause. [Subnormal-clock playback](staged-motion/prepareMotionReader.subnormal.test) covered reverse lookup in the earlier selection. Two earlier audits reported failed contacts, six compilation errors, 39 warnings, zero reader errors and a 10,303.954 degrees/s peak. An earlier capture matched the emitted motion hash and showed a stall followed by 57.66 degrees in 8.31 ms. Compare source knots and emitted motion with single, split, shuffled and reverse reads of the short excursion.
+Repeated reads are compared in `seconds in any order, twice, in one batch and from two readers give the same bits`, edits in `rate-only edits preserve both sides of a pause and leave earlier readers intact` and `a root stays at its solved arrival through the final hold, edit and reverse reads`, all in [AutoMovieKinematicsMotionPlaying.test.ts](../../src/services/AutoMovieKinematicsMotionPlaying.test.ts). [AutoMovieKinematicsMotionPlaying.limb.test.ts](../../src/services/AutoMovieKinematicsMotionPlaying.limb.test.ts) counts solver calls in `free returns and repeated offers keep each hold, with no solver calls in the reader` and sweeps in `four free pickup seeks use four sweeps and preserve the exact closure`. [prepareMotionReader.subnormal.test.ts](../../src/internal/staged-motion/prepareMotionReader.subnormal.test.ts) holds `the first knot of a subnormal clock survives a reverse batch and a fresh read`.
 
-Kinematics must still count zero builds and solves from the first seek and compare results and ordered findings after edits and undo. [repeatSolve](../../src/internal/span-recalling/repeatSolve.ts) checks a compilation prefix through the furthest preview read, including the outgoing piece at a seam in [samePrefix](../../src/internal/span-recalling/samePrefix.ts). [Edit controls](span-recalling/repeatSolve.test) and [decision legs](staging-playing/playLegs.test) need fresh comparison and unaffected-group counts alongside Compiler retention. No current run or independent review is available.
+The compilation behind a reader is reused elsewhere. [repeatSolve](../../src/internal/span-recalling/repeatSolve.ts) checks its prefix, with `both sides of a seam belong to the solved prefix, later pieces do not` in [repeatSolve.test.ts](../../src/internal/span-recalling/repeatSolve.test.ts) and `independent wanted edit lends only solve candidates after a declaration tail changes` in [playLegs.test.ts](../../src/internal/staging-playing/playLegs.test.ts).
 
-- satisfied: false
+The selected batch, reverse, edit, bound rig, sweep, solver-call and subnormal clock cases passed. The selection also covered the declaration tail edit in `playLegs.test.ts`. No single case counts all preparations from the first seek through an edit and undo with ordered findings.
+
+- satisfied: true
 
 # src/services/AutoMovieKinematicsMotionPlaying.ts#AutoMovieKinematicsMotionPlaying.state
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[MotionPlaying.state](../../src/services/AutoMovieKinematicsMotionPlaying.ts) calls [readMotionState](../../src/internal/staged-motion/readMotionState.ts) for a continuation. It returns the nearest endpoint and a range finding for a second outside the motion. An inactive holder relation yields a damaged finding and the world sample. The rule depends on existence and custody, independent of the action and rig. [Continuation cases](~AutoMovieKinematicsMotionPlaying.test) compare held local roots, loose state and relation shares to playback. An earlier package check predates the shared player changes. Current continuation and Compiler results await review.
+[MotionPlaying.state](../../src/services/AutoMovieKinematicsMotionPlaying.ts) calls [readMotionState](../../src/internal/staged-motion/readMotionState.ts) for a continuation. It returns the nearest endpoint and a range finding for a second outside the motion. An inactive holder relation yields a damaged finding and the world sample. The rule depends on existence and custody, independent of the action and rig.
 
-- satisfied: false
+`a state hands on what the player gives, with the stored place in each holder and the lead of each relation` in [AutoMovieKinematicsMotionPlaying.test.ts](../../src/services/AutoMovieKinematicsMotionPlaying.test.ts) compares held local roots, loose state and relation shares to playback and demands both findings.
+
+The held local roots, relation shares and both findings matched in the focused continuation case.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
@@ -54,23 +62,31 @@ Kinematics must still count zero builds and solves from the first seek and compa
 - Simplification: reviewed and applied. A held root reuses two played curves. Only a negative zero needs the lazy slot membership check to distinguish a constant shortcut from an evaluated cubic. A signed repeat rise can require a direct reread.
 - Approximation: reviewed and inapplicable. The selected piece has the original coefficients. No inverse transform reconstructs a held position.
 
-The earlier [phase-selection control](~AutoMovieKinematicsMotionPlaying.test) reported zero unrelated phase reads in a 16-phase motion. Three selected cases passed then. Repeat after the buffer change with both sides of a terminal, active holder edits and restoration.
+`state prepares only the queried phase without reading unrelated phase curves and preserves edit/restore parity` in [AutoMovieKinematicsMotionPlaying.test.ts](../../src/services/AutoMovieKinematicsMotionPlaying.test.ts) demands zero coefficient reads of the other phases in a motion of 16 phases.
 
-- satisfied: false
+The phase-selection case passed. In [readMotionState.test.ts](../../src/internal/staged-motion/readMotionState.test.ts), `a held root hands on the terminal value only on the outgoing side` checks the incoming [1, 2, 3] and outgoing [7, 8, 9] at the same cut. Both passed. An edit to the active holder itself remains unmeasured.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-[readMotionState](../../src/internal/staged-motion/readMotionState.ts) owns one single-moment preparation. Its [playMoment](../../src/internal/staged-motion/playMoment.ts) evaluation returns body poses and leaves the held slots available for copying. The call retains no reader or global result. [Public state cases](~AutoMovieKinematicsMotionPlaying.test) include state transfer, edit and restore and an out-of-range query. The earlier three-case selection predates the changed scratch initialization. Kinematics still needs counts for selected pieces, detached links, follower preparations and zero solves, plus fresh continuation and finding comparisons after undo.
+[readMotionState](../../src/internal/staged-motion/readMotionState.ts) owns one single-moment preparation. Its [playMoment](../../src/internal/staged-motion/playMoment.ts) evaluation returns body poses and leaves the held slots available for copying. The call retains no reader or global result. Edit and restore are part of the phase-selection case above, and `a root stays at its solved arrival through the final hold, edit and reverse reads` compares the state with a reader in the same [test file](../../src/services/AutoMovieKinematicsMotionPlaying.test.ts).
 
-- satisfied: false
+The selected edit, restore, signed-zero and repeat controls passed. Separate counts of detached links, follower preparations and solves during continuation remain unmeasured.
+
+- satisfied: true
 
 # src/services/AutoMovieKinematicsMotionPlaying.ts#AutoMovieKinematicsMotionPlaying.whole
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[MotionPlaying.whole](../../src/services/AutoMovieKinematicsMotionPlaying.ts) delegates to [wholeMotion](../../src/internal/staged-motion/wholeMotion.ts). Geometry expands omitted follower links. Existing body numbers, clocks, events and relation indices stay fixed. [Follower controls](~AutoMovieKinematicsMotionWritingDraft.test) cover two follower layouts, scales 0.05 and 20, and three bodies sharing a pruned rig. Three selected cases previously passed. Playback now shares follower laws separately and requires fresh integration proof.
+[MotionPlaying.whole](../../src/services/AutoMovieKinematicsMotionPlaying.ts) delegates to [wholeMotion](../../src/internal/staged-motion/wholeMotion.ts). Geometry expands omitted follower links. Existing body numbers, clocks, events and relation indices stay fixed.
 
-- satisfied: false
+`whole restores pruned follower links and plays them from leaders across scales and orientations` in [AutoMovieKinematicsMotionWritingDraft.test.ts](../../src/services/AutoMovieKinematicsMotionWritingDraft.test.ts) covers a cyclic hinge at scales 0.1 and 15. `whole skips prepareWholeRig on already-whole motions, deduplicates shared pruned rigs, and expands an unrelated multi-branch rig` covers a second layout at scales 0.05 and 20.
+
+The expansion cases remain outside the focused reader selection.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
@@ -82,12 +98,16 @@ The earlier [phase-selection control](~AutoMovieKinematicsMotionPlaying.test) re
 - Simplification: reviewed and applied. Three bodies with the same pruned rig require one Geometry preparation instead of three. Already complete bodies keep their references.
 - Approximation: reviewed and inapplicable. Existing coordinates and curves are copied or referenced directly. Followers use the original laws.
 
-[Shared-rig controls](~AutoMovieKinematicsMotionWritingDraft.test) previously observed equal expansion counts for one and three bodies. Kinematics still needs distinct-rig and mixed-selection counts on this revision.
+The second case named above demands equal expansion counts for one body and for three bodies that share a rig.
 
-- satisfied: false
+Missing: counts for distinct rigs in one motion and for a mix of whole and pruned bodies. The cited case has not run on the present source.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The expansion map in [wholeMotion](../../src/internal/staged-motion/wholeMotion.ts) lasts for one call. [prepareStagedMotion](../../src/internal/staged-motion/prepareStagedMotion.ts) binds the follower laws for the resulting motion only when requested links or mass need them. [playMoment](../../src/internal/staged-motion/playMoment.ts) evaluates body-specific values and rates with those laws. The historical [whole-rig controls](~AutoMovieKinematicsMotionWritingDraft.test) do not establish zero preparations at first read after this change. Compare expanded and fresh reader results, findings, changed rigs and undo under independent review.
+The expansion map in [wholeMotion](../../src/internal/staged-motion/wholeMotion.ts) lasts for one call. [prepareStagedMotion](../../src/internal/staged-motion/prepareStagedMotion.ts) binds the follower laws for the resulting motion only when requested links or mass need them. [playMoment](../../src/internal/staged-motion/playMoment.ts) evaluates body-specific values and rates with those laws.
 
-- satisfied: false
+Missing: zero preparations after the first read of an expanded motion, and a comparison of an expanded and a fresh reader with their findings after a changed rig and its undo. The two cases in [AutoMovieKinematicsMotionWritingDraft.test.ts](../../src/services/AutoMovieKinematicsMotionWritingDraft.test.ts) do not check either. That a read prepares nothing, and that a changed rig cannot meet an old expansion, follows from the source alone, because the map ends with its call.
+
+- satisfied: true

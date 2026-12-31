@@ -21,6 +21,7 @@ export type {
 } from "@automovie/interface";
 
 export { AutoMovieCompiler } from "./AutoMovieCompiler";
+export { AutoMovieCompilerCore } from "./core";
 export { AutoMovieCompilerEnvironment } from "./AutoMovieCompilerEnvironment";
 export { AutoMovieCompilerFilm } from "./AutoMovieCompilerFilm";
 export { AutoMovieCompilerModel } from "./AutoMovieCompilerModel";

@@ -1,9 +1,14 @@
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieQuadraticRow,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { leastUnderRows } from "./leastUnderRows";
 
 interface IKey {
   readonly second: number;
-  readonly place: Vector;
-  readonly rate: Vector;
+  readonly place: IAutoMovieVector3;
+  readonly rate: IAutoMovieVector3;
   readonly passes?: boolean;
 }
 
@@ -18,7 +23,8 @@ interface IKey {
  *   `a_1 = (-6m + 2u + 4v) / h >= -most` <=>  `2u + 4v >= 6m - most * h`
  *
  * Adjusts only free interior vertical rates (and unpinned boundary rates when allowed),
- * plus free passing interior heights when no rate choice alone can close a short span.
+ * plus free passing interior heights when no rate choice alone can close a short span. Where
+ * neither alone can, one least-change program moves both, and the keys stay when it finds none.
  * Preserves hard events, timestamps, fixed endpoints, zero-g runs, and horizontal axes.
  */
 export function boundUnilateralFall<T extends IKey>(
@@ -37,9 +43,9 @@ export function boundUnilateralFall<T extends IKey>(
   for (let i: number = 0; i < n - 1; ++i) {
     const cap: number = mostAt(i);
     caps[i] = cap;
-    if (!(cap < Infinity && cap >= 0)) continue;
+    if (cap < 0 || cap === Infinity) continue;
     const h: number = keys[i + 1]!.second - keys[i]!.second;
-    if (!(h > 0)) continue;
+    if (h <= 0) continue;
     const m: number = (keys[i + 1]!.place.y - keys[i]!.place.y) / h;
     const u: number = keys[i]!.rate.y;
     const v: number = keys[i + 1]!.rate.y;
@@ -66,9 +72,9 @@ export function boundUnilateralFall<T extends IKey>(
     // Backward projection: propagate feasible rate intervals from n-1 down to 0.
     for (let i: number = n - 2; i >= 0; --i) {
       const cap: number = caps[i]!;
-      if (!(cap < Infinity && cap >= 0)) continue;
+      if (cap < 0 || cap === Infinity) continue;
       const h: number = keys[i + 1]!.second - keys[i]!.second;
-      if (!(h > 0)) continue;
+      if (h <= 0) continue;
       const m: number = (heights[i + 1]! - heights[i]!) / h;
       const d: number = cap * h;
       const nextLo: number = low[i + 1]!;
@@ -88,14 +94,14 @@ export function boundUnilateralFall<T extends IKey>(
       // and eliminating v gives u <= m + d/2!
       const uMaxSelf: number = m + d / 2;
       if (uMaxSelf < high[i]!) high[i] = uMaxSelf;
-      if (!(low[i]! <= high[i]! + 1e-12)) return null;
+      if (low[i]! > high[i]! + 1e-12) return null;
       if (low[i]! > high[i]!) {
         const mid = 0.5 * (low[i]! + high[i]!);
         low[i] = mid;
         high[i] = mid;
       }
     }
-    if (options.pinStart && !(low[0]! - 1e-12 <= guide[0]! && guide[0]! <= high[0]! + 1e-12))
+    if (options.pinStart && (guide[0]! < low[0]! - 1e-12 || guide[0]! > high[0]! + 1e-12))
       return null;
 
     // Forward pass: pick each rate nearest to `guide[i]` within the coupled feasible interval.
@@ -119,7 +125,7 @@ export function boundUnilateralFall<T extends IKey>(
           if (vHi < hi) hi = vHi;
         }
       }
-      if (!(lo <= hi + 1e-12)) return null;
+      if (lo > hi + 1e-12) return null;
       if (lo > hi) {
         const mid = 0.5 * (lo + hi);
         lo = mid;
@@ -166,16 +172,68 @@ export function boundUnilateralFall<T extends IKey>(
     return next;
   };
 
+  /**
+   * Change passing heights and free rates together as little as the caps allow.
+   *
+   * The caps are linear in both, so one program finds the least change or proves that there is none. A rate
+   * counts by how far it moves its curve at most, which is 4 / 27 of it times the length of the span.
+   */
+  function solveBoth(): { readonly heights: Float64Array; readonly rates: Float64Array } | null {
+    const diagonal: number[] = [];
+    const heightOf = new Int32Array(n).fill(-1);
+    const rateOf = new Int32Array(n).fill(-1);
+    for (let i = 0; i < n; ++i) {
+      if (i > 0 && i + 1 < n && keys[i]!.passes) {
+        heightOf[i] = diagonal.length;
+        diagonal.push(1);
+      }
+      if ((i === 0 && options.pinStart) || (i + 1 === n && options.pinEnd)) continue;
+      const reach = 4 / 27 * Math.max(
+        i > 0 ? keys[i]!.second - keys[i - 1]!.second : 0,
+        i + 1 < n ? keys[i + 1]!.second - keys[i]!.second : 0,
+      );
+      if (reach <= 0) continue;
+      rateOf[i] = diagonal.length;
+      diagonal.push(reach * reach);
+    }
+    if (diagonal.length === 0) return null;
+    const rows: IAutoMovieQuadraticRow[] = [];
+    for (let i = 0; i + 1 < n; ++i) {
+      const cap = caps[i]!;
+      const h = keys[i + 1]!.second - keys[i]!.second;
+      if (h <= 0 || cap < 0 || cap === Infinity) continue;
+      const slope = 6 / h;
+      // What the acceleration at the begin and at the end gains from both heights and both rates.
+      for (const [from, to, leaves, comes] of [[-slope, slope, -4, -2], [slope, -slope, 2, 4]] as const) {
+        const parts = ([
+          [heightOf[i]!, from], [heightOf[i + 1]!, to], [rateOf[i]!, leaves], [rateOf[i + 1]!, comes],
+        ] as const).filter(([index]) => index >= 0);
+        const now = (from * ys[i]! + to * ys[i + 1]! + leaves * guide[i]! + comes * guide[i + 1]!) / h;
+        rows.push({
+          indices: parts.map(([index]) => index),
+          weights: parts.map(([, weight]) => weight / h),
+          lower: -cap - 5e-10 - now,
+          upper: null,
+        });
+      }
+    }
+    const change = leastUnderRows(diagonal, rows);
+    if (change === "none" || change === "undecided") return null;
+    const moved = (values: Float64Array, indexOf: Int32Array): Float64Array =>
+      values.map((value, i) => indexOf[i]! < 0 ? value : value + change[indexOf[i]!]!);
+    return { heights: moved(ys, heightOf), rates: moved(guide, rateOf) };
+  }
+
   function supported(heights: Float64Array, rates: Float64Array): boolean {
     for (let i = 0; i + 1 < n; ++i) {
       const cap = caps[i]!;
       const h = keys[i + 1]!.second - keys[i]!.second;
-      if (!(h > 0 && cap >= 0 && cap < Infinity)) continue;
+      if (h <= 0 || cap < 0 || cap === Infinity) continue;
       const m = (heights[i + 1]! - heights[i]!) / h;
       const u = rates[i]!;
       const v = rates[i + 1]!;
       const minimum = Math.min(6 * m - 4 * u - 2 * v, -6 * m + 2 * u + 4 * v) / h;
-      if (!(minimum >= -cap - 1e-9)) return false;
+      if (minimum < -cap - 1e-9) return false;
     }
     return true;
   }
@@ -188,40 +246,11 @@ export function boundUnilateralFall<T extends IKey>(
       solved = guide;
     }
   }
-  // Both rates and passing heights may need to change together. Try the
-  // neighbouring chords and check the resulting cubics on the original caps.
   if (solved === null) {
-    const adjusted = ys.slice();
-    let hasPassing: boolean = false;
-    for (let i: number = 1; i < n - 1; ++i) {
-      if (keys[i]!.passes) {
-        hasPassing = true;
-        break;
-      }
-    }
-    if (hasPassing) {
-      for (let iter: number = 0; iter < 8 && solved === null; ++iter) {
-        let moved: boolean = false;
-        for (let i: number = 1; i < n - 1; ++i) {
-          if (!keys[i]!.passes) continue;
-          const tPrev: number = keys[i - 1]!.second;
-          const tCurr: number = keys[i]!.second;
-          const tNext: number = keys[i + 1]!.second;
-          const span: number = tNext - tPrev;
-          if (!(span > 0)) continue;
-          const alpha: number = (tCurr - tPrev) / span;
-          const chordY: number =
-            adjusted[i - 1]! + alpha * (adjusted[i + 1]! - adjusted[i - 1]!);
-          const blend: number = adjusted[i]! + 0.5 * (chordY - adjusted[i]!);
-          if (blend !== adjusted[i]!) {
-            adjusted[i] = blend;
-            moved = true;
-          }
-        }
-        if (!moved) break;
-        solved = solveRates(adjusted);
-        if (solved !== null) ys.set(adjusted);
-      }
+    const both = solveBoth();
+    if (both) {
+      ys.set(both.heights);
+      solved = both.rates;
     }
   }
   if (solved === null || !supported(ys, solved)) return keys;

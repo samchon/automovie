@@ -3,7 +3,7 @@ import type {
   IAutoMovieGarmentDeclaration,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
 import type { AutoMovieArchetypePattern } from "../../models/garment/AutoMovieArchetypePattern";
 import { garmentLimits } from "./garmentLimits";
 
@@ -18,7 +18,7 @@ export function declareBlocks(
   location: IAutoMovieCompilerLocation | undefined,
   blocks: readonly AutoMovieArchetypePattern.IBlock[],
 ): IAutoMovieGarmentDeclaration {
-  return G.draft(location, {
+  return AutoMovieArchetypeGarment.draft(location, {
     id: "blocks",
     name: "blocks",
     density: null,
@@ -60,8 +60,8 @@ export function declareBlocks(
         ],
       };
       return dart === undefined
-        ? G.panel(piece)
-        : G.dart({ piece, run: "waist", at: share(width, 0.5), intake: dart.intake, depth: dart.depth });
+        ? AutoMovieArchetypeGarment.panel(piece)
+        : AutoMovieArchetypeGarment.dart({ piece, run: "waist", at: share(width, 0.5), intake: dart.intake, depth: dart.depth });
     }),
     limits: blocks.flatMap((block) => [
       {

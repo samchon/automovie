@@ -332,7 +332,7 @@ describe("A ring of computations", (): void => {
             if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
             return Reflect.get(target, key, receiver);
           } });
-          assert.throws(() => refuseRing(request, names), (error) => error === request.refusal);
+          assert.throws(() => refuseRing(request, names), (error) => error === request.refusal && error instanceof Error);
           assert.equal(request.refusal?.value, [...least, least[0]].join(" -> "));
           peak = Math.max(peak, reads);
         }
@@ -354,6 +354,10 @@ describe("A ring of computations", (): void => {
       const result = run({}, (context) => ({ success: true, value: calls[name]!(context, "") }));
       assert.ok(!result.success);
       assert.deepEqual(result.errors.map((error) => [error.kind, error.value]), [["cycle", "a -> b -> c -> a"]]);
+        assert.equal(Object.getPrototypeOf(result.errors[0]!), Object.prototype);
+        assert.equal(result.errors[0]!.severity, "error");
+        assert.deepEqual(result.errors[0]!.segments, []);
+        assert.ok(!("stack" in result.errors[0]!));
       assert.equal(db.store.records.size, 0);
     }
     // The session goes on.
@@ -567,5 +571,148 @@ test("dynamic durability switching, warning-only invalidation, execute throws, a
     producer.close();
     consumer.close();
     shared.close();
+  }
+});
+
+interface ITrack {
+  readonly source: string;
+  readonly points: Float64Array;
+}
+
+function openTrack(opaque: boolean, capacity = Infinity) {
+  const db = createDatabase({ capacity });
+  const starts: (string | null)[] = [];
+  let builds = 0;
+  const track = db.register<{ id: string; edit: number }, ITrack, "missing">({
+    name: "track",
+    identity: ({ id }) => id,
+    opaque,
+    borrowable: opaque,
+    frozen: !opaque,
+    settled: true,
+    execute(context, { input }, before) {
+      starts.push(before?.source ?? null);
+      const source = context.member("sequence", input.id)?.field("name")?.value;
+      if (!source || source.startsWith("missing"))
+        return {
+          success: false, value: null,
+          errors: [{
+            domain: "compiler", severity: "error", producer: "track", kind: "missing",
+            path: "", segments: [], sources: [], iterations: [], value: source ?? null,
+            expected: "a track", reason: source ?? "absent", fix: "restore the track",
+          }],
+        };
+      if (before?.source === source) return { success: true, value: before };
+      ++builds;
+      return { success: true, value: { source, points: new Float64Array([Number(source)]) } };
+    },
+  });
+  return {
+    db, starts, builds: () => builds,
+    ask(source: string | null, edit: number, id = "s") {
+      assert.ok(db.submit("", source === null ? [] : [sequence(id, source)]).success);
+      return read(db, (context) => track(context, { input: { id, edit } }));
+    },
+  };
+}
+
+for (const opaque of [false, true])
+  for (const changeKey of [false, true])
+    test(`a corrected ${opaque ? "runtime" : "plain"} track can resume after failed ${changeKey ? "versions" : "revalidations"}`, () => {
+      const session = openTrack(opaque);
+      const { db, starts } = session;
+      try {
+        let edit = 0;
+        let coldBuilds = 0;
+        const ask = (source: string | null) => {
+          const key = changeKey ? ++edit : 0;
+          const result = session.ask(source, key);
+          const fresh = openTrack(opaque);
+          try {
+            assert.deepEqual(result, fresh.ask(source, key));
+            coldBuilds += fresh.builds();
+            assert.deepEqual(session.ask(source, key), result);
+          } finally {
+            fresh.db.close();
+          }
+          return result;
+        };
+        assert.ok(ask("7").success);
+        const first = [...db.store.records.values()][0]!;
+        const { points } = first.answer!.value as ITrack;
+        for (const source of [null, "missing A", "missing B"]) {
+          const failed = ask(source);
+          assert.ok(!failed.success);
+          assert.equal(failed.value, null);
+          assert.deepEqual(failed.errors.map(({ reason }) => reason), [source ?? "absent"]);
+          assert.ok(db.store.charges.has(points.buffer));
+        }
+        assert.ok(ask("7").success);
+        assert.equal(session.builds(), 1);
+        assert.ok(coldBuilds > session.builds());
+        const changed = ask("11");
+        assert.ok(changed.success);
+        assert.equal(changed.value.points[0], 11);
+        assert.equal(session.builds(), 2);
+        assert.deepEqual(starts, [null, "7", "7", "7", "7", "7"]);
+        if (!changeKey) assert.equal(db.store.charges.has(points.buffer), false);
+      } finally {
+        db.close();
+      }
+      assert.equal(db.store.charges.size, 0);
+    });
+
+test("when only the current failure fits, it stays warm and correction rebuilds", () => {
+  const source = "missing " + "x".repeat(1024);
+  const control = openTrack(true);
+  try {
+    const expected = control.ask(source, 0);
+    assert.ok(!expected.success);
+    const capacity = control.db.store.bytes;
+    const session = openTrack(true, capacity);
+    try {
+      assert.ok(session.ask("7", 0).success);
+      assert.deepEqual(session.ask(source, 0), expected);
+      assert.ok(session.db.store.bytes <= capacity);
+      assert.deepEqual(session.ask(source, 0), expected);
+      assert.deepEqual(session.starts, [null, "7"]);
+      assert.ok(session.ask("7", 0).success);
+      assert.equal(session.builds(), 2);
+    } finally {
+      session.db.close();
+    }
+  } finally {
+    control.db.close();
+  }
+});
+
+test("a failed edit can use a partial zero but cannot lend it to another identity", () => {
+  const db = createDatabase();
+  try {
+    const starts: (number | null | undefined)[] = [];
+    const partial = db.register<{ id: string; value: number | null }, number, "missing", number | null>({
+      name: "partial",
+      identity: ({ id }) => id,
+      execute(_context, { input }, before) {
+        starts.push(before);
+        return {
+          success: false, value: input.value,
+          errors: [{
+            domain: "compiler", severity: "error", producer: "partial", kind: "missing",
+            path: "", segments: [], sources: [], iterations: [], value: input.id,
+            expected: "a complete value", reason: "incomplete", fix: "complete the input",
+          }],
+        };
+      },
+    });
+    const ask = (id: string, value: number | null) =>
+      read(db, (context) => partial(context, { input: { id, value } }));
+    assert.equal(ask("one", 0).value, 0);
+    assert.equal(ask("one", null).value, null);
+    assert.equal(ask("two", 5).value, 5);
+    assert.equal(ask("one", 2).value, 2);
+    assert.deepEqual(starts, [undefined, 0, undefined, 0]);
+  } finally {
+    db.close();
   }
 });

@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigidTransform as R,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
   IAutoMovieHumanPolygonLook,
@@ -36,7 +36,7 @@ export function humanPolygonHair(
       y: tall.centre + tall.size * CAP.rise,
       z: deep.centre - deep.size * CAP.back,
     },
-    Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(CAP.tilt),
+    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(CAP.tilt),
   );
   if (bun === null) return [{ id: "hair", mesh: cap }];
   const radius: number = across.size * bun.radius;
@@ -47,7 +47,7 @@ export function humanPolygonHair(
       y: tall.centre + tall.size * bun.rise,
       z: deep.centre - deep.size * bun.back,
     },
-    Q.identity(),
+    AutoMovieGeometryQuaternion.identity(),
   ) }];
 }
 
@@ -68,8 +68,8 @@ function ball(
     for (let side: number = 0; side < SIDES; ++side) {
       const down: number = (band / BANDS) * Math.PI;
       const around: number = (side / SIDES) * 2 * Math.PI;
-      const wide: number = band === 0 || band === BANDS ? 0 : M.sin(down);
-      positions.push(-wide * M.cos(around), M.cos(down), wide * M.sin(around));
+      const wide: number = band === 0 || band === BANDS ? 0 : AutoMovieGeometryMath.sin(down);
+      positions.push(-wide * AutoMovieGeometryMath.cos(around), AutoMovieGeometryMath.cos(down), wide * AutoMovieGeometryMath.sin(around));
     }
   for (let band: number = 0; band < BANDS; ++band)
     for (let side: number = 0; side < SIDES; ++side) {
@@ -82,7 +82,7 @@ function ball(
       if (band > 0) indices.push(a, b, d);
       if (band + 1 < BANDS) indices.push(b, c, d);
     }
-  const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = R.preparePoint({
+  const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieGeometryRigidTransform.preparePoint({
     position, rotation,
   });
   return facetHumanPolygon(positions, indices, ({ x, y, z }) =>

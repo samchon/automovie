@@ -104,6 +104,55 @@ test("a selected body needs only the holders on its side of a cut", (): void => 
   }
 });
 
+test("a reverse seek reads only active columns and restores only applied terminals", () => {
+  const base = carryMotion(2);
+  const curves = base.curves.slice();
+  const place = base.bodies[3]!.placements[0]!.place;
+  curves[place] = {
+    ...curves[place]!, times: Float64Array.of(0, 3), coefficients: new Float64Array(12),
+    terminal: Float64Array.of(3, 4, 5),
+  };
+  const motion = { ...base, curves };
+  const full = prepareStagedMotion(motion, [true, true, true, true]);
+  const one = prepareStagedMotion(motion, [false, false, false, true]);
+  assert.ok(one.active);
+  let reads = 0, resets = 0;
+  const count = (array: Float64Array, visit: () => void) => new Proxy(array, {
+    get(target, key) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) visit();
+      const value = Reflect.get(target, key);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  const counted = {
+    ...one, still: count(one.still, () => ++resets),
+    active: one.active.map((view) => ({
+      ...view,
+      groups: view.groups.map((group) => ({
+        ...group, coefficients: count(group.coefficients, () => ++reads),
+      })),
+    })),
+  };
+  const cursor = new Int32Array(one.groups.length).fill(-1);
+  const costs: number[] = [];
+  for (const [second, side] of [[3, "right"], [3, "left"], [2, "left"], [1, "left"], [1, "right"]] as const) {
+    reads = resets = 0;
+    const played = playMoment(counted, second, side, true, cursor);
+    assert.deepEqual(played.bodies.get(3), playMoment(full, second, side, true).bodies.get(3));
+    const active = new Set<number>();
+    for (const [index, body] of motion.bodies.entries()) {
+      if (!played.bodies.has(index)) continue;
+      const root = body.placements[played.section.placements[index]!]!;
+      if (root.place !== place) active.add(root.place);
+      active.add(root.attitude);
+      for (const curve of body.coordinates) if (curve >= 0) active.add(curve);
+    }
+    assert.equal(reads, 4 * [...active].reduce((total, curve) => total + curves[curve]!.width, 0));
+    costs.push(resets);
+  }
+  assert.deepEqual(costs, [3, 0, 0, 0, 0]);
+});
+
 test("whoever reads one moment alone lays its section and its piece of each curve, with the same bits", (): void => {
   const motion: IAutoMovieStagedMotion = carryMotion(5);
   const every: readonly boolean[] = motion.bodies.map(() => true);

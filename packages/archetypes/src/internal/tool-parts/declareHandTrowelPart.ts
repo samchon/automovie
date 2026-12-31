@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -103,9 +103,9 @@ function scoopOf(
   depth: Measure,
   thickness: Measure,
 ): IObjectPart.IPiece["drawing"] {
-  return Sketch.loft<string>(
+  return AutoMovieArchetypeSketch.loft<string>(
     scoop.map(({ along, size }) => {
-      const row = (side: 1 | -1): Sketch.ISection["outline"] =>
+      const row = (side: 1 | -1): AutoMovieArchetypeSketch.ISection["outline"] =>
         trough.map(({ across, up }) => ({
           point: [
             scaled<string>(scaled<string>(across, size), width),
@@ -116,7 +116,7 @@ function scoopOf(
           ],
           corner: true,
         }));
-      return Sketch.section<string>(scaled<string>(difference<string>(along, 0.5), length), [
+      return AutoMovieArchetypeSketch.section<string>(scaled<string>(difference<string>(along, 0.5), length), [
         ...[...row(-1)].reverse(),
         ...row(1),
       ]);

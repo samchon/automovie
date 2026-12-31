@@ -8,6 +8,7 @@ import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type { IModelMeasure } from "./IModelMeasure";
 import { combineModelUnits } from "./combineModelUnits";
 import { modelFunction } from "./modelFunction";
+import { operandError } from "./operandError";
 import { orderedMeasure } from "./orderedMeasure";
 import { raiseModelUnit } from "./raiseModelUnit";
 
@@ -22,10 +23,14 @@ export function modelArithmetic(
   ) => IModelMeasure,
   path: readonly (string | number)[] = [],
   measures?: Map<object, IModelMeasure>,
+  expectedUnit?: string,
 ): IModelMeasure {
   const needsPath: boolean = read.length >= 2;
   const stack: (string | number)[] | null = needsPath ? [...path] : null;
-  return evalNode(input);
+  const result = evalNode(input);
+  // Cache the ordinary quotient. Only the receiving field decides whether
+  // its literal is a scalar or a measurement in the other operand's unit.
+  return expectedUnit === "" ? ratio(input, result) : result;
 
   function evalNode(node: Operand): IModelMeasure {
     if (typeof node === "number") return { value: node };
@@ -55,7 +60,7 @@ export function modelArithmetic(
         const values: IModelMeasure[] = node.values === node.by && !stack
           ? by
           : node.values.map((value, i) => at(value, "values", i));
-        return orderedMeasure(by, values, at(node.index, "index"));
+        return orderedMeasure(by, values, ratio(node.index, at(node.index, "index")));
       }
       let operand: IModelMeasure;
       if (stack) {
@@ -66,6 +71,22 @@ export function modelArithmetic(
           stack.pop();
         }
       } else operand = evalNode(node.of);
+      switch (node.function) {
+        case "floor":
+        case "exp":
+        case "ln":
+        case "atan":
+        case "asin":
+        case "acos":
+          operand = ratio(node.of, operand);
+          break;
+        case "sqrt":
+        case "cbrt":
+        case "sin":
+        case "cos":
+        case "tan":
+          break;
+      }
       const result: IModelMeasure = modelFunction(node.function, operand);
       if (Math.abs(result.value) === Infinity)
         throw new RangeError("Dimension arithmetic overflowed");
@@ -95,6 +116,11 @@ export function modelArithmetic(
     let error: number = 0;
     const ea: number = operandError(a);
     const eb: number = operandError(b);
+    if (node.operator === ">" || node.operator === "+" || node.operator === "-" ||
+        node.operator === "min" || node.operator === "max") {
+      if (a.unit === "") b = ratio(node.right, b);
+      else if (b.unit === "") a = ratio(node.left, a);
+    }
     switch (node.operator) {
       case ">":
         if (a.unit !== undefined && b.unit !== undefined && a.unit !== b.unit)
@@ -133,6 +159,7 @@ export function modelArithmetic(
         break;
       }
       case "^": {
+        b = ratio(node.right, b);
         if (b.unit)
           throw new RangeError(`An exponent is a plain number, not ${b.unit}`);
         let base: number = a.value;
@@ -173,18 +200,20 @@ export function modelArithmetic(
   }
 }
 
-/** Rounding error of an operand entering an arithmetic operation. */
-function operandError(m: IModelMeasure): number {
-  if (m.error !== undefined && m.error > 0) return m.error;
-  return Number.isSafeInteger(m.value) ? 0 : HALF_EPS * Math.abs(m.value);
-}
-
 const EMPTY_PATH: readonly (string | number)[] = [];
 type Operand = IAutoMovieCompilerQueryContext.IData<
   IAutoMovieModelDeclaration.IExpression<string>
 >;
 
 type Quantity = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IQuantity>;
+
+/** In a ratio, a literal names the same unit as the measured operand. */
+function ratio(node: Operand, measure: IModelMeasure): IModelMeasure {
+  if (measure.unit && typeof node !== "number" && "operator" in node &&
+      node.operator === "/" && (typeof node.left === "number" || typeof node.right === "number"))
+    return { ...measure, unit: "" };
+  return measure;
+}
 
 /**
  * Unit of a measure times a literal. A literal beside a plain ratio may be a

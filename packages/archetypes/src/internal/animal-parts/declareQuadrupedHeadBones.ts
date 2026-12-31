@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { turnedForm } from "../detail-forms/turnedForm";
 import type { IBoneTree } from "../part-templates/IBoneTree";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -77,10 +77,10 @@ export function declareQuadrupedHeadBones(
     size: number,
     side: 1 | -1,
   ): Pick<IBoneTree.IBone, "at" | "solids"> => ({
-    at: [0, M.times(share, head.length), M.times(side, M.times(M.less(1, size), head.radius))],
+    at: [0, MEASURE.times(share, head.length), MEASURE.times(side, MEASURE.times(MEASURE.less(1, size), head.radius))],
     solids: {
       bar: {
-        shape: domedRod(M.times(M.less(1, share), head.length), M.times(size, head.radius)),
+        shape: domedRod(MEASURE.times(MEASURE.less(1, share), head.length), MEASURE.times(size, head.radius)),
         ...inner,
       },
     },
@@ -121,12 +121,12 @@ export function declareQuadrupedHeadBones(
       bone,
       {
         parent: "head",
-        basis: { turn: { turns: [{ axis: "x", degrees: M.times(-1, head.lean) }] } },
-        at: [M.times(side, x), y, z],
+        basis: { turn: { turns: [{ axis: "x", degrees: MEASURE.times(-1, head.lean) }] } },
+        at: [MEASURE.times(side, x), y, z],
         turn: {
           turns: [
             { axis: "x", degrees: lean },
-            { axis: "z", degrees: M.times(-side, splay) },
+            { axis: "z", degrees: MEASURE.times(-side, splay) },
           ],
         },
         axes: limits,
@@ -138,14 +138,14 @@ export function declareQuadrupedHeadBones(
   return {
     neck: {
       parent: "trunk",
-      at: [0, figure.neckRoot, M.times(0.5, barrel.trunk)],
+      at: [0, figure.neckRoot, MEASURE.times(0.5, barrel.trunk)],
       turn: { turns: [{ axis: "x", degrees: neck.lean }] },
       axes: axes("neck", "neck", neck.lean, 0),
       solids: { bar: { shape: domedRod(neck.length, neck.radius), ...flesh, drawing: NECK_DRESS } },
-      ports: { leadMount: { at: [0, M.times(0.5, neck.length), 0] } },
+      ports: { leadMount: { at: [0, MEASURE.times(0.5, neck.length), 0] } },
       sites: {
         aimNeck: {
-          at: [0, M.times(aims.aimNeck, neck.length), 0],
+          at: [0, MEASURE.times(aims.aimNeck, neck.length), 0],
           holds: {},
           surface: { type: "point" },
         },
@@ -154,7 +154,7 @@ export function declareQuadrupedHeadBones(
     head: {
       parent: "neck",
       at: [0, neck.length, 0],
-      turn: { turns: [{ axis: "x", degrees: M.less(head.lean, neck.lean) }] },
+      turn: { turns: [{ axis: "x", degrees: MEASURE.less(head.lean, neck.lean) }] },
       axes: axes("head", "head", head.lean, neck.lean),
       solids: {
         bar: { shape: domedRod(head.length, head.radius), ...flesh, drawing: HEAD_DRESS },
@@ -164,14 +164,14 @@ export function declareQuadrupedHeadBones(
               (["left", "right"] as const).map((side) => {
                 // On the nose cap, out to the side and a little back from its tip.
                 const sign = side === "left" ? 1 : -1;
-                const inset = M.times(M.less(1, nostrils.radius), head.radius);
+                const inset = MEASURE.times(MEASURE.less(1, nostrils.radius), head.radius);
                 return [
                   `${side}Nostril`,
                   {
-                    shape: { type: "sphere", radius: M.times(nostrils.radius, head.radius) },
+                    shape: { type: "sphere", radius: MEASURE.times(nostrils.radius, head.radius) },
                     at: [0, head.length, 0],
-                    turn: { turns: [{ axis: "z", degrees: M.times(sign, M.arctangent(M.less(1, nostrils.back))) }] },
-                    origin: [M.times(-sign, inset), 0, 0],
+                    turn: { turns: [{ axis: "z", degrees: MEASURE.times(sign, MEASURE.arctangent(MEASURE.less(1, nostrils.back))) }] },
+                    origin: [MEASURE.times(-sign, inset), 0, 0],
                     ...inner,
                   } as const,
                 ];
@@ -181,7 +181,7 @@ export function declareQuadrupedHeadBones(
       ports: { headgearMount: {} },
       sites: {
         poll: {
-          at: [0, 0, M.times(-1, head.radius)],
+          at: [0, 0, MEASURE.times(-1, head.radius)],
           turn: PART_FRAMES.Y_TO_NEG_Z,
           holds: {},
           surface: { type: "point" },
@@ -189,12 +189,12 @@ export function declareQuadrupedHeadBones(
         // A fitted halter's seat is laid on it, `+Y` along the head.
         headgear: { holds: {}, surface: { type: "point" } },
         muzzle: {
-          at: [0, M.plus(head.length, head.radius), 0],
+          at: [0, MEASURE.plus(head.length, head.radius), 0],
           holds: {},
           surface: { type: "point" },
         },
         aimHead: {
-          at: [0, M.times(aims.aimHead, head.length), 0],
+          at: [0, MEASURE.times(aims.aimHead, head.length), 0],
           holds: {},
           surface: { type: "point" },
         },
@@ -229,7 +229,7 @@ export function declareQuadrupedHeadBones(
             ? {
                 parent: "hindquarters",
                 at: [0, dock.behind, dock.above],
-                turn: { turns: [{ axis: "x", degrees: M.less(tail.lean, QUADRUPED_RUMP_LEAN) }] },
+                turn: { turns: [{ axis: "x", degrees: MEASURE.less(tail.lean, QUADRUPED_RUMP_LEAN) }] },
               }
             : {
                 parent: AutoMovieArchetypeQuadrupedBody.TAIL[k - 1]!,
@@ -257,16 +257,16 @@ function declarePlate(
   }: NonNullable<IQuadrupedPartInput["body"]["head"]["ears"]>,
   stated: Measure | undefined,
 ): IQuadrupedEar {
-  const tall = (share: Measure): Measure => M.times(share, withers);
+  const tall = (share: Measure): Measure => MEASURE.times(share, withers);
   const height: Measure = stated ?? tall(length);
-  const diagonal: Measure = M.root(M.plus(M.times(width, width), M.times(plateThickness, plateThickness)));
-  const direction: Measure = M.root(M.plus(M.times(x, x), M.times(y, y), M.times(z, z)));
-  const inset = M.times(0.5, M.times(diagonal, withers));
-  const out = M.times(Math.SQRT1_2, M.less(head.radius, inset));
+  const diagonal: Measure = MEASURE.root(MEASURE.plus(MEASURE.times(width, width), MEASURE.times(plateThickness, plateThickness)));
+  const direction: Measure = MEASURE.root(MEASURE.plus(MEASURE.times(x, x), MEASURE.times(y, y), MEASURE.times(z, z)));
+  const inset = MEASURE.times(0.5, MEASURE.times(diagonal, withers));
+  const out = MEASURE.times(Math.SQRT1_2, MEASURE.less(head.radius, inset));
   return {
     root: [out, out, 0],
     lean: barTowards(directions, "earPlate", y, z).lean,
-    splay: M.arcsine(M.over(x, direction)),
+    splay: MEASURE.arcsine(MEASURE.over(x, direction)),
     solid: {
       shape: {
         type: "box",
@@ -274,7 +274,7 @@ function declarePlate(
         height,
         depth: tall(plateThickness),
       },
-      at: [0, M.times(0.5, height), 0],
+      at: [0, MEASURE.times(0.5, height), 0],
     },
   };
 }

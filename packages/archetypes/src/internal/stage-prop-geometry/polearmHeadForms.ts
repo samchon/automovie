@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
@@ -90,8 +90,8 @@ export function polearmHeadForms<D extends string>(
   }));
   return {
     profile,
-    socket: Sketch.revolve<D>(profile.map(({ outer, y }) => ({ x: outer, y }))),
-    head: Sketch.sweep<D>({
+    socket: AutoMovieArchetypeSketch.revolve<D>(profile.map(({ outer, y }) => ({ x: outer, y }))),
+    head: AutoMovieArchetypeSketch.sweep<D>({
       spine: {
         points: ends.map((y) => ({ x: 0, y, z: 0 })),
         normal: { x: 0, y: 0, z: 1 },

@@ -23,7 +23,7 @@ export function statedUntil(
   for (const one of staging.statements) {
     if (one.statement.type !== "keys") continue;
     for (const { moment, use } of listKeys(one)) {
-      if (!(seconds[moment]! < second)) continue;
+      if (seconds[moment]! >= second) continue;
       for (const coordinate of use.coordinates)
         keyed.add(`${use.body}/${coordinate}`);
     }

@@ -19,30 +19,38 @@ import { canonicalRegion } from "../internal/planar-region/canonicalRegion";
 import { trianglesOf } from "../internal/planar-region/trianglesOf";
 import { joinConvexPieces } from "../internal/planar-triangulation/joinConvexPieces";
 import type { IPlanEntry } from "../internal/space-footprint/IPlanEntry";
-import { footprintAreaUnits, footprintDoubleArea } from "../internal/space-footprint/footprintDoubleArea";
-import { footprintRing as footprintRingOf } from "../internal/space-footprint/footprintRing";
+import { footprintAreaUnits } from "../internal/space-footprint/footprintAreaUnits";
+import { footprintDoubleArea } from "../internal/space-footprint/footprintDoubleArea";
+import * as footprintRingModule from "../internal/space-footprint/footprintRing";
 import { planEntry } from "../internal/space-footprint/planEntry";
 import { preparePlanRing } from "../internal/space-footprint/preparePlanRing";
 import { preparePlanSearch } from "../internal/space-footprint/preparePlanSearch";
 import { prepareGroundUnder } from "../internal/surface-ground/prepareGroundUnder";
 import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
 import { prepareSurfaceGroundSample } from "../internal/surface-ground/prepareSurfaceGroundSample";
-import { slopeBetween as internalSlopeBetween } from "../internal/surface-ground/slopeBetween";
+import * as slopeBetweenModule from "../internal/surface-ground/slopeBetween";
 import { mean } from "../internal/vectors/vector3/mean";
 
 /** Canonical operations over authored space footprints. */
 export namespace AutoMovieGeometrySpace {
   /**
-   * Plan area in square metres, with hole areas subtracted.
+   * Plan area in square metres, with hole areas subtracted. It misses by less
+   * than one part in 1024, at any distance from the origin.
    */
   export function footprintArea(footprint: IAutoMovieFootprint): number {
     const outer: number = Math.abs(footprint.outer.doubleArea);
     let area: number = outer / 2;
-    for (const hole of footprint.holes) area -= Math.abs(hole.doubleArea) / 2;
-    // Even when twice-area overflows, the requested net area can fit.
-    // Resolve cancellation before rounding the result back to square metres.
-    if (outer < Infinity && (footprint.holes.length === 0 ||
-        Math.abs(area) > (footprint.holes.length + 1) * Number.EPSILON * outer))
+    let total: number = outer;
+    for (const { doubleArea } of footprint.holes) {
+      const hole: number = Math.abs(doubleArea);
+      area -= hole / 2;
+      total += hole;
+    }
+    // Each ring misses by at most 2^-20 of itself, so a net area above 2^-10
+    // of the total misses by less than one part in 1024. A smaller one is
+    // summed exactly, and so is one whose doubled rings overflow.
+    if (total < Infinity && (footprint.holes.length === 0 ||
+        1024 * Math.abs(area) > total))
       return area;
     function units(ring: IAutoMovieFootprintRing): bigint {
       const signed: bigint = footprintAreaUnits(ring.plan, "y");
@@ -86,23 +94,9 @@ export namespace AutoMovieGeometrySpace {
   export function footprintConvexPieces(
     footprint: IAutoMovieFootprint,
   ): IAutoMovieVector3[][] {
-    const region = canonicalRegion(
-      footprint.outer.plan,
-      footprint.holes.map(({ plan }) => plan),
-      "footprint",
-    );
-    if (!region.success) return [];
-    const { points, rings } = region.value;
-    if (footprint.holes.length === 0 && isSimpleStrictlyConvex(points))
-      return [points.map(({ x, y }) => ({ x, y: 0, z: y }))];
-    return joinConvexPieces(points, trianglesOf(points, rings)).map((piece) =>
-      piece.map(
-        (corner): IAutoMovieVector3 => ({
-          x: points[corner]!.x,
-          y: 0,
-          z: points[corner]!.y,
-        }),
-      ),
+    return divideFootprint(
+      footprint,
+      footprint.holes.length === 0 && isSimpleStrictlyConvex(footprint.outer.plan),
     );
   }
   /**
@@ -134,7 +128,7 @@ export namespace AutoMovieGeometrySpace {
     }
     let best: IAutoMovieVector3[] | null = null;
     let bestArea: number = 0;
-    for (const piece of footprintConvexPieces(footprint)) {
+    for (const piece of divideFootprint(footprint, false)) {
       const area: number = Math.abs(footprintDoubleArea(piece, "z"));
       if (area > bestArea) {
         best = piece;
@@ -151,7 +145,7 @@ export namespace AutoMovieGeometrySpace {
   export function footprintRing(
     points: readonly IAutoMovieVector3[],
   ): IAutoMovieFootprintRing {
-    return footprintRingOf(points);
+    return footprintRingModule.footprintRing(points);
   }
   /**
    * Prepare the place of an XZ query against a ring, including its rim.
@@ -328,7 +322,7 @@ export namespace AutoMovieGeometrySpace {
     from: IAutoMovieVector3,
     to: IAutoMovieVector3,
   ): IAutoMovieHeightRule.IPlane {
-    return internalSlopeBetween(from, to);
+    return slopeBetweenModule.slopeBetween(from, to);
   }
 }
 
@@ -369,6 +363,31 @@ interface IFootprintReader {
 interface IFootprintInteriorPointSum {
   x: number;
   z: number;
+}
+
+/**
+ * The convex pieces of a footprint, or none where it bounds no region.
+ *
+ * @param convex Whether it is one strictly convex ring without holes, which is
+ *   its own only piece.
+ */
+function divideFootprint(
+  { outer, holes }: IAutoMovieFootprint,
+  convex: boolean,
+): IAutoMovieVector3[][] {
+  const region = canonicalRegion(outer.plan, holes.map(({ plan }) => plan), "footprint");
+  if (!region.success) return [];
+  const { points, rings } = region.value;
+  if (convex) return [points.map(({ x, y }) => ({ x, y: 0, z: y }))];
+  return joinConvexPieces(points, trianglesOf(points, rings)).map((piece) =>
+    piece.map(
+      (corner): IAutoMovieVector3 => ({
+        x: points[corner]!.x,
+        y: 0,
+        z: points[corner]!.y,
+      }),
+    ),
+  );
 }
 
 /**

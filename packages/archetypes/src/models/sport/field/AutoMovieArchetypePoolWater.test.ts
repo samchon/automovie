@@ -8,7 +8,7 @@ import { prepareArchetype } from "../../../internal/test/archetypes/prepareArche
 import { tallyPartColors } from "../../../internal/test/archetypes/tallyPartColors";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypePoolWater } from "./AutoMovieArchetypePoolWater";
 
 describe("AutoMovieArchetypePoolWater", (): void => {
@@ -38,8 +38,8 @@ describe("AutoMovieArchetypePoolWater", (): void => {
   test("lays a drawn-only water surface at local Y zero with its stated width and length", (): void => {
     const water = AutoMovieArchetypePoolWater.part({ width: 10, length: 25 });
     const fixture = openPartFixture({
-      low: A.use(water),
-      high: A.use(water, { detail: "high" }),
+      low: AutoMovieArchetypePart.use(water),
+      high: AutoMovieArchetypePart.use(water, { detail: "high" }),
     });
     try {
       assertTriple(fixture.port("low", "water").at, [0, 0, 0], "water site");

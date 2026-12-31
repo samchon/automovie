@@ -6,12 +6,12 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeJavelin as Javelin } from "./AutoMovieArchetypeJavelin";
+import { AutoMovieArchetypeJavelin } from "./AutoMovieArchetypeJavelin";
 
 test("The grip stands proud of the shaft between the javelin gauges", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = Javelin.part({
+    const part = AutoMovieArchetypeJavelin.part({
       length: 2.64, diameter: 0.028, balance: 1.02, cordWidth: 0.16,
       headLength: 0.3, tip: 0.0035, nose: 0.69, headEnd: 0.78, front: 0.9,
       rear: 0.94, tail: 0.51, end: 0.007, cordThickness: 0.004,

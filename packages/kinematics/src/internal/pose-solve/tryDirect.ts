@@ -1,5 +1,6 @@
 import type { IAutoMovieResolvedFrame } from "@automovie/interface";
 
+import { DIRECT_STEPS } from "./DIRECT_STEPS";
 import type { IPoseMiss } from "./IPoseMiss";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
@@ -20,6 +21,7 @@ import { prepareBalance } from "./prepareBalance";
 import { prepareSeries } from "./prepareSeries";
 import { readState } from "./readState";
 import { rowError } from "./rowError";
+import { withPoseScratch } from "./withPoseScratch";
 
 /**
  * Look for the pose that meets everything at once, with the least departure.
@@ -89,7 +91,7 @@ function solveDirect(
   share: number,
   from: readonly IPoseMiss[] | null,
 ): IDirectTry {
-  const { freedoms, bodies } = problem;
+  const { freedoms } = problem;
   const count: number = freedoms.length;
   const holds = ({ misses }: IPoseState): boolean => misses.every(
     ({ most }) => most <= MET,
@@ -202,6 +204,7 @@ function solveDirect(
   });
   const rounds: number = Math.min(ROUNDS, limit);
   for (let round: number = 1; round <= rounds; ++round) {
+    problem.work?.debit("operations");
     const { ease, box } = now;
     const rankOf: readonly number[] = now.rows.flatMap((own, rank) =>
       own.map(() => rank),
@@ -240,14 +243,23 @@ function solveDirect(
       matrix: readonly Float64Array[],
       balance: ReturnType<typeof prepareBalance>,
     ): Float64Array =>
-      balance.load(Float64Array.from(matrix, (row, index: number): number =>
-        fixed.reduce(
-          (left: number, change: number, unknown: number): number => left - row[unknown]! * change,
-          equations[index]?.target ?? 0,
-        ),
-      ));
+      withPoseScratch(problem.work, (allocate) => {
+        const right = allocate(matrix.length);
+        for (let i = 0; i < matrix.length; ++i) {
+          const row = matrix[i]!;
+          if (fixed.length) {
+            problem.work?.debit("operations", fixed.length);
+            problem.work?.debit("traversed", 2 * fixed.byteLength);
+          }
+          right[i] = fixed.reduce(
+            (left: number, change: number, unknown: number): number => left - row[unknown]! * change,
+            equations[i]?.target ?? 0,
+          );
+        }
+        return balance.load(right);
+      });
     const solve = (matrix: readonly Float64Array[]): IPull => {
-      const balance = prepareBalance(matrix, ease.weights, free);
+      const balance = prepareBalance(matrix, ease.weights, free, undefined, problem.work);
       const loads: Float64Array = load(matrix, balance);
       const step: Float64Array = balance.pull(loads).map(
         (change: number, unknown: number): number => change + fixed[unknown]!,
@@ -269,12 +281,12 @@ function solveDirect(
       const first = yields === 0 ? -1 : equations.findIndex(({ rank }) => rank >= giving);
       const pullBeside = (
         curve: readonly Float64Array[],
-      ): Pick<typeof answer, "step" | "loads"> => {
+      ): Pick<typeof answer, "step" | "loads"> => withPoseScratch(problem.work, (allocate) => {
         const rows = curve.length ? [...matrix, ...curve] : matrix;
-        const diagonal = new Float64Array(rows.length);
+        const diagonal = allocate(rows.length);
         if (first >= 0) diagonal.fill(1 / GIVES, first, matrix.length);
         if (curve.length) diagonal.fill(1, matrix.length);
-        const balance = prepareBalance(rows, ease.weights, free, diagonal);
+        const balance = prepareBalance(rows, ease.weights, free, diagonal, problem.work);
         const all: Float64Array = load(rows, balance);
         return {
           step: balance.pull(all).map(
@@ -282,7 +294,7 @@ function solveDirect(
           ),
           loads: curve.length ? all.slice(0, equations.length) : all,
         };
-      };
+      });
       // What the stronger rows bear beside those that give way is not known before a step without a curve.
       const plainly = first > 0
         ? pullBeside([])
@@ -349,6 +361,8 @@ function solveDirect(
         own.map(({ row }) => row.change),
         ease.weights,
         free,
+        undefined,
+        problem.work,
       );
       const stronger: number = yields > 0 ? yields : unmetOf(state);
       const missed: Set<number> = new Set();
@@ -400,14 +414,8 @@ function solveDirect(
       change: number,
       unknown: number,
     ): boolean => {
-      const { kind, body, step: trustStep } = freedoms[unknown]!;
-      return Math.abs(change) > (
-        kind === "shift"
-          ? SHIFT_TO_STEP * trustStep
-          : kind === "slide"
-            ? SHIFT * bodies[body]!.reach
-            : TURN
-      );
+      const { kind, step: ranked } = freedoms[unknown]!;
+      return Math.abs(change) > ranked * (kind === "shift" || kind === "slide" ? DIRECT_STEPS.shift : DIRECT_STEPS.turn);
     }) && !(keyed ??= hasLinearKeys(problem));
     const beyond: boolean = linesToward(box, step).some(
       ({ terms, room }) => terms.reduce((sum: number, [unknown, share]) => sum + share * step[unknown]!, 0) > room + SMALL,
@@ -425,7 +433,8 @@ function solveDirect(
     if (far) {
       linear ??= hasLinearShifts(problem);
       const shifts = linear &&
-        !step.some((change, index) => freedoms[index]!.kind !== "shift" && Math.abs(change) > TURN);
+        !step.some((change, index) =>
+          freedoms[index]!.kind !== "shift" && Math.abs(change) > DIRECT_STEPS.turn * freedoms[index]!.step);
       if (!shifts && !translatesMass(problem, step)) return unsettled(round);
     }
 
@@ -686,14 +695,6 @@ const EVEN: number = 0.25;
 
 /** Weight of a squared miss, in tolerances, beside that of a squared radian where the rows give way. */
 const GIVES: number = 1e4;
-
-/** Longest step for which one straight line is trusted: radians, and as a part of the reach. */
-const TURN: number = 1;
-
-const SHIFT: number = 0.7;
-
-/** Ratio of direct-try shift cap (`0.7 * reach`) to trust-region step (`0.5 * reach`). */
-const SHIFT_TO_STEP: number = SHIFT / 0.5;
 
 /** A step with the rows that give it. */
 interface IPull {

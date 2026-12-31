@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -10,14 +10,14 @@ import { limitsOfLoad } from "./limitsOfLoad";
 import { measureFlatSupport } from "./measureFlatSupport";
 import { prepareBearingReader } from "./prepareBearingReader";
 
-const at = (x: number, y: number, z: number): Vector => ({ x, y, z });
+const at = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
 const NAMED = { body: "one", part: "trunk" } as const;
 
 /** Two points 0.6 m apart along X that press along a normal, each with a friction of 0.5. */
-const pair = (normal: Vector, pull: number | null = null): readonly AutoMovieKinematicsMassSupport.IContact[] => [-0.3, 0.3].map((x, relation) => ({
+const pair = (normal: IAutoMovieVector3, pull: number | null = null): readonly AutoMovieKinematicsMassSupport.IContact[] => [-0.3, 0.3].map((x, relation) => ({
   relation, corners: [at(x, 0, 0)], normal, friction: 0.5, most: null, pull, force: null, share: null, habit: null,
 }));
-const tell = (force: Vector, moment: Vector, contacts = pair(at(0, 1, 0))) =>
+const tell = (force: IAutoMovieVector3, moment: IAutoMovieVector3, contacts = pair(at(0, 1, 0))) =>
   limitsOfLoad({ force, moment }, at(0, 1, 0), contacts, NAMED).map(({ field, limit, asked }) => [field, limit.value, limit.unit, Number(asked!.value.toFixed(9))]);
 
 test.each([
@@ -163,6 +163,32 @@ test("a reaction parallel to a tilted normal needs no tangential force", () => {
   const normal = at(component, component, component);
   const contact = { ...pair(normal)[0]!, corners: [zero], friction: 0 };
   assert.deepEqual(limitsOfLoad({ force: normal, moment: zero }, zero, [contact], NAMED), []);
+});
+
+test("one corner separates a misplaced force line from a couple along the force", () => {
+  const zero = at(0, 0, 0);
+  for (const turn of [
+    (x: number, y: number, z: number) => at(x, y, z),
+    (x: number, y: number, z: number) => at(z, x, y),
+  ]) {
+    const up = turn(0, 1, 0);
+    const contact = { ...pair(up)[0]!, corners: [zero] };
+    const reader = prepareBearingReader([contact], turn(0, -1, 0), 1e-6);
+    const force = turn(5, 12, 0);
+    const load = { force, moment: zero };
+    const beside = turn(0, 0, 1);
+    // A translation of one metre restores equilibrium. No couple is needed.
+    near(acceptStaged(reader.read(load, beside, true)), -1, 1e-9, "distance to the force line");
+    assert.deepEqual(limitsOfLoad(load, beside, [contact], NAMED), []);
+    // The pitch has zero vertical component but projects to 5 Nm along the force.
+    const tilted = { force, moment: turn(13, 0, 0) };
+    assert.equal(acceptStaged(reader.read(tilted, zero, true)), -Infinity);
+    const limits = limitsOfLoad(tilted, zero, [contact], NAMED);
+    assert.deepEqual(limits.map(({ field }) => field), ["moment"]);
+    near(limits[0]!.asked!.value, 5, 1e-12, "minimum couple at any centre");
+    const couple = limitsOfLoad({ force: zero, moment: tilted.moment }, beside, [contact], NAMED);
+    assert.deepEqual(couple.map(({ asked }) => asked?.value), [13]);
+  }
 });
 
 test("a rounded moment at one supporting contact leaves equilibrium open", () => {

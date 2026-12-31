@@ -6,14 +6,14 @@ import type {
 } from "../contracts";
 
 import { reconstructRecoveryModel } from "../artifact-reconstruction/reconstructRecoveryModel";
-import { recoveryLevelSolids as solids } from "../test/recovery/recoveryLevelSolids";
+import { recoveryLevelSolids } from "../test/recovery/recoveryLevelSolids";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { extractRecoveryMeshSections } from "./extractRecoveryMeshSections";
 
 type Point = [number, number, number];
 
 describe("sweeping closed solids", (): void => {
-  function sweep(solid: solids.ISolid, patch: Partial<IAutoMovieRecoveryInput> = {}): IAutoMovieRecoveryMeshSections {
+  function sweep(solid: recoveryLevelSolids.ISolid, patch: Partial<IAutoMovieRecoveryInput> = {}): IAutoMovieRecoveryMeshSections {
     return requireRecoveryValue(extractRecoveryMeshSections({
       verticesMm: solid.vertices,
       triangles: solid.triangles,
@@ -63,19 +63,19 @@ describe("sweeping closed solids", (): void => {
     return { vertices: rows(positions, 1000), triangles };
   }
 
-  const stairs: solids.ISolid = solids.grid([0, 30, 60, 90, 120], [0, 80], [0, 17, 34, 51, 68], (i, _j, k) => k <= i);
-  const flatSided: readonly [string, solids.ISolid][] = [
-    ["a cube", solids.grid([0, 40], [0, 40], [0, 40], () => true)],
-    ["a table", solids.grid([0, 6, 94, 100], [0, 6, 54, 60], [0, 70, 75], (i, j, k) => k === 1 || (i !== 1 && j !== 1))],
+  const stairs: recoveryLevelSolids.ISolid = recoveryLevelSolids.grid([0, 30, 60, 90, 120], [0, 80], [0, 17, 34, 51, 68], (i, _j, k) => k <= i);
+  const flatSided: readonly [string, recoveryLevelSolids.ISolid][] = [
+    ["a cube", recoveryLevelSolids.grid([0, 40], [0, 40], [0, 40], () => true)],
+    ["a table", recoveryLevelSolids.grid([0, 6, 94, 100], [0, 6, 54, 60], [0, 70, 75], (i, j, k) => k === 1 || (i !== 1 && j !== 1))],
     ["a staircase", stairs],
-    ["a square tube", solids.grid([0, 10, 30, 40], [0, 10, 30, 40], [0, 40], (i, j) => i !== 1 || j !== 1)],
-    ["an arch", solids.grid([0, 20, 60, 80], [0, 20], [0, 60, 80], (i, _j, k) => k === 1 || i !== 1)],
-    ["a plate with nine holes", solids.grid([0, 5, 10, 15, 20, 25, 30, 35], [0, 5, 10, 15, 20, 25, 30, 35], [0, 12], (i, j) => i % 2 === 0 || j % 2 === 0)],
+    ["a square tube", recoveryLevelSolids.grid([0, 10, 30, 40], [0, 10, 30, 40], [0, 40], (i, j) => i !== 1 || j !== 1)],
+    ["an arch", recoveryLevelSolids.grid([0, 20, 60, 80], [0, 20], [0, 60, 80], (i, _j, k) => k === 1 || i !== 1)],
+    ["a plate with nine holes", recoveryLevelSolids.grid([0, 5, 10, 15, 20, 25, 30, 35], [0, 5, 10, 15, 20, 25, 30, 35], [0, 12], (i, j) => i % 2 === 0 || j % 2 === 0)],
   ];
   for (const [name, solid] of flatSided)
     test(`rebuilds ${name} without a gap and without a change of size`, (): void => {
       const built = rebuild(sweep(solid));
-      assert.equal(solids.eulerNumber(built.triangles), solids.eulerNumber(solid.triangles));
+      assert.equal(recoveryLevelSolids.eulerNumber(built.triangles), recoveryLevelSolids.eulerNumber(solid.triangles));
       const size: number = volume(solid.vertices, solid.triangles);
       assert.ok(Math.abs(volume(built.vertices, built.triangles) / size - 1) <= 1e-12);
       const flats: Set<number> = new Set(solid.vertices.map(([, , z]: Point): number => z));
@@ -84,8 +84,8 @@ describe("sweeping closed solids", (): void => {
     });
 
   test("rebuilds a torus that lies and one that stands", (): void => {
-    const lying: solids.ISolid = solids.torus(40, 24, 40, 12);
-    const standing: solids.ISolid = { ...lying, vertices: lying.vertices.map(([x, y, z]: Point): Point => [z, x, y]) };
+    const lying: recoveryLevelSolids.ISolid = recoveryLevelSolids.torus(40, 24, 40, 12);
+    const standing: recoveryLevelSolids.ISolid = { ...lying, vertices: lying.vertices.map(([x, y, z]: Point): Point => [z, x, y]) };
     for (const solid of [lying, standing]) {
       const sections = sweep(solid);
       if (solid === standing) {
@@ -94,7 +94,7 @@ describe("sweeping closed solids", (): void => {
         assert.equal(sections.levels?.length, 2);
       }
       const built = rebuild(sections);
-      assert.equal(solids.eulerNumber(built.triangles), 0);
+      assert.equal(recoveryLevelSolids.eulerNumber(built.triangles), 0);
       const share: number = volume(built.vertices, built.triangles) / volume(solid.vertices, solid.triangles);
       // Straight walls between cuts 5 mm apart lie inside the tube of radius 12 mm.
       assert.ok(share > 0.94 && share < 1);
@@ -102,29 +102,29 @@ describe("sweeping closed solids", (): void => {
   });
 
   test("divides one curve into five branches at one vertex", (): void => {
-    const solid: solids.ISolid = solids.fork(5, 12);
+    const solid: recoveryLevelSolids.ISolid = recoveryLevelSolids.fork(5, 12);
     const sections: IAutoMovieRecoveryMeshSections = sweep(solid);
     const fork = sections.loft.intervals.find(({ beforeMm }) => beforeMm === 0)!;
     assert.deepEqual(fork.groups.map(({ before, after }) => [before.length, after.length]), [[1, 5]]);
-    assert.equal(solids.eulerNumber(rebuild(sections).triangles), 2);
+    assert.equal(recoveryLevelSolids.eulerNumber(rebuild(sections).triangles), 2);
   });
 
   test("closes a roof flat within the tolerance before its ridge", (): void => {
-    const house: solids.ISolid = {
+    const house: recoveryLevelSolids.ISolid = {
       vertices: [[0, 0, 0], [60, 0, 0], [60, 40, 0], [0, 40, 0], [0, 0, 30], [60, 0, 30], [60, 40, 30], [0, 40, 30], [0, 20, 50], [60, 20, 50]],
       triangles: [[0, 2, 1], [0, 3, 2], [0, 1, 5], [0, 5, 4], [2, 3, 7], [2, 7, 6], [4, 5, 9], [4, 9, 8], [6, 7, 8], [6, 8, 9], [1, 2, 6], [1, 6, 5], [5, 6, 9], [3, 0, 4], [3, 4, 7], [4, 8, 7]],
     };
     for (const sign of [1, -1]) {
-      const turned: solids.ISolid = { ...house, vertices: house.vertices.map(([x, y, z]: Point): Point => [x, sign * y, sign * z]) };
+      const turned: recoveryLevelSolids.ISolid = { ...house, vertices: house.vertices.map(([x, y, z]: Point): Point => [x, sign * y, sign * z]) };
       const built = rebuild(sweep(turned));
-      assert.equal(solids.eulerNumber(built.triangles), 2);
+      assert.equal(recoveryLevelSolids.eulerNumber(built.triangles), 2);
       assert.ok(Math.abs(Math.max(...built.vertices.map(([, , z]: Point): number => sign * z)) - (50 - 0.2)) <= 1e-9);
     }
   });
 
   test("keeps a cavity, and turns a mesh wound inwards as its registered side says", (): void => {
-    const outer: solids.ISolid = flatSided[0]![1],
-      inner: solids.ISolid = solids.grid([10, 25], [10, 25], [10, 25], () => true);
+    const outer: recoveryLevelSolids.ISolid = flatSided[0]![1],
+      inner: recoveryLevelSolids.ISolid = recoveryLevelSolids.grid([10, 25], [10, 25], [10, 25], () => true);
     const offset: number = outer.vertices.length;
     const hollow = rebuild(sweep({
       vertices: [...outer.vertices, ...inner.vertices],
@@ -150,13 +150,13 @@ describe("sweeping closed solids", (): void => {
       { axis: turn([0, 0, 1]), reference: turn([1, 0, 0]) },
     );
     assert.equal(sections.levels?.length, 5);
-    assert.equal(solids.eulerNumber(rebuild(sections).triangles), 2);
+    assert.equal(recoveryLevelSolids.eulerNumber(rebuild(sections).triangles), 2);
   });
 
   test("draws steps as slopes when their sections exceed the capacity, and says so", (): void => {
     const all: number = sweep(stairs).loft.sections.length;
     const few: IAutoMovieRecoveryMeshSections = sweep(stairs, { maxSections: all - 1 });
     assert.ok(few.diagnostics.some((line: string): boolean => line.startsWith("3 flat steps are drawn as slopes")));
-    assert.equal(solids.eulerNumber(rebuild(few).triangles), 2);
+    assert.equal(recoveryLevelSolids.eulerNumber(rebuild(few).triangles), 2);
   });
 });

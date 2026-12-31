@@ -1,4 +1,4 @@
-import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { IAutoMovieHumanOralAnatomy, IAutoMovieHumanToothPlacement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
@@ -103,11 +103,11 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("the mouth of a %s face", (_name
             const point: [number, number, number] = [
               1000 * teeth.positions[3 * v]!, 1000 * teeth.positions[3 * v + 1]!, 1000 * teeth.positions[3 * v + 2]!,
             ];
-            const local = V.sub(point, tooth.neck);
-            const level = V.dot(local, tooth.axis);
+            const local = AutoMovieGeometrySolidVector.sub(point, tooth.neck);
+            const level = AutoMovieGeometrySolidVector.dot(local, tooth.axis);
             if (level <= -step) inside = Math.max(inside, gumDistance(point));
             if (level < tooth.crown.height - step) continue;
-            const across = V.dot(local, tooth.along);
+            const across = AutoMovieGeometrySolidVector.dot(local, tooth.along);
             left = Math.min(left, across);
             right = Math.max(right, across);
           }

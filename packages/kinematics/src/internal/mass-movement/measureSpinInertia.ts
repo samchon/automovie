@@ -1,12 +1,12 @@
 import {
-  AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigMass,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { readLinkFrame } from "./readLinkFrame";
@@ -24,16 +24,16 @@ export function measureSpinInertia(
   masses: readonly IAutoMovieRigMass[],
   frames: Float64Array,
   link: number,
-  axis: Vector,
-  point: Vector,
+  axis: IAutoMovieVector3,
+  point: IAutoMovieVector3,
 ): number {
   let sum: number = 0;
   for (let one: number = link; one <= rig.links[link]!.last; ++one) {
     const { mass, centre, moments, products } = masses[one]!;
     const frame: IAutoMovieRigidTransform = readLinkFrame(frames, one);
-    const { x, y, z }: Vector = Rigid.prepareLocalDirection(frame)(axis);
-    const aside: number = V.length(
-      V.cross(axis, V.subtract(Rigid.preparePoint(frame)(centre), point)),
+    const { x, y, z }: IAutoMovieVector3 = AutoMovieGeometryRigidTransform.prepareLocalDirection(frame)(axis);
+    const aside: number = AutoMovieGeometryVector3.length(
+      AutoMovieGeometryVector3.cross(axis, AutoMovieGeometryVector3.subtract(AutoMovieGeometryRigidTransform.preparePoint(frame)(centre), point)),
     );
     sum += mass * aside * aside + moments.x * x * x + moments.y * y * y + moments.z * z * z
       + 2 * (products.z * x * y + products.y * x * z + products.x * y * z);

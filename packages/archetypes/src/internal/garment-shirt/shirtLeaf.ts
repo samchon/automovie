@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
 
 /**
  * The leaf of a shirt collar, seen from behind with the centre back of its seam at the
@@ -13,7 +13,7 @@ import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/Auto
  */
 export function shirtLeaf(props: {
   /** The outline's shares. */
-  shape: Shirt.ILeaf;
+  shape: AutoMovieArchetypeShirt.ILeaf;
   /** Width at the centre back. */
   width: number;
   allowance: number;

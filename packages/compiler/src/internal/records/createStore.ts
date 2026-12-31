@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryPlainContentOperations as Plain,
+  AutoMovieGeometryPlainContentOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieCompilerDependency } from "@automovie/interface";
 
@@ -47,6 +47,7 @@ export function createStore(props: AutoMovieCompiler.IProps): IStore {
   return {
     capacity,
     ...(props.observe && { observe: props.observe }),
+    ...(props.trial && { trial: props.trial }),
     ...(shared && { shared }),
     ...(identity && { codeVersion: (entry: string): string => describeSession(identity(entry)) }),
     ...(props.brands && { brands: props.brands }),
@@ -117,7 +118,8 @@ function resolveProviderIdentity(
   return {
     complete: true,
     get digest(): string {
-      return digest ??= Plain.digestPlainContent(versions);
+      digest ??= AutoMovieGeometryPlainContentOperations.digestPlainContent(versions);
+      return digest;
     },
   };
 }

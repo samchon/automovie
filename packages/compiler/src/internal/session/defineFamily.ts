@@ -1,6 +1,7 @@
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IAutoMovieCompilerFamilies } from "../../session";
 import { AutoMovieCompilerModule } from "./AutoMovieCompilerModule";
+import { createSession } from "./createSession";
 
 /**
  * Make the class of one family: an editable module whose other members are the operations
@@ -18,7 +19,7 @@ export function defineFamily<Name extends keyof IAutoMovieCompilerFamilies>(
     public constructor(
       props: AutoMovieCompiler.IProps | AutoMovieCompiler = {},
     ) {
-      super(props);
+      super(props, createSession);
     }
 
     public static read(module: Family, member: string | symbol): unknown {

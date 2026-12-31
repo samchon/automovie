@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
 
-import { AutoMovieRenderDraw as Draw } from "../index";
+import { AutoMovieRenderDraw } from "../index";
 
 const origin = { x: 0, y: 0, z: 0 };
 const rotation = { ...origin, w: 1 };
@@ -84,13 +84,13 @@ test("places staged marks through the model parent and cropped camera of the fil
   dolly.position.z = 8;
   camera.setViewOffset(800, 800, 0, 0, 800, 400);
   let bindings: number = 0;
-  const props: Draw.IStagedMarksProps = {
+  const props: AutoMovieRenderDraw.IStagedMarksProps = {
     ...placed("arm", [0, 2, 5], 1), scene, camera,
     kinds: new Set(["joint", "bone", "contact", "force"]),
     loads: [load(3)],
     objectOf: () => { ++bindings; return model; },
   };
-  const result = Draw.stagedMarks(props);
+  const result = AutoMovieRenderDraw.stagedMarks(props);
   assert.ok(result.success);
   assert.equal(bindings, 1);
   assert.deepEqual(result.value.map(({ path }) => path), [
@@ -109,18 +109,18 @@ test("places staged marks through the model parent and cropped camera of the fil
 
 test("draws unbound staged contacts without reading unrequested loads", () => {
   const state = placed("buoy", [0.1], 1);
-  const props: Draw.IStagedMarksProps = {
+  const props: AutoMovieRenderDraw.IStagedMarksProps = {
     ...state, kinds: new Set(["joint", "bone", "contact"]),
     objectOf: () => undefined, scene: new THREE.Scene(), camera: new THREE.OrthographicCamera(),
     get loads(): never { return assert.fail("the request excludes force"); },
   };
-  const drawn = Draw.stagedMarks(props);
+  const drawn = AutoMovieRenderDraw.stagedMarks(props);
   assert.ok(drawn.success);
   assert.deepEqual(drawn.value.map(({ path }) => path), ["buoy/contact"]);
   const contact = drawn.value[0]!.shape;
   assert.ok(contact.type === "points");
   near(contact.points, [0, 0.1, 0]);
-  const absent = Draw.stagedMarks({
+  const absent = AutoMovieRenderDraw.stagedMarks({
     ...state, kinds: new Set(["joint", "bone"]), camera: props.camera, scene: props.scene,
     objectOf: () => assert.fail("an absent body has no drawing"),
     sample: { ...state.sample, bodies: [{ type: "absent" }], relations: new Int32Array() },
@@ -133,12 +133,12 @@ test("keeps staged force direction at extreme scales and flags only unknown load
   camera.zoom = 2;
   camera.updateProjectionMatrix();
   for (const value of [1e200, 1e-200]) {
-    const props: Draw.IStagedMarksProps = {
+    const props: AutoMovieRenderDraw.IStagedMarksProps = {
       ...placed("buoy", [0.1], 4), scene: new THREE.Scene(), camera,
       objectOf: () => undefined, kinds: new Set(["force"]),
       loads: [load(-value), null, { type: "unknown", missing: "density" }, load(value / 2)],
     };
-    const result = Draw.stagedMarks(props);
+    const result = AutoMovieRenderDraw.stagedMarks(props);
     assert.ok(result.success);
     assert.deepEqual(result.value.map(({ flagged }) => flagged), [false, true, false]);
     const [a, unknown, b] = result.value.map(({ shape }) => shape);
@@ -152,17 +152,17 @@ test("keeps staged force direction at extreme scales and flags only unknown load
 
 test("reports staged load omissions, excess and inactive entries alongside valid marks", () => {
   const state = placed("latch", [0, 0.15], 2);
-  const props: Draw.IStagedMarksProps = {
+  const props: AutoMovieRenderDraw.IStagedMarksProps = {
     ...state, sample: { ...state.sample, relations: Int32Array.of(0) },
     scene: new THREE.Scene(), camera: new THREE.OrthographicCamera(-1, 1, 4, -4),
     objectOf: () => undefined, kinds: new Set(["contact", "force"]),
   };
   const sparse = new Array<IAutoMovieStagedLoad | null>(2);
   sparse[0] = load(2);
-  const clean = Draw.stagedMarks({ ...props, loads: [load(2), null] });
+  const clean = AutoMovieRenderDraw.stagedMarks({ ...props, loads: [load(2), null] });
   assert.ok(clean.success);
   assert.deepEqual(clean.value.map(({ kind }) => kind), ["contact", "force"]);
-  const overflow = Draw.stagedMarks({
+  const overflow = AutoMovieRenderDraw.stagedMarks({
     ...props, loads: [{ ...load(1), force: { x: Number.MAX_VALUE, y: Number.MAX_VALUE, z: 0 } }, null],
   });
   assert.ok(!overflow.success);
@@ -175,12 +175,12 @@ test("reports staged load omissions, excess and inactive entries alongside valid
     [sparse, "missing", "$.loads[1]"],
     [[load(2), load(400)], "temporal", "$.loads[1]"],
   ] as const) {
-    const result = Draw.stagedMarks({ ...props, ...(loads ? { loads } : {}) });
+    const result = AutoMovieRenderDraw.stagedMarks({ ...props, ...(loads ? { loads } : {}) });
     assert.ok(!result.success);
     assert.deepEqual(result.errors.map((error) => [error.kind, error.path]), [[reason, path]]);
     const expected: readonly IAutoMovieMark[] = loads ? clean.value : clean.value.slice(0, 1);
     assert.deepEqual(result.value, expected);
-    const packet = Draw.reportMarkFindings(undefined, "stage", { filmTime: 3 }, result.errors);
+    const packet = AutoMovieRenderDraw.reportMarkFindings(undefined, "stage", { filmTime: 3 }, result.errors);
     assert.equal(packet?.findings[0]?.source, result.errors[0]);
   }
 });

@@ -13,7 +13,7 @@ import { ROBOT_ARM_COLORS } from "../../../internal/robot-arm/ROBOT_ARM_COLORS";
 import { ROBOT_ARM_REFERENCE } from "../../../internal/robot-arm/ROBOT_ARM_REFERENCE";
 import { ROBOT_ARM_UNITS } from "../../../internal/robot-arm/ROBOT_ARM_UNITS";
 import { createRobotArmArchetype } from "../../../internal/robot-arm/createRobotArmArchetype";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares an industrial arm with a two-finger gripper. */
 export namespace AutoMovieArchetypeRobotArm {
@@ -123,7 +123,7 @@ export namespace AutoMovieArchetypeRobotArm {
   >;
 
   /** Source location, optional scene ID and the measurements. */
-  export type IParams = Detail.IOptions & IMeasures & {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & IMeasures & {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

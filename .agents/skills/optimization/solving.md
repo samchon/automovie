@@ -9,7 +9,7 @@
 
 - Fix prescribed values and search only the remaining degrees of freedom.
 - Compute feasible ranges before searching. Infer infeasibility from an empty range only if each limit's range includes every value it allows.
-- Choose a branch, such as the side an elbow bends to, once for all the keys it serves.
+- Choose a branch once for all keys it serves.
 - Prune or stream combinatorial searches lazily with certified outward-rounded bounds. Skip testing a candidate only if a bound proves it fails or loses.
 - Start from a closed-form estimate or the previous key within one preparation. Never start from the last call's result.
 - Enforce hard limits inside the solve. Never clamp a solution afterwards. When a contract permits a nearest result, measure its misses against the original limits.
@@ -33,9 +33,8 @@
 Set tolerances before choosing a method or writing tests. Use the [spatial error limits](spatial-error.md) for rotation, position and size. Derive missing limits for other quantities from their intended use and scale or an established engine under equivalent conditions.
 
 - Allocate the error across stages, accounting for amplification by transforms, accumulation over steps, resampling and rounding.
-- Replace an unjustified test threshold with the applicable tolerance. Never choose a tolerance to fit a failing result.
-- Minimize work within the tolerance. Require no precision beyond each stage's share for solving, checking and time subdivision.
-- Never let a miss proven within its applicable tolerance trigger a split, a new round or a finding. Keep independent limits and exact decisions separate.
+- Never choose a tolerance to fit a failing result.
+- Stop solving, checking and subdividing once a result meets its stage's share of the tolerance. Never let a miss proven within its applicable tolerance trigger a split, a new round or a finding, and keep independent limits and exact decisions separate.
 - After each full correction pass, require a smaller maximum miss or fewer misses tied at the same maximum. Fix a stall without lowering the round limit.
 - Bound iterations. On exhaustion return the best available result with its residual and mark unresolved decisions as undecided.
 

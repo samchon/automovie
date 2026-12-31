@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 
@@ -10,12 +10,14 @@ import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { lapHumanSkin } from "../limb/lapHumanSkin";
 import { HUMAN_EYE_POCKET_FILM } from "./HUMAN_EYE_POCKET_FILM";
 import { HUMAN_LID_CREASE } from "./HUMAN_LID_CREASE";
-import { HUMAN_LID_FILM as FILM } from "./HUMAN_LID_FILM";
+import { HUMAN_LID_FILM } from "./HUMAN_LID_FILM";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
 import { faceHumanEyeball } from "./faceHumanEyeball";
+import { placeHumanLidSections } from "./placeHumanLidSections";
 import { prepareHumanEyeSection } from "./prepareHumanEyeSection";
 import { prepareHumanLidCurves } from "./prepareHumanLidCurves";
+import { prepareHumanSocketCover } from "./prepareHumanSocketCover";
 import { sketchHumanLidStrip } from "./sketchHumanLidStrip";
 
 /** Sketches along one lid from corner to corner. */
@@ -106,6 +108,7 @@ export function drawHumanLids(
   curves: ReturnType<typeof prepareHumanLidCurves> = prepareHumanLidCurves(false),
   notes?: IAutoMovieConstructionDiagnostic[],
   node: string = "lids",
+  socket?: IHumanSkinSketch,
 ): IHumanSkinSketch {
   const ends = (lid: "upper" | "lower") => [
     opening.margin(0, lid),
@@ -120,28 +123,18 @@ export function drawHumanLids(
   const [inner, outer] = corners.upper;
   // The measured fissure runs in space. Only the station along it
   // uses the projected span between the two canthi.
-  const length: number = V.norm(V.sub(outer, inner));
+  const length: number = AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(outer, inner));
   const corner = prepareCaruncle(opening, outside, length);
-  const floor = prepareLidFloor(head, opening, outside, length);
+  const floor = prepareLidFloor(head, opening, outside, length, socket);
   const detail: number = Math.max(
     DETAIL_BOUNDS[0],
     Math.min(DETAIL_BOUNDS[1], DETAIL_SHARE * length),
   );
-  const pupil: number = -inner[0] / (outer[0] - inner[0]);
   const { station, relief } = curves;
-  const middle: number = Math.floor(ALONG / 2);
-  const anchor: number = station(middle);
-  const shares: readonly number[] = Array.from({ length: ALONG }, (_, i) => {
-    const at: number = i === middle ? anchor : station(i);
-    if (pupil <= 0 || pupil >= 1) return at;
-    if (at === anchor) return pupil;
-    const medial: number = at * (1 - anchor) * pupil;
-    const lateral: number = (1 - at) * anchor * (1 - pupil);
-    return medial / (medial + lateral);
-  });
+  const shares = placeHumanLidSections(inner[0], outer[0], station);
   // From the outer corner under the eye to the inner one and back over it.
   const depth: number = opening.crease.depth;
-  const foldStrength: number = depth === 0 ? 0 : U.smoothstepBetween(0, HUMAN_LID_CREASE * length, depth);
+  const foldStrength: number = depth === 0 ? 0 : AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, HUMAN_LID_CREASE * length, depth);
   const lidJoin: { inner: number; outer: number }[] = [];
   const rows = Array.from({ length: 2 * ALONG }, (_, i) => {
     const lid = i < ALONG ? "lower" : "upper";
@@ -210,8 +203,8 @@ function prepareCaruncle(
   // A fold needs its own depth of room on both sides. Return the
   // whole section to the ordinary wall at either limit, including
   // the direction inside the globe. One strength applies to both lids.
-  const strength: number = U.smoothstepBetween(0, depth, rawShift) *
-    U.smoothstepBetween(0, depth, width - shift);
+  const strength: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, depth, rawShift) *
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, depth, width - shift);
 
   // Integrate a unit plateau with smoothstep ramps of width a. Its
   // area is 1-a, so the shifted abscissa has derivative at least
@@ -236,8 +229,10 @@ function prepareLidFloor(
   { eye, radius, axial, shell, cornea, under, lap }: IHumanLidOpening,
   outside: number,
   length: number,
+  socket?: IHumanSkinSketch,
 ) {
   const cover: number = COVER_SHARE * length;
+  const clear = socket && prepareHumanSocketCover(socket, eye);
   const pocketR: number = radius + HUMAN_EYE_POCKET_FILM;
   const pocketAxial: number = axial + HUMAN_EYE_POCKET_FILM;
   const pocketOutside: number = Math.max(pocketR, outside);
@@ -249,9 +244,9 @@ function prepareLidFloor(
     let z: number = raw;
     if (covered < 1) {
       const floor: number = tissue.front(x, y, covered);
-      const weight: number = U.smoothstepBetween(0, 1, (1 - covered) / (1 - COVER_FEATHER_START));
+      const weight: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, (1 - covered) / (1 - COVER_FEATHER_START));
       // Fade the cover at the orbital rim and the smoothing width on the shared skin.
-      const softness: number = softFloor * U.smoothstepBetween(0, 1, 1 - distance / under);
+      const softness: number = softFloor * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, 1 - distance / under);
       z += weight * (0.5 * (floor - raw + AutoMovieGeometryMath.hypot(raw - floor, softness)));
     }
     if (distance > lap)
@@ -259,10 +254,16 @@ function prepareLidFloor(
     // A deep socket can reach into the shared strip. Enforce the physical
     // pocket after both the feather and the return under the head.
     const inside: number = pocket.square(x, y);
-    if (inside >= 1) return z;
-    return Math.max(z, pocket.front(x, y, inside));
+    if (inside < 1) z = Math.max(z, pocket.front(x, y, inside));
+    return clear ? clear(x, y, z) : z;
   };
-  return { cover, drape };
+  const margin = (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
+    if (!clear) return point;
+    const [x, y, z] = point;
+    const depth = clear(x, y, z);
+    return depth === z ? point : [x, y, depth];
+  };
+  return { cover, drape, margin };
 }
 
 /** One sketch from the back edge of the margin over the skin to the body of the lid. */
@@ -271,13 +272,13 @@ function sketch(
   { eye, radius, axial, margin, inner, cornea, breadth, beside, under, lap, crease, creaseSupport = 1, middle, half }: IHumanLidOpening,
   share: number, lid: "upper" | "lower",
   [from, to]: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple],
-  { cover, drape }: ReturnType<typeof prepareLidFloor>, length: number,
+  { cover, drape, margin: clear }: ReturnType<typeof prepareLidFloor>, length: number,
   foldStrength: number, corner: Corner,
   falloff: (distance: number) => number,
   joins: { inner: number; outer: number }[],
 ): AutoMovieVector3Tuple[] {
-  const measured: AutoMovieVector3Tuple = margin(share, lid);
-  const back: AutoMovieVector3Tuple = inner(share, lid);
+  const measured = clear(margin(share, lid));
+  const back = clear(inner(share, lid));
   // [Orbital Anatomy for the Surgeon](https://pmc.ncbi.nlm.nih.gov/articles/PMC3566239/)
   // describes the tear lake between the medial ends and the globe.
   // Extending the globe tangent can put the longer front edge behind the
@@ -289,7 +290,7 @@ function sketch(
   const overlap: number = Math.max(0, 2 * cover + inversion);
   const fill: number = inversion > 0 ? inversion + cover
     : overlap * overlap / (4 * cover);
-  const lake: number = 1 - U.smoothstepBetween(0, CARUNCLE.to, share);
+  const lake: number = 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, CARUNCLE.to, share);
   const edge: AutoMovieVector3Tuple = lake === 0 || fill === 0
     ? measured
     : [measured[0], measured[1], measured[2] + lake * fill];
@@ -319,7 +320,7 @@ function sketch(
   const blend: number = Math.max(under - height / wide, groove);
   /** Share at which the points lie closest: over the eye the crease, as far as it shows before the shared strip, and never the margin itself. */
   const close: number = crease.depth === 0 ? CLOSE : CLOSE +
-    creaseSupport * U.smoothstepBetween(0, RISEN, over) *
+    creaseSupport * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, RISEN, over) *
     (Math.max(CLOSE / 2, Math.min(height / wide, under - groove)) - CLOSE);
   /** Keep the first skin station near the lash margin so a high crease never stretches the rounded margin upward. */
   const first: number = Math.min(OUTWARD[0]!, close / 2);
@@ -334,7 +335,7 @@ function sketch(
   // ESTIMATE: each two thicknesses of cover behind the cheek add one
   // to the initial rate of return. Fade this effect by the pupil.
   const medialShare: number = from[0] < 0
-    ? U.smoothstepBetween(0, 1, edge[0] / from[0])
+    ? AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, edge[0] / from[0])
     : 0;
   const setback: number = medialShare * Math.max(0, -own) / (2 * cover);
   /** The lid without a crease at a place that lies at a share of its breadth. */
@@ -395,7 +396,7 @@ function sketch(
       const lying: number = way < 1
         ? plate * (edge[2] + (foot - edge[2]) * way * way - base - fold)
         : 0;
-      const relief: number = U.smoothstepBetween(0, 1, (under - distance) / blend);
+      const relief: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, (under - distance) / blend);
       rawZ += relief * (fold + lying);
     }
     return [off, drape(at[0], at[1], distance, rawZ)];
@@ -420,20 +421,20 @@ function sketch(
     UNDER.wall * radius * x, UNDER.wall * radius * y, UNDER.wall * axial * z,
   ];
   const straight: AutoMovieVector3Tuple = reach(faceHumanEyeball(
-    back, radius + FILM, axial + FILM, cornea(radius + FILM, back[0], back[1]),
+    back, radius + HUMAN_LID_FILM, axial + HUMAN_LID_FILM, cornea(radius + HUMAN_LID_FILM, back[0], back[1]),
   ));
   const turned: AutoMovieVector3Tuple = strength > 0 && back[0] < 0
-    ? reach(V.unit([back[0] / (radius + FILM), back[1] / (radius + FILM), back[2] / (axial + FILM)])!)
+    ? reach(AutoMovieGeometrySolidVector.unit([back[0] / (radius + HUMAN_LID_FILM), back[1] / (radius + HUMAN_LID_FILM), back[2] / (axial + HUMAN_LID_FILM)])!)
     : straight;
   const inside: AutoMovieVector3Tuple = turned === straight ? straight :
-    V.combine([[1 - strength, straight], [strength, turned]]);
+    AutoMovieGeometrySolidVector.combine([[1 - strength, straight], [strength, turned]]);
   const radial: number = AutoMovieGeometryMath.hypot(
     back[0] / radius, back[1] / radius, back[2] / axial,
   );
   // A single opening narrows towards the globe. Crossing the two walls
   // through the midline here would intersect the ring with itself.
   const bend: number = strength * medial;
-  const lip: AutoMovieVector3Tuple = V.combine([
+  const lip: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
     [0.35 * (1 - strength), straight],
     [0.35 * (strength - bend), turned],
     [0.65 + 0.35 * bend, back],
@@ -442,7 +443,7 @@ function sketch(
   // Continue along the chord into the globe. A further axial step
   // can leave the pocket again at a deep-set medial corner. On the
   // ordinary wall this recovers the original 70% station exactly.
-  const deep: AutoMovieVector3Tuple = V.combine([[6 / 13, lip], [7 / 13, inside]]);
+  const deep: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([[6 / 13, lip], [7 / 13, inside]]);
 
   // Round in depth. Moving the visible edge towards the shorter back
   // margin also shifts the pupil section and changes its measured height.
@@ -451,8 +452,8 @@ function sketch(
   ];
   const full: number = FULL + MOUND * lake;
   return [
-    back, V.combine([[0.5, back], [0.5, edge], [full * length, [0, 0, 1]]]), rounded, ...skin,
+    back, clear(AutoMovieGeometrySolidVector.combine([[0.5, back], [0.5, edge], [full * length, [0, 0, 1]]])), clear(rounded), ...skin,
     [far[0], far[1], far[2] - BEHIND * length] satisfies AutoMovieVector3Tuple,
-    body, V.scale(back, UNDER.deep / radial), inside, deep, lip,
-  ].map((point) => V.add(eye, point));
+    body, AutoMovieGeometrySolidVector.scale(back, UNDER.deep / radial), inside, deep, lip,
+  ].map((point) => AutoMovieGeometrySolidVector.add(eye, point));
 }

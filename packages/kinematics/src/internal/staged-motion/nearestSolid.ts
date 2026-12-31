@@ -62,7 +62,8 @@ export function nearestSolid(
   return (sample, point): ReturnType<ReturnType<typeof nearestSolid>> => {
     const slot = depth++;
     try {
-      const places = buffers[slot] ??= new Float64Array(7 * (solids.length + 1));
+      buffers[slot] ??= new Float64Array(7 * (solids.length + 1));
+      const places = buffers[slot];
       places[0] = point.x;
       places[1] = point.y;
       places[2] = point.z;

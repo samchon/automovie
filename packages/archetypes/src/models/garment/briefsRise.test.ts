@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
-import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
-import { AutoMovieArchetypeUnderwear as Underwear } from "./AutoMovieArchetypeUnderwear";
+import { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeUnderwear } from "./AutoMovieArchetypeUnderwear";
 
 test("the briefs hold follows the wearer's rise without moving the laid split", () => {
   const average = {
@@ -21,9 +21,9 @@ test("the briefs hold follows the wearer's rise without moving the laid split", 
       crossSeam: 0.71975, crossSeamFront: 0.34852,
     }],
   ] as const) {
-    const result = cutGarment(G.draft(undefined, {
+    const result = cutGarment(AutoMovieArchetypeGarment.draft(undefined, {
       id: "briefs", density: 0.2, spacing: 0.02,
-      parts: [Underwear.block("briefs", {
+      parts: [AutoMovieArchetypeUnderwear.block("briefs", {
         measures, segments: 8, allowance: 0, fit: "close", cut: { briefs: { rise, height } },
       })],
     }));
@@ -56,11 +56,11 @@ test("the briefs hold follows the wearer's rise without moving the laid split", 
         for (const [i, row] of seam.a.entries())
           assert.equal(topology.particles[row], topology.particles[seam.b[i]!]);
   }
-  const shaped = cutGarment(G.draft(undefined, {
+  const shaped = cutGarment(AutoMovieArchetypeGarment.draft(undefined, {
     id: "briefs", density: 0.2, spacing: 0.02,
-    parts: [Underwear.block("briefs", {
+    parts: [AutoMovieArchetypeUnderwear.block("briefs", {
       measures: average, segments: 8, allowance: 0, fit: "close",
-      block: { briefs: { dip: Underwear.BLOCKS.briefs.dip } },
+      block: { briefs: { dip: AutoMovieArchetypeUnderwear.BLOCKS.briefs.dip } },
     })],
   }));
   assert.ok(shaped.success, shaped.success ? "" : JSON.stringify(shaped.errors));

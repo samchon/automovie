@@ -30,6 +30,7 @@ import { asinBinary64 } from "../binary64/binary64Operations/asinBinary64";
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { carrierCourse } from "../environment-runtime/carrierCourse";
 import { environmentLayout } from "../environment-runtime/environmentLayout";
 import type { IRidingPlaceNode } from "../environment-runtime/IRidingPlaceNode";
@@ -53,9 +54,16 @@ import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
 import { of } from "../rigid-transforms/transform/of";
 import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
+import type { ICachedAssembly } from "./ICachedAssembly";
+import type { ICopyBindings } from "./ICopyBindings";
 import type { ILaidPartSpace } from "./ILaidPartSpace";
+import type { ILayoutAnchors } from "./ILayoutAnchors";
+import type { IOwn } from "./IOwn";
+import type { IPartSpacePreparation } from "./IPartSpacePreparation";
+import type { ISpaceMemo } from "./ISpaceMemo";
 import { assemblePartModel } from "./assemblePartModel";
 import { bindPartSpaceQuantities } from "./bindPartSpaceQuantities";
+import { copyUseOf } from "./copyUseOf";
 import { expandPartSpaceRepeat } from "./expandPartSpaceRepeat";
 import { finishPartMass } from "./finishPartMass";
 import { layPartSpace } from "./layPartSpace";
@@ -89,39 +97,6 @@ type Ring = readonly (readonly [number, number])[];
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
 type PortRole = "support" | "base" | "aim" | "internal";
 
-/** What every copy of one declared space shares, in the frame of that space. */
-interface IOwn {
-  readonly cuts: ReadonlyMap<number, readonly IAutoMovieVector2[]>;
-  readonly laid: ILaidPartSpace | null;
-  readonly faults: readonly ILaidPartSpace.IFault[];
-}
-
-interface ILayoutAnchors {
-  readonly tree: IPathTree<string, IAutoMovieTransform>;
-  readonly byEntry: ReadonlyMap<string, readonly string[]>;
-}
-
-interface ICachedChildFrame {
-  readonly child: IAutoMoviePartSpace.IChild;
-  readonly local: IAutoMovieTransform;
-  readonly deps: readonly string[];
-  readonly space: IAutoMoviePartSpace;
-  readonly subMemo?: ISpaceMemo;
-}
-
-interface ICachedPlaceFrame {
-  readonly place: IAutoMoviePartPlacement;
-  readonly local: IAutoMovieTransform;
-  readonly deps: readonly string[];
-}
-
-interface ISpaceMemo {
-  readonly space: IAutoMoviePartSpace;
-  readonly layout: IAutoMoviePartSpace["layout"];
-  readonly children: Map<string, ICachedChildFrame>;
-  readonly places: Map<string, ICachedPlaceFrame>;
-}
-
 interface IResolvedRepeatedMember {
   readonly key: string;
   readonly local: IAutoMovieTransform;
@@ -129,35 +104,11 @@ interface IResolvedRepeatedMember {
   readonly source: Path;
 }
 
-interface ICachedAssembly {
-  readonly id: string;
-  readonly omitted?: ReturnType<typeof assemblePartModel>;
-  readonly full?: ReturnType<typeof assemblePartModel>;
-}
-
-interface ICopyBindings {
-  readonly common: IAutoMoviePartUse;
-  overrides?: Map<number, IAutoMoviePartUse>;
-}
-
-/** Dependency records of one immutable resolved space, retained only by its caller. */
-export interface IPartSpacePreparation {
-  readonly root: ISpaceMemo;
-  readonly owns: Map<IAutoMoviePartSpace, IOwn>;
-  readonly layoutAnchors: Map<IAutoMoviePartSpace, ILayoutAnchors>;
-  readonly commonUses: Map<IAutoMoviePartUse, ICopyBindings>;
-  readonly assemblies: Map<IAutoMoviePartUse, Map<string, ICachedAssembly>>;
-  readonly pureScaleCache: bindPartSpaceQuantities.IPureScaleCache;
-  readonly bindings: IAutoMovieGeometryPartSpaceInput["bindings"];
-  readonly units: IAutoMovieGeometryPartSpaceInput["units"];
-  readonly detail: IAutoMovieGeometryPartSpaceInput["detail"];
-  readonly formsOf: IAutoMovieGeometryPartSpaceInput["formsOf"];
-}
-
 /** Internal sentinel aborting nested frame lookup after a cycle finding was already emitted. */
-class CycleAbort {
+class CycleAbort extends Error {
   public readonly key: string;
   public constructor(key: string) {
+    super(key);
     this.key = key;
   }
 }
@@ -268,7 +219,8 @@ function resolve(
   const prevCommonUses: ReadonlyMap<IAutoMoviePartUse, ICopyBindings> | undefined =
     sameAssemblers && prevRoot ? prevRoot.commonUses : undefined;
   const commonUses: Map<IAutoMoviePartUse, ICopyBindings> = new Map();
-  function copyUseOf(use: IAutoMoviePartUse, index: number): IAutoMoviePartUse {
+  /** Merge the overrides of one copy once, and share the use of those without any. */
+  function boundCopyOf(use: IAutoMoviePartUse, index: number): IAutoMoviePartUse {
     let family = commonUses.get(use);
     if (!family) {
       const previous = prevCommonUses?.get(use);
@@ -279,22 +231,14 @@ function resolve(
       }
       commonUses.set(use, family);
     }
-    const copy = use.copies![index]!;
-    const { common } = family;
-    if (copy.seed === undefined && copy.detail === undefined && !copy.values)
-      return common;
     // Each immutable declaration fixes the overrides at this index. Keep
     // separate bindings even for identical labels in different declarations.
-    const overrides = family.overrides ??= new Map();
-    const known = overrides.get(index);
+    const known = family.overrides?.get(index);
     if (known) return known;
-    const root = prevCommonUses?.get(use)?.overrides?.get(index) ?? {
-      ...common,
-      ...(copy.seed !== undefined && { seed: copy.seed }),
-      ...(copy.detail !== undefined && { detail: copy.detail }),
-      ...(copy.values && { values: { ...common.values, ...copy.values } }),
-    };
-    overrides.set(index, root);
+    const { common } = family;
+    const root: IAutoMoviePartUse = prevCommonUses?.get(use)?.overrides?.get(index) ??
+      copyUseOf(common, use.copies![index]!);
+    if (root !== common) (family.overrides ??= new Map()).set(index, root);
     return root;
   }
   const scopeBindingCache = new Map<
@@ -669,13 +613,13 @@ function resolve(
           basePath: [...source, "stations"],
         });
         for (const fault of resolvedStations.faults) {
-          const kind: Finding["kind"] = fault.message.includes("missing")
-            ? "reference"
-            : fault.message.includes("duplicate")
-              ? "duplicate"
-              : fault.message.includes("overlaps")
-                ? "conflict"
-                : "range";
+          // The segments go on with `stations`, the name of the station and its field.
+          const field: string | number | undefined = fault.segments[source.length + 2];
+          const kind: Finding["kind"] = field === undefined
+            ? "duplicate"
+            : field !== "clearArea"
+              ? "reference"
+              : fault.measured === undefined ? "range" : "conflict";
           tell(kind, fault.segments, fault.message, fault.segments.join("/"));
         }
         for (const st of resolvedStations.stations) {
@@ -926,7 +870,7 @@ function resolve(
         }
         if (
           !course ||
-          (course.length !== null && !(course.length > 0 && course.length < Infinity))
+          (course.length !== null && (course.length <= 0 || course.length === Infinity))
         ) {
           ctx.placeState.set(name, "failed");
           return undefined;
@@ -1219,79 +1163,26 @@ function resolve(
     deps: Set<string>,
     reportErrors: boolean,
   ): IAutoMovieTransform | undefined {
-    // 1. Resolve `on` target in parent space (or identity when omitted).
-    let onFrame: IAutoMovieTransform = identity();
-    if (placeSpec.on !== undefined) {
-      const resolvedOn = resolveTargetInContext(
-        ctx,
-        placeSpec.on,
-        "support",
-        [...at, "place", "on"],
-        deps,
-        reportErrors,
-      );
-      if (!resolvedOn) return undefined;
-      onFrame = resolvedOn;
-    }
-
-    // 2. Validate and build `offset * turn`.
-    let translation: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    if (placeSpec.offset !== undefined) {
-      const { x, y, z } = placeSpec.offset;
-      if (!isFiniteNumber(x) || !isFiniteNumber(y) || !isFiniteNumber(z)) {
-        if (reportErrors) {
-          tell("range", [...at, "place", "offset"], `Expected finite offset coordinates on child "${child.name}".`, child.name);
-        }
-        return undefined;
-      }
-      translation = { x, y, z };
-    }
-    let rotation = { x: 0, y: 0, z: 0, w: 1 };
-    if (placeSpec.turn !== undefined) {
-      const { x, y, z, w } = placeSpec.turn;
-      const norm: number = hypotBinary64(x, y, z, w);
-      const off: number = Math.abs(norm - 1);
-      if (!(norm > 0) || norm === Infinity || off > UNIT_TOLERANCE) {
-        if (reportErrors) {
-          tell("range", [...at, "place", "turn"], `Expected a unit quaternion on child "${child.name}" place.turn.`, norm);
-        }
-        return undefined;
-      }
-      const scaleQ: number = off <= weldDistance(1) ? 1 : 1 / norm;
-      rotation = { x: x * scaleQ, y: y * scaleQ, z: z * scaleQ, w: w * scaleQ };
-    }
-    const offsetFrame: IAutoMovieTransform = of(translation, rotation);
-
-    // 3. Resolve `by` on the child space itself (in the child's OWN local frame, parent-free,
-    // while carrying the exact occurrence path and source path for path-dependent assemblers).
-    let byFrame: IAutoMovieTransform = identity();
-    if (placeSpec.by !== undefined) {
-      if (active.has(child.space)) {
-        if (reportErrors) {
-          tell("cycle", [...at, "place", "by"], `The space "${child.space.id}" contains itself.`, child.space.id);
-        }
-        return undefined;
-      }
-      const childOccurrencePath: readonly string[] = [...ctx.spacePath, child.name];
-      const childSourcePath: Path = [...at, "space"];
-      const resolvedBy = resolveExternalOnSpace(
-        child.space,
-        childOccurrencePath,
-        childSourcePath,
-        placeSpec.by,
-        "base",
-        [...at, "place", "by"],
-        deps,
-        reportErrors,
-      );
-      if (!resolvedBy) return undefined;
-      byFrame = resolvedBy;
-    }
-
-    // 4. Product of frames: on * offset * turn * inverse(by).
-    return compose(compose(onFrame, offsetFrame), invertFrame(byFrame));
+    return resolvePlaceAgainst(
+      ctx,
+      child.space,
+      [...ctx.spacePath, child.name],
+      [...at, "space"],
+      child.name,
+      placeSpec,
+      [...at, "place"],
+      deps,
+      reportErrors,
+    );
   }
 
+  /**
+   * Place a space by `on * offset * turn * inverse(by)`. `by` is read in the space's own frame,
+   * with the exact occurrence and source paths for assemblers that depend on them.
+   *
+   * @param prevMember The member before this one in a chain, or null for its first one. Absent
+   *   outside a chain, where `$prev` is an ordinary name.
+   */
   function resolvePlaceAgainst(
     ctx: ILocalSpaceContext,
     memberSpace: IAutoMoviePartSpace,
@@ -1307,11 +1198,11 @@ function resolve(
       readonly space: IAutoMoviePartSpace;
       readonly occurrencePath: readonly string[];
       readonly sourcePath: Path;
-    },
+    } | null,
   ): IAutoMovieTransform | undefined {
     let onFrame: IAutoMovieTransform = identity();
     if (placeSpec.on !== undefined) {
-      if (placeSpec.on[0] === "$prev") {
+      if (prevMember !== undefined && placeSpec.on[0] === "$prev") {
         if (!prevMember) {
           if (reportErrors) {
             tell("reference", [...at, "on"], `Repeated member "${label}" references "$prev" without a preceding member.`, "$prev");
@@ -1352,7 +1243,7 @@ function resolve(
     let translation: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     if (placeSpec.offset !== undefined) {
       const { x, y, z } = placeSpec.offset;
-      if (!isFiniteNumber(x) || !isFiniteNumber(y) || !isFiniteNumber(z)) {
+      if (overflowsBinary64(x) || overflowsBinary64(y) || overflowsBinary64(z)) {
         if (reportErrors) {
           tell("range", [...at, "offset"], `Expected finite offset coordinates on "${label}".`, label);
         }
@@ -1365,7 +1256,7 @@ function resolve(
       const { x, y, z, w } = placeSpec.turn;
       const norm: number = hypotBinary64(x, y, z, w);
       const off: number = Math.abs(norm - 1);
-      if (!(norm > 0) || norm === Infinity || off > UNIT_TOLERANCE) {
+      if (norm === 0 || norm === Infinity || off > UNIT_TOLERANCE) {
         if (reportErrors) {
           tell("range", [...at, "turn"], `Expected a unit quaternion on "${label}" turn.`, norm);
         }
@@ -1461,7 +1352,7 @@ function resolve(
 
       if (relation.type === "ring") {
         const radius: number = relation.radius;
-        if (!(radius > 0 && radius < Infinity)) {
+        if (radius <= 0 || radius === Infinity) {
           if (reportErrors) {
             tell("range", [...repeatAt, "relation", "radius"], "A ring repetition requires a positive finite radius.", radius);
           }
@@ -1474,7 +1365,7 @@ function resolve(
         const axis: "x" | "y" | "z" = relation.axis ?? "y";
         let stepRad: number;
         if (relation.stepAngle !== undefined) {
-          if (!isFiniteNumber(relation.stepAngle) || relation.stepAngle === 0) {
+          if (overflowsBinary64(relation.stepAngle) || relation.stepAngle === 0) {
             if (reportErrors) {
               tell("range", [...repeatAt, "relation", "stepAngle"], "A ring step angle must be finite and nonzero.", relation.stepAngle);
             }
@@ -1483,7 +1374,7 @@ function resolve(
           }
           stepRad = (relation.stepAngle * Math.PI) / 180;
         } else if (relation.chord !== undefined) {
-          if (!(relation.chord > 0 && relation.chord <= 2 * radius)) {
+          if (relation.chord <= 0 || relation.chord > 2 * radius) {
             if (reportErrors) {
               tell(
                 "range",
@@ -1550,7 +1441,7 @@ function resolve(
           ctx.childState.set(name, "failed");
           return undefined;
         }
-        if (!isFiniteNumber(relation.stepX) || !isFiniteNumber(relation.stepZ)) {
+        if (overflowsBinary64(relation.stepX) || overflowsBinary64(relation.stepZ)) {
           if (reportErrors) {
             tell("range", [...repeatAt, "relation"], "Grid step sizes must be finite.", null);
           }
@@ -1574,7 +1465,7 @@ function resolve(
         }
       } else if (relation.type === "path") {
         const course = carrierCourse({ way: relation.path, level: relation.level });
-        if (!course || course.length === null || !(course.length > 0 && course.length < Infinity)) {
+        if (!course || course.length === null || course.length <= 0 || course.length === Infinity) {
           if (reportErrors) {
             tell("range", [...repeatAt, "relation", "path"], "A path repetition requires a finite path of positive length.", name);
           }
@@ -1584,7 +1475,7 @@ function resolve(
         const totalLength: number = course.length;
         const eps: number = weldDistance(totalLength);
         const explicitSpacing: number | undefined = relation.spacing;
-        if (explicitSpacing !== undefined && !(explicitSpacing > 0 && explicitSpacing < Infinity)) {
+        if (explicitSpacing !== undefined && (explicitSpacing <= 0 || explicitSpacing === Infinity)) {
           if (reportErrors) {
             tell("range", [...repeatAt, "relation", "spacing"], "Path repetition spacing must be finite and positive.", explicitSpacing);
           }
@@ -1648,10 +1539,11 @@ function resolve(
                 [...repeatAt, "relation", "first"],
                 deps,
                 reportErrors,
+                null,
               );
             } else {
               local = reportErrors
-                ? framed(firstSpec, [...repeatAt, "relation"], key, aimResolver)
+                ? framed(firstSpec, [...repeatAt, "relation"], key, aimResolver, "first")
                 : tryFramedSilent(firstSpec, key, aimResolver);
             }
           } else {
@@ -1677,7 +1569,9 @@ function resolve(
                 },
               );
             } else {
-              const delta = framed(stepSpec, [...repeatAt, "relation"], key, relativeAim(ctx, prev.local, deps));
+              const delta = framed(
+                stepSpec, [...repeatAt, "relation"], key, relativeAim(ctx, prev.local, deps), "step",
+              );
               if (delta) local = compose(prev.local, delta);
             }
           }
@@ -2005,7 +1899,7 @@ function resolve(
     spacePath: readonly string[],
   ): IAutoMovieGeometryPartCompiled | null {
     if (placed.compiled !== undefined) return placed.compiled;
-    const root = input.resolveCopy?.([path.join("/")], path) ?? copyUseOf(use, index);
+    const root = input.resolveCopy?.([path.join("/")], path) ?? boundCopyOf(use, index);
     placed.root = root;
     placed.compiled = assemble(root, path, at, spacePath).value;
     return placed.compiled;
@@ -2654,8 +2548,9 @@ function resolve(
     at: Path,
     name: string,
     resolveAim?: (aim: IAutoMoviePartFrameAim) => IAutoMovieVector3,
+    field: string = "frame",
   ): IAutoMovieTransform | undefined {
-    return issues.attempt("model.space", [...at, "frame"], () =>
+    return issues.attempt("model.space", [...at, field], () =>
       partFrameToTransform(frame, name, resolveAim),
     );
   }
@@ -2687,10 +2582,6 @@ function acceptsRole(accepts: "base" | "support" | "both", role: PortRole): bool
   if (role === "aim" || role === "internal") return true;
   if (role === "support") return accepts === "support" || accepts === "both";
   return accepts === "base" || accepts === "both";
-}
-
-function isFiniteNumber(value: number): boolean {
-  return Math.abs(value) < Infinity;
 }
 
 function effectiveScaleOf(value: number | undefined): number | undefined {

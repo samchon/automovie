@@ -3,17 +3,13 @@ import type {
   IAutoMovieGarmentSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarmentClosure as Closure } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
-import type { AutoMovieArchetypeHoodie as Hoodie } from "../../models/garment/AutoMovieArchetypeHoodie";
-import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
-import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
+import { AutoMovieArchetypeGarmentClosure } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
+import type { AutoMovieArchetypeHoodie } from "../../models/garment/AutoMovieArchetypeHoodie";
+import { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
-import { cuffSites } from "../garment-shirt/cuffSites";
 import { hemBandDepth } from "../garment-shirt/hemBandDepth";
 import { sideLevels } from "../garment-shirt/sideLevels";
-import { wearSite } from "../garment-shirt/wearSite";
 import { zipLimit } from "../garment-shirt/zipLimit";
-import { zipSite } from "../garment-shirt/zipSite";
 import { hoodieHood } from "./hoodieHood";
 import { hoodiePocket } from "./hoodiePocket";
 
@@ -24,20 +20,30 @@ const SIDES = [
 
 /** The hood, the kangaroo pocket and the places of a hoodie on the shirt's cut. */
 export function hoodieStyle(
-  params: Hoodie.IParams,
+  params: AutoMovieArchetypeHoodie.IParams,
   attachedWaist: boolean,
-): Shirt.IStyle {
-  const { pocket, stations, slider = GARMENT_FASTENERS.slider } = params;
+): AutoMovieArchetypeShirt.IStyle {
+  const { pocket, stations, slider } = params;
   const pull = stations === undefined
-    ? []
-    : zipSite("zip", stations, {
-        closure: "hood",
-        at: {
-          type: "mark",
-          piece: "left.placket",
+    ? { sites: [], solids: [] }
+    : AutoMovieArchetypeGarmentClosure.pull({
+        id: "zip",
+        piece: "left.placket",
+        closure: "placket",
+        rest: {
+          point: { x: 0, y: (stations[0] ?? 0) / 2 },
+          toward: { x: 0, y: 0 },
+        },
+        marks: stations.map((y) => ({
+          point: { x: 0, y },
+          toward: { x: 0, y: 0 },
+        })),
+        top: {
+          closure: "hood",
           point: "neckline",
           toward: { x: 0, y: 0 },
         },
+        ...(slider === undefined ? {} : { body: slider }),
       });
   return {
     name: "hoodie",
@@ -50,8 +56,16 @@ export function hoodieStyle(
     ...(attachedWaist ? { attachedWaist: true } : {}),
     ...(stations === undefined ? { closed: true } : {}),
     sites: [
-      ...(attachedWaist ? [] : [wearSite(params.torso)]),
-      ...cuffSites(params).sites,
+      ...(attachedWaist ? [] : [{
+        type: "socket" as const,
+        id: "wear",
+        depth: params.torso,
+        at: { type: "opening" as const, opening: "hem" },
+      }]),
+      ...AutoMovieArchetypeShirt.cuffs({
+        left: params.left,
+        ...(params.right === undefined ? {} : { right: params.right }),
+      }).sites!,
       // Each mouth leans in from the bottom to the top. Both hands meet in the
       // middle of the pocket.
       ...(pocket ? SIDES.map(
@@ -69,9 +83,9 @@ export function hoodieStyle(
           },
         }),
       ) : []),
-      ...pull,
+      ...(pull.sites ?? []),
     ],
-    solids: pull.flatMap((site) => Closure.hardware({ site, body: slider }).solids!),
+    solids: pull.solids ?? [],
     limits: [
       ...(pocket ? pocketLimits(params, pocket) : []),
       ...(pocket && attachedWaist ? garmentLimits("allowance", params.allowance, ["hem"], {
@@ -83,8 +97,8 @@ export function hoodieStyle(
 }
 
 function pocketLimits(
-  params: Hoodie.IParams,
-  pocket: Hoodie.IPocket,
+  params: AutoMovieArchetypeHoodie.IParams,
+  pocket: AutoMovieArchetypeHoodie.IPocket,
 ): IAutoMovieGarmentLimit[] {
   return [
       ...garmentLimits("pocket", pocket, ["height"], {

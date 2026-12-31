@@ -6,7 +6,7 @@ For a contact without `sound.source`, derive the sound from the contacting mater
 
 Use one reverberation bus and tail per room. Set the send level separately for each sound.
 
-Trace early reflections only for events in rooms with declared faces. Use the room’s reflection order, including zero, or first order if omitted. Include later reflections in the tail.
+Trace early reflections only for events in rooms with declared faces. Use the room's reflection order, including zero, or first order if omitted. Include later reflections in the tail.
 
 Keep the direct sound of spoken lines and cues. When they use a room, add reverberation without early reflections.
 
@@ -18,4 +18,4 @@ Prepare filter and band kernels once per distinct set of inputs across sources a
 
 ## Mastering
 
-Apply one master gain and limit the signal. Adjust the gain only while measured loudness falls outside the plan’s tolerance.
+Apply one master gain and limit the signal. Adjust the gain only while measured loudness falls outside the plan's tolerance.

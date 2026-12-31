@@ -80,14 +80,6 @@ export namespace AutoMovieGeometryLoftContract {
   }
 
   /**
-   * A least rise between two layers of a chain built from rings, mm, for a
-   * producer that has no measure of its own to pass to {@link stations}. It is
-   * chosen, and no function here applies it. A chain made by a spline takes
-   * {@link splineGap}, which follows from its own span.
-   */
-  export const LEAST_LAYER_GAP = implementation.LEAST_LAYER_GAP;
-
-  /**
    * Least rise between two stations of a chain made C2 by its natural spline,
    * as a share of the stations' whole span: the spline divides by the gaps and
    * their squares. A millionth is a relative spacing policy for the supported

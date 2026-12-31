@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySparseQuadratic as Quadratic,
+  AutoMovieGeometrySparseQuadratic,
 } from "@automovie/geometry";
 
 import type { ILevelPoint } from "./ILevelPoint";
@@ -24,7 +24,7 @@ export function prepareShiftLoads(): (
   asks: readonly ILoadAsk[],
   close: number,
 ) => readonly ILevelPoint[] | null {
-  const prepared: Map<string, Quadratic.IPrepared> = new Map();
+  const prepared: Map<string, AutoMovieGeometrySparseQuadratic.IPrepared> = new Map();
   return function shift(
     nodes: readonly ILoadNode[],
     asks: readonly ILoadAsk[],
@@ -229,7 +229,7 @@ export function prepareShiftLoads(): (
       const columns = costs.length;
       if (columns === 0)
         return lower.every((lo, row) => lo <= 0 && upper[row]! >= 0) ? [] : null;
-      const hessian: Quadratic.IMatrix = {
+      const hessian: AutoMovieGeometrySparseQuadratic.IMatrix = {
         rows: columns,
         columns,
         start: Array.from({ length: columns + 1 }, (_, column) => column),
@@ -261,14 +261,14 @@ export function prepareShiftLoads(): (
         put(row, 1);
         start.push(index.length);
       }
-      const matrix: Quadratic.IMatrix = { rows: lower.length, columns, start, index, value };
+      const matrix: AutoMovieGeometrySparseQuadratic.IMatrix = { rows: lower.length, columns, start, index, value };
       const patternKey: string = `${matrix.rows}/${matrix.columns}/${matrix.start.join(",")}/${matrix.index.join(",")}`;
-      let solver: Quadratic.IPrepared | undefined = prepared.get(patternKey);
+      let solver: AutoMovieGeometrySparseQuadratic.IPrepared | undefined = prepared.get(patternKey);
       if (solver === undefined) {
-        solver = Quadratic.prepare({ hessian, constraints: matrix });
+        solver = AutoMovieGeometrySparseQuadratic.prepare({ hessian, constraints: matrix });
         prepared.set(patternKey, solver);
       }
-      const found: Quadratic.IResult = solver.solve({
+      const found: AutoMovieGeometrySparseQuadratic.IResult = solver.solve({
         hessian,
         constraints: matrix,
         lower,
@@ -280,7 +280,7 @@ export function prepareShiftLoads(): (
       for (const [row, range] of amounts.entries()) {
         if (!range || misses(asks[row]!)) continue;
         const got = amountOf(asks[row]!, ways);
-        if (!(got >= range[0] - close && got <= range[1] + close)) return null;
+        if (got < range[0] - close || got > range[1] + close) return null;
       }
       return ways;
     }

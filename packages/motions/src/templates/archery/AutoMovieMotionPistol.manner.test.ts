@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { IAutoMovieRig, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -86,7 +86,7 @@ function pistol(who: Who): IAutoMovieStagingBody {
   const id = `gun-${who}`;
   // The middle knuckle is 100 mm down and 10 mm forward on the unscaled rig.
   const length = Math.sqrt(0.1 * 0.1 + 0.01 * 0.01) * 1755.8 / 1695;
-  const across = Q.multiply(rotatedBy("y", 20), rotatedBy("z", 180));
+  const across = AutoMovieGeometryQuaternion.multiply(rotatedBy("y", 20), rotatedBy("z", 180));
   return {
     id, rig: pistolRig(id),
     // The hand meets the grip after the turn around its axis, so undo that turn at the grip site.
@@ -94,7 +94,7 @@ function pistol(who: Who): IAutoMovieStagingBody {
       in: onPart(who, "rightPalm"), frame: "grip",
       place: {
         position: { x: 0, y: GRIPS.primary.radius, z: 0.4 * length },
-        rotation: Q.multiply(across, rotatedBy("x", -GRIPS.primary.round)),
+        rotation: AutoMovieGeometryQuaternion.multiply(across, rotatedBy("x", -GRIPS.primary.round)),
       },
       values: [{ of: "trigger", value: 0 }],
     },
@@ -155,9 +155,9 @@ describe("Pistol templates under a manner", (): void => {
       assertNear(distanceOf(played.frame(who, "rightPalm", 0, side).position, palm.position), 0, `${who} palm at the start from the ${side}`);
       assertNear(distanceOf(played.frame(tool.id, "grip", 0, side).position, start.position), 0, `${who} grip at the start from the ${side}`);
     }
-    const expected = Q.multiply(palm.rotation, Q.multiply(rotatedBy("y", 20), Q.multiply(rotatedBy("z", 180), rotatedBy("x", -65))));
+    const expected = AutoMovieGeometryQuaternion.multiply(palm.rotation, AutoMovieGeometryQuaternion.multiply(rotatedBy("y", 20), AutoMovieGeometryQuaternion.multiply(rotatedBy("z", 180), rotatedBy("x", -65))));
     for (const side of ["left", "right"] as const)
-      assertNear(Q.angle(played.frame(tool.id, "grip", 0, side).rotation, expected), 0, `${who} grip rotation from the ${side}`, Math.PI / 360);
+      assertNear(AutoMovieGeometryQuaternion.angle(played.frame(tool.id, "grip", 0, side).rotation, expected), 0, `${who} grip rotation from the ${side}`, Math.PI / 360);
     assertNear(played.value(tool.id, "trigger", 0), 0, "trigger at rest");
   });
 

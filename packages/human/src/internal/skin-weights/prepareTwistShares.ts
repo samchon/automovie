@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBone,
@@ -43,12 +43,12 @@ export function prepareTwistShares(
         ?.sort((a, b) => a.fraction - b.fraction);
       if (stations === undefined) return [];
       const last: IStation = stations.at(-1)!;
-      const reach: IAutoMovieVector3 = Q.rotateVector(
+      const reach: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
         worldRotation,
         last.translation,
       );
       // The fraction at a place is its share of the way to the last helper, in fractions.
-      const square: number = V.dot(reach, reach);
+      const square: number = AutoMovieGeometryVector3.dot(reach, reach);
       const distribute = (place: IAutoMovieVector3, weight: number, emit: IEmit): void => {
         const along: number = square === 0
           ? 0

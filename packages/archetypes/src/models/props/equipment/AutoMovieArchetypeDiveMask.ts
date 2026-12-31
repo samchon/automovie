@@ -13,7 +13,7 @@ import { DIVE_MASK_REFERENCE } from "../../../internal/wearable-geometry/DIVE_MA
 import { DIVE_MASK_UNITS } from "../../../internal/wearable-geometry/DIVE_MASK_UNITS";
 import { createDiveMaskArchetype } from "../../../internal/wearable-geometry/createDiveMaskArchetype";
 import { declareDiveMaskPart } from "../../../internal/wearable-geometry/declareDiveMaskPart";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a diving mask over the eyes and the nose. */
 export namespace AutoMovieArchetypeDiveMask {
@@ -114,7 +114,7 @@ export namespace AutoMovieArchetypeDiveMask {
     extends
       Record<LensDimension, number>,
       Partial<Record<ShapeDimension, number>>,
-      Detail.IOptions {
+      AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

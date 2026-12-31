@@ -34,6 +34,7 @@ export function doesPieceLieWithin(
     return sign === 0 ? false : null;
   }
   const between = joinGapFrames(inverse, side.frame);
+  if (between === null) return null;
   const { box } = around.tree;
   const point = new Float64Array(3);
   const place: [number, number, number] = [0, 0, 0];
@@ -52,13 +53,16 @@ export function doesPieceLieWithin(
     for (let i = 0; i < 3; ++i) point[i] = side.points[at + i]!;
     let near = true;
     for (let axis = 0; axis < 3; ++axis) {
-      const along = between[axis]! * point[0]! + between[3 + axis]! * point[1]! +
-        between[6 + axis]! * point[2]! + between[9 + axis]!;
-      if (!Number.isFinite(along)) return null;
+      const x = between[axis]! * point[0]!, y = between[3 + axis]! * point[1]!;
+      const z = between[6 + axis]! * point[2]!, origin = between[9 + axis]!;
+      // Reject overflowing products before combining opposite infinities.
+      if (Math.abs(x) + Math.abs(y) + Math.abs(z) + Math.abs(origin) === Infinity) return null;
+      const along = x + y + z + origin;
       place[axis] = along;
       near &&= along >= box[axis]! && along <= box[axis + 3]!;
     }
-    if (!(upperHypot3(residual(0), residual(1), residual(2)) < gap)) return null;
+    // The bounds of each sum round upwards, so an overflow ends at infinity and is refused.
+    if (upperHypot3(residual(0), residual(1), residual(2)) >= gap) return null;
     if (near && AutoMovieGeometrySurfaceTreeOperations.countSurfaceTurns(around.tree, ...place) !== 0)
       return true;
   }

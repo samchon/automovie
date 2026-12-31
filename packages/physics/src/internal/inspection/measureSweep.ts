@@ -1,11 +1,11 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Quaternion,
-  AutoMovieGeometryVector3 as Vector,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieVector3,
-  IAutoMovieSweptCollision as Sweep,
+  IAutoMovieSweptCollision,
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
@@ -21,7 +21,7 @@ import { proveClearance } from "../clearance/proveClearance";
  * takes solids of any shape. Its first interval reads both ends, and each further one adds
  * the middle of an interval that was not clear yet.
  */
-export function measureSweep(input: Sweep.IProps): Sweep.IResult {
+export function measureSweep(input: IAutoMovieSweptCollision.IProps): IAutoMovieSweptCollision.IResult {
   const { first, second, startSeconds, endSeconds, maxPenetration, tolerance, maxIntervals } = input;
   const seconds: number = endSeconds - startSeconds;
   let placed: number = 0;
@@ -38,12 +38,12 @@ export function measureSweep(input: Sweep.IProps): Sweep.IResult {
   if (maxIntervals < 1)
     return defer("budget", "No interval may be examined.", "Allow at least one interval.");
 
-  const bodies: readonly Sweep.IBody[] = [first, second];
+  const bodies: readonly IAutoMovieSweptCollision.IBody[] = [first, second];
   const slides: readonly number[] = bodies.map(({ shift }) =>
-    Vector.length(shift),
+    AutoMovieGeometryVector3.length(shift),
   );
   const turns: readonly number[] = bodies.map(({ turn }) =>
-    Vector.length(turn),
+    AutoMovieGeometryVector3.length(turn),
   );
   const preparedResult = prepareClearance({
     links: bodies.map(({ solids }) => ({ parent: -1, line: null, solids })),
@@ -70,12 +70,12 @@ export function measureSweep(input: Sweep.IProps): Sweep.IResult {
     most: maxIntervals + 1,
   });
   const answer: AutoMoviePhysicsClearanceProof.IAnswer = provedResult.value[0]!;
-  const inputErrors: readonly (Extract<Sweep.IResult, { readonly success: false }>["errors"][number])[] = [
+  const inputErrors: readonly (Extract<IAutoMovieSweptCollision.IResult, { readonly success: false }>["errors"][number])[] = [
     ...(preparedResult.success ? [] : preparedResult.errors.map(asCollisionError)),
     ...(provedResult.success ? [] : provedResult.errors.map(asCollisionError)),
   ];
 
-  const basis: Sweep.IBody["basis"] = bodies.every(
+  const basis: IAutoMovieSweptCollision.IBody["basis"] = bodies.every(
     (body) => body.basis === "displayed",
   )
     ? "displayed"
@@ -92,7 +92,7 @@ export function measureSweep(input: Sweep.IProps): Sweep.IResult {
           startSeconds: secondsAt(from),
           endSeconds: secondsAt(to),
           separation: worst.distance,
-          point: Vector.scale(Vector.add(worst.pointA, worst.pointB), 0.5),
+          point: AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(worst.pointA, worst.pointB), 0.5),
           compared: placed - 1,
         },
       };
@@ -118,12 +118,12 @@ export function measureSweep(input: Sweep.IProps): Sweep.IResult {
   function place([share]: Float64Array, out: Float64Array): void {
     ++placed;
     bodies.forEach(({ place: { position, rotation }, shift, turn }, k) => {
-      const { x, y, z }: IAutoMovieVector3 = Vector.add(
+      const { x, y, z }: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
         position,
-        Vector.scale(shift, share!),
+        AutoMovieGeometryVector3.scale(shift, share!),
       );
-      const at = Quaternion.multiply(
-        Quaternion.fromAxisAngleVector(Vector.scale(turn, share!)),
+      const at = AutoMovieGeometryQuaternion.multiply(
+        AutoMovieGeometryQuaternion.fromAxisAngleVector(AutoMovieGeometryVector3.scale(turn, share!)),
         rotation,
       );
       out.set([x, y, z, at.x, at.y, at.z, at.w], 7 * k);
@@ -135,11 +135,11 @@ export function measureSweep(input: Sweep.IProps): Sweep.IResult {
   }
 
   function defer(
-    kind: Sweep.Deferral,
+    kind: IAutoMovieSweptCollision.Deferral,
     reason: string,
     fix: string,
-    causes: readonly (Extract<Sweep.IResult, { readonly success: false }>["errors"][number])[] = [],
-  ): Sweep.IResult {
+    causes: readonly (Extract<IAutoMovieSweptCollision.IResult, { readonly success: false }>["errors"][number])[] = [],
+  ): IAutoMovieSweptCollision.IResult {
     const compared: number = Math.max(placed - 1, 0);
     return {
       success: false,
@@ -170,7 +170,7 @@ export function measureSweep(input: Sweep.IProps): Sweep.IResult {
       readonly reason: string;
       readonly fix: string;
     },
-  ): Extract<Sweep.IResult, { readonly success: false }>["errors"][number] {
+  ): Extract<IAutoMovieSweptCollision.IResult, { readonly success: false }>["errors"][number] {
     const path: string = err.segments.length > 0
       ? err.segments[0] === "links" && (err.segments[1] === 0 || err.segments[1] === 1)
         ? [err.segments[1] === 0 ? "first" : "second", ...err.segments.slice(2)].join(".")

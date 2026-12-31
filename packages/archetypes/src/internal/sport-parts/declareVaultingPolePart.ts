@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVaultingPole } from "../../models/sport/equipment/AutoMovieArchetypeVaultingPole";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -36,9 +36,9 @@ export function declareVaultingPolePart(
     massKg = 1.5,
     turn = 190,
   } = input;
-  const top: IStandingBodies.Measure = M.less(length, hold);
-  const upper: IStandingBodies.Measure = M.less(top, M.times(0.5, handLength));
-  const radius: IStandingBodies.Measure = M.times(0.5, diameter);
+  const top: IStandingBodies.Measure = MEASURE.less(length, hold);
+  const upper: IStandingBodies.Measure = MEASURE.less(top, MEASURE.times(0.5, handLength));
+  const radius: IStandingBodies.Measure = MEASURE.times(0.5, diameter);
   const pole = declareStandingBodies({
     base: "pole",
     bodies: {
@@ -53,8 +53,8 @@ export function declareVaultingPolePart(
             sites: {
               tip: { turn: PART_FRAMES.Y_TO_NEG_Y, surface: { type: "round", radius } },
               topGrip: roundGrip([0, upper, 0], handLength, radius),
-              lowerGrip: roundGrip([0, M.less(upper, spacing), 0], handLength, radius),
-              shaftGrip: roundGrip([0, M.times(0.5, length), 0], length, radius),
+              lowerGrip: roundGrip([0, MEASURE.less(upper, spacing), 0], handLength, radius),
+              shaftGrip: roundGrip([0, MEASURE.times(0.5, length), 0], length, radius),
             },
           },
         },

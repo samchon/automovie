@@ -137,6 +137,49 @@ describe("moveHumanFaceSkin", (): void => {
     assert.equal(measure(1, 1), reference);
   });
 
+  test("smile, pucker and nostril fields keep their sampled support across density and uniform scale", () => {
+    const measure = (size: number, scale: number, eyes: number, mouth: number) => {
+      const face = scale === 1 ? sheet : createHumanFaceSheet(scale);
+      const { globe, cheilion } = face.stations;
+      // Every second point of the longer trace belongs to the shorter
+      // one. The three traces cross a corner, the lip and the nasal ala.
+      const sites = [24, 0, 16].flatMap((z) => Array.from({ length: size }, (_, i) =>
+        face.find(1480 + i * 128 / size, z, undefined)));
+      const vertices = Int32Array.from(sites);
+      const lips = Int8Array.from(vertices, (v) => face.region.lips[v]!);
+      const actions = byName(moveHumanFaceSkin({
+        ...face,
+        stations: {
+          ...face.stations,
+          globe: [globe[0], globe[1], eyes * globe[2]],
+          cheilion: [cheilion[0], cheilion[1], mouth * cheilion[2]],
+        },
+        region: { ...face.region, vertices, lips, lipSides: lips.slice() },
+        mobility: new Float64Array(vertices.length).fill(1),
+      }, []));
+      return ["mouthSmileRight", "mouthPucker", "nostrilDilateRight"].map((name) => {
+        const target = actions.get(name)!;
+        const rows = new Map(Array.from(target.indices!, (v, i) => [v, i] as const));
+        const common = sites.filter((_, i) => i % (size / 16) === 0);
+        const support = common.filter((v) => rows.has(v));
+        assert.ok(support.length > 0, name);
+        const shifts = support.flatMap((v) => [0, 1, 2].map((k) =>
+          target.positions[3 * rows.get(v)! + k]! / scale));
+        return { support, shifts };
+      });
+    };
+    const original = measure(16, 1, 1, 1);
+    for (const [eyes, mouth] of [[1, 1], [1.1, 1], [1, 1.1]] as const) {
+      const current = measure(16, 1, eyes, mouth);
+      for (const next of [measure(32, 1, eyes, mouth), measure(16, 0.5, eyes, mouth)])
+        current.forEach(({ support, shifts }, i) => {
+          assert.deepEqual(next[i]!.support, support);
+          near(next[i]!.shifts, shifts);
+        });
+      if (eyes !== 1 || mouth !== 1) assert.notDeepEqual(current, original);
+    }
+  });
+
   test.each([16, 32])("Clear and threshold only touched face motion rows on sparse expressions with %i distant vertices", (n) => {
     const core = [sheet.find(1600, 16), sheet.find(1600, -16), sheet.find(1508, 0, 1), sheet.find(1508, 0, -1)];
     const evaluate = (extra: number) => {

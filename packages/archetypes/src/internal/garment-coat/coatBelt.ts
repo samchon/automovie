@@ -3,15 +3,15 @@ import type {
   IAutoMovieGarmentSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarmentClosure as Closure } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
-import type { AutoMovieArchetypeCoat as Coat } from "../../models/garment/AutoMovieArchetypeCoat";
+import { AutoMovieArchetypeGarmentClosure } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeCoat } from "../../models/garment/AutoMovieArchetypeCoat";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
-import { defaultBeltBuckle } from "../garment-pattern/defaultBeltBuckle";
-import { BUCKLE_BAR } from "../garment-pattern/garmentBuckle";
 import { garmentDifference } from "../garment-pattern/garmentDifference";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
-import { sewRuns } from "../garment-pattern/sewRuns";
+import { defaultBeltBuckle } from "./defaultBeltBuckle";
+import { BUCKLE_BAR } from "./BUCKLE_BAR";
 
 type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
 
@@ -28,7 +28,7 @@ const SIDES = [
  * It reads the figure `<side>.hem.back` that `declareShirt` states.
  */
 export function coatBelt(
-  belt: Coat.IBelt,
+  belt: AutoMovieArchetypeCoat.IBelt,
   allowance: number,
   hemDepth: number = 0,
 ): IGarmentPart {
@@ -116,8 +116,20 @@ export function coatBelt(
       }),
     ],
     seams: [
-      sewRuns("left.belt", "left.belt", "belt", ["side"], ["left"]),
-      sewRuns("right.belt", "belt", "right.belt", ["right"], ["side"]),
+      ...AutoMovieArchetypeGarment.sew({
+        id: "left.belt",
+        a: "left.belt",
+        b: "belt",
+        runs: ["side"],
+        others: ["left"],
+      }).seams!,
+      ...AutoMovieArchetypeGarment.sew({
+        id: "right.belt",
+        a: "belt",
+        b: "right.belt",
+        runs: ["right"],
+        others: ["side"],
+      }).seams!,
     ],
     overlays: SIDES.map(([side]) => {
       const inner = { x: back(side, loop, -0.5), y: level };
@@ -135,7 +147,7 @@ export function coatBelt(
       right: { panel: "right.belt", point: { x: 0, y } },
     })),
     sites,
-    ...(solid && { solids: Closure.hardware({ site: sites[0]!, body: solid }).solids }),
+    ...(solid && { solids: AutoMovieArchetypeGarmentClosure.hardware({ site: sites[0]!, body: solid }).solids }),
     limits: [
       ...garmentLimits("belt", belt, ["width"], {
         above: 0,

@@ -68,6 +68,81 @@ describe("Layers, pairs that are drawn shut and cords that are given out", (): v
   }
   const EVERY: Float64Array = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
 
+  test("fitted sheet support closes from motion and releases every particle with the speed of the fit", (): void => {
+    const sheet = level("cloth", 0, { damping: 0 });
+    const part = { body: 0, link: null, loose: 0 };
+    const speeds = sheet.rest.map((_, k) => k % 3 === 1 ? 0.1 : 0);
+    const during = { start: 0.02, end: 0.1 };
+    const reads: number[] = [];
+    const fit: AutoMoviePhysicsLooseSimulation.ISupport = {
+      body: 0, part: 0, statement: 21, during, closes: 0.04,
+      read: (second, side) => {
+        assert.ok(second >= during.start && second <= during.end);
+        if (second === during.end) assert.equal(side, "before");
+        reads.push(second);
+        return sheet.rest.map((value, k) => k % 3 === 1 ? 0.2 * second : value);
+      },
+    };
+    const props = {
+      bodies: [body(sheet)], gravity: { x: 0, y: 0, z: 0 }, supports: [fit],
+      start: [{ part, places: sheet.rest, speeds, rest: null, memory: new Float64Array(0) }],
+    };
+    const free = simulate({ ...props, interval: { start: 0, end: 0.12 } });
+    assert.ok(reads.includes(during.end));
+    assert.equal(free.end.length, 1);
+    const atRelease = simulate({ ...props, interval: { start: 0, end: during.end } });
+    const count: number = reads.length;
+    const resumed = simulate({ ...props, start: atRelease.end, interval: { start: during.end, end: 0.12 } });
+    assert.equal(reads.length, count);
+    for (let k: number = 1; k < sheet.rest.length; k += 3) {
+      near(free.end[0]!.places[k]!, 0.024, TOLERANCE, "released height");
+      near(free.end[0]!.speeds[k]!, 0.2, 1e-6, "released speed");
+      near(resumed.end[0]!.places[k]!, free.end[0]!.places[k]!, TOLERANCE, "continued height");
+      near(resumed.end[0]!.speeds[k]!, free.end[0]!.speeds[k]!, 1e-6, "continued speed");
+    }
+  });
+
+  test("fitted sheet support bends one side of a sheet while its opposite edge stays sewn", (): void => {
+    const sheet = level("cloth", 0, {
+      damping: 0, bend: 0, fixed: [{ link: "root", points: Uint32Array.of(0, 5, 10, 15, 20) }],
+    });
+    const interval = { start: 0, end: 0.05 };
+    const fit: AutoMoviePhysicsLooseSimulation.ISupport = {
+      during: interval, body: 0, part: 0, statement: 23,
+      read: (second) => {
+        const points = sheet.rest.slice();
+        for (let k: number = 0; k < points.length; k += 3) {
+          const x: number = sheet.rest[k]!;
+          if (x <= 0) continue;
+          points[k] = x * Math.cos(2 * second);
+          points[k + 1] = x * Math.sin(2 * second);
+        }
+        return points;
+      },
+    };
+    const cloth = simulate({
+      bodies: [body(sheet)], interval, supports: [fit], gravity: { x: 0, y: 0, z: 0 },
+      start: [{ part: { body: 0, link: null, loose: 0 }, places: sheet.rest, speeds: new Float64Array(75), rest: null, memory: new Float64Array(0) }],
+    });
+    near(placeOf(cloth, 0, 0)[1]!, 0, TOLERANCE, "sewn edge");
+    near(placeOf(cloth, 0, 12)[1]!, 0, TOLERANCE, "fold");
+    near(placeOf(cloth, 0, 24)[1]!, 0.1 * Math.sin(0.1), TOLERANCE, "raised edge");
+  });
+
+  test("fitted sheet support reports missing particle targets with the statement", (): void => {
+    const sheet = level("cloth", 0);
+    const interval = { start: 0, end: 0.02 };
+    const result = AutoMoviePhysicsLooseSimulation.simulate({
+      bodies: [body(sheet)], interval, led: [], holds: [], contacts: [], changes: [], laws: [],
+      gravity: { x: 0, y: 0, z: 0 }, tolerance: { distance: TOLERANCE, angle: 0.1, time: 0.001 }, most: 1e12,
+      start: [{ part: { body: 0, link: null, loose: 0 }, places: sheet.rest, speeds: new Float64Array(75), rest: null, memory: new Float64Array(0) }],
+      supports: [{ body: 0, part: 0, statement: 22, during: interval, read: () => null }],
+    });
+    assert.ok(!result.success);
+    assert.equal(result.errors.filter(({ reason }) => reason.includes("no matching fit")).length, 1);
+    assert.ok(result.errors.some(({ value }) => Array.isArray(value) && value[0] === 22));
+  });
+
   test("a rope that begins coiled hangs down as long as it is without a strain", (): void => {
     const begin: Float64Array = Float64Array.from({ length: 33 }, (_, k) => (k % 3 === 0 ? (Math.floor(k / 3) % 2) / 10 : 0));
     const { end } = simulate({ bodies: [body(rope({ begin, fixed: [{ link: "root", points: Uint32Array.of(0) }] }))] });

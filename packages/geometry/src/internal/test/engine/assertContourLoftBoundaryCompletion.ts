@@ -7,13 +7,13 @@ import type {
   IAutoMovieCubicBezierCurve64,
 } from "@automovie/interface";
 
-import { contourLoftBoundaryOracle as B } from "../contourLoftBoundaryOracle";
+import { contourLoftBoundaryOracle } from "../contourLoftBoundaryOracle";
 import type {
   assertContourLoftBoundaryCore,
 } from "./assertContourLoftBoundaryCore";
-import { contourStripOracle as O } from "./contourStripOracle";
+import { contourStripOracle } from "./contourStripOracle";
 
-const { rectangle, edges, aligned }: typeof B = B;
+const { rectangle, edges, aligned }: typeof contourLoftBoundaryOracle = contourLoftBoundaryOracle;
 
 /**
  * Preserve explicit extrema, interior slits, empty input and global refusal
@@ -29,7 +29,7 @@ export function assertContourLoftBoundaryCompletion(
     { coordinateMm: 0, loops: [] },
     {
       coordinateMm: 2,
-      loops: [{ curve: O.curve("cone", rectangle(2, 0, 2, 1)), winding: 1 }],
+      loops: [{ curve: contourStripOracle.curve("cone", rectangle(2, 0, 2, 1)), winding: 1 }],
     },
     { coordinateMm: 4, loops: [] },
   ];
@@ -93,13 +93,13 @@ export function assertContourLoftBoundaryCompletion(
       {
         coordinateMm: 0,
         loops: [
-          { curve: O.curve("left", rectangle(0, -2, 1, 2)), winding },
-          { curve: O.curve("right", rectangle(0, 2, 1, 1)), winding },
+          { curve: contourStripOracle.curve("left", rectangle(0, -2, 1, 2)), winding },
+          { curve: contourStripOracle.curve("right", rectangle(0, 2, 1, 1)), winding },
         ],
       },
       {
         coordinateMm: 2,
-        loops: [{ curve: O.curve("merged", rectangle(2, 0, 4, 3)), winding }],
+        loops: [{ curve: contourStripOracle.curve("merged", rectangle(2, 0, 4, 3)), winding }],
       },
     ];
     const merge: IAutoMovieContourLoft64.IResult =

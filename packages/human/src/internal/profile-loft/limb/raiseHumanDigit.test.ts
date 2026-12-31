@@ -3,7 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
+import { humanApproximation } from "../../test/skin-rig/humanApproximation";
 import { HUMAN_FINGER_FORMS } from "./HUMAN_FINGER_FORMS";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { raiseHumanDigit } from "./raiseHumanDigit";
@@ -137,7 +137,7 @@ test("a short toe stays buried up to the forefoot cap and emerges once without m
   const toe = raiseHumanDigit(digit, base);
   // One millimetre of burial at the root reserves half a millimetre
   // at the crossing despite the ordinary band having ended earlier.
-  assert.ok(within.size(toe.at(1, 90)[2], 1.5));
+  assert.ok(humanApproximation.size(toe.at(1, 90)[2], 1.5));
   let emerged = false;
   for (let i = 0; i <= 32; ++i) {
     const place = i / 16;

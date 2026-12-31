@@ -1,38 +1,38 @@
 import {
-  AutoMovieGeometryMath as Geometry,
-  AutoMovieGeometryMeshBuildingOperations as Building,
-  AutoMovieGeometryMeshInspectionOperations as Inspection,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshBuildingOperations,
+  AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMovieMesh, IAutoMoviePartCage, IAutoMoviePartPort, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import {
-  AutoMovieArchetypeChain as Chain,
-  AutoMovieArchetypePart as A,
-  AutoMovieArchetypePourVessel as PourVessel,
+  AutoMovieArchetypeChain,
+  AutoMovieArchetypePart,
+  AutoMovieArchetypePourVessel,
 } from "../../index";
 import type { IPartFixture } from "../../internal/test/archetypes/IPartFixture";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
-import { requireArchetypeFixture as take } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 
 function drawings({ compiler }: IPartFixture, id: string) {
   const ref = { type: "reference", target: "part-model", id } as const;
-  const scene = take(compiler.model.product(ref, { type: "scene" }));
-  const reader = take(compiler.model.prepare(ref, { tables: ["mesh"], sites: [] }));
+  const scene = requireArchetypeFixture(compiler.model.product(ref, { type: "scene" }));
+  const reader = requireArchetypeFixture(compiler.model.prepare(ref, { tables: ["mesh"], sites: [] }));
   return scene.parts.map(({ id: part }) => ({
     part,
-    mesh: take(reader.read({ type: "mesh", part, state: {} })).mesh,
+    mesh: requireArchetypeFixture(reader.read({ type: "mesh", part, state: {} })).mesh,
   }));
 }
 
 // A closed cap contributes two incidences on the same piece. A continuous root
 // needs one on each side, oppositely directed, in the same physical partition.
 function rootEdges(base: IAutoMovieMesh, branch: IAutoMovieMesh) {
-  const mesh = Building.mergeMeshes([base, branch]);
-  const { vertices } = Geometry.resolveMeshPhysicalVertices(mesh);
+  const mesh = AutoMovieGeometryMeshBuildingOperations.mergeMeshes([base, branch]);
+  const { vertices } = AutoMovieGeometryMath.resolveMeshPhysicalVertices(mesh);
   const firstBranch = base.positions.length / 3;
   const edges = new Map<string, {
     branch: boolean;
@@ -49,8 +49,8 @@ function rootEdges(base: IAutoMovieMesh, branch: IAutoMovieMesh) {
     const a = point(indices[i]!);
     const b = point(indices[i + 1]!);
     const c = point(indices[i + 2]!);
-    const normal = V.cross(V.subtract(b, a), V.subtract(c, a));
-    assert.ok(V.dot(normal, normal) > 0);
+    const normal = AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.subtract(b, a), AutoMovieGeometryVector3.subtract(c, a));
+    assert.ok(AutoMovieGeometryVector3.dot(normal, normal) > 0);
     for (let j = 0; j < 3; j++) {
       const from = vertices[indices[i + j]!]!;
       const to = vertices[indices[i + (j + 1) % 3]!]!;
@@ -67,7 +67,7 @@ function rootEdges(base: IAutoMovieMesh, branch: IAutoMovieMesh) {
     assert.equal(uses.length, 2, "non-manifold root");
     const [a, b] = uses;
     assert.notEqual(a!.forward, b!.forward, "reversed winding");
-    const degrees = V.angleBetween(a!.normal, b!.normal) * 180 / Math.PI;
+    const degrees = AutoMovieGeometryVector3.angleBetween(a!.normal, b!.normal) * 180 / Math.PI;
     worstDegrees = Math.max(worstDegrees ?? 0, degrees);
     paired++;
   }
@@ -107,15 +107,15 @@ function bodyPlan(length: number, coat?: IAutoMoviePartCage) {
     material: "wood", weight: { type: "density", kgPerM3: 1 },
     ...(coat ? { opacity: 0 } : {}),
   } as const;
-  return Chain.bodyPlan({
+  return AutoMovieArchetypeChain.bodyPlan({
     base: "trunk",
     ...(coat ? { cages: { coat } } : {}),
-    body: A.leaf({
+    body: AutoMovieArchetypePart.leaf({
       element: { shape: { type: "box", width: 0.1, height: 0.2, depth: 0.04 }, ...wood },
       ports: roots,
     }),
     limb: {
-      part: A.leaf({
+      part: AutoMovieArchetypePart.leaf({
         element: { shape: { type: "box", width: length, height: 0.03, depth: 0.03 }, ...wood },
         ports: { root: port(-length / 2, 0), tip: port(length / 2, 0) },
       }),
@@ -125,7 +125,7 @@ function bodyPlan(length: number, coat?: IAutoMoviePartCage) {
       publish: { ports: { tip: "tip", root: "root" } },
     },
     places: Object.fromEntries(Object.keys(roots).map((key, i) => [key, {
-      at: A.ref("trunk", key), side: i < 2 ? "left" : "right",
+      at: AutoMovieArchetypePart.ref("trunk", key), side: i < 2 ? "left" : "right",
     }])),
   });
 }
@@ -136,10 +136,10 @@ function span(mesh: IAutoMovieMesh, axis: number) {
 }
 
 function closed(mesh: IAutoMovieMesh): void {
-  const topology = Inspection.inspectMeshTopology(mesh);
+  const topology = AutoMovieGeometryMeshInspectionOperations.inspectMeshTopology(mesh);
   assert.equal(topology.boundaryEdges, 0);
   assert.equal(topology.nonManifoldEdges, 0);
-  assert.equal(Inspection.measureMeshPieces(mesh).length, 1);
+  assert.equal(AutoMovieGeometryMeshInspectionOperations.measureMeshPieces(mesh).length, 1);
 }
 
 for (const length of [0.1, 0.18])
@@ -173,7 +173,7 @@ for (const length of [0.1, 0.18])
         assert.deepEqual(rootEdges(trunk.mesh, limb.mesh), { paired: 0, worstDegrees: null }, key);
       }
       assert.equal(seen.size, 4);
-      assert.equal(Inspection.measureMeshPieces(Building.mergeMeshes(parts.map(({ mesh }) => mesh))).length, 5);
+      assert.equal(AutoMovieGeometryMeshInspectionOperations.measureMeshPieces(AutoMovieGeometryMeshBuildingOperations.mergeMeshes(parts.map(({ mesh }) => mesh))).length, 5);
     } finally {
       fixture.close();
     }
@@ -181,11 +181,11 @@ for (const length of [0.1, 0.18])
 
 for (const model of ["smartCoffee", "smartStackable"] as const)
   test(`handled cup ${model} has two posts entering the wall without a shared edge`, () => {
-    const fixture = openPartFixture({ cup: PourVessel.part({ kind: "cup", model }) });
+    const fixture = openPartFixture({ cup: AutoMovieArchetypePourVessel.part({ kind: "cup", model }) });
     try {
       const parts = drawings(fixture, "cup");
       const wall = parts.find(({ part }) => part.includes("body"))!;
-      const { diameter, height, mass } = PourVessel.MODELS.cup[model].fixed;
+      const { diameter, height, mass } = AutoMovieArchetypePourVessel.MODELS.cup[model].fixed;
       closed(wall.mesh);
       assert.ok(Math.abs(fixture.weigh("cup").mass - mass) < 1e-9);
       for (const [name, offset] of [["handlePostA", 0.021], ["handlePostB", -0.021]] as const) {
@@ -309,7 +309,7 @@ function checkRoots(
 ): void {
   const { faceRanges, normals, indices } = mesh;
   assert.ok(faceRanges && normals && indices);
-  const pieces = Inspection.measureMeshPieces(mesh);
+  const pieces = AutoMovieGeometryMeshInspectionOperations.measureMeshPieces(mesh);
   assert.equal(pieces.length, 1);
   const piece = pieces[0]!;
   assert.equal(piece.boundaryLoops, 0);
@@ -318,7 +318,7 @@ function checkRoots(
   assert.equal(piece.genus, genus);
   assert.equal(piece.faces * 3, indices.length);
 
-  const { vertices } = Geometry.resolveMeshPhysicalVertices(mesh);
+  const { vertices } = AutoMovieGeometryMath.resolveMeshPhysicalVertices(mesh);
   const normal = (i: number) => ({
     x: normals[3 * i]!, y: normals[3 * i + 1]!, z: normals[3 * i + 2]!,
   });
@@ -357,12 +357,12 @@ function checkRoots(
         const oppositeLeft = normal(other.to);
         const oppositeRight = normal(other.from);
         const jump = (u: IAutoMovieVector3, v: IAutoMovieVector3) => {
-          assert.ok(V.dot(u, u) > 0 && V.dot(v, v) > 0, root);
-          return V.angleBetween(u, v) * 180 / Math.PI;
+          assert.ok(AutoMovieGeometryVector3.dot(u, u) > 0 && AutoMovieGeometryVector3.dot(v, v) > 0, root);
+          return AutoMovieGeometryVector3.angleBetween(u, v) * 180 / Math.PI;
         };
         const worst = Math.max(
           jump(left, oppositeLeft), jump(right, oppositeRight),
-          jump(V.add(left, right), V.add(oppositeLeft, oppositeRight)),
+          jump(AutoMovieGeometryVector3.add(left, right), AutoMovieGeometryVector3.add(oppositeLeft, oppositeRight)),
         );
         pairs.set(root, Math.max(pairs.get(root) ?? 0, worst));
       }
@@ -402,15 +402,15 @@ for (const length of [0.1, 0.18])
 
 for (const model of ["smartCoffee", "smartStackable"] as const)
   test(`handled cup cage maps each triangle and joins both ends of the ${model} handle`, () => {
-    const { diameter, mass } = PourVessel.MODELS.cup[model].fixed;
+    const { diameter, mass } = AutoMovieArchetypePourVessel.MODELS.cup[model].fixed;
     const surface = cupSurface(diameter);
-    const fixture = openPartFixture({ cup: PourVessel.part({ kind: "cup", model, surface }) });
+    const fixture = openPartFixture({ cup: AutoMovieArchetypePourVessel.part({ kind: "cup", model, surface }) });
     try {
       const meshes = drawings(fixture, "cup").filter(({ part }) => part === "cupSurface");
       assert.equal(meshes.length, 1);
       checkRoots(meshes[0]!.mesh, surface, "wall/", ["upper", "lower"], 1);
       assert.ok(Math.abs(fixture.weigh("cup").mass - mass) < 1e-9);
-      const sites = take(fixture.compiler.model.product(
+      const sites = requireArchetypeFixture(fixture.compiler.model.product(
         { type: "reference", target: "part-model", id: "cup" }, { type: "affordances" },
       ));
       const { x, y, z } = sites.find(({ id }) => id === "grip")!.frame.translation;

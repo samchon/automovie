@@ -367,6 +367,10 @@ it("reconciles conflicting corners across all connected blends in declaration or
     assert.equal(readers.get("a")!.height(10, 5), 0.2);
     assert.equal(readers.get("b")!.height(15, 10), 1);
     assert.equal(readers.get("c")!.height(10, 15), 1.4);
+    // The corner takes the height of the first border. It fades out over the blend width of 2 m,
+    // so halfway there each other border stands at the mean of the corner and its own height.
+    for (const [id, x, z, own] of [["a", 10, 9, 0.2], ["b", 11, 10, 1], ["c", 10, 11, 1.4]] as const)
+      assert.ok(Math.abs(readers.get(id)!.height(x, z) - (expected + own) / 2) < 1e-12, id);
     assert.equal(result.faults.some((fault) => fault.message.includes("height mismatch")), false);
     return [result.seams, result.faults.map((f) => [f.segments, f.message, f.measured])];
   });

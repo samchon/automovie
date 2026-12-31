@@ -395,7 +395,8 @@ function indexed(
   { vertices, count }: ISeparationCore, directions: number, work: ISeparationWorkspace,
 ): ReturnType<typeof prepareFacetSupport> | undefined {
   if (count < 64 || directions < 32) return undefined;
-  const known = work.facetSupports ??= new WeakMap();
+  work.facetSupports ??= new WeakMap();
+  const known = work.facetSupports;
   let read = known.get(vertices);
   if (!read) {
     read = prepareFacetSupport(vertices);

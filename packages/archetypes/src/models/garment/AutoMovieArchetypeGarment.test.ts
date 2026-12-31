@@ -6,14 +6,14 @@ import { AutoMovieCompiler, AutoMovieCompilerModel } from "@automovie/compiler";
 
 import { assertGarmentGirth } from "../../internal/test/archetypes/assertGarmentGirth";
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
-import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
 
 const square = { id: "blank", width: 0.2, length: 0.2, allowance: 0.005 };
 
 it("keeps section ports on each block while assembling two rows of patches", () => {
   const rim = "rim.{i}";
   const column = (width: number) => {
-    const patch = G.strip({
+    const patch = AutoMovieArchetypeGarment.strip({
       ...square, width, id: "pad.{i.row}.{i.column}",
       free: { left: rim, right: rim, top: rim, bottom: rim },
     });
@@ -30,7 +30,7 @@ it("keeps section ports on each block while assembling two rows of patches", () 
       ports: { "top.{i.row}.{i.column}": patch.ports.top! },
     };
   };
-  const part: G.IPart = {
+  const part: AutoMovieArchetypeGarment.IPart = {
     figures: [{ id: "step", value: 0.25 }],
     groups: [{
       index: "i",
@@ -42,7 +42,7 @@ it("keeps section ports on each block while assembling two rows of patches", () 
     }],
   };
   const faces = ["front", "back"];
-  const blocks = faces.map((id) => G.block({ id, part }));
+  const blocks = faces.map((id) => AutoMovieArchetypeGarment.block({ id, part }));
   const keys = ["0.0", "0.1", "1.0"];
   for (const [i, block] of blocks.entries()) {
     const face = faces[i]!;
@@ -50,15 +50,15 @@ it("keeps section ports on each block while assembling two rows of patches", () 
     assert.equal(block.groups![0]!.sections![0]!.count.name, `${face}.rows`);
     const expanded = AutoMovieCompiler.expandGarmentGroups(block);
     assert.ok(expanded.success, expanded.success ? "" : JSON.stringify(expanded.errors));
-    const ports: G.IBlock["ports"] = expanded.value.ports!;
+    const ports: AutoMovieArchetypeGarment.IBlock["ports"] = expanded.value.ports!;
     assert.deepEqual(Object.keys(ports).sort(), keys.map((key) => `top.${key}`));
     for (const key of keys) {
-      const port: G.IPort = ports[`top.${key}`]!;
+      const port: AutoMovieArchetypeGarment.IPort = ports[`top.${key}`]!;
       assert.deepEqual(port.runs.map(({ piece, run }) => [piece, run]),
         [[`${face}.pad.${key}`, `${face}.top`]]);
     }
   }
-  const cut = cutGarment(G.draft(undefined, { id: "pair", density: 0.2, parts: blocks }));
+  const cut = cutGarment(AutoMovieArchetypeGarment.draft(undefined, { id: "pair", density: 0.2, parts: blocks }));
   assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
   assert.deepEqual(cut.value.pattern.panels.map(({ id }) => id),
     faces.flatMap((face) => keys.map((key) => `${face}.pad.${key}`)));
@@ -66,7 +66,7 @@ it("keeps section ports on each block while assembling two rows of patches", () 
     for (const [key, area] of [["0.0", 0.04], ["0.1", 0.02], ["1.0", 0.04]] as const) {
       const outline = cut.value.outlines.find((o) => o.panel === `${face}.pad.${key}`);
       assert.ok(outline && nclose(outline.grossArea, area, 1e-10), `${face}.${key}`);
-      const place = cut.value.placements[outline.panel]!;
+      const place: IAutoMovieGarmentCut.IPlacement = cut.value.placements[outline.panel]!;
       assert.equal(place.around, key === "1.0" ? "support.1" : "support.0");
       assert.equal(place.within, true);
       assert.deepEqual(place.pivot, { x: 0.05, y: 0.1 });
@@ -77,9 +77,9 @@ it("keeps section ports on each block while assembling two rows of patches", () 
 });
 
 it("keeps reversed ports in the block and reports a fractional row count in an unused section", () => {
-  const patch = G.strip({ ...square, id: "pad.{i}" });
-  const opposite = G.strip({ ...square, id: "pad.{i.reverse}" });
-  const block = G.block({
+  const patch = AutoMovieArchetypeGarment.strip({ ...square, id: "pad.{i}" });
+  const opposite = AutoMovieArchetypeGarment.strip({ ...square, id: "pad.{i.reverse}" });
+  const block = AutoMovieArchetypeGarment.block({
     id: "bib", part: {
       groups: [{
         index: "i", first: 1,
@@ -100,14 +100,14 @@ it("keeps reversed ports in the block and reports a fractional row count in an u
     [["range", ["bib", "spares"], 1.5]]);
   assert.deepEqual(result.value!.pieces!.map(({ id }) => id), ["bib.pad.1", "bib.pad.2"]);
   for (const [key, panel] of [["opposite.1", "bib.pad.2"], ["opposite.2", "bib.pad.1"]] as const) {
-    const port: G.IPort = result.value!.ports![key]!;
+    const port: AutoMovieArchetypeGarment.IPort = result.value!.ports![key]!;
     assert.deepEqual(port.runs.map(({ piece, run }) => [piece, run]), [[panel, "bib.top"]]);
     assert.deepEqual(port.spans.map(({ panel, edge }) => [panel, edge]), [[panel, "bib.top"]]);
   }
 });
 
 it("scopes both sides of a ratio, chart factors and plate corners while preserving an external tape", () => {
-  const strap = G.strip({
+  const strap = AutoMovieArchetypeGarment.strip({
     ...square, width: "width",
     free: { top: "rim", bottom: "rim", left: "rim", right: "rim" },
     placement: { translation: {
@@ -116,7 +116,7 @@ it("scopes both sides of a ratio, chart factors and plate corners while preservi
       z: 0,
     } },
   }, ["top"]);
-  const part = (divisor: number): G.IPart => ({
+  const part = (divisor: number): AutoMovieArchetypeGarment.IPart => ({
     ...strap,
     figures: [
       { id: "tape", value: "body" },
@@ -134,7 +134,7 @@ it("scopes both sides of a ratio, chart factors and plate corners while preservi
       ] },
     }],
   });
-  const draft = G.draft(undefined, {
+  const draft = AutoMovieArchetypeGarment.draft(undefined, {
     id: "pair", density: 0.2, parts: [
       { figures: [{ id: "body", value: 0.4 }] },
       { id: "wide", part: part(2) }, { id: "narrow", part: part(4) },
@@ -162,9 +162,9 @@ it("scopes both sides of a ratio, chart factors and plate corners while preservi
 });
 
 it("fits a local run to an external port and carries conditional references through the cut", () => {
-  const host = G.strip({ ...square, id: "host", free: { bottom: "base", left: "side", right: "side" } });
+  const host = AutoMovieArchetypeGarment.strip({ ...square, id: "host", free: { bottom: "base", left: "side", right: "side" } });
   const x = { at: 0, plus: { width: 1 } };
-  const tab = G.panel({
+  const tab = AutoMovieArchetypeGarment.panel({
     id: "tab", grain: { x: 1, y: 0 },
     runs: [
       { id: "base", from: { x: 0, y: 0 }, allowance: 0 },
@@ -174,7 +174,7 @@ it("fits a local run to an external port and carries conditional references thro
     ],
   });
   const when = { figure: "depth", positive: true };
-  const block = G.block({
+  const block = AutoMovieArchetypeGarment.block({
     id: "flap", ports: { "waist.frontLeft": tab.ports.base!, host: host.ports.top! },
     part: {
       ...tab, figures: [{ id: "depth", value: 0.08 }],
@@ -186,9 +186,9 @@ it("fits a local run to an external port and carries conditional references thro
       limits: [{ path: "width", when, value: x, above: "depth", reason: "wide tab" }],
     },
   });
-  const cut = cutGarment(G.draft(undefined, {
+  const cut = cutGarment(AutoMovieArchetypeGarment.draft(undefined, {
     id: "flap", density: 0.2, parts: [host, block,
-      G.join({ id: "base", a: block.ports.host!, b: block.ports["waist.frontLeft"]! })],
+      AutoMovieArchetypeGarment.join({ id: "base", a: block.ports.host!, b: block.ports["waist.frontLeft"]! })],
   }));
   assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
   assert.ok(nclose(cut.value.solution["flap.width"]!, 0.2, 1e-9));
@@ -198,14 +198,14 @@ it("fits a local run to an external port and carries conditional references thro
 });
 
 it("sews scoped halves of a two-colour pennant, including an external overlay", () => {
-  const half = G.strip({ ...square, free: { top: "rim", bottom: "hem", left: "edge" } });
-  const a = G.block({ id: "red", part: half });
-  const b = G.block({ id: "blue", part: half });
-  const loop = G.strap({ id: "loop", width: 0.02, length: 0.08, allowance: 0, free: { top: "tip" } });
-  const cut = cutGarment(G.draft(undefined, {
+  const half = AutoMovieArchetypeGarment.strip({ ...square, free: { top: "rim", bottom: "hem", left: "edge" } });
+  const a = AutoMovieArchetypeGarment.block({ id: "red", part: half });
+  const b = AutoMovieArchetypeGarment.block({ id: "blue", part: half });
+  const loop = AutoMovieArchetypeGarment.strap({ id: "loop", width: 0.02, length: 0.08, allowance: 0, free: { top: "tip" } });
+  const cut = cutGarment(AutoMovieArchetypeGarment.draft(undefined, {
     id: "pennant", density: 0.2, parts: [
-      a, b, G.join({ id: "centre", a: a.ports.right!, b: b.ports.right! }),
-      loop, G.overlay({ id: "mount", port: loop.ports.bottom!,
+      a, b, AutoMovieArchetypeGarment.join({ id: "centre", a: a.ports.right!, b: b.ports.right! }),
+      loop, AutoMovieArchetypeGarment.overlay({ id: "mount", port: loop.ports.bottom!,
         onto: { piece: "red.blank", points: [{ x: 0.06, y: 0.1 }, { x: 0.08, y: 0.1 }] } }),
       { holds: [{ opening: "red.rim" }] },
     ],
@@ -237,10 +237,10 @@ it("sews scoped halves of a two-colour pennant, including an external overlay", 
 });
 
 it("pairs matching notches across blocks independently on each seam", () => {
-  function panel(id: string, at: number, left: string): G.IBlock {
-    return G.block({
+  function panel(id: string, at: number, left: string): AutoMovieArchetypeGarment.IBlock {
+    return AutoMovieArchetypeGarment.block({
       id,
-      part: G.panel({
+      part: AutoMovieArchetypeGarment.panel({
         id: "panel", grain: { x: 0, y: 1 },
         runs: [
           { id: "bottom", from: { x: 0, y: 0 }, allowance: 0, opening: "base" },
@@ -252,11 +252,11 @@ it("pairs matching notches across blocks independently on each seam", () => {
     });
   }
   const red = panel("red", 0.3, "tailor");
-  const cut = (blue: G.IBlock) => cutGarment(G.draft(undefined, {
+  const cut = (blue: AutoMovieArchetypeGarment.IBlock) => cutGarment(AutoMovieArchetypeGarment.draft(undefined, {
     id: "sleeve", density: 0.2, parts: [
       red, blue,
-      G.join({ id: "front", a: red.ports.right!, b: blue.ports.left! }),
-      G.join({ id: "back", a: blue.ports.right!, b: red.ports.left! }),
+      AutoMovieArchetypeGarment.join({ id: "front", a: red.ports.right!, b: blue.ports.left! }),
+      AutoMovieArchetypeGarment.join({ id: "back", a: blue.ports.right!, b: red.ports.left! }),
     ],
   }));
   const matched = cut(panel("blue", 0.7, "tailor"));
@@ -282,8 +282,8 @@ it("keeps the full girth and a bend on each face of both tube ends without a fin
   for (const spacing of [undefined, 0.15]) {
     const front = { translation: { x: 0, y: 0, z: 0.04 } };
     const back = { translation: { x: 0, y: 0, z: -0.04 }, turn: { y: 180 } };
-    const tube = G.tube({ ...square, id: "neck", top: "mouth", bottom: "base", front, back });
-    const cut = cutGarment(G.draft(undefined, { id: "cuff", density: 0.2, parts: [tube], spacing }));
+    const tube = AutoMovieArchetypeGarment.tube({ ...square, id: "neck", top: "mouth", bottom: "base", front, back });
+    const cut = cutGarment(AutoMovieArchetypeGarment.draft(undefined, { id: "cuff", density: 0.2, parts: [tube], spacing }));
     assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
     const { topology, placements } = cut.value;
     assert.ok(topology);
@@ -300,11 +300,11 @@ it("keeps the full girth and a bend on each face of both tube ends without a fin
 });
 
 it("keeps the ridge and valley on the drawn lines and refuses an impossible turn", () => {
-  const sheet = G.strip({ ...square, free: { top: "top", bottom: "bottom", left: "side", right: "side" } });
+  const sheet = AutoMovieArchetypeGarment.strip({ ...square, free: { top: "top", bottom: "bottom", left: "side", right: "side" } });
   const line = (x: number) => [{ x, y: 0 }, { x, y: 0.2 }];
-  const pleated = (angle: number) => cutGarment(G.draft(undefined, {
+  const pleated = (angle: number) => cutGarment(AutoMovieArchetypeGarment.draft(undefined, {
     id: "fan", density: 0.2, spacing: 0.04, parts: [
-      sheet, G.pleat({ id: "fan", piece: "blank", ridge: line(0.05), valley: line(0.15), angle }),
+      sheet, AutoMovieArchetypeGarment.pleat({ id: "fan", piece: "blank", ridge: line(0.05), valley: line(0.15), angle }),
     ],
   }));
   const cut = pleated(75);
@@ -318,12 +318,12 @@ it("keeps the ridge and valley on the drawn lines and refuses an impossible turn
     for (const draw of fold.edges.flat())
       assert.ok(nclose(topology.flat[draw]!.x, i === 0 ? 0.05 : 0.15, 1e-10));
   }
-  const scoped = cutGarment(G.draft(undefined, {
+  const scoped = cutGarment(AutoMovieArchetypeGarment.draft(undefined, {
     id: "fanPair", density: 0.2, spacing: 0.04,
-    parts: [45, 120].map((angle, i) => G.block({
+    parts: [45, 120].map((angle, i) => AutoMovieArchetypeGarment.block({
       id: i === 0 ? "narrow" : "wide",
       part: {
-        ...G.pleat({ id: "fan", piece: "blank", ridge: line(0.05), valley: line(0.15), angle }),
+        ...AutoMovieArchetypeGarment.pleat({ id: "fan", piece: "blank", ridge: line(0.05), valley: line(0.15), angle }),
         pieces: sheet.pieces,
       },
     })),
@@ -340,14 +340,14 @@ it("keeps the ridge and valley on the drawn lines and refuses an impossible turn
 });
 
 it("closes a dart, presses a pleat and leaves both ends of a tube open", () => {
-  const sheet = G.strip({ ...square, free: { top: "top", bottom: "bottom", left: "edge", right: "edge" } });
-  const wedge = G.dart({ piece: sheet.pieces[0]!, run: "top", at: 0.05, depth: 0.06, intake: 0.02 });
+  const sheet = AutoMovieArchetypeGarment.strip({ ...square, free: { top: "top", bottom: "bottom", left: "edge", right: "edge" } });
+  const wedge = AutoMovieArchetypeGarment.dart({ piece: sheet.pieces[0]!, run: "top", at: 0.05, depth: 0.06, intake: 0.02 });
   const line = (x: number) => [{ x, y: 0 }, { x, y: 0.2 }];
-  const cut = cutGarment(G.draft(undefined, {
+  const cut = cutGarment(AutoMovieArchetypeGarment.draft(undefined, {
     id: "bellows", density: 0.2, spacing: 0.04, parts: [
       wedge,
-      G.pleat({ id: "flute", piece: "blank", ridge: line(0.04), valley: line(0.08) }),
-      G.tube({ ...square, id: "neck", top: "mouth", bottom: "base" }),
+      AutoMovieArchetypeGarment.pleat({ id: "flute", piece: "blank", ridge: line(0.04), valley: line(0.08) }),
+      AutoMovieArchetypeGarment.tube({ ...square, id: "neck", top: "mouth", bottom: "base" }),
     ],
   }));
   assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
@@ -385,10 +385,10 @@ it("keeps all four asymmetric arcs and external names when reusing a component",
       const dressing = { target: "dressing", id } as const;
       const waist = compiler.product(dressing, { type: "section", name: "waist" });
       assert.ok(waist.success, waist.success ? "" : JSON.stringify(waist.errors));
-      assert.equal(new Set(G.QUARTERS.map((key) => waist.value[key])).size, 4);
-      const parts = G.QUARTERS.map((arc): G.IComponent => {
+      assert.equal(new Set(AutoMovieArchetypeGarment.QUARTERS.map((key) => waist.value[key])).size, 4);
+      const parts = AutoMovieArchetypeGarment.QUARTERS.map((arc): AutoMovieArchetypeGarment.IComponent => {
         const x = { at: 0, plus: { width: 1 } };
-        const chart = G.panel({
+        const chart = AutoMovieArchetypeGarment.panel({
           id: "quarter", grain: { x: 1, y: 0 },
           points: [{ type: "point", id: "corner", x, y: 0.1 }],
           placement: { translation: { x, y: 0, z: 0 }, around: "waist" },
@@ -408,9 +408,9 @@ it("keeps all four asymmetric arcs and external names when reusing a component",
           }, ports: { [`waist.${arc}`]: chart.ports.waist! },
         };
       });
-      const cut = compiler.product(G.draft(undefined, { id: "tabs", density: 0.2, parts }), { type: "cut", dressing });
+      const cut = compiler.product(AutoMovieArchetypeGarment.draft(undefined, { id: "tabs", density: 0.2, parts }), { type: "cut", dressing });
       assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
-      for (const [i, arc] of G.QUARTERS.entries()) {
+      for (const [i, arc] of AutoMovieArchetypeGarment.QUARTERS.entries()) {
         assert.ok(nclose(cut.value.outlines[i]!.grossArea, (waist.value[arc] + 0.01) / 10, 1e-10));
         assert.equal(cut.value.placements[`${arc}.quarter`]!.around, "waist");
       }
@@ -421,12 +421,12 @@ it("keeps all four asymmetric arcs and external names when reusing a component",
 });
 
 it("reports the scoped bad measurement and rejects unequal seam lengths", () => {
-  const a = G.strip({ ...square, id: "a", free: { bottom: "edge", left: "edge", top: "edge" } });
-  const b = G.strip({ ...square, id: "b", length: 0.3, free: { bottom: "edge", left: "edge", top: "edge" } });
-  const mismatch = cutGarment(G.draft(undefined, { id: "bad", density: 0.2,
-    parts: [a, b, G.join({ id: "side", a: a.ports.right!, b: b.ports.right! })] }));
+  const a = AutoMovieArchetypeGarment.strip({ ...square, id: "a", free: { bottom: "edge", left: "edge", top: "edge" } });
+  const b = AutoMovieArchetypeGarment.strip({ ...square, id: "b", length: 0.3, free: { bottom: "edge", left: "edge", top: "edge" } });
+  const mismatch = cutGarment(AutoMovieArchetypeGarment.draft(undefined, { id: "bad", density: 0.2,
+    parts: [a, b, AutoMovieArchetypeGarment.join({ id: "side", a: a.ports.right!, b: b.ports.right! })] }));
   assert.ok(!mismatch.success && mismatch.errors.some((e) => e.path.includes("seams")));
-  const bad = cutGarment(G.draft(undefined, { id: "bad", density: 0.2,
-    parts: [{ id: "left", part: G.strip({ ...square, width: -0.1 }) }] }));
+  const bad = cutGarment(AutoMovieArchetypeGarment.draft(undefined, { id: "bad", density: 0.2,
+    parts: [{ id: "left", part: AutoMovieArchetypeGarment.strip({ ...square, width: -0.1 }) }] }));
   assert.ok(!bad.success && bad.errors.some((e) => e.path.includes("left.blank.width")));
 });

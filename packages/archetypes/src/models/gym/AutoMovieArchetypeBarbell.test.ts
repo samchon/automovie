@@ -7,7 +7,7 @@ import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { AutoMovieArchetypeBarbell } from "./AutoMovieArchetypeBarbell";
-import { AutoMovieArchetypeSleeve as Sleeve } from "./AutoMovieArchetypeSleeve";
+import { AutoMovieArchetypeSleeve } from "./AutoMovieArchetypeSleeve";
 
 /** The IWF's bars: the men's 2.2 m and 20 kg, the women's 2.01 m and 15 kg. */
 const BARS = [
@@ -20,7 +20,7 @@ const BETWEEN = 1.31;
 const COLLAR = 0.03;
 
 const plate = (kg: number, thickness: number, outerDiameter = 0.45) =>
-  Sleeve.plate({ outerDiameter, boreDiameter: 0.0504, thickness, kg });
+  AutoMovieArchetypeSleeve.plate({ outerDiameter, boreDiameter: 0.0504, thickness, kg });
 
 describe("AutoMovieArchetypeBarbell", (): void => {
   test("builds each IWF bar at its length and weighs it with both loads together", (): void => {
@@ -81,8 +81,8 @@ describe("AutoMovieArchetypeBarbell", (): void => {
       between: 1.32,
       shoulder: 0.02,
       sleeve: 0.052,
-      leftPlates: [{ key: "p1", part: Sleeve.plate({ outerDiameter: 0.4, boreDiameter: 0.0524, thickness: 0.12, kg: 60 }) }],
-      rightPlates: [{ key: "p1", part: Sleeve.plate({ outerDiameter: 0.4, boreDiameter: 0.0524, thickness: 0.12, kg: 60 }) }],
+      leftPlates: [{ key: "p1", part: AutoMovieArchetypeSleeve.plate({ outerDiameter: 0.4, boreDiameter: 0.0524, thickness: 0.12, kg: 60 }) }],
+      rightPlates: [{ key: "p1", part: AutoMovieArchetypeSleeve.plate({ outerDiameter: 0.4, boreDiameter: 0.0524, thickness: 0.12, kg: 60 }) }],
     });
     const fixture = openPartFixture({ custom });
     try {

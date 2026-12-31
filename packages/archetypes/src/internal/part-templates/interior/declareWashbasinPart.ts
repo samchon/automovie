@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeWashbasin as Washbasin } from "../../../models/architecture/interior/AutoMovieArchetypeWashbasin";
+import { AutoMovieArchetypeWashbasin } from "../../../models/architecture/interior/AutoMovieArchetypeWashbasin";
 import { BASIN_MIXER } from "../../plumbing-fixtures/BASIN_MIXER";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { blockSolid } from "../mechanism/blockSolid";
@@ -17,17 +17,17 @@ import { times } from "../mechanism/times";
 import { basinMixer } from "./basinMixer";
 import { holedSlab } from "./holedSlab";
 
-type Dimension = Exclude<Washbasin.Dimension, "mass">;
+type Dimension = Exclude<AutoMovieArchetypeWashbasin.Dimension, "mass">;
 
 /** Declare a washbasin that hangs on the wall at `Z = 0`, with its mixer behind the bowl. */
 export function declareWashbasinPart(
-  params: Washbasin.IPartParams = {},
+  params: AutoMovieArchetypeWashbasin.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const { mass = Washbasin.REFERENCE.mass, stream, drawings, ...stated } = params;
+  const { mass = AutoMovieArchetypeWashbasin.REFERENCE.mass, stream, drawings, ...stated } = params;
   const size = sized<Dimension>(
     {
-      ...middled<Washbasin.Dimension>(Washbasin.BANDS),
-      ...Washbasin.REFERENCE,
+      ...middled<AutoMovieArchetypeWashbasin.Dimension>(AutoMovieArchetypeWashbasin.BANDS),
+      ...AutoMovieArchetypeWashbasin.REFERENCE,
       ...BASIN_MIXER,
     },
     stated,

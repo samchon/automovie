@@ -8,11 +8,11 @@ import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeTightrope as Tightrope } from "./AutoMovieArchetypeTightrope";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeTightrope } from "./AutoMovieArchetypeTightrope";
 
 test("keeps the ends on the posts while the wire sags between them", () => {
-  const part = Tightrope.part({
+  const part = AutoMovieArchetypeTightrope.part({
     height: 1.5, span: 5, postRadius: 0.075, diameter: 0.026, overhang: 0.16,
     sag: 0.32, material: "composite",
     colors: { posts: "#124563", wire: "#224564" },
@@ -33,7 +33,7 @@ test("keeps the ends on the posts while the wire sags between them", () => {
     assert.ok(bar?.type === "line");
     assertNear(bar.points.at(-1)!.x - bar.points[0]!.x, 5, "bar length");
     assertNear(bar.radius, 0.013, "bar radius");
-    const model = requireArchetypeFixture(compiler.model.compile(A.model("rope", A.use(part))));
+    const model = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePart.model("rope", AutoMovieArchetypePart.use(part))));
     const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["mesh"], sites: [] }));
     const wire = model.model.parts.find(({ id }) => id.includes("wireMiddle/wire"))!;
     for (const wireSag of [0, 0.16, 0.32]) {

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ModelIssues } from "../model-runtime/ModelIssues";
+import { checkSheetAccuracy } from "../model-runtime/checkSheetAccuracy";
 import { isCordMatter } from "../model-runtime/isCordMatter";
 
 type Path = readonly (string | number)[];
@@ -52,7 +53,7 @@ export function validatePartYield(
     const isMade: boolean = isCordMatter(give.matter);
     if (!isMade)
       tell("range", ["matter"], "Expected a stretch above 0 and no other value below it.");
-    const isShort: boolean = deviation !== undefined && !(deviation > 0);
+    const isShort: boolean = deviation !== undefined && deviation <= 0;
     if (isShort)
       tell("range", ["deviation"], "Expected a distance above 0.", deviation);
     if (!isLong || !isMade) return undefined;
@@ -75,13 +76,15 @@ export function validatePartYield(
       shear: stiff("shear", shear),
     };
     const bent: number | undefined = stiff("bending", bending);
-    const slow: boolean = damping !== undefined && !(damping >= 0);
+    const slow: boolean = damping !== undefined && damping < 0;
     if (slow)
       tell("range", ["fabric", "damping"], "Expected zero or more seconds.", damping);
     const { open, ...sheet } = give;
     const isMesh: boolean = open !== undefined && open >= 0 && open < 1;
     if (open !== undefined && !isMesh)
       tell("range", ["open"], "Expected a share from 0 to below 1.", open);
+    if (give.accuracy !== undefined && !checkSheetAccuracy(give.accuracy, path, issues))
+      return undefined;
     if (bent === undefined) return undefined;
     return {
       ...sheet,
@@ -97,14 +100,14 @@ export function validatePartYield(
     };
   }
 
-  if (!(give.area > 0))
+  if (give.area <= 0)
     tell("range", ["area"], "Expected a positive indenter area.", give.area);
   if (!give.readings.length)
     tell("reference", ["readings"], "A squeeze needs at least one measured load.");
   let load: number = 0;
   let depth: number = 0;
   const readings = give.readings.filter((reading, index) => {
-    if (!(reading.load > 0) || reading.load < load) {
+    if (reading.load <= 0 || reading.load < load) {
       tell(
         "range",
         ["readings", index, "load"],
@@ -113,7 +116,7 @@ export function validatePartYield(
       );
       return false;
     }
-    if (!(reading.depth > depth)) {
+    if (reading.depth <= depth) {
       tell(
         "range",
         ["readings", index, "depth"],

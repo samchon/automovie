@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigidTransform as R } from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
   IAutoMovieHumanPreparedSkin,
@@ -35,7 +35,7 @@ export function registeredSkinJoints(
       pivot: (row?.part === "UpperLid" || row?.part === "LowerLid") && row.parent !== null
         ? (row.parent as AutoMovieHumanJointName)
         : ancestor.pivot,
-      inverseBind: R.inverse(R.bone(entry)),
+      inverseBind: AutoMovieGeometryRigidTransform.inverse(AutoMovieGeometryRigidTransform.bone(entry)),
     });
   }
   return palette.map((joint: string): IAutoMovieModelProducts.IBindJoint => {

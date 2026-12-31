@@ -2,7 +2,7 @@
 
 Plan the edit, picture and sound in `@automovie/film`. Leave staged motion, drawing and encoding to [their owners](.agents/skills/mission/ownership.md).
 
-- Apply [general rules](.agents/skills/mission/boundaries.md) to every subject, regardless of joint names or action.
+- Apply [general rules](.agents/skills/mission/boundaries.md) to every subject, without joint-name or pose-recognition branches.
 - Use [exact rational frame clocks](.agents/skills/composition/edit.md).
 - Follow the [import limits](.agents/skills/mission/imports.md) in shipped source.
 

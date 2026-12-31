@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBearing } from "./IBearing";
 import { SUPPORT_RESOLUTION } from "./SUPPORT_RESOLUTION";
@@ -23,7 +23,7 @@ interface ISupportHullEdge {
 export const SupportHullProjection = {
   project(
     bearings: Arms,
-    push: Vector,
+    push: IAutoMovieVector3,
     extent: number,
     tolerance: number,
   ): readonly ISupportHullEdge[] | null {

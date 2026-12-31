@@ -1,6 +1,6 @@
 import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePram as Pram } from "../../../models/vehicles/land/AutoMovieArchetypePram";
+import { AutoMovieArchetypePram } from "../../../models/vehicles/land/AutoMovieArchetypePram";
 import { PRAM_REFERENCE } from "../../vehicle-structures/PRAM_REFERENCE";
 import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
@@ -42,12 +42,12 @@ const GORE = 0.05;
 const SIDES = [["Left", 1], ["Right", -1]] as const;
 
 /** Declare a pram on its four wheels, pushed toward `+Z` by the bar at its back. */
-export function declarePramPart(params: Pram.IPartParams = {}): IAutoMoviePartAssembly {
+export function declarePramPart(params: AutoMovieArchetypePram.IPartParams = {}): IAutoMoviePartAssembly {
   const { frontWheels = "swivel", hood, brake, build, spokes = 8, drawings, ...stated } = params;
-  const form: Pram.IBuild = { ...Pram.BUILD, ...build };
+  const form: AutoMovieArchetypePram.IBuild = { ...AutoMovieArchetypePram.BUILD, ...build };
   const free: boolean = frontWheels === "swivel";
-  const size = sized<Pram.Dimension>(
-    { ...PRAM_REFERENCE, ...middled(Pram.BANDS), ...Pram.REFERENCE },
+  const size = sized<AutoMovieArchetypePram.Dimension>(
+    { ...PRAM_REFERENCE, ...middled(AutoMovieArchetypePram.BANDS), ...AutoMovieArchetypePram.REFERENCE },
     stated,
   );
   const { width, depth, floor, reach, grip, wall, wheelWidth, handleHeight } = size;

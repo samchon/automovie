@@ -1,10 +1,10 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { HumanQuadManifoldBuilder } from "./HumanQuadManifoldBuilder";
 import { fitHumanJoin } from "./fitHumanJoin";
 import { mixPoint } from "./mixPoint";
-import type { IHumanJoinWidths } from "./resolveHumanJoinWidths";
+import type { IHumanJoinWidths } from "./IHumanJoinWidths";
 
 /**
  * The outer return keeps the first exposed gluteal section. Inside the
@@ -46,16 +46,16 @@ export function fitHumanHipReturn(
   const dx = (mid[0] - p[0]) / 3;
   const saddleA: AutoMovieVector3Tuple = [p[0] + dx, p[1], p[2]];
   const saddleB: AutoMovieVector3Tuple = [mid[0] - dx, (2 * p[1] + mid[1]) / 3, (2 * p[2] + mid[2]) / 3];
-  const length = V.distance(p, mid) / 3;
-  const entering = before && V.unit(V.sub(p, before));
-  const leaving = V.unit(V.sub(first, mid));
-  const a = entering ? mixPoint(saddleA, V.add(p, V.scale(entering, length)), outer) : saddleA;
-  const b = leaving ? mixPoint(saddleB, V.sub(mid, V.scale(leaving, length)), outer) : saddleB;
+  const length = AutoMovieGeometrySolidVector.distance(p, mid) / 3;
+  const entering = before && AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(p, before));
+  const leaving = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(first, mid));
+  const a = entering ? mixPoint(saddleA, AutoMovieGeometrySolidVector.add(p, AutoMovieGeometrySolidVector.scale(entering, length)), outer) : saddleA;
+  const b = leaving ? mixPoint(saddleB, AutoMovieGeometrySolidVector.sub(mid, AutoMovieGeometrySolidVector.scale(leaving, length)), outer) : saddleB;
   builder.setPosition(at(2), mid);
   for (let i = 1; i < 3; ++i) {
     const v = i / 3;
     const s = 1 - v;
-    builder.setPosition(at(i - 1), V.combine([
+    builder.setPosition(at(i - 1), AutoMovieGeometrySolidVector.combine([
       [s * s * s, p], [3 * s * s * v, a], [3 * s * v * v, b], [v * v * v, mid],
     ]));
   }

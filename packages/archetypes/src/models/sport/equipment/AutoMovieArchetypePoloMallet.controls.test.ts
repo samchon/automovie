@@ -7,10 +7,10 @@ import { assertPieceColors } from "../../../internal/test/archetypes/assertPiece
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypePoloMallet as PoloMallet } from "./AutoMovieArchetypePoloMallet";
+import { AutoMovieArchetypePoloMallet } from "./AutoMovieArchetypePoloMallet";
 
 test("allocates the head separately and sets the sling behind the hand", () => {
-  const part = PoloMallet.part({
+  const part = AutoMovieArchetypePoloMallet.part({
     length: 1.3, headLength: 0.24, headDiameter: 0.05, caneDiameter: 0.016,
     gripLength: 0.22, gripDiameter: 0.03, slingHeight: 0.14, slingDiameter: 0.01,
     massKg: 0.52, headKg: 0.23,

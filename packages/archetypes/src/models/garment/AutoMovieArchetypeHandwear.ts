@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieGarmentDeclaration as D,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieCompilerLocation,
 } from "@automovie/interface";
 
@@ -36,17 +36,17 @@ export namespace AutoMovieArchetypeHandwear {
     /** Index through little finger, or one shared pouch for a mitten. */
     readonly fingers: readonly IDigit[];
     /** Check the wrist or a free tip named `thumb.tip` or `finger0.tip` through `finger3.tip`. */
-    readonly passages?: D["passages"];
+    readonly passages?: IAutoMovieGarmentDeclaration["passages"];
     readonly allowance: number;
     readonly density: number;
-    readonly fabric?: D["fabric"];
+    readonly fabric?: IAutoMovieGarmentDeclaration["fabric"];
     readonly spacing?: number;
   }
 
   export function draft(
     location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
-  ): D {
+  ): IAutoMovieGarmentDeclaration {
     return declareHandwear(location, params);
   }
 }

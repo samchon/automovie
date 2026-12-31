@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 
 import type { IHumanEyePattern } from "./IHumanEyePattern";
@@ -58,13 +58,13 @@ export function tintHumanSclera(
       const shade: number = tissue(x, y);
       const capillary: number = web(x, y) + fine(x, y);
       const d: number = radius + 1.25 * shade;
-      const depth: number = redness * (0.36 * U.smoothstepBetween(5.7, 13, d) +
-        0.64 * U.smoothstepBetween(10.4, 14.7, d));
+      const depth: number = redness * (0.36 * AutoMovieGeometryUnitStepOperations.smoothstepBetween(5.7, 13, d) +
+        0.64 * AutoMovieGeometryUnitStepOperations.smoothstepBetween(10.4, 14.7, d));
       const network: number = 1 -
-        U.smoothstepBetween(0, 0.32, Math.abs(capillary));
+        AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 0.32, Math.abs(capillary));
       const variation: number = 6 * shade + 4 * capillary;
       const vessel: number = vessels === null ? 0 :
-        redness * U.smoothstepBetween(4.8, 7.2, radius) * vessels[at]! *
+        redness * AutoMovieGeometryUnitStepOperations.smoothstepBetween(4.8, 7.2, radius) * vessels[at]! *
           Math.max(0, 0.88 + 0.66 * shade + 0.55 * capillary);
       const blush: number = 8 * redness * network + 33 * vessel + 12 * shade;
       const bytes: readonly [number, number, number] =
@@ -108,7 +108,7 @@ function weave(
       const left: number = Math.min(cells - 1, Math.floor(x));
       first[i] = left;
       next[i] = (left + 1) % cells;
-      blend[i] = U.smoothstepBetween(0, 1, x - left);
+      blend[i] = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, x - left);
     }
     return { cells, lattice, first, next, blend };
   });

@@ -5,7 +5,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import type { AutoMovieCompilerStagingCompilation as Compilation } from "../../services/AutoMovieCompilerStagingCompilation";
+import type { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
 import type { ICompilationInput } from "../motion-archive/ICompilationInput";
 import { findStaging } from "../motion-archive/findStaging";
 
@@ -14,7 +14,7 @@ import { findStaging } from "../motion-archive/findStaging";
  * selection to `staging.report` when the compilation returned no value.
  */
 export function projectStagingReport<
-  Input extends Compilation.IRequest | ICompilationInput,
+  Input extends AutoMovieCompilerStagingCompilation.IRequest | ICompilationInput,
 >(
   run: (
     context: IAutoMovieCompilerQueryContext,

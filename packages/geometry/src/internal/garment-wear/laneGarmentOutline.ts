@@ -8,8 +8,14 @@ export function laneGarmentOutline(
 ): number {
   const total: number = cumulative[GARMENT_LANES]!;
   const way: number = target - total * Math.floor(target / total);
+  // The lane is the first that ends beyond the way.
   let lane: number = 0;
-  while (lane < GARMENT_LANES - 1 && cumulative[lane + 1]! <= way) ++lane;
+  let high: number = GARMENT_LANES - 1;
+  while (lane < high) {
+    const middle: number = Math.floor((lane + high) / 2);
+    if (cumulative[middle + 1]! <= way) lane = middle + 1;
+    else high = middle;
+  }
   return lane +
     (way -
     cumulative[lane]!) / (cumulative[lane +

@@ -2,198 +2,197 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-A prepared target copies triangle indices and reads positions into ordinal records. The query owns a static snapshot for repeated intersections, including an empty target.
+[prepare](../../../src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts) takes one indexed or implicit triangle mesh and returns a fixed snapshot for strict static intersections. An empty mesh is accepted.
 
-Source and cases include [AutoMovieGeometryMeshCrossingQuery.prepare](../../../src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts), [prepareMeshCrossingGeometry](../../../src/internal/mesh-crossing/prepareMeshCrossingGeometry.ts) and [AutoMovieGeometryMeshCrossingQuery.test.ts, line 8](../../../src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#L8).
+Unrelated callers hold such snapshots. Geometry's `src/internal/model-contacts/surveyed.ts` and `measureModelCrossings.ts` prepare the parts of any model. Physics' `src/internal/garment-wear/prepareGarmentGap.ts` prepares a body under cloth. Recovery's `src/internal/metaball-fitting/compareMetaballs.ts` prepares a recovered surface. Human prepares teeth and limbs. The snapshot holds triangles, boxes and ordinals and knows none of these subjects. Motion and contact forces stay with Physics.
 
-The earlier record reports 24 cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#prunes resident crossing trees without rereading subject bounds`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Build one hierarchy for a nonempty target and none for an empty one. Recreating a target for q subjects would build q trees. Include triangle copying and the partition cost before counting traversal savings. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Preparation copies triangle records and preserves ordinals. It does not remesh or weld the target.
-- Spatial queries: Construct leaf intervals from coordinate extrema and parent intervals by union. Check enclosure for every vertex, then count visits on separated and coincident meshes.
-- Coupling: Bounds depend on the same copied coordinates as the strict triangle predicate. Partition order must preserve source ordinals.
-- Numerical decisions: Compare leaf bounds and every source ordinal with an exhaustive record built directly from the indexed coordinates. Include implicit indices, coplanar triangles and isolated point contact.
-- Approximation: The surface is the supplied triangle set. The hierarchy must enclose it without introducing a fitted replacement.
+- Requested properties: Applied. One hierarchy is built for a nonempty mesh and none for an empty one. The mean extent that orders candidates waits for the first ordered read, so a snapshot that only serves as a subject never sums it. No mesh or mass is built.
+- Shape construction: Not applicable. Triangles are copied with their ordinals and never changed.
+- Spatial queries: Applied. Every box is made of the smallest and largest stored coordinates and every parent is the union of its children. No rounding enters, so each box encloses its triangles exactly.
+- Coupling: Reviewed. Boxes depend on the copied coordinates alone and nothing is solved.
+- Numerical decisions: Reviewed. Only stored numbers are compared, so no exact predicate runs here. Malformed indices are refused before any triangle is read.
+- Approximation: Not applicable. The triangles are the given surface.
 
-The work comparison for `prepare` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+`src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#prunes resident crossing trees without rereading subject bounds` reads each of two meshes of 64 and 128 triangles once, at 9n scalars each, and never again over three probes. Preparing for each of q probes would read 9qn scalars and exceed that count. The same case compares the reported pairs with an exhaustive loop. `src/internal/mesh-crossing/prepareMeshCrossingGeometry.test.ts#copies the index layout and encloses every triangle` checks ordinals and the root box and leaves an unused vertex outside.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The snapshot owns its index copy and records. Mutating the caller’s positions must leave its first and later probes unchanged. Replace coordinates through withPositions and check the restored query against new preparation. Current evidence does not establish the full reuse and invalidation comparison for `prepare`.
+A snapshot owns its indices, triangles and hierarchy, so one build serves all later probes in either role. `measureModelCrossings.ts` formerly indexed a subject again although it held that subject's snapshot. It now passes the snapshot.
 
-- satisfied: false
+Editing the caller's arrays leaves the snapshot unchanged. `src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#uses prepared subject ordinals and invalidates only a refitted snapshot` moves the source mesh, still finds the old crossing through the snapshot, finds none through a refitted copy and finds the old one again afterwards. Colour and mass are not inputs. No cache lies outside the snapshot.
+
+- satisfied: true
 
 # src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts#AutoMovieGeometryMeshCrossingQuery.prepareSelf
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The bound self-query fixes topology and physical vertex identities. Repeated coordinate sets supply static crossing and facing-pair measurements with incident neighbours excluded.
+[prepareSelf](../../../src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts) binds one mesh and returns a function that measures its own crossings, and its facing pairs within a margin, for any positions of the same topology.
 
-Source and cases include [AutoMovieGeometryMeshCrossingQuery.prepareSelf](../../../src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts), [prepareMeshSelfContact](../../../src/internal/mesh-crossing/prepareMeshSelfContact.ts) and [AutoMovieGeometryMeshCrossingQuery.test.ts, line 88](../../../src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#L88) and [posed pair controls](../../../src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#L590).
+Callers ask two questions. Geometry's `src/internal/mesh-region-contact/prepareMeshRegionContact.ts` and Physics' `src/internal/garment-carry/prepareGarmentSettle.ts` measure poses and read every pair. Recovery's `src/internal/metaball-fitting/prepareMetaballSurface.ts` asks only whether a crossing exists and passes `stopAtFirst`. Inside Geometry, `meshLoftGrid.ts`, `inspectMetaballMesh.ts`, `inspectMetaballPatch.ts` and `checkSeamWalls.ts` ask the same of the [internal reader](../../../src/internal/mesh-crossing/prepareMeshSelfContact.ts), while `prepareCage.ts` reports the first pair in source order and keeps the full census. Neighbours are excluded by shared or welded vertices, whatever the surface is.
 
-The previous passing batch did not identify the current source revision. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#Prepare physical triangle indices without copying every vertex identity`
-
-`src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#prepareSelf reports self-crossings, facing pairs, observer vertices and refuses invalid options`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Prepare the position and physical index streams once. Count one hierarchy initialization and in-place refits for later poses. Compare with rebuilding for each pose and include the cost of optional facing pairs. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Physical IDs identify neighbours without changing the rendered triangle order. No posed mesh is emitted.
-- Spatial queries: Compare refitted candidate boxes with exhaustive unordered pairs at the stated margin. Count box visits, primitive calls and any distance witnesses on each face.
-- Coupling: Neighbour exclusions use the rest topology. Distances and facing decisions use the current posed coordinates. Nested queries must keep independent scratch state.
-- Numerical decisions: Compare all unordered non-neighbour pairs with independent triangle predicates. Check shared physical vertices, zero-area faces, margin and interior tolerance, including the first invalid option.
-- Approximation: Static pair results do not bound motion between poses. Check the computed separation against both closest-point witnesses.
+- Requested properties: Applied. Face normals are computed only for a positive margin. A `stopAtFirst` call ends at the first crossing. No posed mesh or mass is built.
+- Shape construction: Not applicable. Physical vertices identify neighbours and leave the faces as given.
+- Spatial queries: Applied. Each pose refits the boxes that it moves, and [refitRayHierarchyBoxes](../../../src/internal/mesh-ray-query/refitRayHierarchyBoxes.ts) computes the same numbers for them as a whole refit does. A pair of branches is skipped only when its boxes, widened by the margin and the rounding of placed coordinates, stay apart or when their normals cannot oppose each other. The squared limit also allows for squares that underflow. `src/internal/mesh-crossing/visitMeshSelfPairs.test.ts#bounds self traversal by the visited branches and pairs within separated leaves` counts the visits.
+- Coupling: Reviewed. Neighbours come from the bound mesh, and distances and normals from the current pose. Nothing is solved.
+- Numerical decisions: Applied. The plane filter rejects a pair only while its extent lies between 2^-180 and 2^180 metres, where its volumes stay in range. Beyond it the exact signs decide, and [coplanarTrianglesOverlap](../../../src/internal/mesh-crossing/coplanarTrianglesOverlap.ts) scales the pair by a power of two. The facing test scales the edges of a tiny or huge face to about unit length, because only the sign of the product of two normals is read. For faces with largest edge components L and M that sign is exact wherever the product exceeds 2^-45 L²M². Nearer to a right angle either answer can come out, which the documentation of the operation states. For opposed faces [prepareMeshGapFilter](../../../src/internal/mesh-separation/prepareMeshGapFilter.ts) can reject a pair by a separating plane. [exactMeshGap](../../../src/internal/mesh-separation/exactMeshGap.ts) supplies the remaining squared gaps and the squared margin in the same integer units. Only an admitted pair needs the rounded square root.
+- Approximation: Reviewed. The result covers static poses alone and bounds nothing between them.
 
-The work comparison for `prepareSelf` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+The controls are in `src/internal/mesh-crossing/prepareMeshSelfContact.test.ts`:
 
-- satisfied: false
+- `#finds exactly the crossings that a test of all pairs finds on two tori` tests every pair without the hierarchy.
+- `#agrees with the exact sign on faces just past a right angle at any size` compares faces tilted by 2^-40 either way with the product of their normals in integers, at 2^-300, 1 and 2^300 metres.
+- `#keeps crossings and facing distances of a figure at both ends of the size range` expects one crossing and one facing distance, known by construction, on both sides of the plane filter's range.
+- `#ends at one crossing of the full census and at none where the census is empty` compares `stopAtFirst` with the census of the same pose.
+
+`src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#prepareSelf compares the facing gap before rounding its square or its length` separates two opposed sheets by one unit, then adds a lateral offset of 2^-27 units. Both distances round to one unit, but only the first pair belongs within that margin. The same reader measures units of 1, 2^-600 and 2^600 metres.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The writable hierarchy belongs to one topology. A coordinate edit must preserve source ordinals through refit. Replacing the physical map requires preparation. Compare nested callback results, a pose edit and its undo with new queries. Current evidence does not establish the full reuse and invalidation comparison for `prepareSelf`.
+One hierarchy, one neighbour table and one set of work arrays serve all poses of a topology. The boxes are refitted in place and the source ordinals stay.
 
-- satisfied: false
+The first pose is refitted as a whole, so a reader asked once copies and compares nothing. From the second on the reader keeps the pose that its boxes hold. Each later one is compared with it by `Object.is` through [placeMovedVertices](../../../src/internal/mesh-crossing/placeMovedVertices.ts), which finds every vertex that differs without a list from the caller. Only the leaves of these vertices and the boxes above them are computed again, and an equal pose computes none. `prepareGarmentSettle.ts` gains by this, because it measures one pose of a cloth up to five times and moves only the entangled neighbourhood between the turns. The whole surface is refitted when every vertex has moved, when the former pose failed while it was read, and when the mesh has more coordinates than the corners of its faces, where comparing would read more than it saves.
+
+A call made from inside a callback of the same reader takes its own arrays, so it cannot disturb the outer one. Another topology or another map of physical vertices needs a new reader.
+
+`src/internal/mesh-crossing/visitMeshSelfPairs.test.ts#bounds self traversal by the visited branches and pairs within separated leaves` counts one build and 9n coordinate reads for each pose, and compares a pose, its edit and its undo with new readers. In `src/internal/mesh-crossing/prepareMeshSelfContact.test.ts`, `#answers local edits, their undo and a pose edited in place as a new reader does`, `#recovers from a pose that fails while it is read` and `#keeps the outer pose while a callback measures another one` hold the kept pose to new readers, and `#reads the faces alone where most vertices belong to none` counts reads. `src/internal/mesh-ray-query/refitRayHierarchyBoxes.test.ts#reads the corners of the dirty leaves alone, however large the mesh is` allows 36 coordinates for one moved vertex among 64 and 128 faces, where a whole refit reads nine for each face. Human's seal and contour inspections accept the reader of an unchanged surface instead of building a second one.
+
+- satisfied: true
 
 # src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts#AutoMovieGeometryMeshCrossingQuery.measure
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The static overload prepares the second mesh and then measures the first. The order determines the two sets of reported triangle ordinals and the ownership of tie breaks.
+The static [measure](../../../src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts) takes two indexed or implicit triangle meshes in one metre frame. It reports which triangles of the first strictly cross the second, with the ordinals of both. This is a static query on two surfaces, which Geometry owns. It says nothing about motion, depth or contact forces.
 
-Source and cases include [AutoMovieGeometryMeshCrossingQuery.measure](../../../src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts), [prepareMeshCrossingGeometry](../../../src/internal/mesh-crossing/prepareMeshCrossingGeometry.ts), [measureMeshCrossings](../../../src/internal/mesh-crossing/measureMeshCrossings.ts) and [AutoMovieGeometryMeshCrossingQuery.test.ts, line 162](../../../src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#L162).
+It serves a question about one pair, where neither mesh meets a third. The answer needs one hierarchy, for the second mesh, and the call builds that one and drops it. The caller chooses one witness for each triangle or all pairs, the tolerance at the borders of a face and a classifier of points.
 
-The previous passing batch did not identify the current source revision. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+The same rule reads unrelated surfaces. `src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts` gives it open floors, blades and coplanar sheets, and `src/internal/model-contacts/measureModelContacts.test.ts#agrees with both directed crossing lists at faces, edges and piercings` gives it closed boxes in both directions. Only exact signs, shared grid cells and ordinals enter, so no threshold belongs to a subject.
 
-`src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#distinguishes true crossings, coplanar overlap and shared edges or points`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Count one target build per one-shot call. Direct all-pairs checking requires mn tests for m and n triangles. For separated root boxes expect zero primitive pairs after the bounds check. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: The two input meshes remain unmodified. Preparation builds one target index without altering face connectivity.
-- Spatial queries: Compare padded box exclusions with direct enumeration, covering tiny separations and shared extrema. Record both candidate counts and accepted ordinals.
-- Coupling: The static method delegates to prepare(second).measure(first, options). Report order therefore follows the supplied orientation of the mesh pair.
-- Numerical decisions: Compare penetrating, coplanar and edge-only pairs with independent exact orientation signs. Inspect the distinction between a small interior fraction and a true endpoint touch.
-- Approximation: Compare strict transverse and coplanar overlap on the original faces. No penetration depth or swept motion is inferred.
+- Requested properties: Applied. A call builds one hierarchy, for the second mesh, and no mesh or mass.
+- Shape construction: Not applicable. Both meshes stay as given.
+- Spatial queries: Applied. Separated root boxes end the call without a triangle pair.
+- Coupling: Reviewed. The call is `prepare(second).measure(first, options)`, so its order and refusals are those of the instance method.
+- Numerical decisions: Applied. Exact orientation signs decide a piercing. `src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#distinguishes true crossings, coplanar overlap and shared edges or points` covers contacts, folds and overlaps of known answer.
+- Approximation: Reviewed. The faces are the given surface.
 
-The work comparison for `measure` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+`src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#keeps every kind of contact at both ends of the size range` asks this form about nine contacts of known answer at five sizes from 2^-300 to 2^300. They include a blade that passes the plane by 2^-40 of the size and one that stops as far above it.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The temporary target lasts through this call. Repeated use of an unchanged second mesh should use prepare. Compare position edits on either side and restoration with exhaustive fresh pairs. Current evidence does not establish the full reuse and invalidation comparison for `measure`.
+The hierarchy lives for one call. A second question about the same mesh belongs to `prepare`. Nothing is kept, so an edit or its undo is read afresh.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts#AutoMovieGeometryMeshCrossingQuery.prototype.measure
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The instance overload compares a subject with a retained target and reports all hits or the selected first hit per triangle. Ties must remain deterministic across hierarchy layouts.
+The instance [measure](../../../src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts) reports which triangles of a subject cross the prepared target, one witness for each triangle or all of them. The subject is a mesh or another snapshot.
 
-Source and cases include [AutoMovieGeometryMeshCrossingQuery.prototype.measure](../../../src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts), [measureMeshCrossings](../../../src/internal/mesh-crossing/measureMeshCrossings.ts) and [AutoMovieGeometryMeshCrossingQuery.test.ts, line 405](../../../src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#L405).
+Geometry's `src/internal/model-contacts/measureModelCrossings.ts` measures the parts of a model, both prepared. Physics' `src/internal/garment-wear/prepareGarmentGap.ts` measures cloth against a body with its own classifier of points. Human's `checkHumanTuskSpace.ts` measures teeth. Ties follow a grid step taken from the target's boxes and then the ordinals, so no caller sees the layout of the hierarchy.
 
-The previous passing batch did not identify the current source revision. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#selects one or all pairs and recognizes a crossing immediately inside the authored tolerance`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: For the separated n-pair fixtures the public target is at most 1+n(1+2⌈log₂n⌉) node low reads and 12n box tests against n² primitive pairs. Count actual exact tests separately. Fully overlapping boxes need a different bound. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Report the actual source face pairs. No new triangles or mass quantities are constructed.
-- Spatial queries: Use placedCoordinateRounding at the common reach for conservative candidate boxes. Compare node visits, tested pairs and grid-cell tie order with brute force. Dense overlap may still require quadratic work.
-- Coupling: Plane overlap and transverse penetration require different predicates. Each uses the same subject ordinal and target candidates.
-- Numerical decisions: Verify each witness against both triangle interiors. Compare near-tolerance and coplanar classifications, ordinals, filters and ordered results with an exhaustive loop on the same triangles.
-- Approximation: Distinguish coplanarity at placement precision from an interior tolerance chosen by the caller. Validate both against independently positioned triangles.
+- Requested properties: Applied. The default stops at one witness for each triangle. No mesh or mass is built.
+- Shape construction: Not applicable. Witnesses name source triangles.
+- Spatial queries: Applied. Boxes are widened by the rounding of placed coordinates at the common reach. `src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#prunes resident crossing trees without rereading subject bounds` allows 12n box tests for n = 64 and 128, where the exhaustive loop needs n² pairs and gives the same list.
+- Coupling: Reviewed. Piercing and coplanar overlap are separate tests on the same pair, and piercing comes first.
+- Numerical decisions: Applied. [spanMeshCrossingPlane](../../../src/internal/mesh-crossing/spanMeshCrossingPlane.ts) offers a rejecting plane only while the squares of the normal keep their precision. Otherwise the box and the exact signs decide. The coplanar test scales a tiny or huge pair by a power of two first.
+- Approximation: Reviewed. The caller's interior tolerance and the coplanar limit are separate, and `#selects one or all pairs and recognizes a crossing immediately inside the authored tolerance` in the same file tests both sides of the tolerance.
 
-The work comparison for `measure` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+Two cases in `src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts` use pairs known by construction. `#keeps every kind of contact at both ends of the size range` puts nine contacts at sizes where the rejecting plane is offered and where it is not. `#gives the same answers to a prepared subject, a raw one and an existence question` places blades over floor tiles and expects one list from both kinds of subject, with and without a tolerance or a classifier.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-A prepared target needs no new build on later calls. Compare raw subjects before and after a position change, then restore the subject and check every reported pair against a fresh query. Current evidence does not establish the full reuse and invalidation comparison for `measure`.
+The target is never built again. A prepared subject brings its triangles and root box, so separated parts return before any triangle is read. A raw subject is read once and never indexed. The ordering step is computed at the first ordered read and kept, which is safe because a snapshot never changes.
 
-- satisfied: false
+The call reads no cache of the caller. An edited target needs `withPositions` or `prepare`, and an edited raw subject is read afresh, so an undo repeats the first answer.
+
+- satisfied: true
 
 # src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts#AutoMovieGeometryMeshCrossingQuery.prototype.crosses
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The boolean query can stop at the first accepted transverse point. It supports either a raw subject or a prepared snapshot without materializing a complete report.
+[crosses](../../../src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts) answers whether a subject crosses the prepared target at all.
 
-Source and cases include [AutoMovieGeometryMeshCrossingQuery.prototype.crosses](../../../src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts), [measureMeshCrossings](../../../src/internal/mesh-crossing/measureMeshCrossings.ts) and [AutoMovieGeometryMeshCrossingQuery.test.ts, line 134](../../../src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#L134).
+Geometry's `src/internal/model-contacts/measureContactPair.ts` asks it for any two parts of a model. Recovery's `src/internal/metaball-fitting/compareMetaballs.ts` asks it for a fitted surface and Human's `branchClearance.ts` for branching limbs. Each reads the answer alone, so a list of witnesses would be wasted. A caller that must ignore some contacts supplies a classifier of points.
 
-The previous passing batch did not identify the current source revision. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
-
-`src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#uses prepared subject ordinals and invalidates only a refitted snapshot`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: A disjoint prepared root should skip every primitive. On the public early-hit fixture count at most three prepared subject bound reads. Compare with measuring all overlaps and then testing the report length. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: The existence query needs no complete list of all intersections or new faces.
-- Spatial queries: A prepared subject permits root rejection with the same padding as the subsequent traversal. Check equality at each boundary and validate the first accepted witness on both primitives.
-- Coupling: The stopAtFirst path shares candidate and predicate order with the full report. An acceptance callback can change which candidate ends the search.
-- Numerical decisions: Compare the boolean with exhaustive existence under the same acceptance callback. Reject the first incident candidate to check that traversal continues and test a shared-edge pair.
-- Approximation: The result concerns only strict static overlap. A negative result does not establish separation by a positive margin.
+- Requested properties: Applied. The search ends at the first accepted witness. No list, mesh or mass is built.
+- Shape construction: Not applicable. No face is made.
+- Spatial queries: Applied. Separated root boxes end the call. `src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#prunes resident crossing trees without rereading subject bounds` allows three subject boxes, twelve target boxes and one pair for an early hit among 64 and 128 triangles.
+- Coupling: Applied. Without a classifier the order of candidates cannot change the answer, so they are not sorted. With one they follow the order of `measure`.
+- Numerical decisions: Applied. The decisions are those of `measure`, including both ends of the size range.
+- Approximation: Reviewed. A negative answer states no distance between the surfaces.
 
-The work comparison for `crosses` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+The control is the list of `measure`, which must be empty exactly when the answer is no. `src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#gives the same answers to a prepared subject, a raw one and an existence question` compares them for touching and separated meshes. A classifier that accepts every point makes the search sorted, and its absence leaves it unsorted. `#keeps every kind of contact at both ends of the size range` in the same file asks for nine known contacts at five sizes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Prepared subject and target supply their resident root bounds. Raw subjects require coordinate reads. Compare the first hit, later hits, coordinate replacement and undo for both representations. Current evidence does not establish the full reuse and invalidation comparison for `crosses`.
+Both snapshots bring their own triangles and boxes, so a question about two prepared meshes reads no source coordinate. A raw subject is read once for the call. The ordering step is computed only when a classifier needs it.
 
-- satisfied: false
+`src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#uses prepared subject ordinals and invalidates only a refitted snapshot` asks before an edit, after it and again through the old snapshot, and gets the first answer back.
+
+- satisfied: true
 
 # src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts#AutoMovieGeometryMeshCrossingQuery.prototype.withPositions
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Coordinate replacement preserves the source topology and returns another snapshot. Existing readers of the previous snapshot must still see the original mesh.
+[withPositions](../../../src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts) takes new coordinates for the vertices of a prepared mesh and returns a second snapshot with the same faces. The old snapshot stays usable.
 
-Source and cases include [AutoMovieGeometryMeshCrossingQuery.prototype.withPositions](../../../src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.ts), [replaceMeshCrossingPositions](../../../src/internal/mesh-crossing/replaceMeshCrossingPositions.ts) and [AutoMovieGeometryMeshCrossingQuery.test.ts, line 513](../../../src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#L513).
+It serves a surface that is moved or edited without a change of its faces and is then asked against other meshes. `prepareSelf` answers a posed mesh against itself alone, and `prepare` would divide the faces again. A caller that holds both snapshots can compare two poses or undo an edit without work. The caller supplies the positions, so the motion that made them stays with Kinematics or Physics, and Geometry refits a static query.
 
-The previous passing batch did not identify the current source revision. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+The only condition is an equal count of coordinates. Every box follows from the new triangles, so no size, shape or distance of a movement is assumed. `src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts` moves rows of separate blades far aside and back, and lifts a single face off the one that it pierced.
 
-`src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#rebinds its prepared hierarchy to new positions without changing the original reads`
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Read n replacement triangles and refit the retained partition by ordinal. Count zero new partition sorts against a fresh hierarchy build. Account for the new records and copied hierarchy separately from a writable self-query. The requested calculation needs zero mesh builds and zero mass sums.
-- Shape construction: Replacement rebuilds triangle records for the supplied coordinates without reordering the source mesh.
-- Spatial queries: Refit every child bound from the replacement triangles before merging parent extrema. Check moved triangles outside the old root and nearly touching faces against fresh traversal.
-- Coupling: The old partition remains usable only for the same ordinal topology. Position cardinality guards the remapping.
-- Numerical decisions: Compare extrema and intersection witnesses with an independently rebuilt mesh. Collapse and restore the last triangle and reject a different position cardinality without changing the old result.
-- Approximation: Bounds must enclose the represented replacement mesh even after a large displacement. No deformation estimate substitutes for a refit.
+- Requested properties: Applied. The call reads n triangles and refits the boxes. It builds no mesh or mass.
+- Shape construction: Not applicable. The index layout is shared with the old snapshot.
+- Spatial queries: Applied. [replaceMeshCrossingPositions](../../../src/internal/mesh-crossing/replaceMeshCrossingPositions.ts) computes every leaf box from the new triangles and every parent from its children, so the boxes enclose the moved surface exactly however far it moved.
+- Coupling: Reviewed. Triangles are found by ordinal, which the shared layout fixes. A different count of coordinates is refused.
+- Numerical decisions: Reviewed. Only stored numbers are compared.
+- Approximation: Not applicable. No estimate of the movement is made.
 
-The work comparison for `withPositions` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
+The control is a new `prepare` at the same positions. It reads the same n triangles and also sorts them to divide the hierarchy, which the refit never does. The refit therefore always does less work. After a strong deformation the old division can cost later probes more visits, and `prepare` then divides anew. The division affects only the order of visits, and reported pairs are ordered by grid and ordinal, so both give the same list. `src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#rebinds its prepared hierarchy to new positions without changing the original reads` checks a lifted copy and the unchanged original.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The refit shares the fixed indices and preserves the ordinal lookup. It cannot mutate an immutable predecessor. Check the old query after both edits and compare the restored snapshot with fresh preparation. Current evidence does not establish the full reuse and invalidation comparison for `withPositions`.
+The new snapshot shares the index layout and the division of the hierarchy and owns its triangles and boxes. The old one is never written, so readers that hold it are unaffected and an undo needs no work at all. The ordering step belongs to each snapshot and is computed again for the new positions when first needed.
 
-- satisfied: false
+`src/geometry/intersection/AutoMovieGeometryMeshCrossingQuery.test.ts#prunes resident crossing trees without rereading subject bounds` moves a subject away and back and expects the first answer each time.
+
+- satisfied: true

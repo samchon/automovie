@@ -17,6 +17,7 @@ import { BAR_REFERENCE } from "../../../internal/mounted-fixtures/BAR_REFERENCE"
 import { BAR_UNITS } from "../../../internal/mounted-fixtures/BAR_UNITS";
 import { BAR_WALLS } from "../../../internal/mounted-fixtures/BAR_WALLS";
 import { createBarArchetype } from "../../../internal/mounted-fixtures/createBarArchetype";
+import * as autoMovieArchetypeBar from "../../../primitives/shapes/AutoMovieArchetypeBar";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a level bar that a person holds or hangs from. */
@@ -243,4 +244,49 @@ export namespace AutoMovieArchetypeBar {
   export function part(params: IPartParams = { kind: "high" }): IAutoMoviePartAssembly {
     return declareBarPart(params);
   }
+
+  /** A held stretch of a primitive bar, metres. */
+  export type IGrip = autoMovieArchetypeBar.AutoMovieArchetypeBar.IGrip;
+
+  /** A radius at each end of a primitive bar, metres. */
+  export type IRadii = autoMovieArchetypeBar.AutoMovieArchetypeBar.IRadii;
+
+  /** Inputs of a primitive straight bar along `+Y`. */
+  export type IStraightInput = autoMovieArchetypeBar.AutoMovieArchetypeBar.IStraightInput;
+
+  /** Common ends of a primitive bar between two places. */
+  export type IBetweenBase = autoMovieArchetypeBar.AutoMovieArchetypeBar.IBetweenBase;
+
+  /** A solid primitive bar of one radius, with flat or round ends. */
+  export type IBetweenSolid = autoMovieArchetypeBar.AutoMovieArchetypeBar.IBetweenSolid;
+
+  /** A walled primitive bar with one radius or a radius at each end. */
+  export type IBetweenWall = autoMovieArchetypeBar.AutoMovieArchetypeBar.IBetweenWall;
+
+  /** Inputs of a primitive bar between two places. */
+  export type IBetweenInput = autoMovieArchetypeBar.AutoMovieArchetypeBar.IBetweenInput;
+
+  /** Flat rectangular section of a bent primitive bar, metres. */
+  export type ISection = autoMovieArchetypeBar.AutoMovieArchetypeBar.ISection;
+
+  /** Common points of a bent primitive bar in its frame. */
+  export type IBentBase = autoMovieArchetypeBar.AutoMovieArchetypeBar.IBentBase;
+
+  /** A round bent primitive bar, optionally bored along its length. */
+  export type IBentRound = autoMovieArchetypeBar.AutoMovieArchetypeBar.IBentRound;
+
+  /** A flat bent primitive bar with a rectangular section. */
+  export type IBentFlat = autoMovieArchetypeBar.AutoMovieArchetypeBar.IBentFlat;
+
+  /** Inputs of a primitive bar bent through local points. */
+  export type IBentInput = autoMovieArchetypeBar.AutoMovieArchetypeBar.IBentInput;
+
+  /** Declare a primitive round bar along `+Y` with end, middle and grip frames. */
+  export const straight = autoMovieArchetypeBar.AutoMovieArchetypeBar.straight;
+
+  /** Declare a primitive straight bar between two places. */
+  export const between = autoMovieArchetypeBar.AutoMovieArchetypeBar.between;
+
+  /** Declare a primitive bar bent through local points. */
+  export const bent = autoMovieArchetypeBar.AutoMovieArchetypeBar.bent;
 }

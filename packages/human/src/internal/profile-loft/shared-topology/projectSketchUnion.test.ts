@@ -4,13 +4,11 @@ import { test } from "vitest";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { HumanQuadManifoldBuilder } from "./HumanQuadManifoldBuilder";
-import {
-  type IPackedSketchSolid,
-  createSolidDistanceHit,
-  evalPackedSolidSD,
-  packClosedSketchSolid,
-  projectCollarOntoSmoothUnion,
-} from "./projectSketchUnion";
+import type { IPackedSketchSolid } from "./IPackedSketchSolid";
+import { createSolidDistanceHit } from "./createSolidDistanceHit";
+import { evalPackedSolidSD } from "./evalPackedSolidSD";
+import { packClosedSketchSolid } from "./packClosedSketchSolid";
+import { projectSketchUnion } from "./projectSketchUnion";
 import { resolveHumanJoinWidths } from "./resolveHumanJoinWidths";
 
 function wedge(slope: number, offset: number = 0): IHumanSkinSketch {
@@ -51,7 +49,7 @@ test.each(["hip", "shoulder", "neck"] as const)(
     }
     const zeros = new Float64Array(vertices.length);
     const normals = { nx: zeros, ny: zeros, nz: new Float64Array(vertices.length).fill(1) };
-    projectCollarOntoSmoothUnion(builder, vertices, normals, a, b, width, width, false);
+    projectSketchUnion(builder, vertices, normals, a, b, width, width, false);
 
     // Allow 0.1 mm of skin error along the surface normal. The second
     // difference amplifies independent position errors by at most 1 + 2 + 1.
@@ -84,7 +82,7 @@ test("the two thighs meet before the pelvis joins their common front", (): void 
   function reach(pairFirst: boolean): number {
     const builder = new HumanQuadManifoldBuilder();
     const v: number = builder.addVertexXYZ(0, 0, 0, 0, 0, 0);
-    projectCollarOntoSmoothUnion(builder, [v], normals, trunk, left, 24, 12, false, right, 12, pairFirst);
+    projectSketchUnion(builder, [v], normals, trunk, left, 24, 12, false, right, 12, pairFirst);
     return builder.getZ(v);
   }
   assert.ok(Math.abs(reach(false) - 6) > 0.1);

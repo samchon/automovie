@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 
 /**
  * Fit one or more vertex fields on the same mesh in a single quadrature pass,
@@ -153,7 +153,7 @@ export function fitHumanVertexFields(
     const share: number = area / (n * n);
     for (let f: number = 0; f < count; ++f) {
       if (!active[f]) continue;
-      if (la[f]! + lb[f]! + lc[f]! === 0) continue;
+      if ((la[f]! + lb[f]! + lc[f]!) === 0) continue;
       const load: Float64Array = loads[f]!;
       const free: Uint8Array = frees[f]!;
       load[c0]! += share * la[f]!;
@@ -213,12 +213,12 @@ export function fitHumanVertexFields(
     keptC[k] = c;
     keptArea[k] = area;
     const corners: readonly [number, number, number] = [a, b, c];
-    const normal: [number, number, number] = V.cross(edge(a, b), edge(a, c));
+    const normal: [number, number, number] = AutoMovieGeometrySolidVector.cross(edge(a, b), edge(a, c));
     const scale: number = Math.sqrt(area) / (4 * area * area);
     for (let corner: number = 0; corner < 3; ++corner) {
       const from: number = corners[(corner + 1) % 3]!;
       const to: number = corners[(corner + 2) % 3]!;
-      const rise: [number, number, number] = V.cross(normal, edge(from, to));
+      const rise: [number, number, number] = AutoMovieGeometrySolidVector.cross(normal, edge(from, to));
       const base: number = 9 * k + 3 * corner;
       hats[base] = scale * rise[0];
       hats[base + 1] = scale * rise[1];

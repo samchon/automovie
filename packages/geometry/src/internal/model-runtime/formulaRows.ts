@@ -82,7 +82,7 @@ export function formulaRows(
     for (let i: number = 1; i < knotRows.length && certified; ++i) {
       const from: IJointLaw.IRow = knotRows[i - 1]!;
       const to: IJointLaw.IRow = knotRows[i]!;
-      if (!(to.leader > from.leader)) {
+      if (to.leader <= from.leader) {
         certified = false;
         break;
       }
@@ -139,7 +139,7 @@ export function formulaRows(
         const rawN: number = Math.ceil(span * Math.sqrt(absA / (4 * miss)));
         let n: number = Math.max(1, rawN);
         if (n <= MAX_ROWS && !fitsWidth(span / n)) ++n;
-        if (!(n >= 1 && n <= MAX_ROWS && fitsWidth(span / n))) {
+        if (n > MAX_ROWS || !fitsWidth(span / n)) {
           certified = false;
           break;
         }
@@ -161,14 +161,14 @@ export function formulaRows(
           for (let j: number = 1; j < n; ++j) {
             const x: number = from.leader + (span * j) / n;
             // Reject if binary64 knot rounding duplicates a knot or widens an interval past tolerance.
-            if (!(x > prevLeader && x < to.leader) || !fitsWidth(x - prevLeader)) {
+            if (x <= prevLeader || x >= to.leader || !fitsWidth(x - prevLeader)) {
               certified = false;
               break;
             }
             quadRows.push(read(x));
             prevLeader = x;
           }
-          if (certified && (!(to.leader > prevLeader) || !fitsWidth(to.leader - prevLeader)))
+          if (certified && (to.leader <= prevLeader || !fitsWidth(to.leader - prevLeader)))
             certified = false;
           if (certified) quadRows.push(to);
         }

@@ -8,7 +8,7 @@ Use [endpoint](models.md) fields for format, duration, language and speaker bind
 
 Use the exact dialogue. When writing editable lines, spell ambiguous numbers, dates and abbreviations as spoken. Use pronunciation dictionaries, aliases or phonemes where readings matter.
 
-For [receipt-backed dialogue](acquisition.md#eligibility-for-dialogue-lines), keep performance directions outside the exact line text.
+For [receipt-backed dialogue](acquisition.md#take-adoption), keep performance directions outside the exact line text.
 
 ### Voice design
 

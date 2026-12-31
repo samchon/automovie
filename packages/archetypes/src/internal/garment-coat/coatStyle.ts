@@ -3,19 +3,14 @@ import type {
   IAutoMovieGarmentSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarmentClosure as Closure } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
-import type { AutoMovieArchetypeCoat as Coat } from "../../models/garment/AutoMovieArchetypeCoat";
-import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
-import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
+import type { AutoMovieArchetypeCoat } from "../../models/garment/AutoMovieArchetypeCoat";
+import { AutoMovieArchetypeGarmentClosure } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
+import { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { slitLimits } from "../garment-pattern/slitLimits";
-import { cuffSites } from "../garment-shirt/cuffSites";
 import { hemBandDepth } from "../garment-shirt/hemBandDepth";
-import { placketButtons } from "../garment-shirt/placketButtons";
 import { sideLevels } from "../garment-shirt/sideLevels";
-import { wearSite } from "../garment-shirt/wearSite";
 import { zipLimit } from "../garment-shirt/zipLimit";
-import { zipSite } from "../garment-shirt/zipSite";
 import { coatBelt } from "./coatBelt";
 import { coatCollar } from "./coatCollar";
 import { coatNeck } from "./coatNeck";
@@ -28,19 +23,34 @@ const SIDES = [
 
 /** The collar, the pockets and the places of a coat on the shirt's cut. */
 export function coatStyle(
-  params: Coat.IParams,
+  params: AutoMovieArchetypeCoat.IParams,
   attachedWaist: boolean,
-): Shirt.IStyle {
+): AutoMovieArchetypeShirt.IStyle {
   const {
-    pocket, zip, stations, button = GARMENT_FASTENERS.coatButton, slider = GARMENT_FASTENERS.slider,
+    pocket, zip, stations, button = AutoMovieArchetypeGarmentClosure.FASTENERS.coatButton, slider,
   } = params;
   const hemBand: number | undefined = hemBandDepth(params);
   const hemDepth: number = hemBand ?? 0;
   const hemSuffix: string = hemBand === undefined ? "" : ".hem";
-  const pull = zip ? zipSite("zipPull", stations) : [];
+  const marks = stations.map((y) => ({ point: { x: 0, y }, toward: { x: 0, y: 0 } }));
   const front = zip
-    ? { sites: pull, solids: pull.flatMap((site) => Closure.hardware({ site, body: slider }).solids!) }
-    : placketButtons(stations, button);
+    ? AutoMovieArchetypeGarmentClosure.pull({
+        id: "zipPull",
+        piece: "left.placket",
+        closure: "placket",
+        rest: {
+          point: { x: 0, y: (stations[0] ?? 0) / 2 },
+          toward: { x: 0, y: 0 },
+        },
+        marks,
+        ...(slider === undefined ? {} : { body: slider }),
+      })
+    : AutoMovieArchetypeGarmentClosure.placket({
+        prefix: "button",
+        piece: "left.placket",
+        marks,
+        body: button,
+      });
   const neck = coatNeck(params);
   const lapped: boolean = !zip && !attachedWaist;
   const pockets = pocket && {
@@ -76,8 +86,16 @@ export function coatStyle(
     ],
     openings: pockets && { left: [pockets.left.mouth], right: [pockets.right.mouth] },
     sites: [
-      ...(attachedWaist ? [] : [wearSite(params.torso)]),
-      ...cuffSites(params).sites,
+      ...(attachedWaist ? [] : [{
+        type: "socket" as const,
+        id: "wear",
+        depth: params.torso,
+        at: { type: "opening" as const, opening: "hem" },
+      }]),
+      ...AutoMovieArchetypeShirt.cuffs({
+        left: params.left,
+        ...(params.right === undefined ? {} : { right: params.right }),
+      }).sites!,
       ...SIDES.flatMap(([side, word]): IAutoMovieGarmentSite[] => [
         {
           type: "socket",
@@ -102,9 +120,9 @@ export function coatStyle(
         id: "backHem",
         at: { type: "run" as const, piece: `left.back${hemSuffix}`, run: "hem", to: 1 / 4 },
       }]),
-      ...front.sites,
+      ...(front.sites ?? []),
     ],
-    solids: front.solids,
+    solids: front.solids ?? [],
     limits: [
       ...(pocket ? pocketLimits(params, pocket) : []),
       ...(zip ? [zipLimit(stations)] : []),
@@ -113,8 +131,8 @@ export function coatStyle(
 }
 
 function pocketLimits(
-  params: Coat.IParams,
-  pocket: Coat.IPocket,
+  params: AutoMovieArchetypeCoat.IParams,
+  pocket: AutoMovieArchetypeCoat.IPocket,
 ): IAutoMovieGarmentLimit[] {
   return [
       ...garmentLimits("pocket", pocket, ["width", "depth"], {

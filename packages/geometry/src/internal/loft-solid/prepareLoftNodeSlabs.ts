@@ -63,6 +63,9 @@ export function prepareLoftNodeSlabs(
     }
   }
 
+  // A vertex has the same projection in every incident triangle of this node.
+  // Node numbers come from the signed child indices. Reserve zero for unseen.
+  const projected: Uint32Array = new Uint32Array(positions.length / 3);
   let useful: number = 0;
   for (let node: number = 0; node < count; ++node) {
     const s: number = 5 * node;
@@ -97,7 +100,10 @@ export function prepareLoftNodeSlabs(
       for (let k: number = start; k < end && hi - lo < thick; ++k) {
         const t: number = 3 * k;
         for (let corner: number = 0; corner < 3; ++corner) {
-          const v: number = 3 * triangles[t + corner]!;
+          const vertex: number = triangles[t + corner]!;
+          if (projected[vertex] === node + 1) continue;
+          projected[vertex] = node + 1;
+          const v: number = 3 * vertex;
           const px: number = ux * positions[v]!;
           const py: number = uy * positions[v + 1]!;
           const pz: number = uz * positions[v + 2]!;

@@ -15,7 +15,8 @@ import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IMissingTurns } from "./IMissingTurns";
 import type { ITarget } from "./ITarget";
-import { missingTurns, type turnFrames } from "./missingTurns";
+import { missingTurns } from "./missingTurns";
+import type { turnFrames } from "./turnFrames";
 
 /**
  * Put the whole turns that the goals of a target state into its pose.

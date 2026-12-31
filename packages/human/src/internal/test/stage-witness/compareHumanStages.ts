@@ -16,6 +16,7 @@ const STAGE_ORDER: readonly HumanStageWitnessStage[] = [
   "sealedTrimmed",
   "packedRest",
   "recoveredArchive",
+  "posedSkin",
 ];
 
 /**
@@ -33,6 +34,7 @@ export function compareHumanStages(
     readonly sealedTrimmed?: IHumanStageWitnessMesh;
     readonly packedRest?: IHumanStageWitnessMesh;
     readonly recoveredArchive?: IHumanStageWitnessMesh;
+    readonly posedSkin?: IHumanStageWitnessMesh;
   },
   spec: IHumanStageWitnessSpec,
   options?: {

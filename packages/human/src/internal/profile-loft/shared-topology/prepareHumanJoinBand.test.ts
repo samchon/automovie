@@ -1,12 +1,14 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { HumanQuadManifoldBuilder } from "./HumanQuadManifoldBuilder";
-import { boundHumanPatchDeviation } from "./boundHumanPatch";
+import { boundHumanPatchDeviation } from "./boundHumanPatchDeviation";
 import { certifyHumanContour } from "./certifyHumanContour";
-import { certifyHumanJoinPatch, certifyProjectedJoin, prepareHumanJoinBand } from "./prepareHumanJoinBand";
+import { certifyHumanJoinPatch } from "./certifyHumanJoinPatch";
+import { certifyProjectedJoin } from "./certifyProjectedJoin";
+import { prepareHumanJoinBand } from "./prepareHumanJoinBand";
 
 type Point = AutoMovieVector3Tuple;
 
@@ -14,7 +16,7 @@ test("two bands with varying handle length share the wrap derivative and mixed d
   const rows = Array.from({ length: 12 }, (_, i) => {
     const a = Math.PI * i / 6;
     return Array.from({ length: 4 }, (_, j): Point => [
-      10 * M.cos(a), j * (2 + 0.5 * M.sin(a)), 10 * M.sin(a),
+      10 * AutoMovieGeometryMath.cos(a), j * (2 + 0.5 * AutoMovieGeometryMath.sin(a)), 10 * AutoMovieGeometryMath.sin(a),
     ]);
   });
   const band = prepareHumanJoinBand(rows);

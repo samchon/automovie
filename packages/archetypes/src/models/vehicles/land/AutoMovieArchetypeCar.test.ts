@@ -10,14 +10,14 @@ import { openPartFixture } from "../../../internal/test/archetypes/openPartFixtu
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeCar as Car } from "./AutoMovieArchetypeCar";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCar } from "./AutoMovieArchetypeCar";
 
 describe("AutoMovieArchetypeCar seat geometry", (): void => {
   test("keeps the independently measured pedal angle and seat setback for both packages", (): void => {
     const fixture = openPartFixture({
-      low: Car.part({ kind: "sedan", model: "corolla", seatHeight: 0.2, seatAft: 0.89, pedalPlane: 68 }),
-      high: Car.part({ kind: "sedan", model: "corolla", seatHeight: 0.4, seatAft: 0.79, pedalPlane: 46 }),
+      low: AutoMovieArchetypeCar.part({ kind: "sedan", model: "corolla", seatHeight: 0.2, seatAft: 0.89, pedalPlane: 68 }),
+      high: AutoMovieArchetypeCar.part({ kind: "sedan", model: "corolla", seatHeight: 0.4, seatAft: 0.79, pedalPlane: 46 }),
     });
     try {
       for (const [id, angle] of [["low", 68], ["high", 46]] as const) {
@@ -36,7 +36,7 @@ describe("AutoMovieArchetypeCar seat geometry", (): void => {
   });
 
   test("measures the cushion, pedal travel and steering turn in their installed planes", () => {
-    const part = Car.part({
+    const part = AutoMovieArchetypeCar.part({
       kind: "sedan", model: "corolla", floorHeight: 0.3, seatHeight: 0.28, hipAboveSeat: 0.1,
       pedalPlane: 60, footLength: 0.2, pedalTravel: 0.05, steeringDiameter: 0.4, steeringAngle: 30,
     });
@@ -51,13 +51,13 @@ describe("AutoMovieArchetypeCar seat geometry", (): void => {
   });
 
   test("uses the row pitch, rear jamb and load length of the chosen body", () => {
-    const van = (loadLength: number) => Car.part({
+    const van = (loadLength: number) => AutoMovieArchetypeCar.part({
       kind: "van", sideStep: 0.42, seatHeight: 0.3, hipAboveSeat: 0.1, loadLength,
     });
-    const sedan = (rearDoorAxle: number) => Car.part({ kind: "sedan", rearDoorAxle });
+    const sedan = (rearDoorAxle: number) => AutoMovieArchetypeCar.part({ kind: "sedan", rearDoorAxle });
     const fixture = openPartFixture({
       short: van(2.4), long: van(2.6), front: sedan(0.2), back: sedan(0.1),
-      pickup: Car.part({ kind: "pickup", rowPitch: 0.82 }),
+      pickup: AutoMovieArchetypeCar.part({ kind: "pickup", rowPitch: 0.82 }),
     });
     try {
       const z = (id: string, name: string) => fixture.port(id, name).at[2];
@@ -72,7 +72,7 @@ describe("AutoMovieArchetypeCar seat geometry", (): void => {
   });
 
   test("places the steering column, seats and openings from the stated cabin measurements", () => {
-    const part = Car.part({
+    const part = AutoMovieArchetypeCar.part({
       kind: "sedan", drive: "right", wheelbase: 2.8, frontOverhang: 0.9, width: 1.8,
       doorAxle: 0.6, frontDoor: 1.2, pillarSeat: 0.2, rearDoorAxle: 0.25, rearSeatPillar: 0.3,
       rearWheelhouse: 0.31, floorHeight: 0.3, seatHeight: 0.3, hipAboveSeat: 0.1,
@@ -118,7 +118,7 @@ describe("AutoMovieArchetypeCar seat geometry", (): void => {
   });
 
   test("fits the pickup cab and rear jamb to the clear bed behind the partition", () => {
-    const pickup = (bedLength: number) => Car.part({
+    const pickup = (bedLength: number) => AutoMovieArchetypeCar.part({
       kind: "pickup", wheelbase: 3.2, frontOverhang: 0.9, length: 5.3, bedLength,
       bedWidth: 1.5, bedFloor: 0.75, bedDepth: 0.48, windowHeight: 0.42,
     });
@@ -148,14 +148,14 @@ describe("AutoMovieArchetypeCar seat geometry", (): void => {
       width: 1.9, wheelbase: 3, frontOverhang: 0.9, length: 5.1,
       bedLength: 2.1, bedWidth: 1.55, bedFloor: 0.8, bedDepth: 0.5,
     } as const;
-    const rounded = Car.part({
+    const rounded = AutoMovieArchetypeCar.part({
       ...own,
       drawings: {
         "body-bumper": { type: "bevel", width: 1.9, height: 0.25, depth: 0.12, inset: 0.01 },
       },
     });
     const fixture = openPartFixture({
-      plain: { part: Car.part(own), detail: "high" },
+      plain: { part: AutoMovieArchetypeCar.part(own), detail: "high" },
       rounded: { part: rounded, detail: "high" },
     });
     try {
@@ -177,7 +177,7 @@ describe("AutoMovieArchetypeCar seat geometry", (): void => {
   });
 
   test("sits the sliding van door on the cargo floor and opens it across its width", () =>
-    readPart(Car.part({
+    readPart(AutoMovieArchetypeCar.part({
       kind: "van", sideDoorWidth: 1.1, sideDoorHeight: 1.4, cargoFloor: 0.61,
       width: 2, wheelbase: 3.2, doorAxle: 0.6, frontDoor: 1.2,
     }), (car) => {
@@ -188,7 +188,7 @@ describe("AutoMovieArchetypeCar seat geometry", (): void => {
     }));
 
   test("builds seats whose backs do not recline without a reclining hinge", (): void => {
-    readPart(Car.part({ kind: "sedan", model: "corolla", recline: 0 }), (car) => {
+    readPart(AutoMovieArchetypeCar.part({ kind: "sedan", model: "corolla", recline: 0 }), (car) => {
       assert.ok(car.sites().includes("driverSeat"));
       car.omits("driverSeatBack");
     });
@@ -196,10 +196,10 @@ describe("AutoMovieArchetypeCar seat geometry", (): void => {
 
   test("builds what its author states over the common build", (): void => {
     const fixture = openPartFixture({
-      custom: Car.part({
+      custom: AutoMovieArchetypeCar.part({
         kind: "sedan",
         model: "corolla",
-        build: { door: { ...Car.BUILD.door, panel: 0.07 } },
+        build: { door: { ...AutoMovieArchetypeCar.BUILD.door, panel: 0.07 } },
       }),
     });
     try {
@@ -216,7 +216,7 @@ describe("AutoMovieArchetypeCar seat geometry", (): void => {
 
   test("paints each part in its author's color", (): void => {
     const fixture = openPartFixture({
-      painted: Car.part({
+      painted: AutoMovieArchetypeCar.part({
         kind: "sedan",
         model: "corolla",
         colors: { body: "#a83c32", doors: "#124155" },
@@ -243,7 +243,7 @@ describe("AutoMovieArchetypeCar seat geometry", (): void => {
 
   test("leaves the room under the bonnet empty without an engine", (): void => {
     const fixture = openPartFixture({
-      electric: Car.part({ kind: "sedan", model: "corolla", engine: false }),
+      electric: AutoMovieArchetypeCar.part({ kind: "sedan", model: "corolla", engine: false }),
     });
     try {
       const scene = requireArchetypeFixture(
@@ -262,7 +262,7 @@ describe("AutoMovieArchetypeCar seat geometry", (): void => {
 
   test("reports invalid equipment measurements that are not above zero", (): void => {
     refusePart(
-      Car.part({ kind: "sedan", model: "corolla", seatHeight: 0.2, seatAft: 0, pedalPlane: -1 }),
+      AutoMovieArchetypeCar.part({ kind: "sedan", model: "corolla", seatHeight: 0.2, seatAft: 0, pedalPlane: -1 }),
       /seatAft|pedalPlane|positive|range/i,
     );
   });
@@ -270,7 +270,7 @@ describe("AutoMovieArchetypeCar seat geometry", (): void => {
 
 for (const model of ["corolla", "camry"] as const)
   test(`bumper follows the shell width with the bonnet raised (${model})`, (): void => {
-    const part = Car.part({ kind: "sedan", model });
+    const part = AutoMovieArchetypeCar.part({ kind: "sedan", model });
     assertPartDetail(part, {
       ports: ["driverSeat", "bonnetGrip"],
       state: { bonnetRelease: 1, bonnet: 26 },
@@ -288,7 +288,7 @@ describe("car wheel clearance and cockpit", () => {
   const automatic = { transmission: "automatic", start: "key", parkingBrake: "button" } as const;
 
   test("the horn presses along the column while the rim turns around it", () => {
-    readPart(Car.part({ cockpit: automatic, steeringAngle: 30, hornPress: 0.006 }), (car) => {
+    readPart(AutoMovieArchetypeCar.part({ cockpit: automatic, steeringAngle: 30, hornPress: 0.006 }), (car) => {
       car.shifts("hornFace", { wheel: 90 }, [0, 0, 0]);
       car.shifts("hornFace", { wheel: 90, hornPad: 0.006 }, [0, -0.003, 0.003 * Math.sqrt(3)]);
       car.refuses({ hornPad: 0.007 });
@@ -299,11 +299,11 @@ describe("car wheel clearance and cockpit", () => {
     const { compiler, close } = openPartFixture({});
     try {
       const read = (frontWheelhouse: number, wheelClearance: number) => {
-        const part = Car.part({
+        const part = AutoMovieArchetypeCar.part({
           frontWheelhouse, wheelClearance, wheelDiameter: 0.6, tyreWidth: 0.2, wheelInset: 0.02,
           doorAxle: 0.5, frontOverhang: 0.9,
         });
-        requireArchetypeFixture(compiler.parts.replace([A.model("car", A.use(part))]));
+        requireArchetypeFixture(compiler.parts.replace([AutoMovieArchetypePart.model("car", AutoMovieArchetypePart.use(part))]));
         return compiler.parts.appearance("car");
       };
       const good = requireArchetypeFixture(read(0.241, 0.189));
@@ -324,7 +324,7 @@ describe("car wheel clearance and cockpit", () => {
   });
 
   test("each wheel moves independently between its stated droop and bump limits", () => {
-    readPart(Car.part({ droopTravel: 0.065, bumpTravel: 0.085 }), (car) => {
+    readPart(AutoMovieArchetypeCar.part({ droopTravel: 0.065, bumpTravel: 0.085 }), (car) => {
       const wheels = ["frontLeft", "frontRight", "rearLeft", "rearRight"];
       for (const wheel of wheels) {
         const slide = wheel + "Suspension";
@@ -339,7 +339,7 @@ describe("car wheel clearance and cockpit", () => {
   });
 
   test("the cut follows the rear wheel lip and keeps the leading jamb in place", () => {
-    const car = (rearDoorCut: NonNullable<Car.IPartParams["rearDoorCut"]>) => Car.part({
+    const car = (rearDoorCut: NonNullable<AutoMovieArchetypeCar.IPartParams["rearDoorCut"]>) => AutoMovieArchetypeCar.part({
       rearDoorCut, wheelbase: 2.7, wheelDiameter: 0.6, bumpTravel: 0.08,
       wheelClearance: 0.04, floorHeight: 0.3, rearDoorAxle: 0.2, doorAxle: 0.58, frontDoor: 1.15,
       width: 1.78, mass: 1380,
@@ -376,7 +376,7 @@ describe("car wheel clearance and cockpit", () => {
   });
 
   test("both inside and outside handles release a door and the latch rides on it", () => {
-    const part = Car.part({ cockpit: manual, latchPull: 0.03 });
+    const part = AutoMovieArchetypeCar.part({ cockpit: manual, latchPull: 0.03 });
     readPart(part, (car) => {
       for (const [role, dx] of [["driver", -0.03], ["passenger", 0.03],
         ["rearLeft", -0.03], ["rearRight", 0.03]] as const) {
@@ -395,13 +395,13 @@ describe("car wheel clearance and cockpit", () => {
   });
 
   test("moves the console fittings with the seat and turns the grip about its own pivot", () => {
-    const part = Car.part({
+    const part = AutoMovieArchetypeCar.part({
       cockpit: manual, wheelbase: 2.7, doorAxle: 0.58, frontDoor: 1.15,
       pillarSeat: 0.21, floorHeight: 0.32, parkingSwing: 45,
       build: {
-        console: { ...Car.BUILD.console, ahead: 0.2, height: 0.28 },
+        console: { ...AutoMovieArchetypeCar.BUILD.console, ahead: 0.2, height: 0.28 },
         parking: {
-          ...Car.BUILD.parking, behind: 0.12, ahead: 0.08, rise: 0.15, sleeveStart: 0.6,
+          ...AutoMovieArchetypeCar.BUILD.parking, behind: 0.12, ahead: 0.08, rise: 0.15, sleeveStart: 0.6,
         },
       },
     });
@@ -421,7 +421,7 @@ describe("car wheel clearance and cockpit", () => {
   });
 
   test("the selector turns either way while the raised lever locks both rear wheels", () => {
-    readPart(Car.part({ cockpit: manual, gearSwing: 30, parkingSwing: 45 }), (car) => {
+    readPart(AutoMovieArchetypeCar.part({ cockpit: manual, gearSwing: 30, parkingSwing: 45 }), (car) => {
       const height = 0.16 + 0.05 / 2;
       for (const sign of [-1, 1])
         car.shifts("gearKnob", { gearSelector: sign * 30 },
@@ -437,7 +437,7 @@ describe("car wheel clearance and cockpit", () => {
 
   test("the button returns independently of the brake and shares its travel with a button start", () => {
     for (const start of ["key", "button"] as const)
-      readPart(Car.part({ cockpit: { ...automatic, start }, buttonPress: 0.006 }), (car) => {
+      readPart(AutoMovieArchetypeCar.part({ cockpit: { ...automatic, start }, buttonPress: 0.006 }), (car) => {
         car.omits("clutchPedal", "parkingBrake", start === "key" ? "startButton" : "ignition");
         car.shifts("parkingBrakeButtonFace", { parkingBrakeButton: 0.006 }, [0, -0.006, 0]);
         car.refuses({ parkingBrakeButton: 0.007 });
@@ -449,7 +449,7 @@ describe("car wheel clearance and cockpit", () => {
         car.locks(held, { ...held, rearLeftSpin: 45 }, { ...held, rearRightSpin: 45 });
         car.port("base", { parkingBrakeButton: 0.006, rearLeftSpin: 45, rearRightSpin: 45 });
       });
-    readPart(Car.part(), (car) => {
+    readPart(AutoMovieArchetypeCar.part(), (car) => {
       car.omits("driverInteriorDoorLatch", "gearSelector", "parkingBrake", "parkingBrakeSet");
     });
   });

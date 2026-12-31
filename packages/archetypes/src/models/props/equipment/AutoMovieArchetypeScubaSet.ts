@@ -14,7 +14,7 @@ import { SCUBA_SET_REFERENCE } from "../../../internal/wearable-geometry/SCUBA_S
 import { SCUBA_SET_UNITS } from "../../../internal/wearable-geometry/SCUBA_SET_UNITS";
 import { createScubaSetArchetype } from "../../../internal/wearable-geometry/createScubaSetArchetype";
 import { declareScubaSetPart } from "../../../internal/wearable-geometry/declareScubaSetPart";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a scuba cylinder on a jacket, with its valve, hose and second stage. */
 export namespace AutoMovieArchetypeScubaSet {
@@ -129,7 +129,7 @@ export namespace AutoMovieArchetypeScubaSet {
     extends
       Record<CylinderDimension, number>,
       Partial<Record<ShapeDimension, number>>,
-      Detail.IOptions {
+      AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

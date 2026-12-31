@@ -4,13 +4,13 @@
 
 Name the requested result and its [owner](../mission/SKILL.md). Trace each calculation to the caller's inputs and the result or finding that needs it.
 
-Show how the same operation serves unrelated callers with different valid inputs. Reject branches or parameters tailored to one subject, including in helpers and fallbacks. When solving how bodies respond, use one solver per kind of matter.
+Show how the same operation handles different valid inputs. Reject branches or parameters tailored to one subject, including in helpers and fallbacks. When solving how bodies respond, use one solver per kind of matter.
 
-Leave static spatial queries to Geometry and motion compilation and scheduling to Kinematics. Derive physical durations such as flight time in Physics.
+Leave static spatial queries to Geometry and motion compilation and scheduling to Kinematics. Derive physical durations in Physics.
 
 ## Calculation, accuracy and efficiency
 
-In the external predicate file, write a Markdown list with one `Title: answer` item per [optimization](../../../../../.agents/skills/optimization/SKILL.md) checkbox below. Use the checkbox title and explain why you used the method, rejected it or found it inapplicable.
+In the external predicate file, write a Markdown list with one `Title: answer` item per [optimization](../../../../../.agents/skills/optimization/SKILL.md) checkbox below.
 
 State whether you reviewed the optimization and whether you applied it. Justify both decisions, including skipped review, rejection or inapplicability.
 

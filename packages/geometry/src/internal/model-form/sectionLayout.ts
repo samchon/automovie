@@ -35,7 +35,7 @@ export function sectionLayout(
   readonly bind?: ICoursedSections.Bind;
   readonly corners: (scale: IAutoMovieVector2) => readonly IAutoMovieVector2[];
 } {
-  if (!(most.x > 0 && most.y > 0))
+  if (most.x <= 0 || most.y <= 0)
     throw new RangeError("An outline needs a size somewhere along its course");
   const { outer, holes, wall } = shape;
   const ring = (items: typeof outer): IAutoMovieVector2[] =>

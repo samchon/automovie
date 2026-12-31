@@ -9,9 +9,18 @@ import type {
 } from "@automovie/interface";
 
 import { stagingFinding } from "../finding-placing/stagingFinding";
+import type { IFitProof } from "../least-work/IFitProof";
+import { curveVariation } from "../least-work/curveVariation";
+import { lengthOf } from "../least-work/lengthOf";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { BOUND_ROUNDING } from "../staged-motion/BOUND_ROUNDING";
 import type { IFittedBefore } from "./IFittedBefore";
+import { boundGap } from "./boundGap";
+import { chordRest } from "./chordRest";
+import { cubicAcceleration } from "./cubicAcceleration";
+import { cubicRest } from "./cubicRest";
+import { speedRest } from "./speedRest";
 import { writeMotionPiece } from "./writeMotionPiece";
 
 /** Some numbers at one second. */
@@ -28,10 +37,10 @@ const HALVINGS: number = 16;
 /** Pieces that cannot follow their movement, after which every other one is taken as it is. */
 const UNMET: number = 16;
 
-/** The midpoint and both half-piece midpoints, so a rate error on either side is visible. */
-const LOOKS: readonly number[] = [1 / 2, 1 / 4, 3 / 4];
+/** The indices of the midpoint and the two child midpoints in time order. */
+const RISING: readonly number[] = [1, 0, 2];
 
-/** Off-grid periodic check share, evaluated only when all standard looks already pass. */
+/** Check away from the quarters only after all standard looks pass. */
 const OFF_GRID_SHARE: number = Math.SQRT2 / 4;
 
 /**
@@ -55,6 +64,13 @@ const ROUNDING: number = Math.sqrt(Number.EPSILON);
  * neighbours that stood beside each other before, and in which the movement is still the same,
  * keeps its pieces and is not read.
  *
+ * Without a bound the error is known at the compared seconds alone. With one a piece is written when the
+ * bound covers all of it, or when it covers each time between two compared seconds beside what they miss
+ * by. Any other piece is halved. The error of a cubic with both ends right is at most the fourth power of
+ * its length over 384 times the greatest fourth rate, that of its rate the third power times the root
+ * of 3 over 216, and that of the change of its rate the square over 12. One that neither the time allowed for a piece nor the digits let the bound cover is taken
+ * by its compared seconds and given to `open`.
+ *
  * @param props.seconds Seconds at which the movement may bend, rising, with its begin and end.
  * @param props.read Reads it. At a second at which it bends both sides are asked.
  * @param props.tolerance Greatest error of a value (absolute for a scalar, Euclidean distance for a place, half the shortest rotation angle in radians for an attitude).
@@ -62,6 +78,11 @@ const ROUNDING: number = Math.sqrt(Number.EPSILON);
  * @param props.change Greatest error of the change of that rate per second. Absent, it is not compared, and neither is
  *   it in a piece so short that the digits of the values say more than that.
  * @param props.shortest Seconds below which a piece is no longer halved.
+ * @param props.bound Bounds the movement between two of its bends, as a proof of a fit does. `null` where nothing
+ *   bounds it. A missing bound prompts a check away from the quarters before accepting
+ *   a sampled piece. The interval remains open even when this check passes.
+ * @param props.open Receives once the hull of all pieces that were met at their compared seconds and that nothing
+ *   bounds between them. What is kept from `before` is not among them.
  * @param props.name What moves, for a finding.
  * @param props.tell Takes a finding without a place.
  * @param props.before An earlier answer to the same props but for the movement and its seconds.
@@ -79,6 +100,8 @@ export function fitCurve(props: {
   /** Check between the quarter points too, for periodic inputs whose derivatives enter a load. */
   readonly periodic?: boolean;
   readonly shortest?: number;
+  readonly bound?: IFitProof["rates"];
+  readonly open?: IFitProof["open"];
   readonly name: string;
   readonly tell: IPasses["tell"];
   readonly before?: IFittedBefore<IAutoMovieStagedCurve>;
@@ -164,6 +187,115 @@ export function fitCurve(props: {
     return true;
   };
 
+  const { bound } = props;
+  /** Both ends of what was met without a bound. */
+  let unproved: { readonly start: number; readonly end: number } | null = null;
+  // Four numbers that lie this far from a unit row are turned from it by the angle of this sine at most.
+  const limit: number = kind === "attitude"
+    ? AutoMovieGeometryMath.sin(Math.min(tolerance, Math.PI / 2))
+    : tolerance;
+  /** Whether the four numbers of an attitude keep their sign over a piece. Others have none. */
+  const keepsSign = (greatest: Float64Array, length: number): boolean =>
+    kind !== "attitude" || length * greatest[1]! < 1;
+  /** How far some numbers lie from the piece, or their rates from its rates. */
+  const missOf = (numbers: Float64Array, second: number, ofRates: boolean): Float64Array =>
+    numbers.map((one, c) => (ofRates
+      ? AutoMovieGeometryCubicPieceOperations.cubicRate(piece, 4 * c, second)
+      : AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 4 * c, second)) - one);
+  /** The errors at both ends of a piece, which has the value and the rate of the movement there. */
+  const none: Float64Array = new Float64Array(width);
+  /**
+   * Whether the piece stays near the movement between its looks. There the error is a cubic
+   * through both misses and their rates, and a rest that the fourth rate bounds. The rate of that cubic is
+   * at most the greater rate and 3/2 of both misses over the time between them. The change of its rate runs
+   * straight, so it is greatest at one of the looks. The position miss can also be bounded
+   * from the chord by the two accelerations or from the nearer look by the sum of both
+   * speeds times half the gap. The same travel argument bounds the rate error from
+   * the two accelerations, which also bound the change of rate directly.
+   * Without a bound, use the cubic of observed position and
+   * velocity errors only to suggest a split. It cannot prove the fit.
+   *
+   * @param bend Greatest error of the change of the rate, `Infinity` where it is not compared.
+   */
+  const fitsGaps = (
+    greatest: Float64Array | null,
+    length: number,
+    looks: readonly INumbers[],
+    offsets: readonly number[],
+    precision: number,
+    bend: number,
+  ): boolean => {
+    if (greatest !== null && !keepsSign(greatest, length)) return false;
+    let acceleration: number | undefined;
+    let speed: number | undefined;
+    let jerk: number | undefined;
+    // The second derivative of the velocity error is bounded by the
+    // source jerk and the constant third derivative of the fitted cubic.
+    const jerkOfError = (): number => {
+      if (jerk !== undefined) return jerk;
+      jerk = greatest?.[3] ?? Infinity;
+      if (Number.isFinite(jerk))
+        for (let c = 3; c < piece.length; c += 4) jerk += 6 * Math.abs(piece[c]!);
+      return jerk;
+    };
+    let before: number = 0;
+    let off: Float64Array = none;
+    let slip: Float64Array = none;
+    let miss: number = precision;
+    let drift: number = 0;
+    for (let gap: number = 0; gap <= RISING.length; ++gap) {
+      const look: INumbers | undefined = looks[RISING[gap]!];
+      const at: number = look === undefined ? length : offsets[RISING[gap]!]!;
+      const nextOff: Float64Array = look === undefined ? none : missOf(look.values, at, false);
+      const nextSlip: Float64Array = look === undefined ? none : missOf(look.rates, at, true);
+      const nextMiss: number = look === undefined ? precision : lengthOf(nextOff);
+      const nextDrift: number = lengthOf(nextSlip);
+      const span: number = at - before;
+      const fourth: number = greatest === null ? 0 : greatest[4]!;
+      if (!(boundGap([miss, nextMiss], [drift, nextDrift], fourth, span) <= limit)) {
+        if (greatest === null) return false;
+        acceleration ??= greatest[2]! + cubicAcceleration(piece, length);
+        const ends: number = Math.max(miss, nextMiss);
+        if (!(ends + chordRest(acceleration, span) <= limit)) {
+          if (ends + speedRest(greatest[1]!, span) <= limit)
+            speed ??= greatest[1]! + curveVariation({ coefficients: piece, seconds: length }, false)[1]!;
+          if (speed === undefined || !(ends + speedRest(speed, span) <= limit)) {
+            const driftBound = Math.max(drift, nextDrift) + chordRest(jerkOfError(), span);
+            if (!(ends + speedRest(driftBound, span) <= limit)) return false;
+          }
+        }
+      }
+      if (greatest !== null && rate !== Infinity) {
+        const ends = Math.max(drift, nextDrift);
+        if (!(ends + (3 / 2) * (miss + nextMiss) / span + restOfRate(greatest, span) <= rate)) {
+          acceleration ??= greatest[2]! + cubicAcceleration(piece, length);
+          if (!(ends + Math.min(speedRest(acceleration, span), chordRest(jerkOfError(), span)) <= rate))
+            return false;
+        }
+      }
+      if (greatest !== null && bend !== Infinity) {
+        // Twice the precision over the squared time, six times, is what the digits of both misses add.
+        const rest: number = restOfChange(greatest, span) + (12 * precision) / (span * span);
+        const bent = (first: number, second: number): number => lengthOf(off.map((one, c) =>
+          (6 * (nextOff[c]! - one)) / (span * span) - (first * slip[c]! + second * nextSlip[c]!) / span));
+        if (!(Math.max(bent(4, 2), bent(2, 4)) + rest <= bend)) {
+          acceleration ??= greatest[2]! + cubicAcceleration(piece, length);
+          // The mean acceleration error is the velocity difference over
+          // the gap. Jerk bounds the deviation from that mean by J h / 2.
+          if (!(acceleration * (1 + BOUND_ROUNDING) <= bend) &&
+            !((drift + nextDrift) * (1 + BOUND_ROUNDING) / span + speedRest(jerkOfError(), span) <= bend))
+            return false;
+        }
+      }
+      before = at;
+      off = nextOff;
+      slip = nextSlip;
+      miss = nextMiss;
+      drift = nextDrift;
+    }
+    return true;
+  };
+
   const lay = (
     start: number,
     end: number,
@@ -175,12 +307,39 @@ export function fitCurve(props: {
     preMid: INumbers | null,
   ): IAutoMovieStagingResult<null> => {
     const length: number = end - start;
+    // Bound the rounding of a difference of two frames in their common axes. The frames may come
+    // through longer links than their own size shows, so a vanishing share of the tolerance counts
+    // as rounding too.
+    let scale: number = 0;
+    for (let c: number = 0; c < width; ++c)
+      scale =
+        Math.max(scale, Math.abs(from.values[c]!) + Math.abs(to.values[c]!));
+    const precision: number = Math.min(
+      tolerance,
+      Math.max(Number.EPSILON * scale, ROUNDING * tolerance),
+    );
+    // Two values that err by a digit give a change of the rate that errs by 12 digits over the squared time.
+    // A piece in which that alone is more than what is allowed is judged by its values.
+    const bend: number = change * length * length >= 12 * Number.EPSILON * Math.max(1, scale)
+      ? change
+      : Infinity;
+    const greatest: Float64Array | null = bound === undefined ? null : bound(start, end);
+    const isBounded: boolean = greatest !== null && keepsSign(greatest, length) &&
+      precision + cubicRest(greatest[4]!, length) <= limit && restOfRate(greatest, length) <= rate &&
+      (bend === Infinity || (12 * precision) / (length * length) + restOfChange(greatest, length) <= bend);
     const looks: INumbers[] = [];
     const lookOffsets: number[] = [];
-    for (let look: number = 0; look < LOOKS.length; ++look) {
-      const sampleTime: number = start + LOOKS[look]! * length;
-      if (look === 0 && preMid !== null) {
-        looks.push(nearSide(kind, preMid, from.values));
+    // Compute each quarter on its child's clock. Rounding a parent fraction
+    // directly can select a different instant from the child's midpoint.
+    const middle: number = start + length / 2;
+    // A piece that the bound covers needs its middle alone, whose rate may write it.
+    for (let look: number = 0; look < (isBounded ? 1 : RISING.length); ++look) {
+      const sampleTime: number = look === 0 ? middle : look === 1
+        ? start + (middle - start) / 2
+        : middle + (end - middle) / 2;
+      const known = look === 0 ? preMid : sampleTime === middle ? looks[0]! : null;
+      if (known !== null) {
+        looks.push(nearSide(kind, known, from.values));
         lookOffsets.push(
           sampleTime <= start
             ? 0
@@ -205,31 +364,13 @@ export function fitCurve(props: {
       looks.push(nearSide(kind, one.value, from.values));
       lookOffsets.push(sampleTime - start);
     }
-    // Bound the rounding of a difference of two frames in their common axes. The frames may come
-    // through longer links than their own size shows, so a vanishing share of the tolerance counts
-    // as rounding too.
-    let scale: number = 0;
-    for (let c: number = 0; c < width; ++c)
-      scale =
-        Math.max(scale, Math.abs(from.values[c]!) + Math.abs(to.values[c]!));
-    const precision: number = Math.min(
-      tolerance,
-      Math.max(Number.EPSILON * scale, ROUNDING * tolerance),
-    );
     for (let c: number = 0; c < width; ++c)
       writeMotionPiece(
         piece, 4 * c, length, from.values[c]!, from.rates[c]!, to.values[c]!, to.rates[c]!,
         lookOffsets[0]!, looks[0]!.rates[c]!, precision,
       );
-    // Two values that err by a digit give a change of the rate that errs by 12 digits over the squared time.
-    // A piece in which that alone is more than what is allowed is judged by its values.
-    const isReadable: boolean = change * length * length >=
-      12 * Number.EPSILON * Math.max(1, scale);
     // Nobody knows the change of the rate at one second, so its error is taken from that of the rate.
-    const most: number = Math.min(
-      rate,
-      change === Infinity || !isReadable ? Infinity : (change * length) / BENT,
-    );
+    const most: number = Math.min(rate, bend === Infinity ? Infinity : (bend * length) / BENT);
     let worst: number = 0;
     const checkLook = (sample: INumbers, second: number): void => {
       const { values, rates } = sample;
@@ -324,7 +465,11 @@ export function fitCurve(props: {
     };
     for (let look: number = 0; look < looks.length; ++look)
       checkLook(looks[look]!, lookOffsets[look]!);
-    if (props.periodic && worst <= 1) {
+    const estimated: boolean = bound !== undefined && greatest === null && kind !== "attitude" &&
+      worst <= 1 && !fitsGaps(null, length, looks, lookOffsets, precision, bend);
+    // A movement can return to the same place and speed at every quarter.
+    // A reader that asked for a proof still needs its best fit when the producer has none.
+    if (!estimated && worst <= 1 && (props.periodic || (bound !== undefined && greatest === null))) {
       const sampleTime: number = start + OFF_GRID_SHARE * length;
       if (sampleTime > start && sampleTime < end) {
         const extra: IAutoMovieStagingResult<INumbers> = sampleRead(sampleTime, "right");
@@ -332,7 +477,6 @@ export function fitCurve(props: {
         checkLook(nearSide(kind, extra.value, from.values), sampleTime - start);
       }
     }
-    const middle: number = start + (end - start) / 2;
     const canHalve: boolean = middle > start && middle < end;
     if (!canHalve) {
       // No strictly interior binary64 time exists to sample; treat a genuine endpoint jump
@@ -362,6 +506,9 @@ export function fitCurve(props: {
       if (jumpRatio > worst) worst = jumpRatio;
     }
     const isMet: boolean = worst <= 1;
+    const isProved: boolean = isBounded ||
+      (isMet && greatest !== null && fitsGaps(greatest, length, looks, lookOffsets, precision, bend));
+    const isCovered: boolean = greatest === null ? !estimated : isProved;
     const nextStreak: number =
       depth > 0 && worst >= STALL * parentMiss ? stallStreak + 1 : 0;
     // Stop at `shortest` once at least `SHORTEST_HALVINGS` halvings have run (or earlier if
@@ -372,7 +519,7 @@ export function fitCurve(props: {
       (length <= shortest &&
         (depth >= SHORTEST_HALVINGS ||
           (depth > 0 && worst >= STALL * parentMiss)));
-    if (isMet || !canHalve || depth === HALVINGS || unmet === UNMET || stalled) {
+    if ((isMet && isCovered) || !canHalve || depth === HALVINGS || unmet === UNMET || stalled) {
       if (!isMet && unmet < UNMET && ++unmet === 1)
         props.tell(
           stagingFinding({
@@ -384,11 +531,13 @@ export function fitCurve(props: {
             fix: "Begin or end a statement at the second at which it changes its course.",
           }),
         );
+      if (isMet && !isProved)
+        unproved = { start: unproved === null ? start : unproved.start, end };
       write(piece, end);
       lastEnd = to.values;
       return { success: true, value: null };
     }
-    // Each quarter point supplies the midpoint of its half.
+    // Each quarter point supplies the midpoint of its half, if it was read.
     const first: IAutoMovieStagingResult<null> = lay(
       start,
       middle,
@@ -397,7 +546,7 @@ export function fitCurve(props: {
       depth + 1,
       worst,
       nextStreak,
-      looks[1]!,
+      looks[1] ?? null,
     );
     return first.success
       ? lay(
@@ -408,7 +557,7 @@ export function fitCurve(props: {
           depth + 1,
           worst,
           nextStreak,
-          looks[2]!,
+          looks[2] ?? null,
         )
       : first;
   };
@@ -438,6 +587,8 @@ export function fitCurve(props: {
     );
     if (!laid.success) return laid;
   }
+  const left = unproved as { readonly start: number; readonly end: number } | null;
+  if (left !== null) props.open?.(left.start, left.end);
   return {
     success: true,
     value: {
@@ -452,6 +603,24 @@ export function fitCurve(props: {
     },
     ...(warnings.length > 0 ? { warnings } : {}),
   };
+}
+
+/**
+ * Greatest error of the rate of the cubic whose value `cubicRest` bounds.
+ *
+ * @reference Birkhoff & Priver (1967), "Hermite interpolation errors for derivatives", J. Math. Phys. 46.
+ */
+function restOfRate(greatest: Float64Array, span: number): number {
+  return ((1 + BOUND_ROUNDING) * Math.sqrt(3) * greatest[4]! * span * span * span) / 216;
+}
+
+/**
+ * Greatest error of the change of the rate of that cubic.
+ *
+ * @reference Birkhoff & Priver (1967), "Hermite interpolation errors for derivatives", J. Math. Phys. 46.
+ */
+function restOfChange(greatest: Float64Array, span: number): number {
+  return ((1 + BOUND_ROUNDING) * greatest[4]! * span * span) / 12;
 }
 
 /** Share of parent miss above which a split counts as non-improving. */
@@ -485,7 +654,8 @@ function attitudeCurveMiss(
 ): number {
   const qNorm: number = Math.sqrt(q0 * q0 + q1 * q1 + q2 * q2 + q3 * q3);
   const pNorm: number = Math.sqrt(p0 * p0 + p1 * p1 + p2 * p2 + p3 * p3);
-  if (!(qNorm > 0 && pNorm > 0)) return qNorm === pNorm ? 0 : Infinity;
+  const hasDirection: boolean = qNorm > 0 && pNorm > 0;
+  if (!hasDirection) return qNorm === pNorm ? 0 : Infinity;
   const uq0: number = q0 / qNorm;
   const uq1: number = q1 / qNorm;
   const uq2: number = q2 / qNorm;
@@ -527,7 +697,8 @@ function halfAngleBetween(
 ): number {
   const qNorm: number = Math.sqrt(q0 * q0 + q1 * q1 + q2 * q2 + q3 * q3);
   const pNorm: number = Math.sqrt(p0 * p0 + p1 * p1 + p2 * p2 + p3 * p3);
-  if (!(qNorm > 0 && pNorm > 0)) return qNorm === pNorm ? 0 : Infinity;
+  const hasDirection: boolean = qNorm > 0 && pNorm > 0;
+  if (!hasDirection) return qNorm === pNorm ? 0 : Infinity;
   const uq0: number = q0 / qNorm;
   const uq1: number = q1 / qNorm;
   const uq2: number = q2 / qNorm;

@@ -7,27 +7,27 @@ import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDe
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeCarriage as Carriage } from "./AutoMovieArchetypeCarriage";
-import { AutoMovieArchetypeCart as Cart } from "./AutoMovieArchetypeCart";
-import { AutoMovieArchetypeChariot as Chariot } from "./AutoMovieArchetypeChariot";
-import { AutoMovieArchetypeHorseCart as HorseCart } from "./AutoMovieArchetypeHorseCart";
-import { AutoMovieArchetypeLimber as Limber } from "./AutoMovieArchetypeLimber";
-import { AutoMovieArchetypeRickshaw as Rickshaw } from "./AutoMovieArchetypeRickshaw";
-import { AutoMovieArchetypeShoppingTrolley as ShoppingTrolley } from "./AutoMovieArchetypeShoppingTrolley";
-import { AutoMovieArchetypeWagon as Wagon } from "./AutoMovieArchetypeWagon";
-import { AutoMovieArchetypeWheelbarrow as Wheelbarrow } from "./AutoMovieArchetypeWheelbarrow";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCarriage } from "./AutoMovieArchetypeCarriage";
+import { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
+import { AutoMovieArchetypeChariot } from "./AutoMovieArchetypeChariot";
+import { AutoMovieArchetypeHorseCart } from "./AutoMovieArchetypeHorseCart";
+import { AutoMovieArchetypeLimber } from "./AutoMovieArchetypeLimber";
+import { AutoMovieArchetypeRickshaw } from "./AutoMovieArchetypeRickshaw";
+import { AutoMovieArchetypeShoppingTrolley } from "./AutoMovieArchetypeShoppingTrolley";
+import { AutoMovieArchetypeWagon } from "./AutoMovieArchetypeWagon";
+import { AutoMovieArchetypeWheelbarrow } from "./AutoMovieArchetypeWheelbarrow";
 
 test("stands every named cart family on the ground with its published mass and contacts", (): void => {
   const fixture: IPartFixture = openPartFixture({
-    trolley: ShoppingTrolley.part(),
-    wheelbarrow: Wheelbarrow.part(),
-    cart: HorseCart.part(),
-    rickshaw: Rickshaw.part(),
-    chariot: Chariot.part(),
-    limber: Limber.part(),
-    wagon: Wagon.part(),
-    carriage: Carriage.part(),
+    trolley: AutoMovieArchetypeShoppingTrolley.part(),
+    wheelbarrow: AutoMovieArchetypeWheelbarrow.part(),
+    cart: AutoMovieArchetypeHorseCart.part(),
+    rickshaw: AutoMovieArchetypeRickshaw.part(),
+    chariot: AutoMovieArchetypeChariot.part(),
+    limber: AutoMovieArchetypeLimber.part(),
+    wagon: AutoMovieArchetypeWagon.part(),
+    carriage: AutoMovieArchetypeCarriage.part(),
   });
   try {
     for (const [id, expectedSites] of [
@@ -74,17 +74,17 @@ test("stands every named cart family on the ground with its published mass and c
 });
 
 test("omits rear swivel joints on a shopping trolley when rearCastors is fixed", (): void => {
-  readPart(Cart.part({ kind: "trolley", rearCastors: "swivel" }), (trolley) => {
+  readPart(AutoMovieArchetypeCart.part({ kind: "trolley", rearCastors: "swivel" }), (trolley) => {
     trolley.port("base", { frontLeftSwivel: 45, rearLeftSwivel: 45, rearRightSwivel: -30 });
   });
-  readPart(Cart.part({ kind: "trolley", rearCastors: "fixed" }), (trolley) => {
+  readPart(AutoMovieArchetypeCart.part({ kind: "trolley", rearCastors: "fixed" }), (trolley) => {
     trolley.port("base", { frontLeftSwivel: 45, frontRightSwivel: -45 });
     trolley.omits("rearLeftSwivel", "rearRightSwivel");
   });
 });
 
 test("spins the wheelbarrow's single wheel endlessly and keeps its grips", (): void =>
-  readPart(Cart.part({ kind: "wheelbarrow" }), (barrow) => {
+  readPart(AutoMovieArchetypeCart.part({ kind: "wheelbarrow" }), (barrow) => {
     const start = barrow.port("wheelSpinMark").at;
     const turned = barrow.port("wheelSpinMark", { wheelSpin: 360 }).at;
     assert.ok(
@@ -96,7 +96,7 @@ test("spins the wheelbarrow's single wheel endlessly and keeps its grips", (): v
   }));
 
 test("turns a wagon's front axle and pitches its pole, and opens a limber chest and carriage doors", (): void => {
-  readPart(Cart.part({ kind: "wagon" }), (wagon) => {
+  readPart(AutoMovieArchetypeCart.part({ kind: "wagon" }), (wagon) => {
     const start = wagon.port("coupling").at;
     const steered = wagon.port("coupling", { frontAxle: 10 }).at;
     assert.ok(steered[0] > start[0] + 0.1, "left steer swings the pole toward +X");
@@ -132,11 +132,11 @@ test("turns a wagon's front axle and pitches its pole, and opens a limber chest 
     assert.ok(Math.abs(frontR10[0] + halfTrack * Math.cos(rad)) <= 1e-5, "front right X rotates by steer");
     assert.ok(Math.abs(frontR10[2] - (pivotZ + halfTrack * Math.sin(rad))) <= 1e-5, "front right Z rotates by steer");
   });
-  readPart(Cart.part({ kind: "limber" }), (limber) => {
+  readPart(AutoMovieArchetypeCart.part({ kind: "limber" }), (limber) => {
     limber.port("base", { chest: 45, leftSpin: 90, rightSpin: 90 });
     limber.refuses({ chest: -1 });
   });
-  readPart(Cart.part({ kind: "carriage" }), (carriage) => {
+  readPart(AutoMovieArchetypeCart.part({ kind: "carriage" }), (carriage) => {
     carriage.port("base", { leftDoor: 60, rightDoor: 60, frontAxle: 10 });
     carriage.refuses({ leftDoor: -1 }, { rightDoor: -1 });
   });
@@ -144,7 +144,7 @@ test("turns a wagon's front axle and pitches its pole, and opens a limber chest 
 
 test("folds a rickshaw's hood when ordered and builds an own handcart and wagonette", (): void => {
   readPart(
-    Cart.part({ kind: "rickshaw", hood: { radius: 0.55, height: 0.25, cover: 110 } }),
+    AutoMovieArchetypeCart.part({ kind: "rickshaw", hood: { radius: 0.55, height: 0.25, cover: 110 } }),
     (rickshaw) => {
       assert.ok(Math.abs(rickshaw.follows("hoodFold", "hood", 60) - 30) <= 1e-6);
       // The rear-facing hood folds from 110 to 50 degrees, with a 534 mm inner radius.
@@ -158,7 +158,7 @@ test("folds a rickshaw's hood when ordered and builds an own handcart and wagone
     },
   );
   readPart(
-    Cart.part({
+    AutoMovieArchetypeCart.part({
       kind: "own",
       carrier: { axles: 1, body: "bed", draught: "hands" },
       mass: 40,
@@ -180,7 +180,7 @@ test("folds a rickshaw's hood when ordered and builds an own handcart and wagone
     },
   );
   refusePart(
-    Cart.part({
+    AutoMovieArchetypeCart.part({
       kind: "own",
       carrier: { axles: 1, body: "bed", draught: "hands" },
       mass: 40,
@@ -198,7 +198,7 @@ test("folds a rickshaw's hood when ordered and builds an own handcart and wagone
 });
 
 test("preserves physical mass, extent and contacts across low and high detail on a cart", (): void => {
-  const part = Cart.part({
+  const part = AutoMovieArchetypeCart.part({
     kind: "wagon",
     drawings: {
       "body-bolsterFront": { type: "bevel", width: 1, height: 0.1, depth: 0.1, inset: 0.01 },
@@ -206,7 +206,7 @@ test("preserves physical mass, extent and contacts across low and high detail on
   });
   const read = (detail: "low" | "high") => {
     let result: unknown;
-    readPart(A.use(part, { detail }), (wagon) => {
+    readPart(AutoMovieArchetypePart.use(part, { detail }), (wagon) => {
       result = [wagon.weigh(), wagon.port("coupling"), wagon.port("inside"), wagon.sites()];
     });
     return result;
@@ -215,11 +215,11 @@ test("preserves physical mass, extent and contacts across low and high detail on
 });
 
 test("compiles every catalogue chariot model without an animal and draws richer high detail", (): void => {
-  for (const model of Chariot.CHOICES.model) {
-    readPart(Chariot.part({ model }), (chariot) => {
+  for (const model of AutoMovieArchetypeChariot.CHOICES.model) {
+    readPart(AutoMovieArchetypeChariot.part({ model }), (chariot) => {
       assert.ok(chariot.weigh().mass > 0, `${model}: positive mass`);
       assert.ok(chariot.sites().includes("coupling"), `${model}: coupling site`);
     });
   }
-  assertPartDetail(Chariot.part(), { label: "chariot-default" });
+  assertPartDetail(AutoMovieArchetypeChariot.part(), { label: "chariot-default" });
 });

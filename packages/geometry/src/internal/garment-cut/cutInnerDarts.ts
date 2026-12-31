@@ -9,7 +9,7 @@ import type { ICutStitch } from "./ICutStitch";
 import { cutCross } from "./cutCross";
 import { cutLegShares } from "./cutLegShares";
 import { cutLength } from "./cutLength";
-import { cutStation } from "./cutStation";
+import { prepareCutStation } from "./prepareCutStation";
 
 /**
  * Give the inner darts of a panel their vertices and sew their legs.
@@ -32,7 +32,8 @@ export function cutInnerDarts(
     const shares: number[] = cutLegShares(legs, lines, near, spacing);
     const [a, b] = legs.map(({ points }) => {
       const length: number = cutLength(points);
-      return shares.map((share) => cutStation(points, share * length));
+      const along: (distance: number) => IAutoMovieVector2 = prepareCutStation(points);
+      return shares.map((share) => along(share * length));
     }) as [IAutoMovieVector2[], IAutoMovieVector2[]];
     const tips: [IAutoMovieVector2, IAutoMovieVector2] = [legs[0].points[0]!, legs[0].points.at(-1)!];
     const loop: IAutoMovieVector2[] = [tips[0], ...a, tips[1], ...[...b].reverse()];

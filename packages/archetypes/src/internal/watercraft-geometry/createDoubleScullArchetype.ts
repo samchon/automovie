@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -118,8 +118,8 @@ export function createDoubleScullArchetype(
     },
     ...ends.map(([end, list]) => ({
       part: `deck-${end}`,
-      form: Sketch.loft<Dimension>(
-        list.map(({ z, half }) => Sketch.section<Dimension>(z, [
+      form: AutoMovieArchetypeSketch.loft<Dimension>(
+        list.map(({ z, half }) => AutoMovieArchetypeSketch.section<Dimension>(z, [
           { point: [difference(rim, wall), scaled(-1, half)], corner: true },
           { point: [difference(rim, wall), half], corner: true },
           { point: [rim, half], corner: true },

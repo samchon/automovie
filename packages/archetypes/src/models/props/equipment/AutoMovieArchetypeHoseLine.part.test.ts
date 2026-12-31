@@ -7,7 +7,7 @@ import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeHoseLine as HoseLine } from "./AutoMovieArchetypeHoseLine";
+import { AutoMovieArchetypeHoseLine } from "./AutoMovieArchetypeHoseLine";
 
 /** The bail's bar over and before its hinge, as it leans by 45 of its 90 degrees, metres. */
 const LEAN: number = 0.065 * Math.SQRT1_2;
@@ -15,7 +15,7 @@ const LEAN: number = 0.065 * Math.SQRT1_2;
 // The bail is 90 mm wide with arms of 10 mm. Its bar is square at low detail and round at high, so
 // the height is known within 1.1 mm.
 test("lays the hose line straight and moves its bend and its bail", () =>
-  assertObjectPart(HoseLine.part(), {
+  assertObjectPart(AutoMovieArchetypeHoseLine.part(), {
     kg: 9,
     size: [0.1, 0.035 + LEAN + (0.005 + 0.005 * Math.SQRT2) / 2, 3],
     foot: -0.035,
@@ -23,7 +23,7 @@ test("lays the hose line straight and moves its bend and its bail", () =>
   }));
 
 test("bends the hose behind the coupling and swings the bail over the nozzle", () =>
-  readObjects({ hose: HoseLine.part() }, ({ site, port }) => {
+  readObjects({ hose: AutoMovieArchetypeHoseLine.part() }, ({ site, port }) => {
     assertTriple(site("hose", "backup").at, [0, 0, 1.75], "backup at rest");
     // The bend is 2.72 m from the tail and 0.97 m from the backup's hands.
     const [sine, cosine] = [0.5, Math.sqrt(3) / 2];
@@ -43,7 +43,7 @@ test("bends the hose behind the coupling and swings the bail over the nozzle", (
   }));
 
 test("draws the length and the nozzle of the hose line", () =>
-  assertDrawnSizes((drawn) => HoseLine.part(drawn), {
+  assertDrawnSizes((drawn) => AutoMovieArchetypeHoseLine.part(drawn), {
     length: { band: trialBand(2, 4), read: ({ site }) => site("tip")[2] },
     nozzle: {
       band: trialBand(0.2, 0.35),
@@ -53,15 +53,15 @@ test("draws the length and the nozzle of the hose line", () =>
   }));
 
 test("weighs a hose line of the estimated sizes with its water", () =>
-  readObjects({ same: HoseLine.part({ length: 3 }) }, ({ weigh }) => {
+  readObjects({ same: AutoMovieArchetypeHoseLine.part({ length: 3 }) }, ({ weigh }) => {
     const { mass } = weigh("same");
     assert.ok(Math.abs(mass - 9) <= 0.1, `${mass} kg`);
   }));
 
 test("binds measured line properties to hose in HoseLine", () => {
   const matter = { stretch: null, bend: 0.0004, twist: 0.0002, damping: 0.9, source: "line test" };
-  const part = HoseLine.part({ matter });
-  readObjects({ soft: part, rigid: HoseLine.part() }, ({ site }) => {
+  const part = AutoMovieArchetypeHoseLine.part({ matter });
+  readObjects({ soft: part, rigid: AutoMovieArchetypeHoseLine.part() }, ({ site }) => {
     for (const bail of [0, 45, 90]) {
       assertTriple(site("soft", "tip", { bail }).at, [0, 0, 3], "tip stays");
       assertTriple(site("soft", "coupling", { bail }).at, site("rigid", "coupling").at, "coupling stays");
@@ -75,6 +75,6 @@ test("binds measured line properties to hose in HoseLine", () => {
     assert.deepEqual(value.matter, matter);
     assert.deepEqual(value.held, ["hose:base"]);
   }
-  assert.deepEqual(Object.keys(partYields(HoseLine.part())), []);
+  assert.deepEqual(Object.keys(partYields(AutoMovieArchetypeHoseLine.part())), []);
   assert.deepEqual(Object.keys(part.controls!), ["bail"]);
 });

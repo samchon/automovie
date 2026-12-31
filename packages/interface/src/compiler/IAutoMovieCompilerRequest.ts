@@ -1,3 +1,4 @@
+import type { IAutoMovieWorkObserver } from "../core";
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
 import type { AutoMovieCompilerFindingKind } from "./AutoMovieCompilerFindingKind";
 import type { IAutoMovieCompilerDependency } from "./IAutoMovieCompilerDependency";
@@ -18,6 +19,21 @@ import type { IAutoMovieDeclaration } from "./IAutoMovieDeclaration";
  * queries may share intermediate values and record dependencies.
  */
 export interface IAutoMovieCompilerRequest {
+  /** Revision read by this entry or pin. Omitted by hosts without session revisions. */
+  readonly revision?: number;
+
+  /** Resolve at dispatch, including deferred reads. Absent or undefined outside a measured request. */
+  readonly work?: () => IAutoMovieWorkObserver | undefined;
+
+  /**
+   * Count work before dispatch in the current request. One unit by default.
+   * Omitted without a trial. Counts affect neither answers nor cache identity.
+   */
+  readonly debit?: (
+    resource: "occurrences" | "boundaries" | "dependencies" | "operations",
+    count?: number,
+  ) => void;
+
   readonly model: IAutoMovieCompilerModel;
   readonly environment: IAutoMovieCompilerEnvironment;
   readonly motion: IAutoMovieCompilerMotion;
@@ -30,6 +46,15 @@ export interface IAutoMovieCompilerRequest {
    * Its reads report admission errors without changing the enclosing entry.
    */
   with(local: IAutoMovieDeclaration): IAutoMovieCompilerRequest;
+
+  /**
+   * Capture the current entry generation for deferred work without keeping a
+   * snapshot alive. The returned check reports stale after an edit, even an
+   * undo, a production change or closure. A pin still reads its own snapshot,
+   * but does not exempt a deferred operation from this live entry check.
+   * Absent on hosts that manage the lifetime of their own deferred reads.
+   */
+  captureRevision?(): () => IAutoMovieCompilerFinding<"stale"> | undefined;
 
   /**
    * Time a named request-scoped stage through the session's observer.

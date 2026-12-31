@@ -1131,7 +1131,7 @@ function contourLoftTree(
           prevTurns = landWind[0]!;
           prevClear = landWind[2]!;
         }
-        if (sr === null || !(sr.distance < reach)) return null;
+        if (sr === null || sr.distance >= reach) return null;
         if (frame !== null) sr.normal = turnLoftFrame(frame, ...sr.normal);
         return sr;
       };
@@ -1356,11 +1356,10 @@ function contourLoftTree(
         if (planes.length < met.length) break;
         // Where skins cross flatly, a place close to both is still far from their crossing.
         sine = spread(planes.map(({ plane }) => plane));
-        apart = Math.max(...planes.map(({ far }) => far)) / sine;
+        // Parallel planes have no crossing at any distance.
+        apart = sine === 0 ? Infinity : Math.max(...planes.map(({ far }) => far)) / sine;
       }
-      if (planes.length < met.length || !(apart <=
-        MET * reaches[id]! / 2))
-        continue;
+      if (planes.length < met.length || apart > MET * reaches[id]! / 2) continue;
       // Half of a cell.
       if (at.some((v, a) => Math.abs(v - (homes[id]![a] as number)) > reaches[id]! / 4)) continue;
       const [x, y, z] = at as [number, number, number];

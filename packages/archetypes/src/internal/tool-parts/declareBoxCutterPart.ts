@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -138,13 +138,13 @@ function bladeOf(
       [-0.5, difference<string>(end, scaled<string>(slant, width))],
       [-0.5, scaled<string>(-1, end)],
     ] as const
-  ).map(([across, z]): Sketch.ISection["outline"][number] => ({
+  ).map(([across, z]): AutoMovieArchetypeSketch.ISection["outline"][number] => ({
     point: [scaled<string>(across, width), z],
     corner: true,
   }));
-  return Sketch.loft<string>([
-    Sketch.section<string>(scaled<string>(-0.5, thickness), outline),
-    Sketch.section<string>(scaled<string>(0.5, thickness), outline),
+  return AutoMovieArchetypeSketch.loft<string>([
+    AutoMovieArchetypeSketch.section<string>(scaled<string>(-0.5, thickness), outline),
+    AutoMovieArchetypeSketch.section<string>(scaled<string>(0.5, thickness), outline),
   ]);
 }
 
@@ -164,12 +164,12 @@ function sliderOf(
       [hollow.up, scaled<string>(-0.5, hollow.long)],
       [1, scaled<string>(-0.5, ridge)],
     ] as const
-  ).map(([up, along]): Sketch.ISection["outline"][number] => ({
+  ).map(([up, along]): AutoMovieArchetypeSketch.ISection["outline"][number] => ({
     point: [scaled<string>(difference<string>(0.5, up), rise), scaled<string>(along, length)],
     corner: true,
   }));
-  return Sketch.loft<string>([
-    Sketch.section<string>(scaled<string>(-0.5, width), outline),
-    Sketch.section<string>(scaled<string>(0.5, width), outline),
+  return AutoMovieArchetypeSketch.loft<string>([
+    AutoMovieArchetypeSketch.section<string>(scaled<string>(-0.5, width), outline),
+    AutoMovieArchetypeSketch.section<string>(scaled<string>(0.5, width), outline),
   ]);
 }

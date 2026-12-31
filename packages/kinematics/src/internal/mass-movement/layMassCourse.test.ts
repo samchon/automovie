@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -123,8 +123,8 @@ test.each([-1, 1])("a carried rise of sign %i keeps the pressure on the sole bet
   // At both ends of that interval the offset and its rate vanish.
   const times = Float64Array.of(0, 0.65, 0.75, 0.85, 1);
   const coefficients = new Float64Array(48);
-  Cubic.writeCubicPiece(coefficients, 16, times[2]! - times[1]!, 0, 0, sign * 0.01, 0);
-  Cubic.writeCubicPiece(coefficients, 28, times[3]! - times[2]!, sign * 0.01, 0, 0, 0);
+  AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 16, times[2]! - times[1]!, 0, 0, sign * 0.01, 0);
+  AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 28, times[3]! - times[2]!, sign * 0.01, 0, 0, 0);
   const course: IMassCourse = {
     start: { place: up, rate: zero }, end: null, base: null,
     wants: [{ second: 0.5, rank: 1, weight: 1, along: [{ direction: { ...zero, z: 1 }, place: 0.05 }] }],
@@ -152,8 +152,8 @@ test.each([-1, 1])("a carried rise of sign %i keeps the pressure on the sole bet
     const to = centre.times[i]!;
     for (const second of [from, (from + to) / 2, to]) {
       const side = second === to ? "left" : "right";
-      Cubic.readStagedCurve(centre, second, side, place, null);
-      Cubic.readStagedCurve(load!.force, second, side, force, null);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(centre, second, side, place, null);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(load!.force, second, side, force, null);
       assert.ok(force[1]! > Math.abs(force[2]!));
       const pressure = place[2]! - place[1]! * force[2]! / force[1]!;
       reserve = Math.min(reserve, half - Math.abs(pressure));
@@ -175,8 +175,8 @@ test.each([-1, 1])("a joint rise of sign %i leaves zero reaction on both sides o
   // of the stance. The joint returns to rest at each flight boundary.
   const rise = (begin: number, knot: number, end: number): IAutoMovieStagedCurve => {
     const coefficients = new Float64Array(24);
-    Cubic.writeCubicPiece(coefficients, 4, knot - begin, 0, 0, sign * 0.0001, 0);
-    Cubic.writeCubicPiece(coefficients, 16, end - knot, sign * 0.0001, 0, 0, 0);
+    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 4, knot - begin, 0, 0, sign * 0.0001, 0);
+    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 16, end - knot, sign * 0.0001, 0, 0, 0);
     return { kind: "place", width: 3, times: Float64Array.of(begin, knot, end), coefficients };
   };
   const stretch = (
@@ -209,7 +209,7 @@ test.each([-1, 1])("a joint rise of sign %i leaves zero reaction on both sides o
   );
   for (const [i, second, side, rate] of [[0, 0.4, "left", 2], [2, 0.8, "right", -2]] as const) {
     const force = new Float64Array(3);
-    Cubic.readStagedCurve(records[i]!.load!.force, second, side, force, null);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(records[i]!.load!.force, second, side, force, null);
     assert.ok(Math.abs(laid.read(second, side).rate.y - rate) < 1e-10);
     assert.ok(Math.hypot(...force) < 1e-6, `${force} N at ${second} s`);
   }
@@ -353,17 +353,17 @@ test("a leaning takeoff push keeps its zero-moment support nonnegative across th
     const supportContacts = contacts.map(({ at }) => at);
     const checkAt = (t: number): void => {
       if (t >= 0.65) return;
-      const { piece, seconds: u } = Cubic.locateCurvePiece(centre.times, t, "right");
+      const { piece, seconds: u } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(centre.times, t, "right");
       const at = 12 * piece;
       const pos = {
-        x: Cubic.cubicValue(centre.coefficients, at, u),
-        y: Cubic.cubicValue(centre.coefficients, at + 4, u),
-        z: Cubic.cubicValue(centre.coefficients, at + 8, u),
+        x: AutoMovieGeometryCubicPieceOperations.cubicValue(centre.coefficients, at, u),
+        y: AutoMovieGeometryCubicPieceOperations.cubicValue(centre.coefficients, at + 4, u),
+        z: AutoMovieGeometryCubicPieceOperations.cubicValue(centre.coefficients, at + 8, u),
       };
       const acc = {
-        x: Cubic.cubicAcceleration(centre.coefficients, at, u),
-        y: Cubic.cubicAcceleration(centre.coefficients, at + 4, u),
-        z: Cubic.cubicAcceleration(centre.coefficients, at + 8, u),
+        x: AutoMovieGeometryCubicPieceOperations.cubicAcceleration(centre.coefficients, at, u),
+        y: AutoMovieGeometryCubicPieceOperations.cubicAcceleration(centre.coefficients, at + 4, u),
+        z: AutoMovieGeometryCubicPieceOperations.cubicAcceleration(centre.coefficients, at + 8, u),
       };
       const sup = AutoMovieKinematicsMassSupport.measure({
         mass: 20,
@@ -629,18 +629,18 @@ test("leanMass respects the 3D coupled yaw-twist corner chamfer under horizontal
   let worstAt = 0;
   for (let i = 0; i <= 150; ++i) {
     const t = i * 0.01;
-    const spot = Cubic.locateCurvePiece(centre.times, t, "right", 1);
+    const spot = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(centre.times, t, "right", 1);
     const at = 12 * spot.piece;
     const u = t - centre.times[spot.piece]!;
     const pos = {
-      x: Cubic.cubicValue(centre.coefficients, at, u),
-      y: Cubic.cubicValue(centre.coefficients, at + 4, u),
-      z: Cubic.cubicValue(centre.coefficients, at + 8, u),
+      x: AutoMovieGeometryCubicPieceOperations.cubicValue(centre.coefficients, at, u),
+      y: AutoMovieGeometryCubicPieceOperations.cubicValue(centre.coefficients, at + 4, u),
+      z: AutoMovieGeometryCubicPieceOperations.cubicValue(centre.coefficients, at + 8, u),
     };
     const acc = {
-      x: Cubic.cubicAcceleration(centre.coefficients, at, u),
-      y: Cubic.cubicAcceleration(centre.coefficients, at + 4, u),
-      z: Cubic.cubicAcceleration(centre.coefficients, at + 8, u),
+      x: AutoMovieGeometryCubicPieceOperations.cubicAcceleration(centre.coefficients, at, u),
+      y: AutoMovieGeometryCubicPieceOperations.cubicAcceleration(centre.coefficients, at + 4, u),
+      z: AutoMovieGeometryCubicPieceOperations.cubicAcceleration(centre.coefficients, at + 8, u),
     };
     const sup = AutoMovieKinematicsMassSupport.measure({
       mass: 62,
@@ -815,18 +815,18 @@ test("leanMass respects the 3D coupled yaw-twist corner chamfer under horizontal
     for (let i = 0; i <= 75; ++i) {
       const t = startT + i * 0.02;
       const side = i === 75 ? "left" : "right";
-      const spot = Cubic.locateCurvePiece(centreCurve.times, t, side, 1);
+      const spot = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(centreCurve.times, t, side, 1);
       const at = 12 * spot.piece;
       const u = t - centreCurve.times[spot.piece]!;
       const pos = {
-        x: Cubic.cubicValue(centreCurve.coefficients, at, u),
-        y: Cubic.cubicValue(centreCurve.coefficients, at + 4, u),
-        z: Cubic.cubicValue(centreCurve.coefficients, at + 8, u),
+        x: AutoMovieGeometryCubicPieceOperations.cubicValue(centreCurve.coefficients, at, u),
+        y: AutoMovieGeometryCubicPieceOperations.cubicValue(centreCurve.coefficients, at + 4, u),
+        z: AutoMovieGeometryCubicPieceOperations.cubicValue(centreCurve.coefficients, at + 8, u),
       };
       const acc = {
-        x: Cubic.cubicAcceleration(centreCurve.coefficients, at, u),
-        y: Cubic.cubicAcceleration(centreCurve.coefficients, at + 4, u),
-        z: Cubic.cubicAcceleration(centreCurve.coefficients, at + 8, u),
+        x: AutoMovieGeometryCubicPieceOperations.cubicAcceleration(centreCurve.coefficients, at, u),
+        y: AutoMovieGeometryCubicPieceOperations.cubicAcceleration(centreCurve.coefficients, at + 4, u),
+        z: AutoMovieGeometryCubicPieceOperations.cubicAcceleration(centreCurve.coefficients, at + 8, u),
       };
       const sup = AutoMovieKinematicsMassSupport.measure({
         mass: 62,
@@ -988,17 +988,17 @@ test("a leaning takeoff with offset foot reaches re-aligns lift and keeps suppor
   let worst = Infinity;
   let worstAt = 0;
   for (const t of [0.49, 0.62333, 0.635, 0.6387621313500691, 0.642, 0.645, 0.64671, 0.6492]) {
-    const { piece, seconds: u } = Cubic.locateCurvePiece(centre.times, t, "right");
+    const { piece, seconds: u } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(centre.times, t, "right");
     const at = 12 * piece;
     const pos = {
-      x: Cubic.cubicValue(centre.coefficients, at, u),
-      y: Cubic.cubicValue(centre.coefficients, at + 4, u),
-      z: Cubic.cubicValue(centre.coefficients, at + 8, u),
+      x: AutoMovieGeometryCubicPieceOperations.cubicValue(centre.coefficients, at, u),
+      y: AutoMovieGeometryCubicPieceOperations.cubicValue(centre.coefficients, at + 4, u),
+      z: AutoMovieGeometryCubicPieceOperations.cubicValue(centre.coefficients, at + 8, u),
     };
     const acc = {
-      x: Cubic.cubicAcceleration(centre.coefficients, at, u),
-      y: Cubic.cubicAcceleration(centre.coefficients, at + 4, u),
-      z: Cubic.cubicAcceleration(centre.coefficients, at + 8, u),
+      x: AutoMovieGeometryCubicPieceOperations.cubicAcceleration(centre.coefficients, at, u),
+      y: AutoMovieGeometryCubicPieceOperations.cubicAcceleration(centre.coefficients, at + 4, u),
+      z: AutoMovieGeometryCubicPieceOperations.cubicAcceleration(centre.coefficients, at + 8, u),
     };
     const sup = AutoMovieKinematicsMassSupport.measure({
       mass: 20,

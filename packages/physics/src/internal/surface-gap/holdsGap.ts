@@ -11,10 +11,12 @@ import { joinGapFrames } from "./joinGapFrames";
 import { upperFrameProduct } from "./upperFrameProduct";
 
 /**
- * Preserve separation and nesting under a common invertible change of frame.
+ * Whether a proven gap and its nesting are still true of the present places.
  *
- * Treat the computed change as a candidate map. Bound how far it actually
- * takes both boxes from the proof, including the first box's inversion error.
+ * A common invertible change of frame preserves separation and nesting. Treat the computed
+ * change as a candidate map. Bound how far it actually takes both boxes from the proof,
+ * including the first box's inversion error. The proven gap already excludes the errors of its
+ * own places.
  */
 export function holdsGap({ proof, a, b }: AutoMoviePhysicsSurfaceGap.IHeld): boolean {
   const { gap, a: one, b: other }: IGapProof = proof as IGapProof;
@@ -24,10 +26,10 @@ export function holdsGap({ proof, a, b }: AutoMoviePhysicsSurfaceGap.IHeld): boo
   if (gap === Infinity || (one === nowA && other === nowB)) return true;
   const inverse: Float64Array | null = invertGapFrame(nowA.place, HOLD_INV);
   if (inverse === null) return false;
-  const map: Float64Array = joinGapFrames(one.place, inverse, HOLD_MAP);
+  const map: Float64Array | null = joinGapFrames(one.place, inverse, HOLD_MAP);
   // The old or composed frame can itself be singular. A singular map does
   // not preserve the inside of a closed surface.
-  if (invertGapFrame(map, HOLD_INV) === null) return false;
+  if (map === null || invertGapFrame(map, HOLD_INV) === null) return false;
   const moved: number = upperSum(displacement(one, nowA, map), displacement(other, nowB, map));
   if (moved >= gap) return false;
   const uncertainty: number = upperSum(

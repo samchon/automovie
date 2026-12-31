@@ -3,11 +3,11 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 import {
   MOTION_KEY_ONE,
   MOTION_KEY_ZERO,
-  addMotionKeyFractions as add,
-  compareMotionKeyFractions as compare,
-  multiplyMotionKeyFractions as multiply,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as fraction,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
   type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import type { ISurfaceGapBody } from "../surface-gap/ISurfaceGapBody";
@@ -47,7 +47,7 @@ export function squaredSurfaceGap(
     least?: IMotionKeyFraction,
   ): void {
     if (unresolved || best?.numerator === 0n) return;
-    if (best !== null && least && compare(least, best) >= 0) return;
+    if (best !== null && least && compareMotionKeyFractions(least, best) >= 0) return;
     const fromA: number = a.core ? 0 : first.body.nodes[8 * i + 6]!;
     const countA: number = a.core ? 1 : first.body.nodes[8 * i + 7]!;
     const fromB: number = b.core ? 0 : second.body.nodes[8 * j + 6]!;
@@ -68,7 +68,7 @@ export function squaredSurfaceGap(
         if (splitA) visit(child, j, bounds, fixed, distance);
         else visit(i, child, fixed, bounds, distance);
       };
-      if (compare(dx, dy) <= 0) {
+      if (compareMotionKeyFractions(dx, dy) <= 0) {
         next(one, x, dx);
         next(two, y, dy);
       } else {
@@ -86,7 +86,7 @@ export function squaredSurfaceGap(
           unresolved = true;
           return;
         }
-        if (!best || compare(distance, best) < 0) best = distance;
+        if (!best || compareMotionKeyFractions(distance, best) < 0) best = distance;
         if (distance.numerator === 0n) return;
       }
     }
@@ -125,14 +125,14 @@ function place(
       const result: IMotionKeyFraction[] = [...origin, ...origin];
       for (let i: number = 0; i < 3; ++i) {
         const min: number = body.nodes[8 * node + i]!;
-        const low: IMotionKeyFraction = fraction(i === 1 && min === body.floor ? floor : min);
-        const high: IMotionKeyFraction = fraction(body.nodes[8 * node + i + 3]!);
+        const low: IMotionKeyFraction = toMotionKeyFraction(i === 1 && min === body.floor ? floor : min);
+        const high: IMotionKeyFraction = toMotionKeyFraction(body.nodes[8 * node + i + 3]!);
         for (let j: number = 0; j < 3; ++j) {
           const coefficient: IMotionKeyFraction = axes[i]![j]!;
           if (coefficient.numerator === 0n) continue;
           const positive: boolean = coefficient.numerator > 0n;
-          result[j] = add(result[j]!, multiply(coefficient, positive ? low : high));
-          result[j + 3] = add(result[j + 3]!, multiply(coefficient, positive ? high : low));
+          result[j] = addMotionKeyFractions(result[j]!, multiplyMotionKeyFractions(coefficient, positive ? low : high));
+          result[j + 3] = addMotionKeyFractions(result[j + 3]!, multiplyMotionKeyFractions(coefficient, positive ? high : low));
         }
       }
       return result;
@@ -144,9 +144,9 @@ function place(
     for (let i: number = begin; i < end; i += 3) {
       const y: number = values[i + 1]!;
       const point: readonly IMotionKeyFraction[] = rotateFractions(rotation,
-        [fraction(values[i]!), fraction(y === body.floor ? floor : y), fraction(values[i + 2]!)], false);
+        [toMotionKeyFraction(values[i]!), toMotionKeyFraction(y === body.floor ? floor : y), toMotionKeyFraction(values[i + 2]!)], false);
       for (let axis: number = 0; axis < 3; ++axis)
-        placed.push(add(origin[axis]!, point[axis]!));
+        placed.push(addMotionKeyFractions(origin[axis]!, point[axis]!));
     }
     return placed;
   }
@@ -157,8 +157,8 @@ function enclose(points: readonly IMotionKeyFraction[]): IMotionKeyFraction[] {
   for (let i: number = 3; i < points.length; ++i) {
     const axis: number = i % 3;
     const value: IMotionKeyFraction = points[i]!;
-    if (compare(value, result[axis]!) < 0) result[axis] = value;
-    if (compare(value, result[axis + 3]!) > 0) result[axis + 3] = value;
+    if (compareMotionKeyFractions(value, result[axis]!) < 0) result[axis] = value;
+    if (compareMotionKeyFractions(value, result[axis + 3]!) > 0) result[axis + 3] = value;
   }
   return result;
 }
@@ -170,10 +170,10 @@ function lowerBound(
 ): IMotionKeyFraction {
   let bound: IMotionKeyFraction = MOTION_KEY_ZERO;
   for (let axis: number = 0; axis < 3; ++axis) {
-    const distance: IMotionKeyFraction = compare(a[axis]!, b[axis]!) > 0
-      ? subtract(a[axis]!, b[axis + 3]!) : subtract(b[axis]!, a[axis + 3]!);
+    const distance: IMotionKeyFraction = compareMotionKeyFractions(a[axis]!, b[axis]!) > 0
+      ? subtractMotionKeyFractions(a[axis]!, b[axis + 3]!) : subtractMotionKeyFractions(b[axis]!, a[axis + 3]!);
     if (distance.numerator <= 0n) continue;
-    bound = add(bound, multiply(distance, distance));
+    bound = addMotionKeyFractions(bound, multiplyMotionKeyFractions(distance, distance));
   }
   return bound;
 }

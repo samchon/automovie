@@ -3,11 +3,11 @@ import type {
   IAutoMovieDressing,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDressing as Dressing } from "../../models/garment/AutoMovieArchetypeDressing";
+import type { AutoMovieArchetypeDressing } from "../../models/garment/AutoMovieArchetypeDressing";
 
 export function declareDressing(
   location: IAutoMovieCompilerLocation | undefined,
-  { layers, ...stack }: Dressing.IStack,
+  { layers, ...stack }: AutoMovieArchetypeDressing.IStack,
 ): IAutoMovieDressing {
   return {
     ...stack,

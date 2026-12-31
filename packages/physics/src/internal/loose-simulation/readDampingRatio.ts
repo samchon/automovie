@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 /**
  * Dimensionless restitution floor (`1/32`).
@@ -83,7 +83,7 @@ function solveDampingRatio(
   wanted: number,
   onIteration?: () => void,
 ): number {
-  const target: number = Math3.log(wanted);
+  const target: number = AutoMovieGeometryMath.log(wanted);
   const delta: number = target + 2;
   if (Math.abs(delta) <= DIRECT_REVERSION_BAND) {
     const t: number =
@@ -118,10 +118,10 @@ function solveDampingRatio(
     const tol: number = RATIO_TOLERANCE * Math.max(ratio, 1);
     const root: number = Math.sqrt(square);
     const angle: number = ratio < 1
-      ? Math3.acos(ratio)
+      ? AutoMovieGeometryMath.acos(ratio)
       : ratio < 2
         ? logOnePlus((ratio - 1) + root)
-        : Math3.log(ratio + root);
+        : AutoMovieGeometryMath.log(ratio + root);
     const value: number = (-2 * ratio * angle) / root;
     const residual: number = value - target;
     if (residual > 0) low = ratio;
@@ -149,7 +149,7 @@ function solveDampingRatio(
  */
 function logOnePlus(u: number): number {
   const sum: number = 1 + u;
-  return sum === 1 ? u : Math3.log(sum) * (u / (sum - 1));
+  return sum === 1 ? u : AutoMovieGeometryMath.log(sum) * (u / (sum - 1));
 }
 
 /** Precomputed exact damping ratio at the restitution floor {@link LEAST}. */

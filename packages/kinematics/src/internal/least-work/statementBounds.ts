@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieDirections,
@@ -31,12 +31,15 @@ export function statementBounds(
       {};
   const walk: StatementWalk = new StatementWalk(one);
   walk.window();
-  for (const name of Reading.DIRECTION_NAMES) {
+  for (const name of AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES) {
     const direction = hold[name];
     if (direction?.type === "kept") walk.moment();
-    else if (direction?.type === "held")
-      walkBounds(walk, seconds, { least: direction.value });
-    else if (direction?.type === "bounded")
+    else if (direction?.type === "held") {
+      // A still frame can miss a moving request. Preserve the key cuts for
+      // movementParts and use the very same cubic for both sides of a hold.
+      const { least } = walkBounds(walk, seconds, { least: direction.value });
+      if (least?.cuts.length) found.set(name, { least, most: least });
+    } else if (direction?.type === "bounded")
       found.set(name, walkBounds(walk, seconds, direction));
   }
   return found;

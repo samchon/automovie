@@ -1,5 +1,7 @@
+import type { IJointSwing } from "./IJointSwing";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFault } from "./ILooseFault";
+import type { ILooseFlight } from "./ILooseFlight";
 import type { ILooseGrowth } from "./ILooseGrowth";
 import type { ILooseSample } from "./ILooseSample";
 import type { ILooseSevering } from "./ILooseSevering";
@@ -17,6 +19,21 @@ export interface ILooseFrame {
 
   /** Equal parts into which it was divided. An impact divides a part once more. Those of a flight need not be equal. */
   readonly count: number;
+
+  /** The position is held fixed. Retained steps only describe its supporting loads. */
+  readonly stopped?: true;
+
+  /** Free rigid paths awaiting acceptance by runLoose. */
+  readonly flight?: ILooseFlight;
+
+  /** Extra samples of independent rigid roots between mesh steps, for the root fit alone. */
+  readonly rigidCuts?: readonly Pick<ILooseSample, "second" | "side" | "rigids">[];
+
+  /** Independent joint curves by child rigid number. Their cuts need not be step times. */
+  readonly swings?: ReadonlyMap<number, IJointSwing>;
+
+  /** Whether speeds jump between the frame before and this one. Absent for no. */
+  readonly jumps?: boolean;
 
   /**
    * The state at the begin and after each step. An impact leaves two of one second, before

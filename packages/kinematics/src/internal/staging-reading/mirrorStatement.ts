@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieBodySet,
@@ -48,7 +48,7 @@ import { scaleScalar } from "./scaleScalar";
 export function mirrorStatement(
   reading: IReading,
   mirror: IMirror,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   statement: PlainStatement,
   { entry, symmetry }: {
     readonly entry: IReadingEntry;
@@ -59,7 +59,7 @@ export function mirrorStatement(
   const turnedByFrame: Map<PlainFrame, boolean> = new Map();
   const mirroredByRelation: Map<string, boolean> = new Map();
   const quietReading = (): IReading => {
-    quiet ??= { ...reading, report: Reading.openReport() };
+    quiet ??= { ...reading, report: AutoMovieGeometryRigReadingOperations.openReport() };
     return quiet;
   };
   const isFrameTurned = (frame: PlainFrame): boolean => {
@@ -165,7 +165,7 @@ export function mirrorStatement(
 
   function imageOfMember(
     member: IAutoMovieStagingCouplingMember,
-    path: Reading.ReadingPath,
+    path: AutoMovieGeometryRigReadingOperations.ReadingPath,
   ): IMirroredMember<IAutoMovieStagingCouplingMember> {
     if (member.type === "direction")
       return {
@@ -268,12 +268,12 @@ export function mirrorStatement(
   function times(
     coordinate: unknown,
     value: number,
-    place: Reading.ReadingPath,
+    place: AutoMovieGeometryRigReadingOperations.ReadingPath,
   ): number {
     return known(factorsOf(coordinate).factor, place) * value;
   }
 
-  function known(factor: number | null, place: Reading.ReadingPath): number {
+  function known(factor: number | null, place: AutoMovieGeometryRigReadingOperations.ReadingPath): number {
     if (factor === null)
       refuse(place, "The parts of this share change in unlike ways in the image.", "Name the joints one by one.");
     return factor ?? 1;
@@ -281,7 +281,7 @@ export function mirrorStatement(
 
   function mirrorPart(
     { body, part }: IAutoMovieBodySet.IPart,
-    place: Reading.ReadingPath,
+    place: AutoMovieGeometryRigReadingOperations.ReadingPath,
   ): IAutoMovieBodySet.IPart {
     if (body !== mirror.id) return { body, part };
     const { names, places, links } = mirror.layout;
@@ -294,11 +294,11 @@ export function mirrorStatement(
   }
 
   function refuse(
-    place: Reading.ReadingPath,
+    place: AutoMovieGeometryRigReadingOperations.ReadingPath,
     reason: string,
     fix: string,
   ): void {
-    Reading.addFinding(reading.report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(reading.report, {
       kind: "unsupported",
       segments: place,
       value: mirror.declared.id,

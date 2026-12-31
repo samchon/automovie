@@ -5,13 +5,13 @@ import type {
 
 import { atan2Binary64, hypotBinary64 } from "../binary64/binary64Operations";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
-import type { ICutChart } from "./ICutChart";
+import type { ICutSources } from "./ICutSources";
 import { cutAmount } from "./cutAmount";
 
 /** @param chart What is known of the piece that is read. Absent: nothing of any piece. */
 export function cutCoordinates(
-  values: ReadonlyMap<string, number>,
-  chart?: Pick<ICutChart, "landmarks" | "headings">,
+  values: ICutSources["values"],
+  chart?: Pick<ICutSources, "landmarks" | "headings">,
 ): {
   point: (p: IAutoMovieGarmentDeclaration.Point) => IAutoMovieVector2;
   read: (c: IAutoMovieGarmentDeclaration.Coordinate) => number;

@@ -11,6 +11,7 @@ import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinem
 import { standCurve } from "../curve-writing/standCurve";
 import type { ITimed } from "../leg-solving/ITimed";
 import { layBase } from "../root-carrying/layBase";
+import { BALL_AND_SLIDE_RIG } from "../test/BALL_AND_SLIDE_RIG";
 import { acceptStaged } from "../test/acceptStaged";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -19,6 +20,7 @@ import { atMoment } from "../test/trial/atMoment";
 import { baseOf } from "../test/trial/baseOf";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { createReachRig } from "../test/trial/createReachRig";
+import { goalOnValue } from "../test/trial/goalOnValue";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
@@ -300,6 +302,60 @@ test("the last base at a shared end determines only its own joint cost", () => {
   assert.equal(same(0, FINGER.coordinates, 2, 3), true);
   assert.equal(same(0, Int32Array.of(0), 2, 0), true);
   assert.equal(same(0, Int32Array.of(0, 2), 2, 0), false);
+});
+
+test.each(["range", "ball", "latch"] as const)("a repeated joint answer checks the rest of its %s", (kind) => {
+  const arm = createReachRig("arm", ["x", "y"], 0.3, 0);
+  const rig: IAutoMovieRig = kind === "ball" ? BALL_AND_SLIDE_RIG : kind === "latch"
+    ? { ...arm, couplings: [{
+        type: "latch", id: "catch", locked: { of: "h1" }, by: { of: "h0" }, free: { least: -10, most: 10 },
+      }] }
+    : { ...arm, joints: arm.joints!.map((joint) => joint.id !== "h1" || joint.motion.type !== "axes" ? joint : ({
+        ...joint, motion: { ...joint.motion, axes: joint.motion.axes.map((axis) => ({
+          ...axis, rangeBy: { coordinate: { of: "h0" }, rows: [
+            { at: -170, least: -170, most: 170 }, { at: 0, least: -170, most: 170 }, { at: 170, least: -170, most: 0 },
+          ] },
+        })) },
+      })) };
+  const of = kind === "ball" ? "neck" : "h1";
+  const axis = kind === "ball" ? "x" : "turn";
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "limited", end: atMoment("end"),
+    bodies: [placeBody("arm", rig, {}, true)],
+    statements: [
+      momentAt("start", 0), momentAt("first", 1), momentAt("end", 2),
+      goalOnValue({ id: "bend", at: atMoment("first"), body: "arm", of, axis, value: 90, spread: 0 }),
+    ],
+  });
+  const coordinates = timed.staging.bodies[0]!.rig.coordinates;
+  const joint = coordinates.findIndex((one) => one.of === of && one.axis === axis);
+  const other = coordinates.findIndex((one) => kind === "ball" ? one.of === of && one.axis === "y" : one.of === "h0");
+  assert.ok(joint >= 0 && other >= 0);
+  const move = acceptStaged(layBase(timed));
+  const target = acceptStaged(poseTarget(timed, move, {
+    second: 1, statements: [numberOf(timed, "bend")], roots: [],
+    open: [{ body: 0, root: false, coordinates: Int32Array.of(joint) }],
+  }, [], [], []))!;
+  const part = target.knot.asked[0]!;
+  assert.deepEqual(Array.from(part.unknowns[0]!.coordinates), [joint]);
+  const again = (value: number) => {
+    const initial = target.near.bodies[0]!;
+    const values = initial.values.slice();
+    values[other] = value;
+    return repeatAnswer(timed, {
+      pieces: move.pieces, part, second: 2, near: { bodies: [{ ...initial, values }] },
+      starts: target.starts, solids: null,
+    }, [target]);
+  };
+  const same = again(0);
+  if (kind === "latch") assert.equal(same, null);
+  else {
+    assert.ok(same);
+    assert.equal(same.rounds, 0);
+    assert.equal(same.pose.bodies[0]!.values[joint], 90);
+  }
+  assert.equal(again(170), null);
+  assert.deepEqual(again(0), same);
 });
 
 test("a repeated joint answer respects a new local correction cost", () => {

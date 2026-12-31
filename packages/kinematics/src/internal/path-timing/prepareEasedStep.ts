@@ -3,7 +3,8 @@ import type { IAutoMovieStagingResult } from "@automovie/interface";
 import type { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
 import type { IEasedStep } from "./IEasedStep";
 import { easedStep } from "./easedStep";
-import { answerEasedStep, refuseProduct } from "./shapeEasedStep";
+import { answerEasedStep } from "./answerEasedStep";
+import { refuseProduct } from "./refuseProduct";
 
 /**
  * Prepare an eased step shaper for one peak so repeated target queries reuse the

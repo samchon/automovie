@@ -4,7 +4,7 @@ import { test } from "vitest";
 import { assertPartPlay } from "../../internal/test/archetypes/assertPartPlay";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeSafe as Safe } from "./AutoMovieArchetypeSafe";
+import { AutoMovieArchetypeSafe } from "./AutoMovieArchetypeSafe";
 
 const INCH = 0.0254;
 const sine = (degrees: number): number => Math.sin((degrees * Math.PI) / 180);
@@ -21,7 +21,7 @@ test("opens a safe on either side by its dial, its lever and its door", (): void
     ["left", 1],
     ["right", -1],
   ] as const)
-    readPart(Safe.part({ hinge }), (safe) => {
+    readPart(AutoMovieArchetypeSafe.part({ hinge }), (safe) => {
       safe.stands("dialFace", [sign * LINE, 1.1, FRONT + 0.03], [0, 0, 1]);
       // The lever of 16 cm lies level toward the hinge, its middle 6 cm before the door.
       safe.stands("handleGrip", [sign * (LINE - 0.08), 0.9, FRONT + 0.06], [0, 0, 1]);
@@ -47,7 +47,7 @@ test("opens a safe on either side by its dial, its lever and its door", (): void
 });
 
 test("stands a hollow safe with its shelves", (): void => {
-  readPart(Safe.part(), (safe) => {
+  readPart(AutoMovieArchetypeSafe.part(), (safe) => {
     safe.stands("inside", [0, 0.05, 0.05 + 0.5 * (21.25 * INCH - 0.05)], [0, 1, 0]);
     safe.stands("top", [0, 59.25 * INCH, 0.05 + 0.5 * (21.25 * INCH - 0.05)], [0, 1, 0]);
     // The spindle ends 7 cm before the door.
@@ -55,7 +55,7 @@ test("stands a hollow safe with its shelves", (): void => {
     assert.ok(Math.abs(safe.weigh().mass - 1081 * 0.45359237) <= 1e-6);
     assert.deepEqual(safe.sites(), ["dialFace", "handleGrip", "inside", "top"]);
   });
-  readPart(Safe.part({ shelves: 3 }), (safe) => {
+  readPart(AutoMovieArchetypeSafe.part({ shelves: 3 }), (safe) => {
     const clear = 59.25 * INCH - 0.1;
     for (const shelf of [1, 2, 3]) {
       const { at } = safe.port(`shelf${shelf}`);
@@ -63,8 +63,8 @@ test("stands a hollow safe with its shelves", (): void => {
     }
   });
   // Its back would reach past the door.
-  refusePart(Safe.part({ wall: 22 * INCH }), /positive/);
+  refusePart(AutoMovieArchetypeSafe.part({ wall: 22 * INCH }), /positive/);
 });
 
 test("holds the shut door of a safe until its lever has drawn the bolts", () =>
-  assertPartPlay.catchAtRest(Safe.part(), "door", 30, "handle", 90, { combination: 1 }));
+  assertPartPlay.catchAtRest(AutoMovieArchetypeSafe.part(), "door", 30, "handle", 90, { combination: 1 }));

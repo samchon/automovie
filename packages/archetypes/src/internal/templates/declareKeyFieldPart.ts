@@ -1,32 +1,37 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartCopy, IAutoMoviePartUse } from "@automovie/interface";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeKeyField } from "../../templates/AutoMovieArchetypeKeyField";
+import type { IAutoMovieArchetypeMounted } from "../../templates/IAutoMovieArchetypeMounted";
 import { mountParts } from "./mountParts";
-import type { IMountedPart } from "./IMountedPart";
-import type { AutoMovieArchetypeKeyField as Local } from "../../templates/AutoMovieArchetypeKeyField";
 
 /** Independent keys pressed along the local axes of their sockets. */
-export function declareKeyFieldPart(input: Local.IInput): IAutoMoviePartAssembly {
-  const slots = new Map<string, IMountedPart>();
+export function declareKeyFieldPart(input: AutoMovieArchetypeKeyField.IInput): IAutoMoviePartAssembly {
+  const slots = new Map<string, IAutoMovieArchetypeMounted>();
   const rows: Partial<Pick<IAutoMoviePartAssembly, "uses" | "joins" | "controls" | "sites">>[] = [];
   for (const [name, key] of Object.entries(input.keys)) {
     if (key.type !== "pressed") {
-      slots.set(name, { ...key, joint: { type: "slide", range: [0, key.stroke] } });
+      const cap: IAutoMovieArchetypeMounted.IMoving = {
+        ...key,
+        joint: { type: "slide", range: [0, key.stroke] },
+      };
+      slots.set(name, cap);
       continue;
     }
 
     // A moving key supplies its own axis and range. Only its base rests on the bed.
-    const use: IAutoMoviePartUse = "part" in key.part ? key.part : A.use(key.part);
+    const use: IAutoMoviePartUse = "part" in key.part ? key.part : AutoMovieArchetypePart.use(key.part);
     const demand = use.slot?.demand;
     const copies: IAutoMoviePartCopy[] = [];
-    for (const { at, ...copy } of key.copies) {
+    for (const { at, site, ...copy } of key.copies) {
       copies.push(copy);
       rows.push({
-        joins: { [`key:${copy.key}`]: A.fixed(at, A.ref(name, "base", copy.key)) },
-        controls: { [copy.key]: A.ref(name, "press", copy.key) },
-        sites: { [copy.key]: A.ref(name, "face", copy.key) },
+        joins: { [`key:${copy.key}`]: AutoMovieArchetypePart.fixed(at, AutoMovieArchetypePart.ref(name, "base", copy.key)) },
+        controls: { [copy.key]: AutoMovieArchetypePart.ref(name, "press", copy.key) },
+        sites: { [site]: AutoMovieArchetypePart.ref(name, "face", copy.key) },
       });
     }
-    const row = A.repeat({
+    const row = AutoMovieArchetypePart.repeat({
       ...use,
       slot: {
         ...use.slot,

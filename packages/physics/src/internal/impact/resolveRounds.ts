@@ -17,9 +17,9 @@ import { pushTogether } from "./pushTogether";
 const ROUNDS: number = 10;
 
 /**
- * Dimensionless residual approach-speed ratio (`1e-3`) below which closing
- * motion counts as resolved (`0.1%` of local contact velocity scale). Invariant
- * under unit rescaling.
+ * Share of the speeds at a touch (`1e-3`) above which what still approaches is returned as such. It admits no
+ * approach. The last stop asks every touch for none, so its `residual` is at least that share and
+ * tells a smaller one down to {@link STILL}.
  */
 const ENDED: number = 1 / 1_000;
 
@@ -37,10 +37,11 @@ const ENDED: number = 1 / 1_000;
  * together. A light body between a heavy one and a wall ends like that, as it would after
  * rounds without a number.
  *
- * Energy never grows when all shares are those of materials. With one share `e` for all
+ * Energy never grows when all shares are those of materials and at most 1. With one share `e` for all
  * pushes `p` of a round it changes by `(1 + e) (½ (1 + e) p W p + p u)`, and at the end
- * of an approach `p W p <= -p u`. A touch without a share is solved again after that,
- * which only takes energy.
+ * of an approach `p W p <= -p u`. Friction under the fixed pushes of the rebound is the least of the energy over
+ * their limits, so it takes more. Only a touch without a share that slides on under another push than before can
+ * give some. Where that adds up to more than was taken, all pushes of the round are the stopping ones and their share.
  *
  * Speeds and scales of the system are changed in place, and the pushes are added.
  *
@@ -135,7 +136,7 @@ export function resolveRounds(
       compressionRes = { max: 0 };
       found = pushTogether(system, aims, compressionRes, found, contacts);
     }
-    const { pushes: stopped } = found;
+    const { pushes: stopped, speeds: halted } = found;
     const springs = ({ contact }: IImpactAim): boolean =>
       !contact.stated && contact.restitution > 0 && stopped[contact.row]! > 0;
     const back: readonly IImpactAim[] = aims.filter(springs);
@@ -152,7 +153,14 @@ export function resolveRounds(
         found,
         contacts,
       );
-      recordAccepted(restRes, round, "restitution");
+      if (share <= 2 && !aims.some(({ contact }) => contact.stated) && givesEnergy(speeds, found)) {
+        // What this drives together belongs to the next round.
+        recordDiscarded(restRes);
+        found = {
+          pushes: stopped.map((push) => share * push),
+          speeds: speeds.map((speed, row) => speed + share * (halted[row]! - speed)),
+        };
+      } else recordAccepted(restRes, round, "restitution");
     } else {
       recordAccepted(compressionRes, round, "compression");
     }
@@ -173,4 +181,15 @@ export function resolveRounds(
     ...contacts.map(({ row }) => (scales[row] > 0 ? -speeds[row] / scales[row] : 0)),
   );
   return rest > ENDED ? rest : 0;
+}
+
+/** Whether pushes give the bodies more energy than rounding does: half of each push times its speeds before and after. */
+function givesEnergy(before: Float64Array, { pushes, speeds }: IImpactPush): boolean {
+  let given: number = 0;
+  let size: number = 0;
+  for (const [row, push] of pushes.entries()) {
+    given += push * (before[row]! + speeds[row]!);
+    size += Math.abs(push) * (Math.abs(before[row]!) + Math.abs(speeds[row]!));
+  }
+  return given > STILL * size;
 }

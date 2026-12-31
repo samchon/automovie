@@ -163,9 +163,8 @@ function hasValidIncreasingStations(
     const st: IAutoMovieModelShapeTube.IStation = stations[i]!;
     const inner: number = st.inner ?? 0;
     if (
-      !(Math.abs(st.y) < Infinity) ||
-      !(Math.abs(st.outer) < Infinity) ||
-      !(Math.abs(inner) < Infinity) ||
+      Math.abs(st.y) === Infinity ||
+      st.outer === Infinity ||
       inner < 0 ||
       st.outer < inner
     )

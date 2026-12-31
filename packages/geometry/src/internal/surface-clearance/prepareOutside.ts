@@ -14,6 +14,8 @@ import { createSeparation } from "../shape-separation/createSeparation";
 import { createSeparationWorkspace } from "../shape-separation/createSeparationWorkspace";
 import { prepareSeparationCore } from "../shape-separation/prepareSeparationCore";
 import { separateCores } from "../shape-separation/separateCores";
+import { INDEPENDENT_OUTSIDE } from "./INDEPENDENT_OUTSIDE";
+import { OUTSIDE_LIMIT } from "./OUTSIDE_LIMIT";
 
 /**
  * Prepare an outside-distance query from a point to a convex rig solid, returning `0` inside
@@ -29,14 +31,22 @@ export function prepareOutside(
 ): ((point: IAutoMovieVector3) => number) | null {
   if (solid.kind === "mesh" || solid.kind === "terrain") return null;
   if (solid.kind === "cylinder") {
-    const inward = preparePoint(inverse(solid.transform));
-    return (point: IAutoMovieVector3): number => {
+    const frame = inverse(solid.transform);
+    const inward = preparePoint(frame);
+    const { radius, halfLength } = solid;
+    const distance = (point: IAutoMovieVector3): number => {
       const { x, y, z } = inward(point);
       return hypotBinary64(
-        Math.max(0, hypotBinary64(x, z) - solid.radius),
-        Math.max(0, Math.abs(y) - solid.halfLength),
+        Math.max(0, hypotBinary64(x, z) - radius),
+        Math.max(0, Math.abs(y) - halfLength),
       );
     };
+    const { x, y, z, w } = frame.rotation;
+    if (radius >= 0 && radius <= OUTSIDE_LIMIT &&
+        halfLength >= 0 && halfLength <= OUTSIDE_LIMIT && bounded(frame.position) &&
+        Math.max(Math.abs(x), Math.abs(y), Math.abs(z), Math.abs(w)) <= 1)
+      Object.defineProperty(distance, INDEPENDENT_OUTSIDE, { value: distance });
+    return distance;
   }
   const core: ISeparationCore = prepareSeparationCore(solid);
   const spot: ISeparationCore = assembleSeparationCore(
@@ -50,11 +60,24 @@ export function prepareOutside(
   const at: Float64Array = Float64Array.from(still);
   const work: ISeparationWorkspace = createSeparationWorkspace([core, spot]);
   const found: ISeparation = createSeparation();
-  return ({ x, y, z }: IAutoMovieVector3): number => {
+  const distance = ({ x, y, z }: IAutoMovieVector3): number => {
     at[0] = x;
     at[1] = y;
     at[2] = z;
     separateCores(core, still, 0, spot, at, 0, Infinity, work, found);
     return Math.max(0, found.distance);
   };
+  // Two point cores always overwrite the sphere result before reading it.
+  // General hull queries can raise a solver refusal, even on a covered face.
+  if (solid.kind === "sphere" && solid.radius >= 0 &&
+      solid.radius <= OUTSIDE_LIMIT && bounded(solid.transform.position)) {
+    const { x, y, z, w } = solid.transform.rotation;
+    if (Math.max(Math.abs(x), Math.abs(y), Math.abs(z), Math.abs(w)) <= 1)
+      Object.defineProperty(distance, INDEPENDENT_OUTSIDE, { value: distance });
+  }
+  return distance;
+}
+
+function bounded({ x, y, z }: IAutoMovieVector3): boolean {
+  return Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) <= OUTSIDE_LIMIT;
 }

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { AutoMovieCompilerSide, IAutoMovieStagedCurve, IAutoMovieStagingReportLimit } from "@automovie/interface";
 
 import type { IPlayedActs } from "./IPlayedActs";
@@ -79,22 +79,22 @@ function secant(piece: ReturnType<typeof sides>[number]): number {
 /** One-sided values and the rates and accelerations of each component in its own units. */
 function sides({ times, coefficients, width, repeats }: IAutoMovieStagedCurve, at: number) {
   return (["left", "right"] as const).map((side: AutoMovieCompilerSide) => {
-    const { piece, seconds, pass, outside } = Cubic.locateCurvePiece(times, at, side, repeats?.count);
-    const start = Cubic.curveKnotSecond(times, piece, pass);
-    const end = Cubic.curveKnotSecond(times, piece + 1, pass);
+    const { piece, seconds, pass, outside } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, at, side, repeats?.count);
+    const start = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, piece, pass);
+    const end = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, piece + 1, pass);
     const values = Array.from({ length: width }, (_, component) => {
       const offset = 4 * (width * piece + component);
-      const value = (t: number) => Cubic.cubicValue(coefficients, offset, t) + pass * (repeats?.rise[component] ?? 0);
+      const value = (t: number) => AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, offset, t) + pass * (repeats?.rise[component] ?? 0);
       const h = times[piece + 1]! - times[piece]!;
       const from = value(0);
       const to = value(h);
-      const startRate = Cubic.cubicRate(coefficients, offset, 0);
-      const endRate = Cubic.cubicRate(coefficients, offset, h);
+      const startRate = AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, offset, 0);
+      const endRate = AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, offset, h);
       return {
         from, to, value: value(seconds), h, startRate, endRate,
         required: minimumAcceleration(h, from, to, startRate, endRate),
-        rate: outside ? 0 : Cubic.cubicRate(coefficients, offset, seconds),
-        acceleration: outside ? 0 : Cubic.cubicAcceleration(coefficients, offset, seconds),
+        rate: outside ? 0 : AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, offset, seconds),
+        acceleration: outside ? 0 : AutoMovieGeometryCubicPieceOperations.cubicAcceleration(coefficients, offset, seconds),
       };
     });
     return { side, start, end, outside, values };

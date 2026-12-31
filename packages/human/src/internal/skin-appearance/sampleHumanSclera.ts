@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 
 import { HUMAN_SCLERA_WHITE } from "./HUMAN_SCLERA_WHITE";
@@ -35,21 +35,21 @@ export function sampleHumanSclera(
   offset: number = 0,
 ): void {
   const r: number = AutoMovieGeometryMath.hypot(x, y);
-  const shown: number = 1 - U.smoothstepBetween(equator, 1.15 * equator, r);
+  const shown: number = 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(equator, 1.15 * equator, r);
   if (shown === 0) {
     for (let c: number = 0; c < 3; ++c) out[c] = sclera[c]!;
     return;
   }
   const limbal: number = 1 -
     LIMBAL_SHADOW * (1 -
-    U.smoothstepBetween(1, LIMBAL_END, r));
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(1, LIMBAL_END, r));
   // Natural ambient shadow cast by the upper eyelid overhang, lower-rim pocket, and canthal corners.
   const upperLid: number = 1 -
-    UPPER_LID_SHADOW * U.smoothstepBetween(UPPER_LID_START, UPPER_LID_END, y);
+    UPPER_LID_SHADOW * AutoMovieGeometryUnitStepOperations.smoothstepBetween(UPPER_LID_START, UPPER_LID_END, y);
   const lowerLid: number = 1 -
-    LOWER_LID_SHADOW * U.smoothstepBetween(LOWER_LID_START, LOWER_LID_END, y);
+    LOWER_LID_SHADOW * AutoMovieGeometryUnitStepOperations.smoothstepBetween(LOWER_LID_START, LOWER_LID_END, y);
   const canthal: number = 1 -
-    CANTHAL_SHADOW * U.smoothstepBetween(CANTHAL_START, equator, r);
+    CANTHAL_SHADOW * AutoMovieGeometryUnitStepOperations.smoothstepBetween(CANTHAL_START, equator, r);
   const shade: number = limbal * upperLid * lowerLid * canthal;
   for (let c: number = 0; c < 3; ++c) {
     const lit: number = sclera[c]! * shade * HUMAN_SCLERA_WHITE[c]! * tint[offset + c]!;

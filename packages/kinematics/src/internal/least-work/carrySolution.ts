@@ -63,7 +63,7 @@ export function carrySolution(
     invPace * invPace * invPace,
   ];
 
-  let exact = Number.isFinite(copy.pace) && copy.pace > 0;
+  let exact = copy.pace > 0 && copy.pace < Infinity;
   const carried: IAutoMovieResolvedPieces[] = [];
   for (
     const { body, interval, holder, place, attitude, coordinates, still } of
@@ -132,14 +132,15 @@ export function carrySolution(
     if (Object.is(second, before!.start)) return after!.start;
     if (Object.is(second, before!.end)) return after!.end;
     const result = after!.start + copy.pace * (second - before!.start);
-    if (!Number.isFinite(result) || !Object.is(before!.start + (result - after!.start) / copy.pace, second))
+    // An overflow does not come back to the second either.
+    if (!Object.is(before!.start + (result - after!.start) / copy.pace, second))
       exact = false;
     return result;
   }
 
   function scale(value: number, factor: number): number {
     const result = value * factor;
-    if (!Number.isFinite(result) || !Object.is(result / factor, value)) exact = false;
+    if (!Object.is(result / factor, value)) exact = false;
     return result;
   }
 

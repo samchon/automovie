@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { scaled } from "../authored-measures/scaled";
 import type { IQuadrupedProportionsChain } from "./IQuadrupedProportionsChain";
 import { QUADRUPED_LIMB_PLACES } from "./QUADRUPED_LIMB_PLACES";
@@ -48,7 +48,7 @@ export function declareQuadrupedLimb(
     body.bones.pastern,
   ] as const;
   const look = { color: body.colors.coat, opacity: 0 } as const;
-  const ofHeight = (share: IAutoMovieModelDeclaration.IExpression<string>) => M.times(share, withers);
+  const ofHeight = (share: IAutoMovieModelDeclaration.IExpression<string>) => MEASURE.times(share, withers);
   /** The measure that puts the soles of both limbs of this end on the floor. */
   const by: string = `${side}${chain === undefined ? "Height" : "Scale"}`;
   const slope: number = chain === undefined
@@ -60,7 +60,7 @@ export function declareQuadrupedLimb(
     : {
         unknowns: [
           chain === undefined
-            ? { id: by, min: 0, max: M.times(2, withers), start: withers }
+            ? { id: by, min: 0, max: MEASURE.times(2, withers), start: withers }
             : { id: by, min: 0.1, max: 10, start: 1 },
         ],
         equations: [
@@ -103,9 +103,9 @@ export function declareQuadrupedLimb(
               ? {
                   ...joint,
                   axes: "model",
-                  turn: { x: M.times(-1, angles![k]!) },
+                  turn: { x: MEASURE.times(-1, angles![k]!) },
                   reach: {
-                    y: M.times(-1, ofHeight(lengths![k]!)),
+                    y: MEASURE.times(-1, ofHeight(lengths![k]!)),
                   },
                 }
               : {
@@ -115,7 +115,7 @@ export function declareQuadrupedLimb(
                     by,
                     slide: {
                       x: 0,
-                      y: M.times(-1, chain.offsets[k]!.down),
+                      y: MEASURE.times(-1, chain.offsets[k]!.down),
                       z: chain.offsets[k]!.ahead,
                     },
                   }],
@@ -130,13 +130,13 @@ export function declareQuadrupedLimb(
 
   // The blade beyond the point it turns about.
   const scapula = body.scapula ?? AutoMovieArchetypeQuadrupedBody.SCAPULA;
-  const reach = ofHeight(M.times(scapula.length, M.less(1, scapula.centre)));
+  const reach = ofHeight(MEASURE.times(scapula.length, MEASURE.less(1, scapula.centre)));
   const blade: Anchor = {
     part: bones[0],
     align: { y: "min" },
     axes: "model",
     offset: { x: scaled(-1, top.x) },
-    turn: { x: M.times(-1, scapula.slope) },
+    turn: { x: MEASURE.times(-1, scapula.slope) },
   };
   return {
     parts: [
@@ -147,7 +147,7 @@ export function declareQuadrupedLimb(
           type: "strut",
           radius: measureQuadruped(body.bones.upperLimb, withers),
           from: { ...blade, reach: { y: reach } },
-          to: { ...blade, reach: { y: M.times(0.5, reach) } },
+          to: { ...blade, reach: { y: MEASURE.times(0.5, reach) } },
         },
         ...(shares === undefined ? { density: 0 } : { share: 0 }),
       },

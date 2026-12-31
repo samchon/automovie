@@ -139,12 +139,22 @@ describe("planRoute", () => {
       assert.equal(ground.foot(0, 0.5, 0, 0)?.height, 0);
       assert.equal(ground.foot(2 + 1e-12, 0, 0, 0)?.height, 0);
       assert.equal(ground.foot(2 + 3e-12, 0, 0, 0), null);
+      reads = 0;
       const skew = prepareRouteGround([{ ...yard, geometry: {
         ...yard.geometry, boundary: [...boundary.slice(0, 2), { x: 1, z: 2 }, boundary[3]!],
       } }]);
+      assert.ok(reads > 0);
       reads = 0;
       assert.equal(skew.foot(1.75, 1, 0, 0), null);
-      assert.ok(reads > 0);
+      // The prepared edge from (2, -2) to (1, 2) bears weight along its whole length.
+      for (let i: number = 0; i < n; ++i) {
+        const z: number = i / n;
+        const edge: number = 1.5 - z / 4;
+        assert.equal(skew.foot(edge - 0.25, z, 0, 0)?.height, 0);
+        assert.equal(skew.foot(edge, z, 0, 0)?.height, 0);
+        assert.equal(skew.foot(edge + 0.25, z, 0, 0), null);
+      }
+      assert.equal(reads, 0);
     }
   });
 

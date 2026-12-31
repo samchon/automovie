@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPose,
   IAutoMovieResolvedRig,
@@ -90,15 +90,15 @@ export function settleJoint(
           (use.shares !== null && use.shares[0] !== 1)) return null;
         const coordinate: number = use.coordinates[0]!;
         const slot = slots.get(coordinate);
-        if (slot === undefined || !(props.costs[slot]! > 0)) return null;
+        if (slot === undefined || props.costs[slot]! <= 0) return null;
         slots.delete(coordinate);
         const { motion, by, unit } = rig.coordinates[coordinate]!;
         const value: number = start.values[coordinate]!;
         if (by !== null || motion === "swing-x" || motion === "swing-y" ||
           asked.least !== value || asked.most !== value || tied(rig, coordinate)) return null;
-        const room: Room.IRigRoom = Room.roomOf(rig, coordinate, start.values);
+        const room: AutoMovieGeometryRigRoomOperations.IRigRoom = AutoMovieGeometryRigRoomOperations.roomOf(rig, coordinate, start.values);
         const margin: number = AT_LIMIT * (room.most - room.least);
-        if (!(value - room.least > margin && room.most - value > margin)) return null;
+        if (value - room.least <= margin || room.most - value <= margin) return null;
         if (habits?.has(slot)) {
           const comfort = prepareComfort(coordinateFreedomOf(rig, coordinate), unit === "deg" ? 1 / DEGREE : 1);
           if (comfort && slopeAt(comfort.parts, value) !== 0) return null;
@@ -150,13 +150,13 @@ export function settleJoint(
         coordMotion === "swing-x" ||
         coordMotion === "swing-y" ||
         tied(rig, coord) ||
-        !(props.costs[i]! > 0) ||
+        (props.costs[i] ?? 0) <= 0 ||
         (!freshFrame && (baseStated === null || !baseStated(body, coord)))
       ) return null;
-      const coordRoom: Room.IRigRoom = Room.roomOf(rig, coord, start.values);
+      const coordRoom: AutoMovieGeometryRigRoomOperations.IRigRoom = AutoMovieGeometryRigRoomOperations.roomOf(rig, coord, start.values);
       const value: number = start.values[coord]!;
       const margin: number = AT_LIMIT * (coordRoom.most - coordRoom.least);
-      if (!(value - coordRoom.least > margin && coordRoom.most - value > margin)) return null;
+      if (value - coordRoom.least <= margin || coordRoom.most - value <= margin) return null;
       if (habitSet !== null && habitSet.has(i)) {
         const coordScale: number = coordUnit === "deg" ? DEGREE : 1;
         const comfort = prepareComfort(coordinateFreedomOf(rig, coord), 1 / coordScale);
@@ -187,8 +187,8 @@ export function settleJoint(
       if (findings.length || !rows.length) return null;
       for (const { asked, unit, value, tolerance, part: name, pair } of rows) {
         // A small residual can pass a check yet still change the optimum.
-        if ((unit !== "m" && unit !== "deg") || !(tolerance > 0) ||
-            !(asked.least <= value && value <= asked.most) ||
+        if ((unit !== "m" && unit !== "deg") || tolerance <= 0 ||
+            value < asked.least || value > asked.most ||
             asked.leastRate !== 0 || asked.mostRate !== 0) return null;
         answers.push({
           statement: number, pair, part: name,
@@ -206,7 +206,7 @@ export function settleJoint(
   const { motion, by } = rig.coordinates[coordinate]!;
   if (by !== null || motion === "swing-x" || motion === "swing-y" || tied(rig, coordinate))
     return null;
-  const room: Room.IRigRoom = Room.roomOf(rig, coordinate, start.values);
+  const room: AutoMovieGeometryRigRoomOperations.IRigRoom = AutoMovieGeometryRigRoomOperations.roomOf(rig, coordinate, start.values);
   let [low, high]: readonly [number, number] = [room.least, room.most];
   const statements: readonly number[] = [...part.statements].sort(
     (a, b) => (staging.statements[a]!.rank ?? 0) - (staging.statements[b]!.rank ?? 0) || a - b,

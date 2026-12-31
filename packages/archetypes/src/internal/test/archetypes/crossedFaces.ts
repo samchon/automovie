@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
 
 /**
@@ -23,9 +23,9 @@ export function crossedFaces(
   from: Partial<IAutoMovieVector3>,
   to: Partial<IAutoMovieVector3>,
 ) => number {
-  const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+  const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(declaration));
   const reader = requireArchetypeFixture(
-    compiler.model.prepare(publication, { tables: ["crossings"], sites: [] }),
+    archetypeFamilyCompiler.model.prepare(publication, { tables: ["crossings"], sites: [] }),
   );
   return (parts, from, to) =>
     requireArchetypeFixture(

@@ -1,9 +1,9 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
-import type { GroomingPropDrawDimension as Dimension } from "./GroomingPropDrawDimension";
+import type { GroomingPropDrawDimension } from "./GroomingPropDrawDimension";
 import { LIPSTICK_CUTS } from "./LIPSTICK_CUTS";
 
 /**
@@ -13,10 +13,10 @@ import { LIPSTICK_CUTS } from "./LIPSTICK_CUTS";
  * @param exposure From its foot to its highest point, metres.
  */
 export function bulletForm(
-  exposure: IAutoMovieModelDeclaration.IBind<number, Dimension>,
-): IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.ISweep, Dimension> {
+  exposure: IAutoMovieModelDeclaration.IBind<number, GroomingPropDrawDimension>,
+): IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.ISweep, GroomingPropDrawDimension> {
   const radius = { dimension: "waxRadius" } as const;
-  const round = (along: IAutoMovieModelDeclaration.IQuantity<Dimension>) => ({
+  const round = (along: IAutoMovieModelDeclaration.IQuantity<GroomingPropDrawDimension>) => ({
     type: "superellipse" as const,
     right: along,
     left: along,
@@ -24,12 +24,12 @@ export function bulletForm(
     down: radius,
     exponents: { upperRight: 2, upperLeft: 2, lowerLeft: 2, lowerRight: 2 },
   });
-  return Sketch.sweep<Dimension>({
+  return AutoMovieArchetypeSketch.sweep<GroomingPropDrawDimension>({
     correspondence: "parameter",
     spine: {
       points: [
         { x: 0, y: 0, z: 0 },
-        { x: 0, y: difference<Dimension>(exposure, { dimension: "endFall" }), z: 0 },
+        { x: 0, y: difference<GroomingPropDrawDimension>(exposure, { dimension: "endFall" }), z: 0 },
       ],
       normal: { x: 0, y: 0, z: 1 },
     },

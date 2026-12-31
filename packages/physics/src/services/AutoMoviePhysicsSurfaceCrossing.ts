@@ -129,6 +129,22 @@ export namespace AutoMoviePhysicsSurfaceCrossing {
     readonly allowances?: readonly IAllowance[];
 
     /**
+     * Tells which of the near pairs are asked for at this moment, for a caller that knows it only of
+     * a pair, such as whether the present movement parts it. It is called once for each pair whose
+     * boxes meet, in the order of the pairs, when all parts stand in their places and before a pair
+     * is judged. It must not read the session. Absent, all pairs are asked for.
+     *
+     * A pair that is passed over costs no test and is told neither as a finding nor as left. What is
+     * known of it stays until one of its parts moves.
+     *
+     * @reference [Bullet](https://github.com/bulletphysics/bullet3): the filter that is asked for a
+     *   pair of boxes before the pair is kept
+     * @returns Metres that the pair always admits at this moment, at least 0, or `null` to pass it
+     *   over. Of this and the `gives` of the session the greatest counts.
+     */
+    readonly ask?: (pair: INearPair) => number | null;
+
+    /**
      * Greatest number of tests: a pair of near triangles, a search for the nearest triangle or
      * for the inside each count as one. The pairs it does not reach are told, and the next reading
      * goes on behind the last one, also when nothing moves. A pair that costs more than the whole
@@ -137,6 +153,24 @@ export namespace AutoMoviePhysicsSurfaceCrossing {
      * @minimum 0
      */
     readonly budget: number;
+  }
+
+  /** A pair whose boxes meet at the present moment. */
+  export interface INearPair {
+    /** The part of the lower number. */
+    readonly a: number;
+
+    /** The other part. */
+    readonly b: number;
+
+    /**
+     * The surface of `a` at its place, for other queries of the pair. It shares the vertices that the
+     * session has carried there, and it follows the part, so it is valid until the next reading.
+     */
+    readonly surfaceA: ISurface;
+
+    /** The same for `b`. */
+    readonly surfaceB: ISurface;
   }
 
   /** A part that has become another surface, also one without a triangle. */
@@ -172,7 +206,7 @@ export namespace AutoMoviePhysicsSurfaceCrossing {
      */
     readonly findings: readonly IFinding[];
 
-    /** The pairs that are not decided. No other pair lies deeper than is told. */
+    /** The pairs that are not decided. No other pair that is asked for lies deeper than is told. */
     readonly left: readonly ILeft[];
 
     /** How much was looked at. */
@@ -225,7 +259,9 @@ export namespace AutoMoviePhysicsSurfaceCrossing {
 
     /**
      * - `budget`: the tests were used up.
-     * - `error`: the depth lies so near to the limit that the error of the vertices decides.
+     * - `error`: the error of the vertices or the rounding of the numbers decides, because the depth
+     *   lies near to the limit or because another side of a cut could count, or the places of the
+     *   vertices overflow.
      */
     readonly reason: "budget" | "error";
   }
@@ -245,7 +281,7 @@ export namespace AutoMoviePhysicsSurfaceCrossing {
   /** The surfaces at hand. */
   export interface ISession {
     /**
-     * Judge all pairs at one moment.
+     * Judge the pairs at one moment.
      */
     readonly read: (reading: IReading) => IRead;
   }
@@ -256,8 +292,14 @@ export namespace AutoMoviePhysicsSurfaceCrossing {
    * Inside a closed surface the depth of a place is its distance from that surface. A pair lies
    * as deep as the deepest place of an edge of one inside the other. A surface that is not
    * closed has no inside. Where it crosses another one, the line of the cut divides them, and
-   * the depth is how far the smaller side of the cut goes beyond. A body within another one is
-   * found as well, although no triangle crosses.
+   * the depth is how far the smaller side of the cut goes beyond. A cut that ends within a surface
+   * has no sides, and each edge on it lies as deep as the least way that frees it: past its nearer
+   * end or past the rim of the other surface. A body within another one is found as well,
+   * although no triangle crosses.
+   *
+   * What a face holds between its edges is not measured. Two bodies of which no edge goes into the
+   * other one have a depth of 0, also where they fill the same room: equal bodies in one place, or
+   * a body whose edges all lie on the surface around it.
    *
    * A pair is a finding when it lies deeper than is admitted and the tolerance together. The
    * tolerance is the only number of its kind here: nothing depends on the size of the
@@ -390,8 +432,12 @@ export namespace AutoMoviePhysicsSurfaceCrossing {
   /** A pair of which no depth is told. */
   export interface IUndisputed {
     /**
-     * - `clear`: no place lies deeper than the tolerance.
-     * - `open`: the depth lies so near to the limit that the error of the vertices decides.
+     * - `clear`: no place that counts for the depth of a pair, as `prepare` tells it, lies deeper than
+     *   the tolerance. It does not prove that two bodies share no room, which
+     *   `AutoMoviePhysicsSharedRoom` tells.
+     * - `open`: the error of the vertices or the rounding of the numbers decides, because the depth
+     *   lies near to the limit or because another side of a cut could count, or the places of the
+     *   vertices overflow.
      * - `budget`: the tests were used up.
      */
     readonly type: "clear" | "open" | "budget";

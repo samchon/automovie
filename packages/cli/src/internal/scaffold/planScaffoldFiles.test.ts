@@ -63,6 +63,22 @@ test("expands a placeholder to the tracked page or folder it names", () => {
   );
 });
 
+test("expands only a final skill name under nonempty folders", () => {
+  const { instructions } = planScaffoldFiles(
+    [
+      "instructions/.agents/skills/a/b/$page.md",
+      "instructions/.agents/skills/a//b/$page.md",
+      "instructions/.agents/skills/a/$b/page.md",
+    ],
+    ["a/b/page.md"],
+  );
+  assert.deepEqual(instructions, [
+    { source: "scaffold/instructions/.agents/skills/a/$b/page.md", target: ".agents/skills/a/$b/page.md" },
+    { source: "scaffold/instructions/.agents/skills/a//b/$page.md", target: ".agents/skills/a//b/$page.md" },
+    { source: "generated/skills/a/b/page.md", target: ".agents/skills/a/b/page.md" },
+  ]);
+});
+
 test("refuses a placeholder that names no skill and a file outside every layer", () => {
   assert.throws(
     () => planScaffoldFiles(["instructions/.agents/skills/$gone.md"], ["gone"]),

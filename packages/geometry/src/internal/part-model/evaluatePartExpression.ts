@@ -29,15 +29,16 @@ export function evaluatePartExpression(
     },
     undefined,
     measures ?? new Map(),
+    expectedUnit,
   );
   if (
     expectedUnit !== undefined &&
     measure.unit !== undefined &&
-    measure.unit !== "" &&
     measure.unit !== expectedUnit
   )
     throw new RangeError(
       `Expected unit ${expectedUnit}, received ${measure.unit}.`,
     );
+  // Only a literal has no unit. A measured ratio must stay dimensionless.
   return measure.value;
 }

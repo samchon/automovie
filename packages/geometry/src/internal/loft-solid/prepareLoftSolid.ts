@@ -1,12 +1,15 @@
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import type { ILoftGrid } from "./ILoftGrid";
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidSketch } from "./ILoftSolidSketch";
 import { arrangeLoftGrid } from "./arrangeLoftGrid";
+import { boundLoftFacets } from "./boundLoftFacets";
+import { divideLiftedLoftCells } from "./divideLiftedLoftCells";
 import { divideLoftIntervals } from "./divideLoftIntervals";
 import { prepareLoftCurves } from "./prepareLoftCurves";
-import { prepareLoftNodeSlabs } from "./prepareLoftNodeSlabs";
+import { prepareLoftSearch } from "./prepareLoftSearch";
 import { prepareLoftTriangleCoeffs } from "./prepareLoftTriangleCoeffs";
-import { sumTriangleDipoles } from "./sumTriangleDipoles";
+import { refineLoftParts } from "./refineLoftParts";
+import { sampleLoftGrid } from "./sampleLoftGrid";
 
 /**
  * Loft closed sketches into a closed solid.
@@ -17,184 +20,65 @@ import { sumTriangleDipoles } from "./sumTriangleDipoles";
  * opposite side, half the length of the sketch round, so the end is round.
  * Without ends the sketches close into a ring. The sketches of a ring may share
  * points, about which it then turns.
+ *
+ * The samples aim at a small share of the detail by an estimate. Two proved limits stand behind
+ * it. No triangle strays from the curves by more than half a detail, and no reading rises over
+ * its triangle by more than half a detail. Moving every place of the triangles straight to its place on
+ * the curves changes the distance of a point by no more than the farthest move, even where
+ * the point changes sides. So a signed reading misses the loft by one detail at most, but for rounding.
+ *
+ * @param lightweight Asks for the samples and the root box alone, without the
+ *   triangles and the index that distance queries need. A function sees them
+ *   first. It answers true to take them as they are, "faces" to add the
+ *   triangles in grid order with their projection terms, and false to have the
+ *   whole index built from the same samples.
+ * @param curves Curves of the sketch, for a caller that reads them as well.
  */
 export function prepareLoftSolid(
   sketch: ILoftSolidSketch,
-  lightweight: boolean | ((grid: ILoftSolid) => boolean) = false,
+  lightweight: boolean | ((grid: ILoftSolid) => boolean | "faces") = false,
   retainSections: boolean = false,
+  curves: ReturnType<typeof prepareLoftCurves> = prepareLoftCurves(sketch),
 ): ILoftSolid {
-  const { rows, corners = [] } = sketch;
+  const { rows } = sketch;
   const n: number = rows.length;
-  const m: number = rows[0]!.length;
-  const { tips, spill, sequence, point, gap, stations, phases, lines, owned, round, outline } = prepareLoftCurves(
-    sketch,
+  const { tips, spill, sequence, point, stations, phases, lines, owned, prepareRow } = curves;
+  const limit: number = sketch.detail / 2;
+  let parts: ReturnType<typeof refineLoftParts> = refineLoftParts(
+    divideLoftIntervals({
+      detail: sketch.detail,
+      rows,
+      sequence,
+      point,
+      stations,
+      along: (j) => lines[owned[j]!]!.cubic,
+      round: rows.map((_, r) => prepareRow(r)),
+      rowOffset: tips ? spill + 1 : 0,
+    }),
+    boundLoftFacets(sketch, curves),
+    tips ? spill : 0,
+    limit,
   );
-  const parts: ReturnType<typeof divideLoftIntervals> = divideLoftIntervals({
-    detail: sketch.detail,
-    rows,
-    sequence,
-    point,
-    stations,
-    along: (j) => lines[owned[j]!]!.cubic,
-    round,
-    rowOffset: tips ? spill + 1 : 0,
-  });
-  const spread = (
-    from: number, to: number, counts: readonly number[], breaks: readonly number[] = [],
-  ): [number, number][] => {
-    const out: [number, number][] = [];
-    for (let i = from; i < to; ++i) {
-      for (let k = 0; k < counts[i]!; ++k) out.push([i, k / counts[i]!]);
-      // Both sides of a corner or a turn have their own normal there.
-      if (breaks.includes((i + 1) % to)) out.push([i, 1]);
-    }
-    return out;
-  };
-  const bent: readonly number[] = lines.flatMap(({ turns }) => turns);
-  const us: [number, number][] = tips
-    ? spread(spill, spill + n + 1, parts.stations, bent).slice(1)
-    : spread(0, n, parts.stations, bent);
-  const vs: [number, number][] = spread(0, m, parts.phases, corners);
-
+  let samples: ILoftGrid = sampleLoftGrid(sketch, curves, parts);
+  const measured = lightweight === true ? undefined : { rise: 0 };
+  for (
+    let more: ReturnType<typeof divideLiftedLoftCells> = divideLiftedLoftCells(samples, parts, limit, measured);
+    more !== null;
+    more = divideLiftedLoftCells(samples, parts, limit, measured)
+  ) {
+    parts = more;
+    samples = sampleLoftGrid(sketch, curves, parts);
+  }
+  const { vs, positions, normals, charts, strips, columns, at } = samples;
   const wide: number = vs.length;
-  const uCount: number = us.length;
-  const seqLen: number = sequence.length;
-  const outlines = sequence.map((_, e) => outline(e, vs, true));
-  const first: number = tips ? 1 : 0;
-  const count: number = uCount * wide + 2 * first;
-  const positions: Float64Array = new Float64Array(3 * count);
-  const normals: Float64Array = new Float64Array(3 * count);
-  const charts: Float64Array = new Float64Array(2 * count);
-  if (tips) {
-    positions.set(tips[0], 0);
-    positions.set(tips[1], 3 * (count - 1));
-    charts.set([-1, 0], 0);
-    charts.set([n, 0], 2 * (count - 1));
-  }
-  const stationValues: Float64Array = new Float64Array(uCount);
-  for (let r: number = 0; r < uCount; ++r) {
-    stationValues[r] = sequence[us[r]![0]]!.row + us[r]![1];
-  }
-  // Evaluate each column directly with its <= 2 owning line groups in O(seqLen + uCount)
-  // instead of summing all L line groups across every knot per station.
-  const colPos: Float64Array = new Float64Array(3 * seqLen);
-  const colSlo: Float64Array = new Float64Array(3 * seqLen);
-  const posA: Float64Array = new Float64Array(3 * uCount);
-  const puA: Float64Array = new Float64Array(3 * uCount);
-  const pvA: Float64Array = new Float64Array(3 * uCount);
-  const posB: Float64Array | null = lines.length > 1 ? new Float64Array(3 * uCount) : null;
-  const puB: Float64Array | null = lines.length > 1 ? new Float64Array(3 * uCount) : null;
-  const pvB: Float64Array | null = lines.length > 1 ? new Float64Array(3 * uCount) : null;
-  const phaseTotal: number = phases[m]!;
-
-  for (let c: number = 0; c < wide; ++c) {
-    const colBase: number = 3 * c;
-    for (let e: number = 0; e < seqLen; ++e) {
-      const { places: ep, slopes: es } = outlines[e]!;
-      const dst: number = 3 * e;
-      colPos[dst] = ep[colBase]!;
-      colPos[dst + 1] = ep[colBase + 1]!;
-      colPos[dst + 2] = ep[colBase + 2]!;
-      colSlo[dst] = es[colBase]!;
-      colSlo[dst + 1] = es[colBase + 1]!;
-      colSlo[dst + 2] = es[colBase + 2]!;
-    }
-    const [j, share]: [number, number] = vs[c]!;
-    const turnVal: number = (phases[j]! + share * (phases[j + 1]! - phases[j]!)) / phaseTotal;
-    const g0: number = owned[j]!;
-    const g1: number = owned[(j + 1) % m]!;
-    const c0 = lines[g0]!.cubic;
-    const solvedPos0 = c0.solve!(colPos, 3);
-    c0.evaluate!(colPos, solvedPos0.starts, solvedPos0.ends, 3, us, posA, puA);
-    const solvedSlo0 = c0.solve!(colSlo, 3);
-    c0.evaluate!(colSlo, solvedSlo0.starts, solvedSlo0.ends, 3, us, pvA);
-
-    if (g0 === g1) {
-      for (let r: number = 0; r < uCount; ++r) {
-        const id: number = first + r * wide + c;
-        const o: number = 3 * r;
-        const dst: number = 3 * id;
-        positions[dst] = posA[o]!;
-        positions[dst + 1] = posA[o + 1]!;
-        positions[dst + 2] = posA[o + 2]!;
-        charts[2 * id] = stationValues[r]!;
-        charts[2 * id + 1] = turnVal;
-        const nx: number = pvA[o + 1]! * puA[o + 2]! - pvA[o + 2]! * puA[o + 1]!;
-        const ny: number = pvA[o + 2]! * puA[o]! - pvA[o]! * puA[o + 2]!;
-        const nz: number = pvA[o]! * puA[o + 1]! - pvA[o + 1]! * puA[o]!;
-        const size: number = hypotBinary64(nx, ny, nz) || 1;
-        normals[dst] = nx / size;
-        normals[dst + 1] = ny / size;
-        normals[dst + 2] = nz / size;
-      }
-    } else {
-      const c1 = lines[g1]!.cubic;
-      const solvedPos1 = c1.solve!(colPos, 3);
-      c1.evaluate!(colPos, solvedPos1.starts, solvedPos1.ends, 3, us, posB!, puB!);
-      const solvedSlo1 = c1.solve!(colSlo, 3);
-      c1.evaluate!(colSlo, solvedSlo1.starts, solvedSlo1.ends, 3, us, pvB!);
-      const passed: number = share * share * (3 - 2 * share);
-      const rate: number = (6 * share * (1 - share)) / (phases[j + 1]! - phases[j]!);
-      for (let r: number = 0; r < uCount; ++r) {
-        const id: number = first + r * wide + c;
-        const o: number = 3 * r;
-        const dst: number = 3 * id;
-        const l0: number = posB![o]! - posA[o]!;
-        const l1: number = posB![o + 1]! - posA[o + 1]!;
-        const l2: number = posB![o + 2]! - posA[o + 2]!;
-        positions[dst] = posA[o]! + passed * l0;
-        positions[dst + 1] = posA[o + 1]! + passed * l1;
-        positions[dst + 2] = posA[o + 2]! + passed * l2;
-        const ux: number = puA[o]! + passed * (puB![o]! - puA[o]!);
-        const uy: number = puA[o + 1]! + passed * (puB![o + 1]! - puA[o + 1]!);
-        const uz: number = puA[o + 2]! + passed * (puB![o + 2]! - puA[o + 2]!);
-        const vx: number = pvA[o]! + passed * (pvB![o]! - pvA[o]!) + rate * l0;
-        const vy: number = pvA[o + 1]! + passed * (pvB![o + 1]! - pvA[o + 1]!) + rate * l1;
-        const vz: number = pvA[o + 2]! + passed * (pvB![o + 2]! - pvA[o + 2]!) + rate * l2;
-        charts[2 * id] = stationValues[r]!;
-        charts[2 * id + 1] = turnVal;
-        const nx: number = vy * uz - vz * uy;
-        const ny: number = vz * ux - vx * uz;
-        const nz: number = vx * uy - vy * ux;
-        const size: number = hypotBinary64(nx, ny, nz) || 1;
-        normals[dst] = nx / size;
-        normals[dst + 1] = ny / size;
-        normals[dst + 2] = nz / size;
-      }
-    }
-  }
-
-  // Where all sketches of a ring share a point, the surface has no direction
-  // along the ring. Its normal there is the mean of those round it.
-  if (!tips) {
-    const shared: boolean[] = vs.map(([j, share]) => {
-      const meets = (k: number): boolean =>
-        rows.every((row) => gap(row[k % m]!, rows[0]![k % m]!) === 0);
-      return (share === 1 || meets(j)) && (share === 0 || meets(j + 1));
-    });
-    shared.forEach((pole, c) => {
-      if (!pole) return;
-      const corner: number = (vs[c]![0] + vs[c]![1]) % m;
-      const sum: number[] = [0, 0, 0];
-      for (const side of [-1, 1]) {
-        const beside: number = (c + side + wide) % wide;
-        // The other side of a corner has its own normal.
-        if (corners.includes(corner) && (side === 1) === (vs[c]![1] === 1))
-          continue;
-        if (!shared[beside]) for (let r = 0; r < us.length; ++r)
-          for (let a = 0; a < 3; ++a)
-            sum[a]! += normals[3 * (r * wide + beside) + a]!;
-      }
-      const size: number = hypotBinary64(sum[0]!, sum[1]!, sum[2]!) || 1;
-      for (let r = 0; r < us.length; ++r) {
-        normals.set(sum.map((x) => x / size), 3 * (r * wide + c));
-        positions.copyWithin(3 * (r * wide + c), 3 * c, 3 * c + 3);
-      }
-    });
-  }
 
   const triangles: number[] = [];
   let volume: number = 0;
+  // Only the sign of the volume is read. Measured from the first vertex, its
+  // rounding does not grow with the distance of the part from the origin.
+  const ox: number = positions[0]!;
+  const oy: number = positions[1]!;
+  const oz: number = positions[2]!;
   // Both mesh paths accumulate one term per surviving triangle in grid order.
   const span = (i0: number, i1: number, i2: number): void => {
     const a: number = 3 * i0;
@@ -216,48 +100,24 @@ export function prepareLoftSolid(
     ) {
       return;
     }
-    if (starts) triangles.push(i0, i1, i2);
-    if (buildingIndex) return;
+    if (listing) triangles.push(i0, i1, i2);
+    if (volumeKnown) return;
+    const px: number = bx - ox;
+    const py: number = by - oy;
+    const pz: number = bz - oz;
+    const qx: number = cx - ox;
+    const qy: number = cy - oy;
+    const qz: number = cz - oz;
     volume +=
-      ax * (by * cz - bz * cy) -
-      ay * (bx * cz - bz * cx) +
-      az * (bx * cy - by * cx);
+      (ax - ox) * (py * qz - pz * qy) -
+      (ay - oy) * (px * qz - pz * qx) +
+      (az - oz) * (px * qy - py * qx);
   };
-  /** Vertex on a line of the grid. A tip is a line of one point before the first or behind the last. */
-  const at = (r: number, c: number): number => {
-    if (tips && r < 0) return 0;
-    if (tips && r === us.length) return count - 1;
-    return first + (r % us.length) * wide + c % wide;
-  };
-  if (tips) for (
-    const [tip, ring] of
-    [[0, 0], [count - 1, us.length - 1]] as const
-  ) {
-    const sum: number[] = [0, 0, 0];
-    for (let c = 0; c < wide; ++c)
-      for (let a = 0; a < 3; ++a)
-      sum[a]! += normals[3 * at(ring, c) +
-      a]!;
-    const size: number = hypotBinary64(sum[0]!, sum[1]!, sum[2]!) || 1;
-    normals.set(
-      sum.map((x) => x / size),
-      3 * tip,
-    );
-  }
-  // Lines and columns before a gap of the grid. Nothing lies between the two sides of a corner or a turn.
-  const strips: number[] = tips ? [-1] : [];
-  for (let r = 0; r < us.length; ++r)
-    if (
-    us[r]![1] !== 1 ||
-    tips && r === us.length - 1
-  )
-    strips.push(r);
-  const columns: number[] = [];
-  for (let c = 0; c < wide; ++c) if (vs[c]![1] !== 1) columns.push(c);
   let starts: Int32Array | undefined = lightweight
     ? undefined
     : new Int32Array(strips.length * columns.length + 1);
-  let buildingIndex: boolean = false;
+  let listing: boolean = !lightweight;
+  let volumeKnown: boolean = false;
   const visitCells = (): void => {
     let quads: number = 0;
     for (let ci: number = 0; ci < columns.length; ++ci) {
@@ -272,6 +132,14 @@ export function prepareLoftSolid(
         span(v00, v11, v10);
         if (starts) starts[++quads] = triangles.length / 3;
       }
+    }
+  };
+  /** Turn the listed triangles outwards. */
+  const windOutwards = (): void => {
+    if (volume < 0) for (let k = 0; k < triangles.length; k += 3) {
+      const tmp: number = triangles[k + 1]!;
+      triangles[k + 1] = triangles[k + 2]!;
+      triangles[k + 2] = tmp;
     }
   };
   visitCells();
@@ -311,47 +179,22 @@ export function prepareLoftSolid(
       bounds: Float64Array.of(minX, minY, minZ, maxX, maxY, maxZ),
       dipoles: new Float64Array(0),
     };
-    if (typeof lightweight !== "function" || lightweight(grid)) return grid;
-    // Rejected direct grid. Index its existing cubic samples, preserving
-    // the signed volume and the already oriented corner normals.
+    const answer: boolean | "faces" = typeof lightweight !== "function" || lightweight(grid);
+    if (answer === true) return grid;
+    // List the triangles of the same cubic samples, keeping the signed
+    // volume and the already oriented corner normals.
+    listing = true;
+    volumeKnown = true;
+    if (answer === "faces") {
+      visitCells();
+      windOutwards();
+      const faces: Int32Array = Int32Array.from(triangles);
+      return { ...grid, triangles: faces, triangleCoeffs: prepareLoftTriangleCoeffs(positions, faces) };
+    }
     starts = new Int32Array(strips.length * columns.length + 1);
-    buildingIndex = true;
     visitCells();
   }
-  if (volume < 0) {
-    for (let k = 0; k < triangles.length; k += 3) {
-      const tmp: number = triangles[k + 1]!;
-      triangles[k + 1] = triangles[k + 2]!;
-      triangles[k + 2] = tmp;
-    }
-  }
-  // The curved surface stands off a triangle by half the sum, over its edges, of
-  // the products of two corner shares with the turn of the normal along that
-  // edge. The products of three shares sum to a third at most.
-  let rise: number = 0;
-  for (let k = 0; k < triangles.length; k += 3)
-    for (let i = 0; i < 3; ++i) {
-      const a: number = 3 * triangles[k + i]!;
-      const b: number = 3 * triangles[k + (i + 1) % 3]!;
-      const turn: number =
-        (normals[a]! - normals[b]!) * (positions[a]! - positions[b]!) +
-        (normals[a +
-          1]! -
-          normals[b +
-          1]!) * (positions[a +
-          1]! -
-          positions[b +
-          1]!) +
-        (normals[a +
-          2]! -
-          normals[b +
-          2]!) * (positions[a +
-          2]! -
-          positions[b +
-          2]!);
-      const absTurn: number = (turn < 0 ? -turn : turn) / 6;
-      if (absTurn > rise) rise = absTurn;
-    }
+  windOutwards();
   const sections: Int32Array | undefined = retainSections
     ? new Int32Array(4 * (triangles.length / 3)).fill(-1) : undefined;
   const hierarchy: ReturnType<typeof arrangeLoftGrid> = arrangeLoftGrid({
@@ -372,22 +215,7 @@ export function prepareLoftSolid(
       },
     }),
   });
-  const nodeAreas: Float64Array = new Float64Array(hierarchy.nodes.length / 2);
-  const dipoles: Float64Array = sumTriangleDipoles(
-    positions,
-    hierarchy.triangles,
-    hierarchy.nodes,
-    nodeAreas,
-  );
-  const nodeSlabs: Float64Array | undefined = prepareLoftNodeSlabs(
-    positions,
-    hierarchy.triangles,
-    hierarchy.nodes,
-    hierarchy.bounds,
-    dipoles,
-    nodeAreas,
-  );
-  return {
+  return prepareLoftSearch({
     detail: sketch.detail,
     reversed: volume < 0,
     positions,
@@ -396,11 +224,8 @@ export function prepareLoftSolid(
     phases,
     ...(sketch.places && { places: sketch.places }),
     period: tips ? 0 : n,
-    rise,
+    rise: measured!.rise,
     ...hierarchy,
     ...(sections && { sections }),
-    dipoles,
-    triangleCoeffs: prepareLoftTriangleCoeffs(positions, hierarchy.triangles),
-    ...(nodeSlabs !== undefined ? { nodeSlabs } : {}),
-  };
+  });
 }

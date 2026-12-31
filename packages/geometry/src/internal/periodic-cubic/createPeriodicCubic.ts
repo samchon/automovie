@@ -1,4 +1,5 @@
 import type { IAutoMoviePeriodicCubic } from "../../geometry/construction/IAutoMoviePeriodicCubic";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import type { IOutwardInterval } from "../outward-interval/IOutwardInterval";
 import { encloseOutwardInterval } from "../outward-interval/encloseOutwardInterval";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
@@ -13,6 +14,8 @@ import { periodicCubicCell } from "./periodicCubicCell";
  * `z² + 4 z + 1` that is `-(1 - z S⁻¹)(1 - z S) / z` for the step `S` to the next
  * knot, so one run forward and one run back solve them.
  *
+ * Throws for samples so large that the solve or a reading could leave binary64.
+ *
  * @reference [Unser 1999, Splines: a perfect fit for signal and image processing](https://doi.org/10.1109/79.799930): the two recursions of the cubic spline's inverse filter.
  */
 export function createPeriodicCubic(
@@ -21,19 +24,28 @@ export function createPeriodicCubic(
   const values: number[] = Array.from(samples);
   const m: number = values.length;
   const h: number = (2 * Math.PI) / m;
-  /** Read value `j`, wrapped periodically. */
-  function y(j: number): number {
-    return values[positiveModulo(j, m)]!;
+  const extent: number = values.reduce(
+    (most: number, value: number): number => Math.max(most, Math.abs(value)),
+    0,
+  );
+  // Bounds every term below: the right side is at most 24 extent / h^2, its
+  // runs 33, and a reading's terms 24 extent / h or 25 extent. Detects overflow
+  // of the solve's own arithmetic, not an invalid input.
+  if (overflowsBinary64((160 * extent * Math.max(1, h)) / (h * h)))
+    throw new Error("Periodic cubic must stay within binary64");
+  /** Read the value after knot `j`, wrapped periodically. */
+  function following(j: number): number {
+    return values[j + 1 < m ? j + 1 : 0]!;
   }
   const right: number[] = values.map(
-    (_: number, j: number): number =>
-      (6 * (y(j + 1) - 2 * y(j) + y(j - 1))) / (h * h),
+    (value: number, j: number): number =>
+      (6 * (following(j) - 2 * value + values[j > 0 ? j - 1 : m - 1]!)) / (h * h),
   );
   const M: number[] = runRoundCycle(runRoundCycle(right, 1), -1).map(
     (value: number): number => -ROOT * value,
   );
   const slopes: number[] = M.map((a: number, j: number): number =>
-    (y(j + 1) - values[j]!) / h - (h * (2 * a + M[(j + 1) % m]!)) / 6,
+    (following(j) - values[j]!) / h - (h * (2 * a + M[(j + 1) % m]!)) / 6,
   );
   const divisor: number = 6 * h;
   let enclosure: readonly [number, number] | undefined;

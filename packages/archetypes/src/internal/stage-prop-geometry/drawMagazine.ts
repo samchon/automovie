@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDrawing,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -104,7 +104,7 @@ export function drawMagazine(
   };
   const body: Drawing = {
     part: "body",
-    form: Sketch.sweep<Dimension>({
+    form: AutoMovieArchetypeSketch.sweep<Dimension>({
       correspondence: "parameter",
       spine: {
         points: [

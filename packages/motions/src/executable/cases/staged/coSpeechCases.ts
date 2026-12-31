@@ -11,7 +11,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import type { fingerBends } from "./fingerBends";
 import { handAt } from "./handAt";
@@ -47,7 +47,7 @@ function pointing(): readonly IStagedCase[] {
         id: "gesture", location: here(), from: BEGIN, body: "a", side, toward: worldAt({ x: 2 * outOf(side), y: 1.4, z: 2 }),
         arrives: 0.5, lasts: 0.5, back: 0.5, within: { aim: 3 }, ...(by === "palm" ? { with: by, palmUp: { shift: AXES.up, within: 45 } } : { with: by }), stood: STAGE_START,
       }),
-      seen.past(`${side}Palm`, onPart("a"), AXES.up, "gesture/stroke0", { least: limbs.arm(0.345) }),
+      bodySeen.past(`${side}Palm`, onPart("a"), AXES.up, "gesture/stroke0", { least: limbs.arm(0.345) }),
     ]))),
     // Oneself is the breastbone or the heart.
     signCase("co-speech-deictic-self", "pointAtSelf", { side: "left" }), signCase("co-speech-deictic-self-heart", "handOnHeart"),
@@ -73,7 +73,7 @@ function shapes(): readonly IStagedCase[] {
     sized("iconic-small-ball", { metres: 0.12, fingers: "rounded" }), sized("iconic-span", { metres: 0.4 }), sized("iconic-sphere", { metres: 0.4, fingers: "cupped" }),
     handCase("co-speech-iconic-height", { strokes: [{ ...STANDS, hands: { right: { fingers: FINGERS.flat, at: { from: "world", out: limbs.leg(0.247), up: limbs.leg(1.183), ahead: limbs.leg(0.28), fingers: AXES.ahead, palm: AXES.down } } } }] }),
     signCase("co-speech-iconic-tiny", "tiny", {
-      also: [seen.apart("rightIndexTip", "rightThumbTip", "gesture/shown", { least: limbs.arm(0.007), most: limbs.arm(0.094) })],
+      also: [bodySeen.apart("rightIndexTip", "rightThumbTip", "gesture/shown", { least: limbs.arm(0.007), most: limbs.arm(0.094) })],
     }),
     // The fingertip draws a corner in the air.
     handCase("co-speech-iconic-path", {

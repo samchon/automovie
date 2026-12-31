@@ -43,8 +43,8 @@ Composite missing required text or graphics from the clean render.
 - For surface graphics, use the `graphics` pass with the `record.json` alpha convention, frame for frame through transitions.
 - For raised lettering, use the beauty pass and node mask.
 
-For commissioned 3D elements over generated takes, render with `--background transparent` and match files via the [render report](../../production/media-records.md#render-reports). For guides, add `--passes` and use alpha to identify drawn regions.
+For commissioned 3D elements over generated takes, render with `--background transparent` or `--delivery layer` and match files via the [render report](../../production/media-records.md#render-reports). For guides, add `--passes` and use alpha to identify drawn regions.
 
-## Preserve originals and disclosures
+## Provenance and disclosure
 
 Preserve signed originals and required markers through handoff. Record disclosures in the [delivery profile](../../production/project-context.md#the-delivery-profile). Ask the user if the release destination is open.

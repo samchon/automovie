@@ -3,7 +3,7 @@ import type {
   IAutoMovieGarmentOverlay,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHoodie as Hoodie } from "../../models/garment/AutoMovieArchetypeHoodie";
+import type { AutoMovieArchetypeHoodie } from "../../models/garment/AutoMovieArchetypeHoodie";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 
@@ -17,8 +17,8 @@ const SIDES = ["left", "right"] as const;
  * closed front. On a zipper it ends beside both facings, half on each side.
  */
 export function hoodiePocket(
-  params: Hoodie.IParams,
-  pocket: Hoodie.IPocket,
+  params: AutoMovieArchetypeHoodie.IParams,
+  pocket: AutoMovieArchetypeHoodie.IPocket,
 ): IGarmentPart {
   const { placket } = params;
   const { seam, hem } = params.allowance;

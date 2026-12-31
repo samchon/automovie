@@ -18,16 +18,15 @@ Report incomplete requests separately. Never add cumulative checkpoints or sum d
 
 ## Walking slip
 
-Read both the left and right limits at every sampled time. Measure the greatest horizontal separation between any two observations of the same material corner during its contact. Keep toe pivots separate from flat sole contacts.
+Read both left and right limits at every sampled time. Measure the greatest horizontal separation between any two observations of the same material corner during contact, keeping toe pivots separate from flat sole contacts.
 
-Group consecutive observations into balanced spans. Skip a pair of spans only when a conservative bound, including rounding error, puts every separation below the greatest one already found or all separations are zero. Compare the original samples directly for ties and uncertain bounds, including subnormal scales. Require the same maximum as an exhaustive comparison.
+Group consecutive observations into balanced spans. Skip a pair only when a conservative bound, including rounding error, puts every separation below the current maximum or all separations are zero. Compare original samples directly for ties, subnormal scales and uncertain bounds, requiring the exact maximum of an exhaustive comparison.
 
 ## Compare results
 
 Before reading timings, compare every field in each record with the requested workload and the corresponding record from the other revision.
 
 - Require exactly the requested cases and repetitions in order.
-- Reject a record missing any required field or any field present in the other record.
-- Reject mismatches in the stage, store state, inputs, request sequence or workload settings.
+- Reject any missing, extra or mismatched workload or configuration field between records.
 - Compare findings in order, including repeats.
 - If output digests differ, check the decoded values against the required accuracy.

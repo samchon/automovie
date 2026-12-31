@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieModelReader,
@@ -96,7 +96,7 @@ export function humanSegments(
         "human.segments", "unsupported", ["segmentMasses"],
         "a complete mass distribution", `Missing carrier share for ${bone}.`,
       )] };
-    const inertia: IAutoMovieVector3 = V.scale(
+    const inertia: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
       properties.inertia,
       mass / properties.mass,
     );
@@ -106,8 +106,8 @@ export function humanSegments(
       inertia.y <= 0 ||
       inertia.z <= 0 ||
       inertia.x + inertia.y < inertia.z ||
-      V.length(inertia) === Infinity ||
-      V.length(properties.centerOfMass) === Infinity
+      AutoMovieGeometryVector3.length(inertia) === Infinity ||
+      AutoMovieGeometryVector3.length(properties.centerOfMass) === Infinity
     )
       return { success: false, value: null, errors: [humanFinding(
         "human.segments", "range", ["segmentMasses"], "finite mass properties",

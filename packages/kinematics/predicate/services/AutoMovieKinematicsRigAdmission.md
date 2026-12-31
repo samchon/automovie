@@ -8,13 +8,15 @@ Validates, minimally mends, indexes, digests, and optionally follower-prunes a d
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Skips follower pruning completely when `props.keep` is omitted; when `keep` is provided, `reindexShortRig` re-indexes the already-validated rig directly without running a second full validation pass unless a retained reference points to a removed element (`AutoMovieKinematicsRigAdmissionNamed.test.ts` asserts `momentReads === admitReads` for `admit({ rig, keep })`, confirming zero second `readRig` validation).
+- Demand: reviewed and applied. Skips follower pruning completely when `props.keep` is omitted; when `keep` is provided, `reindexShortRig` re-indexes the already-validated rig directly without running a second full validation pass unless a retained reference points to a removed element (`AutoMovieKinematicsRigAdmissionNamed.test.ts` asserts `momentReads === admitReads` for `admit({ rig, keep })`, confirming zero second `readRig` validation). The principal moments are measured only for an inertia that is refused.
 - Direct calculation: reviewed and applied. Performs deterministic structural validation, topological ordering, index mapping, and canonical digesting directly with zero pose solving or simulation.
 - Solving: reviewed and not applicable. Zero solves or simulations run inside `admit`.
 - Decomposition: reviewed and applied. Splits rig admission into ordered part checks (`PARTS`), iterative minimal mending (`readMended`), and follower pruning (`leaveFollowers` + `reindexShortRig`).
 - Bounds: reviewed and not applicable. Finite mending rounds over bounded rig parts.
 - Simplification: reviewed and applied. `reindexShortRig` avoids re-validating clean pruned rigs via `Int32Array` index remapping (`oldToNewLink`, `oldToNewCoord`, verified by `momentReads === admitReads` in `AutoMovieKinematicsRigAdmissionNamed.test.ts`); on rare faulty rigs, full-rig re-read after minimal mending guarantees cross-part finding consistency across `PARTS`.
 - Approximation: reviewed and not applicable. Exact structural indexing and minimal deterministic mending.
+
+`checkRigLoose.ts` now accepts a contact radius above zero and below infinity as the bound of a guide, and a guide's friction from zero up to but not including infinity as the bound of its drive. It asked for finiteness before. A value outside its own domain still bounds nothing and is reported where it is declared. [checkRigMass](../../src/internal/staging-reading/checkRigMass.ts) now asks `AutoMoviePhysicsLinkInertia.isRigid` whether matter can have an inertia, so a turned rod or flat plate is judged as Physics judges it. `a principal moment cannot exceed the other two at any scale` in [readingBounds](../../src/internal/staging-reading/readingBounds.test.ts) covers tensors along the axes, and no case has a turned one. The verdict rests on the source, and the results above predate it. The turned case, a run of the three admission suites, independent review and CI are open.
 
 - satisfied: true
 

@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { atan2Binary64 } from "../binary64/binary64Operations";
 import {
   inverse,
@@ -149,5 +149,5 @@ function rootTwist(
   axis: IAutoMovieVector3,
   turn: IAutoMovieQuaternion,
 ): number {
-  return 4 * atan2Binary64(V.dot(axis, turn), 1 + turn.w);
+  return 4 * atan2Binary64(AutoMovieGeometryVector3.dot(axis, turn), 1 + turn.w);
 }

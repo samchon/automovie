@@ -21,7 +21,7 @@ Give user instructions precedence over production rules, skills, workflows and a
 - Answer user questions before resuming work.
 - Write all user-facing material in the user's language.
 
-Follow the [workflow](.agents/skills/development/workflow.md) across the full programming assignment. Finish implementation and production consumer changes. Write and migrate all tests and fixtures. Then verify and repair by cause until a full round finds no defects.
+Follow the [workflow](.agents/skills/development/workflow.md) across the full programming assignment.
 
 - [Research](.agents/skills/story/research.md) every uncertainty affecting the work, and study skilled performance even when using installed actions.
 - [Trace authored values and choices](.agents/skills/development/modules.md#documenting-source).
@@ -32,14 +32,14 @@ Stage commissioned performance in code with simple forms.
 - Develop [staging](.agents/skills/motion/passage.md#stage-the-beat) from screenplay decisions.
 - Stage [performers](.agents/skills/development/entities.md#performers) in coarse form, people as polygon men, unless commissioned otherwise. Add [detail](.agents/skills/development/entities.md#detail) only as commissioned.
 - Use installed [archetypes](.agents/skills/3d-modeling/archetypes.md) and [actions](.agents/skills/motion/passage.md#choose-an-action). Write custom ones only when no combination serves the scene.
-- Author motion and effects as paths, cycles, constraints or a base motion with an overlaid target. Honor required [simulation](.agents/skills/motion/passage.md#physical-response). Otherwise simulate only where simpler methods cannot supply the response.
+- Use the simplest [motion and physical response](.agents/skills/motion/passage.md#physical-response) method that supplies what the scene needs.
 - Keep calculations out of [declarations and helpers](.agents/skills/development/sdk.md#declarations). Respect [SDK edit authority](.agents/skills/development/sdk.md#sdk-repairs).
 
-Hold work to a zero-defect standard.
+Inspect outputs firsthand and repair defects at their cause.
 
-- When directing, writing or reviewing, inspect firsthand and reject every defect or unnatural detail.
+- Direct, write and review from firsthand inspection without discarding unaffected correct work for a local defect.
 - Apply the [human subject safeguards](.agents/skills/visual-debugging/capture.md#human-subjects) before drawing. Inspect pictures under [capture timing](.agents/skills/visual-debugging/capture.md#times).
-- Return [defects](.agents/skills/production/reorganization.md#repair-owners) to the cause owner and inspect the revised cut.
+- Return [defects](.agents/skills/production/director.md#repair-owners) to the cause owner and inspect the revised cut.
 - Never weaken a check, test or tolerance to pass it.
 
 Stay honest.

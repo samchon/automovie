@@ -2,6 +2,7 @@ import type { IAutoMovieSkinSurface, IAutoMovieSkinTrack } from "@automovie/inte
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { locateSkinKey } from "./locateSkinKey";
 import { readSkinTrack } from "./readSkinTrack";
 
 /** A track whose surface jumps at the second 1. The unit of each surface is its number. */
@@ -16,6 +17,17 @@ const TRACK: IAutoMovieSkinTrack = {
     } satisfies IAutoMovieSkinSurface,
   })),
 };
+
+test("only the stated extent of a single key proves a surface", (): void => {
+  const track = { ...TRACK, keys: [{ ...TRACK.keys[0]!, heldUntil: 0.75 }] };
+  assert.equal(locateSkinKey(track, 0.713, "right"), 0);
+  assert.equal(locateSkinKey(track, 0.75, "left"), 0);
+  assert.ok(locateSkinKey(track, 0.75, "right") < 0);
+  assert.ok(locateSkinKey(track, 0.751, "left") < 0);
+  assert.ok(locateSkinKey(track, -1, "right") < 0);
+  assert.ok(locateSkinKey({ ...TRACK, keys: [TRACK.keys[0]!] }, 0.713, "right") < 0);
+  assert.deepEqual(readSkinTrack(track, 0.713, "right"), [{ surface: TRACK.keys[0]!.surface, weight: 1 }]);
+});
 
 test("reads a track between its keys, by the side at a jump, and holds its ends", (): void => {
   for (const [second, side, expected] of [

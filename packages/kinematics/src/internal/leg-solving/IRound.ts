@@ -4,7 +4,7 @@ import type { IMovementScore } from "./IMovementScore";
 
 /** What one time of work on a step has made and found. */
 export interface IRound {
-  /** What its movement misses. */
+  /** What its movement misses. That of a repair which is no better may end where that is decided. */
   readonly score: IMovementScore;
 
   /** Kinds that a further round could mend. */

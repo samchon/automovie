@@ -12,8 +12,8 @@ import { assertPlantedOnGround } from "../../../internal/test/equipment-parts/as
 import { prepareMobilityAid } from "../../../internal/test/equipment-parts/prepareMobilityAid";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeCrutch as Crutch } from "./AutoMovieArchetypeCrutch";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCrutch } from "./AutoMovieArchetypeCrutch";
 
 const INCH = 0.0254;
 
@@ -21,19 +21,19 @@ const INCH = 0.0254;
 // the cuff's middle 9 in above. The post's back is 71 mm behind the shaft's axis, the handle's
 // end 4.25 in before it, and the band of 5.6 mm goes round an opening of 3.5 in.
 test("stands the forearm crutch on its foot at the middle height", () =>
-  assertObjectPart(Crutch.part(), {
+  assertObjectPart(AutoMovieArchetypeCrutch.part(), {
     kg: 0.5528,
     size: [3.5 * INCH + 0.0112, 42.9 * INCH + 0.0189, 0.071 + 4.25 * INCH],
     tolerance: 1e-3,
   }));
 
 test("draws the published heights of the forearm crutch", () =>
-  assertDrawnSizes((drawn) => Crutch.part(drawn), {
-    height: { band: Crutch.BANDS.height, read: ({ site }) => site("grip")[1] },
+  assertDrawnSizes((drawn) => AutoMovieArchetypeCrutch.part(drawn), {
+    height: { band: AutoMovieArchetypeCrutch.BANDS.height, read: ({ site }) => site("grip")[1] },
   }));
 
 test("opens the cuff before its post over the handle", () =>
-  readObjects({ crutch: Crutch.part({ height: 0.9 }) }, ({ site }) => {
+  readObjects({ crutch: AutoMovieArchetypeCrutch.part({ height: 0.9 }) }, ({ site }) => {
     const grip = site("crutch", "grip");
     assertTriple(grip.at, [0, 0.9, 2.125 * INCH], "middle of the handle");
     assertTriple(grip.along, [0, 0, 1], "along the handle");
@@ -45,13 +45,13 @@ test("opens the cuff before its post over the handle", () =>
   }));
 
 test("weighs the forearm crutch of the published sizes by its matter", () =>
-  readObjects({ same: Crutch.part({ shaft: 0.011 }) }, ({ weigh }) => {
+  readObjects({ same: AutoMovieArchetypeCrutch.part({ shaft: 0.011 }) }, ({ weigh }) => {
     const { mass } = weigh("same");
     assert.ok(Math.abs(mass - 0.5528) <= 0.012, `${mass} kg`);
   }));
 
 test("bears on the ground only while the forearm crutch is planted", () =>
-  assertPlantedOnGround(Crutch.part()));
+  assertPlantedOnGround(AutoMovieArchetypeCrutch.part()));
 
 test("places a forearm crutch cuff, ferrule and grip from independent measurements", () => {
   const sizes = {
@@ -59,7 +59,7 @@ test("places a forearm crutch cuff, ferrule and grip from independent measuremen
     cuffDiameter: 0.09, cuffSection: 0.006, topSetback: 0.07, handleDiameter: 0.034, handleLength: 0.12,
   };
   const colors = { tip: "#1c2530", frame: "#9097a1", handle: "#473622", cuff: "#474747" };
-  const { reader, model } = prepareMobilityAid(Crutch.create({ ...sizes, mass: 0.62, colors }), 0.62, colors, {
+  const { reader, model } = prepareMobilityAid(AutoMovieArchetypeCrutch.create({ ...sizes, mass: 0.62, colors }), 0.62, colors, {
     tip: ["tip"], frame: ["shaft", "cuffPost"], handle: ["handle"], cuff: ["cuff"],
   });
   assertNear(archetypeExtent(reader, "x", ["tip"]).size, 0.038, "foot width");
@@ -70,14 +70,14 @@ test("places a forearm crutch cuff, ferrule and grip from independent measuremen
   assert.equal(stationerySite(model, "grip").aperture, 0.034);
   assert.equal(stationerySite(model, "grip").length, 0.12);
   const setback = prepareMobilityAid(
-    Crutch.create({ ...sizes, topSetback: 0.09, mass: 0.62, colors }), 0.62, colors,
+    AutoMovieArchetypeCrutch.create({ ...sizes, topSetback: 0.09, mass: 0.62, colors }), 0.62, colors,
     { tip: ["tip"], frame: ["shaft", "cuffPost"], handle: ["handle"], cuff: ["cuff"] },
   );
   const cuffAt = stationerySite(model, "cuff").frame.translation;
   const moved = stationerySite(setback.model, "cuff").frame.translation;
   assertTriple([moved.x - cuffAt.x, moved.y - cuffAt.y, moved.z - cuffAt.z], [0, 0, -0.02], "cuff setback");
   assert.deepEqual(stationerySite(setback.model, "grip").frame, stationerySite(model, "grip").frame);
-  const crutch = Crutch.part({ ...sizes, tubeWall: 0.0015 });
+  const crutch = AutoMovieArchetypeCrutch.part({ ...sizes, tubeWall: 0.0015 });
   readPartPieces(crutch, (piece) => {
     assertNear(piece("foot").y.high, 0.05, "ferrule height");
     assertNear(piece("foot").x.size, 0.038, "ferrule diameter");
@@ -91,8 +91,8 @@ test("places a forearm crutch cuff, ferrule and grip from independent measuremen
   });
   readObjects({
     crutch,
-    thick: Crutch.part({ ...sizes, tubeWall: 0.0025 }),
-    weighed: Crutch.part({ ...sizes, kg: 0.62 }),
+    thick: AutoMovieArchetypeCrutch.part({ ...sizes, tubeWall: 0.0025 }),
+    weighed: AutoMovieArchetypeCrutch.part({ ...sizes, kg: 0.62 }),
   }, ({ site, weigh }) => {
     assertTriple(site("crutch", "grip").at, [0, 0.88, 0.06], "grip");
     assertTriple(site("crutch", "cuff").at, [0, 1.09, -0.015], "opening");
@@ -102,7 +102,7 @@ test("places a forearm crutch cuff, ferrule and grip from independent measuremen
 });
 
 test("mounts the forearm crutch handle at the shaft and forwards its own off-centre grip", () => {
-  const handle = A.leaf({
+  const handle = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "cylinder", radius: 0.018, height: 0.15 },
       material: "wood", color: "#7c6543", weight: { type: "measured", kg: 0.08 },
@@ -115,13 +115,13 @@ test("mounts the forearm crutch handle at the shaft and forwards its own off-cen
       },
     },
   });
-  readObjects({ held: Crutch.part({ height: 0.85, handle }) }, ({ site }) => {
+  readObjects({ held: AutoMovieArchetypeCrutch.part({ height: 0.85, handle }) }, ({ site }) => {
     const grip = site("held", "grip");
     assertTriple(grip.at, [0, 0.85, 0.085], "supplied grip");
     assertTriple(grip.out, [0, 0, 1], "facing along the handle");
   });
   refusePart(
-    Crutch.part({ height: 0.85, handle: { ...handle, ports: {} } }),
+    AutoMovieArchetypeCrutch.part({ height: 0.85, handle: { ...handle, ports: {} } }),
     /handle.*no port "base"/,
   );
 });

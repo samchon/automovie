@@ -27,6 +27,8 @@ import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
  * box hierarchy
  * @reference [FCL](https://github.com/flexible-collision-library/fcl): the refitted box
  * hierarchy
+ * @param placesOf Gives the place of each member vertex, one for all seam copies, where the
+ *   caller has welded the region already. Without it the corners of the region are welded here.
  */
 export function prepareRegionSurface(
   restPositions: ArrayLike<number>,
@@ -37,6 +39,7 @@ export function prepareRegionSurface(
   indices?: ArrayLike<number> | null,
   restNormals?: ArrayLike<number> | null,
   regionTris?: Int32Array,
+  placesOf?: () => ArrayLike<number>,
 ): (() => IRegionSurfaceQuery) | null {
   if (members.length === 0) return null;
 
@@ -89,6 +92,7 @@ export function prepareRegionSurface(
         triC,
         restFieldGrad,
         restNormals,
+        placesOf?.(),
       );
     }
   }
@@ -140,6 +144,7 @@ function prepareTriangleSurface(
   rawC: ArrayLike<number>,
   restFieldGrad: (x: number, y: number, z: number, out: Float64Array) => number,
   restNormals?: ArrayLike<number> | null,
+  places?: ArrayLike<number>,
 ): () => IRegionSurfaceQuery {
   const triCount: number = rawA.length;
   // Orient triangle normals consistently outward against rest vertex normals
@@ -197,17 +202,28 @@ function prepareTriangleSurface(
   }
   const orient: number = outwardVote < 0 ? -1 : 1;
 
-  // Detect whether this welded region submesh has any open cut-rim boundary
-  // half-edges using zero-string open-addressed integer hashing.
-  const numberOf = prepareSeamWeld(triCount);
-  function physOf(v: number): number {
-    return numberOf(
-      restPositions[3 * v]!,
-      restPositions[3 * v + 1]!,
-      restPositions[3 * v + 2]!,
-    );
+  // Directions depend on the query and the posed vertex. Attribute copies
+  // welded for edge counting may move apart, so index the original ids.
+  const localSlots: Int32Array = new Int32Array(3 * triCount);
+  const slotOf: Map<number, number> = new Map();
+  /** The place of each local vertex, one for all its seam copies. */
+  const phys: number[] = [];
+  const numberOf: ReturnType<typeof prepareSeamWeld> | undefined =
+    places ? undefined : prepareSeamWeld(triCount);
+  function localOf(v: number): number {
+    let slot: number | undefined = slotOf.get(v);
+    if (slot === undefined) {
+      slot = slotOf.size;
+      slotOf.set(v, slot);
+      phys.push(numberOf
+        ? numberOf(restPositions[3 * v]!, restPositions[3 * v + 1]!, restPositions[3 * v + 2]!)
+        : places![v]!);
+    }
+    return slot;
   }
 
+  // Detect whether this welded region submesh has any open cut-rim boundary
+  // half-edges using zero-string open-addressed integer hashing.
   let eCap: number = 16;
   while (eCap < triCount * 4) eCap <<= 1;
   let eMask: number = eCap - 1;
@@ -248,6 +264,8 @@ function prepareTriangleSurface(
   }
 
   function recordHalfEdge(u: number, v: number): void {
+    // An edge between two copies of one place bounds nothing.
+    if (u === v) return;
     const lo: number = u < v ? u : v;
     const hi: number = u < v ? v : u;
     const sign: number = u < v ? 1 : -1;
@@ -281,9 +299,9 @@ function prepareTriangleSurface(
     triVerts[3 * t] = a;
     triVerts[3 * t + 1] = b;
     triVerts[3 * t + 2] = c;
-    const pa: number = physOf(a);
-    const pb: number = physOf(b);
-    const pc: number = physOf(c);
+    const pa: number = phys[localSlots[3 * t] = localOf(a)]!;
+    const pb: number = phys[localSlots[3 * t + 1] = localOf(b)]!;
+    const pc: number = phys[localSlots[3 * t + 2] = localOf(c)]!;
     recordHalfEdge(pa, pb);
     recordHalfEdge(pb, pc);
     recordHalfEdge(pc, pa);
@@ -305,19 +323,6 @@ function prepareTriangleSurface(
     }
   }
 
-  // Directions depend on the query and the posed vertex. Attribute copies
-  // welded for edge counting may move apart, so index the original ids.
-  const localSlots: Int32Array = new Int32Array(triVerts.length);
-  const slotOf: Map<number, number> = new Map();
-  for (let i: number = 0; i < triVerts.length; ++i) {
-    const v: number = triVerts[i]!;
-    let slot: number | undefined = slotOf.get(v);
-    if (slot === undefined) {
-      slot = slotOf.size;
-      slotOf.set(v, slot);
-    }
-    localSlots[i] = slot;
-  }
   const localCount: number = slotOf.size;
   const source: Int32Array = Int32Array.from(slotOf.keys());
   const bvh = buildFastWindingBvh(triCount, restBounds);

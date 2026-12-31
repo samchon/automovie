@@ -1,4 +1,4 @@
-import type { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import type { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 
 import { turnVector } from "../influence/turnVector";
 import type { ILoosePressed } from "./ILoosePressed";
@@ -19,7 +19,7 @@ import { pressLine } from "./pressLine";
  * @param levels Depths at which the pressure of the layers of both changes.
  */
 export function pressCorners(
-  { faces, starts, loops, radius }: Separation.ISeparationCore,
+  { faces, starts, loops, radius }: AutoMovieGeometrySeparationOperations.ISeparationCore,
   frame: Float64Array,
   corners: readonly ILooseSunken[],
   into: 1 | -1,

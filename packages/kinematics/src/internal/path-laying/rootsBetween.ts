@@ -150,7 +150,7 @@ function readControls(
     if (
       index < degree &&
       sizes[index] !== 0 &&
-      !(Math.abs(value) > 8 * degree * Number.EPSILON * sizes[index]!)
+      Math.abs(value) <= 8 * degree * Number.EPSILON * sizes[index]!
     )
       return { begin, changes: null };
     if (value === 0) continue;

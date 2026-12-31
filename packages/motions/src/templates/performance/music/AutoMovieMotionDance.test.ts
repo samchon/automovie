@@ -9,12 +9,14 @@ import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { compileActs } from "../../../internal/test/staging/compileActs";
 import { drawActs } from "../../../internal/test/staging/drawActs";
+import { drawnAbout } from "../../../internal/test/staging/drawnAbout";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeStrider } from "../../../internal/test/staging/placeStrider";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { readSupports } from "../../../internal/test/staging/readSupports";
 import { secondsOf } from "../../../internal/test/staging/secondsOf";
+import { sharedDraws } from "../../../internal/test/staging/sharedDraws";
 import { AutoMovieMotionDance } from "./AutoMovieMotionDance";
 
 const FEET = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
@@ -116,6 +118,22 @@ test("the hips go where a step says, or face as it says over the foot that lands
     const open = { type: "open" };
     assert.deepEqual(goals, [[open, held(35), true], [held(0), held(-15), false], [open, held(endFacing), true]]);
   }
+});
+
+test("a drawn quantity of a dance has one name wherever its way, its supports and its beats use it", (): void => {
+  // A step onto the ball bears on the pads and later on the heel, and its swing goes to the same place.
+  assert.deepEqual(sharedDraws(AutoMovieMotionDance.steps({
+    id: "dances", from: STAGE_START, body: "a", by: "leg", lift: drawnAbout(0.03), closes: 0.4, endFacing: 0,
+    opening: { left: "off one", right: "off two" },
+    steps: [
+      { name: "one", at: 0.8, side: "left", until: null, foot: { x: drawnAbout(0.25), z: drawnAbout(0.1), turn: drawnAbout(12) }, air: 0.3, bears: "Sole", facing: 0, ball: true },
+      { name: "two", at: 1.5, side: "right", until: null, foot: { x: 0.2 }, air: 0.3, bears: "ToePads", facing: 0 },
+    ],
+  })), new Map([[0.03, "@Passage/lift"], [0.25, "@Passage/step0.x"], [0.1, "@Passage/step0.z"], [12, "@Passage/step0.turn"]]));
+  assert.deepEqual(sharedDraws(AutoMovieMotionDance.sway({
+    id: "sways", from: STAGE_START, body: "a", opens: 0.6, seconds: drawnAbout(0.5), overlap: 0.2, passes: 2, ends: "far", closes: 0.4,
+    aside: drawnAbout(0.05), trails: drawnAbout(0.3), sinks: drawnAbout(0.02),
+  })), new Map([[0.5, "@Dance/seconds"], [0.05, "@Dance/aside"], [0.3, "@Dance/trails"], [0.02, "@Dance/sinks"]]));
 });
 
 test("the places of a step are counted from the stated stand, in legs of the dancer or in metres of the scene", (): void => {

@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelPoint,
 } from "@automovie/interface";
 
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
 import { sitting } from "../contact-surfaces/sitting";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -33,25 +33,25 @@ export function declareSaddleTree(
 ): ITackForm {
   const { deck, gripRadius, gripHalf, gripRise, twist: narrow, channel, bar } = d.fit.tree;
   const top: number = deck;
-  const bottom = M.times(0.5, deck);
-  const crest = M.plus(top, gripRise);
-  const thickness = M.less(top, bottom);
-  const rear = M.times(-0.5, seatSize);
-  const front = M.times(0.5, seatSize);
-  const ramp = M.plus(gripRise, gripRadius);
-  const broad = M.times(0.5, d.fit.tree.broad);
-  const width = M.times(2, broad);
-  const waist = M.times(0.5, narrow);
-  const panBack: ISection = { z: M.plus(rear, ramp), half: broad, top };
-  const panFront: ISection = { z: M.less(bar, ramp), half: broad, top };
+  const bottom = MEASURE.times(0.5, deck);
+  const crest = MEASURE.plus(top, gripRise);
+  const thickness = MEASURE.less(top, bottom);
+  const rear = MEASURE.times(-0.5, seatSize);
+  const front = MEASURE.times(0.5, seatSize);
+  const ramp = MEASURE.plus(gripRise, gripRadius);
+  const broad = MEASURE.times(0.5, d.fit.tree.broad);
+  const width = MEASURE.times(2, broad);
+  const waist = MEASURE.times(0.5, narrow);
+  const panBack: ISection = { z: MEASURE.plus(rear, ramp), half: broad, top };
+  const panFront: ISection = { z: MEASURE.less(bar, ramp), half: broad, top };
   const twist: ISection = { z: bar, half: waist, top };
-  const pommel: ISection = { z: M.less(front, ramp), half: waist, top };
+  const pommel: ISection = { z: MEASURE.less(front, ramp), half: waist, top };
   const leather = { color: d.colors.saddle } as const;
   // The pan's length, which the shell's box and its seat both take.
-  const pan = M.less(panFront.z, panBack.z);
+  const pan = MEASURE.less(panFront.z, panBack.z);
 
   const cornersOf = ({ z, half, top: y }: ISection): ITackForm.Bound<IAutoMovieModelPoint>[] =>
-    [M.times(-1, half), half].flatMap((x) => [
+    [MEASURE.times(-1, half), half].flatMap((x) => [
       placeTackBack({ x, y: bottom, z }),
       placeTackBack({ x, y, z }),
     ]);
@@ -68,8 +68,8 @@ export function declareSaddleTree(
 
   // A panel's underside is the plane that touches the barrel straight under the
   // middle of the twist's panel.
-  const inner = M.times(0.5, channel);
-  const middle = M.times(0.5, M.plus(inner, waist));
+  const inner = MEASURE.times(0.5, channel);
+  const middle = MEASURE.times(0.5, MEASURE.plus(inner, waist));
   const panel = (
     id: string,
     a: ISection,
@@ -84,7 +84,7 @@ export function declareSaddleTree(
         points: [a, b].flatMap(({ z, half }) => {
           const under = (x: ITackForm.Bound<number>): ITackForm.Bound<IAutoMovieModelAnchor> =>
             placeTackBack({
-              x: M.times(sign, x),
+              x: MEASURE.times(sign, x),
               y: bottom,
               z,
             });
@@ -125,7 +125,7 @@ export function declareSaddleTree(
       join("saddle-waist", twist, pommel),
       join("saddle-pommel", pommel, {
         z: front,
-        half: M.times(0.5, pommelWidth),
+        half: MEASURE.times(0.5, pommelWidth),
         top: crest,
       }),
       join(
@@ -141,7 +141,7 @@ export function declareSaddleTree(
           ...leather,
           share: 0,
           radius: gripRadius,
-          from: placeTackBack({ x: M.times(-1, gripHalf), y: crest, z }),
+          from: placeTackBack({ x: MEASURE.times(-1, gripHalf), y: crest, z }),
           to: placeTackBack({ x: gripHalf, y: crest, z }),
         })),
       ),
@@ -169,8 +169,8 @@ export function declareSaddleTree(
             id,
             symmetry: "none",
             at: placeTackBack({ y: crest, z }),
-            aperture: M.times(2, gripRadius),
-            length: M.times(2, gripHalf),
+            aperture: MEASURE.times(2, gripRadius),
+            length: MEASURE.times(2, gripHalf),
           }) as const,
       ),
     ],

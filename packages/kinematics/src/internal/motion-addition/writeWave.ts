@@ -140,12 +140,13 @@ export function writeWave(
       periods.coefficients[4 * piece + 3] === 0 &&
       basePeriod > 0;
     const endRatio: number = isAffinePeriod ? (periodSlope * seconds) / basePeriod : 0;
+    // The count is at least the change of the period over its least value and stays within MOST_PIECES, so the
+    // ratio keeps clear of -1, where the logarithm loses its digits.
     const useAffinePhase: boolean =
       isAffinePeriod &&
-      Number.isFinite(endRatio) &&
-      endRatio > -1 + 1e-9 &&
-      Math.abs(endRatio) >= 1e-12 &&
-      Number.isFinite(AutoMovieGeometryMath.log1p(endRatio) / periodSlope);
+      endRatio < Infinity &&
+      Math.abs(endRatio) >= STEADY &&
+      AutoMovieGeometryMath.log1p(endRatio) / periodSlope < Infinity;
     for (let step: number = 1; step <= count; ++step) {
       const u: number = (seconds * step) / count;
       const before: number = (seconds * (step - 1)) / count;
@@ -153,14 +154,10 @@ export function writeWave(
         phase = from + u / basePeriod;
       } else if (useAffinePhase) {
         const ratio: number = (periodSlope * u) / basePeriod;
-        const delta: number =
-          Number.isFinite(ratio) && ratio > -1 && ratio !== 0
-            ? AutoMovieGeometryMath.log1p(ratio) / periodSlope
-            : Number.NaN;
-        phase =
-          Number.isFinite(delta) && delta >= 0
-            ? from + delta
-            : phase + passes(piece, before, u);
+        // An underflowing ratio has lost the elapsed time. Its passes are summed.
+        phase = ratio !== 0
+          ? from + AutoMovieGeometryMath.log1p(ratio) / periodSlope
+          : phase + passes(piece, before, u);
       } else {
         phase += passes(piece, before, u);
       }
@@ -273,6 +270,12 @@ export function writeWave(
 
 /** Minimum unrolled piece count before compressing a constant-period wave via `repeats`. */
 const COMPRESS_PIECES: number = 1024;
+
+/**
+ * Share by which a period changes over a piece below which its passes are summed and not taken from a logarithm. Both
+ * are exact to rounding there, so it chooses the way and changes no answer.
+ */
+const STEADY: number = 1e-12;
 
 /** A period that is no longer above 0. */
 interface IStopped {

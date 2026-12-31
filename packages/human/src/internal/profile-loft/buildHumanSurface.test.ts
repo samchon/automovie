@@ -47,6 +47,9 @@ test.each([16, 32])("an isolated narrow loft keeps its sections and winding acro
     ])) };
   const first = buildHumanSurface("arm", { arm: sketch });
   const again = buildHumanSurface("arm", { arm: sketch, unused: rod(0, 1, 4) });
+  // The pole-to-pole distance is 18 mm. The rows span only 16 mm.
+  assert.equal(first.loftFaces!.within, 0.09);
+  assert.deepEqual(again.loftFaces, first.loftFaces);
   assert.deepEqual(again.indices, first.indices);
   assert.deepEqual(again.positions, first.positions);
   assert.deepEqual(again.normals, first.normals);
@@ -60,6 +63,28 @@ test.each([16, 32])("an isolated narrow loft keeps its sections and winding acro
     ++checked;
   }
   assert.ok(checked >= count);
+});
+
+test("a local cutter and a tighter millimetre limit each constrain the assembled faces", () => {
+  const cut: IHumanSkinNode = { type: "difference", radius: 0, children: ["stock", "tool"] };
+  const sketches = { stock: rod(1, 3, 6), tool: rod(0, 1, 5) };
+  // The 11 mm transverse tool crosses a stock 15 mm long.
+  const loose = buildHumanSurface(cut, sketches, "deferNormals", 0.001);
+  assert.equal(loose.loftFaces!.within, 0.055);
+  const notes: typeof loose.notes[number][] = [];
+  const tight = buildHumanSurface(cut, sketches, undefined, 0.000025, undefined, undefined, notes);
+  assert.equal(tight.loftFaces!.within, 0.025);
+  assert.deepEqual(tight.indices, loose.indices);
+  assert.deepEqual(tight.positions, loose.positions);
+  assert.deepEqual(notes, tight.notes);
+});
+
+test("a point alone supplies no length for a loft face proof", () => {
+  const point: AutoMovieVector3Tuple = [500, 700, -300];
+  const sketch: IHumanSkinSketch = {
+    start: point, end: point, rows: [[point, point, point], [point, point, point]], detail: 1,
+  };
+  assert.throws(() => meshHumanSurface("point", { point: sketch }), /positive local extent.*point/u);
 });
 
 test("a join measured by a part grows with the body", (): void => {
@@ -138,10 +163,14 @@ test("separate arms both appear for inspection and only the larger sheet survive
   }
   assert.ok(left > 0 && right > 0);
   assert.ok(raw.notes.some(({ node }) => node === "unused"));
+  // The right drawing spans 13.5 mm between poles. Neither the separation
+  // of the arms nor the unused 10 mm rod changes its position allowance.
+  assert.equal(raw.loftFaces!.within, 0.0675);
   const skin: IHumanSurface = buildHumanSurface(pair, sketches);
   const { normals, ...outer } = skin;
   assert.equal(normals.length, skin.positions.length);
   assert.deepEqual(buildHumanSurface(pair, sketches, "deferNormals"), outer);
+  assert.deepEqual(skin.loftFaces, raw.loftFaces);
   assert.equal(skin.indices.length, 3 * left);
   assert.ok(skin.positions.every((v, i) => i % 3 !== 2 || v < 0));
   assert.deepEqual(skin.notes.slice(0, raw.notes.length), raw.notes);

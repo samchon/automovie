@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -6,9 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import { fluidStateDigest } from "../fluid-digest/fluidStateDigest";
-import { FOUNTAIN_LEDGER_DRAIN as DRAIN } from "../test/engine/FOUNTAIN_LEDGER_DRAIN";
-import { FOUNTAIN_LEDGER_SOURCE as SOURCE } from "../test/engine/FOUNTAIN_LEDGER_SOURCE";
-import { createFountainLedgerDomain as fountain } from "../test/engine/createFountainLedgerDomain";
+import { validateFluidDomain } from "../fluid-validation/validateFluidDomain";
+import { FOUNTAIN_LEDGER_DRAIN } from "../test/engine/FOUNTAIN_LEDGER_DRAIN";
+import { FOUNTAIN_LEDGER_SOURCE } from "../test/engine/FOUNTAIN_LEDGER_SOURCE";
+import { createFountainLedgerDomain } from "../test/engine/createFountainLedgerDomain";
 import { flatBasin } from "../test/motions/flatBasin";
 import { fluidDomain } from "../test/motions/fluidDomain";
 import { simulateFluidDomain } from "./simulateFluidDomain";
@@ -123,36 +125,36 @@ test("gives the nearest step that it has for one that it has not", () => {
 });
 
 const STEPS: number = 400;
-const DT: number = fountain({}).solver.fixedStepDuration;
+const DT: number = createFountainLedgerDomain({}).solver.fixedStepDuration;
 const ONE_SECOND: number = Math.round(1 / DT);
 const near = (actual: number, expected: number, tolerance: number): void => assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} vs ${expected}`);
 
 test("closes a 6 x 6 circulation's volume with its source and drain and books no walled outflow", () => {
-  const state: IAutoMovieFluidState = simulateFluidDomain(fountain({ sources: [SOURCE], drains: [DRAIN] }), STEPS);
+  const state: IAutoMovieFluidState = simulateFluidDomain(createFountainLedgerDomain({ sources: [FOUNTAIN_LEDGER_SOURCE], drains: [FOUNTAIN_LEDGER_DRAIN] }), STEPS);
   // 36 half-metre cells (0.25 m^2 each) at 0.25 m depth.
   near(state.volume, 36 * 0.25 * 0.25 + state.sourceVolume - state.drainVolume, 1e-9);
   assert.ok(Object.is(state.outflowVolume, 0));
-  near(state.sourceVolume, SOURCE.flowRate * DT * STEPS, 1e-12);
+  near(state.sourceVolume, FOUNTAIN_LEDGER_SOURCE.flowRate * DT * STEPS, 1e-12);
   assert.ok(state.drainVolume > 0);
 });
 
 test("books no drain over a sill above the fluid while the source still delivers", () => {
-  const state: IAutoMovieFluidState = simulateFluidDomain(fountain({ sources: [SOURCE], drains: [{ ...DRAIN, sillLevel: 0.5 }] }), STEPS);
+  const state: IAutoMovieFluidState = simulateFluidDomain(createFountainLedgerDomain({ sources: [FOUNTAIN_LEDGER_SOURCE], drains: [{ ...FOUNTAIN_LEDGER_DRAIN, sillLevel: 0.5 }] }), STEPS);
   assert.ok(Object.is(state.drainVolume, 0));
   assert.ok(state.sourceVolume > 0);
 });
 
 test("books nothing from a source or drain after its window closes or before it opens", () => {
-  const source = fountain({ sources: [{ ...SOURCE, end: 1 }] });
+  const source = createFountainLedgerDomain({ sources: [{ ...FOUNTAIN_LEDGER_SOURCE, end: 1 }] });
   const sourceAtClose: IAutoMovieFluidState = simulateFluidDomain(source, ONE_SECOND);
   assert.ok(sourceAtClose.sourceVolume > 0);
   assert.ok(Object.is(simulateFluidDomain(source, STEPS).sourceVolume, sourceAtClose.sourceVolume));
-  assert.ok(Object.is(simulateFluidDomain(fountain({ sources: [{ ...SOURCE, start: 1_000 }] }), STEPS).sourceVolume, 0));
-  const drain = fountain({ drains: [{ ...DRAIN, end: 1 }] });
+  assert.ok(Object.is(simulateFluidDomain(createFountainLedgerDomain({ sources: [{ ...FOUNTAIN_LEDGER_SOURCE, start: 1_000 }] }), STEPS).sourceVolume, 0));
+  const drain = createFountainLedgerDomain({ drains: [{ ...FOUNTAIN_LEDGER_DRAIN, end: 1 }] });
   const drainAtClose: IAutoMovieFluidState = simulateFluidDomain(drain, ONE_SECOND);
   assert.ok(drainAtClose.drainVolume > 0);
   assert.ok(Object.is(simulateFluidDomain(drain, STEPS).drainVolume, drainAtClose.drainVolume));
-  assert.ok(Object.is(simulateFluidDomain(fountain({ drains: [{ ...DRAIN, start: 1_000 }] }), STEPS).drainVolume, 0));
+  assert.ok(Object.is(simulateFluidDomain(createFountainLedgerDomain({ drains: [{ ...FOUNTAIN_LEDGER_DRAIN, start: 1_000 }] }), STEPS).drainVolume, 0));
 });
 
 test("keeps an over-eager drain's one-cell sump exactly empty after it is drained", () => {
@@ -221,6 +223,58 @@ describe("shallow-water flow over many steps", () => {
   const at = (domain: IAutoMovieFluidDomain, steps: number[]): IAutoMovieFluidState[] => steps.map((step: number): IAutoMovieFluidState => simulateFluidDomain(domain, step));
   const wet = (state: IAutoMovieFluidState): boolean => state.depth.every((value: number): boolean => value >= 0);
   const authoredVolume = (domain: IAutoMovieFluidDomain): number => domain.depth.reduce((sum: number, value: number): number => sum + value * domain.grid.cellX * domain.grid.cellZ, 0);
+
+  test.each(["x", "z"])("a standing wave follows the gravity period along %s", (axis) => {
+    // At rest in a closed basin the first mode is cos(pi*x/L) cos(2*pi*t/T).
+    // The linear staggered grid advances it by theta = 2 asin(C sin(pi/2N))
+    // per tick. Starting with zero face speed adds -tan(theta/2) sin(k theta).
+    // At C = 1/2, sin(x) >= x-x^3/6 and asin(C sin x) <= C*x bound the lag.
+    for (const [length, mean, gravity] of [[1, 1, 1], [2, 0.25, 4], [1, 1, 4]] as const) {
+      const period = 2 * length / Math.sqrt(gravity * mean);
+      const amplitude = 1 / 67108864;
+      let previous = Infinity;
+      for (const n of [16, 32]) {
+        const mode = Array.from({ length: n }, (_, i) => AutoMovieGeometryMath.cos(Math.PI * (i + 0.5) / n));
+        const cell = length / n;
+        const domain = row(mode.map((value) => mean * (1 + amplitude * value)), {
+          grid: {
+            columns: axis === "x" ? n : 1, rows: axis === "z" ? n : 1,
+            cellX: cell, cellZ: cell, origin: { x: 0, y: -mean, z: 0 },
+          },
+          solver: {
+            fixedStepDuration: period / (4 * n), gravity, drag: 0,
+            dryDepth: 0, referenceDepth: 1.5 * mean, maxSteps: 4 * n,
+          },
+        });
+        assert.ok(validateFluidDomain({ domain }).success);
+        let worst = 0;
+        for (const [quarter, expected] of [[1, 0], [2, -1], [4, 1]] as const) {
+          const ticks = n * quarter;
+          const state = simulateFluidDomain(domain, ticks);
+          assert.equal(state.step, ticks);
+          assert.equal(state.time, quarter * period / 4);
+          const projection = state.depth.reduce((sum, depth, i) =>
+            sum + (depth / mean - 1) * mode[i]!, 0) * 2 / (n * amplitude);
+          const phase = quarter * Math.PI / 2;
+          const x = Math.PI / (2 * n);
+          const lag = phase * x * x / 6;
+          const offset = x / (2 - x * x);
+          // Depth and velocity in units of H and sqrt(gH) stay within
+          // 2 sqrt(N) amplitudes in joint L2. At C=1/2 the linear energy
+          // eigenvalues lie in [1/2,3/2], so perturbations grow by <2.
+          // The donor product then costs <=4*N*A^2 per tick. Project by
+          // sqrt(2/N)/A and include rounding in the depth and face updates.
+          const residual = 16 * (ticks + 1) * (Math.sqrt(n) * amplitude + Number.EPSILON / amplitude);
+          const bound = quarter === 1 ? lag + offset : lag * (lag / 2 + offset);
+          const error = Math.abs(projection - expected);
+          assert.ok(error <= bound + residual, `${axis}, ${n} cells, ${ticks} ticks: ${projection}`);
+          worst = Math.max(worst, error);
+        }
+        assert.ok(worst < previous);
+        previous = worst;
+      }
+    }
+  });
 
   test("pins every wall face and keeps a symmetric slosh exactly mirrored", () => {
     const depth: number[] = new Array<number>(8).fill(0.25);

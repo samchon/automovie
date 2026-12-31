@@ -12,10 +12,8 @@ import type {
 
 import {
   acosBinary64,
-  atan2Binary64,
   cosBinary64,
   hypotBinary64,
-  sinBinary64,
 } from "../binary64/binary64Operations";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { inverse, prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
@@ -23,7 +21,10 @@ import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { multiply } from "../rotation/quaternion/multiply";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
-import { planRoute as runPlanRoute } from "../route-plan/planRoute";
+import { planRoute } from "../route-plan/planRoute";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
+import { fromHeading } from "../vectors/vector3/fromHeading";
+import { heading } from "../vectors/vector3/heading";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentGround } from "./environmentGround";
 import { groundShape } from "./groundShape";
@@ -228,7 +229,7 @@ export namespace layerQuery {
       const scene: IAutoMovieRoutePlan.IStanding[] = state.collisions.filter(
         (shape) => shape.geometry.kind !== "ground" || shape.geometry.spaceId === spaceId,
       );
-      const result = runPlanRoute({
+      const result = planRoute({
         scene,
         at,
         body,
@@ -277,7 +278,7 @@ export namespace layerQuery {
 
     const localFrom: IAutoMovieRoutePlan.IPlacement = toLocalPlacement(from, toLocalPoint, invFrame.rotation);
     const localTo: IAutoMovieRoutePlan.IPlacement = toLocalPlacement(to, toLocalPoint, invFrame.rotation);
-    const localResult = runPlanRoute({
+    const localResult = planRoute({
       scene: localScene,
       at,
       body,
@@ -344,11 +345,8 @@ function toLocalPlacement(
 ): IAutoMovieRoutePlan.IPlacement {
   const position: IAutoMovieVector3 = toLocalPoint(placement.position);
   if (placement.heading === undefined) return { position };
-  const rad: number = placement.heading * DEG2RAD;
-  const worldForward: IAutoMovieVector3 = { x: sinBinary64(rad), y: 0, z: cosBinary64(rad) };
-  const localForward: IAutoMovieVector3 = rotateVector(invRotation, worldForward);
-  const heading: number = ((atan2Binary64(localForward.x, localForward.z) * RAD2DEG) % 360 + 360) % 360;
-  return { position, heading };
+  const localForward: IAutoMovieVector3 = rotateVector(invRotation, fromHeading(placement.heading));
+  return { position, heading: positiveModulo(heading(localForward), 360) };
 }
 
 function transformBounds(

@@ -3,7 +3,7 @@ import { HUMAN_SKIN_HOLLOW_GLOSS } from "./HUMAN_SKIN_HOLLOW_GLOSS";
 import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
 import { HUMAN_SKIN_SURFACE } from "./HUMAN_SKIN_SURFACE";
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryMath, AutoMovieGeometryModelValidationOperations as Validation } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryModelValidationOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanParameters,
@@ -787,7 +787,7 @@ test("a whole finish is a valid model with the texel of the face, and relief on 
     drawn.model.images!.map(({ id }: IAutoMovieImage): string => id.split(".")[1]!).sort(),
     ["film", "grain", "iris", "iris", "marks", "nail", "oil", "relief"],
   );
-  const report: ReturnType<typeof Validation.validateModel> = Validation.validateModel({ model: drawn.model });
+  const report: ReturnType<typeof AutoMovieGeometryModelValidationOperations.validateModel> = AutoMovieGeometryModelValidationOperations.validateModel({ model: drawn.model });
   assert.ok(report.success, JSON.stringify(report).slice(0, 2000));
 
   const relief: Uint8Array = read(drawn, material(drawn).normalTexture);

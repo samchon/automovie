@@ -260,7 +260,10 @@ describe("a worker with a limit for each file", () => {
       try {
         await vi.advanceTimersByTimeAsync(FAR - 1);
         assert.deepEqual(scene.stops, []);
-        assert.deepEqual(messages(await finish(scene.end)), [
+        const response = await finish(scene.end);
+        assert.ok(response.error instanceof AggregateError);
+        assert.match(response.error.message, /test files failed/iu);
+        assert.deepEqual(messages(response), [
           "broken",
           `${HANGS} was stopped after its limit of ${FAR} ms in "a case" and counts as failed.`,
         ]);

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRigJointBall } from "@automovie/interface";
 
 import { solveDense } from "../free-flight/solveDense";
@@ -195,7 +195,7 @@ function readBall(
   const along: number = turn[0] * axis.x + turn[1] * axis.y + turn[2] * axis.z;
   const size: number = Math.sqrt(along * along + turn[3] * turn[3]);
   // Swung by half a turn, every twist fits, so the last one is kept.
-  const twist: number = size > 0 ? 2 * Math3.atan2(along, turn[3]) : last;
+  const twist: number = size > 0 ? 2 * AutoMovieGeometryMath.atan2(along, turn[3]) : last;
   const [x, y, z, w] = turnAbout(
     twist * axis.x,
     twist * axis.y,

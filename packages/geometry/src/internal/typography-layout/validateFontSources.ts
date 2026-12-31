@@ -1,6 +1,4 @@
 import type {
-  IAutoMovieAssetProvenance,
-  IAutoMovieAssetUse,
   IAutoMovieFontSource,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
@@ -8,6 +6,8 @@ import type {
 import type { AutoMovieGeometryTypography } from "../../typography/AutoMovieGeometryTypography";
 import { SHA256_DIGEST_PATTERN } from "../model-validation/SHA256_DIGEST_PATTERN";
 import { isPaddedBase64 } from "../picture-encoding/isPaddedBase64";
+
+type IRecord = AutoMovieGeometryTypography.IFontSourceRecord;
 
 interface IFontUses {
   next: number;
@@ -21,14 +21,14 @@ export function validateFontSources(
   ledger?: AutoMovieGeometryTypography.IFontSourceLedger,
 ): void {
   if (sources === undefined) return;
-  let records: Map<string, IAutoMovieAssetProvenance> | undefined;
-  let assets: readonly IAutoMovieAssetProvenance[] | undefined;
+  let records: Map<string, IRecord> | undefined;
+  let assets: readonly IRecord[] | undefined;
   let unread: number = 0;
-  let usesByRecord: Map<IAutoMovieAssetProvenance, IFontUses> | undefined;
+  let usesByRecord: Map<IRecord, IFontUses> | undefined;
   // Several IDs can adopt the same file. Resume at the first unread use
   // and retain only font IDs for this production.
-  function hasUse(record: IAutoMovieAssetProvenance, id: string, production: string): boolean {
-    const uses: readonly IAutoMovieAssetUse[] = record.uses;
+  function hasUse(record: IRecord, id: string, production: string): boolean {
+    const uses: IRecord["uses"] = record.uses;
     if (uses.length <= 1 || sources?.length === 1)
       return uses.some((use) => use.production === production &&
         use.consumer.kind === "font" && use.consumer.id === id);
@@ -40,7 +40,7 @@ export function validateFontSources(
     }
     if (seen.ids.has(id)) return true;
     while (seen.next < uses.length) {
-      const use: IAutoMovieAssetUse = uses[seen.next++]!;
+      const use: IRecord["uses"][number] = uses[seen.next++]!;
       if (use.production !== production || use.consumer.kind !== "font") continue;
       seen.ids.add(use.consumer.id);
       if (use.consumer.id === id) return true;
@@ -92,9 +92,9 @@ export function validateFontSources(
       unread = assets.length;
     }
     // Walk backwards so duplicate paths keep the last declared asset.
-    let record: IAutoMovieAssetProvenance | undefined = records.get(pathOfAsset);
+    let record: IRecord | undefined = records.get(pathOfAsset);
     while (record === undefined && unread > 0) {
-      const asset: IAutoMovieAssetProvenance = assets[--unread]!;
+      const asset: IRecord = assets[--unread]!;
       const key: string = asset.path;
       if (records.has(key)) continue;
       records.set(key, asset);

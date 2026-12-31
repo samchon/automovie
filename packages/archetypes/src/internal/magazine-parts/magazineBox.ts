@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { boxPiece } from "../object-parts/boxPiece";
@@ -46,9 +46,9 @@ export function magazineBox(
         matter: "plastic",
         at: [times(toward, less(half.x, times(0.5, wall))), middle, centre],
       }),
-      drawing: Sketch.loft<string>(
+      drawing: AutoMovieArchetypeSketch.loft<string>(
         pressed.map(([share, depth]) =>
-          Sketch.section<string>(
+          AutoMovieArchetypeSketch.section<string>(
             times(less(share, 0.5), height),
             flank(toward, depth, half.z, wall).map(([x, z]) => ({
               point: [x, plus(z, shift(share))] as const,

@@ -54,14 +54,21 @@ export function contactTangent(
   }
   if (!best) return hung;
   const delta: IAutoMovieVector3 = subtract(best, d);
+  let drawn: readonly IAutoMovieVector3[] | undefined;
   return {
-    points: hung.points.map((p, i, list) =>
-      i === 0 || i === list.length - 1
-        ? p
-        : addScaled(p, delta, dot(subtract(p, start.point), d)),
-    ),
+    start: hung.start,
+    end: hung.end,
+    length: hung.length,
     from: addScaled(hung.from, delta, dot(hung.from, d)),
     to: addScaled(hung.to, delta, dot(hung.to, d)),
+    get points(): readonly IAutoMovieVector3[] {
+      drawn ??= hung.points.map((p, i, list) =>
+        i === 0 || i === list.length - 1
+          ? p
+          : addScaled(p, delta, dot(subtract(p, start.point), d)),
+      );
+      return drawn;
+    },
   };
 
   function constrain(contact: IHangingContact, way: IAutoMovieVector3): void {

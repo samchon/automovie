@@ -1,9 +1,11 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryVectorsOperations,
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { listFrameSeconds } from "../influence/listFrameSeconds";
 import type { IFlightPass } from "./IFlightPass";
 
 const { dot } = AutoMovieGeometryVectorsOperations;
@@ -35,7 +37,7 @@ export function findPass(
   ];
   const measure = (second: number): IPassing => {
     read(second, own);
-    Cubic.readStagedCurve(wanted, second, "left", place, pace);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(wanted, second, "left", place, pace);
     const offset: IFlightPass["offset"] = [
       own[0] - place[0],
       own[1] - place[1],
@@ -57,9 +59,11 @@ export function findPass(
   const marks: number[] = [];
   for (let i: number = 1; i <= INITIAL_PARTS; ++i)
     marks.push(i === INITIAL_PARTS ? to : from + ((to - from) * i) / INITIAL_PARTS);
-  for (let i: number = 0; i < wanted.times.length; ++i) {
-    const t: number = wanted.times[i]!;
-    if (t > from && t < to) marks.push(t);
+  for (const knot of listFrameSeconds(wanted, from, to)) {
+    if (knot <= from || knot >= to) continue;
+    marks.push(knot);
+    const right = AutoMovieGeometryMath.adjacentFloat64(knot, true);
+    if (right < to) marks.push(right);
   }
   marks.sort((a, b) => a - b);
 
@@ -76,7 +80,10 @@ export function findPass(
     let second: number = square === 0
       ? best.second
       : left.second - ((right.second - left.second) * dot(left.offset, way)) / square;
-    for (let round: number = 0; round <= STEPS; ++round) {
+    // No point between adjacent seconds belongs to the curve. In
+    // particular the segment between the two sides of a jump does not.
+    const rounds = AutoMovieGeometryMath.adjacentFloat64(left.second, true) < right.second ? STEPS : -1;
+    for (let round: number = 0; round <= rounds; ++round) {
       const now: IPassing = measure(clamp(second));
       if (now.distance < best.distance) best = now;
       const paceSq: number = dot(now.speed, now.speed);

@@ -1,9 +1,9 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRotationOperations as Rotation,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
@@ -13,10 +13,11 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import { declaredBody } from "../least-work/declaredBody";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { addWarnings } from "../staged-answers/addWarnings";
 import { boundAttitude } from "../staged-motion/boundAttitude";
@@ -97,8 +98,8 @@ export function fitContactWay(
   const warnings: StagedFinding[] = [...(from.warnings ?? [])];
   const fromSide: AutoMovieCompilerSide = anchor ?? (second < interval.end ? "right" : "left");
   const { position: origin, rotation }: IAutoMovieRigidTransform = from.value.at;
-  const originArm: number = turns ? V.length(origin) : 0;
-  const back: IAutoMovieQuaternion | null = turns ? Q.inverse(rotation) : null;
+  const originArm: number = turns ? AutoMovieGeometryVector3.length(origin) : 0;
+  const back: IAutoMovieQuaternion | null = turns ? AutoMovieGeometryQuaternion.inverse(rotation) : null;
 
   type ISample = {
     readonly vals: readonly number[];
@@ -124,15 +125,15 @@ export function fitContactWay(
           rates: [linear.x, linear.y, linear.z],
         },
       };
-    const turn: IAutoMovieQuaternion = Q.multiply(turned, back);
-    const speed: Vector = V.scale(angular, 1 / Rotation.RAD2DEG);
-    const change: IAutoMovieQuaternion = Q.multiply(
+    const turn: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(turned, back);
+    const speed: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(angular, 1 / AutoMovieGeometryRotationOperations.RAD2DEG);
+    const change: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
       { x: speed.x / 2, y: speed.y / 2, z: speed.z / 2, w: 0 },
       turn,
     );
-    const arm: Vector = Q.rotateVector(turn, origin);
-    const place: Vector = V.subtract(position, arm);
-    const pace: Vector = V.subtract(linear, V.cross(speed, arm));
+    const arm: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(turn, origin);
+    const place: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(position, arm);
+    const pace: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(linear, AutoMovieGeometryVector3.cross(speed, arm));
     return {
       success: true,
       value: {
@@ -275,7 +276,7 @@ export function fitContactWay(
       const span: number = t1 - t0;
       const piece = candidate;
       for (let row: number = 0; row < width; ++row)
-        Cubic.writeCubicPiece(
+        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
           piece,
           4 * row,
           span,
@@ -308,21 +309,21 @@ export function fitContactWay(
       // coefficient outside binary64. Keep a finite scheduling curve and
       // the original frame, without sending an infinity to the norm proof.
       const chord = (first: number): void => {
-        let flat = false;
+        let representable = span > 0;
         for (let row = first; row < width; ++row) {
           const slope = (s1.vals[row]! - s0.vals[row]!) / span;
-          flat ||= AutoMovieGeometryMath.overflowsBinary64(slope) || Number.isNaN(slope);
+          representable &&= Math.abs(slope) < Infinity;
           piece[4 * row + 1] = slope;
           piece[4 * row + 2] = 0;
           piece[4 * row + 3] = 0;
         }
         // All four quaternion components must use the same interpolation.
-        if (flat)
+        if (!representable)
           for (let row = first; row < width; ++row) piece[4 * row + 1] = 0;
       };
-      if (piece.some((v) => AutoMovieGeometryMath.overflowsBinary64(v) || Number.isNaN(v))) {
-        if (s0.vals.some((v) => AutoMovieGeometryMath.overflowsBinary64(v) || Number.isNaN(v)) ||
-          s1.vals.some((v) => AutoMovieGeometryMath.overflowsBinary64(v) || Number.isNaN(v)))
+      const inRange = (v: number): boolean => Math.abs(v) < Infinity;
+      if (!piece.every(inRange)) {
+        if (!s0.vals.every(inRange) || !s1.vals.every(inRange))
           return refuseMass(
             producer,
             "undecided",
@@ -345,15 +346,15 @@ export function fitContactWay(
       // lift at both ends, rule out a half turn over the whole interval.
       const within = (distance: number, chord: number): boolean => {
         const rates = remainder?.(t0, t1);
-        if (!rates || (turns && !(rates.speed * span < Math.PI))) return false;
+        if (!rates || (turns && rates.turn[1]! * span >= Math.PI)) return false;
         const square = span * span;
         const factor = square * square / 384;
-        const turnError = turns ? rates.turn * factor : 0;
+        const turnError = turns ? rates.turn[4]! * factor : 0;
         // Normalizing can add at most the raw error again. The translation
         // also subtracts the rotated world origin of the anchor frame.
         const turn = turns ? 2 * (turnError + rounding(3, 7)) : 0;
         return turn <= chord &&
-          rates.place * factor + originArm * turnError + rounding(0, 3) +
+          rates.place[4]! * factor + originArm * turnError + rounding(0, 3) +
             2 * reach * turn <= distance;
       };
       // Coefficients may round when the span is very short. The two end
@@ -452,7 +453,8 @@ export function fitContactWay(
   // A sampled fit alone cannot certify a composed frame between its knots.
   // Keep the inputs as data. The local accelerator can be discarded on copy.
   const transport: IContactMotion.ITransport = {
-    staging, schedule: source.schedule, pieces, phase: source.phase,
+    staging: source.declared?.() ?? { ...staging, bodies: staging.bodies.map(declaredBody) },
+    schedule: source.schedule, pieces, phase: source.phase,
     tolerance, frame, from: from.value.at, turns,
   };
   Object.defineProperty(transport, "prepared", {

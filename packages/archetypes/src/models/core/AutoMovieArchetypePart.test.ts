@@ -22,11 +22,11 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypePart as PublicPart } from "../../index";
+import { AutoMovieArchetypePart } from "../../index";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeBand } from "./AutoMovieArchetypeBand";
-import { AutoMovieArchetypePart as A } from "./AutoMovieArchetypePart";
+import * as autoMovieArchetypePart from "./AutoMovieArchetypePart";
 
 const STILL = { x: 0, y: 0, z: 0, w: 1 } as const;
 const SOURCE: IAutoMovieModelSource = {
@@ -74,7 +74,7 @@ test("declares physical weights and independent frame ports", () => {
   try {
   // 1. Each weight rule of one block is a declaration of its own.
   const weighed = (weight: IAutoMoviePartLeaf["element"]["weight"]): IAutoMoviePartLeaf =>
-    A.leaf({
+    autoMovieArchetypePart.AutoMovieArchetypePart.leaf({
       element: {
         shape: { type: "box", width: 0.1, height: 0.2, depth: 0.3 },
         material: "wood",
@@ -89,14 +89,14 @@ test("declares physical weights and independent frame ports", () => {
       },
     });
   const blockLeaf: IAutoMoviePartLeaf = weighed({ type: "density", kgPerM3: 500 });
-  const drawnOnlyLeaf: IAutoMoviePartLeaf = A.leaf({
+  const drawnOnlyLeaf: IAutoMoviePartLeaf = autoMovieArchetypePart.AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "sphere", radius: 0.05 },
       weight: { type: "drawing" },
     },
     ports: { mount: port(0, -0.05, 0, "base") },
   });
-  const blockModel: IAutoMoviePartModel = A.model("block-3kg", A.use(blockLeaf));
+  const blockModel: IAutoMoviePartModel = autoMovieArchetypePart.AutoMovieArchetypePart.model("block-3kg", autoMovieArchetypePart.AutoMovieArchetypePart.use(blockLeaf));
   const blockRef: IAutoMovieCompilerReference<"part-model"> = {
     type: "reference",
     target: "part-model",
@@ -113,7 +113,7 @@ test("declares physical weights and independent frame ports", () => {
   };
 
   // 2. Empty coordinate frame carrying a hinge without solid geometry or weight.
-  const emptyFrame: IAutoMoviePartFrameOnly = A.frame(
+  const emptyFrame: IAutoMoviePartFrameOnly = autoMovieArchetypePart.AutoMovieArchetypePart.frame(
     {
       anchor: port(0, 0, 0, "base"),
       pivot: port(0, 0.05, 0, "support"),
@@ -125,54 +125,54 @@ test("declares physical weights and independent frame ports", () => {
       },
     },
   );
-  const hingedOnFrame: IAutoMoviePartAssembly = A.assemble({
+  const hingedOnFrame: IAutoMoviePartAssembly = autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
     base: "frame",
     uses: {
-      frame: A.use(emptyFrame),
-      arm: A.use(blockLeaf, { seed: 7, detail: "low" }),
-      badge: A.use(drawnOnlyLeaf, { detail: "high" }),
+      frame: autoMovieArchetypePart.AutoMovieArchetypePart.use(emptyFrame),
+      arm: autoMovieArchetypePart.AutoMovieArchetypePart.use(blockLeaf, { seed: 7, detail: "low" }),
+      badge: autoMovieArchetypePart.AutoMovieArchetypePart.use(drawnOnlyLeaf, { detail: "high" }),
     },
     joins: {
-      swing: A.hinge(A.ref("frame", "pivot"), A.ref("arm", "base"), [-90, 90], {
+      swing: autoMovieArchetypePart.AutoMovieArchetypePart.hinge(autoMovieArchetypePart.AutoMovieArchetypePart.ref("frame", "pivot"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("arm", "base"), [-90, 90], {
         home: 0,
         drive: "independent",
       }),
-      cap: A.fixed(A.ref("arm", "top"), A.ref("badge", "mount")),
+      cap: autoMovieArchetypePart.AutoMovieArchetypePart.fixed(autoMovieArchetypePart.AutoMovieArchetypePart.ref("arm", "top"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("badge", "mount")),
     },
     ports: {
-      base: A.ref("frame", "anchor"),
-      tip: A.ref("arm", "top"),
+      base: autoMovieArchetypePart.AutoMovieArchetypePart.ref("frame", "anchor"),
+      tip: autoMovieArchetypePart.AutoMovieArchetypePart.ref("arm", "top"),
     },
     controls: {
       swing: { joint: "swing" },
     },
   });
-  const sliderAssembly: IAutoMoviePartAssembly = A.assemble({
+  const sliderAssembly: IAutoMoviePartAssembly = autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
     base: "rail",
     uses: {
-      rail: A.use(A.frame({ root: port(0, 0, 0, "base"), track: port(0, 0, 0, "support") })),
-      carriage: A.use(hingedOnFrame, { seed: 11 }),
+      rail: autoMovieArchetypePart.AutoMovieArchetypePart.use(autoMovieArchetypePart.AutoMovieArchetypePart.frame({ root: port(0, 0, 0, "base"), track: port(0, 0, 0, "support") })),
+      carriage: autoMovieArchetypePart.AutoMovieArchetypePart.use(hingedOnFrame, { seed: 11 }),
     },
     joins: {
-      travel: A.slide(A.ref("rail", "track"), A.ref("carriage", "base"), [0, 0.5]),
+      travel: autoMovieArchetypePart.AutoMovieArchetypePart.slide(autoMovieArchetypePart.AutoMovieArchetypePart.ref("rail", "track"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("carriage", "base"), [0, 0.5]),
     },
-    ports: { root: A.ref("rail", "root"), tip: A.ref("carriage", "tip") },
+    ports: { root: autoMovieArchetypePart.AutoMovieArchetypePart.ref("rail", "root"), tip: autoMovieArchetypePart.AutoMovieArchetypePart.ref("carriage", "tip") },
     controls: {
       travel: { joint: "travel" },
-      swing: A.ref("carriage", "swing"),
+      swing: autoMovieArchetypePart.AutoMovieArchetypePart.ref("carriage", "swing"),
     },
   });
   // A part model has an id space of its own, so it stands beside a model of the same id.
   for (const declared of [
     box,
     blockModel,
-    A.model("carriage", A.use(sliderAssembly)),
-    A.model("borrowed", A.use(blockRef, { seed: 1 })),
+    autoMovieArchetypePart.AutoMovieArchetypePart.model("carriage", autoMovieArchetypePart.AutoMovieArchetypePart.use(sliderAssembly)),
+    autoMovieArchetypePart.AutoMovieArchetypePart.model("borrowed", autoMovieArchetypePart.AutoMovieArchetypePart.use(blockRef, { seed: 1 })),
   ])
     requireArchetypeFixture(compiler.add(declared));
   // The session answers whether a root differs from the one that it holds.
   const changes = (weight: IAutoMoviePartLeaf["element"]["weight"]): boolean =>
-    requireArchetypeFixture(compiler.update(A.model(blockModel.id, A.use(weighed(weight)))));
+    requireArchetypeFixture(compiler.update(autoMovieArchetypePart.AutoMovieArchetypePart.model(blockModel.id, autoMovieArchetypePart.AutoMovieArchetypePart.use(weighed(weight)))));
   assert.equal(changes({ type: "density", kgPerM3: 500 }), false);
   for (const weight of [
     { type: "density", kgPerM3: 600 },
@@ -219,7 +219,7 @@ test("declares physical weights and independent frame ports", () => {
     },
     fixed: { width: 0.4, height: 0.2, depth: 0.3 },
   };
-  const customPart: IAutoMoviePartLeaf = A.leaf({
+  const customPart: IAutoMoviePartLeaf = autoMovieArchetypePart.AutoMovieArchetypePart.leaf({
     element: {
       shape: {
         type: "box",
@@ -248,7 +248,7 @@ test("declares physical weights and independent frame ports", () => {
     left: { dimension: "width" },
     right: { dimension: "mass" },
   };
-  const conflictPart: IAutoMoviePartLeaf = A.leaf({
+  const conflictPart: IAutoMoviePartLeaf = autoMovieArchetypePart.AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: conflictExpr, height: 0.2, depth: 0.3 },
       weight: { type: "measured", kg: 3 },
@@ -274,7 +274,7 @@ test("declares physical weights and independent frame ports", () => {
 test("weighs a block of 0.1 by 0.2 by 0.3 metres and 500 kg/m^3 as 3 kg", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const blockLeaf: IAutoMoviePartLeaf = A.leaf({
+    const blockLeaf: IAutoMoviePartLeaf = autoMovieArchetypePart.AutoMovieArchetypePart.leaf({
       element: {
         shape: { type: "box", width: 0.1, height: 0.2, depth: 0.3 },
         material: "wood",
@@ -285,23 +285,23 @@ test("weighs a block of 0.1 by 0.2 by 0.3 metres and 500 kg/m^3 as 3 kg", () => 
         top: port(0, 0.1, 0, "support"),
       },
     });
-    const drawnOnlyLeaf: IAutoMoviePartLeaf = A.leaf({
+    const drawnOnlyLeaf: IAutoMoviePartLeaf = autoMovieArchetypePart.AutoMovieArchetypePart.leaf({
       element: {
         shape: { type: "sphere", radius: 0.05 },
         weight: { type: "drawing" },
       },
       ports: { mount: port(0, -0.05, 0, "base") },
     });
-    const decorated: IAutoMoviePartAssembly = A.assemble({
+    const decorated: IAutoMoviePartAssembly = autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
       base: "block",
-      uses: { block: A.use(blockLeaf), badge: A.use(drawnOnlyLeaf) },
-      joins: { cap: A.fixed(A.ref("block", "top"), A.ref("badge", "mount")) },
-      ports: { base: A.ref("block", "base") },
+      uses: { block: autoMovieArchetypePart.AutoMovieArchetypePart.use(blockLeaf), badge: autoMovieArchetypePart.AutoMovieArchetypePart.use(drawnOnlyLeaf) },
+      joins: { cap: autoMovieArchetypePart.AutoMovieArchetypePart.fixed(autoMovieArchetypePart.AutoMovieArchetypePart.ref("block", "top"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("badge", "mount")) },
+      ports: { base: autoMovieArchetypePart.AutoMovieArchetypePart.ref("block", "base") },
     });
     requireArchetypeFixture(
       compiler.parts.replace([
-        A.model("block-3kg", A.use(blockLeaf)),
-        A.model("decorated-3kg", A.use(decorated)),
+        autoMovieArchetypePart.AutoMovieArchetypePart.model("block-3kg", autoMovieArchetypePart.AutoMovieArchetypePart.use(blockLeaf)),
+        autoMovieArchetypePart.AutoMovieArchetypePart.model("decorated-3kg", autoMovieArchetypePart.AutoMovieArchetypePart.use(decorated)),
       ]),
     );
     const blockProps = requireArchetypeFixture(
@@ -327,7 +327,7 @@ test("weighs a block of 0.1 by 0.2 by 0.3 metres and 500 kg/m^3 as 3 kg", () => 
 test("reports missing geometry only when requesting a drawing from a rig without geometry", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    requireArchetypeFixture(compiler.parts.replace([A.model("bare-rig", A.use(undrawnRig()))]));
+    requireArchetypeFixture(compiler.parts.replace([autoMovieArchetypePart.AutoMovieArchetypePart.model("bare-rig", autoMovieArchetypePart.AutoMovieArchetypePart.use(undrawnRig()))]));
     const reader = requireArchetypeFixture(
       compiler.parts.prepare("bare-rig", { ports: ["tip"], controls: ["swing"] }),
     );
@@ -418,7 +418,7 @@ function undrawnRig(): IAutoMoviePartImport {
       },
     },
   };
-  return A.supplied({
+  return autoMovieArchetypePart.AutoMovieArchetypePart.supplied({
     source,
     ports: {
       base: { ...port(0, 0, 0, "base"), link: "post" },
@@ -435,7 +435,7 @@ function block(
   depth: number,
   ports: IAutoMoviePartLeaf["ports"],
 ): IAutoMoviePartLeaf {
-  return A.leaf({
+  return autoMovieArchetypePart.AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width, height, depth },
       weight: { type: "density", kgPerM3: 500 },
@@ -446,20 +446,20 @@ function block(
 
 /** A face that turns on a stand of a plate and a pin. */
 function indicator(face: IAutoMoviePart): IAutoMoviePartAssembly {
-  const stand: IAutoMoviePartAssembly = A.assemble({
+  const stand: IAutoMoviePartAssembly = autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
     base: "plate",
     uses: {
-      plate: A.use(block(0.16, 0.02, 0.16, { foot: port(0, -0.01, 0), seat: port(0, 0.01, 0) })),
-      pin: A.use(block(0.02, 0.04, 0.02, { foot: port(0, -0.02, 0), tip: port(0, 0.02, 0) })),
+      plate: autoMovieArchetypePart.AutoMovieArchetypePart.use(block(0.16, 0.02, 0.16, { foot: port(0, -0.01, 0), seat: port(0, 0.01, 0) })),
+      pin: autoMovieArchetypePart.AutoMovieArchetypePart.use(block(0.02, 0.04, 0.02, { foot: port(0, -0.02, 0), tip: port(0, 0.02, 0) })),
     },
-    joins: { stem: A.fixed(A.ref("plate", "seat"), A.ref("pin", "foot")) },
-    ports: { foot: A.ref("plate", "foot"), axle: A.ref("pin", "tip") },
+    joins: { stem: autoMovieArchetypePart.AutoMovieArchetypePart.fixed(autoMovieArchetypePart.AutoMovieArchetypePart.ref("plate", "seat"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("pin", "foot")) },
+    ports: { foot: autoMovieArchetypePart.AutoMovieArchetypePart.ref("plate", "foot"), axle: autoMovieArchetypePart.AutoMovieArchetypePart.ref("pin", "tip") },
   });
-  return A.assemble({
+  return autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
     base: "stand",
-    uses: { stand: A.use(stand), face: A.use(face) },
-    joins: { turn: A.hinge(A.ref("stand", "axle"), A.ref("face", "hub"), [-120, 120]) },
-    ports: { base: A.ref("stand", "foot"), mark: A.ref("face", "mark") },
+    uses: { stand: autoMovieArchetypePart.AutoMovieArchetypePart.use(stand), face: autoMovieArchetypePart.AutoMovieArchetypePart.use(face) },
+    joins: { turn: autoMovieArchetypePart.AutoMovieArchetypePart.hinge(autoMovieArchetypePart.AutoMovieArchetypePart.ref("stand", "axle"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("face", "hub"), [-120, 120]) },
+    ports: { base: autoMovieArchetypePart.AutoMovieArchetypePart.ref("stand", "foot"), mark: autoMovieArchetypePart.AutoMovieArchetypePart.ref("face", "mark") },
     controls: { turn: { joint: "turn" }, brake: { channel: "brake" } },
     rig: {
       channels: [{ id: "brake", unit: "share", range: { least: 0, most: 1 }, rest: 0 }],
@@ -470,27 +470,27 @@ function indicator(face: IAutoMoviePart): IAutoMoviePartAssembly {
 
 /** A tyre on a flange that turns in a base and is guided by a second bearing. */
 function axle(upper: number, secondHinge = false): IAutoMoviePartAssembly {
-  const hub: IAutoMoviePartAssembly = A.assemble({
+  const hub: IAutoMoviePartAssembly = autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
     base: "base",
     uses: {
-      base: A.use(block(0.4, 0.02, 0.4, { bearing: port(0, 0.01, 0), guide: port(0, -0.01, 0) })),
-      flange: A.use(block(0.1, 0.02, 0.1, { pivot: port(0, -0.01, 0), tail: port(0, -0.03, 0), face: port(0, 0.01, 0) })),
+      base: autoMovieArchetypePart.AutoMovieArchetypePart.use(block(0.4, 0.02, 0.4, { bearing: port(0, 0.01, 0), guide: port(0, -0.01, 0) })),
+      flange: autoMovieArchetypePart.AutoMovieArchetypePart.use(block(0.1, 0.02, 0.1, { pivot: port(0, -0.01, 0), tail: port(0, -0.03, 0), face: port(0, 0.01, 0) })),
     },
     joins: secondHinge
       ? {
-          spin: A.hinge(A.ref("base", "bearing"), A.ref("flange", "pivot"), "endless"),
-          extraSpin: A.hinge(A.ref("base", "guide"), A.ref("flange", "tail"), "endless"),
+          spin: autoMovieArchetypePart.AutoMovieArchetypePart.hinge(autoMovieArchetypePart.AutoMovieArchetypePart.ref("base", "bearing"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("flange", "pivot"), "endless"),
+          extraSpin: autoMovieArchetypePart.AutoMovieArchetypePart.hinge(autoMovieArchetypePart.AutoMovieArchetypePart.ref("base", "guide"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("flange", "tail"), "endless"),
         }
       : {
-          spin: A.hinge(A.ref("base", "bearing"), A.ref("flange", "pivot"), "endless"),
+          spin: autoMovieArchetypePart.AutoMovieArchetypePart.hinge(autoMovieArchetypePart.AutoMovieArchetypePart.ref("base", "bearing"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("flange", "pivot"), "endless"),
         },
     ...(secondHinge
       ? {}
-      : { guides: [{ a: A.ref("base", "guide"), b: A.ref("flange", "tail"), gap: 0.001 }] }),
-    ports: { mount: A.ref("flange", "face"), base: A.ref("base", "guide") },
+      : { guides: [{ a: autoMovieArchetypePart.AutoMovieArchetypePart.ref("base", "guide"), b: autoMovieArchetypePart.AutoMovieArchetypePart.ref("flange", "tail"), gap: 0.001 }] }),
+    ports: { mount: autoMovieArchetypePart.AutoMovieArchetypePart.ref("flange", "face"), base: autoMovieArchetypePart.AutoMovieArchetypePart.ref("base", "guide") },
     controls: { spin: { joint: "spin" } },
   });
-  const tyre: IAutoMoviePartLeaf = A.leaf({
+  const tyre: IAutoMoviePartLeaf = autoMovieArchetypePart.AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "tube", stations: [{ y: 0, outer: 0.3, inner: 0.02 }, { y: 0.2, outer: 0.3, inner: 0.02 }] },
       material: "rubber",
@@ -498,14 +498,14 @@ function axle(upper: number, secondHinge = false): IAutoMoviePartAssembly {
     },
     ports: { seat: port(0, 0, 0), tread: port(0, 0, 0) },
   });
-  return A.assemble({
+  return autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
     base: "hub",
-    uses: { hub: A.use(hub), tyre: A.use(tyre) },
-    joins: { mount: A.fixed(A.ref("hub", "mount"), A.ref("tyre", "seat")) },
-    controls: { spin: A.ref("hub", "spin") },
+    uses: { hub: autoMovieArchetypePart.AutoMovieArchetypePart.use(hub), tyre: autoMovieArchetypePart.AutoMovieArchetypePart.use(tyre) },
+    joins: { mount: autoMovieArchetypePart.AutoMovieArchetypePart.fixed(autoMovieArchetypePart.AutoMovieArchetypePart.ref("hub", "mount"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("tyre", "seat")) },
+    controls: { spin: autoMovieArchetypePart.AutoMovieArchetypePart.ref("hub", "spin") },
     bands: {
       road: {
-        at: A.ref("tyre", "tread"), axis: A.ref("hub", "spin"), coaxialGap: 0, coaxialAngle: 0,
+        at: autoMovieArchetypePart.AutoMovieArchetypePart.ref("tyre", "tread"), axis: autoMovieArchetypePart.AutoMovieArchetypePart.ref("hub", "spin"), coaxialGap: 0, coaxialAngle: 0,
         radius: { dimension: "radius" }, interval: [0.02, upper], material: "rubber",
       },
     },
@@ -517,80 +517,80 @@ test("preserves nested controls and keyed uses in declarations", () => {
   const session = new AutoMovieCompiler();
   // Tells whether the session takes the root for another one than it holds.
   const changes = (root: IAutoMoviePartUse): boolean =>
-    requireArchetypeFixture(session.update(A.model("instrument", root)));
+    requireArchetypeFixture(session.update(autoMovieArchetypePart.AutoMovieArchetypePart.model("instrument", root)));
   const dial = (): IAutoMoviePartAssembly =>
     indicator(block(0.12, 0.01, 0.02, { hub: port(0, -0.005, 0), mark: port(0.05, 0.005, 0) }));
   const panel = (left: IAutoMoviePartUse, right: IAutoMoviePartUse, driven = "left"): IAutoMoviePartAssembly =>
-    A.assemble({
+    autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
       base: "panel",
       uses: {
-        panel: A.use(block(0.6, 0.02, 0.24, {
+        panel: autoMovieArchetypePart.AutoMovieArchetypePart.use(block(0.6, 0.02, 0.24, {
           left: port(-0.15, 0.01, 0), right: port(0.15, 0.01, 0), foot: port(0, -0.01, 0),
         })),
         left,
         right,
       },
       joins: {
-        l: A.fixed(A.ref("panel", "left"), A.ref("left", "base")),
-        r: A.fixed(A.ref("panel", "right"), A.ref("right", "base")),
+        l: autoMovieArchetypePart.AutoMovieArchetypePart.fixed(autoMovieArchetypePart.AutoMovieArchetypePart.ref("panel", "left"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("left", "base")),
+        r: autoMovieArchetypePart.AutoMovieArchetypePart.fixed(autoMovieArchetypePart.AutoMovieArchetypePart.ref("panel", "right"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("right", "base")),
       },
-      controls: { lhs: A.ref(driven, "turn"), rhs: A.ref("right", "turn") },
+      controls: { lhs: autoMovieArchetypePart.AutoMovieArchetypePart.ref(driven, "turn"), rhs: autoMovieArchetypePart.AutoMovieArchetypePart.ref("right", "turn") },
       ports: {
-        base: A.ref("panel", "foot"),
-        leftMark: A.ref("left", "mark"),
-        rightMark: A.ref("right", "mark"),
+        base: autoMovieArchetypePart.AutoMovieArchetypePart.ref("panel", "foot"),
+        leftMark: autoMovieArchetypePart.AutoMovieArchetypePart.ref("left", "mark"),
+        rightMark: autoMovieArchetypePart.AutoMovieArchetypePart.ref("right", "mark"),
       },
     });
   // Insert the complete panel twice into a parent rack through its forwarded base port.
   const twinConsole = (left: IAutoMoviePartUse, right: IAutoMoviePartUse): IAutoMoviePartAssembly => {
     const unit = panel(left, right);
-    return A.assemble({
+    return autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
       base: "rack",
       uses: {
-        rack: A.use(block(1.4, 0.04, 0.3, {
+        rack: autoMovieArchetypePart.AutoMovieArchetypePart.use(block(1.4, 0.04, 0.3, {
           westBay: port(-0.35, 0.02, 0, "support"),
           eastBay: port(0.35, 0.02, 0, "support"),
         })),
-        west: A.use(unit),
-        east: A.use(unit),
+        west: autoMovieArchetypePart.AutoMovieArchetypePart.use(unit),
+        east: autoMovieArchetypePart.AutoMovieArchetypePart.use(unit),
       },
       joins: {
-        mountWest: A.fixed(A.ref("rack", "westBay"), A.ref("west", "base")),
-        mountEast: A.fixed(A.ref("rack", "eastBay"), A.ref("east", "base")),
+        mountWest: autoMovieArchetypePart.AutoMovieArchetypePart.fixed(autoMovieArchetypePart.AutoMovieArchetypePart.ref("rack", "westBay"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("west", "base")),
+        mountEast: autoMovieArchetypePart.AutoMovieArchetypePart.fixed(autoMovieArchetypePart.AutoMovieArchetypePart.ref("rack", "eastBay"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("east", "base")),
       },
       controls: {
-        westLhs: A.ref("west", "lhs"),
-        westRhs: A.ref("west", "rhs"),
-        eastLhs: A.ref("east", "lhs"),
-        eastRhs: A.ref("east", "rhs"),
+        westLhs: autoMovieArchetypePart.AutoMovieArchetypePart.ref("west", "lhs"),
+        westRhs: autoMovieArchetypePart.AutoMovieArchetypePart.ref("west", "rhs"),
+        eastLhs: autoMovieArchetypePart.AutoMovieArchetypePart.ref("east", "lhs"),
+        eastRhs: autoMovieArchetypePart.AutoMovieArchetypePart.ref("east", "rhs"),
       },
     });
   };
   const row = (key: string, copies: readonly IAutoMoviePartCopy[], name = "row"): IAutoMoviePartUse =>
-    A.use(A.assemble({
+    autoMovieArchetypePart.AutoMovieArchetypePart.use(autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
       base: "rail",
       uses: {
-        rail: A.use(A.frame({ root: port(0, 0, 0) })),
-        [name]: A.repeat(A.use(dial()), copies),
+        rail: autoMovieArchetypePart.AutoMovieArchetypePart.use(autoMovieArchetypePart.AutoMovieArchetypePart.frame({ root: port(0, 0, 0) })),
+        [name]: autoMovieArchetypePart.AutoMovieArchetypePart.repeat(autoMovieArchetypePart.AutoMovieArchetypePart.use(dial()), copies),
       },
       joins: {},
-      controls: { turn: A.ref(name, "turn", key) },
+      controls: { turn: autoMovieArchetypePart.AutoMovieArchetypePart.ref(name, "turn", key) },
     }));
   // Coupled leader/follower pair plus channel output on an assembly.
   const coupledPair = (followerDrive: "follower" | "independent"): IAutoMoviePartAssembly =>
-    A.assemble({
+    autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
       base: "plate",
       uses: {
-        plate: A.use(block(0.3, 0.02, 0.1, {
+        plate: autoMovieArchetypePart.AutoMovieArchetypePart.use(block(0.3, 0.02, 0.1, {
           leftPivot: port(-0.08, 0.01, 0, "support"),
           rightPivot: port(0.08, 0.01, 0, "support"),
         })),
-        leaderArm: A.use(block(0.1, 0.01, 0.02, { hub: port(0, -0.005, 0, "base") })),
-        followerArm: A.use(block(0.1, 0.01, 0.02, { hub: port(0, -0.005, 0, "base") })),
+        leaderArm: autoMovieArchetypePart.AutoMovieArchetypePart.use(block(0.1, 0.01, 0.02, { hub: port(0, -0.005, 0, "base") })),
+        followerArm: autoMovieArchetypePart.AutoMovieArchetypePart.use(block(0.1, 0.01, 0.02, { hub: port(0, -0.005, 0, "base") })),
       },
       joins: {
-        lead: A.hinge(A.ref("plate", "leftPivot"), A.ref("leaderArm", "hub"), [-90, 90], { drive: "independent" }),
-        follow: A.hinge(A.ref("plate", "rightPivot"), A.ref("followerArm", "hub"), [-90, 90], { drive: followerDrive }),
+        lead: autoMovieArchetypePart.AutoMovieArchetypePart.hinge(autoMovieArchetypePart.AutoMovieArchetypePart.ref("plate", "leftPivot"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("leaderArm", "hub"), [-90, 90], { drive: "independent" }),
+        follow: autoMovieArchetypePart.AutoMovieArchetypePart.hinge(autoMovieArchetypePart.AutoMovieArchetypePart.ref("plate", "rightPivot"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("followerArm", "hub"), [-90, 90], { drive: followerDrive }),
       },
       controls: {
         lead: { joint: "lead" },
@@ -622,14 +622,14 @@ test("preserves nested controls and keyed uses in declarations", () => {
     });
   // Incoming mounting port declared on a moving jaw rather than the fixed base.
   const movingJawMount = (): IAutoMoviePartAssembly =>
-    A.assemble({
+    autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
       base: "body",
       uses: {
-        body: A.use(block(0.2, 0.04, 0.2, { hinge: port(0, 0.02, 0, "support"), foot: port(0, -0.02, 0, "base") })),
-        jaw: A.use(block(0.15, 0.02, 0.08, { pin: port(0, -0.01, 0, "base"), gripBase: port(0, 0.01, 0, "base") })),
+        body: autoMovieArchetypePart.AutoMovieArchetypePart.use(block(0.2, 0.04, 0.2, { hinge: port(0, 0.02, 0, "support"), foot: port(0, -0.02, 0, "base") })),
+        jaw: autoMovieArchetypePart.AutoMovieArchetypePart.use(block(0.15, 0.02, 0.08, { pin: port(0, -0.01, 0, "base"), gripBase: port(0, 0.01, 0, "base") })),
       },
-      joins: { clamp: A.hinge(A.ref("body", "hinge"), A.ref("jaw", "pin"), [0, 45]) },
-      ports: { base: A.ref("jaw", "gripBase") },
+      joins: { clamp: autoMovieArchetypePart.AutoMovieArchetypePart.hinge(autoMovieArchetypePart.AutoMovieArchetypePart.ref("body", "hinge"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("jaw", "pin"), [0, 45]) },
+      ports: { base: autoMovieArchetypePart.AutoMovieArchetypePart.ref("jaw", "gripBase") },
       controls: { clamp: { joint: "clamp" } },
     });
   const west: IAutoMoviePartCopy = { key: "west", frame: { xyz: [-1, 0, 0], xyzw: [0, 0, 0, 1] } };
@@ -645,40 +645,40 @@ test("preserves nested controls and keyed uses in declarations", () => {
     id: "instrument",
   };
   try {
-    const shared: IAutoMoviePartUse = A.use(dial());
-    requireArchetypeFixture(session.add(A.model("shared-dial", shared)));
-    requireArchetypeFixture(session.add(A.model("instrument", A.use(panel(shared, shared)))));
+    const shared: IAutoMoviePartUse = autoMovieArchetypePart.AutoMovieArchetypePart.use(dial());
+    requireArchetypeFixture(session.add(autoMovieArchetypePart.AutoMovieArchetypePart.model("shared-dial", shared)));
+    requireArchetypeFixture(session.add(autoMovieArchetypePart.AutoMovieArchetypePart.model("instrument", autoMovieArchetypePart.AutoMovieArchetypePart.use(panel(shared, shared)))));
 
     // One shared definition and two equal ones declare the same instrument, before and after a repeat of it.
-    A.repeat(shared, [west, east]);
-    assert.equal(changes(A.use(panel(shared, shared))), false);
-    assert.equal(changes(A.use(panel(A.use(dial()), A.use(dial())))), false);
+    autoMovieArchetypePart.AutoMovieArchetypePart.repeat(shared, [west, east]);
+    assert.equal(changes(autoMovieArchetypePart.AutoMovieArchetypePart.use(panel(shared, shared))), false);
+    assert.equal(changes(autoMovieArchetypePart.AutoMovieArchetypePart.use(panel(autoMovieArchetypePart.AutoMovieArchetypePart.use(dial()), autoMovieArchetypePart.AutoMovieArchetypePart.use(dial())))), false);
 
     // Each of these is another declaration than the one before it, and the same one again is not.
     for (const next of [
-      () => A.use(panel(shared, shared, "right")),
-      () => A.use(panel(shared, A.use(dial(), { seed: 2 }))),
-      () => A.use(twinConsole(shared, shared)),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(panel(shared, shared, "right")),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(panel(shared, autoMovieArchetypePart.AutoMovieArchetypePart.use(dial(), { seed: 2 }))),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(twinConsole(shared, shared)),
       // Nested occurrence `a` containing `b` vs literal occurrence name `a/b` wrapping the same dial.
       () =>
-        A.use(
-          A.assemble({
+        autoMovieArchetypePart.AutoMovieArchetypePart.use(
+          autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
             base: "a",
             uses: {
-              a: A.use(
-                A.assemble({
+              a: autoMovieArchetypePart.AutoMovieArchetypePart.use(
+                autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
                   base: "b",
-                  uses: { b: A.use(dial()) },
+                  uses: { b: autoMovieArchetypePart.AutoMovieArchetypePart.use(dial()) },
                   joins: {},
-                  controls: { turn: A.ref("b", "turn") },
+                  controls: { turn: autoMovieArchetypePart.AutoMovieArchetypePart.ref("b", "turn") },
                 }),
               ),
             },
             joins: {},
-            controls: { turn: A.ref("a", "turn") },
+            controls: { turn: autoMovieArchetypePart.AutoMovieArchetypePart.ref("a", "turn") },
           }),
         ),
-      () => A.use(A.assemble({ base: "a/b", uses: { "a/b": A.use(dial()) }, joins: {}, controls: { turn: A.ref("a/b", "turn") } })),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(autoMovieArchetypePart.AutoMovieArchetypePart.assemble({ base: "a/b", uses: { "a/b": autoMovieArchetypePart.AutoMovieArchetypePart.use(dial()) }, joins: {}, controls: { turn: autoMovieArchetypePart.AutoMovieArchetypePart.ref("a/b", "turn") } })),
       // Keyed copies, copy overrides, reordering, empty copies and duplicate copy keys.
       () => row("west", [west, east]),
       () => row("east", [west, east]),
@@ -688,26 +688,26 @@ test("preserves nested controls and keyed uses in declarations", () => {
       () => row("east", [west, { ...west, seed: 3 }]),
       () => row("east", []),
       // Absent variant gated by `when`, shared part-model references, and recursive ancestor fixture.
-      () => A.use(panel(shared, A.use(dial(), { when: { axis: "option", option: "dual" } }))),
-      () => A.use(panel(A.use(dialRef), A.use(dialRef))),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(panel(shared, autoMovieArchetypePart.AutoMovieArchetypePart.use(dial(), { when: { axis: "option", option: "dual" } }))),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(panel(autoMovieArchetypePart.AutoMovieArchetypePart.use(dialRef), autoMovieArchetypePart.AutoMovieArchetypePart.use(dialRef))),
       () =>
-        A.use(
-          A.assemble({
+        autoMovieArchetypePart.AutoMovieArchetypePart.use(
+          autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
             base: "self",
-            uses: { self: A.use(selfRef) },
+            uses: { self: autoMovieArchetypePart.AutoMovieArchetypePart.use(selfRef) },
             joins: {},
           }),
         ),
       // Follower drive vs independent drive with coupling and output.
-      () => A.use(coupledPair("follower")),
-      () => A.use(coupledPair("independent")),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(coupledPair("follower")),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(coupledPair("independent")),
       // Incoming mounting port on a moving jaw.
-      () => A.use(movingJawMount()),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(movingJawMount()),
       // Guided bearing vs second hinge, rolling bands, forwarded bands and assembly mass budget.
-      () => A.use(axle(0.18, false)),
-      () => A.use(axle(0.18, true)),
-      () => A.use(axle(0.17, false)),
-      () => A.use(A.assemble({ base: "cart", uses: { cart: A.use(axle(0.17, false)) }, joins: {}, bands: { road: A.ref("cart", "road") } })),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(axle(0.18, false)),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(axle(0.18, true)),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(axle(0.17, false)),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(autoMovieArchetypePart.AutoMovieArchetypePart.assemble({ base: "cart", uses: { cart: autoMovieArchetypePart.AutoMovieArchetypePart.use(axle(0.17, false)) }, joins: {}, bands: { road: autoMovieArchetypePart.AutoMovieArchetypePart.ref("cart", "road") } })),
     ]) {
       assert.equal(changes(next()), true);
       assert.equal(changes(next()), false);
@@ -727,85 +727,85 @@ test("resolves nested poses, rejects duplicate copy keys, cyclic references and 
           mark: port(0.05, 0.005, 0),
         }),
       );
-    const panel: IAutoMoviePartAssembly = A.assemble({
+    const panel: IAutoMoviePartAssembly = autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
       base: "panel",
       uses: {
-        panel: A.use(
+        panel: autoMovieArchetypePart.AutoMovieArchetypePart.use(
           block(0.6, 0.02, 0.24, {
             left: port(-0.15, 0.01, 0),
             right: port(0.15, 0.01, 0),
             foot: port(0, -0.01, 0),
           }),
         ),
-        left: A.use(dial()),
-        right: A.use(dial()),
+        left: autoMovieArchetypePart.AutoMovieArchetypePart.use(dial()),
+        right: autoMovieArchetypePart.AutoMovieArchetypePart.use(dial()),
       },
       joins: {
-        l: A.fixed(A.ref("panel", "left"), A.ref("left", "base")),
-        r: A.fixed(A.ref("panel", "right"), A.ref("right", "base")),
+        l: autoMovieArchetypePart.AutoMovieArchetypePart.fixed(autoMovieArchetypePart.AutoMovieArchetypePart.ref("panel", "left"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("left", "base")),
+        r: autoMovieArchetypePart.AutoMovieArchetypePart.fixed(autoMovieArchetypePart.AutoMovieArchetypePart.ref("panel", "right"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("right", "base")),
       },
-      controls: { lhs: A.ref("left", "turn"), rhs: A.ref("right", "turn") },
+      controls: { lhs: autoMovieArchetypePart.AutoMovieArchetypePart.ref("left", "turn"), rhs: autoMovieArchetypePart.AutoMovieArchetypePart.ref("right", "turn") },
       ports: {
-        base: A.ref("panel", "foot"),
-        leftMark: A.ref("left", "mark"),
-        rightMark: A.ref("right", "mark"),
+        base: autoMovieArchetypePart.AutoMovieArchetypePart.ref("panel", "foot"),
+        leftMark: autoMovieArchetypePart.AutoMovieArchetypePart.ref("left", "mark"),
+        rightMark: autoMovieArchetypePart.AutoMovieArchetypePart.ref("right", "mark"),
       },
     });
-    const twinConsole: IAutoMoviePartAssembly = A.assemble({
+    const twinConsole: IAutoMoviePartAssembly = autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
       base: "rack",
       uses: {
-        rack: A.use(
+        rack: autoMovieArchetypePart.AutoMovieArchetypePart.use(
           block(1.4, 0.04, 0.3, {
             westBay: port(-0.35, 0.02, 0, "support"),
             eastBay: port(0.35, 0.02, 0, "support"),
           }),
         ),
-        west: A.use(panel),
-        east: A.use(panel),
+        west: autoMovieArchetypePart.AutoMovieArchetypePart.use(panel),
+        east: autoMovieArchetypePart.AutoMovieArchetypePart.use(panel),
       },
       joins: {
-        mountWest: A.fixed(A.ref("rack", "westBay"), A.ref("west", "base")),
-        mountEast: A.fixed(A.ref("rack", "eastBay"), A.ref("east", "base")),
+        mountWest: autoMovieArchetypePart.AutoMovieArchetypePart.fixed(autoMovieArchetypePart.AutoMovieArchetypePart.ref("rack", "westBay"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("west", "base")),
+        mountEast: autoMovieArchetypePart.AutoMovieArchetypePart.fixed(autoMovieArchetypePart.AutoMovieArchetypePart.ref("rack", "eastBay"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("east", "base")),
       },
       ports: {
-        westLeftMark: A.ref("west", "leftMark"),
-        eastRightMark: A.ref("east", "rightMark"),
+        westLeftMark: autoMovieArchetypePart.AutoMovieArchetypePart.ref("west", "leftMark"),
+        eastRightMark: autoMovieArchetypePart.AutoMovieArchetypePart.ref("east", "rightMark"),
       },
       controls: {
-        westLhs: A.ref("west", "lhs"),
-        eastRhs: A.ref("east", "rhs"),
+        westLhs: autoMovieArchetypePart.AutoMovieArchetypePart.ref("west", "lhs"),
+        eastRhs: autoMovieArchetypePart.AutoMovieArchetypePart.ref("east", "rhs"),
       },
     });
     const duplicateSource = { file: "panel.ts", line: 12, column: 3 };
-    const duplicateCopyKeys: IAutoMoviePartAssembly = A.assemble({
+    const duplicateCopyKeys: IAutoMoviePartAssembly = autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
       base: "rail",
       uses: {
-        rail: A.use(A.frame({ root: port(0, 0, 0) })),
-        row: A.repeat(A.use(dial()), [
+        rail: autoMovieArchetypePart.AutoMovieArchetypePart.use(autoMovieArchetypePart.AutoMovieArchetypePart.frame({ root: port(0, 0, 0) })),
+        row: autoMovieArchetypePart.AutoMovieArchetypePart.repeat(autoMovieArchetypePart.AutoMovieArchetypePart.use(dial()), [
           { key: "dup", frame: { xyz: [-1, 0, 0], xyzw: [0, 0, 0, 1] } },
           { key: "dup", frame: { xyz: [1, 0, 0], xyzw: [0, 0, 0, 1] } },
         ]),
       },
       joins: {},
-      controls: { turn: A.ref("row", "turn", "dup") },
+      controls: { turn: autoMovieArchetypePart.AutoMovieArchetypePart.ref("row", "turn", "dup") },
     });
-    const cyclicSelf: IAutoMoviePartAssembly = A.assemble({
+    const cyclicSelf: IAutoMoviePartAssembly = autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
       base: "self",
       uses: {
-        self: A.use({ type: "reference", target: "part-model", id: "cyclic" }),
+        self: autoMovieArchetypePart.AutoMovieArchetypePart.use({ type: "reference", target: "part-model", id: "cyclic" }),
       },
       joins: {},
     });
-    const movingJaw: IAutoMoviePartAssembly = A.assemble({
+    const movingJaw: IAutoMoviePartAssembly = autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
       base: "body",
       uses: {
-        body: A.use(
+        body: autoMovieArchetypePart.AutoMovieArchetypePart.use(
           block(0.2, 0.04, 0.2, {
             hinge: port(0, 0.02, 0, "support"),
             foot: port(0, -0.02, 0, "base"),
           }),
         ),
-        jaw: A.use(
+        jaw: autoMovieArchetypePart.AutoMovieArchetypePart.use(
           block(0.15, 0.02, 0.08, {
             pin: port(0, -0.01, 0, "base"),
             gripBase: port(0, 0.01, 0, "base"),
@@ -813,28 +813,28 @@ test("resolves nested poses, rejects duplicate copy keys, cyclic references and 
         ),
       },
       joins: {
-        clamp: A.hinge(A.ref("body", "hinge"), A.ref("jaw", "pin"), [0, 45]),
+        clamp: autoMovieArchetypePart.AutoMovieArchetypePart.hinge(autoMovieArchetypePart.AutoMovieArchetypePart.ref("body", "hinge"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("jaw", "pin"), [0, 45]),
       },
-      ports: { base: A.ref("jaw", "gripBase") },
+      ports: { base: autoMovieArchetypePart.AutoMovieArchetypePart.ref("jaw", "gripBase") },
       controls: { clamp: { joint: "clamp" } },
     });
-    const mountedOnJaw: IAutoMoviePartAssembly = A.assemble({
+    const mountedOnJaw: IAutoMoviePartAssembly = autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
       base: "bench",
       uses: {
-        bench: A.use(block(0.5, 0.04, 0.5, { seat: port(0, 0.02, 0, "support") })),
-        vise: A.use(movingJaw),
+        bench: autoMovieArchetypePart.AutoMovieArchetypePart.use(block(0.5, 0.04, 0.5, { seat: port(0, 0.02, 0, "support") })),
+        vise: autoMovieArchetypePart.AutoMovieArchetypePart.use(movingJaw),
       },
       joins: {
-        bolt: A.fixed(A.ref("bench", "seat"), A.ref("vise", "base")),
+        bolt: autoMovieArchetypePart.AutoMovieArchetypePart.fixed(autoMovieArchetypePart.AutoMovieArchetypePart.ref("bench", "seat"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("vise", "base")),
       },
     });
 
     requireArchetypeFixture(
       compiler.parts.replace([
-        A.model("twin-console", A.use(twinConsole)),
-        A.model("dup-keys", A.use(duplicateCopyKeys), duplicateSource),
-        A.model("cyclic", A.use(cyclicSelf)),
-        A.model("jaw-mount", A.use(mountedOnJaw)),
+        autoMovieArchetypePart.AutoMovieArchetypePart.model("twin-console", autoMovieArchetypePart.AutoMovieArchetypePart.use(twinConsole)),
+        autoMovieArchetypePart.AutoMovieArchetypePart.model("dup-keys", autoMovieArchetypePart.AutoMovieArchetypePart.use(duplicateCopyKeys), duplicateSource),
+        autoMovieArchetypePart.AutoMovieArchetypePart.model("cyclic", autoMovieArchetypePart.AutoMovieArchetypePart.use(cyclicSelf)),
+        autoMovieArchetypePart.AutoMovieArchetypePart.model("jaw-mount", autoMovieArchetypePart.AutoMovieArchetypePart.use(mountedOnJaw)),
       ]),
     );
 
@@ -898,7 +898,7 @@ test("compiles a third-party production indicator panel through public SDK roots
       depth: number,
       ports: Readonly<Record<string, IAutoMoviePartPort>>,
     ): IAutoMoviePart =>
-      PublicPart.leaf({
+      AutoMovieArchetypePart.leaf({
         element: {
           shape: { type: "box", width, height, depth },
           weight: { type: "density", kgPerM3: 500 },
@@ -914,34 +914,34 @@ test("compiles a third-party production indicator panel through public SDK roots
       foot: publicPort(0, -0.02, 0),
       tip: publicPort(0, 0.02, 0),
     });
-    const stand: IAutoMoviePartAssembly = PublicPart.assemble({
+    const stand: IAutoMoviePartAssembly = AutoMovieArchetypePart.assemble({
       base: "plate",
-      uses: { plate: PublicPart.use(plate), pin: PublicPart.use(pin) },
+      uses: { plate: AutoMovieArchetypePart.use(plate), pin: AutoMovieArchetypePart.use(pin) },
       joins: {
-        stem: PublicPart.fixed(
-          PublicPart.ref("plate", "seat"),
-          PublicPart.ref("pin", "foot"),
+        stem: AutoMovieArchetypePart.fixed(
+          AutoMovieArchetypePart.ref("plate", "seat"),
+          AutoMovieArchetypePart.ref("pin", "foot"),
         ),
       },
       ports: {
-        foot: PublicPart.ref("plate", "foot"),
-        axle: PublicPart.ref("pin", "tip"),
+        foot: AutoMovieArchetypePart.ref("plate", "foot"),
+        axle: AutoMovieArchetypePart.ref("pin", "tip"),
       },
     });
     const buildIndicator = (face: IAutoMoviePart): IAutoMoviePartAssembly =>
-      PublicPart.assemble({
+      AutoMovieArchetypePart.assemble({
         base: "stand",
-        uses: { stand: PublicPart.use(stand), face: PublicPart.use(face) },
+        uses: { stand: AutoMovieArchetypePart.use(stand), face: AutoMovieArchetypePart.use(face) },
         joins: {
-          turn: PublicPart.hinge(
-            PublicPart.ref("stand", "axle"),
-            PublicPart.ref("face", "hub"),
+          turn: AutoMovieArchetypePart.hinge(
+            AutoMovieArchetypePart.ref("stand", "axle"),
+            AutoMovieArchetypePart.ref("face", "hub"),
             [-120, 120],
           ),
         },
         ports: {
-          base: PublicPart.ref("stand", "foot"),
-          mark: PublicPart.ref("face", "mark"),
+          base: AutoMovieArchetypePart.ref("stand", "foot"),
+          mark: AutoMovieArchetypePart.ref("face", "mark"),
         },
         controls: { turn: { joint: "turn" } },
       });
@@ -950,7 +950,7 @@ test("compiles a third-party production indicator panel through public SDK roots
       hub: publicPort(0, -0.005, 0),
       mark: publicPort(0.05, 0.005, 0),
     });
-    const thirdPartyFace: IAutoMoviePart = PublicPart.leaf({
+    const thirdPartyFace: IAutoMoviePart = AutoMovieArchetypePart.leaf({
       element: {
         shape: { type: "box", width: 0.18, height: 0.01, depth: 0.02 },
         material: "brass",
@@ -968,58 +968,58 @@ test("compiles a third-party production indicator panel through public SDK roots
     });
     const composePair = (face: IAutoMoviePart, forwardBase: boolean): IAutoMoviePartAssembly => {
       const dial: IAutoMoviePartAssembly = buildIndicator(face);
-      return PublicPart.assemble({
+      return AutoMovieArchetypePart.assemble({
         base: "panel",
         uses: {
-          panel: PublicPart.use(panel),
-          left: PublicPart.use(dial),
-          right: PublicPart.use(dial),
+          panel: AutoMovieArchetypePart.use(panel),
+          left: AutoMovieArchetypePart.use(dial),
+          right: AutoMovieArchetypePart.use(dial),
         },
         joins: {
-          l: PublicPart.fixed(
-            PublicPart.ref("panel", "left"),
-            PublicPart.ref("left", "base"),
+          l: AutoMovieArchetypePart.fixed(
+            AutoMovieArchetypePart.ref("panel", "left"),
+            AutoMovieArchetypePart.ref("left", "base"),
           ),
-          r: PublicPart.fixed(
-            PublicPart.ref("panel", "right"),
-            PublicPart.ref("right", "base"),
+          r: AutoMovieArchetypePart.fixed(
+            AutoMovieArchetypePart.ref("panel", "right"),
+            AutoMovieArchetypePart.ref("right", "base"),
           ),
         },
         controls: {
-          lhs: PublicPart.ref("left", "turn"),
-          rhs: PublicPart.ref("right", "turn"),
+          lhs: AutoMovieArchetypePart.ref("left", "turn"),
+          rhs: AutoMovieArchetypePart.ref("right", "turn"),
         },
         ports: {
-          ...(forwardBase ? { base: PublicPart.ref("panel", "foot") } : {}),
-          leftMark: PublicPart.ref("left", "mark"),
-          rightMark: PublicPart.ref("right", "mark"),
+          ...(forwardBase ? { base: AutoMovieArchetypePart.ref("panel", "foot") } : {}),
+          leftMark: AutoMovieArchetypePart.ref("left", "mark"),
+          rightMark: AutoMovieArchetypePart.ref("right", "mark"),
         },
       });
     };
 
-    const stockModel: IAutoMoviePartModel = PublicPart.model(
+    const stockModel: IAutoMoviePartModel = AutoMovieArchetypePart.model(
       "instrument",
-      PublicPart.use(composePair(stockFace, true)),
+      AutoMovieArchetypePart.use(composePair(stockFace, true)),
     );
-    const customModel: IAutoMoviePartModel = PublicPart.model(
+    const customModel: IAutoMoviePartModel = AutoMovieArchetypePart.model(
       "custom-instrument",
-      PublicPart.use(composePair(thirdPartyFace, true)),
+      AutoMovieArchetypePart.use(composePair(thirdPartyFace, true)),
     );
-    const missingInwardBase: IAutoMoviePartModel = PublicPart.model(
+    const missingInwardBase: IAutoMoviePartModel = AutoMovieArchetypePart.model(
       "broken-nested",
-      PublicPart.use(
-        PublicPart.assemble({
+      AutoMovieArchetypePart.use(
+        AutoMovieArchetypePart.assemble({
           base: "frame",
           uses: {
-            frame: PublicPart.use(
-              PublicPart.frame({ mount: publicPort(0, 0, 0) }),
+            frame: AutoMovieArchetypePart.use(
+              AutoMovieArchetypePart.frame({ mount: publicPort(0, 0, 0) }),
             ),
-            unit: PublicPart.use(composePair(stockFace, false)),
+            unit: AutoMovieArchetypePart.use(composePair(stockFace, false)),
           },
           joins: {
-            attach: PublicPart.fixed(
-              PublicPart.ref("frame", "mount"),
-              PublicPart.ref("unit", "base"),
+            attach: AutoMovieArchetypePart.fixed(
+              AutoMovieArchetypePart.ref("frame", "mount"),
+              AutoMovieArchetypePart.ref("unit", "base"),
             ),
           },
         }),
@@ -1174,7 +1174,7 @@ function loftedLeaf(
   profile: BoundLoft,
   boundary: Omit<BoundBoundary, "feature" | "profile">,
 ): IAutoMoviePartLeaf {
-  return A.leaf({
+  return autoMovieArchetypePart.AutoMovieArchetypePart.leaf({
     element: {
       shape: {
         type: "tube",
@@ -1218,7 +1218,7 @@ function loftedLeaf(
 test("retains both boundary targets and continuity tolerances", () => {
   const session = new AutoMovieCompiler();
   const changes = (root: IAutoMoviePartUse): boolean =>
-    requireArchetypeFixture(session.update(A.model("seam-fixture", root)));
+    requireArchetypeFixture(session.update(autoMovieArchetypePart.AutoMovieArchetypePart.model("seam-fixture", root)));
   const r = { dimension: "radius" } as const;
   const r45: IAutoMovieModelDeclaration.IExpression<string> = {
     operator: "+",
@@ -1266,24 +1266,24 @@ test("retains both boundary targets and continuity tolerances", () => {
   ): IAutoMoviePartAssembly => {
     const [aUse, aName] = options?.aTarget ?? ["lower", "join"];
     const [bUse, bName] = options?.bTarget ?? ["upper", "join"];
-    return A.assemble({
+    return autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
       base: "lower",
       uses: {
-        lower: A.use(straightLower, { detail: options?.lowerDetail ?? "high" }),
-        upper: A.use(upper, { detail: options?.upperDetail ?? "high" }),
+        lower: autoMovieArchetypePart.AutoMovieArchetypePart.use(straightLower, { detail: options?.lowerDetail ?? "high" }),
+        upper: autoMovieArchetypePart.AutoMovieArchetypePart.use(upper, { detail: options?.upperDetail ?? "high" }),
       },
       joins: {
-        mate: A.fixed(A.ref("lower", "top"), A.ref("upper", "bottom")),
+        mate: autoMovieArchetypePart.AutoMovieArchetypePart.fixed(autoMovieArchetypePart.AutoMovieArchetypePart.ref("lower", "top"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("upper", "bottom")),
       },
       ports: {
-        base: A.ref("lower", "bottom"),
-        tip: A.ref("upper", "top"),
+        base: autoMovieArchetypePart.AutoMovieArchetypePart.ref("lower", "bottom"),
+        tip: autoMovieArchetypePart.AutoMovieArchetypePart.ref("upper", "top"),
       },
       boundaries: {
-        lowerRim: A.ref("lower", "join"),
-        upperRim: A.ref("upper", "join"),
+        lowerRim: autoMovieArchetypePart.AutoMovieArchetypePart.ref("lower", "join"),
+        upperRim: autoMovieArchetypePart.AutoMovieArchetypePart.ref("upper", "join"),
       },
-      ...(policy !== null ? { seams: [A.seam(A.ref(aUse, aName), A.ref(bUse, bName), policy)] } : {}),
+      ...(policy !== null ? { seams: [autoMovieArchetypePart.AutoMovieArchetypePart.seam(autoMovieArchetypePart.AutoMovieArchetypePart.ref(aUse, aName), autoMovieArchetypePart.AutoMovieArchetypePart.ref(bUse, bName), policy)] } : {}),
     });
   };
 
@@ -1305,23 +1305,23 @@ test("retains both boundary targets and continuity tolerances", () => {
     uv: "split",
   });
   const creasedHandle = (withSeam: boolean): IAutoMoviePartAssembly =>
-    A.assemble({
+    autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
       base: "lower",
       uses: {
-        lower: A.use(handleLower, { detail: "high" }),
-        upper: A.use(handleUpper, { detail: "high" }),
-        patch: A.use(branchPatch, { detail: "high" }),
+        lower: autoMovieArchetypePart.AutoMovieArchetypePart.use(handleLower, { detail: "high" }),
+        upper: autoMovieArchetypePart.AutoMovieArchetypePart.use(handleUpper, { detail: "high" }),
+        patch: autoMovieArchetypePart.AutoMovieArchetypePart.use(branchPatch, { detail: "high" }),
       },
       joins: {
-        shaft: A.fixed(A.ref("lower", "top"), A.ref("upper", "bottom")),
-        collar: A.fixed(A.ref("upper", "top"), A.ref("patch", "bottom")),
+        shaft: autoMovieArchetypePart.AutoMovieArchetypePart.fixed(autoMovieArchetypePart.AutoMovieArchetypePart.ref("lower", "top"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("upper", "bottom")),
+        collar: autoMovieArchetypePart.AutoMovieArchetypePart.fixed(autoMovieArchetypePart.AutoMovieArchetypePart.ref("upper", "top"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("patch", "bottom")),
       },
-      boundaries: { branch: A.ref("patch", "join") },
+      boundaries: { branch: autoMovieArchetypePart.AutoMovieArchetypePart.ref("patch", "join") },
       ...(withSeam
         ? {
             seams: [
-              A.seam(A.ref("lower", "join"), A.ref("upper", "join"), g0Zero),
-              A.seam(A.ref("lower", "bore"), A.ref("upper", "bore"), g0Zero),
+              autoMovieArchetypePart.AutoMovieArchetypePart.seam(autoMovieArchetypePart.AutoMovieArchetypePart.ref("lower", "join"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("upper", "join"), g0Zero),
+              autoMovieArchetypePart.AutoMovieArchetypePart.seam(autoMovieArchetypePart.AutoMovieArchetypePart.ref("lower", "bore"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("upper", "bore"), g0Zero),
             ],
           }
         : {}),
@@ -1374,7 +1374,7 @@ test("retains both boundary targets and continuity tolerances", () => {
     },
   };
   const importedFlange = (feature: string): IAutoMoviePartImport =>
-    A.supplied({
+    autoMovieArchetypePart.AutoMovieArchetypePart.supplied({
       source: importedSource,
       ports: { base: { ...port(0, 0, 0, "base"), link: "flange" } },
       boundaries: {
@@ -1394,25 +1394,25 @@ test("retains both boundary targets and continuity tolerances", () => {
 
   try {
     requireArchetypeFixture(
-      session.add(A.model("seam-fixture", A.use(joined(straightUpper, g1Strict)))),
+      session.add(autoMovieArchetypePart.AutoMovieArchetypePart.model("seam-fixture", autoMovieArchetypePart.AutoMovieArchetypePart.use(joined(straightUpper, g1Strict)))),
     );
-    assert.equal(changes(A.use(joined(straightUpper, g1Strict))), false);
+    assert.equal(changes(autoMovieArchetypePart.AutoMovieArchetypePart.use(joined(straightUpper, g1Strict))), false);
 
     // Every change to boundary target, continuity, tolerances, cap/strip/uv, detail, taper, or import feature is distinct.
     for (const next of [
-      () => A.use(joined(straightUpper, { continuity: "G1", distance: 0.001, angle: 1 })),
-      () => A.use(joined(straightUpper, { continuity: "G1", distance: 0.001, angle: 2 })),
-      () => A.use(joined(straightUpper, g0Zero)),
-      () => A.use(joined(straightUpper, null)),
-      () => A.use(joined(straightUpper, g1Strict, { aTarget: ["upper", "join"], bTarget: ["lower", "join"] })),
-      () => A.use(joined(straightUpper, g1Strict, { lowerDetail: "low", upperDetail: "high" })),
-      () => A.use(joined(straightUpper, g1Strict, { lowerDetail: "low", upperDetail: "low" })),
-      () => A.use(joined(taperedUpper, g1Strict)),
-      () => A.use(joined(taperedUpper, g0Zero)),
-      () => A.use(creasedHandle(true)),
-      () => A.use(creasedHandle(false)),
-      () => A.use(importedFlange("mesh-rim")),
-      () => A.use(importedFlange("mesh-collar")),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(joined(straightUpper, { continuity: "G1", distance: 0.001, angle: 1 })),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(joined(straightUpper, { continuity: "G1", distance: 0.001, angle: 2 })),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(joined(straightUpper, g0Zero)),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(joined(straightUpper, null)),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(joined(straightUpper, g1Strict, { aTarget: ["upper", "join"], bTarget: ["lower", "join"] })),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(joined(straightUpper, g1Strict, { lowerDetail: "low", upperDetail: "high" })),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(joined(straightUpper, g1Strict, { lowerDetail: "low", upperDetail: "low" })),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(joined(taperedUpper, g1Strict)),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(joined(taperedUpper, g0Zero)),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(creasedHandle(true)),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(creasedHandle(false)),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(importedFlange("mesh-rim")),
+      () => autoMovieArchetypePart.AutoMovieArchetypePart.use(importedFlange("mesh-collar")),
     ]) {
       assert.equal(changes(next()), true);
       assert.equal(changes(next()), false);
@@ -1449,7 +1449,7 @@ test("retains both boundary targets and continuity tolerances", () => {
         },
       ],
     };
-    const visualLeaf: IAutoMoviePartLeaf = A.leaf({
+    const visualLeaf: IAutoMoviePartLeaf = autoMovieArchetypePart.AutoMovieArchetypePart.leaf({
       element: {
         shape: { type: "box", width: 0.1, height: 0.2, depth: 0.3 },
         material: "wood",
@@ -1551,24 +1551,24 @@ test("realizes coaxial cylinder G1 seam at zero strip and rejects 45-degree tape
       lowerDetail: "low" | "high",
       upperDetail: "low" | "high",
     ): IAutoMoviePartModel =>
-      A.model(
+      autoMovieArchetypePart.AutoMovieArchetypePart.model(
         id,
-        A.use(
-          A.assemble({
+        autoMovieArchetypePart.AutoMovieArchetypePart.use(
+          autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
             base: "lower",
             uses: {
-              lower: A.use(straightLower, { detail: lowerDetail }),
-              upper: A.use(upper, { detail: upperDetail }),
+              lower: autoMovieArchetypePart.AutoMovieArchetypePart.use(straightLower, { detail: lowerDetail }),
+              upper: autoMovieArchetypePart.AutoMovieArchetypePart.use(upper, { detail: upperDetail }),
             },
             joins: {
-              stack: A.fixed(A.ref("lower", "top"), A.ref("upper", "bottom")),
+              stack: autoMovieArchetypePart.AutoMovieArchetypePart.fixed(autoMovieArchetypePart.AutoMovieArchetypePart.ref("lower", "top"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("upper", "bottom")),
             },
             ports: {
-              bottom: A.ref("lower", "bottom"),
-              top: A.ref("upper", "top"),
+              bottom: autoMovieArchetypePart.AutoMovieArchetypePart.ref("lower", "bottom"),
+              top: autoMovieArchetypePart.AutoMovieArchetypePart.ref("upper", "top"),
             },
             seams: [
-              A.seam(A.ref("lower", "join"), A.ref("upper", "join"), g1Strict),
+              autoMovieArchetypePart.AutoMovieArchetypePart.seam(autoMovieArchetypePart.AutoMovieArchetypePart.ref("lower", "join"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("upper", "join"), g1Strict),
             ],
           }),
           { draw },
@@ -1626,32 +1626,32 @@ test("realizes coaxial cylinder G1 seam at zero strip and rejects 45-degree tape
 });
 
 test("repeat preserves an existing course for conflict diagnosis even with empty copies", () => {
-  const post = PublicPart.leaf({
+  const post = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 0.04, height: 0.2, depth: 0.04 },
       material: "wood", weight: { type: "measured", kg: 0.5 },
     },
     ports: { base: port(0, -0.1, 0) },
   });
-  const line = PublicPart.use(post, {
+  const line = AutoMovieArchetypePart.use(post, {
     course: {
       shape: { type: "line", along: "x", align: "center" },
       count: 2, spacing: 0.4, keys: ["west", "east"],
     },
   });
-  const rack = (posts: IAutoMoviePartUse) => PublicPart.assemble({
+  const rack = (posts: IAutoMoviePartUse) => AutoMovieArchetypePart.assemble({
     base: "rail",
-    uses: { rail: PublicPart.use(PublicPart.frame({ root: port(0, 0, 0) })), posts },
+    uses: { rail: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ root: port(0, 0, 0) })), posts },
     joins: {},
   });
   const compiler = new AutoMovieCompiler();
   try {
     for (const copies of [[], [{ key: "third" }]]) {
-      const both = PublicPart.repeat(line, copies);
+      const both = AutoMovieArchetypePart.repeat(line, copies);
       assert.deepEqual(both.course, line.course);
       assert.deepEqual(both.copies, copies);
-      const root = PublicPart.use(rack(both));
-      const model = PublicPart.model("rack", root);
+      const root = AutoMovieArchetypePart.use(rack(both));
+      const model = AutoMovieArchetypePart.model("rack", root);
       assert.deepEqual(model, { type: "part-model", id: "rack", root });
       const result = compiler.model.compile(model);
       assert.ok(!result.success);
@@ -1668,24 +1668,24 @@ test("repeat preserves an existing course for conflict diagnosis even with empty
 });
 
 test("sets separate nonzero homes for a pivot and a carriage carrying the same arm", () => {
-  const rail = A.frame({ pivot: port(0, 0, 0), track: port(1, 0, 0) });
-  const arm = A.leaf({
+  const rail = autoMovieArchetypePart.AutoMovieArchetypePart.frame({ pivot: port(0, 0, 0), track: port(1, 0, 0) });
+  const arm = autoMovieArchetypePart.AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: 0.04, height: 0.04, depth: 0.4 },
       material: "wood", weight: { type: "measured", kg: 0.75 },
     },
     ports: { base: port(0, 0, -0.2), tip: port(0, 0, 0.2) },
   });
-  const original = A.repeat(A.use(arm), [{ key: "old" }]);
+  const original = autoMovieArchetypePart.AutoMovieArchetypePart.repeat(autoMovieArchetypePart.AutoMovieArchetypePart.use(arm), [{ key: "old" }]);
   for (const copies of [[{ key: "swing" }, { key: "slide" }], [{ key: "slide" }, { key: "swing" }]]) {
-    const pair = A.assemble({
+    const pair = autoMovieArchetypePart.AutoMovieArchetypePart.assemble({
       base: "rail",
-      uses: { rail: A.use(rail), arms: A.repeat(original, copies) },
+      uses: { rail: autoMovieArchetypePart.AutoMovieArchetypePart.use(rail), arms: autoMovieArchetypePart.AutoMovieArchetypePart.repeat(original, copies) },
       joins: {
-        turn: PublicPart.hinge(A.ref("rail", "pivot"), A.ref("arms", "base", "swing"), [0, 180], { home: 90 }),
-        lift: PublicPart.slide(A.ref("rail", "track"), A.ref("arms", "base", "slide"), [0, 0.5], { home: 0.2 }),
+        turn: AutoMovieArchetypePart.hinge(autoMovieArchetypePart.AutoMovieArchetypePart.ref("rail", "pivot"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("arms", "base", "swing"), [0, 180], { home: 90 }),
+        lift: AutoMovieArchetypePart.slide(autoMovieArchetypePart.AutoMovieArchetypePart.ref("rail", "track"), autoMovieArchetypePart.AutoMovieArchetypePart.ref("arms", "base", "slide"), [0, 0.5], { home: 0.2 }),
       },
-      ports: { left: A.ref("arms", "tip", "swing"), right: A.ref("arms", "tip", "slide") },
+      ports: { left: autoMovieArchetypePart.AutoMovieArchetypePart.ref("arms", "tip", "swing"), right: autoMovieArchetypePart.AutoMovieArchetypePart.ref("arms", "tip", "slide") },
       controls: { turn: { joint: "turn" }, lift: { joint: "lift" } },
     });
     assert.deepEqual(pair.joins.turn, {

@@ -1,7 +1,8 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryPchip64,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryPchipField64,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
@@ -9,6 +10,7 @@ import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { HUMAN_ALARE } from "./HUMAN_ALARE";
 import type { IHumanNasalSection } from "./IHumanNasalSection";
 import type { IHumanNose } from "./IHumanNose";
+import { fitHumanSeptum } from "./fitHumanSeptum";
 import { partHumanNose } from "./partHumanNose";
 import { prepareHumanAlarBlade } from "./prepareHumanAlarBlade";
 import { prepareHumanNoseWall } from "./prepareHumanNoseWall";
@@ -47,10 +49,10 @@ const RIDGE: readonly ISection[] = [
 ];
 // A single slope at each measured height keeps the two walls tangent
 // through the bone-cartilage transition. The tip widens monotonically.
-const levels = RIDGE.map(({ at }) => at);
-const BASE = new AutoMovieGeometryPchip64(levels, RIDGE.map(({ base }) => base));
-const CREST = new AutoMovieGeometryPchip64(levels, RIDGE.map(({ crest }) => crest));
-const LOBULE = new AutoMovieGeometryPchip64(levels, RIDGE.map(({ tip }) => tip));
+const PROFILE = new AutoMovieGeometryPchipField64(
+  RIDGE.map(({ at }) => at),
+  RIDGE.map(({ base, crest, tip }) => [base, crest, tip]),
+);
 /**
  * Radius of the bend between forehead and ridge, seen from the side, as a share of the way from the root to the middle of the tip. A short
  * nose has no line that touches both that bend and the tip beyond a greatest radius, of which the bend takes at most the second share.
@@ -185,6 +187,11 @@ const COLUMELLA_ENDS: readonly [behind: number, front: number] = [-0.5, 0.8];
  */
 const COLUMELLA_BURY = { aside: 0.255, low: 0.2, ahead: 0.35 } as const;
 
+interface IBridge {
+  readonly breadth: number;
+  readonly missed: (detail: string) => void;
+}
+
 type Nose = ReturnType<typeof partHumanNose>;
 type IOpening = Pick<IHumanNose.INostril, "outer" | "profile">;
 interface IPassage extends IOpening {
@@ -192,15 +199,21 @@ interface IPassage extends IOpening {
 }
 type Openings = () => Readonly<Record<"left" | "right", IPassage>>;
 type OpenNose = Nose & Readonly<Record<"nostril" | "nostril.right", IHumanSkinSketch>>;
+type Course = Pick<Nose, "nose" | "noseWing" | "noseWing.right" | "columella">;
+
+/** Draw one uninterrupted ridge and both passage walls for the shared head grid. */
+export function drawHumanNose(
+  nose: IHumanNose, openings: Openings | undefined, bridge: IBridge | undefined, drawing: "course",
+): Course & Partial<Pick<OpenNose, "nostril" | "nostril.right">>;
 
 /**
  * Draw the nose without its nostrils as the bodies that it is made of: the ridge from the root to the round of the tip, the left wing, and
  * the columella with the sills of the nostrils. The skin joins them, which leaves the grooves round the wing.
  */
-export function drawHumanNose(nose: IHumanNose): Nose;
+export function drawHumanNose(nose: IHumanNose, openings?: undefined, bridge?: IBridge): Nose;
 /** Fit the bridge first, then use each requested passage to constrain its own free wing. */
-export function drawHumanNose(nose: IHumanNose, openings: Openings): OpenNose;
-export function drawHumanNose(nose: IHumanNose, openings?: Openings): Nose | OpenNose {
+export function drawHumanNose(nose: IHumanNose, openings: Openings, bridge?: IBridge): OpenNose;
+export function drawHumanNose(nose: IHumanNose, openings?: Openings, bridge?: IBridge, drawing?: "course"): Nose | OpenNose | Course {
   const { half, long, tip: [far, over], root: [root, top], slope, place, skin } = nose;
   const detail: number = Math.max(
     DETAIL_BOUNDS[0],
@@ -242,10 +255,15 @@ export function drawHumanNose(nose: IHumanNose, openings?: Openings): Nose | Ope
     low: poleOut - COLUMELLA_BURY.low * TIP.round,
     high: middleOut,
   };
+  // Read the tissue left outside the rotated opening. A nominal blade
+  // radius can exceed the available wall when both diameters are given.
+  let outer: number = -Infinity;
+  for (const [, x] of nose.nostril.profile) outer = Math.max(outer, x);
+  const radius: number = Math.max(0, half - nose.nostril.left - outer) / 2;
   const columellaOvals: readonly IOval[] = [
     ...COLUMELLA_REAR,
     ...COLUMELLA_FRONT.map(({ ahead, flare, high }): IOval => {
-      const aside: number = (nose.septum + flare * nose.rim) / half;
+      const aside: number = (nose.septum + flare * radius) / half;
       return { ahead, aside, inside: -aside, low: underside(ahead), high };
     }),
     columellaTerminal,
@@ -290,10 +308,31 @@ export function drawHumanNose(nose: IHumanNose, openings?: Openings): Nose | Ope
     about(middle, round, lean),
   ];
   /** The line of the ridge from the root to the round of the tip: ahead and out. */
-  const ridges: readonly AutoMovieVector2Tuple[] = [
-    ...BEND.map((share) => about(before, -rootRadius, upright + share * (lean - upright))),
-    ...LINE.map((share): AutoMovieVector2Tuple => [from[0] + share * (to[0] - from[0]), from[1] + share * (to[1] - from[1])]),
-  ];
+  // Divide the straight ridge at the observed foot of the nasal wall.
+  // Both halves keep the same number of intervals and the tangent
+  // sections of the root and lobule stay in their original places.
+  const bridgeLevel: number | undefined = bridge && nose.wall?.at(-1)?.[0];
+  const pin: number | undefined = bridgeLevel !== undefined && bridgeLevel > from[1] && bridgeLevel < to[1]
+    ? (bridgeLevel - from[1]) / (to[1] - from[1])
+    : undefined;
+  if (bridge && pin === undefined)
+    bridge.missed(`The projected foot lies outside the straight ridge from ${from[1]} to ${to[1]} mm. Kept the cheek support and the tangent sections.`);
+  const straight = (t: number): AutoMovieVector2Tuple => {
+    const share: number = pin === undefined ? t : t <= 0.5 ? 2 * t * pin : pin + (2 * t - 1) * (1 - pin);
+    return [
+      from[0] + share * (to[0] - from[0]),
+      pin !== undefined && t === 0.5 ? bridgeLevel! : from[1] + share * (to[1] - from[1]),
+    ];
+  };
+  // A root with no room for a bend still has a straight bridge.
+  // Spread the same sections from the root to the tangent instead
+  // of collapsing the first three sections onto one station.
+  const ridges: readonly AutoMovieVector2Tuple[] = rootRadius === 0 || lean === upright
+    ? Array.from({ length: BEND.length + LINE.length }, (_, i) => straight(i / (BEND.length + LINE.length)))
+    : [
+      ...BEND.map((share) => about(before, -rootRadius, upright + share * (lean - upright))),
+      ...LINE.map(straight),
+    ];
   const down: number = middle[1] - top;
 
   // The bony wall has a separate breadth from the alae. Draw it on
@@ -306,9 +345,10 @@ export function drawHumanNose(nose: IHumanNose, openings?: Openings): Nose | Ope
     : undefined;
   const read = (at: number): ISection => {
     const level = AutoMovieGeometryMath.clamp(at, 0, 1);
-    const base = BASE.at(level);
-    const crest = CREST.at(level);
-    const tip = LOBULE.at(level);
+    const profile = PROFILE.at(level);
+    const base = profile[0]!;
+    const crest = profile[1]!;
+    const tip = profile[2]!;
     if (!rail || !wall || tip === 1) return { at: level, base, crest, tip };
     const out = top + down * level;
     const start = wall[0]![0];
@@ -316,8 +356,8 @@ export function drawHumanNose(nose: IHumanNose, openings?: Openings): Nose | Ope
     const breadth = rail.at(AutoMovieGeometryMath.clamp(out, start, end)) / half;
     // Leave the brow and the turning lobule unchanged. The foot
     // must lie beyond the tangent of the lobule wherever it is used.
-    const hold = U.smoothstepBetween(top, Math.max(start, top + OVER * down), out) *
-      (1 - U.smoothstepBetween(Math.min(end, middle[1] - OVER * down), middle[1], out));
+    const hold = AutoMovieGeometryUnitStepOperations.smoothstepBetween(top, Math.max(start, top + OVER * down), out) *
+      (1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(Math.min(end, middle[1] - OVER * down), middle[1], out));
     const fitted = base + hold * (breadth - base);
     if (tip > 0 && fitted <= TIP.half) return { at: level, base, crest, tip };
     return { at: level, base: fitted, crest: crest * fitted / base, tip };
@@ -330,8 +370,11 @@ export function drawHumanNose(nose: IHumanNose, openings?: Openings): Nose | Ope
     median?: number,
   ): AutoMovieVector2Tuple[] => {
     const [foot, own]: [number, number] = [base * half, crest * half];
+    const measured: boolean = pin !== undefined && level === bridgeLevel;
     const support = skin(foot, level);
     const cheek: number = Math.min(ridge - LEAST * long, support);
+    if (measured && cheek !== support)
+      bridge!.missed(`The cheek reaches ${support} mm ahead at the measured foot. The ridge leaves room for ${cheek} mm.`);
     const high: number = ridge - cheek;
     const buried = UNDER * long;
     const width: (under: number) => number =
@@ -351,12 +394,13 @@ export function drawHumanNose(nose: IHumanNose, openings?: Openings): Nose | Ope
     )[1]!) : 0;
     const depth = buried - run;
     const turn = run > 0 ? run * (depth - drop) / (run * run + depth * drop) : 0;
-    const wall = U.smoothstepBetween(...RETURN.turn, turn) * (1 - U.smoothstep(tip)) *
-      U.smoothstepBetween(0, high, ridge - support);
+    const wall = AutoMovieGeometryUnitStepOperations.smoothstepBetween(...RETURN.turn, turn) * (1 - AutoMovieGeometryUnitStepOperations.smoothstep(tip)) *
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, high, ridge - support);
     const side = HEIGHTS.map(([height, station]): AutoMovieVector2Tuple => {
       const ordinary = (1 - height) * (high + buried);
       const anchored = high - station * (station < 0 ? buried : high);
-      const under = ordinary + wall * (anchored - ordinary);
+      // Keep a column exactly at the caliper on the measured section.
+      const under = measured ? anchored : ordinary + wall * (anchored - ordinary);
       const left = height === 0 ? last : width(under);
       if (wall === 0) return [left, ridge - under];
       // Reduce the signed gap without moving the intersection. A (1 - t)^3
@@ -385,7 +429,7 @@ export function drawHumanNose(nose: IHumanNose, openings?: Openings): Nose | Ope
   const turned = (angle: number): IHumanNasalSection => {
     const [size, out]: AutoMovieVector2Tuple = towards(angle);
     const ridge: AutoMovieVector2Tuple = [middle[0] + round * size, middle[1] + round * out];
-    const free: number = U.smoothstepBetween(lean, FREE, angle);
+    const free: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(lean, FREE, angle);
     const points: number = HEIGHTS.length + 2;
     const wall = free === 1
       ? undefined
@@ -444,12 +488,12 @@ export function drawHumanNose(nose: IHumanNose, openings?: Openings): Nose | Ope
         out = 1 - radius * (1 - arc[1]) / (long * depth);
       }
       const x = half * (centre + width * left);
-      const support = shift * U.smoothstepBetween(0, 1, left) * U.smoothstepBetween(1, 0, Math.abs(out));
+      const support = shift * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, left) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(1, 0, Math.abs(out));
       const down = long * (middle + depth * out + support);
       // Leave the opening and its lining alone. Blend the arch smoothly across the full
       // outer alar blade so the free rim curves continuously without a lateral hook or notch.
       const raised = lift > 0 && out > 0 && x > outer
-        ? lift * out * out * U.smoothstepBetween(outer, half, x)
+        ? lift * out * out * AutoMovieGeometryUnitStepOperations.smoothstepBetween(outer, half, x)
         : 0;
       return [x, down - raised];
     });
@@ -468,10 +512,26 @@ export function drawHumanNose(nose: IHumanNose, openings?: Openings): Nose | Ope
     )),
     ends: [ends[0] * long, ends[1] * long],
   });
-  const tipCapAhead: number = middleAhead + COLUMELLA_BURY.ahead * TIP.round;
+  // On an upturned nose the terminal can pass the nominal cap.
+  // Keep the cap inside the ball and strictly ahead of its last
+  // section. Keep half of the available burial for the closing fan.
+  const cap = (terminal: number, nominal: number, radiusShare: number): number => {
+    const limit: number = middleAhead + radiusShare * TIP.round;
+    return Math.min(limit, Math.max(nominal, (terminal + limit) / 2));
+  };
   const ridge = [
     section(start, across([rootSkin - LEAST * long / 2, start], RIDGE[0]!, 1, rootSkin)),
-    ...ridges.map((point) => section(point[1], across(point, read(Math.min(1, (point[1] - top) / down))))),
+    ...ridges.map((point) => {
+      const shape: ISection = read(Math.min(1, (point[1] - top) / down));
+      if (pin === undefined || point[1] !== bridgeLevel) return section(point[1], across(point, shape));
+      const base: number = bridge!.breadth / (2 * half);
+      // A tip tangent needs a foot wider than the lobule. On a narrow
+      // measured bridge use the hyperbolic wall up to this station.
+      return section(point[1], across(point, {
+        ...shape, base, crest: shape.crest * base / shape.base,
+        tip: base > TIP.half ? shape.tip : 0,
+      }));
+    }),
   ];
   // Preserve the actual forward pole of the lobule. The angular
   // steps on each side meet there without moving either tangency.
@@ -489,12 +549,12 @@ export function drawHumanNose(nose: IHumanNose, openings?: Openings): Nose | Ope
     const ovals: IOval[] = [...WING, wingFront].map((row) => {
       const reach = blade(row.ahead * long) / half;
       if (reach <= row.aside) return row;
-      const hold = U.smoothstepBetween(wingTerminal.ahead, WING.at(-1)!.ahead, row.ahead);
+      const hold = AutoMovieGeometryUnitStepOperations.smoothstepBetween(wingTerminal.ahead, WING.at(-1)!.ahead, row.ahead);
       return { ...row, aside: row.aside + hold * (reach - row.aside) };
     });
     return body(
       [...ovals, wingTerminal],
-      [WING_ENDS[0], Math.min(WING_ENDS[1], middleAhead + WING_BURY.capAhead * TIP.round)],
+      [WING_ENDS[0], cap(wingTerminal.ahead, WING_ENDS[1], WING_BURY.capAhead)],
       RIM,
       outer,
     );
@@ -504,15 +564,25 @@ export function drawHumanNose(nose: IHumanNose, openings?: Openings): Nose | Ope
     right.profile.length !== left.profile.length ||
     (right.profile !== left.profile && right.profile.some(([y, x], i) =>
       y !== left.profile[i]![0] || x !== left.profile[i]![1])));
+  const septum = body(
+    columellaOvals, [COLUMELLA_ENDS[0], cap(middleAhead, COLUMELLA_ENDS[1], COLUMELLA_BURY.ahead)], BEARINGS,
+  );
+  // The sill and the terminal buried in the lobule stay fixed.
+  const sections = septum.sections.map((section, i) =>
+    i < COLUMELLA_REAR.length || i === septum.sections.length - 1
+      ? section
+      : fitHumanSeptum(nose, section, left.profile, right?.profile ?? left.profile));
+  const startPoint: AutoMovieVector2Tuple = [root - BEHIND.middle * long / 2, top - 2 * OVER * down];
+  const endPoint: AutoMovieVector2Tuple = [middle[0], middle[1] + round];
+  const course = [
+    nose, detail, ridge, tip,
+    startPoint, endPoint,
+    { ...septum, sections },
+    wing(left),
+    right && unequal ? wing(right) : undefined,
+  ] as const;
   return {
-    ...partHumanNose(
-      nose, detail, ridge, tip,
-      [root - BEHIND.middle * long / 2, top - 2 * OVER * down],
-      [middle[0], middle[1] + round],
-      body(columellaOvals, [COLUMELLA_ENDS[0], Math.min(COLUMELLA_ENDS[1], tipCapAhead)], BEARINGS),
-      wing(left),
-      right && unequal ? wing(right) : undefined,
-    ),
+    ...(drawing ? partHumanNose(...course, drawing) : partHumanNose(...course)),
     ...(pair && { nostril: pair.left.cut, "nostril.right": pair.right.cut }),
   };
 }

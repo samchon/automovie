@@ -30,6 +30,7 @@ export * from "./AutoMovieArchetypeLure";
 export * from "./AutoMovieArchetypeMedal";
 export * from "./AutoMovieArchetypeNecklace";
 export * from "./AutoMovieArchetypePalette";
+export * from "./AutoMovieArchetypeParachuteCanopy";
 export * from "./AutoMovieArchetypePaper";
 export * from "./AutoMovieArchetypePen";
 export * from "./AutoMovieArchetypePlayingCard";

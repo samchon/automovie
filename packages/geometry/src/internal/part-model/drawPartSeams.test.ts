@@ -5,6 +5,7 @@ import type {
   IAutoMoviePartBoundary,
   IAutoMoviePartLeaf,
   IAutoMoviePartSeamPolicy,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -13,14 +14,19 @@ import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 import { mergeMeshes } from "../mesh-building/mergeMeshes";
 import { transformMesh } from "../mesh-building/transformMesh";
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
+import { ModelIssues } from "../model-runtime/ModelIssues";
+import { drawPartSeams } from "./drawPartSeams";
+import { prepareLoftAxes } from "./prepareLoftAxes";
+import { provePartSeam } from "./provePartSeam";
 
 const R: number = 0.05;
 const H: number = 0.1;
 const G0: IAutoMoviePartSeamPolicy = { continuity: "G0", distance: 1e-4 };
 const G1: IAutoMoviePartSeamPolicy = { continuity: "G1", distance: 1e-4, angle: 1 };
 
-const ring = (r: number): IAutoMovieConstructionLoft.IKnot[] => [
-  { point: [r, 0], mark: "east" },
+/** Four marked knots, of which the east one stands `east` times as far out as the others. */
+const ring = (r: number, east: number = 1): IAutoMovieConstructionLoft.IKnot[] => [
+  { point: [r * east, 0], mark: "east" },
   { point: [0, r], mark: "north" },
   { point: [-r, 0], mark: "west" },
   { point: [0, -r], mark: "south" },
@@ -32,16 +38,25 @@ interface IEndForm {
 }
 
 /** A round leaf of height `H` with a boundary at each end. */
-function leaf(bottom: number, top: number, bore?: number, first: IEndForm = {}, last: IEndForm = {}): IAutoMoviePartLeaf {
+function leaf(
+  bottom: number, top: number, bore?: number, first: IEndForm = {}, last: IEndForm = {}, east: number = 1,
+): IAutoMoviePartLeaf {
   const wall = (name: string, from: number, to: number): IAutoMovieConstructionLoft.ILoop => ({
     name,
-    sections: [{ station: 0, outline: ring(from) }, { station: H, outline: ring(to) }],
+    sections: [{ station: 0, outline: ring(from, east) }, { station: H, outline: ring(to, east) }],
   });
+  return drawnLeaf(
+    [wall("outer", bottom, top), ...(bore === undefined ? [] : [{ ...wall("bore", bore, bore), hole: true }])],
+    first, last,
+  );
+}
+
+/** A leaf that is drawn as upright loops of height `H`, with a boundary at each end. */
+function drawnLeaf(
+  loops: IAutoMovieConstructionLoft.ILoop[], first: IEndForm = {}, last: IEndForm = {},
+): IAutoMoviePartLeaf {
   const drawing: IAutoMovieConstructionLoft = {
-    type: "loft",
-    name: "wall",
-    axis: { type: "level", origin: null },
-    loops: [wall("outer", bottom, top), ...(bore === undefined ? [] : [{ ...wall("bore", bore, bore), hole: true }])],
+    type: "loft", name: "wall", axis: { type: "level", origin: null }, loops,
   };
   const boundary = (end: "first" | "last", { strip = 0, cap = "remove" }: IEndForm): IAutoMoviePartBoundary => ({
     feature: "drawing", profile: drawing, loop: "outer", end, strip, cap, material: "steel", uv: "continuous",
@@ -62,15 +77,26 @@ function leaf(bottom: number, top: number, bore?: number, first: IEndForm = {}, 
   };
 }
 
-/** Stack parts on each other and join each to the next by a seam, in the order asked for. */
-function stack(parts: readonly IAutoMoviePartLeaf[], policy: IAutoMoviePartSeamPolicy, order: readonly number[]) {
+type IPlacing = Pick<IAutoMoviePartUse, "scale" | "mirror">;
+
+/**
+ * Stack parts on each other and join each to the next by a seam, in the order asked for.
+ *
+ * @param whole The size and the reflection of the stack.
+ * @param each Those of its parts, by their places in it.
+ */
+function assemble(
+  parts: readonly IAutoMoviePartLeaf[], policy: IAutoMoviePartSeamPolicy, order: readonly number[],
+  whole: IPlacing = {}, each: readonly IPlacing[] = [],
+) {
   const compiled = AutoMovieGeometryModel.assemblePart({
     id: "stack",
     root: {
+      ...whole,
       part: {
         type: "assembly",
         base: "p0",
-        uses: Object.fromEntries(parts.map((part, i) => [`p${i}`, { part, detail: "high" as const }])),
+        uses: Object.fromEntries(parts.map((part, i) => [`p${i}`, { ...each[i], part, detail: "high" as const }])),
         joins: Object.fromEntries(parts.slice(1).map((_, i) => [`j${i}`, {
           type: "fixed" as const, from: { use: `p${i}`, name: "top" }, to: { use: `p${i + 1}`, name: "bottom" },
         }])),
@@ -81,8 +107,11 @@ function stack(parts: readonly IAutoMoviePartLeaf[], policy: IAutoMoviePartSeamP
     },
   });
   assert.ok(compiled.success, JSON.stringify(compiled));
-  return AutoMovieGeometryModel.realizePartAppearance(compiled.value);
+  return compiled.value;
 }
+
+const stack = (...input: Parameters<typeof assemble>) =>
+  AutoMovieGeometryModel.realizePartAppearance(assemble(...input));
 
 /** All drawings of a model in its own frame, with their topology as one mesh. */
 function read(model: IAutoMovieModel) {
@@ -94,6 +123,7 @@ function read(model: IAutoMovieModel) {
   const heights: number[] = [...mesh.indices!].map((vertex) => mesh.positions[3 * vertex + 1]!);
   return {
     topology,
+    positions: Array.from(mesh.positions),
     /** Triangles that lie in the section at a height. */
     lying: (y: number): number => heights.filter((_, i) =>
       i % 3 === 0 && heights.slice(i, i + 3).every((height) => Math.abs(height - y) < 1e-9)).length,
@@ -205,4 +235,95 @@ test("a strip on one side takes the whole angle, and strips at both ends of a pa
   const crossed = stack([below, middle(0.06), above], G1, [0, 1]);
   assert.ok(!crossed.success);
   assert.ok(crossed.errors.some(({ kind }) => kind === "conflict"));
+});
+
+test("a joined stack of another size or side is the stated one at that size, bent strips too", () => {
+  const parts = [leaf(R, R, undefined, {}, {}, 1.2), leaf(R, R + 0.02, undefined, { strip: 0.05 }, {}, 1.2)];
+  const stated = stack(parts, G1, [0]);
+  assert.ok(stated.success, JSON.stringify(stated));
+  const own = read(stated.value);
+  for (const scale of [2, 0.5])
+    for (const mirror of [undefined, "x"] as const) {
+      const drawn = stack(parts, G1, [0], { scale, ...(mirror && { mirror }) });
+      assert.ok(drawn.success, JSON.stringify(drawn));
+      const { topology, positions, lying } = read(drawn.value);
+      assert.equal(positions.length, own.positions.length);
+      for (const [i, place] of positions.entries()) {
+        const wanted: number = (mirror && i % 3 === 0 ? -scale : scale) * own.positions[i]!;
+        assert.ok(Math.abs(place - wanted) <= 1e-12, `${place} m for ${wanted} m`);
+      }
+      assert.ok(topology.watertight && !topology.nonManifoldEdges && !topology.degenerate);
+      const volume: number = scale ** 3 * own.topology.volume;
+      assert.ok(Math.abs(topology.volume - volume) <= 1e-9 * volume, `${topology.volume} m3 for ${volume} m3`);
+      assert.equal(lying(scale * H), 0);
+    }
+});
+
+test("the gap that a seam allows grows with its assembly", () => {
+  const apart = (gap: number) => [leaf(R, R), leaf(R + gap, R + gap)];
+  for (const scale of [4, 0.25]) {
+    const within = stack(apart(5e-5), G0, [0], { scale });
+    assert.ok(within.success, JSON.stringify(within));
+    assert.ok(read(within.value).topology.watertight);
+    // The four knots stand farthest apart, by the whole gap.
+    const refused = stack(apart(1.5e-4), G0, [0], { scale });
+    assert.ok(!refused.success);
+    assert.deepEqual(refused.errors.map(({ kind }) => kind), ["range"]);
+    const { value } = refused.errors[0]!;
+    assert.ok(Math.abs(Number(value) - 1.5e-4 * scale) <= 1e-12, `${value} m at ${scale}`);
+  }
+});
+
+test("a part joins a reflected one whose ring lies on its own", () => {
+  // Seen from above both rings run the same way, and the reflection turns the upper one round.
+  const wall = (north: number, south: number): IAutoMoviePartLeaf => {
+    const outline: IAutoMovieConstructionLoft.IKnot[] = [
+      { point: [R, 0] }, { point: [0, north] }, { point: [-R, 0] }, { point: [0, -south] },
+    ];
+    return drawnLeaf([{ name: "outer", sections: [{ station: 0, outline }, { station: H, outline }] }]);
+  };
+  const long: number = 1.2 * R;
+  for (const policy of [G0, G1]) {
+    const drawn = stack([wall(long, R), wall(R, long)], policy, [0], {}, [{}, { mirror: "z" }]);
+    assert.ok(drawn.success, JSON.stringify(drawn));
+    const { topology, lying } = read(drawn.value);
+    assert.ok(topology.watertight && !topology.nonManifoldEdges && !topology.degenerate);
+    assert.ok(topology.volume > 0 && lying(H) === 0);
+  }
+  // Without the reflection the long sides point apart.
+  const apart = stack([wall(long, R), wall(R, long)], G0, [0]);
+  assert.ok(!apart.success);
+  assert.deepEqual(apart.errors.map(({ kind }) => kind), ["range"]);
+});
+
+test("equal parts of a stack prepare one axis for all proofs and drawings", () => {
+  for (const count of [4, 8]) {
+    const order: readonly number[] = Array.from({ length: count - 1 }, (_, i) => i);
+    const { seams } = assemble(Array.from({ length: count }, () => leaf(R, R)), G1, order);
+    const draw = (axisOf: ReturnType<typeof prepareLoftAxes>, proofOf: () => typeof axisOf) => {
+      const issues: ModelIssues = new ModelIssues();
+      const claimed: Parameters<typeof provePartSeam>[3] = new Map();
+      const proven = seams.flatMap((seam) =>
+        provePartSeam(seam, "high", "high", claimed, issues, proofOf()) ?? []);
+      const drawn = drawPartSeams(proven, issues, axisOf);
+      assert.deepEqual(issues.errors, []);
+      assert.equal(drawn.length, count);
+      return drawn.map(({ mesh }) => mesh);
+    };
+    const prepare = prepareLoftAxes();
+    const prepared: Set<unknown> = new Set();
+    let reads: number = 0;
+    const shared: typeof prepare = (loft) => {
+      ++reads;
+      const axis = prepare(loft);
+      prepared.add(axis);
+      return axis;
+    };
+    const together = draw(shared, () => shared);
+    assert.equal(prepared.size, 1);
+    // Each seam reads both of its sides and each drawing its own, which are the
+    // preparations of a pass that keeps none.
+    assert.equal(reads, 2 * (count - 1) + count);
+    assert.deepEqual(together, draw(prepareLoftAxes(), () => prepareLoftAxes()));
+  }
 });

@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector, AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanLimbTube } from "./IHumanLimbTube";
@@ -58,7 +58,7 @@ export function layHumanDigitSkin(
         // own bearing knows the inverse transform into the bare section.
         frame ??= tube.frame(place);
         const { out } = tube.bearing(bare, place);
-        const radial = V.dot(V.sub(bare, frame.origin), out);
+        const radial = AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(bare, frame.origin), out);
         const down = -Math.min(rawSink, 0.65 * Math.max(0, radial));
         sx = out[0] * down;
         sy = out[1] * down;
@@ -77,9 +77,9 @@ export function layHumanDigitSkin(
       if (normal === undefined) return [bare[0] + sx, bare[1] + sy, bare[2] + sz];
       bankHeight ??= BANK.height * (1 - nail.free(share));
       const bank: number = bankHeight *
-        U.smoothstepBetween(0, 1, (BANK.from - off) / (BANK.from - BANK.crest));
+        AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, (BANK.from - off) / (BANK.from - BANK.crest));
       const bed: number = BED.depth *
-        U.smoothstepBetween(0, 1, (BANK.crest - off) / (BANK.crest - BED.from));
+        AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, (BANK.crest - off) / (BANK.crest - BED.from));
       const lift: number = nail.wide * (bank - bed);
       return [bare[0] + (sx + normal[0] * lift), bare[1] + (sy + normal[1] * lift), bare[2] + (sz + normal[2] * lift)];
     },

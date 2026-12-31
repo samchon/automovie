@@ -1,9 +1,20 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { upperSum } from "../internal/clearance/upperSum";
+import type { ICrossingDirection } from "../internal/surface-crossing/ICrossingDirection";
+import { findCrossedEdges } from "../internal/surface-crossing/findCrossedEdges";
+import { findCrossingTouches } from "../internal/surface-crossing/findCrossingTouches";
+import { judgeUnsteadySides } from "../internal/surface-crossing/judgeUnsteadySides";
+import { listCrossingRegions } from "../internal/surface-crossing/listCrossingRegions";
+import { measureCrossedSides } from "../internal/surface-crossing/measureCrossedSides";
+import { measureInsideDepth } from "../internal/surface-crossing/measureInsideDepth";
 import { placeCrossingShape } from "../internal/surface-crossing/placeCrossingShape";
 import { poseCrossingPart } from "../internal/surface-crossing/poseCrossingPart";
+import { prepareCrossingLaw } from "../internal/surface-crossing/prepareCrossingLaw";
+import { prepareCrossingWalk } from "../internal/surface-crossing/prepareCrossingWalk";
 import { AutoMoviePhysicsSurfaceCrossing } from "./AutoMoviePhysicsSurfaceCrossing";
+import { AutoMoviePhysicsSurfaceGap } from "./AutoMoviePhysicsSurfaceGap";
 
 type Point = readonly [number, number, number];
 /** A part with its own shape, as the tests write it. */
@@ -102,6 +113,61 @@ function near(actual: number, expected: number, within: number): void {
 
 const BIG: Part = box([0, 0, 0], [1, 1, 1]);
 const SMALL: Part = box([0, 0, 0], [0.5, 0.5, 0.5]);
+
+/** Several bodies as one part. */
+function join(...parts: readonly Part[]): Part {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const part of parts) {
+    const first: number = positions.length / 3;
+    for (let i: number = 0; i < part.positions.length; ++i) positions.push(part.positions[i]!);
+    for (let i: number = 0; i < part.indices.length; ++i) indices.push(first + part.indices[i]!);
+  }
+  return { positions, indices, closed: true, error: 0 };
+}
+
+/** The same surface with its front behind. */
+function turned(part: Part): Part {
+  return { ...part, indices: Array.from(part.indices).reverse() };
+}
+
+function put({ positions, indices, closed, error }: Part, frame: ArrayLike<number>) {
+  return AutoMoviePhysicsSurfaceCrossing.place({
+    shape: AutoMoviePhysicsSurfaceCrossing.prepareShape({ positions, indices, closed }), frame, error,
+  });
+}
+
+/**
+ * Require one verdict of `judge` and of a session, in either order, from either side of each open
+ * sheet, at the origin and far from it.
+ */
+function expectVerdict(
+  one: Part,
+  other: Part,
+  type: "clear" | "open" | "beyond",
+  depth: number = 0,
+): void {
+  const sides = (part: Part): readonly Part[] => (part.closed ? [part] : [part, turned(part)]);
+  for (const away of [0, 1000])
+    for (const first of sides(one))
+      for (const second of sides(other))
+        for (const parts of [[first, second], [second, first]] as const) {
+          const places: Float64Array = shifted([away, 0, 0], [away, 0, 0]);
+          const verdict = AutoMoviePhysicsSurfaceCrossing.judge({
+            a: { surface: put(parts[0], places.subarray(0, 12)) },
+            b: { surface: put(parts[1], places.subarray(12)) },
+            tolerance: TOLERANCE,
+            budget: PLENTY,
+          });
+          assert.equal(verdict.type, type, `at ${away} m`);
+          const { findings, left } = read(parts, places);
+          assert.deepEqual(left, type === "open" ? [{ a: 0, b: 1, reason: "error" }] : []);
+          assert.equal(findings.length, type === "beyond" ? 1 : 0);
+          if (verdict.type !== "beyond") continue;
+          near(verdict.depth, depth, 1e-10);
+          assert.equal(findings[0]!.depth, verdict.depth);
+        }
+}
 
 describe("AutoMoviePhysicsSurfaceCrossing", () => {
   test("tells a depth of twice the tolerance and none of half of it, near and far, small and large", () => {
@@ -366,13 +432,19 @@ describe("AutoMoviePhysicsSurfaceCrossing", () => {
       const places = shifted(...positions.map((x): Point => [x, 0, 0]));
       const pairs = positions.flatMap((x, a) => positions.flatMap((y, b) =>
         a < b && Math.abs(x - y) <= 0.5 ? [{ a, b }] : []));
+      // Boxes that only touch share a layer of 0 metres, which decides their pair without a test.
+      const deep = pairs.filter(({ a, b }) => Math.abs(positions[a]! - positions[b]!) < 0.5);
       const pending = session.read({ places, budget: 0 });
-      assert.deepEqual(pending.left, pairs.map(({ a, b }) => ({ a, b, reason: "budget" })));
+      assert.deepEqual(pending.left, deep.map(({ a, b }) => ({ a, b, reason: "budget" })));
+      assert.deepEqual(pending.findings, []);
+      assert.deepEqual(
+        pending.coverage, { pairs: pairs.length, judged: pairs.length - deep.length, tests: 0 },
+      );
       const full = session.read({ places, budget: PLENTY });
       assert.equal(full.coverage.pairs, pairs.length);
+      assert.equal(full.coverage.judged, deep.length);
       assert.deepEqual(full.left, []);
-      assert.deepEqual(full.findings.map(({ a, b }) => ({ a, b })),
-        pairs.filter(({ a, b }) => Math.abs(positions[a]! - positions[b]!) < 0.5));
+      assert.deepEqual(full.findings.map(({ a, b }) => ({ a, b })), deep);
     }
   });
 
@@ -447,6 +519,591 @@ describe("AutoMoviePhysicsSurfaceCrossing", () => {
     assert.deepEqual(left(), [[0, 1]]);
     assert.deepEqual(session.read({ places, budget: PLENTY }).left, []);
   });
+
+  test("leaves the pairs of a part whose places overflow open, and judges them once it is back", () => {
+    const parts: Part[] = [BIG, SMALL, SMALL];
+    const session = prepare(parts);
+    const back: Float64Array = shifted([0, 0, 0], [0.9, 0.25, 0.25], [5, 0.25, 0.25]);
+    const over: Float64Array = back.slice();
+    // Its farther side would lie at 3.4e308 m, so nothing along x tells it from another part.
+    over[0] = over[9] = 1.7e308;
+    const lost = session.read({ places: over, budget: PLENTY });
+    assert.deepEqual(lost.findings, []);
+    assert.deepEqual(lost.left, [1, 2].map((b) => ({ a: 0, b, reason: "error" })));
+    assert.deepEqual(lost.coverage, { pairs: 2, judged: 2, tests: 0 });
+    const found = session.read({ places: back, budget: PLENTY });
+    assert.deepEqual([found.findings.length, found.left], [1, []]);
+    assert.deepEqual(found, read(parts, back));
+
+    const [a, b] = [0, 1].map((i) => ({ surface: put(parts[i]!, over.subarray(12 * i, 12 * i + 12)) }));
+    for (const [one, other] of [[a!, b!], [b!, a!]] as const)
+      assert.deepEqual(
+        AutoMoviePhysicsSurfaceCrossing.judge({
+          a: one, b: other, tolerance: TOLERANCE, budget: PLENTY,
+        }),
+        { type: "open", tests: 0 },
+      );
+  });
+
+  test("leaves a depth open that only rounding tells from the limit, and decides one beside it", () => {
+    // The second piece makes the boxes of the two bodies share more than the tolerance.
+    const block: Part = join(BIG, box([0, 0, 3], [1.9, 1, 4]));
+    const dent: Part = box([0, 0, 0], [0.05, 0.05, 0.05]);
+    const labels: number[] = Array.from({ length: 8 }, () => 7);
+    // The rounding of the places is about 1e-14 m near the origin and 5e-12 m at 1000 m. That of
+    // the search near faces of 1 m is about 1e-10 m.
+    for (const [away, tiny] of [[0, 1e-15], [1000, 1e-12]] as const) {
+      const at = (
+        more: number, props: Partial<AutoMoviePhysicsSurfaceCrossing.IProps> = {},
+        allowances: readonly AutoMoviePhysicsSurfaceCrossing.IAllowance[] = [],
+      ) =>
+        prepare([block, { ...dent, labels }], props).read({
+          places: shifted([away, 0, 0], [away + 1 - (TOLERANCE + more), 0.25, 0.25]),
+          allowances,
+          budget: PLENTY,
+        });
+      for (const more of [-tiny, 0, tiny]) {
+        const { findings, left } = at(more);
+        assert.deepEqual([findings, left], [[], [{ a: 0, b: 1, reason: "error" }]], `${away} ${more}`);
+        // An unlimited allowance leaves nothing for the errors to decide.
+        for (
+          const free of [
+            at(more, { gives: [{ a: 0, b: 1, depth: Infinity }] }),
+            at(more, {}, [{ a: { part: 0 }, b: { part: 1, labels: [7] }, depth: Infinity }]),
+          ]
+        ) {
+          assert.deepEqual(free.left, []);
+          assert.ok(free.findings.every(({ permitted }) => permitted));
+        }
+      }
+      const less = at(-1e-8);
+      assert.deepEqual([less.findings, less.left], [[], []]);
+      const deeper = at(1e-8);
+      assert.deepEqual([deeper.findings.length, deeper.left], [1, []]);
+      near(deeper.findings[0]!.depth, TOLERANCE + 1e-8, 1e-9);
+    }
+  });
+
+  test("does not divide an edge that runs along the limit, and finds a place beyond farther on it", () => {
+    const budget: number = 1000;
+    const still: Float64Array = shifted([0, 0, 0]);
+    const judge = (bar: Part, floor: Part, tolerance: number) =>
+      AutoMoviePhysicsSurfaceCrossing.judge({
+        a: { surface: put(bar, still) }, b: { surface: put(floor, still) }, tolerance, budget,
+      });
+    // The lower edges lie as deep as the limit all along. Parts of 1/64 of the tolerance would be
+    // 64 million for each metre. The post makes the boxes share more than the tolerance.
+    for (const length of [1, 64]) {
+      const floor: Part = join(
+        box([-1, 0, -1], [length + 1, 1, 1e-6]), box([-3, 0, -1], [-2, 1, 1]),
+      );
+      const verdict = judge(box([0, 0.25, 0], [length, 0.75, 1]), floor, 1e-6);
+      assert.equal(verdict.type, "open", `${length} m`);
+    }
+    // The middle and both ends of the edges lie at the limit, and a step beside them is deeper.
+    const steps: Part = join(
+      box([0, 0, -1], [4, 1, TOLERANCE]),
+      box([4, 0, -1], [5, 1, TOLERANCE + 0.01]),
+      box([5, 0, -1], [6, 1, TOLERANCE]),
+    );
+    const deep = judge(box([0.5, 0.25, 0], [5.5, 0.75, 1]), steps, TOLERANCE);
+    if (deep.type !== "beyond") assert.fail(deep.type);
+    near(deep.depth, TOLERANCE + 0.01, 1e-9);
+    // The place is one of the edge and not of the step.
+    assert.equal(deep.point[2], 0);
+    assert.ok(deep.point[0] > 4 && deep.point[0] < 5);
+  });
+
+  test("spends on a moved part what its own pairs cost, however long the row is", () => {
+    for (const count of [8, 16]) {
+      const parts: Part[] = Array.from({ length: count }, (): Part => SMALL);
+      const origins: Point[] = parts.map((_, i: number): Point => [0.375 * i, 0, 0]);
+      const session = prepare(parts);
+      assert.equal(session.read({ places: shifted(...origins), budget: PLENTY }).coverage.judged, count - 1);
+      const middle: number = count / 2;
+      origins[middle] = [0.375 * middle, 0.125, 0];
+      const places: Float64Array = shifted(...origins);
+      const costs: number[] = origins.slice(1).map((_, i: number): number =>
+        AutoMoviePhysicsSurfaceCrossing.judge({
+          a: { surface: put(SMALL, places.subarray(12 * i, 12 * i + 12)) },
+          b: { surface: put(SMALL, places.subarray(12 * i + 12, 12 * i + 24)) },
+          tolerance: TOLERANCE,
+          budget: PLENTY,
+        }).tests,
+      );
+      const moved = session.read({ places, budget: PLENTY });
+      assert.equal(moved.coverage.judged, 2);
+      assert.ok(moved.coverage.tests <= costs[middle - 1]! + costs[middle]!);
+      // A session without memory pays for the whole row.
+      const fresh = read(parts, places);
+      assert.deepEqual(moved.findings, fresh.findings);
+      assert.equal(fresh.coverage.judged, count - 1);
+      assert.ok(fresh.coverage.tests > costs[middle - 1]! + costs[middle]!);
+      assert.deepEqual(
+        session.read({ places, budget: PLENTY }).coverage, { pairs: count - 1, judged: 0, tests: 0 },
+      );
+    }
+  });
+
+  test("keeps its labels and refuses a bend of the wrong length before it changes anything", () => {
+    const labels: number[] = Array.from({ length: 8 }, () => 7);
+    const session = prepare([BIG, { ...SMALL, labels }]);
+    const places: Float64Array = shifted([0, 0, 0], [0.9, 0.25, 0.25]);
+    const first = session.read({ places, budget: PLENTY });
+    assert.equal(first.findings[0]!.labelB, 7);
+    labels.fill(8);
+    // The replacement in the same reading must not be taken over either.
+    assert.throws(
+      () =>
+        session.read({
+          places,
+          replaced: [{ part: 1, by: take(box([-0.3, 0, 0], [0.5, 0.5, 0.5])) }],
+          bent: [{ part: 1, positions: [0, 0, 0] }],
+          budget: PLENTY,
+        }),
+      RangeError,
+    );
+    const rest = session.read({ places, budget: PLENTY });
+    assert.deepEqual(rest.findings, first.findings);
+    assert.deepEqual(rest.coverage, { pairs: 1, judged: 0, tests: 0 });
+  });
+
+  test("finds the partners again that another group hid", () => {
+    const session = prepare([{ ...BIG, group: 3 }, SMALL]);
+    const places: Float64Array = shifted([0, 0, 0], [0.9, 0.25, 0.25]);
+    const ask = (group?: number) =>
+      session.read({
+        places,
+        replaced: [{ part: 1, by: take(group === undefined ? SMALL : { ...SMALL, group }) }],
+        budget: PLENTY,
+      });
+    const first = session.read({ places, budget: PLENTY });
+    assert.equal(first.findings.length, 1);
+    const hidden = ask(3);
+    assert.deepEqual([hidden.findings, hidden.coverage.pairs], [[], 0]);
+    for (const group of [4, undefined]) assert.deepEqual(ask(group).findings, first.findings);
+  });
+
+  test("judges and tells only the near pairs that are asked for", () => {
+    for (const count of [8, 16]) {
+      const parts: Part[] = Array.from({ length: count }, (): Part => SMALL);
+      const places: Float64Array = shifted(...parts.map((_, i: number): Point => [0.375 * i, 0, 0]));
+      const whole = read(parts, places);
+      const near = whole.findings.map(({ a, b }) => [a, b]);
+      assert.equal(near.length, count - 1);
+      const session = prepare(parts);
+      const look = (wanted: (a: number) => boolean): AutoMoviePhysicsSurfaceCrossing.ICoverage => {
+        const asked: number[][] = [];
+        const { findings, left, coverage } = session.read({
+          places,
+          budget: PLENTY,
+          ask: ({ a, b }) => {
+            asked.push([a, b]);
+            return wanted(a) ? 0 : null;
+          },
+        });
+        // Every near pair is asked once and in order, whether it has an answer or not.
+        assert.deepEqual(asked, near);
+        assert.deepEqual(findings, whole.findings.filter(({ a }) => wanted(a)));
+        assert.deepEqual(left, []);
+        assert.equal(coverage.pairs, count - 1);
+        return coverage;
+      };
+      const some = look((a) => a % 4 === 0);
+      assert.equal(some.judged, count / 4);
+      const rest = look(() => true);
+      assert.equal(rest.judged, count - 1 - count / 4);
+      // A session that is not asked pays for all pairs, of which the first reading needed a few.
+      assert.equal(some.tests + rest.tests, whole.coverage.tests);
+      assert.ok(some.tests > 0 && rest.tests > some.tests);
+      for (const wanted of [(a: number) => a % 4 === 0, () => false, () => true])
+        assert.deepEqual(look(wanted), { pairs: count - 1, judged: 0, tests: 0 });
+    }
+  });
+
+  test("tells of a pair that moved while it was passed over what a fresh session tells", () => {
+    const parts: Part[] = [BIG, SMALL, SMALL];
+    const session = prepare(parts);
+    const ask = (wanted: boolean, x: number, budget: number = PLENTY) =>
+      session.read({
+        places: shifted([0, 0, 0], [x, 0.25, 0.25], [5, 0, 0]), budget, ask: () => (wanted ? 0 : null),
+      });
+    const fresh = (x: number) => read(parts, shifted([0, 0, 0], [x, 0.25, 0.25], [5, 0, 0])).findings;
+    assert.deepEqual(ask(true, 0.9).findings, fresh(0.9));
+    for (const x of [0.8, 0.9]) {
+      const passed = ask(false, x);
+      assert.deepEqual([passed.findings, passed.left, passed.coverage.judged], [[], [], 0]);
+      // Without a budget a pair is left only where it is asked for.
+      assert.deepEqual(ask(false, x, 0).left, []);
+      assert.deepEqual(ask(true, x, 0).left, [{ a: 0, b: 1, reason: "budget" }]);
+      const again = ask(true, x);
+      assert.equal(again.coverage.judged, 1);
+      assert.deepEqual(again.findings, fresh(x));
+    }
+    assert.deepEqual(ask(true, 2).findings, []);
+    assert.deepEqual(ask(true, 0.9).findings, fresh(0.9));
+  });
+
+  test("admits at each moment what is told of a pair, as a session with that give does", () => {
+    const places: Float64Array = shifted([0, 0, 0], [0.9, 0.25, 0.25]);
+    const parts: Part[] = [BIG, SMALL];
+    for (const listed of [0, 0.07]) {
+      const gives = [{ a: 0, b: 1, depth: listed }];
+      const session = prepare(parts, { gives });
+      const look = (depth: number | null | undefined) =>
+        session.read({
+          places, budget: PLENTY, ...(depth === undefined ? {} : { ask: (): number | null => depth }),
+        });
+      for (const depth of [0.11, 0.05, 0, 0.11]) {
+        const expected = read(parts, places, { gives: [{ a: 0, b: 1, depth: Math.max(depth, listed) }] });
+        assert.equal(expected.findings[0]!.permitted, depth === 0.11);
+        assert.deepEqual(look(depth).findings, expected.findings);
+        // The same depth again costs nothing, also after the pair was passed over.
+        assert.deepEqual(look(null).findings, []);
+        const kept = look(depth);
+        assert.deepEqual(kept.findings, expected.findings);
+        assert.deepEqual(kept.coverage, { pairs: 1, judged: 0, tests: 0 });
+      }
+      // A reading that does not ask has the gives of the session alone.
+      assert.deepEqual(look(undefined).findings, read(parts, places, { gives }).findings);
+    }
+  });
+
+  test("lends each near pair its surfaces where they stand, posed once for all queries", () => {
+    let reads: number = 0;
+    const positions: number[] = new Proxy(Array.from(BIG.positions), {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        return Reflect.get(target, key);
+      },
+    });
+    const session = prepare([{ ...BIG, positions }, SMALL]);
+    const query = { tolerance: TOLERANCE, budget: PLENTY };
+    /** Judge the pair by itself with the lent surfaces, and compare it with new ones. */
+    const look = (
+      x: number,
+      make: (frame: Float64Array) => AutoMoviePhysicsSurfaceCrossing.ISurface,
+      more: Partial<AutoMoviePhysicsSurfaceCrossing.IReading> = {},
+    ): void => {
+      const places: Float64Array = shifted([0, 0, 0], [x, 0.25, 0.25]);
+      let asked: number = 0;
+      const { findings } = session.read({
+        ...more,
+        places,
+        budget: PLENTY,
+        ask: ({ surfaceA, surfaceB }) => {
+          ++asked;
+          const [one, other] = [put(BIG, places.subarray(0, 12)), make(places.subarray(12))];
+          const verdict = AutoMoviePhysicsSurfaceCrossing.judge({
+            ...query, a: { surface: surfaceA }, b: { surface: surfaceB },
+          });
+          assert.equal(verdict.type, "beyond");
+          assert.deepEqual(
+            verdict,
+            AutoMoviePhysicsSurfaceCrossing.judge({ ...query, a: { surface: one }, b: { surface: other } }),
+          );
+          return 0;
+        },
+      });
+      assert.equal(asked, 1);
+      assert.equal(findings.length, 1);
+    };
+    look(0.9, (frame) => put(SMALL, frame));
+    const once: number = reads;
+    look(0.8, (frame) => put(SMALL, frame));
+    const { positions: wide }: Part = box([0, 0, 0], [0.5, 0.5, 0.625]);
+    look(0.8, (frame) => AutoMoviePhysicsSurfaceCrossing.place({
+      shape: AutoMoviePhysicsSurfaceCrossing.prepareShape(SMALL), frame, positions: wide,
+    }), { bent: [{ part: 1, positions: wide }] });
+    const long: Part = quarter(box([-0.25, 0, 0], [0.5, 0.5, 0.5]));
+    look(0.8, (frame) => put(long, frame), { replaced: [{ part: 1, by: take(long) }] });
+    // The part that rests was read when the first pair came near, and never again.
+    assert.ok(once > 0);
+    assert.equal(reads, once);
+  });
+});
+
+describe("AutoMoviePhysicsSurfaceCrossing of bodies that lie flush", () => {
+  /** A bar along x whose section is one half of the unit square, below its diagonal or above it. */
+  const bar = (from: number, to: number, half: "below" | "above", shift: number = 0): Part => {
+    const section: readonly (readonly [number, number])[] =
+      half === "below" ? [[0, 0], [1, 0], [0, 1]] : [[1, 1], [0, 1], [1, 0]];
+    return {
+      positions: [from, to].flatMap((x) => section.flatMap(([y, z]) => [x, y + shift, z + shift])),
+      indices: [0, 2, 1, 3, 4, 5, 0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4, 2, 0, 3, 2, 3, 5],
+      closed: true,
+      error: 0,
+    };
+  };
+  /** Metres from a point to the nearest plane of a convex body, negative outside of it. */
+  const depthIn = ({ positions, indices }: Part, point: Point): number => {
+    let least: number = Infinity;
+    for (let i: number = 0; i < indices.length; i += 3) {
+      const at = (corner: number, axis: number): number =>
+        positions[3 * indices[i + corner]! + (axis % 3)]!;
+      const side = (corner: number, axis: number): number => at(corner, axis) - at(0, axis);
+      const normal: number[] = [0, 1, 2].map((axis: number): number =>
+        side(1, axis + 1) * side(2, axis + 2) - side(1, axis + 2) * side(2, axis + 1),
+      );
+      let along: number = 0;
+      for (let axis: number = 0; axis < 3; ++axis) along += normal[axis]! * (at(0, axis) - point[axis]!);
+      least = Math.min(least, along / Math.hypot(...normal));
+    }
+    return least;
+  };
+
+  test("measures no depth where no edge goes in, although the bodies fill the same room", () => {
+    const four: Part = {
+      positions: [0, 0, 0, 1, 1, 0, 1, 0, 1, 0, 1, 1],
+      indices: [0, 1, 2, 0, 3, 1, 0, 2, 3, 1, 3, 2],
+      closed: true,
+      error: 0,
+    };
+    const long: Part = bar(0, 2, "below");
+    for (const [one, other, point, room] of [
+      [BIG, BIG, [0.5, 0.5, 0.5], 0.5],
+      [long, long, [1, 0.25, 0.25], 0.25],
+      // Each bar ends within the other one, and the edges of that end lie on its sides.
+      [long, bar(1, 3, "below"), [1.5, 0.25, 0.25], 0.25],
+      // The edges of the inner body are diagonals of the sides of the outer one.
+      [BIG, four, [0.5, 0.5, 0.5], 0.28],
+    ] as const) {
+      // The planes tell a common ball about this point, so the bodies do share room.
+      assert.ok(depthIn(one, point) >= room && depthIn(other, point) >= room);
+      expectVerdict(one, other, "clear");
+      // Nothing proves that they are apart either.
+      const frame: Float64Array = shifted([0, 0, 0]);
+      assert.equal(AutoMoviePhysicsSurfaceGap.prove({ a: put(one, frame), b: put(other, frame) }), null);
+    }
+  });
+
+  test("tells the depth as soon as an edge goes in, and shrinks to none where two bodies become equal", () => {
+    // Equal boxes that stand beside each other by half have the diagonal of an end in the other one.
+    expectVerdict(BIG, box([0.5, 0, 0], [1.5, 1, 1]), "beyond", 0.5);
+    const within = (margin: number): Part =>
+      box([margin, margin, margin], [1 - margin, 1 - margin, 1 - margin]);
+    expectVerdict(BIG, within(0.01), "beyond", 0.01);
+    expectVerdict(BIG, within(TOLERANCE / 2), "clear");
+  });
+
+  test("clears bodies that touch along a whole face, and tells them once they sink into each other", () => {
+    const below: Part = bar(0, 2, "below");
+    // The plane of the diagonal lies between both halves of one box, so their boxes tell nothing.
+    expectVerdict(below, bar(0, 2, "above"), "clear");
+    expectVerdict(below, bar(2, 4, "below"), "clear");
+    const sunk = (depth: number): Part => bar(0, 2, "above", -depth * Math.SQRT1_2);
+    expectVerdict(below, sunk(TOLERANCE / 2), "clear");
+    expectVerdict(below, sunk(2 * TOLERANCE), "beyond", 2 * TOLERANCE);
+  });
+});
+
+describe("AutoMoviePhysicsSurfaceCrossing with open surfaces", () => {
+  function direction(one: Part, other: Part): ICrossingDirection {
+    const pose = (part: Part) => poseCrossingPart(placeCrossingShape({
+      shape: AutoMoviePhysicsSurfaceCrossing.prepareShape(part), frame: shifted([0, 0, 0]),
+    }).slot);
+    const mover = pose(one);
+    const holder = pose(other);
+    const budget = { left: PLENTY };
+    const crossed = findCrossedEdges(mover, holder, budget)!.edges[0];
+    return {
+      mover, holder, budget, crossed, labels: null, heldLabels: null, swapped: false,
+      regions: listCrossingRegions(mover, crossed),
+      law: prepareCrossingLaw(0, []),
+      record: {
+        error: upperSum(mover.rounding, holder.rounding), tolerance: TOLERANCE,
+        open: false, worst: null, admitted: null,
+      },
+    };
+  }
+
+  const judge = AutoMoviePhysicsSurfaceCrossing.judge;
+  const floor = (height: number = 0): Part =>
+    sheet([[-9, height, -9], [-9, height, 9], [9, height, 9], [9, height, -9]]);
+  /** An upright sheet in the plane of y and z. Its bottom corners come first. */
+  const wall = (low: number, high: number): Part =>
+    sheet([[0, low, 0.25], [0, low, 1.25], [0, high, 1.25], [0, high, 0.25]]);
+
+  test("bounds the cut in each direction when a sheet lies on the top of a box", () => {
+    const top = floor(1);
+    const along = direction(top, BIG);
+    assert.ok(measureInsideDepth(along));
+    assert.equal(along.record.open, false);
+    const touches = findCrossingTouches(along)!;
+    assert.deepEqual([touches.touching.size, touches.passing.size], [0, 0]);
+    const slit = measureCrossedSides(along, prepareCrossingWalk(along), true)!;
+    assert.equal(slit.beyond, false);
+    const across = direction(BIG, top);
+    const contact = findCrossingTouches(across)!;
+    assert.deepEqual([contact.touching.size, contact.passing.size], [4, 0]);
+    const sides = judgeUnsteadySides(across, contact, prepareCrossingWalk(across))!;
+    assert.equal(sides.beyond, false);
+  });
+
+  test("counts one entry at a shared corner and charges the inside search to the budget", () => {
+    // The way into the centre and back out meets the box at (0,0,0) and (1,0,0).
+    const triangle: Part = {
+      positions: [-1, -1, -1, 0.5, 0.5, 0.5, 2, -1, -1],
+      indices: [0, 1, 2], closed: false, error: 0,
+    };
+    const { mover, holder, crossed, budget } = direction(triangle, BIG);
+    assert.equal(crossed.size, 2);
+    for (const [edge, hit] of crossed) {
+      assert.ok(hit.shares.length >= 3);
+      assert.equal(hit.turns, mover.edges[2 * edge] === 0 ? -1 : 1);
+    }
+    const spent = PLENTY - budget.left;
+    // The same triangles without a declared inside need no winding. The closed case
+    // spends one extra test at their common inner vertex and none at the outer ends.
+    const open = direction(triangle, { ...BIG, closed: false });
+    assert.equal(spent, PLENTY - open.budget.left + 1);
+    assert.equal(findCrossedEdges(mover, holder, { left: spent - 1 }), null);
+    assert.deepEqual(findCrossedEdges(mover, holder, { left: spent })!.edges[0], crossed);
+  });
+
+  test("leaves a body open where the rim of a sheet runs through its edges, and decides beside them", () => {
+    // The sheet overhangs the slab by 0.5 mm along z, so where it ends in the slab no place of the cut
+    // lies farther than 1.5 mm from a rim. Where it reaches past x = 1, it halves the slab.
+    const slab: Part = box([0, 0, 0], [1, 1, 0.002]);
+    const cut = (beyond: number): Part =>
+      sheet([
+        [-0.5, 0.5, -0.0005], [-0.5, 0.5, 0.0025],
+        [1 + beyond, 0.5, 0.0025], [1 + beyond, 0.5, -0.0005],
+      ]);
+    for (const offset of [0, 1e-9, -1e-9]) {
+      const across = direction(slab, cut(offset));
+      const contact = findCrossingTouches(across)!;
+      assert.equal(contact.touching.size, 0);
+      assert.equal(contact.passing.size, offset === 0 ? 3 : 0, `rim offset ${offset} m`);
+    }
+    expectVerdict(slab, cut(0), "open");
+    expectVerdict(slab, cut(1e-9), "beyond", 0.5);
+    expectVerdict(slab, cut(-1e-9), "clear");
+  });
+
+  test("tells the way through a floor of a wall that has a row of vertices in it", () => {
+    const rows: Part = {
+      positions: [-0.3, 0, 1].flatMap((y) => [0, y, 0.25, 0, y, 1.25]),
+      indices: [0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4],
+      closed: false,
+      error: 0,
+    };
+    expectVerdict(floor(), rows, "beyond", 0.3);
+  });
+
+  test("clears a wall that stands on the rim of a floor, and a box on a sheet of its own size", () => {
+    expectVerdict(
+      sheet([[-1, 0, -1], [-1, 0, 1], [1, 0, 1], [1, 0, -1]]),
+      sheet([[1, 0, -0.5], [1, 0, 0.5], [1, 1, 0.5], [1, 1, -0.5]]),
+      "clear",
+    );
+    expectVerdict(BIG, sheet([[0, 0, 0], [0, 0, 1], [1, 0, 1], [1, 0, 0]]), "clear");
+  });
+
+  test("frees a slit past the rim of the other sheet, at half and at twice the tolerance", () => {
+    // Each sheet reaches over the rim of the other one by the same way, and its nearer end is 1 m off.
+    for (const [over, type] of [[TOLERANCE / 2, "clear"], [2 * TOLERANCE, "beyond"]] as const)
+      expectVerdict(
+        sheet([[-1, 0, -1], [-1, 0, 1], [0, 0, 1], [0, 0, -1]]),
+        sheet([[-over, -1, 0], [-over, 2, 0], [3, 2, 0], [3, -1, 0]]),
+        type,
+        over,
+      );
+  });
+
+  test("decides equally deep places only where all of their allowances agree", () => {
+    const frame: Float64Array = shifted([0, 0, 0]);
+    const cases: readonly (readonly [allowances: readonly number[], type: string])[] = [
+      [[0.5, 0.1], "open"], [[0.5, 0.4], "admitted"], [[0.1, 0.05], "beyond"], [[], "beyond"],
+    ];
+    // The last two sheets reach 0.3 m past the rim of each other. The way of the first one is told at
+    // its rim, with a label of its corners, and that of the second one near the middle of the first.
+    const fan: Part = {
+      positions: [-1, 0, -1, -1, 0, 1, 0, 0, 1, 0, 0, -1, -0.5, 0, 0.1],
+      indices: [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4],
+      closed: false,
+      error: 0,
+    };
+    const upright: Part = sheet([[-0.3, -1, 0], [-0.3, 2, 0], [3, 2, 0], [3, -1, 0]]);
+    // Before that two sides reach 0.3 m each, and then two corners of one side do.
+    for (
+      const [part, labels, against] of [
+        [wall(-0.3, 0.3), [2, 2, 1, 1], floor()],
+        [wall(-0.3, 1), [1, 2, 0, 0], floor()],
+        [fan, [1, 1, 1, 1, 2], upright],
+      ] as const
+    )
+      for (const surface of [put(part, frame), put(turned(part), frame)])
+        for (const [allowances, type] of cases) {
+          const verdict = judge({
+            a: { surface, labels },
+            b: { surface: put(against, frame) },
+            allowances: allowances.map((depth, i) => ({ a: [i + 1], depth })),
+            tolerance: TOLERANCE,
+            budget: PLENTY,
+          });
+          assert.equal(verdict.type, type, allowances.join());
+          if (verdict.type === "admitted" || verdict.type === "beyond")
+            near(verdict.depth, 0.3, 1e-12);
+        }
+  });
+
+  test("leaves a cut open that runs on the border of the region that is asked", () => {
+    // The lower half of the wall is asked. It ends 1 m above its bottom.
+    const upright = { surface: put(wall(-1, 1), shifted([0, 0, 0])), labels: [2, 2, 1, 1], only: [2] };
+    for (const [height, type] of [[0, "open"], [-0.1, "beyond"], [0.1, "clear"]] as const) {
+      const level = { surface: put(floor(height), shifted([0, 0, 0])) };
+      for (const [a, b] of [[upright, level], [level, upright]] as const) {
+        const verdict = judge({ a, b, tolerance: TOLERANCE, budget: PLENTY });
+        assert.equal(verdict.type, type, `${height} m`);
+        if (verdict.type === "beyond") near(verdict.depth, 0.9, 1e-12);
+      }
+    }
+  });
+
+  test("spends as much on a sheet through a body as its cells near the body cost", () => {
+    for (const cells of [4, 8]) {
+      const positions: number[] = [];
+      const indices: number[] = [];
+      for (let i: number = 0; i <= cells; ++i)
+        for (let j: number = 0; j <= cells; ++j) {
+          positions.push(3 * i, 0.8, 3 * j);
+          if (i === cells || j === cells) continue;
+          const at: number = i * (cells + 1) + j;
+          indices.push(at, at + 1, at + cells + 2, at, at + cells + 2, at + cells + 1);
+        }
+      // One triangle holds the whole cut, so the boxes of few pairs meet.
+      const verdict = judge({
+        a: { surface: put(BIG, shifted([1.6, 0, 0.2])) },
+        b: { surface: put({ positions, indices, closed: false, error: 0 }, shifted([0, 0, 0])) },
+        tolerance: TOLERANCE,
+        budget: PLENTY,
+      });
+      assert.ok(verdict.type === "beyond");
+      near(verdict.depth, 0.2, 1e-12);
+      near(verdict.cut!, 4, 1e-9);
+      const all: number = (indices.length / 3) * (BIG.indices.length / 3);
+      assert.ok(verdict.tests <= 200 && 200 < all, `${verdict.tests} of ${all} tests`);
+    }
+  });
+
+  test("ends with every budget that is too small, and tells the same with enough again", () => {
+    const over: number = 2 * TOLERANCE;
+    const pair = {
+      a: { surface: put(sheet([[-1, 0, -1], [-1, 0, 1], [0, 0, 1], [0, 0, -1]]), shifted([0, 0, 0])) },
+      b: {
+        surface: put(
+          sheet([[-over, -1, 0], [-over, 2, 0], [3, 2, 0], [3, -1, 0]]), shifted([0, 0, 0]),
+        ),
+      },
+      tolerance: TOLERANCE,
+    };
+    const whole = judge({ ...pair, budget: Infinity });
+    assert.equal(whole.type, "beyond");
+    for (let budget: number = 0; budget < whole.tests; ++budget)
+      assert.deepEqual(judge({ ...pair, budget }), { type: "budget", tests: budget });
+    assert.deepEqual(judge({ ...pair, budget: whole.tests }), whole);
+  });
 });
 
 describe("AutoMoviePhysicsSurfaceCrossing.judge", () => {
@@ -504,10 +1161,18 @@ describe("AutoMoviePhysicsSurfaceCrossing.judge", () => {
       },
     });
     const origin: Point = [0, 0, 0];
-    const fixed = AutoMoviePhysicsSurfaceCrossing.place({
+    const fixed = placeCrossingShape({
       shape: AutoMoviePhysicsSurfaceCrossing.prepareShape(BIG), frame: shifted(origin), positions,
     });
-    const before = reads;
+    // Placement snapshots the caller's bend. Posing reads only that snapshot.
+    assert.equal(reads, positions.length);
+    let posed = 0;
+    fixed.slot.local = new Proxy(fixed.slot.local, {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++posed;
+        return Reflect.get(target, key);
+      },
+    });
     for (const x of [0.9, 2, 0.8, 0.9]) {
       const partner: Point = [x, 0.25, 0.25];
       const query = (surface: AutoMoviePhysicsSurfaceCrossing.ISurface) => judge({
@@ -516,7 +1181,8 @@ describe("AutoMoviePhysicsSurfaceCrossing.judge", () => {
       const found = query(fixed);
       assert.deepEqual(found, query(place(BIG, origin)));
       assert.equal(found.type, x === 2 ? "clear" : "beyond");
-      assert.equal(reads - before, positions.length);
+      assert.equal(reads, positions.length);
+      assert.equal(posed, positions.length);
     }
   });
 
@@ -711,6 +1377,71 @@ describe("AutoMoviePhysicsSurfaceCrossing.judge", () => {
     });
     assert.ok(verdict.type === "beyond");
     near(verdict.depth, 0.1, 1e-12);
+  });
+
+  test("keeps the frame and the bent places it was given when the caller uses the buffers again", () => {
+    const frame: Float64Array = shifted([1.1, 0.25, 0.25]);
+    const positions: number[] = Array.from(box([-0.2, 0, 0], [0.5, 0.5, 0.5]).positions);
+    const bent = AutoMoviePhysicsSurfaceCrossing.place({
+      shape: AutoMoviePhysicsSurfaceCrossing.prepareShape(SMALL), frame, positions,
+    });
+    frame.fill(0);
+    positions.fill(9);
+    const verdict = judge({
+      a: { surface: place(BIG, [0, 0, 0]) }, b: { surface: bent }, tolerance: TOLERANCE, budget: PLENTY,
+    });
+    assert.ok(verdict.type === "beyond");
+    near(verdict.depth, 0.1, 1e-12);
+  });
+
+  test("reads a body right beside an unused vertex, a collapsed triangle and a great translation", () => {
+    const lies = (big: AutoMoviePhysicsSurfaceCrossing.ISurface, origin: Point, within: number): void => {
+      const verdict = judge({
+        a: { surface: big }, b: { surface: place(SMALL, origin) }, tolerance: TOLERANCE, budget: PLENTY,
+      });
+      assert.ok(verdict.type === "beyond");
+      near(verdict.depth, 0.1, within);
+    };
+    // The unused vertex comes first at the place of a used one, and the bend moves it far away.
+    const twin = AutoMoviePhysicsSurfaceCrossing.prepareShape({
+      positions: [0, 0, 0, ...Array.from(BIG.positions)],
+      indices: Array.from(BIG.indices, (vertex: number): number => vertex + 1),
+      closed: true,
+    });
+    const frame: Float64Array = shifted([0, 0, 0]);
+    lies(AutoMoviePhysicsSurfaceCrossing.place({ shape: twin, frame }), [0.9, 0.25, 0.25], 1e-12);
+    lies(
+      AutoMoviePhysicsSurfaceCrossing.place({
+        shape: twin, frame, positions: [1e6, 1e6, 1e6, ...Array.from(BIG.positions)],
+      }),
+      [0.9, 0.25, 0.25],
+      1e-12,
+    );
+
+    // Vertex 8 halves the edge from 1 to 3 for one of its two faces, and a triangle without area
+    // shuts the seam.
+    const seam: Part = {
+      ...BIG,
+      positions: [...Array.from(BIG.positions), 1, 0.5, 0],
+      indices: [
+        0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6,
+        1, 8, 5, 8, 3, 5, 3, 7, 5, 1, 3, 8,
+      ],
+    };
+    lies(place(seam, [0, 0, 0]), [0.9, 0.25, -0.25], 1e-12);
+    const admitted = judge({
+      a: { surface: place(seam, [0, 0, 0]), labels: Array.from({ length: 9 }, () => 7) },
+      b: { surface: place(SMALL, [0.9, 0.25, -0.25]) },
+      allowances: [{ a: [7], depth: 0.12 }],
+      tolerance: TOLERANCE,
+      budget: PLENTY,
+    });
+    assert.ok(admitted.type === "admitted");
+    near(admitted.depth, 0.1, 1e-12);
+
+    // The body stands 2^20 m from the origin of its frame, which lies as far on the other side.
+    const far: number = 1048576;
+    lies(place(box([far, 0, 0], [far + 1, 1, 1]), [-far, 0, 0]), [0.9, 0.25, 0.25], 1e-8);
   });
 
   test("asks every region of the other surface that an edge runs along, and none beside it", () => {

@@ -1,8 +1,10 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { findRowByPlace } from "../shared-topology/findRowByPlace";
-import { type IHumanJoinSite, humanJoinSite, humanSkinGenerator } from "./intersectHumanSkinStrip";
+import type { IHumanJoinSite } from "./IHumanJoinSite";
+import { humanJoinSite } from "./humanJoinSite";
+import { humanSkinGenerator } from "./humanSkinGenerator";
 
 /**
  * Follow the exposed crest of the roll in the same order as the plate.
@@ -22,12 +24,12 @@ export function traceHumanHelixJoin(
     // Alignment queries every source ray, including added plate knots.
     const station = findRowByPlace(turns, turn);
     const point = crest(station);
-    const axis = V.sub(point, inside(station));
+    const axis = AutoMovieGeometrySolidVector.sub(point, inside(station));
     const plate = humanSkinGenerator(ear, column);
     // The two rounded corners at the medial and lateral sides of the
     // helix contain the outer envelope, including the rooted margin.
     for (let row = 20; row < 28; ++row)
-      if (V.dot(V.sub(point, plate(row)), axis) <= 0) return undefined;
+      if (AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(point, plate(row)), axis) <= 0) return undefined;
     return humanJoinSite(helix, point, station, 0.5, right);
   });
 }

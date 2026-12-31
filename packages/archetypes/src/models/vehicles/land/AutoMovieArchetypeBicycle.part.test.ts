@@ -9,8 +9,8 @@ import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { turnedAbout } from "../../../internal/test/archetypes/turnedAbout";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeBicycle as Bicycle } from "./AutoMovieArchetypeBicycle";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBicycle } from "./AutoMovieArchetypeBicycle";
 
 /** Half of the published wheel of 687 mm. */
 const RADIUS: number = 0.3435;
@@ -28,7 +28,7 @@ function radians(degrees: number): number {
 }
 
 test("seats a rider on a bicycle by its saddle, grips and pedals", (): void =>
-  readPart(Bicycle.part(), (bicycle) => {
+  readPart(AutoMovieArchetypeBicycle.part(), (bicycle) => {
     assert.deepEqual(bicycle.sites(), SITES);
     bicycle.stands("seat", [0, NOSE.y, NOSE.z], [0, 1, 0]);
     // The middle of a grip of 120 mm at the end of a bar of 420 mm, 0.52 m before the saddle.
@@ -40,7 +40,7 @@ test("seats a rider on a bicycle by its saddle, grips and pedals", (): void =>
   }));
 
 test("keeps a bicycle's pedals level as the crank turns", (): void =>
-  readPart(Bicycle.part(), (bicycle) => {
+  readPart(AutoMovieArchetypeBicycle.part(), (bicycle) => {
     for (const turn of [90, 180, 450]) {
       const [rise, run] = [
         0.1725 * (Math.cos(radians(turn)) - 1),
@@ -56,7 +56,7 @@ test("keeps a bicycle's pedals level as the crank turns", (): void =>
   }));
 
 test("stands a bicycle on two wheels that roll forward", (): void =>
-  readPart(Bicycle.part(), (bicycle) => {
+  readPart(AutoMovieArchetypeBicycle.part(), (bicycle) => {
     // The rear axle lies a chainstay of 420 mm from the bracket, 68.5 mm over it.
     const rear: number = -Math.sqrt(0.42 ** 2 - 0.0685 ** 2);
     bicycle.stands("rearSpinMark", [0, RADIUS, rear + RADIUS]);
@@ -67,7 +67,7 @@ test("stands a bicycle on two wheels that roll forward", (): void =>
   }));
 
 test("steers a bicycle's fork, wheel and bar about one raked axis", (): void =>
-  readPart(Bicycle.part(), (bicycle) => {
+  readPart(AutoMovieArchetypeBicycle.part(), (bicycle) => {
     // The stem of 100 mm rises 6 degrees less than square to the axis.
     const climb: number = radians(90 - 72.5 - 6);
     const stem: IPartFixture.Triple = [
@@ -96,7 +96,7 @@ test("steers a bicycle's fork, wheel and bar about one raked axis", (): void =>
   }));
 
 test("drives a bicycle's rear wheel by the crank and lets it run on", () => {
-  const bicycle = Bicycle.part({ gears: [{ chainring: 34, sprocket: 17 }] });
+  const bicycle = AutoMovieArchetypeBicycle.part({ gears: [{ chainring: 34, sprocket: 17 }] });
   // Stop both together before the wheel turns on its own. Otherwise their
   // independent cubic curves put the wheel behind the crank before the stop.
   assertPartPlay(bicycle, [
@@ -107,25 +107,25 @@ test("drives a bicycle's rear wheel by the crank and lets it run on", () => {
 });
 
 test("refuses a stationary rear wheel when the crank drives forward", () => {
-  const bicycle = Bicycle.part({ gears: [{ chainring: 34, sprocket: 17 }] });
+  const bicycle = AutoMovieArchetypeBicycle.part({ gears: [{ chainring: 34, sprocket: 17 }] });
   assertPartPlay(bicycle, [{ crank: 0, rearSpin: 0 }, { crank: 60, rearSpin: 0 }], "freewheel0");
 });
 
 test("offers a bicycle's gears as places of one control", (): void => {
-  const gears: readonly Bicycle.IGear[] = [
+  const gears: readonly AutoMovieArchetypeBicycle.IGear[] = [
     { chainring: 34, sprocket: 17 },
     { chainring: 50, sprocket: 10 },
   ];
-  readPart(Bicycle.part({ gears }), (bicycle) => {
+  readPart(AutoMovieArchetypeBicycle.part({ gears }), (bicycle) => {
     for (const gear of [0, 1]) bicycle.shifts("seat", { gear }, [0, 0, 0]);
     bicycle.refuses({ gear: 2 }, { gear: -1 });
   });
-  readPart(Bicycle.part(), (bicycle) => bicycle.omits("gear"));
+  readPart(AutoMovieArchetypeBicycle.part(), (bicycle) => bicycle.omits("gear"));
 });
 
 test("fits a bicycle to its rider by drawn and stated sizes", (): void =>
   readPart(
-    A.use(Bicycle.part({ saddleHeight: { dimension: "saddle" }, crank: 0.165, mass: 8 }), {
+    AutoMovieArchetypePart.use(AutoMovieArchetypeBicycle.part({ saddleHeight: { dimension: "saddle" }, crank: 0.165, mass: 8 }), {
       draw: { family: "bicycle", units: { saddle: "m" }, fixed: { saddle: 0.8 } },
     }),
     (bicycle) => {
@@ -142,17 +142,17 @@ test("fits a bicycle to its rider by drawn and stated sizes", (): void =>
 
 test("refuses a bicycle whose steering lock is a length", (): void =>
   refusePart(
-    A.use(Bicycle.part({ steeringLock: { dimension: "lock" } }), {
+    AutoMovieArchetypePart.use(AutoMovieArchetypeBicycle.part({ steeringLock: { dimension: "lock" } }), {
       draw: { family: "bicycle", units: { lock: "m" }, fixed: { lock: 0.5 } },
     }),
     /unit|degree/i,
   ));
 
 test("refuses a bicycle whose saddle has no length", (): void =>
-  refusePart(Bicycle.part({ saddleLength: 0 }), /positive|volume|flat|degenerate/i));
+  refusePart(AutoMovieArchetypeBicycle.part({ saddleLength: 0 }), /positive|volume|flat|degenerate/i));
 
 test("carries closed-course chain links around the chainring and sprocket", (): void => {
-  const fixture: IPartFixture = openPartFixture({ bike: Bicycle.part() });
+  const fixture: IPartFixture = openPartFixture({ bike: AutoMovieArchetypeBicycle.part() });
   try {
     const scene = requireArchetypeFixture(
       fixture.compiler.model.product(
@@ -175,8 +175,8 @@ test("carries closed-course chain links around the chainring and sprocket", (): 
 
 test("a bicycle's frame takes the diameters stated for its tubes and stays", () => {
   const fixture = openPartFixture({
-    slim: Bicycle.part({ frameTube: 0.028, stayTube: 0.014 }),
-    stout: Bicycle.part({ frameTube: 0.04, stayTube: 0.02 }),
+    slim: AutoMovieArchetypeBicycle.part({ frameTube: 0.028, stayTube: 0.014 }),
+    stout: AutoMovieArchetypeBicycle.part({ frameTube: 0.04, stayTube: 0.02 }),
   });
   try {
     for (const [id, tube, stay] of [["slim", 0.028, 0.014], ["stout", 0.04, 0.02]] as const) {
@@ -201,7 +201,7 @@ for (const [name, gear, chainstay] of [
   ["a larger sprocket", { chainring: 22, sprocket: 34 }, 0.44],
 ] as const)
   test(`the chain leaves both wheels along their tangents with ${name}`, () => {
-    const fixture = openPartFixture({ bike: Bicycle.part({ gears: [gear], chainstay }) });
+    const fixture = openPartFixture({ bike: AutoMovieArchetypeBicycle.part({ gears: [gear], chainstay }) });
     try {
       const scene = requireArchetypeFixture(
         fixture.compiler.model.product(
@@ -220,7 +220,7 @@ for (const [name, gear, chainstay] of [
           const [rise, run] = [y - RADIUS, z + back];
           return { along: rise * up + run * ahead, side: rise * ahead - run * up };
         });
-      const pitch = Bicycle.BUILD.chain.pitch / (2 * Math.PI);
+      const pitch = AutoMovieArchetypeBicycle.BUILD.chain.pitch / (2 * Math.PI);
       const [small, large] = [gear.sprocket * pitch, gear.chainring * pitch];
       for (const sign of [1, -1]) {
         const run = places.filter(({ along, side }) =>

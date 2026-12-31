@@ -82,7 +82,8 @@ export function comeToRest(
     if (preExtrapolate !== null) {
       const pending = preExtrapolate;
       preExtrapolate = null;
-      if (!(stepDelta < pending.residual)) {
+      const isCloser: boolean = stepDelta < pending.residual;
+      if (!isCloser) {
         holds = pending.span;
         state = pending.state;
         lastProjected = pending.state;
@@ -132,18 +133,11 @@ export function comeToRest(
           state.places,
         );
         if (candidate !== null) {
-          // Only accept extrapolation when displacement stays finite and within one frame's safe bound.
+          // Only accept an extrapolation whose farthest way did not overflow and is within one frame's safe bound.
           let jump: number = 0;
-          let valid: boolean = true;
-          for (let k: number = 3 * one.strung; k < candidate.length; ++k) {
-            const d: number = Math.abs(candidate[k]! - state.places[k]!);
-            if (!(d >= 0 && d < Infinity)) {
-              valid = false;
-              break;
-            }
-            if (d > jump) jump = d;
-          }
-          if (valid && jump > 0 && jump <= 2 * stepDelta) {
+          for (let k: number = 3 * one.strung; k < candidate.length; ++k)
+            jump = Math.max(jump, Math.abs(candidate[k]! - state.places[k]!));
+          if (jump > 0 && jump < Infinity && jump <= 2 * stepDelta) {
             preExtrapolate = { state, span: holds, residual: stepDelta };
             state = { ...state, places: candidate, before: candidate };
             histX.length = 0;

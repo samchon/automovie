@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { PLANCKIAN_RANGE as PLANCKIAN_RANGE_INTERNAL } from "../internal/render/PLANCKIAN_RANGE";
+import * as planckianrange from "../internal/render/PLANCKIAN_RANGE";
 import { filmLensFromView } from "../internal/render/filmLensFromView";
 import { filmResponseMatrix } from "../internal/render/filmResponseMatrix";
 import { planFilmSamples } from "../internal/render/planFilmSamples";
@@ -82,7 +82,7 @@ export namespace AutoMovieFilmResponse {
 
   /** The least and the greatest temperature of {@link autoMoviePlanckianWhite}, kelvin. */
   export const PLANCKIAN_RANGE: readonly [number, number] =
-    PLANCKIAN_RANGE_INTERNAL;
+    planckianrange.PLANCKIAN_RANGE;
 
   /**
    * The colour of a black body at `temperature` kelvin, as linear Rec. 709 RGB with

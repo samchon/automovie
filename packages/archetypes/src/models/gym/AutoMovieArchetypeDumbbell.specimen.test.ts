@@ -5,12 +5,12 @@ import { test } from "vitest";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeDumbbell as Dumbbell } from "./AutoMovieArchetypeDumbbell";
+import { AutoMovieArchetypeDumbbell } from "./AutoMovieArchetypeDumbbell";
 
 test("The handle turns between two aluminium heads and consumes part of their mass", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = Dumbbell.part({
+    const part = AutoMovieArchetypeDumbbell.part({
       handle: 0.15, diameter: 0.034, headDiameter: 0.14, headWidth: 0.065,
       massKg: 9.5,
       colors: { handle: "#125368", heads: "#235391" },
@@ -63,7 +63,7 @@ test("The handle turns between two aluminium heads and consumes part of their ma
         assertNear(head.z.size, 0.14, name + " depth");
       }
     });
-    const light = readPartProducts(compiler, Dumbbell.part({
+    const light = readPartProducts(compiler, AutoMovieArchetypeDumbbell.part({
       handle: 0.15, diameter: 0.034, massKg: 0.2,
     }));
     assert.ok(light.errors.some(({ reason }) => /mass|weight|kilogram|kg/i.test(reason)));

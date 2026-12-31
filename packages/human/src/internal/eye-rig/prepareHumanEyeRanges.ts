@@ -1,6 +1,6 @@
+import { AutoMovieGeometryGarment } from "@automovie/geometry";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { prepareHumanTriangleRanges } from "../skin-charts/prepareHumanTriangleRanges";
 
 /**
  * Limit brow and lash searches to the skin blocks that reach their heights.
@@ -13,9 +13,9 @@ import { prepareHumanTriangleRanges } from "../skin-charts/prepareHumanTriangleR
 export function prepareHumanEyeRanges(
   mesh: IAutoMovieMesh,
 ): (low: number, high: number) => (readonly [number, number])[] {
-  let query: ReturnType<typeof prepareHumanTriangleRanges> | undefined;
+  let query: ReturnType<typeof AutoMovieGeometryGarment.prepareTriangleRanges> | undefined;
   return (low, high) => {
-    query ??= prepareHumanTriangleRanges(mesh.positions, mesh.indices!);
+    query ??= AutoMovieGeometryGarment.prepareTriangleRanges(mesh.positions, mesh.indices!);
     return query((bounds: Float64Array, base: number): boolean =>
       bounds[base + 4]! >= low && bounds[base + 1]! <= high);
   };

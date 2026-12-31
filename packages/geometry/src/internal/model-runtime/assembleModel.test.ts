@@ -569,6 +569,43 @@ test("a bar ends off the model it is used with, which the compiled bar does not 
   assert.throws(() => compile({ ...tool, joints: [{ id: "turn", kind: "hinge", endless: true, at: { part: null }, carries: ["wheel"] }] }));
 });
 
+test("a free sheet keeps its empty holds while a missing support leaves the sheet rigid", () => {
+  const film = { type: "sheet", along: "y", source: "test", fabric: { bending: 1e-5 } } as const;
+  for (const held of [[], ["missing"]] as const) {
+    const input: IModelInput = {
+      ...panel, parts: [{ ...panel.parts[0]!, yields: { ...film, held } }],
+    };
+    const result = modelResult("model.assembly", (issues) =>
+      assembleModel(input, (shape, physical) => issues.take(modelForms({ shape, physical }), []), issues));
+    if (held.length) {
+      assert.ok(!result.success && result.value);
+      assert.deepEqual(result.errors.map(({ segments }) => segments), [["parts", 0, "yields", "held", 0]]);
+      assert.equal(result.value.model.yields.leaf, undefined);
+    } else {
+      assert.ok(result.success);
+      assert.deepEqual(result.value.model.yields.leaf, { ...film, held });
+    }
+  }
+});
+
+test("stream limits retain the valid resting outlet and report the original output index", () => {
+  const input: IModelInput = {
+    ...panel, indices: { outputs: [2, 4] },
+    rig: { channels: [{ id: "flow", unit: "1", range: null, rest: 0 }] },
+    outputs: [
+      { channel: "flow", factor: 1, to: { type: "stream", part: "leaf", speed: -1, falls: 0 } },
+      { channel: "flow", factor: 1, to: { type: "stream", part: "leaf", speed: 0, falls: 2 } },
+    ],
+  };
+  const result = modelResult("model.assembly", (issues) =>
+    assembleModel(input, (shape, physical) => issues.take(modelForms({ shape, physical }), []), issues));
+  assert.ok(!result.success && result.value);
+  assert.deepEqual(result.errors.map(({ segments }) => segments), [
+    ["outputs", 2, "to", "speed"], ["outputs", 2, "to", "falls"],
+  ]);
+  assert.deepEqual(result.value.scene.outputs, [input.outputs![1]]);
+});
+
 test("a part's own friction and give reach the product through a nested model, under its placed names", (): void => {
   const against = { against: "rubber", static: 0.7, kinetic: 0.5, source: "wet" } as const;
   const sheet = { type: "sheet", along: "y", held: ["pull"], source: "test",
@@ -611,6 +648,22 @@ test("a cord and what lies on it keep their names through a nested model", (): v
   // Loose at both ends, it is a cord as well.
   assert.deepEqual(compile({ ...rope, parts: [{ ...rope.parts[0]!, yields: { ...cord, held: [], carries: [] } }, rope.parts[1]!] })
     .model.yields.lash, { type: "cord", held: [], deviation: 0.001, matter: cord.matter });
+});
+
+test("sheet accuracy follows the placed part and keeps the source index of a bad limit", () => {
+  const sheet = { type: "sheet", along: "y", held: ["pull"], source: "test",
+    fabric: { bending: 1e-5 }, accuracy: { traction: Infinity, compliance: 0, nodalError: 0 } } as const;
+  const leaf = panel.parts[0]!;
+  assert.deepEqual(compile({ ...panel, parts: [{ ...leaf, yields: sheet }] }).model.yields, { leaf: sheet });
+  const bad: IModelInput = {
+    ...panel, partIndices: [7],
+    parts: [{ ...leaf, yields: { ...sheet, accuracy: { ...sheet.accuracy, nodalError: -1 } } }],
+  };
+  const result = modelResult("model.assembly", (issues) =>
+    assembleModel(bad, (shape, physical) => issues.take(modelForms({ shape, physical }), []), issues));
+  assert.ok(!result.success && result.value);
+  assert.deepEqual(result.errors.map(({ segments }) => segments), [["parts", 7, "yields", "accuracy", "nodalError"]]);
+  assert.deepEqual(result.value.model.yields, {});
 });
 
 test("a friction pair or a give that no test could measure is refused at its own field", (): void => {

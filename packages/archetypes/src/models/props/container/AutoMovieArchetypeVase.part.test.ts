@@ -4,11 +4,11 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { assertRoundMass } from "../../../internal/test/parts/assertRoundMass";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeVase as Vase } from "./AutoMovieArchetypeVase";
+import { AutoMovieArchetypeVase } from "./AutoMovieArchetypeVase";
 
 test("holds a vase of 30 cm round its middle", () => {
-  assertObjectPart(Vase.part(), { kg: 1.2, size: [0.155, 0.3, 0.155], tolerance: 1e-3 });
-  readObjects({ vase: Vase.part(), tall: Vase.part({ height: 0.4, wall: 0.004 }) }, (read) => {
+  assertObjectPart(AutoMovieArchetypeVase.part(), { kg: 1.2, size: [0.155, 0.3, 0.155], tolerance: 1e-3 });
+  readObjects({ vase: AutoMovieArchetypeVase.part(), tall: AutoMovieArchetypeVase.part({ height: 0.4, wall: 0.004 }) }, (read) => {
     assertTriple(read.site("vase", "body").at, [0, 0.15, 0], "middle");
     assertTriple(read.site("tall", "edge").at, [0, 0.4, 0], "rim");
     // Glass of 2600 kg/m3 round a hollow that is 8 mm narrower and 4 mm shallower.

@@ -1,12 +1,10 @@
 # Trace a defect
 
-During authorized verification, apply the [age and coverage checks](screening.md#coverage) before every view. Trace the affected person through the [construction groups and passes](views.md#construction-groups).
+During authorized verification, trace the affected person through the [construction groups and passes](views.md#construction-groups) under the [coverage rules](screening.md#coverage).
 
 Limit a [single-cause trial](../../../../../.agents/skills/visual-debugging/correction-rounds.md#proving-causes) to the affected region and its controls. Select sample times in seconds with `--at`. Keep the complete figure in the round.
 
 At each delivered resolution, compare matching anatomical sections on the original sketches, projected lofts, solid result, fitted connectors, neutral mesh, bound skin at rest and posed skin. Check breadths, depths and lengths against the request even when girths agree.
-
-Use the first discrepancy to select causes to test.
 
 | First discrepancy | Check |
 | --- | --- |

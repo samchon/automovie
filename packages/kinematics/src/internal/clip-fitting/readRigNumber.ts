@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieFrameBody,
   IAutoMovieNumberSum,
@@ -26,7 +26,8 @@ interface IRest {
  * middle of a draw without a seed and what a table takes without a manner.
  *
  * @param body The body that has the rig. No other one is known here.
- * @returns `null` when it follows from a seed, from the weight or from another body.
+ * @returns `null` when it follows from a seed, from the weight or from another body, or when it has to be positive and
+ *   is not.
  */
 export function readRigNumber(
   rig: IAutoMovieResolvedRig,
@@ -36,6 +37,11 @@ export function readRigNumber(
 ): number | null {
   if (typeof value === "number") return value;
   switch (value.type) {
+    case "shared": {
+      // Every use of a name states the same declaration, and one that the rig gives has no draw to share.
+      const shared: number | null = readRigNumber(rig, body, value.number, cache);
+      return shared !== null && value.positive && shared <= 0 ? null : shared;
+    }
     case "sum":
       return evaluateSum(
         value as IAutoMovieNumberSum<IAutoMovieStagingNumber>,
@@ -77,7 +83,7 @@ export function readRigNumber(
         value.share as IAutoMovieStagingNumber,
         cache,
       );
-      return share === null ? null : share * V.distance(from, to);
+      return share === null ? null : share * AutoMovieGeometryVector3.distance(from, to);
     }
     case "drawn":
       return value.seed === undefined ? value.mean : null;

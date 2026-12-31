@@ -217,7 +217,7 @@ function git(checkout: string, args: readonly string[]): Promise<string> {
         maxBuffer: Number.POSITIVE_INFINITY,
         windowsHide: true,
       },
-      (error, stdout): void => {
+      (error: Error | null, stdout: string): void => {
         if (error !== null) reject(error);
         else resolve(stdout);
       },

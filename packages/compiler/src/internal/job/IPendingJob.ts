@@ -24,6 +24,9 @@ export interface IPendingJob {
     activeCallers: number;
     inFlightMembers: number;
     gateAcquired: boolean;
+    releaseAdmission?: () => void;
+    /** A handout may still need the candidate after the gate has reopened. */
+    releaseCandidates?: Set<() => void>;
     readonly reserveBytes: number;
   };
   /** The next verifier may accept bytes the last one refused. */

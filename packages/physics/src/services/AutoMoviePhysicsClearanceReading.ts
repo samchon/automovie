@@ -36,7 +36,11 @@ export namespace AutoMoviePhysicsClearanceReading {
     /** Metres between the surfaces, negative for a depth. */
     readonly distance: number;
 
-    /** Lower and upper bounds on the signed clearance, in metres, including rounding. */
+    /**
+     * Lower and upper bounds on the signed clearance in metres, including rounding.
+     * A rejected ball and mesh can give a stronger lower bound than the cutoff
+     * from the boxes they skipped. The upper bound then remains infinite.
+     */
     readonly near: number;
     readonly far: number;
 

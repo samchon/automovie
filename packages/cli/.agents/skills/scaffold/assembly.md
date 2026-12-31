@@ -4,7 +4,7 @@ Edit `scaffold/`, never `generated/`. Prepare only tracked inputs. When authoriz
 
 Ship only what serves every production. Exclude repository machinery, tests of AutoMovie itself and unused fixtures.
 
-Omit repository details such as the release version, license, private catalog names and unused build policies.
+Omit repository release version, license, private catalog names and unused build policies.
 
 Fix failures at their source. Never ship instructions, settings or helpers that bypass failures or list passing cases.
 

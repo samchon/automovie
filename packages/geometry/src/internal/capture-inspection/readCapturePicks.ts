@@ -8,7 +8,8 @@ import { isCapturePick } from "./isCapturePick";
  *
  * @param value A drawn row's parsed `picks` member.
  * @returns The picks, or null when the value is not an array of picks, each
- *   with its point, its hits nearest first and the paths it skipped.
+ *   with its point within the picture, its hits nearest first and the paths it
+ *   skipped. A hit whose surface point names no triangle place is refused.
  */
 export function readCapturePicks(
   value: unknown,

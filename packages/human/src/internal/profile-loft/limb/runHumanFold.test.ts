@@ -8,6 +8,15 @@ import { runHumanFold } from "./runHumanFold";
 const FOLD: Pick<IHumanFold, "seat"> = { seat: { outside: 165, front: 90, back: -130, flat: 1 } };
 /** Way from the seat down to the fold, in millimetres. */
 const WAY: number = 89;
+
+test("one stated fold ends at its own lateral projection while the anterior thigh stays free", () => {
+  for (const length of [85, 112]) {
+    const fold = { ...FOLD, scale: length / (FOLD.seat.outside * runHumanFold.reach) };
+    assert.ok(runHumanFold(fold, [length - 1, -100], 0).held > 0);
+    assert.equal(runHumanFold(fold, [length + 1, -100], 0).held, 0);
+    assert.deepEqual(runHumanFold(fold, [length / 2, 85], 0), { rise: 0, held: 0 });
+  }
+});
 /** Rise of the fold in millimetres on the back of the thigh, and how firmly it is held. */
 const behind = (left: number): readonly [rise: number, held: number] => {
   const { rise, held } = runHumanFold(FOLD, [left, -100], 0);

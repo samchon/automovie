@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerReader,
   IAutoMovieCoordinateReference,
@@ -33,14 +33,14 @@ export function prepareFrames(
   if (!props.frames.length)
     return { success: true, value: { read: () => [], batch: (requests) => requests.map(() => []) } };
   const motion: IAutoMovieStagedMotion = wholeMotion(props.motion);
-  const report: Reading.IReadingReport = Reading.openReport(PRODUCER);
+  const report: AutoMovieGeometryRigReadingOperations.IReadingReport = AutoMovieGeometryRigReadingOperations.openReport(PRODUCER);
   const moments: StagedMoments = new StagedMoments(motion, report);
-  const layouts: Map<number, Reading.IRigLayout> = new Map();
+  const layouts: Map<number, AutoMovieGeometryRigReadingOperations.IRigLayout> = new Map();
   const names: IFrameNames = {
     address: { path: [], passes: [] },
     bodies: new Map(motion.bodies.map(({ id }, number) => [id, number])),
     layoutOf: (body) => {
-      const layout: Reading.IRigLayout = layouts.get(body) ?? layoutRig(motion.bodies[body]!.rig);
+      const layout: AutoMovieGeometryRigReadingOperations.IRigLayout = layouts.get(body) ?? layoutRig(motion.bodies[body]!.rig);
       layouts.set(body, layout);
       return layout;
     },
@@ -50,11 +50,11 @@ export function prepareFrames(
   };
   const rangeOf = (
     coordinate: IAutoMovieCoordinateReference,
-    segments: Reading.ReadingPath,
+    segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   ): readonly [number, number] | null => {
     const body: number | undefined = names.bodies.get(coordinate.body);
     if (body === undefined) {
-      Reading.refuseName(
+      AutoMovieGeometryRigReadingOperations.refuseName(
         report,
         [...segments, "body"],
         coordinate.body,
@@ -63,14 +63,14 @@ export function prepareFrames(
       );
       return null;
     }
-    const layout: Reading.IRigLayout | null = names.layoutOf(body);
+    const layout: AutoMovieGeometryRigReadingOperations.IRigLayout | null = names.layoutOf(body);
     const number: number | null = layout &&
-      Reading.findRigCoordinate(layout, report, segments, coordinate);
+      AutoMovieGeometryRigReadingOperations.findRigCoordinate(layout, report, segments, coordinate);
     if (number === null) return null;
     const { least, most } = motion.bodies[body]!.rig.coordinates[number]!;
     if (least > -Infinity && most < Infinity && least <= most)
       return [least, most];
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "missing",
       segments,
       value: coordinate.of,

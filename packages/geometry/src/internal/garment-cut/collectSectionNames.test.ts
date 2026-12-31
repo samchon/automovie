@@ -1,4 +1,4 @@
-import type { IAutoMovieGarmentDeclaration as Garment } from "@automovie/interface";
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -18,7 +18,7 @@ test("collects both sections of a ratio before later uses", () => {
 
 test("a shared formula contributes each measured section once in first-use order", () => {
   let reads = 0;
-  let value: Garment.Formula = {
+  let value: IAutoMovieGarmentDeclaration.Formula = {
     type: "leastBy",
     values: [
       { by: { type: "section-height", get section() { ++reads; return "hip"; } },

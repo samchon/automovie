@@ -8,7 +8,7 @@ import { takeStaged } from "../staged-answers/takeStaged";
 import type { IMeasuringScene } from "./IMeasuringScene";
 import type { IMovedFrame } from "./IMovedFrame";
 import type { ISolidGap } from "./ISolidGap";
-import { prepareSolidOwners } from "./bodyOfSolid";
+import { prepareSolidOwners } from "./prepareSolidOwners";
 import { moveFrameColumns } from "./moveFrameColumns";
 import { nearerGap } from "./nearerGap";
 import { prepareSolidReader } from "./prepareSolidReader";

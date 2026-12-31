@@ -7,16 +7,16 @@ import { partYields } from "../../../internal/test/parts/partYields";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeBlanket as Blanket } from "./AutoMovieArchetypeBlanket";
+import { AutoMovieArchetypeBlanket } from "./AutoMovieArchetypeBlanket";
 
-const { throw: sofa, duvet, quilt } = Blanket.REFERENCE;
+const { throw: sofa, duvet, quilt } = AutoMovieArchetypeBlanket.REFERENCE;
 
 test.each([
   ["throw", sofa],
   ["duvet", duvet],
   ["quilt", quilt],
 ] as const)("lays the %s blanket flat at its reference size and mass", (kind, ref) =>
-  assertObjectPart(Blanket.part({ kind }), {
+  assertObjectPart(AutoMovieArchetypeBlanket.part({ kind }), {
     kg: ref.width * ref.length * ref.arealMass,
     size: [ref.width, ref.thickness, ref.length],
   }),
@@ -24,7 +24,7 @@ test.each([
 
 test("places edge pinches, drape face and optional fold site on a blanket", () => {
   const sheet = { fabric: { bending: 0.00006, shear: 42 }, source: "blanket fixture" };
-  const measured = Blanket.part({
+  const measured = AutoMovieArchetypeBlanket.part({
     kind: "throw", fold: 0.3, width: 1.2, length: 2, thickness: 0.004, arealMass: 0.35,
     build: { edge: 0.3, flat: 0.8, foldBand: 0.15 }, sheet,
   });
@@ -37,7 +37,7 @@ test("places edge pinches, drape face and optional fold site on a blanket", () =
   assert.equal(law.along, "z");
   assert.deepEqual(law.held, []);
   readObjects(
-    { plain: Blanket.part({ kind: "throw" }), folded: Blanket.part({ kind: "throw", fold: 0.4 }), measured },
+    { plain: AutoMovieArchetypeBlanket.part({ kind: "throw" }), folded: AutoMovieArchetypeBlanket.part({ kind: "throw", fold: 0.4 }), measured },
     ({ site, sites, weigh, compiler }) => {
       assertNear(weigh("measured").mass, 0.84, "blanket");
       assertTriple(site("measured", "leftTopEdge").at, [0.6, 0.002, -1], "corner");

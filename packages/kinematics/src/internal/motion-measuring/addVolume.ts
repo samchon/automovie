@@ -1,4 +1,4 @@
-import { directedSum } from "./boundDifference";
+import { directedSum } from "./directedSum";
 
 /** Sum both endpoints outwards, leaving an exactly representable sum unchanged. */
 export function addVolume(

@@ -14,7 +14,7 @@ import type {
 export function scaleEnvironmentLight<
   Light extends IAutoMovieEnvironmentEmitter.IEmission<IAutoMovieLight>,
 >(light: Light, scale: number): Light {
-  if (scale === 1 || !(scale > 0 && scale < Infinity)) return light;
+  if (scale === 1 || scale <= 0) return light;
   switch (light.type) {
     case "point": {
       const nextRange: number =

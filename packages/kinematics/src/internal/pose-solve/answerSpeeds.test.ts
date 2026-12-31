@@ -40,6 +40,34 @@ test("each velocity component reads its slope once for both sides of its miss", 
   // One read copies the equation and one computes its displacement.
   assert.equal(reads, 2);
   assert.deepEqual(ranked, rankRates([[cap]], weights, rates));
+  let live = 0;
+  let peak = 0;
+  let operations = 0;
+  let bytes = 0;
+  const observed = rankRates([[cap]], weights, rates, null, {
+    debit(resource, count = 1) {
+      if (resource === "operations") operations += count;
+      if (resource === "traversed") bytes += count;
+    },
+    reserve(size) {
+      live += size;
+      peak = Math.max(peak, live);
+      return () => { live -= size; };
+    },
+  });
+  assert.deepEqual(observed, ranked);
+  assert.equal(live, 0);
+  // One matrix entry, two bounds and one row weight. The borrowed centre and costs need no copies.
+  assert.equal(peak, 4 * Float64Array.BYTES_PER_ELEMENT);
+  assert.ok(operations > 1 && bytes > 32, "the ranked solve follows the copy and displacement product");
+  assert.throws(() => rankRates([[cap]], weights, rates, null, {
+    debit() { throw new Error("interrupted copy"); },
+    reserve(size) {
+      live += size;
+      return () => { live -= size; };
+    },
+  }), /interrupted copy/);
+  assert.equal(live, 0);
   const fast = [{ ...wished[2]!, least: 3, most: 3 }];
   const missed = answerSpeeds(problem, [[cap], fast], weights, rates);
   assert.deepEqual(missed[0]?.outcome, { type: "nearest", remains: { value: 0.02, unit: "m/s" }, against: [limit] });

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCart as Cart } from "../../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_BETWEEN_HUBS } from "../../wheeled-carriages/CART_BETWEEN_HUBS";
 import type { ICartFigures } from "../../wheeled-carriages/ICartFigures";
 import { addCartTerms } from "../../wheeled-carriages/addCartTerms";
@@ -27,7 +27,7 @@ import { cartPole } from "./cartPole";
  * A carrier that its author states by its parts: how many axles it has, what stands on them and
  * what it is drawn by.
  */
-export function planOwnCart(params: Cart.IOwnPartParams, paint: CartPaint): ICartPlan {
+export function planOwnCart(params: AutoMovieArchetypeCart.IOwnPartParams, paint: CartPaint): ICartPlan {
   const { carrier, hood, animal, spokes = 12 } = params;
   const stock: ICartWheelStock = { ...CART_STOCK, ...params.materials };
   const { tongueHeight, ...reference } = referOwnCart(carrier, hood !== undefined);
@@ -113,8 +113,8 @@ export function planOwnCart(params: Cart.IOwnPartParams, paint: CartPaint): ICar
 }
 
 function standOf(
-  body: Cart.OpenBody,
-  { carrier, hood }: Cart.IOwnPartParams,
+  body: AutoMovieArchetypeCart.OpenBody,
+  { carrier, hood }: AutoMovieArchetypeCart.IOwnPartParams,
   paint: CartPaint,
 ): ICartStand {
   switch (body) {

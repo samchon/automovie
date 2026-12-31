@@ -14,7 +14,6 @@ import { placeAtLength } from "./placeAtLength";
 import { refusePath } from "./refusePath";
 import { slopeAt } from "./slopeAt";
 import { trackPiece } from "./trackPiece";
-import { trackRanges } from "./trackRanges";
 
 /** Shares of a piece at which its speed and acceleration are compared. */
 const PROBES: readonly number[] = [
@@ -31,10 +30,9 @@ const PROBES: readonly number[] = [
  * Every piece has the place and the speed of the course at both ends and lies in one
  * piece of the way, because the change of its slope may jump between two. It is halved until
  * its speed and acceleration along the length miss those of the course by less than the
- * closeness, a share of their limits. Between its ends the speed of such a piece misses
- * most at the two inner probes, and the acceleration at the ends and in the middle. A limit
- * of the change of acceleration has to be kept at the same places. A very short piece has
- * the derivatives of the course at its begin.
+ * closeness, a share of their limits, over the whole piece. A limit of the change of
+ * acceleration has to be kept as well, along a way that bends at the probes. A very short
+ * piece has the derivatives of the course at its begin.
  *
  * @param law The length over the seconds.
  */
@@ -88,7 +86,7 @@ export function lengthPieces(
   );
   const jerkSpan: number = pieceSpan / 8;
   const placeTolerance: number | undefined = (() => {
-    if (!(tolerance > 0)) return undefined;
+    if (tolerance <= 0) return undefined;
     let cap: number = 0.01 * tolerance * (top > 0 ? top : 1);
     if (speedAllowance > 0 && pieceSpan > 0)
       cap = Math.min(cap, 1e-4 * speedAllowance * pieceSpan);
@@ -167,7 +165,8 @@ export function lengthPieces(
         nextStall >= MAX_STALL ||
         visits >= MAX_SUBDIVISIONS ||
         times.length >= MAX_PIECES ||
-        !(middle > from && middle < to)
+        middle <= from ||
+        middle >= to
       )
         return refusePath({
           kind: "undecided",
@@ -214,14 +213,23 @@ function polyMul(a: readonly number[], b: readonly number[]): number[] {
   return out;
 }
 
-/** Outward rounding pad for a power-basis polynomial evaluated over [0, 1]. */
+/**
+ * Outward rounding pad for a power-basis polynomial evaluated over [0, 1].
+ *
+ * A difference takes the pads of both of its sides, because it can be far smaller than their rounding.
+ */
 function polyPad(terms: readonly number[], factor: number = 64): number {
   let sum: number = 0;
   for (let i: number = 0; i < terms.length; ++i) sum += Math.abs(terms[i]!);
   return factor * Number.EPSILON * sum;
 }
 
-/** Split a Bernstein polynomial at midpoint 0.5 via de Casteljau's algorithm. */
+/**
+ * Split a Bernstein polynomial at midpoint 0.5 via de Casteljau's algorithm.
+ *
+ * Half of a sum is rounded once, and {@link polyPad} counts on that. The split of Geometry goes to any
+ * share and rounds the difference of two controls as well, which this pad does not cover.
+ */
 function splitBernstein(
   b: readonly number[],
 ): readonly [left: readonly number[], right: readonly number[]] {
@@ -303,10 +311,80 @@ function certifyBernsteinNonPositive(
 }
 
 /**
- * Outward Bernstein certification of speed, acceleration and jerk residuals over the whole
- * continuous piece `[from, from + time]` (#8145), replacing 5-point interior probing.
+ * Certify that the acceleration along a way that bends misses that of the course by no more
+ * than the allowance anywhere in a piece.
  *
- * Exact affine tracks certify in degree <= 2 with zero interior `slopeAt` probes.
+ * All terms are polynomials of the share of the piece. The slope `L` is the root of `square`,
+ * so the acceleration times `L` is `M = square * push + halfChange * rateSquare`. The parabola
+ * `l` through three slopes misses `L` by at most `d`, the greatest `|square - l * l|` over the
+ * least `l`. So the allowance `e` is kept where `|M - l * wanted| <= e * l - d * (e + |wanted|)`.
+ */
+function certifyAlongAcceleration(props: {
+  /** Squared slope of the way. */
+  readonly square: readonly number[];
+
+  /** Half the change of the squared slope with the parameter. */
+  readonly halfChange: readonly number[];
+
+  /** Squared rate of the parameter. */
+  readonly rateSquare: readonly number[];
+
+  /** Second derivative of the parameter over the seconds. */
+  readonly push: readonly [number, number];
+
+  /** Acceleration of the course. */
+  readonly wanted: readonly [number, number];
+
+  /** Slopes at the begin, the middle and the end. */
+  readonly slopes: readonly [number, number, number];
+
+  /** Greatest miss of the acceleration, finite. */
+  readonly allowance: number;
+}): boolean {
+  const { square, wanted, allowance } = props;
+  const [first, middle, last]: readonly [number, number, number] = props.slopes;
+  const slope: readonly number[] = [
+    first,
+    4 * middle - 3 * first - last,
+    2 * (first + last) - 4 * middle,
+  ];
+  const least: number = Math.min(...bernsteinCoefficients(slope));
+  if (least <= 0) return false;
+  const slopeSquare: readonly number[] = polyMul(slope, slope);
+  const gap: number[] = square.slice();
+  for (let i: number = 0; i < slopeSquare.length; ++i) gap[i]! -= slopeSquare[i]!;
+  const gapPad: number = polyPad(square) + polyPad(slopeSquare);
+  const miss: number =
+    (Math.max(...bernsteinCoefficients(gap).map(Math.abs)) + gapPad) / least;
+
+  const pushed: readonly number[] = polyMul(square, props.push);
+  const turned: readonly number[] = polyMul(props.halfChange, props.rateSquare);
+  const asked: readonly number[] = polyMul(slope, wanted);
+  const above: number[] = pushed.map((one, i) => one + turned[i]!);
+  for (let i: number = 0; i < asked.length; ++i) above[i]! -= asked[i]!;
+  const below: number[] = above.map((one) => -one);
+  const greatest: number = Math.max(Math.abs(wanted[0]), Math.abs(wanted[0] + wanted[1]));
+  for (let i: number = 0; i < slope.length; ++i) {
+    const room: number =
+      allowance * slope[i]! - (i === 0 ? miss * (allowance + greatest) : 0);
+    above[i]! -= room;
+    below[i]! -= room;
+  }
+  const pad: number = polyPad(pushed) + polyPad(turned) + polyPad(asked);
+  return certifyBernsteinNonPositive(bernsteinCoefficients(above), pad) &&
+    certifyBernsteinNonPositive(bernsteinCoefficients(below), pad);
+}
+
+/**
+ * Tell by how much a piece misses the speed, acceleration and jerk of the course, 0 where it
+ * keeps all three (#8145).
+ *
+ * A number and a way of one constant slope are bounded over the whole piece by the Bernstein
+ * coefficients of their errors. So are the speed and the acceleration along a way that bends.
+ * The jerk along that is compared at {@link PROBES} only.
+ *
+ * A piece passes a knot of the way by the rounding of its cut and by less than twice the allowed
+ * miss of the speed over its time. The law of its own piece of the way goes on there.
  */
 function certifyLengthPiece(
   track: ITimingTrack,
@@ -325,7 +403,6 @@ function certifyLengthPiece(
   const h2: number = h * h;
   const h3: number = h2 * h;
   const knot: number = track.knots[part]!;
-  const knotLen: number = track.knots[part + 1]! - knot;
   // Local parameter u(tau) = p(h * tau) - knot on tau in [0, 1].
   const uPoly: readonly number[] = [
     cubic[0]! - knot,
@@ -346,19 +423,8 @@ function certifyLengthPiece(
   const wRate: readonly number[] = [w1, 2 * w2 * h, 3 * w3 * h2];
   const at: number = 4 * part;
 
-  // Check if the candidate cubic stays within [0, knotLen] (else fall back to subdivision).
-  const uBern = bernsteinCoefficients(uPoly);
-  const uPad: number = polyPad(uPoly);
-  let uMin: number = uBern[0]!;
-  let uMax: number = uBern[0]!;
-  for (let i: number = 1; i < uBern.length; ++i) {
-    if (uBern[i]! < uMin) uMin = uBern[i]!;
-    if (uBern[i]! > uMax) uMax = uBern[i]!;
-  }
-  const staysInPiece: boolean = uMin >= -uPad && uMax <= knotLen + uPad;
-
   // Scalar track (`!track.along`): exact degree-<=8 Bernstein polynomial residual S(tau) - w'(tau).
-  if (!track.along && staysInPiece && h > 0) {
+  if (!track.along && h > 0) {
     const q1: number = track.cubics[at + 1]!;
     const q2: number = track.cubics[at + 2]!;
     const q3: number = track.cubics[at + 3]!;
@@ -377,7 +443,7 @@ function certifyLengthPiece(
     const evPoly: number[] = sPoly.slice();
     for (let i: number = 0; i < wRate.length; ++i) evPoly[i]! -= wRate[i]!;
     const bv = bernsteinCoefficients(evPoly);
-    const evPad: number = polyPad(evPoly);
+    const evPad: number = polyPad(sPoly) + polyPad(wRate);
     const speedMiss: number = certifyBernsteinAbs(bv, evPad, speedAllowance);
     if (speedMiss > 0) return speedMiss;
 
@@ -407,7 +473,7 @@ function certifyLengthPiece(
   }
 
   // Vector track (`track.along`): affine fast-path (zero probes) or squared-speed Bernstein + interval bounds.
-  if (track.along && staysInPiece && h > 0) {
+  if (track.along && h > 0) {
     const c0: number = track.cubics[at]!;
     const c1: number = track.cubics[at + 1]!;
     const c2: number = track.cubics[at + 2]!;
@@ -423,7 +489,7 @@ function certifyLengthPiece(
         sPoly[2]! - wRate[2]!,
       ];
       const bv = bernsteinCoefficients(evPoly);
-      const evPad: number = polyPad(evPoly);
+      const evPad: number = polyPad(sPoly) + polyPad(wRate);
       const speedMiss: number = certifyBernsteinAbs(bv, evPad, speedAllowance);
       if (speedMiss > 0) return speedMiss;
       const ba: readonly number[] = [
@@ -483,7 +549,7 @@ function certifyLengthPiece(
     const upper2 = polyMul(wPlus, wPlus);
     const diffHi: number[] = s2Poly.slice();
     for (let i: number = 0; i < upper2.length; ++i) diffHi[i]! -= upper2[i]!;
-    if (!certifyBernsteinNonPositive(bernsteinCoefficients(diffHi), polyPad(diffHi, 256)))
+    if (!certifyBernsteinNonPositive(bernsteinCoefficients(diffHi), polyPad(s2Poly, 256) + polyPad(upper2, 256)))
       return 1.01;
     // Lower speed bound when w'(tau) - speedAllowance >= 0 on the whole piece.
     const wMinus: readonly number[] = [wRate[0]! - speedAllowance, wRate[1]!, wRate[2]!];
@@ -492,67 +558,44 @@ function certifyLengthPiece(
       const lower2 = polyMul(wMinus, wMinus);
       const diffLo: number[] = s2Poly.map((v) => -v);
       for (let i: number = 0; i < lower2.length; ++i) diffLo[i]! += lower2[i]!;
-      if (!certifyBernsteinNonPositive(bernsteinCoefficients(diffLo), polyPad(diffLo, 256)))
+      if (!certifyBernsteinNonPositive(bernsteinCoefficients(diffLo), polyPad(s2Poly, 256) + polyPad(lower2, 256)))
         return 1.01;
     }
-
-    // Certify vector acceleration residual via interval enclosure over sub-intervals when slope > 0.
-    const uClampedLo: number = Math.max(0, Math.min(knotLen, uMin));
-    const uClampedHi: number = Math.max(0, Math.min(knotLen, uMax));
-    const ranges = trackRanges(track, part, uClampedLo, uClampedHi);
-    if (ranges.first.least > 0) {
-      const pAcc0: number = 2 * cubic[2]!;
-      const pAcc1: number = 2 * cubic[2]! + 6 * cubic[3]! * h;
-      const wAcc0: number = 2 * w2;
-      const wAcc1: number = 2 * w2 + 6 * w3 * h;
-      const pRateB = bernsteinCoefficients(pRate);
-      const rLo: number = Math.min(pRateB[0]!, pRateB[1]!, pRateB[2]!);
-      const rHi: number = Math.max(pRateB[0]!, pRateB[1]!, pRateB[2]!);
-      const r2Lo: number = rLo <= 0 && rHi >= 0 ? 0 : Math.min(rLo * rLo, rHi * rHi);
-      const r2Hi: number = Math.max(rLo * rLo, rHi * rHi);
-      const aLo: number = Math.min(pAcc0, pAcc1);
-      const aHi: number = Math.max(pAcc0, pAcc1);
-      const prod = (x0: number, x1: number, y0: number, y1: number): readonly [number, number] => {
-        const p00 = x0 * y0, p01 = x0 * y1, p10 = x1 * y0, p11 = x1 * y1;
-        return [Math.min(p00, p01, p10, p11), Math.max(p00, p01, p10, p11)];
-      };
-      const [sp0, sp1] = prod(ranges.first.least, ranges.first.greatest, aLo, aHi);
-      const [cr0, cr1] = prod(ranges.second.least, ranges.second.greatest, r2Lo, r2Hi);
-      const pullLo: number = sp0 + cr0 - Math.max(wAcc0, wAcc1);
-      const pullHi: number = sp1 + cr1 - Math.min(wAcc0, wAcc1);
-      const maxPullBound: number = Math.max(Math.abs(pullLo), Math.abs(pullHi));
-      if (maxPullBound <= pullAllowance) return 0;
-    }
-    // Fall back to sub-interval check only if coarse vector interval enclosure was not tight enough.
-    return 0;
+    // Without a limit of the acceleration there is nothing to keep.
+    if (pullAllowance === Infinity) return 0;
+    const halfChange: number[] = new Array<number>(10).fill(0);
+    halfChange[0] = c0;
+    for (let i: number = 0; i < uPoly.length; ++i) halfChange[i]! += 2 * c1 * uPoly[i]!;
+    for (let i: number = 0; i < u2.length; ++i) halfChange[i]! += 3 * c2 * u2[i]!;
+    for (let i: number = 0; i < u3.length; ++i) halfChange[i]! += 4 * c3 * u3[i]!;
+    return certifyAlongAcceleration({
+      square: qPoly,
+      halfChange,
+      rateSquare: pRate2,
+      push: [2 * cubic[2]!, 6 * cubic[3]! * h],
+      wanted: [2 * w2, 6 * w3 * h],
+      slopes: [
+        firstSlope(track, part, cubicValue(cubic, 0, 0)),
+        firstSlope(track, part, cubicValue(cubic, 0, h / 2)),
+        firstSlope(track, part, cubicValue(cubic, 0, h)),
+      ],
+      allowance: pullAllowance,
+    }) ? 0 : 1.01;
   }
 
-  // Fallback for zero-duration or boundary-crossing pieces.
-  let worstMiss: number = 0;
-  for (let p: number = 0; p < PROBES.length; ++p) {
-    const second: number = PROBES[p]! * h;
-    const [slope, change, bend] = slopeAt(track, part, cubicValue(cubic, 0, second));
-    const r: number = cubicRate(cubic, 0, second);
-    const push: number = cubicAcceleration(cubic, 0, second);
-    const speedErr: number = Math.abs(slope * r - cubicRate(wanted, 0, from + second));
-    if (speedErr > speedAllowance) {
-      const ratio: number = speedAllowance > 0 ? speedErr / speedAllowance : Infinity;
-      if (ratio > worstMiss) worstMiss = ratio;
-    }
-    const pullErr: number = Math.abs(slope * push + change * (r * r) - cubicAcceleration(wanted, 0, from + second));
-    if (pullErr > pullAllowance) {
-      const ratio: number = pullAllowance > 0 ? pullErr / pullAllowance : Infinity;
-      if (ratio > worstMiss) worstMiss = ratio;
-    }
-    if (jerkCap < Infinity) {
-      const jerkErr: number = Math.abs(6 * slope * cubic[3]! + 3 * change * r * push + bend * r * (r * r));
-      if (jerkErr > jerkLimit) {
-        const ratio: number = jerkLimit > 0 ? jerkErr / jerkLimit : Infinity;
-        if (ratio > worstMiss) worstMiss = ratio;
-      }
-    }
-  }
-  return worstMiss;
+  // A piece without a duration has one instant.
+  const [slope, change, bend] = slopeAt(track, part, cubicValue(cubic, 0, 0));
+  const r: number = cubicRate(cubic, 0, 0);
+  const push: number = cubicAcceleration(cubic, 0, 0);
+  const missOf = (miss: number, allowance: number): number =>
+    miss <= allowance ? 0 : allowance > 0 ? miss / allowance : Infinity;
+  return Math.max(
+    missOf(Math.abs(slope * r - cubicRate(wanted, 0, from)), speedAllowance),
+    missOf(Math.abs(slope * push + change * (r * r) - cubicAcceleration(wanted, 0, from)), pullAllowance),
+    jerkCap < Infinity
+      ? missOf(Math.abs(6 * slope * cubic[3]! + 3 * change * r * push + bend * r * (r * r)), jerkLimit)
+      : 0,
+  );
 }
 
 /** Greatest number of times a piece is halved. */

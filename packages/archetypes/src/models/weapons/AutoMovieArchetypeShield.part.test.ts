@@ -7,10 +7,10 @@ import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeShield as Shield } from "./AutoMovieArchetypeShield";
+import { AutoMovieArchetypeShield } from "./AutoMovieArchetypeShield";
 
 test("meets the shield face and the handle at opposite sides of the board", () => {
-  const shield = Shield.part({ diameter: 0.6, thickness: 0.02, kg: 3 });
+  const shield = AutoMovieArchetypeShield.part({ diameter: 0.6, thickness: 0.02, kg: 3 });
   readObjects({ shield }, ({ site, weigh }) => {
     assertNear(weigh("shield").mass, 3, "whole shield");
     assertTriple(site("shield", "face").at, [0, 0, 0.01], "front");
@@ -29,10 +29,10 @@ test("meets the shield face and the handle at opposite sides of the board", () =
 });
 
 test.each([
-  ["round-bound", Shield.part({ kind: "round", edge: "bound" }), 4.2],
-  ["round-plain", Shield.part({ kind: "round", edge: "plain" }), 4.2],
-  ["buckler", Shield.part({ kind: "buckler" }), 1.6],
-  ["strapped", Shield.part({ kind: "strapped" }), 0.45],
+  ["round-bound", AutoMovieArchetypeShield.part({ kind: "round", edge: "bound" }), 4.2],
+  ["round-plain", AutoMovieArchetypeShield.part({ kind: "round", edge: "plain" }), 4.2],
+  ["buckler", AutoMovieArchetypeShield.part({ kind: "buckler" }), 1.6],
+  ["strapped", AutoMovieArchetypeShield.part({ kind: "strapped" }), 0.45],
 ] as const)(
   "compiles %s at both low and high detail with equal mass and richer high surface",
   (label, part, kg) => {
@@ -62,7 +62,7 @@ test.each([
 );
 
 test("exposes forearm site on strapped shields alongside common sites", () => {
-  assert.deepEqual(Object.keys(Shield.part({ kind: "round" }).sites!).sort(), [
+  assert.deepEqual(Object.keys(AutoMovieArchetypeShield.part({ kind: "round" }).sites!).sort(), [
     "boss",
     "edge",
     "face",
@@ -71,5 +71,5 @@ test("exposes forearm site on strapped shields alongside common sites", () => {
     "rim-positive-x",
     "slung",
   ]);
-  assert.ok("forearm" in Shield.part({ kind: "strapped" }).sites!);
+  assert.ok("forearm" in AutoMovieArchetypeShield.part({ kind: "strapped" }).sites!);
 });

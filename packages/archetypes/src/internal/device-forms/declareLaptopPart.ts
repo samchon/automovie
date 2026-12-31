@@ -126,7 +126,7 @@ export function declareLaptopPart(
         matter: "aluminium",
         on: "hinge",
       }),
-      powerButton: {
+      powerButtonPush: {
         at: keyAt,
         surface: { type: "rectangle", width: side, depth: side },
         matter: "plastic",

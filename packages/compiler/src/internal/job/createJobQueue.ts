@@ -10,6 +10,8 @@ import type { IDatabase } from "../records/IDatabase";
 import type { IForest } from "../records/inputs/IForest";
 import { bufferByteLength } from "../records/inputs/bufferByteLength";
 import { payloadView } from "../records/inputs/payloadView";
+import { requestTrial } from "../records/requestTrial";
+import { sampleSession } from "../records/sampleSession";
 import type { IJobOffer } from "./IJobOffer";
 import type { IPendingJob } from "./IPendingJob";
 import { jobAddress } from "./jobAddress";
@@ -55,13 +57,18 @@ export function createJobQueue(
     request: IAutoMovieCompilerJobRequest,
     verify: IAutoMovieCompilerJobRequest["verify"],
     bytes: Uint8Array,
+    trial: IAutoMovieCompilerJobRequest.ITrial | undefined,
   ): Promise<string | null> {
     const size = bytes.length;
+    trial?.dispatch("verifications");
+    trial?.debit("traversed", size);
+    const release = trial?.reserve(size);
     verifyingBytes += size;
     try {
       return await verify.call(request, new Uint8Array(bytes));
     } finally {
       verifyingBytes -= size;
+      release?.();
     }
   }
 
@@ -129,7 +136,10 @@ export function createJobQueue(
       run,
       verify,
       signal,
+      trial = requestTrial(database.store),
     }: IAutoMovieCompilerJobRequest = request;
+    trial?.debit("occurrences");
+    if (trial) sampleSession(trial, database.store, database.memory);
     const sessionSignal: AbortSignal = database.signal;
     const warnings: IAutoMovieCompilerFinding<IAutoMovieCompilerJobRequest.FindingKind>[] = [];
     function warnStorage(reason: string): void {
@@ -200,6 +210,7 @@ export function createJobQueue(
     const address: string = jobAddress(name, identity, sdkIdentity);
     let queue: Map<string, IPendingJob> | undefined = queues.get(storage);
     if (!queue) queues.set(storage, (queue = new Map()));
+    trial?.debit("dependencies");
     const prior: IPendingJob | undefined = queue.get(address);
     const share: IPendingJob | undefined =
       prior &&
@@ -209,6 +220,7 @@ export function createJobQueue(
         ? prior
         : undefined;
 
+    if (share) trial?.dispatch("joins");
     const cohort: IPendingJob["cohort"] = share
       ? share.cohort
       : {
@@ -251,6 +263,11 @@ export function createJobQueue(
     ++cohort.activeCallers;
     cohort.entries.set(entry, (cohort.entries.get(entry) ?? 0) + 1);
     let callerDetached: boolean = false;
+    function releaseIdle(): void {
+      if (cohort.inFlightMembers || cohort.activeCallers || !cohort.releaseCandidates) return;
+      for (const release of cohort.releaseCandidates) release();
+      delete cohort.releaseCandidates;
+    }
     function detachCaller(): void {
       if (callerDetached) return;
       callerDetached = true;
@@ -262,6 +279,7 @@ export function createJobQueue(
         demand.disconnect?.();
       }
       --cohort.activeCallers;
+      releaseIdle();
       if (cohort.activeCallers === 0 && !cohort.controller.signal.aborted) {
         cohort.controller.abort();
       }
@@ -301,7 +319,7 @@ export function createJobQueue(
               onAbort();
               return;
             }
-            const answer = handOut(result);
+            const answer = handOut(result, trial);
             settled = true;
             detach();
             resolve(answer);
@@ -317,6 +335,20 @@ export function createJobQueue(
 
     if (existing) return awaitForCaller(existing.work);
 
+    // Include the entire borrowed backing while compacting a small view.
+    function compact(bytes: Uint8Array): Uint8Array {
+      if (!trial) return new Uint8Array(bytes);
+      const drop = trial.hold(bytes.buffer);
+      trial.debit("traversed", bytes.length);
+      const release = trial.reserve(bytes.length);
+      try {
+        return new Uint8Array(bytes);
+      } finally {
+        release();
+        drop();
+      }
+    }
+
     let offered: IJobOffer | undefined;
     async function produce(): ReturnType<AutoMovieCompiler["runJob"]> {
       if (cohortStale()) return failure("stale", "The session closed.");
@@ -328,9 +360,11 @@ export function createJobQueue(
       // The identity callback can throw or close the session. Transfer the
       // reservation to the cohort's finally block before invoking it.
       cohort.gateAcquired = true;
+      if (trial) cohort.releaseAdmission = trial.reserve(cohort.reserveBytes, "admission");
       if (cohortStale()) return failure("stale", "The session closed or the request was aborted.");
       let stored: IAutoMovieCompilerStorage.IReadResult | null;
       try {
+        trial?.dispatch("reads");
         stored = storage.readBounded
           ? await storage.readBounded(address, {
               maximumBytes,
@@ -354,6 +388,7 @@ export function createJobQueue(
         }
       }
       if (!replace && stored) {
+        trial?.debit("attempts");
         let bytes: Uint8Array | null;
         let size: number;
         try {
@@ -362,7 +397,7 @@ export function createJobQueue(
           bytes = payload === null ? null : payloadView(payload);
         } catch (error) {
           warnStorage(`The stored result at ${address} has an unreadable payload: ${String(error)}; rebuilding.`);
-          return build(expected);
+          return build(expected, true);
         }
         const length: number = bytes?.byteLength ?? 0;
         if (bytes === null) {
@@ -385,21 +420,25 @@ export function createJobQueue(
           );
         } else {
           return decide({
-            product: { identity, bytes: new Uint8Array(bytes) },
+            product: { identity, bytes: compact(bytes) },
             source: "stored",
             generation: expected,
             warnings: structuredClone(warnings),
           }, "stored");
         }
       }
-      return build(expected);
+      return build(expected, !replace && stored !== null);
     }
     async function build(
       expected: string | null,
+      fallback: boolean,
     ): ReturnType<AutoMovieCompiler["runJob"]> {
       if (cohortStale()) return failure("stale", "The request was aborted before the job ran.");
       let result: IAutoMovieCompilerJobRequest.IResult | IAutoMovieCompilerJobRequest.IFailure;
       try {
+        if (fallback) trial?.dispatch("fallbacks");
+        trial?.debit("attempts");
+        trial?.dispatch("builds");
         result = await run.call(request, cohort.controller.signal);
       } catch (error) {
         return failure(cohortStale() ? "stale" : "run", String(error));
@@ -428,7 +467,7 @@ export function createJobQueue(
             bytes: view.byteOffset === 0 &&
               bufferByteLength(view.buffer, "ordinary") === view.byteLength &&
               !RESIZABLE?.call(view.buffer)
-              ? view : new Uint8Array(view),
+              ? view : compact(view),
           },
           source: "fresh",
           generation: expected,
@@ -445,9 +484,16 @@ export function createJobQueue(
       offered = candidate;
       const { product }: IJobOffer = candidate;
       if (cohortStale() || !demand.callers) return failure("stale", "The request was aborted.");
+      // The offer already owns the payload even if the copy budget is
+      // exhausted. A later verifier can still accept it.
+      const dropCandidate = trial?.hold(product.bytes.buffer);
+      if (dropCandidate) {
+        sampleSession(trial, database.store, database.memory);
+        (cohort.releaseCandidates ??= new Set()).add(dropCandidate);
+      }
       if (product.bytes.length > maxBytes - verifyingBytes)
         return failure("result", `The ${product.bytes.length}-byte verification copy exceeds the remaining ${maxBytes - verifyingBytes}-byte verification budget.`);
-      const verdict = verifyCopy(request, verify, product.bytes);
+      const verdict = verifyCopy(request, verify, product.bytes, trial);
       let refused: string | null;
       try {
         refused = await new Promise<string | null>((resolve, reject) => {
@@ -472,12 +518,21 @@ export function createJobQueue(
           `The stored result at ${address} was refused by verification: ${refused}`,
         );
         offered = undefined;
-        return build(candidate.generation);
+        // A different verifier may still own the same stored candidate.
+        // Release only this decision before starting its fresh fallback.
+        if (dropCandidate) {
+          cohort.releaseCandidates!.delete(dropCandidate);
+          dropCandidate();
+        }
+        return build(candidate.generation, true);
       }
       if (candidate.source !== "fresh")
         return { success: true, value: product, ...beside() };
       // A failed conditional write ends this offer for every waiting caller.
       offered = undefined;
+      trial?.dispatch("publications");
+      trial?.debit("traversed", product.bytes.length);
+      const release = trial?.reserve(product.bytes.length);
       try {
         const accepted: boolean = await storage.store({
           address,
@@ -490,6 +545,8 @@ export function createJobQueue(
           return failure("stale", "The session closed or another process stored a result.");
       } catch (error) {
         return failure(cohortStale() ? "stale" : "storage", String(error));
+      } finally {
+        release?.();
       }
       offered = { ...candidate, source: "published", warnings: structuredClone(warnings) };
       return { success: true, value: product, ...beside() };
@@ -517,11 +574,14 @@ export function createJobQueue(
       : (prior?.work.catch(() => undefined) ?? Promise.resolve()).then(produce);
     const work: ReturnType<AutoMovieCompiler["runJob"]> = rawWork.finally(() => {
       --cohort.inFlightMembers;
+      if (trial) sampleSession(trial, database.store, database.memory);
+      releaseIdle();
       if (cohort.inFlightMembers === 0) {
         cohort.detachSessionAbort?.();
         cohort.detachSessionAbort = undefined;
         if (cohort.gateAcquired) {
           cohort.gateAcquired = false;
+          cohort.releaseAdmission?.();
           releaseGate(cohort.reserveBytes);
         }
         if (queue!.get(address)?.cohort === cohort) queue!.delete(address);
@@ -557,12 +617,20 @@ interface IGateWaiter {
 /** Give one caller a result of its own. The bytes can be a view into a larger buffer, of which only they are copied. */
 function handOut(
   result: Awaited<ReturnType<AutoMovieCompiler["runJob"]>>,
+  trial: IAutoMovieCompilerJobRequest.ITrial | undefined,
 ): Awaited<ReturnType<AutoMovieCompiler["runJob"]>> {
   if (!result.success) return structuredClone(result);
   const { value, warnings } = result;
-  return {
-    ...result,
-    value: { ...value, bytes: new Uint8Array(value.bytes) },
-    ...(warnings ? { warnings: structuredClone(warnings) } : {}),
-  };
+  trial?.dispatch("handouts");
+  trial?.debit("traversed", value.bytes.length);
+  const release = trial?.reserve(value.bytes.length);
+  try {
+    return {
+      ...result,
+      value: { ...value, bytes: new Uint8Array(value.bytes) },
+      ...(warnings ? { warnings: structuredClone(warnings) } : {}),
+    };
+  } finally {
+    release?.();
+  }
 }

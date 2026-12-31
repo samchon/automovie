@@ -1,5 +1,6 @@
 import type {
   IAutoMovieColor,
+  IAutoMoviePartCoat,
   IAutoMoviePartLayer,
 } from "@automovie/interface";
 
@@ -11,6 +12,7 @@ import type {
  * layer backdates `partModel.structure` and skips `assemblePartModel` / `buildForms`.
  */
 export interface IPartLookEntry {
+  readonly coat?: IAutoMoviePartCoat;
   readonly material?: string;
   readonly color?: string;
   /** Linear RGBA takes precedence over the element swatch, before layer colours. */

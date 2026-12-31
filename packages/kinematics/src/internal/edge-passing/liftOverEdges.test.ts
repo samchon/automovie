@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieFrameReference,
   IAutoMovieRig,
@@ -28,7 +28,7 @@ import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { createReachRig } from "../test/trial/createReachRig";
 import { goalOnValue } from "../test/trial/goalOnValue";
-import { liftStage as stage } from "../test/trial/liftStage";
+import { liftStage } from "../test/trial/liftStage";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { offsetFrom } from "../test/trial/offsetFrom";
@@ -41,7 +41,7 @@ import { withTimed } from "../test/trial/withTimed";
 import { liftOverEdges } from "./liftOverEdges";
 import { openForLift } from "./openForLift";
 
-type IStage = Parameters<typeof stage>[0];
+type IStage = Parameters<typeof liftStage>[0];
 const TOLERANCE: number = TRIAL_SETTING.tolerance.distance;
 
 /** A cord along X at the height of the ground, with a spot in its middle, on a post that stands turned about X. */
@@ -93,7 +93,7 @@ const descend = (curve: IAutoMovieStagedCurve, { times, coefficients }: IStep): 
 };
 
 const lift = <Value>(props: IStage, work: (lifted: ILifted) => Value, descent?: IStep): Value =>
-  withTimed(stage(props), (timed: ITimed) => {
+  withTimed(liftStage(props), (timed: ITimed) => {
     const laidBase: Pick<IMovement, "pieces" | "runs"> = valueOf(layBase(timed));
     const body: number = timed.staging.bodies.findIndex(({ id }) => id === "gantry");
     const movement: Pick<IMovement, "pieces" | "runs"> = descent === undefined ? laidBase : {
@@ -123,7 +123,7 @@ const lift = <Value>(props: IStage, work: (lifted: ILifted) => Value, descent?: 
 
 describe("The way that keeps clear of a surface just outside a contact", (): void => {
   test.each([16, 32])("a lift leaves %i unrelated poses unread", (count) => {
-    const scene = stage({ clear: 0.03, way: 0.3 });
+    const scene = liftStage({ clear: 0.03, way: 0.3 });
     const others = Array.from({ length: count }, (_, i) => {
       const id = "spare" + i;
       return placeBody(id, createBlockRig({
@@ -164,7 +164,7 @@ describe("The way that keeps clear of a surface just outside a contact", (): voi
     [0.04, 0.04, 0.04, 2],
   ] as const)("the base rises to %d and %d then %d m, with an inside key at %d s", (first, middle, last, at) => {
     const clear = 0.03;
-    withTimed(stage({ clear, way: 0.3, own: 0.04 }), (timed) => {
+    withTimed(liftStage({ clear, way: 0.3, own: 0.04 }), (timed) => {
       const base = valueOf(layBase(timed));
       const body = timed.staging.bodies.findIndex(({ id }) => id === "gantry");
       const step = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === body));
@@ -172,7 +172,7 @@ describe("The way that keeps clear of a surface just outside a contact", (): voi
       const levels = [0, 0, first, middle, last, 0, 0];
       const coefficients = new Float64Array(4 * (times.length - 1));
       for (let i = 1; i < times.length; ++i)
-        Cubic.writeCubicPiece(coefficients, 4 * (i - 1), times[i]! - times[i - 1]!, levels[i - 1]!, 0, levels[i]!, 0);
+        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 4 * (i - 1), times[i]! - times[i - 1]!, levels[i - 1]!, 0, levels[i]!, 0);
       const pieces = base.pieces.map((part) => part.body !== body ? part : {
         ...part,
         coordinates: part.coordinates.map((curve, i) => i === 1 && curve ? { ...curve, times, coefficients } : curve),
@@ -208,7 +208,7 @@ describe("The way that keeps clear of a surface just outside a contact", (): voi
 
   test.each([false, true])("a base key inside the requested lift cannot cancel its height, lands=%s", (lands) => {
     const clear = 0.1;
-    withTimed(stage({ clear, lands, way: 0.3, own: 0.01 }), (timed) => {
+    withTimed(liftStage({ clear, lands, way: 0.3, own: 0.01 }), (timed) => {
       const movement = valueOf(layBase(timed));
       const body = timed.staging.bodies.findIndex(({ id }) => id === "gantry");
       const step = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === body));

@@ -7,12 +7,13 @@ import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody"
 import { grip } from "../handling/grip";
 import { UNSTATED } from "../statement/UNSTATED";
 import { limbsOf } from "../whole-body/limbsOf";
+import type { sized } from "../whole-body/sized";
 
 /** The fist of a guard before the jaw of its own body, counted from that jaw. */
 export function fistRaised(
   body: IAutoMovieMotionBody,
   side: AutoMovieBodySide,
-  { arrives, out, ahead }: { readonly arrives: AutoMovieMotionWhen; readonly out: number; readonly ahead: number },
+  { arrives, out, ahead }: { readonly arrives: AutoMovieMotionWhen; readonly out: sized.INumber; readonly ahead: sized.INumber },
 ): AutoMovieMotionReach.IThrough.IPlace {
   const { arm } = limbsOf(body);
   return {

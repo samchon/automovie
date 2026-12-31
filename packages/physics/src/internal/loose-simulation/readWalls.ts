@@ -8,12 +8,11 @@ import type { ILoosePair } from "./ILoosePair";
 import type { ILooseRoom } from "./ILooseRoom";
 import type { ILooseWall } from "./ILooseWall";
 import { boundLooseLinks } from "./boundLooseLinks";
-import { buildBoxTree } from "./buildBoxTree";
 import { findBoxes } from "./findBoxes";
+import { fitBoxTree } from "./fitBoxTree";
 import { placeLooseLinks } from "./placeLooseLinks";
 import { readPairs } from "./readPairs";
 import { readRoom } from "./readRoom";
-import { refitBoxTree } from "./refitBoxTree";
 import { wallOf } from "./wallOf";
 
 /**
@@ -47,13 +46,7 @@ export function readWalls(
   const solidBoxes: Float64Array =
     sharedSolidBoxes ??
     boundLooseLinks(one, places, states, second, poses, solids.length);
-  let solidTree: IBoxTree | null = sharedSolidTree ?? own.solidTreeCache.tree;
-  if (solidTree === null) {
-    solidTree = buildBoxTree(solidBoxes);
-    own.solidTreeCache.tree = solidTree;
-  } else if (sharedSolidTree === undefined) {
-    refitBoxTree(solidTree, solidBoxes);
-  }
+  const solidTree: IBoxTree = sharedSolidTree ?? fitBoxTree(own.solidTreeCache, solidBoxes);
   const here: Float64Array = new Float64Array(3);
   const box: Float64Array = new Float64Array(6);
   const close: ILoosePair[] = [];
@@ -62,6 +55,7 @@ export function readWalls(
   const walls = own.walls;
   const kinds = meshes.kinds;
   const sparse = room.points;
+  one.work?.debit("operations", activePoints.length);
   for (let i: number = 0; i < activePoints.length; ++i) {
     const point: number = activePoints[i]!;
     const px: number = places[3 * point]!;
@@ -79,6 +73,7 @@ export function readWalls(
     const pointBase: number = point * solidCount;
     const kind: number = kinds[point]!;
     for (const solid of findBoxes(solidTree, solidBoxes, box, 0)) {
+      one.work?.debit("operations");
       const whole: ILooseWall | undefined = walls.get(matterBase + solid);
       if (whole === undefined) continue;
       const slot: number = pointBase + solid;
@@ -118,6 +113,7 @@ export function readWalls(
     near,
     poses,
   );
+  one.work?.debit("operations", close.length);
   for (let index: number = 0; index < close.length; ++index) {
     const slot: number = close[index]!.slot;
     // Only the lower endpoint can justify skipping another measurement.

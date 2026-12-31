@@ -2,64 +2,64 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-A caller supplies the construct callback on a region factory. The generator binds incoming publications to that region’s chart before passing the context and map to the callback. A source has an empty map.
+The author of a region supplies this function. Its inputs are the resolved frames and the boundaries that other regions published for it. Its result is the author's own record with every boundary that the region owns. Assembling parts from shared boundaries is model assembly, and the law of the part stays with its author.
 
-Source and cases include [AutoMovieGeometryCurveAssembly64.IFactory.construct](../../../src/geometry/curve/AutoMovieGeometryCurveAssembly64.ts), [engineCurveAssembly64](../../../src/internal/curve/engineCurveAssembly64.ts), [generate](../../../src/internal/curve/engineCurveAssembly64/generate.ts) and [AutoMovieGeometryCurveParentContext.test.ts, line 82](../../../src/geometry/curve/AutoMovieGeometryCurveParentContext.test.ts#L82) and [generator cases](../../../src/internal/curve/engineCurveAssembly64/generate.test.ts).
+[generate](../../../src/internal/curve/engineCurveAssembly64/generate.ts) calls it once per region with exactly the boundaries that the edges declare. It reads the list of owned boundaries and returns the rest of the record untouched. A region may own no boundary, need none, or do both. The contract therefore fits any number of regions of any form.
 
-The earlier record reports 167 cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 82](../../../src/geometry/curve/AutoMovieGeometryCurveParentContext.test.ts#L82) builds two regions on a parent and its child. [Line 451](../../../src/geometry/curve/AutoMovieGeometryCurveParentContext.test.ts#L451) builds three on a branched hierarchy with two roots, one of which receives a boundary and publishes another. An [internal case](../../../src/internal/curve/engineCurveAssembly64/generate.test.ts) builds forty regions. The cited cases passed locally.
 
 `src/geometry/curve/AutoMovieGeometryCurveParentContext.test.ts#resolves hierarchical rigid frames, transforms points/directions, authenticates boundaries and assembles DAGs across scales`
 
-- satisfied: false
+`src/geometry/curve/AutoMovieGeometryCurveParentContext.test.ts#places two branches and a second root apart and passes a boundary between them`
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: For V valid factories and E edges expect V invocations and E incoming bindings. Compare a diamond with recursively generating both ancestors for every endpoint. Count arbitrary work inside the callbacks separately. Count the requested construction separately from mesh emission and mass aggregation, neither of which this step requests.
-- Shape construction: The callback owns any new geometry. The dispatcher supplies its bound curves and resolved frames.
-- Spatial queries: Incoming edges select upstream publications by ID, without spatial matching.
-- Coupling: Each owner publishes before its consumer runs. Independent factories still need deterministic ordering.
-- Numerical decisions: Compare an independently ordered graph and local frame transforms. A callback exception must prevent a partial assembly from escaping. The dispatcher cannot roll back side effects inside caller code.
-- Approximation: The handoff preserves complete boundary coefficients. Any approximation inside a caller callback requires separate evidence.
+- Requested properties: Applied. Each region is built once, however many others use its boundaries. Building the regions behind every request again would repeat a shared one for each path that leads to it. What a region computes inside is its author's work.
+- Shape construction: Applied. A region receives its neighbours' curves as controls and derivatives, and nothing is sampled between them.
+- Spatial queries: Not applicable. Boundaries are addressed by id.
+- Coupling: Applied. A region starts only after all regions that own its incoming boundaries, which is the only dependency that the edges state.
+- Numerical decisions: Not applicable. No number is compared in passing a boundary on.
+- Approximation: None is made in passing a boundary on. The region reads the published controls bit for bit.
 
-The work comparison for `construct` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-One generation shares its context and original publication tokens. After an incoming frame edit compare the bound coefficients and callback trace with a fresh generation, then repeat after restoration. Current evidence does not establish the full reuse and invalidation comparison for `construct`.
+All regions of one assembly share its resolved frames and its published boundaries, so none composes a frame or copies a curve again. The boundaries are frozen, and a region cannot change what another one reads. An edited frame or region needs a new assembly, which builds every region anew. The unchanged regions are not kept, because a function supplied by a caller can depend on anything.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryCurveAssembly64.ts#AutoMovieGeometryCurveAssembly64.generate
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The generator resolves frames, orders region dependencies and returns both original factory results and authenticated publications. A missing factory or cyclic dependency must fail before incomplete publication.
+Rigid frames, directed boundary edges and one function per region give every region, the resolved frames and the published boundaries. Building parts in the order of their shared boundaries is model assembly, which Geometry owns. The frames are at rest, so no motion is compiled.
 
-Source and cases include [AutoMovieGeometryCurveAssembly64.generate](../../../src/geometry/curve/AutoMovieGeometryCurveAssembly64.ts), [engineCurveAssembly64](../../../src/internal/curve/engineCurveAssembly64.ts), [generate](../../../src/internal/curve/engineCurveAssembly64/generate.ts) and [AutoMovieGeometryCurveParentContext.test.ts, line 82](../../../src/geometry/curve/AutoMovieGeometryCurveParentContext.test.ts#L82) and [generator cases](../../../src/internal/curve/engineCurveAssembly64/generate.test.ts).
+[generate](../../../src/internal/curve/engineCurveAssembly64/generate.ts) compares names only and gives none of them a meaning. It accepts any graph without a cycle. A repeated region, an edge without both regions, a missing boundary and a cycle throw, all of which are properties of the graph.
 
-The earlier record reports 167 cases passing. Geometry still needs independent review and results from the relevant suites and affected consumers on this revision.
+[Line 82](../../../src/geometry/curve/AutoMovieGeometryCurveParentContext.test.ts#L82) assembles a parent and its child at three scales and refuses a cycle. [Line 451](../../../src/geometry/curve/AutoMovieGeometryCurveParentContext.test.ts#L451) assembles three regions on two branches and a second root, declared in reverse. An [internal case](../../../src/internal/curve/engineCurveAssembly64/generate.test.ts) orders forty regions that each need two others. The cited cases passed locally.
 
 `src/geometry/curve/AutoMovieGeometryCurveParentContext.test.ts#resolves hierarchical rigid frames, transforms points/directions, authenticates boundaries and assembles DAGs across scales`
 
-- satisfied: false
+`src/geometry/curve/AutoMovieGeometryCurveParentContext.test.ts#places two branches and a second root apart and passes a boundary between them`
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Build adjacency and traverse each edge a bounded number of times in orderRegions. Include the final sort by pass and declaration order. The reverse chain control compares edge reads with repeatedly rescanning pending regions. Count the requested construction separately from mesh emission and mass aggregation, neither of which this step requests.
-- Shape construction: Assemble the returned region records and authenticate each outgoing boundary. The dispatcher creates no faces.
-- Spatial queries: Look up frames and edges by key. Graph ordering requires no geometric pruning.
-- Coupling: Kahn traversal resolves dependencies before the stable pass order is applied. A remaining dependency cycle must refuse.
-- Numerical decisions: Use a reference pass traversal of the forty-region chain and a graph with same-pass ties. Compare the order, original result identities and first missing or duplicate boundary error.
-- Approximation: Publication transports the given coefficients. Check transformed controls rather than a sampled surrogate.
+- Requested properties: Applied. Ordering V regions with E edges visits each edge a fixed number of times and sorts V places. Passing over the list until every region is done can visit V times E edges. No mesh or mass is requested or built.
+- Shape construction: Not applicable. The regions build the shapes, and the assembly returns their results as they are.
+- Spatial queries: Not applicable. Frames, edges and regions are found by name.
+- Coupling: Applied. Each region counts the owners that it still waits for and becomes ready at zero. Regions that never become ready form a cycle, which throws before any region is built.
+- Numerical decisions: Not applicable. Order is decided by whole numbers. Among regions that are ready alike, the declared order decides, so equal input gives an equal order.
+- Approximation: None is made. Boundaries are passed on without fitting, and the bound of the frames is judged at the context that resolves them.
 
-The work comparison for `generate` remains unverified on identical inputs at the stated accuracy. Geometry must record the counts, output differences and any ordered findings together.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-One context serves all bindings in this assembly. The maps depend on frames, factories, edges and returned boundaries. Repeat after an edge edit and undo to check for stale publications. Current evidence does not establish the full reuse and invalidation comparison for `generate`.
+One context resolves the frames once for all regions. The order, the incoming edges and the number of owned boundaries of every region come from one pass over the edges, so no region searches the list again. Every table belongs to the call. An edited edge or frame needs a new call, and a published boundary of an earlier one is refused by its context.
 
-- satisfied: false
+- satisfied: true

@@ -298,6 +298,47 @@ test("parts share a skin alike in nested unions and in one, also where one of th
   assert.notDeepEqual(nested.get("one"), whole.get("one"));
 });
 
+test("point queries settle only reached solids and keep the first reflected placement even when read last", () => {
+  for (const count of [2, 4]) for (const symmetric of [true, false]) {
+    const remote: number[] = new Array<number>(count).fill(0);
+    const side: ILoftComposition.IPart = ball("side", [7, 3, 0], 6);
+    const tree: ILoftComposition = {
+      type: "union", radius: WIDTH, children: [
+        ball("body", [0, 0, 0], 10), side, { ...side, frame: reflectLoftFrame(null) },
+        ...remote.map((_, i): ILoftComposition.IPart => {
+          const far: ILoftComposition.IPart = ball("far", [0, 80 + 40 * i, 0], 5);
+          return { ...far, solid: { ...far.solid, get positions() { ++remote[i]!; return far.solid.positions; } } };
+        }),
+      ],
+    };
+    const eager = shareLoftSkin(tree, symmetric) as ILoftComposition.IBlend;
+    assert.ok(remote.every((n) => n > 0));
+    remote.fill(0);
+    const lazy = shareLoftSkin(tree, symmetric, "reading") as ILoftComposition.IBlend;
+    const sides = lazy.children.slice(1, 3) as ILoftComposition.IPart[];
+    const expected = eager.children.slice(1, 3) as ILoftComposition.IPart[];
+    assert.deepEqual(sides[1]!.folds, expected[1]!.folds);
+    assert.deepEqual(sides[1]!.holds, expected[1]!.holds);
+    assert.deepEqual(sides[0]!.holds, expected[0]!.holds);
+    assert.equal(sides[0]!.holds === sides[1]!.holds, symmetric);
+    for (const x of [-8, 8, -8]) {
+      const actual = readLoftComposition(lazy, x, 7, 0)!;
+      const reference = readLoftComposition(eager, x, 7, 0)!;
+      assert.deepEqual(actual, reference);
+    }
+    assert.deepEqual(remote, new Array<number>(count).fill(0));
+    const last = lazy.children.at(-1) as ILoftComposition.IPart;
+    const original = eager.children.at(-1) as ILoftComposition.IPart;
+    assert.deepEqual(last.holds, original.holds);
+    const work: number = remote[count - 1]!;
+    assert.ok(work > 0);
+    assert.deepEqual(last.folds, original.folds);
+    assert.deepEqual(last.holds, original.holds);
+    assert.equal(remote[count - 1], work);
+    assert.ok(remote.slice(0, -1).every((n) => n === 0));
+  }
+});
+
 test("a part takes over the share of its reflection in a symmetric body alone", () => {
   const side: ILoftComposition.IPart = ball("side", [7, 3, 0], 6);
   const tree: ILoftComposition = { type: "union", radius: WIDTH, children: [

@@ -24,6 +24,7 @@ export const HUMAN_FOOT_FORM: IHumanLimbForm = {
     // The survey tapes and spans the ball over the first and the fifth head. Derived: their line passes 0.031 of the foot's
     // length behind the joint of the second toe, which is 0.06 of this bone. The heads bear the foot, so its middle lies low enough for the
     // sole to reach the ground here. At 0.066 it hung 1.3 mm (average woman) and 1.7 mm (average man) over it, between the outer edge and the end.
+    // These seed values precede projection onto the person's outer heads and the standing tape fit.
     // ESTIMATE: the smooth section supplies the arc lost to the 36 chords of the drawing.
     // A regular ring has arc to chord ratio (pi / 36) / sin(pi / 36). The skin still meets the same breadth.
     { place: 0.94, girth: { ballOfFootCircumference: 1.00127 }, ratio: 0.455, square: 0.143, side: -0.14, front: -0.09, calipers: ["ballBreadth"] },

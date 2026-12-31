@@ -37,7 +37,7 @@ export function prepareLoftTreeIndex(tree: ILoftComposition): ILoftTreeIndex {
     // to an equal or larger span, splitting it exposes its two halves.
     const first = parent < 0 ? id : jumps[parent]!;
     const second = parent < 0 ? id : jumps[first]!;
-    jumps.push(parent < 0 || depth - 1 - depths[first]! === depths[first]! - depths[second]!
+    jumps.push(parent < 0 || depth - 1 - (depths[first]!) === depths[first]! - depths[second]!
       ? second : parent);
     const children: readonly ILoftComposition[] = node.children;
     for (let i: number = 0; i < children.length; ++i)

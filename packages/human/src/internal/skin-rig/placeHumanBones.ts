@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
@@ -18,7 +18,7 @@ export function placeHumanBones(
   return bones.map(({ bone, parent, rest }): IAutoMovieResolvedBone => {
     const own: IAutoMovieRigidTransform = { position: rest.translation, rotation: rest.rotation };
     const world: IAutoMovieRigidTransform =
-      parent === null ? own : Rigid.prepareCompose(placed.get(parent)!)(own);
+      parent === null ? own : AutoMovieGeometryRigidTransform.prepareCompose(placed.get(parent)!)(own);
     placed.set(bone, world);
     return {
       bone,

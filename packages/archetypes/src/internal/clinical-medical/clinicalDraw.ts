@@ -1,6 +1,6 @@
 import type { IAutoMovieModelConstraint, IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClinicalMedical as Clinical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
+import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -10,7 +10,7 @@ import { CLINICAL_UNITS } from "./CLINICAL_UNITS";
 import { HUB_SEAT_SHARE } from "./HUB_SEAT_SHARE";
 import { canvasClearance } from "./canvasClearance";
 
-type Dimension = Clinical.Dimension;
+type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
 const scale = scaled<never>;
 const subtract = difference<never>;
@@ -65,12 +65,12 @@ const KINDS = {
     "mass",
   ],
 } as const satisfies Readonly<
-  Record<Clinical.Kind, readonly Dimension[]>
+  Record<AutoMovieArchetypeClinicalMedical.Kind, readonly Dimension[]>
 >;
 
 /** The same fits govern a standalone instrument and one mounted as a part. */
 export function clinicalDraw(
-  params: Clinical.IParams | Clinical.IPartParams,
+  params: AutoMovieArchetypeClinicalMedical.IParams | AutoMovieArchetypeClinicalMedical.IPartParams,
   fixed?: Partial<Record<Dimension, number>>,
   seed?: number,
 ): IAutoMovieModelDraw<Dimension> {
@@ -98,14 +98,14 @@ export function clinicalDraw(
     ...CLINICAL_BUILDS.stretcher,
     ...(params.kind === "stretcher" ? params.build : undefined),
   };
-  const kinds: Record<Clinical.Kind, readonly Dimension[]> = { ...KINDS };
+  const kinds: Record<AutoMovieArchetypeClinicalMedical.Kind, readonly Dimension[]> = { ...KINDS };
   // Parts allocate their mass among the pieces, or weigh them by their matter.
   if (fixed === undefined)
-    for (const kind of Object.keys(kinds) as Clinical.Kind[])
+    for (const kind of Object.keys(kinds) as AutoMovieArchetypeClinicalMedical.Kind[])
       kinds[kind] = kinds[kind].filter((key) => key !== "mass");
   const selected = params.kind ?? "stethoscope";
   const barrelBore = subtract(1, scale(2, wall));
-  const fits: Record<Clinical.Kind, readonly IAutoMovieModelConstraint<Dimension>[]> = {
+  const fits: Record<AutoMovieArchetypeClinicalMedical.Kind, readonly IAutoMovieModelConstraint<Dimension>[]> = {
     stethoscope: [
       {
         terms: { stemLength: 1, chestDiameter: -1, tubeDiameter: scale(-0.5, yoke.length) },
@@ -356,7 +356,7 @@ export function clinicalDraw(
       canvasClearance(params.kind === "stretcher" && params.sheet === undefined && params.sag !== undefined),
     ],
   };
-  const draw = authoredKindDraw<Dimension, Clinical.Kind>(
+  const draw = authoredKindDraw<Dimension, AutoMovieArchetypeClinicalMedical.Kind>(
     "clinicalMedical", CLINICAL_UNITS, kinds, selected, fixed ?? {}, seed, fits[selected],
   );
   if (params.kind !== "stretcher") return draw;

@@ -18,13 +18,12 @@ import { carvedForm } from "../../internal/detail-forms/carvedForm";
 import { easedForm } from "../../internal/detail-forms/easedForm";
 import { edgedForm } from "../../internal/detail-forms/edgedForm";
 import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
-import { declareArticulatedPart } from "../../internal/part-templates/declareArticulatedPart";
-import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
 import { partFrame } from "../../internal/part-templates/partFrame";
 import { partPort } from "../../internal/part-templates/partPort";
+import { AutoMovieArchetypeBlock } from "../../primitives/shapes/AutoMovieArchetypeBlock";
 import { caughtUntil } from "../../internal/rig-ties/caughtUntil";
 import { pushedBy } from "../../internal/rig-ties/pushedBy";
-import { AutoMovieArchetypePart as Part } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
 
 import { BOW_BANDS } from "../../internal/archery-geometry/BOW_BANDS";
 import { BOW_COLORS } from "../../internal/archery-geometry/BOW_COLORS";
@@ -545,12 +544,25 @@ export namespace AutoMovieArchetypeBow {
     const halfLen: PartMeasure = scaled(0.5, length);
     const limbLen: PartMeasure = scaled(0.4, length);
 
-    const riser: IAutoMoviePartLeaf = declareSolidPart({
-      shape: isCrossbow
-        ? { type: "box", width: 0.05, height: 0.06, depth: length }
-        : { type: "box", width: 0.035, height: scaled(0.2, length), depth: 0.035 },
-      material,
-      weight: riserWeight,
+    const riserBlock = AutoMovieArchetypeBlock.part({
+      width: isCrossbow ? 0.05 : 0.035,
+      height: isCrossbow ? 0.06 : scaled(0.2, length),
+      depth: isCrossbow ? length : 0.035,
+      matter: {
+        material,
+        weight: riserWeight,
+      },
+      drawing: isCrossbow
+        ? edgedForm("z", "shortest", 0.18, [
+            [0, 0.08],
+            [0.06, 0],
+            [0.94, 0],
+            [1, 0.08],
+          ])
+        : ROUND_DRESSES.contouredGrip,
+    });
+    const riser: IAutoMoviePartLeaf = {
+      ...riserBlock,
       ports: {
         base: partPort([0, 0, 0], "base"),
         stringTrack: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_Z),
@@ -595,20 +607,19 @@ export namespace AutoMovieArchetypeBow {
             }
           : {}),
       },
-      drawing: isCrossbow
-        ? edgedForm("z", "shortest", 0.18, [
-            [0, 0.08],
-            [0.06, 0],
-            [0.94, 0],
-            [1, 0.08],
-          ])
-        : ROUND_DRESSES.contouredGrip,
-    });
+    };
 
-    const nockCarriage: IAutoMoviePartLeaf = declareSolidPart({
-      shape: { type: "box", width: 0.01, height: 0.01, depth: 0.01 },
-      material: "cord",
-      weight: { type: "drawing" },
+    const nockBlock = AutoMovieArchetypeBlock.part({
+      width: 0.01,
+      height: 0.01,
+      depth: 0.01,
+      matter: {
+        material: "cord",
+        weight: { type: "drawing" },
+      },
+    });
+    const nockCarriage: IAutoMoviePartLeaf = {
+      ...nockBlock,
       ports: { track: partPort([0, 0, 0], "base", PART_FRAMES.Y_TO_POS_Z) },
       sites: {
         nock: {
@@ -616,26 +627,16 @@ export namespace AutoMovieArchetypeBow {
           surface: { type: "point" },
         },
       },
-    });
+    };
 
-    const limb = (nameSign: 1 | -1): IAutoMoviePartLeaf =>
-      declareSolidPart({
-        shape: { type: "box", width: 0.03, height: limbLen, depth: 0.015 },
-        material,
-        weight: childWeight(1, limbFraction, 700),
-        ports: {
-          tip: partPort([0, scaled(scaled<never>(0.5, nameSign), limbLen), 0], "support"),
-          root: partPort(
-            [0, scaled(scaled<never>(-0.5, nameSign), limbLen), 0],
-            "base",
-            nameSign === 1 ? PART_FRAMES.Y_TO_POS_X : PART_FRAMES.Y_TO_NEG_X,
-          ),
-        },
-        sites: {
-          tip: {
-            frame: partFrame([0, scaled(scaled<never>(0.5, nameSign), limbLen), 0]),
-            surface: { type: "point" },
-          },
+    const limb = (nameSign: 1 | -1): IAutoMoviePartLeaf => {
+      const block = AutoMovieArchetypeBlock.part({
+        width: 0.03,
+        height: limbLen,
+        depth: 0.015,
+        matter: {
+          material,
+          weight: childWeight(1, limbFraction, 700),
         },
         drawing:
           nameSign === 1
@@ -652,6 +653,24 @@ export namespace AutoMovieArchetypeBow {
                 [1, 1, 1, 3],
               ]),
       });
+      return {
+        ...block,
+        ports: {
+          tip: partPort([0, scaled(scaled<never>(0.5, nameSign), limbLen), 0], "support"),
+          root: partPort(
+            [0, scaled(scaled<never>(-0.5, nameSign), limbLen), 0],
+            "base",
+            nameSign === 1 ? PART_FRAMES.Y_TO_POS_X : PART_FRAMES.Y_TO_NEG_X,
+          ),
+        },
+        sites: {
+          tip: {
+            frame: partFrame([0, scaled(scaled<never>(0.5, nameSign), limbLen), 0]),
+            surface: { type: "point" },
+          },
+        },
+      };
+    };
 
     const parts: Record<string, IAutoMoviePartLeaf | IAutoMoviePartUse> = {
       riser,
@@ -660,11 +679,11 @@ export namespace AutoMovieArchetypeBow {
       lowerLimb: limb(-1),
     };
     const joins: Record<string, IAutoMoviePartAxis> = {
-      string: Part.slide(Part.ref("riser", "stringTrack"), Part.ref("string", "track"), [0, drawTravel]),
-      upperLimb: Part.hinge(Part.ref("riser", "upperMount"), Part.ref("upperLimb", "root"), [0, limbFlex], {
+      string: AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("riser", "stringTrack"), AutoMovieArchetypePart.ref("string", "track"), [0, drawTravel]),
+      upperLimb: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("riser", "upperMount"), AutoMovieArchetypePart.ref("upperLimb", "root"), [0, limbFlex], {
         drive: "follower",
       }),
-      lowerLimb: Part.hinge(Part.ref("riser", "lowerMount"), Part.ref("lowerLimb", "root"), [0, limbFlex], {
+      lowerLimb: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("riser", "lowerMount"), AutoMovieArchetypePart.ref("lowerLimb", "root"), [0, limbFlex], {
         drive: "follower",
       }),
     };
@@ -672,26 +691,34 @@ export namespace AutoMovieArchetypeBow {
       string: { joint: "string" },
     };
     const sites: Record<string, IAutoMoviePartRef> = {
-      grip: Part.ref("riser", "grip"),
-      rest: Part.ref("riser", "rest"),
-      nock: Part.ref("string", "nock"),
-      upperLimb: Part.ref("upperLimb", "tip"),
-      lowerLimb: Part.ref("lowerLimb", "tip"),
+      grip: AutoMovieArchetypePart.ref("riser", "grip"),
+      rest: AutoMovieArchetypePart.ref("riser", "rest"),
+      nock: AutoMovieArchetypePart.ref("string", "nock"),
+      upperLimb: AutoMovieArchetypePart.ref("upperLimb", "tip"),
+      lowerLimb: AutoMovieArchetypePart.ref("lowerLimb", "tip"),
       ...(isCrossbow
         ? {
-            foreEnd: Part.ref("riser", "foreEnd"),
-            butt: Part.ref("riser", "butt"),
-            rail: Part.ref("riser", "rail"),
-            stirrup: Part.ref("riser", "stirrup"),
+            foreEnd: AutoMovieArchetypePart.ref("riser", "foreEnd"),
+            butt: AutoMovieArchetypePart.ref("riser", "butt"),
+            rail: AutoMovieArchetypePart.ref("riser", "rail"),
+            stirrup: AutoMovieArchetypePart.ref("riser", "stirrup"),
           }
         : {}),
+      ...(hasCranequin ? { crankGrip: AutoMovieArchetypePart.ref("crankArm", "crankGrip") } : {}),
     };
 
     if (isCrossbow) {
-      parts["triggerLeaf"] = declareSolidPart({
-        shape: { type: "box", width: 0.01, height: 0.03, depth: 0.012 },
-        material: "steel",
-        weight: childWeight(0.2, triggerFraction, 7850),
+      parts["triggerLeaf"] = {
+        ...AutoMovieArchetypeBlock.part({
+          width: 0.01,
+          height: 0.03,
+          depth: 0.012,
+          matter: {
+            material: "steel",
+            weight: childWeight(0.2, triggerFraction, 7850),
+          },
+          drawing: easedForm(0.15),
+        }),
         ports: { track: partPort([0, 0.015, 0], "base") },
         sites: {
           triggerFace: {
@@ -700,25 +727,37 @@ export namespace AutoMovieArchetypeBow {
             material: "steel",
           },
         },
-        drawing: easedForm(0.15),
-      });
-      joins["trigger"] = Part.slide(
-        Part.ref("riser", "triggerMount"),
-        Part.ref("triggerLeaf", "track"),
+      };
+      joins["trigger"] = AutoMovieArchetypePart.slide(
+        AutoMovieArchetypePart.ref("riser", "triggerMount"),
+        AutoMovieArchetypePart.ref("triggerLeaf", "track"),
         [0, triggerTravel],
       );
-      sites["triggerFace"] = Part.ref("triggerLeaf", "triggerFace");
+      sites["triggerFace"] = AutoMovieArchetypePart.ref("triggerLeaf", "triggerFace");
       controls["trigger"] = { joint: "trigger" };
 
       if (hasCranequin) {
-        parts["crankArm"] = declareSolidPart({
-          shape: { type: "box", width: 0.02, height: 0.12, depth: 0.02 },
-          material: "steel",
-          weight: childWeight(0.3, crankFraction, 7850),
+        parts["crankArm"] = {
+          ...AutoMovieArchetypeBlock.part({
+            width: 0.02,
+            height: 0.12,
+            depth: 0.02,
+            matter: {
+              material: "steel",
+              weight: childWeight(0.3, crankFraction, 7850),
+            },
+            drawing: easedForm(0.15),
+          }),
           ports: { pivot: partPort([0, -0.06, 0], "base", PART_FRAMES.Y_TO_POS_X) },
-          drawing: easedForm(0.15),
-        });
-        joins["crank"] = Part.hinge(Part.ref("riser", "crankMount"), Part.ref("crankArm", "pivot"), "endless");
+          sites: {
+            crankGrip: {
+              frame: partFrame([0, 0.06, 0]),
+              surface: { type: "round", radius: 0.012 },
+              material: "steel",
+            },
+          },
+        };
+        joins["crank"] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("riser", "crankMount"), AutoMovieArchetypePart.ref("crankArm", "pivot"), "endless");
         controls["crank"] = { joint: "crank" };
       }
     }
@@ -734,11 +773,13 @@ export namespace AutoMovieArchetypeBow {
       ],
     };
 
-    const bow = declareArticulatedPart({
+    const bow = AutoMovieArchetypePart.assemble({
       base: "riser",
-      parts,
+      uses: Object.fromEntries(
+        Object.entries(parts).map(([name, part]) => [name, "type" in part ? AutoMovieArchetypePart.use(part) : part]),
+      ),
       joins,
-      ports: { base: Part.ref("riser", "base") },
+      ports: { base: AutoMovieArchetypePart.ref("riser", "base") },
       controls,
       sites,
       rig,
@@ -746,8 +787,8 @@ export namespace AutoMovieArchetypeBow {
     });
     const radius: number = kind === "crossbow" ? CROSSBOW.string : HAND_BOW_BUILD[kind].string;
     const strand = (limb: string) => ({
-      from: { at: Part.ref(limb, "tip") },
-      to: { at: Part.ref("string", "track") },
+      from: { at: AutoMovieArchetypePart.ref(limb, "tip") },
+      to: { at: AutoMovieArchetypePart.ref("string", "track") },
       tension: { leader: "string", follower: limb },
       material: "cord",
       radius,

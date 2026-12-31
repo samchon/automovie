@@ -14,6 +14,12 @@ export interface ICrossingForm {
    */
   readonly owned: Int32Array;
 
+  /**
+   * The edges at which the surface ends: those that triangles do not run through as often one way
+   * as the other. A closed surface has none.
+   */
+  readonly rims: Uint32Array;
+
   /** Where the neighbours of each vertex begin, and at last where they end. */
   readonly starts: Uint32Array;
 

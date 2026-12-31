@@ -1,4 +1,4 @@
-import { createRidingBarrier as shared } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieStaging } from "@automovie/interface";
 
 /**
@@ -7,4 +7,4 @@ import type { IAutoMovieStaging } from "@automovie/interface";
  * The bases hold every joint at 0 degrees. At 1 s a wish lifts the barrier to 30 degrees, and
  * another one steers the cart to 20 degrees. `demand` makes a demand of the one of the cart.
  */
-export const createRidingBarrier: (options?: { readonly demand?: boolean }) => IAutoMovieStaging = shared;
+export const createRidingBarrier: (options?: { readonly demand?: boolean }) => IAutoMovieStaging = testInputs.createRidingBarrier;

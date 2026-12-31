@@ -1,5 +1,7 @@
 /** Section of a left thigh at the fold of the buttock, level and in millimetres. */
 export interface IHumanFold {
+  /** Horizontal scale of the posterior attachment relative to its estimated span. */
+  readonly scale?: number;
   /** Way from the middle of the body to the plane at which the thigh ends. */
   readonly clear: number;
   /** Outer side of the skin from the middle of the body. */

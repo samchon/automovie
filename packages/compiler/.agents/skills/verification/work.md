@@ -1,6 +1,6 @@
 # Work per request
 
-[Count](../../../../../.agents/skills/optimization/measurement.md) registrations, query starts and bytes read and copied at each stage.
+Verify through public SDK requests without depending on motion or model libraries. [Count](../../../../../.agents/skills/optimization/measurement.md) registrations, query starts and bytes read and copied at each stage.
 
 - Import the package alone and require zero family registrations.
 - On first use, require registration and preparation of exactly the families needed by the request and its checks.
@@ -13,11 +13,11 @@
 
 Count visits for key construction, dependency checks, comparison and copying even when no query executes. Compare reuse of the same object with a new equal value and a value that differs only at the last field.
 
-Share a frozen subtree across answers. Charge its storage once until the last record releases it. Account separately for bytes kept alive only by readers.
+Verify that a frozen subtree shared across answers is charged once until the last record releases it and that bytes kept alive only by readers are counted separately.
 
-Change a mutable child of a frozen input after publication. Verify that earlier readers keep their original values.
+Mutate a mutable child (`Map`, `Set`, buffer or typed array) of a frozen input or published answer after publication. Verify that earlier readers keep their original values.
 
 ## Storage
 
 - Require zero [digest reads](../incremental/storage.md) until a store lookup or archive integrity check needs them.
-- Require a byte-for-byte archive round trip.
+- Require a byte-for-byte archive round trip and cover offset views, truncation, bit corruption and budget pre-rejection.

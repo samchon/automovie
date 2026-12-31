@@ -122,10 +122,14 @@ describe("IAutoMovieSweepTransport", (): void => {
       }
       assert.equal(f64Allocs, 0);
 
-      // Switching to non-planar curve allocates the reflection table once, then reuses it.
+      // A nonplanar curve needs the table. It starts with 16 entries per segment and doubles.
+      // A segment holds at most 64 steps and its start, so the fourth table always suffices.
       transport.points.set(curved);
       transport.update();
-      assert.equal(f64Allocs, 1);
+      transport.points.set(edited);
+      transport.update();
+      const grown: number = f64Allocs;
+      assert.ok(grown >= 1 && grown <= 4, `table allocations ${grown}`);
 
       // Subsequent updates and queries allocate zero Float64Arrays.
       transport.points.set(edited);
@@ -137,7 +141,7 @@ describe("IAutoMovieSweepTransport", (): void => {
         transport.tangent(u, out, 0);
         transport.frame(u, out, 0);
       }
-      assert.equal(f64Allocs, 1);
+      assert.equal(f64Allocs, grown);
     } finally {
       globalThis.Float64Array = OrigF64;
     }

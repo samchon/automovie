@@ -3,13 +3,13 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import {
   type IMotionKeyFraction,
-  addMotionKeyFractions as add,
-  compareMotionKeyFractions as compare,
-  divideMotionKeyFractions as divide,
-  multiplyMotionKeyFractions as multiply,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  divideMotionKeyFractions,
+  multiplyMotionKeyFractions,
   sqrtMotionKeyFraction,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as exact,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
 } from "../../exact-polynomials/motionKeyFraction";
 import { nestedCoordinateRounding } from "../../scalar-arithmetic/nestedCoordinateRounding";
 import { ORDINARY_MIN } from "../../segment-geometry/closestSegmentDistanceSquared/ORDINARY_MIN";
@@ -77,7 +77,7 @@ export function preparePointHullDistance(
           return hypotBinary64(vx, vz);
       }
       extreme ??= prepareExactSegment(ox, oz, bx, bz);
-      return sqrtMotionKeyFraction(extreme(exact(px), exact(pz)), 0);
+      return sqrtMotionKeyFraction(extreme(toMotionKeyFraction(px), toMotionKeyFraction(pz)), 0);
     };
   }
   const { x, z, reach, side } = prepareHullSide(hull);
@@ -158,19 +158,20 @@ export function preparePointHullDistance(
         }
       }
       exactEdges ??= new Array<ReturnType<typeof prepareExactSegment> | undefined>(count);
-      const distance: ReturnType<typeof prepareExactSegment> =
-        (exactEdges[i] ??= prepareExactSegment(x[i]!, z[i]!, x[j]!, z[j]!));
-      exactX ??= exact(px);
-      exactZ ??= exact(pz);
+      exactEdges[i] ??= prepareExactSegment(x[i]!, z[i]!, x[j]!, z[j]!);
+      const distance: ReturnType<typeof prepareExactSegment> = exactEdges[i]!;
+
+      exactX ??= toMotionKeyFraction(px);
+      exactZ ??= toMotionKeyFraction(pz);
       const candidate: IMotionKeyFraction = distance(exactX, exactZ);
-      if (extreme === undefined || compare(candidate, extreme) < 0)
+      if (extreme === undefined || compareMotionKeyFractions(candidate, extreme) < 0)
         extreme = candidate;
     }
     if (inside) return 0;
     if (extreme === undefined) return hypotBinary64(bestVx, bestVz);
     if (bestSq < Infinity) {
-      const candidate: IMotionKeyFraction = squaredOffset(exact(bestVx), exact(bestVz));
-      if (compare(candidate, extreme) < 0) extreme = candidate;
+      const candidate: IMotionKeyFraction = squaredOffset(toMotionKeyFraction(bestVx), toMotionKeyFraction(bestVz));
+      if (compareMotionKeyFractions(candidate, extreme) < 0) extreme = candidate;
     }
     return sqrtMotionKeyFraction(extreme, 0);
   };
@@ -178,28 +179,28 @@ export function preparePointHullDistance(
 
 /** Compare extreme edge distances before taking a single rounded square root. */
 function squaredOffset(x: IMotionKeyFraction, z: IMotionKeyFraction): IMotionKeyFraction {
-  return add(multiply(x, x), multiply(z, z));
+  return addMotionKeyFractions(multiplyMotionKeyFractions(x, x), multiplyMotionKeyFractions(z, z));
 }
 
 /** Avoid overflow or loss of the segment's squared length and projection. */
 function prepareExactSegment(
   ax: number, az: number, bx: number, bz: number,
 ): (px: IMotionKeyFraction, pz: IMotionKeyFraction) => IMotionKeyFraction {
-  const x: IMotionKeyFraction = exact(ax);
-  const z: IMotionKeyFraction = exact(az);
-  const endX: IMotionKeyFraction = exact(bx);
-  const endZ: IMotionKeyFraction = exact(bz);
-  const dx: IMotionKeyFraction = subtract(endX, x);
-  const dz: IMotionKeyFraction = subtract(endZ, z);
+  const x: IMotionKeyFraction = toMotionKeyFraction(ax);
+  const z: IMotionKeyFraction = toMotionKeyFraction(az);
+  const endX: IMotionKeyFraction = toMotionKeyFraction(bx);
+  const endZ: IMotionKeyFraction = toMotionKeyFraction(bz);
+  const dx: IMotionKeyFraction = subtractMotionKeyFractions(endX, x);
+  const dz: IMotionKeyFraction = subtractMotionKeyFractions(endZ, z);
   const length: IMotionKeyFraction = squaredOffset(dx, dz);
   return (px: IMotionKeyFraction, pz: IMotionKeyFraction): IMotionKeyFraction => {
-    const rx: IMotionKeyFraction = subtract(px, x);
-    const rz: IMotionKeyFraction = subtract(pz, z);
-    const dot: IMotionKeyFraction = add(multiply(rx, dx), multiply(rz, dz));
+    const rx: IMotionKeyFraction = subtractMotionKeyFractions(px, x);
+    const rz: IMotionKeyFraction = subtractMotionKeyFractions(pz, z);
+    const dot: IMotionKeyFraction = addMotionKeyFractions(multiplyMotionKeyFractions(rx, dx), multiplyMotionKeyFractions(rz, dz));
     if (dot.numerator <= 0n) return squaredOffset(rx, rz);
-    if (compare(dot, length) >= 0)
-      return squaredOffset(subtract(px, endX), subtract(pz, endZ));
-    const cross: IMotionKeyFraction = subtract(multiply(rx, dz), multiply(rz, dx));
-    return divide(multiply(cross, cross), length);
+    if (compareMotionKeyFractions(dot, length) >= 0)
+      return squaredOffset(subtractMotionKeyFractions(px, endX), subtractMotionKeyFractions(pz, endZ));
+    const cross: IMotionKeyFraction = subtractMotionKeyFractions(multiplyMotionKeyFractions(rx, dz), multiplyMotionKeyFractions(rz, dx));
+    return divideMotionKeyFractions(multiplyMotionKeyFractions(cross, cross), length);
   };
 }

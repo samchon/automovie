@@ -6,7 +6,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieKinematicsMeetingTime as Meeting } from "../../services/AutoMovieKinematicsMeetingTime";
+import type { AutoMovieKinematicsMeetingTime } from "../../services/AutoMovieKinematicsMeetingTime";
 import { frameMotion } from "../frame-moving/frameMotion";
 import type { IPassState } from "../leg-solving/IPassState";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -29,7 +29,7 @@ import { meetGap } from "./meetGap";
 test.each([8, 16])("A free second checks both gaps after separate first hits across %i cuts", (count) => {
   const origin = { x: 0, y: 0, z: 0 };
   let reads = 0;
-  const gap = (holds: (second: number) => boolean): Meeting.IProps => ({
+  const gap = (holds: (second: number) => boolean): AutoMovieKinematicsMeetingTime.IProps => ({
     interval: { start: 0, end: 1 }, step: 1 / count, tolerance: 1e-6,
     goers: [{ leaves: 0, at: origin, start: 0, speed: 1, acceleration: null, braking: null, detour: 1, wants: null }],
     target: (second) => {
@@ -55,7 +55,7 @@ test("commonArrival distinguishes narrow moving overlap, certified standing excl
   // Narrow feasible window (0.4h, 0.6h) between adjacent probe samples on moving opaque targets:
   // without a cut, neither sample hits, so commonArrival must report undecided rather than missed.
   const narrow = (at: number): boolean => at > 0.4 * step && at < 0.6 * step;
-  const moving = (holds: (at: number) => boolean): Meeting.IProps => ({
+  const moving = (holds: (at: number) => boolean): AutoMovieKinematicsMeetingTime.IProps => ({
     interval: { start: 0, end: step }, step, tolerance: 1e-6, goers: [goer],
     target: (second) => ({ success: true, value: { at: { ...origin, x: holds(second) ? 0 : 2 }, recedes: 0 } }),
   });
@@ -68,7 +68,7 @@ test("commonArrival distinguishes narrow moving overlap, certified standing excl
   // Certified standing separation: stationary targets with recedes === 0 certify exclusion in O(1) reads.
   for (const duration of [8, 16]) {
     let standingReads = 0;
-    const steady = (x: number): Meeting.IProps => ({
+    const steady = (x: number): AutoMovieKinematicsMeetingTime.IProps => ({
       interval: { start: 0, end: duration }, standing: true, step: 1 / 30, tolerance: 1e-6, goers: [goer],
       target: () => {
         ++standingReads;
@@ -88,7 +88,7 @@ test("commonArrival distinguishes narrow moving overlap, certified standing excl
   }
 
   // Singleton interval [end, end]: no open interior exists, so failure at end certifies missed.
-  const atPoint = (holds: (at: number) => boolean): Meeting.IProps => ({
+  const atPoint = (holds: (at: number) => boolean): AutoMovieKinematicsMeetingTime.IProps => ({
     interval: { start: step, end: step }, step, tolerance: 1e-6, goers: [goer],
     target: (second) => ({ success: true, value: { at: { ...origin, x: holds(second) ? 0 : 2 }, recedes: 0 } }),
   });
@@ -99,7 +99,7 @@ test("commonArrival distinguishes narrow moving overlap, certified standing excl
   // position fails (gap 2), while both hold at the midpoint cut `h / 2`.
   // commonArrival must examine cuts inside [interval.start, first) and NOT falsely certify missed.
   const posA = moving((at) => at <= 0.5 * step);
-  const angA: Meeting.IProps = {
+  const angA: AutoMovieKinematicsMeetingTime.IProps = {
     interval: { start: 0, end: step }, step, tolerance: 1e-6, goers: [goer],
     target: (at) => ({
       success: true,
@@ -121,7 +121,7 @@ test("commonArrival distinguishes narrow moving overlap, certified standing excl
   const goerA = { leaves: 0, at: origin, start: 0, speed: 1, acceleration: null, braking: null, detour: 1, wants: null };
   const goerB = { leaves: 0.5, at: origin, start: 1, speed: 1, acceleration: 1, braking: 1, detour: 1, wants: null };
   let splitReads = 0;
-  const standingSplit = (gap: number): Meeting.IProps => ({
+  const standingSplit = (gap: number): AutoMovieKinematicsMeetingTime.IProps => ({
     interval: { start: 0, end: 1 }, standing: true, step: 1 / 30, tolerance: 1e-6,
     goers: [goerA, goerB],
     target: () => {
@@ -144,7 +144,7 @@ test("commonArrival distinguishes narrow moving overlap, certified standing excl
   // certifies missed in O(1) target reads instead of stepping and returning undecided.
   for (const duration of [8, 16]) {
     let enclosedReads = 0;
-    const boundedMoving = (leastGap: number): Meeting.IProps => ({
+    const boundedMoving = (leastGap: number): AutoMovieKinematicsMeetingTime.IProps => ({
       interval: { start: 0, end: duration },
       step: 1 / 30,
       tolerance: 1e-6,

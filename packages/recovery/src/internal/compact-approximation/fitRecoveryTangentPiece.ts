@@ -49,10 +49,18 @@ export function fitRecoveryTangentPiece(
         (_: unknown, i: number): number => (i === k ? 1 : 0),
       ),
   );
+  // The spans of one curve share a degree, so the rows are read once.
+  let single: readonly number[] = [],
+    double: readonly number[] = [];
   for (const span of spans) {
     const common: number = Math.max(degree, span.x.length - 1);
+    if (single.length !== common + 1) {
+      single = readRecoveryBinomials(common);
+      double = readRecoveryBinomials(2 * common);
+    }
     const factor: number[][] = factorRecoveryBernsteinGram(
-      common,
+      single,
+      double,
       (span.end - span.start) / (b - a),
     );
     const basis: number[][] = units.map((unit: number[]): number[] =>
@@ -136,21 +144,22 @@ export function fitRecoveryTangentPiece(
  * The lower factor `L` with `c^T L L^T c` equal to the integral of the square of
  * the polynomial with Bernstein coefficients `c` over an interval of the given
  * width.
+ *
+ * @param single The binomial row of the degree.
+ * @param double The binomial row of twice the degree.
  */
 function factorRecoveryBernsteinGram(
-  degree: number,
+  single: readonly number[],
+  double: readonly number[],
   width: number,
 ): number[][] {
+  const degree: number = single.length - 1;
   const factor: number[][] = [];
   for (let i: number = 0; i <= degree; i++) {
     const row: number[] = new Array<number>(degree + 1).fill(0);
     for (let j: number = 0; j <= i; j++) {
       let entry: number =
-        (width *
-          AutoMovieGeometryBernsteinAlgebra64.choose(degree, i) *
-          AutoMovieGeometryBernsteinAlgebra64.choose(degree, j)) /
-        AutoMovieGeometryBernsteinAlgebra64.choose(2 * degree, i + j) /
-        (2 * degree + 1);
+        (width * single[i]! * single[j]!) / double[i + j]! / (2 * degree + 1);
       const other: number[] = i === j ? row : factor[j]!;
       for (let k: number = 0; k < j; k++) entry -= row[k]! * other[k]!;
       row[j] = i === j ? Math.sqrt(entry) : entry / other[j]!;
@@ -158,4 +167,15 @@ function factorRecoveryBernsteinGram(
     factor.push(row);
   }
   return factor;
+}
+
+/** The binomial row of one degree, whose two halves mirror each other. */
+function readRecoveryBinomials(degree: number): number[] {
+  const row: number[] = new Array<number>(degree + 1);
+  for (let k: number = 0; 2 * k <= degree; k++) {
+    const coefficient: number = AutoMovieGeometryBernsteinAlgebra64.choose(degree, k);
+    row[degree - k] = coefficient;
+    row[k] = coefficient;
+  }
+  return row;
 }

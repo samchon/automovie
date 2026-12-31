@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
@@ -15,7 +15,7 @@ type Changes = Partial<
 >;
 
 const cutter = (changes: Changes): boolean =>
-  compiler.model.compile(
+  archetypeFamilyCompiler.model.compile(
     AutoMovieArchetypePackingTools.create({
       kind: "boxCutter",
       ...boxCutter,
@@ -24,7 +24,7 @@ const cutter = (changes: Changes): boolean =>
   ).success;
 
 const dispenser = (changes: Changes): boolean =>
-  compiler.model.compile(
+  archetypeFamilyCompiler.model.compile(
     AutoMovieArchetypePackingTools.create({
       kind: "packingTapeDispenser",
       ...packingTapeDispenser,
@@ -49,7 +49,7 @@ describe("AutoMovieArchetypePackingTools", (): void => {
 
   test("honors custom build density on a box cutter", (): void => {
     const light = requireArchetypeFixture(
-      compiler.model.compile(
+      archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypePackingTools.create({
           kind: "boxCutter",
           ...boxCutter,
@@ -58,7 +58,7 @@ describe("AutoMovieArchetypePackingTools", (): void => {
       ),
     ).model;
     const heavy = requireArchetypeFixture(
-      compiler.model.compile(
+      archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypePackingTools.create({
           kind: "boxCutter",
           ...boxCutter,
@@ -71,10 +71,10 @@ describe("AutoMovieArchetypePackingTools", (): void => {
 });
 
 test("the winding leaves its last turn on the tape hub and keeps the bore fixed", () => {
-  const publication = requireArchetypeFixture(compiler.model.compile(
+  const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(
     AutoMovieArchetypePackingTools.create({ kind: "packingTapeDispenser", ...packingTapeDispenser }),
   ));
-  const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["mesh"], sites: [] }));
+  const reader = requireArchetypeFixture(archetypeFamilyCompiler.model.prepare(publication, { tables: ["mesh"], sites: [] }));
   const cells = publication.model.parts.filter(({ name, id }) =>
     name === "roll" || id === "roll" || id.startsWith('["roll",'));
   assert.ok(cells.length > 0);
@@ -120,7 +120,7 @@ test("a tape dispenser cuts a row of points at half a pitch from each side", () 
     assert.equal(through(i + 0.95), 0, `gullet ${i}`);
   }
   for (const count of [0, 2.5, 0x1_0000_0000]) {
-    const result = compiler.model.compile(AutoMovieArchetypePackingTools.create({
+    const result = archetypeFamilyCompiler.model.compile(AutoMovieArchetypePackingTools.create({
       kind: "packingTapeDispenser", ...packingTapeDispenser, teeth: count,
     }));
     assert.ok(!result.success);

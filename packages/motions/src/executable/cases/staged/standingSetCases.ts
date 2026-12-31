@@ -6,11 +6,11 @@ import type { AutoMovieMotionExercise } from "../../../templates/activity/exerci
 import { AXES } from "./AXES";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { exerciseCase } from "./exerciseCase";
 import { limbs } from "./limbs";
 import { setCase } from "./setCase";
-import { weightHeld as weight } from "./weightHeld";
+import { weightHeld } from "./weightHeld";
 
 /** Which side works, and what the case adds to the exercise. */
 interface IWork {
@@ -39,8 +39,8 @@ export function standingSetCases(): readonly IStagedCase[] {
 function standingSet(name: string, kind: IStanding, { side, weights = [] }: IWork): IStagedCase {
   const shown: IShown = SHOWN[kind];
   return exerciseCase(name, { kind, side, loads: Object.fromEntries(weights.map((hand) => [hand, hand])) }, {
-    beside: () => weights.map((hand) => weight.dumbbell(hand, 6)),
-    also: [...weights.map(weight.inHand), ...setCase.TWICE.flatMap((n) => shown(side)({ start: n === 1 ? "set/ready" : "set/back1", effort: `set/effort${n}`, back: `set/back${n}` }))],
+    beside: () => weights.map((hand) => weightHeld.dumbbell(hand, 6)),
+    also: [...weights.map(weightHeld.inHand), ...setCase.TWICE.flatMap((n) => shown(side)({ start: n === 1 ? "set/ready" : "set/back1", effort: `set/effort${n}`, back: `set/back${n}` }))],
   });
 }
 
@@ -57,80 +57,80 @@ const ONE_SIDED: readonly string[] = ["arabesque", "closedHold", "legSwings", "l
 /** An arm goes from hanging to level along a direction, and stays straight. */
 function levelled(side: AutoMovieBodySide, along: IAutoMovieVector3, { start, effort, back }: { readonly start: string; readonly effort: string; readonly back: string }): setCase.ISeen {
   return [
-    seen.past(`${side}Hand`, `${side}UpperArm`, UP, effort, { least: limbs.arm(-0.206), most: limbs.arm(0.206) }), seen.past(`${side}Palm`, `${side}UpperArm`, along, effort, { least: limbs.arm(0.69) }), seen.bent(`${side}LowerArm`, effort, -2, 20),
-    seen.moved(`${side}Palm`, start, effort, { least: limbs.arm(0.69) }, UP), seen.moved(`${side}Palm`, effort, back, { most: limbs.arm(-0.69) }, UP),
+    bodySeen.past(`${side}Hand`, `${side}UpperArm`, UP, effort, { least: limbs.arm(-0.206), most: limbs.arm(0.206) }), bodySeen.past(`${side}Palm`, `${side}UpperArm`, along, effort, { least: limbs.arm(0.69) }), bodySeen.bent(`${side}LowerArm`, effort, -2, 20),
+    bodySeen.moved(`${side}Palm`, start, effort, { least: limbs.arm(0.69) }, UP), bodySeen.moved(`${side}Palm`, effort, back, { most: limbs.arm(-0.69) }, UP),
   ];
 }
 
 function squatted(when: string): setCase.ISeen {
-  return SIDES.map((side) => seen.past(`${side}UpperLeg`, `${side}LowerLeg`, UP, when, { least: limbs.leg(-0.129), most: limbs.leg(0.107) }));
+  return SIDES.map((side) => bodySeen.past(`${side}UpperLeg`, `${side}LowerLeg`, UP, when, { least: limbs.leg(-0.129), most: limbs.leg(0.107) }));
 }
 
 function hinged(when: string, bends: readonly [number, number] = [5, 35]): setCase.ISeen {
-  return [seen.past("neck", "hips", AHEAD, when, { least: limbs.leg(0.323) }), ...SIDES.map((side) => seen.bent(`${side}LowerLeg`, when, ...bends))];
+  return [bodySeen.past("neck", "hips", AHEAD, when, { least: limbs.leg(0.323) }), ...SIDES.map((side) => bodySeen.bent(`${side}LowerLeg`, when, ...bends))];
 }
 
 /** A straight arm over the head. */
 function stretched(when: string): setCase.ISeen {
-  return SIDES.flatMap((side) => [seen.past(`${side}Palm`, "crown", UP, when, { least: limbs.arm(0.173) }), seen.bent(`${side}LowerArm`, when, -2, 20)]);
+  return SIDES.flatMap((side) => [bodySeen.past(`${side}Palm`, "crown", UP, when, { least: limbs.arm(0.173) }), bodySeen.bent(`${side}LowerArm`, when, -2, 20)]);
 }
 
 /** The chest is turned to a side over the hips. */
 function turned(side: AutoMovieBodySide, when: string): setCase.ISeen[number] {
-  return seen.turned("chest", "hips", when, side === "left" ? { least: 12, most: 24 } : { least: -24, most: -12 });
+  return bodySeen.turned("chest", "hips", when, side === "left" ? { least: 12, most: 24 } : { least: -24, most: -12 });
 }
 
 const SHOWN = {
   arabesque: (side) => ({ effort }) => [
-    seen.past(`${side}Foot`, GROUND_TOP, UP, effort, { least: limbs.leg(0.366) }), seen.past(`${side}UpperLeg`, `${side}Heel`, AHEAD, effort, { least: limbs.leg(0.431) }), seen.bent(`${side}LowerLeg`, effort, -2, 15),
-    seen.past(`${otherOf(side)}Palm`, "sternum", UP, effort, { least: limbs.arm(-0.344) }),
+    bodySeen.past(`${side}Foot`, GROUND_TOP, UP, effort, { least: limbs.leg(0.366) }), bodySeen.past(`${side}UpperLeg`, `${side}Heel`, AHEAD, effort, { least: limbs.leg(0.431) }), bodySeen.bent(`${side}LowerLeg`, effort, -2, 15),
+    bodySeen.past(`${otherOf(side)}Palm`, "sternum", UP, effort, { least: limbs.arm(-0.344) }),
   ],
   armCircles: () => ({ start, effort, back }) => SIDES.flatMap((side) => [
-    seen.moved(`${side}MiddleTip`, start, effort, { least: limbs.arm(1.552) }, UP), seen.moved(`${side}MiddleTip`, effort, back, { most: limbs.arm(-1.552) }, UP), seen.bent(`${side}LowerArm`, effort, -2, 60), seen.bent(`${side}LowerArm`, back, -2, 60),
+    bodySeen.moved(`${side}MiddleTip`, start, effort, { least: limbs.arm(1.552) }, UP), bodySeen.moved(`${side}MiddleTip`, effort, back, { most: limbs.arm(-1.552) }, UP), bodySeen.bent(`${side}LowerArm`, effort, -2, 60), bodySeen.bent(`${side}LowerArm`, back, -2, 60),
   ]),
-  backSquat: () => ({ start, effort }) => [...squatted(effort), ...SIDES.flatMap((side) => [seen.apart(`${side}Palm`, "nape", [start, effort], { most: limbs.arm(0.775) }), seen.past("sternum", `${side}Palm`, AHEAD, start, { least: limbs.arm(0.087) })])],
+  backSquat: () => ({ start, effort }) => [...squatted(effort), ...SIDES.flatMap((side) => [bodySeen.apart(`${side}Palm`, "nape", [start, effort], { most: limbs.arm(0.775) }), bodySeen.past("sternum", `${side}Palm`, AHEAD, start, { least: limbs.arm(0.087) })])],
   bentOverRow: () => ({ start, effort, back }) => [
-    seen.moved("neck", effort, back, { most: limbs.leg(0.053) }), ...SIDES.flatMap((side) => [seen.moved(`${side}Palm`, start, effort, { least: limbs.arm(0.345) }, UP), seen.moved(`${side}Palm`, effort, back, { most: limbs.arm(-0.345) }, UP), seen.past(`${side}Elbow`, "lowerBack", UP, effort, { least: limbs.arm(-0.086) })]),
+    bodySeen.moved("neck", effort, back, { most: limbs.leg(0.053) }), ...SIDES.flatMap((side) => [bodySeen.moved(`${side}Palm`, start, effort, { least: limbs.arm(0.345) }, UP), bodySeen.moved(`${side}Palm`, effort, back, { most: limbs.arm(-0.345) }, UP), bodySeen.past(`${side}Elbow`, "lowerBack", UP, effort, { least: limbs.arm(-0.086) })]),
   ],
-  calfRaise: () => ({ start, effort, back }) => SIDES.flatMap((side) => [seen.moved(`${side}Heel`, start, effort, { least: limbs.leg(0.054) }, UP), seen.moved(`${side}Heel`, effort, back, { most: limbs.leg(-0.054) }, UP), seen.bent(`${side}LowerLeg`, effort, -5, 12)]),
+  calfRaise: () => ({ start, effort, back }) => SIDES.flatMap((side) => [bodySeen.moved(`${side}Heel`, start, effort, { least: limbs.leg(0.054) }, UP), bodySeen.moved(`${side}Heel`, effort, back, { most: limbs.leg(-0.054) }, UP), bodySeen.bent(`${side}LowerLeg`, effort, -5, 12)]),
   chestStretch: () => ({ start, effort }) => [
-    ...SIDES.flatMap((side) => [seen.past("sternum", `${side}Palm`, AHEAD, effort, { least: limbs.arm(0.432) }), seen.moved(`${side}Elbow`, start, effort, { most: limbs.arm(-0.173) }, AHEAD)]), seen.apart("leftPalm", "rightPalm", effort, { least: limbs.arm(0.863) }),
+    ...SIDES.flatMap((side) => [bodySeen.past("sternum", `${side}Palm`, AHEAD, effort, { least: limbs.arm(0.432) }), bodySeen.moved(`${side}Elbow`, start, effort, { most: limbs.arm(-0.173) }, AHEAD)]), bodySeen.apart("leftPalm", "rightPalm", effort, { least: limbs.arm(0.863) }),
   ],
-  chestTrap: () => ({ start, effort }) => [seen.past("leftKnee", "sternum", AHEAD, effort, { least: limbs.leg(0.054) }), seen.moved("hips", start, effort, { most: limbs.leg(-0.022) }, UP), seen.apart("leftElbow", "rightElbow", effort, { least: limbs.arm(1.035) })],
+  chestTrap: () => ({ start, effort }) => [bodySeen.past("leftKnee", "sternum", AHEAD, effort, { least: limbs.leg(0.054) }), bodySeen.moved("hips", start, effort, { most: limbs.leg(-0.022) }, UP), bodySeen.apart("leftElbow", "rightElbow", effort, { least: limbs.arm(1.035) })],
   closedHold: (side) => ({ effort }) => [
-    seen.past(`${side}Palm`, "sternum", AHEAD, effort, { least: limbs.arm(0.259) }), seen.past(`${otherOf(side)}Palm`, `${otherOf(side)}UpperArm`, AXES[otherOf(side)], effort, { least: limbs.arm(0.173) }), seen.past(`${otherOf(side)}Palm`, "sternum", UP, effort, { least: 0 }),
-    ...SIDES.map((hand) => seen.moved(`${hand}Palm`, effort, effort.replace("effort", "held"), { most: limbs.arm(0.051) })),
+    bodySeen.past(`${side}Palm`, "sternum", AHEAD, effort, { least: limbs.arm(0.259) }), bodySeen.past(`${otherOf(side)}Palm`, `${otherOf(side)}UpperArm`, AXES[otherOf(side)], effort, { least: limbs.arm(0.173) }), bodySeen.past(`${otherOf(side)}Palm`, "sternum", UP, effort, { least: 0 }),
+    ...SIDES.map((hand) => bodySeen.moved(`${hand}Palm`, effort, effort.replace("effort", "held"), { most: limbs.arm(0.051) })),
   ],
-  curl: () => ({ start, effort, back }) => SIDES.flatMap((side) => [seen.apart(`${side}Palm`, `${side}UpperArm`, effort, { most: limbs.arm(0.465) }), seen.moved(`${side}Elbow`, start, effort, { most: limbs.arm(0.137) }), seen.moved(`${side}Palm`, effort, back, { most: limbs.arm(-0.604) }, UP)]),
+  curl: () => ({ start, effort, back }) => SIDES.flatMap((side) => [bodySeen.apart(`${side}Palm`, `${side}UpperArm`, effort, { most: limbs.arm(0.465) }), bodySeen.moved(`${side}Elbow`, start, effort, { most: limbs.arm(0.137) }), bodySeen.moved(`${side}Palm`, effort, back, { most: limbs.arm(-0.604) }, UP)]),
   deadlift: () => ({ start, effort }) => [
-    seen.moved("hips", start, effort, { most: limbs.leg(-0.162) }, UP), ...SIDES.flatMap((side) => [seen.past(`${side}Knee`, `${side}Palm`, UP, effort, { least: limbs.arm(0.035) }), seen.bent(`${side}LowerArm`, effort, -2, 15), seen.past(`${side}Palm`, `${side}LowerLeg`, AHEAD, effort, { least: limbs.arm(-0.431) })]),
+    bodySeen.moved("hips", start, effort, { most: limbs.leg(-0.162) }, UP), ...SIDES.flatMap((side) => [bodySeen.past(`${side}Knee`, `${side}Palm`, UP, effort, { least: limbs.arm(0.035) }), bodySeen.bent(`${side}LowerArm`, effort, -2, 15), bodySeen.past(`${side}Palm`, `${side}LowerLeg`, AHEAD, effort, { least: limbs.arm(-0.431) })]),
   ],
   frontRaise: () => (when) => SIDES.flatMap((side) => levelled(side, AHEAD, when)),
-  frontSquat: () => ({ start, effort }) => [...squatted(effort), ...SIDES.flatMap((side) => [seen.apart(`${side}Palm`, `${side}UpperArm`, [start, effort], { most: limbs.arm(0.517) }), seen.past(`${side}LowerArm`, `${side}UpperArm`, AHEAD, effort, { least: limbs.arm(0.173) })])],
-  gobletSquat: () => ({ start, effort }) => [...squatted(effort), seen.apart("leftPalm", "rightPalm", [start, effort], { most: limbs.arm(0.431) }), ...SIDES.map((side) => seen.apart(`${side}Palm`, "sternum", [start, effort], { most: limbs.arm(0.603) }))],
-  goodMorning: () => ({ start, effort }) => [...hinged(effort), ...SIDES.map((side) => seen.apart(`${side}Palm`, "nape", [start, effort], { most: limbs.arm(0.775) }))],
+  frontSquat: () => ({ start, effort }) => [...squatted(effort), ...SIDES.flatMap((side) => [bodySeen.apart(`${side}Palm`, `${side}UpperArm`, [start, effort], { most: limbs.arm(0.517) }), bodySeen.past(`${side}LowerArm`, `${side}UpperArm`, AHEAD, effort, { least: limbs.arm(0.173) })])],
+  gobletSquat: () => ({ start, effort }) => [...squatted(effort), bodySeen.apart("leftPalm", "rightPalm", [start, effort], { most: limbs.arm(0.431) }), ...SIDES.map((side) => bodySeen.apart(`${side}Palm`, "sternum", [start, effort], { most: limbs.arm(0.603) }))],
+  goodMorning: () => ({ start, effort }) => [...hinged(effort), ...SIDES.map((side) => bodySeen.apart(`${side}Palm`, "nape", [start, effort], { most: limbs.arm(0.775) }))],
   kettlebellSwing: () => ({ start, effort, back }) => [
-    seen.moved("hips", start, effort, { least: limbs.leg(0.054) }, UP),
+    bodySeen.moved("hips", start, effort, { least: limbs.leg(0.054) }, UP),
     ...SIDES.flatMap((side) => [
-      seen.past(`${side}Knee`, `${side}Palm`, AHEAD, start, { least: 0 }), seen.past(`${side}Palm`, "sternum", UP, effort, { least: limbs.arm(-0.258) }), seen.bent(`${side}LowerArm`, effort, -2, 20), seen.moved(`${side}Palm`, effort, back, { most: limbs.arm(-0.69) }, UP),
+      bodySeen.past(`${side}Knee`, `${side}Palm`, AHEAD, start, { least: 0 }), bodySeen.past(`${side}Palm`, "sternum", UP, effort, { least: limbs.arm(-0.258) }), bodySeen.bent(`${side}LowerArm`, effort, -2, 20), bodySeen.moved(`${side}Palm`, effort, back, { most: limbs.arm(-0.69) }, UP),
     ]),
   ],
   lateralRaise: () => (when) => SIDES.flatMap((side) => levelled(side, AXES[side], when)),
   legSwings: (side) => ({ start, effort }) => [
-    seen.past(`${side}UpperLeg`, `${side}Heel`, AHEAD, start, { least: limbs.leg(0.108) }), seen.past(`${side}Heel`, `${side}UpperLeg`, AHEAD, effort, { least: limbs.leg(0.431) }), seen.bent(`${side}LowerLeg`, start, -2, 20), seen.bent(`${side}LowerLeg`, effort, -2, 20),
+    bodySeen.past(`${side}UpperLeg`, `${side}Heel`, AHEAD, start, { least: limbs.leg(0.108) }), bodySeen.past(`${side}Heel`, `${side}UpperLeg`, AHEAD, effort, { least: limbs.leg(0.431) }), bodySeen.bent(`${side}LowerLeg`, start, -2, 20), bodySeen.bent(`${side}LowerLeg`, effort, -2, 20),
   ],
   lowBlock: (side) => ({ start, effort }) => [
-    seen.apart(`${side}Hand`, `${otherOf(side)}UpperArm`, start, { most: limbs.arm(0.603) }), seen.moved(`${side}Hand`, start, effort, { most: limbs.arm(-0.518) }, UP), seen.past(`${side}Hand`, `${side}UpperLeg`, AHEAD, effort, { least: limbs.arm(0.207) }), seen.apart(`${otherOf(side)}Hand`, `${otherOf(side)}UpperLeg`, effort, { most: limbs.arm(0.603) }),
+    bodySeen.apart(`${side}Hand`, `${otherOf(side)}UpperArm`, start, { most: limbs.arm(0.603) }), bodySeen.moved(`${side}Hand`, start, effort, { most: limbs.arm(-0.518) }, UP), bodySeen.past(`${side}Hand`, `${side}UpperLeg`, AHEAD, effort, { least: limbs.arm(0.207) }), bodySeen.apart(`${otherOf(side)}Hand`, `${otherOf(side)}UpperLeg`, effort, { most: limbs.arm(0.603) }),
   ],
-  overheadPress: () => ({ start, effort, back }) => [...stretched(effort), ...SIDES.flatMap((side) => [seen.apart(`${side}Palm`, `${side}UpperArm`, start, { most: limbs.arm(0.517) }), seen.moved(`${side}Palm`, effort, back, { most: limbs.arm(-0.604) }, UP)])],
+  overheadPress: () => ({ start, effort, back }) => [...stretched(effort), ...SIDES.flatMap((side) => [bodySeen.apart(`${side}Palm`, `${side}UpperArm`, start, { most: limbs.arm(0.517) }), bodySeen.moved(`${side}Palm`, effort, back, { most: limbs.arm(-0.604) }, UP)])],
   risingBlock: (side) => ({ start, effort }) => [
-    seen.apart(`${side}Hand`, `${side}UpperLeg`, start, { most: limbs.arm(0.603) }), seen.past(`${side}Hand`, "forehead", UP, effort, { least: 0 }), seen.past(`${side}Hand`, "forehead", AHEAD, effort, { least: limbs.arm(0.087) }),
-    seen.past(`${side}Hand`, `${side}LowerArm`, UP, effort, { least: limbs.arm(0.052) }), seen.apart(`${otherOf(side)}Hand`, `${otherOf(side)}UpperLeg`, effort, { most: limbs.arm(0.603) }),
+    bodySeen.apart(`${side}Hand`, `${side}UpperLeg`, start, { most: limbs.arm(0.603) }), bodySeen.past(`${side}Hand`, "forehead", UP, effort, { least: 0 }), bodySeen.past(`${side}Hand`, "forehead", AHEAD, effort, { least: limbs.arm(0.087) }),
+    bodySeen.past(`${side}Hand`, `${side}LowerArm`, UP, effort, { least: limbs.arm(0.052) }), bodySeen.apart(`${otherOf(side)}Hand`, `${otherOf(side)}UpperLeg`, effort, { most: limbs.arm(0.603) }),
   ],
-  romanianDeadlift: () => ({ effort }) => [...hinged(effort), ...SIDES.map((side) => seen.past(`${side}UpperLeg`, `${side}Palm`, UP, effort, { least: limbs.arm(0.259) }))],
-  shrug: () => ({ start, effort, back }) => SIDES.flatMap((side) => [seen.moved(`${side}UpperArm`, start, effort, { least: limbs.leg(0.022) }, UP), seen.moved(`${side}UpperArm`, effort, back, { most: limbs.leg(-0.022) }, UP), seen.bent(`${side}LowerArm`, effort, -2, 15)]),
-  streetRock: (side) => ({ start, effort }) => [turned(side, start), turned(otherOf(side), effort), seen.moved("hips", start, effort, { most: limbs.leg(-0.065) }, AXES[side])],
-  thighTrap: (side) => ({ start, effort }) => [seen.past(`${side}LowerLeg`, `${side}UpperLeg`, UP, effort, { least: limbs.leg(-0.107), most: limbs.leg(0.107) }), seen.moved(`${side}Foot`, start, effort, { least: limbs.leg(0.323) }, UP)],
-  tricepsExtension: () => ({ start, effort, back }) => [...stretched(effort), ...SIDES.flatMap((side) => [seen.past("headBack", `${side}Palm`, AHEAD, start, { least: 0 }), seen.past(`${side}Elbow`, "crown", UP, start, { least: limbs.arm(-0.172) }), seen.moved(`${side}Palm`, effort, back, { most: limbs.arm(-0.345) }, UP)])],
-  tricepsStretch: (side) => ({ effort }) => [seen.apart(`${side}Palm`, "upperBack", [effort, effort.replace("effort", "held")], { most: limbs.arm(0.172) }), seen.apart(`${otherOf(side)}Palm`, `${side}Elbow`, effort, { most: limbs.arm(0.137) }), seen.past(`${side}Elbow`, "nape", UP, effort, { least: limbs.arm(0.087) })],
+  romanianDeadlift: () => ({ effort }) => [...hinged(effort), ...SIDES.map((side) => bodySeen.past(`${side}UpperLeg`, `${side}Palm`, UP, effort, { least: limbs.arm(0.259) }))],
+  shrug: () => ({ start, effort, back }) => SIDES.flatMap((side) => [bodySeen.moved(`${side}UpperArm`, start, effort, { least: limbs.leg(0.022) }, UP), bodySeen.moved(`${side}UpperArm`, effort, back, { most: limbs.leg(-0.022) }, UP), bodySeen.bent(`${side}LowerArm`, effort, -2, 15)]),
+  streetRock: (side) => ({ start, effort }) => [turned(side, start), turned(otherOf(side), effort), bodySeen.moved("hips", start, effort, { most: limbs.leg(-0.065) }, AXES[side])],
+  thighTrap: (side) => ({ start, effort }) => [bodySeen.past(`${side}LowerLeg`, `${side}UpperLeg`, UP, effort, { least: limbs.leg(-0.107), most: limbs.leg(0.107) }), bodySeen.moved(`${side}Foot`, start, effort, { least: limbs.leg(0.323) }, UP)],
+  tricepsExtension: () => ({ start, effort, back }) => [...stretched(effort), ...SIDES.flatMap((side) => [bodySeen.past("headBack", `${side}Palm`, AHEAD, start, { least: 0 }), bodySeen.past(`${side}Elbow`, "crown", UP, start, { least: limbs.arm(-0.172) }), bodySeen.moved(`${side}Palm`, effort, back, { most: limbs.arm(-0.345) }, UP)])],
+  tricepsStretch: (side) => ({ effort }) => [bodySeen.apart(`${side}Palm`, "upperBack", [effort, effort.replace("effort", "held")], { most: limbs.arm(0.172) }), bodySeen.apart(`${otherOf(side)}Palm`, `${side}Elbow`, effort, { most: limbs.arm(0.137) }), bodySeen.past(`${side}Elbow`, "nape", UP, effort, { least: limbs.arm(0.087) })],
 } as const satisfies Partial<Record<AutoMovieMotionExercise.Kind, IShown>>;

@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -242,7 +242,7 @@ function roundedOutlineDrawing(
   const lip: Measure = scaled<string>(0.5, wall);
   const up: Measure = difference<string>(rim.y, lip);
   const side = outline.slice(0, -1).map(({ y, radius }) => ({ x: radius, y }));
-  return Sketch.revolve<string>([
+  return AutoMovieArchetypeSketch.revolve<string>([
     ...side,
     {
       center: { x: difference<string>(rim.radius, lip), y: up },

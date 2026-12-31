@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -135,7 +135,7 @@ export function declareShipHull(
     drawings: () => [
       {
         part: "hull-topsides",
-        form: Sketch.sweep<Dimension>({
+        form: AutoMovieArchetypeSketch.sweep<Dimension>({
           correspondence: "parameter",
           spine: {
             points: [{ x: 0, y: 0, z: stern }, { x: 0, y: 0, z: stem }],

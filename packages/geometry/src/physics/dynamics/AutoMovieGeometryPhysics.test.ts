@@ -18,7 +18,7 @@ import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVe
 import * as AutoMovieGeometryPhysicalShapeOperations from "../../operations/AutoMovieGeometryPhysicalShapeOperations";
 import { AutoMovieGeometryPhysicalHull } from "../collision/AutoMovieGeometryPhysicalHull";
 import { AutoMovieGeometryPhysicalHullFaces } from "../collision/AutoMovieGeometryPhysicalHullFaces";
-import { AutoMovieGeometryPhysics, AutoMovieGeometryPhysics as Physics } from "./AutoMovieGeometryPhysics";
+import * as autoMovieGeometryPhysics from "./AutoMovieGeometryPhysics";
 
 /** The rounding of a chain of some thousand operations on values of order one. */
 const ROUNDING: number = ulps(1, 2 ** 12);
@@ -39,7 +39,7 @@ test("prepared hull spans prune distant corners while following a moving axis", 
       kind: "hull", id: "body", material: "solid", transform: IDENTITY,
       points: corners.map(({ x, y, z }) => ({ get x() { ++reads; return x; }, y, z })),
     };
-    const span = Physics.preparePhysicalShapeSpan(shape);
+    const span = autoMovieGeometryPhysics.AutoMovieGeometryPhysics.preparePhysicalShapeSpan(shape);
     span(IDENTITY, point(1));
     reads = 0;
     for (let i = 0; i < 16; ++i) {
@@ -56,7 +56,7 @@ describe("preparePhysicalShapeSegmentDistance", () => {
   it("binds the capsule axis before later changes to its parent pose", () => {
     const parent = pose(point(0, 2));
     const shape = capsule(0.25, 1, pose(point(0, 0.5)));
-    const distance = Physics.preparePhysicalShapeSegmentDistance(shape)(parent);
+    const distance = autoMovieGeometryPhysics.AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(shape)(parent);
     parent.position.y = 20;
     const above = point(0, 4);
     const beside = point(1, 2.5);
@@ -70,7 +70,7 @@ describe("preparePhysicalShapeSegmentDistance", () => {
   it("admits raw vertices once and reuses them across placements", () => {
     const shape = hull(point(0.5, 0.5, 0.5));
     let reads = 0;
-    const place = Physics.preparePhysicalShapeSegmentDistance({
+    const place = autoMovieGeometryPhysics.AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance({
       ...shape,
       get points() {
         ++reads;
@@ -92,7 +92,7 @@ describe("preparePhysicalShapeSegmentDistance", () => {
   it("reads the packed-plane field once before reversed hull crossings", () => {
     const shape = hull(point(0.5, 0.5, 0.5));
     let reads = 0;
-    const place = Physics.preparePhysicalShapeSegmentDistance({
+    const place = autoMovieGeometryPhysics.AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance({
       ...shape,
       hull: {
         ...AutoMovieGeometryPhysicalHullFaces.build(shape.points),
@@ -245,7 +245,7 @@ describe("AutoMovieGeometryPhysics.preparePhysicalShapeNearest", (): void => {
         ),
       ),
     );
-    const readBox = AutoMovieGeometryPhysics.preparePhysicalShapeNearest(box);
+    const readBox = autoMovieGeometryPhysics.AutoMovieGeometryPhysics.preparePhysicalShapeNearest(box);
     const parallel: IAutoMoviePhysicalShapeNearest.IResult = readBox(
       still,
       { x: -1, y: 0.5, z: 0 },
@@ -420,7 +420,7 @@ describe("AutoMovieGeometryPhysics.preparePhysicalShapeNearest", (): void => {
         AutoMovieGeometryPhysicalHullFaces.build(points);
       if (!hull.faces.length) continue;
       const shape: IAutoMoviePhysicalShapeHull = { ...hullOf(points), hull };
-      const readHull = AutoMovieGeometryPhysics.preparePhysicalShapeNearest(shape);
+      const readHull = autoMovieGeometryPhysics.AutoMovieGeometryPhysics.preparePhysicalShapeNearest(shape);
       const readPointSet = AutoMovieGeometryPhysicalHull.prepareNearest(points);
       const brute: (x: number, y: number, z: number) => number = prepareBrute(hull);
       function inner(): IAutoMovieVector3 {

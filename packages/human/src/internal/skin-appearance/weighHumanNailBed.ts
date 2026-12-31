@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 
 /**
  * Share of a nail's bed at a place of `placeHumanNails`. The rest is the free
@@ -10,7 +10,7 @@ import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
  */
 export function weighHumanNailBed(place: number, side: number): number {
   return 1 -
-    U.smoothstepBetween(FREE - BLEND, FREE + BLEND, place - (1 - FREE) * side);
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(FREE - BLEND, FREE + BLEND, place - (1 - FREE) * side);
 }
 
 /** ESTIMATE: place at which a nail kept short leaves its bed, in its middle. */

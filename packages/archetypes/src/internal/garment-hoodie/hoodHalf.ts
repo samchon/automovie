@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHoodie as Hoodie } from "../../models/garment/AutoMovieArchetypeHoodie";
+import type { AutoMovieArchetypeHoodie } from "../../models/garment/AutoMovieArchetypeHoodie";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 
 /**
@@ -16,7 +16,7 @@ import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
  */
 export function hoodHalf(props: {
   /** The shares by which it is drawn. */
-  hood: Hoodie.IHood;
+  hood: AutoMovieArchetypeHoodie.IHood;
   side: "left" | "right";
   /** Around the head, or behind the back to hang from the neck. */
   up: boolean;

@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryRigReadingOperations as Reading,
-  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
@@ -22,7 +22,7 @@ export function placeInRoot(
       rig,
       pose: {
         body,
-        root: Reading.IDENTITY,
+        root: AutoMovieGeometryRigReadingOperations.IDENTITY,
         values,
         velocity: null,
         rates: null,
@@ -36,7 +36,7 @@ export function placeInRoot(
     7 * link,
     7 * link + 7,
   ) as unknown as readonly [number, number, number, number, number, number, number];
-  return Rigid.prepareCompose({
+  return AutoMovieGeometryRigidTransform.prepareCompose({
     position: { x, y, z },
     rotation: { x: qx, y: qy, z: qz, w: qw },
   })(transform);

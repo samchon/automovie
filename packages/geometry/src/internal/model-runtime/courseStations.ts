@@ -12,7 +12,10 @@ interface IStation {
 }
 
 /** Share the turning frames between copies. Distances use the path's own length
- * along curves, and the chord between successive explicit places. */
+ * along curves, and the chord between successive explicit places.
+ *
+ * On a path with a `chain` every copy after the first turns in the copy before it, so its
+ * frames stand at their shared pin as if that copy stayed at rest. */
 export function courseStations(
   course: {
     readonly path: ICoursePath;

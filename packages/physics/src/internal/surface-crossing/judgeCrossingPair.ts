@@ -4,6 +4,7 @@ import type { ICrossingBudget } from "./ICrossingBudget";
 import type { ICrossingSlot } from "./ICrossingSlot";
 import type { ICrossingSurface } from "./ICrossingSurface";
 import { doCrossingBoxesMeet } from "./doCrossingBoxesMeet";
+import { isCrossingBoxOpen } from "./isCrossingBoxOpen";
 import { isTouchByBoxes } from "./isTouchByBoxes";
 import { poseCrossingPart } from "./poseCrossingPart";
 import { prepareCrossingLaw } from "./prepareCrossingLaw";
@@ -30,9 +31,10 @@ export function judgeCrossingPair({
     isTouchByBoxes(first, second, tolerance)
   )
     return { type: "clear", tests: 0 };
+  if (isCrossingBoxOpen(first) || isCrossingBoxOpen(second)) return { type: "open", tests: 0 };
   // A budget without an end is counted from the greatest number that counts exactly.
   const whole: number = Math.min(Math.floor(stated), Number.MAX_SAFE_INTEGER);
-  if (!(whole > 0)) return { type: "budget", tests: 0 };
+  if (whole < 1) return { type: "budget", tests: 0 };
   const budget: ICrossingBudget = { left: whole };
   const answer: ICrossingAnswer | null = readCrossingPair(
     poseCrossingPart(first),

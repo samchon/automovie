@@ -4,20 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { composeRootPivot as composeRootPivotRigidTransform } from "../../internal/rigid-transforms/composeRootPivot";
-import { turnPlaced as rotatePacked } from "../../internal/surface-gap/turnPlaced";
-import {
-  blend as blendRigidTransform,
-  bone as boneRigidTransform,
-  inverse as inverseRigidTransform,
-  prepareCompose as prepareComposeRigidTransform,
-  prepareDirection as prepareDirectionRigidTransform,
-  prepareLocalDirection as prepareLocalDirectionRigidTransform,
-  prepareLocalPoint as prepareLocalPointRigidTransform,
-  prepareParent as prepareParentRigidTransform,
-  preparePoint as preparePointRigidTransform,
-  prepareRelative as prepareRelativeRigidTransform,
-} from "../../internal/rigid-transforms/rigidTransform";
+import * as composeRootPivotModule from "../../internal/rigid-transforms/composeRootPivot";
+import * as turnPlacedModule from "../../internal/surface-gap/turnPlaced";
+import * as rigidTransform from "../../internal/rigid-transforms/rigidTransform";
 
 /**
  * Rigid frames of a position and a rotation, composed and taken relative to
@@ -47,7 +36,7 @@ export namespace AutoMovieGeometryRigidTransform {
     placed: Float64Array, at: number, way: 1 | -1,
     x: number, y: number, z: number, out: Float64Array,
   ): void {
-    rotatePacked(placed, at, way, x, y, z, out);
+    turnPlacedModule.turnPlaced(placed, at, way, x, y, z, out);
   }
 
   /**
@@ -60,7 +49,7 @@ export namespace AutoMovieGeometryRigidTransform {
   export function inverse(
     frame: IAutoMovieRigidTransform,
   ): IAutoMovieRigidTransform {
-    return inverseRigidTransform(frame);
+    return rigidTransform.inverse(frame);
   }
 
   /**
@@ -74,7 +63,7 @@ export namespace AutoMovieGeometryRigidTransform {
   export function prepareCompose(
     parent: IAutoMovieRigidTransform,
   ): (local: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {
-    return prepareComposeRigidTransform(parent);
+    return rigidTransform.prepareCompose(parent);
   }
 
   /**
@@ -89,7 +78,7 @@ export namespace AutoMovieGeometryRigidTransform {
   export function prepareRelative(
     parent: IAutoMovieRigidTransform,
   ): (world: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {
-    return prepareRelativeRigidTransform(parent);
+    return rigidTransform.prepareRelative(parent);
   }
 
   /**
@@ -103,7 +92,7 @@ export namespace AutoMovieGeometryRigidTransform {
   export function preparePoint(
     frame: IAutoMovieRigidTransform,
   ): (local: IAutoMovieVector3) => IAutoMovieVector3 {
-    return preparePointRigidTransform(frame);
+    return rigidTransform.preparePoint(frame);
   }
 
   /**
@@ -117,7 +106,7 @@ export namespace AutoMovieGeometryRigidTransform {
   export function prepareLocalPoint(
     frame: IAutoMovieRigidTransform,
   ): (world: IAutoMovieVector3) => IAutoMovieVector3 {
-    return prepareLocalPointRigidTransform(frame);
+    return rigidTransform.prepareLocalPoint(frame);
   }
 
   /**
@@ -131,7 +120,7 @@ export namespace AutoMovieGeometryRigidTransform {
   export function prepareDirection(
     frame: IAutoMovieRigidTransform,
   ): (local: IAutoMovieVector3) => IAutoMovieVector3 {
-    return prepareDirectionRigidTransform(frame);
+    return rigidTransform.prepareDirection(frame);
   }
 
   /**
@@ -145,7 +134,7 @@ export namespace AutoMovieGeometryRigidTransform {
   export function prepareLocalDirection(
     frame: IAutoMovieRigidTransform,
   ): (world: IAutoMovieVector3) => IAutoMovieVector3 {
-    return prepareLocalDirectionRigidTransform(frame);
+    return rigidTransform.prepareLocalDirection(frame);
   }
 
   /**
@@ -161,7 +150,7 @@ export namespace AutoMovieGeometryRigidTransform {
   export function prepareParent(
     local: IAutoMovieRigidTransform,
   ): (world: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {
-    return prepareParentRigidTransform(local);
+    return rigidTransform.prepareParent(local);
   }
 
   /**
@@ -178,7 +167,7 @@ export namespace AutoMovieGeometryRigidTransform {
     frames: readonly IAutoMovieRigidTransform[],
     weights: readonly number[],
   ): IAutoMovieRigidTransform {
-    return blendRigidTransform(frames, weights);
+    return rigidTransform.blend(frames, weights);
   }
 
   /**
@@ -192,7 +181,7 @@ export namespace AutoMovieGeometryRigidTransform {
   export function bone(
     bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
   ): IAutoMovieRigidTransform {
-    return boneRigidTransform(bone);
+    return rigidTransform.bone(bone);
   }
 
   /**
@@ -214,6 +203,6 @@ export namespace AutoMovieGeometryRigidTransform {
     external: IAutoMovieRigidTransform,
     bindPivot: IAutoMovieVector3,
   ): IAutoMovieRigidTransform {
-    return composeRootPivotRigidTransform(root, external, bindPivot);
+    return composeRootPivotModule.composeRootPivot(root, external, bindPivot);
   }
 }

@@ -11,9 +11,10 @@ import type {
   IAutoMovieRigLooseSheet,
   IAutoMovieRigSite,
   IAutoMovieRigidTransform,
+  IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMoviePhysicsSheetMechanics } from "@automovie/physics";
+import { AutoMoviePhysicsClothProperties, AutoMoviePhysicsSheetMechanics } from "@automovie/physics";
 
 import type { ILaidSheet } from "./ILaidSheet";
 import type { ILimpPart } from "./ILimpPart";
@@ -21,11 +22,18 @@ import type { ILimpParts } from "./ILimpParts";
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
+import type { ISheetHold } from "./ISheetHold";
 import { carriedParts } from "./carriedParts";
 import { limpParts } from "./limpParts";
 import { looseId } from "./looseId";
+import { partPlace } from "./partPlace";
+import { rigFinding } from "./rigFinding";
 import { rigLosses } from "./rigLosses";
+import { rigProperty } from "./rigProperty";
+import { sheetHold } from "./sheetHold";
 import { siteId } from "./siteId";
+import { uniformStrips } from "./uniformStrips";
+import { weighsAtPlace } from "./weighsAtPlace";
 
 /** The frame of a link in itself. */
 const STILL: IAutoMovieRigidTransform = {
@@ -37,11 +45,22 @@ const STILL: IAutoMovieRigidTransform = {
  * Make a loose sheet of each limp part of a model.
  *
  * The part has one thin convex solid, or several that stand edge on edge as the pieces of a wall
- * or a dome do (`AutoMovieGeometrySheetMeshOperations.joinSheets`). Each of these solids is a part of its own in the model. Their middle planes are laid out in cells of half the length
- * `(B / (ρ g))^(1/3)`, at which a sheet of the stiffness `B` and the mass `ρ` for each area
- * bends under its own weight. A fold has two cells then, and the shape of the part is free of
- * strain. A part that is thicker than one cell is no sheet. It stays rigid and is named in a
- * warning, and so is one whose solids make no one sheet or one without a mass.
+ * or a dome do (`AutoMovieGeometrySheetMeshOperations.joinSheets`). Each of these solids is a part
+ * of its own in the model. Their middle planes are laid out in the cells that
+ * `AutoMoviePhysicsSheetMechanics.cellLength` gives for the measured hold (`sheetHold`) and loads.
+ * With motion bounds for the scaled occurrence, Geometry measures the final triangles against the
+ * diameter from Physics. The caller's nodal error must include seam and attachment errors.
+ * Without those bounds the one-dimensional strip estimate applies to a rectangle at rest leaving one whole level
+ * side at most 30 degrees upward, or no deeper than its bending length. The cell factor at large
+ * depths is sampled. Physics marks each positive estimate with a warning. Further warnings name
+ * holds outside the strip assumptions and loads concentrated at one place. The mesh
+ * follows the straight holds (`AutoMovieGeometrySheetMeshOperations.layHeldSheet`), so the sheet
+ * bends from their lines. The shape of the part is free of strain.
+ *
+ * A part is no sheet when it is thicker than half the length `(B / (ρ g))^(1/3)`, at which a sheet
+ * of the stiffness `B` and the mass `ρ` for each area bends under its weight and what it carries.
+ * It stays rigid and is named in a warning, and so is one whose solids make no one sheet or one
+ * without a mass.
  *
  * The points at the sites that hold a sheet stay on the links of those sites. A site that
  * lies on a sheet and does not hold it follows the sheet. A model that is one sheet and
@@ -77,7 +96,8 @@ export function modelSheets(
     (limp): readonly ILaidSheet[] => {
       const { id: part, give } = limp;
       if (stated.has(part)) return [];
-      const laid: ILaidSheet | string = lay(limp);
+      const laid: ILaidSheet | string | null = lay(limp);
+      if (laid === null) return [];
       if (typeof laid === "string") {
         losses.push([part, laid]);
         return [];
@@ -93,9 +113,7 @@ export function modelSheets(
     ...sheets.flatMap((sheet) => [...sheet.parts, ...carriedBy(sheet)]),
     ...stated,
   ]);
-  const firm: boolean = tree.joints.length > 0 || sheets.length !== 1 || [...riding.values()].flat().some(
-    (part) => !parts.has(part) && ((source.masses[part] ?? 0) > 0 || (source.solids[part] ?? []).length > 0),
-  );
+  const firm: boolean = sheets.length !== 1 || !isAlone(parts);
   const lying: readonly ILying[] = sheets.map((sheet) => ({
     sheet,
     parts: new Set([...sheet.parts, ...carriedBy(sheet)]),
@@ -135,15 +153,7 @@ export function modelSheets(
       };
     }),
     loose: sheets.map((sheet): IAutoMovieRigLooseSheet => {
-      const { fabric, open } = sheet.give;
-      const { carries, spread } = carriedParts(source, carriedBy(sheet), (
-        place,
-      ) =>
-        AutoMovieGeometrySheetMeshOperations.carryingPoints(
-          sheet.points,
-          sheet.triangles,
-          pointToRoot(place),
-        ));
+      const { carries, density, give: { fabric, open } } = sheet;
       return {
         type: "sheet",
         id: sheet.id,
@@ -156,9 +166,7 @@ export function modelSheets(
         ...(carries.length === 0 ? {} : { carries }),
         triangles: sheet.triangles,
         thickness: Math.max(...sheet.pieces.map(({ form }) => form.thickness)),
-        density: AutoMoviePhysicsSheetMechanics.density({
-          mass: sheet.mass, spread, points: sheet.points, triangles: sheet.triangles,
-        }),
+        density,
         stretch: fabric.warp ?? null,
         across: fabric.weft ?? null,
         shear: fabric.shear ?? null,
@@ -169,11 +177,17 @@ export function modelSheets(
     }),
   };
 
-  /** Lay a part out, or say why it stays rigid. */
+  /** Lay a part out, or say why it stays rigid. The answer is null when its fault is already reported. */
   function lay(
     { id: part, parts: own, give }: ILimpPart<"sheet">,
-  ): ILaidSheet | string {
-    const solids: readonly IAutoMoviePhysicalShape[] = own.flatMap(
+  ): ILaidSheet | string | null {
+    const read = (result: IAutoMovieStagingResult<number>): number | null =>
+      rigProperty(report, ["yields", own[0]!], result);
+    // A diameter request uses the largest original panel for its position
+    // allowance. A triangle crossing the join can also cross a tangent break.
+    const { accuracy } = give;
+    const strips = own.length > 1 ? uniformStrips(source, own) : null;
+    const solids: readonly IAutoMoviePhysicalShape[] = accuracy === undefined && strips ? [strips] : own.flatMap(
       (one) => source.solids[one] ?? [],
     );
     const bare: number = weigh(own);
@@ -181,56 +195,150 @@ export function modelSheets(
     if (solid === undefined) return "A limp part without a solid stays rigid.";
     if (bare <= 0) return "A limp part without a mass stays rigid.";
     // A wall that goes round has pieces through which its first thread runs. There the next axis is taken.
-    const threads: readonly ("x" | "y" | "z")[] = solids.length === 1
+    const threads: readonly ("x" | "y" | "z")[] = solids.length === 1 && !strips
       ? [give.along]
       : [
           give.along,
           ...(["x", "y", "z"] as const).filter((axis) => axis !== give.along),
         ];
-    const forms: readonly AutoMovieGeometrySheetMeshOperations.ISheetForm[] = solids.flatMap(
-      (one): readonly AutoMovieGeometrySheetMeshOperations.ISheetForm[] => {
-        const transform: IAutoMovieRigidTransform = toRoot(one.transform);
-        for (const thread of threads) {
-          const form = AutoMovieGeometrySheetMeshOperations.sheetForm(
-            { ...one, transform },
-            AutoMovieGeometryQuaternion.rotateVector(transform.rotation, {
-              x: Number(thread === "x"),
-              y: Number(thread === "y"),
-              z: Number(thread === "z"),
-            }),
-          );
-          if (form !== null) return [form];
-        }
-        return [];
-      },
-    );
-    const [form] = forms;
-    if (form === undefined || forms.length < solids.length)
-      return "A limp part without a plane in which its first thread runs stays rigid.";
+    const formOf = (one: IAutoMoviePhysicalShape): AutoMovieGeometrySheetMeshOperations.ISheetForm | null => {
+      const transform: IAutoMovieRigidTransform = toRoot(one.transform);
+      for (const thread of threads) {
+        const panel = AutoMovieGeometrySheetMeshOperations.sheetForm(
+          { ...one, transform },
+          AutoMovieGeometryQuaternion.rotateVector(transform.rotation, {
+            x: Number(thread === "x"),
+            y: Number(thread === "y"),
+            z: Number(thread === "z"),
+          }),
+        );
+        if (panel !== null) return panel;
+      }
+      return null;
+    };
+    const forms: AutoMovieGeometrySheetMeshOperations.ISheetForm[] = [];
+    for (const one of solids) {
+      const panel = formOf(one);
+      if (panel === null) return "A limp part without a plane in which its first thread runs stays rigid.";
+      forms.push(panel);
+    }
     // What the sheet carries also contributes to its bending load.
-    const cell: number = AutoMoviePhysicsSheetMechanics.cellLength({
+    const lying: readonly string[] = carriedBy({ parts: own, give });
+    const placed: readonly string[] = lying.filter((one) => weighsAtPlace(source, one));
+    const carried: number = weigh(placed);
+    const mass: number = bare + weigh(lying.filter((one) => !placed.includes(one)));
+    const sitesHeld: readonly IHeldPlace[] = isAlone(new Set([...own, ...lying])) ? [] :
+      give.held.flatMap(heldPlaces);
+    // A continuous hem spans the whole blank even when its seams split the mesh.
+    const places = forms.length === 1 || strips ? joinHem(sitesHeld) : sitesHeld;
+    const hold: ISheetHold | null = holdOn(
+      forms.length === 1 ? forms[0]! : strips ? formOf(strips) : null,
+      places, mass, accuracy === undefined ? placed : null,
+    );
+    const sizing = AutoMoviePhysicsSheetMechanics.cellLength({
       bend: give.fabric.bending,
-      mass: bare,
-      carried: weigh(carriedBy({ parts: own, give })),
+      mass,
+      carried,
       forms,
       gravity: AutoMovieGeometryGravity.STANDARD,
+      ...(accuracy === undefined ? {} : { accuracy }),
+      ...(hold === null ? {} : {
+        hold: {
+          width: hold.width,
+          breadth: hold.breadth,
+          ...(hold.start !== undefined && { start: hold.start }),
+          ...(hold.centre !== undefined && { centre: hold.centre }),
+          ...(hold.depth !== undefined && { depth: hold.depth }),
+        },
+      }),
     });
-    if (forms.some((one) => one.thickness > cell))
+    const cell = read(sizing);
+    if (cell === null) return null;
+    // A short cell can still be representable when the bending length overflows.
+    // Ask for the separate property only then, to keep its own diagnostic.
+    const bends = sizing.bendingLength ?? read(AutoMoviePhysicsClothProperties.bendingLength({
+      density: (mass + carried) / forms.reduce((sum, one) => sum + one.area, 0),
+      gravity: AutoMovieGeometryGravity.STANDARD,
+      bending: give.fabric.bending,
+    }));
+    if (bends === null) return null;
+    if (forms.some((one) => one.thickness > bends / 2))
       return "A limp part that is thicker than half the length at which it bends under its own weight stays rigid.";
-    const laid: Pick<ILaidSheet, "points" | "pieces"> | null =
-      AutoMovieGeometrySheetMeshOperations.laySheetSurface(forms, cell);
+    const laid = AutoMovieGeometrySheetMeshOperations.layHeldSheet(
+      forms, cell, places.map(({ corners }) => corners),
+      accuracy === undefined ? undefined : "diameter",
+    );
+    if (laid === "capacity") {
+      report.push(rigFinding({
+        kind: "undecided",
+        segments: ["yields", own[0]!, "accuracy"],
+        value: cell,
+        expected: "A reference mesh representable with the available indices and coordinates",
+        reason: `A triangle diameter of ${cell} m exceeds the mesh resolution. The part stays rigid.`,
+        fix: "Supply tighter verified motion bounds or reduce the nodal error.",
+      }));
+      return null;
+    }
     if (laid === null)
       return "A limp part whose solids do not stand edge on edge as one sheet stays rigid.";
+    if (accuracy !== undefined && (laid.diameter === undefined || laid.diameter > cell))
+      report.push(rigFinding({
+        kind: "undecided",
+        segments: ["yields", own[0]!, "accuracy"],
+        value: laid.diameter ?? null,
+        expected: `A reference triangle diameter of at most ${cell} m`,
+        reason: "The laid triangles do not establish the declared position bound over the motion.",
+        fix: "Check the seams, holds and motion bounds for the final scaled sheet.",
+      }));
+    const { points, pieces, held } = laid;
+    const triangles: Uint32Array = Uint32Array.from(
+      pieces.flatMap((piece) => [...piece.triangles]),
+    );
+    const { carries, spread } = carriedParts(source, lying, (place) =>
+      AutoMovieGeometrySheetMeshOperations.carryingPoints(
+        points,
+        triangles,
+        pointToRoot(place),
+      ));
+    const density: number | null = read(
+      AutoMoviePhysicsSheetMechanics.density({ mass: bare, spread, points, triangles }),
+    );
+    if (density === null) return null;
+    if (accuracy === undefined && (hold === null || bends < hold.derivedFrom))
+      report.push(rigFinding({
+        kind: "undecided",
+        severity: "warning",
+        segments: ["yields", own[0]!],
+        value: hold?.width ?? null,
+        expected: "A rectangle that leaves one whole level side at most 30 degrees upward, or is no deeper than its bending length",
+        reason: hold === null
+          ? "How hard the sheet pulls at what holds it is not known, so nothing bounds how far its bends there can miss."
+          : hold.derivedFrom < Infinity
+          ? `The sheet leaves its hold more than 30 degrees upward and is ${hold.derivedFrom} m deep, more than the ${bends} m at which it bends under its own weight. So nothing bounds how far its bends miss.`
+          : "The sheet is no rectangle that one whole level side holds, so nothing bounds how far its bends at the hold miss.",
+        fix: "Nothing, where its exact form does not matter. Let a rectangle hang down from one whole level side where it does.",
+      }));
+    if (accuracy === undefined && carried > 0)
+      report.push(rigFinding({
+        kind: "undecided",
+        severity: "warning",
+        segments: ["yields", own[0]!],
+        value: carried,
+        expected: "No kilograms that weigh at one place of the sheet",
+        reason: `The weight of these parts gathers at one place each: ${placed.join(", ")}. How far the bends of the sheet around it miss is only an estimate.`,
+        fix: "Nothing, where the exact form of the sheet does not matter. Take the part off the sheet, or leave its solid out so that its weight is spread, where it does.",
+      }));
     return {
       part,
       parts: own,
       id: looseId(part, taken),
       give,
-      ...laid,
-      triangles: Uint32Array.from(
-        laid.pieces.flatMap(({ triangles }) => [...triangles]),
-      ),
-      mass: bare,
+      points,
+      pieces,
+      triangles,
+      holds: places.map(({ link }, index) => ({ link, points: held[index]! })),
+      density,
+      carries,
       material: solid.material,
     };
   }
@@ -242,28 +350,13 @@ export function modelSheets(
 
   /** The points of a sheet that its sites hold, by the link of the site. The first one keeps a point. */
   function fixedBy(
-    sheet: ILaidSheet,
+    { holds }: ILaidSheet,
   ): readonly IAutoMovieRigLooseMatter.IFixed[] {
     const seen: Set<number> = new Set();
     const fixed: Map<string, number[]> = new Map();
-    for (const id of sheet.give.held) {
-      const site: IAutoMovieRigSite | undefined = sites.find(
-        (one) => one.id === siteId(tree, id),
-      );
-      // A joint whose contact is a bare point has no site. Its link is the same frame.
-      const link: string = site?.on.type === "link" ? site.on.id : id;
-      if (!tree.frames.has(link)) continue;
-      const toSheet = AutoMovieGeometryRigidTransform.preparePoint(
-        placeOf(link, site?.on.type === "link" ? site.on.frame : STILL),
-      );
+    for (const { link, points } of holds) {
       const own: number[] = fixed.get(link) ?? [];
-      for (
-        const point of
-        AutoMovieGeometrySheetMeshOperations.heldPoints(
-          sheet,
-          cornersOf(site).map(toSheet),
-        )
-      ) {
+      for (const point of points) {
         if (seen.has(point)) continue;
         seen.add(point);
         own.push(point);
@@ -274,6 +367,55 @@ export function modelSheets(
       link,
       points: Uint32Array.from(own),
     }));
+  }
+
+  /** Where a site holds a sheet, or nothing for one on no link. */
+  function heldPlaces(id: string): readonly IHeldPlace[] {
+    const own: string = siteId(tree, id);
+    const site: IAutoMovieRigSite | undefined = sites.find((one) => one.id === own);
+    // A joint whose contact is a bare point has no site. Its link is the same frame.
+    const link: string = site?.on.type === "link" ? site.on.id : id;
+    if (!tree.frames.has(link)) return [];
+    const toSheet = AutoMovieGeometryRigidTransform.preparePoint(
+      placeOf(link, site?.on.type === "link" ? site.on.frame : STILL),
+    );
+    return [{ site: own, link, corners: cornersOf(site).map(toSheet), patch: site?.surface.type === "patch" }];
+  }
+
+  /**
+   * Measure the one hold that bears a whole sheet at rest. The answer is null where its tension is not known: between
+   * several holds, over several panels and at a hold that `sheetHold` cannot measure.
+   */
+  function holdOn(
+    form: AutoMovieGeometrySheetMeshOperations.ISheetForm | null,
+    places: readonly IHeldPlace[],
+    spread: number,
+    placed: readonly string[] | null,
+  ): ISheetHold | null {
+    if (form === null) return null;
+    // A site that is named twice is one hold.
+    const [place] = places;
+    if (places.some(({ site }) => site !== place!.site)) return null;
+    return sheetHold(
+      form,
+      place?.corners ?? [],
+      place?.patch ?? false,
+      AutoMovieGeometryQuaternion.rotateVector(toRoot(STILL).rotation, { x: 0, y: 1, z: 0 }),
+      placed === null ? null : {
+        spread,
+        placed: placed.map((part) => {
+          const point = partPlace(source, part);
+          return { mass: source.masses[part] ?? 0, place: point === null ? null : pointToRoot(point) };
+        }),
+      },
+    );
+  }
+
+  /** Whether the model has nothing rigid beside some parts and those of its stated rig. */
+  function isAlone(parts: ReadonlySet<string>): boolean {
+    return tree.joints.length === 0 && [...riding.values()].flat().every((part) =>
+      parts.has(part) || stated.has(part) ||
+      ((source.masses[part] ?? 0) <= 0 && (source.solids[part] ?? []).length === 0));
   }
 
   /** A frame of a link in the root. */
@@ -296,6 +438,51 @@ interface ILying {
 
   /** The sites that hold it. */
   readonly held: ReadonlySet<string>;
+}
+
+/** A place at which a site holds a sheet. */
+interface IHeldPlace {
+  /** Id of the site. */
+  readonly site: string;
+
+  /** The link to which the points stay fast. */
+  readonly link: string;
+
+  /** The corners of the surface of the site in the frame of the root. */
+  readonly corners: readonly IAutoMovieVector3[];
+
+  /** Whether the corners go around a patch. */
+  readonly patch: boolean;
+}
+
+/** A straight hem split among sites of the same rigid link still holds one continuous line. */
+function joinHem(places: readonly IHeldPlace[]): readonly IHeldPlace[] {
+  const first = places[0];
+  if (!first || places.length < 2 || places.some(({ link, patch, corners }) =>
+    link !== first.link || patch || corners.length !== 2)) return places;
+  const origin = first.corners[0]!;
+  const axes = ["x", "y", "z"] as const;
+  const axis = axes.find((name) => origin[name] !== first.corners[1]![name]);
+  if (!axis) return places;
+  // Exact agreement in the two other coordinates avoids bridging a gap or
+  // flattening a bend. A rotated or curved line keeps its original sites.
+  const segments: { from: IAutoMovieVector3; to: IAutoMovieVector3 }[] = [];
+  for (const { corners } of places) {
+    if (corners.some((point) => axes.some((name) => name !== axis && point[name] !== origin[name])))
+      return places;
+    const a = corners[0]!;
+    const b = corners[1]!;
+    if (a[axis] === b[axis]) return places;
+    segments.push(a[axis] < b[axis] ? { from: a, to: b } : { from: b, to: a });
+  }
+  segments.sort((a, b) => a.from[axis] - b.from[axis]);
+  let end = segments[0]!.to;
+  for (let i = 1; i < segments.length; ++i) {
+    const { from, to } = segments[i]!;
+    if (from[axis] !== end[axis]) return places;
+    end = to;
+  }
+  return [{ ...first, corners: [segments[0]!.from, end] }];
 }
 
 /** The other parts that lie on a sheet. */

@@ -6,17 +6,17 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeFryingPan as FryingPan } from "./AutoMovieArchetypeFryingPan";
+import { AutoMovieArchetypeFryingPan } from "./AutoMovieArchetypeFryingPan";
 
 const HELPER = { length: 0.04, width: 0.08, thickness: 0.01 } as const;
 
 test("stands a skillet on its base with its mass", () => {
-  assertObjectPart(FryingPan.part(), { kg: 1.1 });
-  assertObjectPart(FryingPan.part({ helperHandle: HELPER, kg: 1.2 }), { kg: 1.2 });
+  assertObjectPart(AutoMovieArchetypeFryingPan.part(), { kg: 1.1 });
+  assertObjectPart(AutoMovieArchetypeFryingPan.part({ helperHandle: HELPER, kg: 1.2 }), { kg: 1.2 });
 });
 
 test("raises the long handle of a skillet away from the wall", () =>
-  readObjects({ pan: FryingPan.part() }, ({ site }) => {
+  readObjects({ pan: AutoMovieArchetypeFryingPan.part() }, ({ site }) => {
     // It leaves the middle of the wall 30 mm up and climbs 35 mm to 19 cm beyond the inner rim.
     const from: number = 0.113 + 0.6 * 0.027 - 0.0015;
     const reach: number = 0.137 + 0.19 - from;
@@ -30,7 +30,7 @@ test("raises the long handle of a skillet away from the wall", () =>
 
 test("gives a heavy skillet a loop opposite its long handle", () =>
   readObjects(
-    { plain: FryingPan.part({ matter: "iron" }), held: FryingPan.part({ matter: "iron", helperHandle: HELPER }) },
+    { plain: AutoMovieArchetypeFryingPan.part({ matter: "iron" }), held: AutoMovieArchetypeFryingPan.part({ matter: "iron", helperHandle: HELPER }) },
     ({ site, extent, weigh }) => {
       // Four fifths up, the wall stands 134.6 mm from the axis.
       const { at, along } = site("held", "helperGrip");
@@ -46,7 +46,7 @@ test("gives a heavy skillet a loop opposite its long handle", () =>
   ));
 
 test.each([0.02, 0.05])("the wood follows a %d m handle rise", (handleRise) =>
-  readObjects({ pan: FryingPan.part({ handleRise }) }, ({ site }) => {
+  readObjects({ pan: AutoMovieArchetypeFryingPan.part({ handleRise }) }, ({ site }) => {
     const reach = 0.1993;
     const length = Math.hypot(reach, handleRise);
     const grip = site("pan", "grip");
@@ -58,7 +58,7 @@ test.each([0.02, 0.05])("the wood follows a %d m handle rise", (handleRise) =>
 test.each([[0.3, 0.2, 0.03], [0.32, 0.2, 0.03], [0.32, 0.22, 0.03], [0.32, 0.22, 0.04]] as const)(
   "a %d m pan carries a level handle %d m long and %d m wide",
   (diameter, handleLength, handleWidth) => {
-    const pan = FryingPan.part({ diameter, handleLength, handleWidth, handleRise: 0, wallThickness: 0.004 });
+    const pan = AutoMovieArchetypeFryingPan.part({ diameter, handleLength, handleWidth, handleRise: 0, wallThickness: 0.004 });
     readPartPieces(pan, (extent) => {
       const handle = extent("handle");
       assertNear(handle.x.size, handleWidth, "wood across");

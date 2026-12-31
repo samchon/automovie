@@ -99,7 +99,7 @@ export function standsOn({ body, stood, supportFrame }: standsOn.IStanding) {
 }
 export namespace standsOn {
   /** Parts that bear a body, such as `leftSole`, with their shares, whose sum is 1. */
-  export type IBears = Readonly<Record<string, sized.IShare>>;
+  export type IBears = Readonly<Record<string, sized.INumber>>;
 
   /** Who stands, and when. */
   export interface IStanding {

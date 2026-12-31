@@ -4,13 +4,13 @@ import {
   type IMotionKeyFraction,
   MOTION_KEY_ONE,
   MOTION_KEY_ZERO,
-  addMotionKeyFractions as add,
-  compareMotionKeyFractions as compare,
-  divideMotionKeyFractions as divide,
-  multiplyMotionKeyFractions as multiply,
-  scaleMotionKeyFraction as scale,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as exact,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  divideMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  scaleMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import type { IRegionPoint } from "../planar-region/IRegionPoint";
 import { compareRegionPlaces } from "../planar-region/compareRegionPlaces";
@@ -30,7 +30,7 @@ export function waterRouteCuts(
 ): (a: IAutoMovieVector3, b: IAutoMovieVector3, includeBed?: boolean) => [Point, Point][] {
   const ring = region ? region.planOuter : body.outline;
   const corners = (outline: readonly IAutoMovieVector2[]): IRegionPoint[] =>
-    outline.map(({ x, y }) => regionPoint(exact(x), exact(y)));
+    outline.map(({ x, y }) => regionPoint(toMotionKeyFraction(x), toMotionKeyFraction(y)));
   let preparedOuter: IRegionPoint[] | undefined;
   let preparedHoles: IRegionPoint[][] | undefined;
   let preparedBed: IMotionKeyFraction | undefined;
@@ -42,24 +42,24 @@ export function waterRouteCuts(
     function retain(start: IMotionKeyFraction, end: IMotionKeyFraction): boolean {
       if (start.numerator >= 0n && end.numerator >= 0n) return true;
       if (start.numerator < 0n && end.numerator < 0n) return false;
-      const t = divide(start, subtract(start, end));
+      const t = divideMotionKeyFractions(start, subtractMotionKeyFractions(start, end));
       if (start.numerator < 0n) {
-        if (compare(t, lo) > 0) lo = t;
-      } else if (compare(t, hi) < 0) hi = t;
-      return compare(lo, hi) <= 0;
+        if (compareMotionKeyFractions(t, lo) > 0) lo = t;
+      } else if (compareMotionKeyFractions(t, hi) < 0) hi = t;
+      return compareMotionKeyFractions(lo, hi) <= 0;
     }
     function slab(start: number, end: number, min: number, max: number): boolean {
       if (Math.max(start, end) < min || Math.min(start, end) > max) return false;
       if (start >= min && end >= min && start <= max && end <= max) return true;
-      const p = exact(start);
-      const q = exact(end);
-      return retain(subtract(p, exact(min)), subtract(q, exact(min))) &&
-        retain(subtract(exact(max), p), subtract(exact(max), q));
+      const p = toMotionKeyFraction(start);
+      const q = toMotionKeyFraction(end);
+      return retain(subtractMotionKeyFractions(p, toMotionKeyFraction(min)), subtractMotionKeyFractions(q, toMotionKeyFraction(min))) &&
+        retain(subtractMotionKeyFractions(toMotionKeyFraction(max), p), subtractMotionKeyFractions(toMotionKeyFraction(max), q));
     }
     function interpolate(x: number, y: number, t: IMotionKeyFraction): IMotionKeyFraction {
-      if (x === y || t.numerator === 0n) return exact(x);
-      if (t.numerator === t.denominator) return exact(y);
-      return add(exact(x), multiply(t, subtract(exact(y), exact(x))));
+      if (x === y || t.numerator === 0n) return toMotionKeyFraction(x);
+      if (t.numerator === t.denominator) return toMotionKeyFraction(y);
+      return addMotionKeyFractions(toMotionKeyFraction(x), multiplyMotionKeyFractions(t, subtractMotionKeyFractions(toMotionKeyFraction(y), toMotionKeyFraction(x))));
     }
     function world(t: IMotionKeyFraction): Point {
       return { x: interpolate(a.x, b.x, t), y: interpolate(a.y, b.y, t), z: interpolate(a.z, b.z, t) };
@@ -68,8 +68,9 @@ export function waterRouteCuts(
       // Strict separation from the nearest rounded bed also separates
       // binary64 endpoints from the exact bed. Equality still needs clipping.
       if (Math.max(a.y, b.y) < body.restLevel - body.bedDepth) return [];
-      const bed = preparedBed ??= subtract(exact(body.restLevel), exact(body.bedDepth));
-      if (!retain(subtract(exact(a.y), bed), subtract(exact(b.y), bed))) return [];
+      preparedBed ??= subtractMotionKeyFractions(toMotionKeyFraction(body.restLevel), toMotionKeyFraction(body.bedDepth));
+      const bed = preparedBed;
+      if (!retain(subtractMotionKeyFractions(toMotionKeyFraction(a.y), bed), subtractMotionKeyFractions(toMotionKeyFraction(b.y), bed))) return [];
     }
     if (body.unbounded) return [[world(lo), world(hi)]];
     const { min, max } = region?.bounds ?? body.bounds;
@@ -85,7 +86,7 @@ export function waterRouteCuts(
         const signed = (p: IAutoMovieVector3): IMotionKeyFraction => {
           let value = MOTION_KEY_ZERO;
           for (const axis of ["x", "y", "z"] as const)
-            value = add(value, multiply(subtract(exact(p[axis]), exact(origin[axis])), exact(face.normal[axis])));
+            value = addMotionKeyFractions(value, multiplyMotionKeyFractions(subtractMotionKeyFractions(toMotionKeyFraction(p[axis]), toMotionKeyFraction(origin[axis])), toMotionKeyFraction(face.normal[axis])));
           return value;
         };
         if (!retain(signed(a), signed(b))) return [];
@@ -101,10 +102,12 @@ export function waterRouteCuts(
     const from = point(MOTION_KEY_ZERO);
     const to = point(MOTION_KEY_ONE);
     const axis = p.x === q.x ? "y" : "x";
-    const extent = subtract(to[axis], from[axis]);
+    const extent = subtractMotionKeyFractions(to[axis], from[axis]);
     const cuts = [lo, hi];
-    const outer = preparedOuter ??= corners(ring);
-    const holes = preparedHoles ??= ((region ? region.planHoles : body.holes) ?? []).map(corners);
+    preparedOuter ??= corners(ring);
+    const outer = preparedOuter;
+    preparedHoles ??= ((region ? region.planHoles : body.holes) ?? []).map(corners);
+    const holes = preparedHoles;
     if (extent.numerator === 0n) return contains(lo) ? [[world(lo), world(hi)]] : [];
     for (const outline of [outer, ...holes]) {
       let previous = outline.at(-1)!;
@@ -122,8 +125,8 @@ export function waterRouteCuts(
         ]);
         for (const part of parts) {
           if (part.region !== 0 || part.to === to) continue;
-          const t = divide(subtract(part.to[axis], from[axis]), extent);
-          if (compare(t, lo) > 0 && compare(t, hi) < 0) cuts.push(t);
+          const t = divideMotionKeyFractions(subtractMotionKeyFractions(part.to[axis], from[axis]), extent);
+          if (compareMotionKeyFractions(t, lo) > 0 && compareMotionKeyFractions(t, hi) < 0) cuts.push(t);
         }
         previous = next;
       }
@@ -132,17 +135,17 @@ export function waterRouteCuts(
       const probe = point(t);
       return side(probe, outer) >= 0 && !holes.some((hole) => side(probe, hole) > 0);
     }
-    cuts.sort(compare);
+    cuts.sort(compareMotionKeyFractions);
     const spans: [IMotionKeyFraction, IMotionKeyFraction][] = [];
     // A closed ring owns its tangent points even if neither adjacent span
     // belongs to the water. Merge touching wet spans before evaluating waves.
     for (let i = 0; i < cuts.length; ++i) {
       const start = cuts[i]!;
       const end = cuts[i + 1] ?? start;
-      if (i + 1 < cuts.length && compare(start, end) === 0) continue;
-      const wet = start !== end && contains(scale(add(start, end), 1n, 2n));
+      if (i + 1 < cuts.length && compareMotionKeyFractions(start, end) === 0) continue;
+      const wet = start !== end && contains(scaleMotionKeyFraction(addMotionKeyFractions(start, end), 1n, 2n));
       const previous = spans.at(-1);
-      if (previous && compare(previous[1], start) === 0) {
+      if (previous && compareMotionKeyFractions(previous[1], start) === 0) {
         if (wet) previous[1] = end;
       } else if (wet || contains(start)) spans.push([start, wet ? end : start]);
     }

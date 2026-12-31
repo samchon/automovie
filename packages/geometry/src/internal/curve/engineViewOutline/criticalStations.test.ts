@@ -54,6 +54,18 @@ describe("criticalStations", () => {
     assert.deepEqual(criticalStations(parabola(undefined)), [0.5]);
   });
 
+  test("keeps the roots of a span whose slope coefficients overflow", () => {
+    // f'' = -c throughout a span of 4 between equal values, so the slope
+    // vanishes at 2, while the product of the span and the curvature overflows.
+    const c: number = 2 ** 1023;
+    assert.equal(4 * c, Infinity);
+    assert.deepEqual(criticalStations({
+      ...parabola(undefined),
+      domain: [0, 4],
+      spline: { xs: [0, 4], ys: [0, 0], curvatures: [-c, -c] },
+    }), [2]);
+  });
+
   test("inverts the source parameter to a station", () => {
     // x = sqrt(s) about the bottom pole 0, so x = 1/2 is s = 1/4.
     assert.deepEqual(

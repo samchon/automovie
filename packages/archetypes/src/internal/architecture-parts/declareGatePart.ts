@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
-import { AutoMovieArchetypeContact as Contact } from "../../primitives/AutoMovieArchetypeContact";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { AutoMovieArchetypeContact } from "../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { STOCK_ROUGHNESS } from "../authored-measures/STOCK_ROUGHNESS";
 import { GATE_BANDS } from "../building-openings/GATE_BANDS";
 import { GATE_REFERENCE } from "../building-openings/GATE_REFERENCE";
@@ -22,7 +22,7 @@ import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { placedPort } from "../part-templates/placedPort";
 import { releaseChannel } from "../rig-ties/releaseChannel";
-import { AutoMovieArchetypeDrive as Drive } from "../../templates/AutoMovieArchetypeDrive";
+import { AutoMovieArchetypeDrive } from "../../templates/AutoMovieArchetypeDrive";
 import { dressOf } from "../sport-parts/dressOf";
 import { tieTripodArms } from "../turnstile/tieTripodArms";
 import type { IDeclareGatePartParams } from "./IDeclareGatePartParams";
@@ -164,19 +164,19 @@ export function declareGatePart(
     },
     (q) => {
       const { passage, width, height, length, barrier, mass } = q;
-      const halfP = M.times(0.5, passage);
-      const halfW = M.times(0.5, width);
-      const halfH = M.times(0.5, height);
-      const cabCenter = M.plus(halfP, halfW);
+      const halfP = MEASURE.times(0.5, passage);
+      const halfW = MEASURE.times(0.5, width);
+      const halfH = MEASURE.times(0.5, height);
+      const cabCenter = MEASURE.plus(halfP, halfW);
       const cabinetDrawing = dressOf(FIXTURE_DETAILS.gate, "cabinet-right");
 
       if (armed) {
-        const face = M.times(-1, halfP);
-        const headX = M.plus(face, q.hubReach);
-        const armLen = M.less(q.reach, q.hubReach);
-        const armRadius = M.times(0.5, q.arm);
+        const face = MEASURE.times(-1, halfP);
+        const headX = MEASURE.plus(face, q.hubReach);
+        const armLen = MEASURE.less(q.reach, q.hubReach);
+        const armRadius = MEASURE.times(0.5, q.arm);
         // Hub shaft extends back along the 45° axis past the cabinet face so its rim leaves no gap.
-        const hubLength = M.plus(q.shaft, hub.radius);
+        const hubLength = MEASURE.plus(q.shaft, hub.radius);
         const hubFrame: IAutoMovieModelDeclaration.IBind<
           IAutoMoviePartFrameFacing,
           string
@@ -191,15 +191,15 @@ export function declareGatePart(
           string
         > = {
           type: "facing",
-          xyz: [0, M.times(0.25, armLen), 0],
+          xyz: [0, MEASURE.times(0.25, armLen), 0],
           out: [1, 0, 0],
           along: [0, 1, 0],
         };
-        const singleArm: IAutoMoviePartAssembly = A.assemble({
+        const singleArm: IAutoMoviePartAssembly = AutoMovieArchetypePart.assemble({
           base: "root",
           uses: {
-            root: A.use(
-              A.frame({
+            root: AutoMovieArchetypePart.use(
+              AutoMovieArchetypePart.frame({
                 base: { frame: IDENTITY_FRAME, accepts: "base" },
                 mount: {
                   frame: {
@@ -211,8 +211,8 @@ export function declareGatePart(
                 },
               }),
             ),
-            bar: A.use(
-              A.leaf({
+            bar: AutoMovieArchetypePart.use(
+              AutoMovieArchetypePart.leaf({
                 element: {
                   shape: { type: "cylinder", radius: armRadius, height: armLen },
                   material: "steel",
@@ -222,15 +222,15 @@ export function declareGatePart(
                 },
                 ports: {
                   origin: {
-                    frame: { xyz: [0, M.times(-0.5, armLen), 0], xyzw: [0, 0, 0, 1] },
+                    frame: { xyz: [0, MEASURE.times(-0.5, armLen), 0], xyzw: [0, 0, 0, 1] },
                     accepts: "base",
                   },
                   armBar: { frame: armBarFrame, accepts: "support" },
                 },
                 sites: {
-                  armBar: Contact.of({
+                  armBar: AutoMovieArchetypeContact.of({
                     frame: armBarFrame,
-                    shape: { type: "grip", length: M.times(0.5, armLen), radius: armRadius },
+                    shape: { type: "grip", length: MEASURE.times(0.5, armLen), radius: armRadius },
                   }),
                 },
                 drawing: dressOf(FIXTURE_DETAILS.gate, "arm"),
@@ -238,31 +238,31 @@ export function declareGatePart(
             ),
           },
           joins: {
-            bar: A.fixed(A.ref("root", "mount"), A.ref("bar", "origin")),
+            bar: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("root", "mount"), AutoMovieArchetypePart.ref("bar", "origin")),
           },
           ports: {
-            base: A.ref("root", "base"),
-            armBar: A.ref("bar", "armBar"),
+            base: AutoMovieArchetypePart.ref("root", "base"),
+            armBar: AutoMovieArchetypePart.ref("bar", "armBar"),
           },
           sites: {
-            armBar: A.ref("bar", "armBar"),
+            armBar: AutoMovieArchetypePart.ref("bar", "armBar"),
           },
         });
-        const rotor: IAutoMoviePartAssembly = A.assemble({
+        const rotor: IAutoMoviePartAssembly = AutoMovieArchetypePart.assemble({
           base: "pivot",
           uses: {
-            pivot: A.use(
-              A.frame({
+            pivot: AutoMovieArchetypePart.use(
+              AutoMovieArchetypePart.frame({
                 base: { frame: IDENTITY_FRAME, accepts: "base" },
                 shaft: {
-                  frame: { xyz: [0, M.times(-0.5, hubLength), 0], xyzw: [0, 0, 0, 1] },
+                  frame: { xyz: [0, MEASURE.times(-0.5, hubLength), 0], xyzw: [0, 0, 0, 1] },
                   accepts: "support",
                 },
                 head: { frame: IDENTITY_FRAME, accepts: "support" },
               }),
             ),
-            hub: A.use(
-              A.leaf({
+            hub: AutoMovieArchetypePart.use(
+              AutoMovieArchetypePart.leaf({
                 element: {
                   shape: { type: "cylinder", radius: hub.radius, height: hubLength },
                   material: "steel",
@@ -274,8 +274,8 @@ export function declareGatePart(
                 drawing: dressOf(FIXTURE_DETAILS.gate, "hub"),
               }),
             ),
-            "hub-head": A.use(
-              A.leaf({
+            "hub-head": AutoMovieArchetypePart.use(
+              AutoMovieArchetypePart.leaf({
                 element: {
                   shape: { type: "sphere", radius: hub.radius },
                   material: "steel",
@@ -286,7 +286,7 @@ export function declareGatePart(
                 ports: { origin: { frame: IDENTITY_FRAME, accepts: "base" } },
               }),
             ),
-            arms: A.use(singleArm, {
+            arms: AutoMovieArchetypePart.use(singleArm, {
               course: {
                 shape: { type: "circle" },
                 count: 3,
@@ -295,33 +295,33 @@ export function declareGatePart(
             }),
           },
           joins: {
-            hub: A.fixed(A.ref("pivot", "shaft"), A.ref("hub", "origin")),
-            "hub-head": A.fixed(A.ref("pivot", "head"), A.ref("hub-head", "origin")),
+            hub: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("pivot", "shaft"), AutoMovieArchetypePart.ref("hub", "origin")),
+            "hub-head": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("pivot", "head"), AutoMovieArchetypePart.ref("hub-head", "origin")),
           },
           ports: {
-            base: A.ref("pivot", "base"),
-            armBar: A.ref("arms", "armBar", "arm"),
+            base: AutoMovieArchetypePart.ref("pivot", "base"),
+            armBar: AutoMovieArchetypePart.ref("arms", "armBar", "arm"),
           },
           sites: {
-            armBar: A.ref("arms", "armBar", "arm"),
+            armBar: AutoMovieArchetypePart.ref("arms", "armBar", "arm"),
           },
         });
         const passageSite = apertureSite([passage, height, length], [0, 0, 0]);
-        const topSite = padSite([width, length], [M.times(-1, cabCenter), height, 0]);
+        const topSite = padSite([width, length], [MEASURE.times(-1, cabCenter), height, 0]);
         const passagePort = placedPort({ at: passageSite.at, turn: passageSite.turn });
         const topPort = placedPort({ at: topSite.at, turn: topSite.turn });
         const { at: _pa, turn: _pt, ...passageSurface } = passageSite;
         const { at: _ta, turn: _tt, ...topSurface } = topSite;
-        return A.assemble({
+        return AutoMovieArchetypePart.assemble({
           base: "cabinets",
           uses: {
-            cabinets: A.use(
-              A.frame(
+            cabinets: AutoMovieArchetypePart.use(
+              AutoMovieArchetypePart.frame(
                 {
                   base: placedPort({ accepts: "both" }),
                   mount: placedPort({ at: [0, 0, 0], accepts: "base" }),
                   "solid/cabinet-right": placedPort({
-                    at: [M.times(-1, cabCenter), halfH, 0],
+                    at: [MEASURE.times(-1, cabCenter), halfH, 0],
                   }),
                   "joint/barrierArm": { frame: hubFrame, accepts: "support" },
                   passage: passagePort,
@@ -333,8 +333,8 @@ export function declareGatePart(
                 },
               ),
             ),
-            "cabinets/cabinet-right": A.use(
-              A.leaf({
+            "cabinets/cabinet-right": AutoMovieArchetypePart.use(
+              AutoMovieArchetypePart.leaf({
                 element: {
                   shape: { type: "box", width, height, depth: length },
                   material: "steel",
@@ -346,31 +346,31 @@ export function declareGatePart(
                 ...(cabinetDrawing !== undefined ? { drawing: cabinetDrawing } : {}),
               }),
             ),
-            rotor: A.use(rotor),
+            rotor: AutoMovieArchetypePart.use(rotor),
           },
           joins: {
-            "cabinets/cabinet-right": A.fixed(
-              A.ref("cabinets", "solid/cabinet-right"),
-              A.ref("cabinets/cabinet-right", "origin"),
+            "cabinets/cabinet-right": AutoMovieArchetypePart.fixed(
+              AutoMovieArchetypePart.ref("cabinets", "solid/cabinet-right"),
+              AutoMovieArchetypePart.ref("cabinets/cabinet-right", "origin"),
             ),
             barrierArm: {
               type: "hinge",
-              from: A.ref("cabinets", "joint/barrierArm"),
-              to: A.ref("rotor", "base"),
+              from: AutoMovieArchetypePart.ref("cabinets", "joint/barrierArm"),
+              to: AutoMovieArchetypePart.ref("rotor", "base"),
               range: [0, hub.turn],
             },
           },
           ports: {
-            base: A.ref("cabinets", "base"),
-            mount: A.ref("cabinets", "mount"),
-            passage: A.ref("cabinets", "passage"),
-            top: A.ref("cabinets", "top"),
-            armBar: A.ref("rotor", "armBar"),
+            base: AutoMovieArchetypePart.ref("cabinets", "base"),
+            mount: AutoMovieArchetypePart.ref("cabinets", "mount"),
+            passage: AutoMovieArchetypePart.ref("cabinets", "passage"),
+            top: AutoMovieArchetypePart.ref("cabinets", "top"),
+            armBar: AutoMovieArchetypePart.ref("rotor", "armBar"),
           },
           sites: {
-            passage: A.ref("cabinets", "passage"),
-            top: A.ref("cabinets", "top"),
-            armBar: A.ref("rotor", "armBar"),
+            passage: AutoMovieArchetypePart.ref("cabinets", "passage"),
+            top: AutoMovieArchetypePart.ref("cabinets", "top"),
+            armBar: AutoMovieArchetypePart.ref("rotor", "armBar"),
           },
           controls: {
             barrierArm: { joint: "barrierArm" },
@@ -384,7 +384,7 @@ export function declareGatePart(
       const cabinetSolids: Record<string, IStandingBodies.Solid> = {
         "cabinet-right": {
           shape: { type: "box", width, height, depth: length },
-          at: [M.times(-1, cabCenter), halfH, 0],
+          at: [MEASURE.times(-1, cabCenter), halfH, 0],
           material: "steel",
           color: colors.cabinet,
           share: 4,
@@ -408,16 +408,16 @@ export function declareGatePart(
           },
           sites: {
             passage: apertureSite([passage, height, length], [0, 0, 0]),
-            top: padSite([width, length], [M.times(-1, cabCenter), height, 0]),
+            top: padSite([width, length], [MEASURE.times(-1, cabCenter), height, 0]),
           },
         },
       };
 
       // Speed gate with two counter-swinging wings on side posts.
-      const axis = M.less(halfP, M.times(0.5, wing.post));
-      const leafW = M.less(axis, M.times(0.5, wing.gap));
-      const tall = M.less(barrier, wing.foot);
-      const wingY = M.plus(wing.foot, M.times(0.5, tall));
+      const axis = MEASURE.less(halfP, MEASURE.times(0.5, wing.post));
+      const leafW = MEASURE.less(axis, MEASURE.times(0.5, wing.gap));
+      const tall = MEASURE.less(barrier, wing.foot);
+      const wingY = MEASURE.plus(wing.foot, MEASURE.times(0.5, tall));
       const postDrawing = dressOf(FIXTURE_DETAILS.gate, "post-left");
       const wingDrawing = dressOf(FIXTURE_DETAILS.gate, "wing-left");
 
@@ -428,12 +428,12 @@ export function declareGatePart(
 
       const joints: Record<string, IStandingBodies.IJoint> = {};
       for (const { name, joint, sign } of wingDefs) {
-        const postX = M.times(sign, axis);
-        const wingCenterX = M.times(sign, M.less(axis, M.times(0.5, leafW)));
+        const postX = MEASURE.times(sign, axis);
+        const wingCenterX = MEASURE.times(sign, MEASURE.less(axis, MEASURE.times(0.5, leafW)));
         bodies[joint] = {
           solids: {
             [`post-${name}`]: {
-              shape: { type: "cylinder", radius: M.times(0.5, wing.post), height: tall },
+              shape: { type: "cylinder", radius: MEASURE.times(0.5, wing.post), height: tall },
               at: [postX, wingY, 0],
               material: "steel",
               color: colors.metal,
@@ -461,7 +461,7 @@ export function declareGatePart(
           child: joint,
           at: [postX, wingY, 0],
           turn: facing(sign > 0 ? "+y" : "-y", sign > 0 ? "-x" : "+x"),
-          range: [M.times(-1, wing.swing), wing.swing],
+          range: [MEASURE.times(-1, wing.swing), wing.swing],
         };
       }
 
@@ -478,7 +478,10 @@ export function declareGatePart(
         rig: {
           channels: [releaseChannel("release")],
           couplings: wingDefs.map(({ joint }) =>
-            Drive.catchAtHome({ id: `${joint}Catch`, leader: "release", follower: joint }),
+            AutoMovieArchetypeDrive.hold({
+              id: `${joint}Catch`, held: joint,
+              while: [{ by: "release", from: 0, to: 0 }],
+            }),
           ),
         },
       }, { leaves: wingDefs.map(({ joint }) => joint) });

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeHelicopter as Helicopter } from "../../../models/vehicles/air/AutoMovieArchetypeHelicopter";
+import { AutoMovieArchetypeHelicopter } from "../../../models/vehicles/air/AutoMovieArchetypeHelicopter";
 import { HELICOPTER_SIDES } from "../../helicopter-geometry/HELICOPTER_SIDES";
 import { mainBladeMirror } from "../../helicopter-geometry/mainBladeMirror";
 import type { IPartContact } from "../mechanism/IPartContact";
@@ -41,15 +41,15 @@ import { rotorBlades } from "./rotorBlades";
  * The shares of its mass are estimates, since only the whole is published.
  */
 export function declareHelicopterPart(
-  params: Helicopter.IPartParams = {},
+  params: AutoMovieArchetypeHelicopter.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { mass, form, build: stated, drawings, ...sizes } = params;
-  const { length, width, height, rotor, tailRotor } = Helicopter.BANDS;
-  const ratio: Readonly<Record<Helicopter.FormDimension, number>> = {
-    ...Helicopter.REFERENCE,
+  const { length, width, height, rotor, tailRotor } = AutoMovieArchetypeHelicopter.BANDS;
+  const ratio: Readonly<Record<AutoMovieArchetypeHelicopter.FormDimension, number>> = {
+    ...AutoMovieArchetypeHelicopter.REFERENCE,
     ...form,
   };
-  const build: Helicopter.IBuild = { ...Helicopter.BUILD, ...stated };
+  const build: AutoMovieArchetypeHelicopter.IBuild = { ...AutoMovieArchetypeHelicopter.BUILD, ...stated };
   return declareDrawnPart(
     {
       family: "helicopter",
@@ -57,7 +57,7 @@ export function declareHelicopterPart(
       bands: { length, width, height, rotor, tailRotor },
     },
     sizes,
-    (size) => rotorcraft(size, ratio, build, mass ?? middling(Helicopter.BANDS.mass), drawings),
+    (size) => rotorcraft(size, ratio, build, mass ?? middling(AutoMovieArchetypeHelicopter.BANDS.mass), drawings),
   );
 }
 
@@ -70,11 +70,11 @@ const SIDES = [
 const BALANCED: string = "A rotor's blades balance each other.";
 
 function rotorcraft(
-  size: Readonly<Record<Exclude<Helicopter.DrawnDimension, "mass">, PartMeasure>>,
-  ratio: Readonly<Record<Helicopter.FormDimension, number>>,
-  build: Helicopter.IBuild,
+  size: Readonly<Record<Exclude<AutoMovieArchetypeHelicopter.DrawnDimension, "mass">, PartMeasure>>,
+  ratio: Readonly<Record<AutoMovieArchetypeHelicopter.FormDimension, number>>,
+  build: AutoMovieArchetypeHelicopter.IBuild,
   totalKg: PartMeasure,
-  drawings: Helicopter.IPartParams["drawings"],
+  drawings: AutoMovieArchetypeHelicopter.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const { mainRotor, tailRotor: rear, skin, glass, door, handle, seat, cyclic, collective } = build;
   const { pedals, console: desk } = build;

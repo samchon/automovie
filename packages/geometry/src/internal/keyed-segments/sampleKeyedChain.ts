@@ -10,6 +10,7 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { tanBinary64 } from "../binary64/binary64Operations/tanBinary64";
 import { orient2d } from "../binary64/orient2d";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IKeyedSegmentFault } from "./IKeyedSegmentFault";
 import type { ISampledKeyedChain } from "./ISampledKeyedChain";
 import type { ISampledKeyedSegment } from "./ISampledKeyedSegment";
@@ -17,7 +18,8 @@ import { prepareLawExpression } from "./prepareLawExpression";
 import { validateLawExpression } from "./validateLawExpression";
 
 const DEG_TO_RAD: number = Math.PI / 180;
-const EPSILON: number = 1e-12;
+/** Sine of the turn below which a corner is straight or folded. */
+const STRAIGHT: number = 1e-12;
 
 interface IEdgeRecord {
   readonly a: IAutoMovieVector2;
@@ -85,6 +87,11 @@ export function sampleKeyedChain(
     });
   }
 
+  let reach: number = 0;
+  for (const { pts } of rawSpans)
+    for (const p of pts) reach = Math.max(reach, Math.abs(p.x), Math.abs(p.y));
+  const weld: number = weldDistance(reach);
+
   // Apply corner roundings between adjacent spans where requested.
   const cornerCount: number = closed
     ? rawSpans.length
@@ -140,7 +147,7 @@ export function sampleKeyedChain(
     const dyOut: number = pNext.y - corner.y;
     const lenOut: number = hypotBinary64(dxOut, dyOut);
 
-    if (lenIn <= EPSILON || lenOut <= EPSILON) {
+    if (lenIn <= weld || lenOut <= weld) {
       faults.push({
         kind: "rounding-overflow",
         path: segPath,
@@ -156,7 +163,7 @@ export function sampleKeyedChain(
     const uOut: IAutoMovieVector2 = { x: dxOut / lenOut, y: dyOut / lenOut };
     const dotVal: number = Math.max(-1, Math.min(1, uIn.x * uOut.x + uIn.y * uOut.y));
     const crossVal: number = uIn.x * uOut.y - uIn.y * uOut.x;
-    if (Math.abs(crossVal) <= EPSILON) {
+    if (Math.abs(crossVal) <= STRAIGHT) {
       // Straight or 180-degree corner: no fillet arc needed unless radius > 0 on foldback.
       if (dotVal > 0) {
         faults.push({
@@ -208,7 +215,7 @@ export function sampleKeyedChain(
     const maxSetback: number = Math.max(0, Math.min(availIn, availOut));
     const maxRadius: number = maxSetback * geom.halfTan;
 
-    if (setback > maxSetback + EPSILON) {
+    if (setback > maxSetback + weld) {
       faults.push({
         kind: "rounding-overflow",
         path: [...basePath, "segments", i, "round"],
@@ -296,7 +303,7 @@ export function sampleKeyedChain(
     for (let k = 0; k + 1 < seg.points.length; ++k) {
       const a: IAutoMovieVector2 = seg.points[k]!;
       const b: IAutoMovieVector2 = seg.points[k + 1]!;
-      if (hypotBinary64(b.x - a.x, b.y - a.y) <= EPSILON) continue;
+      if (hypotBinary64(b.x - a.x, b.y - a.y) <= weld) continue;
       edges.push({
         a,
         b,
@@ -320,14 +327,14 @@ export function sampleKeyedChain(
     const e1: IEdgeRecord = sortedEdges[i]!;
     for (let j = i + 1; j < sortedEdges.length; ++j) {
       const e2: IEdgeRecord = sortedEdges[j]!;
-      if (e2.minX > e1.maxX + EPSILON) break;
-      if (e2.minY > e1.maxY + EPSILON || e2.maxY < e1.minY - EPSILON) continue;
+      if (e2.minX > e1.maxX + weld) break;
+      if (e2.minY > e1.maxY + weld || e2.maxY < e1.minY - weld) continue;
 
       const diff: number = Math.abs(e1.edgeIndex - e2.edgeIndex);
       if (diff <= 1) continue;
       if (closed && totalEdges >= 3 && diff === totalEdges - 1) continue;
 
-      const hit: IAutoMovieVector2 | null = segmentIntersection(e1.a, e1.b, e2.a, e2.b);
+      const hit: IAutoMovieVector2 | null = segmentIntersection(e1.a, e1.b, e2.a, e2.b, weld);
       if (hit === null) continue;
 
       const first: IEdgeRecord = e1.edgeIndex < e2.edgeIndex ? e1 : e2;
@@ -348,7 +355,7 @@ export function sampleKeyedChain(
   }
 
   return {
-    points: closed && allPoints.length > 1 && samePoint(allPoints[0]!, allPoints[allPoints.length - 1]!)
+    points: closed && allPoints.length > 1 && samePoint(allPoints[0]!, allPoints[allPoints.length - 1]!, weld)
       ? allPoints.slice(0, -1)
       : allPoints,
     closed,
@@ -429,8 +436,8 @@ function sampleSegment(
   return pts.length >= 2 ? pts : [start];
 }
 
-function samePoint(a: IAutoMovieVector2, b: IAutoMovieVector2): boolean {
-  return Math.abs(a.x - b.x) <= EPSILON && Math.abs(a.y - b.y) <= EPSILON;
+function samePoint(a: IAutoMovieVector2, b: IAutoMovieVector2, weld: number): boolean {
+  return Math.abs(a.x - b.x) <= weld && Math.abs(a.y - b.y) <= weld;
 }
 
 function segmentIntersection(
@@ -438,6 +445,7 @@ function segmentIntersection(
   b: IAutoMovieVector2,
   c: IAutoMovieVector2,
   d: IAutoMovieVector2,
+  weld: number,
 ): IAutoMovieVector2 | null {
   const o1: number = orient2d(a.x, a.y, b.x, b.y, c.x, c.y);
   const o2: number = orient2d(a.x, a.y, b.x, b.y, d.x, d.y);
@@ -457,10 +465,10 @@ function segmentIntersection(
   }
 
   // Endpoint-on-segment touch between non-adjacent edges.
-  if (o1 === 0 && onSegment(a, b, c)) return c;
-  if (o2 === 0 && onSegment(a, b, d)) return d;
-  if (o3 === 0 && onSegment(c, d, a)) return a;
-  if (o4 === 0 && onSegment(c, d, b)) return b;
+  if (o1 === 0 && onSegment(a, b, c, weld)) return c;
+  if (o2 === 0 && onSegment(a, b, d, weld)) return d;
+  if (o3 === 0 && onSegment(c, d, a, weld)) return a;
+  if (o4 === 0 && onSegment(c, d, b, weld)) return b;
   return null;
 }
 
@@ -468,11 +476,12 @@ function onSegment(
   a: IAutoMovieVector2,
   b: IAutoMovieVector2,
   p: IAutoMovieVector2,
+  weld: number,
 ): boolean {
   return (
-    p.x >= Math.min(a.x, b.x) - EPSILON &&
-    p.x <= Math.max(a.x, b.x) + EPSILON &&
-    p.y >= Math.min(a.y, b.y) - EPSILON &&
-    p.y <= Math.max(a.y, b.y) + EPSILON
+    p.x >= Math.min(a.x, b.x) - weld &&
+    p.x <= Math.max(a.x, b.x) + weld &&
+    p.y >= Math.min(a.y, b.y) - weld &&
+    p.y <= Math.max(a.y, b.y) + weld
   );
 }

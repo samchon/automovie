@@ -5,8 +5,8 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { difference } from "../authored-measures/difference";
@@ -597,7 +597,7 @@ export function createAircraft(
     const lower = sum(low, scaled(0.3, roll));
     const upper = difference(high, scaled(0.3, roll));
     const inner = scaled(-1, inset);
-    return Sketch.section<AutoMovieArchetypeAircraft.Dimension>(z, [
+    return AutoMovieArchetypeSketch.section<AutoMovieArchetypeAircraft.Dimension>(z, [
       { point: [low, opposite], corner: true },
       { point: [lower, inner] },
       { point: [base, right], corner: true },
@@ -618,12 +618,12 @@ export function createAircraft(
     u: { x: 0, y: 1, z: 0 },
     v: { x: 1, y: 0, z: 0 },
   } as const;
-  return Detail.apply(model, {
+  return AutoMovieArchetypeDetail.apply(model, {
     detail,
     drawings: [
       {
         part: "cowling",
-        form: Sketch.loft(
+        form: AutoMovieArchetypeSketch.loft(
           [
             station(firewall, bottom, cowl, half, 0.04),
             station(propeller, chin, cowl, chinHalf, 0.34),
@@ -633,7 +633,7 @@ export function createAircraft(
       },
       {
         part: "tailcone",
-        form: Sketch.loft(
+        form: AutoMovieArchetypeSketch.loft(
           [
             station(tail, tailBottom, tailTop, tailHalf, 0.28),
             station(trail, bottom, roof, half, 0.04),

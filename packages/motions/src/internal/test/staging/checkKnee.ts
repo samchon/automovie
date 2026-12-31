@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 /** A scalar cubic's acceleration is affine, so both ends cover even sub-frame peaks. */
@@ -11,8 +11,8 @@ export function checkKnee(
   let start = times[0]!;
   for (let i = 0; i + 1 < times.length; ++i) {
     const end = times[i + 1]!;
-    const left = Cubic.cubicAcceleration(coefficients, 4 * i, 0);
-    const right = Cubic.cubicAcceleration(coefficients, 4 * i, end - start);
+    const left = AutoMovieGeometryCubicPieceOperations.cubicAcceleration(coefficients, 4 * i, 0);
+    const right = AutoMovieGeometryCubicPieceOperations.cubicAcceleration(coefficients, 4 * i, end - start);
     if (!(Math.max(Math.abs(left), Math.abs(right)) <= limit)) excessive.push({ leg, start, end, left, right });
     start = end;
   }

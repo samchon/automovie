@@ -7,9 +7,10 @@ import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinem
 import { liveBodiesOfFrame } from "../frame-owners/liveBodiesOfFrame";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
-import { type IGroundReuse, prepareGround } from "../statement-measuring/prepareGround";
+import { createGroundReuse } from "../statement-measuring/createGroundReuse";
+import type { IGroundReuse } from "../statement-measuring/IGroundReuse";
+import { prepareGround } from "../statement-measuring/prepareGround";
 import { prepareSweepPlan } from "../statement-measuring/prepareSweepPlan";
-import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IPoseProblem } from "./IPoseProblem";
 import { askBegun } from "./askBegun";
 import { askSpeeds } from "./askSpeeds";
@@ -31,12 +32,13 @@ import { settleQuestion } from "./settleQuestion";
  * the rigs keep, the common masses and the wanted speeds get numbers below 0, so that one
  * sweep of a pose serves everything that is read there.
  *
- * What cannot be stated is left out, and the problem tells it beside its answer.
+ * What cannot be stated is left out, and the problem tells it beside its answer. A mass that had
+ * to be assumed is told at its body in the staging, once for each body.
  */
 export function stateProblem(
   question: AutoMovieKinematicsPoseSolve.IProps,
   layout?: typeof preparePoseRig,
-  reuse?: IGroundReuse,
+  reuse: IGroundReuse = createGroundReuse(),
 ): IPoseProblem {
   const findings: StagedFinding[] = [];
   const props: AutoMovieKinematicsPoseSolve.IProps = settleQuestion(
@@ -62,7 +64,18 @@ export function stateProblem(
     ),
   );
   const ground = prepareGround(props, [...statements, ...ties, ...additions], "solve", reuse);
-  findings.push(...ground.findings);
+  const assumed: Set<StagedFinding> = new Set();
+  const weighBody = (body: number): readonly IAutoMovieRigMass[] => {
+    const weighed = reuse.weigh(staging.bodies[body]!.rig);
+    for (const finding of weighed.findings) {
+      assumed.add(finding);
+      findings.push({ ...finding, segments: ["bodies", body] });
+    }
+    return weighed.masses;
+  };
+  // The ground names a link by its number in its rig, which the staging has no place for.
+  for (const body of ground.masses?.keys() ?? []) weighBody(body);
+  findings.push(...ground.findings.filter((finding) => !assumed.has(finding)));
 
   const asks: Map<number, readonly StatementAsk[]> = new Map(ground.asks);
   const wanted: readonly (readonly StatementAsk[])[] = statements.map(
@@ -126,11 +139,11 @@ export function stateProblem(
     statements,
     next,
     findings,
-    reuse?.questions,
+    reuse.questions,
   );
   const speeds: readonly IPoseProblem.ISpeed[] = [
     ...wished,
-    ...askBegun(props, statements, next - wished.length, findings, reuse?.questions?.holds),
+    ...askBegun(props, statements, next - wished.length, findings, reuse.questions?.holds),
   ];
   for (const { number, ask } of speeds) asks.set(number, [ask]);
 
@@ -155,13 +168,8 @@ export function stateProblem(
     ground.masses ?? [],
   );
   for (const { bodies: group } of masses) {
-    for (const body of group) {
-      if (!massMap.has(body)) {
-        const weighed = weighLinks(staging.bodies[body]!.rig);
-        massMap.set(body, weighed.masses);
-        findings.push(...weighed.findings);
-      }
-    }
+    for (const body of group)
+      if (!massMap.has(body)) massMap.set(body, weighBody(body));
   }
   return {
     props,

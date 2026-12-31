@@ -6,12 +6,12 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeLandmine as Landmine } from "./AutoMovieArchetypeLandmine";
+import { AutoMovieArchetypeLandmine } from "./AutoMovieArchetypeLandmine";
 
 test("The pivot lifts a bored sleeve through the stated swing and elevation limits", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = Landmine.part({
+    const part = AutoMovieArchetypeLandmine.part({
       plate: 0.36, plateThickness: 0.016, pivot: 0.12, stem: 0.036, arm: 0.075,
       bore: 0.052, outer: 0.066, depth: 0.28, swing: 67, raise: 83, lower: 9,
       massKg: 5.3,

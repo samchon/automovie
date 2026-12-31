@@ -1,11 +1,11 @@
-import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
 
 /**
  * Keep the requested depth even if the compiler will reject it.
  * Only a torso without a separate band has no depth.
  */
 export function hemBandDepth(
-  params: Pick<Shirt.IDraft, "band" | "hemBand" | "hemFabric">,
+  params: Pick<AutoMovieArchetypeShirt.IDraft, "band" | "hemBand" | "hemFabric">,
 ): number | undefined {
   // A vest can request ribbing without stating either depth. The band limit reports it.
   return params.hemBand ?? (params.hemFabric === undefined ? undefined : (params.band ?? 0));

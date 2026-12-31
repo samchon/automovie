@@ -7,26 +7,26 @@ import { readPart } from "../../../internal/test/archetypes/readPart";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeDeskTools as DeskTools } from "./AutoMovieArchetypeDeskTools";
+import { AutoMovieArchetypeDeskTools } from "./AutoMovieArchetypeDeskTools";
 
 test("stands each desk tool on its foot", () => {
-  assertObjectPart(DeskTools.part(), {
+  assertObjectPart(AutoMovieArchetypeDeskTools.part(), {
     kg: 0.25,
     size: [0.045, 0.018 + 0.012 + 0.022, 0.17],
   });
-  assertObjectPart(DeskTools.part({ kind: "rubberStamp" }), {
+  assertObjectPart(AutoMovieArchetypeDeskTools.part({ kind: "rubberStamp" }), {
     kg: 0.08,
     size: [0.05, 0.07, 0.025],
   });
-  assertObjectPart(DeskTools.part({ kind: "inkPad" }), { kg: 0.1, size: [0.11, 0.02, 0.075] });
-  assertObjectPart(DeskTools.part({ kind: "fileFolder" }), {
+  assertObjectPart(AutoMovieArchetypeDeskTools.part({ kind: "inkPad" }), { kg: 0.1, size: [0.11, 0.02, 0.075] });
+  assertObjectPart(AutoMovieArchetypeDeskTools.part({ kind: "fileFolder" }), {
     kg: 0.09,
     size: [0.23 + 0.015, 0.02, 0.31],
   });
 });
 
 test("presses the arm of a stapler to its anvil under a cap that lifts alone", () =>
-  readObjects({ stapler: DeskTools.part() }, ({ site, port }) => {
+  readObjects({ stapler: AutoMovieArchetypeDeskTools.part() }, ({ site, port }) => {
     // The magazine reaches 155 mm ahead of the arm's pin, and paper has 11 mm over the anvil.
     const reach: number = (0.98 / 2 + 0.5 - 0.08) * 0.17;
     const press: number = Math.asin((0.92 * 0.012) / reach);
@@ -57,14 +57,14 @@ test("presses the arm of a stapler to its anvil under a cap that lifts alone", (
   }));
 
 test("opens an ink pad over its back edge", () =>
-  readObjects({ pad: DeskTools.part({ kind: "inkPad" }) }, ({ site }) => {
+  readObjects({ pad: AutoMovieArchetypeDeskTools.part({ kind: "inkPad" }) }, ({ site }) => {
     assertTriple(site("pad", "lidEdge").at, [0, 0.016, 0.0375], "shut");
     assertTriple(site("pad", "lidEdge", { lid: 90 }).at, [0, 0.012 + 0.075, -0.0375 - 0.004], "open");
     assertTriple(site("pad", "padFace", { lid: 90 }).at, [0, 0.016, 0], "felt");
   }));
 
 test("opens a folder until its cover lies on the desk", () =>
-  readObjects({ folder: DeskTools.part({ kind: "fileFolder" }) }, ({ site }) => {
+  readObjects({ folder: AutoMovieArchetypeDeskTools.part({ kind: "fileFolder" }) }, ({ site }) => {
     const past: number = Math.asin(0.02 / 0.23);
     const [sine, cosine]: readonly [number, number] = [Math.sin(past), Math.cos(past)];
     // The middle of the edge is half a sheet from the outer corner that touches the desk.
@@ -77,7 +77,7 @@ test("opens a folder until its cover lies on the desk", () =>
   }));
 
 test.each([0.06, 0.15])("the stapler stops on an anvil %d of the throat high", (anvil) => {
-  const stapler = DeskTools.part({ kind: "stapler", build: { anvil } });
+  const stapler = AutoMovieArchetypeDeskTools.part({ kind: "stapler", build: { anvil } });
   const limit = Math.asin((1 - anvil) * 0.012 / (0.91 * 0.17)) * 180 / Math.PI;
   readObjects({ stapler }, ({ site }) => {
     const at = site("stapler", "magazine", { pressTop: limit - 1e-8 }).at;
@@ -90,7 +90,7 @@ test.each([0.06, 0.15])("the stapler stops on an anvil %d of the throat high", (
 });
 
 test.each([0.015, 0.035])("the front cover stops on the desk with a %d m spine", (spineHeight) => {
-  const folder = DeskTools.part({ kind: "fileFolder", spineHeight });
+  const folder = AutoMovieArchetypeDeskTools.part({ kind: "fileFolder", spineHeight });
   const past = Math.asin(spineHeight / 0.23);
   const limit = 180 + past * 180 / Math.PI;
   readObjects({ folder }, ({ site }) => {
@@ -103,12 +103,12 @@ test.each([0.015, 0.035])("the front cover stops on the desk with a %d m spine",
 });
 
 test("each desk tool keeps its own working dimensions and finishes", () => {
-  const stapler = DeskTools.part({ length: 0.2, width: 0.05, build: { opening: 75 } });
-  const stamp = DeskTools.part({ kind: "rubberStamp", faceWidth: 0.058, faceDepth: 0.03,
+  const stapler = AutoMovieArchetypeDeskTools.part({ length: 0.2, width: 0.05, build: { opening: 75 } });
+  const stamp = AutoMovieArchetypeDeskTools.part({ kind: "rubberStamp", faceWidth: 0.058, faceDepth: 0.03,
     baseHeight: 0.025, build: { die: 0.2 } });
-  const ink = DeskTools.part({ kind: "inkPad", width: 0.13, depth: 0.08, inset: 0.01,
+  const ink = AutoMovieArchetypeDeskTools.part({ kind: "inkPad", width: 0.13, depth: 0.08, inset: 0.01,
     padThickness: 0.005, build: { opening: 110 } });
-  const folder = DeskTools.part({ kind: "fileFolder", width: 0.25, tabWidth: 0.02, tabLength: 0.1 });
+  const folder = AutoMovieArchetypeDeskTools.part({ kind: "fileFolder", width: 0.25, tabWidth: 0.02, tabLength: 0.1 });
   readPartPieces(stamp, (extent) => {
     const die = extent("die");
     assertTriple([die.x.size, die.y.size, die.z.size], [0.058, 0.005, 0.03], "die");
@@ -130,8 +130,8 @@ test("each desk tool keeps its own working dimensions and finishes", () => {
   });
   readPart(ink, (held) => held.refuses({ lid: 111 }));
   readPart(stapler, (held) => held.refuses({ capLift: 76 }));
-  assertPartColorChange((cap) => DeskTools.part({ colors: { cap } }));
-  assertPartColorChange((die) => DeskTools.part({ kind: "rubberStamp", colors: { die } }));
-  assertPartColorChange((pad) => DeskTools.part({ kind: "inkPad", colors: { pad } }));
-  assertPartColorChange((color) => DeskTools.part({ kind: "fileFolder", color }));
+  assertPartColorChange((cap) => AutoMovieArchetypeDeskTools.part({ colors: { cap } }));
+  assertPartColorChange((die) => AutoMovieArchetypeDeskTools.part({ kind: "rubberStamp", colors: { die } }));
+  assertPartColorChange((pad) => AutoMovieArchetypeDeskTools.part({ kind: "inkPad", colors: { pad } }));
+  assertPartColorChange((color) => AutoMovieArchetypeDeskTools.part({ kind: "fileFolder", color }));
 });

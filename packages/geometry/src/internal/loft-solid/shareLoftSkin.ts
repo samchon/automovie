@@ -47,11 +47,13 @@ const CROSSING = { from: 0.17, to: 0.34 } as const;
  * laid over a body again, to cover what was cut from it, joins as wide as it did before.
  *
  * @param symmetric The composition is its own reflection across x = 0.
+ * @param demand A point reader needs shares only for parts reached by a search.
  * @reference [Implicit Blending Revisited](https://webhome.cs.uvic.ca/~blob/publications/ibr.pdf): the reach of a blend from the radius of the small details beside it
  */
 export function shareLoftSkin(
   tree: ILoftComposition,
   symmetric: boolean = false,
+  demand: "all" | "reading" = "all",
 ): ILoftComposition {
   const leaves: ILeaf[] = [];
   const spans: Map<ILoftComposition.IBlend, readonly ISpan[]> = new Map();
@@ -110,18 +112,8 @@ export function shareLoftSkin(
     middles.set(solid, middle);
     return middle;
   };
-  let next: number = 0;
-  const share = (node: ILoftComposition, radius: number, beside: readonly ISpan[]): ILoftComposition => {
-    if (node.type !== "part") {
-      const parted: readonly ISpan[] | undefined = spans.get(node);
-      return {
-        ...node, children: node.children.map((child, i) => {
-          if (!parted) return i > 0 ? child : share(child, node.radius, beside);
-          return share(child, node.radius, [...beside, ...parted.filter((_, k) => k !== i)]);
-        }),
-      };
-    }
-    const own: ILeaf = leaves[next++]!;
+  const settle = (own: ILeaf, radius: number, beside: ILevel | null): ISettled => {
+    const node: ILoftComposition.IPart = own.part;
     // A part and its reflection in a symmetric body stand in the same surroundings.
     const twin: ILoftFrame | null = symmetric
       ? reflectLoftFrame(node.frame)
@@ -140,9 +132,61 @@ export function shareLoftSkin(
       );
     if (same) same.push({ part: node, settled });
     else if (symmetric) known.set(node.solid, [{ part: node, settled }]);
-    return { ...node, ...settled };
+    return settled;
   };
-  return share(tree, 0, []);
+  // The reflected choice can depend on earlier occurrences of this solid alone.
+  // Run those in order even if the first probe reaches the opposite side.
+  const pending: Map<ILoftSolid, IQueue> | undefined = demand === "reading" ? new Map() : undefined;
+  let next: number = 0;
+  const share = (node: ILoftComposition, radius: number, beside: ILevel | null): ILoftComposition => {
+    if (node.type !== "part") {
+      const parted: readonly ISpan[] | undefined = spans.get(node);
+      return {
+        ...node, children: node.children.map((child, i) => {
+          if (!parted) return i > 0 ? child : share(child, node.radius, beside);
+          return share(child, node.radius, { parent: beside, spans: parted, own: i });
+        }),
+      };
+    }
+    const own: ILeaf = leaves[next++]!;
+    if (!pending) return { ...node, ...settle(own, radius, beside) };
+    const queue: IQueue = pending.get(node.solid) ?? { jobs: [], next: 0 };
+    if (!queue.jobs.length) pending.set(node.solid, queue);
+    let value: ISettled | undefined;
+    const end: number = queue.jobs.push(() => { value = settle(own, radius, beside); });
+    const read = (): ISettled => {
+      if (value) return value;
+      while (queue.next < end) {
+        queue.jobs[queue.next]!();
+        queue.jobs[queue.next++] = undefined;
+      }
+      if (queue.next === queue.jobs.length) {
+        linksBySolid.delete(node.solid);
+        known.delete(node.solid);
+        certified.delete(node.solid);
+        pending.delete(node.solid);
+      }
+      return value!;
+    };
+    return {
+      ...node,
+      get holds() { return read().holds; },
+      get folds() { return read().folds; },
+    };
+  };
+  return share(tree, 0, null);
+}
+
+interface IQueue {
+  readonly jobs: Array<(() => void) | undefined>;
+  next: number;
+}
+
+/** A link to the surrounding union keeps its siblings shared between pending parts. */
+interface ILevel {
+  readonly parent: ILevel | null;
+  readonly spans: readonly ISpan[];
+  readonly own: number;
 }
 
 type ISettled = Required<Pick<ILoftComposition.IPart, "holds" | "folds">>;
@@ -189,10 +233,18 @@ interface IJoin {
 }
 
 /** What a part joins, from the outer unions to the inner ones. The innermost counts where a part stands in several. */
-function joinsOf(leaves: readonly ILeaf[], beside: readonly ISpan[]): IJoin[] {
+function joinsOf(leaves: readonly ILeaf[], beside: ILevel | null): IJoin[] {
   const joins: Map<ILoftComposition.IPart, IJoin> = new Map();
-  for (const { from, to, cut, width } of beside)
-    for (let k: number = from; k < to; ++k) joins.set(leaves[k]!.part, { leaf: leaves[k]!, width, cut });
+  const levels: ILevel[] = [];
+  for (let level: ILevel | null = beside; level; level = level.parent) levels.push(level);
+  for (let i: number = levels.length - 1; i >= 0; --i) {
+    const { spans, own } = levels[i]!;
+    for (let j: number = 0; j < spans.length; ++j) {
+      if (j === own) continue;
+      const { from, to, cut, width } = spans[j]!;
+      for (let k: number = from; k < to; ++k) joins.set(leaves[k]!.part, { leaf: leaves[k]!, width, cut });
+    }
+  }
   return [...joins.values()];
 }
 
@@ -376,7 +428,7 @@ function settleSkin(
     };
     for (let v: number = 0; v < count; ++v) {
       const { fold } = others[v]!;
-      if (closing[v] !== 0 || !(fold > 0)) continue;
+      if (closing[v] !== 0 || fold <= 0) continue;
       const lim: number = 2 * fold;
       const o: number = 3 * v;
       const px: number = positions[o]!;
@@ -455,7 +507,7 @@ function settleSkin(
     : null;
   // Preserve welded closing membership at `radius === 0` without running Dijkstra.
   let closedZero: Uint8Array | null = null;
-  if (anyClosing && !(radius > 0)) {
+  if (anyClosing && radius <= 0) {
     const same: Int32Array = links !== null
       ? links.same
       : linksBySolid.get(solid)?.same ?? weldVertices(positions);
@@ -873,8 +925,8 @@ const MAX_WELD_CHAIN: number = 16;
 
 /**
  * Exact O(N log N) lexicographic fallback when a hash bucket chain exceeds
- * {@link MAX_WELD_CHAIN}, preserving exact IEEE-754 equality (`-0 === +0`,
- * `NaN` unmerged) and first-index representative selection.
+ * {@link MAX_WELD_CHAIN}, preserving exact IEEE-754 equality (`-0 === +0`)
+ * and first-index representative selection.
  */
 function weldVerticesSorted(positions: Float64Array): Int32Array {
   const vertexCount: number = positions.length / 3;

@@ -2,37 +2,20 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IAutoMovieViewJointedPath } from "../../../geometry/solid/IAutoMovieViewJointedPath";
 import { writeSineCosine } from "../../binary64/binary64Operations";
-import { prepareMinimumJerk } from "../../keyframes/motion-sampling/prepareMinimumJerk";
 import { FULL_TURN_COEFFS } from "./FULL_TURN_COEFFS";
-import { GAUSS } from "./GAUSS";
-import { PANELS } from "./PANELS";
-
-const smoothstep: (ratio: number) => number = prepareMinimumJerk().share;
-const SC_BUFFER: Float64Array = new Float64Array(2);
-
-function buildPanelNodes(panelCount: number): Float64Array {
-  const out: Float64Array = new Float64Array(2 * panelCount * GAUSS.length);
-  for (let p: number = 0; p < panelCount; ++p)
-    for (let i: number = 0; i < GAUSS.length; ++i) {
-      const offset: number = 2 * (p * GAUSS.length + i);
-      out[offset] = p + (GAUSS[i]![0] + 1) / 2;
-      out[offset + 1] = GAUSS[i]![1];
-    }
-  return out;
-}
-
-const NODES_2: Float64Array = buildPanelNodes(2);
-const NODES_3: Float64Array = buildPanelNodes(3);
-const NODES_FULL: Float64Array = buildPanelNodes(PANELS);
+import { integrateTurnRotation } from "./integrateTurnRotation";
 
 /**
  * Integrate one admitted turn's tangent over an arclength from its start.
  *
  * By linearity of Rodrigues' rotation formula, the 3D integral collapses to
- * `length * v_par + sumCos * v_perp + sumSin * (axis x tangent)`. For a full
- * turn (`length === 2 * half`, `|angle| <= 2 * pi`), odd symmetry of
- * `smoothstep(u) - 1/2` gives an exact closed-form power series with a single
- * sine/cosine evaluation.
+ * `length * v_par + cosine * v_perp + sine * (axis x tangent)`. Over a full
+ * turn of at most one revolution, odd symmetry of `s(u) - 1/2` leaves a power
+ * series with a single sine/cosine evaluation. A length past the middle of such
+ * a turn is that whole less the rest, which the same symmetry measures backward
+ * from the end. So the quadrature of `integrateTurnRotation` covers at most half
+ * the turn. Both readings are accurate to rounding, so the path stays C2 where
+ * they meet at the middle.
  */
 export function integrate(
   tangent: AutoMovieVector3Tuple,
@@ -56,38 +39,42 @@ export function integrate(
   const vy: number = ty - projection * ay;
   const vz: number = tz - projection * az;
   const span: number = 2 * half;
-  const absAngle: number = Math.abs(angle);
+  const rest: number = span - length;
 
-  let sumCos: number = 0;
-  let sumSin: number = 0;
-  if (length === span && absAngle <= 2 * Math.PI) {
-    const a2: number = angle * angle;
-    let cSeries: number = FULL_TURN_COEFFS[FULL_TURN_COEFFS.length - 1]!;
-    for (let k: number = FULL_TURN_COEFFS.length - 2; k >= 0; --k)
-      cSeries = cSeries * a2 + FULL_TURN_COEFFS[k]!;
-    writeSineCosine(0.5 * angle, SC_BUFFER, 0);
-    const scale: number = length * cSeries;
-    sumCos = scale * SC_BUFFER[1]!;
-    sumSin = scale * SC_BUFFER[0]!;
-  } else {
-    const panelCount: number =
-      absAngle <= 1.2 ? 2 : absAngle <= Math.PI ? 3 : PANELS;
-    const nodes: Float64Array =
-      panelCount === 2 ? NODES_2 : panelCount === 3 ? NODES_3 : NODES_FULL;
-    const width: number = length / panelCount;
-    for (let i: number = 0; i < nodes.length; i += 2) {
-      const sigma: number = width * nodes[i]!;
-      const turned: number = angle * smoothstep(sigma / span);
-      writeSineCosine(turned, SC_BUFFER, 0);
-      const weight: number = (nodes[i + 1]! * width) / 2;
-      sumCos += SC_BUFFER[1]! * weight;
-      sumSin += SC_BUFFER[0]! * weight;
-    }
-  }
-  const parScale: number = length * projection;
+  const [cosine, sine]: readonly [number, number] =
+    rest < length && Math.abs(angle) <= 2 * Math.PI
+      ? integrateFromEnd(angle, half, rest)
+      : integrateTurnRotation(angle, half, length);
+  const along: number = length * projection;
   return [
-    parScale * ax + sumCos * vx + sumSin * px,
-    parScale * ay + sumCos * vy + sumSin * py,
-    parScale * az + sumCos * vz + sumSin * pz,
+    along * ax + cosine * vx + sine * px,
+    along * ay + cosine * vy + sine * py,
+    along * az + cosine * vz + sine * pz,
+  ];
+}
+
+/** Integrate the cosine and sine over a whole turn less the rest before its end. */
+function integrateFromEnd(
+  angle: number,
+  half: number,
+  rest: number,
+): readonly [cosine: number, sine: number] {
+  const a2: number = angle * angle;
+  let series: number = FULL_TURN_COEFFS[FULL_TURN_COEFFS.length - 1]!;
+  for (let k: number = FULL_TURN_COEFFS.length - 2; k >= 0; --k)
+    series = series * a2 + FULL_TURN_COEFFS[k]!;
+  const middle: Float64Array = new Float64Array(2);
+  writeSineCosine(0.5 * angle, middle, 0);
+  const s: number = middle[0]!;
+  const c: number = middle[1]!;
+  const whole: number = 2 * half * series;
+  if (rest === 0) return [whole * c, whole * s];
+  // The angle left before the end mirrors the angle made after the start.
+  const [cosine, sine]: readonly [number, number] = integrateTurnRotation(angle, half, rest);
+  const endCosine: number = c * c - s * s;
+  const endSine: number = 2 * s * c;
+  return [
+    whole * c - (endCosine * cosine + endSine * sine),
+    whole * s - (endSine * cosine - endCosine * sine),
   ];
 }

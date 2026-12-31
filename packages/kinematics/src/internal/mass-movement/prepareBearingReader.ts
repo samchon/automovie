@@ -1,14 +1,15 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieStagingResult,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMoviePhysicsBalance as Balance } from "@automovie/physics";
+import { AutoMoviePhysicsBalance } from "@automovie/physics";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
+import type { IWrenchSpread } from "../motion-measuring/IWrenchSpread";
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { IBearingReader } from "./IBearingReader";
 import type { IBoundedProjection } from "./IBoundedProjection";
@@ -44,6 +45,7 @@ import { widestPair } from "./widestPair";
 
 /** Rounding of a place that comes from a few products. */
 const ROUNDING: number = 64 * Number.EPSILON;
+const AXES: readonly IAutoMovieVector3[] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
 
 /**
  * Prepare the reserve of loads on contacts that rest.
@@ -59,13 +61,13 @@ const ROUNDING: number = 64 * Number.EPSILON;
  */
 export function prepareBearingReader(
   contacts: readonly AutoMovieKinematicsMassSupport.IContact[],
-  gravity: Vector,
+  gravity: IAutoMovieVector3,
   tolerance: number,
   feasibility?: BearingFeasibility | { readonly get: () => IBoundedSupportSolver },
 ): IBearingReader {
-  const fall: number = V.length(gravity);
-  const up: Vector = fall > 0
-    ? V.scale(gravity, -1 / fall)
+  const fall: number = AutoMovieGeometryVector3.length(gravity);
+  const up: IAutoMovieVector3 = fall > 0
+    ? AutoMovieGeometryVector3.scale(gravity, -1 / fall)
     : { x: 0, y: 1, z: 0 };
   const level: ILevelFrame = prepareLevelFrame(up);
   const origin = contacts[0]!.corners[0]!;
@@ -91,7 +93,7 @@ export function prepareBearingReader(
       friction === null
     )
       return false;
-    const n: Vector = normal;
+    const n: IAutoMovieVector3 = normal;
     if (n.y < 1 - ROUNDING) return false;
     const transverse: number = AutoMovieGeometryMath.hypot(n.x, n.z);
     // Check transverse components directly: second-order `1 - n.y` hides first-order tilts
@@ -112,7 +114,7 @@ export function prepareBearingReader(
     ({ corners }, index) =>
       corners.map((corner) => ({ ...corner, bearers: [index] })),
   );
-  const reaches: readonly number[] = places.map(V.length);
+  const reaches: readonly number[] = places.map(AutoMovieGeometryVector3.length);
   const near: number = ROUNDING * Math.max(...reaches);
   const height: number = places[0]!.y;
   const plain: boolean = fall > 0 && places.every(({ y }) => Math.abs(y - height) <= near) &&
@@ -127,25 +129,14 @@ export function prepareBearingReader(
   const minRough: number = rough.length > 0 ? Math.min(...rough) : 0;
   const maxRough: number = rough.length > 0 ? Math.max(...rough) : 0;
   // All corners lie in a circle of this length over the root of 3 (Jung, 1901), so no friction turns by more.
-  const span = (a: ILevelPoint, b: ILevelPoint) => AutoMovieGeometryMath.hypot(
-    a.x - b.x,
-    a.z - b.z,
-  );
-  const wide = widestPair(region?.corners ?? [], span);
+  const wide = widestPair(region?.corners ?? [], AutoMovieGeometryVector3.horizontalDistance);
   const maxTwistFactor: number = (maxRough * wide) / Math.sqrt(3);
 
   // When not all contacts are plain on one level, build optional monotone coplanar plain-subset
   // certificates (one per distinct contact height, e.g. floor vs chair seat): if every non-plain
   // contact permits zero force, every plain contact also permits zero force, so feasibility of any
   // single level subset guarantees feasibility of the full contact set (reserve >= 0) with 0 LPs.
-  const plainSubsets: {
-    readonly region: ILoadRegion;
-    readonly height: number;
-    readonly near: number;
-    readonly minRough: number;
-    readonly maxTwistFactor: number;
-    readonly wide: number;
-  }[] = [];
+  const plainSubsets: (ILevelPlane & { readonly maxTwistFactor: number })[] = [];
   const plainMultiLevels: IMultiLevelGroup[] = [];
   if (!plain && fall > 0) {
     const levelGroups: {
@@ -164,9 +155,9 @@ export function prepareBearingReader(
         }
         continue;
       }
-      const pts: readonly Vector[] = contact.corners;
+      const pts: readonly IAutoMovieVector3[] = contact.corners;
       if (pts.length === 0) continue;
-      const cMaxLen: number = Math.max(...pts.map(V.length));
+      const cMaxLen: number = Math.max(...pts.map(AutoMovieGeometryVector3.length));
       const cNear: number = ROUNDING * cMaxLen;
       const cHeight: number = pts[0]!.y;
       if (!pts.every(({ y }) => Math.abs(y - cHeight) <= cNear)) continue;
@@ -204,7 +195,7 @@ export function prepareBearingReader(
         );
         const subMin: number = Math.min(...subRough);
         const subMax: number = Math.max(...subRough);
-        const subWide = widestPair(subRegion.corners, span);
+        const subWide = widestPair(subRegion.corners, AutoMovieGeometryVector3.horizontalDistance);
         plainSubsets.push({
           region: subRegion,
           height: group.height,
@@ -241,9 +232,9 @@ export function prepareBearingReader(
     return contacts.map((contact) => ({
       ...contact,
       corners: contact.corners.map((corner) =>
-        frame.enter(V.subtract(corner, origin)),
+        frame.enter(AutoMovieGeometryVector3.subtract(corner, origin)),
       ),
-      habit: contact.habit && contact.habit.map((corner) => frame.enter(V.subtract(corner, origin))),
+      habit: contact.habit && contact.habit.map((corner) => frame.enter(AutoMovieGeometryVector3.subtract(corner, origin))),
       normal: contact.normal && frame.enter(contact.normal),
       ...(contact.slides ? { slides: { ...contact.slides, against: frame.enter(contact.slides.against) } } : {}),
       ...(contact.passes ? { passes: { ...contact.passes, along: frame.enter(contact.passes.along) } } : {}),
@@ -266,21 +257,21 @@ export function prepareBearingReader(
     return fixedRound(question);
   }
   let lastAway: {
-    readonly force: Vector;
+    readonly force: IAutoMovieVector3;
     readonly twist: number;
-    readonly line: Vector;
+    readonly line: IAutoMovieVector3;
     readonly away: ReturnType<typeof nearestOf>;
   } | null = null;
-  let fixedDistance: ReturnType<typeof Balance.prepareSupportDistance> | undefined;
+  let fixedDistance: ReturnType<typeof AutoMoviePhysicsBalance.prepareSupportDistance> | undefined;
   /** How far the line of a load runs outside of what the contacts bear, metres. */
   function nearestOf(
     { contacts: turned, force, twist }: IBearingQuestion,
-    line: Vector,
-  ): ReturnType<ReturnType<typeof Balance.prepareSupportDistance>> {
+    line: IAutoMovieVector3,
+  ): ReturnType<ReturnType<typeof AutoMoviePhysicsBalance.prepareSupportDistance>> {
     if (turned !== bearing)
-      return Balance.prepareSupportDistance({ contacts: listRoundContacts(turned), tolerance })(force, twist, line);
+      return AutoMoviePhysicsBalance.prepareSupportDistance({ contacts: listRoundContacts(turned), tolerance })(force, twist, line);
     fixedDistance ??=
-      Balance.prepareSupportDistance({ contacts: listRoundContacts(bearing), tolerance });
+      AutoMoviePhysicsBalance.prepareSupportDistance({ contacts: listRoundContacts(bearing), tolerance });
     return fixedDistance(force, twist, line);
   }
   /** The greatest turns of the regions, prepared where a load first turns. */
@@ -299,36 +290,36 @@ export function prepareBearingReader(
 
   function ask(
     { force, moment, rounding }: IMassLoad,
-    about: Vector,
+    about: IAutoMovieVector3,
     exact: boolean,
   ): ReturnType<IBearingReader["read"]> {
-    const length: number = V.length(force);
+    const length: number = AutoMovieGeometryVector3.length(force);
     if (length > 0) {
       // A load and its moment can scale together beyond the range of their product.
       if (length === Infinity) return outsideRange();
-      const along: Vector = V.normalize(force);
+      const along: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(force);
       // Retain the ordinary wrench arithmetic when both the reciprocal
       // square and the sum of three products fit. Scale before crossing otherwise.
       const square = length * length;
       const direct = square >= Number.MIN_VALUE / Number.EPSILON && square < Infinity &&
         Math.max(Math.abs(moment.x), Math.abs(moment.y), Math.abs(moment.z)) <= Number.MAX_VALUE / 3 / length;
-      const arm: Vector = V.cross(direct ? force : along, moment);
-      const shift: Vector = direct
-        ? V.scale(arm, 1 / square)
+      const arm: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(direct ? force : along, moment);
+      const shift: IAutoMovieVector3 = direct
+        ? AutoMovieGeometryVector3.scale(arm, 1 / square)
         : { x: arm.x / length, y: arm.y / length, z: arm.z / length };
-      const distance: number = V.length(shift);
-      const spin: number = direct ? V.dot(force, moment) / length : V.dot(along, moment);
+      const distance: number = AutoMovieGeometryVector3.length(shift);
+      const spin: number = direct ? AutoMovieGeometryVector3.dot(force, moment) / length : AutoMovieGeometryVector3.dot(along, moment);
       // Neither an overflowing lever arm nor a moment outside binary64 proves a physical limit.
       if (distance === Infinity || AutoMovieGeometryMath.overflowsBinary64(spin)) return outsideRange();
       const twist: number = clearTwist(spin, rounding, distance);
-      const frame: ILevelFrame = V.dot(force, up) <= ROUNDING * length
+      const frame: ILevelFrame = AutoMovieGeometryVector3.dot(force, up) <= ROUNDING * length
         ? prepareLevelFrame(along)
         : level;
       const turned: IBearingQuestion["contacts"] = frame === level
         ? fixed
         : turnContacts(frame);
-      const centre: Vector = frame.enter(V.subtract(about, origin));
-      const line: Vector = V.add(centre, frame.enter(shift));
+      const centre: IAutoMovieVector3 = frame.enter(AutoMovieGeometryVector3.subtract(about, origin));
+      const line: IAutoMovieVector3 = AutoMovieGeometryVector3.add(centre, frame.enter(shift));
       // Even representable offsets can add to a line outside the local coordinate range.
       if (AutoMovieGeometryMath.overflowsBinary64(line.x) || AutoMovieGeometryMath.overflowsBinary64(line.y) ||
           AutoMovieGeometryMath.overflowsBinary64(line.z)) return outsideRange();
@@ -438,13 +429,13 @@ export function prepareBearingReader(
         "The bounded contact search could not establish the region for this load.",
         "Check the stated contact limits and the requested distance tolerance.");
     }
-    const zero: Vector = { x: 0, y: 0, z: 0 };
+    const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const answer: IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> = measureMassSupport(
       {
         mass: 1,
         gravity,
         centre: about,
-        acceleration: V.add(force, gravity),
+        acceleration: AutoMovieGeometryVector3.add(force, gravity),
         turning: moment,
         force: zero,
         moment: zero,
@@ -460,16 +451,16 @@ export function prepareBearingReader(
 
   function read(
     load: IMassLoad,
-    about: Vector,
+    about: IAutoMovieVector3,
     exact: boolean = true,
   ): ReturnType<IBearingReader["read"]> {
     if (!region) {
       if (!exact && plainSubsets.length > 0) {
-        const push: Vector = level.enter(load.force);
+        const push: IAutoMovieVector3 = level.enter(load.force);
         const lean: number = AutoMovieGeometryMath.hypot(push.x, push.z);
         if (push.y > 0) {
-          const turn: Vector = level.enter(load.moment);
-          const { x, y, z }: Vector = level.enter(V.subtract(about, origin));
+          const turn: IAutoMovieVector3 = level.enter(load.moment);
+          const { x, y, z }: IAutoMovieVector3 = level.enter(AutoMovieGeometryVector3.subtract(about, origin));
           for (const sub of plainSubsets) {
             if (lean > sub.minRough * push.y) continue;
             const awayX: number = ((y - sub.height) * push.x - turn.z) / push.y;
@@ -504,7 +495,7 @@ export function prepareBearingReader(
       }
       return ask(load, about, exact);
     }
-    const push: Vector = level.enter(load.force);
+    const push: IAutoMovieVector3 = level.enter(load.force);
     const lean: number = AutoMovieGeometryMath.hypot(push.x, push.z);
     if (push.y === 0 && push.x === 0 && push.z === 0)
       return ask(load, about, exact);
@@ -517,9 +508,9 @@ export function prepareBearingReader(
     if (lean > minRough * push.y) return ask(load, about, exact);
 
     // The place on the plane about which the load has no moment but that about the upright.
-    const turn: Vector = level.enter(load.moment);
-    const centre: Vector = level.enter(V.subtract(about, origin));
-    const { x, y, z }: Vector = centre;
+    const turn: IAutoMovieVector3 = level.enter(load.moment);
+    const centre: IAutoMovieVector3 = level.enter(AutoMovieGeometryVector3.subtract(about, origin));
+    const { x, y, z }: IAutoMovieVector3 = centre;
     const awayX: number = ((y - height) * push.x - turn.z) / push.y;
     const awayZ: number = ((y - height) * push.z + turn.x) / push.y;
     // A vanishing normal force can put the pressure point outside binary64.
@@ -556,6 +547,85 @@ export function prepareBearingReader(
     return ask(load, about, exact);
   }
 
+  function bears(
+    load: IMassLoad,
+    about: IAutoMovieVector3,
+    spread: IWrenchSpread,
+    margin: number,
+  ): boolean {
+    if (spread.force === 0 && spread.moment === 0) {
+      const kept: ReturnType<IBearingReader["read"]> = read(load, about, margin > 0);
+      return kept.success && kept.value >= margin;
+    }
+    if (spread.force === Infinity || spread.moment === Infinity) return false;
+    if (region) return bearsLevel({ region, height, near, minRough, wide }, load, about, spread, margin);
+    if (plainSubsets.some((plane) => bearsLevel(plane, load, about, spread, margin))) return true;
+    // Shares of a changing whole do not bear a convex set.
+    if (contacts.some(({ share }) => share !== null)) return false;
+    const holds = (force: IAutoMovieVector3, moment: IAutoMovieVector3): boolean => {
+      const kept: ReturnType<IBearingReader["read"]> = read({ force, moment }, about, false);
+      return kept.success && kept.value >= 0;
+    };
+    if (!holds(load.force, load.moment)) return false;
+    // The octahedron around a ball reaches the root of 3 times as far, and half of each part of a load
+    // is left for the other one. To move the mass by the margin turns the load about its centre.
+    const lever: number = Math.max(margin, 0) * (AutoMovieGeometryVector3.length(load.force) + spread.force);
+    const wider: number = 2 * Math.sqrt(3) * (1 + ROUNDING);
+    const push: number = wider * spread.force;
+    const turn: number = wider * (spread.moment + lever);
+    return AXES.every((axis) => [1, -1].every((sign) =>
+      (push === 0 || holds(AutoMovieGeometryVector3.addScaled(load.force, axis, sign * push), load.moment)) &&
+      (turn === 0 || holds(load.force, AutoMovieGeometryVector3.addScaled(load.moment, axis, sign * turn)))));
+  }
+
+  /** Whether a level plane alone bears all loads near one, wherever within a margin its mass is moved. */
+  function bearsLevel(
+    { region: held, height: ground, near: least, minRough: friction, wide: width }: ILevelPlane,
+    load: IMassLoad,
+    about: IAutoMovieVector3,
+    { force: pushOff, moment: turnOff }: IWrenchSpread,
+    margin: number,
+  ): boolean {
+    const push: IAutoMovieVector3 = level.enter(load.force);
+    const turn: IAutoMovieVector3 = level.enter(load.moment);
+    const { x, y, z }: IAutoMovieVector3 = level.enter(AutoMovieGeometryVector3.subtract(about, origin));
+    const low: number = push.y - pushOff;
+    if (low <= 0) return false;
+    const lean: number = AutoMovieGeometryMath.hypot(push.x, push.z) + pushOff;
+    if (lean > friction * low) return false;
+    const lever: number = y - ground;
+    const away: ILevelPoint = {
+      x: (lever * push.x - turn.z) / push.y,
+      z: (lever * push.z + turn.x) / push.y,
+    };
+    const arm: number = AutoMovieGeometryMath.hypot(away.x, away.z);
+    // How far the place where the load presses can lie from that of the given one.
+    const aside: number = ((Math.abs(lever) + arm) * pushOff + turnOff) / low;
+    const twist: number = twistAbout(load, push, turn, { x: away.x, y: lever, z: away.z }) +
+      turnOff + arm * pushOff + aside * lean;
+    const reach: number = aside + Math.max(margin, 0) + least +
+      ROUNDING * (1 + AutoMovieGeometryMath.hypot(x, y, z) + arm + aside);
+    const isHeld = (at: ILevelPoint): boolean => {
+      if (held.sides.some((side) => side.most - side.x * at.x - side.z * at.z < reach)) return false;
+      if (twist === 0) return true;
+      // The spread of a weight is concave, so the corners of a square around the places have the least.
+      const spread: number = Math.min(...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) =>
+        spreadOver(held, { x: at.x + a! * reach, z: at.z + b! * reach })));
+      return width > 0 && twist < ((friction * low - lean) / width) * spread;
+    };
+    const place: ILevelPoint = { x: x - away.x, z: z - away.z };
+    if (isHeld(place)) return true;
+    if (margin >= 0) return false;
+    // What may be missing brings each of these places that far towards the middle of the corners.
+    const [middleX, middleZ]: readonly number[] = (["x", "z"] as const).map((axis) =>
+      held.corners.reduce((sum, corner) => sum + corner[axis], 0) / held.corners.length);
+    const way: ILevelPoint = { x: middleX! - place.x, z: middleZ! - place.z };
+    const far: number = AutoMovieGeometryMath.hypot(way.x, way.z);
+    if (far === 0) return false;
+    const share: number = Math.min(1, -margin / far);
+    return isHeld({ x: place.x + share * way.x, z: place.z + share * way.z });
+  }
+
   /** A turn about the upright through a place that friction can always hold, newton metres. */
   function turnMost(
     held: ILoadRegion,
@@ -572,25 +642,16 @@ export function prepareBearingReader(
     spreads.set(held, spread);
     return spread(place);
   }
-  if (
-    region && region.corners.length >= 3 && up.x === 0 && up.y === 1 && up.z === 0 &&
-    places.every(({ y }) => y === 0) &&
-    fixed.every(({ normal }) => normal?.x === 0 && normal.y === 1 && normal.z === 0)
-  ) return {
-    read,
-    containsTranslation: (centre, across, rise, ratio) => {
-      if (ratio >= minRough) return false;
-      // With zero intrinsic moment the line of action moves by at most
-      // horizontal travel plus height times the shear to lift ratio.
-      const x = centre.x - origin.x;
-      const z = centre.z - origin.z;
-      const reach = across + (Math.abs(centre.y - origin.y) + rise) * ratio;
-      const margin = reach + near + ROUNDING * (1 + Math.abs(x) + Math.abs(z) + reach);
-      return region.sides.every((side) =>
-        side.most - side.x * x - side.z * z > margin);
-    },
-  };
-  return { read };
+  return { read, bears };
+}
+
+/** Contacts on one level plane that bear a load by friction alone. */
+interface ILevelPlane {
+  readonly region: ILoadRegion;
+  readonly height: number;
+  readonly near: number;
+  readonly minRough: number;
+  readonly wide: number;
 }
 
 /** Replaying a prepared outline preserves its physical meaning, including a plane with no edges. */
@@ -623,9 +684,9 @@ function outsideRange(): ReturnType<IBearingReader["read"]> {
  */
 function twistAbout(
   { rounding }: IMassLoad,
-  push: Vector,
-  turn: Vector,
-  away: Vector,
+  push: IAutoMovieVector3,
+  turn: IAutoMovieVector3,
+  away: IAutoMovieVector3,
 ): number {
   let spin = turn.y;
   if (turn.x !== 0 || turn.z !== 0) {
@@ -645,13 +706,13 @@ function twistAbout(
   return Math.abs(clearTwist(
     spin,
     rounding,
-    V.length(away),
-    V.length(push) / push.y,
+    AutoMovieGeometryVector3.length(away),
+    AutoMovieGeometryVector3.length(push) / push.y,
   ));
 }
 
 /** Whether two vectors have the same bits. */
-function isSameVector(a: Vector, b: Vector): boolean {
+function isSameVector(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
   return Object.is(a.x, b.x) && Object.is(a.y, b.y) && Object.is(a.z, b.z);
 }
 

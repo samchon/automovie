@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 
 import type { IStatementAtom } from "./IStatementAtom";
 import { MEASURE_FIELDS } from "./MEASURE_FIELDS";
@@ -8,7 +8,7 @@ import type { StatementField } from "./StatementField";
 import type { StatementFields } from "./StatementFields";
 import { isMoment } from "./isMoment";
 
-const EMPTY_PATH: Reading.ReadingPath = [];
+const EMPTY_PATH: AutoMovieGeometryRigReadingOperations.ReadingPath = [];
 const SCALAR_FIELD: StatementField = { type: "scalar", bounds: {} };
 const BOUNDS_FIELDS: StatementFields = { least: SCALAR_FIELD, most: SCALAR_FIELD };
 const MOMENT_FIELD: StatementField = { type: "moment" };
@@ -47,9 +47,9 @@ const REACH_FIELDS: StatementFields = {
  */
 export function mapStatement<Statement extends { readonly type: string }>(
   statement: Statement,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   read: (atom: IStatementAtom) => unknown,
-  refuse?: (segments: Reading.ReadingPath) => void,
+  refuse?: (segments: AutoMovieGeometryRigReadingOperations.ReadingPath) => void,
 ): Statement {
   const place: (string | number)[] = [...segments];
   const owners: Fields[] = [];
@@ -161,7 +161,7 @@ export namespace mapStatement {
    */
   export function walk(
     statement: { readonly type: string },
-    segments: Reading.ReadingPath | null,
+    segments: AutoMovieGeometryRigReadingOperations.ReadingPath | null,
     visit: (atom: IStatementAtom) => void,
   ): void {
     const place: (string | number)[] | null = segments === null ? null : [...segments];

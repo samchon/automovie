@@ -1,38 +1,41 @@
 import type { AutoMovieBodySide } from "@automovie/interface";
 
 /**
- * Wire each authored departure to the contact already open on that side.
+ * List the stands of both feet and the two that are down after each step.
  *
  * Both initial contacts come first, followed by landings in declaration order.
- * The two open contacts at the end have no departure in this course.
+ * Every stand ends at the moment its author states, and none is looked for.
  */
 export function footfallsOf<Step>(
   steps: readonly footfallsOf.IStep<Step>[],
+  opening: footfallsOf.IOpening,
 ): footfallsOf.IFootfalls<Step> {
-  // The course and its before/after views share each stand. Only its release
-  // is open during assembly, until that foot leaves the ground again.
-  type Stand = footfallsOf.IStand<Step> & { to: string | null };
-  const left: Stand = { side: "left", step: null, from: "begin", to: null, after: 0 };
-  const right: Stand = { side: "right", step: null, from: "begin", to: null, after: 0 };
-  const stands = [left, right];
-  let pair = { left, right };
+  type Stand = footfallsOf.IStand<Step>;
+  const left: Stand = { side: "left", step: null, from: "begin", to: opening.left, after: 0 };
+  const right: Stand = { side: "right", step: null, from: "begin", to: opening.right, after: 0 };
+  const landed = steps.map(({ side, step, landing, until }, index): Stand => (
+    { side, step, from: landing, to: until, after: index + 1 }));
+  let pair: Readonly<Record<AutoMovieBodySide, Stand>> = { left, right };
   const after = [pair];
-  for (const { side, step, departure, landing } of steps) {
-    pair[side].to = departure;
-    const next: Stand = { side, step, from: landing, to: null, after: after.length };
-    stands.push(next);
-    pair = { ...pair, [side]: next };
+  for (const stand of landed) {
+    pair = { ...pair, [stand.side]: stand };
     after.push(pair);
   }
-  return { stands, after };
+  return { stands: [left, right, ...landed], after };
 }
 export namespace footfallsOf {
-  /** A single step with both boundary names supplied by the course. */
+  /** Moment when each foot leaves its initial position. With null it stays. */
+  export type IOpening = Readonly<Record<AutoMovieBodySide, string | null>>;
+
+  /** A single step with its boundary names supplied by the course. */
   export interface IStep<Step> {
     readonly side: AutoMovieBodySide;
     readonly step: Step;
     readonly departure: string;
     readonly landing: string;
+
+    /** Moment when this foot leaves that landing. With null it stays. */
+    readonly until: string | null;
   }
 
   /** One position of a foot, including its initial position. */

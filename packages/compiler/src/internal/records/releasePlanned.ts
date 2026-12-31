@@ -1,14 +1,13 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
-
 import type { IAnswer } from "./IAnswer";
 import type { IFrame } from "./IFrame";
 import type { IRecord } from "./IRecord";
 import type { IRequest } from "./IRequest";
 import type { IStore } from "./IStore";
+import { copyAnswer } from "./copyAnswer";
 import { drainExhausted } from "./drainExhausted";
 import { dropPlannedRecord } from "./dropPlannedRecord";
 import { exceedsCapacity } from "./exceedsCapacity";
-import { lendAnswer } from "./lendAnswer";
+import { forgetOwners } from "./forgetOwners";
 import { storageOf } from "./storageOf";
 
 /**
@@ -29,6 +28,7 @@ export function releasePlanned(
   answer: IAnswer,
 ): IAnswer {
   const { store, plan }: IRequest = request;
+  if (store.bytes > store.capacity) forgetOwners(store);
   let lastUse: boolean = false;
   if (plan !== undefined && store.archive === undefined && !record.busy) {
     const spec = plan.queries.get(record.query.name);
@@ -91,9 +91,7 @@ export function releasePlanned(
 
   return frame.edges || record.query.opaque || handOffExclusive
     ? answer
-    : spine
-      ? lendAnswer(answer, spine)
-      : Plain.copyPlainContent(answer);
+    : copyAnswer(store, answer, spine);
 }
 
 /** Whether an unfrozen answer holds no plain container that may be cached in `store.verifiedPlain`. */

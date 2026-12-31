@@ -1,4 +1,4 @@
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "./IStandingBodies";
 import { leaningFrame } from "./leaningFrame";
 
@@ -16,14 +16,14 @@ export function aheadFrame(
   out: "up" | "down" = "up",
 ): IStandingBodies.ITurns {
   const [x, y, z] = [
-    M.less(to[0], from[0]),
-    M.less(to[1], from[1]),
-    M.less(to[2], from[2]),
+    MEASURE.less(to[0], from[0]),
+    MEASURE.less(to[1], from[1]),
+    MEASURE.less(to[2], from[2]),
   ];
-  const level: IStandingBodies.Measure = M.root(M.plus(M.times(x, x), M.times(z, z)));
+  const level: IStandingBodies.Measure = MEASURE.root(MEASURE.plus(MEASURE.times(x, x), MEASURE.times(z, z)));
   const run = leaningFrame(
-    M.arctangent(M.over(x, z)),
-    M.times(-1, M.arctangent(M.over(y, level))),
+    MEASURE.arctangent(MEASURE.over(x, z)),
+    MEASURE.times(-1, MEASURE.arctangent(MEASURE.over(y, level))),
   );
   return {
     turns: [

@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryIllinois,
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -94,8 +94,8 @@ export function layHumanBack(
   // brackets the plane are shared between the neck and trunk readers.
   return (place: number): number | undefined => {
     const { origin, along, front } = frame(place);
-    const over = (i: number): number => V.dot(along, V.sub(point(i), origin));
-    const answer = (i: number): number => V.dot(front, V.sub(point(i), origin));
+    const over = (i: number): number => AutoMovieGeometrySolidVector.dot(along, AutoMovieGeometrySolidVector.sub(point(i), origin));
+    const answer = (i: number): number => AutoMovieGeometrySolidVector.dot(front, AutoMovieGeometrySolidVector.sub(point(i), origin));
     let f0: number = over(0);
     if (Math.abs(f0) <= LEVEL) return answer(0);
     const last: number = over(6);
@@ -127,7 +127,7 @@ export function layHumanBack(
       break;
     }
     if (share === null) return undefined;
-    return V.dot(front, V.sub(at(share), origin));
+    return AutoMovieGeometrySolidVector.dot(front, AutoMovieGeometrySolidVector.sub(at(share), origin));
   };
 }
 
@@ -233,7 +233,7 @@ function parabolaLength(dy: number, m0: number, m1: number): number {
   if (Math.abs(dm) < 1e-9) return dy * Math.sqrt(1 + m0 * m0);
   const antideriv = (m: number): number => {
     const root: number = Math.sqrt(1 + m * m);
-    const log: number = m >= 0 ? M.log(m + root) : -M.log(-m + root);
+    const log: number = m >= 0 ? AutoMovieGeometryMath.log(m + root) : -AutoMovieGeometryMath.log(-m + root);
     return 0.5 * (m * root + log);
   };
   return dy * (antideriv(m1) - antideriv(m0)) / dm;

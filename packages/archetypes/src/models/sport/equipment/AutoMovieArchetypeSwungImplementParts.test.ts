@@ -9,14 +9,14 @@ import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { tallyPartColors } from "../../../internal/test/archetypes/tallyPartColors";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeBaseballBat as BaseballBat } from "./AutoMovieArchetypeBaseballBat";
-import { AutoMovieArchetypeCricketBat as CricketBat } from "./AutoMovieArchetypeCricketBat";
-import { AutoMovieArchetypeFieldHockeyStick as FieldHockeyStick } from "./AutoMovieArchetypeFieldHockeyStick";
-import { AutoMovieArchetypeGolfClub as GolfClub } from "./AutoMovieArchetypeGolfClub";
-import { AutoMovieArchetypeIceHockeyStick as IceHockeyStick } from "./AutoMovieArchetypeIceHockeyStick";
-import { AutoMovieArchetypePoloMallet as PoloMallet } from "./AutoMovieArchetypePoloMallet";
-import { AutoMovieArchetypeVaultingPole as VaultingPole } from "./AutoMovieArchetypeVaultingPole";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBaseballBat } from "./AutoMovieArchetypeBaseballBat";
+import { AutoMovieArchetypeCricketBat } from "./AutoMovieArchetypeCricketBat";
+import { AutoMovieArchetypeFieldHockeyStick } from "./AutoMovieArchetypeFieldHockeyStick";
+import { AutoMovieArchetypeGolfClub } from "./AutoMovieArchetypeGolfClub";
+import { AutoMovieArchetypeIceHockeyStick } from "./AutoMovieArchetypeIceHockeyStick";
+import { AutoMovieArchetypePoloMallet } from "./AutoMovieArchetypePoloMallet";
+import { AutoMovieArchetypeVaultingPole } from "./AutoMovieArchetypeVaultingPole";
 
 const near = (
   actual: number,
@@ -35,7 +35,7 @@ const [sine, cosine] = [Math.sin, Math.cos].map(
 ) as [(degrees: number) => number, (degrees: number) => number];
 
 test("stands a baseball bat on its knob with either hand's half of the handle", () => {
-  readPart(BaseballBat.part(), (bat) => {
+  readPart(AutoMovieArchetypeBaseballBat.part(), (bat) => {
     const length: number = 35.2 * INCH;
     bat.spans([-0.0325, 0, -0.0325], [0.0325, length, 0.0325]);
     // From the knob of 20 mm up to three tenths of the bat.
@@ -51,8 +51,8 @@ test("stands a baseball bat on its knob with either hand's half of the handle", 
   });
   // A torpedo bat is thickest below its tip, so it balances nearer the hands.
   const fixture = openPartFixture({
-    plain: BaseballBat.part({ model: "t153", hands: 0.18 }),
-    torpedo: BaseballBat.part({ model: "t153", tipDiameter: 0.045, tipLength: 0.12, sweet: 0.15 }),
+    plain: AutoMovieArchetypeBaseballBat.part({ model: "t153", hands: 0.18 }),
+    torpedo: AutoMovieArchetypeBaseballBat.part({ model: "t153", tipDiameter: 0.045, tipLength: 0.12, sweet: 0.15 }),
   });
   try {
     near(fixture.port("plain", "grip").at[1], 0.11, "a shorter grip");
@@ -65,7 +65,7 @@ test("stands a baseball bat on its knob with either hand's half of the handle", 
 });
 
 test("bows the face of a cricket bat between its toe and its shoulders", () => {
-  readPart(CricketBat.part(), (bat) => {
+  readPart(AutoMovieArchetypeCricketBat.part(), (bat) => {
     // The Laws' 96.52 cm by 10.8 cm; its spine lies 67 mm behind a face 12 mm back of 17.5 mm.
     bat.spans([-0.054, 0, -0.0615], [0.054, 0.9652, 0.0175]);
     const blade: number = 0.48 * 0.9652;
@@ -79,12 +79,12 @@ test("bows the face of a cricket bat between its toe and its shoulders", () => {
     near(bat.weigh().centre[0], 0, "even");
   });
   // A blade that is thickest above its middle still has its face where the wood is.
-  readPart(CricketBat.part({ swell: 0.3 }), (bat) =>
+  readPart(AutoMovieArchetypeCricketBat.part({ swell: 0.3 }), (bat) =>
     near(bat.port("blade").at[2], 0.0175 - 0.012 * ((0.24 * 0.9652) / 0.3), "face"));
 });
 
 test("bends the head of a field hockey stick to its toe at -X", () => {
-  readPart(FieldHockeyStick.part(), (stick) => {
+  readPart(AutoMovieArchetypeFieldHockeyStick.part(), (stick) => {
     // A head 0.1 m long whose heel is flush with the shaft of 46 mm; a grip 30 mm thick.
     stick.spans([-0.077, 0, -0.03], [0.023, 1.05, 0]);
     stick.stands("grip", [0, 0.575, -0.015], [0, 0, 1]);
@@ -94,14 +94,14 @@ test("bends the head of a field hockey stick to its toe at -X", () => {
     near(stick.weigh().mass, 0.5, "mass");
     assert.ok(stick.weigh().centre[0] < 0, "the toe outweighs the heel");
   });
-  readPart(FieldHockeyStick.part({ toeLength: 0.12, length: 0.95, massKg: 0.6 }), (stick) => {
+  readPart(AutoMovieArchetypeFieldHockeyStick.part({ toeLength: 0.12, length: 0.95, massKg: 0.6 }), (stick) => {
     stick.spans([-0.097, 0, -0.03], [0.023, 0.95, 0]);
     near(stick.weigh().mass, 0.6, "mass");
   });
 });
 
 test("keeps the shaft, neck and blade measurements on a straight ice hockey stick", () => {
-  const stick = IceHockeyStick.part({
+  const stick = AutoMovieArchetypeIceHockeyStick.part({
     length: 1.5, neck: 0.1, lie: 90, reach: 0.3, curve: 0, bladeThickness: 0.012,
     width: 0.028, depth: 0.022, head: 0.07, massKg: 0.46,
   });
@@ -121,9 +121,9 @@ test("keeps the shaft, neck and blade measurements on a straight ice hockey stic
 
 test("leans the shaft of an ice hockey stick away from its toe by its lie", () => {
   const fixture = openPartFixture({
-    left: IceHockeyStick.part({ head: 0.06 }),
-    right: IceHockeyStick.part({ head: 0.06, hand: "right" }),
-    flat: IceHockeyStick.part({ head: 0.06, curve: 0, lie: 90 }),
+    left: AutoMovieArchetypeIceHockeyStick.part({ head: 0.06 }),
+    right: AutoMovieArchetypeIceHockeyStick.part({ head: 0.06, hand: "right" }),
+    flat: AutoMovieArchetypeIceHockeyStick.part({ head: 0.06, curve: 0, lie: 90 }),
   });
   try {
     for (const [id, toe] of [["left", 1], ["right", -1]] as const) {
@@ -154,7 +154,7 @@ test("leans the shaft of an ice hockey stick away from its toe by its lie", () =
 });
 
 test("keeps the measured head inside the club budget and sizes each shaft section", () => {
-  const club = GolfClub.part({
+  const club = AutoMovieArchetypeGolfClub.part({
     kind: "iron", hand: "left", back: "leaning", lie: 60, loft: 25,
     length: 1.02, headWidth: 0.09, headHeight: 0.048, headDepth: 0.032,
     hoselDiameter: 0.018, hoselLength: 0.042, shaftDiameter: 0.012,
@@ -204,7 +204,7 @@ test("keeps the measured head inside the club budget and sizes each shaft sectio
 });
 
 test("leans the face of a golf club by its loft and its sole by its lie", () => {
-  readPart(GolfClub.part({ kind: "iron" }), (iron) => {
+  readPart(AutoMovieArchetypeGolfClub.part({ kind: "iron" }), (iron) => {
     // A blade 20 mm deep and 50 mm high that leans back by 30 degrees.
     const fall: number = (0.05 * Math.tan(Math.PI / 6)) / 2;
     iron.spans([-0.075, 0, -0.01 - fall], [0.012, 37 * INCH, 0.01 + fall]);
@@ -217,7 +217,7 @@ test("leans the face of a golf club by its loft and its sole by its lie", () => 
     iron.stands("supportGrip", [0, 37 * INCH - 0.25 * 0.2667, 0], [0, 0, -1]);
     near(iron.weigh().mass, 0.4, "mass");
   });
-  readPart(GolfClub.part({ hand: "left", lie: 56, length: 1.15 }), (driver) => {
+  readPart(AutoMovieArchetypeGolfClub.part({ hand: "left", lie: 56, length: 1.15 }), (driver) => {
     const [s, c] = [sine(34), cosine(34)];
     // It stands on the toe of a head 0.11 m wide, so its heel hangs over the ground.
     const heel: number = 0.11 * s;
@@ -244,7 +244,7 @@ test("sets the head of each golf club on its toe at any lie, loft and back", () 
   ] as const) {
     const what: string = `${kind} ${back}`;
     const fixture = openPartFixture({
-      club: GolfClub.part({
+      club: AutoMovieArchetypeGolfClub.part({
         kind, back, loft, lie, length: 1, gripDiameter: 0.02, hoselDiameter: 0.012,
         headWidth: width, headDepth: depth, headHeight: height,
       }),
@@ -273,7 +273,7 @@ test("sets the head of each golf club on its toe at any lie, loft and back", () 
 
 test("leans the shaft of an ice hockey stick at another lie for either hand", () => {
   for (const [hand, toe] of [["left", 1], ["right", -1]] as const)
-    readPart(IceHockeyStick.part({
+    readPart(AutoMovieArchetypeIceHockeyStick.part({
       hand, lie: 120, length: 1.5, neck: 0.1, reach: 0.3, head: 0.07, width: 0.04, curve: 0.02,
     }), (stick) => {
       const grip = stick.port("grip");
@@ -283,7 +283,7 @@ test("leans the shaft of an ice hockey stick at another lie for either hand", ()
       assertTriple(stick.port("blade").at, [toe * 0.15, 0.035, 0.0125], hand);
     });
   const fixture = openPartFixture({
-    stick: IceHockeyStick.part({ lie: 120, length: 1.5, width: 0.04 }),
+    stick: AutoMovieArchetypeIceHockeyStick.part({ lie: 120, length: 1.5, width: 0.04 }),
   });
   try {
     near(fixture.extent("stick").max.y, 1.5 * cosine(30) + 0.02 * 0.5, "top");
@@ -294,7 +294,7 @@ test("leans the shaft of an ice hockey stick at another lie for either hand", ()
 });
 
 test("stands a polo mallet on the lower end of its head", () => {
-  readPart(PoloMallet.part(), (mallet) => {
+  readPart(AutoMovieArchetypePoloMallet.part(), (mallet) => {
     mallet.stands("grip", [0, 1.1192, 0], [0, 0, -1]);
     mallet.stands("sling", [0, 1.1592, -0.0165], [0, 0, -1]);
     mallet.stands("head", [0, 0.0225, 0], [0, -1, 0]);
@@ -302,8 +302,8 @@ test("stands a polo mallet on the lower end of its head", () => {
     near(mallet.weigh().mass, 0.45, "mass");
   });
   const fixture = openPartFixture({
-    level: PoloMallet.part(),
-    leaning: PoloMallet.part({ headLean: 30 }),
+    level: AutoMovieArchetypePoloMallet.part(),
+    leaning: AutoMovieArchetypePoloMallet.part({ headLean: 30 }),
   });
   try {
     const { min, max } = fixture.extent("level");
@@ -322,7 +322,7 @@ test("stands a polo mallet on the lower end of its head", () => {
 });
 
 test("whips the cane of a polo mallet between its head and its grip", () => {
-  readPart(PoloMallet.part({ whip: { length: 0.4, turn: 40, links: 4 } }), (mallet) => {
+  readPart(AutoMovieArchetypePoloMallet.part({ whip: { length: 0.4, turn: 40, links: 4 } }), (mallet) => {
     mallet.stands("head", [0, 0.0225, 0], [0, -1, 0]);
     near(mallet.weigh().mass, 0.45, "mass");
     // The highest of three hinges lies 0.3 m over the axis of the head.
@@ -333,7 +333,7 @@ test("whips the cane of a polo mallet between its head and its grip", () => {
 });
 
 test("bends a vaulting pole until its ends come as near as fibreglass survives", () => {
-  readPart(VaultingPole.part(), (pole) => {
+  readPart(AutoMovieArchetypeVaultingPole.part(), (pole) => {
     // 7 ft 8 in, the upper hand 0.1 m under the top.
     const length: number = 92 * INCH;
     const top: number = length - 0.1;
@@ -362,7 +362,7 @@ test("bends a vaulting pole until its ends come as near as fibreglass survives",
     assert.ok(pole.port("lowerGrip", { bend10: most }).at[2] < -0.02);
     pole.refuses({ bend1: most + 0.01 }, { bend11: -most - 0.01 });
   });
-  readPart(VaultingPole.part({ series: "520", links: 2, turn: 60, hold: 0.2 }), (pole) => {
+  readPart(AutoMovieArchetypeVaultingPole.part({ series: "520", links: 2, turn: 60, hold: 0.2 }), (pole) => {
     const top: number = 205 * INCH - 0.2;
     pole.shifts("tip", { bend1: 30 }, [0, (top / 2) * (1 - cosine(30)), -top / 4]);
   });
@@ -371,18 +371,18 @@ test("bends a vaulting pole until its ends come as near as fibreglass survives",
 test("draws the sizes of clubs and sticks from what is published", () => {
   assertDrawnSizes({
     driver: {
-      make: (length) => GolfClub.part({ kind: "driver", length }),
-      band: GolfClub.BANDS.driver.length!,
+      make: (length) => AutoMovieArchetypeGolfClub.part({ kind: "driver", length }),
+      band: AutoMovieArchetypeGolfClub.BANDS.driver.length!,
       read: (fixture, id) => fixture.extent(id).max.y,
     },
     putter: {
-      make: (length) => GolfClub.part({ kind: "putter", length }),
-      band: GolfClub.BANDS.putter.length!,
+      make: (length) => AutoMovieArchetypeGolfClub.part({ kind: "putter", length }),
+      band: AutoMovieArchetypeGolfClub.BANDS.putter.length!,
       read: (fixture, id) => fixture.extent(id).max.y,
     },
     head: {
-      make: (head) => IceHockeyStick.part({ head }),
-      band: IceHockeyStick.BANDS.head!,
+      make: (head) => AutoMovieArchetypeIceHockeyStick.part({ head }),
+      band: AutoMovieArchetypeIceHockeyStick.BANDS.head!,
       read: (fixture, id) => 2 * fixture.port(id, "blade").at[1],
     },
   });
@@ -391,13 +391,13 @@ test("draws the sizes of clubs and sticks from what is published", () => {
 test("paints swung implements piece by piece and takes a keyed edit", () => {
   const own: string = "#0a141e";
   const fixture = openPartFixture({
-    baseball: BaseballBat.part({ colors: { wood: own } }),
-    cricket: CricketBat.part({ colors: { handle: own } }),
-    field: FieldHockeyStick.part({ colors: { grip: own } }),
-    ice: IceHockeyStick.part({ colors: { shaft: own } }),
-    golf: GolfClub.part({ colors: { grip: own } }),
-    polo: PoloMallet.part({ colors: { sling: own } }),
-    vault: VaultingPole.part({ links: 5, colors: { pole: own } }),
+    baseball: AutoMovieArchetypeBaseballBat.part({ colors: { wood: own } }),
+    cricket: AutoMovieArchetypeCricketBat.part({ colors: { handle: own } }),
+    field: AutoMovieArchetypeFieldHockeyStick.part({ colors: { grip: own } }),
+    ice: AutoMovieArchetypeIceHockeyStick.part({ colors: { shaft: own } }),
+    golf: AutoMovieArchetypeGolfClub.part({ colors: { grip: own } }),
+    polo: AutoMovieArchetypePoloMallet.part({ colors: { sling: own } }),
+    vault: AutoMovieArchetypeVaultingPole.part({ links: 5, colors: { pole: own } }),
   });
   try {
     for (const [id, expected] of Object.entries({
@@ -412,7 +412,7 @@ test("paints swung implements piece by piece and takes a keyed edit", () => {
     }))
       assert.deepEqual(tallyPartColors(fixture, id), expected, id);
     const taken = fixture.compiler.parts.update(
-      A.model("golf", A.use(GolfClub.part({ kind: "putter", hand: "left", length: 0.9 }))),
+      AutoMovieArchetypePart.model("golf", AutoMovieArchetypePart.use(AutoMovieArchetypeGolfClub.part({ kind: "putter", hand: "left", length: 0.9 }))),
     );
     assert.ok(taken.success);
     near(fixture.port("golf", "face").at[0], 0.05, "a left-handed putter");
@@ -424,14 +424,14 @@ test("paints swung implements piece by piece and takes a keyed edit", () => {
 
 test("keeps the weight, the places and the size of swung implements in high detail", () =>
   assertHighDetailKeeps({
-    baseball: BaseballBat.part(),
-    torpedo: BaseballBat.part({ tipDiameter: 0.045, tipLength: 0.12 }),
-    flared: BaseballBat.part({ tipDiameter: 0.069, tipLength: 0.05 }),
-    cricket: CricketBat.part(),
-    field: FieldHockeyStick.part(),
-    ice: IceHockeyStick.part(),
-    driver: GolfClub.part(),
-    iron: GolfClub.part({ kind: "iron", lie: 62 }),
-    polo: PoloMallet.part(),
-    vault: VaultingPole.part({ links: 4 }),
+    baseball: AutoMovieArchetypeBaseballBat.part(),
+    torpedo: AutoMovieArchetypeBaseballBat.part({ tipDiameter: 0.045, tipLength: 0.12 }),
+    flared: AutoMovieArchetypeBaseballBat.part({ tipDiameter: 0.069, tipLength: 0.05 }),
+    cricket: AutoMovieArchetypeCricketBat.part(),
+    field: AutoMovieArchetypeFieldHockeyStick.part(),
+    ice: AutoMovieArchetypeIceHockeyStick.part(),
+    driver: AutoMovieArchetypeGolfClub.part(),
+    iron: AutoMovieArchetypeGolfClub.part({ kind: "iron", lie: 62 }),
+    polo: AutoMovieArchetypePoloMallet.part(),
+    vault: AutoMovieArchetypeVaultingPole.part({ links: 4 }),
   }));

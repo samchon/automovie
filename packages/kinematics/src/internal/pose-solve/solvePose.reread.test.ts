@@ -2,7 +2,7 @@ import type { IAutoMovieRigSite } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieKinematicsPoseSolve as Pose } from "../../services/AutoMovieKinematicsPoseSolve";
+import { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
@@ -41,15 +41,15 @@ test("only the identical pose supplies the next question's rows and drift", () =
     first: Int32Array.of(-1), pairs: [], slack,
   });
   const props = askPose(stated, { staging: { ...stated.staging, bodies }, near, solids: solids(0) });
-  const ask = Pose.bind({ kept: true });
+  const ask = AutoMovieKinematicsPoseSolve.bind({ kept: true });
   const first = ask(props);
   assert.ok(first.success);
   const limited = {
     ...props, solids: solids(0), rounds: 0, rates: { least: Float64Array.of(-8), most: Float64Array.of(8) },
   };
-  const cold = (query: Pose.IProps) => {
+  const cold = (query: AutoMovieKinematicsPoseSolve.IProps) => {
     jointReads = 0;
-    const result = Pose.solve(query);
+    const result = AutoMovieKinematicsPoseSolve.solve(query);
     return { result, count: jointReads };
   };
   const expected = cold(limited);
@@ -88,7 +88,7 @@ test("only the identical pose supplies the next question's rows and drift", () =
   assert.deepEqual(ask(limited), expected.result);
   assert.equal(jointReads, expected.count);
   jointReads = 0;
-  assert.deepEqual(Pose.bind({ kept: true })(limited), expected.result);
+  assert.deepEqual(AutoMovieKinematicsPoseSolve.bind({ kept: true })(limited), expected.result);
   assert.equal(jointReads, expected.count);
 });
 
@@ -98,11 +98,11 @@ test("a direct question can change costs in place even at the identical pose", (
     statements: [wishFrame({ id: "up", of: onBody("arm", "tip"), hold: { y: 1 } })],
   });
   const props = askPose(stated, { rounds: 0 });
-  const ask = Pose.bind();
+  const ask = AutoMovieKinematicsPoseSolve.bind();
   const first = ask(props);
   assert.ok(first.success);
   props.costs[0] = 0;
-  const expected = Pose.solve(props);
+  const expected = AutoMovieKinematicsPoseSolve.solve(props);
   assert.ok(!expected.success);
   assert.deepEqual(ask(props), expected);
   props.costs[0] = 1;
@@ -145,11 +145,11 @@ for (const count of [4, 8]) {
     }));
     const base = askPose(stated);
     const part = { ...base.part, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }] };
-    const solve = Pose.bind({ kept: true });
+    const solve = AutoMovieKinematicsPoseSolve.bind({ kept: true });
     const staging = { ...stated.staging, bodies };
     for (let index = 0; index < count; ++index) {
       const cold = askPose(stated, { part, second: index / count });
-      const expected = Pose.solve(cold);
+      const expected = AutoMovieKinematicsPoseSolve.solve(cold);
       assert.ok(expected.success);
       assert.deepEqual(solve({ ...cold, staging }), expected);
     }

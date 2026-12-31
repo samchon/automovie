@@ -13,6 +13,7 @@ import { searchSorted } from "../sorted-search/searchSorted";
 import { subtract } from "../vectors/vector3/subtract";
 import type { ICorners } from "./ICorners";
 import type { INearSolid } from "./INearSolid";
+import type { ISpan } from "./ISpan";
 import { depthAlong } from "./depthAlong";
 import { divideNear } from "./divideNear";
 import { joinSpans } from "./joinSpans";
@@ -40,6 +41,7 @@ export function prepareSurfaceMarks({
   const near: readonly INearSolid[] = presses.length === 0 ? [] : listNearSolids(
     presses,
     spanPoints(positions),
+    greatest,
     (error) => void errors.push(error),
   );
   if (near.length === 0) {
@@ -89,17 +91,13 @@ export function prepareSurfaceMarks({
   const rows: Map<number, Map<number, number>> = new Map();
   const changes: Set<number> = new Set();
   const corners: ICorners = prepareCorners(divided.positions);
-  for (const { body, place, row, span } of near) {
+  /** What the last solid dents. A row in which it rests has the same box and dents the same. */
+  let dents: { readonly span: ISpan; readonly depths: readonly (readonly [corner: number, depth: number])[] } | undefined;
+  for (const one of near) {
+    const { row, span } = one;
     if (row < 0 || row >= seconds.length || !Number.isInteger(row)) continue;
-    const back: IAutoMovieQuaternion = inverse(place.rotation);
-    corners.within(span, greatest, (corner, point) => {
-      const depth: number = depthAlong(
-        body,
-        rotateVector(back, subtract(point, place.position)),
-        rotateVector(back, readCorner(outward, corner)),
-        greatest,
-      );
-      if (depth === 0) return;
+    if (dents?.span !== span) dents = { span, depths: dentsOf(one) };
+    for (const [corner, depth] of dents.depths) {
       changes.add(row);
       let own: Map<number, number> | undefined = rows.get(corner);
       if (own === undefined) {
@@ -107,7 +105,7 @@ export function prepareSurfaceMarks({
         rows.set(corner, own);
       }
       own.set(row, Math.max(own.get(row) ?? 0, depth));
-    });
+    }
   }
   const moved: Uint32Array = Uint32Array.from(
     [...rows.keys()].sort((a, b) => a - b),
@@ -147,6 +145,22 @@ export function prepareSurfaceMarks({
   return errors.length === 0
     ? { success: true, value }
     : { success: false, value, errors };
+
+  /** The corners that a solid dents at its place, each with its depth. */
+  function dentsOf({ body, place, span }: INearSolid): readonly (readonly [number, number])[] {
+    const found: (readonly [number, number])[] = [];
+    const back: IAutoMovieQuaternion = inverse(place.rotation);
+    corners.within(span, greatest, (corner, point) => {
+      const depth: number = depthAlong(
+        body,
+        rotateVector(back, subtract(point, place.position)),
+        rotateVector(back, readCorner(outward, corner)),
+        greatest,
+      );
+      if (depth !== 0) found.push([corner, depth]);
+    });
+    return found;
+  }
 }
 
 /** What is known of one corner over the rows, stored in flat typed arrays for one O(log M) lookup per frame. */

@@ -3,7 +3,7 @@ import type { IAutoMovieMotionInterval } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieKinematicsBaseChecking as Checking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import type { IPasses } from "../leg-solving/IPasses";
@@ -21,7 +21,7 @@ import { bindChecks } from "./bindChecks";
 const WHOLE: IAutoMovieMotionInterval = { start: 0, end: 2 };
 
 /** An arm of 1 m that shall stand upright after a second, and a movement of it for each angle to which it leans, degrees. */
-function lean(...angles: readonly number[]): readonly Checking.IProps[] {
+function lean(...angles: readonly number[]): readonly AutoMovieKinematicsBaseChecking.IProps[] {
   const { staging, schedule, reads } = timeStaging({
     ...TRIAL_SETTING, id: "arm", end: atMoment("end"),
     bodies: [placeBody("arm", createReachRig("arm", ["y", "y"], 0.5, 0), undefined, true)],
@@ -40,17 +40,17 @@ function lean(...angles: readonly number[]): readonly Checking.IProps[] {
   }));
 }
 
-const check: IPasses["checkBase"] = (_unit, props) => Checking.check(props);
+const check: IPasses["checkBase"] = (_unit, props) => AutoMovieKinematicsBaseChecking.check(props);
 
 test("what is asked of a staging is listed once for all looks, until a statement, a read or a second changes", (): void => {
-  const lists: Checking.IProps["prepared"][] = [];
+  const lists: AutoMovieKinematicsBaseChecking.IProps["prepared"][] = [];
   const bound = bindChecks({
     checkBase: (unit, props) => {
       lists.push(props.prepared);
       return check(unit, props);
     },
   });
-  const looks: readonly Checking.IProps[] = lean(0, 10, 400);
+  const looks: readonly AutoMovieKinematicsBaseChecking.IProps[] = lean(0, 10, 400);
   for (const look of looks) {
     bound.checkBase("arm", look);
     bound.checkBase("arm", { ...look, staging: { ...look.staging } });
@@ -66,14 +66,14 @@ test("what is asked of a staging is listed once for all looks, until a statement
   bound.checkBase("arm", { ...first!, reads: { ...reads } });
   assert.equal(new Set(lists).size, 4);
 
-  const own = Checking.prepare(first!);
+  const own = AutoMovieKinematicsBaseChecking.prepare(first!);
   bound.checkBase("arm", { ...first!, prepared: own });
   assert.equal(lists.at(-1), own);
 });
 
 test("independent wanted edit changes the prepared checks when loose selection or settling changes", () => {
   const [input] = lean(10);
-  const entries: Checking.IPrepared[] = [];
+  const entries: AutoMovieKinematicsBaseChecking.IPrepared[] = [];
   const bound = bindChecks({
     checkBase: (unit, props) => {
       entries.push(props.prepared!);
@@ -98,20 +98,20 @@ test("independent wanted edit changes the prepared checks when loose selection o
 test("independent wanted edit forgets a saved group after an incompatible look or an intervening staging", () => {
   const [input] = lean(10);
   assert.ok(input);
-  const base = Checking.prepare(input);
+  const base = AutoMovieKinematicsBaseChecking.prepare(input);
   let rigs = 0;
   let statements = 0;
-  const prepared: Checking.IPrepared = {
+  const prepared: AutoMovieKinematicsBaseChecking.IPrepared = {
     ...base,
     parts: (props, rig, statement) => base.parts(props,
       (number) => { ++rigs; return rig(number); },
       (number) => { ++statements; return statement(number); }),
   };
-  let last: Checking.ILast | null = null;
-  const look = (now: Checking.IProps, reuse: boolean) => {
+  let last: AutoMovieKinematicsBaseChecking.ILast | null = null;
+  const look = (now: AutoMovieKinematicsBaseChecking.IProps, reuse: boolean) => {
     rigs = statements = 0;
-    const checked = acceptStaged(Checking.check({ ...now, prepared, last }));
-    assert.deepEqual(checked, acceptStaged(Checking.check(now)));
+    const checked = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...now, prepared, last }));
+    assert.deepEqual(checked, acceptStaged(AutoMovieKinematicsBaseChecking.check(now)));
     assert.deepEqual([rigs, statements], reuse ? [0, 0] : [now.staging.bodies.length, now.staging.statements.length]);
     last = { ...now, checked };
     return last;
@@ -132,7 +132,7 @@ test("independent wanted edit forgets a saved group after an incompatible look o
 });
 
 test("a play finds beside each look the one of another play at its place, and at first also how that play ended", (): void => {
-  const given: Checking.IProps["beside"][] = [];
+  const given: AutoMovieKinematicsBaseChecking.IProps["beside"][] = [];
   /** Look at three movements, two of them in one part of the play, each behind the one before it. */
   const play = (seen: ReturnType<typeof bindChecks>["looks"] | undefined, ...angles: readonly number[]): ReturnType<typeof bindChecks>["looks"] => {
     const bound = bindChecks({
@@ -141,7 +141,7 @@ test("a play finds beside each look the one of another play at its place, and at
         return check(unit, props);
       },
     }, seen);
-    let last: Checking.ILast | null = null;
+    let last: AutoMovieKinematicsBaseChecking.ILast | null = null;
     for (const [index, look] of lean(...angles).entries()) {
       if (index !== 1) bound.enter(index === 0 ? "swing" : "rest");
       last = { ...look, checked: acceptStaged(bound.checkBase("arm", { ...look, last })) };
@@ -164,17 +164,17 @@ test("a play finds beside each look the one of another play at its place, and at
 });
 
 test("the order of the looks at one staging changes no answer, and neither does the list", (): void => {
-  const looks: readonly Checking.IProps[] = lean(0, 10, 400);
+  const looks: readonly AutoMovieKinematicsBaseChecking.IProps[] = lean(0, 10, 400);
   const { kept, fresh } = readEveryOrder(
     () => {
       const bound = bindChecks({ checkBase: check });
-      return (look: Checking.IProps) => acceptStaged(bound.checkBase("arm", look));
+      return (look: AutoMovieKinematicsBaseChecking.IProps) => acceptStaged(bound.checkBase("arm", look));
     },
     looks,
   );
   assert.deepEqual(kept, fresh);
-  const answers: readonly Checking.IChecked[] = fresh["forward"]!.map(([answer]) => answer!);
-  assert.deepEqual(answers, looks.map((look) => acceptStaged(Checking.check(look))));
+  const answers: readonly AutoMovieKinematicsBaseChecking.IChecked[] = fresh["forward"]!.map(([answer]) => answer!);
+  assert.deepEqual(answers, looks.map((look) => acceptStaged(AutoMovieKinematicsBaseChecking.check(look))));
   // The arm that stands meets everything, and the tip of the others is not where it has to be.
   assert.deepEqual(answers.map(({ violations }) => violations.some(({ statement }) => statement >= 0)), [false, true, true]);
 });

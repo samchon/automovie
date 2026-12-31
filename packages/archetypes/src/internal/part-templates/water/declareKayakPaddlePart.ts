@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeKayakPaddle as KayakPaddle } from "../../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
+import { AutoMovieArchetypeKayakPaddle } from "../../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
 import { KAYAK_PADDLE_PAIRS } from "../../watercraft-geometry/KAYAK_PADDLE_PAIRS";
 import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
@@ -24,12 +24,12 @@ import { paddleBlade } from "./paddleBlade";
  * left one.
  */
 export function declareKayakPaddlePart(
-  params: KayakPaddle.IPartParams = {},
+  params: AutoMovieArchetypeKayakPaddle.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { build, drawings, ...stated } = params;
-  const { blade, ferrule } = { ...KayakPaddle.BUILD, ...build };
-  const size = sized<KayakPaddle.Dimension>(
-    { ...KayakPaddle.REFERENCE, ...middled(KayakPaddle.BANDS) },
+  const { blade, ferrule } = { ...AutoMovieArchetypeKayakPaddle.BUILD, ...build };
+  const size = sized<AutoMovieArchetypeKayakPaddle.Dimension>(
+    { ...AutoMovieArchetypeKayakPaddle.REFERENCE, ...middled(AutoMovieArchetypeKayakPaddle.BANDS) },
     stated,
   );
   const { length, shaftDiameter, ferruleLength, featherTurn } = size;

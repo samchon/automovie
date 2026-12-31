@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -52,7 +52,7 @@ export function declareChessClockPart(
         outer: cutCorners(scaled<string>(0.5, width), middle, corner),
         depth,
       },
-      drawing: Sketch.padded<string>({
+      drawing: AutoMovieArchetypeSketch.padded<string>({
         width,
         height,
         depth,
@@ -99,7 +99,7 @@ export function declareChessClockPart(
       color: colors.button,
       on: move,
       at: [x, sum<string>(height, scaled<string>(0.5, rise)), 0],
-      drawing: Sketch.revolve<string>(
+      drawing: AutoMovieArchetypeSketch.revolve<string>(
         ([[0, -0.5], [1, -0.5], [1, 0.36], [0.97, 0.46], [0.9, 0.5], [0, 0.5]] as const).map(
           ([out, up]) => ({ x: scaled<string>(out, button), y: scaled<string>(up, rise) }),
         ),

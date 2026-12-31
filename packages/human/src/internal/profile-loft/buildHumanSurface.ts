@@ -1,11 +1,10 @@
-import type { AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
+import { AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
 import type { IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 
 import { HUMAN_SKIN_ASSEMBLY } from "./HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinNode } from "./IHumanSkinNode";
 import type { IHumanSkinSketch } from "./IHumanSkinSketch";
 import type { IHumanSurface } from "./IHumanSurface";
-import { keepOuterSkin } from "./keepOuterSkin";
 import { matchHumanSides } from "./matchHumanSides";
 import { meshHumanSurface } from "./meshHumanSurface";
 import { buildSharedHumanSurface } from "./shared-topology/buildSharedHumanSurface";
@@ -38,15 +37,22 @@ export function buildHumanSurface(
   onClearance?: (inspect: ReturnType<typeof AutoMovieGeometryMeshCrossingQuery.prepareSelf>) => void,
   notes?: IAutoMovieConstructionDiagnostic[],
 ): Omit<IHumanSurface, "normals"> {
-  // Selecting every part rebuilds the nodes of the same ordered tree.
-  // Its seams, paired margins and chart addresses must survive the copy.
+  // Selecting every part can rebuild an equivalent ordered tree.
   if (matchHumanSides(assembly, HUMAN_SKIN_ASSEMBLY, "authored")) {
-    return {
-      ...buildSharedHumanSurface(
-        sketches, use === "deferNormals", undefined, undefined, accuracyMetres, phase, onClearance, notes,
-      ),
-      pairedLipMargins: true,
-    };
+    const mesh = buildSharedHumanSurface(sketches, use === "deferNormals", phase, notes);
+    if (onClearance) {
+      const count = mesh.owners.length;
+      onClearance(AutoMovieGeometryMeshCrossingQuery.prepareSelf({
+        positions: Array.from(mesh.positions), indices: Array.from(mesh.indices), normals: null, uvs: null, skin: null,
+        physicalVertices: {
+          sources: [{ domain: "construction", id: 0, count }],
+          vertices: Array.from({ length: count }, (_, i) => i),
+        },
+      }));
+    }
+    return mesh;
   }
-  return keepOuterSkin(meshHumanSurface(assembly, sketches, use));
+  const surface = meshHumanSurface(assembly, sketches, use, "outer", accuracyMetres);
+  notes?.push(...surface.notes);
+  return surface;
 }

@@ -2,8 +2,8 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { countLimit } from "../authored-measures/countLimit";
@@ -27,8 +27,8 @@ import { gripSite } from "./gripSite";
 type Dimension = AutoMovieArchetypeLadder.Dimension;
 
 /** What each rail and each rung weighs of the mass that is stated for a rung. */
-const RAIL_SHARE: IStandingBodies.Measure = M.over(0.5, 1.4);
-const RUNG_SHARE: IStandingBodies.Measure = M.over(0.4, 1.4);
+const RAIL_SHARE: IStandingBodies.Measure = MEASURE.over(0.5, 1.4);
+const RUNG_SHARE: IStandingBodies.Measure = MEASURE.over(0.4, 1.4);
 
 /**
  * Declare an aluminium fixed or leaning ladder with feet at `Y = 0`,
@@ -83,13 +83,13 @@ export function declareLadderPart(
       lean: params.lean ?? LADDER_LEANS[kind],
     },
     ({ rungs, spacing, width, rungDiameter, mass, lean }) => {
-      const length = M.times(M.plus(rungs, 1), spacing);
-      const radius = M.times(0.5, rungDiameter);
-      const railHalfX = M.times(0.5, M.plus(width, rungDiameter));
+      const length = MEASURE.times(MEASURE.plus(rungs, 1), spacing);
+      const radius = MEASURE.times(0.5, rungDiameter);
+      const railHalfX = MEASURE.times(0.5, MEASURE.plus(width, rungDiameter));
 
       // Each rail includes a foot section even when the rung row is absent.
-      const footKg = M.times(RAIL_SHARE, mass);
-      const railKg = M.most(footKg, M.times(rungs, footKg));
+      const footKg = MEASURE.times(RAIL_SHARE, mass);
+      const railKg = MEASURE.most(footKg, MEASURE.times(rungs, footKg));
 
       const solids: Record<string, IStandingBodies.Solid> = {};
       const sites: Record<string, IStandingBodies.ISite> = {};
@@ -97,7 +97,7 @@ export function declareLadderPart(
         { name: "left", sign: 1 },
         { name: "right", sign: -1 },
       ] as const) {
-        const x = M.times(sign, railHalfX);
+        const x = MEASURE.times(sign, railHalfX);
         solids[`rail-${name}`] = {
           shape: roundRod(length, radius),
           at: [x, 0, 0],
@@ -109,7 +109,7 @@ export function declareLadderPart(
         sites[`${name}Rail`] = gripSite(
           length,
           radius,
-          [x, M.times(0.5, length), 0],
+          [x, MEASURE.times(0.5, length), 0],
           facing("+z", "+y"),
         );
       }
@@ -135,7 +135,7 @@ export function declareLadderPart(
               shape: { type: "cylinder", radius, height: width },
               material: "aluminum",
               color,
-              weight: { type: "measured", kg: M.times(RUNG_SHARE, mass) },
+              weight: { type: "measured", kg: MEASURE.times(RUNG_SHARE, mass) },
             }, dressOf(FIXTURE_DETAILS.ladder, "rung"),
             gripSite(width, radius, [0, 0, 0], facing("-z", "+y"))),
           },
@@ -143,12 +143,12 @@ export function declareLadderPart(
         exports: { ports: grips, sites: grips },
       });
 
-      return A.assemble({
+      return AutoMovieArchetypePart.assemble({
         base: "root",
         rig: { symmetries: sidesAlike([["leftRail", "rightRail"]]) },
         uses: {
-          root: A.use(
-            A.frame({
+          root: AutoMovieArchetypePart.use(
+            AutoMovieArchetypePart.frame({
               base: placedPort({ accepts: "both" }),
               leanMount: placedPort({
                 turn: {
@@ -157,7 +157,7 @@ export function declareLadderPart(
                     until: {
                       point: [0, length, 0],
                       plane: {
-                        xyz: [0, 0, M.times(-1, M.times(lean, length))],
+                        xyz: [0, 0, MEASURE.times(-1, MEASURE.times(lean, length))],
                         xyzw: PART_FRAMES.Y_TO_POS_Z,
                       },
                       within: { min: -90, max: 0 },
@@ -167,20 +167,20 @@ export function declareLadderPart(
               }),
             }),
           ),
-          ladder: A.use(upright),
+          ladder: AutoMovieArchetypePart.use(upright),
         },
         joins: {
-          ladder: A.fixed(A.ref("root", "leanMount"), A.ref("ladder", "base")),
+          ladder: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("root", "leanMount"), AutoMovieArchetypePart.ref("ladder", "base")),
         },
         ports: {
-          base: A.ref("root", "base"),
-          leftRail: A.ref("ladder", "leftRail"),
-          rightRail: A.ref("ladder", "rightRail"),
+          base: AutoMovieArchetypePart.ref("root", "base"),
+          leftRail: AutoMovieArchetypePart.ref("ladder", "leftRail"),
+          rightRail: AutoMovieArchetypePart.ref("ladder", "rightRail"),
           rung: { use: "ladder", name: "rung", each: "copy" },
         },
         sites: {
-          leftRail: A.ref("ladder", "leftRail"),
-          rightRail: A.ref("ladder", "rightRail"),
+          leftRail: AutoMovieArchetypePart.ref("ladder", "leftRail"),
+          rightRail: AutoMovieArchetypePart.ref("ladder", "rightRail"),
           rung: { use: "ladder", name: "rung", each: "copy" },
         },
       });

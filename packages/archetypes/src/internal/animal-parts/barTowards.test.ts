@@ -3,8 +3,8 @@ import type { IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/inter
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { quantity } from "../authored-measures/quantity";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -35,8 +35,8 @@ const barTo = (
           tip: {
             at: [
               0,
-              M.times(length, M.cosine(lean)),
-              M.times(length, M.sine(lean)),
+              MEASURE.times(length, MEASURE.cosine(lean)),
+              MEASURE.times(length, MEASURE.sine(lean)),
             ],
           },
         },
@@ -53,7 +53,7 @@ const drawn = (
   part: IAutoMoviePartAssembly,
   values: Readonly<Record<string, number>>,
 ): IAutoMoviePartUse =>
-  A.use(part, {
+  AutoMovieArchetypePart.use(part, {
     values,
     draw: {
       family: "bar",

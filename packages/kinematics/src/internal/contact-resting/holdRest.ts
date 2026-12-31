@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieDirections,
@@ -24,7 +24,7 @@ export function holdRest(
   const faces: boolean = statement.meet === "surfaces";
   const hold: AutoMovieResolvedNumbers<IAutoMovieDirections> = Object.fromEntries(
     Object.entries(statement.hold ?? {}).map(([name, direction]) => {
-      const index: number = Reading.DIRECTION_NAMES.indexOf(
+      const index: number = AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.indexOf(
         name as keyof IAutoMovieDirections,
       );
       return [
@@ -57,6 +57,6 @@ export function holdRest(
   };
   if (!faces) return held;
   const [x, z] = (["x", "z"] as const).map((name): number | null =>
-    (statement.hold?.[name]?.type === "rested" ? values[Reading.DIRECTION_NAMES.indexOf(name)]! : null));
+    (statement.hold?.[name]?.type === "rested" ? values[AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.indexOf(name)]! : null));
   return x === null && z === null ? held : { ...held, rests: [x!, z!] };
 }

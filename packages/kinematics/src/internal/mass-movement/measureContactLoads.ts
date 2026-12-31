@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
@@ -35,14 +35,14 @@ export function measureContactLoads(
             moment: { x: 0, y: twist, z: 0 },
           },
         ]
-      : measureMassLoads(contacts, asked, centre, near);
+      : measureMassLoads(contacts, asked, centre, near, true, question.tolerance);
   if (loads === undefined || loads === "undecided")
     return refuseMass(service, "undecided", reserve, "The force of each contact", "The contacts can bear the motion, but the search for their forces ended without an answer.", "Ask without `loads`, or move the centre of mass away from the border of the support.");
   return {
     success: true,
     value: loads.map(({ force: push, point, moment }) => ({
       force: frame.leave(push),
-      point: V.add(origin, frame.leave(point)),
+      point: AutoMovieGeometryVector3.add(origin, frame.leave(point)),
       moment: frame.leave(moment),
     })),
   };

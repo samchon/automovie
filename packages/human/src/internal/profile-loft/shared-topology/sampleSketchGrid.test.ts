@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
-import { HumanQuadManifoldBuilder, type IQuadGridHole } from "./HumanQuadManifoldBuilder";
+import { HumanQuadManifoldBuilder } from "./HumanQuadManifoldBuilder";
+import type { IQuadGridHole } from "./IQuadGridHole";
 import { alignSketchColumnsToLoop } from "./alignSketchColumnsToLoop";
 import { sampleSketchInto } from "./sampleSketchInto";
 import { sketchRingCenter } from "./sketchRingCenter";

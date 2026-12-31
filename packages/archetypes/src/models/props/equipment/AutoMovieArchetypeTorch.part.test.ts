@@ -6,21 +6,21 @@ import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertD
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeTorch as Torch } from "./AutoMovieArchetypeTorch";
+import { AutoMovieArchetypeTorch } from "./AutoMovieArchetypeTorch";
 
 // The flat sectors of the head of 28.5 mm radius leave at most 0.44 mm.
 test.each([
   ["twoCellD", 0.254, 0.674],
   ["threeCellD", 0.313, 0.856],
 ] as const)("stands the flashlight %s on its tail and presses its switch", (model, length, kg) =>
-  assertObjectPart(Torch.part({ model }), {
+  assertObjectPart(AutoMovieArchetypeTorch.part({ model }), {
     kg,
     size: [0.057, length, 0.057],
     tolerance: 5e-4,
   }));
 
 test("presses the switch of the flashlight flush with the barrel", () =>
-  readObjects({ torch: Torch.part() }, ({ site }) => {
+  readObjects({ torch: AutoMovieArchetypeTorch.part() }, ({ site }) => {
     // It stands 20 mm below the head of 40 mm, and 2 mm out of the barrel of 39.67 mm.
     const radius: number = 0.03967 / 2;
     const rest = site("torch", "switchPush");
@@ -34,7 +34,7 @@ test("presses the switch of the flashlight flush with the barrel", () =>
   }));
 
 test("draws the length of the flashlight and the place of its switch", () =>
-  assertDrawnSizes((drawn) => Torch.part(drawn), {
+  assertDrawnSizes((drawn) => AutoMovieArchetypeTorch.part(drawn), {
     length: { band: trialBand(0.2, 0.4), read: ({ site }) => site("lens")[1] },
     headLength: {
       band: trialBand(0.03, 0.06),
@@ -48,7 +48,7 @@ test("draws the length of the flashlight and the place of its switch", () =>
 
 test("weighs the published flashlights by their matter", () =>
   readObjects(
-    { two: Torch.part({ length: 0.254 }), three: Torch.part({ length: 0.313 }) },
+    { two: AutoMovieArchetypeTorch.part({ length: 0.254 }), three: AutoMovieArchetypeTorch.part({ length: 0.313 }) },
     ({ weigh }) => {
       for (const [id, kg] of [["two", 0.674], ["three", 0.856]] as const) {
         const { mass } = weigh(id);

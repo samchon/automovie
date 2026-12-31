@@ -77,7 +77,7 @@ Stateless across requests with zero global, `WeakMap`, input-attached, or argume
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns reading the translation column of a column-major affine 4x4 matrix in `src/internal/matrix/matrix4/position.ts` without caller-specific rules. Verified across scales and axes in `src/math/algebra/AutoMovieGeometryMatrix4.test.ts`.
+Geometry owns reading the translation column of a column-major affine 4x4 matrix in `src/internal/matrix/matrix4/position.ts` without caller-specific rules. The input is any such matrix, and the result is the point to which it carries the origin. A request for the place alone needs neither rotation nor scale, which `decompose.ts` gives together with it. The layout of the matrix is known here, so no reader has to know its indices. The public cases have not run on this revision.
 
 - satisfied: true
 

@@ -1,22 +1,19 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPose,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
-import { FINITE_MASS_BUFFERS } from "../tree-sweep/FINITE_MASS_BUFFERS";
 import type { IMassState } from "./IMassState";
-import { massCentre } from "./massCentre";
+import { joinActions } from "./joinActions";
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /**
  * Join the masses of some bodies to one that moves as their speeds have it.
  *
- * Contracts freedom columns in original order without intermediate rate buffers,
- * skipping zero joint columns (`>= 6`) when `rates === null` on buffers certified
- * finite during production (preserving IEEE-754 `Infinity * 0 -> NaN` otherwise).
+ * Contracts freedom columns in original order without intermediate rate buffers.
+ * Joints without rates stand still, so their columns are not read.
  *
  * @param masses What the sweep of each body gave.
  * @param speeds How each of them moves, in the same order. What is not stated stands still.
@@ -38,35 +35,7 @@ export function joinMasses(
       };
     },
   );
-  const { mass, centre } = massCentre(own);
-  const velocity: IAutoMovieVector3 =
-    AutoMovieGeometryVector3.scale(
-      own.reduce(
-        (sum, one) =>
-          AutoMovieGeometryVector3.addScaled(sum, one.velocity, one.mass),
-        ZERO,
-      ),
-      mass > 0 ? 1 / mass : 0,
-    );
-  return {
-    mass,
-    centre,
-    velocity,
-    turning: own.reduce(
-      (sum, one) =>
-        AutoMovieGeometryVector3.add(
-          AutoMovieGeometryVector3.add(sum, one.turning),
-          AutoMovieGeometryVector3.scale(
-            AutoMovieGeometryVector3.cross(
-              AutoMovieGeometryVector3.subtract(one.centre, centre),
-              AutoMovieGeometryVector3.subtract(one.velocity, velocity),
-            ),
-            one.mass,
-          ),
-        ),
-      ZERO,
-    ),
-  };
+  return joinActions(own);
 }
 
 /** A matrix of three rows times six root speeds plus optional joint rates, in original column order. */
@@ -77,8 +46,7 @@ function times(
   angular: IAutoMovieVector3,
   rates: Float64Array | null,
 ): IAutoMovieVector3 {
-  const skipZeroTail: boolean = rates === null && FINITE_MASS_BUFFERS.has(matrix);
-  const end: number = skipZeroTail ? Math.min(6, width) : width;
+  const end: number = rates === null ? Math.min(6, width) : width;
   const row = (number: number): number => {
     const base: number = number * width;
     let sum: number = 0;
@@ -88,9 +56,8 @@ function times(
     if (end > 3) sum += matrix[base + 3]! * angular.x;
     if (end > 4) sum += matrix[base + 4]! * angular.y;
     if (end > 5) sum += matrix[base + 5]! * angular.z;
-    for (let col: number = 6; col < end; ++col) {
-      sum += matrix[base + col]! * (rates === null ? 0 : rates[col - 6]!);
-    }
+    for (let col: number = 6; col < end; ++col)
+      sum += matrix[base + col]! * rates![col - 6]!;
     return sum;
   };
   return { x: row(0), y: row(1), z: row(2) };

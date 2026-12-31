@@ -1,12 +1,13 @@
 import {
-  AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryRigRoomOperations as Room,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigRoomOperations,
 } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { STATE } from "../free-flight/STATE";
 import { writeRoot } from "../free-flight/writeRoot";
 import { HELD } from "./HELD";
+import type { IJointSwing } from "./IJointSwing";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFresh } from "./ILooseFresh";
 import type { ILooseLap } from "./ILooseLap";
@@ -155,7 +156,7 @@ export function unpackMemory(
   }
 
   const rigids: Float64Array = new Float64Array(STATE * bodies.length);
-  const radians: number = Math3.radians(1);
+  const radians: number = AutoMovieGeometryMath.radians(1);
   for (const [group, { first, count, part }] of groups.entries()) {
     const own: AutoMoviePhysicsLooseSimulation.IState | null = given[matters.length +
       group];
@@ -312,8 +313,13 @@ export function unpackMemory(
       "Give states as one request handed them out, or leave their memories empty.",
     );
   }
+  // A rejected continuation can still carry an approximated pose. Preserve
+  // the conflict and its fresh state, but never infer an unspent allowance.
+  const initial: ILooseState = open(fresh());
+  if (memories.some(({ length }) => length > 0) && joints.length)
+    initial.swingErrors = new Map(joints.map(({ child }) => [child, null] as const));
   return {
-    state: open(fresh()),
+    state: initial,
     begins: true,
     fresh: {
       matters: new Set(matters.map((_, index) => index)),
@@ -371,6 +377,7 @@ function readMemory(
   const joined: number = gives.length + HELD * holds.length;
   const loosed: Set<number> = new Set();
   const spots: ILooseSpot[] = [];
+  const swingErrors: Map<number, IJointSwing.IError | null> = new Map();
   const laps: ILooseLap[] = [];
   const readers: (IMemoryReader | null)[] = [];
   for (const [number, whole] of memories.entries()) {
@@ -408,11 +415,11 @@ function readMemory(
       const { rig } = one.poses[pose];
       if (ties.rig === rig) return ties;
       const all: Float64Array = take(TIE * rig.couplings.length);
-      const states: readonly Room.ITieState[] = rig.couplings.map((_, tie) => {
+      const states: readonly AutoMovieGeometryRigRoomOperations.ITieState[] = rig.couplings.map((_, tie) => {
         const [engaged, at, catches, caught] = all.subarray(TIE * tie, TIE * (tie + 1));
         return { engaged: engaged > 0, at, caught: catches > 0 ? caught : null };
       });
-      return { states, rig: Room.engageTies(rig, states) };
+      return { states, rig: AutoMovieGeometryRigRoomOperations.engageTies(rig, states) };
     });
 
     if (number < matters.length) {
@@ -453,6 +460,19 @@ function readMemory(
       for (const [pair] of rows(1)) loosed.add(pair);
       for (const [a, b, id, kind, x, y, z, u, v, w, sunk, slides] of rows(SPOT))
         spots.push({ a, b, id, kind: SPOTS[kind], slip: [x, y, z], foot: [u, v, w], sunk, slides: slides > 0 });
+      // Older groups end after spots. A pair of zeroes means that an intervening
+      // stepped solve made the previous scalar bound unusable.
+      if (hinges && !reader.fits()) {
+        const errors: readonly Float64Array[] = rows(3);
+        if (!errors.length) return null;
+        for (const [offset, frequency, speed] of errors) {
+          if (!Number.isInteger(offset) || offset < 0 || offset >= count ||
+            swingErrors.has(first + offset) ||
+            !(frequency >= 0 && frequency < Infinity && speed >= 0 && speed < Infinity) ||
+            (frequency === 0 && speed !== 0)) return null;
+          swingErrors.set(first + offset, frequency === 0 ? null : { frequency, speed });
+        }
+      }
     }
     // Every memory holds the same of the holds and relations, so the last one counts.
     for (const [hold, { statement }] of holds.entries())
@@ -483,6 +503,7 @@ function readMemory(
     momentaBefore,
     turns: turnsNow,
     turnsBefore,
+    ...(swingErrors.size ? { swingErrors } : {}),
     grips,
     sides,
     loosed,

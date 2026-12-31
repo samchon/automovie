@@ -12,6 +12,6 @@ State an observable outcome. When the action calls for a miss, declare it as a v
 
 ## Combine movements
 
-[Coordinate simultaneous movements and handovers](coordination.md). Declare [performance choices](variation.md).
+[Coordinate simultaneous movements and handovers](coordination.md) and declare [performance choices](variation.md).
 
 [Check playback](../verification/playback.md) and inspect [findings](findings.md) for missed targets.

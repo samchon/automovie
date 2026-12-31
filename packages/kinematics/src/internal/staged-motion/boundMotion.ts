@@ -414,9 +414,16 @@ function cutChain(
     }
   };
   for (let c: number = 0; c < chain.length; ++c) {
-    const { rig, curves: { place, attitude, coordinates }, links } = chain[c]!;
+    const { rig, curves: { place, attitude, coordinates, parted }, links } = chain[c]!;
     collectTimes(place?.times);
     collectTimes(attitude?.times);
+    // A link that came off follows curves of its own, whose knots no root and no joint needs to share.
+    if (parted !== undefined)
+      for (const one of parted) {
+        if (!links.includes(one.link)) continue;
+        collectTimes(one.place.times);
+        collectTimes(one.attitude.times);
+      }
     for (let i: number = 0; i < links.length; ++i) {
       const { first, count } = rig.links[links[i]!]!;
       if (first < 0) continue;

@@ -15,6 +15,7 @@ import { judgeScheduledEvent } from "../condition-judging/judgeScheduledEvent";
 import { prepareConditionJudge } from "../condition-judging/prepareConditionJudge";
 import { nextLocks } from "./nextLocks";
 import { nextTies } from "./nextTies";
+import type { planLegOperations } from "./planLegOperations";
 
 /** The order in which moments of one second are taken. */
 const ORDER: readonly AutoMovieKinematicsStepPlaying.DecisionKind[] = [
@@ -47,6 +48,7 @@ const ORDER: readonly AutoMovieKinematicsStepPlaying.DecisionKind[] = [
  * @param props.finished The second up to which each body is finished.
  */
 export function nextDecision(props: {
+  readonly debit?: AutoMovieKinematicsStepPlaying.IPasses["debit"];
   readonly staging: IAutoMovieResolvedStaging;
   readonly timed: Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging" | "schedule"> & Partial<Pick<AutoMovieKinematicsStepPlaying.ITimed, "tracks">>;
   readonly cut: number | null;
@@ -54,11 +56,13 @@ export function nextDecision(props: {
   readonly leg: Pick<AutoMovieKinematicsStepPlaying.ILeg, "second" | "passed" | "locks" | "ties">;
   readonly finished: Float64Array;
   readonly keys?: readonly string[];
+  readonly plan?: ReturnType<typeof planLegOperations>;
   readonly horizon?: number;
   /** The schedule-only events proved absent on this reading and clock. */
   readonly missed?: Map<IAutoMovieResolvedStatement, IAutoMovieMotionInterval>;
 }): IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.IDecision | null, AutoMovieKinematicsStepPlaying.IDecision | null> {
   const { staging, timed, cut, leg, finished, horizon = Infinity } = props;
+  props.debit?.("operations");
   const judgeOn = prepareConditionJudge();
   const tracks = timed.tracks ?? [];
   const { seconds } = timed.schedule;
@@ -69,9 +73,10 @@ export function nextDecision(props: {
   const tolerance: number = staging.staging.tolerance.time;
   const keys: readonly string[] = props.keys ??
     AutoMovieKinematicsStagingNaming.nameMoments(staging);
-  const choices = new Map<number, number>();
+  const plan = props.plan;
+  const choices = plan?.choices ?? new Map<number, number>();
   const starts = new Map<number, number>();
-  for (const { from, to, least, most } of staging.durations) {
+  if (!plan) for (const { from, to, least, most } of staging.durations) {
     if (least === 0 && most === 0 && !choices.has(to)) choices.set(to, from);
     if (least !== -Infinity)
       starts.set(to, Math.max(starts.get(to) ?? -Infinity, seconds[from]! + least));
@@ -90,7 +95,7 @@ export function nextDecision(props: {
   const boundedFinished: Float64Array = limit < Infinity
     ? Float64Array.from(finished, (value) => Math.min(value, limit))
     : finished;
-  const judged: readonly IJudged[] = staging.statements.flatMap(judge);
+  const judged: readonly IJudged[] = (plan?.events ?? staging.statements).flatMap(judge);
   const events: readonly IComing[] = judged.flatMap(
     ({ event: { from }, judgement: { first } }): readonly IComing[] =>
       first === null ? [] : [{ type: "event", moment: from, second: first }],
@@ -189,7 +194,7 @@ export function nextDecision(props: {
     const start: number = Math.max(
       leg.second,
       seconds[0]!,
-      starts.get(from) ?? -Infinity,
+      plan ? plan.eventStart(from, seconds) : starts.get(from) ?? -Infinity,
     );
     const end: number = Math.min(
       limit,

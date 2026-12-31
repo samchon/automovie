@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 
@@ -74,7 +74,7 @@ export function stackHumanSketches(sketches: Readonly<Record<string, IHumanSkinS
 /** The points of a section and, between each two, the middle of the periodic cubic over their chords, which ends without bend at a corner. */
 function roundRow(row: readonly AutoMovieVector3Tuple[], corners: readonly number[]): AutoMovieVector3Tuple[] {
   const n: number = row.length;
-  const steps: number[] = row.map((point, i) => V.distance(point, row[(i + 1) % n]!));
+  const steps: number[] = row.map((point, i) => AutoMovieGeometrySolidVector.distance(point, row[(i + 1) % n]!));
   // Points that meet have no curve between them.
   if (steps.some((step) => step === 0)) return [...row];
   const bends: AutoMovieVector3Tuple[] = row.map(() => [0, 0, 0]);
@@ -83,12 +83,12 @@ function roundRow(row: readonly AutoMovieVector3Tuple[], corners: readonly numbe
       if (corners.includes(i)) continue;
       const [before, after]: [number, number] = [(i + n - 1) % n, (i + 1) % n];
       const [h, k]: [number, number] = [steps[before]!, steps[i]!];
-      bends[i] = V.scale(V.combine([
+      bends[i] = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.combine([
         [6 / k, row[after]!], [-6 / k - 6 / h, row[i]!], [6 / h, row[before]!], [-h, bends[before]!], [-k, bends[after]!],
       ]), 1 / (2 * (h + k)));
     }
   return row.flatMap((point, i): AutoMovieVector3Tuple[] => {
     const [next, h]: [number, number] = [(i + 1) % n, steps[i]!];
-    return [point, V.combine([[0.5, point], [0.5, row[next]!], [-h * h / 16, bends[i]!], [-h * h / 16, bends[next]!]])];
+    return [point, AutoMovieGeometrySolidVector.combine([[0.5, point], [0.5, row[next]!], [-h * h / 16, bends[i]!], [-h * h / 16, bends[next]!]])];
   });
 }

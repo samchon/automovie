@@ -1,4 +1,4 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHalter } from "../../models/animals/equid/AutoMovieArchetypeHalter";
 import { difference } from "../authored-measures/difference";
@@ -10,7 +10,9 @@ import { partPort } from "../part-templates/partPort";
 import { dressOf } from "../sport-parts/dressOf";
 import { HALTER_COLORS } from "../tack/HALTER_COLORS";
 import { TACK_DRESSES } from "../tack/TACK_DRESSES";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBlock } from "../../primitives/shapes/AutoMovieArchetypeBlock";
+import { AutoMovieArchetypeTurned } from "../../primitives/shapes/AutoMovieArchetypeTurned";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { PartMeasure } from "./PartMeasure";
 
 /**
@@ -34,25 +36,34 @@ export function declareHalterPart(
   const nose = scaled(0.65, length);
   const half = scaled(0.5, strapWidth);
   const base = partPort([0, 0, 0], "base");
-  const strap = (width: PartMeasure, height: PartMeasure, depth: PartMeasure) =>
-    A.leaf({
-      element: {
-        shape: { type: "box", width, height, depth }, material,
-        color: HALTER_COLORS.strap, weight: { type: "allocated", share: 0.08 },
+  const strap = (width: PartMeasure, height: PartMeasure, depth: PartMeasure): IAutoMoviePartLeaf => {
+    const block = AutoMovieArchetypeBlock.part({
+      width,
+      height,
+      depth,
+      matter: {
+        material,
+        color: HALTER_COLORS.strap,
+        weight: { type: "allocated", share: 0.08 },
       },
-      ports: { base },
     });
+    return { ...block, ports: { base } };
+  };
   const side = strap(strapThickness, strapWidth, scaled(2, radius));
   const cheekStrap = strap(strapThickness, difference(nose, strapWidth), strapWidth);
-  const buckle = A.leaf({
-    element: {
-      shape: { type: "box", width: strapWidth, height: strapWidth, depth: strapThickness },
-      material: "steel", color: HALTER_COLORS.buckle, weight: { type: "allocated", share: 0.05 },
+  const buckleBlock = AutoMovieArchetypeBlock.part({
+    width: strapWidth,
+    height: strapWidth,
+    depth: strapThickness,
+    matter: {
+      material: "steel",
+      color: HALTER_COLORS.buckle,
+      weight: { type: "allocated", share: 0.05 },
     },
-    ports: { base },
   });
+  const buckle: IAutoMoviePartLeaf = { ...buckleBlock, ports: { base } };
 
-  const frame = A.frame(
+  const frame = AutoMovieArchetypePart.frame(
     {
       base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
       nosebandMount: partPort([0, nose, 0], "support", PART_FRAMES.IDENTITY),
@@ -72,33 +83,39 @@ export function declareHalterPart(
     },
   );
 
-  const noseband = A.leaf({
-    element: {
-      shape: {
-        type: "tube",
-        stations: [
-          { y: scaled(-0.5, strapWidth), outer: outerR, inner: radius },
-          { y: scaled(0.5, strapWidth), outer: outerR, inner: radius },
-        ],
-      },
+  const noseTurned = AutoMovieArchetypeTurned.solid({
+    stations: [
+      { y: scaled(-0.5, strapWidth), radius: outerR, bore: radius },
+      { y: scaled(0.5, strapWidth), radius: outerR, bore: radius },
+    ],
+    matter: {
       material,
       color: HALTER_COLORS.strap,
       weight: { type: "allocated", share: 0.4 },
     },
+    drawing: input.drawing ?? dressOf(TACK_DRESSES.hobble, "leftCuff"),
+  });
+  const noseband: IAutoMoviePartLeaf = {
+    ...noseTurned,
     ports: {
       base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
       leadRing: partPort([0, 0, scaled(-1, outerR)], "support", PART_FRAMES.Y_TO_NEG_Z),
     },
-    drawing: input.drawing ?? dressOf(TACK_DRESSES.hobble, "leftCuff"),
-  });
+  };
 
-  const crown = A.leaf({
-    element: {
-      shape: { type: "box", width: crownSpan, height: strapWidth, depth: strapThickness },
+  const crownBlock = AutoMovieArchetypeBlock.part({
+    width: crownSpan,
+    height: strapWidth,
+    depth: strapThickness,
+    matter: {
       material,
       color: HALTER_COLORS.strap,
       weight: { type: "allocated", share: 0.15 },
     },
+    drawing: APPARATUS_DRESSES.sheetZ,
+  });
+  const crown: IAutoMoviePartLeaf = {
+    ...crownBlock,
     ports: {
       buckle: partPort([difference(outerR, half), 0, scaled(-1, strapThickness)], "support"),
       hinge: partPort([scaled(-0.5, crownSpan), 0, 0], "base", PART_FRAMES.IDENTITY),
@@ -110,39 +127,38 @@ export function declareHalterPart(
         surface: { type: "rectangle", width: crownSpan, depth: strapWidth },
       },
     },
-    drawing: APPARATUS_DRESSES.sheetZ,
-  });
+  };
 
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "frame",
     uses: {
-      frame: A.use(frame),
-      noseband: A.use(noseband),
-      crown: A.use(crown),
-      left: A.use(side),
-      right: A.use(side),
-      ventral: A.use(strap(crownSpan, strapWidth, strapThickness)),
-      leftCheek: A.use(cheekStrap),
-      rightCheek: A.use(cheekStrap),
-      buckle: A.use(buckle),
+      frame: AutoMovieArchetypePart.use(frame),
+      noseband: AutoMovieArchetypePart.use(noseband),
+      crown: AutoMovieArchetypePart.use(crown),
+      left: AutoMovieArchetypePart.use(side),
+      right: AutoMovieArchetypePart.use(side),
+      ventral: AutoMovieArchetypePart.use(strap(crownSpan, strapWidth, strapThickness)),
+      leftCheek: AutoMovieArchetypePart.use(cheekStrap),
+      rightCheek: AutoMovieArchetypePart.use(cheekStrap),
+      buckle: AutoMovieArchetypePart.use(buckle),
     },
     joins: {
       ...Object.fromEntries(["left", "right", "ventral", "leftCheek", "rightCheek"].map((name) =>
-        [name, A.fixed(A.ref("frame", name), A.ref(name, "base"))])),
-      buckle: A.fixed(A.ref("crown", "buckle"), A.ref("buckle", "base")),
-      nosebandMount: A.fixed(A.ref("frame", "nosebandMount"), A.ref("noseband", "base")),
-      open: A.hinge(A.ref("frame", "crownHinge"), A.ref("crown", "hinge"), [0, openAngle]),
+        [name, AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", name), AutoMovieArchetypePart.ref(name, "base"))])),
+      buckle: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("crown", "buckle"), AutoMovieArchetypePart.ref("buckle", "base")),
+      nosebandMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "nosebandMount"), AutoMovieArchetypePart.ref("noseband", "base")),
+      open: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("frame", "crownHinge"), AutoMovieArchetypePart.ref("crown", "hinge"), [0, openAngle]),
     },
     ports: {
-      base: A.ref("frame", "base"),
-      leadRing: A.ref("noseband", "leadRing"),
+      base: AutoMovieArchetypePart.ref("frame", "base"),
+      leadRing: AutoMovieArchetypePart.ref("noseband", "leadRing"),
     },
     controls: {
       open: { joint: "open" },
     },
     sites: {
-      seat: A.ref("frame", "seat"),
-      grip: A.ref("crown", "grip"),
+      seat: AutoMovieArchetypePart.ref("frame", "seat"),
+      grip: AutoMovieArchetypePart.ref("crown", "grip"),
     },
     totalKg: massKg,
   });

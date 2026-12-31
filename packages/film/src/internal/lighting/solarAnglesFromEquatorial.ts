@@ -1,7 +1,10 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 const DEG_TO_RAD: number = Math.PI / 180;
-const RAD_TO_DEG: number = 180 / Math.PI;
 
 /**
  * Derive geometric solar elevation and azimuth clockwise from north from
@@ -31,18 +34,19 @@ export function solarAnglesFromEquatorial(
   const sinH: number = AutoMovieGeometryMath.sin(hRad);
   const cosH: number = AutoMovieGeometryMath.cos(hRad);
 
-  const sinElev: number = Math.max(
-    -1,
-    Math.min(1, sinPhi * sinDelta + cosPhi * cosDelta * cosH),
-  );
-  const elevationDeg: number = AutoMovieGeometryMath.asin(sinElev) * RAD_TO_DEG;
-
-  // Azimuth measured clockwise from north (0 = N, 90 = E, 180 = S, 270 = W).
-  const sinAz: number = -cosDelta * sinH;
-  const cosAz: number = sinDelta * cosPhi - cosDelta * sinPhi * cosH;
-  const rawAzDeg: number =
-    AutoMovieGeometryMath.atan2(sinAz, cosAz) * RAD_TO_DEG;
-  const azimuthDeg: number = ((rawAzDeg % 360) + 360) % 360;
-
-  return { elevationDeg, azimuthDeg };
+  // The direction to the sun with x east, y up and z north. All three parts give the elevation,
+  // since the arcsine of its height alone loses half the digits near the zenith.
+  const sun: IAutoMovieVector3 = {
+    x: -cosDelta * sinH,
+    y: sinPhi * sinDelta + cosPhi * cosDelta * cosH,
+    z: sinDelta * cosPhi - cosDelta * sinPhi * cosH,
+  };
+  return {
+    elevationDeg: AutoMovieGeometryVector3.elevation(sun),
+    // 0 = N, 90 = E, 180 = S, 270 = W.
+    azimuthDeg: AutoMovieGeometryMath.positiveModulo(
+      AutoMovieGeometryVector3.heading(sun),
+      360,
+    ),
+  };
 }

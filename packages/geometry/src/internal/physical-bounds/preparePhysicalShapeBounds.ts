@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
-import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { multiply } from "../rotation/quaternion/multiply";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { writeRotationMatrix } from "../rotation/writeRotationMatrix";
 import { upperSum } from "../shape-separation/upperSum";
 import { boundTurnedBox } from "./boundTurnedBox";
@@ -23,7 +23,11 @@ export function preparePhysicalShapeBounds(
   shape: IAutoMoviePhysicalShape,
   outward: boolean = false,
 ): (pose: IAutoMovieRigidTransform) => IAutoMoviePhysicalShapeBounds.IResult {
-  const own = shape.transform;
+  const { position, rotation } = shape.transform;
+  const own: IAutoMovieRigidTransform = {
+    position: { ...position },
+    rotation: { ...rotation },
+  };
   const radius = shape.kind === "sphere" ? shape.radius : undefined;
   const read = prepareBounds(shape, own, radius);
   if (!outward) return read;
@@ -55,8 +59,11 @@ export function preparePhysicalShapeBounds(
       offset, Math.abs(p.x), Math.abs(p.y), Math.abs(p.z),
       -min.x, max.x, -min.y, max.y, -min.z, max.z,
     );
-    // Allow 16 eps per input one-norm per turn, plus frame composition,
-    // extent sums, translations and gradual underflow.
+    // A shape's own point is then at most 5.2 times `size` from its origin. A turn of it
+    // passes at most ten half-epsilon roundings over terms of six times its length, or
+    // composes a matrix whose entries err by at most twenty epsilons. With unit quaternions
+    // rounded to binary64, the translations and the extent sums, both forms err by under
+    // 300 epsilons of `size`. The rest is room, 0.2 picometres at one metre.
     const error = 1024 * (Number.EPSILON * size + Number.MIN_VALUE);
     for (const axis of ["x", "y", "z"] as const) {
       min[axis] = -upperSum(-min[axis], error);
@@ -111,7 +118,7 @@ function prepareBounds(
     Math.abs(shape.radius) < 1e150
   ) {
     const { halfLength, radius } = shape;
-    const axis: IAutoMovieVector3 = rotateVectorQuaternion(
+    const axis: IAutoMovieVector3 = rotateVector(
       own.rotation,
       physicalBoundsYAxis,
     );
@@ -205,7 +212,7 @@ function prepareBounds(
     const coords: Float64Array = new Float64Array(count * 3);
     let safe: boolean = true;
     for (let i: number = 0, o: number = 0; i < count; ++i, o += 3) {
-      const rotated: IAutoMovieVector3 = rotateVectorQuaternion(
+      const rotated: IAutoMovieVector3 = rotateVector(
         own.rotation,
         source[i]!,
       );
@@ -232,18 +239,22 @@ function prepareBounds(
     }
   }
   const fromFrame: ReturnType<typeof preparePhysicalShapeBoundsFromFrame> =
-    preparePhysicalShapeBoundsFromFrame(shape);
+    preparePhysicalShapeBoundsFromFrame(
+      shape.kind === "box"
+        ? { ...shape, halfExtents: { ...shape.halfExtents } }
+        : shape,
+    );
   return (pose) => {
     // Read the parent position before rotation, as the original add operands do.
     const origin: IAutoMovieVector3 = pose.position;
-    const center: IAutoMovieVector3 = rotateVectorQuaternion(
+    const center: IAutoMovieVector3 = rotateVector(
       pose.rotation,
       own.position,
     );
     center.x = origin.x + center.x;
     center.y = origin.y + center.y;
     center.z = origin.z + center.z;
-    return fromFrame(center, multiplyQuaternion(pose.rotation, own.rotation));
+    return fromFrame(center, multiply(pose.rotation, own.rotation));
   };
 
   /** One coordinate of the turned offset of the shape, by the row that starts there. */

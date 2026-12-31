@@ -1,11 +1,11 @@
 import { adjacentFloat64 } from "../binary64/binary64Operations";
 import {
   type IMotionKeyFraction,
-  addMotionKeyFractions as add,
-  compareMotionKeyFractions as compare,
-  roundMotionKeyFraction as round,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as exact,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  roundMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import { UnresolvedWaterDepth } from "./UnresolvedWaterDepth";
 import type { prepareWaterWaves } from "./prepareWaterWaves";
@@ -22,15 +22,15 @@ type Point = Readonly<Record<"x" | "y" | "z", IMotionKeyFraction>>;
 export function displacedWaterDepth(
   a: Point, b: Point, field: prepareWaterWaves.IField, second: number, base: number,
 ): number | UnresolvedWaterDepth {
-  const low = compare(a.y, b.y) <= 0 ? a.y : b.y;
-  const offset = subtract(exact(base), low);
-  const ceiling = round(add(offset, field.crest), 1);
+  const { crest, slope, error: readError } = field.bounds();
+  const low = compareMotionKeyFractions(a.y, b.y) <= 0 ? a.y : b.y;
+  const offset = subtractMotionKeyFractions(toMotionKeyFraction(base), low);
+  const ceiling = roundMotionKeyFraction(addMotionKeyFractions(offset, crest), 1);
   if (ceiling <= 0) return 0;
-  let lower = Math.max(0, round(subtract(offset, field.crest), -1));
-  if (!Number.isFinite(field.slope)) return new UnresolvedWaterDepth(lower, ceiling);
-  const ax = round(a.x), az = round(a.z), ay = round(a.y);
-  const bx = round(b.x), bz = round(b.z), by = round(b.y);
-  const dx = bx - ax, dz = bz - az, dy = by - ay;
+  let lower = Math.max(0, roundMotionKeyFraction(subtractMotionKeyFractions(offset, crest), -1));
+  if (slope === Infinity) return new UnresolvedWaterDepth(lower, ceiling);
+  const ax = roundMotionKeyFraction(a.x), az = roundMotionKeyFraction(a.z), ay = roundMotionKeyFraction(a.y);
+  const bx = roundMotionKeyFraction(b.x), bz = roundMotionKeyFraction(b.z), by = roundMotionKeyFraction(b.y);
   const up = (v: number) => Math.abs(v) < Number.MAX_VALUE ? adjacentFloat64(v, true) : Infinity;
   const down = (v: number) => Math.abs(v) < Number.MAX_VALUE ? adjacentFloat64(v, false) : -Infinity;
   // Endpoint rounding, difference, scale and translation in a linear interpolation.
@@ -38,10 +38,15 @@ export function displacedWaterDepth(
     up(8 * Number.EPSILON * (Math.abs(x) + Math.abs(y)) + 8 * Number.MIN_VALUE);
   const horizontal = up(rounding(ax, bx) + rounding(az, bz));
   const vertical = rounding(ay, by);
+  // Endpoints beyond binary64 round to infinity, whose differences are undefined.
+  if (horizontal === Infinity || vertical === Infinity)
+    return new UnresolvedWaterDepth(lower, ceiling);
+  const dx = bx - ax, dz = bz - az, dy = by - ay;
   const travel = up(up(Math.abs(dx)) + up(Math.abs(dz)));
-  const error = up(5e-5 * round(field.crest, 1));
-  const uncertainty = up(up(error + vertical) + up(horizontal * field.slope));
-  if (!Number.isFinite(uncertainty + travel + Math.abs(dy)))
+  // The read height has the error of its law, and adding the level rounds once more.
+  const error = up(readError + up(Number.EPSILON * up(Math.abs(base) + roundMotionKeyFraction(crest, 1) + readError)));
+  const uncertainty = up(up(error + vertical) + up(horizontal * slope));
+  if (uncertainty + travel + Math.abs(dy) === Infinity)
     return new UnresolvedWaterDepth(lower, ceiling);
 
   let upper = lower;
@@ -56,7 +61,7 @@ export function displacedWaterDepth(
     const mid = (lo + hi) / 2;
     let height: number;
     try {
-      height = field.read(ax + dx * mid, az + dz * mid, second, base);
+      height = base + field.read(ax + dx * mid, az + dz * mid, second);
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
       return new UnresolvedWaterDepth(lower, ceiling);
@@ -66,7 +71,7 @@ export function displacedWaterDepth(
     lower = Math.max(lower, Math.min(ceiling, witness));
     if (lower >= ceiling) return ceiling;
     const radius = up(Math.max(mid - lo, hi - mid));
-    const change = up(up(field.slope * travel) + up(Math.abs(dy)));
+    const change = up(up(slope * travel) + up(Math.abs(dy)));
     const bound = Math.min(ceiling, up(up(up(height + uncertainty) - support) + up(change * radius)));
     if (bound <= lower) continue;
     if (bound - lower <= 2 * uncertainty || mid === lo || mid === hi || splits === 0) {

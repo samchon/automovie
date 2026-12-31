@@ -8,10 +8,10 @@ import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixtur
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeFloorHazardPatch as Floor } from "../../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeTarget as Target } from "../../../models/sport/field/AutoMovieArchetypeTarget";
-import { AutoMovieArchetypeCar as Car } from "../../../models/vehicles/land/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeFloorHazardPatch } from "../../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeTarget } from "../../../models/sport/field/AutoMovieArchetypeTarget";
+import { AutoMovieArchetypeCar } from "../../../models/vehicles/land/AutoMovieArchetypeCar";
 
 const INK = "#13579b";
 
@@ -25,16 +25,16 @@ function painted(fixture: IPartFixture, id: string) {
 }
 
 function both(part: IAutoMoviePartAssembly) {
-  return { low: A.use(part, { detail: "low" }), high: A.use(part, { detail: "high" }) };
+  return { low: AutoMovieArchetypePart.use(part, { detail: "low" }), high: AutoMovieArchetypePart.use(part, { detail: "high" }) };
 }
 
 test("prints the stated warning across both outside faces of a folding sign", () => {
-  const warning = Floor.SIGN_BUILD.warning;
+  const warning = AutoMovieArchetypeFloorHazardPatch.SIGN_BUILD.warning;
   const narrow = (points: typeof warning.outline) => points.map(({ x, y }) => ({ x: x / 2, y }));
   const params = { kind: "wetFloorSign", width: 0.3, colors: { warning: INK } } as const;
   const fixture = openPartFixture({
-    ...both(Floor.part(params)),
-    narrow: Floor.part({
+    ...both(AutoMovieArchetypeFloorHazardPatch.part(params)),
+    narrow: AutoMovieArchetypeFloorHazardPatch.part({
       ...params,
       build: { warning: { outline: narrow(warning.outline), hole: narrow(warning.hole) } },
     }),
@@ -68,8 +68,8 @@ test("recolours both sign faces without assembling the panels or rebuilding soli
   });
   const ref = { target: "part-model", id: "sign" } as const;
   const read = (session: AutoMovieCompiler, warning: string, width: number) => {
-    const part = Floor.part({ kind: "wetFloorSign", width, colors: { warning } });
-    requireArchetypeFixture(session.parts.replace([A.model(ref.id, A.use(part))]));
+    const part = AutoMovieArchetypeFloorHazardPatch.part({ kind: "wetFloorSign", width, colors: { warning } });
+    requireArchetypeFixture(session.parts.replace([AutoMovieArchetypePart.model(ref.id, AutoMovieArchetypePart.use(part))]));
     return {
       picture: session.parts.appearance(ref.id),
       scene: session.model.product(ref, { type: "scene" }),
@@ -107,8 +107,8 @@ test("recolours both sign faces without assembling the panels or rebuilding soli
 });
 
 test("places the authored wire numbers clockwise on the dartboard surround", () => {
-  const numbers = Target.FORMS.dartboard.numbers!;
-  const board = (order: readonly number[] | null) => Target.part({
+  const numbers = AutoMovieArchetypeTarget.FORMS.dartboard.numbers!;
+  const board = (order: readonly number[] | null) => AutoMovieArchetypeTarget.part({
     kind: "dartboard",
     colors: { numbers: INK },
     form: { numbers: order === null ? null : { ...numbers, order } },
@@ -135,7 +135,7 @@ test("places the authored wire numbers clockwise on the dartboard surround", () 
 
 test("keeps the cockpit belt anchors fixed and presses only the selected release", () => {
   const cockpit = { transmission: "manual", start: "button", parkingBrake: "lever" } as const;
-  const fixture = openPartFixture(both(Car.part({ kind: "sedan", cockpit, colors: { buckleButtons: INK } })));
+  const fixture = openPartFixture(both(AutoMovieArchetypeCar.part({ kind: "sedan", cockpit, colors: { buckleButtons: INK } })));
   try {
     for (const id of ["low", "high"]) {
       assert.equal(painted(fixture, id).length, 4, id);
@@ -155,7 +155,7 @@ test("keeps the cockpit belt anchors fixed and presses only the selected release
 });
 
 test("swings both van doors away from the load floor", () => {
-  readPart(Car.part({ kind: "van" }), (van) => {
+  readPart(AutoMovieArchetypeCar.part({ kind: "van" }), (van) => {
     for (const side of ["Left", "Right"]) {
       const door = `cargo${side}Door`;
       const grip = door + "Grip";

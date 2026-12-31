@@ -85,7 +85,7 @@ export function stitchLoftCollar(
 
   // Verify the cut span `(A_0, B_0)` is strictly rising in station and monotonic.
   for (let k: number = 0; k < n; ++k) {
-    if (!(uB[k + 1]! > uB[k]!)) return null;
+    if (uB[k + 1]! <= uB[k]!) return null;
   }
 
   // Track visited `(i % m, j % n)` spans to reject any repeated span before final closure.
@@ -119,7 +119,7 @@ export function stitchLoftCollar(
       const det: number = advanceA
         ? chartDeterminant(uA[i]!, sA[i]!, uA[i + 1]!, sA[i + 1]!, uB[j]!, sB[j]!)
         : chartDeterminant(uA[i]!, sA[i]!, uB[j + 1]!, sB[j + 1]!, uB[j]!, sB[j]!);
-      if (!(det > 0)) return false;
+      if (det <= 0) return false;
       const v0: number = idA[i]!;
       const v1: number = advanceA ? idA[i + 1]! : idB[j + 1]!;
       const v2: number = idB[j]!;
@@ -149,23 +149,19 @@ function unwrapRing(
 ): boolean {
   const len: number = ring.length;
   let prevRaw: number = ring[0]!.turn;
-  if (!(prevRaw > -Infinity && prevRaw < Infinity)) return false;
   let wrap: number = 0;
   let prevU: number = prevRaw;
   outU[0] = prevU;
   outS[0] = ring[0]!.station;
   outId[0] = ring[0]!.id;
-  if (!(outS[0]! > -Infinity && outS[0]! < Infinity)) return false;
   for (let k: number = 1; k < len; ++k) {
     const raw: number = ring[k]!.turn;
     const st: number = ring[k]!.station;
-    if (!(raw > -Infinity && raw < Infinity) || !(st > -Infinity && st < Infinity))
-      return false;
     const delta: number = raw - prevRaw;
     if (delta <= -0.5) wrap += 1;
     else if (delta >= 0.5) return false;
     const u: number = raw + wrap;
-    if (!(u > prevU)) return false;
+    if (u <= prevU) return false;
     outU[k] = u;
     outS[k] = st;
     outId[k] = ring[k]!.id;
@@ -173,7 +169,7 @@ function unwrapRing(
     prevU = u;
   }
   const endU: number = outU[0]! + 1;
-  if (!(endU > prevU)) return false;
+  if (endU <= prevU) return false;
   outU[len] = endU;
   outS[len] = outS[0]!;
   outId[len] = outId[0]!;
@@ -227,7 +223,7 @@ function facesOutward3D(
   const cy: number = uz * vx - ux * vz;
   const cz: number = ux * vy - uy * vx;
   const area2: number = cx * cx + cy * cy + cz * cz;
-  if (!(area2 > 0)) return false;
+  if (area2 === 0) return false;
   const nx: number = normals[oa]! + normals[ob]! + normals[oc]!;
   const ny: number = normals[oa + 1]! + normals[ob + 1]! + normals[oc + 1]!;
   const nz: number = normals[oa + 2]! + normals[ob + 2]! + normals[oc + 2]!;

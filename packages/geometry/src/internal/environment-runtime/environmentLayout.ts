@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentAnchor,
+  IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentCoupling,
   IAutoMovieEnvironmentEntry,
   IAutoMovieEnvironmentModelSource,
@@ -25,6 +26,7 @@ import { restExtent } from "../model-runtime/restExtent";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import { pathValue } from "../path-tree/pathValue";
+import { preparePhysicalShapeBoundsFromFrame } from "../physical-bounds/preparePhysicalShapeBoundsFromFrame";
 import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { inverse, prepareCompose } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
@@ -53,6 +55,7 @@ import { prepareGroundShapes } from "./prepareGroundShapes";
 import { isUprightFrame } from "./isUprightFrame";
 import { joinEnvironmentLinks } from "./joinEnvironmentLinks";
 import { layPassage } from "./layPassage";
+import { passageEnds } from "./passageEnds";
 import { passageFrame } from "./passageFrame";
 import { placedModelPath } from "./placedModelPath";
 import { lowerHostOpenings } from "./lowerHostOpenings";
@@ -110,6 +113,7 @@ export function environmentLayout(
   },
   prepared?: ReadonlyMap<IEnvironmentInput.ILayout, environmentLayout.IPrepared>,
   watch?: (finding: IEntryFinding) => void,
+  keepLocalBounds: boolean = false,
 ): IEnvironmentState {
   type Frame = IAutoMovieRigidTransform;
   type Path = IAutoMovieEnvironmentAnchor["path"];
@@ -128,9 +132,15 @@ export function environmentLayout(
   const landings = new Map<string, string>();
   const extents: NonNullable<IEnvironmentState["extents"]> = new Map();
   const propPaths = new Map<string, readonly string[]>();
+  type Measure = ReturnType<typeof preparePhysicalShapeBoundsFromFrame>;
+  // Copies share source shapes only during construction. A later frame
+  // needs just the readers of the solids that the definition publishes.
+  const shapeBounds = keepLocalBounds ? new Map<IAutoMovieEnvironmentCollisionShape["geometry"], Measure>() : undefined;
+  let sourceBounds: Map<IAutoMoviePhysicalShape, Measure> | undefined;
   const state: IEnvironmentState = {
     landings,
     extents,
+    ...(shapeBounds && { shapeBounds }),
     layout: { id: source.id, scope, placements, spaces, key: "" },
     anchors: [],
     patches: [],
@@ -308,7 +318,7 @@ export function environmentLayout(
     if (failures.has(id)) continue;
     if (!framesOnly)
       attempt(["entries", id, "content"], () => emitters.get(id)?.());
-    state.anchors.push(...names.get(id)!);
+    for (const row of names.get(id)!) state.anchors.push(row);
   }
   if (framesOnly) return state;
   step = "whole";
@@ -339,7 +349,7 @@ export function environmentLayout(
   const declaredSpaceLinks: IAutoMovieEnvironmentSpaceLink[] = state.spaceLinks!;
   for (const link of source.links ?? [])
     declaredSpaceLinks.push(detachModelData<IAutoMovieEnvironmentSpaceLink>(link));
-  if (spaceLinks) declaredSpaceLinks.push(...spaceLinks);
+  if (spaceLinks) for (const link of spaceLinks) declaredSpaceLinks.push(link);
   for (const fault of openings) report(fault);
   if (namespace) return state;
   const prototypes = state.instanceModels && children.some((child) => child.instanceModels?.length)
@@ -348,7 +358,7 @@ export function environmentLayout(
     const { path, iterations } = layouts![index]!;
     appendSpaceLayout(state, placements, spaces, path, child, iterations, prototypes);
   }
-  state.anchors.push(...anchors);
+  for (const row of anchors) state.anchors.push(row);
   const toRootFrame: (frame: Frame) => Frame = source.frame
     ? prepareCompose(source.frame)
     : (frame: Frame): Frame => frame;
@@ -403,8 +413,8 @@ export function environmentLayout(
     const landing = (path: Path): string => builder.landings.get(qualify(path)) ?? qualify(path);
     const gates = new Map<string, string>();
     const accepted = declaredSpaceLinks.filter(({ id, control, duration }) => {
-      if (duration !== undefined && (!(duration >= 0) || !Number.isFinite(duration))) {
-        report(new EnvironmentFault(["links", id, "duration"], "A crossing needs a finite nonnegative duration."));
+      if (duration !== undefined && duration < 0) {
+        report(new EnvironmentFault(["links", id, "duration"], "A crossing needs a nonnegative duration."));
         return false;
       }
       if (!control) return true;
@@ -589,7 +599,7 @@ export function environmentLayout(
     try {
       return operation();
     } catch (error) {
-      throw new AggregateError(environmentFaults(error, segments));
+      throw new AggregateError(environmentFaults(error, segments), "A required layout value is unavailable.");
     }
   }
 
@@ -612,7 +622,7 @@ export function environmentLayout(
     const length: number = hypotBinary64(x, y, z, w);
     const off: number = Math.abs(length - 1);
     if (off <= weldDistance(1)) return frame;
-    if (!(off <= UNIT_TOLERANCE))
+    if (off > UNIT_TOLERANCE)
       report(new EnvironmentFault(segments, "Expected a unit rotation"));
     return {
       position: frame.position,
@@ -654,6 +664,7 @@ export function environmentLayout(
   }
 
   function anchor(path: Path): Frame {
+    if (!path) throw new EnvironmentFault([], "Missing anchor path");
     const [id] = path;
     let found = failures.has(id) ? undefined : pathValue(frames, path);
     if (!found) {
@@ -708,10 +719,7 @@ export function environmentLayout(
     const at = ["entries", id];
     if (entry.type === "connect") {
       const body = entry.content;
-      const start = required([...at, "content", "from"], () =>
-        anchor(body.from),
-      );
-      const end = required([...at, "content", "to"], () => anchor(body.to));
+      const [start, end] = passageEnds(id, body, anchor);
       // A place between the ends that is not found is told, and the way goes on without it.
       const stops = (body.over ?? []).map((stop, i) =>
         attempt([...at, "content", "over", i], () => anchor(stop.at).position),
@@ -839,7 +847,7 @@ export function environmentLayout(
       surfaces: [...surfaces],
       ...(ownFrame ? { frame: ownFrame } : {}),
     });
-    state.patches.push(...kept);
+    for (const row of kept) state.patches.push(row);
     for (const patch of kept) state.collisions.push(...shapeOf(patch));
   }
 
@@ -909,8 +917,17 @@ export function environmentLayout(
     for (const [part, shapes] of Object.entries(model.solids)) {
       const partAnchored: boolean = fixedSet !== undefined && fixedSet.has(part);
       const surface = Object.hasOwn(surfaces, part) ? surfaces[part] ?? material : material;
-      for (const [index, shape] of shapes.entries())
-        state.collisions.push(environmentShape(id, part, index, frame, shape, partAnchored, surface, substances));
+      for (const [index, shape] of shapes.entries()) {
+        let measure: Measure | undefined = sourceBounds?.get(shape);
+        if (!measure) {
+          measure = preparePhysicalShapeBoundsFromFrame(shape);
+          (sourceBounds ??= new Map()).set(shape, measure);
+        }
+        const solid: IAutoMovieEnvironmentCollisionShape =
+          environmentShape(id, part, index, frame, shape, partAnchored, surface, substances, measure);
+        shapeBounds?.set(solid.geometry, measure);
+        state.collisions.push(solid);
+      }
     }
     const scene = prop ? { ...model.scene, id } : model.scene;
     state.drawings.push({ placement: id, model: scene });
@@ -957,6 +974,7 @@ export function environmentLayout(
       ...(release && { release }),
     });
     for (const shape of shapes) {
+      const measure: Measure = preparePhysicalShapeBoundsFromFrame(shape);
       const solid = environmentShape(
         id,
         shape.id,
@@ -965,7 +983,10 @@ export function environmentLayout(
         shape,
         true,
         material ?? null,
+        undefined,
+        measure,
       );
+      shapeBounds?.set(solid.geometry, measure);
       state.collisions.push(solid);
       state.sweeps.obstacles.push({
         node: id,

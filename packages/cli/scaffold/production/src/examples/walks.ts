@@ -29,7 +29,14 @@ export function walks(props: IWalk): IAutoMovieStagingGroup {
     steps: [...places, places.at(-1)!].map((place, index) => ({
       ...place,
       side: (index % 2 === 0) === (first === "left") ? "left" : "right",
+      // The feet take turns, so each one leaves again with the step after next.
+      // The last place and the foot that closes up behind it keep the person.
+      until: index + 1 < places.length ? `off${index + 3}` : null,
     })),
+    opening:
+      first === "left"
+        ? { left: "off1", right: "off2" }
+        : { left: "off2", right: "off1" },
     // Chosen for an easy walk on a level floor: the weight leaves the first foot at once,
     // both feet bear for about a fifth of a step, and at the end the person rises.
     still: 0,

@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { slabForm } from "../detail-forms/slabForm";
 import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
 import { WALL_FORMS } from "../mounted-fixtures/WALL_FORMS";
@@ -123,8 +123,8 @@ export function declareWallPart(
         : {}),
     },
     ({ height, length, thickness, mass, blockLength, blockHeight }) => {
-      const halfH = M.times(0.5, height);
-      const front = M.times(0.5, thickness);
+      const halfH = MEASURE.times(0.5, height);
+      const front = MEASURE.times(0.5, thickness);
       const solids: Record<string, IStandingBodies.Solid> = {};
 
       if (breach === undefined) {
@@ -140,15 +140,15 @@ export function declareWallPart(
       } else {
         // The first course starts at the left edge. Clipping and centre tests
         // use the wall's own coordinates, after its enclosing draw is bound.
-        const left = M.times(-0.5, length);
-        const right = M.times(0.5, length);
-        const halfWidth = M.times(0.5, breach.width);
+        const left = MEASURE.times(-0.5, length);
+        const right = MEASURE.times(0.5, length);
+        const halfWidth = MEASURE.times(0.5, breach.width);
         solids["masonry"] = {
           shape: {
             type: "pattern",
             element: {
               type: "extrusion",
-              outer: rectangle(left, 0, M.plus(left, blockLength), blockHeight),
+              outer: rectangle(left, 0, MEASURE.plus(left, blockLength), blockHeight),
               depth: thickness,
             },
             rule: {
@@ -158,8 +158,8 @@ export function declareWallPart(
               shifts: [0, -0.5],
               fill: { outline: rectangle(left, 0, right, height) },
               loose: [rectangle(
-                M.less(breach.centre, halfWidth), breach.bottom,
-                M.plus(breach.centre, halfWidth), M.plus(breach.bottom, breach.height),
+                MEASURE.less(breach.centre, halfWidth), breach.bottom,
+                MEASURE.plus(breach.centre, halfWidth), MEASURE.plus(breach.bottom, breach.height),
               )],
             },
           },

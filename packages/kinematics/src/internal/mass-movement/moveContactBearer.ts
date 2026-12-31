@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
@@ -89,7 +89,7 @@ export function moveContactBearer(
 
   const { times, coefficients, repeats, terminal } = own.place;
   const there: Float64Array = new Float64Array(3);
-  Cubic.readStagedCurve(
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(
     own.place,
     second,
     anchor,

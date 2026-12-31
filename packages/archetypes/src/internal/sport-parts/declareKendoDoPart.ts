@@ -4,9 +4,9 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeKendoDo } from "../../models/sport/equipment/AutoMovieArchetypeKendoDo";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { ellipsePoint } from "../object-parts/ellipsePoint";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -27,17 +27,17 @@ export function declareKendoDoPart(
   const height: Measure = input.height ?? 0.4;
   const depth: Measure = input.depth ?? 0.06;
   const pad: Measure = input.padThickness ?? 0.02;
-  const plateHeight: Measure = input.plateHeight ?? M.times(0.62, height);
-  const wrap: Measure = input.wrap ?? M.times(0.45, width);
+  const plateHeight: Measure = input.plateHeight ?? MEASURE.times(0.62, height);
+  const wrap: Measure = input.wrap ?? MEASURE.times(0.45, width);
   const chestArc: Measure = input.chestArc ?? KENDO_DO_REFERENCE.chestArc;
   const massKg: Measure = input.massKg ?? 1.2;
   const colors = { ...SPORT_COLORS.kendoDo, ...input.colors };
 
-  const chestHeight: Measure = M.less(height, plateHeight);
-  const half: Measure = M.times(0.5, width);
-  const foot: Measure = M.times(-0.5, height);
-  const back: Measure = M.less(depth, wrap);
-  const chest: Measure = M.times(0.5, chestArc);
+  const chestHeight: Measure = MEASURE.less(height, plateHeight);
+  const half: Measure = MEASURE.times(0.5, width);
+  const foot: Measure = MEASURE.times(-0.5, height);
+  const back: Measure = MEASURE.less(depth, wrap);
+  const chest: Measure = MEASURE.times(0.5, chestArc);
 
   const band = (
     from: Measure,
@@ -46,18 +46,18 @@ export function declareKendoDoPart(
     { center: { x: 0, y: 0 }, radii: { x: half, y: wrap }, from, to },
     {
       center: { x: 0, y: 0 },
-      radii: { x: M.less(half, pad), y: M.less(wrap, pad) },
+      radii: { x: MEASURE.less(half, pad), y: MEASURE.less(wrap, pad) },
       from: to,
       to: from,
     },
   ];
 
-  const plateDrawing: NonNullable<IStandingBodies.ISolid["drawing"]> = Sketch.sweep<string>({
+  const plateDrawing: NonNullable<IStandingBodies.ISolid["drawing"]> = AutoMovieArchetypeSketch.sweep<string>({
     correspondence: "parameter",
     spine: {
       points: [
-        { x: 0, y: 0, z: M.times(-0.5, plateHeight) },
-        { x: 0, y: 0, z: M.times(0.5, plateHeight) },
+        { x: 0, y: 0, z: MEASURE.times(-0.5, plateHeight) },
+        { x: 0, y: 0, z: MEASURE.times(0.5, plateHeight) },
       ],
       normal: { x: 1, y: 0, z: 0 },
     },
@@ -66,8 +66,8 @@ export function declareKendoDoPart(
         const arc = (within: Measure, from: number, to: number) => ({
           center: { x: 0, y: 0 },
           radii: {
-            x: M.less(half, M.times(within, pad)),
-            y: M.less(wrap, M.times(within, pad)),
+            x: MEASURE.less(half, MEASURE.times(within, pad)),
+            y: MEASURE.less(wrap, MEASURE.times(within, pad)),
           },
           from, to, segments: 8,
         });
@@ -75,17 +75,17 @@ export function declareKendoDoPart(
           at,
           section: {
             type: "polygon" as const,
-            points: [arc(cut, 0, 180), arc(M.less(1, cut), 180, 0)],
+            points: [arc(cut, 0, 180), arc(MEASURE.less(1, cut), 180, 0)],
           },
         };
       },
     ),
   });
 
-  const plateMidY: Measure = M.plus(foot, M.times(0.5, plateHeight));
+  const plateMidY: Measure = MEASURE.plus(foot, MEASURE.times(0.5, plateHeight));
   const strike = ellipsePoint("kendoDo", half, wrap, 45);
   const strikeX: Measure = strike.x;
-  const strikeZ: Measure = M.plus(back, strike.y);
+  const strikeZ: Measure = MEASURE.plus(back, strike.y);
 
   const plate = declareStandingBodies({
     base: "do",
@@ -107,10 +107,10 @@ export function declareKendoDoPart(
             weight: { type: "allocated", share: 0.35 },
             shape: {
               type: "extrusion",
-              outer: band(M.less(90, chest), M.plus(90, chest)),
+              outer: band(MEASURE.less(90, chest), MEASURE.plus(90, chest)),
               depth: chestHeight,
             },
-            at: [0, M.plus(M.plus(foot, plateHeight), M.times(0.5, chestHeight)), back],
+            at: [0, MEASURE.plus(MEASURE.plus(foot, plateHeight), MEASURE.times(0.5, chestHeight)), back],
             turn: PART_FRAMES.Y_TO_POS_Z,
           },
         },
@@ -126,7 +126,7 @@ export function declareKendoDoPart(
             surface: { type: "point" },
           },
           migiDo: {
-            at: [M.times(-1, strikeX), plateMidY, strikeZ],
+            at: [MEASURE.times(-1, strikeX), plateMidY, strikeZ],
             turn: [-0.5, 0.5, 0.5, 0.5],
             surface: { type: "point" },
           },

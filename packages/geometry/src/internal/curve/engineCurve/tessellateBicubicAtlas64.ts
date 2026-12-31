@@ -7,7 +7,7 @@ import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAu
 import type {
   IAutoMovieBicubicAtlasRegistry64,
 } from "../../../geometry/surface/IAutoMovieBicubicAtlasRegistry64";
-import { emit as emitBicubicAtlas64 } from "../engineCurveBicubicAtlasEmit64/emit";
+import { emit } from "../engineCurveBicubicAtlasEmit64/emit";
 import { ATLAS_SIDES } from "./ATLAS_SIDES";
 import { bicubicAtlasPlan64 } from "./bicubicAtlasPlan64";
 import { bicubicAtlasRegistry64 } from "./bicubicAtlasRegistry64";
@@ -25,7 +25,7 @@ export function* tessellateBicubicAtlas64(
   const registered: IAutoMovieBicubicAtlasRegistry64.IResult =
     bicubicAtlasRegistry64(input, prepared);
   const summary: IAutoMovieBicubicAtlasTessellation64.ISummary =
-    yield* emitBicubicAtlas64(input, prepared, registered);
+    yield* emit(input, prepared, registered);
   return {
     ...summary,
     ...(input.retainPatchCoefficients

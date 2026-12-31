@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieBicubicAtlasTessellation64 } from "@automovie/interface";
 
+import { AutoMovieGeometryBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinSubdivision64";
 import { sampleSimplex } from "../../test/engine/sampleSimplex";
 import { TURNED_FRAMES } from "../../test/engine/TURNED_FRAMES";
 import { ATLAS_SIDES } from "./ATLAS_SIDES";
@@ -67,6 +68,70 @@ describe("bicubicAtlasPlan64", () => {
               assert.ok(Math.abs(y - size * height(x / (3 * size), z / (3 * size))) <= toleranceMm + 1e-12 * size, `${y} at ${x}, ${z}`);
         }
       }
+  });
+
+  test("reports no error for a flat patch at any place, and never accepts a curved one below its rounding", () => {
+    for (const offset of [0, 2 ** 40, -(2 ** 50)]) {
+      const { cells, diagnostics } = plan({
+        ...input, controlsMm: plane.map(([x, y, z]) => [x + offset, y + offset, z + offset]), patches: [input.patches[0]!], toleranceMm: 1e-12, maxCells: 1,
+      }).plans[0]!;
+      assert.deepEqual([cells.map((cell) => cell.error), diagnostics], [[0], []], `offset ${offset}`);
+    }
+    // Coordinates near 2^40 are stored to 1.2e-4, and the many steps of a corner need far more than that.
+    const bump = (offset: number): AutoMovieVector3Tuple[] =>
+      plane.map(([x, , z], id) => [x + offset, ([5, 6, 9, 10].includes(id) ? 3 : 0) + offset, z + offset]);
+    const near = plan({ ...input, controlsMm: bump(0), patches: [input.patches[0]!], toleranceMm: 0.01, maxCells: 4096 }).plans[0]!;
+    assert.deepEqual(near.diagnostics, []);
+    const far = plan({ ...input, controlsMm: bump(2 ** 40), patches: [input.patches[0]!], toleranceMm: 0.01, maxCells: 64 }).plans[0]!;
+    assert.deepEqual(far.cells, []);
+    assert.equal(far.diagnostics.length, 64);
+    for (const reason of far.diagnostics) assert.match(reason, /^resource-unprocessed: cell \[/);
+  });
+
+  test("restricts each side of a patch once, whether its curve is stated or its own", () => {
+    for (const stated of [0, 1, 4] as const) {
+      // Each authority spans twice the side, so its first half restores the plane.
+      const controlsMm: AutoMovieVector3Tuple[] = [...plane];
+      const reads: [number, number][] = [];
+      const sides = ([0, 1, 2, 3] as const).slice(0, stated);
+      const boundaryBindings: IAutoMovieBicubicAtlasTessellation64.IBoundaryBinding[] = sides.map((side) => {
+        const slots = ATLAS_SIDES[side]!;
+        const [x, , z] = plane[slots[0]!]!;
+        for (const slot of slots) {
+          const point = plane[slot]!;
+          controlsMm.push([2 * point[0] - x, 0, 2 * point[2] - z]);
+        }
+        const count: [number, number] = [0, 0];
+        reads.push(count);
+        return {
+          patch: "first", side, authority: `edge-${side}`, normalFan: "face",
+          get start(): number { ++count[0]; return 0; },
+          get end(): number { ++count[1]; return 0.5; },
+        };
+      });
+      const out = plan({
+        ...input, controlsMm, patches: [input.patches[0]!], boundaryBindings,
+        boundaryAuthorities: sides.map((side) => {
+          const at: number = 16 + 4 * side;
+          return { id: `edge-${side}`, controlIds: [at, at + 1, at + 2, at + 3] };
+        }),
+      });
+      assert.deepEqual(out.plans[0]!.grid.flat(), plane);
+      assert.deepEqual(out.plans[0]!.diagnostics, []);
+      assert.equal(out.boundary.bindings.size, 4);
+      for (const binding of boundaryBindings) {
+        const count = reads[binding.side]!;
+        // Per endpoint, two phases, two ordered limits, direction, grouping and two planned corners.
+        assert.ok(count.every((n) => n <= 8), `side ${binding.side} read ${count}`);
+        const repeated = AutoMovieGeometryBernsteinSubdivision64.restrict(
+          out.boundary.curves.get(binding.authority)!,
+          Math.min(binding.start, binding.end),
+          Math.max(binding.start, binding.end),
+        );
+        assert.deepEqual(repeated, ATLAS_SIDES[binding.side]!.map((slot) => plane[slot]));
+        assert.ok(count.every((n) => n > 8));
+      }
+    }
   });
 
   test("gives a patch past the cell budget no root cell", () => {

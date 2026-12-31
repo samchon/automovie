@@ -18,8 +18,10 @@ export namespace AutoMovieGeometryMetaball {
    * inside every support costs linear time in the number of balls.
    *
    * Compatible unbounded extractions revisit tiles around the changed
-   * support boxes and retain the other tiles with their findings.
-   * Mesh assembly and inspection still cover the whole surface.
+   * support boxes and retain the other tiles with their findings. Vertices
+   * are matched and the mesh is inspected only beside those tiles, unless
+   * the surface reaches farther from the origin than before or some of its
+   * vertices touch. The rest is copied, because the caller owns the mesh.
    *
    * @param model Editable version-one coefficients.
    * @param previous Optional prior prepared snapshot from which unchanged tile
@@ -111,6 +113,14 @@ export namespace AutoMovieGeometryMetaball {
     maxTriangles?: number;
     /** Most estimated storage including inspection. */
     maxBytes?: number;
+    /**
+     * Whether to keep the extraction for later ones after an edit or under
+     * another tolerance. False saves the copy where a field is extracted
+     * once. A call with any limit keeps nothing.
+     *
+     * @default true
+     */
+    retain?: boolean;
   }
 
   /** Failure category for callers choosing between a finer grid and a larger budget. */

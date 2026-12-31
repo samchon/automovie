@@ -7,16 +7,16 @@ import { readPart } from "../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeCannon as Cannon } from "./AutoMovieArchetypeCannon";
-import { AutoMovieArchetypeHandgun as Handgun } from "./AutoMovieArchetypeHandgun";
-import { AutoMovieArchetypeLongGun as LongGun } from "./AutoMovieArchetypeLongGun";
-import { AutoMovieArchetypeStageMatchlock as Matchlock } from "./AutoMovieArchetypeStageMatchlock";
-import { AutoMovieArchetypeStagePercussionRifle as Rifle } from "./AutoMovieArchetypeStagePercussionRifle";
+import { AutoMovieArchetypeCannon } from "./AutoMovieArchetypeCannon";
+import { AutoMovieArchetypeHandgun } from "./AutoMovieArchetypeHandgun";
+import { AutoMovieArchetypeLongGun } from "./AutoMovieArchetypeLongGun";
+import { AutoMovieArchetypeStageMatchlock } from "./AutoMovieArchetypeStageMatchlock";
+import { AutoMovieArchetypeStagePercussionRifle } from "./AutoMovieArchetypeStagePercussionRifle";
 
 test("keeps the prop sights with their chosen frame, height and spacing", () => {
-  const compact = Handgun.part({ frame: "compact", model: "g19", sights: "steel" });
-  const full = Handgun.part({ frame: "fullSize", model: "p320m17" });
-  const custom = Handgun.part({
+  const compact = AutoMovieArchetypeHandgun.part({ frame: "compact", model: "g19", sights: "steel" });
+  const full = AutoMovieArchetypeHandgun.part({ frame: "fullSize", model: "p320m17" });
+  const custom = AutoMovieArchetypeHandgun.part({
     length: 0.22, height: 0.15, sightRadius: 0.18, triggerReach: 0.075,
     gripDepth: 0.055, build: { bore: 0.016 },
   });
@@ -28,7 +28,7 @@ test("keeps the prop sights with their chosen frame, height and spacing", () => 
     assertNear(site("custom", "triggerFace").at[2], 0.075, "reach");
     assertNear(site("custom", "grip").at[2], 0.0275, "grip centre");
   });
-  const antique = Handgun.part({ frame: "flintlock", loaded: true, barrel: 0.24, ball: 0.014 });
+  const antique = AutoMovieArchetypeHandgun.part({ frame: "flintlock", loaded: true, barrel: 0.24, ball: 0.014 });
   readPartPieces(antique, (extent) => {
     assertNear(extent("barrel").z.size, 0.24, "period barrel");
     assertNear(extent("rounds").x.size, 0.014, "display ball");
@@ -36,8 +36,8 @@ test("keeps the prop sights with their chosen frame, height and spacing", () => 
 });
 
 test("moves the stage stock independently of the sight line", () => {
-  const prop = LongGun.part({ barrel: 0.38, lengthOfPull: 0.29, sightHeight: 0.06, travel: 0.07 });
-  const antique = LongGun.part({ kind: "musket", ball: 0.016, lock: { stud: { back: 0.04 } } });
+  const prop = AutoMovieArchetypeLongGun.part({ barrel: 0.38, lengthOfPull: 0.29, sightHeight: 0.06, travel: 0.07 });
+  const antique = AutoMovieArchetypeLongGun.part({ kind: "musket", ball: 0.016, lock: { stud: { back: 0.04 } } });
   readObjects({ prop, antique }, ({ site }) => {
     const drawn = { stockRelease: 1, stock: 0.07 };
     assertNear(site("prop", "butt", drawn).at[2], -0.07, "extended");
@@ -55,8 +55,8 @@ test("moves the stage stock independently of the sight line", () => {
 
 const sizes = { length: 1.44, barrel: 0.98, depth: 0.13, width: 0.05, build: { butt: 0.085 } };
 test.each([
-  ["matchlock", Matchlock.part(sizes)],
-  ["percussion rifle", Rifle.part(sizes)],
+  ["matchlock", AutoMovieArchetypeStageMatchlock.part(sizes)],
+  ["percussion rifle", AutoMovieArchetypeStagePercussionRifle.part(sizes)],
 ] as const)("keeps the period %s stock and barrel at their stated sizes", (_, part) =>
   readPartPieces(part, (extent) => {
     const butt = extent("butt");
@@ -67,9 +67,9 @@ test.each([
   }));
 
 test("places the stage carriage at the chosen track and respects its travel", () => {
-  const field = Cannon.part({ trunnionHeight: 1.15, wheelDiameter: 1.4, track: 1.6, recoil: 0.6 });
-  const naval = Cannon.part({ kind: "navalGun", frontWheelDiameter: 0.4, wheelDiameter: 0.32 });
-  const bed = Cannon.part({ kind: "mortar", bedLength: 1.4, bedWidth: 1, colors: { tube: "#124578" } });
+  const field = AutoMovieArchetypeCannon.part({ trunnionHeight: 1.15, wheelDiameter: 1.4, track: 1.6, recoil: 0.6 });
+  const naval = AutoMovieArchetypeCannon.part({ kind: "navalGun", frontWheelDiameter: 0.4, wheelDiameter: 0.32 });
+  const bed = AutoMovieArchetypeCannon.part({ kind: "mortar", bedLength: 1.4, bedWidth: 1, colors: { tube: "#124578" } });
   readObjects({ field, naval, bed }, ({ site, port, compiler }) => {
     assertNear(site("field", "mouth").at[1], 1.15, "tube height");
     assertTriple(port("field", "joint:leftSpin").at, [0.8, 0.7, 0], "axle");

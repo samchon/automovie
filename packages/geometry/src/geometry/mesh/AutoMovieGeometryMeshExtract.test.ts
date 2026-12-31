@@ -376,6 +376,169 @@ test("prepareAlong cuts across the second of its axes", (): void => {
   assert.ok(nclose(areaOf(midCut.outer[0]!.points), 1_000_000, 1e-3));
 });
 
+/** A tube of one unit height over a closed plan of corners, open above and below. */
+function tubeOver(plan: readonly (readonly [number, number])[]): { positions: number[]; indices: number[] } {
+  const at = (k: number): number => k % (2 * plan.length);
+  return {
+    positions: plan.flatMap(([x, z]) => [x, 0, z, x, 1, z]),
+    indices: plan.flatMap((_, i) => [
+      2 * i, 2 * i + 1, at(2 * i + 2), at(2 * i + 2), 2 * i + 1, at(2 * i + 3),
+    ]),
+  };
+}
+
+const UPRIGHT: Parameters<typeof AutoMovieGeometryMeshExtract.outline>[1] = {
+  origin: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+};
+
+test("a section keeps detail finer than the weld of a far part that it does not cross", (): void => {
+  // A tube of a thousandth of a millimetre. A face a million kilometres away lies
+  // above the cut, where a share of 1e-12 of its distance is a whole millimetre.
+  const side: number = 1e-6;
+  const tube = tubeOver([[0, 0], [side, 0], [side, side], [0, side]]);
+  const crowded = {
+    positions: [...tube.positions, 1e9, 0.6, 0, 1e9, 0.9, 0, 1e9, 0.6, 1],
+    indices: [...tube.indices, 8, 9, 10],
+  };
+  const alone: IAutoMovieMeshSectionCut = AutoMovieGeometryMeshExtract.prepareUpright(tube).cut(500, false);
+  assert.equal(alone.count, 8);
+  assert.equal(alone.outer.length, 1);
+  assert.deepEqual(alone.flags, []);
+  assert.ok(nclose(areaOf(alone.outer[0]!.points), 1e-6, 1e-18));
+  assert.deepEqual(AutoMovieGeometryMeshExtract.prepareUpright(crowded).cut(500, false), alone);
+  const scaled = {
+    positions: crowded.positions.map((value) => value * 1000), indices: crowded.indices,
+  };
+  const reader = AutoMovieGeometryMeshExtract.prepareOutline(scaled, UPRIGHT, 1);
+  for (const cut of [
+    ...AutoMovieGeometryMeshExtract.outline(scaled, UPRIGHT, [500], 1),
+    ...reader([500]), ...reader([500, 400]).slice(0, 1),
+  ]) {
+    assert.equal(cut.count, 8);
+    assert.equal(cut.outer.length, 1);
+    assert.ok(nclose(areaOf(cut.outer[0]!.points), 1e-6, 1e-18));
+  }
+});
+
+test("a section joins ends that only the subtraction of a distant origin parts", (): void => {
+  // The two ends are neighbouring numbers at 300. Less 2^30, whose neighbours lie
+  // 2^-23 apart, they fall on both sides of the middle between two of those.
+  const far: number = 2 ** 30;
+  const start: number = 300 + 2 ** -24;
+  const end: number = start + 2 ** -44;
+  assert.equal(end - far - (start - far), 2 ** -23);
+  const wall = wallOver([[start, 0], [500, 0], [500, 500], [0, 500], [0, 0], [end, 0]]);
+  const frame: Parameters<typeof AutoMovieGeometryMeshExtract.outline>[1] = {
+    origin: [far, 0, far], axes: UPRIGHT.axes,
+  };
+  const reader = AutoMovieGeometryMeshExtract.prepareOutline(wall, frame, 1);
+  for (const [cut] of [AutoMovieGeometryMeshExtract.outline(wall, frame, [0.5], 1), reader([0.5])]) {
+    assert.equal(cut!.outer.length, 1);
+    assert.ok(!cut!.flags.some((flag) => flag.startsWith("bridged") || flag.startsWith("unclosed")));
+    // Every coordinate less the origin is within half of 2^-23 of the true one.
+    assert.ok(nclose(areaOf(cut!.outer[0]!.points.map(([z, x]) => [z + far, x + far])), 250_000, 2000 * 2 ** -23));
+  }
+});
+
+test("a height outside the referenced span reads no direction and gives an empty section", (): void => {
+  const reader = AutoMovieGeometryMeshExtract.prepareUpright(tubeOver([[0, 0], [1, 0], [1, 1], [0, 1]]));
+  let reads: number = 0;
+  const direction = new Proxy<[number, number]>([1, 0], {
+    get(pair, key, receiver) {
+      if (key === "0" || key === "1") ++reads;
+      return Reflect.get(pair, key, receiver);
+    },
+  });
+  assert.ok(reader.cut(500, false, [direction]).count > 0);
+  assert.ok(reads > 0);
+  reads = 0;
+  for (const height of [-1, 0, 1000 + 2 ** -43, 2000])
+    assert.deepEqual(reader.cut(height, false, [direction]), {
+      station: height, count: 0, loops: [], outer: [], extremes: null, flags: [],
+    });
+  assert.equal(reads, 0);
+  // A vertex on the plane counts as above it, so the top still has its section.
+  assert.equal(reader.cut(1000, false).outer.length, 1);
+});
+
+test("prepareAlong cuts a leaning box across its own length", (): void => {
+  // The axes lean by the angle of a 3-4-5 triangle, so no product with them is exact.
+  const axes: Parameters<typeof AutoMovieGeometryMeshExtract.prepareAlong>[1] =
+    [[0.8, -0.6, 0], [0.6, 0.8, 0], [0, 0, 1]];
+  const positions: number[] = [];
+  for (let c: number = 0; c < 8; ++c) {
+    const [u, v, w] = [(c & 1) * 2, ((c >> 1) & 1) * 3, (c >> 2) & 1];
+    positions.push(...[0, 1, 2].map((k) => u * axes[0][k]! + v * axes[1][k]! + w * axes[2][k]!));
+  }
+  const reader = AutoMovieGeometryMeshExtract.prepareAlong({
+    positions,
+    indices: [
+      0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0,
+      4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5,
+    ],
+  }, axes);
+  // Seven roundings of numbers up to 3000 mm go into a height.
+  const allowed: number = 32 * 3000 * Number.EPSILON;
+  assert.ok(nclose(reader.floor, 0, allowed));
+  assert.ok(nclose(reader.crown, 3000, allowed));
+  for (const height of [750, 1500, 2250]) {
+    const cut = reader.cut(height, false, [[1, 0], [0, 1], [-1, 0], [0, -1]]);
+    assert.equal(cut.outer.length, 1);
+    assert.deepEqual(cut.flags, []);
+    assert.ok(nclose(areaOf(cut.outer[0]!.points), 2_000_000, 4 * 3000 * allowed));
+    cut.extremes!.forEach(({ point, reach }, k) => {
+      assert.ok(nclose(reach, [1000, 2000, 0, 0][k]!, 4 * allowed), `${height} ${k}: ${reach}`);
+      // The witness lies in the plane of the cut.
+      assert.ok(nclose(point[0] * 0.6 + point[1] * 0.8, height, 4 * allowed));
+    });
+  }
+});
+
+test("a selection reads the capture as a separate capture would, and no coordinate again", (): void => {
+  // Two tubes and a face between them whose corners belong to both.
+  const left = tubeOver([[0, 0], [1, 0], [1, 1], [0, 1]]);
+  const right = tubeOver([[3, 0], [4, 0], [4, 2], [3, 2]]);
+  const values: number[] = [...left.positions, ...right.positions];
+  const vertices: number = values.length / 3;
+  let reads: number = 0;
+  const mesh = {
+    positions: new Proxy(values, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key, receiver);
+      },
+    }),
+    indices: [...left.indices, ...right.indices.map((v) => v + 8), 2, 3, 8],
+    coordinates: Array.from({ length: vertices }, (_, v) => [v < 8 ? 0 : 1, 0, 0]).flat(),
+    owners: ["left", "right"],
+  };
+  const capture = AutoMovieGeometryMeshExtract.prepareUpright(mesh);
+  const once: number = reads;
+  assert.equal(once, 3 * vertices);
+  const chosen: readonly (readonly string[])[] = [["left"], ["right"], ["left", "right"], []];
+  const readers = chosen.map((names) => capture.select((owner) => names.includes(owner)));
+  assert.equal(reads, once);
+  const counts: number[][] = [];
+  for (const height of [250, 500, 250]) {
+    const selected = readers.map((reader) => reader.cut(height, true, [[1, 0], [0, 1]]));
+    const whole = readers.map((reader) => reader.cut(height, false, [[1, 0]]));
+    assert.equal(reads, once);
+    counts.push(selected.map((cut) => cut.count));
+    chosen.forEach((names, k) => {
+      const separate = AutoMovieGeometryMeshExtract.prepareUpright(mesh, (owner) => names.includes(owner));
+      assert.deepEqual([readers[k]!.floor, readers[k]!.crown], [separate.floor, separate.crown]);
+      assert.deepEqual(selected[k], separate.cut(height, true, [[1, 0], [0, 1]]));
+      assert.deepEqual(whole[k], separate.cut(height, false, [[1, 0]]));
+    });
+    // Each separate capture converts every coordinate again.
+    assert.equal(reads, once + chosen.length * once);
+    reads = once;
+  }
+  // Four posts and four diagonals a tube. The face between them shares one post
+  // and adds the crossing of its own slanted edge.
+  assert.deepEqual(counts, [[8, 8, 17, 0], [8, 8, 17, 0], [8, 8, 17, 0]]);
+});
+
 test("projectParallelSections matches outline across axes, splits quads on 0-2, bounds work on N and 2N cuts and refuses invalid inputs", (): void => {
   // Quad prism extruded along Z with slanted top face to distinguish diagonal 0-2 from 1-3.
   const vertices: number[] = [

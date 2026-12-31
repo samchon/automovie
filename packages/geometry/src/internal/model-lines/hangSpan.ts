@@ -20,9 +20,11 @@ import { hangingCurve } from "./hangingCurve";
  *
  * @param length Length of the line, more than the distance, metres.
  * @param within Greatest distance of a chord from the curve, metres.
+ * @param share Share of the opening within which it is solved.
  */
 export function hangSpan(
   start: IAutoMovieVector3, end: IAutoMovieVector3, length: number, within: number,
+  share: number = Math.max(Number.EPSILON, within / (32 * length)),
 ): IHangingSpan {
   const sx: number = start.x;
   const sy: number = start.y;
@@ -43,90 +45,26 @@ export function hangSpan(
       z: (sz + ez) / 2,
     };
     return {
+      start,
+      end,
+      length,
       points: [start, bottom, end],
       from: { x: 0, y: -1, z: 0 },
       to: { x: 0, y: 1, z: 0 },
     };
   }
-  const half: number = hangingCurve(
-    flat / wide,
-    Math.max(Number.EPSILON, within / (32 * length)),
-  );
+  const half: number = hangingCurve(flat / wide, share);
   if (!half) {
     const way: IAutoMovieVector3 = scale(
       { x: dx, y: rise, z: dz },
       1 / hypotBinary64(wide, rise),
     );
-    return { points: [start, end], from: way, to: way };
+    return { start, end, length, points: [start, end], from: way, to: way };
   }
   const size: number = wide / (2 * half);
   const middle: number = asinhBinary64(rise / flat);
   const [first, last] = [middle - half, middle + half];
-  const stepBound: number = Math.sqrt(8 * within / size);
-  const step: number = Math.min(
-    TURN,
-    stepBound * expBinary64(-Math.min(TURN, stepBound) / 4),
-  );
-  const count: number = Math.max(1, Math.ceil(2 * half / step));
-  const points: IAutoMovieVector3[] = [start];
-  if (count > 1) {
-    // Certified geometric recurrence for `exp(first + i * h)` and `exp(i * h)` with `h = half / count`:
-    // accumulates at most ~1 ULP relative error per step, so height error stays within
-    // `wide * count * Number.EPSILON * (1 + sinh(|last|) / half)`. Keep the Taylor series
-    // branch for small arguments and fall back to direct exponentials whenever the certified
-    // bound is not safely below `within`.
-    const stepHalf: number = half / count;
-    const g: number = expBinary64(stepHalf);
-    const eFirst: number = expBinary64(first);
-    const eHalf: number = Math.abs(last) <= 700 ? expBinary64(Math.abs(last)) : Infinity;
-    const sinhLastBound: number = eHalf < Infinity ? (eHalf - 1 / eHalf) / 2 : Infinity;
-    const errorBound: number =
-      wide * count * Number.EPSILON * (1 + sinhLastBound / half) * 4;
-    const useRecurrence: boolean =
-      g > 0 &&
-      g < Infinity &&
-      eFirst > 1e-150 &&
-      eFirst < 1e150 &&
-      eHalf < 1e150 &&
-      errorBound < within * 1e-3;
-    if (useRecurrence) {
-      let eMid: number = eFirst;
-      let eStep: number = 1;
-      for (let i: number = 1; i < count; ++i) {
-        eMid *= g;
-        eStep *= g;
-        const halfStep: number = stepHalf * i;
-        const midArg: number = first + halfStep;
-        const share: number = i / count;
-        const sinhMid: number =
-          Math.abs(midArg) < 1e-4
-            ? midArg * (1 + (midArg * midArg) / 6 * (1 + (midArg * midArg) / 20))
-            : (eMid - 1 / eMid) / 2;
-        const sinhHalf: number =
-          halfStep < 1e-4
-            ? halfStep * (1 + (halfStep * halfStep) / 6 * (1 + (halfStep * halfStep) / 20))
-            : (eStep - 1 / eStep) / 2;
-        points.push({
-          x: sx + share * dx,
-          // cosh(first + 2*halfStep) - cosh(first), without the loss of a flat curve.
-          y: sy + 2 * size * sinhMid * sinhHalf,
-          z: sz + share * dz,
-        });
-      }
-    } else {
-      for (let i: number = 1; i < count; ++i) {
-        const stepAt: number = 2 * half * (i / count);
-        const share: number = i / count;
-        points.push({
-          x: sx + share * dx,
-          // cosh(first + step) - cosh(first), without the loss of a flat curve.
-          y: sy + 2 * size * sinhBinary64(first + stepAt / 2) * sinhBinary64(stepAt / 2),
-          z: sz + share * dz,
-        });
-      }
-    }
-  }
-  points.push(end);
+  let drawn: readonly IAutoMovieVector3[] | undefined;
   const ux: number = dx / wide;
   const uz: number = dz / wide;
   const along = (u: number): IAutoMovieVector3 => {
@@ -137,7 +75,86 @@ export function hangSpan(
       z: uz / cosh,
     };
   };
-  return { points, from: along(first), to: along(last) };
+  return {
+    start,
+    end,
+    length,
+    from: along(first),
+    to: along(last),
+    get points(): readonly IAutoMovieVector3[] {
+      drawn ??= draw();
+      return drawn;
+    },
+  };
+
+  function draw(): readonly IAutoMovieVector3[] {
+    const stepBound: number = Math.sqrt(8 * within / size);
+    const step: number = Math.min(
+      TURN,
+      stepBound * expBinary64(-Math.min(TURN, stepBound) / 4),
+    );
+    const count: number = Math.max(1, Math.ceil(2 * half / step));
+    const points: IAutoMovieVector3[] = [start];
+    if (count > 1) {
+      // Certified geometric recurrence for `exp(first + i * h)` and `exp(i * h)` with `h = half / count`:
+      // accumulates at most ~1 ULP relative error per step, so height error stays within
+      // `wide * count * Number.EPSILON * (1 + sinh(|last|) / half)`. Keep the Taylor series
+      // branch for small arguments and fall back to direct exponentials whenever the certified
+      // bound is not safely below `within`.
+      const stepHalf: number = half / count;
+      const g: number = expBinary64(stepHalf);
+      const eFirst: number = expBinary64(first);
+      const eHalf: number = Math.abs(last) <= 700 ? expBinary64(Math.abs(last)) : Infinity;
+      const sinhLastBound: number = eHalf < Infinity ? (eHalf - 1 / eHalf) / 2 : Infinity;
+      const errorBound: number =
+        wide * count * Number.EPSILON * (1 + sinhLastBound / half) * 4;
+      const useRecurrence: boolean =
+        g > 0 &&
+        g < Infinity &&
+        eFirst > 1e-150 &&
+        eFirst < 1e150 &&
+        eHalf < 1e150 &&
+        errorBound < within * 1e-3;
+      if (useRecurrence) {
+        let eMid: number = eFirst;
+        let eStep: number = 1;
+        for (let i: number = 1; i < count; ++i) {
+          eMid *= g;
+          eStep *= g;
+          const halfStep: number = stepHalf * i;
+          const midArg: number = first + halfStep;
+          const share: number = i / count;
+          const sinhMid: number =
+            Math.abs(midArg) < 1e-4
+              ? midArg * (1 + (midArg * midArg) / 6 * (1 + (midArg * midArg) / 20))
+              : (eMid - 1 / eMid) / 2;
+          const sinhHalf: number =
+            halfStep < 1e-4
+              ? halfStep * (1 + (halfStep * halfStep) / 6 * (1 + (halfStep * halfStep) / 20))
+              : (eStep - 1 / eStep) / 2;
+          points.push({
+            x: sx + share * dx,
+            // cosh(first + 2*halfStep) - cosh(first), without the loss of a flat curve.
+            y: sy + 2 * size * sinhMid * sinhHalf,
+            z: sz + share * dz,
+          });
+        }
+      } else {
+        for (let i: number = 1; i < count; ++i) {
+          const stepAt: number = 2 * half * (i / count);
+          const share: number = i / count;
+          points.push({
+            x: sx + share * dx,
+            // cosh(first + step) - cosh(first), without the loss of a flat curve.
+            y: sy + 2 * size * sinhBinary64(first + stepAt / 2) * sinhBinary64(stepAt / 2),
+            z: sz + share * dz,
+          });
+        }
+      }
+    }
+    points.push(end);
+    return points;
+  }
 }
 
 // The exponential of the magnitude is at least 1, so its reciprocal keeps its digits.

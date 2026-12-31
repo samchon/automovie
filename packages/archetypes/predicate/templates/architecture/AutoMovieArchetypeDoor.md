@@ -1,0 +1,7 @@
+# src/templates/architecture/AutoMovieArchetypeDoor.ts#AutoMovieArchetypeDoor.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/AutoMovieArchetypeDoor/declareDoorPart.ts#declareDoorPart`, which composes public primitives only. The leaf is a `AutoMovieArchetypeBlock.part` block on a shared-interface `AutoMovieArchetypePart.frame`, joined by a public `AutoMovieArchetypePart.hinge` or `slide` with the authored swing or width range and a forwarded joint control. All door hardware contacts come from `AutoMovieArchetypeContact.point` with `AutoMovieArchetypeLocalFrame` bounds projection. Hinge, slide and push contacts use their `+Y`, `+X` and `-Z` frames and matching bounds rather than a common front-facing frame. Authored measures, symbolic expressions and invalid values pass straight to those declarations without local solving, fitting, tolerance, randomness or repair. The geometry, mass and compiler owners evaluate the emitted part declaration, joins and exports. `src/templates/architecture/AutoMovieArchetypeDoor.test.ts` covers structural capabilities, symbolic preservation, faulty value preservation and mirrored use; execution and independent review remain unverified here.
+
+- satisfied: true

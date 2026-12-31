@@ -13,7 +13,7 @@ import { STAGE_WEAPON_COLORS } from "../../../internal/stage-prop-geometry/STAGE
 import { STAGE_WEAPON_FORMS } from "../../../internal/stage-prop-geometry/STAGE_WEAPON_FORMS";
 import { createStageWeaponPropArchetype } from "../../../internal/stage-prop-geometry/createStageWeaponPropArchetype";
 import { declareStageWeaponPropPart } from "../../../internal/stage-prop-parts/declareStageWeaponPropPart";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Declares a padded weapon on a shaft for the stage: a mace, a pike, a shuo, a
@@ -234,7 +234,7 @@ export namespace AutoMovieArchetypeStageWeaponProp {
 
   /** Stage outline, specified scale, and scene identity. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, Detail.IOptions {
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Mass of the complete prop in kilograms. */
     mass: number;

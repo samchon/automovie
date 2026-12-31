@@ -1,51 +1,48 @@
-import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieConstructionDiagnostic,
-} from "@automovie/interface";
+import {
+  type AutoMovieGeometryLoftAssembly,
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 
 import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import { HUMAN_SKIN_ASSEMBLY } from "../HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import type { IHumanSurface } from "../IHumanSurface";
+import type { IHumanSurfaceNet } from "../IHumanSurfaceNet";
+import { humanSketchReflection } from "../humanSketchReflection";
 import type { IHumanJoinStrip } from "./IHumanJoinStrip";
+import type { IHumanLoftField } from "./IHumanLoftField";
+import type { IManifoldVertexSample } from "./IManifoldVertexSample";
+import type { IQuadGridHole } from "./IQuadGridHole";
+import type { addressHumanCutSites } from "./addressHumanCutSites";
 import { admitHumanJoinEdge } from "./admitHumanJoinEdge";
 import { blendHumanLoftResiduals } from "./blendHumanLoftResiduals";
-import { boundHumanPatchDeviation } from "./boundHumanPatch";
+import { boundHumanPatchDeviation } from "./boundHumanPatchDeviation";
 import { captureHumanLanding } from "./captureHumanLanding";
+import { certifyHumanJoinPatch } from "./certifyHumanJoinPatch";
+import { certifyProjectedJoin } from "./certifyProjectedJoin";
+import { collectHumanCutEdges } from "./collectHumanCutEdges";
 import { crossHumanLoft } from "./crossHumanLoft";
+import { findRowByPlace } from "./findRowByPlace";
 import { fitHumanLoftResidual } from "./fitHumanLoftResidual";
 import { humanJoinCharts } from "./humanJoinCharts";
 import { humanLiningParts } from "./humanLiningParts";
 import { humanRailEdges } from "./humanRailEdges";
+import { humanRimPartners } from "./humanRimPartners";
+import { orientHumanContactCorners } from "./orientHumanContactCorners";
 import { planHumanConnectorCourses } from "./planHumanConnectorCourses";
+import { prepareHumanContourClearance } from "./prepareHumanContourClearance";
 import { prepareHumanFibres } from "./prepareHumanFibres";
-import { projectHumanSection } from "./projectHumanSection";
+import { prepareHumanJoinBand } from "./prepareHumanJoinBand";
+import { prepareHumanRimGaps } from "./prepareHumanRimGaps";
+import { prepareProjectedHumanPatches } from "./prepareProjectedHumanPatches";
+import { projectHumanFibre } from "./projectHumanFibre";
 import { refitHumanConnector } from "./refitHumanConnector";
-import { certifyHumanJoinPatch, certifyProjectedJoin, prepareHumanJoinBand } from "./prepareHumanJoinBand";
 import { resolveSketchPlaces } from "./resolveSketchPlaces";
 import { sampleSketchStation } from "./sampleSketchStation";
 import { sharedHumanJoinTangents } from "./sharedHumanJoinTangents";
 import { stitchHumanContour } from "./stitchHumanContour";
-
-/** Rectangular cell range `[r0, r1) x [c0, c1)` excluded from a quad grid to form an opening loop. */
-export interface IQuadGridHole {
-  readonly id: string;
-  readonly r0: number;
-  readonly r1: number;
-  readonly c0: number;
-  readonly c1: number;
-}
-
-/** Vertex sample produced when populating a grid or branch ring. */
-export interface IManifoldVertexSample {
-  readonly pos: AutoMovieVector3Tuple;
-  readonly owner: number;
-  readonly station: number;
-  readonly share: number;
-  /** Half the vector from the solid transverse section to the free gap. */
-  readonly webFibre?: AutoMovieVector3Tuple;
-}
 
 const INITIAL_VERTEX_CAP: number = 20480;
 
@@ -72,6 +69,15 @@ export class HumanQuadManifoldBuilder {
   private rightStart: number = -1;
   private readonly boundaries: Record<string, Int32Array> = {};
   private readonly openBoundaries = new Set<string>();
+  private readonly splits: Int32Array[] = [];
+  private rims?: IHumanSurfaceNet["rims"];
+  private cutWalls?: {
+    tree: AutoMovieGeometryLoftAssembly.INode;
+    sides: Int32Array;
+    sites?: ReturnType<typeof addressHumanCutSites>;
+    placements: Map<number, string>;
+  };
+  private readonly cutCharts = new Map<number, readonly [number, number, number]>();
   private readonly outside = new Map<number, number>();
   private readonly joinTangents = new Map<number, AutoMovieVector3Tuple>();
   private readonly fitted = new Set<readonly number[]>();
@@ -103,12 +109,74 @@ export class HumanQuadManifoldBuilder {
     this.trimSeeds.set(v, point);
   }
   private readonly phases = new Map<number, Float64Array>();
-  private columella: number | undefined;
-  private noseTip: number | undefined;
+  private readonly mirroredCharts = new Map<number, {
+    name: string;
+    drawing: IHumanSkinSketch | undefined;
+    originals: number[];
+  }>();
 
-  public setReflectionPhases(parts: ReadonlyMap<string, number>): void {
-    this.columella = parts.get("columella");
-    this.noseTip = parts.get("noseTip");
+  /** Record unpaired charts which a reflected attachment may cross. */
+  public setReflectionPhases(
+    parts: ReadonlyMap<string, number>,
+    sketches: Readonly<Record<string, IHumanSkinSketch>>,
+  ): void {
+    for (const [name, id] of parts)
+      if (!name.endsWith(".right") && !parts.has(name + ".right"))
+        this.mirroredCharts.set(id, { name, drawing: sketches[name], originals: [] });
+  }
+
+  /** Resolve central addresses before subdivision or direct export of the guide. */
+  private reflectCharts(
+    notes: IAutoMovieConstructionDiagnostic[],
+    sketches: Readonly<Record<string, IHumanSkinSketch>> = {},
+  ): Map<number, ReturnType<typeof humanSketchReflection>> {
+    // A paired detail can include vertices of an unpaired drawing.
+    // Resolve the correspondence before interpolating any new courses.
+    // A right-side override elsewhere does not cancel this local copy.
+    const reflections = new Map<number, ReturnType<typeof humanSketchReflection>>();
+    for (const [id, { name, drawing, originals }] of this.mirroredCharts) {
+      if (!originals.length) continue;
+      const source = sketches[name] ?? drawing;
+      if (!source) continue;
+      const reflection = humanSketchReflection(source);
+      reflections.set(id, reflection);
+      if (!reflection) {
+        notes.push({
+          node: "skin", contract: "a reflected attachment preserves its central drawing addresses",
+          detail: `${name} has no consistent reflection for ${originals.length} copied vertices.`,
+        });
+        continue;
+      }
+      if (reflection.kind === "ring") {
+        for (const v of originals) {
+          const other: number = reflection.phase - this.sourceColumn(id, this.chShare[v]!);
+          this.chShare[this.mirror[v]!] = this.columnPhase(id, other - Math.floor(other));
+        }
+      } else {
+        const rows: readonly number[] = resolveSketchPlaces(source);
+        for (const v of originals) {
+          const raw: number = findRowByPlace(rows, this.chStation[v]!);
+          this.chStation[this.mirror[v]!] = sampleSketchStation(rows, rows.length - 1 - raw);
+        }
+      }
+    }
+    return reflections;
+  }
+
+  /** Invert the stored bearing before reflecting an authored column. */
+  private sourceColumn(owner: number, share: number): number {
+    const phases: Float64Array | undefined = this.phases.get(owner);
+    if (!phases) return share;
+    const t: number = share - Math.floor(share);
+    let lo: number = 0;
+    let hi: number = phases.length;
+    while (lo + 1 < hi) {
+      const mid: number = (lo + hi) >>> 1;
+      if (phases[mid]! <= t) lo = mid;
+      else hi = mid;
+    }
+    const width: number = (phases[hi] ?? 1) - phases[lo]!;
+    return (lo + (width > 0 ? (t - phases[lo]!) / width : 0)) / phases.length;
   }
 
   public setColumnPhases(owner: number, phases: Float64Array): void {
@@ -269,6 +337,10 @@ export class HumanQuadManifoldBuilder {
     this.mirror[b] = a;
   }
 
+  public getOwner(v: number): number {
+    return this.own[v]!;
+  }
+
   public getMirror(v: number): number {
     return this.mirror[v]!;
   }
@@ -329,10 +401,8 @@ export class HumanQuadManifoldBuilder {
       this.pz[twin] = this.pz[v]!;
       this.own[twin] = mirrorOwner(this.own[v]!);
       this.chStation[twin] = this.chStation[v]!;
-      const part = this.own[v]!;
-      const share = this.chShare[v]!;
-      this.chShare[twin] = part === this.columella ? (1.5 - share) % 1
-        : part === this.noseTip ? (1 - share) % 1 : share;
+      this.chShare[twin] = this.chShare[v]!;
+      this.mirroredCharts.get(this.own[v]!)?.originals.push(v);
       const web = this.webs.get(v);
       if (web) this.webs.set(twin, [-web[0], web[1], web[2]]);
       const trim = this.trimSeeds.get(v);
@@ -341,6 +411,12 @@ export class HumanQuadManifoldBuilder {
       this.mirror[twin] = v;
     }
     const mirror = this.mirror;
+    const existing: number = this.splits.length;
+    for (let i = 0; i < existing; ++i) {
+      const path: Int32Array = this.splits[i]!;
+      if (path.some((v) => v >= vStart && v < vEnd))
+        this.splits.push(path.map((v) => mirror[v]!));
+    }
     for (let v: number = vStart; v < vEnd; ++v) {
       const other: number | undefined = this.outside.get(v);
       if (other !== undefined && mirror[other]! >= 0) this.outside.set(mirror[v]!, mirror[other]!);
@@ -449,7 +525,7 @@ export class HumanQuadManifoldBuilder {
     const plans = planHumanConnectorCourses(
       this.bands, this.fitted, this.quads, count,
       humanRailEdges(count, this.boundaries, this.openBoundaries),
-      symmetric ? this.mirror : undefined, accuracyMm,
+      symmetric ? this.mirror : undefined, accuracyMm, this.strips,
     );
     const paths: Map<number, number[]> = new Map();
     const supports: Map<number, number> = new Map();
@@ -457,19 +533,32 @@ export class HumanQuadManifoldBuilder {
       const original = band.sites.slice();
       const segments: number = original[0]!.length - 1;
       const steps: number = intervals / segments;
+      // All meridians of this loft use the same fractions. The
+      // positions and chart choices still belong to each drawing.
+      const weights = (t: number): readonly [number, number, number, number] => {
+        const s: number = 1 - t;
+        return [s * s * s, 3 * s * s * t, 3 * s * t * t, t * t * t];
+      };
+      const across = Array.from({ length: steps }, (_, k) => weights(k / steps));
+      const along = Array.from({ length: intervals }, (_, k) => weights((Math.floor(k / steps) + k % steps / steps) / segments));
+      // The prescribed saddle and return contain independent rows.
+      // Interpolate those physical knots, including both derivatives at
+      // a shared knot, instead of sampling across them on a single cubic.
+      const patch = original.every((line) => this.fitted.has(line)) ? undefined
+        : prepareProjectedHumanPatches(original.map((line) => line.map((id) => this.getPosition(id))), band.lines);
       for (let i: number = 0; i < original.length; ++i) {
         const line = original[i]!;
-        const controls = band.lines[i]!;
+        const fitted: boolean = this.fitted.has(line);
         const ids: number[] = [line[0]!];
         for (let j: number = 0; j < segments; ++j) {
           const a = line[j]!, b = line[j + 1]!;
+          const net: AutoMovieVector3Tuple[] | undefined = fitted ? undefined : patch?.(i, j);
+          const controls: AutoMovieVector3Tuple[] = net ? [net[0]!, net[4]!, net[8]!, net[12]!] : band.lines[i]!;
           for (let k: number = 1; k < steps; ++k) {
             const u: number = k / steps;
-            const t: number = (j + u) / segments;
-            const s: number = 1 - t;
-            const p = V.combine([
-              [s * s * s, controls[0]!], [3 * s * s * t, controls[1]!],
-              [3 * s * t * t, controls[2]!], [t * t * t, controls[3]!],
+            const [w0, w1, w2, w3] = net ? across[k]! : along[j * steps + k]!;
+            const p = AutoMovieGeometrySolidVector.combine([
+              [w0, controls[0]!], [w1, controls[1]!], [w2, controls[2]!], [w3, controls[3]!],
             ]);
             // The chart is provisional until this fibre reaches the joined solid.
             const near: number = 2 * k <= steps ? a : b;
@@ -485,8 +574,7 @@ export class HumanQuadManifoldBuilder {
           ids.push(b);
           paths.set(a * count + b, ids.slice(j * steps));
         }
-        this.fitted.delete(line);
-        this.fitted.add(ids);
+        if (this.fitted.delete(line)) this.fitted.add(ids);
         band.sites[i] = ids;
       }
       for (let i: number = 0; i < original.length; ++i) {
@@ -525,6 +613,7 @@ export class HumanQuadManifoldBuilder {
       }
     }
     for (const path of paths.values()) {
+      this.splits.push(Int32Array.from(path));
       const a = this.mirror[path[0]!]!, b = this.mirror[path[path.length - 1]!]!;
       if (a < 0 || b < 0) continue;
       const forward = paths.get(a * count + b);
@@ -646,7 +735,10 @@ export class HumanQuadManifoldBuilder {
       for (let r = 1; r + 1 < rows; ++r) {
         for (let c = 0; c < cols; ++c) {
           const a = r * cols + c;
-          if (!skipped[a] && !skipped[a + cols] && splitRing(r, c)) mid[a] = addVertex(r, c + 0.5);
+          if (skipped[a] || skipped[a + cols] || !splitRing(r, c)) continue;
+          const id: number = addVertex(r, c + 0.5);
+          mid[a] = id;
+          this.splits.push(Int32Array.of(grid[a]!, id, grid[r * cols + (c + 1) % cols]!));
         }
         if (central) {
           for (let c = 0; c < cols / 2; ++c) {
@@ -964,27 +1056,49 @@ export class HumanQuadManifoldBuilder {
    * fibre. This also keeps the opposing walls of blind cavities distinct.
    */
   public contour(
-    field: ReturnType<typeof AutoMovieGeometryLoftAssembly.prepareField> & {
-      readonly project?: ReturnType<typeof AutoMovieGeometryLoftAssembly.prepareProjection>["project"];
-    },
+    field: IHumanLoftField,
     partIndex: ReadonlyMap<string, number>,
     mirrorOwner: (owner: number) => number,
     symmetric: boolean,
     notes: IAutoMovieConstructionDiagnostic[],
     accuracyMetres: number = HUMAN_SKIN_ACCURACY,
     sketches: Readonly<Record<string, IHumanSkinSketch>> = {},
+    composition?: {
+      readonly tree: AutoMovieGeometryLoftAssembly.INode;
+      readonly seamVertices: ReadonlySet<number>;
+      readonly sites?: ReturnType<typeof addressHumanCutSites>;
+    },
   ): {
     nx: Float64Array;
     ny: Float64Array;
     nz: Float64Array;
     landing: ReturnType<typeof captureHumanLanding>;
+    clearance?: ReturnType<typeof prepareHumanContourClearance>;
     rails: ReadonlyMap<number, string>;
   } {
     for (const [v, point] of this.trimSeeds) this.setPosition(v, point);
     const accuracyMm = 1000 * accuracyMetres;
-    const tolerance = accuracyMm / 10;
+    const tolerance: number = accuracyMm / 10;
+    // Endpoint displacement carries through a triangle with nonnegative
+    // barycentric weights. Spend the remaining allowance on its chord.
+    const chordLimit: number = accuracyMm - tolerance;
     const authoredCount: number = this.vLen;
+    // An independent or unmatched vertex needs its own crossing. Do not
+    // leave half of a strip without a solve or a valid reflected edit.
+    for (let v = 0; symmetric && v < authoredCount; ++v) {
+      const u = this.mirror[v]!;
+      if (u < 0 || this.mirror[u] !== v) symmetric = false;
+    }
+    const assembly = composition?.tree ?? HUMAN_SKIN_ASSEMBLY;
+    const seams = new Set(composition?.seamVertices);
+    for (const v of composition?.seamVertices ?? []) {
+      const u = this.mirror[v]!;
+      if (u >= 0 && this.mirror[u] === v) seams.add(u);
+    }
+    const reflections = this.reflectCharts(notes, sketches);
     const supports = this.subdivideConnectors(symmetric, accuracyMm);
+    this.rims = humanRimPartners(this.boundaries, notes);
+    orientHumanContactCorners(this.boundaries, this.quads, this.tris, notes, this.rims);
     // The centre plane is a position constraint during the solve. A
     // snap only at export would move a measured pole off its own fibre.
     if (symmetric) for (let v: number = 0; v < this.vLen; ++v)
@@ -996,11 +1110,17 @@ export class HumanQuadManifoldBuilder {
     );
     for (const [v, radius2] of supports) reach[v] = Math.max(reach[v]!, radius2);
     this.guideOrientation = orientation;
-    const lining: ReadonlySet<string> = humanLiningParts(HUMAN_SKIN_ASSEMBLY);
+    const lining: ReadonlySet<string> = humanLiningParts(assembly);
     // Evaluate the actual mixed derivative of every joining band at
     // its common meridians. A band has one orientation across the wrap.
     for (const [name, { lines, sites }] of this.bands) {
       const band = prepareHumanJoinBand(lines);
+      // An authored return is piecewise through its measured rows.
+      // Its endpoint handles alone cannot determine an interior fibre.
+      const measured = sites.some((ids) => !this.fitted.has(ids)) &&
+        sites.every((ids) => ids.length === sites[0]!.length)
+        ? prepareProjectedHumanPatches(sites.map((ids) => ids.map((id) => this.getPosition(id))), lines)
+        : undefined;
       let folded = 0;
       let first = -1;
       let orientation = 0;
@@ -1011,19 +1131,20 @@ export class HumanQuadManifoldBuilder {
         for (let j = 1; j + 1 < line.length; ++j) {
           const v = line[j]!;
           const t = j / (line.length - 1);
-          const [a, b, c] = band.transverse(i, t);
+          const patch = !this.fitted.has(line) ? measured?.(i, j) : undefined;
+          const [a, b, c] = patch ? AutoMovieGeometrySolidVector.sub(patch[1]!, patch[0]!) : band.transverse(i, t);
           const meridian = lines[i]!;
           const along = (k: number): number => 3 * (
             (1 - t) * (1 - t) * (meridian[1]![k]! - meridian[0]![k]!) +
             2 * t * (1 - t) * (meridian[2]![k]! - meridian[1]![k]!) +
             t * t * (meridian[3]![k]! - meridian[2]![k]!)
           );
-          const x = along(0), y = along(1), z = along(2);
+          const [x, y, z] = patch ? AutoMovieGeometrySolidVector.sub(patch[4]!, patch[0]!) : [along(0), along(1), along(2)] as const;
           const dx = b * z - c * y, dy = c * x - a * z, dz = a * y - b * x;
           const length = AutoMovieGeometryMath.hypot(dx, dy, dz);
           const sign = Math.sign(dx * nx[v]! + dy * ny[v]! + dz * nz[v]!);
           if (!orientation) orientation = sign;
-          if (!(length > 0) || !sign || sign !== orientation) {
+          if (length === 0 || !sign || sign !== orientation) {
             valid = false;
             continue;
           }
@@ -1055,12 +1176,12 @@ export class HumanQuadManifoldBuilder {
       const b = ny[v]! - along * y;
       const c = nz[v]! - along * z;
       const norm = AutoMovieGeometryMath.hypot(a, b, c);
-      if (!(norm > 0)) continue;
+      if (norm === 0) continue;
       nx[v] = a / norm;
       ny[v] = b / norm;
       nz[v] = c / norm;
       const u = this.mirror[v]!;
-      if (u >= 0 && u !== v && !this.joinTangents.has(u)) {
+      if (symmetric && u >= 0 && u !== v && !this.joinTangents.has(u)) {
         nx[u] = -nx[v]!;
         ny[u] = ny[v]!;
         nz[u] = nz[v]!;
@@ -1072,6 +1193,7 @@ export class HumanQuadManifoldBuilder {
       return [0, ny[v]! / norm, nz[v]! / norm];
     };
     const landing = captureHumanLanding(guide, orientation, this.px, this.py, this.pz, nx, ny, nz);
+    const guardGaps = prepareHumanRimGaps(this.rims, (v) => this.getPosition(v), notes);
     // The paired lip contact and the independent measured palm sections
     // are interpolation constraints. No normal offset may break their
     // coincidence or move a measurement into a neighbouring chart.
@@ -1080,7 +1202,10 @@ export class HumanQuadManifoldBuilder {
     for (const ids of Object.values(this.boundaries)) for (const v of ids) registered[v] = 1;
     for (const name of ["lip.upper", "lip.lower"])
       for (const v of this.boundaries[name] ?? []) held[v] = 1;
-    for (const name of ["alare", "alare.right", "pronasale"])
+    for (const name of [
+      "alare", "alare.right", "pronasale",
+      "bustPoint", "bustPoint.right", "sideNeck", "sideNeck.right", "suprasternale",
+    ])
       for (const v of this.boundaries[name] ?? []) held[v] = 2;
     for (const suffix of ["", ".right"]) {
       for (const name of [
@@ -1106,13 +1231,16 @@ export class HumanQuadManifoldBuilder {
       const sketch = sketches[name] ?? sketches[name.replace(/\.right$/u, "")];
       sources[index] = sketch;
       if (sketch?.places) places[index] = resolveSketchPlaces(sketch);
+      if (symmetric && sketch && mirrorOwner(index) === index && !reflections.has(index))
+        reflections.set(index, humanSketchReflection(sketch));
     }
     // Fit from the immutable guide, keeping every measured site distinct.
     const fits = new Map<number, ReturnType<typeof fitHumanLoftResidual>>();
     const support: Map<number, Set<number>> = new Map();
     const neighbours: Map<number, Set<number>> = new Map();
-    const { participants, includeNeighbour } = humanJoinCharts(
-      HUMAN_SKIN_ASSEMBLY, names, this.own, authoredCount, this.bands.values(), this.trimSeeds.keys(), this.webs.keys(),
+    const { participants, includeNeighbour, gaps, scope } = humanJoinCharts(
+      assembly, names, this.own, authoredCount, this.bands.values(), this.trimSeeds.keys(), this.webs.keys(), seams,
+      this.boundaries,
     );
     for (const ids of this.fitted) {
       neighbours.set(ids[0]!, new Set());
@@ -1125,13 +1253,31 @@ export class HumanQuadManifoldBuilder {
       const span: number = Math.sqrt(reach[v]!);
       const fit = fitHumanLoftResidual(field, origin, axis, names[this.own[v]!]!, span, tolerance);
       fits.set(v, fit);
+      const other: number = this.mirror[v]!;
+      if (symmetric && other > v && fit.correction) {
+        // Adjacent supports can straddle the median. Reflect the scalar
+        // and its gradient together, keeping the measured chart local.
+        const correction = fit.correction;
+        fits.set(other, {
+          ...fit,
+          correction: ([x, y, z]) => {
+            const delta = correction([-x, y, z]);
+            return { distance: delta.distance, slope: [-delta.slope[0], delta.slope[1], delta.slope[2]] };
+          },
+        });
+      }
     }
-    const extend = (v: number, u: number): void => {
-      if (!fits.get(v)?.correction || held[u] || registered[u] || this.own[u] !== this.own[v] ||
-          nx[u]! * nx[v]! + ny[u]! * ny[v]! + nz[u]! * nz[v]! <= 0) return;
+    const sameSide = (a: number, b: number): boolean =>
+      nx[a]! * nx[b]! + ny[a]! * ny[b]! + nz[a]! * nz[b]! > 0;
+    const extend = (v: number, u: number): boolean => {
+      // Retain adjacent zero controls. Otherwise a corrected elbow
+      // site could displace its neighbour right up to an unchanged
+      // measured tape, then jump back to zero at the tape itself.
+      if (held[u] || registered[u] || this.own[u] !== this.own[v] || !sameSide(u, v)) return false;
       let sites: Set<number> | undefined = support.get(u);
       if (!sites) support.set(u, sites = new Set());
       sites.add(v);
+      return true;
     };
     // Only the perimeter of an unsplit cell defines adjacency. Otherwise
     // changing the emitted diagonal changes the support of a measurement.
@@ -1162,6 +1308,7 @@ export class HumanQuadManifoldBuilder {
     let worst = -1;
     let residual = -1;
     const joined: Uint8Array = new Uint8Array(this.vLen);
+    for (const v of seams) joined[v] = 1;
     const fixed: Uint8Array = new Uint8Array(this.vLen);
     for (const [name, ids] of Object.entries(this.boundaries))
       if (/^(lip|slit|lid)\./u.test(name) || name.includes(".edge"))
@@ -1172,17 +1319,30 @@ export class HumanQuadManifoldBuilder {
     // rail shared by successive bands. Interior fibres use that final fit.
     const interior: Uint8Array = new Uint8Array(this.vLen);
     const landed: Uint8Array = new Uint8Array(this.vLen);
+    // Physical rail coordinates survive the trim. Chord admission also
+    // needs the actual wall selected on either side of that rail.
+    const walls = this.own.slice(0, this.vLen);
+    const sides = composition ? new Int32Array(this.vLen) : undefined;
+    this.cutCharts.clear();
+    const placements = new Map<number, string>();
+    this.cutWalls = composition && sides ? { ...composition, sides, placements } : undefined;
     const transition = new Set<number>();
     // A new point on an outer-to-inner arc has no material side until
     // projection. On an entirely recessed interval it must stay inside.
-    for (const ids of this.fitted) {
-      let start = 0;
-      for (let j: number = 1; j < ids.length; ++j) {
-        if (ids[j]! >= authoredCount) continue;
-        if (j > start + 1 && lining.has(names[this.own[ids[start]!]!]!) !== lining.has(names[this.own[ids[j]!]!]!))
-          for (let k = start + 1; k < j; ++k) transition.add(ids[k]!);
-        start = j;
-      }
+    for (const path of this.splits) {
+      const a: number = path[0]!, b: number = path[path.length - 1]!;
+      if (path[1]! < authoredCount) continue;
+      const crosses: boolean = lining.has(names[this.own[a]!]!) !== lining.has(names[this.own[b]!]!);
+      if (crosses) for (let i = 1; i + 1 < path.length; ++i) transition.add(path[i]!);
+      // Follow adjacent children from each measured end. After a fold
+      // even a parallel normal can belong to the opposite sheet.
+      if (this.own[a] !== this.own[b]) continue;
+      if (held[a] === 2)
+        for (let i = 1; i + 1 < path.length; ++i)
+          if (!sameSide(path[i - 1]!, path[i]!) || !extend(a, path[i]!)) break;
+      if (held[b] === 2)
+        for (let i = path.length - 2; i > 0; --i)
+          if (!sameSide(path[i + 1]!, path[i]!) || !extend(b, path[i]!)) break;
     }
     for (const ids of this.fitted)
       for (let i: number = 1; i + 1 < ids.length; ++i)
@@ -1192,6 +1352,8 @@ export class HumanQuadManifoldBuilder {
         interior[line[0]!] = 0;
         interior[line[line.length - 1]!] = 0;
       }
+    for (const pair of Object.values(this.rims))
+      for (const path of pair) for (const id of path) interior[id] = 0;
     const land = (v: number): void => {
       const partner = this.mirror[v]!;
       if (held[v] === 1) {
@@ -1225,17 +1387,27 @@ export class HumanQuadManifoldBuilder {
           }
         }
       }
-      const projection = !fit && field.project
-        ? projectHumanSection(field.project, origin, axis, span, tolerance) : undefined;
+      const single = !web && !transition.has(v) && !lining.has(name) && !this.trimSeeds.has(v);
+      const query = fit ? undefined : projectHumanFibre(
+        field, origin, axis, span, tolerance, single ? name : undefined,
+      );
+      const base = query?.field ?? field;
+      const projection = query?.section;
       const local = sites ? blendHumanLoftResiduals(
-        field, name, origin, axis, span, projection, sites, (site) => this.getPosition(site), reach, fits,
-      ) : fit?.field ?? field;
+        base, name, origin, axis, span, projection, sites, (site) => this.getPosition(site), reach, fits,
+      ) : fit?.field ?? base;
       // A measured point remains fixed even if no admissible local
       // correction exists. Report its actual residual at the retained site.
+      // An exposed web can be cut from the union even when neither
+      // shaft's independent drawing has a vertex on that new wall.
+      const gap = web && gaps.get(v);
+      const cutter = gap && projection?.boundaries.some((wall) =>
+        wall.exit && wall.cut && wall.part === gap && Math.abs(wall.t) <= span) ? gap : undefined;
       const hit = fit
         ? { point: origin, reading: fit.reading, resolved: fit.accepted }
         : crossHumanLoft(local, origin, axis, span, tolerance, projection,
-            transition.has(v) ? undefined : name, lining, participants.get(v));
+            cutter ?? (transition.has(v) ? undefined : name), lining,
+            lining.has(name) ? participants.get(v) : scope(v));
       if (!hit.resolved || fit?.accepted === false) {
         ++unresolved;
         if (fit) ++measuredMisses;
@@ -1253,7 +1425,9 @@ export class HumanQuadManifoldBuilder {
       }
       this.setPosition(v, hit.point);
       landed[v] = hit.resolved ? 1 : 2;
-      if (hit.resolved) {
+      // A failed solve retains the original point. Use its actual slope
+      // when it still belongs to this chart, without accepting the root.
+      if (hit.resolved || (hit.reading.part === name && AutoMovieGeometrySolidVector.dot(hit.reading.normal, axis) > 0)) {
         nx[v] = hit.reading.normal[0];
         ny[v] = hit.reading.normal[1];
         nz[v] = hit.reading.normal[2];
@@ -1266,7 +1440,26 @@ export class HumanQuadManifoldBuilder {
         nz[partner] = nz[v]!;
       }
       const owner = partIndex.get(hit.reading.part);
-      if (web || this.trimSeeds.has(v) || owner !== this.own[v] || local !== field ||
+      if (hit.resolved && owner !== undefined) {
+        walls[v] = owner;
+        if (symmetric && partner >= 0 && partner !== v) walls[partner] = mirrorOwner(owner);
+        if (sides && "cut" in hit && hit.cut !== undefined) {
+          sides[v] = hit.cut ? owner + 1 : -1;
+          if (hit.cut && "placement" in hit && typeof hit.placement === "string") {
+            placements.set(v, hit.placement);
+            const twin = composition?.sites?.twins.get(hit.placement);
+            if (symmetric && partner >= 0 && partner !== v && twin &&
+                composition?.sites?.names.get(twin) === names[mirrorOwner(owner)])
+              placements.set(partner, twin);
+          }
+          if (symmetric && partner >= 0 && partner !== v)
+            sides[partner] = hit.cut ? mirrorOwner(owner) + 1 : -1;
+        }
+      }
+      // A transferred tape still borders a joining cell when its
+      // measured point needs no scalar correction. A diagonal may
+      // change there, while the physical edges of the tape stay fixed.
+      if (fit || web || this.trimSeeds.has(v) || owner !== this.own[v] || local !== base ||
           projection?.boundaries.some((wall) => wall.cut && Math.abs(wall.t) <= span))
         joined[v] = 1;
       if (symmetric && partner >= 0) joined[partner] = joined[v]!;
@@ -1274,52 +1467,87 @@ export class HumanQuadManifoldBuilder {
       // registered traversal, including its station on either side of
       // a join. An unregistered point taking a new owner also takes
       // that owner's two coordinates.
+      const transfer = web || v >= authoredCount || (!registered[v] && owner !== this.own[v]);
       if (hit.resolved && owner !== undefined &&
-          (web || v >= authoredCount || (!registered[v] && owner !== this.own[v]))) {
+          (transfer || (sides && sides[v]! > 0 && owner !== this.own[v]))) {
         const rows = places[owner];
         const source = sources[owner];
         const periodic = source && !source.start && !source.end;
         const count = source?.rows.length ?? 1;
         const raw = hit.reading.station;
-        const station = rows ? sampleSketchStation(rows, raw, periodic)
-          : periodic ? ((raw % count) + count) % count : raw;
+        const address = (row: number): number => rows ? sampleSketchStation(rows, row, periodic)
+          : periodic ? ((row % count) + count) % count : row;
+        const station = address(raw);
         const share = this.columnPhase(owner, hit.reading.share);
-        this.own[v] = owner;
-        this.chStation[v] = station;
-        this.chShare[v] = share;
+        // A registered rail keeps its existing chart. If opening settlement
+        // later assigns the cutter, use the actual second chart at this row.
+        const addressWall = (id: number, part: number, place: number, phase: number): void => {
+          if (!transfer) this.cutCharts.set(id, [part, place, phase]);
+          else {
+            this.own[id] = part;
+            this.chStation[id] = place;
+            this.chShare[id] = phase;
+          }
+        };
+        addressWall(v, owner, station, share);
         if (symmetric && partner >= 0 && partner !== v) {
           const reflected = mirrorOwner(owner);
-          const across = source && (names[owner] === "lips" || names[owner] === "lipSlit");
-          this.own[partner] = reflected;
-          this.chStation[partner] = across ? source.rows.length - 1 - station : station;
-          this.chShare[partner] = reflected !== owner || across ? share
-            : ((owner === this.columella ? 1.5 : 1) - share) % 1;
+          const reflection = reflections.get(owner);
+          const place = reflection?.kind === "sweep" ? address(count - 1 - raw) : station;
+          const other = reflection?.kind === "ring" ? reflection.phase - hit.reading.share : hit.reading.share;
+          addressWall(partner, reflected, place, this.columnPhase(reflected, other - Math.floor(other)));
         }
       }
     };
     for (let v: number = 0; v < this.vLen; ++v) if (!interior[v]) land(v);
+    const retainRim = (v: number, point: AutoMovieVector3Tuple): void => {
+      this.setPosition(v, point);
+      walls[v] = this.own[v]!;
+      if (sides) sides[v] = 0;
+      placements.delete(v);
+      this.cutCharts.delete(v);
+      landed[v] = 2;
+      fixed[v] = 1;
+      const retained = field(point);
+      landing.restoreDirection(v);
+      if (retained.part === names[walls[v]!] && AutoMovieGeometrySolidVector.dot(retained.normal, fibre(v)) > 0)
+        [nx[v], ny[v], nz[v]] = retained.normal;
+    };
+    guardGaps((v, point) => {
+      retainRim(v, point);
+      const u = this.mirror[v]!;
+      if (symmetric && u >= 0 && u !== v) retainRim(u, [-point[0], point[1], point[2]]);
+    });
     const tangents = sharedHumanJoinTangents(
       this.bands.values(), this.fitted, landed, fixed, (v) => this.getPosition(v),
     );
+    const refusedSites: Set<number> = new Set();
+    const protect = (line: readonly number[]): void => {
+      for (const v of line) {
+        refusedSites.add(v);
+        if (symmetric && this.mirror[v]! >= 0) refusedSites.add(this.mirror[v]!);
+      }
+    };
     for (const [name, { lines, sites }] of this.bands) {
       const retained: string[] = [];
       const refused: number = refitHumanConnector(
         this, lines, sites, this.fitted, landed, nx, ny, nz, accuracyMm, neighbours, this.outside,
         (i) => {
           const ids = sites[i]!;
+          protect(ids);
           const a = ids[0]!, b = ids[ids.length - 1]!;
           const drift = Math.max(
-            V.distance(this.getPosition(a), lines[i]![0]!),
-            V.distance(this.getPosition(b), lines[i]![3]!),
+            AutoMovieGeometrySolidVector.distance(this.getPosition(a), lines[i]![0]!),
+            AutoMovieGeometrySolidVector.distance(this.getPosition(b), lines[i]![3]!),
           );
           retained.push(`${side(a)} column ${i} from ${names[this.own[a]!]}[${a}] to ${names[this.own[b]!]}[${b}], ` +
-            `maximum endpoint displacement ${drift} mm`);
+            `at (${this.getPosition(a).join(", ")}) mm, maximum endpoint displacement ${drift} mm`);
         },
         tangents, fixed,
       );
       if (refused) notes.push({
         node: "skin", contract: "connector derivatives continue both exposed rims",
-        detail: `${name} retained ${refused} original meridians with inconclusive patch or tangent constraints ` +
+        detail: `${name} retained the handle vectors of ${refused} meridians with inconclusive patch or tangent constraints ` +
           `at drawing tolerance ${accuracyMm} mm. ${retained.join(", ")}`,
       });
     }
@@ -1335,14 +1563,18 @@ export class HumanQuadManifoldBuilder {
       const rows = sites.map((line) => line.map((v) => this.getPosition(v)));
       const planes = sites.map((line) => line.map((v): AutoMovieVector3Tuple | undefined =>
         landed[v] === 1 ? [nx[v]!, ny[v]!, nz[v]!] : undefined));
-      const failure = certifyProjectedJoin(rows, accuracyMm, lines, planes);
+      const failure = certifyProjectedJoin(rows, chordLimit, lines, planes);
       if (failure) notes.push({
         node: "skin", contract: "the projected joining atlas meets the drawing accuracy and preserves orientation",
         detail: `${name} has ${failure.count} uncertified cells beginning at row ${failure.row}, column ${failure.column} ` +
           `on the ${side(sites[failure.column]![failure.row]!)} ` +
-          `at (${rows[failure.column]![failure.row]!.join(", ")}) mm, chord error bound ${failure.bound} mm, limit ${accuracyMm} mm.`,
+          `at (${rows[failure.column]![failure.row]!.join(", ")}) mm, chord error bound ${failure.bound} mm, ` +
+          `limit ${chordLimit} mm plus ${tolerance} mm for projection.`,
       });
     }
+    // Refusal does not prevent projecting the retained drawing, but it
+    // cannot authorize a new diagonal across any part of the meridian.
+    for (const v of refusedSites) fixed[v] = 1;
     for (const { first, second } of this.strips.values()) {
       const owner: number = this.own[first[0]!]!;
       if (first.every((v) => this.own[v] === owner) && second.every((v) => this.own[v] === owner)) continue;
@@ -1350,23 +1582,50 @@ export class HumanQuadManifoldBuilder {
       for (const v of second) joined[v] = 1;
     }
     const rails: ReadonlyMap<number, string> = humanRailEdges(this.vLen, this.boundaries, this.openBoundaries);
+    const clearance = prepareHumanContourClearance(
+      guide, this.px, this.py, this.pz, this.vLen, this.guideOrientation, symmetric ? this.mirror : undefined,
+    );
     this.tris = stitchHumanContour(
       guide, this.quads, this.px, this.py, this.pz,
       nx, ny, nz, this.guideOrientation, joined, fixed, symmetric ? this.mirror : undefined, this.strips, landed,
       rails,
       (a, b) => {
-        const first = names[this.own[a]!]!, second = names[this.own[b]!]!;
-        const owners = new Set([first, second]);
-        for (const part of participants.get(a) ?? []) owners.add(part);
-        for (const part of participants.get(b) ?? []) owners.add(part);
+        const first = names[walls[a]!]!, second = names[walls[b]!]!;
+        // A new chord has no authority to borrow a third sheet from
+        // one endpoint. Only the two landed walls and common incident
+        // drawings can contribute. Never join different named gaps.
+        const leftGap: string | undefined = gaps.get(a);
+        const rightGap: string | undefined = gaps.get(b);
+        if (leftGap && rightGap && leftGap !== rightGap) return false;
+        const owners: Set<string> = new Set([first, second]);
+        const left: ReadonlySet<string> | undefined = scope(a);
+        const right: ReadonlySet<string> | undefined = scope(b);
+        if (left && right) for (const part of left) if (right.has(part)) owners.add(part);
+        const sites: Set<number> = new Set();
+        if (first === second && !lining.has(first)) {
+          for (const v of [a, b]) {
+            if (names[this.own[v]!] !== first) continue;
+            if (held[v] === 2) sites.add(v);
+            for (const site of support.get(v) ?? []) sites.add(site);
+          }
+        }
+        const guard: number = Math.sqrt(Math.min(reach[a]!, reach[b]!));
         return admitHumanJoinEdge(
-          field, this.getPosition(a), this.getPosition(b), [nx[a]! + nx[b]!, ny[a]! + ny[b]!, nz[a]! + nz[b]!],
+          field, this.getPosition(a), this.getPosition(b),
+          [nx[a]!, ny[a]!, nz[a]!], [nx[b]!, ny[b]!, nz[b]!],
           first === second || (lining.has(first) && lining.has(second)) ? first : undefined,
           lining, accuracyMm, tolerance, owners,
+          sites.size && guard > 0 ? {
+            guard,
+            correct: (point, axis, section, base) => blendHumanLoftResiduals(
+              base, first, point, axis, guard, section, sites, (id) => this.getPosition(id), reach, fits,
+            ),
+          } : undefined,
         );
       },
+      clearance,
     );
-    return { nx, ny, nz, landing, rails };
+    return { nx, ny, nz, landing, rails, ...(this.tris === guide && { clearance }) };
   }
 
   /** Finalize in metres, correcting winding and computing normals unless deferred. */
@@ -1379,6 +1638,8 @@ export class HumanQuadManifoldBuilder {
     const vCount: number = this.vLen;
     const idxLen: number = this.tLen;
     const fCount: number = idxLen / 3;
+    const guideNotes: IAutoMovieConstructionDiagnostic[] = [];
+    if (!this.rims) this.reflectCharts(guideNotes);
     const px = this.px;
     const py = this.py;
     const pz = this.pz;
@@ -1450,15 +1711,24 @@ export class HumanQuadManifoldBuilder {
     }
     const partners: Int32Array | undefined = allMirrored ? mirror.slice(0, vCount) : undefined;
 
+    const walls = this.cutWalls;
+    const cuts = walls && collectHumanCutEdges(
+      walls.tree, parts, walls.sides, indices, walls.sites, walls.placements,
+    );
+    // An isolated drawing can be sealed before contouring. Pair its
+    // physical paths just as the contour pass does on a complete skin.
+    const rims = this.rims ?? humanRimPartners(this.boundaries, guideNotes);
     const base: Omit<IHumanSurface, "normals"> = {
       positions,
       indices,
       boundaries: this.boundaries,
       openBoundaries: this.openBoundaries,
+      net: { rims, splits: this.splits, ...(cuts?.length && { cuts }) },
+      ...(this.cutCharts.size && { cutCharts: this.cutCharts }),
       parts,
       owners,
       charts,
-      notes,
+      notes: guideNotes.length ? [...notes, ...guideNotes] : notes,
       ...(partners !== undefined ? { partners } : {}),
     };
     if (deferNormals) return base;

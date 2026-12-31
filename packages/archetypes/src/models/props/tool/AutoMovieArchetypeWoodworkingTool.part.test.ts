@@ -3,19 +3,19 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeWoodworkingTool as WoodworkingTool } from "./AutoMovieArchetypeWoodworkingTool";
+import { AutoMovieArchetypeWoodworkingTool } from "./AutoMovieArchetypeWoodworkingTool";
 
 test.each([
   ["sandingBlock", 0.16, [0.06, 0.036, 0.14]],
   ["measuringTape", 0.25, [0.036, 0.076, 0.0758]],
   ["chisel", 0.28, [0.034, 0.265, 0.034]],
 ] as const)("stands a %s at its size and mass", (kind, kg, size) =>
-  assertObjectPart(WoodworkingTool.part({ kind }), { kg, size }),
+  assertObjectPart(AutoMovieArchetypeWoodworkingTool.part({ kind }), { kg, size }),
 );
 
 test("draws the tape whole out of its case by the hook", () =>
   readObjects(
-    { tape: WoodworkingTool.part({ kind: "measuringTape", leaves: 5, travel: 0.25 }) },
+    { tape: AutoMovieArchetypeWoodworkingTool.part({ kind: "measuringTape", leaves: 5, travel: 0.25 }) },
     ({ site, port }) => {
       for (const bladeExtension of [0, 0.1, 0.25]) {
         const at = (name: string) => port("tape", name, { bladeExtension }).at[2];
@@ -38,7 +38,7 @@ test("draws the tape whole out of its case by the hook", () =>
   ));
 
 test("cuts with a chisel at the flat side of its blade", () =>
-  readObjects({ chisel: WoodworkingTool.part({ kind: "chisel", bladeLength: 0.12 }) }, ({ site }) => {
+  readObjects({ chisel: AutoMovieArchetypeWoodworkingTool.part({ kind: "chisel", bladeLength: 0.12 }) }, ({ site }) => {
     // The bevel leaves a twenty-fifth of the blade's 5 mm on the side toward -Z.
     assertTriple(site("chisel", "bladeEdge").at, [0, 0.285, -0.0024], "edge");
     assertTriple(site("chisel", "strikeButt").at, [0, 0, 0], "butt");

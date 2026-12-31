@@ -5,7 +5,7 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeCameraStand as Stand } from "./AutoMovieArchetypeCameraStand";
+import { AutoMovieArchetypeCameraStand } from "./AutoMovieArchetypeCameraStand";
 
 // A foot of 6.3 mm radius stands 300 mm out, and one leg points to `-Z`. The clamp of 116 mm
 // stands on the head at 1.114 m, and the ring of 355 mm there too. The flat sectors of the rounds
@@ -14,7 +14,7 @@ test.each([
   ["tripod", 1.2, 1.23, 1e-3],
   ["ringLightStand", 1.6, 1.469, 3e-3],
 ] as const)("stands the camera stand %s on its feet and moves it to every limit", (kind, kg, height, tolerance) =>
-  assertObjectPart(Stand.part({ kind }), {
+  assertObjectPart(AutoMovieArchetypeCameraStand.part({ kind }), {
     kg,
     size: [2 * (0.3 * Math.sin(Math.PI / 3) + 0.0063), height, 0.45 + 2 * 0.0063],
     tolerance,
@@ -22,7 +22,7 @@ test.each([
   }));
 
 test("raises, pans and tilts the clamp of the camera stand one after another", () =>
-  readObjects({ stand: Stand.part() }, ({ site }) => {
+  readObjects({ stand: AutoMovieArchetypeCameraStand.part() }, ({ site }) => {
     // The jaw's top is 22 mm over the head's middle, which stands at 1.1 m.
     assertTriple(site("stand", "mount").at, [0, 1.122, 0], "clamp at rest");
     assertTriple(site("stand", "mount", { height: 0.2 }).at, [0, 1.322, 0], "clamp raised");
@@ -45,7 +45,7 @@ test("raises, pans and tilts the clamp of the camera stand one after another", (
   }));
 
 test("folds and shortens each leg of the camera stand apart from the others", () =>
-  readObjects({ stand: Stand.part() }, ({ site }) => {
+  readObjects({ stand: AutoMovieArchetypeCameraStand.part() }, ({ site }) => {
     // The pivot is 350 mm high and 28 mm out, and the middle of the foot 6.3 mm high.
     const [out, down] = [0.272, 0.3437];
     const angle: number = (38 * Math.PI) / 180;
@@ -80,7 +80,7 @@ test("folds and shortens each leg of the camera stand apart from the others", ()
   }));
 
 test("keeps contact materials when sites and controls have the same names", () => {
-  const part = Stand.part({ kind: "tripod" });
+  const part = AutoMovieArchetypeCameraStand.part({ kind: "tripod" });
   const result = AutoMovieGeometryModel.assemblePart({ id: "stand", root: { part } });
   assert.ok(result.success, JSON.stringify(result.success ? null : result.errors));
   const sites = result.value.statedRig?.sites ?? [];
@@ -102,8 +102,8 @@ test("raises a ring and a plain clamp from the same measured column", () => {
     build: { knob: 0.5, knobBelow: 1.5, sleeve: 1.4 },
   };
   readObjects({
-    plain: Stand.part({ ...column, kind: "tripod" }),
-    lamp: Stand.part({ ...column, kind: "ringLightStand", ringDiameter: 0.36, ringThickness: 0.04 }),
+    plain: AutoMovieArchetypeCameraStand.part({ ...column, kind: "tripod" }),
+    lamp: AutoMovieArchetypeCameraStand.part({ ...column, kind: "ringLightStand", ringDiameter: 0.36, ringThickness: 0.04 }),
   }, ({ site }) => {
     assertTriple(site("plain", "heightCollar").at, [0, 0.81, 0], "collar");
     assertTriple(site("plain", "mount").at, [0, 1.225, 0], "clamp");

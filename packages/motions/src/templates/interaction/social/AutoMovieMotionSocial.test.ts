@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -123,10 +123,10 @@ function checkLanding(
       const offset = 4 * i;
       return [{
         start, end,
-        from: Cubic.cubicValue(coefficients, offset, 0),
-        to: Cubic.cubicValue(coefficients, offset, h),
-        incoming: Cubic.cubicRate(coefficients, offset, 0),
-        outgoing: Cubic.cubicRate(coefficients, offset, h),
+        from: AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, offset, 0),
+        to: AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, offset, h),
+        incoming: AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, offset, 0),
+        outgoing: AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, offset, h),
       }];
     }).reverse();
   };

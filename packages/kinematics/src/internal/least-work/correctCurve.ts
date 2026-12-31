@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
@@ -93,7 +93,7 @@ export function correctCurve(
         outTimes[cursorPiece] = end;
         outTimes[cursorPiece + 1] = rightEnd;
         for (let c: number = 0; c < width; ++c) {
-          Cubic.restartCubicPiece(
+          AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
             outCoeffs,
             stride * cursorPiece + 4 * c,
             coefficients,

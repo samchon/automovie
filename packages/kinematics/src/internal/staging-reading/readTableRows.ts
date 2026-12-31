@@ -7,7 +7,8 @@ export function readTableRows(
   reading: IReading,
   table: IAutoMovieNumberTable,
 ): { readonly rows: IAutoMovieNumberTable["rows"]; positions?: readonly number[] } {
-  const cache: NonNullable<IReading["tableRows"]> = (reading.tableRows ??= new Map());
+  reading.tableRows ??= new Map();
+  const cache: NonNullable<IReading["tableRows"]> = reading.tableRows;
   let entry = cache.get(table);
   if (entry === undefined) {
     entry = { rows: table.rows };

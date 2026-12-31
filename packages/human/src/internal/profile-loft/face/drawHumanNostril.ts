@@ -48,6 +48,7 @@ interface IPlace {
  */
 export function drawHumanNostril(
   { half, long, place, nostril: { left, ahead, length, breadth, profile, rear, tilt } }: IHumanNose,
+  drawing?: "pocket",
 ): IHumanSkinSketch {
   const inner = Math.min(...profile.map(([, x]) => x));
   const elevation = tilt * (ahead - rear);
@@ -55,7 +56,7 @@ export function drawHumanNostril(
   // nose. Count the round normal to the tilted plane of the opening.
   // The pole stays another full exterior span beyond that first ring.
   const clearance = 2 * HUMAN_SKIN_JOINS.nostrilCut.share * half * Math.sqrt(1 + tilt * tilt);
-  const outside = Math.max(
+  const outside = drawing ? PASSAGE[0]!.out * long : Math.max(
     PASSAGE[0]!.out * long,
     clearance - PASSAGE[0]!.back * long * tilt,
   );
@@ -63,7 +64,7 @@ export function drawHumanNostril(
   // the measured rim. Only the reduction of the drop frees lateral
   // space for the passage to lean towards the midline.
   const axis = (out: number, size: number): number =>
-    Math.max(humanNostrilCentre(left, out), left + (1 - size) * inner);
+    drawing ? humanNostrilCentre(left, out) : Math.max(humanNostrilCentre(left, out), left + (1 - size) * inner);
   const row = ({ out: share, back, turn, size }: IPlace): AutoMovieVector3Tuple[] => {
     const out: number = share > 0 ? outside : share * long;
     const centre: number = axis(out, size);
@@ -73,6 +74,13 @@ export function drawHumanNostril(
     const rise = turn === 0 ? 0 : AutoMovieGeometryMath.sin(angle);
     const run = turn === 0 ? 1 : AutoMovieGeometryMath.cos(angle);
     const base = ahead - back * long;
+    // The stitched pocket follows the tilted opening into the throat.
+    // Its axial offset is measured from the rear of the original rim.
+    if (drawing) return profile.map(([on, x]) => place(
+      centre + size * x,
+      base + size * on * run,
+      out - size * on * rise + tilt * (ahead + size * on - rear),
+    ));
     // Turn the entire tilted section about its transverse axis.
     // Rotating only its flat component shears the valve on the bend.
     const forward = size * (run + tilt * rise);
@@ -87,10 +95,15 @@ export function drawHumanNostril(
     const offset = out > 0 ? outside * out / PASSAGE[0]!.out : out * long;
     return place(axis(offset, 0), ahead - back * long, offset + elevation);
   };
+  // The final regular course is the narrowest one. Keep a cell
+  // on either side of its axis even for a small measured passage.
+  const narrow: number = Math.min(length, breadth);
+  const last: number = PASSAGE.at(-1)!.size * narrow;
   return {
-    detail: Math.max(
-      DETAIL_BOUNDS[0],
-      Math.min(DETAIL_BOUNDS[1], DETAIL_SHARE * Math.min(length, breadth)),
+    detail: Math.min(
+      last / 2,
+      DETAIL_BOUNDS[1],
+      Math.max(DETAIL_BOUNDS[0], DETAIL_SHARE * narrow),
     ),
     half,
     start: middle(ENDS.below),

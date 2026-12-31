@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryIllinois,
-  AutoMovieGeometryUnitStepOperations as U,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -49,7 +49,7 @@ export function raiseHumanDigit(
   /** Share of its way under the skin of the base that a section has gone. */
   const under = (place: number): number => {
     const t = (place - band.from) / (band.to - band.from);
-    if (band.middleSlope === undefined) return 1 - U.smoothstepBetween(0, 1, t);
+    if (band.middleSlope === undefined) return 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, t);
     // Mirror two cubic Hermite spans. At either end the slope is zero.
     // At u = 1/2 the exposed share is 1/2 and its derivative is one.
     const u = Math.max(0, Math.min(t, 1 - t));
@@ -66,7 +66,7 @@ export function raiseHumanDigit(
     let beside = base.placeOf(point);
     if (beside === null) {
       first ??= base.frame(from);
-      beside = V.dot(first.along, V.sub(point, first.origin)) < 0 ? from : last;
+      beside = AutoMovieGeometrySolidVector.dot(first.along, AutoMovieGeometrySolidVector.sub(point, first.origin)) < 0 ? from : last;
     }
     const level: number = Math.min(last, beside);
     // What lies deeper already stays: near the axis of the base the ways in meet, and the digit would run through itself.
@@ -79,7 +79,7 @@ export function raiseHumanDigit(
     if (sink === 0 && extra === 0) return point;
     const out = base.bearing(point, level).out;
     const down = sink + extra;
-    if (base.offset) return base.offset(point, V.scale(out, -down));
+    if (base.offset) return base.offset(point, AutoMovieGeometrySolidVector.scale(out, -down));
     return [point[0] - out[0] * down, point[1] - out[1] * down, point[2] - out[2] * down];
   };
   const bare = (place: number, direction: number): AutoMovieVector3Tuple => {
@@ -90,7 +90,7 @@ export function raiseHumanDigit(
     if (up === 0) return press(skin, share);
     const point = back.lift(skin, place, up);
     if (place >= release || burial <= 0) return press(point, share);
-    const cover = 1 - U.smoothstepBetween(back.start, release, place);
+    const cover = 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(back.start, release, place);
     return press(point, share, up * up * cover);
   };
   const root: number | undefined = round.find((end) => end.to < end.from)?.from;
@@ -105,7 +105,7 @@ export function raiseHumanDigit(
     points.set(direction, drawn);
     return drawn;
   };
-  const span = (place: number): number => V.distance(
+  const span = (place: number): number => AutoMovieGeometrySolidVector.distance(
     digit.at(place, 0),
     digit.at(place, 180),
   );
@@ -121,14 +121,14 @@ export function raiseHumanDigit(
     at: (place, direction) => {
       if (place > root) return bare(place, direction);
       if (place === root) return atRoot(direction);
-      middle ??= V.scale(TURNS.map(atRoot).reduce((sum, point) => V.add(sum, point)), 1 / TURNS.length);
+      middle ??= AutoMovieGeometrySolidVector.scale(TURNS.map(atRoot).reduce((sum, point) => AutoMovieGeometrySolidVector.add(sum, point)), 1 / TURNS.length);
       if (row?.place !== place) {
         origin ??= digit.frame(root).origin;
         whole ??= span(root);
-        const way = V.sub(digit.frame(place).origin, origin);
+        const way = AutoMovieGeometrySolidVector.sub(digit.frame(place).origin, origin);
         row = {
           place,
-          centre: V.add(middle, way),
+          centre: AutoMovieGeometrySolidVector.add(middle, way),
           scale: span(place) / whole,
           share: left > 0 ? 1 - (1 - under(place)) / left : 1,
         };
@@ -182,7 +182,7 @@ function leadBack(
       const origin: AutoMovieVector3Tuple = base.frame(last).origin;
       const gap = (at: number): number => {
         const projected: number = base.placeOf(digit.at(at, BACK)) ?? base.reach.to;
-        return Math.sign(projected - last) * V.distance(base.frame(projected).origin, origin);
+        return Math.sign(projected - last) * AutoMovieGeometrySolidVector.distance(base.frame(projected).origin, origin);
       };
       const crossing: number | null = AutoMovieGeometryIllinois.root(gap, before, place, LEVEL, ROUNDS);
       if (crossing !== null) {
@@ -217,8 +217,8 @@ function leadBack(
   // on the same transported radial line used by the dorsal loft.
   const placeBack = (point: AutoMovieVector3Tuple, direction: AutoMovieVector3Tuple, way: number): AutoMovieVector3Tuple => {
     if (way === 0) return point;
-    const delta = V.scale(direction, way);
-    return digit.offset ? digit.offset(point, delta) : V.add(point, delta);
+    const delta = AutoMovieGeometrySolidVector.scale(direction, way);
+    return digit.offset ? digit.offset(point, delta) : AutoMovieGeometrySolidVector.add(point, delta);
   };
   const over = (way: number): number => base.over(placeBack(top, front, way), atBase);
   // A back that stands out of the base comes down to it, by less than its own mean radius. One that passes beside the base keeps its own way.
@@ -233,7 +233,7 @@ function leadBack(
     start,
     lift: (point, place, up) => {
       if (place >= crest.to || lift === 0) return point;
-      const share = 1 - U.smoothstepBetween(start, crest.to, place);
+      const share = 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(start, crest.to, place);
       return placeBack(point, digit.frame(place).front, lift * share * up * up);
     },
   };

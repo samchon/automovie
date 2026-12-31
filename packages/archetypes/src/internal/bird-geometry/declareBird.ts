@@ -10,7 +10,7 @@ import type {
 
 import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
 import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";
@@ -463,8 +463,8 @@ export function declareBird(
     at: number,
     width: number,
     depth: number,
-  ): Sketch.ISection<Dim> =>
-    Sketch.section(scaled(at, bill), [
+  ): AutoMovieArchetypeSketch.ISection<Dim> =>
+    AutoMovieArchetypeSketch.section(scaled(at, bill), [
       { point: [lengthOf(times(width, build.billRadius)), 0] },
       { point: [0, lengthOf(times(depth, build.billRadius))] },
       { point: [lengthOf(times(times(-1, width), build.billRadius)), 0] },
@@ -476,7 +476,7 @@ export function declareBird(
   const feather = (
     station: Bind<number>, front: Bind<number>, chord: Bind<number>, face: 1 | -1,
     depth: number,
-  ): Sketch.ISection<Dim> => {
+  ): AutoMovieArchetypeSketch.ISection<Dim> => {
     const flat = scaled(times(face, 0.5), thickness);
     // Separate the contact and exposed faces at both edges. A knife edge
     // would give two opposing faces the same vertex normal.
@@ -488,15 +488,15 @@ export function declareBird(
       { point: [difference(front, scaled(0.5, chord)), crown] },
       { point: [difference(front, chord), edge], corner: true },
       { point: [difference(front, chord), flat], corner: true },
-    ] satisfies Sketch.ISection<Dim>["outline"];
-    return Sketch.section(station, face < 0 ? outline : outline.reverse());
+    ] satisfies AutoMovieArchetypeSketch.ISection<Dim>["outline"];
+    return AutoMovieArchetypeSketch.section(station, face < 0 ? outline : outline.reverse());
   };
   return AutoMovieArchetypeDetail.apply(model, {
     detail: params.detail,
     drawings: [
       {
         part: "bill",
-        form: Sketch.loft([
+        form: AutoMovieArchetypeSketch.loft([
           billRing(-0.5, 1, 1), billRing(-0.15, 0.95, 0.84),
           billRing(0.28, 0.52, 0.45), billRing(0.5, 0.1, 0.12),
         ]),
@@ -519,13 +519,13 @@ export function declareBird(
         return [
           {
             part: `${side}-arm-wing`,
-            form: Sketch.loft(x > 0 ? inner : inner.reverse(), {
+            form: AutoMovieArchetypeSketch.loft(x > 0 ? inner : inner.reverse(), {
               type: "straight", origin, u: { x: 0, y: 0, z: 1 }, v: { x: 0, y: 1, z: 0 },
             }),
           },
           {
             part: `${side}-hand-wing`,
-            form: Sketch.loft(x > 0 ? outer : outer.reverse(), {
+            form: AutoMovieArchetypeSketch.loft(x > 0 ? outer : outer.reverse(), {
               type: "straight", origin, u: { x: 0, y: 1, z: 0 }, v: { x: 0, y: 0, z: -1 },
             }),
           },

@@ -24,7 +24,7 @@ const JOINT_GAP: number = 0.01;
  * Bind authored regions to their skeleton and pack twist shares and pivot carriers.
  * Rows keep at most eight influences after splitting a shaft's twist among its helpers.
  */
-export function bindAuthoredSkinWeights(
+export function weighAuthoredSkinRows(
   input: IWeighAuthoredSkinRowsInput & {
     readonly basePaletteCount: number;
     readonly pivotCarriers: readonly number[];
@@ -454,6 +454,10 @@ function computeAuthoredSkinWeights(input: IWeighAuthoredSkinRowsInput): {
   const neckPos: IAutoMovieVector3 | undefined = placeOf.get("neck");
   const headBaseY: number = headPos !== undefined ? headPos.y : Infinity;
   const neckBaseY: number = neckPos !== undefined ? neckPos.y : Infinity;
+  // All trunk owners use the same candidate bones. A supplied rig can
+  // give either joint to another carrier, leaving no separate pair.
+  const cervical = headBaseY > neckBaseY && headBaseY !== Infinity &&
+    ownerSlots.some((slots, i) => (ownerFlags[i]! & 1) !== 0 && slots.includes(headSlot) && slots.includes(neckSlot));
   const chestSlot: number = slotOf.get("chest") ?? -1;
 
   // Derive chest/hips/arm hold heights from explicit `holds`, `rings.bones`, or skeleton.
@@ -790,6 +794,15 @@ function computeAuthoredSkinWeights(input: IWeighAuthoredSkinRowsInput): {
       localScore[s] = sc;
       sum += sc;
     }
+    // Only skin on the head can follow the jaw directly. The terminal
+    // jaw bar also belongs to the skull during scoring. On the trunk,
+    // carry that support through the neck before releasing it to the
+    // head over the fitted cervical span. Keep the chain's total score.
+    if (isTrunkOwner && cervical && py < headBaseY) {
+      const held = localScore[headSlot]! * smoothRamp(headBaseY, neckBaseY, py);
+      localScore[headSlot] = localScore[headSlot]! - held;
+      localScore[neckSlot] = localScore[neckSlot]! + held;
+    }
     const base: number = v * MAX_INFLUENCES;
     if (hinge) {
       const amount: number = sum > 0 ? outerShare : 0;
@@ -1013,15 +1026,15 @@ function smoothJointAndSeamBands(args: {
     const a: number = indices[i]!;
     const b: number = indices[i + 1]!;
     const c: number = indices[i + 2]!;
-    let ca: number = cursor[a]!;
+    const ca: number = cursor[a]!;
     rawAdj[ca] = b;
     rawAdj[ca + 1] = c;
     cursor[a] = ca + 2;
-    let cb: number = cursor[b]!;
+    const cb: number = cursor[b]!;
     rawAdj[cb] = c;
     rawAdj[cb + 1] = a;
     cursor[b] = cb + 2;
-    let cc: number = cursor[c]!;
+    const cc: number = cursor[c]!;
     rawAdj[cc] = a;
     rawAdj[cc + 1] = b;
     cursor[c] = cc + 2;

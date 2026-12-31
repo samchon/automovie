@@ -11,7 +11,7 @@ import { rootSections } from "../root-carrying/rootSections";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import type { ITarget } from "./ITarget";
 import { heldBefore } from "./heldBefore";
-import { turnFrames } from "./missingTurns";
+import { turnFrames } from "./turnFrames";
 import { turnsOfTarget } from "./turnsOfTarget";
 
 /**

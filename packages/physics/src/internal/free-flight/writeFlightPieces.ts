@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
@@ -10,6 +10,7 @@ import type { IFlightBody } from "./IFlightBody";
 import type { IFlightWay } from "./IFlightWay";
 import { STATE } from "./STATE";
 import { cutWay } from "./cutWay";
+import { listRateJumps } from "./listRateJumps";
 
 /**
  * Write the root of a flying body as cubics.
@@ -71,27 +72,26 @@ export function writeFlightPieces(
   let side: Float64Array | null = null;
   for (const way of ways) {
     const cuts = cutWay(body, way, distance, angle, body.firm ? shape : undefined);
+    const jumping: readonly number[] = listRateJumps(body, way);
     let knot = 0;
-    let at = way.knots.length ? way.knots[0] : Infinity;
     let next: Float64Array | null = null;
     for (const [index, to] of cuts.entries()) {
       if (index === 0) continue;
       const from: number = cuts[index - 1];
       const first: Float64Array = next ?? take(way, from);
-      // At a knot the rates of the piece before it count, and the piece behind it reads its own.
-      while (at < to)
-        at = ++knot < way.knots.length ? way.knots[knot] : Infinity;
-      const jumps = at === to;
+      // At a jump the rates of the piece before it count, and the piece behind it reads its own.
+      while (knot < jumping.length && jumping[knot]! < to) ++knot;
+      const jumps = jumping[knot] === to;
       const last: Float64Array = take(
         way,
-        jumps ? Math3.adjacentFloat64(to, false) : to,
+        jumps ? AutoMovieGeometryMath.adjacentFloat64(to, false) : to,
       );
       next = jumps ? null : last;
       if (side) flip(first, side);
       flip(last, first);
       const written: Float64Array = new Float64Array(28);
       for (let k: number = 0; k < 7; ++k)
-        Cubic.writeCubicPiece(written, 4 * k, to - from, first[k], first[7 + k], last[k], last[7 + k]);
+        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(written, 4 * k, to - from, first[k], first[7 + k], last[k], last[7 + k]);
       side = last;
       times.push(to);
       pieces.push(written);

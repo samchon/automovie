@@ -2,7 +2,7 @@ import type { IAutoMovieMesh, IAutoMovieResolvedBone } from "@automovie/interfac
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieGeometrySkinning as Skin } from "./AutoMovieGeometrySkinning";
+import { AutoMovieGeometrySkinning } from "./AutoMovieGeometrySkinning";
 
 const still = { x: 0, y: 0, z: 0, w: 1 };
 const origin = { x: 0, y: 0, z: 0 };
@@ -30,13 +30,13 @@ test("skin readers preserve all corner influences as attachment rows widen", () 
     positions: [0, 0, 0, 0.5, 0, 0, 0.25, 0.25, 0.125, 0, 1, 0],
   };
   for (const method of ["linear", "dual-quaternion"] as const) {
-    const hang = Skin.prepareHanging({
+    const hang = AutoMovieGeometrySkinning.prepareHanging({
       ...triangle(),
       skin: { method, joints, influences: 1, boneIndices: [0, 1, 2], weights: [1, 1, 1] },
     });
     for (const anchor of [undefined, { x: 0.25, y: 0.25, z: 0 }]) {
       const attached = hang(mesh, anchor);
-      const pose = Skin.prepareSkinMesh(attached, rest);
+      const pose = AutoMovieGeometrySkinning.prepareSkinMesh(attached, rest);
       for (const bones of [rest, moved, rest]) {
         const expected = mesh.positions.slice();
         if (bones === moved) {
@@ -55,13 +55,13 @@ test("skin readers preserve all corner influences as attachment rows widen", () 
 
 test("skin readers index rotation misses once and bind one anchor per rigid attachment", () => {
   const mesh = triangle();
-  const hang = Skin.prepareHanging(mesh);
+  const hang = AutoMovieGeometrySkinning.prepareHanging(mesh);
   for (const count of [8, 16]) {
     let names = 0;
     const bones = Array.from({ length: count }, (_, i) => ({
       ...bone(String(i)), get bone() { ++names; return String(i); },
     }));
-    const rotation = Skin.prepareBoneRotation(bones);
+    const rotation = AutoMovieGeometrySkinning.prepareBoneRotation(bones);
     assert.equal(rotation("0", 0), still);
     assert.equal(names, 1);
     for (let i = 0; i < count; ++i) assert.equal(rotation(String(i), -1), still);
@@ -74,16 +74,16 @@ test("skin readers index rotation misses once and bind one anchor per rigid atta
     };
     const rest = [bone("a"), bone("b")];
     const bonesNow = [bone("a", 1), bone("b", 1)];
-    const placed = Skin.prepareSkinMesh(mesh, rest)(bonesNow);
-    const posed = Skin.prepareHanging(mesh, { rest, bones: bonesNow, positions: placed });
+    const placed = AutoMovieGeometrySkinning.prepareSkinMesh(mesh, rest)(bonesNow);
+    const posed = AutoMovieGeometrySkinning.prepareHanging(mesh, { rest, bones: bonesNow, positions: placed });
     const fromRest = posed(source, { ...origin, x: 1 });
-    assert.deepEqual(Skin.prepareSkinMesh(fromRest, rest)(bonesNow), source.positions);
+    assert.deepEqual(AutoMovieGeometrySkinning.prepareSkinMesh(fromRest, rest)(bonesNow), source.positions);
     for (const x of [0, 1, 0]) {
       let reads = 0;
       const anchor = { get x() { ++reads; return x; }, y: 0, z: 0 };
       const hung = hang(source, anchor);
       assert.equal(reads, 1);
-      assert.deepEqual(hung, Skin.prepareHanging(mesh)(source, { ...origin, x }));
+      assert.deepEqual(hung, AutoMovieGeometrySkinning.prepareHanging(mesh)(source, { ...origin, x }));
       assert.deepEqual(hung.positions, source.positions);
       for (let i = 0; i < count; ++i) {
         assert.equal(hung.skin!.boneIndices[2 * i], x);
@@ -113,19 +113,19 @@ test("skin readers reuse topology and weights across pose edits and restored fol
     }],
   };
   const listed = Int32Array.of(0, 1, 2);
-  const fold = Skin.prepareFoldOffsets(mesh, rest);
-  const offsets = Skin.prepareSkinOffsets(mesh, rest);
-  const normals = Skin.prepareSkinNormals(mesh, listed, rest);
-  const jacobians = Skin.prepareSkinJacobians(mesh, rest);
-  const into = Skin.prepareSkinMeshInto(mesh, rest);
-  const placed = Skin.prepareSkinMesh(mesh, rest);
-  const contact = Skin.prepareSkinContact({ mesh, rest });
-  const hold = Skin.prepareSkinHold(mesh, [{
+  const fold = AutoMovieGeometrySkinning.prepareFoldOffsets(mesh, rest);
+  const offsets = AutoMovieGeometrySkinning.prepareSkinOffsets(mesh, rest);
+  const normals = AutoMovieGeometrySkinning.prepareSkinNormals(mesh, listed, rest);
+  const jacobians = AutoMovieGeometrySkinning.prepareSkinJacobians(mesh, rest);
+  const into = AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, rest);
+  const placed = AutoMovieGeometrySkinning.prepareSkinMesh(mesh, rest);
+  const contact = AutoMovieGeometrySkinning.prepareSkinContact({ mesh, rest });
+  const hold = AutoMovieGeometrySkinning.prepareSkinHold(mesh, [{
     joint: "a", pieces: [{ from: { ...origin, z: -1 }, to: { ...origin, z: -0.5 } }],
   }], rest);
-  assert.deepEqual(fold.groups, Skin.resolveSmoothVertices(mesh));
-  const slopes = Skin.prepareSkinSlopes(mesh)!;
-  const independent = Skin.prepareSkinSlopes(triangle())!;
+  assert.deepEqual(fold.groups, AutoMovieGeometrySkinning.resolveSmoothVertices(mesh));
+  const slopes = AutoMovieGeometrySkinning.prepareSkinSlopes(mesh)!;
+  const independent = AutoMovieGeometrySkinning.prepareSkinSlopes(triangle())!;
   assert.deepEqual(slopes.joints, independent.joints);
   assert.deepEqual(slopes.ranges, independent.ranges);
   for (const extent of [1, 2, 1]) {
@@ -165,12 +165,12 @@ test("skin readers reuse topology and weights across pose edits and restored fol
       assert.deepEqual(pose(i % 2 ? bent : rest), i % 2 ? changed : first);
     assert.equal(reads, afterBuild);
   }
-  assert.deepEqual(Array.from(first.out), Skin.prepareSkinMesh(mesh, rest)(rest));
-  assert.deepEqual(Array.from(changed.out), Skin.prepareSkinMesh(mesh, rest)(bent));
+  assert.deepEqual(Array.from(first.out), AutoMovieGeometrySkinning.prepareSkinMesh(mesh, rest)(rest));
+  assert.deepEqual(Array.from(changed.out), AutoMovieGeometrySkinning.prepareSkinMesh(mesh, rest)(bent));
 });
 
 test("skin envelopes read each rest point twice and retain their workspace across palette edits", () => {
-  const workspace = Skin.createSkinEnvelopeWorkspace(1);
+  const workspace = AutoMovieGeometrySkinning.createSkinEnvelopeWorkspace(1);
   for (const count of [8, 16]) {
     const points = new Float64Array(3 * count);
     const palette = new Float64Array(24 * count);
@@ -181,24 +181,24 @@ test("skin envelopes read each rest point twice and retain their workspace acros
       let reads = 0;
       points[0] = -radius;
       points[3] = radius;
-      const restSphere = Skin.prepareRestSphere(new Proxy(points, {
+      const restSphere = AutoMovieGeometrySkinning.prepareRestSphere(new Proxy(points, {
         get(target, key) { ++reads; return Reflect.get(target, key, target); },
       }), count);
       assert.equal(reads, 6 * count);
       assert.equal(restSphere.radius, radius);
       palette[12] = radius;
-      const input: Skin.ISkinEnvelopeInput = {
+      const input: AutoMovieGeometrySkinning.ISkinEnvelopeInput = {
         paletteMethod: "dual-quaternion", palette, usedJoints, restSphere,
         pairs: Int32Array.of(0, 1), widest: 2,
       };
-      const expected = Skin.computePoseEnvelope(input, Skin.createSkinEnvelopeWorkspace(count));
-      assert.deepEqual(Skin.computePoseEnvelope(input, workspace), expected);
+      const expected = AutoMovieGeometrySkinning.computePoseEnvelope(input, AutoMovieGeometrySkinning.createSkinEnvelopeWorkspace(count));
+      assert.deepEqual(AutoMovieGeometrySkinning.computePoseEnvelope(input, workspace), expected);
       const allocated: Float64Array = workspace.reaches;
       let accesses = 0;
       const observed = new Proxy(palette, {
         get(target, key) { ++accesses; return Reflect.get(target, key, target); },
       });
-      assert.deepEqual(Skin.computePoseEnvelope({ ...input, palette: observed }, workspace), expected);
+      assert.deepEqual(AutoMovieGeometrySkinning.computePoseEnvelope({ ...input, palette: observed }, workspace), expected);
       assert.equal(workspace.reaches, allocated);
       assert.ok(accesses <= 16 * count + 8);
     }
@@ -207,9 +207,23 @@ test("skin envelopes read each rest point twice and retain their workspace acros
 
 test("skin envelopes preserve finite radii and centres outside the squared range", () => {
   for (const r of [1e-200, 1e200, Number.MAX_VALUE / 2]) {
-    const sphere = Skin.prepareRestSphere([r, 0, 0, r * 2, 0, 0], 2);
+    const sphere = AutoMovieGeometrySkinning.prepareRestSphere([r, 0, 0, r * 2, 0, 0], 2);
     assert.equal(sphere.center.x, r * 1.5);
     assert.equal(sphere.radius, Math.max(sphere.center.x - r, 2 * r - sphere.center.x));
+  }
+});
+
+test("a skin without folds may be written over its own rest points", () => {
+  const rest = [bone("a"), bone("b")];
+  const turn = { ...origin, z: Math.SQRT1_2, w: Math.SQRT1_2 };
+  const bent = [bone("a", 2), { ...bone("b", 3), localRotation: turn, worldRotation: turn }];
+  for (const method of ["linear", "dual-quaternion"] as const) {
+    const mesh = triangle();
+    mesh.skin!.method = method;
+    const own = Float64Array.from(mesh.positions);
+    const over = AutoMovieGeometrySkinning.prepareSkinMeshInto({ ...mesh, positions: own as unknown as number[] }, rest);
+    for (const bones of [bent, rest, bent])
+      assert.deepEqual(over(bones, own), AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, rest)(bones, new Float64Array(9)));
   }
 });
 
@@ -220,10 +234,18 @@ test("skin heat shares coincident bone rays and agrees with an independent mesh 
   for (const count of [8, 16, 8]) {
     const bones = Array.from({ length: count }, () => [bar]);
     let casts = 0;
-    const result = Skin.weighBones(mesh, bones, undefined, undefined, {
+    const result = AutoMovieGeometrySkinning.weighBones(mesh, bones, undefined, undefined, {
       blocked: () => { ++casts; return false; },
     });
-    assert.deepEqual(result, Skin.weighBones(mesh, bones));
+    assert.deepEqual(result, AutoMovieGeometrySkinning.weighBones(mesh, bones));
     assert.equal(casts, 3);
   }
+});
+
+test("a name that a pose holds twice reads the hinted place, and the first one without a right hint", () => {
+  const turned = { x: 0, y: 0, z: 1, w: 0 };
+  const rotation = AutoMovieGeometrySkinning.prepareBoneRotation([bone("b"), bone("a"), { ...bone("a"), worldRotation: turned }]);
+  assert.equal(rotation("a", 2), turned);
+  for (const hint of [-1, 0, 1, 3]) assert.equal(rotation("a", hint), still);
+  assert.equal(rotation("a", 2), turned);
 });

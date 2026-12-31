@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieStagingAddress,
   IAutoMovieStagingCycle,
@@ -18,7 +18,6 @@ import { isLateChoice } from "./isLateChoice";
 import { memberDrawId } from "./memberDrawId";
 import { memberScope } from "./memberScope";
 import { readNumber } from "./readNumber";
-import { readWinding } from "./readWinding";
 
 /**
  * Give every occurrence of every statement its scope, its address and its number: groups are
@@ -28,6 +27,9 @@ import { readWinding } from "./readWinding";
  * A cycle until a moment has the passes that it ran, or else those that its bounds can need.
  * Before these were counted it has one.
  *
+ * A goal whose whole turns are still to be counted is listed. {@link settleWindings} leaves it out
+ * where it has none.
+ *
  * @param around What the statements take from what they stand in. The numbers go on from
  *   those that the reading has.
  * @param outline For phase inputs, list each member's declarations once without
@@ -36,7 +38,7 @@ import { readWinding } from "./readWinding";
 export function listStatements(
   reading: IReading,
   declared: readonly IAutoMovieStagingStatement[],
-  place: Reading.ReadingPath,
+  place: AutoMovieGeometryRigReadingOperations.ReadingPath,
   around: IReadingAround = {
     address: { path: [], passes: [] },
     phase: 0,
@@ -58,13 +60,13 @@ export function listStatements(
   /** A phase can read a body inside the cycle or a manner declared after it. */
   function readPhase(
     address: IAutoMovieStagingAddress,
-    at: Reading.ReadingPath,
+    at: AutoMovieGeometryRigReadingOperations.ReadingPath,
     member: IAutoMovieStagingCycle.IMember,
   ): number {
     const { phase: stated } = member;
-    const bounds: Reading.INumberBounds = { least: 0, below: 1 };
+    const bounds: AutoMovieGeometryRigReadingOperations.INumberBounds = { least: 0, below: 1 };
     if (typeof stated === "number") {
-      Reading.checkNumber(report, at, stated, bounds);
+      AutoMovieGeometryRigReadingOperations.checkNumber(report, at, stated, bounds);
       return stated;
     }
     const key: string = addressKey(address);
@@ -75,7 +77,7 @@ export function listStatements(
     const scope: IReadingScope = { ...around.scope, entries: new Map(), children: undefined };
     const names: IReading = {
       ...reading,
-      report: Reading.openReport(),
+      report: AutoMovieGeometryRigReadingOperations.openReport(),
       top: around.scope === reading.top ? scope : reading.top,
       entries: reading.entries.slice(0, first),
       numbered: reading.numbered.slice(0, numbered),
@@ -109,7 +111,7 @@ export function listStatements(
 
   function walk(
     statements: readonly IAutoMovieStagingStatement[],
-    segments: Reading.ReadingPath,
+    segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
     outer: IReadingAround,
   ): void {
     statements.forEach(
@@ -119,12 +121,11 @@ export function listStatements(
   }
 
   function list(
-    declared: IAutoMovieStagingStatement,
-    segments: Reading.ReadingPath,
+    node: IAutoMovieStagingStatement,
+    segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
     { address: { path, passes }, phase, symmetries, scope }: IReadingAround,
   ): void {
-    const node = readWinding(declared);
-    if (node === null) return;
+    reading.onOccurrence?.();
     const address: IAutoMovieStagingAddress = {
       path: [...path, node.id],
       passes,
@@ -184,7 +185,7 @@ export function listStatements(
     if (node.type === "choice") {
       const seen = new Set<string>();
       node.groups.forEach(({ id, weight }, group: number): void => {
-        Reading.checkNumber(report, [...segments, "groups", group, "weight"], weight, { above: 0 });
+        AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "groups", group, "weight"], weight, { above: 0 });
         checkName(id, "id", [...segments, "groups", group, "id"]);
         if (seen.has(id))
           duplicate(id, [...segments, "groups", group, "id"], "An id that no other group of the choice has", `Two groups of "${node.id}" have the id "${id}".`);
@@ -237,7 +238,7 @@ export function listStatements(
       empty([...segments, "members"], "A member", "The cycle repeats nothing.");
     if (
       node.until.type === "passes" &&
-      Reading.checkNumber(report, [...segments, "until", "count"], node.until.count, { least: 1, whole: true }) === false
+      AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "until", "count"], node.until.count, { least: 1, whole: true }) === false
     )
       return;
     if (!valid) return;
@@ -245,7 +246,7 @@ export function listStatements(
       ? node.until.count
       : (ran ?? decisions.needed(address) ?? 1);
     if (!Number.isSafeInteger(passes) || passes > MAX_CYCLE_PASSES) {
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "range",
         segments:
           node.until.type === "passes"
@@ -258,16 +259,17 @@ export function listStatements(
       });
       return;
     }
-    const expansion = reading.expansion ??= { passes: 0 };
+    reading.expansion ??= { passes: 0 };
+    const expansion = reading.expansion;
     const remaining = MAX_CYCLE_PASSES - expansion.passes;
     // Refuse a product of fixed counts before allocating even the outer moments.
     // Only the passes actually opened are charged, including later decisions.
     if (
       passes > remaining ||
       (passes > 1 &&
-      passes * perPass(node) > remaining)
+      passes * perPass(node, reading.debit) > remaining)
     ) {
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "range",
         segments: [...segments, "until"],
         value: passes,
@@ -277,6 +279,7 @@ export function listStatements(
       });
       return;
     }
+    if (node.until.type === "moment") reading.debit?.("occurrences", passes);
     expansion.passes += passes;
     const begins: readonly number[] = Array.from(
       { length: phase > 0 && passes > 0 ? passes + 1 : passes },
@@ -382,21 +385,21 @@ export function listStatements(
   function checkName(
     name: string,
     what: "id" | "label",
-    segments: Reading.ReadingPath,
+    segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   ): void {
     if (name.includes("/"))
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "range", segments, value: name, expected: what === "id" ? "An id without a slash" : "A label without a slash",
         reason: what === "id" ? "A slash stands between the id of a group and that of a statement in it." : "A slash stands between a label and an id.",
         fix: "Take another sign.",
       });
     if (name.startsWith("@"))
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "range", segments, value: name, expected: what === "id" ? "An id that does not begin with @" : "A label that does not begin with @",
         reason: "A name that begins with @ leads through a label.", fix: "Take another sign.",
       });
     if (what === "label" && name === "")
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "missing", segments, expected: "A label with a sign at least",
         reason: "An empty label names no group and no cycle.", fix: "Give it a name, or remove the label.",
       });
@@ -404,11 +407,11 @@ export function listStatements(
 
   function duplicate(
     value: string,
-    segments: Reading.ReadingPath,
+    segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
     expected: string,
     reason: string,
   ): void {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "duplicate",
       segments,
       value,
@@ -419,11 +422,11 @@ export function listStatements(
   }
 
   function empty(
-    segments: Reading.ReadingPath,
+    segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
     what: string,
     reason: string,
   ): void {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "missing",
       segments,
       expected: `${what} at least`,
@@ -434,16 +437,17 @@ export function listStatements(
 }
 
 /** A pass and the fixed passes it must open, irrespective of choices or timing. */
-function perPass(cycle: IAutoMovieStagingCycle): number {
+function perPass(cycle: IAutoMovieStagingCycle, debit: IReading["debit"]): number {
   let count = 1;
   for (const member of cycle.members) visit(member.statements);
   return count;
 
   function visit(statements: readonly IAutoMovieStagingStatement[]): void {
     for (const node of statements) {
+      debit?.("operations");
       if (node.type === "group") visit(node.statements);
       if (node.type === "cycle" && node.until.type === "passes")
-        count += node.until.count * perPass(node);
+        count += node.until.count * perPass(node, debit);
     }
   }
 }

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryIllinois, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryIllinois, AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -48,8 +48,8 @@ const near = (actual: number, expected: number, tolerance: number, message: stri
 function radiusOf(tube: IHumanLimbTube, place: number, [side, front]: readonly [number, number]): (direction: number) => number {
   const frame: ReturnType<IHumanLimbTube["frame"]> = tube.frame(place);
   return (direction) => {
-    const off: AutoMovieVector3Tuple = V.sub(tube.at(place, direction), frame.origin);
-    return AutoMovieGeometryMath.hypot(V.dot(off, frame.side) - side, V.dot(off, frame.front) - front);
+    const off: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(tube.at(place, direction), frame.origin);
+    return AutoMovieGeometryMath.hypot(AutoMovieGeometrySolidVector.dot(off, frame.side) - side, AutoMovieGeometrySolidVector.dot(off, frame.front) - front);
   };
 }
 
@@ -62,7 +62,7 @@ function tapeOf(tube: IHumanLimbTube, place: number, middle: readonly [number, n
 function middleOf(tube: IHumanLimbTube, place: number): [number, number] {
   const { origin, side, front } = tube.frame(place);
   const [a, b]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [tube.at(place, 0), tube.at(place, 90)];
-  return [V.dot(V.sub(b, origin), side), V.dot(V.sub(a, origin), front)];
+  return [AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(b, origin), side), AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(a, origin), front)];
 }
 
 test("the forearm has the breadth and the depth that were measured on it, together or alone", (): void => {
@@ -204,12 +204,12 @@ describe.each(Object.entries(LIMBS))("the %s", (_, [form, joints]): void => {
     // The sex, share of fat, and spine angles are no lengths.
     const wide: IBody = Object.fromEntries(Object.entries(body).map(([name, size]) =>
       [name, typeof size === "number" && name !== "bodyFatPercentage" && !name.endsWith("Angle") ? 1.2 * size : size])) as unknown as IBody;
-    const long: readonly AutoMovieVector3Tuple[] = joints.map((joint) => V.scale(joint, 1.2));
+    const long: readonly AutoMovieVector3Tuple[] = joints.map((joint) => AutoMovieGeometrySolidVector.scale(joint, 1.2));
     const [one, other]: [IHumanLimbTube, IHumanLimbTube] = [lay(body), prepareHumanLimbTube(form, long, [0, 0, 1], wide)];
     for (const { place } of form.stations)
       for (let direction: number = 0; direction < 360; direction += 30) {
-        const grown: AutoMovieVector3Tuple = V.scale(one.at(place, direction), 1.2);
-        near(V.norm(V.sub(other.at(place, direction), grown)), 0, 0.02, `${place} at ${direction}`);
+        const grown: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(one.at(place, direction), 1.2);
+        near(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(other.at(place, direction), grown)), 0, 0.02, `${place} at ${direction}`);
       }
   });
 
@@ -221,12 +221,12 @@ describe.each(Object.entries(LIMBS))("the %s", (_, [form, joints]): void => {
         const { origin, side, front } = tube.frame(place);
         const [x, y] = middleOf(tube, place);
         // Close to the middle no two sections meet.
-        const inner: AutoMovieVector3Tuple = V.combine([[1, origin], [x / 2, side], [y / 2, front]]);
+        const inner: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([[1, origin], [x / 2, side], [y / 2, front]]);
         near(tube.placeOf(inner)!, place, 1e-4, "place");
         near(tube.over(tube.at(place, direction), place), 0, 1e-6, "over");
       }
     }
-    assert.equal(tube.placeOf(V.add(joints[0]!, V.scale(V.sub(joints[0]!, joints[1]!), 5))), null);
+    assert.equal(tube.placeOf(AutoMovieGeometrySolidVector.add(joints[0]!, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(joints[0]!, joints[1]!), 5))), null);
   });
 });
 
@@ -240,14 +240,14 @@ test("a tape square to the bones of a bent arm finds the girths of a slender and
       const asked: number = Object.entries(girth).reduce((sum, [tape, share]) => sum + share * body[tape as HumanLimbTape], 0);
       // Read point by point, without the parabola of the law.
       const bone: number = Math.floor(place);
-      const along: AutoMovieVector3Tuple = V.unit(V.sub(joints[bone + 1]!, joints[bone]!))!;
-      const origin: AutoMovieVector3Tuple = V.add(joints[bone]!, V.scale(V.sub(joints[bone + 1]!, joints[bone]!), place - bone));
-      const side: AutoMovieVector3Tuple = V.unit(V.cross(along, [0, 0, 1]))!;
+      const along: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(joints[bone + 1]!, joints[bone]!))!;
+      const origin: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(joints[bone]!, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(joints[bone + 1]!, joints[bone]!), place - bone));
+      const side: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(along, [0, 0, 1]))!;
       const cut: [number, number][] = Array.from({ length: 180 }, (_, i): [number, number] => {
-        const ahead = (one: number): number => V.dot(V.sub(tube.at(one, 2 * i), origin), along);
+        const ahead = (one: number): number => AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(tube.at(one, 2 * i), origin), along);
         const found: number = AutoMovieGeometryIllinois.root(ahead, place - 0.2, place + 0.2, 1e-4, 60)!;
-        const off: AutoMovieVector3Tuple = V.sub(tube.at(found, 2 * i), origin);
-        return [V.dot(off, side), V.dot(off, V.cross(along, side))];
+        const off: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(tube.at(found, 2 * i), origin);
+        return [AutoMovieGeometrySolidVector.dot(off, side), AutoMovieGeometrySolidVector.dot(off, AutoMovieGeometrySolidVector.cross(along, side))];
       });
       near(tapeHumanPoints(cut), asked, 0.001 * asked, `${name} at ${place}`);
     }
@@ -307,7 +307,7 @@ test("a far point needs no new section after both end planes are known", (): voi
   reads = 0;
   assert.equal(tube.placeOf([0, -1000, 0]), null);
   assert.equal(reads, 0);
-  const middle: AutoMovieVector3Tuple = V.scale(V.add(joints[0]!, joints[1]!), 0.5);
+  const middle: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(joints[0]!, joints[1]!), 0.5);
   near(tube.placeOf(middle)!, 0.5, 1e-7, "the first bone's midpoint");
   assert.ok(reads > 0);
 });

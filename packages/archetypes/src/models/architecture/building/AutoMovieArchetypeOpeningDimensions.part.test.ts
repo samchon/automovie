@@ -14,25 +14,25 @@ import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { tallyPartColors } from "../../../internal/test/archetypes/tallyPartColors";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeCellFront as CellFront } from "./AutoMovieArchetypeCellFront";
-import { AutoMovieArchetypeDoor as Door } from "./AutoMovieArchetypeDoor";
-import { AutoMovieArchetypeElevator as Elevator } from "./AutoMovieArchetypeElevator";
-import { AutoMovieArchetypeGate as Gate } from "./AutoMovieArchetypeGate";
-import { AutoMovieArchetypeHatch as Hatch } from "./AutoMovieArchetypeHatch";
-import { AutoMovieArchetypeMovingWalkway as Walkway } from "./AutoMovieArchetypeMovingWalkway";
-import { AutoMovieArchetypeSaloonDoor as SaloonDoor } from "./AutoMovieArchetypeSaloonDoor";
-import { AutoMovieArchetypeSectionalDoor as SectionalDoor } from "./AutoMovieArchetypeSectionalDoor";
-import { AutoMovieArchetypeWall as Wall } from "./AutoMovieArchetypeWall";
-import { AutoMovieArchetypeWindow as Window } from "./AutoMovieArchetypeWindow";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCellFront } from "./AutoMovieArchetypeCellFront";
+import { AutoMovieArchetypeDoor } from "./AutoMovieArchetypeDoor";
+import { AutoMovieArchetypeElevator } from "./AutoMovieArchetypeElevator";
+import { AutoMovieArchetypeGate } from "./AutoMovieArchetypeGate";
+import { AutoMovieArchetypeHatch } from "./AutoMovieArchetypeHatch";
+import { AutoMovieArchetypeMovingWalkway } from "./AutoMovieArchetypeMovingWalkway";
+import { AutoMovieArchetypeSaloonDoor } from "./AutoMovieArchetypeSaloonDoor";
+import { AutoMovieArchetypeSectionalDoor } from "./AutoMovieArchetypeSectionalDoor";
+import { AutoMovieArchetypeWall } from "./AutoMovieArchetypeWall";
+import { AutoMovieArchetypeWindow } from "./AutoMovieArchetypeWindow";
 
 test("keeps each stated lane clear of its cabinet as the tripod turns", () => {
   for (const [lane, passage] of [["457", 0.457], ["508", 0.508], ["559", 0.559]] as const) {
     const params = { kind: "turnstile", lane, mass: 60 } as const;
-    const classic = prepareArchetype(Gate.create(params, 6));
+    const classic = prepareArchetype(AutoMovieArchetypeGate.create(params, 6));
     assertNear(classic.affordance("passage").width!, passage, "published lane width");
     assertNear(archetypeExtent(classic.reader, "x", ["cabinet-right"]).high, -passage / 2, "lane edge");
-    const gate = Gate.part({ ...params, passage });
+    const gate = AutoMovieArchetypeGate.part({ ...params, passage });
     const fixture = openPartFixture({ gate });
     try {
       const ref = { target: "part-model", id: "gate" } as const;
@@ -63,7 +63,7 @@ test("keeps each stated lane clear of its cabinet as the tripod turns", () => {
 
 test("preserves lever resistance and the separate latch and deadbolt strokes on both jambs", () => {
   for (const hinge of ["left", "right"] as const) {
-    const leaf = Door.part({
+    const leaf = AutoMovieArchetypeDoor.part({
       kind: "hinged", hinge, hardware: "lever", width: 1, height: 2.2, thickness: 0.05,
       backset: 0.08, force: 30, mass: 42,
       deadbolt: {
@@ -126,9 +126,9 @@ test("opens the hatch around the outside of the curb and leaves its mouth in pla
     mass: 45, color: "#407050",
     build: { width: 0.8, length: 1.2, curb: 0.25, wall: 0.03, cover: 0.05, swing: 97 },
   };
-  const hatch = Hatch.part(params);
+  const hatch = AutoMovieArchetypeHatch.part(params);
   for (const detail of ["low", "high"] as const) {
-    const classic = prepareArchetype(Hatch.create({ ...params, detail, id: "roof" }, 6));
+    const classic = prepareArchetype(AutoMovieArchetypeHatch.create({ ...params, detail, id: "roof" }, 6));
     assert.equal(classic.model.id, "roof");
     assert.equal(classic.affordance("hinge").travel, 97);
     assertNear(archetypeExtent(classic.reader, "x").size, 1.26, "outside length");
@@ -160,7 +160,7 @@ test("opens the hatch around the outside of the curb and leaves its mouth in pla
 
 test("locates the curb, mouth and opening arc on short and wide hatches", () => {
   for (const build of [
-    Hatch.BUILD,
+    AutoMovieArchetypeHatch.BUILD,
     { width: 0.55, length: 0.7, wall: 0.025, curb: 0.17, cover: 0.036, swing: 65 },
     { width: 1.35, length: 1.6, wall: 0.07, curb: 0.36, cover: 0.08, swing: 110 },
   ]) {
@@ -168,11 +168,11 @@ test("locates the curb, mouth and opening arc on short and wide hatches", () => 
     const params = { mass: 65, build };
     const half = length / 2 + wall;
     const radius = width / 2 + wall;
-    const model = prepareArchetype(Hatch.create(params, 8));
+    const model = prepareArchetype(AutoMovieArchetypeHatch.create(params, 8));
     assertNear(archetypeExtent(model.reader, "x").size, 2 * half, "outside length");
     assertNear(archetypeExtent(model.reader, "z").size, 2 * radius, "outside width");
     assertNear(archetypeExtent(model.reader, "y").high, curb + cover, "cover top");
-    readPart(Hatch.part(params), (hatch) => {
+    readPart(AutoMovieArchetypeHatch.part(params), (hatch) => {
       hatch.spans([-half, 0, -radius], [half, curb + cover, radius]);
       for (const hinge of [0, swing / 2, swing]) {
         const angle = hinge * Math.PI / 180;
@@ -196,11 +196,11 @@ test("keeps the grip, aperture and glass motion at both drawing details on all t
     };
     const stop = kind === "casement" ? 80 : 0.45;
     assertArchetypeDetail(
-      Window.create({ ...params, detail: "low" }, 7),
-      Window.create({ ...params, detail: "high" }, 7),
+      AutoMovieArchetypeWindow.create({ ...params, detail: "low" }, 7),
+      AutoMovieArchetypeWindow.create({ ...params, detail: "high" }, 7),
       [{ sash: [stop / 2] }, { sash: [stop] }],
     );
-    assertPartDetail(Window.part(params), {
+    assertPartDetail(AutoMovieArchetypeWindow.part(params), {
       label: kind, ports: ["grip", "aperture", "sillEdge"], state: { sash: stop },
     });
   }
@@ -208,10 +208,10 @@ test("keeps the grip, aperture and glass motion at both drawing details on all t
 
 test("puts a seat only on the stated wall form and carries the chosen finish", () => {
   const walls = openPartFixture({
-    parapet: Wall.part({
+    parapet: AutoMovieArchetypeWall.part({
       form: { name: "parapet", seat: true }, height: 0.55, thickness: 0.4, colors: { wall: "#785244" },
     }),
-    partition: Wall.part({ form: { name: "partition", seat: false }, height: 0.55 }),
+    partition: AutoMovieArchetypeWall.part({ form: { name: "partition", seat: false }, height: 0.55 }),
   });
   try {
     assertTriple(walls.port("parapet", "seat").at, [0, 0.55, 0.2], "seat");
@@ -225,8 +225,8 @@ test("puts a seat only on the stated wall form and carries the chosen finish", (
 test("raises only the wall top and the seat with the wall height", () => {
   for (const height of [0.45, 0.65, 0.9]) {
     const params = { form: { name: "parapet", seat: true }, length: 2.4, thickness: 0.4, mass: 520, height };
-    const wall = Wall.part(params);
-    const model = prepareArchetype(Wall.create(params, 4));
+    const wall = AutoMovieArchetypeWall.part(params);
+    const model = prepareArchetype(AutoMovieArchetypeWall.create(params, 4));
     const extent = archetypeExtent(model.reader, "y");
     assertNear(extent.low, 0, "model foot");
     assertNear(extent.high, height, "model coping");
@@ -259,8 +259,8 @@ test("places the frame, sash and grip of a casement in the measured opening", ()
     } },
     colors: { frame: "#583522", glass: "#759abc", handle: "#726245" },
   } as const;
-  const casement = Window.part(params);
-  const classic = prepareArchetype(Window.create({
+  const casement = AutoMovieArchetypeWindow.part(params);
+  const classic = prepareArchetype(AutoMovieArchetypeWindow.create({
     ...params, id: "study", mass: 40, swing: 90, fractureEnergy: 73,
   }, 6));
   assert.equal(classic.model.id, "study");
@@ -305,14 +305,14 @@ test("moves the grip and pane together on a hung or sliding sash without moving 
       kind, width: 1.2, height: 1.4, travel: 0.45, mass: 18,
       build: { rail: 0.06, pane: 0.005, depth: 0.04, frame: 0.08 },
     };
-    const original = prepareArchetype(Window.create(params, 7));
+    const original = prepareArchetype(AutoMovieArchetypeWindow.create(params, 7));
     const track = kind === "hung" ? "y" : "x";
     const direction = kind === "hung" ? 1 : -1;
     const fixed = archetypeExtent(original.reader, track, ["fixed-pane"]);
     const moving = archetypeExtent(original.reader, track, ["pane"]);
     assertNear(archetypeExtent(original.reader, "z", ["pane"]).size, 0.005, "glass thickness");
     assertNear(moving.size, (kind === "hung" ? 0.7 : 0.6) - 0.09, "clear glass");
-    readPart(Window.part(params), (window) => {
+    readPart(AutoMovieArchetypeWindow.part(params), (window) => {
       for (const sash of [0, 0.225, 0.45]) {
         const state = { sash: [sash] };
         const at = original.site("grip", state);
@@ -338,8 +338,8 @@ test("follows the same overhead bend as the finished sectional door through its 
       build: { panels, joint: 0.005, radius, track: 0.06, side: 0.02,
         handle: { above: 0.18, height: 0.04, width: 0.2, depth: 0.05 } },
     };
-    const original = prepareArchetype(SectionalDoor.create(params, 1));
-    readPart(SectionalDoor.part(params), (door) => {
+    const original = prepareArchetype(AutoMovieArchetypeSectionalDoor.create(params, 1));
+    readPart(AutoMovieArchetypeSectionalDoor.part(params), (door) => {
       for (const lift of [0, 0.3, 1.15, 1.8, 2.3]) {
         const state = { lift: [lift] };
         for (let i = 0; i < panels; ++i) {
@@ -366,10 +366,10 @@ for (const target of ["model", "part-model"] as const)
       build: { panels: 5, joint: 0.005, radius: 0.28, track: 0.06, side: 0.02,
         handle: { above: 0.18, height: 0.04, width: 0.2, depth: 0.05 } },
     };
-    const fixture = openPartFixture({ door: SectionalDoor.part(params) });
+    const fixture = openPartFixture({ door: AutoMovieArchetypeSectionalDoor.part(params) });
     try {
       const { compiler } = fixture;
-      const model = SectionalDoor.create(params, 6);
+      const model = AutoMovieArchetypeSectionalDoor.create(params, 6);
       if (target === "model") requireArchetypeFixture(compiler.add(model));
       const stop = params.height - params.build.handle.above - params.build.handle.height / 2;
       const rig = target === "model"
@@ -400,8 +400,8 @@ test("keeps adjacent sectional panels clear through the overhead turn", () => {
       width: 2.8, height: 2.5, thickness: 0.05, mass: 120,
       build: { panels: 5, joint: 0.005, radius, track: 0.06, side: 0.02 },
     };
-    const model = prepareArchetype(SectionalDoor.create(params, 6));
-    const fixture = openPartFixture({ door: SectionalDoor.part(params) });
+    const model = prepareArchetype(AutoMovieArchetypeSectionalDoor.create(params, 6));
+    const fixture = openPartFixture({ door: AutoMovieArchetypeSectionalDoor.part(params) });
     try {
       const ref = { target: "part-model", id: "door" } as const;
       const part = requireArchetypeFixture(fixture.compiler.model.prepare(ref, { tables: ["gap", "extent"], sites: [] }));
@@ -451,7 +451,7 @@ test("keeps adjacent sectional panels clear through the overhead turn", () => {
 
 test("folds five sectional panels under the ceiling and stops at the handle", () => {
   const colors = { handle: "#301966", track: "#eae2ef", panel: "#de3296" };
-  const part = SectionalDoor.part({
+  const part = AutoMovieArchetypeSectionalDoor.part({
     width: 2.8, height: 2.5, thickness: 0.05, mass: 120, colors,
     build: { panels: 5, joint: 0.005, radius: 0.28, track: 0.06, side: 0.02,
       handle: { above: 0.18, height: 0.04, width: 0.2, depth: 0.05 } },
@@ -488,7 +488,7 @@ test("folds five sectional panels under the ceiling and stops at the handle", ()
 });
 
 test("keeps the hatch push on the same arc at either drawing detail", () => {
-  const hatch = Hatch.part({
+  const hatch = AutoMovieArchetypeHatch.part({
     mass: 45, build: { width: 0.8, length: 1.2, curb: 0.25, wall: 0.03, cover: 0.05, swing: 97 },
   });
   for (const use of [hatch, { part: hatch, detail: "high" }] as const) {
@@ -511,8 +511,8 @@ test("carries the handle rigidly on the lowest sectional panel up to its travel 
       build: { panels: count, joint: 0.005, radius: 0.28, track: 0.06, side: 0.02,
         handle: { above: 0.18, height: 0.04, width: 0.2, depth: 0.05 } },
     };
-    const part = SectionalDoor.part(params);
-    const original = prepareArchetype(SectionalDoor.create(params, 1));
+    const part = AutoMovieArchetypeSectionalDoor.part(params);
+    const original = prepareArchetype(AutoMovieArchetypeSectionalDoor.create(params, 1));
     readPart(part, (door) => {
       assert.equal(door.sites().filter((name) => name.startsWith("panel")).length, count);
       const stop = 2.4 - (0.18 + 0.04 / 2);
@@ -545,7 +545,7 @@ test("carries the handle rigidly on the lowest sectional panel up to its travel 
 
 test("keeps the gaps and the return spring on each saloon leaf", () => {
   const spring = { stiffness: 9, damping: 1.2, friction: 0.25 };
-  const doors = SaloonDoor.part({
+  const doors = AutoMovieArchetypeSaloonDoor.part({
     opening: 1.5, gap: 0.3, mass: 14, color: "#ab8433",
     build: { swing: 70, jamb: 0.02, meeting: 0.06, spring },
   });
@@ -592,8 +592,8 @@ test("retains five independent finishes on a moving walkway", () => {
     plate: 0.05, mass: 7500, landing: 1, railDiameter: 0.08,
     pallets: { pitch, turn }, colors,
   };
-  const walkway = Walkway.part(params);
-  const model = prepareArchetype(Walkway.create(params, 6));
+  const walkway = AutoMovieArchetypeMovingWalkway.part(params);
+  const model = prepareArchetype(AutoMovieArchetypeMovingWalkway.create(params, 6));
   for (const color of Object.values(colors))
     assert.ok(model.model.materials.some(({ baseColor }) => baseColor.hex === color), color);
   const fixture = openPartFixture({ walkway });
@@ -631,19 +631,19 @@ test("retains five independent finishes on a moving walkway", () => {
 
 test("fits every brace below the ceiling and centres the listed and specimen bars", () => {
   for (const [params, height, bars, spacing, pitch, count, kg] of [
-    [CellFront.REFERENCE, 2.4384, 7, 0.1016, 0.3048, 7, 7.5],
+    [AutoMovieArchetypeCellFront.REFERENCE, 2.4384, 7, 0.1016, 0.3048, 7, 7.5],
     [{ source: "specimen", width: 0.9, height: 2, diameter: 0.04, spacing: 0.2,
       brace: 0.5, flat: 0.012, flatWidth: 0.08, mass: 10 }, 2, 5, 0.2, 0.5, 3, 10],
     [{ source: "specimen", width: 0.9, height: 2.015, diameter: 0.04, spacing: 0.2,
       brace: 0.5, flat: 0.012, flatWidth: 0.08, mass: 10 }, 2.015, 5, 0.2, 0.5, 3, 10],
   ] as const) {
-    const grille = CellFront.part(params);
+    const grille = AutoMovieArchetypeCellFront.part(params);
     const fixture = openPartFixture({ grille });
     try {
       const ref = { target: "part-model", id: "grille" } as const;
       const { parts } = requireArchetypeFixture(fixture.compiler.model.product(ref, { type: "scene" }));
       const reader = requireArchetypeFixture(fixture.compiler.model.prepare(ref, { tables: ["extent"], sites: [] }));
-      const original = prepareArchetype(CellFront.create({
+      const original = prepareArchetype(AutoMovieArchetypeCellFront.create({
         ...params, id: "cell", colors: { bars: "#554422" },
       }, 3));
       assert.equal(original.model.id, "cell");
@@ -679,7 +679,7 @@ test("fits every brace below the ceiling and centres the listed and specimen bar
 });
 
 test("spaces specimen flat braces behind the five bars of a cell front", () => {
-  const grille = CellFront.part({
+  const grille = AutoMovieArchetypeCellFront.part({
     source: "specimen", width: 0.9, height: 2.1, diameter: 0.04, spacing: 0.2,
     brace: 0.6, flat: 0.012, flatWidth: 0.08, mass: 10, colors: { bars: "#554422" },
   });
@@ -709,7 +709,7 @@ test("spaces specimen flat braces behind the five bars of a cell front", () => {
 });
 
 test("stacks unequal elevator leaves on separate tracks beside an offset doorway", () => {
-  const car = Elevator.part({
+  const car = AutoMovieArchetypeElevator.part({
     width: 2.6, depth: 1.8, door: 1.06, aside: 0.1, returnDepth: 1.65, leafGap: 0.02,
     leaves: [{ width: 0.4, to: "left" }, { width: 0.6, to: "left" }],
     colors: { walls: "#411122", doors: "#de1466", buttons: "#648096" },
@@ -740,17 +740,17 @@ test("stacks unequal elevator leaves on separate tracks beside an offset doorway
     part.shifts("entrance", { leftDoor: 0.636, leftDoor2: 1.06 }, [0, 0, 0]);
     part.refuses({ leftDoor: 0.637 }, { leftDoor2: 1.061 });
   });
-  const lift = A.assemble({
+  const lift = AutoMovieArchetypePart.assemble({
     base: "shaft",
     uses: {
-      shaft: A.use(A.frame({ guide: partPort([1.5, 0, -2], "support") })),
-      car: A.use(car),
+      shaft: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ guide: partPort([1.5, 0, -2], "support") })),
+      car: AutoMovieArchetypePart.use(car),
     },
-    joins: { rise: A.slide(A.ref("shaft", "guide"), A.ref("car", "mount"), [0, 4]) },
-    ports: { entrance: A.ref("car", "entrance") },
-    sites: { entrance: A.ref("car", "entrance") },
+    joins: { rise: AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("shaft", "guide"), AutoMovieArchetypePart.ref("car", "mount"), [0, 4]) },
+    ports: { entrance: AutoMovieArchetypePart.ref("car", "entrance") },
+    sites: { entrance: AutoMovieArchetypePart.ref("car", "entrance") },
     controls: {
-      rise: { joint: "rise" }, near: A.ref("car", "leftDoor"), far: A.ref("car", "leftDoor2"),
+      rise: { joint: "rise" }, near: AutoMovieArchetypePart.ref("car", "leftDoor"), far: AutoMovieArchetypePart.ref("car", "leftDoor2"),
     },
   });
   const placed = openPartFixture({ lift });
@@ -789,12 +789,12 @@ test("fits the hatch cover to the outside of the curb while its mouth stays in t
   const size = {
     mass: 45, build: { width: 0.9, length: 1.15, curb: 0.3, wall: 0.04, cover: 0.06, swing: 100 },
   };
-  const model = prepareArchetype(Hatch.create(size));
+  const model = prepareArchetype(AutoMovieArchetypeHatch.create(size));
   for (const name of ["curb-ladder", "curb-hinge", "cover"])
     assertNear(archetypeExtent(model.reader, "x", [name]).size, 1.23, name);
   for (const name of ["curb-left", "curb-right"])
     assertNear(archetypeExtent(model.reader, "z", [name]).size, 0.9, name);
-  readPart(Hatch.part(size), (door) => {
+  readPart(AutoMovieArchetypeHatch.part(size), (door) => {
     door.spans([-0.615, 0, -0.49], [0.615, 0.36, 0.49]);
     door.stands("mouth", [0, 0.3, 0.45], [0, 0, -1]);
     for (const hinge of [0, 50, 100]) {
@@ -809,7 +809,7 @@ test("fits the hatch cover to the outside of the curb while its mouth stays in t
 test("gives every floor its own button and rejects a fractional panel or a missing return", () => {
   const size = { width: 2.54, depth: 1.8, door: 1.06, returnDepth: 1.65, aside: 0.1 };
   const panel = { lowest: 0.82, pitch: 0.08, button: 0.04, travel: 0.003, floors: 4 };
-  readPart(Elevator.part({ ...size, rear: true, panel, panelPlate: 0.012 }), (car) => {
+  readPart(AutoMovieArchetypeElevator.part({ ...size, rear: true, panel, panelPlate: 0.012 }), (car) => {
     for (const [floor, y] of [0.82, 0.9, 0.98, 1.06].entries()) {
       const name = `floorButton${floor + 1}`;
       car.stands(name, [0.95, y, -0.165], [0, 0, -1]);
@@ -821,15 +821,15 @@ test("gives every floor its own button and rejects a fractional panel or a missi
     car.shifts("floorButton4", { floorButton1: 0.003 }, [0, 0, 0]);
     car.omits("floorButton0", "floorButton5");
   });
-  readPart(Elevator.part(size), (car) => car.omits("floorButton1", "rearLeftDoor"));
-  refusePart(Elevator.part({ ...size, panel: { ...panel, floors: 2.5 } }), /floors/);
-  for (const aside of [-0.81, 0.81]) refusePart(Elevator.part({ ...size, aside }), /return/);
+  readPart(AutoMovieArchetypeElevator.part(size), (car) => car.omits("floorButton1", "rearLeftDoor"));
+  refusePart(AutoMovieArchetypeElevator.part({ ...size, panel: { ...panel, floors: 2.5 } }), /floors/);
+  for (const aside of [-0.81, 0.81]) refusePart(AutoMovieArchetypeElevator.part({ ...size, aside }), /return/);
 });
 
 test("reports a handle taller than its sectional panel and refuses fractional panels", () => {
   const size = { width: 2.5, height: 2.4, thickness: 0.04, mass: 85 };
-  refusePart(SectionalDoor.part({ ...size, build: { panels: 4.5 } }), /panels/);
-  refusePart(SectionalDoor.part({ ...size, build: {
+  refusePart(AutoMovieArchetypeSectionalDoor.part({ ...size, build: { panels: 4.5 } }), /panels/);
+  refusePart(AutoMovieArchetypeSectionalDoor.part({ ...size, build: {
     panels: 6, handle: { width: 0.2, height: 0.08, depth: 0.05, above: 0.39 },
   } }), /handle/);
 });

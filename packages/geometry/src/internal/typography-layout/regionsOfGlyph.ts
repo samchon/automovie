@@ -149,7 +149,7 @@ export function regionsOfGlyph(
     let outside = 0;
     for (const at of neighbours[index]!) outside += signs[at]!;
     if (outside === 0) outers.set(index, { outer: ring, holes: [] });
-    else if (outside + signs[index]! === 0) holes.push(index);
+    else if (outside + (signs[index]!) === 0) holes.push(index);
   }
   // Disjoint boundaries make the containers a chain. The deepest outer
   // owns the hole, regardless of the declaration order or area scale.

@@ -66,6 +66,34 @@ test("a translating end keeps the rigid or articulated span taut throughout ever
       }
 });
 
+test("the hinge of a taut span follows its exact turn, out of a dead centre as from a bent rest", () => {
+  const L = offset + arm;
+  for (const sign of [1, -1])
+    for (const rise of [0, 0.12]) {
+      const { line, links, frames, couplings } = fixture(sign, rise, false, false);
+      const { rows } = tensionPartLine(line, "slide", "root", links, frames, couplings);
+      /** The law of cosines over the arm, the way to the slide and the line, whose rest is straight at no rise. */
+      const exact = (way: number): number => {
+        const [a, d] = [Math.hypot(arm, rise), Math.hypot(offset, rise + way)];
+        const between = Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - L * L) / (2 * a * d))));
+        return Math.atan2(rise + way, -offset) - Math.atan2(rise, arm) - between;
+      };
+      // Even places, and others that close in on the rest.
+      const ways = [
+        ...Array.from({ length: 2001 }, (_, i) => travel * i / 2000), ...Array.from({ length: 40 }, (_, i) => travel * 2 ** -i),
+      ];
+      let i = 0;
+      for (const way of ways.sort((a, b) => a - b)) {
+        while (i + 2 < rows.length && rows[i + 1]!.leader < way) ++i;
+        const [low, high] = [rows[i]!, rows[i + 1]!];
+        const told = low.follower + (high.follower - low.follower) * (way - low.leader) / (high.leader - low.leader);
+        assert.ok(Math.abs(told * Math.PI / 180 - exact(way)) <= 0.005, `${sign} ${rise} at ${way}: ${told}`);
+      }
+      // The whole turn is far wider than what a row may miss.
+      assert.ok(exact(travel) > 0.1);
+    }
+});
+
 test("a taut span refuses an unreachable end, an unbound pin and an incorrect resting length", () => {
   const { line, links, frames, couplings } = fixture(1, 0, true, false, 2);
   assert.throws(() => tensionPartLine(line, "slide", "root", links, frames, couplings), /cannot reach/);

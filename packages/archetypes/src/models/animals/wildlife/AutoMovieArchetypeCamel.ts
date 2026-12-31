@@ -12,7 +12,7 @@ import { CAMEL_HUMPS } from "../../../internal/quadruped-anatomy/CAMEL_HUMPS";
 import type { CamelCohortsName } from "../../../internal/quadruped-anatomy/CamelCohortsName";
 import { createCamel } from "../../../internal/quadruped-anatomy/createCamel";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
-import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../../../internal/quadruped-placement/ICreateCohortQuadrupedParams";
+import type { ICreateCohortQuadrupedParams } from "../../../internal/quadruped-placement/ICreateCohortQuadrupedParams";
 import { declareCamelPart } from "../../../internal/animal-parts/declareCamelPart";
 import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedEquipment } from "../domestic/AutoMovieArchetypeQuadrupedEquipment";
@@ -50,7 +50,7 @@ export namespace AutoMovieArchetypeCamel {
    * The source gives no body weight, so complete model kilograms remain
    * required.
    */
-  export interface IParams extends IcreateCohortQuadrupedParams {
+  export interface IParams extends ICreateCohortQuadrupedParams {
     readonly location?: IAutoMovieCompilerLocation;
     /** Required authored complete kilograms; no reference row supplies mass. */
     mass: number;

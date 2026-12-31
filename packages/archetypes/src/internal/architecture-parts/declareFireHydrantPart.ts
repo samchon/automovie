@@ -4,8 +4,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFireHydrant as FireHydrant } from "../../models/architecture/structure/AutoMovieArchetypeFireHydrant";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { AutoMovieArchetypeFireHydrant } from "../../models/architecture/structure/AutoMovieArchetypeFireHydrant";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { pickSizes } from "../authored-measures/pickSizes";
 import { quantity } from "../authored-measures/quantity";
@@ -23,10 +23,10 @@ import { STREET_FIXTURE_BANDS } from "../street-fixtures/STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_UNITS } from "../street-fixtures/STREET_FIXTURE_UNITS";
 import { roundSite } from "./roundSite";
 
-type Dimension = FireHydrant.Dimension;
+type Dimension = AutoMovieArchetypeFireHydrant.Dimension;
 type Measure = IStandingBodies.Measure;
 
-const DEFAULT_OUTLETS: readonly FireHydrant.Outlet[] = ["pumper", "hoseLeft", "hoseRight"];
+const DEFAULT_OUTLETS: readonly AutoMovieArchetypeFireHydrant.Outlet[] = ["pumper", "hoseLeft", "hoseRight"];
 
 const UNITS = {
   diameter: STREET_FIXTURE_UNITS.diameter,
@@ -44,7 +44,7 @@ const UNITS = {
 
 /** Declare a ground-standing fire hydrant with its turning operating nut and outlets as a reusable part. */
 export function declareFireHydrantPart(
-  params: FireHydrant.IPartParams = {},
+  params: AutoMovieArchetypeFireHydrant.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { outlets = DEFAULT_OUTLETS, colors: chosen, nutTurn, ...stated } = params;
   const colors = { ...STREET_COLORS.hydrant, ...chosen };
@@ -98,12 +98,12 @@ export function declareFireHydrantPart(
         },
       ],
     },
-    sized<Dimension>(FireHydrant.REFERENCE, { ...stated, ...(nutTurn === undefined ? {} : { nutTurn }) }),
+    sized<Dimension>(AutoMovieArchetypeFireHydrant.REFERENCE, { ...stated, ...(nutTurn === undefined ? {} : { nutTurn }) }),
     (size) => {
-      const barrelHeight: Measure = M.less(size.height, size.nutHeight);
+      const barrelHeight: Measure = MEASURE.less(size.height, size.nutHeight);
       const solids: Record<string, IStandingBodies.Solid> = {
         barrel: {
-          shape: roundRod(barrelHeight, M.times(0.5, size.diameter)),
+          shape: roundRod(barrelHeight, MEASURE.times(0.5, size.diameter)),
           material: "composite",
           color: colors.body,
           weight: { type: "allocated" },
@@ -124,10 +124,10 @@ export function declareFireHydrantPart(
         const along = info.axis === "x" ? "+z" : "+x";
         const tip: IStandingBodies.Point =
           info.axis === "z"
-            ? [0, size.nozzleHeight, M.times(info.sign, reach)]
-            : [M.times(info.sign, reach), size.nozzleHeight, 0];
+            ? [0, size.nozzleHeight, MEASURE.times(info.sign, reach)]
+            : [MEASURE.times(info.sign, reach), size.nozzleHeight, 0];
         solids[info.part] = {
-          shape: roundRod(reach, M.times(0.5, bore)),
+          shape: roundRod(reach, MEASURE.times(0.5, bore)),
           at: [0, size.nozzleHeight, 0],
           turn: facing(dir, along),
           material: "composite",
@@ -135,7 +135,7 @@ export function declareFireHydrantPart(
           weight: { type: "allocated" },
           drawing: dressOf(FIXTURE_DETAILS.fireHydrant, info.part),
         };
-        sites[info.site] = roundSite(M.times(0.5, bore), tip, facing(dir, along));
+        sites[info.site] = roundSite(MEASURE.times(0.5, bore), tip, facing(dir, along));
       }
       return declareStandingBodies({
         base: "body",
@@ -144,7 +144,7 @@ export function declareFireHydrantPart(
           nut: {
             solids: {
               nut: {
-                shape: roundRod(size.nutHeight, M.times(0.5, size.nut)),
+                shape: roundRod(size.nutHeight, MEASURE.times(0.5, size.nut)),
                 at: [0, barrelHeight, 0],
                 material: "composite",
                 color: colors.nut,
@@ -153,7 +153,7 @@ export function declareFireHydrantPart(
               },
             },
             sites: {
-              nut: roundSite(M.times(0.5, size.nut), [0, size.height, 0], facing("+y")),
+              nut: roundSite(MEASURE.times(0.5, size.nut), [0, size.height, 0], facing("+y")),
             },
           },
         },

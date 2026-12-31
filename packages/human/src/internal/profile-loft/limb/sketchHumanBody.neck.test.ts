@@ -1,4 +1,4 @@
-import { AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V, AutoMovieGeometryTolerance } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector, AutoMovieGeometryTolerance } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures, IAutoMovieHumanParameters, IAutoMovieVector3,
 } from "@automovie/interface";
@@ -104,10 +104,10 @@ function draw(params: IAutoMovieHumanParameters): INeck {
     const normals = (part: IHumanSkinSketch) => {
       const [a, b, c, d] = [low, high].flatMap((r) => columns.map((j) => part.rows[r]![j]!));
       return [[a!, b!, c!], [b!, d!, c!], [a!, b!, d!], [a!, d!, c!]].map(([p, q, r]) =>
-        V.cross(V.sub(q!, p!), V.sub(r!, p!)));
+        AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(q!, p!), AutoMovieGeometrySolidVector.sub(r!, p!)));
     };
     const before = normals(face.sketches.head!);
-    return ` seat normal dots (both diagonals, mm^4) ${normals(head).map((n, i) => V.dot(n, before[i]!)).join(",")}`;
+    return ` seat normal dots (both diagonals, mm^4) ${normals(head).map((n, i) => AutoMovieGeometrySolidVector.dot(n, before[i]!)).join(",")}`;
   };
   const describeFace = (index: number): string => {
     const { ids, points, sign } = skin.face(index);
@@ -243,9 +243,9 @@ function wayTo(point: AutoMovieVector3Tuple, rows: IHumanSkinSketch["rows"]): nu
     const next: number = (k + 1) % row.length;
     const [b, c, d]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [row[next]!, rows[i - 1]![k]!, rows[i - 1]![next]!];
     // No point of a face lies farther from its corner than both of its sides together.
-    if (V.norm(V.sub(a, point)) - 2 * Math.max(V.norm(V.sub(b, a)), V.norm(V.sub(c, a)), V.norm(V.sub(d, a))) > least) return;
+    if (AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(a, point)) - 2 * Math.max(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(b, a)), AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(c, a)), AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(d, a))) > least) return;
     for (let u: number = 0; u < 1; u += 0.25) for (let v: number = 0; v < 1; v += 0.25)
-      least = Math.min(least, V.norm(V.sub(V.combine([[(1 - u) * (1 - v), a], [u * (1 - v), b], [(1 - u) * v, c], [u * v, d]]), point)));
+      least = Math.min(least, AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(AutoMovieGeometrySolidVector.combine([[(1 - u) * (1 - v), a], [u * (1 - v), b], [(1 - u) * v, c], [u * v, d]]), point)));
   });
   return least;
 }

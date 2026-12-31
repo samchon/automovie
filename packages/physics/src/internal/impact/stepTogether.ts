@@ -44,10 +44,11 @@ export function stepTogether(
 ): Float64Array {
   const size: number = speeds.length;
   // A workspace belongs to one group with unchanged contact rows.
-  const rows: readonly number[] = work.rows ??= aims.flatMap((
+  work.rows ??= aims.flatMap((
     { contact: { row, wide, friction } },
   ) =>
     (wide && friction > 0 ? [row, row + 1, row + 2] : [row]));
+  const rows: readonly number[] = work.rows;
   const count: number = rows.length;
   const matrix = (work.matrix ??= new Float64Array(count * count)).fill(0);
   const right = (work.right ??= new Float64Array(count)).fill(0);

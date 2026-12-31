@@ -22,6 +22,7 @@ type Law = IAutoMovieGeometryPartCompiled.ILaw;
  *
  * @param couplings The couplings in the names of the whole model.
  * @param parentOf The link that carries the link or site of this id, or null for the root.
+ * @param balls The joints with three coordinates, whose id alone names none of them.
  * @returns The laws with every leader before its followers, the latches, and the couplings
  *   that the rig keeps.
  */
@@ -36,6 +37,7 @@ export function resolvePartCouplings(
   channels: ReadonlyMap<string, IAutoMovieGeometryPartCompiled.IChannel>,
   parentOf: (id: string) => string | null,
   issues: ModelIssues,
+  balls: ReadonlySet<string> = new Set(),
 ): {
   readonly laws: readonly Law[];
   readonly latches: readonly IAutoMovieGeometryPartCompiled.ILatch[];
@@ -51,12 +53,12 @@ export function resolvePartCouplings(
   const moved: Set<string> = new Set();
 
   const name = ({ of, axis }: IAutoMovieRigCoordinate): string | null =>
-    axis === undefined && (jointDrives.has(of) || channels.has(of)) ? of : null;
+    axis === undefined && !balls.has(of) && (jointDrives.has(of) || channels.has(of)) ? of : null;
 
   for (const { row, path } of couplings) {
     if (row.type === "latch") {
       const { least, most } = row.free;
-      if (!(least <= most)) {
+      if (least > most) {
         disordered(row.id, "free range", least, most, [...path, "free"]);
         continue;
       }
@@ -67,7 +69,7 @@ export function resolvePartCouplings(
       continue;
     }
     if (row.type === "sum") {
-      if (!(row.range.least <= row.range.most)) {
+      if (row.range.least > row.range.most) {
         const { least, most } = row.range;
         disordered(row.id, "range", least, most, [...path, "range"]);
         continue;
@@ -94,7 +96,7 @@ export function resolvePartCouplings(
           row.range.least === 0 && row.range.most === 0 && row.terms.length === 1 &&
           term && term.factor !== 0 && !term.table && !term.times) {
         const { least, most } = gate.range;
-        if (!(least <= most)) {
+        if (least > most) {
           disordered(row.id, "engagement range", least, most, [...path, "while", 0, "range"]);
           continue;
         }

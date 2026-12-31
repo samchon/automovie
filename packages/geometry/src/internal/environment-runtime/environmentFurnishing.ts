@@ -24,6 +24,7 @@ import { of } from "../rigid-transforms/transform/of";
 import { rotateVector } from "../rotation/quaternion";
 import type { ISeparationCore } from "../shape-separation/ISeparationCore";
 import { prepareSeparationCore } from "../shape-separation/prepareSeparationCore";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
@@ -256,7 +257,7 @@ export function environmentFurnishing(
     []) builder.attempt([...field, "keepClear", area.id], () => {
     if ("threshold" in area) {
       const target = [...field, "keepClear", area.id, "threshold"];
-      if (!(area.depth > 0) || !Number.isFinite(area.depth))
+      if (area.depth <= 0)
         throw new EnvironmentFault([...field, "keepClear", area.id, "depth"], "Reserve a positive depth.");
       const intoRoom = prepareCompose(inverse(frame));
       const left = intoRoom(builder.anchor([...area.threshold, "clear", "left"]));
@@ -264,7 +265,7 @@ export function environmentFurnishing(
       const dx = right.position.x - left.position.x;
       const dz = right.position.z - left.position.z;
       const width = hypotBinary64(dx, dz);
-      if (!(width > 0)) throw new EnvironmentFault(target, "The opening has no clear width.");
+      if (width === 0) throw new EnvironmentFault(target, "The opening has no clear width.");
       const normal = (area.side === "to" ? 1 : -1) * area.depth / width;
       const edge = [left.position, right.position];
       const ring = [...edge, ...edge.reverse().map((p) =>
@@ -436,7 +437,7 @@ export function environmentFurnishing(
           end: cursor + width,
         };
         const placedGroup = items.map((p) => transformItem(p, groupPose, row.wall!, wallRunSpan, footprint.min.z));
-        wallRowItems.push(...placedGroup);
+        for (const item of placedGroup) wallRowItems.push(item);
       }
       reportWallRunOverflows(wallRowItems);
       admit(wallRowItems);
@@ -729,7 +730,7 @@ export function environmentFurnishing(
     if (!a || !b || !interior)
       throw new RangeError("Unknown room wall " + wallId);
     return {
-      span: hypotBinary64(a.x - b.x, a.z - b.z),
+      span: horizontalDistance(a, b),
       base: environmentFrame(
         { x: (a.x + b.x) / 2, y: 0, z: (a.z + b.z) / 2 },
         atan2Binary64(b.z - a.z, a.x - b.x) * 180 / Math.PI,
@@ -765,9 +766,9 @@ export function environmentFurnishing(
         }
       }
       const requiredSpan: number = maxEnd - minStart;
-      if (!firstOverflow || !(members.length >= 2 || requiredSpan > first.span + eps)) continue;
+      if (!firstOverflow || (members.length < 2 && requiredSpan <= first.span + eps)) continue;
       const missing: number = Math.max(0, -minStart) + Math.max(0, maxEnd - first.span);
-      if (!(missing > eps)) continue;
+      if (missing <= eps) continue;
       for (const member of members) {
         const span = member.wallRun!;
         if (span.start < -eps || span.end > span.span + eps) {
@@ -894,7 +895,7 @@ export function environmentFurnishing(
     for (const { id } of list) {
       const group = expanded.get(id);
       if (group) {
-        items.push(...group);
+        for (const item of group) items.push(item);
         continue;
       }
       const item = resolved.get(id);
@@ -1173,10 +1174,10 @@ export function environmentFurnishing(
       const q = points[(i + 1) % points.length]!;
       return sum + (p.x - a.x) * (q.z - a.z) - (p.z - a.z) * (q.x - a.x);
     }, 0)) / 2;
-    const perimeter = ring.reduce((sum, p, i) => {
-      const q = ring[(i + 1) % ring.length]!;
-      return sum + hypotBinary64(p.x - q.x, p.z - q.z);
-    }, 0);
+    const perimeter = ring.reduce(
+      (sum, p, i) => sum + horizontalDistance(p, ring[(i + 1) % ring.length]!),
+      0,
+    );
     return area(ring) - pieces.reduce((sum, clip) => sum + area(clip(ring)), 0) <=
       tolerance * perimeter;
   }

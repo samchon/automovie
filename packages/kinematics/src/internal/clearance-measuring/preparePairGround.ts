@@ -317,7 +317,7 @@ function pickupTimes({ staging, schedule }: IMeasureContext) {
   for (const [index, body] of staging.bodies.entries()) {
     if (!("pickup" in body) || typeof body.pickup !== "number") continue;
     const second = schedule.seconds[body.pickup];
-    if (second === undefined || !Number.isFinite(second)) continue;
+    if (second === undefined || second === Infinity) continue;
     declarations ??= new Map(staging.staging.bodies.map((one) => [one.id, one]));
     const placement = declarations.get(body.id)?.replaces;
     if (!placement) continue;

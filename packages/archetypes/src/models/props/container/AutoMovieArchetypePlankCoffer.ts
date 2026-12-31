@@ -12,7 +12,7 @@ import { createPlankCofferArchetype } from "../../../internal/container-geometry
 import { declarePlankCofferPart } from "../../../internal/container-parts/declarePlankCofferPart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
-import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a hollow plank coffer with a hinged lid that things rest on. */
 export namespace AutoMovieArchetypePlankCoffer {
@@ -103,7 +103,7 @@ export namespace AutoMovieArchetypePlankCoffer {
   export const COLORS: Readonly<IColors> = PLANK_COFFER_COLORS;
 
   /** Outside sizes and mass, all of them needed, optional scene ID and build. */
-  export interface IParams extends IScenicContainerInputs, Detail.IOptions {
+  export interface IParams extends IScenicContainerInputs, AutoMovieArchetypeDetail.IOptions {
     /** What the coffer is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
 

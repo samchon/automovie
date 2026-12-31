@@ -1,8 +1,4 @@
-import {
-  prepareBoundaryLength as prepareBoundaryLengthPlanarHull,
-  preparePerimeter as preparePerimeterPlanarHull,
-  prepareVertices as prepareVerticesPlanarHull,
-} from "../../internal/convex-hull/planarHull";
+import * as planarHull from "../../internal/convex-hull/planarHull";
 
 /** Deterministic convex envelopes over two coordinate fields of point data. */
 export namespace AutoMovieGeometryPlanarHull {
@@ -28,7 +24,7 @@ export namespace AutoMovieGeometryPlanarHull {
   ): <Point extends Readonly<Record<X | Y, number>>>(
     points: readonly Point[],
   ) => Point[] {
-    return prepareVerticesPlanarHull<X, Y>(x, y);
+    return planarHull.prepareVertices<X, Y>(x, y);
   }
 
   /**
@@ -44,7 +40,7 @@ export namespace AutoMovieGeometryPlanarHull {
     X extends string | number,
     Y extends string | number,
   >(x: X, y: Y): (points: readonly Readonly<Record<X | Y, number>>[]) => number {
-    return preparePerimeterPlanarHull<X, Y>(x, y);
+    return planarHull.preparePerimeter<X, Y>(x, y);
   }
 
   /**
@@ -61,6 +57,6 @@ export namespace AutoMovieGeometryPlanarHull {
     X extends string | number,
     Y extends string | number,
   >(x: X, y: Y): (points: readonly Readonly<Record<X | Y, number>>[]) => number {
-    return prepareBoundaryLengthPlanarHull<X, Y>(x, y);
+    return planarHull.prepareBoundaryLength<X, Y>(x, y);
   }
 }

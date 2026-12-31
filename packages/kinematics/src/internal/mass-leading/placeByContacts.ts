@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedPieces,
@@ -42,7 +42,7 @@ export function placeByContacts(
     readonly massOf: ReturnType<typeof prepareMassReaders>;
   },
 ): IAutoMovieStagingResult<readonly IPlaced[]> {
-  const { staging, schedule } = timed;
+  const { passes, staging, schedule } = timed;
   const { start: begin } = phases[0]!.interval;
   const { end: last } = phases.at(-1)!.interval;
   const placed: IPlaced[] = [];
@@ -75,7 +75,10 @@ export function placeByContacts(
     );
     if (
       others.length === 0 ||
-      others.some((one) => !isWeighed(staging.bodies[one]!.rig))
+      others.some((one) => {
+        const { rig } = staging.bodies[one]!;
+        return !isWeighed(rig, passes.weighRig?.(rig).masses);
+      })
     )
       continue;
     massOf ??= prepareMassReaders(timed, pieces);
@@ -127,9 +130,9 @@ export function placeByContacts(
         second,
         relation,
         open,
-        centre: V.addScaled(
+        centre: AutoMovieGeometryVector3.addScaled(
           mass.value.centre,
-          V.subtract(position, site!.at.position),
+          AutoMovieGeometryVector3.subtract(position, site!.at.position),
           share,
         ),
       });

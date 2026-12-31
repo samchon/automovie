@@ -1,5 +1,5 @@
 import { nclose, ulps } from "@automovie/config";
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -79,7 +79,7 @@ test.each([8, 16])("%i independent corrections cancel without adding a moving se
     retained += restored.times.length - 2;
     const step = 1 + 2 * Number.EPSILON;
     const jumped = addCurves(base, excursion(step));
-    const expected = Cubic.cubicValue(base.coefficients, 0, 1) + step;
+    const expected = AutoMovieGeometryCubicPieceOperations.cubicValue(base.coefficients, 0, 1) + step;
     assert.equal(jumped.coefficients[4], expected);
     assert.notEqual(jumped.coefficients[4], added.coefficients[4]);
   }
@@ -102,12 +102,12 @@ test("a sum of two stopping cubics has their incoming rate even when one starts 
     const end = start + 1;
     const rate = (curve: IAutoMovieStagedCurve, side: "left" | "right"): number => {
       const velocity = new Float64Array(1);
-      Cubic.readStagedCurve(curve, end, side, new Float64Array(1), velocity);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, end, side, new Float64Array(1), velocity);
       return velocity[0]!;
     };
     const incoming = [rate(first, "left"), rate(second, "left")];
     const split = curveStretch(first, { start: start + 0.75, end })!;
-    const rebased = Cubic.cubicRate(split.coefficients, 0, split.seconds);
+    const rebased = AutoMovieGeometryCubicPieceOperations.cubicRate(split.coefficients, 0, split.seconds);
     const sum = addCurves(first, second);
     const reversed = addCurves(second, first);
     assert.deepEqual(sum, reversed);
@@ -135,19 +135,19 @@ test("a shared stop preserves the displacement and acceleration of the sum and l
     [0, 0, 0, 0], [1, 0, 0, 0]);
   const { coefficients } = addCurves(a, b);
   const start = 12;
-  assert.equal(Cubic.cubicRate(coefficients, start, 0), Cubic.cubicRate(a.coefficients, 0, 0.75) + b.coefficients[1]!);
-  assert.equal(Cubic.cubicRate(coefficients, start, 0.25), 0);
+  assert.equal(AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, start, 0), AutoMovieGeometryCubicPieceOperations.cubicRate(a.coefficients, 0, 0.75) + b.coefficients[1]!);
+  assert.equal(AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, start, 0.25), 0);
   // The other axes are a constant drift and t(1-t) translated by one.
   assert.deepEqual([...coefficients.slice(start + 4)], [0.75 * drift, drift, 0, 0, 1.1875, -0.5, -1, 0]);
   for (const t of [0, 0.0625, 0.125, 0.1875, 0.25]) {
     // Compare the two separate motions with the joined one. Each cubic evaluation
     // takes at most six roundings. The initial shift and addition round once more.
-    for (const read of [Cubic.cubicValue, Cubic.cubicRate, Cubic.cubicAcceleration]) {
+    for (const read of [AutoMovieGeometryCubicPieceOperations.cubicValue, AutoMovieGeometryCubicPieceOperations.cubicRate, AutoMovieGeometryCubicPieceOperations.cubicAcceleration]) {
       const left = read(a.coefficients, 0, 0.75 + t);
       const right = read(b.coefficients, 0, t);
       const expected = left + right;
       const actual = read(coefficients, start, t);
-      const magnitude = read === Cubic.cubicAcceleration ? 6 * 0.7 : read === Cubic.cubicRate ? 3 * 0.7 : 1.05;
+      const magnitude = read === AutoMovieGeometryCubicPieceOperations.cubicAcceleration ? 6 * 0.7 : read === AutoMovieGeometryCubicPieceOperations.cubicRate ? 3 * 0.7 : 1.05;
       assert.ok(nclose(actual, expected, ulps(magnitude, 3 * 6 + 2)), JSON.stringify({ t, actual, expected }));
     }
   }
@@ -166,12 +166,12 @@ test("the same two slides distinguish a real velocity jump from endpoint roundin
     const segment = (curve: IAutoMovieStagedCurve) => curveStretch(curve, { start: interval.start, end: 3 })!.coefficients;
     const raw = segment(a).map((value, i) => value + b.coefficients[i]!);
     const joined = segment(addCurves(a, b));
-    const separate = (read: typeof Cubic.cubicValue, t: number) =>
+    const separate = (read: typeof AutoMovieGeometryCubicPieceOperations.cubicValue, t: number) =>
       read(a.coefficients, 0, 0.75 + t) + read(b.coefficients, 0, t);
     const hermite = new Float64Array(4);
-    Cubic.writeCubicPiece(hermite, 0, duration,
-      separate(Cubic.cubicValue, 0), separate(Cubic.cubicRate, 0),
-      separate(Cubic.cubicValue, duration), separate(Cubic.cubicRate, duration));
+    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(hermite, 0, duration,
+      separate(AutoMovieGeometryCubicPieceOperations.cubicValue, 0), separate(AutoMovieGeometryCubicPieceOperations.cubicRate, 0),
+      separate(AutoMovieGeometryCubicPieceOperations.cubicValue, duration), separate(AutoMovieGeometryCubicPieceOperations.cubicRate, duration));
     for (const [method, piece] of Object.entries({ raw, joined, hermite })) {
       const jumps = (after: number) => jumpFaults([{
         body: 0, holder: -1, interval, place: null, attitude: null, still: new Float64Array(1),
@@ -185,7 +185,7 @@ test("the same two slides distinguish a real velocity jump from endpoint roundin
       }, interval, () => false).faults;
       const stopped = jumps(0);
       const moving = jumps(1.5 * scale);
-      const errors = [Cubic.cubicValue, Cubic.cubicRate, Cubic.cubicAcceleration].map((read) => {
+      const errors = [AutoMovieGeometryCubicPieceOperations.cubicValue, AutoMovieGeometryCubicPieceOperations.cubicRate, AutoMovieGeometryCubicPieceOperations.cubicAcceleration].map((read) => {
         let maximum = 0;
         let change = 0;
         for (let i = 0; i <= 100; ++i) {
@@ -199,9 +199,9 @@ test("the same two slides distinguish a real velocity jump from endpoint roundin
       const detail: string = JSON.stringify({
         scale,
         method,
-        rate: Cubic.cubicRate(piece, 0, duration),
-        end: Cubic.cubicValue(piece, 0, duration),
-        acceleration: Cubic.cubicAcceleration(piece, 0, duration),
+        rate: AutoMovieGeometryCubicPieceOperations.cubicRate(piece, 0, duration),
+        end: AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 0, duration),
+        acceleration: AutoMovieGeometryCubicPieceOperations.cubicAcceleration(piece, 0, duration),
         errors,
         jumps: [stopped.length, moving.length],
       });
@@ -230,7 +230,7 @@ test("same-instant knots differing by rounding merge without sliver pieces and i
   assert.equal(sum.times.length, 3, `expected 3 knots (no sliver), got ${[...sum.times]}`);
   assert.equal(sum.times[1], 1.3);
   // Piece 1 starts at 1.3 with sum of both outgoing rates (-1 + 0.5 = -0.5).
-  assert.ok(Math.abs(Cubic.cubicRate(sum.coefficients, 4, 0) - (-0.5)) < 1e-12);
+  assert.ok(Math.abs(AutoMovieGeometryCubicPieceOperations.cubicRate(sum.coefficients, 4, 0) - (-0.5)) < 1e-12);
 
   // Linear merge work-count guard on 32 aligned pieces.
   const pieces = 32;

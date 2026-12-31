@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieInstantReference,
   IAutoMovieResolvedStatement,
@@ -36,7 +36,7 @@ export function findMoment(
   reading: IReading,
   reader: IReadingEntry,
   stated: IAutoMovieInstantReference | IOwnEdge,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
 ): number {
   const reference: Parameters<typeof findResolved>[2] | null = "entry" in stated
     ? stated
@@ -50,7 +50,7 @@ export function findMoment(
 function openMoment(
   reading: IReading,
   { address }: IReadingEntry,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
 ): number {
   const key: string = ownMomentKey(address, `open ${segments.join(".")}`);
   const known: number | undefined = reading.derived.get(key);
@@ -65,7 +65,7 @@ function findResolved(
   reading: IReading,
   reader: IReadingEntry,
   reference: NonNullable<ReturnType<typeof readMoment>> | IOwnEdge,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
 ): number {
   const { report } = reading;
   if ("entry" in reference)
@@ -124,10 +124,10 @@ function findResolved(
     ]);
     if (
       reference.of !== undefined &&
-      !Reading.checkNumber(report, [...segments, "of"], reference.of, { above: 0 })
+      !AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "of"], reference.of, { above: 0 })
     )
       return -1;
-    const sound: boolean = Reading.checkNumber(
+    const sound: boolean = AutoMovieGeometryRigReadingOperations.checkNumber(
       report,
       [...segments, "share"],
       reference.share,
@@ -156,7 +156,7 @@ function findResolved(
     const alternate: number | undefined = reading.derived.get(`tie ${key}`);
     if (alternate !== undefined) {
       if (alternate < 0)
-        Reading.addFinding(report, {
+        AutoMovieGeometryRigReadingOperations.addFinding(report, {
           kind: "ambiguous", segments, value: offset,
           expected: "One moment at this offset",
           reason: "Two different interpolated moments are equally near this offset.",
@@ -426,7 +426,7 @@ function findResolved(
     to: number,
     share: number,
     owner: IAutoMovieStagingAddress,
-    place: Reading.ReadingPath,
+    place: AutoMovieGeometryRigReadingOperations.ReadingPath,
   ): number {
     if (share === 0 || from === to) return from;
     return share === 1
@@ -438,13 +438,13 @@ function findResolved(
 
   function derive(
     key: string,
-    place: Reading.ReadingPath,
+    place: AutoMovieGeometryRigReadingOperations.ReadingPath,
     make: () => number,
   ): number {
     const known: number | undefined = reading.derived.get(key);
     if (known !== undefined) return known;
     if (reading.closed) {
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "reference",
         segments: place,
         expected: "A moment that the staging has",
@@ -468,17 +468,19 @@ function findResolved(
     const cached: number | undefined = reading.resolvedEdges?.get(target)?.get(cacheSlot);
     if (cached !== undefined) return cached;
     const { open } = reading;
-    const openSet: Set<string> = (reading.openSet ??= new Set(open));
+    reading.openSet ??= new Set(open);
+    const openSet: Set<string> = reading.openSet;
     const key: string = ownMomentKey(target.address, slot);
     if (openSet.has(key)) {
       const at: number = open.indexOf(key);
       // A self-reference always closes at its own field. Longer cycles
       // have a different closing field for each entry into the ring.
       if (at + 1 < open.length) {
-        const members = (reading.cycleMembers ??= new Set());
+        reading.cycleMembers ??= new Set();
+        const members = reading.cycleMembers;
         for (let i: number = at; i < open.length; ++i) members.add(open[i]!);
       }
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "cycle",
         segments,
         value: name,
@@ -512,7 +514,8 @@ function findResolved(
     slot: string,
     moment: number,
   ): void {
-    const edges: Map<IReadingEntry, Map<string, number>> = (reading.resolvedEdges ??= new Map());
+    reading.resolvedEdges ??= new Map();
+    const edges: Map<IReadingEntry, Map<string, number>> = reading.resolvedEdges;
     let slots: Map<string, number> | undefined = edges.get(target);
     if (slots === undefined) {
       slots = new Map();
@@ -528,7 +531,7 @@ function findResolved(
     reason: string,
     fix: string,
   ): void {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "reference",
       segments: [...segments, field],
       value,

@@ -162,7 +162,13 @@ describe("What the end of a leg decides", (): void => {
   test("a choice takes the first met group unseeded and all met groups when seeded", (): void => {
     for (const [metres, seed, groups] of [[2, undefined, [0]], [3.95, undefined, [1]], [2, 1, [0, 1]], [3.95, 1, [1]]] as const) {
       const { staging, timed, motion } = ask([momentAt("late", 3), chooses("late", metres, seed)]);
-      const decided = decideAt({ staging, timed, motion, decision: { second: 3, moments: [{ type: "choice", moment: staging.choices[0]!.moment }], locks: [] } });
+      const charges: string[] = [];
+      const decided = decideAt({
+        staging, timed, motion,
+        debit: (resource) => { charges.push(resource); },
+        decision: { second: 3, moments: [{ type: "choice", moment: staging.choices[0]!.moment }], locks: [] },
+      });
+      assert.deepEqual(charges, ["operations"]);
       assert.ok(decided.success);
       assert.deepEqual(decided.value.map((one) => one.type === "taken" && [one.address.path, one.groups]), [[["chooses"], groups]]);
     }
@@ -253,6 +259,7 @@ test("a decision with no conditions never copies the clock or the statements", (
     const before = timed.schedule.seconds.slice();
     const result = decideAt({
       staging, motion,
+      debit: () => assert.fail("No choice is made by these events."),
       timed: {
         ...timed,
         schedule: { ...timed.schedule, get seconds() { ++reads; return timed.schedule.seconds; } },

@@ -12,7 +12,7 @@ import { split } from "./split";
  * Widths set fractions and need not sum to one; a nonpositive width is refused.
  */
 export function partition(
-  a: readonly AutoMovieVector3Tuple[],
+  a: readonly Readonly<AutoMovieVector3Tuple>[],
   widths: readonly number[],
   affine: boolean = false,
 ): IAutoMovieCurveMath64.Span[] {
@@ -48,7 +48,7 @@ export function partition(
     shares[i] = share;
   }
   function cut(
-    span: readonly AutoMovieVector3Tuple[],
+    span: readonly Readonly<AutoMovieVector3Tuple>[],
     share: number,
   ): [IAutoMovieCurveMath64.Span, IAutoMovieCurveMath64.Span] {
     if (share > 0) return split(span, share, affine);

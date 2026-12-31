@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import { separatePieces } from "./separatePieces";
 
@@ -46,7 +46,7 @@ export function meetPieces(
         after[ai + 1]! - before[ai + 1]! - (after[bj + 1]! - before[bj + 1]!);
       const dz: number =
         after[ai + 2]! - before[ai + 2]! - (after[bj + 2]! - before[bj + 2]!);
-      way = Math.max(way, Math3.hypot(dx, dy, dz));
+      way = Math.max(way, AutoMovieGeometryMath.hypot(dx, dy, dz));
     }
   }
   const pa: [number, number, number] = [0, 0, 0];

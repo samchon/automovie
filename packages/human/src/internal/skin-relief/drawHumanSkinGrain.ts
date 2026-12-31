@@ -1,12 +1,12 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 
 import { streamHumanPattern } from "../skin-appearance/streamHumanPattern";
 import { HUMAN_SKIN_GRAIN } from "./HUMAN_SKIN_GRAIN";
 import { fadeHumanRelief } from "./fadeHumanRelief";
-import { grainTexel as at } from "./grainTexel";
+import { grainTexel } from "./grainTexel";
 import { prepareGrainFurrows } from "./prepareGrainFurrows";
 import { scanGrainNoise } from "./scanGrainNoise";
 
@@ -80,11 +80,11 @@ function place({ points, cells }: INoise, x: number, y: number): number {
   const k: number = (i + 1) % cells;
   const low: number = cells * j;
   const high: number = cells * ((j + 1) % cells);
-  const a: number = U.smoothstep(u - i);
+  const a: number = AutoMovieGeometryUnitStepOperations.smoothstep(u - i);
   return mix(
     mix(points[i + low]!, points[k + low]!, a),
     mix(points[i + high]!, points[k + high]!, a),
-    U.smoothstep(v - j),
+    AutoMovieGeometryUnitStepOperations.smoothstep(v - j),
   );
 }
 
@@ -178,7 +178,7 @@ function pressPits(
         const v: number = ((across - dx * s) * stretch) / r;
         const d2: number = u * u + v * v;
         const lip: number = (Math.sqrt(d2) - 1.13) * 2.3;
-        const k: number = at(x, y);
+        const k: number = grainTexel(x, y);
         const rim: number = fadeHumanRelief(lip * lip);
         const pit: number = fadeHumanRelief(1.75 * d2);
         height[k] = height[k]! + depth *

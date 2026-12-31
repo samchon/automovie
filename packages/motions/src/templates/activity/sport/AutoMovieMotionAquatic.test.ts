@@ -7,6 +7,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { findStatement } from "../../../internal/test/staging/findStatement";
+import { numberOf } from "../../../internal/test/staging/numberOf";
 import { secondsOf } from "../../../internal/test/staging/secondsOf";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
@@ -128,7 +129,7 @@ describe("A body that swims", (): void => {
 });
 
 describe("A body that treads water", (): void => {
-  test.each([8, 16])("Eliminate empty aquatic clocks and defer unrequested closing sets, %i passes", (cycles) => {
+  test.each([8, 16])("a joint without sines has no wave and holds its mean through one pass over %i cycles", (cycles) => {
     for (const period of [0.5, 0.75, 0.5]) {
       const act = AutoMovieMotionAquatic.treadWater({
         id: "treads", from: STAGE_START, body: "swimmer", cycles, ramp: 0.3, period,
@@ -139,12 +140,44 @@ describe("A body that treads water", (): void => {
       for (const name of ["begin", "way/holds/begin"]) assert.equal(second(name), 0);
       for (const name of ["end", "way/holds/end"]) assert.equal(second(name), cycles * period);
       const holds = findStatement(act, "way/holds", "group");
-      const means = findStatement(act, "way/means", "base");
-      assert.deepEqual(holds.statements.map(({ id }) => id), ["begin", "end"]);
-      assert.equal(means.keys.length, 1);
-      assert.equal(means.keys[0]!.values.length, 1);
-      assert.equal(findStatement(act, "way", "group").statements.length, 3);
+      assert.deepEqual(holds.statements.map(({ id }) => id), ["begin", "end", "way"]);
+      const pass = findStatement(act, "way/holds/way/pass", "cycle");
+      assert.deepEqual(pass.until, { type: "passes", count: 1 });
+      assert.deepEqual([pass.period.least, pass.period.most].map(numberOf), [cycles * period, cycles * period]);
+      assert.equal(pass.members.length, 1);
+      const [means, ...others] = pass.members[0]!.statements;
+      assert.ok(means?.type === "base" && others.length === 0);
+      assert.equal(means.body, "swimmer");
+      assert.equal(means.ramp, 0.3);
+      assert.deepEqual(means.keys.map(({ at, values }) => {
+        assert.ok(at.type === "edge" && at.statement === "@Posture/pass");
+        return [at.side, values.map(({ of, value }) => [of, numberOf(value)])];
+      }), [["begin", [["left-kneeFlexion", -22]]], ["end", [["left-kneeFlexion", -22]]]]);
+      assert.deepEqual(findStatement(act, "way", "group").statements.map(({ id }) => id), ["holds", "stays"]);
     }
+  });
+
+  test("a drawn mean is one value at both edges of the pass that holds it", () => {
+    const mean = { type: "drawn", law: "even", per: "occurrence", mean: 22, deviation: 3 } as const;
+    const act = AutoMovieMotionAquatic.treadWater({
+      id: "treads", from: STAGE_START, body: "swimmer", cycles: 8, ramp: 0.3, period: 0.5,
+      stays: { frame: onPart("swimmer"), in: { type: "world" }, place: ORIGIN, spread: { distance: 0.01, angle: 5 } },
+      limbs: [{ id: "leg", phase: 0, joints: [
+        { of: "left-kneeFlexion", sign: 1, curve: { mean, sines: [] } }, { of: "right-kneeFlexion", sign: -1, curve: { mean, sines: [] } },
+      ] }],
+    });
+    const [means] = findStatement(act, "way/holds/way/pass", "cycle").members[0]!.statements;
+    assert.ok(means?.type === "base");
+    const [first, last] = means.keys.map(({ values }) => values);
+    assert.deepEqual(first, last);
+    // Each joint draws for itself, and its own name gives both keys the same draw.
+    const names = first!.map(({ value }) => {
+      const read = typeof value === "object" && value.type === "sum" ? value.terms[0]!.value : value;
+      assert.ok(typeof read === "object" && read.type === "shared");
+      assert.deepEqual(read.number, mean);
+      return read.id;
+    });
+    assert.equal(new Set(names).size, 2);
   });
 
   test("a drawn tread clock holds one mean between both named edges", () => {

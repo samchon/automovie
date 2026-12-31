@@ -122,25 +122,33 @@ describe("AutoMovieGeometryViewJointedPath", (): void => {
       assert.notEqual(partialJet, null);
       assert.deepEqual(partialJet!.value, firstPartial);
 
-      // Each search step halves the candidate range. Partial quadrature
-      // selects its panel count from the full turn angle exactly once.
+      // Each search step halves the candidate range. A place inside a turn is
+      // integrated once, which takes the size of the turn's angle to choose the
+      // end to read from and again to choose the panels. A straight run and the
+      // turns before the place are not integrated.
       const steps = vi.spyOn(Math, "floor");
       const angles = vi.spyOn(Math, "abs");
       try {
-        for (const [at, expected] of [
-          [partialStation, 0], [probeStation, 1], [probeStation, 0], [partialStation, 1],
-        ] as const) {
-          steps.mockClear();
-          angles.mockClear();
-          axis.at(at);
-          const integrations = angles.mock.calls.filter(([angle]) => angle === midTurn.angle).length;
-          const searches = steps.mock.calls.length;
-          assert.equal(integrations, expected);
-          assert.ok(searches > 0 && searches <= Math.ceil(Math.log2(turnsCount)) + 1);
-          angles.mockClear();
-          axis.jet!(at);
-          assert.equal(angles.mock.calls.filter(([angle]) => angle === midTurn.angle).length, 0);
-        }
+        for (const [at, turning] of [
+          [partialStation, true], [probeStation, true], [midTurn.start, false],
+          [midTurn.start + 2 * midTurn.half + 1, false], [partialStation, true],
+        ] as const)
+          for (const reader of ["at", "jet"] as const) {
+            steps.mockClear();
+            angles.mockClear();
+            if (reader === "at") axis.at(at);
+            else axis.jet!(at);
+            const integrations = angles.mock.calls.filter(([angle]) => angle === midTurn.angle).length;
+            const searches = steps.mock.calls.length;
+            assert.ok(turning ? integrations > 0 && integrations <= 2 : integrations === 0, `${integrations} at ${at}`);
+            // A frame takes the sine and cosine of at most twenty points, of the
+            // turn's middle and of its own rotation, two calls each, beside three
+            // for the choices. Thirty points from the start would exceed it. A
+            // jet also checks its derivatives for overflow.
+            if (reader === "at")
+              assert.ok(angles.mock.calls.length <= 2 * (20 + 1 + 1) + 3, `${angles.mock.calls.length} calls`);
+            assert.ok(searches > 0 && searches <= Math.ceil(Math.log2(turnsCount)) + 1);
+          }
       } finally {
         angles.mockRestore();
         steps.mockRestore();

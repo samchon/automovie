@@ -1,6 +1,6 @@
 import type {
   IAutoMovieMetaball,
-  AutoMovieVector3Tuple as Point,
+  AutoMovieVector3Tuple,
 } from "@automovie/interface";
 
 import { metaballSizeRatio } from "./metaballSizeRatio";
@@ -13,7 +13,7 @@ import { metaballSizeRatio } from "./metaballSizeRatio";
  */
 export function createMetaball(
   id: string,
-  center: Point,
+  center: AutoMovieVector3Tuple,
   size: number,
   hardness: number,
 ): IAutoMovieMetaball.IBall {

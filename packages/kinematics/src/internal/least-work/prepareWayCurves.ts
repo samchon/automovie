@@ -20,18 +20,22 @@ import { readsMass } from "./readsMass";
  * List the curves that move some frames over an interval, each once, or say why they cannot be told.
  *
  * The parts of one time ask one after another, so what does not change between them is worked out once.
+ *
+ * @param weigh Weighs the links of each rig for whoever asks beside these frames.
  */
 export function prepareWayCurves(
   staging: IAutoMovieResolvedStaging,
   pieces: readonly IAutoMovieResolvedPieces[],
   frames: readonly IAutoMovieResolvedFrame[],
   indexed?: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]>,
+  weigh?: Parameters<typeof prepareFrameLeaves>[1],
 ): (
   relations: readonly AutoMovieKinematicsFrameReading.IRelation[] | null,
   interval: IAutoMovieMotionInterval,
 ) => readonly (IAutoMovieStagedCurve | null)[] | string {
   const listLeaves: ReturnType<typeof prepareFrameLeaves> = prepareFrameLeaves(
     staging,
+    weigh,
   );
   const weighing: readonly boolean[] = frames.map(readsMass);
   const byBody: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]> =
@@ -66,9 +70,13 @@ export function prepareWayCurves(
         const off = own.parted?.length
           ? partedOver(own, interval).find((one) => one.link === link)
           : undefined;
-        if (link === 0 || off) {
-          const { place, attitude } = off ?? own;
-          curves.add(place).add(attitude);
+        if (off) {
+          curves.add(off.place).add(off.attitude);
+          // One that comes off inside of the interval follows its joint up to there.
+          if (off.place.times[0]! <= interval.start) continue;
+        }
+        if (link === 0) {
+          curves.add(own.place).add(own.attitude);
           continue;
         }
         const { first, count } = staging.bodies[body]!.rig.links[link]!;

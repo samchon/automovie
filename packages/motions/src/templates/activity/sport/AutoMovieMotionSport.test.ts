@@ -11,10 +11,13 @@ import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { deliveryStand } from "../../../internal/test/staging/deliveryStand";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { drawnAbout } from "../../../internal/test/staging/drawnAbout";
+import { findStatement } from "../../../internal/test/staging/findStatement";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { reacherTip } from "../../../internal/test/staging/reacherTip";
+import { sharedDraws } from "../../../internal/test/staging/sharedDraws";
 import { velocityAt } from "../../../internal/test/staging/velocityAt";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
@@ -153,5 +156,23 @@ describe("A thing that is hit", (): void => {
     assertNear(apart(1.15), 0.06, "the bat is held until the finish");
     if (holds === null) assertNear(apart(1.7), 0.06, "the bat stays held");
     else assert.ok(apart(1.7) > 0.3, `the bat is let go, ${apart(1.7)} m away`);
+  });
+
+  test("a drawn end calls off the swing and the flight at one moment, and the steps and the grip go on", (): void => {
+    const act = AutoMovieMotionSport.implementHit({
+      id: "hits", from: STAGE_START, until: { ...STAGE_START, offset: drawnAbout(0.7) },
+      end: onPart("bat", "middle"), target: onPart("ball", "middle"), speed: null, windup: { type: "place", turn: { x: 0, y: 0, z: -0.2 } },
+      between: { a: { bodies: ["bat"] }, b: { bodies: ["ball"] } }, law: { type: "solid", depth: 0 }, preparation: 0.5, delivery: 0.4, finish: 0.3,
+      grips: [{ a: onPart("arm", "tip"), b: onPart("bat", "middle") }], holds: null, struck: onPart("ball", "middle"),
+      leaves: { type: "place", target: worldAt({ x: 0, y: 0.3, z: 1.2 }), arrives: 0.3 },
+      goes: { beats: [{ name: "stride", arrives: 0.5, sets: null, turns: null, root: null, named: [], joints: [], free: [] }], contacts: [], balanced: [] },
+      raises: [], ...STANDS, returns: [],
+    });
+    assert.deepEqual(sharedDraws(act), new Map([[0.7, "@Sport/cut.offset"]]));
+    const end = findStatement(act, "way", "group").until;
+    assert.ok(end !== undefined);
+    for (const part of ["hits/way", "hits/hits/way"]) assert.deepEqual(findStatement(act, part, "group").until, end, part);
+    assert.equal(findStatement(act, "goes/way", "group").until, undefined);
+    assert.equal(findStatement(act, "hits/hits/grip0", "relation").during.to, null);
   });
 });

@@ -19,6 +19,7 @@ import { AutoMovieKinematicsStagingOpening } from "../../services/AutoMovieKinem
 import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
 import { AutoMovieKinematicsTimeSetting } from "../../services/AutoMovieKinematicsTimeSetting";
+import { bindWeights } from "../leg-solving/bindWeights";
 import { sameInput } from "../span-recalling/sameInput";
 import type { IPlayedStaging } from "./IPlayedStaging";
 import type { IStagingPlay } from "./IStagingPlay";
@@ -36,7 +37,15 @@ import { resolveDemand } from "./resolveDemand";
 export function compileStagingMotion(
   props: IStagingPlay,
 ): IAutoMovieStagingResult<IPlayedStaging, IPlayedStaging | null> {
-  const { passes, demand, inspect } = props;
+  const { demand, inspect, placementStarts } = props;
+  const passes: AutoMovieKinematicsStepPlaying.IPasses = {
+    ...props.passes,
+    ...bindWeights(props.passes),
+    // Both the opening and subsequent choices read the same placement defaults.
+    readStaging: placementStarts?.length
+      ? (unit, input) => props.passes.readStaging(unit, { ...input, placementStarts })
+      : props.passes.readStaging,
+  };
   const resolvedDemand = resolveDemand(demand);
   const stagingInput: IAutoMovieStaging = resolvedDemand.applyToStaging(
     props.staging,
@@ -68,6 +77,7 @@ export function compileStagingMotion(
   const declared: ReturnType<typeof AutoMovieKinematicsStagingOpening.read> =
     AutoMovieKinematicsStagingOpening.read({
       ...props,
+      passes,
       staging: stagingInput,
       rig: (reference) =>
         props.rig(reference, {
@@ -93,14 +103,17 @@ export function compileStagingMotion(
     continues: props.continues,
     demand: demand ?? null,
     ...(props.ridingSupports?.length && { ridingSupports: props.ridingSupports }),
+    ...(placementStarts?.length && { placementStarts }),
   };
+  const before: IPlayedStaging | null =
+    props.before?.asked && sameInput(props.before.asked, asked)
+      ? props.before
+      : null;
   const played: ReturnType<typeof playStagingMotion> = playStagingMotion(
     passes,
     readLeg,
     resolvedDemand,
-    props.before?.asked && sameInput(props.before.asked, asked)
-      ? props.before
-      : null,
+    before,
     props.ridingSupports,
   );
   if (played.success) {
@@ -154,6 +167,8 @@ export function compileStagingMotion(
     );
   }
   const last: IAutoMovieResolvedStaging = played.value.reading?.staging ?? whole;
+  passes.debit?.("attempts");
+  passes.onFallback?.();
   const standing = standMotion(passes, last);
   const extra: readonly AutoMovieKinematicsStepPlaying.IFinding[] =
     inspect === undefined || standing.played === null
@@ -175,7 +190,7 @@ export function compileStagingMotion(
       ...declare(standing.staging, standing.findings),
       ...extra,
     ],
-    standing.played === null ? null : withHandoff(standing.played),
+    standing.played === null ? null : withHandoff({ ...standing.played, ...lent(before) }),
     false,
   );
 
@@ -239,6 +254,16 @@ export function compileStagingMotion(
       ? { success: true, value }
       : { success: false, value, errors };
   }
+}
+
+/**
+ * What an edition of which nothing was played hands on: what it was lent itself. So a corrected declaration takes over
+ * what the edition before the fault had, and editions that fail in a row add nothing to it.
+ */
+function lent(before: IPlayedStaging | null): Pick<IPlayedStaging, "legs" | "flights" | "asked"> {
+  if (before === null) return {};
+  const { legs, flights, asked } = before;
+  return { ...(legs && { legs }), ...(flights && { flights }), ...(asked && { asked }) };
 }
 
 /** Fallback standing motion without eagerly building the staging report. */

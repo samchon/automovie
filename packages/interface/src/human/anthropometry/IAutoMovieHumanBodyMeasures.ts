@@ -2,6 +2,14 @@ import type { IAutoMovieHumanBodyAnatomy } from "../body/IAutoMovieHumanBodyAnat
 
 /** Sites without a prediction in the body survey. */
 type StatedMeasure =
+  | "breastBaseWidth"
+  | "breastFoldHeight"
+  | "breastProjection"
+  | "breastUpperFullness"
+  | "breastSag"
+  | "trapeziusSlope"
+  | "deltoidHeight"
+  | "glutealFoldLength"
   | "highHipCircumference"
   | "acrossBackShoulderWidth"
   | "forearmBreadth"
@@ -11,7 +19,7 @@ type StatedMeasure =
 
 /**
  * Body measures supplied or derived by `AutoMovieHumanBodyAnatomy.resolve`,
- * in world millimetres and percent. Sites outside the survey remain absent
+ * in world millimetres, degrees and percent. Sites outside the survey remain absent
  * unless observed, even where the drawing estimates their shape.
  *
  * A piece reads its measures here rather than from the public input, so the

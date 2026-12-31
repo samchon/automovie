@@ -1,7 +1,7 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { describe, expect, it } from "vitest";
 
-import { AutoMovieGeometryLoftAssembly as Assembly } from "../../geometry/solid/AutoMovieGeometryLoftAssembly";
+import { AutoMovieGeometryLoftAssembly } from "../../geometry/solid/AutoMovieGeometryLoftAssembly";
 import { listOppositeLoftPoints } from "./listOppositeLoftPoints";
 
 /** A regular polygon round the y axis. */
@@ -42,7 +42,7 @@ describe("closed ends of sketches with an odd number of points", () => {
   it("closes a ball that is drawn by seven points round every sketch", () => {
     const [radius, count, step] = [10, 7, Math.PI / 24];
     const detail: number = 0.5;
-    const mesh: Assembly.IMesh = Assembly.mesh({
+    const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh({
       type: "part", name: "ball",
       sketch: {
         detail, start: [0, -radius, 0], end: [0, radius, 0],

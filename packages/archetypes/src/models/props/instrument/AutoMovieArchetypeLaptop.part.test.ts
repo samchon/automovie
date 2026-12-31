@@ -4,26 +4,26 @@ import { test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeLaptop as Laptop } from "./AutoMovieArchetypeLaptop";
+import { AutoMovieArchetypeLaptop } from "./AutoMovieArchetypeLaptop";
 
 // Apple's specifications 122209 and 122210, metres and kilograms.
 test.each([
   ["air13", 0.3041, 0.215, 0.0113, 1.24],
   ["air15", 0.3404, 0.2376, 0.0115, 1.51],
 ] as const)("lays the shut laptop %s at its maker's size and mass", (model, width, depth, height, kg) =>
-  readObjects({ laptop: Laptop.part({ model }) }, ({ extent, weigh }) => {
+  readObjects({ laptop: AutoMovieArchetypeLaptop.part({ model }) }, ({ extent, weigh }) => {
     const { min, max } = extent("laptop");
     assertTriple([max.x - min.x, max.y - min.y, max.z - min.z], [width, height, depth], "size");
     assert.ok(Math.abs(min.y) <= 1e-9 && Math.abs(weigh("laptop").mass - kg) <= 1e-9);
   }));
 
 test("the margin sets the power key while the hinge stops at the stated opening", () => {
-  const laptop = Laptop.part({ margin: 0.01, opening: 90 });
+  const laptop = AutoMovieArchetypeLaptop.part({ margin: 0.01, opening: 90 });
   readObjects({ laptop }, ({ site }) => {
     const open = { hinge: 90 };
     assertTriple(site("laptop", "face", open).at, [0, 0.1128, -0.1075], "upright display");
-    assertTriple(site("laptop", "powerButton", open).at, [0.14705, 0.0053, -0.0975], "power key");
-    assertTriple(site("laptop", "powerButton", { ...open, powerButton: 0.001 }).at,
+    assertTriple(site("laptop", "powerButtonPush", open).at, [0.14705, 0.0053, -0.0975], "power key");
+    assertTriple(site("laptop", "powerButtonPush", { ...open, powerButton: 0.001 }).at,
       [0.14705, 0.0043, -0.0975], "independent key travel");
   });
   readPart(laptop, (part) => part.refuses({ hinge: 91 }));
@@ -31,7 +31,7 @@ test("the margin sets the power key while the hinge stops at the stated opening"
 
 test("lifts the display and its grips on the lid of a laptop and leaves the keys", () => {
   const palmRest = { depth: 0.1, trackpadWidth: 0.12, trackpadDepth: 0.08 };
-  readObjects({ laptop: Laptop.part({ palmRest }) }, ({ site }) => {
+  readObjects({ laptop: AutoMovieArchetypeLaptop.part({ palmRest }) }, ({ site }) => {
     // The deck is 5.3 mm high, and the lid of 6 mm turns about its rear top edge.
     const open = { hinge: 90 };
     for (const [name, shut, shutOut, at, out] of [
@@ -57,9 +57,9 @@ test("lifts the display and its grips on the lid of a laptop and leaves the keys
       "left palm",
     );
     const power = [0.14805, 0.0053, -0.0995] as const;
-    assertTriple(site("laptop", "powerButton").at, power, "power key flush");
+    assertTriple(site("laptop", "powerButtonPush").at, power, "power key flush");
     assertTriple(
-      site("laptop", "powerButton", { powerButton: 0.00106 }).at,
+      site("laptop", "powerButtonPush", { powerButton: 0.00106 }).at,
       [power[0], 0.00424, power[2]],
       "power key pressed",
     );

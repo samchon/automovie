@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
-import { toMotionKeyFraction as fraction } from "../exact-polynomials/motionKeyFraction";
+import { toMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
 import { integerSqrt } from "../exact-polynomials/motionKeyFraction/integerSqrt";
 import { normalize } from "../rotation/quaternion";
 import { arcError } from "./arcError";
@@ -12,7 +12,7 @@ import { rotateFractions } from "./rotateFractions";
 
 const BITS: bigint = 320n;
 const scaled = (value: number): bigint => {
-  const { numerator, denominator } = fraction(value);
+  const { numerator, denominator } = toMotionKeyFraction(value);
   return (numerator << BITS) / denominator;
 };
 const list = ({ x, y, z, w }: IAutoMovieQuaternion): number[] => [x, y, z, w];

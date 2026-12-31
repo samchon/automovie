@@ -35,9 +35,10 @@ export function fitReach(
   function isLed(end: ILooseEnd): boolean {
     return leavesOf(end).every(({ mover }) => mover >= 0);
   }
-  for (const second of seconds) {
+  for (const [index, second] of seconds.entries()) {
+    const side = index === 0 ? "right" : "left";
     const tied: Float64Array = places.slice();
-    readTies(one, second, "left", tied, null);
+    readTies(one, second, side, tied, null);
     const spots: Map<number, ISpot> = new Map();
     /** What holds each piece between its points, by its number. */
     const slides: Map<number, ISlide[]> = new Map();
@@ -48,14 +49,14 @@ export function fitReach(
       const [loose, firm] = isLed(a) ? [b, a] : [a, b];
       if (!isLed(firm)) continue;
       if (loose.along) {
-        const { reach: { piece }, share } = readAlong(loose.along, second);
+        const { reach: { piece }, share } = readAlong(loose.along, second, side);
         const own: ISlide[] = slides.get(piece) ?? [];
         slides.set(piece, own);
         own.push({
           share,
           name: `${loose.along.reaches[0].piece}+${hold}`,
           spot: {
-            place: readEnd(one, firm, tied, states, second).place,
+            place: readEnd(one, firm, tied, states, second, side).place,
             statement,
           },
         });
@@ -64,7 +65,7 @@ export function fitReach(
       }
       if (loose.points.length !== 1 || loose.site?.offset) continue;
       spots.set(loose.points[0], {
-        place: readEnd(one, firm, tied, states, second).place,
+        place: readEnd(one, firm, tied, states, second, side).place,
         statement,
       });
     }

@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsBallSweep } from "../../services/AutoMoviePhysicsBallSweep";
+import { boundConvexTravel } from "./boundConvexTravel";
 import { lowerSum } from "./lowerSum";
 import { prepareLooseSweepObstacles } from "./prepareLooseSweepObstacles";
 import { upperHypot3 } from "./upperHypot3";
@@ -13,7 +14,9 @@ import { upperSum } from "./upperSum";
  *
  * Use an upper bound on line length as the parameter. The true path
  * travels at most one metre per unit. Discount the interpolation error
- * before using a sampled gap to skip further queries.
+ * before using a sampled gap to skip further queries. Two samples of a convex
+ * solid also bound its gap over the rest of the line, so grazing one does not
+ * shorten every step to the slack.
  */
 export function prepareBallSweep(
   props: AutoMoviePhysicsBallSweep.IProps,
@@ -26,8 +29,17 @@ export function prepareBallSweep(
   // Reusable request-local scratch buffers so sweeps allocate zero per-step arrays/vectors.
   const activeSolids = solids.length > 0 ? new Uint32Array(solids.length) : null;
   const activeSolidUntil = solids.length > 0 ? new Float64Array(solids.length) : null;
+  // The latest sample of each active convex solid that has an upper bound.
+  const sampledAt = solids.length > 0 ? new Float64Array(solids.length) : null;
+  const sampledFar = solids.length > 0 ? new Float64Array(solids.length) : null;
+  // Travel before which an active solid is not read past the slack again.
+  const widerFrom = solids.length > 0 ? new Float64Array(solids.length) : null;
   const dueSolids: number[] = [];
   const dueSolidSlots: number[] = [];
+  const dueNear: number[] = [];
+  const dueFar: number[] = [];
+  const widerSolids: number[] = [];
+  const widerRows: number[] = [];
   const activeLoose: Int32Array | null =
     loose.length > 0 ? new Int32Array(loose.length) : null;
   const activeLooseUntil: Float64Array | null =
@@ -65,6 +77,8 @@ export function prepareBallSweep(
           continue;
       }
       activeSolids![activeSolidCount] = pairOffset + solidIndex;
+      sampledFar![activeSolidCount] = Infinity;
+      widerFrom![activeSolidCount] = 0;
       activeSolidUntil![activeSolidCount++] = 0;
     }
 
@@ -130,14 +144,11 @@ export function prepareBallSweep(
           const readings = distances(places, slack, dueSolids).value;
           let hitDistance: number = Infinity;
           let hitObstacle: string = "";
-          let clearedAny: boolean = false;
+          widerSolids.length = 0;
+          widerRows.length = 0;
           for (let k: number = 0; k < dueSolids.length; ++k) {
-            const reading = readings[k];
-            const slot: number = dueSolidSlots[k]!;
-            const index = activeSolids![slot]! - pairOffset;
-            if (!reading)
-              throw new RangeError(`Missing clearance for sweep obstacle ${solids[index]!.id}.`);
-            const { near, far, distance, projection } = reading;
+            const { id } = solids[dueSolids[k]! - pairOffset]!;
+            const { near, far, distance, projection } = supplied(readings[k], id);
             // A nonrepresentable projection lies strictly between its two
             // directed endpoints. A wider enclosure alone cannot prove that.
             if (atEnd && (near > endTouchLimit ||
@@ -146,7 +157,7 @@ export function prepareBallSweep(
               ? far <= endTouchLimit
               : far < -error || (near < -error && far === -error && projection !== undefined);
             if (near < 0 && !negative) {
-              unresolved ??= solids[index]!.id;
+              unresolved ??= id;
               continue;
             }
             const one: number = negative
@@ -154,18 +165,15 @@ export function prepareBallSweep(
               : Math.max(0, near);
             if (one < hitDistance) {
               hitDistance = one;
-              hitObstacle = solids[index]!.id;
+              hitObstacle = id;
             }
-            if (one >= 0) {
-              const margin: number = lowerSum(one, -error);
-              const until: number = lowerSum(metres, margin);
-              if (until > length) {
-                activeSolidUntil![slot] = Infinity;
-                clearedAny = true;
-              } else {
-                activeSolidUntil![slot] = until;
-                if (margin < stepBound) stepBound = margin;
-              }
+            dueNear[k] = one;
+            dueFar[k] = far;
+            // A rejected mesh can already prove a longer step from its
+            // unopened boxes. Revisit only a row with the cutoff alone.
+            if (near === slack && far === Infinity && metres >= widerFrom![dueSolidSlots[k]!]!) {
+              widerSolids.push(dueSolids[k]!);
+              widerRows.push(k);
             }
           }
           if (hitDistance < 0)
@@ -177,18 +185,66 @@ export function prepareBallSweep(
                   safeFraction: safeShare(free, length),
                   unsafeFraction: fraction,
                 };
-          if (clearedAny) {
-            let write: number = 0;
-            for (let i: number = 0; i < activeSolidCount; ++i) {
-              const until: number = activeSolidUntil![i]!;
-              if (until === Infinity) continue;
-              if (write !== i) {
-                activeSolids![write] = activeSolids![i]!;
-                activeSolidUntil![write] = until;
+          // The last pose needs no further travel, and an unresolved one ends the sweep.
+          if (!last && unresolved === undefined) {
+            // Some rows reported only the cutoff, however far away the solid
+            // is. They are clear here, so a reading over the rest of the line
+            // can only lengthen the step. Over the last two slacks it could
+            // save no more than the one reading that it costs.
+            if (widerSolids.length > 0 && upperSum(metres, 2 * slack) < length) {
+              const rest: number = upperSum(upperSum(length, -metres), slack);
+              const wider = distances(places, rest, widerSolids).value;
+              for (let k: number = 0; k < widerSolids.length; ++k) {
+                const row: number = widerRows[k]!;
+                const { near, far } = supplied(wider[k], solids[widerSolids[k]! - pairOffset]!.id);
+                dueNear[row] = Math.max(slack, near);
+                dueFar[row] = far;
+                // A solid within three slacks is due again after one more
+                // step. Wait until the travel has doubled before asking
+                // again, so a line beside it repeats few such readings.
+                if (lowerSum(near, -error) < 3 * slack)
+                  widerFrom![dueSolidSlots[row]!] = 2 * metres;
               }
-              ++write;
             }
-            activeSolidCount = write;
+            let clearedAny: boolean = false;
+            for (let k: number = 0; k < dueSolids.length; ++k) {
+              const slot: number = dueSolidSlots[k]!;
+              let margin: number = lowerSum(dueNear[k]!, -error);
+              if (solids[dueSolids[k]! - pairOffset]!.convex === true) {
+                const before: number = sampledFar![slot]!;
+                if (margin >= 0 && before < Infinity)
+                  margin = Math.max(margin,
+                    boundConvexTravel(before, margin, lowerSum(metres, -sampledAt![slot]!)));
+                if (dueFar[k]! < Infinity) {
+                  sampledAt![slot] = metres;
+                  sampledFar![slot] = upperSum(dueFar[k]!, error);
+                }
+              }
+              const until: number = lowerSum(metres, margin);
+              if (until > length) {
+                activeSolidUntil![slot] = Infinity;
+                clearedAny = true;
+              } else {
+                activeSolidUntil![slot] = until;
+                if (margin < stepBound) stepBound = margin;
+              }
+            }
+            if (clearedAny) {
+              let write: number = 0;
+              for (let i: number = 0; i < activeSolidCount; ++i) {
+                const until: number = activeSolidUntil![i]!;
+                if (until === Infinity) continue;
+                if (write !== i) {
+                  activeSolids![write] = activeSolids![i]!;
+                  activeSolidUntil![write] = until;
+                  sampledAt![write] = sampledAt![i]!;
+                  sampledFar![write] = sampledFar![i]!;
+                  widerFrom![write] = widerFrom![i]!;
+                }
+                ++write;
+              }
+              activeSolidCount = write;
+            }
           }
         }
       }
@@ -286,8 +342,29 @@ export function prepareBallSweep(
       const step: number = stepBound < 0 ? reach : Math.max(stepBound, slack);
       const next: number = ignoreEndTouch && stepBound < slack && reach >= upperSum(length, -metres)
         ? length : Math.min(length, lowerSum(metres, step));
-      if (next <= metres)
-        throw new RangeError("The sweep cannot advance at this distance with the stated slack.");
+      if (next <= metres) {
+        // The slack is finer than the spacing of the travel here. Name the
+        // obstacle that ends the certified prefix and leave the rest open.
+        let least: number = Infinity;
+        let obstacle: string = "";
+        for (let i: number = 0; i < activeSolidCount; ++i)
+          if (activeSolidUntil![i]! < least) {
+            least = activeSolidUntil![i]!;
+            obstacle = solids[activeSolids![i]! - pairOffset]!.id;
+          }
+        for (let i: number = 0; i < activeLooseCount; ++i)
+          if (activeLooseUntil![i]! < least) {
+            least = activeLooseUntil![i]!;
+            obstacle = soft[activeLoose![i]!]!.id;
+          }
+        return {
+          type: "hit",
+          obstacle,
+          undecided: true,
+          safeFraction: safeShare(free, length),
+          unsafeFraction: 1,
+        };
+      }
       // Keep the last `slack` free of the certified prefix claim in case endpoint
       // rounding moves the step end into an obstacle.
       free = Math.max(metres, lowerSum(next, -slack));
@@ -297,6 +374,12 @@ export function prepareBallSweep(
 }
 
 const EMPTY_LOOSE: ReturnType<typeof prepareLooseSweepObstacles> = [];
+
+/** A row without a reading means that the reader was not prepared for this obstacle. */
+function supplied<T>(reading: T | null | undefined, id: string): T {
+  if (!reading) throw new RangeError(`Missing clearance for sweep obstacle ${id}.`);
+  return reading;
+}
 
 /** Exact addition error for the one moving coordinate of an axial line. */
 function sumError(a: number, b: number, sum: number): number {

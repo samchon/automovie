@@ -7,21 +7,18 @@ import {
   sinBinary64,
 } from "../../binary64/binary64Operations";
 import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
-import { repeats } from "../../numeric-search/repeats";
 
 /**
  * Prepare the fit of a proper rotation and translation from the vertices of a
  * reference mesh to the corresponding ones of a target, which the reader
  * takes.
- * The facial basis builder uses this to perform a shape-edited rigid
- * component without allowing expression targets to scale, shear or reflect
- * its geometry. Inputs are flat XYZ buffers in the same units, and a
- * nonempty, unique selection indexes both. Selected coordinates must exist
- * and be finite. The inputs are read without modification. Unrepresentable
- * centring throws. Apply the returned rotation to a point minus
- * referenceCenter, then add targetCenter. Centered application avoids
- * cancellation between a large translation and a rotated absolute
- * coordinate.
+ * The fit never scales, shears or reflects the vertices. Inputs are flat XYZ
+ * buffers in the same units, and a nonempty, unique selection indexes both.
+ * Selected coordinates must exist and be finite. The inputs are read without
+ * modification. Unrepresentable centring throws. Apply the returned rotation
+ * to a point minus referenceCenter, then add targetCenter. Centered
+ * application avoids cancellation between a large translation and a rotated
+ * absolute coordinate.
  *
  * Horn's absolute-orientation method (JOSA A 4, 1987, pp. 629-642, section 4)
  * maximizes q^T N q for a unit quaternion. N is symmetric 4 by 4; its largest
@@ -42,10 +39,7 @@ export function prepareFitRigidMeshTransform(
   if (
     reference.length % 3 !== 0 ||
     vertices.length === 0 ||
-    vertices.some(
-      (vertex: number, at: number): boolean =>
-        repeats(vertices, vertex, at),
-    ) ||
+    new Set(vertices).size !== vertices.length ||
     vertices.some((v: number): boolean => v < 0 || v * 3 >= reference.length)
   )
     throw new Error(

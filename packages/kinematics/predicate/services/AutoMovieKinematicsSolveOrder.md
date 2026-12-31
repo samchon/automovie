@@ -13,7 +13,7 @@ Decomposes active statements at a moment into ordered coupled strongly-connected
 - Solving: reviewed and not applicable. Zero numerical solves or simulations run inside `order`.
 - Decomposition: reviewed and applied. Splits independent statement/unknown subgraphs into separate `parts` ordered deterministically by smallest statement index and couples only statements that share unknowns or form dependency cycles.
 - Bounds: reviewed and not applicable. Exact graph partitioning.
-- Simplification: reviewed and applied. `src/internal/solve-order/prepareOrder.ts` and `src/services/AutoMovieKinematicsSolveOrder.ts` route one-shot public `order` through `orderOnce` (`createPlanner(..., false)`) to bypass discarded cache `Map`s and `active.join()`/`rows.join()` key formatting (`joinCalls === 0` in `AutoMovieKinematicsSolveOrder.test.ts`, previously passed), uses a plain still loop, and builds `holderByBody` lazily as an `Int32Array` in `isBorne`.
+- Simplification: reviewed and applied. `src/internal/solve-order/prepareOrder.ts` and `src/services/AutoMovieKinematicsSolveOrder.ts` route one-shot public `order` through `prepareOrder(props.staging, props.reads, false)(props)` to bypass discarded cache `Map`s and `active.join()`/`rows.join()` key formatting (`joinCalls === 0` in `AutoMovieKinematicsSolveOrder.test.ts`, previously passed), uses a plain still loop, and builds `holderByBody` lazily as an `Int32Array` in `isBorne`.
 - Approximation: reviewed and not applicable. Exact deterministic graph decomposition.
 
 - satisfied: true

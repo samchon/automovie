@@ -12,27 +12,36 @@ import { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinemati
 import { AutoMovieKinematicsTimeSetting } from "../../services/AutoMovieKinematicsTimeSetting";
 import { AutoMovieKinematicsTouchFinding } from "../../services/AutoMovieKinematicsTouchFinding";
 import { AutoMovieKinematicsWayLaying } from "../../services/AutoMovieKinematicsWayLaying";
-import { solidGroups } from "../movement-plan/solidGroups";
+import { solidLifetimes } from "../movement-plan/solidLifetimes";
 import { silenceStatements } from "../staging-opening/silenceStatements";
 import type { ILegPlayed } from "./ILegPlayed";
 import type { IPlayedStaging } from "./IPlayedStaging";
+import { canOmitWays } from "./canOmitWays";
 import { finishedSeconds } from "./finishedSeconds";
 import { keepDemandedBase } from "./keepDemandedBase";
+import type { planLegOperations } from "./planLegOperations";
+import { readsOmitted } from "./readsOmitted";
 import type { resolveDemand } from "./resolveDemand";
-import { canOmitWays, unreadWays } from "./unreadWays";
+import { selfMoving } from "./selfMoving";
+import { unreadWays } from "./unreadWays";
 
 /**
  * Play a staging from the begin of a leg to its end, as if nothing undecided came.
  *
  * Each body that begins in the leg goes on from the place and the speed to which the finished movement
- * has led it. The movement is worked out again only where a distance or a limit of a rig asks for
- * other times, a counted number of times. What a round that was done again has told is gone with it. A
- * path of which no way could be laid is told and left out, and everything else is played.
+ * has led it. The movement is worked out again where a distance or a limit of a rig asks for
+ * other times, a counted number of times. It is worked out again too where it has led a body to a loose thing
+ * that ran without it. Such a round only joins more bodies to a run, so these rounds end. What a round that was
+ * done again has told is gone with it. A path of which no way could be laid is told and left out, and everything
+ * else is played.
  *
  * Bodies can meet in it without a statement of when. That is known only from the finished movement. Where
  * they meet on the way, the leg ends there, and the next one goes on with the touch. Otherwise the leg
  * is played again with the touches that it has shown, one round for each. A touch that its round has
  * moved is told and not chased.
+ *
+ * All rounds share the flights in `asked.passes.flights`, which holds those of every leg and lends those of the other
+ * edition. So a flight whose inputs a round, another play or an edit leaves equal is not flown again.
  *
  * @param seen The looks of each play of the leg in another edition. What both see alike at one place is not tested
  *   again.
@@ -43,6 +52,7 @@ export function playLeg(
   previous: IPlayedStaging | null = null,
   trace?: resolveDemand.IResolved["trace"],
   selectWays: boolean = true,
+  plan?: ReturnType<typeof planLegOperations>,
 ): IAutoMovieStagingResult<ILegPlayed> {
   const { leg } = asked;
   let told: ILegPlayed.IRemark[] = [];
@@ -55,9 +65,11 @@ export function playLeg(
   const passes: AutoMovieKinematicsStepPlaying.IPasses = {
     ...asked.passes,
     cutPhases: AutoMovieKinematicsPhaseCut.bind(asked.passes.cutPhases),
+    flights: asked.passes.flights ?? { timed: [], departures: [] },
     tell,
   };
-  const omitted = selectWays && asked.demand ? unreadWays(asked) : undefined;
+  const omitted = selectWays && plan?.firstCoupled === undefined && asked.demand
+    ? unreadWays(asked) : undefined;
   const found: ReturnType<typeof AutoMovieKinematicsWayLaying.lay> = AutoMovieKinematicsWayLaying.lay(
     {
       passes,
@@ -75,9 +87,13 @@ export function playLeg(
   // and subsequent editions still see each path at its original address.
   if (omitted) for (const index of omitted) statedWays.add(index);
   const silent = new Set<number>();
-  for (const [index, { statement }] of asked.staging.statements.entries())
-    if (statement.type === "path" && statement.course.type !== "rate" && !statedWays.has(index))
-      silent.add(index);
+  if (plan) {
+    for (const index of plan.paths) if (!statedWays.has(index)) silent.add(index);
+  } else {
+    for (const [index, { statement }] of asked.staging.statements.entries())
+      if (statement.type === "path" && statement.course.type !== "rate" && !statedWays.has(index))
+        silent.add(index);
+  }
   const reading: AutoMovieKinematicsStepPlaying.ILegRead = AutoMovieKinematicsStagingOpening.silence(
     passes,
     asked,
@@ -86,10 +102,15 @@ export function playLeg(
   const { staging } = reading;
   const laid: readonly ILegPlayed.IRemark[] = told;
 
+  let initialClock = true;
   /** Set the times. What the steps tell afterwards is kept with its second, beside what the plan has told. */
   const solve = (
     state: AutoMovieKinematicsStepPlaying.IPassState,
   ): IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ITimed> => {
+    if (passes.debit) {
+      if (!initialClock) passes.debit("retimes");
+      initialClock = false;
+    }
     const touched: ReturnType<typeof AutoMovieKinematicsTouchFinding.lay> = AutoMovieKinematicsTouchFinding.lay(
       {
         passes,
@@ -111,27 +132,40 @@ export function playLeg(
           : {}),
       },
     );
-    // Moment numbers alone cannot exclude a meeting. Revisit the closure
-    // after each clock change, before any selected step is played.
-    const groups = timed.success && trace && asked.demand && !asked.ridingSupports?.length &&
-      !touches?.length && !staging.choices.length && !staging.cycles.length &&
-      staging.staging.clearance !== null && timed.value.staging.bodies === staging.bodies
-      ? solidGroups(staging, timed.value.schedule.seconds) : undefined;
-    const refined = groups && groups.length > 1
-      ? trace!(staging, reading.reads, groups) : null;
-    return timed.success
-      ? {
-          success: true,
-          value: {
-            ...timed.value,
-            touches,
-            ...(refined && { demand: refined }),
-            ...(omitted?.size && { unreadWays: omitted }),
-            ...(asked.rigs === undefined ? {} : { rigs: asked.rigs }),
-            passes: { ...timed.value.passes, tell },
-          },
-        }
-      : timed;
+    if (!timed.success) return timed;
+    const settled = timed.value;
+    let demand = asked.demand;
+    if (trace && demand) {
+      // A new clock can append touches and riding relations, mute a failed
+      // statement or change which solids and free spans coexist.
+      const active = settled.staging;
+      const changed = settled.reads !== asked.reads || active.bodies !== asked.staging.bodies ||
+        active.statements !== asked.staging.statements;
+      const falling = active.staging.clearance === null
+        ? selfMoving(settled, changed ? undefined : demand) : undefined;
+      const groups = !asked.ridingSupports?.length && !touches?.length &&
+        !active.choices.length && !active.cycles.length && (active.staging.clearance !== null || falling?.size)
+        ? solidLifetimes(active, settled.schedule.seconds) : undefined;
+      if (changed || falling?.size || (groups && groups.length > 1)) {
+        // The trial clock mutes an event until it occurs. Its inputs must
+        // still reach the draft that decides whether it occurs at all.
+        const muted = changed && demand.statements.some((number) =>
+          active.statements[number]?.statement !== asked.staging.statements[number]?.statement);
+        demand = trace(active, settled.reads, groups, falling, plan, muted ? demand : undefined) ?? undefined;
+      }
+    }
+    const result = !demand && settled.demand ? withoutDemand(settled) : settled;
+    return {
+      success: true,
+      value: {
+        ...result,
+        touches,
+        ...(demand && { demand }),
+        ...(omitted?.size && { unreadWays: omitted }),
+        ...(asked.rigs === undefined ? {} : { rigs: asked.rigs }),
+        passes: { ...settled.passes, tell },
+      },
+    };
   };
 
   /**
@@ -174,6 +208,8 @@ export function playLeg(
       );
       if (touches === known)
         return { success: true, value: { timed: resolved, state } };
+      passes.debit?.("renewals");
+      passes.debit?.("attempts");
       const left: ReadonlySet<AutoMovieKinematicsTouchFinding.IFoundTouch["a"]> = new Set(
         touches.map(({ a }) => a),
       );
@@ -195,9 +231,14 @@ export function playLeg(
   );
   // A collapsed or unrepresentable clock can itself produce a path
   // finding. Return to the owner before opening or playing any leg.
+  function restoreWays(): IAutoMovieStagingResult<ILegPlayed> {
+    passes.debit?.("attempts");
+    passes.onFallback?.();
+    return playLeg(asked, seen, previous, trace, false, plan);
+  }
   if (omitted?.size && (!first.success || told.length || first.value.told.length ||
     !canOmitWays(omitted, first.value)))
-    return playLeg(asked, seen, previous, trace, false);
+    return restoreWays();
   if (!first.success) return first;
   let timed: AutoMovieKinematicsStepPlaying.ITimed = first.value;
   if (previous && asked.demand && leg.second === -Infinity && !told.length && !timed.told.length) {
@@ -217,12 +258,16 @@ export function playLeg(
   let looked: AutoMovieKinematicsStepPlaying.ILooked | null = null;
   const looks: AutoMovieKinematicsStepPlaying.IHistory[] = [];
   for (;;) {
+    // Another clock can let a body fall towards one whose path was left out.
+    if (omitted?.size && readsOmitted(omitted, timed))
+      return restoreWays();
     told = [];
     const before: AutoMovieKinematicsStepPlaying.IHistory | undefined = seen[looks.length];
     const replay: NonNullable<AutoMovieKinematicsStepPlaying.ITimed["replay"]> = {
       now: { targets: [], spans: [], folds: [] },
       ...(before && { before: before.solved }),
     };
+    passes.debit?.("operations");
     const one: ReturnType<typeof AutoMovieKinematicsStepPlaying.play> = AutoMovieKinematicsStepPlaying.play(
       { ...timed, replay },
       state,
@@ -304,6 +349,8 @@ export function playLeg(
       ? null
       : cutOf(state.touches ?? [], met.next.touches);
     if (met.next !== null && cut === null) {
+      passes.debit?.("renewals");
+      passes.debit?.("attempts");
       const next: ReturnType<typeof renew> = renew(timed, {
         ...AutoMovieKinematicsTouchFinding.drop(state, staging),
         touches: met.next.touches,
@@ -383,3 +430,7 @@ export function playLeg(
 
 /** What the rounds are counted by that play the leg again with other touches. */
 const TOUCHES: string = "touches";
+
+function withoutDemand({ demand: _demand, ...timed }: AutoMovieKinematicsStepPlaying.ITimed) {
+  return timed;
+}

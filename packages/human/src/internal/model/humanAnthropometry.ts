@@ -73,7 +73,9 @@ export function humanAnthropometry(
       : {
           type: "estimated",
           value: item.value,
-          source: "ANSUR 1988, joint distribution of the measures",
+          source: key === "biacromialBreadth" && observed.acrossBackShoulderWidth !== undefined && item.deviationMm === 0
+            ? "Shoulder breadth derived from the across-back chord and shoulder heights. No independent uncertainty is available."
+            : `ANSUR 1988 joint model with supplementary surveys and stature-dependent growth where applicable, ${observed.sex}, ${prior!.type} prior at age ${prior!.ageYears}. Conditional adult standard deviation ${item.deviationMm} mm.`,
         };
   }
   return {

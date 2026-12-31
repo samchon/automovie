@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, expectTypeOf, test } from "vitest";
 
 import { ZERO } from "../../internal/statement/ZERO";
+import { at } from "../../internal/statement/at";
 import { bounded } from "../../internal/statement/bounded";
 import { onPart } from "../../internal/statement/onPart";
 import { shifted } from "../../internal/statement/shifted";
@@ -39,7 +40,7 @@ const STEP_MOUNT_TIMES = { holds: 0.8, steps: 0.8, rises: 0.8, behind: 0.416, ov
 const PLAIN_MOUNT_TIMES = { holds: 1.092, behind: 0.44408, over: 0.3416, planted: 0.44408, seated: 0.47824 } satisfies AutoMovieMotionMount.IMountTimes;
 const DISMOUNT_TIMES = { rises: 1, over: 0.6, behind: 0.48, down: 0.72, lands: 0.6, stands: 0.6 } satisfies AutoMovieMotionMount.IDismountTimes;
 const LANDING = { out: 0.42, otherAhead: -0.12, sideAhead: 0.12, hipsAhead: 0 } satisfies AutoMovieMotionMount.ILanding;
-const PASSES: AutoMovieMotionMount.IAstride["passes"] = { behind: { out: 0.35, up: 0.3, ahead: -0.75 }, over: { out: -0.3, up: 0.3, ahead: -0.55 } };
+const PASSES = { behind: { out: 0.35, up: 0.3, ahead: -0.75 }, over: { out: -0.3, up: 0.3, ahead: -0.55 } } satisfies AutoMovieMotionMount.IAstride["passes"];
 
 const MOUNTED = AutoMovieMotionMount.mount({
   id: "mounts", from: STAGE_START, body: "a", on: SEAT, side: "left", holds: HOLDS, step: STEP, rests: RESTS,
@@ -205,9 +206,29 @@ describe("Mounting and dismounting astride", (): void => {
     assert.deepEqual(clear.b, { bodies: ["horse"] });
   });
 
+  const moments = (group: typeof MOUNTED) => group.statements.flatMap((one) => one.type === "instant" ? [one.id] : []);
+
   test("follows the order of a rider, who sits last and stands last", (): void => {
-    const moments = (group: typeof MOUNTED) => group.statements.flatMap((one) => one.type === "instant" ? [one.id] : []);
     assert.deepEqual(moments(MOUNTED), ["begin", "holds", "steps", "rises", "behind", "over", "planted", "seated", "end"]);
     assert.deepEqual(moments(DISMOUNTED), ["begin", "rises", "over", "behind", "down", "lands", "stands", "end"]);
+  });
+
+  test("without a step its beats are left out, and the foot of that side stands from the begin on", (): void => {
+    const astride = {
+      from: STAGE_START, body: "a", on: SEAT, side: "left", holds: HOLDS, step: null, rests: RESTS, passes: PASSES, clears: 0.1, mount: "horse", seatHold: seatHoldOf("a"),
+    } as const;
+    const up = AutoMovieMotionMount.mount({ ...astride, id: "up", times: PLAIN_MOUNT_TIMES });
+    const down = AutoMovieMotionMount.dismount({
+      ...astride, id: "down", footHold: footHoldOf("a"), onto: ["ground"],
+      times: { rises: 1, over: 0.6, behind: 0.48, down: 0.72, stands: 0.6 }, landing: { out: 0.42, otherAhead: -0.12, hipsAhead: 0 },
+    });
+    assert.deepEqual(moments(up), ["begin", "holds", "behind", "over", "planted", "seated", "end"]);
+    assert.deepEqual(moments(down), ["begin", "rises", "over", "behind", "down", "stands", "end"]);
+    const always = { type: "interval", from: at("@Passage/begin"), to: null };
+    for (const group of [up, down]) {
+      const spans = findStatement(group, "way/goes/way", "group").statements.flatMap((one) =>
+        one.type === "relation" && /"left(Heel|ToePads|Sole)"/.test(JSON.stringify(one.b)) ? [one.during] : []);
+      assert.deepEqual(spans, [always, always], "heel and toes of the left foot");
+    }
   });
 });

@@ -8,6 +8,14 @@ import { divideLoftIntervals } from "./divideLoftIntervals";
 import { measureLoftOutline } from "./measureLoftOutline";
 import { prepareCubicKnots } from "./prepareCubicKnots";
 
+function outline(row: readonly AutoMovieVector3Tuple[]) {
+  const own: number[] = measureLoftOutline(row);
+  const whole: number = own.at(-1)!;
+  if (whole === 0) return null;
+  const cubic: ICubicKnots = prepareCubicKnots(own.slice(0, -1), whole);
+  return { own, starts: cubic.solve!(Float64Array.from(row.flat()), 3).starts };
+}
+
 /** Divide the open loft through these sketches, whose places along it stand a unit apart. */
 function divide(rows: readonly (readonly AutoMovieVector3Tuple[])[], detail: number): ReturnType<typeof divideLoftIntervals> {
   const stations: number[] = rows.map((_, r) => r);
@@ -17,11 +25,7 @@ function divide(rows: readonly (readonly AutoMovieVector3Tuple[])[], detail: num
     sequence: rows.map((_, row) => ({ row, turned: false })),
     point: (r, j) => rows[r]![j % rows[r]!.length]!,
     along: () => along,
-    round: rows.map((row) => {
-      const lengths: number[] = measureLoftOutline(row);
-      const whole: number = lengths.at(-1)!;
-      return whole === 0 ? null : { lengths, cubic: prepareCubicKnots(lengths.slice(0, -1), whole) };
-    }),
+    round: rows.map(outline),
   });
 }
 
@@ -109,11 +113,7 @@ test("indexes unturned loft rows linearly and reuses identical one-sided weights
       },
       turned: false,
     }));
-    const round = rows.map((row) => {
-      const lengths: number[] = measureLoftOutline(row);
-      const whole: number = lengths.at(-1)!;
-      return whole === 0 ? null : { lengths, cubic: prepareCubicKnots(lengths.slice(0, -1), whole) };
-    });
+    const round = rows.map(outline);
 
     const divided = divideLoftIntervals({
       detail: 0.05,

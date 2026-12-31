@@ -1,4 +1,4 @@
-import { placeStand as build } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieQuaternion, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -14,5 +14,5 @@ export function placeStand(
   half: { readonly x: number; readonly z: number },
   rotation?: IAutoMovieQuaternion,
 ): IAutoMovieStagingBody {
-  return build(id, top, half, rotation);
+  return testInputs.placeStand(id, top, half, rotation);
 }

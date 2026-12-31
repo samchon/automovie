@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryBinary64Operations as Binary,
-  AutoMovieGeometrySeparationOperations as Separation,
-  AutoMovieGeometryTriangleGeometryOperations as Triangle,
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometrySeparationOperations,
+  AutoMovieGeometryTriangleGeometryOperations,
 } from "@automovie/geometry";
 
 import type { IClearanceSurface } from "./IClearanceSurface";
@@ -18,7 +18,7 @@ const AXES = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
 export function placeMeshProjection(
   surface: IClearanceSurface,
   at: number,
-  ball: Separation.ISeparationCore,
+  ball: AutoMovieGeometrySeparationOperations.ISeparationCore,
   from: number,
   places: Float64Array,
 ) {
@@ -26,7 +26,7 @@ export function placeMeshProjection(
   if (!source || solid.kind !== "mesh") return undefined;
   const { positions, indices, transform: { rotation } } = solid;
   const pose = Float64Array.of(0, 0, 0, rotation.x, rotation.y, rotation.z, rotation.w);
-  const local = Separation.sphereSeparationGrid(
+  const local = AutoMovieGeometrySeparationOperations.sphereSeparationGrid(
     pose, 0, pose, 0, ZERO, 0, ZERO, 0, 0, 0, false, undefined, undefined, AXES,
   );
   const frame = placeMeshPoint(surface, at, ball, from, places);
@@ -43,13 +43,13 @@ export function placeMeshProjection(
       const start = 3 * indices[first + j]!;
       for (let k = 0; k < 3; ++k) values[1 + 3 * j + k] = positions[start + k]!;
     }
-    const p = Binary.finiteBinary64Grid(values);
+    const p = AutoMovieGeometryBinary64Operations.finiteBinary64Grid(values);
     p[0] = p[0]! << BigInt(-local.scale);
     for (let i = 1; i < 10; i += 3) rotate(p, i, turn);
     return p;
   }
 
-  function project(index: number): Separation.ISphereSeparationGrid {
+  function project(index: number): AutoMovieGeometrySeparationOperations.ISphereSeparationGrid {
     const p = corners(index);
     const unit = p[0]!;
     const edges = new Array<bigint>(10);
@@ -60,7 +60,7 @@ export function placeMeshProjection(
       edges[3 + k] = p[4 + k]! - p[1 + k]!;
       edges[6 + k] = p[7 + k]! - p[1 + k]!;
     }
-    const { divisor, residual, s, t } = Triangle.projectTriangleGrid(edges);
+    const { divisor, residual, s, t } = AutoMovieGeometryTriangleGeometryOperations.projectTriangleGrid(edges);
     const denominator = divisor * unit;
     const grid = [1n, frame.grid[2]! * denominator, 0n];
     for (let k = 0; k < 3; ++k) {

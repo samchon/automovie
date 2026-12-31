@@ -26,7 +26,7 @@ export function settleHumanOpeningRows(
     readonly indices: ArrayLike<number>;
     readonly coordinates: Float64Array;
     readonly owners: readonly string[];
-    readonly drawing?: Pick<IHumanSurface, "owners" | "charts">;
+    readonly drawing?: Pick<IHumanSurface, "owners" | "charts" | "net" | "cutCharts">;
   },
   openings: readonly (readonly string[])[],
   notes: IAutoMovieConstructionDiagnostic[] = [],
@@ -67,6 +67,21 @@ export function settleHumanOpeningRows(
   if (filled || trimmed)
     for (let v = 0; v < labels.length; ++v)
       if (used[v] && labels[v] !== numbers[coordinates[3 * v]!]!) changed.add(v);
+  // A shallow cut can cross a registered feature. Only use the second
+  // chart if both the directed wall and the settled opening agree.
+  if (changed.size && drawing?.cutCharts)
+    for (const { owner, edges, occurrence } of drawing.net?.cuts ?? []) {
+      if (!occurrence || !numbers[owner]) continue;
+      for (const v of edges) {
+        if (!changed.has(v) || labels[v] !== numbers[owner]) continue;
+        const chart = drawing.cutCharts.get(v);
+        if (!chart || chart[0] !== owner) continue;
+        coordinates[3 * v] = owner;
+        coordinates[3 * v + 1] = chart[1];
+        coordinates[3 * v + 2] = 2 * Math.PI * chart[2];
+        changed.delete(v);
+      }
+    }
   openings.forEach((parts, i) => {
     if (!present[i + 1]) notes.push({
       node: parts[0]!,

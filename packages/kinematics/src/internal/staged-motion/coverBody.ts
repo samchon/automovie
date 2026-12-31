@@ -30,7 +30,7 @@ import { startRoot } from "./startRoot";
  *
  * @param last Second at which the motion ends.
  * @param entries The entries of the body, by their begin.
- * @param held Who holds each body in each phase.
+ * @param held Who holds this body in each of its phases, in order of time.
  * @returns The entries without a gap and without an overlap, each with a whole root and all
  *   coordinates. Sound ones are given back as they came.
  */
@@ -125,6 +125,26 @@ export function coverBody(
     done = until;
   };
 
+  /** The first phase that a later entry can still meet. */
+  let ahead: number = 0;
+  /** Find the first phase of an entry that another one holds. No entry begins before the one that was asked last. */
+  const otherHolder = (
+    holder: number,
+    interval: IAutoMovieMotionInterval,
+  ): AutoMovieKinematicsHolderReading.IHeld | undefined => {
+    const spanAt = (index: number): IAutoMovieMotionInterval => {
+      const { start, end } = schedule.phases[held[index]!.phase]!.interval;
+      return { start, end: Math.min(end, last) };
+    };
+    while (ahead < held.length && spanAt(ahead).end < interval.start) ++ahead;
+    for (let index: number = ahead; index < held.length; ++index) {
+      const span: IAutoMovieMotionInterval = spanAt(index);
+      if (span.start > interval.end) return undefined;
+      if (held[index]!.holder !== holder && overlaps(span, interval)) return held[index];
+    }
+    return undefined;
+  };
+
   entries.forEach((entry, index) => {
     const { interval, holder, place, attitude, coordinates, still } = entry;
     if (interval.start > reached)
@@ -137,10 +157,7 @@ export function coverBody(
     const counts: boolean = coordinates.length === width && still.length === width;
     if (!counts)
       missing(interval.start, interval.end, `each of the ${width} coordinates`);
-    const other = held.find((one) => {
-      const { start, end } = schedule.phases[one.phase]!.interval;
-      return one.body === number && one.holder !== holder && overlaps({ start, end: Math.min(end, last) }, interval);
-    });
+    const other = otherHolder(holder, interval);
     if (other) {
       const name = (relation: number): string => (relation < 0 ? "the world" : `the relation ${staging.statements[relation]?.address.path.join("/") ?? relation}`);
       report({

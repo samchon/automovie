@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { KEYBOARD_INPUTS } from "../../../executable/cases/internal/KEYBOARD_INPUTS";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
@@ -22,7 +22,7 @@ test("reports a conflicting case width on each hardware row", (): void => {
     AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air13" }),
     AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air15" }),
   ]) {
-    const built = compiler.model.compile({
+    const built = archetypeFamilyCompiler.model.compile({
       ...declaration,
       draw: { ...declaration.draw, fixed: { ...declaration.draw.fixed, width: 1 } },
     });

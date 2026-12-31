@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDart } from "../../models/sport/equipment/AutoMovieArchetypeDart";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { DART_BUILD } from "../dart/DART_BUILD";
 import { DART_COLORS } from "../dart/DART_COLORS";
 import { DART_DRESS } from "../dart/DART_DRESS";
@@ -38,21 +38,21 @@ export function declareDartPart(
   };
   const colors = { ...DART_COLORS, ...input.colors };
 
-  const front: Measure = M.less(length, pointLength);
-  const rear: Measure = M.less(front, barrelLength);
-  const barrelRadius: Measure = M.times(0.5, barrelDiameter);
-  const needleRadius: Measure = M.times(M.times(0.5, build.needle), barrelDiameter);
-  const stemRadius: Measure = M.times(M.times(0.5, build.stem), barrelDiameter);
-  const vaneLength: Measure = M.times(build.flight.long, flightWidth);
-  const vaneThick: Measure = M.times(build.flight.thick, flightWidth);
+  const front: Measure = MEASURE.less(length, pointLength);
+  const rear: Measure = MEASURE.less(front, barrelLength);
+  const barrelRadius: Measure = MEASURE.times(0.5, barrelDiameter);
+  const needleRadius: Measure = MEASURE.times(MEASURE.times(0.5, build.needle), barrelDiameter);
+  const stemRadius: Measure = MEASURE.times(MEASURE.times(0.5, build.stem), barrelDiameter);
+  const vaneLength: Measure = MEASURE.times(build.flight.long, flightWidth);
+  const vaneThick: Measure = MEASURE.times(build.flight.thick, flightWidth);
 
   const vaneShape: IStandingBodies.ISolid["shape"] = {
     type: "extrusion",
     outer: [
       { x: 0, y: 0 },
       ...build.flight.edge.map(({ out, up }) => ({
-        x: M.times(M.times(0.5, out), flightWidth),
-        y: M.times(up, vaneLength),
+        x: MEASURE.times(MEASURE.times(0.5, out), flightWidth),
+        y: MEASURE.times(up, vaneLength),
       })),
       { x: 0, y: vaneLength },
     ],
@@ -83,7 +83,7 @@ export function declareDartPart(
         type: "tube",
         stations: [
           { y: 0, outer: needleRadius },
-          { y: M.less(pointLength, barrelDiameter), outer: needleRadius },
+          { y: MEASURE.less(pointLength, barrelDiameter), outer: needleRadius },
           { y: pointLength, outer: 0 },
         ],
       },
@@ -97,7 +97,7 @@ export function declareDartPart(
       color: colors.flight,
       weight: { type: "allocated" },
       shape: vaneShape,
-      turn: turnedFrame("y", M.times(i, 90)),
+      turn: turnedFrame("y", MEASURE.times(i, 90)),
     };
   }
 
@@ -108,7 +108,7 @@ export function declareDartPart(
         solids,
         sites: {
           grip: roundGrip(
-            [0, M.plus(rear, M.times(0.5, barrelLength)), 0],
+            [0, MEASURE.plus(rear, MEASURE.times(0.5, barrelLength)), 0],
             barrelLength,
             barrelRadius,
           ),

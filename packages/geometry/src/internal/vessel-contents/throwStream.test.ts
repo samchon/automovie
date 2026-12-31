@@ -3,6 +3,7 @@ import { test } from "vitest";
 
 import { AutoMovieGeometryVesselContents } from "../../space/AutoMovieGeometryVesselContents";
 import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
+import { streamSegments } from "./streamSegments";
 
 test("chord selection distinguishes adjacent tolerances and the finite station budget", () => {
   const props = {
@@ -12,19 +13,23 @@ test("chord selection distinguishes adjacent tolerances and the finite station b
   const limit: number = powerOfTwo(-10);
   for (const [tolerance, count] of [
     [limit - powerOfTwo(-63), 17], [limit, 16], [limit + powerOfTwo(-62), 16],
-    [powerOfTwo(-22), 1024], [powerOfTwo(-24), 1024],
+    [powerOfTwo(-22), 1024], [powerOfTwo(-24), 2048],
   ] as const) {
     const stations = AutoMovieGeometryVesselContents.stream({ ...props, chordError: tolerance });
     assert.equal(stations.length, count + 1);
     const first = stations[1]!.place;
     const midpoint: number = first.x / 2;
     const sagitta: number = -midpoint * midpoint - first.y / 2;
-    if (tolerance < powerOfTwo(-22)) assert.equal(sagitta, 4 * tolerance);
-    else {
-      assert.ok(sagitta <= tolerance);
-      assert.ok(1 / (4 * (count - 1) * (count - 1)) > tolerance);
-    }
+    assert.ok(sagitta <= tolerance);
+    assert.ok(1 / (4 * (count - 1) * (count - 1)) > tolerance);
   }
+  // `n` chords miss this fall by 1 / (4 n^2), so 2^22 of them reach 2^-46. The next smaller error is refused.
+  const finest: number = powerOfTwo(-46);
+  assert.equal(streamSegments(1, 0, 0, 0, -2, 0, 1, finest, 1 / 1024, 1024, 4194304).count, 4194304);
+  assert.throws(
+    () => AutoMovieGeometryVesselContents.stream({ ...props, chordError: finest - powerOfTwo(-99) }),
+    RangeError,
+  );
   const tiny = AutoMovieGeometryVesselContents.stream({ ...props, falls: Number.MIN_VALUE });
   assert.equal(tiny.length, 17);
   assert.equal(tiny[16]!.place.y, -Number.MIN_VALUE);

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as Part } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeCord } from "../../models/props/equipment/AutoMovieArchetypeCord";
 import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
@@ -41,14 +41,14 @@ export function declareCordPart(
     yields: params.matter && { type: "cord", matter: params.matter },
   }, false);
   const ports = {
-    firstEnd: Part.ref("line", "firstEnd"),
-    secondEnd: Part.ref("line", "secondEnd"),
+    firstEnd: AutoMovieArchetypePart.ref("line", "firstEnd"),
+    secondEnd: AutoMovieArchetypePart.ref("line", "secondEnd"),
   };
   // A fixed join to an enclosing frame would pin the middle of a loose cord.
-  return Part.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "line",
     uses: {
-      line: Part.use({
+      line: AutoMovieArchetypePart.use({
         ...line,
         ports: {
           ...line.ports,
@@ -58,7 +58,7 @@ export function declareCordPart(
       }),
     },
     joins: {},
-    ports: { base: Part.ref("line", "base"), ...ports },
+    ports: { base: AutoMovieArchetypePart.ref("line", "base"), ...ports },
     sites: ports,
     controls: {},
   });

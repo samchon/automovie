@@ -1,5 +1,6 @@
 import type {
   IAutoMovieEnvironmentRouteGraph,
+  IAutoMovieErrorBase,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -7,12 +8,22 @@ import assert from "node:assert/strict";
 import { it } from "vitest";
 
 import { AutoMovieGeometryEnvironment } from "../../environment/AutoMovieGeometryEnvironment";
+import { createWaveLaw } from "../test/water/createWaveLaw";
 import type { ICompiledWaterBody } from "./ICompiledWaterBody";
+import { UnresolvedWaterDepth } from "./UnresolvedWaterDepth";
 import { environmentFrame } from "./environmentFrame";
+import type { prepareWaterWaves } from "./prepareWaterWaves";
 
 const frame: IAutoMovieRigidTransform = environmentFrame({ x: 0, y: 0, z: 0 });
 const medium = { scattering: 0.2, absorption: 0.3, anisotropy: 0.5 };
-const prepare = AutoMovieGeometryEnvironment.prepareWaterQuery;
+/** Two seas of 2 m that cross, with crests of 0.125 m together. */
+const law = createWaveLaw([
+  { direction: { x: 1, y: 0, z: 0 }, length: 2, amplitude: 0.0625, steepness: 0.25 },
+  { direction: { x: 0, y: 0, z: 1 }, length: 2, amplitude: 0.0625, steepness: 0.25 },
+]);
+/** Prepare waters whose waves run by the analytic law, unless a case supplies another. */
+const prepare = (props: Parameters<typeof AutoMovieGeometryEnvironment.prepareWaterQuery>[0]) =>
+  AutoMovieGeometryEnvironment.prepareWaterQuery({ prepareWaves: law, ...props });
 
 function pool(id: string, x: number): ICompiledWaterBody {
   return {
@@ -112,8 +123,8 @@ it("prunes disjoint pools before level reads and preserves prepared declaration 
     const waters = Array.from({ length: n }, (_, i) => pool(String(i), i * 2));
     const levelOverrides = new Map(waters.map((w) => [w.id, () => { ++samples; return 1; }]));
     const query = prepare({ waters, levelOverrides, onWavesPrepared: () => { ++builds; } });
-    assert.deepEqual(query.faults, []);
-    assert.equal(query.wavesPreparedCount, n);
+    assert.equal(query.surfaceAt(-2, 0), null);
+    assert.deepEqual([builds, query.wavesPreparedCount], [0, 0]);
     const x: number = 2 * (n - 1);
     for (const second of [1, 0, 0.5, 1]) {
       samples = 0;
@@ -125,8 +136,10 @@ it("prunes disjoint pools before level reads and preserves prepared declaration 
       assert.equal(query.mediumAt({ x, y: 0, z: 0 }, second), medium);
       assert.equal(samples, 2);
       assert.deepEqual(hit, query.surfaceAt(x, 0, second, { waterId: "parcel/" + (n - 1) }));
-      assert.equal(builds, n);
+      // Only the pool that was read has asked for its waves.
+      assert.deepEqual([builds, query.wavesPreparedCount], [1, 1]);
     }
+    assert.deepEqual(query.faults, []);
     // The same outlines with deliberately loose bounds make every pool a candidate.
     let visits: number = 0;
     const counted = waters.map((w) => {
@@ -213,7 +226,14 @@ it("checks the complete wet interval for a wading route", () => {
     },
   }] });
   const path = route([0, 4]);
-  assert.equal(layered.fluidDepth(path.sections[0]!, path), 1.3);
+  // Both crests meet at x = 1. Rounded phases leave an interval about their exact sum.
+  assert.throws(() => layered.fluidDepth(path.sections[0]!, path), (error) =>
+    error instanceof UnresolvedWaterDepth && error.lower <= 1.3 && error.upper === 1.3 && error.upper - error.lower < 1e-12);
+  // So late that no phase is known, some crest of the long wave still stands on the way.
+  assert.throws(() => layered.fluidDepth(path.sections[0]!, path, 1e15), (error) =>
+    error instanceof UnresolvedWaterDepth && error.lower <= 1.1 && error.upper === 1.3);
+  const dry = route([0, 4], 1.3);
+  for (const second of [0, 1e15]) assert.equal(layered.fluidDepth(dry.sections[0]!, dry, second), null);
   const graph = {
     portals: ["a", "b"].map((id) => ({ id, spaceId: id, frame, width: 1, height: null, kind: "path" as const })),
     links: [route([0, 4])],
@@ -252,22 +272,102 @@ it("checks the complete wet interval for a wading route", () => {
 
 it("prepares the displaced wave envelope once across support reads", () => {
   for (const n of [8, 16]) {
-    let reads = 0;
+    let laws = 0;
+    let spectra = 0;
+    const counted: prepareWaterWaves.Law = (source) => {
+      ++laws;
+      const prepared = law(source);
+      if (!prepared.success) return prepared;
+      const { height, spectrum } = prepared.value;
+      return { ...prepared, value: { height, spectrum: () => { ++spectra; return spectrum(); } } };
+    };
     const waves = Array.from({ length: n }, (_, i) => ({
-      direction: { x: 1, y: 0, z: 0 }, length: 2 + i, steepness: 0.5 / n,
-      get amplitude() { ++reads; return 0.125 / n; },
+      direction: { x: 1, y: 0, z: 0 }, length: 2 + i, steepness: 0.5 / n, amplitude: 0.125 / n,
     }));
     const water = { ...pool("basin", 1), waves: { type: "gerstner" as const, level: 0, waves } };
-    const query = prepare({ waters: [water] });
-    const prepared = reads;
-    assert.equal(prepared, n);
+    const query = prepare({ waters: [water], prepareWaves: counted });
+    assert.deepEqual([laws, spectra], [0, 0]);
     const deck = route([0, 1, 4], 1.125);
-    for (const second of [0, 1, 0])
+    for (const second of [0, 1, 0]) {
       assert.equal(query.fluidDepth(deck.sections[0]!, deck, second), null);
-    assert.equal(reads, prepared);
-    assert.equal(query.wavesPreparedCount, 1);
-    prepare({ waters: [water] });
-    assert.ok(reads > prepared);
+      assert.deepEqual([laws, spectra, query.wavesPreparedCount], [1, 1, 1]);
+    }
+    const again = prepare({ waters: [water], prepareWaves: counted });
+    assert.equal(again.fluidDepth(deck.sections[0]!, deck), null);
+    assert.deepEqual([laws, spectra], [2, 2]);
+  }
+});
+
+it("asks the law once for repeated members and never for water that nobody reads", () => {
+  const { waves } = pool("shared", 0);
+  const asked: unknown[] = [];
+  const announced: string[] = [];
+  const query = prepare({
+    waters: [{ ...pool("first", 0), waves }, { ...pool("second", 2), waves }, pool("unread", 4)],
+    prepareWaves: (source) => { asked.push(source); return law(source); },
+    onWavesPrepared: (id) => { announced.push(id); },
+  });
+  assert.equal(asked.length, 0);
+  // Both members lie a whole number of waves from the trough at the origin.
+  for (const x of [0, 2, 0]) assert.equal(query.surfaceAt(x, 0)?.level, 0.8);
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0], waves);
+  assert.deepEqual(announced, ["first"]);
+  assert.equal(query.wavesPreparedCount, 1);
+});
+
+it("tells every way the findings of its own waves and leaves refused waves at rest", () => {
+  const limited: IAutoMovieErrorBase = {
+    domain: "test", kind: "choppiness", severity: "warning", path: "$input.waves", value: 1,
+    expected: "Waves that do not fold.", reason: "The waves were made less steep.", fix: "State less steep waves.",
+  };
+  const windless = {
+    type: "sea", level: 1, wind: { x: 0, y: 0, z: 0 }, shortest: 1, count: 8, choppiness: 0.5, seed: "bay",
+  } as const;
+  const rough = pool("rough", 1);
+  const waters = [rough, { ...pool("refused", 3), waves: windless }, { ...pool("remote", 9), waves: { ...windless } }];
+  const query = prepare({ waters, prepareWaves: (source) =>
+    source === rough.waves ? { ...law(source), warnings: [limited] } : law(source) });
+  const link = route([0, 4]);
+  for (const second of [0, 1, 0]) {
+    const told: [readonly (string | number)[], string][] = [];
+    assert.throws(() => query.fluidDepth(link.sections[0]!, link, second, ({ segments, message }) => {
+      told.push([segments, message]);
+    }), (error) => error instanceof UnresolvedWaterDepth && error.upper === Infinity);
+    assert.deepEqual(told, [
+      [["parcel", "rough", "waves"], limited.reason],
+      [["parcel", "refused", "waves"], "These waves have no surface."],
+    ]);
+    assert.equal(query.faults.length, 2);
+  }
+  // Waves that are not known do not raise the water by their level either.
+  assert.equal(query.surfaceAt(3, 0)?.level, 1);
+  const lawless = AutoMovieGeometryEnvironment.prepareWaterQuery({ waters });
+  assert.equal(lawless.surfaceAt(3, 0)?.level, 1);
+  assert.equal(lawless.surfaceAt(1, 0)?.level, 1);
+  assert.deepEqual(lawless.faults.map(({ segments }) => segments), [
+    ["parcel", "refused", "waves"], ["parcel", "rough", "waves"],
+  ]);
+  for (const { message } of lawless.faults) assert.match(message, /No wave law was supplied/);
+});
+
+it("refuses points where the level of the water rounds its waves away", () => {
+  const amplitude = 2 ** -21;
+  const direction = { x: 1, y: 0, z: 0 };
+  // Binary64 steps by 2^-19 from 2^33 on, so that level cannot hold a crest of 2^-21 m.
+  for (const restLevel of [1, 2 ** 33, 1]) {
+    const query = prepare({ waters: [{
+      ...pool("ripple", 0), restLevel,
+      waves: { type: "gerstner", level: 0, waves: [{ direction, length: 2, amplitude, steepness: 0 }] },
+    }] });
+    const camera = { x: 0, y: restLevel, z: 0 };
+    if (restLevel === 1) {
+      assert.equal(query.surfaceAt(0, 0)?.level, 1 + amplitude);
+      assert.equal(query.mediumAt(camera), medium);
+    } else {
+      assert.throws(() => query.surfaceAt(0, 0), /rounds away the height/);
+      assert.throws(() => query.mediumAt(camera), /rounds away the height/);
+    }
   }
 });
 
@@ -286,7 +386,9 @@ it("keeps unknown wave depth on the crossing without masking a known breach", ()
       ? { ...waves, wind: { x: 0, y: 0, z: 0 } }
       : { ...waves, waves: [{ ...waves.waves[0], steepness: 1 }] } };
     const unresolved = prepare({ waters: [invalid] });
-    assert.equal(unresolved.faults.length, 1);
+    const lawless = AutoMovieGeometryEnvironment.prepareWaterQuery({ waters: [water] });
+    // Waves tell nothing until their water is read.
+    assert.deepEqual([unresolved, lawless].map(({ faults }) => faults.length), [0, 0]);
     const query = prepare({ waters: [water] });
     for (const outside of [route([2, 4]), route([0, 4], -2)])
       assert.equal(query.fluidDepth(outside.sections[0]!, outside), null);
@@ -302,9 +404,12 @@ it("keeps unknown wave depth on the crossing without masking a known breach", ()
         });
       const limit = waves.type === "sea" ? 1.25 : 1;
       assert.equal(ask(query.fluidDepth, limit).success, true);
-      const pending = ask(unresolved.fluidDepth, limit);
-      assert.equal(pending.success, false);
-      assert.deepEqual(pending.errors.map((e) => [e.kind, e.measured, e.bound]), [["depth", null, limit]]);
+      for (const { fluidDepth, faults } of [unresolved, lawless]) {
+        const pending = ask(fluidDepth, limit);
+        assert.equal(pending.success, false);
+        assert.deepEqual(pending.errors.map((e) => [e.kind, e.measured, e.bound]), [["depth", null, limit]]);
+        assert.deepEqual(faults.map(({ segments }) => segments), [["parcel", "unknown", "waves"]]);
+      }
       if (waves.type === "gerstner") {
         const deck = route(xs, 1.125);
         assert.equal(query.fluidDepth(deck.sections[0]!, deck), null);

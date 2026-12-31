@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieInstantReference,
@@ -19,7 +19,7 @@ export class StagedMoments {
 
   public constructor(
     private readonly motion: IAutoMovieStagedMotion,
-    private readonly report: Reading.IReadingReport,
+    private readonly report: AutoMovieGeometryRigReadingOperations.IReadingReport,
   ) {}
 
   /**
@@ -28,7 +28,7 @@ export class StagedMoments {
    */
   public number(
     reference: IAutoMovieInstantReference,
-    segments: Reading.ReadingPath,
+    segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   ): number {
     const plain: Plain | null = readMoment(
       reference,
@@ -40,7 +40,7 @@ export class StagedMoments {
     const { start, end } = this.motion.interval;
     const near: number = Math.min(Math.max(second, start), end);
     if (near !== second)
-      Reading.addFinding(this.report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(this.report, {
         kind: "range", segments, value: second, expected: `A second from ${start} to ${end}`,
         reason: `The moment lies at ${second} s, outside the motion. ${near} s is taken.`, fix: "Name a moment of the motion.",
       });
@@ -49,7 +49,7 @@ export class StagedMoments {
 
   private find(
     reference: Plain,
-    segments: Reading.ReadingPath,
+    segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   ): number | null {
     if (reference.type === "between") {
       const from: number | null = this.find(reference.from, [
@@ -59,10 +59,10 @@ export class StagedMoments {
       const to: number | null = this.find(reference.to, [...segments, "to"]);
       if (
         reference.of !== undefined &&
-        !Reading.checkNumber(this.report, [...segments, "of"], reference.of, { above: 0 })
+        !AutoMovieGeometryRigReadingOperations.checkNumber(this.report, [...segments, "of"], reference.of, { above: 0 })
       )
         return null;
-      Reading.checkNumber(
+      AutoMovieGeometryRigReadingOperations.checkNumber(
         this.report,
         [...segments, "share"],
         reference.share,
@@ -78,7 +78,7 @@ export class StagedMoments {
     }
     const { later } = reference;
     if (later !== undefined)
-      Reading.addFinding(this.report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(this.report, {
         kind: "unsupported", segments: [...segments, "later"], value: later, expected: "A pass",
         reason: "A reader of a motion stands in no pass of a cycle, so none is later than its own. It is counted from the first pass.",
         fix: "State the pass itself.",
@@ -86,14 +86,15 @@ export class StagedMoments {
     const [field, name, kind] = reference.type === "instant"
       ? (["id", reference.id, "instant"] as const)
       : (["statement", reference.statement, reference.side] as const);
-    const index = this.index ??= indexMoments(this.motion);
+    this.index ??= indexMoments(this.motion);
+    const index = this.index;
     const known = index[kind];
     const pass = reference.pass ?? later;
     const owner = pass === undefined
       ? undefined
       : ownerOf(index.owners, name);
     if (owner === null) {
-      Reading.addFinding(this.report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(this.report, {
         kind: "ambiguous",
         segments: [...segments, field],
         value: name,
@@ -114,7 +115,7 @@ export class StagedMoments {
       const what: string = kind === "instant"
         ? "an instant of the motion"
         : `a statement of which the motion tells the ${kind}`;
-      Reading.refuseName(
+      AutoMovieGeometryRigReadingOperations.refuseName(
         this.report,
         [...segments, field],
         name,
@@ -135,13 +136,13 @@ export class StagedMoments {
   }
 
   private refuse(
-    segments: Reading.ReadingPath,
+    segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
     value: number | string,
     expected: string,
     reason: string,
     fix: string,
   ): void {
-    Reading.addFinding(this.report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(this.report, {
       kind: "reference",
       segments,
       value,

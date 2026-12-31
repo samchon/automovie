@@ -12,6 +12,7 @@ import type {
 import { hypotBinary64 } from "../internal/binary64/binary64Operations";
 import { representableBinary64 } from "../internal/binary64/representableBinary64";
 import { planeHeight } from "../internal/surface-ground/planeHeight";
+import { VISUAL_APPROXIMATION_POLICY } from "../internal/visual-tolerance/VISUAL_APPROXIMATION_POLICY";
 import { prepareReadGroundHeight } from "../internal/world-surface-height/prepareReadGroundHeight";
 import { prepareReadGroundSample } from "../internal/world-surface-height/prepareReadGroundSample";
 import { prepareWorldGround } from "../internal/world-surface-height/prepareWorldGround";
@@ -72,6 +73,8 @@ export namespace AutoMovieGeometryWorld {
    * Build a rectangular planar ramp and collect all independent field or plane faults.
    *
    * A ramp whose centreline, width, or plane cannot be represented has no usable surface.
+   * The width at both ends and the heights of the plane miss by at most 0.5% of the
+   * stated width and rise.
    */
   export function prepareRamp(
     input: IAutoMovieWorldRamp.IInput,
@@ -141,8 +144,12 @@ export namespace AutoMovieGeometryWorld {
     const toWidth: number =
       (toRight.x - toLeft.x) * uz + (toLeft.z - toRight.z) * ux;
     const grade: number = input.rise / length;
-    if (!(fromWidth > 0 && fromWidth < Infinity && toWidth > 0 && toWidth < Infinity))
-      fail("$input.width", input.width, "Representable footprint widths at both ramp ends", planeReason, "Increase the width or move the ramp closer to the origin.");
+    // Far from the origin the corners round to a strip of another width.
+    const missed: number = VISUAL_APPROXIMATION_POLICY.maxRelativeSize * input.width;
+    const representedWidth: boolean =
+      Math.abs(fromWidth - input.width) <= missed && Math.abs(toWidth - input.width) <= missed;
+    if (representedWidth === false)
+      fail("$input.width", input.width, "Footprint widths within 0.5% of the stated one at both ramp ends", planeReason, "Increase the width or move the ramp closer to the origin.");
     // A nonzero rise needs a representable grade with the same sign.
     const representedGrade: boolean = Math.abs(grade) < Infinity &&
       (input.rise === 0 || Math.abs(grade) > 0);
@@ -156,7 +163,8 @@ export namespace AutoMovieGeometryWorld {
       fail("$input.baseHeight", input.baseHeight, "Representable ramp plane heights", planeReason, "Keep baseHeight, rise and coordinates within representable range.");
     if (errors.length > 0) return { success: false, value: null, errors };
     const originHeight: number = planeHeight(input.baseHeight, -slopeX, -slopeZ, input.from.x, input.from.z);
-    const limit: number = 0.005 * Math.abs(input.rise);
+    // A level strip has to keep its height exactly.
+    const limit: number = VISUAL_APPROXIMATION_POLICY.maxRelativeSize * Math.abs(input.rise);
     const represents = (point: IAutoMovieWorldRamp.IInput["from"], expected: number): boolean =>
       Math.abs(planeHeight(originHeight, slopeX, slopeZ, point.x, point.z) - expected) <= limit;
     // Translating the plane to the world origin can overflow.

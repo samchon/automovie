@@ -9,8 +9,8 @@ import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAu
 import type {
   IAutoMovieBicubicAtlasRegistry64,
 } from "../../../geometry/surface/IAutoMovieBicubicAtlasRegistry64";
-import { partition as partitionCanonicalBoundary64 } from "../engineCanonicalBoundary64/partition";
-import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
+import { partition } from "../engineCanonicalBoundary64/partition";
+import * as phaseModule from "../engineCanonicalBoundary64/phase";
 import { atlasPhaseRange } from "./atlasPhaseRange";
 
 /**
@@ -76,7 +76,7 @@ export function bicubicAtlasRegistry64(
       patchEdges[p]![side] = edge;
       occurrences[p]![side] = occurrence;
       for (const t of requested) {
-        const phase: IAutoMovieCanonicalBoundaryPhase64 = canonicalPhase64(
+        const phase: IAutoMovieCanonicalBoundaryPhase64 = phaseModule.phase(
           binding.start,
           binding.end,
           t,
@@ -160,7 +160,7 @@ export function bicubicAtlasRegistry64(
       }),
     );
     if (
-      partitionCanonicalBoundary64(uses).atoms.some(
+      partition(uses).atoms.some(
         (
           atom: IAutoMovieCanonicalBoundary64.IPartitionResult["atoms"][number],
         ): boolean => atom.uses.length > 2,

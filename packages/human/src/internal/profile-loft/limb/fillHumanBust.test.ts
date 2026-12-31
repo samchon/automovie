@@ -2,7 +2,7 @@ import { AutoMovieGeometryIllinois } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
+import { humanApproximation } from "../../test/skin-rig/humanApproximation";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 import { aimHumanBreast } from "./aimHumanBreast";
 import { fillHumanBust } from "./fillHumanBust";
@@ -135,9 +135,9 @@ function matchesSection(actual: Section, reference: Section, radius: number): bo
   // Each ray has the same local origin and direction. Its radial
   // difference is the displacement of the final point on that ray.
   return actual.full.length === reference.full.length &&
-    actual.full.every((r, i) => within.position([r, 0, 0], [reference.full[i]!, 0, 0], radius)) &&
-    within.size(actual.mound.height, reference.mound.height, radius) &&
-    within.angle(actual.mound.direction, reference.mound.direction);
+    actual.full.every((r, i) => humanApproximation.position([r, 0, 0], [reference.full[i]!, 0, 0], radius)) &&
+    humanApproximation.size(actual.mound.height, reference.mound.height, radius) &&
+    humanApproximation.angle(actual.mound.direction, reference.mound.direction);
 }
 
 test("final section bounds include a half percent and half a degree across the turn", () => {
@@ -171,7 +171,7 @@ test("final section and direction match an independently drawn mound at both sca
     const { mound, full } = fillHumanBust(ribs, cage, BASE, { width, girth }, 0);
     assert.ok(full.some((r, i) => r !== expected[i]));
     assert.ok(matchesSection({ full, mound }, { full: expected, mound: target }, radius));
-    assert.ok(within.size(tapeHumanSkin(full), girth));
+    assert.ok(humanApproximation.size(tapeHumanSkin(full), girth));
   }
 });
 

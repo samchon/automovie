@@ -1,7 +1,10 @@
+import type { IDrift } from "../free-flight/IDrift";
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseFlight } from "./ILooseFlight";
 import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseFresh } from "./ILooseFresh";
 import type { ILooseKnown } from "./ILooseKnown";
+import type { ILooseResponse } from "./ILooseResponse";
 import type { ILooseSevered } from "./ILooseSevered";
 import type { ILooseRuleCache } from "./ILooseRuleCache";
 import type { ILooseSpan } from "./ILooseSpan";
@@ -50,6 +53,7 @@ import { watchRest } from "./watchRest";
  * @param rested Whether everything was already seen to rest there with everything that leads standing still. It is
  *   not watched again until something that leads moves. One picture is stepped all the same, because a search for the
  *   rest lets nothing come apart and tells no load.
+ * @param responses Transitions to compare against the final fitted curves, when available.
  * @returns The frames between each two known seconds, and the request and the state at the end.
  */
 export function runLoose(
@@ -59,9 +63,11 @@ export function runLoose(
   budget: { left: number },
   fresh: ILooseFresh = { matters: new Set(), groups: new Set() },
   rested: boolean = false,
+  responses?: ILooseResponse[],
 ): { readonly one: ILooseCase; readonly spans: readonly (readonly ILooseFrame[])[]; readonly state: ILooseState } {
   const seconds: readonly number[] = listKnownSeconds(moving);
   const spans: ILooseFrame[][] = [];
+  let drift: ILooseFlight["drift"] | undefined;
   const rules: ILooseRuleCache = { ratios: new Map(), unstated: new Map(), stated: new Map() };
   let one: ILooseCase = moving;
   let state: ILooseState = given;
@@ -86,10 +92,15 @@ export function runLoose(
       opened ||
       isKnownSecond(one, start))) {
       if (begins && number === 0 &&
-        (one.matters.length > 0 || one.joints.length > 0 || one.holds.length > 0))
+        (one.matters.length > 0 || one.joints.length > 0 || one.holds.length > 0)) {
         // The holds have to know which turn they keep. What touches is read where everything then lies.
+        const previous = state.swingErrors;
         state =
           layLengths(one, { ...state, bonds: turnMarks({ ...one, report: one.report.open() }, span, state, start, true).bonds }, start, budget);
+        // Projection can replace a fresh state, including one recovered
+        // after a conflict. Keep its refusal to infer a new error budget.
+        if (previous && !state.swingErrors) state.swingErrors = previous;
+      }
       const startFresh: ILooseFresh | undefined = number === 0
         ? fresh
         : undefined;
@@ -133,6 +144,7 @@ export function runLoose(
         span.shape === null &&
         (stays || isQuiet(one, from, to));
       if (rests && kept) {
+        endFlight(from);
         const [still] = kept.states;
         if (isQuiet(one, from, end)) {
           frames.push({
@@ -167,17 +179,18 @@ export function runLoose(
         isQuiet(one, from, end)
       ) {
         state = stopState(one, state, from);
+        endFlight(from);
         frames.push(standFrame(one, span, state, from, end));
         break;
       }
       const own: Float64Array = state.lengths;
       const wide: Float64Array = fitReach(one, span, state, [from, to]);
       const laid: ILooseState = { ...state, lengths: wide };
-      // Keep contact-search reuse scoped to one frame so a request split at any frame
-      // boundary produces bit-identical results to one continuous request.
+      // Discard transported readings and manifolds at every possible split.
+      // readMeetGaps separately retains exact distances for matching queries with both poses unchanged.
       span.searched?.clear();
-      const read: ILooseFrame | null = (rests ? null : (rideFrame(one, span, laid, from, to, budget) ?? flyFrame(one, span, laid, from, to, budget))) ??
-        stepFrame(one, span, laid, from, to, false, budget, known);
+      const read: ILooseFrame | null = (rests ? null : (rideFrame(one, span, laid, from, to, budget) ?? flyFrame(one, span, laid, from, to, budget, drift))) ??
+        stepFrame(one, span, laid, from, to, false, budget, known, !rests, drift);
       if (!read) {
         ended = true;
         one.report.tell(
@@ -188,6 +201,10 @@ export function runLoose(
           "Allow more of them, or ask for a shorter time.",
         );
         state = stopState(one, state, from);
+        // The budget stop discarded velocity, so the scalar difference law
+        // cannot be continued from this frozen pose on a subsequent request.
+        if (state.swingErrors)
+          state.swingErrors = new Map([...state.swingErrors.keys()].map((child) => [child, null] as const));
         frames.push(standFrame(one, span, state, from, to));
         continue;
       }
@@ -200,19 +217,53 @@ export function runLoose(
       )
         stays = false;
       else if (rests && read.growth === null) {
+        endFlight(from);
         // The step only tells what is borne. The places stay as they are.
-        state = stopState(one, state, from);
+        state = stopState(one, read.state.swingErrors ? { ...state, swingErrors: read.state.swingErrors } : state, from);
         const still = {
           ...sampleState(one, state, from, "right"),
           swings: new Float64Array(state.turns.length),
         };
         kept =
-          { ...read, start: from, end: to, count: 1, states: [still, { ...still, second: to }], state };
+          { ...read, stopped: true, start: from, end: to, count: 1, states: [still, { ...still, second: to }], state };
         frames.push(kept);
         continue;
       }
       kept = null;
-      frames.push(read);
+      if (read.flight) {
+        const { flight, ...frame } = read;
+        one.report.join(flight.report);
+        drift = flight.drift;
+        frames.push(frame);
+      } else {
+        if (responses && drift?.size && read.steps.length && !read.stopped) {
+          // Retain the errors and contact laws without the flight readers
+          // or the mutable solver buffers of every intervening span.
+          const incoming = new Map<number, { readonly gap: IDrift }>();
+          for (const [number, { gap }] of drift)
+            if (gap.place !== 0 || gap.turn !== 0 || gap.speed !== 0 || gap.turning !== 0)
+              incoming.set(number, { gap });
+          if (incoming.size) {
+            let independentMesh = !!span.meshes && !one.cords.length && !one.holds.length &&
+              !one.guides.length && !span.pairs.some(({ solid }) => one.solids[solid].rigid >= 0);
+            if (independentMesh && span.meshes)
+              for (const { solid } of span.meshes.walls.values()) {
+                one.work?.debit("operations");
+                if (one.solids[solid].rigid >= 0) {
+                  independentMesh = false;
+                  break;
+                }
+              }
+            responses.push({
+              second: from, states: laid.rigids, span: { end: span.end, meets: span.meets }, drift: incoming,
+              unloaded: from > span.start && !laid.spots.length,
+              independentMesh,
+            });
+          }
+          drift = undefined;
+        } else endFlight(from);
+        frames.push(read);
+      }
       if (one.matters !== read.one.matters)
         retarded = read.one.matters.some(({ declared }) => (declared.retardation ?? 0) > 0);
       ({ one, span } = read);
@@ -227,11 +278,33 @@ export function runLoose(
     if (opened)
       frames[0] =
         { ...frames[0], growth: joinGrowth(opened.growth, frames[0].growth), cuts: [...opened.cuts, ...frames[0].cuts] };
+    known.independent?.reduced?.release?.();
+    span.release?.();
     spans.push(frames);
     state = { ...state, bases: endBase(one, state.bases, end) };
   }
   tellFaults(one, spans.flat());
   return { one, spans, state };
+
+  /** A response or a prescribed rest can change the error in both speeds discontinuously. */
+  function endFlight(second: number): void {
+    if (!drift) return;
+    for (const [number, { gap }] of drift) {
+      if (gap.place === 0 && gap.turn === 0 && gap.speed === 0 && gap.turning === 0) continue;
+      const { body, link } = one.rigids[number]!;
+      if (!one.report.once(`flight-transition/${body}/${link}`)) continue;
+      one.report.tell(
+        "undecided",
+        [body, link, second, gap.place, gap.turn, gap.speed, gap.turning],
+        "a bound on the movement error through the change of motion",
+        `For link ${link} of body ${body}, the error from free flight cannot be bounded through the change of motion at second ${second}.`,
+        "Check how the incoming position and speed errors affect the next contact or constraint.",
+        [],
+        "warning",
+      );
+    }
+    drift = undefined;
+  }
 }
 
 /** Whether a hold, a joint, a tie or something that stuck let go in a step. */

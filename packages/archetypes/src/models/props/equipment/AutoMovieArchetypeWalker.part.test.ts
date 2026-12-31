@@ -14,7 +14,7 @@ import { readTreads } from "../../../internal/test/equipment-parts/readTreads";
 import { nameInput } from "../../../internal/test/part-changes/nameInput";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeWalker as Walker } from "./AutoMovieArchetypeWalker";
+import { AutoMovieArchetypeWalker } from "./AutoMovieArchetypeWalker";
 
 const sine = (degrees: number): number => Math.sin((degrees * Math.PI) / 180);
 const cosine = (degrees: number): number => Math.cos((degrees * Math.PI) / 180);
@@ -25,7 +25,7 @@ test.each([
   ["adult", 7.5, 35.5],
   ["junior", 7, 28.625],
 ] as const)("stands the %s walking frame on its feet and wheels", (model, pounds, inches) =>
-  assertObjectPart(Walker.part({ model }), {
+  assertObjectPart(AutoMovieArchetypeWalker.part({ model }), {
     kg: pounds * 0.45359237,
     size: [2 * (0.2913 + 0.02025), inches * 0.0254, 0.2286 + 0.2151 + 0.02025],
     tolerance: 6e-4,
@@ -34,12 +34,12 @@ test.each([
   }));
 
 test.each(["adult", "junior"] as const)("draws the handle heights of the %s walking frame", (model) =>
-  assertDrawnSizes((drawn) => Walker.part({ ...drawn, model }), {
-    height: { band: Walker.HANDLE_HEIGHTS[model], read: ({ site }) => site("leftGrip")[1] + 0.0135 },
+  assertDrawnSizes((drawn) => AutoMovieArchetypeWalker.part({ ...drawn, model }), {
+    height: { band: AutoMovieArchetypeWalker.HANDLE_HEIGHTS[model], read: ({ site }) => site("leftGrip")[1] + 0.0135 },
   }));
 
 test("folds each side of the walking frame apart and only while its button is pressed", () =>
-  readObjects({ frame: Walker.part({ height: 0.9 }) }, ({ compiler, site }) => {
+  readObjects({ frame: AutoMovieArchetypeWalker.part({ height: 0.9 }) }, ({ compiler, site }) => {
     // The front legs stand 165.1 mm ahead, and a side is 380.2 mm long.
     const [x, y, ahead, half] = [0.2913, 0.8865, 0.1651, 0.1901];
     const middle = ahead - half;
@@ -59,20 +59,20 @@ test("folds each side of the walking frame apart and only while its button is pr
   }));
 
 test("rolls the walking frame on its front wheels and plants it on the ground", () => {
-  const treads = readTreads(Walker.part());
+  const treads = readTreads(AutoMovieArchetypeWalker.part());
   assert.equal(treads.length, 2);
   for (const { material, radius, width } of treads) {
     assert.equal(material, "plastic");
     assert.ok(Math.abs(radius - 0.0635) <= 1e-9 && Math.abs(width - 0.024) <= 1e-9);
   }
-  assertPlantedOnGround(Walker.part());
+  assertPlantedOnGround(AutoMovieArchetypeWalker.part());
 });
 
 test("weighs both walkers of the reference sizes by their matter", () =>
   readObjects(
     {
-      frame: Walker.part({ depth: 0.4572 }),
-      rollator: Walker.part({ variant: "rollator", depth: 0.68 }),
+      frame: AutoMovieArchetypeWalker.part({ depth: 0.4572 }),
+      rollator: AutoMovieArchetypeWalker.part({ variant: "rollator", depth: 0.68 }),
     },
     ({ weigh }) => {
       for (const [id, kg] of [["frame", 3.402], ["rollator", 7]] as const) {
@@ -84,7 +84,7 @@ test("weighs both walkers of the reference sizes by their matter", () =>
 
 // The wheels stand 600 mm across and end 340 mm before the middle, and the grips 420 mm behind it.
 test("stands the rollator on its wheels and moves it to every limit", () =>
-  assertObjectPart(Walker.part({ variant: "rollator" }), {
+  assertObjectPart(AutoMovieArchetypeWalker.part({ variant: "rollator" }), {
     kg: 7,
     size: [0.6, 0.9, 0.76],
     tolerance: 1e-3,
@@ -94,7 +94,7 @@ test("stands the rollator on its wheels and moves it to every limit", () =>
   }));
 
 test("swivels, brakes and folds the rollator, each apart from the others", () =>
-  readObjects({ rollator: Walker.part({ variant: "rollator" }) }, ({ compiler, port, site }) => {
+  readObjects({ rollator: AutoMovieArchetypeWalker.part({ variant: "rollator" }) }, ({ compiler, port, site }) => {
     const [pinX, ahead] = [0.2825, 0.24];
     const wheel = (values = {}) => port("rollator", "joint:frontLeftWheelSpin", values);
     assertTriple(wheel().at, [pinX, 0.1, ahead], "front wheel");
@@ -125,7 +125,7 @@ test("swivels, brakes and folds the rollator, each apart from the others", () =>
   }));
 
 test("rolls the rollator on four wheels of its own", () => {
-  const treads = readTreads(Walker.part({ variant: "rollator" }));
+  const treads = readTreads(AutoMovieArchetypeWalker.part({ variant: "rollator" }));
   assert.deepEqual(treads.map(({ material }) => material), Array(4).fill("rubber"));
   for (const { radius, width } of treads)
     assert.ok(Math.abs(radius - 0.1) <= 1e-9 && Math.abs(width - 0.035) <= 1e-9);
@@ -138,7 +138,7 @@ test("sets the walking frame grip, axle and fold limits from the specimen", () =
   };
   const colors = { frame: "#2a3040", wheels: "#2e2211", grips: "#232323" };
   const { reader, model } = prepareMobilityAid(
-    Walker.create({ sizes: "specimen", ...sizes, mass: 3.8, colors }), 3.8, colors,
+    AutoMovieArchetypeWalker.create({ sizes: "specimen", ...sizes, mass: 3.8, colors }), 3.8, colors,
     {
       frame: ["front", "legFrontLeft", "legFrontRight", "legBackLeft", "legBackRight"],
       wheels: ["legFrontLeftWheel", "legFrontRightWheel"],
@@ -150,11 +150,11 @@ test("sets the walking frame grip, axle and fold limits from the specimen", () =
   assertNear(grip.length!, 0.398, "side length");
   assert.deepEqual(reader.joints.find(({ id }) => id === "leftFold")?.axes[0]?.range, [0, 78]);
   assert.deepEqual(reader.joints.find(({ id }) => id === "rightFold")?.axes[0]?.range, [0, 67]);
-  const frame = Walker.part({ ...sizes, kg: 3.8 });
+  const frame = AutoMovieArchetypeWalker.part({ ...sizes, kg: 3.8 });
   readObjects({
     frame,
-    thin: Walker.part({ ...sizes, tubeWall: 0.0015 }),
-    thick: Walker.part({ ...sizes, tubeWall: 0.003 }),
+    thin: AutoMovieArchetypeWalker.part({ ...sizes, tubeWall: 0.0015 }),
+    thick: AutoMovieArchetypeWalker.part({ ...sizes, tubeWall: 0.003 }),
   }, ({ site, port, weigh }) => {
     assertTriple(site("frame", "leftGrip").at, [0.268, 0.825, -0.029], "palm");
     assertTriple(port("frame", "joint:leftWheelSpin").at, [0.245, 0.07, 0.17], "axle");
@@ -177,7 +177,7 @@ test("sizes the rollator seat, brakes, wheels and grips together on an authored 
     seat: "#353537", tyres: "#191919", rims: "#888889",
   };
   const wheels = ["frontLeftWheel", "rearLeftWheel", "frontRightWheel", "rearRightWheel"];
-  const { model, reader } = prepareMobilityAid(Walker.create({ ...sizes, mass: 8, colors }), 8, colors, {
+  const { model, reader } = prepareMobilityAid(AutoMovieArchetypeWalker.create({ ...sizes, mass: 8, colors }), 8, colors, {
     frame: [
       "frontBar", "rearBar", ...wheels.map((id) => `${id}Axle`),
       ...["Left", "Right"].flatMap((side) =>
@@ -197,7 +197,7 @@ test("sizes the rollator seat, brakes, wheels and grips together on an authored 
   assertNear(stationerySite(model, "seat").frame.translation.y, 0.566, "seat top");
   assert.deepEqual(reader.joints.find(({ id }) => id === "seatFold")?.axes[0]?.range, [0, 75]);
   assert.deepEqual(reader.joints.find(({ id }) => id === "leftBrakeLever")?.axes[0]?.range, [0, 12]);
-  const part = Walker.part({ ...sizes, kg: 8 });
+  const part = AutoMovieArchetypeWalker.part({ ...sizes, kg: 8 });
   const treads = readTreads(part);
   assert.equal(treads.length, 4);
   for (const tread of treads) {
@@ -236,7 +236,7 @@ test("sizes the rollator seat, brakes, wheels and grips together on an authored 
 });
 
 test("binds a rollator lever limit and its brake to one parent dimension", () => {
-  const mounted = nameInput((brakeTravel) => Walker.part({ variant: "rollator", brakeTravel }), "degrees", 16);
+  const mounted = nameInput((brakeTravel) => AutoMovieArchetypeWalker.part({ variant: "rollator", brakeTravel }), "degrees", 16);
   readPart(mounted, (reader) => {
     reader.refuses({ leftBrakeLever: 16.1 });
     reader.locks({ leftBrakeLever: 8 }, { leftBrakeLever: 8, rearLeftWheelSpin: 15 });

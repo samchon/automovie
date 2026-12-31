@@ -6,12 +6,12 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeBaseballBat as BaseballBat } from "./AutoMovieArchetypeBaseballBat";
+import { AutoMovieArchetypeBaseballBat } from "./AutoMovieArchetypeBaseballBat";
 
 test("The two grips and striking face sit on the stated turned sections", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = BaseballBat.part({
+    const part = AutoMovieArchetypeBaseballBat.part({
       length: 0.86, barrelLength: 0.26, handleLength: 0.28, diameter: 0.064,
       handleDiameter: 0.026, knobDiameter: 0.052, knobLength: 0.022,
       hands: 0.24, tipDiameter: 0.05, tipLength: 0.024, sweet: 0.13,

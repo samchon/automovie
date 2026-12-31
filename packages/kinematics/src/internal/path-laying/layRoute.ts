@@ -16,10 +16,11 @@ import type { IRouteLeg } from "./IRouteLeg";
 import type { IRouteSpot } from "./IRouteSpot";
 import type { IWayShape } from "./IWayShape";
 import { easeJumps } from "./easeJumps";
-import { fitSpline } from "./fitSpline";
+import { fitExact } from "./fitExact";
 import { jumpInto } from "./jumpInto";
 import { standAt } from "./standAt";
 import { tellWay } from "./tellWay";
+import { walkCurve } from "./walkCurve";
 import { walkLines } from "./walkLines";
 
 /**
@@ -185,30 +186,38 @@ export function layRoute(
       tolerance / 2,
     );
 
-    const direction = (one: IRouteSpot): readonly number[] =>
-      [AutoMovieGeometryMath.sin(one.angle), one.slope, AutoMovieGeometryMath.cos(one.angle)].map(
-        (value) => value * whole,
-      );
     const end: number = spots.length - 1;
     const share = (one: IRouteSpot): number => last + 1 === legs.length && one === spots[end]
       ? 1
       : one.ground / whole;
+    const shares: readonly number[] = spots.map(share);
     const increasing = end >= 1 &&
-      spots.every((one, i) => i === 0 || share(one) > share(spots[i - 1]!));
+      shares.every((one, i) => i === 0 || one > shares[i - 1]!);
     if (!increasing) return tooLarge();
-    const part = fitSpline(
-      spots.map((one, index) => ({
-        at: share(one),
-        value: [one.x, one.y, one.z],
-        hard: false,
-        slope: index === 0 || index === end ? direction(one) : null,
-        bend: index === 0 && bend !== null
-          ? [bend * AutoMovieGeometryMath.cos(one.angle), slopes[0]!.coefficients[1]!, -bend * AutoMovieGeometryMath.sin(one.angle)].map(
+    const { part, missed } = fitExact(
+      walkCurve(spots, shares, bends, slopes, whole),
+      shares,
+      {
+        rests: [false, false],
+        bend: bend === null
+          ? null
+          : [bend * AutoMovieGeometryMath.cos(spot.angle), slopes[0]!.coefficients[1]!, -bend * AutoMovieGeometryMath.sin(spot.angle)].map(
               (value) => value * whole * whole,
-            )
-          : null,
-      })),
+            ),
+      },
+      undefined,
+      tolerance / 2,
     );
+    if (part.unresolved)
+      return { place: part, passes: ends.map(() => 0), corners: [], farthest: 0, backward: () => false };
+    if (missed > tolerance / 2)
+      findings.push(tellWay({
+        kind: "range",
+        value: tolerance,
+        expected: "A tolerance that the knots of the route keep",
+        reason: `The curve through this route is not proven to keep ${tolerance} m with 4096 knots or with the shortest interval between them. It can miss the route by up to ${missed} m.`,
+        fix: "State a greater tolerance of distance, or split the route into shorter runs.",
+      }, ["tolerance", "distance"]));
     for (let i = 1; i < part.times.length; ++i) times.push(part.times[i]!);
     for (const value of part.coefficients) coefficients.push(value);
     let cursor: number = 0;

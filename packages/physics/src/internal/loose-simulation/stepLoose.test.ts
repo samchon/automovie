@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
@@ -525,8 +525,8 @@ describe("stepLoose assembly-count and hold-jump regression guard C", (): void =
       const sampleAt = (t: number) => {
         const places: Float64Array = new Float64Array(3 * pointCount);
         const speeds: Float64Array = new Float64Array(3 * pointCount);
-        const s: number = Math3.sin(omega * t);
-        const c: number = Math3.cos(omega * t);
+        const s: number = AutoMovieGeometryMath.sin(omega * t);
+        const c: number = AutoMovieGeometryMath.cos(omega * t);
         for (let p: number = 0; p < pointCount; ++p) {
           places[3 * p] = p * 0.1 + 0.05 * s;
           places[3 * p + 1] = 0.02 * (1 - c);
@@ -535,17 +535,19 @@ describe("stepLoose assembly-count and hold-jump regression guard C", (): void =
         }
         return { second: t, places, speeds, rigids: new Float64Array(0), turns: new Float64Array(0) };
       };
-      let sliceCount: number = 0;
+      let viewCount: number = 0;
       let frame0MidCoord0Reads: number = 0;
       const watchExtracted = (arr: Float64Array, countFrame0Mid: boolean): Float64Array =>
         new Proxy(arr, {
           get(target, prop) {
-            if (prop === "slice") {
-              return (...args: Parameters<Float64Array["slice"]>) => {
-                ++sliceCount;
-                const sliced: Float64Array = target.slice(...args);
-                if (!countFrame0Mid) return sliced;
-                return new Proxy(sliced, {
+            if (prop === "slice") assert.fail("world tracks must not copy point positions");
+            if (prop === "subarray") {
+              return (...args: Parameters<Float64Array["subarray"]>) => {
+                ++viewCount;
+                const view: Float64Array = target.subarray(...args);
+                assert.equal(view.buffer, target.buffer);
+                if (!countFrame0Mid) return view;
+                return new Proxy(view, {
                   get(inner, innerProp) {
                     if (innerProp === "0") ++frame0MidCoord0Reads;
                     const v: unknown = Reflect.get(inner, innerProp, inner);
@@ -584,8 +586,8 @@ describe("stepLoose assembly-count and hold-jump regression guard C", (): void =
       });
       const [blocks] = storeStates(one, [baseFrames as never], one, null);
       assert.ok(blocks !== undefined && blocks.length >= 1);
-      // trackMatter extracts each state once (exact 3 * framesN slices for N=8 and 2N=16).
-      assert.equal(sliceCount, 3 * framesN);
+      // Each world state supplies exactly one view and no copy.
+      assert.equal(viewCount, 3 * framesN);
       // Downstream measureMiss witness over the extracted Float64Array: frame 0's midpoint fails
       // the root whole-run check immediately on coord 0, and must NOT be re-read by a duplicate
       // lay(0, size) root measureMiss pass (exact bound: 1 root + log2(N) halves + 1 final = log2(N)+2;
@@ -629,6 +631,33 @@ describe("stepLoose assembly-count and hold-jump regression guard C", (): void =
       const [restBlocks] = storeStates(one, [restFrames as never], one, null);
       assert.ok(restBlocks !== undefined && restBlocks.length === 1);
       assert.ok(restBlocks[0]!.speeds.every((v) => v === 0));
+      const conversion: number = Math.abs(0.1 - Math.fround(0.1));
+      assert.ok(restBlocks[0]!.error >= conversion, "a stationary block still rounds its places");
+
+      // An independent check of the single-point Hermite lobe. All three
+      // positions agree. Neither the middle rate nor the conversion is zero.
+      const middle = { ...stillSample, second: dt / 2, speeds: stillSample.speeds.slice() };
+      middle.speeds[0] = 1.1;
+      const first = restFrames[0];
+      const [lobe] = storeStates(one, [[{
+        ...first, count: 2, states: [first.states[0], middle, first.states[1]],
+      }] as never], one, null);
+      assert.equal(lobe.length, 1);
+      assert.equal(lobe[0].step, dt / 2);
+      const width: number = pointCount * 3;
+      const midpoint: number = -lobe[0].speeds[width] * dt / 16;
+      assert.ok(Math.abs(midpoint + 1.1 * dt / 16) <= lobe[0].error);
+      assert.ok(lobe[0].error <= 0.0001);
+
+      const outgoing = { ...middle, speeds: middle.speeds.map((speed) => -speed) };
+      const [impact] = storeStates(one, [[{
+        ...first, count: 2, states: [first.states[0], middle, outgoing, first.states[1]],
+      }] as never], one, null);
+      assert.equal(impact.length, 2);
+      assert.equal(impact[0].interval.end, dt / 2);
+      assert.equal(impact[1].interval.start, dt / 2);
+      assert.equal(impact[0].speeds[width], Math.fround(1.1));
+      assert.equal(impact[1].speeds[0], Math.fround(-1.1));
     }
 
     // 3. unpackMemory: O(P + S) single-map lookup at N=8 and 2N=16 parts in reversed order,

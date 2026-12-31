@@ -1,5 +1,5 @@
 import type { IAutoMovieStagedMotion, IAutoMovieStaging } from "@automovie/interface";
-import { AutoMovieKinematicsMotionPlaying as Playing } from "@automovie/kinematics";
+import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -93,8 +93,8 @@ test("continuation cuts restore the right finding and velocity after an end edit
       assert.deepEqual(current, expected);
       if (history.length >= 2) assert.deepEqual(current, history.at(-2));
       history.push(current);
-      const player = Playing.prepare({ motion: current.value.value!.motion });
-      const control = Playing.prepare({ motion: expected.value.value!.motion });
+      const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: current.value.value!.motion });
+      const control = AutoMovieKinematicsMotionPlaying.prepare({ motion: expected.value.value!.motion });
       assert.ok(player.success && control.success);
       calls.length = 0;
       const times = [1, 0, 1 / 24, 1 / 60, 0.5, 0];

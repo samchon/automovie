@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -7,8 +7,8 @@ import { readMassWay } from "./readMassWay";
 import { solveLeanGains } from "./solveLeanGains";
 import { solveMassLean } from "./solveMassLean";
 
-const NONE: Vector = { x: 0, y: 0, z: 0 };
-const AXES: readonly Vector[] = [
+const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+const AXES: readonly IAutoMovieVector3[] = [
   { x: 1, y: 0, z: 0 },
   { x: 0, y: 1, z: 0 },
   { x: 0, y: 0, z: 1 },
@@ -21,7 +21,7 @@ function referenceGains(props: solveLeanGains.IProps): readonly number[][] {
   let lower = 0;
   let upper = 0;
   for (let node = 0; node < moving.length; node += 3) {
-    const unit = (one: number): Vector => (one < node ? NONE : (AXES[one - node] ?? NONE));
+    const unit = (one: number): IAutoMovieVector3 => (one < node ? NONE : (AXES[one - node] ?? NONE));
     const farthest = moving[Math.min(node + 3, moving.length) - 1]!.phase;
     while (lower < intervals.length && intervals[lower]!.to < moving[node]!.phase - feltSpan) ++lower;
     while (upper < intervals.length && intervals[upper]!.from <= farthest + feltSpan) ++upper;
@@ -29,14 +29,14 @@ function referenceGains(props: solveLeanGains.IProps): readonly number[][] {
     const begins = felt[0]!.begin;
     const last = felt[felt.length - 1]!;
     const ends = last.begin + last.seconds;
-    const lifts: ({ readonly node: readonly [Vector, Vector]; readonly changes: readonly number[] } | null)[] = [];
+    const lifts: ({ readonly node: readonly [IAutoMovieVector3, IAutoMovieVector3]; readonly changes: readonly number[] } | null)[] = [];
     const basePieces = felt.map((item) => {
       if (!item.hasLoad) {
         lifts.push(null);
         return { seconds: item.seconds, speed: item.speed, kept: item.kept, shift: NONE, load: null };
       }
-      const rate = V.scale(V.subtract(unit(item.node1), unit(item.node0)), 1 / item.spanSeconds);
-      const place = V.addScaled(unit(item.node0), rate, item.begin - item.spanBegin);
+      const rate = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(unit(item.node1), unit(item.node0)), 1 / item.spanSeconds);
+      const place = AutoMovieGeometryVector3.addScaled(unit(item.node0), rate, item.begin - item.spanBegin);
       lifts.push(item.changes ? { node: [place, rate], changes: item.changes } : null);
       return { seconds: item.seconds, speed: item.speed, kept: item.kept, shift: NONE, load: [place, rate, NONE] as const };
     });
@@ -51,15 +51,15 @@ function referenceGains(props: solveLeanGains.IProps): readonly number[][] {
         if (!lift || !piece.load) return piece;
         const [one, middle, other] = lift.changes.map((change, half) => {
           const at = (half * piece.seconds) / 2;
-          return V.scale(V.subtract(V.addScaled(lift.node[0], lift.node[1], at), before[index]!(at).place), change);
+          return AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(AutoMovieGeometryVector3.addScaled(lift.node[0], lift.node[1], at), before[index]!(at).place), change);
         });
-        const bend = V.addScaled(V.add(one!, other!), middle!, -2);
+        const bend = AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.add(one!, other!), middle!, -2);
         return {
           ...piece,
           load: [
-            V.add(piece.load[0], one!),
-            V.addScaled(piece.load[1], V.subtract(V.subtract(other!, one!), V.scale(bend, 2)), 1 / piece.seconds),
-            V.addScaled(piece.load[2], bend, 2 / (piece.seconds * piece.seconds)),
+            AutoMovieGeometryVector3.add(piece.load[0], one!),
+            AutoMovieGeometryVector3.addScaled(piece.load[1], AutoMovieGeometryVector3.subtract(AutoMovieGeometryVector3.subtract(other!, one!), AutoMovieGeometryVector3.scale(bend, 2)), 1 / piece.seconds),
+            AutoMovieGeometryVector3.addScaled(piece.load[2], bend, 2 / (piece.seconds * piece.seconds)),
           ] as const,
         };
       });
@@ -69,9 +69,9 @@ function referenceGains(props: solveLeanGains.IProps): readonly number[][] {
         if (!lifts[index] || !basePieces[index]!.load) continue;
         const s = basePieces[index]!.seconds;
         if (
-          V.distance(written[index]!(0).place, before[index]!(0).place) > close / 4 ||
-          V.distance(written[index]!(s / 2).place, before[index]!(s / 2).place) > close / 4 ||
-          V.distance(written[index]!(s).place, before[index]!(s).place) > close / 4
+          AutoMovieGeometryVector3.distance(written[index]!(0).place, before[index]!(0).place) > close / 4 ||
+          AutoMovieGeometryVector3.distance(written[index]!(s / 2).place, before[index]!(s / 2).place) > close / 4 ||
+          AutoMovieGeometryVector3.distance(written[index]!(s).place, before[index]!(s).place) > close / 4
         ) {
           settled = false;
           break;
@@ -85,7 +85,7 @@ function referenceGains(props: solveLeanGains.IProps): readonly number[][] {
       const { x, y, z } = at < begins || at > ends + near
         ? NONE
         : second === null
-          ? V.scale(ledWay[0]!.read(0).rate, 1 / pace)
+          ? AutoMovieGeometryVector3.scale(ledWay[0]!.read(0).rate, 1 / pace)
           : readMassWay(ledWay, second, "left").place;
       gains[row]!.push(
         ...[x, y, z].slice(0, moving.length - node).map((g) => (Math.abs(g) < faint ? 0 : g)),

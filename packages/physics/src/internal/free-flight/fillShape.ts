@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as Vector } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
@@ -46,12 +46,12 @@ export function fillShape(
       return entry;
     assumed = true;
     let even: number = greatest;
-    if (!(even > 0)) {
+    if (even <= 0) {
       spheres ??= solids.map(readSolidSphere);
       let reach: number = 0;
       for (const sphere of spheres)
         if (sphere)
-          reach = Math.max(reach, sphere[3] + Vector.distance(
+          reach = Math.max(reach, sphere[3] + AutoMovieGeometryVector3.distance(
             { x: sphere[0], y: sphere[1], z: sphere[2] }, entry.centre,
           ));
       const radius: number = reach || RADIUS;

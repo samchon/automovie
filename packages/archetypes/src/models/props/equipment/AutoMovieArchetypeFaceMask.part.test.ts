@@ -8,18 +8,18 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { assertPartColorChange } from "../../../internal/test/parts/assertPartColorChange";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeFaceMask as FaceMask } from "./AutoMovieArchetypeFaceMask";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeFaceMask } from "./AutoMovieArchetypeFaceMask";
 
 test("applies the selected finish to the drawn parts at both detail levels", () =>
-  assertPartColorChange((color) => FaceMask.part({ kind: "respirator", colors: { shell: color } })));
+  assertPartColorChange((color) => AutoMovieArchetypeFaceMask.part({ kind: "respirator", colors: { shell: color } })));
 
 for (const detail of ["low", "high"] as const)
-  for (const kg of [undefined, FaceMask.REFERENCE.cloth.mass])
+  for (const kg of [undefined, AutoMovieArchetypeFaceMask.REFERENCE.cloth.mass])
     test(`weights both mask loops by the cord density at ${detail} detail with kg=${kg}`, () => {
       const read = (cordDensity: number) => {
-        const part = FaceMask.part({ kind: "cloth", kg, build: { cordDensity } });
-        const fixture = openPartFixture({ mask: A.use(part, { detail }) });
+        const part = AutoMovieArchetypeFaceMask.part({ kind: "cloth", kg, build: { cordDensity } });
+        const fixture = openPartFixture({ mask: AutoMovieArchetypePart.use(part, { detail }) });
         try {
           const masses = requireArchetypeFixture(
             fixture.compiler.model.product({ target: "part-model", id: "mask" }, { type: "masses" }),
@@ -51,11 +51,11 @@ for (const detail of ["low", "high"] as const)
       }
     });
 
-test.each(FaceMask.CHOICES.kind)(
+test.each(AutoMovieArchetypeFaceMask.CHOICES.kind)(
   "declares a %s face mask with chin on y = 0 and all 10 handling sites",
   (kind) => {
-    const ref = FaceMask.REFERENCE[kind];
-    const part = FaceMask.part({ kind });
+    const ref = AutoMovieArchetypeFaceMask.REFERENCE[kind];
+    const part = AutoMovieArchetypeFaceMask.part({ kind });
     assertObjectPart(part, {
       kg: ref.mass,
       size: [ref.width, ref.height, undefined],
@@ -77,7 +77,7 @@ test.each(FaceMask.CHOICES.kind)(
 );
 
 test("anchors a respirator's loops at two unequal chords of its oval rim", () => {
-  const mask = FaceMask.part({
+  const mask = AutoMovieArchetypeFaceMask.part({
     kind: "respirator",
     width: 0.2,
     height: 0.12,
@@ -95,12 +95,12 @@ test("anchors a respirator's loops at two unequal chords of its oval rim", () =>
 });
 
 test("supports yielding cloth shell and elastic ear loops", () => {
-  const part = FaceMask.part({
+  const part = AutoMovieArchetypeFaceMask.part({
     kind: "cloth",
     sheet: { fabric: { bending: 1e-4 }, source: "cotton" },
     elastic: { stretch: 5e2, bend: 1e-4, twist: 1e-4, damping: 0.05, source: "elastic band" },
   });
-  assertObjectPart(part, { kg: FaceMask.REFERENCE.cloth.mass, tolerance: 4e-3 });
+  assertObjectPart(part, { kg: AutoMovieArchetypeFaceMask.REFERENCE.cloth.mass, tolerance: 4e-3 });
   return readObjects({ mask: part }, ({ site }) => {
     assertTriple(site("mask", "wear").out, [0, 0, -1], "wear out");
     assertTriple(site("mask", "leftEarLoop").out, [1, 0, 0], "leftEarLoop out");
@@ -118,11 +118,11 @@ for (const kind of ["respirator", "pleatedSurgical"] as const)
       thickness: 0.001,
       build: { loops: { upper: 0.9, lower: 0.2 }, wire: { width: 1, lean: 45, spread: 20 } },
     };
-    const model = prepareArchetype(FaceMask.create({
-      ...FaceMask.REFERENCE[kind],
+    const model = prepareArchetype(AutoMovieArchetypeFaceMask.create({
+      ...AutoMovieArchetypeFaceMask.REFERENCE[kind],
       ...measurements,
     }));
-    readObjects({ mask: FaceMask.part(measurements) }, ({ site }) => {
+    readObjects({ mask: AutoMovieArchetypeFaceMask.part(measurements) }, ({ site }) => {
       const cup = kind === "respirator";
       for (const [id, x, y] of [
         ["leftLoopUpper", cup ? 0.054 : 0.09, 0.135],
@@ -146,9 +146,9 @@ test("keeps the ear loop behind the selected flat or seamed mask", () => {
     colors: { wire: "#b9c3cc", shell: "#b9daee", loops: "#bfbfbf" },
   };
   readObjects({
-    flat: FaceMask.part({ ...sizes, form: { shell: "flat" } }),
-    seam: FaceMask.part({ ...sizes, form: { shell: "seamed" }, depth: 0.06 }),
-    thick: FaceMask.part({ ...sizes, form: { shell: "flat" }, thickness: 0.003 }),
+    flat: AutoMovieArchetypeFaceMask.part({ ...sizes, form: { shell: "flat" } }),
+    seam: AutoMovieArchetypeFaceMask.part({ ...sizes, form: { shell: "seamed" }, depth: 0.06 }),
+    thick: AutoMovieArchetypeFaceMask.part({ ...sizes, form: { shell: "flat" }, thickness: 0.003 }),
   }, ({ site }) => {
     assertTriple(site("flat", "leftEarLoop").at, [0.08, 0.05, -0.075], "left ear");
     assertTriple(site("flat", "noseBridge").at, [0, 0.099, 0.004], "flat");

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -93,7 +93,7 @@ export function caseShell(
       [frontCorner, caseHeight],
       ...[...corners].reverse(),
     ] as const
-  ).map(([along, up]): Sketch.ISection["outline"][number] => ({
+  ).map(([along, up]): AutoMovieArchetypeSketch.ISection["outline"][number] => ({
     // The cheek lies on its side, its own `+X` down.
     point: [
       difference<string>(scaled<string>(0.5, caseHeight), up),
@@ -112,9 +112,9 @@ export function caseShell(
         ],
         turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
       }),
-      drawing: Sketch.loft<string>([
-        Sketch.section<string>(scaled<string>(-1, half), outline),
-        Sketch.section<string>(half, outline),
+      drawing: AutoMovieArchetypeSketch.loft<string>([
+        AutoMovieArchetypeSketch.section<string>(scaled<string>(-1, half), outline),
+        AutoMovieArchetypeSketch.section<string>(half, outline),
       ]),
     };
   return pieces;

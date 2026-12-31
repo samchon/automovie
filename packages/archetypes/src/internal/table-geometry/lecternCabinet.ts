@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDrawing,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeLectern } from "../../models/furniture/AutoMovieArchetypeLectern";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -30,7 +30,7 @@ export function lecternCabinet(): IAutoMovieModelDeclaration.INode<IAutoMovieMod
   const across = { y: 90 } as const;
   return {
     part: "cabinet",
-    form: Sketch.group<Dimension>([
+    form: AutoMovieArchetypeSketch.group<Dimension>([
       {
         turn: across,
         form: outlineForm<Dimension>(
@@ -54,7 +54,7 @@ export function lecternCabinet(): IAutoMovieModelDeclaration.INode<IAutoMovieMod
         ),
       },
       {
-        form: Sketch.bevel<Dimension>({
+        form: AutoMovieArchetypeSketch.bevel<Dimension>({
           width: scaled(0.7, width),
           height: scaled(0.66, rear),
           depth: scaled<never>(2, PANEL),

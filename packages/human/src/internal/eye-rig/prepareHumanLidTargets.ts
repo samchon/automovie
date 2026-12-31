@@ -162,8 +162,8 @@ export function prepareHumanLidTargets(
     for (const row of priorTouched) {
       priorMark[row] = 0;
       const start = 3 * row;
-      priorPos[start] = priorPos[start + 1] = priorPos[start + 2] = 0;
-      priorNorm[start] = priorNorm[start + 1] = priorNorm[start + 2] = 0;
+      priorPos.fill(0, start, start + 3);
+      priorNorm.fill(0, start, start + 3);
     }
     priorTouched.length = 0;
   }
@@ -171,7 +171,7 @@ export function prepareHumanLidTargets(
   function clearMoved(moved: readonly number[]): void {
     for (const v of moved) {
       const start = 3 * rowOf(v);
-      shift[start] = shift[start + 1] = shift[start + 2] = 0;
+      shift.fill(0, start, start + 3);
     }
   }
   /** The rest place of a vertex. */

@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigPoseOperations as RigPose,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigPoseOperations,
 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
@@ -19,7 +19,7 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
-import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanSelfContact } from "../self-contact/IHumanSelfContact";
 import { prepareHumanSelfContact } from "../self-contact/prepareHumanSelfContact";
 import { createHumanHingeRig } from "../test/skin-rig/createHumanHingeRig";
@@ -31,7 +31,7 @@ import { restoreHumanSkin } from "./restoreHumanSkin";
 
 let jawSkin: IAutoMovieHumanPreparedSkin | undefined;
 function prepareJawSkin(): IAutoMovieHumanPreparedSkin {
-  return jawSkin ??= Skin.prepare(createHumanTubeConstruction(1, {
+  return jawSkin ??= AutoMovieHumanPreparedSkin.prepare(createHumanTubeConstruction(1, {
     mouthPieces: [{
       name: "mouth.teeth.lower", joint: "jaw", material: "human.enamel", indices: [0, 1, 2],
       positions: [0.08, 1.5, 0, 0.09, 1.5, 0, 0.08, 1.51, 0],
@@ -42,7 +42,7 @@ function prepareJawSkin(): IAutoMovieHumanPreparedSkin {
 const teethPositions: number[] = [0.08, 1.5, 0, 0.09, 1.5, 0, 0.08, 1.51, 0];
 let faceSkin: IAutoMovieHumanPreparedSkin | undefined;
 function prepareFaceSkin(): IAutoMovieHumanPreparedSkin {
-  return faceSkin ??= Skin.prepare(createHumanTubeConstruction(1, {
+  return faceSkin ??= AutoMovieHumanPreparedSkin.prepare(createHumanTubeConstruction(1, {
     contact: false,
     eyePieces: [{
       name: "eye.globe", joint: "rightEye", indices: [0, 1, 2],
@@ -208,7 +208,7 @@ for (const override of [false, true])
         })),
       },
     });
-    const control = RigPose.prepareRigPoser(rig);
+    const control = AutoMovieGeometryRigPoseOperations.prepareRigPoser(rig);
     const instances = [counted.instantiate(), counted.instantiate()];
     // First demand prepares each instance's readers. Later poses must
     // never revisit a target declaration.
@@ -262,7 +262,7 @@ for (const override of [false, true])
           assert.equal(work.frames, 0);
           if (i % 2) assert.deepEqual(instance.positions(), fresh.positions());
           assert.deepEqual(instance.morphWeights(), fresh.morphWeights());
-          assert.deepEqual(instance.resolvedBones(), RigPose.linkBones(control.rig, placed.frames));
+          assert.deepEqual(instance.resolvedBones(), AutoMovieGeometryRigPoseOperations.linkBones(control.rig, placed.frames));
           assert.deepEqual(instance.partPositions("mouth.teeth.lower"), fresh.partPositions("mouth.teeth.lower"));
           assert.deepEqual(instance.partPositions("eye.globe"), fresh.partPositions("eye.globe"));
           assert.deepEqual(instance.positions(), fresh.positions());
@@ -390,7 +390,7 @@ test("what a skin does not meet is named for the pose and the parts that were re
   });
   const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(
     prepared,
-    missing({ load: 0.25, stretched: false, leaned: false, flat: 0 }),
+    missing({ load: 0.25, stretched: false, leaned: false, flat: 0, short: 0.0015 }),
     new Map([["mouth.tongue", missing({ load: 0, stretched: true, leaned: true, flat: 3 })]]),
   );
   const told = (): string[] => instance.missed().map(({ severity, reason }) => `${severity}: ${reason}`);
@@ -404,6 +404,7 @@ test("what a skin does not meet is named for the pose and the parts that were re
     instance.positions();
     assert.equal(told().length, 2);
     assert.match(told()[0]!, /^warning: .*"body".*25\.0 percent/u);
+    assert.match(told()[0]!, /contact push.*1\.5 mm/u);
     // The next pose has read nothing, and then meets all that is asked.
     assert.ok(instance.patch({ values: stateHumanValues({ jawOpen: 1 }) }).success);
     assert.deepEqual(told(), []);
@@ -558,7 +559,7 @@ test("two instances of one skin pose apart", (): void => {
 });
 
 test("an expression moves the posed body by its share of the target", (): void => {
-  const base: IAutoMovieHumanPreparedSkin = Skin.prepare(createHumanTubeConstruction(1, { contact: false }));
+  const base: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(createHumanTubeConstruction(1, { contact: false }));
   const source: IAutoMovieMesh = base.bodyMesh;
   const delta: number[] = Array.from(
     source.positions,
@@ -642,10 +643,10 @@ test("inlined eye globe rotation matches quaternion rotateVector under combined 
     }).success);
     const actual: Float64Array = instance.partPositions("eye.globe");
     const posedBone: IAutoMovieResolvedBone = instance.resolvedBones().find(({ bone }) => bone === eye.bone)!;
-    const turn = Q.multiply(posedBone.worldRotation, Q.inverse(restBone.worldRotation));
+    const turn = AutoMovieGeometryQuaternion.multiply(posedBone.worldRotation, AutoMovieGeometryQuaternion.inverse(restBone.worldRotation));
     const local: ArrayLike<number> = eye.mesh.positions;
     for (let v: number = 0; v < local.length; v += 3) {
-      const expected = Q.rotateVector(turn, { x: local[v]!, y: local[v + 1]!, z: local[v + 2]! });
+      const expected = AutoMovieGeometryQuaternion.rotateVector(turn, { x: local[v]!, y: local[v + 1]!, z: local[v + 2]! });
       assert.ok(Math.abs(actual[v]! - (posedBone.worldPosition.x + expected.x)) < 1e-12);
       assert.ok(Math.abs(actual[v + 1]! - (posedBone.worldPosition.y + expected.y)) < 1e-12);
       assert.ok(Math.abs(actual[v + 2]! - (posedBone.worldPosition.z + expected.z)) < 1e-12);

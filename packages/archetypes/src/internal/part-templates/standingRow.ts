@@ -4,7 +4,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { STOCK_ROUGHNESS } from "../authored-measures/STOCK_ROUGHNESS";
 import type { IStandingBodies } from "./IStandingBodies";
 import { placedPort } from "./placedPort";
@@ -20,7 +20,7 @@ export function standingRow(
   grip?: IStandingBodies.ISite,
 ): IAutoMoviePartAssembly {
   const port = grip === undefined ? undefined : placedPort(grip);
-  const solid = A.leaf({
+  const solid = AutoMovieArchetypePart.leaf({
     element: { roughness: STOCK_ROUGHNESS, ...element },
     drawing,
     ports: port === undefined ? {} : { [name]: port },

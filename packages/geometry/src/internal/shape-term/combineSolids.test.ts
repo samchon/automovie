@@ -1,8 +1,8 @@
-import type { IAutoMovieSolidCombination as Solid } from "@automovie/interface";
+import type { IAutoMovieSolidCombination } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieGeometryLoftAssembly as Loft } from "../../geometry/solid/AutoMovieGeometryLoftAssembly";
+import { AutoMovieGeometryLoftAssembly } from "../../geometry/solid/AutoMovieGeometryLoftAssembly";
 import { AutoMovieGeometrySolid } from "../../geometry/solid/AutoMovieGeometrySolid";
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 import { AutoMovieGeometryPhysics } from "../../physics/dynamics/AutoMovieGeometryPhysics";
@@ -118,7 +118,7 @@ test("distinguishes exact cylinder overlap, tangent and gap while both supplied 
 
 test("reads a crossed union and cuts its bores through the loft field while an exact tangent misses the sampled skin", () => {
   // Rows in millimetres. Read the straight middle, away from the closing tips.
-  function rod(name: string, r: number, across: boolean): Loft.IPart {
+  function rod(name: string, r: number, across: boolean): AutoMovieGeometryLoftAssembly.IPart {
     return {
       type: "part", name,
       sketch: {
@@ -130,12 +130,12 @@ test("reads a crossed union and cuts its bores through the loft field while an e
       places: across ? [{ origin: [0, 0, 0], axes: [[0, -1, 0], [1, 0, 0], [0, 0, 1]] }] : [],
     };
   }
-  const crossed = (r: number): Loft.INode => ({
+  const crossed = (r: number): AutoMovieGeometryLoftAssembly.INode => ({
     type: "union", radius: 0, children: [rod("vertical" + r, r, false), rod("horizontal" + r, r, true)],
   });
   const outer = crossed(10);
-  const joined = Loft.prepareDistance(outer);
-  const bore = Loft.prepareDistance({ type: "difference", radius: 0, children: [outer, crossed(6)] });
+  const joined = AutoMovieGeometryLoftAssembly.prepareDistance(outer);
+  const bore = AutoMovieGeometryLoftAssembly.prepareDistance({ type: "difference", radius: 0, children: [outer, crossed(6)] });
   for (const x of [-25, 0, 25])
     for (const [a, b] of [[x, 0], [0, x]] as const) {
       assert.ok(joined([a, b, 0]) < 0);
@@ -144,25 +144,25 @@ test("reads a crossed union and cuts its bores through the loft field while an e
       assert.ok(bore([a, b, 12]) > 0);
     }
   const first = rod("first", 10, false);
-  const second: Loft.IPart = {
+  const second: AutoMovieGeometryLoftAssembly.IPart = {
     ...rod("second", 10, false),
     places: [{ origin: [12, 0, 16], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }],
   };
-  const tangent = Loft.prepareDistance({ type: "union", radius: 0, children: [first, second] });
+  const tangent = AutoMovieGeometryLoftAssembly.prepareDistance({ type: "union", radius: 0, children: [first, second] });
   // Exact Pythagorean tangency at (6, 0, 8). The field is an approximation.
   const residual = tangent([6, 0, 8]);
   assert.ok(Number.isFinite(residual) && residual !== 0);
 });
 
-const ref = (name: string): Solid.IOperand => ({ type: "operand", name });
-const union = (...names: string[]): Solid.IUnion => ({ type: "union", children: names.map(ref) });
-const rod = (axis: "x" | "y", radius: number, half = false): Solid.ICylinder => ({
+const ref = (name: string): IAutoMovieSolidCombination.IOperand => ({ type: "operand", name });
+const union = (...names: string[]): IAutoMovieSolidCombination.IUnion => ({ type: "union", children: names.map(ref) });
+const rod = (axis: "x" | "y", radius: number, half = false): IAutoMovieSolidCombination.ICylinder => ({
   type: "cylinder", axis, radius, height: half ? 0.04 : 0.08, center: half ? [0.02, 0, 0] : [0, 0, 0],
 });
-const box = (min: Solid.Point, max: Solid.Point): Solid.IBox => ({ type: "box", min, max });
+const box = (min: IAutoMovieSolidCombination.Point, max: IAutoMovieSolidCombination.Point): IAutoMovieSolidCombination.IBox => ({ type: "box", min, max });
 const deviation = 0.00001;
 
-function read(input: Solid): Solid.IReader {
+function read(input: IAutoMovieSolidCombination): IAutoMovieSolidCombination.IReader {
   const prepared = AutoMovieGeometrySolid.prepare(input);
   assert.ok(prepared.success, JSON.stringify(prepared.success ? [] : prepared.errors));
   const { mesh, ranges } = prepared.value.result;
@@ -204,7 +204,7 @@ test("cuts three clear ports with two handles and distinguishes a four-port cros
       stem: rod("y", 0.01), branch: rod("x", 0.01, tee),
       bore: rod("y", 0.006), drill: rod("x", 0.006, tee),
     };
-    const term: Solid.IDifference = {
+    const term: IAutoMovieSolidCombination.IDifference = {
       type: "difference", children: [union("stem", "branch"), union("bore", "drill")],
     };
     const { result, contains } = read({ operands, term, deviation, single: true });
@@ -285,9 +285,9 @@ test("keeps an eccentric bore under axis permutations, duplicated cuts and later
       return p;
     };
     const center = point(0.5, 0);
-    const blank: Solid.ICylinder = { type: "cylinder", axis, center: point(0, 0), radius: 1, height: 2 };
-    const drill: Solid.ICylinder = { type: "cylinder", axis, center, radius: 0.25, height: 4 };
-    const input: Solid = {
+    const blank: IAutoMovieSolidCombination.ICylinder = { type: "cylinder", axis, center: point(0, 0), radius: 1, height: 2 };
+    const drill: IAutoMovieSolidCombination.ICylinder = { type: "cylinder", axis, center, radius: 0.25, height: 4 };
+    const input: IAutoMovieSolidCombination = {
       operands: { blank, drill }, deviation: 0.002, single: true,
       term: { type: "difference", children: [ref("blank"), ref("drill"), ref("drill")] },
     };
@@ -318,14 +318,14 @@ test("separates unresolved curves, tangencies, empty and nonmanifold results wit
   const r = 5 / 512;
   const a = rod("y", r);
   const term = union("a", "b");
-  function rejected(input: Solid, reason: RegExp): void {
+  function rejected(input: IAutoMovieSolidCombination, reason: RegExp): void {
     const result = AutoMovieGeometrySolid.combine(input);
     assert.ok(!result.success);
     assert.equal(result.value.operands, input.operands);
     assert.match(result.errors[0]!.reason, reason);
     assert.deepEqual(AutoMovieGeometrySolid.prepare(input), result);
   }
-  const moved = (factor: number): Solid.ICylinder => ({ ...a, center: [6 * factor / 512, 0, 8 * factor / 512] });
+  const moved = (factor: number): IAutoMovieSolidCombination.ICylinder => ({ ...a, center: [6 * factor / 512, 0, 8 * factor / 512] });
   const tangent = { operands: { a, b: moved(1) }, term, deviation };
   rejected(tangent, /Tangent/);
   rejected({ ...tangent, term: { ...term, type: "intersection" } }, /empty/);
@@ -349,7 +349,7 @@ test("separates unresolved curves, tangencies, empty and nonmanifold results wit
 
 test("indexes separated occupied cells once and restores membership after edits", () => {
   for (const n of [8, 16]) {
-    const operands: Record<string, Solid.IBox> = {};
+    const operands: Record<string, IAutoMovieSolidCombination.IBox> = {};
     let builds = 0;
     for (let i = 0; i < n; ++i) {
       const block = box([2 * i, 0, 0], [2 * i + 1, 1, 1]);
@@ -400,7 +400,7 @@ test("indexes separated occupied cells once and restores membership after edits"
 
 test("prunes disjoint operand bounds before narrow comparisons at fixed meeting count", () => {
   for (const n of [8, 16]) {
-    const operands: Record<string, Solid.Operand> = { a: rod("x", 0.01), b: rod("y", 0.01) };
+    const operands: Record<string, IAutoMovieSolidCombination.Operand> = { a: rod("x", 0.01), b: rod("y", 0.01) };
     for (let i = 1; i <= n; ++i) operands["box" + i] = box([2 * i, 0, 0], [2 * i + 1, 1, 1]);
     const pairs: string[][] = [];
     const answer = prepareSolidCombination({ operands, term: union(...Object.keys(operands)), deviation },

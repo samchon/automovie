@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
@@ -36,7 +36,7 @@ export function shiftSeconds(
       cubicFrom(curve, axis, from),
     );
     for (const part of scaleCubics(rows, seconds)) {
-      for (const t of Cubic.cubicTurns(part, 0, 0, 1))
+      for (const t of AutoMovieGeometryCubicPieceOperations.cubicTurns(part, 0, 0, 1))
         found.push(from + t * seconds);
       for (let a = 0; a < 4; ++a)
         for (let b = 1; b < 4; ++b)

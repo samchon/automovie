@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { HUMAN_LEG_FORM } from "../limb/HUMAN_LEG_FORM";
@@ -17,8 +17,8 @@ export function placeHumanAnkleRails(
   if (!frame || !Number.isInteger(row)) return undefined;
   const points = leg.rows[row]!;
   const section = points.map((point) => {
-    const delta = V.sub(point, frame.origin);
-    return { x: V.dot(delta, frame.side), z: V.dot(delta, frame.front) };
+    const delta = AutoMovieGeometrySolidVector.sub(point, frame.origin);
+    return { x: AutoMovieGeometrySolidVector.dot(delta, frame.side), z: AutoMovieGeometrySolidVector.dot(delta, frame.front) };
   });
   let least: number = Infinity;
   let medial: number = 0;
@@ -49,7 +49,7 @@ export function placeHumanAnkleRails(
       lateral = outer;
     }
   }
-  if (!(least > 0) || medial === lateral) return undefined;
+  if (least <= 0 || medial === lateral) return undefined;
   const count = points.length;
   const angle = (k: number): number => columns[k]! * 360 / count;
   const place = (column: number, width: number): number => {
@@ -60,7 +60,7 @@ export function placeHumanAnkleRails(
     for (let k = 0; k < columns.length; ++k) {
       const turn: number = focus(angle(k));
       columns[k] = turn * count / 360;
-      const offset: number = Math.abs(M.shortestDegrees(turn - bearing));
+      const offset: number = Math.abs(AutoMovieGeometryMath.shortestDegrees(turn - bearing));
       if (offset < best) {
         best = offset;
         index = k;

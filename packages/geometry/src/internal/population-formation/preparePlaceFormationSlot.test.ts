@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieFormationMotionState, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { watchMath } from "../test/watchMath";
 import { preparePlaceFormationSlot } from "./preparePlaceFormationSlot";
 
 const close = (a: number, b: number): boolean => Math.abs(a - b) < 1e-14;
@@ -65,5 +66,41 @@ describe("preparePlaceFormationSlot", () => {
     assert.equal(placed.present, false);
     assert.ok(close(placed.position.x, 2) && close(placed.position.z, 0), JSON.stringify(placed));
     assert.equal(placed.facingDeg, 90);
+  });
+
+  test("turns the unit once for all of its members", () => {
+    // Above 45 degrees a frame reduces its angle once for both values, and a yaw reduces half
+    // of it for the sine and again for the cosine.
+    const [FRAME, YAW]: readonly [number, number] = [1, 2];
+    const units: IAutoMovieFormationMotionState[] = [unit(100), { ...unit(110), tilt: { x: 0, y: 0, z: 0.6, w: 0.8 } }];
+    const standing = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
+    for (const count of [8, 16])
+      for (const rotation of [undefined, standing]) {
+        const members = Array.from({ length: count }, (_, i) => ({
+          position: { x: i, y: 0.5, z: -i },
+          facingDeg: 100 + i,
+          ...(rotation !== undefined && { rotation }),
+          member: { present: true, offset: { x: 0, y: 0, z: i }, facingOffsetDeg: 120 },
+        }));
+        // A member that states its rotation turns by its own cue alone.
+        const own: number = (rotation === undefined ? 2 : 1) * YAW * count * units.length;
+        const together: unknown[] = [];
+        const apart: unknown[] = [];
+        const reductions: number = watchMath("trunc", (): void => {
+          const place = preparePlaceFormationSlot(anchor, 0);
+          for (const state of units) {
+            const at = place(state);
+            for (const member of members) together.push(at(member));
+          }
+        }).length;
+        const control: number = watchMath("trunc", (): void => {
+          for (const state of units)
+            for (const member of members) apart.push(preparePlaceFormationSlot(anchor, 0)(state)(member));
+        }).length;
+        const bound: number = (FRAME + YAW) * units.length + own;
+        assert.ok(reductions > 0 && reductions <= bound, `${reductions} reductions`);
+        assert.ok(control > bound, `${control} reductions`);
+        assert.deepEqual(together, apart);
+      }
   });
 });

@@ -72,7 +72,7 @@ function fastExpNeg(x: number): number {
  * @reference Mallucci & Branford (2012), "Concepts in aesthetic breast dimensions: analysis of the ideal breast", J Plast Reconstr Aesthet Surg 65:8-16.
  */
 export function moundHumanBreast(
-  { half, fold, upper }: IHumanBreastBase,
+  { half, fold, upper, fullness: observed }: IHumanBreastBase,
   across: number,
   up: number,
   inner: number = half,
@@ -109,7 +109,15 @@ export function moundHumanBreast(
   const fy: number = y < 0 ? 1 + 0.4 * off : 1 - 0.5 * off;
   const fade: number = fx * (1 - focus2) + fy * focus2;
   const fullness: number = 1 + k * off * fade;
-  return AutoMovieGeometryMath.pow(rest, power) * fullness;
+  const profile = AutoMovieGeometryMath.pow(rest, power) * fullness;
+  if (y <= 0 || observed === undefined) return profile;
+  // Change only the upper pole. Fade the observation and its first
+  // two derivatives at the tape and at the elliptical attachment.
+  const span = 1 - x * x;
+  const t = y / Math.sqrt(span);
+  const weight = 4 * t * (1 - t);
+  const centre = observed / 100 * span * span * span;
+  return profile + weight * weight * weight * (centre - profile);
 }
 
 export namespace moundHumanBreast {

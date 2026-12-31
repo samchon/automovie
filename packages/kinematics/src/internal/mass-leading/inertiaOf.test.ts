@@ -15,7 +15,7 @@ import { inertiaOf } from "./inertiaOf";
 const [CART, BOX] = [0, 2];
 
 /** Of a cube of 2 kg with sides of 0.2 m about its own centre, kg m squared. */
-const CUBE: number = (2 * 0.2 ** 2) / 6;
+const CUBE: number = (2 * 0.2 * 0.2) / 6;
 
 /** The inertia of some bodies of the drive as they begin, seen from the cart. */
 const read = (bodies: readonly number[], turn: (one: IAutoMovieResolvedPose.IBody) => IAutoMovieResolvedPose.IBody = (one) => one): readonly number[] =>
@@ -35,7 +35,7 @@ describe("The inertia of what flies as one stiff thing", (): void => {
   });
 
   test("two cubes side by side have it about the middle between them", (): void => {
-    const apart: number = 2 * 2 * 0.5 ** 2;
+    const apart: number = 2 * 2 * 0.5 * 0.5;
     compare(read([CART, BOX]), [2 * CUBE, 2 * CUBE + apart, 2 * CUBE + apart, 0, 0, 0]);
   });
 
@@ -45,6 +45,7 @@ describe("The inertia of what flies as one stiff thing", (): void => {
       const swept: number[] = [];
       const counting: Pick<typeof passes, "sweepTree"> = {
         sweepTree: (asked) => {
+          assert.equal(asked.want.mass, "inertia");
           swept.push(asked.pose.body);
           return passes.sweepTree(asked);
         },

@@ -10,7 +10,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { HUMAN_EAR_OWNERS } from "../hair-surface/HUMAN_EAR_OWNERS";
 import { resolveHumanHeadCharts } from "../hair-surface/resolveHumanHeadCharts";
 import { verifyHumanArchive } from "../model/verifyHumanArchive";
@@ -371,7 +371,7 @@ test("correspondence separates closed contact margins while unifying split UV co
 
   // 3. Bidirectional coordinate <-> locate, deterministic archive encode/decode, stale-layout rejection,
   //    posed seam continuity, and #9073 packedRest -> recoveredArchive zero-drift witness parity.
-  const archiveBytes = Skin.encode(bound.prepared, baseId, 64 * 1024 * 1024);
+  const archiveBytes = AutoMovieHumanPreparedSkin.encode(bound.prepared, baseId, 64 * 1024 * 1024);
   assert.ok(verifyHumanArchive({ identity: baseId }, archiveBytes));
   const changedLayoutId: string = AutoMovieGeometryPlainContentOperations.digestPlainContent({
     layout: "v2",
@@ -379,10 +379,10 @@ test("correspondence separates closed contact margins while unifying split UV co
   });
   assert.notEqual(changedLayoutId, baseId);
   assert.equal(verifyHumanArchive({ identity: changedLayoutId }, archiveBytes), false);
-  assert.throws(() => Skin.decode(archiveBytes, changedLayoutId, archiveBytes.length), /identity/u);
+  assert.throws(() => AutoMovieHumanPreparedSkin.decode(archiveBytes, changedLayoutId, archiveBytes.length), /identity/u);
 
-  const decoded = Skin.decode(archiveBytes, baseId, archiveBytes.length);
-  assert.deepEqual(Skin.encode(decoded, baseId, archiveBytes.length), archiveBytes);
+  const decoded = AutoMovieHumanPreparedSkin.decode(archiveBytes, baseId, archiveBytes.length);
+  assert.deepEqual(AutoMovieHumanPreparedSkin.encode(decoded, baseId, archiveBytes.length), archiveBytes);
   for (let v: number = 0; v < bound.prepared.bodyMesh.positions.length / 3; v += 17) {
     const cFresh = bound.prepared.coordinate(v);
     const cDecoded = decoded.coordinate(v);

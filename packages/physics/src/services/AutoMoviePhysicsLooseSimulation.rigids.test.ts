@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   AutoMovieStagingFindingKind,
   IAutoMovieResolvedRig,
@@ -9,17 +9,27 @@ import type {
   IAutoMovieRigMaterial,
   IAutoMovieRigSolid,
   IAutoMovieStagedCurve,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { createFindingReport } from "../internal/findings/createFindingReport";
+import type { ILooseKnown } from "../internal/loose-simulation/ILooseKnown";
+import { boundLooseResponse } from "../internal/loose-simulation/boundLooseResponse";
 import { createState } from "../internal/loose-simulation/createState";
+import { layLengths } from "../internal/loose-simulation/layLengths";
 import { layStart } from "../internal/loose-simulation/layStart";
 import { listMeets } from "../internal/loose-simulation/listMeets";
+import { packMemory } from "../internal/loose-simulation/packMemory";
+import { prepareContactFrames } from "../internal/loose-simulation/prepareContactFrames";
 import { prepareLoose } from "../internal/loose-simulation/prepareLoose";
 import { prepareSpan } from "../internal/loose-simulation/prepareSpan";
+import { stepFrame } from "../internal/loose-simulation/stepFrame";
+import { storeRigids } from "../internal/loose-simulation/storeRigids";
+import { tellContactFit } from "../internal/loose-simulation/tellContactFit";
 import { turnMarks } from "../internal/loose-simulation/turnMarks";
+import { unpackMemory } from "../internal/loose-simulation/unpackMemory";
 import type { AutoMoviePhysicsInfluencePreparing } from "./AutoMoviePhysicsInfluencePreparing";
 import { AutoMoviePhysicsLooseSimulation } from "./AutoMoviePhysicsLooseSimulation";
 
@@ -110,11 +120,11 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
       a: [{ body: 0, link: null, loose: null }], b: [{ body: 9, link: null, loose: null }],
     };
   }
-  function ask(props: Pick<IProps, "bodies"> & Partial<IProps>): ReturnType<typeof AutoMoviePhysicsLooseSimulation.simulate> {
+  function ask(props: Pick<IProps, "bodies"> & Partial<IProps>, work?: IAutoMovieWorkObserver): ReturnType<typeof AutoMoviePhysicsLooseSimulation.simulate> {
     return AutoMoviePhysicsLooseSimulation.simulate({
       led: [], holds: [], contacts: [], changes: [], laws: [], gravity: { x: 0, y: -G, z: 0 },
       tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 0.5 }, start: "settled", most: 1e12, ...props,
-    });
+    }, work);
   }
   function simulate(props: Pick<IProps, "bodies"> & Partial<IProps>): ISimulated {
     const read = ask(props);
@@ -225,6 +235,31 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     const props = { bodies: [crate(0, 1, [0.1, 0.05, 0.1])], led: [plate()], start: [at(0, [0, 0.05, 0], 0, [1, 0, 0, 0, 0, 0])] };
     const strange = { ...answers(0.3), response: { friction: 0.3, sliding: 0.5, restitution: 0, stated: true, compliance: null } };
     assert.deepEqual(last(told({ ...props, contacts: [strange] }, ["conflict"])), last(simulate({ ...props, contacts: [answers(0.3)] })));
+  });
+
+  test.each([10, 20])("the first reactions on a box at %s degrees account for its momentum", (degrees) => {
+    const tilt = degrees * Math.PI / 180;
+    const start = [-0.2 * Math.sin(tilt), 0.2 * Math.cos(tilt), 0];
+    const { frame } = jointFrame([crate(0, 1, [0.05, 0.2, 0.05])], [at(0, start, tilt)], false, 0, {
+      led: [plate(tilt)], contacts: [answers(1)], gravity: { ...zero, y: -G },
+    });
+    // A stationary start has no incoming momentum. Use the recorded
+    // reaction at each stage in the discrete impulse equation for 1 kg.
+    let last = [0, 0, 0], prior = last;
+    for (const { hits, balance, state, second, left, strikes } of frame.steps) {
+      assert.ok(balance);
+      assert.equal(strikes.length, 0);
+      const load = hits.reduce((sum, { force }) => sum.map((x, k) => x + force[k]), [0, -G, 0]);
+      const speed = Array.from(state.rigids.subarray(7, 10));
+      const miss = Math.hypot(...speed.map((v, k) =>
+        v - last[k] - balance.far * (prior[k] - last[k]) - balance.rate * load[k]));
+      // A single unaccounted velocity change must not move the centre
+      // by over the requested millimetre over the remaining half second.
+      assert.ok(miss * (0.5 - second) <= 0.001,
+        `at ${second} s the residual is ${miss} m/s for ${hits.length} contacts, net force ${load} N, speed ${speed} m/s and correction ${left} m`);
+      prior = last;
+      last = speed;
+    }
   });
 
   test("a high box tips when its weight falls beside its foot", (): void => {
@@ -684,6 +719,388 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     }
     return state;
   }
+  /** One ordinary frame, with initial projection excluded from both work counts. */
+  function jointFrame(
+    bodies: readonly IBody[],
+    start: readonly IState[],
+    independent: boolean,
+    begin: number = 0,
+    extra: Partial<IProps> = {},
+  ) {
+    const interval = { start: begin, end: begin + 1 / 60 };
+    const one = prepareLoose(createFindingReport("independent joints"), {
+      bodies, start, interval, led: [], holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, most: 1e12, ...extra,
+    });
+    const { state, begins } = unpackMemory(one, start);
+    const span = prepareSpan(one, interval.start, interval.end, state);
+    const budget = { left: one.props.most };
+    const known: ILooseKnown = { span: null, watch: null };
+    let parentReads = 0;
+    const measured = {
+      ...one,
+      joints: one.joints.map((joint) => ({ ...joint, get parent() {
+        ++parentReads;
+        return joint.parent;
+      } })),
+    };
+    const frame = stepFrame(measured, span, state, interval.start, interval.end, false, budget, known, independent);
+    assert.ok(frame);
+    const reduced = known.independent?.reduced;
+    const admitted = frame.swings?.size ?? 0;
+    const pieces = [...(frame.swings?.values() ?? [])].reduce((sum, swing) => sum + swing.arcs.length, 0);
+    const stepped = one.rigids.length - admitted;
+    const work = one.props.most - budget.left;
+    const layout = (reduced ?? span).system.elimination;
+    // With no contacts, cords or relations, a round costs one elimination
+    // plus 2,000 per active rigid. Each analytic piece costs 2,000.
+    const rounds = stepped === 0 ? 0 : (work - 2_000 * pieces) / (layout.work + 2_000 * stepped);
+    if (!stepped && !one.meshes && !span.meets.length) assert.equal(work, 2_000 * pieces);
+    return {
+      one, frame, state, begins, reduced, end: packMemory(one, frame.state, interval.end),
+      counts: { admitted, stepped, pieces, work, rounds, parentReads, pairs: span.meets.length,
+        steps: stepped ? frame.steps.length : 0, elimination: rounds * layout.work },
+    };
+  }
+
+  test("one kilogram square metre gives the three damping regimes and the free rotor", (): void => {
+    const q = 0.2;
+    const h = 1 / 60;
+    // For q'' + c q' + 4 q = 0 the last two roots at c=5 are -1 and -4.
+    const cases = [
+      [0, 0, q, 0],
+      [4, 0, q * Math.cos(2 * h), -2 * q * Math.sin(2 * h)],
+      [4, 2, q * Math.exp(-h) * (Math.cos(Math.sqrt(3) * h) + Math.sin(Math.sqrt(3) * h) / Math.sqrt(3)),
+        -4 * q * Math.exp(-h) * Math.sin(Math.sqrt(3) * h) / Math.sqrt(3)],
+      [4, 4, q * (1 + 2 * h) * Math.exp(-2 * h), -4 * q * h * Math.exp(-2 * h)],
+      [4, 5, q * (4 * Math.exp(-h) - Math.exp(-4 * h)) / 3, 4 * q * (Math.exp(-4 * h) - Math.exp(-h)) / 3],
+    ];
+    for (const [stiffness, damping, angle, speed] of cases) {
+      const { frame, end, counts } = jointFrame([chain(1, 1, 3, { stiffness, damping })], [swung(1, 1, q)], true);
+      assert.equal(counts.admitted, 1);
+      assert.equal(counts.rounds, 0);
+      assert.equal(frame.state.step, 0);
+      const roundoff = 128 * Number.EPSILON;
+      near(turnOf([...end[0].places]), angle, roundoff, "terminal angle");
+      near(end[0].speeds[5] * Math.PI / 180, speed, roundoff, "terminal angular rate");
+      // The support bears the opposite of m times the centre acceleration.
+      const alpha = -stiffness * angle - damping * speed;
+      near(frame.state.pulls[0], 1.5 * (speed * speed * Math.sin(angle) - alpha * Math.cos(angle)), roundoff, "horizontal reaction");
+      near(frame.state.pulls[1], -1.5 * (speed * speed * Math.cos(angle) + alpha * Math.sin(angle)), roundoff, "vertical reaction");
+      assert.equal(frame.steps[0].loads.length, 0, "both sides belong to one body");
+
+      // Refine the unmodified solver on the same input. The first frame
+      // determines its step count, so no production clock is changed.
+      const full = jointFrame([chain(1, 1, 3, { stiffness, damping })], [swung(1, 1, q)], false);
+      const steps = 4 * full.frame.count;
+      let refined = full.state;
+      for (let i = 0; i < steps; ++i) {
+        const part = stepFrame(full.one, full.frame.span, refined, h * i / steps, h * (i + 1) / steps, false, { left: full.one.props.most });
+        assert.ok(part);
+        refined = part.state;
+      }
+      const coarse = Math.abs(full.frame.state.turns[0] - angle) + h * Math.abs(full.frame.state.rigids[12] - speed);
+      const fine = Math.abs(refined.turns[0] - angle) + h * Math.abs(refined.rigids[12] - speed);
+      assert.ok(fine <= coarse + roundoff, `stepped error ${coarse} became ${fine}`);
+    }
+  });
+
+  test("a sliding hinge arrests inside the frame and stays there through a split", (): void => {
+    const bodies = [chain(1, 1, 3, { friction: 1 })];
+    const start = [swung(1, 1, 0)];
+    const stop = 1 / 128;
+    start[0].speeds[5] = stop * 180 / Math.PI;
+    const { frame, end } = jointFrame(bodies, start, true);
+    const swing = frame.swings?.get(0);
+    assert.ok(swing);
+    assert.equal(swing.arcs.length, 2);
+    near(swing.arcs[0].end, stop, 128 * Number.EPSILON, "friction stop");
+    near(turnOf([...end[0].places]), stop * stop / 2, 128 * Number.EPSILON, "stopping distance");
+    assert.equal(end[0].speeds[5], 0);
+    const first = simulate({ bodies, start, gravity: zero, interval: { start: 0, end: stop / 2 } });
+    const next = simulate({ bodies, start: first.end, gravity: zero, interval: { start: stop / 2, end: 1 / 60 } });
+    near(turnOf(last(next)), stop * stop / 2, 128 * Number.EPSILON, "continued stopping distance");
+    assert.equal(next.end[0].speeds[5], 0);
+  });
+
+  test("a fitted parent moves the contact frame of an unchanged child", (): void => {
+    const pair = chain(2, 1, 3);
+    const body: IBody = {
+      ...pair, rig: { ...pair.rig, rig: { ...pair.rig.rig,
+        links: pair.rig.rig.links.map((link, i) => i === 2
+          ? { ...link, solids: [box("tip", [0.01, 0.01, 0.01])] } : link),
+      } },
+    };
+    const { one, frame } = jointFrame([body], [swung(2, 1, 0)], false);
+    const solid = one.solids.findIndex(({ rigid }) => rigid === 1);
+    assert.ok(solid >= 0);
+    const [pieces] = storeRigids(one, [frame]);
+    const [parent, child] = pieces.coordinates;
+    assert.ok(parent && child);
+    const step = frame.steps.at(-1)!;
+    function miss(first: IAutoMovieStagedCurve | null): number {
+      const compare = prepareContactFrames([{ ...pieces, coordinates: [first, child] }]);
+      return compare(one, step.state.rigids, step.second, solid);
+    }
+    assert.ok(miss(parent) <= one.distance);
+    // A quarter turn moves the next hinge from (0,-1) to (1,0).
+    // Every point of its 2 cm cube is within 2 cm of the hinge.
+    const moved = miss(curve("scalar", [90]));
+    assert.ok(moved >= Math.SQRT2 && moved <= Math.SQRT2 + 0.04);
+    assert.equal(miss(null), Infinity);
+  });
+
+  test("a gravity envelope survives continuation, refusal and a later stepped frame", (): void => {
+    const h = 1 / 60;
+    const q = Math.PI / 36;
+    const gravity = { x: 0, y: -G, z: 0 };
+    const bodies = [chain(1, 1, 3, { damping: 0.01 })];
+    const start = [swung(1, 1, q)];
+    const first = jointFrame(bodies, start, true, 0, { gravity });
+    const bound = first.frame.state.swingErrors?.get(0);
+    assert.ok(bound && bound.speed > 0);
+    const next = jointFrame(bodies, first.end, true, h, { gravity });
+    assert.equal(next.begins, false);
+    assert.deepEqual(next.state.swingErrors?.get(0), bound);
+    const later = next.frame.state.swingErrors?.get(0);
+    assert.ok(later && later.speed >= bound.speed);
+    const law = ([angle, speed]: readonly number[]): readonly number[] => [speed, -1.5 * G * Math.sin(angle) - 0.01 * speed];
+    const [angle, speed] = follow(law, [q, 0], 2 * h);
+    near(turnOf([...next.end[0].places]), angle, later.speed / later.frequency, "gravity angle error");
+    near(next.end[0].speeds[5] * Math.PI / 180, speed, later.speed, "gravity speed error");
+    // A spent allowance cannot be reset by splitting the request. The
+    // stored frequency is valid but the angle error already exceeds tolerance.
+    const spent = first.end[0].memory.slice();
+    spent[spent.length - 1] = bound.frequency * first.one.angle;
+    const exhausted = jointFrame(bodies, [{ ...first.end[0], memory: spent }], true, h, { gravity });
+    assert.equal(exhausted.begins, false);
+    assert.equal(exhausted.counts.admitted, 0);
+    assert.equal(exhausted.frame.state.swingErrors?.get(0), null);
+    const stepped = jointFrame(bodies, first.end, false, h, { gravity });
+    assert.equal(stepped.frame.state.swingErrors?.get(0), null);
+    const resumed = jointFrame(bodies, stepped.end, true, 2 * h, { gravity });
+    assert.equal(resumed.state.swingErrors?.get(0), null);
+    assert.equal(resumed.counts.admitted, 0);
+    const corrupt = first.end[0].memory.slice();
+    corrupt[corrupt.length - 1] = -1;
+    const refused = jointFrame(bodies, [{ ...first.end[0], memory: corrupt }], true, h, { gravity });
+    assert.ok(refused.begins);
+    assert.equal(refused.counts.admitted, 0);
+
+    const whole = simulate({ bodies, start, gravity, interval: { start: 0, end: 2 * h } });
+    for (const split of [h, 0.7 * h]) {
+      const before = simulate({ bodies, start, gravity, interval: { start: 0, end: split } });
+      const after = simulate({ bodies, start: before.end, gravity, interval: { start: split, end: 2 * h } });
+      if (split === h) assert.deepEqual(after.end, whole.end);
+      near(turnOf(last(after)), angle, 0.001, "one-metre tip displacement");
+      const stored = after.pieces[0].coordinates[0]!;
+      for (let i = 0; i + 1 < stored.times.length; ++i) {
+        const t = (stored.times[i] + stored.times[i + 1]) / 2;
+        const played = AutoMovieGeometryCubicPieceOperations.cubicValue(stored.coefficients, 4 * i, t - stored.times[i]) * Math.PI / 180;
+        const [want] = follow(law, [q, 0], t);
+        near(played, want, 0.001, "stored midpoint");
+      }
+    }
+  });
+
+  test("a second strike reads the bounded incoming speed and resumes on the stepped path", (): void => {
+    const h = 1 / 60;
+    const gravity = { x: 0, y: -G, z: 0 };
+    const bodies = [chain(1, 1, 3, { damping: 0.01 })];
+    const tip = { x: 0, y: -1, z: 0 };
+    const struck = jointFrame(bodies, [swung(1, 1, 0)], true, 0, { gravity, laws: [push(1, tip, 0.1, 0)] });
+    assert.equal(struck.counts.admitted, 0);
+    assert.ok(struck.end[0].speeds[5] > 0);
+    const before = jointFrame(bodies, struck.end, true, h, { gravity });
+    const error = before.frame.state.swingErrors?.get(0);
+    assert.ok(error);
+    const [, speed] = follow(([angle, v]) => [v, -1.5 * G * Math.sin(angle) - 0.01 * v],
+      [struck.frame.state.turns[0], struck.end[0].speeds[5] * Math.PI / 180], h);
+    near(before.end[0].speeds[5] * Math.PI / 180, speed, error.speed, "speed before second strike");
+    const second = { gravity, laws: [push(1, tip, 0.1, 2 * h)] };
+    const after = jointFrame(bodies, before.end, true, 2 * h, second);
+    const control = jointFrame(bodies, before.end, false, 2 * h, second);
+    assert.equal(after.counts.admitted, 0);
+    assert.deepEqual(after.end, control.end);
+    assert.deepEqual(after.one.report.findings, control.one.report.findings);
+    assert.equal(after.frame.state.swingErrors?.get(0), null);
+    assert.ok(after.frame.steps.every(({ hits, touches }) => !hits.length && !touches.length));
+    const report = createFindingReport("second-strike");
+    tellContactFit({ ...after.one, report }, [after.frame], [], [], before.frame.state.swingErrors);
+    assert.equal(report.findings.length, 1);
+    assert.equal(report.findings[0].kind, "undecided");
+    assert.deepEqual(report.findings[0].value, [2 * h, 0, error.speed]);
+  });
+
+  test("a limit, unsupported gravity and a mobile support retain the full solve", (): void => {
+    const gravity = { x: 0, y: -G, z: 0 };
+    const start = [swung(1, 1, 0.1)];
+    const tilt = chain(1, 1, 3, { direction: { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2 } });
+    assert.equal(jointFrame([tilt], [swung(1, 1, 0)], true, 0, { gravity }).counts.admitted, 0);
+    const undamped = jointFrame([chain(1, 1, 3)], start, true, 0, { gravity });
+    assert.equal(undamped.counts.admitted, 0);
+    const inverted = jointFrame([chain(1, 1, 3, { damping: 1 })], [swung(1, 1, Math.PI)], true, 0, { gravity });
+    assert.equal(inverted.counts.admitted, 0);
+    const bound = chain(1, 1, 3, { range: { least: -10, most: 10 } });
+    const nearStop = swung(1, 1, 9.9 * Math.PI / 180);
+    nearStop.speeds[5] = 12;
+    const atLimit = jointFrame([bound], [nearStop], true);
+    assert.equal(atLimit.counts.admitted, 0);
+    const pair = jointFrame([chain(2, 1, 3, { damping: 1 })], [swung(2, 1, 0.1)], true, 0, { gravity });
+    assert.equal(pair.counts.admitted, 0);
+    assert.ok(pair.counts.rounds > 0);
+  });
+
+  test("unsupported hinges preserve stepped state and findings", (): void => {
+    const leaf = chain(1, 1, 3);
+    const spinning: IBody = {
+      ...leaf, pieces: { ...leaf.pieces!, attitude: curve("attitude", about(0), [0, 0, 0.1, 0]) },
+    };
+    const touched: IBody = {
+      ...leaf, rig: { ...leaf.rig, rig: { ...leaf.rig.rig,
+        links: leaf.rig.rig.links.map((link, i) => i === 0 ? link : { ...link, solids: [box("leaf", [0.1, 0.1, 0.1])] }),
+      } },
+    };
+    const base = { ...plate(), move: move([0, -0.1, 0]) };
+    const held: AutoMoviePhysicsLooseSimulation.IDrive = {
+      body: 0, coordinate: 0, during: always, wanted: curve("scalar", [0]), raising: 1, lowering: 1, yields: null,
+    };
+    const cases: readonly [IBody, Partial<IProps>][] = [
+      [spinning, {}],
+      [weak(leaf, 0, { force: 10 }), {}],
+      [leaf, { drives: [held] }],
+      [leaf, { laws: [push(1, { x: 0, y: -1, z: 0 }, 0.1, 0)] }],
+      [touched, { led: [base], contacts: [answers(0.5)] }],
+    ];
+    for (const [body, extra] of cases) {
+      const start = [swung(1, 1, 0)];
+      const full = jointFrame([body], start, false, 0, extra);
+      const fast = jointFrame([body], start, true, 0, extra);
+      assert.equal(fast.counts.admitted, 0);
+      if (body === touched) assert.ok(fast.counts.pairs > 0);
+      assert.deepEqual(fast.end, full.end);
+      assert.deepEqual(fast.one.report.findings, full.one.report.findings);
+      assert.deepEqual(fast.frame.steps.map(({ strikes }) => strikes), full.frame.steps.map(({ strikes }) => strikes));
+    }
+  });
+
+  test("gravity admits a bounded arc and steps beyond its offset allowance", async ({ annotate }): Promise<void> => {
+    const gravity = { x: 0, y: -G, z: 0 };
+    const h = 1 / 60;
+    for (const q of [0, Math.PI / 2, Math.PI]) {
+      const stiffness = 3 * G;
+      const damping = 1;
+      const bodies = [chain(1, 1, 3, { stiffness, damping, rest: q * 180 / Math.PI })];
+      function launch(offset: number) {
+        const start = swung(1, 1, q);
+        start.speeds[5] = offset / h * 180 / Math.PI;
+        return jointFrame(bodies, [start], true, 0, { gravity });
+      }
+      // Bracket the admission boundary using a quarter turn over one frame.
+      // Resolve it to the caller's angular tolerance. Each trial starts fresh.
+      let low = 0;
+      let high = Math.PI / 2;
+      let accepted = launch(low);
+      let refused = launch(high);
+      assert.equal(accepted.counts.admitted, 1);
+      assert.equal(refused.counts.admitted, 0);
+      while (high - low > accepted.one.angle) {
+        const mid = (low + high) / 2;
+        const trial = launch(mid);
+        if (trial.counts.admitted) {
+          accepted = trial;
+          low = mid;
+        } else {
+          refused = trial;
+          high = mid;
+        }
+      }
+      const error = accepted.frame.state.swingErrors?.get(0);
+      assert.ok(error);
+      const [angle, rate] = follow(([x, v]) => [
+        v, -1.5 * G * Math.sin(x) - stiffness * (x - q) - damping * v,
+      ], [q, low / h], h);
+      near(accepted.frame.state.turns[0], angle, error.speed / error.frequency, "last admitted angle");
+      near(accepted.end[0].speeds[5] * Math.PI / 180, rate, error.speed, "last admitted speed");
+      assert.ok(refused.counts.steps > 0);
+      await annotate(JSON.stringify({ q, low, high, error, admitted: accepted.counts, refused: refused.counts }));
+    }
+  });
+
+  test("an unrelated sheet cannot add joint arcs or joint work as its mesh grows", (): void => {
+    const hinge = chain(1, 1, 3, { stiffness: 4, damping: 2 });
+    const initial = swung(1, 1, 0.2);
+    const reference = jointFrame([hinge], [initial], true);
+    let reads: number | undefined;
+    for (const count of [2, 4]) {
+      const rest = Float64Array.from(Array.from({ length: count + 1 }, (_, i) =>
+        [2 + i / count, 0, 0, 2 + i / count, 0, 1]).flat());
+      const triangles = Uint32Array.from(Array.from({ length: count }, (_, i) =>
+        [2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 2, 2 * i + 1, 2 * i + 3]).flat());
+      const sheet: IBody = {
+        body: 1, loose: [0], shape: [],
+        pieces: { body: 1, interval: always, holder: -1, ...move([0, 0, 0]), coordinates: [], still: new Float64Array(0) },
+        rig: resolve([{ id: "root", mass: null, solids: [] }], {}, { loose: [{
+          type: "sheet", id: "strip", rest, triangles, fixed: [], thickness: 0.001, material: "wood",
+          density: 1, damping: 0, stretch: 18, shear: 9, bend: 0,
+        }] }),
+      };
+      const cloth: IState = { part: { body: 1, link: null, loose: 0 }, places: rest, speeds: new Float64Array(rest.length), rest: null, memory: new Float64Array(0) };
+      for (const bodies of [[hinge, sheet], [sheet, hinge]]) {
+        const mixed = jointFrame(bodies, [initial, cloth], true);
+        assert.equal(mixed.counts.admitted, 1);
+        assert.equal(mixed.counts.pieces, reference.counts.pieces);
+        reads ??= mixed.counts.parentReads;
+        assert.equal(mixed.counts.parentReads, reads);
+        const end = mixed.end.find(({ part }) => part.body === 0)!;
+        assert.deepEqual(end.places, reference.end[0].places);
+        assert.deepEqual(end.speeds, reference.end[0].speeds);
+      }
+    }
+  });
+
+  test("independent and locked leaves preserve body order while reducing step work", async ({ annotate }): Promise<void> => {
+    for (const count of [2, 4, 8]) {
+      const leaf = chain(1, 1, 3, { stiffness: 4, damping: 2 });
+      const all = Array.from({ length: count }, (_, body) => ({ ...leaf, body, pieces: { ...leaf.pieces!, body } }));
+      for (const bodies of [all, [...all].reverse()]) {
+        const start = bodies.map(({ body }) => {
+          const initial = swung(1, 1, body === 0 ? 0 : 0.2 / body);
+          return { ...initial, part: { ...initial.part, body } };
+        });
+        for (const locked of [false, true]) {
+          const locks = locked ? [{ statement: 1, body: 0, coordinate: 0, during: always }] : [];
+          const full = jointFrame(bodies, start, false, 0, { locks });
+          const fast = jointFrame(bodies, start, true, 0, { locks });
+          const active = Number(locked);
+          // Measure the shared projection separately on the unmodified start.
+          const budget = { left: full.one.props.most };
+          const projected = layLengths(full.one, full.state, 0, budget);
+          const projection = full.one.props.most - budget.left;
+          assert.ok(projection > 0);
+          assert.deepEqual(projected.turns, full.state.turns);
+          assert.equal(fast.counts.admitted, count - active);
+          assert.equal(fast.counts.pairs, 0);
+          assert.ok(Number.isInteger(full.counts.rounds) && full.counts.rounds > 0);
+          assert.ok(Number.isInteger(fast.counts.rounds) && (locked ? fast.counts.rounds > 0 : fast.counts.rounds === 0));
+          assert.ok(fast.counts.parentReads > 0);
+          assert.ok(fast.counts.work + fast.counts.parentReads < full.counts.work);
+          assert.ok(fast.counts.work < full.counts.work);
+          assert.ok(fast.counts.elimination < full.counts.elimination);
+          if (locked) {
+            assert.equal(fast.reduced?.system.activeRigids, 1);
+            assert.deepEqual(fast.reduced?.system.rigids.map((node) => node >= 0), bodies.map(({ body }) => body === 0));
+          }
+          for (const [i, { part, places }] of fast.end.entries()) {
+            assert.equal(part.body, full.end[i].part.body);
+            near(turnOf([...places]), turnOf([...full.end[i].places]), 0.001, "one-metre tip");
+          }
+          await annotate(JSON.stringify({ count, locked, first: bodies[0].body, projection, full: full.counts, fast: fast.counts }));
+        }
+      }
+    }
+  });
+
   /** Two links on each other whose coordinates owe each other something. */
   function pair(length: number, change: Partial<IAutoMovieResolvedRig>): IBody {
     const plain: IBody = chain(2, length, 1);
@@ -991,6 +1408,373 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     };
   }
 
+  test("observing free arcs and pair visits preserves the answer and releases scratch on interruption", (): void => {
+    const body = crate(0, 1, [0.1, 0.1, 0.1]);
+    const start = [at(0, [0, 1, 0], 0, [1, 0, 0, 0, 0, 0])];
+    const props = { bodies: [body], start, interval: { start: 0, end: 1 / 60 } };
+    const stopped = new Error("stop during an observed step");
+    let live: number = 0;
+    let peak: number = 0;
+    let operations: number = 0;
+    let integrated = 0, integrationPeak = 0;
+    let beforeFit = 0, solvePeak = 0;
+    let interrupt: number = Infinity;
+    const work: IAutoMovieWorkObserver = {
+      debit(resource, count = 1) {
+        if (resource === "operations") operations += count;
+        if (live >= interrupt) throw stopped;
+      },
+      reserve(bytes) {
+        if (bytes === 37 * 8) {
+          beforeFit = operations;
+          solvePeak = peak;
+        }
+        live += bytes;
+        peak = Math.max(peak, live);
+        return () => {
+          if (bytes === 13 * 8) {
+            integrated = operations;
+            integrationPeak = peak;
+          }
+          live -= bytes;
+          assert.ok(live >= 0);
+        };
+      },
+    };
+    for (const frames of [1, 2]) {
+      const request = { ...props, interval: { start: 0, end: frames / 60 } };
+      operations = peak = 0;
+      assert.deepEqual(ask(request, work), ask(request));
+      assert.equal(integrated, frames);
+      assert.equal(integrationPeak, 13 * 8);
+      // One root row per knot, one cubic, its interior probes and two output curves.
+      assert.equal(operations, frames + (frames + 1) + 1 + (frames - 1) + 2);
+      assert.equal(peak, 8 * (37 + 14 * (frames + 1) + 21 + 28));
+      assert.equal(live, 0);
+    }
+    const far = { ...props, led: [plate()] };
+    operations = peak = 0;
+    assert.deepEqual(ask(far, work), ask(far));
+    assert.ok(beforeFit > 1, "even a rejected pair takes a visit");
+    assert.ok(solvePeak >= 2 * 6 * 8 * 2, "two boxes and their expanded copies");
+    assert.equal(live, 0);
+    const touching = { ...far, start: [at(0, [0, 0.1, 0], 0, [0, -1, 0, 0, 0, 0])] };
+    peak = 0;
+    assert.deepEqual(ask(touching, work), ask(touching));
+    const boxes: number = 2 * 6 * 8 * 2;
+    // Six update numbers, six impulse numbers, two roots, shape and rotation.
+    const coupled: number = boxes + (6 + 6 + 2 * 13 + 15 + 9) * 8;
+    assert.ok(solvePeak >= coupled, "box tests run inside a live coupled step");
+    assert.equal(live, 0);
+    for (const request of [props, far, touching]) {
+      interrupt = request === props ? 13 * 8 : request === far ? boxes : coupled;
+      assert.throws(() => ask(request, work), (error) => error === stopped);
+      assert.equal(live, 0);
+    }
+    interrupt = Infinity;
+    operations = 0;
+    const hinge = { bodies: [chain(1, 0.5, 1)], start: [swung(1, 0.5, 0)], gravity: zero, interval: props.interval };
+    assert.deepEqual(ask(hinge, work), ask(hinge));
+    assert.ok(operations > 0);
+    assert.equal(live, 0);
+  });
+
+  test("a force peak between readings leaves an error in speed that carries into free flight", (): void => {
+    const h: number = 1 / 60;
+    const speed: number = 1;
+    function fly(peak: number, end: number): ReturnType<typeof ask> {
+      return ask({
+        bodies: [crate(0, 1, [0.1, 0.1, 0.1])],
+        start: [at(0, [0, 0, 0], 0, [speed, 0, 0, 0, 0, 0])],
+        interval: { start: 0, end },
+        gravity: zero,
+        laws: [{
+          type: "force", statement: 17, during: always,
+          at: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } },
+          in: { type: "moves", move: move([0, 0, 0]) },
+          size: {
+            kind: "scalar", width: 1, times: Float64Array.of(0, h, 1),
+            coefficients: Float64Array.of(0, 4 / h, -4 / (h * h), 0, 0, 0, 0, 0),
+          },
+          force: { x: peak, y: 0, z: 0 }, moment: null,
+        }],
+      });
+    }
+    // The impulse of 4p(t/h)(1-t/h) is 2ph/3 and its centroid is at h/2.
+    for (const [peak, end] of [[100, h], [0.5, 0.5]]) {
+      const exact: number = speed * end + (2 * peak * h / 3) * (end - h / 2);
+      const result = fly(peak, end);
+      assert.ok(result.success);
+      const miss: number = Math.abs(last(result.value)[0]! - exact);
+      assert.ok(miss <= 0.001 || result.warnings?.some(({ kind, reason }) =>
+        kind === "undecided" && reason.includes("free flight"),
+      ), `unreported error of ${miss} m at ${end} s`);
+    }
+    for (const [peak, end] of [[0.5, h], [0, 0.5]]) {
+      const result = fly(peak, end);
+      assert.ok(result.success);
+      assert.deepEqual(result.warnings ?? [], []);
+      near(last(result.value)[0]!, speed * end + peak * h * h / 3, 0.001, "within one millimetre");
+    }
+  });
+
+  test("passive contact can transfer an incoming error to a different mass", () => {
+    const end = 1 / 1024;
+    const interval = { start: 0, end };
+    const centres = [[0, 0, 0], [2, 0, 0]];
+    const start = centres.map((point, i) => at(i, point));
+    const one = prepareLoose(createFindingReport("response"), {
+      bodies: [crate(0, 4, [1, 1, 1]), crate(1, 1, [1, 1, 1])],
+      led: [], holds: [], changes: [], laws: [], gravity: zero, interval,
+      contacts: [{ ...answers(0), b: [{ body: 1, link: null, loose: null }] }],
+      start,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, most: 1e9,
+    });
+    const { state: from } = unpackMemory(one, start);
+    const span = prepareSpan(one, 0, end, from);
+    assert.equal(span.meets.length, 1);
+    const pieces = centres.map((point, body) => ({
+      body, interval, holder: -1, ...move(point), coordinates: [], still: new Float64Array(0),
+    }));
+    for (const speed of [0.01, 4]) {
+      const gap = { speed, turning: 0, place: 0, turn: 0, energy: 2 * speed };
+      const input = { second: 0, states: from.rigids, span, drift: new Map([[0, { gap }]]) };
+      const bound = boundLooseResponse(one, input, pieces);
+      // The 4 kg body can move away, or strike the 1 kg body. The
+      // latter then leaves with the shared speed 4v/5 for a plastic hit.
+      assert.ok(bound >= (4 / 5) * speed * end / one.distance && bound < Infinity, String(bound));
+      assert.equal(bound <= 1, speed === 0.01);
+      const friction = span.meets.map((meet) => ({
+        ...meet, rule: { ...meet.rule, friction: 1, sliding: 0.5 },
+      }));
+      assert.equal(boundLooseResponse(one, { ...input, span: { ...span, meets: friction } }, pieces), bound);
+      const soft = span.meets.map((meet) => ({ ...meet, rule: { ...meet.rule, give: 0.01 } }));
+      assert.equal(boundLooseResponse(one, { ...input, span: { ...span, meets: soft } }, pieces), Infinity);
+      const driven = { body: 9, link: 0, move: { ...move([0, 0, 0]), place: curve("place", [0, 0, 0], [0, 1, 0]) } };
+      assert.equal(boundLooseResponse({ ...one, movers: [driven] }, input, pieces), Infinity);
+      // The endpoints agree. A cubic between them wanders by 2 mm.
+      const bowed = curve("place", [2, 0, 0]);
+      bowed.times[1] = end;
+      bowed.coefficients[1] = 0.008 / end;
+      bowed.coefficients[2] = -0.008 / (end * end);
+      assert.ok(boundLooseResponse(one, input, [pieces[0], { ...pieces[1], place: bowed }]) >= 2);
+    }
+  });
+
+  test("the response includes angular impulse, gravity and a force that vanishes at both ends", () => {
+    const end = 1 / 128;
+    const interval = { start: 0, end };
+    const start = [at(0, [0, 0, 0])];
+    const pieces = [{
+      body: 0, interval, holder: -1, ...move([0, 0, 0]), coordinates: [], still: new Float64Array(0),
+    }];
+    function fraction(laws: IProps["laws"], gravity = zero, turning = 0): number {
+      const one = prepareLoose(createFindingReport("energy"), {
+        bodies: [crate(0, 1, [1, 1, 1])], led: [], holds: [], changes: [], contacts: [],
+        laws, gravity, interval, start, tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, most: 1e9,
+      });
+      const { state } = unpackMemory(one, start);
+      const span = prepareSpan(one, 0, end, state);
+      const gap = { speed: 0, turning, place: 0, turn: 0, energy: Math.sqrt(2 / 3) * turning };
+      const result = boundLooseResponse(one, {
+        second: 0, states: state.rigids, span, drift: new Map([[0, { gap }]]),
+      }, pieces);
+      assert.ok(Number.isFinite(result));
+      return result;
+    }
+    const fall = { ...zero, y: -G };
+    const axes = { type: "moves", move: move([0, 0, 0]) } as const;
+    const field = fraction([{
+      type: "field", on: [0], statement: 1, during: interval, even: fall, central: 0, in: axes, size: null,
+    }]);
+    assert.ok(field >= fraction([], fall));
+    assert.ok(fraction([], fall) >= G * end ** 2 / (2 * 0.001));
+    // A unit push on a 10 m arm gives 15 rad/s for a cube with I = 2/3.
+    const arm = fraction([push(0, { ...zero, y: 10 }, 1, 0)]);
+    assert.ok(arm >= fraction([], zero, 15));
+    assert.ok(fraction([], zero, 15) >= 15 * end / (Math.PI / 1800));
+    const pulse = fraction([{
+      type: "force", statement: 2, during: interval, force: { ...zero, x: 1 }, moment: null, in: axes,
+      at: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } },
+      size: { kind: "scalar", width: 1, times: Float64Array.of(0, end),
+        coefficients: Float64Array.of(0, 4 / end, -4 / (end * end), 0) },
+    }]);
+    // Integral of (T - t) 4(t/T)(1 - t/T) from 0 to T.
+    assert.ok(pulse >= end ** 2 / (3 * 0.001));
+  });
+
+  test("a separate endpoint bounds each reaction until a third pair closes the loop", () => {
+    const interval = { start: 0, end: 1 / 128 };
+    const centres = [[-2, 0, 0], [0, 0, 0], [2, 0, 0], [0, 2, 0]];
+    const start = centres.map((p, i) => at(i, p, 0, [i === 3 ? 0 : 1 - i, 0, 0, 0, 0, 0]));
+    const pieces = centres.map((p, body) => ({
+      body, interval, holder: -1, ...move(p), coordinates: [], still: new Float64Array(0),
+    }));
+    const parts = centres.map((_, body) => [{ body, link: null, loose: null }]);
+    for (const loop of [false, true]) {
+      const one = prepareLoose(createFindingReport("chain"), {
+        bodies: centres.map((_, i) => crate(i, 1, [1, 1, 1])), start, interval,
+        led: [], changes: [], laws: [], holds: [], gravity: zero,
+        contacts: [
+          { ...answers(0), a: parts[0], b: parts[1] },
+          { ...answers(0), a: parts[1], b: parts[2] },
+          { ...answers(0), a: parts[0], b: parts[2], response: loop ? answers(0).response : "passes" },
+          { ...answers(0), a: parts[1], b: parts[3] },
+          { ...answers(0), a: [...parts[0], ...parts[2]], b: parts[3], response: "passes" },
+        ],
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, most: 1e9,
+      });
+      const { state } = unpackMemory(one, start);
+      const span = prepareSpan(one, 0, interval.end, state);
+      assert.equal(span.meets.length, loop ? 4 : 3);
+      const limits: number[] = [];
+      const bound = boundLooseResponse(one, {
+        second: 0, states: state.rigids, drift: new Map(), span,
+      }, pieces, (limit) => {
+        for (const { a, b } of span.meets)
+          limits.push(limit(one.solids[a].part, one.solids[b].part));
+      });
+      assert.ok(Number.isFinite(bound));
+      // Equal opposite incoming momenta leave the middle body at rest.
+      // Each end needs a unit impulse even though the middle receives zero.
+      assert.equal(limits.length, span.meets.length);
+      for (const [index, limit] of limits.entries()) {
+        const { a, b } = span.meets[index];
+        const leaf = one.solids[a].part.body === 3 || one.solids[b].part.body === 3;
+        if (loop && !leaf) assert.equal(limit, Infinity);
+        else assert.ok(limit >= 1 && limit <= 2 * Math.SQRT2 + 1e-12);
+      }
+    }
+  });
+
+  test("a translating plate preserves the relative energy and the reflection impulse", () => {
+    const end = 1 / 128;
+    const interval = { start: 0, end };
+    const ball = free(0, 1, [0.004, 0.004, 0.004], [{
+      kind: "sphere", id: "ball", material: "wood", radius: 0.1, transform: { position: zero, rotation: still },
+    }]);
+    for (const speed of [0, 32, -32]) for (const compliance of [null, 0.001]) {
+      const origin = [0, 0.101, 0];
+      const start = [at(0, origin, 0, [0, speed - 1, 0, 0, 0, 0])];
+      const place = curve("place", [0, 0, 0], [0, speed, 0]);
+      const one = prepareLoose(createFindingReport("plate"), {
+        bodies: [ball], holds: [], changes: [], laws: [], gravity: zero, interval, start,
+        led: [{ ...plate(), move: { ...move([0, 0, 0]), place } }],
+        contacts: [{ ...answers(0), response: { friction: 0, restitution: 1, stated: true, compliance } }],
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, most: 1e9,
+      });
+      const { state } = unpackMemory(one, start);
+      const span = prepareSpan(one, 0, end, state);
+      const input = { second: 0, span, states: state.rigids, drift: new Map(), unloaded: true };
+      const track = curve("place", origin, [0, speed, 0]);
+      track.times[1] = end;
+      const pieces = [{
+        body: 0, interval, holder: -1, ...move(origin), place: track, coordinates: [], still: new Float64Array(0),
+      }];
+      let limit = 0;
+      const bound = boundLooseResponse(one, input, pieces, (read) => {
+        const [{ a, b }] = span.meets;
+        limit = read(one.solids[a].part, one.solids[b].part);
+      });
+      // A 1 kg ball approaches at 1 m/s in each frame. Reflection,
+      // including unloading an ideal spring, changes momentum by 2 N s.
+      assert.ok(limit >= 2 && limit <= 2 + 1e-12, String(limit));
+      assert.ok(bound >= end / one.distance && bound < Infinity, String(bound));
+      if (compliance !== null)
+        assert.equal(boundLooseResponse(one, { ...input, unloaded: false }, pieces), Infinity);
+      // A downward acceleration of 4 m/s² supplies at most 4T more
+      // relative speed. Omitting the moving frame would miss this work.
+      place.coefficients[6] = -2;
+      const accelerating = boundLooseResponse(one, input, pieces);
+      assert.ok(accelerating > bound && accelerating < Infinity);
+    }
+  });
+
+  test("the incoming error of a force pulse survives the transition to a plate", (): void => {
+    const h = 1 / 60;
+    for (const peak of [0, 0.125]) {
+      const result = ask({
+        bodies: [crate(0, 1, [0.1, 0.1, 0.1])],
+        led: [plate()], contacts: [answers(0)],
+        start: [at(0, [0, 0.175, 0], 0, [0, -1, 0, 0, 0, 0])],
+        interval: { start: 0, end: 6 * h }, gravity: zero,
+        laws: [{
+          type: "force", statement: 17, during: always,
+          at: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } },
+          in: { type: "moves", move: move([0, 0, 0]) },
+          size: {
+            kind: "scalar", width: 1, times: Float64Array.of(0, h, 1),
+            coefficients: Float64Array.of(0, 4 / h, -4 / (h * h), 0, 0, 0, 0, 0),
+          },
+          force: { x: peak, y: 0, z: 0 }, moment: null,
+        }],
+      });
+      assert.ok(result.success);
+      const changes = result.warnings?.filter(({ reason }) => reason.includes("change of motion")) ?? [];
+      assert.equal(changes.length, peak > 0 ? 1 : 0);
+      if (!peak) continue;
+      const [finding] = changes;
+      assert.equal(finding.kind, "undecided");
+      assert.ok(Array.isArray(finding.value));
+      const [, , second, place, , speed, , through, fraction, impact, worst] = finding.value;
+      assert.ok(impact >= second && impact <= through);
+      assert.ok(worst >= 2 && worst < Infinity);
+      assert.equal(through, 6 * h);
+      assert.ok(fraction > 1 && fraction < Infinity);
+      // The pulse ends at h, with impulse 2ph/3 and centre of action h/2.
+      // The plate is reached after 75 ms. The free path samples zero at both ends.
+      assert.ok(second >= h && second <= 0.075);
+      assert.ok(speed >= 2 * peak * h / 3);
+      assert.ok(place >= (second - h / 2) * (2 * peak * h / 3));
+    }
+  });
+
+  test("the two feet of a free body give one plate their total momentum", (): void => {
+    const h = 1 / 60;
+    const feet = [-0.2, 0.2].map((x): IAutoMovieRigSolid => ({
+      kind: "sphere", id: x < 0 ? "left" : "right", radius: 0.1, material: "wood",
+      transform: { position: { ...zero, x }, rotation: still },
+    }));
+    const floor = plate();
+    for (const opposing of [false, true]) {
+      const result = ask({
+        bodies: [free(0, 1, [0.004, 0.044, 0.044], feet)],
+        led: opposing ? [floor, { ...floor, link: 1, move: move([0, 2, 0], Math.PI) }] : [floor],
+        contacts: [answers(0)], gravity: zero, interval: { start: 0, end: 6 * h },
+        start: [at(0, [0, 0.175, 0], 0, [0, -1, 0, 0, 0, 0])],
+        laws: [{
+          type: "force", statement: 17, during: always, moment: null, force: { ...zero, x: 0.125 },
+          at: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } },
+          in: { type: "moves", move: move([0, 0, 0]) },
+          size: { kind: "scalar", width: 1, times: Float64Array.of(0, h, 1),
+            coefficients: Float64Array.of(0, 4 / h, -4 / (h * h), 0, 0, 0, 0, 0) },
+        }],
+      });
+      assert.ok(result.success, result.success ? "" : result.errors.map((e) => e.reason).join(" "));
+      const { events, end } = result.value;
+      assert.equal(events.length, 1);
+      const [event] = events;
+      assert.equal(event.kind, "impact");
+      assert.equal(event.b?.link, 0);
+      near(event.impulse.y, -1, 1e-6, "1 kg falling at 1 m/s");
+      near(event.impulse.y + end[0].speeds[1], -1, 1e-6, "vertical momentum");
+      near(event.point.x, 0, 0.001, "centre between both feet");
+      const changes = result.warnings?.filter(({ reason }) => reason.includes("change of motion")) ?? [];
+      assert.equal(changes.length, 1);
+      const [finding] = changes;
+      assert.equal(finding.kind, "undecided");
+      assert.match(finding.reason, /Impact timing remains undecided/);
+      assert.ok(Array.isArray(finding.value));
+      if (opposing) {
+        assert.match(finding.reason, /Opposing reactions/);
+        assert.equal(finding.value.length, 9);
+      } else {
+        assert.equal(finding.value[9], event.second);
+        assert.ok(finding.value[10] >= 3 && finding.value[10] < Infinity);
+      }
+    }
+  });
+
   test("a push of one second gives a free body its momentum there and at no other second", (): void => {
     const half: readonly [number, number, number] = [0.1, 0.1, 0.1];
     const [mass, size, second, lever]: [number, number, number, number] = [2, 3, 0.2, 0.05];
@@ -1020,8 +1804,8 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
       assert.ok(after > 0);
       const before: number = after - 1;
       const width: number = second - place.times[before]!;
-      near(Cubic.cubicRate(place.coefficients, 12 * before, width), 0, 1e-12, "before");
-      near(Cubic.cubicValue(place.coefficients, 12 * before, width), 0, 1e-12, "at impulse");
+      near(AutoMovieGeometryCubicPieceOperations.cubicRate(place.coefficients, 12 * before, width), 0, 1e-12, "before");
+      near(AutoMovieGeometryCubicPieceOperations.cubicValue(place.coefficients, 12 * before, width), 0, 1e-12, "at impulse");
       near(place.coefficients[12 * after]!, 0, 1e-12, "position on departure");
       near(place.coefficients[12 * after + 1]!, 2, 1e-12, "after");
       near(flight.end[0]!.places[0]!, 2 * (interval.end - second), 1e-12, "distance");

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedStatement,
   IAutoMovieStagingChoice,
@@ -17,10 +17,10 @@ export function readWhen(
   group: number,
   that: IAutoMovieStagingPredicate,
 ): IAutoMovieResolvedStatement | null {
-  const report: Reading.IReadingReport = Reading.openReport(
+  const report: AutoMovieGeometryRigReadingOperations.IReadingReport = AutoMovieGeometryRigReadingOperations.openReport(
     reading.report.producer,
   );
-  const segments: Reading.ReadingPath = [...choice.segments, "groups", group];
+  const segments: AutoMovieGeometryRigReadingOperations.ReadingPath = [...choice.segments, "groups", group];
   const read: IAutoMovieResolvedStatement | null = readStatement(
     { ...reading, report, resolvedEdges: undefined, cycleMembers: undefined },
     {
@@ -41,12 +41,12 @@ export function readWhen(
   );
   for (const kind of ["errors", "told", "warnings"] as const)
     for (const finding of report[kind]) {
-      const placed: Reading.IReadingFinding = {
+      const placed: AutoMovieGeometryRigReadingOperations.IReadingFinding = {
         ...finding,
         segments: place(finding.segments),
       };
       reading.report[kind].push(placed);
-      const remedy: Reading.IReadingRemedy | undefined = report.remedies.get(
+      const remedy: AutoMovieGeometryRigReadingOperations.IReadingRemedy | undefined = report.remedies.get(
         finding,
       );
       if (remedy !== undefined)
@@ -55,7 +55,7 @@ export function readWhen(
   return read;
 
   /** The author wrote no condition but a field of the group, so a fault is told there. */
-  function place(own: Reading.ReadingPath): Reading.ReadingPath {
+  function place(own: AutoMovieGeometryRigReadingOperations.ReadingPath): AutoMovieGeometryRigReadingOperations.ReadingPath {
     const [field, ...inner] = own.slice(segments.length);
     if (field === "that") return [...segments, "when", ...inner];
     return field === "when" ? [...choice.segments, ...inner] : own;

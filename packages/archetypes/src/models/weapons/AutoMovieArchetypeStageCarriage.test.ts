@@ -13,17 +13,17 @@ import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { assertTurnsAlone } from "../../internal/test/parts/assertTurnsAlone";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeStageCarriage as Carriage } from "./AutoMovieArchetypeStageCarriage";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeStageCarriage } from "./AutoMovieArchetypeStageCarriage";
 
-const wheelOf = (kg: number, changes?: Partial<Carriage.IWheelParams>) =>
-  Carriage.wheel({ radius: 0.6, boreRadius: 0.04, width: 0.09, kg, ...changes });
+const wheelOf = (kg: number, changes?: Partial<AutoMovieArchetypeStageCarriage.IWheelParams>) =>
+  AutoMovieArchetypeStageCarriage.wheel({ radius: 0.6, boreRadius: 0.04, width: 0.09, kg, ...changes });
 const light = wheelOf(40);
 const heavy = wheelOf(65);
 
 /** The middles of its wheels lie 0.7 m from its own. */
-const carriageOf = (changes?: Partial<Carriage.ICarriageParams>) =>
-  Carriage.create({
+const carriageOf = (changes?: Partial<AutoMovieArchetypeStageCarriage.ICarriageParams>) =>
+  AutoMovieArchetypeStageCarriage.create({
     track: 1.4,
     axleRadius: 0.04,
     chassisWidth: 0.32,
@@ -45,7 +45,7 @@ const blockOf = (
   size: readonly [number, number, number],
   weight: { type: "drawing" } | { type: "measured"; kg: number },
 ) =>
-  A.leaf({
+  AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: size[0], height: size[1], depth: size[2] },
       material: "iron",
@@ -77,7 +77,7 @@ test("sets the carriage contact materials and keeps the tread inside both should
   });
   const compiler = new AutoMovieCompiler();
   try {
-    const source = A.model("carriage", A.use(part));
+    const source = AutoMovieArchetypePart.model("carriage", AutoMovieArchetypePart.use(part));
     const publication = requireArchetypeFixture(compiler.model.compile(source));
     const bands = requireArchetypeFixture(compiler.model.product(source, { type: "rollingBands" }));
     const statedRig = requireArchetypeFixture(compiler.model.product(publication, { type: "statedRig" }));
@@ -183,14 +183,14 @@ test("retains known link masses when a drawing decorates the carriage", () => {
 
 test("weighs a mounted prop once", () => {
   const prop = blockOf([0.1, 0.1, 0.6], { type: "measured", kg: 30 });
-  const carriage = A.use(carriageOf({ kg: 200 }));
+  const carriage = AutoMovieArchetypePart.use(carriageOf({ kg: 200 }));
   readPart(
-    A.assemble({
+    AutoMovieArchetypePart.assemble({
       base: "carriage",
-      uses: { carriage, prop: A.use(prop) },
-      joins: { mount: A.fixed(A.ref("carriage", "propMount"), A.ref("prop", "base")) },
-      ports: { base: A.ref("carriage", "base") },
-      controls: { elevation: A.ref("carriage", "elevation") },
+      uses: { carriage, prop: AutoMovieArchetypePart.use(prop) },
+      joins: { mount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("carriage", "propMount"), AutoMovieArchetypePart.ref("prop", "base")) },
+      ports: { base: AutoMovieArchetypePart.ref("carriage", "base") },
+      controls: { elevation: AutoMovieArchetypePart.ref("carriage", "elevation") },
       sites: {},
     }),
     ({ weigh }) => {
@@ -240,7 +240,7 @@ test("names a load that its measured parts exceed and sizes that cannot be", () 
 test("takes its track and its highest lay from a draw and refuses a length for the lay", () => {
   const source = { type: "estimate", reason: "a yard of the test" } as const;
   const drawn = (unit: "m" | "degrees", track: number): IAutoMoviePartUse =>
-    A.use(
+    AutoMovieArchetypePart.use(
       carriageOf({ track: { dimension: "track" }, elevationRange: [-6, { dimension: "lay" }] }),
       {
         draw: {

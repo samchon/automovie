@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieRig, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -24,7 +24,7 @@ const TILT: number = Math.PI / 18;
 
 const RIG: IAutoMovieRig = drawChain("leg", [{ length: 0.45 }, { length: LEG - 0.45 }, { length: ANKLE }], {
   sites: [{
-    id: "sole", material: "steel", on: { type: "link", id: "link-3", frame: { position: { x: 0, y: ANKLE, z: 0 }, rotation: Q.identity() } },
+    id: "sole", material: "steel", on: { type: "link", id: "link-3", frame: { position: { x: 0, y: ANKLE, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() } },
     surface: { type: "patch", outline: [{ x: -HALF, z: -HALF }, { x: HALF, z: -HALF }, { x: HALF, z: HALF }, { x: -HALF, z: HALF }] },
   }],
 });
@@ -49,17 +49,17 @@ function read(statement: IAutoMovieStagingStatement, hip: IAutoMovieVector3, nud
 describe("The bound that the length of a limb sets to the way of its root", (): void => {
   const place = { x: 0.1, y: 0.02, z: 0.2 } as const;
   /** From the place of the end to the last joint before it, which stands over the turned foot. */
-  const ankle: IAutoMovieVector3 = { x: 0, y: ANKLE * M.cos(TILT), z: ANKLE * M.sin(TILT) };
+  const ankle: IAutoMovieVector3 = { x: 0, y: ANKLE * AutoMovieGeometryMath.cos(TILT), z: ANKLE * AutoMovieGeometryMath.sin(TILT) };
   const cases: readonly (readonly [name: string, statement: IAutoMovieStagingStatement, joint: IAutoMovieVector3])[] = [
     ["an end with a place and an attitude", wishFrame({
       id: "stands", of: onBody("leg", "tip"), hold: { ...place, turnX: 180 + (TILT * 180) / Math.PI - 360, turnY: 0, turnZ: 0 },
-    }), V.add(place, ankle)],
+    }), AutoMovieGeometryVector3.add(place, ankle)],
     // A square sole that is turned about one of its sides stands on the other one.
     ["a sole on the ground", {
       type: "relation", id: "stands", meet: "surfaces", during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
       a: onBody("ground", "top"), b: onBody("leg", "sole"),
       hold: { x: { type: "held", value: place.x }, z: { type: "held", value: place.z }, turnX: { type: "held", value: (TILT * 180) / Math.PI }, turnY: { type: "held", value: 0 }, turnZ: { type: "held", value: 0 } },
-    }, V.add({ ...place, y: HALF * M.sin(TILT) }, ankle)],
+    }, AutoMovieGeometryVector3.add({ ...place, y: HALF * AutoMovieGeometryMath.sin(TILT) }, ankle)],
   ];
 
   for (const [name, statement, joint] of cases)
@@ -67,13 +67,13 @@ describe("The bound that the length of a limb sets to the way of its root", (): 
       const hip: IAutoMovieVector3 = { x: 0, y: 1.05, z: 0 };
       const [row, ...others] = read(statement, hip);
       assert.equal(others.length, 0);
-      const way: IAutoMovieVector3 = V.subtract(joint, hip);
-      near(row!.value, V.length(way), 1e-9, name);
-      near(row!.upper * row!.tolerance, LEG - V.length(way), 1e-9, name);
+      const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(joint, hip);
+      near(row!.value, AutoMovieGeometryVector3.length(way), 1e-9, name);
+      near(row!.upper * row!.tolerance, LEG - AutoMovieGeometryVector3.length(way), 1e-9, name);
       assert.equal(row!.lower, -Infinity);
       const step: number = 1e-5;
       // The hip stands in the origin of the root, so no turn of the root moves it.
-      const slopes: readonly number[] = [way.x, way.y, way.z].map((part) => -part / V.length(way));
+      const slopes: readonly number[] = [way.x, way.y, way.z].map((part) => -part / AutoMovieGeometryVector3.length(way));
       row!.change.forEach((change, unknown): void => {
         const nudge = (size: number): number => read(statement, hip, Array.from({ length: 9 }, (_, one) => (one === unknown ? size : 0)))[0]!.value;
         const slope: number = (nudge(step) - nudge(-step)) / (2 * step);

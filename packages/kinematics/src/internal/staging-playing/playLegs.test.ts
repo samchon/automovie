@@ -585,8 +585,16 @@ describe("A staging that is played from one decision to the next", (): void => {
       let inEnds: boolean = false;
       let endsDrafts: number = 0;
       let extraEndsCalls: number = 0;
+      let searches: number = 0;
+      let checkedChanges: boolean = false;
+      let probingChanges: boolean = false;
       const legResult = playLegs({
-        passes,
+        passes: {
+          ...passes,
+          debit(resource) {
+            if (inEnds && resource === "operations") ++searches;
+          },
+        },
         read: readLeg,
         edition: [],
         play: (asked) =>
@@ -595,9 +603,59 @@ describe("A staging that is played from one decision to the next", (): void => {
             ends: (state) => {
               inEnds = true;
               try {
+                const before: number = searches;
                 const first = asked.ends(state);
+                const after: number = searches;
                 const second = asked.ends(state);
                 const third = asked.ends(state);
+                assert.equal(searches, after, "two exact repeats need no new decision search");
+                if (expectDrafts && !checkedChanges && after > before) {
+                  checkedChanges = true;
+                  probingChanges = true;
+                  assert.equal(after, before + 1);
+                  const finished: Float64Array = new Float64Array(state.timed.staging.bodies.length).fill(-1);
+                  const early: number = asked.ends(state, finished);
+                  assert.equal(asked.ends(state, finished.slice()), early);
+                  assert.equal(searches, after + 1);
+                  finished.fill(Infinity);
+                  const late: number = asked.ends(state, finished);
+                  assert.equal(asked.ends(state, finished), late);
+                  assert.equal(searches, after + 2);
+                  // Rebuilding ordered data without changing any value preserves the decision.
+                  for (const copy of [
+                    { ...state, movement: { ...state.movement, pieces: state.movement.pieces.slice() } },
+                    { ...state, timed: { ...state.timed, schedule: { ...state.timed.schedule } } },
+                    { ...state, timed: { ...state.timed, tracks: state.timed.tracks.slice() } },
+                    {
+                      ...state, movement: { ...state.movement, pieces: structuredClone(state.movement.pieces) },
+                      timed: { ...state.timed, schedule: structuredClone(state.timed.schedule), tracks: structuredClone(state.timed.tracks) },
+                    },
+                  ]) {
+                    assert.equal(asked.ends(copy, finished), late);
+                    assert.equal(asked.ends(copy, finished), late);
+                    assert.equal(searches, after + 2);
+                  }
+                  const schedule = structuredClone(state.timed.schedule);
+                  schedule.seconds[0] = Object.is(schedule.seconds[0], 0) ? -0 : 0;
+                  const pieces = structuredClone(state.movement.pieces);
+                  const origin = pieces.find(({ place }) => place !== null)?.place;
+                  assert.ok(origin);
+                  origin.coefficients[0] = origin.coefficients[0]! + 0.25;
+                  for (const changed of [
+                    { ...state, movement: { ...state.movement, pieces } },
+                    { ...state, timed: { ...state.timed, schedule } },
+                    { ...state, timed: { ...state.timed, passes: { ...state.timed.passes } } },
+                  ]) {
+                    const count: number = searches;
+                    const renewed: number = asked.ends(changed, finished);
+                    assert.equal(asked.ends(changed, finished), renewed);
+                    assert.equal(searches, count + 1);
+                    assert.equal(asked.ends(state, finished), late);
+                    assert.equal(searches, count + 2);
+                  }
+                  assert.equal(asked.ends(state), first);
+                  probingChanges = false;
+                }
                 ++extraEndsCalls;
                 assert.equal(second, first, `${label} repeated ends mismatch`);
                 assert.equal(third, first, `${label} repeated ends mismatch`);
@@ -610,12 +668,13 @@ describe("A staging that is played from one decision to the next", (): void => {
         write: (t, m, l, end) =>
           AutoMovieKinematicsMovementWriting.write(t, m, { name: currentStage.id, loose: l, ...(end === undefined ? {} : { end }) }),
         draft: (t, m, l, end) => {
-          if (inEnds) ++endsDrafts;
+          if (inEnds && !probingChanges) ++endsDrafts;
           return AutoMovieKinematicsMovementWriting.write(t, m, { name: null, loose: l, ...(end === undefined ? {} : { end }) });
         },
       });
       assert.ok(legResult.success);
       assert.ok(extraEndsCalls > 0);
+      if (expectDrafts) assert.ok(checkedChanges);
       if (!expectDrafts) assert.equal(endsDrafts, 0);
       else assert.ok(endsDrafts > 0 && endsDrafts <= extraEndsCalls, `${endsDrafts} drafts of ${extraEndsCalls} states`);
     }

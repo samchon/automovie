@@ -90,7 +90,7 @@ export function layKeys(
     props.coordinates.every((axis) =>
       !passes.isTied!(rig, axis) && prepared.hasRate(start, axis) &&
       rateAt(start, axis) === 0 && rateAt(until, axis) === 0 &&
-      targets.every(({ second }) => prepared.hasRate(second, axis) && Number.isFinite(rateAt(second, axis))))) {
+      targets.every(({ second }) => prepared.hasRate(second, axis) && rateAt(second, axis) !== null))) {
     const coordinates: (IAutoMovieStagedCurve | null)[] = new Array(now.values.length).fill(null);
     const still = now.values.slice();
     let unsupported = false;

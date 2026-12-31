@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanBodyMeasures,
   IAutoMovieModelReader,
   IAutoMovieResult,
-  IAutoMovieModelProducts as Products,
+  IAutoMovieModelProducts,
 } from "@automovie/interface";
 
 import { humanSeatHeightOf } from "../body-anatomy/body-anatomy/humanSeatHeightOf";
@@ -12,12 +12,12 @@ import { humanTrunkLandmarksAt } from "../trunk/trunk-landmarks/humanTrunkLandma
 import { humanFinding } from "./humanFinding";
 
 export function humanTailorMeasurements(
-  anatomy: Products.IAnthropometry,
+  anatomy: IAutoMovieModelProducts.IAnthropometry,
   left: number,
   right: number,
   resolved?: IAutoMovieHumanBodyMeasures,
   designed: boolean = false,
-): IAutoMovieResult<Products.ITailorMeasurements, Finding, null> {
+): IAutoMovieResult<IAutoMovieModelProducts.ITailorMeasurements, Finding, null> {
   // FreeSewing's measurements: the inseam stops at the ankle. ANSUR II measures the crotch
   // from the navel, while the block's front and back cross seams start at the waist.
   const fields = [
@@ -96,7 +96,7 @@ export function humanTailorMeasurements(
   const waist = tape.get("waistHeight")!;
   const above = waist - height(HUMAN_TRUNK_LANDMARKS_OMPHALION);
   const back = tape.get("posteriorCrotchLength")!;
-  const value: Products.ITailorMeasurements = {
+  const value: IAutoMovieModelProducts.ITailorMeasurements = {
     waist: tape.get("waistCircumference")! / 1000,
     waistHeight: waist / 1000,
     hip: tape.get("hipCircumference")! / 1000,

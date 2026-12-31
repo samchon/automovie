@@ -4,9 +4,9 @@ import type {
   IAutoMovieGarmentCoverage,
   IAutoMovieGarmentStretchFit,
   IAutoMovieGarmentTopology,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
-
-import { prepareDressingCoverage } from "../../../internal/model/prepareDressingCoverage";
+import { AutoMoviePhysicsDressing } from "@automovie/physics";
 
 /** How often to divide each face along the curve of the cloth. */
 const DIVISIONS: number = 2;
@@ -78,7 +78,7 @@ export function prepareHumanOutfitFinish(
     name, color, positions: rest[i]!, indices: finish.surfaces[i]!.indices,
   }));
   const additional = pieces.some(({ id }) => id === "hoodie") ? SPORTS : [];
-  const inspect: ReturnType<typeof prepareDressingCoverage> = prepareDressingCoverage(
+  const inspect: ReturnType<typeof AutoMoviePhysicsDressing.prepareDressingCoverage> = AutoMoviePhysicsDressing.prepareDressingCoverage(
     wearer, layers, { ...coverage, regions: [...coverage.regions, ...additional] },
     wearer.vertices && new Set(wearer.vertices),
   );
@@ -88,8 +88,9 @@ export function prepareHumanOutfitFinish(
     update(
       skin: ArrayLike<number>, buffers: readonly Float32Array[], contacts?: boolean,
       obstacles?: ReadonlyMap<string, ArrayLike<number>>,
+      work?: IAutoMovieWorkObserver,
     ): IAutoMovieGarmentStretchFit.IReport {
-      const report: IAutoMovieGarmentStretchFit.IReport = fit.update(skin, rows, contacts, obstacles);
+      const report: IAutoMovieGarmentStretchFit.IReport = fit.update(skin, rows, contacts, obstacles, work);
       if (!report.success || report.findings?.length) return report;
       // Only the solved draw rows determine the finish. A separate obstacle
       // can still have invalidated the fit above without moving any row.
@@ -105,7 +106,7 @@ export function prepareHumanOutfitFinish(
       }
       const drawn: Float64Array[] = same ? rest : place();
       for (const [i, points] of drawn.entries()) buffers[i]!.set(points);
-      const visible: IAutoMovieGarmentStretchFit.IReport = inspect(skin, buffers);
+      const visible: IAutoMovieGarmentStretchFit.IReport = inspect(skin, buffers, undefined, undefined, work);
       return report.contacts ? { ...visible, contacts: report.contacts } : visible;
     },
   };

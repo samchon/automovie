@@ -4,12 +4,14 @@ import { finiteBinary64Grid } from "../../binary64/finiteBinary64Grid";
 import { integerSqrt } from "../../exact-polynomials/motionKeyFraction/integerSqrt";
 import type { ISeparationGap } from "../../shape-separation/ISeparationGap";
 import { compareSeparationGaps } from "../../shape-separation/compareSeparationGaps";
+import { component } from "../../vectors/vector3/component";
 import { roundRayRoot } from "./roundRayRoot";
 
 /**
  * Place an exact crossing on the original line. The signed parameter is
  * in units of the supplied direction. The surface reader uses negative
  * parameters on an inward line, the ray reader uses positive travel.
+ * The point takes a root for each coordinate and is placed on its first reading.
  */
 export function rayCrossing(
   from: IAutoMovieVector3,
@@ -17,7 +19,7 @@ export function rayCrossing(
   entry: ISeparationGap,
   reach: number,
   inward: boolean,
-): { distance: number; point: IAutoMovieVector3 } | undefined {
+): { distance: number; readonly point: IAutoMovieVector3 } | undefined {
   const g: bigint[] = finiteBinary64Grid([
     from.x, from.y, from.z, direction.x, direction.y, direction.z, 1,
     reach === Infinity ? 0 : reach,
@@ -43,11 +45,19 @@ export function rayCrossing(
     radius: entry.radius * speed,
     denominator: entry.denominator * (square === unit * unit ? unit : unit << 64n),
   }));
-  return { distance, point: { x: place(0), y: place(1), z: place(2) } };
+  // The caller may move its start before it reads the point.
+  const start: IAutoMovieVector3 = { x: from.x, y: from.y, z: from.z };
+  let point: IAutoMovieVector3 | undefined;
+  return {
+    distance,
+    get point(): IAutoMovieVector3 {
+      return (point ??= { x: place(0), y: place(1), z: place(2) });
+    },
+  };
 
   function place(i: number): number {
     const rate: bigint = g[i + 3]!;
-    if (rate === 0n) return i === 0 ? from.x : i === 1 ? from.y : from.z;
+    if (rate === 0n) return component(start, i);
     return roundRayRoot({
       squared: entry.squared * rate * rate,
       radius: entry.radius * rate - g[i]! * entry.denominator,

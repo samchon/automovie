@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnevenBars } from "../../models/gym/AutoMovieArchetypeUnevenBars";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -81,21 +81,21 @@ function build(
     overhang, guySpan, guyDepth, guyDiameter, mass, apart,
   } = size;
   const colors = { ...SUSPENDED_COLORS.unevenBars, ...paint };
-  const radius: Measure = M.times(0.5, diameter);
+  const radius: Measure = MEASURE.times(0.5, diameter);
   const steel = { material: "steel", weight: { type: "allocated" } } as const;
   const dress = (piece: string) => dressOf(SUSPENDED_DRESSES.unevenBars, piece);
   const bars = (
     [["lowBar", lowHeight, -1], ["highBar", highHeight, 1]] as const
   ).map(([name, top, ahead]) => {
-    const axis: Measure = M.less(top, radius);
-    const z: Measure = M.times(M.times(0.5, ahead), apart);
+    const axis: Measure = MEASURE.less(top, radius);
+    const z: Measure = MEASURE.times(MEASURE.times(0.5, ahead), apart);
     const span = saggingSpan({
       name,
       on: "frame",
       middle: [0, axis, z],
       along: "x",
       length: between,
-      overhang: M.times(0.5, M.less(length, between)),
+      overhang: MEASURE.times(0.5, MEASURE.less(length, between)),
       sag: flexible ? size.sag : undefined,
       rod: (reach) => ({
         material,
@@ -115,7 +115,7 @@ function build(
   });
   const solids: Record<string, IStandingBodies.Solid> = {};
   for (const [end, old, side] of [["Left", "left", 1], ["Right", "right", -1]] as const) {
-    const x: Measure = M.times(M.times(0.5, side), between);
+    const x: Measure = MEASURE.times(MEASURE.times(0.5, side), between);
     solids[`${old}Foot`] = {
       ...steel,
       color: colors.feet,
@@ -123,25 +123,25 @@ function build(
         type: "box",
         width: footWidth,
         height: foot,
-        depth: M.plus(apart, M.times(2, overhang)),
+        depth: MEASURE.plus(apart, MEASURE.times(2, overhang)),
       },
-      at: [x, M.times(0.5, foot), 0],
+      at: [x, MEASURE.times(0.5, foot), 0],
       drawing: dress(`foot-${old}`),
     };
     for (const { name, axis, z, ahead } of bars) {
       solids[`${name}${end}Post`] = {
         ...steel,
         color: colors.posts,
-        shape: roundRod(M.less(axis, foot), M.times(0.5, post)),
+        shape: roundRod(MEASURE.less(axis, foot), MEASURE.times(0.5, post)),
         at: [x, foot, z],
         drawing: dress(`${name}-post-${old}`),
       };
-      const guy: Measure = M.times(0.5, guyDiameter);
+      const guy: Measure = MEASURE.times(0.5, guyDiameter);
       solids[`${name}${end}Guy`] = {
         ...steel,
         color: colors.guys,
         ...strutBetween(
-          [M.times(M.times(0.5, side), guySpan), guy, M.times(M.times(0.5, ahead), guyDepth)],
+          [MEASURE.times(MEASURE.times(0.5, side), guySpan), guy, MEASURE.times(MEASURE.times(0.5, ahead), guyDepth)],
           [x, axis, z],
           guy,
         ),

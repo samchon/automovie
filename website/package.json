@@ -54,6 +54,7 @@
   },
   "devDependencies": {
     "@automovie/config": "workspace:^",
+    "@ttsc/lint": "catalog:samchon",
     "@types/node": "catalog:utils",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",

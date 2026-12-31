@@ -50,7 +50,9 @@ test("one pose and the cubic extrema settle a translation inside a fixed window"
   const peak = ask(3, 0);
   assert.equal(peak.faults[0]?.worst, 1);
   assert.equal(peak.faults[0]?.remains.value, 0.5);
-  assert.ok(peak.poses > 1);
+  // The place 3t - 1.5t² passes 1 from 0.42 to 1.58 s. The cubic settles the time beside it, so fewer
+  // poses are read than the 61 at the ends of the 60 steps of 1/30 s.
+  assert.ok(peak.poses > 1 && peak.poses < 61, `${peak.poses} poses`);
   // With the default hold the same turn exceeds 0.1 degrees and peaks
   // at twice the angle whose tangent is 0.02.
   const fixed = ask(1.5, 0.01);
@@ -121,7 +123,7 @@ test("statement sampling prepares a kept pose once across cuts and verdict chang
       read: (second, side) => sampleStatement(props, { number, wanted: null, bounds: new Map(), rolled: null }, second, side),
     });
     assert.deepEqual(found, fresh);
-    assert.equal(once.current, work.current - once.current);
+    assert.equal(once.current, work.current - once.current, JSON.stringify({ anchor, once, work }));
     trials.push({
       anchor, ...once, freshKept: work.kept - once.kept, tolerance: staging.staging.tolerance.distance,
       missing: found.missing, faults: found.faults.map(({ worst, remains }) => [worst, remains.value] as const),

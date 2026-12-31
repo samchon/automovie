@@ -91,25 +91,33 @@ export function prepareStagedMarks(
       const history = keeps > 0 && (motion.history || motion.carried)
         ? (retained ??= prepareSurfaceHistory(motion, body, interval.end, resolvedRows, true))
         : (current ??= prepareSurfaceHistory(motion, body, interval.end, resolvedRows, false));
-      const surface = history(link, matrixOf(solid.transform));
-      if (!surface) return (): void => undefined;
+      if (!history) return (): void => undefined;
+      const shape: IRedrawnShape = prepareRedrawnShape(mesh, own);
+      const surface = history({
+        link,
+        inLink: matrixOf(solid.transform),
+        box: new THREE.Box3().setFromBufferAttribute(shape.rest.attributes.position as THREE.BufferAttribute),
+      });
       if (surface.missing) setDrawFault(object, {
         code: "marks-history",
         about: solid.id,
         message: `Earlier motion is unavailable for "${solid.id}". Only dents from the available motions are drawn.`,
       });
-      const shape: IRedrawnShape = prepareRedrawnShape(mesh, own);
       const { draw, errors }: ReturnType<typeof markShape> = markShape(shape, {
         seconds: surface.seconds,
         greatest: pressed.greatest,
         keeps,
         presses: surface.presses,
       });
-      if (errors.length) setDrawFault(object, {
+      const coarse: readonly string[] = [
+        ...errors.map(({ reason }): string => reason),
+        ...(surface.whole ? [] : ["What presses it is too fast for its size, so its track has gaps."]),
+      ];
+      if (coarse.length) setDrawFault(object, {
         code: "marks-coarse",
         about: solid.id,
         category: "warning",
-        message: `The dents in "${solid.id}" are drawn less exactly: ${errors.map(({ reason }): string => reason).join(" ")}`,
+        message: `The dents in "${solid.id}" are drawn less exactly: ${coarse.join(" ")}`,
       });
       return draw;
     },

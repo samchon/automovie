@@ -66,7 +66,8 @@ export function spanHumanRays(
   }
   if (response) {
     for (let j = 0; j < response.columns.length; ++j) {
-      response.width[j] = response.depth[j] = 0;
+      response.depth[j] = 0;
+      response.width[j] = 0;
       response.crest[j] = response.columns[j]![peak]! * HUMAN_TAPE_DIRECTIONS[peak]!.sin;
     }
   }

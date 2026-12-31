@@ -4,7 +4,7 @@ Identify results by occurrence and role even when a part and a contact share a n
 
 Key each measurement by whether it was supplied or drawn. Preserve distinct limits even for equal values.
 
-Check layout relations even between fixed objects outside the simulation.
+Check layout relations even between fixed objects.
 
 Measure each slot's size limits along the receiving frame's axes. Rotate the parent independently of the supplied part and verify the same limits on nested and copied occurrences.
 

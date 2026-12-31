@@ -8,15 +8,15 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { drawnPoints } from "../../../internal/test/archetypes/drawnPoints";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeWateringCan as Can } from "./AutoMovieArchetypeWateringCan";
+import { AutoMovieArchetypeWateringCan } from "./AutoMovieArchetypeWateringCan";
 
 const stream = { flow: 0.00012, speed: 0.6, falls: 0.27, color: "#4382ac" };
 
 test("the rose has the same holes dry and pouring, with one outlet per hole", () => {
   for (const rows of [1, 2]) {
-    const sizes = { ...Can.REFERENCE, build: { rows, reach: 0.6, hole: 0.07 } };
-    const dry = Can.create(sizes);
-    const wet = Can.create({ ...sizes, stream });
+    const sizes = { ...AutoMovieArchetypeWateringCan.REFERENCE, build: { rows, reach: 0.6, hole: 0.07 } };
+    const dry = AutoMovieArchetypeWateringCan.create(sizes);
+    const wet = AutoMovieArchetypeWateringCan.create({ ...sizes, stream });
     for (const declaration of [dry, wet]) {
       const grid = declaration.groups?.find(({ index }) => index === "row");
       const column = grid?.each?.groups?.find(({ index }) => index === "column");
@@ -55,7 +55,7 @@ test("the rose has the same holes dry and pouring, with one outlet per hole", ()
 test("a bad rose count is reported once even when the same rows drive the water", () => {
   for (const rows of [0, 1.5]) {
     for (const pouring of [false, true]) {
-      const declaration = Can.create({ ...Can.REFERENCE, build: { rows }, ...(pouring ? { stream } : {}) });
+      const declaration = AutoMovieArchetypeWateringCan.create({ ...AutoMovieArchetypeWateringCan.REFERENCE, build: { rows }, ...(pouring ? { stream } : {}) });
       assert.equal(declaration.groups?.find(({ index }) => index === "row")?.count.value, rows);
       const result = archetypeFamilyCompiler.model.compile(declaration);
       const faults = requireDrawnFaults(result);
@@ -74,7 +74,7 @@ test("requires the hollow root of a watering can's spout to cover both outlet co
   const compiler = new AutoMovieCompiler();
   try {
     const scene = (spoutRootDiameter: number, bodyDiameter = 0.2) => compiler.model.product(
-      Can.create({ ...Can.REFERENCE, spoutRootDiameter, bodyDiameter }),
+      AutoMovieArchetypeWateringCan.create({ ...AutoMovieArchetypeWateringCan.REFERENCE, spoutRootDiameter, bodyDiameter }),
       { type: "scene" },
     );
     // On a 200 mm body, the 16 degree opening has a half width of 13.917 mm.

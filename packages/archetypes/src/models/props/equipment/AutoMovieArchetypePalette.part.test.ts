@@ -5,11 +5,11 @@ import { PALETTE_SIZES } from "../../../internal/handheld-accessories/PALETTE_SI
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePalette as Palette } from "./AutoMovieArchetypePalette";
+import { AutoMovieArchetypePalette } from "./AutoMovieArchetypePalette";
 
-test.each(Palette.KINDS)("lays the %s board centred at its reference size and mass", (kind) => {
+test.each(AutoMovieArchetypePalette.KINDS)("lays the %s board centred at its reference size and mass", (kind) => {
   const ref = PALETTE_SIZES[kind];
-  const part = Palette.part({ kind });
+  const part = AutoMovieArchetypePalette.part({ kind });
   assertObjectPart(part, {
     kg: ref.mass,
     size: [ref.width, ref.thickness, ref.depth],
@@ -21,7 +21,7 @@ test.each(Palette.KINDS)("lays the %s board centred at its reference size and ma
 
 test("places grip inset from the -X edge and face on the upper side", () => {
   const ref = PALETTE_SIZES.palette;
-  readObjects({ board: Palette.part({ kind: "palette" }) }, ({ site }) => {
+  readObjects({ board: AutoMovieArchetypePalette.part({ kind: "palette" }) }, ({ site }) => {
     assertTriple(
       site("board", "grip").at,
       [ref.inset - 0.5 * ref.width, -0.5 * ref.thickness, 0],
@@ -35,7 +35,7 @@ test("places grip inset from the -X edge and face on the upper side", () => {
 
 test("allows an unperforated fabric form with a measured sheet", () =>
   readObjects({
-    cloth: Palette.part({
+    cloth: AutoMovieArchetypePalette.part({
       kind: "cloth", width: 0.28, depth: 0.21, thickness: 0.002, held: 0.06,
       inset: 0.025, holdLength: 0.04, form: { hole: false, material: "fabric" },
       sheet: { fabric: { bending: 1e-4 }, source: "woven cloth" },

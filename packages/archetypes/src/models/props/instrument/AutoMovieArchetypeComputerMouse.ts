@@ -86,6 +86,9 @@ export namespace AutoMovieArchetypeComputerMouse {
     | "leftButton"
     | "rightButton"
     | "scrollWheel"
+    | "leftButtonPush"
+    | "rightButtonPush"
+    | "scrollWheelGrip"
     | "baseSlide"
     | "padTop";
 

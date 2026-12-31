@@ -1,5 +1,5 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -39,7 +39,7 @@ test.each([
     patch(0, -0.3, 0, 0, { most: 100, slides: { against: { x: -1, y: 0, z: 0 }, friction: 0.2 } }),
     patch(1, 0.3, 0.2, 0, {}),
   ]],
-] as const)("%s bear what the whole program finds", (_, force: Vector, state: (wider: number) => readonly Contact[]): void => {
+] as const)("%s bear what the whole program finds", (_, force: IAutoMovieVector3, state: (wider: number) => readonly Contact[]): void => {
   const solver = prepareBoundedSupportSolver();
   const contacts: readonly Contact[] = state(1);
   const reader = prepareBearingReader(contacts, { x: 0, y: -9.81, z: 0 }, TOLERANCE, solver);
@@ -54,8 +54,8 @@ test.each([
   for (const twist of [0, 4]) {
     const [least, most] = [outline(1, twist), outline(1 / AutoMovieGeometryMath.cos(Math.PI / 16), twist)];
     for (const x of [-0.5, -0.2, 0, 0.2, 0.5]) {
-      const line: Vector = { x, y: 1, z: 0.03 };
-      const load = { force, moment: V.scale(force, twist / V.length(force)) };
+      const line: IAutoMovieVector3 = { x, y: 1, z: 0.03 };
+      const load = { force, moment: AutoMovieGeometryVector3.scale(force, twist / AutoMovieGeometryVector3.length(force)) };
       const exact: number = acceptStaged(reader.read(load, line, true));
       const sign: number = acceptStaged(reader.read(load, line, false));
       const told: string = JSON.stringify({ twist, x, exact, sign });

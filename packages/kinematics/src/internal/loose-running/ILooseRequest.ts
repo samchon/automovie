@@ -6,6 +6,12 @@ import type { AutoMovieKinematicsStretchOrder } from "../../services/AutoMovieKi
 export interface ILooseRequest extends AutoMovieKinematicsStretchOrder.IRequest {
   /** What moves by itself in it. */
   readonly members: readonly ILooseRequest.IMember[];
+
+  /**
+   * Second from which its members are simulated, as `simulatedFrom` tells it for all runs of the request.
+   * Absent, a run asks for it itself.
+   */
+  readonly forced?: number;
 }
 export namespace ILooseRequest {
   /** One thing that moves by itself for a time. */

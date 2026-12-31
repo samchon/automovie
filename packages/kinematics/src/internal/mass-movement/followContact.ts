@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
@@ -57,12 +57,12 @@ export function followContact(
   function radius(): number {
     if (arm !== undefined) return arm;
     arm = 0;
-    for (const point of corners) arm = Math.max(arm, V.length(point));
+    for (const point of corners) arm = Math.max(arm, AutoMovieGeometryVector3.length(point));
     // A patch can leave the initial intersection and return on another edge.
     if (retain && motion !== "fixed")
       for (const { site, at } of places) {
         if (site?.surface.type !== "patch") continue;
-        const offset: number = V.length(at.position);
+        const offset: number = AutoMovieGeometryVector3.length(at.position);
         for (const { x, z } of site.surface.outline)
           arm = Math.max(arm, offset + AutoMovieGeometryMath.hypot(x, z));
       }
@@ -111,6 +111,7 @@ export function followContact(
   const pinned = motion === "pinned";
   const pair = retain && !round && places[1].site?.surface.type === "patch" &&
     (places[0].site?.surface.type === "patch" ||
+      places[0].solid?.shape.kind === "terrain" ||
       (pinned && !places[0].site && !places[0].solid));
   const whole = motion === "sliding" && liesWhole(places[0], places[1], corners, tolerance);
   if (!whole && !pair) return borne;

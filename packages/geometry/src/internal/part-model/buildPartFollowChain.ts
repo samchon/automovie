@@ -9,7 +9,7 @@ import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
 import { inverse } from "../rotation/quaternion/inverse";
 import { multiply } from "../rotation/quaternion/multiply";
-import { shortestArcBetween } from "../rotation/shortestArcBetween";
+import { prepareShortestArcFrom } from "../rotation/prepareShortestArcFrom";
 
 /** Carry a child or site through its stated places on the part rig's local Y axes. */
 export function buildPartFollowChain(
@@ -57,7 +57,11 @@ export function buildPartFollowChain(
     };
   }
 
-  const unitY = { x: 0, y: 1, z: 0 };
+  const alignUp: ReturnType<typeof prepareShortestArcFrom> = prepareShortestArcFrom({
+    x: 0,
+    y: 1,
+    z: 0,
+  });
   const joints: {
     readonly linkId: string;
     readonly parent: string;
@@ -73,7 +77,7 @@ export function buildPartFollowChain(
   let prevAlign: IAutoMovieQuaternion | null = null;
   for (const joint of made) {
     const linkId: string = allocateLinkId(joint.id);
-    const align: IAutoMovieQuaternion = shortestArcBetween(unitY, joint.direction);
+    const align: IAutoMovieQuaternion = alignUp(joint.direction);
     const restInParent: IAutoMovieTransform =
       prevAlign === null
         ? compose(restFrame, {

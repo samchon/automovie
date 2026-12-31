@@ -1,6 +1,7 @@
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { IFrameLoad } from "./IFrameLoad";
 import type { IFrameReader } from "./IFrameReader";
+import type { IInfluenceLaw } from "./IInfluenceLaw";
 
 /** A push at one second on a body of a request. */
 export interface IPreparedPush {
@@ -19,4 +20,10 @@ export interface IPreparedPush {
   /** Where it acts, and in whose axes. */
   readonly place: IFrameReader;
   readonly axes: IFrameReader;
+
+  /** Bounds how far it differs between two states of the root. `null` where nothing tells how far one of its frames goes. */
+  readonly varies: IInfluenceLaw["varies"];
+
+  /** Opposite directions at a place with a bounded lever. */
+  readonly enclosure?: IInfluenceLaw["varies"];
 }

@@ -8,11 +8,11 @@ import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeWristRoller as WristRoller } from "./AutoMovieArchetypeWristRoller";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeWristRoller } from "./AutoMovieArchetypeWristRoller";
 
 test("winds the web from the fixed bar tangent to the rising clip", () => {
-  const part = WristRoller.part({
+  const part = AutoMovieArchetypeWristRoller.part({
     length: 0.48, diameter: 0.046, hand: 0.14, core: 0.06, cord: 0.014,
     strap: 1.2, clip: 0.08, material: "aluminium",
     colors: { bar: "#124563", grips: "#224564" },
@@ -38,7 +38,7 @@ test("winds the web from the fixed bar tangent to the rising clip", () => {
     assert.ok(rightGrip?.type === "line");
     assertNear(rightGrip.points.at(-1)!.x - rightGrip.points[0]!.x, 0.14, "rightGrip length");
     assertNear(rightGrip.radius, 0.023, "rightGrip radius");
-    requireArchetypeFixture(compiler.parts.replace([A.model("roller", A.use(part))]));
+    requireArchetypeFixture(compiler.parts.replace([AutoMovieArchetypePart.model("roller", AutoMovieArchetypePart.use(part))]));
     const reader = requireArchetypeFixture(compiler.parts.prepare("roller", {
       ports: ["load"], controls: ["turn"],
     }));

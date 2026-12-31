@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeBeerTap as BeerTap } from "./AutoMovieArchetypeBeerTap";
+import { AutoMovieArchetypeBeerTap } from "./AutoMovieArchetypeBeerTap";
 
 const RADIAN = Math.PI / 180;
 const INCH = 0.0254;
@@ -12,7 +12,7 @@ const INCH = 0.0254;
 const AXIS = (12.9375 - 3.21875) * INCH;
 
 test("pulls each lever of a beer tower over its own faucet", (): void =>
-  readPart(BeerTap.part(), (tower) => {
+  readPart(AutoMovieArchetypeBeerTap.part(), (tower) => {
     assert.ok(Math.abs(tower.weigh().mass - 5) <= 1e-9);
     const out = 3.21875 * INCH + 0.04403;
     for (const [side, sign] of [
@@ -35,4 +35,4 @@ test("pulls each lever of a beer tower over its own faucet", (): void =>
   }));
 
 test("refuses a beer tower lower than its head", (): void =>
-  refusePart(BeerTap.part({ height: 0.1 }), /increase/));
+  refusePart(AutoMovieArchetypeBeerTap.part({ height: 0.1 }), /increase/));

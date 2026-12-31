@@ -31,8 +31,8 @@ export function pairChanges(
   let piecesByBody: Map<number, IAutoMovieResolvedPieces[]> | undefined;
   const roots: Map<number, IRoot> = new Map();
   const formCoordinates: Map<number, ReadonlyMap<number, readonly number[]>> = new Map();
-  let lastStart: number = NaN;
-  let lastEnd: number = NaN;
+  /** The time for which the unchanged bodies below are known. */
+  let last: IAutoMovieMotionInterval | null = null;
   const ownUnchanged: Map<number, boolean> = new Map();
   const worldUnchanged: Map<number, boolean> = new Map();
   const overlaps = (
@@ -122,9 +122,8 @@ export function pairChanges(
   };
   return (a, b, time) => {
     changes ??= findChanges(before, after, bodies.length);
-    if (!Object.is(time.start, lastStart) || !Object.is(time.end, lastEnd)) {
-      lastStart = time.start;
-      lastEnd = time.end;
+    if (last === null || time.start !== last.start || time.end !== last.end) {
+      last = { start: time.start, end: time.end };
       ownUnchanged.clear();
       worldUnchanged.clear();
     }

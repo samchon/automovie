@@ -26,10 +26,12 @@ const lake: IAutoMovieFluidDomain = {
   emitters: [],
 };
 
-test("reads the step floor(time / dt + 1e-9)", () => {
+test("reads the last step that has begun, and the step itself at a rounded multiple", () => {
   assert.equal(sampleFluidDomain(lake, 0.25).step, 2);
-  // 0.3 / 0.1 is 2.9999999999999996; the allowance lifts it to step 3.
+  // 0.3 / 0.1 is 2.9999999999999996, but 0.3 is three steps but for the rounding.
   assert.equal(sampleFluidDomain(lake, 0.3).step, 3);
+  // A second before that by more than the rounding still belongs to step 2.
+  assert.equal(sampleFluidDomain(lake, 0.3 - 1e-12).step, 2);
   assert.equal(sampleFluidDomain(lake, 1).step, 10);
 });
 

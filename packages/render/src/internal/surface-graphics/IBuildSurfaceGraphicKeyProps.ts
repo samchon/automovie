@@ -10,6 +10,7 @@ import type * as THREE from "three";
 import type { ISurfaceGraphicResource } from "./ISurfaceGraphicResource";
 import type { ISurfaceGraphicSheet } from "./ISurfaceGraphicSheet";
 import type { ISurfaceClip } from "./ISurfaceClip";
+import type { shareText } from "./shareText";
 
 /** What one surface graphic key is built from and where its meshes go. */
 export interface IBuildSurfaceGraphicKeyProps {
@@ -64,6 +65,9 @@ export interface IBuildSurfaceGraphicKeyProps {
    * whose letters it has to shape. Absent, it holds none.
    */
   families?: ReadonlyMap<string, string>;
+
+  /** The text that the keys of a mount share; absent, each layer prepares its own. */
+  text?: ReturnType<typeof shareText>;
 
   /**
    * The colour texture of a feed layer's own render target.

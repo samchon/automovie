@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
@@ -70,7 +70,7 @@ export function prepareHumanTissue(
     return {
       thickness:
         (1 - segment.bone) *
-        V.distance(at, V.add(nearest(segment, at), segment.moved)),
+        AutoMovieGeometryVector3.distance(at, AutoMovieGeometryVector3.add(nearest(segment, at), segment.moved)),
       share: HUMAN_TISSUE_SHARE,
     };
   };
@@ -98,7 +98,7 @@ export function prepareHumanTissue(
         });
     const line: ILine = {
       from,
-      to: V.mean(riding.length === 0 ? skin : riding),
+      to: AutoMovieGeometryVector3.mean(riding.length === 0 ? skin : riding),
     };
     return {
       ...line,
@@ -115,11 +115,11 @@ export function prepareHumanTissue(
   ): IAutoMovieVector3 {
     if (toward === undefined) return { x: 0, y: 0, z: 0 };
     const radius: number =
-      skin.reduce((sum, at) => sum + V.distance(at, nearest(line, at)), 0) /
+      skin.reduce((sum, at) => sum + AutoMovieGeometryVector3.distance(at, nearest(line, at)), 0) /
       skin.length;
     const angle: number = (toward.direction * Math.PI) / 180;
     const outer: number = line.from.z < 0 ? -1 : 1;
-    return V.scale(
+    return AutoMovieGeometryVector3.scale(
       {
         x: AutoMovieGeometryMath.sin(angle),
         y: 0,
@@ -132,11 +132,11 @@ export function prepareHumanTissue(
 
 /** The point of a line between its two ends that lies nearest to a place. */
 function nearest(line: ILine, at: IAutoMovieVector3): IAutoMovieVector3 {
-  const way: IAutoMovieVector3 = V.subtract(line.to, line.from);
-  const square: number = V.dot(way, way);
+  const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(line.to, line.from);
+  const square: number = AutoMovieGeometryVector3.dot(way, way);
   if (square === 0) return line.from;
-  const share: number = V.dot(V.subtract(at, line.from), way) / square;
-  return V.addScaled(line.from, way, Math.min(1, Math.max(0, share)));
+  const share: number = AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(at, line.from), way) / square;
+  return AutoMovieGeometryVector3.addScaled(line.from, way, Math.min(1, Math.max(0, share)));
 }
 
 interface ILine {

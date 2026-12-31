@@ -1,4 +1,4 @@
-import { goalOnPlace as build } from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config/test-inputs";
 import type {
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
@@ -8,5 +8,5 @@ import type {
 
 /** The wish that a frame is at a place in the world at one moment. Its attitude is open. */
 export function goalOnPlace(id: string, at: IAutoMovieInstantReference, frame: IAutoMovieFrameReference, place: IAutoMovieVector3, rank?: number): IAutoMovieStagingGoal {
-  return build(id, at, frame, place, rank);
+  return testInputs.goalOnPlace(id, at, frame, place, rank);
 }

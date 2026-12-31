@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -12,7 +12,7 @@ const lashes = (...turns: readonly number[]): AutoMovieVector3Tuple[][] => turns
   const line: AutoMovieVector3Tuple[] = [[0.002 * i, 0, 0]];
   for (let k: number = 0; k < STEPS; ++k) {
     const angle: number = turn * (k + 0.5) / STEPS;
-    line.push(V.add(line[k]!, V.scale([0, M.sin(angle), M.cos(angle)], (0.008 + 0.001 * i) / STEPS)));
+    line.push(AutoMovieGeometrySolidVector.add(line[k]!, AutoMovieGeometrySolidVector.scale([0, AutoMovieGeometryMath.sin(angle), AutoMovieGeometryMath.cos(angle)], (0.008 + 0.001 * i) / STEPS)));
   }
   return line;
 });
@@ -23,9 +23,9 @@ function gapOf(lines: readonly (readonly AutoMovieVector3Tuple[])[], stride: num
     let far: number = 0;
     for (let from: number = 0; from < STEPS; from += stride) {
       const [a, b] = [line[from]!, line[Math.min(STEPS, from + stride)]!];
-      const way: AutoMovieVector3Tuple = V.unit(V.sub(b, a))!;
+      const way: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(b, a))!;
       for (let k: number = from + 1; k < Math.min(STEPS, from + stride); ++k)
-        far = Math.max(far, V.norm(V.cross(V.sub(line[k]!, a), way)));
+        far = Math.max(far, AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(line[k]!, a), way)));
     }
     return sum + far;
   }, 0);

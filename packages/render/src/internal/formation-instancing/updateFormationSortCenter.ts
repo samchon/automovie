@@ -36,7 +36,8 @@ export function updateFormationSortCenter(
   for (let i = 0; i < positions.count; ++i)
     box.expandByPoint(read(i, point));
   if (box.isEmpty()) return;
-  const sphere: THREE.Sphere = mesh.boundingSphere ??= new THREE.Sphere();
+  mesh.boundingSphere ??= new THREE.Sphere();
+  const sphere: THREE.Sphere = mesh.boundingSphere;
   box.getBoundingSphere(sphere);
   // The raycaster also tests the undeformed instance, so its broad
   // phase must still enclose the original sphere around the new centre.

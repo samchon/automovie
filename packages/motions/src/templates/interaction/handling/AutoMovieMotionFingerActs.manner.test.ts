@@ -113,28 +113,34 @@ describe("Finger acts under a manner", (): void => {
       seconds: 2.0,
       props: PAIR.flatMap((who) => [
         placeBox({ id: `table-${who}`, half: { x: 0.4, y: 0.25, z: 0.2 }, mass: null, at: checkVaried.placed(who, { x: 0, y: 0.25, z: 0.6 }) }),
-        placeBox({ id: `one-${who}`, half: { x: 0.03, y: 0.01, z: 0.03 }, mass: 0.01, at: checkVaried.placed(who, { x: 0, y: HELD.y - 0.01, z: HELD.z }) }),
+        placeBox({ id: `one-${who}`, half: { x: 0.03, y: 0.01, z: 0.03 }, mass: 0.01, at: checkVaried.placed(who, { x: 0, y: HELD.y - 0.01 - 0.025, z: HELD.z }) }),
       ]),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.45, at: ORIGIN, values: REST })),
-      cut: ["begin", "way/piece0/contact", "tip"],
+      // Each piece owns its cut, so its authored bearings outlast it.
+      cut: ["begin", "piece0/contact", "tip", 0.5, ["piece0"]],
       act: (who, { arrives, releases, returns }, stop) => [AutoMovieMotionFingerActs.countMoney({
         ...stop, id: checkVaried.actOf(who), from: STAGE_START,
         pieces: [{
-          grip: { a: onPart(who, "tip"), b: onPart(`one-${who}`, "top"), hold: OPEN },
+          // The bar ends in a round cap at its tip. A cut frees the piece, so it hangs clear of that cap.
+          grip: {
+            a: onPart(who, "tip"),
+            b: { type: "offset", from: onPart(`one-${who}`, "top"), by: { position: { x: 0, y: 0.025, z: 0 }, rotation: LEVEL } },
+            hold: OPEN,
+          },
           place: { a: onTable(who, 0.1), b: onPart(`one-${who}`, "bottom"), clear: 0.02 },
           arrives, releases, opens: null, stays: null, stance: UNSTATED,
           returns: { end: onPart(who, "tip"), target: worldAt(checkVaried.placed(who, { x: 0.1, y: 0.7, z: 0.6 })), arrives: returns, stance: UNSTATED },
         }],
       })],
       numbers: {
-        arrives: checkVaried.span(0.7, "begin", "way/piece0/contact"),
-        releases: checkVaried.span(0.2, "way/piece0/contact", "counted0"),
+        arrives: checkVaried.span(0.7, "begin", "piece0/contact"),
+        releases: checkVaried.span(0.2, "piece0/contact", "counted0"),
         returns: checkVaried.span(0.4, "counted0", "end"),
       },
       holds: (played, who) => {
         const counted: number = checkVaried.secondOf(played, who, "counted0");
         const end: number = checkVaried.secondOf(played, who, "end");
-        const beats = ["way/piece0/contact", "counted0", "end"].map((name) => checkVaried.actOf(who) + "/" + name);
+        const beats = ["piece0/contact", "counted0", "end"].map((name) => checkVaried.actOf(who) + "/" + name);
         assertActJoins(played, who, ["tip"], beats);
         assertActJoins(played, `one-${who}`, ["top", "bottom"], beats);
         for (const second of [counted, end, 2.0]) {

@@ -16,7 +16,7 @@ import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { ballGrip } from "./ballGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { handAt } from "./handAt";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
@@ -53,9 +53,9 @@ function twoBalls(): IStagedCase {
       },
     }),
     ...SIDES.map((side) => propAct.shapes(`${side} hand opens`, STAGE_START, side, FINGERS.eased, 0.3, null)), ...SIDES.map((side) => inHand.holds(ballOf(side), ballGrip.join(side, on(ballOf(side))), at("juggle/thrown"))), { ...after("high", at("juggle/thrown"), 0.32), location: here() },
-    ...["juggle/thrown", "juggle/caught"].flatMap((when) => SIDES.map((side) => seen.apart(onPart(ballOf(side), "grip"), `${side}Palm`, when, { most: BALL + 0.02 }))),
+    ...["juggle/thrown", "juggle/caught"].flatMap((when) => SIDES.map((side) => bodySeen.apart(onPart(ballOf(side), "grip"), `${side}Palm`, when, { most: BALL + 0.02 }))),
     // Half way from hand to hand, the first throw is about half a metre over both.
-    seen.moved(onPart("ballRight", "grip"), "juggle/thrown", "high", { least: 0.4, most: 0.6 }, AXES.up),
+    bodySeen.moved(onPart("ballRight", "grip"), "juggle/thrown", "high", { least: 0.4, most: 0.6 }, AXES.up),
   ], undefined, () => SIDES.map((side) => inHand.loose(partModel(ballOf(side), AutoMovieArchetypeBall.part({ kind: "tennis" })))));
 }
 

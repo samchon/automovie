@@ -6,6 +6,7 @@ import type {
   IAutoMovieMark,
   IAutoMovieProductionReader,
   IAutoMovieSceneCollision,
+  IAutoMovieStagedMotion,
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
 import type { Object3D } from "three";
@@ -19,7 +20,11 @@ import { listStagedMarks } from "../production-admission/listStagedMarks";
 import { prepareStagedContactWindows } from "../production-admission/prepareStagedContactWindows";
 import { projectInspectionResult } from "../production-admission/projectInspectionResult";
 import type { IFilmBodies } from "./IFilmBodies";
+import { findDrawnBody } from "./findDrawnBody";
+import { findSharedPlay } from "./findSharedPlay";
+import { isHeldAtOrigin } from "./isHeldAtOrigin";
 import { listStagedPlays } from "./listStagedPlays";
+import { prepareStagedStraying } from "./prepareStagedStraying";
 
 /**
  * Write the bodies of each staged play onto their drawn models at every placement.
@@ -51,6 +56,9 @@ export function prepareFilmBodies(
     string,
     Map<string, Map<string, ICachedStaticDiagnostic>>
   > = new Map();
+  /** The motion that each play was last drawn from. */
+  const motions: Map<string, IAutoMovieStagedMotion> = new Map();
+  const strayings: Map<IAutoMovieStagedMotion, ReturnType<typeof prepareStagedStraying>> = new Map();
   let shown: string | null = null;
   let staging: IAutoMovieFilmView.IStaged | null = null;
   let loads: ReturnType<IAutoMovieProductionReader["stagingLoads"]> | undefined;
@@ -272,6 +280,7 @@ export function prepareFilmBodies(
       if (shown === null) return;
       const read: ReturnType<IAutoMovieProductionReader["layerStaged"]> = production.layerStaged(shown, seconds);
       staging = read.value;
+      if (staging) motions.set(shown, staging.motion);
       if (staging) write(shown, staging);
       else
         for (const model of Object.values(modelsOf(shown)))
@@ -289,6 +298,22 @@ export function prepareFilmBodies(
       return collectStagedAllowances(root, contactsOf(entryId)(localSeconds, offset), (
         id,
       ): Object3D | undefined => objectOf(entryId, id));
+    },
+    straying: ({ object, bounds, world, from, to }): number => {
+      const entryId: string | null = findSharedPlay(playAt, from, to);
+      const motion: IAutoMovieStagedMotion | undefined =
+        entryId === null ? undefined : motions.get(entryId);
+      if (entryId === null || motion === undefined) return Infinity;
+      const found: ReturnType<typeof findDrawnBody> = findDrawnBody(modelsOf(entryId), object);
+      const link: string | null = found?.model.carrier?.(object) ?? null;
+      if (found === null || link === null || !isHeldAtOrigin(found.model.object!)) return Infinity;
+      const start: number | undefined = production.layerClock(entryId, from).value?.filmSecond;
+      const end: number | undefined = production.layerClock(entryId, to).value?.filmSecond;
+      if (start === undefined || end === undefined) return Infinity;
+      let measure: ReturnType<typeof prepareStagedStraying> | undefined = strayings.get(motion);
+      if (measure === undefined)
+        strayings.set(motion, (measure = prepareStagedStraying(motion)));
+      return measure({ body: found.id, link, bounds, world, start, end });
     },
     voices: (speakers): readonly (number | null)[] => {
       const held: IAutoMovieFilmView.IStaged | null = staging;

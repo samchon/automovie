@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
-import { AutoMovieArchetypeRopeStanchions as RopeStanchions } from "../../models/architecture/structure/AutoMovieArchetypeRopeStanchions";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { AutoMovieArchetypeRopeStanchions } from "../../models/architecture/structure/AutoMovieArchetypeRopeStanchions";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
 import { saggingRope } from "../mounted-fixtures/saggingRope";
@@ -22,7 +22,7 @@ import { dressOf } from "../sport-parts/dressOf";
 import { gripSite } from "./gripSite";
 import { pointSite } from "./pointSite";
 
-type Dimension = RopeStanchions.Dimension | "gripLength";
+type Dimension = AutoMovieArchetypeRopeStanchions.Dimension | "gripLength";
 type Measure = IStandingBodies.Measure;
 
 const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
@@ -42,7 +42,7 @@ const DEFAULT_SAG_GRIP: number = 0.1;
 
 /** Declare two freestanding stanchions connected by a straight or sagging rope as a reusable part. */
 export function declareRopeStanchionsPart(
-  params: RopeStanchions.IPartParams = {},
+  params: AutoMovieArchetypeRopeStanchions.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { sag: statedSag, gripLength: statedGrip, colors: chosen, ...stated } = params;
   const colors = { ...FIXTURE_COLORS.ropeStanchions, ...chosen };
@@ -92,7 +92,7 @@ export function declareRopeStanchionsPart(
           : {},
       constraints,
     },
-    sized<Dimension>(RopeStanchions.REFERENCE, {
+    sized<Dimension>(AutoMovieArchetypeRopeStanchions.REFERENCE, {
       ...stated,
       ...(slack ? { sag: statedSag } : {}),
       ...(statedGrip !== undefined
@@ -102,19 +102,19 @@ export function declareRopeStanchionsPart(
           : {}),
     }),
     ({ base, gripLength, height, length, mass, plate, post, ropeDiameter, sag }) => {
-      const baseRadius: Measure = M.times(0.5, base);
-      const postRadius: Measure = M.times(0.5, post);
-      const ropeRadius: Measure = M.times(0.5, ropeDiameter);
-      const postHeight: Measure = M.less(height, plate);
-      const run: Measure = M.less(length, post);
-      const ropeY: Measure = M.less(height, ropeRadius);
+      const baseRadius: Measure = MEASURE.times(0.5, base);
+      const postRadius: Measure = MEASURE.times(0.5, post);
+      const ropeRadius: Measure = MEASURE.times(0.5, ropeDiameter);
+      const postHeight: Measure = MEASURE.less(height, plate);
+      const run: Measure = MEASURE.less(length, post);
+      const ropeY: Measure = MEASURE.less(height, ropeRadius);
       const solids: Record<string, IStandingBodies.Solid> = {};
       const sites: Record<string, IStandingBodies.ISite> = {};
       for (const [id, end, sign] of [
         ["leftPost", "leftEnd", 1],
         ["rightPost", "rightEnd", -1],
       ] as const) {
-        const x: Measure = M.times(M.times(0.5, sign), length);
+        const x: Measure = MEASURE.times(MEASURE.times(0.5, sign), length);
         solids[`${id}-base`] = {
           shape: roundRod(plate, baseRadius),
           at: [x, 0, baseRadius],
@@ -134,11 +134,11 @@ export function declareRopeStanchionsPart(
         sites[id] = gripSite(
           height,
           postRadius,
-          [x, M.times(0.5, height), baseRadius],
+          [x, MEASURE.times(0.5, height), baseRadius],
           facing("+z", "+y"),
         );
         sites[end] = pointSite(
-          [M.less(x, M.times(sign, postRadius)), ropeY, baseRadius],
+          [MEASURE.less(x, MEASURE.times(sign, postRadius)), ropeY, baseRadius],
           facing("+y"),
         );
       }
@@ -150,14 +150,14 @@ export function declareRopeStanchionsPart(
               round: true,
               points: saggingRope(run, sag),
             },
-            at: [0, M.less(ropeY, sag), baseRadius],
+            at: [0, MEASURE.less(ropeY, sag), baseRadius],
             material: "fabric",
             color: colors.rope,
             weight: { type: "allocated" },
           }
         : {
             shape: roundRod(run, ropeRadius),
-            at: [M.times(-0.5, run), ropeY, baseRadius],
+            at: [MEASURE.times(-0.5, run), ropeY, baseRadius],
             turn: facing("+x"),
             material: "fabric",
             color: colors.rope,
@@ -166,7 +166,7 @@ export function declareRopeStanchionsPart(
       sites.rope = gripSite(
         gripLength,
         ropeRadius,
-        [0, slack ? M.less(ropeY, sag) : ropeY, baseRadius],
+        [0, slack ? MEASURE.less(ropeY, sag) : ropeY, baseRadius],
         facing("+y", "+x"),
       );
       return declareStandingBodies({

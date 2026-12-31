@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -34,39 +34,39 @@ export function stateSkinArm(
 ): ISkinArm {
   const ball: IAutoMovieRigJointBall = shoulderBall(side, limits, girdle, border);
   // The clinical twist of a left arm turns against the way to the elbow.
-  const axis: IAutoMovieVector3 = V.scale(
+  const axis: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
     directionOf("twist"),
     side === "left" ? -1 : 1,
   );
   const across: IAutoMovieVector3 = directionOf("flexion");
-  const third: IAutoMovieVector3 = V.cross(axis, across);
+  const third: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(axis, across);
   const carry = (way: IAutoMovieVector3): IAutoMovieVector3 =>
-    V.addScaled(
-      V.addScaled(
-        V.scale(axis, V.dot(way, ball.axis)),
+    AutoMovieGeometryVector3.addScaled(
+      AutoMovieGeometryVector3.addScaled(
+        AutoMovieGeometryVector3.scale(axis, AutoMovieGeometryVector3.dot(way, ball.axis)),
         across,
-        V.dot(way, ball.side),
+        AutoMovieGeometryVector3.dot(way, ball.side),
       ),
       third,
-      V.dot(way, V.cross(ball.axis, ball.side)),
+      AutoMovieGeometryVector3.dot(way, AutoMovieGeometryVector3.cross(ball.axis, ball.side)),
     );
 
-  const twist: number = M.degrees(half(V.dot(axis, bound), bound.w));
-  const swing: IAutoMovieQuaternion = Q.multiply(
+  const twist: number = AutoMovieGeometryMath.degrees(half(AutoMovieGeometryVector3.dot(axis, bound), bound.w));
+  const swing: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
     bound,
-    Q.inverse(Q.prepareAxisAngle(axis)(twist)),
+    AutoMovieGeometryQuaternion.inverse(AutoMovieGeometryQuaternion.prepareAxisAngle(axis)(twist)),
   );
   const { x, y, z, w } = swing;
-  const size: number = M.hypot(x, y, z);
+  const size: number = AutoMovieGeometryMath.hypot(x, y, z);
   // Below this the swing is rounding and has no direction. Its vector is then twice its own.
   const grow: number = size > 1e-12 ? half(size, w) / size : 2;
-  const vector: IAutoMovieVector3 = V.scale({ x, y, z }, M.degrees(grow));
+  const vector: IAutoMovieVector3 = AutoMovieGeometryVector3.scale({ x, y, z }, AutoMovieGeometryMath.degrees(grow));
   const [forward, aside]: readonly [number, number] = [
-    V.dot(vector, across),
-    V.dot(vector, third),
+    AutoMovieGeometryVector3.dot(vector, across),
+    AutoMovieGeometryVector3.dot(vector, third),
   ];
   const from: IAutoMovieVector3 | null = girdle && carry(girdle.coupling.from);
-  const way: IAutoMovieVector3 = Q.rotateVector(swing, axis);
+  const way: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(swing, axis);
   return {
     ball: {
       ...ball,
@@ -87,7 +87,7 @@ export function stateSkinArm(
     taken: girdle && from
       ? readSwingRows(
           girdle.coupling.rows,
-          M.degrees(M.atan2(V.length(V.cross(from, way)), V.dot(from, way))),
+          AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(from, way)), AutoMovieGeometryVector3.dot(from, way))),
         )
       : 0,
   };
@@ -107,6 +107,6 @@ interface ISkinArm {
 /** The angle of a turn from the sine and the cosine of its half, radians from minus to plus pi. */
 function half(sine: number, cosine: number): number {
   return cosine < 0
-    ? 2 * M.atan2(0 - sine, 0 - cosine)
-    : 2 * M.atan2(sine, cosine);
+    ? 2 * AutoMovieGeometryMath.atan2(0 - sine, 0 - cosine)
+    : 2 * AutoMovieGeometryMath.atan2(sine, cosine);
 }

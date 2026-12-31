@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeChessPiece } from "../../models/props/equipment/AutoMovieArchetypeChessPiece";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -108,7 +108,7 @@ export function declareChessPiecePart(
         ],
         { ...wood, at: [0, foot, 0] },
       ),
-      drawing: Sketch.revolve<string>([
+      drawing: AutoMovieArchetypeSketch.revolve<string>([
         ...HOLLOW.map(([up, share]) => ({
           x: plus(times(share, flareR), times(difference<never>(1, share), stemR)),
           y: times(up, waistY),
@@ -133,7 +133,7 @@ export function declareChessPiecePart(
         ...wood,
         at: [0, headBaseY, 0],
       }),
-      drawing: Sketch.loft<string>(
+      drawing: AutoMovieArchetypeSketch.loft<string>(
         stations.map(({ y, radius }) => roundSection<string>(y, radius)),
       ),
     };

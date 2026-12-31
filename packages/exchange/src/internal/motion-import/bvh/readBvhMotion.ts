@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Quaternion } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieClip,
   IAutoMovieExternalMotionNodeInspection,
@@ -51,10 +51,10 @@ export function readBvhMotion(
       reason: "The quaternion names no rotation. The file's own axes were kept.",
     });
   const rotation: IAutoMovieQuaternion | undefined = turns
-    ? Quaternion.normalize(basis!)
+    ? AutoMovieGeometryQuaternion.normalize(basis!)
     : undefined;
   function convert(v: IAutoMovieVector3): IAutoMovieVector3 {
-    return rotation === undefined ? v : Quaternion.rotateVector(rotation, v);
+    return rotation === undefined ? v : AutoMovieGeometryQuaternion.rotateVector(rotation, v);
   }
   function point(v: IAutoMovieVector3): IAutoMovieVector3 {
     const sx: number = v.x * metersPerUnit;

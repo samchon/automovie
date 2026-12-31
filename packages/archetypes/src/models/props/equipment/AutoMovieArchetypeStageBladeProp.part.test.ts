@@ -6,13 +6,13 @@ import { prepareArchetype } from "../../../internal/test/archetypes/prepareArche
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeStageBladeProp as Blade } from "./AutoMovieArchetypeStageBladeProp";
+import { AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
 
-test.each(Blade.KINDS)(
+test.each(AutoMovieArchetypeStageBladeProp.KINDS)(
   "stands a %s padded blade at its reference length and mass with expected sites",
   (kind) => {
-    const ref = Blade.REFERENCE[kind];
-    const part = Blade.part({ kind });
+    const ref = AutoMovieArchetypeStageBladeProp.REFERENCE[kind];
+    const part = AutoMovieArchetypeStageBladeProp.part({ kind });
     assertObjectPart(part, {
       kg: ref.mass,
       size: [undefined, ref.length, undefined],
@@ -25,16 +25,16 @@ test.each(Blade.KINDS)(
 );
 
 test("places sabre tip at top and cutting edge facing +Z", () =>
-  readObjects({ sabre: Blade.part({ kind: "sabre" }) }, ({ site }) => {
-    assertTriple(site("sabre", "tip").at, [0, Blade.REFERENCE.sabre.length, 0], "tip");
+  readObjects({ sabre: AutoMovieArchetypeStageBladeProp.part({ kind: "sabre" }) }, ({ site }) => {
+    assertTriple(site("sabre", "tip").at, [0, AutoMovieArchetypeStageBladeProp.REFERENCE.sabre.length, 0], "tip");
     assertTriple(site("sabre", "tip").out, [0, 1, 0], "tip out");
     assertTriple(site("sabre", "edge").out, [0, 0, 1], "edge out");
   }));
 
 for (const detail of ["low", "high"] as const)
   test(`keeps the foil's circular root inside the stated diameter at ${detail} detail`, () => {
-    const declaration = Blade.create({
-      ...Blade.REFERENCE.foil,
+    const declaration = AutoMovieArchetypeStageBladeProp.create({
+      ...AutoMovieArchetypeStageBladeProp.REFERENCE.foil,
       kind: "foil",
       detail,
       gripLength: 0.18,
@@ -47,12 +47,12 @@ for (const detail of ["low", "high"] as const)
     assert.ok(root.length > 0);
     const radii = root.map(({ x, z }) => Math.hypot(x, z));
     assert.ok(Math.abs(Math.max(...radii) - 0.012) < 1e-7);
-    assert.ok(Math.abs(prepared.site("tip").y - Blade.REFERENCE.foil.length) < 1e-9);
+    assert.ok(Math.abs(prepared.site("tip").y - AutoMovieArchetypeStageBladeProp.REFERENCE.foil.length) < 1e-9);
   });
 
 test("places the sabre's grip, shoulder edge and cap at independently supplied sizes", () =>
   readObjects({
-    sabre: Blade.part({
+    sabre: AutoMovieArchetypeStageBladeProp.part({
       kind: "sabre",
       length: 1.12,
       gripLength: 0.18,
@@ -71,11 +71,11 @@ test("places the sabre's grip, shoulder edge and cap at independently supplied s
 
 test("keeps the hand clear of the bow and the striking edge above the binding", () =>
   readObjects({
-    bow: Blade.part({
+    bow: AutoMovieArchetypeStageBladeProp.part({
       kind: "sabre", length: 1.1, bowReach: 0.085, guardWidth: 0.12,
       guardDepth: 0.045, guardThickness: 0.01, gripDiameter: 0.032, gripLength: 0.2,
     }),
-    bound: Blade.part({
+    bound: AutoMovieArchetypeStageBladeProp.part({
       kind: "shinai", length: 1.2, edgeStart: 0.8, bindingWidth: 0.04,
       bindingDiameter: 0.055, shoulderWidth: 0.042,
     }),

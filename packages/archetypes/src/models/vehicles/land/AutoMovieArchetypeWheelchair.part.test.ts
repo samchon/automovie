@@ -3,18 +3,18 @@ import { test } from "vitest";
 
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeWheelchair as Wheelchair } from "./AutoMovieArchetypeWheelchair";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeWheelchair } from "./AutoMovieArchetypeWheelchair";
 
 test("the push grips follow the seat drop and the recline of the back", () => {
   const chair = {
     seatHeight: 0.5, seatDepth: 0.4, height: 1, gripDiameter: 0.04, gripLength: 0.12,
     seatWidth: 0.42, frameTube: 0.02,
   };
-  readPart(Wheelchair.part({ ...chair, seatTilt: 0, backAngle: 0 }), (part) =>
+  readPart(AutoMovieArchetypeWheelchair.part({ ...chair, seatTilt: 0, backAngle: 0 }), (part) =>
     part.stands("leftGrip", [0.2, 0.98, -0.06]));
   // A 1 in 10 fall leaves 0.52 m of rise to the handles. The canes recede 1 in 5.
-  readPart(Wheelchair.part({
+  readPart(AutoMovieArchetypeWheelchair.part({
     ...chair, seatTilt: Math.atan(0.1) * 180 / Math.PI, backAngle: Math.atan(0.2) * 180 / Math.PI,
   }), (part) => {
     part.stands("leftGrip", [0.2, 0.98, -0.164]);
@@ -23,7 +23,7 @@ test("the push grips follow the seat drop and the recline of the back", () => {
 });
 
 test("stands a self-propelled wheelchair on its rear wheels and casters with handrims", (): void =>
-  readPart(Wheelchair.part({ kind: "selfPropelled" }), (chair) => {
+  readPart(AutoMovieArchetypeWheelchair.part({ kind: "selfPropelled" }), (chair) => {
     const sites = chair.sites();
     for (const id of [
       "leftArm",
@@ -50,12 +50,12 @@ test("stands a self-propelled wheelchair on its rear wheels and casters with han
   }));
 
 test("omits handrims on a transport wheelchair and locks rear wheels without losing spin", (): void => {
-  readPart(Wheelchair.part({ kind: "transport" }), (transport) => {
+  readPart(AutoMovieArchetypeWheelchair.part({ kind: "transport" }), (transport) => {
     assert.ok(Math.abs(transport.weigh().mass - 12.2) <= 1e-9);
     assert.ok(!transport.sites().includes("leftRimGrip"));
     assert.ok(!transport.sites().includes("rightRimGrip"));
   });
-  readPart(Wheelchair.part({ kind: "selfPropelled", wheelLocks: true }), (locked) => {
+  readPart(AutoMovieArchetypeWheelchair.part({ kind: "selfPropelled", wheelLocks: true }), (locked) => {
     assert.ok(locked.sites().includes("leftWheelLockGrip"));
     assert.ok(locked.sites().includes("rightWheelLockGrip"));
     // Free below half travel; locked once engaged.
@@ -67,13 +67,13 @@ test("omits handrims on a transport wheelchair and locks rear wheels without los
 });
 
 test("slides removable armrests out of their sockets and refuses impossible footplate clearance", (): void => {
-  readPart(Wheelchair.part({ removableArmrests: true }), (chair) => {
+  readPart(AutoMovieArchetypeWheelchair.part({ removableArmrests: true }), (chair) => {
     const rest = chair.port("leftArm").at;
     const lifted = chair.port("leftArm", { leftArmRelease: 0.08 }).at;
     assert.ok(Math.abs(lifted[1] - rest[1] - 0.08) <= 1e-6);
     chair.refuses({ leftArmRelease: -0.01 });
   });
-  readPart(Wheelchair.part({ swingAwayFootplates: true }), (chair) => {
+  readPart(AutoMovieArchetypeWheelchair.part({ swingAwayFootplates: true }), (chair) => {
     const leftRest = chair.port("leftFootplate").at;
     const rightRest = chair.port("rightFootplate").at;
     const leftOut = chair.port("leftFootplate", { footplateHingeLeft: 90 }).at;
@@ -82,18 +82,18 @@ test("slides removable armrests out of their sockets and refuses impossible foot
     assert.ok(rightOut[0] < rightRest[0] - 0.1, "right footplate swings outward toward -X");
     chair.refuses({ footplateHingeLeft: -1 }, { footplateHingeRight: 91 });
   });
-  refusePart(Wheelchair.part({ footDrop: 1.5 }), /clear of the ground|positive/i);
+  refusePart(AutoMovieArchetypeWheelchair.part({ footDrop: 1.5 }), /clear of the ground|positive/i);
 });
 
 test("preserves physical mass, extent and contacts across low and high detail on a wheelchair", (): void => {
-  const part = Wheelchair.part({
+  const part = AutoMovieArchetypeWheelchair.part({
     drawings: {
       "body-seat": { type: "bevel", width: 0.41, height: 0.03, depth: 0.42, inset: 0.008 },
     },
   });
   const read = (detail: "low" | "high") => {
     let result: unknown;
-    readPart(A.use(part, { detail }), (chair) => {
+    readPart(AutoMovieArchetypePart.use(part, { detail }), (chair) => {
       result = [chair.weigh(), chair.port("seat"), chair.port("leftGrip"), chair.sites()];
     });
     return result;

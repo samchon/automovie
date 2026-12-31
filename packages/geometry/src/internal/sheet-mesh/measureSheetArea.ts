@@ -12,20 +12,16 @@ export function measureSheetArea(
   points: readonly IAutoMovieVector3[],
   triangles: Uint32Array,
 ): number {
+  const normal: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   let twice: number = 0;
   for (let first: number = 0; first < triangles.length; first += 3) {
-    const a: IAutoMovieVector3 = points[triangles[first]!]!;
-    const b: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+    AutoMovieGeometryVector3.crossDifferenceInto(
+      normal,
+      points[triangles[first]!]!,
       points[triangles[first + 1]!]!,
-      a,
-    );
-    const c: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
       points[triangles[first + 2]!]!,
-      a,
     );
-    twice += AutoMovieGeometryVector3.length(
-      AutoMovieGeometryVector3.cross(b, c),
-    );
+    twice += AutoMovieGeometryVector3.length(normal);
   }
   return twice / 2;
 }

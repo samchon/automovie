@@ -1,0 +1,7 @@
+# src/templates/architecture/AutoMovieArchetypeDrawbridge.ts#AutoMovieArchetypeDrawbridge.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/AutoMovieArchetypeDrawbridge/declareDrawbridgePart.ts#declareDrawbridgePart`, which composes public primitives only. The deck is a `AutoMovieArchetypeBlock.part` timber leaf hinged to a shared-interface `AutoMovieArchetypePart.frame` by `AutoMovieArchetypePart.hinge` with the authored raise limit and a forwarded joint control; deck, heel, toe and corner contacts are `AutoMovieArchetypeContact` declarations using `AutoMovieArchetypeLocalFrame` projections. Heel and corner contacts use their `+Y`, `-X` and `+X` frames and matching bounds. Authored measures, symbolic expressions and invalid values pass straight to those declarations without local solving, fitting, tolerance, randomness or repair. The geometry, mass and compiler owners evaluate the emitted part declaration, joins and exports. `src/templates/architecture/AutoMovieArchetypeDrawbridge.test.ts` covers structural capabilities, symbolic preservation, faulty value preservation and mirrored use; execution and independent review remain unverified here.
+
+- satisfied: true

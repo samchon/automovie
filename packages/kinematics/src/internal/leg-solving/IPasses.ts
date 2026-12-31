@@ -1,10 +1,14 @@
+import type { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type {
   AutoMovieStagingFindingKind,
+  IAutoMovieCompilerReference,
   IAutoMovieCompilerRegistry,
+  IAutoMovieModelProducts,
   IAutoMoviePreparationHost,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
+  IAutoMovieSkinRig,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import type {
@@ -42,6 +46,8 @@ import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMov
 import type { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
 import type { AutoMovieKinematicsStretchOrder } from "../../services/AutoMovieKinematicsStretchOrder";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import type { IKeptFlights } from "../flight-timing/IKeptFlights";
+import type { weighLinks } from "../tree-sweep/weighLinks";
 
 /**
  * The services that one compilation calls, bound to its request.
@@ -50,6 +56,15 @@ import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinem
  * that an edit replaces it. The others cost less than a record.
  */
 export interface IPasses {
+  /** Optional work counter for this play. Its limits never change the motion or findings. */
+  readonly debit?: (
+    resource: "attempts" | "renewals" | "drafts" | "retimes" | "boundaries" |
+      "occurrences" | "dependencies" | "operations",
+    count?: number,
+  ) => void;
+  /** Observe a switch to the conservative path before it starts. */
+  readonly onFallback?: () => void;
+
   readonly admitRig: IPasses.IRecorded<typeof AutoMovieKinematicsRigAdmission.admit>;
   readonly readStaging: IPasses.IRecorded<typeof AutoMovieKinematicsStagingReading.read>;
   readonly findReads: IPasses.IRecorded<typeof AutoMovieKinematicsStatementReads.find>;
@@ -65,6 +80,17 @@ export interface IPasses {
   readonly layApproach: IPasses.IRecorded<typeof AutoMovieKinematicsApproachLaying.lay>;
   readonly moveMass: IPasses.IRecorded<typeof AutoMovieKinematicsMassMovement.move>;
   readonly fly: IPasses.IRecorded<typeof AutoMoviePhysicsFlight.fly>;
+  /** Prepare the named layer in the wearer's model frame for this play. */
+  readonly fitLayer?: (
+    dressing: IAutoMovieCompilerReference<"dressing">,
+    layer: string,
+  ) => IAutoMovieStagingResult<{
+    readonly layer: IAutoMovieModelProducts.ILayer;
+    readonly rig: IAutoMovieSkinRig;
+    readonly read: (
+      posed: AutoMovieGeometryRigPoseOperations.IPosedRig,
+    ) => IAutoMovieStagingResult<Float32Array, null>;
+  }, null>;
   readonly simulateLoose: IPasses.IRecorded<typeof AutoMoviePhysicsLooseSimulation.simulate>;
   readonly followLoose: IPasses.IRecorded<typeof AutoMoviePhysicsLooseFollowing.follow>;
   readonly prepareClearance: IPasses.IRecorded<typeof AutoMovieKinematicsClearanceMeasuring.prepare>;
@@ -88,6 +114,15 @@ export interface IPasses {
   readonly foldMotion: typeof AutoMovieKinematicsMotionFolding.fold;
   readonly sweepTree: typeof AutoMovieKinematicsTreeSweep.sweep;
   readonly placeFrames: typeof AutoMovieKinematicsFrameReading.place;
+
+  /**
+   * Gives the masses of the links of a rig with a warning for each one that is assumed, found once
+   * for all that one request asks. Absent, each question weighs the links itself.
+   */
+  readonly weighRig?: (rig: IAutoMovieResolvedRig) => ReturnType<typeof weighLinks>;
+
+  /** The flights that the legs of one compile have found. Absent, each question flies its own. */
+  readonly flights?: IKeptFlights;
 
   /**
    * Gives a staging or a motion whose bodies hand on the solids that the session keeps for their

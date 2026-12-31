@@ -18,5 +18,9 @@ export function evaluateHumanContactFieldTask(
     task.segment,
     task.joined,
     task.samples,
+    CUT,
   );
 }
+
+/** Share of its bone that a region gives up at a joint. Vaillant et al. 2013, section 4.1, `h = 0.05`. */
+const CUT: number = 0.05;

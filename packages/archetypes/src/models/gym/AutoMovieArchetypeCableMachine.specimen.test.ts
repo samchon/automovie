@@ -7,12 +7,12 @@ import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeCableMachine as CableMachine } from "./AutoMovieArchetypeCableMachine";
+import { AutoMovieArchetypeCableMachine } from "./AutoMovieArchetypeCableMachine";
 
 test("The draw cable meets the yoke and the selector raises three of twelve plates", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = CableMachine.part({
+    const part = AutoMovieArchetypeCableMachine.part({
       height: 2.3, width: 0.84, depth: 0.88, tube: 0.08, stackMass: 100, selected: 25,
       stackWidth: 0.34, stackDepth: 0.16, stackHeight: 0.96, liftedPlates: 3, restingPlates: 9,
       low: 0.8, high: 2, reach: 0.24, pulley: 0.16, pulleyWidth: 0.04, rod: 0.024,

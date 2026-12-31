@@ -1,4 +1,4 @@
-import { AutoMovieGeometryDependency as Dependency } from "@automovie/geometry";
+import { AutoMovieGeometryDependency } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagingResult,
@@ -134,7 +134,7 @@ export function orderStretches(
       goers
     )
       rows[body]!.add(reader);
-    return Dependency.couple(
+    return AutoMovieGeometryDependency.couple(
       rows.map((all): readonly number[] => Array.from(all)),
     );
   }

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { COSTUME_INPUTS } from "../../executable/cases/internal/COSTUME_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -17,7 +17,7 @@ test("holds the pistol's butt at the chosen ride above the belt, the mouth below
     ["highRide", 1.5 * INCH],
   ] satisfies ["midRide" | "lowRide" | "highRide", number][]) {
     const publication = requireArchetypeFixture(
-      compiler.model.compile(
+      archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypeHolster.create(
           { kind: "holster", model, ...COSTUME_INPUTS.holster },
           1,
@@ -26,7 +26,7 @@ test("holds the pistol's butt at the chosen ride above the belt, the mouth below
     );
     const { model: compiled } = publication;
     const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, {
+      archetypeFamilyCompiler.model.prepare(publication, {
         tables: ["extent"],
         sites: compiled.affordances.map(({ id }) => id),
       }),
@@ -47,18 +47,18 @@ test("holds the pistol's butt at the chosen ride above the belt, the mouth below
     assert.ok(Math.abs(pouch.high - mouth) <= 1e-15, `${model}: pouch mouth`);
     assert.ok(Math.abs(pouch.size - depth) <= 1e-12, `${model}: pouch depth`);
     assert.deepEqual(belt, { x: 0, y: 0, z: 0 });
-    assert.deepEqual(inspectArchetypeModel(compiler, publication), []);
+    assert.deepEqual(inspectArchetypeModel(archetypeFamilyCompiler, publication), []);
   }
 });
 
 test("reports missing authored holster pouch, loop or mass dimensions", (): void => {
   assert.ok(
-    !compiler.model.compile(
+    !archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeHolster.create({ kind: "holster", model: "midRide" }),
     ).success,
   );
   assert.ok(
-    !compiler.model.compile(
+    !archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeHolster.create({
         kind: "holster",
         model: "midRide",

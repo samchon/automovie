@@ -2,23 +2,33 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns synchronous pure-TypeScript SHA-256 digesting of UTF-8 text (`sha256:<64 lowercase hex>`) in `src/internal/render-id-encoding/digestRenderText.ts` so browser viewers and Node hosts share one identity without `node:crypto` or caller-specific rules. Earlier checks passed against FIPS 180-4 test vectors and `node:crypto` across 2/55/56/63/64/65-byte boundaries, multi-byte scalars, surrogate pairs, and lone surrogates (`U+FFFD`) in `src/text/AutoMovieGeometryCanonicalJson.test.ts` (earlier result `2/2`, Geometry baseline 6354/6354).
+`src/internal/render-id-encoding/digestRenderText.ts` gives `sha256:` and 64 lowercase hexadecimal digits for a text. Compiler, Exchange, Film, Kinematics and Render name records by it. It is synchronous and imports no host module, so a browser viewer and a Node host take the same identity. It reads the text alone and knows no record type. `src/text/AutoMovieGeometryCanonicalJson.test.ts#Canonical JSON v2 has one implementation and one identity on every runtime` compares digests with published ones and with the host's own implementation. It passes on the present source.
+
+The source settles this answer. The cases of the consumers have not run on it, and independent review and CI are still due.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `digestRenderText.ts:8` and `digestSha256Bytes.ts:14`: passes `encodeUtf8Bytes(text)` directly to `digestSha256Bytes(bytes: ArrayLike<number>)` without a redundant `Uint8Array.from(...)` copy, reading whole 64-byte blocks directly from the encoded sequence.
-- Shape construction: Reviewed and inapplicable; cryptographic text digest.
-- Spatial queries: Reviewed and inapplicable; single-pass byte hashing.
-- Coupling: Reviewed and applied via shared `encodeUtf8Bytes` and `digestSha256Bytes`.
-- Numerical decisions: Reviewed and applied; 32-bit bitwise rounds normalized with `>>> 0` and lone surrogates replaced with `U+FFFD` matching `node:crypto` UTF-8 exactly (`AutoMovieGeometryCanonicalJson.test.ts`, earlier result `2/2`).
-- Approximation: Reviewed and inapplicable; exact FIPS 180-4 SHA-256 digest.
+- Requested properties: Applied. The digest needs every byte once. `encodeUtf8Bytes` forms the bytes and `digestSha256Bytes` reads whole blocks from them without a second copy.
+- Shape construction: Not applicable to text.
+- Spatial queries: Not applicable to text.
+- Coupling: Reviewed. The byte encoding and the block digest are shared with the other identities of Geometry.
+- Numerical decisions: Reviewed. All arithmetic is on 32-bit words. A surrogate without its partner becomes U+FFFD, as the host's encoder does. `src/internal/render-id-encoding/encodeUtf8Bytes.test.ts#matches the platform replacement policy for unpaired surrogates` compares that rule.
+- Approximation: Not applicable. The digest is the SHA-256 of FIPS 180-4 without shortening.
+
+A text of N bytes costs at most (N + 72) / 64 blocks of 64 rounds. The public case compares lengths on both sides of a block boundary. The source compresses each whole block once and the tail in one block, or in two where it leaves less than nine bytes, which is the least that the padding of FIPS 180-4 admits.
+
+`src/text/AutoMovieGeometryTextDigest.test.ts#digests texts of every scalar width and length as the host does` compares 200 lengths of mixed widths and lone surrogates with the host's own implementation. A wrong byte, a lost tail or a length counted in code units changes the digest. `src/text/AutoMovieGeometryTextDigest.test.ts#takes the words of one block and one state whatever the length of the text` allows 72 words for 6400 and 12800 bytes, which a digest over a padded copy of its message exceeds. `src/internal/picture-encoding/digestSha256Bytes.test.ts#reads each byte once` counts one read for each byte.
+
+The source settles this answer. The new cases have not run, and independent review and CI are still due.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across requests; shares `ROUNDS` immutable constant table with zero global, `WeakMap`, input-attached, or argument-passed caches and zero retained spatial, loft, winding, or skin index (`AutoMovieGeometryCanonicalJson.test.ts`, earlier result `2/2`).
+Only the constant words of the rounds are shared. Each call owns its bytes and state, and nothing is retained, so an edit and its undo are digested afresh. A caller that needs one digest twice keeps the digest.
+
+The source settles this answer. Independent review and CI are still due.
 
 - satisfied: true

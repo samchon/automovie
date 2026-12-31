@@ -1,4 +1,5 @@
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerRequest,
 } from "@automovie/interface";
@@ -24,7 +25,14 @@ import { addressText } from "../staged/addressText";
 import { prepareStagedScene } from "../staged/prepareStagedScene";
 import type { IShotReader } from "./IShotReader";
 import { activePlayTime } from "./activePlayTime";
+import { eventEnvironment } from "./eventEnvironment";
 import { eventFact } from "./eventFact";
+import { prepareRidingPlaces } from "./prepareRidingPlaces";
+import { prepareStagePoses } from "./prepareStagePoses";
+import { readSceneEnvironment } from "./readSceneEnvironment";
+import { replacedPaths } from "./replacedPaths";
+import { resolveTimedSpanAt } from "./resolveTimedSpanAt";
+import { sceneTimeline } from "./sceneTimeline";
 import { stagedFacts } from "./stagedFacts";
 
 /**
@@ -62,14 +70,63 @@ export function playEvents(
     return environment;
   }
   let staged: IStagedScene | null = prepared?.staged ?? null;
+  let spans: readonly IStages.ISpan[] | undefined;
+  let declaration: IStages.Declaration["value"] | undefined;
+  function base(): IStages.Declaration["value"] {
+    if (declaration !== undefined) return declaration;
+    declaration = binding.environment && environment && typeof request.run === "function"
+      ? gatherCauses(found, "film.events",
+          { segments: ["scene", "environment"], value: binding.scene.id },
+          readSceneEnvironment(request, stages, binding.environment))
+      : null;
+    return declaration;
+  }
   if (!prepared) {
     const stage: IShotReader["stage"] = stageOf(
       ["scene", "environment"],
       binding.scene.id,
     );
     // Only the facts of the events are asked, so no feature of the camera is looked up.
+    const repeated = staging.compiled.motion.replacements === undefined &&
+      [...staging.replaces.values()].some(({ iterations }) => iterations.length);
     staged = gather(found, prepareStagedScene(request, stages, { shot, staging },
-      { frames: new Map(), regions: new Map() }, stage?.placements ?? [], null));
+      { frames: new Map(), regions: new Map() }, stage?.placements ?? [], null,
+      undefined, repeated ? base()?.space : undefined));
+  }
+  let poseAt = prepared?.posedStageAt;
+  const rides = new Map<IStages.ILayout | null, prepareRidingPlaces.IPrepared | null>();
+  let excludedRides: ReturnType<typeof replacedPaths> | undefined;
+  function layoutAt(second: number, side?: AutoMovieCompilerSide): IShotReader["stage"] {
+    if (!staged?.motion.environmentStates?.length) return environment ?? null;
+    spans ??= sceneTimeline(stages, binding, base(), staged.motion, (layout) => {
+      gatherCauses(found, "film.events",
+        { segments: ["scene", "environment"], value: binding.scene.id }, layout.result);
+    });
+    return resolveTimedSpanAt(spans, second, side)?.layout?.result.value ?? environment ?? null;
+  }
+  function ridingAt(scene: IStagedScene, second: number, side: AutoMovieCompilerSide): prepareRidingPlaces.IPrepared | null {
+    if (!scene.placed.size) return null;
+    if (prepared) return prepared.ridingAt?.(second, side) ?? null;
+    const selected = spans && resolveTimedSpanAt(spans, second, side)?.layout;
+    const layout = selected?.result.value ? selected : null;
+    const known = rides.get(layout);
+    if (known !== undefined) return known;
+    const stage = layout?.result.value ?? environment;
+    const declaration = layout?.declaration ?? base();
+    if (!stage || !declaration) return null;
+    const reader = prepareRidingPlaces(
+      declaration, stage, excludedRides ??= replacedPaths(scene, staging),
+      request.environment?.prepareRiding
+        ? (source) => gatherCauses(found, "film.events",
+            { segments: ["scene", "environment"], value: binding.scene.id },
+            request.environment.prepareRiding!(source))
+        : undefined,
+    );
+    for (const reason of reader?.findings ?? [])
+      fault("service", ["scene", "environment"], binding.scene.id,
+        "A resolved riding placement", reason, "Correct the carrier and its riding place.");
+    rides.set(layout, reader);
+    return reader;
   }
   const events: IAutoMovieCompilerFilm.IEvent[] = [];
   function add(
@@ -122,11 +179,23 @@ export function playEvents(
       );
       continue;
     }
-    const source: Parameters<typeof eventFact>[0] = stagedFacts(
-      staged,
-      staged.read(filmSecond),
-      stageOf(["events", i], event.id),
-    );
+    const scene = staged;
+    const sample = scene.read(filmSecond);
+    let layout: IShotReader["stage"] | undefined;
+    const source = stagedFacts(scene, sample, () => {
+      if (layout !== undefined) return layout;
+      if (!poseAt && prepared?.stageAt) {
+        layout = prepared.stageAt(filmSecond, sample.side);
+        return layout;
+      }
+      poseAt ??= prepareStagePoses(request, stages, scene, layoutAt).resolvePosedStageAt;
+      layout = eventEnvironment(
+        scene, sample, poseAt,
+        (second, side) => ridingAt(scene, second, side ?? sample.side),
+        (answer) => gatherCauses(found, "film.events", { segments: ["events", i], value: event.id }, answer),
+      );
+      return layout;
+    });
     for (const [j, predicate] of predicates.entries()) {
       const fact: ReturnType<typeof eventFact> = eventFact(source, predicate);
       if (!fact.holds) fault("edit", ["events", i, "predicates", j], predicate,

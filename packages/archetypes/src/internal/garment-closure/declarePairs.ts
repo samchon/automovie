@@ -1,9 +1,9 @@
-import type { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
-import type { AutoMovieArchetypeGarmentClosure as C } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
+import type { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeGarmentClosure } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
 
 export function declarePairs(
-  { id, pairs }: C.ILacing,
-): G.IPart {
+  { id, pairs }: AutoMovieArchetypeGarmentClosure.ILacing,
+): AutoMovieArchetypeGarment.IPart {
   return {
     closures: pairs.map(({ left, right }, i) => ({
       id: `${id}.${i}`,

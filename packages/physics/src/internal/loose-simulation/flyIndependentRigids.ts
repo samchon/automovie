@@ -1,22 +1,22 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
-
-import type { IFlightWay } from "../free-flight/IFlightWay";
 import { STATE } from "../free-flight/STATE";
-import { fallFreely } from "../free-flight/fallFreely";
 import { readWays } from "../free-flight/readWays";
-import { writeRootInto } from "../free-flight/writeRootInto";
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseFlight } from "./ILooseFlight";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
+import { boundFlown } from "./boundFlown";
 import { leavesOf } from "./leavesOf";
 import { listNearPairs } from "./listNearPairs";
+import { prepareNearing } from "./prepareNearing";
+import { reachesOthers } from "./reachesOthers";
 import { readMover } from "./readMover";
 import { readRigidFrame } from "./readRigidFrame";
+import { tryLooseFlight } from "./tryLooseFlight";
 import { turnsEvenly } from "./turnsEvenly";
 
 /**
  * Partition independent free-flying rigid bodies in mixed scenes (where cloth
- * or meshes are also present) and precompute their analytical `fallFreely`
+ * or meshes are also present) and precompute their free-flight
  * trajectories across `[start, end]`.
  *
  * Returns a reader `(second, outRigids) => void` when every rigid body is an
@@ -30,8 +30,12 @@ export function flyIndependentRigids(
   from: ILooseState,
   start: number,
   end: number,
-): ((second: number, outRigids: Float64Array) => void) | null {
-  const { rigids, joints, solids, movers, carriers, props: { gravity } } = one;
+  drift?: ILooseFlight["drift"],
+): (((second: number, outRigids: Float64Array) => void) & {
+  readonly flight: ILooseFlight;
+  readonly seconds: ReadonlySet<number>;
+}) | null {
+  const { rigids, joints, solids, movers, carriers } = one;
   if (
     rigids.length === 0 ||
     joints.some(({ off }) => off === null) ||
@@ -71,56 +75,22 @@ export function flyIndependentRigids(
   });
   if (near.meets.length > 0 || near.pairs.length > 0) return null;
 
-  const ways: (readonly IFlightWay[])[] = [];
-  const probe: Float64Array = new Float64Array(STATE);
-  const shapeBuf: Float64Array = new Float64Array(15);
-  const turnBuf: Float64Array = new Float64Array(9);
-  const rootBuf: Float64Array = new Float64Array(STATE);
-  const stop: number = Math3.adjacentFloat64(end, false);
-  const dt: number = end - start;
-  const checkSteps: number = Math.max(
-    1,
-    Math.ceil(Math.max(480, Math.min(960, 1 / one.time)) * dt - 1 / 1_024),
-  );
-  for (let number: number = 0; number < rigids.length; ++number) {
-    const { mass, shape } = rigids[number]!;
-    const own: Float64Array = from.rigids.slice(
-      STATE * number,
-      STATE * (number + 1),
-    );
-    const flown: readonly IFlightWay[] = fallFreely(
-      { body: shape, mass, gravity, outside: span.outside[number] ?? null },
-      own,
-      start,
-      end,
-    );
-    // Reject if any active breaking tie limit trips at any nominal substep across [start, end].
-    const limits = span.outside[number]?.limits;
-    if (limits && limits.length > 0) {
-      const activeLimits = limits.filter(
-        ({ type, statement }) => type === "parts" && !from.gone.includes(statement),
-      );
-      if (activeLimits.length > 0) {
-        // turnsEvenly certified shape.stands(start, end), so the body shape is constant across [start, end].
-        shape.read(start, shapeBuf);
-        for (let turn: number = 1; turn <= checkSteps; ++turn) {
-          const sampleAt: number =
-            turn === checkSteps ? end : start + (dt * turn) / checkSteps;
-          const evalAt: number = turn === checkSteps ? stop : sampleAt;
-          readWays(flown, sampleAt, probe);
-          writeRootInto(shape, evalAt, probe, 1, shapeBuf, turnBuf, rootBuf, false);
-          for (const { over } of activeLimits)
-            if (over(evalAt, rootBuf) > 0) return null;
-        }
-      }
-    }
-    ways.push(flown);
+  const seconds: Set<number> = new Set();
+  const flight = tryLooseFlight(one, span, from, start, end, seconds, drift);
+  if (!flight) return null;
+  const { ways } = flight;
+  if (span.meets.length > 0) {
+    const nearing: number = prepareNearing(one, from, start, end, { first: 0, last: 0, rigids: true })({
+      places: from.places,
+      speeds: null,
+      rigids: from.rigids,
+      flown: ways.map((way, number) => boundFlown(way, rigids[number]!.reach, flight.drift.get(number)?.surface)),
+    });
+    if (reachesOthers(one, span, from, frames, start, end - start, near, nearing)) return null;
   }
-  const scratch: Float64Array = new Float64Array(STATE);
-  return (second: number, outRigids: Float64Array): void => {
-    for (let number: number = 0; number < ways.length; ++number) {
-      readWays(ways[number]!, second, scratch);
-      outRigids.set(scratch, STATE * number);
-    }
-  };
+  function read(second: number, outRigids: Float64Array): void {
+    for (let number: number = 0; number < ways.length; ++number)
+      readWays(ways[number]!, second, outRigids.subarray(STATE * number, STATE * (number + 1)));
+  }
+  return Object.assign(read, { flight, seconds });
 }

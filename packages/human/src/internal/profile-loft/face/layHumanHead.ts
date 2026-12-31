@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -99,12 +99,16 @@ const SPAN_BOUNDS: readonly [min: number, max: number] = [0.3, 0.8];
  * @param neck Skin of the person's neck, which the head follows up to the jaw.
  * @param notes Takes what the head does not reach.
  * @param prepare Fits the sections used by both the vault and the closed face.
+ * @param accuracyMm Requested surface accuracy in millimetres. Coarser output keeps the standard anatomical fit.
  */
 export function layHumanHead(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity,
   neck: IHumanNeck, notes: IAutoMovieConstructionDiagnostic[], form: IHumanLimbForm = HUMAN_HEAD_FORM,
   prepare: typeof prepareHumanLimbTube = prepareHumanLimbTube,
+  accuracyMm: number = 1000 * HUMAN_SKIN_ACCURACY,
 ): IHumanHead {
+  const precision = Math.min(1, accuracyMm / (1000 * HUMAN_SKIN_ACCURACY));
+  const section = SECTION * precision;
   const left: AutoMovieVector3Tuple = readHumanJoint(joints, "leftEye");
   const right: AutoMovieVector3Tuple = readHumanJoint(joints, "rightEye");
   const midline: IHumanHeadMidline = humanHeadMidlineOf(measures, head);
@@ -177,6 +181,7 @@ export function layHumanHead(
       ? undefined
       : arc - HAIR[measures.sex === "female" ? 0 : 1],
     notes,
+    precision,
   );
   const sections: IHumanLimbTube = prepare(
     laid,
@@ -213,6 +218,7 @@ export function layHumanHead(
     head,
     notes,
     true,
+    precision,
   );
   const closed: ReturnType<typeof closeHumanHead> = closeHumanHead(skin, back, {
     tragion,
@@ -221,7 +227,7 @@ export function layHumanHead(
     menton: goals.menton!,
     cervical: goals.cervical!,
     throatPlace,
-  });
+  }, precision);
   const tube: IHumanLimbTube = { ...sections, at: closed() };
   // C is the intersection of the anterior neck and submental tangents
   // (https://pmc.ncbi.nlm.nih.gov/articles/PMC5083688/). Keep it fixed
@@ -255,7 +261,7 @@ export function layHumanHead(
     tube.at(place, 90),
     90,
   );
-  const supports = prepareHumanThroatSupports(throat, own.cervical, span, SECTION);
+  const supports = prepareHumanThroatSupports(throat, own.cervical, span, section);
   for (const { point, station, label, weight } of supports)
     if (station === 0 || station === 0.7) pairs.push([point, point, station, label, weight]);
   for (const [turn, places] of STAY) for (const place of places) {
@@ -311,11 +317,11 @@ export function layHumanHead(
       firstSites = sites;
       firstMap = lastMap;
     }
-    return sectionOf(closed(lastMap), tragion, goals.subnasale!);
+    return sectionOf(closed(lastMap), tragion, goals.subnasale!, section);
   });
   const carry: IHumanHead["carry"] = (fitted === firstSites ? firstMap : lastMap) ?? map.fit();
   const at: IHumanHead["at"] = closed(carry);
-  const frontLookup = prepareHumanHeadLookup(at, "front");
+  const frontLookup = prepareHumanHeadLookup(at, "front", precision);
   const front: IHumanHead["front"] = frontLookup.at;
   // Keep the support of the form at the base of the vault. The eurion
   // itself lies on the finished side at the height used by the skull,
@@ -325,7 +331,7 @@ export function layHumanHead(
     level,
     2,
     tube.reach.to,
-    SECTION,
+    section,
   );
   const landmarks: ISites = Object.fromEntries(
     Object.entries(own).map(([name, place]) => [name, name === "eurion" ? at(side, 0) : carry(place)]),
@@ -333,11 +339,36 @@ export function layHumanHead(
   // Check the actual fitted support. A thicker neck enclosing the
   // measured angle is a normal contact, a narrower skin is a failed fit.
   const support = goals.gonion![0];
-  if (Math.abs(landmarks.gonion[0] - support) > 1000 * HUMAN_SKIN_ACCURACY)
+  if (Math.abs(landmarks.gonion[0] - support) > accuracyMm)
     notes.push({
       node: "head", contract: "mandibularWidth",
-      detail: `The angle is ${gonion[0]} mm aside. The skin reaches ${landmarks.gonion[0]} mm for a support of ${support} mm.`,
+      detail: `The angle is ${gonion[0]} mm aside. The skin reaches ${landmarks.gonion[0]} mm for a support of ${support} mm (tolerance ${accuracyMm} mm).`,
     });
+  // Read the achieved spans after fitting. In particular, a released
+  // field or a moved jaw must not turn an observation into a claimed fit.
+  const report = (key: "cheekHeight" | "cheekProminence" | "chinWidth" | "browProjection" | "bridgeBreadth" | "cheekFullness", value: number): void => {
+    const target: number | undefined = head[key];
+    if (target !== undefined && Math.abs(value - target) > accuracyMm)
+      notes.push({
+        node: "head", contract: key,
+        detail: `The fitted profile gives ${value} mm for ${target} mm at head.${key} (tolerance ${accuracyMm} mm). Check the neighbouring landmark measurements.`,
+      });
+  };
+  const { cheekbone, buccal, jawMiddle } = landmarks;
+  report("cheekHeight", cheekbone[1] - landmarks.subnasale[1]);
+  report("cheekProminence", cheekbone[2] - tragion[2]);
+  report("chinWidth", 2 * landmarks.chinSide[0]);
+  report("browProjection", landmarks.supraorbitale[2] - landmarks.glabella[2]);
+  report("bridgeBreadth", 2 * landmarks.noseSide[0]);
+  if (head.cheekFullness !== undefined) {
+    const mid: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(cheekbone, jawMiddle), 0.5);
+    const radial = AutoMovieGeometrySolidVector.unit([mid[0], 0, mid[2] - tragion[2]]);
+    if (radial) report("cheekFullness", AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(buccal, mid), radial));
+    else notes.push({
+      node: "head", contract: "cheekFullness",
+      detail: `The fitted cheek lies on the tragion axis. Its outward offset of ${head.cheekFullness} mm has no direction.`,
+    });
+  }
   const nose: IHumanNose = layHumanNose(
     { ...landmarks, pronasale },
     measures.sex,
@@ -345,9 +376,11 @@ export function layHumanHead(
     front,
     notes,
     frontLookup.nasalSupport,
+    precision,
   );
   return {
     tube,
+    precision,
     mapped: !map.refused,
     jaw: borderHumanJaw,
     carry,
@@ -369,19 +402,19 @@ export function layHumanHead(
       );
     },
     steepAt: (place, direction, point) => {
-      const byPlace: AutoMovieVector3Tuple = V.scale(V.sub(at(place + 1e-4, direction), point), 1e4);
+      const byPlace: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(at(place + 1e-4, direction), point), 1e4);
       if (point[0] === 0) {
         const up: number = Math.abs(byPlace[1]) > 1e-9 ? byPlace[2] / byPlace[1] : 0;
         return Math.min(STEEPEST, AutoMovieGeometryMath.hypot(1, up));
       }
-      const byTurn: AutoMovieVector3Tuple = V.scale(V.sub(at(place, direction + 1e-2), point), 1e2);
+      const byTurn: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(at(place, direction + 1e-2), point), 1e2);
       const area: number = byPlace[0] * byTurn[1] - byPlace[1] * byTurn[0];
       if (Math.abs(area) < 1e-9) return 1;
       const aside: number = (byPlace[2] * byTurn[1] - byTurn[2] * byPlace[1]) / area;
       const up: number = (byTurn[2] * byPlace[0] - byPlace[2] * byTurn[0]) / area;
       return Math.min(STEEPEST, AutoMovieGeometryMath.hypot(1, aside, up));
     },
-    side: prepareHumanHeadLookup(at, "side").at,
+    side: prepareHumanHeadLookup(at, "side", precision).at,
   };
 }
 
@@ -393,14 +426,15 @@ function sectionOf(
   at: IHumanHead["at"],
   ear: AutoMovieVector3Tuple,
   end: AutoMovieVector3Tuple,
+  section: number,
 ): AutoMovieVector3Tuple[] {
-  const across = V.cross(V.sub(end, ear), [1, 0, 0]);
+  const across = AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(end, ear), [1, 0, 0]);
   const held: AutoMovieVector3Tuple[] = [ear];
   const add = (point: AutoMovieVector3Tuple): void => {
     while (held.length > 1) {
       const last = held.at(-1)!;
-      const turn = V.cross(V.sub(last, held.at(-2)!), V.sub(point, last));
-      if (V.dot(turn, across) < 0) break;
+      const turn = AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(last, held.at(-2)!), AutoMovieGeometrySolidVector.sub(point, last));
+      if (AutoMovieGeometrySolidVector.dot(turn, across) < 0) break;
       held.pop();
     }
     held.push(point);
@@ -408,7 +442,7 @@ function sectionOf(
   // A 2.5 degree chord on a 100 mm radius misses by less than 0.025 mm.
   for (let turn = 0; turn < 90; turn += 2.5) {
     const { jowl, eurion } = HUMAN_HEAD_SITES.landmarks;
-    const height = (point: AutoMovieVector3Tuple): number => V.dot(across, V.sub(point, ear));
+    const height = (point: AutoMovieVector3Tuple): number => AutoMovieGeometrySolidVector.dot(across, AutoMovieGeometrySolidVector.sub(point, ear));
     const low = height(at(jowl.place, turn));
     if (low >= 0) continue;
     let place: number = eurion.place;
@@ -423,7 +457,7 @@ function sectionOf(
       place = trial;
       point = at(place, turn);
       return height(point);
-    }, jowl.place, eurion.place, SECTION);
+    }, jowl.place, eurion.place, section);
     if (place !== root) point = at(root, turn);
     if (point[2] > ear[2]) add(point);
   }

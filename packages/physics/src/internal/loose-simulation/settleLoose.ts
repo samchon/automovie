@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { STATE } from "../free-flight/STATE";
@@ -317,7 +317,7 @@ function readSize(
     let own: number;
     if (typeof law.length === "number") own = law.length;
     else {
-      Cubic.readStagedCurve(law.length, props.interval.start, "right", value);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(law.length, props.interval.start, "right", value);
       own = value[0]!;
     }
     if (own > 0 && own !== Infinity) tied += own;
@@ -360,13 +360,6 @@ function layInitialStart(
   const { report, matters, groups, rigids: bodies, joints } = one;
   const partKey = (part: AutoMoviePhysicsLooseSimulation.IPart): string =>
     `${part.body}/${part.loose ?? ""}/${part.link ?? ""}`;
-  const isAllFinite = (values: Float64Array): boolean => {
-    for (let i: number = 0; i < values.length; ++i) {
-      const v: number = values[i]!;
-      if (!(v > -Infinity && v < Infinity)) return false;
-    }
-    return true;
-  };
   const asked: readonly {
     readonly part: AutoMoviePhysicsLooseSimulation.IPart;
     readonly key: string;
@@ -420,16 +413,6 @@ function layInitialStart(
         );
         return null;
       }
-      if (!isAllFinite(own.places)) {
-        report.tell(
-          "range",
-          name,
-          "finite numbers for the places",
-          `The state of ${namePart(part)} contains a nonfinite place or attitude. It begins as its rig lays it.`,
-          "Give finite numbers for every place and attitude.",
-        );
-        return null;
-      }
       if (own.rest && own.rest.length !== (part.loose === null ? 0 : places)) {
         report.tell(
           "range",
@@ -437,16 +420,6 @@ function layInitialStart(
           part.loose === null ? "no rest shape for links" : `${places} coordinates`,
           `The state of ${namePart(part)} brings a rest shape that does not fit it. It keeps that of its rig.`,
           "Give three numbers for each point of a part, and none for links.",
-        );
-        return { ...own, rest: null };
-      }
-      if (own.rest && !isAllFinite(own.rest)) {
-        report.tell(
-          "range",
-          name,
-          "finite numbers for the rest shape",
-          `The state of ${namePart(part)} brings a nonfinite rest shape. It keeps that of its rig.`,
-          "Give finite numbers for every point of the rest shape.",
         );
         return { ...own, rest: null };
       }

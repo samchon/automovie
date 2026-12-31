@@ -33,7 +33,8 @@ export function bindOpeningSizes(
       const own = demand?.maxSize;
       const maxSize = { ...own, x: limit(own?.x, right - left), y: limit(own?.y, top - bottom) };
       const model = { ...fill.model, slot: { ...slot, demand: { ...demand, maxSize } } };
-      changed = cut = true;
+      cut = true;
+      changed = true;
       return { ...opening, fill: { ...fill, model } };
     });
     return cut ? { ...level, openings } : level;

@@ -1,16 +1,16 @@
 import type { AutoMovieHumanParameters } from "@automovie/human";
 import type { IAutoMovieHumanAppearance } from "@automovie/interface";
-import type { AutoMovieRecoveryHumanPhoto as Photo } from "@automovie/recovery/photo";
+import type { AutoMovieRecoveryHumanPhoto } from "@automovie/recovery/photo";
 
 import { describeFindings, previewFindings } from "../../stage/previewFindings";
 
-export interface IHead extends Photo.IBaseline {
+export interface IHead extends AutoMovieRecoveryHumanPhoto.IBaseline {
   id: string;
   appearance?: IAutoMovieHumanAppearance;
 }
 
-export type IProposal = Photo.IResolution;
-export interface IPreview extends Photo.IPreview<AutoMovieHumanParameters.IBodyEstimate> {
+export type IProposal = AutoMovieRecoveryHumanPhoto.IResolution;
+export interface IPreview extends AutoMovieRecoveryHumanPhoto.IPreview<AutoMovieHumanParameters.IBodyEstimate> {
   /** Findings on the usable parameters. */
   problem?: string;
 }

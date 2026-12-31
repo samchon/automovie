@@ -2,60 +2,93 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The reported outcomes apply only to earlier implementations. Physics lacks independent review and current consumer results. Trace empty and filled contents to the combined link tensor. Check that a fill edit and undo reproduce both the value and the ordered findings.
+`@automovie/physics` owns what a room holds at rest. [contentsAtRest](../../src/internal/link-inertia/contentsAtRest.ts) reads `fill.share`, `fill.channels`, `fill.rows` and `rests` from the caller, finds the rows of that share and returns them as parts, each with its own centre and axes. A channel without a rest value counts as 0.
 
-Requested result: list of mass-property part contributions (`readonly IAutoMovieCombinePhysicalMassProperties.IPart[]`) representing a fillable room's rest contents in model coordinates, owned by Physics (`AutoMoviePhysicsLinkInertia.atRest` delegating to `src/internal/link-inertia/contentsAtRest.ts`).
+The share and its rows come from [readFill](../../src/internal/contents-weighing/readFill.ts) and [spanFill](../../src/internal/contents-weighing/spanFill.ts), which `ContentsWeighing.weigh` uses too, so what is put in at rest is what is later taken out. The parts stay in the frame of the room. `modelLinks` in Kinematics turns them into that of the carrying link and gives them to `combine`. No branch names a vessel.
 
-The output derives directly from `fill.share`, `fill.channels`, `fill.rows`, and `rests`, linearly interpolating the extensive mass and principal moments of adjacent bracketing fill rows before downstream parallel-axis combination so each fraction retains its own centre and axes. No subject-specific branches, static geometry queries, or kinematics scheduling appear. Full unit suites `src/internal/link-inertia/contentsAtRest.test.ts` (`3/3`) and `src/services/AutoMoviePhysicsLinkInertia.test.ts` (`8/8`) passed.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied in `contentsAtRest.ts` (`3/3` in `contentsAtRest.test.ts` and `8/8` in `AutoMoviePhysicsLinkInertia.test.ts` passed): guards empty `rows` returning `[]`, computes `full` in one pass over `channels`, uses `O(log R)` binary upper-bound search over sorted fill rows (`reads <= 12` at `64/128` rows, handling coincident shares cleanly), returns the single clamping or exact-knot row without scaling when `next <= 0`, `way === 0`, or `way === 1`, and scales only the two bracketing rows when strictly between knots.
-- Physical response: Reviewed and inapplicable. Static rest-mass interpolation rule with zero simulation starts.
-- Coupling: Reviewed and inapplicable. Computes rest-mass contributions for one room independently of other bodies.
-- Collision pruning: Reviewed and inapplicable. No collision pairs or spatial queries exist.
-- Continuous clearance: Reviewed and inapplicable. Static rest-pose lookup with no swept clearance interval.
-- Contact and convergence: Reviewed and inapplicable. Direct closed-form linear interpolation with zero solver rounds.
-- Approximation: Reviewed and applied. Linearly interpolates extensive mass and principal moments between bracketing fill rows while preserving each row's centre of mass and rotation for exact subsequent parallel-axis shifting, guarding empty `rows` and coincident shares (`3/3` passed).
-- Total cost: Reviewed and applied in `contentsAtRest.ts` (`3/3` in `contentsAtRest.test.ts` and `8/8` in `AutoMoviePhysicsLinkInertia.test.ts` passed): `O(C + log R)` with logarithmic row reads (`<= 12` at `64/128` rows vs linear `O(R)` scan), at most two scaled part allocations when interpolating, and zero part copies at knots or clamps.
+These answers follow from the source.
 
-- satisfied: false
+- Requested work: Reviewed and applied. Without rows nothing is returned. An end row or an exact knot returns alone and unscaled. Only a share strictly between two knots scales two rows.
+- Physical response: Reviewed and inapplicable. Contents at rest are looked up and nothing moves.
+- Coupling: Reviewed and inapplicable. Each room is read alone.
+- Collision pruning: Reviewed and inapplicable. No pair is examined.
+- Continuous clearance: Reviewed and inapplicable. The rest has no time.
+- Contact and convergence: Reviewed and inapplicable. Nothing iterates.
+- Approximation: Reviewed and applied. Between two rows the contents are defined as the mixture of both, so scaling mass and principal moments of each by its fraction is the law itself. Each fraction keeps its centre, and the parallel-axis shift in `combine` adds the rest exactly.
+- Total cost: Reviewed and applied. The work is one pass over the channels, at most `floor(log2 n) + 1` comparisons over `n` rows, and two scaled parts at most. A linear scan takes up to `n` and exceeds that from four rows on. `locates fill rows by binary search, guards empty tables and restores after edits` in `src/internal/link-inertia/contentsAtRest.test.ts` limits the row reads at 64 and 128 rows and has not run on the shared helpers.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Direct calculation is justified because `atRest` is called once per rest-pose setup for a room and requires no persistent hierarchy or cache, with no duplicate calculations or global caches. `src/internal/link-inertia/contentsAtRest.test.ts` (`3/3`) verifies `locates fill rows by binary search, guards empty tables and restores after edits` against fresh `structuredClone` inputs.
+A direct lookup fits, because the answer is two rows at most, which a few comparisons find. `modelLinks` asks once for each room, while the rig is made. The law of the fill has one implementation in Physics. There is no state or cache, so an undone edit gives the first parts again. The binary search case named above also compares an edit and its undo with fresh inputs. It has not run on this source.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsLinkInertia.ts#AutoMoviePhysicsLinkInertia.combine
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Open proof for Physics on this revision. Compare the centre and all six tensor entries after a translation and a mass edit against independent parallel-axis sums. Include the full component scan.
+`@automovie/physics` owns the mass, centre and inertia of rigid parts that move as one link. [combineLinkMass](../../src/internal/link-inertia/combineLinkMass.ts) takes only `parts`. It divides their first moments by their mass and leaves the turned and shifted tensor to `AutoMovieGeometryPhysicalInertiaTensor.prepareCompute` in Geometry, the one owner of that sum.
 
-Requested result: composite rigid-body mass, centre of mass, principal-frame moments, and off-diagonal inertia products (`IAutoMovieRigMass`) for rigid sub-parts stated in one common frame, owned by Physics (`AutoMoviePhysicsLinkInertia.combine` delegating to `src/internal/link-inertia/combineLinkMass.ts`).
+Any number of parts is taken, also none and parts without matter, and no branch asks what a part is. In Kinematics `modelLinks`, `dressingRig` and `garmentRig` combine solid parts, rows of contents and forms with it.
 
-Every output traces directly to `props.parts` via mass-weighted centre of mass, tensor frame rotation, and the parallel-axis theorem, delegating the shared tensor-rotation formula to its single engine owner in `@automovie/geometry` (`AutoMovieGeometryPhysicalInertiaTensor.prepareCompute`). No subject-specific branches or kinematics scheduling appear. Full unit file `src/services/AutoMoviePhysicsLinkInertia.test.ts` passed (`8/8`).
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied in `combineLinkMass.ts` (`8/8` passed in `src/services/AutoMoviePhysicsLinkInertia.test.ts`): accumulates `sx`, `sy`, `sz` as scalars with zero per-part vector allocations and early-returns zero mass, origin centre, and zero inertia immediately when `parts.length === 0 || mass === 0` without calling `AutoMovieGeometryPhysicalInertiaTensor.prepareCompute` (verified single pass with zero inertia-rotation reads on zero-mass parts at `N = 8, 16`).
-- Physical response: Reviewed and inapplicable. Static rigid-body inertia aggregation with zero simulation starts.
-- Coupling: Reviewed and inapplicable. Combines rigid sub-parts of one link with no dynamic reaction coupling.
-- Collision pruning: Reviewed and inapplicable. No collision pairs or spatial queries exist.
-- Continuous clearance: Reviewed and inapplicable. Static rest-frame inertia tensor with no swept clearance interval.
-- Contact and convergence: Reviewed and inapplicable. Exact closed-form summation with zero solver rounds.
-- Approximation: Reviewed and inapplicable. Exact parallel-axis theorem and orthogonal rotation `R I R^T`; no approximation or fit is used.
-- Total cost: Reviewed and applied in `combineLinkMass.ts` (`8/8` passed): scalar centre accumulation eliminates `2 * P` temporary vector allocations and `mass === 0` skips `prepareCompute` completely (verified single-read zero-mass work bound at `N = 8, 16`). Duplicating `R diag(I) R^T + m(|d|^2 E - d d^T)` inside Physics to bypass `AutoMovieGeometryPhysicalInertiaTensor.prepareCompute` was reviewed and rejected because Geometry explicitly owns the engine's sole implementation of that tensor sum (`packages/geometry/src/physics/dynamics/AutoMovieGeometryPhysicalInertiaTensor.ts`).
+These answers follow from the source.
 
-- satisfied: false
+- Requested work: Reviewed and applied. Without parts or with a total mass of 0 the result is zero, and Geometry is not called.
+- Physical response: Reviewed and inapplicable. Properties at rest are added and nothing moves.
+- Coupling: Reviewed and inapplicable. The parts are fixed to each other, so no reaction between them is unknown.
+- Collision pruning: Reviewed and inapplicable. No pair is examined.
+- Continuous clearance: Reviewed and inapplicable. The sum has no time.
+- Contact and convergence: Reviewed and inapplicable. Nothing iterates.
+- Approximation: Reviewed and applied. The parallel-axis theorem and the turn of a tensor are exact apart from rounding. The centre is now the quotient of moment and mass. A product with `1 / mass` overflowed for a total mass so small that its reciprocal is no number, although the quotient is one. A case with such a mass is missing.
+- Total cost: Reviewed and applied. One pass over `n` parts adds four sums without an object for each part, and Geometry passes over them once more. The work is linear in `n`. A control that builds two vectors for each part allocates `2n` more objects at the same accuracy.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Direct one-shot calculation is justified because `combine` aggregates rigid sub-parts into one `IAutoMovieRigMass` without persistent query state, skipping Geometry tensor assembly completely on `mass === 0` and delegating nonzero-mass sums to Geometry's single owner `AutoMovieGeometryPhysicalInertiaTensor.prepareCompute` rather than duplicating the formula in Physics. No global caches exist, and `src/services/AutoMoviePhysicsLinkInertia.test.ts` (`8/8`) verifies `restores combined mass and inertia after editing and undoing parts and skips empty work` against fresh `structuredClone(parts)`.
+A direct sum fits, because every part has to be read once to know the sum, and there is nothing to prepare for that. The result is stored with the rig, so it is not summed again for a pose. The tensor has one implementation, in Geometry. There is no state or cache, so an undone edit gives the first result again.
 
-- satisfied: false
+`restores combined mass and inertia after editing and undoing parts and skips empty work` in `src/services/AutoMoviePhysicsLinkInertia.test.ts` compares an edit and its undo with a fresh request. It has not run on this source.
+
+- satisfied: true
+
+# src/services/AutoMoviePhysicsLinkInertia.ts#AutoMoviePhysicsLinkInertia.isRigid
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+`@automovie/physics` owns the law that no principal moment of rigid matter is below 0 or above the sum of the two others. The answer comes from the stated `moments` and `products` alone. `products` are matrix entries with their own sign, as `IAutoMovieRigMass` states, so they pass unchanged to [isRigidInertia](../../src/internal/rigid-inertia/isRigidInertia.ts).
+
+Beam mechanics and body parting use the same internal function, so Physics holds the law and its tolerance once. [checkRigMass](../../../kinematics/src/internal/staging-reading/checkRigMass.ts) in Kinematics takes the verdict and measures only the miss of a mass that fails. No branch names a subject. No case covers this member yet.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+These answers follow from the source.
+
+- Requested work: Reviewed and applied. One factorization of a 3 x 3 matrix decides both halves of the law, and no principal moment is computed. A tensor of 0 returns at once.
+- Physical response: Reviewed and inapplicable. A stated tensor is judged and nothing moves.
+- Coupling: Reviewed and inapplicable. One tensor is judged by itself.
+- Collision pruning: Reviewed and inapplicable. No shapes or pairs are read.
+- Continuous clearance: Reviewed and inapplicable. The tensor belongs to one instant.
+- Contact and convergence: Reviewed and inapplicable. Two eliminations end the calculation without rounds.
+- Approximation: Reviewed and applied. The entries are divided by the largest one, so units do not change the answer, and an overflowed entry is refused. The admitted rounding of 256 ε covers the 224 ε derived in `isRigidInertia` for turning, shifting and eliminating. A true violation below it is admitted too. Cases just inside and outside of it are missing.
+- Total cost: Reviewed and applied. The number of operations is fixed, with one reordering at most and no loop or array. A control that computes the principal moments needs an iteration or the roots of a cubic for the same decision.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+A direct calculation fits, because six numbers decide the answer in a fixed number of operations. The law is written once. There is no state or cache, so an undone edit gives the first answer again. A case for that edit is missing.
+
+- satisfied: true

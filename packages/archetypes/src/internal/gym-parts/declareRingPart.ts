@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { quotient } from "../authored-measures/quotient";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -57,18 +57,18 @@ export function declareRingPart(
   const colors = { ...SUSPENDED_COLORS.ring, ...input.colors };
   const { highest, grips } = declareRopeLevels(levels);
   const topRope: Measure = input.topRope ?? highest;
-  const deck: Measure = M.plus(size, M.times(2, apron));
-  const half: Measure = M.times(0.5, size);
-  const stand: Measure = M.less(M.times(0.5, deck), postInset);
-  const radius: Measure = M.times(0.5, postDiameter);
-  const cord: Measure = M.times(0.5, rope);
+  const deck: Measure = MEASURE.plus(size, MEASURE.times(2, apron));
+  const half: Measure = MEASURE.times(0.5, size);
+  const stand: Measure = MEASURE.less(MEASURE.times(0.5, deck), postInset);
+  const radius: Measure = MEASURE.times(0.5, postDiameter);
+  const cord: Measure = MEASURE.times(0.5, rope);
   const heights: readonly Measure[] = levels.map((level) =>
-    M.plus(platform, input.topRope === undefined ? level : M.times(quotient(level, highest), topRope)));
+    MEASURE.plus(platform, input.topRope === undefined ? level : MEASURE.times(quotient(level, highest), topRope)));
   const matter = { material, weight: { type: "allocated" } } as const;
   const dress = (piece: string) => dressOf(SUSPENDED_DRESSES.ring, piece);
   const spans = SIDES.flatMap(({ name, x, z, along, toward, in: turn }) =>
     heights.map((height, k) => {
-      const middle: IStandingBodies.Point = [M.times(x, half), height, M.times(z, half)];
+      const middle: IStandingBodies.Point = [MEASURE.times(x, half), height, MEASURE.times(z, half)];
       const grip = {
         index: "grip",
         enabled: grips[k]!,
@@ -109,7 +109,7 @@ export function declareRingPart(
       ...matter,
       color: colors.platform,
       shape: { type: "box", width: deck, height: platform, depth: deck },
-      at: [0, M.times(0.5, platform), 0],
+      at: [0, MEASURE.times(0.5, platform), 0],
       drawing: dress("platform"),
     },
   };
@@ -122,7 +122,7 @@ export function declareRingPart(
   const ties: string[] = [];
   for (const { name, x, z } of CORNERS) {
     const post = (height: Measure): IStandingBodies.Point =>
-      [M.times(x, stand), height, M.times(z, stand)];
+      [MEASURE.times(x, stand), height, MEASURE.times(z, stand)];
     solids[`${name}Post`] = {
       ...matter,
       color: colors.posts,
@@ -131,7 +131,7 @@ export function declareRingPart(
       drawing: dress(`${name}Post`),
     };
     sites[name] = {
-      at: post(M.plus(platform, topRope)),
+      at: post(MEASURE.plus(platform, topRope)),
       surface: { type: "round", radius },
     };
     for (const [k, height] of heights.entries()) {
@@ -140,7 +140,7 @@ export function declareRingPart(
       solids[tie] = {
         ...matter,
         color: colors.posts,
-        ...strutBetween([M.times(x, half), height, M.times(z, half)], post(height), cord),
+        ...strutBetween([MEASURE.times(x, half), height, MEASURE.times(z, half)], post(height), cord),
         drawing: dress(tie),
       };
     }

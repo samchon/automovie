@@ -16,6 +16,7 @@ import type {
 
 import { RIG_SHARE } from "../pose-solve/RIG_SHARE";
 import type { ICurveKnot } from "./ICurveKnot";
+import type { IRingChain } from "./IRingChain";
 import type { ISweptRing } from "./ISweptRing";
 import { readKnot } from "./readKnot";
 
@@ -55,9 +56,15 @@ interface ISphericalState {
   readonly values: readonly [number, number];
   readonly rates: readonly [number, number];
   readonly levers: readonly [number, number];
+
+  /** Area between the movements of the end by one unit of each, square metres. */
+  readonly whole: number;
 }
 
 interface IPreparedSphericalRing {
+  /** The turns of all moving joints, from which the rates between two seconds are bounded. */
+  readonly chain: IRingChain;
+
   /** Full revolution in coordinate units for each open coordinate in `open` order. */
   readonly rounds: readonly [number, number];
   /** Distance budget per scaled channel so lever0*|e0| + lever1*|e1| <= 0.5 * RIG_SHARE * tol. */
@@ -131,7 +138,7 @@ export function prepareSphericalRing(
     const stated: IAutoMovieDirections[typeof name] = hold[name];
     if (stated === undefined) {
       offset[index] = 0;
-    } else if (stated.type === "held" && typeof stated.value === "number" && Number.isFinite(stated.value)) {
+    } else if (stated.type === "held" && typeof stated.value === "number") {
       offset[index] = stated.value;
     } else {
       return null;
@@ -162,7 +169,7 @@ export function prepareSphericalRing(
       const isOpen: boolean = open.includes(joint.coordinate);
       if (!isOpen && coordinates[joint.coordinate] === null) continue;
       const mag: number = length(joint.turn);
-      if (!Number.isFinite(mag) || mag <= FLATNESS) return false;
+      if (mag <= FLATNESS) return false;
       const unit: IAutoMovieVector3 = scale(joint.turn, 1 / mag);
       // Closest point on the axis line to linkOrigin: q = linkOrigin + (ω × v) / |ω|^2.
       const point: IAutoMovieVector3 = add(linkOrigin, scale(cross(joint.turn, joint.shift), 1 / (mag * mag)));
@@ -215,12 +222,13 @@ export function prepareSphericalRing(
   const vecB0: IAutoMovieVector3 = subtract(end0, originO);
   const radA: number = length(vecA0);
   const radB: number = length(vecB0);
-  if (!Number.isFinite(radA) || !Number.isFinite(radB) || radA <= FLATNESS || radB <= FLATNESS)
-    return null;
-  if (Math.abs(radA - radB) > FLATNESS * Math.max(radA, radB)) return null;
+  if (radA <= FLATNESS || radB <= FLATNESS) return null;
+  // Squaring a coordinate can overflow, and two such radii compare as equal.
+  if (Math.max(radA, radB) === Infinity ||
+    Math.abs(radA - radB) > FLATNESS * Math.max(radA, radB)) return null;
   const radius: number = 0.5 * (radA + radB);
   const startGap: number = length(subtract(goal0, end0));
-  if (!Number.isFinite(startGap) || startGap > Math.max(1e-6 * radius, 0.5 * RIG_SHARE * near.distance))
+  if (startGap > Math.max(1e-6 * radius, 0.5 * RIG_SHARE * near.distance))
     return null;
 
   const wA0: IAutoMovieVector3 = scale(vecA0, 1 / radA);
@@ -376,14 +384,14 @@ export function prepareSphericalRing(
     const c: number = dot(u, v);
     const n: IAutoMovieVector3 = cross(u, v);
     const n2: number = dot(n, n);
-    if (!Number.isFinite(n2) || n2 <= AXIS_EPS)
+    if (n2 <= AXIS_EPS)
       return `The spherical ring axes become parallel at ${second} s.`;
 
     const alpha: number = (a - c * b) / n2;
     const beta: number = (b - c * a) / n2;
     const p: IAutoMovieVector3 = add(scale(u, alpha), scale(v, beta));
     const disc: number = 1 - dot(p, p);
-    if (!Number.isFinite(disc) || disc < -DISC_ROUNDING)
+    if (disc < -DISC_ROUNDING)
       return `The spherical ring cannot be closed at ${second} s.`;
     const h: number = Math.sqrt(Math.max(0, disc));
     const w: IAutoMovieVector3 = add(p, scale(n, (sigma * h) / Math.sqrt(n2)));
@@ -407,7 +415,7 @@ export function prepareSphericalRing(
     const wA: IAutoMovieVector3 = rotateVector(qOpen0, walked0.wRef);
     const wB: IAutoMovieVector3 = rotateVector(qOpen1, walked1.wRef);
     const fkGap: number = radius * length(subtract(wA, wB));
-    if (!Number.isFinite(fkGap) || fkGap > Math.max(1e-6 * radius, 0.1 * RIG_SHARE * near.distance))
+    if (fkGap > Math.max(1e-6 * radius, 0.1 * RIG_SHARE * near.distance))
       return `The spherical ring closure residual (${fkGap} m) exceeds tolerance at ${second} s.`;
 
     const raw0: number = side0.open.stillValue + dTheta0 / side0.open.scale;
@@ -441,7 +449,6 @@ export function prepareSphericalRing(
     if (
       normA <= FLATNESS * radius * side0.open.scale ||
       normB <= FLATNESS * radius * side1.open.scale ||
-      !Number.isFinite(det) ||
       Math.abs(det) <= DET_EPS * normA * normB
     )
       return `The spherical ring lies near tangency at ${second} s, where its rates are singular.`;
@@ -450,16 +457,28 @@ export function prepareSphericalRing(
     const rate1: number = normRhs === 0 ? 0 : dot(w, cross(colA, rhs)) / det;
     const rateRes: IAutoMovieVector3 = subtract(add(scale(colA, rate0), scale(colB, rate1)), rhs);
     const rateScale: number = Math.max(1, normRhs, normA * Math.abs(rate0), normB * Math.abs(rate1));
-    if (!Number.isFinite(rate0) || !Number.isFinite(rate1) || length(rateRes) > 1e-9 * rateScale)
+    // Dividing by a small determinant can overflow, and the residual with it.
+    if (rateScale === Infinity || length(rateRes) > 1e-9 * rateScale)
       return `The spherical ring rate residual exceeds tolerance at ${second} s.`;
 
     return slot0 === 0
-      ? { values: [val0, val1], rates: [rate0, rate1], levers: [normA, normB] }
-      : { values: [val1, val0], rates: [rate1, rate0], levers: [normB, normA] };
+      ? { values: [val0, val1], rates: [rate0, rate1], levers: [normA, normB], whole: Math.abs(det) }
+      : { values: [val1, val0], rates: [rate1, rate0], levers: [normB, normA], whole: Math.abs(det) };
   };
 
   return {
     rounds,
+    chain: {
+      radius,
+      sides: [side0, side1].map(({ upstream, open: own, downstream }) =>
+        [...upstream, own, ...downstream].map((joint: ISphericalJoint): IRingChain.IJoint => ({
+          coordinate: joint.coordinate,
+          still: joint.stillValue,
+          turn: joint.scale,
+          slide: 0,
+          reach: 0,
+        }))),
+    },
     budget: (RIG_SHARE * near.distance) / Math.SQRT2,
     evaluate,
   };

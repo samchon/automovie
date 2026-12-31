@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig, IAutoMovieRigMaterial, IAutoMovieRigSolid, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -83,7 +83,7 @@ describe("Touches that change one side alone, and touches of single solids", ():
       assert.ok(place);
       function sample(curve: IAutoMovieStagedCurve, time: number, side: "left" | "right") {
         const values = new Float64Array(3), rates = new Float64Array(3);
-        Cubic.readStagedCurve(curve, time, side, values, rates);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, time, side, values, rates);
         return { value: values[axis], rate: rates[axis] };
       }
       const right = sample(place, second, "right");

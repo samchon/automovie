@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryBinary64Operations as Binary,
-  type AutoMovieGeometrySeparationOperations as Separation,
+  AutoMovieGeometryBinary64Operations,
+  type AutoMovieGeometrySeparationOperations,
 } from "@automovie/geometry";
 
 import type { IClearanceSurface } from "./IClearanceSurface";
@@ -15,13 +15,13 @@ import { placeMeshPoint } from "./placeMeshPoint";
 export function insidePlacedSurface(
   surface: IClearanceSurface,
   at: number,
-  ball: Separation.ISeparationCore,
+  ball: AutoMovieGeometrySeparationOperations.ISeparationCore,
   from: number,
   places: Float64Array,
   point: Float64Array,
   error: number,
   stack: number[],
-  frame: Separation.ISphereSeparationGrid | undefined,
+  frame: AutoMovieGeometrySeparationOperations.ISphereSeparationGrid | undefined,
   turned?: (start: number) => bigint[],
 ): boolean {
   const { tree } = surface;
@@ -40,7 +40,7 @@ export function insidePlacedSurface(
   }
 
   function crosses(start: number): boolean {
-    const p = turned ? turned(start) : Binary.finiteBinary64Grid([1, ...tree.subarray(start, start + 9)]);
+    const p = turned ? turned(start) : AutoMovieGeometryBinary64Operations.finiteBinary64Grid([1, ...tree.subarray(start, start + 9)]);
     for (let i = 1; i <= 9; ++i) p[i] = p[i]! * unit - origin[(i - 1) % 3]! * p[0]!;
     // Signed areas in the YZ projection. Use the same half-open edge
     // rule as insideSurface, including a ray on a shared edge or vertex.

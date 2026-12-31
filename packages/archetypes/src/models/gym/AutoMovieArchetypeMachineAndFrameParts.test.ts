@@ -8,15 +8,15 @@ import { readPart } from "../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeCableMachine as CableMachine } from "./AutoMovieArchetypeCableMachine";
-import { AutoMovieArchetypeExerciseBike as ExerciseBike } from "./AutoMovieArchetypeExerciseBike";
-import { AutoMovieArchetypeLegPress as LegPress } from "./AutoMovieArchetypeLegPress";
-import { AutoMovieArchetypeLeverMachine as LeverMachine } from "./AutoMovieArchetypeLeverMachine";
-import { AutoMovieArchetypeRack as Rack } from "./AutoMovieArchetypeRack";
-import { AutoMovieArchetypeRowingMachine as RowingMachine } from "./AutoMovieArchetypeRowingMachine";
-import { AutoMovieArchetypeSled as Sled } from "./AutoMovieArchetypeSled";
-import { AutoMovieArchetypeTrampoline as Trampoline } from "./AutoMovieArchetypeTrampoline";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCableMachine } from "./AutoMovieArchetypeCableMachine";
+import { AutoMovieArchetypeExerciseBike } from "./AutoMovieArchetypeExerciseBike";
+import { AutoMovieArchetypeLegPress } from "./AutoMovieArchetypeLegPress";
+import { AutoMovieArchetypeLeverMachine } from "./AutoMovieArchetypeLeverMachine";
+import { AutoMovieArchetypeRack } from "./AutoMovieArchetypeRack";
+import { AutoMovieArchetypeRowingMachine } from "./AutoMovieArchetypeRowingMachine";
+import { AutoMovieArchetypeSled } from "./AutoMovieArchetypeSled";
+import { AutoMovieArchetypeTrampoline } from "./AutoMovieArchetypeTrampoline";
 
 const near = (
   actual: number,
@@ -30,7 +30,7 @@ const near = (
   );
 
 test("sizes the rails, carriage, handholds and loads of a leg press independently", () => {
-  const press = LegPress.part({
+  const press = AutoMovieArchetypeLegPress.part({
     incline: 45, rail: 1.6, gauge: 0.6, tube: 0.06, carriage: 0.35,
     holds: { spacing: 0.64, height: 0.47, length: 0.18, diameter: 0.04 },
     discs: { load: 35, stack: 0.11, disc: 0.42 },
@@ -55,7 +55,7 @@ test("sizes the rails, carriage, handholds and loads of a leg press independentl
 });
 
 test("follows the rowing handle through the chain outlet at intermediate travel", () => {
-  const machine = RowingMachine.part({
+  const machine = AutoMovieArchetypeRowingMachine.part({
     length: 2, seatHeight: 0.42, seatThickness: 0.06, handleRise: 0.32,
     handleInset: 0.55, caseHeight: 0.45, caseDepth: 0.42, handleTravel: 0.8, chain: 0.008,
   });
@@ -66,7 +66,7 @@ test("follows the rowing handle through the chain outlet at intermediate travel"
     const chain = product.lines!.find(({ id }) => id.includes("chain"));
     assert.ok(chain);
     near(chain.radius!, 0.004, "chain radius");
-    const model = requireArchetypeFixture(compiler.model.compile(A.model("rower", A.use(machine))));
+    const model = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePart.model("rower", AutoMovieArchetypePart.use(machine))));
     const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["span"], sites: [] }));
     for (const travel of [0, 0.4, 0.8]) {
       const { span } = requireArchetypeFixture(reader.read({
@@ -81,13 +81,13 @@ test("follows the rowing handle through the chain outlet at intermediate travel"
 });
 
 test("declares sled, rack, trampoline, exercise bike and rowing machine parts", () => {
-  readPart(Sled.part({ model: "Echo Dog" }), (sled) => {
+  readPart(AutoMovieArchetypeSled.part({ model: "Echo Dog" }), (sled) => {
     assert.ok(sled.weigh().mass > 35, "Echo Dog sled mass");
     assert.deepEqual(sled.sites(), ["left", "right", "top"]);
   });
 
   readPart(
-    Rack.part({ safety: { height: 0.7, reach: 0.5, thickness: 0.05 } }),
+    AutoMovieArchetypeRack.part({ safety: { height: 0.7, reach: 0.5, thickness: 0.05 } }),
     (rack) => {
       near(rack.weigh().mass, 54, "rack mass");
       assert.deepEqual(rack.sites(), ["rest", "safety"]);
@@ -97,7 +97,7 @@ test("declares sled, rack, trampoline, exercise bike and rowing machine parts", 
     },
   );
 
-  readPart(Trampoline.part({ hemEdges: true }), (tramp) => {
+  readPart(AutoMovieArchetypeTrampoline.part({ hemEdges: true }), (tramp) => {
     near(tramp.weigh().mass, 125, "trampoline mass");
     assert.deepEqual(tramp.sites(), [
       "backHemEdge",
@@ -112,10 +112,10 @@ test("declares sled, rack, trampoline, exercise bike and rowing machine parts", 
   });
 
   readPart(
-    ExerciseBike.part({
-      flywheel: ExerciseBike.REFERENCE.flywheel,
-      saddleSlide: ExerciseBike.REFERENCE.saddleSlide,
-      barSlide: ExerciseBike.REFERENCE.barSlide,
+    AutoMovieArchetypeExerciseBike.part({
+      flywheel: AutoMovieArchetypeExerciseBike.REFERENCE.flywheel,
+      saddleSlide: AutoMovieArchetypeExerciseBike.REFERENCE.saddleSlide,
+      barSlide: AutoMovieArchetypeExerciseBike.REFERENCE.barSlide,
     }),
     (bike) => {
       near(bike.weigh().mass, 61, "exercise bike mass");
@@ -136,7 +136,7 @@ test("declares sled, rack, trampoline, exercise bike and rowing machine parts", 
   );
 
   readPart(
-    RowingMachine.part({ legs: "tall", fan: RowingMachine.REFERENCE.fan }),
+    AutoMovieArchetypeRowingMachine.part({ legs: "tall", fan: AutoMovieArchetypeRowingMachine.REFERENCE.fan }),
     (erg) => {
       assert.ok(erg.weigh().mass > 30, "tall RowErg mass");
       assert.deepEqual(erg.sites(), [
@@ -156,7 +156,7 @@ test("declares sled, rack, trampoline, exercise bike and rowing machine parts", 
 
 test("declares leg press, cable machine and lever machine parts with coupled stacks", () => {
   readPart(
-    LegPress.part({ discs: { load: 40, stack: 0.12, disc: 0.45 } }),
+    AutoMovieArchetypeLegPress.part({ discs: { load: 40, stack: 0.12, disc: 0.45 } }),
     (press) => {
       near(press.weigh().mass, 230, "leg press + 2*40 kg discs");
       assert.deepEqual(press.sites(), [
@@ -176,7 +176,7 @@ test("declares leg press, cable machine and lever machine parts with coupled sta
   );
 
   readPart(
-    CableMachine.part({
+    AutoMovieArchetypeCableMachine.part({
       seat: {
         height: 0.48,
         width: 0.35,
@@ -196,15 +196,15 @@ test("declares leg press, cable machine and lever machine parts with coupled sta
     },
   );
 
-  readPart(CableMachine.part({ spacing: 2.2 }), (crossover) => {
+  readPart(AutoMovieArchetypeCableMachine.part({ spacing: 2.2 }), (crossover) => {
     near(crossover.weigh().mass, 320, "crossover mass");
     assert.deepEqual(crossover.sites(), ["leftGrip", "rightGrip"]);
   });
 
   readPart(
-    LeverMachine.part({
-      back: LeverMachine.REFERENCE.back,
-      holds: LeverMachine.REFERENCE.holds,
+    AutoMovieArchetypeLeverMachine.part({
+      back: AutoMovieArchetypeLeverMachine.REFERENCE.back,
+      holds: AutoMovieArchetypeLeverMachine.REFERENCE.holds,
       lap: { rise: 0.22, behind: 0.15, diameter: 0.11 },
     }),
     (legExt) => {
@@ -226,19 +226,19 @@ test("declares leg press, cable machine and lever machine parts with coupled sta
 
 test("keeps mass, places and size of gym machine and frame parts in high detail", () =>
   assertHighDetailKeeps({
-    sled: Sled.part(),
-    rack: Rack.part({ safety: { height: 0.7, reach: 0.5, thickness: 0.05 } }),
-    trampoline: Trampoline.part(),
-    exerciseBike: ExerciseBike.part({
-      flywheel: ExerciseBike.REFERENCE.flywheel,
-      saddleSlide: ExerciseBike.REFERENCE.saddleSlide,
-      barSlide: ExerciseBike.REFERENCE.barSlide,
+    sled: AutoMovieArchetypeSled.part(),
+    rack: AutoMovieArchetypeRack.part({ safety: { height: 0.7, reach: 0.5, thickness: 0.05 } }),
+    trampoline: AutoMovieArchetypeTrampoline.part(),
+    exerciseBike: AutoMovieArchetypeExerciseBike.part({
+      flywheel: AutoMovieArchetypeExerciseBike.REFERENCE.flywheel,
+      saddleSlide: AutoMovieArchetypeExerciseBike.REFERENCE.saddleSlide,
+      barSlide: AutoMovieArchetypeExerciseBike.REFERENCE.barSlide,
     }),
-    rowingMachine: RowingMachine.part({ fan: RowingMachine.REFERENCE.fan }),
-    legPress: LegPress.part({ discs: { load: 40, stack: 0.12, disc: 0.45 } }),
-    cableMachine: CableMachine.part(),
-    leverMachine: LeverMachine.part({
-      back: LeverMachine.REFERENCE.back,
-      holds: LeverMachine.REFERENCE.holds,
+    rowingMachine: AutoMovieArchetypeRowingMachine.part({ fan: AutoMovieArchetypeRowingMachine.REFERENCE.fan }),
+    legPress: AutoMovieArchetypeLegPress.part({ discs: { load: 40, stack: 0.12, disc: 0.45 } }),
+    cableMachine: AutoMovieArchetypeCableMachine.part(),
+    leverMachine: AutoMovieArchetypeLeverMachine.part({
+      back: AutoMovieArchetypeLeverMachine.REFERENCE.back,
+      holds: AutoMovieArchetypeLeverMachine.REFERENCE.holds,
     }),
   }));

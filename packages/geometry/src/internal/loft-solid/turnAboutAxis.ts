@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { AutoMovieGeometrySolidVector as V } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { writeSineCosine } from "../binary64/binary64Operations/writeSineCosine";
 import type { ILoftFrame } from "./ILoftFrame";
 
@@ -13,7 +13,7 @@ export function turnAboutAxis(
 ): ILoftFrame[] {
   if (!Number.isSafeInteger(count) || count < 1)
     throw new RangeError("An axis turn count must be a positive integer.");
-  const d: AutoMovieVector3Tuple | null = V.unit(axis.direction);
+  const d: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(axis.direction);
   if (!d) throw new RangeError("An axis needs a direction with a length.");
   const identity: ILoftFrame = {
     axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
@@ -23,8 +23,8 @@ export function turnAboutAxis(
   const pair: Float64Array = new Float64Array(2);
   // The pivot only contributes its displacement perpendicular to the axis.
   // Two crosses give that displacement without subtracting a long axial term.
-  const normal: AutoMovieVector3Tuple = V.cross(d, axis.point);
-  const radial: AutoMovieVector3Tuple = V.cross(normal, d);
+  const normal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(d, axis.point);
+  const radial: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(normal, d);
   const [x, y, z]: AutoMovieVector3Tuple = d;
   return Array.from({ length: count }, (_, k): ILoftFrame => {
     if (k === 0) return identity;

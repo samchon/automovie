@@ -1,4 +1,4 @@
-import { AutoMovieGeometryGarmentPlacement as Placement } from "@automovie/geometry";
+import { AutoMovieGeometryGarmentPlacement } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -11,7 +11,7 @@ import { readSheetPotential } from "./readSheetPotential";
 
 test("stationary sheet forces differentiate the full potential on a stretched and folded patch", (): void => {
   const topology = patch.topology!;
-  const start = Placement.placeGarment(topology, patch.placements, support.at, left);
+  const start = AutoMovieGeometryGarmentPlacement.placeGarment(topology, patch.placements, support.at, left);
   const cloth = writeGarmentSheet(patch, topology, fabric, start, patch.name, topology.particles, []);
   const request = requestGarment(cloth, fabric.thickness, [], [], [], { x: 0, y: -9.81, z: 0 }, fabric.friction, 0.5);
   const one = prepareLoose(createFindingReport("potential"), request);

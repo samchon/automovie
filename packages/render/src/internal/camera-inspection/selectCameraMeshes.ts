@@ -11,13 +11,15 @@ import { readDrawnRanges } from "./readDrawnRanges";
  * Select the meshes whose world box concerns a camera measurement.
  *
  * @param reaches Whether a world box can hold what is measured.
- * @returns Undefined when their triangles go beyond the budget.
+ * @returns Undefined when their triangles go beyond the budget, and `"undecided"`
+ *   when the pose of a skin among them does not decide its picture. Its slack
+ *   would let any surface pass.
  */
 export function selectCameraMeshes(
   meshes: readonly Mesh[],
   triangleBudget: number,
   reaches: (world: Box3) => boolean,
-): ISelectedCameraMeshes | undefined {
+): ISelectedCameraMeshes | "undecided" | undefined {
   const selected: ISelectedCameraMeshes.IMesh[] = [];
   let triangles: number = 0;
   for (const mesh of meshes) {
@@ -27,6 +29,7 @@ export function selectCameraMeshes(
     for (const range of ranges)
       triangles += Math.floor((range.end - range.start) / 3);
     if (triangles > triangleBudget) return undefined;
+    if (isAutoMovieSkinnedMesh(mesh) && !mesh.decides("picture")) return "undecided";
 
     // The owned skin's GPU result may differ by its rounding bound, in mesh units.
     const e: readonly number[] = mesh.matrixWorld.elements;

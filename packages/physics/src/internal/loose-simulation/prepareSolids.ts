@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySpatialSearchOperations as Search } from "@automovie/geometry";
+import { AutoMovieGeometrySpatialSearchOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieRigSolid,
@@ -207,12 +207,12 @@ function prepareLinks(
 }
 
 /** The triangles of an open surface in the frame of its link, or `null` for any other solid. */
-function prepareSheet(solid: IAutoMovieRigSolid): Search.IRayHierarchy | null {
+function prepareSheet(solid: IAutoMovieRigSolid): AutoMovieGeometrySpatialSearchOperations.IRayHierarchy | null {
   if (solid.kind !== "mesh" || solid.closed) return null;
   const frame: Float64Array = new Float64Array(FRAME);
   writeStillFrame(solid.transform, frame, 0);
   const placed: Float64Array = new Float64Array(solid.positions.length);
   for (let at: number = 0; at < placed.length; at += 3)
     placed.set(readPoint(frame, 0, { x: solid.positions[at], y: solid.positions[at + 1], z: solid.positions[at + 2] }), at);
-  return Search.buildRayHierarchy(placed, solid.indices);
+  return AutoMovieGeometrySpatialSearchOperations.buildRayHierarchy(placed, solid.indices);
 }

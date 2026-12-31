@@ -1,10 +1,7 @@
 import type { IAutoMovieGarmentSite } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
-import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
-import { cuffSites } from "./cuffSites";
-import { placketButtons } from "./placketButtons";
-import { shirtCollar } from "./shirtCollar";
+import { AutoMovieArchetypeGarmentClosure } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
+import { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import { shirtHemPlies } from "./shirtHemPlies";
 import { shirtPatch } from "./shirtPatch";
 import { shirtPocket } from "./shirtPocket";
@@ -19,14 +16,22 @@ import { shirtPocket } from "./shirtPocket";
  *   usual one
  */
 export function shirtStyle(
-  params: Shirt.IDraft,
+  params: AutoMovieArchetypeShirt.IDraft,
   attachedWaist: boolean = false,
-): Shirt.IStyle {
-  const { collar, breastPocket, button = GARMENT_FASTENERS.shirtButton } = params;
+): AutoMovieArchetypeShirt.IStyle {
+  const { collar, breastPocket, button = AutoMovieArchetypeGarmentClosure.FASTENERS.shirtButton } = params;
   const closed: boolean = params.closed === true;
   const sleeveless: boolean = params.sleeveless === true;
   const stations: readonly number[] = closed ? [] : (params.stations ?? []);
-  const buttons = placketButtons(stations, button);
+  const buttons = AutoMovieArchetypeGarmentClosure.placket({
+    prefix: "button",
+    piece: "left.placket",
+    marks: stations.map((y) => ({
+      point: { x: 0, y },
+      toward: { x: 0, y: 0 },
+    })),
+    body: button,
+  });
   const sleeves = params.sleeveless
     ? {
         sites: (["left", "right"] as const).map(
@@ -39,7 +44,11 @@ export function shirtStyle(
         ),
         solids: [],
       }
-    : cuffSites(params, closed ? undefined : button);
+    : AutoMovieArchetypeShirt.cuffs({
+        left: params.left,
+        ...(params.right === undefined ? {} : { right: params.right }),
+        ...(closed ? {} : { button }),
+      });
   return {
     name: "shirt",
     // As FreeSewing sews its shirt: cuffs of two cloths and an interlining, a button
@@ -53,12 +62,18 @@ export function shirtStyle(
     },
     ...(attachedWaist ? { attachedWaist: true } : {}),
     ...(closed ? { closed: true } : attachedWaist ? {} : { lapped: "stand" as const }),
-    ...(collar === undefined ? {} : { neck: shirtCollar(params, collar, closed || attachedWaist ? undefined : params.placket) }),
+    ...(collar === undefined ? {} : {
+      neck: AutoMovieArchetypeShirt.collar({
+        body: params,
+        collar,
+        ...(closed || attachedWaist ? {} : { lap: params.placket }),
+      }),
+    }),
     ...(breastPocket ? {
       frontPoints: { left: shirtPocket(params) },
       parts: [shirtPatch(params, attachedWaist)],
     } : {}),
-    sites: [...sleeves.sites, ...buttons.sites],
-    solids: [...sleeves.solids, ...buttons.solids],
+    sites: [...sleeves.sites, ...(buttons.sites ?? [])],
+    solids: [...sleeves.solids, ...(buttons.solids ?? [])],
   };
 }

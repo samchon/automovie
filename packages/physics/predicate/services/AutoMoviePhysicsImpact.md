@@ -2,93 +2,99 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The reported outcomes apply only to earlier implementations. Physics lacks independent review and current consumer results. Compare separating, supported and simultaneous contacts with independent momentum and energy balances. Record connected groups, active rows, residuals, exhausted rounds and findings through the rigid-body consumer.
+`@automovie/physics` owns what an impact at one second does to the speeds of all bodies that meet. [resolveImpact](../../src/internal/impact/resolveImpact.ts) takes `bodies`, `touches`, `joins` and `pushes` from the caller. It returns the speeds behind the impact, the push of each touch and join, the energy lost and every finding.
 
-Requested result: post-impact body root velocities and joint freedom rates (`bodies`), per-touch impulses, closing speeds, post-impact slips, contact kinds, effective masses, and contact durations (`touches`), join impulses (`joins`), energy loss (`lost`), and findings in `IAutoMovieStagingResult<IImpact, IImpact>`, owned by Physics (`AutoMoviePhysicsImpact.resolve` delegating to `src/internal/impact/resolveImpact.ts`).
+One solver for rigid bodies with joints serves all of it. Free bodies, chains, bounds of joints, holds and touches with friction are rows in the unknown speeds, and no branch names a subject. Places, normals and the second are inputs, so static queries stay in Geometry and the schedule in Kinematics. The results go to `beginStates`, `impactsAt` and `followDeparture` in Kinematics, and to [strikeRigids](../../src/internal/loose-simulation/strikeRigids.ts) in the simulation of loose parts.
 
-Every computation traces to `bodies`, `touches`, `joins`, and `pushes` at one instant with no time stepping, no static geometry queries, no kinematics scheduling, and no subject-specific branches. One general articulated rigid-body impulse solver handles all rigid bodies, joints, joint bounds, bilateral joins, and frictional contacts together. Verified across `64/64` impact unit tests (`AutoMoviePhysicsImpact.test.ts` `30/30`, `pushTogether.test.ts` `4/4`, `factorSymmetric.test.ts` `12/12`, `stepTogether.test.ts` `4/4`, `composeImpactSystem.test.ts` `4/4`, `groupImpactRows.test.ts` `1/1`, `readResponse.test.ts` `9/9`).
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied. Marks only bodies referenced by active pushes, responsive touches, or joins (`asked` bitmask) and skips `prepareImpactBody` for untouched or fully immovable bodies (`root !== "answers"` and all freedoms `"stiff"`); solves `solveSymmetric(one.mass, one.push)` once per affected body after accumulating all row pushes.
-- Physical response: Reviewed and applied. Excludes prescribed roots (`root === "keeps"`), stiff freedoms (`state === "stiff"`), and non-answering touch sides (`answers === false`) from unknown velocities, keeps non-responsive or separating touches untouched with zero impulse, and solves instantaneous impulses in velocity space with zero time-stepping simulation starts.
-- Coupling: Reviewed and applied. Partitions bodies and rows into independent connected components via `groupImpactRows` (`Sets.labelDisjointSet`) before forming inverse-mass matrices or running contact rounds, so uncoupled groups solve separately in `O(sum g_i^3)` rather than one global system.
-- Collision pruning: Reviewed and inapplicable. Receives pre-identified contact points and normals from the caller and performs no broadphase, narrowphase, or winding queries.
-- Continuous clearance: Reviewed and inapplicable. Resolves an instantaneous impact at one second with no swept clearance interval.
-- Contact and convergence: Reviewed and applied. Uses single-contact direct `solveTouch` when `aims.length === 1`, hybrid Alart-Curnier semismooth Newton (`stepTogether`) with backtracking, Tikhonov regularization, Gauss-Seidel backoff, and Painleve stall escape in `pushTogether` up to `STEPS = 32` per round and `ROUNDS = 10` simultaneous-impact rounds (`resolveRounds`), projects final impulses onto the non-tensile normal and Coulomb friction cones, preserves linear/angular momentum and non-increasing material energy, and emits `"undecided"` findings whenever remaining approach exceeds `ENDED = 1e-3` or normalized post-projection residual exceeds `STILL = 2^-30`.
-- Approximation: Reviewed and inapplicable. Solves the exact linearized articulated mass matrix and Coulomb-cone complementarity conditions at the impact instant with no surrogate curve fit; material restitution/friction defaults and zero-normal fallback directions emit explicit findings.
-- Total cost: Reviewed and applied (`64/64` impact tests passed): computes `origin` scalarly with overflow fallback to `V.mean` only on extreme coordinates (`finitePoints === 0` at `N = 8, 16`), uses O(N) branch-induced parent trees (`buildMovementParents`), O(L + F) difference-array unknown-mass detection in `prepareImpactBody.ts`, single-pass join packing into pre-sized `goals`, O(1) non-pivoted join-conflict pruning, connected-component grouping, reusable Newton workspace (`rows`, `matrix`, `right`, `both`, `coupled`) in `stepTogether.ts`, and in-place `move(..., outSpeeds)` / state buffer reuse with simultaneous friction initialization and velocity-change scaling in `pushTogether.ts` (catching opposing closing walls across `0` and `+/- 2^31` and passing the 4-corner symmetric friction sweep).
+These answers follow from the source.
 
-- satisfied: false
+- Requested work: Reviewed and applied. Only a body that answers a push, a responsive touch or a join is prepared. One with a kept root and only stiff joints is not. A body is solved for its new speeds once, after all pushes are added, and not at all when they are 0.
+- Physical response: Reviewed and applied. Kept roots, stiff joints and sides that do not answer are no unknowns. The impact is a solve in speeds at one second, so no time step is taken and no simulation starts.
+- Coupling: Reviewed and applied. [groupImpactRows](../../src/internal/impact/groupImpactRows.ts) joins only rows that share a body which answers. Groups of `g` rows are solved apart. A touch gives three rows, and a join or a bound gives one for each direction.
+- Collision pruning: Reviewed and inapplicable. The caller names each touch, and no pair is searched.
+- Continuous clearance: Reviewed and inapplicable. One second is resolved and no interval is excluded.
+- Contact and convergence: Reviewed and applied. [resolveRounds](../../src/internal/impact/resolveRounds.ts) takes 10 rounds at most and then stops all touches together. One touch alone is solved directly. [pushTogether](../../src/internal/impact/pushTogether.ts) takes 32 steps at most for several, with one escape of 24 sweeps, and accepts a state only when its residual is at most `STILL`, `2^-30` of the speeds there. Each returned push is projected onto its friction cone first. What remains above `STILL` is told as `undecided`, also where the remaining approach lies below `ENDED`, which is only the share above which that approach itself is told. Pushes act on both sides alike, so momentum is kept. For materials the approach ends with `p v <= 0`, and friction under fixed pushes takes the least energy over its limits, so a rebound gives none. Where a touch without a share slides on beside one that rebounds, `givesEnergy` measures the round and replaces its pushes by the stopping ones and their share. When two frictional contacts have nearly the same tangential motion, the iteration can stall while trying to hold both contacts against incompatible tangential speeds. [holdOneTouch](../../src/internal/impact/holdOneTouch.ts) eliminates each sticking block in turn and solves the other disk with the reduced mobility. `pushTogether` tests the projected pushes in the original system at the same `STILL`. The case `nearly redundant supports release their opposed tangential loads at the friction limit` in `src/internal/impact/pushTogether.test.ts` checks the resulting normal speeds, cone limits and direction of slip at three scales. It passed along with the controls for impossible opposing loads and exhausted solves.
+- Approximation: Reviewed and inapplicable to curves, since none is fitted. A missing mass counts as the mean of the other links or 1 kg and is told, as is a normal without a length.
+- Total cost: Reviewed and applied. One `pushTogether` performs at most 288 factorizations of its full set of active rows: 64 in its steps, 24 in the probes and 200 along the boundary. On a stalled pair with two unknown normal pushes, up to two additional three-row factorizations with four right sides can replace the search along the boundary. A group therefore costs a bounded multiple of `g³`, and the request a multiple of the sum of `g³` over the groups. One system over all rows costs the cube of their sum and exceeds that as soon as two groups exist. The mass matrix of a tree is factored along its branches without fill. Newton steps reuse one workspace and the trial buffers. Points are added as numbers, and a list of them is built only after an overflow. The guards for scaled factors in [factorSymmetric](../../src/internal/impact/factorSymmetric.ts) and [composeImpactSystem](../../src/internal/impact/composeImpactSystem.ts) now name the overflow and the underflow that they catch.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Direct one-shot solve with internal per-request preparation is justified because each impact instant has its own pose, velocities, and active touch/join set.
+A direct solve fits, because each impact has its own pose, speeds and touches. Within one request the mass matrix of a body is factored once and serves the rows, the rounds and the final speeds. Nothing survives the request, so an undone edit gives the first pushes and findings again. `matches fresh impulses and findings after contact edits and undo` in `src/services/AutoMoviePhysicsImpact.test.ts` passed in the focused run.
 
-Within one request, each affected body prepares and factors its articulated mass matrix once in `prepareImpactBody` before group row assembly, join projection, and contact rounds, reuses the `stepTogether` Newton workspace and `pushTogether` state buffers across rounds, and solves `M * change = push` once per body at the end, with no global cache. Verified across `64/64` impact unit tests, including `matches fresh impulses and findings after contact edits and undo` and `uses a point list only on overflow for %i pushes and restores the same motion` at `N = 8, 16`.
+The findings come back with the value in one answer, and `beginStates`, `impactsAt` and `strikeRigids` pass them on. [followDeparture](../../../kinematics/src/internal/strike-resolving/followDeparture.ts) in Kinematics resolves a second impact in which the bodies that leave stand firm. That is another request with other speeds and restitution, and no repetition of the first. It returns the findings with the value, and [impactsAt](../../../kinematics/src/internal/strike-resolving/impactsAt.ts) places them at the strike, leaving out what the first impact told in the same words. So an `undecided` residual of the second impact is not lost.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsImpact.ts#AutoMoviePhysicsImpact.respond
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Open proof for Physics on this revision. Check precedence between the material pair and an explicit statement in both orders. Compare the friction and restitution passed into the impulse solve and its diagnostics.
+`@automovie/physics` owns how two materials answer each other. [readResponse](../../src/internal/impact/readResponse.ts) derives friction, sliding friction, restitution, compliance and press rows from `a`, `b` and what the author states of the pair. A number that no side tells, or that both tell differently, is told with the value that is taken.
 
-Requested result: pair contact response (`friction`, `sliding`, `restitution`, `stated`, `compliance`, `pressed`) and missing/conflict/floor findings in `IAutoMovieStagingResult<IResponse, IResponse>`, owned by Physics (`AutoMoviePhysicsImpact.respond` delegating to `src/internal/impact/readResponse.ts`).
+The law of a pair is written once, in [readMaterialResponse](../../src/internal/loose-simulation/readMaterialResponse.ts), for led bodies and loose parts alike. `strikesOf` in Kinematics keeps the findings with the strike, and `impactsAt` places them. No branch names a material.
 
-The response derives solely from `pair.a`, `pair.b`, and optional author-stated `friction` and `rebound`, reusing `src/internal/loose-simulation/readMaterialResponse.ts` and `readSoftness.ts` (split from `readLooseRule.ts` for TS12028) without subject-specific branches, geometry queries, or kinematics scheduling. Verified across full `readResponse.test.ts` (`9/9`) and `AutoMoviePhysicsImpact.test.ts` (`30/30`) (`readLooseRule` `7/7`).
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied in `readResponse.ts` and `readLooseRule.ts` (`readResponse` `9/9` and `AutoMoviePhysicsImpact` `30/30`): calls lightweight `readMaterialResponse(a, b, ...)` directly instead of synthesizing an `IContact` array and calling full `readLooseRule`, eliminating discarded `prepareLayers`, `prepareSides`, and `readDampingRatio` solver-setup work (reducing stated-rebound measured-force reads from `1` to `0`).
-- Physical response: Reviewed and inapplicable. Pure material-parameter lookup with zero simulation starts.
-- Coupling: Reviewed and inapplicable. Evaluates one material pair independently of any body graph.
-- Collision pruning: Reviewed and inapplicable. No collision pairs or spatial queries exist.
-- Continuous clearance: Reviewed and inapplicable. No motion interval or clearance bound is checked.
-- Contact and convergence: Reviewed and inapplicable. Closed-form rule lookup with zero solver rounds; reports the linear-dashpot `1/32` restitution floor and dual-layered `pressed` limitation explicitly via findings.
-- Approximation: Reviewed and inapplicable. Exact pair-precedence and arithmetic-mean combination of material properties; assumptions and conflicts emit explicit findings.
-- Total cost: Reviewed and applied: evaluates material pair precedence and findings via `readMaterialResponse` in O(1) without constructing `IContact`/`IPart` wrappers, `prepareLayers`, `prepareSides`, or `readDampingRatio` (verified in `readResponse.test.ts` `9/9` and `AutoMoviePhysicsImpact.test.ts` `30/30`).
+These answers follow from the source.
 
-- satisfied: false
+- Requested work: Reviewed and applied. Only the material law is read. No contact solver, layer or damping ratio is prepared for it. The energy that a measured layer returns is not summed when a rebound is stated.
+- Physical response: Reviewed and inapplicable. Properties are read and nothing moves.
+- Coupling: Reviewed and inapplicable. One pair is read by itself.
+- Collision pruning: Reviewed and inapplicable. No pair is searched.
+- Continuous clearance: Reviewed and inapplicable. The law has no time.
+- Contact and convergence: Reviewed and inapplicable. Nothing iterates.
+- Approximation: Reviewed and applied. Unknown friction counts as 0.5 and unknown restitution as 0, and both are told. Two press tables cannot be given as one, so none is returned and that is told. A restitution below 1/32 with a linear damper is told with the floor at which it is solved.
+- Total cost: Reviewed and applied. The work is one reading of both materials and one pass over the rows of at most two measured layers. Going through the whole rule of a simulated contact would add layers, sides and a damping ratio that the answer does not hold.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Direct calculation is justified because `respond` resolves one pair's contact parameters without persistent spatial structures, and calling `readMaterialResponse` directly shares the material-precedence policy with `readLooseRule` without paying discarded layer or damping preparation, with no global cache. Verified across full `readResponse.test.ts` (`9/9` including edited rule restoration) and `AutoMoviePhysicsImpact.test.ts` (`30/30`).
+A direct reading fits, because the answer has a handful of numbers that follow from two materials. There is no cache in this path, so an undone edit gives the first answer and the same ordered findings again.
 
-- satisfied: false
+`src/internal/impact/readResponse.test.ts` compares an edited rule and its undo with a fresh request. The focused case `matches a fresh material after changing and restoring a pair rule` passed.
+
+- satisfied: true
 
 # src/services/AutoMoviePhysicsImpact.ts#AutoMoviePhysicsImpact.weigh
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Open proof for Physics on this revision. Trace a massless link and a compound body through inertia estimation to the effective contact mass. Compare changed and restored material inputs with a fresh result and report.
+`@automovie/physics` owns the mass of a link for an impact. The answer is `link.mass` when it is stated, and otherwise the assumption of [assumeLinkMass](../../src/internal/influence/assumeLinkMass.ts) from `link.solids`, the same as in `MassAssuming.assume`. No branch names a subject.
 
-Requested result: link mass properties (`IAutoMovieRigMass`) in the link's own axes, returning `link.mass` verbatim when stated or assuming water-density solid mass and an enclosing-sphere inertia tensor via `src/internal/influence/assumeLinkMass.ts`, owned by Physics (`AutoMoviePhysicsImpact.weigh`).
+The operation returns no finding. Whether the number is a guess can be read from the input, because only a `link.mass` of `null` is assumed. In Kinematics [impactBody](../../../kinematics/src/internal/strike-resolving/impactBody.ts) names each assumed mass of a body that the impact can move, with a fixed root only those on a free joint, and `writeImpact` returns them as warnings. Bodies that `findMassGroups` takes into a group are told by it.
 
-All work traces directly to `link.mass` and `link.solids` with no subject-specific branches, static geometry queries, or kinematics scheduling. Verified across `AutoMoviePhysicsMassAssuming.test.ts` (`7/7`) and full `AutoMoviePhysicsImpact.test.ts` (`30/30`).
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied in `assumeLinkMass.ts`, `readSolidSphere.ts`, and `measureSolid.ts` (`AutoMoviePhysicsMassAssuming.test.ts` `7/7`, `AutoMoviePhysicsImpact.test.ts` `30/30`): returns `link.mass` directly with 0 solid reads when stated, and on the assumed-mass path accumulates bounding spheres, centre sum, and `measureSolid(solid, false).volume` in a single pass over `solids` with scalar rotated `mesh`/`hull` sphere bounds (0 `Float64Array` allocations on meshes, 0 extra beyond Geometry on hulls, and 0 `flatMap` allocations on `!centre` hulls).
-- Physical response: Reviewed and inapplicable. Static mass-property derivation with zero simulation starts.
-- Coupling: Reviewed and inapplicable. Evaluates one link independently of other links or bodies.
-- Collision pruning: Reviewed and inapplicable. No collision pairs or spatial queries exist.
-- Continuous clearance: Reviewed and inapplicable. Static rest-frame solid bounds and volume with no swept clearance interval.
-- Contact and convergence: Reviewed and inapplicable. Direct closed-form volume and enclosing-sphere inertia calculation with zero solver rounds.
-- Approximation: Reviewed and applied. Explicitly approximates unstated link mass as water-density volume (`1000 * volume`, or `1 kg` when volume is `0`) and inertia as a uniform solid sphere `(2/5) m r^2` enclosing all solid bounding spheres around the mean of their centres, matching dimensional scaling `sL^3` for mass and `sL^5` for moments.
-- Total cost: Reviewed and applied in `assumeLinkMass.ts`, `readSolidSphere.ts`, and `measureSolid.ts`: single-pass solid scan, scalar radius loop without `Math.max` spread, scalar rotated `mesh`/`hull` bounds with 0 `Float64Array` allocations on meshes and analytic primitives, and zero `!centre` `flatMap` allocations (verified in `AutoMoviePhysicsMassAssuming.test.ts` `7/7` and `AutoMoviePhysicsImpact.test.ts` `30/30`).
+These answers follow from the source.
 
-- satisfied: false
+- Requested work: Reviewed and applied. A stated mass returns with no solid read. For an unstated one, kilograms, centre and inertia come from one pass over the solids.
+- Physical response: Reviewed and inapplicable. A property at rest is read and nothing moves.
+- Coupling: Reviewed and inapplicable. Each link is weighed alone.
+- Collision pruning: Reviewed and inapplicable. No pair is examined.
+- Continuous clearance: Reviewed and inapplicable. The solids are read at rest.
+- Contact and convergence: Reviewed and inapplicable. Nothing iterates.
+- Approximation: Reviewed and applied. Water and the even ball are assumptions about an unstated quantity. No error bound against the unknown mass exists.
+- Total cost: Reviewed and applied. One assumption reads each solid once, as described for `MassAssuming.assume`. Reading the reach and the volume in separate passes would read each solid twice.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Direct calculation is justified because `weigh` is a one-shot query on one link returning `link.mass` directly when present or computing water-density mass in one pass via shared `assumeLinkMass`, with no global cache. Verified across full `AutoMoviePhysicsImpact.test.ts` (`30/30`) and shared `AutoMoviePhysicsMassAssuming.test.ts` (`7/7` verifying edit and restore parity against fresh mass computation).
+One call holds no state and no cache, and `assumeLinkMass` is shared with `MassAssuming.assume`. `weigh returns stated link mass verbatim and rescales assumed solid mass across shapes` in `src/services/AutoMoviePhysicsImpact.test.ts` passed in the focused run.
 
-- satisfied: false
+A direct calculation fits, because the mass follows from the link alone. A store that outlives the call would have to compare the same solids to know that they are unchanged, which reads the same points and faces. An undone edit gives the first mass again.
+
+Kinematics does not repeat it within a request. [compileStagingMotion](../../../kinematics/src/internal/staging-playing/compileStagingMotion.ts) and `reportPlayed` bind one `weighRig`, and `impactBody`, `isWeighed` and `massOfRig` take its masses. Without it they fall back to this operation. `pushOfStrike` asks for one sphere, a fixed number of operations for each strike that has to turn a ball. An edited rig is another object and is weighed anew, and the masses go with the request.
+
+- satisfied: true

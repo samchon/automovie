@@ -6,11 +6,11 @@ import { test } from "vitest";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { nameInput } from "../../internal/test/part-changes/nameInput";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeSketch as Sketch } from "../core/AutoMovieArchetypeSketch";
-import { AutoMovieArchetypeExerciseBall as Exercise } from "./AutoMovieArchetypeExerciseBall";
-import { AutoMovieArchetypePullUpBar as PullUp } from "./AutoMovieArchetypePullUpBar";
-import { AutoMovieArchetypeRhythmicBall as Rhythmic } from "./AutoMovieArchetypeRhythmicBall";
-import { AutoMovieArchetypeUnevenBars as Uneven } from "./AutoMovieArchetypeUnevenBars";
+import { AutoMovieArchetypeSketch } from "../core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeExerciseBall } from "./AutoMovieArchetypeExerciseBall";
+import { AutoMovieArchetypePullUpBar } from "./AutoMovieArchetypePullUpBar";
+import { AutoMovieArchetypeRhythmicBall } from "./AutoMovieArchetypeRhythmicBall";
+import { AutoMovieArchetypeUnevenBars } from "./AutoMovieArchetypeUnevenBars";
 
 function leaf(assembly: IAutoMoviePartAssembly, name: string) {
   const part = assembly.uses[name]?.part;
@@ -20,10 +20,10 @@ function leaf(assembly: IAutoMoviePartAssembly, name: string) {
 
 test("each authored gym guy size activates the set and reaches the four anchors", () => {
   const parts = {
-    span: PullUp.part({ guySpan: 3 }),
-    depth: PullUp.part({ guyDepth: 2 }),
-    cable: PullUp.part({ guyDiameter: 0.008 }),
-    pair: PullUp.part({ guySpan: 5, guyDepth: 3 }),
+    span: AutoMovieArchetypePullUpBar.part({ guySpan: 3 }),
+    depth: AutoMovieArchetypePullUpBar.part({ guyDepth: 2 }),
+    cable: AutoMovieArchetypePullUpBar.part({ guyDiameter: 0.008 }),
+    pair: AutoMovieArchetypePullUpBar.part({ guySpan: 5, guyDepth: 3 }),
   };
   const fixture = openPartFixture(parts);
   try {
@@ -51,7 +51,7 @@ test("each authored gym guy size activates the set and reaches the four anchors"
 
 test("an impossible diagonal stays a symbolic constraint until compilation", () => {
   const bars = (value: number) => nameInput(
-    (diagonal) => Uneven.part({ lowHeight: 1, highHeight: 2, diagonal, diameter: 0.04 }),
+    (diagonal) => AutoMovieArchetypeUnevenBars.part({ lowHeight: 1, highHeight: 2, diagonal, diameter: 0.04 }),
     "m",
     value,
   );
@@ -76,7 +76,7 @@ test("a span defers the full bend to the compiler even for a zero limit", () => 
   const compiler = new AutoMovieCompiler();
   try {
     for (const sag of [0, 0.04]) {
-      const bar = PullUp.part({ sag });
+      const bar = AutoMovieArchetypePullUpBar.part({ sag });
       assert.deepEqual(bar.bends, [{ part: "barMiddle/bar", by: "barSag", form: "cubic" }]);
       assert.equal(bar.joins.barLeft1Bend, undefined);
       const slide = bar.joins.barSag;
@@ -86,7 +86,7 @@ test("a span defers the full bend to the compiler even for a zero limit", () => 
       assert.deepEqual(bent.errors, []);
       assert.equal(bent.couplings?.length, 8);
     }
-    const impossible = readPartProducts(compiler, PullUp.part({ sag: 1 }));
+    const impossible = readPartProducts(compiler, AutoMovieArchetypePullUpBar.part({ sag: 1 }));
     assert.ok(impossible.errors.some(({ reason }) => reason.includes("geometric limit")),
       JSON.stringify(impossible.errors));
   } finally {
@@ -94,12 +94,12 @@ test("a span defers the full bend to the compiler even for a zero limit", () => 
   }
 });
 
-const drawing = Sketch.revolve([
+const drawing = AutoMovieArchetypeSketch.revolve([
   { x: 0, y: -0.08 }, { x: 0.08, y: 0 }, { x: 0, y: 0.08 },
 ]);
 
 test("a rhythmic ball keeps its supplied surface", () => {
-  assert.deepEqual(leaf(Rhythmic.part({ drawing }), "ball/ball").drawing, drawing);
+  assert.deepEqual(leaf(AutoMovieArchetypeRhythmicBall.part({ drawing }), "ball/ball").drawing, drawing);
 });
 
 test("a squeezed exercise ball keeps an explicit drawing and the squeeze", () => {
@@ -107,8 +107,8 @@ test("a squeezed exercise ball keeps an explicit drawing and the squeeze", () =>
     type: "squeeze", area: 0.05, readings: [{ load: 600, depth: 0.08 }],
     greatest: 0.2, source: "seated deflection",
   } as const;
-  const ball = leaf(Exercise.part({ drawing, squeeze }), "ball/ball");
+  const ball = leaf(AutoMovieArchetypeExerciseBall.part({ drawing, squeeze }), "ball/ball");
   assert.deepEqual(ball.yields, squeeze);
   assert.deepEqual(ball.drawing, drawing);
-  assert.equal(leaf(Exercise.part({ squeeze }), "ball/ball").drawing, undefined);
+  assert.equal(leaf(AutoMovieArchetypeExerciseBall.part({ squeeze }), "ball/ball").drawing, undefined);
 });

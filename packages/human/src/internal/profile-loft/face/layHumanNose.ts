@@ -58,7 +58,9 @@ export function layHumanNose(
   front: IHumanHead["front"],
   notes?: IAutoMovieConstructionDiagnostic[],
   project?: ReturnType<typeof prepareHumanHeadLookup>["nasalSupport"],
+  precision: number = 1,
 ): IHumanNose {
+  const tolerance = SEEN * precision;
   const own: 0 | 1 = sex === "female" ? 0 : 1;
   const chord: number = AutoMovieGeometryMath.atan2(
     pronasale[1] - subnasale[1],
@@ -165,7 +167,25 @@ export function layHumanNose(
     sill - rear,
     Math.min(NOSTRIL.ahead * long, sill + room - foremost),
   );
-  const left: number = (septum + wing - inner - outer) / 2;
+  // A measured drop can consume part of the estimated wall on
+  // each side. Divide the remaining tissue in their original ratio.
+  // Equal losses would erase the thinner septal wall first and join
+  // the two passages despite there being room for both.
+  const tissue: number = width / 2 - (outer - inner);
+  const walls: number = septum + width / 2 - wing;
+  // At zero tissue the two constraints meet. Split any unavoidable
+  // overrun evenly instead of jumping back to the nominal wall offsets.
+  const left: number = tissue <= 0
+    ? tissue / 2 - inner
+    : tissue < walls
+      ? septum * tissue / walls - inner
+      : (septum + wing - inner - outer) / 2;
+  if (tissue <= 0)
+    notes?.push({
+      node: "nostril",
+      contract: "each passage leaves a positive medial and lateral wall",
+      detail: `The measured drop leaves ${tissue} mm of tissue in a ${width / 2} mm half base. Retained the measured axes.`,
+    });
   const fall: number = rise - OPENING * Math.PI / 180;
   const support = project?.(subnasale, sin, cos);
   const wall = noseRoot && noseWall && noseSide
@@ -199,7 +219,7 @@ export function layHumanNose(
           least = Math.abs(gap);
           best = ahead;
         }
-        if (least < SEEN) return best;
+        if (least <= tolerance) return best;
         if (round === ROUNDS || (round && prior === gap)) break;
         const step: number = round ? gap * (previous - ahead) / (gap - prior) : gap / cos;
         previous = ahead;
@@ -208,7 +228,7 @@ export function layHumanNose(
       }
       notes?.push({
         node: "nose", contract: "the nasal wall meets the cheek",
-        detail: `The nearest support at (${left}, ${out}) mm misses the face by ${least} mm.`,
+        detail: `The nearest support at (${left}, ${out}) mm misses the face by ${least} mm (tolerance ${tolerance} mm).`,
       });
       return best;
     },

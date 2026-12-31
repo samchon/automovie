@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 
 import type { IKept } from "./IKept";
 import type { IStore } from "./IStore";
@@ -57,6 +57,7 @@ export function measureValue(
   },
 ): IMeasured & { readonly findings?: IMeasured } {
   const detach: boolean = options?.detach === true;
+  const trial = store.activeTrial;
   const snapshot = detach || options?.snapshot === true || options?.spine !== undefined;
   let owners: Map<object, number> = new Map();
   const active: Set<object> = new Set();
@@ -215,7 +216,7 @@ export function measureValue(
       (!ArrayBuffer.isView(item) ||
         (item.buffer instanceof ArrayBuffer &&
           item.byteLength === item.buffer.byteLength));
-    const own: unknown = whole ? item : ownBinary(item);
+    const own: unknown = whole ? item : ownBinary(item, store);
     const buffer: ArrayBufferLike = ArrayBuffer.isView(own)
       ? own.buffer
       : own as ArrayBuffer;
@@ -234,6 +235,8 @@ export function measureValue(
     let present: number = 0;
     let numbers: number = 0;
     for (let i: number = 0; i < item.length; ++i) {
+      trial?.debit("operations");
+      trial?.debit("traversed", 8);
       if (direct) {
         const part: unknown = item[i];
         if (typeof part === "number") {
@@ -288,6 +291,8 @@ export function measureValue(
   // The prefix has only data slots. Neither an inherited slot nor a caller's
   // slice method or array species may take part in making the owned copy.
   function copyPrefix(item: readonly unknown[], end: number): unknown[] {
+    trial?.debit("operations", end);
+    trial?.debit("traversed", 8 * end);
     const result = new Array<unknown>(item.length);
     for (let i = 0; i < end; ++i)
       if (Object.hasOwn(item, i)) result[i] = item[i];
@@ -300,11 +305,13 @@ export function measureValue(
     if (item.size === 0) return copyMutable ? new Map() : item;
     const keys: unknown[] = [...item.keys()];
     const sorted: unknown[] = copyMutable
-      ? keys.sort(Plain.comparePlainKeys)
-      : keys.slice().sort(Plain.comparePlainKeys);
+      ? keys.sort(AutoMovieGeometryPlainContentOperations.comparePlainKeys)
+      : keys.slice().sort(AutoMovieGeometryPlainContentOperations.comparePlainKeys);
     const own: Map<unknown, unknown> = new Map();
     let same: boolean = !copyMutable;
     for (let i: number = 0; i < sorted.length; ++i) {
+      trial?.debit("operations", 2);
+      trial?.debit("traversed", 16);
       const key: unknown = sorted[i];
       const part: unknown = item.get(key);
       const next: unknown = visit(part);
@@ -331,6 +338,8 @@ export function measureValue(
     if (checkDescriptors && Reflect.ownKeys(item).length !== names.length)
       own = prototype === null ? Object.create(null) : {};
     for (let index: number = 0; index < names.length; ++index) {
+      trial?.debit("operations");
+      trial?.debit("traversed", 8);
       const name = names[index]!;
       const descriptor =
         checkDescriptors && own === undefined
@@ -344,6 +353,8 @@ export function measureValue(
         if (Object.is(next, part) && (!descriptor || "value" in descriptor)) continue;
         // Only earlier data fields are safe to read again. Spreading
         // the input here would invoke the remaining getters twice.
+        trial?.debit("operations", index);
+        trial?.debit("traversed", 8 * index);
         const copy: Record<string, unknown> =
           prototype === null ? (Object.create(null) as Record<string, unknown>) : {};
         for (let j: number = 0; j < index; ++j) {

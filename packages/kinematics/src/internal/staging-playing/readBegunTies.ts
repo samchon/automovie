@@ -37,7 +37,7 @@ export function readBegunTies(props: {
     const begin: number = seconds[body.from]!;
     if (
       known === undefined ||
-      !(from <= begin && begin < until && begin < seconds[body.to]!)
+      begin < from || begin >= until || begin >= seconds[body.to]!
     )
       continue;
     const motion: IAutoMovieStagedMotion | null = props.motion();

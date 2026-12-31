@@ -3,12 +3,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/** Evaluated geometric data of one labelled loft end ring in its owning link frame. */
+/**
+ * Evaluated geometric data of one labelled loft end ring in its owning link frame.
+ *
+ * Places in the link have the scale and the reflection of the part. Stations and the lengths along
+ * them stay those of the stated loft.
+ */
 export interface ILoftBoundaryEnd {
-  /** End station coordinate along the loft axis in metres. */
+  /** End station coordinate along the loft axis in metres of the stated loft. */
   readonly station: number;
 
-  /** Total axial length of the loop between its first and last stations in metres. */
+  /** Axial length of the loop between its first and last stations in metres of the stated loft. */
   readonly axialSpan: number;
 
   /** Oriented section plane at `station` in the shared link frame. */
@@ -45,15 +50,27 @@ export interface ILoftBoundaryEnd {
     IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3,
   ];
 
-  /** Evaluate the position and one-sided surface derivatives of the end ring at a curve phase. */
-  sample(
+  /** Whether the surface has a finite slope over the stations here, which a strip can change. */
+  readonly bendable: boolean;
+
+  /**
+   * Evaluate the position and one-sided surface derivatives of the end ring at a curve phase.
+   *
+   * It is `null` where the axis does not lead across `plane`, as where its origin moves within the
+   * plane at the pole of an outline. The ring itself can still be read there.
+   */
+  readonly sample: ((
     phase: number,
     within?: number,
-  ): {
+  ) => {
     readonly point: IAutoMovieVector3;
     readonly ringTangent: IAutoMovieVector3;
+    /**
+     * Metres for each metre of station, both at the size of the stated loft. An end that is not
+     * `bendable` has it for each metre that the section plane advances toward higher stations.
+     */
     readonly stationDerivative: IAutoMovieVector3;
     readonly outwardNormal: IAutoMovieVector3;
     readonly degenerateTangent: boolean;
-  };
+  }) | null;
 }

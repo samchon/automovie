@@ -3,12 +3,12 @@ import { it } from "vitest";
 import { nclose } from "@automovie/config";
 
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
-import { AutoMovieArchetypeDrape as Drape } from "./AutoMovieArchetypeDrape";
-import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
-import { AutoMovieArchetypeGarmentClosure as C } from "./AutoMovieArchetypeGarmentClosure";
+import { AutoMovieArchetypeDrape } from "./AutoMovieArchetypeDrape";
+import { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarmentClosure } from "./AutoMovieArchetypeGarmentClosure";
 
-const sheet: Drape.IParams = {
-  panel: G.strip({ id: "sheet", width: 0.6, length: 0.9, allowance: 0.01,
+const sheet: AutoMovieArchetypeDrape.IParams = {
+  panel: AutoMovieArchetypeGarment.strip({ id: "sheet", width: 0.6, length: 0.9, allowance: 0.01,
     free: { left: "side", right: "side", bottom: "hem", top: "neck" } }).pieces[0]!,
   sites: [{ type: "ledge", id: "mount", at: { type: "run", piece: "sheet", run: "top" } }],
   straps: [{ id: "strap", width: 0.04, length: 0.4, allowance: 0,
@@ -18,7 +18,7 @@ const sheet: Drape.IParams = {
 };
 
 it("sews both ends of the shoulder strap onto an uncut sheet", () => {
-  const cut = cutGarment(Drape.draft(undefined, { cut: sheet, density: 0.2 }));
+  const cut = cutGarment(AutoMovieArchetypeDrape.draft(undefined, { cut: sheet, density: 0.2 }));
   assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
   assert.equal(cut.value.topology!.overlays!.length, 2);
   assert.ok(cut.value.topology!.overlays!.every((o) => o.above.length === o.below.length && o.above.length >= 2));
@@ -51,13 +51,13 @@ it("sews both ends of the shoulder strap onto an uncut sheet", () => {
 });
 
 it("carries a solid and reports an attachment off the sheet", () => {
-  const sling = Drape.sling({ ...sheet, sites: [] });
-  const mount = C.hardware({ site: sheet.sites[0]!, body: { shape: { type: "sphere", radius: 0.02 }, mass: 0.1 } });
-  const cut = cutGarment(G.draft(undefined, { id: "shell", parts: [sling, mount], density: 0.3 }));
+  const sling = AutoMovieArchetypeDrape.sling({ ...sheet, sites: [] });
+  const mount = AutoMovieArchetypeGarmentClosure.hardware({ site: sheet.sites[0]!, body: { shape: { type: "sphere", radius: 0.02 }, mass: 0.1 } });
+  const cut = cutGarment(AutoMovieArchetypeGarment.draft(undefined, { id: "shell", parts: [sling, mount], density: 0.3 }));
   assert.ok(cut.success && cut.value.solids![0]!.radius > 0);
   assert.equal(cut.value.solids![0]!.site, "mount");
   assert.equal(cut.value.solids![0]!.mass, 0.1);
-  const bad = cutGarment(Drape.draft(undefined, { density: 0.2, cut: { ...sheet, straps: [
+  const bad = cutGarment(AutoMovieArchetypeDrape.draft(undefined, { density: 0.2, cut: { ...sheet, straps: [
     { ...sheet.straps[0]!, start: { piece: "sheet", points: [{ x: 0, y: 1 }, { x: 0, y: 2 }] } },
   ] } }));
   assert.ok(!bad.success && bad.errors.some((e) => e.path.includes("overlays")));

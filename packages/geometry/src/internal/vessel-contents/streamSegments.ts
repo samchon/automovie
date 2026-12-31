@@ -11,13 +11,21 @@ interface IStreamSegments {
   readonly transverse?: IAutoMovieVector3;
 }
 
+/**
+ * Find the fewest even steps of time whose chords stay within a distance of the thrown curve.
+ *
+ * @param tolerance Metres. Absent, the share `relative` of the fall counts instead.
+ * @param usual Most steps for a relative tolerance, which gives way to it.
+ * @param most Most steps for a tolerance in metres. One that needs more is refused.
+ */
 export function streamSegments(
   vx: number, vy: number, vz: number,
   gx: number, gy: number, gz: number,
   falls: number, tolerance: number | undefined,
-  relative: number, limit: number,
+  relative: number, usual: number, most: number,
 ): IStreamSegments {
   const fixed: boolean = tolerance !== undefined && tolerance > 0 && tolerance !== Infinity;
+  const limit: number = fixed ? most : usual;
   const perpendicular: boolean = (vx === 0 || gx === 0) &&
     (vy === 0 || gy === 0) && (vz === 0 || gz === 0);
   const vertical = perpendicular ? streamFlight(gx, gy, gz, falls, 0n, 0) : undefined;
@@ -89,6 +97,9 @@ export function streamSegments(
     if (probe === estimate && high === probe) probe = high - 1;
     else probe = (low + high) >> 1;
   }
+  // The search takes the limit for granted, which only a relative tolerance does.
+  if (fixed && high === limit && !fits(limit))
+    throw new RangeError(`A chord error of ${tolerance} m needs more than ${limit} chords.`);
   if (q >= 0n) return { flight, count: high };
   // Subtract the parallel velocity before rounding. A small remainder is
   // multiplied by the entire flight time on the return to the launch height.

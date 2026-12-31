@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
-import type { AutoMovieKinematicsClearanceMeasuring as Measuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { sameInput } from "../span-recalling/sameInput";
 import type { IBodyCurves } from "../staged-motion/IBodyCurves";
 import { sameCurveOn } from "./sameCurveOn";
@@ -13,8 +13,8 @@ import { sameCurveOn } from "./sameCurveOn";
  * so edits to other intervals never invalidate unchanged searches.
  */
 export function samePairSearch(
-  previous: Measuring.IPairSearch | undefined,
-  current: Measuring.IPairSearch | null,
+  previous: AutoMovieKinematicsClearanceMeasuring.IPairSearch | undefined,
+  current: AutoMovieKinematicsClearanceMeasuring.IPairSearch | null,
   interval: IAutoMovieMotionInterval,
 ): boolean {
   if (previous === current) return true;

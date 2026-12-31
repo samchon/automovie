@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
+import type { IHumanSurfaceNet } from "../profile-loft/IHumanSurfaceNet";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 
 /**
@@ -48,6 +49,8 @@ export namespace IRegisteredHumanConstruction {
       readonly boundaries?: Readonly<Record<string, Int32Array>>;
       /** Names of paths whose ends do not join. */
       readonly openBoundaries?: ReadonlySet<string>;
+      /** Paired margins and their directed subdivisions in physical mesh rows. */
+      readonly net?: IHumanSurfaceNet;
     };
   }
 }

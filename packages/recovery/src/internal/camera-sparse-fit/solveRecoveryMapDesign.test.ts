@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { recoveryStereoChart as chart } from "../test/recovery/recoveryStereoChart";
+import { recoveryStereoChart } from "../test/recovery/recoveryStereoChart";
 import { solveRecoveryMapDesign } from "./solveRecoveryMapDesign";
 
 describe("solveRecoveryMapDesign", (): void => {
@@ -21,7 +21,7 @@ describe("solveRecoveryMapDesign", (): void => {
     // The undamped least-squares step is (3, 5); the gradient Jᵀr is (24, 160)
     // in original columns, of norm 20√2 after column scaling.
     for (const damping of [0, 3]) {
-      const result = solveRecoveryMapDesign(design, right, chart.minimumRatio, damping, chart.budget);
+      const result = solveRecoveryMapDesign(design, right, recoveryStereoChart.minimumRatio, damping, recoveryStereoChart.budget);
       assert.ok(Math.abs(result.step[0] - 3 / (1 + damping)) <= ORTHOGONAL_ROUNDING, `x at ${damping}`);
       assert.ok(Math.abs(result.step[1] - 5 / (1 + damping)) <= ORTHOGONAL_ROUNDING, `y at ${damping}`);
       assert.ok(Math.abs(result.gradient - 20 * Math.SQRT2) <= ORTHOGONAL_ROUNDING, `gradient at ${damping}`);
@@ -31,12 +31,12 @@ describe("solveRecoveryMapDesign", (): void => {
 
   test("refuses original collinearity and negative damping", (): void => {
     assert.throws(
-      () => solveRecoveryMapDesign([[1, 2], [2, 4]], [1, 2], chart.minimumRatio, 3, chart.budget),
+      () => solveRecoveryMapDesign([[1, 2], [2, 4]], [1, 2], recoveryStereoChart.minimumRatio, 3, recoveryStereoChart.budget),
       /rank-degenerate local design/u,
       "damping cannot repair original collinearity",
     );
-    assert.throws(() => solveRecoveryMapDesign(design, right, chart.minimumRatio, -1, chart.budget), "negative damping");
-    assert.throws(() => solveRecoveryMapDesign(design, right, chart.minimumRatio, Number.NaN, chart.budget), "NaN damping");
-    assert.throws(() => solveRecoveryMapDesign(design, right, chart.minimumRatio, Infinity, chart.budget), "infinite damping");
+    assert.throws(() => solveRecoveryMapDesign(design, right, recoveryStereoChart.minimumRatio, -1, recoveryStereoChart.budget), "negative damping");
+    assert.throws(() => solveRecoveryMapDesign(design, right, recoveryStereoChart.minimumRatio, Number.NaN, recoveryStereoChart.budget), "NaN damping");
+    assert.throws(() => solveRecoveryMapDesign(design, right, recoveryStereoChart.minimumRatio, Infinity, recoveryStereoChart.budget), "infinite damping");
   });
 });

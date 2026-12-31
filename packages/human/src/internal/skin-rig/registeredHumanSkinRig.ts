@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryRigidTransform as R,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
@@ -56,12 +56,12 @@ export function registeredHumanSkinRig(
     const rotation: IAutoMovieQuaternion = AutoMovieGeometryMath.quaternionFromBasis(
       x,
       y,
-      V.cross(x, y),
+      AutoMovieGeometryVector3.cross(x, y),
     );
     // Mesh -> anatomical station -> joint in T, to multiply by the current joint transform.
-    const inverseBind: IAutoMovieRigidTransform = R.prepareCompose({
+    const inverseBind: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareCompose({
       position: anatomicalToRest.translation, rotation: anatomicalToRest.rotation,
-    })(R.inverse({ position, rotation }));
+    })(AutoMovieGeometryRigidTransform.inverse({ position, rotation }));
     bindings.set(bone, { joint: bone, pivot: bone, inverseBind });
     jointPositions.set(bone, [position.x, position.y, position.z]);
   }
@@ -90,7 +90,7 @@ export function registeredHumanSkinRig(
     const point = pivotPosition(entry.bone);
     const translation = entry.parent === null
       ? point
-      : V.subtract(point, pivotPosition(entry.parent));
+      : AutoMovieGeometryVector3.subtract(point, pivotPosition(entry.parent));
     const bone: IHumanBone = {
       ...entry,
       rest: { ...entry.rest, translation },

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEnd } from "./ILooseEnd";
@@ -18,9 +18,10 @@ export function readStrand(
   places: Float64Array,
   states: Float64Array,
   second: number,
+  side: "left" | "right" = "left",
 ): IStrandReading {
   const seats = [a, ...over, b].map((end) => {
-    const known: ILooseEndReading = readEnd(one, end, places, states, second);
+    const known: ILooseEndReading = readEnd(one, end, places, states, second, side);
     return { end, known, place: known.place };
   });
   const legs = seats.slice(1).map(
@@ -42,7 +43,7 @@ export function readStrand(
       (stop < legs.length ? legs[stop].along[axis] : 0);
   }
   const length: Float64Array = new Float64Array(1);
-  Cubic.readStagedCurve(most!, second, "left", length);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(most!, second, side, length);
   return {
     legs,
     length: length[0],

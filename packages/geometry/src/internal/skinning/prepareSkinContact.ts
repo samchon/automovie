@@ -1,7 +1,11 @@
-import { AutoMovieGeometryImplicitSkinning } from "../../skinning/AutoMovieGeometryImplicitSkinning";
+import type { AutoMovieGeometryImplicitSkinning } from "../../skinning/AutoMovieGeometryImplicitSkinning";
+import { prepareMeshContact } from "../implicit-surface/prepareMeshContact";
 import type { ILinkContactRequest } from "./ILinkContactRequest";
 import type { ISkinContactBinding } from "./ISkinContactBinding";
-import { prepareSkinOffsets } from "./prepareSkinOffsets";
+import type { IPreparedFoldOffsets } from "./IPreparedFoldOffsets";
+import type { ISkinMiss } from "./ISkinMiss";
+import { prepareFoldOffsets } from "./prepareFoldOffsets";
+import { withSkinMiss } from "./withSkinMiss";
 
 /**
  * Prepare a pure-geometry implicit skin-contact and corrective displacement
@@ -15,9 +19,7 @@ export function prepareSkinContact(
     mesh.contact !== undefined || mesh.skin?.strain !== undefined;
   const hasCorrectives: boolean = mesh.skin?.correctives !== undefined;
 
-  let correctivesEvaluator:
-    | ReturnType<typeof prepareSkinOffsets>
-    | undefined;
+  let correctivesEvaluator: IPreparedFoldOffsets | undefined;
   let contactProjector:
     | AutoMovieGeometryImplicitSkinning.IProjectMeshContact
     | undefined;
@@ -39,28 +41,25 @@ export function prepareSkinContact(
 
       let correctiveOffsets: Float64Array | undefined;
       if (hasCorrectives && mesh.skin?.correctives !== undefined) {
-        correctivesEvaluator ??= prepareSkinOffsets(mesh, restBones);
-        correctiveOffsets = correctivesEvaluator(bones);
+        correctivesEvaluator ??= prepareFoldOffsets(mesh, restBones);
+        correctiveOffsets = correctivesEvaluator.offsets(bones);
         for (let i: number = 0; i < length; ++i)
           outPositions[i] = outPositions[i]! + correctiveOffsets[i]!;
       }
 
+      const short: number = correctivesEvaluator?.short ?? 0;
       if (!hasContact) {
+        const unmet: ISkinMiss | undefined = withSkinMiss(undefined, { short });
         return {
           regions: 0,
           displacedCount: hasCorrectives
             ? (mesh.skin?.correctives?.moved.length ?? 0)
             : 0,
+          ...(unmet && { missed: unmet }),
         };
       }
 
-      if (contactProjector === undefined) {
-        const factory = AutoMovieGeometryImplicitSkinning.prepareMeshContact(
-          mesh,
-          restBones,
-        );
-        contactProjector = factory.instantiate();
-      }
+      contactProjector ??= prepareMeshContact(mesh, restBones).instantiate();
 
       if (outNormals !== undefined && normalsScratch === undefined)
         normalsScratch = new Float64Array(length);
@@ -91,10 +90,11 @@ export function prepareSkinContact(
           outNormals[o + 2] = normalsScratch[o + 2]!;
         }
       }
+      const missed: ISkinMiss | undefined = withSkinMiss(result.missed, { short });
       return {
         regions: result.regions,
         displacedCount: result.vertices.length,
-        ...(result.missed && { missed: result.missed }),
+        ...(missed && { missed }),
       };
     },
   };

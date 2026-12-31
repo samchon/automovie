@@ -2,44 +2,26 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The base and the limb additions previously accepted only a fixed ramp. The staging declarations also accept variable ramps and limb phases. One ramp must apply to the whole swimmer and one phase to every wave on the same limb. Compare the limb extrema and the approach to the base on both sides of the ramp.
+The mean pose is one pass of `AutoMovieMotionPosture.groove`, each moving joint has one `AutoMovieMotionPosture.layOver` with a wave, and `AutoMovieMotionReach.keep` holds the stated frame, such as the head, at its place.
 
-`sharedNumber` names one `@Aquatic/period` for the sum in the base duration and for each `Posture.layOver` wave. Previously an unkeyed occurrence could end the base partway through a limb cycle. `AutoMovieMotionAquatic.manner.test.ts` still needs the unkeyed case, with the surface-relative position within 0.5% of swimmer length, joint angles within 0.5° and the exact stop event.
+The whole act lasts the authored period times the cycles, declared once as a sum and used by the pass. Every wave and the kept frame end at the end of that pass. Both keys of the pass name the same mean, so a drawn mean is one value.
 
-`edge` anchors `holds/end` to the base named `means`. A negative joint sign becomes a sum factor on the mean and a coordinate factor on its wave. A constant curve still contributes a base key and adds no wave. Motions needs to compare the moving surface and each signed joint through the ramp and final cycle, including the no-sine branch and a cut during a wave.
+A curve is authored data: a mean and sines with amplitudes and phases. A mirrored limb declares the factor -1 on both. A joint without sines gets no wave. The water force is not asked for, and nothing here samples a wave.
 
-Composes a `base` of means owning the clock, `Posture.layOver` limb waves of the authored sines and phases, and a settled `stays` frame. The base runs from `begin` to `begin` plus `period` times `cycles` (a declared `sum`), the `holds` group names the pass edges `begin` and `end`, and each wave and `stays` last to `holds/end`. `body`, `period`, `limbs`, `cycles`, `ramp` and `stays` are all required, and the builder evaluates no wave. The exported `KICK`, `SCULL` and `CYCLE` are measured data that an author passes in; they are never used as defaults.
+In `src/templates/activity/sport/AutoMovieMotionAquatic.test.ts`, "a joint without sines has no wave and holds its mean through one pass over %i cycles" fails if the cycles are written out as passes or a wave is added. "a drawn mean is one value at both edges of the pass that holds it" fails if the two keys draw apart, and "a rig whose coordinates grow the other way is mirrored in its values" if the declared factor misses the mean or a sine.
 
-`AutoMovieMotionAquatic.test.ts` reads the clock of 8 and 16 cycles and a drawn period, plays `CYCLE` at three statures, and reads knee and elbow values, a mirrored rig, the staying frame and `ramp` growth. `AutoMovieMotionAquatic.manner.test.ts` varies `period` through `checkVaried` (both seeds, fresh replay, two table rows) and reads the joint at the turns of each cycle and the staying frame.
-
-Earlier CI passed all 11 cases in the two cited Motions test files. Those results predate the current test changes.
-
-In an earlier run, `AutoMovieMotionAquatic.manner.test.ts` passed both seeds, their fresh replays and the two rows. It checks the treading arm's pose and joint rates on both sides of the event where the waves stop. `cycles` is a whole count. The drawn quantity is the period. The ramp check passed. Motions still needs the complete suite.
-
-`transitionActs.ts` puts two 0.75 s cycles with a 0.375 s ramp before the next act. The handover from `afloat` to `tip` at `tread/end` needs checking alongside the opposite knee phases in `swimCases.ts`.
-
-In `AutoMovieMotionAquatic.manner.test.ts`, at 1¼ of the four periods the arm is between its 30° and 10° turns. `checkVaried` interrupts that stroke and requires the other swimmer to finish all four periods.
-
-- satisfied: false
+- satisfied: true
 
 # src/templates/activity/sport/AutoMovieMotionAquatic.ts#AutoMovieMotionAquatic.swim
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The path belongs to the cuttable `way` alongside the repeated limbs. The period, phases and overlaps remain on their respective parts. `AutoMovieMotionAquatic.manner.test.ts` must compare the carrier’s final local position within 0.5% of the reference stroke travel and its constrained attitude within 0.5°. A zero travel uses the swimmer’s body length. Neither the interrupted nor the complete run has a current verdict.
+Two public primitives share one begin and one end: `AutoMovieMotionPassage.repeat` makes the strokes, and `AutoMovieMotionTravel.carry` leads the authored frame along the authored course.
 
-`way/strokes/end` comes from the pass edge in `Passage.repeat`. The `carries` path names that same end inside `way`, so changing the stroke count must change the travel interval without altering the carrier’s points or the part phases. The outstanding comparison includes the body’s local position and attitude on the carrier, limb rates through the pass boundary and a cut before the last stroke.
+The strokes, their phases and the positions of each limb are passed on whole, and so are the course, its pace and its tolerance. The way ends at the end of the last stroke, because it names that instant.
 
-Composes `Passage.repeat` of the authored strokes and one path statement along the carrier's way, both from `begin`; `end` follows the last pass and the path ends there. Each stroke part supplies its own `overlap` to `Passage.repeat`.
+The two parts are not tied by a stroke length. The author states how far the swimmer goes and how often the arms turn, and no speed is derived from either.
 
-`AutoMovieMotionAquatic.test.ts` plays parts with joints, positions and contacts and reads their moments along the way. `AutoMovieMotionAquatic.manner.test.ts` varies `period` and one bend value through `checkVaried` and reads the bend and the carried trunk.
+In `src/templates/activity/sport/AutoMovieMotionAquatic.test.ts`, "its strokes come in every pass while it goes its way" fails if the way does not end with the last stroke. "swim plays parts with positions and contacts and observes their moments" fails if a position, a contact or the phase of a limb is lost on its way to `repeat`.
 
-Earlier CI passed all 11 cases in the two cited Motions test files. Those results predate the current test changes.
-
-In an earlier run, the varied stroke passed. `AutoMovieMotionAquatic.manner.test.ts` locates the first stroke border at half the action duration. It compares both sides of this event and the end of the carrier path for the arm and moving trunk. Motions still needs a passing full suite.
-
-`transitionActs.ts` starts the swim at `tip/end`. In `swimCases.ts` the crawl and faltering stroke now state the right palm’s own keys in order. `swimWay.ts` no longer shifts and sorts them or expands the kicks. The carrier keys reference shares between `swims/begin` and `swims/end`, while the waterline checks still sample independent seconds. The transition and the new carrier timing need playback alongside the varied stroke.
-
-In `AutoMovieMotionAquatic.manner.test.ts`, the arm interrupted halfway to `way/strokes/way/reach0` must carry its rate through the cut. Both passes and the other swimmer’s reach remain on their original clocks.
-
-- satisfied: false
+- satisfied: true

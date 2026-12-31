@@ -5,11 +5,11 @@ import { MATTER_DENSITIES } from "../../internal/object-parts/MATTER_DENSITIES";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePell as Pell } from "./AutoMovieArchetypePell";
+import { AutoMovieArchetypePell } from "./AutoMovieArchetypePell";
 
 test.each([
-  ["on its stand", Pell.part(), [0.9, 1.83, 0.9], 0],
-  ["let into the ground", Pell.part({ footing: "ground" }), [0.2, 2.43, 0.2], -0.6],
+  ["on its stand", AutoMovieArchetypePell.part(), [0.9, 1.83, 0.9], 0],
+  ["let into the ground", AutoMovieArchetypePell.part({ footing: "ground" }), [0.2, 2.43, 0.2], -0.6],
 ] as const)("stands the pell %s at the reference size and mass", (_, part, size, foot) => {
   assertObjectPart(part, { kg: 43, size, foot });
   assert.deepEqual(Object.keys(part.sites!).sort(), ["target", "top"]);
@@ -17,7 +17,7 @@ test.each([
 });
 
 test("turns a pell's struck side to the front over its whole height", () =>
-  readObjects({ pell: Pell.part({ height: 1.6, diameter: 0.18, kg: 35 }) }, ({ site, weigh }) => {
+  readObjects({ pell: AutoMovieArchetypePell.part({ height: 1.6, diameter: 0.18, kg: 35 }) }, ({ site, weigh }) => {
     assertTriple(site("pell", "target").at, [0, 0.8, 0.09], "target");
     assertTriple(site("pell", "target").out, [0, 0, 1], "toward the striker");
     assertTriple(site("pell", "top").at, [0, 1.6, 0], "top");
@@ -25,7 +25,7 @@ test("turns a pell's struck side to the front over its whole height", () =>
   }));
 
 test("weighs a changed pell by its matter, with each brace from its foot to the post", () =>
-  readObjects({ pell: Pell.part({ braceHeight: 0.6 }) }, ({ weigh }) => {
+  readObjects({ pell: AutoMovieArchetypePell.part({ braceHeight: 0.6 }) }, ({ weigh }) => {
     // The post, then four feet of 9 by 4.5 cm and four braces 4.5 cm square between their ends.
     const post: number = Math.PI * 0.1 * 0.1 * 1.83;
     const feet: number = 4 * (0.45 - 0.1) * 0.09 * 0.045;

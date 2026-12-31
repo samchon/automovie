@@ -1,11 +1,11 @@
 import type {
-  IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import { lawLeaders } from "../articulated-rig/lawLeaders";
 import {
   atan2Binary64,
@@ -15,12 +15,16 @@ import {
 } from "../binary64/binary64Operations";
 import type { ILinePose } from "../model-lines/ILinePose";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
+import type { IStatedPoseCoupling } from "../model-runtime/IStatedPoseCoupling";
+import { preparePushedPlaces } from "../model-runtime/preparePushedPlaces";
 import { compose } from "../rigid-transforms/transform/compose";
 import { cross } from "../vectors/vector3/cross";
 import { dot } from "../vectors/vector3/dot";
 import type { IRelationBody } from "./IRelationBody";
+import type { IRelationDependencies } from "./IRelationDependencies";
 import type { IRelationKinematics } from "./IRelationKinematics";
 import type { IRelationThing } from "./IRelationThing";
+import { relationDependencies } from "./relationDependencies";
 
 /** Parts of the travel of one coordinate at whose borders it is read. */
 const PARTS: number = 8;
@@ -43,11 +47,11 @@ export function prepareRelationKinematics(
   state: (input: IAutoMovieModelReader.IState) => IAutoMovieModelReader.IState,
   pose: (state: IAutoMovieModelReader.IState) => ILinePose,
 ): IRelationKinematics {
-  const jointById: Map<string, IAutoMovieModelProducts.IJoint> = new Map(
-    record.joints.map((joint) => [joint.id, joint]),
+  const { laws: applied, loose, unranged, travels }: IRelationDependencies =
+    relationDependencies(record);
+  const lawsById: Map<string, IJointLaw> = new Map(
+    applied.map((law) => [law.id, law]),
   );
-  const lawsById: Map<string, NonNullable<IModelRecord["laws"]>[number]> =
-    new Map((record.laws ?? []).map((law) => [law.id, law]));
 
   // Precompute world rest frames and elementary axes per joint (matching poseModel.ts).
   const restFrames: Map<string, IAutoMovieTransform> = new Map();
@@ -102,52 +106,174 @@ export function prepareRelationKinematics(
     jointAxes.set(joint.id, axes);
   }
 
-  // Deduplicated transitive root leaders in DFS first-seen order at each joint
-  // (avoids exponential path blowup on diamond / Fibonacci law DAGs).
+  // The laws that each joint feeds directly, by a term or by the multiplier of one.
+  const followers: Map<string, string[]> = new Map();
+  for (const law of lawsById.values())
+    for (const leader of lawLeaders(law)) {
+      const fed: string[] | undefined = followers.get(leader);
+      if (!fed) followers.set(leader, [law.id]);
+      else if (fed.at(-1) !== law.id) fed.push(law.id);
+    }
+
   const leaderCache: Map<string, readonly string[]> = new Map();
+
+  /** The joints that move an asked joint and follow none, in depth-first first-seen order. */
   function leaders(id: string): readonly string[] {
     const cached: readonly string[] | undefined = leaderCache.get(id);
     if (cached) return cached;
-    const law = lawsById.get(id);
-    if (!law) {
-      const single: readonly string[] = [id];
-      leaderCache.set(id, single);
-      return single;
-    }
     const seen: Set<string> = new Set();
-    const resolved: string[] = [];
-    for (const parent of lawLeaders(law)) {
-      for (const root of leaders(parent)) {
-        if (seen.has(root)) continue;
-        seen.add(root);
-        resolved.push(root);
+    const roots: Set<string> = new Set();
+    const visit = (joint: string): void => {
+      if (seen.has(joint)) return;
+      seen.add(joint);
+      const law = lawsById.get(joint);
+      if (!law) {
+        roots.add(joint);
+        return;
       }
-    }
+      const known: readonly string[] | undefined = leaderCache.get(joint);
+      if (known) for (const root of known) roots.add(root);
+      else for (const leader of lawLeaders(law)) visit(leader);
+    };
+    visit(id);
+    const resolved: readonly string[] = [...roots];
     leaderCache.set(id, resolved);
     return resolved;
   }
 
-  // Precompute which root leaders each law depends on (each entry is deduplicated).
-  const lawAffectedLeaders: Map<string, Set<string>> = new Map();
-  const allLawLeaders: Set<string> = new Set();
-  for (const law of record.laws ?? []) {
-    const depSet: Set<string> = new Set(leaders(law.id));
-    lawAffectedLeaders.set(law.id, depSet);
-    for (const dep of depSet) allLawLeaders.add(dep);
+  /** Every law that the drivers move, each behind all that it follows. */
+  function reachedLaws(
+    drivers: readonly IRelationKinematics.IDriver[],
+  ): readonly IJointLaw[] {
+    const seen: Set<string> = new Set();
+    const settled: IJointLaw[] = [];
+    const visit = (id: string): void => {
+      for (const follower of followers.get(id) ?? []) {
+        if (seen.has(follower)) continue;
+        seen.add(follower);
+        visit(follower);
+        settled.push(lawsById.get(follower)!);
+      }
+    };
+    for (const { id } of drivers) visit(id);
+    // A law settles after all that follow it, so the reverse puts leaders first.
+    return settled.reverse();
   }
 
-  // Topological order of laws (matching modelState.ts).
-  const lawOrder: string[] = [];
-  const lawVisited: Set<string> = new Set();
-  function visitLaw(id: string): void {
-    if (lawVisited.has(id)) return;
-    lawVisited.add(id);
-    const law = lawsById.get(id);
-    if (!law) return;
-    for (const leader of lawLeaders(law)) visitLaw(leader);
-    lawOrder.push(id);
+  /** The laws of the pair whose bounds were read last, kept for its next probe. */
+  let selected:
+    | {
+        readonly first: IRelationThing;
+        readonly second: IRelationThing | null;
+        readonly drivers: readonly IRelationKinematics.IDriver[];
+        readonly laws: readonly IJointLaw[];
+      }
+    | undefined;
+
+  /**
+   * The laws through which the drivers move the solids of a pair, each behind all that it
+   * follows. A law that the drivers move without moving a solid is a matter of `canPrune` alone.
+   */
+  function carryingLaws(
+    first: IRelationThing,
+    second: IRelationThing | null,
+    drivers: readonly IRelationKinematics.IDriver[],
+  ): readonly IJointLaw[] {
+    if (!lawsById.size) return [];
+    if (
+      selected?.first === first &&
+      selected.second === second &&
+      selected.drivers === drivers
+    )
+      return selected.laws;
+    const seen: Set<string> = new Set();
+    const moved: Set<string> = new Set(drivers.map(({ id }) => id));
+    const laws: IJointLaw[] = [];
+    const visit = (id: string): void => {
+      const law: IJointLaw | undefined = lawsById.get(id);
+      if (!law || seen.has(id)) return;
+      seen.add(id);
+      const direct: readonly string[] = lawLeaders(law);
+      for (const leader of direct) visit(leader);
+      if (!direct.some((leader) => moved.has(leader))) return;
+      moved.add(id);
+      laws.push(law);
+    };
+    for (const thing of second ? [first, second] : [first])
+      for (const { joints } of thing.bodies) for (const id of joints) visit(id);
+    selected = { first, second, drivers, laws };
+    return laws;
   }
-  for (const law of record.laws ?? []) visitLaw(law.id);
+
+  const slackCache: Map<string, ISlack | null> = new Map();
+
+  /**
+   * Where a pushed follower may stand beside the place at which its leader touches it, or null
+   * for a follower that a pose cannot state there or whose way has no end.
+   */
+  function slackOf(id: string): ISlack | null {
+    const known: ISlack | null | undefined = slackCache.get(id);
+    if (known !== undefined) return known;
+    const coupling: IStatedPoseCoupling | undefined = loose.get(id);
+    let slack: ISlack | null = null;
+    if (coupling?.push && isStatable(coupling.leader)) {
+      const [least, most]: readonly [number, number] =
+        travels(id)[0]!.range ?? [-Infinity, Infinity];
+      const greater: boolean = coupling.ahead !== "smaller";
+      const front: number = greater ? most : least;
+      const back: number = greater ? least : most;
+      const held: boolean =
+        Math.abs(front) < Infinity || (coupling.far !== undefined && !coupling.moves);
+      if (held && (!coupling.moves || Math.abs(back) < Infinity))
+        slack = { coupling, least, most, places: preparePushedPlaces(coupling) };
+    }
+    slackCache.set(id, slack);
+    return slack;
+  }
+
+  /** Whether a pose may name a coordinate: one that follows none, or a pushed one with its leader. */
+  function isStatable(id: string): boolean {
+    return !lawsById.has(id) || slackOf(id) !== null;
+  }
+
+  function stateOf(at: IAutoMovieModelReader.IState): IAutoMovieModelReader.IState {
+    if (!loose.size) return at;
+    const stated: Record<string, readonly number[]> = {};
+    const beside: string[] = [];
+    for (const [id, row] of Object.entries(at)) {
+      if (!loose.has(id)) stated[id] = row;
+      else if (row[0] !== 0) beside.push(id);
+    }
+    // A pose states a pushed follower only together with every leader up to a free one.
+    const stand = (id: string): number => {
+      const done: readonly number[] | undefined = stated[id];
+      if (done) return done[0]!;
+      const slack: ISlack | null = loose.has(id) ? slackOf(id) : null;
+      const value: number = slack
+        ? standBeside(slack, stand(slack.coupling.leader), at[id]?.[0] ?? 0)
+        : travels(id)[0]!.rest;
+      stated[id] = [value];
+      return value;
+    };
+    for (const id of beside) stand(id);
+    return stated;
+  }
+
+  /** Widen what a law gives a pushed follower by the way that it may be ahead, up to its stop. */
+  function widenBeside(
+    id: string,
+    [lo, hi]: readonly [number, number],
+  ): readonly [number, number] {
+    const slack: ISlack | null = slackOf(id);
+    if (!slack) return [lo, hi];
+    const { coupling: { ahead, far }, least, most } = slack;
+    const way: number = far && "offset" in far ? Math.abs(far.offset) : Infinity;
+    // Each rounded step to such a place grows with the leader and with the share, so the end
+    // bounds them all without an allowance. A coordinate at its stop stays within the stop.
+    return ahead === "smaller"
+      ? [Math.min(lo, Math.max(lo - way, least)), hi]
+      : [lo, Math.max(hi, Math.min(hi + way, most))];
+  }
 
   // Call-scoped lazy caches (plain Maps, never module-level, never WeakMap).
   let cachedRestState: IAutoMovieModelReader.IState | undefined;
@@ -162,59 +288,60 @@ export function prepareRelationKinematics(
   }
 
   function poseOf(at: IAutoMovieModelReader.IState): ILinePose {
-    let nonZeroId: string | null = null;
-    let nonZeroRow: readonly number[] | null = null;
-    let nonZeroCount: number = 0;
+    let movedId: string | null = null;
+    let movedRow: readonly number[] | null = null;
+    let movedCount: number = 0;
     for (const [id, row] of Object.entries(at)) {
-      if (row.some((value) => value !== 0)) {
-        ++nonZeroCount;
-        if (nonZeroCount === 1) {
-          nonZeroId = id;
-          nonZeroRow = row;
+      const axes: readonly IRelationDependencies.ITravel[] | null =
+        loose.has(id) ? null : travels(id);
+      if (row.some((value, axis) => value !== (axes ? axes[axis]!.rest : 0))) {
+        ++movedCount;
+        if (movedCount === 1) {
+          movedId = id;
+          movedRow = row;
         }
       }
     }
-    if (nonZeroCount === 0) {
+    if (movedCount === 0) {
       const rest: IAutoMovieModelReader.IState = ensureRest();
       if (!cachedRestPose) cachedRestPose = pose(rest);
       return cachedRestPose;
     }
-    if (nonZeroCount === 1 && nonZeroId !== null && nonZeroRow !== null) {
-      const key: string = `${nonZeroId}\0${nonZeroRow.join(",")}`;
+    if (movedCount === 1 && movedId !== null && movedRow !== null) {
+      const key: string = `${movedId}\0${movedRow.join(",")}`;
       const hit: ILinePose | undefined = singleDriverPoses.get(key);
       if (hit) return hit;
-      const computed: ILinePose = pose(state(at));
+      const computed: ILinePose = pose(state(stateOf(at)));
       if (singleDriverPoses.size < MAX_SINGLE_DRIVER_POSES)
         singleDriverPoses.set(key, computed);
       return computed;
     }
-    return pose(state(at));
+    return pose(state(stateOf(at)));
   }
 
   function buildDriver(id: string): IRelationKinematics.IDriver {
     const cached: IRelationKinematics.IDriver | undefined = driverCache.get(id);
     if (cached) return cached;
-    const { axes } = jointById.get(id)!;
+    const axes: readonly IRelationDependencies.ITravel[] = travels(id);
     const axisEnds: (readonly number[])[] = [];
-    const zeroRow: number[] = [];
+    const restRow: number[] = [];
     const endIntervals: [number, number][] = [];
     const fullIntervals: [number, number][] = [];
     const innerRows: (readonly number[])[] = [];
     let finiteSamples: boolean = true;
-    for (const [index, { range }] of axes.entries()) {
-      const [least, most]: readonly [number, number] = range ?? CIRCLE;
+    for (const [index, { range, rest, ends, span }] of axes.entries()) {
+      const [least, most]: readonly [number, number] = span;
       for (let part: number = 1; part < PARTS && most > least; ++part) {
         const value: number = least + ((most - least) * part) / PARTS;
         finiteSamples &&=
           range === null || (value >= range[0] &&
           value <= range[1]);
-        innerRows.push(axes.map((_, axis) => (axis === index ? value : 0)));
+        innerRows.push(axes.map((other, axis) => (axis === index ? value : other.rest)));
       }
-      const ends: readonly number[] = [...new Set([0, ...(range ?? [])])];
       axisEnds.push(ends);
-      zeroRow.push(0);
-      let eLo: number = 0;
-      let eHi: number = 0;
+      restRow.push(rest);
+      let eLo: number = rest;
+      let eHi: number = rest;
       for (const end of ends) {
         finiteSamples &&=
           range === null || (end >= range[0] &&
@@ -223,8 +350,8 @@ export function prepareRelationKinematics(
         if (end > eHi) eHi = end;
       }
       endIntervals.push([eLo, eHi]);
-      const fLo: number = Math.min(0, eLo, least, most);
-      const fHi: number = Math.max(0, eHi, least, most);
+      const fLo: number = Math.min(eLo, least, most);
+      const fHi: number = Math.max(eHi, least, most);
       // A driver with an open range cannot supply a closed swept box.
       finiteSamples &&= fLo > -Infinity && fHi < Infinity;
       fullIntervals.push([fLo, fHi]);
@@ -232,7 +359,7 @@ export function prepareRelationKinematics(
     const driver: IRelationKinematics.IDriver = {
       id,
       axisEnds,
-      zeroRow,
+      restRow,
       endIntervals,
       fullIntervals,
       innerRows,
@@ -246,47 +373,106 @@ export function prepareRelationKinematics(
     first: IRelationThing,
     second: IRelationThing | null,
   ): readonly IRelationKinematics.IDriver[] {
-    const chains: readonly (readonly string[])[] = [
-      ...first.bodies.map((body) => body.joints),
-      ...(second ? second.bodies.map((body) => body.joints) : [[]]),
-    ];
     const driverIds: Set<string> = new Set();
-    for (const id of new Set(chains.flat()))
-      if (!chains.every((chain) => chain.includes(id)))
-        for (const leader of leaders(id)) driverIds.add(leader);
+    for (const id of movingJoints(first, second))
+      for (const leader of leaders(id)) driverIds.add(leader);
     const result: IRelationKinematics.IDriver[] = [];
     for (const id of driverIds) result.push(buildDriver(id));
+    if (loose.size)
+      for (const { id } of upstreamLaws(first, second)) {
+        const slack: ISlack | null = slackOf(id);
+        if (slack && slack.least < slack.most) result.push(buildBeside(id, slack));
+      }
     return result;
+  }
+
+  /** The way of a pushed follower beside its leader, as one coordinate from -1 or 0 to 1. */
+  function buildBeside(id: string, { coupling }: ISlack): IRelationKinematics.IDriver {
+    const known: IRelationKinematics.IDriver | undefined = driverCache.get(id);
+    if (known) return known;
+    const least: number = coupling.moves ? -1 : 0;
+    const innerRows: (readonly number[])[] = [];
+    for (let part: number = 1; part < PARTS; ++part)
+      innerRows.push([least + ((1 - least) * part) / PARTS]);
+    const driver: IRelationKinematics.IDriver = {
+      id,
+      beside: true,
+      axisEnds: [least ? [0, least, 1] : [0, 1]],
+      restRow: [0],
+      endIntervals: [[least, 1]],
+      fullIntervals: [[least, 1]],
+      innerRows,
+      finiteSamples: true,
+    };
+    driverCache.set(id, driver);
+    return driver;
+  }
+
+  /** The laws through which anything moves the solids of a pair, each once, followers first. */
+  function upstreamLaws(
+    first: IRelationThing,
+    second: IRelationThing | null,
+  ): readonly IJointLaw[] {
+    const seen: Set<string> = new Set();
+    const found: IJointLaw[] = [];
+    const visit = (id: string): void => {
+      const law: IJointLaw | undefined = lawsById.get(id);
+      if (!law || seen.has(id)) return;
+      seen.add(id);
+      found.push(law);
+      for (const leader of lawLeaders(law)) visit(leader);
+    };
+    for (const id of movingJoints(first, second)) visit(id);
+    return found;
+  }
+
+  function collectUnread(
+    first: IRelationThing,
+    second: IRelationThing | null,
+  ): readonly IRelationKinematics.IUnread[] {
+    if (!loose.size && !unranged.size) return [];
+    const found: Map<string, IRelationKinematics.IUnread> = new Map();
+    for (const { id, terms } of upstreamLaws(first, second)) {
+      const free: IStatedPoseCoupling | undefined = loose.get(id);
+      if (free && !slackOf(id)) {
+        const { range }: IRelationDependencies.ITravel = travels(id)[0]!;
+        if (range === null || range[0] < range[1])
+          found.set(id, {
+            type: "ahead",
+            id,
+            leader: free.leader,
+            stated: free.push === true && isStatable(free.leader),
+          });
+      }
+      for (const { type, id: leader, times } of terms) {
+        // The rows of its tables are all that such a channel changes, but a ratio has no last place.
+        const endless: readonly (string | undefined)[] = type === "ratio" ? [leader, times] : [times];
+        for (const channel of endless)
+          if (channel !== undefined && unranged.has(channel) && !lawsById.has(channel))
+            found.set(channel, { type: "unranged", id: channel });
+      }
+    }
+    return [...found.values()];
   }
 
   function canPrune(drivers: readonly IRelationKinematics.IDriver[]): boolean {
     for (const driver of drivers) if (!driver.finiteSamples) return false;
-    if (!lawsById.size) return true;
+    // Only a law that a driver moves can leave its travel, whether or not it moves a solid.
+    const reached: readonly IJointLaw[] = reachedLaws(drivers);
+    if (!reached.length) return true;
     const rest: IAutoMovieModelReader.IState = ensureRest();
-    const driverSet: Set<string> = new Set(drivers.map(({ id }) => id));
     const driverMap: Map<string, IRelationKinematics.IDriver> = new Map(
       drivers.map((driver) => [driver.id, driver]),
     );
-    // Check whether any law depends on any active driver.
     const intervals: Map<string, readonly [number, number]> = new Map();
-    for (const lawId of lawOrder) {
-      const deps: Set<string> = lawAffectedLeaders.get(lawId)!;
-      let touched: boolean = false;
-      for (const dep of deps) {
-        if (driverSet.has(dep)) {
-          touched = true;
-          break;
-        }
-      }
-      if (!touched) continue;
-      const law = lawsById.get(lawId)!;
+    for (const { id: lawId, terms } of reached) {
       // Only certify pure additive ratio laws (no tables, no products) whose follower range encloses all outputs.
       // Because IEEE-754 multiplication by a finite constant and left-to-right addition are monotone,
       // accumulating [lo, hi] in the exact term order of `modelState.ts` gives exact binary64 extrema.
       let sumLo: number = 0;
       let sumHi: number = 0;
-      for (let t: number = 0; t < law.terms.length; ++t) {
-        const term = law.terms[t]!;
+      for (let t: number = 0; t < terms.length; ++t) {
+        const term = terms[t]!;
         if (term.type !== "ratio" || term.times !== undefined) return false;
         const { ratio } = term;
         // Inactive leaders (including inactive table followers) retain their actual rest coordinate, not 0.
@@ -307,10 +493,9 @@ export function prepareRelationKinematics(
       // An overflowed sum cannot certify pruning.
       if (Math.abs(sumLo) === Infinity || Math.abs(sumHi) === Infinity)
         return false;
-      const followerJoint = jointById.get(lawId);
-      const range = followerJoint?.axes[0]?.range;
-      if (range && (sumLo < range[0] || sumHi > range[1])) return false;
-      intervals.set(lawId, [sumLo, sumHi]);
+      const { range }: IRelationDependencies.ITravel = travels(lawId)[0]!;
+      if (range &&(sumLo < range[0] || sumHi > range[1])) return false;
+      intervals.set(lawId, driverMap.has(lawId) ? widenBeside(lawId, [sumLo, sumHi]) : [sumLo, sumHi]);
     }
     return true;
   }
@@ -335,7 +520,7 @@ export function prepareRelationKinematics(
     const active: IRelationKinematics.IDriver[] = [];
     for (const driver of drivers) {
       // Never drop a driver that participates in a law (may move followers).
-      if (allLawLeaders.has(driver.id)) {
+      if (followers.has(driver.id)) {
         active.push(driver);
         continue;
       }
@@ -397,18 +582,25 @@ export function prepareRelationKinematics(
   }
 
   /**
-   * Build the certified `[lo, hi]` interval map for every joint coordinate
-   * given the current partial driver assignment (supports partial axis prefix on a driver).
+   * Build the certified `[lo, hi]` interval map for the drivers and the given laws, leaders
+   * first, from the current partial driver assignment (supports partial axis prefix on a driver).
    */
   function resolveJointIntervals(
+    laws: readonly IJointLaw[],
     drivers: readonly IRelationKinematics.IDriver[],
     assigned: ReadonlyMap<string, readonly number[]>,
     includeInner: boolean,
   ): Map<string, readonly (readonly [number, number])[]> | null {
     const rest: IAutoMovieModelReader.IState = ensureRest();
     const map: Map<string, readonly (readonly [number, number])[]> = new Map();
+    /** The pushed followers that may stand beside their leader in this branch. */
+    const beside: Set<string> = new Set();
     for (const driver of drivers) {
       const fixed: readonly number[] | undefined = assigned.get(driver.id);
+      if (driver.beside) {
+        if (!fixed?.length || fixed[0] !== 0) beside.add(driver.id);
+        continue;
+      }
       const fallback = includeInner
         ? driver.fullIntervals
         : driver.endIntervals;
@@ -433,44 +625,31 @@ export function prepareRelationKinematics(
         map.set(driver.id, merged);
       }
     }
-    if (lawsById.size) {
-      const driverSet: Set<string> = new Set(drivers.map(({ id }) => id));
-      for (const lawId of lawOrder) {
-        const deps: Set<string> = lawAffectedLeaders.get(lawId)!;
-        let touched: boolean = false;
-        for (const dep of deps) {
-          if (driverSet.has(dep)) {
-            touched = true;
-            break;
-          }
-        }
-        if (!touched) continue;
-        const law = lawsById.get(lawId)!;
-        let sumLo: number = 0;
-        let sumHi: number = 0;
-        for (const term of law.terms) {
-          if (term.type !== "ratio" || term.times !== undefined) return null;
-          const leaderRow = map.get(term.id);
-          const restVal: number = rest[term.id]?.[0] ?? 0;
-          const [lLo, lHi]: readonly [number, number] = leaderRow
-            ? leaderRow[0]!
-            : [restVal, restVal];
-          const a: number = lLo * term.ratio;
-          const b: number = lHi * term.ratio;
-          // The ratio can overflow before the interval sum.
-          if (Math.abs(a) === Infinity || Math.abs(b) === Infinity) return null;
-          const lo: number = Math.min(a, b);
-          const hi: number = Math.max(a, b);
-          const err: number =
-            16 * Number.EPSILON * (Math.abs(lo) + Math.abs(hi) + 1);
-          sumLo += lo - err;
-          sumHi += hi + err;
-        }
-        // An overflowed sum cannot certify pruning.
-        if (Math.abs(sumLo) === Infinity || Math.abs(sumHi) === Infinity)
-          return null;
-        map.set(lawId, [[sumLo, sumHi]]);
+    for (const { id: lawId, terms } of laws) {
+      let sumLo: number = 0;
+      let sumHi: number = 0;
+      for (const term of terms) {
+        if (term.type !== "ratio" || term.times !== undefined) return null;
+        const leaderRow = map.get(term.id);
+        const restVal: number = rest[term.id]?.[0] ?? 0;
+        const [lLo, lHi]: readonly [number, number] = leaderRow
+          ? leaderRow[0]!
+          : [restVal, restVal];
+        const a: number = lLo * term.ratio;
+        const b: number = lHi * term.ratio;
+        // The ratio can overflow before the interval sum.
+        if (Math.abs(a) === Infinity || Math.abs(b) === Infinity) return null;
+        const lo: number = Math.min(a, b);
+        const hi: number = Math.max(a, b);
+        const err: number =
+          16 * Number.EPSILON * (Math.abs(lo) + Math.abs(hi) + 1);
+        sumLo += lo - err;
+        sumHi += hi + err;
       }
+      // An overflowed sum cannot certify pruning.
+      if (Math.abs(sumLo) === Infinity || Math.abs(sumHi) === Infinity)
+        return null;
+      map.set(lawId, [beside.has(lawId) ? widenBeside(lawId, [sumLo, sumHi]) : [sumLo, sumHi]]);
     }
     return map;
   }
@@ -498,7 +677,7 @@ export function prepareRelationKinematics(
       // Only cache unconditionally when no joint in body.joints participates in a law,
       // all generated end/inner samples are finite, and all joints rest at 0.
       for (const jId of body.joints) {
-        if (lawsById.has(jId) || allLawLeaders.has(jId)) return null;
+        if (lawsById.has(jId) || followers.has(jId)) return null;
         const restRow = rest[jId];
         if (restRow && restRow.some((v) => v !== 0)) return null;
         const axes = jointAxes.get(jId);
@@ -559,7 +738,12 @@ export function prepareRelationKinematics(
     includeInner: boolean,
   ): number {
     if (!first.bodies.length || !second.bodies.length) return -Infinity;
-    const intervals = resolveJointIntervals(drivers, assigned, includeInner);
+    const intervals = resolveJointIntervals(
+      carryingLaws(first, second, drivers),
+      drivers,
+      assigned,
+      includeInner,
+    );
     if (!intervals) return -Infinity;
     const rest: IAutoMovieModelReader.IState = ensureRest();
     const readInterval = (
@@ -631,7 +815,12 @@ export function prepareRelationKinematics(
     includeInner: boolean,
   ): number {
     if (!thing.bodies.length || Math.abs(offset) === Infinity) return -Infinity;
-    const intervals = resolveJointIntervals(drivers, assigned, includeInner);
+    const intervals = resolveJointIntervals(
+      carryingLaws(thing, null, drivers),
+      drivers,
+      assigned,
+      includeInner,
+    );
     if (!intervals) return -Infinity;
     const rest: IAutoMovieModelReader.IState = ensureRest();
     const readInterval = (
@@ -698,7 +887,9 @@ export function prepareRelationKinematics(
   return {
     ensureRest,
     poseOf,
+    stateOf,
     collectDrivers,
+    collectUnread,
     canPrune,
     filterActiveDrivers,
     fullSweptApart,
@@ -708,8 +899,44 @@ export function prepareRelationKinematics(
   };
 }
 
+/** The room of a pushed follower beside its leader, within its own stops. */
+interface ISlack {
+  readonly coupling: IStatedPoseCoupling;
+  readonly least: number;
+  readonly most: number;
+  readonly places: ReturnType<typeof preparePushedPlaces>;
+}
+
+/**
+ * The place of a pushed follower at a share of its way, 1 at the end ahead and -1 at the end behind.
+ * A stop ends either way. A leader that takes it past a stop leaves it there, for the state to refuse.
+ */
+function standBeside(
+  { least, most, places }: ISlack, leader: number, share: number,
+): number {
+  const { behind, near, far } = places(leader);
+  const goal: number = share > 0 ? far : behind;
+  const end: number = Math.min(Math.max(goal, least), most);
+  if (share === 0 || Math.sign(end - near) !== Math.sign(goal - near)) return near;
+  return Math.abs(share) === 1 ? end : near + Math.abs(share) * (end - near);
+}
+
 /** Conservative angular margin (rad) for stationary-point containment tests. */
 const ANGLE_MARGIN: number = 1e-11;
+
+/** The joints that move one thing against the other, from the root of each chain. */
+function movingJoints(
+  first: IRelationThing,
+  second: IRelationThing | null,
+): readonly string[] {
+  const chains: readonly (readonly string[])[] = [
+    ...first.bodies.map((body) => body.joints),
+    ...(second ? second.bodies.map((body) => body.joints) : [[]]),
+  ];
+  return [...new Set(chains.flat())].filter(
+    (id) => !chains.every((chain) => chain.includes(id)),
+  );
+}
 
 /** Maximum number of single-driver poses cached within one `checkModelRelations` call. */
 const MAX_SINGLE_DRIVER_POSES: number = 256;

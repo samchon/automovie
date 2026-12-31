@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -23,8 +23,8 @@ function pinned(bend: number, least: number, shared = false) {
   ]);
   const hold = {
     x: 0,
-    y: M.cos(30 * degree) + M.cos((30 + bend) * degree),
-    z: M.sin(30 * degree) + M.sin((30 + bend) * degree),
+    y: AutoMovieGeometryMath.cos(30 * degree) + AutoMovieGeometryMath.cos((30 + bend) * degree),
+    z: AutoMovieGeometryMath.sin(30 * degree) + AutoMovieGeometryMath.sin((30 + bend) * degree),
   };
   const stated = stateBodies({
     bodies: [{ rig, fixed: true }],
@@ -98,7 +98,7 @@ test("two separate pins share the cost and the motion of the same trunk", () => 
     })),
   });
   const problem = stateProblem(askPose(stated, { costs: Float64Array.of(1, 3, 1, 3, 1) }));
-  const start = readState(problem, movePose(problem, stated.pose, Float64Array.from([10, 20, 0, 20, 0], M.radians)));
+  const start = readState(problem, movePose(problem, stated.pose, Float64Array.from([10, 20, 0, 20, 0], AutoMovieGeometryMath.radians)));
   const folded = foldPins(problem, start, 4);
   assert.ok(folded?.state && folded.rounds === 1);
   const answer = tryDirect(problem, start, 5);

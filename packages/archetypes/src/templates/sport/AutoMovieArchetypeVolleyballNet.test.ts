@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetail";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
+import { readPart } from "../../internal/test/archetypes/readPart";
+import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypeVolleyballNet } from "./AutoMovieArchetypeVolleyballNet";
+
+test("declares a volleyball net at its class height with top and post sites", () => {
+  readPart(AutoMovieArchetypeVolleyballNet.part({ net: "women", hemEdges: true }), (net) => {
+    assert.ok(Math.abs(net.weigh().mass - 40) <= 1e-6);
+    for (const site of ["top", "leftPost", "rightPost", "hemTop", "hemFootLeft", "hemFootRight"]) {
+      assert.ok(net.sites().includes(site), site);
+    }
+    assert.ok(Math.abs(net.port("top").at[1] - 2.24) <= 1e-9);
+  });
+});
+
+test("sizes class height, posts, antennae, band and string mesh from stated values", () => {
+  const part = AutoMovieArchetypeVolleyballNet.part({
+    net: "women", width: 9, height: 2.3, offset: 0.7, board: 0.9, post: 2.55,
+    massKg: 38, postDiameter: 0.08, meshDepth: 0.004, antennaRadius: 0.006, hemEdges: true,
+    build: { side: 4.2, antenna: 0.75, band: 0.065, pitch: 0.1, twine: 0.003 },
+    colors: { post: "#144239", band: "#e6ecf5", net: "#20252d", antenna: "#b72518" },
+  });
+  const fixture = openPartFixture({ net: part });
+  try {
+    assert.ok(Math.abs(fixture.weigh("net").mass - 38) <= 1e-9);
+    const scene = requireArchetypeFixture(fixture.compiler.model.product(
+      { type: "reference", target: "part-model", id: "net" }, { type: "scene" },
+    ));
+    const hexes = new Set(scene.materials.map(({ baseColor }) => baseColor.hex));
+    for (const color of ["#144239", "#e6ecf5", "#20252d", "#b72518"]) assert.ok(hexes.has(color), color);
+  } finally {
+    fixture.close();
+  }
+  readPartPieces(part, (extent, points) => {
+    assert.deepEqual([extent("postLeft").x.size], [0.08]);
+    assert.ok(Math.abs(extent("antennaLeft").y.high - 3.05) <= 1e-4);
+    assert.deepEqual([extent("antennaRight").x.size], [0.012]);
+    assert.deepEqual([extent("netBand").x.size, extent("netBand").y.size, extent("netBand").z.size], [9, 0.065, 0.01]);
+    const z = points("twine").map(([, , value]) => value);
+    assert.ok(Math.abs(Math.max(...z) - Math.min(...z) - 0.003) <= 1e-4);
+    assert.ok(points("twine").length > 0);
+  });
+});
+
+test("keeps physical dimensions, sites and ports in high detail while changing drawings", () => {
+  assertPartDetail(AutoMovieArchetypeVolleyballNet.part(), {
+    ports: ["top", "leftPost"], label: "volleyball-net",
+  });
+});

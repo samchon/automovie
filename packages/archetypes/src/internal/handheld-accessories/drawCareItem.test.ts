@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { CARE_INPUTS } from "../../executable/cases/internal/CARE_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 import { AutoMovieArchetypeSqueezeTube } from "../../models/props/container/AutoMovieArchetypeSqueezeTube";
 import { AutoMovieArchetypeLipstick } from "../../models/props/equipment/AutoMovieArchetypeLipstick";
@@ -23,7 +23,7 @@ const MADE = {
 /** The model with one of its stated sizes replaced reports that size. */
 function reports(kind: keyof typeof MADE, field: string, value: number | undefined): void {
   const declaration = MADE[kind];
-  const invalid = compiler.model.compile({
+  const invalid = archetypeFamilyCompiler.model.compile({
     ...declaration,
     draw: { ...declaration.draw, fixed: { ...declaration.draw.fixed, [field]: value } },
   });

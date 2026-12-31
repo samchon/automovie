@@ -100,6 +100,35 @@ describe("inline Human wearer surface and moving-skin reduction share one lifecy
     });
   });
 
+  test("one fitted dressing draws and binds the same inline wearer once", () => {
+    const work: string[] = [];
+    const compiler = new AutoMovieCompiler({
+      shared,
+      observe(event) {
+        if (event.type === "execute" || event.type === "service") work.push(event.name);
+      },
+    });
+    try {
+      const product = compiler.model.product({
+        type: "dressing", id: "fit", layers: [],
+        wearer: { type: "human", id: "body", parameters: HUMAN_TEST_PEOPLE.averageMan.params },
+      } satisfies IAutoMovieDressing, { type: "fittedLayers" });
+      if (!product.success) assert.fail(JSON.stringify(product.errors));
+      const { scene, fit, layers } = product.value;
+      assert.equal(layers.length, 0);
+      assert.equal(fit.wearer?.skin, "body");
+      const body = scene.parts.find(({ id }) => id === fit.wearer?.skin)?.geometry;
+      assert.ok(body?.type === "mesh" && body.mesh.skin && scene.rig);
+      const links = new Set(scene.rig.rig.links.map(({ id }) => id));
+      assert.ok(body.mesh.skin.joints.length > 0);
+      assert.deepEqual(body.mesh.skin.joints.filter((id) => !links.has(id)), []);
+      for (const service of ["human.skinSurface", "human.skinWearer", "human.boundSkin"])
+        assert.equal(work.filter((name) => name === service).length, 1, JSON.stringify(work));
+    } finally {
+      compiler.close();
+    }
+  });
+
   test("a dressed person is drawn as a model that moves, with the skin and the rig of the person", () => {
     const compiler = new AutoMovieCompiler({ shared });
     try {

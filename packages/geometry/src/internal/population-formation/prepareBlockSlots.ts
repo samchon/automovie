@@ -32,7 +32,8 @@ export function prepareBlockSlots<Args extends unknown[], Value>(
       else hi = mid;
     }
     const base: number = lo === 0 ? 0 : ends[lo - 1]!;
-    const read = (readers[lo] ??= prepare(blocks[lo]!));
+    readers[lo] ??= prepare(blocks[lo]!);
+    const read = readers[lo]!;
     return read(slot - base, ...args);
   };
 }

@@ -1,15 +1,15 @@
 # Accept a change
 
-For final acceptance, match all affected [suites and CI workflows](tests.md), [skin checks](skin.md) and [matched views](../inspection/views.md) to the same submitted revision. For pushed work, require the exact pushed revision subject to the [evidence-only revision and CI rules](../../../../../.agents/skills/development/testing/running.md#ci). Never push without authorization. Report pending, mismatched or prohibited checks as unverified.
+For final acceptance, match all affected [suites and CI workflows](tests.md), [skin checks](skin.md) and [matched views](../inspection/views.md) to the same submitted or [pushed revision](../../../../../.agents/skills/development/testing/running.md#ci).
 
-Open the authorized pictures yourself. Reconcile each finding with the person and stage shown. For changes affecting realistic skin, require the raw anatomical construction to pass independently of finished appearance, outfit and presentation. Reject missing required features even when reported.
+Open the authorized pictures yourself. Reconcile each finding with the person and stage shown. For changes affecting realistic skin, require the raw anatomical construction to pass independently of finished appearance, outfit and presentation. Do not accept a change that omits a required feature, even if the omission is reported.
 
-Require all three checks on the diff.
+Check on the diff:
 
-- Verify that each dimension, equation and coefficient follows from [body parameters](../construction/parameters.md) and has a [recorded basis](../research/basis.md).
-- Leave unrelated regions unchanged and remove failed trials.
+- Verify each dimension, equation and coefficient follows from [body parameters](../construction/parameters.md) with a [recorded basis](../research/basis.md).
+- Confirm unrelated regions stay unchanged and failed trials are removed.
 - Check [cost by stage](cost.md).
 
 When replacing hardcoded values, preserve the reference person's accepted features.
 
-For optimization alone, preserve the accepted form under the [comparison rules](tests.md#unit-tests). For other form changes, require a measured, visible improvement without regression elsewhere.
+For optimization alone, preserve the accepted form under the [comparison rules](../../../../../.agents/skills/development/testing/unit.md#expectations). For other form changes, require a measured, visible improvement without regression elsewhere.

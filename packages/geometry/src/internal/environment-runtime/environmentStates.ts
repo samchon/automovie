@@ -41,6 +41,7 @@ export function environmentStates(
     readonly tracks: readonly ITrack[];
     readonly events: IEvent[];
     readonly active: ITrack[];
+    readonly ordered: boolean;
     next: number;
     start: number;
     end: number;
@@ -57,7 +58,7 @@ export function environmentStates(
   function prepare() {
     let timeline: ITimeline | undefined;
     return (states: readonly State[], at: number, report?: Report, paths?: ReadonlySet<string>): readonly State[] => {
-      if (timeline?.states === states && timeline.paths === paths && !Number.isNaN(at))
+      if (timeline?.states === states && timeline.paths === paths)
         return sample(timeline, at, report);
       const result = bind(states, at, report, paths);
       timeline = result.timeline;
@@ -80,7 +81,8 @@ export function environmentStates(
     // A single sample and all seeks in the same interval need no sorting.
     if (current.next < 0) {
       // Stable sorting preserves the last declared winner at each tied start.
-      events.sort((a, b) => a.from - b.from);
+      if (!current.ordered)
+        events.sort((a, b) => a.from === b.from ? 0 : a.from < b.from ? -1 : 1);
       for (const event of events) {
         const history = event.track.events;
         event.first = Math.min(event.first, history.at(-1)?.first ?? states.length);
@@ -120,16 +122,17 @@ export function environmentStates(
     states: readonly State[], at: number, report?: Report, paths?: ReadonlySet<string>,
   ): { selected: readonly State[]; timeline?: ITimeline } {
     // A frozen list can still contain mutable rows, paths or accessors.
-    let groups = states.length > 0 && !Number.isNaN(at) && Object.isFrozen(states)
+    let groups = states.length > 0 && Object.isFrozen(states)
       ? new Map<Target, ITrack>() : undefined;
     const events: IEvent[] = [];
+    let ordered = true;
     const faults: [number, string][] = [];
     const held: Map<Target, State> = new Map();
     let start: number = -Infinity;
     let end: number = Infinity;
     for (const [index, row] of states.entries()) {
       const { path, from = -Infinity } = row;
-      if (groups && (Number.isNaN(from) || !fixed(states, index) || !Object.isFrozen(row) || !fixed(row, "path") ||
+      if (groups && (!fixed(states, index) || !Object.isFrozen(row) || !fixed(row, "path") ||
         ("from" in row && !fixed(row, "from")) || !Object.isFrozen(path) ||
         !path.every((_, i) => fixed(path, i)))) groups = undefined;
       const target: Target | undefined = pathValue(named, path);
@@ -148,6 +151,7 @@ export function environmentStates(
         else end = Math.min(end, from);
         let track = groups.get(target);
         if (!track) groups.set(target, track = { events: [], winner: undefined });
+        if (ordered && events.length && events[events.length - 1]!.from > from) ordered = false;
         events.push({ from, row, first: index, track });
       }
       if (from > at || from < (held.get(target)?.from ?? -Infinity)) continue;
@@ -157,7 +161,7 @@ export function environmentStates(
     if (!groups) return { selected };
     const timeline: ITimeline = {
       states, paths, faults, start, end, next: -1, selected: Object.freeze(selected),
-      tracks: [...groups.values()], events, active: [],
+      tracks: [...groups.values()], events, ordered, active: [],
     };
     return { selected, timeline };
   }

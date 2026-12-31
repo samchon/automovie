@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -75,7 +75,7 @@ export function prepareHumanLashRow(
   });
   const arcs: number[] = [0];
   for (let i: number = 1; i < front.length; ++i)
-    arcs.push(arcs[i - 1]! + V.distance(front[i]!, front[i - 1]!));
+    arcs.push(arcs[i - 1]! + AutoMovieGeometrySolidVector.distance(front[i]!, front[i - 1]!));
   const span: number = arcs.at(-1)! -
     law.medialExclusion -
     law.lateralExclusion;
@@ -127,8 +127,8 @@ export function prepareHumanLashRow(
       fy,
       fz - law.margin * depth * oz,
     ]);
-    const ray: AutoMovieVector3Tuple = V.sub(seat, eye);
-    const out: AutoMovieVector3Tuple = V.scale(
+    const ray: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(seat, eye);
+    const out: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
       ray,
       1 / hypot(ray[0], ray[1], ray[2]),
     );
@@ -294,18 +294,18 @@ function traceShaft(
       step * away * sin(a),
       step * lateral * aside,
     ];
-    const outDot: number = V.dot(way, out);
+    const outDot: number = AutoMovieGeometrySolidVector.dot(way, out);
     let [dx, dy, dz]: AutoMovieVector3Tuple = way;
     if (outDot < CLEAR * segLen) {
       // Project onto the clearance cone dot(u, out) = CLEAR while keeping exact segment length.
-      const tan: AutoMovieVector3Tuple = V.sub(way, V.scale(out, outDot));
+      const tan: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(way, AutoMovieGeometrySolidVector.scale(out, outDot));
       const tanLen: number = hypot(tan[0], tan[1], tan[2]);
       const projected: AutoMovieVector3Tuple = tanLen > 1e-12
-        ? V.add(
-            V.scale(out, CLEAR * segLen),
-            V.scale(tan, tangentShare / tanLen),
+        ? AutoMovieGeometrySolidVector.add(
+            AutoMovieGeometrySolidVector.scale(out, CLEAR * segLen),
+            AutoMovieGeometrySolidVector.scale(tan, tangentShare / tanLen),
           )
-        : V.scale(out, segLen);
+        : AutoMovieGeometrySolidVector.scale(out, segLen);
       [dx, dy, dz] = projected;
     }
     x += dx;

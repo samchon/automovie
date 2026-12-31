@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
-import { AutoMovieArchetypeDrive as Drive } from "../../templates/AutoMovieArchetypeDrive";
+import { AutoMovieArchetypeDrive } from "../../templates/AutoMovieArchetypeDrive";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { DESK_STAND_REFERENCE } from "../microphone/DESK_STAND_REFERENCE";
 import { MICROPHONE_BUILDS } from "../microphone/MICROPHONE_BUILDS";
@@ -162,7 +162,7 @@ export function declareDeskStandPart(
       afterFirst: follows("neck{joint.previous}"),
       each: {
         pieces: { "gooseneck{joint.next}": link(ordinal, follower) },
-        rig: { couplings: [Drive.follow({ id: `neck/${follower}`, leader: "neck", follower })] },
+        rig: { couplings: [AutoMovieArchetypeDrive.follow({ id: `neck/${follower}`, leader: "neck", follower })] },
       },
       atLast: {
         pieces: dressPieces({

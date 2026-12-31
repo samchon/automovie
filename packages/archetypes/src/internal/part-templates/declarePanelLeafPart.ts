@@ -1,14 +1,16 @@
 import type { IAutoMoviePartLeaf } from "@automovie/interface";
 
 import type { AutoMovieArchetypePanel } from "../../models/architecture/building/AutoMovieArchetypePanel";
-import { AutoMovieArchetypeContact as Contact } from "../../primitives/AutoMovieArchetypeContact";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeContact } from "../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
-import { PART_FRAMES } from "./PART_FRAMES";
-import { partFrame } from "./partFrame";
-import { partPort } from "./partPort";
+
+const IDENTITY = [0, 0, 0, 1] as const;
+const Y_TO_NEG_Y = [1, 0, 0, 0] as const;
+const Y_TO_POS_Z = [Math.SQRT1_2, 0, 0, Math.SQRT1_2] as const;
+const Y_TO_NEG_Z = [-Math.SQRT1_2, 0, 0, Math.SQRT1_2] as const;
 
 /**
  * Declare a replaceable solid door or panel leaf with hinge port, coaxial guide port and push sites.
@@ -29,27 +31,33 @@ export function declarePanelLeafPart(
   const edgeSpan = difference(halfWidth, halfThickness);
   // Looking along `+Z`, `+X` is the model's own left and `-X` is right.
   const hingeX = hingeSide === "left" ? edgeSpan : scaled(-1, edgeSpan);
-  const axis = hingeSide === "left" ? PART_FRAMES.IDENTITY : PART_FRAMES.Y_TO_NEG_Y;
+  const axis = hingeSide === "left" ? IDENTITY : Y_TO_NEG_Y;
   const lowerY = scaled(-0.3, height);
   const upperY = scaled(0.3, height);
 
-  return A.leaf({
+  return AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width, height, depth: thickness },
       material,
       weight,
     },
     ports: {
-      hinge: partPort([hingeX, lowerY, 0], "base", axis),
-      guide: partPort([hingeX, upperY, 0], "both", axis),
+      hinge: { frame: { xyz: [hingeX, lowerY, 0], xyzw: axis }, accepts: "base" },
+      guide: { frame: { xyz: [hingeX, upperY, 0], xyzw: axis }, accepts: "both" },
     },
     sites: {
       push: {
-        ...Contact.of({ frame: partFrame([0, 0, halfThickness], PART_FRAMES.Y_TO_POS_Z), shape: { type: "pad", width, depth: height } }),
+        ...AutoMovieArchetypeContact.of({
+          frame: { xyz: [0, 0, halfThickness], xyzw: Y_TO_POS_Z },
+          shape: { type: "pad", width, depth: height },
+        }),
         material,
       },
       backPush: {
-        ...Contact.of({ frame: partFrame([0, 0, negHalfThickness], PART_FRAMES.Y_TO_NEG_Z), shape: { type: "pad", width, depth: height } }),
+        ...AutoMovieArchetypeContact.of({
+          frame: { xyz: [0, 0, negHalfThickness], xyzw: Y_TO_NEG_Z },
+          shape: { type: "pad", width, depth: height },
+        }),
         material,
       },
     },

@@ -13,6 +13,7 @@ import { assertSupportRate } from "../../../internal/test/staging/assertSupportR
 import { checkVaried } from "../../../internal/test/staging/checkVaried";
 import { courseGoals } from "../../../internal/test/staging/courseGoals";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { drawnAbout } from "../../../internal/test/staging/drawnAbout";
 import { initialFrames } from "../../../internal/test/staging/initialFrames";
 import { numberOf } from "../../../internal/test/staging/numberOf";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
@@ -21,12 +22,16 @@ import { playActs } from "../../../internal/test/staging/playActs";
 import { playInterrupted } from "../../../internal/test/staging/playInterrupted";
 import { readPlayed } from "../../../internal/test/staging/readPlayed";
 import { readSupports } from "../../../internal/test/staging/readSupports";
+import { resolveVaried } from "../../../internal/test/staging/resolveVaried";
+import { sharedDraws } from "../../../internal/test/staging/sharedDraws";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { AutoMovieMotionRun } from "./AutoMovieMotionRun";
 
 const FORM = { ...AutoMovieMotionRun.FORM, first: "right", swings: ["left", "right"], heels: true } as const;
 const START = { ...FORM, from: STAGE_START, body: "a", by: "leg", leans: 0.35 } as const;
 const { HALT } = AutoMovieMotionRun;
+/** A run without a stated stand counts its places from its own begin. */
+const BEGIN = { type: "instant", id: "@Passage/begin" } as const;
 const FEET = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
 const STEPS = [
   { z: 0.9, stands: 0.22, flies: 0.12 },
@@ -168,6 +173,43 @@ describe("Running and running to a stop", (): void => {
     }
   });
 
+  test.each([["left", 1], ["right", -1]] as const)("led by the %s foot, a heading from a table is one for the hips, the chest and the foothold", (first, sign) => {
+    const heading = (slow: number, fast: number) => ({ type: "table" as const, by: "skill", rows: [{ at: 0, value: slow }, { at: 1, value: fast }] });
+    const turns = [heading(10, 16), heading(20, 34)] as const;
+    const run = AutoMovieMotionRun.run({
+      ...START, id: "turns", first, trunk: { pelvis: 5, chest: 11 },
+      steps: [{ ...STEPS[0], turn: turns[0] }, { ...STEPS[1], turn: turns[1] }],
+    });
+    const text = JSON.stringify(run);
+    const uses = (value: unknown): number => text.split(JSON.stringify(value)).length - 1;
+    for (const [index, turn] of turns.entries()) {
+      const named = uses({ type: "shared", id: `@Passage/runStep${index}.turn`, number: turn });
+      assert.ok(named > 1, `heading ${index}`);
+      assert.equal(uses(turn), named, `heading ${index} outside its name`);
+    }
+    for (const [row, [one, two]] of ([[10, 20], [16, 34]] as const).entries()) {
+      const read = resolveVaried(run, row);
+      const { frame } = courseGoals(read, "a");
+      const yaw = (beat: string, part?: "chest"): number => {
+        const turn = frame(beat, part).hold?.turnY;
+        assert.ok(turn?.type === "held", beat);
+        return numberOf(turn.value);
+      };
+      assert.deepEqual(["leaves1", "land1", "mid1", "leaves2", "land2"].map((beat) => yaw(beat)),
+        [sign * 5, one + sign * 5, one, one - sign * 5, two - sign * 5]);
+      assert.deepEqual([yaw("leaves1", "chest"), yaw("leaves2", "chest")], [sign * 11, one - sign * 11]);
+      for (const [beat, turned] of [["land1", one], ["land2", two]] as const) {
+        const stands = readSupports(read, "a").way.statements.flatMap((stand) => {
+          if (stand.type !== "relation" || stand.during.from.type !== "instant" || stand.during.from.id !== `@Passage/${beat}`) return [];
+          assert.ok(stand.a.type === "carried" && stand.a.to.type === "offset");
+          return [stand.a.to.by.rotation.turns?.map(({ axis, degrees }) => [axis, numberOf(degrees)])];
+        });
+        // The heel and the toe pads of the foot that lands.
+        assert.deepEqual(stands, [[["y", turned]], [["y", turned]]], beat);
+      }
+    }
+  });
+
   test.each([[null, 0], [{ pelvis: 5, chest: 12 }, 1]] as const)("a stop brings the chest over the hips, whether or not a step has turned it: %j", (trunk, turned): void => {
     const steps = [{ z: 0.9, turn: 10, stands: 0.22, flies: 0.12 }, { z: 1.8, turn: 20, stands: 0.22, flies: 0.12, trunk }] as const;
     const course = AutoMovieMotionRun.runAndStop({ ...START, id: "runs", steps, halt: HALT });
@@ -218,11 +260,25 @@ describe("Running and running to a stop", (): void => {
       for (const [name, index] of [["mid1", 1], ["mid2", 2], ["mid3", 3], ["slows", 4], ["closes", 4], ["stands", 4]] as const) {
         const root = frame(name);
         assert.ok(root && root.in.type === "offset", name);
-        assert.deepEqual(root.in.from, { type: "held", frame: { type: "body", body: "a" }, at: STAGE_START });
+        assert.deepEqual(root.in.from, { type: "held", frame: { type: "body", body: "a" }, at: BEGIN });
         assert.deepEqual(root.in.shift, index === changed ? { x: 0.125, z: index + 0.25 } : { x: 0, z: index });
         assert.deepEqual(root.hold?.turnY, { type: "held", value: index === changed ? 15 : 0 });
       }
     }
+  });
+
+  test.each(["left", "right"] as const)("led by the %s foot, a drawn last stride and a drawn form are one for the flight, the landing and the stop", (first): void => {
+    const act = AutoMovieMotionRun.runAndStop({
+      ...START, id: "halts", first, heels: false, halt: HALT,
+      steps: [STEPS[0], { x: drawnAbout(0.1), z: drawnAbout(1.8), turn: drawnAbout(15), stands: 0.22, flies: 0.12 }],
+      hips: { ...START.hips, stands: drawnAbout(-0.04) }, lifts: drawnAbout(0.2), passes: drawnAbout(-0.11), heelLift: drawnAbout(0.03),
+      trunk: { pelvis: drawnAbout(5), chest: drawnAbout(11) },
+    });
+    assert.deepEqual(sharedDraws(act), new Map([
+      [0.1, "@Passage/runStep1.x"], [1.8, "@Passage/runStep1.z"], [15, "@Passage/runStep1.turn"],
+      [-0.04, "@Passage/runHeight"], [0.2, "@Passage/runLift"], [-0.11, "@Passage/runPass"], [0.03, "@Passage/runHeel"],
+      [5, "@Passage/runTrunk.pelvis"], [11, "@Passage/runTrunk.chest"],
+    ]));
   });
 
   test("a run declares a forefoot flight without adding time to the stride", (): void => {
@@ -257,7 +313,7 @@ describe("Running and running to a stop", (): void => {
       const lean = courseGoals(run, "a").frame("leans");
       assert.equal(lean.in.type, "offset");
       assert.equal(lean.in.from.type, "held");
-      assert.deepEqual(lean.in.from.at, STAGE_START);
+      assert.deepEqual(lean.in.from.at, BEGIN);
       assert.deepEqual(lean.in.shift?.along?.direction, { x, y: 0, z });
       for (const axis of ["x", "y", "z"] as const)
         assert.deepEqual(lean.hold?.[axis], { type: "held", value: 0 });

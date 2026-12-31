@@ -10,7 +10,6 @@ import type {
 } from "@automovie/interface";
 
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { createRandom } from "../counter-random/createRandom";
 import { deriveSeed } from "../counter-random/deriveSeed";
@@ -26,6 +25,7 @@ import { of } from "../rigid-transforms/transform/of";
 import { multiply, prepareAxisAngle } from "../rotation/quaternion";
 import { prepareClosestPointOnSegmentXZ } from "../segment-geometry/segmentDistanceOperations/prepareClosestPointOnSegmentXZ";
 import type { IGroundRule } from "../surface-ground/IGroundRule";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
@@ -71,7 +71,13 @@ export function terrainPlantings(
   function prepareZones() {
     return collisionIndex(exclusions.map((zone) => {
       let prepared: ReturnType<typeof prepareZone> | undefined;
-      return { bounds: planBounds(zone.ring, 0), read: () => prepared ??= prepareZone(zone) };
+      return {
+        bounds: planBounds(zone.ring, 0),
+        read() {
+          prepared ??= prepareZone(zone);
+          return prepared;
+        },
+      };
     }));
   }
   function prepareZone({ ring, holes = [], water }: ITerrainExclusion) {
@@ -246,8 +252,7 @@ export function terrainPlantings(
         for (const zone of zones(bounds)) {
           const { water, contains, islands, edges } = zone.read();
           if (edges(bounds).some(({ nearest }) => {
-            const p = nearest(q);
-            return hypotBinary64(q.x - p.x, q.z - p.z) <= radius;
+            return horizontalDistance(q, nearest(q)) <= radius;
           })) return false;
           if (!contains(q) || islands.some((inside) => inside(q))) continue;
           if (!water || !footing?.depth) return false;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { readPart } from "../../internal/test/archetypes/readPart";
-import { AutoMovieArchetypeHingedCabinet as HingedCabinet } from "./AutoMovieArchetypeHingedCabinet";
+import { AutoMovieArchetypeHingedCabinet } from "./AutoMovieArchetypeHingedCabinet";
 
 const INCH = 0.0254;
 const sine = (degrees: number): number => Math.sin((degrees * Math.PI) / 180);
@@ -20,7 +20,7 @@ test("swings each door of a wardrobe by itself up to its hinge's stop", (): void
     ["CLIP top 95", 95],
     ["CLIP top 110", 110],
   ] as const)
-    readPart(HingedCabinet.part({ model }), (wardrobe) => {
+    readPart(AutoMovieArchetypeHingedCabinet.part({ model }), (wardrobe) => {
       wardrobe.stands("leftPull", [0.04, 1.0425, 0.336], [0, 0, 1]);
       wardrobe.stands("rightPull", [-0.04, 1.0425, 0.336], [0, 0, 1]);
       for (const turn of [40, stop]) {
@@ -34,7 +34,7 @@ test("swings each door of a wardrobe by itself up to its hinge's stop", (): void
 });
 
 test("stands a wardrobe on the floor with its contacts", (): void =>
-  readPart(HingedCabinet.part({ mass: 60 }), (wardrobe) => {
+  readPart(AutoMovieArchetypeHingedCabinet.part({ mass: 60 }), (wardrobe) => {
     wardrobe.spans([-0.6, 0, -0.3], [0.6, 2, 0.342]);
     wardrobe.stands("top", [0, 2, 0], [0, 1, 0]);
     wardrobe.stands("push", [0.6, 1, 0], [1, 0, 0]);
@@ -43,7 +43,7 @@ test("stands a wardrobe on the floor with its contacts", (): void =>
   }));
 
 test("hangs a locker's one door on its right over its legs and hat shelf", (): void =>
-  readPart(HingedCabinet.part({ kind: "locker" }), (locker) => {
+  readPart(AutoMovieArchetypeHingedCabinet.part({ kind: "locker" }), (locker) => {
     // The body of 12 by 18 by 72 in stands on legs of 6 in, its shelf 48 in over its bottom.
     locker.spans([-6 * INCH, 0, -9 * INCH], [6 * INCH, 78 * INCH, 9 * INCH + 0.042]);
     locker.stands("shelf1", [0, 54 * INCH, 0], [0, 1, 0]);
@@ -65,7 +65,7 @@ test("takes every listed body of a locker", (): void => {
     ["18x18", 18, 18],
     ["18x21", 18, 21],
   ] as const)
-    readPart(HingedCabinet.part({ kind: "locker", model }), (locker) =>
+    readPart(AutoMovieArchetypeHingedCabinet.part({ kind: "locker", model }), (locker) =>
       locker.stands("doorPull", [
         0.5 * width * INCH - 0.04,
         1.0425,

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieContourLoft64 } from "@automovie/interface";
 
-import { contourStripOracle as O } from "../../test/engine/contourStripOracle";
+import { contourStripOracle } from "../../test/engine/contourStripOracle";
 import { tessellateContourStrip64 } from "./tessellateContourStrip64";
 
 describe("tessellateContourStrip64", () => {
@@ -14,16 +14,16 @@ describe("tessellateContourStrip64", () => {
     >;
 
     function strip(
-      a: O.V[],
-      b: O.V[],
-      identity?: (p: O.V) => string | undefined,
+      a: contourStripOracle.V[],
+      b: contourStripOracle.V[],
+      identity?: (p: contourStripOracle.V) => string | undefined,
     ) {
-      const tiles: O.Triangle[] = [];
+      const tiles: contourStripOracle.Triangle[] = [];
       let record: Observation | undefined;
       tessellateContourStrip64(
         a,
         b,
-        (p: O.V, q: O.V, r: O.V): void => {
+        (p: contourStripOracle.V, q: contourStripOracle.V, r: contourStripOracle.V): void => {
           tiles.push([p, q, r]);
         },
         identity,
@@ -46,20 +46,20 @@ describe("tessellateContourStrip64", () => {
         for (const reversed of [false, true]) {
           const label: string = `${n}/${m}/${scale}/${reversed}`;
           // One doubled radius gives the seam a unique exterior.
-          const a: O.V[] = O.polygon(n, 0, scale).map(
-            (p: O.V, i: number): O.V => [p[0] * (i === 0 ? 2 : 1), p[1], p[2]],
+          const a: contourStripOracle.V[] = contourStripOracle.polygon(n, 0, scale).map(
+            (p: contourStripOracle.V, i: number): contourStripOracle.V => [p[0] * (i === 0 ? 2 : 1), p[1], p[2]],
           );
-          const b: O.V[] = O.polygon(m, height * scale, scale, 0.07);
+          const b: contourStripOracle.V[] = contourStripOracle.polygon(m, height * scale, scale, 0.07);
           if (reversed) {
             a.reverse();
             b.reverse();
           }
           b.push(...b.splice(0, 1));
           const before: string = JSON.stringify([a, b]);
-          const expected = O.minimum(a, b);
-          const unscaled = O.minimum(
-            a.map((p: O.V): O.V => [p[0] / scale, p[1] / scale, p[2] / scale]),
-            b.map((p: O.V): O.V => [p[0] / scale, p[1] / scale, p[2] / scale]),
+          const expected = contourStripOracle.minimum(a, b);
+          const unscaled = contourStripOracle.minimum(
+            a.map((p: contourStripOracle.V): contourStripOracle.V => [p[0] / scale, p[1] / scale, p[2] / scale]),
+            b.map((p: contourStripOracle.V): contourStripOracle.V => [p[0] / scale, p[1] / scale, p[2] / scale]),
           );
           const tolerance: number =
             expected.area * Number.EPSILON * 512 * (n + m);
@@ -74,20 +74,20 @@ describe("tessellateContourStrip64", () => {
           );
           const { tiles, record } = strip(a, b);
           assert(
-            near(O.area(tiles), expected.area, tolerance),
+            near(contourStripOracle.area(tiles), expected.area, tolerance),
             `${label} minimum`,
           );
-          assert(O.admits(a, b, tiles), `${label} admissible`);
+          assert(contourStripOracle.admits(a, b, tiles), `${label} admissible`);
           assert.deepStrictEqual(tiles.length, n + m, `${label} count`);
           assert(
             record !== undefined && record.qualified,
             `${label} qualified`,
           );
-          const again: O.Triangle[] = strip(a, b).tiles;
+          const again: contourStripOracle.Triangle[] = strip(a, b).tiles;
           assert(
             again.length === tiles.length &&
-              again.every((t: O.Triangle, i: number): boolean =>
-                t.every((p: O.V, k: number): boolean => p === tiles[i]![k]),
+              again.every((t: contourStripOracle.Triangle, i: number): boolean =>
+                t.every((p: contourStripOracle.V, k: number): boolean => p === tiles[i]![k]),
               ),
             `${label} identities`,
           );
@@ -98,42 +98,42 @@ describe("tessellateContourStrip64", () => {
           );
         }
 
-    const square: O.V[] = O.polygon(4, 0);
-    const turned: O.V[] = O.polygon(5, 0.0001, 1, 0.07);
-    const close: O.Triangle[] = strip(square, turned).tiles;
+    const square: contourStripOracle.V[] = contourStripOracle.polygon(4, 0);
+    const turned: contourStripOracle.V[] = contourStripOracle.polygon(5, 0.0001, 1, 0.07);
+    const close: contourStripOracle.Triangle[] = strip(square, turned).tiles;
     assert(
-      O.admits(square, turned, close) &&
-        close.some((first: O.Triangle, i: number): boolean =>
-          close.slice(i + 1).some((second: O.Triangle): boolean => {
+      contourStripOracle.admits(square, turned, close) &&
+        close.some((first: contourStripOracle.Triangle, i: number): boolean =>
+          close.slice(i + 1).some((second: contourStripOracle.Triangle): boolean => {
             if (
-              first.filter((p: O.V): boolean => second.includes(p)).length !== 2
+              first.filter((p: contourStripOracle.V): boolean => second.includes(p)).length !== 2
             )
               return false;
-            const u: O.V = O.normal(first);
-            const v: O.V = O.normal(second);
+            const u: contourStripOracle.V = contourStripOracle.normal(first);
+            const v: contourStripOracle.V = contourStripOracle.normal(second);
             return u[0] * v[0] + u[1] * v[1] + u[2] * v[2] < 0;
           }),
         ),
       "opposing neighbours",
     );
 
-    const left: O.V[] = O.polygon(3, 0, 0.5, 0.03, -2);
-    const right: O.V[] = O.polygon(3, 0, 0.5, 0, 2);
-    const branch: O.V[] = [...left, left[0]!, ...right, right[0]!];
-    const upper: O.V[] = O.polygon(3, 2, 5);
-    const optimum = O.minimum(branch, upper);
+    const left: contourStripOracle.V[] = contourStripOracle.polygon(3, 0, 0.5, 0.03, -2);
+    const right: contourStripOracle.V[] = contourStripOracle.polygon(3, 0, 0.5, 0, 2);
+    const branch: contourStripOracle.V[] = [...left, left[0]!, ...right, right[0]!];
+    const upper: contourStripOracle.V[] = contourStripOracle.polygon(3, 2, 5);
+    const optimum = contourStripOracle.minimum(branch, upper);
     const slit = strip(branch, upper);
     assert.deepStrictEqual(optimum.visited, 165, "slit paths");
     assert(
       slit.record !== undefined &&
         slit.record.qualified &&
-        O.admits(branch, upper, slit.tiles),
+        contourStripOracle.admits(branch, upper, slit.tiles),
       `slit qualified: ${JSON.stringify(slit.record)}`,
     );
     assert(
       optimum.admitted > 0 &&
         near(
-          O.area(slit.tiles),
+          contourStripOracle.area(slit.tiles),
           optimum.area,
           optimum.area * Number.EPSILON * 512 * 11,
         ),
@@ -141,15 +141,15 @@ describe("tessellateContourStrip64", () => {
     );
     assert.ok(slit.record.dpCalls <= 4 * (branch.length + 1) * (upper.length + 1));
 
-    const lower: O.V[] = O.polygon(3, 0);
-    const top: O.V[] = O.polygon(3, 1);
-    const collapsed: O.V[] = [lower[0]!, [...lower[0]!], ...lower.slice(1)];
+    const lower: contourStripOracle.V[] = contourStripOracle.polygon(3, 0);
+    const top: contourStripOracle.V[] = contourStripOracle.polygon(3, 1);
+    const collapsed: contourStripOracle.V[] = [lower[0]!, [...lower[0]!], ...lower.slice(1)];
     const partial = strip(collapsed, top);
     assert(
       partial.tiles.length > 0 &&
         partial.tiles.length < collapsed.length + top.length &&
         partial.tiles.every(
-          (t: O.Triangle): boolean => Math.hypot(...O.normal(t)) > 0,
+          (t: contourStripOracle.Triangle): boolean => Math.hypot(...contourStripOracle.normal(t)) > 0,
         ),
       "finite tiles",
     );
@@ -180,7 +180,7 @@ describe("tessellateContourStrip64", () => {
         [1, 0, 0],
         [2, 0, 0],
       ],
-    ] satisfies O.V[][])
+    ] satisfies contourStripOracle.V[][])
       assert(
         silent((emit) =>
           tessellateContourStrip64(boundary, top, emit),
@@ -204,21 +204,56 @@ describe("tessellateContourStrip64", () => {
         ),
         "identity refused",
       );
-    const points: O.V[] = [...lower, ...top];
+    const points: contourStripOracle.V[] = [...lower, ...top];
     assert(
-      O.admits(
+      contourStripOracle.admits(
         lower,
         top,
-        strip(lower, top, (p: O.V): string => `sheet:${points.indexOf(p)}`).tiles,
+        strip(lower, top, (p: contourStripOracle.V): string => `sheet:${points.indexOf(p)}`).tiles,
       ),
       "unique identities",
     );
   });
 
+  test("measures the triangle of each step once, across the seam and over all candidates of the search", (): void => {
+    // Count how often the points of the second walk are read.
+    const measure = (a: contourStripOracle.V[], b: contourStripOracle.V[], solves?: number): { reads: number; candidates: number } => {
+      let reads: number = 0;
+      let candidates: number = 0;
+      const names: Map<contourStripOracle.V, string> = new Map(a.map((p: contourStripOracle.V): [contourStripOracle.V, string] => [p, p.join()]));
+      const watched: contourStripOracle.V[] = b.map((p: contourStripOracle.V): contourStripOracle.V => {
+        const point: contourStripOracle.V = new Proxy(p, {
+          get(target: contourStripOracle.V, key: string | symbol): unknown {
+            if (key === "0") ++reads;
+            return Reflect.get(target, key);
+          },
+        });
+        names.set(point, p.join());
+        return point;
+      });
+      tessellateContourStrip64(a, watched, (): void => {}, (p: contourStripOracle.V): string => names.get(p)!, (record): void => {
+        candidates = record.dpCalls;
+      }, solves);
+      return { reads, candidates };
+    };
+    // The two steps from each of the n m pairs share two points of this walk. The start, the area and the edges of
+    // the walk read each point fewer than four times. Measuring the seam again adds 2 (n + m) reads.
+    for (const [n, m] of [[6, 8], [12, 16]] as const) {
+      const { reads } = measure(contourStripOracle.polygon(n, 0), contourStripOracle.polygon(m, 1, 1, 0.05));
+      assert.ok(reads <= 2 * n * m + 4 * m, `${reads} reads at ${n} by ${m}`);
+    }
+    // These walks share a point. Their strip of least area has a face without area there, so the search goes on.
+    const lower: contourStripOracle.V[] = [[2, 0, 0], [-1, 0, 1], [-1, 0, -1]];
+    const upper: contourStripOracle.V[] = [[2, 0, 0], [-1, 1, 1], [-1, 1, -1]];
+    const [one, two] = [1, 2].map((solves: number) => measure(lower, upper, solves));
+    assert.deepEqual([one!.candidates, two!.candidates], [1, 2]);
+    assert.ok(two!.reads <= one!.reads, `${two!.reads} reads after ${one!.reads}`);
+  });
+
   test("caches point identities once per vertex instead of re-querying per tile and edge (NM2)", (): void => {
-    const a: O.V[] = O.polygon(12, 0, 1);
-    const b: O.V[] = O.polygon(12, 1, 1, 0.05);
-    const all: O.V[] = [...a, ...b];
+    const a: contourStripOracle.V[] = contourStripOracle.polygon(12, 0, 1);
+    const b: contourStripOracle.V[] = contourStripOracle.polygon(12, 1, 1, 0.05);
+    const all: contourStripOracle.V[] = [...a, ...b];
     let identityCalls: number = 0;
     let emitted: number = 0;
     tessellateContourStrip64(
@@ -227,7 +262,7 @@ describe("tessellateContourStrip64", () => {
       (): void => {
         emitted += 1;
       },
-      (p: O.V): string => {
+      (p: contourStripOracle.V): string => {
         identityCalls += 1;
         return `v:${all.indexOf(p)}`;
       },

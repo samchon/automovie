@@ -690,6 +690,39 @@ describe("Ways of every kind", (): void => {
     near(place(acceptStaged(lay(both)).place, 1)[1], 2 + held, 1e-9);
   });
 
+  test("a route over a hanging deck goes down to where the deck hangs under its load", (): void => {
+    const over = (lengths: readonly number[], mass: number | null): ReturnType<typeof lay> => lay({
+      ...along([{ kind: "straight", length: 4 }], end(0, 1, -4, { x: 0, y: 0, z: 1 })),
+      heights: {
+        grounds: [], span: 1,
+        decks: [{
+          id: "bridge", width: 1, mass,
+          cord: {
+            from: { x: 0, y: 0, z: -4 }, to: { x: 0, y: 0, z: 4 }, lengths, density: 0.1, stretch: null, bend: 0,
+            gravity: { x: 0, y: -9.8, z: 0 }, loads: [],
+          },
+        }],
+      },
+    });
+    const read = (answer: ReturnType<typeof lay>): readonly [rise: number, kinds: readonly string[]] => {
+      const { place: curve } = answer.value ?? assert.fail("There is no way.");
+      return [place(curve, 1)[1]! - place(curve, 0)[1]!, answer.success ? [] : answer.errors.map(({ kind }) => kind)];
+    };
+
+    // Two pieces of 5 m between holds that are 8 m apart are two triangles of 3, 4 and 5 m under every load.
+    for (const mass of [1, 100]) {
+      const [rise, kinds] = read(over([5, 5], mass));
+      near(rise, -3, 1e-3);
+      assert.deepEqual(kinds, ["undecided"]);
+    }
+    // No pull holds a load on a straight cord that does not stretch, and an unknown one says nothing.
+    for (const [lengths, mass, cause] of [[[4, 4], 100, "conflict"], [[5, 5], null, "missing"]] as const) {
+      const [rise, kinds] = read(over(lengths, mass));
+      near(rise, 0, 1e-12);
+      assert.deepEqual(kinds, [cause, "uncalculated"]);
+    }
+  });
+
   test("the way over each surface is the shortest one and lies on it", (): void => {
     type Surface = NonNullable<AutoMovieKinematicsPathLaying.ICourse["surface"]>;
     type Solid = NonNullable<AutoMovieKinematicsPathLaying.ICourse["solid"]>;
@@ -948,27 +981,28 @@ describe("Ways of every kind", (): void => {
     assert.equal(r32.possibleWindows.length, 32);
   });
 
-  test("admitLink fails closed on non-finite blocked/undecided spans, selects possibleOpen brackets and scales linearly from N=16 to 2N=32", (): void => {
-    // Non-finite blocked span must fail closed as refused.
-    const corruptBlocked = AutoMovieKinematicsPathLaying.admitLink({
+  test("admitLink ends spans without a bound with the domain, selects possibleOpen brackets and scales linearly from N=16 to 2N=32", (): void => {
+    // Blocked from the first second to the end of time, only the first second is left.
+    const blocked = AutoMovieKinematicsPathLaying.admitLink({
       domain: { start: 0, end: 5 },
-      crossingSeconds: 1,
-      blocked: [{ start: Number.NaN, end: 2 }],
+      crossingSeconds: 2,
+      blocked: [{ start: 1, end: Infinity }],
     });
-    assert.equal(corruptBlocked.verdict, "refused");
-    assert.equal(corruptBlocked.admitted, false);
-    assert.equal(corruptBlocked.windows.length, 0);
+    assert.equal(blocked.verdict, "refused");
+    assert.equal(blocked.admitted, false);
+    assert.equal(blocked.windows.length, 0);
+    assert.equal(blocked.longestPossible, 1);
 
-    // Non-finite undecided span must fail closed on certainSpans while surfacing domain bracket as undecided.
-    const corruptUndecided = AutoMovieKinematicsPathLaying.admitLink({
+    // The same span is only in doubt here, so the crossing stays possible and is not admitted.
+    const undecided = AutoMovieKinematicsPathLaying.admitLink({
       domain: { start: 0, end: 5 },
-      crossingSeconds: 1,
-      undecided: [{ start: 1, end: Number.POSITIVE_INFINITY }],
+      crossingSeconds: 2,
+      undecided: [{ start: 1, end: Infinity }],
     });
-    assert.equal(corruptUndecided.verdict, "undecided");
-    assert.equal(corruptUndecided.admitted, false);
-    assert.equal(corruptUndecided.certainSpans.length, 0);
-    assert.deepEqual(corruptUndecided.bracket, [0, 5]);
+    assert.equal(undecided.verdict, "undecided");
+    assert.equal(undecided.admitted, false);
+    assert.deepEqual(undecided.certainSpans, [{ start: 0, end: 1 }]);
+    assert.deepEqual(undecided.bracket, [1, 5]);
 
     // possibleOpen beyond open produces an undecided bracket on the uncertain extension.
     const extended = AutoMovieKinematicsPathLaying.admitLink({

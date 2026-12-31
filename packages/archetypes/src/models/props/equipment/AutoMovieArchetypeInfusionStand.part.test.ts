@@ -16,10 +16,10 @@ import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { nameInput } from "../../../internal/test/part-changes/nameInput";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeInfusionStand as Stand } from "./AutoMovieArchetypeInfusionStand";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeInfusionStand } from "./AutoMovieArchetypeInfusionStand";
 
-const HEIGHT = Stand.BANDS.height as IAutoMovieModelBand;
+const HEIGHT = AutoMovieArchetypeInfusionStand.BANDS.height as IAutoMovieModelBand;
 const sine = (degrees: number): number => Math.sin((degrees * Math.PI) / 180);
 const cosine = (degrees: number): number => Math.cos((degrees * Math.PI) / 180);
 
@@ -29,7 +29,7 @@ const [AXLE, PIN] = [(0.63 - 0.075) / 2, (0.63 - 0.075) / 2 - 0.02];
 // Of the five castors of 75 by 24 mm, one points to `+Z`. Those at 72 degrees reach farthest to
 // the sides and those at 144 degrees farthest back.
 test("stands the infusion stand on its castors and moves every joint", () =>
-  assertObjectPart(Stand.part(), {
+  assertObjectPart(AutoMovieArchetypeInfusionStand.part(), {
     kg: 12,
     size: [
       2 * (0.315 * sine(72) + 0.012 * cosine(72)),
@@ -41,13 +41,13 @@ test("stands the infusion stand on its castors and moves every joint", () =>
   }));
 
 test("draws the published heights of the infusion stand", () =>
-  assertDrawnSizes((drawn) => Stand.part(drawn), {
+  assertDrawnSizes((drawn) => AutoMovieArchetypeInfusionStand.part(drawn), {
     height: { band: HEIGHT, read: ({ site }) => site("hook")[1] },
     width: { band: trialBand(0.5, 0.7), read: ({ extent }) => 2 * extent.max.z },
   }));
 
 test("raises the hooks of the infusion stand over the tube that a hand pushes", () =>
-  readObjects({ stand: Stand.part({ height: 1.5 }) }, ({ site }) => {
+  readObjects({ stand: AutoMovieArchetypeInfusionStand.part({ height: 1.5 }) }, ({ site }) => {
     const raised = { extension: 0.4 };
     assertTriple(site("stand", "hook", raised).at, [0, 1.9, 0], "top");
     // The bag hangs on the arm 30 mm under the top, in the corner before the bent tip.
@@ -62,7 +62,7 @@ test("raises the hooks of the infusion stand over the tube that a hand pushes", 
   }));
 
 test("swivels a castor of the infusion stand about its own pin", () =>
-  readObjects({ stand: Stand.part() }, ({ port }) => {
+  readObjects({ stand: AutoMovieArchetypeInfusionStand.part() }, ({ port }) => {
     const axle = (index: number, values = {}) =>
       port("stand", `joint:castorRoll${index}`, values);
     assertTriple(axle(0).at, [0, 0.0375, AXLE], "front castor");
@@ -74,7 +74,7 @@ test("swivels a castor of the infusion stand about its own pin", () =>
   }));
 
 test("rolls the infusion stand on as many castors as it has legs", () => {
-  const treads = readTreads(Stand.part({ build: { legs: 4, castor: 0.1 } }));
+  const treads = readTreads(AutoMovieArchetypeInfusionStand.part({ build: { legs: 4, castor: 0.1 } }));
   assert.equal(treads.length, 4);
   for (const { material, radius, width } of treads) {
     assert.equal(material, "plastic");
@@ -83,7 +83,7 @@ test("rolls the infusion stand on as many castors as it has legs", () => {
 });
 
 test("weighs an infusion stand of the published sizes by its matter", () =>
-  readObjects({ same: Stand.part({ width: 0.63 }) }, ({ weigh }) => {
+  readObjects({ same: AutoMovieArchetypeInfusionStand.part({ width: 0.63 }) }, ({ weigh }) => {
     const { mass } = weigh("same");
     assert.ok(Math.abs(mass - 12) <= 0.2, `${mass} kg`);
   }));
@@ -91,7 +91,7 @@ test("weighs an infusion stand of the published sizes by its matter", () =>
 test("sets the infusion stand tube diameter apart from hook height and base width", () => {
   const settings = { height: 1.8, width: 0.68, diameter: 0.04 };
   const colors = { metal: "#9baaac", castors: "#2b3245" };
-  const { reader, model } = prepareMobilityAid(Stand.create({
+  const { reader, model } = prepareMobilityAid(AutoMovieArchetypeInfusionStand.create({
     sizes: "specimen", ...settings, mass: 13, colors, build: { legs: 4, hooks: 2, base: 9.5 },
   }), 13, colors, {
     metal: [
@@ -107,7 +107,7 @@ test("sets the infusion stand tube diameter apart from hook height and base widt
   assert.equal(reader.joints.filter(({ id }) => id.startsWith("castorRoll")).length, 4);
   const masses = Object.entries(model.masses).filter(([id]) => /leg|castor/.test(id));
   assertNear(masses.reduce((total, [, mass]) => total + mass, 0), 9.5, "four legs and forks together");
-  const part = Stand.part({ ...settings, build: { legs: 4, hooks: 2 }, kg: 13 });
+  const part = AutoMovieArchetypeInfusionStand.part({ ...settings, build: { legs: 4, hooks: 2 }, kg: 13 });
   readPartPieces(part, (piece) => {
     assertNear(piece("outerTube").x.size, 0.04, "outer tube");
     assertNear(piece("innerTube").x.size, 0.025, "inner tube");
@@ -122,10 +122,10 @@ test("sets the infusion stand tube diameter apart from hook height and base widt
 
 test("keeps every repeated infusion stand wheel independent of its neighbours", () => {
   for (const legs of [4, 5]) {
-    const stand = Stand.part({ build: { legs } });
+    const stand = AutoMovieArchetypeInfusionStand.part({ build: { legs } });
     const treads = readTreads(stand);
     assert.equal(treads.length, legs);
-    const fixture = openPartFixture({ low: A.use(stand), high: A.use(stand, { detail: "high" }) });
+    const fixture = openPartFixture({ low: AutoMovieArchetypePart.use(stand), high: AutoMovieArchetypePart.use(stand, { detail: "high" }) });
     try {
       for (let index = 0; index < legs; ++index) {
         const axle = `axle${index}`;
@@ -163,46 +163,46 @@ test("keeps every repeated infusion stand wheel independent of its neighbours", 
 });
 
 test("accepts an infusion stand without hangers but requires a base and a usable slide", () => {
-  readPart(Stand.part({ build: { hooks: 0 } }), (reader) => {
+  readPart(AutoMovieArchetypeInfusionStand.part({ build: { hooks: 0 } }), (reader) => {
     assert.ok(reader.sites().includes("hook"));
     assert.deepEqual(reader.sites().filter((id) => id.startsWith("bagHook")), []);
   });
-  refusePart(Stand.part({ build: { legs: 0 } }), /below the least count 1/);
-  refusePart(Stand.part({ build: { hooks: 1.5 } }), /whole number/);
-  refusePart(Stand.part({ height: 2.4 }), /inner tube slides between/);
-  refusePart(nameInput((diameter) => Stand.part({ diameter }), "m", 0.02), /inner tube runs in the outer/);
+  refusePart(AutoMovieArchetypeInfusionStand.part({ build: { legs: 0 } }), /below the least count 1/);
+  refusePart(AutoMovieArchetypeInfusionStand.part({ build: { hooks: 1.5 } }), /whole number/);
+  refusePart(AutoMovieArchetypeInfusionStand.part({ height: 2.4 }), /inner tube slides between/);
+  refusePart(nameInput((diameter) => AutoMovieArchetypeInfusionStand.part({ diameter }), "m", 0.02), /inner tube runs in the outer/);
 });
 
 test("carries the infusion stand slider and hook around a rotated mounting hinge", () => {
-  const stand = Stand.part({ height: 1.8 });
-  const arm = (seat: string) => A.assemble({
+  const stand = AutoMovieArchetypeInfusionStand.part({ height: 1.8 });
+  const arm = (seat: string) => AutoMovieArchetypePart.assemble({
     base: "wall",
     uses: {
-      wall: A.use(A.frame({
+      wall: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
         stud: {
           frame: { xyz: [0.1, 0.2, 0.3], xyzw: [Math.SQRT1_2, 0, 0, Math.SQRT1_2] },
           accepts: "support",
         },
       })),
-      stand: A.use(stand),
+      stand: AutoMovieArchetypePart.use(stand),
     },
-    joins: { swing: A.hinge(A.ref("wall", "stud"), A.ref("stand", seat), [0, 90]) },
-    controls: { turn: { joint: "swing" }, raise: A.ref("stand", "extension") },
-    sites: { hanging: A.ref("stand", "bagHook0") },
+    joins: { swing: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("wall", "stud"), AutoMovieArchetypePart.ref("stand", seat), [0, 90]) },
+    controls: { turn: { joint: "swing" }, raise: AutoMovieArchetypePart.ref("stand", "extension") },
+    sites: { hanging: AutoMovieArchetypePart.ref("stand", "bagHook0") },
     groups: [{
       index: "wheel",
       count: { name: "castors", value: 5, least: 1, reason: "Each leg carries a castor." },
       each: {
-        ports: { "wheel{wheel}": A.ref("stand", "axle{wheel}") },
+        ports: { "wheel{wheel}": AutoMovieArchetypePart.ref("stand", "axle{wheel}") },
         controls: {
-          "steer{wheel}": A.ref("stand", "castorSwivel{wheel}"),
-          "spin{wheel}": A.ref("stand", "castorRoll{wheel}"),
+          "steer{wheel}": AutoMovieArchetypePart.ref("stand", "castorSwivel{wheel}"),
+          "spin{wheel}": AutoMovieArchetypePart.ref("stand", "castorRoll{wheel}"),
         },
       },
     }],
   });
   for (const detail of ["low", "high"] as const)
-    readPart(A.use(arm("base"), { detail }), (reader) => {
+    readPart(AutoMovieArchetypePart.use(arm("base"), { detail }), (reader) => {
       const steered = { steer0: 90, raise: 0.2 };
       const spun = { ...steered, spin0: 30 };
       const before = reader.port("wheel0", steered);

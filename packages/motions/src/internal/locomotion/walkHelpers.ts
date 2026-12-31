@@ -29,7 +29,7 @@ import { HANGING } from "../whole-body/HANGING";
 import { SIDES } from "../whole-body/SIDES";
 import { armBends } from "../whole-body/armBends";
 import { beat } from "../whole-body/beat";
-import { foothold as treads } from "../whole-body/foothold";
+import * as footholdModule from "../whole-body/foothold";
 import { limbsOf } from "../whole-body/limbsOf";
 import { otherOf } from "../whole-body/otherOf";
 import { outOf } from "../whole-body/outOf";
@@ -43,12 +43,12 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
 /** Internal builders for {@link AutoMovieMotionWalk}. */
 export namespace walkHelpers {
-  /** A step and its two contact boundaries, shared by distances and marks. */
-  export function stride<Step extends { readonly side: AutoMovieBodySide }>(
+  /** A step, the names of its two boundaries and its authored release, shared by distances and marks. */
+  export function stride<Step extends { readonly side: AutoMovieBodySide; readonly until: string | null }>(
     step: Step,
     index: number,
   ): footfallsOf.IStep<Step> {
-    return { side: step.side, step, departure: `off${index + 1}`, landing: `land${index + 1}` };
+    return { side: step.side, step, departure: `off${index + 1}`, landing: `land${index + 1}`, until: step.until };
   }
 
   /** What a course takes of a walk. */
@@ -68,8 +68,12 @@ export namespace walkHelpers {
 
   /** The beats and the contacts of a walk. */
   export function parts(
-    { body: person, stood: stoodAt, steps, by, seconds, still = 0, settles, on, hold: holds, toes = 0, lifts, passes = 0, loads, shared, lowers, bobs = 0, sinks = 0, leans = 0, arms, trunk = null, carries = [] }: AutoMovieMotionWalk.IWalk & AutoMovieMotionWalk.IStood,
+    { body: person, stood: stoodAt, steps, opening, by, seconds, still = 0, settles, on, hold: holds, loads, shared: overlap, carries = [], ...shape }: AutoMovieMotionWalk.IWalk & AutoMovieMotionWalk.IStood,
   ): IParts {
+    // Both halves of a swing and the time on both feet divide one step.
+    const shared = sharedNumber("@Passage/doubleSupport", overlap);
+    // What is said of the whole walk has one value at all of its steps.
+    const { toes, lifts, passes, lowers, bobs, sinks, leans, arms, trunk } = shaped(shape);
     const limbs = limbsOf(person);
     const spreads = spreadsOf(person);
     const { massOver } = standsOn({ body: person, stood: stoodAt });
@@ -89,7 +93,7 @@ export namespace walkHelpers {
     const stated = treadsOf(on, "tread");
     const strides = steps.map((given, index) => {
       // The swing, support and hip goals refer to one authored footfall.
-      const step: AutoMovieMotionWalk.IStep = { ...given };
+      const step: IStep = footfall(`@Passage/step${index}`, given);
       const { on: tread, trunk: turn = trunk } = step;
       return { ...stride(step, index), bearing: tread === undefined ? stated : treadsOf(tread, `step${index}.tread`), turn };
     });
@@ -109,9 +113,9 @@ export namespace walkHelpers {
       frame,
       limbs.ways(by, { x: total(x), y: total(y), z: total(z) }),
     );
-    const feet = footfallsOf(strides);
+    const feet = footfallsOf(strides, opening);
     /** The place of a foot, or its original one. */
-    const placeOf = ({ step }: IFootfall): Required<AutoMovieMotionWalk.IPlace> => {
+    const placeOf = ({ step }: IFootfall): Required<IPlace> => {
       const { x = 0, y = 0, z = 0, turn = 0 } = step ?? {};
       return { x, y, z, turn };
     };
@@ -138,9 +142,9 @@ export namespace walkHelpers {
     /** The hips over a place, with a share of what they sink and turned to the left. Without a height the feet decide it. */
     const root = (
       place: ISpot,
-      lower: sized.IShare | undefined,
+      lower: IAutoMovieStagingNumber | undefined,
       sunk: number,
-      left: sized.IShare = 0,
+      left: IAutoMovieStagingNumber = 0,
     ): IAutoMovieMotionPlacing => ({
       frame: onPart(person),
       in: under(place, sunk),
@@ -151,7 +155,7 @@ export namespace walkHelpers {
     /** Hips facing the way, with only an optional chosen height so the bearing sole decides where they sit. */
     const facingAt = (
       place: ISpot,
-      lower: sized.IShare | undefined,
+      lower: IAutoMovieStagingNumber | undefined,
       sunk: number,
     ): IAutoMovieMotionPlacing => ({
       frame: onPart(person),
@@ -163,7 +167,7 @@ export namespace walkHelpers {
     /** The chest, whose place only a lean states and whose turn only one against the legs. */
     const chest = (
       place: ISpot,
-      left: sized.IShare,
+      left: IAutoMovieStagingNumber,
       turns: boolean,
     ): readonly IAutoMovieMotionPlacing[] => (leans === 0 && !turns
       ? []
@@ -177,7 +181,7 @@ export namespace walkHelpers {
           },
         ]);
     /** Where the person stands the chest is over the hips again, if it has turned. */
-    const straight = (place: ISpot, turn: AutoMovieMotionWalk.ITrunk | null): readonly IAutoMovieMotionPlacing[] => ((turn?.chest ?? 0) === 0
+    const straight = (place: ISpot, turn: ITrunk | null): readonly IAutoMovieMotionPlacing[] => ((turn?.chest ?? 0) === 0
       ? []
       : chest(place, 0, true));
     /** Half way between both feet. */
@@ -195,16 +199,16 @@ export namespace walkHelpers {
       side,
     ) => {
       const { swings, out, ahead = 0, back = 1 } = arms;
-      const z: IAutoMovieNumberSum = sum(ahead, { value: swings, factor: side === landed ? [back, -1] : 1 });
+      const z: IAutoMovieNumberSum<IAutoMovieStagingNumber> = sum(ahead, { value: swings, factor: side === landed ? [back, -1] : 1 });
       // The arm hangs as low as it likes.
       return { frame: onPart(person, `${side}Palm`), in: onPart(person), place: limbs.arms({ x: sum({ value: out, factor: outOf(side) }), z }), spread: spreads.hand };
     }));
     const raised = (
       side: AutoMovieBodySide,
       led: AutoMovieMotionWalk.ISolePart,
-      leaves: Required<AutoMovieMotionWalk.IPlace>,
-      to: Required<AutoMovieMotionWalk.IPlace>,
-      up: number,
+      leaves: Required<IPlace>,
+      to: Required<IPlace>,
+      up: IAutoMovieStagingNumber,
     ): IAutoMovieMotionPlacing => {
       const [sole, half] = [
         onPart(person, `${side}${led}`),
@@ -287,7 +291,7 @@ export namespace walkHelpers {
           to: string | null,
           sets: string | null = null,
         ): IContact =>
-          treads({
+          footholdModule.foothold({
             body: person,
             stood: stoodAt,
             part: `${side}${part}`,
@@ -310,7 +314,7 @@ export namespace walkHelpers {
             return [
               down(
                 lands,
-                to === null || next?.side === side ? leaves : next!.landing,
+                to === null || next === undefined || next.side === side ? leaves : next.landing,
               ),
             ];
           case "last":
@@ -354,10 +358,10 @@ export namespace walkHelpers {
 
   /** A whole foot where somebody stands who has gone to a place and turned there. */
   export function foothold(
-    side: AutoMovieBodySide, { turn, ...place }: AutoMovieMotionWalk.IPlace, span: Pick<IContact, "from" | "to" | "sets">,
+    side: AutoMovieBodySide, { turn, ...place }: IPlace, span: Pick<IContact, "from" | "to" | "sets">,
     { by, body, stood }: Pick<AutoMovieMotionWalk.IWalk, "by" | "body"> & AutoMovieMotionWalk.IStood,
   ): IContact {
-    return treads({
+    return footholdModule.foothold({
       body,
       stood,
       part: `${side}Sole`,
@@ -400,7 +404,7 @@ export namespace walkHelpers {
       { part, hold = common }: AutoMovieMotionWalk.ITread,
       ahead: IAutoMovieStagingNumber,
     ): Pick<IContact, "a" | "b" | "hold"> => {
-      const { a, b, hold: kept } = treads({
+      const { a, b, hold: kept } = footholdModule.foothold({
         body,
         stood,
         part: `${side}${part}`,
@@ -508,6 +512,9 @@ export namespace walkHelpers {
    * The way of a load that goes with even steps, by the clock of the feet. Half way through each
    * time in which both feet bear it has gone as far as the middle between them, and behind the last
    * landing it comes to rest there.
+   *
+   * The load and the feet belong to different acts, so the caller names a drawn step, share or
+   * loading time once in the group that holds both.
    */
   export function goes(
     { body, by, step, passes, begins, stops, shared, loads }: Pick<AutoMovieMotionWalk.IEvenSteps, "body" | "by" | "step" | "passes" | "begins" | "stops" | "shared" | "loads">,
@@ -541,16 +548,70 @@ function treadsOf(
   return [first!, ...rest];
 }
 
-type ITerm = IAutoMovieNumberSum.ITerm;
-type IFootfall = footfallsOf.IStand<AutoMovieMotionWalk.IStep>;
+type ITerm = IAutoMovieNumberSum.ITerm<IAutoMovieStagingNumber>;
+type IPlace = AutoMovieMotionWalk.IPlace<IAutoMovieStagingNumber>;
+type IStep = AutoMovieMotionWalk.IStep<IAutoMovieStagingNumber>;
+type ITrunk = AutoMovieMotionWalk.ITrunk<IAutoMovieStagingNumber>;
+type IFootfall = footfallsOf.IStand<IStep>;
+
+/** The lengths and angles of a walk that all steps share. */
+type IShape = Pick<AutoMovieMotionWalk.IWalk, "toes" | "lifts" | "passes" | "lowers" | "bobs" | "sinks" | "leans" | "arms" | "trunk">;
+
+/** Name each quantity of the whole walk, so that every step refers to the same value. */
+function shaped(
+  { toes = 0, lifts, passes = 0, lowers, bobs = 0, sinks = 0, leans = 0, arms, trunk = null }: IShape,
+) {
+  return {
+    toes: sharedNumber("@Passage/walkToes", toes),
+    lifts: sharedNumber("@Passage/walkLift", lifts),
+    passes: sharedNumber("@Passage/walkPass", passes),
+    lowers: lowers === undefined ? undefined : sharedNumber("@Passage/walkHeight", lowers),
+    bobs: sharedNumber("@Passage/walkBob", bobs),
+    sinks: sharedNumber("@Passage/walkSink", sinks),
+    leans: sharedNumber("@Passage/walkLean", leans),
+    arms: arms === null ? null : {
+      swings: sharedNumber("@Passage/armSwing", arms.swings),
+      out: sharedNumber("@Passage/armOut", arms.out),
+      ahead: sharedNumber("@Passage/armAhead", arms.ahead ?? 0),
+      back: sharedNumber("@Passage/armBack", arms.back ?? 1),
+    },
+    trunk: trunk === null ? null : turned("@Passage/walkTrunk", trunk),
+  };
+}
+
+/** Name what a step states, since its swing, its contacts and the hips all refer to one footfall. */
+function footfall(
+  id: string,
+  { x, y, z, turn, seconds, lifts, slope, trunk, ...step }: IStep,
+): IStep {
+  return {
+    ...step,
+    ...(seconds === undefined ? {} : { seconds: sharedNumber(`${id}.seconds`, seconds) }),
+    ...(x === undefined ? {} : { x: sharedNumber(`${id}.x`, x) }),
+    ...(y === undefined ? {} : { y: sharedNumber(`${id}.y`, y) }),
+    ...(z === undefined ? {} : { z: sharedNumber(`${id}.z`, z) }),
+    ...(turn === undefined ? {} : { turn: sharedNumber(`${id}.turn`, turn) }),
+    ...(lifts === undefined ? {} : { lifts: sharedNumber(`${id}.lift`, lifts) }),
+    ...(slope === undefined ? {} : { slope: sharedNumber(`${id}.slope`, slope) }),
+    ...(trunk === undefined ? {} : { trunk: trunk === null ? null : turned(`${id}.trunk`, trunk) }),
+  };
+}
+
+/** Name both turns of a trunk. */
+function turned(id: string, { pelvis, chest }: ITrunk): ITrunk {
+  return {
+    pelvis: sharedNumber(`${id}.pelvis`, pelvis),
+    chest: sharedNumber(`${id}.chest`, chest),
+  };
+}
 
 /** A place of the way and degrees to the left, each by its parts. Without a part it is where it was. */
 type ISpot = Readonly<Record<"x" | "y" | "z" | "turn", readonly ITerm[]>>;
 
 function spotOf(
-  { x, y, z, turn }: Required<AutoMovieMotionWalk.IPlace>,
+  { x, y, z, turn }: Required<IPlace>,
 ): ISpot {
-  const part = (value: number): readonly ITerm[] => (value === 0
+  const part = (value: IAutoMovieStagingNumber): readonly ITerm[] => (value === 0
     ? []
     : [{ value }]);
   return { x: part(x), y: part(y), z: part(z), turn: part(turn) };
@@ -569,6 +630,6 @@ function halfway(a: ISpot, b: ISpot): ISpot {
 }
 
 /** What the parts come to. */
-function total(parts: readonly ITerm[]): sized.IShare {
+function total(parts: readonly ITerm[]): IAutoMovieStagingNumber {
   return parts.length === 0 ? 0 : sum(...parts);
 }

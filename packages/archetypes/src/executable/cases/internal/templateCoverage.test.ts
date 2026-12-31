@@ -11,16 +11,15 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import {
-  AutoMovieArchetypeBundle as Bundle,
-  AutoMovieArchetypeChain as Chain,
-  AutoMovieArchetypeDrive as Drive,
-  AutoMovieArchetypeFrame as Frame,
-  AutoMovieArchetypeKeyField as KeyField,
-  AutoMovieArchetypeLeaves as Leaves,
-  AutoMovieArchetypePart as Part,
-  AutoMovieArchetypeRotor as Rotor,
-  AutoMovieArchetypeShell as Shell,
-  AutoMovieArchetypeSkin as Skin,
+  AutoMovieArchetypeChain,
+  AutoMovieArchetypeDrive,
+  AutoMovieArchetypeFrame,
+  AutoMovieArchetypeKeyField,
+  AutoMovieArchetypeLeaves,
+  AutoMovieArchetypePart,
+  AutoMovieArchetypeRotor,
+  AutoMovieArchetypeShell,
+  AutoMovieArchetypeSkin,
 } from "../../../index";
 
 interface IRequest {
@@ -75,7 +74,7 @@ const requests: readonly IAttempt[] = [
   listed("Outrigger canoe with a crab-claw sail", ["shell", "stretched skin"], "heavier sail", canoe),
   listed("Mantis with folding forelegs", ["body plan", "drives"], "heavier forelegs", mantis),
   listed("Weeping willow with a child's swing", ["growth", "hung part"], "wider seat", willow),
-  listed("Vending machine that jams", ["shell", "leaves", "drive", "bundle"], "heavier bundle", vending),
+  listed("Vending machine that jams", ["shell", "leaves", "drive", "frame copies"], "heavier copy", vending),
 ];
 
 function inspect(rows: readonly IRequest[], expected?: 8 | 12) {
@@ -176,7 +175,7 @@ test("distinguishes a refusal with a missing law from an absent result and a suc
   ]);
 });
 
-const ref = Part.ref;
+const ref = AutoMovieArchetypePart.ref;
 const mount = { mount: "base" };
 const root = { type: "reference", target: "part-model", id: "thing" } as const;
 
@@ -189,7 +188,7 @@ function solid(
   kg: number,
   ports: IAutoMoviePartLeaf["ports"] = {},
 ): IAutoMoviePartLeaf {
-  return Part.leaf({
+  return AutoMovieArchetypePart.leaf({
     element: { shape, color: "#805a42", roughness: 0.6, weight: { type: "measured", kg } },
     ports: { base: port(), ...ports },
   });
@@ -216,11 +215,11 @@ interface ISpecimen {
 }
 
 function clock(second: boolean): ISpecimen {
-  const calendar = Rotor.part({
-    base: "bearing", body: Part.frame({ base: port(), axle: port() }),
+  const calendar = AutoMovieArchetypeRotor.part({
+    base: "bearing", body: AutoMovieArchetypePart.frame({ base: port(), axle: port() }),
     hub: {
       at: ref("bearing", "axle"), demand: mount, joinName: "month",
-      part: Part.frame({ base: port(), face: port() }),
+      part: AutoMovieArchetypePart.frame({ base: port(), face: port() }),
     },
     members: {
       disc: {
@@ -232,7 +231,7 @@ function clock(second: boolean): ISpecimen {
     },
     publish: { ports: { base: ref("bearing", "base") } },
   });
-  const part = Rotor.part({
+  const part = AutoMovieArchetypeRotor.part({
     base: "dial", body: solid(box(0.5, 0.02, 0.5), 1, { axis: port(0, 0.02) }),
     hub: {
       at: ref("dial", "axis"), demand: mount, joinName: "day",
@@ -242,7 +241,7 @@ function clock(second: boolean): ISpecimen {
       calendar: { part: calendar, socket: "seat", demand: mount,
         publish: { controls: { month: "month" }, ports: { mark: "mark" } } },
     },
-    publish: { rig: { couplings: [Drive.gear({ id: "mesh", leader: "day", follower: "month" }, 12, 36)] } },
+    publish: { rig: { couplings: [AutoMovieArchetypeDrive.gear({ id: "mesh", leader: "day", follower: "month" }, 12, 36)] } },
   });
   return { part, check(reader) {
     const pose = sound(reader.pose({ day: 270 }));
@@ -255,7 +254,7 @@ function clock(second: boolean): ISpecimen {
 function instrument(second: boolean): ISpecimen {
   const wheelRadius = 0.05;
   const stringRadius = 0.0005;
-  const shell = Shell.part({
+  const shell = AutoMovieArchetypeShell.part({
     base: "back", body: solid(box(0.36, 0.01, 0.15), 0.4, { rim: port(0, 0.04) }),
     panels: {
       rim: { at: ref("back", "rim"), demand: mount,
@@ -267,7 +266,7 @@ function instrument(second: boolean): ISpecimen {
     publish: { ports: { base: ref("back", "base"), axle: ref("rim", "axle"), nut: ref("rim", "nut"), bridge: ref("rim", "bridge"),
       low: ref("rim", "low"), high: ref("rim", "high") } },
   });
-  const wheel = Rotor.part({
+  const wheel = AutoMovieArchetypeRotor.part({
     base: "case", body: shell,
     hub: { at: ref("case", "axle"), demand: mount,
       part: solid({ type: "cylinder", radius: wheelRadius, height: 0.01 }, 0.08, { crank: port(0.03) }) },
@@ -277,12 +276,12 @@ function instrument(second: boolean): ISpecimen {
       low: ref("case", "low"), high: ref("case", "high"), center: ref("hub", "base") } },
   });
   const key = { part: solid(box(0.01, 0.02, 0.01), 0.01), demand: mount, stroke: 0.01 };
-  const keys = KeyField.part({
+  const keys = AutoMovieArchetypeKeyField.part({
     base: "wheel", body: wheel,
     keys: { low: { ...key, at: ref("wheel", "low") }, high: { ...key, at: ref("wheel", "high") } },
     publish: { ports: { base: ref("wheel", "base") }, controls: { turn: ref("wheel", "hub") } },
   });
-  const part = Part.assemble({
+  const part = AutoMovieArchetypePart.assemble({
     ...keys,
     lines: { string: {
       from: { at: ref("wheel", "nut") }, to: { at: ref("wheel", "bridge") },
@@ -305,7 +304,7 @@ function bed(second: boolean): ISpecimen {
   const rail = solid(box(0.02, 0.02, 0.8), second ? 0.6 : 0.4,
     { base: port(0, 0, -0.4), end: port(0, 0, 0.4) });
   const hinge = { type: "hinge", range: [-90, 90] } as const;
-  const part = Chain.growth({
+  const part = AutoMovieArchetypeChain.growth({
     base: "spine", body: solid(box(0.03, 0.03, 2), 2,
       { head: { accepts: "both", frame: { xyz: [0, 0.03, 0.9], xyzw: [0, 1, 0, 0] } },
         foot: port(0, 0.03, -0.9), stay: port(0, -0.03) }),
@@ -317,8 +316,8 @@ function bed(second: boolean): ISpecimen {
     brace: { at: ref("spine", "stay"), part: solid(box(0.02, 0.02, 0.3), 0.2),
       demand: mount, joint: hinge },
   });
-  const link = Drive.follow({ id: "fold", leader: "head", follower: "foot" }, -1);
-  return { part: Part.assemble({ ...part, rig: { couplings: [link] } }), check(reader) {
+  const link = AutoMovieArchetypeDrive.follow({ id: "fold", leader: "head", follower: "foot" }, -1);
+  return { part: AutoMovieArchetypePart.assemble({ ...part, rig: { couplings: [link] } }), check(reader) {
     const open = sound(reader.pose({ head: -90, brace: 20 }));
     near(open.values.foot!, 90);
     near(open.ports.top!.xyz[0], 0.8);
@@ -333,7 +332,7 @@ function bed(second: boolean): ISpecimen {
 }
 
 function mangonel(second: boolean): ISpecimen {
-  const frame = Frame.part({
+  const frame = AutoMovieArchetypeFrame.part({
     base: "bed", body: solid(box(0.6, 0.1, 1), 8, { base: port() }),
     members: { post: {
       at: ref("bed", "base"), demand: mount,
@@ -342,7 +341,7 @@ function mangonel(second: boolean): ISpecimen {
       publish: { ports: { axle: "axle" } },
     } },
   });
-  const part = Chain.arm({ base: "frame", body: frame, socket: "axle", links: {
+  const part = AutoMovieArchetypeChain.arm({ base: "frame", body: frame, socket: "axle", links: {
     beam: {
       part: solid(box(0.04, 0.04, 1), second ? 3 : 2, { base: port(0, 0, -0.5), end: port(0, 0, 0.5) }),
       demand: mount, joint: { type: "hinge", range: [-90, 0] }, tip: "end",
@@ -408,7 +407,7 @@ function canoe(second: boolean): ISpecimen {
   const tack = port(0, 0.1);
   const peak = port(1.2, 1.5);
   const clew = port(1.2, 0.1);
-  const sail = Skin.declare({
+  const sail = AutoMovieArchetypeSkin.declare({
     outcome: "stretched", along: "x", fabric: { bending: 0.001, warp: 120, weft: 80 },
     source: "Test sail specimen",
     leaf: {
@@ -419,16 +418,16 @@ function canoe(second: boolean): ISpecimen {
     },
   });
   assert.equal(sail.contact, "sheet");
-  const hull = Shell.part({
+  const hull = AutoMovieArchetypeShell.part({
     base: "keel", body: solid(box(3, 0.1, 0.4), 9, { tack, peak, clew, beam: port(0, 0, 0.8) }),
     panels: {
       float: { at: ref("keel", "beam"), demand: mount, part: solid(box(2, 0.2, 0.2), 4) },
       sail: { at: ref("keel", "tack"), demand: { mount: "tack" }, part: sail.leaf },
     },
   });
-  const part = Part.assemble({ ...hull, joins: { ...hull.joins,
-    peak: Part.fixed(ref("keel", "peak"), ref("sail", "peak")),
-    clew: Part.fixed(ref("keel", "clew"), ref("sail", "clew")),
+  const part = AutoMovieArchetypePart.assemble({ ...hull, joins: { ...hull.joins,
+    peak: AutoMovieArchetypePart.fixed(ref("keel", "peak"), ref("sail", "peak")),
+    clew: AutoMovieArchetypePart.fixed(ref("keel", "clew"), ref("sail", "clew")),
   } });
   return { part, check(_, compiler) {
     const sheets = Object.values(sound(compiler.model.product(root, { type: "yields" })));
@@ -441,7 +440,7 @@ function canoe(second: boolean): ISpecimen {
 }
 
 function mantis(second: boolean): ISpecimen {
-  const limb = Chain.arm({
+  const limb = AutoMovieArchetypeChain.arm({
     base: "upper", socket: "elbow",
     body: solid(box(0.004, 0.004, 0.04), 0.002, { base: port(0, 0, -0.02), elbow: port(0, 0, 0.02) }),
     links: { fold: {
@@ -450,10 +449,10 @@ function mantis(second: boolean): ISpecimen {
       demand: mount, joint: { type: "hinge", range: [-150, 150] }, tip: "end",
     } },
   });
-  const plan = Chain.bodyPlan({
+  const plan = AutoMovieArchetypeChain.bodyPlan({
     base: "thorax", body: solid(box(0.02, 0.01, 0.08), 0.01, { left: port(-0.01), right: port(0.01) }),
     limb: {
-      part: Part.assemble({ ...limb, ports: { ...limb.ports, base: ref("upper", "base") } }),
+      part: AutoMovieArchetypePart.assemble({ ...limb, ports: { ...limb.ports, base: ref("upper", "base") } }),
       demand: mount, joint: { type: "hinge", range: [-70, 70] },
       publish: { controls: { fold: "fold" }, ports: { claw: "tip" } },
     },
@@ -463,8 +462,8 @@ function mantis(second: boolean): ISpecimen {
     },
   });
   const couplings = Object.entries(plan.limbs).map(([key, { joint }]) =>
-    Drive.follow({ id: key, leader: joint, follower: "fold-" + key }, -2));
-  const part = Part.assemble({ ...plan.part, rig: { couplings } });
+    AutoMovieArchetypeDrive.follow({ id: key, leader: joint, follower: "fold-" + key }, -2));
+  const part = AutoMovieArchetypePart.assemble({ ...plan.part, rig: { couplings } });
   return { part, check(reader) {
     const pose = sound(reader.pose(Object.fromEntries(
       Object.values(plan.limbs).map(({ joint, side }) => [joint, side === "left" ? -60 : 60]),
@@ -480,7 +479,7 @@ function willow(second: boolean): ISpecimen {
   const pivot = {
     frame: { xyz: [0.8, 0, 0], xyzw: [0, 0, -Math.SQRT1_2, Math.SQRT1_2] }, accepts: "both",
   } as const;
-  const part = Chain.growth({
+  const part = AutoMovieArchetypeChain.growth({
     base: "trunk", body: solid(box(0.3, 3, 0.3), 100, { bough: port(0, 1.5) }),
   }, {
     bough: { at: ref("trunk", "bough"), demand: mount,
@@ -506,27 +505,31 @@ function willow(second: boolean): ISpecimen {
 }
 
 function vending(second: boolean): ISpecimen {
-  const pack = Bundle.part({
-    base: "tray", body: Part.frame({ base: port(), front: port(), back: port(0, 0, -0.12) }),
-    unit: { part: solid(box(0.08, 0.14, 0.08), second ? 0.4 : 0.2), demand: mount,
-      publish: { ports: { item: "base" } } },
-    places: { front: ref("tray", "front"), back: ref("tray", "back") },
+  const pack = AutoMovieArchetypeFrame.part({
+    base: "tray", body: AutoMovieArchetypePart.frame({ base: port(), front: port(), back: port(0, 0, -0.12) }),
+    members: {
+      unit: {
+        part: solid(box(0.08, 0.14, 0.08), second ? 0.4 : 0.2), demand: mount,
+        at: { copies: { front: ref("tray", "front"), back: ref("tray", "back") } },
+        publish: { ports: { item: "base" } },
+      },
+    },
     publish: { ports: { base: ref("tray", "base") } },
   });
-  const cabinet = Shell.part({
+  const cabinet = AutoMovieArchetypeShell.part({
     base: "case", body: solid(box(0.6, 1.5, 0.02), 12, { rail: port(0, 0, 0.3), door: port(-0.3, 0, 0.4) }),
     panels: { stock: { at: ref("case", "rail"), demand: mount, part: pack,
       joint: { type: "slide", range: [0, 0.1] }, publish: { ports: { first: "item-front", next: "item-back" } } } },
     publish: { ports: { base: ref("case", "base"), door: ref("case", "door") } },
   });
-  const part = Leaves.part({
+  const part = AutoMovieArchetypeLeaves.part({
     base: "cabinet", body: cabinet,
     leaves: { gate: { at: ref("cabinet", "door"), demand: mount, swing: [0, 90],
       part: solid(box(0.6, 1.5, 0.02), 4, { base: port(-0.3) }) } },
     publish: {
       controls: { feed: ref("cabinet", "stock") },
       ports: { base: ref("cabinet", "base"), first: ref("cabinet", "first"), next: ref("cabinet", "next") },
-      rig: { couplings: [Drive.brake({ id: "jam", leader: "feed", follower: "gate" }, { least: 0, most: 0.05 })] },
+      rig: { couplings: [AutoMovieArchetypeDrive.brake({ id: "jam", leader: "feed", follower: "gate" }, { least: 0, most: 0.05 })] },
     },
   });
   return { part, check(reader) {
@@ -547,8 +550,8 @@ function vending(second: boolean): ISpecimen {
 }
 
 function judge(compiler: AutoMovieCompiler, { part, stop, check }: ISpecimen) {
-  const models = [Part.model(root.id, Part.use(part))];
-  if (stop) models.push(Part.model("stop", Part.use(stop)));
+  const models = [AutoMovieArchetypePart.model(root.id, AutoMovieArchetypePart.use(part))];
+  if (stop) models.push(AutoMovieArchetypePart.model("stop", AutoMovieArchetypePart.use(stop)));
   sound(compiler.parts.replace(models));
   const properties = sound(compiler.model.product(root, { type: "properties" }));
   assert.ok(properties && properties.mass > 0);
@@ -583,15 +586,19 @@ for (const [subject, build, addedMass] of [
   test(`compiles one ${subject} definition for 8 and 16 equal copies`, () => {
     for (const count of [8, 16]) {
       const keys = Array.from({ length: count }, (_, i) => "item" + i);
-      const stand = Bundle.part({
+      const stand = AutoMovieArchetypeFrame.part({
         base: "rail",
-        body: Part.frame(Object.fromEntries(keys.map((key, i) => [key, port(i * 2)]))),
-        unit: { part: Part.use(root), demand: mount },
-        places: Object.fromEntries(keys.map((key) => [key, ref("rail", key)])),
+        body: AutoMovieArchetypePart.frame(Object.fromEntries(keys.map((key, i) => [key, port(i * 2)]))),
+        members: {
+          unit: {
+            part: AutoMovieArchetypePart.use(root), demand: mount,
+            at: { copies: Object.fromEntries(keys.map((key) => [key, ref("rail", key)])) },
+          },
+        },
       });
-      const rack = Part.model("rack", Part.use(stand));
+      const rack = AutoMovieArchetypePart.model("rack", AutoMovieArchetypePart.use(stand));
       const reference = { ...root, id: rack.id };
-      const item = (second: boolean) => Part.model(root.id, Part.use(build(second).part));
+      const item = (second: boolean) => AutoMovieArchetypePart.model(root.id, AutoMovieArchetypePart.use(build(second).part));
       const extent = (session: AutoMovieCompiler) =>
         sound(session.model.product(reference, { type: "restExtent" }));
       const mass = (session: AutoMovieCompiler) => {
@@ -630,7 +637,7 @@ for (const [subject, build, addedMass] of [
       }
       calls.length = 0;
       for (const key of keys) {
-        const model = Part.model(key, Part.use(build(false).part));
+        const model = AutoMovieArchetypePart.model(key, AutoMovieArchetypePart.use(build(false).part));
         sound(compiler.parts.replace([model]));
         sound(compiler.model.product({ ...root, id: key }, { type: "restExtent" }));
       }

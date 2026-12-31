@@ -1,7 +1,7 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { IPasses } from "../leg-solving/IPasses";
-import { answerWith as answerStaged } from "../staged-answers/answerWith";
+import * as answerWithModule from "../staged-answers/answerWith";
 
 /**
  * Give a value with everything that was found beside it, each finding once.
@@ -13,5 +13,5 @@ export function answerWith<Value>(
   value: Value,
   findings: readonly IPasses.IFinding[],
 ): IAutoMovieStagingResult<Value, Value> {
-  return answerStaged(value, findings);
+  return answerWithModule.answerWith(value, findings);
 }

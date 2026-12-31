@@ -4,33 +4,33 @@ import { test } from "vitest";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart as Part } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeLongGun as LongGun } from "./AutoMovieArchetypeLongGun";
-import { AutoMovieArchetypeStageBayonet as Bayonet } from "./AutoMovieArchetypeStageBayonet";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeLongGun } from "./AutoMovieArchetypeLongGun";
+import { AutoMovieArchetypeStageBayonet } from "./AutoMovieArchetypeStageBayonet";
 
 test("stands the bayonet's blade over its socket at the stated build", () => {
-  const part = Bayonet.part();
+  const part = AutoMovieArchetypeStageBayonet.part();
   assertObjectPart(part, { kg: 0.12, size: [undefined, 0.53, undefined], foot: -0.1 });
   assert.deepEqual(Object.keys(part.sites!).sort(), ["grip", "mount", "tip"]);
   assert.deepEqual(Object.keys(part.controls ?? {}), []);
 });
 
 test("hangs a joined bayonet under the musket's line past its muzzle", () => {
-  const joined = Part.assemble({
+  const joined = AutoMovieArchetypePart.assemble({
     base: "musket",
     uses: {
-      musket: Part.use(LongGun.part({ kind: "musket" })),
-      bayonet: Part.use(Bayonet.part()),
+      musket: AutoMovieArchetypePart.use(AutoMovieArchetypeLongGun.part({ kind: "musket" })),
+      bayonet: AutoMovieArchetypePart.use(AutoMovieArchetypeStageBayonet.part()),
     },
-    joins: { fix: Part.fixed(Part.ref("musket", "bayonet"), Part.ref("bayonet", "base")) },
-    ports: { base: Part.ref("musket", "base") },
+    joins: { fix: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("musket", "bayonet"), AutoMovieArchetypePart.ref("bayonet", "base")) },
+    ports: { base: AutoMovieArchetypePart.ref("musket", "base") },
     sites: {
-      grip: Part.ref("bayonet", "grip"),
-      mount: Part.ref("bayonet", "mount"),
-      tip: Part.ref("bayonet", "tip"),
+      grip: AutoMovieArchetypePart.ref("bayonet", "grip"),
+      mount: AutoMovieArchetypePart.ref("bayonet", "mount"),
+      tip: AutoMovieArchetypePart.ref("bayonet", "tip"),
     },
   });
-  readObjects({ joined, bayonet: Bayonet.part() }, ({ site, weigh }) => {
+  readObjects({ joined, bayonet: AutoMovieArchetypeStageBayonet.part() }, ({ site, weigh }) => {
     assertTriple(site("joined", "mount").at, [0, 0, 1.473], "the tube's front end at the muzzle");
     assertTriple(site("joined", "grip").at, [0, 0, 1.473 - 0.05], "the tube over the barrel");
     assertTriple(site("joined", "tip").at, [0, -0.02, 1.473 + 0.43], "the point below the barrel");
@@ -44,9 +44,9 @@ test("hangs a joined bayonet under the musket's line past its muzzle", () => {
 test("weighs a changed bayonet by its matter and a stated one as stated", () =>
   readObjects(
     {
-      stated: Bayonet.part({ barrelRadius: 0.013, kg: 0.2 }),
-      own: Bayonet.part({ blade: 0.43 }),
-      longer: Bayonet.part({ blade: 0.53 }),
+      stated: AutoMovieArchetypeStageBayonet.part({ barrelRadius: 0.013, kg: 0.2 }),
+      own: AutoMovieArchetypeStageBayonet.part({ blade: 0.43 }),
+      longer: AutoMovieArchetypeStageBayonet.part({ blade: 0.53 }),
     },
     ({ weigh }) => {
       assert.ok(Math.abs(weigh("stated").mass - 0.2) <= 1e-9);

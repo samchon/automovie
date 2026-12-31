@@ -7,12 +7,14 @@ import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { at } from "../../internal/statement/at";
 import { onPart } from "../../internal/statement/onPart";
 import { after } from "../../internal/statement/after";
+import { sum } from "../../internal/statement/sum";
 import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertCoordinateGap } from "../../internal/test/staging/assertCoordinateGap";
 import { assertJoined } from "../../internal/test/staging/assertJoined";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { checkVaried } from "../../internal/test/staging/checkVaried";
+import { compileActs } from "../../internal/test/staging/compileActs";
 import { drawActs } from "../../internal/test/staging/drawActs";
 import { listMissed } from "../../internal/test/staging/listMissed";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
@@ -61,6 +63,31 @@ describe("AutoMovieMotionPosture in play", (): void => {
       assertNear(played.value("arm", "lift", second), 80, `lift at ${second}`, ANGLE);
       assertNear(played.value("arm", "bend", second), -30, `bend at ${second} within its own spread`, 0.201);
       assertNear(played.value("arm", "turn", second), 0, `a joint that is not named at ${second}`, ANGLE);
+    }
+  });
+
+  test.each([
+    ["a duration that comes to zero", sum(0.25, -0.25)],
+    ["the moment of its own arrival", at("salutes/arrival")],
+  ] as const)("show still reaches its joints where %s ends it", (_, lasts): void => {
+    const played = playActs({
+      seconds: 1.5, bodies: [arm("arm")],
+      statements: [AutoMovieMotionPosture.show({
+        id: "salutes", from: STAGE_START, arrives: at("start", 0.8), lasts,
+        bends: [{ coordinate: { body: "arm", of: "lift" }, value: 80 }, { coordinate: { body: "arm", of: "bend" }, value: -30, spread: 0.2 }],
+      })],
+    });
+    for (const moment of ["arrival", "end"]) assertNear(played.second(`salutes/${moment}`), 0.8, moment, 1e-9);
+    assertNear(played.value("arm", "lift", 0.8), 80, "lift at the arrival", ANGLE);
+    assertNear(played.value("arm", "bend", 0.8), -30, "bend within its own spread", 0.201);
+    for (const id of ["shows0", "shows1"]) {
+      const wish = played.report.statements.find(({ statement }) => statement.path.join("/") === `salutes/way/${id}`);
+      assert.ok(wish && wish.answers.length > 0, id);
+      for (const { interval, outcome } of wish.answers) {
+        assertNear(interval.start, 0.8, `${id} from its arrival`, 1e-9);
+        assertNear(interval.end, 0.8, `${id} at its arrival alone`, 1e-9);
+        assert.equal(outcome.type, "met", id);
+      }
     }
   });
 
@@ -166,6 +193,31 @@ describe("AutoMovieMotionPosture in play", (): void => {
       assertNear(played.value("arm", "turn", pass + 0.5), 0, `turn at its own begin of pass ${pass}`, ANGLE);
       assertNear(played.value("arm", "turn", pass + 1), 25, `turn in its own middle of pass ${pass}`, ANGLE);
     }
+  });
+
+  test.each([
+    ["states no total", undefined, null], ["counts in a stated total", 2, null],
+    ["has a total of zero", 0, 0], ["has a total that comes to zero", sum(1, -1), 0], ["has a negative total", -1, -1],
+  ] as const)("a first key at a share of zero that %s is accepted only where that total is positive", (_, of, refused): void => {
+    const lift = (share: number, value: number) => ({ share, values: [{ of: "lift", value }] as const });
+    const result = compileActs({
+      seconds: 1, bodies: [arm("arm")],
+      statements: [AutoMovieMotionPosture.groove({
+        id: "bobs", from: STAGE_START, period: { least: 1, most: 1 }, count: 1,
+        voices: [{
+          phase: 0, body: "arm", pace: { type: "eased" },
+          keys: [{ ...lift(0, 40), ...(of === undefined ? {} : { of }) }, lift(0.5, 60), lift(1, 40)],
+        }],
+      })],
+    });
+    if (refused === null) {
+      assert.ok(result.success, JSON.stringify(result.success ? [] : result.errors));
+      return;
+    }
+    // Zero of any total is the begin of the pass, so only the total itself tells the fault.
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ kind, value, segments }) =>
+      kind === "range" && value === refused && segments.join("/").includes("keys/0/at/of")), JSON.stringify(result.errors));
   });
 
   test("a target wins over a groove, and the joints that it leaves free go on", (): void => {

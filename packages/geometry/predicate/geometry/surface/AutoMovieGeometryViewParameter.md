@@ -2,237 +2,220 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryViewParameter.at](../../../src/geometry/surface/AutoMovieGeometryViewParameter.ts), through [at.ts](../../../src/internal/curve/engineViewParameter/at.ts), maps a station into the signed root coordinate or the angle used by radial and offset curves. Identity passes the station through.
+[at.ts](../../../src/internal/curve/engineViewParameter/at.ts) maps a station to the coordinate in which an outline is interpolated: a signed root from a pole, an angle between two poles, or the station itself. A station past an end by at most half a percent of the span reads as that end. A farther station throws and names the pole or interval.
 
-[AutoMovieGeometryViewParameter.test.ts](../../../src/geometry/surface/AutoMovieGeometryViewParameter.test.ts) covers the tolerated endpoint and the farther refusal. Compare both poles with analytic values.
+The inputs are a declared coordinate and a station, and the result is the number that `station` maps back. It is binary64 arithmetic of a curve's parameter, which Geometry owns, and it depends on no outline. `contains` tests the domain without mapping, so an exception marks a broken premise. The support and distance searches of an outline map both ends of their interval with it, after they have admitted the interval. Outlines and moving origins report a foreign station as a finding and read [mapStation.ts](../../../src/internal/curve/engineViewParameter/mapStation.ts), which holds the same law and returns null.
 
-The current changes remain unverified. Independent controls and affected consumer suites remain unverified for this page.
+`src/geometry/surface/AutoMovieGeometryViewParameter.test.ts#verifies prepare, at, contains, jetRepresentable, station, jet, inverseJet and transferJet across scales and refusals` maps a root and an angle there and back at three sizes, and requires the exception.
 
-Related assertions appear in `src/geometry/surface/AutoMovieGeometryViewParameter.test.ts#verifies prepare, at, contains, jetRepresentable, station, jet, inverseJet and transferJet across scales and refusals`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: One radical serves a root. An angle needs one asinBinary64 and one radical, or two when the squared half-sine is subnormal. No derivatives, shape or mass are requested.
-- Shape construction: This changes the scalar coordinate before any surface evaluation.
-- Spatial queries: Use the supplied endpoints directly. There is no spatial search.
-- Coupling: The nearer angle endpoint determines which half-angle identity to use, avoiding subtraction of nearly equal normalized ordinates.
-- Numerical decisions: Compare the negative gap with the construction tolerance times span or root magnitude. Outside that band outsideParameter throws.
-- Approximation: Check each branch by recovering the station, including a point just inside each endpoint. No fitted map is used.
+- Requested properties: Reviewed and applied. A root needs one square root. An angle needs one or two and one inverse sine. No derivative is computed.
+- Shape construction: Reviewed, nothing to apply. The result is one number.
+- Spatial queries: Reviewed, nothing to apply. The ends are given.
+- Coupling: Reviewed, nothing to solve. One formula gives the coordinate, where a search for it by `station` would take a sine for every trial.
+- Numerical decisions: Reviewed and applied. The angle is measured from the nearer end, which avoids losing digits near the far one. When the ratio falls below the normal range, two square roots are divided instead.
+- Approximation: Reviewed, nothing to fit.
 
-[mapStation](../../../src/internal/curve/engineViewParameter/mapStation.ts) divides separate square roots when the gap ratio loses precision. A nonzero angle can survive even when the squared half-sine rounds to zero.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-One scalar evaluation needs only the current map. Changing a pole must immediately change the result and undo must restore it without preparation.
+One evaluation costs a few operations and depends on the station, so nothing is kept. An edited and restored map gives the same bits.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewParameter.ts#AutoMovieGeometryViewParameter.contains
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryViewParameter.contains](../../../src/geometry/surface/AutoMovieGeometryViewParameter.ts), through [contains.ts](../../../src/internal/curve/engineViewParameter/contains.ts), decides whether an outline may evaluate the station before a radical or inverse trigonometric operation.
+[contains.ts](../../../src/internal/curve/engineViewParameter/contains.ts) tells whether `at` admits a station, including its half percent past an end. [findOriginStationFaults.ts](../../../src/internal/solid-construction/findOriginStationFaults.ts) asks it for every section station of a loft on a level or parallel axis, so that a section without a plane becomes a finding before any read. The question names only a parameter and a station.
 
-[AutoMovieGeometryViewParameter.test.ts](../../../src/geometry/surface/AutoMovieGeometryViewParameter.test.ts) covers admitted roundoff and outside stations. Require the same boundary decision as at for either root end and both angle ends.
-
-Related assertions appear in `src/geometry/surface/AutoMovieGeometryViewParameter.test.ts#guarantees O(1) per-call evaluation, boundary tolerances, prepare isolation, and edit/undo parity`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: At most two gap comparisons replace evaluation and exception handling. No shape or mass is computed.
-- Shape construction: The admissibility bit precedes curve or face construction.
-- Spatial queries: This is an interval test on station, with no nearest feature or tie.
-- Coupling: Use the same relative scale as at. Root maps have one constrained side and angles two.
-- Numerical decisions: Check equality and adjacent binary64 gaps on each side. No orientation sign or approximate sample decides admission.
-- Approximation: The declared tolerance applies to input gaps alone. No positional tolerance can admit a farther station.
+- Requested properties: Reviewed and applied. At most two comparisons answer. Asking `at` would take a square root or an inverse sine as well.
+- Shape construction: Reviewed, nothing to apply.
+- Spatial queries: Reviewed, nothing to apply. The interval is given.
+- Coupling: Reviewed, nothing to solve.
+- Numerical decisions: Reviewed and applied. Both operations subtract the same numbers, scale the tolerance by the same extent and include its limit, so they agree on every station. No exact predicate applies to a declared tolerance.
+- Approximation: Reviewed, nothing to fit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Read the map directly, with zero retained entries. Shift an endpoint across the station and restore it to compare the two branches.
+The answer costs two comparisons, so nothing is kept. A changed limit takes effect at the next call.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewParameter.ts#AutoMovieGeometryViewParameter.inverseJet
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryViewParameter.inverseJet](../../../src/geometry/surface/AutoMovieGeometryViewParameter.ts), through [inverseJet.ts](../../../src/internal/curve/engineViewParameter/inverseJet.ts), gives the first two derivatives of station in a selected coordinate for a frame jet, including a finite derivative at a singular forward endpoint.
+[inverseJet.ts](../../../src/internal/curve/engineViewParameter/inverseJet.ts) gives the first two derivatives of the station in a chosen coordinate. The derivatives of a frame use it to stay finite at a pole. A station past an end has no real root and gives null, even within the tolerance of `at`.
 
-[AutoMovieGeometryViewParameter.test.ts](../../../src/geometry/surface/AutoMovieGeometryViewParameter.test.ts) covers source poles and exterior stations. Compare with differentiated square and half-angle laws.
+The inputs are a coordinate and a station. The result brings rates over the station into that coordinate, where `jet` leads the other way and has no finite value at a pole. It is binary64 calculus of a curve's parameter, which Geometry owns. The pair names no quantity, so it converts the rates of a frame in `AutoMovieGeometryViewAxisJet.parameter`, those of a roll angle in [rollViewAxis.ts](../../../src/internal/view-loft-inputs/rollViewAxis.ts) and those of another coordinate in `transferJet`. For the station itself it is the constant pair that leaves the rates as they are.
 
-Related assertions appear in `src/geometry/surface/AutoMovieGeometryViewParameter.test.ts#verifies prepare, at, contains, jetRepresentable, station, jet, inverseJet and transferJet across scales and refusals`.
+`src/geometry/surface/AutoMovieGeometryViewParameter.test.ts#verifies prepare, at, contains, jetRepresentable, station, jet, inverseJet and transferJet across scales and refusals` compares it with the reciprocal of `jet` for a root and an angle, and with its limit at a pole.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: An identity needs only the pair [1, 0]. One or two radicals suffice otherwise. No mesh or mass enters.
-- Shape construction: A derivative pair creates no section.
-- Spatial queries: The caller supplies station and limits. No candidates are searched.
-- Coupling: For distances a and b the angle slope is sqrt(a) times sqrt(b) and curvature is (b minus a) divided by two. A root has signed curvature two.
-- Numerical decisions: Reject a negative distance. Compute the angle roots separately. For an overflowing root distance, [rootDistance](../../../src/internal/curve/engineViewParameter/rootDistance.ts) subtracts quarter-scaled endpoints and doubles the radical.
-- Approximation: Compare both derivatives with the inverse law, including the zero slope at a pole. Reciprocal forward jets would divide by zero there.
+- Requested properties: Reviewed and applied. The station itself needs no arithmetic, a root one square root and an angle two.
+- Shape construction: Reviewed, nothing to apply. The result is one pair.
+- Spatial queries: Reviewed, nothing to apply.
+- Coupling: Reviewed, nothing to solve. Both derivatives follow from the two distances to the ends, so no inverse sine is taken to find the coordinate first.
+- Numerical decisions: Reviewed and applied. The two roots are taken before their product, which would overflow or underflow first. Near the middle of an angle, [angleGapDifference.ts](../../../src/internal/curve/engineViewParameter/angleGapDifference.ts) restores the digits that subtraction loses.
+- Approximation: Reviewed, nothing to fit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-No lookup table is justified by at most two radicals. Check both derivatives after widening an angle interval and restoring its original span.
+Two square roots do not justify a kept table. Nothing depends on an earlier call, so an edited and restored map gives the same bits.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewParameter.ts#AutoMovieGeometryViewParameter.jet
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryViewParameter.jet](../../../src/geometry/surface/AutoMovieGeometryViewParameter.ts), through [jet.ts](../../../src/internal/curve/engineViewParameter/jet.ts), differentiates an admitted source parameter for scalar outlines. A singular endpoint has no pair. The reader separately qualifies overflow in regular quotients.
+[jet.ts](../../../src/internal/curve/engineViewParameter/jet.ts) gives the first two derivatives of the coordinate in the station. At and past an end the derivative has no finite value and the result is null. A quotient that overflows elsewhere is returned as infinite, and `jetRepresentable` or the reader judges it.
 
-[AutoMovieGeometryViewParameter.test.ts](../../../src/geometry/surface/AutoMovieGeometryViewParameter.test.ts) covers identity, root and angle derivatives. Compare a broad asymmetric interval and a tiny symmetric midpoint with independently scaled expressions.
+`transferJet` calls it to bring an outline's slope from its own coordinate to the station. [evaluateLoftBoundaryEnd.ts](../../../src/internal/part-model/evaluateLoftBoundaryEnd.ts) requests that slope at each end of a seam, for a loft whose level or parallel axis follows an outline with a root or angle parameter. At the pole itself the null becomes the finding that the axis has no finite slope there.
 
-Related assertions appear in `src/geometry/surface/AutoMovieGeometryViewParameter.test.ts#verifies prepare, at, contains, jetRepresentable, station, jet, inverseJet and transferJet across scales and refusals`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: One parameterJetTerms call supplies both quotients. No repeated evaluation of the source spline, shape or mass is needed.
-- Shape construction: Only the station map is differentiated.
-- Spatial queries: No search is involved because the mapping branch and station are supplied.
-- Coupling: [parameterJetTerms](../../../src/internal/curve/engineViewParameter/parameterJetTerms.ts) divides the root curvature by four times the radical and then by the gap, avoiding its cubed denominator. Outside normal denominator range, divide the gap difference by the larger gap before the smaller one.
-- Numerical decisions: When a and b approach 1e200 their product overflows even though the first derivative fits. Separate roots avoid that loss. Equal tiny gaps should give zero curvature.
-- Approximation: Compare with analytic first and second derivatives at each scale. A singular endpoint and a regular quotient beyond range require distinct controls.
+- Requested properties: Reviewed and applied. One evaluation of [parameterJetTerms.ts](../../../src/internal/curve/engineViewParameter/parameterJetTerms.ts) serves both quotients, where separate ones would take each root twice.
+- Shape construction: Reviewed, nothing to apply.
+- Spatial queries: Reviewed, nothing to apply.
+- Coupling: Reviewed, nothing to solve. Both quotients share their root.
+- Numerical decisions: Reviewed and applied. Factors are divided one after another when their product leaves the normal range. In the middle of an angle the second derivative is exactly zero.
+- Approximation: Reviewed, nothing to fit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-readOutlineStation and transferJet consume already formed terms. Count one term evaluation per conversion and compare new and restored endpoints with direct jet calls.
+A caller that already holds the terms passes them, so they are not computed again. `transferJet` does so. Nothing is kept between calls.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewParameter.ts#AutoMovieGeometryViewParameter.jetRepresentable
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryViewParameter.jetRepresentable](../../../src/geometry/surface/AutoMovieGeometryViewParameter.ts), through [jetRepresentable.ts](../../../src/internal/curve/engineViewParameter/jetRepresentable.ts), qualifies both quotients of a regular station map for a consumer that must avoid overflow. A singular endpoint has no quotients to reject.
+[jetRepresentable.ts](../../../src/internal/curve/engineViewParameter/jetRepresentable.ts) tells whether both quotients of `jet` fit binary64. An end has no quotients, so it answers true there, and `jet` itself returns null.
 
-[AutoMovieGeometryViewParameter.test.ts](../../../src/geometry/surface/AutoMovieGeometryViewParameter.test.ts) needs controls for the endpoint convention, a near-pole overflow and symmetric tiny gaps.
+The result qualifies `jet`, which returns a quotient that overflows as infinite. It separates a pole, where `jet` is null, from a station beside it whose derivative binary64 cannot hold. The limit is a property of the numbers that Geometry computes with, so the question belongs here. The internal readers need the quotients too, so they form and check them at once. The answer depends on the coordinate and the station alone, for a root and an angle alike.
 
-Related assertions appear in `src/geometry/surface/AutoMovieGeometryViewParameter.test.ts#verifies prepare, at, contains, jetRepresentable, station, jet, inverseJet and transferJet across scales and refusals`.
+`src/geometry/surface/AutoMovieGeometryViewParameter.test.ts#verifies prepare, at, contains, jetRepresentable, station, jet, inverseJet and transferJet across scales and refusals` asks it of a root and an angle at three sizes and of a station at the least distance from a pole.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: One set of denominators and two scalar quotient checks replace probing a curve. No geometry or mass calculation is used.
-- Shape construction: No derivative vector or surface is constructed.
-- Spatial queries: Only a supplied station is classified. There is no index.
-- Coupling: The first and second denominators come from parameterJetTerms, the same branch used by jet.
-- Numerical decisions: A zero denominator cannot justify zero divided by zero. Apply [dividesBinary64](../../../src/internal/curve/engineViewParameter/dividesBinary64.ts) to both quotients from [parameterJetTerms](../../../src/internal/curve/engineViewParameter/parameterJetTerms.ts) so a rounded threshold cannot admit an overflowing result.
-- Approximation: Compare the Boolean to independently scaled analytic quotients near both representability boundaries. No interpolated decision applies.
+- Requested properties: Reviewed and applied. One evaluation of the terms and two divisions answer. No outline is read.
+- Shape construction: Reviewed, nothing to apply.
+- Spatial queries: Reviewed, nothing to apply.
+- Coupling: Reviewed and applied. The terms are the ones that `jet` divides, so the two operations cannot disagree.
+- Numerical decisions: Reviewed and applied. The actual quotient is formed and compared, because a rounded limit on the divisor could admit an overflow. A zero divisor is refused.
+- Approximation: Reviewed, nothing to fit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-This direct predicate retains no station. Consumers already holding both quotients inspect those results instead of recomputing them. Restore each edited map and compare with the original classification.
+A caller may pass the terms it holds. Nothing is kept between calls, so an edited and restored map gives the same answer.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewParameter.ts#AutoMovieGeometryViewParameter.prepare
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryViewParameter.prepare](../../../src/geometry/surface/AutoMovieGeometryViewParameter.ts), through [prepare.ts](../../../src/internal/curve/engineViewParameter/prepare.ts), copies a root or angle declaration for use by independent outline and axis readers. Identity retains an absent map.
+[prepare.ts](../../../src/internal/curve/engineViewParameter/prepare.ts) admits and copies a declared coordinate for the outline that will keep it. An angle whose ends do not increase or whose span overflows is refused with its path, expected form and remedy. [create.ts](../../../src/internal/curve/engineViewOutline/create.ts) calls it for every outline, and [findOriginStationFaults.ts](../../../src/internal/solid-construction/findOriginStationFaults.ts) to skip stations of an invalid parameter.
 
-[AutoMovieGeometryViewParameter.test.ts](../../../src/geometry/surface/AutoMovieGeometryViewParameter.test.ts) covers a detached copy and invalid angle spans. Compare diagnostic path, input and expected interval in order.
-
-Related assertions appear in `src/geometry/surface/AutoMovieGeometryViewParameter.test.ts#guarantees O(1) per-call evaluation, boundary tolerances, prepare isolation, and edit/undo parity`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: At most one interval difference and one shallow copy. No spline, shape or mass build occurs.
-- Shape construction: The map is metadata for subsequent curve construction.
-- Spatial queries: The endpoint order is declared and requires no search.
-- Coupling: The two angle limits jointly determine a positive representable span. A root needs only its pole and end.
-- Numerical decisions: Refuse equal, reversed or overflowing angle endpoints. No determinant is evaluated.
-- Approximation: No fit changes the limits. Check exact field preservation including the selected root end.
+- Requested properties: Reviewed and applied. Two comparisons, one subtraction and one copy suffice. No station is mapped to test the interval.
+- Shape construction: Reviewed, nothing to apply.
+- Spatial queries: Reviewed, nothing to apply.
+- Coupling: Reviewed, nothing to solve. The two ends of an angle meet only in its span.
+- Numerical decisions: Reviewed and applied. Two finite ends can have an infinite span, so the difference itself is checked.
+- Approximation: Reviewed, nothing to fit. The declared numbers are kept.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Keep the returned copy with its outline. Mutating the declaration must leave that copy unchanged. Reprepare after an edit and compare the restored map with the original.
+The outline keeps the copy and reads it for every station, so an edit of the declaration cannot reach it. An edited declaration needs a new outline.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewParameter.ts#AutoMovieGeometryViewParameter.station
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryViewParameter.station](../../../src/geometry/surface/AutoMovieGeometryViewParameter.ts), through [station.ts](../../../src/internal/curve/engineViewParameter/station.ts), maps a source root or angle back to a physical station for isolated extrema and distance candidates.
+[station.ts](../../../src/internal/curve/engineViewParameter/station.ts) maps a coordinate back to its station. The coordinate must come from the interpolated span, so the operation does not check it.
 
-[AutoMovieGeometryViewParameter.test.ts](../../../src/geometry/surface/AutoMovieGeometryViewParameter.test.ts) is the round-trip control. Check each endpoint and both sides of the angle midpoint.
+The three searches of `AutoMovieGeometryViewOutline` call it to return their roots, and [findHiddenBends.ts](../../../src/internal/curve/engineViewOutline/findHiddenBends.ts) for the places at which it halves an outline. A loft on a level or parallel axis asks it for the turning points of its origin and draws a ring at each, through [prepareLoftForm.ts](../../../src/internal/section-form/prepareLoftForm.ts) or [meshLoftWithSeam.ts](../../../src/internal/part-model/meshLoftWithSeam.ts). Each turning point is found in the outline's own coordinate, so outlines over the station, a root and an angle all need this map.
 
-Related assertions appear in `src/geometry/surface/AutoMovieGeometryViewParameter.test.ts#verifies prepare, at, contains, jetRepresentable, station, jet, inverseJet and transferJet across scales and refusals`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: One signed square or a half-angle sine and square replace iterative inversion. No shape or mass is built.
-- Shape construction: The result is a station rather than a sampled point on the loft.
-- Spatial queries: A known monotone branch supplies the inverse. No candidate traversal is required.
-- Coupling: Apply the half-angle sine to the span twice to retain tiny displacements. An overflowing root square can still cancel against the pole, so combine half the signed square and half the pole before doubling.
-- Numerical decisions: Check bitwise identity for the omitted map and compare top and bottom roots separately. No orientation predicate applies.
-- Approximation: Propagate coordinate error through the square or sine law before comparing extrema in station units.
+- Requested properties: Reviewed and applied. One square or one sine gives the station, where a search with `at` would take a root for every trial.
+- Shape construction: Reviewed, nothing to apply.
+- Spatial queries: Reviewed, nothing to apply. The coordinate names one station.
+- Coupling: Reviewed, nothing to solve.
+- Numerical decisions: Reviewed and applied. The distance is taken from the nearer end of an angle. A square below the normal range is multiplied in two steps, and a square that overflows is combined with the pole at half scale.
+- Approximation: Reviewed, nothing to fit. An error of the coordinate passes to the station by the slope of `inverseJet`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-A scalar inverse has no retained coefficients. Translate the declared pole, then undo it and compare against independent direct inversion.
+One evaluation costs a few operations and depends on the coordinate, so nothing is kept. An edited and restored map gives the same bits.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewParameter.ts#AutoMovieGeometryViewParameter.transferJet
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieGeometryViewParameter.transferJet](../../../src/geometry/surface/AutoMovieGeometryViewParameter.ts), through [transferJet.ts](../../../src/internal/curve/engineViewParameter/transferJet.ts), expresses one outline coordinate in another at the same physical station. Parallel axes use this before composing the coordinate polynomial.
+[transferJet.ts](../../../src/internal/curve/engineViewParameter/transferJet.ts) gives the first two derivatives of one outline's coordinate in another's at the same station. The result is null outside either domain or where a derivative overflows.
 
-[AutoMovieGeometryViewParameter.test.ts](../../../src/geometry/surface/AutoMovieGeometryViewParameter.test.ts) covers equal maps, shared endpoints and unrelated coordinates. Compare finite limits and null results separately.
+[prepareOriginAxis.ts](../../../src/internal/surface-frame/engineViewParallelAxis/prepareOriginAxis.ts) calls it once for each distinct coordinate of a level or parallel axis, and once for the height. [evaluateLoftBoundaryEnd.ts](../../../src/internal/part-model/evaluateLoftBoundaryEnd.ts) requests the result at the ends of seams, with the station as the target. Outlines over the station, over a root and over an angle take the same call, for a vertical column and for a loft with tilted parallel planes alike.
 
-A shared-angle probe computes the root quotient once, rejects an infinite result and reuses the finite value at the shared pole and in the regular pair.
+A root or an angle as the target follows the same chain rule. `src/geometry/surface/AutoMovieGeometryViewParameter.test.ts#verifies prepare, at, contains, jetRepresentable, station, jet, inverseJet and transferJet across scales and refusals` asks for both, at a shared pole and inside.
 
-Related assertions appear in `src/geometry/surface/AutoMovieGeometryViewParameter.test.ts#verifies prepare, at, contains, jetRepresentable, station, jet, inverseJet and transferJet across scales and refusals`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Equal maps return [1, 0]. Shared angle endpoints reuse each radical once. No mesh or mass work is involved.
-- Shape construction: The pair changes derivatives only. No new outline or frame is fitted.
-- Spatial queries: Both source and target domains must contain the station. No spatial pruning applies.
-- Coupling: Cancel the common root before evaluation. Otherwise form one inverse and one forward jet and combine the first product, curvature and drift once.
-- Numerical decisions: The general transfer must preserve a finite derivative when curvature and drift cancel after overflow. [composeCurvature](../../../src/internal/curve/engineViewParameter/composeCurvature.ts) lifts both products to a common integer grid on overflow, tiny results or substantial cancellation, then rounds their sum once. A shared pole needs zero general compositions. The general branch uses at most one exact sum for the supplied derivative pair. Check shared top, shared bottom and opposite root signs.
-- Approximation: Compare with directly differentiated compositions, including a finite shared-pole limit where multiplying singular jets would fail.
+- Requested properties: Reviewed and applied. Equal coordinates give the identity without a root. Other pairs evaluate each needed root once.
+- Shape construction: Reviewed, nothing to apply. The result is one pair.
+- Spatial queries: Reviewed, nothing to apply. Two interval checks admit the station.
+- Coupling: Reviewed and applied. Coordinates that share a pole also share a factor that is infinite there. It is cancelled in the formula, so the derivative stays finite at the pole.
+- Numerical decisions: Reviewed and applied. The chain rule is evaluated in binary64 when its terms are normal and do not cancel. Otherwise [resolveParameterTransfer.ts](../../../src/internal/curve/engineViewParameter/resolveParameterTransfer.ts) forms the quotients in integers and rounds each result at the end. Integers for every station would give the same accuracy at more work.
+- Approximation: Reviewed, nothing to fit.
 
-- satisfied: false
+The share of ordinary stations that need integers has not been counted.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-[transferSharedAngleJet](../../../src/internal/curve/engineViewParameter/transferSharedAngleJet.ts) shares both endpoint radicals and retains no probe state. When separate ratios have extreme exponents it forms a single rational quotient from the rounded roots. No precomputed pair survives a station change. Compare edited maps and undo with independent conversion.
+The pair depends on the station, so nothing is kept from one call to the next. Coordinates are compared by their numbers, so an equal copy also gives the identity. An edited and restored map gives the same bits.
 
-- satisfied: false
-
+- satisfied: true

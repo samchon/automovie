@@ -1,17 +1,17 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieRigForm } from "@automovie/interface";
 
 /** Test one changing solid form of a link: its channel, rising rows, and non-negative travel bounds. */
 export function checkRigForms(
-  { names }: Reading.IRigLayout,
-  report: Reading.IReadingReport,
-  segments: Reading.ReadingPath,
+  { names }: AutoMovieGeometryRigReadingOperations.IRigLayout,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   forms: readonly IAutoMovieRigForm[],
 ): void {
   forms.forEach((form, index: number): void => {
-    const at: Reading.ReadingPath = [...segments, index];
+    const at: AutoMovieGeometryRigReadingOperations.ReadingPath = [...segments, index];
     if (names.coordinates.get(form.channel)?.kind !== "channel") {
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "reference",
         segments: [...at, "channel"],
         value: form.channel,
@@ -21,7 +21,7 @@ export function checkRigForms(
       });
     }
     if (form.rows.length < 2) {
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "range",
         segments: [...at, "rows"],
         value: form.rows.length,
@@ -32,15 +32,15 @@ export function checkRigForms(
       return;
     }
     form.rows.forEach((row, rowIndex: number): void => {
-      const rowAt: Reading.ReadingPath = [...at, "rows", rowIndex];
+      const rowAt: AutoMovieGeometryRigReadingOperations.ReadingPath = [...at, "rows", rowIndex];
       if (rowIndex > 0) {
-        Reading.checkNumber(report, [...rowAt, "at"], row.at, {
+        AutoMovieGeometryRigReadingOperations.checkNumber(report, [...rowAt, "at"], row.at, {
           above: form.rows[rowIndex - 1]!.at,
         });
       } else {
-        Reading.checkNumber(report, [...rowAt, "at"], row.at, {});
+        AutoMovieGeometryRigReadingOperations.checkNumber(report, [...rowAt, "at"], row.at, {});
       }
-      Reading.checkNumber(report, [...rowAt, "travel"], row.travel, {
+      AutoMovieGeometryRigReadingOperations.checkNumber(report, [...rowAt, "travel"], row.travel, {
         least: 0,
         unit: "m",
       });

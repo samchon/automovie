@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMeshCrossingQuery as Crossing } from "@automovie/geometry";
+import { AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 /**
@@ -53,7 +53,7 @@ export function readHumanSideGap(
   const a = slab(sides[0], 0);
   const b = slab(sides[1], 1);
   // A face with corners on both limbs stands on either side, and cannot cross itself.
-  const hits = Crossing.prepare(b.mesh).measure(a.mesh, { allPairs: true })
+  const hits = AutoMovieGeometryMeshCrossingQuery.prepare(b.mesh).measure(a.mesh, { allPairs: true })
     .filter(({ triangle, other }) => a.offsets[triangle] !== b.offsets[other]);
   const first = hits[0];
   return {

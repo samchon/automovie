@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -36,18 +36,18 @@ export function clinicalFrame(
 ): IClinicalFrame {
   const order: readonly ClinicalAxis[] = clinicalOrder(axes).filter(moves);
   const directions: Map<ClinicalAxis, IAutoMovieVector3> = new Map();
-  let back: IAutoMovieQuaternion = Q.identity();
+  let back: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity();
   for (const name of [...order].reverse()) {
-    const own: IAutoMovieVector3 = V.scale(
-      V.normalize(axes[name]),
+    const own: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+      AutoMovieGeometryVector3.normalize(axes[name]),
       neutral[name]?.sign ?? 1,
     );
-    directions.set(name, Q.rotateVector(Q.inverse(back), own));
-    back = Q.multiply(Q.prepareAxisAngle(own)(0 - restOf(name)), back);
+    directions.set(name, AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(back), own));
+    back = AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.prepareAxisAngle(own)(0 - restOf(name)), back);
   }
   return {
-    rotation: Q.multiply(rest, back),
-    bound: Q.inverse(back),
+    rotation: AutoMovieGeometryQuaternion.multiply(rest, back),
+    bound: AutoMovieGeometryQuaternion.inverse(back),
     order,
     directionOf: (name) => directions.get(name)!,
     restOf,

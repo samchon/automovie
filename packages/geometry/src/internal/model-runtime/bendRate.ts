@@ -162,10 +162,16 @@ export function bendRate(
   const moved: IAutoMovieVector3[] = new Array(count + 1);
   moved[0] = { x: 0, y: 0, z: 0 };
 
+  /** Metres from the first end to the last one across the axis, at the rate that was read last. */
+  let ends: number = held === "both" ? acrossAxis(chord) : 0;
+
   const farthest = (rate: number): number => {
     let angle: number = 0;
-    for (let i: number = 0; i < count; ++i)
-      angles[i] = angle += weights[i]! * rate;
+    for (let i: number = 0; i < count; ++i) {
+      angle += weights[i]! * rate;
+      angles[i] = angle;
+    }
+
     const still: number = held === "both"
       ? 0
       : typeof held === "number"
@@ -177,6 +183,7 @@ export function bendRate(
     const back: ReturnType<typeof turned> | null = held === "both"
       ? turned(turnOntoChord(moved[count]!, chord, axis))
       : null;
+    if (back) ends = acrossAxis(moved[count]!);
     const movedAnchor: IAutoMovieVector3 = moved[anchor]!;
     let widest: number = 0;
     for (let i: number = 0; i <= count; ++i) {
@@ -292,7 +299,10 @@ export function bendRate(
   if (held !== "both") {
     const cum: Float64Array = new Float64Array(count);
     let acc: number = 0;
-    for (let i: number = 0; i < count; ++i) cum[i] = acc += weights[i]!;
+    for (let i: number = 0; i < count; ++i) {
+      acc += weights[i]!;
+      cum[i] = acc;
+    }
     const stillW: number = typeof held === "number"
       ? cum[held]!
       : 0.5 * (cum[anchor - 1]! + cum[anchor]!);
@@ -306,32 +316,62 @@ export function bendRate(
     if (speed <= 0)
       throw new RangeError("The part is too short to go that far aside");
   }
+  // Held at both ends, a point also goes as the chain is turned back onto its chord. That turn is
+  // at most the way of the last point over its distance from the first one.
+  let whole: number = 0;
+  let bending: number = 0;
+  if (held === "both") {
+    let turn: number = 0;
+    for (let i: number = 0; i < count; ++i) {
+      const size: number = length(links[i]!);
+      whole += size;
+      bending += Math.abs(turn += weights[i]!) * size;
+    }
+    bending *= (Math.PI / 180) * (1 + 1e-12);
+  }
+
+  /** The most that the way changes between two rates, from the distance of the ends at both. */
+  const change = (from: number, to: number, before: number, after: number): number => {
+    if (held !== "both") return speed * (to - from);
+    const gone: number = bending * (to - from);
+    const least: number = (before + after - gone) / 2;
+    return least > 0 ? gone * (1 + whole / least) : Infinity;
+  };
   const minSubSpan: number = Math.max(4 * Number.EPSILON * Math.max(1, last), Number.MIN_VALUE);
-  let [low, short]: [number, number] = [0, -way];
+  let [low, short, lowEnds]: [number, number, number] = [0, -way, ends];
   while (low < last) {
     const high: number = Math.min(last, low + Math.max(step, -short / speed));
     const past: number = farthest(high) - way;
+    const highEnds: number = ends;
     if (past >= 0) return closeBendRoot(low, short, high, past);
-    // When the Lipschitz upper bound over [low, high] admits a peak >= way, refine in left-to-right
+    // When the upper bound over [low, high] admits a peak >= way, refine in left-to-right
     // order so narrow double-root peaks or tangencies are never skipped.
-    if (held !== "both" && short + past + speed * (high - low) >= 0) {
-      const stack: [number, number, number, number][] = [[low, short, high, past]];
+    if (short + past + change(low, high, lowEnds, highEnds) >= 0) {
+      const stack: [number, number, number, number, number, number][] =
+        [[low, short, lowEnds, high, past, highEnds]];
       while (stack.length > 0) {
-        const [a, fa, b, fb] = stack.pop()!;
-        if (fa + fb + speed * (b - a) < 0) continue;
-        if (b - a <= minSubSpan) continue;
+        const [a, fa, ea, b, fb, eb] = stack.pop()!;
+        const most: number = change(a, b, ea, eb);
+        if (fa + fb + most < 0) continue;
+        // Where the chain closes on itself, no turn puts its last point back on the line.
+        if (b - a <= (most === Infinity ? step * CLOSED_SHARE : minSubSpan)) continue;
         const m: number = 0.5 * (a + b);
         if (m <= a || m >= b) continue;
         const fm: number = farthest(m) - way;
+        const em: number = ends;
         if (fm >= 0) return closeBendRoot(a, fa, m, fm);
         // Push right half first so left half is explored first (preserves exact first-root order).
-        if (fm + fb + speed * (b - m) >= 0) stack.push([m, fm, b, fb]);
-        if (fa + fm + speed * (m - a) >= 0) stack.push([a, fa, m, fm]);
+        if (fm + fb + change(m, b, em, eb) >= 0) stack.push([m, fm, em, b, fb, eb]);
+        if (fa + fm + change(a, m, ea, em) >= 0) stack.push([a, fa, ea, m, fm, em]);
       }
     }
-    [low, short] = [high, past];
+    [low, short, lowEnds] = [high, past, highEnds];
   }
   throw new RangeError("The part is too short to go that far aside");
+
+  function acrossAxis(one: IAutoMovieVector3): number {
+    return length(addScaled(one, axis, -dot(one, axis)));
+  }
 }
 
 /**
@@ -349,8 +389,11 @@ const SEARCHES: number = 60;
 /** Least coarse steps for Lipschitz-certified held-link/bisector chains (10 degrees total). */
 const STEPS: number = 36;
 
-/** Least coarse steps when both ends are held (5 degrees total, without a linear chord-rotation bound). */
+/** Least coarse steps when both ends are held (5 degrees total). */
 const STEPS_BOTH: number = 72;
+
+/** Share of a coarse step within which the ends of a chain that closes on itself count as one place. */
+const CLOSED_SHARE: number = 1 / 1_048_576;
 
 /** Relative margin around `2 * R_max` and `last` where closed-form boundary decisions fall back to exact verification. */
 const BOUNDARY_TOL: number = 8 * Number.EPSILON;

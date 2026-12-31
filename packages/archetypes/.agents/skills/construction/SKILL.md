@@ -1,6 +1,6 @@
 ---
 name: construction
-description: Defines reusable parts, families and the limits of a declaration.
+description: Defines reusable primitives, templates and the limits of a declaration.
 ---
 
 # Parametric construction
@@ -11,9 +11,9 @@ description: Defines reusable parts, families and the limits of a declaration.
 | Handle invalid inputs | [Faulty values](principle.md#faulty-values) |
 | Request a general compiler capability | [Missing capabilities](principle.md#missing-capabilities) |
 | Replace a public declaration | [Replace a declaration](principle.md#replace-a-declaration) |
-| Choose a primitive, template or preset | [Primitives and templates](composition.md) |
+| Choose a primitive or template | [Primitives and templates](composition.md) |
 | Accept a caller's part | [Slots](slots.md) |
-| Define a family and its measures | [Write a family](family.md) |
+| Define parameters, measures and conditional parts | [Parameters and measures](family.md) |
 | Connect parts and repeat them | [Assemblies](assembly.md) |
 | Specify mass and material properties | [Physical inputs](materials.md) |
 | Choose low or high detail | [Visual detail](detail.md) |

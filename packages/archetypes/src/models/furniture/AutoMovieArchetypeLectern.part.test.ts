@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
-import { AutoMovieArchetypeLectern as Lectern } from "./AutoMovieArchetypeLectern";
+import { AutoMovieArchetypeLectern } from "./AutoMovieArchetypeLectern";
 
 const INCH = 0.0254;
 const RADIAN = Math.PI / 180;
@@ -14,7 +14,7 @@ test("falls the reading surface of a lectern toward the speaker", (): void => {
     [{ height: 1.1, slope: 0, mass: 30 }, 1.1, 0],
     [{ height: 1.3, slope: 25, mass: 30 }, 1.3, 25],
   ] as const)
-    readPart(Lectern.part(params), (lectern) => {
+    readPart(AutoMovieArchetypeLectern.part(params), (lectern) => {
       const depth = 15.75 * INCH;
       const sine = Math.sin(slope * RADIAN);
       const cosine = Math.cos(slope * RADIAN);
@@ -37,7 +37,7 @@ test("falls the reading surface of a lectern toward the speaker", (): void => {
 });
 
 test("refuses a lectern of two boards wider than itself", (): void =>
-  refusePart(Lectern.part({ width: 0.03 }), /positive/));
+  refusePart(AutoMovieArchetypeLectern.part({ width: 0.03 }), /positive/));
 
 for (const [name, params] of [
   ["width", { width: 0.04, panel: 0.02 }],
@@ -45,4 +45,4 @@ for (const [name, params] of [
   ["height", { height: 0.24, depth: 0.4, slope: 30, panel: 0.02 }],
 ] as const)
   test(`refuses a lectern with no clear ${name} inside the sloped cabinet`, () =>
-    refusePart(Lectern.part(params), /positive/));
+    refusePart(AutoMovieArchetypeLectern.part(params), /positive/));

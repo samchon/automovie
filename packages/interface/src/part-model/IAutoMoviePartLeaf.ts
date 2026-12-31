@@ -9,6 +9,7 @@ import type { IAutoMovieModelSubstance } from "../model/declaration/IAutoMovieMo
 import type { IAutoMoviePartBoundary } from "./IAutoMoviePartBoundary";
 import type { IAutoMoviePartForm } from "./IAutoMoviePartForm";
 import type { IAutoMoviePartFrame } from "./IAutoMoviePartFrame";
+import type { IAutoMoviePartLaws } from "./IAutoMoviePartLaws";
 import type { IAutoMoviePartLayer } from "./IAutoMoviePartLayer";
 import type { IAutoMoviePartPort } from "./IAutoMoviePartPort";
 import type { IAutoMoviePartSurface } from "./IAutoMoviePartSurface";
@@ -21,7 +22,7 @@ import type { IAutoMoviePartYield } from "./IAutoMoviePartYield";
  * in kg/m^3, or a positive relative allocation share in an assembly total.
  * The `"drawing"` weight variant contributes neither mass nor collider.
  */
-export interface IAutoMoviePartLeaf {
+export interface IAutoMoviePartLeaf extends IAutoMoviePartLaws {
   readonly type: "leaf";
 
   /** Local solid shape, optional material and mass rule, with numeric fields bindable to draw quantities. */
@@ -32,6 +33,16 @@ export interface IAutoMoviePartLeaf {
 
   /** Optional high-detail replacement form in this leaf's local frame. Absent draws the physical shape. */
   readonly drawing?: IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing["form"], string>;
+
+  /**
+   * Places along one axis of this leaf that have to rise strictly in the listed order. State
+   * them where `element.shape` allows any order, as a `loft` and the profile of a `ring` do.
+   * Leave them out where the shape itself asks for the order, as the stations of a `tube` do.
+   *
+   * A place that does not lie above the one before it is an error at its `path`. The list
+   * moves nothing, and the shape is still built as stated. Absent or empty, no order is asked.
+   */
+  readonly rising?: readonly IAutoMoviePartLeaf.IRisingPlace[];
 
   /** Optional usable contact or passage sites in this leaf's local frame. */
   readonly sites?: Readonly<Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>>>;
@@ -66,6 +77,18 @@ export interface IAutoMoviePartLeaf {
 }
 
 export namespace IAutoMoviePartLeaf {
+  /** One authored place in a rising order. */
+  export interface IRisingPlace {
+    /**
+     * The input that gave the place, relative to this leaf, such as `["stations", 2, "y"]`.
+     * It names a field of the operation that declared the leaf and need not be one of the leaf.
+     */
+    readonly path: readonly (string | number)[];
+
+    /** Signed coordinate along the common axis, in leaf metres. */
+    readonly value: IAutoMovieModelDeclaration.IExpression<string>;
+  }
+
   /** A mounting frame on this leaf. */
   export interface IPort extends IAutoMoviePartPort {
     /** Place the port on the physical shape. Absent, use the stated frame. */
@@ -91,7 +114,50 @@ export namespace IAutoMoviePartLeaf {
    * Place a frame on the leaf's shape at rest, independent of its drawing.
    * A failed projection omits that port or site and reports a finding there.
    */
-  export type IProjection = IFarthest | IRay | IArc | IEdge;
+  export type IProjection = IFarthest | IRay | IArc | IEdge | IBounds | IAlong;
+
+  /**
+   * Apply the local frame at a station along a strut, path or tube.
+   *
+   * Follow the centreline in point order, from low to high Y for a tube.
+   * Use the outgoing tangent at a corner and the incoming one at the end.
+   * Project the section's across direction onto the normal plane, or
+   * project +X then +Z when +X is parallel and no direction was stated.
+   * The binormal is tangent cross normal.
+   */
+  export interface IAlong {
+    readonly type: "along";
+    /**
+     * Share of centreline length from the first end.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly fraction: number;
+    /**
+     * Direction of +Y. The corresponding +X is normal, binormal or tangent
+     * in the same order.
+     *
+     * @default "tangent"
+     */
+    readonly axis?: "tangent" | "normal" | "binormal";
+  }
+
+  /**
+   * Add the frame's `xyz` to a place of the shape's bounds, keeping the frame's orientation.
+   *
+   * It also works on a leaf whose weight is `"drawing"`. The top of a deck is `{ y: "max" }`,
+   * and the middle of its left edge there `{ x: "min", y: "max" }`.
+   */
+  export interface IBounds {
+    readonly type: "bounds";
+
+    /**
+     * Place per leaf axis, with `"center"` midway between the bounds.
+     * An omitted axis keeps the leaf's origin.
+     */
+    readonly align: Readonly<Partial<Record<"x" | "y" | "z", "min" | "center" | "max">>>;
+  }
 
   /** Add the frame's `xyz` to the farthest point, keeping the frame's orientation. */
   export interface IFarthest {
@@ -162,13 +228,14 @@ export namespace IAutoMoviePartLeaf {
 
   /**
    * Solid or patterned shapes of a leaf part. A `from`, `to` or point of a shape is a place
-   * in the leaf's own frame, `{ part: null }`, and never names another part.
+   * in the leaf's own frame, `{ part: null }`. A span may separately
+   * name sibling surfaces in `surfaceEnds` to terminate its local course.
    */
   export type Shape = Extract<
     IAutoMovieModelElement["shape"],
     {
       readonly type:
-        | "bar" | "box" | "capsule" | "cone" | "convex" | "cylinder" | "dome" | "ellipsoid"
+        | "bar" | "blade" | "box" | "capsule" | "cone" | "convex" | "cylinder" | "dome" | "ellipsoid"
         | "extrusion" | "loft" | "oval" | "path" | "pattern" | "plate" | "ring" | "sphere"
         | "stone" | "strut" | "torus" | "tube";
     }

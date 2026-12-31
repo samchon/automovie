@@ -42,27 +42,32 @@ export namespace IAutoMovieTimedOccupancy {
     readonly end: number;
   }
 
-  /** The overlapping pairs and the work spent finding them. */
+  /** The overlapping pairs, and how many pairs share a time. */
   export interface IResult {
     /** Every overlapping pair, by `a`, then `b`. */
     readonly pairs: readonly IPair[];
 
-    /** The work the join took. */
+    /** How many pairs share a time and how many do not. */
     readonly counts: ICounts;
   }
 
-  /** The work a join took. */
+  /**
+   * The unordered pairs of the joined items, counted by time alone. An item
+   * that was left out for a fault is in no pair.
+   */
   export interface ICounts {
     /**
-     * Pairs whose boxes were compared because their intervals may meet.
+     * Pairs whose closed intervals meet, so that they can overlap. It includes
+     * the pairs that a sweep along space told apart without comparing their
+     * boxes.
      *
      * @type uint
      */
     readonly tested: number;
 
     /**
-     * Pairs never compared because the sweep proved their intervals disjoint;
-     * `tested + skipped` is every unordered pair of items.
+     * Pairs whose closed intervals do not meet; `tested + skipped` is every
+     * pair.
      *
      * @type uint
      */

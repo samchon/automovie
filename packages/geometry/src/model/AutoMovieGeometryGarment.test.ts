@@ -11,6 +11,21 @@ import { AutoMovieGeometryGarment } from "../index";
 import { cutGarment } from "../internal/garment-cut/cutGarment";
 
 describe("AutoMovieGeometryGarment", () => {
+  test("a translated irregular ring retains its small offsets and cancelling coordinates", () => {
+    const a = 2 ** 48;
+    const points = [
+      { x: a, y: a, z: a }, { x: a + 1 / 16, y: a, z: 1 / 64 },
+      { x: a + 1 / 8, y: a, z: -a }, { x: a + 1 / 16, y: a, z: -1 / 8 },
+    ];
+    for (const order of [points, [...points].reverse()]) {
+      const center = AutoMovieGeometryGarment.ringCenter({
+        points: order, line: [{ x: a, y: 0, z: 0 }, { x: a, y: a, z: 0 }],
+        front: { x: 0, y: 0, z: 1 },
+      });
+      assert.deepEqual(center, { x: a + 1 / 16, y: a, z: -7 / 256 });
+    }
+  });
+
   test("measures full thickness in triangle order from the panel and corner plies", (): void => {
     for (const scale of [1 / 1024, 1, 32])
       for (const reverse of [false, true]) {

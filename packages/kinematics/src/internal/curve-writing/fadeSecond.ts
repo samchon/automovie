@@ -65,7 +65,7 @@ export function fadeSecond(
     let start: number = begin - second;
     let base: number = from;
     for (const edge of (from < to ? [-limit, limit] : [limit, -limit])) {
-      if (!(Math.min(from, to) < edge && edge < Math.max(from, to))) continue;
+      if (edge <= Math.min(from, to) || Math.max(from, to) <= edge) continue;
       const end: number = begin - second +
         (stop -
         begin) * ((edge -

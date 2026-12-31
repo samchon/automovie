@@ -1,4 +1,5 @@
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -12,6 +13,8 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { cubicHermiteBasis } from "../interpolation/interpolation/cubicHermiteBasis";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { locateSpan } from "../sorted-search/locateSpan";
+import { TRANSPORT_TWIST } from "../surface-frame/engineViewAxis/TRANSPORT_TWIST";
+import { boundReflectionTwist } from "../surface-frame/engineViewAxis/boundReflectionTwist";
 import { TRANSPORT_SWEEP_SPINE_DENSITY } from "./TRANSPORT_SWEEP_SPINE_DENSITY";
 
 // Keep the welded chord and its square in range, including the shortest
@@ -31,10 +34,18 @@ function coordinateScale(reach: number): number {
  * Every path of two different points gets a curve. Points that fall together count
  * once. Where the path turns back on itself its speed vanishes, and it takes the
  * direction in which it goes on, so the section stands square there on both sides.
+ *
+ * One double reflection carries the first axis over each step. The steps are as long as
+ * `boundReflectionTwist` lets them be, so the axis turns about the path by at most
+ * `TRANSPORT_TWIST` too much or too little. Beside a cusp or a very tight turn the bound
+ * proves nothing, and the steps end at the greatest density.
+ *
+ * @param frames Whether to prepare the section axes of the whole path, of its start alone
+ *   or none.
  */
 export function transportSweepSpine(
   count: number,
-  frames: boolean,
+  frames: boolean | "start",
   sources?: readonly number[],
 ): IAutoMovieSweepTransport {
   if (!Number.isSafeInteger(count) || count < 2)
@@ -47,9 +58,13 @@ export function transportSweepSpine(
   const knots: Float64Array = new Float64Array(n);
   // per segment: p0, p1, m0, m1
   const segments: Float64Array = new Float64Array(12 * (n - 1));
-  const samples: number = TRANSPORT_SWEEP_SPINE_DENSITY * (n - 1);
-  // per entry: origin, first axis, normal
-  let table: Float64Array = new Float64Array(frames ? 9 : 0);
+  // per entry: origin, first axis, normal, share of its segment
+  let table: Float64Array = new Float64Array(frames ? STRIDE : 0);
+  let entries: number = 1;
+  // the first entry of each segment
+  const firsts: Int32Array = new Int32Array(frames === true ? n - 1 : 0);
+  // velocities at both ends of a step, per share of the segment
+  const rates: Float64Array = new Float64Array(frames === true ? 6 : 0);
   let fixedAxis = false;
   const weights: [number, number, number, number] = [0, 0, 0, 0];
   // the points that differ from the one before them, and how many they are
@@ -182,7 +197,7 @@ export function transportSweepSpine(
     out: Float64Array,
     offset: number,
   ): void {
-    const e: number = 9 * i;
+    const e: number = STRIDE * i;
     const v1x: number = origin[o]! - table[e]!;
     const v1y: number = origin[o + 1]! - table[e + 1]!;
     const v1z: number = origin[o + 2]! - table[e + 2]!;
@@ -192,12 +207,23 @@ export function transportSweepSpine(
     let z: number = table[e + 5]!;
     // At a reversal the first axis is shared by both tangent planes. A
     // second reflection in their rounded difference would choose an arbitrary
-    // direction. Coincident places likewise supply no reflection plane.
+    // direction.
     const cosine: number =
       table[e + 6]! * unit[t]! +
       table[e + 7]! * unit[t + 1]! +
       table[e + 8]! * unit[t + 2]!;
-    if (c1 > near * near && cosine > -(1 - REVERSAL_ROUNDING)) {
+    const turns: boolean = cosine > -(1 - REVERSAL_ROUNDING);
+    if (turns && c1 <= near * near) {
+      // Coincident places have no chord. Turn by the least angle between their normals.
+      const mx: number = table[e + 6]! + unit[t]!;
+      const my: number = table[e + 7]! + unit[t + 1]!;
+      const mz: number = table[e + 8]! + unit[t + 2]!;
+      const km: number =
+        (2 / (mx * mx + my * my + mz * mz)) * (mx * x + my * y + mz * z);
+      x -= mx * km;
+      y -= my * km;
+      z -= mz * km;
+    } else if (turns) {
       const kx: number = (2 / c1) * (v1x * x + v1y * y + v1z * z);
       x -= v1x * kx;
       y -= v1y * kx;
@@ -226,6 +252,77 @@ export function transportSweepSpine(
     out[offset] = x / size;
     out[offset + 1] = y / size;
     out[offset + 2] = z / size;
+  }
+  // hold at least so many entries, keeping those that stand
+  function reserve(count: number): void {
+    if (STRIDE * count <= table.length) return;
+    const held: Float64Array = table;
+    table = new Float64Array(
+      Math.max(STRIDE * (SPARE * (n - 1) + 1), 2 * held.length),
+    );
+    table.set(held);
+  }
+  function rateAtSpan(k: number, s: number, offset: number): void {
+    cubicHermiteBasis(s, 1, weights);
+    for (let a: number = 0; a < 3; ++a) rates[offset + a] = mix(12 * k, a);
+  }
+  // bound the twist, in radians, that a step from the last entry to the next adds
+  function departure(step: number): number {
+    const to: number = STRIDE * entries;
+    const [a, c]: AutoMovieVector3Tuple[] = [0, 3].map(
+      (at: number): AutoMovieVector3Tuple => [rates[at]!, rates[at + 1]!, rates[at + 2]!],
+    );
+    // The mean of the three Bernstein controls of the velocity is the chord per share.
+    const middle = (axis: 0 | 1 | 2): number =>
+      (3 * (table[to + axis]! - table[to - STRIDE + axis]!)) / step - a![axis] - c![axis];
+    return boundReflectionTwist(a!, [middle(0), middle(1), middle(2)], c!);
+  }
+  // carry the last entry over segment k in steps that each keep to their share of the twist
+  function walk(k: number): void {
+    let from: number = 0;
+    let step: number = 1;
+    rateAtSpan(k, 0, 0);
+    while (from < 1) {
+      const to: number = from + step;
+      reserve(entries + 1);
+      const e: number = STRIDE * entries;
+      pointAtSpan(k, to, table, e);
+      rateAtSpan(k, to, 3);
+      const share: number = departure(step) / ((TRANSPORT_TWIST * step) / (m - 1));
+      if (share > 1 && step * TRANSPORT_SWEEP_SPINE_DENSITY > 1) {
+        step /= 2;
+        continue;
+      }
+      tangentAtSpan(k, to, table, e + 6);
+      table[e + 9] = to;
+      reflect(entries - 1, table, e, table, e + 6, table, e + 3);
+      ++entries;
+      rates.copyWithin(0, 3, 6);
+      from = to;
+      // The bound grows with the fourth power of the step, and its share with the first.
+      if (share <= 1 / 8 && (from / step) % 2 === 0) step *= 2;
+    }
+  }
+  // The next segment starts at the same place. Where the speed vanishes there, it can look another way.
+  function enter(k: number): void {
+    reserve(entries + 1);
+    const e: number = STRIDE * entries;
+    pointAtSpan(k, 0, table, e);
+    tangentAtSpan(k, 0, table, e + 6);
+    table[e + 9] = 0;
+    reflect(entries - 1, table, e, table, e + 6, table, e + 3);
+    ++entries;
+  }
+  // the last entry of segment k at or before a share of it
+  function entryAt(k: number, s: number): number {
+    let low: number = firsts[k]!;
+    let high: number = (k + 2 < m ? firsts[k + 1]! : entries) - 1;
+    while (low < high) {
+      const middle: number = (low + high + 1) >> 1;
+      if (table[STRIDE * middle + 9]! <= s) low = middle;
+      else high = middle - 1;
+    }
+    return low;
   }
 
   function updateChecked(): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
@@ -338,6 +435,8 @@ export function transportSweepSpine(
           ay < ax ? (az < ay ? 2 : 1) : az < ax ? 2 : 0;
         seed(UNIT_AXES[least]);
       }
+    }
+    if (frames === true) {
       // Constant coordinates and zero endpoint rates remain constant on
       // the whole Hermite span, including a plane away from the origin.
       fixedAxis = true;
@@ -349,20 +448,11 @@ export function transportSweepSpine(
             break;
           }
       }
-      if (!fixedAxis && table.length === 9) {
-        const seedFrame = table;
-        table = new Float64Array(9 * (samples + 1));
-        table.set(seedFrame);
-      }
-      let k: number = 0;
-      for (let i: number = 1; !fixedAxis && i <= samples; ++i) {
-        const u: number = i / samples;
-        const e: number = 9 * i;
-        while (k + 2 < m && knots[k + 1]! <= u) ++k;
-        const s: number = (u - knots[k]!) / (knots[k + 1]! - knots[k]!);
-        pointAtSpan(k, s, table, e);
-        tangentAtSpan(k, s, table, e + 6);
-        reflect(i - 1, table, e, table, e + 6, table, e + 3);
+      entries = 1;
+      for (let k: number = 0; !fixedAxis && k + 1 < m; ++k) {
+        if (k > 0) enter(k);
+        firsts[k] = entries - 1;
+        walk(k);
       }
     }
     return warnings.length === 0
@@ -395,24 +485,22 @@ export function transportSweepSpine(
   function frame(u: number, out: Float64Array, offset: number): void {
     if (!frames) throw new Error("this spine transport carries no frames");
     const c: number = clamp(u);
-    const i: number = Math.min(samples, Math.floor(c * samples));
-    if (fixedAxis) {
-      const k: number = locateSpan(knots, c, m - 1);
-      const s: number = (c - knots[k]!) / (knots[k + 1]! - knots[k]!);
-      pointAtSpan(k, s, out, offset);
-      tangentAtSpan(k, s, out, offset + 9);
-      for (let a = 0; a < 3; ++a) out[offset + 3 + a] = table[3 + a]!;
-    } else if (i / samples === c) {
-      const at: number = 9 * i;
+    if (frames === "start" && c > 0)
+      throw new Error("this spine transport carries its start frame alone");
+    const k: number = locateSpan(knots, c, m - 1);
+    const s: number = (c - knots[k]!) / (knots[k + 1]! - knots[k]!);
+    const i: number = fixedAxis || frames === "start" ? 0 : entryAt(k, s);
+    const at: number = STRIDE * i;
+    if (!fixedAxis && table[at + 9] === s) {
       for (let a: number = 0; a < 6; ++a) out[offset + a] = table[at + a]!;
       for (let a: number = 0; a < 3; ++a)
         out[offset + 9 + a] = table[at + 6 + a]!;
     } else {
-      const k: number = locateSpan(knots, c, m - 1);
-      const s: number = (c - knots[k]!) / (knots[k + 1]! - knots[k]!);
       pointAtSpan(k, s, out, offset);
       tangentAtSpan(k, s, out, offset + 9);
-      reflect(i, out, offset, out, offset + 9, out, offset + 3);
+      if (fixedAxis)
+        for (let a: number = 0; a < 3; ++a) out[offset + 3 + a] = table[3 + a]!;
+      else reflect(i, out, offset, out, offset + 9, out, offset + 3);
     }
     restorePoint(out, offset);
     // second axis: normal crossed with the first
@@ -440,6 +528,12 @@ export function transportSweepSpine(
     frame,
   };
 }
+
+/** Numbers per entry of the frame table. */
+const STRIDE: number = 10;
+
+/** Entries per segment for which a first frame table has room. */
+const SPARE: number = 16;
 
 /** Share of a full reversal, by its cosine, that a turn at a spine point may miss and still be one. */
 const REVERSAL_ROUNDING: number = 1e-12;

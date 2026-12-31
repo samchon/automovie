@@ -4,7 +4,7 @@ import type {
   IAutoMovieTextureReference,
 } from "@automovie/interface";
 
-import { surfaceFeedWidth as surfaceFeedWidthInternal } from "../internal/render-texture/surfaceFeedWidth";
+import { surfaceFeedWidth } from "../internal/render-texture/surfaceFeedWidth";
 import {
   normalizeTextureBinding,
 } from "../internal/texture-binding/normalizeTextureBinding";
@@ -61,6 +61,6 @@ export namespace AutoMovieGeometryRenderTexture {
     faceWidth: number,
     faceDepth: number,
   ): number {
-    return surfaceFeedWidthInternal(layer, faceWidth, faceDepth);
+    return surfaceFeedWidth(layer, faceWidth, faceDepth);
   }
 }

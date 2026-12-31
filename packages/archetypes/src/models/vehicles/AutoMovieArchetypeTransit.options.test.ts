@@ -12,19 +12,19 @@ import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { tallyPartColors } from "../../internal/test/archetypes/tallyPartColors";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeTransitBus as Bus } from "./land/AutoMovieArchetypeTransitBus";
-import { AutoMovieArchetypeCableCar as CableCar } from "./rail/AutoMovieArchetypeCableCar";
-import { AutoMovieArchetypeRailCarriage as Rail } from "./rail/AutoMovieArchetypeRailCarriage";
-import { AutoMovieArchetypeRailPlatform as Platform } from "./rail/AutoMovieArchetypeRailPlatform";
+import { AutoMovieArchetypePart } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeTransitBus } from "./land/AutoMovieArchetypeTransitBus";
+import { AutoMovieArchetypeCableCar } from "./rail/AutoMovieArchetypeCableCar";
+import { AutoMovieArchetypeRailCarriage } from "./rail/AutoMovieArchetypeRailCarriage";
+import { AutoMovieArchetypeRailPlatform } from "./rail/AutoMovieArchetypeRailPlatform";
 
 test("transit seats reject fractional rows and omit the site when no row is installed", () => {
   const seats = (count: number) => ({
     seatHeight: 0.45, build: { rows: [{ station: 2, count }] },
   });
-  assertArchetypeFault(Rail.create(seats(1.5)), /rows0/);
-  refusePart(Rail.part(seats(1.5)), /rows0/);
-  readModelAndPart(Rail.create(seats(0)), Rail.part(seats(0)), ({ model, source }) => {
+  assertArchetypeFault(AutoMovieArchetypeRailCarriage.create(seats(1.5)), /rows0/);
+  refusePart(AutoMovieArchetypeRailCarriage.part(seats(1.5)), /rows0/);
+  readModelAndPart(AutoMovieArchetypeRailCarriage.create(seats(0)), AutoMovieArchetypeRailCarriage.part(seats(0)), ({ model, source }) => {
     assert.equal(model.affordances.some(({ id }) => id === "seat"), false, source);
     assert.ok(model.affordances.some(({ id }) => id === "aisle"), source);
   });
@@ -44,8 +44,8 @@ test("the last empty stretch leaves its predecessor's aisle seat and the middle 
       },
     },
   };
-  readModelAndPart(Rail.create(params), Rail.part(params), ({ site, source }) => {
-    assertNear(site("seat")[2], -6 + Rail.BUILD.seat.depth, source);
+  readModelAndPart(AutoMovieArchetypeRailCarriage.create(params), AutoMovieArchetypeRailCarriage.part(params), ({ site, source }) => {
+    assertNear(site("seat")[2], -6 + AutoMovieArchetypeRailCarriage.BUILD.seat.depth, source);
     for (const name of ["threshold", "doorway"]) assertNear(site(name)[2], 1, source);
   });
 });
@@ -56,7 +56,7 @@ test("transit bus separates the cab from the aisle and steers to its specified l
     rows: { street: [-2, 1.2], curb: [0.9], seat: 1 },
   };
   const cab = { across: 0.72, ratio: 16, lock: 32 };
-  const bus = (aisleWidth: number) => Bus.part({
+  const bus = (aisleWidth: number) => AutoMovieArchetypeTransitBus.part({
     aisleWidth, build, cab, colors: { seats: "#1a495c", driverSeat: "#986823" },
   });
   const fixture = openPartFixture({ narrow: bus(0.5), wide: bus(0.7) });
@@ -88,7 +88,7 @@ test("transit bus leaves the sample seat absent when its row is missing", () => 
     aisleWidth: 0.58,
     build: { rows: { street: [-2], curb: [0.9], seat: 1 }, floor: 0.38 },
   };
-  readModelAndPart(Bus.create(options), Bus.part(options), ({ model, site, source }) => {
+  readModelAndPart(AutoMovieArchetypeTransitBus.create(options), AutoMovieArchetypeTransitBus.part(options), ({ model, site, source }) => {
     const names = model.affordances.map(({ id }) => id);
     assert.equal(names.includes("seat"), false, source);
     assert.ok(names.includes("driverSeat"), source);
@@ -114,7 +114,7 @@ test("transit bus glazing ends at each doorway and the lamps retain linear lens 
       },
     },
   };
-  readModelAndPart(Bus.create(options), Bus.part(options), ({ model, source, outputs }) => {
+  readModelAndPart(AutoMovieArchetypeTransitBus.create(options), AutoMovieArchetypeTransitBus.part(options), ({ model, source, outputs }) => {
     const panes = model.parts.filter(({ id }) =>
       source === "create" ? id.startsWith("curb-window-") : id.includes("curbGlass"));
     assert.ok(panes.length > 0, source);
@@ -148,7 +148,7 @@ test("transit platform strip meets the deck at the same edge for both public bui
   const options = { vehicleWidth: 3, gap: 0.06, strip: 0.4, depth: 2, height: 0.8,
     length: 8, density: 2250 };
   const colors = { strip: "#f3c133", deck: "#545961" };
-  for (const create of [Platform.create, Rail.createPlatform]) {
+  for (const create of [AutoMovieArchetypeRailPlatform.create, AutoMovieArchetypeRailCarriage.createPlatform]) {
     const { model, site } = prepareArchetype(create({ build: options, colors }));
     const strip = model.parts.find(({ id }) => id === "platform-edge-strip");
     const deck = model.parts.find(({ id }) => id === "platform-deck");
@@ -163,7 +163,7 @@ test("transit platform strip meets the deck at the same edge for both public bui
     assertNear(site("platform").x, 2.56, "platform centre");
     assertNear(model.properties!.mass, 28800, "concrete");
   }
-  for (const make of [Platform.part, Rail.partPlatform]) {
+  for (const make of [AutoMovieArchetypeRailPlatform.part, AutoMovieArchetypeRailCarriage.partPlatform]) {
     const platform = make(options);
     const fixture = openPartFixture({ platform });
     try {
@@ -185,7 +185,7 @@ test("transit platform strip meets the deck at the same edge for both public bui
 });
 
 test("transit cable cabin carries facing benches and both moving leaves through a shorter swing", () => {
-  const part = CableCar.part({
+  const part = AutoMovieArchetypeCableCar.part({
     cabinWidth: 2.2, cabinHeight: 2.4, cabinLength: 3, hangerLength: 1.6, hangerDiameter: 0.1,
     doorWidth: 1.2, wall: 0.06, seatHeight: 0.44, seatDepth: 0.48, mass: 760,
     build: { swing: 30, grip: { width: 2, height: 1.6, depth: 3 } },
@@ -210,9 +210,9 @@ test("transit cable cabin carries facing benches and both moving leaves through 
 });
 
 test("transit wheelsets keep two steel rolling bands per axle at the authored gauge", () => {
-  const part = Rail.part({
+  const part = AutoMovieArchetypeRailCarriage.part({
     build: {
-      truck: { ...Rail.BUILD.truck, gauge: 1.5, wheel: 0.36, tread: 0.12, swing: 8, wheelbase: 2 },
+      truck: { ...AutoMovieArchetypeRailCarriage.BUILD.truck, gauge: 1.5, wheel: 0.36, tread: 0.12, swing: 8, wheelbase: 2 },
       trucks: [{ id: "frontTruck", station: 6 }, { id: "rearTruck", station: -6 }],
     },
   });
@@ -222,7 +222,7 @@ test("transit wheelsets keep two steel rolling bands per axle at the authored ga
   ] as const;
   const names = axles.flatMap(([axle]) => [axle + "LeftRoad", axle + "RightRoad"]);
   const { bands } = requireArchetypeFixture(
-    AutoMovieGeometryModel.assemblePart({ id: "rail", root: A.use(part) }),
+    AutoMovieGeometryModel.assemblePart({ id: "rail", root: AutoMovieArchetypePart.use(part) }),
   );
   assert.deepEqual(Object.keys(bands).sort(), names.sort());
   for (const [axle, station] of axles) {

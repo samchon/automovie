@@ -4,7 +4,7 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieStaging,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsStagingPlaying as Playing } from "@automovie/kinematics";
+import type { AutoMovieKinematicsStagingPlaying } from "@automovie/kinematics";
 
 import type { IPartModelQueries } from "./IPartModelQueries";
 import { nameStagedControls } from "./nameStagedControls";
@@ -19,7 +19,7 @@ export function resolveStagedReport(
   open: () => IPartModelQueries,
 ): {
   readonly requests: readonly AutoMovieStagingReportPart[];
-  restore(answer: Playing.IReported): Playing.IReported;
+  restore(answer: AutoMovieKinematicsStagingPlaying.IReported): AutoMovieKinematicsStagingPlaying.IReported;
 } | undefined {
   if (!asked.some((part) => typeof part === "object" && part.type === "coordinate-sampling")) return undefined;
   const models = stagedControlModels(context, staging, open);

@@ -1,13 +1,13 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInfusionStand as Stand } from "../../models/props/equipment/AutoMovieArchetypeInfusionStand";
+import type { AutoMovieArchetypeInfusionStand } from "../../models/props/equipment/AutoMovieArchetypeInfusionStand";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 
 /** Common bearings and tube lengths for one radial leg and one hook, in metres. */
 export function infusionStandMeasures<D extends string>(
-  { castor, leg, outer, inner, wheel, hooks, hook, lowest }: Stand.IStand,
+  { castor, leg, outer, inner, wheel, hooks, hook, lowest }: AutoMovieArchetypeInfusionStand.IStand,
   width: IAutoMovieModelDeclaration.IExpression<D>,
 ) {
   const half = (value: number) => scaled<never>(0.5, value);

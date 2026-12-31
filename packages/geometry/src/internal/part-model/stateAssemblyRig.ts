@@ -23,7 +23,7 @@ type Path = readonly (string | number)[];
 type Kind = "coordinate" | "link" | "site" | "loose";
 
 /** Internal sentinel silently omitting a rig row that names only an absent course group. */
-const ABSENT_MEMBER: unique symbol = Symbol("absentCourseMember");
+const ABSENT_MEMBER = new Error("Absent course member");
 
 /**
  * What an assembly states for its rig beside its channels and couplings, in the names and
@@ -219,10 +219,13 @@ export function stateAssemblyRig(
     coordinate: Coordinate,
     place: Path,
   ): Coordinate {
+    const axis: string | undefined = coordinate.axis ??
+      (shares.has(coordinate.of) ? undefined : names.axis?.(coordinate.of));
     return {
       ...coordinate,
       of: coordinateOf(coordinate.of) ??
         lack("joint, share or channel", coordinate.of, [...place, "of"]),
+      ...(axis !== undefined && { axis }),
     };
   }
 

@@ -1,13 +1,13 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRotationOperations as Rotation,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieModelProducts,
   IAutoMovieResult,
-  IAutoMovieCompilerModel as Model,
+  IAutoMovieCompilerModel,
 } from "@automovie/interface";
 
 import type { IHumanPlacedSite } from "./IHumanPlacedSite";
@@ -16,8 +16,8 @@ import { humanFinding } from "./humanFinding";
 
 /** Measure sites of a body once, and read them on its placed links afterwards. */
 export function prepareHumanSites(
-  names: readonly Model.ISite["site"][],
-  measure: (name: Model.ISite["site"]) =>
+  names: readonly IAutoMovieCompilerModel.ISite["site"][],
+  measure: (name: IAutoMovieCompilerModel.ISite["site"]) =>
     IAutoMovieResult<IAutoMovieModelProducts.ISite, IAutoMovieCompilerFinding, IAutoMovieModelProducts.ISite | null>,
 ): IAutoMovieResult<IHumanSites, IAutoMovieCompilerFinding, IHumanSites | null> {
   const sites: IHumanSites["sites"][number][] = [];
@@ -33,7 +33,7 @@ export function prepareHumanSites(
   if (errors.length && !sites.length) return { success: false, value: null, errors, ...notices };
   const frames = sites.map((site) => ({
     site,
-    rotation: Rotation.aimPlane(
+    rotation: AutoMovieGeometryRotationOperations.aimPlane(
       { x: 0, y: 1, z: 0 },
       { x: 0, y: 0, z: 1 },
       site.normal,
@@ -56,9 +56,9 @@ export function prepareHumanSites(
         }
         value.push({
           index,
-          point: V.add(carrier.position, Q.rotateVector(carrier.rotation, point)),
-          normal: Q.rotateVector(carrier.rotation, normal),
-          rotation: Q.multiply(carrier.rotation, rotation),
+          point: AutoMovieGeometryVector3.add(carrier.position, AutoMovieGeometryQuaternion.rotateVector(carrier.rotation, point)),
+          normal: AutoMovieGeometryQuaternion.rotateVector(carrier.rotation, normal),
+          rotation: AutoMovieGeometryQuaternion.multiply(carrier.rotation, rotation),
         });
       }
       return missing.length

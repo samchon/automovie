@@ -23,6 +23,7 @@ export function groupMoments(
   nearest: number,
   statements: readonly IAutoMovieResolvedStatement[],
   bodies: readonly IAutoMovieResolvedBody[],
+  onBoundary?: () => void,
 ): IMomentGroups {
   const [begin, end]: Float64Array = seconds;
   // A phase boundary may absorb rounding between adjacent contacts.
@@ -31,8 +32,13 @@ export function groupMoments(
   const keyed = new Set<number>();
   // Pickups and environment changes transfer ownership at the solved
   // instant. A nearby cut cannot stand in for either side of that switch.
-  for (const body of bodies)
+  for (const body of bodies) {
     if ("pickup" in body && typeof body.pickup === "number") keyed.add(seconds[body.pickup]!);
+    for (const { from, to } of body.fittings ?? []) {
+      keyed.add(seconds[from]!);
+      keyed.add(seconds[to]!);
+    }
+  }
   for (const one of statements) {
     const { statement } = one;
     if (statement.type === "set") keyed.add(seconds[one.from]!);
@@ -65,6 +71,7 @@ export function groupMoments(
     const next = placed[moment];
     if (last < 0 || next - groups[last] >= nearest ||
       (next !== groups[last] && (keyed.has(next) || (next === end && keyed.has(groups[last]))))) {
+      onBoundary?.();
       of[moment] = groups.length;
       names.push(moment);
       groups.push(placed[moment]);

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeScenicShip as ScenicShip } from "../../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import type { AutoMovieArchetypeScenicShip } from "../../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import { memberGroup } from "../mechanism/memberGroup";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartContact } from "../mechanism/IPartContact";
@@ -33,9 +33,9 @@ const CUTS = [
  * @param masts The author's masts. Absent, those of the build, by the ship's length and beam.
  */
 export function shipSails(
-  masts: readonly ScenicShip.IMast[] | undefined,
+  masts: readonly AutoMovieArchetypeScenicShip.IMast[] | undefined,
   size: ShipSize,
-  build: ScenicShip.IBuild,
+  build: AutoMovieArchetypeScenicShip.IBuild,
 ): IShipOutfit {
   const { top, taper, span, over, strap } = build.sails;
   const { freeboard, mastRadius, yardRadius, canvas, sailFoot } = size;

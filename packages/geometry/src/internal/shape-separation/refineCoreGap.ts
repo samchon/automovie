@@ -3,7 +3,7 @@ import type { ISeparationCore } from "./ISeparationCore";
 import type { ISphereSeparationGrid } from "./ISphereSeparationGrid";
 import { nearestSupportPlane } from "./nearestSupportPlane";
 import { prepareGridSupport } from "./prepareGridSupport";
-import { roundSeparationCoordinate as round } from "./roundSeparationCoordinate";
+import { roundSeparationCoordinate } from "./roundSeparationCoordinate";
 import { sharedGridWitness } from "./sharedGridWitness";
 import { sphereSeparationGrid } from "./sphereSeparationGrid";
 
@@ -174,7 +174,7 @@ export function refineCoreGap(
     const end = lowest(negate(axis))[k]! - radiusB * sign;
     return {
       axis: k === 0 ? "x" : k === 1 ? "y" : "z",
-      first: round(start, scale), second: round(end, scale), middle: round(start + end, scale - 1),
+      first: roundSeparationCoordinate(start, scale), second: roundSeparationCoordinate(end, scale), middle: roundSeparationCoordinate(start + end, scale - 1),
     };
   }
 }

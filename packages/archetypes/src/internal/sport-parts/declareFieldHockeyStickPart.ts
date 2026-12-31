@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFieldHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeFieldHockeyStick";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
@@ -32,19 +32,19 @@ export function declareFieldHockeyStickPart(
   const {
     length, head, width, depth, handleDiameter, gripLength,
     toeLength = 0.1,
-    edge = M.times(0.5, depth),
-    ridge = M.times(0.5, width),
+    edge = MEASURE.times(0.5, depth),
+    ridge = MEASURE.times(0.5, width),
     massKg = 0.5,
   } = { ...FIELD_HOCKEY_STICK_REFERENCE, ...input };
   const colors = { ...SPORT_COLORS.fieldHockeyStick, ...input.colors };
-  const bend: Measure = M.times(0.5, toeLength);
-  const inner: Measure = M.less(bend, width);
+  const bend: Measure = MEASURE.times(0.5, toeLength);
+  const inner: Measure = MEASURE.less(bend, width);
   /** How much narrower the back is than the face, on either side. */
-  const fall: Measure = M.times(0.5, M.less(width, ridge));
+  const fall: Measure = MEASURE.times(0.5, MEASURE.less(width, ridge));
   /** The middle of the bend, whose outer side runs up into the shaft's. */
-  const middle: Measure = M.less(M.times(0.5, width), bend);
-  const grip: Measure = M.times(0.5, handleDiameter);
-  const foot: Measure = M.less(length, gripLength);
+  const middle: Measure = MEASURE.less(MEASURE.times(0.5, width), bend);
+  const grip: Measure = MEASURE.times(0.5, handleDiameter);
+  const foot: Measure = MEASURE.less(length, gripLength);
   const stick = {
     material: "composite",
     color: colors.stick,
@@ -55,11 +55,11 @@ export function declareFieldHockeyStickPart(
     shape: {
       type: "tube",
       stations: [
-        { y: M.times(-1, depth), outer: M.less(bend, fall), inner: M.plus(inner, fall) },
-        { y: M.times(-1, edge), outer: bend, inner },
+        { y: MEASURE.times(-1, depth), outer: MEASURE.less(bend, fall), inner: MEASURE.plus(inner, fall) },
+        { y: MEASURE.times(-1, edge), outer: bend, inner },
         { y: 0, outer: bend, inner },
       ],
-      arc: { from, to: M.plus(from, 90) },
+      arc: { from, to: MEASURE.plus(from, 90) },
     },
     at: [middle, bend, 0],
     turn: PART_FRAMES.Y_TO_POS_Z,
@@ -68,12 +68,12 @@ export function declareFieldHockeyStickPart(
   const section = (
     y: Measure, across: Measure, deep: Measure, side: Measure, back: Measure,
   ): Section => [
-    { x: M.times(-0.5, back), y, z: M.times(-1, deep) },
-    { x: M.times(0.5, back), y, z: M.times(-1, deep) },
-    { x: M.times(0.5, across), y, z: M.times(-1, side) },
-    { x: M.times(0.5, across), y, z: 0 },
-    { x: M.times(-0.5, across), y, z: 0 },
-    { x: M.times(-0.5, across), y, z: M.times(-1, side) },
+    { x: MEASURE.times(-0.5, back), y, z: MEASURE.times(-1, deep) },
+    { x: MEASURE.times(0.5, back), y, z: MEASURE.times(-1, deep) },
+    { x: MEASURE.times(0.5, across), y, z: MEASURE.times(-1, side) },
+    { x: MEASURE.times(0.5, across), y, z: 0 },
+    { x: MEASURE.times(-0.5, across), y, z: 0 },
+    { x: MEASURE.times(-0.5, across), y, z: MEASURE.times(-1, side) },
   ];
   const broad = (y: Measure): Section => section(y, width, depth, edge, ridge);
   return declareStandingBodies({
@@ -95,19 +95,19 @@ export function declareFieldHockeyStickPart(
             ...stick,
             color: colors.grip,
             shape: roundRod(gripLength, grip),
-            at: [0, foot, M.times(-1, grip)],
+            at: [0, foot, MEASURE.times(-1, grip)],
             drawing: dressOf(SPORT_DRESSES.fieldHockeyStick, "handle"),
           },
         },
         sites: {
           grip: roundGrip(
-            [0, M.times(0.5, M.plus(length, head)), M.times(-1, grip)],
-            M.less(length, head),
+            [0, MEASURE.times(0.5, MEASURE.plus(length, head)), MEASURE.times(-1, grip)],
+            MEASURE.less(length, head),
             grip,
             SITE_FRAMES.OUT_POS_Z_ALONG_POS_Y,
           ),
           blade: {
-            at: [middle, M.times(0.5, width), 0],
+            at: [middle, MEASURE.times(0.5, width), 0],
             // The toe points toward `-X`.
             turn: facingAhead(180),
             surface: { type: "rectangle", width: toeLength, depth: width },

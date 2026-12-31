@@ -6,13 +6,13 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeGlove as Glove } from "./AutoMovieArchetypeGlove";
+import { AutoMovieArchetypePart } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeGlove } from "./AutoMovieArchetypeGlove";
 
 test("A fielder can close four named finger stalls over a four strap web", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const part = Glove.part({
+    const part = AutoMovieArchetypeGlove.part({
       kind: "fielder", hand: "left", length: 0.32, width: 0.2, thickness: 0.08,
       middleLength: 0.3, ringLength: 0.28, littleLength: 0.24, thumbLength: 0.21,
       webTop: 0.12, webBottom: 0.09, webDepth: 0.12, webThickness: 0.003,
@@ -93,7 +93,7 @@ test("A fielder can close four named finger stalls over a four strap web", () =>
       reader.refuses({ fold: -1 }, { fold: 156 });
     });
     for (const webStraps of [0, 1]) {
-      const glove = readPartProducts(compiler, Glove.part({ webStraps, massKg: 0.64 }));
+      const glove = readPartProducts(compiler, AutoMovieArchetypeGlove.part({ webStraps, massKg: 0.64 }));
       assert.deepEqual(glove.errors, []);
       const straps = Object.keys(glove.solids!).filter((id) => /web\d/.test(id));
       assert.equal(straps.length, webStraps);
@@ -103,8 +103,8 @@ test("A fielder can close four named finger stalls over a four strap web", () =>
       assertNear(glove.weight!.mass, 0.64, "glove mass");
     }
     for (const webStraps of [-1, 1.5]) {
-      const broken = Glove.part({ webStraps });
-      const result = compiler.model.compile(A.model("invalid", A.use(broken)));
+      const broken = AutoMovieArchetypeGlove.part({ webStraps });
+      const result = compiler.model.compile(AutoMovieArchetypePart.model("invalid", AutoMovieArchetypePart.use(broken)));
       assert.ok(!result.success);
       assert.ok(result.errors.some(({ kind, segments, value }) =>
         kind === "range" && segments.at(-1) === "webStraps" && value === webStraps,

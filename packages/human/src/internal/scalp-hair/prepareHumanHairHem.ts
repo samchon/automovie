@@ -1,7 +1,7 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { HUMAN_HAIR_SOURCE_HEIGHT as HEAD_RADIUS } from "./HUMAN_HAIR_SOURCE_HEIGHT";
+import { HUMAN_HAIR_SOURCE_HEIGHT } from "./HUMAN_HAIR_SOURCE_HEIGHT";
 
 /** Prepare the local lower contour of one cut, in source-head metres. */
 export function prepareHumanHairHem(
@@ -77,18 +77,18 @@ function hem(
         if (gap < spanSq) level = Math.min(level, oy + 0.4 * Math.sqrt(gap));
       }
     }
-  const back: number = 1 - U.smoothstepBetween(-0.07, 0, x);
+  const back: number = 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(-0.07, 0, x);
   const fade: number = length * (0.14 - 0.035 * back);
   // Short cuts rest on the upper crown rather than hanging as a free curtain hem.
-  const crownHold: number = U.smoothstepBetween(0.08, 0.34, y / HEAD_RADIUS) *
+  const crownHold: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.08, 0.34, y / HUMAN_HAIR_SOURCE_HEIGHT) *
     (1 -
-    U.smoothstepBetween(0.5, 0.85, reach / HEAD_RADIUS));
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.5, 0.85, reach / HUMAN_HAIR_SOURCE_HEIGHT));
   return 1 -
     (1 -
     crownHold) * (0.98 -
     0.02 * back) * (1 -
-    U.smoothstepBetween(fade, 2 * fade, tip)) * (1 -
-    U.smoothstepBetween(0, fade, y - level));
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(fade, 2 * fade, tip)) * (1 -
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, fade, y - level));
 }
 
 /** Horizontal search radius for the local hem level, metres. */

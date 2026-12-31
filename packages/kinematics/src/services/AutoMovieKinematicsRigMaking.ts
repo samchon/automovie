@@ -58,7 +58,8 @@ export namespace AutoMovieKinematicsRigMaking {
    * Make the rig of a model from its products and from what the model states for its rig.
    *
    * Each part of the rig is made although another one failed. One answer holds the best rig and
-   * every fault of the declaration.
+   * every fault of the declaration. A positive sheet spacing without motion bounds carries
+   * an estimate warning. With bounds the final triangles must meet the requested diameter.
    */
   export function model(source: ISource): IAutoMovieStagingResult<IMade, IMade> {
     return modelRig(source);

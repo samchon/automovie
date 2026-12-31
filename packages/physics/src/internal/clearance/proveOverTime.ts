@@ -283,41 +283,52 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         continue;
       if (empty !== undefined && (span.from !== start || span.to !== end) &&
         empty(span.from.at, span.to.at)) continue;
-      vary(span.from, span.to);
-      const loops: "unbound" | "open" | "closed" = checkLoops(span);
-      if (loops === "unbound") {
-        for (const open of span.pairs) {
-          const finding: IClearanceFinding = found[open.index]!;
-          if (finding.done) continue;
-          leave(finding, span, {
-            ...open,
-            worst: until === "first"
-              ? open.first.breach ?? open.last.breach
-              : deeperBreach(open.first.breach, open.last.breach),
-          });
-          finding.done = true;
-        }
-        continue;
-      }
-      if (loops === "open") continue;
       const middle: number = one + (other - one) / 2;
       /** No number lies between the two ends. */
       const last: boolean = middle <= one || middle >= other;
       const fine: boolean = last || upperSum(other, -one) <= resolution;
-      spanBendsKnown = false;
-      // Compact active pairs in place to avoid per-span `pairs.filter` and `{ ...span }` copies.
       const spanPairs: IClearanceOpen[] = span.pairs;
-      let keptCount: number = 0;
-      for (let i: number = 0; i < spanPairs.length; ++i) {
-        const openItem: IClearanceOpen = spanPairs[i]!;
-        if (!settles(openItem, span, fine, last)) {
-          spanPairs[keptCount++] = openItem;
+      const { waited } = span;
+      // What left the pairs of a waiting span open changes only with their deepest place.
+      const known: ISpan["waited"] = waited !== undefined && spanPairs.every(({ index }, i) =>
+        !found[index]!.done && found[index]!.deepest === waited[i]!.deepest) ? waited : undefined;
+      if (known === undefined) {
+        vary(span.from, span.to);
+        const loops: "unbound" | "open" | "closed" = checkLoops(span);
+        if (loops === "unbound") {
+          for (const open of span.pairs) {
+            const finding: IClearanceFinding = found[open.index]!;
+            if (finding.done) continue;
+            leave(finding, span, {
+              ...open,
+              worst: until === "first"
+                ? open.first.breach ?? open.last.breach
+                : deeperBreach(open.first.breach, open.last.breach),
+            });
+            finding.done = true;
+          }
+          continue;
         }
+        if (loops === "open") continue;
+        spanBendsKnown = false;
+        // Compact active pairs in place to avoid per-span `pairs.filter` and `{ ...span }` copies.
+        let count: number = 0;
+        for (let i: number = 0; i < spanPairs.length; ++i) {
+          const openItem: IClearanceOpen = spanPairs[i]!;
+          if (!settles(openItem, span, fine, last)) {
+            spanPairs[count++] = openItem;
+          }
+        }
+        spanPairs.length = count;
       }
-      spanPairs.length = keptCount;
+      const keptCount: number = spanPairs.length;
       if (keptCount === 0) continue;
       // The first breach is the earliest one only when nothing waits.
       if (fine && !isLate && until !== "first") {
+        span.waited = spanPairs.map(({ index }) => ({
+          deepest: found[index]!.deepest,
+          travel: travels.of(index),
+        }));
         late.push(span);
         continue;
       }
@@ -334,7 +345,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         const reading: IClearanceEnd = read(
           openItem.index,
           between,
-          travels.of(openItem.index),
+          known === undefined ? travels.of(openItem.index) : known[i]!.travel,
         );
         spanPairs[i] = {
           index: openItem.index,
@@ -541,7 +552,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     // No breach is less deep than one of its places, so one known well enough here stays so.
     if (until === "each" && finding === findings[index] &&
       (part.worst === null || part.least < upperSum(part.worst.gapUpperBound, -slack)))
-      stopped.set(part, { ...span, pairs: [open] });
+      stopped.set(part, { from: span.from, to: span.to, pairs: [open] });
     if (until !== "first" || !breached) return admit(finding, low);
     // Nothing is known of what follows the first breach.
     finding.done = true;
@@ -612,9 +623,8 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     if (!spanBendsKnown) bend(span.from.at[0]!, span.to.at[0]!, rates);
     spanBendsKnown = true;
     const acceleration: number = accelerations.of(index);
-    // Require a proven finite nonnegative acceleration bound; reject NaN, negative, or infinite
-    // bend bounds (such as rate discontinuities) rather than collapsing sag to zero.
-    if (!(acceleration >= 0) || acceleration === Infinity) return -Infinity;
+    // A negative bound is a missing one, and an infinite one spans a jump of a rate. Neither limits the sag.
+    if (acceleration < 0 || acceleration === Infinity) return -Infinity;
     const time: number = upperSum(span.to.at[0]!, -span.from.at[0]!);
     let sag: number = 0;
     if (time > 0 && acceleration > 0) {
@@ -727,4 +737,7 @@ interface ISpan {
   readonly from: IClearancePose;
   readonly to: IClearancePose;
   readonly pairs: IClearanceOpen[];
+
+  /** What each open pair was settled with before the span waited for all others. */
+  waited?: readonly { readonly deepest: number; readonly travel: number }[];
 }

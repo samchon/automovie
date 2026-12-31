@@ -1,6 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { vclose } from "@automovie/config";
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieHumanInput, IAutoMovieModelProducts, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -52,7 +52,7 @@ test("sites are measured once and then follow the links that carry them", (): vo
         z: position.z + point.z * forward.z,
       }, 1e-9));
       assert.ok(vclose(frame.normal, sole, 1e-9));
-      assert.ok(vclose(Q.rotateVector(frame.rotation, ahead), forward, 1e-9));
+      assert.ok(vclose(AutoMovieGeometryQuaternion.rotateVector(frame.rotation, ahead), forward, 1e-9));
     }
   }
   assert.deepEqual(measured, names);
@@ -157,7 +157,7 @@ test("the sites of a surveyed foot are read after its session is closed, and not
         const { point, normal, rotation } = sample.value[index]!;
         assert.ok(vclose(point, { x: x + z, y: 0.9, z: 0 }, 1e-9));
         assert.ok(vclose(normal, sole, 1e-9));
-        assert.ok(vclose(Q.rotateVector(rotation, ahead), { x: 1, y: 0, z: 0 }, 1e-9));
+        assert.ok(vclose(AutoMovieGeometryQuaternion.rotateVector(rotation, ahead), { x: 1, y: 0, z: 0 }, 1e-9));
       }
     }
     assert.equal(executed, 0);

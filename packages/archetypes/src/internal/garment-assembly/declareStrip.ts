@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 
 /**
@@ -8,9 +8,9 @@ import { garmentLimits } from "../garment-pattern/garmentLimits";
  *   Keep a midpoint between the seams so even an unsampled rim can bend around its support.
  */
 export function declareStrip(
-  params: G.IStrip,
+  params: AutoMovieArchetypeGarment.IStrip,
   curved: readonly ("bottom" | "top")[] = [],
-): G.IBlock {
+): AutoMovieArchetypeGarment.IBlock {
   const { width, length, allowance, grain = {
     x: 0,
     y: 1,
@@ -21,7 +21,7 @@ export function declareStrip(
     of: [{ measure: "x" as const, from: { x: 0, y: 0 }, to: { x: span, y: 0 }, times: 0.5 }],
   };
   return {
-    ...G.panel({
+    ...AutoMovieArchetypeGarment.panel({
       ...piece, grain,
       runs: [
         {

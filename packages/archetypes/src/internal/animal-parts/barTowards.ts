@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IQuadrupedFigure } from "./IQuadrupedFigure";
 import type { PartMeasure } from "./PartMeasure";
 
@@ -21,7 +21,9 @@ export function barTowards(
   const rise: string = `${name}Forward`;
   const angle: string = `${name}Inclination`;
   const length: string = `${name}Distance`;
-  bars.units[run] = bars.units[rise] = bars.units[length] = unit;
+  bars.units[length] = unit;
+  bars.units[rise] = unit;
+  bars.units[run] = unit;
   bars.units[angle] = "degrees";
   bars.bindings[run] = up;
   bars.bindings[rise] = forward;
@@ -29,7 +31,7 @@ export function barTowards(
   bars.laws[length] = { type: "distance", offsets: [run, rise] };
   const direction: IAutoMovieModelDeclaration.IQuantity = { dimension: angle };
   return {
-    lean: M.plus(direction, M.times(360, { operator: ">", left: -90, right: direction })),
+    lean: MEASURE.plus(direction, MEASURE.times(360, { operator: ">", left: -90, right: direction })),
     length: { dimension: length },
   };
 }

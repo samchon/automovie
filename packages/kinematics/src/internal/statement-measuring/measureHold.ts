@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { takeStaged } from "../staged-answers/takeStaged";
@@ -111,7 +111,7 @@ export function measureHold(
   );
   if (seen === null) return [];
   const { value, change, drifts } = seen;
-  return Reading.DIRECTION_NAMES.flatMap(
+  return AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.flatMap(
     (part, axis: number): readonly IComparedRow[] => {
       const range: IAskedRange | null = asked[axis]!;
       return range === null

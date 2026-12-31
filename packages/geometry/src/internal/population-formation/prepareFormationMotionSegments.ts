@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryPopulationFormation } from "../../populationRuntime/AutoMovieGeometryPopulationFormation";
-import { hypotBinary64 } from "../binary64/binary64Operations";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import type { IFormationCadenceCue } from "./IFormationCadenceCue";
 import { prepareFormationCueRatio } from "./prepareFormationCueRatio";
 
@@ -40,9 +40,9 @@ export function prepareFormationMotionSegments(
       }
       const ratio = prepareFormationCueRatio(cue);
       const initial: number = begin === start ? 0 : ratio(begin);
-      const distance: number = hypotBinary64(
-        cue.to.translation.x - cue.from.translation.x,
-        cue.to.translation.z - cue.from.translation.z,
+      const distance: number = horizontalDistance(
+        cue.to.translation,
+        cue.from.translation,
       );
       const turn: number =
         Math.abs(cue.to.facingOffsetDeg - cue.from.facingOffsetDeg) * Math.PI;

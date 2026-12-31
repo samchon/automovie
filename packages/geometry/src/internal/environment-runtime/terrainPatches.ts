@@ -13,6 +13,7 @@ import type {
 import { deriveSeed } from "../counter-random/deriveSeed";
 import { prepareGradedGround } from "../graded-ground/prepareGradedGround";
 import { shapedRelief } from "../graded-ground/shapedRelief";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { partPlanarRegion } from "../planar-region/partPlanarRegion";
 import { prepareLocalPoint } from "../rigid-transforms/rigidTransform/prepareLocalPoint";
@@ -131,7 +132,7 @@ export function terrainPatches(
     const compiledLines: IAutoMovieHeightRule.IShapedLine[] = [];
     for (const [li, line] of (relief.lines ?? []).entries()) {
       const linePath: Path = ["relief", "lines", li];
-      if (!(line.falloffWidth > 0)) {
+      if (line.falloffWidth <= 0) {
         tell([...linePath, "falloffWidth"], "Height line falloffWidth must be positive");
         continue;
       }
@@ -184,7 +185,8 @@ export function terrainPatches(
         const coveredArea: number = Math.max(0, coverMaxX - coverMinX) * Math.max(0, coverMaxZ - coverMinZ);
         const parcelArea: number = width * depth;
         const uncoveredArea: number = parcelArea - coveredArea;
-        if (uncoveredArea > 1e-9) {
+        // A grid that ends at the rim can miss it by the weld distance of the parcel.
+        if (uncoveredArea > weldDistance(Math.max(width, depth)) * 2 * (width + depth)) {
           tell(
             ["relief", "grid"],
             `Height grid [${g.minX}..${g.maxX}] x [${g.minZ}..${g.maxZ}] leaves ${uncoveredArea.toFixed(4)} m^2 of parcel [0..${width}] x [0..${depth}] uncovered`,

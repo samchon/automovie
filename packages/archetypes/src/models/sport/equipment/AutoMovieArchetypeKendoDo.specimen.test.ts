@@ -6,7 +6,7 @@ import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeKendoDo as KendoDo } from "./AutoMovieArchetypeKendoDo";
+import { AutoMovieArchetypeKendoDo } from "./AutoMovieArchetypeKendoDo";
 
 test("The measured do separates the chest arc from the strike plate", () => {
   const compiler = new AutoMovieCompiler();
@@ -15,7 +15,7 @@ test("The measured do separates the chest arc from the strike plate", () => {
       area: 0.01, rows: [{ force: 75, depth: 0.003 }, { force: 150, depth: 0.006 }],
       greatest: 0.008,
     };
-    const part = KendoDo.part({
+    const part = AutoMovieArchetypeKendoDo.part({
       width: 0.4, height: 0.44, depth: 0.08, padThickness: 0.016,
       plateHeight: 0.28, wrap: 0.18, chestArc: 120, pressed,
       massKg: 1.35,

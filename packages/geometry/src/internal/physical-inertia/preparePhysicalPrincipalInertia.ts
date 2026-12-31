@@ -39,17 +39,19 @@ export function preparePhysicalPrincipalInertia(
     const cy: number = iz * c.y;
     const cz: number = iz * c.z;
 
-    // Keep the initial zero and the x/y/z sum order from the axis reduction.
-    // Off-diagonal orders are independent because their rounding can differ.
+    // The tensor is symmetric, so each pair of mirrored entries is one sum.
+    const xy: number = 0 + ax * a.y + bx * b.y + cx * c.y;
+    const xz: number = 0 + ax * a.z + bx * b.z + cx * c.z;
+    const yz: number = 0 + ay * a.z + by * b.z + cy * c.z;
     return [
       0 + ax * a.x + bx * b.x + cx * c.x,
-      0 + ax * a.y + bx * b.y + cx * c.y,
-      0 + ax * a.z + bx * b.z + cx * c.z,
-      0 + ay * a.x + by * b.x + cy * c.x,
+      xy,
+      xz,
+      xy,
       0 + ay * a.y + by * b.y + cy * c.y,
-      0 + ay * a.z + by * b.z + cy * c.z,
-      0 + az * a.x + bz * b.x + cz * c.x,
-      0 + az * a.y + bz * b.y + cz * c.y,
+      yz,
+      xz,
+      yz,
       0 + az * a.z + bz * b.z + cz * c.z,
     ];
   };

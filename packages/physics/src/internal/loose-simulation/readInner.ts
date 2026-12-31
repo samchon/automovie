@@ -1,7 +1,7 @@
-import type { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import type { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 
 /** Metres from the middle of a solid to its nearest side, 0 for a surface. */
-export function readInner(core: Separation.ISeparationCore | null): number {
+export function readInner(core: AutoMovieGeometrySeparationOperations.ISeparationCore | null): number {
   if (!core) return 0;
   const { faces, starts, centre, radius } = core;
   let least: number = Infinity;

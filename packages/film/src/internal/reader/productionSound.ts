@@ -17,6 +17,7 @@ import type {
   IAutoMovieSoundPropagationProfile,
   IAutoMovieStagedSample,
   IAutoMovieStagedSampleBody,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 import { AutoMovieKinematicsStagedSampling } from "@automovie/kinematics";
 
@@ -56,7 +57,9 @@ import { undeclaredTouches } from "./undeclaredTouches";
  */
 export function productionSound(
   production: ProductionReader,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieMixFilmSound.IEventPreparation {
+  work?.debit("operations");
   const edit: IEdit = production.bound.edit;
   const events: IAutoMovieProductionSoundEvent[] = [];
   const errors: IAutoMovieConstraintError[] = [];
@@ -110,6 +113,7 @@ export function productionSound(
           profile,
         },
         failures,
+        work,
       );
       if (!arrival.success) {
         for (const error of arrival.errors)
@@ -205,6 +209,7 @@ export function productionSound(
     if (acoustics.has(stage)) return acoustics.get(stage)!;
     const readFaces = production.stages.roomFaces;
     const reportedSet = new Set<string>();
+    work?.debit("operations");
     const handle: preparePlaceAcoustics.IHandle | null = preparePlaceAcoustics(
       stage,
       (spaceId: string): readonly IAutoMovieEnvironmentRoomFace[] | null => {
@@ -327,6 +332,7 @@ export function productionSound(
       const slideScale: number = Math.max(0, 1 - disp / span);
       return Math.max(0, Math.min(1, hingeScale * slideScale));
     };
+    work?.debit("operations");
     const response: IAutoMovieProductionAcousticResponse | null =
       handle.resolveIfEnclosed !== undefined
         ? handle.resolveIfEnclosed(
@@ -352,6 +358,7 @@ export function productionSound(
     const span: ISpan = edit.spans[entry]!;
     if (!heardAt(edit, span, event.frame)) continue;
     const path: string = `$input.entries[${span.index}].events[${JSON.stringify(id)}]`;
+    work?.debit("operations");
     const result: ReturnType<typeof stagedOccurrence> = stagedOccurrence(
       production.plays.get(event.entryId)!,
       event,
@@ -364,7 +371,6 @@ export function productionSound(
     if (!result.success) {
       for (const error of result.errors)
         errors.push({ ...error, location: { ...error.location, filmTime: event.filmSecond } });
-      continue;
     }
     if (!result.value) continue;
     const { rmsDistanceMeters, filmSecond, ...sample } = result.value;
@@ -439,6 +445,7 @@ export function productionSound(
       const { second } = slide;
       const id: string = `${addressText(slide.relation.statement)}@slide`;
       const path: string = `$input.entries[${span.index}].events[${JSON.stringify(id)}]`;
+      work?.debit("operations");
       const result: ReturnType<typeof slideOccurrence> = slideOccurrence(
         play,
         slide,

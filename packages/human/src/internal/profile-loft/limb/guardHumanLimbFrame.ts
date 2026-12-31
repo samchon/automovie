@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryUnitStepOperations,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -34,25 +34,25 @@ export function guardHumanLimbFrame(
 ): (place: number) => IHumanRigFrame {
   if (joints.length < 3) return raw;
   const boneVecs: AutoMovieVector3Tuple[] = joints.slice(1).map((joint, i) =>
-    V.sub(joint, joints[i]!),
+    AutoMovieGeometrySolidVector.sub(joint, joints[i]!),
   );
-  const bones: AutoMovieVector3Tuple[] = boneVecs.map((v) => V.unit(v)!);
-  const firstFront: AutoMovieVector3Tuple = V.unit(
-    V.combine([
+  const bones: AutoMovieVector3Tuple[] = boneVecs.map((v) => AutoMovieGeometrySolidVector.unit(v)!);
+  const firstFront: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(
+    AutoMovieGeometrySolidVector.combine([
       [1, front],
-      [-V.dot(front, bones[0]!), bones[0]!],
+      [-AutoMovieGeometrySolidVector.dot(front, bones[0]!), bones[0]!],
     ]),
   )!;
   const bends: IBendGuard[] = [];
   let needsGuard: boolean = false;
 
   for (let i: number = 1; i < bones.length; ++i) {
-    const cross: AutoMovieVector3Tuple = V.cross(bones[i - 1]!, bones[i]!);
+    const cross: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(bones[i - 1]!, bones[i]!);
     const angle: number = AutoMovieGeometryMath.atan2(
       AutoMovieGeometryMath.hypot(cross[0], cross[1], cross[2]),
-      V.dot(bones[i - 1]!, bones[i]!),
+      AutoMovieGeometrySolidVector.dot(bones[i - 1]!, bones[i]!),
     );
-    const axis: AutoMovieVector3Tuple = V.unit(cross) ?? firstFront;
+    const axis: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(cross) ?? firstFront;
     const maxK = (from: number, to: number): number => {
       const span: number = to - from;
       if (span <= 0 || angle < 1e-5) return 0;
@@ -114,10 +114,10 @@ export function guardHumanLimbFrame(
         : (place - bend.from) / (bend.to - bend.from);
       const turn: number = bend.angle *
         AutoMovieGeometryUnitStepOperations.smoothstep(u);
-      along = V.rotate(along, bend.axis, turn);
-      ahead = V.rotate(ahead, bend.axis, turn);
+      along = AutoMovieGeometrySolidVector.rotate(along, bend.axis, turn);
+      ahead = AutoMovieGeometrySolidVector.rotate(ahead, bend.axis, turn);
     }
-    return { origin, along, front: ahead, side: V.cross(along, ahead) };
+    return { origin, along, front: ahead, side: AutoMovieGeometrySolidVector.cross(along, ahead) };
   };
 }
 
@@ -137,17 +137,17 @@ function centerlineSpeed(
   const joint: number = Math.round(place);
   if (joint >= 1 && joint < boneVecs.length) {
     const t: number = place - joint + 0.5;
-    const deriv: AutoMovieVector3Tuple = V.combine([
+    const deriv: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
       [1 - t, boneVecs[joint - 1]!],
       [t, boneVecs[joint]!],
     ]);
-    return V.norm(deriv);
+    return AutoMovieGeometrySolidVector.norm(deriv);
   }
   const bone: number = Math.min(
     boneVecs.length - 1,
     Math.max(0, Math.floor(place)),
   );
-  return V.norm(boneVecs[bone]!);
+  return AutoMovieGeometrySolidVector.norm(boneVecs[bone]!);
 }
 
 /** Cross-section reach toward the center of curvature (`axis × along`), in millimetres. */
@@ -157,9 +157,9 @@ function concaveReach(
   place: number,
   axis: AutoMovieVector3Tuple,
 ): number {
-  const inward: AutoMovieVector3Tuple = V.cross(axis, along);
-  const inSide: number = V.dot(inward, side);
-  const inFront: number = V.dot(inward, front);
+  const inward: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(axis, along);
+  const inSide: number = AutoMovieGeometrySolidVector.dot(inward, side);
+  const inFront: number = AutoMovieGeometrySolidVector.dot(inward, front);
   const length: number = AutoMovieGeometryMath.hypot(inSide, inFront);
   if (length <= 1e-9) return 0;
   const [mx, my] = skin.middle(place);

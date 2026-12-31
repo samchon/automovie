@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { carvedForm } from "../detail-forms/carvedForm";
@@ -83,9 +83,9 @@ export function declareBayonetPart(
           { x: 0, y: times(0.5, blade), z: 0 },
         ],
       },
-      drawing: Sketch.loft<string>(
+      drawing: AutoMovieArchetypeSketch.loft<string>(
         taper.map(([at, left]) =>
-          Sketch.section<string>(
+          AutoMovieArchetypeSketch.section<string>(
             times(less(at, 0.5), blade),
             bladeSection.map(([across, forward, magnitude]) => ({
               point: [

@@ -26,6 +26,7 @@ import { bindPasses } from "../test/bindPasses";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { relateBodies } from "../test/relateBodies";
 import { atMoment } from "../test/trial/atMoment";
+import { limitsOfLoad } from "./limitsOfLoad";
 import { placeContactAt } from "./placeContactAt";
 import { placeStretchContacts } from "./placeStretchContacts";
 import { preparePhaseContacts } from "./preparePhaseContacts";
@@ -254,6 +255,45 @@ test.each([
   }
 });
 
+test("a pinned patch that pitches and rolls loses its resistance to twist at one corner", () => {
+  const { staging, schedule } = relateBodies({
+    bodies: [{ rig: slab("base", square(1)), fixed: true }, { rig: slab("top", square(0.1)) }],
+    relations: [{ id: "pin", a: SITE(0, 0), b: SITE(1, 0), meet: "frames" }],
+    end: 1,
+  });
+  const turn = { type: "bounded", least: -8, most: 8 } as const;
+  const reader = preparePhaseContacts({
+    staging: {
+      ...staging,
+      statements: staging.statements.map((one) => one.statement.type === "relation"
+        ? { ...one, statement: { ...one.statement, hold: { turnX: turn, turnZ: turn } } }
+        : one),
+    },
+    schedule, bodies: Int32Array.of(1), phase: 0,
+    pieces: [
+      makeSegmentedCurves(0, [0, 1], () => [0, 0, 0], () => [0, 0, 0]),
+      // Rotation around the diagonal x = z leaves the opposite diagonal with one lowest corner.
+      makeSegmentedCurves(1, [0, 1], () => [0, 0, 0], () => [0, 0, 0],
+        (t) => [0.04 * t, 0, 0.04 * t, Math.sqrt(1 - 2 * (0.04 * t) ** 2)]),
+    ],
+  });
+  const prepared = reader.readAt(0);
+  assert.ok(prepared.success);
+  const load = { force: { x: 0, y: 100, z: 0 }, moment: { x: 0, y: 0.003, z: 0 } };
+  for (const second of [0, 0.5, 1]) {
+    const side = second === 1 ? "left" : "right";
+    const instant = reader.readInstant(second, side);
+    assert.ok(instant.success);
+    for (const face of [instant.value[0], placeContactAt(prepared.value[0]!, second, side)]) {
+      assert.ok(face);
+      assert.equal(face.corners.length, second === 0 ? 4 : 1);
+      const limits = limitsOfLoad(load, ORIGIN.position, [face], { body: "top", part: "slab" });
+      assert.deepEqual(limits.map(({ field, limit, asked }) => [field, limit.value, asked?.value]),
+        second === 0 ? [] : [["moment", 0, 0.003]]);
+    }
+  }
+});
+
 test.each([[-1, false], [1, false], [-1, true], [1, true]] as const)(
   "a turn around an offset pin keeps the footprint across a placement cut (sign %i, reversed %s)",
   (sign, reversed) => {
@@ -399,6 +439,52 @@ test.each([[-1, false], [1, false], [-1, true], [1, true]] as const)(
     }
   },
 );
+
+test.each([false, true])("a planted patch keeps its first place on a moving deck across a cut (bounded yaw %s)", (bounded) => {
+  const { staging, schedule } = relateBodies({
+    bodies: [{ rig: slab("deck", square(1)) }, { rig: slab("pad", square(0.1)) }],
+    relations: [{ id: "plant", a: SITE(0, 0), b: SITE(1, 0), meet: "surfaces" }],
+    end: 1,
+  });
+  const yaw = 0.12;
+  const reader = preparePhaseContacts({
+    staging: {
+      ...staging,
+      statements: staging.statements.map((one) => one.statement.type === "relation"
+        ? { ...one, statement: { ...one.statement, hold: {
+            turnY: bounded ? { type: "bounded" as const, least: -10, most: 10 } : { type: "held" as const, value: 0 },
+            turnX: { type: "open" as const },
+          } } }
+        : one),
+    },
+    schedule, phase: 0, bodies: Int32Array.of(1),
+    pieces: [
+      makeSegmentedCurves(0, [0, 1], (t) => [0.2 * t, 0, 0], () => [0.2, 0, 0]),
+      makeSegmentedCurves(1, [0, 0.5], (t) => [0.03 + 0.3 * t, 0, 0.04], () => [0.3, 0, 0],
+        (t) => [Math.cos(yaw * t), 0, -Math.sin(yaw * t), 0]),
+      makeSegmentedCurves(1, [0.5, 1], (t) => [0.08 + 0.2 * t, 0, 0.05], () => [0.2, 0, 0],
+        () => [Math.cos(0.08), 0, 0, -Math.sin(0.08)]),
+    ],
+  });
+  for (const anchor of [1, 0]) {
+    const full = reader.readAt(anchor);
+    assert.ok(full.success, JSON.stringify(full));
+    for (const side of ["left", "right"] as const) {
+      const direct = reader.readInstant(0.5, side);
+      assert.ok(direct.success);
+      for (const face of [placeContactAt(full.value[0]!, 0.5, side), direct.value[0]]) {
+        assert.ok(face);
+        assert.equal(face.corners.length, side === "left" ? 4 : 2);
+        const xs = face.corners.map(({ x }) => x);
+        const reach = bounded && side === "left" ? 0.1 * (Math.cos(yaw) + Math.sin(yaw)) : 0.1;
+        assert.ok(Math.abs(Math.min(...xs) - (0.13 - reach)) < 1e-9);
+        assert.ok(Math.abs(Math.max(...xs) - (0.13 + reach)) < 1e-9);
+        if (side === "left")
+          assert.ok(Math.abs(face.corners.reduce((sum, point) => sum + point.z, 0) / 4 - 0.04) < 1e-9);
+      }
+    }
+  }
+});
 
 test.each([false, true])("a pitching pin keeps the incoming translation on a moving bearer (reverse %s)", (reverse) => {
   const deck = SITE(0, 0);

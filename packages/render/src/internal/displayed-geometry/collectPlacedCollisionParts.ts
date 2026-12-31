@@ -1,5 +1,5 @@
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
-import { collectCollisionParts as collectCollisionPartsImplementation } from "../collision-inspection/collectCollisionParts";
+import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
 
 /**
  * Collect visible collision parts in traversal order.
@@ -10,5 +10,5 @@ export function collectPlacedCollisionParts(
   layer: AutoMovieRenderInspectionGeometry.ILayer,
   budget: AutoMovieRenderInspectionGeometry.ICollisionCollectionBudget,
 ): AutoMovieRenderInspectionGeometry.IResult {
-  return collectCollisionPartsImplementation(layer, budget);
+  return collectCollisionParts(layer, budget);
 }

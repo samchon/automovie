@@ -2,8 +2,8 @@ import type { IAutoMoviePhysicalShape, IAutoMovieQuaternion, IAutoMovieVector3 }
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import { AutoMovieGeometryQuaternion as Q } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { createRandom } from "../counter-random/createRandom";
 import type { ISeparation } from "./ISeparation";
@@ -16,6 +16,7 @@ import { createSeparation } from "./createSeparation";
 import { createSeparationWorkspace } from "./createSeparationWorkspace";
 import { prepareSeparationCore } from "./prepareSeparationCore";
 import { separateCores } from "./separateCores";
+import { upperSum } from "./upperSum";
 
 /** Reads of the records that a search by simplices writes its corners to. No simplex is there without one. */
 interface ISearch {
@@ -49,7 +50,7 @@ const box = (x: number, y: number, z: number): IAutoMoviePhysicalShape => ({ ...
 const hull = (points: IAutoMovieVector3[]): IAutoMoviePhysicalShape => ({ ...base, kind: "hull", points });
 const place = (shape: IAutoMoviePhysicalShape, position: IAutoMovieVector3 = at(0, 0, 0), rotation: IAutoMovieQuaternion = STILL): IPlaced =>
   ({ shape, position, rotation });
-const about = (x: number, y: number, z: number, degrees: number): IAutoMovieQuaternion => Q.prepareAxisAngle(at(x, y, z))(degrees);
+const about = (x: number, y: number, z: number, degrees: number): IAutoMovieQuaternion => AutoMovieGeometryQuaternion.prepareAxisAngle(at(x, y, z))(degrees);
 const pack = ({ position: p, rotation: q }: IPlaced): Float64Array => Float64Array.of(p.x, p.y, p.z, q.x, q.y, q.z, q.w);
 
 function separate(a: IPlaced, b: IPlaced, within: number = Infinity, search: ISearch = { count: 0 }): ISeparation | null {
@@ -65,14 +66,14 @@ function points({ shape, position, rotation }: IPlaced): IAutoMovieVector3[] {
     : shape.kind === "hull" ? shape.points
     : [0, 1, 2, 3, 4, 5, 6, 7].map((i) => at((i & 1 ? 1 : -1) * shape.halfExtents.x,
       (i & 2 ? 1 : -1) * shape.halfExtents.y, (i & 4 ? 1 : -1) * shape.halfExtents.z));
-  const local = own.map((point) => V.add(shape.transform.position, Q.rotateVector(shape.transform.rotation, point)));
-  return local.map((point) => V.add(position, Q.rotateVector(rotation, point)));
+  const local = own.map((point) => AutoMovieGeometryVector3.add(shape.transform.position, AutoMovieGeometryQuaternion.rotateVector(shape.transform.rotation, point)));
+  return local.map((point) => AutoMovieGeometryVector3.add(position, AutoMovieGeometryQuaternion.rotateVector(rotation, point)));
 }
 const radius = ({ shape }: IPlaced): number => shape.kind === "sphere" || shape.kind === "capsule" ? shape.radius : 0;
 
 const near = (actual: number, expected: number, tolerance: number = 1e-12): void =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not ${expected}`);
-const nearPoint = (actual: IAutoMovieVector3, expected: IAutoMovieVector3): void => near(V.distance(actual, expected), 0, 1e-9);
+const nearPoint = (actual: IAutoMovieVector3, expected: IAutoMovieVector3): void => near(AutoMovieGeometryVector3.distance(actual, expected), 0, 1e-9);
 
 /** Directions spread evenly over the sphere (Fibonacci lattice). */
 const DIRECTIONS: readonly IAutoMovieVector3[] = Array.from({ length: 600 }, (_, i) => {
@@ -87,15 +88,15 @@ const DIRECTIONS: readonly IAutoMovieVector3[] = Array.from({ length: 600 }, (_,
  */
 function verify(a: IPlaced, b: IPlaced, read: ISeparation): void {
   const one = points(a), two = points(b);
-  const reach = (list: readonly IAutoMovieVector3[], way: IAutoMovieVector3): number => Math.max(...list.map((p) => V.dot(p, way)));
-  const gap = (way: IAutoMovieVector3): number => -reach(two, V.scale(way, -1)) - radius(b) - reach(one, way) - radius(a);
-  near(V.length(read.normal), 1);
+  const reach = (list: readonly IAutoMovieVector3[], way: IAutoMovieVector3): number => Math.max(...list.map((p) => AutoMovieGeometryVector3.dot(p, way)));
+  const gap = (way: IAutoMovieVector3): number => -reach(two, AutoMovieGeometryVector3.scale(way, -1)) - radius(b) - reach(one, way) - radius(a);
+  near(AutoMovieGeometryVector3.length(read.normal), 1);
   near(gap(read.normal), read.distance, 1e-9);
-  nearPoint(read.pointB, V.add(read.pointA, V.scale(read.normal, read.distance)));
+  nearPoint(read.pointB, AutoMovieGeometryVector3.add(read.pointA, AutoMovieGeometryVector3.scale(read.normal, read.distance)));
   for (const way of DIRECTIONS) {
     assert.ok(gap(way) <= read.distance + 1e-9);
-    assert.ok(V.dot(read.pointA, way) <= reach(one, way) + radius(a) + 1e-9);
-    assert.ok(V.dot(read.pointB, way) <= reach(two, way) + radius(b) + 1e-9);
+    assert.ok(AutoMovieGeometryVector3.dot(read.pointA, way) <= reach(one, way) + radius(a) + 1e-9);
+    assert.ok(AutoMovieGeometryVector3.dot(read.pointB, way) <= reach(two, way) + radius(b) + 1e-9);
   }
 }
 
@@ -103,8 +104,8 @@ const random = createRandom("0123456789abcdef");
 let drawn: number = 0;
 const between = (low: number, high: number): number => low + (high - low) * random.float(drawn++);
 const turned = (): IAutoMovieQuaternion => {
-  const axis = V.normalize(at(between(-1, 1), between(-1, 1), between(-1, 1)));
-  return Q.prepareAxisAngle(axis)(between(-180, 180));
+  const axis = AutoMovieGeometryVector3.normalize(at(between(-1, 1), between(-1, 1), between(-1, 1)));
+  return AutoMovieGeometryQuaternion.prepareAxisAngle(axis)(between(-180, 180));
 };
 const somewhere = (size: number): IAutoMovieVector3 => at(between(-size, size), between(-size, size), between(-size, size));
 const KINDS: readonly (() => IAutoMoviePhysicalShape)[] = [
@@ -216,13 +217,13 @@ describe("separateCores", () => {
         assert.ok(out);
         assert.equal(out.distance, gap);
         assert.equal(separate(a, b, gap), null);
-        const normal = reverse ? V.scale(out.normal, -1) : out.normal;
+        const normal = reverse ? AutoMovieGeometryVector3.scale(out.normal, -1) : out.normal;
         assert.equal(out.only, shape.kind === "box");
         if (shape.kind === "box") nearPoint(normal, at(1, 0, 0));
         else near(normal.y, 0);
-        near(V.distance(normal, at(0, 0, 0)), 1);
-        nearPoint(reverse ? out.pointA : out.pointB, V.subtract(centre, V.scale(normal, r)));
-        nearPoint(reverse ? out.pointB : out.pointA, V.subtract(centre, V.scale(normal, r + gap)));
+        near(AutoMovieGeometryVector3.distance(normal, at(0, 0, 0)), 1);
+        nearPoint(reverse ? out.pointA : out.pointB, AutoMovieGeometryVector3.subtract(centre, AutoMovieGeometryVector3.scale(normal, r)));
+        nearPoint(reverse ? out.pointB : out.pointA, AutoMovieGeometryVector3.subtract(centre, AutoMovieGeometryVector3.scale(normal, r + gap)));
       }
     }
   });
@@ -309,6 +310,41 @@ describe("separateCores", () => {
       assert.equal(compareSeparationGaps(a, b), 1);
       assert.equal(compareSeparationGaps(b, a), -1);
       assert.equal(compareSeparationGaps(a, read(true, 0.5)!), 0);
+    }
+  });
+
+  it("resolves a requested sphere and box distance even away from contact and the cutoff", () => {
+    const ball = place(sphere(0.1), at(0, 0.5, 0));
+    const block = place(box(0.2, 0.2, 0.2), at(0.6, 0.5, 0));
+    // In units of 2^-55 the input floats give 21617278211378380 - 7205759403792794
+    // - 3602879701896397 = 10808639105689189. Halfway rounds to the even lower end.
+    const near = 0.29999999999999993, far = 0.3;
+    for (const [a, b] of [[ball, block], [block, ball]] as const) {
+      const one = prepareSeparationCore(a.shape), two = prepareSeparationCore(b.shape);
+      const first = pack(a), second = pack(b);
+      const work = createSeparationWorkspace([one, two]), out = createSeparation();
+      for (const within of [Infinity, 0.5, far]) {
+        // The interval reader may stop with wider bounds.
+        assert.ok(separateCores(one, first, 0, two, second, 0, within, work, out));
+        const low = work.certified ? work.sphere.near : -upperSum(-out.distance, work.under);
+        const high = work.certified ? work.sphere.far : upperSum(out.distance, work.over);
+        assert.ok(low <= near && high >= far);
+
+        assert.ok(separateCores(one, first, 0, two, second, 0, within, work, out, false, true));
+        assert.ok(work.certified && work.exact);
+        assert.equal(compareSeparationGaps(work.exact, {
+          squared: 0n, radius: -10808639105689189n, scale: -55, denominator: 1n,
+        }), 0);
+        assert.deepEqual([work.under, work.over], [0, 0]);
+        assert.deepEqual(work.sphere, { near, far, distance: near });
+        assert.equal(out.distance, near);
+        assert.deepEqual(out.normal, at(a === ball ? 1 : -1, 0, 0));
+        assert.deepEqual(a === ball ? out.pointA : out.pointB, at(0.1, 0.5, 0));
+        assert.deepEqual(a === block ? out.pointA : out.pointB, at(0.39999999999999997, 0.5, 0));
+      }
+      const untouched = createSeparation();
+      assert.equal(separateCores(one, first, 0, two, second, 0, near, work, untouched, false, true), false);
+      assert.deepEqual(untouched, createSeparation());
     }
   });
 
@@ -621,15 +657,15 @@ describe("separateCores", () => {
       const kind = (): IAutoMoviePhysicalShape => KINDS[Math.floor(between(0, 4))]!();
       const a = place(kind(), somewhere(0.25), turned()), b = place(kind(), somewhere(0.25), turned());
       const read = separate(a, b)!;
-      const velocity = somewhere(1), spin = V.normalize(somewhere(1)), rate = between(-1, 1);
-      const moved = (time: number): number => separate(a, place(b.shape, V.add(b.position, V.scale(velocity, time)),
-        Q.multiply(Q.prepareAxisAngle(spin)(rate * time * 180 / Math.PI), b.rotation)))!.distance;
+      const velocity = somewhere(1), spin = AutoMovieGeometryVector3.normalize(somewhere(1)), rate = between(-1, 1);
+      const moved = (time: number): number => separate(a, place(b.shape, AutoMovieGeometryVector3.add(b.position, AutoMovieGeometryVector3.scale(velocity, time)),
+        AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.prepareAxisAngle(spin)(rate * time * 180 / Math.PI), b.rotation)))!.distance;
       const after = (moved(step) - read.distance) / step, before = (read.distance - moved(-step)) / step;
       // Two facets of one depth make a kink, which has no single slope.
       if (Math.abs(after - before) > 1e-3) continue;
       ++smooth;
-      const arm = V.subtract(read.pointB, b.position);
-      near(V.dot(read.normal, V.add(velocity, V.cross(V.scale(spin, rate), arm))), (after + before) / 2, 1e-6);
+      const arm = AutoMovieGeometryVector3.subtract(read.pointB, b.position);
+      near(AutoMovieGeometryVector3.dot(read.normal, AutoMovieGeometryVector3.add(velocity, AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.scale(spin, rate), arm))), (after + before) / 2, 1e-6);
     }
     assert.ok(smooth > 190);
   });
@@ -638,7 +674,7 @@ describe("separateCores", () => {
     const read = separate(place(capsule(0.3, 0.1)), place(capsule(0.2, 0.05), at(0.1, 0.1, 0), about(0, 0, 1, 90)))!;
     near(read.distance, -0.15);
     near(Math.abs(read.normal.z), 1);
-    nearPoint(V.scale(V.add(read.pointA, read.pointB), 0.5), at(0, 0.1, read.normal.z * 0.025));
+    nearPoint(AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(read.pointA, read.pointB), 0.5), at(0, 0.1, read.normal.z * 0.025));
   });
 
   it("reads two crossing capsules, or a capsule and a sphere, from their axes without a search", () => {
@@ -684,7 +720,7 @@ describe("separateCores", () => {
       near(read.distance, lift, 1e-12);
       // Coordinates of one metre round by an epsilon, which turns the
       // direction of a short gap by that over its length.
-      near(V.distance(read.normal, at(0, 1, 0)), 0, 4 * Number.EPSILON / (lift > 0 ? lift : 1));
+      near(AutoMovieGeometryVector3.distance(read.normal, at(0, 1, 0)), 0, 4 * Number.EPSILON / (lift > 0 ? lift : 1));
       nearPoint(read.pointA, at(0.15, 0.5, 0.35));
       nearPoint(read.pointB, at(0.15, 0.5 + lift, 0.35));
     });

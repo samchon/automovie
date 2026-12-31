@@ -30,6 +30,12 @@ export interface IMadeMovement {
   /** Led-joint inputs, outputs and stop records from the previous movement, by body. */
   readonly led?: ReadonlyMap<number, readonly IMadeMovement.ILedJoints[]>;
 
+  /**
+   * Time in which a swing at its border was compared with its curves at single seconds alone, by body and
+   * the first coordinate of the swing.
+   */
+  readonly swings?: ReadonlyMap<number, ReadonlyMap<number, IAutoMovieMotionInterval>>;
+
   /** The roots, without what was solved for them. */
   readonly carried: IMadeMovement.ICarried;
 
@@ -64,6 +70,9 @@ export namespace IMadeMovement {
     readonly before: IAutoMovieResolvedPieces;
     readonly after: IAutoMovieResolvedPieces;
     readonly stopped: ReadonlyMap<number, IAutoMovieStagedCurve>;
+
+    /** Time in which the law of a coordinate was compared with its curve at single seconds alone. */
+    readonly unproved?: ReadonlyMap<number, IAutoMovieMotionInterval>;
   }
 
   /** A movement in which each root has its place. */

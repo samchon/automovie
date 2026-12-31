@@ -12,7 +12,7 @@ Include redistributable images and generation requests in authorized commits. Ke
 | `media/acquired/images/`, `media/acquired/models/` | Third-party images, 3D models and motion |
 | Ignored `media/acquired/audios/`, `media/acquired/videos/` | Third-party sound, video and study footage |
 | Ignored `media/capture/<film>/`, `media/automovie/<film>/` | Stills and command outputs for one film |
-| `media/automovie/<film>/frames/accepted/<revision>/` | Accepted delivery sheets moved from capture |
+| Ignored `media/automovie/<film>/frames/accepted/<revision>/` | Accepted delivery sheets moved from capture |
 | `media/manifest.json` | Record for every gitignored media file |
 
 Match `<domain>` to the subject's [record](../story/settings.md), using `cast` for every performer. Keep each frozen 3D form or motion clip beside its sidecar.
@@ -29,8 +29,10 @@ Preserve original bytes. Record these details for each request and media file, o
 
 ### Fonts and stills
 
-- For a production-synthesized font, use an `"embedded"` font source. Name its source file and builder function in `origin`.
-- Record licensed font files and each surface graphic still as project assets with provenance `license`. For fonts, use `"font"` under the font source's ID. Include font files in authorized commits only when the license permits redistribution and the record accompanies them.
+- For a production-synthesized font, use an `"embedded"` font source and name its source file and builder function in `origin`.
+- For licensed `"asset"` font files and project surface-graphic stills not carried by a prop's model, export their `IAutoMovieAssetProvenance` records (project-relative `path`, `sha256:` `digest` and uses) as `assets` from `src/assets.ts` (or `automovie.layout.assets` in `package.json`) so the host serves the matching TrueType font or PNG, JPEG or WebP bytes, and pass the matching `IAutoMovieAssetLedger` on `IAutoMovieSequence.ledger` for any sequence whose shots use them.
+- For an `"asset"` font file, include `license` and a `"font"` use under the font source's ID. Include font files in authorized commits only when the license permits redistribution and the record accompanies them.
+- For a project surface-graphic still, record a `"surface-graphic"` use under the shot's ID.
 
 ## Render reports
 

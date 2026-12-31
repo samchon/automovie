@@ -1,7 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieStagingResult,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
@@ -52,11 +52,11 @@ export function measureMassSupport(
     return refuseMass(SERVICE, "missing", unknown.relation, "A coefficient of friction", `Relation ${unknown.relation} states no friction, so a push across it cannot be judged.`, "State the friction of the relation, or the materials of both sites.");
 
   const wrench: IContactWrench = readContactWrench(props);
-  const length: number = V.length(wrench.force);
+  const length: number = AutoMovieGeometryVector3.length(wrench.force);
   if (AutoMovieGeometryMath.overflowsBinary64(length) ||
       AutoMovieGeometryMath.overflowsBinary64(wrench.twist) ||
-      AutoMovieGeometryMath.overflowsBinary64(V.length(wrench.moment)) ||
-      AutoMovieGeometryMath.overflowsBinary64(V.length(wrench.shift)))
+      AutoMovieGeometryMath.overflowsBinary64(AutoMovieGeometryVector3.length(wrench.moment)) ||
+      AutoMovieGeometryMath.overflowsBinary64(AutoMovieGeometryVector3.length(wrench.shift)))
     return refuseMass(SERVICE, "undecided", null, "A representable contact wrench",
       "The force, moment or line of action exceeds the numerical range.",
       "Check the mass, accelerations and external forces in their stated units.");
@@ -69,6 +69,7 @@ export function measureMassSupport(
       props.centre,
       0,
       props.loads,
+      tolerance,
     );
     if (loads === "undecided")
       return refuseMass(SERVICE, "undecided", null, "Equilibrium of the contacts", "The search for reactions with zero resultant ended without an answer.", "Check the stated contact forces and the moment about the centre.");
@@ -93,7 +94,7 @@ export function measureMassSupport(
       "The line of action cannot be expressed relative to the support.",
       "Check the centre, contact coordinates and applied moment.");
   const { force, near } = question;
-  const shift: Vector = asked.asked.shift;
+  const shift: IAutoMovieVector3 = asked.asked.shift;
   const flat: ILoadRegion | undefined = measureFlatSupport(question);
   const bearers: IBearingQuestion["contacts"] = flat
     ? question.contacts
@@ -108,14 +109,14 @@ export function measureMassSupport(
   if (!region)
     return refuseMass(SERVICE, "undecided", null, "The borders of what contacts with limits can bear", `The search could not certify the support of ${contacts.length} contacts under the declared limits.`, "Check the contact normals, friction and force limits at this instant.");
   if (!region.bears) {
-    const level: Vector = { x: force.x, y: 0, z: force.z };
-    const aside: number = V.length(level);
+    const level: IAutoMovieVector3 = { x: force.x, y: 0, z: force.z };
+    const aside: number = AutoMovieGeometryVector3.length(level);
     return {
       success: true,
       value: {
         reserve: -Infinity,
         toward: frame.leave(
-          aside > 0 ? V.scale(level, -1 / aside) : { x: 1, y: 0, z: 0 },
+          aside > 0 ? AutoMovieGeometryVector3.scale(level, -1 / aside) : { x: 1, y: 0, z: 0 },
         ),
         edges: [],
         loads: null,

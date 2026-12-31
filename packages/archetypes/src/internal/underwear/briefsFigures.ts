@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import type { AutoMovieArchetypeUnderwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 import { sectionGirth } from "../garment-pattern/sectionGirth";
 
 /**
@@ -10,9 +10,9 @@ import { sectionGirth } from "../garment-pattern/sectionGirth";
  *   depth is measured down its sheet
  */
 export function briefsFigures(
-  measures: Underwear.IMeasures,
-  cut: Underwear.IBriefsCut,
-  block: Underwear.IBriefsBlock,
+  measures: AutoMovieArchetypeUnderwear.IMeasures,
+  cut: AutoMovieArchetypeUnderwear.IBriefsCut,
+  block: AutoMovieArchetypeUnderwear.IBriefsBlock,
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
   const { split, back, reduction } = block;
   type Formula = IAutoMovieGarmentDeclaration.Formula;

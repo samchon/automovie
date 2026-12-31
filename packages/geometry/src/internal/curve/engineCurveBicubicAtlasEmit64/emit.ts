@@ -7,21 +7,24 @@ import type {
   IAutoMovieCanonicalBoundaryPhase64,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryBernsteinAlgebra64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinAlgebra64";
-import { AutoMovieGeometryBernsteinGrid64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinGrid64";
 import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasPlan64";
 import type {
   IAutoMovieBicubicAtlasRegistry64,
 } from "../../../geometry/surface/IAutoMovieBicubicAtlasRegistry64";
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { searchSorted } from "../../sorted-search/searchSorted";
+import { hasTriangleArea } from "../../triangle-geometry/hasTriangleArea";
 import { addLineStation } from "../addLineStation";
-import { local as canonicalLocal64 } from "../engineCanonicalBoundary64/local";
+import * as localModule from "../engineCanonicalBoundary64/local";
 import { atlasPhaseRange } from "../engineCurve/atlasPhaseRange";
 import { atlasSampleSide } from "../engineCurve/atlasSampleSide";
 import { bicubicAtlasVertex64 } from "../engineCurve/bicubicAtlasVertex64";
+import type { IBicubicJet64 } from "../engineCurve/IBicubicJet64";
+import { prepareBicubicJet64 } from "../engineCurve/prepareBicubicJet64";
+import { subnormalPatchNormal64 } from "../engineCurve/subnormalPatchNormal64";
 import { triangulateParameterCell64 } from "../engineCurve/triangulateParameterCell64";
-import { scale as scale64 } from "../engineCurveMath64/scale";
+import { clone } from "../engineCurveMath64/clone";
+import { scale } from "../engineCurveMath64/scale";
 import type { IEmitCursor } from "./IEmitCursor";
 import type { IEmitJetResult } from "./IEmitJetResult";
 
@@ -58,151 +61,31 @@ export function* emit(
   for (const [point, last] of lastUses)
     (releases[last] ??= new Array<string>()).push(point);
   const cursor: IEmitCursor = { nextIndex: input.vertexOffset ?? 0 };
+  // The published corners of the triangle whose area is being decided.
+  const corners: Float64Array = new Float64Array(9);
   for (let p: number = 0; p < plans.length; p++) {
     const plan: IAutoMovieBicubicAtlas64.IPlan = plans[p]!,
       patch: IAutoMovieBicubicAtlas64.IPatch = input.patches[p]!;
-    const grid: AutoMovieBernsteinGrid64 = plan.grid;
-    const isBicubic: boolean =
-      grid.length === 4 &&
-      grid[0]!.length === 4 &&
-      grid[1]!.length === 4 &&
-      grid[2]!.length === 4 &&
-      grid[3]!.length === 4;
-    // Read each patch's control grid once per patch instead of re-reading and
-    // re-differentiating gridTangent(grid) on every emitted vertex.
-    const flatGrid: Float64Array | undefined = isBicubic
-      ? new Float64Array(48)
-      : undefined;
-    const cachedGridTangent: AutoMovieBernsteinGrid64 | undefined = isBicubic
-      ? undefined
-      : AutoMovieGeometryBernsteinGrid64.gridTangent(grid);
-    if (flatGrid !== undefined) {
-      for (let r: number = 0; r < 4; ++r) {
-        const row = grid[r]!;
-        for (let c: number = 0; c < 4; ++c) {
-          const pt = row[c]!;
-          const o: number = (r * 4 + c) * 3;
-          flatGrid[o] = pt[0];
-          flatGrid[o + 1] = pt[1];
-          flatGrid[o + 2] = pt[2];
-        }
-      }
-    }
+    // Read each patch's rows of controls once instead of on every emitted vertex.
+    const grid: AutoMovieBernsteinGrid64 = [...plan.grid];
+    // The patch parameters run from zero to one.
+    const read: ReturnType<typeof prepareBicubicJet64> = prepareBicubicJet64(
+      grid,
+      1,
+      1,
+    );
     const patchJet = (_patchIndex: number, u: number, v: number): IEmitJetResult => {
-      if (flatGrid !== undefined) {
-        const sv: number = 1 - v;
-        const sv2: number = sv * sv;
-        const v2: number = v * v;
-        const bv0: number = v === 0 ? 1 : v === 1 ? 0 : sv2 * sv;
-        const bv1: number = v === 0 || v === 1 ? 0 : 3 * sv2 * v;
-        const bv2: number = v === 0 || v === 1 ? 0 : 3 * sv * v2;
-        const bv3: number = v === 1 ? 1 : v === 0 ? 0 : v2 * v;
-        const dv0: number = 3 * sv2;
-        const dv1: number = 6 * sv * v;
-        const dv2: number = 3 * v2;
-
-        const su: number = 1 - u;
-        const su2: number = su * su;
-        const u2: number = u * u;
-        const bu0: number = u === 0 ? 1 : u === 1 ? 0 : su2 * su;
-        const bu1: number = u === 0 || u === 1 ? 0 : 3 * su2 * u;
-        const bu2: number = u === 0 || u === 1 ? 0 : 3 * su * u2;
-        const bu3: number = u === 1 ? 1 : u === 0 ? 0 : u2 * u;
-        const du0: number = 3 * su2;
-        const du1: number = 6 * su * u;
-        const du2: number = 3 * u2;
-
-        let px: number = 0;
-        let py: number = 0;
-        let pz: number = 0;
-        let dux: number = 0;
-        let duy: number = 0;
-        let duz: number = 0;
-        let dvx: number = 0;
-        let dvy: number = 0;
-        let dvz: number = 0;
-        let prevX: number = 0;
-        let prevY: number = 0;
-        let prevZ: number = 0;
-
-        for (let c: number = 0; c < 4; ++c) {
-          const o0: number = c * 3;
-          const o1: number = 12 + o0;
-          const o2: number = 24 + o0;
-          const o3: number = 36 + o0;
-          const cx: number =
-            bv0 * flatGrid[o0]! +
-            bv1 * flatGrid[o1]! +
-            bv2 * flatGrid[o2]! +
-            bv3 * flatGrid[o3]!;
-          const cy: number =
-            bv0 * flatGrid[o0 + 1]! +
-            bv1 * flatGrid[o1 + 1]! +
-            bv2 * flatGrid[o2 + 1]! +
-            bv3 * flatGrid[o3 + 1]!;
-          const cz: number =
-            bv0 * flatGrid[o0 + 2]! +
-            bv1 * flatGrid[o1 + 2]! +
-            bv2 * flatGrid[o2 + 2]! +
-            bv3 * flatGrid[o3 + 2]!;
-          const dvcx: number =
-            dv0 * (flatGrid[o1]! - flatGrid[o0]!) +
-            dv1 * (flatGrid[o2]! - flatGrid[o1]!) +
-            dv2 * (flatGrid[o3]! - flatGrid[o2]!);
-          const dvcy: number =
-            dv0 * (flatGrid[o1 + 1]! - flatGrid[o0 + 1]!) +
-            dv1 * (flatGrid[o2 + 1]! - flatGrid[o1 + 1]!) +
-            dv2 * (flatGrid[o3 + 1]! - flatGrid[o2 + 1]!);
-          const dvcz: number =
-            dv0 * (flatGrid[o1 + 2]! - flatGrid[o0 + 2]!) +
-            dv1 * (flatGrid[o2 + 2]! - flatGrid[o1 + 2]!) +
-            dv2 * (flatGrid[o3 + 2]! - flatGrid[o2 + 2]!);
-
-          const bu: number = c === 0 ? bu0 : c === 1 ? bu1 : c === 2 ? bu2 : bu3;
-          px += bu * cx;
-          py += bu * cy;
-          pz += bu * cz;
-          dvx += bu * dvcx;
-          dvy += bu * dvcy;
-          dvz += bu * dvcz;
-          if (c > 0) {
-            const duw: number = c === 1 ? du0 : c === 2 ? du1 : du2;
-            dux += duw * (cx - prevX);
-            duy += duw * (cy - prevY);
-            duz += duw * (cz - prevZ);
-          }
-          prevX = cx;
-          prevY = cy;
-          prevZ = cz;
-        }
-        const n: AutoMovieVector3Tuple = cross([dux, duy, duz], [dvx, dvy, dvz]);
-        const length: number = norm(n);
-        const regular: boolean =
-          length > 0 && !AutoMovieGeometryMath.overflowsBinary64(length);
-        return {
-          position: [px, py, pz],
-          normal: regular ? scale64(n, 1 / length) : [0, 0, 0],
-          regular,
-        };
-      }
-      const poly: AutoMovieBernsteinPolynomial64 =
-          AutoMovieGeometryBernsteinGrid64.gridValue(grid, v),
-        du: AutoMovieVector3Tuple = AutoMovieGeometryBernsteinAlgebra64.value(
-          AutoMovieGeometryBernsteinAlgebra64.tangent(poly),
-          u,
-        ),
-        dv: AutoMovieVector3Tuple = AutoMovieGeometryBernsteinAlgebra64.value(
-          AutoMovieGeometryBernsteinGrid64.gridValue(cachedGridTangent!, v),
-          u,
-        ),
-        n: AutoMovieVector3Tuple = cross(du, dv),
-        length: number = norm(n);
+      const { position, uPartial, vPartial }: IBicubicJet64 = read(u, v);
+      const n: AutoMovieVector3Tuple = cross(uPartial, vPartial);
+      const length: number = norm(n);
       // A cross product of finite tangents can overflow binary64.
       const regular: boolean =
         length > 0 && !AutoMovieGeometryMath.overflowsBinary64(length);
       return {
-        position: AutoMovieGeometryBernsteinAlgebra64.value(poly, u),
-        normal: regular ? scale64(n, 1 / length) : [0, 0, 0],
+        position,
+        normal: regular
+          ? subnormalPatchNormal64(length, n[0], n[1], n[2]) ?? scale(n, 1 / length)
+          : [0, 0, 0],
         regular,
       };
     };
@@ -216,38 +99,15 @@ export function* emit(
         physicalVertexIds: [],
         indices: [],
         ...(input.retainTriangleParameters ? { triangleParameters: [] } : {}),
-        ...(input.retainPatchCoefficients && flatGrid !== undefined
+        ...(input.retainPatchCoefficients
           ? {
-              patchCoefficients: Array.from(
-                { length: 4 },
-                (_: unknown, r: number): [number, number, number][] =>
-                  Array.from(
-                    { length: 4 },
-                    (__: unknown, c: number): [number, number, number] => {
-                      const o: number = (r * 4 + c) * 3;
-                      return [flatGrid[o]!, flatGrid[o + 1]!, flatGrid[o + 2]!];
-                    },
-                  ),
+              patchCoefficients: grid.map(
+                (
+                  row: AutoMovieBernsteinPolynomial64,
+                ): AutoMovieBernsteinPolynomial64 => row.map(clone),
               ),
             }
-          : input.retainPatchCoefficients && grid.length === 4
-            ? {
-                patchCoefficients: grid.map(
-                  (
-                    row: AutoMovieBernsteinPolynomial64,
-                  ): [number, number, number][] =>
-                    row.map(
-                      (
-                        point: AutoMovieVector3Tuple,
-                      ): [number, number, number] => [
-                        point[0],
-                        point[1],
-                        point[2],
-                      ],
-                    ),
-                ),
-              }
-            : {}),
+          : {}),
         faceRanges: [],
         diagnostics: [],
         counts: {
@@ -331,7 +191,7 @@ export function* emit(
           try {
             t =
               occurrence.requests.get(phase.key) ??
-              canonicalLocal64(start, end, phase);
+              localModule.local(start, end, phase);
           } catch (error) {
             const reason: string = `${patch.id}: arithmetic-unprocessed: boundary request ${phase.key}: ${error instanceof Error ? error.message : "unrepresentable inverse"}`;
             chunk.diagnostics.push(reason);
@@ -476,22 +336,10 @@ export function* emit(
               cell.error,
             );
           }
-          const pa = a.position;
-          const pb = b.position;
-          const pc = c.position;
-          const area: number = norm(
-            cross(
-              [pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]],
-              [pc[0] - pa[0], pc[1] - pa[1], pc[2] - pa[2]],
-            ),
-          );
-          // A norm is nonnegative unless its cross product overflowed.
-          if (area < 0 || AutoMovieGeometryMath.overflowsBinary64(area))
-            throw new Error("overflowed triangle arithmetic");
-          if (area === 0) {
-            chunk.counts.omittedZeroAreaTriangles++;
-            range.omittedZeroAreaTriangles++;
-          } else {
+          corners.set(a.position, 0);
+          corners.set(b.position, 3);
+          corners.set(c.position, 6);
+          if (hasTriangleArea(corners, 0)) {
             chunk.indices.push(a.index, b.index, c.index);
             if (chunk.triangleParameters !== undefined)
               for (const sample of samples)
@@ -499,6 +347,9 @@ export function* emit(
             chunk.counts.triangles++;
             range.triangleCount++;
             summary.triangles++;
+          } else {
+            chunk.counts.omittedZeroAreaTriangles++;
+            range.omittedZeroAreaTriangles++;
           }
         }
       }

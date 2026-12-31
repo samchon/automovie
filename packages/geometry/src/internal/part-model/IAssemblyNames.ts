@@ -8,6 +8,9 @@ export interface IAssemblyNames {
   /** The joint or channel of a join, a channel or a public control. */
   readonly coordinate: (name: string) => string | null;
 
+  /** The axis of a ball that a public control of this name drives, or undefined for any other. */
+  readonly axis?: (name: string) => string | undefined;
+
   /** The link that a join or the joint of a public control moves, or the root link. */
   readonly link: (name: string) => string | null;
 

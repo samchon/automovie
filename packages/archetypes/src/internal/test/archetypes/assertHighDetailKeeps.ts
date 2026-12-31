@@ -2,7 +2,7 @@ import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type { IAutoMovieModel, IAutoMoviePartAssembly } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
 import type { IPartFixture } from "./IPartFixture";
 import { assertDrawnExtent } from "./assertDrawnExtent";
 import { openPartFixture } from "./openPartFixture";
@@ -32,8 +32,8 @@ export function assertHighDetailKeeps(
   const fixture: IPartFixture = openPartFixture(
     Object.fromEntries(
       entries.flatMap(([name, part]) => [
-        [name, A.use(part)],
-        [`${name}/high`, A.use(part, { detail: "high" })],
+        [name, AutoMovieArchetypePart.use(part)],
+        [`${name}/high`, AutoMovieArchetypePart.use(part, { detail: "high" })],
       ]),
     ),
   );

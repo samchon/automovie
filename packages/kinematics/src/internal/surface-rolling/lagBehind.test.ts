@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -14,7 +14,7 @@ describe("What trails behind its lead", (): void => {
     );
 
   test("behind a straight way it follows the tractrix, however the way is divided", (): void => {
-    const wanted: number = 2 * M.atan2(M.tan(1) * M.exp(-3), 1);
+    const wanted: number = 2 * AutoMovieGeometryMath.atan2(AutoMovieGeometryMath.tan(1) * AutoMovieGeometryMath.exp(-3), 1);
     let off: number = 2;
     for (let step: number = 0; step < 7; ++step) off = lagBehind(off, 0, 3 / 7);
     near(off, wanted, 1e-9);
@@ -28,7 +28,7 @@ describe("What trails behind its lead", (): void => {
     let off: number = 0;
     for (let way: number = 0; way < 6; way += step)
       off = lagBehind(off, step / radius, step / trail);
-    near(off, -M.asin(trail / radius), 0.002);
+    near(off, -AutoMovieGeometryMath.asin(trail / radius), 0.002);
   });
 
   test("without a trail it lies along the way, and without a way it stays", (): void => {

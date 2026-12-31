@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { recoveryStereoChart as chart } from "../test/recovery/recoveryStereoChart";
+import { recoveryStereoChart } from "../test/recovery/recoveryStereoChart";
 import { createRecoveryPoseModel } from "./createRecoveryPoseModel";
 
 describe("createRecoveryPoseModel", (): void => {
   test("distinguishes rotational and translational image derivatives", (): void => {
-    const model = createRecoveryPoseModel(chart.pose, chart.first, chart.second);
+    const model = createRecoveryPoseModel(recoveryStereoChart.pose, recoveryStereoChart.first, recoveryStereoChart.second);
     /** Exact integer numerators over 128, from K2⁻ᵀ E K1⁻¹ for each basis direction. */
     const expected: readonly number[][] = [
       [0, 0, 0, 0, 0, -8, 32, 0, -56],
@@ -26,11 +26,11 @@ describe("createRecoveryPoseModel", (): void => {
 
   test("takes the direction of a translation of any length", (): void => {
     assert.deepEqual(
-      createRecoveryPoseModel({ ...chart.pose, translation: [2, 0, 0] }, chart.first, chart.second),
-      createRecoveryPoseModel({ ...chart.pose, translation: [1, 0, 0] }, chart.first, chart.second),
+      createRecoveryPoseModel({ ...recoveryStereoChart.pose, translation: [2, 0, 0] }, recoveryStereoChart.first, recoveryStereoChart.second),
+      createRecoveryPoseModel({ ...recoveryStereoChart.pose, translation: [1, 0, 0] }, recoveryStereoChart.first, recoveryStereoChart.second),
     );
     assert.throws(
-      () => createRecoveryPoseModel({ ...chart.pose, translation: [0, 0, 0] }, chart.first, chart.second),
+      () => createRecoveryPoseModel({ ...recoveryStereoChart.pose, translation: [0, 0, 0] }, recoveryStereoChart.first, recoveryStereoChart.second),
       { termination: "singular" },
     );
   });

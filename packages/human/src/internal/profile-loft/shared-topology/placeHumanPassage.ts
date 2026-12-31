@@ -1,12 +1,13 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
-import type { IHumanJoinSite } from "../face/intersectHumanSkinStrip";
+import type { IHumanJoinSite } from "../face/IHumanJoinSite";
 import type { IHumanJoinSections } from "./IHumanJoinSections";
 import { findRowByPlace } from "./findRowByPlace";
+import { prepareHumanSectionCentres } from "./prepareHumanSectionCentres";
 import { readHumanJoinWall } from "./readHumanJoinWall";
-import { sketchRingCenter } from "./sketchRingCenter";
+import { sampleSketchStation } from "./sampleSketchStation";
 
 /**
  * Start inside a nostril or ear canal and follow the first cut wall.
@@ -18,25 +19,26 @@ import { sketchRingCenter } from "./sketchRingCenter";
 export function placeHumanPassage(
   sections: IHumanJoinSections | undefined, cutter: IHumanSkinSketch, name: string,
   right: boolean, courses: readonly (readonly IHumanJoinSite[])[],
-): (row: number, k: number) => AutoMovieVector3Tuple {
-  const centres = new Map<number, AutoMovieVector3Tuple>();
+): (row: number, k: number) => IHumanJoinSite {
+  const centreAt = prepareHumanSectionCentres(cutter, right);
   return (row, k) => {
     const course = courses[row]!;
-    const { point, station } = course[k]!;
-    if (!sections) return point;
+    const site: IHumanJoinSite = course[k]!;
+    if (!sections) return site;
+    const { point, station } = site;
     const source = cutter.places ? findRowByPlace(cutter.places, station) : station;
-    let centre = centres.get(source);
-    if (!centre) {
-      centre = sketchRingCenter(cutter, source, right);
-      centres.set(source, centre);
-    }
+    const centre: AutoMovieVector3Tuple = centreAt(source);
     const wall = readHumanJoinWall(sections, centre, point, name);
-    if (!wall) return point;
+    if (!wall) return site;
     const n = course.length;
-    const displacement = 2 * V.distance(point, wall.point);
+    const displacement = 2 * AutoMovieGeometrySolidVector.distance(point, wall.point);
     for (const guard of [
       course[(k + n - 1) % n], course[(k + 1) % n], courses[row - 1]?.[k], courses[row + 1]?.[k],
-    ]) if (guard && displacement >= V.distance(point, guard.point)) return point;
-    return wall.point;
+    ]) if (guard && displacement >= AutoMovieGeometrySolidVector.distance(point, guard.point)) return site;
+    const reading = wall.reading;
+    return {
+      point: wall.point, share: reading.share,
+      station: cutter.places ? sampleSketchStation(cutter.places, reading.station) : reading.station,
+    };
   };
 }

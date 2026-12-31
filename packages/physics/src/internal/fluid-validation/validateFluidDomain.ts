@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryVector3,
   AutoMovieGeometryViolationCollector,
-  AutoMovieGeometryValidationDiagnosticsOperations as Diagnostics,
+  AutoMovieGeometryValidationDiagnosticsOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintValidation,
@@ -50,7 +50,7 @@ export function validateFluidDomain(
     solver.fixedStepDuration,
   );
   positive(out, `${root}.solver.gravity`, "gravity", solver.gravity);
-  Diagnostics.validateRange(
+  AutoMovieGeometryValidationDiagnosticsOperations.validateRange(
     solver.drag,
     `${root}.solver.drag`,
     0,
@@ -58,7 +58,7 @@ export function validateFluidDomain(
     "drag",
     out.items,
   );
-  Diagnostics.validateRange(
+  AutoMovieGeometryValidationDiagnosticsOperations.validateRange(
     solver.dryDepth,
     `${root}.solver.dryDepth`,
     0,
@@ -107,7 +107,7 @@ export function validateFluidDomain(
   const deepest: number =
     solver.referenceDepth > 0 ? solver.referenceDepth : Infinity;
   domain.depth.forEach((value: number, index: number): void => {
-    Diagnostics.validateRange(
+    AutoMovieGeometryValidationDiagnosticsOperations.validateRange(
       value,
       `${root}.depth[${index}]`,
       0,
@@ -130,7 +130,7 @@ export function validateFluidDomain(
       const path: string = `${root}.sources[${index}]`;
       identity(out, path, "source", source.id, sourceIds);
       site(out, path, domain, source.column, source.row);
-      Diagnostics.validateRange(
+      AutoMovieGeometryValidationDiagnosticsOperations.validateRange(
         source.flowRate,
         `${path}.flowRate`,
         0,
@@ -147,7 +147,7 @@ export function validateFluidDomain(
     const path: string = `${root}.drains[${index}]`;
     identity(out, path, "drain", drain.id, drainIds);
     site(out, path, domain, drain.column, drain.row);
-    Diagnostics.validateRange(
+    AutoMovieGeometryValidationDiagnosticsOperations.validateRange(
       drain.flowRate,
       `${path}.flowRate`,
       0,
@@ -168,7 +168,7 @@ export function validateFluidDomain(
     site(out, path, domain, emitter.column, emitter.row);
     positive(out, `${path}.rate`, "emitter rate", emitter.rate);
     positive(out, `${path}.lifetime`, "emitter lifetime", emitter.lifetime);
-    Diagnostics.validateRange(
+    AutoMovieGeometryValidationDiagnosticsOperations.validateRange(
       emitter.speed,
       `${path}.speed`,
       0,
@@ -176,7 +176,7 @@ export function validateFluidDomain(
       "emitter speed",
       out.items,
     );
-    Diagnostics.validateRange(
+    AutoMovieGeometryValidationDiagnosticsOperations.validateRange(
       emitter.spread,
       `${path}.spread`,
       0,

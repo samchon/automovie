@@ -1,9 +1,9 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryPlainContentOperations,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigPoseOperations as Pose,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigPoseOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
@@ -74,8 +74,8 @@ test("a shoulder sweep depends on side, axis, reference and follower rows alone"
   // Reverse the interior direction for the first five degrees so the
   // search starts outside the allowed region and loses its bracket.
   const plain = read("left", null);
-  const mean = Q.rotateVector(armBall("left").rotation, plain.pole);
-  const direction = V.normalize(V.cross(mean, { x: 0, y: 0, z: 1 }));
+  const mean = AutoMovieGeometryQuaternion.rotateVector(armBall("left").rotation, plain.pole);
+  const direction = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.cross(mean, { x: 0, y: 0, z: 1 }));
   const reversed = {
     axes: [{ direction }],
     coupling: {
@@ -109,7 +109,7 @@ test("moving a pivot keeps both shoulder sweeps and a unilateral limit invalidat
         parent: i === 0 ? null : i % 2 ? "hips" : i === 2 ? "leftShoulder" : "rightShoulder",
         rest: {
           translation: { x: i === 1 ? x : 0, y: 0, z: 0 },
-          rotation: Q.identity(), scale: { x: 1, y: 1, z: 1 },
+          rotation: AutoMovieGeometryQuaternion.identity(), scale: { x: 1, y: 1, z: 1 },
         },
         constraint: locked && bone === "leftShoulder"
           ? { ...HUMAN_JOINT_LIMITS.leftShoulder!, abduction: { min: 0, max: 0 } }
@@ -126,10 +126,10 @@ test("moving a pivot keeps both shoulder sweeps and a unilateral limit invalidat
     const actual: IAutoMovieSkinRig = build(x, locked, read);
     const control: IAutoMovieSkinRig = build(x, locked, fresh);
     assert.deepEqual(actual, control);
-    const a = Pose.prepareRigPoser(actual);
-    const b = Pose.prepareRigPoser(control);
+    const a = AutoMovieGeometryRigPoseOperations.prepareRigPoser(actual);
+    const b = AutoMovieGeometryRigPoseOperations.prepareRigPoser(control);
     assert.deepEqual(a.pose(pose), b.pose(pose));
-    assert.deepEqual(Pose.checkRigPose(a.rig, pose), Pose.checkRigPose(b.rig, pose));
+    assert.deepEqual(AutoMovieGeometryRigPoseOperations.checkRigPose(a.rig, pose), AutoMovieGeometryRigPoseOperations.checkRigPose(b.rig, pose));
     assert.equal(count(), expected);
   }
   assert.equal(direct, 8);

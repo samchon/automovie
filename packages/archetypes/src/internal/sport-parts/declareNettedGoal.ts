@@ -4,7 +4,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -82,10 +82,10 @@ export function declareNettedGoal(
   for (const [name, { along, undo, hems }] of Object.entries(panels)) {
     const { shape, color, material } = solids[name]!;
     const ports = Object.fromEntries(Object.entries(hems).map(([hem, at]) => {
-      joins[`${name}/${hem}`] = A.fixed(A.ref("goal", hem), A.ref(name, hem));
+      joins[`${name}/${hem}`] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("goal", hem), AutoMovieArchetypePart.ref(name, hem));
       return [hem, placedPort({ at, turn: undo, accepts: "base" })];
     }));
-    uses[name] = A.use(A.leaf({
+    uses[name] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
       element: {
         shape, color, material,
         // All four panels are one twine thick. Their mass is weight per unit face area.

@@ -3,11 +3,11 @@ import { it } from "vitest";
 import { nclose } from "@automovie/config";
 
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
-import { AutoMovieArchetypeSock as Sock } from "./AutoMovieArchetypeSock";
-import { AutoMovieArchetypeGarmentFabric as F } from "./AutoMovieArchetypeGarmentFabric";
+import { AutoMovieArchetypeSock } from "./AutoMovieArchetypeSock";
+import { AutoMovieArchetypeGarmentFabric } from "./AutoMovieArchetypeGarmentFabric";
 
-const rib = F.declare({ preset: "ribKnit" });
-const params: Sock.IParams = {
+const rib = AutoMovieArchetypeGarmentFabric.declare({ preset: "ribKnit" });
+const params: AutoMovieArchetypeSock.IParams = {
   foot: 0.22, ankle: 0.2, cuff: 0.19, length: 0.25, ankleHeight: 0.14, height: 0.4,
   allowance: { seam: 0.002, cuff: 0.01 }, density: 0.2, segments: 8,
   profile: [{ height: 0.26, girth: 0.32 }], band: { height: 0.04, fabric: rib, plies: 2 },
@@ -15,7 +15,7 @@ const params: Sock.IParams = {
 
 it("keeps the leg profile and separate cuff for all three terminations", () => {
   for (const style of ["closed", "openToe", "footless"] as const) {
-    const cut = cutGarment(Sock.draft(undefined, { ...params, style }));
+    const cut = cutGarment(AutoMovieArchetypeSock.draft(undefined, { ...params, style }));
     assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
     const { topology, pattern } = cut.value;
     assert.equal(topology!.rims.length, style === "closed" ? 1 : 2);
@@ -27,8 +27,8 @@ it("keeps the leg profile and separate cuff for all three terminations", () => {
 });
 
 it("omits the foot and its sites below the ankle and refuses guards on missing cloth", () => {
-  const ankle = Sock.draft(undefined, { ...params, style: "footless" });
-  const changed = Sock.draft(undefined, {
+  const ankle = AutoMovieArchetypeSock.draft(undefined, { ...params, style: "footless" });
+  const changed = AutoMovieArchetypeSock.draft(undefined, {
     ...params, style: "footless", length: 0, foot: 0, toe: 0, heel: 0, pouch: 0.07,
   });
   assert.deepEqual(changed, ankle);
@@ -37,17 +37,17 @@ it("omits the foot and its sites below the ankle and refuses guards on missing c
   assert.deepEqual(leg.value.sites.map(({ id }) => id).sort(), ["leftCuff", "mouth", "rightCuff"]);
   const guard = { inset: 0.03, width: 0.02, height: 0.03, fabric: rib };
   for (const [style, key] of [["footless", "heelGuard"], ["footless", "toeGuard"], ["openToe", "toeGuard"]] as const) {
-    const cut = cutGarment(Sock.draft(undefined, { ...params, style, [key]: guard }));
+    const cut = cutGarment(AutoMovieArchetypeSock.draft(undefined, { ...params, style, [key]: guard }));
     assert.ok(!cut.success && cut.errors.some((e) => e.path.includes(key)));
   }
 });
 
 it("sews independent heel and toe guards and rejects reversed leg levels", () => {
   const guard = { inset: 0.03, width: 0.02, height: 0.03, fabric: rib };
-  const cut = cutGarment(Sock.draft(undefined, { ...params, heelGuard: guard, toeGuard: guard }));
+  const cut = cutGarment(AutoMovieArchetypeSock.draft(undefined, { ...params, heelGuard: guard, toeGuard: guard }));
   assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
   assert.equal(cut.value.topology!.overlays!.length, 16);
   assert.equal(cut.value.outlines.length, 8);
-  const bad = cutGarment(Sock.draft(undefined, { ...params, profile: [{ girth: 0.3, height: 0.38 }] }));
+  const bad = cutGarment(AutoMovieArchetypeSock.draft(undefined, { ...params, profile: [{ girth: 0.3, height: 0.38 }] }));
   assert.ok(!bad.success && bad.errors.some((e) => e.path.includes("profile")));
 });

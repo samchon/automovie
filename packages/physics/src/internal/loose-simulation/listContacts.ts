@@ -1,5 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import { AutoMovieGeometryMath, type AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
 import type { IClippedCorner } from "./IClippedCorner";
@@ -40,9 +39,9 @@ const NEAR: number = 1 / 1_048_576;
  *   convex face against an opposing face to form contact points (all corners kept here)
  */
 export function listContacts(
-  a: Separation.ISeparationCore | null,
+  a: AutoMovieGeometrySeparationOperations.ISeparationCore | null,
   from: Float64Array,
-  b: Separation.ISeparationCore | null,
+  b: AutoMovieGeometrySeparationOperations.ISeparationCore | null,
   to: Float64Array,
   { distance, normal, pointA, pointB }: AutoMoviePhysicsClearanceReading.IReading,
   levels: readonly number[] | null,
@@ -173,7 +172,7 @@ export function listContacts(
 
 /** The face of a solid that looks most in a direction. */
 interface IFaced {
-  readonly core: Separation.ISeparationCore;
+  readonly core: AutoMovieGeometrySeparationOperations.ISeparationCore;
   readonly frame: Float64Array;
 
   /** Its number, or 0 for a solid without faces. */
@@ -187,7 +186,7 @@ interface IFaced {
 }
 
 function findFace(
-  core: Separation.ISeparationCore,
+  core: AutoMovieGeometrySeparationOperations.ISeparationCore,
   frame: Float64Array,
   way: readonly number[],
   sign: number,

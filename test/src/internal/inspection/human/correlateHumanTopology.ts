@@ -1,54 +1,19 @@
 import {
-  AutoMovieGeometryMeshInspectionOperations as Inspection,
-  AutoMovieGeometryMeshTopologyOperations as Topology,
+  AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometryMeshTopologyOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 import type { IHumanInspectionView } from "./IHumanInspectionView";
-
-export interface IHumanMaskComponent {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-  readonly area: number;
-  readonly touchesEdge: boolean;
-}
+import type { IHumanMaskComponent } from "./IHumanMaskComponent";
+import type { IHumanTopologySource } from "./IHumanTopologySource";
 
 interface IObservation {
   readonly islands: readonly IHumanMaskComponent[];
   readonly holes: readonly IHumanMaskComponent[];
 }
 
-/** A recorded sample in the native mask, never an inverse projection of a box. */
-type IWitness = {
-  readonly x: number;
-  readonly y: number;
-  readonly source: string;
-} & (
-  | { readonly type: "edge"; readonly vertices: readonly [number, number]; readonly face: number }
-  | { readonly type: "opening"; readonly name: string; readonly borderingFaces: readonly [number, number] }
-  | {
-      readonly type: "occlusion";
-      readonly visibleFace: number;
-      readonly hiddenFace: number;
-      /** Positive distances from the same camera along the same ray, in metres. */
-      readonly visibleDepth: number;
-      readonly hiddenDepth: number;
-    }
-);
-
-export interface IHumanTopologySource {
-  /** Capture record that supplied the physical mesh and projected samples. */
-  readonly view: IHumanInspectionView;
-  readonly mesh: IAutoMovieMesh;
-  /** Mask of the complete subject or of a subset of its triangle owners. */
-  readonly mask: "silhouette" | "part";
-  /** Native component membership. Island i is i+1, hole i is -(i+1), other pixels are zero. */
-  readonly labels?: Int32Array;
-  readonly witnesses?: readonly IWitness[];
-}
-
+type IWitness = NonNullable<IHumanTopologySource["witnesses"]>[number];
 type EdgeKind = "open" | "non-manifold" | "inconsistent";
 interface IFinding {
   readonly kind: "island" | "hole";
@@ -69,7 +34,7 @@ function sameCapture(view: IHumanInspectionView, other: IHumanInspectionView): b
 /** Keep opposed lip margins distinct. Geometry's positional weld is a
  * separate observation, since coincident material points can be intentional. */
 function inspectSource(mesh: IAutoMovieMesh) {
-  const indices = Topology.triangleIndicesOf(mesh, "human inspection");
+  const indices = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf(mesh, "human inspection");
   const count = mesh.positions.length / 3;
   const incidences = new Map<number, number>();
   const edgeKey = (a: number, b: number): number => Math.min(a, b) * count + Math.max(a, b);
@@ -78,8 +43,8 @@ function inspectSource(mesh: IAutoMovieMesh) {
       if (edgeKey(indices[3 * face + i]!, indices[3 * face + (i + 1) % 3]!) === edgeKey(a, b)) return true;
     return false;
   };
-  const welded = Inspection.inspectMeshTopology(mesh);
-  const defects = Inspection.measureMeshDefects(mesh);
+  const welded = AutoMovieGeometryMeshInspectionOperations.inspectMeshTopology(mesh);
+  const defects = AutoMovieGeometryMeshInspectionOperations.measureMeshDefects(mesh);
   // A single directed use has sign +/-1. A second opposite use closes
   // the edge, a repeated direction gives +/-2, and further uses give 3.
   for (let i = 0; i < indices.length; ++i) {
@@ -100,7 +65,7 @@ function inspectSource(mesh: IAutoMovieMesh) {
   }
   return {
     report: {
-      components: Inspection.countMeshComponents(mesh),
+      components: AutoMovieGeometryMeshInspectionOperations.countMeshComponents(mesh),
       indexed,
       welded: { ...welded, inconsistent: defects.filter((d) => d.kind === "inconsistent").length },
     },

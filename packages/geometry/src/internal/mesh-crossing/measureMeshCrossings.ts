@@ -16,12 +16,16 @@ import { trianglesPierce } from "./trianglesPierce";
 
 /**
  * Walk the same candidates and predicates for a full census or one witness.
+ *
+ * @param cell Grid step ordering the candidates of each triangle. Omit it only
+ *   with `stopAtFirst` and no point classifier, where the order changes neither
+ *   the existence of a witness nor any call.
  */
 export function measureMeshCrossings(
   hierarchy:
     | IAutoMovieMeshQueryHierarchy<IMeshCrossingTriangle>
     | undefined,
-  cell: number,
+  cell: number | undefined,
   first: IAutoMovieMesh | undefined,
   options: IAutoMovieMeshCrossingOptions | undefined,
   stopAtFirst: boolean,
@@ -29,7 +33,7 @@ export function measureMeshCrossings(
 ): IAutoMovieMeshCrossing[] {
   const allPairs: boolean = options?.allPairs === true;
   const tolerance: number = options?.interiorTolerance ?? 0;
-  if (!(tolerance >= 0 && tolerance < 0.5))
+  if (tolerance < 0 || tolerance >= 0.5)
     throw new Error("Mesh crossing interior tolerance needs a [0, 0.5) value.");
   const ours: readonly IMeshCrossingTriangle[] =
     prepared?.triangles ?? indexMeshCrossingTriangles(first!);

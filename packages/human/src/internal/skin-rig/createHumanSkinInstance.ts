@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometrySkinning,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigPoseOperations as RigPose,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigPoseOperations,
   type AutoMovieGeometryImplicitSkinning,
 } from "@automovie/geometry";
 import type {
@@ -50,17 +50,17 @@ export function createHumanSkinInstance(
   ),
 ): IAutoMovieHumanSkinInstance {
   const { bodyMesh, restBones } = prepared;
-  const poser: RigPose.IPreparedRigPoser = RigPose.prepareRigPoser(
+  const poser: AutoMovieGeometryRigPoseOperations.IPreparedRigPoser = AutoMovieGeometryRigPoseOperations.prepareRigPoser(
     prepared.model.rig!,
   );
-  const { admit, keyOf } = prepareAdmitHumanSkinPose(poser);
+  const { admit, keyOf } = prepareAdmitHumanSkinPose(poser, bodyMesh.targets ?? []);
   let weighBody: IWeighShapes | undefined;
   let skinInto: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> | undefined;
   let contact: AutoMovieGeometryImplicitSkinning.IMeshPlacement | undefined;
   let disposed: boolean = false;
   let poseRevision: number = 0;
   let currentPose: IAutoMovieRigPose = STILL;
-  let place: () => RigPose.IPosedRig = () => poser.rest;
+  let place: () => AutoMovieGeometryRigPoseOperations.IPosedRig = () => poser.rest;
 
   // Reading a new revision makes its misses visible. Only changed pose
   // inputs invalidate the evaluation and the contact solution.
@@ -68,7 +68,7 @@ export function createHumanSkinInstance(
   let projected = -1;
   let projection: Float64Array | undefined;
   let cachedRevision: number = -1;
-  let cachedPosed: RigPose.IPosedRig = poser.rest;
+  let cachedPosed: AutoMovieGeometryRigPoseOperations.IPosedRig = poser.rest;
   let boneRevision: number = -1;
   let cachedBones: readonly IAutoMovieResolvedBone[] = restBones;
   let morphRevision: number = -1;
@@ -86,7 +86,7 @@ export function createHumanSkinInstance(
       const index: number = restBones.findIndex(
         ({ bone }) => bone === eye.bone,
       );
-      const inverse: IAutoMovieQuaternion = Q.inverse(
+      const inverse: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(
         restBones[index]!.worldRotation,
       );
       const local: ArrayLike<number> = eye.mesh.positions;
@@ -97,8 +97,8 @@ export function createHumanSkinInstance(
           // The globe rides its bone rigidly, carried from the bone's rest
           // frame to its posed frame about the rest origin.
           const { worldPosition: at, worldRotation }: IAutoMovieResolvedBone = cachedBones[index]!;
-          const { x: qx, y: qy, z: qz, w: qw }: IAutoMovieQuaternion = Q.normalize(
-            Q.multiply(worldRotation, inverse),
+          const { x: qx, y: qy, z: qz, w: qw }: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(
+            AutoMovieGeometryQuaternion.multiply(worldRotation, inverse),
           );
           const xx: number = qx * qx;
           const yy: number = qy * qy;
@@ -182,7 +182,7 @@ export function createHumanSkinInstance(
   function ensureBones(): void {
     ensureEvaluated();
     if (boneRevision === generation) return;
-    cachedBones = RigPose.linkBones(poser.rig, cachedPosed.frames);
+    cachedBones = AutoMovieGeometryRigPoseOperations.linkBones(poser.rig, cachedPosed.frames);
     boneRevision = generation;
   }
 
@@ -407,14 +407,14 @@ interface IShapeWeights {
   readonly all: readonly number[];
 }
 
-type IWeighShapes = (posed: RigPose.IPosedRig) => IShapeWeights;
+type IWeighShapes = (posed: AutoMovieGeometryRigPoseOperations.IPosedRig) => IShapeWeights;
 
 function prepareWeighShapes(
   targets: readonly IAutoMovieMeshMorphTarget[],
-  poser: RigPose.IRigPoser,
+  poser: AutoMovieGeometryRigPoseOperations.IRigPoser,
   projecting: boolean,
 ): IWeighShapes {
-  const weigh: ReturnType<typeof RigPose.prepareShapeWeights> = RigPose.prepareShapeWeights(
+  const weigh: ReturnType<typeof AutoMovieGeometryRigPoseOperations.prepareShapeWeights> = AutoMovieGeometryRigPoseOperations.prepareShapeWeights(
     targets,
     poser,
   );

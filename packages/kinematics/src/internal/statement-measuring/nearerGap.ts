@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 import type { AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 
 import type { ISolidGap } from "./ISolidGap";
@@ -20,5 +20,5 @@ export function nearerGap(a: Gap, b: Gap): boolean {
   if (far < near) return true;
   if (!left?.projection || !right?.projection || !l || !r ||
     l.near > r.far || (l.near === l.far && r.near === r.far)) return false;
-  return Separation.compareSeparationGaps(left.projection, right.projection) < 0;
+  return AutoMovieGeometrySeparationOperations.compareSeparationGaps(left.projection, right.projection) < 0;
 }

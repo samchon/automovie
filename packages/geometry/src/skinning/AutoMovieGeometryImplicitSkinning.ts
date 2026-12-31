@@ -4,7 +4,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import type { IBatchMap as IBatchMapInternal } from "../internal/implicit-surface/IBatchMap";
+import type * as iBatchMap from "../internal/implicit-surface/IBatchMap";
 import type { IImplicitInBetweenSample } from "../internal/implicit-surface/IImplicitInBetweenSample";
 import type { IImplicitInBetweenSpec } from "../internal/implicit-surface/IImplicitInBetweenSpec";
 import type { IImplicitInBetweenWaveRequest } from "../internal/implicit-surface/IImplicitInBetweenWaveRequest";
@@ -14,10 +14,11 @@ import type { IImplicitWorkRange } from "../internal/implicit-surface/IImplicitW
 import { bakeImplicitInBetweens } from "../internal/implicit-surface/bakeImplicitInBetweens";
 import { bakeImplicitInBetweensBatch } from "../internal/implicit-surface/bakeImplicitInBetweensBatch";
 import { fitImplicitRegion } from "../internal/implicit-surface/fitImplicitRegion";
+import { measureImplicitRegion } from "../internal/implicit-surface/measureImplicitRegion";
 import { partitionImplicitRange } from "../internal/implicit-surface/partitionImplicitRange";
 import { prepareImplicitContact } from "../internal/implicit-surface/prepareImplicitContact";
 import { prepareImplicitRegionIndex } from "../internal/implicit-surface/prepareImplicitRegionIndex";
-import { prepareMeshContact as prepareMeshContactOwner } from "../internal/implicit-surface/prepareMeshContact";
+import * as prepareMeshContactModule from "../internal/implicit-surface/prepareMeshContact";
 import type { ISkinMiss } from "../internal/skinning/ISkinMiss";
 
 /**
@@ -41,6 +42,8 @@ export namespace AutoMovieGeometryImplicitSkinning {
    * @param joined Whether the segment's start and end are joints with a
    *   neighbouring region.
    * @param samples How many vertices to sample.
+   * @param cut Share of the segment that is cut off at a joined end. Without
+   *   it the region ends at the joint itself. The paper takes 0.05.
    * @returns The field, or null when too few vertices remain or the fit is
    *   singular.
    */
@@ -51,6 +54,7 @@ export namespace AutoMovieGeometryImplicitSkinning {
     segment: ArrayLike<number> | null,
     joined: readonly [boolean, boolean],
     samples: number,
+    cut?: number,
   ): IAutoMovieImplicitRegion | null {
     return fitImplicitRegion(
       positions,
@@ -59,7 +63,28 @@ export namespace AutoMovieGeometryImplicitSkinning {
       segment,
       joined,
       samples,
+      cut,
     );
+  }
+
+  /**
+   * Measure how far a fitted region stands off its skin.
+   *
+   * Follow the gradient of the field from each requested vertex toward a zero.
+   * This estimates the deviation at those vertices only. The zero reached can
+   * differ from the nearest one. The result cannot certify a continuous surface.
+   *
+   * @param region The region as `fitRegion` returned it.
+   * @param positions Rest positions, `[x, y, z, ...]`, metres.
+   * @param vertices The vertices to measure.
+   * @returns The greatest estimated distance in metres, or `Infinity` on a failed walk.
+   */
+  export function measureRegion(
+    region: IAutoMovieImplicitRegion,
+    positions: ArrayLike<number>,
+    vertices: ArrayLike<number>,
+  ): number {
+    return measureImplicitRegion(region, positions, vertices);
   }
 
   /**
@@ -70,9 +95,10 @@ export namespace AutoMovieGeometryImplicitSkinning {
    * either region inside the other's bounds that the other's field invades
    * moves by Newton steps onto the crease of the two fields, measured against
    * its own field's value at rest, so a vertex no other field invades stays
-   * where skinning put it. Each side stops `clearance` short of the crease, so
-   * the two tessellations' chords do not cross there. The result depends on
-   * the pose alone.
+   * where skinning put it before smoothing. Each side aims for `clearance`
+   * short of the crease. Indexed pushes are held back where they would reverse
+   * a face of the posed regions, including faces across their joins. A remaining
+   * shortfall above the field deviation is reported. The result depends on the pose alone.
    *
    * @param input.carriers Each region's carrier, as an index into the rest
    *   and posed bone lists.
@@ -118,6 +144,13 @@ export namespace AutoMovieGeometryImplicitSkinning {
   export interface IProjection {
     vertices: Int32Array;
     shifts: Float64Array;
+    /**
+     * Greatest distance, metres, by which a vertex stays short of its push. The whole push would
+     * turn a face over, or no way leads out of the other region, where the depth that is left
+     * counts. `Infinity` where that depth cannot be told. Absent up to the deviation of the
+     * sampled fields.
+     */
+    short?: number;
   }
 
   /**
@@ -138,14 +171,14 @@ export namespace AutoMovieGeometryImplicitSkinning {
       /** Shared mesh index reused across preparations over one mesh. */
       index?: IRegionIndex;
       /**
-       * Skip scattering morph targets into per-region pieces; valid only when
-       * every driven morph weight is exactly zero through the evaluated
-       * poses, so the morph contribution vanishes either way.
+       * Skip scattering morph targets into per-region pieces, for poses that
+       * leave every target at rest. A pose in contact with a nonzero target
+       * weight is refused with a `RangeError`.
        */
       skipTargets?: boolean;
     },
   ): IMeshContact {
-    return prepareMeshContactOwner(mesh, rest, options);
+    return prepareMeshContactModule.prepareMeshContact(mesh, rest, options);
   }
 
   /**
@@ -168,7 +201,7 @@ export namespace AutoMovieGeometryImplicitSkinning {
   export type IRegionIndexInput = IImplicitRegionIndexInput;
 
   /** Map independent samples to results in input order. */
-  export type IBatchMap = IBatchMapInternal;
+  export type IBatchMap = iBatchMap.IBatchMap;
 
   /** Contiguous half-open slice `[start, end)` inside `[0, count)`. */
   export type IWorkRange = IImplicitWorkRange;
@@ -217,17 +250,22 @@ export namespace AutoMovieGeometryImplicitSkinning {
    * vertex for the row-major linear parts of the skin transforms.
    */
   export interface IMeshPlacement {
-    /** Sample the same skin before strain and contact for a fitting control. */
+    /**
+     * Sample the same skin before strain and contact for a fitting control.
+     *
+     * @returns What the surface does not meet of its correctives, or `undefined` where it meets all.
+     */
     skin(
       posed: readonly IAutoMovieResolvedBone[],
       positions: Float64Array,
       weights?: readonly (number | undefined)[],
-    ): void;
+    ): IMiss | undefined;
 
     /**
      * Reconstruct the driven surface, add expressions and project contact.
      *
-     * @returns What the surface does not meet of its strain, or `undefined` where it meets all.
+     * @returns What the surface does not meet of its strain, contact and correctives, or
+     *   `undefined` where it meets all.
      */
     project(
       posed: readonly IAutoMovieResolvedBone[],
@@ -277,7 +315,10 @@ export namespace AutoMovieGeometryImplicitSkinning {
     shifts: Float64Array;
     /** When requested, points of changed faces, including fixed neighbours. */
     normalVertices?: Int32Array;
-    /** What the surface does not meet of its strain. Absent where it meets all. */
+    /**
+     * What the surface does not meet of its strain, contact and own correctives. Absent where it
+     * meets all. What supplied `corrected` offsets stay short of is known to their caller.
+     */
     missed?: IMiss;
   }
 
@@ -285,19 +326,19 @@ export namespace AutoMovieGeometryImplicitSkinning {
    * Choose the in-between angles of a pose-driven sparse displacement so that
    * linear interpolation between neighbouring kept samples stays within
    * `tolerance` at each interval's quarter points and midpoint, splitting
-   * intervals from both ends up to `limit` samples.
+   * intervals from both ends up to `limit` samples. A span that the limit leaves above
+   * the tolerance states its error in `missed` of its first sample. That error is read,
+   * or estimated where a vertex starts to move between two read angles, and the angles
+   * between the read ones stay unproven. State `speed`, the greatest speed of a
+   * displacement, to bound the error at every angle instead.
    *
    * @returns The kept samples by increasing angle, both ends included.
    */
-  export function bakeInBetweens(input: {
-    from: number;
-    to: number;
-    tolerance: number;
-    limit: number;
+  export function bakeInBetweens(input: IInBetweenSpec & {
     sample: (angle: number) => { vertices: Int32Array; shifts: Float64Array };
     /** Return displacements in the order of the requested sample angles. */
     batchMap?: IBatchMap;
-  }): { angle: number; vertices: Int32Array; shifts: Float64Array }[] {
+  }): IInBetweenSample[] {
     return bakeImplicitInBetweens(input);
   }
 
@@ -305,7 +346,8 @@ export namespace AutoMovieGeometryImplicitSkinning {
    * Bake independent angle domains in lockstep waves.
    *
    * Each call to `evaluateWave` receives the ready angles for all active
-   * specs. Return one displacement per request in the same order.
+   * specs. Return one displacement per request in the same order. The samples
+   * state what a limit leaves open, as those of {@link bakeInBetweens} do.
    */
   export function bakeInBetweensBatch(
     specs: readonly IInBetweenSpec[],

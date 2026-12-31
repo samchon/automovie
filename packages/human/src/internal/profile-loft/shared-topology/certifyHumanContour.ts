@@ -4,6 +4,7 @@ import type { IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import type { IHumanSurface } from "../IHumanSurface";
 import type { captureHumanLanding } from "./captureHumanLanding";
 import { inspectHumanStitching } from "./inspectHumanStitching";
+import type { prepareHumanContourClearance } from "./prepareHumanContourClearance";
 
 /**
  * Inspect the actual wound pre-seal triangles in metres. Use the field
@@ -17,6 +18,7 @@ export function certifyHumanContour(
     ny: Float64Array;
     nz: Float64Array;
     landing?: ReturnType<typeof captureHumanLanding>;
+    clearance?: ReturnType<typeof prepareHumanContourClearance>;
     rails?: ReadonlyMap<number, string>;
   },
   field: ReturnType<typeof AutoMovieGeometryLoftAssembly.prepareField>,
@@ -85,14 +87,20 @@ export function certifyHumanContour(
       });
   }
   const count = positions.length / 3;
-  const inspect = AutoMovieGeometryMeshCrossingQuery.prepareSelf({
+  // The final volume may reverse the guide. Only identical connectivity
+  // and coordinates can reuse its contact result and search hierarchy.
+  const source = slopes.clearance;
+  const identical: boolean = source !== undefined &&
+    source.indices.length === indices.length && source.positions.length === positions.length &&
+    indices.every((id, i) => id === source.indices[i]) && positions.every((x, i) => x === source.positions[i]);
+  const inspect = identical ? source!.inspect : AutoMovieGeometryMeshCrossingQuery.prepareSelf({
     positions: Array.from(positions), indices: Array.from(indices), normals: null, uvs: null, skin: null,
     physicalVertices: {
       sources: [{ domain: "construction", id: 0, count }],
       vertices: Array.from({ length: count }, (_, i) => i),
     },
   });
-  const { crossings } = inspect(positions);
+  const crossings = identical ? source!.crossings : inspect(positions).crossings;
   if (crossings.length) notes.push({
     node: "skin", contract: "nonadjacent skin triangles stay clear before lip sealing",
     detail: `${crossings.length} strict crossings or coplanar overlaps: ${crossings.map(

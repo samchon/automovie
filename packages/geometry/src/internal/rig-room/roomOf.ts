@@ -6,7 +6,8 @@ import type {
 import type { IRigRoom } from "./IRigRoom";
 import type { IRigRow } from "./IRigRow";
 import { WIDEST_SWING } from "./WIDEST_SWING";
-import { firstRigRowAbove, readRigRow } from "./readRigRow";
+import { firstRigRowAbove } from "./firstRigRowAbove";
+import { readRigRow } from "./readRigRow";
 import { twistRoom } from "./twistRoom";
 
 const EMPTY_SLOPES: readonly IRigRoom.ISlope[] = [];

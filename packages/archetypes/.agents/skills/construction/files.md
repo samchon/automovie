@@ -1,27 +1,26 @@
 # Package files
 
-Group public declarations and parameter types by purpose. Put private helpers and data under `src/internal/`.
+Group public declarations and parameter types by purpose under `src/primitives/` or `src/templates/`. Put private helpers and data under `src/internal/`.
 
-| Declaration | Directory | Name by |
-| --- | --- | --- |
-| Primitive | `src/primitives/` | Reusable result |
-| Template | `src/templates/` | Relation between slots |
-| Model | `src/models/` | Subject |
+| Declaration | Public directory | Implementation directory | Name by |
+| --- | --- | --- | --- |
+| Primitive | `src/primitives/` | `src/internal/primitives/` | Reusable building block |
+| Template | `src/templates/` | `src/internal/templates/` | Parameterized composition or subject |
 
-Keep a subject without a template in its model directory and document the missing relation.
+Export only `./primitives` and `./templates` from `src/index.ts`. Keep concrete instances in production source.
 
 ## Dependencies
 
 In shipped code, restrict package imports to `@automovie/interface`. Keep product packages independent of Archetypes.
 
-Keep the place declaration package out of this package's manifest, types, tests and examples. Let the caller bind things to places through shared interface types.
+Keep the place declaration package out of this package's manifest, types, tests and examples. Bind things to places through shared interface types.
 
 ## Primitive and template bodies
 
-Have each public primitive or template function delegate to its implementation. Put one function per file under `src/internal/primitives/` or `src/internal/templates/`, respectively.
+Delegate each public function in `src/primitives/` and `src/templates/` to one implementation file under `src/internal/primitives/` or `src/internal/templates/`, respectively.
 
-Use only helpers in the body's own directory, shared interface types, public primitives and core operations allowed by the composition check. Template bodies may also use public templates.
+In primitive bodies, use only helpers in that primitive's own internal directory, shared interface types and other public primitives without cycles.
 
-Exclude family builders and public subjects from primitives and templates, even through helpers, re-exports or aliases.
+In template bodies, use only helpers in that template's own internal directory, shared interface types, public primitives and other public templates without cycles.
 
-In every layer, including models, never call another builder's private implementation, even in the same directory or when it only forwards fields. Expose a reusable part through a public primitive and compose through that primitive.
+Never call another builder's private implementation, even in the same directory or when it only forwards fields. Promote reusable building blocks to public primitives and reusable compositions to public templates before reusing them.
